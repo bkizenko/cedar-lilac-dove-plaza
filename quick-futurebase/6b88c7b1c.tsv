@@ -1,0 +1,66 @@
+typecheck	ok
+combat-arena.test.mjs	FAILED
+test-lab-age.test.mjs	FAILED
+test-lab-age.test.mjs	not ok 3 - the panel routes the select through testSetAge
+test-lab-age.test.mjs	  ---
+test-lab-age.test.mjs	  duration_ms: 2.114497
+test-lab-age.test.mjs	  type: 'test'
+test-lab-age.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/test-lab-age.test.mjs:21:1'
+test-lab-age.test.mjs	  failureType: 'testCodeFailure'
+test-lab-age.test.mjs	  error: |-
+test-lab-age.test.mjs	    The input did not match the regular expression /testSetAge\(g,Number\(e\.target\.value\)\)/. Input:
+test-lab-age.test.mjs	    
+test-lab-age.test.mjs	    "import {strengths,type Strength} from '../game/civs/landing';\n" +
+test-lab-age.test.mjs	      "import{commandExecutionDiagnostics}from'../game/commandExecution';\n" +
+test-lab-age.test.mjs	      "import {useEscapeClose} from './hearth/escapeStack';\n" +
+test-lab-age.test.mjs	      "import {useLifecycleAction} from './useLifecycleAction';\n" +
+test-lab-age.test.mjs	      "import {hasTestLabSave} from '../game/save';\n" +
+test-lab-age.test.mjs	      "import {VillageSaveButton} from './VillageSaveButton';\n" +
+production-catalog.test.mjs	FAILED
+production-catalog.test.mjs	not ok 3 - twelve workplaces have distinct nonempty bounded geometry without fake ingredient meshes or permanent fire
+production-catalog.test.mjs	  ---
+production-catalog.test.mjs	  duration_ms: 42.680852
+production-catalog.test.mjs	  type: 'test'
+production-catalog.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/production-catalog.test.mjs:18:1'
+production-catalog.test.mjs	  failureType: 'testCodeFailure'
+production-catalog.test.mjs	  error: |-
+production-catalog.test.mjs	    Expected values to be strictly deep-equal:
+production-catalog.test.mjs	    + actual - expected
+production-catalog.test.mjs	    
+production-catalog.test.mjs	      [
+production-catalog.test.mjs	        'butcher',
+production-catalog.test.mjs	        'dryrack',
+production-catalog.test.mjs	        'fibreWorkshop',
+production-catalog.test.mjs	        'grindingStone',
+production-catalog.test.mjs	--
+production-catalog.test.mjs	not ok 4 - catalogue uses authoritative recipe costs and actual workplace/input blockers without paying a batch
+production-catalog.test.mjs	  ---
+production-catalog.test.mjs	  duration_ms: 2442.832316
+production-catalog.test.mjs	  type: 'test'
+production-catalog.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/production-catalog.test.mjs:23:1'
+production-catalog.test.mjs	  failureType: 'testCodeFailure'
+production-catalog.test.mjs	  error: |-
+production-catalog.test.mjs	    The input did not match the regular expression /1 logs/. Input:
+production-catalog.test.mjs	    
+production-catalog.test.mjs	    '4 raw meat · 1 fuel'
+production-catalog.test.mjs	    
+production-catalog.test.mjs	  code: 'ERR_ASSERTION'
+production-catalog.test.mjs	  name: 'AssertionError'
+production-catalog.test.mjs	  expected:
+production-catalog.test.mjs	  actual: '4 raw meat · 1 fuel'
+ladder-f-electric.test.mjs	FAILED
+ladder-f-electric.test.mjs	not ok 2 - default and ladder E worlds: no ladder F, ceilings stay 5 and 6, digests bit-identical, nothing electric offered
+ladder-f-electric.test.mjs	  ---
+ladder-f-electric.test.mjs	  duration_ms: 1703.08584
+ladder-f-electric.test.mjs	  type: 'test'
+ladder-f-electric.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/ladder-f-electric.test.mjs:37:1'
+ladder-f-electric.test.mjs	  failureType: 'testCodeFailure'
+ladder-f-electric.test.mjs	  error: |-
+ladder-f-electric.test.mjs	    Expected values to be strictly deep-equal:
+ladder-f-electric.test.mjs	    + actual - expected
+ladder-f-electric.test.mjs	    
+ladder-f-electric.test.mjs	      [
+ladder-f-electric.test.mjs	    +   'Paleolithic',
+ladder-f-electric.test.mjs	    -   'Stone',
+ladder-f-electric.test.mjs	        'Bronze',
+ladder-f-electric.test.mjs	        'Iron',
