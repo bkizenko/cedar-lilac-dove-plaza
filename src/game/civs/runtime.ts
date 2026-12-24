@@ -143,7 +143,7 @@ export function landDue(g:Game){
  for(const r of dueLandings(c,g.state.time)){
   const noPeers=!rivalIds(g).some(i=>g.tribe(i).alive&&livingPeople(g,i)>0);
   const few=!noPeers&&rivalIds(g).filter(i=>g.tribe(i).alive&&livingPeople(g,i)>0).length<FEWEST_PEOPLES;
-  const size=noPeers?Math.min(100,Math.max(24,Math.ceil(g.popNow(0)*.72))):few?Math.min(40,Math.max(12,Math.ceil(g.popNow(0)*.35))):0;
+  const size=noPeers?Math.min(100,Math.max(24,Math.ceil(g.popNow(0)*.72))):few?Math.min(70,Math.max(12,Math.ceil(g.popNow(0)*.35))):0;
   let res:ReturnType<typeof landArrival>=null;
   try{res=noPeers||few?landArrival(g,r,'Strong',size):landArrival(g,r);}
   catch(error){g.reportSimulationError('civs:landing',error);}

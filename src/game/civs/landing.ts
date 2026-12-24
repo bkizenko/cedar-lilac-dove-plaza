@@ -55,7 +55,8 @@ export function arrivalGround(g:Game){
  const settlements=g.state.buildings.filter(b=>b.hp>0&&g.tribe(b.team)?.alive&&b.team!==3);
  const centres:Point[]=settlements.filter(b=>b.type==='townhall');
  if(!settlements.some(b=>b.team===0&&b.type==='townhall'))centres.push(g.campOf(0));
- return (x:number,z:number,clear:number=LANDING_RULES.hallClear)=>{
+ return (x:number,z:number,clear:number=LANDING_RULES.hallClear,/** nobody lives near, whatever a distant hall may claim */empty=0)=>{
+  if(empty>0)return Math.abs(x)<half-24&&Math.abs(z)<half-24&&!settlements.some(b=>Math.hypot(b.x-x,b.z-z)<empty);
   if(centres.some(h=>Math.hypot(h.x-x,h.z-z)<clear)||settlements.some(b=>Math.abs(b.x-x)<LANDING_RULES.settlementClear&&Math.abs(b.z-z)<LANDING_RULES.settlementClear))return false;
   for(const dx of [-24,0,24])for(const dz of [-24,0,24]){
    if(Math.abs(x+dx)>=half||Math.abs(z+dz)>=half||owner(x+dx,z+dz)!==255)return false;
@@ -130,6 +131,11 @@ export function findArrivalSite(g:Game,team:number,side:RumourSide,kind:ArrivalK
    return viableWater(g,x,z)&&g.placementValid('townhall',x,z,team);
   };
   for(const a of points){const s=g.findDryFoundation('townhall',a.x,a.z,Math.min(L.searchMetres,clear===L.preferredHallClear?64:95),ok);if(s)return s;}
+ }
+ // Every shore is claimed, but a claim is not a village. People in need settle where no one lives, and the one who claims it must talk or fight.
+ for(const empty of [130,95,70]){
+  const ok=(x:number,z:number)=>Math.abs(x)<f.half-30&&Math.abs(z)<f.half-30&&unclaimed(x,z,0,empty)&&resources(x,z).timber>=2&&viableWater(g,x,z)&&g.placementValid('townhall',x,z,team);
+  for(const a of points){const s=g.findDryFoundation('townhall',a.x,a.z,95,ok);if(s)return s;}
  }
  return null;
 }
