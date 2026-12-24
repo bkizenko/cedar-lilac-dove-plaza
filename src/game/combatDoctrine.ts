@@ -129,7 +129,7 @@ export function tickFormations(g:Game,dt:number){
   // direction of travel, not that fighter's destination from the centroid.
   let fx=0,fz=0,movers=0;
   for(const u of alive){
-   if(u.order!=='move'&&u.order!=='attackmove'&&u.order!=='attack')continue;
+   if(u.order!=='move'&&u.order!=='attackmove')continue; // once blows fall the front stays where it was: a company does not wheel by itself
    const x=u.tx-u.x,z=u.tz-u.z,d=Math.hypot(x,z);
    if(d<.5)continue;
    fx+=x/d;fz+=z/d;movers++;
@@ -188,7 +188,7 @@ export function combatMatchup(g:Game,attacker:Unit|{kind:string},target:Unit|{ki
 /** The striker stands level with the company's front, or behind it. */
 function flanks(g:Game,a:Unit,t:Unit){
  const gr=formationOf(g,t);if(!gr||gr.kind==='loose'||gr.cohesion<.35||t.rout)return false;
- const dx=a.x-t.x,dz=a.z-t.z,d=Math.hypot(dx,dz)||1;return (dx*Math.sin(gr.facing)+dz*Math.cos(gr.facing))/d<.1;
+ const dx=a.x-t.x,dz=a.z-t.z,d=Math.hypot(dx,dz)||1;return (dx*Math.sin(gr.facing)+dz*Math.cos(gr.facing))/d<-.05;
 }
 /** Tally the reasons behind applied hits; bounded so the save stays small. */
 /** Something watching a fight, such as the sandbox, hears every blow and whose it was. Never saved. */

@@ -54,7 +54,7 @@ export function shouldLookAgain(g:Game,u:Unit){
 export function tooFarToChase(g:Game,u:Unit,t:Unit|Building):boolean{
  if(t.kind!=='unit'||!isRouted(t)||u.team===0&&(!u.assault||t.order!=='move'))return false;
  const d=dist(u,t);
- return d>R.pursuitOfRouted*Math.max(1,tuningOf(g,u.team).chase)||d>u.range+1.5&&g.state.time-(t.rout?.since??g.state.time)>(unitCombatRole(u)==='mounted'?R.rideDownSeconds:R.chaseSeconds)*tuningOf(g,u.team).chase;
+ return d>(unitCombatRole(u)==='mounted'?R.rideDownMeters:R.pursuitOfRouted)*Math.max(1,tuningOf(g,u.team).chase)||d>u.range+1.5&&g.state.time-(t.rout?.since??g.state.time)>(unitCombatRole(u)==='mounted'?R.rideDownSeconds:R.chaseSeconds)*tuningOf(g,u.team).chase;
 }
 /** A free place beside the foe when a friend already stands in the straight way. */
 export function openPlace(g:Game,u:Unit,t:Unit):Point|null{
@@ -104,7 +104,7 @@ function reviewNerve(g:Game,dt:number){
    if(o===u||!fighter(o)&&o.order!=='attack')return;
    if(o.team===u.team){mates++;if(isRouted(o))running++;else friends+=strength(o);}
    else if(!isRouted(o)&&!o.withdraw&&g.isFoe(u.team,o.team)){foes+=strength(o);if(d<8||o.target===u)contact=true;
-    if(front!==undefined&&d<R.flankMeters&&((o.x-u.x)*fx+(o.z-u.z)*fz)/(d||1)<.05)beside++;}
+    if(front!==undefined&&d<R.flankMeters&&((o.x-u.x)*fx+(o.z-u.z)*fz)/(d||1)<-.05)beside++;}
   });
   const m=moments.get(u),old=nerveOf(u);if(!foes&&old>=1&&!u.rout&&!m?.sideHits&&!m?.rearHits&&!lost.length)continue;
   const self=strength(u),mine=friends+self,ratio=foes/Math.max(.2,mine);
