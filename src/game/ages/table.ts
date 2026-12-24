@@ -13,6 +13,8 @@ const D=(name:string,cost:{food?:number;wood:number;stone:number;copper?:number;
 export const AGE_BUILDINGS={
  // No age of its own: opened by written lists (methods/defs-eras.ts)
  tabletHouse:D('Tablet house',{wood:36,stone:16},300,1,22,'workshop','Village',1,'workshop','Scribes count the stores and write letters here. They are grown people taken from the fields.'),
+ // No age of its own: opened by a pump that pays (eras/steam)
+ pumpHouse:D('Pump house',{wood:50,stone:60,iron:12},420,1,30,'forge','Industry',1,'workshop','A steam pump beside a flooded pit. It burns the coal seam next to it and smokes.'),
  // Iron
  bloomery:D('Bloomery yard',{wood:40,stone:50},340,2,26,'forge','Industry',2,'workshop','Smelts three loads of iron ore in one fire. Takes less charcoal and time than the forge.'),
  smithy:D('Smithy',{wood:50,stone:30},340,2,24,'workshop','Industry',1,'workshop','Forges nails and iron tools. Nails make building work a quarter faster.'),

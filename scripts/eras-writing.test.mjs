@@ -6,22 +6,25 @@ import {ensureMethodsState,knows,work} from './helpers/eras.mjs';
 import {muddle,memoryRoom,memoryNote,writtenHold,writtenRoom,writtenDeal,canRead,newsDelay,WRITING} from '../src/game/eras/writing/index.ts';
 import {termLeft} from '../src/game/eras/state.ts';
 import {storageLossFactor} from '../src/game/extensions.ts';
-import {readCounter,evidenceMissing,methodDef,methodStage,reviewMethodHolders,lapseGraceSeconds} from '../src/game/methods/index.ts';
+import {readCounter,evidenceMissing,methodDef,methodStage,reviewMethodHolders,lapseGraceSeconds,topicsOf,tinkerDay,tinkerWork,resolveMethodTrials} from '../src/game/methods/index.ts';
 import {agePeace,planAgeBuilding,serviceLine,workAgeBuildings} from '../src/game/ages/runtime.ts';
 import {buildingEraIssue} from '../src/game/methodGates.ts';
 import {productionIssue} from '../src/game/production.ts';
 import {constructionAuthority} from '../src/game/settlements/civicLife.ts';
+import {recordPractice,unitRecord} from '../src/game/skillRuntime.ts';
+import {simulationDaySeconds} from '../src/game/calendarPacing.ts';
 import {fileReport,ensureRealmState,tickRealm} from '../src/game/realm/index.ts';
+const methodWorks=m=>m?.stage==='working'||m?.stage==='refined';
 const passDays=(g,s)=>{g.state.time+=s;};
 
 for(const team of [0,1]){const who=team?'a rival':'the player';
 test(`${who}: a small people needs no writing; large stores go missing until they are sealed, tallied and listed`,()=>{
  const f=ageFixture(team,1),{g,t}=f;knows(f);Object.assign(t,{food:300,wood:100,stone:50});t.foodLots={provisions:300};
- assert.equal(muddle(g,team),0);assert.equal(evidenceMissing(g,team,methodDef('record.seals')).length,1,'nothing to count yet');
+ assert.equal(muddle(g,team),0);assert.equal(evidenceMissing(g,team,methodDef('record.seals')).length,1,'nothing to count yet');assert.ok(!topicsOf(g,team).some(t=>t.d.family==='record'&&t.d.anyAge));
  passDays(g,20);Object.assign(t,{food:5000,wood:2500,stone:1500,foodLots:{grain:5000}});
  assert.ok(muddle(g,team)>.9);const loss=storageLossFactor(g,team,'grain');assert.ok(loss>1.2);assert.match(memoryNote(g,team),/Too much to remember/);
  assert.deepEqual(evidenceMissing(g,team,methodDef('record.lists')),[],'now it pays');
- knows(f,'record.seals');const sealed=storageLossFactor(g,team,'grain');assert.ok(sealed<loss);knows(f,'record.tallies');assert.ok(storageLossFactor(g,team,'grain')<sealed);
+ assert.ok(topicsOf(g,team).some(t=>t.d.id==='record.seals'),'and people start to puzzle over it');knows(f,'record.seals');const sealed=storageLossFactor(g,team,'grain');assert.ok(sealed<loss);knows(f,'record.tallies');assert.ok(storageLossFactor(g,team,'grain')<sealed);
 });
 test(`${who}: scribes keep true counts for a while; it gives room to build and is resented`,()=>{
  const f=ageFixture(team,1),{g,t}=f;knows(f);assert.match(buildingEraIssue(g,'tabletHouse',team),/written lists/);knows(f,'record.lists');assert.equal(buildingEraIssue(g,'tabletHouse',team),null);
@@ -62,4 +65,10 @@ test('small news from a far town comes late, alarms and letters do not; a save k
  f.add('tabletHouse');t.items.clay=4;work(f,'writeLetters');assert.equal(newsDelay(g,news('info')),0);t.items.tablet=2;
  const back=saved(g);assert.equal(back.tribe(0).items.tablet,2);assert.equal(writtenHold(back,0),WRITING.lettersHold);
  ensureMethodsState(g.state);
+});
+for(const team of [0,1])test(`${team?'a rival':'the player on Auto'} comes to seals, tallies and lists by itself once there is too much to remember`,()=>{
+ const f=ageFixture(team,1),{g,t}=f;g.state.autoWorkEnabled=true;knows(f,'metal.oreSmelting','metal.forgeHearth');for(const u of f.people){u.order='idle';recordPractice(g,u,'toolmaking',1);const x=unitRecord(u).x.toolmaking;x[0]=x[2]=3000;}
+ const day=simulationDaySeconds,m=g.state.methods.teams[String(team)];let days=0;
+ for(;days<400&&!methodWorks(m['record.lists']);days++){Object.assign(t,{food:6000,wood:3000,stone:1500,foodLots:{provisions:6000}});t.items.clay=20;g.state.time+=day;resolveMethodTrials(g);tinkerDay(g,team);tinkerWork(g,team);}
+ assert.ok(methodWorks(m['record.seals'])&&methodWorks(m['record.tallies']),`${days} days`);assert.ok(methodWorks(m['record.lists']),'and at last lists');
 });

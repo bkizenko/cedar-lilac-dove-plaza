@@ -8,6 +8,7 @@ export const AGE_RECIPE_SPECS={
  keepAccounts:defineRecipe({name:'Count and list the stores',workplace:'tabletHouse',inputs:{clay:1},wood:0,water:0,workSeconds:60,outputs:{},food:0}),
  writeLetters:defineRecipe({name:'Write letters to the towns',workplace:'tabletHouse',inputs:{clay:1},wood:0,water:0,workSeconds:60,outputs:{},food:0}),
  copyTablet:defineRecipe({name:'Set a craft down on tablets',workplace:'tabletHouse',inputs:{clay:3},wood:2,water:0,workSeconds:120,outputs:{tablet:1},food:0}),
+ pumpMine:defineRecipe({name:'Stoke the pump',workplace:'pumpHouse',inputs:{},wood:0,water:4,workSeconds:40,outputs:{},food:0}),
  forgeSpearheads:defineRecipe({name:'Forge six iron spears',workplace:'smithy',inputs:{ironMetal:3,charcoal:1},wood:12,water:0,workSeconds:80,outputs:{},food:0}),
  hireFighters:defineRecipe({name:'Hire fighters for coin',workplace:'mootHall',inputs:{coins:20},wood:0,water:0,workSeconds:40,outputs:{},food:0}),
  smeltBlooms:defineRecipe({name:'Smelt a large bloom',workplace:'bloomery',inputs:{ironOre:24,charcoal:9},wood:0,water:0,workSeconds:200,outputs:{ironBloom:13},food:0}),

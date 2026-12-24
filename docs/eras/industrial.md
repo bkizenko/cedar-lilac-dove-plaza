@@ -31,7 +31,7 @@ Amounts are game units. Anything without a source is marked [UNVERIFIED].
 
 **A land without it.** No seam: buy coal, or stay with water, wind and charcoal. No warm ground: mill wool. No dry shore: herds and resting fields. No engine: hand looms go on, and are the reason nobody breaks anything.
 
-**Early steam.** `eras/steam.ts` asks one question for the whole age: can this people build a steam pump or engine? Finding it early belongs to claude/team-eras (craft `power.pitPump`). `pit:flooded` and `pit:coal` tell that craft how badly the pump is wanted.
+**Early steam.** `eras/steam.ts` asks one question for the whole age: can this people build a steam pump or engine? Finding it early belongs to claude/team-eras (craft `power.steamPump`, which any people can find early at a flooded ore pit). A people with that craft pumps its coal pits too, without an engine from an ironworks.
 
 **Into the next age.** Smoke, one engine to one building, and towns too big to walk ask for power that travels by wire. Bird dung that runs out asks for bread from air.
 

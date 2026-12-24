@@ -1,6 +1,6 @@
 # What each age really gives a player
 
-**BLUF:** Iron, Classical and Medieval have many working buildings but hardly any troubles of their own: nothing in them causes the next age. Renaissance, Industrial and Electric are short chains of goods with few uses. Atomic, Information and Solar do not exist. No age had writing. This page says what works, what is thin and what is only a name. It is updated with every finished piece.
+**BLUF:** Iron, Classical and Medieval have many working buildings but hardly any troubles of their own: nothing in them causes the next age. Renaissance, Industrial and Electric are short chains of goods with few uses. Atomic, Information and Solar do not exist. No age had writing until the pieces below. This page says what works, what is thin and what is only a name. It is updated with every finished piece.
 
 Read from the code at main 7e6b258fb, 2026-12-24. "Works" means a player can do it by hand in a normal New game, and it does something. Code tests show that; nobody has yet reached Classical or later in a natural game (`docs/NOW.md`).
 
@@ -19,7 +19,7 @@ Read from the code at main 7e6b258fb, 2026-12-24. "Works" means a player can do 
 Cross-cutting:
 
 - **Every people:** the Iron, Classical and Medieval buildings are built and worked by rivals and by Auto with one planner (`ages/runtime.ts`). Methods spread by practice, copying, captives and trade for all (`methods/`).
-- **Writing:** none. Records were clay or knot samples of ten early crafts (`methodRecordRules.ts`) and bound books, which appear with paper or a monastery. A craft whose last master dies is forgotten in every age before that (`methods/lapse.ts`).
+- **Writing:** none before the pieces below. Records were clay or knot samples of ten early crafts (`methodRecordRules.ts`) and bound books, which appear with paper or a monastery. A craft whose last master dies is forgotten in every age before that (`methods/lapse.ts`).
 - **Always there, in any age:** hunger, crowding illness, fouled water, fire, storms, raids, unrest, daughter towns that break away (`breakaways.ts`, `settlements/`).
 
 ## Finished pieces
@@ -28,10 +28,15 @@ Cross-cutting:
 |---|---|---|---|
 | Iron: the forest bill | Iron from ore found almost anywhere | Charcoal fells the woods round the furnaces; rain off the bare hill takes up to a fifth of the harvest below. Ways out: cut woods in turn (learned once the hills are bare; gives thinner poles), replant, build the next bloomery by standing trees, buy bars | `eras/iron/index.ts` |
 | Iron: heavy soil | Iron shares get up to a fifth more from wet bottom land | Deeper cuts cost slopes some harvest | `eras/iron/index.ts` |
+| Iron: the end of the tin road | Nobody needs tin from far away for a good edge | With each people that smelts iron, tin and bronze lose worth, down to two fifths. Those who lived by tin get poorer | `eras/iron/index.ts`, `tradeNeeds.ts` |
+| Iron: riders | People who ride and work iron can fight from horseback, long before Medieval mounted shock | A rider ties up a horse, a stable and its grazing | `methods/defs-eras.ts` |
 | Iron: arms for the many | Six spears from three irons at the smithy | Where every house is armed, guards calm nobody and far towns break away more easily | `eras/iron/index.ts` |
 | Iron: hired fighters | Coin buys four trained spears at the moot hall, from a real neighbour with people to spare | They want pay every half year; without coin they eat your stores, without food they go home angry; they never fight their own people | `eras/iron/hired.ts` |
 | Writing: seals, tallies, lists | Large stores, trade and several towns outgrow memory and goods go missing; each step stretches memory | Scribes leave the fields; dues that are never forgotten are resented | `eras/writing/index.ts`, `methods/defs-eras.ts` |
 | Writing: letters, tablets, few signs | Two to three more towns can be held; bargains outlive rulers when both sides write; a craft on a tablet outlives its last master; small news from far towns is no longer late | When the few readers die the script dies, letters stop and the realm is overstretched at once. A script of few signs, borrowed from a neighbour, spreads to many | same |
+| Steam before its age | A pump dries flooded pits and opens the ore below the water | Low pits fill with water once more than half dug (digging takes half as long again). The pump burns the coal seam beside it, and its smoke brings illness and anger. The spinning ball alone only amuses visitors | `eras/steam/index.ts` |
+
+How rare is the pump? It needs a flooded low pit with coal within 120 m, nobody idle, 20 iron in store from their own smiths, and somebody skilled who already knows the steam ball. On six random maps, 0, 1, 2, 1, 0 and 5 ore places had coal that near. Nobody has yet been seen to reach it in a natural game.
 
 ## Shared seams for every age
 
@@ -46,6 +51,7 @@ Cross-cutting:
 - Tokens, envelopes, then marks on tablets, kept by city states to control dues: Denise Schmandt-Besserat, [From Accounting to Writing](https://sites.utexas.edu/dsb/tokens/from-accounting-to-writing/), University of Texas.
 - The alphabet was made by Semitic speakers from Egyptian signs and carried by Phoenician merchants: [The Met](https://www.metmuseum.org/exhibitions/listings/2014/assyria-to-iberia/blog/posts/alphabet). That few signs let more people read is general knowledge [UNVERIFIED].
 - Wood for a kilogram of iron: Jack, [HMS Journal](https://hmsjournal.org/index.php/home/article/download/682/677/822).
+- A pump for flooded mines, 1712, where coal was plentiful: [National Museums Scotland](https://www.nms.ac.uk/discover-catalogue/the-newcomen-engine-and-its-role-in-britains-industrial-revolution).
 - Heavy soils and iron shares, coppice, runoff from bare hills, hired soldiers and coin, armed villages: general knowledge [UNVERIFIED].
 
 All amounts are game units, chosen for play.

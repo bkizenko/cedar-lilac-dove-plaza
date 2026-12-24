@@ -42,6 +42,13 @@ export function evidenceMissing(g:Game,team:number,d:MethodDef):string[]{
  return evidenceOf(g,team,d).filter(e=>readCounter(g,team,e.counter)<evidenceNeed(g,team,d,e)).map(e=>`${e.counter} ${Math.floor(readCounter(g,team,e.counter))}/${evidenceNeed(g,team,d,e)}`);
 }
 
+/** A craft that belongs to no age is taken up only once its trouble is here: nobody puzzles over tallies with ten baskets to count, or over pumps with dry pits. */
+const TROUBLE:Record<string,string>={memory:'there was too much to remember',woods:'the hills round the furnaces were bare',pits:'the pits were full of water'};
+const trouble=(counter:string):string|undefined=>TROUBLE[counter.slice(0,counter.indexOf(':'))];
+export const paysHere=(g:Game,team:number,d:MethodDef)=>!d.anyAge||d.evidence.every(e=>!trouble(e.counter)||readCounter(g,team,e.counter)>=e.amount);
+/** The trouble such a craft answers, in words, when it is here; '' otherwise. */
+export const troubleOf=(g:Game,team:number,d:MethodDef)=>d.anyAge&&paysHere(g,team,d)?d.evidence.map(e=>trouble(e.counter)).find(Boolean)??'':'';
+
 /* ---------- recipe feeds ---------- */
 /** Recipes a working method opens (its own practice). */
 export function methodRecipes(d:MethodDef):string[]{
