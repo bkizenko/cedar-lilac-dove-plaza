@@ -1,0 +1,12 @@
+/* Troubles as medals: the ring fills with the share of the people it touches, the colour says how bad it is for them. */
+.tr-list{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;gap:26px 22px;padding:14px 0 10px}
+.hw .tr-item{display:grid;justify-items:center;gap:4px;min-width:132px;padding:8px 6px;background:none;border:0;border-radius:12px;color:var(--hw-text);cursor:pointer}
+.tr-medal{--tone:var(--hw-gold);position:relative;display:grid;place-items:center;width:var(--size);height:var(--size);border-radius:50%;margin-bottom:6px;background:var(--medal,radial-gradient(circle at 38% 28%,#5e4932,#2a2016));box-shadow:inset 0 2px 7px rgba(0,0,0,.4),0 3px 10px rgba(0,0,0,.3);transition:filter .15s}
+.tr-medal::before{content:'';position:absolute;inset:-7px;border-radius:50%;background:conic-gradient(var(--tone) calc(var(--share)*1turn),rgba(var(--hw-tint,255,236,190),.2) 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 7px),#000 calc(100% - 6px));mask:radial-gradient(farthest-side,transparent calc(100% - 7px),#000 calc(100% - 6px))}
+.tr-item[data-tone=bad] .tr-medal{--tone:var(--hw-bad)}.tr-item[data-tone=warn] .tr-medal{--tone:var(--hw-warn)}
+.hw .tr-item:hover .tr-medal{filter:brightness(1.12)}
+.tr-item b{font:600 23px/1.1 'Cormorant Garamond',Georgia,serif;color:var(--hw-gold-2)}
+.tr-n{display:inline-flex;align-items:center;gap:3px;font-size:19px;font-weight:700;font-variant-numeric:tabular-nums}
+.tr-n .hw-relief{margin-right:1px}
+.tr-calm{display:grid;justify-items:center;gap:10px;padding:26px 0 34px;font:600 25px/1.2 'Cormorant Garamond',Georgia,serif;color:var(--hw-gold-2)}
+@media(max-width:760px){.tr-list{gap:14px 6px}.hw .tr-item{min-width:104px}.tr-medal{width:calc(var(--size)*.75);height:calc(var(--size)*.75)}}

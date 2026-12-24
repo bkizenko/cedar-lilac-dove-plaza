@@ -19,7 +19,7 @@ import {launchFrontierRaid,frontierArrivalAI,removeDepartedFrontierRaiders} from
 import {surveyFor,surveyTarget} from './settlements/scoutRoute';
 import {recallExplorer as returnSurveyor} from './journeys';
 import {scanNodesIn} from "./resourceGrid";
-import {spacingClear,placementKeepsEntrances} from "./entrances";
+import {spacingClear,placementKeepsEntrances,entranceOpen} from "./entrances";
 import {treeApproach} from "./treeApproach";
 import {siteReachable} from "./settlements/siteReach";
 import {startManualHall,cancelManualHall} from "./settlements/manualHall";
@@ -218,6 +218,7 @@ import {fieldWorkStep} from './fieldWork';
 import {faceCrew,facePace,facePlaces,isRockFace} from './rockFace';
 import {tickGrowth} from './biggerTaller';
 import {watchWorkplaces} from './facilityScale';
+import {tickWallGang} from './wallGang';
 import {cancelExpansion,expansionWork,expansionStatus} from './plotExpansion';
 import {plotArea,reservedPlot,scalablePlot,validPlot,fieldCrewSlots,fieldSeedIssue,type PlotSize} from './plots';
 import {ancientSiteYield} from './discovery';
@@ -1765,6 +1766,8 @@ export class Game {
       if (b.hp <= 0 || b.id === ignoreId || open.includes(b.type)) continue;
       if (fence.includes(type) && fence.includes(b.type)) continue;
       const o = reservedPlot(b), gx = Math.abs(o.x - x) - (o.w + d.w) * 0.4, gz = Math.abs(o.z - z) - (o.d + d.d) * 0.4;
+      // a wall may pass close to one of our own houses, as long as people can still get in at its door; else a town that built up to the line could never close it
+      if (gx < WALKWAY_METERS && gz < WALKWAY_METERS && fence.includes(type) && b.team === team && entranceOpen(this, b, { x, z, w: d.w, d: d.d })) continue;
       if (gx < WALKWAY_METERS && gz < WALKWAY_METERS) return `Leave a ${WALKWAY_METERS} m walkway so people can reach the doorways of this and the neighbouring ${BUILDINGS[b.type]?.name?.toLowerCase() ?? "building"}`;
     }
     return null;
@@ -4500,8 +4503,8 @@ export class Game {
       // Regular meals gradually repair hunger damage instead of leaving a death spiral.
       if (!hungry && previousHunger > 0 && !u.sickUntil) u.hp = Math.min(u.maxHp, u.hp + Math.min(dt, previousHunger / 3) * u.maxHp / 240);
       }
-      if (!scoutIndependentNeeds(u) && !prisonerIndependentNeeds(u) && !societyMissionIndependentNeeds(this,u)&&!coastalIndependentNeeds(this,u) && !campMoveIndependentNeeds(this,u) && u.sickUntil && this.state.time >= u.sickUntil && tr.food > 12) {
-        u.hp = Math.min(u.maxHp, u.hp + u.maxHp * 0.25);
+      if (!scoutIndependentNeeds(u) && !prisonerIndependentNeeds(u) && !societyMissionIndependentNeeds(this,u)&&!coastalIndependentNeeds(this,u) && !campMoveIndependentNeeds(this,u) && u.sickUntil && this.state.time >= u.sickUntil) {
+        if (tr.food > 12) u.hp = Math.min(u.maxHp, u.hp + u.maxHp * 0.25); // the fever ends on its day; only the fed get their strength back at once
         u.sickUntil = undefined;
       }
       const span = (58 + (u.id % 20)) * LIFE_YEAR_SECONDS;
@@ -7100,7 +7103,7 @@ export class Game {
         }
         reconcileTreeWorkers(this);
         shareLocalTransport(this);
-        fundConstructionPlans(this);tickGrowth(this);watchWorkplaces(this);
+        fundConstructionPlans(this);tickGrowth(this);tickWallGang(this);watchWorkplaces(this);
         reviewSitePreparations(this);
         tickGates(this);
         if(this.state.walkDirty)this.rebuildWalk();
