@@ -1,0 +1,51 @@
+typecheck	ok
+mining-discovery.test.mjs	FAILED
+mining-discovery.test.mjs	not ok 3 - visiting village outskirts records discovery and map markers follow the actual hall
+mining-discovery.test.mjs	  ---
+mining-discovery.test.mjs	  duration_ms: 661.619557
+mining-discovery.test.mjs	  type: 'test'
+mining-discovery.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/mining-discovery.test.mjs:14:1'
+mining-discovery.test.mjs	  failureType: 'testCodeFailure'
+mining-discovery.test.mjs	  error: |-
+mining-discovery.test.mjs	    Expected values to be strictly equal:
+mining-discovery.test.mjs	    
+mining-discovery.test.mjs	    false !== true
+mining-discovery.test.mjs	    
+mining-discovery.test.mjs	  code: 'ERR_ASSERTION'
+mining-discovery.test.mjs	  name: 'AssertionError'
+mining-discovery.test.mjs	  expected: true
+mining-discovery.test.mjs	  actual: false
+quarry-return-range.test.mjs	ok	# pass 4
+quarry-area.test.mjs	FAILED
+quarry-area.test.mjs	not ok 4 - new quarry placement requires a reachable, surveyed stone cluster and keeps the chosen site
+quarry-area.test.mjs	  ---
+quarry-area.test.mjs	  duration_ms: 636.082891
+quarry-area.test.mjs	  type: 'test'
+quarry-area.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/quarry-area.test.mjs:8:1'
+quarry-area.test.mjs	  failureType: 'testCodeFailure'
+quarry-area.test.mjs	  error: |-
+quarry-area.test.mjs	    Expected values to be strictly equal:
+quarry-area.test.mjs	    
+quarry-area.test.mjs	    0 !== 41
+quarry-area.test.mjs	    
+quarry-area.test.mjs	  code: 'ERR_ASSERTION'
+quarry-area.test.mjs	  name: 'AssertionError'
+quarry-area.test.mjs	  expected: 41
+quarry-area.test.mjs	  actual: 0
+deep-mining.test.mjs	FAILED
+deep-mining.test.mjs	not ok 2 - discovered ore and prospect flags survive saves and malformed flags (beyond the five lode bits) are rejected
+deep-mining.test.mjs	  ---
+deep-mining.test.mjs	  duration_ms: 1615.193743
+deep-mining.test.mjs	  type: 'test'
+deep-mining.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/deep-mining.test.mjs:25:1'
+deep-mining.test.mjs	  failureType: 'testCodeFailure'
+deep-mining.test.mjs	  error: 'Missing expected exception.'
+deep-mining.test.mjs	  code: 'ERR_ASSERTION'
+deep-mining.test.mjs	  name: 'AssertionError'
+deep-mining.test.mjs	  operator: 'throws'
+deep-mining.test.mjs	  stack: |-
+deep-mining.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/deep-mining.test.mjs:28:57)
+deep-mining.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+deep-mining.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+deep-mining.test.mjs	    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+bigger-taller.test.mjs	ok	# pass 24
