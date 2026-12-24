@@ -1,0 +1,44 @@
+typecheck	ok
+methods-gates-wired.test.mjs	FAILED
+methods-gates-wired.test.mjs	not ok 5 - absent state.methods: every age rule and its wording unchanged
+methods-gates-wired.test.mjs	  ---
+methods-gates-wired.test.mjs	  duration_ms: 3013.957702
+methods-gates-wired.test.mjs	  type: 'test'
+methods-gates-wired.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/methods-gates-wired.test.mjs:67:1'
+methods-gates-wired.test.mjs	  failureType: 'testCodeFailure'
+methods-gates-wired.test.mjs	  error: |-
+methods-gates-wired.test.mjs	    inkhouse
+methods-gates-wired.test.mjs	    + actual - expected
+methods-gates-wired.test.mjs	    
+methods-gates-wired.test.mjs	    + 'This world has no oak gall sources'
+methods-gates-wired.test.mjs	    - 'Requires Renaissance Age'
+methods-gates-wired.test.mjs	    
+methods-gates-wired.test.mjs	  code: 'ERR_ASSERTION'
+methods-gates-wired.test.mjs	  name: 'AssertionError'
+health-risk.test.mjs	ok	# pass 5
+eras-writing.test.mjs	ok	# pass 12
+methods-core.test.mjs	FAILED
+methods-core.test.mjs	not ok 1 - method table: no cycles, every legacy age gate mapped, eraHint equals the old minimum age
+methods-core.test.mjs	  ---
+methods-core.test.mjs	  duration_ms: 3.104132
+methods-core.test.mjs	  type: 'test'
+methods-core.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/methods-core.test.mjs:22:1'
+methods-core.test.mjs	  failureType: 'testCodeFailure'
+methods-core.test.mjs	  error: 'gate building:aqueduct has a method'
+methods-core.test.mjs	  code: 'ERR_ASSERTION'
+methods-core.test.mjs	  name: 'AssertionError'
+methods-core.test.mjs	  expected: true
+methods-core.test.mjs	  operator: '=='
+methods-core.test.mjs	  stack: |-
+methods-core.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/methods-core.test.mjs:31:68)
+methods-core.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+methods-core.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+eras-iron.test.mjs	ok	# pass 10
+organic-methods-reach.test.mjs	ok	# pass 3
+age-iron-buildings.test.mjs	ok	# pass 10
+society-civic.test.mjs	ok	# pass 9
+age-classical-buildings.test.mjs	ok	# pass 12
+unrest-spawn.test.mjs	FAILED
+settlements-save.test.mjs	ok	# pass 4
+age-medieval-buildings.test.mjs	ok	# pass 12
+realm-core.test.mjs	ok	# pass 6
