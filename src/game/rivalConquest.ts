@@ -1,3 +1,4 @@
+import {HOME_FOLK} from './fieldIntel';
 import {strategyOf} from './strategy/state';
 import {yearScaleOf} from './calendarPacing';
 /** Rival conquest: a competent, strong rival can press a clearly weaker neighbouring rival until it is annexed.
@@ -30,7 +31,7 @@ const armed=(u:Unit)=>!!u.militia||!['worker','leader'].includes(u.type);
 const st=(g:Game):CompetenceState|undefined=>g.state.rivalCompetence;
 /** Fighting weight of a whole society: armed adults at full value, unarmed adults at a levy's worth; defenders add fortifications and home ground. */
 export function societyPower(g:Game,team:number,defending:boolean){
- let p=0;for(const u of g.state.units)if(u.team===team&&u.hp>0&&!u.prisoner&&!isDependent(g,u))p+=str(u)*(armed(u)?1:CONQUEST_PRESSURE_RULES.unarmedWeight);
+ let p=0;for(const u of g.state.units)if(u.team===team&&u.hp>0&&!u.prisoner&&!isDependent(g,u))p+=str(u)*(armed(u)?1:defending?HOME_FOLK:CONQUEST_PRESSURE_RULES.unarmedWeight);
  if(!defending)return p;
  const forts=g.state.buildings.filter(b=>b.team===team&&b.hp>0&&['watchtower','keep','barracks'].includes(b.type)&&g.finished(b)).length;
  return (p+forts*CONQUEST_PRESSURE_RULES.fortWeight)*CONQUEST_PRESSURE_RULES.homeAdvantage;

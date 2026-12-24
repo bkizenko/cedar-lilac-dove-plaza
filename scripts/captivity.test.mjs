@@ -56,7 +56,7 @@ test('remote fire, children and protected civilians cannot become magically heal
   const {g}=fixture();g.state.units=[];const target=g.spawnUnit(situation==='soldier'?'spearman':'worker',25,50,1);
   g.spawnUnit('spearman',situation==='remote'?100:23,50,0);if(situation==='child')target.maturesAt=1000;
   if(situation==='protected')g.spawnUnit('spearman',26,50,1);
-  target.hp=5;g.applyCombatDamage(0,target,10);assert.equal(target.team,1,situation);assert.equal(target.hp,0);assert.equal(target.enslavedFrom,undefined);
+  target.hp=5;g.applyCombatDamage(0,target,10);assert.equal(target.team,1,situation);assert.ok(target.hp<=5,'not healed; most who are struck down now live, badly hurt');assert.equal(target.enslavedFrom,undefined);
  }
 });
 test('surrender preserves paid projects rather than deleting their materials and labor',()=>{

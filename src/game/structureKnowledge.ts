@@ -1,5 +1,5 @@
 import{informationOwner,validInformationCustody}from'./informationCustody';
-import {fieldWorks} from './fieldIntel';
+import {fieldWorks,defenderWorth} from './fieldIntel';
 import type { Game } from "./sim";
 import type { Building, GameState, Unit } from "./types";
 import { BUILDINGS } from "./constants";
@@ -123,10 +123,7 @@ export function tickStructureKnowledge(g: Game, force = false) {
         ),
         strength = defenders.reduce(
           (n, p) =>
-            n +
-            Math.max(0.2, p.dmg / 10) *
-              Math.min(1, p.hp / Math.max(1, p.maxHp)) *
-              (p.militia || !["worker", "leader"].includes(p.type) ? 1 : 0.3),
+            n + defenderWorth(p),
           0,
         ),
         forts = fieldWorks(g,u,b,seen);

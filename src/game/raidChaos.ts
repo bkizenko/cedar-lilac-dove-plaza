@@ -8,8 +8,8 @@ import {isLeaving} from './battleState';
 
 /** A raid is not a parade. Inside the village a destroying band splits up: some run from roof to roof with torches, riders sweep through
  * and out again, the rest fight whoever comes. Nothing here draws random numbers. */
-export const CHAOS_RULES={/** a torch is thrown onto the thatch; metres from the mark at which the band breaks up */insideMeters:75,torchReach:5,torchSeconds:1.2,/** roofs one torch-bearer lights */roofs:3,searchMeters:60,/** each defender beside a roof makes it look this much further */crowdedRoof:4,
- /** a torch-bearer this close to an armed foe drops it and fights */pressedMeters:3,dashMeters:30,/** a rider rides on this far after a blow */rideOut:20,rideOutSeconds:4,riderSight:45} as const;
+export const CHAOS_RULES={/** a torch is thrown onto the thatch; metres from the mark at which the band breaks up */insideMeters:75,torchReach:5,torchSeconds:1.2,/** roofs one torch-bearer lights */roofs:2,/** a band sets fire to this share of the village at most, and to two roofs at least: a raid hurts a village, it does not end it */burnShare:.12,searchMeters:60,/** each defender beside a roof makes it look this much further */crowdedRoof:4,
+ /** a torch-bearer this close to an armed foe drops it and fights */pressedMeters:3,dashMeters:30,grabMeters:25,/** a rider rides on this far after a blow */rideOut:20,rideOutSeconds:4,riderSight:45} as const;
 const R=CHAOS_RULES;
 type Mind={roof?:Building;lit:number;at:number;out?:{x:number;z:number;until:number};struckAt:number};
 const minds=new WeakMap<Unit,Mind>();
@@ -20,6 +20,8 @@ const steerTo=(g:Game,u:Unit,x:number,z:number,dt:number,why:string)=>{u.target=
 
 function torchAI(g:Game,u:Unit,dt:number):boolean{
  const m=mind(u);if(!raidWarOn(g)||m.lit>=R.roofs||(g.state.forces?.wet??0)>=FORCES.fireGrid.torchWetFrom)return false;
+ // Fire spreads by itself: enough is enough, except for those who came to wipe the village out.
+ if(u.seaRaid?.plan?.intent!=='annihilation'){let lit=0,homes=0;for(const o of g.state.units)if(o.team===u.team&&o.seaRaid)lit+=minds.get(o)?.lit??0;for(const b of g.state.buildings)if(b.hp>0&&g.isFoe(u.team,b.team)&&Math.hypot(b.x-u.seaRaid!.goalX,b.z-u.seaRaid!.goalZ)<R.insideMeters)homes++;if(lit>=Math.max(2,Math.ceil(homes*R.burnShare)))return false;}
  let pressed=false;eachNear(g,u.x,u.z,R.pressedMeters,o=>{if(o.team!==u.team&&!o.prisoner&&o.type!=='leader'&&(o.militia||o.type!=='worker'||o.target===u)&&g.isFoe(u.team,o.team)&&!isLeaving(o))pressed=true;});
 
  if(m.roof&&(m.roof.hp<=0||raidWarAblaze(g,m.roof)||u.stuckT>5)){m.roof=undefined;m.at=0;}
@@ -53,7 +55,10 @@ function riderAI(g:Game,u:Unit,dt:number):boolean{
 }
 /** Riders keep moving and torch-bearers near a roof throw first: neither stops to trade blows with whoever hit them. */
 export function tooBusyToAnswer(g:Game,u:Unit){
- const raid=u.seaRaid;if(!raid||raid.phase!=='raid'||!destroying(u)||Math.hypot(u.x-raid.goalX,u.z-raid.goalZ)>R.insideMeters)return false;
+ const raid=u.seaRaid;
+ // Thieves came for goods: close to a store they grab and run, whoever is hitting them.
+ if(raid?.phase==='raid'&&raid.plan?.intent==='loot'&&u.hp>u.maxHp*.4&&g.state.buildings.some(b=>b.id===raid.plan!.targetId&&b.hp>0&&g.attackDistance(u,b)<=R.grabMeters))return true;
+ if(!raid||raid.phase!=='raid'||!destroying(u)||Math.hypot(u.x-raid.goalX,u.z-raid.goalZ)>R.insideMeters)return false;
  if(u.type==='cavalry')return true;const m=minds.get(u);return !!m?.roof&&m.roof.hp>0&&g.attackDistance(u,m.roof)<=R.dashMeters&&u.hp>u.maxHp*.35;
 }
 export function raidChaosAI(g:Game,u:Unit,dt:number):boolean{

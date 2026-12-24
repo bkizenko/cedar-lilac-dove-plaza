@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {field} from './combat-arena.mjs';
 import {Game} from '../src/game/sim.ts';
 import {answerEncounter} from '../src/game/encounters.ts';
-import {launchFrontierRaid,frontierArrivalAI,removeDepartedFrontierRaiders,RAIDER_CLANS} from '../src/game/frontierRaids.ts';
+import {launchFrontierRaid,frontierArrivalAI,removeDepartedFrontierRaiders,RAIDER_CLANS,raidingClan} from '../src/game/frontierRaids.ts';
 import {ensureFireState} from '../src/game/forces/fire.ts';
 import {standsAndFights} from '../src/game/fightOrFlight.ts';
 import {faunaSpec} from '../src/game/fauna.ts';
@@ -13,9 +13,9 @@ import {toolArm} from '../src/game/toolWeapons.ts';
 
 const seeded=(seed,run)=>{let r=seed;const o=Math.random;Math.random=()=>{r=(Math.imul(r,1664525)+1013904223)>>>0;return r/4294967296;};try{return run();}finally{Math.random=o;}};
 function raided(clan,seed=11){
- const g=new Game();g.reset(seed,2);g.enterIsland();const s=g.state;s.conflict='normal';s.time=1000;s.raidT=1e9;s.units=s.units.filter(u=>u.team!==3);
+ const g=new Game();g.reset(seed,2);g.enterIsland();const s=g.state;s.conflict='balanced';s.time=1000;s.raidT=1e9;s.units=s.units.filter(u=>u.team!==3);
  const home=g.campOf(0);for(let i=0;i<14;i++)g.spawnUnit('worker',home.x+4+i%5,home.z+4+Math.floor(i/5),0);g.tribe(0).food+=400;
- s.raidWave=4;while(((s.seed+s.raidWave+1)>>>0)%RAIDER_CLANS.length!==clan)s.raidWave++;
+ s.raidWave=4;while(raidingClan(s.seed,s.raidWave+1,1)!==clan)s.raidWave++;
  assert.ok(launchFrontierRaid(g));return {g,band:s.units.filter(u=>u.frontierArrival)};
 }
 test('a raiding band comes all the way in, strikes, and only then goes home',()=>seeded(11,()=>{
@@ -69,12 +69,19 @@ test('someone with an axe in hand stands against a boar; with empty hands they r
  }
 });
 test('a war band inside the village splits up: torches on roofs, riders through and out, and others fight',()=>seeded(11,()=>{
- const g=new Game();g.reset(11,2);g.enterIsland();const s=g.state;s.conflict='normal';s.time=1000;s.raidT=1e9;s.units=s.units.filter(u=>u.team!==3);ensureFireState(s);s.raidWar=1;g.tribe(0).age=1;
+ const g=new Game();g.reset(11,2);g.enterIsland();const s=g.state;s.conflict='balanced';s.time=1000;s.raidT=1e9;s.units=s.units.filter(u=>u.team!==3);ensureFireState(s);s.raidWar=1;g.tribe(0).age=1;
  const home=g.campOf(0);for(let i=0;i<14;i++)g.spawnUnit('worker',home.x+4+i%8,home.z+4+Math.floor(i/8),0);
- s.raidWave=5;while(((s.seed+s.raidWave+1)>>>0)%RAIDER_CLANS.length!==1||s.raidWave%2===0)s.raidWave++;
+ s.raidWave=5;while(raidingClan(s.seed,s.raidWave+1,1)!==1||s.raidWave%2===0)s.raidWave++;
  assert.ok(launchFrontierRaid(g));const band=s.units.filter(u=>u.frontierArrival),fires=new Set(),seen=new Set();
  assert.ok(band.some(u=>u.type==='cavalry')&&!band[0].frontierArrival.sea,'some ride');
  for(const u of band)assert.ok(!g.visibleAt(u.x,u.z),'nobody appears in plain sight');
  for(let i=0;i<450&&band.some(u=>u.hp>0&&s.units.includes(u));i++){if(s.encounter)answerEncounter(g,'observe');s.raidT=1e9;g.step(.2);for(const f of s.fires.burning)fires.add(f.bid);for(const u of band)seen.add(u.workReason);}
  assert.ok(fires.size>=1,'something burns');for(const what of ['Running with a torch','Riding through','Riding them down'])assert.ok(seen.has(what),what);assert.deepEqual(g.simulationErrors,[]);
+}));
+test('a small village is mostly visited by thieves, who take food and leave its people alive',()=>seeded(5,()=>{
+ let fierce=0;for(let w=1;w<=60;w++)if(['war','conquest'].includes(RAIDER_CLANS[raidingClan(9,w,20)].style))fierce++;assert.ok(fierce<=10&&fierce>0,`${fierce} of 60`);
+ assert.ok(Array.from({length:60},(_,w)=>RAIDER_CLANS[raidingClan(9,w,80)].style).filter(x=>x==='war'||x==='conquest').length===24,'larger towns meet them all');
+ const {g,band}=raided(0),s=g.state,folk=s.units.filter(u=>u.team===0);assert.ok(band.every(u=>u.seaRaid.plan.intent==='loot'));
+ let i=0;for(;i<900&&band.some(u=>u.hp>0&&s.units.includes(u));i++){if(s.encounter)answerEncounter(g,'observe');s.raidT=1e9;g.step(.2);}
+ assert.ok(i<900,'the band is gone within three minutes, nobody is left standing over a wounded raider');assert.ok(folk.filter(u=>u.hp<=0).length<=2,'few die');
 }));

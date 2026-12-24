@@ -20,7 +20,7 @@ import { findPath } from "./navigation";
 import {queueStandDown,withdrawingRaider,canReturnAfterDefense} from './demobilization';
 import {MIN_RAID_PARTY,raidPartyViable} from './raidParty';
 import {raidWarAblaze} from './raidWar';
-import {raidChaosAI} from './raidChaos';
+import {raidChaosAI,tooBusyToAnswer} from './raidChaos';
 
 /** Population matters even while a large settlement remains in the Stone Age.
  * A small first village still meets scouts; established towns face actual bands. */
@@ -361,7 +361,7 @@ export function raiderTarget(g:Game,u:Unit){
  return candidates.sort((a,b)=>score(b)-score(a)).find(b=>!!g.interactionSpot(u,b))||null;
 }
 /** Has this raider's fight gone on long enough to judge it? */
-const firstBlow=new WeakMap<Unit,number>();
+const firstBlow=new WeakMap<Unit,number>(),STRIKE_SECONDS=45;
 function raidMet(g:Game,u:Unit,defenders:readonly Unit[]){
  const at=firstBlow.get(u);if(at!==undefined&&at<=g.state.time)return g.state.time-at>=12;
  if(u.hp<u.maxHp*.98||defenders.some(v=>Math.hypot(v.x-u.x,v.z-u.z)<=Math.max(4,Math.min(u.range,v.range)+1)))firstBlow.set(u,g.state.time);
@@ -382,6 +382,8 @@ export function seaRaidAI(g:Game,u:Unit,dt:number){
  const met=raidMet(g,u,defenders),band=met?g.state.units.filter(v=>v.team===u.team&&v.hp>v.maxHp*.35&&v.seaRaid?.phase==='raid'&&Math.hypot(v.x-u.x,v.z-u.z)<60).length:allies.length;
  const withdrawal=u.hp<u.maxHp*.32?'Withdrawing: serious injury':
   met&&(!committedAttack?defenders.length>band*(.5+(clan?.courage??2))+1:alliesHealthy<2&&defenders.length>5)?`Withdrawing: ${defenders.length} nearby defenders overwhelm ${band} raiders`:
+  // A raid is a blow and away. Only those who came to stay fight on.
+  met&&u.conflictIntent!=='occupy'&&raid.plan?.intent!=='annihilation'&&g.state.time-(firstBlow.get(u)??g.state.time)>=STRIKE_SECONDS?'Leaving: struck and away':
   g.state.time>raid.departAt?'Withdrawing: outward journey deadline reached':
   u.carry>0&&clan?.style!=='war'&&!(raid.plan?.intent==='capture'&&!u.escortId&&!raid.plan.metrics.captives)?'Leaving with carried supplies':null;
  if(withdrawal){
@@ -408,7 +410,7 @@ export function seaRaidAI(g:Game,u:Unit,dt:number){
  // Otherwise the periodic building retarget overrides combat every three seconds.
  const intercept=defenders.filter(v=>Math.hypot(v.x-u.x,v.z-u.z)<=Math.max(7,u.range+2))
    .sort((a,b)=>Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z))[0];
- if(intercept){u.target=intercept;u.order='attack';g.combatAI(u,dt);return true;}
+ if(intercept&&!tooBusyToAnswer(g,u)){u.target=intercept;u.order='attack';g.combatAI(u,dt);return true;}
  if(raiderOccupationAI(g,u,dt))return true;
  if(limitedRaidAI(g,u,dt))return true;
  if(raid.plan?.intent!=='annihilation'&&!defenders.some(v=>Math.hypot(v.x-u.x,v.z-u.z)<7)){

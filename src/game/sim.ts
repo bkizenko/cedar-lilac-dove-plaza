@@ -2762,7 +2762,7 @@ export class Game {
     this.state.raidT -= dt;
     if (this.state.raidT > 0) return;
     if(this.state.units.filter(u=>u.team===3&&u.hp>0&&!u.prisoner).length<4){
-      if(launchFrontierRaid(this)){this.state.raidT=600/difficulty(this).raid;return;}
+      if(launchFrontierRaid(this)){this.state.raidT=Math.max(600,yearSecondsOf(this.state)*1.2)/difficulty(this).raid;return;}
       // Avoid scanning the entire coastline repeatedly when isolated geography has no route.
       this.spawnRaid();this.state.raidT=Math.max(90,this.state.raidT);return;
     }

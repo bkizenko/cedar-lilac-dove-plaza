@@ -21,6 +21,12 @@ export function peacefulFrontierVisitor(u:Unit){return !!u.frontierArrival&&fron
 const dist=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z);
 /** External raiders come from outside the settled world. Local camp populations
  * remain finite; this separate pressure represents migration/raiding networks. */
+/** A small village has little worth dying for: mostly thieves come, who grab food and go. Those who come to burn or to rule look there one time in three. */
+export const SMALL_VILLAGE=30;
+export function raidingClan(seed:number,wave:number,adults:number){
+ const clan=((seed+wave)>>>0)%RAIDER_CLANS.length,style=RAIDER_CLANS[clan].style;
+ return adults<SMALL_VILLAGE&&(style==='war'||style==='conquest')&&wave%3!==0?0:clan;
+}
 export function launchFrontierRaid(g:Game){
  const s=g.state,home=g.campOf(0),ready=raidReadiness(g);
  if(s.conflict==='quiet'||s.time<900||ready.adults<12||s.raidCampaign?.active||s.units.filter(u=>u.team===3&&u.hp>0&&!u.prisoner&&!g.state.occupations?.some(c=>c.controllerTeam===3&&c.phase==='integrated'&&c.guardIds.includes(u.id))).length>=4)return false;
@@ -33,7 +39,7 @@ export function launchFrontierRaid(g:Game){
  const homes=(halls.length?halls:[home]).map(h=>g.state.units.find(u=>u.team===0&&u.hp>0&&g.walkable(u.x,u.z)&&dist(u,h)<45)??h);
  let landing:Point|null=null,origin:Point|null=null,sea=false,objective:Point=home;
  s.raidWave++;
- const clan=((s.seed+s.raidWave)>>>0)%RAIDER_CLANS.length,profile=RAIDER_CLANS[clan];
+ const clan=raidingClan(s.seed,s.raidWave,ready.adults),profile=RAIDER_CLANS[clan];
  // Once people ride, every other warband comes overland, some of it on horseback.
  const mounted=g.tribe(0).age>=1&&(profile.style==='war'||profile.style==='plunder')&&s.raidWave%2===0;
  // Sample actual coastal terrain around each settlement. A raid must have a
@@ -85,7 +91,7 @@ export function launchFrontierRaid(g:Game){
   if(profile.style==='conquest'&&strength.count>=6)u.conflictIntent='occupy';
   u.frontierArrival={origin:{...origin},landing:shore,sea,phase:sea?'approach':'raid',clan};
   u.seaRaid={x:shore.x,z:shore.z,goalX:objective.x,goalZ:objective.z,phase:'raid',thinkAt:s.time,departAt:s.time+Math.max(profile.duration,dist(shore,objective)/.9+180)};
-  if(profile.style==='scouting'||profile.style==='plunder'||profile.style==='war'){const plan=createRaidPlan(g,band,count,s.raidWave,u.id);plan.selectedIntent=plan.intent=profile.style==='scouting'?'scout':profile.style==='plunder'&&u.type!=='cavalry'&&i%3!==2?'loot':'destructive';u.seaRaid.plan=plan;}
+  if(profile.style==='scouting'||profile.style==='plunder'||profile.style==='war'){const plan=createRaidPlan(g,band,count,s.raidWave,u.id);plan.selectedIntent=plan.intent=profile.style==='scouting'?'scout':profile.style==='plunder'&&u.type!=='cavalry'&&(i%3!==2||ready.adults<SMALL_VILLAGE)?'loot':'destructive';u.seaRaid.plan=plan;}
   if(profile.style==='trade'){u.carry=4;u.carryType='wood';}
   if(sea){u.x=origin.x+Math.cos(a)*1.5;u.z=origin.z+Math.sin(a)*1.5;u.y=g.waterAt(u.x,u.z)+.16;u.haulage='canoe';}
   if(!sea){u.x=shore.x;u.z=shore.z;u.y=g.height(u.x,u.z);}

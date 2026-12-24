@@ -17,8 +17,8 @@ export const BATTLE_RULES={
  homeSafeMeters:20,fleeMeters:34,
  retarget:.6,crowdMelee:4,pursuitOfRouted:14,holdAnswerMeters:16,
  /** Band judgement for peoples that lead themselves. */
- judgeSeconds:1.5,bandMeters:32,sightMeters:38,turnBackOdds:.42,breakOffOdds:.3,waitOdds:1.1,waitSeconds:14,musterSeconds:40,homeDutyMeters:55,/** a raiding band strikes for at least this long before it weighs the odds */raidTrySeconds:12,raiderHeart:.35,towerWeight:3,
- /** of those struck down, how many live: standing in the fight, and already hurt and running */woundedShare:.78,caughtShare:.5,woundedHp:.12,
+ judgeSeconds:1.5,bandMeters:32,sightMeters:38,turnBackOdds:.55,breakOffOdds:.45,waitOdds:1.1,waitSeconds:14,musterSeconds:40,homeDutyMeters:55,/** a raiding band strikes for at least this long before it weighs the odds */raidTrySeconds:12,raiderHeart:.35,towerWeight:3,
+ /** of those struck down, how many live: standing in the fight, and already hurt and running */woundedShare:.92,caughtShare:.8,woundedHp:.12,spentHp:.35,
  splashMeters:2.8,splashShare:.4,splashMost:5,chargeRun:7,
  push:.16,chargePush:1.1,cannonPush:.8,
 } as const;

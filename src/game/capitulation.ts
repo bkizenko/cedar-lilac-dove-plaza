@@ -33,10 +33,10 @@ export type CapitulationOutcome='occupy'|'annex'|'tribute'|'puppet'|'autonomy'|'
 export type CapitulationFront={id:number;hallId:number;defenderTeam:number;attackerTeam:number;phase:CapitulationPhase;openedAt:number;lastMeasuredAt:number;
  residentIds:number[];armedAtOpen:number;buildingIds:number[];hallHpAtOpen:number;
  casualties:number;captured:number;lostArmed:number;buildingLoss:number;occupiedSeconds:number;starvingSeconds:number;unrelievedSeconds:number;absentSeconds:number;
- siegeSeconds?:number;/** how much of the hall's surroundings the attackers hold, 0..1 */ringed?:number;/** the player's own town: its people judge it lost */beaten?:boolean;/** the player chose to fight on until then */fightUntil?:number;goal?:'hold'|'tribute'|'loot'|'captives'|'raze';ratio:number;score:number;threshold:number;refusals:number;yieldedIds:number[];capitulatedAt?:number;expiresAt?:number;outcome?:CapitulationOutcome;resolvedAt?:number;reason:string};
+ siegeSeconds?:number;/** how much of the hall's surroundings the attackers hold, 0..1 */ringed?:number;/** the player's own town: its people judge it lost */beaten?:boolean;/** the player chose to fight on until then */fightUntil?:number;/** terms are agreed and the fighters are walking to the hall to take it */taking?:{until:number;people?:'integrate'|'execute'|'spare'};goal?:'hold'|'tribute'|'loot'|'captives'|'raze';ratio:number;score:number;threshold:number;refusals:number;yieldedIds:number[];capitulatedAt?:number;expiresAt?:number;outcome?:CapitulationOutcome;resolvedAt?:number;reason:string};
 export type CapitulationState={version:1;fronts:CapitulationFront[]};
 export const CAPITULATION_RULES={version:1,communityRadiusMeters:55,reliefRadiusMeters:150,minimumPressureSeconds:20,minimumRatio:1.5,civilianDefense:.25,minimumDefense:.5,
- starvationReserveSeconds:60,starvationFullSeconds:120,occupationFullSeconds:30,unrelievedFullSeconds:180,reliefShare:.5,relievedAfterAbsentSeconds:120,offerSeconds:180,refusalStep:.15,
+ starvationReserveSeconds:60,starvationFullSeconds:120,occupationFullSeconds:30,unrelievedFullSeconds:180,reliefShare:.5,relievedAfterAbsentSeconds:120,offerSeconds:180,takeSeconds:90,refusalStep:.15,
  weights:{casualties:.3,lostArmed:.3,buildings:.15,occupied:.25,starving:.2,unrelieved:.15,siege:.2,ringed:.15},siegeFullSeconds:60,ringMeters:30,garrisonShare:.3,baseThreshold:.5,maximumFronts:256,maximumIds:256} as const;
 const R=CAPITULATION_RULES;
 const OPEN:CapitulationPhase[]=['pressed','capitulated'];
@@ -142,6 +142,7 @@ export function tickCapitulation(g:Game){
   if(f.defenderTeam===0){
    // The player decides, but is told plainly when the town is lost.
    f.reason='The community is defending its hall';f.beaten=g.state.time-f.openedAt>=R.minimumPressureSeconds&&f.ratio>=R.minimumRatio&&f.score>=f.threshold&&(f.fightUntil??0)<=g.state.time;continue;}
+  if(f.phase==='capitulated'&&f.taking){if(takeHall(g,f,m.hall))return; /* the world's record was replaced: carry on next second */}
   if(f.phase==='capitulated'){if(g.state.time>=(f.expiresAt??Infinity)){f.phase='expired';f.resolvedAt=g.state.time;f.yieldedIds=[];f.reason='Terms were not accepted in time';}continue;}
   const pressedFor=g.state.time-f.openedAt;
   f.reason=pressedFor<R.minimumPressureSeconds?'Fighting has only begun':f.ratio<R.minimumRatio?'Local defenders still hold their own':f.score<f.threshold?'Losses not yet decisive':'Ready to yield';
@@ -150,6 +151,18 @@ export function tickCapitulation(g:Game){
   const helpless=!m.armedNow&&!m.siege&&f.ratio>=2&&m.attackers.length>=2&&m.attackers.some(u=>dist(u,m.hall!)<=R.ringMeters);
   if(pressedFor>=R.minimumPressureSeconds&&f.ratio>=R.minimumRatio&&(f.score>=f.threshold||helpless))capitulate(g,f,m.defenders);
  }
+}
+/** Set by conquest.ts, which knows what follows an annexation for the player's people. */
+export const annexed:{finish?:(g:Game,frontId:number,people:'integrate'|'execute'|'spare')=>{accepted:boolean}}={};
+function takeHall(g:Game,f:CapitulationFront,hall:Building){
+ const c=st(g).occupations?.find(c=>c.hallId===hall.id&&c.controllerTeam===f.attackerTeam&&!['withdrawn','integrated','dominated'].includes(c.phase));
+ const there=c?g.state.units.filter(u=>c.guardIds.includes(u.id)&&u.hp>0&&u.team===f.attackerTeam&&!isRouted(u)&&dist(u,hall)<=CONFLICT_RULES.controlRadiusMeters).length:0;
+ if(there>=CONFLICT_RULES.minimumGuards){
+  const r=f.attackerTeam===0&&annexed.finish?annexed.finish(g,f.id,f.taking!.people??'integrate'):acceptCapitulation(g,f.id,'annex',f.attackerTeam);
+  if(r.accepted&&(st(g).capitulation?.fronts.find(x=>x.id===f.id)?.phase??'accepted')!=='capitulated')return true;
+ }
+ if(g.state.time>=f.taking!.until)delete f.taking;
+ return false;
 }
 function capitulate(g:Game,f:CapitulationFront,defenders:Unit[]){
  f.phase='capitulated';f.capitulatedAt=g.state.time;f.expiresAt=g.state.time+R.offerSeconds;f.yieldedIds=defenders.map(u=>u.id).slice(0,R.maximumIds);
@@ -191,7 +204,13 @@ export function acceptCapitulation(g:Game,id:number,outcome:CapitulationOutcome,
   const control=heldOccupation(g,f,hall,present);
   if(outcome==='occupy')return done('Community surrendered intact; your garrison holds it with buildings and residents preserved',{occupationId:control.id});
   const r=integrateOccupiedVillage(g,control.id);
-  if(!r.accepted){control.blockedReason=r.reason;return{accepted:false,reason:r.reason};}
+  if(!r.accepted){
+   control.blockedReason=r.reason;const nearest=present.slice(0,Math.max(2,Math.ceil(present.length*R.garrisonShare)));
+   // The town has yielded; only somebody standing at its hall is missing. The nearest go there and it is taken when they arrive.
+   if(!nearest.length||nearest.some(u=>dist(u,hall)<=CONFLICT_RULES.controlRadiusMeters))return{accepted:false,reason:r.reason};
+   if(!f.taking){f.taking={until:g.state.time+R.takeSeconds};f.expiresAt=Math.max(f.expiresAt??0,f.taking.until);}
+   return{accepted:true,reason:'Your fighters go to the hall to take the town',taking:true,occupationId:control.id};
+  }
   const after=st(g).capitulation?.fronts.find(x=>x.id===id)??f;after.phase='accepted';after.outcome=outcome;after.resolvedAt=g.state.time;after.reason='Community annexed intact';
   recordConflict(g,'capitulation_accepted',after.attackerTeam,1,{targetId:after.hallId,reason:outcome});return{...r,occupationId:control.id};
  }
@@ -264,6 +283,7 @@ export function validCapitulationState(state:unknown){
   if(!f||!id(f.id)||seen.has(f.id)||!id(f.hallId)||!team(f.defenderTeam)||!team(f.attackerTeam)||f.defenderTeam===f.attackerTeam||!['pressed','capitulated','accepted','refused','relieved','expired'].includes(f.phase))return false;seen.add(f.id);
   if(!ids(f.residentIds)||!ids(f.buildingIds)||!ids(f.yieldedIds)||!fin(f.openedAt)||!fin(f.lastMeasuredAt)||!fin(f.armedAtOpen,4096)||!fin(f.hallHpAtOpen)||!fin(f.casualties,4096)||!fin(f.captured,4096)||!fin(f.lostArmed,4096)||!fin(f.buildingLoss,1)||!fin(f.occupiedSeconds)||!fin(f.starvingSeconds)||!fin(f.unrelievedSeconds)||!fin(f.absentSeconds)||f.siegeSeconds!==undefined&&!fin(f.siegeSeconds)||f.goal!==undefined&&!['hold','tribute','loot','captives','raze'].includes(f.goal)||f.ringed!==undefined&&!fin(f.ringed,1)||f.beaten!==undefined&&typeof f.beaten!=='boolean'||f.fightUntil!==undefined&&!fin(f.fightUntil)||!fin(f.ratio,1e6)||!fin(f.score,10)||!fin(f.threshold,10)||!fin(f.refusals,1e6)||typeof f.reason!=='string'||f.reason.length>300)return false;
   if(f.capitulatedAt!==undefined&&!fin(f.capitulatedAt)||f.expiresAt!==undefined&&!fin(f.expiresAt)||f.resolvedAt!==undefined&&!fin(f.resolvedAt))return false;
+  if(f.taking!==undefined&&(!f.taking||!fin(f.taking.until)||f.taking.people!==undefined&&!['integrate','execute','spare'].includes(f.taking.people)))return false;
   if(f.outcome!==undefined&&!['occupy','annex','tribute','puppet','autonomy','loot','captives','raze'].includes(f.outcome))return false;
   if(f.phase==='capitulated'&&(f.expiresAt===undefined||f.capitulatedAt===undefined))return false;
   if(f.yieldedIds.length&&!['capitulated','accepted','expired'].includes(f.phase))return false; // 'expired': a hall lost to annexation/destruction used to leave its yielded list behind; harmless, so older live saves still load

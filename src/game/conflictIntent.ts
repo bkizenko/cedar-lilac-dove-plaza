@@ -46,6 +46,10 @@ export function missionMayTargetBuilding(_g:Game,actor:Unit,target:Building){
  if(intent==='occupy'||intent==='loot')return ['palisade','stonewall','gate','watchtower','keep'].includes(target.type);
  return true;
 }
+/** Badly hurt and on the way out: let go, unless the pursuer came to burn everything or to wipe the village out. Asked before anyone aims, so nobody chases someone they will not strike. */
+export function letGo(g:Game,actor:Unit,target:Unit){
+ return target.hp<=target.maxHp*.2&&(isRouted(target)||target.seaRaid?.phase==='retreat')&&!!g.state.combatDoctrine?.counters&&actor.townGoal!=='burn'&&actor.seaRaid?.plan?.intent!=='annihilation';
+}
 export function missionMayTargetCivilian(_g:Game,actor:Unit,target:Unit){
  if(!raidMayTargetCivilian(actor,target))return false;
  const prisoner=(target as PrisonerUnit).prisoner;
@@ -53,6 +57,9 @@ export function missionMayTargetCivilian(_g:Game,actor:Unit,target:Unit){
  const u=actor as ConflictUnit;if(u.conflictIntent==='capture'&&u.captureTargetId===target.id)return false;
  const activeThreat=target.order==='attack'&&target.target?.team===actor.team&&target.target.hp>0&&Math.hypot(target.x-target.target.x,target.z-target.target.z)<=Math.max(6,target.range+3);
  if(actor.townGoal==='prisoners'&&target.type==='worker'&&!target.militia)return !target.prisoner&&!isDependent(_g,target);
+ if(letGo(_g,actor,target))return false;
+ // Nobody hunts down people who neither carry arms nor fight. Only a band out to wipe a village away does, or a hand that was told to strike this very person.
+ if(target.type==='worker'&&!target.militia&&target.order!=='attack'&&target.order!=='attackmove'&&actor.seaRaid?.plan?.intent!=='annihilation'&&actor.contactAttackTargetId!==target.id&&actor.playerTactical?.mode!=='focus')return false;
  // People who laid down their arms to us are left alone, armed or not, unless they strike again.
  if(!activeThreat&&laidDownArmsTo(_g,target,actor.team))return false;
  return !((u.conflictIntent==='occupy'||u.conflictIntent==='loot'||actor.townGoal!==undefined)&&target.type==='worker'&&!target.militia&&!activeThreat);

@@ -1,3 +1,4 @@
+import {missionMayTargetCivilian} from './conflictIntent';
 import type {Game} from './sim';
 import type {Building,Unit} from './types';
 import {counterMatchup,roleOfType,SHIELD_BEARERS,type CombatFacts} from './combatCounters';
@@ -175,9 +176,12 @@ function routAI(g:Game,u:Unit,dt:number){
  // Enough friends still standing around them, or quiet, and they turn again.
  let friends=0;eachNear(g,u.x,u.z,R.rallyMeters,o=>{if(o!==u&&o.team===u.team&&fighter(o)&&!isLeaving(o))friends+=strength(o);});
  const foes=close.reduce((n,o)=>n+strength(o),0),quiet=g.state.time-r.feltAt>=R.rallyQuiet||friends>foes*2&&g.state.time-r.since>6;
- if(quiet){setNerve(u,Math.min(1,nerveOf(u)+(commanderAuraFor(g,u)?.12:.07)*dt));if(nerveOf(u)>=R.rallyNerve||g.state.time-r.since>R.rallySeconds){endRout(g,u);return;}}
+ // Someone badly hurt does not come back into this fight, whoever stands by them.
+ const spent=u.hp<u.maxHp*R.spentHp&&g.state.time-r.feltAt<R.rallyQuiet*2;
+ if(quiet&&!spent){setNerve(u,Math.min(1,nerveOf(u)+(commanderAuraFor(g,u)?.12:.07)*dt));if(nerveOf(u)>=R.rallyNerve||g.state.time-r.since>R.rallySeconds){endRout(g,u);return;}}
  const arrived=dist(u,r)<3;
- if(arrived&&!close.length){u.order='hold';u.tx=u.x;u.tz=u.z;u.workReason='Catching breath';return;}
+ if(arrived&&!close.length&&u.hp<u.maxHp*.5){const home=ownHomes(g,u.team).sort((a,b)=>dist(a,u)-dist(b,u))[0];if(home&&dist(home,u)>R.homeSafeMeters){r.x=home.x;r.z=home.z;g.invalidateRoute(u);}}
+ if(dist(u,r)<3&&!close.length){u.order='hold';u.tx=u.x;u.tz=u.z;u.workReason='Catching breath';return;}
  if(arrived||close.length&&(g.state.time*2|0)!==((g.state.time-dt)*2|0)&&close.some(f=>Math.cos(Math.atan2(f.x-u.x,f.z-u.z)-Math.atan2(r.x-u.x,r.z-u.z))>.6)){const to=safetyFrom(g,u,close);r.x=to.x;r.z=to.z;g.invalidateRoute(u);}
  u.target=null;u.order='move';u.tx=r.x;u.tz=r.z;u.workReason=r.why+' — running';g.steer(u,dt);
 }
@@ -211,7 +215,7 @@ function withdrawAI(g:Game,u:Unit,dt:number){
 export function nearestEnemy(g:Game,units:readonly Unit[]):Unit|Building|null{
  if(!units.length)return null;let best:Unit|Building|null=null,low=Infinity,x=0,z=0;for(const u of units){x+=u.x;z+=u.z;}x/=units.length;z/=units.length;const team=units[0].team;
  const see=(p:Point)=>team!==0||g.visibleAt(p.x,p.z);
- for(const o of g.state.units){if(o.hp<=0||o.team===team||o.prisoner||o.shelterId||!g.isFoe(team,o.team)||!see(o))continue;const d=Math.hypot(o.x-x,o.z-z)+(fighter(o)?0:25);if(d<low){low=d;best=o;}}
+ for(const o of g.state.units){if(o.hp<=0||o.team===team||o.prisoner||o.shelterId||!g.isFoe(team,o.team)||!see(o)||!missionMayTargetCivilian(g,units[0],o))continue;const d=Math.hypot(o.x-x,o.z-z)+(fighter(o)?0:25);if(d<low){low=d;best=o;}}
  if(!best)for(const b of g.state.buildings){if(b.hp<=0||b.plannedCost||b.team===team||!g.isFoe(team,b.team)||!see(b))continue;const d=Math.hypot(b.x-x,b.z-z);if(d<low){low=d;best=b;}}
  return best;
 }
@@ -245,7 +249,7 @@ const bandKey=(u:Unit)=>u.societyMissionId?`m${u.team}:${u.societyMissionId}`:u.
 /** Odds as a leader on the spot would weigh them: bodies in sight, what they carry, how they stand to each other. Above 1 favours us. */
 export function oddsInSight(g:Game,mine:readonly Unit[],x:number,z:number,sight:number=R.sightMeters){
  if(!mine.length)return {odds:0,foes:0,nearest:Infinity};
- const foes:Unit[]=[];let nearest=Infinity;eachNear(g,x,z,sight,(o,d)=>{if(fighter(o)&&!isLeaving(o)&&o.team!==mine[0].team&&g.isFoe(mine[0].team,o.team)){foes.push(o);nearest=Math.min(nearest,d);}});
+ const foes:Unit[]=[];let nearest=Infinity;eachNear(g,x,z,sight,(o,d)=>{if((fighter(o)||o.type==='worker'&&o.order==='attack'&&!o.prisoner)&&!isLeaving(o)&&o.team!==mine[0].team&&g.isFoe(mine[0].team,o.team)){foes.push(o);nearest=Math.min(nearest,d);}});
  let us=0,them=0;for(const u of mine)us+=strength(u);for(const f of foes)them+=strength(f);
  for(const b of g.state.buildings)if((b.type==='watchtower'||b.type==='keep')&&b.hp>0&&b.build>=1&&g.isFoe(mine[0].team,b.team)&&Math.hypot(b.x-x,b.z-z)<sight){them+=R.towerWeight;nearest=Math.min(nearest,Math.hypot(b.x-x,b.z-z));}
  if(!them)return {odds:9,foes:0,nearest};
