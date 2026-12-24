@@ -384,7 +384,18 @@ export function deliverWaterCargo(g:Game,u:Unit):number{
 }
 export function waterCollectionAI(g:Game,u:Unit,dt:number){
  const w=u.waterWork;
- if(!w||w.paused||u.order!=='hold'||u.emergency||g.state.survivalVersion!==1)return false;
+ if(!w||w.paused||u.emergency||g.state.survivalVersion!==1)return false;
+ // An interruption can leave a live trip idle. The work board still reserves
+ // this carrier, so resume the same trip, including any water already drawn.
+ if(u.order==='idle'){
+  if(u.hp<=0||u.type!=='worker'||u.militia||u.recalled||u.resting||u.carry>0||
+     u.expedition||u.visit||u.envoy||u.scout||u.buildOrder||u.drill!=null||
+     u.foundingJourney||u.tributeJourney||hasTaskCommitment(u,'waterWork'))return false;
+  u.order='hold';
+  g.invalidateRoute(u);
+  g.workBoard.waterWorkChanged();
+ }
+ if(u.order!=='hold')return false;
  if(w.phase==='returning'){
   const found=waterDropFor(g,u),drop=found?.drop,spot=found?.spot;
   if(!drop||!spot){u.workReason='Water cargo waiting for a reachable camp or store';return true;}

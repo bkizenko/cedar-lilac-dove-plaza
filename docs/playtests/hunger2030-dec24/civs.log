@@ -1,0 +1,220 @@
+TAP version 13
+# BUDGET civs mean 0.0168 ms/step, plain step worst 0.3555 ms, review step worst 8.630 ms, season step worst 2.27 ms, landing step worst 24.77 ms over 5400 steps
+# Subtest: the civs hook: mean per step, worst review step, worst season step
+ok 1 - the civs hook: mean per step, worst review step, worst season step
+  ---
+  duration_ms: 6080.47925
+  type: 'test'
+  ...
+# (node:75137) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:75138) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: settled declines below the line and comes back only above a higher one (hysteresis)
+ok 2 - settled declines below the line and comes back only above a higher one (hysteresis)
+  ---
+  duration_ms: 0.602708
+  type: 'test'
+  ...
+# Subtest: rising and settled swap with a gap; rising needs a non-negative trend
+ok 3 - rising and settled swap with a gap; rising needs a non-negative trend
+  ---
+  duration_ms: 0.165167
+  type: 'test'
+  ...
+# Subtest: arriving waits out its window, then rises or settles
+ok 4 - arriving waits out its window, then rises or settles
+  ---
+  duration_ms: 0.075208
+  type: 'test'
+  ...
+# Subtest: never more than one step: even zero vigour goes settled -> declining -> collapsed over two reviews
+ok 5 - never more than one step: even zero vigour goes settled -> declining -> collapsed over two reviews
+  ---
+  duration_ms: 0.281083
+  type: 'test'
+  ...
+# Subtest: collapsed is terminal
+ok 6 - collapsed is terminal
+  ---
+  duration_ms: 0.069833
+  type: 'test'
+  ...
+# Subtest: reviewCiv is pure, steps once, records causes and the phase start
+ok 7 - reviewCiv is pure, steps once, records causes and the phase start
+  ---
+  duration_ms: 0.522333
+  type: 'test'
+  ...
+# Subtest: a people with no living members collapses by steps, whatever its numbers say
+ok 8 - a people with no living members collapses by steps, whatever its numbers say
+  ---
+  duration_ms: 0.161208
+  type: 'test'
+  ...
+# Subtest: decline is slower to reverse when legitimacy is low; the council line names the causes
+ok 9 - decline is slower to reverse when legitimacy is low; the council line names the causes
+  ---
+  duration_ms: 0.220875
+  type: 'test'
+  ...
+# (node:75151) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a healthy society has full vigour and no causes
+ok 10 - a healthy society has full vigour and no causes
+  ---
+  duration_ms: 1.079583
+  type: 'test'
+  ...
+# Subtest: each term moves vigour by exactly its weight times gain, and is the one named cause
+ok 11 - each term moves vigour by exactly its weight times gain, and is the one named cause
+  ---
+  duration_ms: 0.558917
+  type: 'test'
+  ...
+# Subtest: causes name the three biggest terms, largest first; vigour stays within 0..1
+ok 12 - causes name the three biggest terms, largest first; vigour stays within 0..1
+  ---
+  duration_ms: 0.188625
+  type: 'test'
+  ...
+# Subtest: two serious troubles together are enough to fail; one alone is not
+ok 13 - two serious troubles together are enough to fail; one alone is not
+  ---
+  duration_ms: 0.201666
+  type: 'test'
+  ...
+# Subtest: no living people is zero vigour with its own cause; garbage inputs never give NaN
+ok 14 - no living people is zero vigour with its own cause; garbage inputs never give NaN
+  ---
+  duration_ms: 0.167042
+  type: 'test'
+  ...
+# Subtest: deterministic, and the trend is smoothed and bounded
+ok 15 - deterministic, and the trend is smoothed and bounded
+  ---
+  duration_ms: 0.309792
+  type: 'test'
+  ...
+# (node:75153) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: native bank click assigns existing working adult and physically delivers one finite clay packet
+ok 16 - native bank click assigns existing working adult and physically delivers one finite clay packet
+  ---
+  duration_ms: 5814.989
+  type: 'test'
+  ...
+# Subtest: explicit timber-home demonstration accepts Food role, protects direct lock/paid work, unlocks through actual use
+ok 17 - explicit timber-home demonstration accepts Food role, protects direct lock/paid work, unlocks through actual use
+  ---
+  duration_ms: 1167.764083
+  type: 'test'
+  ...
+# Subtest: selected-home controls name the actual upgrade and learning actions without mutating the village
+ok 18 - selected-home controls name the actual upgrade and learning actions without mutating the village
+  ---
+  duration_ms: 1316.832334
+  type: 'test'
+  ...
+# Subtest: Pine Strait pottery survey opens a real Dig clay order, with a single physical delivery before a hearth exists
+ok 19 - Pine Strait pottery survey opens a real Dig clay order, with a single physical delivery before a hearth exists
+  ---
+  duration_ms: 7736.323542
+  type: 'test'
+  ...
+# Subtest: a requested bank waits for a delivery, survives an in-memory round trip, and leaves paid and locked work alone
+ok 20 - a requested bank waits for a delivery, survives an in-memory round trip, and leaves paid and locked work alone
+  ---
+  duration_ms: 5210.97125
+  type: 'test'
+  ...
+# (node:75168) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: decline migration leaves local work reservations and cargo with their owners
+ok 21 - decline migration leaves local work reservations and cargo with their owners
+  ---
+  duration_ms: 2260.742583
+  type: 'test'
+  ...
+# 40 steps, changes 1 reopened after threat expired
+# (node:75179) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: automatic gates ignore civilians and envoys and hold through a pacing attacker
+ok 22 - automatic gates ignore civilians and envoys and hold through a pacing attacker
+  ---
+  duration_ms: 2031.110333
+  type: 'test'
+  ...
+# Subtest: closing a gate invalidates crossing routes and retains unrelated paths
+ok 23 - closing a gate invalidates crossing routes and retains unrelated paths
+  ---
+  duration_ms: 2205.520792
+  type: 'test'
+  ...
+# Subtest: surplus maker notes repair on save and on old village load without minting goods
+ok 24 - surplus maker notes repair on save and on old village load without minting goods
+  ---
+  duration_ms: 5013.663083
+  type: 'test'
+  ...
+# POTTERY_INITIAL_FIRING {"projectId":5159,"seed":1,"broken":1,"pottery":3,"potsherds":1}
+# [hearthwild save] rejected: validClayState
+# [hearthwild save] rejected: validProductionState
+# [hearthwild save] rejected: validProductionState
+# [hearthwild save] rejected: validClayState
+# (node:75232) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: natural V14 clay is surveyed, physically extracted, depleted and delivered, then shaped/dried/fired and worn on real water trips
+ok 25 - natural V14 clay is surveyed, physically extracted, depleted and delivered, then shaped/dried/fired and worn on real water trips
+  ---
+  duration_ms: 24822.541042
+  type: 'test'
+  ...
+# Subtest: saved interrupted clay cargo stays with its carrier, cannot be duplicated, and bank exhaustion never grants stock
+ok 26 - saved interrupted clay cargo stays with its carrier, cannot be duplicated, and bank exhaustion never grants stock
+  ---
+  duration_ms: 3468.477458
+  type: 'test'
+  ...
+# Subtest: clay weather exposure, manual fallbacks and fired batch losses are bounded and measurable
+ok 27 - clay weather exposure, manual fallbacks and fired batch losses are bounded and measurable
+  ---
+  duration_ms: 1256.25325
+  type: 'test'
+  ...
+# Subtest: paid hearth firing survives maker death and save/resume without new fuel; failed vessels remain real shards
+ok 28 - paid hearth firing survives maker death and save/resume without new fuel; failed vessels remain real shards
+  ---
+  duration_ms: 5741.497917
+  type: 'test'
+  ...
+# (node:75246) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: idle carriers resume the same bank and partial fill, then deliver once after a strict reload
+ok 29 - idle carriers resume the same bank and partial fill, then deliver once after a strict reload
+  ---
+  duration_ms: 3421.127333
+  type: 'test'
+  ...
+# Subtest: idle recovery respects paused jobs, other assignments, emergencies, and explicit orders
+ok 30 - idle recovery respects paused jobs, other assignments, emergencies, and explicit orders
+  ---
+  duration_ms: 1455.258917
+  type: 'test'
+  ...
+# Subtest: the same recovery applies to rival workers and keeps cargo if every drop is blocked
+ok 31 - the same recovery applies to rival workers and keeps cargo if every drop is blocked
+  ---
+  duration_ms: 1363.6445
+  type: 'test'
+  ...
+1..31
+# tests 31
+# suites 0
+# pass 31
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 61679.877875
+exit 0

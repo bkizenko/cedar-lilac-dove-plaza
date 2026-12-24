@@ -25,6 +25,7 @@ import {seasonBehaviours} from './behaviour';
 import {fileReport} from '../realm/reports';
 import {lifeEvent} from '../communities';
 import {reserveSeconds,isDependent} from '../settlement';
+import {hasTaskCommitment} from '../workCommitments';
 import {livingPeople} from '../rulersRuntime';
 import {legitimacyOf,ensureDecisions,remember} from '../societyRuntime';
 import {noteArrivals,noteDepartures} from '../societyCivicRuntime';
@@ -38,7 +39,9 @@ export const CIVS_RUNTIME={version:1,
  /** open-land survey: grid points per side */surveyGrid:6} as const;
 
 const rivalIds=(g:Game)=>g.state.tribes.filter(t=>t.id!==0&&t.id!==3).map(t=>t.id);
-const busy=(u:Unit)=>!!(u.foundingJourney||u.envoy||u.scout||u.visit||u.expedition||u.trade||u.tributeJourney||u.recalled||u.emergency||u.prisoner||u.buildOrder!==undefined||u.escortId!==undefined||u.refugee||u.militia);
+// A move cannot transfer a reserved job (even a paused clay claim) or its load to another society.
+const busy=(u:Unit)=>!!(u.foundingJourney||u.envoy||u.scout||u.visit||u.expedition||u.trade||u.tributeJourney||u.recalled||u.emergency||u.prisoner||u.buildOrder!==undefined||u.escortId!==undefined||u.refugee||u.militia||
+ u.carry>0||Object.values(u.itemCargo??{}).some(Boolean)||hasTaskCommitment(u));
 const hallOf=(g:Game,team:number)=>g.state.buildings.find(b=>b.team===team&&b.type==='townhall'&&b.hp>0&&g.finished(b));
 
 /** Societies in the review rotation: living rivals, and fallen ones whose record has not yet closed. */

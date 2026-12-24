@@ -1,0 +1,31 @@
+start 4800.083333333686 delivered 1536
+idle at start 2176 collecting 0
+idle at start 2689 returning 24
+idle at start 2691 collecting 0
+idle at start 2807 outbound 0
+idle at start 2861 outbound 0
+idle at start 2867 outbound 0
+idle at start 2924 outbound 0
+idle at start 3045 outbound 0
+idle at start 3098 outbound 0
+{"variant":"migrationOnly","observations":32,"first":4817.2,"last":5401.3,"stillAtEnd":[2176,2689,2691,2807,2861,2867,2924,3045,3098],"returnedToOtherWork":[],"waterDelivered":408,"lowReady":0,"peakHungry":0,"food":601,"ready":230.4,"pop":47,"losses":[{"cause":"combat","count":1,"at":5029.9500000005355},{"cause":"combat","count":1,"at":5030.483333333869},{"cause":"combat","count":1,"at":5044.883333333881}]}
+2176 no recorded new work
+2689 no recorded new work
+2691 no recorded new work
+2807 no recorded new work
+2861 no recorded new work
+2867 no recorded new work
+2924 no recorded new work
+3045 no recorded new work
+3098 no recorded new work
+{"variant":"both","observations":32,"first":4817.2,"last":5401.3,"stillAtEnd":[],"returnedToOtherWork":[2176,2689,2691,2807,2861,2867,2924,3045,3098],"waterDelivered":480,"lowReady":0,"peakHungry":0,"food":686.4,"ready":426,"pop":57,"losses":[{"cause":"wildlife","count":1,"at":388.80000000000587},{"cause":"wildlife","count":1,"at":1451.6333333332852}]}
+2176 Cook a large meat batch · 14%
+2689 Walking to the next field row
+2691 Working: food
+2807 Cook grain porridge · 27%
+2861 Militia defending the settlement
+2867 Defending the tribe with work tools
+2924 Cook grain porridge · 61%
+3045 Defending the tribe with work tools
+3098 Walking to the next field row
+exit 0

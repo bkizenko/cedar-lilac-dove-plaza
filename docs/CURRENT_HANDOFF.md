@@ -1,5 +1,7 @@
 # Continue Hearthwild here
 
+**Dec 24 · Interrupted water trips and migration.** [Results](playtests/hunger2030-dec24/README.md). Nine idle workers recovered on generated 2030. Protected active jobs during decline migration after a clay save rejection. Type, bundle, 58 water and 31 civilization checks passed. Port 8126 stays on e0ade2a. Hunger remains open. Next verify the study settings and trace water records retained while gathering or returning. Preserve the generated inputs under .play/hunger2030/generated and all personal saves.
+
 **Dec 24 · Fishing bank optimization in source.** [Checks](playtests/watercell24-dec24/README.md) passed for 62 tests and three 1,000-person replays. The 16× browser run measured 3.26× actual speed in the early window. No new deployment. 8126 stays at e0ade2a. [Updated order](NOW.md) puts seven hunger replays first. Confirm which generated checkpoints are unclaimed. Follow V04 with a late-window Chrome comparison. Keep saves and rollback intact with less than 1 GiB free.
 
 **Dec 24 · Exploration pass in source.** [Measurements](playtests/search24-dec24/README.md) show 46.71% fewer population entries visited in danger and search counts. Search retries and saves match on all three maps. Chrome still ran at 6.27 FPS and 3.34× actual speed with 16× selected. Next trace repeated waterInCell calls during fishing and navigation. 8126 stays on e0ade2a. Disk had about 800 MiB free. Preserve releases and saves.

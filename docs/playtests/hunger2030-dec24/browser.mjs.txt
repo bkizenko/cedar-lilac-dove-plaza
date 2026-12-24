@@ -1,0 +1,62 @@
+import {chromium} from 'playwright';
+import {readFileSync,writeFileSync} from 'node:fs';
+import {resolve,basename} from 'node:path';
+import {once} from 'node:events';
+import assert from 'node:assert/strict';
+import {createPlayServer} from '../../scripts/play-server.mjs';
+
+const dir='.play/hunger2030',input=JSON.stringify(JSON.parse(readFileSync(dir+'/generated/2030-600-8.json','utf8')).raw);
+const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader','--mute-audio']});
+try{
+ for(const label of process.argv.slice(2)){
+  const root=resolve(dir);
+  const html=readFileSync(root+'/static/index.html','utf8');
+  const server=createPlayServer(root,{fetch:async()=>new Response(html,{headers:{'content-type':'text/html'}})});
+  server.listen(0,'127.0.0.1');
+  await once(server,'listening');
+  const base='http://127.0.0.1:'+server.address().port;
+  const page=await browser.newPage({viewport:{width:1280,height:720}});
+  try{
+   const errors=[];
+   page.on('pageerror',e=>errors.push(e.message));
+   page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,180));});
+   assert.equal((await (await page.request.get(base+'/__hearthwild_health')).json()).release,basename(root));
+   await page.route('**/__hearthwild_live_report',route=>route.fulfill({status:204}));
+   await page.addInitScript(data=>{
+    if(sessionStorage.getItem('initialized'))return;
+    sessionStorage.setItem('initialized','1');localStorage.setItem('dawn-of-empire-v17',data);
+   },input);
+   const button=name=>page.getByRole('button',{name,exact:true});
+   const read=()=>page.evaluate(()=>{
+    const g=window.__engine.game,s=g.state;
+    return {auto:s.autoWorkEnabled,time:s.time,speed:s.speed,paused:s.paused,pop:g.popNow(),walls:s.buildings.filter(b=>b.team===0&&['gate','palisade','stonewall'].includes(b.type)).length,clearing:s.units.filter(u=>u.sitePreparationId!==undefined).length,errors:g.simulationErrors};
+   });
+   page.setDefaultTimeout(60000);
+   await page.goto(base+'/?start=1',{waitUntil:'domcontentloaded'});
+   await page.locator('[data-start=continue]').click();
+   await page.locator('.hw-start').waitFor({state:'detached'});
+   const workers=async()=>page.evaluate(()=>{
+    const g=window.__engine.game;
+    return g.state.units.filter(u=>[2176,2689,2691,2807,2861,2867,2924,3045,3098].includes(u.id))
+     .map(u=>[u.id,u.order,u.waterWork?.phase??null,u.waterWork?.liters??0]);
+   });
+   console.log('start',await read(),await workers());
+   if(!(await read()).paused)await button('Pause').click();
+   await button('Sixteen times speed').click();
+   const start=await read();
+   if(start.paused)await button('Resume').click();
+   await page.waitForFunction(t=>window.__engine.game.state.time>=t+85,start.time,{timeout:90000});
+   if(!(await read()).paused)await button('Pause').click();
+   const end=await read(),result=await workers();
+   console.log('end',end,result,errors);
+   await page.screenshot({path:dir+'/'+label+'.jpg',quality:85});
+   assert.ok(result.length>0);
+   assert.ok(result.some(([,order,trip])=>!trip&&order!=='idle'));
+   assert.equal(result.filter(([,order,trip])=>trip&&order==='idle').length,0);
+   assert.deepEqual(end.errors,[]);assert.deepEqual(errors,[]);
+  }finally{
+   await page.close();
+   server.closeAllConnections();server.close();
+  }
+ }
+}finally{await browser.close();}

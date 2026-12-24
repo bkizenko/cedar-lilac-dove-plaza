@@ -1,0 +1,6 @@
+import {registerHooks} from 'node:module';
+import {readFileSync} from 'node:fs';
+registerHooks({load(url,context,next){
+ if(!url.endsWith('/survivalNeeds.ts'))return next(url,context);
+ return {format:'module-typescript',shortCircuit:true,source:readFileSync('.play/hunger2030/old.ts','utf8')};
+}});
