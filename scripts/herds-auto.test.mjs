@@ -17,7 +17,7 @@ function village(team=0,people=12){
  g.world.heights.fill(4);g.world.waterHeights=undefined;g.world.rivers=[];g.world.waterBodies=[];g.world.features=[];g.world.ecology=undefined;
  for(const k of ['units','buildings','trees','stones','forage','fish','copper','iron','wildlife'])s[k]=[];
  Object.assign(s,{livestock:[],sheepVersion:1,autoWorkEnabled:true,time:1000,weather:'clear',worldOptions:{...s.worldOptions,flowFieldVersion:1}});
- s.campSites=[{team,x:0,z:0}];const t=g.tribe(team);t.alive=true;Object.assign(t,{wood:300,stone:60,food:900,foodLots:{provisions:900},items:{}});g.vision.fill(2);
+ if(team===0)s.campSites=[{team,x:0,z:0}];const t=g.tribe(team);t.alive=true;Object.assign(t,{wood:300,stone:60,food:900,foodLots:{provisions:900},items:{}});g.vision.fill(2);
  const add=(type,x,z)=>{const b=g.makeBld(type,x,z,team);b.build=1;b.hp=b.maxHp;s.buildings.push(b);return b;};
  add('townhall',0,0);add('hearth',12,0);add('warehouse',-12,0);
  for(let i=0;i<people;i++){const u=g.spawnUnit('worker',-6+i,9,team);u.order='idle';u.ageT=40000;}

@@ -86,7 +86,7 @@ export function staffPen(g:Game,b:Building){
  u.order='hold';u.node=null;u.job=null;u.target=null;u.workReason='Walking to tend the herd';g.invalidateRoute(u);g.workBoard.reset();
 }
 export function penHarvestReport(g:Game,b:Building){
- const home=stock(g,b).filter(a=>atHome(a,b));
+ const home=stock(g,b).filter(a=>atHome(a,b)||a.ledBy===undefined&&b.grazing?.animals.includes(a.id)); // out at grass they are still this pen's
  const milk=Math.floor(home.reduce((n,a)=>n+(herdRules(a.species).milkPerSecond>0?a.milk:0),0));
  const wool=home.reduce((n,a)=>n+(a.species==='sheep'&&adult(g,a)?Math.floor(a.fleece?.units??0):0),0);
  const hands=g.state.units.filter(u=>u.team===b.team&&u.hp>0&&u.husbandryWork?.pen===b.id&&!u.husbandryWork.paused);

@@ -65,7 +65,7 @@ test('the herd comes home when a keeper is reassigned without taking back the wo
  drive(g,16);assert.equal(u.order,'move');assert.ok(insidePen(pen,goat.x,goat.z));assert.equal(pen.grazing.phase,'home');
 });
 test('no forage appears over water or across blocked approaches',()=>{
- const {g,pen,goat}=fixture();g.waterAt=(_x,z)=>z>7?7:0;
+ const {g,pen,goat}=fixture();g.waterAt=(x,z)=>Math.max(Math.abs(x-pen.x),Math.abs(z-pen.z))>7?7:0; // water on every side: since 2026-12-24 the herd may walk round the pen to grass behind it
  drive(g,20);assert.equal(pen.grazing,undefined);assert.ok(insidePen(pen,goat.x,goat.z));
 });
 test('an explicit slaughter order recalls the animal before the job starts',()=>{
