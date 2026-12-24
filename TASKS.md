@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+[Dec 24 labour priorities and craft startup](docs/playtests/labour-dec24/README.md) reduced repeated plan queries. All 30,800 decisions and 77,612 unit observations matched. The methods registration guard now passes. Browser FPS averaged 12.31 versus 12.72. V04 remains open. Next profile practice builder selection across worker assignments, preserving live eligibility. Keep the old sowing discrepancy separate.
+
 [Dec 24 construction crews](docs/playtests/clearing-dec24/README.md) reduced simulation time 25.3% in a threatened 265-person town. All four runs matched every crew trace and final save byte. V04 remains open. Next measure worker assignment during construction, starting with labour priorities and repeated settlement refreshes. Track two existing manual hall failures separately.
 
 [Dec 24 shared destinations](docs/playtests/flow-demand-dec24/README.md) fixed the 120-person regression in source. Fields fell from 13 to 10 with 75 arrivals in both runs. All 29 route and six wall tests passed. V04 remains open. Next reduce repeated site preparation scans while walls are under construction, then compare crew choices, saves and rendered speed.

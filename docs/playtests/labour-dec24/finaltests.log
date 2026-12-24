@@ -1,0 +1,531 @@
+TAP version 13
+# (node:38232) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: overlapping timber districts keep source order across 32-bit boundaries and clear for the next worker
+ok 1 - overlapping timber districts keep source order across 32-bit boundaries and clear for the next worker
+  ---
+  duration_ms: 5.307875
+  type: 'test'
+  ...
+# Subtest: marked trees and remote lumber sites keep their place alongside the local forest
+ok 2 - marked trees and remote lumber sites keep their place alongside the local forest
+  ---
+  duration_ms: 1621.36625
+  type: 'test'
+  ...
+# Subtest: bank fishing still respects normal and emergency reach and distant cornerstones
+ok 3 - bank fishing still respects normal and emergency reach and distant cornerstones
+  ---
+  duration_ms: 1761.290542
+  type: 'test'
+  ...
+# (node:38262) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: one synchronous food task scan samples storage once; later calls observe completed/destroyed/transferred/expanded storage
+ok 4 - one synchronous food task scan samples storage once; later calls observe completed/destroyed/transferred/expanded storage
+  ---
+  duration_ms: 1195.140083
+  type: 'test'
+  ...
+# Subtest: food capacity remains demand-lazy when no food task exists
+ok 5 - food capacity remains demand-lazy when no food task exists
+  ---
+  duration_ms: 1033.21575
+  type: 'test'
+  ...
+# (node:38264) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: locked food workers skip timber only after a local settlement has a fresh food guard
+ok 6 - locked food workers skip timber only after a local settlement has a fresh food guard
+  ---
+  duration_ms: 1462.058709
+  type: 'test'
+  ...
+# Subtest: moving game uses its current position and visibility between task refreshes
+ok 7 - moving game uses its current position and visibility between task refreshes
+  ---
+  duration_ms: 1481.826583
+  type: 'test'
+  ...
+# Subtest: emergency hunting keeps the 200 m boundary and same-score source order
+ok 8 - emergency hunting keeps the 200 m boundary and same-score source order
+  ---
+  duration_ms: 1402.650084
+  type: 'test'
+  ...
+# (node:38266) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: BT9-4: spacing keeps a clear gap round every site and a wider one between homes and workplaces (shared-routes worlds only)
+ok 9 - BT9-4: spacing keeps a clear gap round every site and a wider one between homes and workplaces (shared-routes worlds only)
+  ---
+  duration_ms: 950.337875
+  type: 'test'
+  ...
+# Subtest: BT9-4: findOpenSpot never rings a hearth with huts and every site it picks has an open entrance
+ok 10 - BT9-4: findOpenSpot never rings a hearth with huts and every site it picks has an open entrance
+  ---
+  duration_ms: 731.807375
+  type: 'test'
+  ...
+# Subtest: BT9-4: a workplace sealed for a minute is pulled down and laid out again; homes and open workplaces are left alone
+ok 11 - BT9-4: a workplace sealed for a minute is pulled down and laid out again; homes and open workplaces are left alone
+  ---
+  duration_ms: 756.045292
+  type: 'test'
+  ...
+# Subtest: BT9-7: under-floor wood and stone earn a bounded crew bonus; full stores, job locks and default worlds earn none
+ok 12 - BT9-7: under-floor wood and stone earn a bounded crew bonus; full stores, job locks and default worlds earn none
+  ---
+  duration_ms: 561.621292
+  type: 'test'
+  ...
+# Subtest: lumber search preserves the random stream and skips only unreachable tree offsets
+ok 13 - lumber search preserves the random stream and skips only unreachable tree offsets
+  ---
+  duration_ms: 557.750208
+  type: 'test'
+  ...
+# (node:38284) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: AUTO6: an armed hand released from a clearing post goes back on hold, and a stale idle one is swept to hold (shared-routes worlds only)
+ok 14 - AUTO6: an armed hand released from a clearing post goes back on hold, and a stale idle one is swept to hold (shared-routes worlds only)
+  ---
+  duration_ms: 966.343333
+  type: 'test'
+  ...
+# Subtest: AUTO6: the practice builder is one sticky adult, the board favours that person for construction, and real building time counts triple for them
+ok 15 - AUTO6: the practice builder is one sticky adult, the board favours that person for construction, and real building time counts triple for them
+  ---
+  duration_ms: 734.794084
+  type: 'test'
+  ...
+# Subtest: AUTO6: the fuel deadlock (plenty of raw food, no logs, thin ready reserve) frees a bounded wood crew from the starvation guard and switches the wood bonus on
+ok 16 - AUTO6: the fuel deadlock (plenty of raw food, no logs, thin ready reserve) frees a bounded wood crew from the starvation guard and switches the wood bonus on
+  ---
+  duration_ms: 704.727583
+  type: 'test'
+  ...
+# (node:38287) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: AUTO7: with nothing left within 95 m, Auto looks for stone out to farRange; default worlds keep the old range
+ok 17 - AUTO7: with nothing left within 95 m, Auto looks for stone out to farRange; default worlds keep the old range
+  ---
+  duration_ms: 1129.5405
+  type: 'test'
+  ...
+# Subtest: AUTO7: an Auto village with no outcrop known in reach sends one scout, once per five minutes
+ok 18 - AUTO7: an Auto village with no outcrop known in reach sends one scout, once per five minutes
+  ---
+  duration_ms: 754.235459
+  type: 'test'
+  ...
+# Subtest: AUTO7: fieldYieldShort is true for a big village on few fields and false once the fields cover a year
+ok 19 - AUTO7: fieldYieldShort is true for a big village on few fields and false once the fields cover a year
+  ---
+  duration_ms: 590.229458
+  type: 'test'
+  ...
+# Subtest: AUTO7: a storehouse is never laid out on a slope it cannot pay for, and the want list is unchanged on flat ground
+ok 20 - AUTO7: a storehouse is never laid out on a slope it cannot pay for, and the want list is unchanged on flat ground
+  ---
+  duration_ms: 548.01575
+  type: 'test'
+  ...
+# (node:38315) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: food guard engages below 600 s, holds until 900 s, then releases
+ok 21 - food guard engages below 600 s, holds until 900 s, then releases
+  ---
+  duration_ms: 2260.827333
+  type: 'test'
+  ...
+# Subtest: held workers skip non-food board work while the guard is active
+ok 22 - held workers skip non-food board work while the guard is active
+  ---
+  duration_ms: 2109.590833
+  type: 'test'
+  ...
+# Subtest: Secure food reserves people never chop logs
+ok 23 - Secure food reserves people never chop logs
+  ---
+  duration_ms: 1832.3995
+  type: 'test'
+  ...
+# Subtest: cereal sheaves and rough grain fold into clean grain; old saves still load
+ok 24 - cereal sheaves and rough grain fold into clean grain; old saves still load
+  ---
+  duration_ms: 3507.170417
+  type: 'test'
+  ...
+# Subtest: efficient stations rank windmill > watermill > stone > hand and oven > hearth
+ok 25 - efficient stations rank windmill > watermill > stone > hand and oven > hearth
+  ---
+  duration_ms: 0.269958
+  type: 'test'
+  ...
+# Subtest: mill and bake buttons queue earlier steps instead of refusing
+ok 26 - mill and bake buttons queue earlier steps instead of refusing
+  ---
+  duration_ms: 2942.147
+  type: 'test'
+  ...
+# Subtest: bread needs only flour, water and fuel
+ok 27 - bread needs only flour, water and fuel
+  ---
+  duration_ms: 1.506875
+  type: 'test'
+  ...
+# (node:38353) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: starving village with a blocked hunt and idle hands gets food workers within bounded steps
+ok 28 - starving village with a blocked hunt and idle hands gets food workers within bounded steps
+  ---
+  duration_ms: 2143.987084
+  type: 'test'
+  ...
+# Subtest: guard pulls auto-assigned wood and build crews to food but leaves player-directed work alone
+ok 29 - guard pulls auto-assigned wood and build crews to food but leaves player-directed work alone
+  ---
+  duration_ms: 2039.116583
+  type: 'test'
+  ...
+# Subtest: workload meter reports blocked idle hands instead of hiding them behind a percentage
+ok 30 - workload meter reports blocked idle hands instead of hiding them behind a percentage
+  ---
+  duration_ms: 1729.148042
+  type: 'test'
+  ...
+# Subtest: Food first dispatches idle armed residents and works even with Auto off
+ok 31 - Food first dispatches idle armed residents and works even with Auto off
+  ---
+  duration_ms: 1652.659375
+  type: 'test'
+  ...
+# Subtest: automatic starvation alarm waits for actual danger, can be switched off and ignores explorers
+ok 32 - automatic starvation alarm waits for actual danger, can be switched off and ignores explorers
+  ---
+  duration_ms: 1363.326
+  type: 'test'
+  ...
+# Subtest: one in five starving redirects routine hands before a death even with ample raw stock
+ok 33 - one in five starving redirects routine hands before a death even with ample raw stock
+  ---
+  duration_ms: 1601.244416
+  type: 'test'
+  ...
+# (node:38395) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: one labour decision reads each construction plan and population once
+ok 34 - one labour decision reads each construction plan and population once
+  ---
+  duration_ms: 752.129625
+  type: 'test'
+  ...
+# Subtest: a plan raises both stock targets but widens the crew only for the missing material
+ok 35 - a plan raises both stock targets but widens the crew only for the missing material
+  ---
+  duration_ms: 646.670625
+  type: 'test'
+  ...
+# Subtest: urgent food, raw stock, player locks and world switches remain independent
+ok 36 - urgent food, raw stock, player locks and world switches remain independent
+  ---
+  duration_ms: 810.740959
+  type: 'test'
+  ...
+# Subtest: one more assigned miner caps the next choice, excluding the worker being reconsidered
+ok 37 - one more assigned miner caps the next choice, excluding the worker being reconsidered
+  ---
+  duration_ms: 631.835375
+  type: 'test'
+  ...
+# (node:38424) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: table: every ladder recipe has exactly one method, no cycles, eraHint equals the old age
+ok 38 - table: every ladder recipe has exactly one method, no cycles, eraHint equals the old age
+  ---
+  duration_ms: 1.873208
+  type: 'test'
+  ...
+# Subtest: methods game with ladder B: ladder recipes stay closed until the method works; evidence reads the real chain
+ok 39 - methods game with ladder B: ladder recipes stay closed until the method works; evidence reads the real chain
+  ---
+  duration_ms: 2104.546
+  type: 'test'
+  ...
+# Subtest: a working method opens its recipe gate; a lapsed one closes it again; old worlds keep the age rule
+ok 40 - a working method opens its recipe gate; a lapsed one closes it again; old worlds keep the age rule
+  ---
+  duration_ms: 4855.475625
+  type: 'test'
+  ...
+# Subtest: the paid trial of a ladder method runs the real recipe inputs
+ok 41 - the paid trial of a ladder method runs the real recipe inputs
+  ---
+  duration_ms: 3031.529125
+  type: 'test'
+  ...
+# (node:38447) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: method table: no cycles, every legacy age gate mapped, eraHint equals the old minimum age
+ok 42 - method table: no cycles, every legacy age gate mapped, eraHint equals the old minimum age
+  ---
+  duration_ms: 2.563042
+  type: 'test'
+  ...
+# Subtest: inert when state.methods is absent: no record, no topics, legacy gates unchanged
+ok 43 - inert when state.methods is absent: no record, no topics, legacy gates unchanged
+  ---
+  duration_ms: 2583.804125
+  type: 'test'
+  ...
+# Subtest: no science: books, an academy and many days with no practice change nothing
+ok 44 - no science: books, an academy and many days with no practice change nothing
+  ---
+  duration_ms: 3912.288084
+  type: 'test'
+  ...
+# Subtest: practice batches raise insight of adjacent methods monotonically, never past 1; failures after practice teach more
+ok 45 - practice batches raise insight of adjacent methods monotonically, never past 1; failures after practice teach more
+  ---
+  duration_ms: 2866.704208
+  type: 'test'
+  ...
+# Subtest: copying from a skilled neighbour: watching reaches seen and stops at 0.4; a lesson reaches a trial
+ok 46 - copying from a skilled neighbour: watching reaches seen and stops at 0.4; a lesson reaches a trial
+  ---
+  duration_ms: 3193.348042
+  type: 'test'
+  ...
+# Subtest: trial: paid inputs, seeded outcome; a failure raises the next chance; success opens the gate
+ok 47 - trial: paid inputs, seeded outcome; a failure raises the next chance; success opens the gate
+  ---
+  duration_ms: 2399.365333
+  type: 'test'
+  ...
+# Subtest: legacy gates: in a methods game the method decides for the player; rivals gated by their own record (RP1), or by age rules without one
+ok 48 - legacy gates: in a methods game the method decides for the player; rivals gated by their own record (RP1), or by age rules without one
+  ---
+  duration_ms: 2197.272334
+  type: 'test'
+  ...
+# Subtest: incentives: multiplier capped at 3; the problem board and a bounty raise it
+ok 49 - incentives: multiplier capped at 3; the problem board and a bounty raise it
+  ---
+  duration_ms: 1768.319583
+  type: 'test'
+  ...
+# Subtest: lapse: losing every holder with no record lapses after the grace; a book prevents it; relearning starts at 0.6
+ok 50 - lapse: losing every holder with no record lapses after the grace; a book prevents it; relearning starts at 0.6
+  ---
+  duration_ms: 1626.08925
+  type: 'test'
+  ...
+# Subtest: save round trip keeps method records; unknown and root ids are dropped; old saves stay without the field
+ok 51 - save round trip keeps method records; unknown and root ids are dropped; old saves stay without the field
+  ---
+  duration_ms: 6499.040208
+  type: 'test'
+  ...
+# Subtest: determinism: the same seed and the same events give identical method JSON
+ok 52 - determinism: the same seed and the same events give identical method JSON
+  ---
+  duration_ms: 3661.579666
+  type: 'test'
+  ...
+# Subtest: transfer modifier hook (languages later): scales foreign insight only, 0 blocks, own practice untouched
+ok 53 - transfer modifier hook (languages later): scales foreign insight only, 0 blocks, own practice untouched
+  ---
+  duration_ms: 1928.192708
+  type: 'test'
+  ...
+# (node:38504) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: building gate: locked without the method, open after it is learned, regardless of age
+ok 54 - building gate: locked without the method, open after it is learned, regardless of age
+  ---
+  duration_ms: 2433.111125
+  type: 'test'
+  ...
+# Subtest: unit gate: training refused with the method named, accepted after it is learned
+ok 55 - unit gate: training refused with the method named, accepted after it is learned
+  ---
+  duration_ms: 2412.989542
+  type: 'test'
+  ...
+# Subtest: ship gate: trade hull class follows the hull method, not the age
+ok 56 - ship gate: trade hull class follows the hull method, not the age
+  ---
+  duration_ms: 2261.390167
+  type: 'test'
+  ...
+# Subtest: age advance: a methods game asks for the work the age is named for, a few of its crafts and people who know them
+ok 57 - age advance: a methods game asks for the work the age is named for, a few of its crafts and people who know them
+  ---
+  duration_ms: 1937.32975
+  type: 'test'
+  ...
+# Subtest: absent state.methods: every age rule and its wording unchanged
+ok 58 - absent state.methods: every age rule and its wording unchanged
+  ---
+  duration_ms: 2163.408333
+  type: 'test'
+  ...
+# Subtest: module-top-level side-effect calls in src/game only use bindings that are initialised first
+ok 59 - module-top-level side-effect calls in src/game only use bindings that are initialised first
+  ---
+  duration_ms: 2208.521666
+  type: 'test'
+  ...
+# Subtest: the guard flags the incident shape and accepts the leaf-registry fix
+ok 60 - the guard flags the incident shape and accepts the leaf-registry fix
+  ---
+  duration_ms: 3.986542
+  type: 'test'
+  ...
+# (node:38510) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: BT10-1: a site waiting for stone lifts the stone target to the plans' cost, widens the crew and draws hands on a thinner larder
+ok 61 - BT10-1: a site waiting for stone lifts the stone target to the plans' cost, widens the crew and draws hands on a thinner larder
+  ---
+  duration_ms: 742.499292
+  type: 'test'
+  ...
+# Subtest: BT10-5: growthLimit names the failing birth gate
+ok 62 - BT10-5: growthLimit names the failing birth gate
+  ---
+  duration_ms: 629.254083
+  type: 'test'
+  ...
+# Subtest: BT10-5: with seed in store, a short field and falling food, manual play is told to plant another field; Auto is not
+ok 63 - BT10-5: with seed in store, a short field and falling food, manual play is told to plant another field; Auto is not
+  ---
+  duration_ms: 548.322291
+  type: 'test'
+  ...
+# Subtest: BT10-5: a stalled head count with a free bed and thin stores names the food gate
+ok 64 - BT10-5: a stalled head count with a free bed and thin stores names the food gate
+  ---
+  duration_ms: 454.258917
+  type: 'test'
+  ...
+# (node:38526) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: one review reads the sources once, fills the nearest places and respects the crew cap
+ok 65 - one review reads the sources once, fills the nearest places and respects the crew cap
+  ---
+  duration_ms: 779.301
+  type: 'test'
+  ...
+# Subtest: a gatherer can switch rocks and a second gatherer still counts their own place only once
+ok 66 - a gatherer can switch rocks and a second gatherer still counts their own place only once
+  ---
+  duration_ms: 577.915083
+  type: 'test'
+  ...
+# Subtest: a forced review in the same tick observes departures, loaded owners and paused queues
+ok 67 - a forced review in the same tick observes departures, loaded owners and paused queues
+  ---
+  duration_ms: 543.374416
+  type: 'test'
+  ...
+# Subtest: when stall recovery clears one unreachable source the same review uses only surviving sources
+ok 68 - when stall recovery clears one unreachable source the same review uses only surviving sources
+  ---
+  duration_ms: 446.905875
+  type: 'test'
+  ...
+# (node:38540) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: stock work keeps the old age rule before setup and binds all three methods rules on startup
+ok 69 - stock work keeps the old age rule before setup and binds all three methods rules on startup
+  ---
+  duration_ms: 1657.36125
+  type: 'test'
+  ...
+# (node:38542) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: component fastpath preserves original nearest-component and tie semantics
+ok 70 - component fastpath preserves original nearest-component and tie semantics
+  ---
+  duration_ms: 5.093792
+  type: 'test'
+  ...
+# Subtest: ordinary walkable center reads one label instead of scanning the neighborhood
+ok 71 - ordinary walkable center reads one label instead of scanning the neighborhood
+  ---
+  duration_ms: 0.1265
+  type: 'test'
+  ...
+# Subtest: unchanged actual footprints reuse obstruction results across task refreshes
+ok 72 - unchanged actual footprints reuse obstruction results across task refreshes
+  ---
+  duration_ms: 0.667709
+  type: 'test'
+  ...
+# Subtest: movement, size, solidity, insertion and removal invalidate exact obstruction outcomes
+ok 73 - movement, size, solidity, insertion and removal invalidate exact obstruction outcomes
+  ---
+  duration_ms: 0.678
+  type: 'test'
+  ...
+# Subtest: world/state replacement, explicit reset and moved resource invalidate cached results
+ok 74 - world/state replacement, explicit reset and moved resource invalidate cached results
+  ---
+  duration_ms: 0.633417
+  type: 'test'
+  ...
+# Subtest: building and wildlife task eligibility and strict footprint edges retain old behavior
+ok 75 - building and wildlife task eligibility and strict footprint edges retain old behavior
+  ---
+  duration_ms: 0.098292
+  type: 'test'
+  ...
+# Subtest: gates, plans, deaths and footprint changes invalidate before task use across full task resets
+ok 76 - gates, plans, deaths and footprint changes invalidate before task use across full task resets
+  ---
+  duration_ms: 0.305208
+  type: 'test'
+  ...
+# Subtest: world/state changes and moved resources cannot inherit old obstruction results
+ok 77 - world/state changes and moved resources cannot inherit old obstruction results
+  ---
+  duration_ms: 0.098125
+  type: 'test'
+  ...
+# (node:38543) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: task-only invalidation retains unchanged obstruction/labels but clears tasks, occupancy and moving-node components
+ok 78 - task-only invalidation retains unchanged obstruction/labels but clears tasks, occupancy and moving-node components
+  ---
+  duration_ms: 1.462709
+  type: 'test'
+  ...
+# Subtest: collision, movement, gate solidity, plans, deaths, ownership and footprints stay exact across task-only invalidation
+ok 79 - collision, movement, gate solidity, plans, deaths, ownership and footprints stay exact across task-only invalidation
+  ---
+  duration_ms: 1.506958
+  type: 'test'
+  ...
+# Subtest: world/state replacement and terrain topology changes cannot retain stale obstruction or route labels
+ok 80 - world/state replacement and terrain topology changes cannot retain stale obstruction or route labels
+  ---
+  duration_ms: 0.458
+  type: 'test'
+  ...
+# Subtest: moved prey/resource components are recomputed even with unchanged navigation revision
+ok 81 - moved prey/resource components are recomputed even with unchanged navigation revision
+  ---
+  duration_ms: 0.316417
+  type: 'test'
+  ...
+1..81
+# tests 81
+# suites 0
+# pass 81
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 142653.86125
+exit 0
