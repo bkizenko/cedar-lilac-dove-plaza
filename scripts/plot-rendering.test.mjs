@@ -1,4 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import * as THREE from 'three';
+import {MistSheet} from '../src/scene/mistSheet.ts';
 import {plotModules} from '../src/scene/plotModules.ts';
 import {registerHooks} from 'node:module';
 registerHooks({resolve(specifier,context,next){if(specifier.startsWith('@/'))return next(new URL(`../src/${specifier.slice(2)}.ts`,import.meta.url).href,context);return next(specifier,context);}});
@@ -79,12 +80,12 @@ test('a terrain-conforming field can be selected on its ground footprint without
 
 test('territory and fog overlay follows every terrain vertex on enlarged maps',()=>{
  const v=bareView(Object.create(WorldView.prototype));v.mapSize=1040;v.look=new THREE.Vector3();v.scene=new THREE.Scene();v.cameraClearance={invalidate(){}};v.cameraCollision={invalidate(){}};
- v.fowMesh=new THREE.Mesh(new THREE.PlaneGeometry(1040,1040,2,2),new THREE.ShaderMaterial({uniforms:{uHalf:{value:520},uSize:{value:1040}}}));
+ v.mist=new MistSheet(new THREE.ShaderMaterial({uniforms:{uHalf:{value:520},uSize:{value:1040}}}));v.fowMesh=v.mist.mesh;
  for(const name of ['disposeWorld','buildTerrain','buildNature','buildBuildings','buildUnits','buildHearths','buildWildlife','updateCamera'])v[name]=()=>{};v.buildTerrainSteps=function*(){};
  const height=(x,z)=>Math.abs(x)<1&&Math.abs(z)<1?45:4;
- const game={state:{time:0,units:[],buildings:[],tribes:[]},world:{size:2080,heights:new Float32Array(25),waterY:0,camps:[]},height,waterAt:()=>0,navigationRevision:()=>0};
+ const game={state:{time:0,units:[],buildings:[],tribes:[]},world:{size:2080,heights:new Float32Array(25),waterY:0,camps:[]},height,waterAt:()=>0,navigationRevision:()=>0,tribe:()=>undefined,exploredAt:()=>false};
  v.rebuild(game);
- assert.equal(v.fowMesh.geometry.parameters.widthSegments,4);
+ assert.equal(v.fowMesh.geometry.getAttribute('position').count,(4+1)**2);
  const positions=v.fowMesh.geometry.getAttribute('position');
  for(let i=0;i<positions.count;i++)assert.ok(Math.abs(positions.getZ(i)-height(positions.getX(i),-positions.getY(i))-.8)<.00001);
  assert.equal(v.fowMesh.material.uniforms.uSize.value,2080);
