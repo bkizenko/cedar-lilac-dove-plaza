@@ -9,10 +9,11 @@ import {planTemplate} from '../ships/sections';
 import {waterNavigation} from '../waterNavigation';
 import {lifeEvent} from '../communities';
 import {docksOf} from './harbour';
+import {sailInSight} from './sight';
 
 type P={x:number;z:number};
 export type RaidPassage={/** ship this person came in */ship?:number;/** ships that came together */fleet?:number;/** the people of the land have seen them */seen?:true;/** when the last of them could have been aboard */boardBy?:number};
-export const RAID_FLEET={edgeMetres:9,waitMetres:26,waitSeconds:45,boardSeconds:75,boardReach:45,drowning:.45,/** ships nobody comes back for can be taken by whoever stands beside them */prizeMetres:9}as const;
+export const RAID_FLEET={edgeMetres:9,waitMetres:26,waitSeconds:45,boardSeconds:75,boardReach:45,drowning:.45,/** ships nobody comes back for can be taken by whoever stands beside them */prizeMetres:9,/** pace along a coast they do not know */feeling:.4,strangeMetres:130}as const;
 const R=RAID_FLEET,dist=(a:P,b:P)=>Math.hypot(a.x-b.x,a.z-b.z);
 type Traveller=Unit&{frontierArrival:NonNullable<Unit['frontierArrival']>};
 const shipOf=(g:Game,id:number|undefined)=>id===undefined?undefined:g.state.boats?.find(b=>b.id===id&&b.hp>0);
@@ -21,7 +22,7 @@ const fleetPeople=(g:Game,fleet:number)=>g.state.units.filter((u):u is Traveller
 export function seaBeyond(g:Game,near:P,turn:number):P|null{
  const nav=waterNavigation(g,true),W=nav.width,size=g.world.size,cell=size/W,half=size/2,label=boatWaterLabel(nav,cell,size,near.x,near.z);if(!label)return null;
  const ring=Math.max(3,Math.ceil(R.edgeMetres/cell)),spots:P[]=[];
- for(let k=ring;k<W-ring;k+=4)for(const [ix,iz] of [[k,ring],[k,W-1-ring],[ring,k],[W-1-ring,k]]){if(nav.labels[iz*W+ix]!==label)continue;const p={x:-half+(ix+.5)*cell,z:-half+(iz+.5)*cell};if(g.height(p.x,p.z)<g.waterAt(p.x,p.z)-.6&&!g.visibleAt(p.x,p.z))spots.push(p);}
+ for(let k=ring;k<W-ring;k+=4)for(const [ix,iz] of [[k,ring],[k,W-1-ring],[ring,k],[W-1-ring,k]]){if(nav.labels[iz*W+ix]!==label)continue;const p={x:-half+(ix+.5)*cell,z:-half+(iz+.5)*cell};if(g.height(p.x,p.z)<g.waterAt(p.x,p.z)-.6&&!sailInSight(g,{id:-1e6-ix-iz*W,team:3,...p}))spots.push(p);}
  if(!spots.length)return null;spots.sort((a,b)=>dist(a,near)-dist(b,near)||a.x-b.x||a.z-b.z);
  return spots[Math.floor(Math.min(1,.5*((turn*.618034)%1))*(spots.length-1))]; // from any of the nearer quarters, not always the same one
 }
@@ -43,9 +44,11 @@ export function embark(g:Game,people:Unit[],landing:P,o:{age:number;trade?:boole
 }
 /** Water a hull can float in, close enough to step ashore here. */
 function waterBy(g:Game,land:P):P|null{for(let r=2;r<=12;r+=2)for(let i=0;i<24;i++){const x=land.x+Math.cos(i*Math.PI/12)*r,z=land.z+Math.sin(i*Math.PI/12)*r;if(!g.withinWorld(x,z,6)||g.height(x,z)>=g.waterAt(x,z)-.1)continue;const nav=waterNavigation(g,true);if(boatWaterLabel(nav,g.world.size/nav.width,g.world.size,x,z))return{x,z};}return null;}
+/** Near a strange shore they feel their way in, sounding and looking: that is the time a village has. */
+export function strangeShore(g:Game,b:{id:number;x:number;z:number;team?:number}):number{if(b.team!==3)return 1;const u=g.state.units.find(u=>u.frontierArrival?.ship===b.id&&u.hp>0),a=u?.frontierArrival;return a?.phase==='approach'&&dist(a.landing,b)<R.strangeMetres?R.feeling:1;}
 /** The first sail on the horizon, once for each fleet. */
 function sighted(g:Game,u:Traveller,b:Riverboat,tell:(ships:number,people:number)=>string){
- if(u.frontierArrival.seen||!g.visibleAt(b.x,b.z))return;const all=fleetPeople(g,u.frontierArrival.fleet!);for(const p of all)p.frontierArrival.seen=true;
+ if(u.frontierArrival.seen||!sailInSight(g,b))return;const all=fleetPeople(g,u.frontierArrival.fleet!);for(const p of all)p.frontierArrival.seen=true;
  const ships=new Set(all.map(p=>p.frontierArrival.ship)).size,text=tell(ships,all.length);lifeEvent(g,0,text,b.x,b.z);g.banner(text,9);
 }
 /** One person's part in the voyage. Returns true while the sea has them; false once they stand on land with work to do. */

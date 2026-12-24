@@ -13,7 +13,7 @@ function village(){const g=channel();for(let i=0;i<16;i++){const u=g.spawnUnit('
  shape(g);g.state.conflict='dangerous';g.state.time=1200;g.state.raidWave=0;g.tribe(0).food=2000;return g;}
 const raiders=g=>g.state.units.filter(u=>u.team===3&&u.hp>0&&u.frontierArrival);
 function until(g,seconds,done){const end=g.state.time+seconds;while(g.state.time<end&&!done()){g.state.paused=false;g.step(.1);}assert.deepEqual(g.simulationErrors,[]);return done();}
-function raid(g){for(let i=0;i<12;i++){if(!launchFrontierRaid(g))continue;if(raiders(g)[0]?.frontierArrival.ship!==undefined&&raiders(g)[0].frontierArrival.clan!==4)return;
+function raid(g){for(let i=0;i<12;i++){if(!launchFrontierRaid(g))continue;if(raiders(g)[0]?.frontierArrival.ship!==undefined&&[0,1,3].includes(raiders(g)[0].frontierArrival.clan))return;
   g.state.units=g.state.units.filter(u=>u.team!==3);g.state.boats=[];if(g.state.raidCampaign)g.state.raidCampaign.active=false;}
  assert.fail('no raid by sea');}
 

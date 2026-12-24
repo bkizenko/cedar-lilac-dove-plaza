@@ -4,6 +4,7 @@ import type {Game} from '../game/sim';
 import type {Riverboat} from '../game/boats';
 import type {SceneResidency} from './sceneResidency';
 import {boatClass} from '../game/boatClasses';
+import {sailInSight} from '../game/sea/sight';
 import {shipDesign} from '../game/navalClasses';
 import {sailingWind} from '../game/boatSailing';
 import {HULL_OAR_PAIRS} from './shipHulls';
@@ -31,7 +32,7 @@ export function hullEnvelope(g:Game,b:Riverboat){const v=(g.state as {naval?:{ve
 export function visibleBoats(g:Game,out:Riverboat[]=[],view?:SceneResidency) {
   out.length=0;
   for(const b of g.state.boats??[]){
-    if(b.hp<=0||(b.team!==0&&!g.visibleAt(b.x,b.z)))continue;
+    if(b.hp<=0||(b.team!==0&&!sailInSight(g,b)))continue;
     if(view&&!view.effect(b.x,g.waterAt(b.x,b.z),b.z))continue;
     out.push(b);
   }

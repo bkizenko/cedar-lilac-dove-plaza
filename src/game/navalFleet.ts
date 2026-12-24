@@ -7,6 +7,7 @@ import {FOOD_PER_PERSON_SECOND} from './settlement';
 import {FOOD_KINDS} from './pantry';
 import {hasTaskCommitment} from './workCommitments';
 import {berthsOf,hullLimit} from './sea/harbour';
+import {strangeShore} from './sea/raidFleet';
 import {combatPractice} from './warfare';
 import {boatClass,boatClassIssue} from './boatClasses';
 import {planShipDesign} from './ships/profile';
@@ -263,7 +264,8 @@ function tickSupply(g:Game,dt:number){
  }
 }
 /** Combined speed factor for boat movement: supply starvation and a fleet commander's navigation. */
-export function navalSpeedFactor(g:Game,boat:{id:number;x:number;z:number}){
+export function navalSpeedFactor(g:Game,boat:{id:number;x:number;z:number;team?:number}){
+ if(boat.team===3)return strangeShore(g,boat);
  if(!navalState(g)?.vessels.length&&!(g.state as unknown as {commanders?:{roster:unknown[]}}).commanders?.roster.length)return 1;
  const v=vesselOf(g,boat.id),starved=v&&v.stores.food<=0&&v.atSeaSeconds>0?NAVAL_RULES.starvedSpeed:1;
  return starved*hullRotSpeed(g,v)*(1+(fleetAuraFor(g,boat)?.navalSpeed??0));
