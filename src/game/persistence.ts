@@ -1242,7 +1242,7 @@ function readPayload(raw:unknown){
   try{return validateGamePayload(raw);}catch(e){
     const r=raw as {version?:unknown;state?:any};
     if(!obj(r)||r.version!==SAVE_VERSION||!obj(r.state)||!Array.isArray(r.state.units)||!Array.isArray(r.state.buildings))throw e;
-    const repair = recoverReports(r.state,e);
+    const repair = recoverReports(r.state as GameState,e);
     if (repair) {
       lastMends.list = Array.from({length:repair.shared+repair.carried}, () =>
         ({what:'a structure report without a verified handover', reason:repair.entry.validator}));
