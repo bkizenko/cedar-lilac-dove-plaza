@@ -1,4 +1,5 @@
 import {facePlaces} from './rockFace';
+import {beginCrewCount,endCrewCount,peopleByTeam} from './practiceBuilderRegistry';
 import {mayLeave,spares} from './autoWorth';
 import {entryMastery,skillAptitude,type SkillId} from './skills';
 import {workerAuto,localFoodCrew} from './settlements/localPolicy';
@@ -85,8 +86,8 @@ export function isDependent(g: Game, u: Unit) {
 /** Per-step memo: foodDemand is O(units) and workers ask for it every tick, so a full village was O(n^2) per tick. Only active inside Game.step. */
 const demandTick=new WeakMap<Game,Map<string,number>>();
 const searchCoverage=new WeakMap<Game,{vision:Uint8Array;complete:boolean}>();
-export function beginFoodDemandTick(g:Game){demandTick.set(g,new Map());}
-export function endFoodDemandTick(g:Game){demandTick.delete(g);searchCoverage.delete(g);}
+export function beginFoodDemandTick(g:Game){demandTick.set(g,new Map());beginCrewCount(g);}
+export function endFoodDemandTick(g:Game){endCrewCount(g);demandTick.delete(g);searchCoverage.delete(g);}
 
 /** A fully explored map has no possible search destination. During a simulation
  * slice observations only add knowledge. Exclude the reversible Lab overlay
@@ -923,7 +924,7 @@ export class WorkBoard {
     // population pass. Nothing is shared with the next worker, even when
     // both turn up at the same simulation time. A search alone never needs
     // diplomacy. Rivals do not use the player's search party limits.
-    let foeList:Unit[]|null=null;
+    let foeList:Unit[]|null=null,peopleCounted=false;
     let adults=0,foodScouts=0,cutters=0,miners=0,ownTimber=0;
     const scanPeople=(danger:boolean)=>{
       let lastTeam=u.team,hostile=false;
@@ -944,7 +945,11 @@ export class WorkBoard {
       }
     };
     const foes=()=>{
-      if(!foeList){foeList=[];scanPeople(true);}
+      if(!foeList){
+        foeList=[];const teams=peopleByTeam(g);
+        if(!teams){scanPeople(true);peopleCounted=true;}
+        else for(const [team,people] of teams)if(team!==u.team&&g.isFoe(u.team,team))for(const p of people)if(p.hp>0&&p.team===team)foeList.push(p);
+      }
       return foeList;
     };
     const workRange=u.team===0?null:rivalWorkRangeContext(g,u.team);
@@ -1211,7 +1216,7 @@ export class WorkBoard {
         if(u.jobLock||unsafe||u.carry>0||!sharedAuto(g,u.team)||isExcused(g,u)||!urgent&&!foodGuardHolds(g,u))return false;
         excuse(g,u);u.workCheckAt=0;this.assign(g,u);return true;
       };
-      let counted=foeList!==null;
+      let counted=peopleCounted;
       const search=u.huntOnly||g.state.laborPolicy==="hunt"?"hunt":u.jobLock&&u.job?u.job:reserve()<240||outlookFoodUrgency(g,u.team)!==null||backfillUrgency(g,u.team)!==null?"food":g.state.laborPolicy;
       const coldStay=!!coldHs&&reserve()>=240; // COLD2: no searching unknown ground in the coldest weeks while the larder is safe
       if(u.team===0&&!coldStay&&["wood","food","hunt","stone"].includes(search||"")&&!(["food","hunt"].includes(search||"")&&g.tribe(u.team).food>=foodTarget())&&(!occupied||search==="wood"||search==="stone"||(["food","hunt"].includes(search||"")&&reserve()<240))&&!unsafe&&u.carry===0) {
