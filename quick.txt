@@ -1,0 +1,14 @@
+scripts/era-classical.test.mjs
+scripts/era-medieval.test.mjs
+scripts/age-classical-buildings.test.mjs
+scripts/age-medieval-buildings.test.mjs
+scripts/age-iron-buildings.test.mjs
+scripts/wealth.test.mjs
+scripts/settlements-tax-muster.test.mjs
+scripts/settlements-view.test.mjs
+scripts/battle-sandbox.test.mjs
+scripts/save-roundtrip-defaults.test.mjs
+scripts/governance-rules.test.mjs
+scripts/health-risk.test.mjs
+scripts/trade2-coins-ai.test.mjs
+scripts/trade-haggle.test.mjs
