@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {moment} from '../src/game/strike.ts';
 import {Game} from '../src/game/sim.ts';
 import {Engine} from '../src/game/engine.ts';
 import {boxPlayerCombatants,sameKindOnScreen} from '../src/game/playerCombatSelection.ts';
@@ -58,6 +59,9 @@ test('right-click targets the actual enemy on main and worker paths; ground move
   assert.equal(other.order,'hold');assert.equal(worker.order,'hold');assert.equal(foe.order,'hold');
   if(workerSession)assert.deepEqual(x.commands[0],{kind:'attack',unitIds:[spear.id,archer.id],targetId:foe.id,targetKind:'unit'});
   x.aim(null);x.e.rightClick(65,38);
+  // Soldiers sent somewhere deal with whom they meet on the way; men already trading blows are simply pulled out.
+  for(const u of [spear,archer]){assert.equal(u.order,'attackmove');assert.equal(u.target,null);}
+  for(const u of [spear,archer])moment(u).blowAt=g.state.time;x.e.rightClick(65,38);
   for(const u of [spear,archer]){assert.equal(u.order,'move');assert.equal(u.target,null);}
   assert.equal(other.order,'hold');assert.equal(worker.order,'hold');
   assert.notDeepEqual([spear.tx,spear.tz],[archer.tx,archer.tz]);
