@@ -3583,7 +3583,7 @@ export class Game {
   }
 
   lootMegaliths(u: Unit) {
-    if (u.team !== 0 || u.type !== "worker" || u.hp<=0 || u.carry>0) return false;
+    if (u.team !== 0 || u.type !== "worker" || u.hp<=0 || u.carry>0 || Object.values(u.itemCargo??{}).some(n=>(n??0)>0)) return false;
     for (let i = 0; i < this.world.megaliths.length; i++) {
       if (this.looted.has(i)) continue;
       const m = this.world.megaliths[i];

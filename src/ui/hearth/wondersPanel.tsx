@@ -73,7 +73,7 @@ export function WondersPanel(p:WondersPanelProps){
   {tab==='ruins'&&<div className="hw-w-grid">{model.ruins.length===0?<p className="hw-empty">No ruins found yet. Send workers to explore the hills and the far ground; old sites, fallen villages and broken great works show themselves when someone stands near.</p>:model.ruins.map(r=><article key={r.id} className="hw-card hw-w-card" data-state={r.kind}>
    <div className="hw-w-head"><Mountain size={24} aria-hidden/><span className="hw-w-name">{r.label}</span><span className="hw-chip">{r.stage}</span></div>
    <p>{r.words}</p><ul className="hw-w-cost"><li className="hw-chip"><Scroll size={24} aria-hidden/><b>{r.left} finds left, {r.open} within reach</b></li>{r.lore&&<li className="hw-chip"><Sparkles size={24} aria-hidden/><b>A carved record is buried here</b></li>}</ul>
-   {r.open===0&&r.left>0&&<p className="hw-w-dim">The rest lies under fallen walls; time will uncover it.</p>}</article>)}
+   {(r.salvageUnits??0)>0&&<p className="hw-w-dim">{r.salvageUnits} workshop goods to carry home.</p>}{r.open===0&&r.left>0&&<p className="hw-w-dim">The rest lies under fallen walls; time will uncover it.</p>}</article>)}
    <p className="hw-w-dim">Lore recovered: {model.lore}. Sites searched: {model.ruinsFound}. A worker standing at a ruin carries back one find at a time; each find is gone once taken.</p></div>}
  </div>;
 }
