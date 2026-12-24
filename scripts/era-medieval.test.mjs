@@ -7,6 +7,9 @@ import {payArmy} from '../src/game/eras/classical/coin.ts';
 import {breakIn,reviewMill,MILL} from '../src/game/eras/medieval/mill.ts';
 import {reviewHands} from '../src/game/eras/medieval/hands.ts';
 import {heavyGround,turned,restThird,ploughsWanted} from '../src/game/eras/medieval/fields.ts';
+import {reviewLords,LORD} from '../src/game/eras/medieval/lord.ts';
+import {greed} from '../src/game/eras/classical/officials.ts';
+import {appointGovernor} from '../src/game/governance.ts';
 import {reviewFair,FAIR} from '../src/game/eras/medieval/town.ts';
 import {notifyProductionPractice,farmYieldFactor} from '../src/game/extensions.ts';
 import {workAgeBuildings} from '../src/game/ages/runtime.ts';
@@ -79,6 +82,15 @@ test('a ready Medieval town on Auto, and its neighbour, take these up in the run
  const f=ageFixture(0,4,36),{g,t}=f;g.state.autoWorkEnabled=true;for(const x of ['market','windmill','barracks','guildHall','warehouse'])f.add(x);g.state.governance={0:{gov:'monarchy',since:0,changed:0,policies:[],governors:{}},1:{gov:'chiefdom',since:0,changed:0,policies:[],governors:{}}};
  for(const u of f.people.slice(-5)){u.type='spearman';u.militia=true;u.order='hold';}t.items.coins=30;t.food=9000;t.foodLots={provisions:9000};
  const end=g.state.time+70;run(g,120,()=>g.state.time>=end);const w=waysOf(g,0);assert.equal(w.mill.rule,'ruler');assert.ok(w.hands.peak>=36);assert.ok(w.guild);assert.ok(w.fair);assert.equal(g.popNow(0)>=36,true);
+});
+for(const team of [0,1])test(`a strong far lord with a full barn shuts his gate; he is sat out or paid (${team?'a rival':'the player'})`,()=>{
+ const set=()=>{const f=ageFixture(team,4,20),{g}=f,far=g.makeBld('townhall',f.hall.x+300,f.hall.z,team),keep=g.makeBld('keep',far.x+24,far.z,team);g.state.buildings.push(far,keep);g.rebuildWalk();g.state.governance={[team]:{gov:'feudalKingdom',since:0,changed:0,policies:[],governors:{}}};
+  let man;do{man=g.spawnUnit('worker',far.x+3,far.z+6,team);man.homeHall=far.id;man.ageT=1800*30;}while(greed(man.id)<.6);assert.ok(appointGovernor(g,team,far.id,man.id).ok);
+  g.state.ways={v:1,teams:{[team]:{offices:{[far.id]:{unit:man.id,since:0,food:20}}}}};return{f,g,far,o:g.state.ways.teams[team].offices[far.id]};};
+ const {f,g,far,o}=set();reviewLords(g,team,.01);assert.equal(o.defies,undefined,'an empty barn keeps him humble');o.food=130;reviewLords(g,team,.01);assert.ok(o.defies!==undefined);assert.ok(eraMood(g,team).calm<0);
+ const men=f.people.slice(-6);for(const u of men){u.type='spearman';u.militia=true;u.order='hold';u.x=far.x+10;u.z=far.z+12;}const store=f.t.food;
+ for(let i=0;i<400&&waysOf(g,team).offices[far.id];i++)reviewLords(g,team,.05);assert.equal(waysOf(g,team).offices[far.id],undefined,'sat out');assert.ok(f.t.food>store+100,'what he had is common again');
+ const s=set();s.o.food=130;reviewLords(s.g,team,.01);s.f.t.items.coins=LORD.price;if(team===0)assert.ok(eraChoice(s.g,0,s.far.id,'lord:pay').accepted);reviewLords(s.g,team,.01);reviewLords(s.g,team,.01);assert.equal(s.o.defies,undefined);assert.equal(s.f.t.items.coins,0);
 });
 test('when a monastery burns its books burn with it; a save keeps all of this',()=>{
  const f=ageFixture(0,4,20),{g,t}=f,b=f.add('monastery');t.items.book=4;reviewEras(g,0,20);g.state.buildings=g.state.buildings.filter(x=>x!==b);reviewEras(g,0,20);assert.equal(t.items.book,0);

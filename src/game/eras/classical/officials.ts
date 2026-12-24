@@ -29,7 +29,7 @@ export function ambitionOf(g:Game,hall:{id:number;team:number;x:number;z:number}
 /** What the capital can put down for how much of its bread comes from there. */
 export function feeds(g:Game,hall:Building):number{const b=localFoodBalance(g,hall);return Math.max(0,b.localFood-b.demandPerMinute);}
 export function sendAuditor(g:Game,team:number,hallId:number):string|null{
- const o=waysOf(g,team)?.offices?.[hallId],seat=g.state.buildings.find(b=>b.id===hallId&&b.team===team),home=capital(g,team);if(!o||!seat||!home||o.auditor!==undefined)return null;
+ const o=waysOf(g,team)?.offices?.[hallId],seat=g.state.buildings.find(b=>b.id===hallId&&b.team===team),home=capital(g,team);if(!o||!seat||!home||o.auditor!==undefined||o.defies!==undefined)return null;
  const u=people(g,team).filter(u=>u.type==='worker'&&!u.jobLock&&!u.selected&&!u.recalled&&u.id!==o.unit&&near(u,home,60)&&!isDependent(g,u)&&!migrantBlocker(g,u)&&['idle','gather','hold'].includes(u.order)).sort((a,b)=>greed(a.id)-greed(b.id)).find(u=>g.workBoard.connected(g,u.x,u.z,seat.x,seat.z));
  if(!u)return null;g.interruptMission(u);u.homeHall=hallId;u.recalled=true;u.stationOnArrival=false;u.order='move';u.job=null;u.node=null;u.target=null;u.tx=seat.x;u.tz=seat.z;u.workReason=`Walking to ${townName(g,seat)} to count its stores`;
  o.auditor=u.id;o.auditAt=g.state.time;return u.name||personName(u);
@@ -53,6 +53,7 @@ export function reviewOffices(g:Game,team:number,years:number){
   const o=offices[s.hall]??={unit:s.unit,since:g.state.time,food:0},bought=(o.bought??0)>g.state.time;
   const share=OFFICE.most*greed(o.unit)*unseen(g,seat,home)*Math.min(1,.3+(g.state.time-o.since)/yearSecondsOf(g.state)/OFFICE.settled)*(bought?1.3:1);
   const made=localFoodBalance(g,seat).localFood*years*yearSecondsOf(g.state)/60,take=Math.min(made*share,g.tribe(team).food*.02);
+  if(o.defies!==undefined)continue;
   if(take>.01&&reserveSeconds(g,team)>OFFICE.spare){const lots=planFoodWithdrawal(g,team,take);if(lots&&commitFoodWithdrawal(g,team,lots))o.food+=take;}
   if(o.auditor!==undefined){const u=g.state.units.find(u=>u.id===o.auditor&&u.hp>0&&u.team===team);
    if(u&&near(u,seat,26)){delete o.auditor;count(g,team,seat,o,u);continue;}
@@ -61,7 +62,7 @@ export function reviewOffices(g:Game,team:number,years:number){
  }
 }
 registerEraPart({id:'office',review:reviewOffices,
- card:(g,b)=>{if(b.type!=='townhall')return null;const o=waysOf(g,b.team)?.offices?.[b.id],home=capital(g,b.team);if(!o||!home)return null;const man=official(g,o);if(!man)return null;
+ card:(g,b)=>{if(b.type!=='townhall')return null;const o=waysOf(g,b.team)?.offices?.[b.id],home=capital(g,b.team);if(!o||!home)return null;const man=official(g,o);if(!man||o.defies!==undefined)return null;
   const years=(g.state.time-o.since)/yearSecondsOf(g.state),far=unseen(g,b,home),fed=feeds(g,b),t=g.tribe(b.team),bought=(o.bought??0)>g.state.time;
   return{title:'The official here',lines:[`${personName(man)}, ${years<1?'new in office':`${Math.floor(years)} years in office`}.`,far<.1?'Close enough for you to see the stores.':o.food>=OFFICE.hoardFrom?'The count from here comes in short.':'Nobody at home can check what he counts.',...(fed>=4?['This town feeds others. He knows it.']:[]),...(bought?['He has been paid to stay loyal.']:[])],
    choices:[{id:'office:count',label:o.auditor!==undefined?'Someone is on the way':'Send someone to count',on:o.auditor!==undefined,issue:o.auditor!==undefined?'Someone is already walking there':null},{id:'office:buy',label:`Buy his loyalty · ${OFFICE.bribe} coins`,on:bought,issue:bought?'He has been paid':(t.items?.coins??0)<OFFICE.bribe?`Needs ${OFFICE.bribe} coins`:null}]};},

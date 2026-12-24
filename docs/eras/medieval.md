@@ -20,6 +20,8 @@
 |---|---|---|---|
 | **Soldiers and no coin** | The ruler's mill (`mill.ts`): one sack in thirteen goes to his barn and pays soldiers first. It opens by itself when hunger is near | People count the sacks. If enough of them live close by and fewer than three guards stand there, they break in one night, smash the wheel and carry the flour home | Grind free; or sell the mill to the town for coins people really hold |
 | | Land for service (`classical/coin.ts`) | No coin at all, but a man owes one season away. Then he goes home, siege or no siege. That is why a small strong place can say no | Pay, or duty |
+| **An official with a keep, a full barn and distance** (`lord.ts`) shuts his gate: no tax, no men | Five soldiers round the town close its roads until his barn is empty | Men who hold land go home after a season, and he is still there. Meanwhile nobody guards the capital | Stay one town; count his barn in time |
+| | Terms, for 60 coins | He will want them again in three years. Or let him be, and his barn grows | |
 | **All light land is taken** | Heavy plough (`fields.ts`), built from iron by the wheelwright | Needs a pair of grown beasts for every three fields. Gains up to a quarter on low wet ground and nothing on dry slopes. Tires the soil, so a third of the fields must rest | Hill people keep the ard and lose nothing |
 | **Too few hands after a dying** (`hands.ts`) | Pay them, or bind them to the land | Pay: coin you may not have. Bind: they hate it, and slip away one by one to a people that does not | A commune shares, and has nobody to ask |
 | **Rough work, or few masters** | A closed or an open guild (`town.ts`) | Closed: fast shops, few apprentices, resentful young. Open: more learn, slower shops | |
@@ -42,5 +44,5 @@
 ## Not built
 
 - Knights and pike as ways to fight: combat rules are with team-war. Here a rider costs three times a man on foot, in coin or land.
-- A lord who shuts his gate, with his own name and demands. Today his barn and keep push his town towards the existing refusal and breakaway.
+- Rivals pay a defiant lord or let him be; they do not yet march to sit him out. Nor can a lord be won by marriage.
 - Inn, bell tower and great barn are still single services.
