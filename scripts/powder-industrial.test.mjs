@@ -53,7 +53,7 @@ both('worn-out hands strike; pay, force or hunger ends it, and shorter hours kee
  t.items.coins=12;work(f,'payHands');assert.equal(onStrike(g,team),false);assert.equal(t.items.coins,0);
  for(let i=0;i<3;i++)g.spawnUnit('spearman',5+i,45,team);strike(g,team);work(f,'breakStrike');assert.equal(onStrike(g,team),false);assert.ok(agePeace(g,team).why.includes('A strike was broken by force'));
  strike(g,team);m.strikeAt=g.state.time-13*simulationDaySeconds;handsDay(g);assert.equal(onStrike(g,team),false,'hunger ends it at last');
- if(!hall.service||hall.service.until<g.state.time)work(f,'shortHours');assert.ok(steamPace(g,team,'millCotton')<1);
+ if(!hall.service||hall.service.until<g.state.time)work(f,'shortHours');g.state.time+=.01;assert.ok(steamPace(g,team,'millCotton')<1);
 });
 test('a town past what its ground can bear fouls its water; drains cure it',()=>{
  for(const team of [0,1]){const f=fixture(team),{g,t}=f;f.grow(DRAINS.bear+30);assert.ok(filth(g,team)>.3);assert.ok(waterQuality(g,team).factors.some(x=>/drains/.test(x)));assert.ok(waterQuality(g,team).contamination>.2);
