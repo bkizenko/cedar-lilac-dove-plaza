@@ -1,0 +1,5 @@
+scripts/sea-raiders.test.mjs
+scripts/ways-in.test.mjs
+scripts/raid-intent.test.mjs
+scripts/frontier-raids.test.mjs
+scripts/sea-raider-return.test.mjs
