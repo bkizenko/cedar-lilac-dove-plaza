@@ -1,0 +1,30 @@
+typecheck	ok
+audio-routing.test.mjs	ok	# pass 4
+audio-mix.test.mjs	ok	# pass 12
+fight-sounds.test.mjs	ok	# pass 7
+original-score.test.mjs	ok	# pass 9
+audio-state.test.mjs	ok	# pass 8
+workday-audio.test.mjs	ok	# pass 3
+fell-logs-audio.test.mjs	ok	# pass 6
+moment-audio.test.mjs	ok	# pass 4
+music.test.mjs	FAILED
+music.test.mjs	not ok 9 - default calm soundtrack still changes for actual attack and defense, then returns to seasonal peace
+music.test.mjs	  ---
+music.test.mjs	  duration_ms: 3.978388
+music.test.mjs	  type: 'test'
+music.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/music.test.mjs:48:1'
+music.test.mjs	  failureType: 'testCodeFailure'
+music.test.mjs	  error: |-
+music.test.mjs	    Expected values to be strictly equal:
+music.test.mjs	    + actual - expected
+music.test.mjs	    
+music.test.mjs	    + {
+music.test.mjs	    +   age: 0,
+music.test.mjs	    +   mood: 'pillage',
+music.test.mjs	    +   night: false,
+music.test.mjs	    +   people: 5,
+prestige-score.test.mjs	ok	# pass 4
+audio-sfx-bus.test.mjs	ok	# pass 13
+combat-music-contact.test.mjs	ok	# pass 4
+battle-sandbox.test.mjs	ok	# pass 10
+forces-scene.test.mjs	ok	# pass 12
