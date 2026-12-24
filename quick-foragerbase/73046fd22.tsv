@@ -1,0 +1,79 @@
+typecheck	ok
+full-autonomy.test.mjs	ok	# pass 2
+auto4-defence-growth.test.mjs	FAILED
+auto4-defence-growth.test.mjs	not ok 1 - BT7 seed, Full Hearthwild, Auto on at t0: defence exists, guard holds, pop grows, no long famine (to t=HORIZON, default 3000)
+auto4-defence-growth.test.mjs	  ---
+auto4-defence-growth.test.mjs	  duration_ms: 4331.909807
+auto4-defence-growth.test.mjs	  type: 'test'
+auto4-defence-growth.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/auto4-defence-growth.test.mjs:19:1'
+auto4-defence-growth.test.mjs	  failureType: 'testCodeFailure'
+auto4-defence-growth.test.mjs	  error: |-
+auto4-defence-growth.test.mjs	    Expected values to be strictly equal:
+auto4-defence-growth.test.mjs	    
+auto4-defence-growth.test.mjs	    'eager' !== 'welcome'
+auto4-defence-growth.test.mjs	    
+auto4-defence-growth.test.mjs	  code: 'ERR_ASSERTION'
+auto4-defence-growth.test.mjs	  name: 'AssertionError'
+auto4-defence-growth.test.mjs	  expected: 'welcome'
+auto4-defence-growth.test.mjs	  actual: 'eager'
+game.test.mjs	FAILED
+game.test.mjs	not ok 9 - acoustic score crossfades, holds peace, and releases audio
+game.test.mjs	  ---
+game.test.mjs	  duration_ms: 9.10287
+game.test.mjs	  type: 'test'
+game.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/game.test.mjs:164:1'
+game.test.mjs	  failureType: 'testCodeFailure'
+game.test.mjs	  error: |-
+game.test.mjs	    The expression evaluated to a falsy value:
+game.test.mjs	    
+game.test.mjs	      assert.ok(decks[0].volume > 0 && decks[2].volume > 0)
+game.test.mjs	    
+game.test.mjs	  code: 'ERR_ASSERTION'
+game.test.mjs	  name: 'AssertionError'
+game.test.mjs	  expected: true
+game.test.mjs	  actual: false
+game.test.mjs	--
+game.test.mjs	not ok 13 - blocked workers release the task and explain lack of work
+game.test.mjs	  ---
+game.test.mjs	  duration_ms: 258.143399
+game.test.mjs	  type: 'test'
+game.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/game.test.mjs:283:1'
+game.test.mjs	  failureType: 'testCodeFailure'
+game.test.mjs	  error: |-
+game.test.mjs	    The input did not match the regular expression /No known reachable work/. Input:
+game.test.mjs	    
+game.test.mjs	    'Searching unknown ground for stone outcrops while the work sites are quiet'
+game.test.mjs	    
+game.test.mjs	  code: 'ERR_ASSERTION'
+game.test.mjs	  name: 'AssertionError'
+game.test.mjs	  expected:
+game.test.mjs	  actual: 'Searching unknown ground for stone outcrops while the work sites are quiet'
+game.test.mjs	--
+game.test.mjs	not ok 26 - cropping depletes fertility; a fallow year restores it and is saved
+game.test.mjs	  ---
+game.test.mjs	  duration_ms: 349.52675
+game.test.mjs	  type: 'test'
+game.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/game.test.mjs:555:1'
+game.test.mjs	  failureType: 'testCodeFailure'
+game.test.mjs	  error: |-
+game.test.mjs	    Expected values to be strictly equal:
+game.test.mjs	    + actual - expected
+game.test.mjs	    
+game.test.mjs	    + 0.9299999999999999
+game.test.mjs	    - 0.88
+game.test.mjs	    
+game.test.mjs	  code: 'ERR_ASSERTION'
+game.test.mjs	  name: 'AssertionError'
+game.test.mjs	--
+game.test.mjs	not ok 32 - marked trees are felled first, and burning a hall takes stores
+game.test.mjs	  ---
+game.test.mjs	  duration_ms: 242.262251
+game.test.mjs	  type: 'test'
+game.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/game.test.mjs:718:1'
+game.test.mjs	  failureType: 'testCodeFailure'
+game.test.mjs	  error: |-
+game.test.mjs	    Expected values to be strictly equal:
+game.test.mjs	    
+game.test.mjs	    1 !== 0
+game.test.mjs	    
+game.test.mjs	  code: 'ERR_ASSERTION'
