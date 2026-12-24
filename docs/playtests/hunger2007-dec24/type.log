@@ -1,0 +1,14 @@
+
+> typecheck
+> tsc --noEmit
+
+
+<repo>/scripts/priority-defense.test.mjs
+  72:69  warning  'foe' is assigned a value but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+<repo>/src/game/defense.ts
+  12:15  warning  'AGE_STAT' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+✖ 2 problems (0 errors, 2 warnings)
+
+exit 0

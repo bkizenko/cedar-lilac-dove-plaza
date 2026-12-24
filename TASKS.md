@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+[Dec 24 · 2007 hidden camp guards](docs/playtests/hunger2007-dec24/README.md) · Live on 8126. Four militia stuck under alarm returned to civilian work on replay. Continue from generated year 7 and check meal deficits. Seven hunger losses still open.
+
 [Dec 24 · Water trips after defense](docs/playtests/waterorders24-dec24/README.md) · Source only. Returning a borrowed weapon now preserves the carrier's unfinished trip. All 75 checks passed. Next, trace the start of the food shortage in 2007. The seven study collapses remain open.
 
 [Dec 24 · Seed 2030](docs/playtests/hunger2030-dec24/README.md) in source. Nine stuck water carriers resumed work after year 8. Declining rivals now leave committed workers and cargo in place. The year 8 replay saves again. The year 10 replay reached year 12 with 68 residents. The reported famine did not recur. Next verify study inputs and trace overlapping water and gathering orders.

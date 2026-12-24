@@ -1,0 +1,120 @@
+start {
+  auto: true,
+  time: 2407.3666666665645,
+  speed: 16,
+  paused: false,
+  pop: 26,
+  walls: 21,
+  clearing: 8,
+  errors: []
+} [
+  [
+    2124,
+    'hold',
+    240,
+    -63,
+    true,
+    false,
+    true,
+    'Defending from dry ground — waiting for the enemy to come within reach'
+  ],
+  [
+    2627,
+    'hold',
+    249,
+    -67,
+    true,
+    true,
+    true,
+    'Defending from dry ground — waiting for the enemy to come within reach'
+  ],
+  [
+    2826,
+    'hold',
+    224,
+    -25,
+    true,
+    false,
+    true,
+    'Defending from dry ground — waiting for the enemy to come within reach'
+  ],
+  [
+    2924,
+    'hold',
+    221,
+    -33,
+    true,
+    false,
+    true,
+    'Defending from dry ground — waiting for the enemy to come within reach'
+  ]
+]
+end {
+  auto: true,
+  time: 2598.366666666553,
+  speed: 16,
+  paused: true,
+  pop: 27,
+  walls: 21,
+  clearing: 3,
+  errors: []
+} [
+  [
+    2124,
+    'hold',
+    187,
+    73,
+    true,
+    false,
+    false,
+    'Defending from dry ground — waiting for the enemy to come within reach'
+  ],
+  [
+    2627,
+    'hold',
+    187,
+    95,
+    true,
+    false,
+    false,
+    'Defending from dry ground — waiting for the enemy to come within reach'
+  ],
+  [
+    2826,
+    'hold',
+    173,
+    59,
+    true,
+    false,
+    false,
+    'Defending from dry ground — waiting for the enemy to come within reach'
+  ],
+  [
+    2924,
+    'hold',
+    213,
+    43,
+    true,
+    false,
+    true,
+    'Defending from dry ground — waiting for the enemy to come within reach'
+  ]
+] []
+node:internal/modules/run_main:122
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+
+  assert.ok(result.some(([,,,,emergency,demobilizing,militia])=>!emergency&&!demobilizing&&!militia))
+
+    at file://<repo>/.play/hunger2007/browser.mjs:57:11 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '=='
+}
+
+Node.js v22.15.0
+exit 1
