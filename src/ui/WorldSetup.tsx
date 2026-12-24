@@ -53,7 +53,7 @@ export function WorldOptionsForm({ value, onChange, testMode = false, showSkin =
         </select>
       </label>
       {showSkin && <SkinPicker value={value.skin} onChange={(skin) => set("skin", skin)} />}
-      {testMode && <label><input type="checkbox" checked={value.previewRiverbanks} onChange={(e) => set("previewRiverbanks", e.target.checked)} /> Experimental riverbanks</label>}
+      {testMode && <label><input type="checkbox" checked={value.previewRiverbanks} onChange={(e) => set("previewRiverbanks", e.target.checked)} /> Smoother riverbanks (trial)</label>}
     </>
   );
 }

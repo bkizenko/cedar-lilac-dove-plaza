@@ -5,6 +5,7 @@
  * armed people), invite one to join, or, for a hermit who trusts us, learn from them (a method lesson). Nothing is spawned for show:
  * a person who joins is a real worker, and goods change hands from real stores.
  */
+import {arriveClothed} from '../clothingGuide';
 import type {Game} from '../sim';
 import type {Unit,ResKind} from '../types';
 import {hash32} from '../rulerCore';
@@ -77,7 +78,7 @@ export function woodlandAct(g:Game,id:number,action:WoodlandAction):{ok:boolean;
   case 'trade':{if(!takeGoods(g,0,d.wants,R.tradeGive))return{ok:false,reason:'You cannot spare it.'};const n=Math.floor(R.tradeGive*d.rate);giveGoods(g,0,d.gives,n);w.tradedAt=now;bump(.03);return{ok:true,reason:`Traded ${R.tradeGive} for ${n}.`};}
   case 'learn':{const m=methodForHermit(g);w.learned=true;if(m){grantMethodInsight(g,0,m,.3,'lesson',{summary:`${w.name} showed your people their craft`});st.stats.hints++;lifeEvent(g,0,`${w.name} teach a lesson`,w.x,w.z);return{ok:true,reason:'A lesson learned.'};}return{ok:true,reason:'They have nothing new for you.'};}
   case 'invite':{const hall=g.state.buildings.find(b=>b.team===0&&b.type==='townhall'&&b.hp>0&&g.finished(b));if(!hall)return{ok:false,reason:'You have no hall for them to walk to.'};
-   const u=g.spawnUnit('worker',w.x,w.z,0);u.order='move';u.tx=hall.x+4;u.tz=hall.z+4;u.recalled=true;u.homeHall=hall.id;u.workReason=`Walking in from the woods (${w.name})`;
+   const u=g.spawnUnit('worker',w.x,w.z,0);arriveClothed(g,u);u.order='move';u.tx=hall.x+4;u.tz=hall.z+4;u.recalled=true;u.homeHall=hall.id;u.workReason=`Walking in from the woods (${w.name})`;
    w.size=Math.max(0,w.size-1);w.joinedCount=(w.joinedCount??0)+1;if(w.size<=0){w.status='joined';w.closedAt=now;}g.workBoard.reset();lifeEvent(g,0,`One of ${w.name} comes to live with you`,w.x,w.z);return{ok:true,reason:'They come in from the trees.'};}
   case 'drive':{const n=Math.max(2,w.size*2);giveGoods(g,0,d.gives,n);w.status='driven';w.closedAt=now;
    for(const o of st.woodland)if(o!==w&&live(o)&&Math.hypot(o.x-w.x,o.z-w.z)<260)o.trust=Math.max(0,o.trust-.1);lifeEvent(g,0,`${w.name} driven from the woods`,w.x,w.z);return{ok:true,reason:`They flee and leave ${n} ${d.gives==='food'?'food':d.gives} behind.`};}
