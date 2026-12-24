@@ -1,0 +1,15 @@
+typecheck	ok
+speed-crew-count.test.mjs	ok	# pass 2
+speed-unexplored-draw.test.mjs	ok	# pass 7
+labour-priorities.test.mjs	ok	# pass 4
+workboard-district.test.mjs	ok	# pass 2
+assignment-scans.test.mjs	ok	# pass 5
+assignment-range.test.mjs	ok	# pass 3
+practice-builder.test.mjs	ok	# pass 5
+one-auto-food.test.mjs	ok	# pass 15
+world-edge.test.mjs	ok	# pass 4
+plot-rendering.test.mjs	ok	# pass 8
+one-auto-worth.test.mjs	ok	# pass 20
+crossings.test.mjs	ok	# pass 7
+raid-intent.test.mjs	ok	# pass 17
+mind-town.test.mjs	ok	# pass 6
