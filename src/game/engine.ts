@@ -516,7 +516,7 @@ export class Engine {
   wallShape:WallShape='line';wallGates={line:1,ring:4};
   /** The wall being drawn now: preview and commit read the same plan. */
   drawnWall:DrawnWall|null=null;private wallVerdicts:WallVerdicts=new Map();
-  wallGateCount(){return this.wallShape==='line'?this.wallGates?.line??1:this.wallGates?.ring??4;}
+  wallGateCount(){return (this.wallShape??'line')==='line'?this.wallGates?.line??1:this.wallGates?.ring??4;}
   /** "Around my buildings": the line proposed, and what was pulled, pushed or moved by hand before it is laid. */
   private around:{edit:AroundEdit;near:{x:number;z:number};key:string;plan:DrawnWall|null}|null=null;
   private aroundDrag:{gate:number;from:{x:number;z:number};loop:{x:number;z:number}[];edit:AroundEdit}|null=null;
