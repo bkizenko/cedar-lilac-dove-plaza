@@ -1,0 +1,24 @@
+fixed world 323 residents 2276 trees, same tasks, timber and labels
+reset [
+  207.3429589999996,
+  221.2507919999989,
+  178.05366700000013,
+  170.42079100000046,
+  283.03149999999914,
+  197.505083,
+  206.50704100000075,
+  183.45404099999905
+] ms per 50, median ms per refresh 4.0401212400000075
+water change [
+  178.02558399999907,
+  170.99920799999927,
+  145.77120900000045,
+  137.11254200000076,
+  180.33520800000042,
+  166.6282910000009,
+  162.88075000000026,
+  162.99158299999908
+] ms per 50, median ms per refresh 3.29619874
+(node:41661) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+exit 0

@@ -1,0 +1,74 @@
+> typecheck
+> tsc --noEmit
+
+vite v8.2.2 building client environment for production...
+transforming...
+✓ 3028 modules transformed.
+rendering chunks...
+computing gzip size...
+.play/explore323/static/local-play.html                           1.55 kB │ gzip:     0.82 kB
+.play/explore323/static/assets/autosave.worker-DEuEeBvd.js    3,555.44 kB
+.play/explore323/static/assets/simulation.worker-DcP8eSPB.js  3,901.05 kB
+.play/explore323/static/assets/local-play-CduYDZIk.css          272.56 kB │ gzip:    52.27 kB
+.play/explore323/static/assets/saveStore-ClB3m_dl.js             23.21 kB │ gzip:     8.95 kB
+.play/explore323/static/assets/engine-DVTKHn80.js             1,060.54 kB │ gzip:   356.56 kB
+.play/explore323/static/assets/local-play-DTPAE_WQ.js         6,605.72 kB │ gzip: 2,106.32 kB
+
+✓ built in 8.26s
+[plugin builtin:vite-reporter]
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+[PLUGIN_TIMINGS] Your build spent 71% of 8.2s inside plugin hooks (5.9s).
+Measured inside the callback, so queue time is excluded and time the callback itself awaited is not:
+  - @tailwindcss/vite:generate:build transform (29%, 2.4s, 41 calls)
+Those rows are 29% of the build; the rest of the 71% is below.
+Not measurable — 3 hooks whose calls overlap, so elapsed time covers work other calls were doing. Profile with `node --cpu-prof`:
+  - vite:css transform (41 calls)
+  - vite:css-post renderChunk (3 calls)
+  - vite:worker-import-meta-url transform (2 calls)
+See https://rolldown.rs/reference/InputOptions.checks#plugintimings for more details.
+
+bundle-smoke: <repo>/.play/explore323
+  entries: local-play-DTPAE_WQ.js
+  main realm: 3 chunk(s) evaluated, 0 failure(s)
+  worker simulation.worker-DcP8eSPB.js: ok
+  worker autosave.worker-DEuEeBvd.js: ok
+bundle-smoke OK: 5 chunk(s) evaluated without a load-time exception.
+
+<repo>/src/game/settlement.ts
+   6:9   warning  'sharedRoutes' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  19:44  warning  'CEREAL_RULES' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  29:9   warning  'difficulty' is defined but never used. Allowed unused vars must match /^_/u    @typescript-eslint/no-unused-vars
+
+<repo>/src/game/sim.ts
+   107:8    warning  'createRaidPlan' is defined but never used. Allowed unused vars must match /^_/u          @typescript-eslint/no-unused-vars
+   189:9    warning  'beginHerdTaming' is defined but never used. Allowed unused vars must match /^_/u         @typescript-eslint/no-unused-vars
+   201:9    warning  'fieldTerrain' is defined but never used. Allowed unused vars must match /^_/u            @typescript-eslint/no-unused-vars
+   211:23   warning  'tryCivilianSurrender' is defined but never used. Allowed unused vars must match /^_/u    @typescript-eslint/no-unused-vars
+   222:9    warning  'fieldProductionSummary' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+   261:9    warning  'quarryAvailable' is defined but never used. Allowed unused vars must match /^_/u         @typescript-eslint/no-unused-vars
+   265:9    warning  'beginExpedition' is defined but never used. Allowed unused vars must match /^_/u         @typescript-eslint/no-unused-vars
+   285:81   warning  'seaRaidStrength' is defined but never used. Allowed unused vars must match /^_/u         @typescript-eslint/no-unused-vars
+   285:140  warning  'findRaiderLanding' is defined but never used. Allowed unused vars must match /^_/u       @typescript-eslint/no-unused-vars
+   285:159  warning  'raidReadiness' is defined but never used. Allowed unused vars must match /^_/u           @typescript-eslint/no-unused-vars
+   288:10   warning  'receiveFood' is defined but never used. Allowed unused vars must match /^_/u             @typescript-eslint/no-unused-vars
+   312:69   warning  'soilQuality' is defined but never used. Allowed unused vars must match /^_/u             @typescript-eslint/no-unused-vars
+   313:69   warning  'beginSettlementJourney' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+   331:3    warning  'AGE_CHOICES' is defined but never used. Allowed unused vars must match /^_/u             @typescript-eslint/no-unused-vars
+   364:3    warning  'RouteOffer' is defined but never used. Allowed unused vars must match /^_/u              @typescript-eslint/no-unused-vars
+   391:71   warning  'isFertile' is defined but never used. Allowed unused vars must match /^_/u               @typescript-eslint/no-unused-vars
+   391:82   warning  'sampleHeight' is defined but never used. Allowed unused vars must match /^_/u            @typescript-eslint/no-unused-vars
+  3554:11   warning  'n' is assigned a value but never used. Allowed unused vars must match /^_/u              @typescript-eslint/no-unused-vars
+  3916:11   warning  'hall' is assigned a value but never used. Allowed unused vars must match /^_/u           @typescript-eslint/no-unused-vars
+  4381:13   warning  'pop' is assigned a value but never used. Allowed unused vars must match /^_/u            @typescript-eslint/no-unused-vars
+  6711:11   warning  't' is assigned a value but never used. Allowed unused vars must match /^_/u              @typescript-eslint/no-unused-vars
+  6741:11   warning  't' is assigned a value but never used. Allowed unused vars must match /^_/u              @typescript-eslint/no-unused-vars
+
+<repo>/src/game/survivalNeeds.ts
+  429:30  warning  'homeTemp' is assigned a value but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+✖ 26 problems (0 errors, 26 warnings)
+
+exit 0

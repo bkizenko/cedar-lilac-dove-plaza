@@ -360,7 +360,7 @@ export function beginWaterCollection(g:Game,team=0,automatic:boolean|'override'=
  const u=p.u,previous=u.waterWork;g.interruptMission(u);
  if(!previous)u.waterWork={...p.source!,phase:'outbound',progressSeconds:0,liters:0};
  else {u.waterWork=previous;if(p.source){Object.assign(previous,p.source);previous.phase='outbound';}previous.paused=false;}
- u.order='hold';u.node=null;u.target=null;g.invalidateRoute(u);g.workBoard.reset();
+ u.order='hold';u.node=null;u.target=null;g.invalidateRoute(u);g.workBoard.waterWorkChanged();
  u.workReason='Collecting drinking water from a freshwater bank';return {accepted:true,reason:'Water carrier dispatched',actorId:u.id};
 }
 /** FOOD3 (BT6-2/6-6): a returning carrier used to wait forever ("Water cargo waiting for a reachable camp or store", 300+ s, 5 m from a
@@ -389,12 +389,12 @@ export function waterCollectionAI(g:Game,u:Unit,dt:number){
   const found=waterDropFor(g,u),drop=found?.drop,spot=found?.spot;
   if(!drop||!spot){u.workReason='Water cargo waiting for a reachable camp or store';return true;}
   u.tx=spot.x;u.tz=spot.z;if(!supplyReached(g,u,drop,spot)){g.steer(u,dt);u.workReason=`Returning ${w.liters.toFixed(0)} L of drinking water`;return true;}
-  deliverWaterCargo(g,u);u.order='idle';u.workReason='Drinking water delivered';g.invalidateRoute(u);g.workBoard.reset();return true;
+  deliverWaterCargo(g,u);u.order='idle';u.workReason='Drinking water delivered';g.invalidateRoute(u);g.workBoard.waterWorkChanged();return true;
  }
  const replan=()=>{
   const alternate=sourceFor(g,u,{x:w.bankX,z:w.bankZ});
   if(alternate){Object.assign(w,alternate);w.phase='outbound';w.paused=false;u.stuckT=0;g.invalidateRoute(u);u.workReason='Water bank obstructed — approaching another freshwater bank';}
-  else {w.paused=true;u.order='idle';g.invalidateRoute(u);g.workBoard.reset();u.workReason='No known clear freshwater bank — collection paused; explore or clear an approach';}
+  else {w.paused=true;u.order='idle';g.invalidateRoute(u);g.workBoard.waterWorkChanged();u.workReason='No known clear freshwater bank — collection paused; explore or clear an approach';}
  };
  if(!bankClear(g,u,w.bankX,w.bankZ)||(u.stuckT??0)>30||!sourceWet(g,w,u.team)){replan();return true;}
  u.tx=w.bankX;u.tz=w.bankZ;

@@ -1,0 +1,43 @@
+TAP version 13
+# (node:41644) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: food band 60-240 s: one wood slot outranks forage
+not ok 1 - food band 60-240 s: one wood slot outranks forage
+  ---
+  duration_ms: 2241.496042
+  type: 'test'
+  location: '<repo>/scripts/wood-anchor.test.mjs:16:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+
+      assert.ok(w.length>0)
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/wood-anchor.test.mjs:16:177)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: food under 60 s: no wood task above food
+ok 2 - food under 60 s: no wood task above food
+  ---
+  duration_ms: 2364.065
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 1
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 6495.527917
+exit 1
