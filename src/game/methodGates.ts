@@ -16,6 +16,7 @@ import {ageName} from './ladder/industry';
 /** null = may place; string = why not. */
 export function buildingEraIssue(g:Game,type:BldType,team=0):string|null{
  const d=BUILDINGS[type];if(!d)return null;
+ if(type==='inkhouse'&&g.state.ladderD!==1)return 'This world has no oak gall sources';
  const world=ladderEBuildingIssue(g,type);if(world)return world; // ironworks: ladder E worlds only
  const camp=campBuildingIssue(g,type,team);if(camp)return camp;
  if(type==='watchtower'&&g.tribe(team).age>=1)return null;

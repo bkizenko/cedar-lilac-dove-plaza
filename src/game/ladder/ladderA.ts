@@ -25,7 +25,7 @@ export {DYE_RULES,MEDIEVAL_RULES};
 
 /** Recipes added by ladder A and the age each needs (production.ts gates on this). */
 export const LADDER_RECIPE_AGE={boilBrine:SALT_RULES.minimumAge,saltCureMeat:SALT_RULES.minimumAge,smeltLead:SILVER_RULES.minimumAge,cupelSilver:SILVER_RULES.minimumAge,castLeadedBronze:TIN_RULES.minimumAge,
- burnPitch:NAVAL_RULES.minimumAge,twistHeavyRope:NAVAL_RULES.minimumAge,weaveSailcloth:NAVAL_RULES.minimumAge,leachNitreBed:NITRE_RULES.minimumAge,mixGunpowder:NITRE_RULES.minimumAge,dyeBlueCloth:DYE_RULES.woadAge,dyePurpleCloth:DYE_RULES.classicalAge,dressMarble:DYE_RULES.classicalAge,fixBroadcloth:MEDIEVAL_RULES.medievalAge,blowGlass:MEDIEVAL_RULES.medievalAge,brewInk:MEDIEVAL_RULES.renaissanceAge,...INDUSTRY_RECIPE_AGE,...ELECTRIC_RECIPE_AGE} as const;
+ burnPitch:NAVAL_RULES.minimumAge,twistHeavyRope:NAVAL_RULES.minimumAge,weaveSailcloth:NAVAL_RULES.minimumAge,leachNitreBed:NITRE_RULES.minimumAge,mixGunpowder:NITRE_RULES.minimumAge,dyeBlueCloth:DYE_RULES.woadAge,dyePurpleCloth:DYE_RULES.classicalAge,dressMarble:DYE_RULES.classicalAge,fixBroadcloth:MEDIEVAL_RULES.medievalAge,blowGlass:MEDIEVAL_RULES.medievalAge,brewInk:MEDIEVAL_RULES.renaissanceAge,brewInkAtInkhouse:MEDIEVAL_RULES.renaissanceAge,...INDUSTRY_RECIPE_AGE,...ELECTRIC_RECIPE_AGE} as const;
 export const LADDER_RECIPES=[...SALT_RECIPES,...SILVER_RECIPES,'castLeadedBronze',...NAVAL_RECIPES,...NITRE_RECIPES,...DYE_RECIPES,...MEDIEVAL_RECIPES,...INDUSTRY_RECIPES,...ELECTRIC_RECIPES] as readonly string[];
 const AGE_WORD=AGE_NAMES;
 export const isLadderRecipe=(r:string)=>LADDER_RECIPES.includes(r);

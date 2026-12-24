@@ -11,7 +11,7 @@ const rec=(...recipes:string[])=>({kind:'openRecipe' as const,recipes:recipes as
 const ev=(counter:string,amount:number)=>({counter,amount});
 const ALL=['scarcity','loss','rivalry','market','patronage','problem','slack'] as MethodDef['incentives'];
 const row=(r:Omit<MethodDef,'incentives'|'trial'|'effect'|'needs'>&{recipe:string;needs?:MethodDef['needs']}):MethodDef=>{
- const{recipe,needs,...rest}=r;return{incentives:ALL,needs:needs??{},trial:{recipe:recipe as never},effect:rec(recipe),...rest};
+ const{recipe,needs,...rest}=r;return{incentives:ALL,needs:needs??{},trial:{recipe:recipe as never},effect:recipe==='brewInk'?rec(recipe,'brewInkAtInkhouse'):rec(recipe),...rest};
 };
 
 export const LADDER_METHOD_DEFS:readonly MethodDef[]=[
