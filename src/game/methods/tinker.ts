@@ -75,7 +75,8 @@ function place(g:Game,team:number,type:BldType):boolean{
 }
 const hasSite=(g:Game,team:number,type:string)=>g.state.buildings.some(b=>b.team===team&&b.hp>0&&matchesWorkplace(b.type,type)&&g.finished(b));
 const near=(g:Game,team:number,p:{x:number;z:number})=>{const h=g.campOf(team);return Math.hypot(p.x-h.x,p.z-h.z);};
-function fetch(g:Game,team:number,raw:'clay'|'plantFibre'):boolean{
+/** Send somebody for clay or fibre, if this people knows of any near enough. */
+export function fetch(g:Game,team:number,raw:'clay'|'plantFibre'):boolean{
  const hands=methodPeople(g,team).filter(u=>!u.jobLock&&!u.carry&&['idle','gather'].includes(u.order)).slice(0,6);if(!hands.length)return false;const knows=rivalKnowsFn(g,team);
  if(raw==='clay'){if(g.state.units.filter(u=>u.team===team&&u.clayWork).length>=lanesOf(g,team))return true;const look=()=>(g.state.clay?.deposits??[]).filter(d=>d.surveyedBy.includes(team)&&d.remaining>=POTTERY_RULES.clayBatch&&near(g,team,d)<=TINKER.reach).sort((a,b)=>near(g,team,a)-near(g,team,b)).slice(0,3);
   if(!look().length)for(const u of hands.slice(0,2))surveyClayForTeam(g,team,u.id,p=>team===0?g.exploredAt(p.x,p.z):knows(p.x,p.z));

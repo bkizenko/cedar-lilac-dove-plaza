@@ -2,6 +2,7 @@
  *  Woods:  furnaces eat charcoal, charcoal eats the trees around them. Rain then runs off the bare slope onto the field below, which gives less.
  *          Ways out: cut the woods in turn (a craft people learn once their hills are bare), replant, move the furnaces to standing trees, or buy bars.
  *  Shares: iron opens wet, heavy ground that a wooden ard only scratches. On slopes the deeper cut lets more soil go.
+ *  Tin:    every people that smelts iron needs the far tin road less, so tin and bronze lose their worth, and the old metal lords their living.
  *  Arms:   iron spearheads are cheap, so a village can arm the many. Then guards awe nobody, and a far town with iron spears is harder to hold.
  * Read by every people through the same seams; nothing here asks who the player is.
  * Sources: charcoal and wood per kilogram of iron, Jack, HMS Journal (docs/DESIGN-ERAS-AND-PEOPLES.md, section 3). Heavy soils, coppice, runoff: general knowledge [UNVERIFIED]. All amounts are game units. */
@@ -19,7 +20,7 @@ import {erasState,ERAS_CAPS} from '../state';
 export const IRON={/** woods within this of a furnace feed it */reach:60,/** a field this near a furnace stands under its hill */hill:90,runoff:55,minTrees:12,/** harvest lost under a wholly bare hill */wash:.2,/** the first third of the trees can go without harm */spare:.35,
  /** harvest gained on the wettest ground sown wholly with iron */heavy:.2,/** harvest lost to the deep cut on the steepest worked ground */cut:.08,steep:6,
  look:20,/** cut woods left to shoot grow back this much faster, in thinner poles */coppice:1,poles:.4,
- spears:6,/** weapons to a grown person at which everybody is armed */armed:.6} as const;
+ /** what tin and bronze lose in worth once everybody smelts iron */tin:.6,spears:6,/** weapons to a grown person at which everybody is armed */armed:.6} as const;
 const FURNACE=new Set(['forge','bloomery','blastForge','kiln']);
 type Near={at:number;total:number;bare:number};
 const seen=new WeakMap<Game,Map<string,Near>>();
@@ -60,6 +61,12 @@ registerTickHook('eras:coppice',g=>{
   for(const n of g.state.trees)if(n.amount<=0&&n.regenT>1&&at.some(b=>Math.hypot(b.x-n.x,b.z-n.z)<=IRON.reach)){n.regenT=Math.max(1,n.regenT-(now-last)*IRON.coppice);n.pressure=Math.max(n.pressure??0,IRON.poles);}}
 });
 registerProductionPracticeHook('eras:spears',(g,ev)=>{if(ev.recipe==='forgeSpearheads'&&ev.success)g.tribe(ev.team).spears+=IRON.spears;});
+const TIN=new Set(['tinOre','tin','bronze']);
+/** Who needs far tin when iron lies in every hill? Its worth falls with each people that smelts, and those who lived by the tin road feel it. */
+export function tinFall(g:Game,kind:string):number{
+ if(!TIN.has(kind)||!g.state.methods)return 1;const all=g.state.tribes.filter(t=>t.alive&&t.id!==3);
+ return all.length?1-IRON.tin*all.filter(t=>methodWorking(g,t.id,'metal.ironSmelting')).length/all.length:1;
+}
 /** Weapons to each grown person, in hand and in store, once iron makes them cheap. */
 export function armedMany(g:Game,team:number):boolean{
  if((g.tribe(team)?.productionPractice?.forgeSpearheads?.batches??0)<1)return false;let folk=0,held=0;

@@ -3,13 +3,15 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {ageFixture,run,saved} from './helpers/age-buildings.mjs';
 import {BUILDINGS} from '../src/game/constants.ts';
-import {bareWoods,hillWash,heavyGround,ironShare,armedMany,fieldNote,furnaceNote,IRON} from '../src/game/eras/iron/index.ts';
+import {bareWoods,hillWash,heavyGround,ironShare,armedMany,fieldNote,furnaceNote,tinFall,IRON} from '../src/game/eras/iron/index.ts';
 import {hireSource,hireBand,payBands,hiredBands,hiredNote,HIRED} from '../src/game/eras/iron/hired.ts';
 import {farmYieldFactor,notifyFarmWork,notifyCropYear} from '../src/game/extensions.ts';
 import {serviceLine,workAgeBuildings} from '../src/game/ages/runtime.ts';
 import {productionIssue} from '../src/game/production.ts';
+import {tradeWorth} from '../src/game/tradeNeeds.ts';
+import {unitEraIssue} from '../src/game/methodGates.ts';
 import {civicPressure} from '../src/game/settlements/civicLife.ts';
-import {ensureMethodsState,ERAS_METHOD_DEFS,atStores,work} from './helpers/eras.mjs';
+import {ensureMethodsState,ERAS_METHOD_DEFS,atStores,knows,work} from './helpers/eras.mjs';
 
 const wood=(g,x,z,n,amount)=>{for(let i=0;i<n;i++)g.state.trees.push({id:g.id(),kind:'tree',x:x+(i%6)*3,z:z+Math.floor(i/6)*3,amount,maxAmt:10,regenT:amount?0:900});};
 const later=(g,s=IRON.look+1)=>{g.state.time+=s;};
@@ -67,6 +69,12 @@ for(const hirer of [0,1])test(`${hirer?'a rival':'the player'} hires a neighbour
 });
 test('war with their own people sends hired fighters home, and nobody is hired from a foe',()=>{
  const f=neighbours(0),{g}=f;assert.equal(hireBand(g,0),true);g.isFoe=(a,b)=>a!==b&&a!==3&&b!==3;payBands(g);assert.equal(hiredBands(g,0).length,0);assert.equal(hireSource(g,0),null);
+});
+test('tin loses its worth with every people that smelts iron, and riders can fight before the age of knights',()=>{
+ const f=ageFixture(0,2),{g}=f;assert.equal(tinFall(g,'tin'),1);knows(f);const full=tradeWorth(g,0,'tin'),iron=tradeWorth(g,0,'iron');
+ knows(f,'metal.ironSmelting');const one=tradeWorth(g,0,'tin');assert.ok(one<full);for(const t of g.state.tribes)if(t.alive&&t.id!==3)knows({g,team:t.id,people:f.people},'metal.ironSmelting');
+ assert.ok(Math.abs(tradeWorth(g,0,'tin')-full*(1-IRON.tin))<1e-9);assert.equal(tradeWorth(g,0,'iron'),iron);assert.ok(one>tradeWorth(g,0,'tin'));
+ for(const team of [0,1]){delete g.state.methods.teams[String(team)];knows({g,team,people:f.people},'herd.horseKeeping');assert.match(unitEraIssue(g,'cavalry',team),/Nobody/);knows({g,team,people:f.people},'arms.riders');assert.equal(unitEraIssue(g,'cavalry',team),null);}
 });
 test('a smithy arms a threatened rival by itself, and an old save without any of this opens',()=>{
  const f=ageFixture(1,2),{g,t}=f;f.add('smithy');Object.assign(t,{iron:30,spears:0});t.items.charcoal=6;atStores(f);run(g,120,()=>{workAgeBuildings(g,1);return g.state.production?.projects.some(p=>p.team===1&&p.recipe==='forgeSpearheads');});

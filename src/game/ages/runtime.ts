@@ -22,6 +22,7 @@ import type {AgeRecipe} from './recipes';
 import {serviceOn,serviceSites} from './serving';
 import {wantsFacing} from '../betterWalls';
 import {eraNotes,eraPeace} from '../eras/hooks';
+import {fetch as fetchRaw} from '../methods/tinker';
 import {seamBy,wetPits} from '../eras/steam/index';
 import {termLeft} from '../eras/state';
 import {barestWoods,IRON} from '../eras/iron/index';
@@ -92,7 +93,7 @@ const look=(g:Game,team:number):Look=>{const own=g.state.buildings.filter(b=>b.t
 const haulers=(c:Look)=>c.g.state.units.filter(u=>u.team===c.team&&u.hp>0&&(u.haulage==='cart'||u.haulage==='sled')).length;
 /** Is the building worth having, going by what lies in the stores and who lives here? */
 export const AGE_NEEDS:Record<AgeBldType,Need>={
- tabletHouse:c=>canRead(c.g,c.team)&&memoryLoad(c.g,c.team)>=WRITING.tallies*.7&&(c.it.clay??0)>=1,
+ tabletHouse:c=>canRead(c.g,c.team)&&memoryLoad(c.g,c.team)>=WRITING.tallies*.7,
  pumpHouse:c=>{const w=wetPits(c.g,c.team)[0];return !!w&&!!seamBy(c.g,w);},
  bloomery:c=>c.done('forge')&&ironOreEnabled(c.g,c.team)&&(c.it.ironOre??0)>=16,
  smithy:c=>c.iron>=12&&c.pop>=10,
@@ -213,6 +214,8 @@ export function workAgeBuildings(g:Game,team:number):ProductionRecipe|null{
   if(jobs.some(p=>p.workplace===b.id&&p.recipe===recipe)||!want(c))continue;
   if(start(g,recipe,b))return recipe;
  }
+ // scribes with nothing to write on: somebody fetches clay
+ if(sites.some(b=>b.type==='tabletHouse')&&(c.it.clay??0)<3)fetchRaw(g,team,'clay');
  // a bloomery with ore and no fuel: burn a clamp of charcoal first
  if(sites.some(b=>b.type==='bloomery'||b.type==='blastForge')&&(c.it.ironOre??0)+(c.it.ironBloom??0)>=12&&(c.it.charcoal??0)<14&&(t.wood||0)>=CHARCOAL_RULES.woodLogs+AGE_PLAN.woodLeft&&!jobs.some(p=>p.recipe==='makeCharcoal'))
   for(const h of g.state.buildings)if(h.team===team&&h.type==='hearth'&&h.hp>0&&g.finished(h)&&start(g,'makeCharcoal',h))return 'makeCharcoal';

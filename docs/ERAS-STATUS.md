@@ -28,6 +28,8 @@ Cross-cutting:
 |---|---|---|---|
 | Iron: the forest bill | Iron from ore found almost anywhere | Charcoal fells the woods round the furnaces; rain off the bare hill takes up to a fifth of the harvest below. Ways out: cut woods in turn (learned once the hills are bare; gives thinner poles), replant, build the next bloomery by standing trees, buy bars | `eras/iron/index.ts` |
 | Iron: heavy soil | Iron shares get up to a fifth more from wet bottom land | Deeper cuts cost slopes some harvest | `eras/iron/index.ts` |
+| Iron: the end of the tin road | Nobody needs tin from far away for a good edge | With each people that smelts iron, tin and bronze lose worth, down to two fifths. Those who lived by tin get poorer | `eras/iron/index.ts`, `tradeNeeds.ts` |
+| Iron: riders | People who ride and work iron can fight from horseback, long before Medieval mounted shock | A rider ties up a horse, a stable and its grazing | `methods/defs-eras.ts` |
 | Iron: arms for the many | Six spears from three irons at the smithy | Where every house is armed, guards calm nobody and far towns break away more easily | `eras/iron/index.ts` |
 | Iron: hired fighters | Coin buys four trained spears at the moot hall, from a real neighbour with people to spare | They want pay every half year; without coin they eat your stores, without food they go home angry; they never fight their own people | `eras/iron/hired.ts` |
 | Writing: seals, tallies, lists | Large stores, trade and several towns outgrow memory and goods go missing; each step stretches memory | Scribes leave the fields; dues that are never forgotten are resented | `eras/writing/index.ts`, `methods/defs-eras.ts` |
