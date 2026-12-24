@@ -20,7 +20,8 @@ import {rivalKnowsFn} from '../rivalDevelopment';
 import {reserveSeconds,isDependent} from '../settlement';
 import {buildingCost} from '../construction';
 import {buildingEraIssue} from '../methodGates';
-import {matchesWorkplace} from '../workplaceTypes';
+import {matchesWorkplace,isClothingShelter} from '../workplaceTypes';
+import {sharedAuto} from '../autoScope';
 import {hasTaskCommitment} from '../workCommitments';
 import {atSupplyDrop} from '../campAnchor';
 import {WORK_TOOLS,WORK_TOOL_IDS,isWorkToolId,type WorkToolId,type WorkToolClass} from '../workTools';
@@ -50,12 +51,14 @@ function toolWants(g:Game,team:number):Want[]{
 }
 export function wantsOf(g:Game,team:number):Want[]{
  const out:Want[]=[],since=g.state.time-MAKING.asked*yearSecondsOf(g.state),stock=g.tribe(team).items??{};
+ // once a shelter stands, clothing is the village's own daily work (autoClothing.ts), as it is for the player
+ const sews=sharedAuto(g,team)&&g.state.survivalVersion===1&&g.state.buildings.some(b=>b.team===team&&b.hp>0&&isClothingShelter(b.type)&&g.finished(b));
  const people=g.state.units.filter(u=>u.team===team&&u.hp>0&&!u.prisoner),bare=people.filter(bareOf).length-GARMENTS.reduce((n,k)=>n+(stock[k]??0),0);
  for(const w of toolWants(g,team))out.push(w);
  // ore in a heap is no use to anyone: metal short of need is worth a fire
  {const n=tradeNeed(g,team,'copper');if((stock.copperOre??0)>0)out.push({good:'copperMetal' as ItemKind,units:Math.max(n,MAKING.ahead),worth:TRADE_GOODS.copper.worth*(n>0?1.5:.9),why:n>0?'ours':'gain'});}
  for(const k of makers().keys()){const good=TRADE_GOODS[k as GoodKind];
-  if((GARMENTS as readonly string[]).includes(k)){if(bare>0)out.push({good:k as ItemKind,units:bare,worth:(good?.worth??2.5)*1.5,why:'ours'});}
+  if((GARMENTS as readonly string[]).includes(k)){if(bare>0&&!sews)out.push({good:k as ItemKind,units:bare,worth:(good?.worth??2.5)*1.5,why:'ours'});}
   else if(isWorkToolId(k)){}
   else if(good){const n=tradeNeed(g,team,k as GoodKind);if(n>0)out.push({good:k as ItemKind,units:n,worth:good.worth,why:'ours'});}
   if(good){let n=0;for(const o of g.state.tradeNeeds?.offers??[])if(o.to===team&&o.get.kind===k&&o.createdAt>since&&o.phase!=='complete'&&!g.isFoe(o.from,team))n=Math.max(n,o.get.amount);n-=Math.max(0,(stock[k as ItemKind]??0)-Math.ceil(people.length/6)-1);if(n>0)out.push({good:k as ItemKind,units:n,worth:good.worth*MAKING.sale,why:'asked'});}
@@ -129,7 +132,7 @@ function begin(g:Game,team:number,s:Step,hands:Unit[]):boolean{
 function putToUse(g:Game,team:number){
  const stock=g.tribe(team).items;if(!stock)return;let n=0;
  for(const u of g.state.units){if(n>=3)break;if(u.team!==team||u.hp<=0||u.prisoner||u.garmentRepair)continue;
-  if(bareOf(u)){const k=GARMENTS.find(k=>(stock[k]??0)>=1);if(k&&atSupplyDrop(g,u,team)&&!(u.spareGarment&&u.spareGarment.condition>0)&&equipClothing(g,u.id,k,team))n++;}
+  if(bareOf(u)){if(sharedAuto(g,team))continue;const k=GARMENTS.find(k=>(stock[k]??0)>=1);if(k&&atSupplyDrop(g,u,team)&&!(u.spareGarment&&u.spareGarment.condition>0)&&equipClothing(g,u.id,k,team))n++;}
   else if(!u.basket&&(stock.basket??0)>=1&&u.type==='worker'&&!isDependent(g,u)&&atSupplyDrop(g,u,team)&&equipBasket(g,u.id,team))n++;}
 }
 const due=new WeakMap<object,Map<number,number>>();

@@ -3,7 +3,9 @@
 // read of "will the stores last until spring", shared by the First Needs strip, the Auto-work board and the Auto field planner.
 // Read-only except planPlayerFoodField, which only runs with Auto work on (Auto work stays default OFF).
 import type {Game} from './sim';
-import {capitalWorksites,autoMayStartBuilding,STEADY_STATE_FOOD_FLOOR} from './autoScope';
+import {capitalWorksites,autoMayStartBuilding,autoOn,sharedAuto,STEADY_STATE_FOOD_FLOOR} from './autoScope';
+import {strategyOf} from './strategy/state';
+import {mayLeave} from './autoWorth';
 import {calendar,reserveSeconds,isDependent,sowingStillPays,foodDemand,farmHarvestEstimate} from './settlement';
 import {yearSecondsOf,seasonSecondsOf} from './calendarPacing';
 import {cultivationIssue,cultivationStep,secondCropHint} from './cultivation';
@@ -11,7 +13,7 @@ import {findRivalFarmSpot} from './rivalFarming';
 import {foodLimit} from './foodLimit';
 import {FAM5_SAFEGUARDS,BACKFILL_SECONDS,BACKFILL_URGENCY,FAM6_RULES,GROWN_YIELD_SHARE,COOK_WOOD_FLOOR,COOK_RAW_WAITING} from './foodSafeguards';
 import {foodInventory} from './pantry';
-import {FIELD_SITE_RULES,autoFieldRules} from './sitePreparation';
+import {FIELD_SITE_RULES} from './sitePreparation';
 import {mindOn,layFieldBlock} from './mind/runtime';
 import {plotArea} from './plots';
 
@@ -45,8 +47,8 @@ export function foodOutlook(g:Game,team=0):FoodOutlook{
 }
 /** Auto-work food urgency for the player while the winter outlook is short; null leaves the board's own tiers alone. */
 export function outlookFoodUrgency(g:Game,team:number):number|null{
- if(team!==0||g.state.autoWorkEnabled===false)return null;
- const o=foodOutlook(g,0);
+ if(team===0?g.state.autoWorkEnabled===false:!sharedAuto(g,team))return null;
+ const o=foodOutlook(g,team);
  // In spring wild food is plentiful and spoils if hoarded: the plan there is a field. From summer the stores must fill.
  return !o.secured&&o.phase>=1?FOOD_PLAN_RULES.outlookUrgency:null;
 }
@@ -58,7 +60,7 @@ export function backfillUrgency(g:Game,team:number):number|null{
 }
 /** FAM6: raw fish or grain is waiting for a cook but the stores are out of firewood (shared-routes Auto worlds, any society with a finished hearth). Pure read. */
 export function cookingWoodShort(g:Game,team:number):boolean{
- if(!FAM6_RULES.cookWood||g.state.worldOptions?.flowFieldVersion!==1||g.state.autoWorkEnabled!==true&&!(team===0&&g.state.laborPolicy==='food'))return false;
+ if(!FAM6_RULES.cookWood||g.state.worldOptions?.flowFieldVersion!==1||!autoOn(g,team)&&!(team===0&&g.state.laborPolicy==='food'))return false;
  const t=g.tribe(team);if(!t||(t.wood||0)>=COOK_WOOD_FLOOR)return false;
  const lots=foodInventory(t);if(lots.fish+lots.grain+(t.items?.rawMeat??0)<COOK_RAW_WAITING)return false;
  return g.state.buildings.some(b=>b.team===team&&b.type==='hearth'&&b.hp>0&&g.finished(b));
@@ -102,13 +104,13 @@ export function foodBufferHint(g:Game,team=0):string{
 /** BT13-1: shared-routes Auto worlds count a laid-out field as food only while it is finished or still young: three fields stuck at build 0 for 2000 s kept the planner satisfied while the village starved. Elsewhere every field counts. */
 export function liveFields(g:Game,team=0){
  const farms=g.state.buildings.filter(b=>b.team===team&&b.type==='farm'&&b.hp>0);
- if(team!==0||!autoFieldRules(g))return farms;
+ if(!sharedAuto(g,team))return farms;
  return farms.filter(b=>g.finished(b)||!b.sitePreparation||g.state.time-b.sitePreparation.createdAt<FIELD_SITE_RULES.liveSeconds);
 }
 /** People remember a hungry winter. The leanest day of each year is kept in mind; after a near famine the village sows more the next spring, and more again if that was not enough.
- *  Fat years let it ease off slowly, never below a fifth to spare for accidents, newcomers and a bad harvest. (Rulers of other peoples learn the same way: strategy/brain.ts.) */
+ *  Fat years let it ease off slowly, never below a fifth to spare for accidents, newcomers and a bad harvest. (Rulers of other peoples learn the same way, strategy/brain.ts, and their lesson is read here.) */
 export const LESSON={least:.2,most:1,lean:.12,step:.25,ease:.05} as const;
-export function sowingMargin(g:Game):number{const l=g.state.foodLesson;return l&&Number.isFinite(l.margin)?Math.max(LESSON.least,Math.min(LESSON.most,l.margin)):LESSON.least;}
+export function sowingMargin(g:Game,team=0):number{if(team!==0)return Math.max(LESSON.least,Math.min(LESSON.most,strategyOf(g.state,team)?.margin??0));const l=g.state.foodLesson;return l&&Number.isFinite(l.margin)?Math.max(LESSON.least,Math.min(LESSON.most,l.margin)):LESSON.least;}
 export function learnFromTheYear(g:Game){
  const now=g.state.time,year=yearSecondsOf(g.state),reserve=reserveSeconds(g,0);let l=g.state.foodLesson;
  if(!l||![l.low,l.yearAt,l.margin].every(Number.isFinite)||l.yearAt>now)l=g.state.foodLesson={low:reserve,yearAt:now,margin:LESSON.least};
@@ -120,16 +122,16 @@ export function learnFromTheYear(g:Game){
 /** AUTO7: do the fields' expected harvests (one year) cover `yieldShare` of the village's eating for a year? True when they fall short. Pure read. */
 export function fieldYieldShort(g:Game,team=0):boolean{
  const farms=liveFields(g,team);if(!farms.length)return false; // laid-out fields count: ten were laid in one spring while the first stood unfinished
- const need=foodDemand(g,team,0)*yearSecondsOf(g.state)*(FAM6_RULES.yieldShare&&g.state.worldOptions?.flowFieldVersion===1?GROWN_YIELD_SHARE:FOOD_PLAN_RULES.yieldShare)*(team===0?1+sowingMargin(g):1);
+ const need=foodDemand(g,team,0)*yearSecondsOf(g.state)*(FAM6_RULES.yieldShare&&g.state.worldOptions?.flowFieldVersion===1?GROWN_YIELD_SHARE:FOOD_PLAN_RULES.yieldShare)*(team===0||sharedAuto(g,team)?1+sowingMargin(g,team):1);
  return farms.reduce((n,b)=>n+farmHarvestEstimate(g,b,1,1),0)<need;
 }
 /** Plots of field still missing for the year's eating at what the standing fields yield per plot (the fieldYieldShort measure, in plots). */
 function fieldYieldDeficitPlots(g:Game,team=0):number{
  const farms=liveFields(g,team),area=farms.reduce((n,b)=>n+plotArea(b),0);if(!area)return 1;
- const need=foodDemand(g,team,0)*yearSecondsOf(g.state)*(FAM6_RULES.yieldShare&&g.state.worldOptions?.flowFieldVersion===1?GROWN_YIELD_SHARE:FOOD_PLAN_RULES.yieldShare)*(team===0?1+sowingMargin(g):1),have=farms.reduce((n,b)=>n+farmHarvestEstimate(g,b,1,1),0);
+ const need=foodDemand(g,team,0)*yearSecondsOf(g.state)*(FAM6_RULES.yieldShare&&g.state.worldOptions?.flowFieldVersion===1?GROWN_YIELD_SHARE:FOOD_PLAN_RULES.yieldShare)*(team===0||sharedAuto(g,team)?1+sowingMargin(g,team):1),have=farms.reduce((n,b)=>n+farmHarvestEstimate(g,b,1,1),0);
  return Math.max(1,Math.ceil((need-have)/Math.max(1,have/area)));
 }
-const reviews=new WeakMap<Game['state'],number>();
+const reviews=new WeakMap<Game['state'],Map<number,number>>();
 /** Auto work lays out a field near the hall once a crop is cultivated and seed is in store, while the outlook is short.
  * Real seed is paid (4 per field); sowing, tending and harvest stay ordinary field work. Auto work off: never. */
 export function canStartReliefField(g:Game){
@@ -138,39 +140,46 @@ export function canStartReliefField(g:Game){
  // Permit a single paid food site alongside unrelated projects. Do not
  // queue over unfinished fields or resume a field manually paused by the player.
  const waiting=capitalWorksites(s,0).filter(b=>b.type==='farm'&&(b.build<1||b.plannedCost||b.expansion||b.renovation));
- if(waiting.length>2||waiting.some(b=>!b.sitePreparation||s.time-b.sitePreparation.createdAt<FIELD_SITE_RULES.liveSeconds))return false; // one old uncleared field must not stop every new one
- return reserveSeconds(g,0)<STEADY_STATE_FOOD_FLOOR&&(!liveFields(g,0).length||fieldYieldShort(g));
+ const grown=s.units.filter(u=>u.team===0&&u.hp>0&&u.type==='worker'&&!isDependent(g,u)).length,young=waiting.filter(b=>!b.sitePreparation||s.time-b.sitePreparation.createdAt<FIELD_SITE_RULES.liveSeconds).length; // one old uncleared field must not stop every new one
+ // Fields are what a hungry people is short of. One waiting plot used to hold up every other, for as long as a third of a year or more: on the hardest setting villages of twenty lived off five fields
+ // with four hundred seeds in store. Now as many are laid out together as there are hands to clear them, one for each five grown people.
+ if(waiting.some(b=>b.planPaused||b.sitePreparation?.paused)||waiting.length>Math.max(2,Math.floor(grown/4))||young>=Math.max(1,Math.floor(grown/5)))return false;
+ return !liveFields(g,0).length||fieldYieldShort(g);
 }
-export function planPlayerFoodField(g:Game){
- if(g.state.autoWorkEnabled===false||g.state.ended||!g.tribe(0)?.alive)return false;
-
- learnFromTheYear(g);
- if((reviews.get(g.state)??-Infinity)>g.state.time)return false;reviews.set(g.state,g.state.time+FOOD_PLAN_RULES.reviewSeconds);
- if(!autoMayStartBuilding(g,0)&&(g.state.fullAutonomy?!canStartReliefField(g):reserveSeconds(g,0)>=STEADY_STATE_FOOD_FLOOR))return false;
- if(cultivationIssue(g,0))return false;
- const o=foodOutlook(g,0);if(o.seeds<4)return false;
+export const planPlayerFoodField=(g:Game)=>planFoodField(g,0);
+/** The same field planner for every people: it counts mouths, beds and last year's lean days, and lays what is missing while it can still ripen. */
+export function planFoodField(g:Game,team:number){
+ if((team===0?g.state.autoWorkEnabled===false:!sharedAuto(g,team))||g.state.ended||!g.tribe(team)?.alive)return false;
+ if(team===0)learnFromTheYear(g);
+ let due=reviews.get(g.state);if(!due)reviews.set(g.state,due=new Map());
+ if((due.get(team)??-Infinity)>g.state.time)return false;due.set(team,g.state.time+FOOD_PLAN_RULES.reviewSeconds);
+ if(!autoMayStartBuilding(g,team)&&(g.state.fullAutonomy?!canStartReliefField(g):reserveSeconds(g,team)>=STEADY_STATE_FOOD_FLOOR))return false;
+ if(cultivationIssue(g,team))return false;
+ const o=foodOutlook(g,team);if(o.seeds<4)return false;
  // Only while a field laid out now can still be sown and ripen this year (spring, or summer early enough); otherwise wait for
  // spring: a field planned in autumn only drew hands from the harvest and stores in the BF2 seeded runs.
- if(!sowingStillPays(g))return false; // FOOD1: spring, or summer while a late harvest is still possible
+ // FOOD1: spring, or summer while a late harvest is still possible. In winter the ground is cleared for spring, when the seed for the standing fields is safe: a season of 150 s is too short to clear and sow in.
+ const ahead=calendar(g).phase===3&&sharedAuto(g,team)&&fieldYieldShort(g,team)&&o.seeds>=4+4*liveFields(g,team).reduce((n,b)=>n+plotArea(b),0)&&mayLeave(g,team,300,2,60);
+ if(!sowingStillPays(g)&&!ahead)return false;
  // sow for the people the village means to have: every free bed will be filled by somebody hungry
- const people=Math.ceil(Math.max(g.state.units.filter(u=>u.team===0&&u.hp>0&&!u.prisoner).length*(1+sowingMargin(g)),Math.min(g.popCap(0),g.popNow(0)*1.5)));
+ const people=Math.ceil(Math.max(g.state.units.filter(u=>u.team===team&&u.hp>0&&!u.prisoner).length*(1+sowingMargin(g,team)),Math.min(g.popCap(team),g.popNow(team)*1.5),team===0?0:Math.min(strategyOf(g.state,team)?.prepare??0,g.popNow(team)*1.5)));
  const grown=g.state.worldOptions?.flowFieldVersion===1,cap=grown?Math.min(FOOD_PLAN_RULES.hardFieldCap,Math.max(FOOD_PLAN_RULES.grownMaximumFields,Math.ceil(people/FOOD_PLAN_RULES.grownPeoplePerField))):FOOD_PLAN_RULES.maximumFields;
  const want=Math.min(cap,Math.max(1,Math.ceil(people/FOOD_PLAN_RULES.peoplePerField)));
- const existing=liveFields(g,0);if(existing.length>=want&&existing.filter(b=>(b.crop?.planted??0)<.5).length>Math.max(2,existing.length/3))return false;
+ const existing=liveFields(g,team);if(existing.length>=want&&existing.filter(b=>(b.crop?.planted??0)<.5).length>Math.max(2,existing.length/3))return false;
  // AUTO7: a grown village also lays another field while what its fields should yield falls short of a year's eating, however many it already has (up to the cap).
  // Society mind (state.mind): fields are counted in plots of area, not in number, and laid as contiguous blocks (mind/runtime.ts layFieldBlock); the when (season, seed, need) is unchanged.
- const mind=mindOn(g),live=mind?Math.round(liveFields(g,0).reduce((n,b)=>n+plotArea(b),0)):liveFields(g,0).length,short=grown&&live<(mind?Math.max(FOOD_PLAN_RULES.hardFieldCap,people):FOOD_PLAN_RULES.hardFieldCap)&&fieldYieldShort(g); // FAM3: the yield test, not the headcount cap, decides: pop 36 needed ~18 fields (2/3 of a year's eating from 8) while the 1-per-3 cap allowed 12
+ const mind=mindOn(g),live=mind?Math.round(existing.reduce((n,b)=>n+plotArea(b),0)):existing.length,short=grown&&live<(mind?Math.max(FOOD_PLAN_RULES.hardFieldCap,people):FOOD_PLAN_RULES.hardFieldCap)&&fieldYieldShort(g,team); // FAM3: the yield test, not the headcount cap, decides: pop 36 needed ~18 fields (2/3 of a year's eating from 8) while the 1-per-3 cap allowed 12
  // Keep planning while the year's outlook is short; a village with enough fields needs no more from Auto work.
  if(!short&&(live>=want||(live>0&&o.secured&&live>=Math.ceil(people/FOOD_PLAN_RULES.securedPeoplePerField))))return false;
- const hall=g.state.buildings.find(b=>b.team===0&&b.type==='townhall'&&g.finished(b))??g.state.buildings.find(b=>b.team===0&&b.type==='hearth'&&b.hp>0&&g.finished(b))??g.campOf(0);if(!hall)return false;
+ const hall=g.state.buildings.find(b=>b.team===team&&b.type==='townhall'&&b.hp>0&&g.finished(b))??g.state.buildings.find(b=>b.team===team&&b.type==='hearth'&&b.hp>0&&g.finished(b))??g.campOf(team);if(!hall)return false;
  if(mind){
-  const wanted=Math.max(1,want-live,live>0&&o.secured?Math.ceil(people/FOOD_PLAN_RULES.securedPeoplePerField)-live:0,short?fieldYieldDeficitPlots(g):0);
-  const added=layFieldBlock(g,0,hall,Math.min(wanted,Math.floor(o.seeds/4)));if(!added)return false;
-  g.banner(`Auto work laid ${added} plot${added===1?'':'s'} of field in one block: winter stores will not last on wild food alone`,4);return true;
+  const wanted=Math.max(1,want-live,live>0&&o.secured?Math.ceil(people/FOOD_PLAN_RULES.securedPeoplePerField)-live:0,short?fieldYieldDeficitPlots(g,team):0);
+  const added=layFieldBlock(g,team,hall,Math.min(wanted,Math.floor(o.seeds/4)));if(!added)return false;
+  if(team===0)g.banner(`Auto work laid ${added} plot${added===1?'':'s'} of field in one block: winter stores will not last on wild food alone`,4);return true;
  }
- const spot=findRivalFarmSpot(g,0,hall.x,hall.z);if(!spot)return false;
+ const spot=findRivalFarmSpot(g,team,hall.x,hall.z);if(!spot)return false;
  const before=g.state.buildings.length;
- if(!g.placeBuilding('farm',spot.x,spot.z,0)||g.state.buildings.length===before)return false;
- g.banner('Auto work laid out a field: winter stores will not last on wild food alone',4);
+ if(!g.placeBuilding('farm',spot.x,spot.z,team)||g.state.buildings.length===before)return false;
+ if(team===0)g.banner('Auto work laid out a field: winter stores will not last on wild food alone',4);
  return true;
 }

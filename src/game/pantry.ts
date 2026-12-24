@@ -68,7 +68,7 @@ export function growthFoodNeed(g:Game,team:number) {
 import { climateAt } from "./ecology";
 import { wonderEffect } from "./wonderEffects";
 
-export function storehouses(g: Game, team: number) {
+export function storehouses(g:Game, team: number) {
   return g.state.buildings.filter(b => b.team === team && b.hp>0 && b.type === "warehouse" && g.finished(b));
 }
 /** Game-balance nourishment knob; physical food counts and recorded eaten units remain separate. */
@@ -130,7 +130,7 @@ function lossRates(g:Game,team:number,food:number,phase:number,includeOverflow:b
   const outside=includeOverflow?Math.max(0,food-g.stockCap(team))/Math.max(1,food):0;
   return Object.fromEntries(FOOD_KINDS.map(k=>[k,(base[k]*protectedRate+outside*.0005)*climate*knowledge*(team===0?difficulty(g).spoil:1)*storageLossFactor(g,team,k)])) as Record<FoodKind,number>;
 }
-export function foodSpoilage(g: Game, team = 0, food = g.tribe(team).food, phase = calendar(g).phase, includeOverflow = true) {
+export function foodSpoilage(g:Game, team = 0, food = g.tribe(team).food, phase = calendar(g).phase, includeOverflow = true) {
   const t=g.tribe(team),lots=foodInventory(t),rates=lossRates(g,team,food,phase,includeOverflow);
   if(t.food<=0)return food*rates.provisions;
   const total=Math.max(1,t.food);
@@ -242,11 +242,11 @@ export function consumeAndSpoilFood(g:Game,team:number,demand:number,dt:number) 
   return required>0?Math.min(1,deficit/required):0;
 }
 export function preservationTimberReserve(g:Game,team:number){return Math.max(16,ageCostFor(g,g.tribe(team).age+1)?.wood||0);}
-export function preservationAvailable(g: Game, b: Building) {
+export function preservationAvailable(g:Game, b: Building) {
   return b.type === "warehouse" && g.finished(b) && (b.storeCare || 0) < 0.95 &&
     g.tribe(b.team).wood >= preservationTimberReserve(g,b.team)+1 && reserveSeconds(g, b.team) >= 240;
 }
-export function preserveFood(g: Game, u: Unit, b: Building, dt: number) {
+export function preserveFood(g:Game, u: Unit, b: Building, dt: number) {
   if (isDependent(g, u) || !preservationAvailable(g, b)) {
     u.order = "idle"; u.node = null; u.gatherT = 0; return;
   }
@@ -258,7 +258,7 @@ export function preserveFood(g: Game, u: Unit, b: Building, dt: number) {
     b.storeCare = Math.min(1, (b.storeCare || 0) + 0.2);
   }
 }
-export function winterOutlook(g: Game, team = 0) {
+export function winterOutlook(g:Game, team = 0) {
   const phase = calendar(g).phase;
   const seconds = phase === 3 ? calendar(g).remaining : seasonSecondsOf(g.state);
   const demand = foodDemand(g, team, 3);

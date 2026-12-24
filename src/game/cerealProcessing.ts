@@ -1,3 +1,4 @@
+import {mindReserved} from './mind/runtime';
 import {localAuto,workerAuto} from './settlements/localPolicy';
 import {territoryHall} from './settlements/hearthCap';
 import {onGuardDuty} from './guardDuty';
@@ -195,9 +196,9 @@ export function planPlayerCookingHearth(g:Game){
  if(flow&&g.state.autoWorkEnabled===true&&raw0>=COOK_RULES.nearStoreRaw){
   const stores=mine.filter(b=>b.type==='warehouse'&&g.finished(b)),hs=hearths.filter(b=>g.finished(b)),far=(w:Building)=>hs.length?Math.min(...hs.map(h=>Math.hypot(h.x-w.x,h.z-w.z))):0;
   const best=stores.sort((a,b)=>far(b)-far(a)||a.id-b.id)[0];
-  if(best)for(let r=6;r<=22&&!point;r+=3)for(let k=0;k<16;k++){const a=k/16*Math.PI*2,x=best.x+Math.cos(a)*r,z=best.z+Math.sin(a)*r;if(g.placementIssue('hearth',x,z,0)===null){point={x,z};break;}}
+  if(best)for(let r=6;r<=22&&!point;r+=3)for(let k=0;k<16;k++){const a=k/16*Math.PI*2,x=best.x+Math.cos(a)*r,z=best.z+Math.sin(a)*r;if(g.placementIssue('hearth',x,z,0)===null&&!(g.state.mind&&mindReserved(g,0,x,z,'hearth'))){point={x,z};break;}}
  }
- for(let r=7;r<=40&&!point;r+=3)for(let k=0;k<16;k++){const a=k/16*Math.PI*2,x=hall.x+Math.cos(a)*r,z=hall.z+Math.sin(a)*r;if(g.placementIssue('hearth',x,z,0)===null){point={x,z};break;}}
+ for(let r=7;r<=40&&!point;r+=3)for(let k=0;k<16;k++){const a=k/16*Math.PI*2,x=hall.x+Math.cos(a)*r,z=hall.z+Math.sin(a)*r;if(g.placementIssue('hearth',x,z,0)===null&&!(g.state.mind&&mindReserved(g,0,x,z,'hearth'))){point={x,z};break;}}
  if(!point||!g.placeBuilding('hearth',point.x,point.z,0))return false;
  if(mine.length===g.state.buildings.filter(b=>b.team===0&&b.hp>0).length)return false;
  g.banner(g.state.autoWorkEnabled===false?'Raw fish and grain are piling up: another cooking hearth was planned. Keep a cook at each hearth.':'Auto work planned a cooking hearth: fresh fish and grain must be cooked to feed people',4);
@@ -215,7 +216,7 @@ export function councilNeedsMeals(g:Game){
 function emptyFoodPriority(g:Game){
  return g.state.laborPolicy==='food'&&reserveSeconds(g,0)<=0;
 }
-export function reviewAutomaticFoodProcessing(g: Game, team: number, eventActorId?: number) {
+export function reviewAutomaticFoodProcessing(g:Game, team: number, eventActorId?: number) {
  if(team===0){simplifyCerealStock(g,0);autoUnloadCarriers(g,0);servePendingGrainRequests(g);if(eventActorId===undefined)planPlayerCookingHearth(g);}
  // Give seasonal crews their own review even when a busy kitchen succeeds.
  const fieldDispatched=team===0&&eventActorId===undefined&&reviewSeasonalFields(g);
@@ -412,7 +413,7 @@ function incomingCooks(g:Game,halls:Building[],worker:Unit){
  return incoming;
 }
 
-function reviewPlayerMeals(g: Game, eventActorId?: number, urgentFollowup=false, workerLimit?:number) {
+function reviewPlayerMeals(g:Game, eventActorId?: number, urgentFollowup=false, workerLimit?:number) {
  const tribe = g.tribe(0);
  if (!tribe?.alive) return false;
  const raw = tribe.items?.rawMeat ?? 0;
@@ -468,7 +469,7 @@ function reviewPlayerMeals(g: Game, eventActorId?: number, urgentFollowup=false,
   const millReady=sites.some(b=>['grindingStone','watermill','windmill'].includes(b.type));
   // A hearth can hand-grind and bake, but direct cooking is the quicker first meal.
   const hearthOnly=!millReady&&dedicatedOvens.length===0;
-  if(kitchenOpen&&assignedGrainJobs<grainLimit&&(emergency||hearthOnly||!canGrind&&!canBake)&&(emergency||!grainJobs.some(p=>p.recipe==='cookPorridge')))recipes.push('cookPorridge');
+  if(kitchenOpen&&assignedGrainJobs<grainLimit&&(emergency||starvingWithRaw||hearthOnly||!canGrind&&!canBake)&&(emergency||starvingWithRaw||!grainJobs.some(p=>p.recipe==='cookPorridge')))recipes.push('cookPorridge');
   // Keep a single working batch at a dedicated mill even when the oven
   // is waiting for fuel. Avoid milling the whole harvest into perishable flour.
   if(canGrind&&(!emergency||canBake||millReady)&&futureFlour<flourTarget)recipes.push(...grinding.filter(recipe=>
