@@ -6,7 +6,7 @@ import {clamp01} from './rulerCore';
 import {DECISION_RULES,type TargetView} from './societyDecisions';
 
 export type IntelVia='observation'|'envoy'|'route';
-export type IntelRecord={observer:number;subject:number;observedAt:number;contactAt:number;via:IntelVia;structures:number;storage:number;halls:number;fields:number;defenders:number;defensePower:number;x:number;z:number};
+export type IntelRecord={observer:number;subject:number;observedAt:number;contactAt:number;via:IntelVia;structures:number;storage:number;halls:number;fields:number;defenders:number;defensePower:number;x:number;z:number;/** dyed clothes and herds seen when the two last met */finery?:number};
 export type Sighting={id:number;observedAt:number;type:string;defenders:number;defensePower:number;x:number;z:number};
 const STORAGE=['warehouse','granary','storehouse'],FIELDS=['farm','grove'];
 
@@ -25,7 +25,7 @@ export function recordFromSightings(observer:number,subject:number,sightings:Sig
   defenders:Math.max(...list.map(s=>s.defenders)),defensePower:Math.max(...list.map(s=>s.defensePower)),x:list.reduce((t,s)=>t+s.x,0)/list.length,z:list.reduce((t,s)=>t+s.z,0)/list.length};
 }
 /** Visible signs of wealth 0..1 (stores weigh most). A contact-only record shows nothing: you cannot covet what you never saw. */
-export const wealthSigns=(r:IntelRecord)=>clamp01(.2*r.storage+.12*r.halls+.06*r.fields+.015*Math.max(0,r.structures-r.storage-r.halls-r.fields));
+export const wealthSigns=(r:IntelRecord)=>clamp01(.2*r.storage+.12*r.halls+.06*r.fields+.015*Math.max(0,r.structures-r.storage-r.halls-r.fields)+.012*Math.min(20,r.finery??0));
 export const defenceSigns=(r:IntelRecord)=>clamp01(r.defensePower/DECISION_RULES.defenceScalePower);
 /** Report confidence falls with age (half-life) and has a floor; a contact-only record has none. */
 export const confidenceAt=(r:IntelRecord,time:number)=>r.observedAt<=0?0:Math.max(.15,Math.pow(.5,Math.max(0,time-r.observedAt)/DECISION_RULES.intelHalfLifeSeconds));

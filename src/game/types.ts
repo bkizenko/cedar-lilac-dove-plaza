@@ -371,6 +371,8 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   /** One physically carried raw material shipment between owned halls. */
   townResourceDelivery?:import('./townResourceDelivery').TownResourceDelivery|null;
   parents?: number[];
+  /** household it belongs to, and dyed cloth it wears (src/game/wealth) */
+  house?:number;fine?:import('./wealth/state').FineDress;
   foundingJourney?: {x:number;z:number;leader:boolean;timber?:number;rations?:number;reclaimId?:number};
   /** hunger refugee of another society walking to the player's hall (src/game/refugees.ts); rides the foundingJourney slot */
   refugee?: {home:number;phase:'walking'|'waiting'|'home';year:number};
@@ -722,6 +724,8 @@ export type GameState = {
   rivalCompetence?:import('./rivalCompetence').CompetenceState;
   /** what the last years taught the village on Auto about how much to sow (foodPlan.ts) */
   foodLesson?:{low:number;yearAt:number;margin:number};
+  /** households and what each holds (src/game/wealth); absent = classic and seeded test worlds */
+  wealth?:import('./wealth/state').WealthState;
   /** grass eaten down, by any people's animals (commons.ts) */
   commons?:import('./commons').CommonsState;
   /** Rival invasion campaigns (rivalInvasion.ts). Optional; absent = none yet. */
