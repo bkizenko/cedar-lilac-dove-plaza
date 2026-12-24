@@ -1,0 +1,66 @@
+typecheck	ok
+drawn-wall.test.mjs	ok	# pass 13
+forces-buildings.test.mjs	ok	# pass 9
+modular-building-growth.test.mjs	ok	# pass 3
+enlarged-stores-stand.test.mjs	ok	# pass 3
+bigger-taller.test.mjs	ok	# pass 24
+plot-expansion.test.mjs	ok	# pass 12
+build-up.test.mjs	ok	# pass 12
+extension-post-save.test.mjs	ok	# pass 3
+era-building-native.test.mjs	ok	# pass 1
+gate-geometry.test.mjs	ok	# pass 5
+era-upgrade-adapters.test.mjs	ok	# pass 4
+gate-integration.test.mjs	FAILED
+gate-integration.test.mjs	not ok 3 - Engine preview and commit share exact snapped gate and wall positions
+gate-integration.test.mjs	  ---
+gate-integration.test.mjs	  duration_ms: 1801.935243
+gate-integration.test.mjs	  type: 'test'
+gate-integration.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/gate-integration.test.mjs:14:1'
+gate-integration.test.mjs	  failureType: 'testCodeFailure'
+gate-integration.test.mjs	  error: |-
+gate-integration.test.mjs	    Expected values to be strictly deep-equal:
+gate-integration.test.mjs	    + actual - expected
+gate-integration.test.mjs	    
+gate-integration.test.mjs	      [
+gate-integration.test.mjs	        {
+gate-integration.test.mjs	    +     x: 4.6923076923076925,
+gate-integration.test.mjs	    +     z: 0.46153846153846156
+gate-integration.test.mjs	    -     x: 4,
+linear-construction.test.mjs	ok	# pass 5
+field-area-placement-control.test.mjs	ok	# pass 2
+drawn-road.test.mjs	ok	# pass 7
+placement-undo.test.mjs	ok	# pass 3
+build-sandbox.test.mjs	ok	# pass 4
+building-stores.test.mjs	ok	# pass 9
+era-building-upgrades.test.mjs	FAILED
+era-building-upgrades.test.mjs	not ok 11 - manual upper floor waits for a free builder, stays paused on request, and recovers after strict reload
+era-building-upgrades.test.mjs	  ---
+era-building-upgrades.test.mjs	  duration_ms: 9320.061994
+era-building-upgrades.test.mjs	  type: 'test'
+era-building-upgrades.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/era-building-upgrades.test.mjs:168:1'
+era-building-upgrades.test.mjs	  failureType: 'testCodeFailure'
+era-building-upgrades.test.mjs	  error: |-
+era-building-upgrades.test.mjs	    Expected values to be strictly deep-equal:
+era-building-upgrades.test.mjs	    + actual - expected
+era-building-upgrades.test.mjs	    
+era-building-upgrades.test.mjs	      {
+era-building-upgrades.test.mjs	        plantFibre: 0,
+era-building-upgrades.test.mjs	    +   stone: 2,
+era-building-upgrades.test.mjs	    +   wood: 15
+era-building-upgrades.test.mjs	    -   stone: 8,
+town-walls.test.mjs	FAILED
+town-walls.test.mjs	not ok 7 - daughter: a raided second town of the player walls itself with its own people, the quiet main town does not
+town-walls.test.mjs	  ---
+town-walls.test.mjs	  duration_ms: 16934.742773
+town-walls.test.mjs	  type: 'test'
+town-walls.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:99:39'
+town-walls.test.mjs	  failureType: 'testCodeFailure'
+town-walls.test.mjs	  error: 'built by its own people'
+town-walls.test.mjs	  code: 'ERR_ASSERTION'
+town-walls.test.mjs	  name: 'AssertionError'
+town-walls.test.mjs	  expected: true
+town-walls.test.mjs	  actual: false
+town-walls.test.mjs	  operator: '=='
+town-walls.test.mjs	  stack: |-
+town-walls.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:113:115
+town-walls.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:7:225)
