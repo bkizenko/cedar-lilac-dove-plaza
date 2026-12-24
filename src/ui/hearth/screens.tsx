@@ -66,7 +66,7 @@ import {WorldSetup} from '../WorldSetup';
 import {CourtLeaderScreen,type CourtNeighbour} from '../LeaderScreen';
 import {TUTORIAL_STEPS,resumeTutorial,startTutorial} from '@/game/tutorial';
 import {UiThemeToggle} from '../uiTheme';
-import {TradeBlock} from '../Hud';
+
 import {RouteInvitation} from './RouteInvitation';
 import {IconBtn,cx} from './parts';
 import {useEscapeClose} from './escapeStack';
@@ -192,24 +192,25 @@ export function CouncilScreen({engine,onClose,initial}:{engine:Engine;onClose:()
 }
 
 /* ---------- village ---------- */
-export function VillageScreen({hud,engine,hallId=null,hallName,onClose,initial,onKnowledge,onOffer}:{hud:HudSnapshot;engine:Engine;hallId?:number|null;hallName?:string;onClose:()=>void;initial?:string;onKnowledge:()=>void;onOffer:(t:number)=>void}){
+export function VillageScreen({hud,engine,hallId=null,hallName,onClose,initial,onKnowledge}:{hud:HudSnapshot;engine:Engine;hallId?:number|null;hallName?:string;onClose:()=>void;initial?:string;onKnowledge:()=>void}){
  const [tab,setTab]=useState(initial||'stores');
+ const [browseTrade,setBrowseTrade]=useState(false);
  const tabs=[{id:'stores',label:'Stores',icon:<Package size={20}/>},{id:'clothing',label:'Clothing',icon:<Shirt size={20}/>},{id:'animals',label:'Animals',icon:<PawPrint size={20}/>},{id:'work',label:'Work',icon:<Hammer size={20}/>},{id:'food',label:'Food',icon:<Wheat size={20}/>},{id:'craft',label:'Craft',icon:<Hammer size={20}/>},{id:'camp',label:'Camp',icon:<Home size={20}/>},{id:'trade',label:'Trade',icon:<Handshake size={20}/>,badge:hud.routeOffer?1:0},{id:'history',label:'History',icon:<Scroll size={20}/>}];
  const visibleTabs=hallId===null?tabs:tabs.filter(t=>t.id!=='history');
  const history=villageChronicle(engine.game.state.lifeHistory,engine.game.state.rulers?.societies?.['0']?.dynasty?.log);
  return <Screen title={hallName??"Empire"} icon={<Users size={32}/>} onClose={onClose} tabs={visibleTabs} tab={tab} setTab={setTab} wide>
-  <div className="hw-legacy">
+  <div className={tab==='trade'&&hallId===null?'bt-directory':'hw-legacy'}>
    {tab==='stores'&&hallId!==null&&<LocalVillage engine={engine} hallId={hallId} page='stores' onClose={onClose}/>}
    {tab==='stores'&&hallId===null&&<>{foodDiagnosis(engine.game)&&<p role="status">{foodDiagnosis(engine.game)}</p>}<FoodStoreReadout stock={hud} items={engine.game.tribe(0).items} experience={foodExperienceReport(engine.game.tribe(0),engine.game.state.time)}/>{(hud.age>=1||hud.copper>0||hud.iron>0)&&<p>Copper {hud.copper} · Iron {hud.iron}</p>}<NeedsPanel engine={engine} expanded/></>}
    {(tab==='animals'||tab==='clothing')&&<VillageCare key={tab+engine.dispatchEpoch} engine={engine} hallId={hallId} onClose={onClose} page={tab}/>}
    {tab==='work'&&hallId!==null&&<LocalVillage engine={engine} hallId={hallId} page='work' onClose={onClose}/>}
    {tab==='work'&&hallId===null&&<><GovernmentControl engine={engine}/><WorkloadPanel engine={engine}/><HearthWildPanel engine={engine}/></>}
    {tab==='food'&&(hallId!==null?<LocalVillage engine={engine} hallId={hallId} page='food' onClose={onClose}/>:<FarmingProgress engine={engine} onKnowledge={onKnowledge}/>)}
-   {tab==='craft'&&<SettlementProduction key={engine.dispatchEpoch} engine={engine} initialHallId={hallId} lockedHall={hallId!==null} onChooseSite={onClose}><HouseholdOrders engine={engine} onChooseSite={onClose}/><WeaponsCraft engine={engine} onChooseSite={onClose}/><CraftingAndBuildings engine={engine} onChooseSite={onClose}/>{hud.villageSkills&&<VillageSkillsCard card={hud.villageSkills}/>}</SettlementProduction>}
+   {tab==='craft'&&<SettlementProduction key={engine.dispatchEpoch} engine={engine} initialHallId={hallId} lockedHall={hallId!==null} onChooseSite={onClose}> {hallId===null&&<NeedsTradeControls engine={engine} craft/>}<HouseholdOrders engine={engine} onChooseSite={onClose}/><WeaponsCraft engine={engine} onChooseSite={onClose}/><CraftingAndBuildings engine={engine} onChooseSite={onClose}/>{hud.villageSkills&&<VillageSkillsCard card={hud.villageSkills}/>}</SettlementProduction>}
    {tab==='camp'&&hallId!==null&&<LocalVillage engine={engine} hallId={hallId} page='camp' onClose={onClose}/>}
    {tab==='camp'&&hallId===null&&<><NomadicCampControl engine={engine}/><SocietyIdentityEditor engine={engine}/><PrestigeReadout view={hud.prestigeBreakdown} rivals={hud.prestigeRivals} yearSeconds={yearSecondsOf(hud)}/></>}
    {tab==='trade'&&hallId!==null&&<TownExchange key={hallId} engine={engine} hallId={hallId} onLocate={onClose}/>}
-   {tab==='trade'&&hallId===null&&<><RouteInvitation offer={hud.routeOffer} engine={engine}/><NeedsTradeControls engine={engine} inboxOnly/><TradeBlock hud={hud} engine={engine} onOffer={onOffer}/></>}
+   {tab==='trade'&&hallId===null&&<>{hud.routeOffer&&!browseTrade?<><RouteInvitation offer={hud.routeOffer} engine={engine}/><button type="button" className="hw-ctl-s" onClick={()=>setBrowseTrade(true)}>Other trades</button></>:<>{hud.routeOffer&&<button type="button" className="hw-ctl-s" onClick={()=>setBrowseTrade(false)}>Route invitation</button>}<NeedsTradeControls engine={engine} directory/></>}</>}
    {tab==='history'&&<CampaignHistory state={engine.game.state}/>}
    {tab==='history'&&(history.length===0?<p className="hw-empty">Nothing recorded yet.</p>:<ol className="hw-chron" aria-label="Village chronicle">{history.map((e,i)=><li key={i} data-source={e.source}><b>Y{Math.floor(e.time/yearSecondsOf(engine.game.state))+1}</b> {e.source==='house'?'♛ ':''}{e.text}</li>)}</ol>)}
   </div>

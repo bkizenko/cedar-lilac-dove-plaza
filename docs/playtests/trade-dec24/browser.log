@@ -1,0 +1,24 @@
+.play/trade-dec24/1798081072366
+outgoing [ 5, 0.36666666666666664, 'Nimila', undefined, undefined ]
+geometry [ [ 'hw-screen-body', 0, 0, 611 ], [ 'bt-layout', 0, 0, 601 ] ]
+page 1 [ [ 'hw-screen-body', 0, 0, 611 ], [ 'bt-layout', 0, 0, 601 ] ]
+page 2 [ [ 'hw-screen-body', 0, 0, 611 ], [ 'bt-layout', 0, 0, 601 ] ]
+page 3 [ [ 'hw-screen-body', 0, 0, 611 ], [ 'bt-layout', 0, 0, 601 ] ]
+page 4 [ [ 'hw-screen-body', 0, 0, 611 ], [ 'bt-layout', 0, 0, 601 ] ]
+page 5 [ [ 'hw-screen-body', 0, 0, 611 ], [ 'bt-layout', 0, 0, 601 ] ]
+page 6 [ [ 'hw-screen-body', 0, 0, 611 ], [ 'bt-layout', 0, 0, 601 ] ]
+page 7 [ [ 'hw-screen-body', 0, 0, 611 ], [ 'bt-layout', 0, 0, 601 ] ]
+smaller [ [ 'hw-screen-body', 0, 0, 591 ], [ 'bt-layout', 0, 0, 581 ] ]
+result {"offers":[["proposed","stone","wood",{"giveAmount":9,"getAmount":11}]],"wood":0,"stone":60,"errors":[]}
+errors []
+counter [ 5, 52.921740038844234, 'Nimila', 'proposed', 52.688406705510914 ]
+result {"offers":[["declined","stone","wood",{"giveAmount":13,"getAmount":16}],["proposed","food","stone",{"giveAmount":35,"getAmount":11}]],"wood":2,"stone":0,"errors":[]}
+errors []
+incoming [ 5, 52.85507337217757, 'Nimila', 'proposed', 52.688406705510914 ]
+geometry [ [ 'hw-screen-body', 0, 0, 592 ], [ 'bt-invite', 0, 0, 538 ] ]
+result {"offers":[["loading","stone","wood",{"giveAmount":13,"getAmount":16}]],"wood":324,"stone":0,"errors":[]}
+errors []
+short [ 5, 52.8884067055109, 'Nimila', 'proposed', 52.688406705510914 ]
+result {"offers":[["declined","stone","wood",{"giveAmount":13,"getAmount":16}]],"wood":2,"stone":0,"errors":[]}
+errors []
+exit 0

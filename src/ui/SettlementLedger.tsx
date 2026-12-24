@@ -32,7 +32,7 @@ import {orderField} from './FieldOrders';
 import {CROPS,CROP_NAMES,CROP_TRIAL_RULES,trialSamples,cropTrialWorkplace} from "@/game/cultivation";
 import { foodSpoilage, winterOutlook, storehouses, foodInventory, FOOD_KINDS } from "@/game/pantry";
 import { habitatAt, soilQuality, climateAt } from "@/game/ecology";
-import { TradeProposal } from "./TradeProposal";
+import { CaravanOrders, TradeProposal } from "./TradeProposal";
 import { knownSettlement } from "@/game/barter";
 import { activeCampaign, answerInvasionDemand } from "@/game/rivalInvasion";
 import { useEffect, useRef, useState } from "react";
@@ -409,7 +409,7 @@ export function SettlementLedger({ engine, hud }: { engine: Engine | null;hud?:P
             <button disabled={!knownSettlement(g,n.id)||knownDiplomaticRelation(g,n.id).hostile===true||s.units.some(u=>u.hp>0&&u.envoy?.kind==='trade'&&u.envoy.team===n.id)} onClick={()=>{g.sendDelegation(n.id,'trade');engine.pushHud();}}>
               {s.units.some(u=>u.hp>0&&u.envoy?.kind==='trade'&&u.envoy.team===n.id)?'Trade envoy travelling':'Send trade envoy'}
             </button>
-            {knownSettlement(g,n.id)&&<TradeProposal engine={engine} team={n.id} />}
+            {knownSettlement(g,n.id)&&<><TradeProposal engine={engine} team={n.id} /><CaravanOrders engine={engine} team={n.id}/></>}
             {knownDiplomaticRelation(g,n.id).hostile===true && (
               <div className="flex flex-wrap gap-1">
                 {peaceTerms.map(term => (

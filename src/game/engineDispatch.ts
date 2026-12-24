@@ -606,7 +606,7 @@ export function isEngineDispatchCommand(value:unknown):value is EngineDispatchCo
  const bool=(v:unknown)=>typeof v==='boolean',id=(v:unknown)=>integer(v),optionalId=(v:unknown)=>v===undefined||id(v);
  const action=(v:unknown)=>v==='pause'||v==='resume'||v==='unload';
  const schema:Record<string,Record<string,(v:unknown)=>boolean>>={
-  'propose-needs-trade':{team:id,give:playerTradeGood,get:playerTradeGood,amount:v=>Number.isSafeInteger(v)&&Number(v)>=1&&Number(v)<=36},
+  'propose-needs-trade':{team:id,give:playerTradeGood,get:playerTradeGood,amount:v=>Number.isSafeInteger(v)&&Number(v)>=1&&Number(v)<=36,counterTo:optionalId,expectedReturn:optionalId},
   'answer-needs-trade':{offerId:id,accept:bool},
   'send-expedition':{unitIds:v=>Array.isArray(v)&&v.length>=1&&v.length<=12&&v.every(x=>integer(x)),x:v=>typeof v==='number'&&Number.isFinite(v),z:v=>typeof v==='number'&&Number.isFinite(v)},
   'sell-captive':{prisonerId:id,buyerId:id},
