@@ -1,0 +1,92 @@
+typecheck	ok
+speed-crew-count.test.mjs	ok	# pass 2
+labour-priorities.test.mjs	ok	# pass 4
+workboard-district.test.mjs	ok	# pass 2
+mind-core.test.mjs	ok	# pass 6
+rival-material-needs.test.mjs	FAILED
+rival-material-needs.test.mjs	not ok 5 - surplus reassignment physically delivers an existing partial load and never deletes or cuts extra timber
+rival-material-needs.test.mjs	  ---
+rival-material-needs.test.mjs	  duration_ms: 1835.349407
+rival-material-needs.test.mjs	  type: 'test'
+rival-material-needs.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/rival-material-needs.test.mjs:14:1'
+rival-material-needs.test.mjs	  failureType: 'testCodeFailure'
+rival-material-needs.test.mjs	  error: |-
+rival-material-needs.test.mjs	    Expected values to be strictly equal:
+rival-material-needs.test.mjs	    
+rival-material-needs.test.mjs	    1165 !== 1205
+rival-material-needs.test.mjs	    
+rival-material-needs.test.mjs	  code: 'ERR_ASSERTION'
+rival-material-needs.test.mjs	  name: 'AssertionError'
+rival-material-needs.test.mjs	  expected: 1205
+rival-material-needs.test.mjs	  actual: 1165
+defense-neighbors.test.mjs	ok	# pass 13
+defense-civilian-alarm.test.mjs	ok	# pass 1
+raid-intent.test.mjs	ok	# pass 17
+one-auto-worth.test.mjs	ok	# pass 20
+priority-defense.test.mjs	FAILED
+priority-defense.test.mjs	not ok 1 - priority switches release all old reservations before reassigning and work continues unselected
+priority-defense.test.mjs	  ---
+priority-defense.test.mjs	  duration_ms: 1773.541034
+priority-defense.test.mjs	  type: 'test'
+priority-defense.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/priority-defense.test.mjs:31:1'
+priority-defense.test.mjs	  failureType: 'testCodeFailure'
+priority-defense.test.mjs	  error: |-
+priority-defense.test.mjs	    The expression evaluated to a falsy value:
+priority-defense.test.mjs	    
+priority-defense.test.mjs	      assert.ok(people.every(u=>u.job==='food'&&u.order==='gather'))
+priority-defense.test.mjs	    
+priority-defense.test.mjs	  code: 'ERR_ASSERTION'
+priority-defense.test.mjs	  name: 'AssertionError'
+priority-defense.test.mjs	  expected: true
+priority-defense.test.mjs	  actual: false
+priority-defense.test.mjs	--
+priority-defense.test.mjs	not ok 2 - paused crafting and recalled residents rejoin priorities without losing paid work or cargo
+priority-defense.test.mjs	  ---
+priority-defense.test.mjs	  duration_ms: 2271.52983
+priority-defense.test.mjs	  type: 'test'
+priority-defense.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/priority-defense.test.mjs:45:1'
+priority-defense.test.mjs	  failureType: 'testCodeFailure'
+priority-defense.test.mjs	  error: "Cannot read properties of undefined (reading 'progress')"
+priority-defense.test.mjs	  code: 'ERR_TEST_FAILURE'
+priority-defense.test.mjs	  name: 'TypeError'
+priority-defense.test.mjs	  stack: |-
+priority-defense.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/priority-defense.test.mjs:50:137
+priority-defense.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/priority-defense.test.mjs:14:19)
+priority-defense.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+priority-defense.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+priority-defense.test.mjs	    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+priority-defense.test.mjs	--
+priority-defense.test.mjs	not ok 3 - idle armed civilians answer visible sea attacks on nearby buildings and actually fight
+priority-defense.test.mjs	  ---
+priority-defense.test.mjs	  duration_ms: 2307.446878
+priority-defense.test.mjs	  type: 'test'
+priority-defense.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/priority-defense.test.mjs:54:1'
+priority-defense.test.mjs	  failureType: 'testCodeFailure'
+priority-defense.test.mjs	  error: '{"enemyHP":3.4559894734394856,"unitHP":42.668835996406855,"order":"hold","x":6.1572651032608725,"z":43.00000062504365,"enemyX":56.73924551063578,"enemyZ":50.99521636919384,"reason":"Testing grain cultivation · 57%","paused":false,"ended":null}'
+priority-defense.test.mjs	  code: 'ERR_ASSERTION'
+priority-defense.test.mjs	  name: 'AssertionError'
+priority-defense.test.mjs	  expected: true
+priority-defense.test.mjs	  actual: false
+priority-defense.test.mjs	  operator: '=='
+priority-defense.test.mjs	  stack: |-
+priority-defense.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/priority-defense.test.mjs:60:19
+priority-defense.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/priority-defense.test.mjs:14:19)
+priority-defense.test.mjs	--
+priority-defense.test.mjs	not ok 4 - loaded civilians defend before delivery then return cargo and emergency equipment exactly once
+priority-defense.test.mjs	  ---
+priority-defense.test.mjs	  duration_ms: 1126.119482
+priority-defense.test.mjs	  type: 'test'
+priority-defense.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/priority-defense.test.mjs:64:1'
+priority-defense.test.mjs	  failureType: 'testCodeFailure'
+priority-defense.test.mjs	  error: |-
+priority-defense.test.mjs	    The expression evaluated to a falsy value:
+priority-defense.test.mjs	    
+priority-defense.test.mjs	      assert.ok(enemy.hp<=0)
+priority-defense.test.mjs	    
+priority-defense.test.mjs	  code: 'ERR_ASSERTION'
+sea-perf.test.mjs	ok	# pass 4
+sea-exploration.test.mjs	FAILED
+survival-water.test.mjs	FAILED
+coastal-strategy.test.mjs	ok	# pass 2
+forces-fire-response.test.mjs	ok	# pass 7
+mind-town.test.mjs	ok	# pass 6
