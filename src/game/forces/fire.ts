@@ -74,8 +74,10 @@ const half=(b:Pick<Building,'w'|'d'>)=>(b.w+b.d)/4;
 const standing=(g:Game,b:Building)=>b.hp>0&&g.finished(b)&&b.stress?.state!=='collapsed';
 export const isBurning=(g:Game,id:number)=>!!root(g)?.burning.some(f=>f.bid===id);
 export const burningBuildings=(g:Game)=>(root(g)?.burning||[]).slice();
+/** Thick logs standing in damp earth char but seldom catch: a stockade is not thatch. (Counted as wattle, a closed ring carried one fire right round a town.) A torch can still burn a section. */
+const STAKES=.05;
 /** How readily this building takes fire from embers: material flammability. */
-export const flammability=(b:Pick<Building,'type'>&{faced?:boolean})=>FIRE_RULES.flammability[wallMaterial(b)];
+export const flammability=(b:Pick<Building,'type'>&{faced?:boolean})=>(b.type==='palisade'||b.type==='gate')&&!b.faced?STAKES:FIRE_RULES.flammability[wallMaterial(b)];
 /** Slowdown (0..maxSuppression) from finished water stores within reach of a point. */
 export function suppression(g:Game,x:number,z:number,team?:number){
  let keep=1;for(const w of g.state.buildings){const s0=FIRE_RULES.water[w.type];if(!s0||!standing(g,w)||(team!==undefined&&w.team!==team))continue;

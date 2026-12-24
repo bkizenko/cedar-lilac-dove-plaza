@@ -36,6 +36,7 @@ import type { BldType, ResKind, Unit, Building } from './types';
 import { BUILDINGS, GATHER, LUMBER_R, QUARRY_R } from './constants';
 import { isDependent, reserveSeconds, foodDemand, farmHarvestEstimate, foodDemandForResidents, sowingStillPays } from './settlement';
 import { seasonSecondsOf } from './calendarPacing';
+import {wallSite} from './autoScope';
 import {plannedFoodRoom,storageTarget,storeStep} from './storePlanning';
 import { rivalAgePopulation } from './rivalAges';
 import {activeCampaign} from './rivalInvasion';
@@ -151,7 +152,7 @@ export function rivalCanInvest(g:Game,team:number,type:BldType){
   if(!societyMaySpend(g,team,type))return false; // a committed plan's reserve is not spent on something else
   const t=g.tribe(team),d=BUILDINGS[type],p=rivalDevelopmentPlan(g,team);
   if(!g.canAfford(team,buildingCost(type,g,team)))return false;
-  const pending=g.state.buildings.filter(b=>b.team===team&&b.hp>0&&(!g.finished(b)||b.expansion||b.renovation));
+  const pending=g.state.buildings.filter(b=>b.team===team&&b.hp>0&&!wallSite(b)&&(!g.finished(b)||b.expansion||b.renovation));
   if(pending.length>=2||pending.some(b=>b.type===type))return false;
   if(type==='lumber'||type==='quarry'||type==='cornerstone'||missingAgeBuildings(g,team).includes(type))return true;
   // Shelter grows ahead of actual households, not all the way to the next era's population.

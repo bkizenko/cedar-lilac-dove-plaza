@@ -1527,10 +1527,11 @@ export class Game {
     const d = size??BUILDINGS[type];
     if (!this.withinWorld(x, z, Math.max(d.w, d.d) * 0.5 + margin + 1)) return false;
     const nx=Math.max(4,Math.ceil(d.w/2)),nz=Math.max(4,Math.ceil(d.d/2));
+    const shallows=type==='palisade'; // stakes are driven into a boggy bank or the shallows, so a wall can run down to deep water without a gap
     for (let iz = 0; iz <= nz; iz++) for (let ix = 0; ix <= nx; ix++) {
       const px = x - d.w / 2 - margin + ix * (d.w + margin * 2) / nx;
       const pz = z - d.d / 2 - margin + iz * (d.d + margin * 2) / nz;
-      if (this.height(px, pz) < this.waterAt(px,pz)+Math.max(0,highWaterLevel(this.world.baseWaterY)-this.world.waterY) + 0.28) return false;
+      if (this.height(px, pz) < this.waterAt(px,pz)+(shallows?-1.5:Math.max(0,highWaterLevel(this.world.baseWaterY)-this.world.waterY) + 0.28)) return false;
     }
     return true;
   }
