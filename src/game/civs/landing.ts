@@ -94,7 +94,7 @@ export function reusableSlots(g:Game,urgent=false):number[]{
  return out;
 }
 /** Free slots for the arrival check: room below the cap plus reusable dead slots. */
-export const openSlots=(g:Game)=>Math.max(0,LANDING_RULES.cap-g.state.tribes.length)+reusableSlots(g).length;
+export const openSlots=(g:Game,cap:number=LANDING_RULES.cap)=>Math.max(0,cap-g.state.tribes.length)+reusableSlots(g).length;
 
 /** Map facts the landing needs: pangaea (arrive on foot) and how far inland a party settles. */
 export function landingFrame(g:Game){
@@ -166,7 +166,7 @@ function uniqueName(g:Game,base:string,seed:number){
  */
 export const strengths=['Weak','Medium','Strong','Powerful','Dominating','Random'] as const;
 export type Strength=typeof strengths[number];
-export function landArrival(g:Game,rumour:Rumour,strength?:Strength,peerSize=0,nearPlayerShore=false):LandingResult|null{
+export function landArrival(g:Game,rumour:Rumour,strength?:Strength,peerSize=0,nearPlayerShore=false,cap:number=LANDING_RULES.cap):LandingResult|null{
  const c=g.state.civs;if(!c)return null;
  const kind=rumour.kind,seed=hash32(g.state.seed,'civs:landing',rumour.id),base=ARRIVAL_BEHAVIOURS[kind];
  const rank=strength==='Random'?hash32(seed,'strength')%5:strength?strengths.indexOf(strength):-1;
@@ -180,7 +180,7 @@ export function landArrival(g:Game,rumour:Rumour,strength?:Strength,peerSize=0,n
  const sounds=skinFromCiv(civ).grammar??'skoldar',name=g.state.languages?newcomerName(g.state,sounds,hash32(seed,'name')):uniqueName(g,civ.name,seed); // named in its own sounds
  // a slot: room below the cap first (no reset needed), else a dead slot that resets clean
  let team=-1,reused=false,prior:Tribe|undefined;
- if(g.state.tribes.length<LANDING_RULES.cap){team=g.state.tribes.length;}
+ if(g.state.tribes.length<cap){team=g.state.tribes.length;}
  else for(const slot of reusableSlots(g,peerSize>0)){
   const r=resetSocietySlot(g,slot);
   if(r.ok){team=slot;reused=true;prior=g.state.tribes[slot];break;}
