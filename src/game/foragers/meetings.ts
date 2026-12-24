@@ -51,18 +51,19 @@ export function meet(g:Game,a:SeasonCamp,b:SeasonCamp):'friends'|'quarrel'|null{
  const foes=g.isFoe(a.team,b.team),bad=foes||left<(a.members.length+b.members.length)*6||Math.max(societyRelation(g,a.team,b.team).grievance,societyRelation(g,b.team,a.team).grievance)>.45;
  if(bad){const weak=a.members.length<b.members.length||a.members.length===b.members.length&&a.since>b.since?a:b,strong=weak===a?b:a;nudgeSocietyRelation(g,weak.team,strong.team,{grievance:MEETING.quarrel,trust:-MEETING.quarrel});nudgeSocietyRelation(g,strong.team,weak.team,{trust:-MEETING.quarrel/2});
   say(weak,`Not enough for two peoples: ${g.tribe(strong.team).name} held the ground and we left.`);say(strong,`${g.tribe(weak.team).name} wanted the same ground and gave way.`);if(weak.team===0||strong.team===0)g.banner(`Quarrel over a food ground: ${nameA} and ${nameB}.`,6);breakCamp(g,weak);return 'quarrel';}
- const got=swap(a,b);for(const [p,q] of [[a.team,b.team],[b.team,a.team]])nudgeSocietyRelation(g,p,q,{trust:MEETING.trust,grievance:-MEETING.trust/2});
+ // a first friendly meeting is for trade; the feast is for those who came already trusting each other
+ const known=Math.min(societyRelation(g,a.team,b.team).trust,societyRelation(g,b.team,a.team).trust),got=swap(a,b);for(const [p,q] of [[a.team,b.team],[b.team,a.team]])nudgeSocietyRelation(g,p,q,{trust:MEETING.trust,grievance:-MEETING.trust/2});
  const gifts=exchangeGifts(g,a.team,b.team);for(const [c,q] of [[a,gifts.toA],[b,gifts.toB]] as const)if(q)say(c,`${g.tribe(q.from).name} gave us ${GIFT_NAMES[q.kind]}${q.maker!==q.from?`, first from ${g.tribe(q.maker).name}`:''}.`);
  news(g,a.team,b);news(g,b.team,a);
  // hands watch hands: each sees a little of how the other works, and hears its speech
  if(b.team===0)notifySocietyEvent(g,{kind:'meeting',team:0,other:a.team,action:'camp',unitId:ub.id});else notifySocietyEvent(g,{kind:'meeting',team:a.team,other:b.team,action:'camp',unitId:ua.id});
  say(a,`We camped beside ${nameB}${got?` and traded ${got}`:''}.`);say(b,`We camped beside ${nameA}${got?` and traded ${got}`:''}.`);if(a.team===0||b.team===0)g.banner(`Camped beside ${a.team===0?nameB:nameA}${got?`, traded ${got}`:''}.`,6);
- if(feast(g,a,b)){say(a,`We feasted with ${nameB}.`);say(b,`We feasted with ${nameA}.`);if(a.team===0||b.team===0)g.banner(`A feast with ${a.team===0?nameB:nameA}.`,6);}
+ if(feast(g,a,b,known)){say(a,`We feasted with ${nameB}.`);say(b,`We feasted with ${nameA}.`);if(a.team===0||b.team===0)g.banner(`A feast with ${a.team===0?nameB:nameA}.`,6);}
  match(g,a,b);return 'friends';
 }
 /** Full racks and good will: both sides give of their food, eat together and part closer. It costs winter food. */
-function feast(g:Game,a:SeasonCamp,b:SeasonCamp){
- const F=MEETING.feast,sum=(c:SeasonCamp)=>Object.values(c.dried).reduce((n,v)=>n+(v||0),0);if(Math.min(societyRelation(g,a.team,b.team).trust,societyRelation(g,b.team,a.team).trust)<F.trust||Math.min(sum(a),sum(b))<F.food/2||[a,b].some(c=>reserveSeconds(g,c.team)<60))return false;
+function feast(g:Game,a:SeasonCamp,b:SeasonCamp,known:number){
+ const F=MEETING.feast,sum=(c:SeasonCamp)=>Object.values(c.dried).reduce((n,v)=>n+(v||0),0);if(known<F.trust||Math.min(sum(a),sum(b))<F.food/2||[a,b].some(c=>reserveSeconds(g,c.team)<60))return false;
  for(const c of [a,b])for(const k of Object.keys(c.dried) as FoodKind[])c.dried[k]!*=1-F.share;for(const [p,q] of [[a.team,b.team],[b.team,a.team]])nudgeSocietyRelation(g,p,q,{trust:F.gain,grievance:-F.gain*2});
  for(const c of [a,b]){const w=peopleWay(g,c.team);if(!w)continue;w.feasts=(w.feasts??0)+1;if(w.feasts===2)lifeEvent(g,c.team,'Peoples who feast together could raise standing stones on a hill.',c.cx,c.cz);}return true;
 }
