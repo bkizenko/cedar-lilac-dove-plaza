@@ -11,11 +11,11 @@ import {applyPlayerTradeCommand} from '../src/game/playerTrade.ts';
 /** Dry flat ground; the player at 0, two peoples at `far` and further round. Everybody knows everybody's hall. */
 function land({far=200,stores=[{},{},{}],people=20}={}){
  const g=new Game();g.reset(123456,3);g.enterIsland();g.state.units=[];g.state.buildings=[];g.state.autoWorkEnabled=false;g.state.weather='clear';g.state.weatherT=1e4;g.state.raidT=1e4;g.state.conflict='quiet';g.seaT=1e9;g.calamityT=1e9;g.state.livestock=[];g.state.wildlife=[];
- for(const k of ['trees','stones','forage','fish','copper','iron'])g.state[k]=[];
+ const wood={...g.state.trees[0]},rock={...g.state.stones[0]};for(const k of ['trees','stones','forage','fish','copper','iron'])g.state[k]=[];
  for(const t of g.state.tribes)Object.assign(t,{food:9000,foodLots:{provisions:9000},wood:0,stone:0,copper:0,iron:0,aggro:0,hostile:false,trust:.6,tension:0,thinkT:1e4,age:1,items:{}});
  const at=[[0,0],[far,0],[0,far]];
  at.forEach(([x,z],t)=>{Object.assign(g.tribe(t),stores[t]);g.state.buildings.push(g.makeBld('townhall',x,z,t));for(let i=0;i<people;i++)g.spawnUnit('worker',x+8+(i%8)*1.5,z+8+Math.floor(i/8)*1.5,t).order='idle';
-  for(let i=0;i<8;i++){g.state.trees.push({id:g.id(),x:x+30+i,z:z-30,amount:200,kind:'oak'});g.state.stones.push({id:g.id(),x:x-30-i,z:z-30,amount:200});}});
+  for(let i=0;i<8;i++){g.state.trees.push({...wood,id:g.id(),x:x+30+i,z:z-30,y:4,amount:wood.maxAmt});g.state.stones.push({...rock,id:g.id(),x:x-30-i,z:z-30,y:4,amount:rock.maxAmt});}});
  for(let i=0;i<g.world.heights.length;i++)g.world.heights[i]=4;g.world.rivers=[];g.world.features=[];g.rebuildWalk();for(const u of g.state.units)u.y=4;for(const b of g.state.buildings)b.y=4;
  const halls=g.state.buildings.filter(b=>b.type==='townhall');g.state.observedSettlements=[];for(const a of [0,1,2])for(const h of halls)if(h.team!==a)g.state.observedSettlements.push({version:1,observer:a,owner:h.team,siteId:h.id,x:h.x,z:h.z,observedAt:g.state.time,witnessId:g.state.units.find(u=>u.team===a).id,active:true});
  g.state.coastalTradeReviewAt=1e8;g.state.scoutTimer=1000;g.state.visitorTimer=900;void SEGS;return g;}
