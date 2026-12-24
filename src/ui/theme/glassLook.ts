@@ -17,7 +17,8 @@ export const GLASS_VARS=(t:CivTheme):Record<string,string>=>{
   '--hw-line':`rgba(${rgb(dark?t.metal:t.metalLo).join(',')},.34)`,'--hw-line-strong':`rgba(${rgb(dark?t.metalHi:t.metalLo).join(',')},.7)`,'--hw-tint':rgb(dark?t.metalHi:t.metalLo).join(','),
   '--hw-text':text,'--hw-dim':mix(text,g,dark?.2:.22),'--hw-gold':dark?t.metal:t.panelTitle,'--hw-gold-2':dark?t.metalHi:t.panelTitle,'--hw-gold-ink':dark?mix(d,'#000000',.3):'#fffaf0',
   '--hw-good':dark?'#a9d58c':'#2f6424','--hw-bad':dark?'#f4a287':'#9b2c17','--hw-warn':dark?'#f0c86e':'#7a5200','--hw-water':dark?'#8ccfe3':'#1d6379',
-  '--glass-frame':frame(t,14,dark?.93:.95,true),'--glass-chip':frame(t,10,dark?.86:.92,false),
+  '--hw-parch':g,'--hw-parch-2':d,'--hw-ink':text,'--panel-text':text,'--btn':dark?`linear-gradient(${t.metalHi},${t.metal})`:`linear-gradient(${t.panelTitle},${t.panelTitle})`,'--btn-ink':dark?'#1d150b':'#fffaf0','--color-bronze':dark?t.metal:t.panelTitle,'--color-dawn':dark?t.metalHi:t.panelTitle,'--panel-title':t.panelTitle,
+  '--glass-frame':frame(t,14,dark?.93:.95,true),'--glass-sheet':frame(t,14,.985,true),'--glass-chip':frame(t,10,dark?.86:.92,false),
   '--glass-sign':uri(`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="24" viewBox="0 0 24 12"><path d="${ORNAMENT[t.dress.motif]}" fill="none" stroke="${dark?t.metalHi:t.panelTitle}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`),
   '--metal':t.metal,'--metal-hi':t.metalHi,'--metal-lo':t.metalLo,'--glass':g,'--glass-deep':d,'--medal-mid':dark?g:d,
  };
