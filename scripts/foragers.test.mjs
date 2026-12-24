@@ -98,7 +98,7 @@ function neighbours(g,food){
 test('two peoples at one ground trade, get to know each other and match their young; a grudge drives one of them off',()=>{
  for(const [p,q] of [[0,1],[1,2]]){
   const g=world(),[a,b]=neighbours(g,[[p,{driedFish:20}],[q,{driedMeat:20}]]);g.tribe(p).hostile=g.tribe(q).hostile=false;for(const t of [p,q]){g.tribe(t).food=900;g.tribe(t).foodLots=undefined;for(let i=0;i<4;i++)home(g,t);}
-  const trust=societyRelation(g,p,q).trust;for(const [x,y] of [[p,q],[q,p]])nudgeSocietyRelation(g,x,y,{trust:.3,grievance:-1});const men=()=>[p,q].map(t=>g.state.units.filter(u=>u.team===t&&u.hp>0).length),before=men();
+  const trust=societyRelation(g,p,q).trust;for(const [x,y] of [[p,q],[q,p]])nudgeSocietyRelation(g,x,y,{trust:.2,grievance:-1});const men=()=>[p,q].map(t=>g.state.units.filter(u=>u.team===t&&u.hp>0).length),before=men();
   assert.equal(meet(g,a,b),'friends');assert.ok(a.dried.driedMeat>0&&b.dried.driedFish>0);assert.equal(a.dried.driedFish+b.dried.driedFish,20);assert.ok(societyRelation(g,p,q).trust>trust);assert.ok(societyRelation(g,p,q).known);
   const after=men();assert.equal(after[0]+after[1],before[0]+before[1]);assert.notDeepEqual(after,before,'somebody married in');assert.equal(meet(g,a,b),null,'once a year');
   g.state.time+=Y;nudgeSocietyRelation(g,p,q,{grievance:1});assert.equal(meet(g,a,b),'quarrel');assert.equal(g.state.foragers.camps.length,1);
@@ -127,4 +127,8 @@ test('ground a people comes back to becomes theirs; strangers there are resented
  const was=societyRelation(g,1,2).grievance;tickMeetings(g);const now=societyRelation(g,1,2).grievance;assert.ok(now>was);
  camp.with=[];nudgeSocietyRelation(g,1,2,{trust:.9});g.state.time+=10;tickMeetings(g);assert.equal(societyRelation(g,1,2).grievance,now,'a friend is a guest');
  g.state.time+=Y*4;assert.equal(keeperOf(g,q,q.kind),undefined);const s=(d=>d.state??d)(decodeGame(encodeGame(g)));assert.ok(s.foragers.kept.some(k=>k.team===1&&k.years===GROUNDS.own));
+});
+test('with trust and full racks two camps feast: it costs both food and brings them closer',()=>{
+ const g=world(),[a,b]=neighbours(g,[[1,{driedFish:40}],[2,{driedFish:40}]]);g.tribe(1).hostile=g.tribe(2).hostile=false;for(const t of [1,2])g.tribe(t).food=900;for(const [x,y] of [[1,2],[2,1]])nudgeSocietyRelation(g,x,y,{trust:.5,grievance:-1});
+ const was=societyRelation(g,1,2).trust;assert.equal(meet(g,a,b),'friends');assert.ok(Math.abs(a.dried.driedFish-32)<1e-6&&Math.abs(b.dried.driedFish-32)<1e-6);assert.ok(societyRelation(g,1,2).trust>=was+.15);
 });
