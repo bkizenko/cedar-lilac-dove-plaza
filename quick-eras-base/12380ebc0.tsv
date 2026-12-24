@@ -1,0 +1,82 @@
+typecheck	ok
+iron-batch-orders.test.mjs	ok	# pass 4
+late2-industry.test.mjs	FAILED
+late2-industry.test.mjs	not ok 1 - default worlds: brickworks, colliery and bricks do not exist; default digest is unchanged; SAVE_VERSION stays 17
+late2-industry.test.mjs	  ---
+late2-industry.test.mjs	  duration_ms: 2967.505557
+late2-industry.test.mjs	  type: 'test'
+late2-industry.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/late2-industry.test.mjs:36:1'
+late2-industry.test.mjs	  failureType: 'testCodeFailure'
+late2-industry.test.mjs	  error: |-
+late2-industry.test.mjs	    default world bit-identical to origin/main
+late2-industry.test.mjs	    + actual - expected
+late2-industry.test.mjs	    
+late2-industry.test.mjs	    + '3b99c1544049c5fb'
+late2-industry.test.mjs	    - '824abd608d1931e7'
+late2-industry.test.mjs	    
+late2-industry.test.mjs	  code: 'ERR_ASSERTION'
+late2-industry.test.mjs	  name: 'AssertionError'
+ladder-e-industrial.test.mjs	FAILED
+ladder-e-industrial.test.mjs	not ok 2 - default worlds: no ladder E state, no coal, Renaissance is final, tables index 0-5 unchanged, nothing new offered
+ladder-e-industrial.test.mjs	  ---
+ladder-e-industrial.test.mjs	  duration_ms: 3138.322575
+ladder-e-industrial.test.mjs	  type: 'test'
+ladder-e-industrial.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/ladder-e-industrial.test.mjs:41:1'
+ladder-e-industrial.test.mjs	  failureType: 'testCodeFailure'
+ladder-e-industrial.test.mjs	  error: |-
+ladder-e-industrial.test.mjs	    Expected values to be strictly deep-equal:
+ladder-e-industrial.test.mjs	    + actual - expected
+ladder-e-industrial.test.mjs	    ... Skipped lines
+ladder-e-industrial.test.mjs	    
+ladder-e-industrial.test.mjs	      [
+ladder-e-industrial.test.mjs	        {
+ladder-e-industrial.test.mjs	          amount: 118,
+ladder-e-industrial.test.mjs	          id: 376,
+ladder-e-industrial.test.mjs	--
+ladder-e-industrial.test.mjs	not ok 3 - coal seams: deterministic, on dry ground away from the start, unique ids, A to D sites unmoved, save round trip
+ladder-e-industrial.test.mjs	  ---
+ladder-e-industrial.test.mjs	  duration_ms: 1630.556716
+ladder-e-industrial.test.mjs	  type: 'test'
+ladder-e-industrial.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/ladder-e-industrial.test.mjs:60:1'
+ladder-e-industrial.test.mjs	  failureType: 'testCodeFailure'
+ladder-e-industrial.test.mjs	  error: |-
+ladder-e-industrial.test.mjs	    A to D untouched
+ladder-e-industrial.test.mjs	    + actual - expected
+ladder-e-industrial.test.mjs	    ... Skipped lines
+ladder-e-industrial.test.mjs	    
+ladder-e-industrial.test.mjs	      [
+ladder-e-industrial.test.mjs	        {
+ladder-e-industrial.test.mjs	          amount: 118,
+ladder-e-industrial.test.mjs	          id: 376,
+ladder-e-industrial.test.mjs	--
+ladder-e-industrial.test.mjs	not ok 7 - method rows: practice-learned, parents exist, gates mapped, eraHint matches the legacy age, only in ladder E worlds
+ladder-e-industrial.test.mjs	  ---
+ladder-e-industrial.test.mjs	  duration_ms: 1026.801845
+ladder-e-industrial.test.mjs	  type: 'test'
+ladder-e-industrial.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/ladder-e-industrial.test.mjs:158:1'
+ladder-e-industrial.test.mjs	  failureType: 'testCodeFailure'
+ladder-e-industrial.test.mjs	  error: |-
+ladder-e-industrial.test.mjs	    the coking parent (charcoal clamps) is ancestral
+ladder-e-industrial.test.mjs	    
+ladder-e-industrial.test.mjs	    false !== true
+ladder-e-industrial.test.mjs	    
+ladder-e-industrial.test.mjs	  code: 'ERR_ASSERTION'
+ladder-e-industrial.test.mjs	  name: 'AssertionError'
+ladder-e-industrial.test.mjs	  expected: true
+ladder-e-industrial.test.mjs	  actual: false
+iron-metallurgy-chain.test.mjs	FAILED
+iron-metallurgy-chain.test.mjs	not ok 1 - native finite ore and actual charcoal become delivered bloom then usable iron, equipping a working and repaired owned tool
+iron-metallurgy-chain.test.mjs	  ---
+iron-metallurgy-chain.test.mjs	  duration_ms: 74145.744187
+iron-metallurgy-chain.test.mjs	  type: 'test'
+iron-metallurgy-chain.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/iron-metallurgy-chain.test.mjs:35:1'
+iron-metallurgy-chain.test.mjs	  failureType: 'testCodeFailure'
+iron-metallurgy-chain.test.mjs	  error: |-
+iron-metallurgy-chain.test.mjs	    all ten charcoal units came from actual paid timber
+iron-metallurgy-chain.test.mjs	    
+iron-metallurgy-chain.test.mjs	    60 !== 40
+iron-metallurgy-chain.test.mjs	    
+iron-metallurgy-chain.test.mjs	  code: 'ERR_ASSERTION'
+iron-metallurgy-chain.test.mjs	  name: 'AssertionError'
+iron-metallurgy-chain.test.mjs	  expected: 40
+iron-metallurgy-chain.test.mjs	  actual: 60
