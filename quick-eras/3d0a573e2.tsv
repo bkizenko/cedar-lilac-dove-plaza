@@ -1,0 +1,236 @@
+typecheck	ok
+civic-buildings.test.mjs	ok	# pass 14
+production-catalog-ui.test.mjs	FAILED
+production-catalog-ui.test.mjs	not ok 1 - in-game catalogue renders actual purpose, dependencies and explicit planned chains without mutating inventory or placing a site
+production-catalog-ui.test.mjs	  ---
+production-catalog-ui.test.mjs	  duration_ms: 4593.358991
+production-catalog-ui.test.mjs	  type: 'test'
+production-catalog-ui.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/production-catalog-ui.test.mjs:3:1'
+production-catalog-ui.test.mjs	  failureType: 'testCodeFailure'
+production-catalog-ui.test.mjs	  error: 'Charcoal kiln'
+production-catalog-ui.test.mjs	  code: 'ERR_ASSERTION'
+production-catalog-ui.test.mjs	  name: 'AssertionError'
+production-catalog-ui.test.mjs	  expected: true
+production-catalog-ui.test.mjs	  actual: false
+production-catalog-ui.test.mjs	  operator: '=='
+production-catalog-ui.test.mjs	  stack: |-
+production-catalog-ui.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/production-catalog-ui.test.mjs:3:709)
+production-catalog-ui.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+production-catalog.test.mjs	FAILED
+production-catalog.test.mjs	not ok 3 - twelve workplaces have distinct nonempty bounded geometry without fake ingredient meshes or permanent fire
+production-catalog.test.mjs	  ---
+production-catalog.test.mjs	  duration_ms: 68.611938
+production-catalog.test.mjs	  type: 'test'
+production-catalog.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/production-catalog.test.mjs:18:1'
+production-catalog.test.mjs	  failureType: 'testCodeFailure'
+production-catalog.test.mjs	  error: |-
+production-catalog.test.mjs	    Expected values to be strictly deep-equal:
+production-catalog.test.mjs	    + actual - expected
+production-catalog.test.mjs	    
+production-catalog.test.mjs	      [
+production-catalog.test.mjs	        'butcher',
+production-catalog.test.mjs	        'dryrack',
+production-catalog.test.mjs	        'fibreWorkshop',
+production-catalog.test.mjs	        'grindingStone',
+production-catalog.test.mjs	--
+production-catalog.test.mjs	not ok 4 - catalogue uses authoritative recipe costs and actual workplace/input blockers without paying a batch
+production-catalog.test.mjs	  ---
+production-catalog.test.mjs	  duration_ms: 4362.008512
+production-catalog.test.mjs	  type: 'test'
+production-catalog.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/production-catalog.test.mjs:23:1'
+production-catalog.test.mjs	  failureType: 'testCodeFailure'
+production-catalog.test.mjs	  error: |-
+production-catalog.test.mjs	    The input did not match the regular expression /1 logs/. Input:
+production-catalog.test.mjs	    
+production-catalog.test.mjs	    '4 raw meat · 1 fuel'
+production-catalog.test.mjs	    
+production-catalog.test.mjs	  code: 'ERR_ASSERTION'
+production-catalog.test.mjs	  name: 'AssertionError'
+production-catalog.test.mjs	  expected:
+production-catalog.test.mjs	  actual: '4 raw meat · 1 fuel'
+production-practice.test.mjs	FAILED
+production-practice.test.mjs	not ok 1 - actual repeated useful work establishes exact-method skill; a second adult walks, observes, saves and learns only after delivered output
+production-practice.test.mjs	  ---
+production-practice.test.mjs	  duration_ms: 21974.768088
+production-practice.test.mjs	  type: 'test'
+production-practice.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/production-practice.test.mjs:14:1'
+production-practice.test.mjs	  failureType: 'testCodeFailure'
+production-practice.test.mjs	  error: |-
+production-practice.test.mjs	    Finish current work; the original paid batch must still be active
+production-practice.test.mjs	    
+production-practice.test.mjs	    false !== true
+production-practice.test.mjs	    
+production-practice.test.mjs	  code: 'ERR_ASSERTION'
+production-practice.test.mjs	  name: 'AssertionError'
+production-practice.test.mjs	  expected: true
+production-practice.test.mjs	  actual: false
+production-practice.test.mjs	--
+production-practice.test.mjs	not ok 4 - a different actual pickup carrier gains no maker practice for someone else’s passive drying work
+production-practice.test.mjs	  ---
+production-practice.test.mjs	  duration_ms: 5772.589424
+production-practice.test.mjs	  type: 'test'
+production-practice.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/production-practice.test.mjs:32:1'
+production-practice.test.mjs	  failureType: 'testCodeFailure'
+production-practice.test.mjs	  error: |-
+production-practice.test.mjs	    All workplace slots contain paid work; resume or finish those batches first
+production-practice.test.mjs	    
+production-practice.test.mjs	    false !== true
+production-practice.test.mjs	    
+production-practice.test.mjs	  code: 'ERR_ASSERTION'
+production-practice.test.mjs	  name: 'AssertionError'
+production-practice.test.mjs	  expected: true
+production-practice.test.mjs	  actual: false
+eras-writing.test.mjs	FAILED
+eras-writing.test.mjs	not ok 7 - a rival: scribes keep true counts for a while; it gives room to build and is resented
+eras-writing.test.mjs	  ---
+eras-writing.test.mjs	  duration_ms: 3549.012303
+eras-writing.test.mjs	  type: 'test'
+eras-writing.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/eras-writing.test.mjs:25:1'
+eras-writing.test.mjs	  failureType: 'testCodeFailure'
+eras-writing.test.mjs	  error: |-
+eras-writing.test.mjs	    Expected values to be strictly equal:
+eras-writing.test.mjs	    
+eras-writing.test.mjs	    186 !== 184
+eras-writing.test.mjs	    
+eras-writing.test.mjs	  code: 'ERR_ASSERTION'
+eras-writing.test.mjs	  name: 'AssertionError'
+eras-writing.test.mjs	  expected: 184
+eras-writing.test.mjs	  actual: 186
+realm-autopilot.test.mjs	FAILED
+realm-autopilot.test.mjs	not ok 2 - every finished hall is provisioned once with a policy and three orders
+realm-autopilot.test.mjs	  ---
+realm-autopilot.test.mjs	  duration_ms: 3616.67017
+realm-autopilot.test.mjs	  type: 'test'
+realm-autopilot.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/realm-autopilot.test.mjs:23:1'
+realm-autopilot.test.mjs	  failureType: 'testCodeFailure'
+realm-autopilot.test.mjs	  error: |-
+realm-autopilot.test.mjs	    Expected values to be strictly deep-equal:
+realm-autopilot.test.mjs	    + actual - expected
+realm-autopilot.test.mjs	    
+realm-autopilot.test.mjs	      [
+realm-autopilot.test.mjs	        'alert',
+realm-autopilot.test.mjs	    +   'alert',
+realm-autopilot.test.mjs	        'build',
+realm-autopilot.test.mjs	    -   'setFocus'
+settlements-project.test.mjs	ok	# pass 6
+realm-core.test.mjs	ok	# pass 6
+settlements-terms.test.mjs	ok	# pass 8
+eras-iron.test.mjs	ok	# pass 10
+settlements-stages.test.mjs	FAILED
+settlements-stages.test.mjs	not ok 1 - stageFor is exactly stageStep on pressure 1 - allegiance/100
+settlements-stages.test.mjs	  ---
+settlements-stages.test.mjs	  duration_ms: 2.534442
+settlements-stages.test.mjs	  type: 'test'
+settlements-stages.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-stages.test.mjs:7:1'
+settlements-stages.test.mjs	  failureType: 'testCodeFailure'
+settlements-stages.test.mjs	  error: |-
+settlements-stages.test.mjs	    loyal 47.5
+settlements-stages.test.mjs	    
+settlements-stages.test.mjs	    'loyal' !== 'restive'
+settlements-stages.test.mjs	    
+settlements-stages.test.mjs	  code: 'ERR_ASSERTION'
+settlements-stages.test.mjs	  name: 'AssertionError'
+settlements-stages.test.mjs	  expected: 'restive'
+settlements-stages.test.mjs	  actual: 'loyal'
+settlements-stages.test.mjs	--
+settlements-stages.test.mjs	not ok 4 - hysteresis: Allegiance must recover past the stage threshold plus the down margin to step back
+settlements-stages.test.mjs	  ---
+settlements-stages.test.mjs	  duration_ms: 0.450513
+settlements-stages.test.mjs	  type: 'test'
+settlements-stages.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-stages.test.mjs:25:1'
+settlements-stages.test.mjs	  failureType: 'testCodeFailure'
+settlements-stages.test.mjs	  error: |-
+settlements-stages.test.mjs	    Expected values to be strictly equal:
+settlements-stages.test.mjs	    
+settlements-stages.test.mjs	    'loyal' !== 'restive'
+settlements-stages.test.mjs	    
+settlements-stages.test.mjs	  code: 'ERR_ASSERTION'
+settlements-stages.test.mjs	  name: 'AssertionError'
+settlements-stages.test.mjs	  expected: 'restive'
+settlements-stages.test.mjs	  actual: 'loyal'
+farm-depth.test.mjs	FAILED
+farm-depth.test.mjs	not ok 1 - default games: no state, hooks no-ops, option off, seeded hash bit-identical to a world without the package
+farm-depth.test.mjs	  ---
+farm-depth.test.mjs	  duration_ms: 16308.291937
+farm-depth.test.mjs	  type: 'test'
+farm-depth.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/farm-depth.test.mjs:30:1'
+farm-depth.test.mjs	  failureType: 'testCodeFailure'
+farm-depth.test.mjs	  error: |-
+farm-depth.test.mjs	    Expected values to be strictly equal:
+farm-depth.test.mjs	    + actual - expected
+farm-depth.test.mjs	    
+farm-depth.test.mjs	    + '0f427cbc09aad364869c7b626f6b7422257baf9088e6b542811e28490cfe9e60'
+farm-depth.test.mjs	    - 'd0c25775aefc4491825c0da934daeab6cc31bfa000482a09aa2519b407489a27'
+farm-depth.test.mjs	    
+farm-depth.test.mjs	  code: 'ERR_ASSERTION'
+farm-depth.test.mjs	  name: 'AssertionError'
+settlements-founding-card.test.mjs	ok	# pass 5
+society-civic-wiring.test.mjs	ok	# pass 4
+settlements-player-secession.test.mjs	FAILED
+settlements-player-secession.test.mjs	not ok 6 - hallFounded: a finished player hall gets a record; with no capital it becomes the capital
+settlements-player-secession.test.mjs	  ---
+settlements-player-secession.test.mjs	  duration_ms: 2032.821429
+settlements-player-secession.test.mjs	  type: 'test'
+settlements-player-secession.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-player-secession.test.mjs:43:1'
+settlements-player-secession.test.mjs	  failureType: 'testCodeFailure'
+settlements-player-secession.test.mjs	  error: |-
+settlements-player-secession.test.mjs	    Expected values to be strictly equal:
+settlements-player-secession.test.mjs	    
+settlements-player-secession.test.mjs	    'town' !== 'colony'
+settlements-player-secession.test.mjs	    
+settlements-player-secession.test.mjs	  code: 'ERR_ASSERTION'
+settlements-player-secession.test.mjs	  name: 'AssertionError'
+settlements-player-secession.test.mjs	  expected: 'colony'
+settlements-player-secession.test.mjs	  actual: 'town'
+methods-gates-wired.test.mjs	FAILED
+methods-gates-wired.test.mjs	not ok 5 - absent state.methods: every age rule and its wording unchanged
+methods-gates-wired.test.mjs	  ---
+methods-gates-wired.test.mjs	  duration_ms: 3423.594077
+methods-gates-wired.test.mjs	  type: 'test'
+methods-gates-wired.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/methods-gates-wired.test.mjs:67:1'
+methods-gates-wired.test.mjs	  failureType: 'testCodeFailure'
+methods-gates-wired.test.mjs	  error: |-
+methods-gates-wired.test.mjs	    inkhouse
+methods-gates-wired.test.mjs	    + actual - expected
+methods-gates-wired.test.mjs	    
+methods-gates-wired.test.mjs	    + 'This world has no oak gall sources'
+methods-gates-wired.test.mjs	    - 'Requires Renaissance Age'
+methods-gates-wired.test.mjs	    
+methods-gates-wired.test.mjs	  code: 'ERR_ASSERTION'
+methods-gates-wired.test.mjs	  name: 'AssertionError'
+methods-core.test.mjs	FAILED
+methods-core.test.mjs	not ok 1 - method table: no cycles, every legacy age gate mapped, eraHint equals the old minimum age
+methods-core.test.mjs	  ---
+methods-core.test.mjs	  duration_ms: 4.796479
+methods-core.test.mjs	  type: 'test'
+methods-core.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/methods-core.test.mjs:22:1'
+methods-core.test.mjs	  failureType: 'testCodeFailure'
+methods-core.test.mjs	  error: 'gate building:aqueduct has a method'
+methods-core.test.mjs	  code: 'ERR_ASSERTION'
+methods-core.test.mjs	  name: 'AssertionError'
+methods-core.test.mjs	  expected: true
+methods-core.test.mjs	  operator: '=='
+methods-core.test.mjs	  stack: |-
+methods-core.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/methods-core.test.mjs:31:68)
+methods-core.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+methods-core.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+station-catalogue.test.mjs	FAILED
+station-catalogue.test.mjs	not ok 4 - audited statuses and groups do not count an unrelated predecessor as an implemented station
+station-catalogue.test.mjs	  ---
+station-catalogue.test.mjs	  duration_ms: 1.417966
+station-catalogue.test.mjs	  type: 'test'
+station-catalogue.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/station-catalogue.test.mjs:8:1'
+station-catalogue.test.mjs	  failureType: 'testCodeFailure'
+station-catalogue.test.mjs	  error: 'Rainwater catchment / cistern'
+station-catalogue.test.mjs	  code: 'ERR_ASSERTION'
+station-catalogue.test.mjs	  name: 'AssertionError'
+station-catalogue.test.mjs	  expected: true
+station-catalogue.test.mjs	  actual: false
+station-catalogue.test.mjs	  operator: '=='
+station-catalogue.test.mjs	  stack: |-
+station-catalogue.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/station-catalogue.test.mjs:8:833)
+station-catalogue.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+managed-woodland.test.mjs	ok	# pass 5
+rulers-tribute-lapse.test.mjs	ok	# pass 2
+age-medieval-buildings.test.mjs	ok	# pass 12
+society-civic-live.test.mjs	ok	# pass 6
