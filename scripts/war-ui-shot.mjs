@@ -1,6 +1,6 @@
 /** Pictures of the war screens at 1280x720 from a staged field. Start the local page first:
  *   npx vite --config vite.local.config.mjs --port 8171 --host 127.0.0.1
- *   node scripts/war-ui-shot.mjs <out dir> [fight|panel|sure|choose|surrender|beaten|taken|sign]... */
+ *   node scripts/war-ui-shot.mjs <out dir> [fight|drill|panel|sure|choose|surrender|beaten|taken|sign]... */
 import {chromium} from 'playwright';
 import {mkdirSync} from 'node:fs';
 const [dir='.play/war-ui',...want]=process.argv.slice(2),names=want.length?want:['panel','sure','choose','surrender','beaten','taken','sign','camp','raid','hens'];mkdirSync(dir,{recursive:true});
@@ -29,10 +29,12 @@ for(const name of names){
    for(let i=0;i<400;i++){g.vision.fill(2);s.encounter=undefined;s.raidT=1e9;s.weather='clear';s.forces.wet=0;g.step(.2);if(s.fires.burning.length>=2||band.filter(u=>u.workReason==='Setting the roof alight').length>=1&&i>60&&s.fires.burning.length)break;}
    console.log('fires',s.fires.burning.length,band.map(u=>u.workReason+Math.round(u.x)+','+Math.round(u.z)).join(' / '));s.paused=true;window.__at=s.buildings.find(b=>b.id===s.fires.burning[0]?.bid)??s.buildings[0];}
   if(name==='hens'){g.state.units=[];g.state.time=4030;const h=g.makeBld('henhouse',30,28,0);h.build=1;h.hp=h.maxHp;h.hen={hens:9,eggs:6,grow:0,fed:1,cull:0,night:-1};g.state.buildings.push(h);for(let i=0;i<3;i++){const u=g.spawnUnit('worker',24+i*2,22,0);u.order='hold';u.y=4;}window.__camp=h;}
+  if(name==='drill'){g.state.units=[];g.state.time=700;while(!g.isNight())g.state.time+=5;while(g.isNight())g.state.time+=2;const b=g.makeBld('trainingGround',28,30,0);b.build=1;b.hp=b.maxHp;g.state.buildings.push(b);g.rebuildWalk();g.tribe(0).food=5000;const a=army(0,16,20);g.clearSelect();for(const u of a)g.selectEntity(u,true);
+   e.soldierOrder('drill');g.state.paused=false;for(let i=0;i<232;i++){g.vision.fill(2);g.step(.2);}g.state.paused=true;console.log('band',a.map(u=>u.workReason+' '+(u.discipline??0).toFixed(2)).join(' / '));window.__camp=b;}
   if(name!=='choose')e.townAttack=null;
-  g.clearSelect();if(name==='fight')for(const u of g.state.units)if(u.team===0)g.selectEntity(u,true);if(name==='camp'||name==='hens')g.selectEntity(window.__camp,false);if(['panel','sure','choose','fight'].includes(name))for(const u of ours)g.selectEntity(u,true);
+  g.clearSelect();if(name==='fight'||name==='drill')for(const u of g.state.units)if(u.team===0)g.selectEntity(u,true);if(name==='camp'||name==='hens')g.selectEntity(window.__camp,false);if(['panel','sure','choose','fight'].includes(name))for(const u of ours)g.selectEntity(u,true);
   if(name==='choose'){const hall=g.state.buildings.find(b=>b.team===2&&b.type==='townhall');e.townAttack={hallId:hall.id,town:g.tribe(2).name,unitIds:ours.map(u=>u.id)};}
-  void theirs;v.rebuild(g);v.look.set(name==='raid'?window.__at.x:28,4,name==='raid'?window.__at.z:30);v.dist=name==='camp'?34:name==='hens'?17:name==='raid'?42:70;v.pitch=.8;v.yaw=0;v.updateCamera(0);e.pushHud();
+  void theirs;v.rebuild(g);v.look.set(name==='raid'?window.__at.x:28,4,name==='raid'?window.__at.z:30);v.dist=name==='camp'||name==='drill'?34:name==='hens'?17:name==='raid'?42:70;v.pitch=.8;v.yaw=0;v.updateCamera(0);e.pushHud();
  },name);
  await page.waitForTimeout(2500);
  if(name==='taken'){await page.evaluate(()=>{const g=window.__engine.game;g.state.paused=false;g.state.units=g.state.units.filter(u=>u.team!==2);for(let i=0;i<8;i++)g.step(.2);});await page.evaluate(()=>{const g=window.__engine.game;for(const b of g.state.buildings)if(b.team===2)b.team=0;for(let i=0;i<8;i++)g.step(.2);window.__engine.pushHud();});await page.waitForTimeout(5000);}

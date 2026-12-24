@@ -15,6 +15,7 @@
  *    or when the player orders it (selection panel, the Forces card, or a click on the burning building).
  * Deterministic (no Math.random), every list capped, optional saved fields (chains, soak) validated by sanitizeStrategy.
  */
+import {urge} from '../running';
 import type {Game} from '../sim';
 import type {Building,Unit} from '../types';
 import {BUILDINGS} from '../constants';
@@ -159,6 +160,7 @@ export function orderWaterChain(g:Game,team:number,bid:number,unitIds?:readonly 
  for(const u of add)have.add(u.id);ch.crew=[...have];
  if(!ch.crew.length){chains.splice(chains.indexOf(ch),1);return{ok:false,reason:'Nobody is free to carry water',crew:0,source:src};}
  station(g,ch,b);
+ if(ordered)for(const id of ch.crew){const u=g.state.units.find(x=>x.id===id);if(u&&u.hp>0)urge(g,u);} // each press of the button puts a spring in their step
  const short=need-ch.crew.length;
  return{ok:true,reason:short>0?`Water chain from ${sourceWord(src)}: ${ch.crew.length} of ${need} people (${short} more would complete it)`:`Water chain from ${sourceWord(src)}: ${ch.crew.length} people`,crew:ch.crew.length,source:src};
 }

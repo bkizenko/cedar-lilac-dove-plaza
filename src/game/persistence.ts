@@ -707,7 +707,7 @@ function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[
     if(t.cultivated!==undefined&&(!Array.isArray(t.cultivated)||t.cultivated.length>3||new Set(t.cultivated).size!==t.cultivated.length||t.cultivated.some((k:unknown)=>!CROPS.includes(k as any))))fail("t.cultivated!==undefined&&(!Array.isArray(t.cultivated)||t.cultivated.length>3||…");
     const inheritedActors=new Set((t.inheritedCropTrials||[]).flatMap((q:any)=>q.actorIds||[]));
     if(s.units.filter((u:any)=>u.team===i&&u.hp>0&&u.studyCrop&&!inheritedActors.has(u.id)).length>CROP_TRIAL_RULES.maximumPeople)fail("s.units.filter((u:any)=>u.team===i&&u.hp>0&&u.studyCrop&&!inheritedActors.has(u.…");
-    if(t.cropTrial!==undefined){const p=t.cropTrial;if(!obj(p)||!CROPS.includes(p.kind)||!num(p.progress)||!num(p.duration)||p.duration<30||p.duration>360||p.progress<0||p.progress>p.duration||p.anchor!==undefined&&!validCropTrialAnchor(s,p.anchor))fail("!obj(p)||!CROPS.includes(p.kind)||!num(p.progress)||!num(p.duration)||p.duration…");}
+    if(t.cropTrial!==undefined){const p=t.cropTrial;if(!obj(p)||!CROPS.includes(p.kind)||!num(p.progress)||!num(p.duration)||p.duration<10||p.duration>360||p.progress<0||p.progress>p.duration||p.anchor!==undefined&&!validCropTrialAnchor(s,p.anchor))fail("!obj(p)||!CROPS.includes(p.kind)||!num(p.progress)||!num(p.duration)||p.duration…");}
     if(rivalTeam(i)&&["Dunmere","Saltborn","Greyhaven","Mossfall","Redcliff","Ashfen","Harrow","Kest"].includes(t.name)) {
       t.name=prehistoricName(s.seed,i*977);t.short=t.name;
     }
@@ -1166,11 +1166,14 @@ function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[
     if (u.target && (!("kind" in u.target) || !["unit", "building"].includes(u.target.kind)))
       fail("u.target && (!(kind in u.target) || ![unit, building].includes(u.target.ki…");
   }
+  // Bows and guns made before they were given their real reach.
+  for (const u of s.units) if(u.range>=8&&(UNITS as Record<string,{range:number}>)[u.type]?.range>u.range)u.range=(UNITS as Record<string,{range:number}>)[u.type].range;
   for (const p of s.projectiles) {
     if (!obj(p)) fail("!obj(p)");
     numbers(p, ["x", "y", "z", "tx", "ty", "tz", "speed", "life", "dmg", "team"]);
     if(p.attackerId!==undefined&&(!Number.isSafeInteger(p.attackerId)||p.attackerId<1||p.attackerId>=s.nextId))fail("p.attackerId!==undefined&&(!Number.isSafeInteger(p.attackerId)||p.attackerId<1||…");
     if(p.conflictIntent!==undefined&&!['loot','capture','occupy','dominate'].includes(p.conflictIntent))fail("p.conflictIntent!==undefined&&!['loot','capture','occupy','dominate'].includes(p…");
+    if(p.stray!==undefined&&p.stray!==true)fail("p.stray!==undefined&&p.stray!==true");
     if(p.wildlifeTargetId!==undefined&&(!Number.isSafeInteger(p.wildlifeTargetId)||p.wildlifeTargetId<1||p.wildlifeTargetId>=s.nextId||!['stone','bow'].includes(p.huntingWeapon)||p.target!==null||p.conflictIntent!==undefined||p.attackerId===undefined||p.speed!==HUNTING_WEAPONS[p.huntingWeapon as 'bow'|'stone'].speed||p.dmg!==HUNTING_WEAPONS[p.huntingWeapon as 'bow'|'stone'].damage))fail("p.wildlifeTargetId!==undefined&&(!Number.isSafeInteger(p.wildlifeTargetId)||p.wi…");
     if(p.wildlifeTargetId!==undefined){const v=p.huntingVelocity;if(!obj(v)||![v.x,v.y,v.z].every(num)||Math.abs(Math.hypot(v.x,v.y,v.z)-p.speed)>.001||p.life<0||p.life>HUNTING_FLIGHT_RULES.maxFlightSeconds)fail("!obj(v)||![v.x,v.y,v.z].every(num)||Math.abs(Math.hypot(v.x,v.y,v.z)-p.speed)>.0…");}
     if((p.huntingWeapon!==undefined||p.huntingVelocity!==undefined)&&p.wildlifeTargetId===undefined)fail("(p.huntingWeapon!==undefined||p.huntingVelocity!==undefined)&&p.wildlifeTargetId…");

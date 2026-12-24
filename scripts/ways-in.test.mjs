@@ -1,6 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {arenaField} from '../src/game/combatArena.ts';import {UNITS} from '../src/game/constants.ts';
 import {breachSeconds,waysTo,wallBite} from '../src/game/approach.ts';import {launchFrontierRaid,raidingClan} from '../src/game/frontierRaids.ts';
+import {enableCombatDoctrine} from '../src/game/combatDoctrine.ts';import {applyEngineCommand} from '../src/game/engineDispatch.ts';import {inPassage} from '../src/game/passages.ts';
 import {SIEGE_RAM_RULES} from '../src/game/siegeRam.ts';import {tickGates} from '../src/game/fortifications.ts';import {step} from './combat-orders.mjs';
 const soldier=(type,o={})=>({kind:'unit',type,range:UNITS[type].range,dmg:UNITS[type].dmg,rof:UNITS[type].rof,militia:true,...o});
 const many=(n,u)=>Array.from({length:n},()=>u),axeman={...soldier('worker'),militia:false,range:UNITS.worker.range,dmg:9,workTools:{axe:{id:'stoneAxe',left:900}}};
@@ -41,4 +42,22 @@ test('gates stand open in peace and shut before a running raider is there',()=>{
  const {g}=town(),gate=g.makeBld('gate',-36,0,0);g.state.buildings=g.state.buildings.filter(b=>!(b.x===-36&&b.z===0));gate.build=1;gate.hp=gate.maxHp;g.state.buildings.push(gate);g.rebuildWalk();
  tickGates(g);assert.ok(gate.gateOpen);g.tribe(3).hostile=true;const e=g.spawnUnit('spearman',-70,0,3);e.militia=true;e.y=4;e.order='attackmove';e.tx=0;e.tz=0;e.attackDestination={x:0,z:0};
  let shutAt=null;for(let k=0;k<200&&shutAt===null;k++){step(g,k);tickGates(g);if(!gate.gateOpen)shutAt=Math.hypot(e.x+36,e.z);}assert.ok(shutAt>12,`shut with the raider ${shutAt} m away`);
+});
+test('told to guard, some take the tower and stand inside the gates, and the rest hold the ground',()=>{
+ const {g}=town(),s=g.state,put=(type,x,z)=>{const b=g.makeBld(type,x,z,0);s.buildings=s.buildings.filter(o=>!(o.x===x&&o.z===z));b.build=1;b.hp=b.maxHp;s.buildings.push(b);return b;};
+ const gates=[put('gate',-36,0),put('gate',0,-36)],tower=put('watchtower',-20,14);g.rebuildWalk();tickGates(g);enableCombatDoctrine(g,{guardDuty:true});
+ const men=Array.from({length:12},(_,i)=>{const u=g.spawnUnit(i<3?'archer':'spearman',-18+i%4*2,-8+Math.floor(i/4)*2,0);u.militia=true;u.y=4;u.order='hold';delete u.maturesAt;return u;});
+ const r=applyEngineCommand(g,{kind:'soldier-life',unitIds:men.map(u=>u.id),order:'guard'});assert.equal(r.accepted,true,r.reason);
+ const d=s.guardDuties;assert.equal(d.length,12);const crew=d.filter(q=>q.kind==='tower'&&q.buildingId===tower.id);assert.equal(crew.length,1);assert.equal(men.find(u=>u.id===crew[0].unitId).type,'archer');
+ for(const b of gates){const at=d.filter(q=>q.kind==='post'&&Math.hypot(q.x-b.x,q.z-b.z)<7);assert.equal(at.length,2,'two at each gate');for(const q of at){assert.ok(Math.abs(q.x)<36&&Math.abs(q.z)<36,'inside');assert.ok(!inPassage(g,q.x,q.z),'not in the way');}}
+ assert.ok(d.filter(q=>q.kind==='post'&&gates.every(b=>Math.hypot(q.x-b.x,q.z-b.z)>7)).length>=6,'the rest stay');
+});
+test('spears before a closed stone wall see it is no use and go home; before stakes they stay at it',()=>{
+ const run=type=>{const {g,hall}=town(),s=g.state;if(type==='palisade'){s.buildings=s.buildings.map(b=>b.type==='stonewall'?Object.assign(g.makeBld('palisade',b.x,b.z,0),{build:1}):b);for(const b of s.buildings)b.hp=b.maxHp;}
+  const home=g.makeBld('townhall',95,60,2);home.build=1;home.hp=home.maxHp;s.buildings.push(home);g.rebuildWalk();g.tribe(2).alive=true;g.tribe(2).hostile=true;g.makeHostile(2);
+  const band=Array.from({length:8},(_,i)=>{const u=g.spawnUnit('spearman',44+i%4*2,-3+Math.floor(i/4)*3,2);u.militia=true;u.y=4;u.pillage=0;u.target=hall;u.order='attack';u.attackDestination={x:0,z:0};delete u.maturesAt;return u;});
+  let atWall=0,left=0;for(let k=0;k<900&&!left;k++){step(g,k);if(band.some(u=>u.target?.type===type))atWall=k;if(band.filter(u=>u.withdraw).length>=6)left=k;}
+  return{atWall,left,why:band[0].workReason,broke:s.buildings.some(b=>b.type===type&&b.hp<=0)};};
+ const stone=run('stonewall');assert.ok(stone.atWall>0&&stone.left>0,JSON.stringify(stone));
+ const wood=run('palisade');assert.ok(wood.atWall>0&&!wood.left||wood.broke,JSON.stringify(wood));
 });

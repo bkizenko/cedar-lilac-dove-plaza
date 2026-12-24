@@ -23,21 +23,21 @@ export function raiderOccupationAI(g:Game,u:Unit,dt:number){
  let c=controls.find(c=>c.controllerTeam===3&&active(c)&&c.guardIds.includes(u.id));
  if(!c){
   const goal={x:r.goalX,z:r.goalZ};
-  const hall=g.state.buildings.filter(b=>b.type==='townhall'&&b.team===0&&g.finished(b)&&dist(b,u)<=RAIDER_OCCUPATION.localSight&&dist(b,goal)<=75)
+  const hall=g.state.buildings.filter(b=>b.type==='townhall'&&b.team===(r.team??0)&&g.finished(b)&&dist(b,u)<=RAIDER_OCCUPATION.localSight&&dist(b,goal)<=75)
     .sort((a,b)=>dist(a,goal)-dist(b,goal))[0];
   if(!hall){u.target=null;u.order='move';u.tx=r.goalX;u.tz=r.goalZ;u.workReason='Looking for the village hall';g.steer(u,dt);return true;}
-  const party=g.state.units.filter(v=>v.team===3&&v.frontierArrival&&v.seaRaid?.phase==='raid'&&v.conflictIntent==='occupy'&&armed(g,v));
+  const party=g.state.units.filter(v=>v.team===3&&v.frontierArrival&&v.seaRaid?.phase==='raid'&&v.conflictIntent==='occupy'&&v.raiderBand===u.raiderBand&&armed(g,v));
   if(party.length<RAIDER_OCCUPATION.minimumGuards){u.conflictIntent=undefined;r.phase='retreat';return true;}
   if(controls.length>=1024){u.conflictIntent=undefined;r.phase='retreat';return true;}
   const sites=g.connectedCamp(hall).filter(b=>b.hp>0&&dist(b,hall)<=CONFLICT_RULES.settlementScopeMeters&&
-    (b.type!=='townhall'||b.id===hall.id)).filter(b=>!g.state.buildings.some(h=>h.type==='townhall'&&h.team===0&&h.id!==hall.id&&h.hp>0&&dist(h,b)<dist(hall,b))).map(b=>b.id).slice(0,256);
+    (b.type!=='townhall'||b.id===hall.id)).filter(b=>!g.state.buildings.some(h=>h.type==='townhall'&&h.team===hall.team&&h.id!==hall.id&&h.hp>0&&dist(h,b)<dist(hall,b))).map(b=>b.id).slice(0,256);
   if(!sites.includes(hall.id))sites.unshift(hall.id);
-  c={id:g.id(),hallId:hall.id,formerTeam:0,controllerTeam:3,buildingIds:sites,residentIds:[],guardIds:party.map(v=>v.id),phase:'approaching',holdSeconds:0,createdAt:g.state.time};
+  c={id:g.id(),hallId:hall.id,formerTeam:hall.team,controllerTeam:3,buildingIds:sites,residentIds:[],guardIds:party.map(v=>v.id),phase:'approaching',holdSeconds:0,createdAt:g.state.time};
   controls.push(c);
   recordConflict(g,'context_order',3,1,{targetId:hall.id,reason:'Raider warband seeks settlement conquest'});
-  g.banner('Raiders are trying to capture your village hall. Drive them out!',10);g.onSfx?.('horn');
+  if(hall.team===0){g.banner('Raiders are trying to capture your village hall. Drive them out!',10);g.onSfx?.('horn');}
  }
- const hall=g.state.buildings.find(b=>b.id===c!.hallId&&b.team===0&&g.finished(b));
+ const hall=g.state.buildings.find(b=>b.id===c!.hallId&&b.team===c!.formerTeam&&g.finished(b));
  if(!hall){u.conflictIntent=undefined;r.phase='retreat';return true;}
  const spot=g.interactionSpot(u,hall);
  if(!spot){const barrier=g.state.buildings.filter(b=>b.hp>0&&g.isFoe(3,b.team)&&['palisade','stonewall','gate','watchtower','keep'].includes(b.type)&&dist(b,u)<30).find(b=>!!g.interactionSpot(u,b));if(barrier){u.target=barrier;u.order='attack';g.combatAI(u,dt);return true;}u.order='hold';u.workReason='Hall entrance is blocked';return true;}
@@ -70,15 +70,15 @@ export function tickRaiderOccupations(g:Game){
   // imperial stores remain with the player. Present fighters form a garrison.
   for(const u of plan.state.units){
    if(!present.some(p=>p.id===u.id))continue;
-   delete u.frontierArrival;delete u.seaRaid;delete u.seaRaidReturn;delete u.haulage;delete u.hullRecovery;
+   delete u.frontierArrival;delete u.seaRaid;delete u.raiderBand;delete u.seaRaidReturn;delete u.haulage;delete u.hullRecovery;
    u.homeHall=hall.id;u.conflictIntent='occupy';u.order='hold';u.target=null;u.workReason='Garrison of the captured settlement';
   }
   const record=plan.state.occupations!.find(o=>o.id===c.id)!;
   record.guardIds=present.map(u=>u.id);
   g.commitCommunityState(plan.state);
   recordConflict(g,'village_integrated',3,1,{targetId:c.hallId,reason:'Raider annexation'});
-  lifeEvent(g,0,'Raiders captured the village. Recover the hall with an armed party.',hall.x,hall.z);
-  g.banner('Village captured by raiders! Rally a force to win it back.',12);
+  lifeEvent(g,c.formerTeam,'Raiders captured the village. Recover the hall with an armed party.',hall.x,hall.z);
+  if(c.formerTeam===0)g.banner('Village captured by raiders! Rally a force to win it back.',12);
   return;
  }
 }

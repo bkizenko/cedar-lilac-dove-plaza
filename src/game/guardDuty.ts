@@ -1,4 +1,4 @@
-import {besidePassage} from './passages';
+import {besidePassage,inPassage} from './passages';
 import type {Game} from './sim';
 import type {Unit} from './types';
 import {doctrineOf,unitCombatRole} from './combatDoctrine';
@@ -12,7 +12,7 @@ import {defenseNeighbors} from './defenseNeighbors';
 /** Guards, patrols and escorts are not gatherers (CAT-106). A person on duty never occupies a gathering slot,
  * and a gatherer never has to give a slot up to a person standing watch beside the same tree, field or shore. */
 export type GuardDutyKind='post'|'patrol'|'escort'|'tower';
-export type GuardDuty={id:number;team:number;unitId:number;kind:GuardDutyKind;x:number;z:number;radius:number;leg:number;escortOf?:number;/** watchtower this person mans (kind 'tower') */buildingId?:number;/** explicit patrol loop (wall-walk); overrides the seeded loop */route?:{x:number;z:number}[];since:number};
+export type GuardDuty={id:number;team:number;unitId:number;kind:GuardDutyKind;x:number;z:number;radius:number;leg:number;escortOf?:number;/** the gate this person watches */gate?:number;/** watchtower this person mans (kind 'tower') */buildingId?:number;/** explicit patrol loop (wall-walk); overrides the seeded loop */route?:{x:number;z:number}[];since:number};
 type DutyState={guardDuties?:GuardDuty[]};
 const st=(g:Game)=>g.state as Game['state']&DutyState;
 export const GUARD_DUTY_RULES={version:1,maximumDuties:512,postRadius:10,patrolRadius:14,leashFactor:2,arriveMeters:2.5,patrolWaypoints:4,towerCrew:3,towerRateGain:.3,towerRangeGainMeters:2,towerManMeters:6,maximumRoute:16} as const;
@@ -51,6 +51,28 @@ export function assignTowerGuard(g:Game,unitId:number,buildingId:number){
  const b=towerOf(g,buildingId)!,spot=g.interactionSpot(u,b);if(!spot||!g.walkable(spot.x,spot.z)||!g.workBoard.connected(g,u.x,u.z,spot.x,spot.z))return {accepted:false,reason:'No reachable tower frontage'};
  const r=assignGuardDuty(g,unitId,'post',spot.x,spot.z);if(!r.accepted)return r;
  const d=duties(g).find(p=>p.unitId===unitId)!;d.kind='tower';d.buildingId=buildingId;u.workReason='Manning a watchtower';return {accepted:true,reason:''};
+}
+/** Where people stand to watch the gates near a place: beside each gate, on the town's side, never in the way through. Empty ones first. */
+export function gatePosts(g:Game,team:number,near:{x:number;z:number},reach:number,each=1):{x:number;z:number;gate:number}[]{
+ const out:{x:number;z:number;gate:number;d:number}[]=[];
+ for(const b of g.state.buildings){
+  if(b.type!=='gate'||b.team!==team||b.hp<=0||b.plannedCost||!g.finished(b))continue;const d=Math.hypot(b.x-near.x,b.z-near.z);if(d>reach)continue;
+  const home=g.campOf(team)??near,l=Math.hypot(home.x-b.x,home.z-b.z)||1,ix=(home.x-b.x)/l,iz=(home.z-b.z)/l;
+  for(let k=0;k<each;k++){const side=k%2?-1:1;let spot:{x:number;z:number}|undefined;
+   for(const [f,s] of [[3.2,3],[4.5,2.4],[4.5,-2.4],[5.5,0]]){const x=b.x+ix*f-iz*s*side,z=b.z+iz*f+ix*s*side;if(g.walkable(x,z)&&!inPassage(g,x,z)){spot={x,z};break;}}
+   if(!spot||st(g).guardDuties?.some(q=>q.team===team&&q.kind==='post'&&Math.hypot(q.x-spot!.x,q.z-spot!.z)<2.2))continue;
+   out.push({...spot,gate:b.id,d:d+k*1000});}
+ }
+ return out.sort((a,b)=>a.d-b.d||a.gate-b.gate).map(({x,z,gate})=>({x,z,gate}));
+}
+/** Told to guard a place: a few take its towers and gates, the rest hold the ground. Returns who was placed. */
+export function manGatesAndTowers(g:Game,units:readonly Unit[],x:number,z:number,reach=45):Set<number>{
+ const placed=new Set<number>();if(units.length<3)return placed;const team=units[0].team,most=Math.ceil(units.length/2),pool=[...units];
+ const take=(p:{x:number;z:number},bow:boolean)=>pool.sort((a,b)=>Number(bow&&a.range<8)-Number(bow&&b.range<8)||Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z)||a.id-b.id).shift();
+ for(const b of g.state.buildings){if(placed.size>=most)break;if(b.type!=='watchtower'||b.team!==team||b.hp<=0||b.plannedCost||!g.finished(b)||Math.hypot(b.x-x,b.z-z)>reach||st(g).guardDuties?.some(d=>d.kind==='tower'&&d.buildingId===b.id))continue;
+  const u=take(b,true);if(u){if(assignTowerGuard(g,u.id,b.id).accepted)placed.add(u.id);else pool.push(u);}}
+ for(const p of gatePosts(g,team,{x,z},reach,2)){if(placed.size>=most)break;const u=take(p,false);if(!u)break;if(g.workBoard.connected(g,u.x,u.z,p.x,p.z)&&assignGuardDuty(g,u.id,'post',p.x,p.z).accepted){dutyOf(g,u)!.gate=p.gate;u.workReason='Watching the gate';placed.add(u.id);}else pool.push(u);}
+ return placed;
 }
 /** Paid standing recruits need not carry the temporary civilian-militia flag.
  * An early paid spear has the existing worker representation but a real combat role. */
@@ -123,7 +145,7 @@ export function guardDutyAI(g:Game,u:Unit,dt:number):boolean{
   if(!d.route?.length){const spot=g.nearestWalk(u,tx,tz);if(spot){tx=spot.x;tz=spot.z;}}
   u.stationOnArrival=false;u.order='move';u.workReason='On patrol';
  }else if(Math.hypot(u.x-tx,u.z-tz)>R.arriveMeters){u.stationOnArrival=true;u.order='move';u.workReason=d.kind==='tower'?'Climbing to the watchtower':'Returning to the post';}
- else{u.order='hold';u.workReason=d.kind==='tower'?'Manning a watchtower':'Standing watch';}
+ else{u.order='hold';u.workReason=d.kind==='tower'?'Manning a watchtower':d.gate!==undefined?'Watching the gate':'Standing watch';}
  u.tx=tx;u.tz=tz;u.attackDestination=null;
  return false;
 }
@@ -143,6 +165,7 @@ export function validGuardDuties(s:any){
   if(!Number.isInteger(d.team)||d.team<0||d.team>=s.tribes.length||![d.x,d.z,d.since].every(Number.isFinite)||!Number.isFinite(d.radius)||d.radius<=0||d.radius>64||!Number.isInteger(d.leg)||d.leg<0||d.leg>=Math.max(GUARD_DUTY_RULES.patrolWaypoints,Array.isArray(d.route)?d.route.length:0))return false;
   if(d.route!==undefined&&(!Array.isArray(d.route)||d.route.length<2||d.route.length>GUARD_DUTY_RULES.maximumRoute||d.route.some((p:any)=>!p||!Number.isFinite(p.x)||!Number.isFinite(p.z))))return false;
   if(d.kind==='tower'&&(!Number.isInteger(d.buildingId)||d.buildingId<0||d.buildingId>=s.nextId))return false;
+  if(d.gate!==undefined&&(!Number.isSafeInteger(d.gate)||d.gate<0))return false;
   if(d.escortOf!==undefined&&(!Number.isInteger(d.escortOf)||d.escortOf<0||d.escortOf>=s.nextId))return false;
  }
  return true;

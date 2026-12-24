@@ -9,10 +9,12 @@ import {visibleMatchupTarget} from '@/game/combatView';
 import {FAST_FORWARD_SPEEDS} from '@/game/simulationSpeed';
 import {Carved,SupplyIcon,portrait} from './carved';
 import {activeRaider} from '../../game/defense';
+import {BandHere} from './bandCards';
 import {canReclaimSite} from '@/game/settlements/reclaim';
 import {townPlan} from '@/game/settlements/outpost';
 import {squadsOf,SQUAD_SIZES} from '../../game/squads';
 import {combatRank} from '../../game/warfare';
+import {disciplineWord} from '../../game/soldierLife';
 import {isStoneCamp,stoneProgress} from '../../game/stoneStages';
 import type {FirstBuild} from '../firstHourGoals';
 import {useEffect,useLayoutEffect,useMemo,useRef,useState,type ReactNode} from 'react';
@@ -65,7 +67,7 @@ import {peaceOfferIssue} from '@/game/peace';
 export {cx,IconBtn,Stat};
 
 /* ---------- top bar ---------- */
-export function ResourceBar(props:{hud:HudSnapshot;engine:Engine|null;hallId?:number|null;halls?:HallHearth[];onScope?:(id:number|null)=>void;onOpen:(s:'council'|'stores'|'work')=>void}){return <SupplyBar {...props}/>;}
+export function ResourceBar(props:{hud:HudSnapshot;engine:Engine|null;hallId?:number|null;halls?:HallHearth[];onScope?:(id:number|null)=>void;onOpen:(s:'council'|'stores'|'work'|'troubles')=>void}){return <SupplyBar {...props}/>;}
 /** The clock dock (top right). `tools` are extra small controls in the bar (Test lab when switched on); `below` is attached under the dock (Alerts and News). */
 export function TimeCard({hud,engine,onAges,onMenu,tools,below}:{hud:HudSnapshot;engine:Engine|null;onAges:()=>void;onMenu:()=>void;tools?:{busy:boolean;open:()=>void};below?:ReactNode}){
  const bits=hud.weather.split(' · '),temp=bits[1]||'',speed=hud.speed;
@@ -159,7 +161,7 @@ export function Dock({active,onPick,hasMap,alerts,realm,small}:{active:DockKey|n
 /* ---------- build tray ---------- */
 const CATS=['Village','Food','Industry','Defense'] as const;
 const CAT_ICON:Record<string,ReactNode>={Village:<Home size={22}/>,Food:<Wheat size={22}/>,Industry:<Hammer size={22}/>,Defense:<Shield size={22}/>};
-const catOf=(t:string)=>ageCategory(t)??(['farm','pen','dock','grove','snare','henhouse','vineyard','hearth','butcher','threshingFloor','grindingStone','watermill','windmill','oven','smokehouse'].includes(t)?'Food':['lumber','quarry','workshop','forge','stables','dryrack','tanner','tailor','potter','kiln','fibreWorkshop'].includes(t)?'Industry':['barracks','palisade','gate','stonewall','trench','moat','watchtower','keep'].includes(t)?'Defense':'Village');
+const catOf=(t:string)=>ageCategory(t)??(['farm','pen','dock','grove','snare','henhouse','vineyard','hearth','butcher','threshingFloor','grindingStone','watermill','windmill','oven','smokehouse'].includes(t)?'Food':['lumber','quarry','workshop','forge','stables','dryrack','tanner','tailor','potter','kiln','fibreWorkshop'].includes(t)?'Industry':['barracks','trainingGround','palisade','gate','stonewall','trench','moat','watchtower','keep'].includes(t)?'Defense':'Village');
 const COSTS=[['seeds','seeds'],['wood','wood'],['stone','stone'],['food','food'],['copper','copper'],['iron','iron']] as const;
 export function CostChips({cost,have,extra}:{cost:Record<string,number|undefined>;have:Record<string,number>;extra?:{fibre?:number}}){
  return <span className="hw-cost">{COSTS.filter(([k])=>cost[k]).map(([k,icon])=>{const short=(have[k]??0)<(cost[k]||0);return <span key={k} className={cx(short&&'t-bad')} title={`${cost[k]} ${RES_NAME[icon]}`}><SupplyIcon kind={icon} size={20}/>{cost[k]}</span>;})}{!!extra?.fibre&&<span title="Plant fibre"><Package size={16}/>{extra.fibre}</span>}</span>;
@@ -272,7 +274,7 @@ function MilitaryPanel({hud,engine}:{hud:HudSnapshot;engine:Engine}){
    <Order label="Attack" className="is-attack" tip="Attack the nearest enemy, or click the one you want" icon={<Swords size={26}/>} on={engine.attackMoveArmed||units.length>0&&units.every(u=>u.assault)} onClick={()=>engine.attack()}/>
    <Order label="Guard" tip="Hold this spot and fight whoever comes near" icon={<Shield size={26}/>} on={all('post')} onClick={()=>engine.soldierOrder('guard')}/>
    <Order label="Patrol" tip="Walk a loop round this spot" icon={<Footprints size={26}/>} on={all('patrol')} onClick={()=>engine.soldierOrder('patrol')}/>
-   <Order label="Drill" tip="March, change formation and spar. Makes better fighters." icon={<Sword size={26}/>} on={units.length>0&&units.every(u=>u.drilling)} onClick={()=>engine.soldierOrder('drill')}/>
+   <Order label={units.length>0&&units.every(u=>u.drilling)?'Stop drill':'Drill'} tip="March, hold rank, shoot and spar, every day until you stop it. Best on a training ground. Costs food." icon={<Sword size={26}/>} on={units.length>0&&units.every(u=>u.drilling)} onClick={()=>engine.soldierOrder('drill')}/>
    <Order label="Fall back" tip="Break off and go home together" icon={<Flag size={26}/>} on={units.length>0&&units.every(u=>u.withdraw)} onClick={()=>engine.fallBack()}/>
    <Order label="Stand down" tip="Keep arms at home, work until called" icon={<Home size={26}/>} onClick={()=>engine.soldierOrder('stand-down')}/>
    <Order label={sure?`Sure? ${units.length}`:'Disband'} className={sure?'is-sure':undefined} tip="Hand weapons in at the stores and become villagers again" icon={<X size={26}/>} onClick={()=>{if(!sure){setSure(true);return;}setSure(false);engine.soldierOrder('disband');}}/>
@@ -286,6 +288,7 @@ function MilitaryPanel({hud,engine}:{hud:HudSnapshot;engine:Engine}){
     <button type="button" className="hw-btn-wide" onClick={()=>engine.halt()}>Halt</button>
     <button type="button" className="hw-btn-wide" title={`They arm, meet and wait for your order · ${hud.spears+hud.bows+hud.blades} weapons ready`} onClick={()=>engine.callToArms()}>Gather army</button></div>
    {units.length>0&&<span className="hw-chip" title="Fighting practice grows with use and drill: up to +25% damage dealt and 15% less taken">Best: {combatRank(units.reduce((b,u)=>(u.combatXP||0)>(b.combatXP||0)?u:b,units[0]))}</span>}
+   {units.length>0&&<span className="hw-chip" title="Drill teaches people to keep rank: they form up faster, lose heart later and rally sooner">Discipline: {disciplineWord(units.reduce((n,u)=>n+(u.discipline||0),0)/units.length)}</span>}
    <SquadRow engine={engine} send={send}/>
    {c?.enabled&&<GroupChips groups={c.groups}/>}
   </details>
@@ -298,7 +301,7 @@ function RaiderCampOrders({engine,campId}:{engine:Engine;campId:number}){
  const count=Math.max(1,Math.min(c.ready||1,n??c.suggest)),ago=c.ago??0;
  return <div className="hw-camp"><p>{c.seen===undefined?'Nobody has counted them yet.':`${c.seen===0?'Nobody':`About ${c.seen} raiders`} ${ago<20?'there now':`there ${ago<90?'a minute':`${Math.round(ago/60)} minutes`} ago`}.`} {c.ready?`${c.ready} of yours can go.`:'None of yours are free under arms.'}</p>
   <div className="hw-camp-row"><button type="button" aria-label="Fewer" disabled={count<=1} onClick={()=>setN(count-1)}>−</button><b>{count}</b><button type="button" aria-label="More" disabled={count>=c.ready} onClick={()=>setN(count+1)}>+</button>
-   <button type="button" className="hw-order is-attack" disabled={!c.ready} onClick={()=>void engine.dispatch({kind:'clear-camp',campId,count}).then(r=>{if(r.accepted)engine.pushHud();})}><Swords size={24}/><span>Attack</span></button></div></div>;
+   <button type="button" className="hw-order is-attack" disabled={!c.ready} onClick={()=>void engine.dispatch({kind:'clear-camp',campId,count}).then(r=>{if(r.accepted)engine.pushHud();})}><Swords size={24}/><span>Attack</span></button></div><BandHere engine={engine} campId={campId}/></div>;
 }
 /** One selection card for every kind (person, crowd, building, tree/fish, boat): medal + name + hp bar, up to four icon stats,
  * context rows (work, military, command, hull), one action row. Details are one tap away; the legacy sheet is behind the last button. */
@@ -326,6 +329,7 @@ function SelectedForeignVerbs({engine}:{engine:Engine}){
  if(!u)return null;
  return <>
   {!!raiders.length&&<button type="button" className="hw-primary" title="Sound the defense horn and rally nearby defenders immediately" onClick={()=>void engine.dispatch({kind:'repel-raiders',targetIds:raiders.map(p=>p.id)}).then(r=>{setFeedback(r.reason);engine.pushHud();}).catch(e=>setFeedback(String(e)))}><Bell size={26}/>Sound horn · Repel {raiders.length>1?`${raiders.length} raiders`:'raiders'}</button>}
+  {u.raiderBand!==undefined&&!u.prisoner&&<BandHere engine={engine} unitId={u.id}/>}
   {selected.length===1&&((engine.isWorkerSession||raiders.length>0)?<div className="flex flex-wrap gap-2" role="group" aria-label={u.prisoner?'Prisoner orders':'Hostile orders'}>
    {(u.prisoner?[['interrogate','Question prisoner'],['ransom','Ransom'],['release-prisoner','Release']]:[['attack','Attack'],['capture','Capture'],['rob','Seize goods']]).filter(([action])=>!raiders.length||action!=='attack').map(([action,label])=><button type="button" className="rounded border border-bronze/40 px-2 py-2" key={action} onClick={()=>void engine.dispatch({kind:'foreign-person-order',targetId:u.id,action:action as 'attack'|'capture'|'rob'|'interrogate'|'ransom'|'release-prisoner'}).then(r=>{setFeedback(r.reason);engine.pushHud();}).catch(e=>setFeedback(String(e)))}>{label}</button>)}
   </div>:<TraderVerbs engine={engine} strangerId={u.id}/>)}

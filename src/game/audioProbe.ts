@@ -15,9 +15,9 @@ export function probeWorld(game:Game,cam:Cam,seed:number,paused:boolean,mood:'pe
  const s=game.state,hour=game.dayPhase()*24,sn=game.seasonMix().name,season=SEASONS.includes(sn)?sn:'Spring';
  let biome='plains',bd=1e18;for(const b of game.world.biomes??[]){const d=(b.x-cam.x)**2+(b.z-cam.z)**2;if(d<bd){bd=d;biome=b.kind;}}
  // water: nearest wet sample on rings around the listener
- let water:number|undefined,coastal=false;
+ let water:number|undefined,coastal=false,shore:{x:number;z:number}|undefined;
  outer:for(const r of [8,20,40,70])for(let k=0;k<8;k++){const a=k*Math.PI/4,x=cam.x+Math.cos(a)*r,z=cam.z+Math.sin(a)*r;
-  if(game.height(x,z)<game.waterAt(x,z)+.2){water=r;coastal=Math.abs(x)>game.world.size/2-60||Math.abs(z)>game.world.size/2-60;break outer;}}
+  if(game.height(x,z)<game.waterAt(x,z)+.2){water=r;shore={x,z};coastal=Math.abs(x)>game.world.size/2-60||Math.abs(z)>game.world.size/2-60;break outer;}}
  let fire:number|undefined,mill:number|undefined;
  const musicOn=s.worldOptions?.musicVersion===1,gp:GatherPerson[]=[];
  for(const b of s.buildings){
@@ -39,11 +39,14 @@ export function probeWorld(game:Game,cam:Cam,seed:number,paused:boolean,mood:'pe
   if(musicOn&&d<=130)gp.push({team:u.team,x:u.x,z:u.z});
   if(d<90)people++;if(d<14)crowd++;
   const moving=Math.abs(u.vx)+Math.abs(u.vz)>.15;
-  if((u.order==='attack'||u.order==='attackmove')&&u.cd>0&&d<140){add('clash',u.x,u.z);continue;}
+  if((u.order==='attack'||u.order==='attackmove')&&u.cd>0&&d<140)continue; // blows are heard when they land (fightSounds.ts), never at random
   if(moving){if(d<30)add(wet(u.x,u.z)?'step_water':footstepFor(snowLies(game)?'snow':'grass'),u.x,u.z);continue;}
   const tool=toolFor(u.order,u.job); // Mining and recorded chopping are timed to the visible strike. Building remains silent.
   if(tool&&tool!=='axe'&&tool!=='hammer'&&tool!=='pick'&&d<70)add(tool,u.x,u.z);
  }
+ // The open sea breaks on its shore; rivers and ponds do not.
+ if(coastal&&shore&&water!==undefined&&water<=40)add('wave',shore.x,shore.z);
+ boatSounds(game,cam,add);
  // Only actual nearby, visible animals make calls; no empire-wide fake herd noises.
  for(const herd of [s.livestock??[],s.wildlife])for(const c of herd){if(c.hp<=0)continue;const kind=ANIMAL_SFX[c.species];if(!kind)continue;
   const d=Math.hypot(c.x-cam.x,c.z-cam.z);if(d<90&&!(c as {carcass?:unknown}).carcass&&game.visibleAt?.(c.x,c.z))add(kind,c.x,c.z);}
@@ -54,6 +57,17 @@ export function probeWorld(game:Game,cam:Cam,seed:number,paused:boolean,mood:'pe
   env:{biome:biome as 'plains'|'forest'|'hills',coastal,season:season as 'Spring',hour,weather:s.weather as 'clear',waterDistance:water,litFireDistance:fire,people,millDistance:mill,livestock:0,crowd}};
 }
 
+const lastSeen=new WeakMap<Game,Map<number,{x:number;z:number}>>();
+/** Oars or a sail on a boat that is really moving, and the creak of a hull close by. */
+function boatSounds(game:Game,cam:Cam,add:(kind:SfxKind,x:number,z:number)=>void){
+ const boats=game.state.boats;if(!boats?.length)return;const old=lastSeen.get(game),now=new Map<number,{x:number;z:number}>();lastSeen.set(game,now);
+ for(const b of boats){
+  if(b.hp<=0)continue;const d=Math.hypot(b.x-cam.x,b.z-cam.z);if(d>90||b.team!==0&&!game.visibleAt?.(b.x,b.z))continue;
+  const p=old?.get(b.id);now.set(b.id,{x:b.x,z:b.z});
+  if(p&&Math.hypot(b.x-p.x,b.z-p.z)>.25)add(b.sailRig?'sail':'oar',b.x,b.z);
+  if(d<45)add('hull',b.x,b.z);
+ }
+}
 /** Language stock of a society (languages state when present, else a seeded stock). Read-only. */
 export function stockOfTeam(s:Game['state'],team:number,seed:number):number{
  const L=s.languages,id=L?.byTeam?.[String(team)],g=id===undefined?undefined:L?.langs.find(l=>l.id===id);

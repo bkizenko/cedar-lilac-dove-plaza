@@ -182,7 +182,7 @@ export function emitterGain(dx:number,dz:number,cfg:SpatialCfg,camDist:number,ya
 }
 
 // ---------------------------------------------------------------- sfx catalogue and voice budget
-export type SfxKind='axe'|'hammer'|'saw'|'hoe'|'pick'|'step_grass'|'step_dirt'|'step_stone'|'step_wood'|'step_sand'|'step_snow'|'step_water'|'sheep'|'cow'|'horse'|'dog'|'hen'|'crowd'|'clash'|'horn'|'creak'|'splash'|'click'|'bell'|'thunder';
+export type SfxKind='axe'|'hammer'|'saw'|'hoe'|'pick'|'step_grass'|'step_dirt'|'step_stone'|'step_wood'|'step_sand'|'step_snow'|'step_water'|'sheep'|'cow'|'horse'|'dog'|'hen'|'crowd'|'clash'|'horn'|'creak'|'splash'|'click'|'bell'|'thunder'|/** heard only as recordings */'oar'|'hull'|'sail'|'ram'|'wave';
 export type SfxSpec={priority:number;cooldown:number;maxVoices:number;spatial:SpatialCfg;gain:number};
 const S=(ref:number,max:number,rolloff=1):SpatialCfg=>({ref,max,rolloff});
 export const SFX_SPECS:Record<SfxKind,SfxSpec>={
@@ -192,12 +192,13 @@ export const SFX_SPECS:Record<SfxKind,SfxSpec>={
  step_wood:{priority:1,cooldown:.18,maxVoices:3,spatial:S(3,25,1.4),gain:.45},step_sand:{priority:1,cooldown:.18,maxVoices:3,spatial:S(3,25,1.4),gain:.3},step_snow:{priority:1,cooldown:.18,maxVoices:3,spatial:S(3,25,1.4),gain:.35},step_water:{priority:2,cooldown:.2,maxVoices:3,spatial:S(3,30,1.2),gain:.45},
  sheep:{priority:2,cooldown:2.5,maxVoices:2,spatial:S(8,80),gain:.6},cow:{priority:2,cooldown:4,maxVoices:1,spatial:S(10,90),gain:.7},horse:{priority:3,cooldown:3,maxVoices:1,spatial:S(10,90),gain:.7},dog:{priority:3,cooldown:1.5,maxVoices:2,spatial:S(8,90),gain:.7},hen:{priority:2,cooldown:2,maxVoices:2,spatial:S(5,50),gain:.5},
  crowd:{priority:3,cooldown:3,maxVoices:1,spatial:S(12,120),gain:.7},clash:{priority:7,cooldown:.12,maxVoices:5,spatial:S(10,140),gain:1},horn:{priority:9,cooldown:3,maxVoices:1,spatial:S(40,400,.3),gain:.9},
+ oar:{priority:3,cooldown:1.1,maxVoices:3,spatial:S(8,75),gain:.8},hull:{priority:2,cooldown:3.5,maxVoices:2,spatial:S(6,45),gain:.7},sail:{priority:2,cooldown:2.6,maxVoices:2,spatial:S(8,70),gain:.8},ram:{priority:7,cooldown:.6,maxVoices:2,spatial:S(16,180),gain:1},wave:{priority:2,cooldown:3.2,maxVoices:3,spatial:S(14,60),gain:.9},
  creak:{priority:3,cooldown:1.2,maxVoices:1,spatial:S(6,50),gain:.6},splash:{priority:2,cooldown:.3,maxVoices:2,spatial:S(5,50),gain:.6},click:{priority:10,cooldown:.03,maxVoices:2,spatial:S(1,1e9,0),gain:.4},bell:{priority:8,cooldown:.5,maxVoices:2,spatial:S(30,300,.3),gain:.8},thunder:{priority:8,cooldown:5,maxVoices:1,spatial:S(1,1e9,0),gain:.9},
 };
 export const SURFACE_STEP:Record<string,SfxKind>={grass:'step_grass',meadow:'step_grass',forest:'step_dirt',dirt:'step_dirt',path:'step_dirt',road:'step_stone',stone:'step_stone',rock:'step_stone',floor:'step_wood',wood:'step_wood',sand:'step_sand',beach:'step_sand',snow:'step_snow',shallow:'step_water',water:'step_water',mud:'step_water'};
 export const footstepFor=(surface:string):SfxKind=>SURFACE_STEP[surface]??'step_grass';
 /** Maps the sim's existing onSfx names to procedural kinds (null = leave to the legacy cue). */
-export const LEGACY_SFX:Record<string,SfxKind|null>={chop:'axe',hammer:'hammer',hit:'clash',pillage:'clash',horn:'horn',splash:'splash',click:'click',thunder:'thunder',fish:'splash',rustle:'step_grass'};
+export const LEGACY_SFX:Record<string,SfxKind|null>={chop:'axe',hammer:'hammer',hit:'clash',pillage:'clash',horn:'horn',splash:'splash',click:'click',thunder:'thunder',fish:'splash',rustle:'step_grass','sea:oar':'oar','sea:hull':'hull','sea:sail':'sail','sea:splash':'splash','sea:ram':'ram'};
 export const toolFor=(order:string,job:string|null|undefined):SfxKind|null=>order==='build'?'hammer':order==='gather'?(job==='wood'?'axe':job==='stone'||job==='copper'||job==='iron'?'pick':job==='food'?'hoe':null):null;
 
 /** Polyphony limiter. Per-kind cooldown and cap, global cap, and priority*gain eviction so a battle never starves the horn. */
@@ -250,6 +251,7 @@ export function sfxRecipe(kind:SfxKind,r:()=>number):Recipe{
   case 'clash':return [P({wave:'noise',f0:0,filter:'highpass',fc:2500,atk:.001,dur:.18,gain:.7}),P({wave:'sine',f0:1650*jit(r,.08),atk:.001,dur:.5,gain:.2}),P({wave:'sine',f0:2480*jit(r,.08),atk:.001,dur:.35,gain:.15}),thump(r,110,.1,.5)];
   case 'horn':return [P({wave:'sawtooth',f0:174,filter:'lowpass',fc:700,q:1,atk:.25,dur:1.8,gain:.35,vib:{hz:5,cents:12}}),P({wave:'sawtooth',f0:261,filter:'lowpass',fc:800,atk:.3,dur:1.6,gain:.2,at:.1})];
   case 'creak':return [P({wave:'sawtooth',f0:140*jit(r,.1),f1:210,filter:'bandpass',fc:600,fc1:900,q:6,atk:.15,dur:.8,gain:.22,am:{hz:17,depth:.7}})];
+  case 'oar':case 'wave':case 'ram':return sfxRecipe('splash',r);case 'hull':case 'sail':return sfxRecipe('creak',r); // stand-ins, never played: see RECORDED in proceduralAudio.ts
   case 'click':return [P({wave:'sine',f0:480*jit(r,.06),atk:.002,dur:.05,gain:.3})];
   case 'bell':return [1,2.76,5.4].map((m,i)=>P({wave:'sine',f0:520*m*jit(r,.01),atk:.002,dur:2.4/(i+1),gain:.3/(i+1)}));
   case 'thunder':return [P({wave:'noise',f0:0,filter:'lowpass',fc:260,fc1:90,q:.7,atk:.2,dur:3.2,gain:.9,am:{hz:2.2,depth:.5}})];

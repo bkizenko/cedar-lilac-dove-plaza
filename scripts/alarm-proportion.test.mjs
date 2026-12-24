@@ -23,7 +23,8 @@ for(const team of [0,2])test(`ten raiders on a village of eighty call about twen
  assert.ok(people.filter(u=>u.hp>0).length>=60);
 });
 test('trained and armed defenders answer first; enough of them, and nobody leaves work',()=>{
- const farmers=n=>{const {g,people}=raid(0,{trained:n});let most=0;step(g,5,()=>most=Math.max(most,out(people.slice(n))));assert.ok(people.slice(0,n).every(u=>u.emergency?.defending));return most;};
+ const farmers=n=>{const {g,people,band}=raid(0,{trained:n});let most=0;const upon=new Set(); // running raiders reach a few within these seconds: those look to themselves
+  step(g,5,()=>{for(const u of people.slice(n))if(band.some(r=>Math.hypot(r.x-u.x,r.z-u.z)<=10))upon.add(u);most=Math.max(most,out(people.slice(n).filter(u=>!upon.has(u))));});assert.ok(n<22||upon.size<=4,`${upon.size} reached`);assert.ok(people.slice(0,n).every(u=>u.emergency?.defending));return most;};
  const few=farmers(12),enough=farmers(22);assert.ok(few>0&&few<=8,`${few} from work beside twelve`);assert.equal(enough,0,`${enough} from work beside twenty-two`);
 });
 test('more join when the first ones are beaten back',()=>{
