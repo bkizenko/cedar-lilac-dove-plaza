@@ -58,7 +58,7 @@ export function can(w:Sketch,i:number,a:Act):boolean{
  switch(a.v){
   case 'dig':return q.ore>=1;case 'tools':return q.smith&&q.metal>=1&&q.tools<.95;case 'search':return true;
   case 'house':return q.beds<q.pop*1.8;case 'till':return q.land<q.room-.5&&q.land+q.wild<q.pop*2.2;case 'wall':return q.walls<1.5;case 'build':return q.wares>=6;
-  case 'settle':return (w.open??1)>=1&&q.pop>=12&&q.food>.5*q.pop&&q.wares>=6&&q.towns<6;case 'arm':return q.arms<men(q)*1.6;case 'master':return !q.smith&&q.metal>=1.5&&q.wares>=4&&q.food>.35*q.pop;
+  case 'settle':return (w.open??1)>=1&&q.pop>=12&&q.food>.5*q.pop&&q.wares>=6&&q.towns<Math.max(2,q.pop/10);case 'arm':return q.arms<men(q)*1.6;case 'master':return !q.smith&&q.metal>=1.5&&q.wares>=4&&q.food>.35*q.pop;
   case 'store':return q.store<.95;case 'water':return q.river&&q.water<.95;case 'road':return (q.towns>1||w.p.length>1)&&q.road<.95;
   case 'cash':return q.prized>0&&q.cash<.5*q.land;case 'feast':return q.food>.6*q.pop&&q.hold<.95;case 'digTin':return q.tinOre>=.5;case 'buyTin':return !!o&&o.tin>=.3&&o.trust[i]>-.25&&(q.wares>=3||spareFood(q)>=3);
   case 'trespass':return !!o&&o.ore>=1&&!q.pact[a.to];

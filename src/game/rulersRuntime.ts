@@ -297,7 +297,9 @@ export type PartyPlan={allow:boolean;mode:string;crew:number;cooldown:number;min
 export function expansionParty(g:Game,team:number,raw=false):PartyPlan|null{
  const d=expansionOf(g,team);if(!d)return null;
  const sends=d.mode==='settle'||d.mode==='migrate',tier=st(g).rulers?.societies[String(team)]?.civ.polity.tier??'band',gate=ERA_REACH[tier];
- const crew=Math.max(2,Math.min(gate.crew,2+Math.round((d.drive-.8)*2))),cooldown=Math.round(Math.max(900,Math.min(3600,gate.slow*1800/Math.max(.5,d.drive))));
+ const towns=Math.max(1,g.state.buildings.filter(b=>b.team===team&&b.type==='townhall'&&b.hp>0&&g.finished(b)).length);
+ // several families go together when there are families to spare, and a people of many towns has more places to set out from
+ const crew=Math.max(2,Math.min(gate.crew,2+Math.round((d.drive-.8)*2)),Math.min(9,Math.floor(g.popNow(team)*.12))),cooldown=Math.round(Math.max(900,Math.min(3600,gate.slow*1800/Math.max(.5,d.drive)))/(1+.4*(towns-1)));
  const council=raw?null:settleGate(g,team); // society decision layer: a founding party leaves only under a settle plan
  // a ruler who has resolved to send families needs no further push
  const resolved=doing(g.state,team,'settle'),allow=(sends||resolved)&&(council?council.allow:true);

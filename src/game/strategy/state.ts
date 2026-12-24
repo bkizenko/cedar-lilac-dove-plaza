@@ -63,3 +63,6 @@ export function sanitizeStrategy(s:object){
  }
  (s as S).strategy={version:2,teams};
 }
+
+/** How many towns a people can keep peopled: one for every ten of them, and always a second to grow into. Nothing else stops a people from filling its country and then the world. */
+export const townsHeld=(pop:number)=>Math.max(2,Math.min(40,Math.floor(pop/10)));

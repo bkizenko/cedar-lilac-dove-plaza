@@ -13,7 +13,7 @@ import { soilQuality } from "./ecology";
 import { settlementGround,settlementWater } from "./settlements/siteQuality";
 import { rivalKnowsFn } from "./rivalDevelopment";
 import { expansionParty, partyRisk } from './rulersRuntime';
-import { strategyOf } from './strategy/state';
+import { strategyOf, townsHeld } from './strategy/state';
 import { noteSettlement } from './societyRuntime';
 import { hasTaskCommitment } from './workCommitments';
 import { refugeeAI } from './refugees';
@@ -167,7 +167,7 @@ export function tickCommunities(g: Game, dt: number) {
     const plan = expansion ? expansionParty(g, t.id) : null; // null (old behaviour) unless worldOptions.rulersVersion===1
     if (
       expansion &&
-      (halls.length >= 5 ||
+      (halls.length >= townsHeld(g.popNow(t.id)) ||
         g.popNow(t.id) < 12 ||
         reserveSeconds(g, t.id) < (plan?.minReserve ?? 600) ||
         t.wood < 100 ||
