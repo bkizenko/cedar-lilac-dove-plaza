@@ -9,6 +9,8 @@ export const BOAT_CLASSES={
  scoutCanoe:{name:'Lashed scout canoe',length:4.9,beam:2.1,seats:2,maxHp:180,speed:1.18,wood:24,stone:2,cordage:4,seconds:100,waterMeters:80,deliveredGoods:8,loadedMeters:0,wearPerMeter:.008},
  freightPunt:{name:'Braced freight punt',length:5.9,beam:2.8,seats:8,maxHp:420,speed:.82,wood:64,stone:6,cordage:8,seconds:240,waterMeters:0,deliveredGoods:40,loadedMeters:300,wearPerMeter:.004},
 }as const;
+/** A rowed hull's pace over a walker's. Water carries the load, so a boat moves its hold faster than people move their backs. */
+export const BOAT_STRIDE=2.1;
 export type BoatClass=keyof typeof BOAT_CLASSES;
 export type NewBoatClass=Exclude<BoatClass,'riverboat'>;
 export const BOAT_PRACTICE_RULES={minimumCargoWaterMeters:20,loadedFraction:.2,maximumCounter:1e9,limpHpFraction:.25,minimumConditionSpeed:.65,serviceWorkSeconds:60,serviceMooringMeters:18,serviceCostFraction:.4}as const;

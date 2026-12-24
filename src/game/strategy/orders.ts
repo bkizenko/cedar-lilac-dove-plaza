@@ -21,7 +21,7 @@ import {buildingEraIssue} from '../methodGates';
 import {buildingCost} from '../construction';
 import {enableIrrigation,digDitch,fieldWater} from '../irrigation';
 import {routeCorridors,corridorOwner,roadSurfaced} from '../routeWear';
-import {queueRoadSurfacing} from '../forces/roads';
+import {orderRoad} from '../forces/roadCrews';
 import {planFoodWithdrawal,commitFoodWithdrawal} from '../tradeFood';
 import {FOOD_PER_PERSON_SECOND} from '../settlement';
 import {rivalCastBronze} from '../rivalOperations';
@@ -97,7 +97,7 @@ function trespass(c:Scene,p:Pursuit){
  if(first)remember(g,by,'plan',`saw ${nameOf(g,team)} digging ${p.good} on our ground without leave`,team);
  if(first&&by===0)g.banner(`${nameOf(g,team)} are digging ${p.good} near your village without asking.`,7);
 }
-const REFUSED:Record<string,string>={'no-surplus':'they have none to spare','no-need':'they want nothing we have','low-value':'our goods are worth too little to them','no-land-route':'no road leads there','foe':'they are enemies now','cooldown':'they have just refused','already-trading':'','no-carriers':'nobody was free to carry it','home-short':'too few would be left at home','partner-unknown':'we do not know the way to their hall'};
+const REFUSED:Record<string,string>={'no-surplus':'they have none to spare','no-need':'they want nothing we have','low-value':'our goods are worth too little to them','no-land-route':'no way leads there on foot and we have no boat that can go','foe':'they are enemies now','cooldown':'they have just refused','already-trading':'','no-boat':'no boat was free to take it','no-carriers':'nobody was free to carry it','home-short':'too few would be left at home','partner-unknown':'we do not know the way to their hall'};
 function bargain(c:Scene,p:Pursuit):string{
  const {g,team}=c,to=p.target!,good=(p.good==='tin'?'tinOre':p.good) as GoodKind,mine=(g.state.tradeNeeds?.offers??[]).filter(o=>o.from===team&&o.to===to&&o.createdAt>=p.wayAt);
  if(mine.some(o=>['proposed','loading','outbound','returning'].includes(o.phase)))return '';
@@ -156,7 +156,7 @@ function waterFields(c:Scene):string{
 export const waysOf=(g:Game,team:number)=>routeCorridors(g).filter(k=>corridorOwner(k)===team).sort((a,b)=>(b.byTeam[team]||0)-(a.byTeam[team]||0));
 function layRoad(c:Scene):string{
  const {g,team}=c,w=waysOf(g,team);if(w.some(k=>k.surface&&k.surface.team===team&&!roadSurfaced(k)))return '';
- let why='no way is worn enough yet';for(const k of w.slice(0,6)){const r=queueRoadSurfacing(g,team,k.id);if(r.accepted)return '';if(!/beaten|already/.test(r.reason))why=r.reason;}return why[0].toLowerCase()+why.slice(1);
+ let why='no way is worn enough yet';for(const k of w.slice(0,6)){const r=orderRoad(g,team,k.id);if(r.accepted)return '';if(!/beaten|already/.test(r.reason))why=r.reason;}return why[0].toLowerCase()+why.slice(1);
 }
 /** Real food leaves the stores and is shared out. People remember who fed them. */
 function feast(c:Scene):string{

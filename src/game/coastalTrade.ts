@@ -12,6 +12,7 @@ import {reviewCoastalCommissioning,tickCoastalCommissioning,coastalCommissionAI,
 import {stolenCargoAI,tickStolenCargo,validDroppedCargoState,cancelCargoTrip} from './stolenCargo';
 import {tickSeaStorms,validSeaStormState,observedSeaStorm} from './seaStorms';
 import {tradeNeedsAI,tickTradeNeeds,reviewTradeNeeds,validTradeNeedsState,pauseTradeNeeds} from './tradeNeeds';
+import {reviewShips} from './shipwright';
 import {reviewSeaExploration,tickSeaExploration,seaExplorationAI,pauseSeaExploration,validSeaExplorationState,seaExplorationOwnsBoat} from './seaExploration';
 import type {Game} from './sim';import type {Unit,ResKind,GameState,Building} from './types';
 import {boardRiverboat,commandRiverboat,landRiverboat,riverboatDestination,boatCrew,type Riverboat} from './boats';
@@ -76,8 +77,10 @@ export function coastalCargoChoices(g:Game,team:number,partner?:number){
  const choices=wants.flatMap(get=>offers.filter(give=>give!==get).map(give=>({give,get})));return partner===undefined?choices:choices.map(c=>({...c,advice:tradeIntelAdvice(g,team,partner,c.give,c.get)})).filter(c=>c.advice.status!=='discouraged').sort((a,b)=>b.advice.score-a.advice.score).map(({give,get})=>({give,get}));
 }
 export function reviewCoastalTrade(g:Game){
- reviewSeaExploration(g);reviewTradeNeeds(g);const due=g.state.coastalTradeReviewAt||COASTAL_TRADE_RULES.firstReviewSeconds;if(g.state.time<due)return;if(requestWaterNavigation(g,true).status==='pending'){g.state.coastalTradeReviewAt=g.state.time+1;for(const t of g.state.tribes)if(isRivalTeam(t.id)&&t.alive)recordCoastalReview(g,t.id,'water-preparing','Preparing the current water route');return;}g.state.coastalTradeReviewAt=g.state.time+COASTAL_TRADE_RULES.reviewSeconds;reviewCoastalCommissioning(g);
+ reviewSeaExploration(g);reviewTradeNeeds(g);reviewShips(g);const due=g.state.coastalTradeReviewAt||COASTAL_TRADE_RULES.firstReviewSeconds;if(g.state.time<due)return;if(requestWaterNavigation(g,true).status==='pending'){g.state.coastalTradeReviewAt=g.state.time+1;for(const t of g.state.tribes)if(isRivalTeam(t.id)&&t.alive)recordCoastalReview(g,t.id,'water-preparing','Preparing the current water route');return;}g.state.coastalTradeReviewAt=g.state.time+COASTAL_TRADE_RULES.reviewSeconds;reviewCoastalCommissioning(g);
  for(const b of g.state.boats||[]){if(!isRivalTeam(b.team)||b.hp<=0)continue;
+  // A bargain struck through tradeNeeds fills the whole hold; it has first call on the boat.
+  if(g.state.tradeNeeds?.offers.some(o=>o.from===b.team&&o.phase==='proposed'&&!!o.water))continue;
   const partners=g.state.tribes.filter(t=>t.id!==b.team&&t.id!==3&&t.alive&&!g.isFoe(b.team,t.id)&&!!knownSettlementSite(g,t.id,b.team));
   partners.sort((left,right)=>coastalPartnerScore(g,b.team,knownSettlementSite(g,left.id,b.team)!,b)-coastalPartnerScore(g,b.team,knownSettlementSite(g,right.id,b.team)!,b));
   if(!partners.length){recordCoastalReview(g,b.team,'dispatch','No observed non-hostile hall and landing');continue;}

@@ -41,7 +41,7 @@ export function carriedLoadUnits(u:Unit){
 export function carriedLoadFraction(u:Unit,capacityMultiplier=1){return Math.min(CARRIED_LOAD_RULES.maximumBurdenFraction,carriedLoadUnits(u)/Math.max(1,capacityMultiplier));}
 export function burdenPace(fraction:number){return Math.max(CARRIED_LOAD_RULES.minimumPersonPace,1-CARRIED_LOAD_RULES.personMaximumPenalty*Math.max(0,fraction));}
 /** A sectional hull (SHP2 planId) carries its passengers plus its sections' cargo; every other boat 5 units per seat as before. */
-export function vesselLoad(boat:{capacity:number;planId?:string},crew:Unit[]){
- const r=CARRIED_LOAD_RULES,load=crew.length*r.boatPassengerUnits+crew.reduce((sum,u)=>sum+carriedLoadUnits(u),0),capacity=planVesselCapacity(boat.planId,boat.capacity,r.boatPassengerUnits)??boat.capacity*(r.boatPassengerUnits+r.boatCargoUnitsPerSeat),fraction=load/capacity;
+export function vesselLoad(boat:{capacity:number;planId?:string},crew:Unit[],/** loads lying in the hold (shipHold.freightLoads) */freight=0){
+ const r=CARRIED_LOAD_RULES,load=freight+crew.length*r.boatPassengerUnits+crew.reduce((sum,u)=>sum+carriedLoadUnits(u),0),capacity=planVesselCapacity(boat.planId,boat.capacity,r.boatPassengerUnits)??boat.capacity*(r.boatPassengerUnits+r.boatCargoUnitsPerSeat),fraction=load/capacity;
  return{load,capacity,fraction,pace:Math.max(r.minimumBoatPace,1-r.boatMaximumPenalty*fraction)};
 }

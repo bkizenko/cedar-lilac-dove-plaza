@@ -2,7 +2,7 @@ import {useEffect,useState} from 'react';
 import {Wind} from 'lucide-react';
 import {DockSlot} from '../hearth/HandleDock';
 import type {Engine} from '../../game/engine';
-import {queueRoadSurfacing,queueRail} from '../../game/forces/index';
+import {orderRoad,queueRail} from '../../game/forces/index';
 import {queueReinforce} from '../../game/forces/buildings';
 import {fireChip,fireOrders} from '../../game/fireView';
 import {firebreakCost} from '../../game/forces/fire';
@@ -66,10 +66,10 @@ export function ForcesCard({engine}:{engine:Engine|null}){
    {!fp&&<span className="hw-forces-acts"><button type="button" onClick={()=>look(r.x,r.z)}>Look there</button></span>}
   </div>)}</>}
   {m.roads.length>0&&<><h4>Roads</h4>{m.roads.map(r=><div key={r.id} className={'hw-forces-row r-'+r.status}>
-   <div className="hw-forces-head"><b>{r.status==='surfaced'?'Surfaced':r.status==='surfacing'?'Surfacing':'Beaten route'}</b><span>{r.metres} m<small> · {Math.round(r.trips)} trips</small></span></div>
+   <div className="hw-forces-head"><b>{r.status==='surfaced'?'Road':r.status==='surfacing'?'Road being built':'Beaten track'}</b><span>{r.metres} m<small> · {Math.round(r.trips)} trips</small></span></div>
    {r.status==='surfacing'&&r.progress!==null&&<span className="hw-forces-bar" aria-label={`Surfacing ${Math.round(r.progress*100)} percent`}><i style={{width:`${Math.round(r.progress*100)}%`}}/></span>}
-   {r.status==='surfaced'&&<small>Carts keep their pace here in any weather.</small>}
-   {(r.status==='open'||r.status==='locked')&&<small>{r.cost}, {r.work}s of work. Carts ignore mud on it.</small>}
+   {r.status==='surfaced'&&<small>People and carts go faster here in any weather.</small>}
+   {(r.status==='open'||r.status==='locked')&&<small>{r.cost}, {r.work}s of work. People and carts go faster on it, in any weather.</small>}
    {r.rail&&<>
     {r.rail.status==='laid'&&<small>Rail is laid: wagons run faster here than on any road.</small>}
     {r.rail.status==='laying'&&r.rail.progress!==null&&<span className="hw-forces-bar" aria-label={`Laying rail ${Math.round(r.rail.progress*100)} percent`}><i style={{width:`${Math.round(r.rail.progress*100)}%`}}/></span>}
@@ -79,7 +79,7 @@ export function ForcesCard({engine}:{engine:Engine|null}){
    {r.issue&&<small className="hw-forces-fix">{r.issue}</small>}
    <span className="hw-forces-acts">
     {!fp&&<button type="button" onClick={()=>look(r.x,r.z)}>Look there</button>}
-    {(r.status==='open'||r.status==='locked')&&<button type="button" disabled={!r.canOrder} onClick={()=>{setNote(queueRoadSurfacing(g,0,r.id).reason);refresh();}}>Surface road</button>}
+    {(r.status==='open'||r.status==='locked')&&<button type="button" disabled={!r.canOrder} onClick={()=>{setNote(orderRoad(g,0,r.id).reason);refresh();}}>Build a road</button>}
     {r.rail&&(r.rail.status==='open'||r.rail.status==='locked')&&<button type="button" disabled={!r.rail.canOrder} onClick={()=>{setNote(queueRail(g,0,r.id).reason);refresh();}}>Lay rail</button>}
    </span>
   </div>)}</>}

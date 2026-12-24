@@ -39,11 +39,11 @@ export const FORCES=deepFreeze({
  },
  load:{
   // loadedSpeed mirrors HAULAGE.sled/pack/cart.loadedSpeed and DRAFT_CART_RULES.loadedSpeed (asserted in forces-rules test).
-  person:{loadedSpeed:1,gradeExponent:1,surface:{offTrail:1,trail:1.05,beaten:1.08,surfaced:1.1,snow:.85},mud:.1},
-  sled:{loadedSpeed:.88,gradeExponent:1.5,surface:{offTrail:.8,trail:.9,beaten:.95,surfaced:.9,snow:1.15},mud:.1},
-  pack:{loadedSpeed:1,gradeExponent:.8,surface:{offTrail:1,trail:1.05,beaten:1.08,surfaced:1.1,snow:.85},mud:.1},
-  handcart:{loadedSpeed:.94,gradeExponent:1.6,surface:{offTrail:.7,trail:.95,beaten:1.15,surfaced:1.3,snow:.6},mud:.45},
-  draftCart:{loadedSpeed:.9,gradeExponent:1.4,surface:{offTrail:.72,trail:.97,beaten:1.18,surfaced:1.35,snow:.62},mud:.4},
+  person:{loadedSpeed:1,gradeExponent:1,surface:{offTrail:1,trail:1.07,beaten:1.15,surfaced:1.3,snow:.85},mud:.1},
+  sled:{loadedSpeed:.88,gradeExponent:1.5,surface:{offTrail:.8,trail:.9,beaten:.95,surfaced:1,snow:1.15},mud:.1},
+  pack:{loadedSpeed:1,gradeExponent:.8,surface:{offTrail:1,trail:1.07,beaten:1.15,surfaced:1.35,snow:.85},mud:.1},
+  handcart:{loadedSpeed:.94,gradeExponent:1.6,surface:{offTrail:.7,trail:.95,beaten:1.25,surfaced:1.6,snow:.6},mud:.45},
+  draftCart:{loadedSpeed:.9,gradeExponent:1.4,surface:{offTrail:.72,trail:.97,beaten:1.3,surfaced:1.7,snow:.62},mud:.4},
  } satisfies Record<Carrier,LoadRow>,
  /** F4: how ground under a traveller reads as a Surface, and the paid surfaced-road stage. */
  surface:{

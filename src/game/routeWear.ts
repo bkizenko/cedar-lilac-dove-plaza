@@ -20,6 +20,8 @@ export const ROUTE_RULES={
  /** Endpoints this close (metres) are the same place for matching; it is the coarse grid of the accumulator. */
  matchMetres:14,
  minJourneyMetres:22,
+ /** A long walk that stops this near its goal has arrived: traders halt at the edge of a hall's yard. */
+ doorstepMetres:28,
  /** A walk that wanders (path longer than this multiple of the crow-fly distance) is not a route. */
  maxSinuosity:2.6,
  sampleMetres:3,
@@ -30,7 +32,7 @@ export const ROUTE_RULES={
  /** wear(trips)=1-exp(-(trips-1)/wearScale); a single journey (trips<=1) leaves no mark at all. */
  wearScale:6,
  faint:.1,worn:.4,beaten:.75,
- paceGain:.18,
+ paceGain:.2,
  coarseMetres:4,
  loadedPaceFactor:.8,
  /** A day's walk is the sim's own: gatherer speed, loaded factor, and one simulation calendar day. */
@@ -39,7 +41,7 @@ export const ROUTE_RULES={
 
 export type RouteStage='none'|'faint'|'worn'|'beaten';
 /** F4 (forces layer): a paid surfacing project on a beaten corridor. Finished when progress >= need (sim seconds of labour). */
-export type RoadSurface={v:1;team:number;progress:number;need:number;/** LATE2: rail laid on a finished road (ladder E worlds only; ladder/rail.ts) */rail?:{team:number;progress:number;need:number}};
+export type RoadSurface={v:1;team:number;progress:number;need:number;/** laid by people at the spot (forces/roadCrews.ts); absent on projects from older saves, which finish by themselves */hands?:true;/** LATE2: rail laid on a finished road (ladder E worlds only; ladder/rail.ts) */rail?:{team:number;progress:number;need:number}};
 export type Corridor={id:number;ax:number;az:number;bx:number;bz:number;/** x,z interleaved from a to b, 0.1 m resolution */pts:number[];len:number;trips:number;count:number;last:number;byTeam:Record<string,number>;/** F4: surfacing project; absent on every legacy corridor */surface?:RoadSurface};
 /** F4: true once a corridor's surfacing project is finished. */
 export const roadSurfaced=(c:Corridor)=>!!c.surface&&c.surface.progress>=c.surface.need;
@@ -66,6 +68,8 @@ const bump=(g:Game)=>revision.set(g,(revision.get(g)||0)+1);
 /** Routine work only: wandering, exploring, fighting, fleeing and boat travel never make a route. */
 export function routineTraveller(u:Unit){
  if(u.hp<=0||u.boat||u.haulage==='canoe'||u.emergency||u.scout||u.expedition)return false;
+ // Traders between peoples walk under 'hold'; the way they tread is a trade route like any other.
+ if(u.tradeNeedsId!==undefined||u.coastalVoyageId!==undefined)return true;
  if(u.order==='gather'||u.order==='return'||u.order==='build'||u.order==='trade')return true;
  if(u.order==='move')return !!(u.envoy||u.visit||u.trade||u.caravanRoute||(u.tradeTeam||0)>0||u.tributeJourney);
  return false;
@@ -78,7 +82,9 @@ export function traceStep(g:Game,u:Unit,nx:number,nz:number,tx:number,tz:number)
  let all=journeys.get(g);if(!all)journeys.set(g,all=new Map());
  let j=all.get(u.id);
  const now=g.state.time;
- if(j&&(Math.hypot(j.tx-tx,j.tz-tz)>6||now-j.t>4||j.team!==u.team))j=undefined;
+ // Late in a long walk the exact doorstep may still shift; that is the same journey, not a new one.
+ if(j&&(Math.hypot(j.tx-tx,j.tz-tz)>(j.len>60?ROUTE_RULES.doorstepMetres:6)||now-j.t>4||j.team!==u.team))j=undefined;
+ if(j&&j.len>60){j.tx=tx;j.tz=tz;}
  if(!j){j={ox:u.x,oz:u.z,tx,tz,pts:[u.x,u.z],len:0,lx:u.x,lz:u.z,t:now,team:u.team};all.set(u.id,j);}
  const step=Math.hypot(nx-j.lx,nz-j.lz);
  j.len+=Math.hypot(nx-u.x,nz-u.z);j.t=now;
@@ -134,11 +140,11 @@ function commit(g:Game,j:Journey,ex:number,ez:number){
 /** Decay, flush finished journeys whose walker stopped near the goal, drop dead ones. Deterministic in dt. */
 export function tickRouteWear(g:Game,dt:number){
  if(!routesEnabled(g))return;
- const s=st(g).routeWear;
+ const R=ROUTE_RULES,s=st(g).routeWear;
  const all=journeys.get(g);
  if(all)for(const [id,j] of all){
   if(g.state.time-j.t<2)continue;all.delete(id);
-  if(Math.hypot(j.lx-j.tx,j.lz-j.tz)<10)commit(g,j,j.lx,j.lz);
+  if(Math.hypot(j.lx-j.tx,j.lz-j.tz)<(j.len>60?R.doorstepMetres:10))commit(g,j,j.lx,j.lz);
  }
  if(!s||!s.corridors.length)return;
  const k=Math.pow(.5,dt/ROUTE_RULES.halfLifeSeconds);
