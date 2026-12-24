@@ -1,7 +1,7 @@
 /** Carved reliefs from the original Hearthwild art batch on f015a8fe.
  * Use one shared sheet for resources, construction prices and dock controls.
  * The underlying label and keyboard target stay on the Hearth control. */
-const cells={"build": [6, 0], "people": [0, 5], "ages": [0, 0], "council": [1, 2], "column": [7, 1], "map": [4, 4], "castle": [2, 1], "food": [2, 3], "wood": [5, 7], "stone": [5, 6], "iron": [1, 4], "copper": [0, 2], "grain": [4, 3], "water": [3, 7], "heart": [6, 3]} as const;
+const cells={"build": [6, 0], "people": [0, 5], "ages": [0, 0], "council": [1, 2], "column": [7, 1], "map": [4, 4], "castle": [2, 1], "food": [2, 3], "wood": [5, 7], "stone": [5, 6], "iron": [1, 4], "copper": [0, 2], "grain": [4, 3], "water": [3, 7], "heart": [6, 3], "stores": [6, 6], "person": [1, 5], "scroll": [7, 5], "bow": [5, 0]} as const;
 export type Relief=keyof typeof cells;
 export function Carved({name,size=32}:{name:Relief;size?:number}){
  const [x,y]=cells[name];

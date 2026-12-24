@@ -1,0 +1,14 @@
+.hs{position:fixed;inset:0;background:#20251a url(/sandbox/village.jpg) center/cover;font:500 17px/1.3 var(--font-sans);overflow:hidden}
+.hs .civ-panel{position:absolute}
+.hs-top{left:50%;top:10px;transform:translateX(-50%);height:66px;width:min(880px,calc(100vw - 20px));display:flex;align-items:center;gap:12px;padding:0 24px 13px}
+.hs-top img{height:38px;border-radius:3px}.hs-top strong{font:700 25px/1 var(--font-display);color:var(--civ-title)}.hs-n{font-size:15px;color:var(--civ-quiet)}
+.hs-top ul{display:flex;gap:22px;margin:0 auto;padding:0;list-style:none}.hs-top li{display:flex;align-items:center;gap:5px;font-weight:600;font-size:20px;font-variant-numeric:tabular-nums}
+.hs-time{text-align:right;font-weight:600;line-height:1.1;white-space:nowrap}.hs-time small{display:block;font-size:14px;font-weight:500;color:var(--civ-quiet)}
+.hs-dock{left:50%;bottom:14px;transform:translateX(-50%);height:78px;display:flex;align-items:center;gap:8px;padding:0 20px}
+.hs-dock button{width:58px;height:58px;display:grid;place-items:center;background:none;border:0;border-radius:8px;cursor:pointer}.hs-dock button:hover{background:rgba(255,255,255,.09)}.hs button:focus-visible,.hs select:focus-visible{outline:2px solid var(--civ-title);outline-offset:2px}
+.hs-map{right:16px;bottom:14px;width:210px;height:210px;padding:14px}.hs-map img{width:100%;height:100%;object-fit:cover;border-radius:2px;display:block}
+.hs-card{left:16px;bottom:14px;width:310px;min-height:92px;display:flex;align-items:center;gap:12px;padding:16px 20px}.hs-card h2{margin:0;font:700 22px/1.1 var(--font-display);color:var(--civ-title)}.hs-card p{margin:3px 0 0;font-size:16px}
+.hs-try{right:16px;top:92px;display:flex;flex-direction:column;gap:10px;padding:18px 20px;width:210px}.hs-try label{display:flex;flex-direction:column;gap:4px;font-size:15px;color:var(--civ-quiet)}
+.hs-try select,.hs-try button{height:44px;border-radius:6px;border:1px solid var(--civ-accent);background:var(--civ-field);color:var(--civ-text);font:600 16px var(--font-sans);padding:0 10px;cursor:pointer}.hs-try button{display:flex;align-items:center;justify-content:center;gap:8px}
+@media (max-width:760px){.hs-n,.hs-time{display:none}.hs-top{gap:8px;padding:0 14px 12px}.hs-top ul{gap:10px}.hs-top li{font-size:16px}.hs-card{bottom:102px;width:calc(100vw - 32px)}.hs-map{display:none}.hs-dock{gap:0;padding:0 12px}.hs-dock button{width:52px}}
+.hs .hw-relief{display:inline-block;flex:none;background:url('/hearth/dec22/icons-atlas.png') no-repeat;background-size:800% 800%;filter:brightness(1.6) contrast(.95) drop-shadow(0 1px 1px rgba(0,0,0,.55));pointer-events:none}
