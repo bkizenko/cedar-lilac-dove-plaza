@@ -216,13 +216,56 @@ export function withTechnique(s:BridgeSpan,choice:BridgeChoice&{ok:true},forces=
 }
 /** Click placement: the shortest crossing the society can actually build (beam first, then longer techniques). */
 export function planTeamBridge(g:Game,team:number,x:number,z:number):BridgeSpan|null{
- const short=planBridge(g,x,z);if(short)return short;
+ const here=crossingAt(g,team,x,z);if(here)return here;
+ // Not workable just there: take the nearest crossing that is, so a click by the river is enough.
+ const key=`${team}|${Math.round(x)}|${Math.round(z)}|${g.navigationRevision()}|${g.state.buildings.length}|${Math.round(g.world.waterY*20)}|${maxBridgeSpanFor(g,team)}`;
+ let c=snaps.get(g);if(!c||c.size>64)snaps.set(g,c=new Map());
+ let found=c.get(key);if(found===undefined){found=null;
+  search:for(const r of BRIDGE_SNAP_RINGS)for(let i=0;i<12;i++){const a=i*Math.PI/6,s=crossingAt(g,team,x+Math.sin(a)*r,z+Math.cos(a)*r);if(s){found=s;break search;}}
+  c.set(key,found);}
+ return found;
+}
+/** Metres around the pointer searched for a workable crossing, nearest first. */
+export const BRIDGE_SNAP_RINGS=[3,6,9,12,16] as const;
+const snaps=new WeakMap<Game,Map<string,BridgeSpan|null>>();
+function crossingAt(g:Game,team:number,x:number,z:number){
+ const short=planBridge(g,x,z,{accept:s=>validBridgeSpan(g,s)});if(short)return short;
  const max=maxBridgeSpanFor(g,team);if(max<=MAX_BRIDGE_SPAN)return null;
- return planBridge(g,x,z,{maxSpan:max,accept:s=>chooseBridgeTechnique(g,team,s).ok});
+ return planBridge(g,x,z,{maxSpan:max,accept:s=>validBridgeSpan(g,s,max)&&chooseBridgeTechnique(g,team,s).ok});
+}
+/** A line drawn a little off is moved to the nearest crossing that works; a good one is kept as drawn. */
+export function settleDrawnBridge(g:Game,team:number,s:BridgeSpan):BridgeSpan{
+ return validBridgeSpan(g,s,absoluteMaxBridgeSpan(g))?s:planTeamBridge(g,team,(s.ax+s.bx)/2,(s.az+s.bz)/2)??s;
+}
+/** The one thing that stops a bridge on this line, in plain words. */
+export function spanRefusal(g:Game,team:number,s:BridgeSpan):string{
+ const dx=s.bx-s.ax,dz=s.bz-s.az,L=Math.hypot(dx,dz),max=maxBridgeSpanFor(g,team);
+ if(L>max)return `Too wide by ${Math.ceil(L-max)} m: we can bridge ${max} m`;if(L<5)return 'Too short: a bridge is at least 5 m';
+ const a=g.height(s.ax,s.az),b=g.height(s.bx,s.bz);let deep=0,water=0,hump=false,steep=false,wet=false;
+ for(let t=-1.5;t<=L+1.5;t+=.5)for(const side of [-BRIDGE_WIDTH/2,0,BRIDGE_WIDTH/2]){const x=s.ax+dx*t/L+dz*side/L,z=s.az+dz*t/L-dx*side/L,h=g.height(x,z),w=g.waterAt(x,z);
+  const site=g.state.buildings.find(b=>b.hp>0&&Math.abs(x-b.x)<b.w*.4+.6&&Math.abs(z-b.z)<b.d*.4+.6);if(site)return `Something in the way: ${BUILDINGS[site.type].name.toLowerCase()}`;
+  if(t<=0||t>=L){if(h<=w+.28)wet=true;if(Math.abs(h-(t<=0?a:b))>1.5)steep=true;}else if(h>Math.max(a,b)+1)hump=true;
+  deep=Math.max(deep,w-h);if(side===0&&t>=0&&t<=L&&h<w+.12)water++;}
+ if(water<4)return 'No water here to cross';
+ if(deep>3.5)return `Water too deep by ${Math.max(.1,deep-3.5).toFixed(1)} m`;
+ if(wet||a<=g.waterAt(s.ax,s.az)+.55||b<=g.waterAt(s.bx,s.bz)+.55)return 'Bank too low: the end would stand in water';
+ if(steep)return 'Bank too steep';if(hump)return 'High ground in the way';
+ if(Math.abs(a-b)>L*.18)return `One bank is ${Math.abs(a-b).toFixed(1)} m higher than the other: too steep`;
+ return 'Bank too low: the water runs higher than people can step up';
+}
+/** Why no crossing can be found around this point: judged on the narrowest line from shore to shore. */
+export function bridgeRefusal(g:Game,team:number,x:number,z:number):string{
+ const wet=(px:number,pz:number)=>g.height(px,pz)<g.waterAt(px,pz)+.12;let at=wet(x,z)?{x,z}:undefined;
+ for(const r of BRIDGE_SNAP_RINGS)for(let i=0;i<12&&!at;i++){const a=i*Math.PI/6,px=x+Math.sin(a)*r,pz=z+Math.cos(a)*r;if(wet(px,pz))at={x:px,z:pz};}
+ if(!at)return 'No water here to cross';
+ let best:BridgeSpan|undefined,length=Infinity;
+ for(let i=0;i<16;i++){const dx=Math.sin(i*Math.PI/16),dz=Math.cos(i*Math.PI/16),shore=(sign:number)=>{for(let r=1;r<=90;r+=.5){const px=at!.x+sign*dx*r,pz=at!.z+sign*dz*r;if(g.height(px,pz)>g.waterAt(px,pz)+.55)return{x:px,z:pz};}return null;};
+  const l=shore(-1),r=shore(1);if(!l||!r)continue;const n=Math.hypot(r.x-l.x,r.z-l.z);if(n<length){length=n;best={ax:l.x,az:l.z,bx:r.x,bz:r.z};}}
+ return best?spanRefusal(g,team,best):'Too wide: no far bank within reach';
 }
 /** Drawn or planned span: geometry, then technique, then stored goods. Null when buildable. */
 export function bridgeSpanIssue(g:Game,team:number,s:BridgeSpan,drawn:boolean){
- if(drawn&&!validBridgeSpan(g,s,absoluteMaxBridgeSpan(g)))return `Drag between clear, gentle banks across shallow water (5–${maxBridgeSpanFor(g,team)} m)`;
+ if(drawn&&!validBridgeSpan(g,s,absoluteMaxBridgeSpan(g)))return spanRefusal(g,team,s);
  const choice=chooseBridgeTechnique(g,team,s);if(!choice.ok)return choice.reason;
  return bridgeItemsIssue(g,team,s,choice.kind,choice.piers.length);
 }
