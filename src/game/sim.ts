@@ -4500,8 +4500,8 @@ export class Game {
       // Regular meals gradually repair hunger damage instead of leaving a death spiral.
       if (!hungry && previousHunger > 0 && !u.sickUntil) u.hp = Math.min(u.maxHp, u.hp + Math.min(dt, previousHunger / 3) * u.maxHp / 240);
       }
-      if (!scoutIndependentNeeds(u) && !prisonerIndependentNeeds(u) && !societyMissionIndependentNeeds(this,u)&&!coastalIndependentNeeds(this,u) && !campMoveIndependentNeeds(this,u) && u.sickUntil && this.state.time >= u.sickUntil && tr.food > 12) {
-        u.hp = Math.min(u.maxHp, u.hp + u.maxHp * 0.25);
+      if (!scoutIndependentNeeds(u) && !prisonerIndependentNeeds(u) && !societyMissionIndependentNeeds(this,u)&&!coastalIndependentNeeds(this,u) && !campMoveIndependentNeeds(this,u) && u.sickUntil && this.state.time >= u.sickUntil) {
+        if (tr.food > 12) u.hp = Math.min(u.maxHp, u.hp + u.maxHp * 0.25); // the fever ends on its day; only the fed get their strength back at once
         u.sickUntil = undefined;
       }
       const span = (58 + (u.id % 20)) * LIFE_YEAR_SECONDS;

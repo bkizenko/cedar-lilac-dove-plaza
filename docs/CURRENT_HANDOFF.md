@@ -1,5 +1,7 @@
 # Continue Hearthwild here
 
+**Dec 24 · Interrupted land caravans refund their partner before payment.** [Controlled travel, physical custody and strict reload](playtests/land-cargo-dec24/README.md) reproduce partial wood delivery collecting the full stone payment. Remaining cargo now turns back, detached cargo stays on the carrier, and escrow refunds once. Multiple trips and aggregate food reservation remain open. Mac release sequence stays pinned at 9f71421.
+
 **Dec 24 · Worker fallback preserves the last good campaign.** [Generated campaign and storage checks](playtests/sync-checkpoint-dec24/README.md) reproduce corrupt live health overwriting the primary and backup when worker startup is blocked. The synchronous writer now validates before a write and reports a rejected fallback. Next audit the separate protected-checkpoint writer and measure synchronous blocking with a large campaign. C00 and V01 remain open.
 
 **Dec 24 · Autosave keeps the last good checkpoint when core data is corrupt.** [Worker and storage evidence](playtests/checkpoint-write-dec24/README.md) reproduces a write that dropped a resident with invalid health. The worker now refuses the write and the optional-field retry preserves every resident and the protected checkpoint. Next test the synchronous fallback and copied Mac save. V01 and C00 remain open.
