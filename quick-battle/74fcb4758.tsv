@@ -1,0 +1,86 @@
+typecheck	ok
+battle.test.mjs	FAILED
+battle.test.mjs	not ok 2 - equal cost: the right soldier wins, and nobody fights to the last man
+battle.test.mjs	  ---
+battle.test.mjs	  duration_ms: 7926.633335
+battle.test.mjs	  type: 'test'
+battle.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/battle.test.mjs:32:1'
+battle.test.mjs	  failureType: 'testCodeFailure'
+battle.test.mjs	  error: 'fieldGun against pikeman: 0.25'
+battle.test.mjs	  code: 'ERR_ASSERTION'
+battle.test.mjs	  name: 'AssertionError'
+battle.test.mjs	  expected: true
+battle.test.mjs	  actual: false
+battle.test.mjs	  operator: '=='
+battle.test.mjs	  stack: |-
+battle.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/battle.test.mjs:34:47)
+battle.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+archery-drill.test.mjs	ok	# pass 5
+battle-field.test.mjs	ok	# pass 8
+battle-sandbox.test.mjs	ok	# pass 10
+ways-in.test.mjs	ok	# pass 6
+combat-skill.test.mjs	ok	# pass 2
+combat-duties-reports.test.mjs	FAILED
+combat-duties-reports.test.mjs	not ok 5 - a raid report counts actual casualties, loot carried off, retreat and residents back at work
+combat-duties-reports.test.mjs	  ---
+combat-duties-reports.test.mjs	  duration_ms: 1418.535868
+combat-duties-reports.test.mjs	  type: 'test'
+combat-duties-reports.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/combat-duties-reports.test.mjs:85:1'
+combat-duties-reports.test.mjs	  failureType: 'testCodeFailure'
+combat-duties-reports.test.mjs	  error: |-
+combat-duties-reports.test.mjs	    Expected values to be strictly equal:
+combat-duties-reports.test.mjs	    
+combat-duties-reports.test.mjs	    false !== true
+combat-duties-reports.test.mjs	    
+combat-duties-reports.test.mjs	  code: 'ERR_ASSERTION'
+combat-duties-reports.test.mjs	  name: 'AssertionError'
+combat-duties-reports.test.mjs	  expected: true
+combat-duties-reports.test.mjs	  actual: false
+combat-duties-reports.test.mjs	--
+combat-duties-reports.test.mjs	not ok 6 - a repelled raid is reported as such, and reports are off without the switch
+combat-duties-reports.test.mjs	  ---
+combat-duties-reports.test.mjs	  duration_ms: 1085.519161
+combat-duties-reports.test.mjs	  type: 'test'
+combat-duties-reports.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/combat-duties-reports.test.mjs:117:1'
+combat-duties-reports.test.mjs	  failureType: 'testCodeFailure'
+combat-duties-reports.test.mjs	  error: |-
+combat-duties-reports.test.mjs	    Expected values to be strictly equal:
+combat-duties-reports.test.mjs	    + actual - expected
+combat-duties-reports.test.mjs	    
+combat-duties-reports.test.mjs	    + 'standoff'
+combat-duties-reports.test.mjs	    - 'destroyed'
+combat-duties-reports.test.mjs	    
+combat-duties-reports.test.mjs	  code: 'ERR_ASSERTION'
+combat-duties-reports.test.mjs	  name: 'AssertionError'
+player-combat-controls.test.mjs	ok	# pass 5
+horn-charge.test.mjs	FAILED
+horn-charge.test.mjs	not ok 12 - men struck from behind stand while they are clearly more than the enemy
+horn-charge.test.mjs	  ---
+horn-charge.test.mjs	  duration_ms: 2720.878676
+horn-charge.test.mjs	  type: 'test'
+horn-charge.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/horn-charge.test.mjs:73:1'
+horn-charge.test.mjs	  failureType: 'testCodeFailure'
+horn-charge.test.mjs	  error: |-
+horn-charge.test.mjs	    Too many fell — running 14:13 | Catching breath 14:13 | Too many fell — running 15:13
+horn-charge.test.mjs	    
+horn-charge.test.mjs	    3 !== 0
+horn-charge.test.mjs	    
+horn-charge.test.mjs	  code: 'ERR_ASSERTION'
+horn-charge.test.mjs	  name: 'AssertionError'
+horn-charge.test.mjs	  expected: 0
+horn-charge.test.mjs	  actual: 3
+player-tactical-fighting.test.mjs	ok	# pass 6
+combat-doctrine.test.mjs	ok	# pass 9
+rival-siege.test.mjs	ok	# pass 2
+raid-fight.test.mjs	ok	# pass 7
+squads.test.mjs	ok	# pass 4
+minimap-model.test.mjs	ok	# pass 7
+raid-war.test.mjs	ok	# pass 6
+minimap-pixels.test.mjs	ok	# pass 2
+soldier-orders.test.mjs	ok	# pass 8
+formation-gating.test.mjs	ok	# pass 3
+raid-balance.test.mjs	ok	# pass 11
+defense-horn.test.mjs	ok	# pass 11
+mass-raid.test.mjs	ok	# pass 7
+war-path.test.mjs	ok	# pass 4
+rival-invasion.test.mjs	ok	# pass 13
