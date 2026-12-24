@@ -1,0 +1,12 @@
+typecheck	ok
+one-auto-food.test.mjs	ok	# pass 15
+one-auto-worth.test.mjs	ok	# pass 20
+one-auto-clothing.test.mjs	ok	# pass 10
+one-auto-defence-newcomers.test.mjs	ok	# pass 6
+war-on-player-save.test.mjs	ok	# pass 2
+food-guard-starvation.test.mjs	ok	# pass 6
+labour-priorities.test.mjs	ok	# pass 4
+full-autonomy.test.mjs	ok	# pass 2
+plenty-on-survival.test.mjs	ok	# pass 5
+mind-town.test.mjs	ok	# pass 6
+rivals-viability.test.mjs	ok	# pass 1
