@@ -1,0 +1,65 @@
+typecheck	ok
+zz-study4.test.mjs	FAILED
+zz-study4.test.mjs	not ok 1 - study
+zz-study4.test.mjs	  ---
+zz-study4.test.mjs	  duration_ms: 2.230172
+zz-study4.test.mjs	  type: 'test'
+zz-study4.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-study4.test.mjs:24:30'
+zz-study4.test.mjs	  failureType: 'testCodeFailure'
+zz-study4.test.mjs	  error: |-
+zz-study4.test.mjs	    wingFoot=999,reserveFoot=999
+zz-study4.test.mjs	    T field/F                  won 23 lost 0 open 1 sec 25 up 25/0
+zz-study4.test.mjs	    T field/s:24               won 16 lost 8 open 0 sec 19 up 9/3
+zz-study4.test.mjs	    T field/s:20,c:8           won 12 lost 12 open 0 sec 16 up 9/8
+zz-study4.test.mjs	    T field/a:16,s:16          won 24 lost 0 open 0 sec 56 up 14/1
+zz-study4.test.mjs	  code: 'ERR_TEST_FAILURE'
+zz-study4.test.mjs	  stack: |-
+zz-study4.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-study4.test.mjs:24:54)
+zz-study3.test.mjs	FAILED
+zz-study3.test.mjs	not ok 1 - study
+zz-study3.test.mjs	  ---
+zz-study3.test.mjs	  duration_ms: 2.090131
+zz-study3.test.mjs	  type: 'test'
+zz-study3.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-study3.test.mjs:24:30'
+zz-study3.test.mjs	  failureType: 'testCodeFailure'
+zz-study3.test.mjs	  error: |-
+zz-study3.test.mjs	    wingFoot=999
+zz-study3.test.mjs	    T field/F                  won 21 lost 3 open 0 sec 27 up 23/3
+zz-study3.test.mjs	    T field/s:24               won 12 lost 12 open 0 sec 23 up 7/6
+zz-study3.test.mjs	    T field/s:20,c:8           won 13 lost 11 open 0 sec 26 up 9/7
+zz-study3.test.mjs	    T field/a:16,s:16          won 20 lost 4 open 0 sec 60 up 11/2
+zz-study3.test.mjs	  code: 'ERR_TEST_FAILURE'
+zz-study3.test.mjs	  stack: |-
+zz-study3.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-study3.test.mjs:24:54)
+zz-study2.test.mjs	FAILED
+zz-study2.test.mjs	not ok 1 - study
+zz-study2.test.mjs	  ---
+zz-study2.test.mjs	  duration_ms: 2.035429
+zz-study2.test.mjs	  type: 'test'
+zz-study2.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-study2.test.mjs:24:30'
+zz-study2.test.mjs	  failureType: 'testCodeFailure'
+zz-study2.test.mjs	  error: |-
+zz-study2.test.mjs	    least=9999
+zz-study2.test.mjs	    T field/F                  won 16 lost 7 open 1 sec 48 up 17/7
+zz-study2.test.mjs	    T field/s:24               won 16 lost 8 open 0 sec 24 up 10/4
+zz-study2.test.mjs	    T field/s:20,c:8           won 15 lost 9 open 0 sec 18 up 9/6
+zz-study2.test.mjs	    T field/a:16,s:16          won 24 lost 0 open 0 sec 56 up 14/1
+zz-study2.test.mjs	  code: 'ERR_TEST_FAILURE'
+zz-study2.test.mjs	  stack: |-
+zz-study2.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-study2.test.mjs:24:54)
+zz-study1.test.mjs	FAILED
+zz-study1.test.mjs	not ok 1 - study
+zz-study1.test.mjs	  ---
+zz-study1.test.mjs	  duration_ms: 1.839784
+zz-study1.test.mjs	  type: 'test'
+zz-study1.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-study1.test.mjs:24:30'
+zz-study1.test.mjs	  failureType: 'testCodeFailure'
+zz-study1.test.mjs	  error: |-
+zz-study1.test.mjs	    
+zz-study1.test.mjs	    T field/F                  won 20 lost 1 open 3 sec 37 up 23/1
+zz-study1.test.mjs	    T field/s:24               won 20 lost 4 open 0 sec 16 up 12/2
+zz-study1.test.mjs	    T field/s:20,c:8           won 12 lost 11 open 1 sec 17 up 8/7
+zz-study1.test.mjs	    T field/a:16,s:16          won 20 lost 4 open 0 sec 57 up 12/1
+zz-study1.test.mjs	  code: 'ERR_TEST_FAILURE'
+zz-study1.test.mjs	  stack: |-
+zz-study1.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-study1.test.mjs:24:54)
