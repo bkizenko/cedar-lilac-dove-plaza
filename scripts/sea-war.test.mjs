@@ -39,7 +39,7 @@ test('sea-pirates: they take a cargo without killing a crew that cannot fight; p
  const merchant=g.state.boats.find(b=>b.team===1),crew=[...o.carriers];merchant.x=-100;merchant.z=90;for(const u of boatCrew(g,merchant.id)){u.x=-100;u.z=90;}band.at=g.state.time;p.x=merchant.x-14;p.z=merchant.z;for(const u of boatCrew(g,p.id)){u.x=p.x;u.z=p.z;}p.war={v:1,kind:'hunt',target:merchant.id,until:g.state.time+300};
  assert.ok(run(g,120,()=>band.robberies>0),`${band.phase}`);assert.ok(crew.every(id=>g.state.units.find(u=>u.id===id)?.hp>0),'nobody was killed for wood');assert.ok(o.lostAmount>0);assert.ok(seaLosses(g,1)>0);assert.ok(p.prize?.length||band.purse>50);
  assert.ok(run(g,300,()=>band.phase==='rest'),band.phase);assert.ok(bandPeople(g,band).length>=6);
- const wood=tradeStock(g,1,'wood'),price=piratePrice(g,band,1);assert.ok(price.pay);assert.ok(payPirates(g,band.id,1).accepted);assert.ok(tradeStock(g,1,'wood')<=wood&&band.paid[1]>g.state.time);assert.equal(payPirates(g,band.id,1).accepted,false);
+ const wood=tradeStock(g,1,'wood'),price=piratePrice(g,band,1);assert.ok(price.pay);if(!(band.paid[1]>g.state.time))assert.ok(payPirates(g,band.id,1).accepted);/* a people robbed often enough has already paid by itself */assert.ok(tradeStock(g,1,'wood')<=wood&&band.paid[1]>g.state.time);assert.equal(payPirates(g,band.id,1).accepted,false);
  Object.assign(g.tribe(2),{wood:2000});assert.ok(hirePirates(g,band.id,2,1).accepted);assert.equal(band.hired.against,1);decodeGame(JSON.parse(JSON.stringify(encodeGame(g))));
 });
 test('sea-turn: an unarmed merchant turns back from a stronger enemy instead of sailing into it',()=>{
