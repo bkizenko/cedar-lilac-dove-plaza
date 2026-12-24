@@ -28,8 +28,9 @@ test('they gather at one spot, and those given an order, a post or kept selected
  g.clearSelect();arm(g);assert.ok(people.slice(4).every(u=>u.militia),'and called up again at once');
 });
 test('an enemy near keeps them under arms',()=>{
- const {g,s,people}=village(false);arm(g);run(g,20);g.tribe(2).alive=true;g.makeHostile(2);const e=g.spawnUnit('spearman',50,45,2);e.militia=true;e.order='hold';e.hp=e.maxHp=1e6;e.speed=0;
- for(let i=0;i<4;i++){run(g,20);}assert.ok(people.filter(u=>u.militia).length>=people.length/2,people.map(u=>u.workReason).join());
+ const {g,s,people}=village(false);g.revealMap=true;arm(g);run(g,20);g.tribe(2).alive=true;g.makeHostile(2);const e=g.spawnUnit('spearman',8,62,2);e.militia=true;e.order='hold';e.hp=e.maxHp=1e6;e.speed=0;
+ run(g,40); // past the quiet wait, short of the time after which a mere loiterer is ignored
+ assert.ok(people.filter(u=>u.militia).length>=people.length/2,people.map(u=>u.workReason).join());
  s.units=s.units.filter(u=>u!==e);for(const u of s.units)if(u.target===e)u.target=null;run(g,150);assert.equal(stuck(people).length,0);
 });
 test('a save made with people already stuck lets them go, and the remembered work survives a save',()=>{
