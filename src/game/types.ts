@@ -929,6 +929,7 @@ export type GameState = {
   event: "none" | "herd";
   eventT: number;
   weather: Weather;
+  /** snow lying at home, 0..1, and whether it is falling now (winterWeather.ts); absent = none */snow?: number;snowfall?: true;
   weatherT: number;
   birthT: number;
   marketT: number;
