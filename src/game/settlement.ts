@@ -1,7 +1,7 @@
 import {entryMastery,skillAptitude,type SkillId} from './skills';
 import {workerAuto,localFoodCrew} from './settlements/localPolicy';
 import {labourPriorities,stoneShort} from './autoLabour';
-import {autoMayStartBuilding,sharedAuto} from './autoScope';
+import {autoMayStartBuilding,sharedAuto,perPeople} from './autoScope';
 import {knownTo,seenNow} from './autoKnown';
 import {timberDetour,LOCAL_TIMBER_RANGE} from './timberDetour';
 import {directEnough} from './routeCheck';
@@ -1184,35 +1184,35 @@ export function stoneSupplyHint(g:Game,team=0):string|null{
 }
 /** AUTO7: stone is wanted right now: a site waits for it or the stock is under the Auto floor. */
 export const stoneShortage=(g:Game,team=0)=>constructionDemand(g,team,'stone')||stoneShort(g,team);
-const quarryReviews=new WeakMap<Game['state'],number>();
+const quarryReviews=perPeople();
 /** Keep the normal reach and crew checks for distant quarries, without
  * turning an automatic stone request into a personal order for a food hand. */
-export function autoQuarryCrew(g:Game){
-  return freeConstructionHands(g).filter(u=>!foodGuardHolds(g,u)&&!urgentFoodResponse(g,u)&&
-    !(g.state.laborPolicy==='food'&&(u.job==='food'||u.foodRole||u.carryType==='food')));
+export function autoQuarryCrew(g:Game,team=0){
+  return freeConstructionHands(g,team).filter(u=>!foodGuardHolds(g,u)&&!urgentFoodResponse(g,u)&&
+    !(team===0&&g.state.laborPolicy==='food'&&(u.job==='food'||u.foodRole||u.carryType==='food')));
 }
-export function placeAutoQuarry(g:Game,x:number,z:number,crew=autoQuarryCrew(g)){
+export function placeAutoQuarry(g:Game,x:number,z:number,crew=autoQuarryCrew(g),team=0){
   if(!crew.length)return false;
   const count=g.state.buildings.length;
-  if(!g.placeBuilding('quarry',x,z,0,undefined,undefined,false,0,undefined,true))return false;
+  if(!g.placeBuilding('quarry',x,z,team,undefined,undefined,false,0,undefined,true))return false;
   const site=g.state.buildings[count];
   if(!site||site.type!=='quarry')return false;
   if(site.build<1)assignPlacedConstruction(g,site,crew);
   return true;
 }
 /** With Auto work on, a site waiting on stone and no worked outcrop gets a quarry plan by the nearest explored outcrop in reach. */
-export function planPlayerQuarry(g:Game,manualAllowed=false){
-  if(g.state.autoWorkEnabled===false&&!manualAllowed||g.state.ended||!g.tribe(0)?.alive)return false;
-  if(!manualAllowed&&(!autoMayStartBuilding(g,0)||reserveSeconds(g,0)<STONE_SUPPLY_RULES.foodSeconds))return false;
-  if((quarryReviews.get(g.state)??-Infinity)>g.state.time)return false;quarryReviews.set(g.state,g.state.time+STONE_SUPPLY_RULES.reviewSeconds);
-  if(!(constructionDemand(g,0,'stone')||stoneShort(g))||workedOutcropExists(g,0))return false; // AUTO5: a village short of stone for its own floor lays a quarry too
-  if(g.state.buildings.some(b=>b.team===0&&b.hp>0&&b.type==='quarry'&&!g.finished(b)))return false;
-  const far=stoneReach(g,STONE_SUPPLY_RULES.quarryRange,undefined,manualAllowed);if(!far)return false;
-  const spot=g.findOpenSpot(far.node.x,far.node.z,'quarry',0);if(!spot)return false;
+export function planPlayerQuarry(g:Game,manualAllowed=false,team=0){
+  if((team===0?g.state.autoWorkEnabled===false&&!manualAllowed:!sharedAuto(g,team))||g.state.ended||!g.tribe(team)?.alive)return false;
+  if(!manualAllowed&&(!autoMayStartBuilding(g,team)||reserveSeconds(g,team)<STONE_SUPPLY_RULES.foodSeconds))return false;
+  if(!quarryReviews.due(g.state,team,STONE_SUPPLY_RULES.reviewSeconds))return false;
+  if(!stoneShortage(g,team)||workedOutcropExists(g,team))return false; // AUTO5: a village short of stone for its own floor lays a quarry too
+  if(g.state.buildings.some(b=>b.team===team&&b.hp>0&&b.type==='quarry'&&!g.finished(b)))return false;
+  const far=stoneReach(g,STONE_SUPPLY_RULES.quarryRange,undefined,manualAllowed,team);if(!far)return false;
+  const spot=g.findOpenSpot(far.node.x,far.node.z,'quarry',team);if(!spot)return false;
   const before=g.state.buildings.length;
-  const placed=manualAllowed?g.placeBuilding('quarry',spot.x,spot.z,0):placeAutoQuarry(g,spot.x,spot.z);
+  const placed=manualAllowed?g.placeBuilding('quarry',spot.x,spot.z,0):placeAutoQuarry(g,spot.x,spot.z,autoQuarryCrew(g,team),team);
   if(!placed||g.state.buildings.length===before)return false;
-  g.banner(`${g.state.autoWorkEnabled===false?'A quarry was planned':'Auto work planned a quarry'} by the outcrop ${Math.round(far.distance)} m away: a site is waiting for stone`,4);
+  if(team===0)g.banner(`${g.state.autoWorkEnabled===false?'A quarry was planned':'Auto work planned a quarry'} by the outcrop ${Math.round(far.distance)} m away: a site is waiting for stone`,4);
   return true;
 }
 

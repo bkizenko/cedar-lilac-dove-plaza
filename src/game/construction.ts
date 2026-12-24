@@ -107,11 +107,11 @@ export function fundConstructionPlans(g:Game,preferred?:Building){
   }
 }
 
-export function freeConstructionHands(g:Game){
+export function freeConstructionHands(g:Game,team=0){
   // An unassigned site can borrow an ordinary gatherer after the idle hands.
   // Only an explicit order to named workers can supersede their standing job.
   return g.state.units.filter(u =>
-    u.team===0 && u.type==='worker' && u.hp>0 && !isDependent(g,u) &&
+    u.team===team && u.type==='worker' && u.hp>0 && !isDependent(g,u) &&
     ['idle','hold','gather','return'].includes(u.order) &&
     !u.jobLock && !u.huntOnly && !u.stationOnArrival && !u.resting && u.buildOrder===undefined &&
     !u.constructionQueue && !u.shelterId && !u.prisoner && !u.emergency && !u.militia &&
