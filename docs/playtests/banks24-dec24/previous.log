@@ -1,0 +1,69 @@
+TAP version 13
+# (node:51963) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: finite targets use actual next-age/working needs plus one carried buffer; surveying does not change stores
+ok 1 - finite targets use actual next-age/working needs plus one carried buffer; surveying does not change stores
+  ---
+  duration_ms: 688.50575
+  type: 'test'
+  ...
+# Subtest: only unpaid unpaused actual drawings/expansions add demand; paid foundations are not charged twice
+ok 2 - only unpaid unpaused actual drawings/expansions add demand; paid foundations are not charged twice
+  ---
+  duration_ms: 505.325292
+  type: 'test'
+  ...
+# Subtest: cold fuel is measured from actual residents/rate and does not invent legacy fire demand
+ok 3 - cold fuel is measured from actual residents/rate and does not invent legacy fire demand
+  ---
+  duration_ms: 375.433083
+  type: 'test'
+  ...
+# Subtest: automatic optional cutting stops above need while explicit locks/player work remain available
+ok 4 - automatic optional cutting stops above need while explicit locks/player work remain available
+  ---
+  duration_ms: 442.911958
+  type: 'test'
+  ...
+# Subtest: surplus reassignment physically delivers an existing partial load and never deletes or cuts extra timber
+not ok 5 - surplus reassignment physically delivers an existing partial load and never deletes or cuts extra timber
+  ---
+  duration_ms: 568.587791
+  type: 'test'
+  location: '<repo>/scripts/rival-material-needs.test.mjs:14:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    1165 !== 1205
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1205
+  actual: 1165
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/rival-material-needs.test.mjs:14:498)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: fresh physically returned partner demand adds one bounded export packet, not hidden remote stock knowledge
+ok 6 - fresh physically returned partner demand adds one bounded export packet, not hidden remote stock knowledge
+  ---
+  duration_ms: 849.848583
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 5
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5388.644042
+exit 1

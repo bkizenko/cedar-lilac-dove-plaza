@@ -1,0 +1,26 @@
+at 32.533333333333374 wall ms 7191 {"pop":1000,"food":0,"wood":50,"deliveredWood":80,"deliveredFood":282.41,"consumed":290.39,"losses":[]}
+time 32.533333333333374 searches 721 jobs 196
+fish {"jobs":28,"sites":25,"served":7,"exit":0,"calls":90,"fail":20,"ms":113,"long":9}
+tree {"jobs":152,"sites":114,"served":61,"exit":0,"calls":451,"fail":125,"ms":516,"long":52}
+forage {"jobs":7,"sites":4,"served":1,"exit":1,"calls":11,"fail":0,"ms":5,"long":0}
+horse {"jobs":3,"sites":3,"served":0,"exit":0,"calls":6,"fail":0,"ms":0,"long":0}
+ox {"jobs":2,"sites":2,"served":0,"exit":0,"calls":4,"fail":0,"ms":0,"long":0}
+goat {"jobs":2,"sites":2,"served":0,"exit":1,"calls":2,"fail":0,"ms":0,"long":0}
+deer {"jobs":2,"sites":1,"served":1,"exit":0,"calls":3,"fail":0,"ms":0,"long":0}
+at 96.53333333333315 wall ms 22242 {"pop":998,"food":0,"wood":6711,"deliveredWood":8126,"deliveredFood":1057.72,"consumed":1273.66,"losses":[{"cause":"hunger","count":1,"at":74.66666666666656},{"cause":"hunger","count":1,"at":88.53333333333318}]}
+time 96.53333333333315 searches 3889 jobs 629
+fish {"jobs":287,"sites":141,"served":61,"exit":1,"calls":1134,"fail":87,"ms":800,"long":35}
+tree {"jobs":209,"sites":146,"served":100,"exit":7,"calls":765,"fail":185,"ms":866,"long":68}
+goat {"jobs":8,"sites":4,"served":1,"exit":2,"calls":21,"fail":0,"ms":28,"long":0}
+forage {"jobs":65,"sites":18,"served":12,"exit":6,"calls":182,"fail":0,"ms":45,"long":0}
+deer {"jobs":16,"sites":4,"served":7,"exit":2,"calls":41,"fail":0,"ms":4,"long":0}
+horse {"jobs":21,"sites":5,"served":8,"exit":0,"calls":74,"fail":0,"ms":3,"long":0}
+cattle {"jobs":4,"sites":4,"served":0,"exit":3,"calls":20,"fail":0,"ms":3,"long":0}
+ox {"jobs":15,"sites":3,"served":3,"exit":0,"calls":55,"fail":0,"ms":2,"long":0}
+boar {"jobs":4,"sites":1,"served":2,"exit":0,"calls":13,"fail":0,"ms":0,"long":0}
+reload 998 96.53333333333315 1493830871
+losses [{"cause":"hunger","count":1,"at":74.66666666666656},{"cause":"hunger","count":1,"at":88.53333333333318}]
+changed goals 0 long paths 31 served 0 ms 840
+(node:51697) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+exit 0

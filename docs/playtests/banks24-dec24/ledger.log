@@ -1,0 +1,7 @@
+0.1 1200 -> 1160     at Game.spend (file://<repo>/src/game/sim.ts:1263:12)     at Game.placeBuilding (file://<repo>/src/game/sim.ts:1966:131)     at tickHomes (file://<repo>/src/game/homesForAll.ts:41:12)
+3.600000000000002 1160 -> 1165     at Game.workerAI (file://<repo>/src/game/sim.ts:5590:88)     at Game.stepSlice (file://<repo>/src/game/sim.ts:7046:68)     at Game.step (file://<repo>/src/game/sim.ts:6891:12)
+arrived 0 1165 100 5
+later 0 1165 100 5
+(node:52056) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+exit 0
