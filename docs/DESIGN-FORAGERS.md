@@ -39,7 +39,7 @@ The way out of a full land is not only farming: go further, share, marry, take, 
 | Salmon bones from Burrard Inlet suggest people [let many females pass their weirs](https://pmc.ncbi.nlm.nih.gov/articles/PMC8581006), and runs stayed rich for centuries. The authors do not claim to know the purpose | What gets past this year is next year's run. **Built** |
 | In late winter foragers in cold lands could be left with [lean meat only, which does not feed a person well](https://deepblue.lib.umich.edu/items/cb0421e2-f3e0-4093-bd93-9c5b873c753e) | Fat and plant food as a winter need of their own. Next |
 | Martu women who burned as they hunted lizards did better: [656 against 478 kcal an hour, and fewer empty days](https://pmc.ncbi.nlm.nih.gov/articles/PMC2567447) | Tended stands bear more. **Built** as care while picking. Burning the land itself: next |
-| In Lesotho most of the beads studied came from [at least 100 km away, a few from more than 300](https://pmc.ncbi.nlm.nih.gov/articles/PMC7104358). The authors think such gifts were insurance against bad years | Friends made at camps are who you turn to in a bad year. Trust is **built**; beads and far stone as gifts: next |
+| In Lesotho most of the beads studied came from [at least 100 km away, a few from more than 300](https://pmc.ncbi.nlm.nih.gov/articles/PMC7104358). The authors think such gifts were insurance against bad years | At a meeting both sides give shell, black glass, amber or ochre, or pass on what came from further off. For some years after, each helps the other earlier in hunger. **Built** |
 | Göbekli Tepe was raised by [hunters who ate wild gazelle and aurochs, and probably met there to feast, work and find partners](https://www.dainst.blog/the-tepe-telegrams/2017/08/02/neolithic-gathering-and-feasting-at-the-beginning-of-food-production/) | Two friendly camps with full racks feast: it costs both winter food and brings them closer. **Built.** A great work growing out of such meetings: next |
 | Star Carr was used [again and again for centuries, with houses and big timber platforms](https://archaeology.co.uk/articles/life-beside-the-lake.htm) | A home camp is a real place and not a stage to leave. **Built** |
 | Jomon people [stayed settled fishers, hunters and gatherers for over 10,000 years](https://whc.unesco.org/document/189264) | Rich water can carry a people as far as they like without a field |
@@ -84,16 +84,17 @@ A village on Auto and every rival use the same grounds, parties and stocks. They
 | Camps: walk, take, dry or smoke, carry home | `camps.ts` | Built |
 | Meetings: trade, news, crafts seen, feasts, marriages, quarrels | `meetings.ts` | Built |
 | Kept grounds: whose they are, guests, trespass | `grounds.ts` | Built |
+| Gifts, and the help they bring | `gifts.ts`, `famineAid.ts` | Built |
 | Tended stands, and why a people sows | `tending.ts` | Built |
 | Camp panel; tents, fire and drying line on the map | `SeasonCamps.tsx`, `campVisual.ts` | Built, not looked at yet |
 
-Known simplifications: people at a camp are counted at the home store for meals and water, as distant workers already are. A herd in explored land is offered even if nobody is looking at it now. The party's own hands and loads at camp are not saved; the piles are.
+Known simplifications: gifts are counted, not yet drawn or worn; help in hunger needs a hall to walk to; people at a camp are counted at the home store for meals and water, as distant workers already are. A herd in explored land is offered even if nobody is looking at it now. The party's own hands and loads at camp are not saved; the piles are.
 
 ## 7. What test worlds show
 
 Four worlds, four game years each, with a short year, player on Auto and three to four other peoples. Compared with the version before:
 
-- The player's people became Neolithic between the fourth year and later than the test, instead of within the first quarter of the first year. Peoples on poor land still farm early, and one of them smelted copper in its fourth year.
+- The player's people became Neolithic in the fourth year or not at all within the test, instead of within the first quarter of the first year. Peoples on poor land still farm early, and one of them smelted copper in its fourth year.
 - Nobody died of hunger. The older version had one such death in the same worlds.
 - Foragers stay fewer: the player's four villages had about 68 people in all at the end, against 97 before.
 - Every people sent camps. Fish runs brought the most food; about a third of the hunts lost their herd.
@@ -105,7 +106,6 @@ These are small runs. A wide study over many worlds is still to be made.
 1. The whole band moves: winter home and summer home, on the existing camp move, for every people. Today only the player can, and only without buildings.
 2. Fat: a winter on lean meat weakens people; marrow, seal and nuts matter.
 3. Dogs: from wolves that hang about the kill; they find, hold and warn, and they eat.
-4. Gifts that travel: obsidian, shell, amber, ochre. They make friends far away, and friends feed you in a bad year.
-5. The great gathering: several peoples, one place, a feast somebody must pay for in food. The first great work grows out of it.
-6. Burning land for better hunting, and what happens when it gets away.
-7. Poor first fields that improve as seed is saved.
+4. The great gathering: several peoples, one place, a feast somebody must pay for in food. The first great work grows out of it.
+5. Burning land for better hunting, and what happens when it gets away.
+6. Poor first fields that improve as seed is saved.

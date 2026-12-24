@@ -4,12 +4,15 @@ import {yearSecondsOf} from '../calendarPacing';
 
 /** Food brought in during one year, by where it came from, and how much of it was made to keep. */
 export type FoodYear={year:number;plants:number;fish:number;game:number;field:number;herd:number;kept:number;/** wild seed picked, so a field's share of the same grain can be told apart */seed:number};
-export type PeopleWay={now:FoodYear;last?:FoodYear;/** the hut and the hearth stand: from here the ordinary village rules apply, whatever the period is called */home?:1;/** turns away marriages */keepsOwn?:1;/** year of the last meeting with each people */met?:Record<string,number>;/** time of the last look at the land */looked?:number};
+export type PeopleWay={now:FoodYear;last?:FoodYear;/** the hut and the hearth stand: from here the ordinary village rules apply, whatever the period is called */home?:1;/** turns away marriages */keepsOwn?:1;/** year of the last meeting with each people */met?:Record<string,number>;/** time of the last look at the land */looked?:number;gifts?:Gift[]};
 export type CampKind='run'|'drive'|'stand';
 export type CampStore=Partial<Record<FoodKind,number>>;
 export type SeasonCamp={id:number;team:number;kind:CampKind;/** the food ground */x:number;z:number;/** where the fire and the racks are */cx:number;cz:number;species?:string;herd?:number[];members:number[];phase:'going'|'working';since:number;fresh:CampStore;dried:CampStore;hides:number;taken:number;/** logs for the camp fire */wood:number;/** peoples who share this ground now */with?:number[]};
 /** The autumn run in one stretch of river: how strong it was, and how much of it is still to come past. */
 export type FishRun={year:number;strength:number;size:number;left:number};
+export type GiftKind='shell'|'obsidian'|'amber'|'ochre';
+/** A present held by a people: who gave it, who first made it, and when it came. */
+export type Gift={kind:GiftKind;from:number;maker:number;year:number};
 /** What one people's care has done for a wild stand. */
 export type TendedStand={team:number;year:number;care:number;took:number;/** last year it was stripped */bare?:number};
 /** A ground one people has come back to year after year. */
@@ -56,6 +59,7 @@ export function sanitizeForagers(s:GameState){
  if(!obj(raw)||raw.v!==1){delete s.foragers;free(new Set());return;}
  const out=emptyForagersState(),team=(v:unknown)=>num(v,1e4)&&Number.isInteger(v)&&!!s.tribes?.[v as number];
  for(const [k,p] of Object.entries(obj(raw.peoples)?raw.peoples:{}))if(team(+k)&&obj(p)&&okYear(p.now))out.peoples[k]={now:p.now,...(okYear(p.last)?{last:p.last}:{}),...(p.home===1?{home:1 as const}:{}),...(p.keepsOwn===1?{keepsOwn:1 as const}:{}),...(num(p.looked)?{looked:p.looked}:{}),
+  ...(Array.isArray(p.gifts)?{gifts:(p.gifts as unknown[]).filter((q):q is Gift=>obj(q)&&['shell','obsidian','amber','ochre'].includes(q.kind as string)&&team(q.from)&&team(q.maker)&&num(q.year)).slice(-12).map(q=>({kind:q.kind,from:q.from,maker:q.maker,year:q.year}))}:{}),
   ...(obj(p.met)?{met:Object.fromEntries(Object.entries(p.met).filter(([,y])=>num(y))) as Record<string,number>}:{})};
  const busy=new Set<number>();
  for(const c of Array.isArray(raw.camps)?raw.camps.slice(0,64):[]){

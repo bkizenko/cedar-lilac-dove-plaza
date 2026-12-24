@@ -8,7 +8,10 @@ import {emptyForagersState,notePicked,noteBroughtIn,peopleWay,careOf,sanitizeFor
 import {wayOf,yearNeed} from '../src/game/foragers/ways.ts';
 import {GROUNDS,groundsFor,keeperOf,nodesOf,rememberGround,runAt,takeRun} from '../src/game/foragers/grounds.ts';
 import {CAMP_RULES,campsOf,driveHerd,partyFor,planCamp,sendCamp} from '../src/game/foragers/camps.ts';
-import {meet,tickMeetings} from '../src/game/foragers/meetings.ts';
+import {meet,news,tickMeetings} from '../src/game/foragers/meetings.ts';
+import {exchangeGifts,giftBound} from '../src/game/foragers/gifts.ts';
+import {tickFamineAid} from '../src/game/famineAid.ts';
+import {reserveSeconds} from '../src/game/settlement.ts';
 import {reasonToSow,tendWhilePicking,trialEase,wildSupply} from '../src/game/foragers/tending.ts';
 import {harvestWildPlant,wildPlantCapacity} from '../src/game/ecology.ts';
 import {beginCropTrial} from '../src/game/cultivation.ts';
@@ -131,4 +134,14 @@ test('ground a people comes back to becomes theirs; strangers there are resented
 test('with trust and full racks two camps feast: it costs both food and brings them closer',()=>{
  const g=world(),[a,b]=neighbours(g,[[1,{driedFish:40}],[2,{driedFish:40}]]);g.tribe(1).hostile=g.tribe(2).hostile=false;for(const t of [1,2])g.tribe(t).food=900;for(const [x,y] of [[1,2],[2,1]])nudgeSocietyRelation(g,x,y,{trust:.5,grievance:-1});
  const was=societyRelation(g,1,2).trust;assert.equal(meet(g,a,b),'friends');assert.ok(Math.abs(a.dried.driedFish-32)<1e-6&&Math.abs(b.dried.driedFish-32)<1e-6);assert.ok(societyRelation(g,1,2).trust>=was+.15);
+});
+test('gifts travel on, bind two peoples for some years, and bring help before the stores are bare',()=>{
+ const g=world();exchangeGifts(g,1,2);assert.ok(giftBound(g,1,2)&&giftBound(g,2,1)&&!giftBound(g,0,1));g.state.time+=Y;const {toB}=exchangeGifts(g,1,0);assert.equal(toB.maker,2,'the player holds a thing made by people further off');assert.ok(giftBound(g,0,1));
+ const s=(d=>d.state??d)(decodeGame(encodeGame(g)));assert.deepEqual(s.foragers.peoples[0].gifts,g.state.foragers.peoples[0].gifts);
+ for(const t of [0,1,2]){const c=g.campOf(t),b=g.makeBld('townhall',c.x,c.z,t);b.build=1;b.hp=b.maxHp;g.state.buildings.push(b);home(g,t);const T=g.tribe(t);T.hostile=false;T.food=9000;T.foodLots=undefined;}
+ news(g,1,{team:0,members:[]});for(const u of g.state.units)if(u.team===1){u.order='idle';u.jobLock=false;}
+ // hungry, not yet starving: only a friend by gift comes
+ const T=g.tribe(0);let n=400;do{T.food=n;T.foodLots=undefined;n-=2;}while(reserveSeconds(g,0)>85);assert.ok(reserveSeconds(g,0)>50);
+ const bound=g.state.foragers.peoples;const kept=structuredClone(bound);for(const p of Object.values(bound))delete p.gifts;const went=()=>g.state.units.filter(u=>u.visit).length;tickFamineAid(g);assert.equal(went(),0);
+ Object.assign(bound,kept);g.state.time+=30;assert.equal(tickFamineAid(g),1);assert.equal(went(),1);g.state.time+=Y*6;assert.equal(giftBound(g,0,1),false);
 });

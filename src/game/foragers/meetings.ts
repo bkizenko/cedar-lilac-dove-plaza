@@ -4,6 +4,7 @@ import type {Game} from '../sim';
 import type {FoodKind,Unit} from '../types';
 import type {CampStore,SeasonCamp} from './state';
 import {peopleWay,yearOf} from './state';
+import {exchangeGifts,GIFT_NAMES} from './gifts';
 import {breakCamp} from './camps';
 import {GROUNDS,keeperOf,nodesOf,fishThere,plantsThere,ownerOf} from './grounds';
 import {isDependent,reserveSeconds} from '../settlement';
@@ -51,6 +52,7 @@ export function meet(g:Game,a:SeasonCamp,b:SeasonCamp):'friends'|'quarrel'|null{
  if(bad){const weak=a.members.length<b.members.length||a.members.length===b.members.length&&a.since>b.since?a:b,strong=weak===a?b:a;nudgeSocietyRelation(g,weak.team,strong.team,{grievance:MEETING.quarrel,trust:-MEETING.quarrel});nudgeSocietyRelation(g,strong.team,weak.team,{trust:-MEETING.quarrel/2});
   say(weak,`Not enough for two peoples: ${g.tribe(strong.team).name} held the ground and we left.`);say(strong,`${g.tribe(weak.team).name} wanted the same ground and gave way.`);if(weak.team===0||strong.team===0)g.banner(`Quarrel over a food ground: ${nameA} and ${nameB}.`,6);breakCamp(g,weak);return 'quarrel';}
  const got=swap(a,b);for(const [p,q] of [[a.team,b.team],[b.team,a.team]])nudgeSocietyRelation(g,p,q,{trust:MEETING.trust,grievance:-MEETING.trust/2});
+ const gifts=exchangeGifts(g,a.team,b.team);for(const [c,q] of [[a,gifts.toA],[b,gifts.toB]] as const)if(q)say(c,`${g.tribe(q.from).name} gave us ${GIFT_NAMES[q.kind]}${q.maker!==q.from?`, first from ${g.tribe(q.maker).name}`:''}.`);
  news(g,a.team,b);news(g,b.team,a);
  // hands watch hands: each sees a little of how the other works, and hears its speech
  if(b.team===0)notifySocietyEvent(g,{kind:'meeting',team:0,other:a.team,action:'camp',unitId:ub.id});else notifySocietyEvent(g,{kind:'meeting',team:a.team,other:b.team,action:'camp',unitId:ua.id});
@@ -63,9 +65,11 @@ function feast(g:Game,a:SeasonCamp,b:SeasonCamp){
  const F=MEETING.feast,sum=(c:SeasonCamp)=>Object.values(c.dried).reduce((n,v)=>n+(v||0),0);if(Math.min(societyRelation(g,a.team,b.team).trust,societyRelation(g,b.team,a.team).trust)<F.trust||Math.min(sum(a),sum(b))<F.food/2||[a,b].some(c=>reserveSeconds(g,c.team)<60))return false;
  for(const c of [a,b])for(const k of Object.keys(c.dried) as FoodKind[])c.dried[k]!*=1-F.share;for(const [p,q] of [[a.team,b.team],[b.team,a.team]])nudgeSocietyRelation(g,p,q,{trust:F.gain,grievance:-F.gain*2});return true;
 }
-/** They say where they live: the ground around their home is known from now on. */
-function news(g:Game,team:number,other:SeasonCamp){
- const h=g.campOf(other.team);if(team===0){const n=g.fowW,half=g.world.size/2,r=24;for(let z=h.z-r;z<=h.z+r;z+=g.world.size/n)for(let x=h.x-r;x<=h.x+r;x+=g.world.size/n){if(Math.hypot(x-h.x,z-h.z)>r)continue;const ix=Math.floor((x+half)/g.world.size*n),iz=Math.floor((z+half)/g.world.size*n);if(ix>=0&&iz>=0&&ix<n&&iz<n&&g.vision[iz*n+ix]<1)g.vision[iz*n+ix]=1;}return;}
+/** They say where they live: the ground around their home is known from now on, and their hall can be visited, traded with and helped. */
+export function news(g:Game,team:number,other:{team:number;members:readonly number[]}){
+ const h=g.campOf(other.team),hall=g.state.buildings.find(b=>b.team===other.team&&b.type==='townhall'&&b.hp>0&&g.finished(b)&&b.x===h.x&&b.z===h.z);
+ if(hall){const seen=(g.state.observedSettlements??=[]),i=seen.findIndex(m=>m.observer===team&&m.siteId===hall.id),fact={version:1 as const,observer:team,owner:other.team,siteId:hall.id,x:hall.x,z:hall.z,observedAt:g.state.time,witnessId:0,active:true};if(i>=0)seen[i]=fact;else seen.push(fact);}
+ if(team===0){const n=g.fowW,half=g.world.size/2,r=24;for(let z=h.z-r;z<=h.z+r;z+=g.world.size/n)for(let x=h.x-r;x<=h.x+r;x+=g.world.size/n){if(Math.hypot(x-h.x,z-h.z)>r)continue;const ix=Math.floor((x+half)/g.world.size*n),iz=Math.floor((z+half)/g.world.size*n);if(ix>=0&&iz>=0&&ix<n&&iz<n&&g.vision[iz*n+ix]<1)g.vision[iz*n+ix]=1;}return;}
  if(!isRivalTeam(team))return;const rows=(g.state.rivalKnowledge??=[]);let k=rows.find(q=>q.team===team);if(!k)rows.push(k={team,cells:[]});const half=g.world.size/2,cx=Math.floor((h.x+half)/g.world.size*32),cz=Math.floor((h.z+half)/g.world.size*32);
  for(const [dx,dz] of [[0,0],[1,0],[-1,0],[0,1],[0,-1]]){const x=cx+dx,z=cz+dz,c=z*32+x;if(x>=0&&z>=0&&x<32&&z<32&&!k.cells.includes(c))k.cells.push(c);}
 }
