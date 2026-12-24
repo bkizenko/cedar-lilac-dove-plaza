@@ -27,7 +27,9 @@ export function sitePreparationSurvey(g:Game,b:Building){
  const nodes=lists(g).filter(n=>n.amount>0&&insidePreparationFootprint(b,n));
  const unknown=nodes.filter(n=>!g.exploredAt(n.x,n.z));
  const hard=nodes.filter(n=>n.kind==='stone'&&n.maxAmt>SITE_PREPARATION_RULES.maximumLooseStoneStock);
- const clearable=nodes.filter(n=>!unknown.includes(n)&&!hard.includes(n));
+ // a tree on the line between two plots belongs to the site that claimed it first: claimed twice, the saved game could not be opened again
+ const claimed=new Set<number>();if(nodes.length)for(const o of g.state.buildings){const p=o.sitePreparation;if(p&&o!==b&&o.id!==b.id&&o.hp>0&&p.completedAt===undefined&&p.cancelledAt===undefined)for(const r of p.resources)claimed.add(r.id);}
+ const clearable=nodes.filter(n=>!unknown.includes(n)&&!hard.includes(n)&&!claimed.has(n.id));
  return{clearable,hard,unknown,issue:unknown.length?'Explore the whole site first':hard.length?'A substantial stone outcrop needs a different site or deliberate excavation':nodes.length>SITE_PREPARATION_RULES.maximumResources?'This clearing exceeds the bounded site plan':null};
 }
 /** Fresh-site receipt. Geometry remains the placement caller’s responsibility;

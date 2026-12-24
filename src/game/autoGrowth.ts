@@ -10,7 +10,7 @@ import {availableToPlanner} from './workCommitments';
 // sites are already open, so building does not pull hands off food work. Every society is addressed by team id; today only team 0 has an
 // Auto work switch, so only team 0 is run. Optional state: none (reads buildings and stores; placements are ordinary buildings).
 import type {Game} from './sim';
-import {autoMayStartBuilding,capitalWorksites} from './autoScope';
+import {autoMayStartBuilding,capitalWorksites,wallSite} from './autoScope';
 import {councilBuildings} from './councilControl';
 import {isStoneCamp} from './stoneStages';
 import type {BldType} from './types';
@@ -98,7 +98,7 @@ export function autoGrowthWants(g:Game,team:number):BldType[]{
  // STAB1 (BT4-2): a real new game has no building at all; Auto work lays the first hearth and hut itself around the band's camp (team 0 only).
  if(!hall&&team!==0)return out;
  const has=(type:BldType,all=true)=>g.state.buildings.some(b=>b.team===team&&b.type===type&&b.hp>0&&(all||g.finished(b)));
- const open=capitalWorksites(g.state,team).filter(b=>!g.finished(b)&&b.type!=='farm'&&!b.planPaused&&!b.sitePreparation?.paused).length;if(open>=R.maxOpenSites)return out;
+ const open=capitalWorksites(g.state,team).filter(b=>!g.finished(b)&&b.type!=='farm'&&!wallSite(b)&&!b.planPaused&&!b.sitePreparation?.paused).length;if(open>=R.maxOpenSites)return out;
  if(isStoneCamp(g.state,team))return (['hearth','hut'] as const).filter(type=>!has(type));
  // AUTO5 / BT9-4: a workplace Auto work pulled down because its entrance was sealed is laid out again first (shared-routes worlds only; empty otherwise).
  const rebuild=team===0?rebuildWants(g):[];

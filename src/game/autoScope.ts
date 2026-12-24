@@ -14,6 +14,8 @@ export function capitalWorksites(s:GameState,team:number):Building[]{
   return !nearest||nearest.id===st.capital||dist>90**2;
  });
 }
+/** Wall sections go up a few at a time over a long while: they never count as the one building job that must finish before the next home or store is begun. */
+export const wallSite=(b:Pick<Building,'type'>)=>b.type==='palisade'||b.type==='stonewall'||b.type==='gate';
 /** Auto work maintains a shared-routes village. Full autonomy separately authorizes construction.
  *  Every auto planner that lays a new building for team 0 asks here first; rivals, civs and default/hash worlds are unchanged. Tests of the old growth planner set startsNewBuildings=true. */
 export const autoScope={startsNewBuildings:false};
@@ -22,7 +24,7 @@ export function autoMayStartBuilding(g:{state:import('./types').GameState},team:
  const s=g.state;
  if(!s.fullAutonomy)return autoScope.startsNewBuildings||s.worldOptions?.flowFieldVersion!==1;
  // Never spend another site's materials while the player is choosing a site or while a job is outstanding.
- return !!s.autoWorkEnabled&&!s.placing&&!s.founding&&!capitalWorksites(s,team).some(b=>!b.planPaused&&!b.sitePreparation?.paused&&
+ return !!s.autoWorkEnabled&&!s.placing&&!s.founding&&!capitalWorksites(s,team).some(b=>!wallSite(b)&&!b.planPaused&&!b.sitePreparation?.paused&&
   (b.build<1||b.plannedCost||b.expansion||b.renovation));
 }
 
