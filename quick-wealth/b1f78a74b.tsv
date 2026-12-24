@@ -1,0 +1,6 @@
+typecheck	ok
+governance-dispatch.test.mjs	ok	# pass 5
+civs-save.test.mjs	ok	# pass 6
+start-options.test.mjs	ok	# pass 7
+deals.test.mjs	ok	# pass 12
+wealth.test.mjs	ok	# pass 21
