@@ -62,6 +62,10 @@ export function chainWater(g:Game,b:Building):ChainSource|null{
    lastDry=d;}}
  return best;
 }
+/** A burning stretch of wall is no reason to leave the fields: a few hands, and only where a house stands close enough to catch. */
+const WALLS=new Set(['palisade','gate','stonewall']);
+const wallOnly=(g:Game,b:Building)=>WALLS.has(b.type)&&!g.state.buildings.some(o=>o.team===b.team&&!WALLS.has(o.type)&&o.hp>0&&flammability(o)>0&&dist(o,b)<9+half(o));
+const crewFor=(g:Game,b:Building,len:number)=>WALLS.has(b.type)?Math.min(3,crewNeeded(len)):crewNeeded(len);
 export const crewNeeded=(len:number)=>Math.max(STRATEGY_RULES.minCrew,Math.min(STRATEGY_RULES.maxCrew,Math.ceil(len/STRATEGY_RULES.spacing)+1));
 /** The stand point of slot i of n along the line from the water (0) to the building edge (n-1). */
 export function chainSlot(src:{x:number;z:number},b:Pick<Building,'x'|'z'|'w'|'d'>,i:number,n:number){
@@ -144,7 +148,7 @@ export function orderWaterChain(g:Game,team:number,bid:number,unitIds?:readonly 
  if(crewUnsafe(g,b))return{ok:false,reason:'Armed foes are at the fire',crew:0,source:null};
  const src=chainWater(g,b);
  if(!src)return{ok:false,reason:`No water within ${STRATEGY_RULES.chainReach} m: clear the thatch beside it instead, or dig a well`,crew:0,source:null};
- const need=crewNeeded(src.len),chains=f.chains??(f.chains=[]);
+ const need=ordered?crewNeeded(src.len):crewFor(g,b,src.len),chains=f.chains??(f.chains=[]);
  let ch=chains.find(c=>c.bid===bid);
  if(!ch){if(chains.length>=STRATEGY_RULES.maxChains)return{ok:false,reason:'Too many water chains already',crew:0,source:src};ch={id:g.id(),bid,team,src,crew:[],since:g.state.time,strength:0,...(ordered?{ordered:true}:{})};chains.push(ch);}
  else{ch.src=src;if(ordered)ch.ordered=true;}
@@ -205,7 +209,7 @@ export function tickFireStrategy(g:Game,_dt:number){
  for(const burn of f.burning.slice()){
   if(f.chains?.some(c=>c.bid===burn.bid))continue;
   const own=burn.team===0||isRivalTeam(burn.team); // the player's people answer a fire they can see even with Auto work off
-  if(own){const b=g.state.buildings.find(x=>x.id===burn.bid);if(b){const r=orderWaterChain(g,burn.team,burn.bid,undefined,false);
+  if(own){const b=g.state.buildings.find(x=>x.id===burn.bid);if(b&&(wallOnly(g,b)||WALLS.has(b.type)&&(f.chains??[]).some(c=>{const o=g.state.buildings.find(x=>x.id===c.bid);return !!o&&WALLS.has(o.type)&&dist(o,b)<25;})))continue;if(b){const r=orderWaterChain(g,burn.team,burn.bid,undefined,false);
    if(!r.ok&&burn.progress>=R.clearFrom&&!chainWater(g,b))clearForBreak(g,burn.team,burn.bid);}}
  }
  // each chain: keep it manned, soak, douse
@@ -213,7 +217,7 @@ export function tickFireStrategy(g:Game,_dt:number){
   const burn=f.burning.find(x=>x.bid===ch.bid),b=g.state.buildings.find(x=>x.id===ch.bid);
   if(!burn||!b||!standing(g,b)){release(g,ch);f.chains!.splice(f.chains!.indexOf(ch),1);continue;}
   const src=chainWater(g,b);if(!src||crewUnsafe(g,b)){ch.strength=0;continue;}ch.src=src;
-  const need=crewNeeded(src.len),have=new Set(ch.crew.filter(id=>g.state.units.some(u=>u.id===id&&u.hp>0)));
+  const need=ch.ordered?crewNeeded(src.len):crewFor(g,b,src.len),have=new Set(ch.crew.filter(id=>g.state.units.some(u=>u.id===id&&u.hp>0)));
   if(have.size<need)for(const u of recruit(g,b,need-have.size,have,!!ch.ordered))have.add(u.id);
   ch.crew=[...have];const crew=station(g,ch,b);
   ch.strength=crew.length?Math.min(1,crew.length/need):0;

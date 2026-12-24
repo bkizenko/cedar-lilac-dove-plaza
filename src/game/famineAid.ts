@@ -1,5 +1,5 @@
 /** Neighbours who can spare it carry food to a people who are starving, if they know them and bear them no grudge. A real person carries real food out of their own store, one load at a time.
- *  Those helped remember it (the ordinary gift visit raises trust). Every people alike, the player's village included as giver on Auto and always as receiver. */
+ *  Those helped remember it (the ordinary gift visit raises trust). The player sends help by hand; everyone may receive it. */
 import type {Game} from './sim';
 import {reserveSeconds,isDependent} from './settlement';
 import {societyRelation} from './societyRelations';
@@ -14,7 +14,7 @@ export function tickFamineAid(g:Game):number{
  const peoples=s.tribes.filter(t=>t&&t.alive&&t.id!==3&&g.popNow(t.id)>0),hungry=peoples.filter(t=>reserveSeconds(g,t.id)<FAMINE_AID.hungry);if(!hungry.length)return 0;
  let sent=0;
  for(const t of peoples){
-  if(t.id===0&&!(s.autoWorkEnabled&&s.fullAutonomy)||reserveSeconds(g,t.id)<yearSecondsOf(s)*FAMINE_AID.keep)continue;
+  if(t.id===0||reserveSeconds(g,t.id)<yearSecondsOf(s)*FAMINE_AID.keep)continue;
   const near=hungry.filter(h=>h!==t&&!societyRelation(g,t.id,h.id).hostile&&!societyRelation(g,h.id,t.id).hostile&&!g.isFoe(t.id,h.id)&&societyRelation(g,t.id,h.id).known)
    .map(h=>({h,site:knownSettlementSite(g,h.id,t.id)})).filter(q=>q.site).sort((a,b)=>Math.hypot(a.site!.x-g.campOf(t.id).x,a.site!.z-g.campOf(t.id).z)-Math.hypot(b.site!.x-g.campOf(t.id).x,b.site!.z-g.campOf(t.id).z))[0];
   if(!near)continue;

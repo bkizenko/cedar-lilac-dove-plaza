@@ -1,3 +1,4 @@
+import {rememberGift} from './societyRelations';
 import {resolveGate} from './extensions';
 import {journeyPermit,partyRisk} from './rulersRuntime';
 import {knownSettlementSite,localSettlementHall,beginSettlementJourney,settlementJourneySite} from './barter';
@@ -69,7 +70,7 @@ export function beginRivalVisit(g:Game,u:Unit,site:Building,offered:ResKind,amou
  const home=rivalVisitCache(g,u);
  if(!home||u.visit||u.carry||amount<4||!g.interactionSpot(u,site))return false;
  beginSettlementJourney(g,u,site);
- u.visit={phase:'outbound',wait:0,...(wanted?{team:site.team,wanted}:{}),loading:{offered,amount:Math.min(512,Math.floor(amount)),until:g.state.time+VISIT_LOAD_SECONDS}};
+ u.visit={phase:'outbound',wait:0,...(wanted?{team:site.team,wanted}:site.team!==0?{team:site.team,gift:true as const}:{}),loading:{offered,amount:Math.min(512,Math.floor(amount)),until:g.state.time+VISIT_LOAD_SECONDS}};
  u.order='move';u.node=null;u.target=null;u.job=null;u.jobLock=false;u.stuckT=0;
  u.tx=home.spot.x;u.tz=home.spot.z;u.workReason='Walking to an own cache to load a real trade offer';g.invalidateRoute(u);
  return supplyReached(g,u,home.drop,home.spot)?loadRivalVisit(g,u,home):true;
@@ -126,6 +127,13 @@ export function dispatchRivalBarter(g:Game,team:number){
  * own working/age reserves; unavailable or unattractive offers return intact. */
 export function settleRivalBarter(g:Game,u:Unit){
   const m=u.visit,seller=m?.team===undefined?null:g.tribe(m.team),get=m?.wanted,give=u.carryType;
+  if(m?.gift){ // food for the hungry, or a present to win them over: handed over at their hall and remembered
+    if(!seller?.alive||!give||u.carry<=0||g.isFoe(u.team,seller.id)||!validCarriedFood(u))return false;const at=localSettlementHall(g,u,seller.id);
+    if(!at||!g.buildingWorkReached(u,at)||!g.interactionSpot(u,at))return false;
+    if(give==='food')receiveCarriedFood(g,seller.id,u);else seller[give]+=u.carry;
+    u.carry=0;u.carryType=null;delete u.carryFood;
+    rememberGift(g,seller.id,u.team);u.workReason='The gift was handed over';return true;
+  }
   if(!m||!seller||!get||!give||!validCarriedFood(u)||u.carry<=0||give===get||!seller.alive||g.isFoe(u.team,seller.id))return false;
   const hall=localSettlementHall(g,u,seller.id);
   if(!hall||!g.buildingWorkReached(u,hall)||!g.interactionSpot(u,hall))return false;

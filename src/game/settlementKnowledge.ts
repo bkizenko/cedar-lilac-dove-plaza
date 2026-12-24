@@ -103,10 +103,17 @@ export function refreshSettlementSites(g: Game) {
     }
   }
 }
+const journeyPartner=(s:GameState,u:GameState['units'][number])=>{
+    const mission=u.societyMissionId===undefined?undefined:s.rivalMissions?.find(p=>p.id===u.societyMissionId&&p.kind==='message'&&(p.phase==='outbound'||p.phase==='contact'));
+    return u.envoy?.phase==='outbound'?u.envoy.team:u.order==='trade'&&u.trade?u.tradeTeam:u.visit?.phase==='outbound'?(u.visit.team??0):mission?.partner;
+};
+/** Someone who changed errands may still hold the note of where the old one led. The note is dropped and looked up again on the way; it is never a reason to refuse a save. */
+export function dropStaleJourneys(units:readonly GameState['units'][number][],s:GameState){
+  for(const u of units){const m=u.settlementJourney;if(!m||typeof m!=='object'||u.prisoner)continue;const p=journeyPartner(s,u);if(p!==undefined&&m.owner!==p){delete u.settlementJourney;/* nothing was loaded yet: the errand is simply off */if(u.visit?.loading){delete u.visit;u.order='idle';u.workReason='Returning to village work';}}}
+}
 export function validObservedSettlements(s: GameState) {
   for(const u of s.units){const m=u.settlementJourney;if(m===undefined)continue;
-    const mission=u.societyMissionId===undefined?undefined:s.rivalMissions?.find(p=>p.id===u.societyMissionId&&p.kind==='message'&&(p.phase==='outbound'||p.phase==='contact'));
-    const partner=u.envoy?.phase==='outbound'?u.envoy.team:u.order==='trade'&&u.trade?u.tradeTeam:u.visit?.phase==='outbound'?(u.visit.team??0):mission?.partner;
+    const partner=journeyPartner(s,u);
     if(!u.prisoner&&partner!==undefined&&m.owner!==partner)return false;
     if(!m||typeof m!=='object'||Array.isArray(m)||Object.keys(m).some(k=>!['version','owner','siteId','x','z','recordedAt'].includes(k))||m.version!==1||!Number.isSafeInteger(m.owner)||m.owner<0||m.owner===3||m.owner>=s.tribes.length||m.siteId!==undefined&&(!Number.isSafeInteger(m.siteId)||m.siteId<1||m.siteId>=s.nextId)||![m.x,m.z].every(n=>Number.isFinite(n)&&Math.abs(n)<=(s.worldOptions?.size??1040)/2)||!Number.isFinite(m.recordedAt)||m.recordedAt<0||m.recordedAt>s.time)return false;
   }

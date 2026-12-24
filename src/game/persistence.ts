@@ -62,7 +62,7 @@ import{validBoatPractice}from'./boatPractice';
 import {validStructureKnowledge} from './structureKnowledge';
 import {validDiplomaticKnowledge} from './diplomaticKnowledge';
 import{validObservedClaims}from'./frontiers';
-import{validObservedSettlements}from'./settlementKnowledge';
+import{dropStaleJourneys,validObservedSettlements}from'./settlementKnowledge';
 import{validPracticalHelpers}from'./practicalHelpers';
 import{validTradeIntelState}from'./tradeIntel';
 import{validFibreState}from'./fibre';
@@ -195,7 +195,7 @@ export function reconcileStaleBuildOrders(g:Game){
   }
 }
 function reconcileForSave(g: Game) {
-  trimOrigins(g.state.tribes);
+  trimOrigins(g.state.tribes);dropStaleJourneys(g.state.units,g.state);
   if(g.state.rulers!==undefined)repairRulersState(g.state.rulers);
   reconcileStaleBuildOrders(g);
   reconcilePenBedding(g);
@@ -504,6 +504,7 @@ function validateGamePayload(raw: unknown, strict=false) {
   if(!validPracticalHelpers(s))fail("validPracticalHelpers");
   if(!validTradeIntelState(s))fail("validTradeIntelState");
   if(Array.isArray(s.tribes))trimOrigins(s.tribes);
+  if(Array.isArray(s.units))dropStaleJourneys(s.units,s);
   if(!validFibreState(s))fail("validFibreState");
   if(!validProductionState(s))fail("validProductionState");
   if(!validBuildingStores(s))fail("validBuildingStores");
@@ -875,7 +876,8 @@ function validateGamePayload(raw: unknown, strict=false) {
     if(u.scout!==undefined&&(!obj(u.scout)||!rivalTeam(u.team)&&!handedOver(s,u,'residentIds')||!Number.isSafeInteger(u.scout.legs)||u.scout.legs<0||u.scout.legs>1000||typeof u.scout.returning!=="boolean"||u.scout.preparing!==undefined&&u.scout.preparing!==true))fail("u.scout!==undefined&&(!obj(u.scout)||!rivalTeam(u.team)&&!handedOver(s,u,'reside…");
     if(u.scoutProvisions!==undefined&&(!rivalTeam(u.team)&&!handedOver(s,u,'residentIds')&&!(u.team===3&&u.campTrip)||!validScoutProvisions(u.scoutProvisions,s.time)))fail("u.scoutProvisions!==undefined&&(!rivalTeam(u.team)&&!handedOver(s,u,'residentIds…");
     if(u.visit!==undefined&&(!obj(u.visit)||!rivalTeam(u.team)||!["outbound","waiting","return"].includes(u.visit.phase)||!num(u.visit.wait)||u.visit.wait<0||u.visit.wait>121))fail("u.visit!==undefined&&(!obj(u.visit)||!rivalTeam(u.team)||![outbound,waiting,…");
-    if(u.visit?.team!==undefined&&(!rivalTeam(u.visit.team)||u.visit.team===u.team||!["food","wood","stone","copper","iron"].includes(u.visit.wanted)||u.visit.phase==="waiting"))fail("u.visit?.team!==undefined&&(!rivalTeam(u.visit.team)||u.visit.team===u.team||![…");
+    if(u.visit?.team!==undefined&&(!rivalTeam(u.visit.team)||u.visit.team===u.team||!(u.visit.gift===true&&u.visit.wanted===undefined)&&!["food","wood","stone","copper","iron"].includes(u.visit.wanted)||u.visit.phase==="waiting"))fail("u.visit?.team!==undefined&&(!rivalTeam(u.visit.team)||u.visit.team===u.team||![…");
+    if(u.visit?.gift!==undefined&&(u.visit.gift!==true||u.visit.team===undefined))fail("u.visit.gift");
     if(u.visit?.wanted!==undefined&&u.visit.team===undefined)fail("u.visit?.wanted!==undefined&&u.visit.team===undefined");
     if(u.visit?.loading!==undefined){const l=u.visit.loading;if(!obj(l)||Object.keys(l).some(k=>!['offered','amount','until'].includes(k))||u.visit.phase!=='outbound'||!['food','wood','stone','copper','iron'].includes(l.offered)||l.offered===u.visit.wanted||!Number.isInteger(l.amount)||l.amount<4||l.amount>512||!num(l.until)||l.until<0||l.until>s.time+180||u.carry!==0||u.carryType!==null||u.carryFoodLots!==undefined||u.settlementJourney?.owner!==(u.visit.team??0))fail("invalid unpaid rival visit loading intent");}
 

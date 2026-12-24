@@ -46,6 +46,11 @@ export function societiesAreFoes(g:Game,a:number,b:number){
  if(ab&&ba&&ab.peaceUntil>g.state.time&&ba.peaceUntil>g.state.time)return false;
  return !!ab?.hostile||!!ba?.hostile;
 }
+/** A gift that really arrived is remembered. */
+export function rememberGift(g:Game,receiver:number,giver:number){
+ if(!validPair(g,receiver,giver))return;const r=edit(g,receiver,giver);r.known=true;r.lastContactSeconds=g.state.time;r.trust=Math.min(1,(r.trust||0)+.12);r.grievance=Math.max(0,r.grievance-.1);
+ const back=edit(g,giver,receiver);back.known=true;back.lastContactSeconds=g.state.time;
+}
 /** Call on a real encounter, never merely because a planner inspected a target. */
 export function recordSocietyContact(g:Game,a:Unit,b:Unit|Building){
  if(!validPair(g,a.team,b.team)||a.hp<=0||b.hp<=0||!g.state.units.includes(a)||!(b.kind==='unit'?g.state.units.includes(b):g.state.buildings.includes(b))||Math.hypot(a.x-b.x,a.z-b.z)>SOCIETY_RELATION_RULES.contactRadiusMeters+('w'in b?Math.max(b.w,b.d)*.5:0))return false;
