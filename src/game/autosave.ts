@@ -26,7 +26,7 @@ export class AutosaveController {
  private counts={requests:0,workerJobs:0,committed:0,superseded:0,failed:0,fallbacks:0,coalesced:0};
  private now:()=>number;private storage:SaveStorage;private createWorker:()=>Port;private encode:(g:Game)=>unknown;private synchronous:(g:Game)=>boolean;
  private options:Options;
- constructor(options:Options){exposeSaveRepairs();this.options=options;this.now=options.now??(()=>performance.now());this.storage=options.storage??saveStorage;this.createWorker=options.createWorker??(()=>new Worker(new URL('./autosave.worker.ts',import.meta.url),{type:'module'}));this.encode=options.encode??encodeGameForWorker;this.synchronous=options.syncSave??saveGame;if(options.listenToStorage!==false&&typeof window!=='undefined')window.addEventListener('storage',this.storageChanged);}
+ constructor(options:Options){exposeSaveRepairs();this.options=options;this.now=options.now??(()=>performance.now());this.storage=options.storage??saveStorage;this.createWorker=options.createWorker??(()=>new Worker(new URL('./autosave.worker.ts',import.meta.url),{type:'module'}));this.encode=options.encode??encodeGameForWorker;this.synchronous=options.syncSave??(g=>saveGame(g,false,reason=>this.reportInvalid(reason)));if(options.listenToStorage!==false&&typeof window!=='undefined')window.addEventListener('storage',this.storageChanged);}
  /** Reports actual synchronous tasks, including Worker reply callbacks outside request().
   * Observers are diagnostics only and cannot change save success or recovery. */
  private measureMainThread<T>(r:Request,stage:AutosaveMainThreadStage,fn:()=>T):T {
