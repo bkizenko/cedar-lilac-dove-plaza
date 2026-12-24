@@ -31,6 +31,7 @@ function fishRecoveryRate(g:Game){return (Math.floor((g.state.time%yearSecondsOf
 /** Conservative resting estimate at current season/weather; continued catches
  * or changing weather can change it. Includes the actual remaining rest timer. */
 export function fishRecoveryEstimateSeconds(g:Game,n:ResourceNode){
+ if(n.pond!==undefined)return n.amount>=1?0:600;
  if(n.amount>=1)return 0;const rate=fishRecoveryRate(g),rest=n.amount<=0?Math.max(0,n.regenT)/(rate*FISHERY_RULES.replenishmentSpeed):0,pressure=Math.max(0,(n.pressure||0)-rest/FISHERY_RULES.pressureRecoverySeconds),growth=(n.maxAmt||FISHERY_RULES.defaultCapacityFish)/FISHERY_RULES.fullStockRecoverySeconds*rate*FISHERY_RULES.replenishmentSpeed*(1-FISHERY_RULES.maximumPressurePenalty*pressure);return Math.ceil(rest+Math.max(0,1-n.amount)/growth);
 }
 type WaterPoint={x:number;z:number};
@@ -73,7 +74,7 @@ function touchesWater(g:Game,n:WaterPoint,water:WaterPoint[]){
   return water.some(p=>(p.x-n.x)**2+(p.z-n.z)**2<=radius*radius);
 }
 function localGrounds(g:Game,b:Building,water:WaterPoint[]){
-  return g.state.fish.filter(n=>Math.hypot(n.x-b.x,n.z-b.z)<=DOCK_R&&touchesWater(g,n,water));
+  return g.state.fish.filter(n=>n.pond===undefined&&Math.hypot(n.x-b.x,n.z-b.z)<=DOCK_R&&touchesWater(g,n,water));
 }
 /** Survey fixed habitat sections once; exhausted sections remain saved nodes and
  * are never refilled by a new dock, clicking again, moving away, or loading. */
@@ -172,6 +173,7 @@ export function catchDockFish(g:Game,u:Unit,b:Building){
 
 /** Rest restores a river section; catches and reproduction change stock, never village food. */
 export function renewFish(g:Game,n:ResourceNode,dt:number){
+  if(n.pond!==undefined)return; // kept fish grow by their own rule (sea/ponds.ts)
   const capacity=n.maxAmt||FISHERY_RULES.defaultCapacityFish;
   const rate=fishRecoveryRate(g);
   n.pressure=Math.max(0,(n.pressure||0)-dt/FISHERY_RULES.pressureRecoverySeconds);

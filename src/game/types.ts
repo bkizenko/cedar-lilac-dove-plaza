@@ -497,6 +497,8 @@ export type Building = {
   /** Size tier (buildingTraits.ts). Absent = small. */
   tier?: "medium" | "large";
   raiderCamp?: boolean;
+  /** a fish pond's stock (sea/ponds.ts) */
+  pond?: import('./sea/ponds').Pond;
   /** How many raiders the player's people last counted here, and when. */
   campSeen?: {count:number;at:number};
   nextRecruitAt?:number;
@@ -526,6 +528,8 @@ export type Building = {
 };
 
 export type ResourceNode = {
+  /** fish kept in a pond: the building that owns them (sea/ponds.ts) */
+  pond?: number;
   planted?: boolean;
   id: number;
   kind: "tree" | "stone" | "forage" | "farm" | "fish" | "copper" | "iron" | "tin" | "brine" | "silverLead" | "resinPine" | "hemp" | "sulphur" | "woad" | "murex" | "marble" | "alum" | "sand" | "gall" | "coal" | "gold" | "oil" | "uranium" | "flint";

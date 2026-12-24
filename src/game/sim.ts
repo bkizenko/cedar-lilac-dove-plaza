@@ -87,6 +87,7 @@ import {enableCommanders,tickCommanders} from './commanders';
 import {tickNaval,navalIndependentFood} from './navalFleet';
 import {tickSea} from './sea/index';
 import {pirateAI} from './sea/pirates';
+import {pondSiteIssue} from './sea/ponds';
 import {pauseNavalWork,navalWorkerCommitted} from './navalPorts';
 import {reviewRivalGovernment} from './rivalGovernment';
 import {cancelHenTrip} from './henTrips';
@@ -1748,6 +1749,7 @@ export class Game {
       }
       if (!shore) return "Put the dock on the white posts by the water";
     }
+    if((type as string)==='fishpond'){const wet=pondSiteIssue(this,x,z);if(wet)return wet;}
     if(isWaterWorksType(type))return waterWorksPlacementIssue(this,type,x,z,_team);
     return null;
   }

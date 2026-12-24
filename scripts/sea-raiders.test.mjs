@@ -24,7 +24,7 @@ test('sea-raid: they set out from the edge of the map, unseen and unannounced, a
  g=decodeGame(JSON.parse(JSON.stringify(encodeGame(g))));shape(g);g.seaT=1e9;g.calamityT=1e9;
  assert.ok(until(g,900,()=>raiders(g).some(u=>u.frontierArrival.seen)),'seen when in sight');
  const first=[];assert.ok(until(g,400,()=>{if(!first.length&&raiders(g).some(u=>!u.boat))first.push(g.state.time);return raiders(g).length>0&&raiders(g).every(u=>!u.boat);}),'all ashore');
- assert.ok(g.state.time-first[0]<60,'ashore together');assert.ok(raiders(g).every(u=>u.frontierArrival.phase==='raid'));assert.ok(g.state.boats.some(b=>b.team===3&&b.hp>0),'the ships wait on the beach');
+ until(g,.3,()=>false);assert.ok(g.state.time-first[0]<60,'ashore together');assert.ok(raiders(g).every(u=>u.frontierArrival.phase==='raid'));assert.ok(g.state.boats.some(b=>b.team===3&&b.hp>0),'the ships wait on the beach');
 });
 test('sea-raid-home: those who withdraw board the same ships and are gone over the horizon with them',{timeout:240000},()=>{
  const g=village();raid(g);assert.ok(until(g,1200,()=>raiders(g).every(u=>!u.boat&&u.frontierArrival.phase==='raid')));

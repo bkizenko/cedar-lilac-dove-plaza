@@ -4,6 +4,8 @@ import {boatClass} from '../boatClasses';
 import {planHarbours} from './planner';
 import {tickSeaWar} from './war';
 import {tickNavy} from './navy';
+import './cards';
+import {tickPonds} from './ponds';
 import {tickPirates} from './pirates';
 import {dockAt,harbourOf} from './harbour';
 const STORM={seconds:10,/** share of a hull lost in a minute of storm at a wholly open landing */perMinute:.035}as const;
@@ -13,4 +15,4 @@ function harbourStorm(g:Game){
  if(g.state.weather!=='storm'){storms.delete(g.state);return;}const next=storms.get(g.state)??g.state.time;if(g.state.time<next)return;storms.set(g.state,g.state.time+STORM.seconds);
  for(const b of g.state.boats??[]){if(b.hp<=0||b.captain!==undefined)continue;const d=dockAt(g,b,b.team);if(!d)continue;const max=boatClass(b).maxHp;b.hp=Math.max(max*.15,b.hp-max*STORM.perMinute*STORM.seconds/60*(1-harbourOf(g,d).shelter));}
 }
-export function tickSea(g:Game,dt:number){if(!(dt>0))return;planHarbours(g);harbourStorm(g);tickSeaWar(g);tickPirates(g);tickNavy(g);}
+export function tickSea(g:Game,dt:number){if(!(dt>0))return;planHarbours(g);harbourStorm(g);tickSeaWar(g);tickPirates(g);tickNavy(g);tickPonds(g);}
