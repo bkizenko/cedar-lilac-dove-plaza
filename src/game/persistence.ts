@@ -75,9 +75,6 @@ import {validOrders} from './batchOrders';
 import {validSkillModel} from './skillRuntime';
 import {sanitizeGovernance} from './governance';
 import {runStateSanitizers} from './extensions';
-import {sanitizeGrowth} from './biggerTaller';
-import {mendState,mendLine,watched,type Mend} from './saveMend';
-import './methods/index';import './realm/index';import './ships/index';import './languages/index';import './civs/index';import './settlements/index';import './quests/index';import './victory';import './farmDepth';import './mind/index';import './achievements';import './neighbours/index';import './wealth/index';import './injuries';import './megafauna';import './siege/index';import './population'; // register their save sanitizers (also imported by sim.ts)
 import {mendState,mendLine,watched,type Mend} from './saveMend';
 import {sanitizeGrowth} from './biggerTaller';
 import './methods/index';import './realm/index';import './ships/index';import './languages/index';import './civs/index';import './settlements/index';import './quests/index';import './victory';import './farmDepth';import './eras/index';import './mind/index';import './achievements';import './neighbours/index';import './wealth/index';import './injuries';import './megafauna';import './siege/index';import './population';import './foragers/index'; // register their save sanitizers (also imported by sim.ts)
