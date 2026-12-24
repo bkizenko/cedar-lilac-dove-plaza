@@ -436,6 +436,7 @@ export class Game {
   testMode = false;
   /** A field with only soldiers on it (/?sandbox=battle): the fighting rules run, village life does not. Never saved, never set in a village. */
   fieldOnly = false;
+  private fieldTurn = 0;
   revealMap = false;
   state: GameState;
   // Runtime diagnostics are deliberately outside saved game state.
@@ -6232,7 +6233,9 @@ export class Game {
       }
       return;
     }
-    if (u.order === "hold") return;
+    if (u.order === "hold") {if(fighter(u)&&u.team!==3)this.combatAI(u,dt);return;} // whoever holds a place still strikes and shoots from it
+    // On the advance they keep their ranks and look out as far as their weapon reaches, by the same rule as the player's people.
+    if (u.order === "attackmove" && u.team !== 3 && fighter(u)) { this.combatAI(u, dt); return; }
     if (u.order === "attack" && u.target && u.target.hp > 0) {
       this.combatAI(u, dt);
       return;
@@ -7023,7 +7026,9 @@ export class Game {
   /** Everyone alive takes their turn, with the same shared look-ups as in a village. */
   eachFieldActor(act:(u:Unit)=>void){
     beginPrisonerGuardQueries(this);beginBuildingQueries(this);beginDefenseNeighbors(this);beginSharedRoutes(this);this.workBoard.beginResidentTurns();
-    try{for(const u of this.state.units){
+    // Who strikes first changes from tick to tick, so that neither side always has the first blow.
+    const turn=(this.fieldTurn^=1)?[...this.state.units].reverse():this.state.units;
+    try{for(const u of turn){
       if(u.hp<=0)continue;u.shelterId=undefined;u.vx=0;u.vz=0;
       if(u.stuckT>=5)recoverGroundedActor(this,u);
       try{act(u);}catch(error){this.reportSimulationError(`unit ${u.id}`,error);}finally{updateDefenseNeighbors(this,u);}

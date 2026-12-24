@@ -49,7 +49,7 @@ export function commandHost(g:Game,host:string,here:readonly Unit[],odds:number,
  for(const u of front){
   if(p.phase==='shoot'&&near<reach+1.5||p.phase==='close'&&round&&near<pin)set(u,'wait',u.x,u.z);else tasks.delete(u);
  }
- for(const u of bows)if(p.phase==='close'&&round&&near<pin&&!wins)set(u,'wait',u.x,u.z);else tasks.delete(u);
+ for(const u of bows)if(p.phase==='close'&&round&&near<pin&&near>u.range+1)set(u,'wait',u.x,u.z);else tasks.delete(u);
 
  // The wing: out past the end of their line, then in on whoever is weakest there, the shooters before all.
  if(wing.length){

@@ -6,6 +6,7 @@ import {DEFAULT_PEOPLE_SKIN_ID} from './peoples';
 import {newBuildingFabric} from './buildingFabric';
 import {assignCompanies,blowWatch,enableCombatDoctrine,suitedFormation} from './combatDoctrine';
 import {declareSocietyHostility} from './societyRelations';
+import {hot} from './strike';
 import {fighter,hostBroken,marchAsHost,strength} from './battle';
 import {createRaidPlan} from './raidIntent';
 import {tuneCombat,type CombatTuning} from './combatTuning';
@@ -53,7 +54,7 @@ export const STANDS:Record<Place,{mine:Stand;theirs:Stand;walls?:0|1;look:Stand;
  attack:{mine:{x:100,z:62},theirs:{x:100,z:-10},walls:1,look:{x:100,z:26},dist:88},
  defend:{mine:{x:100,z:-10},theirs:{x:100,z:76},walls:0,look:{x:100,z:12},dist:84},
  land:{mine:{x:100,z:-10},theirs:{x:92,z:96},walls:0,look:{x:98,z:10},dist:84},
- boat:{mine:{x:112,z:-24},theirs:{x:141,z:-26},walls:0,look:{x:118,z:-24},dist:80},
+ boat:{mine:{x:112,z:-24},theirs:{x:141,z:-26},walls:0,look:{x:126,z:-24},dist:84},
 };
 export const enemyTeam=(p:Place)=>p==='land'||p==='boat'?FIELD.raiders:FIELD.rival;
 
@@ -176,7 +177,7 @@ function guardTown(units:readonly Unit[]){for(const u of units){u.order='idle';u
 export function beginFight(g:Game,set:FieldSettings){
  const r=rosterOf(g);if(r.startedAt!==null)return;r.startedAt=g.state.time;
  if(set.place==='attack')guardTown(r.theirs);
- else if(set.place==='hill')for(const u of r.theirs){u.order='hold';u.stationOnArrival=true;u.workReason='Holding the hill';}
+ else if(set.place==='hill'){marchAsHost(g,r.theirs,STANDS.hill.theirs,undefined,true);for(const u of r.theirs){u.order='hold';u.stationOnArrival=true;u.workReason='Holding the hill';}}
  else if(enemyTeam(set.place)!==3)sendHost(g,r.theirs,set.place==='defend'?TOWN:STANDS[set.place].mine);
  g.state.paused=false;
 }
@@ -217,13 +218,17 @@ export function watchBlows(g:Game){
  }});
 }
 export function telling(g:Game,side:0|1):string{let best='',n=0;for(const [k,v] of reasons.get(g)?.[side]??[])if(v>n){n=v;best=k;}return best;}
+const lastBlow=(g:Game)=>hot.get(g)??-1e9;
 export type Result={won:boolean|null;mine:Tally;theirs:Tally;seconds:number;why:string};
 /** Over when nobody on one side stands and fights any more. */
 export function resultOf(g:Game):Result|null{
  const r=rosterOf(g);if(r.startedAt===null)return null;const mine=tally(r.mine),theirs=tally(r.theirs);
  // A handful who will not come back into it do not keep a battle open.
  const spent=(a:Tally,l:readonly Unit[])=>a.up===0||a.up<=Math.floor(l.length*.04);
- const lost=spent(mine,r.mine),gone=spent(theirs,r.theirs);if(!lost&&!gone)return null;
+ let lost=spent(mine,r.mine),gone=spent(theirs,r.theirs);
+ // Beaten and drawn off counts too: one side has lost most of its people and no blow has fallen for a while.
+ if(!lost&&!gone&&g.state.time-lastBlow(g)>12){const share=(a:Tally,l:readonly Unit[])=>a.up/Math.max(1,l.length),a=share(mine,r.mine),b=share(theirs,r.theirs);if(Math.min(a,b)<.4&&Math.abs(a-b)>.08){lost=a<b;gone=b<a;}}
+ if(!lost&&!gone)return null;
  return{won:lost&&gone?null:gone,mine,theirs,seconds:Math.round(g.state.time-r.startedAt),why:lost&&gone?'':telling(g,gone?0:1)};
 }
 /** The numbers he changed, as one line to send. Only what differs from the game is listed. */

@@ -271,11 +271,11 @@ function assaultAI(g:Game,u:Unit){
 type Band={formed?:boolean;metAt?:number;shaped?:boolean;team:number;members:Unit[];x:number;z:number;odds:number;waitUntil:number;gather:boolean;judgedAt:number};
 const bands=new WeakMap<Game,Map<string,Band>>(),bandOf=new WeakMap<Unit,Band>();
 /** Those who marched out as one host stay one host in their leader's eyes, whatever each of them is doing just now. */
-type Host={key:string;team:number;raised:number;goal:Point;/** gave the day up for good */broken?:boolean;restAt?:number};
+type Host={key:string;team:number;raised:number;goal:Point;/** sent to keep this ground, not to go looking for a fight */keep?:boolean;/** gave the day up for good */broken?:boolean;restAt?:number};
 const hosts=new WeakMap<Unit,Host>();
 const hostKeys={has:(u:Unit)=>hosts.has(u)&&!hosts.get(u)!.broken,get:(u:Unit)=>hosts.get(u)?.key};
-export function marchAsHost(g:Game,units:readonly Unit[],goal:Point,join?:Unit){
- const old=join&&hosts.get(join),h:Host=old&&!old.broken?old:{key:'h'+g.id(),team:units[0]?.team??0,raised:0,goal:{x:goal.x,z:goal.z}};h.raised+=units.length;for(const u of units)hosts.set(u,h);
+export function marchAsHost(g:Game,units:readonly Unit[],goal:Point,join?:Unit,keep=false){
+ const old=join&&hosts.get(join),h:Host=old&&!old.broken?old:{key:'h'+g.id(),team:units[0]?.team??0,raised:0,goal:{x:goal.x,z:goal.z},...(keep?{keep}:{})};h.raised+=units.length;for(const u of units)hosts.set(u,h);
 }
 export function dismissHost(units:readonly Unit[]){for(const u of units)hosts.delete(u);}
 /** This one's host has given the day up. */
@@ -336,7 +336,10 @@ function judgeBands(g:Game){
 /** Nobody of a host on the attack stands about: who has nothing to do goes for the enemy, or on toward the goal. The beaten rest first and gather. */
 function pressOn(g:Game,members:readonly Unit[],head:Unit){
  const h=hosts.get(head)!,idle=members.filter(u=>u.order==='idle'||u.order==='hold');if(!idle.length)return;
- const foe=nearestEnemy(g,idle),to=foe&&dist(foe,head)<140?foe:h.goal;
+ const foe=nearestEnemy(g,idle),struck=h.keep&&members.some(u=>g.state.time-(moments.get(u)?.hurtAt??-1e9)<3);
+ // Those who hold a place come down on whoever is close or shoots at them, and go back to it afterwards.
+ const to=foe&&dist(foe,head)<(h.keep?struck?45:18:140)?foe:h.goal;
+ if(h.keep&&to===h.goal){for(const u of idle)if(dist(u,h.goal)<20){u.order='hold';u.workReason='Holding this ground';}if(idle.every(u=>dist(u,h.goal)<20))return;}
  if(dist(head,to)<6&&!foe)return;
  for(const u of idle){if(nerveOf(u)<R.rallyNerve||u.hp<u.maxHp*R.spentHp)continue;u.stationOnArrival=undefined;u.order='attackmove';u.tx=to.x;u.tz=to.z;u.attackDestination={x:to.x,z:to.z};u.workReason='Back into the fight';g.invalidateRoute(u);}
 }
