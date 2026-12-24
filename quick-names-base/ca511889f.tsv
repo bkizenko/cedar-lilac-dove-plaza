@@ -1,0 +1,52 @@
+typecheck	ok
+save-roundtrip-defaults.test.mjs	ok	# pass 10
+save-roundtrip-defaults.test.mjs	FAILED
+save-roundtrip-defaults.test.mjs	not ok 2 - every blank() state field outside the frozen required list loads from an older save that lacks it
+save-roundtrip-defaults.test.mjs	  ---
+save-roundtrip-defaults.test.mjs	  duration_ms: 7065.700926
+save-roundtrip-defaults.test.mjs	  type: 'test'
+save-roundtrip-defaults.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/save-roundtrip-defaults.test.mjs:32:1'
+save-roundtrip-defaults.test.mjs	  failureType: 'testCodeFailure'
+save-roundtrip-defaults.test.mjs	  error: |-
+save-roundtrip-defaults.test.mjs	    optional top-level state fields must load when absent:
+save-roundtrip-defaults.test.mjs	    production: Save is damaged or incompatible (validProductionState). The current village was not changed.
+save-roundtrip-defaults.test.mjs	    + actual - expected
+save-roundtrip-defaults.test.mjs	    
+save-roundtrip-defaults.test.mjs	    + [
+save-roundtrip-defaults.test.mjs	    +   'production: Save is damaged or incompatible (validProductionState). The current village was not changed.'
+save-roundtrip-defaults.test.mjs	    + ]
+save-roundtrip-defaults.test.mjs	    - []
+save-roundtrip-defaults.test.mjs	--
+save-roundtrip-defaults.test.mjs	not ok 4 - units: every optional per-entity field loads when absent (new fields need a default)
+save-roundtrip-defaults.test.mjs	  ---
+save-roundtrip-defaults.test.mjs	  duration_ms: 3837.442881
+save-roundtrip-defaults.test.mjs	  type: 'test'
+save-roundtrip-defaults.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/save-roundtrip-defaults.test.mjs:50:3'
+save-roundtrip-defaults.test.mjs	  failureType: 'testCodeFailure'
+save-roundtrip-defaults.test.mjs	  error: |-
+save-roundtrip-defaults.test.mjs	    fields rejected when absent (add a default in persistence.ts):
+save-roundtrip-defaults.test.mjs	    units.productionProjectId: Save is damaged or incompatible (validProductionState). The current village was not changed.
+save-roundtrip-defaults.test.mjs	    + actual - expected
+save-roundtrip-defaults.test.mjs	    
+save-roundtrip-defaults.test.mjs	    + [
+save-roundtrip-defaults.test.mjs	    +   'units.productionProjectId: Save is damaged or incompatible (validProductionState). The current village was not changed.'
+save-roundtrip-defaults.test.mjs	    + ]
+save-roundtrip-defaults.test.mjs	    - []
+save-roundtrip-defaults.test.mjs	FAILED
+save-roundtrip-defaults.test.mjs	not ok 5 - buildings: every optional per-entity field loads when absent (new fields need a default)
+save-roundtrip-defaults.test.mjs	  ---
+save-roundtrip-defaults.test.mjs	  duration_ms: 1639.466647
+save-roundtrip-defaults.test.mjs	  type: 'test'
+save-roundtrip-defaults.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/save-roundtrip-defaults.test.mjs:50:3'
+save-roundtrip-defaults.test.mjs	  failureType: 'testCodeFailure'
+save-roundtrip-defaults.test.mjs	  error: |-
+save-roundtrip-defaults.test.mjs	    fields rejected when absent (add a default in persistence.ts):
+save-roundtrip-defaults.test.mjs	    buildings.bridge: Save is damaged or incompatible (b.type===bridge&&b.bridge===undefined). The current village was not changed.
+save-roundtrip-defaults.test.mjs	    + actual - expected
+save-roundtrip-defaults.test.mjs	    
+save-roundtrip-defaults.test.mjs	    + [
+save-roundtrip-defaults.test.mjs	    +   'buildings.bridge: Save is damaged or incompatible (b.type===bridge&&b.bridge===undefined). The current village was not changed.'
+save-roundtrip-defaults.test.mjs	    + ]
+save-roundtrip-defaults.test.mjs	    - []
+save-roundtrip-defaults.test.mjs	ok	# pass 10
+save-roundtrip-defaults.test.mjs	ok	# pass 10
