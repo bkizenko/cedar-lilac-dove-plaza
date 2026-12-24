@@ -1,0 +1,17 @@
+scripts/drawn-wall.test.mjs
+scripts/wall-around.test.mjs
+scripts/bigger-taller.test.mjs
+scripts/era-classical.test.mjs
+scripts/era-medieval.test.mjs
+scripts/eras-iron.test.mjs
+scripts/eras-writing.test.mjs
+scripts/called-up.test.mjs
+scripts/wealth.test.mjs
+scripts/battle-sandbox.test.mjs
+scripts/deals.test.mjs
+scripts/civs-save.test.mjs
+scripts/start-options.test.mjs
+scripts/new-world-never-stuck.test.mjs
+scripts/hearth-contrast.test.mjs
+scripts/colourblind-status.test.mjs
+scripts/engine-dispatch.test.mjs
