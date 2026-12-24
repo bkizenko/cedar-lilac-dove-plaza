@@ -1,0 +1,7 @@
+scripts/one-auto-worth.test.mjs
+scripts/one-auto-food.test.mjs
+scripts/one-auto-clothing.test.mjs
+scripts/autumn-harvest-auto.test.mjs
+scripts/full-autonomy.test.mjs
+scripts/realm-autopilot.test.mjs
+scripts/town-auto.test.mjs
