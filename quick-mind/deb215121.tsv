@@ -1,0 +1,33 @@
+typecheck	ok
+build-sandbox.test.mjs	ok	# pass 4
+drawn-road.test.mjs	ok	# pass 7
+boxed-in-site.test.mjs	FAILED
+boxed-in-site.test.mjs	not ok 2 - one try at a boxed-in site is enough: nobody of team 1 stands by it
+boxed-in-site.test.mjs	  ---
+boxed-in-site.test.mjs	  duration_ms: 1267.334768
+boxed-in-site.test.mjs	  type: 'test'
+boxed-in-site.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/boxed-in-site.test.mjs:6:25'
+boxed-in-site.test.mjs	  failureType: 'testCodeFailure'
+boxed-in-site.test.mjs	  error: |-
+boxed-in-site.test.mjs	    The expression evaluated to a falsy value:
+boxed-in-site.test.mjs	    
+boxed-in-site.test.mjs	      assert.ok(noWayIn(g,b))
+boxed-in-site.test.mjs	    
+boxed-in-site.test.mjs	  code: 'ERR_ASSERTION'
+boxed-in-site.test.mjs	  name: 'AssertionError'
+boxed-in-site.test.mjs	  expected: true
+boxed-in-site.test.mjs	  actual: false
+battle.test.mjs	ok	# pass 12
+player-tactical-fighting.test.mjs	ok	# pass 6
+soldier-orders.test.mjs	ok	# pass 8
+drawn-wall.test.mjs	ok	# pass 10
+raid-intent.test.mjs	ok	# pass 17
+player-combat-controls.test.mjs	ok	# pass 5
+clothed-by-default.test.mjs	ok	# pass 4
+construction-queue.test.mjs	ok	# pass 6
+finite-raid-dispatch.test.mjs	ok	# pass 7
+housing.test.mjs	ok	# pass 6
+auto-work-live.test.mjs	ok	# pass 2
+field-row-recovery.test.mjs	ok	# pass 2
+lab-civs.test.mjs	ok	# pass 2
+rival-invasion.test.mjs	ok	# pass 13
