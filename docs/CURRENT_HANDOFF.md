@@ -1,5 +1,7 @@
 # Continue Hearthwild here
 
+**Dec 24 · Open ground in source.** [Route evidence](playtests/trails24-dec24/README.md). Gathering accounted for 195 of 208 unsuccessful searches, exploration nine. 35/35 tests, 97,950 comparisons and identical traces and saves. Next trace detours and arrivals per gathering site. V04 stays open. 8126 stays on c2aa763.
+
 **Dec 24 · Illness notice in source.** [Four kitchen states](playtests/ill24-dec24/README.md) fit at 1280×720. 47/48 checks passed. The original pantry reproduces the meal-residue-fuel porridge assertion. Next profile 1,000-person exploration searches. 8126 stays on c2aa763.
 
 **Dec 24 · Tree districts in source.** [Year one at 1,000 residents](playtests/steady24-dec24/README.md) cut district replay time 61.9% with unchanged decisions. Overall speed unproven. 47/49 passed, two baseline failures in town approval and frozen priorities. V04 stays open. Next fit the long illness notice and investigate exploration searches. 8126 stays on c2aa763.

@@ -1,0 +1,55 @@
+import {decodeGame,encodeGame} from '../../src/game/persistence.ts';
+import {readFileSync,writeFileSync} from 'node:fs';
+import {seededRandom} from '../../scripts/year100-witness.mjs';
+import {sharedRouteStats} from '../../src/game/navigation.ts';
+import {flowFieldStats} from '../../src/game/flowFields.ts';
+import assert from 'node:assert/strict';
+const rng=seededRandom(1729);Math.random=rng.next;
+const g=decodeGame(JSON.parse(readFileSync('.play/trails24/early.json','utf8')));
+const count=g.popNow();g.setAutoWork(true);g.state.paused=false;g.state.speed=16;
+const advance=n=>{for(let i=0;i<n;i++)g.step(1/30);};
+advance(12);
+
+
+import {serialize} from 'node:v8';
+const queries=[],cache=new Map();
+let last,actor;const byTask=new Map(),byKind=new Map(),byTrip=new Map();
+function copy(array){
+ if(!array)return undefined;
+ if(!cache.has(array))cache.set(array,array.slice());
+ return cache.get(array);
+}
+globalThis.capture=(revision,grid,width,start,goal,budget,slope,path,ms)=>{
+ const key=(actor?.order??'-')+(actor?.searchJob||'');
+ const trip=start+':'+goal;
+ for(const [map,k] of [[byTask,key],[byKind,[!!slope,budget,path?'path':'fail'].join('/')],[byTrip,trip]]){
+  const item=map.get(k)||{k,calls:0,ms:0,fails:0};item.calls++;item.ms+=ms;item.fails+=Number(!path);map.set(k,item);
+ }
+ stats.path.ms+=ms; stats.path.calls++;
+ if(last!==revision){last=revision;cache.clear();}
+ queries.push([copy(grid),width,start,goal,budget,copy(slope),path]);
+};
+const stats={path:{calls:0,ms:0}};
+let steering=false;
+for(const key of ['steer','canStep','walkable','interactionSpot','travelSpeed']){
+ const f=g[key],log=stats[key]={calls:0,ms:0};
+ g[key]=function(...args){
+  if(!steering&&key!=='steer')return f.apply(this,args);
+  if(key==='steer')steering=true;
+  if(key==='steer')actor=args[0];
+  const t=performance.now();
+  const r=f.apply(this,args);
+  log.calls++;log.ms+=performance.now()-t;
+  if(key==='steer'){steering=false;actor=null;}
+  return r;
+ };
+}
+const start=performance.now();
+advance(48);
+console.log('elapsed',performance.now()-start,stats);
+console.log('requests by budget',Object.fromEntries([...new Set(queries.map(q=>q[4]))].map(b=>[b,queries.filter(q=>q[4]===b).length])));
+console.log('null',queries.filter(q=>!q[6]).length);
+writeFileSync('.play/trails24/corpus.bin',serialize(queries));
+console.log(queries.length,sharedRouteStats(g),flowFieldStats(g));
+for(const m of [byTask,byKind,byTrip])console.log(m.size,JSON.stringify([...m.values()].sort((a,b)=>b.ms-a.ms).slice(0,10)));
+assert.deepEqual(g.simulationErrors,[]);
