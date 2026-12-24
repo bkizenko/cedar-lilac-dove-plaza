@@ -49,6 +49,15 @@ export function planMissing(g:Game,b:Building){
 export function constructionDemand(g:Game,team:number,kind:ResKind){
   return g.state.buildings.some(b=>b.team===team&&b.hp>0&&((b.renovation&&!b.planPaused&&!b.renovation.paid&&b.renovation.custodyTeam===team&&(kind==='wood'||kind==='stone')&&b.renovation.quote[kind]>g.tribe(team)[kind])||(b.plannedCost&&!b.planPaused&&(b.plannedCost[kind]||0)>g.tribe(team)[kind])||(b.expansion&&!b.expansion.paid&&(kind==='wood'||kind==='stone')&&(expansionBalance(b)[kind]||0)>g.tribe(team)[kind])));
 }
+/** Sites somebody walked up to and found no way in. One person learning it is enough: the village stops sending others until the
+ * time is up, longer after each try, so a boxed-in post can never hold a crew (study of 2026-12-24: 34 of 69 stood by one post and starved). */
+const noWay=new WeakMap<Game['state'],Map<number,{until:number;tries:number}>>();
+export const NO_WAY={firstSeconds:60,mostSeconds:600} as const;
+export function reportNoWay(g:Game,b:Building){
+  let m=noWay.get(g.state);if(!m)noWay.set(g.state,m=new Map());const was=m.get(b.id),tries=(was?.tries??0)+1;
+  m.set(b.id,{tries,until:g.state.time+Math.min(NO_WAY.mostSeconds,NO_WAY.firstSeconds*2**(tries-1))});
+}
+export const noWayIn=(g:Game,b:Building)=>(noWay.get(g.state)?.get(b.id)?.until??0)>g.state.time;
 /** UI4 / BT9-3,4: plain words for a raised-but-unfinished site that nobody can reach (read only). Null when no one has reported it blocked. */
 export function siteBlockedWords(g:Game,b:Building):string|null{
   if(b.hp<=0||b.build>=1||b.plannedCost||b.renovation||pendingSitePreparation(b))return null;
@@ -173,8 +182,8 @@ export function orderConstruction(g:Game,b:Building,workers:Unit[]=g.selectedUni
   if(b.renovation?.actorId!==undefined&&b.renovation.actorId!==null&&!workers.some(u=>u.id===b.renovation!.actorId)){g.banner('One builder owns this housing workspot. Queue the site or pause before assigning a replacement.',4);return false;}
   // Select usable adults before the nearest-two limit; paid makers and loaded
   // carriers must not hide a free builder farther from the selected building.
-  const reachable=workers.length&&b.type==='bridge'?workers.filter(u=>!!bridgeApproach(g,u,b)):workers;
-  if(workers.length&&!reachable.length){g.banner('No selected builder can reach a dry bank. Choose someone on either shore.',4);return false;}
+  const reachable=workers.length&&b.type==='bridge'?workers.filter(u=>!!bridgeApproach(g,u,b)):workers.length&&noWayIn(g,b)?workers.filter(u=>g.buildingWorkReached(u,b)||!!g.interactionSpot(u,b)):workers;
+  if(workers.length&&!reachable.length){g.banner(b.type==='bridge'?'No selected builder can reach a dry bank. Choose someone on either shore.':'Nobody can reach it: it is boxed in.',4);return false;}
   const chosen=(workers.length?reachable:g.state.units.filter(u=>u.team===0&&u.type==='worker'&&u.hp>0&&!isDependent(g,u)&&!u.prisoner&&!u.militia&&!u.emergency&&
     !u.jobLock&&!u.huntOnly&&!u.buildOrder&&(!u.constructionQueue||!u.constructionQueue.paused&&u.constructionQueue.sites.includes(b.id))&&!u.stationOnArrival&&!u.resting&&!u.shelterId&&!u.recalled&&!u.envoy&&!u.scout&&!u.expedition&&!u.visit&&!u.foundingJourney&&!u.tributeJourney&&u.escortId===undefined&&u.drill==null&&
     !hasTaskCommitment(u)&&['idle','hold','gather','return'].includes(u.order)&&

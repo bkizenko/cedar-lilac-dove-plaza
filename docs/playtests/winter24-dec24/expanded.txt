@@ -1,0 +1,401 @@
+TAP version 13
+# (node:2732) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: CLOTH2: a pair of hides is sewn at once in spring (not only in the cold months) by a hand standing at the stores, however far it is from the tailor
+ok 1 - CLOTH2: a pair of hides is sewn at once in spring (not only in the cold months) by a hand standing at the stores, however far it is from the tailor
+  ---
+  duration_ms: 1914.456084
+  type: 'test'
+  ...
+# Subtest: CLOTH2: a bare person at the stores is dressed from stock, up to the per-review cap; worn-out garments count as bare
+ok 2 - CLOTH2: a bare person at the stores is dressed from stock, up to the per-review cap; worn-out garments count as bare
+  ---
+  duration_ms: 994.664917
+  type: 'test'
+  ...
+# Subtest: CLOTH2: more tailors are asked for as the bare headcount grows, never more than the cap, and not while a site is open
+ok 3 - CLOTH2: more tailors are asked for as the bare headcount grows, never more than the cap, and not while a site is open
+  ---
+  duration_ms: 755.772958
+  type: 'test'
+  ...
+# Subtest: CLOTH2: a bare hand far from the stores is walked there in the cold months only, when garments are in stock
+ok 4 - CLOTH2: a bare hand far from the stores is walked there in the cold months only, when garments are in stock
+  ---
+  duration_ms: 718.489833
+  type: 'test'
+  ...
+# Subtest: CLOTH2: default worlds (no shared routes) and Auto off are untouched
+ok 5 - CLOTH2: default worlds (no shared routes) and Auto off are untouched
+  ---
+  duration_ms: 745.351625
+  type: 'test'
+  ...
+# (node:2733) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Auto keeps everyone clothed unless the player stops it
+ok 6 - Auto keeps everyone clothed unless the player stops it
+  ---
+  duration_ms: 12244.517833
+  type: 'test'
+  ...
+# Subtest: people who walk in are dressed, and keep what they already wear
+ok 7 - people who walk in are dressed, and keep what they already wear
+  ---
+  duration_ms: 886.756833
+  type: 'test'
+  ...
+# Subtest: the cold hurts more the harder the game
+ok 8 - the cold hurts more the harder the game
+  ---
+  duration_ms: 1006.294916
+  type: 'test'
+  ...
+# Subtest: laying the map open introduces every living people, both ways, and changes no trust
+ok 9 - laying the map open introduces every living people, both ways, and changes no trust
+  ---
+  duration_ms: 1086.348917
+  type: 'test'
+  ...
+# [hearthwild save] repaired rulers record, removed: decisions
+# (node:2780) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: peoples can be landed by hand well past the natural number, live and save
+ok 10 - peoples can be landed by hand well past the natural number, live and save
+  ---
+  duration_ms: 22863.349709
+  type: 'test'
+  ...
+# (node:2798) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: oversize slots keep the village open at update
+ok 11 - oversize slots keep the village open at update
+  ---
+  duration_ms: 0.778209
+  type: 'test'
+  ...
+# Subtest: structural bands stay earth toned across cultures
+ok 12 - structural bands stay earth toned across cultures
+  ---
+  duration_ms: 142.787917
+  type: 'test'
+  ...
+# (node:2799) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: no people raises a floor above knee height in its own style
+ok 13 - no people raises a floor above knee height in its own style
+  ---
+  duration_ms: 3852.832541
+  type: 'test'
+  ...
+# Subtest: on any slope that may be built on, no open leg or gap under a building is taller than a waist
+ok 14 - on any slope that may be built on, no open leg or gap under a building is taller than a waist
+  ---
+  duration_ms: 250.285625
+  type: 'test'
+  ...
+# Subtest: publishing preserves old hashed assets for an open village and never overwrites new ones
+ok 15 - publishing preserves old hashed assets for an open village and never overwrites new ones
+  ---
+  duration_ms: 595.755542
+  type: 'test'
+  ...
+# Subtest: static assets stay inside a release, even with encoded traversal or malformed URLs
+ok 16 - static assets stay inside a release, even with encoded traversal or malformed URLs
+  ---
+  duration_ms: 1.181834
+  type: 'test'
+  ...
+# Subtest: the production adapter serves real asset types, rejects missing bundles and forwards SSR methods/body
+ok 17 - the production adapter serves real asset types, rejects missing bundles and forwards SSR methods/body
+  ---
+  duration_ms: 17.565625
+  type: 'test'
+  ...
+# Subtest: score streams support Safari byte probes, suffix ranges, HEAD and invalid ranges
+ok 18 - score streams support Safari byte probes, suffix ranges, HEAD and invalid ranges
+  ---
+  duration_ms: 8.366792
+  type: 'test'
+  ...
+# [hearthwild save] rejected: !obj(e)||!validPlot(b.type,{w:e.w,d:e.d})||b.build!==1||b.plannedCost||e.w<b.w||…
+# [hearthwild save] rejected: Extension reserve exceeds price
+# [hearthwild save] rejected: Extension reserve exceeds price
+# [hearthwild save] rejected: Extension reserve exceeds price
+# [hearthwild save] rejected: Invalid extension reserve
+# [hearthwild save] rejected: Invalid extension reserve
+# [hearthwild save] rejected: Invalid extension reserve
+# depth expansion {"paid":120,"capacity":2060,"depth":18,"builder":706,"other":707}
+# (node:2814) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a finished store keeps its capacity until a real builder funds and finishes the extension
+ok 19 - a finished store keeps its capacity until a real builder funds and finishes the extension
+  ---
+  duration_ms: 2339.475084
+  type: 'test'
+  ...
+# Subtest: paid expansion survives a save without double payment
+ok 20 - paid expansion survives a save without double payment
+  ---
+  duration_ms: 3065.556709
+  type: 'test'
+  ...
+# Subtest: missing supplies never disable the old store or grant free area
+ok 21 - missing supplies never disable the old store or grant free area
+  ---
+  duration_ms: 1707.47325
+  type: 'test'
+  ...
+# Subtest: field enlargement preserves planted area and an existing harvest, with correct workload forecasts
+ok 22 - field enlargement preserves planted area and an existing harvest, with correct workload forecasts
+  ---
+  duration_ms: 1264.556084
+  type: 'test'
+  ...
+# Subtest: extensions reserve their footprint against another plan and reject obstructed or malformed sizes
+ok 23 - extensions reserve their footprint against another plan and reject obstructed or malformed sizes
+  ---
+  duration_ms: 1112.727042
+  type: 'test'
+  ...
+# Subtest: legacy direct-builder pause flags load without changing the finished store
+ok 24 - legacy direct-builder pause flags load without changing the finished store
+  ---
+  duration_ms: 3290.973209
+  type: 'test'
+  ...
+# Subtest: grain workshops require demonstrated practice and retain base slots until a paid extension finishes
+ok 25 - grain workshops require demonstrated practice and retain base slots until a paid extension finishes
+  ---
+  duration_ms: 13714.104916
+  type: 'test'
+  ...
+# Subtest: an extended oven accepts three concurrent funded batches and validates them after save
+ok 26 - an extended oven accepts three concurrent funded batches and validates them after save
+  ---
+  duration_ms: 6242.235417
+  type: 'test'
+  ...
+# Subtest: a legacy store drawing banks deliveries ahead of builders, survives a reload and spends exactly once
+ok 27 - a legacy store drawing banks deliveries ahead of builders, survives a reload and spends exactly once
+  ---
+  duration_ms: 13708.412333
+  type: 'test'
+  ...
+# Subtest: cancelling a partially reserved grain workshop returns both materials exactly once and rejects forged balances
+ok 28 - cancelling a partially reserved grain workshop returns both materials exactly once and rejects forged balances
+  ---
+  duration_ms: 2070.341375
+  type: 'test'
+  ...
+# Subtest: third-width warehouse clears its own builder at full paid labor and grants the additional physical storage once
+ok 29 - third-width warehouse clears its own builder at full paid labor and grants the additional physical storage once
+  ---
+  duration_ms: 3300.6455
+  type: 'test'
+  ...
+# Subtest: a paid depth extension waits for another resident and resumes after strict reload without charging twice
+ok 30 - a paid depth extension waits for another resident and resumes after strict reload without charging twice
+  ---
+  duration_ms: 3529.837791
+  type: 'test'
+  ...
+# Subtest: retained nested graphics, music and license files share immutable release bytes without copying saves
+ok 31 - retained nested graphics, music and license files share immutable release bytes without copying saves
+  ---
+  duration_ms: 11.833333
+  type: 'test'
+  ...
+# Subtest: fresh files with the same name are preserved and a first release needs no predecessor
+ok 32 - fresh files with the same name are preserved and a first release needs no predecessor
+  ---
+  duration_ms: 3.849875
+  type: 'test'
+  ...
+# Subtest: actual publish command promotes a complete new build and retains old lazy assets without duplicating them
+ok 33 - actual publish command promotes a complete new build and retains old lazy assets without duplicating them
+  ---
+  duration_ms: 780.25075
+  type: 'test'
+  ...
+# (node:2878) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: directed firsthand grievances create pair conflict, and a witnessed truce leaves unrelated pairs unchanged
+ok 34 - directed firsthand grievances create pair conflict, and a witnessed truce leaves unrelated pairs unchanged
+  ---
+  duration_ms: 3110.721833
+  type: 'test'
+  ...
+# Subtest: pair raid utility requires own observations, can target another rival, and never inspects its remote treasury or armies
+ok 35 - pair raid utility requires own observations, can target another rival, and never inspects its remote treasury or armies
+  ---
+  duration_ms: 1532.99175
+  type: 'test'
+  ...
+# Subtest: actual pair dispatch, physical contact and bounded withdrawal count separately with real existing actors
+ok 36 - actual pair dispatch, physical contact and bounded withdrawal count separately with real existing actors
+  ---
+  duration_ms: 1643.368791
+  type: 'test'
+  ...
+# Subtest: peace courier pays for a physical round trip; agreement and return occur only on arrival
+ok 37 - peace courier pays for a physical round trip; agreement and return occur only on arrival
+  ---
+  duration_ms: 1420.5525
+  type: 'test'
+  ...
+# Subtest: interrupted courier retains paid supplies, yields to explicit orders and resumes without repurchase; death is counted once
+ok 38 - interrupted courier retains paid supplies, yields to explicit orders and resumes without repurchase; death is counted once
+  ---
+  duration_ms: 1899.17575
+  type: 'test'
+  ...
+# Subtest: messenger drinking water is paid locally, consumed from the real pack, and returned without duplication
+ok 39 - messenger drinking water is paid locally, consumed from the real pack, and returned without duplication
+  ---
+  duration_ms: 1884.527375
+  type: 'test'
+  ...
+# Subtest: pair assessments explain scarcity and guard failures, and save validation rejects duplicate actor ownership
+ok 40 - pair assessments explain scarcity and guard failures, and save validation rejects duplicate actor ownership
+  ---
+  duration_ms: 3066.468833
+  type: 'test'
+  ...
+# Subtest: capturing the actual peace courier preserves paid pack supplies on that same body, without refund
+ok 41 - capturing the actual peace courier preserves paid pack supplies on that same body, without refund
+  ---
+  duration_ms: 3460.008875
+  type: 'test'
+  ...
+# Subtest: activity ratios count missions separately from actors and keep unexecuted plans out of contact totals
+ok 42 - activity ratios count missions separately from actors and keep unexecuted plans out of contact totals
+  ---
+  duration_ms: 6132.082375
+  type: 'test'
+  ...
+# Subtest: witnessed pair truce clears cached attacks and orders actual mission withdrawal while third-party combat survives
+ok 43 - witnessed pair truce clears cached attacks and orders actual mission withdrawal while third-party combat survives
+  ---
+  duration_ms: 6497.547625
+  type: 'test'
+  ...
+# Subtest: known rivals can negotiate before a war, with a paid courier and no automatic agreement
+ok 44 - known rivals can negotiate before a war, with a paid courier and no automatic agreement
+  ---
+  duration_ms: 1986.721834
+  type: 'test'
+  ...
+# Subtest: a declared rival war on Normal can target a known enemy hall without opening player halls
+ok 45 - a declared rival war on Normal can target a known enemy hall without opening player halls
+  ---
+  duration_ms: 2083.7105
+  type: 'test'
+  ...
+# [hearthwild save] rejected: Invalid standing clothing order
+# (node:2955) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: new settlers bring exactly one tunic each. Saved stock and standing orders reload without new grants
+ok 46 - new settlers bring exactly one tunic each. Saved stock and standing orders reload without new grants
+  ---
+  duration_ms: 5418.32625
+  type: 'test'
+  ...
+# Subtest: standing target survives full coverage and uses four fibre for a real shortfall with Auto off
+ok 47 - standing target survives full coverage and uses four fibre for a real shortfall with Auto off
+  ---
+  duration_ms: 1175.474958
+  type: 'test'
+  ...
+# Subtest: return to a store before taking light stock, swap back in frost, and honour player choice through the same weather
+ok 48 - return to a store before taking light stock, swap back in frost, and honour player choice through the same weather
+  ---
+  duration_ms: 930.976833
+  type: 'test'
+  ...
+# Subtest: manual moves, stationed, job-locked, selected and laden residents keep their instructions and goods
+not ok 49 - manual moves, stationed, job-locked, selected and laden residents keep their instructions and goods
+  ---
+  duration_ms: 821.59025
+  type: 'test'
+  location: './scripts/standing-wardrobe.test.mjs:74:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+    + '[{"id":706,"kind":"unit","type":"worker","team":0,"x":5.082284216461516e-16,"y":4,"z":25.85,"vx":0,"vz":0,"facing":0,"hp":48,"maxHp":48,"speed":5.4,"range":1.6,"dmg":4,"rof":1.2,"cd":0,"r":0.55,"selected":false,"order":"move","tx":75,"tz":49,"job":null,"node":null,"gatherT":0,"carry":0,"carryType":null,"target":null,"wanderT":2,"aggroT":21.971707890215907,"stride":6.081175047328139,"trade":null,"tradeTeam":0,"ageT":40000,"jobLock":false,"huntOnly":false,"stuckT":0,"pillage":-1,"stature":1.0846423342182865,"tint":0.4723884436170964,"militia":false,"name":"Guhuvour","garment":{"item":"skinClothes","condition":0.71}},{"id":707,"kind":"unit","type":"worker","team":0,"x":5.082284216461516e-16,"y":4,"z":25.85,"vx":0,"vz":0,"facing":0,"hp":48,"maxHp":48,"speed":5.4,"range":1.6,"dmg":4,"rof":1.2,"cd":0,"r":0.55,"selected":false,"order":"hold","tx":0,"tz":24,"job":null,"node":null,"gatherT":0,"carry":0,"carryType":null,"target":null,"wanderT":2,"aggroT":28.124517314155053,"stride":3.252183536184994,"trade":null,"tradeTeam":0,"ageT":40000,"jobLock":false,"huntOnly":false,"stuckT":0,"pillage":-1,"stature":1.0960141092296722,"tint":0.9599898891449623,"militia":false,"name":"Hanivoth","garment":{"item":"skinClothes","condition":0.71},"stationOnArrival":true},{"id":708,"kind":"unit","type":"worker","team":0,"x":5.082284216461516e-16,"y":4,"z":25.85,"vx":0,"vz":0,"facing":0,"hp":48,"maxHp":48,"speed":5.4,"range":1.6,"dmg":4,"rof":1.2,"cd":0,"r":0.55,"selected":false,"order":"idle","tx":0,"tz":24,"job":null,"node":null,"gatherT":0,"carry":0,"carryType":null,"target":null,"wanderT":2,"aggroT":32.02313664459405,"stride":1.2049961106865896,"trade":null,"tradeTeam":0,"ageT":40000,"jobLock":true,"huntOnly":false,"stuckT":0,"pillage":-1,"stature":1.009776312385168,"tint":0.3365891662050817,"militia":false,"name":"Vovok","garment":{"item":"skinClothes","condition":0.71}},{"id":709,"kind":"unit","type":"worker","team":0,"x":5.082284216461516e-16,"y":4,"z":25.85,"vx":0,"vz":0,"facing":0,"hp":48,"maxHp":48,"speed":5.4,"range":1.6,"dmg":4,"rof":1.2,"cd":0,"r":0.55,"selected":true,"order":"idle","tx":0,"tz":24,"job":null,"node":null,"gatherT":0,"carry":0,"carryType":null,"target":null,"wanderT":2,"aggroT":32.7734813532134,"stride":2.5719274772603202,"trade":null,"tradeTeam":0,"ageT":40000,"jobLock":false,"huntOnly":false,"stuckT":0,"pillage":-1,"stature":1.0483885631171028,"tint":0.7049396615195973,"militia":false,"name":"Brausebroog","garment":{"item":"skinClothes","condition":0.71}},{"id":710,"kind":"unit","type":"worker","team":0,"x":5.082284216461516e-16,"y":4,"z":25.85,"vx":0,"vz":0,"facing":0,"hp":48,"maxHp":48,"speed":5.4,"range":1.6,"dmg":4,"rof":1.2,"cd":0,"r":0.55,"selected":false,"order":"idle","tx":0,"tz":24,"job":null,"node":null,"gatherT":0,"carry":2,"carryType":"wood","target":null,"wanderT":2,"aggroT":28.132470633552465,"stride":0.6211811533383769,"trade":null,"tradeTeam":0,"ageT":40000,"jobLock":false,"huntOnly":false,"stuckT":0,"pillage":-1,"stature":1.0403381340392721,"tint":0.7034241407121775,"militia":false,"name":"Thukabrorn","garment":{"item":"skinClothes","condition":0.71}},{"id":711,"kind":"unit","type":"worker","team":0,"x":5.082284216461516e-16,"y":4,"z":25.85,"vx":0,"vz":0,"facing":0,"hp":48,"maxHp":48,"speed":5.4,"range":1.6,"dmg":4,"rof":1.2,"cd":0,"r":0.55,"selected":false,"order":"gather","tx":0,"tz":24,"job":null,"node":null,"gatherT":0,"carry":0,"carryType":null,"target":null,"wanderT":2,"aggroT":21.518412080986487,"stride":1.313839245576351,"trade":null,"tradeTeam":0,"ageT":40000,"jobLock":false,"huntOnly":false,"stuckT":0,"pillage":-1,"stature":1.0194147265840823,"tint":0.5076323821229587,"militia":false,"name":"Dharabro","garment":{"item":"hideCoat","condition":1},"spareGarment":{"item":"skinClothes","condition":0.71}}]'
+    - '[{"id":706,"kind":"unit","type":"worker","team":0,"x":5.082284216461516e-16,"y":4,"z":25.85,"vx":0,"vz":0,"facing":0,"hp":48,"maxHp":48,"speed":5.4,"range":1.6,"dmg":4,"rof":1.2,"cd":0,"r":0.55,"selected":false,"order":"move","tx":75,"tz":49,"job":null,"node":null,"gatherT":0,"carry":0,"carryType":null,"target":null,"wanderT":2,"aggroT":21.971707890215907,"stride":6.081175047328139,"trade":null,"tradeTeam":0,"ageT":40000,"jobLock":false,"huntOnly":false,"stuckT":0,"pillage":-1,"stature":1.0846423342182865,"tint":0.4723884436170964,"militia":false,"name":"Guhuvour","garment":{"item":"skinClothes","condition":0.71}},{"id":707,"kind":"unit","type":"worker","team":0,"x":5.082284216461516e-16,"y":4,"z":25.85,"vx":0,"vz":0,"facing":0,"hp":48,"maxHp":48,"speed":5.4,"range":1.6,"dmg":4,"rof":1.2,"cd":0,"r":0.55,"selected":false,"order":"hold","tx":0,"tz":24,"job":null,"node":null,"gatherT":0,"carry":0,"carryType":null,"target":null,"wanderT":2,"aggroT":28.124517314155053,"stride":3.252183536184994,"trade":null,"tradeTeam":0,"ageT":40000,"jobLock":false,"huntOnly":false,"stuckT":0,"pillage":-1,"stature":1.0960141092296722,"tint":0.9599898891449623,"militia":false,"name":"Hanivoth","garment":{"item":"skinClothes","condition":0.71},"stationOnArrival":true},{"id":708,"kind":"unit","type":"worker","team":0,"x":5.082284216461516e-16,"y":4,"z":25.85,"vx":0,"vz":0,"facing":0,"hp":48,"maxHp":48,"speed":5.4,"range":1.6,"dmg":4,"rof":1.2,"cd":0,"r":0.55,"selected":false,"order":"idle","tx":0,"tz":24,"job":null,"node":null,"gatherT":0,"carry":0,"carryType":null,"target":null,"wanderT":2,"aggroT":32.02313664459405,"stride":1.2049961106865896,"trade":null,"tradeTeam":0,"ageT":40000,"jobLock":true,"huntOnly":false,"stuckT":0,"pillage":-1,"stature":1.009776312385168,"tint":0.3365891662050817,"militia":false,"name":"Vovok","garment":{"item":"skinClothes","condition":0.71}},{"id":709,"kind":"unit","type":"worker","team":0,"x":5.082284216461516e-16,"y":4,"z":25.85,"vx":0,"vz":0,"facing":0,"hp":48,"maxHp":48,"speed":5.4,"range":1.6,"dmg":4,"rof":1.2,"cd":0,"r":0.55,"selected":true,"order":"idle","tx":0,"tz":24,"job":null,"node":null,"gatherT":0,"carry":0,"carryType":null,"target":null,"wanderT":2,"aggroT":32.7734813532134,"stride":2.5719274772603202,"trade":null,"tradeTeam":0,"ageT":40000,"jobLock":false,"huntOnly":false,"stuckT":0,"pillage":-1,"stature":1.0483885631171028,"tint":0.7049396615195973,"militia":false,"name":"Brausebroog","garment":{"item":"skinClothes","condition":0.71}},{"id":710,"kind":"unit","type":"worker","team":0,"x":5.082284216461516e-16,"y":4,"z":25.85,"vx":0,"vz":0,"facing":0,"hp":48,"maxHp":48,"speed":5.4,"range":1.6,"dmg":4,"rof":1.2,"cd":0,"r":0.55,"selected":false,"order":"idle","tx":0,"tz":24,"job":null,"node":null,"gatherT":0,"carry":2,"carryType":"wood","target":null,"wanderT":2,"aggroT":28.132470633552465,"stride":0.6211811533383769,"trade":null,"tradeTeam":0,"ageT":40000,"jobLock":false,"huntOnly":false,"stuckT":0,"pillage":-1,"stature":1.0403381340392721,"tint":0.7034241407121775,"militia":false,"name":"Thukabrorn","garment":{"item":"skinClothes","condition":0.71}},{"id":711,"kind":"unit","type":"worker","team":0,"x":5.082284216461516e-16,"y":4,"z":25.85,"vx":0,"vz":0,"facing":0,"hp":48,"maxHp":48,"speed":5.4,"range":1.6,"dmg":4,"rof":1.2,"cd":0,"r":0.55,"selected":false,"order":"gather","tx":0,"tz":24,"job":null,"node":null,"gatherT":0,"carry":0,"carryType":null,"target":null,"wanderT":2,"aggroT":21.518412080986487,"stride":1.313839245576351,"trade":null,"tradeTeam":0,"ageT":40000,"jobLock":false,"huntOnly":false,"stuckT":0,"pillage":-1,"stature":1.0194147265840823,"tint":0.5076323821229587,"militia":false,"name":"Dharabro","garment":{"item":"skinClothes","condition":0.71}}]'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '[{"id":706,"kind":"unit","type":"worker","team":0,"x":5.082284216461516e-16,"y":4,"z":25.85,"vx":0,"vz":0,"facing":0,"hp":48,"maxHp":48,"speed":5.4,"range":1.6,"dmg":4,"rof":1.2,"cd":0,"r":0.55,"selected":false,"order":"move","tx":75,"tz":49,"job":null,"node":null,"gatherT":0,"carry":0,"carryType":null,"target":null,"wanderT":2,"aggroT":21.971707890215907,"stride":6.081175047328139,"trade":null,"tradeTeam":0,"ageT":40000,"jobLock":false,"huntOnly":false,"stuckT":0,"pillage":-1,"stature":1.0846423342182865,"tint":0.4723884436170964,"militia":false,"name":"Guhuvour","garment":{"item":"skinClothes","condition":0.71}},{"id":707,"kind":"unit","type":"worker","team":0,"x":5.082284216461516e-16,"y":4,"z":25.85,"vx":0,"vz":0,"facing":0,"hp":48,"maxHp":48,"speed":5.4,"range":1.6,"dmg":4,"rof":1.2,"cd":0,"r":0.55,"selected":false,"order":"hold","tx":0,"tz":24,"job":null,"node":null,"gatherT":0,"carry":0,"carryType":null,"target":null,"wanderT":2,"aggroT":28.124517314155053,"stride":3.252183536184994,"trade":null,"tradeTeam":0,"ageT":40000,"jobLock":false,"huntOnly":false,"stuckT":0,"pillage":-1,"stature":1.0960141092296722,"tint":0.9599898891449623,"militia":false,"name":"Hanivoth","garment":{"item":"skinClothes","condition":0.71},"stationOnArrival":true},{"id":708,"kind":"unit","type":"worker","team":0,"x":5.082284216461516e-16,"y":4,"z":25.85,"vx":0,"vz":0,"facing":0,"hp":48,"maxHp":48,"speed":5.4,"range":1.6,"dmg":4,"rof":1.2,"cd":0,"r":0.55,"selected":false,"order":"idle","tx":0,"tz":24,"job":null,"node":null,"gatherT":0,"carry":0,"carryType":null,"target":null,"wanderT":2,"aggroT":32.02313664459405,"stride":1.2049961106865896,"trade":null,"tradeTeam":0,"ageT":40000,"jobLock":true,"huntOnly":false,"stuckT":0,"pillage":-1,"stature":1.009776312385168,"tint":0.3365891662050817,"militia":false,"name":"Vovok","garment":{"item":"skinClothes","condition":0.71}},{"id":709,"kind":"unit","type":"worker","team":0,"x":5.082284216461516e-16,"y":4,"z":25.85,"vx":0,"vz":0,"facing":0,"hp":48,"maxHp":48,"speed":5.4,"range":1.6,"dmg":4,"rof":1.2,"cd":0,"r":0.55,"selected":true,"order":"idle","tx":0,"tz":24,"job":null,"node":null,"gatherT":0,"carry":0,"carryType":null,"target":null,"wanderT":2,"aggroT":32.7734813532134,"stride":2.5719274772603202,"trade":null,"tradeTeam":0,"ageT":40000,"jobLock":false,"huntOnly":false,"stuckT":0,"pillage":-1,"stature":1.0483885631171028,"tint":0.7049396615195973,"militia":false,"name":"Brausebroog","garment":{"item":"skinClothes","condition":0.71}},{"id":710,"kind":"unit","type":"worker","team":0,"x":5.082284216461516e-16,"y":4,"z":25.85,"vx":0,"vz":0,"facing":0,"hp":48,"maxHp":48,"speed":5.4,"range":1.6,"dmg":4,"rof":1.2,"cd":0,"r":0.55,"selected":false,"order":"idle","tx":0,"tz":24,"job":null,"node":null,"gatherT":0,"carry":2,"carryType":"wood","target":null,"wanderT":2,"aggroT":28.132470633552465,"stride":0.6211811533383769,"trade":null,"tradeTeam":0,"ageT":40000,"jobLock":false,"huntOnly":false,"stuckT":0,"pillage":-1,"stature":1.0403381340392721,"tint":0.7034241407121775,"militia":false,"name":"Thukabrorn","garment":{"item":"skinClothes","condition":0.71}},{"id":711,"kind":"unit","type":"worker","team":0,"x":5.082284216461516e-16,"y":4,"z":25.85,"vx":0,"vz":0,"facing":0,"hp":48,"maxHp":48,"speed":5.4,"range":1.6,"dmg":4,"rof":1.2,"cd":0,"r":0.55,"selected":false,"order":"gather","tx":0,"tz":24,"job":null,"node":null,"gatherT":0,"carry":0,"carryType":null,"target":null,"wanderT":2,"aggroT":21.518412080986487,"stride":1.313839245576351,"trade":null,"tradeTeam":0,"ageT":40000,"jobLock":false,"huntOnly":false,"stuckT":0,"pillage":-1,"stature":1.0194147265840823,"tint":0.5076323821229587,"militia":false,"name":"Dharabro","garment":{"item":"skinClothes","condition":0.71}}]'
+  actual: '[{"id":706,"kind":"unit","type":"worker","team":0,"x":5.082284216461516e-16,"y":4,"z":25.85,"vx":0,"vz":0,"facing":0,"hp":48,"maxHp":48,"speed":5.4,"range":1.6,"dmg":4,"rof":1.2,"cd":0,"r":0.55,"selected":false,"order":"move","tx":75,"tz":49,"job":null,"node":null,"gatherT":0,"carry":0,"carryType":null,"target":null,"wanderT":2,"aggroT":21.971707890215907,"stride":6.081175047328139,"trade":null,"tradeTeam":0,"ageT":40000,"jobLock":false,"huntOnly":false,"stuckT":0,"pillage":-1,"stature":1.0846423342182865,"tint":0.4723884436170964,"militia":false,"name":"Guhuvour","garment":{"item":"skinClothes","condition":0.71}},{"id":707,"kind":"unit","type":"worker","team":0,"x":5.082284216461516e-16,"y":4,"z":25.85,"vx":0,"vz":0,"facing":0,"hp":48,"maxHp":48,"speed":5.4,"range":1.6,"dmg":4,"rof":1.2,"cd":0,"r":0.55,"selected":false,"order":"hold","tx":0,"tz":24,"job":null,"node":null,"gatherT":0,"carry":0,"carryType":null,"target":null,"wanderT":2,"aggroT":28.124517314155053,"stride":3.252183536184994,"trade":null,"tradeTeam":0,"ageT":40000,"jobLock":false,"huntOnly":false,"stuckT":0,"pillage":-1,"stature":1.0960141092296722,"tint":0.9599898891449623,"militia":false,"name":"Hanivoth","garment":{"item":"skinClothes","condition":0.71},"stationOnArrival":true},{"id":708,"kind":"unit","type":"worker","team":0,"x":5.082284216461516e-16,"y":4,"z":25.85,"vx":0,"vz":0,"facing":0,"hp":48,"maxHp":48,"speed":5.4,"range":1.6,"dmg":4,"rof":1.2,"cd":0,"r":0.55,"selected":false,"order":"idle","tx":0,"tz":24,"job":null,"node":null,"gatherT":0,"carry":0,"carryType":null,"target":null,"wanderT":2,"aggroT":32.02313664459405,"stride":1.2049961106865896,"trade":null,"tradeTeam":0,"ageT":40000,"jobLock":true,"huntOnly":false,"stuckT":0,"pillage":-1,"stature":1.009776312385168,"tint":0.3365891662050817,"militia":false,"name":"Vovok","garment":{"item":"skinClothes","condition":0.71}},{"id":709,"kind":"unit","type":"worker","team":0,"x":5.082284216461516e-16,"y":4,"z":25.85,"vx":0,"vz":0,"facing":0,"hp":48,"maxHp":48,"speed":5.4,"range":1.6,"dmg":4,"rof":1.2,"cd":0,"r":0.55,"selected":true,"order":"idle","tx":0,"tz":24,"job":null,"node":null,"gatherT":0,"carry":0,"carryType":null,"target":null,"wanderT":2,"aggroT":32.7734813532134,"stride":2.5719274772603202,"trade":null,"tradeTeam":0,"ageT":40000,"jobLock":false,"huntOnly":false,"stuckT":0,"pillage":-1,"stature":1.0483885631171028,"tint":0.7049396615195973,"militia":false,"name":"Brausebroog","garment":{"item":"skinClothes","condition":0.71}},{"id":710,"kind":"unit","type":"worker","team":0,"x":5.082284216461516e-16,"y":4,"z":25.85,"vx":0,"vz":0,"facing":0,"hp":48,"maxHp":48,"speed":5.4,"range":1.6,"dmg":4,"rof":1.2,"cd":0,"r":0.55,"selected":false,"order":"idle","tx":0,"tz":24,"job":null,"node":null,"gatherT":0,"carry":2,"carryType":"wood","target":null,"wanderT":2,"aggroT":28.132470633552465,"stride":0.6211811533383769,"trade":null,"tradeTeam":0,"ageT":40000,"jobLock":false,"huntOnly":false,"stuckT":0,"pillage":-1,"stature":1.0403381340392721,"tint":0.7034241407121775,"militia":false,"name":"Thukabrorn","garment":{"item":"skinClothes","condition":0.71}},{"id":711,"kind":"unit","type":"worker","team":0,"x":5.082284216461516e-16,"y":4,"z":25.85,"vx":0,"vz":0,"facing":0,"hp":48,"maxHp":48,"speed":5.4,"range":1.6,"dmg":4,"rof":1.2,"cd":0,"r":0.55,"selected":false,"order":"gather","tx":0,"tz":24,"job":null,"node":null,"gatherT":0,"carry":0,"carryType":null,"target":null,"wanderT":2,"aggroT":21.518412080986487,"stride":1.313839245576351,"trade":null,"tradeTeam":0,"ageT":40000,"jobLock":false,"huntOnly":false,"stuckT":0,"pillage":-1,"stature":1.0194147265840823,"tint":0.5076323821229587,"militia":false,"name":"Dharabro","garment":{"item":"hideCoat","condition":1},"spareGarment":{"item":"skinClothes","condition":0.71}}]'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://./scripts/standing-wardrobe.test.mjs:78:9)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: standing target prefers a woven tunic from one learned cloth batch over spending four raw fibre
+ok 50 - standing target prefers a woven tunic from one learned cloth batch over spending four raw fibre
+  ---
+  duration_ms: 771.760625
+  type: 'test'
+  ...
+# {"scenario":"a narrow gap between warehouses","solo":{"arrived":1,"total":1,"stalled":0,"seconds":8.8,"end":[[0,6.5,0]]},"result":{"arrived":6,"total":6,"stalled":0,"seconds":17.15,"end":[[0,6.53,0],[0,-6.55,0],[0.17,7.83,0],[-0.13,-7.82,0],[0.45,9.67,0],[0.43,-9.59,0]]}}
+# {"scenario":"a one-cart-width hillside pass","solo":{"arrived":1,"total":1,"stalled":0,"seconds":22.05,"end":[[0,6.51,0]]},"result":{"arrived":2,"total":2,"stalled":0,"seconds":21.95,"end":[[0.01,6.51,0],[-0.11,-6.67,0]]}}
+# (node:2971) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: opposing carriers clear a narrow gap between warehouses
+ok 51 - opposing carriers clear a narrow gap between warehouses
+  ---
+  duration_ms: 2563.755333
+  type: 'test'
+  ...
+# Subtest: opposing carriers clear a one-cart-width hillside pass
+ok 52 - opposing carriers clear a one-cart-width hillside pass
+  ---
+  duration_ms: 1639.723375
+  type: 'test'
+  ...
+# Subtest: the unloaded walker gives way while a cart keeps its line
+ok 53 - the unloaded walker gives way while a cart keeps its line
+  ---
+  duration_ms: 683.207584
+  type: 'test'
+  ...
+# Subtest: temporary defenders do not use civilian right of way
+ok 54 - temporary defenders do not use civilian right of way
+  ---
+  duration_ms: 707.7445
+  type: 'test'
+  ...
+# (node:2993) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a world where another people joined a war against the player saves and opens
+ok 55 - a world where another people joined a war against the player saves and opens
+  ---
+  duration_ms: 2045.9395
+  type: 'test'
+  ...
+# Subtest: a broken journal is still refused
+ok 56 - a broken journal is still refused
+  ---
+  duration_ms: 0.23025
+  type: 'test'
+  ...
+1..56
+# tests 56
+# suites 0
+# pass 55
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 101494.677792
+exit 1

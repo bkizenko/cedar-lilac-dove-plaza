@@ -1,0 +1,88 @@
+[
+  {
+    from: 0,
+    to: 1,
+    reply: 'yes',
+    local: true,
+    returned: true,
+    received: 6,
+    food: 122,
+    report: [ 'We traded 32 food for 6 wood.' ]
+  },
+  {
+    from: 1,
+    to: 0,
+    reply: 'yes',
+    local: true,
+    returned: true,
+    received: 6,
+    food: 122,
+    report: [ 'We traded 32 food for 6 wood.' ]
+  },
+  {
+    from: 1,
+    to: 2,
+    reply: 'yes',
+    local: true,
+    returned: true,
+    received: 6,
+    food: 122,
+    report: [ 'We traded 32 food for 6 wood.' ]
+  }
+] [
+  {
+    from: 0,
+    to: 1,
+    kind: 'peace',
+    signed: true,
+    consent: false,
+    years: 1,
+    home: true
+  },
+  {
+    from: 0,
+    to: 1,
+    kind: 'truce',
+    signed: true,
+    consent: false,
+    years: 0.5,
+    home: true
+  },
+  {
+    from: 1,
+    to: 0,
+    kind: 'peace',
+    signed: true,
+    consent: true,
+    years: 1,
+    home: true
+  },
+  {
+    from: 1,
+    to: 0,
+    kind: 'truce',
+    signed: true,
+    consent: true,
+    years: 0.5,
+    home: true
+  },
+  {
+    from: 1,
+    to: 2,
+    kind: 'peace',
+    signed: true,
+    consent: false,
+    years: 1,
+    home: true
+  },
+  {
+    from: 1,
+    to: 2,
+    kind: 'truce',
+    signed: true,
+    consent: false,
+    years: 0.5,
+    home: true
+  }
+]
+exit 0

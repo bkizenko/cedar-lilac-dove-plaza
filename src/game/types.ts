@@ -264,7 +264,9 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   tributeJourney?: {phase:"pickup"|"deliver"|"return"; amount:number};
   settlementJourney?: {version:1;owner:number;siteId?:number;x:number;z:number;recordedAt:number};
   diplomaticAccount?:import('./diplomaticKnowledge').DiplomaticAccount;
-  envoy?: {team:number; kind:"peace"|"trade"|"gift"|"compact"; term?:PeaceTerm; phase:"outbound"|"return"; talk:number; report?: {time:number; offers:TradeDeal[]}};
+  envoy?: {team:number; kind:"peace"|"trade"|"gift"|"compact"; term?:PeaceTerm;
+    treaty?:'peace'|'truce'; reply?:'accepted'|'refused'|'counter'|'expired'|'missed'; reason?:string;
+    phase:"outbound"|"return"; talk:number; report?: {time:number; offers:TradeDeal[]}};
   sickUntil?: number;
   /** Expecting until this game time; the birth uses her as parent. Slows travel (healthRisk.ts). */
   pregnantUntil?: number;

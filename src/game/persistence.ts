@@ -1,5 +1,5 @@
 import {ARRIVAL_RULES} from './civs/arrivals';
-import {releaseShortLoad,validQuotedJourney} from './deals/validation';
+import {releaseShortLoad,validQuotedJourney,validTreatyJourney} from './deals/validation';
 import {validSoldierLife} from './soldierLife';
 import {isTownGoal} from './townGoal';
 import {validPlayerTactical} from './playerTactical';
@@ -911,10 +911,15 @@ function validateGamePayload(raw: unknown, strict=false) {
     if(u.searchJob!==undefined&&!["wood","food","hunt","stone"].includes(u.searchJob))fail("u.searchJob!==undefined&&![wood,food,hunt].includes(u.searchJob)");
     if(u.envoy!==undefined){
       const m=u.envoy;
-      if(m.term!==undefined&&!['whitePeace','tribute','forcedLabor','puppet','annexation'].includes(m.term))fail("m.term!==undefined&&!['whitePeace','tribute','forcedLabor','puppet','annexation'…");
-      if(!obj(m)||u.team!==0||!rivalTeam(m.team)||!["peace","trade","gift","compact"].includes(m.kind)||
-        !["outbound","return"].includes(m.phase)||!num(m.talk)||m.talk<0)fail("!obj(m)||u.team!==0||!rivalTeam(m.team)||![peace,trade,gift,compact].inc…");
-      if(m.report!==undefined){if(!obj(m.report)||!num(m.report.time)||m.report.time<0||m.report.time>s.time)fail("!obj(m.report)||!num(m.report.time)||m.report.time<0||m.report.time>s.time");validateOffers(m.report.offers);}
+      if(!obj(m))fail("Invalid envoy");
+      if(m.treaty!==undefined||m.reply!==undefined||m.reason!==undefined){
+        if(!validTreatyJourney(u)||!s.tribes[m.team])fail("Invalid treaty envoy");
+      }else{
+        if(m.term!==undefined&&!['whitePeace','tribute','forcedLabor','puppet','annexation'].includes(m.term))fail("m.term!==undefined&&!['whitePeace','tribute','forcedLabor','puppet','annexation'…");
+        if(u.team!==0||!rivalTeam(m.team)||!["peace","trade","gift","compact"].includes(m.kind)||
+          !["outbound","return"].includes(m.phase)||!num(m.talk)||m.talk<0)fail("!obj(m)||u.team!==0||!rivalTeam(m.team)||![peace,trade,gift,compact].inc…");
+        if(m.report!==undefined){if(!obj(m.report)||!num(m.report.time)||m.report.time<0||m.report.time>s.time)fail("!obj(m.report)||!num(m.report.time)||m.report.time<0||m.report.time>s.time");validateOffers(m.report.offers);}
+      }
     }
     if (u.homeCamp !== undefined && (!Number.isSafeInteger(u.homeCamp) || u.homeCamp < 1 || u.team !== 3)) fail("u.homeCamp !== undefined && (!Number.isSafeInteger(u.homeCamp) || u.homeCamp < 1…");
     if (u.stationOnArrival !== undefined && typeof u.stationOnArrival !== "boolean") fail("u.stationOnArrival !== undefined && typeof u.stationOnArrival !== boolean");

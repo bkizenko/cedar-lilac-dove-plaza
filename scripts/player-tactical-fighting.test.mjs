@@ -32,12 +32,15 @@ function ticks(g,units,steps=1){
 for(const count of [10,40])test(`${count}v${count}: one click issues all original fighters distinct approach slots and physical movement, not pillage`,()=>{
  const{g,A,B,worker}=battlefield(count),target=B[0],before=A.map(u=>[u.x,u.z]);
  const commandMs=orderAttack(g,A,target);
- assert.equal(A.filter(u=>u.order==='attack'&&u.target===target&&u.pillage===-1).length,count);
+ // One man of a band was clicked: bows keep him as their mark, foot go at the band in their ranks instead of all crowding round him.
+ const bows=A.filter(u=>u.type==='archer'),foot=A.filter(u=>u.type!=='archer');
+ assert.ok(bows.every(u=>u.order==='attack'&&u.target===target&&u.pillage===-1));
+ assert.ok(foot.every(u=>u.order==='attackmove'&&u.assault&&u.pillage===-1));
+ const destinations=new Set(A.map(u=>dst(u).map(n=>n.toFixed(3)).join(',')));
  assert.equal(worker.order,'hold');assert.ok(B.every(u=>u.order==='hold'&&!u.playerTactical));
  // Exercise the native executor with the original physical bodies and orders.
  ticks(g,A,10);
  assert.ok(A.some((u,i)=>Math.hypot(u.x-before[i][0],u.z-before[i][1])>.5),'real walking must start');
- const destinations=new Set(A.map(u=>dst(u).map(n=>n.toFixed(3)).join(',')));
  assert.equal(destinations.size,count,'native attack waypoints must not collapse onto a single target');
  console.log(`native ${count}v${count}: ${count} ordered, ${destinations.size} distinct approach waypoints; synchronous command ${commandMs.toFixed(2)}ms (not rendered input latency)`);
 });
