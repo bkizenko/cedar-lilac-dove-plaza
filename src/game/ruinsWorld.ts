@@ -80,6 +80,10 @@ function salvageStocks(g:Game,site:RuinSite){
     source.x!==site.x||source.z!==site.z||coveredVillageRuin(g,site))return [];
  return [store.outputs,store.inputs];
 }
+export function workshopSalvageUnits(g:Game,site:RuinSite):number{
+ return salvageStocks(g,site).reduce((total,stock)=>total+Object.entries(stock)
+  .reduce((n,[kind,amount])=>bufferable(kind)?n+(amount??0):n,0),0);
+}
 const WORKSHOP_SALVAGE_UNITS_PER_TRIP=8;
 function salvageWorkshopStock(g:Game,u:Unit,site:RuinSite){
  const stocks=salvageStocks(g,site);
@@ -115,8 +119,7 @@ export function ruinViews(g:Game):RuinView[]{
  return ruinsOf(g).filter(s=>g.exploredAt(s.x,s.z)&&!(s.kind==='village'&&coveredVillageRuin(g,s))).map(s=>{
   const decay=ruinDecay(s,g.state.time),stage=ruinStage(decay),left=s.loot.filter(l=>!l.taken).length,open=s.loot.filter(l=>!l.taken&&SLOT_RULES[l.slot].open<=decay).length;
   const label=s.kind==='ancient'?'Ancient site':s.kind==='wonder'?`Fallen ${wonderDef(s.was)?.label??'wonder'}`:`Ruined ${s.was}`;
-  const salvageUnits=salvageStocks(g,s).reduce((total,stock)=>total+Object.entries(stock)
-   .reduce((n,[kind,amount])=>bufferable(kind)?n+(amount??0):n,0),0);
+  const salvageUnits=workshopSalvageUnits(g,s);
   return{id:s.id,kind:s.kind,x:s.x,z:s.z,w:s.w,d:s.d,yaw:s.yaw,seed:s.seed,decay,stage,climate:ruinClimate(g,s.x,s.z),style:s.style,was:s.was,team:s.team,open,left,salvageUnits,lore:s.loot.some(l=>!l.taken&&l.kind==='lore'),label,words:RUIN_STAGE_WORDS[stage]};
  });
 }

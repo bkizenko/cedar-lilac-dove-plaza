@@ -21,9 +21,21 @@ export function buildLocalWaterIndex(bodies:readonly LocalWaterBody[],size:numbe
 }
 export function indexedWaterAt(index:LocalWaterIndex,x:number,z:number,contains:(body:LakeBody,x:number,z:number)=>boolean):number|null {
  const cell=INDEXED_WATER_RULES.cellMetres,half=index.size/2;if(x< -half||x>half||z< -half||z>half)return null;const cx=Math.min(index.width-1,Math.floor((x+half)/cell)),cz=Math.min(index.width-1,Math.floor((z+half)/cell));
- const entries=index.cells.get(cz*index.width+cx);if(!entries)return null;let surface:number|null=null;
+ const entries=index.cells.get(cz*index.width+cx);
+ return entries?waterInCell(entries,x,z,contains):null;
+}
+/** Evaluate the exact point against the candidates already found in its cell. */
+export function waterInCell(entries:readonly Entry[],x:number,z:number,contains:(body:LakeBody,x:number,z:number)=>boolean):number|null {
+ let surface:number|null=null;
  for(const e of entries){if(e.kind==='lake'){if(contains(e.body,x,z))surface=Math.max(surface??-Infinity,e.body.surfaceY);continue;}
-  if(e.kind==='triangle'){const t=e.triangle,u=((t.bz-t.cz)*(x-t.cx)+(t.cx-t.bx)*(z-t.cz))/t.den,v=((t.cz-t.az)*(x-t.cx)+(t.ax-t.cx)*(z-t.cz))/t.den;if(u>=-1e-7&&v>=-1e-7&&u+v<=1+1e-7)surface=Math.max(surface??-Infinity,t.ay*u+t.by*v+t.cy*(1-u-v));continue;}
+  if(e.kind==='triangle'){
+   const t=e.triangle,dx=x-t.cx,dz=z-t.cz;
+   const u=((t.bz-t.cz)*dx+(t.cx-t.bx)*dz)/t.den;
+   if(u< -1e-7)continue;
+   const v=((t.cz-t.az)*dx+(t.ax-t.cx)*dz)/t.den;
+   if(v>=-1e-7&&u+v<=1+1e-7)surface=Math.max(surface??-Infinity,t.ay*u+t.by*v+t.cy*(1-u-v));
+   continue;
+  }
   const s=e.segment,dx=s.bx-s.ax,dz=s.bz-s.az,len=dx*dx+dz*dz;if(len<.0001)continue;const t=Math.max(0,Math.min(1,((x-s.ax)*dx+(z-s.az)*dz)/len));if(Math.hypot(x-s.ax-t*dx,z-s.az-t*dz)<=(s.aw+(s.bw-s.aw)*t)*.5)surface=Math.max(surface??-Infinity,s.ay+(s.by-s.ay)*t);
  }return surface;
 }

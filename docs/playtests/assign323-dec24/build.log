@@ -1,0 +1,46 @@
+> typecheck
+> tsc --noEmit
+
+vite v8.2.2 building client environment for production...
+transforming...
+✓ 3028 modules transformed.
+rendering chunks...
+computing gzip size...
+.play/assign323/static/local-play.html                           1.55 kB │ gzip:     0.82 kB
+.play/assign323/static/assets/autosave.worker-D0rk7KBP.js    3,556.17 kB
+.play/assign323/static/assets/simulation.worker-ByybzOCW.js  3,901.80 kB
+.play/assign323/static/assets/local-play-CduYDZIk.css          272.56 kB │ gzip:    52.27 kB
+.play/assign323/static/assets/saveStore-ClB3m_dl.js             23.21 kB │ gzip:     8.95 kB
+.play/assign323/static/assets/engine-wvaUYnkP.js             1,060.54 kB │ gzip:   356.56 kB
+.play/assign323/static/assets/local-play-BGXuAQUW.js         6,607.66 kB │ gzip: 2,107.03 kB
+
+[plugin builtin:vite-reporter]
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 4.33s
+[PLUGIN_TIMINGS] Your build spent 77% of 4.3s inside plugin hooks (3.3s).
+Measured inside the callback, so queue time is excluded and time the callback itself awaited is not:
+  - @tailwindcss/vite:generate:build transform (27%, 1.2s, 41 calls)
+Those rows are 27% of the build; the rest of the 77% is below.
+Not measurable — 2 hooks whose calls overlap, so elapsed time covers work other calls were doing. Profile with `node --cpu-prof`:
+  - vite:css transform (41 calls)
+  - vite:worker-import-meta-url transform (2 calls)
+See https://rolldown.rs/reference/InputOptions.checks#plugintimings for more details.
+
+bundle-smoke: <repo>/.play/assign323
+  entries: local-play-BGXuAQUW.js
+  main realm: 3 chunk(s) evaluated, 0 failure(s)
+  worker simulation.worker-ByybzOCW.js: ok
+  worker autosave.worker-D0rk7KBP.js: ok
+bundle-smoke OK: 5 chunk(s) evaluated without a load-time exception.
+
+<repo>/src/game/settlement.ts
+   6:9   warning  'sharedRoutes' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  19:44  warning  'CEREAL_RULES' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  29:9   warning  'difficulty' is defined but never used. Allowed unused vars must match /^_/u    @typescript-eslint/no-unused-vars
+
+✖ 3 problems (0 errors, 3 warnings)
+
+exit 0

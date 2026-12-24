@@ -1,0 +1,26 @@
+before initial {"auto":false,"time":91802.43333333342,"speed":1,"paused":true,"pop":323,"walls":0,"clearing":0,"errors":[]}
+1280 {"hw-scope":[72,17,242,73],"hw-res":[250,12,560,78],"hw-time":[881,12,1268,79],"hw-speed":[488,87,1268,153],"hw-notes":[888,161,1268,325],"hw-chiprow":[952,267,1268,317],"hw-rail":[12,92,78,564],"hw-map-wrap":[1008,334,1268,708]}
+1280 Resume {"hits":["hw-res"],"tip":[381,9,482,86],"title":"Resume"}
+1280 Normal speed {"hits":["hw-res"],"tip":[439,34,595,86],"title":"Normal speed"}
+1280 Four times speed {"hits":["hw-res"],"tip":[497,34,680,86],"title":"Four times speed"}
+1280 Eight times speed {"hits":["hw-res"],"tip":[555,34,744,86],"title":"Eight times speed"}
+1280 Sixteen times speed {"hits":["hw-time"],"tip":[613,9,922,86],"title":"Sixteen times speed"}
+1280 Thirty-two times speed {"hits":["hw-time"],"tip":[671,9,980,86],"title":"Thirty-two times speed"}
+1280 Menu {"hits":["hw-time"],"tip":[988,34,1068,86],"title":"Menu"}
+1024 {"hw-scope":[12,17,182,73],"hw-res":[190,12,455,78],"hw-time":[670,12,1012,79],"hw-speed":[376,87,1012,145],"hw-notes":[632,153,1012,251],"hw-chiprow":[672,295,1012,365],"hw-rail":[12,92,78,564],"hw-map-wrap":[772,260,1012,656]}
+1024 Resume {"hits":["hw-res"],"tip":[265,9,366,86],"title":"Resume"}
+1024 Normal speed {"hits":["hw-res"],"tip":[311,34,467,86],"title":"Normal speed"}
+1024 Four times speed {"hits":["hw-res"],"tip":[357,34,540,86],"title":"Four times speed"}
+1024 Eight times speed {"hits":["hw-res"],"tip":[403,34,592,86],"title":"Eight times speed"}
+1024 Sixteen times speed {"hits":["hw-res","hw-time"],"tip":[449,9,758,86],"title":"Sixteen times speed"}
+1024 Thirty-two times speed {"hits":["hw-time"],"tip":[495,9,804,86],"title":"Thirty-two times speed"}
+1024 Menu {"hits":["hw-time"],"tip":[732,34,812,86],"title":"Menu"}
+1440 {"hw-scope":[72,17,242,73],"hw-res":[250,12,560,78],"hw-time":[1041,12,1428,79],"hw-speed":[648,87,1428,153],"hw-paused":[487,94,640,146],"hw-notes":[1048,161,1428,423],"hw-chiprow":[1088,303,1428,373],"hw-rail":[12,92,78,564],"hw-map-wrap":[1128,432,1428,888]}
+1440 Resume {"hits":["hw-res"],"tip":[541,9,642,86],"title":"Resume"}
+1440 Normal speed {"hits":[],"tip":[599,34,755,86],"title":"Normal speed"}
+1440 Four times speed {"hits":[],"tip":[657,34,840,86],"title":"Four times speed"}
+1440 Eight times speed {"hits":[],"tip":[715,34,904,86],"title":"Eight times speed"}
+1440 Sixteen times speed {"hits":["hw-time"],"tip":[773,9,1082,86],"title":"Sixteen times speed"}
+1440 Thirty-two times speed {"hits":["hw-time"],"tip":[831,9,1140,86],"title":"Thirty-two times speed"}
+1440 Menu {"hits":["hw-time"],"tip":[1148,34,1228,86],"title":"Menu"}
+exit 0

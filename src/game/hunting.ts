@@ -72,9 +72,18 @@ export function carcassAvailable(g: Game, c: HuntableCritter) {
 
 /** PERF2: tamedBy is the ids of the animals this team's residents are taming right now, when the caller has already worked that out for a whole pass. */
 import {woolSheepProtected} from './woolProtect';
-export function huntable(g: Game, c: HuntableCritter, team?:number, tamedBy?:ReadonlySet<number|undefined>) {
+export function huntable(g: Game, c: HuntableCritter, team?:number, tamedBy?:ReadonlySet<number|undefined>, protection?:Map<CritterKind,boolean>) {
   if(c.hp>0&&team!==undefined&&(tamedBy?tamedBy.has(c.id):g.state.units.some(u=>u.hp>0&&u.team===team&&u.tamingWork?.animal===c.id)))return false;
-  if(c.hp>0&&woolSheepProtected(g,c.species,team))return false;
+  if(c.hp>0){
+    // Only the species rule is shared across one team's board rebuild.
+    // Taming, death and available meat still depend on the individual.
+    let protectedHerd=protection?.get(c.species);
+    if(protectedHerd===undefined){
+      protectedHerd=woolSheepProtected(g,c.species,team);
+      protection?.set(c.species,protectedHerd);
+    }
+    if(protectedHerd)return false;
+  }
   return c.species !== "bird" && (c.hp > 0 || carcassAvailable(g, c));
 }
 

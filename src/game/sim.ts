@@ -105,7 +105,7 @@ import{tickBuildingMaintenance,buildingRepairAI,pauseBuildingRepair,repairPacket
 import{campSupportAI,finishCampTrip}from'./finiteCamp';
 import {tickRaidDefense,noteRaidDefenseDamage} from './warPrestige';
 import{createRaidPlan,finishRaidPlan}from'./raidIntent';
-import {bindLocalWaterChanges,prepareOwnedWaterWorld,ownedWaterIndexValue,INDEXED_WATER_RULES,type LocalWaterIndex} from './indexedLocalWater';
+import {bindLocalWaterChanges,prepareOwnedWaterWorld,ownedWaterIndexValue,waterInCell,INDEXED_WATER_RULES,type LocalWaterIndex} from './indexedLocalWater';
 import {enableRivalCompetence,rivalMultipliers} from './rivalCompetence';
 import {tickRivalConquest} from './rivalConquest';
 import {ownsBirthClock,tickRivalBirths,developRivalThreshing} from './rivalGrowth';
@@ -391,7 +391,7 @@ import {fileReport} from "./realm/reports"; // S3: hearth capacity hook
 import {ensureShipsState,leaveShipBuild,shipBuilderCommitted} from "./ships/index"; // registers the ships sanitizers and the SHP1 yard tick
 import { drainSteps, scaleSteps, type Steps } from "./steps";
 import { waterSurfaceAt, generateWorld, generateWorldSteps, inBounds, isFertile, sampleHeight, sampleWorldHeight, type WorldData } from "./worldgen";
-import {seaSurfaceY,type LocalWaterBody,type Waterfall} from './localWater';
+import {waterLevelY,lakeContains,type LocalWaterBody,type Waterfall} from './localWater';
 
 // Navigation and physical steps must agree about dry ground. Different margins
 // made usable fords disappear from the work graph while people could cross them.
@@ -574,7 +574,7 @@ export class Game {
 
   withinWorld(x:number,z:number,pad=2){return inBounds(x,z,pad,this.world.size);}
 
-  /** PERF1: an in-bounds point whose 16 m index bucket holds no river, lake or fall has no local surface, so only the sea answers. Same value as waterSurfaceAt, without the exact-coordinate memo. */
+  /** Reuse the owned index until the bodies, falls or world size change. */
   private waterIndexHit:{bodies:unknown;falls:unknown;size:number;index:LocalWaterIndex}|null=null;
   waterAt(x:number,z:number){
     const w=this.world as {localWaterVersion?:number;size?:number;waterBodies?:LocalWaterBody[];waterfalls?:Waterfall[];waterY:number;seaTideY?:number};
@@ -584,7 +584,10 @@ export class Game {
       const index=h.index,half=index.size/2;
       if(x<-half||x>half||z<-half||z>half)return waterSurfaceAt(this.world,x,z);
       const cell=INDEXED_WATER_RULES.cellMetres,cx=Math.min(index.width-1,Math.floor((x+half)/cell)),cz=Math.min(index.width-1,Math.floor((z+half)/cell));
-      if(!index.cells.get(cz*index.width+cx))return Math.max(seaSurfaceY(w),-Infinity);
+      // Walking probes mostly land on fresh fractional coordinates. Test
+      // the candidates in this cell directly without caching every footstep.
+      const entries=index.cells.get(cz*index.width+cx);
+      return waterLevelY(w,entries?waterInCell(entries,x,z,lakeContains):null);
     }
     return waterSurfaceAt(this.world,x,z);
   }

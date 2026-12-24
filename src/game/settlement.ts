@@ -681,8 +681,9 @@ export class WorkBoard {
         for (const n of g.state.iron) if (n.amount > 0) add(n, "iron", 2, 40 - t.iron * 0.25);
       const tamedBy=new Set<number|undefined>(g.state.units.filter(u=>u.hp>0&&u.team===t.id&&u.tamingWork).map(u=>u.tamingWork!.animal)); // PERF2: once per rebuild instead of a scan of every resident per animal
       const hideBoost=t.id===0&&reserve>=240?hideHuntBoost(g):0;
+      const protection=new Map<Critter['species'],boolean>();
       for (const n of g.state.wildlife)
-        if (huntable(g,n,t.id,tamedBy)&&!rawMeatSaturated(g,t.id)&&!huntTargetBlocked(g,n.id)) add(n, "food", n.hp<=0?2:1, foodUrgency + (n.hp<=0?100:phase===3?35:-10) + (n.hp>0?hideBoost:0)); // CLOTH2: live game is worth more while many people are bare and hides are short
+        if (huntable(g,n,t.id,tamedBy,protection)&&!rawMeatSaturated(g,t.id)&&!huntTargetBlocked(g,n.id)) add(n, "food", n.hp<=0?2:1, foodUrgency + (n.hp<=0?100:phase===3?35:-10) + (n.hp>0?hideBoost:0)); // CLOTH2: live game is worth more while many people are bare and hides are short
       this.tasks.set(t.id, list);
     }
   }
@@ -749,7 +750,19 @@ export class WorkBoard {
     // are immediately visible without a cross-frame cache.
     // PERF2: only the first task that reaches the danger test needs the foe list (many assignments never get there).
     let foeList:Unit[]|null=null;
-    const foes=()=>foeList??=g.state.units.filter(e=>e.hp>0&&g.isFoe(u.team,e.team));
+    const foes=()=>{
+      if(foeList)return foeList;
+      foeList=[];
+      // Residents often stand together in the unit list. Diplomacy depends
+      // only on their teams, even when several different peoples are at war.
+      let lastTeam=u.team,hostile=false;
+      for(const e of g.state.units){
+        if(e.team===u.team||!(e.hp>0))continue;
+        if(e.team!==lastTeam){lastTeam=e.team;hostile=g.isFoe(u.team,e.team);}
+        if(hostile)foeList.push(e);
+      }
+      return foeList;
+    };
     const workRange=u.team===0?null:rivalWorkRangeContext(g,u.team);
     const forageReach=u.team===0?0:rivalForageReach(g,u.team);
     const sowPush=(u.team!==0||playerSowingRules(g))&&rivalSowingCrewShort(g,u.team);
@@ -767,7 +780,7 @@ export class WorkBoard {
     const urgent=u.team===0&&(urgentFoodResponse(g,u)||g.state.laborPolicy==='food'&&reserve()<240)&&!u.jobLock, fuel=urgent&&emergencyFuelWorker(g,u);
     const localFood=localFoodCrew(g,u);
     let emergencyKitchen:boolean|undefined;
-    const priorities=u.team===0?labourPriorities(g,u,reserve):null;
+    const priorities=u.team===0?labourPriorities(g,u,reserve,!urgent):null;
     const stoneSupplyNeeded=!urgent&&priorities?.short===true;
     const labour=priorities?.boost??null;
     // PERF2: wood and stone tasks are most of the list. Once a task is chosen, one that cannot beat it even with no occupancy penalty is skipped before

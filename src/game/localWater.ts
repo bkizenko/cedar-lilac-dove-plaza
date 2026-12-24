@@ -66,8 +66,16 @@ export function localWaterAt(bodies:LocalWaterBody[],x:number,z:number):number|n
 /** The background sea's surface: the weather level plus the sea-only tide
  * (tides v2, runtime-only `seaTideY`). Inland water never carries the tide. */
 export function seaSurfaceY(world:{waterY:number;seaTideY?:number}){return world.waterY+(world.seaTideY??0);}
+/** Apply the live sea tide and weather after resolving the exact local water level. */
+export function waterLevelY(world:{waterY:number;seaTideY?:number;baseWaterY?:number},surface:number|null){
+ return Math.max(seaSurfaceY(world),surface===null?-Infinity:surface+world.waterY-(world.baseWaterY??world.waterY));
+}
 export function waterSurfaceAt(world:{waterY:number;seaTideY?:number;baseWaterY?:number;size?:number;waterBodies?:LocalWaterBody[];waterfalls?:Waterfall[];waterHeights?:Float32Array;localWaterVersion?:number},x:number,z:number){
- if(world.localWaterVersion===17&&world.size){prepareOwnedWaterWorld(world);const index=ownedWaterIndexValue(world.waterBodies||[],world.size,world.waterfalls),surface=exactWaterMemoAt(world,index,x,z,lakeContains);return Math.max(seaSurfaceY(world),surface===null?-Infinity:surface+world.waterY-(world.baseWaterY??world.waterY));}
+ if(world.localWaterVersion===17&&world.size){
+  prepareOwnedWaterWorld(world);
+  const index=ownedWaterIndexValue(world.waterBodies||[],world.size,world.waterfalls);
+  return waterLevelY(world,exactWaterMemoAt(world,index,x,z,lakeContains));
+ }
  const grid=world.waterHeights,size=world.size;
  if(grid&&size){
   const segs=Math.round(Math.sqrt(grid.length))-1,n=segs+1,gx=(x/size+.5)*segs,gz=(z/size+.5)*segs;

@@ -1,0 +1,179 @@
+TAP version 13
+# (node:42974) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: measured clock tips fit below the speed row and beside alerts on laptop screens
+ok 1 - measured clock tips fit below the speed row and beside alerts on laptop screens
+  ---
+  duration_ms: 8.856333
+  type: 'test'
+  ...
+# Subtest: a centered tip moves only when needed and recovers when an alert closes
+ok 2 - a centered tip moves only when needed and recovers when an alert closes
+  ---
+  duration_ms: 1.216666
+  type: 'test'
+  ...
+# Subtest: every system enabled: no handle, panel or neighbour overlaps at desktop and phone sizes
+ok 3 - every system enabled: no handle, panel or neighbour overlaps at desktop and phone sizes
+  ---
+  duration_ms: 2.352084
+  type: 'test'
+  ...
+# Subtest: phones collapse to one More button; desktop shows each present handle
+ok 4 - phones collapse to one More button; desktop shows each present handle
+  ---
+  duration_ms: 0.180667
+  type: 'test'
+  ...
+# Subtest: absent state renders nothing, and a subset lays out cleanly
+ok 5 - absent state renders nothing, and a subset lays out cleanly
+  ---
+  duration_ms: 0.092542
+  type: 'test'
+  ...
+# Subtest: CSS agrees with the model numbers
+ok 6 - CSS agrees with the model numbers
+  ---
+  duration_ms: 0.785458
+  type: 'test'
+  ...
+# Subtest: no package positions its own handle or panel any more; every card mounts a DockSlot
+ok 7 - no package positions its own handle or panel any more; every card mounts a DockSlot
+  ---
+  duration_ms: 2.812834
+  type: 'test'
+  ...
+# Subtest: walk mode: no "Look there" in first person, bearings stay visible
+ok 8 - walk mode: no "Look there" in first person, bearings stay visible
+  ---
+  duration_ms: 0.365625
+  type: 'test'
+  ...
+# Subtest: dock behaviour is wired: Escape, focus, one open panel, pointer containment
+ok 9 - dock behaviour is wired: Escape, focus, one open panel, pointer containment
+  ---
+  duration_ms: 0.255291
+  type: 'test'
+  ...
+# Subtest: rail width token fits its buttons plus padding
+ok 10 - rail width token fits its buttons plus padding
+  ---
+  duration_ms: 1.001458
+  type: 'test'
+  ...
+# Subtest: panel left (bottom cluster) is at or beyond the rail right edge
+ok 11 - panel left (bottom cluster) is at or beyond the rail right edge
+  ---
+  duration_ms: 0.557791
+  type: 'test'
+  ...
+# Subtest: rail starts below the top bar
+ok 12 - rail starts below the top bar
+  ---
+  duration_ms: 0.151375
+  type: 'test'
+  ...
+# Subtest: selection card height is capped by viewport minus top bar and bottom reserve at every desktop size
+ok 13 - selection card height is capped by viewport minus top bar and bottom reserve at every desktop size
+  ---
+  duration_ms: 0.438459
+  type: 'test'
+  ...
+# (node:42977) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: no dock rectangles overlap at 1280x720, 1440x900 and 1920x1080, map open and closed, tutorial chip shown, with every other dock state
+ok 14 - no dock rectangles overlap at 1280x720, 1440x900 and 1920x1080, map open and closed, tutorial chip shown, with every other dock state
+  ---
+  duration_ms: 7.578167
+  type: 'test'
+  ...
+# Subtest: the named cases: minimap open and closed, tutorial chip shown
+ok 15 - the named cases: minimap open and closed, tutorial chip shown
+  ---
+  duration_ms: 1.129209
+  type: 'test'
+  ...
+# Subtest: the model is not vacuous: a dock pushed onto another is reported
+ok 16 - the model is not vacuous: a dock pushed onto another is reported
+  ---
+  duration_ms: 0.195167
+  type: 'test'
+  ...
+# Subtest: Alerts and News stop above the tallest map dock
+ok 17 - Alerts and News stop above the tallest map dock
+  ---
+  duration_ms: 0.186417
+  type: 'test'
+  ...
+# Subtest: docks.css uses the model numbers
+ok 18 - docks.css uses the model numbers
+  ---
+  duration_ms: 0.469125
+  type: 'test'
+  ...
+# Subtest: one control language: two heights, one icon size, one radius, the same hover, pressed and focus states
+ok 19 - one control language: two heights, one icon size, one radius, the same hover, pressed and focus states
+  ---
+  duration_ms: 2.24775
+  type: 'test'
+  ...
+# Subtest: rule 13: every top-level HUD control has a dock; nothing floats
+ok 20 - rule 13: every top-level HUD control has a dock; nothing floats
+  ---
+  duration_ms: 1.013958
+  type: 'test'
+  ...
+# Subtest: the eight panel handles live in the grouped Realm menu, each in exactly one group
+ok 21 - the eight panel handles live in the grouped Realm menu, each in exactly one group
+  ---
+  duration_ms: 6.427375
+  type: 'test'
+  ...
+# (node:42978) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: BT10-2: Previously / While away / Loaded / Older save ride in one dock handle, never as a floating card over the handle rows
+ok 22 - BT10-2: Previously / While away / Loaded / Older save ride in one dock handle, never as a floating card over the handle rows
+  ---
+  duration_ms: 3.654417
+  type: 'test'
+  ...
+# Subtest: BT10-2: a recap clears itself (store + ttl), a new publish replaces by id
+ok 23 - BT10-2: a recap clears itself (store + ttl), a new publish replaces by id
+  ---
+  duration_ms: 1.425709
+  type: 'test'
+  ...
+# Subtest: BT10-3: a finished raid card clears itself in seconds and speaks in words
+ok 24 - BT10-3: a finished raid card clears itself in seconds and speaks in words
+  ---
+  duration_ms: 0.520833
+  type: 'test'
+  ...
+# Subtest: BT10-4: the placement card is a compact strip at 1024 and 1440
+ok 25 - BT10-4: the placement card is a compact strip at 1024 and 1440
+  ---
+  duration_ms: 0.551125
+  type: 'test'
+  ...
+# Subtest: BT10-6: the docked meeting covers neither the Alerts toggle / chip rows nor needs an inner scroll to answer
+ok 26 - BT10-6: the docked meeting covers neither the Alerts toggle / chip rows nor needs an inner scroll to answer
+  ---
+  duration_ms: 0.433584
+  type: 'test'
+  ...
+# Subtest: BT10-8: tips are clamped inside the viewport at both edges
+ok 27 - BT10-8: tips are clamped inside the viewport at both edges
+  ---
+  duration_ms: 0.737667
+  type: 'test'
+  ...
+1..27
+# tests 27
+# suites 0
+# pass 27
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 517.6545
+exit 0

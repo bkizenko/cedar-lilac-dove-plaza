@@ -111,8 +111,8 @@ test('deliberately recycling a standing workplace returns only its stock once th
   assert.deepEqual(storedGoods(g), {bone: 9, cordage: 11});
 });
 
-test('destruction and subsequent debris clearance do not refund trapped workshop stock', async () => {
-  const {enableRuins, tickRuins} = await import('../src/game/ruinsWorld.ts');
+test('destruction and clearance of reclaimed debris do not refund trapped workshop stock', async () => {
+  const {enableRuins, RUIN_RULES, tickRuins} = await import('../src/game/ruinsWorld.ts');
   const {applyEngineCommand} = await import('../src/game/engineDispatch.ts');
   let {g, b} = fixture();
   const workshop = g.makeBld('workshop', b.x + 35, b.z, 0);
@@ -133,6 +133,7 @@ test('destruction and subsequent debris clearance do not refund trapped workshop
   const {wardrobe} = await import('../src/game/hideClothing.ts');
   assert.equal(wardrobe(g).packed, 0, 'trapped garments are unavailable');
 
+  g.state.time = ruin.fell + ruin.years * RUIN_RULES.yearSeconds;
   const cleared = applyEngineCommand(g, {kind: 'clear-debris', buildingId: hall.id, ruinId: ruin.id}, {selectedUnitIds: []});
   assert.equal(cleared.accepted, true, cleared.reason);
   assert.equal(g.state.buildings.find(site => site.id === workshop.id).dismantled, true);

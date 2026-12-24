@@ -1,0 +1,297 @@
+TAP version 13
+# (node:44686) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: overlapping timber districts keep source order across 32-bit boundaries and clear for the next worker
+ok 1 - overlapping timber districts keep source order across 32-bit boundaries and clear for the next worker
+  ---
+  duration_ms: 4.640167
+  type: 'test'
+  ...
+# Subtest: marked trees and remote lumber sites keep their place alongside the local forest
+ok 2 - marked trees and remote lumber sites keep their place alongside the local forest
+  ---
+  duration_ms: 2151.604042
+  type: 'test'
+  ...
+# Subtest: bank fishing still respects normal and emergency reach and distant cornerstones
+ok 3 - bank fishing still respects normal and emergency reach and distant cornerstones
+  ---
+  duration_ms: 2175.401292
+  type: 'test'
+  ...
+# (node:44687) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: one synchronous food task scan samples storage once; later calls observe completed/destroyed/transferred/expanded storage
+ok 4 - one synchronous food task scan samples storage once; later calls observe completed/destroyed/transferred/expanded storage
+  ---
+  duration_ms: 1660.930083
+  type: 'test'
+  ...
+# Subtest: food capacity remains demand-lazy when no food task exists
+ok 5 - food capacity remains demand-lazy when no food task exists
+  ---
+  duration_ms: 1038.223625
+  type: 'test'
+  ...
+# (node:44707) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: locked food workers skip timber only after a local settlement has a fresh food guard
+ok 6 - locked food workers skip timber only after a local settlement has a fresh food guard
+  ---
+  duration_ms: 1827.742708
+  type: 'test'
+  ...
+# Subtest: moving game uses its current position and visibility between task refreshes
+ok 7 - moving game uses its current position and visibility between task refreshes
+  ---
+  duration_ms: 1755.385917
+  type: 'test'
+  ...
+# Subtest: emergency hunting keeps the 200 m boundary and same-score source order
+ok 8 - emergency hunting keeps the 200 m boundary and same-score source order
+  ---
+  duration_ms: 1605.444667
+  type: 'test'
+  ...
+# (node:44709) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: urgent labour skips population only below the site threshold without a fuel backlog
+ok 9 - urgent labour skips population only below the site threshold without a fuel backlog
+  ---
+  duration_ms: 1650.575458
+  type: 'test'
+  ...
+# Subtest: a board rebuild checks herd protection once per species and still checks each animal
+ok 10 - a board rebuild checks herd protection once per species and still checks each animal
+  ---
+  duration_ms: 1821.4305
+  type: 'test'
+  ...
+# Subtest: a fresh danger check sees peace, war and deaths between assignments at the same time
+ok 11 - a fresh danger check sees peace, war and deaths between assignments at the same time
+  ---
+  duration_ms: 1412.709542
+  type: 'test'
+  ...
+# (node:44724) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: one labour decision reads each construction plan and population once
+ok 12 - one labour decision reads each construction plan and population once
+  ---
+  duration_ms: 991.744916
+  type: 'test'
+  ...
+# Subtest: a plan raises both stock targets but widens the crew only for the missing material
+ok 13 - a plan raises both stock targets but widens the crew only for the missing material
+  ---
+  duration_ms: 817.925584
+  type: 'test'
+  ...
+# Subtest: urgent food, raw stock, player locks and world switches remain independent
+ok 14 - urgent food, raw stock, player locks and world switches remain independent
+  ---
+  duration_ms: 762.937167
+  type: 'test'
+  ...
+# Subtest: one more assigned miner caps the next choice, excluding the worker being reconsidered
+ok 15 - one more assigned miner caps the next choice, excluding the worker being reconsidered
+  ---
+  duration_ms: 594.943583
+  type: 'test'
+  ...
+# (node:44725) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: material staffing and training share one adult scan after counting population
+ok 16 - material staffing and training share one adult scan after counting population
+  ---
+  duration_ms: 1112.722458
+  type: 'test'
+  ...
+# Subtest: same-tick mastery, injury, duty and eligibility changes take effect on the next selection
+ok 17 - same-tick mastery, injury, duty and eligibility changes take effect on the next selection
+  ---
+  duration_ms: 735.097
+  type: 'test'
+  ...
+# Subtest: a learned lookout or fewer than four eligible adults still gives live material counts
+ok 18 - a learned lookout or fewer than four eligible adults still gives live material counts
+  ---
+  duration_ms: 767.178
+  type: 'test'
+  ...
+# Subtest: staffing counts emergency workers who cannot train and excludes the resident being reconsidered
+ok 19 - staffing counts emergency workers who cannot train and excludes the resident being reconsidered
+  ---
+  duration_ms: 566.93
+  type: 'test'
+  ...
+# Subtest: no building record is zero in a skill world but legacy mastery still applies without skills
+ok 20 - no building record is zero in a skill world but legacy mastery still applies without skills
+  ---
+  duration_ms: 627.121292
+  type: 'test'
+  ...
+# (node:44735) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: hunters stop offering hunts once raw meat reaches the stop level and resume below it
+ok 21 - hunters stop offering hunts once raw meat reaches the stop level and resume below it
+  ---
+  duration_ms: 1019.785709
+  type: 'test'
+  ...
+# Subtest: delivering a catch culls raw meat above the cap as spoilage and never adds food
+ok 22 - delivering a catch culls raw meat above the cap as spoilage and never adds food
+  ---
+  duration_ms: 976.147917
+  type: 'test'
+  ...
+# (node:44738) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: food band 60-240 s: one wood slot outranks forage
+ok 23 - food band 60-240 s: one wood slot outranks forage
+  ---
+  duration_ms: 2512.930834
+  type: 'test'
+  ...
+# Subtest: food under 60 s: no wood task above food
+ok 24 - food under 60 s: no wood task above food
+  ---
+  duration_ms: 2632.223167
+  type: 'test'
+  ...
+# (node:44740) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: WOOL1: a pen is wanted only when wild sheep are in reach, and only in shared-routes Auto worlds
+ok 25 - WOOL1: a pen is wanted only when wild sheep are in reach, and only in shared-routes Auto worlds
+  ---
+  duration_ms: 1229.801417
+  type: 'test'
+  ...
+# Subtest: WOOL1: the pen plan is a 14 m pen on real pasture near the hearths
+ok 26 - WOOL1: the pen plan is a 14 m pen on real pasture near the hearths
+  ---
+  duration_ms: 828.545916
+  type: 'test'
+  ...
+# Subtest: WOOL1: a hand walks to a wild sheep, the paid bait capture leads it into the pen and the handler keeps it
+ok 27 - WOOL1: a hand walks to a wild sheep, the paid bait capture leads it into the pen and the handler keeps it
+  ---
+  duration_ms: 2519.819958
+  type: 'test'
+  ...
+# Subtest: WOOL1: ripe fleece is sheared and carried to the stores
+ok 28 - WOOL1: ripe fleece is sheared and carried to the stores
+  ---
+  duration_ms: 1840.843459
+  type: 'test'
+  ...
+# Subtest: WOOL1: raw fleece is washed, clean wool felted, bast twisted to cordage; stock decides the step
+ok 29 - WOOL1: raw fleece is washed, clean wool felted, bast twisted to cordage; stock decides the step
+  ---
+  duration_ms: 947.0945
+  type: 'test'
+  ...
+# Subtest: WOOL1: team 0 hunters leave wild sheep alone in a big shared-routes Auto village until the pen holds a herd
+ok 30 - WOOL1: team 0 hunters leave wild sheep alone in a big shared-routes Auto village until the pen holds a herd
+  ---
+  duration_ms: 569.755541
+  type: 'test'
+  ...
+# Subtest: Auto seeds a missing sire even when two same-sex sheep already occupy the pen
+ok 31 - Auto seeds a missing sire even when two same-sex sheep already occupy the pen
+  ---
+  duration_ms: 476.804917
+  type: 'test'
+  ...
+# Subtest: A village without sheep pays for and brings home a breeding pair of dairy goats
+ok 32 - A village without sheep pays for and brings home a breeding pair of dairy goats
+  ---
+  duration_ms: 1702.108334
+  type: 'test'
+  ...
+# (node:44743) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: component fastpath preserves original nearest-component and tie semantics
+ok 33 - component fastpath preserves original nearest-component and tie semantics
+  ---
+  duration_ms: 7.89825
+  type: 'test'
+  ...
+# Subtest: ordinary walkable center reads one label instead of scanning the neighborhood
+ok 34 - ordinary walkable center reads one label instead of scanning the neighborhood
+  ---
+  duration_ms: 0.215917
+  type: 'test'
+  ...
+# Subtest: unchanged actual footprints reuse obstruction results across task refreshes
+ok 35 - unchanged actual footprints reuse obstruction results across task refreshes
+  ---
+  duration_ms: 1.067375
+  type: 'test'
+  ...
+# Subtest: movement, size, solidity, insertion and removal invalidate exact obstruction outcomes
+ok 36 - movement, size, solidity, insertion and removal invalidate exact obstruction outcomes
+  ---
+  duration_ms: 1.033875
+  type: 'test'
+  ...
+# Subtest: world/state replacement, explicit reset and moved resource invalidate cached results
+ok 37 - world/state replacement, explicit reset and moved resource invalidate cached results
+  ---
+  duration_ms: 0.9655
+  type: 'test'
+  ...
+# Subtest: building and wildlife task eligibility and strict footprint edges retain old behavior
+ok 38 - building and wildlife task eligibility and strict footprint edges retain old behavior
+  ---
+  duration_ms: 0.157125
+  type: 'test'
+  ...
+# Subtest: gates, plans, deaths and footprint changes invalidate before task use across full task resets
+ok 39 - gates, plans, deaths and footprint changes invalidate before task use across full task resets
+  ---
+  duration_ms: 0.489625
+  type: 'test'
+  ...
+# Subtest: world/state changes and moved resources cannot inherit old obstruction results
+ok 40 - world/state changes and moved resources cannot inherit old obstruction results
+  ---
+  duration_ms: 0.153834
+  type: 'test'
+  ...
+# (node:44744) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: task-only invalidation retains unchanged obstruction/labels but clears tasks, occupancy and moving-node components
+ok 41 - task-only invalidation retains unchanged obstruction/labels but clears tasks, occupancy and moving-node components
+  ---
+  duration_ms: 2.149375
+  type: 'test'
+  ...
+# Subtest: collision, movement, gate solidity, plans, deaths, ownership and footprints stay exact across task-only invalidation
+ok 42 - collision, movement, gate solidity, plans, deaths, ownership and footprints stay exact across task-only invalidation
+  ---
+  duration_ms: 2.0935
+  type: 'test'
+  ...
+# Subtest: world/state replacement and terrain topology changes cannot retain stale obstruction or route labels
+ok 43 - world/state replacement and terrain topology changes cannot retain stale obstruction or route labels
+  ---
+  duration_ms: 0.63625
+  type: 'test'
+  ...
+# Subtest: moved prey/resource components are recomputed even with unchanged navigation revision
+ok 44 - moved prey/resource components are recomputed even with unchanged navigation revision
+  ---
+  duration_ms: 0.443458
+  type: 'test'
+  ...
+1..44
+# tests 44
+# suites 0
+# pass 44
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 36141.987083
+exit 0

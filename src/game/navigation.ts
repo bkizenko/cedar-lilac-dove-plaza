@@ -51,10 +51,14 @@ export function findPath(
     const lastId = heapId[--heapSize], lastF = heapF[heapSize];
     if (heapSize) {
       let i = 0;
-      while (true) {
-        let j = i * 2 + 1;
-        if (j >= heapSize) break;
-        if (j + 1 < heapSize && heapF[j + 1] < heapF[j]) j++;
+      // Each parent has a left child. If the right child is missing, its
+      // slot is the entry just removed (lastF). Choosing it can only stop
+      // the sift, exactly as comparing lastF with the lone left child would.
+      // Strict comparison still chooses the left child on a tie.
+      const parents = heapSize >> 1;
+      while (i < parents) {
+        const left = 2 * i + 1;
+        const j = left + Number(heapF[left + 1] < heapF[left]);
         if (lastF <= heapF[j]) break;
         heapId[i] = heapId[j]; heapF[i] = heapF[j];
         i = j;

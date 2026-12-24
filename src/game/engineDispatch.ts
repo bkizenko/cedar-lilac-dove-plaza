@@ -1,3 +1,4 @@
+import {workshopSalvageUnits} from './ruinsWorld';
 import {attackCamp} from './raiderCampAttack';
 import {callUp,disbandSoldiers,standDownKeepArms,startDrill} from './soldierLife';
 import {formationOf} from './combatDoctrine';
@@ -591,6 +592,7 @@ export function applyEngineCommand(g:Game,command:EngineDispatchCommand,selectio
     const sites=g.state.ruins?.sites;
     const i=sites?.findIndex(s=>s.id===command.ruinId&&s.kind==='village'&&s.team===0)??-1;
     if(!hall||!sites||i<0)return no('No debris here');
+    if(workshopSalvageUnits(g,sites[i])>0)return no('Send a worker to recover the workshop goods before clearing debris.');
     const src=sites[i].src;const original=src===undefined?undefined:g.state.buildings.find(b=>b.id===src&&b.hp<=0);if(original)original.dismantled=true;
     sites.splice(i,1);g.state.walkDirty=true;g.workBoard.reset();
     return {accepted:true,reason:'Debris cleared'};

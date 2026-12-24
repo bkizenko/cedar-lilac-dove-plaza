@@ -1,0 +1,28 @@
+after initial {"auto":false,"time":91802.46666666676,"speed":1,"paused":true,"pop":323,"walls":0,"clearing":0,"errors":[]}
+1280 {"hw-scope":[72,17,242,73],"hw-res":[250,12,560,78],"hw-time":[881,12,1268,79],"hw-speed":[488,87,1268,153],"hw-notes":[888,161,1268,325],"hw-chiprow":[952,267,1268,317],"hw-rail":[12,92,78,564],"hw-moment":[468,396,996,582],"hw-hint":[536,590,928,634],"hw-dock":[505,642,960,708],"hw-map-wrap":[1008,334,1268,708]}
+1280 Resume {"hits":[],"tip":[471,161,571,238],"title":"Resume","tips":["Resume"]}
+1280 Normal speed {"hits":[],"tip":[501,161,657,213],"title":"Normal speed","tips":["Normal speed"]}
+1280 Four times speed {"hits":[],"tip":[545,161,729,213],"title":"Four times speed","tips":["Four times speed"]}
+1280 Eight times speed {"hits":[],"tip":[600,161,790,213],"title":"Eight times speed","tips":["Eight times speed"]}
+1280 Sixteen times speed {"hits":[],"tip":[571,161,880,238],"title":"Sixteen times speed","tips":["Sixteen times speed"]}
+1280 Thirty-two times speed {"hits":[],"tip":[571,161,880,238],"title":"Thirty-two times speed","tips":["Thirty-two times speed"]}
+1280 Menu {"hits":[],"tip":[800,161,880,213],"title":"Menu","tips":["Menu"]}
+1024 {"hw-scope":[12,17,182,73],"hw-res":[190,12,455,78],"hw-time":[670,12,1012,79],"hw-speed":[376,87,1012,145],"hw-notes":[632,153,1012,251],"hw-chiprow":[672,295,1012,365],"hw-rail":[12,92,78,564],"hw-moment":[520,444,1012,630],"hw-hint":[570,638,962,682],"hw-dock":[539,690,994,756],"hw-map-wrap":[772,260,1012,656]}
+1024 Resume {"hits":[],"tip":[355,153,455,230],"title":"Resume","tips":["Resume"]}
+1024 Normal speed {"hits":[],"tip":[373,153,529,205],"title":"Normal speed","tips":["Normal speed"]}
+1024 Four times speed {"hits":[],"tip":[405,153,589,205],"title":"Four times speed","tips":["Four times speed"]}
+1024 Eight times speed {"hits":[],"tip":[435,153,624,205],"title":"Eight times speed","tips":["Eight times speed"]}
+1024 Sixteen times speed {"hits":[],"tip":[315,153,624,230],"title":"Sixteen times speed","tips":["Sixteen times speed"]}
+1024 Thirty-two times speed {"hits":[],"tip":[315,153,624,230],"title":"Thirty-two times speed","tips":["Thirty-two times speed"]}
+1024 Menu {"hits":[],"tip":[544,153,624,205],"title":"Menu","tips":["Menu"]}
+1440 {"hw-scope":[72,17,242,73],"hw-res":[250,12,560,78],"hw-time":[1041,12,1428,79],"hw-speed":[648,87,1428,153],"hw-paused":[487,94,640,146],"hw-notes":[1048,161,1428,423],"hw-chiprow":[1088,303,1428,373],"hw-rail":[12,92,78,564],"hw-moment":[580,576,1116,762],"hw-hint":[652,770,1044,814],"hw-dock":[621,822,1076,888],"hw-map-wrap":[1128,432,1428,888]}
+1440 Resume {"hits":[],"tip":[631,161,731,238],"title":"Resume","tips":["Resume"]}
+1440 Normal speed {"hits":[],"tip":[661,161,817,213],"title":"Normal speed","tips":["Normal speed"]}
+1440 Four times speed {"hits":[],"tip":[705,161,889,213],"title":"Four times speed","tips":["Four times speed"]}
+1440 Eight times speed {"hits":[],"tip":[760,161,950,213],"title":"Eight times speed","tips":["Eight times speed"]}
+1440 Sixteen times speed {"hits":[],"tip":[731,161,1040,238],"title":"Sixteen times speed","tips":["Sixteen times speed"]}
+1440 Thirty-two times speed {"hits":[],"tip":[731,161,1040,238],"title":"Thirty-two times speed","tips":["Thirty-two times speed"]}
+1440 Menu {"hits":[],"tip":[960,161,1040,213],"title":"Menu","tips":["Menu"]}
+keyboard focus, resize and Escape passed
+running {"items":{"hw-scope":[72,17,242,73],"hw-res":[250,12,588,78],"hw-time":[881,12,1268,79],"hw-speed":[488,87,1268,153],"hw-notes":[888,161,1268,325],"hw-chiprow":[1120,219,1268,269],"hw-rail":[12,92,78,564],"hw-hint":[536,590,928,634],"hw-dock":[505,642,960,708],"hw-map-wrap":[1008,334,1268,708]},"hits":[],"tips":["Pause"],"tip":[479,161,563,238],"title":"Pause"}
+exit 0

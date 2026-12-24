@@ -20,9 +20,12 @@ export function fuelStarved(g:Game):boolean{
  if(g.state.autoWorkEnabled!==true||!sharedRoutes(g))return false;const t=g.tribe(0);if(!t)return false;
  return fuelShortfall(g,t.wood||0,t.food||0,labourFloors(g).wood,reserveSeconds(g,0));
 }
+function enoughStockForFuelCrew(g:Game,food:number){
+ return food>0&&food/Math.max(.055,foodDemand(g,0))>=FUEL_STARVED_RULES.stockSeconds;
+}
 function fuelShortfall(g:Game,wood:number,food:number,floor:number,reserve:number){
  return wood<floor*FUEL_STARVED_RULES.woodShare&&reserve<R.minReserve&&
-  food/Math.max(.055,foodDemand(g,0))>=FUEL_STARVED_RULES.stockSeconds;
+  enoughStockForFuelCrew(g,food);
 }
 export type LabourBoost={wood:number;stone:number;build:number};
 /** AUTO6 (BT9-7 follow-up): timber frame (build.lookout) needs one person at 15% building mastery. Construction was spread over whoever stood nearest, so the best builder sat at 11.6% at t3400
@@ -62,13 +65,18 @@ function stockFloors(g:Game,pop:number,needs:ReturnType<typeof siteNeeds>){
 export const labourFloors=(g:Game,pop=g.popNow(0))=>stockFloors(g,pop,siteNeeds(g));
 /** One decision only. Re-read live plans, stocks and crews for the next
  * person, even when both assignments occur at exactly the same game time. */
-export function labourPriorities(g:Game,u:Unit,readReserve?:()=>number){
+export function labourPriorities(g:Game,u:Unit,readReserve?:()=>number,needStoneStatus=true){
  if(u.team!==0||g.state.autoWorkEnabled!==true||!sharedRoutes(g))return null;
  const t=g.tribe(0);if(!t)return null;
+ const reserve=u.jobLock?0:readReserve?readReserve():reserveSeconds(g,0);
+ // An urgent worker ignores the stone target. Below both crew thresholds
+ // only a raw-food backlog can still activate a crew or practice builder.
+ if(!needStoneStatus&&reserve<Math.min(SITE_LABOUR_RULES.minReserve,R.minReserve)&&
+    !enoughStockForFuelCrew(g,t.food||0))return null;
  const {needs,waits}=plannedMaterials(g,0);
  const floors=stockFloors(g,g.popNow(0),needs);
  const short=(t.stone||0)<floors.stone;
- const boost=u.jobLock?null:crewBoosts(g,u,readReserve?readReserve():reserveSeconds(g,0),waits,floors.wood,short);
+ const boost=u.jobLock?null:crewBoosts(g,u,reserve,waits,floors.wood,short);
  return {short,boost};
 }
 export function labourBoosts(g:Game,u:Unit):LabourBoost|null{

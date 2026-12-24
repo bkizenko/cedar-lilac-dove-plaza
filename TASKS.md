@@ -4,6 +4,16 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+[Dec 24 · V04 assignment scans](docs/playtests/assign323-dec24/README.md) cut population calls 64.6% and hostility checks 83.6% on the generated 323-person replay. Same traces and saves, 44/44 passed. Chrome reached 6.21× at 16× requested. Next isolate repeated labour counts during exploration. Check selected speed contrast in the HUD pass.
+
+[Dec 24 · Walking near water](docs/playtests/water323-dec24/README.md) matched all 627,732 sampled points, movement traces and saves. Water lookup replay took 7.3% less time. Whole-game 16× remains open. Next profile repeated population and danger checks in worker assignment.
+
+[Dec 24 · Walking pace](docs/playtests/pace323-dec24/README.md) reused unchanged path geometry. 45/45 tests and identical movement traces and saves. Ground updates improved, whole-game 16× remains open. Next check exact water lookups during canStep, including tides, changed banks and restored worlds.
+
+[Dec 24 · Clock hints](docs/playtests/hint720-dec24/README.md) cleared 18 overlaps in 21 hovers across three desktop sizes. Running Pause, keyboard focus, resize and Escape also passed. Next resume V04 with canStep and travelSpeed on the 323-person fixture.
+
+[Dec 24 · V04 steering](docs/playtests/steer323-dec24/README.md) matched all 1,692 observed searches and 97,950 extra cases. The alternating route replay median fell 13.7%. Full simulation times were tied, and 16× remains open. Next fix Pause and speed hints covering the stock bar, then measure local step checks and speed costs.
+
 [Dec 24 · V04 water trips](docs/playtests/explore323-dec24/README.md) reduced full work board resets from 136 to 50 in the 323-resident replay with identical unit traces and saves. Explorer cooldowns cost only 11 ms. No reliable overall speed gain yet. Next separate route search from nearby walking checks at 16×, then fix tooltip overlap at 1280×720.
 
 [Dec 24 overnight release](docs/playtests/overnight52-dec24/README.md) verified c2aa763 on 8126, 71 checks, 300 and 323 resident strict reloads and a click-only update preserving the exact map. V04 remains open at 10.73 FPS and 5.72×. Next isolate exploration and movement at 323 residents, then review 1280×720 HUD overlap.
