@@ -277,7 +277,7 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   workCheckAt?: number;
   blockedTask?: number;
   retryWorkAt?: number;
-  emergency?: { until: number; job: ResKind | null; jobLock: boolean; autoArmed: boolean; defending?: boolean; rallyHall?: number; rush?: boolean;
+  emergency?: { until: number; job: ResKind | null; jobLock: boolean; autoArmed: boolean; defending?: boolean; rallyHall?: number; rush?: boolean; /** answering the horn: where the enemy was last seen, or where to keep watch */horn?:{x:number;z:number;fetch?:true};
     resume?: { order: "move" | "hold" | "explore" | "trade"; tx: number; tz: number; station: boolean } };
   attackDestination?: { x: number; z: number } | null;
   playerTactical?:import("./playerTactical").PlayerTacticalOrder;
