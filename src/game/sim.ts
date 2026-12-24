@@ -233,7 +233,7 @@ import {tickLighting,isLit} from './lighting';
 import {completeWeaponKit,readyWeapon,nearStores,armEligible,armFromStock,weaponStockTotal,rememberArmingCall,armingCallStatus,tickArmingCall} from './armingCall';
 import {massRaidAI} from './massRaid';
 import {applyLaborPriority} from "./labor";
-import {buildingCost,planStatus,siteBlockedWords,fundConstructionPlans,orderConstruction,directedConstruction,assignPlacedConstruction} from "./construction";
+import {noWayIn,reportNoWay,buildingCost,planStatus,siteBlockedWords,fundConstructionPlans,orderConstruction,directedConstruction,assignPlacedConstruction} from "./construction";
 import {ageInfrastructureIssue,ageReserveIssue,ageFoodReserve} from './advancement';
 import {rivalKnows,developRivalCamp,rivalCanInvest,rivalDevelopmentPlan,rivalStorageTarget,developRivalResources,developRivalInstitutions,developRivalEquipment,developRivalCoast,rebalanceRivalLabor} from "./rivalDevelopment";
 import {wildCraftAI,tickWildCraft,pauseWildWork,wildBodyMustRemain} from './wildCraft';
@@ -2025,7 +2025,7 @@ export class Game {
   queueConstruction(b:Building){const result=queueConstruction(this,b);this.banner(result.reason,3);return result.accepted;}
 
   assignBuilders(b: Building) {
-    if(b.plannedCost)return;
+    if(b.plannedCost||noWayIn(this,b))return;
     if(b.renovation&&!b.renovation.paid&&housingFundingIssue(this,b.team,b.renovation.quote))return;
     let n = 0;
     for (const u of this.state.units) {
@@ -2051,7 +2051,7 @@ export class Game {
     let best: Building | null = null;
     let bd = 1e9;
     for (const b of this.state.buildings) {
-      if (b.team !== u.team || b.hp <= 0 || !hasConstructionWork(b) || b.plannedCost) continue;
+      if (b.team !== u.team || b.hp <= 0 || !hasConstructionWork(b) || b.plannedCost || noWayIn(this,b)) continue;
       if(b.renovation&&!b.renovation.paid&&housingFundingIssue(this,u.team,b.renovation.quote))continue;
       const d = Math.hypot(b.x - u.x, b.z - u.z);
       if (d < bd) {
@@ -2078,7 +2078,7 @@ export class Game {
     u.node = b;
     if (!this.buildingWorkReached(u,b)) {
       const approach=b.type==="bridge"?bridgeApproach(this,u,b):this.interactionSpot(u,b);
-      if(!approach){releaseConstructionWorker(this,u);u.node=null;u.order="idle";u.blockedTask=b.id;u.retryWorkAt=this.state.time+30;u.workReason="No reachable construction approach — clear a route to the site";return;}
+      if(!approach){releaseConstructionWorker(this,u);reportNoWay(this,b);u.buildOrder=undefined;if(u.constructionQueue){u.constructionQueue.sites=u.constructionQueue.sites.filter(id=>id!==b.id);if(!u.constructionQueue.sites.length)delete u.constructionQueue;}u.workCheckAt=0;u.node=null;u.order="idle";u.blockedTask=b.id;u.retryWorkAt=this.state.time+30;u.workReason="No reachable construction approach — clear a route to the site";return;}
       u.tx = approach.x;
       u.tz = approach.z;
       this.steer(u, dt);
