@@ -1,3 +1,4 @@
+import {validCalledUp} from './calledUp';
 import {ARRIVAL_RULES} from './civs/arrivals';
 import {releaseShortLoad,validQuotedJourney,validTreatyJourney} from './deals/validation';
 import {validSoldierLife} from './soldierLife';
@@ -77,6 +78,9 @@ import {runStateSanitizers} from './extensions';
 import {sanitizeGrowth} from './biggerTaller';
 import {mendState,mendLine,watched,type Mend} from './saveMend';
 import './methods/index';import './realm/index';import './ships/index';import './languages/index';import './civs/index';import './settlements/index';import './quests/index';import './victory';import './farmDepth';import './mind/index';import './achievements';import './neighbours/index';import './wealth/index';import './injuries';import './megafauna';import './siege/index';import './population'; // register their save sanitizers (also imported by sim.ts)
+import {mendState,mendLine,watched,type Mend} from './saveMend';
+import {sanitizeGrowth} from './biggerTaller';
+import './methods/index';import './realm/index';import './ships/index';import './languages/index';import './civs/index';import './settlements/index';import './quests/index';import './victory';import './farmDepth';import './eras/index';import './mind/index';import './achievements';import './neighbours/index';import './wealth/index';import './injuries';import './megafauna';import './siege/index';import './population';import './foragers/index'; // register their save sanitizers (also imported by sim.ts)
 import {validSnareState} from './snares';
 import {validHenState} from './hens';
 import {validVineState} from './vineyards';
@@ -455,6 +459,7 @@ function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[
   if(s.worldOptions?.chunkTerrainVersion!==undefined&&(s.worldgenVersion<21||s.worldOptions.chunkTerrainVersion!==1||(s.worldOptions.chunkTerrainScale!==undefined&&!(typeof s.worldOptions.chunkTerrainScale==='number'&&s.worldOptions.chunkTerrainScale>=1&&s.worldOptions.chunkTerrainScale<=64))))fail("s.worldOptions?.chunkTerrainVersion!==undefined&&(s.worldgenVersion<21||s.worldO…");
   if(s.worldOptions?.geologyVersion!==undefined&&(s.worldgenVersion<21||s.worldOptions.geologyVersion!==1))fail("s.worldOptions?.geologyVersion!==undefined&&(s.worldgenVersion<21||s.worldOption…");
   if(s.worldOptions?.mountainVersion!==undefined&&(s.worldgenVersion<21||s.worldOptions.mountainVersion!==1))fail("mountainVersion");
+  if(s.worldOptions?.airless!==undefined&&(s.worldgenVersion<21||s.worldOptions.airless!==1))fail("airless");
   if(s.worldOptions?.startSiteVersion!==undefined&&(s.worldgenVersion<21||s.worldOptions.startSiteVersion!==1))fail("startSiteVersion");
   if(s.worldOptions?.riverProfileVersion!==undefined&&s.worldOptions.riverProfileVersion!==2)fail("s.worldOptions?.riverProfileVersion!==undefined&&s.worldOptions.riverProfileVers…");
   if(s.worldOptions?.rulersVersion!==undefined&&s.worldOptions.rulersVersion!==1&&s.worldOptions.rulersVersion!==2)failRulers();
@@ -777,6 +782,7 @@ function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[
         (u.emergency.defending !== undefined && typeof u.emergency.defending !== "boolean") ||
         (u.emergency.rush !== undefined && typeof u.emergency.rush !== "boolean") ||
         (u.emergency.rallyHall!==undefined&&(!Number.isSafeInteger(u.emergency.rallyHall)||u.emergency.rallyHall<1)) ||
+        (u.emergency.horn!==undefined&&(!obj(u.emergency.horn)||!num(u.emergency.horn.x)||!num(u.emergency.horn.z)||Math.abs(u.emergency.horn.x)>HALF||Math.abs(u.emergency.horn.z)>HALF||u.emergency.horn.fetch!==undefined&&u.emergency.horn.fetch!==true)) ||
         typeof u.emergency.jobLock !== "boolean" ||
         ![null, "food", "wood", "stone", "copper", "iron"].includes(u.emergency.job)
       )
@@ -933,6 +939,7 @@ function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[
     }
     if(u.playerTactical!==undefined&&!validPlayerTactical(u.playerTactical,HALF,s.nextId))fail("invalid player tactical order");
     if(!validBattleState(u,HALF))fail("invalid battle nerve or retreat");
+    if(!validCalledUp(u))fail("invalid call to arms");
     if(!validSoldierLife(u,HALF))fail("invalid kept arms or drill");
     if(u.townGoal!==undefined&&!isTownGoal(u.townGoal))fail("invalid war goal");
     if (u.attackDestination != null) {
@@ -1030,7 +1037,8 @@ function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[
     }
   }
   // Ladder A lodes are optional: an older save has none; a malformed list is a damaged save like any other node list.
-  if(s.lodes!==undefined&&(!Array.isArray(s.lodes)||s.lodes.length>512||s.lodes.some((n:any)=>!obj(n)||!["tin","brine","silverLead","resinPine","hemp","sulphur","woad","murex","marble","alum","sand","gall","coal","gold"].includes(n.kind))))fail("lodes invalid");
+  if(s.flint!==undefined&&s.flint!==1)delete s.flint;
+  if(s.lodes!==undefined&&(!Array.isArray(s.lodes)||s.lodes.length>512||s.lodes.some((n:any)=>!obj(n)||!["tin","brine","silverLead","resinPine","hemp","sulphur","woad","murex","marble","alum","sand","gall","coal","gold","oil","uranium","flint"].includes(n.kind))))fail("lodes invalid");
   if(s.ladderB!==undefined&&s.ladderB!==1)fail("ladderB invalid");
   if(s.raidWar!==undefined&&s.raidWar!==1)delete s.raidWar; // optional raid-war flag: sanitized, never rejects a save
   if(s.colours!==undefined&&s.colours!==1)delete s.colours; // optional colours-prestige flag: sanitized, never rejects a save
@@ -1038,13 +1046,14 @@ function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[
   if(s.ladderD!==undefined&&s.ladderD!==1)fail("ladderD invalid");
   if(s.ladderE!==undefined&&s.ladderE!==1)fail("ladderE invalid");
   if(s.ladderF!==undefined&&(s.ladderF!==1||s.ladderE!==1))fail("ladderF invalid");
+  if(s.ladderG!==undefined&&(s.ladderG!==1||s.ladderF!==1))fail("ladderG invalid");
   if(!validLadderCWorks(s))fail("ladderCWorks invalid");
   if(!validLadderDWorks(s))fail("ladderDWorks invalid");
   for (const list of ["trees", "stones", "forage", "fish", "copper", "iron", ...(s.lodes?["lodes"]:[])])
     for (const n of s[list]) {
       add(n);
       numbers(n, ["amount", "maxAmt", "regenT", "scale", "rich"]);
-      if (!["tree", "stone", "forage", "farm", "fish", "copper", "iron", "tin", "brine", "silverLead", "resinPine", "hemp", "sulphur", "woad", "murex", "marble", "alum", "sand", "gall", "coal", "gold"].includes(n.kind)) fail("![tree, stone, forage, farm, fish, copper, iron, lodes].includes(n.kind)");
+      if (!["tree", "stone", "forage", "farm", "fish", "copper", "iron", "tin", "brine", "silverLead", "resinPine", "hemp", "sulphur", "woad", "murex", "marble", "alum", "sand", "gall", "coal", "gold", "oil", "uranium", "flint"].includes(n.kind)) fail("![tree, stone, forage, farm, fish, copper, iron, lodes].includes(n.kind)");
       if(n.planted!==undefined&&(typeof n.planted!=="boolean"||n.kind!=="tree"))fail("n.planted!==undefined&&(typeof n.planted!==boolean||n.kind!==tree)");
       if(n.cropCandidate!==undefined&&(n.kind!=="forage"||!CROPS.includes(n.cropCandidate)))fail("n.cropCandidate!==undefined&&(n.kind!==forage||!CROPS.includes(n.cropCandidate…");
     }

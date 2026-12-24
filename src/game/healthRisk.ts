@@ -1,6 +1,7 @@
 /** Illness risk, Vitruvian site health, and visible pregnancy. Pure reads plus two small ticks.
  *  Game tuning, not medicine: risk rises with crowding (people, penned animals), thin drinking water, unhoused
  *  residents and a marshy low site; a dry, slightly raised site near (not in) water lowers it. */
+import {eraIllness} from './eras/hooks';
 import {bathHealth} from './ages/serving';
 import type {Game} from './sim';
 import type {Unit} from './types';
@@ -46,7 +47,7 @@ export function tickIllness(g:Game,dt:number){
  pregnancyNow=g.state.time;
  const R=HEALTH_RULES,s=g.state as any;s.illnessCheckAt??=R.checkSeconds;if(g.state.time<s.illnessCheckAt)return;s.illnessCheckAt=g.state.time+R.checkSeconds;
  for(const tr of g.state.tribes){if(!tr.alive||tr.id===3)continue;
-  const risk=healthRisk(g,tr.id),p=R.baseIllnessPerCheck*bathHealth(g,tr.id)*risk.multiplier*(risk.multiplier>1.3?2:1);if(hash(Math.floor(g.state.time),tr.id)>=p)continue;
+  const risk=healthRisk(g,tr.id),p=R.baseIllnessPerCheck*bathHealth(g,tr.id)*eraIllness(g,tr.id)*risk.multiplier*(risk.multiplier>1.3?2:1);if(hash(Math.floor(g.state.time),tr.id)>=p)continue;
   const pool=g.state.units.filter(u=>u.team===tr.id&&u.hp>0&&u.type!=='leader'&&!u.prisoner&&!u.sickUntil);if(!pool.length)continue;
   const u=pool[Math.floor(hash(Math.floor(g.state.time)+7,tr.id)*pool.length)];
   u.hp=Math.max(1,u.hp-u.maxHp*R.illnessDamage);u.sickUntil=g.state.time+R.illnessSeconds;
@@ -57,11 +58,13 @@ export function wearGarment(u:Unit,dt:number){
  const w=u.garment;if(!w||w.condition<=0||u.hp<=0||!(dt>0))return 0;const active=u.resting?.25:['idle','hold'].includes(u.order)?.5:1,loss=Math.min(w.condition,dt*active/HEALTH_RULES.garmentLifeSeconds);w.condition-=loss;return loss;
 }
 export const isPregnant=(g:Game,u:Unit)=>(u.pregnantUntil??0)>g.state.time;
+/** Fever, flux or plague that shows: slow on foot and at work. */
+const sickSlow=(g:Game,u:Unit&{ill?:unknown})=>u.ill!==undefined&&(u.sickUntil??0)>g.state.time;
 /** Last stretch before birth: slower on foot, much slower when hauling a load, and slower at the bench. */
 export const isLateTerm=(g:Game,u:Unit)=>isPregnant(g,u)&&(u.pregnantUntil??0)-g.state.time<=HEALTH_RULES.lateTermSeconds;
-export function pregnancySpeed(g:Game,u:Unit){if(!isPregnant(g,u))return 1;if(!isLateTerm(g,u))return HEALTH_RULES.pregnantSpeed;const loaded=(u.carry||0)>0||Object.values(u.itemCargo||{}).some(n=>(n||0)>0);return HEALTH_RULES.lateTermSpeed*(loaded?HEALTH_RULES.lateTermLoadFactor:1);}
+export function pregnancySpeed(g:Game,u:Unit&{ill?:{k?:string}}){if(sickSlow(g,u))return u.ill?.k==='flux'?.9:.7;if(!isPregnant(g,u))return 1;if(!isLateTerm(g,u))return HEALTH_RULES.pregnantSpeed;const loaded=(u.carry||0)>0||Object.values(u.itemCargo||{}).some(n=>(n||0)>0);return HEALTH_RULES.lateTermSpeed*(loaded?HEALTH_RULES.lateTermLoadFactor:1);}
 /** Gathering (foraging, felling, quarrying, fishing) slows with pregnancy: a little at first, more in the last stretch. */
-export function pregnancyGatherRate(g:Game,u:Unit){return !isPregnant(g,u)?1:isLateTerm(g,u)?HEALTH_RULES.lateTermGatherRate:HEALTH_RULES.pregnantGatherRate;}
+export function pregnancyGatherRate(g:Game,u:Unit&{ill?:{k?:string}}){return sickSlow(g,u)?(u.ill?.k==='flux'?.8:.5):!isPregnant(g,u)?1:isLateTerm(g,u)?HEALTH_RULES.lateTermGatherRate:HEALTH_RULES.pregnantGatherRate;}
 let pregnancyNow=0;
 /** Sim clock for craftingEffort, which has no Game handle; refreshed every tick by tickIllness. */
 export function pregnancyWorkRate(u:Pick<Unit,'pregnantUntil'>){const left=(u.pregnantUntil??0)-pregnancyNow;return left>0&&left<=HEALTH_RULES.lateTermSeconds?HEALTH_RULES.lateTermWorkRate:1;}

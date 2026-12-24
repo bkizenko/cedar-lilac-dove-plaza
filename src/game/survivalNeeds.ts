@@ -1,5 +1,6 @@
 import {exposureHarm} from './difficulty';
 import {markFatal} from './losses';
+import {sharedAuto} from './autoScope';
 import {residueFuelAvailable,burnResidueFuel,validResidueFuel,type ResidueFuelLedger} from './residueFuel';
 import {herdRules} from './animalSpecies';
 import {PACK_ANIMAL_RULES} from './packAnimalState';
@@ -15,6 +16,7 @@ import {CLOTHING_RULES} from './clothingNeed';
 import {wearGarment} from './healthRisk';
 import {clothingWarmth,PRODUCTION_RECIPES} from './production';
 import {campMoveIndependentNeeds} from './nomadicCamp';
+import {atCampFire} from './foragers/camps';
 import {societyMissionIndependentNeeds} from './rivalActivity';
 import {prisonerIndependentNeeds} from './captivity';
 import {tickCisterns,cisternTotals,cisternsOf,cisternAt,cisternStored,drawFromCistern} from './cisterns';
@@ -32,7 +34,7 @@ export const SURVIVAL_RULES={version:1,waterLitersPerPersonSecond:.008,startingW
  woodPerPersonColdSecond:.003,coldGraceSeconds:180,coldFatalExposureSeconds:2400,
  recoverySecondsPerSecond:3} as const;
 /** COLD1: Auto work's cold gatherers walk to a lit hearth after this many seconds of exposure (damage starts at SURVIVAL_RULES.coldGraceSeconds). Shared-routes worlds, Auto work on, team 0. */
-export const COLD_SEEK_RULES={gathererSeconds:45,on:(g:Game)=>g.state.autoWorkEnabled===true&&g.state.worldOptions?.flowFieldVersion===1} as const;
+export const COLD_SEEK_RULES={gathererSeconds:45,on:(g:Game,team=0)=>sharedAuto(g,team)} as const;
 export type SurvivalStock={residueFuel?:ResidueFuelLedger;waterHerdTransferredInLiters?:number;waterHerdTransferredOutLiters?:number;waterHerdWithdrawnLiters?:number;waterHerdReturnedLiters?:number;waterHerdConsumedLiters?:number;waterHerdLostLiters?:number;waterLiters:number;waterConsumedLiters:number;waterDeliveredLiters:number;waterLostLiters:number;fuelBurnedWood:number;waterShortageSeconds:number;coldExposurePersonSeconds:number};
 export type WaterWork={sourceX:number;sourceZ:number;bankX:number;bankZ:number;phase:'outbound'|'collecting'|'returning';progressSeconds:number;liters:number;paused?:boolean};
 const emptyStock=(waterLiters=0):SurvivalStock=>({waterLiters,waterConsumedLiters:0,waterDeliveredLiters:0,waterLostLiters:0,fuelBurnedWood:0,waterShortageSeconds:0,coldExposurePersonSeconds:0});
@@ -77,12 +79,12 @@ export function fireWarmingAI(g:Game,u:Unit,dt:number){
 
 function sendColdResidentsToFire(g:Game,people:Unit[],fires:Building[]){
  for(const u of people){
-  if(u.team!==0||(u.coldSeconds??0)<12||huddles.has(u))continue;
+  if(u.team!==0&&!sharedAuto(g,u.team)||(u.coldSeconds??0)<12||huddles.has(u))continue;
   const paid=(u.coldSeconds??0)>=SURVIVAL_RULES.coldGraceSeconds?warmingProduction(g,u):undefined;
   const ordinary=!u.jobLock&&free(g,u)&&['hold','idle'].includes(u.order);
   // COLD1: in a shared-routes Auto village a hand working outside the hearth's reach (wood, stone, forage, hunt) used to stay out until it was freezing, since only idle hands went to the fire.
   // An empty-handed gatherer who has been cold for a while (before damage starts at coldGraceSeconds) walks to the nearest lit hearth, warms up, and the work board hands it work again.
-  const seeks=!ordinary&&COLD_SEEK_RULES.on(g)&&(u.coldSeconds??0)>=COLD_SEEK_RULES.gathererSeconds&&u.order==='gather'&&free(g,u)&&!u.buildOrder&&!u.garmentRepair;
+  const seeks=!ordinary&&COLD_SEEK_RULES.on(g,u.team)&&(u.coldSeconds??0)>=COLD_SEEK_RULES.gathererSeconds&&u.order==='gather'&&free(g,u)&&!u.buildOrder&&!u.garmentRepair;
   // COLD2: the old 240 m search left the 300-550 m outliers (wood, stone, forage, hunt) outside, so they stayed out until frozen; the call now reaches 400 m
   if(seeks){const nearest=fires.filter(b=>Math.hypot(b.x-u.x,b.z-u.z)<COLD_ROUTINE_RULES.seekMetres).sort((a,b)=>Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z)).slice(0,SURVIVAL_RULES.maximumHearthCandidates);
    if(nearest.some(b=>Math.hypot(b.x-u.x,b.z-u.z)<6))continue;
@@ -453,6 +455,7 @@ export function tickSurvival(g:Game,dt:number){
    }
    let fire=Math.hypot(u.x-home.x,u.z-home.z)<=rules.fireRadiusMeters?fireFraction:0;
    for(const hearth of fires)if(Math.hypot(u.x-hearth.x,u.z-hearth.z)<=8)fire=Math.max(fire,cooking.has(hearth.id)?1:fireFraction);
+   if(fire<1&&atCampFire(g,u))fire=1;
    const localTemp=localAirTemperature(g,u.x,u.z,temp);
    if(u.garment||u.spareGarment||u.garmentRepair){
     const weather={raining:['rain','storm','flood'].includes(g.state.weather),immersed:u.boat?.phase!=='aboard'&&g.waterAt(u.x,u.z)>u.y+GARMENT_WEATHER_RULES.immersionDepthMetres,covered:['rain','storm','flood'].includes(g.state.weather)&&garmentRoofCovered(g,u,housing),fireFraction:fire};

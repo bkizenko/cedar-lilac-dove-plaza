@@ -1,4 +1,5 @@
 import type {Game} from './sim';
+import {raisesStones} from './foragers/state';
 import {hash32} from './rulerCore';
 import {reserveSeconds} from './settlement';
 import {unrestOf} from './rulersRuntime';
@@ -57,12 +58,12 @@ function terrainFit(g:Game,d:WonderDefinition,site:SiteChoice|undefined){
 /** Rank the foundable wonders for a society. `siteChecks` bounds the ground searches (best prelim scores first); the rest report 'not checked'. */
 export function suggestWonders(g:Game,team:number,opts:{siteChecks?:number;limit?:number;onlyReady?:boolean;/** always ground-check this wonder (the one the panel has open) */focus?:string}={}):Suggestion[]{
  const checks=opts.siteChecks??10,n=measureNeeds(g,team),held=new Set(liveWonders(g).filter(r=>r.team===team).map(r=>r.family)),t=g.tribe(team);
- const pre=WONDER_DEFS.filter(d=>!d.earthworks&&!(d.ladderE&&g.state.ladderE!==1)&&!(d.ladderF&&g.state.ladderF!==1)).map(d=>{const nf=needFit(d,n),cf=civFit(g,team,d);return{d,nf,cf,prelim:.4*nf.value+.3*cf.value};}).sort((a,b)=>b.prelim-a.prelim||hash32('wonder-tie',g.state.seed,team,a.d.id)-hash32('wonder-tie',g.state.seed,team,b.d.id));
+ const pre=WONDER_DEFS.filter(d=>!d.earthworks&&!(d.ladderE&&g.state.ladderE!==1)&&!(d.ladderF&&g.state.ladderF!==1)&&!(d.ladderG&&g.state.ladderG!==1)).map(d=>{const nf=needFit(d,n),cf=civFit(g,team,d);return{d,nf,cf,prelim:.4*nf.value+.3*cf.value};}).sort((a,b)=>b.prelim-a.prelim||hash32('wonder-tie',g.state.seed,team,a.d.id)-hash32('wonder-tie',g.state.seed,team,b.d.id));
  let used=0;const out:Suggestion[]=[];
  for(const {d,nf,cf,prelim} of pre){
   const reasons:string[]=[];let blocker:string|undefined,sites:SiteChoice[]=[],feasible=true;
   if(held.has(d.id)){blocker=`You already hold a ${d.label}`;feasible=false;}
-  else if((t?.age??0)<d.minAge){blocker='Not yet: the society has not reached this age';feasible=false;}
+  else if((t?.age??0)<d.minAge&&!(d.id==='stoneCircle'&&raisesStones(g,team))){blocker='Not yet: the society has not reached this age';feasible=false;}
   else if(!townHall(g,team)){blocker='A wonder needs a finished town hall';feasible=false;}
   else if(used<checks||d.id===opts.focus){if(d.id!==opts.focus)used++;const p=probeWonderSites(g,team,d.id,4);sites=p.sites;if(!sites.length){feasible=false;blocker=p.nearest[0]?`No ground near the hall: ${p.nearest[0].toLowerCase()}`:'No ground near the hall suits it';}}
   else{feasible=false;blocker='Ground not checked yet';}

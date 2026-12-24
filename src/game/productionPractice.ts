@@ -1,3 +1,4 @@
+import {isAgeRecipe} from './ages/recipes';
 import {recordTradedTeachingDelivery,tradedMethodSourcesForPerson,retainTradedMethodSources,type TradedMethodSource} from './tradedTeaching';
 import type {Game} from './sim';
 import {capturedMethodSourcesForPerson,type CapturedMethodSource} from './capturedKnowledge';
@@ -39,7 +40,7 @@ function release(g:Game,u:Unit,completed=false){const c=context(g),id=c.claims.g
 function claim(g:Game,u:Unit,w:ProductionApprentice){const c=context(g);if(c.claims.has(u.id))return true;const id=`apprentice:${u.id}:${w.projectId}`,jobs=workRuntime(g);jobs.propose({id,kind:'practical-observation',owner:u.team,actors:[u.id],target:w.workplace});if(!jobs.reserve(id,[{key:`production:${w.projectId}:observer`,amount:1,capacity:1}])){jobs.finish(id,true);jobs.forget(id);return false;}c.claims.set(u.id,id);return true;}
 function finishLesson(g:Game,u:Unit,reason:string,completed=false){release(g,u,completed);u.productionApprentice=undefined;if(u.order==='hold')u.workReason=reason;}
 /** Shared success receipt: broken pots alone never demonstrate a useful method. */
-export function productionPracticeUsefulOutput(project:ProductionProject,outputs:ItemStock){return productionFoodOutput(project)+Object.entries(outputs).reduce((sum,[kind,n])=>sum+(kind==='potsherds'?0:n||0),0);}
+export function productionPracticeUsefulOutput(project:ProductionProject,outputs:ItemStock){if(isAgeRecipe(project.recipe)&&!PRODUCTION_RECIPES[project.recipe].food&&!Object.keys(PRODUCTION_RECIPES[project.recipe].outputs).length)return 1;/* a service done is work well done: it leaves no goods */return productionFoodOutput(project)+Object.entries(outputs).reduce((sum,[kind,n])=>sum+(kind==='potsherds'?0:n||0),0);}
 export function recordProductionPractice(g:Game,project:ProductionProject,_carrier:Unit,outputs:ItemStock){
  const p=project as TrackedProject;if(p.practiceRecorded||p.phase==='complete'||!validRecipe(p.recipe))return;
  p.practiceRecorded=true;const r=PRODUCTION_RECIPES[p.recipe],useful=productionPracticeUsefulOutput(project,outputs),t=g.tribe(p.team);

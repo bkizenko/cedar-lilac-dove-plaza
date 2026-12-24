@@ -4,7 +4,7 @@ import {parseStoredSave} from './storageCodec';
 import {validateGameSave,checkOpenable} from './persistence';
 import {saveStorage} from './saveStore';
 type Store=Pick<typeof saveStorage,'getItem'|'setItem'|'verifyDurable'>;
-export type SavedWorld={id:string;name:string;seed:number;time:number;savedAt:number;source:'lab'|'campaign'};
+export type SavedWorld={id:string;name:string;seed:number;time:number;savedAt:number;source:'lab'|'campaign';/** the other half of a game that spans two worlds: never cleared away */pin?:true};
 const index=SAVE_KEY+':worlds';
 const slot=(id:string)=>SAVE_KEY+':world:'+id;
 export function savedWorlds(store:Store=saveStorage):SavedWorld[]{
@@ -12,12 +12,12 @@ export function savedWorlds(store:Store=saveStorage):SavedWorld[]{
  const list=JSON.parse(raw);if(!Array.isArray(list)||list.some(x=>!x||typeof x.id!=='string'||typeof x.name!=='string'||!Number.isFinite(x.seed)||!Number.isFinite(x.time)||!Number.isFinite(x.savedAt)))throw new Error('Saved worlds catalogue is unreadable; existing copies are kept.');
  return list;
 }
-export async function archiveWorld(raw:string,source:SavedWorld['source'],name?:string,store:Store=saveStorage):Promise<SavedWorld>{
+export async function archiveWorld(raw:string,source:SavedWorld['source'],name?:string,store:Store=saveStorage,pin=false):Promise<SavedWorld>{
  const snapshot=parseStoredSave(raw);validateGameSave(snapshot);
  const {state}=snapshot as {state:{seed:number;time:number}};
  savedWorlds(store);
  const id=globalThis.crypto.randomUUID();
- const entry:SavedWorld={id,name:name?.trim().slice(0,80)||`${source==='lab'?'Test Lab':'Village'} · ${state.seed}`,seed:state.seed,time:state.time,savedAt:Date.now(),source};
+ const entry:SavedWorld={id,name:name?.trim().slice(0,80)||`${source==='lab'?'Test Lab':'Village'} · ${state.seed}`,seed:state.seed,time:state.time,savedAt:Date.now(),source,...(pin?{pin:true as const}:{})};
  store.setItem(slot(id),raw);
  if(!await store.verifyDurable(slot(id),raw))throw new Error('Could not confirm the saved world on disk. Your active world was kept.');
  const catalogue=JSON.stringify([entry,...savedWorlds(store)]);
@@ -55,12 +55,12 @@ export async function keepThree(review:Awaited<ReturnType<typeof reviewArchives>
  const current=await reviewArchives(review.by,store);
  if(!current.before||current.rows.length<=3||JSON.stringify(review)!==JSON.stringify(current)||store.getItem(index)!==current.before)
   throw Error('Selection changed. Review again.');
- const keep=new Set(current.rows.slice(0,3).map(w=>w.id));
+ const keep=new Set(current.rows.filter((w,i)=>i<3||w.pin).map(w=>w.id));
  const catalogue=JSON.stringify(savedWorlds(store).filter(w=>keep.has(w.id)));
  store.setItem(index,catalogue);
  if(!await store.verifyDurable(index,catalogue)||store.getItem(index)!==catalogue)throw Error('Could not verify catalogue. No world files removed.');
- for(const w of current.rows.slice(3))store.removeItem(slot(w.id));
+ for(const w of current.rows)if(!keep.has(w.id))store.removeItem(slot(w.id));
  await store.flush();
- for(const w of current.rows.slice(3))if(await store.readArchive(slot(w.id))!==null)throw Error('A removed archive is still present.');
- return current.rows.length-3;
+ for(const w of current.rows)if(!keep.has(w.id)&&await store.readArchive(slot(w.id))!==null)throw Error('A removed archive is still present.');
+ return current.rows.length-keep.size;
 }

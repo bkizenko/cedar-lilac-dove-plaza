@@ -67,6 +67,7 @@ import {RotateButtons} from './hearth/RotateButtons';
 import {WorkloadPanel} from './WorkloadPanel';
 import {WildCraftPanel} from './WildCraftPanel';
 import {NomadicCampControl} from './NomadicCampControl';
+import {SeasonCamps} from './SeasonCamps';
 import {PerformanceReadout} from './PerformanceReadout';
 import {DIFFICULTIES,difficultyEffects} from '../game/difficulty';
 import {FarmingProgress} from './FarmingProgress';
@@ -289,7 +290,7 @@ export function Hud({ hud, engine }: { hud: HudSnapshot; engine: Engine | null }
         {statusPane&&engine&&!founding&&<div className="hud-status-drawer hud-panel" aria-label="Village details">
           <header><span>Village</span><button aria-label="Close village details" onClick={()=>setStatusPane(null)}><X size={14}/></button></header>
           <nav aria-label="Village detail tabs">{([['stores','Stores'],['work','Work'],['food','Food'],['craft','Craft'],['camp','Camp']] as const).map(([key,label])=><button key={key} aria-pressed={statusPane===key} onClick={()=>setStatusPane(key)}>{label}</button>)}</nav>
-          {statusPane==='stores'&&<><div className="resource-details"><FoodStoreReadout stock={hud} items={engine.game.tribe(0).items} experience={foodExperienceReport(engine.game.tribe(0),engine.game.state.time)}/>{(hud.age>=1||hud.copper>0||hud.iron>0)&&<p>Copper {hud.copper} · Iron {hud.iron}</p>}<FlintStock items={engine.game.tribe(0).items}/><BronzeStock items={engine.game.tribe(0).items}/></div><NeedsPanel engine={engine} expanded/></>}{statusPane==='work'&&<><WorkloadPanel engine={engine}/><WildCraftPanel engine={engine}/></>} {statusPane==='food'&&<FarmingProgress engine={engine} onKnowledge={()=>{setStatusPane(null);setTechOpen(true);}}/>}{statusPane==='craft'&&<CraftingAndBuildings engine={engine}/>} {statusPane==='camp'&&<><NomadicCampControl engine={engine}/><SocietyIdentityEditor engine={engine}/></>}
+          {statusPane==='stores'&&<><div className="resource-details"><FoodStoreReadout stock={hud} items={engine.game.tribe(0).items} experience={foodExperienceReport(engine.game.tribe(0),engine.game.state.time)}/>{(hud.age>=1||hud.copper>0||hud.iron>0)&&<p>Copper {hud.copper} · Iron {hud.iron}</p>}<FlintStock items={engine.game.tribe(0).items}/><BronzeStock items={engine.game.tribe(0).items}/></div><NeedsPanel engine={engine} expanded/></>}{statusPane==='work'&&<><WorkloadPanel engine={engine}/><WildCraftPanel engine={engine}/></>} {statusPane==='food'&&<FarmingProgress engine={engine} onKnowledge={()=>{setStatusPane(null);setTechOpen(true);}}/>}{statusPane==='craft'&&<CraftingAndBuildings engine={engine}/>} {statusPane==='camp'&&<><SeasonCamps engine={engine}/><NomadicCampControl engine={engine}/><SocietyIdentityEditor engine={engine}/></>}
         </div>}
         {!founding&&<div className="quick-actions compact-actions" aria-label="Village commands">
           <GameTooltip title="Village" description="Open residents, priorities and settlement details (L)."><button aria-label="Village" onClick={()=>{if(engine){engine.keyboard.ledger=true;engine.pushHud();}}}><Users/></button></GameTooltip>
@@ -300,7 +301,7 @@ export function Hud({ hud, engine }: { hud: HudSnapshot; engine: Engine | null }
           <GameTooltip title="Workload" description="See planned work, capacity and blocked tasks."><button aria-label="Workload" aria-pressed={statusPane==='work'} onClick={()=>setStatusPane(v=>v==='work'?null:'work')}><ClipboardList/></button></GameTooltip>
           <GameTooltip title="Mark trees" description="Drag over trees to mark them for felling (N)."><button aria-label="Mark trees" aria-pressed={!!engine?.loggingMode} onClick={()=>engine?.toggleLogging()}><TreePine/></button></GameTooltip>
           <GameTooltip title="Home" description="Return the camera to your settlement (F)."><button aria-label="Home" onClick={()=>engine?.focusHome()}><Home/></button></GameTooltip>
-          <GameTooltip title="Defense horn" description="Call nearby adults to take up their available weapons."><button aria-label="Defense horn" onClick={()=>{if(engine)void engine.dispatch({kind:'defense-horn',empire:true});}}><Shield/></button></GameTooltip>
+          <GameTooltip title="Defense horn" description="Everyone able fights now, then goes back to work."><button aria-label="Defense horn" onClick={()=>{if(engine)void engine.dispatch({kind:'defense-horn',empire:true});}}><Shield/></button></GameTooltip>
           <GameTooltip title="Recall" description="Call people home (V)."><button aria-label="Recall" onClick={()=>{engine?.game.soundRecall();engine?.pushHud();}}><Compass/></button></GameTooltip>
           <GameTooltip title="Knowledge" description={hud.objective}><button aria-label="Knowledge" onClick={()=>setTechOpen(v=>!v)}><BookOpen/></button></GameTooltip>
         </div>}
@@ -361,7 +362,7 @@ export function Hud({ hud, engine }: { hud: HudSnapshot; engine: Engine | null }
           {engine&&<details className="hud-water-engineering"><summary className="px-2 py-2 cursor-pointer">Water engineering</summary><WaterEngineeringControls engine={engine}/></details>}
           {engine?.game.world.options&&<details><summary className="px-2 py-2 cursor-pointer">World systems</summary><label className="block px-2 py-2"><input type="checkbox" checked={engine.game.world.options.flowFieldVersion===1} onChange={e=>engine.setWorldFeature('flow',e.target.checked)}/> Shared routes</label><label className="block px-2 py-2"><input type="checkbox" checked={engine.game.world.options.tideVersion===2} onChange={e=>engine.setWorldFeature('tides',e.target.checked)}/> Sea tides</label></details>}
           {engine&&<details className="hud-world-setup"><summary className="px-2 py-2 cursor-pointer">New world</summary><WorldSetup engine={engine}/></details>}
-          <button className="px-2 py-2" onClick={()=>{if(engine)void engine.dispatch({kind:'defense-horn',empire:true});}}>Defense horn · arm the village</button>
+          <button className="px-2 py-2" onClick={()=>{if(engine)void engine.dispatch({kind:'defense-horn',empire:true});}}>Defense horn · everyone fights now</button>
           <button className="px-2 py-2" onClick={()=>{engine?.game.soundRecall();engine?.pushHud();}}>Recall horn · V</button>
           <button className="px-2 py-2" title="Plan a bridge on explored banks for recalled or loaded residents cut off by water. Requires materials and builders." onClick={()=>{engine?.game.planReturnCrossing();engine?.pushHud();}}>Plan return crossing</button>
           <button className="px-2 py-2" disabled={!engine||lifecycle.busy} onClick={() => void lifecycle.run(()=>engine!.resumeSaved())}>
@@ -960,7 +961,7 @@ export function SelectionDetails({ hud, engine, selMin, onOffer, hideJobs, hideC
                 {sel.completed&&engine&&MASONRY_RULES.faceable.includes(sel.type||"")&&!engine.game.state.buildings.find(b=>b.id===sel.buildingId)?.faced&&engine.game.tribe(0).age>=2&&<button type="button" className="rounded-md border border-bronze/40 px-2 py-2 text-left text-xs" title={(b=>`6 dressed stone and 2 lime from the stores · ${b?upgradeWorth(b,"face"):""}`)(engine.game.state.buildings.find(b=>b.id===sel.buildingId))} onClick={()=>{void engine.dispatch({kind:"face-building",buildingId:sel.buildingId??0}).then(()=>engine.pushHud());}}>Face with dressed stone</button>}
                 {sel.completed&&engine&&sel.type==="watchtower"&&<button type="button" className="rounded-md border border-bronze/40 px-2 py-2 text-left text-xs" title="Up to three armed adults climb the tower and stay; each speeds its fire and extends its reach" onClick={()=>{for(const u of engine.game.selectedUnits().filter(u=>u.team===0&&u.hp>0&&armedForGuardDuty(u)&&!u.prisoner).slice(0,3))void engine.dispatch({kind:"tower-guard",unitId:u.id,buildingId:sel.buildingId??0}).then(()=>engine.pushHud());}}>Man this tower with selected armed adults</button>}
                 {sel.completed&&engine&&["townhall","barracks","warehouse"].includes(sel.type||"")&&<p className="weapon-stock text-xs" title="Weapons are shared village stock; arming moves one from the stores to one adult">{weaponStockText(weaponStockReport(engine.game,0))}</p>}
-                {sel.completed&&sel.type==="townhall"&&engine&&sel.buildingId?<div className="flex gap-2">{[false,true].map(empire=><button key={String(empire)} className="rounded-md border border-bronze/40 px-2 py-2 text-left text-xs" onClick={()=>{void engine.dispatch({kind:'arm-town',hall:sel.buildingId!,empire}).then(()=>engine.pushHud());}}>{empire?'Arm empire':'Arm locals'}</button>)}</div>:sel.completed&&["barracks","workshop"].includes(sel.type||"")?<button className="rounded-md border border-bronze/40 px-2 py-2 text-left text-xs" onClick={()=>engine?.callToArms()}>Arm villagers</button>:null}
+                {sel.completed&&sel.type==="townhall"&&engine&&sel.buildingId?<div className="flex gap-2">{[false,true].map(empire=><button key={String(empire)} className="rounded-md border border-bronze/40 px-2 py-2 text-left text-xs" onClick={()=>{void engine.dispatch({kind:'arm-town',hall:sel.buildingId!,empire}).then(()=>engine.pushHud());}}>{empire?'Defend all villages':'Defend this village'}</button>)}</div>:sel.completed&&["barracks","workshop"].includes(sel.type||"")?<button className="rounded-md border border-bronze/40 px-2 py-2 text-left text-xs" onClick={()=>engine?.callToArms()}>Gather army</button>:null}
                 {hud.trainOptions
                   .filter((option) => UNITS[option.type].from === sel.type)
                   .map((option) => (
@@ -1092,7 +1093,7 @@ export function SelectionDetails({ hud, engine, selMin, onOffer, hideJobs, hideC
                 Explore (X)
               </button>
             ) : null}
-            {showFight && hud.workerSelected>0 ? <button className="mt-2 min-h-12 w-full rounded-md border border-bronze/30 bg-ink-soft px-2 text-sm" onClick={()=>engine?.callToArms()}>Arm selected adults · {hud.spears+hud.bows+hud.blades} weapons</button> : null}
+            {showFight && hud.workerSelected>0 ? <button className="mt-2 min-h-12 w-full rounded-md border border-bronze/30 bg-ink-soft px-2 text-sm" onClick={()=>engine?.callToArms()}>Gather army from these · {hud.spears+hud.bows+hud.blades} weapons</button> : null}
             {showFight ? (
               <div className="mt-1.5 flex gap-1">
                 <button

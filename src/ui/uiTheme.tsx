@@ -1,4 +1,9 @@
 import {useEffect,useSyncExternalStore} from 'react';
+import {skinSignature,type CivSkin} from '@/scene/civSkin';
+import {themeOf} from './theme/civTheme';
+import {wearGlass} from './theme/glassLook';
+import './theme/glass.css';
+import './theme/glassLook.css';
 /** Interface style, per viewer.
  * `hearth`  the new interface (default): calm parchment-and-wood HUD, big icons and numbers, contextual command bar.
  * `field`   the previous interface (Hud.tsx), teal palette. Archived, fully working.
@@ -18,10 +23,10 @@ export function useUiTheme():[UiTheme,(t:UiTheme)=>void]{
  useEffect(()=>{apply(theme);},[theme]);
  return [theme,setUiTheme];
 }
-/** Hearth palette, per viewer: `warm` (default, parchment and wood) or `dusk` (cool slate, higher contrast, roomier type). */
-export type HearthPalette='warm'|'dusk';
+/** Look of the interface, per viewer: `glass` (default: the people's own glass and metal), `warm` (the indie look, parchment and wood) or `dusk` (cool slate, higher contrast, roomier type). */
+export type HearthPalette='glass'|'warm'|'dusk';
 const PKEY='hearthwild.ui.palette';
-const readPal=():HearthPalette=>{try{return globalThis.localStorage?.getItem(PKEY)==='dusk'?'dusk':'warm';}catch{return 'warm';}};
+const readPal=():HearthPalette=>{try{const q=new URLSearchParams(globalThis.location?.search??'').get('look'),v=q??globalThis.localStorage?.getItem(PKEY);return v==='dusk'||v==='warm'?v:'glass';}catch{return 'glass';}};
 let pal:HearthPalette=readPal();
 const palListeners=new Set<()=>void>();
 const applyPal=(p:HearthPalette)=>{if(typeof document==='undefined')return;const r=document.documentElement;if(p==='warm')delete r.dataset.hwPal;else r.dataset.hwPal=p;};
@@ -29,7 +34,7 @@ export const getHearthPalette=()=>pal;
 export function setHearthPalette(p:HearthPalette){pal=p;try{globalThis.localStorage?.setItem(PKEY,p);}catch{/* preference only */}applyPal(p);palListeners.forEach(l=>l());}
 const subscribePal=(l:()=>void)=>{palListeners.add(l);return()=>{palListeners.delete(l);};};
 export function useHearthPalette():[HearthPalette,(p:HearthPalette)=>void]{
- const p=useSyncExternalStore(subscribePal,()=>pal,()=>'warm' as HearthPalette);
+ const p=useSyncExternalStore(subscribePal,()=>pal,()=>'glass' as HearthPalette);
  useEffect(()=>{applyPal(p);},[p]);
  return [p,setHearthPalette];
 }
@@ -56,13 +61,20 @@ export function UiThemeToggle(){
  return <div className="ui-style-switch mt-2 grid gap-2 text-xs" role="group" aria-label="Interface style">
   <div className="flex items-center justify-between gap-2"><span className="text-parchment-dim">Interface style</span>
    <span className="inline-flex overflow-hidden rounded-md border border-parchment/20">{([['hearth','New'],['field','Classic']] as const).map(([t,label])=><button key={t} type="button" aria-pressed={t==='hearth'?!classic:classic} className={'px-2 py-0.5 '+((t==='hearth'?!classic:classic)?'bg-bronze/30 text-parchment':'text-parchment-dim')} onClick={()=>setTheme(t)}>{label}</button>)}</span></div>
-  {!classic&&<div className="flex items-center justify-between gap-2"><span className="text-parchment-dim">Palette</span>
-   <span className="inline-flex overflow-hidden rounded-md border border-parchment/20">{(['warm','dusk'] as const).map(x=><button key={x} type="button" aria-pressed={palette===x} className={'px-2 py-0.5 '+(palette===x?'bg-bronze/30 text-parchment':'text-parchment-dim')} onClick={()=>setPalette(x)}>{x==='warm'?'Warm':'Dusk'}</button>)}</span></div>}
+  {!classic&&<div className="flex items-center justify-between gap-2"><span className="text-parchment-dim">Look</span>
+   <span className="inline-flex overflow-hidden rounded-md border border-parchment/20">{(['glass','warm','dusk'] as const).map(x=><button key={x} type="button" aria-pressed={palette===x} className={'px-2 py-0.5 '+(palette===x?'bg-bronze/30 text-parchment':'text-parchment-dim')} onClick={()=>setPalette(x)}>{x==='glass'?'Glass':x==='warm'?'Indie':'Dusk'}</button>)}</span></div>}
   {!classic&&<div className="flex items-center justify-between gap-2"><span className="text-parchment-dim">Colour vision</span>
    <span className="inline-flex overflow-hidden rounded-md border border-parchment/20" data-colour-vision>{(['standard','safe'] as const).map(x=><button key={x} type="button" aria-pressed={vision===x} className={'min-h-11 px-2 py-0.5 '+(vision===x?'bg-bronze/30 text-parchment':'text-parchment-dim')} onClick={()=>setVision(x)}>{x==='standard'?'Standard':'Red-green safe'}</button>)}</span></div>}
   {classic&&<div className="flex items-center justify-between gap-2"><span className="text-parchment-dim">Classic palette</span>
    <span className="inline-flex overflow-hidden rounded-md border border-parchment/20">{(['field','classic'] as const).map(t=><button key={t} type="button" aria-pressed={theme===t} className={'px-2 py-0.5 '+(theme===t?'bg-bronze/30 text-parchment':'text-parchment-dim')} onClick={()=>setTheme(t)}>{t==='field'?'Teal':'Brown'}</button>)}</span></div>}
  </div>;
+}
+/** The interface in the colours of the player's own people. */
+export function GlassLook({skin}:{skin:CivSkin|null|undefined}){
+ const [p]=useHearthPalette(),id=skin?skinSignature(skin):'';
+ // eslint-disable-next-line react-hooks/exhaustive-deps
+ useEffect(()=>{wearGlass(p==='glass'?themeOf(skin):null);return()=>wearGlass(null);},[p,id]);
+ return null;
 }
 /** Applies the remembered style as soon as a HUD mounts, even if the settings row is never opened. */
 export function UiThemeBoot(){useEffect(()=>{apply(current);applyPal(pal);applyCvd(cvd);},[]);return null;}

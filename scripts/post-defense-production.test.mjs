@@ -4,6 +4,8 @@ import {Game} from '../src/game/sim.ts';
 import {encodeGame,decodeGame} from '../src/game/persistence.ts';
 import {beginProduction,pauseProductionProject,productionIssue} from '../src/game/production.ts';
 import {seededRandom} from './year100-witness.mjs';
+/** Most who are struck down in a fight now live, badly hurt, and run. That ends the attack as surely as a death. */
+const beaten=e=>e.hp<=0||e.hp<=e.maxHp*.2&&(e.rout||e.order!=='attack');
 
 function drive(g,u,p,seconds,done){
  const end=g.state.time+seconds;
@@ -44,7 +46,7 @@ function workshop(t,phase,manual=false){
  assert.ok(target);
  const enemy=g.spawnUnit('spearman',target.x,target.z,3);
  enemy.hp=9;enemy.order='hold';g.updateVision();g.soundDefenseHorn();
- drive(g,u,p,75,()=>enemy.hp<=0&&!u.emergency);
+ drive(g,u,p,75,()=>beaten(enemy)&&!u.emergency);
  assert.equal(p.progress,progress);
  return {g,u,p};
 }

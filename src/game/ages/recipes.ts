@@ -1,8 +1,21 @@
 /** Batches worked in the buildings of ages/table.ts. Same spec as every other recipe. */
 import {defineRecipe} from '../recipeDefine';
-export const AGE_ITEMS=['nails'] as const;
-export const AGE_ITEM_NAMES={nails:'iron nails'} as const;
+import {FUTURE_RECIPES} from '../eras/ages';
+import {ELECTRIC_ERA_ITEMS,ELECTRIC_ERA_ITEM_NAMES} from '../eras/electric/table';
+import {ATOMIC_ITEMS,ATOMIC_ITEM_NAMES} from '../eras/atomic/table';
+import {INFORMATION_ITEMS,INFORMATION_ITEM_NAMES} from '../eras/information/table';
+import {SOLAR_ITEMS,SOLAR_ITEM_NAMES} from '../eras/solar/table';
+export const AGE_ITEMS=['nails','tablet','heavyPlough',...RENAISSANCE_ITEMS,...INDUSTRIAL_ITEMS,...ELECTRIC_ERA_ITEMS,...ATOMIC_ITEMS,...INFORMATION_ITEMS,...SOLAR_ITEMS] as const;
+export const AGE_ITEM_NAMES={nails:'iron nails',tablet:'written tablets',heavyPlough:'heavy ploughs',...RENAISSANCE_ITEM_NAMES,...INDUSTRIAL_ITEM_NAMES,...ELECTRIC_ERA_ITEM_NAMES,...ATOMIC_ITEM_NAMES,...INFORMATION_ITEM_NAMES,...SOLAR_ITEM_NAMES} as const;
+import {RENAISSANCE_ITEMS,RENAISSANCE_ITEM_NAMES,RENAISSANCE_RECIPE_SPECS} from '../eras/renaissance/table';
+import {INDUSTRIAL_ITEMS,INDUSTRIAL_ITEM_NAMES,INDUSTRIAL_RECIPE_SPECS} from '../eras/industrial/table';
 export const AGE_RECIPE_SPECS={
+ keepAccounts:defineRecipe({name:'Count and list the stores',workplace:'tabletHouse',inputs:{clay:1},wood:0,water:0,workSeconds:60,outputs:{},food:0}),
+ writeLetters:defineRecipe({name:'Write letters to the towns',workplace:'tabletHouse',inputs:{clay:1},wood:0,water:0,workSeconds:60,outputs:{},food:0}),
+ copyTablet:defineRecipe({name:'Set a craft down on tablets',workplace:'tabletHouse',inputs:{clay:3},wood:2,water:0,workSeconds:120,outputs:{tablet:1},food:0}),
+ pumpMine:defineRecipe({name:'Stoke the pump',workplace:'pumpHouse',inputs:{},wood:0,water:4,workSeconds:40,outputs:{},food:0}),
+ forgeSpearheads:defineRecipe({name:'Forge six iron spears',workplace:'smithy',inputs:{ironMetal:3,charcoal:1},wood:12,water:0,workSeconds:80,outputs:{},food:0}),
+ hireFighters:defineRecipe({name:'Hire fighters for coin',workplace:'mootHall',inputs:{coins:20},wood:0,water:0,workSeconds:40,outputs:{},food:0}),
  smeltBlooms:defineRecipe({name:'Smelt a large bloom',workplace:'bloomery',inputs:{ironOre:24,charcoal:9},wood:0,water:0,workSeconds:200,outputs:{ironBloom:13},food:0}),
  forgeBlooms:defineRecipe({name:'Hammer blooms into iron',workplace:'bloomery',inputs:{ironBloom:12,charcoal:2},wood:0,water:0,workSeconds:110,outputs:{ironMetal:12},food:0}),
  forgeNails:defineRecipe({name:'Forge iron nails',workplace:'smithy',inputs:{ironMetal:2,charcoal:1},wood:0,water:0,workSeconds:45,outputs:{nails:24},food:0}),
@@ -24,6 +37,9 @@ export const AGE_RECIPE_SPECS={
  mendPipes:defineRecipe({name:'Lay and clean the pipes',workplace:'fountainHouse',inputs:{pottery:2},stone:2,wood:0,water:0,workSeconds:45,outputs:{},food:0}),
  strikeCopper:defineRecipe({name:'Strike copper coins',workplace:'mint',inputs:{charcoal:1},copper:6,wood:0,water:0,workSeconds:50,outputs:{coins:36},food:0}),
  strikeSilver:defineRecipe({name:'Strike silver coins',workplace:'mint',inputs:{silver:2,charcoal:1},wood:0,water:0,workSeconds:50,outputs:{coins:56},food:0}),
+ strikeThin:defineRecipe({name:'Strike thin coins, half copper',workplace:'mint',inputs:{silver:1,charcoal:1},copper:2,wood:0,water:0,workSeconds:50,outputs:{coins:56},food:0}),
+ mendCoin:defineRecipe({name:'Melt good silver into the old coin',workplace:'mint',inputs:{silver:1,charcoal:1},wood:0,water:0,workSeconds:60,outputs:{},food:0}),
+ buildPlough:defineRecipe({name:'Build a heavy plough',workplace:'wheelwright',inputs:{ironMetal:4},wood:10,water:0,workSeconds:120,outputs:{heavyPlough:1},food:0}),
  holdLessons:defineRecipe({name:'Hold lessons',workplace:'schoolhouse',inputs:{clay:2},wood:1,water:0,workSeconds:45,outputs:{},food:0}),
  nurseSick:defineRecipe({name:'Nurse the sick and hurt',workplace:'hospital',inputs:{cloth:1},wood:1,water:12,workSeconds:45,outputs:{},food:0}),
  burnLight:defineRecipe({name:'Keep the harbour fire',workplace:'lighthouse',inputs:{},wood:8,water:0,workSeconds:40,outputs:{},food:0}),
@@ -42,6 +58,9 @@ export const AGE_RECIPE_SPECS={
  makeSteelBar:defineRecipe({name:'Bake iron into steel',workplace:'blastForge',inputs:{ironMetal:8,charcoal:8},wood:0,water:0,workSeconds:180,outputs:{steel:6},food:0}),
  forgeSwordSet:defineRecipe({name:'Forge six iron swords',workplace:'armoury',inputs:{ironMetal:16,charcoal:3},wood:5,water:0,workSeconds:180,outputs:{ironBlade:6},food:0}),
  forgeSteelSet:defineRecipe({name:'Forge six steel swords',workplace:'armoury',inputs:{steel:16,charcoal:3},wood:5,water:0,workSeconds:220,outputs:{steelBlade:6},food:0}),
+ ...FUTURE_RECIPES,
+ ...RENAISSANCE_RECIPE_SPECS,
+ ...INDUSTRIAL_RECIPE_SPECS,
 } as const;
 export type AgeRecipe=keyof typeof AGE_RECIPE_SPECS;
 export const isAgeRecipe=(r:string):r is AgeRecipe=>Object.hasOwn(AGE_RECIPE_SPECS,r);

@@ -18,13 +18,14 @@ export function effectGates(e:MethodEffect):string[]{
  switch(e.kind){case 'openRecipe':return e.recipes.map(r=>`recipe:${r}`);case 'openBuilding':return e.types.map(t=>`building:${t}`);case 'openUnit':return e.types.map(t=>`unit:${t}`);case 'openSection':return e.sections.map(s=>`section:${s}`);case 'openGate':return [...e.gates];default:return [];}
 }
 export const METHOD_GATES:ReadonlyMap<string,string>=(()=>{const out=new Map<string,string>();for(const d of METHOD_DEFS)for(const k of effectGates(d.effect))out.set(k,d.id);return out;})();
+const ALSO_OPENS:ReadonlyMap<string,string>=new Map(METHOD_DEFS.flatMap(d=>(d.alsoOpens??[]).map(k=>[k,d.id] as const)));
 export const methodForGate=(gate:string)=>METHOD_GATES.get(gate);
 /** undefined = no opinion (legacy rule applies); null = open; string = closed, with the reason. */
 export function resolveMethodGate(g:Game,team:number,gate:string):string|null|undefined{
  if(!methodsOn(g)||!teamTracked(g,team))return undefined;
  if(gate.startsWith('age:'))return agePracticeIssue(g,team);
  const id=METHOD_GATES.get(gate);if(!id)return undefined;
- if(methodWorking(g,team,id))return null;const d=methodDef(id)!,m=methodRecord(g,team,id);
+ if(methodWorking(g,team,id))return null;const also=ALSO_OPENS.get(gate);if(also&&methodWorking(g,team,also))return null;const d=methodDef(id)!,m=methodRecord(g,team,id);
  if(id==='metal.forgeHearth'&&m?.stage==='lapsed')return null;
  return m?.stage==='lapsed'?`${d.name} was lost here; it must be relearned by practice and a new trial`:`Nobody here can do ${d.name.toLowerCase()} yet: it must be learned and proven by a trial`;
 }
@@ -38,7 +39,7 @@ export function methodTune(g:Game,team:number,recipe:string,param:'fuel'|'yield'
  * Methods of an era that work here, for read models. What an age asks for is in ages.ts.
  */
 export function eraMethodsProgress(g:Game,team:number,era:number){
- const defs=METHOD_DEFS.filter(d=>d.eraHint===era&&d.parents.length>0&&methodInWorld(g,d.id));
+ const defs=METHOD_DEFS.filter(d=>d.eraHint===era&&!d.anyAge&&d.parents.length>0&&methodInWorld(g,d.id));
  return{working:defs.filter(d=>methodWorking(g,team,d.id)).length,required:Math.min(2,defs.length),total:defs.length};
 }
 /** Would the old rules already have opened this method for the society (age at or above eraHint and its evidence met)? */

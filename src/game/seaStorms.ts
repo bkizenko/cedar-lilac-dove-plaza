@@ -1,4 +1,4 @@
-import {harbourLight} from './ages/serving';
+import {harbourLight,serviceOn} from './ages/serving';
 import type {Game} from './sim';
 import type {GameState} from './types';
 import {boatClass} from './boatClasses';
@@ -39,7 +39,7 @@ export function tickSeaStorms(g:Game,dt:number){
  for(const storm of g.state.seaStorms.storms){if(storm.ended)continue;if(g.state.time>=storm.until){storm.ended=true;continue;}
   for(const b of g.state.boats||[]){if(b.hp<=0||dist(b,storm)>storm.radius||!deepWater(g,b.x,b.z))continue;
    let e=storm.exposures.find(x=>x.boatId===b.id);if(!e){e={boatId:b.id,team:b.team,seconds:0,damage:0};storm.exposures.push(e);}
-   const max=boatClass(b).maxHp,dmg=Math.min(b.hp,max*R.damagePerSecond*storm.intensity*harbourLight(g,b)*dt*(g.state.forces!==undefined?stormLoadFactor(vesselLoad(b,g.state.units.filter(p=>p.hp>0&&p.team===b.team&&p.boat?.id===b.id&&p.boat.phase==='aboard')).fraction):1));b.hp-=dmg;e.seconds+=dt;e.damage+=dmg;if(b.hp<=1e-9){b.hp=0;e.lost=true;}}}
+   const max=boatClass(b).maxHp,dmg=Math.min(b.hp,max*R.damagePerSecond*storm.intensity*harbourLight(g,b)*(serviceOn(g,b.team,'watchSky')?.4:1)*dt*(g.state.forces!==undefined?stormLoadFactor(vesselLoad(b,g.state.units.filter(p=>p.hp>0&&p.team===b.team&&p.boat?.id===b.id&&p.boat.phase==='aboard')).fraction):1));b.hp-=dmg;e.seconds+=dt;e.damage+=dmg;if(b.hp<=1e-9){b.hp=0;e.lost=true;}}}
 }
 export function validSeaStormState(s:GameState){const t=s.seaStorms;if(t===undefined)return true;const fin=(n:unknown,max=1e9)=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=max;
  if(!t||t.version!==1||!fin(t.nextCheckAt)||!Number.isInteger(t.index)||t.index<0||!Array.isArray(t.storms)||t.storms.length>SEA_STORM_RULES.maximumRecords)return false;

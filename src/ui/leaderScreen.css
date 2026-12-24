@@ -27,7 +27,7 @@
  background:linear-gradient(180deg,rgba(33,25,16,.92),rgba(23,17,12,.95));border:1px solid var(--hw-line-strong,rgba(246,226,184,.38));box-shadow:var(--hw-shadow,0 10px 26px rgba(0,0,0,.45));align-self:center;max-height:calc(100dvh - 4rem);overflow:auto}
 .ls-talk{display:flex;flex-direction:column;gap:var(--hw-s3,12px)}
 .ls-replies{display:block}
-.ls-dismiss{display:inline-flex;align-items:center;justify-content:center;flex:none;margin-left:auto;align-self:flex-start;min-width:38px;min-height:38px;padding:0 10px;border-radius:var(--hw-r-s,10px);border:1px solid var(--hw-line,rgba(246,226,184,.2));background:rgba(255,236,190,.07);color:inherit;font:inherit;font-size:20px;line-height:1;cursor:pointer}
+.ls-dismiss{display:inline-flex;align-items:center;justify-content:center;flex:none;margin-left:auto;align-self:flex-start;min-width:38px;min-height:38px;padding:0 10px;border-radius:var(--hw-r-s,10px);border:1px solid var(--hw-line,rgba(246,226,184,.2));background:rgba(var(--hw-tint,255,236,190),.07);color:inherit;font:inherit;font-size:20px;line-height:1;cursor:pointer}
 .ls-dismiss:focus-visible{outline:3px solid var(--hw-gold-2,#f6d58c);outline-offset:2px}
 .ls-head{display:flex;align-items:center;gap:var(--hw-s3,12px)}
 .ls-head h2{margin:0;font:650 var(--hw-fs-xl,30px)/1.05 var(--font-display,Georgia,serif);color:var(--hw-gold-2,#f6d58c)}
@@ -35,8 +35,8 @@
 .ls-line{margin:0;padding:8px 0 8px 16px;border-left:3px solid var(--hw-gold,#e3ad4f);min-height:72px}
 .ls-line p{margin:0;font:italic 500 var(--hw-fs-l,22px)/1.38 var(--font-display,Georgia,serif);animation:ls-say .45s var(--hw-ease,ease) both}
 .ls-opts{list-style:none;margin:0;padding:0;display:grid;gap:var(--hw-s2,8px)}
-.ls-opt{display:flex;flex-direction:column;align-items:flex-start;width:100%;min-height:var(--hw-hit,48px);padding:8px 14px;border-radius:var(--hw-r-m,16px);border:1px solid var(--hw-line,rgba(246,226,184,.2));background:rgba(255,236,190,.07);color:inherit;font:inherit;text-align:left;cursor:pointer;transition:background-color .15s,transform .15s var(--hw-ease,ease)}
-.ls-opt:hover:not(:disabled),.ls-opt:focus-visible{background:rgba(255,236,190,.16);transform:translateX(3px)}
+.ls-opt{display:flex;flex-direction:column;align-items:flex-start;width:100%;min-height:var(--hw-hit,48px);padding:8px 14px;border-radius:var(--hw-r-m,16px);border:1px solid var(--hw-line,rgba(246,226,184,.2));background:rgba(var(--hw-tint,255,236,190),.07);color:inherit;font:inherit;text-align:left;cursor:pointer;transition:background-color .15s,transform .15s var(--hw-ease,ease)}
+.ls-opt:hover:not(:disabled),.ls-opt:focus-visible{background:rgba(var(--hw-tint,255,236,190),.16);transform:translateX(3px)}
 .ls-opt:focus-visible,.ls-back:focus-visible,.ls-close:focus-visible{outline:3px solid var(--hw-gold-2,#f6d58c);outline-offset:2px}
 .ls-opt:disabled{opacity:.5;cursor:default}
 .ls-opt b{font-size:var(--hw-fs-m,18px);font-weight:650}
@@ -45,7 +45,7 @@
 .ls-opt[data-tone=hostile]{border-left:4px solid var(--hw-bad,#f4a287)}
 .ls-opt[data-tone=firm]{border-left:4px solid var(--hw-warn,#f2c76b)}
 .ls-sub{display:grid;gap:var(--hw-s2,8px)}
-.ls-back,.ls-close{display:inline-flex;align-items:center;gap:4px;justify-self:start;min-height:44px;padding:0 12px;border-radius:var(--hw-r-s,10px);border:1px solid var(--hw-line,rgba(246,226,184,.2));background:rgba(255,236,190,.07);color:inherit;font:inherit;cursor:pointer}
+.ls-back,.ls-close{display:inline-flex;align-items:center;gap:4px;justify-self:start;min-height:44px;padding:0 12px;border-radius:var(--hw-r-s,10px);border:1px solid var(--hw-line,rgba(246,226,184,.2));background:rgba(var(--hw-tint,255,236,190),.07);color:inherit;font:inherit;cursor:pointer}
 .ls-quiet{color:var(--hw-dim,#dccfae);font-size:var(--hw-fs-s,14px);list-style:none}
 .ls-legacy button{min-height:40px}
 .ls-overlay{position:fixed;inset:0;z-index:60;pointer-events:auto;display:grid;place-items:center;padding:1rem;background:rgba(6,5,4,.62)}
@@ -101,7 +101,7 @@
 :root .encounter-docked .ls-line[data-clamp="2"]>div{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 :root .encounter-docked .ls-line[data-clamp="2"]>div p{display:inline}
 .ls-more{display:none}
-:root .encounter-docked .ls-more{display:inline-flex;align-items:center;flex:none;min-height:32px;padding:0 10px;border-radius:var(--hw-r-s,10px);border:1px solid var(--hw-line,rgba(246,226,184,.2));background:rgba(255,236,190,.07);color:inherit;font:inherit;font-size:var(--hw-fs-s,14px);cursor:pointer}
+:root .encounter-docked .ls-more{display:inline-flex;align-items:center;flex:none;min-height:32px;padding:0 10px;border-radius:var(--hw-r-s,10px);border:1px solid var(--hw-line,rgba(246,226,184,.2));background:rgba(var(--hw-tint,255,236,190),.07);color:inherit;font:inherit;font-size:var(--hw-fs-s,14px);cursor:pointer}
 :root .encounter-docked .ls-more:focus-visible{outline:3px solid var(--hw-gold-2,#f6d58c);outline-offset:2px}
 /* replies: pills that wrap (usually two rows at 380 px), pinned under the speech; the hint line stays in the tooltip while a reply is enabled */
 :root .encounter-docked .ls-opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px;flex:none}
