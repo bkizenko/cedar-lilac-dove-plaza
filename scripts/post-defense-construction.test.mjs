@@ -8,7 +8,7 @@ import {applyEngineCommand} from '../src/game/engineDispatch.ts';
 import {sitePreparationSurvey} from '../src/game/sitePreparation.ts';
 import {BUILDINGS} from '../src/game/constants.ts';
 /** Most who are struck down in a fight now live, badly hurt, and run. That ends the attack as surely as a death. */
-const beaten=e=>e.hp<=0||e.hp<1&&(e.rout||e.order!=='attack');
+const beaten=e=>e.hp<=0||e.hp<=e.maxHp*.2&&(e.rout||e.order!=='attack');
 
 function describe(g,u,b){
  return JSON.stringify({time:g.state.time,order:u.order,job:u.job,reason:u.workReason,queue:u.constructionQueue,

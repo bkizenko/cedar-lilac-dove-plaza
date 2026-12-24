@@ -85,7 +85,7 @@ export function formationModifier(a:CombatFacts,d:CombatFacts,mounted:boolean,st
  const moraleOf=(f:CombatFacts)=>R.moraleLow+(R.moraleHigh-R.moraleLow)*Math.max(0,Math.min(1,f.morale));
  if(a.formation)add(moraleOf(a),a.morale<.25?'Wavering morale':'Morale');
  // Ranks protect the front of a group, not its back, and not men who have broken.
- if(d.formation&&!d.routed&&strike.side!=='rear'&&!strike.flank){
+ if(d.formation&&!d.routed&&strike.side!=='rear'&&!(strike.flank&&!a.ranged)){
   const p=FORMATION_PROFILES[d.formation],held=a.ranged?p.takenRanged:mounted?p.takenMounted:p.takenMelee,
    // A wedge driven at a run goes between the shields.
    base=!a.ranged&&a.formation==='wedge'&&a.advancing?1+(held-1)*(1-a.cohesion):held;

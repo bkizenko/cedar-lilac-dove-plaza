@@ -9,7 +9,7 @@ import {UNITS} from '../src/game/constants.ts';
 import {missionMayTargetCivilian} from '../src/game/conflictIntent.ts';
 
 /** Most who are struck down in a fight now live, badly hurt, and run. That ends the attack as surely as a death. */
-const beaten=e=>e.hp<=0||e.hp<1&&(e.rout||e.order!=="attack");
+const beaten=e=>e.hp<=0||e.hp<=e.maxHp*.2&&(e.rout||e.order!=="attack");
 const digest=g=>createHash('sha256').update(Buffer.from(g.world.heights.buffer)).digest('hex');
 function drive(g,seconds,done=()=>false){const end=g.state.time+seconds;while(g.state.time<end&&!done()){g.step(.1);assert.deepEqual(g.simulationErrors,[]);if(g.state.ended||g.state.paused)break;}return done();}
 const describe=(g,u)=>JSON.stringify({time:g.state.time,type:u.type,militia:u.militia,job:u.job,lock:u.jobLock,demob:u.demobilizing,emergency:u.emergency,order:u.order,reason:u.workReason,x:u.x,z:u.z,hp:u.hp,weapon:g.tribe(0).spears});

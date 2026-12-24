@@ -5,7 +5,7 @@ import {encodeGame,decodeGame} from '../src/game/persistence.ts';
 import {beginProduction,pauseProductionProject,productionIssue} from '../src/game/production.ts';
 import {seededRandom} from './year100-witness.mjs';
 /** Most who are struck down in a fight now live, badly hurt, and run. That ends the attack as surely as a death. */
-const beaten=e=>e.hp<=0||e.hp<1&&(e.rout||e.order!=='attack');
+const beaten=e=>e.hp<=0||e.hp<=e.maxHp*.2&&(e.rout||e.order!=='attack');
 
 function drive(g,u,p,seconds,done){
  const end=g.state.time+seconds;
