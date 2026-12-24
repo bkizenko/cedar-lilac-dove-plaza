@@ -1,0 +1,168 @@
+typecheck	ok
+future-information.test.mjs	FAILED
+future-information.test.mjs	not ok 9 - a rival: a lie outruns the truth, sours the listener, and comes home to its teller
+future-information.test.mjs	  ---
+future-information.test.mjs	  duration_ms: 513.939571
+future-information.test.mjs	  type: 'test'
+future-information.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/future-information.test.mjs:35:1'
+future-information.test.mjs	  failureType: 'testCodeFailure'
+future-information.test.mjs	  error: |-
+future-information.test.mjs	    The expression evaluated to a falsy value:
+future-information.test.mjs	    
+future-information.test.mjs	      assert.ok(societyRelation(g,2,team).trust<trust)
+future-information.test.mjs	    
+future-information.test.mjs	  code: 'ERR_ASSERTION'
+future-information.test.mjs	  name: 'AssertionError'
+future-information.test.mjs	  expected: true
+future-information.test.mjs	  actual: false
+future-ladder.test.mjs	ok	# pass 6
+future-atomic.test.mjs	FAILED
+future-atomic.test.mjs	not ok 10 - a rival: one rocket ends a town; those who are left can answer, and everybody remembers who fired
+future-atomic.test.mjs	  ---
+future-atomic.test.mjs	  duration_ms: 9093.67913
+future-atomic.test.mjs	  type: 'test'
+future-atomic.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/future-atomic.test.mjs:34:1'
+future-atomic.test.mjs	  failureType: 'testCodeFailure'
+future-atomic.test.mjs	  error: '12 to 10'
+future-atomic.test.mjs	  code: 'ERR_ASSERTION'
+future-atomic.test.mjs	  name: 'AssertionError'
+future-atomic.test.mjs	  expected: true
+future-atomic.test.mjs	  actual: false
+future-atomic.test.mjs	  operator: '=='
+future-atomic.test.mjs	  stack: |-
+future-atomic.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/future-atomic.test.mjs:37:9)
+future-atomic.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+future-electric.test.mjs	FAILED
+future-electric.test.mjs	not ok 8 - a rival: pumps, sewers, radio and cold store live on one wire, and stop with it
+future-electric.test.mjs	  ---
+future-electric.test.mjs	  duration_ms: 2485.407522
+future-electric.test.mjs	  type: 'test'
+future-electric.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/future-electric.test.mjs:25:1'
+future-electric.test.mjs	  failureType: 'testCodeFailure'
+future-electric.test.mjs	  error: 'cleanSewage: All workplace slots contain paid work; resume or finish those batches first'
+future-electric.test.mjs	  code: 'ERR_ASSERTION'
+future-electric.test.mjs	  name: 'AssertionError'
+future-electric.test.mjs	  operator: 'fail'
+future-electric.test.mjs	  stack: |-
+future-electric.test.mjs	    begin (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/helpers/eras.mjs:15:248)
+future-electric.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/helpers/eras.mjs:17:19
+future-electric.test.mjs	    run (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/helpers/age-buildings.mjs:29:93)
+future-electric.test.mjs	    work (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/helpers/eras.mjs:17:2)
+future-electric.test.mjs	--
+future-electric.test.mjs	not ok 10 - a rival: a well empties its seep; fuel from it, or dearly from coal
+future-electric.test.mjs	  ---
+future-electric.test.mjs	  duration_ms: 10345.69493
+future-electric.test.mjs	  type: 'test'
+future-electric.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/future-electric.test.mjs:39:1'
+future-electric.test.mjs	  failureType: 'testCodeFailure'
+future-electric.test.mjs	  error: |-
+future-electric.test.mjs	    The expression evaluated to a falsy value:
+future-electric.test.mjs	    
+future-electric.test.mjs	      assert.ok(t.items.motorFuel>=9&&t.items.coal<=coal-14)
+future-electric.test.mjs	    
+future-electric.test.mjs	  code: 'ERR_ASSERTION'
+future-electric.test.mjs	  name: 'AssertionError'
+future-electric.test.mjs	  expected: true
+future-electric.test.mjs	  actual: false
+future-electric.test.mjs	--
+future-electric.test.mjs	not ok 17 - a rival with the need builds and works these places itself, and sends its planes at an enemy
+future-electric.test.mjs	  ---
+future-electric.test.mjs	  duration_ms: 9597.717022
+future-electric.test.mjs	  type: 'test'
+future-electric.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/future-electric.test.mjs:85:1'
+future-electric.test.mjs	  failureType: 'testCodeFailure'
+future-electric.test.mjs	  error: 'finished in time'
+future-electric.test.mjs	  code: 'ERR_ASSERTION'
+future-electric.test.mjs	  name: 'AssertionError'
+future-electric.test.mjs	  expected: true
+future-electric.test.mjs	  actual: false
+future-electric.test.mjs	  operator: '=='
+future-electric.test.mjs	  stack: |-
+future-electric.test.mjs	    run (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/helpers/age-buildings.mjs:29:252)
+future-electric.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/future-electric.test.mjs:89:24)
+elec1-parity.test.mjs	ok	# pass 4
+future-solar.test.mjs	ok	# pass 8
+advancement.test.mjs	ok	# pass 5
+production-catalog.test.mjs	FAILED
+production-catalog.test.mjs	not ok 3 - twelve workplaces have distinct nonempty bounded geometry without fake ingredient meshes or permanent fire
+production-catalog.test.mjs	  ---
+production-catalog.test.mjs	  duration_ms: 77.653762
+production-catalog.test.mjs	  type: 'test'
+production-catalog.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/production-catalog.test.mjs:18:1'
+production-catalog.test.mjs	  failureType: 'testCodeFailure'
+production-catalog.test.mjs	  error: |-
+production-catalog.test.mjs	    Expected values to be strictly deep-equal:
+production-catalog.test.mjs	    + actual - expected
+production-catalog.test.mjs	    
+production-catalog.test.mjs	      [
+production-catalog.test.mjs	        'butcher',
+production-catalog.test.mjs	        'dryrack',
+production-catalog.test.mjs	        'fibreWorkshop',
+production-catalog.test.mjs	        'grindingStone',
+production-catalog.test.mjs	--
+production-catalog.test.mjs	not ok 4 - catalogue uses authoritative recipe costs and actual workplace/input blockers without paying a batch
+production-catalog.test.mjs	  ---
+production-catalog.test.mjs	  duration_ms: 3592.875055
+production-catalog.test.mjs	  type: 'test'
+production-catalog.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/production-catalog.test.mjs:23:1'
+production-catalog.test.mjs	  failureType: 'testCodeFailure'
+production-catalog.test.mjs	  error: |-
+production-catalog.test.mjs	    The input did not match the regular expression /1 logs/. Input:
+production-catalog.test.mjs	    
+production-catalog.test.mjs	    '4 raw meat · 1 fuel'
+production-catalog.test.mjs	    
+production-catalog.test.mjs	  code: 'ERR_ASSERTION'
+production-catalog.test.mjs	  name: 'AssertionError'
+production-catalog.test.mjs	  expected:
+production-catalog.test.mjs	  actual: '4 raw meat · 1 fuel'
+eras-writing.test.mjs	ok	# pass 14
+test-lab-age.test.mjs	FAILED
+test-lab-age.test.mjs	not ok 3 - the panel routes the select through testSetAge
+test-lab-age.test.mjs	  ---
+test-lab-age.test.mjs	  duration_ms: 2.931283
+test-lab-age.test.mjs	  type: 'test'
+test-lab-age.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/test-lab-age.test.mjs:21:1'
+test-lab-age.test.mjs	  failureType: 'testCodeFailure'
+test-lab-age.test.mjs	  error: |-
+test-lab-age.test.mjs	    The input did not match the regular expression /testSetAge\(g,Number\(e\.target\.value\)\)/. Input:
+test-lab-age.test.mjs	    
+test-lab-age.test.mjs	    "import {strengths,type Strength} from '../game/civs/landing';\n" +
+test-lab-age.test.mjs	      "import{commandExecutionDiagnostics}from'../game/commandExecution';\n" +
+test-lab-age.test.mjs	      "import {useEscapeClose} from './hearth/escapeStack';\n" +
+test-lab-age.test.mjs	      "import {useLifecycleAction} from './useLifecycleAction';\n" +
+test-lab-age.test.mjs	      "import {hasTestLabSave} from '../game/save';\n" +
+test-lab-age.test.mjs	      "import {VillageSaveButton} from './VillageSaveButton';\n" +
+default-on.test.mjs	ok	# pass 3
+ladder-f-electric.test.mjs	FAILED
+ladder-f-electric.test.mjs	not ok 2 - default and ladder E worlds: no ladder F, ceilings stay 5 and 6, digests bit-identical, nothing electric offered
+ladder-f-electric.test.mjs	  ---
+ladder-f-electric.test.mjs	  duration_ms: 3636.657345
+ladder-f-electric.test.mjs	  type: 'test'
+ladder-f-electric.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/ladder-f-electric.test.mjs:37:1'
+ladder-f-electric.test.mjs	  failureType: 'testCodeFailure'
+ladder-f-electric.test.mjs	  error: |-
+ladder-f-electric.test.mjs	    default world bit-identical to origin/main
+ladder-f-electric.test.mjs	    + actual - expected
+ladder-f-electric.test.mjs	    
+ladder-f-electric.test.mjs	    + '3b99c1544049c5fb'
+ladder-f-electric.test.mjs	    - '52c22768b64a9302'
+ladder-f-electric.test.mjs	    
+ladder-f-electric.test.mjs	  code: 'ERR_ASSERTION'
+ladder-f-electric.test.mjs	  name: 'AssertionError'
+eras-iron.test.mjs	ok	# pass 11
+methods-core.test.mjs	FAILED
+methods-core.test.mjs	not ok 1 - method table: no cycles, every legacy age gate mapped, eraHint equals the old minimum age
+methods-core.test.mjs	  ---
+methods-core.test.mjs	  duration_ms: 5.844915
+methods-core.test.mjs	  type: 'test'
+methods-core.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/methods-core.test.mjs:22:1'
+methods-core.test.mjs	  failureType: 'testCodeFailure'
+methods-core.test.mjs	  error: 'gate building:aqueduct has a method'
+methods-core.test.mjs	  code: 'ERR_ASSERTION'
+methods-core.test.mjs	  name: 'AssertionError'
+methods-core.test.mjs	  expected: true
+methods-core.test.mjs	  operator: '=='
+methods-core.test.mjs	  stack: |-
+methods-core.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/methods-core.test.mjs:31:68)
+methods-core.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+methods-core.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
