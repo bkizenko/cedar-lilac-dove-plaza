@@ -71,7 +71,7 @@ import {bridgeQuote,planTeamBridge,settleDrawnBridge} from './bridgeSpans';
 import {footingSkip,setFootingSkip} from './forces/foundations';
 import { calendar } from "./settlement";
 import { cultivationIssue } from "./cultivation";
-import { encodeGame, decodeGame,gameSnapshot,validateGameSave,validateGameSnapshotForWriteRepairing } from "./persistence";
+import { encodeGame, openGame,checkOpenable,gameSnapshot,validateGameSave,validateGameSnapshotForWriteRepairing } from "./persistence";
 import { KeyboardCommands } from "./keyboard";
 import { saveStorage } from "./saveStore";
 import {isolatedProfile} from './saveStore';
@@ -149,7 +149,7 @@ export class Engine {
   private createLifecycleWorker(){const host=new SimulationWorkerHost({onPresentation:()=>{if(this.workerHost===host)this.pushHud();},onFault:error=>console.error(error)});return host;}
   private async prepareVillage(snapshot:unknown,worker:boolean,testMode=false,revealMap=false):Promise<PreparedVillage>{
     if(worker){const host=this.createLifecycleWorker();try{await host.initialize(snapshot,{started:true,awaitingStart:false,testMode,revealMap});host.projection.setDisplaySettings(this.game.quality,this.fps);return{game:host.game,host};}catch(error){host.dispose();throw error;}}
-    const game=decodeGame(snapshot);game.testMode=testMode;game.revealMap=testMode&&revealMap;game.state.paused=testMode;if(testMode)game.updateVision();return{game,host:null};
+    const game=openGame(snapshot);game.testMode=testMode;game.revealMap=testMode&&revealMap;game.state.paused=testMode;if(testMode)game.updateVision();return{game,host:null};
   }
   private installVillage(next:PreparedVillage,retainPrevious=false){
     const previous={game:this.game,host:this.workerHost??null},quality=this.game.quality,muted=this.game.muted;
@@ -349,7 +349,7 @@ export class Engine {
     const t=this.beginLifecycle();let next:PreparedVillage|undefined;
     try{
       const raw=saveStorage.getItem(labSaveKey());if(!raw)throw new Error('No saved Test Lab run');
-      const snapshot=parseStoredSave(raw);validateGameSave(snapshot);
+      const snapshot=parseStoredSave(raw);checkOpenable(snapshot);
       const saved=snapshot as {state:{seed:number;time:number};testLabRevealMap?:boolean};
       if(expected&&(saved.state.seed!==expected.seed||saved.state.time!==expected.time))throw new Error('The saved Test Lab run does not match the update checkpoint');
       await this.pauseLifecycleOwner(t);
@@ -365,7 +365,7 @@ export class Engine {
   }
   async loadTestSession(automatic=false):Promise<string>{
     if(!this.originalGame||!this.game.testMode)return 'Open the Test Lab first.';const t=this.beginLifecycle();let next:PreparedVillage|undefined;
-    try{const raw=saveStorage.getItem(labSaveKey(automatic));if(!raw)throw new Error('There is no saved Test Lab run');const snapshot=parseStoredSave(raw);validateGameSave(snapshot);const reveal=(snapshot as {testLabRevealMap?:boolean}).testLabRevealMap===true;
+    try{const raw=saveStorage.getItem(labSaveKey(automatic));if(!raw)throw new Error('There is no saved Test Lab run');const snapshot=parseStoredSave(raw);checkOpenable(snapshot);const reveal=(snapshot as {testLabRevealMap?:boolean}).testLabRevealMap===true;
       await this.pauseLifecycleOwner(t);next=await this.prepareVillage(snapshot,!!t.host,true,reveal);if(!this.currentLifecycle(t)){next.host?.dispose();return 'Test Lab load cancelled: village changed';}
       await this.installVillageAsync(next,false,()=>this.currentLifecycle(t));this.lastLifecycle={operation:'load-lab',mode:next.host?'worker':'main'};this.pushHud();return 'Test Lab run loaded.';
     }catch(error){return error instanceof Error?error.message:'Could not load the Test Lab run.';}finally{this.finishLifecycle(t);}
@@ -917,7 +917,7 @@ export class Engine {
     if(this.originalGame){const message='Leave test mode before importing a village';this.presentationNotice(message,4);return{applied:false,saved:false,message};}
     const t=this.beginLifecycle();let next:PreparedVillage|undefined,applied=false;loadProgress.start('save');this.sceneBuilding=true;
     try{
-      loadProgress.reach('save');const text=await file.text();if(!this.currentLifecycle(t))return cancelled();const raw=JSON.parse(text);validateGameSave(raw);
+      loadProgress.reach('save');const text=await file.text();if(!this.currentLifecycle(t))return cancelled();const raw=JSON.parse(text);checkOpenable(raw);
       next=await this.prepareVillage(raw,!!t.host);if(!this.currentLifecycle(t)){next.host?.dispose();return cancelled();}
       await this.pauseLifecycleOwner(t);
       if(t.game!==this.titlePreview&&t.game.started&&!t.game.awaitingStart){const protectedCopy=await this.checkpointService.save('protected',true);if(!this.currentLifecycle(t))return cancelled();if(protectedCopy.status!=='committed'||!protectedCopy.checkpoint)throw new Error('Could not protect your current village. Download it before importing another save.');await archiveWorld(protectedCopy.checkpoint.serialized,'campaign');if(!this.currentLifecycle(t))return cancelled();}
