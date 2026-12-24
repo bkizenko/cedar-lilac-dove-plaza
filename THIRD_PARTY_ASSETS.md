@@ -1,6 +1,26 @@
-# Hearthwild original score (2026-12-21)
+# Hearthwild original score and fighting sounds (updated 2026-12-24)
 
-26 original compositions by Claude in `public/audio/score/`, with CC0 VCSL and VSCO 2 CE instrument recordings. Source: `tools/score/`. Previous recordings are retained as fallback assets, not used by the new playlist.
+Original compositions by Claude in `public/audio/score/`, played with the CC0 instrument recordings below. Source: `tools/score/` (`pieces3.py` and `room.py` for pieces made or remade on December 24, `pieces.py` and `pieces2.py` for the earlier ones). Pieces taken out of the game are kept in `docs/archive/score/` as small copies, in full in git.
+Fighting sounds are `public/audio/sfx/fight.ogg` and `fight.mp3`, work and water `world.ogg` and `world.mp3` (each pair holds the same sounds; the mp3 is for browsers that cannot read the first), built by `tools/sfx/build.py` from the recordings below: cut, pitch-shifted by a few semitones, filtered and laid over each other.
+
+All of these are CC0 1.0 (public domain dedication): free for commercial use, no credit required. Credit is given here with thanks.
+
+| Recordings | By | Source | Used for |
+|---|---|---|---|
+| Versilian Community Sample Library | Versilian Studios and contributors | https://github.com/sgossner/VCSL | score; frame drum, claves and woodblock in fighting sounds; ocean drum for the surf |
+| VSCO 2 Community Edition | Versilian Studios, Sam Gossner, Simon Dalzell and others | https://github.com/sgossner/VSCO-2-CE | score; French horn in the war horn |
+| Karoryfer x bigcat cello | Karoryfer Samples, bigcat instruments; cello Kamila Borowiak | https://github.com/sfzinstruments/karoryfer-bigcat.cello | score |
+| Horse Pulse (bass tagelharpa) | Karoryfer Samples; instrument by Bragi's Workshop | https://github.com/sfzinstruments/Karoryfer.HorsePulse | score; bowstring |
+| Cithara Barbarica (ten-string lyre) | Karoryfer Samples | https://github.com/sfzinstruments/cithara-barbarica | score |
+| Double bass | D. Smolken | https://github.com/sfzinstruments/dsmolken.double-bass | score |
+| War Tuba | Karoryfer Samples | https://github.com/sfzinstruments/karoryfer.war-tuba | war horn |
+| Gogodze Phu Vol I (bobobo drums of Ghana) | Karoryfer Samples | https://github.com/sfzinstruments/karoryfer.gogodze-phu-vol-i | score |
+| Body percussion | sfzinstruments | https://github.com/sfzinstruments/body_percussion | score; blows, falls, feet |
+| 272 Merry Orks (voices) | Karoryfer Samples | https://github.com/sfzinstruments/karoryfer.272-merry-orks | shouts, roaring raiders |
+| Medieval Sound Effects, Weapon Textures and Weapon Impacts | Ben Jaszczak and Brian Nelson, Still North Media | https://opengameart.org/content/medieval-sound-effects-weapon-textures via https://github.com/blkpanfa/sidekick-sounds | swings, blades, arrows in flight |
+| Impact Sounds, RPG Audio | Kenney | https://kenney.nl via https://github.com/Boyquotes/kenney-impact-sounds-for-godot and kenney-rpg-audio-for-godot | blows, feet, leather, cloth |
+| 100 CC0 wood and metal SFX, 75 CC0 breaking, falling and hit SFX, 25 CC0 mud SFX, 80 CC0 creature SFX 1 and 2, 40 CC0 water, splash and slime SFX, 100 CC0 SFX 2, 30 CC0 SFX loops | rubberduck (OpenGameArt) | https://opengameart.org/users/rubberduck via the CC0 collection https://github.com/Robj1925/free-sfx-library | wood, metal, stone, people hurt, water, oars |
+| Japanese Pull Saw | Ben Burnes | via https://github.com/Robj1925/free-sfx-library | saw |
 
 # Third-party assets
 

@@ -5971,7 +5971,7 @@ export class Game {
         const tr = this.tribe(target.team);
         if (tr) this.banner(tr.leader + " of " + tr.name + " has fallen", 2.4);
       }
-      if (target.kind !== "unit" && (target.team === 0 || attackerTeam === 0)) this.onSfx("death");
+      if (target.kind !== "unit" && (target.team === 0 || attackerTeam === 0)) this.onSfx('fight:hit',{x:target.x,z:target.z},{weapon:'club',target:'wood',heavy:true});
     }
   }
 

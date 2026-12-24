@@ -46,9 +46,9 @@ test('calm winters use harp while developed summers gain acoustic folk',async()=
  const {peacefulMusic}=await import('../src/game/music.ts');assert.equal(peacefulMusic(0,'Winter'),'harp');assert.equal(peacefulMusic(0,'Summer'),'village');assert.equal(peacefulMusic(2,'Summer'),'folk');
 });
 test('default calm soundtrack still changes for actual attack and defense, then returns to seasonal peace',()=>{
- const audio=new GameAudio(),stages=[];audio.score={calm:true,update:stage=>stages.push(stage)};
+ const audio=new GameAudio(),stages=[];audio.score={calm:true,update:world=>stages.push(world.mood)};
  audio.setMood('peace',0,5,.2,false,'Spring');audio.setMood('pillage',0,5,.2,false,'Spring');audio.setMood('raid',0,5,.2,false,'Spring');audio.setMood('peace',0,5,.2,false,'Spring');
- assert.notEqual(stages[0],'battle');assert.equal(stages[1],'battle');assert.equal(stages[2],'battle');assert.equal(stages[3],stages[0]);
+ assert.deepEqual(stages,['peace','pillage','raid','peace']);
 });
 test('Skip changes the actual recording and manual choice survives unchanged world mood',()=>{const f=fixture();try{f.score.unlock();f.score.update('village',6,true);f.score.skip();assert.equal(f.score.stage,'harp');assert.equal(f.tracks[0].paused,true);assert.equal(f.tracks[5].paused,false);f.score.update('village',60,true);assert.equal(f.score.stage,'harp');f.score.update('battle',.2,false);assert.equal(f.score.stage,'battle');assert.equal(f.tracks[2].paused,false);}finally{f.restore();}});
 test('Skip respects mute, background visibility and calm playlist',()=>{const f=fixture();try{f.score.unlock();f.score.setMuted(true);f.score.skip();assert.equal(f.score.stage,'harp');assert.ok(f.tracks.every(t=>t.paused&&t.volume===0));f.score.setMuted(false);globalThis.document.hidden=true;f.events.get('visibilitychange')();f.score.skip();assert.equal(f.score.stage,'folk');assert.ok(f.tracks.every(t=>t.paused));globalThis.document.hidden=false;f.events.get('visibilitychange')();assert.equal(f.tracks[3].paused,false);for(let i=0;i<10;i++){f.score.skip();assert.ok(['village','harp','folk'].includes(f.score.stage));}}finally{f.restore();}});
