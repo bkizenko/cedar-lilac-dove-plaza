@@ -1,0 +1,139 @@
+TAP version 13
+# 120 routes: A* 195.8 ms, flow field 56.1 ms (build 36.6 ms)
+# 1 destination(s): A* 8849 ms, 75/120 arrived (mean 57.2 m); flow 5796 ms, 76/120 arrived (mean 70.5 m), {"built":12,"hits":601,"misses":196,"evicted":0,"buildMs":291.1565010000013,"reused":0}
+# 3 destination(s): A* 9103 ms, 61/120 arrived (mean 69.8 m); flow 6091 ms, 61/120 arrived (mean 90.0 m), {"built":31,"hits":646,"misses":316,"evicted":0,"buildMs":597.293995,"reused":0}
+# (node:29856) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: flow-field paths are legal and exactly as short as A* for many starts to one busy goal
+ok 1 - flow-field paths are legal and exactly as short as A* for many starts to one busy goal
+  ---
+  duration_ms: 3652.741041
+  type: 'test'
+  ...
+# Subtest: fields are discarded on a navigation revision change and keyed by grid object
+ok 2 - fields are discarded on a navigation revision change and keyed by grid object
+  ---
+  duration_ms: 2675.138916
+  type: 'test'
+  ...
+# Subtest: a non-walkable start (inside a footprint edge) still gets an equally short route
+ok 3 - a non-walkable start (inside a footprint edge) still gets an equally short route
+  ---
+  duration_ms: 2444.90875
+  type: 'test'
+  ...
+# Subtest: one shared field is much cheaper than per-resident A* for 120 residents
+ok 4 - one shared field is much cheaper than per-resident A* for 120 residents
+  ---
+  duration_ms: 2566.296125
+  type: 'test'
+  ...
+# Subtest: switched off (the default) the field never answers, so routing is historic A*
+ok 5 - switched off (the default) the field never answers, so routing is historic A*
+  ---
+  duration_ms: 2255.067875
+  type: 'test'
+  ...
+# Subtest: native terrain, 120 residents: with the switch on, busy destinations are served by shared fields; arrivals match A* and the simulation is not slower
+ok 6 - native terrain, 120 residents: with the switch on, busy destinations are served by shared fields; arrivals match A* and the simulation is not slower
+  ---
+  duration_ms: 40409.982083
+  type: 'test'
+  ...
+# {"scope":"authored100-resident native terrain; actual Game.step/steer cache use, not p95/FPS qualification","residents":100,"steps":120,"simulationSeconds":3.9999999999999956,"stats":{"built":3,"hits":175,"misses":35,"evicted":0,"buildMs":21.51900100000421,"reused":0},"terrain":"2c0f1a0decbac4527f89199d3bb73ed3d3b362e71a51711fe8931d3cf71d7b1d","wallMilliseconds":9779.809083}
+# (node:29887) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: persisted flow option configures native100 routing and reset/load custody without changing terrain
+ok 7 - persisted flow option configures native100 routing and reset/load custody without changing terrain
+  ---
+  duration_ms: 9781.948958
+  type: 'test'
+  ...
+# (node:29895) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: flowFieldVersion 1 publishes water navigation on the same tick whatever the wall clock does, and the grid is exact
+ok 8 - flowFieldVersion 1 publishes water navigation on the same tick whatever the wall clock does, and the grid is exact
+  ---
+  duration_ms: 29.745167
+  type: 'test'
+  ...
+# Subtest: older worlds keep the wall-clock slice
+ok 9 - older worlds keep the wall-clock slice
+  ---
+  duration_ms: 16.069708
+  type: 'test'
+  ...
+# (node:29897) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: synchronous grid and exact label IDs match frozen algorithm for local water/falls/gates/plans in both modes
+ok 10 - synchronous grid and exact label IDs match frozen algorithm for local water/falls/gates/plans in both modes
+  ---
+  duration_ms: 10.138709
+  type: 'test'
+  ...
+# Subtest: irrelevant revision reuses exact terrain samples and labels while keeping fresh result identity
+ok 11 - irrelevant revision reuses exact terrain samples and labels while keeping fresh result identity
+  ---
+  duration_ms: 2.113542
+  type: 'test'
+  ...
+# Subtest: actual in-place terrain/local-water, water-level, excavation, solid and waterfall changes remain exact
+ok 12 - actual in-place terrain/local-water, water-level, excavation, solid and waterfall changes remain exact
+  ---
+  duration_ms: 62.563
+  type: 'test'
+  ...
+# Subtest: cooperative pending work is shared/bounded, publishes atomically, and both modes equal synchronous output
+ok 13 - cooperative pending work is shared/bounded, publishes atomically, and both modes equal synchronous output
+  ---
+  duration_ms: 44.187792
+  type: 'test'
+  ...
+# Subtest: mid-build physical change cannot publish mixed or stale navigation
+ok 14 - mid-build physical change cannot publish mixed or stale navigation
+  ---
+  duration_ms: 43.419625
+  type: 'test'
+  ...
+# Subtest: reset/load drops old pending work, and explicit synchronous callers never receive pending/stale output
+ok 15 - reset/load drops old pending work, and explicit synchronous callers never receive pending/stale output
+  ---
+  duration_ms: 15.512917
+  type: 'test'
+  ...
+# (node:29898) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a sea-only tide crosses a shoal while weather stays fixed in both modes
+ok 16 - a sea-only tide crosses a shoal while weather stays fixed in both modes
+  ---
+  duration_ms: 66.194
+  type: 'test'
+  ...
+# Subtest: a tide during cooperative preparation discards the previous samples
+ok 17 - a tide during cooperative preparation discards the previous samples
+  ---
+  duration_ms: 29.856833
+  type: 'test'
+  ...
+# Subtest: open sea samples each cell at most once, including across yield boundaries
+ok 18 - open sea samples each cell at most once, including across yield boundaries
+  ---
+  duration_ms: 24.128542
+  type: 'test'
+  ...
+# Subtest: coast cliffs, fractional spacing and inland pools match direct samples
+ok 19 - coast cliffs, fractional spacing and inland pools match direct samples
+  ---
+  duration_ms: 89.109709
+  type: 'test'
+  ...
+1..19
+# tests 19
+# suites 0
+# pass 19
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 72145.719958
+exit 0

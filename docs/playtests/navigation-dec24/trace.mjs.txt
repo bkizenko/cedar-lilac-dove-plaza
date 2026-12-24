@@ -1,0 +1,48 @@
+import {readFileSync} from 'node:fs';
+import {Game} from '../../src/game/sim.ts';
+import {mulberry32} from '../../src/game/rng.ts';
+import {flowFieldStats,setFlowFieldsEnabled} from '../../src/game/flowFields.ts';
+import test from 'node:test';
+const src=readFileSync('scripts/flow-fields.test.mjs','utf8');
+const setup=src.slice(src.indexOf('  const g=new Game()',src.indexOf('function crowd(')),src.indexOf('  const t0=performance.now();for(let s=0;s<120;'));
+function trace(g,units,targets){
+ const sources=new Map();
+ for(const u of units){
+  let order=u.order,lock=u.jobLock;
+  const record=(k)=>{if(sources.has(k))return;sources.set(k,1);console.log('change',g.state.time.toFixed(1),k,u.workReason,new Error().stack.split('\n').slice(3,7).map(x=>x.trim().split(' (')[0].replace(/file:.*\//,'' )).join(' '));};
+  Object.defineProperty(u,'order',{get(){return order},set(v){if(order!==v)record(order+'>'+v);order=v;}});
+  Object.defineProperty(u,'jobLock',{get(){return lock},set(v){if(lock!==v)record('lock'+lock+'>'+v);lock=v;}});
+ }
+ const seen=new Set(),lost=new Set(),reasons={},d=(u,i)=>Math.hypot(u.x-targets[i%targets.length].x,u.z-targets[i%targets.length].z);
+ const rebuild=g.rebuildWalk;
+ g.rebuildWalk=function(){
+  const old=g.walk.slice();rebuild.call(g);
+  console.log('revision',g.state.time.toFixed(1),g.navRevision,g.walk.reduce((n,c,i)=>n+(c!==old[i]),0),new Error().stack.split('\n')[2].trim().split(' (')[0]);
+ };
+ const counts=fn=>units.reduce((o,u,i)=>{const k=fn(u,i);o[k]=(o[k]||0)+1;return o;},{});
+ console.log('targets',targets.map(t=>[t.x,t.z,g.walkable(t.x,t.z)]),'initial revision',g.navRevision);
+ let step=0;
+ for(let s=0;s<120;s+=.2){
+  g.state.paused=false;g.step(.2);
+  units.forEach((u,i)=>{
+   u.hunger=0;u.thirstSeconds=0;u.coldSeconds=0;
+   if(d(u,i)<10)seen.add(i);
+   if(!seen.has(i)&&!lost.has(i)&&(u.order!=='move'||u.tx!==targets[i%targets.length].x||u.tz!==targets[i%targets.length].z)){
+     const k=[u.order,u.workReason].join('/');reasons[k]=(reasons[k]||0)+1;lost.add(i);
+   }
+  });
+  if(step++%50===0||step===600){
+   const {built,hits,misses}=flowFieldStats(g);
+   console.log(JSON.stringify({time:g.state.time,step,seen:seen.size,lost:lost.size,close:units.filter((u,i)=>d(u,i)<10).length,orders:counts(u=>u.order),alive:units.filter(u=>u.hp>0).length,built,hits,misses}));
+  }
+ }
+ console.log('remaining',counts((u,i)=>seen.has(i)?'arrived':lost.has(i)?'diverted':!g.paths.has(u.id)?'none':g.paths.get(u.id).failed?'failed':g.paths.get(u.id).precise?'precise':'routed'));
+ console.log('far',units.flatMap((u,i)=>seen.has(i)||lost.has(i)?[]:[[i,Math.round(u.x),Math.round(u.z),Math.round(d(u,i)),Math.round(u.stuckT),g.paths.get(u.id)?.points.length,g.paths.get(u.id)?.points[0]]]).slice(0,7));
+ console.log('losses',reasons,'other',counts(u=>u.workReason));
+}
+test('diagnose group arrival',()=>{
+ const before=Math.random;
+ try{Math.random=mulberry32(99);
+ new Function("Game","setFlowFieldsEnabled","mulberry32","trace","on","count","goals",setup+'trace(g,units,targets);')(Game,setFlowFieldsEnabled,mulberry32,trace,true,120,process.env.MULTI?[[8,8],[-30,20],[25,-35]]:[[8,8]]);
+ }finally{Math.random=before;}
+});

@@ -7,7 +7,7 @@ export const WATER_NAVIGATION_RULES={sliceMilliseconds:2,sliceCadenceMillisecond
  stepsPerSimulatedSecond:1200,maximumStepsPerCall:48} as const;
 export type WaterNavigation={revision:number;grid:Uint8Array;labels:Int32Array;width:number};
 export type WaterNavigationRequest={status:'pending'}|{status:'ready';navigation:WaterNavigation};
-type Key={world:Game['world'];banks:Game['world']['bankTerrain'];state:Game['state'];walk:Uint8Array;revision:number;size:number;waterY:number;baseWaterY:number;heights:Float32Array;water?:Float32Array;terrainRevision:number;height:Game['height'];waterAt:Game['waterAt'];customTime:number|undefined;bodyRevision:number};
+type Key={world:Game['world'];banks:Game['world']['bankTerrain'];state:Game['state'];walk:Uint8Array;revision:number;size:number;waterY:number;seaTideY:number;baseWaterY:number;heights:Float32Array;water?:Float32Array;terrainRevision:number;height:Game['height'];waterAt:Game['waterAt'];customTime:number|undefined;bodyRevision:number};
 type Base={key:Key;flags:Uint8Array;heightCopy:Float32Array;waterCopy?:Float32Array;waterBodies:string};
 type Snapshot={key:Key;walkCopy:Uint8Array;heightCopy:Float32Array;waterCopy?:Float32Array;waterBodies:string;falls:NonNullable<Game['world']['waterfalls']>;solids:{x:number;z:number;w:number;d:number}[];solidSignature:string};
 type Completed={key:Key;navigation:WaterNavigation;outputCopy:Uint8Array};
@@ -17,13 +17,13 @@ type Runtime={world:Game['world'];state:Game['state'];completed:Map<boolean,Comp
 const runtimes=new WeakMap<Game,Runtime>();
 function runtime(g:Game){let r=runtimes.get(g);if(!r||r.world!==g.world||r.state!==g.state){r={world:g.world,state:g.state,completed:new Map(),pending:new Set(),lastSlice:-Infinity,metrics:{slices:0,maximumSliceMs:0,builds:0,baseReuses:0,labelReuses:0,restarts:0}};runtimes.set(g,r);}return r;}
 function canonical(g:Game){const p=Object.getPrototypeOf(g);return g.height===p.height&&g.waterAt===p.waterAt;}
-function key(g:Game):Key{return{world:g.world,banks:g.world.bankTerrain,state:g.state,walk:g.walk,revision:g.navigationRevision(),size:g.world.size,waterY:g.world.waterY,baseWaterY:g.world.baseWaterY,heights:g.world.heights,water:g.world.waterHeights,terrainRevision:g.terrainRevision(),height:g.height,waterAt:g.waterAt,customTime:canonical(g)?undefined:g.state.time,bodyRevision:localWaterRevision(g.world)};}
-function current(g:Game,k:Key){return k.bodyRevision===localWaterRevision(g.world)&&!g.state.walkDirty&&k.world===g.world&&k.banks===g.world.bankTerrain&&k.state===g.state&&k.walk===g.walk&&k.revision===g.navigationRevision()&&k.size===g.world.size&&k.waterY===g.world.waterY&&k.baseWaterY===g.world.baseWaterY&&k.heights===g.world.heights&&k.water===g.world.waterHeights&&k.terrainRevision===g.terrainRevision()&&k.height===g.height&&k.waterAt===g.waterAt&&(k.customTime===undefined||k.customTime===g.state.time);}
+function key(g:Game):Key{return{world:g.world,banks:g.world.bankTerrain,state:g.state,walk:g.walk,revision:g.navigationRevision(),size:g.world.size,waterY:g.world.waterY,seaTideY:g.world.seaTideY??0,baseWaterY:g.world.baseWaterY,heights:g.world.heights,water:g.world.waterHeights,terrainRevision:g.terrainRevision(),height:g.height,waterAt:g.waterAt,customTime:canonical(g)?undefined:g.state.time,bodyRevision:localWaterRevision(g.world)};}
+function current(g:Game,k:Key){return k.bodyRevision===localWaterRevision(g.world)&&!g.state.walkDirty&&k.world===g.world&&k.banks===g.world.bankTerrain&&k.state===g.state&&k.walk===g.walk&&k.revision===g.navigationRevision()&&k.size===g.world.size&&k.waterY===g.world.waterY&&k.seaTideY===(g.world.seaTideY??0)&&k.baseWaterY===g.world.baseWaterY&&k.heights===g.world.heights&&k.water===g.world.waterHeights&&k.terrainRevision===g.terrainRevision()&&k.height===g.height&&k.waterAt===g.waterAt&&(k.customTime===undefined||k.customTime===g.state.time);}
 function waterBodies(g:Game){return g.world.waterHeights&&g.world.localWaterVersion!==17?'':JSON.stringify(g.world.waterBodies||[]);}
 function solids(g:Game){return g.state.buildings.filter(b=>g.solidBuilding(b)).map(b=>({x:b.x,z:b.z,w:b.w,d:b.d}));}
 function snapshot(g:Game,k:Key):Snapshot{const buildings=solids(g);return{key:k,walkCopy:g.walk.slice(),heightCopy:g.world.heights.slice(),waterCopy:g.world.waterHeights?.slice(),waterBodies:waterBodies(g),falls:(g.world.waterfalls||[]).map(f=>({...f})),solids:buildings,solidSignature:JSON.stringify(buildings)};}
 function snapshotCurrent(g:Game,s:Snapshot){return current(g,s.key)&&sameTypedValues(g.walk,s.walkCopy)&&sameTypedValues(g.world.heights,s.heightCopy)&&sameTypedValues(g.world.waterHeights,s.waterCopy)&&waterBodies(g)===s.waterBodies&&JSON.stringify(g.world.waterfalls||[])===JSON.stringify(s.falls)&&JSON.stringify(solids(g))===s.solidSignature;}
-function reusableBase(g:Game,b:Base|undefined,s:Snapshot){const k=s.key,o=b?.key;return !!(b&&o&&canonical(g)&&o.world===k.world&&o.banks===k.banks&&o.state===k.state&&o.size===k.size&&o.waterY===k.waterY&&o.baseWaterY===k.baseWaterY&&o.heights===k.heights&&o.water===k.water&&o.terrainRevision===k.terrainRevision&&o.height===k.height&&o.waterAt===k.waterAt&&b.flags.length===g.walk.length&&b.waterBodies===s.waterBodies&&sameTypedValues(b.heightCopy,s.heightCopy)&&sameTypedValues(b.waterCopy,s.waterCopy));}
+function reusableBase(g:Game,b:Base|undefined,s:Snapshot){const k=s.key,o=b?.key;return !!(b&&o&&canonical(g)&&o.world===k.world&&o.banks===k.banks&&o.state===k.state&&o.size===k.size&&o.waterY===k.waterY&&o.seaTideY===k.seaTideY&&o.baseWaterY===k.baseWaterY&&o.heights===k.heights&&o.water===k.water&&o.terrainRevision===k.terrainRevision&&o.height===k.height&&o.waterAt===k.waterAt&&b.flags.length===g.walk.length&&b.waterBodies===s.waterBodies&&sameTypedValues(b.heightCopy,s.heightCopy)&&sameTypedValues(b.waterCopy,s.waterCopy));}
 /** No partially built grid is published. Yield batches cover sampling, raster
  * application and component traversal; default samplers read the captured
  * world/revision, which is revalidated before atomic publication. */
@@ -33,16 +33,41 @@ function* build(g:Game,r:Runtime,k:Key,waterOnly:boolean):Generator<void,Built>{
  if(reusableBase(g,r.base,s)){base=r.base!;r.metrics.baseReuses++;}
  else{
   const flags=new Uint8Array(s.walkCopy.length);
-  for(let z=0;z<width;z++)for(let x=0;x<width;x++){
-   const wx=-half+(x+.5)*cell,wz=-half+(z+.5)*cell,h=g.height(wx,wz);
-   if(Math.abs(wx)<=half-2&&Math.abs(wz)<=half-2){
-    const level=g.waterAt(wx,wz);
-    if(h>=level+.3)flags[z*width+x]=2;
-    if(h<level+.3){const surface=Math.max(h,level+.16);
-     if(Math.abs(surface-Math.max(g.height(wx+cell,wz),g.waterAt(wx+cell,wz)+.16))<=2.45&&Math.abs(surface-Math.max(g.height(wx,wz+cell),g.waterAt(wx,wz+cell)+.16))<=2.45)flags[z*width+x]=1;
-    }
+  // The east and south tests revisit the next cells. Retain two rows within
+  // this build only. Custom samplers and off-grid / rounded coordinates keep
+  // the original direct lookup. Yield once per batch of cells as before.
+  const cache=canonical(g);
+  const row=()=>({ready:new Uint8Array(width),ground:new Float64Array(width),level:new Float64Array(width)});
+  let here=row(),next=row();
+  const sample=(r:ReturnType<typeof row>,x:number,wx:number,wz:number)=>{
+   if(!r.ready[x]){
+    r.ground[x]=g.height(wx,wz);
+    r.level[x]=g.waterAt(wx,wz);
+    r.ready[x]=1;
    }
-   if(++operations%WATER_NAVIGATION_RULES.operationsPerYield===0)yield;
+   return Math.max(r.ground[x],r.level[x]+.16);
+  };
+  const direct=(x:number,z:number)=>Math.max(g.height(x,z),g.waterAt(x,z)+.16);
+  for(let z=0;z<width;z++){
+   const wz=-half+(z+.5)*cell;
+   const reuseSouth=cache&&z+1<width&&wz+cell===-half+(z+1.5)*cell;
+   for(let x=0;x<width;x++){
+    const wx=-half+(x+.5)*cell;
+    if(Math.abs(wx)<=half-2&&Math.abs(wz)<=half-2){
+     const surface=sample(here,x,wx,wz);
+     const h=here.ground[x],level=here.level[x];
+     if(h>=level+.3)flags[z*width+x]=2;
+     if(h<level+.3){
+      const east=cache&&x+1<width&&wx+cell===-half+(x+1.5)*cell?sample(here,x+1,wx+cell,wz):direct(wx+cell,wz);
+      if(Math.abs(surface-east)<=2.45){
+       const south=reuseSouth?sample(next,x,wx,wz+cell):direct(wx,wz+cell);
+       if(Math.abs(surface-south)<=2.45)flags[z*width+x]=1;
+      }
+     }
+    }
+    if(++operations%WATER_NAVIGATION_RULES.operationsPerYield===0)yield;
+   }
+   const done=here;here=next;next=done;next.ready.fill(0);
   }
   base={key:k,flags,heightCopy:s.heightCopy,waterCopy:s.waterCopy,waterBodies:s.waterBodies};
  }
