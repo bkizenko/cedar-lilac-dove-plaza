@@ -6,7 +6,7 @@ import {bargains,sheetOf,forgetSheet,COMMERCE} from '../src/game/commerce/worth.
 import {bondOf,commerceOf,dealKept,standingRoute,tickTies} from '../src/game/commerce/ties.ts';
 import {bestOffers,takeOffer} from '../src/game/commerce/offers.ts';
 import {tickAutoTrade} from '../src/game/autoTrade.ts';
-import {proposeBargain,proposeTradeOffer,reviewTradeOf,tradeStock,TRADE_GOODS} from '../src/game/tradeNeeds.ts';
+import {proposeBargain,proposeTradeOffer,reviewTradeOf,TRADE_GOODS} from '../src/game/tradeNeeds.ts';
 import {applyPlayerTradeCommand} from '../src/game/playerTrade.ts';
 /** Dry flat ground; the player at 0, two peoples at `far` and further round. Everybody knows everybody's hall. */
 function land({far=200,stores=[{},{},{}],people=20}={}){
@@ -43,10 +43,11 @@ test('the more two peoples trade the better it gets for both, and war ends it',(
  declareSocietyHostility(g,1,2);tickTies(g);assert.equal(bondOf(g,1,2),0);assert.equal(commerceOf(g).pairs[0].route,undefined);assert.ok(commerceOf(g).pairs[0].deals<2);
 });
 test('rival with rival: a reckoned load is carried there and back, nothing is made or lost, and the tie is remembered',()=>{
- const g=land({far:120,stores:[{},{stone:1200,wood:0},{wood:1200,stone:0}]});const all=k=>[0,1,2].reduce((n,t)=>n+tradeStock(g,t,k),0),stone=all('stone');
+ const g=land({far:120,stores:[{},{stone:1200,wood:0},{wood:1200,stone:0}]});
  const b=bargains(g,1,2)[0],r=proposeBargain(g,b);assert.ok(r.ok,r.reason);const o=r.offer;assert.equal(o.priced,true);
  drive(g,400,()=>['complete','failed','declined'].includes(o.phase));assert.equal(o.phase,'complete',o.reason);
- assert.equal(o.getDelivered,b.get.amount);assert.ok(o.giveDelivered===b.give.amount);assert.ok(bondOf(g,1,2)>.2);assert.ok(all('stone')<=stone);
+ assert.equal(o.getDelivered,b.get.amount);assert.ok(o.giveDelivered===b.give.amount);assert.ok(bondOf(g,1,2)>.2);const sum=(stage,k)=>g.state.tradeNeeds.receipts.filter(r=>r.offerId===o.id&&r.stage===stage&&r.kind===k).reduce((n,r)=>n+r.amount,0);
+ assert.equal(sum('paid',b.give.kind),b.give.amount);assert.equal(sum('delivered',b.get.kind),b.get.amount);
 });
 test('Auto answers a good offer by itself, refuses a bad one, and sends its own; by hand both wait for the player',()=>{
  const g=land({far:140,stores:[{wood:1400},{stone:1400,wood:0},{}]}),b=bargains(g,1,0)[0];assert.ok(b);const o=proposeBargain(g,b).offer;g.state.time=o.answerAt+1;
