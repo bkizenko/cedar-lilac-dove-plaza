@@ -24,6 +24,7 @@ import {coastalIndependentNeeds} from './coastalTrade';
 import {sameTypedValues} from './terrainWalkCache';
 import {campMoveIndependentNeeds} from './nomadicCamp';
 import {societyMissionIndependentNeeds} from './rivalActivity';
+import {fieldFed} from './ladder/saltUses';
 import {prisonerIndependentNeeds} from './captivity';
 import {reserveTreeWorker,treeSlotsFor} from './workAllocation';
 import {rivalOperationIntent} from './rivalOperations';
@@ -111,7 +112,7 @@ function foodDemandUncached(g: Game, team: number, phase: number) {
 export function foodDemandForResidents(g:Game,people:readonly Unit[],team:number,phase:number){
   let mouths = 0;
   for (const u of people) {
-    if (!(u.team === team && u.hp > 0 && !u.expedition && !voyageFeeding(g,u)&&!navalIndependentFood(g,u)&&!scoutIndependentNeeds(u)&&!prisonerIndependentNeeds(u)&&!societyMissionIndependentNeeds(g,u)&&!coastalIndependentNeeds(g,u)&&!campMoveIndependentNeeds(g,u))) continue;
+    if (!(u.team === team && u.hp > 0 && !u.expedition && !fieldFed(u) && !voyageFeeding(g,u)&&!navalIndependentFood(g,u)&&!scoutIndependentNeeds(u)&&!prisonerIndependentNeeds(u)&&!societyMissionIndependentNeeds(g,u)&&!coastalIndependentNeeds(g,u)&&!campMoveIndependentNeeds(g,u))) continue;
     // Keep the original left-to-right sum; only the temporary filtered array goes away.
     mouths = mouths + (isDependent(g, u) ? 0.5 : 1) * predisposition(u).appetite *
       (phase === 3 ? habitatAt(g, u.x, u.z).winterFood : 1);

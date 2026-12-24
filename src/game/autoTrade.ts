@@ -6,12 +6,14 @@ import {reserveSeconds,isDependent} from './settlement';
 import {knownSettlementSite} from './barter';
 import {TRADE_GOODS,TRADE_SELECTABLE_KINDS,tradeKindsFor,tradeStock,observedPartnerStock,proposePlayerTrade,tradeTrust,type GoodKind} from './tradeNeeds';
 import {yearSecondsOf} from './calendarPacing';
+import {saltHeld,saltNeed} from './ladder/saltUses';
 export const AUTO_TRADE={every:90,hungry:900,bare:.15} as const;
 const due=new WeakMap<object,number>();
 /** What the village would be glad of, most wanted first. */
 export function villageWants(g:Game):GoodKind[]{
  const t=g.tribe(0),out:GoodKind[]=[];if(reserveSeconds(g,0)<Math.max(AUTO_TRADE.hungry,yearSecondsOf(g.state)/2))out.push('food');
  const people=g.state.units.filter(u=>u.team===0&&u.hp>0&&!u.prisoner),bare=people.filter(u=>!u.garment||u.garment.condition<.2).length;if(bare>people.length*AUTO_TRADE.bare)out.push('hideCoat','skinClothes','woolCoat');
+ if(t.age>=1&&saltHeld(g,0)<saltNeed(g,0))out.push('saltLoaf');
  if(t.age>=1){if((t.copper||0)<20)out.push('copper');if((t.items?.bronze||0)+(t.items?.tin||0)<4)out.push('bronze','tin','tinOre');const axes=(t.items?.bronzeAxe||0)+people.filter(u=>!isDependent(g,u)&&u.workTools?.axe&&u.workTools.axe.left>0).length;if(axes<people.length/6)out.push('bronzeAxe','copperAxe');}
  if(t.age>=2&&(t.iron||0)<20)out.push('iron');out.push('coins','gold','silver','cloth','pottery');return out.filter(k=>TRADE_SELECTABLE_KINDS.includes(k)&&tradeKindsFor(g,[k]).length>0);
 }

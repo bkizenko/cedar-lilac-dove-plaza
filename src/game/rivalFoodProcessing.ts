@@ -97,7 +97,7 @@ function assignFoodBuilder(g:Game,builder:Unit,site:Building){
  g.interruptMission(builder);builder.order='build';builder.node=site;builder.job=null;builder.jobLock=false;builder.target=null;
  builder.workReason='Building local food processing';g.invalidateRoute(builder);g.workBoard.reset();
 }
-const FOOD_JOBS:readonly ProductionRecipe[]=['cookMeat','cookMeatBulk','cookFish','cookFishBulk','smokeMeat','smokeFish','cookPorridge','bakeBread','bakeBreadOven','bakeBreadDouble','bakeBreadBulk','grindGrain','grindGrainStation','grindGrainDouble','grindGrainBulk','grindGrainWatermill','grindGrainWindmill'];
+const FOOD_JOBS:readonly ProductionRecipe[]=['cookMeat','cookMeatBulk','cookFish','cookFishBulk','smokeMeat','smokeFish','saltCureMeat','saltCureFish','saltCheese','cookPorridge','bakeBread','bakeBreadOven','bakeBreadDouble','bakeBreadBulk','grindGrain','grindGrainStation','grindGrainDouble','grindGrainBulk','grindGrainWatermill','grindGrainWindmill'];
 /** An ordinary local plan pays shared construction/production costs and uses
  * existing bodies, physical cache loading, work ownership and saved projects.
  * Large societies keep multiple existing kitchens active while small camps
@@ -122,7 +122,7 @@ export function reviewRivalFoodProcessing(g:Game,team:number){
  if(jobs.length>=limit||!workers.length)return false;
  const lots=foodInventory(t),raw=t.items?.rawMeat||0,flour=t.items?.flour||0,grain=lots.grain,fish=lots.fish;
  const urgent=reserveSeconds(g,team)<RIVAL_FOOD_PROCESSING_RULES.targetMealSeconds;
- if(raw<4&&fish<4&&flour<4&&grain<4)return false;
+ const cheese=!urgent&&lots.milk>=16&&(t.items?.saltLoaf||0)>=1;if(raw<4&&fish<4&&flour<4&&grain<4&&!cheese)return false;
  const own=g.state.buildings.filter(b=>b.team===team&&b.hp>0);
  const sites=own.filter(b=>g.finished(b)&&!b.plannedCost);
  const has=(type:BldType)=>sites.some(b=>b.type===type);
@@ -130,13 +130,16 @@ export function reviewRivalFoodProcessing(g:Game,team:number){
  const household=adults>=12,bulk=household;
  const recipes:ProductionRecipe[]=[];
  if(raw>=4&&(urgent||raw>=RIVAL_FOOD_PROCESSING_RULES.rawSpoilageRiskUnits)){
+  if(!urgent)recipes.push('saltCureMeat');
   if(!urgent&&has('smokehouse'))recipes.push('smokeMeat');
   if(bulk&&raw>=12)recipes.push('cookMeatBulk');recipes.push('cookMeat');
  }
  if(fish>=4&&(urgent||fish>=RIVAL_FOOD_PROCESSING_RULES.rawSpoilageRiskUnits)){
+  if(!urgent)recipes.push('saltCureFish');
   if(!urgent&&has('smokehouse'))recipes.push('smokeFish');
   if(bulk&&fish>=12)recipes.push('cookFishBulk');recipes.push('cookFish');
  }
+ if(cheese)recipes.push('saltCheese');
  if(flour>=4)recipes.push('bakeBreadBulk','bakeBreadDouble','bakeBreadOven',...(!oven?['bakeBread'] as const:[]));
  const futureFlour=flour+jobs.reduce((sum,p)=>sum+(PRODUCTION_RECIPES[p.recipe].outputs.flour||0),0);
  if(grain>=4){

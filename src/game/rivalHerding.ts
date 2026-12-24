@@ -23,6 +23,7 @@ import {PEN_RULES} from './penGeometry';
 import {CARCASS_MEAT} from './hunting';
 import {COMMONS,grazeHerd} from './commons';
 import {yearSecondsOf} from './calendarPacing';
+import {herdSalted} from './ladder/saltUses';
 import {FOOD_KINDS,foodInventory,receiveFood,takeFoodLot} from './pantry';
 import {recordSimulationEvent} from './simulationEvents';
 import type {Game} from './sim';
@@ -129,7 +130,7 @@ export function tickRivalHerding(g:Game,team:number):boolean{
  }
  // Milk: goat dams, at the species milk rate, only while a hand is free to milk.
  if(h.goat>0&&dt>0&&hands>0){
-  h.milk+=Math.floor(h.goat*R.damShare)*herdRules('goat').milkPerSecond*dt;
+  h.milk+=Math.floor(h.goat*R.damShare)*herdRules('goat').milkPerSecond*dt*herdSalted(g,team);
   if(h.milk>=1){const n=Math.floor(h.milk);h.milk-=n;receiveFood(g,team,n,'milk','production');changed=true;}
  }
  // Increase: one birth per interval, from a real pair of one species, with room and a fed larder.
@@ -137,7 +138,7 @@ export function tickRivalHerding(g:Game,team:number):boolean{
   const sp=breeder(h);
   if((h[sp]??0)>=2&&head()<room&&reserve>=R.breedNeedsSeconds){
    const n=Math.min(room-head(),Math.max(1,Math.floor((h[sp]??0)/2*R.raise)));h[sp]=(h[sp]??0)+n;h.born+=n;changed=true;
-   h.nextBreed=now+herdGestation(sp,g.state)*(R.breedSlow-R.breedEconomy*p.economy);
+   h.nextBreed=now+herdGestation(sp,g.state)*(R.breedSlow-R.breedEconomy*p.economy)/herdSalted(g,team);
   }else h.nextBreed=now+30;
  }
  // Taming: a wild animal from the real world, paid with real bait, odds and cadence by economy ability.

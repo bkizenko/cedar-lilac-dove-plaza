@@ -298,6 +298,7 @@ import {tickIdleRescue} from "./idleRescue";
 import {tickCouncil} from './councilControl';
 import {planAutoGrowth,planHomeFloor} from "./autoGrowth";
 import {cartPace,nailPace,spendNails} from "./ages/runtime";
+import {fieldFed} from "./ladder/saltUses";
 import {strickenNotKilled,fallWounded,battleAI,tickBattle,noteBlow,noteSwing,cannonSplash,bestTarget,shouldLookAgain,tooFarToChase,openPlace,answerFromPost,withdrawFighters,orderAssault,nearestEnemy,fighter,isRouted,battlePace,BATTLE_RULES} from './battle';
 import {wearFarmTool} from './farmTools';
 import {campFallen} from "./raiderCampAttack";
@@ -4446,7 +4447,7 @@ export class Game {
       // Everyone needs food; a grace period avoids deaths from a momentary empty store.
       // A Classic game year is 1800 seconds (one month 150 s); longer years scale via state.yearLength. Ageing uses LIFE_YEAR_SECONDS.
       if(!voyageFeeding(this,u)&&!navalIndependentFood(this,u)&&!scoutIndependentNeeds(u)&&!prisonerIndependentNeeds(u)&&!societyMissionIndependentNeeds(this,u)&&!coastalIndependentNeeds(this,u)&&!campMoveIndependentNeeds(this,u)){
-      const deficit = u.expedition ? Number(u.expedition.food < 0.01) : mealDeficits.get(tr.id)??0;
+      const deficit = u.expedition ? Number(u.expedition.food < 0.01) : fieldFed(u) ? 0 : mealDeficits.get(tr.id)??0;
       const hungry = deficit > 0.001, previousHunger = u.hunger || 0;
       u.hunger = hungry ? Math.min(1200, previousHunger + dt * deficit) : Math.max(0, previousHunger - dt * 3);
       if (hungry) {
