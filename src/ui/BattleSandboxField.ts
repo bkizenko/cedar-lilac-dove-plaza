@@ -5,7 +5,7 @@ import {mulberry32} from '../game/rng';
 
 type Brush=CanvasRenderingContext2D;
 const ink='#342719',steel='#eee7cc',wood='#80512e';
-const teamColor=(team:number)=>team===1?'#ffd27b':'#e77c61';
+const teamColor=(team:number)=>team===2?'#c8452f':'#ffd27b';
 function oval(c:Brush,x:number,y:number,w:number,h:number,color:string){
  c.fillStyle=color;c.beginPath();c.ellipse(x,y,w,h,0,0,Math.PI*2);c.fill();
 }
@@ -73,7 +73,7 @@ export function fieldPainter(canvas:HTMLCanvasElement){
  const ground=document.createElement('canvas');
  const bg=ground.getContext('2d')!;
  let scale=0,previous:Match|undefined;
- return (m:Match)=>{
+ const paint=(m:Match)=>{
   const dpr=Math.min(devicePixelRatio,2);
   const w=Math.round(canvas.clientWidth*dpr),h=Math.round(canvas.clientHeight*dpr);
   if(!w||!h)return;
@@ -115,4 +115,7 @@ export function fieldPainter(canvas:HTMLCanvasElement){
   }
   ctx.restore();
  };
+ const at=(px:number,py:number)=>{const k=canvas.width/(canvas.clientWidth||1);return {x:(px*k-canvas.width/2)/scale,z:(py*k-canvas.height/2)/scale};};
+ const show=(x:number,z:number)=>{const k=canvas.width/(canvas.clientWidth||1);return {x:(x*scale+canvas.width/2)/k,y:(z*scale+canvas.height/2)/k};};
+ return {paint,at,show};
 }

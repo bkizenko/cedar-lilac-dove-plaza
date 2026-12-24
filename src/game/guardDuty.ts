@@ -1,3 +1,4 @@
+import {besidePassage} from './passages';
 import type {Game} from './sim';
 import type {Unit} from './types';
 import {doctrineOf,unitCombatRole} from './combatDoctrine';
@@ -67,6 +68,7 @@ export function assignGuardDuty(g:Game,unitId:number,kind:GuardDutyKind,x:number
  const u=g.state.units.find(p=>p.id===unitId),issue=guardDutyIssue(g,u,kind);
  if(issue||!u||!Number.isFinite(x)||!Number.isFinite(z))return {accepted:false,reason:issue||'Invalid post'};
  releaseGuardDuty(g,unitId);
+ if(kind==='post')({x,z}=besidePassage(g,u,x,z)); // a watch beside the gate, never in it
  // A guard walks off any gathering claim; the slot returns to the gatherers immediately.
  u.job=null;u.jobLock=false;u.node=null;u.huntOnly=false;g.workBoard.reset();
  const radius=kind==='patrol'?GUARD_DUTY_RULES.patrolRadius:GUARD_DUTY_RULES.postRadius;
