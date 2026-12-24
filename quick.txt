@@ -1,0 +1,11 @@
+scripts/skills-model.test.mjs
+scripts/tower-platform-controls.test.mjs
+scripts/ground-laid-workplaces.test.mjs
+scripts/production-catalog.test.mjs
+scripts/late2-fieldgun.test.mjs
+scripts/battle.test.mjs
+scripts/weapon-families.test.mjs
+scripts/building-traits.test.mjs
+scripts/slope-tiers.test.mjs
+scripts/building-behaviour-complexity.test.mjs
+scripts/fire-strategy.test.mjs
