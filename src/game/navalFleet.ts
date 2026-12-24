@@ -235,9 +235,10 @@ export function attackBoat(g:Game,attackerId:number,targetId:number,team=0):Nava
    g.makeHostile(t.team);
   }
  }
+ a.war={v:1,kind:'hunt',target:t.id,until:g.state.time+600,own:true}; // she keeps at it: chase, shoot, ram or board as she is built (sea/war.ts)
  const board=beginBoarding(g,attackerId,targetId,team);
  if(board.accepted)return board;
- if(board.reason==='Close to grapnel range first'){commandRiverboat(g,a.id,t.x,t.z);return {accepted:true,reason:'Closing on the hull; order the attack again at grapnel range to board'};}
+ if(board.reason==='Close to grapnel range first'){commandRiverboat(g,a.id,t.x,t.z);return {accepted:true,reason:'After her'};}
  return board;
 }
 export function boardNearest(g:Game,attackerId:number,team=0):NavalOutcome{

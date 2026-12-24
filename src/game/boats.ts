@@ -110,7 +110,7 @@ export function riverboatDestination(g:Game,b:Pick<Riverboat,'x'|'z'>,x:number,z
 export function commandRiverboat(g:Game,id:number,x:number,z:number,preserveMission=false){
  const b=g.state.boats?.find(b=>b.id===id&&b.hp>0),u=b&&g.state.units.find(u=>u.id===b.captain&&u.hp>0);if(!b||!u||u.team!==b.team||u.boat?.id!==id||u.boat.phase!=='aboard'||!canRowRiverboat(g,u))return false;if(boatServiceProject(g,id)||sailRigProject(g,id)){g.banner('This hull is reserved for paid dock service',4);return false;}
  const p=riverboatDestination(g,b,x,z,b.team===0&&!preserveMission);if(!p){g.banner('No connected navigable water near that destination',4);return false;}
- if(!preserveMission){delete b.exploration;g.interruptMission(u);}u.order='move';u.tx=p.x;u.tz=p.z;u.target=null;u.node=null;g.invalidateRoute(u);return true;
+ if(!preserveMission){delete b.exploration;delete b.war;g.interruptMission(u);}u.order='move';u.tx=p.x;u.tz=p.z;u.target=null;u.node=null;g.invalidateRoute(u);return true;
 }
 /** Recall sails the same hull to a surviving friendly dock and then lands;
  * cargo stays on its original people until ordinary physical delivery. */

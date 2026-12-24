@@ -57,6 +57,7 @@ function order(g:Game,b:Riverboat,men:Unit[],near:Riverboat|undefined,nd:number,
  if(w&&!waited(g,b,m))return;
  const now=g.state.time;if((m.steer.get(b.id)??-1e9)>now&&!(near&&nd<18))return;
  const o=b.war;let prey:Riverboat|undefined;
+ if(o?.kind==='hunt'&&o.own){const t=g.state.boats!.find(x=>x.id===o.target);if(!t||t.hp<=0||t.team===b.team){const next=(g.state.boats??[]).filter(x=>x.hp>0&&crew.has(x.id)&&foes(g,b.team,x.team)&&dist(x,b)<160).sort((p,q)=>dist(p,b)-dist(q,b))[0];if(next)o.target=next.id;else if(b.team===0){delete b.war;cap.order='hold';return;}}}
  if(o?.kind==='hunt'){prey=g.state.boats!.find(x=>x.id===o.target&&x.hp>0);if(!prey||!foes(g,b.team,prey.team)||safe(g,prey)&&!o.own)return goHome(g,b);}
  // A warship, or any ship with an order to guard, turns on an enemy who comes near. Merchants, explorers and passengers never do.
  else if(near&&nd<R.sees&&g.state.conflict!=='quiet'&&(o?.kind==='guard'||o?.kind==='hold'||o?.kind!=='land'&&isWarship(g,b)&&!tradeOfHull(g,b.id)&&!men.some(u=>u.frontierArrival&&u.frontierArrival.phase!=='raid'||u.expedition||u.societyMissionId))&&men.filter(fighter).length>=2)prey=near;
