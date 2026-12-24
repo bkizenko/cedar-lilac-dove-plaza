@@ -1,0 +1,6 @@
+import {registerHooks} from 'node:module';
+import {readFileSync} from 'node:fs';
+registerHooks({load(url,context,next){
+ if(!url.endsWith('/settlement.ts'))return next(url,context);
+ return {format:'module-typescript',shortCircuit:true,source:readFileSync('.play/search24/base.ts','utf8')};
+}});

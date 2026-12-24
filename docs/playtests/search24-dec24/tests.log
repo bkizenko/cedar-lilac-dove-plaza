@@ -1,0 +1,690 @@
+TAP version 13
+# (node:70861) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: overlapping timber districts keep source order across 32-bit boundaries and clear for the next worker
+ok 1 - overlapping timber districts keep source order across 32-bit boundaries and clear for the next worker
+  ---
+  duration_ms: 2.881667
+  type: 'test'
+  ...
+# Subtest: marked trees and remote lumber sites keep their place alongside the local forest
+ok 2 - marked trees and remote lumber sites keep their place alongside the local forest
+  ---
+  duration_ms: 1674.406333
+  type: 'test'
+  ...
+# Subtest: bank fishing still respects normal and emergency reach and distant cornerstones
+ok 3 - bank fishing still respects normal and emergency reach and distant cornerstones
+  ---
+  duration_ms: 1705.263209
+  type: 'test'
+  ...
+# (node:70862) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: one synchronous food task scan samples storage once; later calls observe completed/destroyed/transferred/expanded storage
+ok 4 - one synchronous food task scan samples storage once; later calls observe completed/destroyed/transferred/expanded storage
+  ---
+  duration_ms: 1098.058625
+  type: 'test'
+  ...
+# Subtest: food capacity remains demand-lazy when no food task exists
+ok 5 - food capacity remains demand-lazy when no food task exists
+  ---
+  duration_ms: 737.651833
+  type: 'test'
+  ...
+# (node:70891) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: locked food workers skip timber only after a local settlement has a fresh food guard
+ok 6 - locked food workers skip timber only after a local settlement has a fresh food guard
+  ---
+  duration_ms: 1777.490208
+  type: 'test'
+  ...
+# Subtest: moving game uses its current position and visibility between task refreshes
+ok 7 - moving game uses its current position and visibility between task refreshes
+  ---
+  duration_ms: 1769.831959
+  type: 'test'
+  ...
+# Subtest: emergency hunting keeps the 200 m boundary and same-score source order
+ok 8 - emergency hunting keeps the 200 m boundary and same-score source order
+  ---
+  duration_ms: 1515.326042
+  type: 'test'
+  ...
+# (node:70892) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: urgent labour skips population only below the site threshold without a fuel backlog
+ok 9 - urgent labour skips population only below the site threshold without a fuel backlog
+  ---
+  duration_ms: 1574.405958
+  type: 'test'
+  ...
+# Subtest: a board rebuild checks herd protection once per species and still checks each animal
+ok 10 - a board rebuild checks herd protection once per species and still checks each animal
+  ---
+  duration_ms: 1657.482042
+  type: 'test'
+  ...
+# Subtest: a fresh danger check sees peace, war and deaths between assignments at the same time
+ok 11 - a fresh danger check sees peace, war and deaths between assignments at the same time
+  ---
+  duration_ms: 1368.514958
+  type: 'test'
+  ...
+# Subtest: a food scout keeps the destination while other scouts, deaths and birthdays change the limit
+ok 12 - a food scout keeps the destination while other scouts, deaths and birthdays change the limit
+  ---
+  duration_ms: 1263.63575
+  type: 'test'
+  ...
+# Subtest: stone excludes the current scout, timber counts the current cutter and fallback prefers the shorter supply
+ok 13 - stone excludes the current scout, timber counts the current cutter and fallback prefers the shorter supply
+  ---
+  duration_ms: 1195.457417
+  type: 'test'
+  ...
+# (node:70899) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: native automatic food search returns to its real cache, pays one fish batch, and physically delivers cooking with Auto work off through reload
+ok 14 - native automatic food search returns to its real cache, pays one fish batch, and physically delivers cooking with Auto work off through reload
+  ---
+  duration_ms: 19251.423917
+  type: 'test'
+  ...
+# Subtest: a real explicit exploration expedition is not reclaimed by the automatic food scheduler
+ok 15 - a real explicit exploration expedition is not reclaimed by the automatic food scheduler
+  ---
+  duration_ms: 11957.095667
+  type: 'test'
+  ...
+# Subtest: original53 unmodified private checkpoint reclaims automatic food search into actual completed processing
+ok 16 - original53 unmodified private checkpoint reclaims automatic food search into actual completed processing # SKIP
+  ---
+  duration_ms: 0.135209
+  type: 'test'
+  ...
+# (node:70901) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: log carriers unload from all sides of a solid town hall without walking inside it
+ok 17 - log carriers unload from all sides of a solid town hall without walking inside it
+  ---
+  duration_ms: 4041.656333
+  type: 'test'
+  ...
+# Subtest: crowded halls are reachable and unfinished storage never traps delivery
+ok 18 - crowded halls are reachable and unfinished storage never traps delivery
+  ---
+  duration_ms: 697.658083
+  type: 'test'
+  ...
+# Subtest: loaded saved carriers resume the same delivery safely
+ok 19 - loaded saved carriers resume the same delivery safely
+  ---
+  duration_ms: 1252.743583
+  type: 'test'
+  ...
+# Subtest: hungry explorers are not sent home automatically; once recalled they keep moving at night and preserve cargo
+ok 20 - hungry explorers are not sent home automatically; once recalled they keep moving at night and preserve cargo
+  ---
+  duration_ms: 802.274041
+  type: 'test'
+  ...
+# Subtest: natural rival collapse does not end a continuing world
+ok 21 - natural rival collapse does not end a continuing world
+  ---
+  duration_ms: 636.642708
+  type: 'test'
+  ...
+# Subtest: children can mature within a session while old saves remain playable
+ok 22 - children can mature within a session while old saves remain playable
+  ---
+  duration_ms: 656.6265
+  type: 'test'
+  ...
+# Subtest: exhausted forage recovers more slowly and overharvesting reduces its next crop
+ok 23 - exhausted forage recovers more slowly and overharvesting reduces its next crop
+  ---
+  duration_ms: 1271.890875
+  type: 'test'
+  ...
+# Subtest: resources have a visible selection report
+ok 24 - resources have a visible selection report
+  ---
+  duration_ms: 662.843917
+  type: 'test'
+  ...
+# Subtest: food and hunting assignments search unknown land when no known target exists
+ok 25 - food and hunting assignments search unknown land when no known target exists
+  ---
+  duration_ms: 1417.207792
+  type: 'test'
+  ...
+# Subtest: winter timber focus outranks routine food when reserves are safe
+ok 26 - winter timber focus outranks routine food when reserves are safe
+  ---
+  duration_ms: 653.271208
+  type: 'test'
+  ...
+# Subtest: new names vary by seed and small-village citizens have given names
+ok 27 - new names vary by seed and small-village citizens have given names
+  ---
+  duration_ms: 1.267125
+  type: 'test'
+  ...
+# Subtest: productive farms can be planted on gentle upland slopes
+ok 28 - productive farms can be planted on gentle upland slopes
+  ---
+  duration_ms: 921.519
+  type: 'test'
+  ...
+# Subtest: actual harvesting accumulates pressure rather than only changing a display
+ok 29 - actual harvesting accumulates pressure rather than only changing a display
+  ---
+  duration_ms: 855.135125
+  type: 'test'
+  ...
+# Subtest: unknown tribe identities never leak through the HUD dots
+ok 30 - unknown tribe identities never leak through the HUD dots
+  ---
+  duration_ms: 620.149042
+  type: 'test'
+  ...
+# Subtest: a line of loaded carriers unloads through a shared crowded frontage
+ok 31 - a line of loaded carriers unloads through a shared crowded frontage
+  ---
+  duration_ms: 970.237167
+  type: 'test'
+  ...
+# Subtest: hunters hit moving prey with actual projectiles and bring finite raw meat home
+ok 32 - hunters hit moving prey with actual projectiles and bring finite raw meat home
+  ---
+  duration_ms: 885.273125
+  type: 'test'
+  ...
+# Subtest: rivals do not arbitrarily kill people or halls when stores dip
+ok 33 - rivals do not arbitrarily kill people or halls when stores dip
+  ---
+  duration_ms: 693.460167
+  type: 'test'
+  ...
+# Subtest: delivery frontage never selects a sub-cell point inside a neighboring hut
+ok 34 - delivery frontage never selects a sub-cell point inside a neighboring hut
+  ---
+  duration_ms: 905.786667
+  type: 'test'
+  ...
+# Subtest: unseen societies cannot place overlapping structures through player fog
+ok 35 - unseen societies cannot place overlapping structures through player fog
+  ---
+  duration_ms: 669.323458
+  type: 'test'
+  ...
+# Subtest: a loaded citizen walks out of a blocked start cell without teleporting cargo
+ok 36 - a loaded citizen walks out of a blocked start cell without teleporting cargo
+  ---
+  duration_ms: 704.673292
+  type: 'test'
+  ...
+# Subtest: larger pillage yields are finite transfers from real enemy reserves
+ok 37 - larger pillage yields are finite transfers from real enemy reserves
+  ---
+  duration_ms: 599.911875
+  type: 'test'
+  ...
+# Subtest: a local trader negotiates a small surplus without exporting winter necessities
+ok 38 - a local trader negotiates a small surplus without exporting winter necessities
+  ---
+  duration_ms: 603.296625
+  type: 'test'
+  ...
+# Subtest: prosperity milestones keep the evolving settlement playable
+ok 39 - prosperity milestones keep the evolving settlement playable
+  ---
+  duration_ms: 610.093834
+  type: 'test'
+  ...
+# Subtest: rival growth reserves include children maturing before the next harvest
+ok 40 - rival growth reserves include children maturing before the next harvest
+  ---
+  duration_ms: 641.324
+  type: 'test'
+  ...
+# Subtest: severe storms are bounded interruptions, including loaded old storms
+ok 41 - severe storms are bounded interruptions, including loaded old storms
+  ---
+  duration_ms: 679.122416
+  type: 'test'
+  ...
+# Subtest: preservation work proceeds from a reachable warehouse corner
+ok 42 - preservation work proceeds from a reachable warehouse corner
+  ---
+  duration_ms: 641.469875
+  type: 'test'
+  ...
+# Subtest: projectile destruction transfers finite loot exactly once
+ok 43 - projectile destruction transfers finite loot exactly once
+  ---
+  duration_ms: 658.296583
+  type: 'test'
+  ...
+# Subtest: loaded villagers obey direct movement and raid orders without losing supplies
+ok 44 - loaded villagers obey direct movement and raid orders without losing supplies
+  ---
+  duration_ms: 625.465375
+  type: 'test'
+  ...
+# Subtest: summer never rolls a hard frost and legacy summer frosts clear immediately
+ok 45 - summer never rolls a hard frost and legacy summer frosts clear immediately
+  ---
+  duration_ms: 736.885
+  type: 'test'
+  ...
+# Subtest: carriers walk off a conservative blocked uphill cell before retrying delivery
+ok 46 - carriers walk off a conservative blocked uphill cell before retrying delivery
+  ---
+  duration_ms: 738.877125
+  type: 'test'
+  ...
+# Subtest: store reports expose separate food lots and lumber camps cost sixteen logs
+ok 47 - store reports expose separate food lots and lumber camps cost sixteen logs
+  ---
+  duration_ms: 1191.703125
+  type: 'test'
+  ...
+# Subtest: trail positions follow actual footsteps and survive new and legacy saves
+ok 48 - trail positions follow actual footsteps and survive new and legacy saves
+  ---
+  duration_ms: 1935.737709
+  type: 'test'
+  ...
+# (node:70974) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: seasonal solar times have longer summer days and shorter winter days, with a continuous year boundary
+ok 49 - seasonal solar times have longer summer days and shorter winter days, with a continuous year boundary
+  ---
+  duration_ms: 1.282084
+  type: 'test'
+  ...
+# Subtest: the HUD clock and simulation agree about night throughout the calendar
+ok 50 - the HUD clock and simulation agree about night throughout the calendar
+  ---
+  duration_ms: 329.35625
+  type: 'test'
+  ...
+# Subtest: ordinary rain allows work; storms require physical shelter and clear weather resumes it
+ok 51 - ordinary rain allows work; storms require physical shelter and clear weather resumes it
+  ---
+  duration_ms: 1030.138
+  type: 'test'
+  ...
+# Subtest: hungry food workers continue after sunset, but fatigue, dependents and storms still require rest
+ok 52 - hungry food workers continue after sunset, but fatigue, dependents and storms still require rest
+  ---
+  duration_ms: 906.252292
+  type: 'test'
+  ...
+# Subtest: hunting falls back to known edible plants in a food emergency and stays hunting when supplied
+ok 53 - hunting falls back to known edible plants in a food emergency and stays hunting when supplied
+  ---
+  duration_ms: 715.735708
+  type: 'test'
+  ...
+# Subtest: dry-bank dock workers receive the dock bonus, land foragers do not
+ok 54 - dry-bank dock workers receive the dock bonus, land foragers do not
+  ---
+  duration_ms: 602.019
+  type: 'test'
+  ...
+# Subtest: known shore fish provide a food task before a dock, with finite stock
+ok 55 - known shore fish provide a food task before a dock, with finite stock
+  ---
+  duration_ms: 1243.069292
+  type: 'test'
+  ...
+# Subtest: eight transported crop food starts a saved physical trial and keeps old trial durations valid
+not ok 56 - eight transported crop food starts a saved physical trial and keeps old trial durations valid
+  ---
+  duration_ms: 589.510875
+  type: 'test'
+  location: '<repo>/scripts/daylight-food.test.mjs:35:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    4 !== undefined
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  actual: 4
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/daylight-food.test.mjs:36:91)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: seed search uses known plants and reserves no more than two people per plant
+ok 57 - seed search uses known plants and reserves no more than two people per plant
+  ---
+  duration_ms: 1181.6815
+  type: 'test'
+  ...
+# Subtest: food focus permits outdoor surplus and sends spare gatherers to search
+ok 58 - food focus permits outdoor surplus and sends spare gatherers to search
+  ---
+  duration_ms: 769.600834
+  type: 'test'
+  ...
+# Subtest: arrivals join village work while horn recalls continue waiting for explicit orders
+ok 59 - arrivals join village work while horn recalls continue waiting for explicit orders
+  ---
+  duration_ms: 661.073667
+  type: 'test'
+  ...
+# Subtest: new maps have plentiful edible plants and more huntable herds; saves retain actual quantities
+ok 60 - new maps have plentiful edible plants and more huntable herds; saves retain actual quantities
+  ---
+  duration_ms: 1341.182875
+  type: 'test'
+  ...
+# Subtest: distant food gatherers camp by their work at night, then resume instead of repeating the trip home
+ok 61 - distant food gatherers camp by their work at night, then resume instead of repeating the trip home
+  ---
+  duration_ms: 717.994
+  type: 'test'
+  ...
+# Subtest: journey foraging that exhausts a plant leaves a real recovery delay
+ok 62 - journey foraging that exhausts a plant leaves a real recovery delay
+  ---
+  duration_ms: 584.498333
+  type: 'test'
+  ...
+# (node:70977) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: cached findExploreTarget matches the full-grid scan (target and random draws), across revealing ground and a walk rebuild
+ok 63 - cached findExploreTarget matches the full-grid scan (target and random draws), across revealing ground and a walk rebuild
+  ---
+  duration_ms: 6507.769833
+  type: 'test'
+  ...
+# Subtest: a farther frontier still draws once, while visited and too-close cells draw nothing
+ok 64 - a farther frontier still draws once, while visited and too-close cells draw nothing
+  ---
+  duration_ms: 0.4465
+  type: 'test'
+  ...
+# (node:71002) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: FAM5 (a): birth coverage is graded by stored food against eating until the harvest
+ok 65 - FAM5 (a): birth coverage is graded by stored food against eating until the harvest
+  ---
+  duration_ms: 4305.605542
+  type: 'test'
+  ...
+# Subtest: FAM5 (a): shared-routes only; other worlds are untouched
+ok 66 - FAM5 (a): shared-routes only; other worlds are untouched
+  ---
+  duration_ms: 3824.300417
+  type: 'test'
+  ...
+# Subtest: FAM5 (a): a thin larder fails the birth round, a stocked one passes it (Math.random pinned at .8)
+ok 67 - FAM5 (a): a thin larder fails the birth round, a stocked one passes it (Math.random pinned at .8)
+  ---
+  duration_ms: 1168.57375
+  type: 'test'
+  ...
+# Subtest: FAM5 (b): backfill triggers under N days of eating and lifts food tasks on the board
+ok 68 - FAM5 (b): backfill triggers under N days of eating and lifts food tasks on the board
+  ---
+  duration_ms: 1290.54125
+  type: 'test'
+  ...
+# Subtest: FAM5 (b): other worlds untouched
+ok 69 - FAM5 (b): other worlds untouched
+  ---
+  duration_ms: 1139.338042
+  type: 'test'
+  ...
+# Subtest: FAM5 (c): empty larder + falling pop puts every adult on food and pulls non-food work
+not ok 70 - FAM5 (c): empty larder + falling pop puts every adult on food and pulls non-food work
+  ---
+  duration_ms: 974.017334
+  type: 'test'
+  location: '<repo>/scripts/fam5-safeguards.test.mjs:55:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    false !== true
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/fam5-safeguards.test.mjs:57:9)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: FAM5 (c): off, only the ordinary food-guard share is held; and no collapse without a falling population
+ok 71 - FAM5 (c): off, only the ordinary food-guard share is held; and no collapse without a falling population
+  ---
+  duration_ms: 1954.987208
+  type: 'test'
+  ...
+# (node:71012) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: paired food searchers leave a reached frontier despite citizen separation
+ok 72 - paired food searchers leave a reached frontier despite citizen separation
+  ---
+  duration_ms: 970.864083
+  type: 'test'
+  ...
+# Subtest: ordinary exploration still waits for actual arrival before choosing the next frontier
+ok 73 - ordinary exploration still waits for actual arrival before choosing the next frontier
+  ---
+  duration_ms: 673.735792
+  type: 'test'
+  ...
+# (node:71028) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: neighbours sharing a food list still use exact reach, live amounts and source order
+ok 74 - neighbours sharing a food list still use exact reach, live amounts and source order
+  ---
+  duration_ms: 1493.859584
+  type: 'test'
+  ...
+# Subtest: urgent range and a new task list both take effect for the same worker
+ok 75 - urgent range and a new task list both take effect for the same worker
+  ---
+  duration_ms: 1491.689084
+  type: 'test'
+  ...
+# Subtest: a completed cornerstone extends access immediately, and moving prey remains live
+ok 76 - a completed cornerstone extends access immediately, and moving prey remains live
+  ---
+  duration_ms: 1499.475458
+  type: 'test'
+  ...
+# Subtest: a herd entering and leaving reach between resident turns keeps source order and current visibility
+ok 77 - a herd entering and leaving reach between resident turns keeps source order and current visibility
+  ---
+  duration_ms: 1257.130958
+  type: 'test'
+  ...
+# Subtest: live prey search respects new cornerstones, food emergencies and replacement lists in the same turn
+ok 78 - live prey search respects new cornerstones, food emergencies and replacement lists in the same turn
+  ---
+  duration_ms: 1313.927917
+  type: 'test'
+  ...
+# Subtest: simulation releases the shared search before wildlife move
+ok 79 - simulation releases the shared search before wildlife move
+  ---
+  duration_ms: 1244.328709
+  type: 'test'
+  ...
+# (node:71082) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a keeper stays booked through a catch, but a direct move or emergency releases the booking
+ok 80 - a keeper stays booked through a catch, but a direct move or emergency releases the booking
+  ---
+  duration_ms: 5213.46825
+  type: 'test'
+  ...
+# (node:71083) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: water dispatch and normal delivery preserve terrain work and refresh jobs
+ok 81 - water dispatch and normal delivery preserve terrain work and refresh jobs
+  ---
+  duration_ms: 1724.099625
+  type: 'test'
+  ...
+# Subtest: water dispatch and interrupted delivery preserve terrain work and refresh jobs
+ok 82 - water dispatch and interrupted delivery preserve terrain work and refresh jobs
+  ---
+  duration_ms: 1811.547292
+  type: 'test'
+  ...
+# Subtest: a new building between water trips still blocks the tree under it
+ok 83 - a new building between water trips still blocks the tree under it
+  ---
+  duration_ms: 1647.327542
+  type: 'test'
+  ...
+# (node:71112) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: twenty legacy cutters spread among trees with no more than two per tree and no lost cargo
+ok 84 - twenty legacy cutters spread among trees with no more than two per tree and no lost cargo
+  ---
+  duration_ms: 1700.77925
+  type: 'test'
+  ...
+# Subtest: saved crowded orders are repaired and neighboring tribes share physical tree capacity
+ok 85 - saved crowded orders are repaired and neighboring tribes share physical tree capacity
+  ---
+  duration_ms: 1767.931042
+  type: 'test'
+  ...
+# Subtest: a worker can chop from a safe approach beside an obstructed trunk and physically unload the timber
+ok 86 - a worker can chop from a safe approach beside an obstructed trunk and physically unload the timber
+  ---
+  duration_ms: 940.386292
+  type: 'test'
+  ...
+# Subtest: a felled trunk with wood left takes a third person; a standing tree still takes two
+ok 87 - a felled trunk with wood left takes a third person; a standing tree still takes two
+  ---
+  duration_ms: 0.4425
+  type: 'test'
+  ...
+# (node:71113) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: component fastpath preserves original nearest-component and tie semantics
+ok 88 - component fastpath preserves original nearest-component and tie semantics
+  ---
+  duration_ms: 7.574959
+  type: 'test'
+  ...
+# Subtest: ordinary walkable center reads one label instead of scanning the neighborhood
+ok 89 - ordinary walkable center reads one label instead of scanning the neighborhood
+  ---
+  duration_ms: 0.159208
+  type: 'test'
+  ...
+# Subtest: unchanged actual footprints reuse obstruction results across task refreshes
+ok 90 - unchanged actual footprints reuse obstruction results across task refreshes
+  ---
+  duration_ms: 0.862291
+  type: 'test'
+  ...
+# Subtest: movement, size, solidity, insertion and removal invalidate exact obstruction outcomes
+ok 91 - movement, size, solidity, insertion and removal invalidate exact obstruction outcomes
+  ---
+  duration_ms: 0.823125
+  type: 'test'
+  ...
+# Subtest: world/state replacement, explicit reset and moved resource invalidate cached results
+ok 92 - world/state replacement, explicit reset and moved resource invalidate cached results
+  ---
+  duration_ms: 0.738166
+  type: 'test'
+  ...
+# Subtest: building and wildlife task eligibility and strict footprint edges retain old behavior
+ok 93 - building and wildlife task eligibility and strict footprint edges retain old behavior
+  ---
+  duration_ms: 0.122542
+  type: 'test'
+  ...
+# Subtest: gates, plans, deaths and footprint changes invalidate before task use across full task resets
+ok 94 - gates, plans, deaths and footprint changes invalidate before task use across full task resets
+  ---
+  duration_ms: 0.362708
+  type: 'test'
+  ...
+# Subtest: world/state changes and moved resources cannot inherit old obstruction results
+ok 95 - world/state changes and moved resources cannot inherit old obstruction results
+  ---
+  duration_ms: 0.12125
+  type: 'test'
+  ...
+# (node:71129) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: cached tree districts match the live distance rule, including ties and changed halls
+ok 96 - cached tree districts match the live distance rule, including ties and changed halls
+  ---
+  duration_ms: 9.798708
+  type: 'test'
+  ...
+# Subtest: automatic lumber work follows live marks and halls between board refreshes
+ok 97 - automatic lumber work follows live marks and halls between board refreshes
+  ---
+  duration_ms: 5758.566666
+  type: 'test'
+  ...
+# (node:71140) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: task-only invalidation retains unchanged obstruction/labels but clears tasks, occupancy and moving-node components
+ok 98 - task-only invalidation retains unchanged obstruction/labels but clears tasks, occupancy and moving-node components
+  ---
+  duration_ms: 1.930292
+  type: 'test'
+  ...
+# Subtest: collision, movement, gate solidity, plans, deaths, ownership and footprints stay exact across task-only invalidation
+ok 99 - collision, movement, gate solidity, plans, deaths, ownership and footprints stay exact across task-only invalidation
+  ---
+  duration_ms: 1.918792
+  type: 'test'
+  ...
+# Subtest: world/state replacement and terrain topology changes cannot retain stale obstruction or route labels
+ok 100 - world/state replacement and terrain topology changes cannot retain stale obstruction or route labels
+  ---
+  duration_ms: 0.697416
+  type: 'test'
+  ...
+# Subtest: moved prey/resource components are recomputed even with unchanged navigation revision
+ok 101 - moved prey/resource components are recomputed even with unchanged navigation revision
+  ---
+  duration_ms: 0.451334
+  type: 'test'
+  ...
+1..101
+# tests 101
+# suites 0
+# pass 98
+# fail 2
+# cancelled 0
+# skipped 1
+# todo 0
+# duration_ms 92062.933958
+exit 1

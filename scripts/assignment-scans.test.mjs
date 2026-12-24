@@ -90,3 +90,67 @@ test('a fresh danger check sees peace, war and deaths between assignments at the
  a.x=24;check(true);
  a.x=23.99;check(false);
 });
+
+test('a food scout keeps the destination while other scouts, deaths and birthdays change the limit',t=>{
+ const {g,s,u,home,board}=world(t);
+ s.units.length=7;
+ Object.assign(home,{food:0,foodLots:{}});
+ s.laborPolicy='food';
+ const scout=(p,searchJob)=>Object.assign(p,{order:'explore',searchJob,tx:130,tz:45});
+ scout(u,'food');scout(s.units[1],'hunt');scout(s.units[2],'food');
+ // A nearby food task triggers the hazard scan but both slots are occupied.
+ const berry={id:g.id(),kind:'forage',x:10,z:50,y:4,amount:80,maxAmt:80,scale:1,rich:1,regenT:0};
+ s.forage=[berry];
+ for(const p of s.units.slice(3,5))Object.assign(p,{node:berry,order:'gather'});
+ Object.assign(u,{x:0,z:50,job:'food',jobLock:true});
+ board.reset();
+ const check=allowed=>{
+  u.workCheckAt=0;
+  board.assign(g,u);
+  assert.equal(u.node,null);
+  assert.equal(u.order,'explore');
+  assert.deepEqual([u.tx,u.tz],[130,45]);
+  assert.match(u.workReason,allowed?/Searching unknown ground/:/search party is finding more/);
+ };
+ check(true);
+ s.units[6].maturesAt=s.time+1;check(false);
+ s.units[6].maturesAt=s.time;check(true);
+ s.units[5].hp=0;check(false);
+ s.units[1].order='hold';check(true);
+ scout(s.units[1],'hunt');check(false);
+ // Freeing a real site still ends the search as soon as the next check is due.
+ board.invalidateTasks();s.units[3].order='idle';u.workCheckAt=0;
+ board.assign(g,u);
+ assert.equal(u.node,berry);assert.equal(u.searchJob,undefined);
+});
+
+test('stone excludes the current scout, timber counts the current cutter and fallback prefers the shorter supply',t=>{
+ const {g,s,home,u,board}=world(t);
+ Object.assign(home,{food:6000,foodLots:{provisions:6000},wood:80,stone:60});
+ s.laborPolicy='balanced';
+ g.findExploreTarget=()=>({x:90,z:40});
+ const other=s.units[1],third=s.units[2];
+ const scout=(p,job)=>Object.assign(p,{order:'explore',searchJob:job,job,jobLock:true,workCheckAt:0,tx:65,tz:25});
+ scout(other,'wood');scout(u,'wood');board.assign(g,u);
+ assert.match(u.workReason,/Two cutters/);
+ scout(other,'stone');scout(u,'stone');board.assign(g,u);
+ assert.match(u.workReason,/Searching unknown ground for stone/);
+ scout(third,'stone');scout(u,'stone');board.assign(g,u);
+ assert.match(u.workReason,/Two miners/);
+ const fallback=()=>{
+  Object.assign(u,{order:'idle',searchJob:undefined,job:null,jobLock:false,workCheckAt:0});
+  board.assign(g,u);return u.searchJob;
+ };
+ assert.equal(fallback(),'wood');
+ other.order='idle';third.order='idle';
+ home.wood=130;
+ assert.equal(fallback(),'stone');
+ home.wood=80;
+ assert.equal(fallback(),'wood');
+ scout(other,'wood');scout(third,'wood');
+ assert.equal(fallback(),'stone');
+ scout(s.units[3],'stone');scout(s.units[4],'stone');
+ assert.equal(fallback(),undefined);
+ other.hp=0;
+ assert.equal(fallback(),'wood');
+});

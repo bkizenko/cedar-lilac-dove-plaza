@@ -1,0 +1,45 @@
+before [ 'Nimila', 'Akila' ] [ [ false, false, false ], [ false, true, false ] ] Nimila
+Tense
+Offer ceasefire
+Declare war
+Akila
+Pact
+Declare war
+{
+  width: 242,
+  content: 242,
+  height: 72,
+  rows: 139,
+  buttons: [
+    [ 'Nimila\nTense', 1020, 627, 236, 36 ],
+    [ 'Offer ceasefire', 1020, 665, 126, 28 ],
+    [ 'Declare war', 1150, 665, 106, 28 ],
+    [ 'Akila\nPact', 1020, 697, 236, 36 ],
+    [ 'Declare war', 1020, 735, 236, 28 ]
+  ],
+  fits: true,
+  clear: true
+}
+after [ [ false, false, false ], [ true, false, true ] ] Nimila
+Tense
+Offer ceasefire
+Declare war
+Akila
+War
+Offer peace []
+{
+  width: 242,
+  content: 242,
+  height: 72,
+  rows: 139,
+  buttons: [
+    [ 'Nimila\nTense', 1020, 560, 236, 36 ],
+    [ 'Offer ceasefire', 1020, 598, 126, 28 ],
+    [ 'Declare war', 1150, 598, 106, 28 ],
+    [ 'Akila\nWar', 1020, 630, 236, 36 ],
+    [ 'Offer peace', 1020, 668, 236, 28 ]
+  ],
+  fits: true,
+  clear: true
+}
+exit 0

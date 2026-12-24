@@ -1,0 +1,39 @@
+TAP version 13
+# 1.9000000000000006 [
+#   [ 38.545311553776024, 8.992781152299315, 'move' ],
+#   [ 38.82010547630957, 7.171994823352967, 'move' ],
+#   [ 39.00883465652436, 5.631077280051025, 'move' ],
+#   [ 38.467702197407895, 14.694253845438864, 'move' ],
+#   [ 38.75424884268976, 12.851809128789052, 'move' ],
+#   [ 38.93526808942499, 10.968881367684643, 'move' ],
+#   [ 37.25804244955954, 17.494586769365966, 'move' ],
+#   [ 38.12780989489749, 16.66976226769426, 'move' ]
+# ] [ [ 8, 10 ], [ 9, 10 ], [ 10, 10 ], [ 11, 10 ], [ 12, 10 ] ]
+# 11.899999999999974 [
+#   [ 85.75665721868215, 14.972622332928358, 'move' ],
+#   [ 86.21060075077187, 13.13272165689478, 'move' ],
+#   [ 86.74237119714265, 11.516560579895307, 'move' ],
+#   [ 86.10592771014169, 20.81668926893356, 'move' ],
+#   [ 86.21555485775407, 18.915560434513324, 'move' ],
+#   [ 86.52471323436656, 17.020059730909036, 'move' ],
+#   [ 85.63589093783612, 24.01836603868881, 'move' ],
+#   [ 86.22503373172907, 22.830786008698052, 'move' ]
+# ]
+# (node:72245) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: actual direct movement away removes current coercion without deleting already queued diplomatic history
+ok 1 - actual direct movement away removes current coercion without deleting already queued diplomatic history
+  ---
+  duration_ms: 1847.36325
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3461.954834
+exit 0

@@ -820,19 +820,32 @@ export class WorkBoard {
     // These predicates are invariant during one synchronous assignment scan.
     // Rebuild them on every assignment so deaths, diplomacy and completed work
     // are immediately visible without a cross-frame cache.
-    // PERF2: only the first task that reaches the danger test needs the foe list (many assignments never get there).
+    // Count the nearby work hazards and search parties in the same live
+    // population pass. Nothing is shared with the next worker, even when
+    // both turn up at the same simulation time. A search alone never needs
+    // diplomacy. Rivals do not use the player's search party limits.
     let foeList:Unit[]|null=null;
-    const foes=()=>{
-      if(foeList)return foeList;
-      foeList=[];
-      // Residents often stand together in the unit list. Diplomacy depends
-      // only on their teams, even when several different peoples are at war.
+    let adults=0,foodScouts=0,cutters=0,miners=0,ownTimber=0;
+    const scanPeople=(danger:boolean)=>{
       let lastTeam=u.team,hostile=false;
-      for(const e of g.state.units){
-        if(e.team===u.team||!(e.hp>0))continue;
-        if(e.team!==lastTeam){lastTeam=e.team;hostile=g.isFoe(u.team,e.team);}
-        if(hostile)foeList.push(e);
+      for(const p of g.state.units){
+        if(p.team===u.team){
+          if(u.team!==0||!(p.hp>0))continue;
+          if(p.type==="worker"&&!isDependent(g,p))adults++;
+          if(p.order!=="explore")continue;
+          if(p.id===u.id){
+            if(p.searchJob==="wood")ownTimber++;
+          }else if(p.searchJob==="food"||p.searchJob==="hunt")foodScouts++;
+          else if(p.searchJob==="wood")cutters++;
+          else if(p.searchJob==="stone")miners++;
+        }else if(danger&&p.hp>0){
+          if(p.team!==lastTeam){lastTeam=p.team;hostile=g.isFoe(u.team,p.team);}
+          if(hostile)foeList!.push(p);
+        }
       }
+    };
+    const foes=()=>{
+      if(!foeList){foeList=[];scanPeople(true);}
       return foeList;
     };
     const workRange=u.team===0?null:rivalWorkRangeContext(g,u.team);
@@ -1066,19 +1079,15 @@ export class WorkBoard {
     if(distant&&distantScore>score&&(!best||best.kind!=='wood'||best.priority<distant.priority||
        Math.hypot(u.x-best.node.x,u.z-best.node.z)>LOCAL_TIMBER_RANGE))best=distant;
     if (!best) {
-      const search=u.huntOnly||g.state.laborPolicy==="hunt"?"hunt":u.jobLock&&u.job?u.job:reserveSeconds(g,u.team)<240||outlookFoodUrgency(g,u.team)!==null||backfillUrgency(g,u.team)!==null?"food":g.state.laborPolicy;
+      let counted=foeList!==null;
+      const search=u.huntOnly||g.state.laborPolicy==="hunt"?"hunt":u.jobLock&&u.job?u.job:reserve()<240||outlookFoodUrgency(g,u.team)!==null||backfillUrgency(g,u.team)!==null?"food":g.state.laborPolicy;
       const coldStay=!!coldHs&&reserve()>=240; // COLD2: no searching unknown ground in the coldest weeks while the larder is safe
-      if(u.team===0&&!coldStay&&["wood","food","hunt","stone"].includes(search||"")&&!(["food","hunt"].includes(search||"")&&g.tribe(u.team).food>=foodWorkTarget(g,u.team,u))&&(!occupied||search==="wood"||search==="stone"||(["food","hunt"].includes(search||"")&&reserveSeconds(g,u.team)<240))&&!unsafe&&u.carry===0) {
+      if(u.team===0&&!coldStay&&["wood","food","hunt","stone"].includes(search||"")&&!(["food","hunt"].includes(search||"")&&g.tribe(u.team).food>=foodTarget())&&(!occupied||search==="wood"||search==="stone"||(["food","hunt"].includes(search||"")&&reserve()<240))&&!unsafe&&u.carry===0) {
         const foodSearch=["food","hunt"].includes(search||"");
-        // Orders change as each worker is assigned. Count live parties without
-        // allocating filtered lists or carrying counts over to the next worker.
-        let searchers=0,adults=0;
-        for(const p of g.state.units){
-          if(p.team!==u.team||!(p.hp>0))continue;
-          if(foodSearch&&p.type==="worker"&&!isDependent(g,p))adults++;
-          if(p.order!=="explore"||(p.id===u.id&&search!=="wood"))continue;
-          if(foodSearch?p.searchJob==="food"||p.searchJob==="hunt":p.searchJob===search)searchers++;
-        }
+        if(!counted){scanPeople(false);counted=true;}
+        // Timber counts the current cutter. Food, stone and the fallback
+        // search only count other residents already on that assignment.
+        const searchers=foodSearch?foodScouts:search==="wood"?cutters+ownTimber:miners;
         if(foodSearch&&searchers>=Math.max(1,Math.ceil(adults/3))){u.workReason="Food sites occupied — a search party is finding more";return;}
         if(search==="stone"&&searchers>=2){u.workReason="Two miners are already out looking for more stone";return;}
         if(search==="wood"&&searchers>=2){u.workReason="Two cutters per tree — a small party is looking for more timber";return;}
@@ -1092,14 +1101,15 @@ export class WorkBoard {
       // timber and stone searches would bypass its leave-at-home limit.
       if(u.team===0&&g.state.laborPolicy!=='explore'&&!urgent&&!u.jobLock&&!unsafe&&!coldStay&&u.carry===0&&!u.huntOnly&&g.state.autoWorkEnabled!==false){
         const need=g.tribe(u.team).wood<=g.tribe(u.team).stone*2?"wood":"stone";
-        const out=(k:string)=>g.state.units.filter(p=>p.team===u.team&&p.hp>0&&p.id!==u.id&&p.order==="explore"&&p.searchJob===k).length;
-        const order:("wood"|"stone")[]=need==="wood"?["wood","stone"]:["stone","wood"],pick=order.find(k=>out(k)<2);
+        if(!counted)scanPeople(false);
+        const pick=need==="wood"?(cutters<2?"wood":miners<2?"stone":null)
+                                :(miners<2?"stone":cutters<2?"wood":null);
         const dest=pick?workSearchTarget(g,u):null;
         if(pick&&dest){u.searchJob=pick;u.order="explore";u.node=null;u.tx=dest.x;u.tz=dest.z;u.workReason=`Searching unknown ground for ${pick==="wood"?"timber":"stone outcrops"} while the work sites are quiet`;return;}
       }
 
       u.workReason =
-        g.tribe(u.team).food >= foodWorkTarget(g,u.team,u) && (u.job === "food" || !u.jobLock)
+        g.tribe(u.team).food >= foodTarget() && (u.job === "food" || !u.jobLock)
           ? "There is food for a year and more — free for other work"
           : unsafe
             ? "Waiting for a safe work site"
