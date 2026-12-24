@@ -1,0 +1,12 @@
+scripts/battle.test.mjs
+scripts/called-up.test.mjs
+scripts/horn-charge.test.mjs
+scripts/alarm-proportion.test.mjs
+scripts/post-defense-work.test.mjs
+scripts/post-defense-towns.test.mjs
+scripts/defense-orders-live.test.mjs
+scripts/surplus-alarm.test.mjs
+scripts/defense-horn.test.mjs
+scripts/soldier-orders.test.mjs
+scripts/raid-fight.test.mjs
+scripts/auto-defence.test.mjs
