@@ -39,8 +39,13 @@ const armOf=(g:Game,u:Unit)=>toolArm(u as Holder,g.tribe(u.team)?.age??0);
 /** How much harder this person hits than with fists: the tool, and how well they know it. 1 for anyone with a real weapon. */
 export function toolBlow(g:Game,u:Unit):number{
  const a=armOf(g,u);if(!a||a.kind==='hands')return 1;
+ return a.damage/BARE_HANDS.damage*toolSkill(g,u);
+}
+/** What practice with that tool adds, 1 and up. */
+export function toolSkill(g:Game,u:Unit):number{
+ const a=armOf(g,u);if(!a)return 1;
  const known=a.skill?Math.max(0,Math.min(1,skillPerformance(u.skills as SkillRecord|undefined,a.skill,skillAgeYears(u)))):0;
- return a.damage/BARE_HANDS.damage*(1+TOOL_ARM_RULES.practice*known);
+ return 1+TOOL_ARM_RULES.practice*known;
 }
 export const toolReach=(u:Unit)=>u.type==='worker'?toolArm(u as Holder)?.reach??0:0;
 export const toolBite=(u:Unit)=>u.type==='worker'?toolArm(u as Holder)?.bite??0:0;

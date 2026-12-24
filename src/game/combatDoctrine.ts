@@ -130,8 +130,39 @@ export function tickFormations(g:Game,dt:number){
 }
 /** Travel pace for a member of a formed group; 1 for everyone else. Collision radii are never changed. */
 export function formationPace(g:Game,u:Unit){
- const gr=formationOf(g,u);if(!gr)return 1;const p=FORMATION_PROFILES[gr.kind];
- return 1+(p.pace-1)*Math.max(.35,gr.cohesion);
+ const gr=formationOf(g,u);if(!gr)return 1;const p=FORMATION_PROFILES[gr.kind],pace=1+(p.pace-1)*Math.max(.35,gr.cohesion);
+ // On the march a group goes at its slowest member's pace, those ahead of their place ease off and those behind step out. In a fight everyone runs their own race.
+ if(u.order!=='move'&&u.order!=='attackmove')return pace;const m=marchOf(g,gr);if(!m)return pace;
+ return pace*Math.min(1.05,m.slow/u.speed)*(m.keep.get(u.id)??1);
+}
+type Forming={done:boolean;at:Map<number,{x:number;z:number}>};
+const forming=new WeakMap<FormationGroup,Forming>();
+/** Before a long march a group takes its ranks where it stands, facing the way it will go; then everyone walks side by side. */
+export function formingPoint(g:Game,u:Unit):{x:number;z:number}|undefined{
+ if(u.order!=='move'&&u.order!=='attackmove'||u.withdraw||u.rout)return undefined;
+ const gr=formationOf(g,u);if(!gr||g.state.time-gr.createdAt>7||g.state.time<gr.createdAt)return undefined;let f=forming.get(gr);
+ if(f?.done)return undefined;
+ const ids=new Set(gr.memberIds),us=g.state.units.filter(v=>ids.has(v.id)&&v.hp>0&&(v.order==='move'||v.order==='attackmove'));if(us.length<4)return undefined;
+ if(!f){
+  let x=0,z=0,gx=0,gz=0;for(const v of us){x+=v.x;z+=v.z;gx+=v.tx;gz+=v.tz;}const n=us.length;x/=n;z/=n;gx/=n;gz/=n;f={done:false,at:new Map()};
+  const d=Math.hypot(gx-x,gz-z);if(d<28)f.done=true;else for(const v of us){const px=x+(gx-x)/d*5+v.tx-gx,pz=z+(gz-z)/d*5+v.tz-gz;if(!g.canStep(v,px,pz)){f.done=true;break;}f.at.set(v.id,{x:px,z:pz});}
+  forming.set(gr,f);if(f.done)return undefined;
+ }
+ let ready=0;for(const v of us){const p=f.at.get(v.id);if(!p||Math.hypot(p.x-v.x,p.z-v.z)<1.3)ready++;}
+ if(ready>=us.length*.85){f.done=true;return undefined;}
+ return f.at.get(u.id);
+}
+type March={time:number;slow:number;keep:Map<number,number>};
+const marches=new WeakMap<FormationGroup,March>();
+/** Once a second: who is ahead of the ranks and who has fallen behind, measured along the way they face. */
+function marchOf(g:Game,gr:FormationGroup):March|undefined{
+ let m=marches.get(gr);if(m&&g.state.time-m.time<.5&&g.state.time>=m.time)return m;
+ const ids=new Set(gr.memberIds),us=g.state.units.filter(u=>ids.has(u.id)&&u.hp>0&&(u.order==='move'||u.order==='attackmove'));if(us.length<2)return undefined;
+ m={time:g.state.time,slow:Math.min(...us.map(u=>u.speed)),keep:new Map()};
+ // Everyone's way still to go to their own place in the ranks at the far end; ranks are kept when all have the same.
+ const left=us.map(u=>Math.hypot(u.tx-u.x,u.tz-u.z)),mean=left.reduce((a,b)=>a+b,0)/left.length;
+ if(mean>5)us.forEach((u,i)=>m!.keep.set(u.id,Math.max(.6,Math.min(1.2,1+(left[i]-mean)*.07))));
+ marches.set(gr,m);return m;
 }
 export function factsFor(g:Game,u:Unit,ranged:boolean):CombatFacts{
  const gr=formationOf(g,u),a=wornArmor(g,u);

@@ -61,6 +61,8 @@ export function finishSeaRaid(g:Game){
  const standing=campaign.sites?campaign.sites.filter(id=>g.state.buildings.some(b=>b.id===id&&b.hp>0&&b.team===0)).length:now.buildings;
  campaign.loss=Math.min(1,Math.max(0,(campaign.adults-survivors)/Math.max(1,campaign.adults),(campaign.buildings-standing)/Math.max(1,campaign.buildings)));
  campaign.active=false;
+ const leaving=g.state.units.filter(u=>invadingRaider(u)&&u.seaRaid?.phase==='retreat');
+ if(leaving.length&&campaign.loss===0)g.banner(leaving.every(u=>u.seaRaid?.plan?.intent==='scout')?'The scouts have seen enough and turn for home.':'The raiders turn for home.',6);
  for(const u of g.state.units){
   if(u.team!==0||!canReturnAfterDefense(g,u)||u.demobilizing)continue;
   // A newer healthy player command remains authoritative after the band ends.
@@ -354,6 +356,13 @@ export function raiderTarget(g:Game,u:Unit){
  // If supplies are enclosed, the reachable weakest perimeter becomes the target.
  return candidates.sort((a,b)=>score(b)-score(a)).find(b=>!!g.interactionSpot(u,b))||null;
 }
+/** Has this raider's fight gone on long enough to judge it? */
+const firstBlow=new WeakMap<Unit,number>();
+function raidMet(g:Game,u:Unit,defenders:readonly Unit[]){
+ const at=firstBlow.get(u);if(at!==undefined&&at<=g.state.time)return g.state.time-at>=12;
+ if(u.hp<u.maxHp*.98||defenders.some(v=>Math.hypot(v.x-u.x,v.z-u.z)<=Math.max(4,Math.min(u.range,v.range)+1)))firstBlow.set(u,g.state.time);
+ return false;
+}
 export function seaRaidAI(g:Game,u:Unit,dt:number){
  const raid=u.seaRaid;
  if(u.team!==3||u.homeCamp!==undefined||!raid)return false;
@@ -365,8 +374,10 @@ export function seaRaidAI(g:Game,u:Unit,dt:number){
  const clan=u.frontierArrival?frontierClan(u):undefined;
  const committedAttack=raid.plan?.intent==='destructive'||raid.plan?.intent==='annihilation'||clan?.style==='war'||clan?.style==='conquest';
  const alliesHealthy=allies.filter(v=>v.hp>v.maxHp*.35).length;
+ // Numbers are weighed by the whole band, and only once blows have been traded: nobody sails here to turn at the first sight of farmers.
+ const met=raidMet(g,u,defenders),band=met?g.state.units.filter(v=>v.team===u.team&&v.hp>v.maxHp*.35&&v.seaRaid?.phase==='raid'&&Math.hypot(v.x-u.x,v.z-u.z)<60).length:allies.length;
  const withdrawal=u.hp<u.maxHp*.32?'Withdrawing: serious injury':
-  (!committedAttack?defenders.length>allies.length*(clan?.courage??2)+1:alliesHealthy<2&&defenders.length>5)?`Withdrawing: ${defenders.length} nearby defenders overwhelm ${allies.length} raiders`:
+  met&&(!committedAttack?defenders.length>band*(1.2+(clan?.courage??2))+1:alliesHealthy<2&&defenders.length>5)?`Withdrawing: ${defenders.length} nearby defenders overwhelm ${band} raiders`:
   g.state.time>raid.departAt?'Withdrawing: outward journey deadline reached':
   u.carry>0&&clan?.style!=='war'&&!(raid.plan?.intent==='capture'&&!u.escortId&&!raid.plan.metrics.captives)?'Leaving with carried supplies':null;
  if(withdrawal){

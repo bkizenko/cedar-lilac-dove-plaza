@@ -10,6 +10,7 @@ import {campWorkDone,tickCampClearing} from './raiderCampAttack';
 import {drillGroundAI,tickSelfDrill} from './soldierLife';
 import {warUnderWay} from './warLead';
 import {toolArm,BARE_HANDS} from './toolWeapons';
+import {frontierClan} from './frontierRaids';
 import {isLeaving,isRouted} from './battleState';
 import {newAdvanceTactic} from './playerTactical';
 import {withdrawSocietyRaid} from './rivalActivity';
@@ -107,6 +108,7 @@ function reviewNerve(g:Game,dt:number){
   if(m){fear+=Math.min(4,m.sideHits)*R.sideHit+Math.min(4,m.rearHits)*R.rearHit+Math.min(2,m.chargeHits)*R.chargeHit;m.sideHits=m.rearHits=m.chargeHits=0;}
   const group=formationOf(g,u),aura=commanderAuraFor(g,u);
   fear/=1+R.veteranStep*combatLevel(u);if(group)fear*=1-.3*group.cohesion;if(group?.commanderId!==undefined||aura){fear*=.85;heart+=.015*dt;}if(aura)fear*=1-aura.morale;
+  if(u.frontierArrival)fear/=1+R.raiderHeart*frontierClan(u).courage; // some clans are far harder to shake than others
   if(leads(g,u))fear*=R.leader;else if(u.type==='worker')fear*=R.levy;
   if(!homes.has(u.team))homes.set(u.team,ownHomes(g,u.team));
   if(homes.get(u.team)!.some(h=>dist(h,u)<45))fear*=R.homeGround;
@@ -237,7 +239,7 @@ function assaultAI(g:Game,u:Unit){
 }
 
 // -- bands that lead themselves ---------------------------------------------------------------------------------------
-type Band={formed?:boolean;team:number;members:Unit[];x:number;z:number;odds:number;waitUntil:number;gather:boolean;judgedAt:number};
+type Band={formed?:boolean;metAt?:number;team:number;members:Unit[];x:number;z:number;odds:number;waitUntil:number;gather:boolean;judgedAt:number};
 const bands=new WeakMap<Game,Map<string,Band>>(),bandOf=new WeakMap<Unit,Band>();
 const bandKey=(u:Unit)=>u.societyMissionId?`m${u.team}:${u.societyMissionId}`:u.seaRaid?`s${u.team}:${Math.round(u.seaRaid.goalX)}:${Math.round(u.seaRaid.goalZ)}`:u.pillage>=0||u.massRaidTarget!==undefined?`p${u.team}:${u.pillage}:${u.massRaidTarget??''}`:'';
 /** Odds as a leader on the spot would weigh them: bodies in sight, what they carry, how they stand to each other. Above 1 favours us. */
@@ -259,7 +261,7 @@ function judgeBands(g:Game){
   // The head of the band: the fighter with most friends about them.
   let head=members[0],most=-1;for(const u of members.slice(0,24)){let n=0;for(const v of members)if(dist(u,v)<R.bandMeters/2)n++;if(n>most){most=n;head=u;}}
   const here=members.filter(u=>dist(u,head)<R.bandMeters);let x=0,z=0;for(const u of here){x+=u.x;z+=u.z;}x/=here.length;z/=here.length;
-  const seen=oddsInSight(g,here,x,z),prior=old.get(k),band:Band={team:members[0].team,members,x,z,odds:seen.odds,waitUntil:prior?.waitUntil??0,gather:false,judgedAt:g.state.time,formed:prior?.formed};next.set(k,band);
+  const seen=oddsInSight(g,here,x,z),prior=old.get(k),band:Band={team:members[0].team,members,x,z,odds:seen.odds,waitUntil:prior?.waitUntil??0,gather:false,judgedAt:g.state.time,formed:prior?.formed,metAt:prior?.metAt};next.set(k,band);
   for(const u of members)bandOf.set(u,band);
   if(!seen.foes&&seen.nearest===Infinity){
    // Within a few minutes' walk of the mark a host closes up once, so that it arrives as one body.
@@ -275,6 +277,8 @@ function judgeBands(g:Game){
    if(!band.waitUntil)band.waitUntil=g.state.time+R.waitSeconds;if(g.state.time<band.waitUntil){band.gather=true;continue;}
   }
   if(seen.odds>=turn)continue;
+  // People who crossed the sea to raid do not turn at the sight of the village: they try it first.
+  if(members[0].seaRaid){if(inContact)band.metAt??=g.state.time;if(band.metAt===undefined||g.state.time-band.metAt<R.raidTrySeconds)continue;}
   if(ownHomes(g,band.team).some(h=>Math.hypot(h.x-x,h.z-z)<R.homeDutyMeters))continue;
   fallBack(g,band);
  }

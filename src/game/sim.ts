@@ -94,7 +94,7 @@ import {isStoneCamp,stoneProgress,updateStoneStage,updateStoneStages} from './st
 import {serveBatchOrders} from './batchOrders';
 import {enableSkillModel,advanceSkillDay,gatherSkillStep,personSkillCard,villageSkillCard,recordPractice} from './skillRuntime';
 import {bracedFront,mountedApproach,skirmishStep,strikeRecovery} from './combatSpacing';
-import {enableCombatDoctrine,assignFormation,combatMatchup,noteMatchup,tickFormations,formationPace} from './combatDoctrine';
+import {enableCombatDoctrine,assignFormation,combatMatchup,noteMatchup,tickFormations,formationPace,formingPoint} from './combatDoctrine';
 import {gamePrestigeView,gamePrestigeRivals,tickPrestigeEvidence} from './prestigeGame';
 import type {WaterReach} from './waterReach';
 import { tickGoatSearchOrders, searchSpecies, goatSearchTarget, captureGoatFromSearch, finishGoatSearch, goatSearchPen, visibleGoatsForPen } from './animalOrders';
@@ -4868,6 +4868,7 @@ export class Game {
     // Walk out through a physically clear segment before asking A* to route.
     let tx = u.tx,
       tz = u.tz;
+    const ranks=formingPoint(this,u);if(ranks){if(Math.hypot(ranks.x-u.x,ranks.z-u.z)<.6)return false;tx=ranks.x;tz=ranks.z;}
     const nearTarget=nearbyStepBuildings(this,tx,tz,u.r,this.navRevision);
     const targetOverlaps=nearTarget.some(b=>Math.abs(tx-b.x)<=b.w*.4+u.r&&Math.abs(tz-b.z)<=b.d*.4+u.r&&this.solidBuilding(b));
     for (const b of targetOverlaps?this.state.buildings:[]) {
