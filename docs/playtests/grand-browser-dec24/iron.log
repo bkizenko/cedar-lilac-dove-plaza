@@ -1,0 +1,64 @@
+node --experimental-strip-types --import ./scripts/game-loader.mjs --test --test-concurrency=1 scripts/iron-batch-orders.test.mjs scripts/bronze-batch-orders.test.mjs scripts/production-reserves.test.mjs scripts/weapon-grades.test.mjs
+TAP version 13
+# {"counts":{"smeltTin":1,"smeltCopper":2,"castBronze":2,"castBronzeBlades":1},"time":479.9999999999813,"blades":2}
+# (node:10865) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a Bronze blade reserve pays for both metals and two casts, survives reload and stops at target
+ok 1 - a Bronze blade reserve pays for both metals and two casts, survives reload and stops at target
+  ---
+  duration_ms: 13505.124833
+  type: 'test'
+  ...
+# Subtest: a copper prerequisite respects adoption and leaves the order and unused materials intact
+ok 2 - a copper prerequisite respects adoption and leaves the order and unused materials intact
+  ---
+  duration_ms: 4910.315291
+  type: 'test'
+  ...
+# {"time":415.39999999998497,"swords":2,"remainingIron":2,"projects":["smeltIron","consolidateIron","smeltIron","consolidateIron","forgeIronSwords"]}
+# (node:10921) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: an Iron sword reserve produces two paid blooms, consolidates them, and survives reload in transit
+ok 3 - an Iron sword reserve produces two paid blooms, consolidates them, and survives reload in transit
+  ---
+  duration_ms: 9405.222042
+  type: 'test'
+  ...
+# Subtest: without adoption the reserve waits and can still spend previously owned usable iron
+ok 4 - without adoption the reserve waits and can still spend previously owned usable iron
+  ---
+  duration_ms: 1839.014916
+  type: 'test'
+  ...
+# (node:10928) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a 100 charcoal reserve counts finished and staged goods and survives a review
+ok 5 - a 100 charcoal reserve counts finished and staged goods and survives a review
+  ---
+  duration_ms: 3278.657417
+  type: 'test'
+  ...
+# (node:10943) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: grade table is ordered and the best grade follows the age gate
+ok 6 - grade table is ordered and the best grade follows the age gate
+  ---
+  duration_ms: 0.479542
+  type: 'test'
+  ...
+# Subtest: arming uses the best grade for the age and the stock line names it
+ok 7 - arming uses the best grade for the age and the stock line names it
+  ---
+  duration_ms: 625.941958
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 44227.5305
+exit 0
