@@ -29,7 +29,7 @@ import {reserveSeconds} from '../settlement';
 import {isStoneCamp} from '../stoneStages';
 import {AGE_MARKS} from './ages';
 
-export const TINKER={/** insight a day from one spare pair of hands at the plain pace */daily:.12,/** the first thing gets most of the time */shares:[.6,.25,.15],/** later crafts take longer to puzzle out */eraDrag:.3,/** somebody must know the craft a little */minMastery:.01,/** work-seconds of practice a day the trying gives */practice:120,teacher:.12,see:.06,sample:.02,/** ties this strong show the work itself, not only its goods */close:.5,/** topics looked at for copying and for trials */look:8,deep:5,woodSlack:20,stoneSlack:4,maxTrials:3,/** benches one thing may be practised on at once */lanes:4,reach:170,/** people walk far for ore */ore:420,rawLot:6,rawCap:12,rawFood:6} as const;
+export const TINKER={/** insight a day from one spare pair of hands at the plain pace */daily:.12,/** the first thing gets most of the time */shares:[.6,.25,.15],/** later crafts take longer to puzzle out */eraDrag:.3,/** somebody must know the craft a little */minMastery:.01,/** work-seconds of practice a day the trying gives */practice:120,teacher:.12,see:.06,sample:.02,/** ties this strong show the work itself, not only its goods */close:.5,/** topics looked at for copying and for trials */look:8,deep:5,woodSlack:20,stoneSlack:4,maxTrials:3,/** who is not yet good enough gives the craft their whole day */apprentice:3,/** benches one thing may be practised on at once */lanes:4,reach:170,/** people walk far for ore */ore:420,rawLot:6,rawCap:12,rawFood:6} as const;
 export type Topic={d:MethodDef;pull:Pull};
 /** What this people would work at next, strongest reason first. Read only. */
 export function topicsOf(g:Game,team:number):Topic[]{
@@ -52,7 +52,7 @@ export function tinkerDay(g:Game,team:number){
  const taken=new Set<number>();let n=0;for(const{d,pull}of topics){
   if(n>=TINKER.shares.length)break;const hand=bestHand(g,team,d,taken)??bestHand(g,team,d);if(!hand||hand.m<TINKER.minMastery)continue;taken.add(hand.u.id);const share=TINKER.shares[n++];
   grantMethodInsight(g,team,d.id,pace*share*Math.min(3,.5+pull.value)*(.5+hand.m)/(1+TINKER.eraDrag*d.eraHint),'practice',{summary:`Spare time was given to it: ${pull.why}`,contributorIds:[hand.u.id],method:d.id});
-  if(skillsEnabled(g))recordPractice(g,hand.u,d.skill,TINKER.practice*share*Math.min(1.5,spare));
+  if(skillsEnabled(g))recordPractice(g,hand.u,d.skill,TINKER.practice*share*Math.min(1.5,spare)*(hand.m<d.minMastery?TINKER.apprentice:1));
  }
 }
 /** Goods and tales come home with traders and guests; close partners show the work itself. */
@@ -94,6 +94,9 @@ function workToward(g:Game,team:number,r:ProductionRecipe,deep:number=TINKER.dee
  if(busy>=lanes)return true;
  if(!hasSite(g,team,q.workplace))return place(g,team,q.workplace);
  for(const[k,n]of Object.entries(q.inputs))if(held(g,team,k)<(n||0))return obtain(g,team,k,deep-1,[...seen,r])||busy>0;
+ // the best hand takes the work when free, so that skill gathers in one person instead of being spread thin
+ const d=methodForRecipe(r),hand=d&&bestHand(g,team,d)?.u.id;
+ if(hand!==undefined)for(const b of g.state.buildings)if(b.team===team&&b.hp>0&&matchesWorkplace(b.type,q.workplace)&&g.finished(b)&&!productionIssue(g,r,b.id,hand)&&beginProduction(g,r,b.id,hand))return true;
  for(const b of g.state.buildings)if(b.team===team&&b.hp>0&&matchesWorkplace(b.type,q.workplace)&&g.finished(b)&&!productionIssue(g,r,b.id)&&beginProduction(g,r,b.id))return true;
  return busy>0;
 }
