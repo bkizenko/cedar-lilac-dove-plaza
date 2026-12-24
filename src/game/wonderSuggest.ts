@@ -1,4 +1,5 @@
 import type {Game} from './sim';
+import {raisesStones} from './foragers/state';
 import {hash32} from './rulerCore';
 import {reserveSeconds} from './settlement';
 import {unrestOf} from './rulersRuntime';
@@ -62,7 +63,7 @@ export function suggestWonders(g:Game,team:number,opts:{siteChecks?:number;limit
  for(const {d,nf,cf,prelim} of pre){
   const reasons:string[]=[];let blocker:string|undefined,sites:SiteChoice[]=[],feasible=true;
   if(held.has(d.id)){blocker=`You already hold a ${d.label}`;feasible=false;}
-  else if((t?.age??0)<d.minAge){blocker='Not yet: the society has not reached this age';feasible=false;}
+  else if((t?.age??0)<d.minAge&&!(d.id==='stoneCircle'&&raisesStones(g,team))){blocker='Not yet: the society has not reached this age';feasible=false;}
   else if(!townHall(g,team)){blocker='A wonder needs a finished town hall';feasible=false;}
   else if(used<checks||d.id===opts.focus){if(d.id!==opts.focus)used++;const p=probeWonderSites(g,team,d.id,4);sites=p.sites;if(!sites.length){feasible=false;blocker=p.nearest[0]?`No ground near the hall: ${p.nearest[0].toLowerCase()}`:'No ground near the hall suits it';}}
   else{feasible=false;blocker='Ground not checked yet';}

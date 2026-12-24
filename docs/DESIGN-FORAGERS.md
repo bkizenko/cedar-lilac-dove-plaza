@@ -40,7 +40,7 @@ The way out of a full land is not only farming: go further, share, marry, take, 
 | In late winter foragers in cold lands could be left with [lean meat only, which does not feed a person well](https://deepblue.lib.umich.edu/items/cb0421e2-f3e0-4093-bd93-9c5b873c753e) | Fat and plant food as a winter need of their own. Next |
 | Martu women who burned as they hunted lizards did better: [656 against 478 kcal an hour, and fewer empty days](https://pmc.ncbi.nlm.nih.gov/articles/PMC2567447) | Tended stands bear more. **Built** as care while picking. Burning the land itself: next |
 | In Lesotho most of the beads studied came from [at least 100 km away, a few from more than 300](https://pmc.ncbi.nlm.nih.gov/articles/PMC7104358). The authors think such gifts were insurance against bad years | At a meeting both sides give shell, black glass, amber or ochre, or pass on what came from further off. For some years after, each helps the other earlier in hunger. **Built** |
-| Göbekli Tepe was raised by [hunters who ate wild gazelle and aurochs, and probably met there to feast, work and find partners](https://www.dainst.blog/the-tepe-telegrams/2017/08/02/neolithic-gathering-and-feasting-at-the-beginning-of-food-production/) | Two friendly camps with full racks feast: it costs both winter food and brings them closer. **Built.** A great work growing out of such meetings: next |
+| Göbekli Tepe was raised by [hunters who ate wild gazelle and aurochs, and probably met there to feast, work and find partners](https://www.dainst.blog/the-tepe-telegrams/2017/08/02/neolithic-gathering-and-feasting-at-the-beginning-of-food-production/) | Two friendly camps with full racks feast: it costs both winter food and brings them closer. A people that has feasted twice may raise standing stones without metal. **Built**, but it still needs a hall and its own stone |
 | Star Carr was used [again and again for centuries, with houses and big timber platforms](https://archaeology.co.uk/articles/life-beside-the-lake.htm) | A home camp is a real place and not a stage to leave. **Built** |
 | Jomon people [stayed settled fishers, hunters and gatherers for over 10,000 years](https://whc.unesco.org/document/189264) | Rich water can carry a people as far as they like without a field |
 | Jomon hunters buried [more than 110 dogs with care](https://dx.doi.org/10.15184%2Faqy.2016.115), probably partners for deer and boar in thick forest | Dogs. Next |
@@ -106,6 +106,6 @@ These are small runs. A wide study over many worlds is still to be made.
 1. The whole band moves: winter home and summer home, on the existing camp move, for every people. Today only the player can, and only without buildings.
 2. Fat: a winter on lean meat weakens people; marrow, seal and nuts matter.
 3. Dogs: from wolves that hang about the kill; they find, hold and warn, and they eat.
-4. The great gathering: several peoples, one place, a feast somebody must pay for in food. The first great work grows out of it.
+4. The great gathering: several peoples raise the stones together, on ground that belongs to none of them.
 5. Burning land for better hunting, and what happens when it gets away.
 6. Poor first fields that improve as seed is saved.

@@ -12,6 +12,7 @@ import {meet,news,tickMeetings} from '../src/game/foragers/meetings.ts';
 import {exchangeGifts,giftBound} from '../src/game/foragers/gifts.ts';
 import {tickFamineAid} from '../src/game/famineAid.ts';
 import {reserveSeconds} from '../src/game/settlement.ts';
+import {wonderFoundingIssue} from '../src/game/wonderFounding.ts';
 import {reasonToSow,tendWhilePicking,trialEase,wildSupply} from '../src/game/foragers/tending.ts';
 import {harvestWildPlant,wildPlantCapacity} from '../src/game/ecology.ts';
 import {beginCropTrial} from '../src/game/cultivation.ts';
@@ -134,6 +135,9 @@ test('ground a people comes back to becomes theirs; strangers there are resented
 test('with trust and full racks two camps feast: it costs both food and brings them closer',()=>{
  const g=world(),[a,b]=neighbours(g,[[1,{driedFish:40}],[2,{driedFish:40}]]);g.tribe(1).hostile=g.tribe(2).hostile=false;for(const t of [1,2])g.tribe(t).food=900;for(const [x,y] of [[1,2],[2,1]])nudgeSocietyRelation(g,x,y,{trust:.5,grievance:-1});
  const was=societyRelation(g,1,2).trust;assert.equal(meet(g,a,b),'friends');assert.ok(Math.abs(a.dried.driedFish-32)<1e-6&&Math.abs(b.dried.driedFish-32)<1e-6);assert.ok(societyRelation(g,1,2).trust>=was+.15);
+ // peoples who have feasted together twice may raise stones without metal; nobody else of their age may
+ g.state.wonderFounding={version:1,enabled:true,nextId:1,lastStart:{}};for(const t of [1,2])assert.match(wonderFoundingIssue(g,t,'stoneCircle')??'',/not reached the age/);
+ for(const c of g.state.foragers.camps)c.dried={driedFish:40};g.state.time+=Y;assert.equal(meet(g,a,b),'friends');for(const t of [1,2])assert.doesNotMatch(wonderFoundingIssue(g,t,'stoneCircle')??'',/not reached the age/);assert.match(wonderFoundingIssue(g,0,'stoneCircle')??'',/not reached the age/);assert.match(wonderFoundingIssue(g,1,'ziggurat')??'',/not reached the age/);
 });
 test('gifts travel on, bind two peoples for some years, and bring help before the stores are bare',()=>{
  const g=world();exchangeGifts(g,1,2);assert.ok(giftBound(g,1,2)&&giftBound(g,2,1)&&!giftBound(g,0,1));g.state.time+=Y;const {toB}=exchangeGifts(g,1,0);assert.equal(toB.maker,2,'the player holds a thing made by people further off');assert.ok(giftBound(g,0,1));

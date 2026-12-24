@@ -4,7 +4,7 @@ import {yearSecondsOf} from '../calendarPacing';
 
 /** Food brought in during one year, by where it came from, and how much of it was made to keep. */
 export type FoodYear={year:number;plants:number;fish:number;game:number;field:number;herd:number;kept:number;/** wild seed picked, so a field's share of the same grain can be told apart */seed:number};
-export type PeopleWay={now:FoodYear;last?:FoodYear;/** the hut and the hearth stand: from here the ordinary village rules apply, whatever the period is called */home?:1;/** turns away marriages */keepsOwn?:1;/** year of the last meeting with each people */met?:Record<string,number>;/** time of the last look at the land */looked?:number;gifts?:Gift[]};
+export type PeopleWay={now:FoodYear;last?:FoodYear;/** the hut and the hearth stand: from here the ordinary village rules apply, whatever the period is called */home?:1;/** turns away marriages */keepsOwn?:1;/** year of the last meeting with each people */met?:Record<string,number>;/** time of the last look at the land */looked?:number;gifts?:Gift[];/** feasts held with other peoples */feasts?:number};
 export type CampKind='run'|'drive'|'stand';
 export type CampStore=Partial<Record<FoodKind,number>>;
 export type SeasonCamp={id:number;team:number;kind:CampKind;/** the food ground */x:number;z:number;/** where the fire and the racks are */cx:number;cz:number;species?:string;herd?:number[];members:number[];phase:'going'|'working';since:number;fresh:CampStore;dried:CampStore;hides:number;taken:number;/** logs for the camp fire */wood:number;/** peoples who share this ground now */with?:number[]};
@@ -34,6 +34,8 @@ export const CARE={/** how much more a well kept stand bears */more:.6,/** care 
 export const past=(year:number,then:number)=>Math.max(0,year-then-1)*CARE.lapse;
 export function careOf(g:Holder,n:{id:number}){const s=g.state.foragers?.stands[n.id];return s?Math.max(0,s.care-past(yearOf(g.state),s.year)):0;}
 export const standYield=(g:Holder,n:{id:number})=>g.state.foragers?1+CARE.more*careOf(g,n):1;
+/** Peoples who come together to feast have the hands and the reason for great stones, long before metal. */
+export const raisesStones=(g:Holder,team:number)=>(g.state.foragers?.peoples[team]?.feasts??0)>=2;
 const KEPT=new Set<FoodKind>(['driedMeat','driedFish','smokedMeat','smokedFish','driedBerries','tallow','jam']),HERD=new Set<FoodKind>(['milk','eggs']),SEED=new Set<FoodKind>(['grain','pulses','tubers']);
 /** Food picked from a wild plant by hand. */
 export function notePicked(g:Holder,team:number,amount:number,seed:boolean){const p=peopleWay(g,team);if(!p||!(amount>0))return;p.now.plants+=amount;if(seed)p.now.seed+=amount;}
@@ -58,7 +60,7 @@ export function sanitizeForagers(s:GameState){
  if(raw===undefined){free(new Set());return;}
  if(!obj(raw)||raw.v!==1){delete s.foragers;free(new Set());return;}
  const out=emptyForagersState(),team=(v:unknown)=>num(v,1e4)&&Number.isInteger(v)&&!!s.tribes?.[v as number];
- for(const [k,p] of Object.entries(obj(raw.peoples)?raw.peoples:{}))if(team(+k)&&obj(p)&&okYear(p.now))out.peoples[k]={now:p.now,...(okYear(p.last)?{last:p.last}:{}),...(p.home===1?{home:1 as const}:{}),...(p.keepsOwn===1?{keepsOwn:1 as const}:{}),...(num(p.looked)?{looked:p.looked}:{}),
+ for(const [k,p] of Object.entries(obj(raw.peoples)?raw.peoples:{}))if(team(+k)&&obj(p)&&okYear(p.now))out.peoples[k]={now:p.now,...(okYear(p.last)?{last:p.last}:{}),...(p.home===1?{home:1 as const}:{}),...(p.keepsOwn===1?{keepsOwn:1 as const}:{}),...(num(p.looked)?{looked:p.looked}:{}),...(num(p.feasts,1e6)?{feasts:p.feasts}:{}),
   ...(Array.isArray(p.gifts)?{gifts:(p.gifts as unknown[]).filter((q):q is Gift=>obj(q)&&['shell','obsidian','amber','ochre'].includes(q.kind as string)&&team(q.from)&&team(q.maker)&&num(q.year)).slice(-12).map(q=>({kind:q.kind,from:q.from,maker:q.maker,year:q.year}))}:{}),
   ...(obj(p.met)?{met:Object.fromEntries(Object.entries(p.met).filter(([,y])=>num(y))) as Record<string,number>}:{})};
  const busy=new Set<number>();
