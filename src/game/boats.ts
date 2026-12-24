@@ -139,6 +139,14 @@ export function landRiverboat(g:Game,id:number,preferred?:{x:number;z:number}){
  else if(b.team===0)g.banner('Bring the boat within 10 m of a gentle landing shore',4);
  return n>0;
 }
+/** Between ship and shore a steep bank stops ordinary walking. After a moment they climb it by hand, straight across. Returns true while they do. */
+const bank=new WeakMap<Unit,{x:number;z:number;at:number;phase:string}>();
+function scramble(g:Game,u:Unit,to:{x:number;z:number},dt:number,reach:number){
+ const phase=u.boat?.phase??'',old=bank.get(u),now=g.state.time;
+ if(!old||old.phase!==phase||Math.hypot(old.x-u.x,old.z-u.z)>.6&&now-old.at<4||now<old.at){bank.set(u,{x:u.x,z:u.z,at:now,phase});return false;}
+ const d=Math.hypot(to.x-u.x,to.z-u.z);if(now-old.at<4||d>reach||d<.01)return false;
+ const step=Math.min(d,1.3*dt);u.x+=(to.x-u.x)*step/d;u.z+=(to.z-u.z)*step/d;u.y=Math.max(g.travelHeight(u.x,u.z),g.waterAt(u.x,u.z)-.6);u.facing=Math.atan2(to.x-u.x,to.z-u.z);u.stuckT=0;return true;
+}
 export function riverboatAI(g:Game,u:Unit,dt:number){
  if(hullLossRecoveryAI(g,u,dt))return true;
  const ride=u.boat;if(!ride)return false;
@@ -146,12 +154,13 @@ export function riverboatAI(g:Game,u:Unit,dt:number){
  if(!b){beginHullLossRecovery(g,u,ride.id);return hullLossRecoveryAI(g,u,dt);}
  if(ride.phase==='boarding'){
   u.tx=b.x;u.tz=b.z;u.workReason='Boarding riverboat';
-  if(Math.hypot(u.x-b.x,u.z-b.z)>1.5){g.steer(u,dt);return true;}
+  if(Math.hypot(u.x-b.x,u.z-b.z)>1.5&&!scramble(g,u,b,dt,24)){g.steer(u,dt);return true;}
+  if(Math.hypot(u.x-b.x,u.z-b.z)>1.5)return true;
   ride.phase='aboard';u.order='hold';if(u.team===b.team&&canRowRiverboat(g,u))b.captain??=u.id;g.invalidateRoute(u);
  }
  if(ride.phase==='landing'){
   u.tx=ride.x!;u.tz=ride.z!;u.workReason='Disembarking';
-  if(Math.hypot(u.x-u.tx,u.z-u.tz)>1||!g.walkable(u.x,u.z)||g.height(u.x,u.z)<=g.waterAt(u.x,u.z)+.3){g.steer(u,dt);return true;}
+  if(Math.hypot(u.x-u.tx,u.z-u.tz)>1||!g.walkable(u.x,u.z)||g.height(u.x,u.z)<=g.waterAt(u.x,u.z)+.3){if(!scramble(g,u,{x:u.tx,z:u.tz},dt,14))g.steer(u,dt);return true;}
   u.boat=undefined;u.haulage=undefined;u.order='idle';u.node=null;g.invalidateRoute(u);g.workBoard.reset();return true;
  }
  if(boatServiceProject(g,b.id)||sailRigProject(g,b.id)){if(b.captain===u.id)u.order='hold';u.workReason='Moored for paid hull service · crew and cargo retained';return true;}

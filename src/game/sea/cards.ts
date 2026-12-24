@@ -13,7 +13,7 @@ const taskKinds=[['guard','Guard our cargo'],['hunt','Hunt the enemy ship'],['ho
 registerEraPart({id:'fleet',
  card:(g,b)=>{if(b.type!=='dock')return null;const mine=warships(g,b.team),plan=warPlans(g,b.team)[0];if(!mine.length&&!plan)return null;
   const here=mine.filter(s=>dockAt(g,s,b.team)?.id===b.id),free=here.find(s=>!s.war),out=mine.filter(s=>s.war),tasks:SeaTask[]=free?seaTasks(g,free):[];
-  const lines=mine.map(s=>`${nameShip(g,s)}: ${s.war?{hunt:'after an enemy',guard:'guarding a cargo ship',hold:'before an enemy harbour',home:'on the way home'}[s.war.kind]:boatCrew(g,s.id).length?'manned':'at the quay'}${s.hp<boatClass(s).maxHp*.6?', damaged':''}`).slice(0,5);
+  const lines=mine.map(s=>`${nameShip(g,s)}: ${s.war?{hunt:'after an enemy',guard:'guarding a cargo ship',hold:'before an enemy harbour',home:'on the way home',land:'carrying our fighters over',wait:'waiting for our fighters'}[s.war.kind]:boatCrew(g,s.id).length?'manned':'at the quay'}${s.hp<boatClass(s).maxHp*.6?', damaged':''}`).slice(0,5);
   if(!mine.length)lines.push(seaDanger(g,b.team)>0?'Our ships have nobody to guard them':'The water is quiet');
   return{title:'Fighting ships',lines,choices:[...(plan?[{id:'fleet:build',label:`Build a ${plan.name.toLowerCase()}`}]:[]),...taskKinds.filter(([k])=>tasks.some(t=>t.kind===k)).map(([k,label])=>({id:`fleet:${k}`,label:k==='hold'?tasks.find(t=>t.kind===k)!.words.replace('Before','Block'):label})),...(out.length?[{id:'fleet:home',label:'Call them home'}]:[])]};},
  choose:(g,team,b,choice)=>{
