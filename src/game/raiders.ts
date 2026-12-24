@@ -1,6 +1,8 @@
 import {gathering} from './raiderMob';
 import {raiderOccupationAI,raiderGarrison} from './raiderOccupation';
-import {frontierClan,peacefulFrontierVisitor} from './frontierRaids';
+import {ambushAI,robCarrier} from './bands/road';
+import {campMayRaid} from './bands/campWord';
+import {arrivalName,frontierClan,peacefulFrontierVisitor} from './frontierRaids';
 import {withdrawCarriedFood,setCarriedFood,receiveCarriedFood} from './tradeFood';
 import{campInspectionRange,campRaidGrace,finiteCampGuardAI,campTripAI,beginCampTrip,campGuardsAtHome,FINITE_CAMP_RULES}from'./finiteCamp';
 import{limitedRaidAI,observeRaidIntent,RAID_INTENT_RULES,raidThreateningDefender}from'./raidIntent';
@@ -51,7 +53,8 @@ export function raidReadiness(g:Game){
 }
 
 const strandedRaid=(u:Unit)=>u.seaRaid?.phase==='retreat'&&u.seaRaid.plan?.strandedAt!==undefined;
-const invadingRaider=(u:Unit)=>!peacefulFrontierVisitor(u)&&u.team===3&&u.hp>0&&!u.prisoner&&u.homeCamp===undefined&&!u.campSupport&&!strandedRaid(u);
+/** Only those who came for the player's people hold the alarm; a raid on somebody else is not our war. */
+const invadingRaider=(u:Unit)=>(u.seaRaid?.team??0)===0&&!peacefulFrontierVisitor(u)&&u.team===3&&u.hp>0&&!u.prisoner&&u.homeCamp===undefined&&!u.campSupport&&!strandedRaid(u);
 
 /** End the combat alarm when the band withdraws. Survivors still travel home. */
 export function finishSeaRaid(g:Game){
@@ -119,8 +122,8 @@ export function establishRaiderCamps(g: Game) {
 export function canScheduleSeaRaid(g: Game) {
   return g.state.conflict !== "quiet" &&
     g.state.time >= campRaidGrace(g) &&
-    g.state.units.some(u=>u.team===0&&u.hp>0&&!isDependent(g,u)) &&
-    !g.state.units.some(u=>invadingRaider(u)&&!raiderGarrison(g,u))&&(g.state.finiteRaiderCampVersion===1||g.state.units.filter(u=>u.hp>0&&strandedRaid(u)).length<RAID_INTENT_RULES.maximumStrandedPeople);
+    g.state.units.some(u=>u.team!==3&&u.hp>0&&!isDependent(g,u)) &&
+    !g.state.units.some(u=>invadingRaider(u)&&u.raiderBand===undefined&&!raiderGarrison(g,u))&&(g.state.finiteRaiderCampVersion===1||g.state.units.filter(u=>u.hp>0&&strandedRaid(u)).length<RAID_INTENT_RULES.maximumStrandedPeople);
 }
 
 /** Scheduled pressure may dispatch an observed, provisioned camp resident.
@@ -131,7 +134,7 @@ export function dispatchExistingCampRaid(g:Game){
  if(g.state.conflict==='quiet'||g.state.finiteRaiderCampVersion!==1)return false;
  for(const camp of g.state.buildings){
   if(camp.team!==3||!camp.raiderCamp||!g.finished(camp)||!camp.campEconomy||g.state.time-camp.campEconomy.lastDispatchAt<FINITE_CAMP_RULES.dispatchIntervalSeconds)continue;
-  const reports=biasReportsToStops(g,camp.campEconomy.knownSites.filter(r=>r.team===0&&g.state.time-r.observedAt<=FINITE_CAMP_RULES.reportLifetimeSeconds));
+  const reports=biasReportsToStops(g,camp.campEconomy.knownSites.filter(r=>campMayRaid(g,camp,r.team)&&g.state.time-r.observedAt<=FINITE_CAMP_RULES.reportLifetimeSeconds));
   for(const report of reports){
    // A raid is never a lone raider: dry-run every candidate first, and launch
    // nobody unless a party of MIN_RAID_PARTY can actually go.
@@ -158,7 +161,8 @@ export function dispatchExistingCampRaid(g:Game){
    // A bigger party does not only steal: every third one burns and fights to cover the rest.
    if(sent.length>=6)sent.forEach((u,i)=>{const p=u.seaRaid?.plan;if(i%3===2&&p&&p.intent==='loot')p.selectedIntent=p.intent='destructive';});
    for(const u of sent)if(u.seaRaid?.plan){if(sent.length>1)u.seaRaid.plan.objectiveBandId=sent[0].seaRaid!.plan!.bandId;}
-   const ready=raidReadiness(g);g.state.raidWave++;
+   for(const u of sent)if(u.seaRaid)u.seaRaid.team=report.team;
+   const ready=raidReadiness(g);g.state.raidWave++;if(report.team!==0)return true;
    g.state.raidCampaign={active:true,adults:ready.adults,buildings:ready.buildings,loss:0,
     people:g.state.units.filter(p=>p.team===0&&p.hp>0&&!isDependent(g,p)).map(p=>p.id),
     sites:g.state.buildings.filter(b=>b.team===0&&g.finished(b)).map(b=>b.id)};
@@ -274,11 +278,7 @@ export function campRaidAI(g: Game, u: Unit, dt: number) {
       if (Math.hypot(u.x - victim.x, u.z - victim.z) > 2) g.steer(u, dt);
       else if (!stolenMarkRoom(g, u)) { u.order = "hold"; u.workReason = "Cannot keep track of another stolen load"; }
       else {
-        if(victim.tradeNeedsId!==undefined)g.interruptMission(victim);
-        const stolen = Math.min(4, victim.carry);
-        if(victim.carryType==='food'){const lots=withdrawCarriedFood(victim,stolen);if(!lots)return;setCarriedFood(u,lots);}
-        else{victim.carry -= stolen;u.carry = stolen;u.carryType = victim.carryType;u.carryFood = undefined;if(victim.carry===0)victim.carryType=null;}
-        markStolenLoad(g, u, victim.team);
+        const stolen = robCarrier(g,u,victim,4);if(!stolen)return;
         if (victim.team === 0) g.banner(`A raider stole ${stolen} goods from a carrier — escort the route or clear the camp`, 5);
       }
       return true;
@@ -301,7 +301,7 @@ export function campRaidAI(g: Game, u: Unit, dt: number) {
   // and muster, instead of sending the entire garrison out among predators.
   const finite = g.state.finiteRaiderCampVersion===1;
   const patrol=roaming&&finite&&g.state.time>=campRaidGrace(g)-130&&g.tribe(3).food>24&&
-   !camp.campEconomy?.knownSites.some(r=>r.team===0&&g.state.time-r.observedAt<FINITE_CAMP_RULES.reportLifetimeSeconds)&&
+   !camp.campEconomy?.knownSites.some(r=>campMayRaid(g,camp,r.team)&&g.state.time-r.observedAt<FINITE_CAMP_RULES.reportLifetimeSeconds)&&
    g.state.units.find(p=>p.team===3&&p.hp>p.maxHp*.6&&p.homeCamp===camp.id&&!p.prisoner)?.id===u.id;
   if (!patrol&&localForage(g, u, camp, dt)) return true;
   // Finish each leg before choosing another. The old five-second redirect kept
@@ -411,6 +411,7 @@ export function seaRaidAI(g:Game,u:Unit,dt:number){
  }
  if(gathering(g,u)){u.order='hold';u.target=null;u.workReason='Waiting for the rest of the band';return true;}
  if(raidChaosAI(g,u,dt))return true;
+ if(u.frontierArrival?.ambush&&!defenders.some(v=>Math.hypot(v.x-u.x,v.z-u.z)<=7)&&ambushAI(g,u,dt))return true;
  // Fight an intercepting guard before resuming the shared village objective.
  // Otherwise the periodic building retarget overrides combat every three seconds.
  const intercept=defenders.filter(v=>Math.hypot(v.x-u.x,v.z-u.z)<=Math.max(7,u.range+2))
@@ -436,7 +437,7 @@ export function seaRaidAI(g:Game,u:Unit,dt:number){
   const committed=current&&current.hp>0&&g.isFoe(u.team,current.team)&&!current.plannedCost&&
     !['trench','moat'].includes(current.type)&&u.stuckT<=6&&!!g.interactionSpot(u,current);
   const mark=committed?current:raiderTarget(g,u);
-  if(clan&&raid.phase==='raid'&&mark)u.workReason=clan.name+' · attacking settlement';
+  if(clan&&raid.phase==='raid'&&mark)u.workReason=arrivalName(u)+' · attacking settlement';
   if(mark){u.target=mark;u.order='attack';u.tx=mark.x;u.tz=mark.z;}
   else if(!u.target||u.target.hp<=0){u.target=null;u.order='attackmove';u.tx=raid.goalX;u.tz=raid.goalZ;}
  }
