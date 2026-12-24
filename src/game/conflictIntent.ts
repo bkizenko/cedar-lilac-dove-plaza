@@ -13,7 +13,7 @@ import {isDependent} from './settlement';
 import {acceptPrisonerSurrender,type PrisonerUnit} from './captivity';
 import {recordConflict} from './conflictMetrics';
 import {queueStandDown} from './demobilization';
-import {capitulationYielded,tickCapitulation,validCapitulationState} from './capitulation';
+import {capitulationYielded,laidDownArmsTo,tickCapitulation,validCapitulationState} from './capitulation';
 import {createDomination,dominationCarrierAI,dominationGarrisonAI,tickDomination,validDominationState,dominations,type DominationTerms} from './domination';
 import {tickRivalSiege} from './rivalSiege';
 import {tickRivalWarGoals} from './rivalWarGoals';
@@ -52,6 +52,8 @@ export function missionMayTargetCivilian(_g:Game,actor:Unit,target:Unit){
  const u=actor as ConflictUnit;if(u.conflictIntent==='capture'&&u.captureTargetId===target.id)return false;
  const activeThreat=target.order==='attack'&&target.target?.team===actor.team&&target.target.hp>0&&Math.hypot(target.x-target.target.x,target.z-target.target.z)<=Math.max(6,target.range+3);
  if(actor.townGoal==='prisoners'&&target.type==='worker'&&!target.militia)return !target.prisoner&&!isDependent(_g,target);
+ // People who laid down their arms to us are left alone, armed or not, unless they strike again.
+ if(!activeThreat&&laidDownArmsTo(_g,target,actor.team))return false;
  return !((u.conflictIntent==='occupy'||u.conflictIntent==='loot'||actor.townGoal!==undefined)&&target.type==='worker'&&!target.militia&&!activeThreat);
 }
 /** Capture is a deliberate approach/surrender task, distinct from a lethal attack. */

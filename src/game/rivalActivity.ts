@@ -1,4 +1,4 @@
-import {goalAgainst} from './townWar';
+import {goalAgainst,townDuty} from './townWar';
 import {strategyOf,stepOf} from './strategy/state';
 import {posture} from './fieldIntel';
 import {rivalDifficulty,difficulty} from './difficulty';
@@ -195,6 +195,12 @@ export function tickSocietyMissionNeeds(g:Game,dt:number){
 export function societyMissionIndependentNeeds(g:Game,u:Unit){if(packFedAt.get(u)===g.state.time)return true;const m=actorMission(g,u);return !!m&&m.kind!=='raid'&&active(m);}
 /** This adapter must precede ordinary worker AI, with its actors registered in
  * commitments and excluded from remote food/water consumption by the caller. */
+/** Goods this party may still carry out of a store it broke open. Nobody waits by a ruin for longer than loading takes. */
+const breached=new WeakMap<object,number>();
+function spoilsNear(g:Game,m:{team:number;partner:number},u:Unit){
+ const open=g.state.buildings.some(b=>b.hp<=0&&b.team===m.partner&&b.lootTeam===m.team&&!!b.raidLoot&&(['food','wood','stone','copper','iron'] as const).some(k=>(b.raidLoot![k]||0)>0)&&distance(u,b)<18);
+ if(!open)return false;const since=breached.get(m)??g.state.time;breached.set(m,since);return g.state.time-since<45;
+}
 export function societyMissionAI(g:Game,u:Unit,dt:number){
  if(!u.societyMissionId)return false;
  const m=actorMission(g,u);if(!m||!active(m)||!Number.isFinite(dt)||dt<=0)return false;
@@ -206,9 +212,15 @@ export function societyMissionAI(g:Game,u:Unit,dt:number){
   const site=m.targetSite;if(!site){returnMission(g,m,'Historical raid destination unavailable — returning the same residents');return true;}
   if(g.state.time-m.createdAt>RIVAL_ACTIVITY_RULES.maximumJourneySeconds){returnMission(g,m,'Journey time limit reached — returning the same residents');return true;}
   if(distance(u,site)<=26){
+   if(u.carry>0&&!g.raidFoeNear(u,9)){u.target=null;u.order='hold';u.workReason='Loaded — waiting for the others';return true;}
    const target=g.state.buildings.find(b=>b.id===m.targetId&&b.team===m.partner&&b.x===site.x&&b.z===site.z);
+   const spoil=spoilsNear(g,m,u);
+   if(spoil&&(u.townGoal===undefined||u.townGoal==='raid')){u.pillage=m.partner;if(!['attack','attackmove'].includes(u.order))u.order='attackmove';return false;}
    if(!target||!g.finished(target)){m.resolved=!!target&&target.hp<=0;recordRivalActivity(g,{team:m.team,partner:m.partner,kind:'raid',stage:'resolved',missionId:m.id,reason:'Actual party observed the remembered target location'});returnMission(g,m,'Target location inspected — returning surviving residents');return true;}
-   u.target=target;u.order='attack';u.pillage=m.partner;return false;
+   u.pillage=m.partner;
+   // Raiders came for the stores and slavers for people: they go for those, not for the hall they may not strike.
+   if(u.townGoal&&u.townGoal!=='burn'){const duty=townDuty(g,u,dt);if(duty==='busy')return true;if(duty==='fight')return false;if(!u.carry){returnMission(g,m,'Nothing left to take — going home');return true;}return false;}
+   u.target=target;u.order='attack';return false;
   }
   // Existing combat acquires only nearby bodies. The remembered structure is
   // an inert plan, never a damageable object or a live remote target pointer.
@@ -254,8 +266,11 @@ export function tickRivalActivity(g:Game){
    if(m.kind==='raid'&&m.phase==='outbound'){const contact=g.state.units.find(other=>other.team===m.partner&&other.hp>0&&distance(u,other)<=RIVAL_ACTIVITY_RULES.contactMeters)||(target&&target.hp>0&&distance(u,target)<=RIVAL_ACTIVITY_RULES.contactMeters+Math.max(target.w,target.d)*.5?target:undefined);if(contact){recordSocietyContact(g,u,contact);declareSocietyHostility(g,m.team,m.partner);m.phase='contact';recordRivalActivity(g,{team:m.team,partner:m.partner,kind:m.kind,stage:'contact',missionId:m.id,actorIds:[u.id]});}}
   }
   if(m.kind==='raid'&&m.phase!=='returning'&&m.phase!=='suspended'&&!societiesAreFoes(g,m.team,m.partner)&&societyRelation(g,m.team,m.partner).peaceUntil>g.state.time&&societyRelation(g,m.partner,m.team).peaceUntil>g.state.time)returnMission(g,m,'Pair truce agreed — physically withdrawing this party');
-  const loaded=m.kind==='raid'&&m.actors.some(a=>{const u=g.state.units.find(u=>u.id===a.id&&u.hp>0);return !!u&&u.carry>0;});
-  if(m.kind==='raid'&&m.phase!=='returning'&&m.phase!=='suspended'&&(loaded||targetWitnessed&&(!target||target.hp<=0)||g.state.time-m.createdAt>RIVAL_ACTIVITY_RULES.maximumJourneySeconds)){m.resolved=loaded||targetWitnessed&&!!target&&target.hp<=0;recordRivalActivity(g,{team:m.team,partner:m.partner,kind:m.kind,stage:'resolved',missionId:m.id,reason:loaded?'Finite goods loaded; delivery is counted separately':m.resolved?'The targeted structure was destroyed; delivery is counted separately':'Target lost or journey limit reached'});returnMission(g,m,'Raid ended — withdrawing surviving residents');}
+  // A raid that has broken open a store loads what lies there before it goes: it does not end on the blow that felled the building.
+  const party=m.kind==='raid'&&m.phase!=='returning'?g.state.units.filter(u=>u.hp>0&&u.team===m.team&&!u.prisoner&&m.actors.some(a=>a.id===u.id)):[];
+  const spoils=party.some(u=>!u.carry&&!u.rout&&(u.townGoal===undefined||u.townGoal==='raid')&&spoilsNear(g,m,u));
+  const loaded=!spoils&&party.some(u=>u.carry>0);
+  if(m.kind==='raid'&&m.phase!=='returning'&&m.phase!=='suspended'&&(loaded||!spoils&&targetWitnessed&&(!target||target.hp<=0)||g.state.time-m.createdAt>RIVAL_ACTIVITY_RULES.maximumJourneySeconds)){m.resolved=loaded||targetWitnessed&&!!target&&target.hp<=0;recordRivalActivity(g,{team:m.team,partner:m.partner,kind:m.kind,stage:'resolved',missionId:m.id,reason:loaded?'Finite goods loaded; delivery is counted separately':m.resolved?'The targeted structure was destroyed; delivery is counted separately':'Target lost or journey limit reached'});returnMission(g,m,'Raid ended — withdrawing surviving residents');}
   if(m.actors.every(a=>a.returned||a.lost)){m.phase=m.actors.some(a=>a.returned)?'completed':'lost';recordRivalActivity(g,{team:m.team,partner:m.partner,kind:m.kind,stage:m.phase==='completed'?'returned':'lost',missionId:m.id,actorIds:m.actors.filter(a=>a.returned).map(a=>a.id)});if(m.kind!=='raid'&&m.phase==='lost'){const stock=g.tribe(m.team).survival;if(stock)stock.waterLostLiters+=m.waterLiters;m.food=0;m.waterLiters=0;}}
  }
 }
