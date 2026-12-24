@@ -1,7 +1,7 @@
 /** Independent durable copies. Neither a campaign autosave nor a Lab run can overwrite them. */
 import {SAVE_KEY} from './constants';
 import {parseStoredSave} from './storageCodec';
-import {validateGameSave} from './persistence';
+import {validateGameSave,checkOpenable} from './persistence';
 import {saveStorage} from './saveStore';
 type Store=Pick<typeof saveStorage,'getItem'|'setItem'|'verifyDurable'>;
 export type SavedWorld={id:string;name:string;seed:number;time:number;savedAt:number;source:'lab'|'campaign';/** the other half of a game that spans two worlds: never cleared away */pin?:true};
@@ -30,7 +30,7 @@ export async function openSavedWorld(id:string,store=saveStorage):Promise<unknow
  if(!savedWorlds(store).some(x=>x.id===id))throw new Error('Unknown saved world.');
  const raw=await store.readArchive(slot(id));
  if(!raw)throw new Error('Saved world is missing. The active world was kept.');
- const snapshot=parseStoredSave(raw);validateGameSave(snapshot);return snapshot;
+ const snapshot=parseStoredSave(raw);checkOpenable(snapshot);return snapshot;
 }
 
 type ArchiveStore=Store&Pick<typeof saveStorage,'readArchive'|'removeItem'|'flush'>;

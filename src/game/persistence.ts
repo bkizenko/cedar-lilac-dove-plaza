@@ -75,6 +75,7 @@ import {validOrders} from './batchOrders';
 import {validSkillModel} from './skillRuntime';
 import {sanitizeGovernance} from './governance';
 import {runStateSanitizers} from './extensions';
+import {mendState,mendLine,watched,type Mend} from './saveMend';
 import {sanitizeGrowth} from './biggerTaller';
 import './methods/index';import './realm/index';import './ships/index';import './languages/index';import './civs/index';import './settlements/index';import './quests/index';import './victory';import './farmDepth';import './eras/index';import './mind/index';import './achievements';import './neighbours/index';import './wealth/index';import './injuries';import './megafauna';import './siege/index';import './population'; // register their save sanitizers (also imported by sim.ts)
 import {validSnareState} from './snares';
@@ -414,11 +415,11 @@ function validExpansionPosts(b:Building,e:NonNullable<Building['expansion']>){
   });
 }
 
-function validateGamePayload(raw: unknown, strict=false) {
+function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[][]) {
   if (!obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)) fail("!obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)");
   if(raw.cargoVersion!==undefined&&raw.cargoVersion!==1)fail("raw.cargoVersion!==undefined&&raw.cargoVersion!==1");
   const d = JSON.parse(JSON.stringify(raw)),
-    s = d.state;
+    s = trail?watched(d.state,trail):d.state;
   // Fields that every v17 save has always carried: absent = genuinely damaged. Any blank() field NOT listed in
   // REQUIRED_STATE_FIELDS (added later) is a new field: an older save gets the blank default instead of being rejected.
   // Optional tutorial state: a malformed record is dropped (tutorial off), never a reason to refuse the save.
@@ -1201,19 +1202,43 @@ export function validateGameSnapshotForWriteRepairing(raw:unknown):SaveRepairEnt
     try{validateGamePayload(raw,true);return made;}
     catch(e){
       const fn=e instanceof SaveRejection?STATE_VALIDATORS.get(e.reason):undefined,st=(raw as any)?.state;
-      if(!fn||attempt>=12||!st)throw e;
+      if(attempt>=12||!st)throw e;
       let entry:SaveRepairEntry|null=null;
       // SAVE5: an accounting-identity rejection is first answered by rebooking the difference (no record lost); the drop repair below is the fallback.
-      try{entry=repairLedgerSnapshot(st,(e as SaveRejection).reason,{wildPlant:repairWildPlantSnapshot});}catch{entry=null;}
-      if(!entry){try{entry=repairSnapshotState(st,(e as SaveRejection).reason,fn,Game.prototype.blank(0) as any);}catch{entry=null;}}
+      if(fn)try{entry=repairLedgerSnapshot(st,(e as SaveRejection).reason,{wildPlant:repairWildPlantSnapshot});}catch{entry=null;}
+      if(!entry&&fn){try{entry=repairSnapshotState(st,(e as SaveRejection).reason,fn,Game.prototype.blank(0) as any);}catch{entry=null;}}
+      if(!entry){ // no named validator: leave out the one record the check stumbled on, in the snapshot only
+        const r=raw as {state:any},t0=Date.now(),m=mendState(r.state,Game.prototype.blank(0),(state,trail)=>{validateGamePayload({...r,state},true,trail);});
+        if(m){r.state=m.state;entry={validator:(e as SaveRejection).reason??String(e),time:Number(m.state.time)||0,targets:m.mends.map(x=>({kind:'root' as const,field:x.what,dropped:1,sample:x.reason})),calls:m.mends.length,ms:Date.now()-t0,ok:true};}
+      }
       if(!entry)throw e;
       made.push(entry);recordSaveRepair(entry);
       try{console.warn(describeSaveRepair(entry));}catch{/* diagnostics only */}
     }
   }
 }
-export function decodeGame(raw:unknown):Game {
-  const {d,s}=validateGamePayload(raw),g=new Game();
+/** What opening a save had to leave out, newest first. */
+export const lastMends:{list:Mend[]}={list:[]};
+/** The full check; when it refuses, only the offending record is left out (saveMend.ts). The stored save stays as it is. */
+function readPayload(raw:unknown){
+  lastMends.list=[];
+  try{return validateGamePayload(raw);}catch(e){
+    const r=raw as {version?:unknown;state?:any};
+    if(!obj(r)||r.version!==SAVE_VERSION||!obj(r.state)||!Array.isArray(r.state.units)||!Array.isArray(r.state.buildings))throw e;
+    const m=mendState(r.state,Game.prototype.blank(0),(state,trail)=>{validateGamePayload({...r,state},false,trail);});
+    if(!m)throw e;
+    lastMends.list=m.mends;for(const x of m.mends)console.warn('[hearthwild save] left out',x.what,'because',x.reason);
+    return validateGamePayload({...r,state:m.state});
+  }
+}
+/** Throws only when the player's village cannot be opened at all. */
+export function checkOpenable(raw:unknown):void{readPayload(raw);}
+/** Strict: refuses anything the check refuses. */
+export function decodeGame(raw:unknown):Game{return restore(validateGamePayload(raw));}
+/** For the player's own villages: an odd record is left out, the village opens. */
+export function openGame(raw:unknown):Game{const g=restore(readPayload(raw)),line=mendLine(lastMends.list);if(line)g.banner(line,12);return g;}
+function restore({d,s}:ReturnType<typeof validateGamePayload>):Game {
+  const g=new Game();
   // SAVE1: an old or hand-edited file whose non-player unit carries a build order no renovation explains still loads; the order is simply dropped.
   s.units=s.units.map((u:any)=>scrubStaleBuildOrder(s.buildings,u));
   migrateCoastalSettlementEndpoints(s);
@@ -1304,5 +1329,5 @@ export function decodeGame(raw:unknown):Game {
   for(const p of g.state.production?.projects||[])if(p.recipe==='smeltCopper'&&p.actorId!==null){const u=g.state.units.find(u=>u.id===p.actorId);if(u)bindCopperSmeltLoad(u,p);}
   for(const p of g.state.production?.projects||[])if((p.recipe==='smeltIron'||p.recipe==='consolidateIron')&&p.actorId!==null){const u=g.state.units.find(u=>u.id===p.actorId);if(u)bindIronSmeltLoad(u,p);}
   restoreReportedDeaths(g.state.units);
-  return g;
+    return g;
 }

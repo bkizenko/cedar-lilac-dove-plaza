@@ -122,7 +122,7 @@ export function tickCommunities(g: Game, dt: number) {
         hall: hall.id,
         team: hall.team,
         name: named.name,
-        ...(named.why ? { why: named.why } : {}),
+        ...(named.why ? { why: named.why.slice(0, 80) } : {}),
         founded: g.state.time,
         emptySince: null,
         status: "growing",
