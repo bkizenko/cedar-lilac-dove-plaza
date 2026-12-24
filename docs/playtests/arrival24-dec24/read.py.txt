@@ -1,0 +1,12 @@
+import json,sys
+for name in sys.argv[1:]:
+ for l in open('.play/arrival24/'+name+'.log'):
+  if l.startswith('seed '):seed=l.split()[1];batches=[]
+  if l.startswith('capital '):cap=int(l.split()[1])
+  if l.startswith('batch '):batches.append(json.loads(l[6:]))
+  if l.startswith('at '):
+   s=json.loads(l[l.index('{'):]);remote=[b for b in batches if b['from']!=b['to']]
+   print(name,seed,'starts',len(batches),'remote',len(remote),'worked',sum('work' in b for b in remote),'remote waits',sum(b['waits']for b in remote),'shorter',sum(b['nearest']<b['dist'] for b in remote),'distance',round(sum(b['dist']for b in remote)), 'food',s['deliveredFood'],s['produced'],s['consumed'],'hunger',sum(x['count']for x in s['losses'] if x['cause']=='hunger'),'pop',s['pop'])
+   for b in remote:
+    if b['to']==cap or b['waits'] and b['nearest']<b['dist']:
+     print(b['project'],b['from'],'->',b['to'],'at',b['at'],'dist',b['dist'],'nearest',b['nearest'],'work',b.get('work'),b['phase'],'left',b.get('remaining'),'waits',b['waits'],b.get('first'))

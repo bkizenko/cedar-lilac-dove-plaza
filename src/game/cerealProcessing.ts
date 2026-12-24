@@ -1,4 +1,4 @@
-import {localAuto} from './settlements/localPolicy';
+import {localAuto,workerAuto} from './settlements/localPolicy';
 import {territoryHall} from './settlements/hearthCap';
 import {onGuardDuty} from './guardDuty';
 import {fieldCrewMember} from './fieldTransit';
@@ -27,7 +27,10 @@ function nearestPickupFirst(workers:Unit[],drops:ReturnType<typeof supplyDrops>)
 
 /** MAN2 / BT9-6: in shared-routes worlds a player who locked everyone to Food still has cooks once raw food piles up: a Food gatherer lends hands to the hearth (the lock stays). */
 const lockedCook=(g:Game,u:Unit)=>u.team===0&&u.jobLock===true&&u.job==='food'&&g.state.worldOptions?.flowFieldVersion===1&&g.state.autoWorkEnabled===false&&uncookedFoodUnits(g,0)>=AUTO_HEARTH_RULES.backlogPerHearth;
-function free(g:Game,u:Unit,projectId?:number){return !u.stationOnArrival&&!u.constructionQueue&&u.hp>0&&u.type==='worker'&&!u.militia&&!u.prisoner&&!isDependent(g,u)&&(!u.jobLock||u.foodRole===true&&!u.huntOnly||lockedCook(g,u)||projectId!==undefined&&u.productionProjectId===projectId)&&!u.buildOrder&&!u.recalled&&!u.emergency&&!u.resting&&!u.shelterId&&!u.expedition&&!u.envoy&&!u.visit&&!u.scout&&!u.foundingJourney&&!u.tributeJourney&&!u.trade&&u.drill==null&&!hasTaskCommitment(u,projectId!==undefined&&u.productionProjectId===projectId?'productionProjectId':undefined)&&u.carry===0&&!Object.values(u.itemCargo||{}).some(n=>(n||0)>0)&&(['idle','hold','gather'].includes(u.order)||automaticFoodSearch(u));}
+function availableCook(g:Game,u:Unit,projectId?:number){return !u.stationOnArrival&&!u.constructionQueue&&u.hp>0&&u.type==='worker'&&!u.militia&&!u.prisoner&&!isDependent(g,u)&&(!u.jobLock||u.foodRole===true&&!u.huntOnly||lockedCook(g,u)||projectId!==undefined&&u.productionProjectId===projectId)&&!u.buildOrder&&!u.recalled&&!u.emergency&&!u.resting&&!u.shelterId&&!u.expedition&&!u.envoy&&!u.visit&&!u.scout&&!u.foundingJourney&&!u.tributeJourney&&!u.trade&&u.drill==null&&!hasTaskCommitment(u,projectId!==undefined&&u.productionProjectId===projectId?'productionProjectId':undefined)&&!Object.values(u.itemCargo||{}).some(n=>(n||0)>0);}
+function free(g:Game,u:Unit,projectId?:number){
+ return u.carry===0&&(['idle','hold','gather'].includes(u.order)||automaticFoodSearch(u))&&availableCook(g,u,projectId);
+}
 const atCache=(g:Game,u:Unit)=>atSupplyDrop(g,u,u.team);
 const cerealPickupReason='Returning to load the actual unprocessed cereal batch';
 const mealPickupReason='Returning to collect food processing inputs';
@@ -383,6 +386,28 @@ export function reviewSeasonalFields(g:Game){
 }
 
 
+// A cook can tie up a hearth for the whole walk from another town.
+// Look for a closer delivery of a full batch. This is a preference for
+// this dispatch only, never a reservation or an early deposit of food.
+function incomingCooks(g:Game,halls:Building[],worker:Unit){
+ const incoming=new Map<Building,Unit[]>();
+ const fish=PRODUCTION_RECIPES.cookFish.foodInputs.fish!;
+ const porridge=PRODUCTION_RECIPES.cookPorridge;
+ const water=g.tribe(0).survival?.waterLiters??0;
+ for(const u of g.state.units){
+  if(u.team!==0||u.order!=='return'||u.carryType!=='food'||u.jobLock||u.selected||u.huntOnly||
+     u.stuckT>CEREAL_RULES.reviewSeconds)continue;
+  if(!(u.carryFood==='fish'&&u.carry>=fish||
+       u.carryFood==='grain'&&u.carry>=porridge.grain&&water>=porridge.water))continue;
+  if(!workerAuto(g,u.homeHall)||!availableCook(g,u))continue;
+  const hall=territoryHall(halls,u);
+  if(!hall||!workerAuto(g,hall.id)||Math.hypot(u.x-hall.x,u.z-hall.z)>=Math.hypot(worker.x-hall.x,worker.z-hall.z))continue;
+  const crew=incoming.get(hall);
+  if(crew)crew.push(u);else incoming.set(hall,[u]);
+ }
+ return incoming;
+}
+
 function reviewPlayerMeals(g: Game, eventActorId?: number, urgentFollowup=false) {
  const tribe = g.tribe(0);
  if (!tribe?.alive) return false;
@@ -487,13 +512,29 @@ function reviewPlayerMeals(g: Game, eventActorId?: number, urgentFollowup=false)
  // In ordinary Auto the returning worker already stands at supplies.
  // Prefer an equivalent kitchen in the same town before sending food away.
  // Keep the recipe queue and the usual fallback when no local site works.
- if(!council&&eventActorId!==undefined&&flow1&&g.state.autoWorkEnabled===true&&options.length>1){
+ let defer:(site:Building)=>boolean=()=>false;
+ if(!council&&eventActorId!==undefined&&flow1&&g.state.autoWorkEnabled===true){
   const halls=sites.filter(b=>b.type==='townhall');
   if(halls.length>1){
    const here=territoryHall(halls,workers[0]);
    const local=new Set(options.filter(o=>territoryHall(halls,o.site)===here).map(o=>o.site));
    options.sort((a,b)=>recipes.indexOf(a.recipe)-recipes.indexOf(b.recipe)||
     Number(local.has(b.site))-Number(local.has(a.site)));
+   let incoming:ReturnType<typeof incomingCooks>|undefined;
+   const decisions=new Map<Building,boolean>();
+   defer=site=>{
+    if(site.type!=='hearth'||local.has(site))return false;
+    const previous=decisions.get(site);
+    if(previous!==undefined)return previous;
+    if((occupied.get(site.id)??0)+1<productionSlots(site))return false;
+    const hall=territoryHall(halls,site);
+    if(!hall)return false;
+    incoming??=incomingCooks(g,halls,workers[0]);
+    const distance=Math.hypot(workers[0].x-site.x,workers[0].z-site.z);
+    const closer=incoming.get(hall)?.some(u=>Math.hypot(u.x-site.x,u.z-site.z)<distance)??false;
+    decisions.set(site,closer);
+    return closer;
+   };
   }
  }
  // The first hearth in building order may be hundreds of metres from a
@@ -525,6 +566,8 @@ function reviewPlayerMeals(g: Game, eventActorId?: number, urgentFollowup=false)
  }
  for (const {recipe, site} of options) {
   if(recipe==='bakeBread'&&ovenWorks)continue;
+  // Smoking fish on the same fire would also occupy its last slot.
+  if(!breadRecipes.includes(recipe)&&defer(site))continue;
   const trip=trips.get(site);
   const rank=(u:Unit)=>{
    const skill=(u.profession==='cooking'?80:0)+Math.min(100,(u.productionSkills?.[recipe]?.successfulBatches??0)*5);

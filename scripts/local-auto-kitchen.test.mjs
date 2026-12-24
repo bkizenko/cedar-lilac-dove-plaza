@@ -50,3 +50,88 @@ test('a locked delivery worker cannot volunteer another cook, and an unfinished 
  assert.equal(batch.actorId,cook.id);
  assert.equal(batch.workplace,far.id);
 });
+
+function delivery(){
+ const {g,far,near,cook}=towns();
+ near.build=.5;
+ const incoming=g.spawnUnit('worker',-120,36,0);
+ Object.assign(incoming,{order:'return',carry:4,carryType:'food',carryFood:'fish',
+  job:'food',jobLock:false,homeHall:g.state.buildings[0].id,hunger:0,y:4});
+ return {g,far,near,cook,incoming};
+}
+
+test('a nearby fish delivery gets the last hearth slot only after the food arrives',()=>{
+ const {g,far,cook,incoming}=delivery();
+ assert.equal(reviewAutomaticFoodProcessing(g,0,cook.id),false);
+ assert.equal(foodInventory(g.tribe(0)).fish,4);
+ assert.equal(g.tribe(0).wood,10);
+ assert.equal(incoming.carry,4);
+ assert.equal(incoming.order,'return');
+ assert.equal(cook.order,'hold');
+ for(let i=0;i<60&&incoming.carry;i++){
+  g.state.time+=.2;g.navBudget=4;g.workerAI(incoming,.2);
+ }
+ assert.equal(incoming.carry,0);
+ const [batch]=g.state.production.projects;
+ assert.equal(batch.actorId,incoming.id);
+ assert.equal(batch.workplace,far.id);
+ assert.equal(batch.recipe,'cookFish');
+ assert.equal(g.tribe(0).wood,9);
+ assert.equal(foodInventory(g.tribe(0)).fish,4);
+ for(let i=0;i<400&&batch.phase!=='complete';i++){
+  g.state.time+=.2;g.navBudget=4;productionAI(g,incoming,.2);
+ }
+ assert.equal(batch.phase,'complete');
+ assert.equal(g.state.production.metrics.edibleFoodProduced,4);
+});
+
+test('a return that cannot supply a local cook leaves the remote fallback open',()=>{
+ for(const change of [{carry:3},{carryFood:'berries'},{carryFood:'grain'},{jobLock:true},
+  {stationOnArrival:true},{militia:true},{emergency:true},{selected:true},{stuckT:100},{x:4}]){
+  const {g,far,cook,incoming}=delivery();
+  if(g.tribe(0).survival)g.tribe(0).survival.waterLiters=0;
+  Object.assign(incoming,change);
+  assert.ok(reviewAutomaticFoodProcessing(g,0,cook.id),JSON.stringify(change));
+  const [batch]=g.state.production.projects;
+  assert.equal(batch.actorId,cook.id);
+  assert.equal(batch.workplace,far.id);
+ }
+});
+
+test('cancelling a return immediately releases the preference and a later return leaves paid work intact',()=>{
+ const {g,far,cook,incoming}=delivery();
+ assert.equal(reviewAutomaticFoodProcessing(g,0,cook.id),false);
+ incoming.order='hold';
+ assert.ok(reviewAutomaticFoodProcessing(g,0,cook.id));
+ incoming.order='return';
+ assert.equal(reviewAutomaticFoodProcessing(g,0,cook.id),false);
+ assert.equal(g.state.production.projects.length,1);
+ const [batch]=g.state.production.projects;
+ assert.equal(batch.actorId,cook.id);
+ assert.equal(batch.workplace,far.id);
+ assert.equal(g.tribe(0).wood,9);
+});
+
+test('a hearth with a spare slot can still take a distant order',()=>{
+ const {g,far,cook}=delivery();
+ far.tier='medium';
+ assert.ok(reviewAutomaticFoodProcessing(g,0,cook.id));
+ assert.equal(g.state.production.projects[0].workplace,far.id);
+});
+
+test('a paused town cannot hold a place for a returning resident',()=>{
+ const {g,far,cook,incoming}=delivery();
+ const hall=incoming.homeHall;
+ g.state.settlements={capital:g.state.buildings[1].id,halls:[{hall}],journeys:[]};
+ g.state.realm={...g.state.realm,policies:[{scope:{kind:'village',hallId:hall},paused:true}]};
+ assert.ok(reviewAutomaticFoodProcessing(g,0,cook.id));
+ assert.equal(g.state.production.projects[0].workplace,far.id);
+});
+
+test('a full grain delivery also needs water for porridge',()=>{
+ const {g,cook,incoming}=delivery();
+ incoming.carryFood='grain';
+ g.tribe(0).survival={...g.tribe(0).survival,waterLiters:2};
+ assert.equal(reviewAutomaticFoodProcessing(g,0,cook.id),false);
+ assert.equal(g.tribe(0).survival.waterLiters,2);
+});
