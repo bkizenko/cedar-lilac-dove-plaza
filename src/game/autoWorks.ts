@@ -3,18 +3,19 @@
 import type {Game} from './sim';
 import type {Building} from './types';
 import {HAULAGE,beginHaulageWork,haulageRequirement} from './haulage';
-import {isDependent,reserveSeconds} from './settlement';
+import {autoQuarryCrew,isDependent,placeAutoQuarry,reserveSeconds,STONE_SUPPLY_RULES} from './settlement';
 import {availableToPlanner} from './workCommitments';
 import {quarryAvailable} from './mining';
 import {QUARRY_R,BUILDINGS} from './constants';
 import {buildingEraIssue} from './methodGates';
 import {buildingCost} from './construction';
 import {labourFloors} from './autoLabour';
-export const AUTO_WORKS={every:14,/** one in this many grown people has something to carry with */carriers:4,atOnce:3,woodLeft:90,stoneLeft:6,food:90,/** people one working quarry serves */perQuarry:70,perShop:60,quarryReach:170,quarryGap:26} as const;
+export const AUTO_WORKS={every:14,/** one in this many grown people has something to carry with */carriers:4,atOnce:3,woodLeft:90,stoneLeft:6,get food(){return STONE_SUPPLY_RULES.foodSeconds;},/** people one working quarry serves */perQuarry:70,perShop:60,quarryReach:170,quarryGap:26} as const;
 const next=new WeakMap<object,number>();
 export function tickAutoWorks(g:Game):void{
  const s=g.state;if(!s.autoWorkEnabled||s.ended||s.founding||(next.get(s)??0)>s.time)return;next.set(s,s.time+AUTO_WORKS.every);
- const t=g.tribe(0);if(!t?.alive)return;g.quietly(()=>moreQuarries(g));if(reserveSeconds(g,0)<AUTO_WORKS.food)return;
+ const t=g.tribe(0);if(!t?.alive||reserveSeconds(g,0)<AUTO_WORKS.food)return;
+ g.quietly(()=>moreQuarries(g));
  const grown=s.units.filter(u=>u.team===0&&u.hp>0&&u.type==='worker'&&!u.militia&&!u.prisoner&&!isDependent(g,u)),want=Math.floor(grown.length/AUTO_WORKS.carriers);
  let room=Math.max(AUTO_WORKS.atOnce,Math.floor(grown.length/60))-grown.filter(u=>u.haulageWork&&!u.haulageWork.paused).length;
  for(const kind of ['cart','sled'] as const){
@@ -40,12 +41,13 @@ function moreQuarries(g:Game):boolean{
  const rock=(b:{x:number;z:number})=>s.stones.some(n=>n.amount>0&&Math.hypot(n.x-b.x,n.z-b.z)<QUARRY_R),working=all.filter(b=>rock(b)||quarryAvailable(g,b)).length;
  if(working>=Math.max(1,Math.ceil(g.popNow(0)/AUTO_WORKS.perQuarry)))return false;
  const halls=s.buildings.filter(b=>b.team===0&&b.hp>0&&b.type==='townhall'&&g.finished(b));if(!halls.length)return false;
+ const crew=autoQuarryCrew(g);if(!crew.length)return false;
  const far=(p:{x:number;z:number})=>Math.min(...halls.map((h:Building)=>Math.hypot(h.x-p.x,h.z-p.z)));
  const sites=s.stones.filter(n=>n.amount>0&&g.exploredAt(n.x,n.z)&&far(n)<=AUTO_WORKS.quarryReach&&!all.some(b=>Math.hypot(b.x-n.x,b.z-n.z)<AUTO_WORKS.quarryGap)).sort((a,b)=>far(a)-far(b)).slice(0,6);
- for(const n of sites){const p=g.findOpenSpot(n.x,n.z,'quarry',0);if(p&&Math.hypot(p.x-n.x,p.z-n.z)<QUARRY_R&&g.placeBuilding('quarry',p.x,p.z,0))return true;}
+ for(const n of sites){const p=g.findOpenSpot(n.x,n.z,'quarry',0);if(p&&Math.hypot(p.x-n.x,p.z-n.z)<QUARRY_R&&placeAutoQuarry(g,p.x,p.z,crew))return true;}
  // no loose rock left in reach: cut into a hillside
  const d=BUILDINGS.quarry;for(const h of halls)for(let r=40;r<=AUTO_WORKS.quarryReach;r+=22)for(let i=0;i<10;i++){const x=h.x+Math.cos(i*.628)*r,z=h.z+Math.sin(i*.628)*r;
   if(!g.exploredAt(x,z)||all.some(b=>Math.hypot(b.x-x,b.z-z)<AUTO_WORKS.quarryGap)||g.placementIssue('quarry',x,z,0)||!quarryAvailable(g,{...g.makeBld('quarry',x,z,0),w:d.w,d:d.d})||!g.workBoard.connected(g,h.x+h.w/2+2,h.z,x+d.w/2+1,z))continue;
-  if(g.placeBuilding('quarry',x,z,0))return true;}
+  if(placeAutoQuarry(g,x,z,crew))return true;}
  return false;
 }

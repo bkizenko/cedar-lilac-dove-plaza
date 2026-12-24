@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {Game} from '../src/game/sim.ts';
 import {seaRaidStrength,raidReadiness,finishSeaRaid,canScheduleSeaRaid,seaRaidAI} from '../src/game/raiders.ts';
 import {demobilizationAI} from '../src/game/demobilization.ts';
+import {tickAutoWorks,AUTO_WORKS} from '../src/game/autoWorks.ts';
 import {emergencyResponse} from '../src/game/defense.ts';
 import {encodeGame,decodeGame} from '../src/game/persistence.ts';
 
@@ -56,9 +57,53 @@ test('remote militia physically return cargo, disarm once and resume actual food
  assert.equal(u.demobilizing,undefined);assert.equal(u.type,'worker');assert.equal(u.carry,0);assert.equal(g.tribe(0).wood,wood+7);
  assert.equal(g.tribe(0).spears,weapons+1);assert.equal(u.hp,hp);g.standDown();assert.equal(g.tribe(0).spears,weapons+1);
  g.state.paused=false;g.tribe(0).food=20;g.setLaborPriority('food');
+ const delivered=g.state.simulationEvents?.totals['cargo_delivered:0:food']??0;
  for(let i=0;i<1600&&g.tribe(0).food<=20;i++)g.step(.1);
+ assert.ok((g.state.simulationEvents?.totals['cargo_delivered:0:food']??0)>delivered,'physical delivery recorded');
  assert.ok(g.tribe(0).food>20,'the stood-down adult gathers and delivers real food');
  assert.equal(g.state.paused,false);
+});
+
+test('a new Auto quarry leaves the only food gatherer at work and takes a spare builder',()=>{
+ const {g,u}=fixture();
+ g.tribe(0).food=20;
+ g.setLaborPriority('food');
+ const patch=u.node,wood=g.tribe(0).wood;
+ assert.equal(patch?.kind,'forage');
+ tickAutoWorks(g);
+ assert.equal(u.node?.id,patch.id);
+ assert.equal(u.buildOrder,undefined);
+ assert.equal(g.tribe(0).wood,wood);
+ assert.ok(!g.state.buildings.some(b=>b.type==='quarry'));
+ const spare=g.spawnUnit('worker',4,50,0);
+ g.state.time+=AUTO_WORKS.every;
+ tickAutoWorks(g);
+ const site=g.state.buildings.find(b=>b.type==='quarry');
+ assert.ok(site);
+ assert.equal(spare.buildOrder,site.id);
+ assert.equal(spare.order,'build');
+ assert.equal(u.node?.id,patch.id);
+ assert.equal(u.order,'gather');
+ assert.ok(g.tribe(0).wood<wood);
+});
+
+test('Auto waits through a meal shortage while a direct quarry order still works',()=>{
+ const {g,u}=fixture();
+ g.tribe(0).food=0;
+ const before=g.tribe(0).wood;
+ tickAutoWorks(g);
+ assert.equal(g.tribe(0).wood,before);
+ assert.ok(!g.state.buildings.some(b=>b.type==='quarry'));
+ // Use the same surveyed outcrop search as the planner.
+ const spot=g.state.stones.filter(n=>n.amount>0&&g.exploredAt(n.x,n.z)&&Math.hypot(n.x,n.z-38)<=170)
+  .sort((a,b)=>Math.hypot(a.x,a.z-38)-Math.hypot(b.x,b.z-38))
+  .map(n=>g.findOpenSpot(n.x,n.z,'quarry',0)).find(Boolean);
+ assert.ok(spot);
+ assert.equal(g.placeBuilding('quarry',spot.x,spot.z,0),true);
+ const site=g.state.buildings.find(b=>b.type==='quarry');
+ assert.ok(site);
+ assert.equal(u.buildOrder,site.id);
+ assert.equal(u.order,'build');
 });
 
 test('standing down keeps weapons during immediate danger, then resumes after the alarm',()=>{
