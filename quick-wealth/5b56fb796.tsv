@@ -1,0 +1,281 @@
+typecheck	ok
+governance-dispatch.test.mjs	ok	# pass 5
+governance-rules.test.mjs	ok	# pass 7
+trader-intelligence.test.mjs	ok	# pass 4
+wealth.test.mjs	ok	# pass 18
+trade-intel.test.mjs	FAILED
+trade-intel.test.mjs	not ok 1 - real roundtrip carries dated needs home and conserved cargo, then guides another dispatch
+trade-intel.test.mjs	  ---
+trade-intel.test.mjs	  duration_ms: 2977.913239
+trade-intel.test.mjs	  type: 'test'
+trade-intel.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/trade-intel.test.mjs:9:1'
+trade-intel.test.mjs	  failureType: 'testCodeFailure'
+trade-intel.test.mjs	  error: |-
+trade-intel.test.mjs	    Expected values to be strictly equal:
+trade-intel.test.mjs	    
+trade-intel.test.mjs	    0 !== 20
+trade-intel.test.mjs	    
+trade-intel.test.mjs	  code: 'ERR_ASSERTION'
+trade-intel.test.mjs	  name: 'AssertionError'
+trade-intel.test.mjs	  expected: 20
+trade-intel.test.mjs	  actual: 0
+trade-intel.test.mjs	--
+trade-intel.test.mjs	not ok 7 - a physically returned glut refusal redirects later cargo to the observed food shortage
+trade-intel.test.mjs	  ---
+trade-intel.test.mjs	  duration_ms: 1291.897195
+trade-intel.test.mjs	  type: 'test'
+trade-intel.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/trade-intel.test.mjs:15:1'
+trade-intel.test.mjs	  failureType: 'testCodeFailure'
+trade-intel.test.mjs	  error: |-
+trade-intel.test.mjs	    Expected values to be strictly equal:
+trade-intel.test.mjs	    
+trade-intel.test.mjs	    null !== 'wood'
+trade-intel.test.mjs	    
+trade-intel.test.mjs	  code: 'ERR_ASSERTION'
+trade-intel.test.mjs	  name: 'AssertionError'
+trade-intel.test.mjs	  expected: 'wood'
+trade-intel.test.mjs	  actual: ~
+prestige-score.test.mjs	ok	# pass 4
+prestige-ui.test.mjs	ok	# pass 2
+era-palette.test.mjs	FAILED
+era-palette.test.mjs	not ok 6 - a seeded Full Hearthwild village: every society starts in earths; woad gives blue banners; the arch and lime give domes; rivals follow the same rule
+era-palette.test.mjs	  ---
+era-palette.test.mjs	  duration_ms: 1996.240124
+era-palette.test.mjs	  type: 'test'
+era-palette.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/era-palette.test.mjs:93:1'
+era-palette.test.mjs	  failureType: 'testCodeFailure'
+era-palette.test.mjs	  error: 'the raw grammar has domes'
+era-palette.test.mjs	  code: 'ERR_ASSERTION'
+era-palette.test.mjs	  name: 'AssertionError'
+era-palette.test.mjs	  expected: true
+era-palette.test.mjs	  actual: false
+era-palette.test.mjs	  operator: '=='
+era-palette.test.mjs	  stack: |-
+era-palette.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/era-palette.test.mjs:118:9)
+era-palette.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+settlements-speciality-no-goods.test.mjs	FAILED
+settlements-speciality-no-goods.test.mjs	not ok 3 - gathering with a speciality goes faster but every log taken from the tree is a log carried or stored
+settlements-speciality-no-goods.test.mjs	  ---
+settlements-speciality-no-goods.test.mjs	  duration_ms: 6558.362041
+settlements-speciality-no-goods.test.mjs	  type: 'test'
+settlements-speciality-no-goods.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-speciality-no-goods.test.mjs:33:1'
+settlements-speciality-no-goods.test.mjs	  failureType: 'testCodeFailure'
+settlements-speciality-no-goods.test.mjs	  error: 'conserved: {"taken":1,"carried":0,"stored":-6}'
+settlements-speciality-no-goods.test.mjs	  code: 'ERR_ASSERTION'
+settlements-speciality-no-goods.test.mjs	  name: 'AssertionError'
+settlements-speciality-no-goods.test.mjs	  expected: true
+settlements-speciality-no-goods.test.mjs	  actual: false
+settlements-speciality-no-goods.test.mjs	  operator: '=='
+settlements-speciality-no-goods.test.mjs	  stack: |-
+settlements-speciality-no-goods.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-speciality-no-goods.test.mjs:35:29)
+settlements-speciality-no-goods.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+society-live.test.mjs	FAILED
+society-live.test.mjs	not ok 1 - live automatic rival 1→2 review dispatches actual residents, reaches contact and returns a finite party without making war on the player
+society-live.test.mjs	  ---
+society-live.test.mjs	  duration_ms: 6307.277656
+society-live.test.mjs	  type: 'test'
+society-live.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/society-live.test.mjs:29:1'
+society-live.test.mjs	  failureType: 'testCodeFailure'
+society-live.test.mjs	  error: 'the ordinary rival review must dispatch, not merely return a plan'
+society-live.test.mjs	  code: 'ERR_ASSERTION'
+society-live.test.mjs	  name: 'AssertionError'
+society-live.test.mjs	  expected: true
+society-live.test.mjs	  operator: '=='
+society-live.test.mjs	  stack: |-
+society-live.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/society-live.test.mjs:31:184)
+society-live.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+society-live.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+society-live.test.mjs	--
+society-live.test.mjs	not ok 2 - live rival 2→4 witnessed grievance sends a paid peace messenger, survives a mid-route save, agrees locally and physically returns
+society-live.test.mjs	  ---
+society-live.test.mjs	  duration_ms: 1432.316512
+society-live.test.mjs	  type: 'test'
+society-live.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/society-live.test.mjs:34:1'
+society-live.test.mjs	  failureType: 'testCodeFailure'
+society-live.test.mjs	  error: |-
+society-live.test.mjs	    Expected values to be strictly equal:
+society-live.test.mjs	    
+society-live.test.mjs	    false !== true
+society-live.test.mjs	    
+society-live.test.mjs	  code: 'ERR_ASSERTION'
+society-live.test.mjs	  name: 'AssertionError'
+society-live.test.mjs	  expected: true
+society-live.test.mjs	  actual: false
+trade-needs.test.mjs	FAILED
+trade-needs.test.mjs	not ok 2 - acceptance reserves both sides; carriers physically load, walk, are paid, carry home; receipts for load/pay/deliver; exact conservation with save/reload at every phase
+trade-needs.test.mjs	  ---
+trade-needs.test.mjs	  duration_ms: 3584.321031
+trade-needs.test.mjs	  type: 'test'
+trade-needs.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/trade-needs.test.mjs:42:1'
+trade-needs.test.mjs	  failureType: 'testCodeFailure'
+trade-needs.test.mjs	  error: |-
+trade-needs.test.mjs	    conserved at outbound
+trade-needs.test.mjs	    + actual - expected
+trade-needs.test.mjs	    ... Skipped lines
+trade-needs.test.mjs	    
+trade-needs.test.mjs	      {
+trade-needs.test.mjs	        antlerPick: 0,
+trade-needs.test.mjs	        arcLamp: 0,
+trade-needs.test.mjs	        basket: 0,
+trade-needs.test.mjs	--
+trade-needs.test.mjs	not ok 7 - a carrier killed on the road: its cargo drops as a recoverable parcel, the partner payment is refunded, the offer fails, and the sums still balance
+trade-needs.test.mjs	  ---
+trade-needs.test.mjs	  duration_ms: 1095.460015
+trade-needs.test.mjs	  type: 'test'
+trade-needs.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/trade-needs.test.mjs:98:1'
+trade-needs.test.mjs	  failureType: 'testCodeFailure'
+trade-needs.test.mjs	  error: |-
+trade-needs.test.mjs	    stocks + parcels + refunds account for every unit
+trade-needs.test.mjs	    + actual - expected
+trade-needs.test.mjs	    ... Skipped lines
+trade-needs.test.mjs	    
+trade-needs.test.mjs	      {
+trade-needs.test.mjs	        antlerPick: 0,
+trade-needs.test.mjs	        arcLamp: 0,
+trade-needs.test.mjs	        basket: 0,
+trade-needs.test.mjs	--
+trade-needs.test.mjs	not ok 11 - end to end through Game.step: two societies with complementary needs trade on their own review cycle, NPC to NPC, with conservation and receipts
+trade-needs.test.mjs	  ---
+trade-needs.test.mjs	  duration_ms: 2903.650837
+trade-needs.test.mjs	  type: 'test'
+trade-needs.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/trade-needs.test.mjs:140:1'
+trade-needs.test.mjs	  failureType: 'testCodeFailure'
+trade-needs.test.mjs	  error: |-
+trade-needs.test.mjs	    Expected values to be strictly deep-equal:
+trade-needs.test.mjs	    + actual - expected
+trade-needs.test.mjs	    ... Skipped lines
+trade-needs.test.mjs	    
+trade-needs.test.mjs	      {
+trade-needs.test.mjs	        antlerPick: 0,
+trade-needs.test.mjs	        arcLamp: 0,
+trade-needs.test.mjs	        basket: 0,
+prestige-game.test.mjs	ok	# pass 7
+society-decisions.test.mjs	ok	# pass 15
+society-view.test.mjs	ok	# pass 1
+people-look.test.mjs	ok	# pass 7
+people-adapter.test.mjs	ok	# pass 3
+start-options.test.mjs	ok	# pass 7
+start-variation.test.mjs	ok	# pass 3
+seams-p0.test.mjs	ok	# pass 6
+seams2-save-absent.test.mjs	FAILED
+seams2-save-absent.test.mjs	not ok 4 - the five-hall cap applies without state.settlements and is lifted only with it
+seams2-save-absent.test.mjs	  ---
+seams2-save-absent.test.mjs	  duration_ms: 2372.682113
+seams2-save-absent.test.mjs	  type: 'test'
+seams2-save-absent.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/seams2-save-absent.test.mjs:38:1'
+seams2-save-absent.test.mjs	  failureType: 'testCodeFailure'
+seams2-save-absent.test.mjs	  error: 'spacing rule still applies'
+seams2-save-absent.test.mjs	  code: 'ERR_ASSERTION'
+seams2-save-absent.test.mjs	  name: 'AssertionError'
+seams2-save-absent.test.mjs	  expected:
+seams2-save-absent.test.mjs	  actual: 'Needs room beyond your town hall: move 55 m further away'
+seams2-save-absent.test.mjs	  operator: 'match'
+seams2-save-absent.test.mjs	  stack: |-
+seams2-save-absent.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/seams2-save-absent.test.mjs:41:9)
+seams2-save-absent.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+civs-save.test.mjs	ok	# pass 6
+civs-determinism.test.mjs	FAILED
+civs-determinism.test.mjs	not ok 3 - inert without state.civs: the hooks do nothing and no civs field appears
+civs-determinism.test.mjs	  ---
+civs-determinism.test.mjs	  duration_ms: 9656.445269
+civs-determinism.test.mjs	  type: 'test'
+civs-determinism.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/civs-determinism.test.mjs:32:1'
+civs-determinism.test.mjs	  failureType: 'testCodeFailure'
+civs-determinism.test.mjs	  error: 'state unchanged'
+civs-determinism.test.mjs	  code: 'ERR_ASSERTION'
+civs-determinism.test.mjs	  name: 'AssertionError'
+civs-determinism.test.mjs	  expected: true
+civs-determinism.test.mjs	  actual: false
+civs-determinism.test.mjs	  operator: '=='
+civs-determinism.test.mjs	  stack: |-
+civs-determinism.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/civs-determinism.test.mjs:38:9
+civs-determinism.test.mjs	    seeded (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/civs-fixture.mjs:8:160)
+society-civic-live.test.mjs	ok	# pass 6
+save-roundtrip-defaults.test.mjs	FAILED
+save-roundtrip-defaults.test.mjs	not ok 2 - every blank() state field outside the frozen required list loads from an older save that lacks it
+save-roundtrip-defaults.test.mjs	  ---
+save-roundtrip-defaults.test.mjs	  duration_ms: 6448.78697
+save-roundtrip-defaults.test.mjs	  type: 'test'
+save-roundtrip-defaults.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/save-roundtrip-defaults.test.mjs:32:1'
+save-roundtrip-defaults.test.mjs	  failureType: 'testCodeFailure'
+save-roundtrip-defaults.test.mjs	  error: |-
+save-roundtrip-defaults.test.mjs	    optional top-level state fields must load when absent:
+save-roundtrip-defaults.test.mjs	    production: Save is damaged or incompatible (validProductionState). The current village was not changed.
+save-roundtrip-defaults.test.mjs	    + actual - expected
+save-roundtrip-defaults.test.mjs	    
+save-roundtrip-defaults.test.mjs	    + [
+save-roundtrip-defaults.test.mjs	    +   'production: Save is damaged or incompatible (validProductionState). The current village was not changed.'
+save-roundtrip-defaults.test.mjs	    + ]
+save-roundtrip-defaults.test.mjs	    - []
+save-roundtrip-defaults.test.mjs	--
+save-roundtrip-defaults.test.mjs	not ok 4 - units: every optional per-entity field loads when absent (new fields need a default)
+save-roundtrip-defaults.test.mjs	  ---
+save-roundtrip-defaults.test.mjs	  duration_ms: 4225.209718
+save-roundtrip-defaults.test.mjs	  type: 'test'
+save-roundtrip-defaults.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/save-roundtrip-defaults.test.mjs:50:3'
+save-roundtrip-defaults.test.mjs	  failureType: 'testCodeFailure'
+save-roundtrip-defaults.test.mjs	  error: |-
+save-roundtrip-defaults.test.mjs	    fields rejected when absent (add a default in persistence.ts):
+save-roundtrip-defaults.test.mjs	    units.productionProjectId: Save is damaged or incompatible (validProductionState). The current village was not changed.
+save-roundtrip-defaults.test.mjs	    + actual - expected
+save-roundtrip-defaults.test.mjs	    
+save-roundtrip-defaults.test.mjs	    + [
+save-roundtrip-defaults.test.mjs	    +   'units.productionProjectId: Save is damaged or incompatible (validProductionState). The current village was not changed.'
+save-roundtrip-defaults.test.mjs	    + ]
+save-roundtrip-defaults.test.mjs	    - []
+save-roundtrip-legacy.test.mjs	ok	# pass 8
+society-outcomes.test.mjs	ok	# pass 3
+rulers-facts.test.mjs	ok	# pass 5
+council-ui.test.mjs	FAILED
+council-ui.test.mjs	not ok 26 - elder counsel: best-skilled living elder from real stats, hidden when none, query accepted, line renders
+council-ui.test.mjs	  ---
+council-ui.test.mjs	  duration_ms: 2997.263133
+council-ui.test.mjs	  type: 'test'
+council-ui.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/council-ui.test.mjs:178:1'
+council-ui.test.mjs	  failureType: 'testCodeFailure'
+council-ui.test.mjs	  error: |-
+council-ui.test.mjs	    the more skilled elder is chosen
+council-ui.test.mjs	    
+council-ui.test.mjs	    3867 !== 3868
+council-ui.test.mjs	    
+council-ui.test.mjs	  code: 'ERR_ASSERTION'
+council-ui.test.mjs	  name: 'AssertionError'
+council-ui.test.mjs	  expected: 3868
+council-ui.test.mjs	  actual: 3867
+society-identity.test.mjs	ok	# pass 3
+settlements-save.test.mjs	ok	# pass 4
+farm-depth.test.mjs	FAILED
+farm-depth.test.mjs	not ok 1 - default games: no state, hooks no-ops, option off, seeded hash bit-identical to a world without the package
+farm-depth.test.mjs	  ---
+farm-depth.test.mjs	  duration_ms: 14124.63463
+farm-depth.test.mjs	  type: 'test'
+farm-depth.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/farm-depth.test.mjs:30:1'
+farm-depth.test.mjs	  failureType: 'testCodeFailure'
+farm-depth.test.mjs	  error: |-
+farm-depth.test.mjs	    Expected values to be strictly equal:
+farm-depth.test.mjs	    + actual - expected
+farm-depth.test.mjs	    
+farm-depth.test.mjs	    + '0f427cbc09aad364869c7b626f6b7422257baf9088e6b542811e28490cfe9e60'
+farm-depth.test.mjs	    - 'd0c25775aefc4491825c0da934daeab6cc31bfa000482a09aa2519b407489a27'
+farm-depth.test.mjs	    
+farm-depth.test.mjs	  code: 'ERR_ASSERTION'
+farm-depth.test.mjs	  name: 'AssertionError'
+hud-preview.test.mjs	FAILED
+rulers-runtime.test.mjs	FAILED
+rulers-runtime.test.mjs	not ok 20 - lane A: domestic pressure executor overthrows a house after sustained uprising, through heir(); counter saved; old saves untouched
+rulers-runtime.test.mjs	  ---
+rulers-runtime.test.mjs	  duration_ms: 2877.262903
+rulers-runtime.test.mjs	  type: 'test'
+rulers-runtime.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/rulers-runtime.test.mjs:299:1'
+rulers-runtime.test.mjs	  failureType: 'testCodeFailure'
+rulers-runtime.test.mjs	  error: 'fixture reaches uprising: plots'
+rulers-runtime.test.mjs	  code: 'ERR_ASSERTION'
+rulers-runtime.test.mjs	  name: 'AssertionError'
+rulers-runtime.test.mjs	  expected: true
+rulers-runtime.test.mjs	  actual: false
+rulers-runtime.test.mjs	  operator: '=='
+rulers-runtime.test.mjs	  stack: |-
+rulers-runtime.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/rulers-runtime.test.mjs:309:9)
+rulers-runtime.test.mjs	    async Test.run (node:internal/test_runner/test:1054:7)
+save-roundtrip-fuzz.test.mjs	ok	# pass 14
+rival-invasion.test.mjs	ok	# pass 13
