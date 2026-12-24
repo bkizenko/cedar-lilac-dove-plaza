@@ -1,0 +1,7 @@
+scripts/foragers.test.mjs
+scripts/famine-aid.test.mjs
+scripts/commons.test.mjs
+scripts/stone-camp.test.mjs
+scripts/full-autonomy.test.mjs
+scripts/hud-layout-lay1.test.mjs
+scripts/mind-town.test.mjs
