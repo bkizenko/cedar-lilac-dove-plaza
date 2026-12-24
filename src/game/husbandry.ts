@@ -47,7 +47,7 @@ export function finishLivestockEscort(g:Game,animalId:number,leaderId:number,pen
  if(!a||!u||!pen||!insidePen(pen,a.x,a.z,.25)||Math.hypot(a.x-u.x,a.z-u.z)>4||penPlacesOccupied(g,pen.id,a.id)+penPlacesReserved(g,pen.id)+herdRules(a.species).places>surveyPenPasture(g,pen).eligibleCapacity)return false;
  a.team=u.team;a.pen=pen.id;delete a.ledBy;return true;
 }
-function available(g:Game,u:Unit,except?:'husbandryWork'|'tamingWork',searchPen?:number,team=0) {
+function available(g:Game,u:Unit,except?:'husbandryWork'|'tamingWork',searchPen?:number,team=u.team) {
  const searching=searchPen!==undefined&&u.goatSearchPen===searchPen&&u.order==='explore';
  const ownTamingPack=except==='tamingWork'&&!!u.tamingWork&&!!u.expedition;
  return u.team===team&&u.hp>0&&u.type==='worker'&&!u.militia&&!isDependent(g,u)&&u.enslavedFrom===undefined&&

@@ -42,4 +42,4 @@ export function autoMayStartBuilding(g:{state:import('./types').GameState},team:
 export const STEADY_STATE_FOOD_FLOOR=300;
 
 /** Land, clearing and foundations cost every people the same: the player, and the others wherever the shared Auto runs. */
-export const buildsAlike=(g:Game,team:number)=>team===0||sharedAuto(g,team);
+export const buildsAlike=(g:{state:GameState},team:number)=>team===0||sharedAuto(g,team);
