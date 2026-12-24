@@ -295,7 +295,29 @@ export const FISH_BACKLOG_THIN_PER_SITE=20;
 /** Work-board priority taken off a player task inside a peaceful neighbour's claim, so Auto work does not provoke a frontier war. */
 export const AUTO_TRESPASS_PENALTY=70;
 const RIVAL_MATERIALS:readonly string[]=['wood','stone','copper','iron'],MINED_KINDS:readonly string[]=['stone','copper','iron'];
+// Fish banks and forage stay at their map positions. Cache a conservative
+// shortlist for nearby workers until the next task list is built. The exact
+// check below still reads each worker's position and the live resource.
+type FoodBand = {start:number;end:number;cells:Map<string,number[]>};
+const FOOD_CELL = 50;
+function foodCandidates(band:FoodBand,list:Task[],u:Unit,range:number){
+  const x=Math.floor(u.x/FOOD_CELL),z=Math.floor(u.z/FOOD_CELL);
+  const key=x+','+z+','+range;
+  const known=band.cells.get(key);
+  if(known)return known;
+  const left=x*FOOD_CELL-range,right=(x+1)*FOOD_CELL+range;
+  const top=z*FOOD_CELL-range,bottom=(z+1)*FOOD_CELL+range;
+  const indices:number[]=[];
+  for(let i=band.start;i<band.end;i++){
+    const n=list[i].node;
+    if(n.x>=left&&n.x<=right&&n.z>=top&&n.z<=bottom)indices.push(i);
+  }
+  band.cells.set(key,indices);
+  return indices;
+}
+
 export class WorkBoard {
+  private foodBands = new WeakMap<Task[],FoodBand>();
   private tasks = new Map<number, Task[]>();
   private occupiedAt = -1;
   private occupancy = new Map<string, number>();
@@ -653,8 +675,12 @@ export class WorkBoard {
         if(b.type==="quarry"&&quarryAvailable(g,b))add(b,"stone",2,Math.max(25,100-t.stone*.35));
         if (preservationAvailable(g, b)) add(b, "food", 1, phase === 2 ? 105 : 85);
       }
+      const foodStart=list.length;
       for(const n of g.state.fish)if(n.amount>=1&&!nearby(n,"dock",DOCK_R))add(n,"food",1,fishCookable?foodUrgency-20:RAW_FISH_PRIORITY);
       for (const n of g.state.forage) if (n.amount > 0) add(n, "food", 2, foodUrgency+(n.cropCandidate&&!t.cultivated?.length?35:0));
+      // Keep the original position between building and timber tasks.
+      if(t.id===0&&list.length-foodStart>=64)
+        this.foodBands.set(list,{start:foodStart,end:list.length,cells:new Map()});
       const woodPriority=Math.max(15,95-t.wood*.35);
       // BT1-7: a site blocked on wood sat idle for minutes while foragers (180/320) outranked every tree (<=185). While food holds for
       // at least a minute, the tree nearest the camp gets one worker slot above food; the rest of the village keeps eating.
@@ -978,7 +1004,17 @@ export class WorkBoard {
     if (!snap) scan(0,list.length);
     else {
       // PERF2: the tree tasks sit between the forage and stone tasks, so the scan keeps that position; only trees that can pass the range tests are turned into tasks.
-      scan(0,snap.at);
+      const band=u.team===0?this.foodBands.get(list):undefined;
+      // A cornerstone can extend gathering outside the worker's box.
+      // Use the full live scan whenever one is present. Wildlife is always
+      // scanned after timber because it moves between assignments.
+      if(band&&!cornerstones().length){
+        scan(0,band.start);
+        for(const i of foodCandidates(band,list,u,foodRange)){
+          const task=list[i],n=task.node;
+          if(Math.abs(n.x-u.x)<=foodRange&&Math.abs(n.z-u.z)<=foodRange)consider(task);
+        }
+      }else scan(0,snap.at);
       const nodes = snap.nodes;
       // These rules disqualify every tree before scoring. Do not allocate a
       // world-sized list for food crews or a society with enough timber.

@@ -1,0 +1,221 @@
+TAP version 13
+# (node:68927) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: overlapping timber districts keep source order across 32-bit boundaries and clear for the next worker
+ok 1 - overlapping timber districts keep source order across 32-bit boundaries and clear for the next worker
+  ---
+  duration_ms: 6.125708
+  type: 'test'
+  ...
+# Subtest: marked trees and remote lumber sites keep their place alongside the local forest
+ok 2 - marked trees and remote lumber sites keep their place alongside the local forest
+  ---
+  duration_ms: 1370.424
+  type: 'test'
+  ...
+# Subtest: bank fishing still respects normal and emergency reach and distant cornerstones
+ok 3 - bank fishing still respects normal and emergency reach and distant cornerstones
+  ---
+  duration_ms: 1549.97025
+  type: 'test'
+  ...
+# (node:68968) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: one synchronous food task scan samples storage once; later calls observe completed/destroyed/transferred/expanded storage
+ok 4 - one synchronous food task scan samples storage once; later calls observe completed/destroyed/transferred/expanded storage
+  ---
+  duration_ms: 1188.331167
+  type: 'test'
+  ...
+# Subtest: food capacity remains demand-lazy when no food task exists
+ok 5 - food capacity remains demand-lazy when no food task exists
+  ---
+  duration_ms: 681.140083
+  type: 'test'
+  ...
+# (node:68984) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: locked food workers skip timber only after a local settlement has a fresh food guard
+ok 6 - locked food workers skip timber only after a local settlement has a fresh food guard
+  ---
+  duration_ms: 1591.693708
+  type: 'test'
+  ...
+# Subtest: moving game uses its current position and visibility between task refreshes
+ok 7 - moving game uses its current position and visibility between task refreshes
+  ---
+  duration_ms: 1560.6235
+  type: 'test'
+  ...
+# Subtest: emergency hunting keeps the 200 m boundary and same-score source order
+ok 8 - emergency hunting keeps the 200 m boundary and same-score source order
+  ---
+  duration_ms: 1262.234334
+  type: 'test'
+  ...
+# (node:69007) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: urgent labour skips population only below the site threshold without a fuel backlog
+ok 9 - urgent labour skips population only below the site threshold without a fuel backlog
+  ---
+  duration_ms: 1372.139667
+  type: 'test'
+  ...
+# Subtest: a board rebuild checks herd protection once per species and still checks each animal
+ok 10 - a board rebuild checks herd protection once per species and still checks each animal
+  ---
+  duration_ms: 1480.404042
+  type: 'test'
+  ...
+# Subtest: a fresh danger check sees peace, war and deaths between assignments at the same time
+ok 11 - a fresh danger check sees peace, war and deaths between assignments at the same time
+  ---
+  duration_ms: 1258.723959
+  type: 'test'
+  ...
+# (node:69034) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: neighbours sharing a food list still use exact reach, live amounts and source order
+ok 12 - neighbours sharing a food list still use exact reach, live amounts and source order
+  ---
+  duration_ms: 1521.13125
+  type: 'test'
+  ...
+# Subtest: urgent range and a new task list both take effect for the same worker
+ok 13 - urgent range and a new task list both take effect for the same worker
+  ---
+  duration_ms: 1584.540666
+  type: 'test'
+  ...
+# Subtest: a completed cornerstone extends access immediately, and moving prey remains live
+ok 14 - a completed cornerstone extends access immediately, and moving prey remains live
+  ---
+  duration_ms: 1375.151625
+  type: 'test'
+  ...
+# (node:69038) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: twenty legacy cutters spread among trees with no more than two per tree and no lost cargo
+ok 15 - twenty legacy cutters spread among trees with no more than two per tree and no lost cargo
+  ---
+  duration_ms: 1056.181625
+  type: 'test'
+  ...
+# Subtest: saved crowded orders are repaired and neighboring tribes share physical tree capacity
+ok 16 - saved crowded orders are repaired and neighboring tribes share physical tree capacity
+  ---
+  duration_ms: 1344.645208
+  type: 'test'
+  ...
+# Subtest: a worker can chop from a safe approach beside an obstructed trunk and physically unload the timber
+ok 17 - a worker can chop from a safe approach beside an obstructed trunk and physically unload the timber
+  ---
+  duration_ms: 755.324333
+  type: 'test'
+  ...
+# Subtest: a felled trunk with wood left takes a third person; a standing tree still takes two
+ok 18 - a felled trunk with wood left takes a third person; a standing tree still takes two
+  ---
+  duration_ms: 0.395084
+  type: 'test'
+  ...
+# (node:69042) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: component fastpath preserves original nearest-component and tie semantics
+ok 19 - component fastpath preserves original nearest-component and tie semantics
+  ---
+  duration_ms: 6.237042
+  type: 'test'
+  ...
+# Subtest: ordinary walkable center reads one label instead of scanning the neighborhood
+ok 20 - ordinary walkable center reads one label instead of scanning the neighborhood
+  ---
+  duration_ms: 0.148667
+  type: 'test'
+  ...
+# Subtest: unchanged actual footprints reuse obstruction results across task refreshes
+ok 21 - unchanged actual footprints reuse obstruction results across task refreshes
+  ---
+  duration_ms: 1.545041
+  type: 'test'
+  ...
+# Subtest: movement, size, solidity, insertion and removal invalidate exact obstruction outcomes
+ok 22 - movement, size, solidity, insertion and removal invalidate exact obstruction outcomes
+  ---
+  duration_ms: 0.843917
+  type: 'test'
+  ...
+# Subtest: world/state replacement, explicit reset and moved resource invalidate cached results
+ok 23 - world/state replacement, explicit reset and moved resource invalidate cached results
+  ---
+  duration_ms: 0.75025
+  type: 'test'
+  ...
+# Subtest: building and wildlife task eligibility and strict footprint edges retain old behavior
+ok 24 - building and wildlife task eligibility and strict footprint edges retain old behavior
+  ---
+  duration_ms: 0.12625
+  type: 'test'
+  ...
+# Subtest: gates, plans, deaths and footprint changes invalidate before task use across full task resets
+ok 25 - gates, plans, deaths and footprint changes invalidate before task use across full task resets
+  ---
+  duration_ms: 0.328125
+  type: 'test'
+  ...
+# Subtest: world/state changes and moved resources cannot inherit old obstruction results
+ok 26 - world/state changes and moved resources cannot inherit old obstruction results
+  ---
+  duration_ms: 0.114667
+  type: 'test'
+  ...
+# (node:69044) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: cached tree districts match the live distance rule, including ties and changed halls
+ok 27 - cached tree districts match the live distance rule, including ties and changed halls
+  ---
+  duration_ms: 6.533875
+  type: 'test'
+  ...
+# Subtest: automatic lumber work follows live marks and halls between board refreshes
+ok 28 - automatic lumber work follows live marks and halls between board refreshes
+  ---
+  duration_ms: 5097.675958
+  type: 'test'
+  ...
+# (node:69050) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: task-only invalidation retains unchanged obstruction/labels but clears tasks, occupancy and moving-node components
+ok 29 - task-only invalidation retains unchanged obstruction/labels but clears tasks, occupancy and moving-node components
+  ---
+  duration_ms: 1.747959
+  type: 'test'
+  ...
+# Subtest: collision, movement, gate solidity, plans, deaths, ownership and footprints stay exact across task-only invalidation
+ok 30 - collision, movement, gate solidity, plans, deaths, ownership and footprints stay exact across task-only invalidation
+  ---
+  duration_ms: 1.752791
+  type: 'test'
+  ...
+# Subtest: world/state replacement and terrain topology changes cannot retain stale obstruction or route labels
+ok 31 - world/state replacement and terrain topology changes cannot retain stale obstruction or route labels
+  ---
+  duration_ms: 0.546583
+  type: 'test'
+  ...
+# Subtest: moved prey/resource components are recomputed even with unchanged navigation revision
+ok 32 - moved prey/resource components are recomputed even with unchanged navigation revision
+  ---
+  duration_ms: 0.376542
+  type: 'test'
+  ...
+1..32
+# tests 32
+# suites 0
+# pass 32
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 45973.21625
+exit 0
