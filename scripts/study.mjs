@@ -15,7 +15,8 @@ import {offerOf} from '../src/game/strategy/land.ts';
 import {STUDY} from '../src/game/strategy/brain.ts';
 import {acts} from '../src/game/strategy/imagine.ts';
 import {unrestOf,rulerOf} from '../src/game/rulersRuntime.ts';
-import {societyRelation} from '../src/game/societyRelations.ts';
+import {societyRelation,HOSTILITY} from '../src/game/societyRelations.ts';
+import {assessInvasion} from '../src/game/rivalInvasion.ts';
 import {bandsOf,bandStrength} from '../src/game/bands/state.ts';
 const [a0,a1,arm='think',out='/dev/stdout',a4='600',a5='600',level='normal']=process.argv.slice(2),seed=+a0,years=+a1,wall=+a4*6e4,Y=+a5;
 const own=mulberry32(seed^0x5bd1e995);if(arm==='random')STUDY.choose=w=>{const l=acts(w,0);return Array.from({length:4},()=>l[Math.floor(own()*l.length)]);};if(arm==='idle')STUDY.choose=()=>[{v:'rest',to:-1}];
@@ -33,6 +34,16 @@ const obit=(s,u,how)=>{const L=life.get(u.id);if(!L)return;life.delete(u.id);con
 // lessons from the real game: the world as each ruler saw it every half year, and each choice with what it hoped for. scripts/train-instinct can learn from these.
 STUDY.watch=(t,w)=>{const h=Math.floor(g.state.time/(Y/2));if(sawAt.get(t)!==h){sawAt.set(t,h);put({e:'saw',h,t,w:trim(w)});}};STUDY.chose=(t,w,heart,acts,hope)=>put({e:'chose',y:at(),t,heart:trim(heart),acts,hope:+hope.toFixed(3),w:trim(w)});
 for(const t of g.state.tribes)if(t&&t.id!==3&&t.alive){const c=g.campOf(t.id);put({e:'home',t:t.id,who:t.name,land:trim({...offerOf(g,t.id,c,c,'copper',()=>true),...(({crops,name,kind})=>({crops,name,kind}))(habitatAt(g,c.x,c.z)),soil:soilQuality(g,c.x,c.z)})});}
+// every war: who became whose enemy and what in the game did it; each campaign from its first scout to its end, with what it cost; and, twice a year, why each people is not at war.
+HOSTILITY.seen=(a,b)=>put({e:'enemies',y:at(),t:a,who:nm(a),other:nm(b),by:(new Error().stack??'').split('\n').slice(2,9).map(l=>/at (?:Module\.|_?Game\.)?([\w.$]+) .*\/([\w-]+)\.ts/.exec(l)).filter(Boolean).map(m=>m[2]+'.'+m[1]).filter(x=>!/societyRelations/.test(x)).slice(0,4)});
+const campaigns=new Map();let asked=0;
+function wars2(s,before,now){
+ for(const c of s.rivalInvasion?.campaigns??[]){let w=campaigns.get(c.id);if(!w)campaigns.set(c.id,w={phase:'',lost:0,killed:0,walls:0,hp:0});
+  if(['marching','siege'].includes(c.phase))for(const [id,u] of before)if(!now.has(id)&&u.hp<=0){if(c.armyIds.includes(id))w.lost++;else if(u.team===c.target)w.killed++;}
+  if(w.phase!==c.phase){w.phase=c.phase;const forts=s.buildings.filter(b=>b.team===c.target&&b.hp>0&&['palisade','stonewall','gate'].includes(b.type)&&Math.hypot(b.x-c.x,b.z-c.z)<90).length;
+   put({e:'campaign',y:at(),id:c.id,t:c.team,who:nm(c.team),to:nm(c.target),player:c.target===0||c.team===0||undefined,phase:c.phase,reason:c.reason,aim:c.aim??s.units.find(u=>c.armyIds.includes(u.id)&&u.townGoal)?.townGoal,army:c.initialArmy||undefined,left:c.armyIds.length?s.units.filter(u=>c.armyIds.includes(u.id)&&u.hp>0).length:undefined,lost:w.lost||undefined,killed:w.killed||undefined,forts:forts||undefined,survey:c.survey&&trim(c.survey),mine:s.units.filter(u=>u.team===c.team&&u.hp>0&&(u.militia||!['worker','leader'].includes(u.type))).length,theirs:s.units.filter(u=>u.team===c.target&&u.hp>0&&(u.militia||!['worker','leader'].includes(u.type))).length,outcome:c.outcome,engines:(s.siege?.devices??[]).filter(d=>d.team===c.team&&d.hp>0).map(d=>d.kind)});}}
+ if(s.time>=asked){asked=s.time+Y/2;for(const t of s.tribes)if(t?.alive&&t.id!==3){const a=assessInvasion(g,t.id);put({e:'assess',y:at(),t:t.id,blocked:a.blocked,choice:a.choice?.target,considered:a.considered.map(x=>[x.target,x.why])});}}
+}
 // the player's larder, four times a year: what every pair of hands really did, the state of every field, what came in from where; and one save when the stores first run low, to open and look.
 const spent={},got={},carried=new Map();let span=0,nextLook=0,kept=0;
 function larder(s,dt){const us=s.units.filter(u=>u.team===0&&u.hp>0);span+=dt;
@@ -56,6 +67,7 @@ try{while(g.state.time<years*Y){
  if(Math.floor(s.time/5)!==Math.floor(was/5))for(const b of s.buildings)if(b.grazing?.phase==='grazing')outside.set(b.team,Math.max(outside.get(b.team)??0,b.grazing.animals.length));
  for(const u of s.units){now.add(u.id);if(!before.has(u.id)&&u.team!==3)of(u.team).came++;if(u.team===3||u.hp<=0)continue;let L=life.get(u.id);if(!L)life.set(u.id,L={came:at(),born:u.maturesAt!==undefined,did:{},tools:{}});const dt=s.time-was,k=u.job??u.order??'idle',tool=u.farmTool??'none';L.did[k]=(L.did[k]??0)+dt;L.tools[tool]=Math.round((L.tools[tool]??0)+dt);for(const w of Object.values(u.workTools??{}))if(w?.left>0)L.tools[w.id]=Math.round((L.tools[w.id]??0)+dt);add(work,u.team,k,dt);}
  for(const t of s.tribes)if(t&&t.id!==3&&t.alive){const now=goodsOf(t),old=stock.get(t.id);if(old)for(const k of new Set([...Object.keys(now),...Object.keys(old)])){const d=(now[k]??0)-(old[k]??0);if(d>1e-6)add(flow,t.id,'+'+k,d);else if(d<-1e-6)add(flow,t.id,'-'+k,-d);}stock.set(t.id,now);}
+ wars2(s,before,now);
  for(const q of s.tradeNeeds?.offers??[])if(offers.get(q.id)!==q.phase){offers.set(q.id,q.phase);if(['proposed','loading','declined','failed','complete'].includes(q.phase))put({e:'offer',y:at(),id:q.id,t:q.from,who:nm(q.from),to:nm(q.to),give:[q.give.kind,q.give.amount],get:[q.get.kind,q.get.amount],phase:q.phase,why:q.reason||undefined});}
  for(const [id,u] of before)if(!now.has(id)&&u.team!==3&&u.type!=='leader'){let c='gone';if(u.hp<=0)try{c=deathCauseOf(u);}catch{}const d=of(u.team).died;d[c]=(d[c]??0)+1;obit(s,u,c);}
  for(const b of s.buildings)if(b.type==='townhall'&&b.hp>0&&b.team!==3){const was=halls.get(b.id);if(was===undefined){halls.set(b.id,b.team);const n=s.buildings.filter(x=>x.type==='townhall'&&x.hp>0&&x.team===b.team).length;if(n>1)put({e:'founded',y:at(),t:b.team,who:nm(b.team),why:s.strategy?.teams?.[b.team]?.place?.why});}else if(was!==b.team){halls.set(b.id,b.team);put({e:'captured',y:at(),t:b.team,who:nm(b.team),from:nm(was)});}}
