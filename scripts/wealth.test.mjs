@@ -124,3 +124,8 @@ test('a thousand people cost little',()=>{
  const v=town(1,1000,60);settleHouses(v.g,1,v.units);live(v,1,1,60000,'grain',()=>dig(v));
  const at=performance.now();for(let i=0;i<20;i++){v.g.state.time+=60;larder(v.t,60000);reviewWealth(v.g,1);}const ms=(performance.now()-at)/20;assert.ok(ms<60,`${ms.toFixed(1)} ms once a minute`);
 });
+test('in the running game every people sorts itself into houses, and a young world stays common',()=>{
+ const g=new Game();g.reset(4242,undefined,{size:1040,...FULL_HEARTHWILD_FLAGS});g.enterIsland();for(let i=0;i<1400;i++)g.step(.05);
+ const w=wealthOf(g.state),teams=g.state.tribes.filter(t=>t.id!==3&&t.alive);assert.ok(g.state.time>=65,`${g.state.time}`);
+ for(const t of teams){const own=g.state.units.filter(u=>u.team===t.id&&u.hp>0&&!u.prisoner);if(!own.length)continue;const ids=new Set(w.houses.filter(h=>h.team===t.id).map(h=>h.id));assert.ok(own.filter(u=>ids.has(u.house)).length>=own.length*.8,`${t.name}`);assert.equal(wealthTeam(g.state,t.id)?.gini??0,0);}
+});
