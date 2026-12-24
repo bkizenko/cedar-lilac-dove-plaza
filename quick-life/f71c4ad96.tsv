@@ -1,0 +1,118 @@
+typecheck	ok
+trade-player.test.mjs	FAILED
+trade-player.test.mjs	not ok 1 - the player offers a chosen amount of what it holds to a located village; partner answers from its own need; goods move physically and are conserved
+trade-player.test.mjs	  ---
+trade-player.test.mjs	  duration_ms: 3266.67898
+trade-player.test.mjs	  type: 'test'
+trade-player.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/trade-player.test.mjs:36:1'
+trade-player.test.mjs	  failureType: 'testCodeFailure'
+trade-player.test.mjs	  error: |-
+trade-player.test.mjs	    conserved end to end
+trade-player.test.mjs	    + actual - expected
+trade-player.test.mjs	    ... Skipped lines
+trade-player.test.mjs	    
+trade-player.test.mjs	      {
+trade-player.test.mjs	        antlerPick: 0,
+trade-player.test.mjs	        arcLamp: 0,
+trade-player.test.mjs	        basket: 0,
+peoples-rise-fall.test.mjs	ok	# pass 4
+commerce.test.mjs	ok	# pass 7
+trade-haggle.test.mjs	ok	# pass 1
+trade-needs.test.mjs	FAILED
+trade-needs.test.mjs	not ok 2 - acceptance reserves both sides; carriers physically load, walk, are paid, carry home; receipts for load/pay/deliver; exact conservation with save/reload at every phase
+trade-needs.test.mjs	  ---
+trade-needs.test.mjs	  duration_ms: 2903.322256
+trade-needs.test.mjs	  type: 'test'
+trade-needs.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/trade-needs.test.mjs:42:1'
+trade-needs.test.mjs	  failureType: 'testCodeFailure'
+trade-needs.test.mjs	  error: |-
+trade-needs.test.mjs	    conserved at outbound
+trade-needs.test.mjs	    + actual - expected
+trade-needs.test.mjs	    ... Skipped lines
+trade-needs.test.mjs	    
+trade-needs.test.mjs	      {
+trade-needs.test.mjs	        antlerPick: 0,
+trade-needs.test.mjs	        arcLamp: 0,
+trade-needs.test.mjs	        basket: 0,
+trade-needs.test.mjs	--
+trade-needs.test.mjs	not ok 7 - a carrier killed on the road: its cargo drops as a recoverable parcel, the partner payment is refunded, the offer fails, and the sums still balance
+trade-needs.test.mjs	  ---
+trade-needs.test.mjs	  duration_ms: 1041.526619
+trade-needs.test.mjs	  type: 'test'
+trade-needs.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/trade-needs.test.mjs:98:1'
+trade-needs.test.mjs	  failureType: 'testCodeFailure'
+trade-needs.test.mjs	  error: |-
+trade-needs.test.mjs	    stocks + parcels + refunds account for every unit
+trade-needs.test.mjs	    + actual - expected
+trade-needs.test.mjs	    ... Skipped lines
+trade-needs.test.mjs	    
+trade-needs.test.mjs	      {
+trade-needs.test.mjs	        antlerPick: 0,
+trade-needs.test.mjs	        arcLamp: 0,
+trade-needs.test.mjs	        basket: 0,
+trade-needs.test.mjs	--
+trade-needs.test.mjs	not ok 11 - end to end through Game.step: two societies with complementary needs trade on their own review cycle, NPC to NPC, with conservation and receipts
+trade-needs.test.mjs	  ---
+trade-needs.test.mjs	  duration_ms: 2698.425408
+trade-needs.test.mjs	  type: 'test'
+trade-needs.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/trade-needs.test.mjs:140:1'
+trade-needs.test.mjs	  failureType: 'testCodeFailure'
+trade-needs.test.mjs	  error: |-
+trade-needs.test.mjs	    Expected values to be strictly deep-equal:
+trade-needs.test.mjs	    + actual - expected
+trade-needs.test.mjs	    ... Skipped lines
+trade-needs.test.mjs	    
+trade-needs.test.mjs	      {
+trade-needs.test.mjs	        antlerPick: 0,
+trade-needs.test.mjs	        arcLamp: 0,
+trade-needs.test.mjs	        basket: 0,
+civs-landing.test.mjs	FAILED
+civs-landing.test.mjs	not ok 1 - a land seekers party lands on foot on a pangaea map: new name, outland language, real stores, conserved world
+civs-landing.test.mjs	  ---
+civs-landing.test.mjs	  duration_ms: 13865.675177
+civs-landing.test.mjs	  type: 'test'
+civs-landing.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/civs-landing.test.mjs:17:1'
+civs-landing.test.mjs	  failureType: 'testCodeFailure'
+civs-landing.test.mjs	  error: |-
+civs-landing.test.mjs	    what the party carries
+civs-landing.test.mjs	    + actual - expected
+civs-landing.test.mjs	    
+civs-landing.test.mjs	      {
+civs-landing.test.mjs	        copper: 0,
+civs-landing.test.mjs	    +   food: 174,
+civs-landing.test.mjs	    -   food: 90,
+civs-landing.test.mjs	        stone: 6,
+coastal-trade.test.mjs	FAILED
+coastal-trade.test.mjs	not ok 1 - paid NPC hull and same captain physically barter across disconnected shores, save at sea and bring finite goods home
+coastal-trade.test.mjs	  ---
+coastal-trade.test.mjs	  duration_ms: 5126.184292
+coastal-trade.test.mjs	  type: 'test'
+coastal-trade.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/coastal-trade.test.mjs:17:1'
+coastal-trade.test.mjs	  failureType: 'testCodeFailure'
+coastal-trade.test.mjs	  error: |-
+coastal-trade.test.mjs	    Expected values to be strictly equal:
+coastal-trade.test.mjs	    
+coastal-trade.test.mjs	    80 !== 120
+coastal-trade.test.mjs	    
+coastal-trade.test.mjs	  code: 'ERR_ASSERTION'
+coastal-trade.test.mjs	  name: 'AssertionError'
+coastal-trade.test.mjs	  expected: 120
+coastal-trade.test.mjs	  actual: 80
+coastal-trade.test.mjs	--
+coastal-trade.test.mjs	not ok 2 - ordinary NPC opportunity review pays and builds its own local dock and hull, then loads and completes a physical voyage
+coastal-trade.test.mjs	  ---
+coastal-trade.test.mjs	  duration_ms: 4454.610734
+coastal-trade.test.mjs	  type: 'test'
+coastal-trade.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/coastal-trade.test.mjs:27:1'
+coastal-trade.test.mjs	  failureType: 'testCodeFailure'
+coastal-trade.test.mjs	  error: |-
+coastal-trade.test.mjs	    Expected values to be strictly equal:
+coastal-trade.test.mjs	    
+coastal-trade.test.mjs	    100 !== 180
+coastal-trade.test.mjs	    
+coastal-trade.test.mjs	  code: 'ERR_ASSERTION'
+coastal-trade.test.mjs	  name: 'AssertionError'
+coastal-trade.test.mjs	  expected: 180
+coastal-trade.test.mjs	  actual: 100
+outer-isles.test.mjs	ok	# pass 2
+salt-uses.test.mjs	ok	# pass 14
