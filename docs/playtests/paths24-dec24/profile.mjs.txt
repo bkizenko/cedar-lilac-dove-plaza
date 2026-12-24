@@ -1,0 +1,34 @@
+import {sharedRouteStats} from '../../src/game/navigation.ts';
+import {flowFieldStats} from '../../src/game/flowFields.ts';
+import {createHash} from 'node:crypto';
+import {decodeGame,encodeGame,validateGameSnapshotForWrite} from '../../src/game/persistence.ts';
+import {readFileSync,writeFileSync} from 'node:fs';
+import {seededRandom} from '../../scripts/year100-witness.mjs';
+import assert from 'node:assert/strict';
+const rng=seededRandom(1729);Math.random=rng.next;
+const g=decodeGame(JSON.parse(readFileSync('.play/fish24/'+process.argv[3]+'.json','utf8')));
+console.log("seed",g.state.seed,"starting count",g.popNow());assert.equal(g.popNow(),1000);g.setAutoWork(true);g.state.paused=false;g.state.speed=16;
+const next=n=>{for(let i=0;i<n;i++)g.step(1/30);};
+const initial={...g.state.simulationEvents?.totals};
+const start=performance.now();
+function reportStocks(){
+ const t=g.state.simulationEvents?.totals??{};
+ const delta=k=>Math.round(((t[k]??0)-(initial[k]??0))*100)/100;
+ console.log('at',g.state.time,'wall ms',Math.round(performance.now()-start),JSON.stringify({pop:g.popNow(),food:g.tribe(0).food,wood:g.tribe(0).wood,deliveredWood:delta('cargo_delivered:0:wood'),deliveredFood:delta('cargo_delivered:0:food'),readyReceived:delta('ready_food_received:0:food'),produced:delta('ready_food_produced:0:food'),consumed:delta('food_consumed:0:food'),losses:g.state.villageLosses??[]}));
+}
+next(12);
+const rows=[],digest=createHash('sha256'),maps=new Map();
+function index(a){if(!a)return -1;if(!maps.has(a))maps.set(a,maps.size);return maps.get(a);}
+globalThis.capture=(rev,grid,width,start,goal,budget,slope,path,ms,remaining,hit,resume)=>{
+ digest.update(JSON.stringify([rev,width,start,goal,budget,index(grid),index(slope),path]));
+ rows.push({rev,width,start,goal,budget,grid:index(grid),slope:index(slope),len:path?.length??-1,ms,remaining,hit,resume});
+};
+next(168);
+reportStocks();
+console.log("results",JSON.stringify({sha:digest.digest('hex'),requests:rows.length,shared:sharedRouteStats(g),flow:flowFieldStats(g)}));
+writeFileSync('.play/paths24/'+process.argv[2]+process.argv[3]+'.json',JSON.stringify(rows));
+assert.deepEqual(g.simulationErrors,[]);
+const raw=JSON.stringify(encodeGame(g));validateGameSnapshotForWrite(JSON.parse(raw));
+const loaded=decodeGame(JSON.parse(raw));assert.equal(loaded.popNow(),g.popNow());
+console.log('reload',loaded.popNow(),loaded.state.time,rng.state);
+console.log('losses',JSON.stringify(g.state.villageLosses??[]));

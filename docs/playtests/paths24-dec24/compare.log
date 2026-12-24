@@ -1,0 +1,26 @@
+-1173128550 {
+  requests: 3837,
+  hits: 155,
+  searches: 3682,
+  fails: 356,
+  revisions: 26
+}
+7 {
+  requests: 5170,
+  hits: 209,
+  searches: 4961,
+  fails: 855,
+  revisions: 31
+}
+42 {
+  requests: 4488,
+  hits: 168,
+  searches: 4320,
+  fails: 1059,
+  revisions: 24
+}
+All traced requests, path digests, shared search counts, stock events, losses, reload counts and final random states match. Timings omitted.
+Alternating pairs faster 7 of 8
+mean ms 832.75
+mean ms 821.25
+exit 0
