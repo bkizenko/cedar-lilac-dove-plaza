@@ -1,0 +1,6 @@
+scripts/tmp-saves.test.mjs
+scripts/save-always-opens.test.mjs
+scripts/save-checkpoint.test.mjs
+scripts/saved-worlds.test.mjs
+scripts/new-world-never-stuck.test.mjs
+scripts/save-roundtrip-legacy.test.mjs
