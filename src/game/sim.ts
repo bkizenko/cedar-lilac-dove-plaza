@@ -73,7 +73,7 @@ import {initializeHorses} from './horses';
 import {initializeBiomeFauna} from './biomeFauna';
 import {ensureMegafaunaState,initializeMegafauna,tickFaunaCharge,worldAge} from './megafauna';
 import {faunaAvailableAt} from './fauna';
-import {initializeStartingClothes} from './clothingGuide';
+import {arriveClothed,initializeStartingClothes} from './clothingGuide';
 import {initializeCattle} from './cattle';
 import {reconcileSiegeRams,siegeRamAI,interruptSiegeRam,siegeRamMovementMultiplier} from './siegeRam';
 import {siteBlocksRegrowth,sitePreparationSurvey,reserveSitePreparation,assignSitePreparation,pendingSitePreparation,sitePreparationAI,reviewSitePreparations,cancelSitePreparation,releaseSitePreparationWorker} from './sitePreparation';
@@ -2164,6 +2164,7 @@ export class Game {
   setAutoWork(enabled:boolean){
     if(!enabled)delete this.state.fullAutonomy;
     this.state.autoWorkEnabled=enabled;
+    if(enabled)this.state.keepWardrobe=true,this.state.wardrobeByDefault=1;
     this.workBoard.reset();
     for(const u of this.state.units){
       if(u.team!==0||u.hp<=0||u.type!=='worker'||u.militia||u.conflictIntent==='occupy'||u.conflictIntent==='capture'||u.jobLock||hasTaskCommitment(u)||u.emergency||u.expedition||u.envoy||u.visit||u.scout||u.foundingJourney||u.recalled||u.buildOrder||u.escortId!==undefined||u.drill!=null)continue;
@@ -4198,7 +4199,7 @@ export class Game {
       const group=Math.min(hearth?(hearthOf(this,hall.id)?.room??0):Infinity,this.popCap(0)-this.popNow(0),Math.floor(you.food/8),1+Math.floor(Math.random()*(growth.groupSpread+Math.floor(foodAttention(this)*3))));
       for(let i=0;i<group;i++) {
         you.food-=8;
-        const at=arrivals[i%arrivals.length],u=this.spawnUnit("worker",at.x,at.z,0);
+        const at=arrivals[i%arrivals.length],u=this.spawnUnit("worker",at.x,at.z,0);arriveClothed(this,u);
         const to=destination(u.x,u.z)??approaches[0];u.tx=to.x;u.tz=to.z;u.homeHall=hall.id;u.recalled=true;u.stationOnArrival=false;u.order="move";u.workReason="Walking to the welcoming village hearth";
       }
       if(group>1)label=`A group of ${group} wanderers is walking toward your village`;
@@ -6355,7 +6356,7 @@ export class Game {
       }}
       if(!found)return false;
     }
-    const u = this.spawnUnit("worker",origin.x,origin.z,team);
+    const u = this.spawnUnit("worker",origin.x,origin.z,team);arriveClothed(this,u);
     u.order = "move";
     u.tx = goal.x;
     u.tz = goal.z;

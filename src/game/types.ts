@@ -741,6 +741,8 @@ export type GameState = {
   /** Explicit order to clothe workers. Independent of the village labour switch. */
   outfitVillage?:true;
   keepWardrobe?:true;
+  /** 1 = Auto has once set the standing clothing order for this village; stopping it by hand then stays stopped. */
+  wardrobeByDefault?:1;
   stoneCampVersion?:1;
   occupations?:OccupationControl[];
   conflictJournal?:ConflictJournal;
