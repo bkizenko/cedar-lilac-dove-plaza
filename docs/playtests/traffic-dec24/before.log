@@ -1,0 +1,91 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> test:one
+> node --import ./scripts/game-loader.mjs --test scripts/traffic-bottlenecks.test.mjs
+
+{"scenario":"a narrow gap between warehouses","solo":{"arrived":1,"total":1,"stalled":0,"seconds":8.8,"end":[[0,6.5,0]]},"result":{"arrived":0,"total":6,"stalled":6,"seconds":35,"end":[[-0.69,-6.7,30.8],[-0.01,6.01,30.8],[0.02,-5.96,29.75],[0.05,5.92,29.7],[0.3,-6.82,29.65],[-0.07,6.95,30.2]]}}
+{"scenario":"a one-cart-width hillside pass","solo":{"arrived":1,"total":1,"stalled":0,"seconds":22.05,"end":[[0,6.51,0]]},"result":{"arrived":2,"total":2,"stalled":1,"seconds":33.35,"end":[[0.08,6.53,0],[0,-6.58,0]]}}
+{"population":60,"slope":false,"arrived":53,"total":60,"stalled":16,"seconds":35,"hostSeconds":0.5506782100000001}
+{"population":60,"slope":true,"arrived":58,"total":60,"stalled":30,"seconds":35,"hostSeconds":0.5556772009999986}
+{"population":300,"slope":false,"arrived":261,"total":300,"stalled":96,"seconds":35,"hostSeconds":1.8223273840000003}
+{"population":300,"slope":true,"arrived":253,"total":300,"stalled":150,"seconds":35,"hostSeconds":1.554032372999998}
+{"population":1000,"slope":false,"arrived":766,"total":1000,"stalled":616,"seconds":35,"hostSeconds":6.614400587}
+{"population":1000,"slope":true,"arrived":580,"total":1000,"stalled":700,"seconds":35,"hostSeconds":6.842220371}
+✖ opposing carriers clear a narrow gap between warehouses (2379.072513ms)
+✖ opposing carriers clear a one-cart-width hillside pass (2288.666913ms)
+✖ the unloaded walker gives way while a cart keeps its line (747.373102ms)
+✔ temporary defenders do not use civilian right of way (682.433378ms)
+✔ measure 60 between buildings (1244.306809ms)
+✔ measure 60 on hills (1245.084153ms)
+✔ measure 300 between buildings (2669.090162ms)
+✔ measure 300 on hills (2432.773853ms)
+✔ measure 1000 between buildings (7309.400979ms)
+✔ measure 1000 on hills (7502.677967ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 7
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 32055.24806
+
+✖ failing tests:
+
+test at scripts/traffic-bottlenecks.test.mjs:126:3
+✖ opposing carriers clear a narrow gap between warehouses (2379.072513ms)
+  AssertionError [ERR_ASSERTION]: {"arrived":0,"total":6,"stalled":6,"seconds":35,"end":[[-0.69,-6.7,30.8],[-0.01,6.01,30.8],[0.02,-5.96,29.75],[0.05,5.92,29.7],[0.3,-6.82,29.65],[-0.07,6.95,30.2]]}
+
+  6 !== 0
+
+      at TestContext.<anonymous> (file://scripts/traffic-bottlenecks.test.mjs:133:12)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.start (node:internal/test_runner/test:1292:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 6,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at scripts/traffic-bottlenecks.test.mjs:126:3
+✖ opposing carriers clear a one-cart-width hillside pass (2288.666913ms)
+  AssertionError [ERR_ASSERTION]: {"arrived":2,"total":2,"stalled":1,"seconds":33.35,"end":[[0.08,6.53,0],[0,-6.58,0]]}
+
+  1 !== 0
+
+      at TestContext.<anonymous> (file://scripts/traffic-bottlenecks.test.mjs:133:12)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at scripts/traffic-bottlenecks.test.mjs:138:1
+✖ the unloaded walker gives way while a cart keeps its line (747.373102ms)
+  AssertionError [ERR_ASSERTION]: the walker should take its right-hand side
+      at TestContext.<anonymous> (file://scripts/traffic-bottlenecks.test.mjs:144:10)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
