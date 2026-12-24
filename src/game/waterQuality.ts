@@ -1,3 +1,4 @@
+import {pipedWater} from './ages/serving';
 import type {Game} from './sim';
 import {livestockCrowding} from './livestockCrowding';
 import {cisternsOf,cisternStored} from './cisterns';
@@ -30,7 +31,7 @@ export function waterQuality(g:Game,team=0):WaterQuality{
  const hasCistern=cisternsOf(g,team).some(b=>cisternStored(b)>=R.cisternMinLiters),hasWell=g.state.buildings.some(b=>b.team===team&&b.type==='well'&&b.hp>0&&g.finished(b));
  const protection=hasCistern?R.cisternProtection:hasWell?R.wellProtection:0;
  const raw=R.weights.animals*animals+R.weights.people*peopleCrowding+R.weights.pens*penCrowding;
- const contamination=clamp(raw)*(1-protection);
+ const contamination=clamp(raw)*(1-protection)*pipedWater(g,team);
  const factors:string[]=[];if(contamination>.15){if(animals>.3)factors.push('Animals foul the water');if(peopleCrowding>.3||penCrowding>.3)factors.push('Crowding fouls the water');}
  return{contamination,animalsAtWater:atWater,peopleCrowding,penCrowding,protection,source:hasCistern?'cistern':hasWell?'well':'open',factors};
 }

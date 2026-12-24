@@ -8,6 +8,7 @@ import {beginProduction,productionIssue,type ProductionRecipe} from '../producti
 import {buildingCost} from '../construction';
 import {buildingEraIssue} from '../methodGates';
 import {isDependent,reserveSeconds} from '../settlement';
+import {freshWaterNearby} from '../waterNearby';
 import {hasTaskCommitment} from '../workCommitments';
 import {yearScaleOf} from '../calendarPacing';
 import {foodInventory} from '../pantry';
@@ -18,12 +19,11 @@ import {ironOreEnabled} from '../ironMetallurgy';
 import {CHARCOAL_RULES} from '../charcoal';
 import {AGE_BUILDINGS,AGE_RULES as R,AGE_SERVICES,AGE_TYPES,isAgeBuilding,isAgeService,type AgeBldType,type AgeServiceId} from './table';
 import type {AgeRecipe} from './recipes';
+import {serviceOn,serviceSites} from './serving';
+import {wantsFacing} from '../betterWalls';
 
 /* ---------------- services ---------------- */
-const serving=(g:Game,b:Building)=>b.hp>0&&(b.service?.until??0)>g.state.time&&g.finished(b);
-/** Every working building of this service's kind that a people keeps going now. */
-export const serviceSites=(g:Game,team:number,id:AgeServiceId)=>g.state.buildings.filter(b=>b.team===team&&b.type===AGE_SERVICES[id].type&&serving(g,b));
-export const serviceOn=(g:Game,team:number,id:AgeServiceId)=>g.state.buildings.some(b=>b.team===team&&b.type===AGE_SERVICES[id].type&&serving(g,b));
+export {serviceOn,serviceSites} from './serving';
 /** For the card: what the building is giving, and for how long yet. */
 export function serviceLine(g:Game,b:Building):string|null{
  const id=(Object.keys(AGE_SERVICES) as AgeServiceId[]).find(k=>AGE_SERVICES[k].type===b.type);if(!id)return null;
@@ -33,7 +33,14 @@ export function serviceLine(g:Game,b:Building):string|null{
 registerProductionPracticeHook('ages:service',(g,ev)=>{
  if(!isAgeService(ev.recipe))return;const b=g.state.buildings.find(b=>b.id===ev.project.workplace&&b.team===ev.team);if(!b)return;
  b.service={until:Math.max(b.service?.until??0,g.state.time)+AGE_SERVICES[ev.recipe].seconds*yearScaleOf(g.state)};
+ atOnce(g,ev.team,ev.recipe,b);
 });
+/** What a service does the moment it is done, to the people it is done for. */
+function atOnce(g:Game,team:number,id:AgeServiceId,b:Building){
+ const near=g.state.units.filter(u=>u.team===team&&u.hp>0&&!u.prisoner&&Math.hypot(u.x-b.x,u.z-b.z)<=R.playReach);
+ if(id==='stagePlays')for(const u of near)u.fatigue=Math.max(0,(u.fatigue??0)-R.playRest);
+ if(id==='nurseSick')for(const u of near.filter(u=>(u.sickUntil??0)>g.state.time).slice(0,R.nursed))u.sickUntil=g.state.time;
+}
 registerStateSanitizer('ages:service',(s:GameState)=>{for(const b of s.buildings??[]){const v=b.service as {until?:unknown}|undefined;if(v===undefined)continue;
  if(!v||typeof v!=='object'||typeof v.until!=='number'||!Number.isFinite(v.until)||!isAgeBuilding(b.type))delete b.service;else b.service={until:Math.min(v.until,(s.time||0)+20000)};}});
 
@@ -44,12 +51,10 @@ export const nailPace=(g:Game,b:Building)=>(items(g,b.team).nails??0)>=R.nailsPe
 const usesNails=(g:Game,b:Building)=>(buildingCost(b.type,g,b.team).wood||0)>=8;
 /** The finished building keeps its nails. */
 export function spendNails(g:Game,b:Building){const s=g.tribe(b.team)?.items;if(s&&(s.nails??0)>=R.nailsPerBuilding&&usesNails(g,b))s.nails=(s.nails??0)-R.nailsPerBuilding;}
-const pace=new WeakMap<Game,{at:number;on:Map<number,boolean>}>();
 /** Iron tyres and runners roll easier under a load. */
 export function cartPace(g:Game,u:Pick<Unit,'team'|'haulage'|'carry'>):number{
  if(u.haulage!=='cart'&&u.haulage!=='sled'||!(u.carry>0))return 1;
- let c=pace.get(g);if(!c||c.at!==g.state.time)pace.set(g,c={at:g.state.time,on:new Map()});
- let on=c.on.get(u.team);if(on===undefined)c.on.set(u.team,on=serviceOn(g,u.team,'shoeCarts'));return on?R.cartPace:1;
+ return serviceOn(g,u.team,'shoeCarts')?R.cartPace:1;
 }
 const DRY=new Set(['grain','pulses']);
 registerStorageLossModifier('ages:granary',(g,team,kind)=>{
@@ -60,6 +65,8 @@ registerStorageLossModifier('ages:granary',(g,team,kind)=>{
 /** Points of unrest a people is spared by what its public buildings do. */
 export function agePeace(g:Game,team:number):{calm:number;why:string[]}{
  const why:string[]=[];let calm=0;if(serviceOn(g,team,'holdMoot')){calm+=R.mootCalm;why.push('Quarrels are settled at the moot');}
+ if(serviceOn(g,team,'fillBaths')){calm+=R.bathCalm;why.push('Warm public baths');}
+ if(serviceOn(g,team,'stagePlays')){calm+=R.playCalm;why.push('Plays at the theatre');}
  return{calm,why};
 }
 
@@ -79,7 +86,18 @@ export const AGE_NEEDS:Record<AgeBldType,Need>={
  mootHall:c=>c.pop>=18,
  weavingHall:c=>c.pop>=14&&(c.it.yarn??0)+(c.it.woolYarn??0)>=12,
  dyeHouse:c=>c.g.state.ladderC===1&&(c.it.cloth??0)>=6&&((c.it.woad??0)>=8||c.lots.berries>=30),
+ bathhouse:c=>c.pop>=20&&watered(c),
+ theatre:c=>c.pop>=24&&(c.it.cloth??0)>=3,
+ fountainHouse:c=>c.pop>=16&&watered(c)&&(c.it.pottery??0)>=6,
+ mint:c=>(c.g.tribe(c.team).copper||0)>=16||(c.it.silver??0)>=2,
+ schoolhouse:c=>c.pop>=20&&(c.it.clay??0)>=4,
+ hospital:c=>c.pop>=16&&(c.it.cloth??0)>=2&&ailing(c)>=2,
+ lighthouse:c=>c.done('dock')&&(c.g.state.boats??[]).some(b=>b.team===c.team&&b.hp>0),
+ masonYard:c=>(c.g.tribe(c.team).stone||0)>=120&&(!!wantsFacing(c.g,c.team)||(c.it.marble??0)>=12),
 };
+/** A people with baths or fountains to feed needs a source of its own. */
+const watered=(c:Look)=>['well','cistern','greatCistern','aqueduct'].some(t=>c.done(t))||freshWaterNearby(c.g,c.g.campOf(c.team),c.team);
+const ailing=(c:Look)=>c.g.state.units.filter(u=>u.team===c.team&&u.hp>0&&((u.sickUntil??0)>c.g.state.time||u.hp<u.maxHp*.6)).length;
 /** One of each, and another for every eighty people more. */
 const allowed=(pop:number)=>1+Math.floor(pop/80);
 export const AGE_PLAN=Object.freeze({buildEvery:20,workEvery:8,reserve:600,workReserve:240,woodLeft:60,adultsPerHand:8,minPop:10});
@@ -90,8 +108,9 @@ export function planAgeBuilding(g:Game,team:number):AgeBldType|null{
  if(own.some(b=>!g.finished(b)&&!wallSite(b)&&b.type!=='farm'&&!b.planPaused))return null;
  if(team===0&&!autoMayStartBuilding(g,0))return null;
  const c=look(g,team);if(c.pop<AGE_PLAN.minPop)return null;
- const next=team===0?undefined:ageCostFor(g,t.age+1),home=g.campOf(team);
+ const next=team===0?undefined:ageCostFor(g,t.age+1),camp=g.campOf(team);
  for(const type of AGE_TYPES){
+  const home=type==='lighthouse'?own.find(b=>b.type==='dock')??camp:camp;
   if(c.has(type)>=allowed(c.pop)||buildingEraIssue(g,type,team)||!AGE_NEEDS[type](c))continue;
   const cost=buildingCost(type,g,team);
   if(!g.canAfford(team,cost)||(t.wood||0)-(cost.wood||0)<AGE_PLAN.woodLeft||!societyMaySpend(g,team,type))continue;
@@ -117,7 +136,16 @@ export const AGE_WORK:Record<AgeBldType,Batch[]>={
  mootHall:[{recipe:'holdMoot',want:()=>true}],
  weavingHall:[{recipe:'loomWool',want:c=>(c.it.woolCloth??0)<12+c.pop/4},{recipe:'loomCloth',want:c=>(c.it.cloth??0)<12+c.pop/4}],
  dyeHouse:[{recipe:'dyeWoadCloth',want:c=>(c.it.blueCloth??0)<12},{recipe:'dyeBerryCloth',want:c=>(c.it.blueCloth??0)<12&&c.lots.berries>=20}],
+ bathhouse:[{recipe:'fillBaths',want:c=>(c.g.tribe(c.team).survival?.waterLiters??0)>=60+c.pop*4}],
+ theatre:[{recipe:'stagePlays',want:()=>true}],
+ fountainHouse:[{recipe:'mendPipes',want:()=>true}],
+ mint:[{recipe:'strikeSilver',want:c=>(c.it.coins??0)<purse(c)},{recipe:'strikeCopper',want:c=>(c.it.coins??0)<purse(c)&&(c.g.tribe(c.team).copper||0)>=12}],
+ schoolhouse:[{recipe:'holdLessons',want:()=>true}],
+ hospital:[{recipe:'nurseSick',want:c=>ailing(c)>0}],
+ lighthouse:[{recipe:'burnLight',want:()=>true}],
+ masonYard:[{recipe:'sawMarble',want:c=>(c.it.marbleSlab??0)<12},{recipe:'dressStoneYard',want:c=>!!wantsFacing(c.g,c.team)&&(c.it.dressedStone??0)<12},{recipe:'burnLimeYard',want:c=>!!wantsFacing(c.g,c.team)&&(c.it.lime??0)<4}],
 };
+const purse=(c:Look)=>R.mintCoins*2+c.pop;
 const live=(g:Game,team:number)=>(g.state.production?.projects??[]).filter(p=>p.team===team&&p.phase!=='complete'&&p.phase!=='lost');
 const spare=(g:Game,u:Unit,team:number)=>u.team===team&&u.hp>u.maxHp*.5&&u.type==='worker'&&!u.militia&&!u.prisoner&&!u.jobLock&&!u.carry&&(u.order==='idle'||u.order==='gather')&&!isDependent(g,u)&&!hasTaskCommitment(u);
 /** Whoever stands ready at the stores, else the nearest free hands by name. */

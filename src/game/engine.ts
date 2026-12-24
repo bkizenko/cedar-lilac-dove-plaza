@@ -1,3 +1,4 @@
+import {buildingEraIssue} from './methodGates';
 import {hallOfTown} from './townWar';
 import {updateTerrain} from './updateTerrain';
 import {simulationSpeed} from './simulationSpeed';
@@ -282,6 +283,7 @@ export class Engine {
   private waterDraft:{state:Game['state'];kind:WaterEngineeringKind;source:WaterEngineeringPoint|null;target:WaterEngineeringPoint|null;plan:ReturnType<typeof previewWaterEngineering>|null}|null=null;
   /** Grok World T3: canal/aqueduct tool. Two world clicks; preview and commit share one planner. */
   beginWaterEngineering(kind:WaterEngineeringKind){
+    const era=buildingEraIssue(this.game,kind);if(era){this.game.banner(`${kind==='canal'?'Canals':'Aqueducts'}: ${era.toLowerCase().replace(/ age$/,' Age')}`,4);return;}
     this.attackMoveArmed=false;this.lastPlayerClick=null;this.game.state.placing=null;this.loggingMode=false;this.moveMode=false;this.firebreakMode=false;
     this.waterDraft={state:this.game.state,kind,source:null,target:null,plan:null};this.updateGhost();this.pushHud();
   }

@@ -6,7 +6,7 @@ import {commissionWaterEngineering,tickWaterEngineering} from '../src/game/water
 import {excavationCuts} from '../src/game/excavation.ts';
 import {encodeGame,decodeGame,validateGameSave} from '../src/game/persistence.ts';
 let authored;
-function fixture(){if(authored)return authored;const g=new Game();g.reset(2,18,{size:1040,layout:'archipelago',flowFieldVersion:1,tideVersion:2});g.enterIsland();g.testMode=true;g.revealMap=true;g.updateVision(0);const source=nearestFreshWater(g,49.6,265.6,60);assert.ok(source);authored={g,source,target:{x:-71.6,z:195.6}};return authored;}
+function fixture(){if(authored)return authored;const g=new Game();g.reset(2,18,{size:1040,layout:'archipelago',flowFieldVersion:1,tideVersion:2});g.enterIsland();g.tribe(0).age=g.state.age=3;g.testMode=true;g.revealMap=true;g.updateVision(0);const source=nearestFreshWater(g,49.6,265.6,60);assert.ok(source);authored={g,source,target:{x:-71.6,z:195.6}};return authored;}
 test('native channel commission queues real builders, persists its next stages, and never completes earthworks for free',()=>{
  const{g,source,target}=fixture(),before=Array.from(g.world.heights),actors=g.state.units.map(u=>[u.id,u.x,u.z]);
  const result=commissionWaterEngineering(g,'aqueduct',source,target);assert.equal(result.ok,true,result.reason);assert.ok(result.buildingIds.length>0);assert.equal(g.state.aqueductWorks.length,1);assert.equal(excavationCuts(g).length,0);assert.deepEqual(Array.from(g.world.heights),before);assert.deepEqual(g.state.units.map(u=>[u.id,u.x,u.z]),actors);

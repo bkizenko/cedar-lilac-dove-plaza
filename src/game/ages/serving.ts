@@ -1,0 +1,26 @@
+/** Leaf module: which timed services a people keeps going now, and what they are worth to the systems that read them. Type imports only, so any system may read it. */
+import type {Game} from '../sim';
+import type {Building} from '../types';
+import {AGE_RULES as R,AGE_SERVICES,type AgeServiceId} from './table';
+const serving=(g:Game,b:Building)=>b.hp>0&&(b.service?.until??0)>g.state.time&&g.finished(b);
+/** Every working building of this service's kind that a people keeps going now. */
+export const serviceSites=(g:Game,team:number,id:AgeServiceId)=>g.state.buildings.filter(b=>b.team===team&&b.type===AGE_SERVICES[id].type&&serving(g,b));
+const seen=new WeakMap<Game,{at:number;n:number;on:Map<string,boolean>}>();
+/** Asked many times a tick, so the answer is kept until the clock or the building list moves. */
+export function serviceOn(g:Game,team:number,id:AgeServiceId):boolean{
+ let c=seen.get(g);if(!c||c.at!==g.state.time||c.n!==g.state.buildings.length)seen.set(g,c={at:g.state.time,n:g.state.buildings.length,on:new Map()});
+ const k=team+id;let on=c.on.get(k);if(on===undefined)c.on.set(k,on=g.state.buildings.some(b=>b.team===team&&b.type===AGE_SERVICES[id].type&&serving(g,b)));return on;
+}
+const standing=(g:Game,team:number,type:string)=>g.state.buildings.some(b=>b.team===team&&b.type===type&&b.hp>0&&g.finished(b));
+/** Share of the usual illness risk left to a people with warm baths. */
+export const bathHealth=(g:Game,team:number)=>serviceOn(g,team,'fillBaths')?R.bathIllness:1;
+/** Share of fouled water left where a fountain house brings it in closed pipes. */
+export const pipedWater=(g:Game,team:number)=>serviceOn(g,team,'mendPipes')?R.pipedFouling:1;
+/** Lessons: what people practise sticks better. */
+export const lessonRate=(g:Game,team:number)=>serviceOn(g,team,'holdLessons')?R.lessonRate:1;
+/** Wounds close faster under a hospital's care. */
+export const hospitalCare=(g:Game,team:number)=>serviceOn(g,team,'nurseSick')?R.hospitalCare:1;
+/** Share of storm damage a boat takes within sight of its own people's harbour light. */
+export const harbourLight=(g:Game,b:{team:number;x:number;z:number})=>serviceOn(g,b.team,'burnLight')&&serviceSites(g,b.team,'burnLight').some(l=>Math.hypot(l.x-b.x,l.z-b.z)<=R.lightReach)?R.lightShelter:1;
+/** Stamped coin of known weight: less is lost in haggling. */
+export const mintedTrade=(g:Game,team:number)=>(g.tribe(team)?.items?.coins??0)>=R.mintCoins&&standing(g,team,'mint')?R.mintSpread:0;

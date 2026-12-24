@@ -22,6 +22,7 @@
  *
  * Deterministic (hash of seed, unit, time; no Math.random, no wall clock). Hard caps on every list.
  */
+import {hospitalCare} from './ages/serving';
 import type {Game} from './sim';
 import type {GameState,Unit} from './types';
 import {registerTickHook,registerStateSanitizer} from './extensions';
@@ -175,7 +176,7 @@ function recover(g:Game,s:InjuryState,dt:number){
    w.infected=true;bank.stats.infected++;note(g,s,u.team,`${nameOf(u)}'s wound has gone septic`,true);}
   if(w.infected&&u.hp>u.maxHp*R.infectFloor)u.hp=Math.max(u.maxHp*R.infectFloor,u.hp-u.maxHp*R.infectDrainPerSecond*dt);
   else if(!w.infected&&w.care>=1&&(u.hunger||0)<10&&!u.sickUntil)u.hp=Math.min(u.maxHp,u.hp+u.maxHp*R.hpRegen*dt*(R.careMul[w.care]-1));
-  w.sev=Math.max(0,w.sev-dt/R.healSeconds*mul);
+  w.sev=Math.max(0,w.sev-dt/R.healSeconds*mul*hospitalCare(g,u.team));
   if(w.sev>.02){keep.push(w);continue;}
   bank.stats.healed++;
   if(w.care===0&&w.sev0>=R.scarSeverity){const rec=skillsEnabled(g)?unitRecord(u):undefined;if(rec){injureRecord(rec,w.sev0);bank.stats.scarred++;}}

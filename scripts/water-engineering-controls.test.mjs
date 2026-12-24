@@ -43,7 +43,7 @@ import{Game}from'${fileURLToPath(new URL('../src/game/sim.ts',import.meta.url)).
 import{nearestFreshWater}from'${fileURLToPath(new URL('../src/game/waterWorks.ts',import.meta.url)).replaceAll('\\','/')}';
 import{excavationCuts}from'${fileURLToPath(new URL('../src/game/excavation.ts',import.meta.url)).replaceAll('\\','/')}';
 window.__startWaterUi=()=>{
- const g=new Game();g.reset(2,18,{size:1040,layout:'archipelago'});g.enterIsland();g.testMode=true;g.revealMap=true;g.updateVision(0);
+ const g=new Game();g.reset(2,18,{size:1040,layout:'archipelago'});g.enterIsland();g.tribe(0).age=g.state.age=3;g.testMode=true;g.revealMap=true;g.updateVision(0);
  const source=nearestFreshWater(g,49.6,265.6,60),target={x:-71.6,z:195.6};if(!source)throw Error('Native freshwater source missing');
  const beforeHeights=g.world.heights.slice(),beforeBuildings=new Set(g.state.buildings.map(b=>b.id)),beforePeople=g.state.units.map(u=>({id:u.id,x:u.x,z:u.z}));
  const e=Object.create(Engine.prototype);e.game=g;e.waterDraft=null;let point=null,hudUpdates=0,renderReady=false;const root=createRoot(document.getElementById('root'));
