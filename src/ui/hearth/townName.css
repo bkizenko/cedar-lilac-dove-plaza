@@ -1,0 +1,12 @@
+.hw-name{display:inline-flex;align-items:center;gap:8px;max-width:100%;min-height:36px;padding:2px 8px;margin-left:-8px;border:0;border-radius:var(--hw-r-s,10px);background:none;color:inherit;font:inherit;text-align:left;cursor:text}
+.hw-name span{overflow-wrap:anywhere}
+.hw-name svg{flex:none;opacity:.55}
+.hw-name:hover,.hw-name:focus-visible{background:rgba(255,236,190,.14)}
+.hw-name:hover svg,.hw-name:focus-visible svg{opacity:1}
+.hw-name-of .hw-name{min-height:28px;font-size:var(--hw-fs-s,14px);color:var(--hw-dim,#dccfae)}
+.hw-name-of .hw-name svg{width:14px}
+.hw-name-edit{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.hw-name-edit input{flex:1 1 130px;min-width:0;min-height:44px;padding:0 10px;border-radius:var(--hw-r-s,10px);border:1px solid var(--hw-line-strong,rgba(246,226,184,.38));background:var(--hw-wood-900,#211910);color:inherit;font:inherit}
+.hw-name-edit button{display:grid;place-items:center;width:44px;height:44px;border-radius:var(--hw-r-s,10px);border:1px solid var(--hw-line,rgba(246,226,184,.2));background:rgba(255,236,190,.08);color:inherit;cursor:pointer}
+.hw-name-edit button:hover{background:rgba(255,236,190,.18)}
+.hw-name-edit small{flex-basis:100%;font-size:var(--hw-fs-s,14px);color:var(--hw-bad,#f4a287)}

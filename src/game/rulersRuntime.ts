@@ -25,6 +25,7 @@ import {rivalBloodPrice} from './bloodPrice';
 import {tributeLapse} from './tributeLapse';
 import {orphanCare,orphanLine} from './orphans';
 import {governanceUnrest} from './governance';
+import {resentment} from './wealth/state';
 
 /** Compressed clock: one dynastic year per this many sim seconds (an 80-year life is about two hours of play). */
 export const RULERS_YEAR_SECONDS=90;
@@ -475,8 +476,8 @@ export function unrestOf(g:Game,team:number):{value:number;stage:UnrestStage;why
  const wars=others.filter(i=>societyRelation(g,team,i).hostile).length;
  const against=claimsOf(g,team).filter(c=>Number(c.target)===team).reduce((t,c)=>t+c.strength,0);
  const civic=civicPressure(g,team),hunger=foodUnrestShare(reserveSeconds(g,team),civic.hungerShare),lg=Object.values(me.civ.polity.legitimacy),legit=Math.max(0,Math.min(100,30+100*Math.max(0,...lg)+wonderEffect(g.state,team,'concord')+goodwillOf(g.state,team)+governanceUnrest(g,team).legitimacy-cbDebtOf(g,team)-(regencyOf(me.dynasty)?REGENCY_LEGIT_PENALTY:0))); // source weights sum to ~1; the strongest pillar carries the house
- const v=unrest({legitimacy:legit,warWeariness:Math.min(100,Math.max(wars*35,wearinessOf(g,team))+Math.min(30,against/3)),foodShortage:hunger*100,taxBurden:Math.max(0,Math.min(100,20+governanceUnrest(g,team).tax)),faithDivergence:0,coalitionLoss:breakawayLoss(g,team),rulerPopularity:60},me.civ.polity);
- const why:string[]=[];if(wars)why.push('at war');if(wearinessOf(g,team)>=50)why.push('the war has worn the people down');if(against>0)why.push('claims press on the house');if(cbDebtOf(g,team)>0)why.push('the house spent its standing on a cause');if(hunger>.5)why.push('food is short');const tax=governanceUnrest(g,team).tax;if(tax>=25)why.push('taxes are heavy');if(legit<35)why.push('few trust the ruling house');if(breakawayLoss(g,team)>=20)why.push('towns want to go their own way');
+ const v=unrest({legitimacy:legit,warWeariness:Math.min(100,Math.max(wars*35,wearinessOf(g,team))+Math.min(30,against/3)),foodShortage:hunger*100,taxBurden:Math.max(0,Math.min(100,20+governanceUnrest(g,team).tax+resentment(g.state,team))),faithDivergence:0,coalitionLoss:breakawayLoss(g,team),rulerPopularity:60},me.civ.polity);
+ const why:string[]=[];if(wars)why.push('at war');if(wearinessOf(g,team)>=50)why.push('the war has worn the people down');if(against>0)why.push('claims press on the house');if(cbDebtOf(g,team)>0)why.push('the house spent its standing on a cause');if(hunger>.5)why.push('food is short');const tax=governanceUnrest(g,team).tax;if(tax>=25)why.push('taxes are heavy');if(resentment(g.state,team)>=10)why.push('many owe and few own');if(legit<35)why.push('few trust the ruling house');if(breakawayLoss(g,team)>=20)why.push('towns want to go their own way');
  if(civic.pressure>3)why.push(...civic.why.slice(0,3));const base=Math.max(0,Math.min(100,v+civic.pressure));const sv=shiftedUnrest(base,g.state.settlements?.unrestShifts,team,g.state.time);if(sv<base)why.push('a faction left to found a hearth');else if(sv>base)why.push('a party was refused leave to found a hearth');return {value:sv,stage:stageOf(sv),why}; // S3: exile and refusal shifts (settlements only)
 }
 

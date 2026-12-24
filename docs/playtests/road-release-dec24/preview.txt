@@ -1,0 +1,45 @@
+{
+  release: '2026-12-24T16-35-13-958Z',
+  port: 8168,
+  start: {
+    time: 300.13333333333344,
+    people: 12,
+    road: undefined,
+    errors: [],
+    overlap: false,
+    clipped: false,
+    keys: [],
+    db: []
+  }
+}
+placing Road
+Click the next place, or lay the road
+11 m · 6 stone · 2 logs
+Lay road
+Last point
+{
+  road: {
+    time: 301.5666666666679,
+    people: 12,
+    road: 1,
+    errors: [],
+    overlap: false,
+    clipped: false,
+    keys: [],
+    db: []
+  }
+}
+{
+  end: {
+    time: 300.53333333333376,
+    people: 12,
+    road: undefined,
+    errors: [],
+    overlap: false,
+    clipped: false,
+    keys: [],
+    db: []
+  },
+  errors: []
+}
+exit 0

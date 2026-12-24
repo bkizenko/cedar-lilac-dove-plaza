@@ -6,7 +6,7 @@ import {DIFFICULTIES,type Difficulty} from './difficulty';
 import {MAP_PRESETS,type MapPreset} from './mapgen/presets';
 import {YEAR_LENGTH_PRESETS,DEFAULT_YEAR_SECONDS} from './calendarPacing';
 import {WORLD_SIZES,type WorldRequest} from './worldOptions';
-import type {SkinRequest} from './skinState';
+import {validOwnPeople,type SkinRequest} from './skinState';
 import {DEFAULT_PEOPLE_SKIN_ID} from './peoples';
 
 export type StartMode='continue'|'new'|'tutorial';
@@ -38,7 +38,9 @@ export function defaultStartOptions(mode:StartMode='new',difficulty?:Difficulty)
 export const sanitizeSkin=(v:unknown):SkinRequest|null=>validSkin(v)?v:null;
 const validSkin=(v:unknown):v is SkinRequest=>{
  const s=v as SkinRequest;if(!s||typeof s!=='object')return false;
- if(s.mode==='random'||s.mode==='neutral')return true;
+ if(s.mode==='random')return s.roll===undefined||Number.isSafeInteger(s.roll);
+ if(s.mode==='neutral')return true;
+ if(s.mode==='own')return validOwnPeople(s);
  if(s.mode==='preset')return typeof s.skinId==='string'&&s.skinId.length>0&&s.skinId.length<=64;
  if(s.mode==='remix')return s.preset===undefined||typeof s.preset==='string'&&s.preset.length<=64;
  return false;
@@ -60,7 +62,7 @@ export function sanitizeStartOptions(v:unknown,fallback:StartOptions=DEFAULT_STA
 /** Every compatible opt-in system, for the 'Full Hearthwild' preset. Dependencies: fireVersion implies the forces layer (ensureFireState),
  * civs arrivals read the languages records, settlements and quests file realm reports; none conflict, so all switch on together. Also
  * carries the sharedRoutes/seaTides flags that the individual checkboxes control. */
-export const FULL_HEARTHWILD_FLAGS={stoneCampVersion:1,methodsVersion:1,realmVersion:1,forcesVersion:1,aisledVersion:1,fireVersion:1,fireStrategyVersion:1,raidWarVersion:1,languagesVersion:1,civsVersion:1,settlementsVersion:1,questsVersion:1,victoryVersion:1,farmDepthVersion:1,mindVersion:1,achievementsVersion:1,neighboursVersion:1,injuriesVersion:1,siegeVersion:1,shipsVersion:1,flowFieldVersion:1,tideVersion:2,ladderCVersion:1,ladderDVersion:1,ladderEVersion:1,ladderFVersion:1,coloursVersion:1,megafaunaVersion:1,populationVersion:1,musicVersion:1} as const satisfies WorldRequest;
+export const FULL_HEARTHWILD_FLAGS={stoneCampVersion:1,methodsVersion:1,realmVersion:1,forcesVersion:1,aisledVersion:1,fireVersion:1,fireStrategyVersion:1,raidWarVersion:1,languagesVersion:1,civsVersion:1,settlementsVersion:1,questsVersion:1,victoryVersion:1,farmDepthVersion:1,mindVersion:1,achievementsVersion:1,neighboursVersion:1,injuriesVersion:1,siegeVersion:1,shipsVersion:1,flowFieldVersion:1,tideVersion:2,ladderCVersion:1,ladderDVersion:1,ladderEVersion:1,ladderFVersion:1,coloursVersion:1,wealthVersion:1,megafaunaVersion:1,populationVersion:1,musicVersion:1} as const satisfies WorldRequest;
 /** Full Hearthwild is the core game: outside the test lab every visible New game gets the whole set, whatever an old stored record says
  * (a stale unticked box must not keep a player on the classic world). Only the test lab (engine.game.testMode) may still choose the classic flags.
  * Engine-level WorldRequest defaults are untouched, so seeded test worlds stay bit-identical. */
@@ -98,9 +100,17 @@ export function startChoices(hasSave:boolean):StartMode[]{return hasSave?['conti
 export const START_OPTIONS_KEY='hw-start-options-v1';
 /** Records written before the people choice existed stored the old default look (Random) without choosing it; they carry no `peopleV` marker, so their skin is ignored and the European default people applies. A record with the marker is the player's own choice and is kept. */
 export const PEOPLE_MARKER=1;
+/** Records saved by the start screen with Random / Preset / Make your own carry this too: only then was the people really picked. */
+export const PICKED_MARKER=1;
 type Store={getItem(k:string):string|null;setItem(k:string,v:string):void};
 const store=():Store|null=>{try{return typeof localStorage==='undefined'?null:localStorage;}catch{return null;}};
 export function loadStartOptions(s:Store|null=store(),fallback?:StartOptions):StartOptions{
  try{const raw=s?.getItem(START_OPTIONS_KEY),rec=raw?JSON.parse(raw):null;if(rec&&typeof rec==='object'&&rec.peopleV!==PEOPLE_MARKER)delete rec.skin;return sanitizeStartOptions(rec,fallback);}catch{return {...(fallback??DEFAULT_START_OPTIONS)};}
 }
-export function saveStartOptions(o:StartOptions,s:Store|null=store()){try{s?.setItem(START_OPTIONS_KEY,JSON.stringify({...sanitizeStartOptions(o),peopleV:PEOPLE_MARKER}));}catch{/* storage full or blocked: options are a convenience */}}
+export function saveStartOptions(o:StartOptions,s:Store|null=store()){try{s?.setItem(START_OPTIONS_KEY,JSON.stringify({...sanitizeStartOptions(o),peopleV:PEOPLE_MARKER,pickedV:PICKED_MARKER}));}catch{/* storage full or blocked: options are a convenience */}}
+
+/** The people a New game opens with on the start screen: the one picked last time, otherwise Random, drawn anew. */
+export function openingPeople(draw:()=>number,s:Store|null=store()):SkinRequest{
+ try{const rec=JSON.parse(s?.getItem(START_OPTIONS_KEY)??'null');if(rec?.pickedV===PICKED_MARKER&&validSkin(rec.skin)&&rec.skin.mode!=='random')return rec.skin;}catch{/* no usable record */}
+ return {mode:'random',roll:draw()};
+}

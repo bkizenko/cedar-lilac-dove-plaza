@@ -5,6 +5,7 @@ import {predisposition} from './people';
 import {receiveFood} from './pantry';
 import {supplyDrops,supplyApproach,supplyReached,atSupplyDrop,type SupplyDrop} from './campAnchor';
 import {recordCoastalReview} from './coastalStrategy';
+import {SALT_USE,takeKeepingFood} from './ladder/saltUses';
 export const SCOUT_PROVISION_RULES={budgetSeconds:600,homeMealSeconds:450,homeWaterSeconds:180,returnReserveSeconds:90,minimumReturnSeconds:120,waterLitersPerSecond:.008,departureHealthFraction:.6,departureMaximumThirstSeconds:60} as const;
 export type ScoutProvisions={version:1;food:number;water:number;foodUsed:number;waterUsed:number;started:number};
 export const scoutIndependentNeeds=(u:Unit)=>!!u.scoutProvisions;
@@ -16,8 +17,9 @@ export function loadScoutProvisions(g:Game,u:Unit,budget?:{budgetSeconds:number;
  const rules={...SCOUT_PROVISION_RULES,...budget},t=g.tribe(u.team),food=rate(u)*rules.budgetSeconds,water=g.state.survivalVersion===1?rules.waterLitersPerSecond*rules.budgetSeconds:0;
  const others=g.state.units.filter(p=>p.team===u.team&&p.hp>0&&p.id!==u.id&&!p.expedition&&!p.visit&&!scoutIndependentNeeds(p)).length;
  if(t.food-food<foodDemand(g,u.team)*rules.homeMealSeconds||g.state.survivalVersion===1&&(t.survival?.waterLiters||0)-water<others*rules.waterLitersPerSecond*rules.homeWaterSeconds){recordCoastalReview(g,u.team,'scout-loading','Collect actual scouting provisions while retaining home meals and water');return false;}
- g.spend(u.team,{food});if(t.survival)t.survival.waterLiters-=water;
- u.scoutProvisions={version:1,food,water,foodUsed:0,waterUsed:0,started:g.state.time};recordCoastalReview(g,u.team,'scout-pack-loaded');return true;
+ // salted, dried or smoked food is light: a pack of it lasts a quarter longer, so the scout ranges farther
+ const kept=food*SALT_USE.pack<=100&&takeKeepingFood(g,u.team,food*SALT_USE.pack);if(!kept)g.spend(u.team,{food});if(t.survival)t.survival.waterLiters-=water;
+ u.scoutProvisions={version:1,food:kept?food*SALT_USE.pack:food,water,foodUsed:0,waterUsed:0,started:g.state.time};recordCoastalReview(g,u.team,'scout-pack-loaded');return true;
 }
 type ScoutHome={drop:SupplyDrop;spot:{x:number;z:number}};
 const returnHomes=new WeakMap<Unit,{state:Game['state'];until:number;revision:number;home?:ScoutHome}>();

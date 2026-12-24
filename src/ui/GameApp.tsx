@@ -1,3 +1,4 @@
+import {exportGame} from '@/game/save';
 import {isolatedProfile} from '@/game/saveStore';
 import {LocalTrial} from './LocalTrial';
 import {expectedTerrain,pendingUpdate,resumeUpdate} from '@/game/updateResume';
@@ -16,6 +17,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { Engine } from "@/game/engine";
 import type { HudSnapshot } from "@/game/types";
 import { HudRoot } from "./HudRoot";
+import {FightOverlay,PickedKinds} from "./FightOverlay";
 import { LoadingScreen } from "./LoadingScreen";
 import { loadProgress } from "@/game/loadProgress";
 import { StartScreen, beginNewGame, startScreenWanted } from "./StartScreen";
@@ -132,11 +134,15 @@ function Campaign() {
   }, []);
   const retryRestore = () => { engineRef.current?.retryRestore(); setRestoreFailed(false); setStartError(""); setFail(null); setHud(EMPTY); setBoot((n) => n + 1); };
   const continueGame = () => { setStartOpen(false); const e = engineRef.current; if (e) { e.setTitleVisible(false); e.audio.setTitleOpen(false); e.setPaused(false); e.canvas.focus(); e.pushHud(); } };
-  const begin = (mode: "new" | "tutorial", opts: StartOptions) => {
+  const [blocked, setBlocked] = useState<{mode:"new"|"tutorial";opts:StartOptions}|null>(null);
+  /** The old village cannot be shelved: hand it over as a file, then start. */
+  const beginAnyway = () => { const e = engineRef.current; if (e && blocked) { exportGame(e.game); begin(blocked.mode, blocked.opts, true); } };
+  const begin = (mode: "new" | "tutorial", opts: StartOptions, anyway = false) => {
     const e = engineRef.current; if (!e) return;
     setStartOpen(false); setStartError(""); setRestoreFailed(false);
-    void beginNewGame(e, mode, opts).then((ok) => {
-      if (!ok) { setStartError("The new world could not be created. Your village is unchanged."); setStartOpen(true); return; }
+    setBlocked(null);
+    void beginNewGame(e, mode, opts, anyway).then((ok) => {
+      if (!ok) { const why = e.newWorldIssue; setStartError(why ?? "The new world could not be created. Your village is unchanged."); if (why?.startsWith("Your village could not be stored")) setBlocked({mode, opts}); setStartOpen(true); return; }
       e.setTitleVisible(false); e.audio.setTitleOpen(false);
       e.canvas.focus();
     }, (err) => { setStartError(err instanceof Error ? err.message : "The new world could not be created."); setStartOpen(true); });
@@ -245,6 +251,7 @@ function Campaign() {
           cursor: hud.placing ? "crosshair" : "default",
         }}
       />
+      <FightOverlay engine={engineRef.current} />
       {drag && (
         <div
           className="pointer-events-none absolute z-20 border border-bronze-bright/80 bg-bronze/10"
@@ -257,6 +264,7 @@ function Campaign() {
         />
       )}
       <HudRoot hud={hud} engine={engineRef.current} />
+      <PickedKinds engine={engineRef.current} />
       <PlayTools engine={engineRef.current} />
       <SettlementLedger engine={engineRef.current} hud={hud} />
       <EncounterDialog engine={engineRef.current} />
@@ -307,7 +315,7 @@ function Campaign() {
         </div>
       ) : null}
       {startOpen && hud.started && !fail && (
-        <StartScreen key={startVisit} initialMode={startMode} engine={engineRef.current} hasSave={hadSave} onContinue={continueGame} onBegin={begin} error={startError} onRetry={restoreFailed ? retryRestore : undefined} />
+        <StartScreen key={startVisit} initialMode={startMode} engine={engineRef.current} hasSave={hadSave} onContinue={continueGame} onBegin={(mode, opts) => begin(mode, opts)} onAnyway={blocked ? beginAnyway : undefined} error={startError} onRetry={restoreFailed ? retryRestore : undefined} />
       )}
       {isolatedProfile&&hud.started&&!startOpen&&engineRef.current&&<LocalTrial engine={engineRef.current}/>}
       <LoadingScreen pending={!hud.started && !fail} />

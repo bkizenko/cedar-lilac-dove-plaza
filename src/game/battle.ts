@@ -14,6 +14,7 @@ import {toolArm,BARE_HANDS} from './toolWeapons';
 import {frontierClan} from './frontierRaids';
 import {isLeaving,isRouted} from './battleState';
 import {newAdvanceTactic} from './playerTactical';
+import {tuningOf} from './combatTuning';
 import {withdrawSocietyRaid} from './rivalActivity';
 export {isLeaving,isRouted,battlePace} from './battleState';
 export {BATTLE_RULES,cannonSplash,noteBlow,noteSwing,strikeFacts,strikeSide} from './strike';
@@ -52,7 +53,7 @@ export function shouldLookAgain(g:Game,u:Unit){
 export function tooFarToChase(g:Game,u:Unit,t:Unit|Building):boolean{
  if(t.kind!=='unit'||!isRouted(t)||u.team===0&&(!u.assault||t.order!=='move'))return false;
  const d=dist(u,t);
- return d>R.pursuitOfRouted||d>u.range+1.5&&g.state.time-(t.rout?.since??g.state.time)>(unitCombatRole(u)==='mounted'?R.rideDownSeconds:R.chaseSeconds);
+ return d>R.pursuitOfRouted*Math.max(1,tuningOf(g,u.team).chase)||d>u.range+1.5&&g.state.time-(t.rout?.since??g.state.time)>(unitCombatRole(u)==='mounted'?R.rideDownSeconds:R.chaseSeconds)*tuningOf(g,u.team).chase;
 }
 /** A free place beside the foe when a friend already stands in the straight way. */
 export function openPlace(g:Game,u:Unit,t:Unit):Point|null{
@@ -111,13 +112,14 @@ function reviewNerve(g:Game,dt:number){
    if(mates)fear+=R.panic*running/mates*dt;
    if(contact&&u.hp<u.maxHp*.4)fear+=R.wounded*dt;
   }else heart+=R.calm*dt;
-  if(m){fear+=Math.min(4,m.sideHits)*R.sideHit+Math.min(4,m.rearHits)*R.rearHit+Math.min(2,m.chargeHits)*R.chargeHit;m.sideHits=m.rearHits=m.chargeHits=0;}
+  if(m){fear+=Math.min(4,m.sideHits)*R.sideHit+Math.min(4,m.rearHits)*R.rearHit+Math.min(2,m.chargeHits)*R.chargeHit*(m.chargeWeight??1);m.sideHits=m.rearHits=m.chargeHits=0;}
   const group=formationOf(g,u),aura=commanderAuraFor(g,u);
   fear/=1+R.veteranStep*combatLevel(u);if(group)fear*=1-.3*group.cohesion;if(group?.commanderId!==undefined||aura){fear*=.85;heart+=.015*dt;}if(aura)fear*=1-aura.morale;
   if(u.frontierArrival)fear/=1+R.raiderHeart*frontierClan(u).courage; // some clans are far harder to shake than others
   if(leads(g,u))fear*=R.leader;else if(u.type==='worker')fear*=R.levy;
   if(!homes.has(u.team))homes.set(u.team,ownHomes(g,u.team));
   if(homes.get(u.team)!.some(h=>dist(h,u)<45))fear*=R.homeGround;
+  fear/=tuningOf(g,u.team).nerve;
   const next=clamp(old+heart-fear,0,1);setNerve(u,next);
   // People differ: the shaky go first, and their running shakes the rest.
   if(!u.rout&&foes>0&&next<=(u.id*2654435761>>>0)%100/900)breakAndRun(g,u,foes>friends*2?'Outnumbered and beaten':'The line has broken');
@@ -344,6 +346,21 @@ export function tickBattle(g:Game,dt:number){
  reviewNerve(g,acc);groupMorale(g);
 }
 /** Plain reading for the panels. */
+/** Turning away from someone who is striking at you: a few slow steps with your back half open. Friends still fighting them, or ranks that hold, make it easier. */
+export function breakingAway(g:Game,u:Unit):number{
+ if(u.order!=='move'||u.rout||u.range>=8&&!u.withdraw||!fighter(u))return 1;
+ const m=moments.get(u);if(!m||g.state.time-Math.max(m.hurtAt,m.blowAt)>R.breakSeconds)return 1;
+ let foe=false,cover=false;
+ eachNear(g,u.x,u.z,R.breakMeters,o=>{
+  if(o.team===u.team)cover||=o!==u&&o.order==='attack'&&fighter(o)&&!isLeaving(o);
+  else foe||=o.order==='attack'&&fighter(o)&&!isLeaving(o)&&g.isFoe(u.team,o.team)&&dist(o,u)<=o.range+u.r+1.2;
+ });
+ return !foe?1:cover||(formationOf(g,u)?.cohesion??0)>.75?R.breakCovered:R.breakPace;
+}
+/** Fighters sent somewhere deal with whom they meet on the way. Those already trading blows are being pulled out, and simply go. */
+export function goReady(g:Game,units:readonly Unit[]):boolean{
+ return units.length>0&&units.every(u=>fighter(u)&&!isLeaving(u)&&g.state.time-Math.max(moments.get(u)?.hurtAt??-1e9,moments.get(u)?.blowAt??-1e9)>3);
+}
 export const nerveWord=(u:Unit)=>u.rout?'Running':u.withdraw?'Falling back':nerveOf(u)>.65?'Steady':nerveOf(u)>.3?'Shaken':'About to break';
 
 // -- struck down ------------------------------------------------------------------------------------------------------

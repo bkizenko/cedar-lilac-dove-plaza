@@ -419,7 +419,8 @@ function reviewPlayerMeals(g: Game, eventActorId?: number, urgentFollowup=false,
  const fish = tribe.foodLots?.fish ?? 0;
  const flour = tribe.items?.flour ?? 0;
  const grain = tribe.foodLots?.grain ?? 0;
- if (raw < 4 && fish < 4 && flour < 4 && grain < 4) return false;
+ const milk = (tribe.foodLots?.milk ?? 0) >= 8 && (tribe.items?.saltLoaf ?? 0) >= 1;
+ if (raw < 4 && fish < 4 && flour < 4 && grain < 4 && !milk) return false;
  const previous = mealReviews.get(g);
  if (!urgentFollowup&&eventActorId === undefined && previous?.state === g.state && previous.next > g.state.time) return false;
  const council=councilNeedsMeals(g);
@@ -440,11 +441,12 @@ function reviewPlayerMeals(g: Game, eventActorId?: number, urgentFollowup=false,
  const kitchenOpen=!urgent||activeFoodWorkers(g)<grainLimit;
  const recipes: ProductionRecipe[] = [];
  if (kitchenOpen && raw >= 4 && (urgent || raw >= 48 || !active.some(p => meatRecipes.includes(p.recipe) || p.recipe === 'manualSmokeMeat' || p.recipe === 'airDryMeat'))) {
-  recipes.push(...(urgent ? meatRecipes : ['smokeMeat', 'cookMeatBulk', 'cookMeat'] as const));
+  recipes.push(...(urgent ? meatRecipes : ['saltCureMeat', 'smokeMeat', 'cookMeatBulk', 'cookMeat'] as const));
  }
  if (kitchenOpen && fish >= 4 && (urgent || fish >= 48 || !active.some(p => fishRecipes.includes(p.recipe)))) {
-  recipes.push(...(urgent ? fishRecipes : ['smokeFish', 'airDryFish', 'cookFishBulk', 'cookFish'] as const));
+  recipes.push(...(urgent ? fishRecipes : ['saltCureFish', 'smokeFish', 'airDryFish', 'cookFishBulk', 'cookFish'] as const));
  }
+ if (milk && !urgent && kitchenOpen && !active.some(p => p.recipe === 'saltCheese')) recipes.push('saltCheese');
  const baking = breadRecipes;
  const grinding = grindingRecipes;
  const canBake = baking.some(r => canPay(r) && sites.some(b => b.type === PRODUCTION_RECIPES[r].workplace));

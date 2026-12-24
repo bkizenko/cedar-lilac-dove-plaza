@@ -15,10 +15,11 @@ import {lifeEvent} from './communities';
 import {hash32} from './rulerCore';
 import {COMMITTED_TASKS} from './workCommitments';
 import {ensureSkins} from './skinState';
+import {dressPeople} from './naming/society';
 import {foodInventory,FOOD_KINDS} from './pantry';
 
 export const BREAKAWAY_SOCIETY_RULES={maxSocieties:8,minResidents:4,hallRadius:42} as const;
-const COLORS=['#7a4f9c','#b8862f','#3f8f8a','#a24f6e','#5f7f2f','#4a6fa5','#9c5b3a','#6b6b3a'] as const;
+const COLORS=['#6f6a78','#b88a3c','#57807f','#7a4a52','#7b7a4a','#4f6f8c','#93705f','#8a6a45'] as const;
 const busy=(u:Unit)=>!!(u.expedition||u.scout||u.visit||u.envoy||u.foundingJourney||u.prisoner||u.trade||u.tributeJourney);
 export function breakawayResidents(g:Game,parent:number,hall:number):Unit[]{
  return g.state.units.filter(u=>u.team===parent&&u.hp>0&&u.homeHall===hall&&u.type!=='leader'&&!busy(u));
@@ -67,7 +68,7 @@ export function foundSocietyFromBreakaway(g:Game,hall:number,opts:{player?:boole
   alive:true,hostile:false,ally:false,trust:.5,tension:0,aggro:Math.min(.5,(pt.aggro||.3)*.8),lastRaid:s.time,recoveryUntil:0,lastSettlement:s.time,thinkT:2+id*.4,tradeCd:0,fallenT:0,
   leader:'Elder of '+rec.name,leaderTitle:'Headman',csType:'Settled',compactUntil:0};
  s.tribes.push(t);
- ensureSkins(s);
+ ensureSkins(s);dressPeople(s,id); // its own flag and map colour; the people keep the name of their town
  // people and the buildings that belong to the hall change hands
  for(const u of people){g.interruptMission(u);u.team=id;u.order='hold';u.job=null;u.node=null;u.target=null;u.escortId=undefined;if(parent===0){delete u.constructionQueue;u.selected=false;}}
  for(const b of s.buildings)if(b.team===parent&&b.hp>0&&(b.id===hall||(b.type!=='townhall'&&near(b))))b.team=id;
