@@ -1,0 +1,26 @@
+node scripts/stores-dock-browser.mjs && node scripts/compare-grand-strategy.mjs --smoke
+1280 {"names":["food","wood","people","more"],"missed":[],"overlaps":[],"room":284,"needed":284,"speed":488}
+1024 {"names":["food","wood","people","more"],"missed":[],"overlaps":[],"room":244,"needed":244,"speed":376}
+1366 {"names":["food","wood","people","more"],"missed":[],"overlaps":[],"room":284,"needed":284,"speed":574}
+1440 {"names":["food","wood","people","more"],"missed":[],"overlaps":[],"room":284,"needed":284,"speed":648}
+1920 {"names":["food","wood","stone","water","people","stability"],"missed":[],"overlaps":[],"room":629,"needed":629,"speed":1128}
+1101 {"names":["food","wood","people","more"],"missed":[],"overlaps":[],"room":284,"needed":284,"speed":453}
+820 {"names":["food","wood","people","more"],"missed":[],"overlaps":[],"room":244,"needed":244,"speed":172}
+1501 {"names":["food","wood","stone","water","people","stability"],"missed":[],"overlaps":[],"room":629,"needed":629,"speed":709}
+390 {"names":["food","wood","people","more"],"missed":[],"overlaps":[],"room":312,"needed":312,"speed":136}
+.play/grand-checks/1798071981342
+8126 start 0 0 paused 5/0/119/58 5/0/393/58 6/0/467/58
+8130 start 0 0 paused 5/0/119/58 5/0/393/58 6/0/467/58
+8130 tick-0 0 0 8 5/0/119/58 5/0/393/58 6/0/467/58
+8126 tick-0 0 1 8 5/0/119/58 5/0/393/58 6/0/467/58
+8126 tick-1 30 223 8 6/0/72/79 6/0/301/29 7/0/338/48
+8130 tick-1 30 220 8 7/0/79/13 7/0/255/62 9/0/325/24
+8126 outcome 30 223 8 6/0/72/79 6/0/301/29 7/0/338/48
+8130 outcome 30 220 8 7/0/79/13 7/0/255/62 9/0/325/24
+8126 end 30 223 paused 6/0/72/79 6/0/301/29 7/0/337/48
+8130 end 30 222 paused 7/0/55/13 7/0/255/62 9/0/325/24
+8130 continued 40 222 8 7/0/54/13 7/0/254/62 9/0/325/24
+Reload difference in game seconds 0
+8126 continued 40 225 8 6/0/71/79 6/0/300/29 7/0/337/48
+Reload difference in game seconds -2
+exit 0

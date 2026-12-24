@@ -1,0 +1,17 @@
+{"counts":{"smeltTin":1,"smeltCopper":2,"castBronze":2,"castBronzeBlades":1},"time":479.9999999999813,"blades":2}
+✔ a Bronze blade reserve pays for both metals and two casts, survives reload and stops at target (24325.892488ms)
+✔ a copper prerequisite respects adoption and leaves the order and unused materials intact (8080.293041ms)
+{"time":415.39999999998497,"swords":2,"remainingIron":2,"projects":["smeltIron","consolidateIron","smeltIron","consolidateIron","forgeIronSwords"]}
+✔ an Iron sword reserve produces two paid blooms, consolidates them, and survives reload in transit (19212.333513ms)
+✔ without adoption the reserve waits and can still spend previously owned usable iron (2520.242439ms)
+✔ a 100 charcoal reserve counts finished and staged goods and survives a review (5723.873533ms)
+✔ grade table is ordered and the best grade follows the age gate (1.299731ms)
+✔ arming uses the best grade for the age and the stock line names it (971.411018ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 79458.464738

@@ -99,7 +99,7 @@ const precursors:Partial<Record<ItemKind,ProductionRecipe[]>>={
  cleanHide:['fleshHide'],tannin:['extractTannin'],driedSkin:['drySkin'],leather:['tanHide'],
  cloth:['weaveCloth'],yarn:['spinYarn','spinYarnHand'],cordage:['twistCordage','twistCordageHand'],
  flint:['knapFlint'],greenware:['formClay','formClayHand'],dryWare:['dryClayCovered','dryClay'],
- charcoal:['makeCharcoal'],ironBloom:['smeltIron'],pottery:['fireClay','fireClayHand'],
+ charcoal:['makeCharcoal'],ironBloom:['smeltIron'],ironMetal:['consolidateIron'],pottery:['fireClay','fireClayHand'],
  copperMetal:['smeltCopper'],tin:['smeltTin'],bronze:['castBronze']
 };
 function supplyRecipe(g:Game,recipe:ProductionRecipe,b:Building,path:ProductionRecipe[]):boolean{
