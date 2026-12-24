@@ -1,5 +1,7 @@
 # Continue Hearthwild here
 
+**Dec 24 · Combat sandbox in source.** [Screens, tests and isolation checks](playtests/battle-sandbox-dec24/README.md). `/?sandbox=battle` runs combat alone. 39/39 passed. Chrome confirmed no campaign save access. Port 8126 stays on c2aa763 until the next named release. Overnight queue 2 now calls for performance at 1,000 people, then HUD faults including selected speed contrast.
+
 **Dec 24 · Workshop debris custody.** [Reproduction, regressions and next witnesses](playtests/workshop-debris-dec24/README.md). Clear debris now asks for physical salvage before a recoverable workshop is cleared. C00 remains open. The organic two-town probe needs Expansion focus and occupied local work before it can witness actual post-raid recovery. This batch has no Mac or browser verification.
 
 **Dec 24 · Work assignment in source.** [Evidence](playtests/assign323-dec24/README.md). 44/44 passed with matching traces and saves. Fewer herd and danger checks. 323 residents ran at 6.21× with 16× selected. No overall speedup established. Next profile population reads for explorers without carrying stale counts across deaths or recruits. The selected 16× label looks dim at 1280×720. V04 stays open. 8126 remains on c2aa763.

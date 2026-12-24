@@ -1,8 +1,9 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useLocation } from "@tanstack/react-router";
 import { GameApp } from "@/ui/GameApp";
 
 export const Route = createFileRoute("/")({ component: Home });
 
 function Home() {
-  return <GameApp />;
+  const search = useLocation({ select: location => location.searchStr });
+  return <GameApp search={search} />;
 }
