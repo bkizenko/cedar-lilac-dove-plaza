@@ -1,3 +1,4 @@
+import {missionMayTargetCivilian} from './conflictIntent';
 import type {Game} from './sim';
 import type {Building,Unit} from './types';
 import {counterMatchup,roleOfType,SHIELD_BEARERS,type CombatFacts} from './combatCounters';
@@ -214,7 +215,7 @@ function withdrawAI(g:Game,u:Unit,dt:number){
 export function nearestEnemy(g:Game,units:readonly Unit[]):Unit|Building|null{
  if(!units.length)return null;let best:Unit|Building|null=null,low=Infinity,x=0,z=0;for(const u of units){x+=u.x;z+=u.z;}x/=units.length;z/=units.length;const team=units[0].team;
  const see=(p:Point)=>team!==0||g.visibleAt(p.x,p.z);
- for(const o of g.state.units){if(o.hp<=0||o.team===team||o.prisoner||o.shelterId||!g.isFoe(team,o.team)||!see(o))continue;const d=Math.hypot(o.x-x,o.z-z)+(fighter(o)?0:25);if(d<low){low=d;best=o;}}
+ for(const o of g.state.units){if(o.hp<=0||o.team===team||o.prisoner||o.shelterId||!g.isFoe(team,o.team)||!see(o)||!missionMayTargetCivilian(g,units[0],o))continue;const d=Math.hypot(o.x-x,o.z-z)+(fighter(o)?0:25);if(d<low){low=d;best=o;}}
  if(!best)for(const b of g.state.buildings){if(b.hp<=0||b.plannedCost||b.team===team||!g.isFoe(team,b.team)||!see(b))continue;const d=Math.hypot(b.x-x,b.z-z);if(d<low){low=d;best=b;}}
  return best;
 }

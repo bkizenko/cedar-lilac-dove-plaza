@@ -176,6 +176,8 @@ test("paid unseen warehouse and defenses require actual observer return; departe
   for (const u of g.state.units.filter((u) => u.team === 0 && u.type === "spearman"))
     g.selectEntity(u, true);
   g.vision.fill(2);
+  // The store is half broken already: those struck down now live and defenders hold on longer, and it must fall before the party can see it.
+  actual.hp = Math.min(actual.hp, 150);
   g.issueAttack(actual);
   let destroyedFar = false;
   for (let i = 0; i < 1200 && actual.hp > 0; i++) {

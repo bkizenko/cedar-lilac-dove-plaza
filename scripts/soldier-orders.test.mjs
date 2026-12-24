@@ -32,7 +32,7 @@ test('Attack: at the nearest enemy, then on to the next; a new order ends it',()
 test('Attack on a building goes on through that town',()=>seeded(()=>{
  const {g,hall}=warField({from:0,to:2,host:12,guard:0,folk:0});g.state.autoWorkEnabled=false;for(const u of g.state.units)delete u.maturesAt;g.vision.fill(2);
  const army=g.state.units.filter(u=>u.team===0&&u.type==='spearman'),house=g.state.buildings.find(b=>b.team===2&&b.type==='house');army.forEach((u,i)=>{u.x=hall.x-34-(i%4)*2;u.z=hall.z+Math.floor(i/4)*2;});
- assert.equal(applyEngineCommand(g,{kind:'assault',unitIds:army.map(u=>u.id),targetId:house.id,targetKind:'building'}).accepted,true);const mineTown=()=>g.state.buildings.filter(b=>b.team===2),before=mineTown().reduce((n,b)=>n+b.hp,0);
+ assert.equal(applyEngineCommand(g,{kind:'assault',unitIds:army.map(u=>u.id),targetId:house.id,targetKind:'building'}).accepted,true);const stood=g.state.buildings.filter(b=>b.team===2),mineTown=()=>stood,/* not what a survivor builds afterwards */before=mineTown().reduce((n,b)=>n+b.hp,0);
  steps(g,240);assert.ok(house.hp<=0,`house ${house.hp}`);assert.ok(mineTown().reduce((n,b)=>n+Math.max(0,b.hp),0)<before-house.maxHp-50,'went on to the next');
 }));
 test('Guard and Patrol: everyone keeps a post, or walks its round',()=>seeded(()=>{
