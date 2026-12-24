@@ -349,7 +349,8 @@ import type {
 import { eraText } from "./vocab";
 import { walkCells, fowCells } from "./gridScale";
 import { resolveGate, runExtensionTicks, notifySocietyEvent } from "./extensions";
-import { buildingEraIssue, unitEraIssue, ageMethodsIssue } from "./methodGates";
+import { buildingEraIssue, unitEraIssue } from "./methodGates";
+import { agePracticeIssue } from "./methods/ages";
 import { ensureMethodsState } from "./methods/index";
 import { ensureRealmState } from "./realm/index";
 import {raidWarStrike,raidWarAblaze} from "./raidWar";
@@ -4485,6 +4486,9 @@ export class Game {
   ageUpIssue(team = 0): string | null {
     const tribe = this.tribe(team);
     if (!tribe || tribe.age >= finalAge(this)) return "This society has reached the final age";
+    // Methods games: an age is what a people can do and does, for every society alike (methods/ages.ts).
+    const lived = agePracticeIssue(this, team);
+    if (lived !== undefined) return lived;
     const c = ageCostFor(this, tribe.age + 1);
     if (!c) return "No next age is available";
     // Rivals keep every other age rule; their population line is checked last, below (rivalAges.ts).
@@ -4495,8 +4499,6 @@ export class Game {
     if (industrial) return industrial;
     const electric = electricAdvanceIssue(this, team, tribe.age + 1); // ladder F only: a power station, wire and a dynamo held
     if (electric) return electric;
-    const methodsShort = ageMethodsIssue(this, team, tribe.age + 1); // methods games only (D1 b); null otherwise
-    if (methodsShort) return methodsShort;
     if (!this.canAfford(team, c)) {
       const missing = (["food","wood","stone","copper","iron"] as ResKind[])
         .filter(k => (c[k] || 0) > tribe[k])
@@ -6336,7 +6338,8 @@ export class Game {
     }
     // Recognize earned readiness before trade or building plans spend its reserves.
     // The shared rule already checks people, institutions and a food buffer.
-    if (tr.age < 5 && this.ageUpIssue(team) === null) this.tryAgeUp(team);
+    // In methods games the age comes by itself once a day (methods/ages.ts).
+    if (!this.state.methods && tr.age < 5 && this.ageUpIssue(team) === null) this.tryAgeUp(team);
 
     reviewRivalGovernment(this,team);
     reviewRivalFoodProcessing(this,team);

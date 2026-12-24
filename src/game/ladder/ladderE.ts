@@ -1,5 +1,6 @@
 /** Ladder E (LATE1) rules shared by the age advance, placement, production, trade, ships and rivals. Pure data plus small Game helpers
  * (types only from sim). Every function returns the legacy answer when state.ladderE is absent, so default games are unchanged. */
+import {knowsStockWork,noteStockWork} from '../methods/stockWork';
 import type {Game} from '../sim';
 import type {GameState,Cost} from '../types';
 import {AGE_COST} from '../constants';
@@ -85,21 +86,22 @@ export function tickLadderEGoods(g:Game){
  if(!ladderEActive(g))return;
  if(ageHas(g.state,R.industrialAge-1,'econ'))for(const n of g.state.lodes??[])if(n.kind==='coal'&&n.amount<n.maxAmt)n.amount=Math.min(n.maxAmt,n.amount+300*R.pumpRefillPerSecond);
  for(const t of g.state.tribes){
-  if(!t.alive||t.id===0||t.age<R.cokeAge)continue;
+  if(!t.alive||t.id===0)continue;const may=(recipe:string,age:number)=>knowsStockWork(g,t.id,recipe,t.age>=age),did=(recipe:string)=>noteStockWork(g,t.id,recipe);
+  if(t.age<R.cokeAge&&!may('cokeCoal',R.cokeAge)&&!may('smeltPigIron',R.cokeAge))continue;
   const it=(t.items??={}) as Record<string,number|undefined>;
   const labour=(food:number)=>{if((t.food||0)<food*40)return false;const lots=planFoodWithdrawal(g,t.id,food);return!!lots&&commitFoodWithdrawal(g,t.id,lots);};
   if(holdsLodeE(g,t.id,'coal')){
    if((it.coal||0)<16&&labour(6))it.coal=(it.coal||0)+R.cokeCoal;
-   if((it.coke||0)<16&&(it.coal||0)>=R.cokeCoal&&labour(6)){it.coal=(it.coal||0)-R.cokeCoal;it.coke=(it.coke||0)+R.cokeOut;}
+   if((it.coke||0)<16&&(it.coal||0)>=R.cokeCoal&&may('cokeCoal',R.cokeAge)&&labour(6)){it.coal=(it.coal||0)-R.cokeCoal;it.coke=(it.coke||0)+R.cokeOut;did('cokeCoal');}
   }
   // LATE2: a rival at the Industrial Age with a seam works the deep shaft (the pump burns coal, net gain), and any rival with spare coal fires bricks
-  if(t.age>=R.industrialAge&&holdsLodeE(g,t.id,'coal')&&(it.coal||0)>=R.deepCoalBurn&&(it.coal||0)<16&&labour(8))it.coal=(it.coal||0)+R.deepCoalOut-R.deepCoalBurn;
-  if((it.brick||0)<18&&(it.coal||0)>=R.brickCoal+R.cokeCoal&&labour(6)){it.coal=(it.coal||0)-R.brickCoal;it.brick=(it.brick||0)+R.brickOut;}
-  if((it.pigIron||0)<12&&(it.coke||0)>=R.pigCoke+(t.age>=R.industrialAge?0:R.advanceCoke)&&(t.iron||0)>=R.pigOre+8&&labour(8)){it.coke=(it.coke||0)-R.pigCoke;t.iron-=R.pigOre;it.pigIron=(it.pigIron||0)+R.pigOut;}
-  if(t.age>=R.industrialAge){
-   if((it.steamEngine||0)<2&&(it.pigIron||0)>=R.engineIron+R.advancePigIron&&(it.coke||0)>=R.engineCoke&&labour(10)){it.pigIron=(it.pigIron||0)-R.engineIron;it.coke=(it.coke||0)-R.engineCoke;it.steamEngine=(it.steamEngine||0)+R.engineOut;}
-   if((it.fieldGun||0)<2&&(it.pigIron||0)>=R.fieldGunIron+R.advancePigIron&&(it.steel||0)>=R.fieldGunSteel+R.rifleSteel&&(it.coke||0)>=R.fieldGunCoke&&labour(12)){it.pigIron=(it.pigIron||0)-R.fieldGunIron;it.steel=(it.steel||0)-R.fieldGunSteel;it.coke=(it.coke||0)-R.fieldGunCoke;it.fieldGun=(it.fieldGun||0)+R.fieldGunOut;}
-   if((it.rifle||0)<8&&(it.steel||0)>=R.rifleSteel&&(it.coke||0)>=R.rifleCoke&&labour(6)){it.steel=(it.steel||0)-R.rifleSteel;it.coke=(it.coke||0)-R.rifleCoke;it.rifle=(it.rifle||0)+R.rifleOut;}
+  if(may('windDeepCoal',R.industrialAge)&&holdsLodeE(g,t.id,'coal')&&(it.coal||0)>=R.deepCoalBurn&&(it.coal||0)<16&&labour(8)){it.coal=(it.coal||0)+R.deepCoalOut-R.deepCoalBurn;did('windDeepCoal');}
+  if((it.brick||0)<18&&(it.coal||0)>=R.brickCoal+R.cokeCoal&&may('fireBricks',R.cokeAge)&&labour(6)){it.coal=(it.coal||0)-R.brickCoal;it.brick=(it.brick||0)+R.brickOut;did('fireBricks');}
+  if((it.pigIron||0)<12&&(it.coke||0)>=R.pigCoke+(t.age>=R.industrialAge?0:R.advanceCoke)&&(t.iron||0)>=R.pigOre+8&&may('smeltPigIron',R.cokeAge)&&labour(8)){did('smeltPigIron');it.coke=(it.coke||0)-R.pigCoke;t.iron-=R.pigOre;it.pigIron=(it.pigIron||0)+R.pigOut;}
+  {
+   if((it.steamEngine||0)<2&&(it.pigIron||0)>=R.engineIron+R.advancePigIron&&(it.coke||0)>=R.engineCoke&&may('castSteamEngine',R.industrialAge)&&labour(10)){did('castSteamEngine');it.pigIron=(it.pigIron||0)-R.engineIron;it.coke=(it.coke||0)-R.engineCoke;it.steamEngine=(it.steamEngine||0)+R.engineOut;}
+   if((it.fieldGun||0)<2&&(it.pigIron||0)>=R.fieldGunIron+R.advancePigIron&&(it.steel||0)>=R.fieldGunSteel+R.rifleSteel&&(it.coke||0)>=R.fieldGunCoke&&may('castFieldGun',R.industrialAge)&&labour(12)){did('castFieldGun');it.pigIron=(it.pigIron||0)-R.fieldGunIron;it.steel=(it.steel||0)-R.fieldGunSteel;it.coke=(it.coke||0)-R.fieldGunCoke;it.fieldGun=(it.fieldGun||0)+R.fieldGunOut;}
+   if((it.rifle||0)<8&&(it.steel||0)>=R.rifleSteel&&(it.coke||0)>=R.rifleCoke&&may('boreRifles',R.industrialAge)&&labour(6)){did('boreRifles');it.steel=(it.steel||0)-R.rifleSteel;it.coke=(it.coke||0)-R.rifleCoke;it.rifle=(it.rifle||0)+R.rifleOut;}
   }
  }
 }

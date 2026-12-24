@@ -165,7 +165,7 @@ export function PriorityStack({hud,engine,alerts,onOpen,hidden,extra}:{hud:HudSn
  /** Raiders ping once as a timed card with a Horn button, not a sticky emergency that sits on screen the whole fight. */
  if(raiderAlert?.severity==='warning')info.push({id:'scouts',sticky:false,ttl:INFO_RULES.resultTtlSeconds/2,icon:<Swords size={24}/>,title:raiderAlert.tip});
  else if(raiderAlert)info.push({id:'raiders',sticky:false,ttl:INFO_RULES.resultTtlSeconds/2,tone:'bad',icon:<Swords size={26}/>,title:`Raiders near · ${raiderAlert.count}`,action:{label:'Horn',onClick:()=>alertAction(raiderAlert,engine)},dismiss:()=>setGone(g=>[...g,'raiders'])});
- if(hud.canAge&&hud.nextAge)info.push({id:'age',sticky:false,tone:'good',icon:<BookOpen size={26}/>,title:`${hud.nextAge} ready`,action:{label:'Open',onClick:()=>onOpen('ages')}});
+ if(hud.canAge&&hud.nextAge)info.push({id:'age',sticky:false,tone:'good',icon:<BookOpen size={26}/>,title:engine?.game.state.methods?`The ${hud.nextAge} Age has come`:`${hud.nextAge} ready`,action:{label:'Open',onClick:()=>onOpen('ages')}});
  // A loss banner is held for its full stay even when routine news replaces the banner line, so it is never buried.
  const heldLoss=useRef(new Map<string,number>());
  if(hud.banner&&!hud.placing&&isLossBanner(hud.banner)&&!heldLoss.current.has(hud.banner))heldLoss.current.set(hud.banner,nowS);

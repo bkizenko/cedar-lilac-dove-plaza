@@ -12,7 +12,7 @@ import type {MethodDef,MethodEffect} from './schema';
 import {METHOD_DEFS,methodDef} from './defs';
 import {methodInWorld,methodsOn,teamTracked,methodWorking,methodRecord,ensureMethodRecord,ensureTeam,stageWorks,pushProvenance,methodPeople,personMastery} from './state';
 import {readCounter} from './insight';
-import {methodTrialIssue} from './trial';
+import {agePracticeIssue} from './ages';
 
 export function effectGates(e:MethodEffect):string[]{
  switch(e.kind){case 'openRecipe':return e.recipes.map(r=>`recipe:${r}`);case 'openBuilding':return e.types.map(t=>`building:${t}`);case 'openUnit':return e.types.map(t=>`unit:${t}`);case 'openSection':return e.sections.map(s=>`section:${s}`);case 'openGate':return [...e.gates];default:return [];}
@@ -22,12 +22,11 @@ export const methodForGate=(gate:string)=>METHOD_GATES.get(gate);
 /** undefined = no opinion (legacy rule applies); null = open; string = closed, with the reason. */
 export function resolveMethodGate(g:Game,team:number,gate:string):string|null|undefined{
  if(!methodsOn(g)||!teamTracked(g,team))return undefined;
- if(gate.startsWith('age:'))return eraMethodsIssue(g,team,Number(gate.slice(4)));
+ if(gate.startsWith('age:'))return agePracticeIssue(g,team);
  const id=METHOD_GATES.get(gate);if(!id)return undefined;
  if(methodWorking(g,team,id))return null;const d=methodDef(id)!,m=methodRecord(g,team,id);
  if(id==='metal.forgeHearth'&&m?.stage==='lapsed')return null;
- if(id==='metal.forgeHearth')return 'Knowledge → Forge hearth: '+(methodTrialIssue(g,team,id)??'Try forge hearth (6 logs, 8 stone; workshop)');
- return m?.stage==='lapsed'?`${d.name} was lost here; relearn it through practice and a new trial`:`Nobody here can do ${d.name.toLowerCase()} yet: it must be learned and proven by a trial`;
+ return m?.stage==='lapsed'?`${d.name} was lost here; it must be relearned by practice and a new trial`:`Nobody here can do ${d.name.toLowerCase()} yet: it must be learned and proven by a trial`;
 }
 /** Bounded tune factor a refined method applies to a recipe parameter; 1 when none (or the feature is off). */
 export function methodTune(g:Game,team:number,recipe:string,param:'fuel'|'yield'|'failure'|'workSeconds'){
@@ -36,24 +35,11 @@ export function methodTune(g:Game,team:number,recipe:string,param:'fuel'|'yield'
  return Math.max(.75,Math.min(1.25,f));
 }
 /**
- * D1 (b): methods of an era working versus the number an age advance asks for (two, or all of them when the era has
- * fewer). Wired through the 'age:<n>' gate key (P1b): Game.ageUpIssue adds it after today's AGE_COST, building and
- * reserve checks, in a methods game only.
+ * Methods of an era that work here, for read models. What an age asks for is in ages.ts.
  */
 export function eraMethodsProgress(g:Game,team:number,era:number){
  const defs=METHOD_DEFS.filter(d=>d.eraHint===era&&d.parents.length>0&&methodInWorld(g,d.id));
  return{working:defs.filter(d=>methodWorking(g,team,d.id)).length,required:Math.min(2,defs.length),total:defs.length};
-}
-// Age readiness counts any established methods, including optional local crafts
-// learned in earlier saves. A fixed shortlist made regional crops and watchtowers
-// read like prerequisites even in places with no suitable farmland.
-export function eraMethodsIssue(g:Game,team:number,era:number):string|null{
- if(!Number.isInteger(era))return null;
- const p=eraMethodsProgress(g,team,era);
- if(p.working>=p.required)return null;
- const need=p.required-p.working;
- const name=era>=1&&era<=7?['Stone','Bronze','Iron','Classical','Medieval','Renaissance','Industrial','Electric'][era]+' Age':'next age';
- return `The ${name} needs ${need} more working method${need===1?'':'s'} (${p.working}/${p.required}). Choose ${p.required===2?'any two':'any one'} from this age.`;
 }
 /** Would the old rules already have opened this method for the society (age at or above eraHint and its evidence met)? */
 export function legacyGateMet(g:Game,team:number,d:MethodDef){

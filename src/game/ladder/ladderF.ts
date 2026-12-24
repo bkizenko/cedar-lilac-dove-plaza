@@ -1,5 +1,6 @@
 /** Ladder F (ELEC1) rules shared by the age advance, placement, production, trade, methods and rivals. Every function returns the legacy answer
  * when state.ladderF is absent, so default games (and ladder E only games) are unchanged. */
+import {knowsStockWork,noteStockWork} from '../methods/stockWork';
 import type {Game} from '../sim';
 import {planFoodWithdrawal,commitFoodWithdrawal} from '../tradeFood';
 import {ELECTRIC_RULES as R,isLadderFBuilding} from './electric';
@@ -37,14 +38,14 @@ export function electricPrestige(g:Game,team=0):{total:number;rows:{id:string;po
 export function tickLadderFGoods(g:Game){
  if(!ladderFActive(g))return;
  for(const t of g.state.tribes){
-  if(!t.alive||t.id===0||t.id===3||t.age<R.powerAge)continue;
+  if(!t.alive||t.id===0||t.id===3)continue;const may=(recipe:string,age:number)=>knowsStockWork(g,t.id,recipe,t.age>=age),did=(recipe:string)=>noteStockWork(g,t.id,recipe);
   const it=(t.items??={}) as Record<string,number|undefined>;
   const labour=(food:number)=>{if((t.food||0)<food*40)return false;const lots=planFoodWithdrawal(g,t.id,food);return!!lots&&commitFoodWithdrawal(g,t.id,lots);};
-  if((it.copperWire||0)<24&&(t.copper||0)>=R.wireCopper+4&&labour(6)){t.copper-=R.wireCopper;it.copperWire=(it.copperWire||0)+R.wireOut;}
-  if((it.dynamo||0)<2&&(it.copperWire||0)>=R.dynamoWire+R.advanceWire&&(it.pigIron||0)>=R.dynamoPigIron&&(it.steel||0)>=R.dynamoSteel&&labour(10)){it.copperWire=(it.copperWire||0)-R.dynamoWire;it.pigIron=(it.pigIron||0)-R.dynamoPigIron;it.steel=(it.steel||0)-R.dynamoSteel;it.dynamo=(it.dynamo||0)+R.dynamoOut;}
-  if(t.age>=R.electricAge){
-   if((it.arcLamp||0)<4&&(it.copperWire||0)>=R.lampWire+R.advanceWire&&(it.charcoal||0)>=R.lampCharcoal&&(it.steel||0)>=R.lampSteel&&labour(6)){it.copperWire=(it.copperWire||0)-R.lampWire;it.charcoal=(it.charcoal||0)-R.lampCharcoal;it.steel=(it.steel||0)-R.lampSteel;it.arcLamp=(it.arcLamp||0)+R.lampOut;}
-   if((it.telegraphSet||0)<2&&(it.copperWire||0)>=R.telegraphWire+R.advanceWire&&(it.steel||0)>=R.telegraphSteel&&labour(8)){it.copperWire=(it.copperWire||0)-R.telegraphWire;it.steel=(it.steel||0)-R.telegraphSteel;it.telegraphSet=(it.telegraphSet||0)+R.telegraphOut;}
+  if((it.copperWire||0)<24&&(t.copper||0)>=R.wireCopper+4&&may('drawCopperWire',R.powerAge)&&labour(6)){did('drawCopperWire');t.copper-=R.wireCopper;it.copperWire=(it.copperWire||0)+R.wireOut;}
+  if((it.dynamo||0)<2&&(it.copperWire||0)>=R.dynamoWire+R.advanceWire&&(it.pigIron||0)>=R.dynamoPigIron&&(it.steel||0)>=R.dynamoSteel&&may('castDynamo',R.powerAge)&&labour(10)){did('castDynamo');it.copperWire=(it.copperWire||0)-R.dynamoWire;it.pigIron=(it.pigIron||0)-R.dynamoPigIron;it.steel=(it.steel||0)-R.dynamoSteel;it.dynamo=(it.dynamo||0)+R.dynamoOut;}
+  {
+   if((it.arcLamp||0)<4&&(it.copperWire||0)>=R.lampWire+R.advanceWire&&(it.charcoal||0)>=R.lampCharcoal&&(it.steel||0)>=R.lampSteel&&may('makeArcLamp',R.electricAge)&&labour(6)){did('makeArcLamp');it.copperWire=(it.copperWire||0)-R.lampWire;it.charcoal=(it.charcoal||0)-R.lampCharcoal;it.steel=(it.steel||0)-R.lampSteel;it.arcLamp=(it.arcLamp||0)+R.lampOut;}
+   if((it.telegraphSet||0)<2&&(it.copperWire||0)>=R.telegraphWire+R.advanceWire&&(it.steel||0)>=R.telegraphSteel&&may('makeTelegraphSet',R.electricAge)&&labour(8)){did('makeTelegraphSet');it.copperWire=(it.copperWire||0)-R.telegraphWire;it.steel=(it.steel||0)-R.telegraphSteel;it.telegraphSet=(it.telegraphSet||0)+R.telegraphOut;}
   }
  }
 }

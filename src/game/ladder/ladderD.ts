@@ -1,4 +1,5 @@
 /** Ladder D (ERA5) rules shared by placement, production, trade and rivals. Pure data plus small Game helpers (types only from sim). */
+import {knowsStockWork,noteStockWork} from '../methods/stockWork';
 import type {Game} from '../sim';
 import {planFoodWithdrawal,commitFoodWithdrawal} from '../tradeFood';
 import {ladderHash,type LodeKindD} from './tinLode';
@@ -30,15 +31,16 @@ export function tickLadderDGoods(g:Game){
  for(const t of g.state.tribes){
   if(!t.alive||t.id===0)continue;
   const it=(t.items??={}) as Record<string,number|undefined>;
-  const cut=(item:string,out:number,cap:number,food:number)=>{
+  const cut=(item:string,recipe:string,age:number,out:number,cap:number,food:number)=>{
+   if(!knowsStockWork(g,t.id,recipe,t.age>=age))return;
    const have=it[item]||0;if(have>=cap||(t.food||0)<food*40)return;
    const lots=planFoodWithdrawal(g,t.id,food);if(!lots||!commitFoodWithdrawal(g,t.id,lots))return;
-   it[item]=have+out;
+   it[item]=have+out;noteStockWork(g,t.id,recipe);
   };
-  if(t.age>=MEDIEVAL_RULES.medievalAge){
-   if(holdsLodeD(g,t.id,'alum'))cut('broadcloth',MEDIEVAL_RULES.broadOut,8,8);
-   if(holdsLodeD(g,t.id,'sand'))cut('glassPane',MEDIEVAL_RULES.glassOut,10,6);
+  {
+   if(holdsLodeD(g,t.id,'alum'))cut('broadcloth','fixBroadcloth',MEDIEVAL_RULES.medievalAge,MEDIEVAL_RULES.broadOut,8,8);
+   if(holdsLodeD(g,t.id,'sand'))cut('glassPane','blowGlass',MEDIEVAL_RULES.medievalAge,MEDIEVAL_RULES.glassOut,10,6);
   }
-  if(t.age>=MEDIEVAL_RULES.renaissanceAge&&holdsLodeD(g,t.id,'gall'))cut('ink',MEDIEVAL_RULES.inkOut,8,6);
+  if(holdsLodeD(g,t.id,'gall'))cut('ink','brewInk',MEDIEVAL_RULES.renaissanceAge,MEDIEVAL_RULES.inkOut,8,6);
  }
 }

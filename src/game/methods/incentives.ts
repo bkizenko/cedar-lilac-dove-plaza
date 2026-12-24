@@ -5,6 +5,7 @@
 import type {Game} from '../sim';
 import type {MethodDef,IncentiveId} from './schema';
 import {stageWorks} from './state';
+import {contactsOf} from './minds';
 import {tradeNeed,type GoodKind} from '../tradeNeeds';
 import {PRODUCTION_RECIPES} from '../production';
 
@@ -27,10 +28,10 @@ function loss(g:Game,team:number,d:MethodDef){
   else if(b.stress?.state==='collapsed'&&b.stress.tag===d.family&&g.state.time-b.stress.since<=STRUCTURE_LOSS_SECONDS)fallen++;}
  return n?clamp01(3*(hurt+fallen)/n):fallen?1:0;
 }
-/** Another society with a method record already works it. */
+/** A people we know already works it. */
 function rivalry(g:Game,team:number,d:MethodDef){
  const teams=g.state.methods?.teams;if(!teams)return 0;let v=0;
- for(const[k,map]of Object.entries(teams)){if(Number(k)===team||!g.state.tribes[Number(k)]?.alive)continue;const m=map[d.id];if(m&&stageWorks(m.stage))v+=.5;}
+ for(const c of contactsOf(g,team)){const m=teams[String(c.team)]?.[d.id];if(m&&stageWorks(m.stage))v+=.5;}
  return clamp01(v);
 }
 /** Unmet demand among other societies for what the method's trial recipe makes. */

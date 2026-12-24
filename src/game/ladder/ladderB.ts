@@ -1,5 +1,6 @@
 /** Ladder B (P4) rules shared by placement, production, trade and rivals: pitch pine, hemp, sulphur, saltpetre and powder.
  * Pure data plus small Game helpers; types only from sim so contentExtensions can import the item files without a cycle. */
+import {knowsStockWork,noteStockWork} from '../methods/stockWork';
 import type {Game} from '../sim';
 import type {Building} from '../types';
 import {planFoodWithdrawal,commitFoodWithdrawal} from '../tradeFood';
@@ -45,22 +46,22 @@ export function tickLadderBGoods(g:Game){
  for(const t of g.state.tribes){
   if(!t.alive||t.id===0)continue;
   const items=t.items??={};
-  const cut=(item:string,out:number,cap:number,food:number)=>{
-   const have=((items as Record<string,number|undefined>)[item]||0);
+  const cut=(item:string,recipe:string,out:number,cap:number,food:number)=>{
+   if(recipe&&!knowsStockWork(g,t.id,recipe,t.age>=(recipe==='leachNitreBed'?NITRE_RULES.minimumAge:NAVAL_RULES.minimumAge)))return false;const have=((items as Record<string,number|undefined>)[item]||0);
    if(have>=cap||(t.food||0)<food*40)return false;
    const lots=planFoodWithdrawal(g,t.id,food);if(!lots||!commitFoodWithdrawal(g,t.id,lots))return false;
-   (items as Record<string,number>)[item]=have+out;return true;
+   (items as Record<string,number>)[item]=have+out;if(recipe)noteStockWork(g,t.id,recipe);return true;
   };
   const it=items as Record<string,number|undefined>;
-  if(t.age>=NAVAL_RULES.minimumAge){
-   if(holdsLodeB(g,t.id,'resinPine'))cut('pitch',NAVAL_RULES.pitchOut,12,6);
-   if(holdsLodeB(g,t.id,'hemp'))cut('heavyRope',NAVAL_RULES.ropeOut,10,6);
+  {
+   if(holdsLodeB(g,t.id,'resinPine'))cut('pitch','burnPitch',NAVAL_RULES.pitchOut,12,6);
+   if(holdsLodeB(g,t.id,'hemp'))cut('heavyRope','twistHeavyRope',NAVAL_RULES.ropeOut,10,6);
   }
-  if(t.age>=NITRE_RULES.minimumAge){
-   if(holdsLodeB(g,t.id,'sulphur'))cut('sulphur',2,6,8);
-   if((g.state.livestock||[]).filter(a=>a.hp>0&&a.team===t.id).length>=NITRE_RULES.minAnimals)cut('saltpetre',NITRE_RULES.saltpetreOut,12,8);
-   if((it.saltpetre||0)>=NITRE_RULES.powderSaltpetre&&(it.sulphur||0)>=NITRE_RULES.powderSulphur&&(it.gunpowder||0)<16){
-    it.saltpetre!-=NITRE_RULES.powderSaltpetre;it.sulphur!-=NITRE_RULES.powderSulphur;it.gunpowder=(it.gunpowder||0)+NITRE_RULES.powderOut;
+  if(t.age>=NITRE_RULES.minimumAge||knowsStockWork(g,t.id,'leachNitreBed',false)){
+   if(holdsLodeB(g,t.id,'sulphur'))cut('sulphur','',2,6,8);
+   if((g.state.livestock||[]).filter(a=>a.hp>0&&a.team===t.id).length>=NITRE_RULES.minAnimals)cut('saltpetre','leachNitreBed',NITRE_RULES.saltpetreOut,12,8);
+   if((it.saltpetre||0)>=NITRE_RULES.powderSaltpetre&&(it.sulphur||0)>=NITRE_RULES.powderSulphur&&(it.gunpowder||0)<16&&knowsStockWork(g,t.id,'mixGunpowder',t.age>=NITRE_RULES.minimumAge)){
+    it.saltpetre!-=NITRE_RULES.powderSaltpetre;it.sulphur!-=NITRE_RULES.powderSulphur;it.gunpowder=(it.gunpowder||0)+NITRE_RULES.powderOut;noteStockWork(g,t.id,'mixGunpowder');
    }
   }
  }
