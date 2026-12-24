@@ -52,7 +52,7 @@ import { LUMBER_R, QUARRY_R, DOCK_R, GATHER_WORK_RATE, CORNERSTONE_R } from "./c
 import { irrigationYield } from "./irrigation";
 import {outlookFoodUrgency,backfillUrgency,cookingWoodShort} from './foodPlan';
 import {COOK_WOOD_SLOTS} from './foodSafeguards';
-import {resourceFull} from "./storageCaps";
+import {plentyOf,resourceFull} from "./storageCaps";
 import {lodeOf} from "./ladder/tinLode";
 import {terrainInfluenceActive,terrainInfluenceBuild} from "./terrainInfluenceRuntime";
 import {scanIndicesIn} from "./resourceGrid";
@@ -538,7 +538,7 @@ export class WorkBoard {
       const capped=t.id===0&&g.state.autoWorkEnabled===true;
       const fullKind:{wood?:boolean;stone?:boolean}={}; // PERF1: store fullness is constant within one rebuild
       const add = (node: Node, kind: Task["kind"], slots: number, priority: number) => {
-        if(capped&&(kind==='wood'||kind==='stone')&&!lodeOf(node as ResourceNode)&&(fullKind[kind]??=resourceFull(g,0,kind)))return;
+        if(capped&&(kind==='wood'||kind==='stone')&&!lodeOf(node as ResourceNode)&&(fullKind[kind]??=resourceFull(g,0,kind)||plentyOf(g,0,kind)))return;
         if(!this.blockedResource(node))list.push({ node, kind, slots, priority:priority+(needed.has(kind as ResKind)?90:0)-(claimants.length&&!("type" in node&&(node as Building).team===t.id)&&trespass(node)?AUTO_TRESPASS_PENALTY:0) });
       };
       // PERF2: the finished sites of one type, built once per rebuild (the same filter nearby applied per node).
@@ -585,7 +585,7 @@ export class WorkBoard {
           const n=trees[i] as ResourceNode;
           incl[i]=0;
           if(!(n.amount>0))continue;
-          if(capped&&!lodeOf(n)&&(fullKind.wood??=resourceFull(g,0,"wood")))continue;
+          if(capped&&!lodeOf(n)&&(fullKind.wood??=resourceFull(g,0,"wood")||plentyOf(g,0,"wood")))continue;
           if(blocked[i])continue;
           const base=n===woodAnchor?foodUrgency+25:player&&g.chopMarks.has(n.id)?140:woodPriority;
           slotsOf[i]=n===woodAnchor?(cookWood?COOK_WOOD_SLOTS:1):treeSlotsFor(n);

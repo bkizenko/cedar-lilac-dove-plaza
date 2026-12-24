@@ -31,6 +31,12 @@ export function resourceCap(g:Game,team:number,kind:CappedResource):number{
 export function resourceCaps(g:Game,team=0):Record<CappedResource,number>{
  return{wood:resourceCap(g,team,'wood'),stone:resourceCap(g,team,'stone'),copper:resourceCap(g,team,'copper'),iron:resourceCap(g,team,'iron')};
 }
+/** Enough is enough. People gather against what they can see coming: roofs, fuel and tools for everyone and the works in hand, with a good margin for a bad year,
+ * not until the last shed is full (one village once held 37,000 logs). Orders given by the player are never stopped by this. */
+export function plentyOf(g:Game,team:number,kind:'wood'|'stone'):boolean{
+ const have=Number(g.tribe(team)[kind])||0;if(have<300)return false;let open=0;for(const b of g.state.buildings)if(b.team===team&&b.hp>0&&b.plannedCost)open+=b.plannedCost[kind]||0;
+ const age=g.tribe(team).age||0,each=(kind==='wood'?40:25)*(1+.35*age);return have>=300+each*g.popNow(team)+open*2;
+}
 /** True when the stockpile has no room for another haul of this kind. */
 export function resourceFull(g:Game,team:number,kind:CappedResource):boolean{
  const amount=Math.floor(Number(g.tribe(team)[kind])||0);

@@ -110,6 +110,7 @@ import {tickRivalConquest} from './rivalConquest';
 import {ownsBirthClock,tickRivalBirths,developRivalThreshing} from './rivalGrowth';
 import {tickRivalHerding} from './rivalHerding';
 import {herderAI} from './commons';
+import {rotateFields} from './farmDepth';
 import {tickBackToWork} from './backToWork';
 import {familiesMove} from './settlements/families';
 import {tickRivalWool} from './rivalWool';
@@ -7037,6 +7038,7 @@ export class Game {
         this.tickRoutes(sdt);
         tickTradeFocus(this);
         tickBackToWork(this);familiesMove(this,0);
+        if(Math.floor(this.state.time/20)!==Math.floor((this.state.time-sdt)/20))rotateFields(this,0);
         if(Math.floor(this.state.time)!==Math.floor(this.state.time-sdt)){
           tickAutomaticCultivation(this);reviewSeasonalFields(this);tickAdvisors(this);reviewStandingGuard(this);
           if(this.state.fullAutonomy){

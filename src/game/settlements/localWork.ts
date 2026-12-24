@@ -70,7 +70,7 @@ export function townNeeds(g:Game,h:Building,local:Building[],policy?:StewardPoli
   if(count(type)>=max||buildingEraIssue(g,type)||emergency&&score<78)return;
   needs.push({type,score,why,anchors});
  };
- if(row.housing<=n+Math.max(1,Math.floor(n/8))){
+ if(row.housing<=n+Math.max(3,Math.floor(n/5))){ // build ahead of the people: a town with no bed free gets no newcomers and no children
   const advanced=n>=8&&!housingAdoptionIssue(g)&&s.units.some(u=>u.homeHall===h.id&&knowsHousing(u));
   if(advanced)want('house',row.room<=1?128:73,'Build a larger family home',undefined,count('house')+1);
   want('hut',row.room<=1?125:65,'Shelter for growing households',undefined,count('hut')+1);
@@ -304,7 +304,7 @@ export function reviewTowns(g:Game){
   if(site&&hasConstructionWork(site)&&policy?.allow.build!==false&&(!emergency||starvationSite||site===h&&!h.plannedCost)){
    const target=site,staffed=residents.filter(u=>u.buildOrder===target.id||u.node===target||u.sitePreparationId===target.id).length;
    // Keep somebody gathering in a small town.
-   const limit=target.type==='townhall'?Math.min(4,Math.max(1,residents.length-1)):target.plannedCost?(residents.length>1?1:0):Math.min(4,Math.max(1,Math.floor(residents.length/4)));
+   const limit=target.type==='townhall'?Math.min(4,Math.max(1,residents.length-1)):target.plannedCost?(residents.length>1?1+Math.floor(residents.length/20):0):Math.min(4,Math.max(1,Math.floor(residents.length/4)));
    const builders=hands.filter(u=>(!emergency||(u.hunger??0)<60)&&!!g.interactionSpot(u,target)).sort((a,b)=>distance(a,target)-distance(b,target)).slice(0,Math.max(0,limit-staffed));
    for(const u of builders)hands.splice(hands.indexOf(u),1);
    if(builders.length&&orderConstruction(g,site,builders)&&why)for(const u of builders)u.workReason=why;

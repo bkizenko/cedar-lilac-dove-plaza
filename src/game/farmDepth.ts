@@ -226,6 +226,17 @@ export function rotationScore(g:Game,b:Building,kind:CropKind):number{
  return 1-Math.min(.5,FARM_DEPTH_RULES.pestYield+(r.pest>0?r.pest*FARM_DEPTH_RULES.pestYield:0))*1.5;
 }
 
+/** Farmers do not sow the same crop on the same ground two years running if they can help it, and nobody has to tell them. Before sowing, two fields trade crops,
+ *  or a tired field takes another crop the people know; how much of each is grown hardly changes. Runs for the player with or without Auto work. */
+export function rotateFields(g:Game,team=0):number{
+ const known=g.tribe(team)?.cultivated??[];if(!g.state.farmDepth||known.length<2)return 0;
+ const open=g.state.buildings.filter(b=>b.team===team&&b.type==='farm'&&b.hp>0&&g.finished(b)&&!(b.crop&&(b.crop.planted>0||b.crop.sownAt!==undefined))),kind=(b:Building)=>(b.cropType||'grain') as CropKind,set=(b:Building,k:CropKind)=>{b.cropType=k;if(b.crop&&b.crop.planted===0)b.crop.kind=k;};
+ let changed=0;for(const f of open){const k=kind(f);if(rotationScore(g,f,k)>=1)continue;
+  const other=open.find(h=>h!==f&&kind(h)!==k&&rotationScore(g,f,kind(h))>=1&&rotationScore(g,h,k)>=1);
+  if(other){const q=kind(other);set(other,k);set(f,q);changed+=2;}
+ }return changed;
+}
+
 /** Read-only summary for the village panel and tests. */
 export function farmDepthView(g:Game,team=0){
  const d=g.state.farmDepth;if(!d)return null;const bank=bankOf(d,team)??emptyBank();

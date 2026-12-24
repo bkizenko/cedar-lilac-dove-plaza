@@ -33,6 +33,8 @@ export const ROUTE_RULES={
  wearScale:6,
  faint:.1,worn:.4,beaten:.75,
  paceGain:.2,
+ /** What laying a proper road is worth over a trodden path: dry, firm and level in all weathers, so a day's march nearly doubles. Rails carry far more. */
+ roadGain:.55,railGain:1.6,
  coarseMetres:4,
  loadedPaceFactor:.8,
  /** A day's walk is the sim's own: gatherer speed, loaded factor, and one simulation calendar day. */
@@ -43,6 +45,8 @@ export type RouteStage='none'|'faint'|'worn'|'beaten';
 /** F4 (forces layer): a paid surfacing project on a beaten corridor. Finished when progress >= need (sim seconds of labour). */
 export type RoadSurface={v:1;team:number;progress:number;need:number;/** laid by people at the spot (forces/roadCrews.ts); absent on projects from older saves, which finish by themselves */hands?:true;/** LATE2: rail laid on a finished road (ladder E worlds only; ladder/rail.ts) */rail?:{team:number;progress:number;need:number}};
 export type Corridor={id:number;ax:number;az:number;bx:number;bz:number;/** x,z interleaved from a to b, 0.1 m resolution */pts:number[];len:number;trips:number;count:number;last:number;byTeam:Record<string,number>;/** F4: surfacing project; absent on every legacy corridor */surface?:RoadSurface};
+/** A finished road runs from one place to another: goods, news and armies move between them as if they were neighbours. */
+export function roadJoins(g:Game,a:{x:number;z:number},b:{x:number;z:number},reach=45):boolean{return routeCorridors(g).some(c=>roadSurfaced(c)&&(Math.hypot(c.ax-a.x,c.az-a.z)<reach&&Math.hypot(c.bx-b.x,c.bz-b.z)<reach||Math.hypot(c.bx-a.x,c.bz-a.z)<reach&&Math.hypot(c.ax-b.x,c.az-b.z)<reach));}
 /** F4: true once a corridor's surfacing project is finished. */
 export const roadSurfaced=(c:Corridor)=>!!c.surface&&c.surface.progress>=c.surface.need;
 export type RouteWearState={version:1;enabled:boolean;nextId:number;corridors:Corridor[]};
@@ -212,7 +216,7 @@ export function routePace(g:Game,x:number,z:number){
  if(!routesEnabled(g)||!st(g).routeWear?.corridors.length)return 1;
  const grid=coarseGrid(g),ix=Math.floor((x+grid.size/2)/ROUTE_RULES.coarseMetres),iz=Math.floor((z+grid.size/2)/ROUTE_RULES.coarseMetres);
  if(ix<0||iz<0||ix>=grid.n||iz>=grid.n)return 1;
- return 1+grid.data[iz*grid.n+ix]*ROUTE_RULES.paceGain;
+ const o=iz*grid.n+ix,made=grid.paved?.[o]??0;return 1+grid.data[o]*ROUTE_RULES.paceGain+(made===2?ROUTE_RULES.railGain:made===1?ROUTE_RULES.roadGain:0);
 }
 
 /* ---------------------------------------------------------------- render field (pure, no Game) */
