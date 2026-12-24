@@ -1,0 +1,97 @@
+typecheck	ok
+zz-m2.test.mjs	FAILED
+zz-m2.test.mjs	not ok 1 - m
+zz-m2.test.mjs	  ---
+zz-m2.test.mjs	  duration_ms: 45870.817189
+zz-m2.test.mjs	  type: 'test'
+zz-m2.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m2.test.mjs:2:1'
+zz-m2.test.mjs	  failureType: 'testCodeFailure'
+zz-m2.test.mjs	  error: 'drilled | practised win 12/12 lose 0 | badly hurt: practised 11.6 others 14.1 ## drilled and skilled | practised win 12/12 lose 0 | badly hurt: practised 8.9 others 13.6'
+zz-m2.test.mjs	  code: 'ERR_TEST_FAILURE'
+zz-m2.test.mjs	  stack: |-
+zz-m2.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m2.test.mjs:3:7)
+zz-m2.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+zz-m2.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+zz-m2.test.mjs	    Test.start (node:internal/test_runner/test:944:17)
+zz-m2.test.mjs	    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+zz-m2.test.mjs	  ...
+zz-m3.test.mjs	FAILED
+zz-m3.test.mjs	not ok 1 - m
+zz-m3.test.mjs	  ---
+zz-m3.test.mjs	  duration_ms: 59582.658174
+zz-m3.test.mjs	  type: 'test'
+zz-m3.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m3.test.mjs:2:1'
+zz-m3.test.mjs	  failureType: 'testCodeFailure'
+zz-m3.test.mjs	  error: 'wall v archers | west wins 12/12  | fight 23.0 s | first runs after 6.3 s ## line v archers | west wins 12/12  | fight 18.2 s | first runs after 4.7 s ## open v archers | west wins 12/12  | fight 15.9 s | first runs after 5.6 s'
+zz-m3.test.mjs	  code: 'ERR_TEST_FAILURE'
+zz-m3.test.mjs	  stack: |-
+zz-m3.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m3.test.mjs:3:7)
+zz-m3.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+zz-m3.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+zz-m3.test.mjs	    Test.start (node:internal/test_runner/test:944:17)
+zz-m3.test.mjs	    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+zz-m3.test.mjs	  ...
+zz-m1.test.mjs	FAILED
+zz-m1.test.mjs	not ok 1 - m
+zz-m1.test.mjs	  ---
+zz-m1.test.mjs	  duration_ms: 61588.976724
+zz-m1.test.mjs	  type: 'test'
+zz-m1.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m1.test.mjs:2:1'
+zz-m1.test.mjs	  failureType: 'testCodeFailure'
+zz-m1.test.mjs	  error: 'move out of a fight | {"asked":20,"half":0.5,"most":0.7,"obeyed":20,"standing":"20 v 20"} {"asked":20,"half":0.5,"most":0.6,"obeyed":20,"standing":"19 v 20"} {"asked":20,"half":0.5,"most":0.6,"obeyed":20,"standing":"18 v 20"} {"asked":20,"half":0.5,"most":0.7,"obeyed":20,"standing":"19 v 20"} ## focus one foe | {"at":"0.1 s","on":16,"downAfter":5.1,"standing":"16 v 11"} {"at":"0.1 s","on":16,"downAfter":6.5,"standing":"15 v 11"} {"at":"0.1 s","on":16,"downAfter":10.6,"standing":"10 v 11"} {"at":"0.1 s","on":16,"downAfter":6.3,"standing":"15 v 11"} ## fall back in contact | {"had":20,"hurt":9,"ran":2,"kept":18,"foes":20,"awayMetres":38} {"had":20,"hurt":9,"ran":0,"kept":20,"foes":20,"awayMetres":37} {"had":20,"hurt":9,"ran":4,"kept":15,"foes":20,"awayMetres":39} {"had":20,"hurt":9,"ran":3,"kept":17,"foes":20,"awayMetres":40} ## head on 20 v 20 | {"won":0,"standing":"15 v 7","seconds":40} {"won":1,"standing":"18 v 0","seconds":39} {"won":0,"standing":"20 v 7","seconds":40} {"won":0,"standing":"13 v 16","seconds":40} ## pin with 10, flank with 10 | {"won":1,"standing":"18 v 0","seconds":18} {"won":1,"standing":"14 v 0","seconds":26.5} {"won":1,"standing":"18 v 0","seconds":25.3} {"won":0,"standing":"14 v 4","seconds":40} ## archers alone v spears | {"won":0,"standing":"0 v 12","seconds":14.5} {"won":0,"standing":"0 v 11","seconds":16} {"won":0,"standing":"0 v 12","seconds":14.5} {"won":0,"standing":"0 v 12","seconds":18.2} ## 8 spears before 8 archers v 16 spears | {"won":0,"standing":"15 v 14","archersUp":8,"seconds":40} {"won":0,"standing":"10 v 14","archersUp":4,"seconds":40} {"won":0,"standing":"14 v 14","archersUp":8,"seconds":40} {"won":0,"standing":"16 v 14","archersUp":8,"seconds":40} ## horse chase runners | {"ran":6,"dead":0,"taken":6,"horseSpread":21,"t":20} {"ran":5,"dead":0,"taken":7,"horseSpread":19,"t":20} {"ran":4,"dead":0,"taken":8,"horseSpread":17,"t":20} {"ran":3,"dead":0,"taken":9,"horseSpread":18,"t":20} ## change to wall in contact | {"kind":"shieldWall","slots":true,"fighting":20} {"kind":"shieldWall","slots":true,"fighting":20} {"kind":"shieldWall","slots":true,"fighting":20} {"kind":"shieldWall","slots":true,"fighting":20} ## march 40 m in ranks | {"depthMean":3.6,"depthMax":4.8,"seconds":25} {"depthMean":3.5,"depthMax":4.4,"seconds":25} {"depthMean":3.5,"depthMax":4.4,"seconds":25} {"depthMean":3.6,"depthMax":5.5,"seconds":25}'
+zz-m1.test.mjs	  code: 'ERR_TEST_FAILURE'
+zz-m1.test.mjs	  stack: |-
+zz-m1.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m1.test.mjs:3:7)
+zz-m1.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+zz-m1.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+zz-m1.test.mjs	    Test.start (node:internal/test_runner/test:944:17)
+zz-m1.test.mjs	    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+zz-m1.test.mjs	  ...
+zz-m5.test.mjs	FAILED
+zz-m5.test.mjs	not ok 1 - m
+zz-m5.test.mjs	  ---
+zz-m5.test.mjs	  duration_ms: 23186.678989
+zz-m5.test.mjs	  type: 'test'
+zz-m5.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m5.test.mjs:2:1'
+zz-m5.test.mjs	  failureType: 'testCodeFailure'
+zz-m5.test.mjs	  error: '30 v 20 spears | west wins 12/12  | fight 12.4 s | first runs after 3.6 s'
+zz-m5.test.mjs	  code: 'ERR_TEST_FAILURE'
+zz-m5.test.mjs	  stack: |-
+zz-m5.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m5.test.mjs:3:7)
+zz-m5.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+zz-m5.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+zz-m5.test.mjs	    Test.start (node:internal/test_runner/test:944:17)
+zz-m5.test.mjs	    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+zz-m5.test.mjs	  ...
+zz-m6.test.mjs	FAILED
+zz-m6.test.mjs	not ok 1 - m
+zz-m6.test.mjs	  ---
+zz-m6.test.mjs	  duration_ms: 27350.185041
+zz-m6.test.mjs	  type: 'test'
+zz-m6.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m6.test.mjs:2:1'
+zz-m6.test.mjs	  failureType: 'testCodeFailure'
+zz-m6.test.mjs	  error: 'wedge v wall | west wins 2/12  | fight 21.9 s | first runs after 3.1 s ## sword wedge v wall | west wins 1/12  | fight 23.0 s | first runs after 3.0 s'
+zz-m6.test.mjs	  code: 'ERR_TEST_FAILURE'
+zz-m6.test.mjs	  stack: |-
+zz-m6.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m6.test.mjs:3:7)
+zz-m6.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+zz-m6.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+zz-m6.test.mjs	    Test.start (node:internal/test_runner/test:944:17)
+zz-m6.test.mjs	    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+zz-m6.test.mjs	  ...
+zz-m4.test.mjs	FAILED
+zz-m4.test.mjs	not ok 1 - m
+zz-m4.test.mjs	  ---
+zz-m4.test.mjs	  duration_ms: 94578.50159
+zz-m4.test.mjs	  type: 'test'
+zz-m4.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m4.test.mjs:2:1'
+zz-m4.test.mjs	  failureType: 'testCodeFailure'
+zz-m4.test.mjs	  error: 'wall v line (spear) | west wins 12/12  | fight 24.0 s | first runs after 7.3 s ## wedge v line | west wins 5/12  | fight 18.8 s | first runs after 2.4 s ## open v line | west wins 0/12  | fight 18.4 s | first runs after 4.0 s ## sword wall v line | west wins 7/12  | fight 28.9 s | first runs after 9.5 s ## sword wedge v line | west wins 5/12  | fight 19.5 s | first runs after 2.0 s ## sword open v line | west wins 0/12  | fight 20.8 s | first runs after 4.2 s'
+zz-m4.test.mjs	  code: 'ERR_TEST_FAILURE'
+zz-m4.test.mjs	  stack: |-
+zz-m4.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m4.test.mjs:3:7)
+zz-m4.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+zz-m4.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+zz-m4.test.mjs	    Test.start (node:internal/test_runner/test:944:17)
+zz-m4.test.mjs	    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+zz-m4.test.mjs	  ...
