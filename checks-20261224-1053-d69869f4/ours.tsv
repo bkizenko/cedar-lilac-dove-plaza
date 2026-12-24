@@ -1,0 +1,27 @@
+birth1-auto-births.test.mjs	Auto work: a reserve above 480 s but below the full-horizon need still permits a birth; default does not
+birth1-auto-births.test.mjs	FAILED
+birth1-auto-births.test.mjs	MAN3: manual play (Auto off) in a shared-routes world gets the same capped horizon and grows; default worlds keep the full horizon
+cereal-processing.test.mjs	TIMEOUT
+civs-budget.test.mjs	FAILED
+civs-budget.test.mjs	the civs hook: mean per step, worst review step, worst season step
+domination-native.test.mjs	TIMEOUT
+era-building-upgrades.test.mjs	TIMEOUT
+field-work.test.mjs	FAILED
+field-work.test.mjs	the full simulation keeps a staffed field working with movement and resident separation enabled
+ladder-a.test.mjs	TIMEOUT
+method-records.test.mjs	TIMEOUT
+mind-town.test.mjs	TIMEOUT
+npc-copper-chain.test.mjs	FAILED
+npc-copper-chain.test.mjs	NPC actual finite timber and ore become paid charcoal, delivered metal and a wearing owned tool; in-flight reload preserves all custody
+raid-stay-and-outcome.test.mjs	FAILED
+raid-stay-and-outcome.test.mjs	raiders keep fighting the raided people after the buildings are gone, and leave only on order
+rival-tool-upkeep.test.mjs	FAILED
+rival-tool-upkeep.test.mjs	ordinary native Game.step review walks, pays once, saves paused repair, resumes and returns to finite ordinary labor
+sea-storms.test.mjs	storms come only from the existing storm weather, only on deep water near hulls actually afloat; shallow water and docks are never hit
+simulation-worker-core.test.mjs	FAILED
+simulation-worker-core.test.mjs	actual Worker computes bounded native availability read models; stale advice cannot spend physical inputs
+society-outcomes.test.mjs	FAILED
+society-outcomes.test.mjs	M2-15 fixed worlds (123456, 20260101): decision layer vs plain rulers, 360 s
+society-outcomes.test.mjs	M2-15 holdout worlds (987654, 55555): decision layer vs plain rulers, 360 s
+survival-winter.test.mjs	TIMEOUT
+v14-first-winter.test.mjs	TIMEOUT
