@@ -21,6 +21,8 @@ import {reserveSeconds,calendar,isDependent} from './settlement';
 import {herdRules,herdGestation} from './animalSpecies';
 import {PEN_RULES} from './penGeometry';
 import {CARCASS_MEAT} from './hunting';
+import {COMMONS,grazeHerd} from './commons';
+import {yearSecondsOf} from './calendarPacing';
 import {FOOD_KINDS,foodInventory,receiveFood,takeFoodLot} from './pantry';
 import {recordSimulationEvent} from './simulationEvents';
 import type {Game} from './sim';
@@ -29,6 +31,8 @@ export type RivalHerd=RivalHerdRecord;
 /** Constants are guesses; scripts/rival-competence-balance.mjs reports their effect. */
 export const RIVAL_HERD_RULES={
  species:['goat','sheep'] as const,
+ /** most of a people's grown hands that follow the herds; hungry time without grass before an animal is lost; share of dams that raise a young one each round; share of the herd eaten in a year */
+ herdingHands:.3,hungrySeconds:60,raise:.35,offtake:.18,
  /** herd room: base plus economy share, never past the player's own pen size */
  roomBase:3,roomEconomy:6,
  /** herding starts when the larder holds less than this many seconds of food */
@@ -50,7 +54,8 @@ const biggest=(h:RivalHerd):HerdKind=>{const g=h.goat,s=h.sheep,p=h.pig??0;retur
 const breeder=(h:RivalHerd):HerdKind=>(h.pig??0)>=2&&h.born%3===0?'pig':h.goat>=h.sheep?'goat':'sheep';
 export const rivalHerdRoom=(g:Game,team:number)=>{
  const p=rivalProfile(g,team);if(!p)return 0;
- return Math.min(PEN_RULES.maximumAnimalsPerPen,RIVAL_HERD_RULES.roomBase+Math.round(RIVAL_HERD_RULES.roomEconomy*p.economy));
+ // as many as their hands can take to grass: grass itself, not a number, sets the rest (commons.ts)
+ return RIVAL_HERD_RULES.roomBase+Math.round(RIVAL_HERD_RULES.roomEconomy*p.economy)+COMMONS.headPerHerder*Math.floor(adults(g,team)*RIVAL_HERD_RULES.herdingHands);
 };
 export const rivalHerdOf=(g:Game,team:number):RivalHerd|undefined=>g.state.rivalCompetence?.herds?.[String(team)];
 export const rivalHerdHead=(h:RivalHerd|undefined)=>h?h.goat+h.sheep+(h.pig??0):0;
@@ -106,6 +111,13 @@ export function tickRivalHerding(g:Game,team:number):boolean{
    else{h.fodder=0;const sp=biggest(h);if((h[sp]??0)>0){slaughter(g,team,h,sp);changed=true;}break;}
   }
  }
+ // By day the herd goes out with its herders and eats real grass. Where there is none left within reach, animals waste away and are killed while there is still meat on them.
+ if(head()>0&&dt>0&&calendar(g).phase!==3){
+  const met=grazeHerd(g,team,head(),dt);h.hungry=Math.max(0,(h.hungry??0)+(met<.5?dt*(1-met):-dt));
+  if(h.hungry>R.hungrySeconds*4){h.hungry=R.hungrySeconds*3;const sp=biggest(h);if((h[sp]??0)>0){slaughter(g,team,h,sp);changed=true;}}
+ }else if(head()>0)grazeHerd(g,team,0,dt);
+ // A herd is a larder on the hoof: some of the increase is eaten every year.
+ if(head()>=10){h.eaten=(h.eaten??0)+head()*R.offtake*dt/yearSecondsOf(g.state);while(h.eaten>=1){h.eaten-=1;const sp=biggest(h);if((h[sp]??0)<=R.keepBreeders)break;slaughter(g,team,h,sp);changed=true;}}
  // Famine and over-stock: slaughter, keeping a breeding pair of the species where the village is not starving outright.
  if(head()>0&&now>=h.nextCull){
   const famine=reserve<R.famineSeconds,over=head()>room;
@@ -124,7 +136,7 @@ export function tickRivalHerding(g:Game,team:number):boolean{
  if(now>=h.nextBreed){
   const sp=breeder(h);
   if((h[sp]??0)>=2&&head()<room&&reserve>=R.breedNeedsSeconds){
-   h[sp]=(h[sp]??0)+1;h.born++;changed=true;
+   const n=Math.min(room-head(),Math.max(1,Math.floor((h[sp]??0)/2*R.raise)));h[sp]=(h[sp]??0)+n;h.born+=n;changed=true;
    h.nextBreed=now+herdGestation(sp,g.state)*(R.breedSlow-R.breedEconomy*p.economy);
   }else h.nextBreed=now+30;
  }

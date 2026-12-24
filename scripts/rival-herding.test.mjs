@@ -118,7 +118,7 @@ test('herds is an optional validated save field and round-trips',()=>{
  const raw=JSON.parse(JSON.stringify(encodeGame(g)));
  assert.deepEqual(decodeGame(raw).state.rivalCompetence.herds['1'],h);
  const bad=[s=>{s.rivalCompetence.herds=[1];},s=>{s.rivalCompetence.herds={'3':{}};},s=>{s.rivalCompetence.herds['1'].goat=-1;},s=>{s.rivalCompetence.herds['1'].goat=1.5;},
-  s=>{s.rivalCompetence.herds['1'].sheep=49;},s=>{s.rivalCompetence.herds['1'].milk='x';},s=>{s.rivalCompetence.herds['1'].nextTame=1/0;},s=>{s.rivalCompetence.herds['1'].tamed=-2;},s=>{delete s.rivalCompetence.herds['1'].last;}];
+  s=>{s.rivalCompetence.herds['1'].sheep=2001;},s=>{s.rivalCompetence.herds['1'].milk='x';},s=>{s.rivalCompetence.herds['1'].nextTame=1/0;},s=>{s.rivalCompetence.herds['1'].tamed=-2;},s=>{delete s.rivalCompetence.herds['1'].last;}];
  for(const mutate of bad){const x=JSON.parse(JSON.stringify(raw));mutate(x.state);assert.equal(validRivalCompetence(x.state,x.state.tribes.length),false);}
  const old=JSON.parse(JSON.stringify(raw));delete old.state.rivalCompetence.herds;assert.doesNotThrow(()=>validateGameSave(old));
 });

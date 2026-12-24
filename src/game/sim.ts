@@ -105,6 +105,7 @@ import {enableRivalCompetence,rivalMultipliers} from './rivalCompetence';
 import {tickRivalConquest} from './rivalConquest';
 import {ownsBirthClock,tickRivalBirths,developRivalThreshing} from './rivalGrowth';
 import {tickRivalHerding} from './rivalHerding';
+import {herderAI} from './commons';
 import {tickRivalWool} from './rivalWool';
 import {RIVAL_FIRST_HARVEST_SECONDS,difficultyId,difficultyTemperature,difficultyGrievance,initializeDifficultyOpening,rivalDifficulty,rivalHousingLead} from './difficulty';
 import{primaryCommunityHome}from'./communityCaches';
@@ -2304,6 +2305,7 @@ export class Game {
     pauseWildWork(this,u);
     pauseFibreWork(this,u);
     if(u.clayWork)u.clayWork.paused=true;
+    delete u.herdWork;
     u.exploreAfterDelivery=undefined;
     interruptCampRelocation(this,u);
     u.contactDemand=undefined;u.contactAttackTargetId=undefined;u.contactSurrender=undefined;u.stationOnArrival=undefined;
@@ -6821,6 +6823,7 @@ export class Game {
             if(fireWarmingAI(this,u,sdt))continue;
             if(siegeRamAI(this,u,sdt))continue;
             if(queuedExplorationAI(this,u,sdt))continue;
+            herderAI(this,u);
             if(fibreAI(this,u,sdt))continue;
             if(clayAI(this,u,sdt))continue;
             if(practicalHelperAI(this,u,sdt))continue;

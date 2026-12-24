@@ -180,6 +180,8 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   fibreWork?:import('./fibre').FibreWork;
   basket?:import('./fibre').OwnedBasket;
   clayWork?:import('./pottery').ClayWork;
+  /** out with a herd on the open grass (commons.ts) */
+  herdWork?:{x:number;z:number};
   waterVessel?:import('./pottery').WaterVessel;
   sitePreparationId?:number;
   productionProjectId?:number;
@@ -675,6 +677,8 @@ export type GameState = {
   rivalActivityNextReview?:{team:number;timeSeconds:number}[];
   /** Seeded per-world rival abilities and conquest pressure; absent in worlds made before it (rivals then behave as they always did). */
   rivalCompetence?:import('./rivalCompetence').CompetenceState;
+  /** grass eaten down, by any people's animals (commons.ts) */
+  commons?:import('./commons').CommonsState;
   /** Rival invasion campaigns (rivalInvasion.ts). Optional; absent = none yet. */
   rivalInvasion?:import('./rivalInvasion').InvasionState;
   towerPlacement?:import('./towerPlatforms').TowerPlatform;

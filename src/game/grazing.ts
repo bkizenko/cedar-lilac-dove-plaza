@@ -6,6 +6,7 @@ import {soilQuality,climateAt,cropWater} from './ecology';
 import {PEN_RULES,insidePen} from './penGeometry';
 import {PEN_WATER_RULES} from './penWater';
 import {calendar} from './settlement';
+import {grassAt,eatGrass} from './commons';
 import {coldRisk,penColdAt,needsPlantFeed} from './penNutrition';
 
 export const RANGE_RADIUS=4.4;
@@ -50,7 +51,7 @@ function survey(g:Game,b:Building):GrazingState|undefined{
   const x=start.x+dx,z=start.z+dz;
   if(!clear(g,b,{x,z}))continue;
   const quality=soilQuality(g,x,z)*.5+climateAt(g,x,z,0,'clear').humidity*.5;
-  const capacity=Math.PI*RANGE_RADIUS**2*PEN_RULES.biomassFoodPerSquareMetre*quality*cropWater(g,x,z);
+  const capacity=Math.PI*RANGE_RADIUS**2*PEN_RULES.biomassFoodPerSquareMetre*quality*cropWater(g,x,z)*grassAt(g,x,z);
   if(capacity<8||best&&capacity<=best.capacity*1.08)continue;
   best={x,z,capacity,condition:1,phase:'home',animals:[],departed:0,restUntil:0,checked:g.state.time};
  }
@@ -165,10 +166,11 @@ export function tickGrazing(g:Game,b:Building,herd:Livestock[],handlers:Set<numb
  }
  r.animals=kept;if(!kept.length)rest(g,r);
 }
-export function grazeOutside(b:Building,a:Livestock,need:number){
+export function grazeOutside(b:Building,a:Livestock,need:number,g?:Game){
  const r=b.grazing;
  if(!r||r.phase!=='grazing'||!r.animals.includes(a.id)||!grassEater(a)||distance(r,a)>RANGE_RADIUS)return 0;
  const eaten=Math.min(need,r.condition*r.capacity);
+ if(g&&eaten>0)eatGrass(g,r.x,r.z,eaten); // the same sward every people's herds eat
  r.condition=Math.max(0,r.condition-eaten/r.capacity);
  return eaten;
 }

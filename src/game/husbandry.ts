@@ -378,7 +378,7 @@ function tickHusbandryInner(g:Game,dt:number,escaped:Set<number>,frozen:Set<numb
   for(const a of herd){
    if(a.hp<=0)continue;
    const arrived=insidePen(pen,a.x,a.z),need=PEN_RULES.feedPerAnimalSecond*dt*herdRules(a.species).careMultiplier;
-   const atGrass=!arrived&&!r.winter?grazeOutside(pen,a,need):0;
+   const atGrass=!arrived&&!r.winter?grazeOutside(pen,a,need,g):0;
    const grazed=arrived&&!r.winter&&grassEater(a)?Math.min(need,biomass):atGrass;
    if(arrived)biomass-=grazed;
    p.grazedFood!+=grazed;
