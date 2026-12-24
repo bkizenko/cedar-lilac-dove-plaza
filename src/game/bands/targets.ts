@@ -6,6 +6,7 @@ import {isDependent} from '../settlement';
 import {seaRaidStrength} from '../raiders';
 import {difficulty} from '../difficulty';
 import {yearSecondsOf} from '../calendarPacing';
+import {roadsOf} from './road';
 import {bandsOf,dealingWith,jobOf,luck,paidOff,type BandAim,type RaiderBand} from './state';
 
 export type Town={hall:Building;team:number;adults:number;armed:number;power:number;food:number;goods:number;beasts:number;people:number};
@@ -34,7 +35,9 @@ export const townAt=(g:Game,hall:number)=>townsOf(g).find(t=>t.hall.id===hall);
 
 /** Who hit this town last, by any band: a stripped town is thin pickings and awake. */
 const lastHit=(g:Game,hall:number)=>bandsOf(g).reduce((n,b)=>Math.max(n,b.raid?.hall===hall&&b.raid.aim!=='talk'?g.state.time:0,...b.known.filter(k=>k.hall===hall&&k.got+k.lost>0).map(k=>k.at)),-Infinity);
-export type Choice={town:Town;aim:BandAim;count:number;score:number;guard:number;by?:number;why:string};
+/** A road just robbed is walked with guards or not at all for a while. */
+const roadsTried=(g:Game,b:RaiderBand,team:number)=>b.roads?.[team]!==undefined&&g.state.time-b.roads[team]<yearSecondsOf(g.state)*.6?1:0;
+export type Choice={town:Town;aim:BandAim;count:number;score:number;guard:number;by?:number;why:string;/** not at the town but here, on its road */at?:{x:number;z:number}};
 /** The fair size of a party against a town of this size, in this land and difficulty. */
 export function partyCap(g:Game,t:Town,b:RaiderBand):number{
  const d=difficulty(g),dangerous=g.state.conflict==='dangerous',tries=b.known.find(k=>k.hall===t.hall.id)?.tries??0;
@@ -71,6 +74,12 @@ export function bandTargets(g:Game,b:RaiderBand,from:{x:number;z:number},people:
   const revenge=!!memory&&memory.lost>=3&&b.chief.bold>.6,strong=count>=8&&count>=guard*.9,fierce=strong&&(t.adults>=30||b.wins%3===2);
   const aim:BandAim=hired?(strong||job!.price>=60?'burn':'food'):b.cause==='broken'&&fierce&&b.chief.bold>.5?'rule':revenge&&strong?'burn':!memory&&!hungry&&count>=5&&luck(g,b.id,t.hall.id,3)>.45?'look':fierce&&b.chief.bold>.7&&luck(g,b.id,b.wins+b.losses)>.5?'burn':slavers?'people':'food';
   out.push({town:t,aim,count:aim==='look'?Math.min(3,count):count,score,guard,...(hired?{by:job!.by}:{}),why:hired?`paid by ${g.tribe(job!.by)?.name}`:hungry?'their children are hungry':revenge?'to avenge their dead':aim==='people'?'to carry off people':aim==='look'?'to see what is there':aim==='rule'?'to take a home':'for the stores'});
+ }
+ // Carriers on the road are few and far from help.
+ for(const r of roadsOf(g).slice(0,6)){
+  const t=townsOf(g).find(x=>x.team===r.from);if(!t||paidOff(g,b,r.from)&&b.chief.faith>.3||paidOff(g,b,r.to)&&b.chief.faith>.6||bandsOf(g).some(o=>o.raid?.aim==='road'&&o.raid.team===r.from))continue;
+  const count=Math.min(Math.floor(people*.6),Math.max(4,r.guards+3),8);if(count<3)continue;const tried=roadsTried(g,b,r.from);
+  const score=Math.min(count,r.carriers+1)*R.load*Math.min(1.4,.7+r.trips*.15)-r.guards*3-dist(from,r.at)*R.perMetre*.6-tried*25;if(score>0)out.push({town:t,at:r.at,aim:'road',count,score,guard:r.guards,why:'for what the carriers bring'});
  }
  return out.sort((a,c)=>c.score-a.score||a.town.hall.id-c.town.hall.id);
 }

@@ -10,7 +10,7 @@ import {UNITS} from './constants';
 import {planFoodWithdrawal,commitFoodWithdrawal,setCarriedFood} from './tradeFood';
 
 type Point={x:number;z:number};
-export type FrontierArrival={origin:Point;landing:Point;sea:boolean;phase:'approach'|'raid'|'depart'|'gone';clan?:number;/** the band's own name */name?:string;/** they come to talk or to settle, not to rob */errand?:'talk'|'land';/** by water: the turns between the edge of the map and the shore, and how far along they are */route?:Point[];leg?:number};
+export type FrontierArrival={origin:Point;landing:Point;sea:boolean;phase:'approach'|'raid'|'depart'|'gone';clan?:number;/** the band's own name */name?:string;/** they come to talk or to settle, not to rob */errand?:'talk'|'land';/** by water: the turns between the edge of the map and the shore, and how far along they are */route?:Point[];leg?:number;/** lying in wait by a road until then */ambush?:{until:number}};
 export const RAIDER_CLANS=[
  {name:'Grey Oars',style:'plunder',duration:480,courage:1.2},
  {name:'Red Flint',style:'war',duration:720,courage:2.5},
@@ -118,7 +118,7 @@ export function launchFrontierRaid(g:Game){
  return true;
 }
 export type Party={clan:number;count:number;team:number;objective:Point;landing:Point;origin:Point;/** turns on the way over water */route:Point[];sea:boolean;mounted:boolean;/** enough of them to hold a town */full:boolean;adults:number;
- band?:number;name?:string;/** came to talk, or to settle: nobody is struck */errand?:'talk'|'land';intent?:'capture';xp?:number};
+ band?:number;name?:string;/** came to talk, or to settle: nobody is struck */errand?:'talk'|'land';intent?:'capture';xp?:number;/** seconds they lie in wait at the objective */ambush?:number};
 /** The player's people under attack: what they have now is what the raid will be measured by. */
 export function beginRaidCampaign(g:Game){const s=g.state,ready=raidReadiness(g);s.raidCampaign={active:true,adults:ready.adults,buildings:ready.buildings,loss:0,people:s.units.filter(u=>u.team===0&&u.hp>0&&!isDependent(g,u)).map(u=>u.id),sites:s.buildings.filter(b=>b.team===0&&g.finished(b)).map(b=>b.id)};}
 /** Real people step onto the map at `origin`: from beyond its edge, or close by for a test bench. */
@@ -136,8 +136,9 @@ export function landParty(g:Game,p:Party):Unit[]{
   if(!talk)u.combatXP=(RAIDER_XP[profile.style]??24)+(p.xp??0); // this is what they do for a living
   u.frontierArrival={origin:{...origin},landing:shore,sea,phase:sea?'approach':'raid',clan,...(p.name?{name:p.name}:{}),...(p.errand?{errand:p.errand}:{}),...(p.route.length?{route:p.route.map(q=>({...q})),leg:0}:{})};
   u.seaRaid={x:shore.x,z:shore.z,goalX:objective.x,goalZ:objective.z,team:p.team,phase:'raid',thinkAt:s.time,departAt:s.time+span/2+Math.max(profile.duration,dist(shore,objective)/.9+180)};
+  if(p.ambush){const until=s.time+span/2+dist(landing,objective)/1.5+p.ambush;u.frontierArrival.ambush={until};u.seaRaid.departAt=until+60;}
   if(p.band!==undefined)u.raiderBand=p.band;
-  if(!p.errand&&(profile.style==='scouting'||profile.style==='plunder'||profile.style==='war')){const plan=createRaidPlan(g,id,count,s.raidWave,u.id);plan.selectedIntent=plan.intent=profile.style==='scouting'?'scout':profile.style==='plunder'&&u.type!=='cavalry'&&(i%3!==2||p.adults<SMALL_VILLAGE)?(p.intent&&i%3===0?p.intent:'loot'):'destructive';u.seaRaid.plan=plan;}
+  if(!p.errand&&!p.ambush&&(profile.style==='scouting'||profile.style==='plunder'||profile.style==='war')){const plan=createRaidPlan(g,id,count,s.raidWave,u.id);plan.selectedIntent=plan.intent=profile.style==='scouting'?'scout':profile.style==='plunder'&&u.type!=='cavalry'&&(i%3!==2||p.adults<SMALL_VILLAGE)?(p.intent&&i%3===0?p.intent:'loot'):'destructive';u.seaRaid.plan=plan;}
   if(profile.style==='trade'&&!p.errand){u.carry=4;u.carryType='wood';}
   if(sea){u.x=origin.x+Math.cos(a)*1.5;u.z=origin.z+Math.sin(a)*1.5;u.y=g.waterAt(u.x,u.z)+.16;u.haulage='canoe';}
   if(!sea){u.x=shore.x;u.z=shore.z;u.y=g.height(u.x,u.z);}
@@ -195,7 +196,7 @@ export function frontierArrivalAI(g:Game,u:Unit,dt:number){
  u.order='move';u.target=null;u.tx=target.x;u.tz=target.z;
  if(onWay&&dist(u,target)<=4){a.leg=a.phase==='approach'?leg+1:leg-1;return true;}
  if(dist(u,target)<=3){
-  if(a.phase==='approach'){u.x=target.x;u.z=target.z;u.y=g.height(u.x,u.z);delete u.haulage;delete u.hullRecovery;g.invalidateRoute(u);a.phase='raid';u.order=peacefulFrontierVisitor(u)||r.plan?.intent==='scout'||r.plan?.intent==='loot'?'move':'attackmove';r.thinkAt=g.state.time;r.departAt=g.state.time+Math.max(frontierClan(u).duration,dist(u,{x:r.goalX,z:r.goalZ})/.9+180);u.tx=r.goalX;u.tz=r.goalZ;u.workReason=arrivalName(u)+(peacefulFrontierVisitor(u)?' · visiting the hall':' · advancing inland');}
+  if(a.phase==='approach'){u.x=target.x;u.z=target.z;u.y=g.height(u.x,u.z);delete u.haulage;delete u.hullRecovery;g.invalidateRoute(u);a.phase='raid';u.order=peacefulFrontierVisitor(u)||r.plan?.intent==='scout'||r.plan?.intent==='loot'?'move':'attackmove';r.thinkAt=g.state.time;if(!a.ambush)r.departAt=g.state.time+Math.max(frontierClan(u).duration,dist(u,{x:r.goalX,z:r.goalZ})/.9+180);u.tx=r.goalX;u.tz=r.goalZ;u.workReason=arrivalName(u)+(peacefulFrontierVisitor(u)?' · visiting the hall':' · advancing inland');}
   else if(!leaveSight(g,u,a)){finishRaidPlan(g,u,'returned');a.phase='gone';}
   return true;
  }

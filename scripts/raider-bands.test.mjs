@@ -69,3 +69,10 @@ test('land given to a beaten band makes neighbours of them; the living group sur
  const r=sendWord(g,0,b.id,'land');assert.ok(r.accepted,r.reason);assert.ok(decodeGame(encodeGame(g)).state.raiderBands.bands[0].raid.offer);
  run(g,700,()=>s.units.filter(u=>u.team===0).length>before+3);assert.ok(s.units.filter(u=>u.team===0&&u.hp>0).length>=before+4);run(g,30);tickBands(g);assert.ok(!bandById(g,b.id)||bandById(g,b.id).people<3);assert.deepEqual(g.simulationErrors,[]);
 }));
+test('where carriers walk between two peoples, raiders lie in wait and rob them, whoever they are',()=>seeded(()=>{
+ const {g,s,east,west}=land(),b=band(g,{people:14});s.tradeNeeds={version:1,teams:[],cooldowns:[],receipts:[],offers:[1,2].map(i=>({id:9000+i,from:1,to:2,give:{kind:'wood',amount:8},get:{kind:'stone',amount:8},fairGet:8,spread:0,phase:'complete',createdAt:s.time-50,answerAt:s.time-50,startedAt:s.time-40,hall:{x:west.x,z:west.z},carriers:[1,2,3,4,5],escorts:[],ready:[],lines:[],escortsArmed:0}))};
+ g.state.campSites=[{team:1,x:east.x,z:east.z}];const c=bandTargets(g,b,homeBeyond(g,b),14).find(x=>x.aim==='road');assert.ok(c,'a road is a target');assert.ok(setOut(g,b,c));s.tradeNeeds.offers=[];
+ const crew=bandAbroad(g,b);run(g,500,()=>crew.some(u=>/Lying in wait/.test(u.workReason)));assert.ok(crew.some(u=>/Lying in wait/.test(u.workReason)),crew.map(u=>u.workReason).join());
+ const porter=g.spawnUnit('worker',c.at.x+20,c.at.z,1);delete porter.maturesAt;porter.carry=8;porter.carryType='wood';porter.order='hold';run(g,60,()=>{porter.order='hold';return porter.carry<8;});assert.ok(porter.carry<8,'robbed');
+ run(g,900,()=>!b.raid);assert.ok(!b.raid&&b.people>=12,`${b.people} home`);assert.deepEqual(g.simulationErrors,[]);
+}));

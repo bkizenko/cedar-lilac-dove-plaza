@@ -1,7 +1,7 @@
 /** How a band from beyond the map gets in and out: over the edge on foot, or along open water from the edge of the sea to a shore near the town.
  * Nothing appears in the middle of the map. One search per raid. */
 import type {Game} from '../sim';
-import type {Building,Unit} from '../types';
+import type {Unit} from '../types';
 import {waysTo,APPROACH_RULES,WALL_TYPES} from '../approach';
 import {UNITS} from '../constants';
 
@@ -82,7 +82,7 @@ export function byLand(g:Game,hall:Point,bearing:number):Passage|null{
  return best?{sea:false,origin:best,landing:best,route:[],metres:dist(best,hall)}:null;
 }
 /** The way this band would take: whichever is shorter for people of that side. */
-export function passageTo(g:Game,hall:Building,bearing:number,count:number,only?:'land'|'sea'):Passage|null{
+export function passageTo(g:Game,hall:Point&{team:number},bearing:number,count:number,only?:'land'|'sea'):Passage|null{
  if(g.state.walkDirty)g.rebuildWalk();const land=only==='sea'?null:byLand(g,hall,bearing),sea=only==='land'?null:byWater(g,hall,hall.team,bearing,count);
  if(!land||!sea)return land??sea;const size=g.world.size/2,home={x:Math.sin(bearing)*size,z:Math.cos(bearing)*size},cost=(p:Passage)=>p.metres*(p.sea?1/P.sailPerWalk:1)+dist(p.origin,home)*.6;
  return cost(land)<cost(sea)?land:sea;

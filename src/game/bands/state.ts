@@ -24,7 +24,7 @@ export type RaiderBand={
  /** the camp on this map, or the bearing and distance of their home beyond it */camp?:number;bearing:number;
  /** people at home beyond the map; those of a camp are counted there */people:number;
  /** what they have to eat at home beyond the map */food:number;
- thinkAt:number;born:number;known:TownMemory[];dealings:Dealing[];jobs:BandJob[];raid?:BandRaid;captives?:Captive[];
+ thinkAt:number;born:number;known:TownMemory[];dealings:Dealing[];jobs:BandJob[];raid?:BandRaid;captives?:Captive[];/** when they last lay by a people's road */roads?:Record<number,number>;
  wins:number;losses:number;
 };
 export type BandState={version:1;nextId:number;bands:RaiderBand[];/** bands that are no more, for the chronicle */gone:{name:string;at:number;how:string}[];/** when a people was last told to pay */asked?:Record<string,number>};
@@ -86,6 +86,7 @@ registerStateSanitizer('raiders:bands',s=>{
     b.dealings=(Array.isArray(b.dealings)?b.dealings:[]).filter(d=>obj(d)&&team(d.team)&&[d.until,d.paid,d.met].every(pos)).slice(0,BAND_CAPS.dealings);
     b.jobs=(Array.isArray(b.jobs)?b.jobs:[]).filter(j=>obj(j)&&team(j.by)&&team(j.against)&&[j.until,j.price].every(pos)).slice(0,BAND_CAPS.jobs);
     b.captives=(Array.isArray(b.captives)?b.captives:[]).filter(c=>obj(c)&&team(c.team)&&typeof c.name==='string'&&fin(c.at)&&obj(c.unit)&&c.unit.id===c.id&&!s.units.some(u=>u.id===c.id)).slice(0,BAND_CAPS.captives);if(!b.captives.length)delete b.captives;
+    if(b.roads!==undefined&&(!obj(b.roads)||!Object.values(b.roads).every(fin)))delete b.roads;
     if(b.raid&&(!obj(b.raid)||![b.raid.id,b.raid.hall,b.raid.sent,b.raid.at,b.raid.home,b.raid.got,b.raid.took].every(pos)||!team(b.raid.team)||b.raid.offer!==undefined&&(!obj(b.raid.offer)||!['stay','hire','land','ransom','rival'].includes(b.raid.offer.kind)||!pos(b.raid.offer.price)||b.raid.offer.against!==undefined&&!team(b.raid.offer.against))))delete b.raid;
     ids.add(b.id);out.bands.push(b);
    }

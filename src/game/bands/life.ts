@@ -12,6 +12,7 @@ import {personName} from '../people';
 import {BAND_CAPS,bandAbroad,bandById,bandOfCamp,bandState,bandsOf,campOfBand,campPeople,dealingWith,endBand,jobOf,luck,meet,newBand,remember,type BandAim,type RaiderBand} from './state';
 import {bandTargets,townAt,type Choice} from './targets';
 import {byLand,byWater,passageTo} from './passage';
+import {ROAD} from './road';
 import {demandPay,errandAI,mayBeTold,reviewDealings} from './deals';
 import {receiveFood} from '../pantry';
 
@@ -55,10 +56,10 @@ const noWay=new WeakMap<Game,Map<string,number>>();
 /** The party sets out: real people cross the edge of the map. */
 export function setOut(g:Game,b:RaiderBand,c:Choice):boolean{
  const key=`${b.id}:${c.town.hall.id}`,shut=noWay.get(g)??new Map<string,number>();noWay.set(g,shut);if((shut.get(key)??0)>g.state.time)return false;
- const way=passageTo(g,c.town.hall,b.bearing,c.count);if(!way){shut.set(key,g.state.time+yearSecondsOf(g.state)/2);return false;}
- const count=Math.min(c.count,b.people,BAND_CAPS.party),ridden=!way.sea&&g.tribe(c.town.team).age>=1&&c.aim!=='look'&&luck(g,b.id,b.wins+b.losses,31)<.5;
+ const goal=c.at?{...c.at,team:c.town.team}:c.town.hall,way=passageTo(g,goal,b.bearing,c.count);if(!way){shut.set(key,g.state.time+yearSecondsOf(g.state)/2);return false;}
+ const count=Math.min(c.count,b.people,BAND_CAPS.party),ridden=!way.sea&&g.tribe(c.town.team).age>=1&&c.aim!=='look'&&c.aim!=='road'&&luck(g,b.id,b.wins+b.losses,31)<.5;
  g.state.raidWave++;const food=yearFood(g,count)*.25;b.food=Math.max(0,b.food-food);b.people-=count;
- const people=landParty(g,{clan:CLAN[c.aim],count,team:c.town.team,objective:{x:c.town.hall.x,z:c.town.hall.z},landing:way.landing,origin:way.origin,route:way.route,sea:way.sea,mounted:ridden,full:count>=6,adults:c.town.adults,band:b.id,name:b.name,...(c.aim==='people'?{intent:'capture' as const}:{}),xp:Math.min(60,(b.wins+b.losses)*6)});
+ const people=landParty(g,{clan:CLAN[c.aim],count,team:c.town.team,objective:{x:goal.x,z:goal.z},landing:way.landing,origin:way.origin,route:way.route,sea:way.sea,mounted:ridden,full:count>=6,...(c.aim==='road'?{ambush:ROAD.waitSeconds}:{}),adults:c.town.adults,band:b.id,name:b.name,...(c.aim==='people'?{intent:'capture' as const}:{}),xp:Math.min(60,(b.wins+b.losses)*6)});
  const d=dealingWith(b,c.town.team);if(d&&d.until>g.state.time){d.broke=g.state.time;d.until=0;}if(d)delete d.slight;
  b.raid={id:people[0]?.seaRaid?.plan?.bandId??g.state.nextId-1,hall:c.town.hall.id,team:c.town.team,sent:people.length,at:g.state.time,aim:c.aim,...(c.by!==undefined?{by:c.by}:{}),home:0,got:0,took:0};
  return true;
@@ -80,7 +81,8 @@ function comeHome(g:Game,gone:Unit[]){
 }
 function closeRaid(g:Game,b:RaiderBand){
  const r=b.raid!,lost=Math.max(0,r.sent-r.home),year=yearSecondsOf(g.state);delete b.raid;
- if(r.aim!=='talk'&&r.aim!=='land'){
+ if(r.aim==='road')(b.roads??={})[r.team]=g.state.time;
+ if(r.aim!=='talk'&&r.aim!=='land'&&r.aim!=='road'){
   const seen=guards.get(b);remember(b,{hall:r.hall,team:r.team,at:g.state.time,guard:seen?.id===r.id?seen.n:0,got:r.got+r.took*14,lost});
   if(r.aim!=='look'){if(lost>=Math.max(2,r.sent*.5)||!r.home){b.losses++;b.people=Math.max(0,b.people-Math.floor(b.people*.15));}else if(r.got+r.took>0)b.wins++;}
   const job=b.jobs.find(j=>!j.done&&j.against===r.team);if(job&&r.by!==undefined&&r.aim!=='look')job.done=true;if(r.by!==undefined&&r.aim!=='look')mayBeTold(g,b,r.team,r.by,lost);
@@ -101,7 +103,7 @@ function follow(g:Game,b:RaiderBand){
    if(mine){lifeEvent(g,0,`${b.name}: ${here.length} ${what} in sight`,first.x,first.z);g.banner(first.haulage==='canoe'?`${b.name}: boats in sight, ${here.length} ${what}`:`${b.name}: ${here.length} ${what} in sight`,10);}
    else g.banner(`${b.name} pass by, bound for ${town}`,6);}
  }
- if(r.team===0&&r.aim!=='look'&&hall&&!g.state.raidCampaign?.active&&here.some(u=>u.seaRaid?.phase==='raid'&&u.frontierArrival?.phase==='raid'&&dist(u,hall)<R.atDoor))beginRaidCampaign(g);
+ if(r.team===0&&r.aim!=='look'&&r.aim!=='road'&&hall&&!g.state.raidCampaign?.active&&here.some(u=>u.seaRaid?.phase==='raid'&&u.frontierArrival?.phase==='raid'&&dist(u,hall)<R.atDoor))beginRaidCampaign(g);
  if(!r.tired&&r.team!==0&&here.some(u=>u.seaRaid?.phase==='raid'&&hall&&dist(u,hall)<60)){r.tired=true;meet(g,b,r.team);}
  // Someone who cannot find the way out any more slips off when nobody looks.
  for(const u of here)if(g.state.time-r.at>1500&&u.seaRaid?.phase==='retreat'&&!g.visibleAt(u.x,u.z)&&(u.stuckT>20||g.state.time-r.at>3600)&&u.frontierArrival)u.frontierArrival.phase='gone';
@@ -126,7 +128,7 @@ function think(g:Game,b:RaiderBand){
   if(!want&&!job&&c.score<R.home*(1.4-b.chief.greed*.6))break;
   const d=dealingWith(b,c.town.team),turn=Math.floor(g.state.time/yearSecondsOf(g.state));
   // Those who paid once are asked again first; a careful chief asks before anybody bleeds.
-  if(c.by===undefined&&!d?.slight&&(d?.paid&&!d.broke||c.aim!=='look'&&luck(g,b.id,turn,c.town.team,33)<b.chief.greed*(1-b.chief.bold)*.8)&&demandPay(g,b,c.town.team))return;
+  if(c.by===undefined&&!d?.slight&&(d?.paid&&!d.broke||c.aim!=='look'&&c.aim!=='road'&&luck(g,b.id,turn,c.town.team,33)<b.chief.greed*(1-b.chief.bold)*.8)&&demandPay(g,b,c.town.team))return;
   if(abroad+c.count<=R.abroad&&setOut(g,b,c))return;
  }
 }

@@ -1,5 +1,6 @@
 import {gathering} from './raiderMob';
 import {raiderOccupationAI,raiderGarrison} from './raiderOccupation';
+import {ambushAI,robCarrier} from './bands/road';
 import {campMayRaid} from './bands/campWord';
 import {arrivalName,frontierClan,peacefulFrontierVisitor} from './frontierRaids';
 import {withdrawCarriedFood,setCarriedFood,receiveCarriedFood} from './tradeFood';
@@ -277,11 +278,7 @@ export function campRaidAI(g: Game, u: Unit, dt: number) {
       if (Math.hypot(u.x - victim.x, u.z - victim.z) > 2) g.steer(u, dt);
       else if (!stolenMarkRoom(g, u)) { u.order = "hold"; u.workReason = "Cannot keep track of another stolen load"; }
       else {
-        if(victim.tradeNeedsId!==undefined)g.interruptMission(victim);
-        const stolen = Math.min(4, victim.carry);
-        if(victim.carryType==='food'){const lots=withdrawCarriedFood(victim,stolen);if(!lots)return;setCarriedFood(u,lots);}
-        else{victim.carry -= stolen;u.carry = stolen;u.carryType = victim.carryType;u.carryFood = undefined;if(victim.carry===0)victim.carryType=null;}
-        markStolenLoad(g, u, victim.team);
+        const stolen = robCarrier(g,u,victim,4);if(!stolen)return;
         if (victim.team === 0) g.banner(`A raider stole ${stolen} goods from a carrier — escort the route or clear the camp`, 5);
       }
       return true;
@@ -411,6 +408,7 @@ export function seaRaidAI(g:Game,u:Unit,dt:number){
  }
  if(gathering(g,u)){u.order='hold';u.target=null;u.workReason='Waiting for the rest of the band';return true;}
  if(raidChaosAI(g,u,dt))return true;
+ if(u.frontierArrival?.ambush&&!defenders.some(v=>Math.hypot(v.x-u.x,v.z-u.z)<=7)&&ambushAI(g,u,dt))return true;
  // Fight an intercepting guard before resuming the shared village objective.
  // Otherwise the periodic building retarget overrides combat every three seconds.
  const intercept=defenders.filter(v=>Math.hypot(v.x-u.x,v.z-u.z)<=Math.max(7,u.range+2))
