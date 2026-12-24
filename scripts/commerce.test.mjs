@@ -17,8 +17,8 @@ function land({far=200,stores=[{},{},{}],people=20}={}){
  at.forEach(([x,z],t)=>{Object.assign(g.tribe(t),stores[t]);g.state.buildings.push(g.makeBld('townhall',x,z,t));for(let i=0;i<people;i++)g.spawnUnit('worker',x+8+(i%8)*1.5,z+8+Math.floor(i/8)*1.5,t).order='idle';
   for(let i=0;i<8;i++){g.state.trees.push({id:g.id(),x:x+30+i,z:z-30,amount:200,kind:'oak'});g.state.stones.push({id:g.id(),x:x-30-i,z:z-30,amount:200});}});
  for(let i=0;i<g.world.heights.length;i++)g.world.heights[i]=4;g.world.rivers=[];g.world.features=[];g.rebuildWalk();for(const u of g.state.units)u.y=4;for(const b of g.state.buildings)b.y=4;
- const halls=g.state.buildings.filter(b=>b.type==='townhall');g.state.observedSettlements=[];for(const a of [0,1,2])for(const h of halls)if(h.team!==a)g.state.observedSettlements.push({observer:a,owner:h.team,hallId:h.id,x:h.x,z:h.z,observedAt:g.state.time,active:true});
- g.state.coastalTradeReviewAt=1e8;g.state.scoutTimer=1e4;g.state.visitorTimer=1e4;void SEGS;return g;}
+ const halls=g.state.buildings.filter(b=>b.type==='townhall');g.state.observedSettlements=[];for(const a of [0,1,2])for(const h of halls)if(h.team!==a)g.state.observedSettlements.push({version:1,observer:a,owner:h.team,siteId:h.id,x:h.x,z:h.z,observedAt:g.state.time,witnessId:g.state.units.find(u=>u.team===a).id,active:true});
+ g.state.coastalTradeReviewAt=1e8;g.state.scoutTimer=1000;g.state.visitorTimer=900;void SEGS;return g;}
 const drive=(g,s,until=()=>false)=>{const end=g.state.time+s;while(g.state.time<end&&!until()){g.state.paused=false;g.step(.1);}assert.deepEqual(g.simulationErrors,[]);};
 
 test('nobody walks far for a few stones, and what both can dig at home is not worth a journey at all',()=>{
@@ -34,10 +34,10 @@ test('worked goods are worth a longer walk than raw stone',()=>{
  assert.ok(fine>raw,`cloth and bronze ${fine} m, stone and logs ${raw} m`);
 });
 test('the more two peoples trade the better it gets for both, and war ends it',()=>{
- const stores=[{},{stone:900,items:{cloth:40}},{wood:900,items:{pottery:40}}],g=land({far:260,stores}),before=bargains(g,1,2,{give:'cloth',get:'pottery'})[0];assert.ok(before);
- for(let i=0;i<5;i++)dealKept(g,1,2,'cloth','pottery',60);
+ const stores=[{},{stone:900,items:{cloth:40}},{wood:900,items:{pottery:40}}],g=land({far:260,stores}),before=bargains(g,1,2,{give:'cloth',get:'wood'})[0];assert.ok(before);
+ for(let i=0;i<5;i++)dealKept(g,1,2,'cloth','wood',60);
  assert.ok(bondOf(g,1,2)>.7&&bondOf(g,2,1)===bondOf(g,1,2));assert.deepEqual(standingRoute(g,1,2)?.give,'cloth');
- const after=bargains(g,1,2,{give:'cloth',get:'pottery'})[0];assert.ok(after.gainFrom>before.gainFrom&&after.gainTo>before.gainTo,JSON.stringify([before,after]));assert.equal(after.standing,true);
+ const after=bargains(g,1,2,{give:'cloth',get:'wood'})[0];assert.ok(after.gainFrom>before.gainFrom&&after.gainTo>before.gainTo,JSON.stringify([before,after]));assert.equal(after.standing,true);
  const again=decodeGame(JSON.parse(JSON.stringify(encodeGame(g))));assert.ok(Math.abs(bondOf(again,1,2)-bondOf(g,1,2))<1e-9);assert.ok(standingRoute(again,1,2));
  const year=1800;g.state.time+=year*8;assert.ok(bondOf(g,1,2)<.55,'eight years without a visit');g.state.time-=year*8;
  declareSocietyHostility(g,1,2);tickTies(g);assert.equal(bondOf(g,1,2),0);assert.equal(commerceOf(g).pairs[0].route,undefined);assert.ok(commerceOf(g).pairs[0].deals<2);

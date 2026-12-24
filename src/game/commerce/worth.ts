@@ -11,7 +11,7 @@ import {TRADE_GOODS,TRADE_SELECTABLE_KINDS,TRADE_NEEDS_RULES,tradeKindsFor,trade
 import {FOOD_NOURISHMENT,foodInventory} from '../pantry';
 import {KEEPING_FOOD} from '../foodKinds';
 import {saltNeed} from '../ladder/saltUses';
-import {foodDemand,calendar} from '../settlement';
+import {foodDemand,calendar,isDependent} from '../settlement';
 import {rivalMaterialReserve} from '../rivalDevelopment';
 import {craftReputation,mastersEdge} from '../craftReputation';
 import {PRODUCTION_RECIPES} from '../production';
@@ -22,6 +22,7 @@ import {mayLeave} from '../autoWorth';
 import {loadOf,holdLoads} from '../shipHold';
 import {idleHulls,joinedByLand} from '../tradeByWater';
 import {roadJoins} from '../routeWear';
+import {tripSeconds} from '../forces/pace';
 import {UNITS} from '../constants';
 import {bondOf,standingRoute} from './ties';
 
@@ -68,10 +69,10 @@ export function sheetOf(g:Game,team:number):Sheet{
  for(const k of tradeKindsFor(g,TRADE_SELECTABLE_KINDS)){if(!goodUsable(g,team,k))continue;
   const cat=TRADE_GOODS[k].cat,stock=tradeStock(g,team,k),keep=keeps(g,team,k)*(k==='food'&&lean?1.25:1),need=team===0||cat==='resource'?Math.max(0,keep-stock):tradeNeed(g,team,k),target=Math.max(keep,need);
   // a heap for later: bulk by the size of the stores, finer things by the number of heads
-  const like=cat==='resource'?target*.6+loadOf(k):cat==='currency'?pop*2:Math.max(2,Math.ceil(pop/3));
+  const like=cat==='resource'?target*.6+loadOf(k):cat==='currency'?pop*2:Math.max(2,Math.ceil(pop*.6));
   if(stock<=0&&need<=0&&like<=0)continue;
   rows.set(k,{stock,spare:Math.max(0,Math.floor(stock-keep-promisedStock(g,team,k))),need,target,unit:ownWork(g,team,k),room:Math.max(0,like-Math.max(0,stock-keep))});}
- const lots=foodInventory(t),adults=g.state.units.filter(u=>u.team===team&&u.hp>0&&u.type==='worker'&&!u.prisoner&&!(u.maturesAt>g.state.time)).length;
+ const lots=foodInventory(t),adults=g.state.units.filter(u=>u.team===team&&u.hp>0&&u.type==='worker'&&!u.prisoner&&!isDependent(g,u)).length;
  const s:Sheet={team,at:g.state.time,rows,dishes:DISHES.map(kind=>({kind,n:Math.floor(lots[kind]||0)})).filter(d=>d.n>=6),adults,carriers:new Map()};m.set(team,s);return s;
 }
 /** Stores moved: reckon anew. */
@@ -92,8 +93,10 @@ export type Bargain={from:number;to:number;give:Side;get:Side;/** people who car
 export function tripOf(g:Game,from:number,to:number,site:{x:number;z:number}){
  const h=g.campOf(from),d=Math.hypot(h.x-site.x,h.z-site.z),bond=bondOf(g,from,to),land=joinedByLand(g,from,site);
  const hull=land?undefined:idleHulls(g,from)[0];if(!land&&!hull)return null;
- const speed=UNITS.worker.speed*COMMERCE.pace*(land&&roadJoins(g,h,site)?1/(1-COMMERCE.road):1);
- return{bond,seconds:(2*d*COMMERCE.detour/speed+COMMERCE.handling)*(1-COMMERCE.known*bond),room:hull?holdLoads(hull):0};
+ const speed=UNITS.worker.speed*(land&&roadJoins(g,h,site)?1/(1-COMMERCE.road):1);
+ // over the hills as they are, loaded both ways
+ const way=land?tripSeconds(g,'person',h.x,h.z,site.x,site.z,.8)+tripSeconds(g,'person',site.x,site.z,h.x,h.z,.8):2*d/COMMERCE.pace;
+ return{bond,seconds:(way*COMMERCE.detour/speed+COMMERCE.handling)*(1-COMMERCE.known*bond),room:hull?holdLoads(hull):0};
 }
 function crewCaps(g:Game,s:Sheet,k:GoodKind,n:number){let l=s.carriers.get(k);if(!l)s.carriers.set(k,l=carriersAtHand(g,s.team,k,COMMERCE.friends));let c=0;for(let i=0;i<Math.min(n,l.length);i++)c+=l[i];return c;}
 type Options={get?:GoodKind;give?:GoodKind;/** how many are asked for */want?:number;/** the buyer has set out for this one thing and will pay for it */firm?:boolean};

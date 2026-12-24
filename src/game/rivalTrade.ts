@@ -107,7 +107,7 @@ export function rankRivalVisitWorkers(g:Game,team:number,workers:Unit[]){
 const reviews=new WeakMap<Game,Map<number,number>>();
 /** A resident takes an offer to a known community. Its stocks are inspected
  * only on arrival; no purchase or payment occurs across the map. */
-export function dispatchRivalBarter(g:Game,team:number){
+export function dispatchRivalBarter(g:Game,team:number,/** only if the load pays for the walk */worthwhile=false){
   if(!isRivalTeam(team)||!g.tribe(team).alive||g.popNow(team)<6||reserveSeconds(g,team)<600)return false;
   let clock=reviews.get(g);if(!clock){clock=new Map();reviews.set(g,clock);}
   const due=clock.get(team)||0;const permit=journeyPermit(g,team,'trade'),tradeSkill=rivalMultipliers(g,team).trade,cadence=(permit?.cadence??120)/tradeSkill;
@@ -138,7 +138,7 @@ export function dispatchRivalBarter(g:Game,team:number){
   rankRivalVisitWorkers(g,team,workers);
   const halls=g.state.tribes.filter(t=>isRivalTeam(t.id)&&t.id!==team&&t.alive&&!g.isFoe(team,t.id)).map(t=>knownSettlementSite(g,t.id,team)).filter((h):h is NonNullable<typeof h>=>!!h);
   const choices=wants.flatMap((wanted,needIndex)=>offers.filter(offered=>offered!==wanted).flatMap((offered,offerIndex)=>halls.map(destination=>({wanted,offered,destination,advice:tradeIntelAdvice(g,team,destination.team,offered,wanted),needIndex,offerIndex}))))
-    .filter(c=>c.advice.status!=='discouraged'&&paysTheWalk(g,team,c.destination.team,c.destination,c.offered,Math.min(32,Math.floor(t[c.offered]-rivalTradeReserve(g,team,c.offered))))&&!g.state.rivalTradeRefusals?.some(r=>r.team===team&&r.partner===c.destination.team&&r.wanted===c.wanted&&r.offered===c.offered&&g.state.time-r.time<RIVAL_REFUSAL_MEMORY))
+    .filter(c=>c.advice.status!=='discouraged'&&(!worthwhile||paysTheWalk(g,team,c.destination.team,c.destination,c.offered,Math.min(32,Math.floor(t[c.offered]-rivalTradeReserve(g,team,c.offered)))))&&!g.state.rivalTradeRefusals?.some(r=>r.team===team&&r.partner===c.destination.team&&r.wanted===c.wanted&&r.offered===c.offered&&g.state.time-r.time<RIVAL_REFUSAL_MEMORY))
     .sort((a,b)=>a.needIndex*80+a.offerIndex*4-a.advice.score-(b.needIndex*80+b.offerIndex*4-b.advice.score));
   let chosen:typeof choices[number]|undefined,u:Unit|undefined;
   search:for(const choice of choices)for(const candidate of workers)if(rivalVisitCache(g,candidate)&&g.interactionSpot(candidate,choice.destination)){chosen=choice;u=candidate;break search;}

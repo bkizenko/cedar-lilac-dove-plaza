@@ -59,11 +59,17 @@ const FIRE=new Set<string>(['kiln','oven','forge','smokehouse','hearth','potter'
 /** Walking cost by slope (render/sim neutral, no save state). Index = walk-cost class of a cell: 1 level, 2 moderate, 3 steep, 4 severe (the steepest tier).
  *  Class boundaries are the dwelling profile's moderate (15) and steep (25) ceilings, then a further 10 degrees to the steepest class (35+, a face people scramble), because coarse 4 m cells read steeper than a footprint survey. The severe class is not walled off (a cliff
  *  cell is already blocked by the walk grid) but costs so much that any reasonable detour wins, so people go around steep hills instead of straight up. */
-export const WALK_SLOPE_COST=[0,1,1,1.5,9] as const;
+export const WALK_SLOPE_COST=[0,1,2,3.5,9] as const; // seconds against level ground, up, down and along averaged, from climbPace below
 export function walkSlopeClass(slopeDeg:number):1|2|3|4{const p=CLASS_PROFILES.dwelling;return slopeDeg<p.moderate?1:slopeDeg<p.steep?2:slopeDeg<p.steep+10?3:4;}
-/** Pace multiplier and fatigue per second for a step with signed rise/run (`grade`, uphill positive). Level ground is exactly 1 and 0. */
-export const CLIMB_RULES={uphillSlowdown:1.6,minimumPace:.35,downhillFrom:.45,downhillSlowdown:.5,fatigueFrom:.15,fatiguePerSecond:.006} as const;
-export function climbPace(grade:number){const R=CLIMB_RULES;if(grade>0)return Math.max(R.minimumPace,1/(1+R.uphillSlowdown*Math.pow(grade,1.3)*2));const down=-grade;return down>R.downhillFrom?Math.max(R.minimumPace,1-R.downhillSlowdown*(down-R.downhillFrom)):1;}
+/** Pace on a slope. Tobler's hiking function (W. Tobler, "Three presentations on geographical analysis and modeling", NCGIA Technical Report 93-1, 1993; checked against
+ *  GPS tracks in arXiv:2303.16065): speed = 6 km/h * exp(-3.5 * |rise/run + 0.05|). Taken against its own level speed, so level ground is exactly 1, a gentle descent is the
+ *  fastest walking there is, and steep ground is slow both ways. The energy a walker spends agrees: least at one in ten downhill, five times the level cost at two in ten up
+ *  (Minetti et al., J Appl Physiol 93:1039, 2002). Nobody stops dead on a slope that can be climbed: below `minimumPace` it is hands and feet. */
+export const CLIMB_RULES={steepness:3.5,best:-.05,minimumPace:.2,/** uphill, a full load costs this share more for each one in one of slope */loadUphill:2.2,/** wheels, sleds and beasts of burden have to be held back downhill, so little of the gain is theirs */heldBack:.25,fatigueFrom:.15,fatiguePerSecond:.006} as const;
+const LEVEL=Math.exp(CLIMB_RULES.steepness*CLIMB_RULES.best);
+export function climbPace(grade:number){const R=CLIMB_RULES;return grade===0?1:Math.max(R.minimumPace,Math.exp(-R.steepness*Math.abs(grade-R.best))/LEVEL);}
+/** What a load on the back does to that on the way up. */
+export function loadedClimb(grade:number,load:number){return grade>0&&load>0?1/(1+CLIMB_RULES.loadUphill*Math.min(.5,grade)*Math.min(1.5,load)):1;}
 export function climbFatigueRate(grade:number){const R=CLIMB_RULES;return grade>R.fatigueFrom?(grade-R.fatigueFrom)*R.fatiguePerSecond/.35:0;}
 
 export type SiteSurvey={meanSlopeDeg:number;maxStepDeg:number;fall:number;min:number;max:number;samples:number;area:number;extent:number;downhill:{x:number;z:number}};
