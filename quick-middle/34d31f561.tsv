@@ -1,0 +1,89 @@
+typecheck	ok
+era-medieval.test.mjs	ok	# pass 14
+era-classical.test.mjs	ok	# pass 12
+settlements-rival-pressure.test.mjs	FAILED
+governance.test.mjs	FAILED
+methods.test.mjs	FAILED
+age-classical-buildings.test.mjs	ok	# pass 12
+save-compat.test.mjs	FAILED
+age-medieval-buildings.test.mjs	FAILED
+age-medieval-buildings.test.mjs	not ok 10 - a rival builds and works: bellTower, titheBarn, blastForge, armoury
+age-medieval-buildings.test.mjs	  ---
+age-medieval-buildings.test.mjs	  duration_ms: 10959.818175
+age-medieval-buildings.test.mjs	  type: 'test'
+age-medieval-buildings.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/age-medieval-buildings.test.mjs:51:53'
+age-medieval-buildings.test.mjs	  failureType: 'testCodeFailure'
+age-medieval-buildings.test.mjs	  error: 'finished in time'
+age-medieval-buildings.test.mjs	  code: 'ERR_ASSERTION'
+age-medieval-buildings.test.mjs	  name: 'AssertionError'
+age-medieval-buildings.test.mjs	  expected: true
+age-medieval-buildings.test.mjs	  actual: false
+age-medieval-buildings.test.mjs	  operator: '=='
+age-medieval-buildings.test.mjs	  stack: |-
+age-medieval-buildings.test.mjs	    run (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/helpers/age-buildings.mjs:29:252)
+age-medieval-buildings.test.mjs	    rivalBuilds (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/helpers/age-buildings.mjs:49:2)
+age-iron-buildings.test.mjs	ok	# pass 10
+farm-depth.test.mjs	FAILED
+farm-depth.test.mjs	not ok 1 - default games: no state, hooks no-ops, option off, seeded hash bit-identical to a world without the package
+farm-depth.test.mjs	  ---
+farm-depth.test.mjs	  duration_ms: 9869.229591
+farm-depth.test.mjs	  type: 'test'
+farm-depth.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/farm-depth.test.mjs:30:1'
+farm-depth.test.mjs	  failureType: 'testCodeFailure'
+farm-depth.test.mjs	  error: |-
+farm-depth.test.mjs	    Expected values to be strictly equal:
+farm-depth.test.mjs	    + actual - expected
+farm-depth.test.mjs	    
+farm-depth.test.mjs	    + '0f427cbc09aad364869c7b626f6b7422257baf9088e6b542811e28490cfe9e60'
+farm-depth.test.mjs	    - 'd0c25775aefc4491825c0da934daeab6cc31bfa000482a09aa2519b407489a27'
+farm-depth.test.mjs	    
+farm-depth.test.mjs	  code: 'ERR_ASSERTION'
+farm-depth.test.mjs	  name: 'AssertionError'
+trade-needs.test.mjs	FAILED
+trade-needs.test.mjs	not ok 2 - acceptance reserves both sides; carriers physically load, walk, are paid, carry home; receipts for load/pay/deliver; exact conservation with save/reload at every phase
+trade-needs.test.mjs	  ---
+trade-needs.test.mjs	  duration_ms: 1796.228792
+trade-needs.test.mjs	  type: 'test'
+trade-needs.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/trade-needs.test.mjs:42:1'
+trade-needs.test.mjs	  failureType: 'testCodeFailure'
+trade-needs.test.mjs	  error: |-
+trade-needs.test.mjs	    conserved at outbound
+trade-needs.test.mjs	    + actual - expected
+trade-needs.test.mjs	    ... Skipped lines
+trade-needs.test.mjs	    
+trade-needs.test.mjs	      {
+trade-needs.test.mjs	        antlerPick: 0,
+trade-needs.test.mjs	        arcLamp: 0,
+trade-needs.test.mjs	        basket: 0,
+trade-needs.test.mjs	--
+trade-needs.test.mjs	not ok 7 - a carrier killed on the road: its cargo drops as a recoverable parcel, the partner payment is refunded, the offer fails, and the sums still balance
+trade-needs.test.mjs	  ---
+trade-needs.test.mjs	  duration_ms: 582.509159
+trade-needs.test.mjs	  type: 'test'
+trade-needs.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/trade-needs.test.mjs:98:1'
+trade-needs.test.mjs	  failureType: 'testCodeFailure'
+trade-needs.test.mjs	  error: |-
+trade-needs.test.mjs	    stocks + parcels + refunds account for every unit
+trade-needs.test.mjs	    + actual - expected
+trade-needs.test.mjs	    ... Skipped lines
+trade-needs.test.mjs	    
+trade-needs.test.mjs	      {
+trade-needs.test.mjs	        antlerPick: 0,
+trade-needs.test.mjs	        arcLamp: 0,
+trade-needs.test.mjs	        basket: 0,
+trade-needs.test.mjs	--
+trade-needs.test.mjs	not ok 11 - end to end through Game.step: two societies with complementary needs trade on their own review cycle, NPC to NPC, with conservation and receipts
+trade-needs.test.mjs	  ---
+trade-needs.test.mjs	  duration_ms: 1605.345933
+trade-needs.test.mjs	  type: 'test'
+trade-needs.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/trade-needs.test.mjs:140:1'
+trade-needs.test.mjs	  failureType: 'testCodeFailure'
+trade-needs.test.mjs	  error: |-
+trade-needs.test.mjs	    Expected values to be strictly deep-equal:
+trade-needs.test.mjs	    + actual - expected
+trade-needs.test.mjs	    ... Skipped lines
+trade-needs.test.mjs	    
+trade-needs.test.mjs	      {
+trade-needs.test.mjs	        antlerPick: 0,
+trade-needs.test.mjs	        arcLamp: 0,
+trade-needs.test.mjs	        basket: 0,
