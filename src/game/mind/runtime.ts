@@ -332,6 +332,8 @@ export function towerSpot(g:Game,team:number,bareGatesOnly=false,town:TownWall|u
   const len=Math.hypot(plan.cx-gate.x,plan.cz-gate.z)||1,ux=(plan.cx-gate.x)/len,uz=(plan.cz-gate.z)/len;
   for(const [along,side] of [[7,6],[7,-6],[9,8],[9,-8],[11,0],[6,10],[6,-10],[5,13],[5,-13],[13,5],[13,-5]]){
    const x=Math.round((gate.x+ux*along-uz*side)/2)*2,z=Math.round((gate.z+uz*along+ux*side)/2)*2;
+   // a tower must not stand on, or lean against, a section that is still to be built: the line would have to bend round it
+   const d=BUILDINGS.watchtower;if(plan.cells.some(c=>c.k!=='n'&&!g.state.buildings.some(b=>b.team===team&&b.hp>0&&WALL_TYPES.has(b.type)&&cellKey(b.x,b.z)===cellKey(c.x,c.z))&&Math.abs(c.x-x)<d.w/2+RING_CELL/2+.6&&Math.abs(c.z-z)<d.d/2+RING_CELL/2+.6))continue;
    if(g.placementValid('watchtower',x,z,team))return{x,z};
   }
  }
