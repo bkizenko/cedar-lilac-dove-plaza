@@ -5,7 +5,7 @@ import type {Unit} from './types';
 // Optional material headcount belongs to one synchronous labour decision.
 // A picker that does not need a scan leaves it for the caller to collect.
 export type CrewCount={worker:Unit;adults:number;wood:number;stone:number;counted:boolean};
-type Picker=(g:Game,crew?:CrewCount)=>Unit|null;
+type Picker=(g:Game,crew?:CrewCount,team?:number)=>Unit|null;
 let practicePicker:Picker=()=>null;
 export const registerPracticeBuilderPicker=(f:Picker)=>{practicePicker=f;};
-export const practiceBuilder=(g:Game,crew?:CrewCount)=>practicePicker(g,crew);
+export const practiceBuilder=(g:Game,crew?:CrewCount,team=0)=>practicePicker(g,crew,team);

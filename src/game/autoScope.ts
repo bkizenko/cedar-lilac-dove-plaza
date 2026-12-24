@@ -1,4 +1,10 @@
 import type {GameState,Building} from './types';
+import {isRivalTeam} from './factions';
+/** One Auto for every people. The player's acts while the player leaves it on; every other people always runs its own.
+ *  What differs between peoples is their land, ruler, knowledge and difficulty, never which of these rules they have. */
+export const autoOn=(g:{state:GameState},team:number)=>team===0?g.state.autoWorkEnabled===true:isRivalTeam(team)&&!!g.state.tribes[team]?.alive;
+/** The same, in the worlds whose paths and village rules Auto was written for (every new game). */
+export const sharedAuto=(g:{state:GameState},team:number)=>g.state.worldOptions?.flowFieldVersion===1&&autoOn(g,team);
 /** Owned satellite sites are handled by their own village work planner.
  * Keep capital and unassigned/legacy sites in the imperial construction lane. */
 export function capitalWorksites(s:GameState,team:number):Building[]{

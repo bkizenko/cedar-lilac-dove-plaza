@@ -1,4 +1,5 @@
 import {collectedWaterDemand,emergencyWaterHand,SURVIVAL_RULES} from './survivalNeeds';
+import {sharedAuto} from './autoScope';
 import {peacefulFrontierVisitor} from './frontierRaids';
 import {governsItself,warUnderWay} from './warLead';
 import {strategyOf} from './strategy/state';
@@ -39,7 +40,6 @@ import {PRACTICE_BUILDER_RULES,countMaterialWorker} from './autoLabour';
 import {skillsEnabled} from './skillRuntime';
 import {registerPracticeBuilderPicker,type CrewCount} from './practiceBuilderRegistry';
 import type {Unit} from './types';
-import {sharedRoutes} from './entrances';
 import {orderConstruction} from './construction';
 import {pendingSitePreparation} from './sitePreparation';
 import {territoryHall} from './settlements/hearthCap';
@@ -324,14 +324,15 @@ export function tickAutoDefence(g:Game,team=0){
 }
 
 // AUTO6: the practice builder for timber frame (see autoLabour.ts PRACTICE_BUILDER_RULES). The pick is sticky (kept while still eligible) so the practice is not split between two near-equal hands.
-const practiceIds=new WeakMap<Game['state'],number>();
-function pickPracticeBuilder(g:Game,crew?:CrewCount):Unit|null{
- if(g.state.autoWorkEnabled!==true||!sharedRoutes(g)||!methodsOn(g)||!teamTracked(g,0)||methodWorking(g,0,PRACTICE_BUILDER_RULES.method))return null;
+const practiceIds=new WeakMap<Game['state'],Map<number,number>>();
+function pickPracticeBuilder(g:Game,crew?:CrewCount,team=0):Unit|null{
+ if(!sharedAuto(g,team)||!methodsOn(g)||!teamTracked(g,team)||methodWorking(g,team,PRACTICE_BUILDER_RULES.method))return null;
  const d=methodDef(PRACTICE_BUILDER_RULES.method);if(!d)return null;
  let best:Unit|null=null,bm=-1,adults=0,kept:Unit|null=null,keptMastery=0;
- const keep=practiceIds.get(g.state),trained=skillsEnabled(g);
+ let ids=practiceIds.get(g.state);if(!ids)practiceIds.set(g.state,ids=new Map());
+ const keep=ids.get(team),trained=skillsEnabled(g);
  for(const p of g.state.units){
-  if(p.team!==0||p.hp<=0||p.type!=='worker'||p.militia||isDependent(g,p))continue;
+  if(p.team!==team||p.hp<=0||p.type!=='worker'||p.militia||isDependent(g,p))continue;
   // Material crews and trainees have different eligibility. Count ordinary
   // gatherers before applying any of the builder-specific exclusions.
   if(crew)countMaterialWorker(crew,p);
@@ -347,14 +348,14 @@ function pickPracticeBuilder(g:Game,crew?:CrewCount):Unit|null{
  if(crew)crew.counted=true;
  if(adults<PRACTICE_BUILDER_RULES.minAdults||!best||bm>=d.minMastery+.02)return null;
  const pick=kept&&keptMastery>=bm-.03?kept:best;
- practiceIds.set(g.state,pick.id);
+ ids.set(team,pick.id);
  return pick;
 }
 registerPracticeBuilderPicker(pickPracticeBuilder);
 /** AUTO6: route construction to the practice builder. Between reviews the work board hands a new site to whoever stands nearest; a site with nobody on it is given to the practice builder
  * (when free and the larder is safe) through the ordinary build order, so one pair of hands does the building and learns it. Shared-routes worlds, Auto work on. */
 function routeConstruction(g:Game,team:number){
- if(team!==0)return;const u=pickPracticeBuilder(g);if(!u||!availableToPlanner(u))return;
+ const u=pickPracticeBuilder(g,undefined,team);if(!u||!availableToPlanner(u))return;
  if(reserveSeconds(g,team)<PRACTICE_BUILDER_RULES.minReserve)return;
  let best:typeof g.state.buildings[number]|undefined,bd=Infinity;
  for(const b of g.state.buildings){

@@ -119,6 +119,8 @@ import {tickFamineAid} from './famineAid';
 import {tickAutoFarmTools} from './autoFarmTools';
 import {tickHomes} from './homesForAll';
 import {tickAutoWorks} from './autoWorks';
+import {sharedAuto} from './autoScope';
+import {runPeopleAuto} from './autoPeoples';
 import {tickHallPlans} from './hallPlans';
 import {tickAutoTrade} from './autoTrade';
 import {tickBackToWork} from './backToWork';
@@ -2091,7 +2093,7 @@ export class Game {
     u.stride += dt * 8;
     u.facing = Math.atan2(b.x - u.x, b.z - u.z);
     // AUTO6: real construction is building practice (before, only a once-a-day sample counted, so the best builder sat at 11% for 3400 s and timber frame never unlocked)
-    if(u.team===0&&this.state.autoWorkEnabled===true&&this.state.worldOptions?.flowFieldVersion===1)recordPractice(this,u,'building',dt*(practiceBuilder(this)===u?PRACTICE_BUILDER_RULES.learnRate:1));
+    if(sharedAuto(this,u.team))recordPractice(this,u,'building',dt*(practiceBuilder(this,undefined,u.team)===u?PRACTICE_BUILDER_RULES.learnRate:1));
     const need = b.type==='trench'?excavationWorkNeed(this,b):waterWorksLabour(this,b)??(b.bridge?bridgeWorkSeconds(b.bridge):towerBuildWorkSeconds(b,BUILD_TIME[b.type] || 16)*plotArea(b))+(b.site?.extraWork||0)+aisleLabour(b);
     b.build = Math.min(1, b.build + dt * predisposition(u).strength * (u.team>0?rivalMultipliers(this,u.team).econ:1) * nailPace(this,b) / need);
     b.hp = Math.max(b.hp, Math.floor(b.maxHp * (0.14 + 0.86 * b.build)));
@@ -6520,6 +6522,7 @@ export class Game {
     // An interrupted seed trial is picked up again. It used to lie half finished for ever, and that people never farmed.
     const trial=tr.cropTrial;
     if(trial&&reserveSeconds(this,team)>60&&this.state.weather!=='storm'&&!this.state.units.some(u=>u.team===team&&u.hp>0&&u.studyCrop===trial.kind))beginCropTrial(this,trial.kind,team,true);
+    runPeopleAuto(this,team); // the same Auto the player's village runs (autoPeoples.ts)
     // A camp has no hall or fields yet. Use local hands and stock before planning civic expansion.
     if(isStoneCamp(this.state,team)){
       developRivalCamp(this,team);
@@ -6572,7 +6575,7 @@ export class Game {
     const needsStorage=plannedFoodRoom(this,team)<rivalStorageTarget(this,team);
 
     // A shortage changes actual labor before optional investment or travel.
-    if (reserve < 240) {
+    if (reserve < 240 && !sharedAuto(this,team)) { // shared worlds: foodGuard.ts holds and calls the hands, as in the player's village
       for (const u of this.state.units) {
         if (u.team !== team || u.type !== "worker" || u.hp <= 0 || isDependent(this,u) ||
             u.emergency || u.visit || u.scout || u.foundingJourney || u.expedition || u.carry > 0 || rivalFoodConstructionActive(this,u)) continue;
@@ -6612,7 +6615,7 @@ export class Game {
       if (spot) this.placeBuilding(homeType, spot.x, spot.z, team);
     }
 
-    const farms = mindOn(this) ? Infinity : this.state.buildings.filter( // society mind: fields are laid as blocks by mind/runtime.ts reviewMind
+    const farms = mindOn(this) || sharedAuto(this,team) ? Infinity : this.state.buildings.filter( // society mind: fields are laid as blocks by mind/runtime.ts reviewMind
       (b) => b.team === team && b.type === "farm" && b.hp > 0,
     ).length;
     // a bigger store first (developRivalPlots enlarges it); a further one only when homes have outgrown the ones that stand

@@ -5,7 +5,8 @@
 import type {Game} from './sim';
 import type {Unit} from './types';
 import {calendar,isDependent,reserveSeconds,foodDemand} from './settlement';
-import {sharedRoutes} from './entrances';
+import {sharedAuto} from './autoScope';
+import {rivalMaterialReserves,type RivalMaterialTargets} from './rivalDevelopment';
 import {practiceBuilder,type CrewCount} from './practiceBuilderRegistry';
 
 export const AUTO_LABOUR_RULES={woodBase:40,woodPerPerson:4,/** extra logs per head from autumn: winter heating draws on the same stock */coldSeasonPerPerson:4,stoneBase:30,stonePerPerson:1.5,
@@ -16,16 +17,16 @@ const R=AUTO_LABOUR_RULES;
  * hand on food and the wood crew bonus switched itself off for the same reason (seed 178642132: 15 of 15 on food for 1500 s, food 456, wood 0.5, ready reserve 44 s, no hut, no growth). True when
  * the logs are nearly out, the village holds at least `stockSeconds` of food in all (raw included) and the ready reserve is the thin part. Auto work, shared-routes worlds. Pure read. */
 export const FUEL_STARVED_RULES={woodShare:.25,stockSeconds:400,crewShare:.25} as const;
-export function fuelStarved(g:Game):boolean{
- if(g.state.autoWorkEnabled!==true||!sharedRoutes(g))return false;const t=g.tribe(0);if(!t)return false;
- return fuelShortfall(g,t.wood||0,t.food||0,labourFloors(g).wood,reserveSeconds(g,0));
+export function fuelStarved(g:Game,team=0):boolean{
+ if(!sharedAuto(g,team))return false;const t=g.tribe(team);if(!t)return false;
+ return fuelShortfall(g,t.wood||0,t.food||0,labourFloors(g,g.popNow(team),team).wood,reserveSeconds(g,team),team);
 }
-function enoughStockForFuelCrew(g:Game,food:number){
- return food>0&&food/Math.max(.055,foodDemand(g,0))>=FUEL_STARVED_RULES.stockSeconds;
+function enoughStockForFuelCrew(g:Game,food:number,team:number){
+ return food>0&&food/Math.max(.055,foodDemand(g,team))>=FUEL_STARVED_RULES.stockSeconds;
 }
-function fuelShortfall(g:Game,wood:number,food:number,floor:number,reserve:number){
+function fuelShortfall(g:Game,wood:number,food:number,floor:number,reserve:number,team:number){
  return wood<floor*FUEL_STARVED_RULES.woodShare&&reserve<R.minReserve&&
-  enoughStockForFuelCrew(g,food);
+  enoughStockForFuelCrew(g,food,team);
 }
 export type LabourBoost={wood:number;stone:number;build:number};
 /** AUTO6 (BT9-7 follow-up): timber frame (build.lookout) needs one person at 15% building mastery. Construction was spread over whoever stood nearest, so the best builder sat at 11.6% at t3400
@@ -55,29 +56,30 @@ function plannedMaterials(g:Game,team:number){
  return {needs,waits};
 }
 export function siteNeeds(g:Game,team=0){return plannedMaterials(g,team).needs;}
-function stockFloors(g:Game,pop:number,needs:ReturnType<typeof siteNeeds>){
+/** What the ruler of another people is laying in (the next age, a trade, a plan) is a working need of its village like any other: its floors never fall below it. */
+function stockFloors(g:Game,pop:number,needs:ReturnType<typeof siteNeeds>,wanted?:Pick<RivalMaterialTargets,'wood'|'stone'>){
  const logs=R.woodPerPerson+(calendar(g).phase>=2?R.coldSeasonPerPerson:0);
  return {
-  wood:Math.max(R.woodBase+logs*pop,needs.wood?needs.wood+SITE_LABOUR_RULES.slack:0),
-  stone:Math.max(R.stoneBase+R.stonePerPerson*pop,needs.stone?needs.stone+SITE_LABOUR_RULES.slack:0),
+  wood:Math.max(R.woodBase+logs*pop,needs.wood?needs.wood+SITE_LABOUR_RULES.slack:0,wanted?.wood??0),
+  stone:Math.max(R.stoneBase+R.stonePerPerson*pop,needs.stone?needs.stone+SITE_LABOUR_RULES.slack:0,wanted?.stone??0),
  };
 }
-export const labourFloors=(g:Game,pop=g.popNow(0))=>stockFloors(g,pop,siteNeeds(g));
+export const labourFloors=(g:Game,pop=g.popNow(0),team=0)=>stockFloors(g,pop,siteNeeds(g,team),team===0?undefined:rivalMaterialReserves(g,team));
 /** One decision only. Re-read live plans, stocks and crews for the next
  * person, even when both assignments occur at exactly the same game time. */
-export function labourPriorities(g:Game,u:Unit,readReserve?:()=>number,needStoneStatus=true){
- if(u.team!==0||g.state.autoWorkEnabled!==true||!sharedRoutes(g))return null;
- const t=g.tribe(0);if(!t)return null;
- const reserve=u.jobLock?0:readReserve?readReserve():reserveSeconds(g,0);
+export function labourPriorities(g:Game,u:Unit,readReserve?:()=>number,needStoneStatus=true,wanted?:RivalMaterialTargets){
+ const team=u.team;if(!sharedAuto(g,team))return null;
+ const t=g.tribe(team);if(!t)return null;
+ const reserve=u.jobLock?0:readReserve?readReserve():reserveSeconds(g,team);
  // An urgent worker ignores the stone target. Below both crew thresholds
  // only a raw-food backlog can still activate a crew or practice builder.
  if(!needStoneStatus&&reserve<Math.min(SITE_LABOUR_RULES.minReserve,R.minReserve)&&
-    !enoughStockForFuelCrew(g,t.food||0))return null;
- const {needs,waits}=plannedMaterials(g,0);
- const floors=stockFloors(g,g.popNow(0),needs);
+    !enoughStockForFuelCrew(g,t.food||0,team))return null;
+ const {needs,waits}=plannedMaterials(g,team);
+ const floors=stockFloors(g,g.popNow(team),needs,team===0?undefined:wanted??rivalMaterialReserves(g,team));
  const short=(t.stone||0)<floors.stone;
  const boost=u.jobLock?null:crewBoosts(g,u,reserve,waits,floors.wood,short);
- return {short,boost};
+ return {short,boost,floors};
 }
 export function labourBoosts(g:Game,u:Unit):LabourBoost|null{
  return u.jobLock?null:labourPriorities(g,u)?.boost??null;
@@ -90,17 +92,17 @@ export function countMaterialWorker(crew:CrewCount,p:Unit){
  if(p.job==='wood')crew.wood++;else if(p.job==='stone')crew.stone++;
 }
 function crewBoosts(g:Game,u:Unit,reserve:number,waits:{wood:boolean;stone:boolean},woodFloor:number,short:boolean):LabourBoost|null{
- const t=g.tribe(0),woodStock=t.wood||0;
- const starved=fuelShortfall(g,woodStock,t.food||0,woodFloor,reserve);
+ const team=u.team,t=g.tribe(team),woodStock=t.wood||0;
+ const starved=fuelShortfall(g,woodStock,t.food||0,woodFloor,reserve,team);
  if(reserve<(waits.wood||waits.stone?SITE_LABOUR_RULES.minReserve:R.minReserve)&&!starved)return null;
  const wantWood=woodStock<woodFloor&&(reserve>=R.minReserve||waits.wood||starved);
  const wantStone=short&&(reserve>=R.minReserve||waits.stone);
  const crew=wantWood||wantStone?{worker:u,adults:0,wood:0,stone:0,counted:false}:undefined;
- const build=practiceBuilder(g,crew)===u?PRACTICE_BUILDER_RULES.boost:0;
+ const build=practiceBuilder(g,crew,team)===u?PRACTICE_BUILDER_RULES.boost:0;
  if(!crew)return build?{wood:0,stone:0,build}:null;
  // Once the lookout is learned there is no practice selection scan.
  if(!crew.counted)for(const p of g.state.units){
-  if(p.team!==0||p.hp<=0||p.type!=='worker'||p.militia||isDependent(g,p))continue;
+  if(p.team!==team||p.hp<=0||p.type!=='worker'||p.militia||isDependent(g,p))continue;
   countMaterialWorker(crew,p);
  }
  const {adults,wood,stone}=crew;
@@ -108,4 +110,4 @@ function crewBoosts(g:Game,u:Unit,reserve:number,waits:{wood:boolean;stone:boole
  return {wood:wantWood&&wood<woodCap?R.boost:0,stone:wantStone&&stone<stoneCap?R.boost:0,build};
 }
 /** Auto work on a shared-routes world with the stone stock under its floor: the trigger for an anchor miner and a quarry plan when no outcrop is worked. */
-export const stoneShort=(g:Game)=>g.state.autoWorkEnabled===true&&sharedRoutes(g)&&(g.tribe(0)?.stone||0)<labourFloors(g).stone;
+export const stoneShort=(g:Game,team=0)=>sharedAuto(g,team)&&(g.tribe(team)?.stone||0)<labourFloors(g,g.popNow(team),team).stone;
