@@ -1,6 +1,7 @@
 import{improvedHomeGeo}from'./improvedHome';
 import{classicalBuildingGeos}from'./classicalBuildings';
 import{registerGroundContacts}from'./groundContacts';
+import {AGE_TYPES,buildingLook,type AgeBldType} from '../game/ages/table';
 import {civilianBuildingGeos} from './civilianBuildings';
 import {makeBuildingSurfaces,bindBuildingSurface,buildingSurfaceUV} from './buildingSurfaces';
 import {fortifiedShelterGeo} from './fortifiedShelter';
@@ -268,7 +269,7 @@ export function buildingGeos(): Record<BldType, BldGeo> {
     cone(1.4, 1.6, 0, 5.2, 0, 8),
   ];
 
-  const result:Record<BldType,BldGeo> = {
+  const result:Record<Exclude<BldType,AgeBldType>,BldGeo>&Partial<Record<AgeBldType,BldGeo>> = {
     ...productionWorkplaceGeos(),
     palisade: {timber:merge(Array.from({length:16},(_,i)=>cyl(.2,.26,2.8,(i%4-1.5)*1.1,0,(Math.floor(i/4)-1.5)*1.1,5))),roof:merge([box(.1,.1,.1,0,0,0)])},
     gate: timberGateKit(),
@@ -364,7 +365,8 @@ export function buildingGeos(): Record<BldType, BldGeo> {
   const civilian={...civilianBuildingGeos(),...classicalBuildingGeos()};for(const [role,kit]of Object.entries(civilian)){const old=result[role as keyof typeof civilian];for(const g of[old.timber,old.roof,old.extra])g?.dispose();result[role as keyof typeof civilian]=kit;}
   for(const[type,kit]of Object.entries(result))registerGroundContacts(type as BldType,[kit.timber,kit.extra],kit.entry);
   for(const[type,kit]of Object.entries(result))if(!['farm','pen','trench','moat'].includes(type))for(const g of[kit.timber,kit.roof,kit.extra])if(g)buildingSurfaceUV(g);
-  return result;
+  for(const t of AGE_TYPES)result[t]=result[buildingLook(t) as Exclude<BldType,AgeBldType>]; // later ages borrow the shape of a building of their kind
+  return result as Record<BldType,BldGeo>;
 }
 
 export function unitGeo(type: UnitType): THREE.BufferGeometry {

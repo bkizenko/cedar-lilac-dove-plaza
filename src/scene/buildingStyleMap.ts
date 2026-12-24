@@ -6,6 +6,7 @@
  * Geometry is shared per variant (family x era bucket x material x climate x
  * variant index) so instancing stays possible: a village of 60 houses draws a
  * handful of distinct cottages, not 60 unique meshes. */
+import {AGE_TYPES,buildingLook} from '../game/ages/table';
 import {campShelter} from './campShelter';
 import {BUILDINGS} from '../game/constants';
 import {withWealthTiers} from './wealthTiers';
@@ -60,7 +61,7 @@ export const VARIANTS_PER_FAMILY:Record<FamilyId,number>={roundhouse:4,cottage:5
  * cornerstone, threshing floor, stone wall, trench, moat); an unknown future
  * type still returns null and keeps the classic renderer. */
 export function familyForType(type:string,era:number,climate:Climate,waterSide?:string):Mapping|null{
- switch(type){
+ switch(buildingLook(type)){
   case 'hut':return era<=1?{family:'roundhouse'}:{family:'cottage',scale:'small'};
   case 'house':return climate==='cold'||climate==='wet'?(era<=2?{family:'longhouse'}:{family:'cottage',scale:'large'}):{family:'cottage',scale:'large'};
   case 'townhall':return {family:'longhouse',scale:'large'};
@@ -107,7 +108,7 @@ export function familyForType(type:string,era:number,climate:Climate,waterSide?:
   default:return null;
  }
 }
-export const CARVED_TYPES=['hut','house','townhall','barracks','warehouse','grindingStone','workshop','forge','kiln','potter','fibreWorkshop','tailor','tanner','butcher','dryrack','lumber','smokehouse','oven','palisade','gate','watchtower','temple','market','hearth','farm','pen','dock','bridge','keep','stables','university','quarry','cairn','grove','cornerstone','threshingFloor','snare','vineyard','press','stonewall','trench','moat','well','cistern','greatCistern','watermill','windmill','aqueduct','canal'] as const;
+export const CARVED_TYPES=['hut','house','townhall','barracks','warehouse','grindingStone','workshop','forge','kiln','potter','fibreWorkshop','tailor','tanner','butcher','dryrack','lumber','smokehouse','oven','palisade','gate','watchtower','temple','market','hearth','farm','pen','dock','bridge','keep','stables','university','quarry','cairn','grove','cornerstone','threshingFloor','snare','vineyard','press','stonewall','trench','moat','well','cistern','greatCistern','watermill','windmill','aqueduct','canal',...AGE_TYPES] as const;
 
 export function climateFor(habitat:Habitat='plains'):Climate{
  return habitat==='hills'||habitat==='tundra'?'cold':habitat==='forest'||habitat==='wetland'?'wet':habitat==='desert'?'arid':'temperate';
@@ -144,7 +145,8 @@ export type CarvedVariantKey={warehouseBays?:{w:number;d:number;nx:number;nz:num
  /** Skin repaint of the Village family's materials. */tint?:ReturnType<typeof villageRetint>;
  /** ERA-TRUE LOOK: what the society has earned, and its village mark for undyed banner bands. */earned?:PaletteAllowance;mark?:number};
 /** Resolve a building to its shared variant key and generation context. */
-export function carvedVariantFor(input0:CarvedBuildingInput):CarvedVariantKey|null{
+export function carvedVariantFor(asked:CarvedBuildingInput):CarvedVariantKey|null{
+ const look=buildingLook(asked.type),input0=look===asked.type?asked:{...asked,type:look}; // later ages borrow a whole drawing, seeds and all
  // A large storage compound has one architectural design and one LOD rank,
  // not nine unrelated buildings which may each disappear at a different time.
  // Individual doors and roofs keep their real bay size and the aisles remain.

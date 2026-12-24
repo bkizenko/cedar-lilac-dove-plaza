@@ -55,6 +55,8 @@ import {age6Issue} from './ladder/age6';
 import {ladderBSiteIssue} from './ladder/ladderB';
 import {expandedGrainWorkplace,plotArea} from './plots';
 import {storeArea as storeFloorArea} from './storeRoom';
+import {ageBuildingDef} from './ages/table';
+import {isAgeRecipe} from './ages/recipes';
 import type {Game} from './sim';
 import type {Unit,Building,GameState,BldType,FoodKind} from './types';
 import {isDependent,reserveSeconds} from './settlement';
@@ -204,7 +206,7 @@ export function unloadIdleCarriers(g:Game){let sent=0;for(const u of g.state.uni
 
 /** Paid production batches a finished workplace can hold at once. The crafting shelter keeps its three shared benches (work-tool recipes run here). */
 export function productionSlots(b:Pick<Building,'type'|'w'|'d'>&{tier?:string}){
- const base=b.type==='workshop'?3:['threshingFloor','fibreWorkshop','tailor','potter','kiln','dryrack','oven','smokehouse','ironworks','brickworks','colliery','machineShop'].includes(b.type)?2:['hearth','butcher','tanner','grindingStone','watermill','windmill','forge','quarry','pen'].includes(b.type)?1:0; // a pen holds one nitre-bed batch (ladder B)
+ const base=b.type==='workshop'?3:['threshingFloor','fibreWorkshop','tailor','potter','kiln','dryrack','oven','smokehouse','ironworks','brickworks','colliery','machineShop'].includes(b.type)?2:['hearth','butcher','tanner','grindingStone','watermill','windmill','forge','quarry','pen'].includes(b.type)?1:ageBuildingDef(b.type)?.slots??0; // a pen holds one nitre-bed batch (ladder B)
  return compactGrainWorkplace(b.type)?base+plotArea(b)-1:base>0?base+tierSlots(b):base;
 }
 export function cerealReservedMaterials(g:Game,team:number,exceptProject?:number){if(!g.state.cerealProcessing)return 0;let total=0;for(const p of g.state.production?.projects||[]){if(p.team!==team||p.id===exceptProject||!live(p)||!isCerealRecipe(p.recipe))continue;const r=PRODUCTION_RECIPES[p.recipe],phase=p.phase==='paused'?p.resumePhase:p.phase,parked=['stored','collecting'].includes(phase)?paidInputStorageUnits(p):0;total+=Math.max(0,packedItemStorageUnits(r.outputs)-parked);}return total;}
@@ -297,9 +299,9 @@ export function grainBatchIssue(g:Game,team:number,recipe:ProductionRecipe,workp
 }
 export function productionIssue(g:Game,recipe:ProductionRecipe,workplace:number,unitId?:number,deliveredHere=false,methodRecordWork?:MethodRecordWork){
  const r=PRODUCTION_RECIPES[recipe];if(!Object.hasOwn(PRODUCTION_RECIPES,recipe))return 'Unknown physical recipe';const b=g.state.buildings.find(b=>b.id===workplace&&g.finished(b));if(!b||!matchesWorkplace(b.type,r.workplace))return `Finish a ${BUILDINGS[r.workplace].name.toLowerCase()} for this recipe`;
- if(!productionEnabled(g,b.team)&&!r.grain&&r.foodKind!=='bread'&&!r.preservation&&!r.inputs.clay&&!r.inputs.dryWare&&!r.inputs.plantFibre&&recipe!=='sewHideClothes'&&!isWorkToolRecipe(recipe)&&!r.inputs.yarn&&!r.inputs.cloth&&!r.inputs.rawWool&&!r.inputs.cleanWool&&!r.inputs.woolYarn&&!r.inputs.woolCloth&&!r.inputs.felt&&!r.inputs.copperOre&&!r.inputs.ironOre&&!r.inputs.ironBloom&&!r.inputs.ironMetal&&!isBronzeRecipe(recipe)&&!isMasonryRecipe(recipe)&&!isCerealRecipe(recipe)&&!isLadderRecipe(recipe))return 'Finish a hearth before starting the food and hide processing chain';
+ if(!productionEnabled(g,b.team)&&!r.grain&&r.foodKind!=='bread'&&!r.preservation&&!r.inputs.clay&&!r.inputs.dryWare&&!r.inputs.plantFibre&&recipe!=='sewHideClothes'&&!isWorkToolRecipe(recipe)&&!r.inputs.yarn&&!r.inputs.cloth&&!r.inputs.rawWool&&!r.inputs.cleanWool&&!r.inputs.woolYarn&&!r.inputs.woolCloth&&!r.inputs.felt&&!r.inputs.copperOre&&!r.inputs.ironOre&&!r.inputs.ironBloom&&!r.inputs.ironMetal&&!isBronzeRecipe(recipe)&&!isMasonryRecipe(recipe)&&!isCerealRecipe(recipe)&&!isLadderRecipe(recipe)&&!isAgeRecipe(recipe))return 'Finish a hearth before starting the food and hide processing chain';
  if(recipe==='forgeIronSwords'&&g.tribe(b.team).age<2)return 'Requires Iron Age';
- if((recipe==='smeltIron'||recipe==='consolidateIron')&&!ironOreEnabled(g,b.team))return 'Adopt iron ore processing in Knowledge first; existing iron stays usable';
+ if((recipe==='smeltIron'||recipe==='consolidateIron'||recipe==='smeltBlooms'||recipe==='forgeBlooms')&&!ironOreEnabled(g,b.team))return 'Adopt iron ore processing in Knowledge first; existing iron stays usable';
  {const lateIssue=lateRecipeIssue(g,b.team,recipe);if(lateIssue)return lateIssue;}
  if(recipe==='smeltCopper'&&!copperOreEnabled(g,b.team))return 'Adopt ore smelting in Knowledge first; existing copper stays usable';
  if(isBronzeRecipe(recipe)){const age=bronzeAgeIssue(g,b.team,recipe);if(age)return age;}

@@ -1,0 +1,153 @@
+/** What the later ages' buildings do, and how every people on its own (Auto and rivals alike) decides to build and work them.
+ *  Build: only for a need that is there now, one at a time, with the goods in hand and enough left over, food first.
+ *  Work: a batch is begun when its goods lie in store and its product is short; a service when the last one has run out. */
+import type {Game} from '../sim';
+import type {Building,GameState,Unit} from '../types';
+import {registerProductionPracticeHook,registerStateSanitizer,registerStorageLossModifier,registerTickHook} from '../extensions';
+import {beginProduction,productionIssue,type ProductionRecipe} from '../production';
+import {buildingCost} from '../construction';
+import {buildingEraIssue} from '../methodGates';
+import {isDependent,reserveSeconds} from '../settlement';
+import {hasTaskCommitment} from '../workCommitments';
+import {yearScaleOf} from '../calendarPacing';
+import {foodInventory} from '../pantry';
+import {ageCostFor} from '../ladder/ladderE';
+import {societyMaySpend} from '../societyRuntime';
+import {autoMayStartBuilding,wallSite} from '../autoScope';
+import {ironOreEnabled} from '../ironMetallurgy';
+import {CHARCOAL_RULES} from '../charcoal';
+import {AGE_BUILDINGS,AGE_RULES as R,AGE_SERVICES,AGE_TYPES,isAgeBuilding,isAgeService,type AgeBldType,type AgeServiceId} from './table';
+import type {AgeRecipe} from './recipes';
+
+/* ---------------- services ---------------- */
+const serving=(g:Game,b:Building)=>b.hp>0&&(b.service?.until??0)>g.state.time&&g.finished(b);
+/** Every working building of this service's kind that a people keeps going now. */
+export const serviceSites=(g:Game,team:number,id:AgeServiceId)=>g.state.buildings.filter(b=>b.team===team&&b.type===AGE_SERVICES[id].type&&serving(g,b));
+export const serviceOn=(g:Game,team:number,id:AgeServiceId)=>g.state.buildings.some(b=>b.team===team&&b.type===AGE_SERVICES[id].type&&serving(g,b));
+/** For the card: what the building is giving, and for how long yet. */
+export function serviceLine(g:Game,b:Building):string|null{
+ const id=(Object.keys(AGE_SERVICES) as AgeServiceId[]).find(k=>AGE_SERVICES[k].type===b.type);if(!id)return null;
+ const left=Math.ceil((b.service?.until??0)-g.state.time);
+ return left>0?`Working: ${AGE_SERVICES[id].gives} · ${left}s left`:`Idle. When worked: ${AGE_SERVICES[id].gives}`;
+}
+registerProductionPracticeHook('ages:service',(g,ev)=>{
+ if(!isAgeService(ev.recipe))return;const b=g.state.buildings.find(b=>b.id===ev.project.workplace&&b.team===ev.team);if(!b)return;
+ b.service={until:Math.max(b.service?.until??0,g.state.time)+AGE_SERVICES[ev.recipe].seconds*yearScaleOf(g.state)};
+});
+registerStateSanitizer('ages:service',(s:GameState)=>{for(const b of s.buildings??[]){const v=b.service as {until?:unknown}|undefined;if(v===undefined)continue;
+ if(!v||typeof v!=='object'||typeof v.until!=='number'||!Number.isFinite(v.until)||!isAgeBuilding(b.type))delete b.service;else b.service={until:Math.min(v.until,(s.time||0)+20000)};}});
+
+/* ---------------- effects read by the rest of the game ---------------- */
+const items=(g:Game,team:number)=>(g.tribe(team)?.items??{}) as Record<string,number>;
+/** Builders with nails to hand work faster. Whole kegs only: a site is begun with the nails it will use. */
+export const nailPace=(g:Game,b:Building)=>(items(g,b.team).nails??0)>=R.nailsPerBuilding&&usesNails(g,b)?R.nailPace:1;
+const usesNails=(g:Game,b:Building)=>(buildingCost(b.type,g,b.team).wood||0)>=8;
+/** The finished building keeps its nails. */
+export function spendNails(g:Game,b:Building){const s=g.tribe(b.team)?.items;if(s&&(s.nails??0)>=R.nailsPerBuilding&&usesNails(g,b))s.nails=(s.nails??0)-R.nailsPerBuilding;}
+const pace=new WeakMap<Game,{at:number;on:Map<number,boolean>}>();
+/** Iron tyres and runners roll easier under a load. */
+export function cartPace(g:Game,u:Pick<Unit,'team'|'haulage'|'carry'>):number{
+ if(u.haulage!=='cart'&&u.haulage!=='sled'||!(u.carry>0))return 1;
+ let c=pace.get(g);if(!c||c.at!==g.state.time)pace.set(g,c={at:g.state.time,on:new Map()});
+ let on=c.on.get(u.team);if(on===undefined)c.on.set(u.team,on=serviceOn(g,u.team,'shoeCarts'));return on?R.cartPace:1;
+}
+const DRY=new Set(['grain','pulses']);
+registerStorageLossModifier('ages:granary',(g,team,kind)=>{
+ if(!DRY.has(kind))return 1;const n=serviceSites(g,team,'turnGrain').length;if(!n)return 1;
+ const lots=g.tribe(team).foodLots,dry=(lots?.grain??0)+(lots?.pulses??0),kept=Math.min(1,n*R.granaryRoom*yearScaleOf(g.state)/Math.max(1,dry));
+ return 1-(1-R.granaryLoss)*kept;
+});
+/** Points of unrest a people is spared by what its public buildings do. */
+export function agePeace(g:Game,team:number):{calm:number;why:string[]}{
+ const why:string[]=[];let calm=0;if(serviceOn(g,team,'holdMoot')){calm+=R.mootCalm;why.push('Quarrels are settled at the moot');}
+ return{calm,why};
+}
+
+/* ---------------- need ---------------- */
+type Need=(c:Look)=>boolean;
+type Look={g:Game;team:number;pop:number;it:Record<string,number>;lots:ReturnType<typeof foodInventory>;iron:number;has:(t:string)=>number;done:(t:string)=>boolean};
+const look=(g:Game,team:number):Look=>{const own=g.state.buildings.filter(b=>b.team===team&&b.hp>0),t=g.tribe(team);
+ return{g,team,pop:g.popNow(team),it:items(g,team),lots:foodInventory(t),iron:t.iron||0,has:x=>own.filter(b=>b.type===x).length,done:x=>own.some(b=>b.type===x&&g.finished(b))};};
+const haulers=(c:Look)=>c.g.state.units.filter(u=>u.team===c.team&&u.hp>0&&(u.haulage==='cart'||u.haulage==='sled')).length;
+/** Is the building worth having, going by what lies in the stores and who lives here? */
+export const AGE_NEEDS:Record<AgeBldType,Need>={
+ bloomery:c=>c.done('forge')&&ironOreEnabled(c.g,c.team)&&(c.it.ironOre??0)>=16,
+ smithy:c=>c.iron>=12&&c.pop>=10,
+ saltworks:c=>c.lots.fish+(c.it.rawMeat??0)>=24,
+ wheelwright:c=>haulers(c)>=3&&c.iron>=4,
+ raisedGranary:c=>c.lots.grain+c.lots.pulses>=200&&c.done('warehouse'),
+ mootHall:c=>c.pop>=18,
+ weavingHall:c=>c.pop>=14&&(c.it.yarn??0)+(c.it.woolYarn??0)>=12,
+ dyeHouse:c=>c.g.state.ladderC===1&&(c.it.cloth??0)>=6&&((c.it.woad??0)>=8||c.lots.berries>=30),
+};
+/** One of each, and another for every eighty people more. */
+const allowed=(pop:number)=>1+Math.floor(pop/80);
+export const AGE_PLAN=Object.freeze({buildEvery:20,workEvery:8,reserve:600,workReserve:240,woodLeft:60,adultsPerHand:8,minPop:10});
+/** Lay out the next building of the later ages that this people needs and can pay for. */
+export function planAgeBuilding(g:Game,team:number):AgeBldType|null{
+ const t=g.tribe(team);if(!t?.alive||t.age<2||g.state.ended||reserveSeconds(g,team)<AGE_PLAN.reserve)return null;
+ const own=g.state.buildings.filter(b=>b.team===team&&b.hp>0);if(!own.some(b=>b.type==='townhall'&&g.finished(b)))return null;
+ if(own.some(b=>!g.finished(b)&&!wallSite(b)&&b.type!=='farm'&&!b.planPaused))return null;
+ if(team===0&&!autoMayStartBuilding(g,0))return null;
+ const c=look(g,team);if(c.pop<AGE_PLAN.minPop)return null;
+ const next=team===0?undefined:ageCostFor(g,t.age+1),home=g.campOf(team);
+ for(const type of AGE_TYPES){
+  if(c.has(type)>=allowed(c.pop)||buildingEraIssue(g,type,team)||!AGE_NEEDS[type](c))continue;
+  const cost=buildingCost(type,g,team);
+  if(!g.canAfford(team,cost)||(t.wood||0)-(cost.wood||0)<AGE_PLAN.woodLeft||!societyMaySpend(g,team,type))continue;
+  // a rival saving for its next age spends no more than half of what it has put by
+  if(next&&(['wood','stone'] as const).some(k=>(t[k]||0)-(cost[k]||0)<(next[k]||0)*.5))continue;
+  const p=g.findOpenSpot(home.x,home.z,type,team);if(!p||!g.placeBuilding(type,p.x,p.z,team))continue;
+  if(team===0)g.banner(`Auto work laid out a ${AGE_BUILDINGS[type].name.toLowerCase()}`,4);
+  return type;
+ }
+ return null;
+}
+
+/* ---------------- work ---------------- */
+type Batch={recipe:AgeRecipe;want:Need};
+const bare=(c:Look,...tools:string[])=>tools.reduce((n,k)=>n+(c.it[k]??0),0);
+/** Per building, the batches it may start, the most useful first. */
+export const AGE_WORK:Record<AgeBldType,Batch[]>={
+ bloomery:[{recipe:'forgeBlooms',want:c=>c.iron<60+c.pop*2},{recipe:'smeltBlooms',want:c=>(c.it.ironBloom??0)<24&&c.iron<60+c.pop*2}],
+ smithy:[{recipe:'forgeNails',want:c=>(c.it.nails??0)<R.nailsPerBuilding*2},{recipe:'forgeAxes',want:c=>bare(c,'ironAxe')<2&&c.iron>=8},{recipe:'forgePicks',want:c=>bare(c,'ironPick')<2&&c.iron>=8}],
+ saltworks:[{recipe:'saltFish',want:()=>true},{recipe:'saltMeat',want:()=>true},{recipe:'boilBrinePans',want:c=>(c.it.saltLoaf??0)<16},{recipe:'boilSaltPans',want:c=>(c.it.saltLoaf??0)<6&&(c.g.tribe(c.team).wood||0)>=AGE_PLAN.woodLeft}],
+ wheelwright:[{recipe:'shoeCarts',want:c=>haulers(c)>0}],
+ raisedGranary:[{recipe:'turnGrain',want:c=>c.lots.grain+c.lots.pulses>=40}],
+ mootHall:[{recipe:'holdMoot',want:()=>true}],
+ weavingHall:[{recipe:'loomWool',want:c=>(c.it.woolCloth??0)<12+c.pop/4},{recipe:'loomCloth',want:c=>(c.it.cloth??0)<12+c.pop/4}],
+ dyeHouse:[{recipe:'dyeWoadCloth',want:c=>(c.it.blueCloth??0)<12},{recipe:'dyeBerryCloth',want:c=>(c.it.blueCloth??0)<12&&c.lots.berries>=20}],
+};
+const live=(g:Game,team:number)=>(g.state.production?.projects??[]).filter(p=>p.team===team&&p.phase!=='complete'&&p.phase!=='lost');
+const spare=(g:Game,u:Unit,team:number)=>u.team===team&&u.hp>u.maxHp*.5&&u.type==='worker'&&!u.militia&&!u.prisoner&&!u.jobLock&&!u.carry&&(u.order==='idle'||u.order==='gather')&&!isDependent(g,u)&&!hasTaskCommitment(u);
+/** Whoever stands ready at the stores, else the nearest free hands by name. */
+function start(g:Game,recipe:ProductionRecipe,b:Building):boolean{
+ const issue=productionIssue(g,recipe,b.id);if(!issue)return beginProduction(g,recipe,b.id);
+ if(!/adult/.test(issue))return false; // goods, fuel or room are missing: no use asking around
+ for(const u of g.state.units.filter(u=>spare(g,u,b.team)).sort((a,c)=>Number(a.order==='gather')-Number(c.order==='gather')||Math.hypot(a.x-b.x,a.z-b.z)-Math.hypot(c.x-b.x,c.z-b.z)).slice(0,6))
+  if(!productionIssue(g,recipe,b.id,u.id)&&beginProduction(g,recipe,b.id,u.id))return true;
+ return false;
+}
+/** Begin one batch, if any is wanted, its goods are in store and a hand can be spared. */
+export function workAgeBuildings(g:Game,team:number):ProductionRecipe|null{
+ const t=g.tribe(team);if(!t?.alive||t.age<2||g.state.ended||reserveSeconds(g,team)<AGE_PLAN.workReserve)return null;
+ const sites=g.state.buildings.filter(b=>b.team===team&&isAgeBuilding(b.type)&&b.hp>0&&g.finished(b));if(!sites.length)return null;
+ const c=look(g,team),jobs=live(g,team);
+ if(jobs.filter(p=>sites.some(b=>b.id===p.workplace)).length>=Math.max(1,Math.floor(c.pop/AGE_PLAN.adultsPerHand)))return null;
+ for(const b of sites)for(const {recipe,want} of AGE_WORK[b.type as AgeBldType]){
+  if(isAgeService(recipe)&&((b.service?.until??0)>g.state.time+20||jobs.some(p=>p.workplace===b.id)))continue;
+  if(jobs.some(p=>p.workplace===b.id&&p.recipe===recipe)||!want(c))continue;
+  if(start(g,recipe,b))return recipe;
+ }
+ // a bloomery with ore and no fuel: burn a clamp of charcoal first
+ if(sites.some(b=>b.type==='bloomery')&&(c.it.ironOre??0)+(c.it.ironBloom??0)>=12&&(c.it.charcoal??0)<9&&(t.wood||0)>=CHARCOAL_RULES.woodLogs+AGE_PLAN.woodLeft&&!jobs.some(p=>p.recipe==='makeCharcoal'))
+  for(const h of g.state.buildings)if(h.team===team&&h.type==='hearth'&&h.hp>0&&g.finished(h)&&start(g,'makeCharcoal',h))return 'makeCharcoal';
+ return null;
+}
+const clocks=new WeakMap<GameState,{build:number;work:number}>();
+registerTickHook('ages:buildings',g=>{
+ const s=g.state;let c=clocks.get(s);if(!c)clocks.set(s,c={build:0,work:0});if(s.time<c.work)return;
+ const build=s.time>=c.build;c.work=s.time+AGE_PLAN.workEvery;if(build)c.build=s.time+AGE_PLAN.buildEvery;
+ for(const t of s.tribes){if(!t.alive||t.id===3||t.age<2||t.id===0&&s.autoWorkEnabled!==true)continue;
+  g.quietly(()=>{workAgeBuildings(g,t.id);if(build)planAgeBuilding(g,t.id);});}
+});

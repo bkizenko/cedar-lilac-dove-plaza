@@ -7,6 +7,7 @@ import {seasonSecondsOf} from '../calendarPacing';
 import {BUILDINGS} from '../constants';
 import {freshWaterNearby} from '../waterNearby';
 import {onGuardDuty} from '../guardDuty';
+import {agePeace} from '../ages/runtime';
 
 const limit01=(n:number)=>Math.max(0,Math.min(1,n));
 type Rank='Hamlet'|'Village'|'Town'|'City';
@@ -68,9 +69,10 @@ export function civicPressure(g:Game,team:number){
  const desperation=hungerShare*scarcity;
  const guards=people.filter(u=>u.militia&&u.hp>u.maxHp*.35&&onGuardDuty(g,u)).length;
  const order=Math.min(12,guards/Math.max(1,people.length)*60);
- const pressure=Math.round(Math.max(-8,Math.min(55,(55-civ.contentment)*.35+strain*9+desperation*38-order)));
+ const peace=agePeace(g,team);
+ const pressure=Math.round(Math.max(-8,Math.min(55,(55-civ.contentment)*.35+strain*9+desperation*38-order-peace.calm)));
 
- const why=civ.reasons.slice();if(strain>.2)why.push('Administration stretched thin');if(desperation>.2)why.push('Starving families demand relief');if(order>=3)why.push('Armed watch restrains unrest');
+ const why=civ.reasons.slice();why.push(...peace.why);if(strain>.2)why.push('Administration stretched thin');if(desperation>.2)why.push('Starving families demand relief');if(order>=3)why.push('Armed watch restrains unrest');
  const result={at:now,pressure,why,hungerShare};m.set(team,result);return result;
 }
 

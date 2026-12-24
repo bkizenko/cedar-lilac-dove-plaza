@@ -1,4 +1,5 @@
 import{HOUSING_RULES}from'./housingRules';
+import {AGE_BUILDING_ROWS,AGE_BUILD_TIME,AGE_TYPES} from './ages/table';
 import type { BldType, Cost, ResKind, UnitType } from "./types";
 
 export const MAP = 1040;
@@ -370,6 +371,7 @@ export const BUILDINGS: Record<
   watermill: {name:"Watermill",w:6.2,d:5.8,food:0,wood:40,stone:16,pop:0,hp:280,age:2,hint:"Stands at the edge of a flowing river. The steeper or faster the water, the faster it grinds; best by a waterfall. Still water will not turn it."},
   windmill: {name:"Windmill",w:5.2,d:5.2,food:0,wood:36,stone:8,pop:0,hp:260,age:4,hint:"A mill on an exposed rise with a clear horizon all round. Clear trees around the sails."},
   aqueduct: {name:"Aqueduct",w:4,d:4,food:0,wood:12,stone:48,pop:0,hp:360,age:0,hint:"A gravity channel from fresh water to a lower delivery point. Cuts and arcade height follow the real ground; labour includes the measured cut."},
+  ...AGE_BUILDING_ROWS,
   canal: {name:"Canal",w:4,d:4,food:0,wood:8,stone:4,pop:0,hp:240,age:0,hint:"A channel joining two waters. Commission a line; point placement is refused. Labour follows the measured dig."},
 };
 
@@ -634,6 +636,7 @@ export const BUILD_ORDER: BldType[] = [
   "powerStation",
   "machineShop",
   "telegraphOffice",
+  ...AGE_TYPES,
   "hearth", "threshingFloor", "grindingStone", "oven", "smokehouse","butcher","dryrack","tanner","tailor","potter","kiln","snare","vineyard","press",
   "cairn","grove",
   "well","cistern","greatCistern","watermill","windmill","aqueduct","canal",
@@ -719,6 +722,7 @@ export const AGE_CHOICES: {
 ];
 
 export const BUILD_TIME: Record<BldType, number> = {
+  ...AGE_BUILD_TIME,
   fibreWorkshop:14,potter:14,kiln:20,
   threshingFloor:14,smokehouse:18,grindingStone:12,oven:18,hearth:10,butcher:12,dryrack:10,snare:3,vineyard:16,press:14,tanner:14,tailor:12,
   palisade:12, gate:18, stonewall:24, trench:18, moat:30,

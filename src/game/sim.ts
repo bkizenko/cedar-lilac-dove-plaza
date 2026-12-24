@@ -295,6 +295,7 @@ import {planFieldKit} from "./fieldKit";
 import {tickIdleRescue} from "./idleRescue";
 import {tickCouncil} from './councilControl';
 import {planAutoGrowth,planHomeFloor} from "./autoGrowth";
+import {cartPace,nailPace,spendNails} from "./ages/runtime";
 import {strickenNotKilled,fallWounded,battleAI,tickBattle,noteBlow,noteSwing,cannonSplash,bestTarget,shouldLookAgain,tooFarToChase,openPlace,answerFromPost,withdrawFighters,orderAssault,nearestEnemy,fighter,isRouted,battlePace,BATTLE_RULES} from './battle';
 import {wearFarmTool} from './farmTools';
 import {campFallen} from "./raiderCampAttack";
@@ -2070,7 +2071,7 @@ export class Game {
     // AUTO6: real construction is building practice (before, only a once-a-day sample counted, so the best builder sat at 11% for 3400 s and timber frame never unlocked)
     if(u.team===0&&this.state.autoWorkEnabled===true&&this.state.worldOptions?.flowFieldVersion===1)recordPractice(this,u,'building',dt*(practiceBuilder(this)===u?PRACTICE_BUILDER_RULES.learnRate:1));
     const need = b.type==='trench'?excavationWorkNeed(this,b):waterWorksLabour(this,b)??(b.bridge?bridgeWorkSeconds(b.bridge):towerBuildWorkSeconds(b,BUILD_TIME[b.type] || 16)*plotArea(b))+(b.site?.extraWork||0)+aisleLabour(b);
-    b.build = Math.min(1, b.build + dt * predisposition(u).strength * (u.team>0?rivalMultipliers(this,u.team).econ:1) / need);
+    b.build = Math.min(1, b.build + dt * predisposition(u).strength * (u.team>0?rivalMultipliers(this,u.team).econ:1) * nailPace(this,b) / need);
     b.hp = Math.max(b.hp, Math.floor(b.maxHp * (0.14 + 0.86 * b.build)));
     if (u.team === 0 && Math.random() < 0.08) this.onSfx("hammer");
     if (b.build >= 1) {
@@ -2078,6 +2079,7 @@ export class Game {
       b.build = 1;
       b.hp = b.maxHp;
       completeConstructionTarget(this,b);
+      spendNails(this,b);
       if(b.settlerOrigin)delete b.settlerOrigin;delete b.hallPaidCost;
       if(b.type==="townhall")notifySocietyEvent(this,{kind:"hallFounded",team:b.team,hallId:b.id,via:"built"});
       if(['hearth','dryrack','smokehouse'].includes(b.type))activateAnimalProcessing(this,b.team);
@@ -4877,7 +4879,7 @@ export class Game {
   }
 
   travelSpeed(u: Unit) {
-    return battlePace(u)*ridingPace(this,u)*siegeRamMovementMultiplier(this,u)*armorMovementMultiplier(this,u)*formationPace(this,u)*repairPacketSpeed(this,u)*(u.haulage==="canoe"?(this.height(u.x,u.z)<this.waterAt(u.x,u.z)+.3?u.speed*(u.boat?.phase==='aboard'?BOAT_STRIDE:1.65):u.speed*.8):u.speed) * earthworkPace(this,u.x,u.z) * (u.boat?.phase==='aboard'?riverboatLoadSpeed(this,u.boat.id):this.state.forces?forcesHaulPace(this,u):loadedHaulSpeed(u)) * predisposition(u).speed * pregnancySpeed(this,u) * (this.state.forces&&carrierOf(u)?1:pathPace(this,u.x,u.z)) * (1-(u.fatigue||0)*0.12) * (u.visit || u.order === "trade" || (u.order === "return" && u.tradeTeam !== 0) ? 0.75 : 1) * Math.max(0.75,1-(u.hunger||0)/440) *
+    return cartPace(this,u)*battlePace(u)*ridingPace(this,u)*siegeRamMovementMultiplier(this,u)*armorMovementMultiplier(this,u)*formationPace(this,u)*repairPacketSpeed(this,u)*(u.haulage==="canoe"?(this.height(u.x,u.z)<this.waterAt(u.x,u.z)+.3?u.speed*(u.boat?.phase==='aboard'?BOAT_STRIDE:1.65):u.speed*.8):u.speed) * earthworkPace(this,u.x,u.z) * (u.boat?.phase==='aboard'?riverboatLoadSpeed(this,u.boat.id):this.state.forces?forcesHaulPace(this,u):loadedHaulSpeed(u)) * predisposition(u).speed * pregnancySpeed(this,u) * (this.state.forces&&carrierOf(u)?1:pathPace(this,u.x,u.z)) * (1-(u.fatigue||0)*0.12) * (u.visit || u.order === "trade" || (u.order === "return" && u.tradeTeam !== 0) ? 0.75 : 1) * Math.max(0.75,1-(u.hunger||0)/440) *
         (u.team === 0 && hasTradition(this, "pathfinders") ? (u.order === "explore" ? 1.25 : u.order === "trade" || (u.order === "return" && u.carry > 0) ? 1.15 : 1) : 1) *
         (u.team === 0 &&
         ageHas(this.state,4,'econ') &&
