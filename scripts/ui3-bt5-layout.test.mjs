@@ -28,10 +28,12 @@ test('BT5-1: the party offer lives in the handle dock (no absolute/fixed element
  }
 });
 test('BT5-3: the resource strip keeps People, Food, Logs and moves the rest into a More popover at 1500px and below',()=>{
- assert.match(glanceTsx,/const SEC=new Set<string>\(\['stone','water','copper','iron'\]\)/);
+ assert.match(glanceTsx,/const secondary=\(c:Cell\)=>c.k!=='people'&&c.k!=='food'&&c.k!=='wood'/);
+ assert.match(glanceTsx,/const sec=visible\.filter\(secondary\)/);
+ assert.match(glanceTsx,/secondary\(c\)&&!sec&&'is-sec'/);
  assert.match(glanceTsx,/className="hw-res-pop hw-res hw-supply"/);assert.match(glanceTsx,/hw-res-more/);
  assert.match(glance,/@media \(max-width:1500px\)\{[^@]*\.hw-res li\.is-sec\{display:none\}/);
- assert.match(glance,/\.hw-res li:nth-child\(5\)\{order:-1\}/);// People first
+ assert.match(glance,/\.hw-res li\[data-resource="people"\]\{order:-1\}/);// People first
  assert.match(glance,/\.hw-res-more-li\{display:none\}/);assert.match(glance,/\.hw-res\.hw-res-pop\{display:none\}/);
  // width model: icon + gap + number + padding, per visible cell, against the strip the top bar leaves (BT5: 210 px at 1024 with the minimise chip, so ~262 without it)
  const cell=(iconW,numChars,fs,pad,gap)=>iconW+gap+Math.ceil(numChars*fs*.62)+2*pad;

@@ -1,0 +1,10 @@
+{
+  "synthetic": true,
+  "buildings": 415,
+  "halls": 12,
+  "slices": 100000,
+  "meanMs": 0.004500140959999967,
+  "p95Ms": 0.004857000000015432,
+  "maxMs": 21.52451000000002,
+  "boundedRows": 144
+}

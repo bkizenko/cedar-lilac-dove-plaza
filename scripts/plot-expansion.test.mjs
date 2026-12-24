@@ -161,3 +161,64 @@ test('cancelling a partially reserved grain workshop returns both materials exac
  assert.ok(cancelExpansion(g,b));assert.equal(cancelExpansion(g,b),false);
  assert.equal(t.wood,7);assert.equal(t.stone,3);
 });
+
+// A store originally placed at double width (legal, no fabricated receipt)
+// can be expanded to its third module. Author the initial adult on the old
+// physical approach ring: outside the original walls but inside the future
+// footprint. No position edit, resource grant or route override during work.
+test('third-width warehouse clears its own builder at full paid labor and grants the additional physical storage once',()=>{
+ const {g,b,u}=fixture();
+ b.w=2*BUILDINGS.warehouse.w;
+ g.rebuildWalk();
+ const oldWidth=b.w,targetWidth=3*BUILDINGS.warehouse.w,cap=g.stockCap(),wood=g.tribe(0).wood;
+ Object.assign(u,{x:b.x-(targetWidth*.4+Math.max(u.r,.45)+.8),z:b.z,order:'idle',vx:0,vz:0});
+ assert.ok(Math.abs(u.x-b.x)>oldWidth/2+u.r,'initial laborer outside standing walls');
+ assert.ok(Math.abs(u.x-b.x)<targetWidth/2+u.r,'initial laborer inside unbuilt wing');
+ assert.ok(g.walkable(u.x,u.z),'initial laborer on reachable ground');
+ assert.equal(planExpansion(g,b,'w'),true,g.state.banner);
+ assert.equal(g.stockCap(),cap);
+ g.orderConstruction(b);
+ drive(g,u,b);
+ assert.equal(b.expansion,undefined,JSON.stringify({expansion:b.expansion,worker:{x:u.x,z:u.z,reason:u.workReason}}));
+ assert.equal(b.w,targetWidth);
+ assert.equal(g.stockCap(),cap+200);
+ assert.equal(g.tribe(0).wood,wood-60);
+ assert.ok(Math.abs(u.x-b.x)>=b.w/2+u.r||Math.abs(u.z-b.z)>=b.d/2+u.r,'builder outside complete physical store');
+ const loaded=decodeGame(encodeGame(g));
+ const saved=loaded.state.buildings.find(n=>n.id===b.id);
+ assert.equal(saved.w,targetWidth);
+ assert.equal(loaded.stockCap(),cap+200);
+ assert.equal(loaded.tribe(0).wood,wood-60);
+});
+
+test('a paid depth extension waits for another resident and resumes after strict reload without charging twice',()=>{
+ const {g,b,u}=fixture(),baseDepth=b.d,wood=g.tribe(0).wood,cap=g.stockCap();
+ assert.ok(planExpansion(g,b,'d'));
+ g.orderConstruction(b);drive(g,u,b);
+ assert.equal(b.expansion,undefined);assert.equal(b.d,2*baseDepth);
+ assert.equal(g.stockCap(),cap+200);
+ // A different adult actually occupies the proposed wing, outside the old store.
+ const other=g.spawnUnit('worker',b.x,b.z+1.25*baseDepth,0);
+ other.order='hold';other.selected=false;u.selected=true;
+ assert.ok(g.walkable(other.x,other.z));
+ assert.ok(planExpansion(g,b,'d'));
+ g.orderConstruction(b);
+ drive(g,u,b);
+ assert.equal(b.expansion?.paid,true);
+ assert.equal(b.expansion.progress,1);
+ assert.equal(g.stockCap(),cap+200);
+ assert.equal(g.tribe(0).wood,wood-120);
+ const r=decodeGame(encodeGame(g));r.world.heights.fill(4);r.rebuildWalk();
+ const rb=r.state.buildings.find(n=>n.id===b.id),ru=r.state.units.find(n=>n.id===u.id),ro=r.state.units.find(n=>n.id===other.id);
+ drive(r,ru,rb,2);
+ assert.equal(rb.expansion.progress,1,'do not entomb the other resident');
+ ro.order='move';ro.tx=rb.x;ro.tz=rb.z+2.5*baseDepth;
+ for(let i=0;i<600&&Math.abs(ro.z-rb.z)<rb.expansion.d/2+ro.r+1;i++){r.state.time+=.1;r.navBudget=10;r.steer(ro,.1);}
+ assert.ok(Math.abs(ro.z-rb.z)>=rb.expansion.d/2+ro.r);
+ drive(r,ru,rb);
+ assert.equal(rb.expansion,undefined);
+ assert.equal(rb.d,3*baseDepth);
+ assert.equal(r.stockCap(),cap+400);
+ assert.equal(r.tribe(0).wood,wood-120);
+ console.log('depth expansion',JSON.stringify({paid:wood-r.tribe(0).wood,capacity:r.stockCap(),depth:rb.d,builder:ru.id,other:ro.id}));
+});

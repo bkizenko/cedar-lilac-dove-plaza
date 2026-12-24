@@ -13,17 +13,18 @@ const hud=(g,o={})=>({...g.snapshot(),started:true,awaitingStart:false,founding:
 
 test('top bar: icon and number per resource with a meter under food, water and people; sentences are only tooltips',()=>{
  const g=world(),html=renderToStaticMarkup(h(SupplyBar,{hud:hud(g),engine:engine(g),onOpen(){}}));
- assert.equal((html.match(/hw-supply-cell/g)||[]).length,5,'food, logs, stone, water, people before the copper age');
+ assert.deepEqual([...html.matchAll(/data-resource="(\w+)"/g)].map(m=>m[1]),['food','wood','stone','water','people','stability']);
+ assert.deepEqual([...html.matchAll(/data-resource="(\w+)" class="is-sec"/g)].map(m=>m[1]),['stone','water','stability']);
  assert.ok((html.match(/role="meter"/g)||[]).length>=1,'at least the people meter');
  const visible=text(html).filter(s=>!/^Council of/.test(s));
- for(const s of visible)assert.match(s,/^[\d\/]+$|^[A-Z][a-z]+folk$|^[A-Za-z ]{0,18}$/,'only numbers and the society name are visible: '+s);
+ for(const s of visible)assert.match(s,/^\d+(?:\/\d+| L|%)?$|^[A-Z][a-z]+folk$|^[A-Za-z ]{0,18}$/,'only numbers and the society name are visible: '+s);
  assert.ok(!/Needs attention|days at today/.test(text(html).join(' ')),'no explanatory sentence renders inline');
  assert.match(html,/aria-label="Food \d+/);
 });
 test('top bar: a starved pantry reads critical (red), a full house reads amber, copper and iron appear with their age',()=>{
  const g=world();g.tribe(0).food=0;if(g.tribe(0).foodLots)for(const k of Object.keys(g.tribe(0).foodLots))g.tribe(0).foodLots[k]=0;
  const base=hud(g);const html=renderToStaticMarkup(h(SupplyBar,{hud:{...base,pop:5,popCap:5,age:1,copper:3},engine:engine(g),onOpen(){}}));
- assert.match(html,/hw-supply-cell s-critical/);assert.match(html,/hw-supply-cell s-low is-warn/);assert.equal((html.match(/hw-supply-cell/g)||[]).length,6);
+ assert.match(html,/hw-supply-cell s-critical/);assert.match(html,/hw-supply-cell s-low is-warn/);assert.deepEqual([...html.matchAll(/data-resource="(\w+)"/g)].map(m=>m[1]),['food','wood','stone','water','people','stability','copper']);
 });
 const A=(kind,severity,count,at)=>({kind,severity,count,tip:`${count} ${kind}`,at});
 const noFirst=html=>html.replace(/<div class="hw-chiprow hw-firstneeds".*?<\/div>/s,'');

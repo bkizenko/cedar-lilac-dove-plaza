@@ -1,0 +1,90 @@
+✖ actual paid barracks recruit can patrol and join a squad without a temporary militia flag; duties survive native steps and strict save/reload (1549.063493ms)
+✖ early-age paid spear is also a trained guard; an unarmed worker is not (1005.383767ms)
+✖ a paid regular recruit can take a reachable tower and remain its actual crew after reload (819.183492ms)
+✖ manning a wall accepts standing infantry without changing paid equipment or militia status (894.038349ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 0
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6147.323896
+
+✖ failing tests:
+
+test at scripts/recruited-standing-service.test.mjs:33:1
+✖ actual paid barracks recruit can patrol and join a squad without a temporary militia flag; duties survive native steps and strict save/reload (1549.063493ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok(applyEngineCommand(g,{kind:'guard-duty',unitId:id,duty:'patrol'}).accepted)
+  
+      at TestContext.<anonymous> (file:///workspace/scratch/2c4b5a1ff1cb/hearthwild/scripts/recruited-standing-service.test.mjs:35:9)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.start (node:internal/test_runner/test:1292:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at scripts/recruited-standing-service.test.mjs:49:1
+✖ early-age paid spear is also a trained guard; an unarmed worker is not (1005.383767ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok(applyEngineCommand(g,{kind:'guard-duty',unitId:u.id,duty:'post'}).accepted)
+  
+      at TestContext.<anonymous> (file:///workspace/scratch/2c4b5a1ff1cb/hearthwild/scripts/recruited-standing-service.test.mjs:52:9)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at scripts/recruited-standing-service.test.mjs:57:1
+✖ a paid regular recruit can take a reachable tower and remain its actual crew after reload (819.183492ms)
+  AssertionError [ERR_ASSERTION]: Only armed adults stand watch; gatherers keep their work
+      at TestContext.<anonymous> (file:///workspace/scratch/2c4b5a1ff1cb/hearthwild/scripts/recruited-standing-service.test.mjs:72:90)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at scripts/recruited-standing-service.test.mjs:82:1
+✖ manning a wall accepts standing infantry without changing paid equipment or militia status (894.038349ms)
+  AssertionError [ERR_ASSERTION]: No armed adults selected
+      at TestContext.<anonymous> (file:///workspace/scratch/2c4b5a1ff1cb/hearthwild/scripts/recruited-standing-service.test.mjs:93:78)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

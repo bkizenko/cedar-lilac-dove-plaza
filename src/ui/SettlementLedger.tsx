@@ -5,7 +5,8 @@ import {focusModeOf,setFocusMode,type FocusMode} from '../game/focusModes';
 import {foodGuardLabel,invalidateFoodGuard} from '@/game/foodGuard';
 import {SocietyIdentityEditor} from './SocietyIdentityEditor';
 import {SocietyFlag} from './SocietyFlag';
-import {communityResidency} from '@/game/communities';
+import {SettlementRankings} from './SettlementRankings';
+import {focusSettlement} from './hearth/settlementScope';
 import {PrestigeReadout} from './PrestigeReadout';
 import type {HudSnapshot} from '@/game/types';
 import {SeasonLedger} from './SeasonReport';
@@ -82,7 +83,6 @@ export function SettlementLedger({ engine, hud }: { engine: Engine | null;hud?:P
   const trialWorkers=trial?people.filter(u=>u.studyCrop===trial.kind):[],trialWorker=trialWorkers[0];
   const readyCrop = CROPS.find(kind => !knownCrops.includes(kind) && (t.cropSamples?.[kind] || 0) >= trialSamples(g,0));
   const sampleCrop = [...CROPS].sort((a,b) => (t.cropSamples?.[b] || 0) - (t.cropSamples?.[a] || 0))[0];
-  const residence=communityResidency(g,0);
   const close = () => {
     engine.keyboard.ledger = false;
     engine.pushHud();
@@ -110,14 +110,7 @@ export function SettlementLedger({ engine, hud }: { engine: Engine | null;hud?:P
       </p>
       <div className="ledger-grid">
         {open&&<><NeedsPanel engine={engine} expanded/><SeasonLedger game={g}/></>}
-        {residence&&residence.rows.length>0&&<section aria-label="Settlements">
-          <h3>Settlements</h3>
-          <ul className="space-y-1">{residence.rows.map(row=><li key={row.id} className="flex items-center justify-between gap-2">
-            <span>{row.name} · {row.residents} {row.residents===1?'resident':'residents'}</span>
-            <button type="button" onClick={()=>{close();engine.focusMinimap(row.x,row.z);}}>Show on map</button>
-          </li>)}</ul>
-          {residence.unassigned>0&&<p>{residence.unassigned} without a completed hall assigned</p>}
-        </section>}
+        <SettlementRankings game={g} onFocus={hallId=>{close();focusSettlement(engine,hallId);}}/>
         {open&&<PrestigeReadout view={hud?.prestigeBreakdown} rivals={hud?.prestigeRivals} yearSeconds={yearSecondsOf(s)}/>}
         <section>
           <h3>Food security</h3>

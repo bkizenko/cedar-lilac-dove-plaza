@@ -6,6 +6,8 @@ import {latestRaidReport,raidReportText,type RaidRecord,type Loot} from './raidR
 import {transitStatus,routeAbandoned} from './transit';
 import {societyRelation} from './societyRelations';
 import type {GuardDutyKind} from './guardDuty';
+import {playerCombatant} from './playerCombatSelection';
+import type {Unit} from './types';
 
 export type RaidCard={id:number;otherTeam:number;attacker:string;defender:string;ours:'attacker'|'defender';outcome:string;phase:RaidRecord['phase'];lostOurs:number;lostTheirs:number;civiliansLost:number;burned:number;carried:Loot;leftBehind:Loot;text:string};
 export type CombatModel={
@@ -35,9 +37,13 @@ export function combatModel(g:Game):CombatModel{
    lostOurs:rec.attacker===0?rec.attackerLost:rec.defenderLost,lostTheirs:rec.attacker===0?rec.defenderLost:rec.attackerLost,civiliansLost:rec.defenderCivilianLost,burned:rec.buildingsLost,carried:rec.carried,leftBehind:rec.leftBehind??{},text:raidReportText(g,rec)}}:{}),
   routes,flags:{counters:d.counters,formations:d.formations,guardDuty:d.guardDuty,raidReports:d.raidReports,transit:d.transit}};
 }
-/** Why one of our people would hit (or be hit by) another harder or softer: short reasons plus the net multiplier. */
+/** The owner may inspect only visible, living actual enemies, never hidden equipment. */
+export function visibleMatchupTarget(g:Game,u:Unit){
+ return u.hp>0&&u.team!==0&&!u.prisoner&&!u.shelterId&&u.boat?.phase!=='aboard'&&g.isFoe(0,u.team)&&g.visibleAt(u.x,u.z);
+}
+/** Why an owned fighter would hit a visible foe harder or softer. */
 export function matchupModel(g:Game,attackerId:number,targetId:number):{multiplier:number;reasons:string[]}{
- const a=g.state.units.find(u=>u.id===attackerId&&u.hp>0),t=g.state.units.find(u=>u.id===targetId&&u.hp>0);
+ const a=g.state.units.find(u=>u.id===attackerId&&playerCombatant(u)),t=g.state.units.find(u=>u.id===targetId&&visibleMatchupTarget(g,u));
  if(!a||!t)return{multiplier:1,reasons:[]};
  const m=combatMatchup(g,a,t);return{multiplier:Math.round(m.multiplier*100)/100,reasons:m.reasons};
 }

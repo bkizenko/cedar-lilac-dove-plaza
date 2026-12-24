@@ -1,0 +1,31 @@
+✔ closed ledger is not a live hidden world report (4.861318ms)
+✔ opening ledger retains the actual default crop order and close control (1130.130798ms)
+✔ ledger restores only a running original session, using authoritative pause API (0.682173ms)
+✔ a visible raid at a different hall triggers one horn with the exact actual target; prisoners and fog are excluded (1829.878961ms)
+✔ coordinate-free alerts still dispatch one horn; the look-only option and unrelated alerts never dispatch one (0.390444ms)
+✔ authoritative seed trial refuses missing samples, then assigns actual travel and survives strict save without paying twice (1802.756768ms)
+✔ seed-search dispatch refuses no adult and orders a real visible finite crop patch, not free seed samples (874.35923ms)
+✔ compact prestige shows eight contribution meters, actual units and explicit unavailable evidence without mutating facts (20.159277ms)
+✔ unknown rivals hide even an injected name and total; observed rivals show only dated partial evidence (4.138446ms)
+[hearthwild save] rejected: validSettlementDemographics
+[hearthwild save] discarded invalid settlement-demographics telemetry only; observation will restart
+✔ legacy mid-year data is unknown; only completed observed years yield absolute annual counts for each society (6.222732ms)
+✔ hall moves/rename keep identity; destroyed and captured halls do not pass a previous owner or incomplete year to the new owner (3.144254ms)
+✔ skipped observation cannot imply a calendar year of zero events or pretend completed coverage (0.852964ms)
+✔ actual player and rival attemptBirth assign and count real children, and living departures never count as deaths (687.112091ms)
+✔ native strict save retains old corpse witness and recorded new corpse exactly, plus actual sim death hook (1566.933869ms)
+✔ rankings count actual unique presence, never distant assignments or foreign buildings (1694.047571ms)
+✔ rankings preserve recorded values through strict native save and load, and do not create stock (3525.633132ms)
+✔ sort measured zero above unknown, preserve ties deterministically, and handle negative food balance (1299.633486ms)
+✔ international ranking uses the same dated civic component, not incomparable totals; unknown data stays private (1.35327ms)
+✔ open presentation separates nearby and assigned counts, receipt metrics, and unknown births (1438.102987ms)
+✔ actual recorded hall events feed standings after a complete observed year and survive reload (2792.312425ms)
+✔ international category selection ranks only evidence for that category (0.517ms)
+ℹ tests 21
+ℹ suites 0
+ℹ pass 21
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 26432.07443

@@ -1,3 +1,4 @@
+import {armorRequestStatus} from './armorRequests';
 import {matchesWorkplace} from './workplaceTypes';
 import {playerTradeModel,type PlayerTradeModel} from './playerTrade';
 import {wondersModel} from './wonderPanelModel';
@@ -79,7 +80,7 @@ export type EngineReadModel=
  |{kind:'clay-issues';unitId:number;issues:{depositId:number;issue:string|null}[]}
  |{kind:'garment-repair-issues';unitId:number;worn:string|null;spare:string|null}
  |{kind:'armor-repair-issue';unitId:number;issue:string|null}
- |{kind:'armor-choice';unitId:number;wornArmorId?:number;availableArmorId?:number;issue:string|null}
+ |{kind:'armor-choice';unitId:number;wornArmorId?:number;availableArmorId?:number;issue:string|null;request?:string|null}
  |{kind:'governance';governance:import('./governance').GovernanceModel}
  |{kind:'rulers-council';council:import('./rulersView').CouncilModel}
  |{kind:'elder-counsel';elder:import('./elderCounsel').ElderCounsel|null}
@@ -185,5 +186,5 @@ export function applyEngineReadQuery(g:Game,query:EngineReadQuery):EngineReadMod
  // Compute each native issue once, preserving the existing UI sort order and tie behavior.
  const choices=candidates.map(asset=>({asset,issue:armorEquipIssue(g,u.id,asset.id)})).sort((a,b)=>Number(!!a.issue)-Number(!!b.issue)||b.asset.condition-a.asset.condition);
  const available=choices[0];
- return{kind:'armor-choice',unitId:u.id,wornArmorId:worn?.id,availableArmorId:available?.asset.id,issue:available?available.issue:'No actual armor is available nearby'};
+ return{kind:'armor-choice',unitId:u.id,wornArmorId:worn?.id,availableArmorId:available?.asset.id,issue:available?available.issue:'No actual armor is available nearby',...(u.armorRequested?{request:armorRequestStatus(g,u)}:{})};
 }

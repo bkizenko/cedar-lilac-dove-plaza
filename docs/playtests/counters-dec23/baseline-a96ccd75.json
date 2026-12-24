@@ -1,0 +1,1714 @@
+{
+  "source": "a96ccd75969e9a2b8e3999d49901e53c4916346c",
+  "node": "v24.24.0",
+  "trials": 20,
+  "wallSeconds": 29.523233008,
+  "totals": [
+    {
+      "favored": "spearman",
+      "other": "cavalry",
+      "favoredWins": 0,
+      "otherWins": 20,
+      "unresolved": 0,
+      "avgSeconds": 9.885000000000035
+    },
+    {
+      "favored": "cavalry",
+      "other": "archer",
+      "favoredWins": 20,
+      "otherWins": 0,
+      "unresolved": 0,
+      "avgSeconds": 6.284999999999988
+    },
+    {
+      "favored": "archer",
+      "other": "spearman",
+      "favoredWins": 0,
+      "otherWins": 20,
+      "unresolved": 0,
+      "avgSeconds": 10.270000000000037
+    }
+  ],
+  "rows": [
+    {
+      "seed": 1,
+      "favored": "spearman",
+      "other": "cavalry",
+      "count": 5,
+      "otherCount": 5,
+      "gap": 20,
+      "swap": false,
+      "formations": true,
+      "formationMembers": [
+        5,
+        5
+      ],
+      "winner": "other",
+      "favoredAlive": 0,
+      "otherAlive": 3,
+      "favoredHealth": 0,
+      "otherHealth": 0.41869884211316255,
+      "seconds": 11.400000000000055,
+      "damageHits": 65,
+      "shots": 0,
+      "tally": {
+        "Spears against cavalry": 30,
+        "Morale": 59,
+        "Line in melee": 30,
+        "Formed spears break the charge": 23,
+        "Line against riders": 33
+      }
+    },
+    {
+      "seed": 2,
+      "favored": "spearman",
+      "other": "cavalry",
+      "count": 5,
+      "otherCount": 5,
+      "gap": 20,
+      "swap": true,
+      "formations": true,
+      "formationMembers": [
+        5,
+        5
+      ],
+      "winner": "other",
+      "favoredAlive": 0,
+      "otherAlive": 4,
+      "favoredHealth": 0,
+      "otherHealth": 0.6112955158525797,
+      "seconds": 9.000000000000021,
+      "damageHits": 53,
+      "shots": 0,
+      "tally": {
+        "Formed spears break the charge": 25,
+        "Morale": 48,
+        "Line against riders": 25,
+        "Spears against cavalry": 23,
+        "Line in melee": 23
+      }
+    },
+    {
+      "seed": 3,
+      "favored": "spearman",
+      "other": "cavalry",
+      "count": 5,
+      "otherCount": 5,
+      "gap": 24,
+      "swap": false,
+      "formations": true,
+      "formationMembers": [
+        5,
+        5
+      ],
+      "winner": "other",
+      "favoredAlive": 0,
+      "otherAlive": 4,
+      "favoredHealth": 0,
+      "otherHealth": 0.42237624486955133,
+      "seconds": 10.700000000000045,
+      "damageHits": 64,
+      "shots": 0,
+      "tally": {
+        "Spears against cavalry": 30,
+        "Morale": 63,
+        "Line in melee": 30,
+        "Formed spears break the charge": 23,
+        "Line against riders": 30
+      }
+    },
+    {
+      "seed": 4,
+      "favored": "spearman",
+      "other": "cavalry",
+      "count": 5,
+      "otherCount": 5,
+      "gap": 24,
+      "swap": true,
+      "formations": true,
+      "formationMembers": [
+        5,
+        5
+      ],
+      "winner": "other",
+      "favoredAlive": 0,
+      "otherAlive": 4,
+      "favoredHealth": 0,
+      "otherHealth": 0.5624543622736404,
+      "seconds": 9.400000000000027,
+      "damageHits": 56,
+      "shots": 0,
+      "tally": {
+        "Spears against cavalry": 26,
+        "Morale": 56,
+        "Line in melee": 26,
+        "Formed spears break the charge": 30,
+        "Line against riders": 30
+      }
+    },
+    {
+      "seed": 5,
+      "favored": "spearman",
+      "other": "cavalry",
+      "count": 5,
+      "otherCount": 5,
+      "gap": 28,
+      "swap": false,
+      "formations": true,
+      "formationMembers": [
+        5,
+        5
+      ],
+      "winner": "other",
+      "favoredAlive": 0,
+      "otherAlive": 4,
+      "favoredHealth": 0,
+      "otherHealth": 0.46651299366458715,
+      "seconds": 11.200000000000053,
+      "damageHits": 62,
+      "shots": 0,
+      "tally": {
+        "Spears against cavalry": 28,
+        "Morale": 60,
+        "Line in melee": 28,
+        "Line against riders": 29,
+        "Formed spears break the charge": 19
+      }
+    },
+    {
+      "seed": 6,
+      "favored": "spearman",
+      "other": "cavalry",
+      "count": 5,
+      "otherCount": 5,
+      "gap": 28,
+      "swap": true,
+      "formations": true,
+      "formationMembers": [
+        5,
+        5
+      ],
+      "winner": "other",
+      "favoredAlive": 0,
+      "otherAlive": 3,
+      "favoredHealth": 0,
+      "otherHealth": 0.5327073817412098,
+      "seconds": 9.900000000000034,
+      "damageHits": 58,
+      "shots": 0,
+      "tally": {
+        "Spears against cavalry": 28,
+        "Morale": 57,
+        "Line in melee": 28,
+        "Formed spears break the charge": 27,
+        "Line against riders": 27
+      }
+    },
+    {
+      "seed": 7,
+      "favored": "spearman",
+      "other": "cavalry",
+      "count": 5,
+      "otherCount": 5,
+      "gap": 32,
+      "swap": false,
+      "formations": true,
+      "formationMembers": [
+        5,
+        5
+      ],
+      "winner": "other",
+      "favoredAlive": 0,
+      "otherAlive": 4,
+      "favoredHealth": 0,
+      "otherHealth": 0.4409954071494286,
+      "seconds": 11.300000000000054,
+      "damageHits": 63,
+      "shots": 0,
+      "tally": {
+        "Spears against cavalry": 29,
+        "Morale": 63,
+        "Line in melee": 29,
+        "Line against riders": 32,
+        "Formed spears break the charge": 18
+      }
+    },
+    {
+      "seed": 8,
+      "favored": "spearman",
+      "other": "cavalry",
+      "count": 5,
+      "otherCount": 5,
+      "gap": 32,
+      "swap": true,
+      "formations": true,
+      "formationMembers": [
+        5,
+        5
+      ],
+      "winner": "other",
+      "favoredAlive": 0,
+      "otherAlive": 4,
+      "favoredHealth": 0,
+      "otherHealth": 0.5755506021562798,
+      "seconds": 10.100000000000037,
+      "damageHits": 55,
+      "shots": 0,
+      "tally": {
+        "Formed spears break the charge": 28,
+        "Morale": 55,
+        "Line against riders": 28,
+        "Spears against cavalry": 25,
+        "Line in melee": 25
+      }
+    },
+    {
+      "seed": 9,
+      "favored": "spearman",
+      "other": "cavalry",
+      "count": 5,
+      "otherCount": 5,
+      "gap": 20,
+      "swap": false,
+      "formations": true,
+      "formationMembers": [
+        5,
+        5
+      ],
+      "winner": "other",
+      "favoredAlive": 0,
+      "otherAlive": 4,
+      "favoredHealth": 0,
+      "otherHealth": 0.44199302222555026,
+      "seconds": 10.30000000000004,
+      "damageHits": 63,
+      "shots": 0,
+      "tally": {
+        "Spears against cavalry": 29,
+        "Morale": 62,
+        "Line in melee": 29,
+        "Formed spears break the charge": 15,
+        "Line against riders": 28
+      }
+    },
+    {
+      "seed": 10,
+      "favored": "spearman",
+      "other": "cavalry",
+      "count": 5,
+      "otherCount": 5,
+      "gap": 20,
+      "swap": true,
+      "formations": true,
+      "formationMembers": [
+        5,
+        5
+      ],
+      "winner": "other",
+      "favoredAlive": 0,
+      "otherAlive": 5,
+      "favoredHealth": 0,
+      "otherHealth": 0.6278399897344769,
+      "seconds": 7.800000000000004,
+      "damageHits": 51,
+      "shots": 0,
+      "tally": {
+        "Spears against cavalry": 22,
+        "Morale": 43,
+        "Line in melee": 22,
+        "Formed spears break the charge": 14,
+        "Line against riders": 28
+      }
+    },
+    {
+      "seed": 11,
+      "favored": "spearman",
+      "other": "cavalry",
+      "count": 5,
+      "otherCount": 5,
+      "gap": 24,
+      "swap": false,
+      "formations": true,
+      "formationMembers": [
+        5,
+        5
+      ],
+      "winner": "other",
+      "favoredAlive": 0,
+      "otherAlive": 3,
+      "favoredHealth": 0,
+      "otherHealth": 0.5200993067135826,
+      "seconds": 10.500000000000043,
+      "damageHits": 60,
+      "shots": 0,
+      "tally": {
+        "Formed spears break the charge": 21,
+        "Morale": 55,
+        "Line against riders": 32,
+        "Spears against cavalry": 26,
+        "Line in melee": 26
+      }
+    },
+    {
+      "seed": 12,
+      "favored": "spearman",
+      "other": "cavalry",
+      "count": 5,
+      "otherCount": 5,
+      "gap": 24,
+      "swap": true,
+      "formations": true,
+      "formationMembers": [
+        5,
+        5
+      ],
+      "winner": "other",
+      "favoredAlive": 0,
+      "otherAlive": 4,
+      "favoredHealth": 0,
+      "otherHealth": 0.55877484767716,
+      "seconds": 9.100000000000023,
+      "damageHits": 56,
+      "shots": 0,
+      "tally": {
+        "Spears against cavalry": 26,
+        "Morale": 56,
+        "Line in melee": 26,
+        "Formed spears break the charge": 28,
+        "Line against riders": 28
+      }
+    },
+    {
+      "seed": 13,
+      "favored": "spearman",
+      "other": "cavalry",
+      "count": 5,
+      "otherCount": 5,
+      "gap": 28,
+      "swap": false,
+      "formations": true,
+      "formationMembers": [
+        5,
+        5
+      ],
+      "winner": "other",
+      "favoredAlive": 0,
+      "otherAlive": 5,
+      "favoredHealth": 0,
+      "otherHealth": 0.5485608170030588,
+      "seconds": 9.60000000000003,
+      "damageHits": 55,
+      "shots": 0,
+      "tally": {
+        "Spears against cavalry": 23,
+        "Morale": 54,
+        "Line in melee": 23,
+        "Line against riders": 30,
+        "Formed spears break the charge": 10
+      }
+    },
+    {
+      "seed": 14,
+      "favored": "spearman",
+      "other": "cavalry",
+      "count": 5,
+      "otherCount": 5,
+      "gap": 28,
+      "swap": true,
+      "formations": true,
+      "formationMembers": [
+        5,
+        5
+      ],
+      "winner": "other",
+      "favoredAlive": 0,
+      "otherAlive": 4,
+      "favoredHealth": 0,
+      "otherHealth": 0.5934976024315359,
+      "seconds": 9.900000000000034,
+      "damageHits": 54,
+      "shots": 0,
+      "tally": {
+        "Spears against cavalry": 24,
+        "Morale": 54,
+        "Line in melee": 24,
+        "Formed spears break the charge": 27,
+        "Line against riders": 27
+      }
+    },
+    {
+      "seed": 15,
+      "favored": "spearman",
+      "other": "cavalry",
+      "count": 5,
+      "otherCount": 5,
+      "gap": 32,
+      "swap": false,
+      "formations": true,
+      "formationMembers": [
+        5,
+        5
+      ],
+      "winner": "other",
+      "favoredAlive": 0,
+      "otherAlive": 4,
+      "favoredHealth": 0,
+      "otherHealth": 0.4831475203626458,
+      "seconds": 10.500000000000043,
+      "damageHits": 59,
+      "shots": 0,
+      "tally": {
+        "Spears against cavalry": 27,
+        "Morale": 56,
+        "Line in melee": 27,
+        "Line against riders": 30,
+        "Formed spears break the charge": 10
+      }
+    },
+    {
+      "seed": 16,
+      "favored": "spearman",
+      "other": "cavalry",
+      "count": 5,
+      "otherCount": 5,
+      "gap": 32,
+      "swap": true,
+      "formations": true,
+      "formationMembers": [
+        5,
+        5
+      ],
+      "winner": "other",
+      "favoredAlive": 0,
+      "otherAlive": 4,
+      "favoredHealth": 0,
+      "otherHealth": 0.5637536673475284,
+      "seconds": 10.400000000000041,
+      "damageHits": 56,
+      "shots": 0,
+      "tally": {
+        "Spears against cavalry": 26,
+        "Morale": 56,
+        "Line in melee": 26,
+        "Formed spears break the charge": 30,
+        "Line against riders": 30
+      }
+    },
+    {
+      "seed": 17,
+      "favored": "spearman",
+      "other": "cavalry",
+      "count": 5,
+      "otherCount": 5,
+      "gap": 20,
+      "swap": false,
+      "formations": true,
+      "formationMembers": [
+        5,
+        5
+      ],
+      "winner": "other",
+      "favoredAlive": 0,
+      "otherAlive": 4,
+      "favoredHealth": 0,
+      "otherHealth": 0.5061423158030176,
+      "seconds": 9.100000000000023,
+      "damageHits": 57,
+      "shots": 0,
+      "tally": {
+        "Spears against cavalry": 25,
+        "Morale": 53,
+        "Line in melee": 25,
+        "Formed spears break the charge": 5,
+        "Line against riders": 28
+      }
+    },
+    {
+      "seed": 18,
+      "favored": "spearman",
+      "other": "cavalry",
+      "count": 5,
+      "otherCount": 5,
+      "gap": 20,
+      "swap": true,
+      "formations": true,
+      "formationMembers": [
+        5,
+        5
+      ],
+      "winner": "other",
+      "favoredAlive": 0,
+      "otherAlive": 4,
+      "favoredHealth": 0,
+      "otherHealth": 0.5645150516438626,
+      "seconds": 8.90000000000002,
+      "damageHits": 56,
+      "shots": 0,
+      "tally": {
+        "Spears against cavalry": 26,
+        "Morale": 53,
+        "Line in melee": 26,
+        "Formed spears break the charge": 29,
+        "Line against riders": 29
+      }
+    },
+    {
+      "seed": 19,
+      "favored": "spearman",
+      "other": "cavalry",
+      "count": 5,
+      "otherCount": 5,
+      "gap": 24,
+      "swap": false,
+      "formations": true,
+      "formationMembers": [
+        5,
+        5
+      ],
+      "winner": "other",
+      "favoredAlive": 0,
+      "otherAlive": 4,
+      "favoredHealth": 0,
+      "otherHealth": 0.48645174151898896,
+      "seconds": 9.900000000000034,
+      "damageHits": 59,
+      "shots": 0,
+      "tally": {
+        "Spears against cavalry": 27,
+        "Morale": 55,
+        "Line in melee": 27,
+        "Formed spears break the charge": 5,
+        "Line against riders": 28
+      }
+    },
+    {
+      "seed": 20,
+      "favored": "spearman",
+      "other": "cavalry",
+      "count": 5,
+      "otherCount": 5,
+      "gap": 24,
+      "swap": true,
+      "formations": true,
+      "formationMembers": [
+        5,
+        5
+      ],
+      "winner": "other",
+      "favoredAlive": 0,
+      "otherAlive": 4,
+      "favoredHealth": 0,
+      "otherHealth": 0.6127251599421745,
+      "seconds": 8.700000000000017,
+      "damageHits": 53,
+      "shots": 0,
+      "tally": {
+        "Spears against cavalry": 23,
+        "Morale": 49,
+        "Line in melee": 23,
+        "Formed spears break the charge": 25,
+        "Line against riders": 30
+      }
+    },
+    {
+      "seed": 1,
+      "favored": "cavalry",
+      "other": "archer",
+      "count": 5,
+      "otherCount": 5,
+      "gap": 20,
+      "swap": false,
+      "formations": true,
+      "formationMembers": [
+        5,
+        5
+      ],
+      "winner": "favored",
+      "favoredAlive": 5,
+      "otherAlive": 0,
+      "favoredHealth": 0.773074364087185,
+      "otherHealth": 0,
+      "seconds": 5.59999999999998,
+      "damageHits": 34,
+      "shots": 19,
+      "tally": {
+        "Arrows against unarmoured foes": 19,
+        "Morale": 29,
+        "Riders run down shooters": 15,
+        "Line against riders": 14
+      }
+    },
+    {
+      "seed": 2,
+      "favored": "cavalry",
+      "other": "archer",
+      "count": 5,
+      "otherCount": 5,
+      "gap": 20,
+      "swap": true,
+      "formations": true,
+      "formationMembers": [
+        5,
+        5
+      ],
+      "winner": "favored",
+      "favoredAlive": 5,
+      "otherAlive": 0,
+      "favoredHealth": 0.7495479828885084,
+      "otherHealth": 0,
+      "seconds": 6.599999999999987,
+      "damageHits": 38,
+      "shots": 18,
+      "tally": {
+        "Arrows against unarmoured foes": 18,
+        "Riders run down shooters": 20,
+        "Morale": 28,
+        "Line against riders": 20
+      }
+    },
+    {
+      "seed": 3,
+      "favored": "cavalry",
+      "other": "archer",
+      "count": 5,
+      "otherCount": 5,
+      "gap": 24,
+      "swap": false,
+      "formations": true,
+      "formationMembers": [
+        5,
+        5
+      ],
+      "winner": "favored",
+      "favoredAlive": 5,
+      "otherAlive": 0,
+      "favoredHealth": 0.8101103649422251,
+      "otherHealth": 0,
+      "seconds": 5.69999999999998,
+      "damageHits": 31,
+      "shots": 17,
+      "tally": {
+        "Arrows against unarmoured foes": 17,
+        "Morale": 27,
+        "Riders run down shooters": 15,
+        "Line against riders": 14
+      }
+    },
+    {
+      "seed": 4,
+      "favored": "cavalry",
+      "other": "archer",
+      "count": 5,
+      "otherCount": 5,
+      "gap": 24,
+      "swap": true,
+      "formations": true,
+      "formationMembers": [
+        5,
+        5
+      ],
+      "winner": "favored",
+      "favoredAlive": 5,
+      "otherAlive": 0,
+      "favoredHealth": 0.7769151843257357,
+      "otherHealth": 0,
+      "seconds": 6.499999999999986,
+      "damageHits": 36,
+      "shots": 17,
+      "tally": {
+        "Arrows against unarmoured foes": 17,
+        "Morale": 32,
+        "Riders run down shooters": 20,
+        "Line against riders": 20
+      }
+    },
+    {
+      "seed": 5,
+      "favored": "cavalry",
+      "other": "archer",
+      "count": 5,
+      "otherCount": 5,
+      "gap": 28,
+      "swap": false,
+      "formations": true,
+      "formationMembers": [
+        5,
+        5
+      ],
+      "winner": "favored",
+      "favoredAlive": 5,
+      "otherAlive": 0,
+      "favoredHealth": 0.7956273891137976,
+      "otherHealth": 0,
+      "seconds": 6.09999999999998,
+      "damageHits": 32,
+      "shots": 18,
+      "tally": {
+        "Arrows against unarmoured foes": 18,
+        "Morale": 32,
+        "Riders run down shooters": 15,
+        "Line against riders": 15
+      }
+    },
+    {
+      "seed": 6,
+      "favored": "cavalry",
+      "other": "archer",
+      "count": 5,
+      "otherCount": 5,
+      "gap": 28,
+      "swap": true,
+      "formations": true,
+      "formationMembers": [
+        5,
+        5
+      ],
+      "winner": "favored",
+      "favoredAlive": 5,
+      "otherAlive": 0,
+      "favoredHealth": 0.7750935769728309,
+      "otherHealth": 0,
+      "seconds": 6.499999999999986,
+      "damageHits": 36,
+      "shots": 16,
+      "tally": {
+        "Arrows against unarmoured foes": 16,
+        "Morale": 34,
+        "Riders run down shooters": 20,
+        "Line against riders": 20
+      }
+    },
+    {
+      "seed": 7,
+      "favored": "cavalry",
+      "other": "archer",
+      "count": 5,
+      "otherCount": 5,
+      "gap": 32,
+      "swap": false,
+      "formations": true,
+      "formationMembers": [
+        5,
+        5
+      ],
+      "winner": "favored",
+      "favoredAlive": 5,
+      "otherAlive": 0,
+      "favoredHealth": 0.796027738636109,
+      "otherHealth": 0,
+      "seconds": 6.599999999999987,
+      "damageHits": 32,
+      "shots": 17,
+      "tally": {
+        "Arrows against unarmoured foes": 17,
+        "Morale": 29,
+        "Riders run down shooters": 15,
+        "Line against riders": 15
+      }
+    },
+    {
+      "seed": 8,
+      "favored": "cavalry",
+      "other": "archer",
+      "count": 5,
+      "otherCount": 5,
+      "gap": 32,
+      "swap": true,
+      "formations": true,
+      "formationMembers": [
+        5,
+        5
+      ],
+      "winner": "favored",
+      "favoredAlive": 5,
+      "otherAlive": 0,
+      "favoredHealth": 0.7464822271992668,
+      "otherHealth": 0,
+      "seconds": 7.5,
+      "damageHits": 38,
+      "shots": 18,
+      "tally": {
+        "Arrows against unarmoured foes": 18,
+        "Morale": 35,
+        "Riders run down shooters": 20,
+        "Line against riders": 20
+      }
+    },
+    {
+      "seed": 9,
+      "favored": "cavalry",
+      "other": "archer",
+      "count": 5,
+      "otherCount": 5,
+      "gap": 20,
+      "swap": false,
+      "formations": true,
+      "formationMembers": [
+        5,
+        5
+      ],
+      "winner": "favored",
+      "favoredAlive": 5,
+      "otherAlive": 0,
+      "favoredHealth": 0.7970657347355532,
+      "otherHealth": 0,
+      "seconds": 4.899999999999983,
+      "damageHits": 32,
+      "shots": 17,
+      "tally": {
+        "Arrows against unarmoured foes": 17,
+        "Morale": 27,
+        "Riders run down shooters": 15,
+        "Line against riders": 15
+      }
+    },
+    {
+      "seed": 10,
+      "favored": "cavalry",
+      "other": "archer",
+      "count": 5,
+      "otherCount": 5,
+      "gap": 20,
+      "swap": true,
+      "formations": true,
+      "formationMembers": [
+        5,
+        5
+      ],
+      "winner": "favored",
+      "favoredAlive": 5,
+      "otherAlive": 0,
+      "favoredHealth": 0.7338977648361342,
+      "otherHealth": 0,
+      "seconds": 6.399999999999984,
+      "damageHits": 39,
+      "shots": 20,
+      "tally": {
+        "Arrows against unarmoured foes": 20,
+        "Riders run down shooters": 20,
+        "Morale": 34,
+        "Line against riders": 20
+      }
+    },
+    {
+      "seed": 11,
+      "favored": "cavalry",
+      "other": "archer",
+      "count": 5,
+      "otherCount": 5,
+      "gap": 24,
+      "swap": false,
+      "formations": true,
+      "formationMembers": [
+        5,
+        5
+      ],
+      "winner": "favored",
+      "favoredAlive": 5,
+      "otherAlive": 0,
+      "favoredHealth": 0.7840948105218443,
+      "otherHealth": 0,
+      "seconds": 5.899999999999979,
+      "damageHits": 33,
+      "shots": 18,
+      "tally": {
+        "Arrows against unarmoured foes": 18,
+        "Morale": 25,
+        "Riders run down shooters": 15,
+        "Line against riders": 14
+      }
+    },
+    {
+      "seed": 12,
+      "favored": "cavalry",
+      "other": "archer",
+      "count": 5,
+      "otherCount": 5,
+      "gap": 24,
+      "swap": true,
+      "formations": true,
+      "formationMembers": [
+        5,
+        5
+      ],
+      "winner": "favored",
+      "favoredAlive": 5,
+      "otherAlive": 0,
+      "favoredHealth": 0.7481357827573877,
+      "otherHealth": 0,
+      "seconds": 6.499999999999986,
+      "damageHits": 38,
+      "shots": 19,
+      "tally": {
+        "Arrows against unarmoured foes": 19,
+        "Morale": 36,
+        "Riders run down shooters": 20,
+        "Line against riders": 20
+      }
+    },
+    {
+      "seed": 13,
+      "favored": "cavalry",
+      "other": "archer",
+      "count": 5,
+      "otherCount": 5,
+      "gap": 28,
+      "swap": false,
+      "formations": true,
+      "formationMembers": [
+        5,
+        5
+      ],
+      "winner": "favored",
+      "favoredAlive": 5,
+      "otherAlive": 0,
+      "favoredHealth": 0.7838410092522058,
+      "otherHealth": 0,
+      "seconds": 6.399999999999984,
+      "damageHits": 33,
+      "shots": 18,
+      "tally": {
+        "Arrows against unarmoured foes": 18,
+        "Morale": 30,
+        "Riders run down shooters": 15,
+        "Line against riders": 12
+      }
+    },
+    {
+      "seed": 14,
+      "favored": "cavalry",
+      "other": "archer",
+      "count": 5,
+      "otherCount": 5,
+      "gap": 28,
+      "swap": true,
+      "formations": true,
+      "formationMembers": [
+        5,
+        5
+      ],
+      "winner": "favored",
+      "favoredAlive": 5,
+      "otherAlive": 0,
+      "favoredHealth": 0.7626510066235513,
+      "otherHealth": 0,
+      "seconds": 6.8999999999999915,
+      "damageHits": 37,
+      "shots": 17,
+      "tally": {
+        "Arrows against unarmoured foes": 17,
+        "Morale": 37,
+        "Riders run down shooters": 20,
+        "Line against riders": 17
+      }
+    },
+    {
+      "seed": 15,
+      "favored": "cavalry",
+      "other": "archer",
+      "count": 5,
+      "otherCount": 5,
+      "gap": 32,
+      "swap": false,
+      "formations": true,
+      "formationMembers": [
+        5,
+        5
+      ],
+      "winner": "favored",
+      "favoredAlive": 5,
+      "otherAlive": 0,
+      "favoredHealth": 0.8080270008001997,
+      "otherHealth": 0,
+      "seconds": 6.699999999999989,
+      "damageHits": 31,
+      "shots": 16,
+      "tally": {
+        "Arrows against unarmoured foes": 16,
+        "Morale": 31,
+        "Riders run down shooters": 15,
+        "Line against riders": 14
+      }
+    },
+    {
+      "seed": 16,
+      "favored": "cavalry",
+      "other": "archer",
+      "count": 5,
+      "otherCount": 5,
+      "gap": 32,
+      "swap": true,
+      "formations": true,
+      "formationMembers": [
+        5,
+        5
+      ],
+      "winner": "favored",
+      "favoredAlive": 5,
+      "otherAlive": 0,
+      "favoredHealth": 0.7758511088504086,
+      "otherHealth": 0,
+      "seconds": 7.199999999999996,
+      "damageHits": 36,
+      "shots": 17,
+      "tally": {
+        "Arrows against unarmoured foes": 17,
+        "Morale": 36,
+        "Riders run down shooters": 20,
+        "Line against riders": 16
+      }
+    },
+    {
+      "seed": 17,
+      "favored": "cavalry",
+      "other": "archer",
+      "count": 5,
+      "otherCount": 5,
+      "gap": 20,
+      "swap": false,
+      "formations": true,
+      "formationMembers": [
+        5,
+        5
+      ],
+      "winner": "favored",
+      "favoredAlive": 5,
+      "otherAlive": 0,
+      "favoredHealth": 0.7850867838769753,
+      "otherHealth": 0,
+      "seconds": 5.4999999999999805,
+      "damageHits": 33,
+      "shots": 18,
+      "tally": {
+        "Arrows against unarmoured foes": 18,
+        "Morale": 26,
+        "Riders run down shooters": 15,
+        "Line against riders": 15
+      }
+    },
+    {
+      "seed": 18,
+      "favored": "cavalry",
+      "other": "archer",
+      "count": 5,
+      "otherCount": 5,
+      "gap": 20,
+      "swap": true,
+      "formations": true,
+      "formationMembers": [
+        5,
+        5
+      ],
+      "winner": "favored",
+      "favoredAlive": 5,
+      "otherAlive": 0,
+      "favoredHealth": 0.7508787057319996,
+      "otherHealth": 0,
+      "seconds": 6.399999999999984,
+      "damageHits": 38,
+      "shots": 18,
+      "tally": {
+        "Arrows against unarmoured foes": 18,
+        "Riders run down shooters": 20,
+        "Morale": 28,
+        "Line against riders": 20
+      }
+    },
+    {
+      "seed": 19,
+      "favored": "cavalry",
+      "other": "archer",
+      "count": 5,
+      "otherCount": 5,
+      "gap": 24,
+      "swap": false,
+      "formations": true,
+      "formationMembers": [
+        5,
+        5
+      ],
+      "winner": "favored",
+      "favoredAlive": 5,
+      "otherAlive": 0,
+      "favoredHealth": 0.8102584564674382,
+      "otherHealth": 0,
+      "seconds": 5.4999999999999805,
+      "damageHits": 31,
+      "shots": 16,
+      "tally": {
+        "Arrows against unarmoured foes": 16,
+        "Morale": 26,
+        "Riders run down shooters": 15,
+        "Line against riders": 15
+      }
+    },
+    {
+      "seed": 20,
+      "favored": "cavalry",
+      "other": "archer",
+      "count": 5,
+      "otherCount": 5,
+      "gap": 24,
+      "swap": true,
+      "formations": true,
+      "formationMembers": [
+        5,
+        5
+      ],
+      "winner": "favored",
+      "favoredAlive": 5,
+      "otherAlive": 0,
+      "favoredHealth": 0.7620329558899761,
+      "otherHealth": 0,
+      "seconds": 6.299999999999983,
+      "damageHits": 37,
+      "shots": 18,
+      "tally": {
+        "Arrows against unarmoured foes": 18,
+        "Morale": 30,
+        "Riders run down shooters": 20,
+        "Line against riders": 20
+      }
+    },
+    {
+      "seed": 1,
+      "favored": "archer",
+      "other": "spearman",
+      "count": 5,
+      "otherCount": 5,
+      "gap": 20,
+      "swap": false,
+      "formations": true,
+      "formationMembers": [
+        5,
+        5
+      ],
+      "winner": "other",
+      "favoredAlive": 0,
+      "otherAlive": 3,
+      "favoredHealth": 0,
+      "otherHealth": 0.3444485319962937,
+      "seconds": 10.700000000000045,
+      "damageHits": 59,
+      "shots": 30,
+      "tally": {
+        "Arrows against unarmoured foes": 30,
+        "Morale": 51,
+        "Line in melee": 28
+      }
+    },
+    {
+      "seed": 2,
+      "favored": "archer",
+      "other": "spearman",
+      "count": 5,
+      "otherCount": 5,
+      "gap": 20,
+      "swap": true,
+      "formations": true,
+      "formationMembers": [
+        5,
+        5
+      ],
+      "winner": "other",
+      "favoredAlive": 0,
+      "otherAlive": 4,
+      "favoredHealth": 0,
+      "otherHealth": 0.5238727917522281,
+      "seconds": 8.800000000000018,
+      "damageHits": 50,
+      "shots": 26,
+      "tally": {
+        "Arrows against unarmoured foes": 26,
+        "Morale": 44,
+        "Line in melee": 25
+      }
+    },
+    {
+      "seed": 3,
+      "favored": "archer",
+      "other": "spearman",
+      "count": 5,
+      "otherCount": 5,
+      "gap": 24,
+      "swap": false,
+      "formations": true,
+      "formationMembers": [
+        5,
+        5
+      ],
+      "winner": "other",
+      "favoredAlive": 0,
+      "otherAlive": 4,
+      "favoredHealth": 0,
+      "otherHealth": 0.4331440678080959,
+      "seconds": 10.800000000000047,
+      "damageHits": 55,
+      "shots": 28,
+      "tally": {
+        "Arrows against unarmoured foes": 28,
+        "Morale": 57,
+        "Line in melee": 27
+      }
+    },
+    {
+      "seed": 4,
+      "favored": "archer",
+      "other": "spearman",
+      "count": 5,
+      "otherCount": 5,
+      "gap": 24,
+      "swap": true,
+      "formations": true,
+      "formationMembers": [
+        5,
+        5
+      ],
+      "winner": "other",
+      "favoredAlive": 0,
+      "otherAlive": 3,
+      "favoredHealth": 0,
+      "otherHealth": 0.5417985240140956,
+      "seconds": 9.300000000000026,
+      "damageHits": 50,
+      "shots": 26,
+      "tally": {
+        "Arrows against unarmoured foes": 26,
+        "Morale": 45,
+        "Line in melee": 22
+      }
+    },
+    {
+      "seed": 5,
+      "favored": "archer",
+      "other": "spearman",
+      "count": 5,
+      "otherCount": 5,
+      "gap": 28,
+      "swap": false,
+      "formations": true,
+      "formationMembers": [
+        5,
+        5
+      ],
+      "winner": "other",
+      "favoredAlive": 0,
+      "otherAlive": 3,
+      "favoredHealth": 0,
+      "otherHealth": 0.39342522013053305,
+      "seconds": 12.500000000000071,
+      "damageHits": 57,
+      "shots": 29,
+      "tally": {
+        "Arrows against unarmoured foes": 29,
+        "Morale": 58,
+        "Line in melee": 26
+      }
+    },
+    {
+      "seed": 6,
+      "favored": "archer",
+      "other": "spearman",
+      "count": 5,
+      "otherCount": 5,
+      "gap": 28,
+      "swap": true,
+      "formations": true,
+      "formationMembers": [
+        5,
+        5
+      ],
+      "winner": "other",
+      "favoredAlive": 0,
+      "otherAlive": 3,
+      "favoredHealth": 0,
+      "otherHealth": 0.5796454144156051,
+      "seconds": 10.000000000000036,
+      "damageHits": 48,
+      "shots": 25,
+      "tally": {
+        "Arrows against unarmoured foes": 25,
+        "Morale": 49,
+        "Line in melee": 21
+      }
+    },
+    {
+      "seed": 7,
+      "favored": "archer",
+      "other": "spearman",
+      "count": 5,
+      "otherCount": 5,
+      "gap": 32,
+      "swap": false,
+      "formations": true,
+      "formationMembers": [
+        5,
+        5
+      ],
+      "winner": "other",
+      "favoredAlive": 0,
+      "otherAlive": 3,
+      "favoredHealth": 0,
+      "otherHealth": 0.4421849592662646,
+      "seconds": 12.800000000000075,
+      "damageHits": 55,
+      "shots": 29,
+      "tally": {
+        "Arrows against unarmoured foes": 29,
+        "Morale": 57,
+        "Line in melee": 24
+      }
+    },
+    {
+      "seed": 8,
+      "favored": "archer",
+      "other": "spearman",
+      "count": 5,
+      "otherCount": 5,
+      "gap": 32,
+      "swap": true,
+      "formations": true,
+      "formationMembers": [
+        5,
+        5
+      ],
+      "winner": "other",
+      "favoredAlive": 0,
+      "otherAlive": 4,
+      "favoredHealth": 0,
+      "otherHealth": 0.5215297608313922,
+      "seconds": 9.900000000000034,
+      "damageHits": 50,
+      "shots": 26,
+      "tally": {
+        "Arrows against unarmoured foes": 26,
+        "Morale": 50,
+        "Line in melee": 21
+      }
+    },
+    {
+      "seed": 9,
+      "favored": "archer",
+      "other": "spearman",
+      "count": 5,
+      "otherCount": 5,
+      "gap": 20,
+      "swap": false,
+      "formations": true,
+      "formationMembers": [
+        5,
+        5
+      ],
+      "winner": "other",
+      "favoredAlive": 0,
+      "otherAlive": 3,
+      "favoredHealth": 0,
+      "otherHealth": 0.43796445733060146,
+      "seconds": 11.00000000000005,
+      "damageHits": 55,
+      "shots": 28,
+      "tally": {
+        "Arrows against unarmoured foes": 28,
+        "Morale": 50,
+        "Line in melee": 27
+      }
+    },
+    {
+      "seed": 10,
+      "favored": "archer",
+      "other": "spearman",
+      "count": 5,
+      "otherCount": 5,
+      "gap": 20,
+      "swap": true,
+      "formations": true,
+      "formationMembers": [
+        5,
+        5
+      ],
+      "winner": "other",
+      "favoredAlive": 0,
+      "otherAlive": 5,
+      "favoredHealth": 0,
+      "otherHealth": 0.5921223668584771,
+      "seconds": 7.800000000000004,
+      "damageHits": 46,
+      "shots": 22,
+      "tally": {
+        "Arrows against unarmoured foes": 22,
+        "Morale": 38,
+        "Line in melee": 20
+      }
+    },
+    {
+      "seed": 11,
+      "favored": "archer",
+      "other": "spearman",
+      "count": 5,
+      "otherCount": 5,
+      "gap": 24,
+      "swap": false,
+      "formations": true,
+      "formationMembers": [
+        5,
+        5
+      ],
+      "winner": "other",
+      "favoredAlive": 0,
+      "otherAlive": 2,
+      "favoredHealth": 0,
+      "otherHealth": 0.4,
+      "seconds": 11.200000000000053,
+      "damageHits": 57,
+      "shots": 27,
+      "tally": {
+        "Arrows against unarmoured foes": 27,
+        "Morale": 54,
+        "Line in melee": 27
+      }
+    },
+    {
+      "seed": 12,
+      "favored": "archer",
+      "other": "spearman",
+      "count": 5,
+      "otherCount": 5,
+      "gap": 24,
+      "swap": true,
+      "formations": true,
+      "formationMembers": [
+        5,
+        5
+      ],
+      "winner": "other",
+      "favoredAlive": 0,
+      "otherAlive": 5,
+      "favoredHealth": 0,
+      "otherHealth": 0.5465816135912887,
+      "seconds": 8.500000000000014,
+      "damageHits": 48,
+      "shots": 24,
+      "tally": {
+        "Arrows against unarmoured foes": 24,
+        "Morale": 47,
+        "Line in melee": 25
+      }
+    },
+    {
+      "seed": 13,
+      "favored": "archer",
+      "other": "spearman",
+      "count": 5,
+      "otherCount": 5,
+      "gap": 28,
+      "swap": false,
+      "formations": true,
+      "formationMembers": [
+        5,
+        5
+      ],
+      "winner": "other",
+      "favoredAlive": 0,
+      "otherAlive": 4,
+      "favoredHealth": 0,
+      "otherHealth": 0.47875278177795105,
+      "seconds": 9.800000000000033,
+      "damageHits": 53,
+      "shots": 24,
+      "tally": {
+        "Arrows against unarmoured foes": 24,
+        "Morale": 51,
+        "Line in melee": 30
+      }
+    },
+    {
+      "seed": 14,
+      "favored": "archer",
+      "other": "spearman",
+      "count": 5,
+      "otherCount": 5,
+      "gap": 28,
+      "swap": true,
+      "formations": true,
+      "formationMembers": [
+        5,
+        5
+      ],
+      "winner": "other",
+      "favoredAlive": 0,
+      "otherAlive": 3,
+      "favoredHealth": 0,
+      "otherHealth": 0.5402366664891162,
+      "seconds": 9.700000000000031,
+      "damageHits": 50,
+      "shots": 25,
+      "tally": {
+        "Arrows against unarmoured foes": 25,
+        "Morale": 49,
+        "Line in melee": 22
+      }
+    },
+    {
+      "seed": 15,
+      "favored": "archer",
+      "other": "spearman",
+      "count": 5,
+      "otherCount": 5,
+      "gap": 32,
+      "swap": false,
+      "formations": true,
+      "formationMembers": [
+        5,
+        5
+      ],
+      "winner": "other",
+      "favoredAlive": 0,
+      "otherAlive": 4,
+      "favoredHealth": 0,
+      "otherHealth": 0.4311789208583155,
+      "seconds": 11.70000000000006,
+      "damageHits": 55,
+      "shots": 29,
+      "tally": {
+        "Arrows against unarmoured foes": 29,
+        "Morale": 57,
+        "Line in melee": 25
+      }
+    },
+    {
+      "seed": 16,
+      "favored": "archer",
+      "other": "spearman",
+      "count": 5,
+      "otherCount": 5,
+      "gap": 32,
+      "swap": true,
+      "formations": true,
+      "formationMembers": [
+        5,
+        5
+      ],
+      "winner": "other",
+      "favoredAlive": 0,
+      "otherAlive": 4,
+      "favoredHealth": 0,
+      "otherHealth": 0.5664784158825339,
+      "seconds": 10.400000000000041,
+      "damageHits": 48,
+      "shots": 25,
+      "tally": {
+        "Arrows against unarmoured foes": 25,
+        "Morale": 49,
+        "Line in melee": 20
+      }
+    },
+    {
+      "seed": 17,
+      "favored": "archer",
+      "other": "spearman",
+      "count": 5,
+      "otherCount": 5,
+      "gap": 20,
+      "swap": false,
+      "formations": true,
+      "formationMembers": [
+        5,
+        5
+      ],
+      "winner": "other",
+      "favoredAlive": 0,
+      "otherAlive": 3,
+      "favoredHealth": 0,
+      "otherHealth": 0.4164185345340499,
+      "seconds": 10.700000000000045,
+      "damageHits": 56,
+      "shots": 28,
+      "tally": {
+        "Arrows against unarmoured foes": 28,
+        "Morale": 49,
+        "Line in melee": 28
+      }
+    },
+    {
+      "seed": 18,
+      "favored": "archer",
+      "other": "spearman",
+      "count": 5,
+      "otherCount": 5,
+      "gap": 20,
+      "swap": true,
+      "formations": true,
+      "formationMembers": [
+        5,
+        5
+      ],
+      "winner": "other",
+      "favoredAlive": 0,
+      "otherAlive": 4,
+      "favoredHealth": 0,
+      "otherHealth": 0.5285330374649491,
+      "seconds": 8.700000000000017,
+      "damageHits": 50,
+      "shots": 25,
+      "tally": {
+        "Arrows against unarmoured foes": 25,
+        "Morale": 44,
+        "Line in melee": 23
+      }
+    },
+    {
+      "seed": 19,
+      "favored": "archer",
+      "other": "spearman",
+      "count": 5,
+      "otherCount": 5,
+      "gap": 24,
+      "swap": false,
+      "formations": true,
+      "formationMembers": [
+        5,
+        5
+      ],
+      "winner": "other",
+      "favoredAlive": 0,
+      "otherAlive": 3,
+      "favoredHealth": 0,
+      "otherHealth": 0.348795265656692,
+      "seconds": 11.900000000000063,
+      "damageHits": 59,
+      "shots": 30,
+      "tally": {
+        "Arrows against unarmoured foes": 30,
+        "Morale": 56,
+        "Line in melee": 24
+      }
+    },
+    {
+      "seed": 20,
+      "favored": "archer",
+      "other": "spearman",
+      "count": 5,
+      "otherCount": 5,
+      "gap": 24,
+      "swap": true,
+      "formations": true,
+      "formationMembers": [
+        5,
+        5
+      ],
+      "winner": "other",
+      "favoredAlive": 0,
+      "otherAlive": 4,
+      "favoredHealth": 0,
+      "otherHealth": 0.546141912473622,
+      "seconds": 9.200000000000024,
+      "damageHits": 49,
+      "shots": 24,
+      "tally": {
+        "Arrows against unarmoured foes": 24,
+        "Morale": 44,
+        "Line in melee": 20
+      }
+    }
+  ]
+}

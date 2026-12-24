@@ -1,0 +1,58 @@
+[hearthwild save] rejected: !obj(q)||u.team!==0||!Array.isArray(q.sites)||q.sites.length<1||q.sites.length>6…
+[hearthwild save] rejected: !obj(q)||u.team!==0||!Array.isArray(q.sites)||q.sites.length<1||q.sites.length>6…
+[hearthwild save] rejected: !obj(q)||u.team!==0||!Array.isArray(q.sites)||q.sites.length<1||q.sites.length>6…
+[hearthwild save] rejected: !obj(q)||u.team!==0||!Array.isArray(q.sites)||q.sites.length<1||q.sites.length>6…
+[hearthwild save] rejected: !obj(q)||u.team!==0||!Array.isArray(q.sites)||q.sites.length<1||q.sites.length>6…
+[hearthwild save] rejected: !obj(q)||u.team!==0||!Array.isArray(q.sites)||q.sites.length<1||q.sites.length>6…
+[hearthwild save] rejected: !obj(q)||u.team!==0||!Array.isArray(q.sites)||q.sites.length<1||q.sites.length>6…
+[hearthwild save] rejected: b.constructionPriority!==undefined&&(b.team!==0||![0,1,2].includes(b.constructio…
+✔ multiple pending sites reserve no actors until selected, then only one instantaneous job (1199.555588ms)
+✔ paused or unfundable queue entries stay pending while ready work proceeds without free payment (669.740951ms)
+✔ player priority then village focus then explicit list order select the next site (1232.474513ms)
+✔ pause, resume, reorder and removal preserve paid projects and pending intent (701.806286ms)
+✔ two queued actual paid sites survive explicit interruption/save/load and physically finish with no second charge (2925.272763ms)
+✔ explicit priorities fund high sites first without discounts and strict optional queues reject malformed data (827.564801ms)
+[hearthwild save] rejected: validHousingState
+✔ paid rebuild uses physical cache packets and labour, grants repairable durability without healing, and survives strict save (9197.566205ms)
+✔ shifted wing reserves full ground and physically completes before durability benefits (4802.888482ms)
+✔ old saves grant no legacy durability; unsupported and malformed intents are rejected (8499.283615ms)
+✔ existing hut housing conversion keeps its original costs, capacity and health semantics (4317.529541ms)
+✔ a living person in the future wing prevents atomic commit until they physically leave (5731.79555ms)
+✔ a paid builder death drops the exact physical packet and strict save retains the unpaid remainder (8701.32532ms)
+✔ capturing a paid carrier cannot transfer remote inputs or complete the original owner’s upgrade (11733.502101ms)
+✔ Auto growth spends real work on vertical homes, with beds only after completion (4466.150264ms)
+✔ completed paid upper floor shelters twice as many actual sleepers at its reachable door (6825.431752ms)
+✔ A paid rebuild above an existing framed second floor adds a third floor and real beds (3525.425229ms)
+✔ manual upper floor waits for a free builder, stays paused on request, and recovers after strict reload (10257.247126ms)
+✔ removing the sole extension queue stops automatic reassignment and preserves a paid physical packet for resume (10695.475994ms)
+extension options: 38 pass, 126 refused
+✔ native settled villages: passing extensions keep the building reachable, overlap nothing and sit within one step of the floor (262.459362ms)
+✖ refusals: a neighbouring building, resources, a pending expansion and an oversize wing each block the side they affect (2.016741ms)
+ℹ tests 20
+ℹ suites 0
+ℹ pass 19
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 118976.145852
+
+✖ failing tests:
+
+test at scripts/extension-footprints.test.mjs:26:1
+✖ refusals: a neighbouring building, resources, a pending expansion and an oversize wing each block the side they affect (2.016741ms)
+  AssertionError [ERR_ASSERTION]: a free side
+      at TestContext.<anonymous> (file:///workspace/scratch/06911139ff0a/hearthwild-current/scripts/extension-footprints.test.mjs:28:69)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

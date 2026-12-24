@@ -1,3 +1,6 @@
+import {playerCombatant} from '@/game/playerCombatSelection';
+import {armedForGuardDuty} from '@/game/guardDuty';
+import {visibleMatchupTarget} from '@/game/combatView';
 import {FAST_FORWARD_SPEEDS} from '@/game/simulationSpeed';
 import {Carved,SupplyIcon,portrait} from './carved';
 import {activeRaider} from '../../game/defense';
@@ -65,6 +68,7 @@ export function TimeCard({hud,engine,onAges,onMenu,tools,below}:{hud:HudSnapshot
    <GameTooltip title={hud.ages[hud.age]+' Age'} description={hud.canAge&&hud.nextAge?`Ready for ${hud.nextAge}`:undefined}><button type="button" className={cx('hw-era',hud.canAge&&'is-ready')} aria-label={`${hud.ages[hud.age]} Age. Open ages`} onClick={onAges}><BookOpen size={20}/><span>{hud.ages[hud.age]}</span></button></GameTooltip>
   </div>}
   {/* The bar always exists: the clock and speed buttons fold into a "Clock" handle, the sound chip folds on its own, and Menu never hides. */}
+  <div className="hw-clock-row">
   <div className="hw-speed" role="group" aria-label="Game speed">
    {f.showPanel&&<span className={cx('hw-speed-set',f.cls)} role="group" aria-label="Speed">
     <IconBtn label={hud.paused?'Resume':'Pause'} tip="Space" active={hud.paused} onClick={()=>engine?.setPaused(!hud.paused)}><Pause size={24}/></IconBtn>
@@ -85,6 +89,7 @@ export function TimeCard({hud,engine,onAges,onMenu,tools,below}:{hud:HudSnapshot
    <IconBtn label="Menu" onClick={onMenu}><MenuIcon size={24}/></IconBtn>
   </div>
   {hud.paused&&!hud.ended&&<div className="hw-paused" role="status"><Pause size={24}/>Paused</div>}
+  </div>
   {below}
  </div>;
 }
@@ -179,7 +184,7 @@ export function BuildTray({hud,engine,tab,focusBuild,setTab,onPick,onClose}:{hud
       {lock&&<span className="hw-tile-lock t-bad" data-build-lock>{lock}</span>}
      </button></GameTooltip>;})}
    {camp&&visibleTab==='Village'&&<span className="hw-sub">{camp.next}. Then you can build a storehouse.</span>}
-   {visibleTab==='Defense'&&hud.trainOptions.filter(u=>u.type!=='worker'&&(u.lock!==undefined?!u.lock:hud.age>=u.age)).map(u=><GameTooltip key={u.type} title={u.name} description="Equip an adult. Needs spare food; one fewer gatherer."><button type="button" className="hw-tile" disabled={!!hud.ended} aria-label={`Equip adult as ${u.name}`} onClick={()=>engine?.train(u.type)}><span className="hw-tile-icon"><Sword size={32}/></span><span className="hw-tile-name">{u.name}</span><CostChips cost={u.cost as Record<string,number|undefined>} have={have}/></button></GameTooltip>)}
+   {visibleTab==='Defense'&&hud.trainOptions.filter(u=>u.type!=='worker'&&(u.lock!==undefined?!u.lock:hud.age>=u.age)).map(u=><GameTooltip key={u.type} title={u.name} description="Queue a real adult to walk to the training building. Supplies are spent only on completion."><button type="button" className="hw-tile" disabled={!!hud.ended} aria-label={`Recruit ${u.name}`} onClick={()=>engine?.train(u.type)}><span className="hw-tile-icon"><Sword size={32}/></span><span className="hw-tile-name">{u.name}</span><CostChips cost={u.cost as Record<string,number|undefined>} have={have}/></button></GameTooltip>)}
   </div>
  </section>;
 }
@@ -206,13 +211,15 @@ const JOBS:{id:string;label:string;icon:ReactNode;need?:(h:HudSnapshot)=>boolean
 ];
 const JOB_TIP:Record<string,string>={food:'Gather berries, fish and hunt game',wood:'Cut logs',stone:'Quarry stone',copper:'Gather discovered copper',iron:'Gather iron',hunt:'Hunt deer, boar and goats',drill:'Practise at a barracks: better fighting, less work',rest:'Recover, then resume work',auto:'Release the job lock; follow village priorities'};
 function MatchupChip({engine,hud}:{engine:Engine;hud:HudSnapshot}){
- const g=engine.game,mine=g.selectedUnits().find(u=>u.team===0&&u.hp>0&&u.militia);
- const foe=mine?g.state.units.filter(u=>u.team!==0&&u.hp>0&&g.isFoe(0,u.team)).map(u=>({u,d:Math.hypot(u.x-mine.x,u.z-mine.z)})).sort((a,b)=>a.d-b.d)[0]:undefined;
+ const g=engine.game,mine=g.selectedUnits().find(playerCombatant);
+ const focused=mine?.target?.kind==='unit'&&visibleMatchupTarget(g,mine.target)?mine.target:undefined;
+ let foe=mine&&focused?{u:focused,d:Math.hypot(focused.x-mine.x,focused.z-mine.z)}:undefined;
+ if(mine&&!focused)for(const u of g.state.units)if(visibleMatchupTarget(g,u)){const d=Math.hypot(u.x-mine.x,u.z-mine.z);if(!foe||d<foe.d)foe={u,d};}
  const q=useMemo(()=>mine&&foe&&foe.d<80?{kind:'combat-matchup' as const,attackerId:mine.id,targetId:foe.u.id}:null,[mine?.id,foe?.u.id,foe&&foe.d<80]);
  const read=useOwnerReadModels(engine,q?[q]:[]),mm=q?read(q).model:undefined,m=mm&&mm.kind==="combat-matchup"?mm:undefined;
  if(!q||!m)return null;
  const tone=m.multiplier>1.02?'t-good':m.multiplier<.98?'t-bad':'';
- return <GameTooltip title={`Against nearest foe ×${m.multiplier.toFixed(2)}`} description={m.reasons.length?m.reasons.join(' · '):'No edge either way'}><span className={cx('hw-chip',tone)} tabIndex={0} aria-label={`Matchup ×${m.multiplier.toFixed(2)}. ${m.reasons.join('. ')}`}><Swords size={18}/>×{m.multiplier.toFixed(2)}</span></GameTooltip>;
+ return <GameTooltip title={`Against visible foe ×${m.multiplier.toFixed(2)}`} description={m.reasons.length?m.reasons.join(' · '):'No edge either way'}><span className={cx('hw-chip',tone)} tabIndex={0} aria-label={`Matchup ×${m.multiplier.toFixed(2)}. ${m.reasons.join('. ')}`}><Swords size={18}/>×{m.multiplier.toFixed(2)}</span></GameTooltip>;
 }
 /** One chip per player formation: size, how tightly it holds together (cohesion) and nerve (morale), in words first, numbers in the tip. */
 export function GroupChips({groups}:{groups:{id:number;kind:string;members:number;cohesion:number;morale:number;casualties:number;commander:boolean}[]}){
@@ -237,10 +244,12 @@ function MilitaryPanel({hud,engine}:{hud:HudSnapshot;engine:Engine}){
  const Q={kind:'combat-doctrine'} as const;
  const read=useOwnerReadModels(engine,[Q]),c=read(Q).model?.combat;
  const send=(command:Parameters<Engine['dispatch']>[0])=>{void engine.dispatch(command).then(()=>engine.pushHud());};
- const units=engine.game.selectedUnits().filter(u=>u.team===0&&u.hp>0&&u.militia&&!u.prisoner);
+ const units=engine.game.selectedUnits().filter(u=>u.team===0&&u.hp>0&&armedForGuardDuty(u)&&!u.prisoner);
  const duty=(id:number)=>c?.duties.find(d=>d.unitId===id)?.kind;
  return <div className="hw-mil">
-  <div className="hw-row"><MatchupChip engine={engine} hud={hud}/>
+  <div className="hw-row">
+   {engine.game.selectedUnits().some(playerCombatant)&&<button type="button" className={cx("hw-btn-wide",engine.attackMoveArmed&&"is-on")} aria-pressed={engine.attackMoveArmed} title="Click a destination; fighters engage enemies on the way. Esc cancels." onClick={()=>engine.toggleAttackMove()}><Swords size={26}/>{engine.attackMoveArmed?"Choose destination":"Attack-Move"}</button>}
+   <MatchupChip engine={engine} hud={hud}/>
    <IconBtn label={hud.raidName?`Raid ${hud.raidName}`:'Raid a camp'} tip="Move or stop to withdraw" onClick={()=>engine.raidRival()}><Swords size={26}/></IconBtn>
    <IconBtn label="Halt" onClick={()=>engine.halt()}><Hand size={26}/></IconBtn>
    <IconBtn label="Arm adults" tip={`${hud.spears+hud.bows+hud.blades} weapons ready`} onClick={()=>engine.callToArms()}><Sword size={26}/></IconBtn></div>

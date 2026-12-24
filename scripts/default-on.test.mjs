@@ -9,7 +9,9 @@ test('default New game carries the full flag set through newWorldArgs',()=>{
 });
 test('classic flags only via the test lab; visible New game and tutorial are always full',()=>{
  const r=newWorldArgs({...defaultStartOptions('new'),fullHearthwild:false}).request;
- assert.deepEqual(r,{preset:'random',size:1560,difficulty:'normal',skin:{mode:'preset',skinId:'civ:skoldar'},flowFieldVersion:1,tideVersion:2});
+ assert.deepEqual(r,{preset:'island',size:1040,difficulty:'normal',skin:{mode:'preset',skinId:'civ:skoldar'},flowFieldVersion:1,tideVersion:2});
+ const large=newWorldArgs({...defaultStartOptions('new'),preset:'random',size:1560,fullHearthwild:false}).request;
+ assert.deepEqual(large,{preset:'random',size:1560,difficulty:'normal',skin:{mode:'preset',skinId:'civ:skoldar'},flowFieldVersion:1,tideVersion:2});
  assert.equal(newWorldArgs(defaultStartOptions('tutorial')).request.fireVersion,1);
  const stale={...DEFAULT_START_OPTIONS,fullHearthwild:false,sharedRoutes:false,seaTides:false,wildCraft:false};
  assert.equal(newWorldArgs(coreStartOptions(stale,false)).request.ladderFVersion,1,'stale unticked record cannot force classic outside the lab');

@@ -1,4 +1,6 @@
+import {validPlayerTactical} from './playerTactical';
 import {restoreReportedDeaths} from './deathCause';
+import {validSettlementDemographics} from './settlementDemographics';
 import {validCampaign} from './campaignHistory';
 import {validLosses} from './losses';
 import {isLodeKind} from './ladder/ladderA';
@@ -302,6 +304,7 @@ const STATE_VALIDATORS=new Map<string,(s:any)=>boolean>([
   ["validPackJourneySupplies",s=>validPackJourneySupplies(s)],
   ["validDraftCarts",s=>validDraftCarts(s)],
   ["validEquipmentCraftState",s=>validEquipmentCraftState(s)],
+  ["validSettlementDemographics",s=>validSettlementDemographics(s)],
   ["validCopperStudies",s=>validCopperStudies(s)],
   ["validTradedTeaching",s=>validTradedTeaching(s)],
   ["validArmorRepairs",s=>validArmorRepairs(s)],
@@ -448,6 +451,7 @@ function validateGamePayload(raw: unknown, strict=false) {
   if(!validPackJourneySupplies(s))fail("validPackJourneySupplies");
   if(!validDraftCarts(s))fail("validDraftCarts");
   if(!validEquipmentCraftState(s))fail("validEquipmentCraftState");
+  if(!validSettlementDemographics(s)){if(strict)fail("validSettlementDemographics");console.warn("[hearthwild save] discarded invalid settlement-demographics telemetry only; observation will restart");delete s.settlementDemographics;}
   if(s.cattleVersion!==undefined&&s.cattleVersion!==1)fail("s.cattleVersion!==undefined&&s.cattleVersion!==1");
   if(!Array.isArray(s.buildings)||s.buildings.some((b:any)=>b?.townTrade!==undefined&&(b.type!=='townhall'||b.townTrade?.to===b.id||!validTownTrade(b.townTrade))))fail('Invalid town shipment');
   if(s.keepWardrobe!==undefined&&s.keepWardrobe!==true)fail("Invalid standing clothing order");
@@ -802,6 +806,9 @@ function validateGamePayload(raw: unknown, strict=false) {
     if(u.manualDressWeather!==undefined&&!["cold","mild","hot"].includes(u.manualDressWeather))fail("Invalid clothing preference");
     for (const f of ["node", "target"]) if (u[f] !== null && typeof u[f] !== "string") fail("u[f] !== null && typeof u[f] !== string");
     if(!validTownResourceDelivery(u.townResourceDelivery,s.time))fail("Invalid town material delivery");
+    if(u.armorRequested!==undefined&&u.armorRequested!==true||u.armorCollectId!==undefined&&(!u.armorRequested||!Number.isSafeInteger(u.armorCollectId)||u.armorCollectId<1||u.armorCollectId>=s.nextId))fail("Invalid armor request");
+    if(u.demographyDeathRecorded!==undefined&&u.demographyDeathRecorded!==true){if(strict)fail("Invalid demographic death witness");delete u.demographyDeathRecorded;}
+    if(u.recruitingAt!==undefined&&(!Number.isSafeInteger(u.recruitingAt)||u.recruitingAt<1||u.recruitingAt>=s.nextId))fail("Invalid recruitment site");
     if(u.homeHall!==undefined&&(!Number.isSafeInteger(u.homeHall)||u.homeHall<1))fail("u.homeHall!==undefined&&(!Number.isSafeInteger(u.homeHall)||u.homeHall<1)");
     if(u.parents!==undefined&&(!Array.isArray(u.parents)||u.parents.length>2||new Set(u.parents).size!==u.parents.length||u.parents.some((id:unknown)=>!Number.isSafeInteger(id)||Number(id)<1||id===u.id)))fail("u.parents!==undefined&&(!Array.isArray(u.parents)||u.parents.length>2||new Set(u…");
     if(u.foundingJourney!==undefined){const m=u.foundingJourney;if(!obj(m)||!num(m.x)||!num(m.z)||Math.abs(m.x)>HALF||Math.abs(m.z)>HALF||typeof m.leader!=="boolean"||(m.timber!==undefined&&(!Number.isSafeInteger(m.timber)||m.timber<20||m.timber>100000))||(m.rations!==undefined&&(!num(m.rations)||m.rations<0||m.rations>48)))fail("!obj(m)||!num(m.x)||!num(m.z)||Math.abs(m.x)>HALF||Math.abs(m.z)>HALF||typeof m.…");}
@@ -883,6 +890,7 @@ function validateGamePayload(raw: unknown, strict=false) {
       if (!obj(r) || !["move", "hold", "explore", "trade"].includes(r.order) ||
           !num(r.tx) || !num(r.tz) || typeof r.station !== "boolean") fail("!obj(r) || ![move, hold, explore, trade].includes(r.order) || !num(r.tx)…");
     }
+    if(u.playerTactical!==undefined&&!validPlayerTactical(u.playerTactical,HALF,s.nextId))fail("invalid player tactical order");
     if (u.attackDestination != null) {
       if (!obj(u.attackDestination)) fail("!obj(u.attackDestination)");
       numbers(u.attackDestination, ["x", "z"]);
@@ -966,6 +974,7 @@ function validateGamePayload(raw: unknown, strict=false) {
     for (const q of b.queue) {
       if (!obj(q) || !(q.unit in UNITS)) fail("!obj(q) || !(q.unit in UNITS)");
       numbers(q, ["t", "max"]);
+      if(q.recruit!==undefined&&(!obj(q.recruit)||q.unit==="worker"||q.unit==="leader"||q.t<0||q.max<=0||q.max>3600||q.t>q.max||q.recruit.adultId!==null&&(!Number.isSafeInteger(q.recruit.adultId)||q.recruit.adultId<1||q.recruit.adultId>=s.nextId)||q.recruit.horseId!==undefined&&(q.unit!=="cavalry"||q.recruit.adultId===null||!Number.isSafeInteger(q.recruit.horseId)||q.recruit.horseId<1||q.recruit.horseId>=s.nextId)))fail("Invalid unpaid recruitment order");
     }
     if (b.rally !== null) {
       if (!obj(b.rally)) fail("!obj(b.rally)");
@@ -1035,7 +1044,7 @@ function validateGamePayload(raw: unknown, strict=false) {
   for(const b of s.buildings)if(b.goatSearch!==undefined&&(b.type!=='pen'||b.team!==0||!validGoatSearchOrder(b.goatSearch,s.time,s.nextId)))fail("b.goatSearch!==undefined&&(b.type!=='pen'||b.team!==0||!validGoatSearchOrder(b.g…");
   if(!validPastureState(s))fail("validPastureState");
   for(const u of s.units){
-    if(u.husbandryWork?.animal!==undefined){const w=u.husbandryWork,a=s.livestock?.find((a:any)=>a.id===w.animal);if(a&&(w.action==='pack'&&(!['goat','horse','cattle','donkey','ox'].includes(a.species)||isDraftSpecies(a.species)&&!a.packHarness&&w.stable===undefined||(!isDraftSpecies(a.species)||!!a.packHarness)&&w.stable!==undefined)||w.action==='shear'&&a.species!=='sheep'))fail("a&&(w.action==='pack'&&(!['goat','horse','cattle','donkey','ox'].includes(a.spec…");}
+    if(u.husbandryWork?.animal!==undefined){const w=u.husbandryWork,a=s.livestock?.find((a:any)=>a.id===w.animal);if(a&&(w.action==='pack'&&(!['goat','horse','cattle','donkey','ox'].includes(a.species)||isDraftSpecies(a.species)&&!a.packHarness&&w.stable===undefined||(!isDraftSpecies(a.species)||!!a.packHarness&&!s.buildings.some((b:any)=>b.id===w.stable&&(b.id===u.recruitingAt||w.paused===true)&&b.queue[0]?.unit==='cavalry'&&b.queue[0]?.recruit?.adultId===u.id&&b.queue[0]?.recruit?.horseId===a.id))&&w.stable!==undefined)||w.action==='shear'&&a.species!=='sheep'))fail("a&&(w.action==='pack'&&(!['goat','horse','cattle','donkey','ox'].includes(a.spec…");}
     for(const w of [u.husbandryWork,u.tamingWork?.pen!==undefined?u.tamingWork:undefined])if(w&&!s.buildings.some((b:any)=>b.id===w.pen&&b.type==='pen'&&b.team===u.team)&&!(w===u.husbandryWork&&w.phase==='waterReturn'&&(w.waterLiters??0)>0&&w.releaseAfterWater===true)&&!(w===u.husbandryWork&&w.phase==='beddingReturn'&&(w.beddingUnits??0)>0&&w.releaseAfterBedding===true))fail("w&&!s.buildings.some((b:any)=>b.id===w.pen&&b.type==='pen'&&b.team===u.team)&&!(…");
   }
   for (const r of s.routes) {

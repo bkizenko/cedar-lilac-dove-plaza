@@ -1,0 +1,21 @@
+node scripts/with-app-env.mjs ./node_modules/.bin/vite build --config vite.local.config.mjs
+vite v8.2.2 building client environment for production...
+transforming...
+✓ 2966 modules transformed.
+rendering chunks...
+computing gzip size...
+.play/client-build/local-play.html                           1.55 kB │ gzip:     0.82 kB
+.play/client-build/assets/autosave.worker-DTj1g0m0.js    3,368.67 kB
+.play/client-build/assets/simulation.worker-Biy-nnhb.js  3,700.32 kB
+.play/client-build/assets/local-play-C3Mb56M0.css          258.90 kB │ gzip:    49.60 kB
+.play/client-build/assets/saveStore-DdfEiIc-.js             23.16 kB │ gzip:     8.92 kB
+.play/client-build/assets/engine-D9ioUdgh.js             1,047.84 kB │ gzip:   352.45 kB
+.play/client-build/assets/local-play-DYWmx3Qr.js         6,387.81 kB │ gzip: 2,027.74 kB
+
+[plugin builtin:vite-reporter]
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 3.15s
+exit 0

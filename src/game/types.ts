@@ -160,6 +160,10 @@ export type Livestock = Critter & {
 };
 
 export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
+  /** Owned, unpaid recruitment; released on interruption. */
+  recruitingAt?:number;
+  /** Saved once-only death observation for retained corpses. */
+  demographyDeathRecorded?:true;
   nextManualJob?: ResKind|"hold"|"hunt"|"drill"|"rest"|"auto";
   domesticationPractice?:import("./domestication").DomesticationPractice;
   waterCargoEvidence?:import('./boatPractice').WaterCargoEvidence;
@@ -192,6 +196,9 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   productionApprentice?:import('./productionPractice').ProductionApprentice;
   weaponCargo?:import('./weaponCargo').WeaponCargo;
   armorCargoId?:number;
+  /** Unpaid armor requisition; only collection reserves the resident. */
+  armorRequested?:true;
+  armorCollectId?:number;
   itemCargo?:import('./production').ItemStock;
   rawHuntMeat?:true;
   armorRepair?:import('./armorRepair').ArmorRepair;
@@ -267,6 +274,7 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   emergency?: { until: number; job: ResKind | null; jobLock: boolean; autoArmed: boolean; defending?: boolean; rallyHall?: number; rush?: boolean;
     resume?: { order: "move" | "hold" | "explore" | "trade"; tx: number; tz: number; station: boolean } };
   attackDestination?: { x: number; z: number } | null;
+  playerTactical?:import("./playerTactical").PlayerTacticalOrder;
   tx: number;
   tz: number;
   job: ResKind | null;
@@ -376,7 +384,7 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   escortId?: number;
 };
 
-export type QueueItem = { unit: UnitType; t: number; max: number };
+export type QueueItem = { unit: UnitType; t: number; max: number; recruit?:{adultId:number|null;horseId?:number} };
 
 export type Building = {
   continuousMining?: import("./mining").MineKind[];
@@ -723,6 +731,7 @@ export type GameState = {
   encounter?:{team:number;person:number;stranger:number;resume:boolean};
   cultivationVersion?: number;
   lifeHistory?: {team:number;text:string;time:number}[];
+  settlementDemographics?:import('./settlementDemographics').SettlementDemographicsState;
   communities?: {hall:number;team:number;name:string;founded:number;emptySince:number|null;status:"growing"|"thriving"|"struggling"|"abandoned"}[];
   communityTimer?: number;
   trails?: {cell:number;wear:number;last:number;angle:number;x?:number;z?:number}[];

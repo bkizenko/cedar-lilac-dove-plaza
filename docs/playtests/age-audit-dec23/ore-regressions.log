@@ -1,0 +1,21 @@
+✔ age qualification changes methods and ages only, not actual goods, people, or sites (10491.292289ms)
+✔ observer counts a real paid production delivery once and never mislabels existing stock as output (10661.308514ms)
+✔ every work tool is a craftable recipe producing exactly one tool, with a name and tier ladder (2.791376ms)
+✔ mining by hand is slow and a pickaxe is faster; tools are issued from stores, wear out and break (5822.381901ms)
+✔ clay cannot be dug in frozen winter ground and says why (2159.865947ms)
+✔ every huntable species yields hides by body size (0.186534ms)
+✔ tool hits are timed to the swing phase and the sounds are tonal, not noise bursts (0.600453ms)
+✔ new worlds put useful stone near the starting camp (1029.826427ms)
+{"kind":"copper","team":0,"pick":{"id":"stonePick","left":419.00000000000006},"oreRemoved":2,"cargo":2,"stock":0}
+{"kind":"iron","team":1,"pick":{"id":"stonePick","left":419.00000000000006},"oreRemoved":2,"cargo":2,"stock":0}
+✔ team 0 copper: native ore miner physically draws and wears one pick from own stock, with finite ore and strict reload (12528.179575ms)
+✔ team 1 iron: native ore miner physically draws and wears one pick from own stock, with finite ore and strict reload (11647.347758ms)
+✔ only actual hard mineral nodes qualify; the stone hand-mining penalty is unchanged and other gathering unaffected (0.720691ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 62016.089169

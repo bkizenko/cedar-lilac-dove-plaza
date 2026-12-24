@@ -1,6 +1,6 @@
 import type {Game} from './sim';
 import type {Unit} from './types';
-import {doctrineOf} from './combatDoctrine';
+import {doctrineOf,unitCombatRole} from './combatDoctrine';
 import {mulberry32} from './rng';
 import {LIGHT_RULES} from './lighting';
 import {withdrawingRaider} from './demobilization';
@@ -51,10 +51,13 @@ export function assignTowerGuard(g:Game,unitId:number,buildingId:number){
  const r=assignGuardDuty(g,unitId,'post',spot.x,spot.z);if(!r.accepted)return r;
  const d=duties(g).find(p=>p.unitId===unitId)!;d.kind='tower';d.buildingId=buildingId;u.workReason='Manning a watchtower';return {accepted:true,reason:''};
 }
+/** Paid standing recruits need not carry the temporary civilian-militia flag.
+ * An early paid spear has the existing worker representation but a real combat role. */
+export function armedForGuardDuty(u:Unit){return u.type!=='leader'&&unitCombatRole(u)!=='civilian';}
 export function guardDutyIssue(g:Game,u:Unit|undefined,kind:GuardDutyKind){
  if(!doctrineOf(g)?.guardDuty)return 'Guard duty rules are not enabled for this save';
  if(!u||u.hp<=0||u.prisoner)return 'No available person';
- if(!u.militia||u.type==='worker')return 'Only armed adults stand watch; gatherers keep their work';
+ if(!armedForGuardDuty(u))return 'Only armed adults stand watch; gatherers keep their work';
  if(u.carry>0||u.expedition||u.envoy||u.scout||u.visit)return 'This person is busy with another journey';
  if(kind==='escort'&&u.escortId===undefined)return 'Escorts are assigned to a travelling party';
  if(duties(g).length>=GUARD_DUTY_RULES.maximumDuties)return 'Too many standing duties';
@@ -125,7 +128,7 @@ export function guardDutyAI(g:Game,u:Unit,dt:number):boolean{
 export function tickGuardDuties(g:Game){
  const s=st(g);if(!s.guardDuties?.length)return;
  const live=new Map(g.state.units.map(u=>[u.id,u]));
- const keep=s.guardDuties.filter(d=>{const u=live.get(d.unitId);if(d.kind==='tower'){const b=g.state.buildings.find(p=>p.id===d.buildingId);if(!b||b.hp<=0)return false;}return !!u&&u.hp>0&&u.team===d.team&&!u.prisoner&&u.militia&&(d.kind!=='escort'||u.escortId!==undefined);});
+ const keep=s.guardDuties.filter(d=>{const u=live.get(d.unitId);if(d.kind==='tower'){const b=g.state.buildings.find(p=>p.id===d.buildingId);if(!b||b.hp<=0)return false;}return !!u&&u.hp>0&&u.team===d.team&&!u.prisoner&&armedForGuardDuty(u)&&(d.kind!=='escort'||u.escortId!==undefined);});
  if(keep.length!==s.guardDuties.length)s.guardDuties=keep;
 }
 export function validGuardDuties(s:any){

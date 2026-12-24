@@ -1,0 +1,27 @@
+✖ native finite ore and actual charcoal become delivered bloom then usable iron, equipping a working and repaired owned tool (95328.928805ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 108151.230234
+
+✖ failing tests:
+
+test at scripts/iron-metallurgy-chain.test.mjs:35:1
+✖ native finite ore and actual charcoal become delivered bloom then usable iron, equipping a working and repaired owned tool (95328.928805ms)
+  AssertionError [ERR_ASSERTION]: {"time":2029.3200000002648,"iron":4,"items":{"pottery":1,"charcoal":0,"rawMeat":0,"ironOre":13,"ironBloom":0},"workers":[{"id":6260,"order":"gather","carry":21},{"id":6262,"order":"hold","reason":"Waiting for your orders · Auto work is off","carry":0},{"id":6263,"order":"hold","reason":"Waiting for your orders · Auto work is off","carry":0},{"id":6264,"order":"hold","reason":"Waiting for your orders · Auto work is off","carry":0}],"projects":[{"id":6538,"team":0,"recipe":"makeCharcoal","workplace":6532,"actorId":null,"phase":"complete","resumePhase":"returning","progress":40,"started":213.19999999999644,"blockedReason":"","charcoal":{"version":1,"woodLogs":8,"carbonizeSeconds":120,"coolingSeconds":30,"elapsedSeconds":150},"practiceWorkers":[{"id":6261,"work":40}],"outputReadyAt":405.39999999998554,"pickupReviewAt":406.39999999998554,"practiceRecorded":true,"finished":407.19999999998544},{"id":6539,"team":0,"recipe":"makeCharcoal","workplace":6532,"actorId":null,"phase":"complete","resumePhase":"returning","progress":40,"started":407.19999999998544,"blockedReason":"","charcoal":{"version":1,"woodLogs":8,"carbonizeSeconds":120,"coolingSeconds":30,"elapsedSeconds":150},"practiceWorkers":[{"id":6261,"work":40}],"outputReadyAt":595.5999999999984,"pickupReviewAt":596.5999999999984,"practiceRecorded":true,"finished":596.7999999999987},{"id":6540,"team":0,"recipe":"makeCharcoal","workplace":6532,"actorId":null,"phase":"complete","resumePhase":"returning","progress":40,"started":596.7999999999987,"blockedReason":"","charcoal":{"version":1,"woodLogs":8,"carbonizeSeconds":120,"coolingSeconds":30,"elapsedSeconds":150},"practiceWorkers":[{"id":6261,"work":40}],"outputReadyAt":783.000000000041,"pickupReviewAt":784.000000000041,"practiceRecorded":true,"finished":784.4000000000414},{"id":6543,"team":0,"recipe":"makeCharcoal","workplace":6532,"actorId":null,"phase":"complete","resumePhase":"returning","progress":40,"started":784.4000000000414,"blockedReason":"","charcoal":{"version":1,"woodLogs":8,"carbonizeSeconds":120,"coolingSeconds":30,"elapsedSeconds":150},"practiceWorkers":[{"id":6261,"work":40}],"outputReadyAt":968.8000000000833,"pickupReviewAt":969.8000000000833,"practiceRecorded":true,"finished":970.0000000000836},{"id":6544,"team":0,"recipe":"makeCharcoal","workplace":6532,"actorId":null,"phase":"complete","resumePhase":"returning","progress":40,"started":970.0000000000836,"blockedReason":"","charcoal":{"version":1,"woodLogs":8,"carbonizeSeconds":120,"coolingSeconds":30,"elapsedSeconds":150},"practiceWorkers":[{"id":6261,"work":40}],"outputReadyAt":1152.600000000125,"pickupReviewAt":1153.600000000125,"practiceRecorded":true,"finished":1153.8000000001252},{"id":6548,"team":0,"recipe":"smeltIron","workplace":6533,"actorId":null,"phase":"complete","resumePhase":"returning","progress":120,"started":1153.8000000001252,"blockedReason":"","practiceWorkers":[{"id":6261,"work":2.1069172298356476},{"id":6260,"work":117.89308277016436}],"practiceRecorded":true,"finished":1273.320000000114},{"id":6550,"team":0,"recipe":"consolidateIron","workplace":6533,"actorId":null,"phase":"complete","resumePhase":"returning","progress":60,"started":1273.320000000114,"blockedReason":"","practiceWorkers":[{"id":6260,"work":60}],"practiceRecorded":true,"finished":1328.1200000001054},{"id":6551,"team":0,"recipe":"smeltIron","workplace":6533,"actorId":null,"phase":"complete","resumePhase":"returning","progress":120,"started":1328.1200000001054,"blockedReason":"","practiceWorkers":[{"id":6260,"work":120}],"practiceRecorded":true,"finished":1427.320000000128},{"id":6553,"team":0,"recipe":"consolidateIron","workplace":6533,"actorId":null,"phase":"complete","resumePhase":"returning","progress":60,"started":1427.320000000128,"blockedReason":"","practiceWorkers":[{"id":6260,"work":60}],"practiceRecorded":true,"finished":1475.1200000001388}]}
+      at drive (file:///workspace/scratch/06911139ff0a/hearthwild-rewritten/scripts/iron-metallurgy-chain.test.mjs:22:202)
+      at TestContext.<anonymous> (file:///workspace/scratch/06911139ff0a/hearthwild-rewritten/scripts/iron-metallurgy-chain.test.mjs:69:2)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

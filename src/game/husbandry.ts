@@ -99,16 +99,16 @@ export function beginHerdTaming(g:Game,penId:number,unitId?:number,species:'goat
  if(assigned>0){g.banner(assigned>1?`${assigned} handlers are approaching wild ${species} from the same herd, then will lead them to the pen`:`A handler is approaching a wild ${species}, then will lead it to the pen`,4);return true;}
  if(!search)g.banner(`Find a living wild ${species} and a free adult with a clear route to this pen`,5);return false;
 }
-export function assignHusbandry(g:Game,penId:number,action:'care'|'slaughter'|'pack'|'shear'='care',species?:'goat'|'horse'|'cattle'|'donkey'|'ox'|'pig'|'sheep',only?:(u:Unit)=>boolean) {
+export function assignHusbandry(g:Game,penId:number,action:'care'|'slaughter'|'pack'|'shear'='care',species?:'goat'|'horse'|'cattle'|'donkey'|'ox'|'pig'|'sheep',only?:(u:Unit)=>boolean,exactPack?:{animalId:number;stableId:number}) {
  const pen=penAt(g,penId);if(!pen)return false;
- const paused=g.state.units.find(u=>(!only||only(u))&&u.husbandryWork?.pen===penId&&u.husbandryWork.action===action&&(!species||g.state.livestock?.some(a=>a.id===u.husbandryWork!.animal&&a.species===species))&&u.husbandryWork.paused&&available(g,u,'husbandryWork'));if(paused){paused.husbandryWork!.paused=false;paused.order='hold';return true;}
+ const paused=g.state.units.find(u=>(!only||only(u))&&u.husbandryWork?.pen===penId&&u.husbandryWork.action===action&&(!exactPack||u.husbandryWork.animal===exactPack.animalId&&u.husbandryWork.stable===exactPack.stableId)&&(!species||g.state.livestock?.some(a=>a.id===u.husbandryWork!.animal&&a.species===species))&&u.husbandryWork.paused&&available(g,u,'husbandryWork'));if(paused){paused.husbandryWork!.paused=false;paused.order='hold';return true;}
  if(action==='care'){const r=penPastureReport(g,pen);if(r.keepers>=r.keepersNeeded){g.banner('This herd already has enough keepers assigned',3);return false;}}
- const animal=action==='care'?undefined:penAnimals(g,penId).filter(a=>(action!=='pack'||['goat','horse','cattle','donkey','ox'].includes(a.species)&&(!species||a.species===species))&&(action!=='shear'||a.species==='sheep'&&(a.fleece?.units||0)>=1)&&
+ const animal=action==='care'?undefined:penAnimals(g,penId).filter(a=>(!exactPack||a.id===exactPack.animalId&&a.team===pen.team)&&(action!=='pack'||['goat','horse','cattle','donkey','ox'].includes(a.species)&&(!species||a.species===species))&&(action!=='shear'||a.species==='sheep'&&(a.fleece?.units||0)>=1)&&
   (action!=='slaughter'||!species||a.species===species)&&(insidePen(pen,a.x,a.z)||action==='slaughter'&&pen.grazing?.animals.includes(a.id))&&g.state.time-a.born>=herdMaturity(a.species,g.state)&&
   !g.state.units.some(u=>u.hp>0&&u.husbandryWork?.animal===a.id)).sort((a,b)=>Number(a.sex==='female')-Number(b.sex==='female'))[0];
  if(action!=='care'&&!animal){g.banner(action==='shear'?'No unreserved adult sheep with fleece in this pen':'No unreserved eligible adult in this pen',4);return false;}
- const stable=isDraftSpecies(animal?.species)&&!animal?.packHarness&&action==='pack'?g.state.buildings.filter(b=>b.team===pen.team&&b.type==='stables'&&g.finished(b)&&g.workBoard.connected(g,pen.x,pen.z,b.x,b.z)).sort((a,b)=>Math.hypot(a.x-pen.x,a.z-pen.z)-Math.hypot(b.x-pen.x,b.z-pen.z))[0]:undefined;
- if(isDraftSpecies(animal?.species)&&!animal?.packHarness&&action==='pack'&&!stable){g.banner('Build a reachable stable to train this draft animal',4);return false;}
+ const stable=isDraftSpecies(animal?.species)&&(!animal?.packHarness||exactPack)&&action==='pack'?g.state.buildings.filter(b=>(!exactPack||b.id===exactPack.stableId)&&b.hp>0&&b.team===pen.team&&b.type==='stables'&&g.finished(b)&&g.workBoard.connected(g,pen.x,pen.z,b.x,b.z)).sort((a,b)=>Math.hypot(a.x-pen.x,a.z-pen.z)-Math.hypot(b.x-pen.x,b.z-pen.z))[0]:undefined;
+ if(isDraftSpecies(animal?.species)&&(!animal?.packHarness||exactPack)&&action==='pack'&&!stable){g.banner('Build a reachable stable to train this draft animal',4);return false;}
  const u=[...g.state.units].sort((a,b)=>Number(b.selected)-Number(a.selected)).find(u=>(!only||only(u))&&available(g,u,'husbandryWork')&&
   (!u.husbandryWork||u.husbandryWork.paused&&!(u.husbandryWork.waterLiters??0)&&!(u.husbandryWork.beddingUnits??0))&&
   (!['slaughter','shear'].includes(action)||!Object.values(u.itemCargo||{}).some(n=>n>0))&&g.workBoard.connected(g,u.x,u.z,pen.x,pen.z));
@@ -248,10 +248,13 @@ export function husbandryAI(g:Game,u:Unit,dt:number) {
   if(Math.hypot(a.x-u.x,a.z-u.z)>3){animalStep(g,a,u,u.x,u.z,dt);u.tx=a.x;u.tz=a.z;g.steer(u,dt);u.workReason='Collecting the pasture animal';return true;}
   const spot=g.interactionSpot(u,stable);if(!spot){u.workReason='Draft training needs a clear stable entrance';return true;}u.tx=spot.x;u.tz=spot.z;
   if(!g.buildingWorkReached(u,stable)){g.steer(u,dt);animalStep(g,a,u,u.x,u.z,dt);u.workReason='Leading the draft animal to the stable';return true;}
-  animalStep(g,a,u,u.x,u.z,dt);w.progress=Math.min(herdRules(a.species).harnessSeconds,w.progress+dt);u.workReason=`Training ${a.species} for work · ${Math.floor(w.progress/herdRules(a.species).harnessSeconds*100)}%`;
-  if(w.progress<herdRules(a.species).harnessSeconds)return true;
-  if(g.tribe(u.team).wood<herdRules(a.species).harnessWood){u.workReason=`Harness needs ${herdRules(a.species).harnessWood} logs`;return true;}
-  g.tribe(u.team).wood-=herdRules(a.species).harnessWood;u.packAnimal={...packAnimalFrom(a),packHarness:{version:1,preparedAt:g.state.time,wood:herdRules(a.species).harnessWood,workSeconds:herdRules(a.species).harnessSeconds}};u.haulage='pack';g.state.livestock=g.state.livestock!.filter(c=>c.id!==a.id);finish(g,u);u.order='return';g.banner(`${a.species==='cattle'?'Draft cattle':a.species==='ox'?'Draft ox':a.species==='donkey'?'Pack donkey':'Pack horse'} trained at the stable`,4);return true;
+  animalStep(g,a,u,u.x,u.z,dt);
+  // Existing harness proof can be reused, but the same animal must still reach the stable.
+  const rules=herdRules(a.species),seconds=a.packHarness?10:rules.harnessSeconds,wood=a.packHarness?0:rules.harnessWood;
+  w.progress=Math.min(seconds,w.progress+dt);u.workReason=`Training ${a.species} for work · ${Math.floor(w.progress/seconds*100)}%`;
+  if(w.progress<seconds)return true;
+  if(g.tribe(u.team).wood<wood){u.workReason=`Harness needs ${wood} logs`;return true;}
+  g.tribe(u.team).wood-=wood;u.packAnimal={...packAnimalFrom(a),packHarness:a.packHarness?{...a.packHarness}:{version:1,preparedAt:g.state.time,wood,workSeconds:seconds}};u.haulage='pack';g.state.livestock=g.state.livestock!.filter(c=>c.id!==a.id);finish(g,u);u.order='return';g.banner(`${a.species==='cattle'?'Draft cattle':a.species==='ox'?'Draft ox':a.species==='donkey'?'Pack donkey':'Pack horse'} trained at the stable`,4);return true;
  }
  // A shearer walking inside a large pen must not be pulled back to the
  // outside entrance every frame. Each harvest starts at the actual animal.

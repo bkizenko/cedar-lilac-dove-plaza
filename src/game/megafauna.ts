@@ -147,7 +147,7 @@ function acquire(g:Game,st:MegafaunaState){
   const brave=courageOf(g,u,partyAround(g,u,c.x,c.z))>=R.courage.needed[Math.max(1,spec.danger)]-.1;
   if(armed(u)&&brave){st.stats.stood++;u.workReason=`Standing against a charging ${spec.label.toLowerCase()}`;}
   else if(!MILITARY.has(u.type)&&!seen.has(u.id)&&d<R.fleeMetres&&!u.envoy&&!u.expedition&&u.order!=='trade'){
-   seen.add(u.id);const a=Math.atan2(u.x-c.x,u.z-c.z),spot=g.nearestWalk(u,u.x+Math.sin(a)*R.fleeMetres,u.z+Math.cos(a)*R.fleeMetres);
+   seen.add(u.id);const a=Math.atan2(u.x-c.x,u.z-c.z),home=g.campOf(u.team);let spot:{x:number;z:number}=home;for(const turn of [0,.7,-.7,1.3,-1.3]){const p=g.nearestWalk(u,u.x+Math.sin(a+turn)*R.fleeMetres,u.z+Math.cos(a+turn)*R.fleeMetres);if(p&&g.workBoard.connected(g,u.x,u.z,p.x,p.z)){spot=p;break;}}
    u.order='move';u.node=null;u.target=null;u.tx=spot.x;u.tz=spot.z;u.workReason=`Fleeing a charging ${spec.label.toLowerCase()}`;u.blockedTask=c.id;u.retryWorkAt=t+30;st.stats.fled++;
   }
   // armed people beside the target (same society) help fight it

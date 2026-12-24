@@ -1,0 +1,36 @@
+✔ soft counters are bounded, readable and symmetric-free: no matchup is decisive (5.202542ms)
+✔ formation geometry has real spacing without touching collision radii, and is seeded (14.294292ms)
+✔ switch off: orders and hits behave exactly as before, and saves gain no keys (1584.875371ms)
+✔ ordering a group forms it with real spacing, keeps collision radii and survives a save (1827.604924ms)
+✔ cohesion follows actual position, commanders raise it, and casualties cost morale (1985.634186ms)
+✔ hits explain themselves: counters, shield wall and morale all show a reason (488.223692ms)
+✔ deterministic skirmish: counters shift the balance but never decide a fight on their own (11698.608013ms)
+✔ deterministic skirmish: a shield wall blunts archers, and archers still hurt it (1033.062999ms)
+✔ invalid doctrine and formation saves are rejected, optional fields stay optional (480.207676ms)
+✔ trained groups form up; untrained workers, raiding parties and groups surprised at night do not (3709.788157ms)
+✔ issueMove forms up only when allowed, and a raid march passes no formation (1593.259585ms)
+✔ engaged armed adults never flee when hurt; only an order withdraws them (1812.994561ms)
+✔ drag prioritizes only owned fighters, retains a plain worker/raider fallback and selects armed militia (1278.817429ms)
+✔ double-click selects same kind in viewport, excludes offscreen and foreign units (1309.754437ms)
+✔ right-click targets the actual enemy on main and worker paths; ground moves only original soldiers (1914.889003ms)
+✔ one Attack-Move click resolves to fighter IDs only, and Escape cancels without deselecting (976.643473ms)
+✔ typed attack refuses forged, empty, hidden, dead, or unavailable targets without changing orders (1085.214792ms)
+✔ an unpaid order keeps its cost, waits for a reachable adult, then converts the same person at barracks (955.200607ms)
+✔ queued recruitment preserves actor and progress across a strict save reload and does not double-charge (1284.772041ms)
+✔ lost inputs or a replaced manual command leave an unpaid order, and cancellation releases it (485.458783ms)
+✔ commands reject foreign buildings, unknown types and overfull queues; an era gate stays real (624.30189ms)
+✔ an actual death or destroyed building cannot charge an unpaid recruit (481.125124ms)
+✔ normal simulation advances an actual recruit without invoking the training internals (1303.537459ms)
+✔ riding-enabled stables wait for an existing horse and mount that same animal (566.114044ms)
+✔ stable recruits a free adult and physically leads the same penned horse, saves during preparation, and pays harness and rider once (925.477618ms)
+✔ penned horse queues report health and extra harness cost; cancellation and manual interruption leave exact horse and stock (466.395822ms)
+✔ cancellation or stable destruction returns the actual horse on foot; an animal death never creates a rider (411.152962ms)
+✔ a group of visible hostile raiders is inspectable, never ordered as citizens; one repel call sends defenders to raid (2053.46814ms)
+ℹ tests 28
+ℹ suites 0
+ℹ pass 28
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 52542.599076

@@ -1,0 +1,41 @@
+[
+  {
+    "kind": "death",
+    "at": 297.06666666666797,
+    "team": 0,
+    "id": 2843,
+    "cause": "see native player loss journal",
+    "hunger": 0,
+    "thirst": 0,
+    "cold": 0,
+    "job": "wood",
+    "order": "move",
+    "reason": "Mauled by a wild boar"
+  },
+  {
+    "kind": "death",
+    "at": 348.2666666666705,
+    "team": 0,
+    "id": 2842,
+    "cause": "see native player loss journal",
+    "hunger": 0,
+    "thirst": 0,
+    "cold": 0,
+    "job": "food",
+    "order": "gather",
+    "reason": "Mauled by a wild boar"
+  },
+  {
+    "kind": "death",
+    "at": 850.6666666666594,
+    "team": 3,
+    "id": 2931,
+    "cause": "combat",
+    "hunger": 0,
+    "thirst": 0,
+    "cold": 0,
+    "job": null,
+    "order": "attack",
+    "reason": "Repelling an actual attacker"
+  }
+]

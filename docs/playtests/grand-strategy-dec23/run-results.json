@@ -1,0 +1,362 @@
+[
+  {
+    "arm": "main",
+    "base": "77d2874cad192b3f801e8f4287358b9ba82a9f0b",
+    "seed": 5,
+    "stop": "wall-limit",
+    "startingYear": 0,
+    "checkpointCount": 2,
+    "reloadCount": 2,
+    "stepWallSeconds": 34.454135362000024,
+    "simulationSecondsPerStepWallSecond": 29.225325864478922,
+    "yearsCompleted": 1,
+    "simSeconds": 1006.9333333333171,
+    "wallSeconds": 42.052208314,
+    "people": 7,
+    "annual": [
+      {
+        "year": 1,
+        "people": 7,
+        "food": 118.795
+      }
+    ],
+    "extinctions": [],
+    "lastCheckpoint": {
+      "ok": true,
+      "file": "/tmp/hw-grand-comparison.H57SlT/main/5/seed-5.checkpoint.json",
+      "time": 614.4000000000061,
+      "people": 7,
+      "healthy": true
+    },
+    "saveFailures": [],
+    "simulationErrors": [],
+    "endReason": "",
+    "year35": "not reached",
+    "replay": "not run"
+  },
+  {
+    "arm": "candidate",
+    "base": "ab5416098745118cd0a5896d1ac65d16ea98d86b",
+    "seed": 5,
+    "stop": "wall-limit",
+    "startingYear": 0,
+    "checkpointCount": 2,
+    "reloadCount": 2,
+    "stepWallSeconds": 33.57892687999999,
+    "simulationSecondsPerStepWallSecond": 22.363232035881307,
+    "yearsCompleted": 1,
+    "simSeconds": 750.9333333333317,
+    "wallSeconds": 42.157743867,
+    "people": 8,
+    "annual": [
+      {
+        "year": 1,
+        "people": 8,
+        "food": 133.74
+      }
+    ],
+    "extinctions": [],
+    "lastCheckpoint": {
+      "ok": true,
+      "file": "/tmp/hw-grand-comparison.H57SlT/candidate/5/seed-5.checkpoint.json",
+      "time": 614.4000000000061,
+      "people": 8,
+      "healthy": true
+    },
+    "saveFailures": [],
+    "simulationErrors": [],
+    "endReason": "",
+    "year35": "not reached",
+    "replay": "not run"
+  },
+  {
+    "arm": "main",
+    "base": "77d2874cad192b3f801e8f4287358b9ba82a9f0b",
+    "seed": 42,
+    "stop": "wall-limit",
+    "startingYear": 0,
+    "checkpointCount": 2,
+    "reloadCount": 2,
+    "stepWallSeconds": 34.26436594999999,
+    "simulationSecondsPerStepWallSecond": 27.89292335740187,
+    "yearsCompleted": 1,
+    "simSeconds": 955.73333333332,
+    "wallSeconds": 42.323300609,
+    "people": 7,
+    "annual": [
+      {
+        "year": 1,
+        "people": 7,
+        "food": 68.923
+      }
+    ],
+    "extinctions": [],
+    "lastCheckpoint": {
+      "ok": true,
+      "file": "/tmp/hw-grand-comparison.H57SlT/main/42/seed-42.checkpoint.json",
+      "time": 614.4000000000061,
+      "people": 7,
+      "healthy": true
+    },
+    "saveFailures": [],
+    "simulationErrors": [],
+    "endReason": "",
+    "year35": "not reached",
+    "replay": "not run"
+  },
+  {
+    "arm": "candidate",
+    "base": "ab5416098745118cd0a5896d1ac65d16ea98d86b",
+    "seed": 42,
+    "stop": "wall-limit",
+    "startingYear": 0,
+    "checkpointCount": 2,
+    "reloadCount": 2,
+    "stepWallSeconds": 34.458851944999964,
+    "simulationSecondsPerStepWallSecond": 27.735495508056196,
+    "yearsCompleted": 1,
+    "simSeconds": 955.73333333332,
+    "wallSeconds": 42.59687593,
+    "people": 4,
+    "annual": [
+      {
+        "year": 1,
+        "people": 6,
+        "food": 77.732
+      }
+    ],
+    "extinctions": [],
+    "lastCheckpoint": {
+      "ok": true,
+      "file": "/tmp/hw-grand-comparison.H57SlT/candidate/42/seed-42.checkpoint.json",
+      "time": 614.4000000000061,
+      "people": 6,
+      "healthy": true
+    },
+    "saveFailures": [],
+    "simulationErrors": [],
+    "endReason": "",
+    "year35": "not reached",
+    "replay": "not run"
+  },
+  {
+    "arm": "main",
+    "base": "77d2874cad192b3f801e8f4287358b9ba82a9f0b",
+    "seed": 777,
+    "stop": "wall-limit",
+    "startingYear": 0,
+    "checkpointCount": 2,
+    "reloadCount": 2,
+    "stepWallSeconds": 33.71120216700002,
+    "simulationSecondsPerStepWallSecond": 29.363137563680077,
+    "yearsCompleted": 1,
+    "simSeconds": 989.8666666666514,
+    "wallSeconds": 42.388944552,
+    "people": 8,
+    "annual": [
+      {
+        "year": 1,
+        "people": 5,
+        "food": 62.833
+      }
+    ],
+    "extinctions": [],
+    "lastCheckpoint": {
+      "ok": true,
+      "file": "/tmp/hw-grand-comparison.H57SlT/main/777/seed-777.checkpoint.json",
+      "time": 614.4000000000061,
+      "people": 5,
+      "healthy": true
+    },
+    "saveFailures": [],
+    "simulationErrors": [],
+    "endReason": "",
+    "year35": "not reached",
+    "replay": "not run"
+  },
+  {
+    "arm": "candidate",
+    "base": "ab5416098745118cd0a5896d1ac65d16ea98d86b",
+    "seed": 777,
+    "stop": "wall-limit",
+    "startingYear": 0,
+    "checkpointCount": 2,
+    "reloadCount": 2,
+    "stepWallSeconds": 33.96984929099999,
+    "simulationSecondsPerStepWallSecond": 24.617909237772853,
+    "yearsCompleted": 1,
+    "simSeconds": 836.2666666666602,
+    "wallSeconds": 42.377797709000006,
+    "people": 9,
+    "annual": [
+      {
+        "year": 1,
+        "people": 7,
+        "food": 81.547
+      }
+    ],
+    "extinctions": [],
+    "lastCheckpoint": {
+      "ok": true,
+      "file": "/tmp/hw-grand-comparison.H57SlT/candidate/777/seed-777.checkpoint.json",
+      "time": 614.4000000000061,
+      "people": 7,
+      "healthy": true
+    },
+    "saveFailures": [],
+    "simulationErrors": [],
+    "endReason": "",
+    "year35": "not reached",
+    "replay": "not run"
+  },
+  {
+    "arm": "main",
+    "base": "77d2874cad192b3f801e8f4287358b9ba82a9f0b",
+    "seed": 123456,
+    "stop": "wall-limit",
+    "startingYear": 0,
+    "checkpointCount": 2,
+    "reloadCount": 2,
+    "stepWallSeconds": 34.682899404999986,
+    "simulationSecondsPerStepWallSecond": 25.58801835750553,
+    "yearsCompleted": 1,
+    "simSeconds": 887.4666666666573,
+    "wallSeconds": 42.189351471,
+    "people": 10,
+    "annual": [
+      {
+        "year": 1,
+        "people": 7,
+        "food": 226.096
+      }
+    ],
+    "extinctions": [],
+    "lastCheckpoint": {
+      "ok": true,
+      "file": "/tmp/hw-grand-comparison.H57SlT/main/123456/seed-123456.checkpoint.json",
+      "time": 614.4000000000061,
+      "people": 7,
+      "healthy": true
+    },
+    "saveFailures": [],
+    "simulationErrors": [],
+    "endReason": "",
+    "year35": "not reached",
+    "replay": "not run"
+  },
+  {
+    "arm": "candidate",
+    "base": "ab5416098745118cd0a5896d1ac65d16ea98d86b",
+    "seed": 123456,
+    "stop": "wall-limit",
+    "startingYear": 0,
+    "checkpointCount": 2,
+    "reloadCount": 2,
+    "stepWallSeconds": 34.89668143699999,
+    "simulationSecondsPerStepWallSecond": 28.36563896351253,
+    "yearsCompleted": 1,
+    "simSeconds": 989.8666666666514,
+    "wallSeconds": 42.100306692000004,
+    "people": 16,
+    "annual": [
+      {
+        "year": 1,
+        "people": 8,
+        "food": 190.892
+      }
+    ],
+    "extinctions": [
+      {
+        "kind": "extinction",
+        "team": 3,
+        "at": 755.7333333333314,
+        "year": 2,
+        "food": 79.06655423541804,
+        "ready": 79.06655423541804,
+        "water": 22.161066666666443
+      }
+    ],
+    "lastCheckpoint": {
+      "ok": true,
+      "file": "/tmp/hw-grand-comparison.H57SlT/candidate/123456/seed-123456.checkpoint.json",
+      "time": 614.4000000000061,
+      "people": 8,
+      "healthy": true
+    },
+    "saveFailures": [],
+    "simulationErrors": [],
+    "endReason": "",
+    "year35": "not reached",
+    "replay": "not run"
+  },
+  {
+    "arm": "main",
+    "base": "77d2874cad192b3f801e8f4287358b9ba82a9f0b",
+    "seed": 34567,
+    "stop": "wall-limit",
+    "startingYear": 0,
+    "checkpointCount": 2,
+    "reloadCount": 2,
+    "stepWallSeconds": 35.355024158999974,
+    "simulationSecondsPerStepWallSecond": 31.376964369883467,
+    "yearsCompleted": 1,
+    "simSeconds": 1109.3333333333114,
+    "wallSeconds": 42.459514475,
+    "people": 8,
+    "annual": [
+      {
+        "year": 1,
+        "people": 5,
+        "food": 82.079
+      }
+    ],
+    "extinctions": [],
+    "lastCheckpoint": {
+      "ok": true,
+      "file": "/tmp/hw-grand-comparison.H57SlT/main/34567/seed-34567.checkpoint.json",
+      "time": 614.4000000000061,
+      "people": 5,
+      "healthy": true
+    },
+    "saveFailures": [],
+    "simulationErrors": [],
+    "endReason": "",
+    "year35": "not reached",
+    "replay": "not run"
+  },
+  {
+    "arm": "candidate",
+    "base": "ab5416098745118cd0a5896d1ac65d16ea98d86b",
+    "seed": 34567,
+    "stop": "wall-limit",
+    "startingYear": 0,
+    "checkpointCount": 2,
+    "reloadCount": 2,
+    "stepWallSeconds": 34.88160398400001,
+    "simulationSecondsPerStepWallSecond": 24.95298095807862,
+    "yearsCompleted": 1,
+    "simSeconds": 870.3999999999916,
+    "wallSeconds": 42.740590356,
+    "people": 9,
+    "annual": [
+      {
+        "year": 1,
+        "people": 7,
+        "food": 47.123
+      }
+    ],
+    "extinctions": [],
+    "lastCheckpoint": {
+      "ok": true,
+      "file": "/tmp/hw-grand-comparison.H57SlT/candidate/34567/seed-34567.checkpoint.json",
+      "time": 614.4000000000061,
+      "people": 7,
+      "healthy": true
+    },
+    "saveFailures": [],
+    "simulationErrors": [],
+    "endReason": "",
+    "year35": "not reached",
+    "replay": "not run"
+  }
+]

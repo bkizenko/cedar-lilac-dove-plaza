@@ -1,6 +1,6 @@
 import {weaponDamage,materialBladeDamage} from './weaponGrades';
 import {buildingHousingPlaces} from './buildingFabric';
-import {completeWeaponKit,weaponStockTotal,returnArmedWeapon} from './armingCall';
+import {completeWeaponKit,weaponStockTotal} from './armingCall';
 import {defenseNeighbors} from './defenseNeighbors';
 import {contactYieldingTo} from './encounters';
 import {isSocietyPeaceMessengerFor,isSocietyRaidActorFor} from './rivalActivity';
@@ -11,8 +11,9 @@ import type {Unit,Building} from './types';
 import {UNITS,AGE_STAT,BUILDINGS} from './constants';
 import {supplyDrops,supplyApproach,supplyReached,type SupplyDrop} from './campAnchor';
 import {isDependent,reserveSeconds} from './settlement';
-import {queueStandDown,withdrawingRaider} from './demobilization';
+import {queueStandDown,withdrawingRaider,canReturnAfterDefense} from './demobilization';
 
+import {deferConstructionForDefense} from './constructionQueue';
 import {assignFormation,formationOf} from './combatDoctrine';
 
 export const DEFENSE_RULES={localMobilizationMetres:70,intrusionMetres:48,raiderSightMetres:32,reviewSeconds:.5,manualAlarmSeconds:40,healthyFraction:.5,armingDangerMetres:8,shelterArrivalMetres:1,retreatMetres:8,shelterCapacity:{hut:5,house:BUILDINGS.house.pop,townhall:8,keep:12,barracks:12}} as const;
@@ -74,7 +75,27 @@ function armingTarget(g:Game,u:Unit){let cached=armTargets.get(u);if(cached&&g.s
   }
  }
  cached={until:g.state.time+DEFENSE_RULES.reviewSeconds,drop,spot};armTargets.set(u,cached);return cached;}return null;}
-function takeLocalDefenseWeapon(g:Game,u:Unit){if(!u.emergency?.defending||isDependent(g,u)||u.hp<u.maxHp*DEFENSE_RULES.healthyFraction||u.type!=='worker'||u.militia||!weaponAvailable(g,u.team))return false;const local=armingTarget(g,u);if(!local||!supplyReached(g,u,local.drop,local.spot))return false;const t=g.tribe(u.team),material=(t.items?.steelBlade||0)>0&&t.age>=4?'steelBlade':(t.items?.ironBlade||0)>0?'ironBlade':(t.items?.bronzeBlade||0)>0?'bronzeBlade':undefined;const kind=material||t.blades>0?'swordsman':t.spears>0?'spearman':t.bows>0?'archer':null;if(!kind)return false;if(material)t.items![material]!--;else if(kind==='swordsman')t.blades--;else if(kind==='spearman')t.spears--;else t.bows--;const d=UNITS[kind];u.type=kind;u.militia=true;u.range=d.range;u.bladeMaterial=material;u.dmg=material?materialBladeDamage(t.age,material):weaponDamage(kind,t.age);u.rof=d.rof;u.emergency.autoArmed=true;completeWeaponKit(g,u);defenseMobilizationStatus(g).weaponsTaken++;return true;}
+function takeLocalDefenseWeapon(g:Game,u:Unit){
+ if(!u.emergency?.defending||isDependent(g,u)||u.hp<u.maxHp*DEFENSE_RULES.healthyFraction||u.type!=='worker'||u.militia||!weaponAvailable(g,u.team))return false;
+ const local=armingTarget(g,u);
+ if(!local||!supplyReached(g,u,local.drop,local.spot))return false;
+ const t=g.tribe(u.team),material=(t.items?.steelBlade||0)>0&&t.age>=4?'steelBlade':(t.items?.ironBlade||0)>0?'ironBlade':(t.items?.bronzeBlade||0)>0?'bronzeBlade':undefined;
+ const kind=material||t.blades>0?'swordsman':t.spears>0?'spearman':t.bows>0?'archer':null;
+ if(!kind)return false;
+ if(material)t.items![material]!--; else if(kind==='swordsman')t.blades--; else if(kind==='spearman')t.spears--; else t.bows--;
+ const d=UNITS[kind];
+ deferConstructionForDefense(g,u);
+ u.type=kind;
+ u.militia=true;
+ u.range=d.range;
+ u.bladeMaterial=material;
+ u.dmg=material?materialBladeDamage(t.age,material):weaponDamage(kind,t.age);
+ u.rof=d.rof;
+ u.emergency.autoArmed=true;
+ completeWeaponKit(g,u);
+ defenseMobilizationStatus(g).weaponsTaken++;
+ return true;
+}
 function armForLocalDefense(g:Game,u:Unit,foes:Unit[],dt:number){if(u.type!=='worker'||isDependent(g,u)||u.hp<u.maxHp*DEFENSE_RULES.healthyFraction||!u.emergency?.defending||!weaponAvailable(g,u.team))return false;if(takeLocalDefenseWeapon(g,u))return false;if(u.escortId!==undefined||u.conflictIntent==='occupy'||u.conflictIntent==='capture'||foes.some(e=>Math.hypot(e.x-u.x,e.z-u.z)<DEFENSE_RULES.armingDangerMetres))return false;const target=armingTarget(g,u);if(!target)return false;if(!u.emergency.rush&&u.emergency.rallyHall===undefined)u.target=null;u.order='move';u.tx=target.spot.x;u.tz=target.spot.z;u.workReason='Defense horn — walking to the cache to take an available weapon';g.steer(u,dt);return true;}
 
 /** Mobilize once without movement or damage, so impact notifications cannot recurse. */
@@ -239,16 +260,10 @@ export function emergencyResponse(g: Game, u: Unit, dt: number): boolean {
       u.emergency.job=null;
       u.emergency.jobLock=false;
     }
-    const returnToWork=u.team===0&&u.militia&&!u.standingGuard&&!u.conflictIntent&&u.pillage<0&&u.massRaidTarget===undefined&&!u.visit&&!u.trade&&!u.envoy&&!u.scout&&!u.expedition&&!u.foundingJourney&&u.escortId===undefined&&!u.huntOnly;
-    if (u.emergency.autoArmed&&!returnToWork&&u.team!==0) {
-      returnArmedWeapon(g,u);
-      const d = UNITS.worker;
-      u.type = "worker";
-      u.militia = false;
-      u.range = d.range;
-      u.dmg = d.dmg;
-      u.rof = d.rof;
-    }
+    // A local temporary defender must physically return borrowed weapons.
+    // Enemy societies only return workers armed by this emergency, not their
+    // existing army. Designated guards keep their posts on both paths.
+    const returnToWork=(u.team===0||u.emergency.autoArmed)&&canReturnAfterDefense(g,u);
     const resume = u.emergency.resume;
     u.job = u.emergency.job;
     u.jobLock = u.emergency.jobLock;
@@ -417,10 +432,13 @@ export function rallyEmpireDefense(g:Game){
  return {ready,vulnerable,protected:blocked};
 }
 export function armTownDefense(g:Game,hall:Building,empire=false){
- if(empire){const rally=rallyEmpireDefense(g);if(rally)return rally;}
- else if(hallThreats(g,hall).length)return soundDefenseHorn(g,hall.id);
- const pool=g.state.units.filter(u=>u.team===0&&u.hp>0&&(empire||u.homeHall===hall.id||u.homeHall===undefined&&Math.hypot(u.x-hall.x,u.z-hall.z)<70));
- g.callToArms(0,Infinity,pool);g.onSfx('horn');return null;
+ if(!empire)return soundDefenseHorn(g,hall.id);
+ const rally=rallyEmpireDefense(g);if(rally)return rally;
+ // Quiet musters are temporary defense, too. The old callToArms fallback
+ // stripped civilian jobs and left armed people holding indefinitely unless
+ // an attacker subsequently triggered an emergency. The separate Arm adults
+ // command remains available for deliberate, persistent military orders.
+ const result=callVillageDefense(g,hall,[],true,0,villageCenters(g,0));g.onSfx('horn');return result;
 }
 
 export function resetDefenseMobilization(g:Game){defenseReview.delete(g);defenseMetrics.delete(g);villageCallTimes.delete(g);}

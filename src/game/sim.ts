@@ -1,3 +1,7 @@
+import {reviewArmorRequests,armorRequestAI,releaseArmorCollection} from './armorRequests';
+import {queuePlayerRecruit,reviewPlayerRecruit,playerRecruitAI,recruitQueueStatus} from './playerRecruitment';
+import {playerCombatant} from './playerCombatSelection';
+import {PLAYER_TACTICS,beyondPursuit,finishTacticalContact,newAdvanceTactic,newFocusTactic,tacticalApproach} from './playerTactical';
 import {restoreReportedDeaths} from './deathCause';
 import {markFatal,collapseSummary} from './losses';
 import {simulationSpeed} from './simulationSpeed';
@@ -207,7 +211,7 @@ import {reconcileTreeWorkers,treeHasRoom} from "./workAllocation";
 import {hasTradeReservation,releaseTradeReservation,reconcileTradeReservations} from "./tradeReservations";
 import {fieldProductionSummary} from "./productionReport";
 import {explicitArmedOrder,raiseAttackAlarm,tickVillageDefense,soundDefenseHorn,resetDefenseMobilization,activeRaider} from "./defense";
-import {standDownMilitia,demobilizationAI,militiaStoresReached} from './demobilization';
+import {standDownMilitia,demobilizationAI,approachFallbackBarracks,hasCivilianReturn,civilianWorkEligible} from './demobilization';
 import {tickSquads} from './squads';
 import {tickFocusMode} from './focusModes';
 import {tickLighting,isLit} from './lighting';
@@ -352,6 +356,7 @@ import {raidWarStrike,raidWarAblaze} from "./raidWar";
 import { aisleQuote, ensureForcesState, ensureFireState, raidTorch, bridgeStepRefused, carrierWalkGrid, withBearing, carrierOf } from "./forces/index";
 import "./siege/index";import {ensureAchievementsState} from "./achievements";import {ensureFaunaState,faunaAllowsBirth,faunaBirthSpent} from "./population";import {birthsWithoutCarcass} from "./populationBirths";import {liveSelectedAnimals} from "./animalSelection";import { ensureSiegeState } from "./siege/state";import { ridingPace } from "./siege/riding";import { ensureQuestsState } from "./quests/index";import { ensureVictoryState } from "./victory";import { ensureFarmDepthState } from "./farmDepth";import { ensureMindState, mindReserved, mindOn } from "./mind/index";import { ensureNeighboursState } from "./neighbours/index";import { ensureInjuriesState } from "./injuries";import { ensureLanguagesState, applyPlayerStock } from "./languages/index";import { ensureCivsState } from "./civs/index";import { ensureSettlementsState, settlementsBuildRefusal } from "./settlements/index";import { reconcilePeopleSpeech } from "./peopleSpeech";
 import { birthHall,birthHousehold,hearthOf } from "./settlements/hearthCap";
+import {beginSettlementDemographics,observeSettlementDemographics,recordSettlementBirth,recordSettlementDeath} from "./settlementDemographics";
 import {localAuto} from "./settlements/localPolicy";
 import {townResourceDestination,receiveTownResource,clearInvalidTownResourceDelivery} from './townResourceDelivery';
 
@@ -1192,7 +1197,7 @@ export class Game {
   queued(team = 0) {
     let n = 0;
     for (const b of this.state.buildings) {
-      if (b.team === team && this.finished(b)) n += b.queue.length;
+      if (b.team === team && this.finished(b)) for(const q of b.queue)if(!q.recruit)n++;
     }
     return n;
   }
@@ -2270,6 +2275,9 @@ export class Game {
   }
 
   interruptMission(u:Unit) {
+    releaseArmorCollection(this,u);
+    if(u.recruitingAt!==undefined){delete u.recruitingAt;u.jobLock=false;}
+    delete u.playerTactical;
     delete u.autoDefenseHunt;
     // A newer order supersedes the walk to the armoury, including an automatic call.
     const call=this.state.armingCall;
@@ -2361,11 +2369,32 @@ export class Game {
       u.workReason = attackMove ? "Advancing toward the ordered destination" : "Moving to your destination, then waiting for orders";
       u.order = attackMove ? "attackmove" : "move";
       u.attackDestination = attackMove ? { x: u.tx, z: u.tz } : null;
+      if(attackMove&&playerCombatant(u)){
+        const tactic=newAdvanceTactic(this,{x:u.tx,z:u.tz},{x:ox,z:oz},i);
+        u.playerTactical=tactic;u.attackDestination={...tactic.rally};u.tx=tactic.rally.x;u.tz=tactic.rally.z;u.stationOnArrival=true;
+      }
       u.target = null;
       u.node = null;
       if(!attackMove)commandIssued(this,u,'move',undefined,priorOwner,{x:u.tx,z:u.tz});
     });
     this.onSfx("move");
+  }
+
+  /** A direct player attack is not the separate Raid/Pillage campaign command. */
+  issuePlayerAttack(target:Unit|Building){
+    if(target.team===0||target.hp<=0||!this.visibleAt(target.x,target.z))return false;
+    const units=this.selectedUnits().filter(u=>!u.prisoner&&!u.shelterId&&u.boat?.phase!=='aboard'&&!isDependent(this,u));
+    if(!units.length)return false;
+    if(target.kind==='unit'){target.contactSurrender=undefined;if(target.repatriating)target.repatriating=undefined;}
+    const slots=this.slotOffsets(units,target.x,target.z),ranks={melee:0,ranged:0};
+    units.forEach((u,i)=>{
+      delete u.standingGuard;releaseGuardDuty(this,u.id);this.interruptMission(u);
+      const t=newFocusTactic(this,u,target,{x:slots[i].ox,z:slots[i].oz},ranks[u.range>=8?'ranged':'melee']++);
+      u.playerTactical=t;u.pillage=-1;u.attackDestination=null;u.stationOnArrival=true;u.target=target;u.node=null;
+      u.order='attack';const p=tacticalApproach(this,u,target,t);u.tx=p.x;u.tz=p.z;
+      u.workReason='Attacking the selected target';
+    });
+    this.onSfx('move');return true;
   }
 
   issueAttack(target: Unit | Building) {
@@ -3210,7 +3239,10 @@ export class Game {
   }
 
   assignJob(job: ResKind | "hold" | "hunt" | "drill" | "rest" | "auto") {
-    let units = this.selectedUnits().filter((u) => u.type === "worker" || (job==="hunt"&&u.militia));
+    const civilianOrder=job!=="hold"&&job!=="rest"&&job!=="drill";
+    let units = this.selectedUnits().filter(u=>civilianOrder
+      ? civilianWorkEligible(this,u)||(job==="hunt"&&u.militia)
+      : u.type==="worker");
     if (!units.length) {
       this.banner("Select gatherers first", 1.4);
       return;
@@ -3229,8 +3261,32 @@ export class Game {
       return acceptWorkerCommand(this,u,`assign:${job}`);
     });
     if (!units.length) return;
-    if(job === "rest" || job === "auto") {
+    if(job==="iron"){
+      const gate=resolveGate(this,0,'mine:iron');
+      if(gate!=null){this.banner(gate,3);return;}
+      if(gate===undefined&&(this.tribe(0)?.age??0)<2){this.banner("Iron waits on the Iron Age",1.7);return;}
+    }
+    // Update the saved job without cancelling the alarm, movement or weapon loan.
+    if(civilianOrder){
+      const next=job==="auto"?null:job==="hunt"?"food":job;
+      units=units.filter(u=>{
+        if(!hasCivilianReturn(this,u))return true;
+        pauseConstructionQueue(this,u);
+        u.job=next;
+        u.jobLock=next!==null;
+        u.foodRole=job==="food"||undefined;
+        u.huntOnly=job==="hunt";
+        delete u.autoDefenseHunt;
+        if(u.emergency){
+          u.emergency.job=next;
+          u.emergency.jobLock=u.jobLock;
+        }
+        return false;
+      });
       if(job==="auto"&&this.state.autoWorkEnabled===false)this.setAutoWork(true);
+      if(!units.length){this.banner("Work order saved for after stand-down",2);return;}
+    }
+    if(job === "rest" || job === "auto") {
       this.workBoard.reset();
       for(const u of units){
         this.interruptMission(u);
@@ -3286,14 +3342,6 @@ export class Game {
       return;
     }
 
-    if (job === "iron" && (resolveGate(this,0,'mine:iron')??null)!==null) {
-      this.banner(resolveGate(this,0,'mine:iron')!,3);return;
-    }
-    if (job === "iron" && resolveGate(this,0,'mine:iron')===undefined && (this.tribe(0)?.age ?? 0) < 2) {
-      this.banner("Iron waits on the Iron Age", 1.7);
-      this.onSfx("invalid");
-      return;
-    }
     const priorOwners=new Map(units.map(u=>[u.id,commandOwnerBefore(this,u)]));
     this.workBoard.reset();
     const huntOnly = job === "hunt";
@@ -4217,6 +4265,7 @@ export class Game {
         u.maturesAt = this.state.time + 360;
         u.homeHall=hall.id;{const local=household?.parents??family.filter(p=>!isDependent(this,p)&&(p.homeHall===undefined||p.homeHall===hall.id)&&Math.hypot(p.x-hall.x,p.z-hall.z)<=90);const mother=local.find(p=>p.pregnantUntil!==undefined);if(mother)mother.pregnantUntil=undefined;u.parents=local.filter(p=>p.id!==mother?.id).slice(0,mother?1:2).map(p=>p.id);if(mother)u.parents.unshift(mother.id);}
         {const heir=family.find(p=>p.originTribe?.gen===0&&u.parents?.includes(p.id));if(heir)u.originTribe={name:heir.originTribe!.name,gen:1};}
+        recordSettlementBirth(this,u);
         lifeEvent(this,tr.id,personName(u)+" was born",hall.x,hall.z);
         u.stature = 0.6;
         u.workReason = "Growing up — supported by the village";
@@ -4429,22 +4478,8 @@ export class Game {
     return true;
   }
 
-  trainSelected(unitType: UnitType) {
-    const prefer = UNITS[unitType].from;
-    let bld =
-      this.state.selBld && this.state.selBld.type === prefer && this.finished(this.state.selBld)
-        ? this.state.selBld
-        : this.state.buildings.find((b) => b.type === prefer && b.team === 0 && this.finished(b));
-    if (!bld) {
-      this.banner(
-        unitType === "worker"
-          ? "Need a standing Town Hall"
-          : "Raise a Barracks first, then train soldiers",
-        1.6,
-      );
-      return;
-    }
-    this.enqueueTrain(bld, unitType);
+  trainSelected(unitType: UnitType, buildingId?:number) {
+    return queuePlayerRecruit(this,unitType,buildingId);
   }
 
   ageUpIssue(team = 0): string | null {
@@ -5170,6 +5205,7 @@ export class Game {
       let home:SupplyDrop|undefined,spot:{x:number;z:number}|null=null;
       for(const h of homes){const p=supplyApproach(this,u,h);if(p){home=h;spot=p;break;}}
       if(!home||!spot){
+        if(u.demobilizing&&approachFallbackBarracks(this,u,dt))return;
         // Connectivity cannot find an entrance while the resident occupies a
         // newly blocked coarse cell. Let steering physically leave that cell;
         // otherwise the recall branch prevents its own navigation recovery.
@@ -5245,6 +5281,10 @@ export class Game {
         if (u.stationOnArrival) u.workReason = "At your destination — waiting for orders";
         // Keep a requested station distinct from an idle camp hold until the next command.
         u.recalled=undefined;
+      } else if(u.stuckT>15&&!u.stationOnArrival&&u.team!==3) {
+        // Nobody sent this person here: they were fleeing, stepping aside or walking home. With no way through they stop trying and find other work
+        // (people who once ran from a boar used to stand facing a wall for years).
+        u.order="idle";u.stuckT=0;u.recalled=undefined;u.workReason="No way through — finding other work";
       }
       return;
     }
@@ -5585,13 +5625,13 @@ export class Game {
     this.onSfx("place");
   }
 
-  acquireTarget(u: Unit, radius: number) {
+  acquireTarget(u: Unit, radius: number, ignoredTarget?:number) {
     let best: Unit | Building | null = null;
     let bd = radius * radius;
     for (const o of this.state.units) {
       // Cheap range/liveness rejects first: nearly every unit is out of range, and the predicates below are pure.
       const d = (o.x - u.x) ** 2 + (o.z - u.z) ** 2;
-      if (!(d < bd) || o.hp <= 0 || o.team === u.team) continue;
+      if (!(d < bd) || o.hp <= 0 || o.team === u.team || o.id===ignoredTarget) continue;
       if (
         (o.envoy?.kind === "peace" && o.envoy.team === u.team) || contactYieldingTo(this,o,u.team) || isSocietyPeaceMessengerFor(this,o,u.team) || !missionMayTargetCivilian(this,u,o) || peacefulTraderFor(this,o,u.team) ||
         o.shelterId ||
@@ -5607,7 +5647,7 @@ export class Game {
     if (!best && (u.team !== 0 || u.order === "attack" || u.order === "attackmove")) {
       for (const b of this.state.buildings) {
         const d = (b.x - u.x) ** 2 + (b.z - u.z) ** 2;
-        if (!(d < bd)) continue;
+        if (!(d < bd)||b.id===ignoredTarget) continue;
         if (
           b.hp <= 0 || b.plannedCost || earthwork(b) || !missionMayTargetBuilding(this,u,b) ||
           b.team === u.team || raidWarAblaze(this,b) ||
@@ -5777,11 +5817,18 @@ export class Game {
 
   combatAI(u: Unit, dt: number) {
     if(u.prisoner)return;
+    const tactic=u.team===0&&(u.order==='attack'||u.order==='attackmove'||u.order==='move')?u.playerTactical:undefined;
+    if(!tactic&&u.playerTactical)delete u.playerTactical;
+    if(tactic&&u.order==='attack'&&u.target&&beyondPursuit(tactic,u.target)){finishTacticalContact(this,u,tactic,u.target.id);return;}
+    if(tactic&&u.order==='attack'&&u.target&&(u.target.hp<=0||u.target.team===u.team||!this.visibleAt(u.target.x,u.target.z)||u.target.kind==='unit'&&contactYieldingTo(this,u.target,u.team)||!(u.target.kind==='building'?missionMayTargetBuilding(this,u,u.target):missionMayTargetCivilian(this,u,u.target)))){
+      finishTacticalContact(this,u,tactic,u.target.id);return;
+    }
     if(u.target?.kind==='unit'&&contactYieldingTo(this,u.target,u.team)){u.target=null;u.order='hold';return;}
     if(u.target&&!(u.target.kind==='building'?missionMayTargetBuilding(this,u,u.target):missionMayTargetCivilian(this,u,u.target))){u.target=null;u.order=u.conflictIntent==='occupy'||u.conflictIntent==='capture'?'hold':'idle';}
     if(u.order==="attack"&&u.target&&u.target.team!==u.team&&!this.isFoe(u.team,u.target.team)) {
-      if(Math.hypot(u.x-u.target.x,u.z-u.target.z)>Math.max(8,u.range+2)) {
-        u.tx=u.target.x;u.tz=u.target.z;this.steer(u,dt);return;
+      if((tactic?this.attackDistance(u,u.target):Math.hypot(u.x-u.target.x,u.z-u.target.z))>Math.max(8,u.range+2)) {
+        const p=tactic?tacticalApproach(this,u,u.target,tactic):u.target;
+        u.tx=p.x;u.tz=p.z;this.steer(u,dt);return;
       }
       if(u.team===0||u.target.team===0)this.makeHostile(u.team===0?u.target.team:u.team);else declareSocietyHostility(this,u.team,u.target.team);
     }
@@ -5816,21 +5863,24 @@ export class Game {
       if (this.steer(u, dt) || this.crowdedArrival(u)) {
         u.order = u.stationOnArrival ? "hold" : "idle";
         if(u.stationOnArrival)u.workReason="At your destination — waiting for orders";
+        if(tactic)delete u.playerTactical;
       }
       return;
     }
     if (u.order === "attackmove") {
       const t =
-        this.acquireTarget(u, 16) ||
+        this.acquireTarget(u, PLAYER_TACTICS.acquireMeters,tactic?.ignoredTarget) ||
         (u.target && u.target.hp > 0 && (u.team !== 0 || this.visibleAt(u.target.x, u.target.z))
           ? u.target
           : null);
       if (t) {
         u.target = t;
         u.order = "attack";
-      } else if (this.steer(u, dt)) {
+        if(tactic){tactic.anchor={x:t.x,z:t.z};this.invalidateRoute(u);}
+      } else if (this.steer(u, dt)||tactic&&this.crowdedArrival(u)) {
         u.attackDestination = null;
-        u.order = "idle";
+        u.order = tactic?"hold":"idle";
+        if(tactic){delete u.playerTactical;u.stationOnArrival=true;u.workReason="At attack-move destination — holding";}
       }
     }
     if (u.order === "idle") {
@@ -5842,7 +5892,7 @@ export class Game {
       return;
     }
     if (u.order === "attack") {
-      if(u.target?.kind==="building"){
+      if(!tactic&&u.target?.kind==="building"){
         const nearby=this.acquireTarget(u,Math.max(6,u.range+3));
         if(nearby?.kind==="unit")u.target=nearby;
       }
@@ -5853,6 +5903,7 @@ export class Game {
         !this.isFoe(u.team, t.team) ||
         (u.team === 0 && !this.visibleAt(t.x, t.z))
       ) {
+        if(tactic){finishTacticalContact(this,u,tactic,u.target?.id);return;}
         u.target = null;
         if (u.pillage >= 0) {
           const next = this.nextPillage(u);
@@ -5875,13 +5926,15 @@ export class Game {
         } else u.order = "idle";
         return;
       }
-      u.tx = t.x;
-      u.tz = t.z;
-      const d = this.attackDistance(u,t);
+      let d = this.attackDistance(u,t);
       if(u.fullWeaponKit)readyWeapon(this,u,d);
+      const p=tactic?tacticalApproach(this,u,t,tactic):t;
+      u.tx = p.x;u.tz = p.z;
       const reach = u.range + (t.kind === "building" ? 0.5 : t.r + 0.35);
-      if (d > reach) this.steer(u, dt);
-      else {
+      if(d>reach||tactic&&Math.hypot(u.tx-u.x,u.tz-u.z)>PLAYER_TACTICS.slotTolerance){
+        this.steer(u,dt);if(!tactic)return;d=this.attackDistance(u,t);
+      }
+      if(d<=reach) {
         u.facing = Math.atan2(t.x - u.x, t.z - u.z);
         u.stride += dt * 10;
         if (u.cd <= 0) {
@@ -6000,8 +6053,10 @@ export class Game {
 
   updateTraining(dt: number) {
     for (const b of this.state.buildings) {
-      if (b.hp <= 0 || b.build < 1 || !b.queue.length) continue;
+      if (!b.queue.length) continue;
       const q = b.queue[0];
+      if(q.recruit){reviewPlayerRecruit(this,b,q);continue;}
+      if (b.hp <= 0 || b.build < 1) continue;
       q.t += dt;
       if (q.t < q.max) continue;
       b.queue.shift();
@@ -6020,7 +6075,7 @@ export class Game {
         continue;
       }
       const adult = this.state.units.find(
-        (u) => u.team === b.team && u.hp > 0 && !u.prisoner && u.type === "worker" && !(q.unit === "spearman" && tr.age < 3 && u.militia) && !u.studyCrop && u.drill == null && !isDependent(this, u) && !u.expedition && !u.scout && !u.visit && !u.foundingJourney && !u.envoy && !u.emergency && !u.recalled && !u.haulageWork && !u.farmToolWork && !u.weaponWork && !u.waterWork && u.carry===0 && ["idle","gather","hold"].includes(u.order),
+        (u) => u.team === b.team && u.hp > 0 && !u.prisoner && u.recruitingAt===undefined && u.type === "worker" && !(q.unit === "spearman" && tr.age < 3 && u.militia) && !u.studyCrop && u.drill == null && !isDependent(this, u) && !u.expedition && !u.scout && !u.visit && !u.foundingJourney && !u.envoy && !u.emergency && !u.recalled && !u.haulageWork && !u.farmToolWork && !u.weaponWork && !u.waterWork && u.carry===0 && ["idle","gather","hold"].includes(u.order),
       );
       if (!adult || this.popNow(b.team) > this.popCap(b.team)) {
         refund();
@@ -6720,6 +6775,7 @@ export class Game {
     if (sdt > 0) {
       this.navBudget = 4;
       try {
+        beginSettlementDemographics(this);
         this.state.time += sdt;
         advanceRulers(this); // Claude rulers lane: no-op unless worldOptions.rulersVersion===1
         advanceGovernance(this, sdt);
@@ -6734,6 +6790,7 @@ export class Game {
         tickArmorRepairs(this);
         tickGarmentRepairs(this);
         if(Math.floor(this.state.time/5)!==Math.floor((this.state.time-sdt)/5))updateStoneStages(this);
+        reviewArmorRequests(this);
         serveBatchOrders(this);
         tickProduction(this,sdt);
         tickWildCraft(this,sdt);
@@ -6851,6 +6908,8 @@ export class Game {
             if(expeditionAI(this,u,sdt))continue;
             if(u.order==='explore'){this.workerAI(u,sdt);continue;}
             if(routineRest(this,u,sdt))continue;
+            if(playerRecruitAI(this,u,sdt))continue;
+            if(armorRequestAI(this,u,sdt))continue;
             if(townEquipmentAI(this,u,sdt))continue;
             if(sitePreparationAI(this,u,sdt))continue;
             if(u.drill!=null&&(u.team===0||u.standingGuard)){this.drillAI(u,sdt);continue;}
@@ -6859,7 +6918,7 @@ export class Game {
             if (u.team !== 0 && u.type === "worker") this.workerAI(u, sdt);
             else if (u.team !== 0) this.barbarianAI(u, sdt);
             else if (u.type === "worker" || (u.militia&&u.huntOnly&&["idle","gather","explore","return"].includes(u.order))) {
-              if (u.order === "attack" || u.order === "attackmove") this.combatAI(u, sdt);
+              if (u.order === "attack" || u.order === "attackmove" || u.playerTactical&&u.order==="move") this.combatAI(u, sdt);
               else this.workerAI(u, sdt);
             } else if(u.weaponWork&&u.order==='hold'&&weaponWorkAI(this,u,sdt)){/* armed citizen at the bench */}
             else this.combatAI(u, sdt);
@@ -6956,7 +7015,7 @@ export class Game {
         phases?.mark('reconciliation');
         reconcileTradeReservations(this);
         reconcileHaulageProjects(this);
-        for (const u of this.state.units) if (u.hp <= 0) {finishCampTrip(this,u);finishRaidPlan(this,u,'lost');recordPrisonerDeath(this,u);cancelMethodRecordPickup(this,u);releaseDraftCart(this,u);releasePackAnimal(this,u);this.paths.delete(u.id);}
+        for (const u of this.state.units) if (u.hp <= 0) {recordSettlementDeath(this,u);finishCampTrip(this,u);finishRaidPlan(this,u,'lost');recordPrisonerDeath(this,u);cancelMethodRecordPickup(this,u);releaseDraftCart(this,u);releasePackAnimal(this,u);this.paths.delete(u.id);}
         tickRivalActivity(this);
         tickCoastalTrade(this,0);
         tickScoutProvisions(this,0);
@@ -6981,7 +7040,14 @@ export class Game {
         reconcileWeaponCargo(this);
         recordCampaign(this);
         {const why=reportDeaths(this);if(why)this.banner(why,6);}
-        this.state.units = this.state.units.filter((u) => u.hp > 0||wildBodyMustRemain(u)||cargoBodyMustRemain(u)||farmToolBodyMustRemain(u)||!!u.weaponCargo);
+        this.state.units = this.state.units.filter((u) => {
+          if(u.hp>0)return true;
+          // Reconciliation itself may have killed someone since the earlier
+          // pass; the saved once-only witness also protects retained bodies.
+          recordSettlementDeath(this,u);
+          return wildBodyMustRemain(u)||cargoBodyMustRemain(u)||farmToolBodyMustRemain(u)||!!u.weaponCargo;
+        });
+        observeSettlementDemographics(this,this.state.time-sdt);
         tickRaidDefense(this);
         finishCommandFrame(this,sdt);
         this.checkVictory();
@@ -7056,6 +7122,7 @@ export class Game {
     };
     const ck = this.clockState();
     const units = this.selectedUnits();
+    const workers=units.filter(u=>civilianWorkEligible(this,u));
     let selection: HudSnapshot["selection"] = {
       name: "No selection",
       info: "C: people · B: buildings · H: controls",
@@ -7075,15 +7142,15 @@ export class Game {
         job:
           units.some((u) => u.drill != null)
             ? "drill"
-            : units.find((u) => u.type === "worker")?.order === "hold"
+            : workers[0]?.type === "worker" && workers[0].order === "hold"
               ? "hold"
-              : (units.find((u) => u.type === "worker")?.job ?? null),
+              : (workers[0]?.job ?? null),
       };
     } else if (units.length === 1) {
       const u = units[0];
       const info = u.coastalCommissionId || u.coastalVoyageId || u.societyMissionId || u.productionProjectId || u.exploreAfterDelivery || u.campMoveId || u.contactDemand || u.contactAttackTargetId!==undefined || u.farmToolWork || u.haulageWork || u.weaponWork || u.studyCrop || u.expedition || u.scout || u.foundingJourney || /^(Sleeping|Sheltering|Seeking shelter)/.test(u.workReason || "")
         ? u.workReason || "Traveling"
-        : u.emergency
+        : u.emergency||u.demobilizing
         ? u.workReason || "Responding to danger"
         : u.order === "idle" && u.type === "worker"
           ? u.workReason || "Looking for useful work"
@@ -7150,7 +7217,7 @@ export class Game {
         team: b.team,
         buildingId: b.id,
         completed: this.finished(b),
-        queue: b.queue.map((q) => UNITS[q.unit].name).join(", "),
+        queue: b.queue.map((q,i) => i===0&&q.recruit?recruitQueueStatus(this,b)??UNITS[q.unit].name:UNITS[q.unit].name).join(", "),
         canRecycle: b.team === 0 && (b.type !== "townhall" || !this.finished(b)),
         planned: !!b.plannedCost,
       };
@@ -7336,18 +7403,18 @@ export class Game {
       cornerstoneCount: this.state.buildings.filter(b => b.team === 0 && b.hp > 0 && b.type === "cornerstone").length,
       muted: this.muted,
       quality: this.quality,
-      workerSelected: units.filter((u) => u.type === "worker").length,
+      workerSelected: workers.length,
       villageSkills: villageSkillCard(this,0),
       militiaSelected: units.filter(u=>u.militia).length,
       militarySelected: units.filter((u) => u.type !== "worker" && u.type !== "leader").length,
       job:
-        units.some((u) => u.type === "worker" && u.drill != null)
+        workers.some(u=>u.drill!=null)
           ? "drill"
-          : units.find((u) => u.type === "worker")?.order === "hold"
+          : workers[0]?.type === "worker" && workers[0].order === "hold"
             ? "hold"
-            : units.find((u) => u.type === "worker" && u.huntOnly)
+            : workers.find(u=>u.huntOnly)
               ? "hunt"
-              : (units.find((u) => u.type === "worker")?.job ?? null),
+              : (workers[0]?.job ?? null),
       canRaid: this.state.units.some(
         (u) => u.team === 0 && u.type !== "worker" && u.type !== "leader" && u.hp > 0,
       ),

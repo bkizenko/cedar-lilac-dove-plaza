@@ -1,0 +1,11 @@
+extension options: 38 pass, 130 refused
+✔ native settled villages: passing extensions keep the building reachable, overlap nothing and sit within one step of the floor (296.097884ms)
+✔ refusals: a neighbouring building, resources, a pending expansion and an oversize wing each block the side they affect (3.794066ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 17525.30185

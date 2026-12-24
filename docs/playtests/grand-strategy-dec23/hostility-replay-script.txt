@@ -1,0 +1,13 @@
+import fs from 'node:fs';
+import {decodeGame,encodeGame,validateGameSnapshotForWrite} from '../src/game/persistence.ts';
+import {seededRandom} from './year100-witness.mjs';
+const env=JSON.parse(fs.readFileSync(process.argv[2],'utf8')),rng=seededRandom(34567);Math.random=rng.next;
+const g=decodeGame(env.save);validateGameSnapshotForWrite(JSON.parse(JSON.stringify(encodeGame(g))));rng.restore(env.rng);g.state.paused=false;
+const relevant=()=>({
+ time:g.state.time, foes:g.isFoe(1,2),relations:g.state.societyRelations?.filter(r=>[1,2].includes(r.from)&&[1,2].includes(r.to)),pressure:g.state.rivalCompetence?.pressure?.filter(r=>[1,2].includes(r.from)&&[1,2].includes(r.to)),missions:g.state.rivalMissions?.filter(m=>[1,2].includes(m.team)&&[1,2].includes(m.partner)).map(m=>({id:m.id,team:m.team,partner:m.partner,kind:m.kind,phase:m.phase,createdAt:m.createdAt,actors:m.actors})),campaigns:g.state.rivalInvasion?.campaigns?.filter(c=>[1,2].includes(c.team)&&[1,2].includes(c.target)),rulers:Object.fromEntries(Object.entries(g.state.strategy?.teams??{}).filter(([k])=>['1','2'].includes(k)).map(([k,v])=>[k,{step:v.steps[v.at],course:v.course,deeds:v.deeds.slice(-4)}]))});
+let last=relevant(), hits=[];
+const dmg=g.applyCombatDamage.bind(g);g.applyCombatDamage=(a,t,...args)=>{if([1,2].includes(a)&&[1,2].includes(t.team)&&a!==t.team)hits.push({at:g.state.time,attacker:a,victim:t.team,id:t.id,kind:t.kind,damage:args[0],source:args[1]});return dmg(a,t,...args);};
+const slice=g.stepSlice.bind(g);g.stepSlice=(...args)=>{const pre=g.isFoe(1,2); const val=slice(...args);if(!pre&&g.isFoe(1,2)){console.log(JSON.stringify({kind:'transition',before:last,after:relevant(),hits}));}if(g.state.time>=850||Math.floor(g.state.time/10)!==Math.floor(last.time/10))last=relevant();return val;};
+console.log(JSON.stringify({kind:'start',...last}));
+while(g.state.time<890&&!g.state.ended&&!g.simulationErrors.length)g.step(1/30);
+console.log(JSON.stringify({kind:'end',...relevant(),hits,errors:g.simulationErrors}));

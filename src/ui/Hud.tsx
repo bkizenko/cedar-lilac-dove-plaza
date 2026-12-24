@@ -6,6 +6,7 @@ import {plural} from '@/game/plural';
 import { WindReadout } from "./WindReadout";
 import { FireControls } from "./FireControls";
 import {weaponStockReport,weaponStockText} from "../game/armingCall";
+import {armedForGuardDuty} from '../game/guardDuty';
 import {BuildingActionItems} from './BuildingActionItems';
 import {NeedsTradeControls} from './NeedsTradeControls';
 import {StrikeSilverPanel} from './StrikeSilverPanel';
@@ -948,7 +949,7 @@ export function SelectionDetails({ hud, engine, selMin, onOffer, hideJobs, hideC
                 {sel.completed&&["townhall","workshop"].includes(sel.type||"")&&<button className="rounded-md border border-bronze/40 p-2 text-left text-xs" onClick={()=>{if(engine&&sel.buildingId){beginPackTaming(engine.game,sel.buildingId);engine.pushHud();}}}>Tame pack goat · 10 food + 2 logs</button>}
                 {engine&&<FarmToolRepairControls engine={engine} workplaceId={sel.buildingId}/>}
                 {sel.completed&&engine&&["stonewall","watchtower","barracks","keep","temple","market"].includes(sel.type||"")&&engine.game.tribe(0).age>=2&&<button type="button" className="rounded-md border border-bronze/40 px-2 py-2 text-left text-xs" title="Spend 6 dressed stone and 2 lime from the stores to harden this stone building by a quarter, once" onClick={()=>{void engine.dispatch({kind:"face-building",buildingId:sel.buildingId??0}).then(()=>engine.pushHud());}}>Face with dressed stone</button>}
-                {sel.completed&&engine&&sel.type==="watchtower"&&<button type="button" className="rounded-md border border-bronze/40 px-2 py-2 text-left text-xs" title="Up to three armed adults climb the tower and stay; each speeds its fire and extends its reach" onClick={()=>{for(const u of engine.game.selectedUnits().filter(u=>u.team===0&&u.hp>0&&u.militia).slice(0,3))void engine.dispatch({kind:"tower-guard",unitId:u.id,buildingId:sel.buildingId??0}).then(()=>engine.pushHud());}}>Man this tower with selected armed adults</button>}
+                {sel.completed&&engine&&sel.type==="watchtower"&&<button type="button" className="rounded-md border border-bronze/40 px-2 py-2 text-left text-xs" title="Up to three armed adults climb the tower and stay; each speeds its fire and extends its reach" onClick={()=>{for(const u of engine.game.selectedUnits().filter(u=>u.team===0&&u.hp>0&&armedForGuardDuty(u)&&!u.prisoner).slice(0,3))void engine.dispatch({kind:"tower-guard",unitId:u.id,buildingId:sel.buildingId??0}).then(()=>engine.pushHud());}}>Man this tower with selected armed adults</button>}
                 {sel.completed&&engine&&["townhall","barracks","warehouse"].includes(sel.type||"")&&<p className="weapon-stock text-xs" title="Weapons are shared village stock; arming moves one from the stores to one adult">{weaponStockText(weaponStockReport(engine.game,0))}</p>}
                 {sel.completed&&sel.type==="townhall"&&engine&&sel.buildingId?<div className="flex gap-2">{[false,true].map(empire=><button key={String(empire)} className="rounded-md border border-bronze/40 px-2 py-2 text-left text-xs" onClick={()=>{void engine.dispatch({kind:'arm-town',hall:sel.buildingId!,empire}).then(()=>engine.pushHud());}}>{empire?'Arm empire':'Arm locals'}</button>)}</div>:sel.completed&&["barracks","workshop"].includes(sel.type||"")?<button className="rounded-md border border-bronze/40 px-2 py-2 text-left text-xs" onClick={()=>engine?.callToArms()}>Arm villagers</button>:null}
                 {hud.trainOptions
@@ -959,14 +960,17 @@ export function SelectionDetails({ hud, engine, selMin, onOffer, hideJobs, hideC
                       className="rounded-md border border-bronze/40 px-2 py-2 text-left text-xs disabled:opacity-40"
                       disabled={(option.lock !== undefined ? !!option.lock : hud.age < option.age) || !!hud.ended}
                       title={option.lock || undefined}
-                      onClick={() => engine?.train(option.type)}
+                      onClick={() => engine?.train(option.type,sel.buildingId)}
                     >
-                      Equip adult as {option.name} · {option.cost.food || 0} food
-                      {option.cost.wood ? ` · ${option.cost.wood} logs` : ""}
+                      Recruit {option.name} · {UNITS[option.type].food} food
+                      {UNITS[option.type].wood ? ` · ${UNITS[option.type].wood} logs` : ""}
+                      {UNITS[option.type].copper ? ` · ${UNITS[option.type].copper} copper` : ""}
+                      {UNITS[option.type].iron ? ` · ${UNITS[option.type].iron} iron` : ""}
                       {option.lock !== undefined ? (option.lock ? ` · ${option.lock}` : "") : hud.age < option.age ? " · later age required" : ""}
                     </button>
                   ))}
                 {sel.queue && <p className="text-xs">Queue: {sel.queue}</p>}
+                {sel.completed&&engine&&sel.buildingId&&engine.game.state.buildings.find(b=>b.id===sel.buildingId&&b.team===0)?.queue.some(q=>q.recruit)&&<button type="button" className="rounded-md border border-bronze/40 px-2 py-2 text-left text-xs" onClick={()=>void engine.dispatch({kind:'cancel-recruit',buildingId:sel.buildingId!}).then(()=>engine.pushHud())}>Cancel next unpaid recruit</button>}
 
               </div>
             )}

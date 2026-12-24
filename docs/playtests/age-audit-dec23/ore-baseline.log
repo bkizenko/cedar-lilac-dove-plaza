@@ -1,0 +1,74 @@
+✔ age qualification changes methods and ages only, not actual goods, people, or sites (9896.806684ms)
+✔ observer counts a real paid production delivery once and never mislabels existing stock as output (9362.473223ms)
+✖ team 0 copper: native ore miner physically draws and wears one pick from own stock, with finite ore and strict reload (11274.55641ms)
+✖ team 1 iron: native ore miner physically draws and wears one pick from own stock, with finite ore and strict reload (17295.00779ms)
+✖ only actual hard mineral nodes qualify; the stone hand-mining penalty is unchanged and other gathering unaffected (0.624589ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 2
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 52987.122997
+
+✖ failing tests:
+
+test at scripts/ore-work-tools.test.mjs:28:51
+✖ team 0 copper: native ore miner physically draws and wears one pick from own stock, with finite ore and strict reload (11274.55641ms)
+  AssertionError [ERR_ASSERTION]: one issued pick withdrawn from owning society
+  
+  1 !== 0
+  
+      at TestContext.<anonymous> (file:///workspace/scratch/06911139ff0a/hearthwild-rewritten/scripts/ore-work-tools.test.mjs:31:9)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.start (node:internal/test_runner/test:1292:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at scripts/ore-work-tools.test.mjs:28:51
+✖ team 1 iron: native ore miner physically draws and wears one pick from own stock, with finite ore and strict reload (17295.00779ms)
+  AssertionError [ERR_ASSERTION]: native miner did not reach the expected physical event
+      at advance (file:///workspace/scratch/06911139ff0a/hearthwild-rewritten/scripts/ore-work-tools.test.mjs:10:9)
+      at TestContext.<anonymous> (file:///workspace/scratch/06911139ff0a/hearthwild-rewritten/scripts/ore-work-tools.test.mjs:30:2)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at scripts/ore-work-tools.test.mjs:42:1
+✖ only actual hard mineral nodes qualify; the stone hand-mining penalty is unchanged and other gathering unaffected (0.624589ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  null !== 'pickaxe'
+  
+      at TestContext.<anonymous> (file:///workspace/scratch/06911139ff0a/hearthwild-rewritten/scripts/ore-work-tools.test.mjs:43:52)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: 'pickaxe',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

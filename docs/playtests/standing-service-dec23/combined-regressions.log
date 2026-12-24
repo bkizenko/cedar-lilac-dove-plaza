@@ -1,0 +1,87 @@
+✔ an actually trained early spear retains the spear counter before and after save, not a bare militia worker (2125.894861ms)
+✔ regular troops can inspect the actual visible foe, but foreign, hidden, friendly or dead actors reveal no matchup (605.93327ms)
+✔ guards, patrols and escorts never occupy gatherer slots, and gatherers keep theirs (1563.7057ms)
+✔ only armed adults take duty; patrols are seeded loops and duty AI walks them (758.521256ms)
+✔ a standing watch fights inside its leash and returns to the post afterwards (457.53656ms)
+✔ duty state is optional and old saves are untouched (922.091349ms)
+✔ a raid report counts actual casualties, loot carried off, retreat and residents back at work (1224.997482ms)
+✔ a repelled raid is reported as such, and reports are off without the switch (1101.767625ms)
+✔ a contested route needs a face-to-face agreement or armed escorts, and war blocks it (1103.179266ms)
+✔ caravans on a contested road wait for escorts, then abandon the route; escorts or an agreement reopen it (1005.76269ms)
+✔ town hall mass raid sends armed adults without selection and leaves unarmed workers alone (1060.762298ms)
+✔ loaded militia unload real cargo before marching, including across a save (1275.149199ms)
+✔ armed traders keep their borrowed weapon when explicitly dispatched in a mass raid (645.944939ms)
+✔ completed offensive raid returns militia and weapons without a stand-down click (479.832117ms)
+✔ pre-armed defenders automatically return to work when the local alarm ends (659.718922ms)
+✔ a finished sea raid stands down unused local reserves but preserves an offensive raid (613.29756ms)
+✔ peace cancels pending loaded mass raids and explicit new orders cancel automatic return (506.660859ms)
+✔ drag prioritizes only owned fighters, retains a plain worker/raider fallback and selects armed militia (1422.050562ms)
+✔ double-click selects same kind in viewport, excludes offscreen and foreign units (1202.961856ms)
+✔ right-click targets the actual enemy on main and worker paths; ground moves only original soldiers (1919.823503ms)
+✔ one Attack-Move click resolves to fighter IDs only, and Escape cancels without deselecting (959.756899ms)
+✔ typed attack refuses forged, empty, hidden, dead, or unavailable targets without changing orders (1288.364543ms)
+✔ an unpaid order keeps its cost, waits for a reachable adult, then converts the same person at barracks (905.11811ms)
+✔ queued recruitment preserves actor and progress across a strict save reload and does not double-charge (1540.679545ms)
+✔ lost inputs or a replaced manual command leave an unpaid order, and cancellation releases it (603.851464ms)
+✔ commands reject foreign buildings, unknown types and overfull queues; an era gate stays real (589.78145ms)
+✔ an actual death or destroyed building cannot charge an unpaid recruit (459.527233ms)
+✔ normal simulation advances an actual recruit without invoking the training internals (2069.201354ms)
+✔ riding-enabled stables wait for an existing horse and mount that same animal (603.622648ms)
+✔ stable recruits a free adult and physically leads the same penned horse, saves during preparation, and pays harness and rider once (1282.823735ms)
+✔ penned horse queues report health and extra harness cost; cancellation and manual interruption leave exact horse and stock (603.478506ms)
+✔ cancellation or stable destruction returns the actual horse on foot; an animal death never creates a rider (500.579531ms)
+paid hut completed {"time":55.50000000000052,"order":"idle","job":null,"reason":"Assigned to this construction","queue":{"sites":[4472]},"buildOrder":4472,"progress":1,"militia":false,"spears":1,"wood":117}
+paid hut completed {"time":55.50000000000052,"order":"idle","job":null,"reason":"Assigned to this construction","queue":{"sites":[4472]},"buildOrder":4472,"progress":1,"militia":false,"spears":1,"wood":117}
+paid hut completed {"time":54.1000000000005,"order":"idle","job":null,"reason":"Assigned to this construction","queue":{"sites":[704]},"buildOrder":704,"progress":1,"militia":false,"spears":1,"wood":117}
+✔ paid direct hut resumes after stand-down on shared routes (8846.707806ms)
+✔ paid queued hut resumes after stand-down on shared routes (4120.990584ms)
+✔ paid direct hut resumes after stand-down on legacy routes (2533.241257ms)
+✔ saving during a weapon loan preserves the site without reserving a builder or charging twice (9602.322922ms)
+✔ pause during an alarm prevents automatic reassignment to the hut (4547.802366ms)
+✔ remove during an alarm prevents automatic reassignment to the hut (4313.331235ms)
+✔ food during an alarm prevents automatic reassignment to the hut (4699.921009ms)
+✔ lost site during an alarm prevents automatic reassignment to the hut (3473.689357ms)
+✔ an actual raider interrupts construction through combat and the entire walk back (3351.595524ms)
+strict replay {"time":3.800000000000002,"type":"worker","militia":false,"job":"wood","lock":true,"order":"idle","reason":"Stood down — returning to village work","x":-41.37962910598548,"z":220.6691422675109,"hp":48,"weapon":1}
+✔ on native terrain, an actual post-raid marcher keeps the civilian job and weapon custody across strict reload with Auto enabled (7099.610405ms)
+✔ manual stand-down does not strip a standing guard or an already trained early-age spear (1959.625671ms)
+✔ a new job selected during a return survives a strict save and reload without a second spear (3355.418241ms)
+quiet local {"t":173.8999999999944,"type":"worker","militia":false,"hunt":false,"job":"wood","lock":true,"order":"gather","x":6.144916413306932,"z":35.6203562951214,"hp":48,"carry":0,"wood":28,"spears":1,"reason":"Working: wood"}
+hunter wave 1 {"t":11.299999999999976,"type":"worker","militia":false,"hunt":true,"job":"food","lock":true,"order":"idle","x":6.092985179964305,"z":35.727158843289715,"hp":35.867763191360886,"carry":0,"wood":0,"spears":1,"reason":"Stood down — returning to village work"}
+hunter wave 2 {"t":12.499999999999972,"type":"worker","militia":false,"hunt":true,"job":"food","lock":true,"order":"idle","x":6.118844341141466,"z":35.589725876522465,"hp":23.98269815791224,"carry":0,"wood":0,"spears":1,"reason":"Stood down — returning to village work"}
+two hall quiet muster {"t":40.0000000000003,"type":"worker","militia":false,"hunt":false,"job":"wood","lock":false,"order":"hold","x":0,"z":36,"hp":48,"carry":0,"wood":0,"spears":2,"reason":"Testing cultivation of grain"} {"t":40.0000000000003,"type":"worker","militia":false,"hunt":false,"job":null,"lock":false,"order":"idle","x":160,"z":36,"hp":48,"carry":0,"wood":0,"spears":2,"reason":"No known reachable work — explore for resources or build an outpost"}
+barracks return and timber delivery {"t":164.9999999999949,"type":"worker","militia":false,"hunt":false,"job":"wood","lock":true,"order":"gather","x":4.638275062716959,"z":16.537845610885732,"hp":48,"carry":0,"wood":28,"spears":1,"reason":"Working: wood"}
+second attack {"t":131.09999999999684,"type":"worker","militia":false,"hunt":false,"job":"wood","lock":true,"order":"gather","x":5.96341654623965,"z":35.520150374977085,"hp":23.98269815791224,"carry":0,"wood":28,"spears":1,"reason":"Working: wood"}
+changed job {"t":63.90000000000064,"type":"worker","militia":false,"hunt":false,"job":"food","lock":true,"order":"gather","x":5.624797315451523,"z":35.94369677966829,"hp":35.867763191360886,"carry":0,"wood":0,"spears":1,"reason":"Working: food"} berries delivered 39.99774980325879
+✔ quiet hall Arm locals is an actual temporary muster and returns the manual wood worker to delivered timber (2560.976618ms)
+✔ temporary worker hunter actually fights a raiding actor, returns weapon, and restores hunting through repeated alarms (969.723286ms)
+✔ designated patrol remains armed after actual sea campaign ends (1123.060619ms)
+✔ quiet Arm empire temporarily musters two inhabited halls without staying armed in Auto (863.352068ms)
+✔ after the local store falls, a stranded defender walks to a friendly barracks to return the spear (2146.774144ms)
+✔ the barracks cannot receive timber and a blocked carrier recovers when a new store opens (958.435139ms)
+✔ a barracks captured on the walk back never receives the spear (1404.420721ms)
+✔ a second attack during weapon return keeps one spear in use and the original timber job in Auto (1293.950753ms)
+✔ changing work on the way home keeps the spear until arrival, then actually delivers food (956.898249ms)
+✔ during an alarm the newest civilian job survives a renewed attack and a rejected iron order (601.842293ms)
+✔ mixed Auto order releases only civilian locks and does not divert standing patrols (519.096668ms)
+✔ changing a temporary hunter to logging keeps the Work tab through a second alarm (1524.433618ms)
+✔ actual paid barracks recruit can patrol and join a squad without a temporary militia flag; duties survive native steps and strict save/reload (3686.039954ms)
+✔ early-age paid spear is also a trained guard; an unarmed worker is not (1318.628853ms)
+✔ a paid regular recruit can take a reachable tower and remain its actual crew after reload (1954.275795ms)
+✔ manning a wall accepts standing infantry without changing paid equipment or militia status (1066.388974ms)
+✔ mixed paid and borrowed soldiers leave guard posts and stay on the explicit campaign across a rotating shift and reload (1613.158689ms)
+✔ armed adults split into squads of the chosen size, best fighter leads, nobody is in two squads (4026.680546ms)
+✔ squad post or patrol puts every member on duty; release and disband clear it (520.024025ms)
+✔ rotating squads alternate watch and rest; dead members leave and the leader is replaced (489.290854ms)
+✔ squads survive save/load; old saves have none; commands validate (1447.373127ms)
+✔ walls give gate and tower posts plus a patrol loop; too few walls give none (1681.793577ms)
+✔ manning the walls posts guards at gate and tower and sends the rest around the loop; survives save (1368.274952ms)
+✔ unarmed people are refused (775.958743ms)
+ℹ tests 68
+ℹ suites 0
+ℹ pass 68
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 153140.132235

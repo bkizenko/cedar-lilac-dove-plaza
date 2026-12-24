@@ -152,7 +152,7 @@
 .hw-meter-full{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;font-style:normal;pointer-events:none}
 @media (min-width:1101px) and (max-width:1500px){.hw-fn-label{display:none}}
 /* UI3 (BT5-3): the resource strip is capped by .hw-top-left (210 px of a 409 px scroll width at 1024, 459 of 596 at 1366) and clipped People,
-   Water and Stone. At 1500 px and below the strip keeps People, Food and Logs (People first); Stone, Water, Copper and Iron live in a "More"
+   Water and Stone. At 1500 px and below the strip keeps People, Food and Logs (People first); Stone, Water, Stability, Copper and Iron live in a "More"
    popover under the strip. Wide screens show every cell and never show the More button. */
 .hw-res-more-li{display:none}
 .hw-top-left{position:relative}
@@ -178,3 +178,19 @@
 .hw-chiprow{max-height:calc(2 * var(--hw-hit,48px) + 3 * var(--hw-s2,8px) + 4px);overflow:hidden}
 
 .hw-res li[data-resource="stability"] svg{color:#b9d3a0}
+
+/* Keep the three primary values readable with four-digit stores and trends. */
+@media (min-width:761px) and (max-width:1500px){
+ .hw .hw-res .hw-supply-row{gap:4px}
+ .hw .hw-res .hw-supply-row b{font-size:var(--hw-fs-m)}
+ .hw .hw-res .hw-supply-cell{padding:0 6px}
+ .hw .hw-res .hw-res-more{min-width:var(--hw-ctl-s)}
+ .hw .hw-res-pop{left:var(--hw-panel-left,88px)}
+}
+@media (min-width:761px) and (max-width:1100px){
+ .hw .hw-res .hw-supply-row b{font-size:var(--hw-fs-s)}
+ .hw .hw-res .hw-supply-cell{padding:0 4px}
+ .hw .hw-time{padding-inline:6px;gap:6px}
+ .hw .hw-time-text span{font-size:16px}
+ .hw .hw-era{padding-inline:6px;font-size:16px}
+}

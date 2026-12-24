@@ -1,5 +1,6 @@
 import type {Game} from './sim';
 import type {Unit} from './types';
+import {UNITS} from './constants';
 import {wornArmor} from './armor';
 import {combinedMatchup,roleOfType,type CombatFacts,type Matchup} from './combatCounters';
 import {commanderMatchup} from './commanders';
@@ -27,6 +28,11 @@ const reindex=(g:Game)=>indexes.delete(groups(g));
 export function formationOf(g:Game,u:Unit):FormationGroup|undefined{const s=st(g);if(!s.combatDoctrine?.formations||!s.formations?.length)return undefined;return index(g).byUnit.get(u.id);}
 const dist=(a:{x:number;z:number},b:{x:number;z:number})=>Math.hypot(a.x-b.x,a.z-b.z);
 const PRIORITY:Record<string,number>={blade:0,warden:0,spear:1,mounted:2,skirmisher:3,archer:4,civilian:5,commander:6};
+// Pre-Classical spear recruits remain workers in the population model, but
+// retain the actual trained weapon reach. Do not grant a spear counter to bare militia.
+export function unitCombatRole(u:Unit){
+ return u.type==='worker'&&u.militia&&u.range===UNITS.spearman.range? 'spear' : roleOfType(u.type);
+}
 const isCommander=(u:Unit)=>u.type==='leader'||u.type==='warden';
 /** Called by issueMove/issueAttack/marchMilitary through slotOffsets. Returns world offsets aligned with `units`, or undefined to keep legacy spacing. */
 /** Only trained, organised groups form up: most members are soldiers or drilled militia. Raiding parties never do, and neither does a group caught by an enemy at night. */
@@ -48,7 +54,7 @@ export function assignFormation(g:Game,units:Unit[],x:number,z:number,raiding=fa
  if(!mayFormUp(g,units,raiding,cx,cz))return undefined;
  const facing=Math.atan2(x-cx,z-cz),kind=tactic??d.preferred;
  // Front rank first: heavy foot, spears, riders, then shooters and the commander at the back.
- const order=units.map((u,i)=>({u,i})).sort((a,b)=>(isCommander(a.u)?6:PRIORITY[roleOfType(a.u.type)]??5)-(isCommander(b.u)?6:PRIORITY[roleOfType(b.u.type)]??5)||a.u.id-b.u.id);
+ const order=units.map((u,i)=>({u,i})).sort((a,b)=>(isCommander(a.u)?6:PRIORITY[unitCombatRole(a.u)]??5)-(isCommander(b.u)?6:PRIORITY[unitCombatRole(b.u)]??5)||a.u.id-b.u.id);
  const id=g.id(),slots=formationSlots(kind,order.length,id),out:Slot[]=new Array(units.length);
  order.forEach((o,k)=>{out[o.i]=rotateSlot(slots[k],facing);});
  const taken=new Set(units.map(u=>u.id)),list=groups(g);
@@ -107,7 +113,7 @@ export function formationPace(g:Game,u:Unit){
 }
 export function factsFor(g:Game,u:Unit,ranged:boolean):CombatFacts{
  const gr=formationOf(g,u),a=wornArmor(g,u);
- return {role:roleOfType(u.type),speed:u.speed,armoured:!!a&&a.condition>0,ranged,formation:gr?.kind,cohesion:gr?.cohesion??0,morale:gr?.morale??1,advancing:u.order==='attackmove'||u.order==='attack'};
+ return {role:unitCombatRole(u),speed:u.speed,armoured:!!a&&a.condition>0,ranged,formation:gr?.kind,cohesion:gr?.cohesion??0,morale:gr?.morale??1,advancing:u.order==='attackmove'||u.order==='attack'};
 }
 /** One call per hit. Returns 1 with no reasons when the doctrine switch is off or either side is not a person. */
 export function combatMatchup(g:Game,attacker:Unit|{kind:string},target:Unit|{kind:string}):Matchup{

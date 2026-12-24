@@ -2,6 +2,10 @@
 
 # App Builder Workspace
 
+## Agent coordination (owner-approved)
+
+Read [docs/AGENT_BRIDGE.md](docs/AGENT_BRIDGE.md) and [shared issue #4](https://github.com/bkizenko/cedar-lilac-dove-plaza/issues/4) at session start. Claude may assign Codex independent tasks; record claims and results there. Preserve current integration ownership and save protections.
+
 ## READ FIRST: design principles (owner's standing rules)
 
 Before any change, read `docs/DESIGN-PRINCIPLES.md` and answer its checklist in your report. A change that breaks a principle does not ship.
