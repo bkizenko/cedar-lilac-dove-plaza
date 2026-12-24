@@ -12,13 +12,15 @@ import {CLIPS,clipForActivity,phaseFor,samplePose,blendPoses,gaitBlend,gaitStrid
 import {TOOL_FOR_CLIP,type ItemId} from './characterRig';
 import {toolSwing} from '../game/toolWeapons';
 import type {CarryStyleId} from './carryStyles';
+import {motionFor,motionFrame,type WorkProp} from './workMotions';
+import type {BodyClass} from './characterRig';
 
 /** The Unit fields read (all optional so tests and the archive can build partial units). */
 export type UnitLike={id:number;type:string;team:number;x:number;y:number;z:number;vx:number;vz:number;facing:number;hp:number;order:string;r?:number;range?:number;cd?:number;rof?:number;carry?:number;/** Unit.carryType: the cargo kind (food, wood, stone, copper, iron) that sets how it is carried */carryType?:string;militia?:boolean;
  node?:unknown;target?:{x:number;z:number;r?:number}|null;plantingWork?:unknown;haulage?:string;boat?:{phase?:string};warming?:boolean;/** Unit.workReason: the sim's own 'Warming up by the lit hearth' marks a unit warming at a lit fire */workReason?:string;stride?:number;maturesAt?:number;ageT?:number;
  copperStudy?:{paused?:boolean}|null;husbandryWork?:unknown;weaponWork?:{paused?:boolean}|null;farmToolWork?:unknown;tamingWork?:unknown;haulageWork?:unknown;shelterId?:number};
 export type ProjectLike={phase:string;recipe:string;progress:number;blockedReason?:string};
-export type AnimContext={time:number;/** game speed multiplier; the stride cycle is paced in real seconds so fast-forward does not alias */timeScale?:number;project?:ProjectLike;fireLit?:boolean;/** carried amount over capacity, 0..1 */load:number;/** the farm building the unit works, from its real crop record */farm?:{ripened?:boolean;planted?:number;tended?:number}|null;/** how this person carries the load (carryStyles.carryStyleFor); absent = the generic carry posture */carry?:{style:CarryStyleId;mass:number}|null;/** the posed building's work clip (workCues.clipForWorkAnim), a fallback for recipes without their own clip */workClip?:ClipId};
+export type AnimContext={time:number;/** body and age of the people, for what they work with */cls?:BodyClass;era?:number;/** game speed multiplier; the stride cycle is paced in real seconds so fast-forward does not alias */timeScale?:number;project?:ProjectLike;fireLit?:boolean;/** carried amount over capacity, 0..1 */load:number;/** the farm building the unit works, from its real crop record */farm?:{ripened?:boolean;planted?:number;tended?:number}|null;/** how this person carries the load (carryStyles.carryStyleFor); absent = the generic carry posture */carry?:{style:CarryStyleId;mass:number}|null;/** the posed building's work clip (workCues.clipForWorkAnim), a fallback for recipes without their own clip */workClip?:ClipId};
 const WEAPON:Record<string,'spear'|'bow'|'blade'|undefined>={spearman:'spear',hoplite:'spear',pikeman:'spear',archer:'bow',arquebusier:'bow',rifleman:'bow',fieldGun:'bow',tank:'bow',ranger:'bow',swordsman:'blade'};
 export const weaponOf=(type:string)=>WEAPON[type];
 const isFish=(n:unknown)=>!!n&&typeof n==='object'&&(n as {kind?:string}).kind==='fish';
@@ -59,7 +61,7 @@ export type AnimState={x:number;z:number;/** smoothed real speed in m/s */actual
 export const FLINCH={seconds:.4,strength:.85,smallestLoss:1} as const;
 export const flinchWeight=(age:number)=>age<0||age>=FLINCH.seconds?0:Math.min(1,age*12)*(1-age/FLINCH.seconds)*FLINCH.strength;
 export const newAnimState=(u:UnitLike,time:number):AnimState=>({x:u.x,z:u.z,dist:0,gait:0,run:0,work:0,time,variation:unitVariation(u.id),clip:'idle',seen:time});
-export type AnimFrame={clip:ClipId;phase:number;pose:Pose;load:number;reason:string;itemR?:ItemId;itemL?:ItemId};
+export type AnimFrame={clip:ClipId;phase:number;pose:Pose;load:number;reason:string;itemR?:ItemId;itemL?:ItemId;/** the things of the work before the person (workMotions.ts), when the clip has a real motion */props?:WorkProp[]};
 /** Advance one unit's animation from real state. `moved` clamps teleports (a unit placed elsewhere does not slide its feet). */
 export function stepAnimator(st:AnimState,u:UnitLike,ctx:AnimContext):AnimFrame{
  const act=activityFor(u,ctx),dt=Math.max(0,Math.min(1,ctx.time-st.time)),moved=Math.min(3,Math.hypot(u.x-st.x,u.z-st.z));
@@ -89,10 +91,13 @@ export function stepAnimator(st:AnimState,u:UnitLike,ctx:AnimContext):AnimFrame{
   pose=samplePose(stand?CLIPS.carry:clip,stand?.25:phase,st.variation,stand?Math.max(sel.load,ctx.carry!.mass):sel.load,carrying?{id:ctx.carry!.style,mass:ctx.carry!.mass}:undefined);
  }
  if(sel.clip==='chop'||sel.clip==='quarry'){const was=st.lastPhase;st.lastPhase=phase;if(was!==undefined&&dt>0&&crossedImpact(was,phase))queueWorkImpact(sel.clip==='chop'?'axe':'pick',u.x,u.z,u.id);}else st.lastPhase=undefined;
- pose=plantLegs(stancePose(pose,sel.clip,WEAPON[u.type]),sel.clip,st.actual??0);
+ // Work with the hands on the tool and the tool on the work. A fighter with a work tool, or somebody still walking up, keeps the clip.
+ const motion=!swing&&(st.actual??0)<.35?motionFor(sel.clip,{recipe:act.productionPhase==='working'?act.recipe:undefined,era:ctx.era,field:act.fieldAction}):null;
+ const work3=motion?motionFrame(motion,phase,ctx.cls):null;
+ pose=work3?work3.pose:plantLegs(stancePose(pose,sel.clip,WEAPON[u.type]),sel.clip,st.actual??0);
  if(st.hp!==undefined&&u.hp>0&&st.hp-u.hp>=FLINCH.smallestLoss)st.hitAt=ctx.time;st.hp=u.hp;
  const rock=st.hitAt===undefined?0:flinchWeight(ctx.time-st.hitAt);if(rock>0)pose=blendPoses(pose,sampleDeath('fallBack',.15),rock);
- return {clip:sel.clip,phase,pose,load:sel.load,reason:sel.reason,itemR:swing?.item??TOOL_FOR_CLIP[sel.clip]};
+ return {clip:sel.clip,phase,pose,load:sel.load,reason:sel.reason,itemR:work3?work3.tool:swing?.item??TOOL_FOR_CLIP[sel.clip],...(work3?{props:work3.props}:{})};
 }
 export {gaitFor};
 
