@@ -1,0 +1,2 @@
+// Commissioning reads these values during module initialization, before strategy can load.
+export const COASTAL_BOOTSTRAP_RULES={minimumWorkingAdults:4,retainedWorkers:3,homeMealSeconds:300,maximumHarborDistanceMetres:320,maximumBankRiseMetres:1.8,maximumDocks:2,shoreSampleStepMetres:8,minimumWorkingWoodAfterCanoe:16,maximumDiagnosticReasons:32,recentPartnerSeconds:900,repeatPartnerPenaltyMetres:200} as const;

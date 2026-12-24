@@ -1,10 +1,11 @@
+import {COASTAL_BOOTSTRAP_RULES} from './coastalRules';
 import {ageCostFor} from './ladder/ladderE';
 import {knownStructures} from './structureKnowledge';
 import type {Game} from './sim';
 import type {ResKind,Building} from './types';
 import {BUILDINGS} from './constants';
 import {riverboatWaterPoint,riverboatDestination,BOAT_COST} from './boats';
-export const COASTAL_BOOTSTRAP_RULES={minimumWorkingAdults:4,retainedWorkers:3,homeMealSeconds:300,maximumHarborDistanceMetres:320,maximumBankRiseMetres:1.8,maximumDocks:2,shoreSampleStepMetres:8,minimumWorkingWoodAfterCanoe:16,maximumDiagnosticReasons:32,recentPartnerSeconds:900,repeatPartnerPenaltyMetres:200} as const;
+export {COASTAL_BOOTSTRAP_RULES};
 type Review={reviews:number;blocked:number;lastStage:string;lastReason:string;stages:Record<string,number>;reasons:Record<string,number>};
 const reviews=new WeakMap<Game,{state:Game['state'];teams:Map<number,Review>}>();
 export function recordCoastalReview(g:Game,team:number,stage:string,reason=''){

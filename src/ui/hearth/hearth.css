@@ -173,7 +173,7 @@
 .hw-map{border-radius:var(--hw-r-l);padding:var(--hw-s2);display:grid;gap:var(--hw-s2)}
 .hw-map-frame{border-radius:var(--hw-r-m);overflow:hidden;border:2px solid rgba(227,173,79,.6);box-shadow:inset 0 0 0 2px rgba(0,0,0,.4);line-height:0}
 .hw-map .world-minimap{width:100%;max-width:none;margin:0;aspect-ratio:1}
-.hw-map .world-minimap canvas{border:0;border-radius:0;touch-action:none}
+.hw-map .world-minimap canvas{border:0;touch-action:none}
 .hw-map .world-minimap-north{font-size:16px;font-weight:700;right:10px;top:8px}
 .hw-map-frame{position:relative}
 .hw-map-collapse,.hw-map-reopen{pointer-events:auto;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:var(--hw-s2);min-width:52px;min-height:52px;font-size:16px;font-weight:700;color:var(--hw-text);border:1px solid var(--hw-line-strong);background:var(--hw-panel);box-shadow:var(--hw-shadow)}
