@@ -18,6 +18,8 @@ const memory:Record<string,string>={
  FIRST_COPPER:'Your people have smelted their first copper.',
  SECOND_HALL:'A second hall stands. Check which tasks its people will manage.',
 };
+/** Deeds told on a card of their own; every other one is a small medal (achievements/DeedPopup.tsx). */
+export const majorDeed=(key:string)=>achievementFact(key)?.group==='Ages'||['FIRST_POT','FIRST_TRADE','FIRST_BOAT','SECOND_HALL','FIRST_WONDER','FIRST_WINTER','FIRST_COAT'].includes(key);
 // Routines stay in the journal. The half-second HUD poll need not sort or
 // allocate an entry for every old crop, seam or deed.
 export function readMoments(g:Game,journal=true):Moment[]{
@@ -31,7 +33,7 @@ export function readMoments(g:Game,journal=true):Moment[]{
  for(const [key,at] of Object.entries(s.achievements?.teams?.['0']??{})){
   const a=achievementFact(key);
   if(!a||a.kind!=='deed'||key==='MET_STRANGERS')continue;
-  const major=a.group==='Ages'||['FIRST_POT','FIRST_TRADE','FIRST_BOAT','SECOND_HALL','FIRST_WONDER','FIRST_WINTER','FIRST_COAT'].includes(key);
+  const major=majorDeed(key);
   if(!journal&&!major)continue;
   const silent=key==='FIRST_FIELD'||key==='FIRST_FIRE'||(a.group==='Buildings'&&key!=='FIRST_BOAT');
   rows.push({id:'deed-'+key,at,silent,kind:major?'major':'ordinary',title:a.title,body:memory[key]??("Achieved · "+a.text),craft:['FIRST_POT','FIRST_COAT','FIRST_LEATHER','FIRST_WOOL_CLOTH'].includes(key)});

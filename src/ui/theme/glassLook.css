@@ -91,7 +91,7 @@
  .hw-rail>.hw-fold-min{background:none;border:0;color:#fbf4e2;filter:drop-shadow(0 1px 3px #000)}
 
  /* ---- panels: one framed sheet ---- */
- :is(.hw-tray,.hw-sel,.hw-war-declaration,.hw-critical,.hw-goals,.hw-place,.hw-dock-panel,.hw-realm-menu,.hw-journeys,.hw-tut,.hw-prev,.hw-roads,.hw-moment,.hw-camp-guide,.hw-mapdock-trader>*,.hw-res-pop,.hw-twar,.hw-foldable:not(:has(>.hw-screen))){
+ :is(.hw-deedpop,.hw-tray,.hw-sel,.hw-war-declaration,.hw-critical,.hw-goals,.hw-place,.hw-dock-panel,.hw-realm-menu,.hw-journeys,.hw-tut,.hw-prev,.hw-roads,.hw-moment,.hw-camp-guide,.hw-mapdock-trader>*,.hw-res-pop,.hw-twar,.hw-foldable:not(:has(>.hw-screen))){
   background:none;border:1px solid transparent;border-image:var(--glass-frame) 24 fill/24px/0 stretch;box-shadow:none;color:var(--hw-text)}
  .hw-screen{position:relative;background:none;border:1px solid transparent;border-image:var(--glass-sheet) 24 fill/24px/0 stretch;box-shadow:none;border-radius:0}
  .hw-map{background:none;border:1px solid transparent;border-image:var(--glass-frame) 24 fill/24px/0 stretch;box-shadow:none;padding:12px}
@@ -210,7 +210,7 @@
 }
 :root:not([data-hw-ui])[data-hw-glass][data-hw-pale] .bt .hw-relief{filter:brightness(.4) saturate(1.7) contrast(1.1)}
 /* pale walls: the carved icons in dark ink where they stand on the people's glass */
-:root:not([data-hw-ui])[data-hw-glass][data-hw-pale] .hw :is(.hw-dock,.hw-sel,.hw-tray,.hw-screen,.hw-res-pop,.hw-dock-panel,.hw-realm-menu) .hw-relief{filter:brightness(.4) saturate(1.7) contrast(1.1)}
+:root:not([data-hw-ui])[data-hw-glass][data-hw-pale] .hw :is(.hw-deedpop,.hw-dock,.hw-sel,.hw-tray,.hw-screen,.hw-res-pop,.hw-dock-panel,.hw-realm-menu) .hw-relief{filter:brightness(.4) saturate(1.7) contrast(1.1)}
 :root:not([data-hw-ui])[data-hw-glass][data-hw-pale]{--medal:radial-gradient(circle at 38% 28%,#fffdf7 0,var(--glass) 50%,color-mix(in srgb,var(--glass-deep) 78%,var(--metal-lo)) 100%)}
 /* tips hang outside the interface */
 :root:not([data-hw-ui])[data-hw-glass] .game-tooltip{border:1px solid transparent;border-image:var(--glass-sheet) 24 fill/20px/0 stretch;background:none;box-shadow:none;color:var(--panel-text);padding:12px 16px;
