@@ -8,9 +8,9 @@ import {fighter,nerveOf,strength} from './battle';
 /** How a leader fights a battle, for every people that leads itself: let the bows work while they win, pin the front, send a wing round,
  * keep some back and send them where it hurts, go all in, gather again. He knows only what stands in sight. What each single fighter does
  * about the enemy before him stays with the ordinary rules (battle.ts, ranks.ts). */
-export const COMMAND_RULES={sight:62,/** fewer than this just fight */least:8,/** share of foot sent round with the riders, and how many foot a host needs for it */wingShare:.25,wingFoot:16,wingOdds:.75,wingOut:15,wingSeconds:22,
+export const COMMAND_RULES={sight:62,/** fewer than this just fight */least:8,/** share of foot sent round with the riders, and how many foot a host needs for it */wingShare:.22,wingFoot:24,wingOdds:.85,wingOut:15,wingSeconds:22,
  /** the front waits this far off for the wing, beyond a bowshot */pin:19,/** the longest shooting match, by boldness: careful to bold */shoot:[26,16,7],better:1.15,
- /** some stand back, this far behind */reserveShare:.17,reserveFoot:20,reserveBack:12,reserveSeconds:14,shaken:.78,/** the front is closed with at this distance */close:9,
+ /** some stand back, this far behind */reserveShare:.14,reserveFoot:36,reserveBack:12,reserveSeconds:8,shaken:.78,/** the front is closed with at this distance */close:9,
  /** a beaten host gathers and comes again while this much of it stands */again:.4,restSeconds:7} as const;
 const R=COMMAND_RULES;
 type Point={x:number;z:number};
@@ -57,7 +57,8 @@ export function commandHost(g:Game,host:string,here:readonly Unit[],odds:number,
    // Their line moves while the wing marches: the way round is worked out afresh.
    const goal=way(p.side);if(goal)p.goal=goal;
    const c=mean(wing),there=Math.hypot(c.x-p.goal.x,c.z-p.goal.z)<8;
-   if(there)p.wingAt=-1e9;
+   // Once the front is in it nobody walks on round the edge: a blow from the side now is worth more than one from behind later.
+   if(there||p.phase==='all'&&now-p.since>2.5)p.wingAt=-1e9;
    else wing.forEach((u,i)=>set(u,'round',p!.goal!.x+fz*((i%6)-2.5)*1.7*p!.side,p!.goal!.z-fx*((i%6)-2.5)*1.7*p!.side));
   }
   if(p.wingAt<0||!round){

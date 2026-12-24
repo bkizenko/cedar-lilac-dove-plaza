@@ -6,6 +6,7 @@ import {AGES,UNITS} from '../game/constants';
 import {COMBAT_RANKS} from '../game/warfare';
 import {fieldStoreSafe} from '../game/fieldStore';
 import {applyTune,armySize,beginFight,buildField,deployArmies,enemyTeam,FIELD,fieldText,kindsAt,PLACES,plainField,plainTune,reinforce,resultOf,rosterOf,STANDS,tally,TUNES,type Army,type FieldKind,type FieldSettings,type Place,type Result,type Tally} from '../game/battleField';
+import {battleColours} from '../scene/peopleAdapter';
 import {FightOverlay,PickedKinds} from './FightOverlay';
 import {MapDock} from './hearth/mapDock';
 import {SelectionCard,TimeCard} from './hearth/parts';
@@ -56,12 +57,12 @@ export default function BattleSandbox(){
   return()=>{engine.fieldClick=null;};
  },[engine,adding,phase]);
  function show(e:Engine,s:FieldSettings){
-  const at=STANDS[s.place];e.beginSandbox(buildField(s));
+  const at=STANDS[s.place];const g=buildField(s);battleColours.set(g,{0:'#2f6fb8',[enemyTeam(s.place)]:'#b03a26'});e.beginSandbox(g);
   e.view.look.set(at.look.x,e.game.height(at.look.x,at.look.z)+.5,at.look.z);e.view.dist=at.dist;e.view.pitch=.86;e.view.yaw=Math.atan2(-(at.theirs.x-at.mine.x),-(at.theirs.z-at.mine.z));
  }
  /** Lay everything out again. Open ground takes no harm, so only the armies change there. */
  function lay(next:FieldSettings,ground=false){
-  live.current=next;setSet(next);setResult(null);setPhase('ready');setCopied('');if(!engine)return;
+  live.current=next;setSet(next);setResult(null);setPhase('ready');setCopied('');setOpen(true);if(!engine)return;
   if(ground||engine.game.state.buildings.length)show(engine,next);
   else{engine.game.state.paused=true;deployArmies(engine.game,next);engine.view.rebuild(engine.game);}
   engine.pushHud();
@@ -77,10 +78,10 @@ export default function BattleSandbox(){
   const kinds=kindsAt(n),swap=(a:Army):Army=>{const m=new Map<FieldKind,number>();for(const g of a.groups){const k=kinds.includes(g.type)?g.type:'spearman';m.set(k,(m.get(k)??0)+g.count);}return{...a,groups:[...m].map(([type,count])=>({type,count}))};};
   change({age:n,armies:[swap(set.armies[0]),swap(set.armies[1])]});
  }
- function fight(){if(!engine)return;engine.audio.unlock();beginFight(engine.game,live.current);engine.audio.play('horn');setPhase('fight');setAdding(null);engine.canvas.focus();engine.pushHud();}
+ function fight(){if(!engine)return;engine.audio.unlock();beginFight(engine.game,live.current);engine.audio.play('horn');setPhase('fight');setAdding(null);setOpen(false);setTuning(false);engine.canvas.focus();engine.pushHud();}
  async function copy(){const text=fieldText(set);try{await navigator.clipboard.writeText(text);setCopied('Copied');}catch{setCopied(text);}}
  const total=count?count[0].power+count[1].power:0,share=total?100*count![0].power/total:50,raiders=enemyTeam(set.place)===FIELD.raiders;
- return <div id="game-root" className="hw-field">
+ return <div id="game-root" className={'hw-field '+(phase==='ready'?'is-ready':'is-fight')}>
   <canvas ref={canvas} tabIndex={0} aria-label="Battle field" className="hw-field-view" style={{cursor:adding?'copy':'default'}}/>
   <FightOverlay engine={engine}/>
   {drag&&<div className="hw-field-box" style={{left:Math.min(drag.sx,drag.x),top:Math.min(drag.sy,drag.y),width:Math.abs(drag.x-drag.sx),height:Math.abs(drag.y-drag.sy)}}/>}

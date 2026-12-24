@@ -338,7 +338,7 @@ function pressOn(g:Game,members:readonly Unit[],head:Unit){
  const h=hosts.get(head)!,idle=members.filter(u=>u.order==='idle'||u.order==='hold');if(!idle.length)return;
  const foe=nearestEnemy(g,idle),to=foe&&dist(foe,head)<140?foe:h.goal;
  if(dist(head,to)<6&&!foe)return;
- for(const u of idle){if(nerveOf(u)<R.rallyNerve)continue;u.stationOnArrival=undefined;u.order='attackmove';u.tx=to.x;u.tz=to.z;u.attackDestination={x:to.x,z:to.z};u.workReason='Back into the fight';g.invalidateRoute(u);}
+ for(const u of idle){if(nerveOf(u)<R.rallyNerve||u.hp<u.maxHp*R.spentHp)continue;u.stationOnArrival=undefined;u.order='attackmove';u.tx=to.x;u.tz=to.z;u.attackDestination={x:to.x,z:to.z};u.workReason='Back into the fight';g.invalidateRoute(u);}
 }
 /** On sight of the enemy a host that marches in ranks changes to the ranks that suit this enemy. */
 function takeShape(g:Game,here:readonly Unit[],head:Unit,seen:{odds:number}){

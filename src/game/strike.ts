@@ -10,9 +10,9 @@ export const BATTLE_RULES={
  /** Blows between people land this hard, so a fight lasts long enough to see, answer and leave. */fightPace:.3,/** powder decides more in the few shots it gets before contact */shotPace:.42,/** an arrow that hits is a real wound; with a foe at arm's length a bow is a poor thing */arrowPace:.8,armsLength:3.5,
  reviewSeconds:.5,/** how far a fighter feels the fight around them */senseMeters:22,hotSeconds:12,
  /** Nerve lost for the share of nearby friends just struck down, and won back for the enemy's. */
- friendFell:1.1,foeFell:1,leaderFell:.3,sideHit:.02,rearHit:.05,chargeHit:.1,
+ friendFell:1.7,foeFell:1,leaderFell:.3,sideHit:.02,rearHit:.05,chargeHit:.1,
  /** Per second. */
- outnumbered:.03,outnumberedAt:1.4,outnumberedLimit:.07,strong:.012,panic:.055,/** enemies past the end of our front, or behind it */flanked:.2,flankMeters:11,wounded:.015,calm:.05,
+ outnumbered:.03,outnumberedAt:1.4,outnumberedLimit:.07,strong:.012,panic:.08,/** enemies past the end of our front, or behind it */flanked:.06,flankMeters:11,wounded:.015,calm:.05,
  homeGround:.6,levy:1.2,leader:.45,veteranStep:.09,
  rallyNerve:.45,rallyQuiet:4,rallyMeters:20,rallySeconds:90,
  homeSafeMeters:20,fleeMeters:34,
