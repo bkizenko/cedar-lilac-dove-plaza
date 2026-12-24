@@ -1,0 +1,5 @@
+scripts/foragers.test.mjs
+scripts/flint.test.mjs
+scripts/season-camps-panel.test.mjs
+scripts/full-autonomy.test.mjs
+scripts/stone-camp.test.mjs
