@@ -13,6 +13,7 @@ import {rulerOf} from '../rulersRuntime';
 import {WALL_TYPES} from '../approach';
 import type {TownGoal} from '../townGoal';
 import type {InvasionCampaign} from '../rivalInvasion';
+import {crewEngines,crewIds} from '../siege/means';
 
 export const HOST={/** the first meeting place, out of its own town */outside:34,/** metres of one stage of the march */stage:46,/** how close is together */together:20,/** share that must be up before the head goes on */up:.75,
  gatherSeconds:80,waitSeconds:30,/** halts this far from an open town's hall, or from the wall */halt:52,fromWall:24,haltSeconds:25,
@@ -68,6 +69,7 @@ export type HostHelp={/** at the halt: true while the host should wait before th
 /** One second of a host on its way or before a town. */
 export function leadHost(g:Game,c:InvasionCampaign,hall:Building,help:HostHelp):HostNews{
  const now=g.state.time,all=ofHost(g,c),men=all.filter(u=>!isLeaving(u)&&u.hp>u.maxHp*.2),home=g.campOf(c.team);if(!men.length)return 'broken';
+ const atEngines=crewIds(g,c.team),free=men.filter(u=>!atEngines.has(u.id));
  if(!c.stage){ // the order to march was just given: first they come together
   c.stage='gather';c.stageAt=now;for(const u of all){u.host=c.id;u.massRaidTarget=undefined;const f=formationOf(g,u);if(f)disbandFormation(g,f.id);}
   const far=heartOfHost(men);if(dist(far,home)>HOST.outside*2.5){c.stage='march';c.camp=far;c.leg=0;return 'marching';} // an older village, its host already on the road
@@ -77,14 +79,14 @@ export function leadHost(g:Game,c:InvasionCampaign,hall:Building,help:HostHelp):
  // the leader looks at the whole field, not at the corner of it one man stands in
  const line=HOST.breakOff*(1.4-.8*bold(g,c.team));
  if(foes.length>=2&&odds<line){c.badSince??=now;if(now-c.badSince>=HOST.breakSeconds){withdrawFighters(g,men,'judged');return 'broken';}}else c.badSince=undefined;
- const up=(p:P)=>men.filter(u=>dist(u,p)<=HOST.together).length/men.length,since=now-(c.stageAt??now),next=(s:HostStage)=>{c.stage=s;c.stageAt=now;};
+ const up=(p:P)=>free.length?free.filter(u=>dist(u,p)<=HOST.together).length/free.length:1,since=now-(c.stageAt??now),next=(s:HostStage)=>{c.stage=s;c.stageAt=now;};
  const enemyNear=foes.filter(o=>dist(o,heart)<30);
  if(c.stage!=='storm'&&enemyNear.length&&enemyNear.reduce((n,o)=>n+strength(o),0)>.12*mine.reduce((n,u)=>n+strength(u),0)){ // met on the way: the host turns on them together
-  const at=heartOfHost(enemyNear);sendAll(g,mine,at,'attackmove','Meeting the enemy in the field');return 'marching';
+  const at=heartOfHost(enemyNear);sendAll(g,mine.filter(u=>!atEngines.has(u.id)),at,'attackmove','Meeting the enemy in the field');return 'marching';
  }
  if(c.stage==='gather'){
-  sendAll(g,men,c.camp!,'move','Gathering for the war');
-  if(up(c.camp!)>=.9||since>HOST.gatherSeconds&&up(c.camp!)>=.4||since>HOST.gatherSeconds*2){next('march');c.leg=0;}return 'marching';
+  sendAll(g,free,c.camp!,'move','Gathering for the war');
+  if(up(c.camp!)>=.9||since>HOST.gatherSeconds&&up(c.camp!)>=.4||since>HOST.gatherSeconds*2){next('march');c.leg=0;crewEngines(g,c,hall,men,c.camp!);}return 'marching';
  }
  if(c.stage==='march'){
   const pts=wayOf(g,c,c.camp??heart,haltPlace(g,hall,home));let leg=Math.min(c.leg??0,pts.length-1);
@@ -92,19 +94,19 @@ export function leadHost(g:Game,c:InvasionCampaign,hall:Building,help:HostHelp):
   if(dist(heart,pts[leg])>HOST.stage*2.5){leg=pts.reduce((b,p,i)=>dist(p,heart)<dist(pts[b],heart)?i:b,0);}
   const p=pts[leg],here=up(p);
   if(here>=HOST.up||since>HOST.waitSeconds&&here>=.4||since>HOST.waitSeconds*3){if(leg>=pts.length-1){next('halt');c.camp={x:p.x,z:p.z};c.leg=leg;return 'arrived';}leg++;c.stageAt=now;}
-  c.leg=leg;sendAll(g,men,pts[leg],'attackmove','On the march');return 'marching';
+  c.leg=leg;sendAll(g,free,pts[leg],'attackmove','On the march');return 'marching';
  }
  if(c.stage==='halt'){
-  sendAll(g,men,c.camp!,'move','Before the town');
+  sendAll(g,free,c.camp!,'move','Before the town');
   if(up(c.camp!)<.8&&since<HOST.haltSeconds)return 'arrived';
   // now the town itself is in sight: is it still what the scout said?
   const there=against(g,c.team,hall,60),us=men.reduce((n,u)=>n+strength(u),0),them=there.reduce((n,u)=>n+strength(u),0);
   if(!c.stormAt&&them>0&&us/them<HOST.begin*(1.3-.6*bold(g,c.team))){withdrawFighters(g,men,'judged');return 'tooStrong';}
   if(help.waits?.(men,c.camp!))return 'arrived';
-  next('storm');storm(g,c,men,hall,help.goal);return 'arrived';
+  next('storm');storm(g,c,free.length?free:men,hall,help.goal);return 'arrived';
  }
  // storm: whoever stands about goes back in
- if(Math.floor(now)%HOST.call===0)for(const u of men)if(!busyFighting(u)&&!u.conflictIntent&&u.carry<=0&&u.order!=='attack'&&u.order!=='attackmove'&&u.order!=='return'&&dist(u,hall)>12)goIn(g,u,hall,help.goal,hall);
+ if(Math.floor(now)%HOST.call===0)for(const u of free)if(!busyFighting(u)&&!u.conflictIntent&&u.carry<=0&&u.order!=='attack'&&u.order!=='attackmove'&&u.order!=='return'&&dist(u,hall)>12)goIn(g,u,hall,help.goal,hall);
  return 'arrived';
 }
 /** What the threatened people do when a host comes near: the stronger goes out to meet it, the weaker stays behind its walls. The player's own fighters wait for the player. */

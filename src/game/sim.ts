@@ -318,6 +318,7 @@ import {runningPace} from './combatTuning';
 import {runPace,windedBlow} from './running';
 import {blowCue,downCue,swingCue,tickFightCues} from './fightCues';
 import {strikeSide} from './strike';
+import {coverOf} from './siege/devices';
 import {mobAim,mobPace} from './raiderMob';
 import {inBand,noticeMeters,strikesPast,waitsBehind,RANK_RULES} from './ranks';
 import {breakingAway,strickenNotKilled,fallWounded,battleAI,tickBattle,noteBlow,noteSwing,cannonSplash,bestTarget,shouldLookAgain,tooFarToChase,openPlace,answerFromPost,withdrawFighters,orderAssault,nearestEnemy,fighter,isRouted,battlePace,BATTLE_RULES} from './battle';
@@ -1377,7 +1378,7 @@ export class Game {
   }
 
   solidBuilding(b: Building) {
-    return b.hp > 0 && !pendingSitePreparation(b) && !b.plannedCost && !(b.type === "gate" && b.gateOpen) && !["threshingFloor", "trench", "moat", "farm", "pen", "quarry", "dock", "bridge", "lumber", "grove", "cairn", "cornerstone", "snare", "vineyard"].includes(b.type);
+    return b.hp > 0 && !pendingSitePreparation(b) && !b.plannedCost && !(b.type === "gate" && b.gateOpen) && !b.crossing && !["threshingFloor", "trench", "moat", "farm", "pen", "quarry", "dock", "bridge", "lumber", "grove", "cairn", "cornerstone", "snare", "vineyard"].includes(b.type);
   }
 
   /** The terrain-only walk raster for rows iz0..iz1-1 into `out`, at the current sea level, cuts and decks (buildings are rasterized afterwards). Shared by rebuildWalk and the tide warm-up. */
@@ -5908,6 +5909,7 @@ export class Game {
     if(this.state.wonders?.length)dmg*=wonderDefenceFactor(this.state,target.team,target.x,target.z);
     if(source&&source.range<8)dmg*=windedBlow(this,source);
     if(target.kind==='unit'&&source&&this.state.combatDoctrine?.counters)dmg*=source.range>=8&&['gun','artillery'].includes(unitCombatRole(source))?BATTLE_RULES.shotPace:BATTLE_RULES.fightPace;
+    if(target.kind==='unit'&&source&&source.range>=8&&this.state.siege?.devices.length)dmg*=1-coverOf(this,target);
     if(target.kind==='unit')dmg=armorCombatDamage(this,target,dmg);
     if(target.kind==='unit'&&target.team!==3){dmg/=combatDefence(target);}
     if(target.kind==='unit'&&attackerTeam===0&&isRivalTeam(target.team)&&source?.contactAttackTargetId!==target.id&&dmg>=target.hp&&acceptPrisonerSurrender(this,target,attackerTeam).accepted)return;

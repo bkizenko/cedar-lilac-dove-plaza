@@ -443,6 +443,10 @@ export type Building = {
   townResourceFlow?:import('./townResourceDelivery').TownResourceFlow;
   /** Stone building hardened once with dressed stone and lime (masonry.ts); absent on old saves. */
   faced?:boolean;
+  /** Earth piled behind and before a wall, 0..1: it swallows cannon balls (siege/banks.ts). */
+  banked?:number;
+  /** A way over this wall stands here now: anyone can cross (siege/defence.ts). */
+  crossing?:'ladder'|'tower'|'ramp';
   fabric?:import('./buildingFabric').BuildingFabric;
   sitePreparation?:import('./sitePreparation').SitePreparation;
   renovation?:import('./housingTypes').HousingRenovation;

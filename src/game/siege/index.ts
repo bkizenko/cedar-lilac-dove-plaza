@@ -20,8 +20,10 @@ import {siegeGate} from './gates';
 import {sanitizeSiege,type SiegeState,type SiegeDevice} from './state';
 import {tickRiding,tickTack,mountRider,dismountRider,beginSaddle,ridingMastery,mountOf,craftShop,saddleIssue,mountIssue,horseCondition} from './riding';
 import {reviewRivalRiding,tickTame} from './rivalRiding';
-import {tickBuilding,stepDevice,wearDevice,commissionDevice,commissionIssue,deployIssue,crewIssue,deployDevice,releaseDevice,isLive,FORT_TYPES,statsOf,routeOf,windStrengthNow} from './devices';
-import {deviceEffect,defenceResponse,anchorOf,garrisonOf,isCultAnchor} from './defence';
+import {tickBanks,banksFor} from './banks';
+import {fateOfDevices,tickBuilding,stepDevice,wearDevice,commissionDevice,commissionIssue,deployIssue,crewIssue,deployDevice,releaseDevice,isLive,FORT_TYPES,statsOf,routeOf,windStrengthNow} from './devices';
+import {tickCrossings,deviceEffect,defenceResponse,anchorOf,garrisonOf,isCultAnchor} from './defence';
+export * from './means';export {bankIssue,bankWall,tickBanks,planBanks} from './banks';
 export * from './rules';export * from './state';export {siegeGate} from './gates';
 export {ridingPace,mountRider,dismountRider,beginSaddle,mountIssue,ridingMastery,horseCondition} from './riding';
 export {commissionDevice,commissionIssue,deployDevice,deployIssue,crewIssue,planDeviceRoute,statsOf,damageDevice} from './devices';
@@ -34,7 +36,7 @@ const dist=(a:{x:number;z:number},b:{x:number;z:number})=>Math.hypot(a.x-b.x,a.z
 const BEST:DeviceKind[]=['trebuchet','tower','catapult','ram','ladder'];
 
 function rivalTrain(g:Game,s:SiegeState){
- const camps=g.state.rivalInvasion?.campaigns.filter(c=>c.phase==='siege'&&commandsInField(g.state,c.team))??[];
+ const camps=g.state.rivalInvasion?.campaigns.filter(c=>c.phase==='siege'&&!c.stage/* a led host sees to its own engines (means.ts) */&&commandsInField(g.state,c.team))??[];
  for(const c of camps){
   const hall=g.state.buildings.find(b=>b.id===c.hallId&&b.hp>0);if(!hall)continue;
   const mine=s.devices.filter(d=>d.team===c.team&&isLive(d));
@@ -63,7 +65,7 @@ export function tickSiege(g:Game,_dt:number){
  const dt=clamp(g.state.time-s.lastAt,0,R.maxElapsed);s.nextCheckAt=g.state.time+R.checkSeconds;s.lastAt=g.state.time;
  const note=(text:string,loud=false)=>{s.log.push({at:g.state.time,text});while(s.log.length>R.maxLog)s.log.shift();if(loud)lifeEvent(g,0,text);};
  if(dt>0){
-  tickRiding(g,s,dt,note);tickTack(g,s,dt,note);tickTame(g,s,dt,note);tickBuilding(g,s,dt,note);
+  tickRiding(g,s,dt,note);tickTack(g,s,dt,note);tickTame(g,s,dt,note);tickBuilding(g,s,dt,note);tickBanks(g,dt);
   for(const d of s.devices){
    if(d.phase!=='moving'&&d.phase!=='engaged')continue;
    stepDevice(g,s,d,dt,note);if(d.phase!=='moving'&&d.phase!=='engaged')continue;
@@ -71,7 +73,8 @@ export function tickSiege(g:Game,_dt:number){
    if(!isLive(d)){for(const id of d.crew){const u=g.state.units.find(x=>x.id===id);if(u&&u.order==='hold')u.order='idle';}d.crew=[];}
   }
  }
- if(g.state.time>=s.nextReview){s.nextReview=g.state.time+R.rival.reviewSeconds;rivalTrain(g,s);reviewRivalRiding(g,s,note);}
+ if(dt>0){fateOfDevices(g,s,dt,note);tickCrossings(g,s);}
+ if(g.state.time>=s.nextReview){s.nextReview=g.state.time+R.rival.reviewSeconds;rivalTrain(g,s);banksFor(g);reviewRivalRiding(g,s,note);}
  // old finished business is dropped so lists never grow
  s.sieges=s.sieges.filter(r=>g.state.time-r.lastAt<1800||s.devices.some(d=>isLive(d)&&d.crew.length>0));
 }
@@ -79,9 +82,9 @@ export function tickSiege(g:Game,_dt:number){
 /** Rival appetite: a society that can field siege devices is more willing to attack a walled hall; one that cannot hesitates. 0 without the option. */
 registerInvasionModifier((g,from,to)=>{
  if(!g.state.siege)return 0;
- let cap=0;for(const k of ['ram','tower','catapult','trebuchet'] as const)if(siegeGate(g,from,DEVICE_DEFS[k].gate)===null)cap++;
+ let cap=0;for(const k of ['ladder','ram','mine','tower','catapult','trebuchet','bombard','siegeGun','heavyGun'] as const)if(siegeGate(g,from,DEVICE_DEFS[k].gate)===null)cap++;
  const walls=g.state.buildings.filter(b=>b.team===to&&FORT_TYPES.includes(b.type)&&b.hp>0).length;
- return cap>0?.08*cap:-Math.min(.5,walls*.03);
+ return cap>0?.06*Math.min(5,cap):-Math.min(.5,walls*.03);
 });
 registerTickHook('siege:tick',tickSiege);
 registerStateSanitizer('siege:schema',sanitizeSiege);
