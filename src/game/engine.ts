@@ -1,5 +1,6 @@
 import type {UnitType} from './types';
 import {goReady} from './battle';
+import {OLD_NAMES} from './fightCues';
 import {layDrawnRoad,planDrawnRoad,roadsPossible,DRAWN_ROAD,type DrawnRoad} from './drawnRoad';
 import {corridorGap,routeCorridors} from './routeWear';
 import {takeUpRoad} from './forces/roadCrews';
@@ -127,7 +128,7 @@ export class Engine {
   /** Native authoritative owner only while the experimental Worker remains parked. */
   subscribeProductionDeliveries(listener:(delivery:ProductionDelivery)=>void){return this.productionDeliveries.subscribe(listener);}
   get productionDeliveryAvailable(){return this.ownerReady&&!this.workerHost;}
-  private bindNativeCallbacks(game:Game){game.onSfx=(n,at)=>this.audio.play(n,at);game.onProductionDelivery=delivery=>{if(this.game===game&&!this.disposed&&!this.closing&&delivery.team===0)this.productionDeliveries.emit(delivery);};}
+  private bindNativeCallbacks(game:Game){game.onSfx=(n,at)=>this.audio.play(OLD_NAMES[n]??n,at);game.onProductionDelivery=delivery=>{if(this.game===game&&!this.disposed&&!this.closing&&delivery.team===0)this.productionDeliveries.emit(delivery);};}
   private checkpointSaver?:SimulationCheckpointSaver;
   private get checkpointService(){return this.checkpointSaver??=new SimulationCheckpointSaver({checkpoint:()=>this.authoritativeCheckpoint(),currentEpoch:()=>this.dispatchEpoch,allowed:()=>this.ownerReady&&!this.sandbox});}
   private lifecycleSequence=0;

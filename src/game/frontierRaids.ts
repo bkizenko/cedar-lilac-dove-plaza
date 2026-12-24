@@ -16,6 +16,7 @@ export const RAIDER_CLANS=[
  {name:'Iron Tide',style:'conquest',duration:600,courage:1.8},
  {name:'Reed Sails',style:'trade',duration:720,courage:.3},
 ] as const;
+const RAIDER_XP:Record<string,number>={plunder:54,war:54,conquest:96,scouting:24};
 export function frontierClan(u:Unit){return RAIDER_CLANS[u.frontierArrival?.clan??1]??RAIDER_CLANS[1];}
 export function peacefulFrontierVisitor(u:Unit){return !!u.frontierArrival&&frontierClan(u).style==='trade'&&!u.prisoner;}
 const dist=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -89,6 +90,7 @@ export function launchFrontierRaid(g:Game){
   const u=g.spawnUnit(profile.style==='trade'?'worker':mounted&&!sea&&i%3===1?'cavalry':i%5===4?'archer':'spearman',offset.x,offset.z,3);
   const shore=g.walkable(u.x,u.z)&&g.workBoard.connected(g,objective.x,objective.z,u.x,u.z)?{x:u.x,z:u.z}:{...landing};
   if(profile.style==='conquest'&&strength.count>=6)u.conflictIntent='occupy';
+  if(profile.style!=='trade')u.combatXP=RAIDER_XP[profile.style]??24; // this is what they do for a living
   u.frontierArrival={origin:{...origin},landing:shore,sea,phase:sea?'approach':'raid',clan};
   u.seaRaid={x:shore.x,z:shore.z,goalX:objective.x,goalZ:objective.z,phase:'raid',thinkAt:s.time,departAt:s.time+Math.max(profile.duration,dist(shore,objective)/.9+180)};
   if(profile.style==='scouting'||profile.style==='plunder'||profile.style==='war'){const plan=createRaidPlan(g,band,count,s.raidWave,u.id);plan.selectedIntent=plan.intent=profile.style==='scouting'?'scout':profile.style==='plunder'&&u.type!=='cavalry'&&(i%3!==2||ready.adults<SMALL_VILLAGE)?'loot':'destructive';u.seaRaid.plan=plan;}

@@ -1,3 +1,4 @@
+import {gathering} from './raiderMob';
 import {raiderOccupationAI,raiderGarrison} from './raiderOccupation';
 import {frontierClan,peacefulFrontierVisitor} from './frontierRaids';
 import {withdrawCarriedFood,setCarriedFood,receiveCarriedFood} from './tradeFood';
@@ -405,6 +406,7 @@ export function seaRaidAI(g:Game,u:Unit,dt:number){
   if(u.stuckT>3){const wall=g.state.buildings.filter(b=>b.hp>0&&!b.plannedCost&&g.isFoe(u.team,b.team)&&['gate','palisade','stonewall'].includes(b.type)&&!(b.type==='gate'&&b.gateOpen)&&Math.hypot(b.x-u.x,b.z-u.z)<65).sort((a,b)=>a.hp-b.hp+Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z)).find(b=>!!g.interactionSpot(u,b));if(wall){u.target=wall;u.order='attack';g.combatAI(u,dt);return true;}}
   g.steer(u,dt);return true;
  }
+ if(gathering(g,u)){u.order='hold';u.target=null;u.workReason='Waiting for the rest of the band';return true;}
  if(raidChaosAI(g,u,dt))return true;
  // Fight an intercepting guard before resuming the shared village objective.
  // Otherwise the periodic building retarget overrides combat every three seconds.

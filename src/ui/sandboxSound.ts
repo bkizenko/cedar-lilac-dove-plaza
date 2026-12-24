@@ -1,5 +1,6 @@
 import {ProceduralAudio} from '../game/proceduralAudio';
 import {loadSettings,LEGACY_SFX} from '../scene/audioMix';
+import {OLD_NAMES} from '../game/fightCues';
 import type {Match} from '../game/combatArena';
 /** The village's own battle sounds, without its music or its world. Nothing is made before the first click. */
 export class SandboxSound{
@@ -10,7 +11,7 @@ export class SandboxSound{
   try{this.ctx=new AudioContext();const out=this.ctx.createGain();out.gain.value=.5;out.connect(this.ctx.destination);this.proc=new ProceduralAudio();this.proc.attach(this.ctx,out,777);this.proc.setSettings(loadSettings());}catch{this.proc=null;}
  }
  hear(x:number,z:number,dist:number){this.at={x,z,dist};}
- bind(m:Match){m.g.onSfx=(name,at)=>{const kind=LEGACY_SFX[name];if(!kind||this.muted||!this.proc?.active)return;this.proc.playSfx(kind,at?at.x-this.at.x:0,at?at.z-this.at.z:0,this.at.dist,0);};}
+ bind(m:Match){m.g.onSfx=(name,at)=>{const kind=LEGACY_SFX[OLD_NAMES[name]??name];if(!kind||this.muted||!this.proc?.active)return;this.proc.playSfx(kind,at?at.x-this.at.x:0,at?at.z-this.at.z:0,this.at.dist,0);};}
  horn(){if(!this.muted&&this.proc?.active)this.proc.playSfx('horn');}
  dispose(){this.proc?.dispose();void this.ctx?.close().catch(()=>{});this.proc=null;this.ctx=null;}
 }

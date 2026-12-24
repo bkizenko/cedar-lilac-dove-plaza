@@ -301,6 +301,10 @@ import {cartPace,nailPace,spendNails} from "./ages/runtime";
 import {fieldFed} from "./ladder/saltUses";
 import {unitCombatRole} from './combatDoctrine';
 import {runningPace} from './combatTuning';
+import {runPace,windedBlow} from './running';
+import {blowCue,downCue,swingCue,tickFightCues} from './fightCues';
+import {strikeSide} from './strike';
+import {mobAim,mobPace} from './raiderMob';
 import {inBand,noticeMeters,strikesPast,waitsBehind,RANK_RULES} from './ranks';
 import {breakingAway,strickenNotKilled,fallWounded,battleAI,tickBattle,noteBlow,noteSwing,cannonSplash,bestTarget,shouldLookAgain,tooFarToChase,openPlace,answerFromPost,withdrawFighters,orderAssault,nearestEnemy,fighter,isRouted,battlePace,BATTLE_RULES} from './battle';
 import {wearFarmTool} from './farmTools';
@@ -474,7 +478,7 @@ export class Game {
   /** Measurement hook only (STAB3): called when a walking worker is dropped from its task as route-blocked. Never set by the game. */
   onRouteBlocked?:(u:Unit)=>void;
   tradeTeam = 1;
-  onSfx: (name: string, at?:{x:number;z:number}) => void = () => {};
+  onSfx: (name: string, at?:{x:number;z:number},detail?:import('./fightCues').FightDetail) => void = () => {};
   onProductionDelivery:(delivery:ProductionDelivery)=>void=()=>{};
   private navRevision = 0;
   navBudget = 4;
@@ -4921,7 +4925,7 @@ export class Game {
   }
 
   travelSpeed(u: Unit) {
-    return cartPace(this,u)*battlePace(u)*breakingAway(this,u)*runningPace(this,u)*ridingPace(this,u)*siegeRamMovementMultiplier(this,u)*armorMovementMultiplier(this,u)*formationPace(this,u)*repairPacketSpeed(this,u)*(u.haulage==="canoe"?(this.height(u.x,u.z)<this.waterAt(u.x,u.z)+.3?u.speed*(u.boat?.phase==='aboard'?BOAT_STRIDE:1.65):u.speed*.8):u.speed) * earthworkPace(this,u.x,u.z) * (u.boat?.phase==='aboard'?riverboatLoadSpeed(this,u.boat.id):this.state.forces?forcesHaulPace(this,u):loadedHaulSpeed(u)) * predisposition(u).speed * pregnancySpeed(this,u) * (this.state.forces&&carrierOf(u)?1:pathPace(this,u.x,u.z)) * (1-(u.fatigue||0)*0.12) * (u.visit || u.order === "trade" || (u.order === "return" && u.tradeTeam !== 0) ? 0.75 : 1) * Math.max(0.75,1-(u.hunger||0)/440) *
+    return cartPace(this,u)*battlePace(u)*breakingAway(this,u)*runningPace(this,u)*runPace(this,u)*mobPace(u)*ridingPace(this,u)*siegeRamMovementMultiplier(this,u)*armorMovementMultiplier(this,u)*formationPace(this,u)*repairPacketSpeed(this,u)*(u.haulage==="canoe"?(this.height(u.x,u.z)<this.waterAt(u.x,u.z)+.3?u.speed*(u.boat?.phase==='aboard'?BOAT_STRIDE:1.65):u.speed*.8):u.speed) * earthworkPace(this,u.x,u.z) * (u.boat?.phase==='aboard'?riverboatLoadSpeed(this,u.boat.id):this.state.forces?forcesHaulPace(this,u):loadedHaulSpeed(u)) * predisposition(u).speed * pregnancySpeed(this,u) * (this.state.forces&&carrierOf(u)?1:pathPace(this,u.x,u.z)) * (1-(u.fatigue||0)*0.12) * (u.visit || u.order === "trade" || (u.order === "return" && u.tradeTeam !== 0) ? 0.75 : 1) * Math.max(0.75,1-(u.hunger||0)/440) *
         (u.team === 0 && hasTradition(this, "pathfinders") ? (u.order === "explore" ? 1.25 : u.order === "trade" || (u.order === "return" && u.carry > 0) ? 1.15 : 1) : 1) *
         (u.team === 0 &&
         ageHas(this.state,4,'econ') &&
@@ -4939,6 +4943,7 @@ export class Game {
     let tx = u.tx,
       tz = u.tz;
     const ranks=formingPoint(this,u);if(ranks){if(Math.hypot(ranks.x-u.x,ranks.z-u.z)<.6)return false;tx=ranks.x;tz=ranks.z;}
+    else{const wide=mobAim(this,u,tx,tz);if(wide){tx=wide.x;tz=wide.z;}}
     const nearTarget=nearbyStepBuildings(this,tx,tz,u.r,this.navRevision);
     const targetOverlaps=nearTarget.some(b=>Math.abs(tx-b.x)<=b.w*.4+u.r&&Math.abs(tz-b.z)<=b.d*.4+u.r&&this.solidBuilding(b));
     for (const b of targetOverlaps?this.state.buildings:[]) {
@@ -5872,6 +5877,7 @@ export class Game {
     if(source?.townGoal==='prisoners'&&target.kind==='unit'&&target.type==='worker'&&!target.militia){acceptPrisonerSurrender(this,target,attackerTeam,true);return;}
     if(target.team===0&&attackerTeam!==0)dmg*=difficulty(this).damage;
     if(this.state.wonders?.length)dmg*=wonderDefenceFactor(this.state,target.team,target.x,target.z);
+    if(source&&source.range<8)dmg*=windedBlow(this,source);
     if(target.kind==='unit'&&source&&this.state.combatDoctrine?.counters)dmg*=source.range>=8&&['gun','artillery'].includes(unitCombatRole(source))?BATTLE_RULES.shotPace:BATTLE_RULES.fightPace;
     if(target.kind==='unit')dmg=armorCombatDamage(this,target,dmg);
     if(target.kind==='unit'&&target.team!==3){dmg/=combatDefence(target);}
@@ -5892,7 +5898,8 @@ export class Game {
     noteRaidCombat(this,attackerTeam,target,source,target.hp<=0);
     noteRaidDefenseDamage(this,evidenceSource,target,target.hp<=0);
     this.addBurst(target.x, ("y" in target ? target.y : 0) + 1, target.z, "#c44", 3);
-    if (attackerTeam === 0 || target.team === 0) this.onSfx("hit",target);
+    if(source||attackerTeam===0||target.team===0)blowCue(this,evidenceSource,target,target.kind!=='unit'||!evidenceSource||strikeSide(target,evidenceSource)==='front');
+    if(target.kind==='unit'&&(down||target.hp<=0))downCue(this,target,target.hp<=0);
     if (attackerTeam === 0 && target.team !== 0 && target.team !== 3)
       this.makeHostile(target.team);
     if (target.team === 0 && attackerTeam !== 0 && attackerTeam !== 3)
@@ -5930,7 +5937,7 @@ export class Game {
         const tr = this.tribe(target.team);
         if (tr) this.banner(tr.leader + " of " + tr.name + " has fallen", 2.4);
       }
-      if (target.team === 0 || attackerTeam === 0) this.onSfx("death");
+      if (target.kind !== "unit" && (target.team === 0 || attackerTeam === 0)) this.onSfx("death");
     }
   }
 
@@ -5956,7 +5963,7 @@ export class Game {
     };
     if(from.kind==="unit")from.combatXP=Math.min(150,(from.combatXP||0)+.2);
     this.state.projectiles.push(p);
-    if (from.team === 0 || to.team === 0) this.onSfx("bow",from);
+    if (from.kind==="building"&&(from.team === 0 || to.team === 0)) this.onSfx("bow",from); // a bowman is heard as he looses
     // Room for the volleys of two large companies: dropping older arrows made half a volley vanish.
     if (this.state.projectiles.length > 240)
       this.state.projectiles.splice(0, this.state.projectiles.length - 240);
@@ -6051,7 +6058,7 @@ export class Game {
         u.facing = Math.atan2(t.x - u.x, t.z - u.z);
         if (u.type === "archer" || u.type === "ranger") this.fireArrow(u, t);
         else this.dealDamage(u, t);
-        noteSwing(this,u);
+        noteSwing(this,u);swingCue(this,u);
       }
       return;
     }
@@ -6139,7 +6146,7 @@ export class Game {
       u.tx = p.x;u.tz = p.z;
       if(t.kind==='unit'&&tactic?.mode!=='focus'&&d>u.range+t.r+.35&&waitsBehind(this,u,t,d)){
         u.facing=Math.atan2(t.x-u.x,t.z-u.z);
-        if(u.cd<=0&&strikesPast(this,u,t,d)){u.cd=strikeRecovery(this,u,t);this.dealDamage(u,t);noteSwing(this,u);}
+        if(u.cd<=0&&strikesPast(this,u,t,d)){u.cd=strikeRecovery(this,u,t);this.dealDamage(u,t);noteSwing(this,u);swingCue(this,u);}
         return;
       }
       // A friend stands in the straight way: step round to a free side of the foe.
@@ -6164,7 +6171,7 @@ export class Game {
           u.cd = strikeRecovery(this,u,t);
           if (u.type === "archer" || u.type === "ranger") this.fireArrow(u, t);
           else this.dealDamage(u, t);
-          noteSwing(this,u);
+          noteSwing(this,u);swingCue(this,u);
         }
       }
     }
@@ -7172,7 +7179,7 @@ export class Game {
         // building broadphase for its repeated canStep collision checks.
         beginBuildingQueries(this);
         try {this.separate(sdt);} finally {endBuildingQueries(this);}
-        tickFormations(this,sdt);tickBattle(this,sdt);
+        tickFormations(this,sdt);tickBattle(this,sdt);tickFightCues(this);
         tickGuardDuties(this);
         tickArmingCall(this);
         tickSquads(this);
