@@ -1,20 +1,20 @@
 # NOW: the one Hearthwild list
 
-**BLUF:** On the night of Dec 23 to 24 three faults that starved whole villages were found and fixed, and Iron, Classical and Medieval each got 8 working buildings. Next: prove the fixes in the 32-world study, then speed at 1,000 people, then the art revamp concepts.
+**BLUF:** Starvation is better but not solved: in the newest study, 8 of 32 player villages still lost most of their people to hunger. That is the next job. Iron, Classical and Medieval each got 8 working buildings. After hunger: speed at 1,000 people, then art revamp concepts.
 
-Last updated 2026-12-24, 06:25 ET. Boris never has to remind anyone: anything he asks for is added here, and leaves only when he has seen it in the running game.
+Last updated 2026-12-24, 07:05 ET. Boris never has to remind anyone: anything he asks for is added here, and leaves only when he has seen it in the running game.
 
 ## What the night showed
 
-| Measured in 32 worlds, player village on Auto | Start of night | Last finished study |
+| Measured in 32 worlds, player village on Auto | Start of night | Study finished 07:04 |
 |---|---|---|
-| Violent deaths per 1,000 people a year | 121 | 13 |
-| People at year 15 | 35 | 66 |
-| People at year 20 | 31 | 75 |
-| Reached Bronze by year 15 | 35% | 44% |
-| Hunger deaths per 1,000 a year | 12 | 22 |
+| Violent deaths per 1,000 people a year | 121 | 15 |
+| People at year 15 | 35 | 57 |
+| People at year 20 | 31 | 80 (only 4 worlds got that far) |
+| Reached Bronze by year 15 | 35% | 42% |
+| Hunger deaths per 1,000 a year | 12 | 15 (22 in the study before) |
 
-Hunger got worse in that study as villages grew. The two biggest causes were found after it ran, so the next study has to show whether they are gone:
+Faults found and fixed overnight. The study above includes all three:
 
 1. **People stood on guard for years.** A hostile village close by, even its farmers, kept half the people "defending". Fixed 04:48.
 2. **The whole world lost its way.** One stranger near a gate made it open and shut on every step, and each change threw away everybody's route. Fixed 06:10. In one saved world, village 2009 was at 30 people with no food in year 6; replayed from year 5 with the fix it had 41 people and every field but the newest sown in year 8.
@@ -24,7 +24,7 @@ Auto reached the Iron Age by itself for the first time, in one test town that st
 
 ## Still open, in order
 
-1. Read the study started 06:13. Any village that still starves: replay it and fix the cause.
+1. Hunger. Villages lost in the newest study: seeds 2007, 2011, 2012, 2014, 2016, 2024, 2030 (twice in a row). Replay each from a save, find who stands still and why, fix the cause.
 2. Speed at 1,000 people. Codex measured about 3 to 5 times real speed with 16 selected, before the route fix.
 3. Later ages: Renaissance to Electric are thin (one new building so far, the inkhouse). Daughter towns do not build the new Iron to Medieval buildings for themselves.
 4. Seen only in set-up tests, not in natural games: rivals raising the new buildings, outposts becoming towns, water mills.
