@@ -1,0 +1,40 @@
+cereal-processing.test.mjs	Auto work delivers harvested grain through threshing, winnowing, grinding and baking, with collected water and fuel
+cereal-processing.test.mjs	Auto work takes a delivered raw catch through paid cooking or smoking, depending on meal reserves
+cereal-processing.test.mjs	FAILED
+cereal-processing.test.mjs	a practiced threshing floor processes double loads and preserves the exact grain and seed yield through a save
+cereal-processing.test.mjs	a village with Auto work off cooks clean grain at a hearth before it has a mill or oven
+cereal-processing.test.mjs	an unrelated returning carrier cannot block dispatch to bake existing flour
+cereal-processing.test.mjs	automatic processing preserves clean grain when water for baking is unavailable
+cereal-processing.test.mjs	delivered mill and oven practice unlocks larger physical batches with paid inputs
+cereal-processing.test.mjs	four-load grain processing needs expanded sites and delivered practice, then makes real bread
+cereal-processing.test.mjs	grain workload uses unlocked batch sizes and prices the remainder at the standard rate
+cereal-processing.test.mjs	owned basket/sled/cart cereal loads remain strictly saveable at their actual capacity; other material limits are unchanged
+cereal-processing.test.mjs	two oven slots and a separate mill process grain in parallel with Auto work off
+cereal-processing.test.mjs	with Auto work off a ripe field sends grain directly to a floor and then makes bread
+charcoal-metalworking.test.mjs	FAILED
+charcoal-metalworking.test.mjs	learning the method elsewhere cannot strand an existing paid prototype or overwrite another owned tool
+charcoal-metalworking.test.mjs	native timber harvest becomes cooled charcoal, a paid physical copper prototype and worn productive farming tool
+charcoal-metalworking.test.mjs	paid prototype custody survives interruption, rejects forged fuel, and loses only held inputs on death
+combat-duties-reports.test.mjs	FAILED
+combat-duties-reports.test.mjs	a raid report counts actual casualties, loot carried off, retreat and residents back at work
+combat-duties-reports.test.mjs	a repelled raid is reported as such, and reports are off without the switch
+domestication.test.mjs	species difficulty is explicit while payment and real individual temperament are preserved
+era-building-upgrades.test.mjs	TIMEOUT
+field-area.test.mjs	TIMEOUT
+frontier-defense.test.mjs	gates admit routes in peace, shut against enemies and never close on occupants
+method-records.test.mjs	FAILED
+method-records.test.mjs	paid returning record death leaves the same unique physical asset; strict saves reject duplicate holder and impossible receipt
+npc-copper-chain.test.mjs	FAILED
+npc-copper-chain.test.mjs	NPC actual finite timber and ore become paid charcoal, delivered metal and a wearing owned tool; in-flight reload preserves all custody
+priority-defense.test.mjs	loaded civilians defend before delivery then return cargo and emergency equipment exactly once
+rulers-runtime.test.mjs	TIMEOUT
+simulation-worker-core.test.mjs	FAILED
+simulation-worker-core.test.mjs	actual Worker computes bounded native availability read models; stale advice cannot spend physical inputs
+town-walls.test.mjs	TIMEOUT
+town-war.test.mjs	FAILED
+town-war.test.mjs	a beaten town offers the player its surrender, and each answer does what it says
+trader-interaction.test.mjs	a witness carries the news home on foot; only then does the victim society change attitude
+trader-interaction.test.mjs	an unwitnessed killing is noticed late and weakly
+trader-interaction.test.mjs	attack kills a visiting trader; cargo becomes finite parcels, war and a witnessed incident follow
+wild-craft.test.mjs	FAILED
+wild-craft.test.mjs	berries dry into fewer, longer-lived food; units are debited from the actual berry lot
