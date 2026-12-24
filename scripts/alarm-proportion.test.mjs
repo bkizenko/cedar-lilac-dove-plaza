@@ -22,9 +22,9 @@ for(const team of [0,2])test(`ten raiders on a village of eighty call about twen
  assert.ok(band.filter(r=>r.hp>0&&!r.prisoner&&!r.rout&&r.seaRaid?.phase==='raid').length<=2,'and the raid is beaten: '+band.map(r=>`${r.hp|0} ${r.order} ${r.x|0},${r.z|0}`).join(' '));
  assert.ok(people.filter(u=>u.hp>0).length>=60);
 });
-test('trained and armed defenders are called first, and fewer are needed',()=>{
- const {g,people}=raid(0,{trained:15});let most=0;step(g,5,()=>most=Math.max(most,out(people)));
- assert.ok(people.slice(0,15).every(u=>u.emergency?.defending));assert.ok(most<=17,`${most} called`);
+test('trained and armed defenders answer first; enough of them, and nobody leaves work',()=>{
+ const farmers=n=>{const {g,people}=raid(0,{trained:n});let most=0;step(g,5,()=>most=Math.max(most,out(people.slice(n))));assert.ok(people.slice(0,n).every(u=>u.emergency?.defending));return most;};
+ const few=farmers(12),enough=farmers(22);assert.ok(few>0&&few<=8,`${few} from work beside twelve`);assert.equal(enough,0,`${enough} from work beside twenty-two`);
 });
 test('more join when the first ones are beaten back',()=>{
  const {g,people,band}=raid(0,{raiders:6});step(g,3);const first=out(people);for(const u of people)if(u.emergency?.defending)u.hp=u.maxHp*.55;for(const r of band)r.hp=r.maxHp=400;
