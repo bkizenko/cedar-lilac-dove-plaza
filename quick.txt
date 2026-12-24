@@ -1,0 +1,4 @@
+scripts/settlements-tax-muster.test.mjs
+scripts/settlements-view.test.mjs
+scripts/settlements-stages.test.mjs
+scripts/wealth.test.mjs
