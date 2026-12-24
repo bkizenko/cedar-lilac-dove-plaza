@@ -315,7 +315,8 @@ import {armyResting,callUp} from "./soldierLife";
 import {townBlow,leaveToFire,burnOrder} from "./townWar";
 import {toolBlow,toolReach,wearToolArm} from "./toolWeapons";
 import {plannedFoodRoom,storeStep} from "./storePlanning";
-import {breakIn,handBlow} from "./breakIn";
+import {breakIn,heapBrush} from "./breakIn";
+import {wallBite,WALL_TYPES} from "./approach";
 import {FOOD_ROOM,buildingFoodRoom} from "./storeRoom";
 import {tickAutoDefence} from "./autoDefence";
 import {tickAutoClothing} from "./autoClothing";
@@ -5860,13 +5861,14 @@ export class Game {
     // Without a weapon, the tool in the hand decides the blow, and pays for it.
     const tool=attacker.kind==='unit'&&attacker.type==='worker'?toolBlow(this,attacker):1;if(tool!==1)wearToolArm(this,attacker as Unit,wearFarmTool);
     if(attacker.kind==="unit")attacker.combatXP=Math.min(150,(attacker.combatXP||0)+.2);
+    if(attacker.kind==='unit'&&target.kind==='building')heapBrush(this,attacker,target);
     const matchup=combatMatchup(this,attacker,target);noteMatchup(this,matchup,attacker.kind==='unit'?attacker.team:undefined);
     // A cannon ball does not stop at one man.
     if(attacker.kind==='unit'&&target.kind==='unit')for(const by of cannonSplash(this,attacker,target))
       this.applyCombatDamage(attacker.team,by,dmg*matchup.multiplier*BATTLE_RULES.splashShare,attacker.id,attacker.conflictIntent);
     const sent=attacker.kind==='unit'&&target.kind==='building'?townBlow(this,attacker,target):undefined; // what the party was sent to do decides about torches
     const torch=sent!==undefined?sent:attacker.kind==='unit'&&target.kind==='building'&&this.state.raidWar===1?raidWarStrike(this,attacker,target):1; // RAIDWAR: a torch lights what it strikes; the blow only chips
-    this.applyCombatDamage(attacker.team,target,dmg*tool*matchup.multiplier*torch*(attacker.kind==='unit'?handBlow(target):1),attacker.id,attacker.kind==='unit'?attacker.conflictIntent:undefined);
+    this.applyCombatDamage(attacker.team,target,dmg*tool*matchup.multiplier*torch*(attacker.kind==='unit'&&target.kind==='building'?wallBite(attacker,target):1),attacker.id,attacker.kind==='unit'?attacker.conflictIntent:undefined);
   }
 
   applyCombatDamage(attackerTeam:number,target:Unit|Building,dmg:number,sourceId?:number,sourceIntent?:import('./conflictIntent').ConflictIntent) {
@@ -6273,7 +6275,7 @@ export class Game {
       const gz = t && t.hp > 0 ? t.z : p.tz;
       const d = Math.hypot(p.x - gx, p.y - gy, p.z - gz);
       if (d < 0.7 || p.life <= 0) {
-        if(t && t.hp>0)this.applyCombatDamage(p.team,t,p.dmg*handBlow(t),p.attackerId,p.conflictIntent);
+        if(t && t.hp>0)this.applyCombatDamage(p.team,t,p.dmg*(t.kind==='building'&&WALL_TYPES.has(t.type)?wallBite(this.state.units.find(u=>u.id===p.attackerId)??{type:'archer',range:20} as Unit,t):1),p.attackerId,p.conflictIntent);
         ps.splice(i, 1);
         continue;
       }
