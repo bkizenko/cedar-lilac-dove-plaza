@@ -10,7 +10,7 @@ import {registerRecipeIssue,registerTickHook} from '../extensions';
 import {ageHas} from '../ageBenefits';
 import {windNow} from '../wind';
 import {serviceOn} from '../ages/serving';
-import {futureState,itemsOf,peoples,standing,stock} from './future';
+import {futureState,itemsOf,openFuture,peoples,standing,stock} from './future';
 import {FUTURE_KW} from './ages';
 
 export const GRID={reactorKw:20,reactorGain:1.25,windKw:5,panelKw:1.2,panelsPerField:4,cloud:.35,/** kW-seconds a battery keeps, and the kW it can give */batteryHolds:600,batteryGives:1.2,batteriesPerHouse:8,
@@ -51,6 +51,11 @@ registerTickHook('future:grid',g=>{
   const clean=grid.stations.filter(s=>s.mode==='sun'||s.mode==='wind'||s.mode==='atom'||s.mode==='water').reduce((n,s)=>n+s.kw,0),next=Math.max(0,Math.min(cells*GRID.batteryHolds,had+dt*(Math.max(0,Math.min(clean,grid.supply-grid.demand))-grid.stored)));
   futureState(g.state).charge[t.id]=Math.round(next);
  }
+});
+/** A world made before these ages existed finds the road open once somebody in it lives by electric power. */
+const opened=new WeakMap<Game,number>();
+registerTickHook('future:open',g=>{
+ if(g.state.ladderG===1||g.state.ladderF!==1||!g.state.methods)return;const n=opened.get(g)??0;if(g.state.time<n&&n-g.state.time<=60)return;opened.set(g,g.state.time+60);if(g.state.tribes.some(t=>t.alive&&t.age>=7))openFuture(g);
 });
 /** A batch that a flicker would spoil waits for steady current. */
 export const steady=(g:Game,b:Building,least=.95)=>powerAt(g,b)>=least?null:'Needs full, steady current';

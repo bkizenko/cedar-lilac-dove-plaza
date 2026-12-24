@@ -17,7 +17,8 @@ export const engineShapes={
 const m=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),p=new THREE.Vector3(),one=new THREE.Vector3(1,1,1),c=new THREE.Color();
 export class EngineLayer{
  private meshes:Partial<Record<keyof typeof engineShapes,THREE.InstancedMesh>>={};
- constructor(private scene:THREE.Scene){}
+ private scene:THREE.Scene;
+ constructor(scene:THREE.Scene){this.scene=scene;}
  private mesh(k:keyof typeof engineShapes){let i=this.meshes[k];if(!i){i=new THREE.InstancedMesh(engineShapes[k](),new THREE.MeshStandardMaterial({color:'#ffffff',roughness:.7,metalness:.25}),MAX);i.frustumCulled=false;i.castShadow=true;i.count=0;this.scene.add(i);this.meshes[k]=i;}return i;}
  private put(k:keyof typeof engineShapes,n:number,x:number,y:number,z:number,yaw:number,pitch:number,color:string){if(n>=MAX)return;const i=this.mesh(k);m.compose(p.set(x,y,z),q.setFromEuler(e.set(pitch,yaw,0,'YXZ')),one);i.setMatrixAt(n,m);i.setColorAt(n,c.set(color));i.count=n+1;}
  sync(game:Game,seen:(x:number,z:number)=>boolean){

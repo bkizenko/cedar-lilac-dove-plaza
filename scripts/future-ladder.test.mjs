@@ -18,6 +18,7 @@ import {effectGates} from '../src/game/methods/legacy.ts';
 import {ageProgress} from '../src/game/methods/ages.ts';
 import {evidenceMissing} from '../src/game/methods/insight.ts';
 import {testSetAge} from '../src/game/testing.ts';
+import {runExtensionTicks} from '../src/game/extensions.ts';
 import {openFuture,emptyFuture} from '../src/game/eras/future.ts';
 import {buildingHelp} from '../src/ui/buildingHelp.ts';
 import {carvedBuildingSpec} from '../src/scene/buildingStyleMap.ts';
@@ -66,7 +67,7 @@ test('the test lab opens every age with its crafts, and a save of the last age l
  const bad=structuredClone(raw);delete bad.state.ladderG;assert.throws(()=>validateGameSave(bad),'the last ages need their flag');const bad2=structuredClone(raw);delete bad2.state.ladderF;assert.throws(()=>validateGameSave(bad2));
 });
 test('an old world that has come to the Electric Age finds the road open, and a broken record is mended, not refused',()=>{
- const g=world({methodsVersion:1,ladderFVersion:1}),n=g.state.lodes.length;assert.equal(openFuture(g),true);assert.equal(finalAge(g),10);assert.ok(g.state.lodes.length>n);const ids=g.state.lodes.map(n=>n.id);assert.equal(new Set(ids).size,ids.length);assert.ok(Math.max(...ids)<g.state.nextId);assert.equal(openFuture(g),false);
+ const g=world({methodsVersion:1,ladderFVersion:1}),n=g.state.lodes.length;runExtensionTicks(g,.1);assert.equal(g.state.ladderG,undefined,'nobody has come that far');g.tribe(1).age=7;g.state.time+=61;runExtensionTicks(g,.1);assert.equal(g.state.ladderG,1);assert.equal(finalAge(g),10);assert.ok(g.state.lodes.length>n);const ids=g.state.lodes.map(n=>n.id);assert.equal(new Set(ids).size,ids.length);assert.ok(Math.max(...ids)<g.state.nextId);assert.equal(openFuture(g),false);
  const raw=JSON.parse(JSON.stringify(encodeGame(g)));validateGameSave(raw);
  raw.state.future={...emptyFuture(),burnt:'x',shut:[{from:0,to:99,since:1},{from:0,to:1,since:2}],flights:[{id:1}],colonies:'no',worn:{7:3}};const back=decodeGame(raw);assert.deepEqual(back.state.future.shut,[{from:0,to:1,since:2}]);assert.equal(back.state.future.burnt,0);assert.deepEqual(back.state.future.flights,[]);assert.deepEqual(back.state.future.colonies,[]);assert.deepEqual(back.state.future.worn,{});
 });
