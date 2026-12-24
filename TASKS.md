@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+[Dec 24 · Clock hints](docs/playtests/hint720-dec24/README.md) cleared 18 overlaps in 21 hovers across three desktop sizes. Running Pause, keyboard focus, resize and Escape also passed. Next resume V04 with canStep and travelSpeed on the 323-person fixture.
+
 [Dec 24 · V04 steering](docs/playtests/steer323-dec24/README.md) matched all 1,692 observed searches and 97,950 extra cases. The alternating route replay median fell 13.7%. Full simulation times were tied, and 16× remains open. Next fix Pause and speed hints covering the stock bar, then measure local step checks and speed costs.
 
 [Dec 24 · V04 water trips](docs/playtests/explore323-dec24/README.md) reduced full work board resets from 136 to 50 in the 323-resident replay with identical unit traces and saves. Explorer cooldowns cost only 11 ms. No reliable overall speed gain yet. Next separate route search from nearby walking checks at 16×, then fix tooltip overlap at 1280×720.

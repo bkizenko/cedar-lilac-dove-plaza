@@ -1,5 +1,7 @@
 # Continue Hearthwild here
 
+**Dec 24 · Clock hints in source.** [Screens and checks](playtests/hint720-dec24/README.md). No overlaps on 21 hovers or running Pause. 27/27 passed. Next isolate canStep and travelSpeed under 16× on the generated 323-person world. Compare route traces, budgets and saves against the steering baseline. V04 remains open. Port 8126 still serves c2aa763. Never touch owner tabs, saves or Lab.
+
 **Dec 24 · Steering in source.** [Results and screenshot](playtests/steer323-dec24/README.md). 42/42 passed. All paths, seeded traces, budgets and saves matched aa5a2f6. Route replay improved, overall speed remains short at 5.93× in a separate disposable 323-person run. Next fix Pause and 16× tooltip overlap at 1280×720 in the existing Hearth controls, then profile canStep and travelSpeed. Port 8126 remains on c2aa763. Leave the owner’s tab, saves and Lab alone.
 
 **Dec 24 · Water carrier refresh in source.** [Tests, timings and screenshot](playtests/explore323-dec24/README.md). 86 fewer full resets on the generated 323-resident world. Same orders and saves. The isolated refresh fell from 4.04 to 3.30 ms, but actual speed was only 5.03–5.19× on the changed build. Next profile the 47,268 steering calls by path search, local checks and actual movement. Preserve path budgets and replay traces. Then fix the Pause and 16× tooltips. Port 8126 remains on c2aa763. Leave owner tabs, saves and Lab untouched.
