@@ -18,7 +18,6 @@ import {hash32} from '../rulerCore';
 import {isRivalTeam} from '../factions';
 import {societyRelation,nudgeSocietyRelation} from '../societyRelations';
 import {lifeEvent} from '../communities';
-import {TEAM_NAMES} from '../constants';
 import {yearSecondsOf} from '../calendarPacing';
 import {calendar} from '../settlement';
 import {foodInventory,takeFoodLot,receiveFood,FOOD_KINDS} from '../pantry';
@@ -28,7 +27,7 @@ import {award} from '../glory';
 import {NB_RULES as R,type NbRequest,type NeighboursState,type RequestKind} from './schema';
 
 const dist=(a:{x:number;z:number},b:{x:number;z:number})=>Math.hypot(a.x-b.x,a.z-b.z);
-const nameOf=(team:number)=>(TEAM_NAMES as readonly string[])[team]??`society ${team}`;
+const nameOf=(g:Game,team:number)=>g.tribe(team)?.name??`society ${team}`;
 const hallOf=(g:Game,team:number)=>g.state.buildings.filter(b=>b.team===team&&b.type==='townhall'&&b.hp>0&&g.finished(b)).sort((a,b)=>a.id-b.id)[0];
 const stockOf=(g:Game,res:ResKind):number=>{const t=g.tribe(0);return Math.max(0,Math.floor(res==='food'?t.food:t[res]));};
 /** Takes real goods from the player's stores. Food leaves in the lots that hold the most first. */
@@ -75,7 +74,7 @@ export function answerRequest(g:Game,id:number,choice:string):{ok:boolean;reason
  const q=st.requests.find(x=>x.id===id&&x.status==='open');if(!q)return{ok:false,reason:'That request is closed.'};
  const opt=requestOptions(g,q).find(o=>o.id===choice);if(!opt)return{ok:false,reason:'Not an answer to this request.'};
  if(opt.blocked)return{ok:false,reason:opt.blocked};
- const t=q.team,now=g.state.time,who=nameOf(t),push=(trust:number,grievance=0)=>{nudgeSocietyRelation(g,0,t,{trust,grievance});};
+ const t=q.team,now=g.state.time,who=nameOf(g,t),push=(trust:number,grievance=0)=>{nudgeSocietyRelation(g,0,t,{trust,grievance});};
  if(choice==='refuse'){push(-.05,q.kind==='tribute'?.15:.03);st.stats.broken++;closeReq(st,q,'refused',now,choice);lifeEvent(g,0,`You turned ${who} down: ${q.title}`,q.x,q.z);return{ok:true,reason:`${who} will remember it.`};}
  switch(q.kind){
   case 'food':{const n=choice==='half'?Math.ceil(q.amount/2):q.amount;if(!takeGoods(g,0,'food',n))return{ok:false,reason:'The stores cannot spare it.'};giveGoods(g,t,'food',n);
@@ -96,7 +95,7 @@ type Offer=Omit<NbRequest,'id'|'status'|'offeredAt'|'expiresAt'>;
 /** The next request worth making, for one society, or null. Pure in the world and the seed. */
 export function offerFor(g:Game,st:NeighboursState,team:number):Offer|null{
  const t=g.tribe(team),hall=hallOf(g,team),mine=hallOf(g,0);if(!t||!t.alive||!hall||!mine||!metAndCivil(g,team))return null;
- const phase=calendar(g).phase,pop=popOf(g,team),me=popOf(g,0),who=nameOf(team),w=Math.floor(g.state.time/R.offerGapSeconds);
+ const phase=calendar(g).phase,pop=popOf(g,team),me=popOf(g,0),who=nameOf(g,team),w=Math.floor(g.state.time/R.offerGapSeconds);
  const has=(k:RequestKind)=>st.requests.some(q=>q.team===team&&q.kind===k);
  const base={team,x:hall.x,z:hall.z};
  const camp=g.state.buildings.filter(b=>b.team===3&&b.raiderCamp&&b.hp>0&&g.finished(b)&&dist(b,hall)<R.raiderReach).sort((a,b)=>dist(a,hall)-dist(b,hall))[0];
@@ -123,12 +122,12 @@ export function reviewRequests(g:Game,force=false){
  for(const q of [...st.requests]){
   if(q.status==='accepted'&&q.kind==='raiders'){
    const c=g.state.buildings.find(b=>b.id===q.target);
-   if(!c||c.hp<=0||!c.raiderCamp||c.team!==3){nudgeSocietyRelation(g,0,q.team,{trust:.3,grievance:-.1});if(hallOf(g,q.team))giveGoods(g,0,'food',Math.max(6,Math.round(popOf(g,q.team)*.5)));st.stats.kept++;credit(g,'battleWon',.5);closeReq(st,q,'done',now);lifeEvent(g,0,`${nameOf(q.team)} thank you for breaking the camp`,q.x,q.z);continue;}
+   if(!c||c.hp<=0||!c.raiderCamp||c.team!==3){nudgeSocietyRelation(g,0,q.team,{trust:.3,grievance:-.1});if(hallOf(g,q.team))giveGoods(g,0,'food',Math.max(6,Math.round(popOf(g,q.team)*.5)));st.stats.kept++;credit(g,'battleWon',.5);closeReq(st,q,'done',now);lifeEvent(g,0,`${nameOf(g,q.team)} thank you for breaking the camp`,q.x,q.z);continue;}
   }
   if(now>=q.expiresAt){
    if(q.status==='accepted'){nudgeSocietyRelation(g,0,q.team,{trust:-.15,grievance:.08});st.stats.broken++;}
    else{nudgeSocietyRelation(g,0,q.team,{trust:-.05,grievance:.03});}
-   closeReq(st,q,'lapsed',now);lifeEvent(g,0,`${nameOf(q.team)}'s request went unanswered`,q.x,q.z);
+   closeReq(st,q,'lapsed',now);lifeEvent(g,0,`${nameOf(g,q.team)}'s request went unanswered`,q.x,q.z);
   }
  }
  if(g.state.tutorial?.active||now<R.firstOfferSeconds||st.requests.filter(q=>q.status==='open').length>=R.maxOpen||(now>=st.lastOfferAt&&now-st.lastOfferAt<R.offerGapSeconds))return;
