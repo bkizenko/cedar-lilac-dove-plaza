@@ -1,0 +1,34 @@
+typecheck	ok
+war-on-player-save.test.mjs	ok	# pass 2
+rival-invasion.test.mjs	FAILED
+rival-invasion.test.mjs	not ok 11 - killing a returning scout prevents a demand and publishes no estimate
+rival-invasion.test.mjs	  ---
+rival-invasion.test.mjs	  duration_ms: 4116.717332
+rival-invasion.test.mjs	  type: 'test'
+rival-invasion.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/rival-invasion.test.mjs:154:1'
+rival-invasion.test.mjs	  failureType: 'testCodeFailure'
+rival-invasion.test.mjs	  error: |-
+rival-invasion.test.mjs	    Expected values to be strictly equal:
+rival-invasion.test.mjs	    + actual - expected
+rival-invasion.test.mjs	    
+rival-invasion.test.mjs	    + 'scouting'
+rival-invasion.test.mjs	    - 'withdrawn'
+rival-invasion.test.mjs	    
+rival-invasion.test.mjs	  code: 'ERR_ASSERTION'
+rival-invasion.test.mjs	  name: 'AssertionError'
+tmp-follow.test.mjs	FAILED
+tmp-follow.test.mjs	not ok 5 - m-2103-2003.json.gz
+tmp-follow.test.mjs	  ---
+tmp-follow.test.mjs	  duration_ms: 55.62241
+tmp-follow.test.mjs	  type: 'test'
+tmp-follow.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/tmp-follow.test.mjs:5:22'
+tmp-follow.test.mjs	  failureType: 'testCodeFailure'
+tmp-follow.test.mjs	  error: "Save is damaged or incompatible (b.site!==undefined&&(s.slopeModel!=='graded'||slopeClassOf(b.type)==='exempt'||!…). The current village was not changed."
+tmp-follow.test.mjs	  code: 'ERR_TEST_FAILURE'
+tmp-follow.test.mjs	  name: 'SaveRejection'
+tmp-follow.test.mjs	  stack: |-
+tmp-follow.test.mjs	    fail (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/game/persistence.ts:271:9)
+tmp-follow.test.mjs	    validateGamePayload (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/game/persistence.ts:953:113)
+tmp-follow.test.mjs	    decodeGame (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/game/persistence.ts:1243:61)
+tmp-follow.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/tmp-follow.test.mjs:6:36)
+tmp-follow.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
