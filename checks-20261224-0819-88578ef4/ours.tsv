@@ -1,0 +1,19 @@
+cold-paid-recovery.test.mjs	FAILED
+cold-paid-recovery.test.mjs	dangerously cold paid mill worker walks to warmth then resumes the same paid batch with Auto OFF
+era-building-native.test.mjs	FAILED
+era-building-native.test.mjs	native paid era rebuild physically carries cached inputs, reloads carrying, works and records durability without healing
+field-area.test.mjs	TIMEOUT
+field-work.test.mjs	FAILED
+field-work.test.mjs	the full simulation keeps a staffed field working with movement and resident separation enabled
+man2-manual.test.mjs	TIMEOUT
+method-records.test.mjs	FAILED
+method-records.test.mjs	paid returning record death leaves the same unique physical asset; strict saves reject duplicate holder and impossible receipt
+rival-tool-upkeep.test.mjs	FAILED
+rival-tool-upkeep.test.mjs	ordinary native Game.step review walks, pays once, saves paused repair, resumes and returns to finite ordinary labor
+save-roundtrip-defaults.test.mjs	FAILED
+save-roundtrip-defaults.test.mjs	buildings: every optional per-entity field loads when absent (new fields need a default)
+save-roundtrip-defaults.test.mjs	every blank() state field outside the frozen required list loads from an older save that lacks it
+save-roundtrip-defaults.test.mjs	units: every optional per-entity field loads when absent (new fields need a default)
+survival-winter.test.mjs	TIMEOUT
+wild-craft.test.mjs	FAILED
+wild-craft.test.mjs	determinism, save round-trip with live jobs, strict validation, and old saves without the field
