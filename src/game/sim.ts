@@ -6216,7 +6216,7 @@ export class Game {
         u.facing = Math.atan2(t.x - u.x, t.z - u.z);
         u.stride += dt * 10;
         // Every arrow has its own mark: whoever is now the easiest to hit and hurt, not whoever came into sight first.
-        if(u.cd<=0&&u.range>=8&&t.kind==='unit'&&tactic?.mode!=='focus'&&u.contactAttackTargetId===undefined){const other=this.acquireTarget(u,reach-.6,tactic?.ignoredTarget);if(other?.kind==='unit'&&other!==t){u.target=other;this.invalidateRoute(u);return;}}
+        if(u.cd<=0&&u.range>=8&&t.kind==='unit'&&unitCombatRole(u)!=='artillery'&&tactic?.mode!=='focus'&&u.contactAttackTargetId===undefined){const other=this.acquireTarget(u,reach-.6,tactic?.ignoredTarget);if(other?.kind==='unit'&&other!==t){u.target=other;this.invalidateRoute(u);return;}}
         if (u.cd <= 0) {
           u.cd = strikeRecovery(this,u,t);
           if (u.type === "archer" || u.type === "ranger") this.fireArrow(u, t);
