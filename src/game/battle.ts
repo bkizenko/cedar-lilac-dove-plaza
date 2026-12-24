@@ -342,7 +342,7 @@ function judgeBands(g:Game){
 }
 /** Nobody of a host on the attack stands about: who has nothing to do goes for the enemy, or on toward the goal. The beaten rest first and gather. */
 function pressOn(g:Game,members:readonly Unit[],head:Unit){
- const h=hosts.get(head)!,idle=members.filter(u=>u.order==='idle'||u.order==='hold');if(!idle.length)return;
+ const h=hosts.get(head)!,idle=members.filter(u=>(u.order==='idle'||u.order==='hold')&&!u.conflictIntent&&!u.standingGuard&&!u.escortId);if(!idle.length)return; // those who hold a taken hall stay there
  const foe=nearestEnemy(g,idle),struck=h.keep&&members.some(u=>g.state.time-(moments.get(u)?.hurtAt??-1e9)<3);
  // Those who hold a place come down on whoever is close or shoots at them, and go back to it afterwards.
  const to=foe&&dist(foe,head)<(h.keep?struck?45:18:140)?foe:h.goal;

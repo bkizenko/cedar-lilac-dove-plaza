@@ -45,7 +45,7 @@
 .hw-field.is-ready .hw-bottom>.hw-sel{max-height:32dvh}
 .hw-field.is-ready .hw-picked{display:none}
 .hw-field.is-fight .hw-bottom{left:var(--hw-s3);right:auto;width:400px}
-.hw-field.is-fight .hw-bottom>.hw-sel{max-height:52dvh;width:100%}
+.hw-field.is-fight .hw-bottom>.hw-sel{max-height:58dvh;width:100%}
 .hw-field.is-fight .hw-picked{left:50%;bottom:16px}
 .hw-field-say{top:160px}
 .hw-field-set[hidden]{display:none}
