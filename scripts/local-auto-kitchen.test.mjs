@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {Game} from '../src/game/sim.ts';
 import {reviewAutomaticFoodProcessing} from '../src/game/cerealProcessing.ts';
 import {foodInventory,readyFoodStock} from '../src/game/pantry.ts';
-import {productionAI} from '../src/game/production.ts';
+import {buildingStore} from '../src/game/buildingStores.ts';
+import {productionAI,productionInputIssue,productionIssue,PRODUCTION_RECIPES} from '../src/game/production.ts';
 
 function towns(){
  const g=new Game();g.reset(42,10);g.enterIsland();
@@ -160,4 +161,56 @@ test('the meal workforce counts returning militia on the next delivery, even in 
  assert.equal(projects[1].actorId,crew[0].id);
  assert.equal(t.wood,8);
  assert.equal(g.state.time,now);
+});
+
+function kitchenCrew(){
+ const {g,cook,near,far}=towns();
+ far.build=.5;
+ for(let i=0;i<3;i++){
+  const u=g.spawnUnit('worker',.2*i,36,0);
+  Object.assign(u,{order:'hold',jobLock:false,y:4,hunger:0});
+ }
+ return {g,cook,near,far};
+}
+
+test('scheduled cooks skip a short bulk batch but still pay for the smaller recipe',()=>{
+ const {g,near}=kitchenCrew();
+ const t=g.tribe(0);
+ Object.assign(t,{food:24,foodLots:{fish:23,provisions:1}});
+ assert.ok(reviewAutomaticFoodProcessing(g,0));
+ const [batch]=g.state.production.projects;
+ assert.equal(batch.workplace,near.id);
+ assert.equal(batch.recipe,'cookFish');
+ assert.equal(foodInventory(t).fish,19);
+ assert.equal(t.wood,9);
+});
+
+test('a complete bulk batch remains first when the crew can pay for it',()=>{
+ const {g,near}=kitchenCrew();
+ const t=g.tribe(0);
+ Object.assign(t,{food:25,foodLots:{fish:24,provisions:1}});
+ assert.ok(reviewAutomaticFoodProcessing(g,0));
+ const [batch]=g.state.production.projects;
+ assert.equal(batch.workplace,near.id);
+ assert.equal(batch.recipe,'cookFishBulk');
+ assert.equal(foodInventory(t).fish,0);
+ assert.equal(t.wood,7);
+});
+
+test('ingredient checks use actual food, read each workplace separately and never spend supplies',()=>{
+ const {g,near,far,cook}=towns(),t=g.tribe(0);
+ Object.assign(t,{food:12,foodLots:{fish:24},items:{rawMeat:23}});
+ const buffer=buildingStore(g,near.id,true);
+ buffer.inputs.rawMeat=1;
+ const issue=(site,recipe)=>productionInputIssue(g,site,PRODUCTION_RECIPES[recipe]);
+ assert.match(issue(near,'cookFishBulk'),/24 actual fish/);
+ assert.equal(issue(near,'cookFishBulk'),productionIssue(g,'cookFishBulk',near.id,cook.id));
+ assert.equal(issue(near,'cookMeatBulk'),null);
+ assert.match(issue(far,'cookMeatBulk'),/24 raw meat/);
+ assert.equal(t.items.rawMeat,23);
+ assert.equal(buffer.inputs.rawMeat,1);
+ assert.equal(t.food,12);
+ assert.equal(t.wood,10);
+ buffer.inputs.rawMeat=0;
+ assert.match(issue(near,'cookMeatBulk'),/24 raw meat/);
 });

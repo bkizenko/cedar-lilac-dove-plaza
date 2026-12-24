@@ -1,5 +1,7 @@
 # Continue Hearthwild here
 
+**Dec 24 · Kitchen ingredients in source.** [Three maps and late profile](playtests/review24-dec24/README.md). Scheduled meals now skip unaffordable batches before ranking crews. All three full save digests match. Next count food range rejections in settlement.ts WorkBoard.assign and separate moving prey from fixed sites. Preserve cornerstone reach and tie order. Medieval remains live on 8126.
+
 **Dec 24 · Staffing in source.** [Three maps, two longer trials and armed hunter check](playtests/dispatch24-dec24/README.md). The same-step delivery on 7 was a hunter with hides and bones. Rejected the new preference after a hunger loss on -1173128550. Kept the workforce optimisation. At 192.53 s on 42, the previous fish and grain change reduced hunger losses from 14 to 9. Next profile worker and recipe checks in the second 96 s. Medieval stays live on 8126.
 
 **Dec 24 · V04 nearby hearths in source.** [First bookings, tests and three maps](playtests/arrival24-dec24/README.md). Ordinary Auto leaves the last place open for a closer incoming batch. No paid order moves. 28 tests passed. Hunger losses 5 → 4, but 42 consumed less. Trace project 3903 versus actor 2967 at 29.33 s on 7, then extend 42. The Medieval build remains live on 8126.

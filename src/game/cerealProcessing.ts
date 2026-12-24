@@ -11,7 +11,7 @@ import {millIssue} from './millPower';
 import type{Game}from'./sim';import type{Unit,Building}from'./types';
 import{FAM6_RULES,FAM9_RULES,FAM9_HOLD_RESERVE}from'./foodSafeguards';
 import{autoHearthCap,COOK_RULES,CEREAL_RULES,CEREAL_STORAGE_RULES,cerealWeatherIssue,isCerealRecipe,rawCerealField,storedCerealKinds}from'./cerealRules';
-import{capByproductStock,beginProduction,unloadProductionProject,resumeProduction,interruptedProduction,startFloorCereal,productionIssue,grainBatchIssue,productionSlots,occupiedProductionSlots,productionSlotSnapshot,productionFoodOutput,exposedHarvestUnits,PRODUCTION_RECIPES,type ProductionRecipe}from'./production';
+import{capByproductStock,beginProduction,unloadProductionProject,resumeProduction,interruptedProduction,startFloorCereal,productionInputIssue,productionIssue,grainBatchIssue,productionSlots,occupiedProductionSlots,productionSlotSnapshot,productionFoodOutput,exposedHarvestUnits,PRODUCTION_RECIPES,type ProductionRecipe}from'./production';
 import{foodInventory,FOOD_NOURISHMENT,receiveFood,manageKitchens}from'./pantry';
 import{calendar,farmAvailable,isDependent,reserveSeconds,foodDemand}from'./settlement';import{hasTaskCommitment}from'./workCommitments';
 import{isRivalTeam}from'./factions';import{rivalKnows}from'./rivalDevelopment';
@@ -572,6 +572,9 @@ function reviewPlayerMeals(g: Game, eventActorId?: number, urgentFollowup=false,
   if(recipe==='bakeBread'&&ovenWorks)continue;
   // Smoking fish on the same fire would also occupy its last slot.
   if(!breadRecipes.includes(recipe)&&defer(site))continue;
+  // Avoid sorting the whole workforce and retrying the same missing
+  // ingredients for every adult. A single delivery already checks once.
+  if(workers.length>1&&productionInputIssue(g,site,PRODUCTION_RECIPES[recipe]))continue;
   const trip=trips.get(site);
   const rank=(u:Unit)=>{
    const skill=(u.profession==='cooking'?80:0)+Math.min(100,(u.productionSkills?.[recipe]?.successfulBatches??0)*5);
