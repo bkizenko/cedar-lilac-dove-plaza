@@ -42,7 +42,7 @@ export function reasonToSow(g:Game,team:number):string|null{
  // a year of going out for it did not bring enough to raise more children on
  const y=p?.last;if(calendar(g).phase===0&&y&&yearNeed(g,team)*TENDING.enough>y.plants+y.fish+y.game)return 'The wild brings in too little';
  // Judged by what really came home, not by what the land could give: a small band had plenty around it and still brought in less than it ate (32 worlds, 24 December).
- const share=(g.state.time/yearSecondsOf(g.state))%1;if(p&&share>=TENDING.judge&&yearNeed(g,team)*share*TENDING.thrive>p.now.plants+p.now.fish+p.now.game)return 'The wild brings in too little';
+ const share=(g.state.time/yearSecondsOf(g.state))%1,home=p?p.now.plants+p.now.fish+p.now.game:0;if(home>0/* no record yet: nothing to judge by */&&share>=TENDING.judge&&yearNeed(g,team)*share*TENDING.thrive>home)return 'The wild brings in too little';
  return null;
 }
 /** One person for under a minute is little to pay against hunger to come; without that need the store must be comfortable first. */

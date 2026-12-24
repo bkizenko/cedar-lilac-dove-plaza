@@ -296,3 +296,74 @@ test('legacy fractional food carrier death retains its dropped lots and partner 
  const restored=reload(g);assert.deepEqual(droppedParcels(restored),droppedParcels(g));
  assert.deepEqual(restored.state.tradeNeeds.offers.find(v=>v.id===o.id).quoted,quote);near(restored.tribe(1).food,stock-quote.giveAmount);assert.equal(restored.tribe(2).wood,320);
 });
+
+function sharedLandShipment(){
+ const g=fixture({stock1:{wood:320,stone:0},stock2:{stone:220,wood:0}});
+ const r=proposeTradeOffer(g,1,2,'wood','stone',13);
+ assert.ok(r.ok,JSON.stringify(r));
+ const o=r.offer;
+ assert.equal(o.water,undefined);
+ assert.equal(answerTradeOffer(g,o.id,true),true);
+ assert.equal(o.phase,'loading',o.reason);
+ assert.equal(o.carriers.length,2,'shipment physically needs two carriers');
+ return {g,o};
+}
+
+test('reassigning one unpaid land carrier returns remaining cargo and refunds payment once across strict reload',()=>{
+ let {g,o}=sharedLandShipment();
+ const id=o.id;
+ driveOffer(g,o,()=>o.phase==='outbound');
+ // Both loads leave the cache before a direct order interrupts one carrier.
+ for(let i=0;i<40;i++){
+  g.state.time+=.1;
+  for(const actorId of o.carriers)tradeNeedsAI(g,g.state.units.find(u=>u.id===actorId),.1);
+  tickTradeNeeds(g,.1);
+ }
+ const interrupted=g.state.units.find(u=>u.id===o.carriers[0]);
+ const held=interrupted.carry;
+ assert.ok(held>0);
+ assert.equal(o.lines.length,2);
+ g.interruptMission(interrupted);
+ interrupted.order='move';
+ interrupted.tx=interrupted.x;
+ interrupted.tz=interrupted.z+12;
+ // An incorrectly continuing caravan must actually reach the meeting, exposing any payment.
+ if(o.phase==='outbound')driveOffer(g,o,()=>o.phase!=='outbound');
+ assert.equal(o.paid,false,'partner must not pay for a partial shipment');
+ assert.equal(o.phase,'aborting');
+ assert.equal(o.reason,'carrier-interrupted');
+ assert.equal(o.paid,false);
+ assert.equal(interrupted.tradeNeedsId,undefined);
+ assert.equal(interrupted.carry,held);
+ assert.equal(interrupted.carryType,'wood');
+ assert.equal(g.tribe(2).stone,220);
+
+ const raw=encodeGame(g);
+ validateGameSnapshotForWrite(raw);
+ g=reload(g);
+ o=g.state.tradeNeeds.offers.find(v=>v.id===id);
+ driveOffer(g,o,()=>o.phase==='failed');
+ const retasked=g.state.units.find(u=>u.id===interrupted.id);
+ assert.equal(retasked.order,'move');
+ assert.equal(retasked.carry,held);
+ assert.equal(g.tribe(1).wood+retasked.carry,320);
+ assert.equal(g.tribe(1).stone,0);
+ assert.equal(g.tribe(2).wood,0);
+ assert.equal(g.tribe(2).stone,220);
+ const receipts=g.state.tradeNeeds.receipts.filter(r=>r.offerId===id);
+ assert.equal(receipts.filter(r=>r.team===2&&r.kind==='stone'&&r.stage==='refunded').length,1);
+ assert.equal(receipts.some(r=>r.stage==='paid'),false);
+ validateGameSnapshotForWrite(encodeGame(g));
+});
+
+test('reassigning one land carrier before loading refunds both full reservations',()=>{
+ const {g,o}=sharedLandShipment();
+ const interrupted=g.state.units.find(u=>u.id===o.carriers[0]);
+ g.interruptMission(interrupted);
+ assert.equal(o.phase,'failed');
+ assert.equal(o.paid,false);
+ assert.equal(g.tribe(1).wood,320);
+ assert.equal(g.tribe(2).stone,220);
+ assert.ok(g.state.units.every(u=>u.tradeNeedsId===undefined&&u.carry===0));
+ validateGameSnapshotForWrite(encodeGame(g));
+});
