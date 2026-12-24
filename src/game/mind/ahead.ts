@@ -178,8 +178,8 @@ function deed(w:Work,r:RingFacts):string{
 export function sayWhy(p:Judged,v:Village,r:RingFacts=null):string{
  const w=p.work,what=deed(w,r),when=p.soon<=0?'now':p.soon<4?`by ${SEASONS[(v.phase+p.soon)%4]}`:'next year',bare=Math.round((1-v.dressed)*v.mouths),roofless=Math.round(Math.max(0,v.mouths-v.beds));
  const why=w.kind==='wall'&&w.begun&&r?`${n(r.left,'section is','sections are')} still open, and an open wall keeps nobody out`:p.for==='hunger'?`bread runs short ${when} without it`:p.for==='cold'?w.kind==='clothes'?`${n(Math.max(1,bare),'person has','people have')} no coat ${p.soon<=0?'and it is cold':`and winter is coming`}`:roofless>0?`${n(roofless,'person sleeps','people sleep')} outside and the cold is coming`:`the cold will be hard ${when}`:
-  p.for==='raid'?`raiders are to be expected, about ${Math.max(2,Math.round(v.band))} at a time`:p.for==='crowd'?roofless>0?`${n(roofless,'person has','people have')} no bed`:'there will be no bed for the next child':p.for==='thirst'?'clean water is short':p.for==='stores'?'food rots faster than we can eat it':p.for==='hands'?'it frees hands for other work':
-  w.kind==='home'?'there is bread for more people, but no beds':w.kind==='field'?'more people can live here with more grain':'there is food in store and hands are free';
+  p.for==='raid'?`raiders are to be expected, about ${Math.max(2,Math.round(v.band))} at a time`:p.for==='crowd'?roofless>0?`${n(roofless,'person has','people have')} no bed`:'there will be no bed for the next child':p.for==='thirst'?'clean water is short':w.kind==='home'?'there is bread for more people, but no beds':p.for==='stores'?'food rots faster than we can eat it':p.for==='hands'?'it frees hands for other work':
+  w.kind==='field'?'more people can live here with more grain':'there is food in store and hands are free';
  return `We ${what}: ${why}`;
 }
 /** Why Auto is building this now, for its notice to the player. Null when the look ahead has nothing to say about it. */

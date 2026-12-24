@@ -35,7 +35,7 @@ import {reviewStrategy} from '../strategy/brain';
 import {dangerOf,noteAlarm,DANGER_RULES,type Danger} from './danger';
 import {availableToPlanner} from '../workCommitments';
 import {ageCostFor} from '../ladder/ladderE';
-import {lookAhead,foresightOf,judged,placeInPlan} from './ahead';
+import {lookAhead,foresightOf,judged,placeInPlan,whyNow} from './ahead';
 import {mayLeave} from '../autoWorth';
 import {societyMaySpend} from '../societyRuntime';
 
@@ -192,7 +192,7 @@ export function stepRing(g:Game,team:number,limit=1,town:TownWall|undefined=team
  const cells=plan.cells,n=cells.length,has=(k:number)=>at.get(cellKey(cells[k].x,cells[k].z));
  const open=cells.map((_,k)=>has(k)).filter((b):b is Building=>!!b&&!g.finished(b));
  if(open.length>=limit)return false;
- const started=()=>{if(!plan.started){plan.started=true;if(team===0)g.banner(`Auto work began a wall round the town: ${cells.filter(c=>c.k==='w').length} sections and ${cells.filter(c=>c.k==='g').length} gates`,5);}};
+ const started=()=>{if(!plan.started){plan.started=true;if(team===0)g.banner(`${whyNow(g,0,'palisade')??'Auto work began a wall round the town'} · ${cells.filter(c=>c.k==='w').length} sections and ${cells.filter(c=>c.k==='g').length} gates`,5);}};
  for(let k=0;k<n;k++){
   if(cells[k].k!=='g'||has(k))continue;
   if(!canPay(g,team,'gate'))return false;
