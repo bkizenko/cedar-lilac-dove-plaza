@@ -2,7 +2,7 @@
  * RP1 (rival parity, settlements side): a rival society's daughter halls feel the same term ledger as the player's (terms.ts), when
  * state.settlements exists. Pure reads of live state; no goods or people appear. societyRuntime.reviewBreakaways calls rivalPressure in place of
  * pressureOf; the stage machine, options and executor (foundSocietyFromBreakaway) are unchanged.
- * Rivals have no governor seats, levy, charter, kin seat or road links, so those terms stay at zero; the pulls they do feel are distance,
+ * Rivals have no governor seats, levy, charter or kin seat, so those terms stay at zero; the pulls they do feel are distance,
  * overstretch, size, self-feeding, hunger, strangers, a courting neighbour and old quarrels, and the holds are garrison, legitimacy and a common threat.
  */
 import type {Game} from '../sim';
@@ -10,6 +10,7 @@ import type {SettlementView} from '../breakaways';
 import {clamp01} from '../rulerCore';
 import {isDependent} from '../settlement';
 import {evaluateHall,type HallView,type RealmContext} from './terms';
+import {linkScore,joinedByRoad,ROUTE_RULES} from './routes';
 import {adminCapacity,hallLoad,type HallCount} from './capacity';
 
 export const RIVAL_SETTLEMENT_RULES={hungerScale:100,guardMeters:46,neededGuards:2,foreignPostMeters:60,mildFrontierMeters:180} as const; // mildFrontierMeters mirrors project.ts PROJECT_RULES (not imported: project.ts pulls the realm layer into societyRuntime's import cycle)
@@ -22,6 +23,7 @@ export function rivalHallView(g:Game,team:number,v:SettlementView,legitimacy:num
  const people=s.units.filter(u=>u.team===team&&u.hp>0&&!u.prisoner&&u.homeHall===v.hall);
  const homeRec=(s.communities??[]).filter(c=>c.team===team&&c.status!=='abandoned').sort((a,b)=>a.founded-b.founded||a.hall-b.hall)[0];
  const capitalResidents=homeRec?s.units.filter(u=>u.team===team&&u.hp>0&&!u.prisoner&&u.homeHall===homeRec.hall).length:0;
+ const home=homeRec&&s.buildings.find(b=>b.id===homeRec.hall&&b.id!==v.hall),road=!!hall&&!!home&&joinedByRoad(g,hall,home);
  const foreign=people.filter(u=>(u.originTeam!==undefined&&u.originTeam!==team)||u.enslavedFrom!==undefined).length;
  const hunger=people.length?people.reduce((n,u)=>n+clamp01((u.hunger||0)/RIVAL_SETTLEMENT_RULES.hungerScale),0)/people.length:0;
  let nd=Infinity,hostile=false,near=-1;
@@ -30,10 +32,10 @@ export function rivalHallView(g:Game,team:number,v:SettlementView,legitimacy:num
  const guards=hall?s.units.filter(u=>u.team===team&&u.hp>0&&armed(u)&&!isDependent(g,u)&&dist(u,hall)<RIVAL_SETTLEMENT_RULES.guardMeters).length:0;
  const needed=RIVAL_SETTLEMENT_RULES.neededGuards,close=Number.isFinite(nd)&&nd<500;
  const tension=g.tribe(team)?.tension||0;
- return{charter:'colony',residents:people.length,capitalResidents,routeMetres:v.distance,selfSufficiency:v.selfSufficiency,levy:0,
+ return{charter:'colony',residents:people.length,capitalResidents,routeMetres:Math.round(v.distance*(road?ROUTE_RULES.roadDistance:1)),selfSufficiency:v.selfSufficiency,levy:0,
   hunger,raidedUnrelieved:false,expiredRequests:0,foreignShare:people.length?foreign/people.length:0,dialectDistance:0,governor:null,
   foreignInfluence:Number.isFinite(nd)?clamp01((RIVAL_SETTLEMENT_RULES.mildFrontierMeters-nd)/RIVAL_SETTLEMENT_RULES.mildFrontierMeters):0,foreignPost:false,
-  rivalDiplomacy:.5,armedResidents:Math.min(needed,guards),armedNeeded:needed,linkScore:0,kinSeat:false,sharedWorks:0,hostileNear:hostile?1:0,
+  rivalDiplomacy:.5,armedResidents:Math.min(needed,guards),armedNeeded:needed,linkScore:hall&&home?linkScore(g,hall,home,team):0,kinSeat:false,sharedWorks:0,hostileNear:hostile?1:0,
   legitimacy:Math.max(0,Math.min(100,legitimacy)),
   ...(tension>0.3?{coercedAge:Math.max(0,(1-tension)*3600)}:{}),
   frontier:{rivalMeters:close?nd:null,claimStrength:.25+.75*Math.min(1,guards/needed)}};

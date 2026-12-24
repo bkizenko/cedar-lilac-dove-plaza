@@ -277,6 +277,7 @@ import {roomIssue} from "./settlements/outpost";
 import {canReclaimSite} from "./settlements/reclaim";
 import {traceStep,tickRouteWear} from "./routeWear";
 import {roadCrewAI,leaveRoadWork} from "./forces/roadCrews";
+import {roadPath} from "./forces/roadPath";
 import {tickWaystations} from "./waystations";
 import {tickWonders} from "./wonderFounding";
 import {wonderDefenceFactor} from "./wonderEffects";
@@ -5043,7 +5044,8 @@ export class Game {
       const fineGround=u.haulage!=="canoe"&&!u.boat;
       const attempt=(route?.detour??0)+1;
       const detour=escalate&&fineGround?stalledDetour(this,u,tx,tz,attempt):undefined;
-      let direct = !escalate, precise=checkedCartSegment;
+      const byRoad=fineGround&&!escalate&&!detour&&!checkedCartSegment?roadPath(this,u,tx,tz):null;
+      let direct = !escalate&&!byRoad, precise=checkedCartSegment;
       // Short straight moves that pass the same chained fine-spacing body test
       // as movement are precise, so they can be followed through coarse-blocked
       // cells. Otherwise keep the established one-metre straight-line check.
@@ -5066,7 +5068,8 @@ export class Game {
         // The alternate approach is already physically checked. Keep the
         // real destination and let the ordinary steering steps move the body.
         points=detour;precise=true;clearRouteProgress(u);u.stuckT=0;
-      }else if (!direct) {
+      }else if(byRoad)points=byRoad;
+      else if (!direct) {
         const grid=u.haulage==="canoe"?waterNavigation(this,u.boat?.phase==='aboard').grid:(this.state.forces&&carrierWalkGrid(this,u))||this.walk; // F1: carts route around under-rated bridges
         const cell = this.world.size / WALK;
         const index = (x: number, z: number) =>
