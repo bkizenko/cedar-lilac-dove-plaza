@@ -110,3 +110,12 @@ test('river banks are made only near explored land, plain ground stands in until
  g.state.excavations.push({version:1,id:1,buildingId:1,team:0,x:0,z:0,w:4,d:12,depth:.5,volumeCubicMeters:10,workSeconds:60});full.sync(g);banks.sync(g);equal(all(),corners(full.mesh.geometry,full.mesh.geometry.index.count,names),'a finished cut opens the same hole');
  assert.deepEqual(hit(banks.mesh,.5,.5),hit(full.mesh,.5,.5));assert.ok(KNOWN_BANK_RULES.aheadCells<GROUND_PAINT_RULES.marginCells,'ground is painted before a bank tile samples it');
 });
+
+import {TerrainLightmap} from '../src/scene/terrainLight.ts';
+test('hill shadows follow the sun only over known land, finished in as many frames, sent once, and equal there to a whole bake',()=>{
+ const ground={size:520,height:hills,waterAt:()=>4},part=new TerrainLightmap(ground),whole=new TerrainLightmap(ground),n=part.res,land=new ExploredGround(65,520),fog=48,sun=new THREE.Vector3(.7,.25,.3),later=new THREE.Vector3(-.5,.3,.4);
+ const px=(m,k)=>m.texture.image.data[k*4+1],same=()=>{for(let k=0;k<n*n;k++)if(mask[k])assert.equal(px(part,k),px(whole,k));};
+ land.extend(see(fog,20,24,3),fog);let mask=land.mask(n,7);assert.ok(mask.reduce((s,v)=>s+v,0)<n*n*.35);part.setKnown(mask);part.bakeSunNow(sun);whole.bakeSunNow(sun);same();
+ part.setSun(later);whole.setSun(later);const sent=part.texture.version;let a=1,b=1;while(part.step(10))a++;while(whole.step(10))b++;assert.ok(Math.abs(a-b)<=1);assert.equal(part.texture.version,sent+1);same();
+ land.extend(see(fog,20,24,6),fog);mask=land.mask(n,7);part.setKnown(mask);same();
+});

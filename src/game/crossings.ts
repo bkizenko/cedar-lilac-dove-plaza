@@ -1,8 +1,8 @@
 import {ageCostFor} from './ladder/ladderE';
 import {isRivalTeam} from "./factions";
 import type {Game} from './sim';
-import {planBridge} from './transport';
-import {planTeamBridge,chooseBridgeTechnique,bridgeTechniqueLock} from './bridgeSpans';
+import {planBridge,bridgeSurvey} from './transport';
+import {crossingAt,chooseBridgeTechnique,bridgeTechniqueLock} from './bridgeSpans';
 import {rivalKnows} from './rivalDevelopment';
 import {BUILDINGS} from './constants';
 import {isDependent,reserveSeconds} from './settlement';
@@ -13,17 +13,20 @@ type Point={x:number;z:number};
 /** Rivals plan a trestle only where their own methods allow it (same chooser as the player's); beam stays the default and
  * arches are left to the player. */
 function longRivalSpan(g:Game,team:number,x:number,z:number){
-  const span=planTeamBridge(g,team,x,z);if(!span)return null;
+  const span=crossingAt(g,team,x,z);if(!span)return null; // the search below already tries many middles; looking round each of them again (the help for a hand that clicks beside the river) made one search a minute of standstill
   const choice=chooseBridgeTechnique(g,team,span);
   return choice.ok&&choice.kind==='trestle'?span:null;
 }
-export function findCrossing(g:Game,from:Point,to:Point,team:number){
+type Site={x:number;z:number};
+/** One look at a time, so that a long river can be surveyed over several steps. */
+function* crossingSurvey(g:Game,from:Point,to:Point,team:number):Generator<void,Site|null,void>{
   const dx=to.x-from.x,dz=to.z-from.z,length=Math.hypot(dx,dz);
   if(length<5||length>180||g.workBoard.connected(g,from.x,from.z,to.x,to.z))return null;
   let best:{x:number;z:number;score:number}|null=null;
-  // Only a trestle counts below: a people that cannot frame one is spared the long survey of the whole river (seconds of work at one stroke).
+  // Only a trestle counts below: a people that cannot frame one is spared the longer survey.
   const trestle=isRivalTeam(team)&&!bridgeTechniqueLock(g,team,'trestle');
   for(let step=1;step<10;step++)for(const side of [0,-4,4,-8,8,-12,12]){
+    yield;
     const x=from.x+dx*step/10-dz/length*side,z=from.z+dz*step/10+dx/length*side;
     const span=planBridge(g,x,z)??(trestle?longRivalSpan(g,team,x,z):null);if(!span)continue;
     const known=(px:number,pz:number)=>team===0?g.exploredAt(px,pz):rivalKnows(g,team,px,pz);
@@ -35,6 +38,9 @@ export function findCrossing(g:Game,from:Point,to:Point,team:number){
     if(!best||score<best.score)best={x,z,score};
   }
   return best;
+}
+export function findCrossing(g:Game,from:Point,to:Point,team:number):Site|null{
+  const survey=crossingSurvey(g,from,to,team);for(;;){const r=survey.next();if(r.done)return r.value;}
 }
 export function strandedResidents(g:Game,team:number){
   const stores=g.state.buildings.filter(b=>b.team===team&&g.finished(b)&&['townhall','warehouse','cornerstone'].includes(b.type));
@@ -60,6 +66,7 @@ const reviews=new WeakMap<Game,Map<number,number>>();
  * then known resources. No teleporting people, cargo, free bridges or income. */
 export function developRivalCrossings(g:Game,team:number){
   if(!isRivalTeam(team))return false;
+  if(surveysOf(g).has(team))return goOn(g,team);
   let clock=reviews.get(g);if(!clock){clock=new Map();reviews.set(g,clock);}
   const due=clock.get(team)||0;if(due>g.state.time&&due<=g.state.time+25)return false;
   clock.set(team,g.state.time+25);
@@ -77,9 +84,24 @@ export function developRivalCrossings(g:Game,team:number){
     known.sort((a,b)=>Math.hypot(a.x-home.x,a.z-home.z)-Math.hypot(b.x-home.x,b.z-home.z));
     targets.push(...known.slice(0,2));
   }
-  for(const target of targets){
-    const site=findCrossing(g,target,home,team);
-    if(site&&g.placeBuilding('bridge',site.x,site.z,team))return true;
-  }
+  const jobs=surveysOf(g);jobs.set(team,(function*(){
+    for(const target of targets){
+      if((target as {hp?:number}).hp!==undefined&&(target as {hp:number}).hp<=0)continue;
+      const site=yield* crossingSurvey(g,target,home,team);
+      if(g.state.buildings.some(b=>b.team===team&&b.hp>0&&b.type==='bridge'&&!g.finished(b)))return false; // somebody else began one meanwhile
+      if(site&&g.canAfford(team,BUILDINGS.bridge)&&g.placeBuilding('bridge',site.x,site.z,team))return true;
+    }
+    return false;
+  })());
+  return goOn(g,team);
+}
+/** Points a people may look at in one step before the rest of its survey waits for the next (a few thousandths of a second). */
+const SURVEY_POINTS=12000;
+type Surveys=Map<number,Generator<void,boolean,void>>;
+const surveys=new WeakMap<Game,{state:Game['state'];jobs:Surveys}>();
+function surveysOf(g:Game):Surveys{let s=surveys.get(g);if(!s||s.state!==g.state)surveys.set(g,s={state:g.state,jobs:new Map()});return s.jobs;}
+function goOn(g:Game,team:number):boolean{
+  const jobs=surveysOf(g),job=jobs.get(team);if(!job)return false;const start=bridgeSurvey.points;
+  while(bridgeSurvey.points-start<SURVEY_POINTS){const r=job.next();if(r.done){jobs.delete(team);return r.value;}}
   return false;
 }

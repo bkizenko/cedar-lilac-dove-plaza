@@ -3404,6 +3404,7 @@ export class WorldView {
     if(added.length&&this.painterGround)new SpanWalk(joinSpans(added)).step(Infinity,this.groundPainter(this.groundJob?.season??(this.groundSeason??={...game.seasonMix()})));
     (this.exploredTerrain??=new ExploredPool(this.terrain,game.world.size)).sync(vision,fog);
     if(ground.restarts!==restarts)this.bankLayer?.forget();
+    if(added.length||ground.restarts!==restarts){const light=this.terrainSurface?.lightmap;light?.setKnown(ground.mask(light.res,GROUND_PAINT_RULES.marginCells));}
     if(ground.explored!==explored||ground.restarts!==restarts)this.bankLayer?.reach((a,b,c,d)=>ground.ring(a,b,c,d));
   }
   private paintGround(game: Game) {

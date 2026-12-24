@@ -41,6 +41,12 @@ export class ExploredGround{
   this.spans=collect(known,1,0,known.length,0);this.count=0;for(let k=0;k<this.spans.length;k+=2)this.count+=this.spans[k+1]-this.spans[k];
   return added;
  }
+ /** 1 for each cell of a coarser or finer square grid that lies within `cells` fog cells of explored land. */
+ mask(width:number,cells:number):Uint8Array{
+  const out=new Uint8Array(width*width),f=this.fog;if(!f)return out;
+  for(let z=0;z<width;z++){const row=Math.min(f-1,Math.floor((z+.5)/width*f))*f;for(let x=0;x<width;x++)if(this.near[row+Math.min(f-1,Math.floor((x+.5)/width*f))]<=cells)out[z*width+x]=1;}
+  return out;
+ }
  /** How many fog cells this square (world metres) lies beyond explored land: 0 explored, 255 far away. */
  ring(x0:number,z0:number,x1:number,z1:number):number{
   const f=this.fog;if(!f)return 255;const cell=(v:number)=>Math.max(0,Math.min(f-1,Math.floor((v/this.size+.5)*f)));let least=255;

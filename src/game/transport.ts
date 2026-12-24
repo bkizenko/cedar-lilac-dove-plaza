@@ -1,4 +1,5 @@
 import {bridgeWorkApproach} from './bridgeWorkApproach';
+import {mayRiseAbove} from './dryGround';
 import type {Game} from './sim';
 import type {Building,Unit} from './types';
 
@@ -11,16 +12,21 @@ export const MAX_DECK_STEP=2;
 /** A deck that must clear water far above a bank leaves a ledge nobody can climb. */
 export function bridgeDeckStepOk(g:Game,s:BridgeSpan){const top=bridgeDeckTop(g,s);return top-g.height(s.ax,s.az)<=MAX_DECK_STEP&&top-g.height(s.bx,s.bz)<=MAX_DECK_STEP;}
 
+/** Points looked at by planBridge, so that a long search can be spread over several steps (crossings.ts). */
+export const bridgeSurvey={points:0};
 /** Short timber crossings need two gentle dry banks, not an ocean-spanning road. */
 export function planBridge(g:Game,x:number,z:number,opts?:{maxSpan?:number;accept?:(s:BridgeSpan)=>boolean}):BridgeSpan|null {
   const maxSpan=opts?.maxSpan??MAX_BRIDGE_SPAN;
   if(g.height(x,z)>g.waterAt(x,z)+.12)return null;
   let best:BridgeSpan|null=null,bestLength=Infinity;
+  const mayBeBank=mayRiseAbove(g,.55);let sites:Building[]|null=null; // buildings near enough to matter, looked up once
   for(let i=0;i<16;i++){
     const a=i*Math.PI/16,dx=Math.sin(a),dz=Math.cos(a);
     const bank=(sign:number,reach:number)=>{
       for(let r=2;r<=reach;r+=.5){
         const px=x+sign*dx*r,pz=z+sign*dz*r;
+        if(!mayBeBank(px,pz))continue;
+        bridgeSurvey.points++;
         if(g.height(px,pz)<=g.waterAt(px,pz)+.55)continue;
         // Dry frontage across the entire deck, plus room to walk off the end.
         let clear=true;
@@ -28,7 +34,7 @@ export function planBridge(g:Game,x:number,z:number,opts?:{maxSpan?:number;accep
           const sx=px+sign*dx*along+dz*side,sz=pz+sign*dz*along-dx*side;
           const h=g.height(sx,sz);
           if(h<=g.waterAt(sx,sz)+.28||Math.abs(h-g.height(px,pz))>1.5||
-            g.state.buildings.some(b=>b.hp>0&&Math.abs(sx-b.x)<b.w*.4+.6&&Math.abs(sz-b.z)<b.d*.4+.6)){clear=false;break;}
+            (sites??=g.state.buildings.filter(b=>b.hp>0&&Math.abs(x-b.x)<b.w*.4+maxSpan/2+6&&Math.abs(z-b.z)<b.d*.4+maxSpan/2+6)).some(b=>Math.abs(sx-b.x)<b.w*.4+.6&&Math.abs(sz-b.z)<b.d*.4+.6)){clear=false;break;}
         }
         if(clear)return {x:px,z:pz,r};
       }
