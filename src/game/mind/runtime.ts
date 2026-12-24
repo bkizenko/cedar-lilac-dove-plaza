@@ -219,7 +219,8 @@ export function stepRing(g:Game,team:number,limit=1):boolean{
  const first=Math.max(0,cells.findIndex(c=>c.k==='g'));
  for(let i=1;i<=n;i++){
   const k=(first+i)%n;if(cells[k].k!=='w'||has(k))continue;
-  if(place(g,team,type,cells[k].x,cells[k].z)){started();return true;}
+  // stone where it can stand; stakes across a boggy stretch, or a people building in stone could never close its wall
+  if(place(g,team,type,cells[k].x,cells[k].z)||type!=='palisade'&&canPay(g,team,'palisade')&&place(g,team,'palisade',cells[k].x,cells[k].z)){started();return true;}
  }
  clearLine(g,team,plan);
  return false;
@@ -320,10 +321,12 @@ function stepTowers(g:Game,team:number):boolean{
 function stepStone(g:Game,team:number,plan:RingPlan):boolean{
  if(buildingEraIssue(g,'stonewall',team)!==null)return false;
  const spare=(g.tribe(team).stone||0)-(ageCostFor(g,(g.tribe(team).age||0)+1)?.stone||0);if(spare<BUILDINGS.stonewall.stone*5||!canPay(g,team,'stonewall'))return false;
- const line=new Set(plan.cells.filter(c=>c.k==='w').map(c=>cellKey(c.x,c.z))),old=own(g,team).find(b=>b.type==='palisade'&&g.finished(b)&&line.has(cellKey(b.x,b.z)));if(!old)return false;
- const hp=old.hp;old.hp=0;g.state.walkDirty=true;
- if(place(g,team,'stonewall',old.x,old.z))return true;
- old.hp=hp;return false;
+ const line=new Set(plan.cells.filter(c=>c.k==='w').map(c=>cellKey(c.x,c.z))),timber=own(g,team).filter(b=>b.type==='palisade'&&g.finished(b)&&line.has(cellKey(b.x,b.z)));
+ for(const old of timber){ // stakes standing in wet ground stay as they are
+  if(!g.dryFoundation('stonewall',old.x,old.z))continue;
+  const hp=old.hp;old.hp=0;if(place(g,team,'stonewall',old.x,old.z)){g.state.walkDirty=true;return true;}old.hp=hp;
+ }
+ return false;
 }
 /** Town built outside a closed wall: count the solid buildings on either side of the line. */
 function outgrown(g:Game,team:number,hall:P,plan:RingPlan):boolean{
@@ -343,7 +346,7 @@ function wallWork(g:Game,team:number,hall:P,ts:MindTeam,danger:Danger){
   return;
  }
  if(stepTowers(g,team)||danger.level>=DANGER_RULES.urgent)return;
- if(outgrown(g,team,hall,plan)){const wider=planRing(g,team,hall,(plan.core??R.coreMetres)+R.growMetres);if(wider&&wider.cells.length>plan.cells.length){ts.ring=wider;if(team===0)g.banner('The town has outgrown its wall: a wider one is marked out',5);return;}}
+ if(outgrown(g,team,hall,plan)){const wider=planRing(g,team,hall,(plan.core??R.coreMetres)+R.growMetres);const held=(c:readonly P[])=>own(g,team).filter(b=>!OPEN_TYPES.has(b.type)&&!WALL_TYPES.has(b.type)&&insideLoop(c,b.x,b.z)).length;if(wider&&held(wider.cells)>held(plan.cells)){ts.ring=wider;if(team===0)g.banner('The town has outgrown its wall: a wider one is marked out',5);return;}}
  stepStone(g,team,plan);
 }
 /** Is this spot kept clear for the planned wall (or a gate's approach)? Read by Game.findOpenSpot so a hut is not laid on the wall line. */
@@ -358,7 +361,7 @@ export function towerSpot(g:Game,team:number,bareGatesOnly=false):P|null{
  const towers=own(g,team).filter(b=>b.type==='watchtower'||b.type==='keep'),guarded=(c:P)=>towers.some(b=>Math.hypot(b.x-c.x,b.z-c.z)<18);
  for(const gate of plan.cells.filter(c=>c.k==='g'&&!(bareGatesOnly&&guarded(c))).sort((a,b)=>Number(guarded(a))-Number(guarded(b)))){
   const len=Math.hypot(plan.cx-gate.x,plan.cz-gate.z)||1,ux=(plan.cx-gate.x)/len,uz=(plan.cz-gate.z)/len;
-  for(const [along,side] of [[7,6],[7,-6],[9,8],[9,-8],[11,0]]){
+  for(const [along,side] of [[7,6],[7,-6],[9,8],[9,-8],[11,0],[6,10],[6,-10],[5,13],[5,-13],[13,5],[13,-5]]){
    const x=Math.round((gate.x+ux*along-uz*side)/2)*2,z=Math.round((gate.z+uz*along+ux*side)/2)*2;
    if(g.placementValid('watchtower',x,z,team))return{x,z};
   }
@@ -500,7 +503,7 @@ export function reviewMind(g:Game,team:number):Commitment[]{
  const state=ensureMindState(g.state),ts=state.teams[String(team)]??(state.teams[String(team)]={agenda:[],reviewAt:0});
  const hall=hallOf(g,team);
  if(ts.ring?.started&&!insideLoop(ts.ring.cells,ts.ring.cx,ts.ring.cz))delete ts.ring; // a line bent to the wrong side of the town by an earlier version is drawn anew
- if(hall&&!ts.ring?.started){const plan=g.popNow(team)>=R.minPeople?planRing(g,team,hall):null;if(plan)ts.ring=plan;else delete ts.ring;}
+ if(hall&&!ts.ring?.started){const plan=g.popNow(team)>=R.minPeople?planRing(g,team,hall,ts.ring?.core):null;if(plan)ts.ring=plan;else delete ts.ring;}
  if(hall)noteAlarm(g,team,hall,ts);
  const a=assess(g,team),{agenda}=reviewAgenda(ts.agenda,a.scored,g.state.time);ts.agenda=agenda;
  if(!mindActs(g,team))return agenda;

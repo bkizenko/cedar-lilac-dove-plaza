@@ -66,3 +66,22 @@ test('two neighbouring sections never claim the same tree, so the game can alway
  g.placeBuilding('palisade',at.x,at.z,0);g.placeBuilding('palisade',at.x,at.z+4,0);
  assert.equal(g.state.buildings.filter(b=>b.hp>0&&b.sitePreparation?.resources.some(r=>r.id===tree.id)).length,1);assert.ok(decodeGame(encodeGame(g)));
 }));
+for(const which of ['player','rival'])test(`later: ${which} adds towers by the gates, faces the wall in stone, and rings a town that outgrew it`,seeded(14,()=>{
+ const {g,team,hall}=realTown(345,which,{people:40,age:2}),t=g.tribe(team);threaten(g,team);
+ // the choices are the town's own; only the building time is skipped here
+ const turn=n=>{for(let i=0;i<n;i++){stock(g,team,900);t.stone=Math.max(t.stone,900);t.copper=400;t.iron=400;g.state.time+=21;reviewMind(g,team);
+  for(const b of g.state.buildings)if(b.team===team&&b.hp>0&&b.build<1){b.build=1;b.hp=b.maxHp;delete b.plannedCost;if(b.sitePreparation){for(const r of b.sitePreparation.resources){const n=[...g.state.trees,...g.state.stones,...g.state.forage].find(n=>n.id===r.id);if(n)n.amount=0;}delete b.sitePreparation;}}
+  for(const c of ringOf(g,team)?.cells??[])for(const n of g.state.trees)if(Math.hypot(n.x-c.x,n.z-c.z)<2.4)n.amount=0; // felled
+  g.state.walkDirty=true;}};
+ for(let i=0;i<60&&!closed(g,team);i++)turn(1);assert.ok(closed(g,team),JSON.stringify(ringStatus(g,team,ringOf(g,team))));
+ g.state.mind.teams[team].alarmAt=g.state.time-600;turn(12); // the raid is over a season ago: remembered, not at the door
+ const gates=walls(g,team).filter(b=>b.type==='gate'),towers=g.state.buildings.filter(b=>b.team===team&&b.hp>0&&b.type==='watchtower');
+ assert.ok(towers.length>=1&&towers.every(w=>gates.some(b=>Math.hypot(b.x-w.x,b.z-w.z)<18)),`towers ${towers.length} of ${gates.length} gates`);
+ assert.ok(walls(g,team).some(b=>b.type==='stonewall'),'stone once it can be spared');
+ const within=()=>{const c=ringOf(g,team).cells;return huts.filter(b=>{let hit=false;for(let i=0,j=c.length-1;i<c.length;j=i++)if((c[i].z>b.z)!==(c[j].z>b.z)&&b.x<(c[j].x-c[i].x)*(b.z-c[i].z)/(c[j].z-c[i].z)+c[i].x)hit=!hit;return hit;}).length;};
+ const huts=[];let added=0;
+ for(let r=44;r<56&&added<14;r+=5)for(let i=0;i<16&&added<14;i++){const x=hall.x+Math.cos(i*Math.PI/8)*r,z=hall.z+Math.sin(i*Math.PI/8)*r;if(g.placementIssue('hut',x,z,team)!==null)continue;const b=g.makeBld('hut',x,z,team);b.build=1;b.hp=b.maxHp;g.state.buildings.push(b);huts.push(b);added++;}
+ const before=within();
+ g.state.mind.teams[team].alarmAt=g.state.time-600;turn(8);console.log(which,'towers',towers.length,'stone',walls(g,team).filter(b=>b.type==='stonewall').length,'huts outside',added,'of them walled in',before,'->',within());
+ assert.ok(within()>=added*.8,`a wider ring takes the new homes in: ${within()} of ${added}`);
+}));
