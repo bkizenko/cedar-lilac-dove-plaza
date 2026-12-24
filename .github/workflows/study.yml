@@ -3,11 +3,11 @@ name: study
 # size is set in study.json there. Results go to the branch claude/study-results.
 on:
   push:
-    branches: [claude/study]
+    branches: [claude/study, 'claude/worlds-*']
 permissions:
   contents: write
 concurrency:
-  group: study
+  group: study-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   worlds:
