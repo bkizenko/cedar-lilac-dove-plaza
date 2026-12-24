@@ -4,7 +4,7 @@ import test from 'node:test';import assert from 'node:assert/strict';
 import {ageFixture,run} from './helpers/age-buildings.mjs';
 import {planDrawnWall,layDrawnWall} from '../src/game/drawnWall.ts';
 import {reviewWallGang,wallsApart,handLaidSections} from '../src/game/wallGang.ts';
-import {noWayIn} from '../src/game/construction.ts';import {wallsCanWait} from '../src/game/mind/runtime.ts';import {ensureForcesState} from '../src/game/forces/index.ts';
+import {noWayIn,reportNoWay} from '../src/game/construction.ts';import {wallsCanWait,giveUpUnreachable} from '../src/game/mind/runtime.ts';import {ensureForcesState} from '../src/game/forces/index.ts';
 const town=(people=20)=>{const f=ageFixture(0,1,people);ensureForcesState(f.g.state);f.g.state.autoWorkEnabled=false;f.t.food=9000;return f;};
 const holders=(g,b)=>g.state.units.filter(u=>u.hp>0&&u.type==='worker'&&!u.militia&&(u.buildOrder===b.id||u.constructionQueue?.sites.includes(b.id)));
 function ring(g,r=36){const plan=planDrawnWall(g,'palisade','circle',{x:0,z:40},{x:r,z:40},4),l=layDrawnWall(g,plan);assert.ok(l.laid.length>64,`${l.laid.length} ${l.reason}`);return l.laid;}
@@ -31,4 +31,10 @@ test('wall-gang: a wall section may pass close to a house of ours whose door sta
 });
 test('wall-gang: a wall more than half closed is finished before new homes; one only drawn still waits',()=>{
  const f={foodSeconds:400,threat:.35,beds:10,pop:14};assert.ok(wallsCanWait(f,true,.3));assert.equal(wallsCanWait(f,true,.6),null);assert.ok(wallsCanWait({...f,foodSeconds:200},true,.9));assert.equal(wallsCanWait({...f,foodSeconds:500},true,.2),'homes come first');
+});
+test('wall-gang: a section on ground nobody can reach counts as closed and its goods come back; one that can be reached never does',()=>{
+ for(const team of [0,1]){const {g,t}=ageFixture(team,1,8),put=(x,z)=>{const b=g.makeBld('palisade',x,z,team);b.build=0;g.state.buildings.push(b);return b;},near=put(20,60),far=put(-20,60),plan={cx:0,cz:40,plannedAt:0,started:true,cells:[{x:20,z:60,k:'w'},{x:-20,z:60,k:'w'}]};
+  t.wood=10;const spot=g.interactionSpot.bind(g),reached=g.buildingWorkReached.bind(g);g.interactionSpot=(u,b)=>b===far?null:spot(u,b);g.buildingWorkReached=(u,b)=>b===far?false:reached(u,b);
+  for(const b of [near,far])reportNoWay(g,b);assert.equal(giveUpUnreachable(g,team,plan),0,'one try is not enough');for(const b of [near,far])reportNoWay(g,b);
+  assert.equal(giveUpUnreachable(g,team,plan),1);assert.deepEqual(plan.cells.map(c=>c.k),['w','n']);assert.equal(t.wood,16);assert.ok(near.hp>0);}
 });
