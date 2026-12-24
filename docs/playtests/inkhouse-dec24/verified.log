@@ -1,0 +1,16 @@
+[hearthwild save] rejected: ladderD invalid
+✔ broadcloth, glass and ink recipes exist, are age and world gated and spend delivered inputs (5136.32991ms)
+✔ method rows make the new crafts practice-learned; parents exist (1.717866ms)
+✔ an old save without ladder D loads unchanged; a malformed flag is a damaged save (12995.166423ms)
+✔ building gate: locked without the method, open after it is learned, regardless of age (2018.757623ms)
+✔ a player pays for an Inkhouse and Auto carries its first batch through strict reload (21374.675313ms)
+✔ a rival maker selects and delivers the paid Inkhouse recipe through shared rules (5435.346473ms)
+✔ the new blueprints need the ink method in methods worlds and stay out of older worlds (13707.081294ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 79994.296243

@@ -1,0 +1,19 @@
+import {readFileSync,existsSync} from 'node:fs';
+for(const seed of [-1173128550,7,42]){
+ const f='.play/paths24/'+(process.argv[2]||'base')+seed+'.json';
+ if(!existsSync(f))continue;
+ const rows=JSON.parse(readFileSync(f));
+ const stats=rs=>[rs.length,Math.round(rs.reduce((s,r)=>s+r.ms,0))];
+ const missed=rows.filter(r=>!r.hit);
+ console.log(seed,'requests',stats(rows),'searches',stats(missed),'revisions',new Set(rows.map(r=>r.rev)).size,'maps',new Set(rows.map(r=>r.grid)).size,'slope',new Set(rows.map(r=>r.slope)).size);
+ for(const cols of ['start goal budget grid slope','start goal grid slope','goal grid slope rev','goal grid slope','start grid slope rev','start grid slope']){
+  const seen=new Set(),dup=[];
+  for(const r of rows){
+   const k=cols.split(' ').map(c=>r[c]).join(',');
+   if(seen.has(k)&&!r.hit)dup.push(r);
+   seen.add(k);
+  }
+  console.log(cols,stats(dup));
+ }
+ for(const [k,rs] of Object.entries(Object.groupBy(missed,r=>r.budget+'/'+(r.slope>=0?'slope':'plain')+'/'+(r.len<0?'fail':r.len<50?'short':r.len<200?'mid':'long'))))console.log(k,stats(rs));
+}

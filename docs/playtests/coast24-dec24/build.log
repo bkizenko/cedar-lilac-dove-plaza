@@ -1,0 +1,30 @@
+vite v8.2.2 building client environment for production...
+transforming...
+✓ 3038 modules transformed.
+rendering chunks...
+computing gzip size...
+.play/coast24/static/local-play.html                           1.71 kB │ gzip:     0.85 kB
+.play/coast24/static/assets/autosave.worker-C8cqagMq.js    3,581.83 kB
+.play/coast24/static/assets/simulation.worker-BP4Zt42F.js  3,921.93 kB
+.play/coast24/static/assets/BattleSandbox-Dy7z0Odn.css         2.67 kB │ gzip:     0.87 kB
+.play/coast24/static/assets/local-play-R-d_sstz.css          273.14 kB │ gzip:    52.38 kB
+.play/coast24/static/assets/saveStore-PnoAUylo.js              5.37 kB │ gzip:     2.09 kB
+.play/coast24/static/assets/BattleSandbox-CA3IryHA.js          9.53 kB │ gzip:     4.33 kB
+.play/coast24/static/assets/constants-DLrDVO0s.js             18.19 kB │ gzip:     7.00 kB
+.play/coast24/static/assets/engine-D6A14WTK.js             1,061.84 kB │ gzip:   356.88 kB
+.play/coast24/static/assets/local-play-C_Ovl94w.js         2,705.25 kB │ gzip:   821.96 kB
+.play/coast24/static/assets/encounters-D-N0WZk6.js         3,933.47 kB │ gzip: 1,304.17 kB
+
+✓ built in 3.67s
+[plugin builtin:vite-reporter]
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+bundle-smoke: <repo>/.play/coast24
+  entries: local-play-C_Ovl94w.js
+  main realm: 4 chunk(s) evaluated, 0 failure(s)
+  worker simulation.worker-BP4Zt42F.js: ok
+  worker autosave.worker-C8cqagMq.js: ok
+bundle-smoke OK: 6 chunk(s) evaluated without a load-time exception.
+exit 0

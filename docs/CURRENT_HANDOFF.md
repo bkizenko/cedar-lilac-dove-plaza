@@ -1,5 +1,13 @@
 # Continue Hearthwild here
 
+**Dec 24 · Raid counts in source.** [Before and after](playtests/pins24-dec24/README.md) at 1280×720, resize and guide dismissal checked. 65/65 tests. All 118 residents with paired exploration failures on seed 42 were looking for food. Next test nearer reachable food search targets against all three maps, preserving manual scouting and checking losses. V04 open. 8126 stays on 88578ef.
+
+**Dec 24 · Shared routes in source.** [Three maps](playtests/paths24-dec24/README.md) matched every traced path, delivery and reload count. 45/46 checks with the same granary foundation failure on base. Next trace the paired slope and plain failures on seed 42. First steps covers part of the mobilization count at 1280×720. V04 open. 8126 stays on 88578ef.
+
+**Dec 24 · Coastal recall in source.** [Trace and Chrome](playtests/coast24-dec24/README.md) confirmed all three fish reached home. Camp water carriers no longer trigger a false alarm. 52/58 checks, same six defense failures on base. Next profile shared walking routes at 1,000 residents. V04 open. 8126 stays on 88578ef.
+
+**Dec 24 · Renaissance Inkhouse in source.** [Costs, methods and delivery witness](playtests/inkhouse-dec24/README.md). Dedicated ink benches preserve clothing capacity. Paid player Auto and rival craft batches delivered real ink and passed strict saves. A rival building its own Inkhouse and sustained late-age production still need campaign evidence. Mac and browser verification of this batch remain pending. C00 and E02 stay open.
+
 **Dec 24 · Bank fishing in source.** [Three maps](playtests/fish24-dec24/README.md) matched orders traced, deliveries and strict reload counts. Discarded a reranking trial that raised hunger losses. 27/29 checks, both failures reproduced on the original modules. V04 open, 4.40× in Chrome at 16× requested. Next reproduce the stranded V16 coastal catch. 8126 stays on 88578ef.
 
 **Dec 24 · [88578ef live on 8126](playtests/ship885-dec24/README.md)** as 2026-12-24T07-52-41-724Z. Two strict saves each at 1,000, 323 and 300. [Local timber](playtests/banks24-dec24/README.md) in source only. 30/31 checks, same housing expense on baseline. V04 open at 4.70× with 16× requested. Next check fishing and food across seeds. No acceptance change.

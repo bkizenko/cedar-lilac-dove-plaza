@@ -4,6 +4,12 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+[Dec 24 · Raid counts and food searches](docs/playtests/pins24-dec24/README.md) keeps the horn clear of First steps. 65/65 checks. Seed 42 had 232 paired route failures during food searches, 76 repeated a goal after a navigation change. Next compare local reachable search targets against distant ones. V04 open.
+
+[Dec 24 · V04 shared routes](docs/playtests/paths24-dec24/README.md) matched 13,495 route requests across three crowded maps. 4.62× measured at 16× in isolated Chrome. Next trace the expensive failed searches on seed 42 and the later retries. V04 open.
+
+[Dec 24 · V04 coastal return](docs/playtests/coast24-dec24/README.md) fixed false alarms for unarmed camp water carriers. All six generated bank returns passed. Six priority-defense failures reproduced on base. Next profile shared walking routes across crowded towns. V04 open.
+
 [Dec 24 · V04 bank fishing](docs/playtests/fish24-dec24/README.md) matched 2,107 worker/site pairs across three 1,000-person scenarios. Kept existing orders. Fishing and timber checks are faster in isolation. Next trace the V16 coastal return and stalled food deliveries. No release.
 
 [Dec 24 · Release 88578ef](docs/playtests/ship885-dec24/README.md) live on 8126. 82/82 checks, 1,000-person save and click-only update passed. [V04 local timber](docs/playtests/banks24-dec24/README.md) in source only. Long timber trips fell from 31 to 24, food deliveries also fell. Next trace fishing and meals across seeds before release.
@@ -85,6 +91,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 - [ ] E01 — Bronze: obtain owner's `EVERY-ERA-2026-12-22.md`; implement no more than eight era-true interactive advances with actual cost, purpose, use and placeholder blocks; no decoration-only unlocks. Test play and obtain Boris's approval before the next era. Do not invent missing source or bypass review.
 - [ ] E02 — Continue subsequent approved eras one at a time with the same cost/use/practice/production evidence; industrial, energy and technology milestones—not mandatory 100k population—unlock space progression. Coordinate the complete handbook scope, including the Dec 21 direction, with Claude; do not overwrite visual or civilization work. **Age audit:** [eight native age-qualified annual starts](docs/playtests/age-audit-dec23/README.md), Stone natural, eligibility only for later starts, 8/8 strict saves, no advanced physical receipt/wear/trade, all 56 actual batches basic food/cereal. Raw per-civ CSV; planner and aggregate output findings sent to Claude. No mature-era or later content approval; continue independent earliest physical pipeline fixes.
+
+  [Dec 24 Renaissance Inkhouse](docs/playtests/inkhouse-dec24/README.md) adds dedicated paid work, method gates and a shipment-ready ink batch from local Auto and rival craft. Keep E02 open for the remaining buildings, sustained later-age campaigns and owner review.
 - [ ] E03 — Distinct persistent first-person player (not possessing an existing resident): playable exploration and battles, equipment, injury/return, save/load, camera/controls and meaningful relation to strategic play, after combat priorities. Coordinate animations and visuals with Claude.
 - [ ] R01 — Enumerate and reconcile every frozen gate against the approved master plan, current handoff, Claude ledger and actual evidence. Add explicit remaining gate-specific checklist items as needed; no speculative duplicates, no changing thresholds. Resolve all known failing regressions rather than weakening tests.
 - [ ] R02 — Final full verification: all 98 original gates independently evidenced, all checklist items closed (including owner reviews), clean exact main commit, full test suite/typecheck/lint/build/bundle smoke zero failures, representative mature browser play, safe Node 22 Lab publication and health identity on port 8126, original campaign and Lab checkpoint intact. Only then create local `.codex_done` and report completion.

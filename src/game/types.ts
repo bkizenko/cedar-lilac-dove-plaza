@@ -31,6 +31,7 @@ export type BldType =
   | "keep"
   | "stables"
   | "university"
+  | "inkhouse"
   | "ironworks"
   | "brickworks"
   | "colliery"

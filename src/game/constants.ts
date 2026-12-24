@@ -269,6 +269,7 @@ export const BUILDINGS: Record<
     age: 5,
     hint: "Learning house. +10 population.",
   },
+  inkhouse: {name:"Inkhouse",w:4,d:4,food:0,wood:26,stone:14,pop:0,hp:300,age:5,hint:"Two dedicated benches make iron-gall ink for charters or exchange. Each batch uses six oak galls and one iron."},
   ironworks: {
     name: "Ironworks",
     w: 9,
@@ -630,6 +631,7 @@ export const BUILD_ORDER: BldType[] = [
   "keep",
   "stables",
   "university",
+  "inkhouse",
   "ironworks",
   "brickworks",
   "colliery",
@@ -746,6 +748,7 @@ export const BUILD_TIME: Record<BldType, number> = {
   keep: 36,
   stables: 28,
   university: 32,
+  inkhouse: 22,
   ironworks: 34,
   brickworks: 28,
   colliery: 36,

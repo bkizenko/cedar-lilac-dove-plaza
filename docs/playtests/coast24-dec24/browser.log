@@ -1,0 +1,15 @@
+after initial {"time":100.29999999999858,"paused":true,"carry":3,"food":"fish","reason":"Waiting for your orders · Auto work is off","homeMetres":173.78054915149443,"credited":0,"errors":[]}
+Recall shortcut
+after recall {
+  time: 100.29999999999858,
+  paused: true,
+  carry: 3,
+  food: 'fish',
+  recalled: true,
+  reason: 'Recall horn — returning to the village',
+  homeMetres: 173.78054915149443,
+  credited: 0,
+  errors: []
+}
+after {"end":{"time":291.2333333333331,"paused":true,"carry":0,"reason":"Home after the recall horn — awaiting orders","homeMetres":3.3372538808281766,"credited":3,"errors":[]},"errors":[]}
+exit 0
