@@ -1,0 +1,34 @@
+import {decodeGame} from '../../src/game/persistence.ts';
+import {readFileSync} from 'node:fs';
+import {seededRandom} from '../../scripts/year100-witness.mjs';
+import {foodGuardFresh,foodGuardHolds,urgentFoodResponse,emergencyFuelWorker} from '../../src/game/foodGuard.ts';
+const rng=seededRandom(1729);Math.random=rng.next;
+const g=decodeGame(JSON.parse(readFileSync('.play/assignment2/active.json','utf8')));
+g.state.paused=false;g.state.speed=16;
+for(let i=0;i<35;i++)g.step(1/30);
+const b=g.workBoard,orig=b.assign,oldTrees=b.candidateTrees;
+const rows={},stats={},calls={};
+function count(o,k,n=1){o[k]=(o[k]||0)+n;}
+b.assign=function(g,u){
+ const due=!(u.workCheckAt>g.state.time);
+ const k=u.team===0?[u.jobLock?u.job:'free',u.searchJob||'-',foodGuardFresh(g)?foodGuardHolds(g,u)?'held':'fresh':'due'].join('/'):'rival';
+ count(calls,due?k:'skip');
+ const result=orig.call(this,g,u);
+ if(!due)return result;
+ const list=this.tasks.get(u.team)||[];
+ if(!rows[k])rows[k]={};
+ for(const t of list)count(rows[k],t.node.kind||t.node.type||'animal');
+ return result;
+};
+b.candidateTrees=function(g,u,...args){
+ const out=oldTrees.call(this,g,u,...args);
+ const k=u.team===0?[u.jobLock?u.job:'free',u.searchJob||'-',foodGuardFresh(g)?foodGuardHolds(g,u)?'held':'fresh':'due'].join('/'):'rival';
+ count(stats,k+'/all',out.length);
+ if(u.team===0)for(const i of out){
+  const n=args[0].nodes[i];
+  if(g.exploredAt(n.x,n.z))count(stats,k+'/known');
+ }
+ return out;
+};
+for(let i=0;i<205;i++)g.step(1/30);
+console.log(calls,rows,stats);

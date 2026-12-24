@@ -783,12 +783,6 @@ export class WorkBoard {
     };
     const foodRange=urgent?200:100;
     const consider = (task: Task): void => {
-      // Most patches belong to other towns. Outside this square even the
-      // shortest possible trip fails the range test unless a cornerstone
-      // extends the district. Rival outpost rules still use the full scan.
-      if(u.team===0&&task.kind==='food'&&'kind' in task.node&&(task.node.kind==='forage'||task.node.kind==='fish')&&
-         (Math.abs(task.node.x-u.x)>foodRange||Math.abs(task.node.z-u.z)>foodRange)&&
-         !cornerstoneNear(task.node.x,task.node.z))return;
       if(home&&!urgent&&!(task.kind==='wood'&&g.chopMarks.has(task.node.id))){
         const d=(home.x-task.node.x)**2+(home.z-task.node.z)**2;
         for(const h of halls)if(h!==home){
@@ -904,15 +898,30 @@ export class WorkBoard {
         best = task;
       }
     };
-    if (!snap) { for (const task of list) consider(task); }
+    // Only a finished cornerstone can extend the player's food range.
+    // Read live positions (especially moving animals) and keep task order.
+    // Buildings still run all field, kitchen and preservation checks.
+    const scan=(start:number,end:number)=>{
+      for(let i=start;i<end;i++){
+        const task=list[i],n=task.node;
+        if(u.team===0&&task.kind==='food'&&!("type" in n)&&
+           (Math.abs(n.x-u.x)>foodRange||Math.abs(n.z-u.z)>foodRange)&&
+           !cornerstoneNear(n.x,n.z))continue;
+        consider(task);
+      }
+    };
+    if (!snap) scan(0,list.length);
     else {
       // PERF2: the tree tasks sit between the forage and stone tasks, so the scan keeps that position; only trees that can pass the range tests are turned into tasks.
-      for (let k = 0; k < snap.at; k++) consider(list[k]);
+      scan(0,snap.at);
       const nodes = snap.nodes;
       // These rules disqualify every tree before scoring. Do not allocate a
       // world-sized list for food crews or a society with enough timber.
       // Preserve the first lazy guard check and the order of all other tasks.
+      // A locked non-timber worker rejects every tree. A stale food guard
+      // still needs the original scan to refresh at the first eligible task.
       const skipWood=(urgent&&!fuel)||
+        (u.jobLock&&u.job&&u.job!=='wood'&&(u.team!==0||foodGuardFresh(g)))||
         (u.team===0&&g.state.laborPolicy==='food'&&!fuel&&!(u.jobLock&&u.job==='wood'))||
         (materialTargets&&!u.jobLock&&materialStocks.wood>=materialTargets.wood)||
         (u.team===0&&guardTouched&&foodGuardFresh(g)&&!(u.jobLock&&u.job==='wood')&&foodGuardHolds(g,u));
@@ -922,7 +931,7 @@ export class WorkBoard {
         task.slots = snap.slots[i]; task.priority = snap.prio[i];
         consider(task);
       }
-      for (let k = snap.at; k < list.length; k++) consider(list[k]);
+      scan(snap.at,list.length);
     }
     if (!best) {
       const search=u.huntOnly||g.state.laborPolicy==="hunt"?"hunt":u.jobLock&&u.job?u.job:reserveSeconds(g,u.team)<240||outlookFoodUrgency(g,u.team)!==null||backfillUrgency(g,u.team)!==null?"food":g.state.laborPolicy;

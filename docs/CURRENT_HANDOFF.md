@@ -1,5 +1,7 @@
 # Continue Hearthwild here
 
+**Dec 24 · Warehouse saves and work assignments.** [Evidence and reproduction](playtests/assignment-dec24/README.md) cover strict reload of a previously rejected warehouse expansion, 18 expansion tests and 54 assignment tests. V04 remains open. Next profile the running browser at 265 residents to separate simulation, scene updates and drawing costs. Keep 8126, the owner session, saves and Lab untouched. These changes await deployment and owner review.
+
 **Dec 24 · Paid transport.** [Tests and reproduction](playtests/transport-dec24/README.md) cover a blocked canoe maker, manual Resume, saving paid work and a rival shipyard handing a hull to another adult. Source only. The running game stays on 58ea50a. Next measure remaining worker assignment costs at 265 residents using the isolated fixture. Preserve the owner session and Lab. Track the two older cart and tool assertions separately.
 
 **Dec 24 · Coastal routes and group travel.** [Evidence and reproduction](playtests/navigation-dec24/README.md) show zero mismatched water cells at all three tested tide levels. Real Move commands keep arrivals stationed, giving 76/120 at one goal and 61/120 across three. Many long detours remain. A blocked boat maker can resume on the baseline despite an older test expecting refusal. Next distinguish automatic from manual Resume and preserve paid work. Source only. Keep 8126 on 58ea50a and leave the owner session and Lab alone.

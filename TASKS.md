@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+[Dec 24 warehouse saves and assignments](docs/playtests/assignment-dec24/README.md) restored a rejected village with reserved roof timber. Isolated simulation took 8.9% less time. V04 remains open at about 21 FPS and 11.3× in Chrome. Next profile simulation and rendering in a disposable browser with the same 265-person village.
+
 [Dec 24 paid transport](docs/playtests/transport-dec24/README.md) fixed repeated assignment of stuck makers and stale routes on manual Resume. All 14 integrated checks passed. Existing cart capacity and worn-tool expectations still fail on the baseline. Next return to V04 worker assignment at 265 residents and 16×.
 
 [Dec 24 navigation](docs/playtests/navigation-dec24/README.md) corrected stale water depths after sea-only tides and reduced median grid build time 22.3%. The 120-person check now uses real individual Move orders. The shared destination thresholds passed without changing gameplay. Next review stuck boat maker retries and direct Resume, then return to the 265-person worker profile. V04 remains open.
