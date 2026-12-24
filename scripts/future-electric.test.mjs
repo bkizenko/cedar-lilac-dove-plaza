@@ -23,7 +23,7 @@ import {UNITS} from '../src/game/constants.ts';
 const appetite=(g,a,b)=>invasionModifiers.reduce((n,m)=>n+m(g,a,b),0);
 for(const team of [0,1]){const who=team?'a rival':'the player';
 test(`${who}: pumps, sewers, radio and cold store live on one wire, and stop with it`,()=>{
- const f=town(team,7),{g,t}=f;f.power(2);const cold=f.add('coldStore');f.add('waterworks');f.add('sewageWorks');f.add('radioStation');t.survival.waterLiters=300;const sick=eraIllness(g,team),loss=foodSpoilage(g,team);
+ const f=town(team,7),{g,t}=f;f.power(2);const cold=f.add('coldStore');f.add('waterworks');f.add('sewageWorks');f.add('radioStation');t.survival.waterLiters=300;t.items.fertiliser=12;const sick=eraIllness(g,team),loss=foodSpoilage(g,team);
  work(f,'runPumps');work(f,'cleanSewage');work(f,'broadcast');assert.ok(eraIllness(g,team)<sick*.4);assert.ok(agePeace(g,team).why.some(w=>/radio/.test(w)));
  const litres=t.survival.waterLiters;run(g,40,()=>t.survival.waterLiters>litres+40);assert.match(serviceLine(g,cold),/Cold\./);
  for(const b of g.state.buildings)if(b.type==='powerStation')wreck(g,b,1e6,'bombed');g.state.time+=1;
@@ -39,7 +39,9 @@ test(`${who}: a switch house carries the wire past its reach, and everything beh
 test(`${who}: a well empties its seep; fuel from it, or dearly from coal`,()=>{
  const f=town(team,7),{g,t}=f;f.power();const well=f.at('oilWell',60,60),n=f.seam('oil',66,60,20);f.add('refinery');
  work(f,'pumpOil');assert.equal(t.items.crudeOil,12);assert.equal(n.amount,8);work(f,'refineFuel');assert.equal(t.items.motorFuel,6);assert.equal(t.items.crudeOil,4);
- n.amount=0;assert.equal(seamAt(g,well),undefined);assert.match(productionIssue(g,'pumpOil',well.id,f.people[2].id),/run dry/);const coal=t.items.coal;work(f,'fuelFromCoal');assert.ok(t.items.motorFuel>=9&&t.items.coal<=coal-14);
+ n.amount=0;assert.equal(seamAt(g,well),undefined);assert.match(productionIssue(g,'pumpOil',well.id,f.people[2].id),/run dry/);const used=()=>g.state.production.metrics.consumed.coal??0,coal=used(),fuel=t.items.motorFuel;work(f,'fuelFromCoal');
+ // The books of the works, not the heap: a rival's people also dig and burn coal while the batch runs.
+ assert.ok(used()-coal>=14);assert.ok(t.items.motorFuel>=fuel+4);assert.ok(t.productionPractice.fuelFromCoal.batches>=1);
 });
 test(`${who}: bread from air: fed fields give half as much again, wear out, and foul the water; the same works makes powder`,()=>{
  const f=town(team,7),{g,t}=f;f.power();f.add('nitrogenWorks');const farm=f.at('farm',-40,70),before=farmYieldFactor(g,farm,'grain'),ill=eraIllness(g,team);
@@ -86,7 +88,7 @@ test('a rival with the need builds and works these places itself, and sends its 
  const f=town(1,7,46),{g,t}=f;f.power(3);f.seam('oil',70,90,300);const o=f.other(0,260,40);f.meet(1,0);
  const built=[];for(let i=0;i<14;i++){Object.assign(t,{wood:900,stone:900,iron:200,copper:200});Object.assign(t.items,{steel:40,coal:300,copperWire:60,book:6,paper:6,gunpowder:20,crudeOil:20});const k=planAgeBuilding(g,1);if(!k)break;const b=g.state.buildings.at(-1);b.build=1;b.hp=b.maxHp;g.rebuildWalk();g.state.time+=1;built.push(k);}
  for(const k of ['oilWell','refinery','waterworks'])assert.ok(built.includes(k),`${k} in ${built}`);
- const works=new Set();run(g,60,()=>{atStores(f);const r=workAgeBuildings(g,1);if(r)works.add(r);return works.size>=2;});
+ const works=new Set();run(g,60,()=>{atStores(f);workAgeBuildings(g,1);for(const p of g.state.production?.projects??[])if(p.team===1)works.add(p.recipe);return works.size>=2;});
  f.add('airfield');declareSocietyHostility(g,0,1);o.at('powerStation',20,20);Object.assign(t.items,{aeroplane:4,motorFuel:20,shell:12});g.state.time+=1;assert.equal(planAir(g,1),true,'first a look');run(g,60,()=>inAir(g,1).length===0);
  g.state.time+=200;assert.equal(planAir(g,1),true);assert.equal(inAir(g,1)[0].kind,'bomb');assert.equal(planAir(g,1),false,'one flight at a time');
 });

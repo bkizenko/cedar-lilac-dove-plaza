@@ -8,7 +8,7 @@ import {chipYield,chipMaster,robotsAtWork,setRobotRule,copyCrafts,onCable,setCab
 import {futureState} from '../src/game/eras/future.ts';
 import {shutTap} from '../src/game/eras/electric/index.ts';
 import {choicesFor,answerEraChoice} from '../src/game/eras/choices.ts';
-import {societyRelation} from '../src/game/societyRelations.ts';
+import {societyRelation,nudgeSocietyRelation} from '../src/game/societyRelations.ts';
 import {invasionModifiers} from '../src/game/invasionModifiers.ts';
 import {farmYieldFactor} from '../src/game/extensions.ts';
 import {ensureMethodsState} from '../src/game/methods/index.ts';
@@ -34,7 +34,7 @@ test(`${who}: a cable copies crafts both ways and nobody can keep one in; cut, i
 });
 test(`${who}: a lie outruns the truth, sours the listener, and comes home to its teller`,()=>{
  const f=town(team,9),{g}=f;f.other(foe,320,40);const w=f.other(2,-300,-200);w.at('powerStation',20,20);Object.assign(w.t.items,{dynamo:1,steamEngine:1,coal:40,copperWire:9});serve(w.at('cableHouse',34,20),g);g.state.time+=1;
- const lie=tell(g,foe,team),truth=tell(g,foe,team,false,'fed the hungry');const trust=societyRelation(g,2,team).trust,want=appetite(g,2,team);for(let i=0;i<10;i++){g.state.time+=20;spread(g);}
+ nudgeSocietyRelation(g,2,team,{trust:.5});const lie=tell(g,foe,team),truth=tell(g,foe,team,false,'fed the hungry');const trust=societyRelation(g,2,team).trust,want=appetite(g,2,team);for(let i=0;i<10;i++){g.state.time+=20;spread(g);}
  assert.ok(lie.heard[2]>3*truth.heard[2],`${lie.heard[2]} against ${truth.heard[2]}`);assert.deepEqual(believers(lie),[2]);assert.ok(illFame(g,team,2)>.5);assert.ok(societyRelation(g,2,team).trust<trust);assert.ok(appetite(g,2,team)>want);
  assert.ok(saved(g).state.future.rumours.length===2);const grudge=societyRelation(g,team,foe).grievance;for(let i=0;i<30;i++){g.state.time+=20;spread(g);}assert.ok(lie.out);assert.ok(societyRelation(g,team,foe).grievance>grudge+.15);
  for(let i=0;i<150&&g.state.future.rumours.length;i++){g.state.time+=20;spread(g);}assert.equal(g.state.future.rumours.length,0,'even a lie is forgotten');

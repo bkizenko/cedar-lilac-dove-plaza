@@ -1,6 +1,6 @@
 # The Solar Age
 
-**BLUF:** This age did not exist in the game. Daylight now carries the current, if you give it land, chips and batteries. Then the limit is the world itself: a ship takes real people and real loads off the map, and where they land it is the first day again, with air, water and nitrogen as what is scarce. Help comes too late, so they decide for themselves, and on the day their last loop closes they are free. **Not built yet:** walking around that world on its own map. Until then a town there is lived by numbers, by the same rules for every people.
+**BLUF:** This age did not exist in the game. Daylight now carries the current, if you give it land, chips and batteries. Then the limit is the world itself: a ship takes real people and real loads off the map, and where they land it is the first day again, with air, water and nitrogen as what is scarce. Help comes too late, so they decide for themselves, and on the day their last loop closes they are free. A town of yours there can be visited: it has its own map, and the old world stands still while you are away. Rival towns there have no map; they live by numbers under the same rules.
 
 ## Troubles the age inherits
 
