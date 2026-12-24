@@ -1,3 +1,4 @@
+import {WallShapeControls} from '../WallShapeControls';
 import {TownWarCard} from './TownWarCard';
 import {CampaignHistory} from '../CampaignHistory';
 import {crisisAlerts} from './criticalNoticeModel';
@@ -150,6 +151,7 @@ export function HudHearth({hud:globalHud,engine}:{hud:HudSnapshot;engine:Engine|
    {founding?<section className="hw-place" role="status"><span className="hw-tile-icon"><Landmark size={32}/></span><div className="hw-place-main"><b>Plant the hall</b><span>Pick open ground by food and timber. The first is free.</span>{hud.placeIssue&&<span className="hw-issue"><TriangleAlert size={18}/>{hud.placeIssue}</span>}</div></section>
    :<>
     {hud.placing?<PlacementCard hud={hud} engine={engine} extra={<>
+      {engine&&<WallShapeControls engine={engine}/>}
       {hud.placing==='trench'&&engine&&<ExcavationControls engine={engine}/>}
       {hud.placing==='watchtower'&&engine&&<TowerPlatformControls engine={engine}/>}
       {hud.placing==='gate'&&engine&&<GateRotationControl facing={engine.gateFacing} onChange={f=>engine.setGateFacing(f)}/>}

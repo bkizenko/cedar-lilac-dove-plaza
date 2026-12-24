@@ -1,3 +1,4 @@
+import {DRAWN_WALL,drawnWallText,isDrawnWall,layDrawnWall,planDrawnWall,type DrawnWall,type WallShape,type WallVerdicts} from './drawnWall';
 import {buildingEraIssue} from './methodGates';
 import {hallOfTown} from './townWar';
 import {updateTerrain} from './updateTerrain';
@@ -498,6 +499,13 @@ export class Engine {
   private updateDragPreview(alt=false,additive=false){const d=this.drag;if(!d||Math.hypot(d.x-d.sx,d.y-d.sy)<=8){this.view.previewUnitIds=null;return;}const x0=Math.min(d.sx,d.x),x1=Math.max(d.sx,d.x),y0=Math.min(d.sy,d.y),y1=Math.max(d.sy,d.y),ids=new Set<number>();const bounds={minx:x0,maxx:x1,miny:y0,maxy:y1};const combatIds=this.loggingMode||alt?null:boxPlayerCombatants(this.game.state.units,bounds,(x,y,z)=>this.view.project(x,y,z),additive);if(combatIds){this.view.previewUnitIds=new Set(combatIds);return;}const raidIds=this.loggingMode||alt?[]:boxRaiderIds(this.game,bounds,(x,y,z)=>this.view.project(x,y,z),additive);if(raidIds.length){this.view.previewUnitIds=new Set(raidIds);return;}for(const u of this.game.state.units){if(u.team!==0||u.hp<=0||u.shelterId)continue;const q=this.view.project(u.x,u.y+.6,u.z);if(!q.behind&&q.x>=x0&&q.x<=x1&&q.y>=y0&&q.y<=y1)ids.add(u.id);}this.view.previewUnitIds=ids;}
   private onPointerLeave=()=>{this.view.hoveredUnitId=null;this.canvas.title="";};
   gateFacing:GateFacing="north";
+  /** How a palisade or stone wall is drawn, and the gates it gets. A line may do without one; a closed ring always has at least one. */
+  wallShape:WallShape='line';wallGates={line:0,ring:1};
+  /** The wall being drawn now: preview and commit read the same plan. */
+  drawnWall:DrawnWall|null=null;private wallVerdicts:WallVerdicts=new Map();
+  wallGateCount(){return this.wallShape==='line'?this.wallGates?.line??0:this.wallGates?.ring??1;}
+  setWallShape(shape:WallShape){this.wallShape=shape;this.drawnWall=null;this.plotStart=null;this.updateGhost(true);this.pushHud();}
+  setWallGates(n:number){const ring=this.wallShape!=='line',v=Math.max(ring?1:0,Math.min(DRAWN_WALL.maximumGates,Math.round(n)));this.wallGates={...this.wallGates,[ring?'ring':'line']:v};this.updateGhost(true);this.pushHud();}
   /** GW-08 / T8 (Grok): quarter-turn for the current placement; preview and commit both read it. */
   quarterTurn=false;turnCount=0;
   /** GW-02 / T9 (Grok): a farm drag wider than one field becomes several fields with headlands. */
@@ -1003,7 +1011,7 @@ export class Engine {
       if(this.waterDraft){this.drag=null;return;}
       if(this.paintMode&&this.game.state.placing==='farm'){const g=this.view.groundAt(p.x,p.y);this.paintStroking=true;this.paintLast=null;if(g)this.stampPaint(g);this.drag=null;return;}
       if (this.game.state.placing) {
-        this.plotPointerStart={x:p.x,y:p.y};
+        this.plotPointerStart={x:p.x,y:p.y};this.wallVerdicts=new Map();
         this.plotStart=(scalablePlot(this.game.state.placing)||this.game.state.placing==="bridge"||linearStructure(this.game.state.placing))?this.view.groundAt(p.x,p.y):null;
         this.drag = null;
         return;
@@ -1231,6 +1239,13 @@ export class Engine {
     }
     if (this.game.state.placing) {
       this.updateGhost(true);
+      if(isDrawnWall(this.game.state.placing)&&this.plotStart){
+        const plan=planDrawnWall(this.game,this.game.state.placing,this.wallShape??'line',this.plotStart,g,this.wallGateCount()),group:PlacementUndo[]=[];
+        let stock=stockSnapshot(this.game);
+        const {laid,reason}=layDrawnWall(this.game,plan,0,b=>{const now=stockSnapshot(this.game);group.push({buildingId:b.id,spent:stockSpent(stock,now),placedAt:performance.now()});stock=now;});
+        if(laid.length){this.lastPlacement=group.length>1?{...group[0],group}:group[0];(this.placementHistory??=[]).push(this.lastPlacement);}
+        this.drawnWall=null;this.view.setLinePreview([]);this.game.banner(reason,5);this.pushHud();return;
+      }
       if(linearStructure(this.game.state.placing)&&this.plotStart){
         placeConstructionLine(this.game,this.game.state.placing,this.plotStart,g);
         this.pushHud();return;
@@ -1406,7 +1421,14 @@ export class Engine {
       const key=type+JSON.stringify(this.plotSize);
       if(key!==this.plotPreviewKey){this.plotPreviewKey=key;const cost=buildingCost(type,this.game,0,this.plotSize);this.game.banner(type==="farm"?`Field · ${cost.seeds} seeds · drag to size`:`${type==='pen'?'Pen':'Store'} · ${cost.wood} logs · drag to size`,4);}
     }
-    if(linearStructure(type)&&this.plotStart){
+    this.drawnWall=null;
+    if(isDrawnWall(type)&&this.plotStart){
+      const plan=this.drawnWall=planDrawnWall(this.game,type,this.wallShape??'line',this.plotStart,g,this.wallGateCount(),0,this.wallVerdicts??=new Map());
+      this.view.setLinePreview(plan.cells.filter(c=>c.k!=='n').map(c=>({x:c.x,z:c.z,y:this.game.height(c.x,c.z),ok:c.k!=='gap',wall:c.k==='g'?'gate' as const:c.k==='have'?'old' as const:'wall' as const})));
+      this.game.state.placeIssue=plan.issue;this.ghostPos.x=x;this.ghostPos.z=z;
+      if(this.wallShape!=='line'&&this.wallShape){this.view.setGhost(null,0,0,0,false);return;}
+      const end=plan.cells.at(-1);if(!end)return;x=end.x;z=end.z;
+    }else if(linearStructure(type)&&this.plotStart){
       const line=joinedConstructionLine(this.game.state.buildings,type,this.plotStart,g),end=line[line.length-1];
       if(!end)return;
       x=end.x;z=end.z;
@@ -1526,6 +1548,7 @@ export class Engine {
               ? "Quarry — choose a stone outcrop or gentle mountain slope. Two miners dig and haul stone."
               : t === "bridge"
                 ? "Bridge — drag bank to bank (5–28 m), or click a narrow river for an automatic crossing."
+              : isDrawnWall(t) ? "Drag to draw the wall. Choose a line, a box or a circle below."
               : linearStructure(t) ? "Drag a defensive line. Each section needs materials and builders. Leave room for a gate."
               : "Click the valley to raise a " + d.name + "  ·  Esc cancel",
         2.6,
@@ -2142,7 +2165,7 @@ export class Engine {
       const sections=type&&linearStructure(type)&&this.plotStart?joinedConstructionLine(this.game.state.buildings,type,this.plotStart,this.ghostPos).length:1;
       const materials=cost?Object.entries(cost).filter(([,amount])=>amount>0).map(([kind,amount])=>`${amount*sections} ${kind==='wood'?'logs':kind}`).join(' · '):'';
       const capacity=type==='pen'?penPlacementSummary(this.game,this.ghostPos,this.forcesPlacementDims('pen'))+' · ':'';
-      const summary=type?`${capacity}${sections>1?sections+' sections · ':''}${materials||'Labor only'}`:undefined;
+      const summary=this.drawnWall&&!this.drawnWall.issue?drawnWallText(this.drawnWall)+(this.drawnWall.note?` · ${this.drawnWall.note}`:''):type?`${capacity}${sections>1?sections+' sections · ':''}${materials||'Labor only'}`:undefined;
       this.hud({...this.game.snapshot(),muted:this.audio?.settings?.muted??this.game.muted,plotSummary:summary});
     } catch (err) {
       console.error(err);

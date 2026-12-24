@@ -860,3 +860,7 @@ span[data-mood=bad]{background-image:repeating-linear-gradient(135deg,rgba(0,0,0
 .hw .hw-neigh{flex-wrap:wrap;gap:2px 4px;padding:0 3px 2px}
 .hw .hw-neigh>button:first-child{flex:1 1 150px;min-width:0}
 .hw .hw-neigh .hw-neigh-peace{white-space:nowrap;padding-inline:4px;flex:1 0 auto}
+
+/* Drawing a wall: the shape and gate buttons need a second row, and the note must be readable whole. */
+.hw-bottom>.hw-place:has([data-wall-shape]){max-height:min(40dvh,220px)}
+.hw-bottom>.hw-place:has([data-wall-shape]) .hw-place-main>span{white-space:normal;overflow:visible}
