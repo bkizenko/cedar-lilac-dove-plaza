@@ -24,6 +24,7 @@ import {siteReachable} from './siteReach';
 import {fileReport} from '../realm/reports';
 import {beginProduction,productionIssue,PRODUCTION_RECIPES,productionSlots,occupiedProductionSlots,type ProductionRecipe} from '../production';
 import {breadCapacity} from '../foodCapacity';
+import {freshWaterNearby} from '../waterNearby';
 import {poweredWatermillSpot} from '../autoWatermill';
 import {FOOD_NOURISHMENT,foodInventory} from '../pantry';
 import {housingAdoptionIssue,knowsHousing} from '../housing';
@@ -84,7 +85,7 @@ export function townNeeds(g:Game,h:Building,local:Building[],policy?:StewardPoli
  const forecastTarget=annual*(foodFirst?1.4:.8);
  if(t.cultivated?.length&&sowingStillPays(g)&&(t.seeds??0)>=4&&expected<forecastTarget)
   want('farm',!count('farm')||short?118:foodFirst?100:72,'Grow food for this town',undefined,count('farm')+1);
- if(!count('well')&&!count('cistern')&&!count('greatCistern'))want('well',ceiling?119:84,'A local source of drinking water');
+ if(!count('well')&&!count('cistern')&&!count('greatCistern')&&!freshWaterNearby(g,h))want('well',ceiling?119:84,'A local source of drinking water');
  if(fishNew.length&&(!dockWorking||family==='wilds'&&fishNew.length>=4&&n>=12&&count('dock')<3))
   want('dock',family==='wilds'||family==='timber'||short?109:foodFirst?96:79,'Reach the fishing grounds',[...(g.world.dockSites??[]).filter(p=>nearby(p)&&fishNew.some(f=>distance(f,p)<=DOCK_R+7)),...fishNew],count('dock')+1);
  if(timberNew.length>=4&&(!timberWorking||family==='timber'&&n>=12&&count('lumber')<3))

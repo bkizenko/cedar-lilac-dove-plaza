@@ -27,14 +27,14 @@ type P={x:number;z:number};
 const dist=(a:P,b:P)=>Math.hypot(a.x-b.x,a.z-b.z);
 const own=(g:Game,team:number,type:Building['type'])=>g.state.buildings.filter(b=>b.team===team&&b.type===type&&b.hp>0);
 const people=(g:Game,b:Building)=>g.state.units.filter(u=>u.team===b.team&&u.hp>0&&!u.prisoner&&!u.boat&&dist(u,b)<R.livingMetres);
-export const hallName=(g:Game,b:Building)=>g.state.communities?.find(c=>c.hall===b.id)?.name??'Your town hall';
+export const hallName=(g:Game,b:Building)=>g.state.communities?.find(c=>c.hall===b.id)?.name??'your town hall';
 
 /** What stands in the way of a hall or outpost here, by name, with the way round it. */
 export function roomIssue(g:Game,team:number,type:'townhall'|'cornerstone',at:P,gap:number):string|null{
  const near=[...own(g,team,'townhall'),...own(g,team,'cornerstone')].map(b=>({b,d:dist(b,at)})).filter(r=>r.d<gap).sort((a,b)=>a.d-b.d);if(!near.length)return null;
  const post=near.find(r=>r.b.type==='cornerstone'),hall=near.find(r=>r.b.type==='townhall');
  if(type==='townhall'&&post&&!hall)return g.finished(post.b)?'Your outpost holds this ground. Select it and choose Make it a town':'Your outpost is being built here. Finish it, then make it a town';
- const r=hall??near[0],name=r.b.type==='townhall'?hallName(g,r.b):'Your outpost';return `${name} is too close: move ${Math.ceil(gap-r.d)} m further away`;
+ const r=hall??near[0],name=r.b.type==='townhall'?hallName(g,r.b):'your outpost';return `Needs room beyond ${name}: move ${Math.ceil(gap-r.d)} m further away`;
 }
 /** Try an answer with the outpost out of the way, and put it back. */
 function without<T>(b:Building,fn:()=>T):T{const hp=b.hp;b.hp=0;try{return fn();}finally{b.hp=hp;}}

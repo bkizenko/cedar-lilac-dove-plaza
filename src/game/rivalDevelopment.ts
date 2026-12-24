@@ -1,3 +1,4 @@
+import {freshWaterNearby} from './waterNearby';
 import {pursuedAmount} from './strategy/state';
 import {hearthLedger,territoryHall} from './settlements/hearthCap';
 import {preferredRivalHome,beginEraUpgrade,housingFundingIssue} from './housing';
@@ -310,7 +311,7 @@ export function developRivalDistricts(g:Game,team:number){
   const need=members.length;
   const wants:BldType[]=[];
   if(row.room<=Math.ceil(need*.12))wants.push(preferredRivalHome(g,team));
-  if(!has('well')&&need>=6&&(!subsistenceOnly||(t.survival?.waterLiters??Infinity)<g.popNow(team)*2))wants.push('well');
+  if(!has('well')&&need>=6&&!freshWaterNearby(g,hall,team)&&(!subsistenceOnly||(t.survival?.waterLiters??Infinity)<g.popNow(team)*2))wants.push('well');
   const annual=[0,1,2,3].reduce((n,p)=>n+foodDemandForResidents(g,members,team,p)*seasonSecondsOf(g.state),0);
   const yieldForecast=local.filter(b=>b.type==='farm').reduce((n,b)=>n+farmHarvestEstimate(g,b,1,1,1),0);
   if(t.cultivated?.length&&sowingStillPays(g)&&(t.seeds??0)>=4&&yieldForecast<annual*1.25&&(!subsistenceOnly||reserve>=120))wants.push('farm');

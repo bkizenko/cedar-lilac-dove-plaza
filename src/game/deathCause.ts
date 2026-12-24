@@ -25,7 +25,7 @@ export function deathCauseOf(u:Unit):DeathCause{
  return best;
 }
 const FIX:Record<Exclude<DeathCause,'other'>,string>={
- thirst:'water ran short: put people on water, dig a well or build a cistern',
+ thirst:'water ran short: put people on carrying water; far from a river, dig a well',
  cold:'cold got them: light a hearth with wood in store, make clothes, build huts',
  hunger:'they went hungry: raw grain, fish and meat do not count as meals until cooked or milled, so build a hearth (and oven or grinding stone)',
  illness:'illness: crowding, foul water or too many animals; build housing and keep water clean'};

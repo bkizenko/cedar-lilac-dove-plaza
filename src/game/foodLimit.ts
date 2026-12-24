@@ -2,6 +2,7 @@
 // with 227 raw grain in store and 0 litres of water: grain is cooked into porridge with water, so the fix was water, not foraging.
 // Read-only diagnosis of a village holding raw fish/grain/meat it cannot yet eat: no hearth, no water for grain, no fuel, too few cooking
 // slots for the backlog, or simply a backlog being worked. Optional state: none.
+import {freshWaterNearby} from './waterNearby';
 import type {Game} from './sim';
 import {foodInventory} from './pantry';
 import {PRODUCTION_RECIPES} from './production';
@@ -34,7 +35,7 @@ export function foodLimit(g:Game,team=0):FoodLimit{
  }
  if(grain>=Math.max(24,fish)&&!mills&&!hearths&&ovens)return {kind:'backlog',raw,text:'Grind grain for the oven or build a hearth for porridge.'};
  if(!hearths&&!ovens)return {kind:'hearth',raw,text:`${rawText} and nobody can eat it: build a hearth to cook fish and meat and boil grain.`};
- if(lots.grain>=porridge.grain&&litres<porridge.water&&lots.grain>=fish)return {kind:'water',raw,text:`Water is the limit, not food: ${raw} raw grain and fish is waiting but grain is boiled with water and only ${Math.floor(litres)} L is in store. Send people to carry water (or dig a well); more foraging will not help.`};
+ if(lots.grain>=porridge.grain&&litres<porridge.water&&lots.grain>=fish)return {kind:'water',raw,text:`Water is the limit, not food: ${raw} raw grain and fish is waiting but grain is boiled with water and only ${Math.floor(litres)} L is in store. Send people to carry water${freshWaterNearby(g,g.campOf(team),team)?'':' or dig a well'}; more foraging will not help.`};
  if(!productionFuelAvailable(g,team,'cookPorridge',1))return {kind:'fuel',raw,text:`Fuel is the limit: ${raw} raw food is waiting but there is no firewood to cook it. Put people on logs.`};
  if(raw/Math.max(1,hearths+ovens)>AUTO_HEARTH_RULES.backlogPerHearth)return {kind:'cooking',raw,text:`Raw food is piling up and cooking is the limit: ${raw} raw food is waiting and ${hearths===1?'one hearth cooks':`${hearths} hearths cook`} a batch at a time. Assign cooks at a hearth (select people and press Food, they cook while raw food waits) and build another hearth if every one already has a cook.`};
  return {kind:'backlog',raw,text:`${rawText}. Keep the hearth supplied with water and logs.`};

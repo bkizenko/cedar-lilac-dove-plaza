@@ -13,7 +13,7 @@ const run=(g,s,until=()=>false)=>{for(let i=0;i<s*10&&!until();i++){g.state.paus
 
 for(const team of [0,1])test(`outpost-town ${team?'rival':'player'}: the outpost is named as the thing in the way, becomes a hall for the difference, and keeps its people`,()=>{
  const g=plain(),hall=put(g,'townhall',0,0,team),other=team?put(g,'townhall',-300,-300,0):null;if(other)folk(g,2,-290,-290,0,other);folk(g,8,8,8,team,hall);
- const post=put(g,'cornerstone',120,0,team),locals=folk(g,4,126,6,team);if(team===0){g.state.settlements.capital=hall.id;assert.match(g.placementIssue('townhall',140,0,0),/outpost holds this ground.*Make it a town/);assert.match(g.placementIssue('townhall',60,0,0),/too close: move \d+ m further/);}
+ const post=put(g,'cornerstone',120,0,team),locals=folk(g,4,126,6,team);if(team===0){g.state.settlements.capital=hall.id;assert.match(g.placementIssue('townhall',140,0,0),/outpost holds this ground.*Make it a town/);assert.match(g.placementIssue('townhall',60,0,0),/room beyond .*: move \d+ m further/);}
  const wood=g.tribe(team).wood,plan=townPlan(g,post);assert.equal(plan.issue,null);assert.equal(raiseOutpost(g,post.id,team).accepted,true);
  const town=g.state.buildings.at(-1);assert.equal(town.type,'townhall');assert.ok(!g.state.buildings.includes(post));assert.equal(wood-g.tribe(team).wood,plan.pay.wood??0);assert.ok(locals.every(u=>u.homeHall===town.id));
  if(team===0)assert.equal(g.state.settlements.halls.find(h=>h.hall===town.id)?.charter,'town');

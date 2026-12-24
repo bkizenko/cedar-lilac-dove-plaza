@@ -56,6 +56,8 @@ import {buildingCost} from './construction';
 import {penPlacementSummary} from './penPasture';
 import {dragPlot,plotDragIntent,scalablePlot,maximumPlotAxisMultiple,fieldSeedIssue,type PlotSize} from './plots';
 import {bridgeHeight,type BridgeSpan} from './transport';
+import {millSnap} from './autoWatermill';
+import {millWorkRate,MILL_RULES} from './millPower';
 import {bridgeQuote,planTeamBridge,settleDrawnBridge} from './bridgeSpans';
 import {footingSkip,setFootingSkip} from './forces/foundations';
 import { soilQuality } from "./ecology";
@@ -1388,9 +1390,11 @@ export class Engine {
       const snap=this.gateFacingExplicit?snapGate(this.game.state.buildings,{x,z},this.gateFacing):suggestGateSnap(this.game.state.buildings,{x,z},this.gateFacing);
       if(snap){x=snap.x;z=snap.z;this.gateFacing=snap.facing;}
     }
+    if(type==='watermill'){const bank=millSnap(this.game,x,z);if(bank){x=bank.x;z=bank.z;}} // the pointer may hang over the stream; the mill takes the nearest bank that works
     const geometryIssue = this.game.playerPlacementIssue(type, x, z, 0,this.plotSize,this.bridgeSpan,this.placementTurn(),this.placementTier());
     const issue = geometryIssue ?? (type==='farm'?fieldSeedIssue(this.game.tribe(0).seeds||0,buildingCost(type,this.game,0,this.plotSize).seeds||0):null);
     this.game.state.placeIssue = issue;
+    if((type==='watermill'||type==='windmill')&&!issue){const rate=millWorkRate(this.game,{type,x,z});this.game.banner(`Grinds ${rate.toFixed(1)}× a hand stone here${type==='watermill'&&rate<MILL_RULES.maxRate?' · faster where the river falls steeper':''}`,2);}
     // Graded slope: say what the ground costs (tier word, goods, labour, foundation) once per change, like the field/pen cost line.
     if(this.game.state.slopeModel==='graded'&&type!=='bridge'&&!this.plotStart&&(!issue||(!!this.game.state.terrainModel&&/^(Too steep|Bare rock|Stone|Drystone|Terrace|Needs terraces)/.test(issue)))){
       // Terrain model v2 also names level sites that carry a nuance (Natural shelf, Sun slope...), points at a nearby shelf when the ground is refused, and says what a terrace field still needs.
