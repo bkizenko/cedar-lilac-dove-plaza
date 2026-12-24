@@ -12,6 +12,7 @@ import type {FirstBuild} from '../firstHourGoals';
 import {useEffect,useLayoutEffect,useMemo,useRef,useState,type ReactNode} from 'react';
 import {SkillStrip} from './skillsCard';
 import {PeaceActions,ConquestActions,type WarCommand} from './warActions';
+import {nerveOf} from '../../game/battle';
 import {Minimize2,Landmark,Anchor,Flag,X,Pause,Play,Sun,Moon,Menu as MenuIcon,Hammer,Repeat,BookOpen,Crown,Home,Users,Heart,Swords,Package,Droplets,Snowflake,ClipboardList,Compass,Hand,Sword,Skull,Flame,Shield,Check,Info,Wheat,Axe,Pickaxe,Recycle,ChevronLeft,ChevronRight,Map as MapIcon,Bell,TriangleAlert,Footprints,Clock,Wrench,LayoutGrid,UserRound,Eye} from 'lucide-react';
 import type {Engine} from '@/game/engine';
 import {MusicChip} from './MusicControls';
@@ -221,6 +222,13 @@ function MatchupChip({engine,hud}:{engine:Engine;hud:HudSnapshot}){
  const tone=m.multiplier>1.02?'t-good':m.multiplier<.98?'t-bad':'';
  return <GameTooltip title={`Against visible foe ×${m.multiplier.toFixed(2)}`} description={m.reasons.length?m.reasons.join(' · '):'No edge either way'}><span className={cx('hw-chip',tone)} tabIndex={0} aria-label={`Matchup ×${m.multiplier.toFixed(2)}. ${m.reasons.join('. ')}`}><Swords size={18}/>×{m.multiplier.toFixed(2)}</span></GameTooltip>;
 }
+/** How the selected fighters feel: steady, shaken, about to break, or already running. */
+function NerveChip({engine}:{engine:Engine}){
+ const us=engine.game.selectedUnits().filter(playerCombatant);if(!us.length||!us.some(u=>u.nerve!==undefined||u.rout||u.withdraw))return null;
+ const running=us.filter(u=>u.rout).length,mean=us.reduce((n,u)=>n+(u.rout?0:nerveOf(u)),0)/us.length;
+ const word=running===us.length?'Running':us.every(u=>u.withdraw)?'Falling back':mean>.65?'Steady':mean>.3?'Shaken':'About to break';
+ return <GameTooltip title={word} description={`Losses, blows from behind, a dead leader and being outnumbered break a group. Rest and a commander bring them back.${running?` ${running} running.`:''}`}><span className={cx('hw-chip',word==='Steady'?'t-good':word==='Shaken'||word==='Falling back'?'':'t-bad')} tabIndex={0}><Heart size={18}/>{word}</span></GameTooltip>;
+}
 /** One chip per player formation: size, how tightly it holds together (cohesion) and nerve (morale), in words first, numbers in the tip. */
 export function GroupChips({groups}:{groups:{id:number;kind:string;members:number;cohesion:number;morale:number;casualties:number;commander:boolean}[]}){
  if(!groups.length)return null;
@@ -249,6 +257,8 @@ function MilitaryPanel({hud,engine}:{hud:HudSnapshot;engine:Engine}){
  return <div className="hw-mil">
   <div className="hw-row">
    {engine.game.selectedUnits().some(playerCombatant)&&<button type="button" className={cx("hw-btn-wide",engine.attackMoveArmed&&"is-on")} aria-pressed={engine.attackMoveArmed} title="Click a destination; fighters engage enemies on the way. Esc cancels." onClick={()=>engine.toggleAttackMove()}><Swords size={26}/>{engine.attackMoveArmed?"Choose destination":"Attack-Move"}</button>}
+   {engine.game.selectedUnits().some(playerCombatant)&&<button type="button" className="hw-btn-wide" title="Break off the fight and go home together" onClick={()=>engine.fallBack()}><Flag size={26}/>Fall back</button>}
+   <NerveChip engine={engine}/>
    <MatchupChip engine={engine} hud={hud}/>
    <IconBtn label={hud.raidName?`Raid ${hud.raidName}`:'Raid a camp'} tip="Move or stop to withdraw" onClick={()=>engine.raidRival()}><Swords size={26}/></IconBtn>
    <IconBtn label="Halt" onClick={()=>engine.halt()}><Hand size={26}/></IconBtn>

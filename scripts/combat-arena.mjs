@@ -53,7 +53,7 @@ export function fight({left,right,leftCount,rightCount,seed=1,age=4,gap=26,limit
 }
 export function matchup(left,right,{trials=4,budget=520,age}={}){
  const years=age??Math.max(UNITS[left].age,UNITS[right].age,1),rows=[];
- for(let s=1;s<=trials;s++)rows.push(fight({left,right,leftCount:countFor(left,budget),rightCount:countFor(right,budget),seed:s,age:years}));
+ for(let s=1;s<=trials;s++)rows.push(fight({left,right,gap:Math.max(26,UNITS[left].range+8,UNITS[right].range+8),leftCount:countFor(left,budget),rightCount:countFor(right,budget),seed:s,age:years}));
  const avg=f=>rows.reduce((n,r)=>n+f(r),0)/rows.length;
  return{left,right,counts:[countFor(left,budget),countFor(right,budget)],win:avg(r=>r.win),lostA:avg(r=>r.lostA),lostB:avg(r=>r.lostB),seconds:avg(r=>r.seconds),engaged:avg(r=>r.engaged)};
 }

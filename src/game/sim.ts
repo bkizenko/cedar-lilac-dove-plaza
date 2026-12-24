@@ -279,6 +279,7 @@ import {tickIdleRescue} from "./idleRescue";
 import {tickCouncil} from './councilControl';
 import {planAutoGrowth} from "./autoGrowth";
 import {battleAI,tickBattle,noteBlow,noteSwing,cannonSplash,bestTarget,shouldLookAgain,tooFarToChase,openPlace,answerFromPost,withdrawFighters,fighter,isRouted,battlePace,BATTLE_RULES} from './battle';
+import {toolBlow,toolReach,wearToolArm} from "./toolWeapons";
 import {tickAutoDefence} from "./autoDefence";
 import {tickAutoClothing} from "./autoClothing";
 import {tickAutoWool} from "./autoWool";
@@ -2359,8 +2360,11 @@ export class Game {
       }
       return;
     }
+    // People who have broken do not hear orders until they rally.
+    if(units.every(u=>isRouted(u))){this.banner('They have broken and will not listen until they rally',4);return;}
     const slots = this.slotOffsets(units, x, z);
     units.forEach((u, i) => {
+      if(isRouted(u))return;
       const priorOwner=commandOwnerBefore(this,u);
       delete u.standingGuard;releaseGuardDuty(this,u.id);
       this.interruptMission(u);
@@ -2386,7 +2390,7 @@ export class Game {
   /** A direct player attack is not the separate Raid/Pillage campaign command. */
   issuePlayerAttack(target:Unit|Building){
     if(target.team===0||target.hp<=0||!this.visibleAt(target.x,target.z))return false;
-    const units=this.selectedUnits().filter(u=>!u.prisoner&&!u.shelterId&&u.boat?.phase!=='aboard'&&!isDependent(this,u));
+    const units=this.selectedUnits().filter(u=>!u.prisoner&&!u.shelterId&&u.boat?.phase!=='aboard'&&!isDependent(this,u)&&!isRouted(u));
     if(!units.length)return false;
     if(target.kind==='unit'){target.contactSurrender=undefined;if(target.repatriating)target.repatriating=undefined;}
     const slots=this.slotOffsets(units,target.x,target.z),ranks={melee:0,ranged:0};
@@ -5694,13 +5698,15 @@ export class Game {
     if(attacker.kind==='unit'&&!(target.kind==='building'?missionMayTargetBuilding(this,attacker,target):missionMayTargetCivilian(this,attacker,target)))return;
     const skill=attacker.kind==="unit"?combatPractice(attacker):1;
     const dmg = ("dmg" in attacker ? attacker.dmg * predisposition(attacker).fighting * predisposition(attacker).strength * skill : 8) * this.dmgMul(attacker.team,attacker.x,attacker.z);
+    // Without a weapon, the tool in the hand decides the blow, and pays for it.
+    const tool=attacker.kind==='unit'&&attacker.type==='worker'?toolBlow(this,attacker):1;if(tool!==1)wearToolArm(this,attacker as Unit,wearFarmTool);
     if(attacker.kind==="unit")attacker.combatXP=Math.min(150,(attacker.combatXP||0)+.2);
     const matchup=combatMatchup(this,attacker,target);noteMatchup(this,matchup);
     // A cannon ball does not stop at one man.
     if(attacker.kind==='unit'&&target.kind==='unit')for(const by of cannonSplash(this,attacker,target))
       this.applyCombatDamage(attacker.team,by,dmg*matchup.multiplier*BATTLE_RULES.splashShare,attacker.id,attacker.conflictIntent);
     const torch=attacker.kind==='unit'&&target.kind==='building'&&this.state.raidWar===1?raidWarStrike(this,attacker,target):1; // RAIDWAR: a torch lights what it strikes; the blow only chips
-    this.applyCombatDamage(attacker.team,target,dmg*matchup.multiplier*torch,attacker.id,attacker.kind==='unit'?attacker.conflictIntent:undefined);
+    this.applyCombatDamage(attacker.team,target,dmg*tool*matchup.multiplier*torch,attacker.id,attacker.kind==='unit'?attacker.conflictIntent:undefined);
   }
 
   applyCombatDamage(attackerTeam:number,target:Unit|Building,dmg:number,sourceId?:number,sourceIntent?:import('./conflictIntent').ConflictIntent) {
@@ -5711,6 +5717,7 @@ export class Game {
     if(source&&target.kind==='unit'&&!missionMayTargetCivilian(this,source,target))return;
     if(target.team===0&&attackerTeam!==0)dmg*=difficulty(this).damage;
     if(this.state.wonders?.length)dmg*=wonderDefenceFactor(this.state,target.team,target.x,target.z);
+    if(target.kind==='unit'&&source&&this.state.combatDoctrine?.counters)dmg*=BATTLE_RULES.fightPace;
     if(target.kind==='unit')dmg=armorCombatDamage(this,target,dmg);
     if(target.kind==='unit'&&target.team!==3){dmg/=combatDefence(target);}
     if(target.kind==='unit'&&attackerTeam===0&&isRivalTeam(target.team)&&source?.contactAttackTargetId!==target.id&&dmg>=target.hp&&acceptPrisonerSurrender(this,target,attackerTeam).accepted)return;
@@ -5898,7 +5905,7 @@ export class Game {
     }
     if (u.order === "attackmove") {
       const t =
-        this.acquireTarget(u, PLAYER_TACTICS.acquireMeters,tactic?.ignoredTarget) ||
+        this.acquireTarget(u, Math.max(PLAYER_TACTICS.acquireMeters,u.range+1),tactic?.ignoredTarget) ||
         (u.target && u.target.hp > 0 && (u.team !== 0 || this.visibleAt(u.target.x, u.target.z))
           ? u.target
           : null);
@@ -5968,7 +5975,7 @@ export class Game {
       // A friend stands in the straight way: step round to a free side of the foe.
       const side=t.kind==='unit'&&!(tactic?.mode==='focus')?openPlace(this,u,t):null;
       if(side){u.tx=side.x;u.tz=side.z;}
-      const reach = u.range + (t.kind === "building" ? 0.5 : t.r + 0.35);
+      const reach = u.range + toolReach(u) + (t.kind === "building" ? 0.5 : t.r + 0.35);
       if(d>reach||tactic&&Math.hypot(u.tx-u.x,u.tz-u.z)>PLAYER_TACTICS.slotTolerance){
         this.steer(u,dt);if(!tactic)return;d=this.attackDistance(u,t);
       }

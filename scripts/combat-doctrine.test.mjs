@@ -12,7 +12,7 @@ const rep=(t,n)=>Array(n).fill(t);
 
 test('soft counters are bounded, readable and symmetric-free: no matchup is decisive', () => {
  const spear=counterMatchup(facts('spear'),facts('mounted'));
- assert.ok(spear.multiplier>1&&spear.multiplier<=COUNTER_RULES.ceiling);assert.match(spear.reasons[0],/Spears against cavalry ×1\.25/);
+ assert.ok(spear.multiplier>1&&spear.multiplier<=COUNTER_RULES.ceiling);assert.match(spear.reasons[0],/Spears against cavalry ×1\.70/);
  const charge=counterMatchup(facts('mounted'),facts('spear',{formation:'line',cohesion:1}));assert.ok(charge.multiplier<1,'formed spears blunt a charge');
  assert.equal(counterMatchup(facts('mounted'),facts('spear')).multiplier,1,'a ragged crowd of spears does not blunt anything');
  const arrow=(armoured)=>counterMatchup(facts('archer',{ranged:true}),facts('blade',{armoured})).multiplier;assert.ok(arrow(false)>1&&arrow(true)<1);

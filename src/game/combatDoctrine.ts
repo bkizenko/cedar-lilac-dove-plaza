@@ -4,6 +4,7 @@ import {UNITS} from './constants';
 import {wornArmor} from './armor';
 import {isRouted} from './battleState';
 import {strikeFacts} from './strike';
+import {toolBite} from './toolWeapons';
 import {combinedMatchup,roleOfType,SHIELD_BEARERS,type CombatFacts,type Matchup} from './combatCounters';
 import {commanderMatchup} from './commanders';
 import {FORMATION_PROFILES,FORMATION_RULES,formationSlots,rotateSlot,validFormationKind,type FormationKind,type Slot} from './formations';
@@ -115,7 +116,7 @@ export function formationPace(g:Game,u:Unit){
 }
 export function factsFor(g:Game,u:Unit,ranged:boolean):CombatFacts{
  const gr=formationOf(g,u),a=wornArmor(g,u);
- return {role:unitCombatRole(u),speed:u.speed,armoured:!!a&&a.condition>0,ranged,formation:gr?.kind,cohesion:gr?.cohesion??0,morale:u.nerve??gr?.morale??1,advancing:u.order==='attackmove'||u.order==='attack',shield:SHIELD_BEARERS.has(u.type),longReach:u.range>=3.4&&u.range<8,routed:isRouted(u)};
+ return {role:unitCombatRole(u),speed:u.speed,armoured:!!a&&a.condition>0,ranged,formation:gr?.kind,cohesion:gr?.cohesion??0,morale:u.nerve??gr?.morale??1,advancing:u.order==='attackmove'||u.order==='attack',shield:SHIELD_BEARERS.has(u.type),longReach:u.range>=3.4&&u.range<8,routed:isRouted(u),bite:toolBite(u)};
 }
 /** One call per hit. Returns 1 with no reasons when the doctrine switch is off or either side is not a person. */
 export function combatMatchup(g:Game,attacker:Unit|{kind:string},target:Unit|{kind:string}):Matchup{

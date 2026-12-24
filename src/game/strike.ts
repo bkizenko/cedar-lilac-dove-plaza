@@ -6,9 +6,10 @@ import {isLeaving} from './battleState';
 /** How groups fight, for every people alike: whom to strike, where to stand, when nerve fails, how to get away,
  * and when a band's own leader judges the fight worth having. Everything is read from what stands in sight. */
 export const BATTLE_RULES={
+ /** Blows between people land this hard, so a fight lasts long enough to see, answer and leave. */fightPace:.6,
  reviewSeconds:.5,/** how far a fighter feels the fight around them */senseMeters:22,hotSeconds:12,
  /** Nerve lost for the share of nearby friends just struck down, and won back for the enemy's. */
- friendFell:2.1,foeFell:1.35,leaderFell:.3,sideHit:.02,rearHit:.05,chargeHit:.1,
+ friendFell:2.9,foeFell:1.5,leaderFell:.3,sideHit:.02,rearHit:.05,chargeHit:.1,
  /** Per second. */
  outnumbered:.055,outnumberedAt:1.4,outnumberedLimit:.12,strong:.02,panic:.14,wounded:.03,calm:.05,
  homeGround:.6,levy:1.2,leader:.45,veteranStep:.09,
@@ -58,9 +59,12 @@ export function strikeFacts(g:Game,a:Unit,t:Unit):StrikeFacts{
  return {side:strikeSide(t,a),height:a.y-t.y,distance,packed,around,charge:cavalry&&moment(a).run>=R.chargeRun};
 }
 export const hot=new WeakMap<Game,number>();
+/** Who fell since nerve was last weighed; those near feel it. */
+export const fallen=new WeakMap<Game,Unit[]>();
+export function noteFallen(g:Game,u:Unit){const l=fallen.get(g);if(l)l.push(u);else fallen.set(g,[u]);hot.set(g,g.state.time);}
 /** A blow landed: remember it for nerve and answer, and let the body show it. */
 export function noteBlow(g:Game,attacker:Unit|Building|undefined,target:Unit,dead:boolean){
- hot.set(g,g.state.time);const m=moment(target);m.hurtAt=g.state.time;
+ hot.set(g,g.state.time);if(dead)noteFallen(g,target);const m=moment(target);m.hurtAt=g.state.time;
  if(attacker?.kind!=='unit'){return;}
  m.hurtBy=attacker.id;const a=attacker as Unit,side=strikeSide(target,a),charge=roleOfType(a.type)==='mounted'&&moment(a).run>=R.chargeRun;
  if(side==='side')m.sideHits++;else if(side==='rear')m.rearHits++;if(charge)m.chargeHits++;

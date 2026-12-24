@@ -8,19 +8,19 @@ export const roleOfType=(type:string):CombatRole=>ROLE_OF[type]||'civilian';
 /** Fighters who carry a shield as part of their kit. */
 export const SHIELD_BEARERS:ReadonlySet<string>=new Set(['swordsman','hoplite','warden']);
 export type CombatFacts={role:CombatRole;speed:number;armoured:boolean;/** attacks from range this hit */ranged:boolean;formation?:FormationKind;cohesion:number;morale:number;advancing:boolean;
- /** Carries a shield. */shield?:boolean;/** Weapon outreaches a horse and rider. */longReach?:boolean;/** Broken and running: no guard, no shield, no ranks. */routed?:boolean};
+ /** Carries a shield. */shield?:boolean;/** Weapon outreaches a horse and rider. */longReach?:boolean;/** Share of a shield's cover the weapon ignores: picks and axes. */bite?:number;/** Broken and running: no guard, no shield, no ranks. */routed?:boolean};
 /** What the ground and the moment add to one blow; every field is optional and absent means nothing special. */
 export type StrikeFacts={side?:'front'|'side'|'rear';/** metres the attacker stands above the target */height?:number;/** enemies already in reach of the target */around?:number;/** the attacker arrived at a run */charge?:boolean;/** friends of the target packed within arm's length */packed?:number;/** metres between the two */distance?:number};
 export const COUNTER_RULES={
  /** Per-hit total stays inside this band however many terms stack. */
  floor:.3,ceiling:3,
- spearVsMounted:1.75,pikeVsMounted:2.1,formedSpearsBreakCharge:.55,
+ spearVsMounted:1.7,pikeVsMounted:2,formedSpearsBreakCharge:.65,mountedVsFoot:1.4,
  mountedVsRanged:1.9,mountedVsCivilian:1.5,charge:1.7,
- bladeVsSpear:1.25,footVsShooters:1.5,lightPointVsShield:.75,
- rangedVsUnarmoured:1.4,rangedVsMounted:1.1,rangedVsArmoured:.75,rangedVsShield:.55,closeShooting:.6,
+ bladeVsSpear:1.5,footVsShooters:1.4,lightPointVsShield:.65,pikeOutreach:1.15,
+ rangedVsUnarmoured:1.9,rangedVsMounted:1.1,rangedVsArmoured:.75,rangedVsShield:.6,closeShooting:.8,
  skirmisherVsSlowHeavy:1.25,slowHeavySpeedRatio:.9,
- shotVsShield:1.35,shotVsPacked:1.35,shotVsLoose:.8,
- cannonVsPacked:1.8,cannonVsLoose:.6,cannonClose:.4,cannonCloseMeters:6,packedAt:3,looseAt:0,
+ shotVsShield:1.6,shotVsPacked:1.5,shotVsLoose:.8,
+ cannonVsPacked:1.8,cannonVsLoose:.6,cannonClose:.4,cannonCloseMeters:6,packedAt:2,looseAt:0,
  sideBlow:1.25,rearBlow:1.6,heightPerMeter:.06,heightLimit:.25,aroundFrom:3,aroundEach:.12,aroundLimit:1.36,
  /** Morale and cohesion band. */
  moraleLow:.8,moraleHigh:1.05,
@@ -55,11 +55,13 @@ export function counterMatchup(a:CombatFacts,d:CombatFacts,s:StrikeFacts={}):Mat
   if(a.role==='spear'&&d.role==='mounted')add(a.longReach?R.pikeVsMounted:R.spearVsMounted,'Spears against cavalry');
   if(a.role==='mounted'&&d.role==='spear'&&d.formation&&d.cohesion>=.5&&front)add(eased(R.formedSpearsBreakCharge,d.cohesion),'Formed spears break the charge');
   else if(a.role==='mounted'&&s.charge)add(R.charge,'Charge at a run');
+  if(a.role==='mounted'&&(d.role==='blade'||d.role==='warden'))add(R.mountedVsFoot,'Riders strike down at men on foot');
   if(a.role==='mounted'&&shooter(d))add(R.mountedVsRanged,'Riders run down shooters');
   if(a.role==='mounted'&&d.role==='civilian')add(R.mountedVsCivilian,'Riders among townsfolk');
   if((a.role==='blade'||a.role==='warden')&&d.role==='spear')add(R.bladeVsSpear,'Swords get inside the spears');
-  if((a.role==='blade'||a.role==='warden'||a.role==='spear')&&shooter(d))add(R.footVsShooters,'Shooters caught hand to hand');
-  if((a.role==='civilian'||a.role==='spear'&&!a.shield&&!a.longReach)&&d.shield&&front)add(R.lightPointVsShield,'Shields turn light weapons');
+  if((a.role==='blade'||a.role==='warden')&&shooter(d))add(R.footVsShooters,'Shooters caught hand to hand');
+  if(a.longReach&&a.role==='spear'&&!d.longReach&&!shooter(d)&&d.role!=='mounted'&&front&&(s.side==='front'||s.side===undefined))add(R.pikeOutreach,'Pikes strike first');
+  if((a.role==='civilian'||a.role==='spear'&&!a.shield&&!a.longReach)&&d.shield&&front)add(R.lightPointVsShield+(1-R.lightPointVsShield)*(a.bite??0),'Shields turn light weapons');
  }
  if(a.role==='skirmisher'&&heavy(d)&&d.speed<=a.speed*R.slowHeavySpeedRatio)add(R.skirmisherVsSlowHeavy,'Skirmisher outpaces a slow heavy foe');
  if(s.side==='side')add(R.sideBlow,'Hit from the side');

@@ -10,6 +10,7 @@
  * Nothing here scripts a performance: no unit animates a job it is not doing. */
 import {CLIPS,clipForActivity,phaseFor,samplePose,blendPoses,gaitBlend,gaitStride,visualGaitMetres,plantLegs,advanceGait,unitVariation,gaitFor,sampleDeath,deathClipFor,DEATH_SECONDS,stancePose,type Activity,type ClipId,type DeathClipId,type Pose,type Variation} from './animationClips';
 import {TOOL_FOR_CLIP,type ItemId} from './characterRig';
+import {toolSwing} from '../game/toolWeapons';
 import type {CarryStyleId} from './carryStyles';
 
 /** The Unit fields read (all optional so tests and the archive can build partial units). */
@@ -49,7 +50,10 @@ export function queueWorkImpact(kind:'axe'|'pick',x:number,z:number,id:number){i
 /** F8: the forces scene queues its creak, collapse and gale cues here; the audio layer drains them with the tool strikes. */
 export function queueSceneSfx(kind:'creak'|'thunder'|'clash',x:number,z:number,id:number){if(impacts.length<48)impacts.push({kind,x,z,id});}
 export function drainWorkImpacts():WorkImpact[]{return impacts.length?impacts.splice(0,impacts.length):[];}
-export type AnimState={x:number;z:number;/** smoothed real speed in m/s */actual?:number;dist:number;/** walk cycles accumulated at the speed-blended stride (continuous phase through walk->run) */gait:number;/** smoothed 0..1 walk->run blend */run:number;work:number;time:number;variation:Variation;clip:ClipId;seen:number;/** previous work-clip phase, to detect the tool striking */lastPhase?:number};
+export type AnimState={x:number;z:number;/** smoothed real speed in m/s */actual?:number;dist:number;/** walk cycles accumulated at the speed-blended stride (continuous phase through walk->run) */gait:number;/** smoothed 0..1 walk->run blend */run:number;work:number;time:number;variation:Variation;clip:ClipId;seen:number;/** previous work-clip phase, to detect the tool striking */lastPhase?:number;/** health last seen, and when a blow last landed */hp?:number;hitAt?:number};
+/** A blow rocks the body back for a moment, then it settles. */
+export const FLINCH={seconds:.4,strength:.85,smallestLoss:1} as const;
+export const flinchWeight=(age:number)=>age<0||age>=FLINCH.seconds?0:Math.min(1,age*12)*(1-age/FLINCH.seconds)*FLINCH.strength;
 export const newAnimState=(u:UnitLike,time:number):AnimState=>({x:u.x,z:u.z,dist:0,gait:0,run:0,work:0,time,variation:unitVariation(u.id),clip:'idle',seen:time});
 export type AnimFrame={clip:ClipId;phase:number;pose:Pose;load:number;reason:string;itemR?:ItemId;itemL?:ItemId};
 /** Advance one unit's animation from real state. `moved` clamps teleports (a unit placed elsewhere does not slide its feet). */
@@ -58,6 +62,8 @@ export function stepAnimator(st:AnimState,u:UnitLike,ctx:AnimContext):AnimFrame{
  // A unit pushing against a wall or a crowd has velocity but goes nowhere: judge walking by metres actually covered, so it does not freeze mid-stride.
  if(dt>1e-3){const inst=moved/dt;st.actual=(st.actual??inst)+(inst-(st.actual??inst))*Math.min(1,dt*4);}
  if(act.moving&&st.actual!==undefined&&st.actual<.12&&act.order!=='attack'&&act.order!=='attackmove'&&!act.rowing&&!act.hauling)act.moving=false;
+ // Someone fighting with a work tool swings that tool.
+ const swing=u.type==='worker'&&(act.order==='attack'||act.order==='attackmove')?toolSwing(u):null;if(swing)act.weapon=swing.weapon;
  const sel=clipForActivity(act),clip=CLIPS[sel.clip];
  const vmoved=visualGaitMetres(moved,dt,ctx.timeScale??1,sel.clip==='walk'?gaitStride(st.run):clip.strideMetres??1.6);
  st.dist+=vmoved;st.x=u.x;st.z=u.z;st.time=ctx.time;st.seen=ctx.time;
@@ -80,7 +86,9 @@ export function stepAnimator(st:AnimState,u:UnitLike,ctx:AnimContext):AnimFrame{
  }
  if(sel.clip==='chop'||sel.clip==='quarry'){const was=st.lastPhase;st.lastPhase=phase;if(was!==undefined&&dt>0&&crossedImpact(was,phase))queueWorkImpact(sel.clip==='chop'?'axe':'pick',u.x,u.z,u.id);}else st.lastPhase=undefined;
  pose=plantLegs(stancePose(pose,sel.clip,WEAPON[u.type]),sel.clip,st.actual??0);
- return {clip:sel.clip,phase,pose,load:sel.load,reason:sel.reason,itemR:TOOL_FOR_CLIP[sel.clip]};
+ if(st.hp!==undefined&&u.hp>0&&st.hp-u.hp>=FLINCH.smallestLoss)st.hitAt=ctx.time;st.hp=u.hp;
+ const rock=st.hitAt===undefined?0:flinchWeight(ctx.time-st.hitAt);if(rock>0)pose=blendPoses(pose,sampleDeath('fallBack',.15),rock);
+ return {clip:sel.clip,phase,pose,load:sel.load,reason:sel.reason,itemR:swing?.item??TOOL_FOR_CLIP[sel.clip]};
 }
 export {gaitFor};
 
