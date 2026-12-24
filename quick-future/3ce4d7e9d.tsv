@@ -1,0 +1,90 @@
+typecheck	ok
+future-works.test.mjs	ok	# pass 7
+future-play.test.mjs	FAILED
+future-play.test.mjs	not ok 2 - a rival at the Electric Age: from ore to a running reactor, and the next age comes by itself
+future-play.test.mjs	  ---
+future-play.test.mjs	  duration_ms: 30508.211789
+future-play.test.mjs	  type: 'test'
+future-play.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/future-play.test.mjs:19:25'
+future-play.test.mjs	  failureType: 'testCodeFailure'
+future-play.test.mjs	  error: "Cannot read properties of undefined (reading 'cores')"
+future-play.test.mjs	  code: 'ERR_TEST_FAILURE'
+future-play.test.mjs	  name: 'TypeError'
+future-play.test.mjs	  stack: |-
+future-play.test.mjs	    now (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/future-play.test.mjs:29:131)
+future-play.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/future-play.test.mjs:29:151)
+future-play.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+future-play.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+future-play.test.mjs	    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+future-play.test.mjs	--
+future-play.test.mjs	not ok 3 - the player on Auto at the Electric Age: from ore to a running reactor, and the next age comes by itself
+future-play.test.mjs	  ---
+future-play.test.mjs	  duration_ms: 21361.776042
+future-play.test.mjs	  type: 'test'
+future-play.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/future-play.test.mjs:19:25'
+future-play.test.mjs	  failureType: 'testCodeFailure'
+future-play.test.mjs	  error: "Cannot read properties of undefined (reading 'cores')"
+future-play.test.mjs	  code: 'ERR_TEST_FAILURE'
+future-play.test.mjs	  name: 'TypeError'
+future-play.test.mjs	  stack: |-
+future-play.test.mjs	    now (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/future-play.test.mjs:29:131)
+future-play.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/future-play.test.mjs:29:151)
+future-play.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+future-play.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+future-play.test.mjs	    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+ages-late-wonders.test.mjs	ok	# pass 1
+late2-wonder.test.mjs	ok	# pass 3
+future-ladder.test.mjs	ok	# pass 6
+eras-writing.test.mjs	ok	# pass 14
+battle-sandbox.test.mjs	FAILED
+battle-sandbox.test.mjs	not ok 1 - the flat arena offers every headless weapon and both sides can form independently
+battle-sandbox.test.mjs	  ---
+battle-sandbox.test.mjs	  duration_ms: 1845.250558
+battle-sandbox.test.mjs	  type: 'test'
+battle-sandbox.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/battle-sandbox.test.mjs:15:1'
+battle-sandbox.test.mjs	  failureType: 'testCodeFailure'
+battle-sandbox.test.mjs	  error: |-
+battle-sandbox.test.mjs	    Expected values to be strictly deep-equal:
+battle-sandbox.test.mjs	    + actual - expected
+battle-sandbox.test.mjs	    ... Skipped lines
+battle-sandbox.test.mjs	    
+battle-sandbox.test.mjs	      [
+battle-sandbox.test.mjs	        'spearman',
+battle-sandbox.test.mjs	        'archer',
+battle-sandbox.test.mjs	        'swordsman',
+build-sandbox.test.mjs	ok	# pass 4
+wealth.test.mjs	ok	# pass 21
+save-roundtrip.test.mjs	FAILED
+eras-iron.test.mjs	ok	# pass 11
+methods-core.test.mjs	FAILED
+methods-core.test.mjs	not ok 1 - method table: no cycles, every legacy age gate mapped, eraHint equals the old minimum age
+methods-core.test.mjs	  ---
+methods-core.test.mjs	  duration_ms: 3.643807
+methods-core.test.mjs	  type: 'test'
+methods-core.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/methods-core.test.mjs:22:1'
+methods-core.test.mjs	  failureType: 'testCodeFailure'
+methods-core.test.mjs	  error: 'gate building:aqueduct has a method'
+methods-core.test.mjs	  code: 'ERR_ASSERTION'
+methods-core.test.mjs	  name: 'AssertionError'
+methods-core.test.mjs	  expected: true
+methods-core.test.mjs	  operator: '=='
+methods-core.test.mjs	  stack: |-
+methods-core.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/methods-core.test.mjs:31:68)
+methods-core.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+methods-core.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+wonder-registry.test.mjs	FAILED
+wonder-registry.test.mjs	not ok 6 - suggest ranking: ordered, deterministic, explained, held wonders drop out, needs move the score
+wonder-registry.test.mjs	  ---
+wonder-registry.test.mjs	  duration_ms: 8258.103349
+wonder-registry.test.mjs	  type: 'test'
+wonder-registry.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/wonder-registry.test.mjs:107:1'
+wonder-registry.test.mjs	  failureType: 'testCodeFailure'
+wonder-registry.test.mjs	  error: 'one project at a time'
+wonder-registry.test.mjs	  code: 'ERR_ASSERTION'
+wonder-registry.test.mjs	  name: 'AssertionError'
+wonder-registry.test.mjs	  expected: true
+wonder-registry.test.mjs	  actual: false
+wonder-registry.test.mjs	  operator: '=='
+wonder-registry.test.mjs	  stack: |-
+wonder-registry.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/wonder-registry.test.mjs:121:119)
+wonder-registry.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
