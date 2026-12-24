@@ -1,0 +1,40 @@
+typecheck	ok
+stone-camp.test.mjs	ok	# pass 6
+season-camps-panel.test.mjs	ok	# pass 1
+famine-aid.test.mjs	ok	# pass 1
+full-autonomy.test.mjs	ok	# pass 2
+start-options.test.mjs	ok	# pass 7
+default-on.test.mjs	ok	# pass 3
+commons.test.mjs	ok	# pass 5
+foragers.test.mjs	FAILED
+foragers.test.mjs	not ok 8 - two peoples at one ground trade, get to know each other and match their young; a grudge drives one of them off
+foragers.test.mjs	  ---
+foragers.test.mjs	  duration_ms: 1136.344051
+foragers.test.mjs	  type: 'test'
+foragers.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/foragers.test.mjs:102:1'
+foragers.test.mjs	  failureType: 'testCodeFailure'
+foragers.test.mjs	  error: |-
+foragers.test.mjs	    Expected values to be strictly equal:
+foragers.test.mjs	    
+foragers.test.mjs	    16 !== 20
+foragers.test.mjs	    
+foragers.test.mjs	  code: 'ERR_ASSERTION'
+foragers.test.mjs	  name: 'AssertionError'
+foragers.test.mjs	  expected: 20
+foragers.test.mjs	  actual: 16
+wonder-registry.test.mjs	FAILED
+wonder-registry.test.mjs	not ok 6 - suggest ranking: ordered, deterministic, explained, held wonders drop out, needs move the score
+wonder-registry.test.mjs	  ---
+wonder-registry.test.mjs	  duration_ms: 3989.166241
+wonder-registry.test.mjs	  type: 'test'
+wonder-registry.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/wonder-registry.test.mjs:107:1'
+wonder-registry.test.mjs	  failureType: 'testCodeFailure'
+wonder-registry.test.mjs	  error: 'one project at a time'
+wonder-registry.test.mjs	  code: 'ERR_ASSERTION'
+wonder-registry.test.mjs	  name: 'AssertionError'
+wonder-registry.test.mjs	  expected: true
+wonder-registry.test.mjs	  actual: false
+wonder-registry.test.mjs	  operator: '=='
+wonder-registry.test.mjs	  stack: |-
+wonder-registry.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/wonder-registry.test.mjs:121:119)
+wonder-registry.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
