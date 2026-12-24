@@ -1,3 +1,5 @@
+import {spares} from './autoWorth';
+import {sharedAuto} from './autoScope';
 import {lifeEvent} from './communities';
 import {BUILDINGS} from './constants';
 import {towerPlatformSpec,validTowerPlatform} from './towerPlatforms';
@@ -111,6 +113,7 @@ export function preparationCrewCap(g:Game,team:number,type?:BldType):number{
  const reserve=reserveSeconds(g,team);let adults=0;for(const u of g.state.units)if(u.team===team&&u.hp>0&&u.type==='worker'&&!u.militia&&!u.prisoner&&!isDependent(g,u))adults++;
  // A new field is the way out of hunger, not a luxury: a fifth of the grown people of a village of five or more keep clearing it, whatever is in store.
  const field=type==='farm'&&adults>=5?Math.min(3,Math.max(1,Math.floor(adults*.2))):0;
+ if(reserve<PREPARATION_CREW_RULES.thinReserveSeconds&&sharedAuto(g,team)&&spares(g,team,2,40))return Math.max(Math.min(2,Math.max(1,Math.floor(adults*.2))),field);
  if(reserve<PREPARATION_CREW_RULES.emptyReserveSeconds)return field;if(reserve<PREPARATION_CREW_RULES.thinReserveSeconds)return Math.max(1,field);
  return Math.min(SITE_PREPARATION_RULES.maximumWorkers,Math.max(1,Math.floor(adults*PREPARATION_CREW_RULES.share)));
 }

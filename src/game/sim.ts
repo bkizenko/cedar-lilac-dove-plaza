@@ -6629,8 +6629,11 @@ export class Game {
       if (adult) adult.drill = 0;
     }
 
+    // Homes, stores, workshops, quarries and tools come from the shared Auto (autoPeoples.ts) and homesForAll.ts; what follows is the older planner of older worlds,
+    // except the timber camp and the landmarks, which the ruler still orders.
+    const shared = sharedAuto(this,team);
     if (
-      cap - pop < rivalHousingLead(this,team) &&
+      !shared && cap - pop < rivalHousingLead(this,team) &&
       reserve > 450 &&
       tr.wood >= 36 &&
       Math.random() < tr.expand * expansionDrive(this,team) * rivalDifficulty(this,team).growth * (growing ? 1.4 : shrinking ? 0.2 : 0.9)
@@ -6644,12 +6647,12 @@ export class Game {
       (b) => b.team === team && b.type === "farm" && b.hp > 0,
     ).length;
     // a bigger store first (developRivalPlots enlarges it); a further one only when homes have outgrown the ones that stand
-    if (needsStorage && tr.wood >= BUILDINGS.warehouse.wood && rivalCanInvest(this,team,"warehouse") && storeStep(this,team)?.kind==="new") {
+    if (!shared && needsStorage && tr.wood >= BUILDINGS.warehouse.wood && rivalCanInvest(this,team,"warehouse") && storeStep(this,team)?.kind==="new") {
       const spot=this.findOpenSpot(hall.x,hall.z,"warehouse",team);
       if(spot)this.placeBuilding("warehouse",spot.x,spot.z,team);
     }
     if (team === 1 && reserve > 450 && !needsStorage) {
-      if (!this.hasBld(team, "quarry") && tr.wood >= BUILDINGS.quarry.wood && Math.random() < 0.55) {
+      if (!shared && !this.hasBld(team, "quarry") && tr.wood >= BUILDINGS.quarry.wood && Math.random() < 0.55) {
         const spot = this.findOpenSpot(hall.x, hall.z, "quarry", team);
         if (spot && rivalCanInvest(this,team,"quarry")) this.placeBuilding("quarry", spot.x, spot.z, team);
       }
@@ -6694,12 +6697,12 @@ export class Game {
       const spot = this.findOpenSpot(hall.x, hall.z, "lumber", team);
       if (spot && rivalCanInvest(this,team,"lumber")) this.placeBuilding("lumber", spot.x, spot.z, team);
     }
-    if (!needsStorage && reserve > 450 && !this.hasBld(team, "quarry") && tr.wood >= BUILDINGS.quarry.wood && Math.random() < 0.4) {
+    if (!shared && !needsStorage && reserve > 450 && !this.hasBld(team, "quarry") && tr.wood >= BUILDINGS.quarry.wood && Math.random() < 0.4) {
       const spot = this.findOpenSpot(hall.x, hall.z, "quarry", team);
       if (spot && rivalCanInvest(this,team,"quarry")) this.placeBuilding("quarry", spot.x, spot.z, team);
     }
 
-    if (growing && reserve > 700 && tr.wood > 50 && Math.random() < 0.45) {
+    if (!shared && growing && reserve > 700 && tr.wood > 50 && Math.random() < 0.45) {
       const homeType=preferredRivalHome(this,team);
       const wanted = rivalCanInvest(this,team,homeType), spot = wanted && !planHomeFloor(this,team) ? this.findOpenSpot(hall.x, hall.z, homeType, team) : null; // raise what stands before spreading out
       if (spot) this.placeBuilding(homeType, spot.x, spot.z, team);

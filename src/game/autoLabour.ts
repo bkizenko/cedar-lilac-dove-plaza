@@ -2,6 +2,7 @@
 // and in winter 15 of 37 were cold. The work board scores timber at 95 - 0.35 x stock and stone at 65 - 0.4 x stock against forage at 80+, so a village with a hundred logs and a few
 // stone never sends anyone. Here the player society's Auto work names a stock floor for each (a few logs per head, more as the cold season nears; a little stone) and, while the stock is
 // under its floor and food is safe, lends a bounded crew a priority bonus above routine food work. Shared-routes worlds with Auto work on only (default/hash worlds are untouched).
+import {spares} from './autoWorth';
 import type {Game} from './sim';
 import type {Unit} from './types';
 import {calendar,isDependent,reserveSeconds,foodDemand} from './settlement';
@@ -74,7 +75,7 @@ export function labourPriorities(g:Game,u:Unit,readReserve?:()=>number,needStone
  // An urgent worker ignores the stone target. Below both crew thresholds
  // only a raw-food backlog can still activate a crew or practice builder.
  if(!needStoneStatus&&reserve<Math.min(SITE_LABOUR_RULES.minReserve,R.minReserve)&&
-    !enoughStockForFuelCrew(g,t.food||0,team))return null;
+    !enoughStockForFuelCrew(g,t.food||0,team)&&!spares(g,team,1,60))return null;
  const {needs,waits}=plannedMaterials(g,team);
  const floors=stockFloors(g,g.popNow(team),needs,team===0?undefined:wanted??rivalMaterialReserves(g,team));
  const short=(t.stone||0)<floors.stone;
@@ -94,9 +95,10 @@ export function countMaterialWorker(crew:CrewCount,p:Unit){
 function crewBoosts(g:Game,u:Unit,reserve:number,waits:{wood:boolean;stone:boolean},woodFloor:number,short:boolean):LabourBoost|null{
  const team=u.team,t=g.tribe(team),woodStock=t.wood||0;
  const starved=fuelShortfall(g,woodStock,t.food||0,woodFloor,reserve,team);
- if(reserve<(waits.wood||waits.stone?SITE_LABOUR_RULES.minReserve:R.minReserve)&&!starved)return null;
- const wantWood=woodStock<woodFloor&&(reserve>=R.minReserve||waits.wood||starved);
- const wantStone=short&&(reserve>=R.minReserve||waits.stone);
+ const can=reserve>=R.minReserve||spares(g,team,1,60);
+ if(!can&&reserve<(waits.wood||waits.stone?SITE_LABOUR_RULES.minReserve:R.minReserve)&&!starved)return null;
+ const wantWood=woodStock<woodFloor&&(can||waits.wood||starved);
+ const wantStone=short&&(can||waits.stone);
  const crew=wantWood||wantStone?{worker:u,adults:0,wood:0,stone:0,counted:false}:undefined;
  const build=practiceBuilder(g,crew,team)===u?PRACTICE_BUILDER_RULES.boost:0;
  if(!crew)return build?{wood:0,stone:0,build}:null;

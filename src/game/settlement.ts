@@ -1,3 +1,4 @@
+import {mayLeave,spares} from './autoWorth';
 import {entryMastery,skillAptitude,type SkillId} from './skills';
 import {workerAuto,localFoodCrew} from './settlements/localPolicy';
 import {labourPriorities,stoneShort} from './autoLabour';
@@ -9,7 +10,7 @@ import {sharedRoutes} from './entrances';
 import {farmYieldFactor,notifyCropYear,notifyFarmWork} from './extensions';
 import {rawMeatSaturated} from './production';
 import {ageHas} from './ageBenefits';
-import {foodGuardHolds,foodGuardFresh,urgentFoodResponse,emergencyFuelWorker} from './foodGuard';
+import {isExcused,excuse,foodGuardHolds,foodGuardFresh,urgentFoodResponse,emergencyFuelWorker} from './foodGuard';
 import {voyageFeeding} from './playerSeaVoyages';
 import {navalIndependentFood} from './navalFleet';
 import {recordDraftTractionWork} from './draftTraction';
@@ -643,6 +644,7 @@ export class WorkBoard {
       const list: Task[] = [], reserve=reserveSeconds(g,t.id),phase=calendar(g).phase,
         outlookUrgency=outlookFoodUrgency(g,t.id), // BF2: the player's Auto work fills winter stores from summer on (null otherwise)
         foodUrgency = Math.max(reserve<90 ? 320 : reserve < 240 ? 180 : 80, outlookUrgency??0, backfillUrgency(g,t.id)??0);
+      const shared=sharedAuto(g,t.id);
       const buildings = g.state.buildings.filter((b) => b.team === t.id && b.hp > 0);
       // The player's residents can only eat fresh fish once it is cooked, smoked or dried; raw it is a 10% emergency
       // ration that makes people ill. Without such a site, or with more fish waiting than its cooks can keep up with,
@@ -679,7 +681,7 @@ export class WorkBoard {
         if(b.plannedCost)continue;
         if(b.expansion&&(b.expansion.paid||g.canAfford(b.team,expansionBalance(b))))add(b,"build",2,235+(constructionPriority(b)-1)*CONSTRUCTION_QUEUE_RULES.automaticPriorityDelta);
         if (!g.finished(b)) {
-          add(b, "build", 2, (reserve < 90 ? 120 : 235)+(constructionPriority(b)-1)*CONSTRUCTION_QUEUE_RULES.automaticPriorityDelta);
+          add(b, "build", 2, (reserve < 90 ? shared&&spares(g,t.id,2,30) ? 345 : 120 : 235)+(constructionPriority(b)-1)*CONSTRUCTION_QUEUE_RULES.automaticPriorityDelta);
           continue;
         }
         if (b.type === "farm" && farmAvailable(g, b))
@@ -736,7 +738,7 @@ export class WorkBoard {
       // BT3-10: a site blocked on stone with no worked outcrop sat 1000+ s. With Auto work on, the nearest explored outcrop in
       // reach takes two miners until a quarry stands (planPlayerQuarry lays one out); the rest of the village keeps working.
       const needStone=(t.id===0||sharedAuto(g,t.id))&&(needed.has("stone")||stoneShort(g,t.id));
-      if((needStone||t.id===0&&(g.state.laborPolicy==="stone"||g.state.units.some(u=>u.team===0&&u.hp>0&&u.jobLock&&u.job==='stone')))&&reserve>=WOOD_ANCHOR_MIN_RESERVE){
+      if((needStone||t.id===0&&(g.state.laborPolicy==="stone"||g.state.units.some(u=>u.team===0&&u.hp>0&&u.jobLock&&u.job==='stone')))&&(reserve>=WOOD_ANCHOR_MIN_RESERVE||sharedAuto(g,t.id)&&spares(g,t.id))){
         const far=stoneReach(g,STONE_SUPPLY_RULES.anchorRange,n=>trespass(n)||list.some(t=>t.kind==='stone'&&t.node.id===n.id),true,t.id);
         if(far)add(far.node,"stone",2,stonePriority);
         // PLAY1 (BT10-1): one anchor outcrop is two miners at most, and when its path is blocked (retry timer) nobody mines at all: with a site waiting, the next nearest outcrops take
@@ -865,7 +867,7 @@ export class WorkBoard {
     let rawBacklog:boolean|undefined;const cerealBacklog=()=>rawBacklog??=!!((g.tribe(u.team).items?.grainSheaves||0)>=8||(g.tribe(u.team).items?.roughGrain||0)>=6||g.state.units.some(p=>p.team===u.team&&p.hp>0&&(p.itemCargo?.grainSheaves||0)>=8));
     // COLD2: in the coldest weeks routine work stays within reach of a hearth (shared-routes Auto worlds, team 0, not a player-locked job); null otherwise
     const coldHs=!u.jobLock&&deepCold(g,u.team)?hearthsOf(g,u.team):null,coldFuelLow=(g.tribe(u.team).wood||0)<40;
-    const urgent=(u.team===0?urgentFoodResponse(g,u)||g.state.laborPolicy==='food'&&reserve()<240:shared&&urgentFoodResponse(g,u))&&!u.jobLock, fuel=urgent&&emergencyFuelWorker(g,u);
+    const urgent=(u.team===0?urgentFoodResponse(g,u)||g.state.laborPolicy==='food'&&reserve()<240:shared&&urgentFoodResponse(g,u))&&!u.jobLock&&!isExcused(g,u)&&(g.state.laborPolicy==='food'&&u.team===0||!sharedAuto(g,u.team)||foodGuardHolds(g,u)||emergencyFuelWorker(g,u)), fuel=urgent&&emergencyFuelWorker(g,u);
     const localFood=localFoodCrew(g,u);
     let emergencyKitchen:boolean|undefined;
     const priorities=labourPriorities(g,u,reserve,!urgent,materialTargets??undefined);
@@ -873,6 +875,8 @@ export class WorkBoard {
     const heldToFood=shared&&foodGuardHolds(g,u);
     const stoneSupplyNeeded=!urgent&&priorities?.short===true;
     const labour=priorities?.boost??null;
+    // where food is dear its call is louder: the few hands the larder can spare (autoWorth.ts) must still hear the other work
+    if(labour&&!urgent){const louder=reserve()<90?190:reserve()<240?60:0;if(labour.wood)labour.wood+=louder;if(labour.stone)labour.stone+=louder;}
     // PERF2: wood and stone tasks are most of the list. Once a task is chosen, one that cannot beat it even with no occupancy penalty is skipped before
     // the route, danger and slot tests (they only matter when nothing was chosen). The bound repeats value's own arithmetic, so ties and order are untouched.
     // Team 0 keeps scanning until the starvation guard has been consulted once: that call refreshes a time-keyed cache, so it must happen exactly as before.
@@ -1087,6 +1091,10 @@ export class WorkBoard {
     if(distant&&distantScore>score&&(!best||best.kind!=='wood'||best.priority<distant.priority||
        Math.hypot(u.x-best.node.x,u.z-best.node.z)>LOCAL_TIMBER_RANGE))best=distant;
     if (!best) {
+      const otherWork=()=>{
+        if(u.jobLock||unsafe||u.carry>0||!sharedAuto(g,u.team)||isExcused(g,u)||!urgent&&!foodGuardHolds(g,u))return false;
+        excuse(g,u);u.workCheckAt=0;this.assign(g,u);return true;
+      };
       let counted=foeList!==null;
       const search=u.huntOnly||g.state.laborPolicy==="hunt"?"hunt":u.jobLock&&u.job?u.job:reserve()<240||outlookFoodUrgency(g,u.team)!==null||backfillUrgency(g,u.team)!==null?"food":g.state.laborPolicy;
       const coldStay=!!coldHs&&reserve()>=240; // COLD2: no searching unknown ground in the coldest weeks while the larder is safe
@@ -1096,7 +1104,7 @@ export class WorkBoard {
         // Timber counts the current cutter. Food, stone and the fallback
         // search only count other residents already on that assignment.
         const searchers=foodSearch?foodScouts:search==="wood"?cutters+ownTimber:miners;
-        if(foodSearch&&searchers>=Math.max(1,Math.ceil(adults/3))){u.workReason="Food sites occupied — a search party is finding more";return;}
+        if(foodSearch&&searchers>=Math.max(1,Math.ceil(adults/3))){if(otherWork())return;u.workReason="Food sites occupied — a search party is finding more";return;}
         if(search==="stone"&&searchers>=2){u.workReason="Two miners are already out looking for more stone";return;}
         if(search==="wood"&&searchers>=2){u.workReason="Two cutters per tree — a small party is looking for more timber";return;}
         const destination=u.order==="explore"?{x:u.tx,z:u.tz}:workSearchTarget(g,u);
@@ -1116,6 +1124,8 @@ export class WorkBoard {
         if(pick&&dest){u.searchJob=pick;u.order="explore";u.node=null;u.tx=dest.x;u.tz=dest.z;u.workReason=`Searching unknown ground for ${pick==="wood"?"timber":"stone outcrops"} while the work sites are quiet`;return;}
       }
 
+      // Held to food with no food work to be had: other work, not waiting (the way out of hunger may be a store, stone or a roof).
+      if(otherWork())return;
       u.workReason =
         g.tribe(u.team).food >= foodTarget() && (u.job === "food" || !u.jobLock)
           ? "There is food for a year and more — free for other work"
@@ -1203,7 +1213,7 @@ export function placeAutoQuarry(g:Game,x:number,z:number,crew=autoQuarryCrew(g),
 /** With Auto work on, a site waiting on stone and no worked outcrop gets a quarry plan by the nearest explored outcrop in reach. */
 export function planPlayerQuarry(g:Game,manualAllowed=false,team=0){
   if((team===0?g.state.autoWorkEnabled===false&&!manualAllowed:!sharedAuto(g,team))||g.state.ended||!g.tribe(team)?.alive)return false;
-  if(!manualAllowed&&(!autoMayStartBuilding(g,team)||reserveSeconds(g,team)<STONE_SUPPLY_RULES.foodSeconds))return false;
+  if(!manualAllowed&&(!autoMayStartBuilding(g,team)||!mayLeave(g,team,STONE_SUPPLY_RULES.foodSeconds,2,60)))return false;
   if(!quarryReviews.due(g.state,team,STONE_SUPPLY_RULES.reviewSeconds))return false;
   if(!stoneShortage(g,team)||workedOutcropExists(g,team))return false; // AUTO5: a village short of stone for its own floor lays a quarry too
   if(g.state.buildings.some(b=>b.team===team&&b.hp>0&&b.type==='quarry'&&!g.finished(b)))return false;

@@ -1,3 +1,4 @@
+import {larderOf} from './autoWorth';
 import type {Game} from './sim';
 import type {Unit} from './types';
 import {isDependent,reserveSeconds} from './settlement';
@@ -54,7 +55,7 @@ function compute(g:Game,team:number):Cache{
   const focus=team===0&&g.state.laborPolicy==='food';
   const endangered=g.state.units.some(u=>civilian(g,u,team)&&(u.hunger??0)>=45);
   // Hunger is a saved cumulative meal deficit: 60 seconds is when HP damage starts.
-  const urgent=enabled&&(focus||autoOn(g,team))&&(widespread||(reserve<FOOD_GUARD_RULES.emergencySeconds&&endangered)||prior?.state===g.state&&prior.urgent&&reserve<120);
+  const urgent=enabled&&(focus||autoOn(g,team))&&(widespread||(reserve<FOOD_GUARD_RULES.emergencySeconds&&endangered)||prior?.state===g.state&&prior.urgent&&(sharedAuto(g,team)?reserve<60&&!(reserve>=30&&larderOf(g,team).trend>=0):reserve<120));
   const blocked:string[]=[];
   let collapse=urgent&&widespread;
   if(!collapse&&enabled&&collapseGuardRules(g,team)){
@@ -68,10 +69,13 @@ function compute(g:Game,team:number):Cache{
   }
   if((active||collapse)&&civ.length){
     const emergency=urgent;
-    const need=collapse?civ.length:Math.ceil(civ.length*(emergency?FOOD_GUARD_RULES.emergencyShare:FOOD_GUARD_RULES.workerShare));
+    // Even in want a few keep at the work that ends it (a store, a kitchen, a warm roof), unless many are already starving.
+    const wayOut=sharedAuto(g,team)&&!widespread&&civ.length>=6?1-1/8:1;
+    const need=collapse?civ.length:Math.ceil(civ.length*(emergency?FOOD_GUARD_RULES.emergencyShare*wayOut:FOOD_GUARD_RULES.workerShare));
+    const out=new Set(civ.filter(u=>!doingFood(u)&&isExcused(g,u)).map(u=>u.id));
     for(const u of civ)if(doingFood(u))held.add(u.id);
     if(held.size<need){
-      const rest=civ.filter(u=>!held.has(u.id)).sort((a,b)=>Number(committed(a))-Number(committed(b))||a.id-b.id);
+      const rest=civ.filter(u=>!held.has(u.id)&&!out.has(u.id)).sort((a,b)=>Number(committed(a))-Number(committed(b))||a.id-b.id);
       for(const u of rest){if(held.size>=need)break;held.add(u.id);}
     }
   }
@@ -93,6 +97,11 @@ export const foodGuardFresh=(g:Game,team=0)=>{const c=caches.get(g,team);return 
 export const collapseGuardActive=(g:Game,team=0)=>cache(g,team).collapse;
 export const urgentFoodResponse=(g:Game,u?:Unit,team=u?.team??0)=>u&&team===0?(localTownFoodEmergency(g,u.homeHall)??cache(g).urgent):cache(g,team).urgent;
 export const emergencyFuelWorker=(g:Game,u:Unit)=>cache(g,u.team).fuel.has(u.id);
+/** Nothing to gather, sow or cook just now: a pair of hands that would only stand and wait is let go to other work for a while. */
+const excused=new WeakMap<Unit,number>();
+export const EXCUSED_SECONDS=45;
+export const excuse=(g:Game,u:Unit)=>{excused.set(u,g.state.time+EXCUSED_SECONDS);cache(g,u.team).held.delete(u.id);};
+export const isExcused=(g:Game,u:Unit)=>{const t=excused.get(u);return t!==undefined&&t>g.state.time&&t<=g.state.time+EXCUSED_SECONDS;};
 export const invalidateFoodGuard=(g:Game)=>{caches.clear(g);pulls.clear(g);};
 export const foodGuardActive=(g:Game,team=0)=>cache(g,team).active;
 /** True when this person is part of the minimum food crew while the guard is on. */
@@ -116,7 +125,8 @@ export function foodGuardPullHands(g:Game,team=0){
   let n=0;
   for(const u of g.state.units){
     if(!civilian(g,u,team)||team===0&&(localTownFoodEmergency(g,u.homeHall)===false||!workerAuto(g,u.homeHall)&&g.state.laborPolicy!=='food'))continue;
-    if(urgentFoodResponse(g,u)&&!u.jobLock&&!u.stationOnArrival&&!u.buildOrder&&!u.constructionQueue&&!hasTaskCommitment(u)&&!onGuardDuty(g,u)&&!u.carry&&!Object.values(u.itemCargo||{}).some(Boolean)&&!u.resting&&!u.shelterId&&u.escortId===undefined){
+    if(isExcused(g,u))continue;
+    if(urgentFoodResponse(g,u)&&(c.held.has(u.id)||c.fuel.has(u.id)||c.collapse)&&!u.jobLock&&!u.stationOnArrival&&!u.buildOrder&&!u.constructionQueue&&!hasTaskCommitment(u)&&!onGuardDuty(g,u)&&!u.carry&&!Object.values(u.itemCargo||{}).some(Boolean)&&!u.resting&&!u.shelterId&&u.escortId===undefined){
       const fuel=c.fuel.has(u.id)&&!u.militia;
       const nonFood=u.order==='hold'||u.order==='idle'&&u.workReason?.startsWith('Manual work')||u.order==='gather'&&(fuel?u.job!=='wood':u.job!=='food')||u.order==='build'||u.order==='explore'&&!!u.searchJob&&!['food','hunt'].includes(u.searchJob);
       if(nonFood){if(u.militia)u.huntOnly=true;if(u.order==='build')releaseConstructionWorker(g,u);else releaseTreeWorker(g,u);u.node=null;u.job=null;u.order='idle';u.gatherT=0;u.workCheckAt=0;u.searchJob=undefined;u.workReason=fuel?'Food emergency: fuel for cooking':'Food emergency: finding the quickest meal';n++;continue;}

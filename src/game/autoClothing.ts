@@ -1,3 +1,4 @@
+import {mayLeave} from './autoWorth';
 import {textileRecipeIssue} from './textiles';
 import {availableInput} from './buildingStores';
 import {wardrobeTarget} from './wardrobeTarget';
@@ -95,7 +96,7 @@ const orderHands=(g:Game,u:Unit)=>!keeps(g,u.team)||u.order==='idle'||u.order===
 function sew(g:Game,c:{fetched:Map<number,number>},target?:number,light=false,team=0){
  const tiers=()=>light?lightTiers(g,team):sewableTiers(g,team).map(t=>t.recipe);
  let todo=target??(outfits(g,team)?outfitShortfall(g,team):garmentsToSew(g,team));if(todo<=0||!tiers().length)return;
- const bareShare=unclothed(g,team)/Math.max(1,people(g,team).length),floor=bareShare>=.5&&coldSeason(g)?R.hardReserve:R.minReserve;if(reserveSeconds(g,team)<floor)return;
+ const bareShare=unclothed(g,team)/Math.max(1,people(g,team).length),floor=bareShare>=.5&&coldSeason(g)?R.hardReserve:R.minReserve;if(!mayLeave(g,team,floor,1,70))return;
  // every work place in a shelter is used before anyone thinks of building another
  const free=tailors(g,team).filter(b=>g.finished(b)).flatMap(b=>Array.from({length:Math.max(0,slotsFree(g,b,team))},()=>b));if(!free.length)return;
  const hands=g.state.units.filter(u=>!u.selected&&u.team===team&&u.hp>0&&u.type==='worker'&&!u.militia&&!isDependent(g,u)&&availableToPlanner(u)&&orderHands(g,u));
@@ -165,7 +166,7 @@ export function curingStep(g:Game,team=0):ProductionRecipe|null{
 }
 const STEP_SITE:Readonly<Record<string,string>>={fleshHide:'butcher',extractTannin:'butcher',tanHide:'tanner',drySkin:'dryrack'};
 function cure(g:Game,team=0){
- if(!curingWanted(g,team)||reserveSeconds(g,team)<CURING_RULES.minReserve)return;
+ if(!curingWanted(g,team)||!mayLeave(g,team,CURING_RULES.minReserve,1,60))return;
  const hands=g.state.units.filter(u=>u.team===team&&u.hp>0&&u.type==='worker'&&!u.militia&&!isDependent(g,u)&&availableToPlanner(u)&&!u.productionProjectId&&atStores(g,u,team));
  for(let k=0;k<3&&hands.length;k++){
   const step=curingStep(g,team);if(!step)return;const b=workplace(g,STEP_SITE[step],team);if(!b)return;
@@ -180,7 +181,7 @@ const nextHunt=perPeople(),nextFibre=perPeople();
 function maintain(g:Game,c:{fetched:Map<number,number>},team=0){
  const target=wardrobeTarget(g,team);
  if(!target.missingWarm&&!target.missingLight)return;
- if(!tailors(g,team).some(b=>g.finished(b))||reserveSeconds(g,team)<R.hardReserve)return;
+ if(!tailors(g,team).some(b=>g.finished(b))||!mayLeave(g,team,R.hardReserve,1,60))return;
  const pending=(light:boolean)=>{
   const match=(r:ProductionRecipe)=>light?LIGHT_RECIPES.includes(r):SEW_RECIPES.includes(r);
   const paid=g.state.production?.projects.filter(p=>p.team===team&&match(p.recipe)&&!['complete','lost'].includes(p.phase)).length??0;

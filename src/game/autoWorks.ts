@@ -1,5 +1,6 @@
 /** What a village on Auto does with plenty: timber becomes sleds and handcarts, and a growing people opens more quarries instead of living on one worked-out outcrop.
  *  Every people alike. */
+import {mayLeave} from './autoWorth';
 import type {Game} from './sim';
 import {perPeople,sharedAuto} from './autoScope';
 import {knownTo} from './autoKnown';
@@ -16,7 +17,7 @@ export const AUTO_WORKS={every:14,/** one in this many grown people has somethin
 const next=perPeople();
 export function tickAutoWorks(g:Game,team=0):void{
  const s=g.state;if((team===0?!s.autoWorkEnabled||s.founding:!sharedAuto(g,team))||s.ended||!next.due(s,team,AUTO_WORKS.every))return;
- const t=g.tribe(team);if(!t?.alive||reserveSeconds(g,team)<AUTO_WORKS.food)return;
+ const t=g.tribe(team);if(!t?.alive||!mayLeave(g,team,AUTO_WORKS.food,2,60))return;
  g.quietly(()=>moreQuarries(g,team));
  const grown=s.units.filter(u=>u.team===team&&u.hp>0&&u.type==='worker'&&!u.militia&&!u.prisoner&&!isDependent(g,u)),want=Math.floor(grown.length/AUTO_WORKS.carriers);
  let room=Math.max(AUTO_WORKS.atOnce,Math.floor(grown.length/60))-grown.filter(u=>u.haulageWork&&!u.haulageWork.paused).length;

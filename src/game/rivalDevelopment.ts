@@ -248,7 +248,7 @@ export function developRivalResources(g:Game,team:number){
   const known=(x:number,z:number)=>Math.hypot(x-home.x,z-home.z)<RIVAL_RESOURCE_RANGE&&rivalKnows(g,team,x,z)&&surveyors.some(u=>connectedForUnit(g,u,x,z));
   const timberCamps=g.state.buildings.filter(b=>b.team===team&&b.type==='lumber'&&g.finished(b));
   const localWood=g.state.trees.filter(n=>n.amount>0&&(Math.hypot(n.x-home.x,n.z-home.z)<70||timberCamps.some(b=>Math.hypot(b.x-n.x,b.z-n.z)<=LUMBER_R))).reduce((n,p)=>n+p.amount,0);
-  const types:('lumber'|'quarry')[]=localWood<Math.max(100,(next?.wood||150)-t.wood)?['lumber','quarry']:['quarry','lumber'];
+  const types:('lumber'|'quarry')[]=sharedAuto(g,team)?['lumber']:localWood<Math.max(100,(next?.wood||150)-t.wood)?['lumber','quarry']:['quarry','lumber'];
   for(const type of types){
     if(!rivalCanInvest(g,team,type))continue;
     if(type==='lumber'&&(t.wood>=Math.max(100,next?.wood||0)+50||localWood>=Math.max(100,(next?.wood||150)-t.wood)))continue;
@@ -462,7 +462,8 @@ export function developRivalEquipment(g:Game,team:number){
   t[k]-(cost[k]||0)>=(plan.saving?(plan.next?.[k]||0):k==='wood'?40:k==='stone'?6:0));
  const fields=g.state.buildings.filter(b=>b.team===team&&b.type==='farm'&&g.finished(b)).length;
  const toolTarget=Math.min(fields,Math.max(1,Math.floor(adults.length/3)));
- for(const kind of ['ironTools','copperTools','stoneHoe'] as const){
+ const shared=sharedAuto(g,team); // hoes, sleds and carts: autoFarmTools.ts and autoWorks.ts
+ if(!shared)for(const kind of ['ironTools','copperTools','stoneHoe'] as const){
   const spec=FARM_TOOLS[kind];if(t.age<spec.age||!affordable(spec))continue;
   if(adults.filter(u=>u.farmTool&&FARM_TOOLS[u.farmTool].cultivation>=spec.cultivation).length>=toolTarget)continue;
   const farmers=[...eligible].sort((a,b)=>Number(b.job==='food')-Number(a.job==='food'));
@@ -475,7 +476,7 @@ export function developRivalEquipment(g:Game,team:number){
   const hearth=g.state.buildings.find(b=>b.team===team&&g.finished(b)&&['townhall','workshop'].includes(b.type));
   if(hearth)for(const u of eligible)if(beginPackTaming(g,hearth.id,team,u.id))return true;
  }
- for(const kind of ['canoe','cart','sled'] as const){
+ for(const kind of shared?['canoe'] as const:['canoe','cart','sled'] as const){
   const funded=kind==='canoe'?t.wood>=HAULAGE.canoe.wood+16&&t.stone>=HAULAGE.canoe.stone:affordable(HAULAGE[kind]);
   if(!funded||adults.filter(u=>kind==='canoe'?u.haulage==='canoe':kind==='cart'?u.haulage==='cart':!!u.haulage).length>=(kind==='canoe'?1:transportTarget))continue;
   const haulers=[...eligible].sort((a,b)=>Number(b.job==='wood'||b.job==='stone')-Number(a.job==='wood'||a.job==='stone'));
@@ -524,7 +525,7 @@ const plotReviews=new WeakMap<Game,Map<number,number>>();
 /** Prefer extending an existing productive plot when there is safe clear ground.
  * It uses the same pending footprint, materials and builder labor as player work. */
 export function developRivalPlots(g:Game,team:number){
- if(!isRivalTeam(team)||reserveSeconds(g,team)<600||g.state.buildings.some(b=>b.team===team&&b.hp>0&&b.expansion))return false;
+ if(!isRivalTeam(team)||sharedAuto(g,team)||reserveSeconds(g,team)<600||g.state.buildings.some(b=>b.team===team&&b.hp>0&&b.expansion))return false; // autoGrowth.ts enlarges and betters what stands
  let reviews=plotReviews.get(g);if(!reviews){reviews=new Map();plotReviews.set(g,reviews);}
  const due=reviews.get(team)||0;if(due>g.state.time&&due<=g.state.time+30)return false;
  reviews.set(team,g.state.time+30);

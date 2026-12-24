@@ -2,6 +2,7 @@
 // stone when the tool stock is short, and flint axes and picks are made into the stores; equipWorkTool already draws the best stocked tool for every woodcutter and miner.
 // Every step is an existing paid recipe (knapFlint, makeFlintAxe, makeFlintPick) with its real cost; stone is only spent while the stores keep a floor above the batch.
 // Team 0, Auto work on, shared-routes (flowFieldVersion 1) worlds with survival only (age6On + autoWorkEnabled); default and hash worlds are untouched. No saved state: the review clock is a WeakMap.
+import {mayLeave,seasonSafe} from './autoWorth';
 import type {Game} from './sim';
 import {sharedAuto,perPeople} from './autoScope';
 import type {BldType} from './types';
@@ -41,7 +42,7 @@ export function flintBuildWanted(g:Game,team=0):BldType|null{
  if(!mine(g,'hearth',team).some(b=>g.finished(b)))return null;
  // the shelter is 18 logs and 2 stone: it may start beside a few other open sites (the village is almost always building something); no spare-bed condition, the housing want is tried first anyway
  if(g.state.buildings.filter(b=>b.team===team&&b.hp>0&&b.type!=='farm'&&!g.finished(b)).length>R.openSites)return null;
- if(reserveSeconds(g,team)<R.buildReserve||(g.tribe(team).stone||0)<R.minStone)return null;
+ if(!seasonSafe(g,team,R.buildReserve)||(g.tribe(team).stone||0)<R.minStone)return null;
  if(!flintToolWant(g,'axe',team)&&!flintToolWant(g,'pickaxe',team))return null;
  return 'workshop';
 }
@@ -58,7 +59,7 @@ const next=perPeople();
 /** Once per second from the main step; reviews every 5 s. */
 export function tickAutoFlint(g:Game,team=0){
  if(!age6AutoOn(g,team)||!next.due(g.state,team,5))return false;
- const recipe=flintStep(g,team);if(!recipe||reserveSeconds(g,team)<R.minReserve)return true;
+ const recipe=flintStep(g,team);if(!recipe||!mayLeave(g,team,R.minReserve,1,60))return true;
  const b=mine(g,'workshop',team).find(b=>g.finished(b)&&!busyAt(g,b,team));if(!b)return true;
  const c=clockOf(g,team);
  const hands=g.state.units.filter(u=>freeHand(g,u,team)&&u.order!=='gather'&&!u.productionProjectId);

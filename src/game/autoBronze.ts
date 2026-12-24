@@ -4,6 +4,7 @@
 // The forge is only built where the society may place one (a methods game needs the human to have learned Forge hearth; Auto never researches for the player). Auto NEVER takes the age-up: this module is inert while tribe(0).age is 0. Team 0, Auto work on, shared-routes (flowFieldVersion 1) worlds with survival only; rivals have their own copper path (developRivalCopper).
 // Rivals: they run their own copper chain (developRivalCopper, materialStudy.ts); this module does not touch them, so the Auto copper chain applies to the player village only for now.
 // No saved state: the review clock is a WeakMap. Switch: AGE6C_RULES.
+import {mayLeave,seasonSafe} from './autoWorth';
 import type {Game} from './sim';
 import {sharedAuto,perPeople} from './autoScope';
 import {knownTo} from './autoKnown';
@@ -74,7 +75,7 @@ const calm=(g:Game,team=0)=>g.popNow(team)>=R.minPop&&done(g,'hearth',team).leng
 export function bronzeBuildWanted(g:Game,team=0):BldType|null{
  if(!bronzeAutoOn(g,team)||!calm(g,team))return null;
  if(g.state.buildings.filter(b=>b.team===team&&b.hp>0&&b.type!=='farm'&&!g.finished(b)).length>R.openSites)return null;
- if(reserveSeconds(g,team)<R.buildReserve||(g.tribe(team).stone||0)<R.minStone)return null;
+ if(!seasonSafe(g,team,R.buildReserve)||(g.tribe(team).stone||0)<R.minStone)return null;
  if(!mine(g,'kiln',team).length)return chainWorth(g,team)?'kiln':null;
  if(!mine(g,'forge',team).length&&done(g,'kiln',team).length&&forgeOpen(g,team)&&(g.tribe(team).copper||0)>=FORGE_COPPER&&metalWanted(g,team)>0)return 'forge';
  return null;
@@ -118,7 +119,7 @@ function fetchOre(g:Game,c:ReturnType<typeof clockOf>,team=0):boolean{
 /** Once per second from the main step; reviews every 5 s. */
 export function tickAutoBronze(g:Game,team=0){
  if(!bronzeAutoOn(g,team)||!next.due(g.state,team,5))return false;
- const step=bronzeStep(g,team);if(!step||reserveSeconds(g,team)<R.minReserve||!calm(g,team))return true;
+ const step=bronzeStep(g,team);if(!step||!mayLeave(g,team,R.minReserve,1,90)||!calm(g,team))return true;
  const c=clockOf(g,team);
  if(step.kind==='ore'){fetchOre(g,c,team);return true;}
  const b=done(g,step.site,team).find(b=>!busyAt(g,b,team));if(!b)return true;

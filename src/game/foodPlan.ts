@@ -149,7 +149,7 @@ export function planFoodField(g:Game,team:number){
  if(team===0)learnFromTheYear(g);
  let due=reviews.get(g.state);if(!due)reviews.set(g.state,due=new Map());
  if((due.get(team)??-Infinity)>g.state.time)return false;due.set(team,g.state.time+FOOD_PLAN_RULES.reviewSeconds);
- if(!autoMayStartBuilding(g,team)&&(g.state.fullAutonomy?!canStartReliefField(g):reserveSeconds(g,0)>=STEADY_STATE_FOOD_FLOOR))return false;
+ if(!autoMayStartBuilding(g,team)&&(g.state.fullAutonomy?!canStartReliefField(g):reserveSeconds(g,team)>=STEADY_STATE_FOOD_FLOOR))return false;
  if(cultivationIssue(g,team))return false;
  const o=foodOutlook(g,team);if(o.seeds<4)return false;
  // Only while a field laid out now can still be sown and ripen this year (spring, or summer early enough); otherwise wait for
