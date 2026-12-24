@@ -23,6 +23,3 @@
 .map-town-dot.is-settling{background:#6c4d2d;border:1px dashed #ffdb94;width:8px;height:8px}
 
 .world-minimap .map-camera-zoom button:disabled{opacity:.45;cursor:default}
-
-/* North stays up; the wedge turns with the camera. */
-.map-eye{position:absolute;z-index:2;width:44px;height:44px;margin:-22px 0 0 -22px;pointer-events:none;overflow:visible}
