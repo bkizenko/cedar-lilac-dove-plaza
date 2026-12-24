@@ -26,6 +26,7 @@ import {wallMaterial,collapseStructure,type WallMaterial} from './buildings';
 import {emptyForcesState} from './schema';
 import {fireHooks,setFireExtrasSanitizer,fireExtrasSanitizer} from './fireRegistry';
 import {burnFactor,catchFactor} from './fireSoak';
+import {bucketFactor,catchHigh,hearthsAbove,sparkFactor} from '../townDensity';
 
 export const FIRE_RULES=Object.freeze({
  version:1,checkSeconds:6,
@@ -122,14 +123,15 @@ export function douseBurn(g:Game,burnId:number,outcome:FireEnd['outcome']='saved
 function ruin(g:Game,b:Building){collapseStructure(g,b,'burned in a fire',FIRE_RULES.salvageScale);}
 
 /** Chance that fire at `from` jumps to `to` on one check (0..1). Pure given game state; exported for tests and the UI hover. */
-export function spreadChance(g:Game,from:Pick<Building,'x'|'z'|'w'|'d'>,to:Building){
+export function spreadChance(g:Game,from:Pick<Building,'x'|'z'|'w'|'d'>&Partial<Pick<Building,'type'|'fabric'|'storeys'>>,to:Building){
  const R=FIRE_RULES,flam=flammability(to);if(flam<=0)return 0;
  const dx=to.x-from.x,dz=to.z-from.z,d=Math.hypot(dx,dz),gap=Math.max(0,d-half(from)-half(to)),w=windHere(g,from.x,from.z);
  const cos=d>1e-6?(dx*Math.sin(w.toward)+dz*Math.cos(w.toward))/d:1,down=Math.max(0,cos),dir=.04+.96*Math.max(0,(cos+.15)/1.15);
- const reach=R.reachMetres*(1+R.windReach*w.strength*down);if(gap>=reach)return 0;
+ const high=from.type?sparkFactor({type:from.type,fabric:from.fabric,storeys:from.storeys}):1; // a tall house on fire throws its sparks further
+ const reach=R.reachMetres*high*(1+R.windReach*w.strength*down);if(gap>=reach)return 0;
  if(blockedLine(g,from,to))return 0;
  const dry=.35+.65*(snowCover(g)?Math.min(.1,weatherFactors(g.state.weather).dry):weatherFactors(g.state.weather).dry),wind=Math.min(R.windChanceCap,.25+w.strength);
- return Math.max(0,Math.min(1,flam*dry*wind*dir*(1-gap/reach)*R.spreadChance*catchFactor(g.state.fires,to.id)));
+ return Math.max(0,Math.min(1,flam*dry*wind*dir*(1-gap/reach)*R.spreadChance*high*catchHigh(to)*catchFactor(g.state.fires,to.id)));
 }
 
 /** Snow lies on roofs and ground in winter and in frost: it is wet fuel (douses a fire like rain, and nothing dry enough to start one). */
@@ -143,7 +145,7 @@ export function tickFire(g:Game,_dt:number){
   const b=g.state.buildings.find(x=>x.id===burn.bid);
   if(!b||!standing(g,b)){endBurn(g,f,burn,'ruin');continue;}
   if(wf.wet>=R.douseWet&&g.state.time-burn.startedAt>=R.douseDelaySeconds){endBurn(g,f,burn,burn.progress>0.05?'saved':'doused');continue;}
-  const w=windHere(g,b.x,b.z),sup=suppression(g,b.x,b.z,b.team),rate=R.checkSeconds/R.burnSeconds[wallMaterial(b)]*(1+R.windBurn*w.strength)*(1-sup)*burnFactor(f,b.id);
+  const w=windHere(g,b.x,b.z),sup=suppression(g,b.x,b.z,b.team)*bucketFactor(b),rate=R.checkSeconds/R.burnSeconds[wallMaterial(b)]*(1+R.windBurn*w.strength)*(1-sup)*burnFactor(f,b.id);
   burn.progress=Math.min(1,burn.progress+rate);
   b.hp=Math.max(1,Math.min(b.hp,b.maxHp*(1-R.hpLoss*burn.progress)));
   if(burn.progress>=1){endBurn(g,f,burn,'ruin');ruin(g,b);}
@@ -156,10 +158,10 @@ export function tickFire(g:Game,_dt:number){
    const p=spreadChance(g,src,t);if(p>0&&unit(seed,burn.id,t.id,step)<p)igniteBuilding(g,t,burn.cause);}}}
  // 3. ignition: fire workplaces in dry wind, lightning in a storm
  if(wf.dry>=R.dryMin){
-  for(const b of g.state.buildings){if(!R.sources.includes(b.type)||!standing(g,b)||isBurning(g,b.id)||flammability(b)<=0)continue;
+  for(const b of g.state.buildings){const lit=R.sources.includes(b.type)?1:hearthsAbove(b);if(!lit||!standing(g,b)||isBurning(g,b.id)||flammability(b)<=0)continue;
    const w=windHere(g,b.x,b.z);if(w.strength<R.windMin)continue;
    const tended=g.state.units.some(u=>u.hp>0&&u.team===b.team&&Math.hypot(u.x-b.x,u.z-b.z)<=R.tendedMetres);
-   if(unit(seed,b.id,step,1)<R.hearthChance*wf.dry*w.strength*(tended?R.tendedMul:1)*catchFactor(f,b.id))igniteBuilding(g,b,'hearth');}}
+   if(unit(seed,b.id,step,1)<lit*R.hearthChance*wf.dry*w.strength*(tended?R.tendedMul:1)*catchFactor(f,b.id))igniteBuilding(g,b,'hearth');}}
  if(g.state.weather==='storm'&&unit(seed,step,2)<R.lightningChance){
   const c=g.state.buildings.filter(b=>standing(g,b)&&!isBurning(g,b.id)&&flammability(b)>0&&exposure(g,b.x,b.z)>=R.lightningExposure);
   if(c.length)igniteBuilding(g,c[Math.floor(unit(seed,step,3)*c.length)],'lightning');}
