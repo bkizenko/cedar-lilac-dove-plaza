@@ -1,0 +1,98 @@
+typecheck	ok
+alarm-proportion.test.mjs	FAILED
+alarm-proportion.test.mjs	not ok 3 - trained and armed defenders answer first; enough of them, and nobody leaves work
+alarm-proportion.test.mjs	  ---
+alarm-proportion.test.mjs	  duration_ms: 4083.481004
+alarm-proportion.test.mjs	  type: 'test'
+alarm-proportion.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/alarm-proportion.test.mjs:25:1'
+alarm-proportion.test.mjs	  failureType: 'testCodeFailure'
+alarm-proportion.test.mjs	  error: |-
+alarm-proportion.test.mjs	    2 from work beside twenty-two
+alarm-proportion.test.mjs	    
+alarm-proportion.test.mjs	    2 !== 0
+alarm-proportion.test.mjs	    
+alarm-proportion.test.mjs	  code: 'ERR_ASSERTION'
+alarm-proportion.test.mjs	  name: 'AssertionError'
+alarm-proportion.test.mjs	  expected: 0
+alarm-proportion.test.mjs	  actual: 2
+horn-charge.test.mjs	FAILED
+horn-charge.test.mjs	not ok 11 - twenty of theirs coming up in a long file do not turn from nine
+horn-charge.test.mjs	  ---
+horn-charge.test.mjs	  duration_ms: 1664.966871
+horn-charge.test.mjs	  type: 'test'
+horn-charge.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/horn-charge.test.mjs:67:25'
+horn-charge.test.mjs	  failureType: 'testCodeFailure'
+horn-charge.test.mjs	  error: |-
+horn-charge.test.mjs	    2785 Too many fell — running 15:8 | 2785 Too many fell — running 15:7 | 2785 Too many fell — running 14:7 | 2785 Too many fell — running 14:6 | 2785 Too many fell — running 14:1 | 2785 Too many fell — running 15:1 | 2785 Too many fell — running 16:1 | 2785 Too many fell — running 16:2
+horn-charge.test.mjs	    
+horn-charge.test.mjs	    8 !== 0
+horn-charge.test.mjs	    
+horn-charge.test.mjs	  code: 'ERR_ASSERTION'
+horn-charge.test.mjs	  name: 'AssertionError'
+horn-charge.test.mjs	  expected: 0
+horn-charge.test.mjs	  actual: 8
+horn-charge.test.mjs	--
+horn-charge.test.mjs	not ok 12 - men struck from behind stand while they are clearly more than the enemy
+horn-charge.test.mjs	  ---
+horn-charge.test.mjs	  duration_ms: 1962.958892
+horn-charge.test.mjs	  type: 'test'
+horn-charge.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/horn-charge.test.mjs:73:1'
+horn-charge.test.mjs	  failureType: 'testCodeFailure'
+horn-charge.test.mjs	  error: |-
+horn-charge.test.mjs	    Too many fell — running 13:12 | Catching breath 14:12 | Too many fell — running 16:12
+horn-charge.test.mjs	    
+horn-charge.test.mjs	    3 !== 0
+horn-charge.test.mjs	    
+horn-charge.test.mjs	  code: 'ERR_ASSERTION'
+horn-charge.test.mjs	  name: 'AssertionError'
+horn-charge.test.mjs	  expected: 0
+horn-charge.test.mjs	  actual: 3
+save-always-opens.test.mjs	ok	# pass 10
+defense-horn.test.mjs	ok	# pass 11
+called-up.test.mjs	ok	# pass 13
+flint.test.mjs	ok	# pass 7
+foragers.test.mjs	ok	# pass 15
+eras-iron.test.mjs	ok	# pass 11
+eras-writing.test.mjs	ok	# pass 14
+eras-steam.test.mjs	ok	# pass 8
+plenty-on-survival.test.mjs	ok	# pass 5
+era-medieval.test.mjs	ok	# pass 16
+era-classical.test.mjs	ok	# pass 12
+wealth.test.mjs	ok	# pass 21
+future-play.test.mjs	ok	# pass 3
+road-worth.test.mjs	FAILED
+wall-around.test.mjs	ok	# pass 4
+drawn-road.test.mjs	ok	# pass 7
+drawn-wall.test.mjs	ok	# pass 13
+deals.test.mjs	ok	# pass 12
+default-on.test.mjs	ok	# pass 3
+start-options.test.mjs	ok	# pass 7
+new-world-never-stuck.test.mjs	ok	# pass 2
+civs-save.test.mjs	ok	# pass 6
+first-hour-goals.test.mjs	ok	# pass 7
+bigger-taller.test.mjs	ok	# pass 24
+save-roundtrip-legacy.test.mjs	ok	# pass 8
+one-auto-food.test.mjs	ok	# pass 15
+labour-priorities.test.mjs	ok	# pass 4
+full-autonomy.test.mjs	ok	# pass 2
+boxed-in-site.test.mjs	ok	# pass 2
+battle.test.mjs	ok	# pass 12
+clothed-by-default.test.mjs	ok	# pass 4
+soldier-orders.test.mjs	ok	# pass 8
+save-roundtrip-fuzz.test.mjs	ok	# pass 14
+rivals-longsim.test.mjs	FAILED
+rivals-longsim.test.mjs	not ok 1 - over 4800s a Hard rival out-grows a passive player and an Easy rival; Easy rivals stay peaceful
+rivals-longsim.test.mjs	  ---
+rivals-longsim.test.mjs	  duration_ms: 460263.79572
+rivals-longsim.test.mjs	  type: 'test'
+rivals-longsim.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/rivals-longsim.test.mjs:21:1'
+rivals-longsim.test.mjs	  failureType: 'testCodeFailure'
+rivals-longsim.test.mjs	  error: 'Hard rival out-grows the Easy rival'
+rivals-longsim.test.mjs	  code: 'ERR_ASSERTION'
+rivals-longsim.test.mjs	  name: 'AssertionError'
+rivals-longsim.test.mjs	  expected: true
+rivals-longsim.test.mjs	  actual: false
+rivals-longsim.test.mjs	  operator: '=='
+rivals-longsim.test.mjs	  stack: |-
+rivals-longsim.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/rivals-longsim.test.mjs:25:9)
+rivals-longsim.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
