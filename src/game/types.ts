@@ -45,7 +45,7 @@ export type BldType =
   | "palisade" | "gate" | "stonewall" | "trench" | "moat";
 
 export type ResKind = "food" | "wood" | "stone" | "copper" | "iron";
-export type FoodKind = "provisions" | "berries" | "fish" | "meat" | "grain" | "pulses" | "tubers" | "milk" | "bread" | "driedMeat" | "driedFish" | "smokedMeat" | "smokedFish" | "cookedFish" | "porridge" | "fermentedMilk" | "freshCurd" | "whey" | "smallBeer" | "beer" | "driedBerries" | "jam" | "tallow" | "eggs";
+export type FoodKind = "provisions" | "berries" | "fish" | "meat" | "grain" | "pulses" | "tubers" | "milk" | "bread" | "driedMeat" | "driedFish" | "smokedMeat" | "smokedFish" | "cookedFish" | "porridge" | "fermentedMilk" | "freshCurd" | "whey" | "smallBeer" | "beer" | "driedBerries" | "jam" | "tallow" | "eggs" | "cheese";
 export type CropKind = "grain" | "pulses" | "tubers";
 export type Order =
   | "idle"
@@ -381,6 +381,8 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   scout?: {legs:number;returning:boolean;preparing?:true};
   scoutProvisions?: import('./scoutProvisions').ScoutProvisions;
   fatigue?: number;
+  /** Kept food in a fighter's pack (ladder/saltUses.ts). */
+  ration?: import('./ladder/saltUses').FieldRation;
   resting?: boolean;
   shelterId?: number;
   /** A named, actual dwelling in the resident's current assigned hall. */
@@ -585,6 +587,8 @@ export type Tribe = {
   survival?:import('./survivalNeeds').SurvivalStock;
   seeds?: number;
   boatPractice?:import('./boatPractice').BoatPractice;
+  /** Until when the herd has its lick and the table its salt (ladder/saltUses.ts). */
+  saltUse?:import('./ladder/saltUses').SaltUse;
   haulagePractice?: number;
   id: number;
   name: string;
@@ -767,7 +771,7 @@ export type GameState = {
   cultivationVersion?: number;
   lifeHistory?: {team:number;text:string;time:number}[];
   settlementDemographics?:import('./settlementDemographics').SettlementDemographicsState;
-  communities?: {hall:number;team:number;name:string;founded:number;emptySince:number|null;status:"growing"|"thriving"|"struggling"|"abandoned"}[];
+  communities?: {hall:number;team:number;name:string;/** what the name means in plain words (naming/toponyms.ts); absent in older saves and after a rename */why?:string;founded:number;emptySince:number|null;status:"growing"|"thriving"|"struggling"|"abandoned"}[];
   communityTimer?: number;
   trails?: {cell:number;wear:number;last:number;angle:number;x?:number;z?:number}[];
   rivalKnowledge?: {team:number;cells:number[]}[];

@@ -18,7 +18,6 @@ import {hash32} from '../rulerCore';
 import {lifeEvent} from '../communities';
 import {LEARNED_METHODS} from '../methods/defs';
 import {methodsOn,methodWorking,methodAdjacent,grantMethodInsight} from '../methods/state';
-import {TEAM_NAMES} from '../constants';
 import {NB_RULES as R,type NeighboursState,type RuinNote} from './schema';
 
 const label=(s:RuinSite)=>s.kind==='ancient'?'an ancient site':s.kind==='wonder'?'a fallen great work':`a ruined ${s.was}`;
@@ -76,7 +75,7 @@ registerRuinFindHook('neighbours:lore',(g,site,find)=>{
  st.stats.lore++;
  const fell=site.team>0&&(st.fallen.includes(site.team)||!g.state.tribes.find(t=>t.id===site.team)?.alive);
  const ok=giveHint(g,st,site,n,fell?R.hintInsight.fallenLore:R.hintInsight.lore,'A carved record copied');
- if(ok&&n.hint)lifeEvent(g,0,`Your people copy a record from ${label(site)}${site.team>0?` of ${(TEAM_NAMES as readonly string[])[site.team]??'a lost people'}`:''}`,site.x,site.z);
+ if(ok&&n.hint)lifeEvent(g,0,`Your people copy a record from ${label(site)}${site.team>0?` of ${g.tribe(site.team)?.name||'a lost people'}`:''}`,site.x,site.z);
 });
 export type RuinRow={id:number;label:string;x:number;z:number;stage:string;left:number;open:number;visits:number;revisit:boolean;hint?:string};
 /** Ruins the player has surveyed, for the card. */

@@ -3,6 +3,7 @@
 import type {Game} from '../sim';
 import type {Unit} from '../types';
 import {LODE_MIN_AGE,type LodeKind} from '../ladder/tinLode';
+import {saltHeld,saltNeed} from '../ladder/saltUses';
 import {rivalKnowsFn} from '../rivalDevelopment';
 import {knownSettlementSite} from '../barter';
 import {habitatAt,soilQuality} from '../ecology';
@@ -20,7 +21,7 @@ export function offerOf(g:Game,team:number,p:P,home:P,metal:'copper'|'iron',know
  const s=g.state,L=LAND,ground=settlementGround(g,p,knows),yieldOf=habitatAt(g,p.x,p.z).crops*(.65+soilQuality(g,p.x,p.z)*.5);
  const fish=sum(s.fish,p,L.reach+15,knows)/L.fishPerHead,forage=sum(s.forage,p,L.reach,knows)/L.foragePerHead,game=s.wildlife.filter(a=>a.hp>0&&near(a,p,90)&&knows(a.x,a.z)).length*.35;
  const ore=sum(s[metal],p,L.lodeReach,knows),tin=sum(s.lodes?.filter(l=>l.kind==='tin'),p,L.lodeReach,knows),land=Math.min(16,ground.open*1.1)*yieldOf,wild=Math.min(12,fish)+Math.min(5,forage)+Math.min(4,game);
- const age=g.tribe(team)?.age??0,riches:[string,number][]=[];for(const k of Object.keys(RICHES) as LodeKind[]){if(LODE_MIN_AGE[k]>age+1)continue;const n=sum(s.lodes?.filter(l=>l.kind===k),p,L.lodeReach,knows);if(n>0)riches.push([RICHES[k]![0],RICHES[k]![1]*Math.min(1,n/12)*(LODE_MIN_AGE[k]>age?.5:1)]);}const rich=riches.reduce((a,b)=>a+b[1],0);
+ const age=g.tribe(team)?.age??0,riches:[string,number][]=[];for(const k of Object.keys(RICHES) as LodeKind[]){if(LODE_MIN_AGE[k]>age+1)continue;const n=sum(s.lodes?.filter(l=>l.kind===k),p,L.lodeReach,knows);if(n>0)riches.push([RICHES[k]![0],RICHES[k]![1]*(k==='brine'?1+Math.min(1,Math.max(0,saltNeed(g,team)-saltHeld(g,team))/12):1)*Math.min(1,n/12)*(LODE_MIN_AGE[k]>age?.5:1)]);}const rich=riches.reduce((a,b)=>a+b[1],0);
  const gifts:[string,number][]=[...riches.map(([k,n]):[string,number]=>[k,n/2]),['fish',Math.min(12,fish)/4],[metal,Math.min(60,ore)/15],['tin',Math.min(30,tin)/6],['good soil',land/8],['wild food and game',(Math.min(5,forage)+Math.min(4,game))/5]];
  return{x:p.x,z:p.z,land,wild,ore,tin,rich,stone:sum(s.stones,p,L.reach,knows),wood:s.trees.filter(t=>t.amount>0&&near(t,p,L.reach)).length,water:!!settlementWater(g,p,team,knows),away:Math.hypot(p.x-home.x,p.z-home.z),best:gifts.filter(x=>x[1]>=.6).sort((a,b)=>b[1]-a[1]).slice(0,2).map(x=>x[0]).join(' and ')||'open ground'};
 }

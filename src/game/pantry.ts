@@ -13,6 +13,7 @@ import {DAIRY_RULES} from './dairy';
 import{FOOD_KINDS}from'./foodKinds';
 export{FOOD_KINDS}from'./foodKinds';
 import {recordSimulationEvent} from './simulationEvents';
+import {tableSalted} from './ladder/saltUses';
 import {difficulty, foodUseScale} from './difficulty';
 import { hasTradition } from "./discovery";
 import type { Game } from "./sim";
@@ -72,9 +73,9 @@ export function storehouses(g: Game, team: number) {
   return g.state.buildings.filter(b => b.team === team && b.hp>0 && b.type === "warehouse" && g.finished(b));
 }
 /** Game-balance nourishment knob; physical food counts and recorded eaten units remain separate. */
-export const FOOD_NOURISHMENT:Partial<Record<FoodKind,number>>={bread:1.3,freshCurd:CURD_RULES.curdNourishment,whey:CURD_RULES.wheyNourishment,smallBeer:.6,beer:.9};
+export const FOOD_NOURISHMENT:Partial<Record<FoodKind,number>>={bread:1.3,freshCurd:CURD_RULES.curdNourishment,whey:CURD_RULES.wheyNourishment,smallBeer:.6,beer:.9,cheese:2};
 
-export const FOOD_NAMES:Record<FoodKind,string>={provisions:'provisions',berries:'berries',fish:'fresh fish',meat:'cooked meat',grain:'grain',pulses:'pulses',tubers:'tubers',milk:'milk',bread:'bread',driedMeat:'dried meat',driedFish:'dried fish',smokedMeat:'smoked meat',smokedFish:'smoked fish',cookedFish:'cooked fish',porridge:'porridge',fermentedMilk:'fermented milk',freshCurd:'fresh cultured curd',whey:'acid whey',smallBeer:'small beer',beer:'malt beer',driedBerries:'dried berries',jam:'berry jam',tallow:'rendered tallow',eggs:'eggs'};
+export const FOOD_NAMES:Record<FoodKind,string>={provisions:'provisions',berries:'berries',fish:'fresh fish',meat:'cooked meat',grain:'grain',pulses:'pulses',tubers:'tubers',milk:'milk',bread:'bread',driedMeat:'dried meat',driedFish:'dried fish',smokedMeat:'smoked meat',smokedFish:'smoked fish',cookedFish:'cooked fish',porridge:'porridge',fermentedMilk:'fermented milk',freshCurd:'fresh cultured curd',whey:'acid whey',smallBeer:'small beer',beer:'malt beer',driedBerries:'dried berries',jam:'berry jam',tallow:'rendered tallow',eggs:'eggs',cheese:'salted cheese'};
 /** The existing food total remains the save/trade facade; lots refine its contents. */
 export function foodInventory(t:Tribe) {
   const lots=Object.fromEntries(FOOD_KINDS.map(k=>[k,Math.max(0,t.foodLots?.[k]||0)])) as Record<FoodKind,number>;
@@ -127,7 +128,7 @@ function lossRates(g:Game,team:number,food:number,phase:number,includeOverflow:b
   const climate=Math.max(.12,Math.min(2.8,Math.pow(2,(temperature-12)/12)*(.65+humidity*.7)));
   const protectedRate=(1-indoor)+(indoor-prepared)*.25+prepared*.05;
   const knowledge=(team===0&&ageHas(g.state,0,'econ')?.35:1)*(team===0&&hasTradition(g,"winter-stores")?.75:1)*(1-wonderEffect(g.state,team,'storage'));
-  const base:Record<FoodKind,number>={provisions:.00012,berries:.00024,fish:.00055,meat:.0004,grain:.00006,pulses:.00007,tubers:.00013,milk:.00065,bread:.00018,driedMeat:.000045,driedFish:.000045,smokedMeat:.000065,smokedFish:.000065,cookedFish:.0004,porridge:.0005,fermentedMilk:DAIRY_RULES.spoilPerSecond,freshCurd:CURD_RULES.curdSpoilPerSecond,whey:CURD_RULES.wheySpoilPerSecond,smallBeer:BREWING_RULES.spoilRates.smallBeer,beer:BREWING_RULES.spoilRates.beer,driedBerries:.00005,jam:.00008,tallow:.00007,eggs:.0005};
+  const base:Record<FoodKind,number>={provisions:.00012,berries:.00024,fish:.00055,meat:.0004,grain:.00006,pulses:.00007,tubers:.00013,milk:.00065,bread:.00018,driedMeat:.000045,driedFish:.000045,smokedMeat:.000065,smokedFish:.000065,cookedFish:.0004,porridge:.0005,fermentedMilk:DAIRY_RULES.spoilPerSecond,freshCurd:CURD_RULES.curdSpoilPerSecond,whey:CURD_RULES.wheySpoilPerSecond,smallBeer:BREWING_RULES.spoilRates.smallBeer,beer:BREWING_RULES.spoilRates.beer,driedBerries:.00005,jam:.00008,tallow:.00007,eggs:.0005,cheese:.00005};
   const outside=includeOverflow?Math.max(0,food-g.stockCap(team))/Math.max(1,food):0;
   return Object.fromEntries(FOOD_KINDS.map(k=>[k,(base[k]*protectedRate+outside*.0005)*climate*knowledge*(team===0?difficulty(g).spoil:1)*storageLossFactor(g,team,k)])) as Record<FoodKind,number>;
 }
@@ -198,7 +199,7 @@ export function consumeAndSpoilFood(g:Game,team:number,demand:number,dt:number) 
   const nourishment=nourishmentOf(lots,normalKinds);
   const required=demand*dt,share=Math.max(0,1-required/Math.max(.0001,nourishment));
   let eatenNourishment=0,hedons=0,rawUnits=0;
-  for(const k of normalKinds){const eaten=lots[k]*(1-share),nutrition=eaten*(FOOD_NOURISHMENT[k]??1);eatenNourishment+=nutrition;hedons+=nutrition*FOOD_TASTE[k];if(k==='grain'||k==='fish')rawUnits+=eaten;lots[k]*=share;}
+  for(const k of normalKinds){const eaten=lots[k]*(1-share),nutrition=eaten*(FOOD_NOURISHMENT[k]??1);eatenNourishment+=nutrition;hedons+=nutrition*FOOD_TASTE[k]*tableSalted(t,g.state.time,k);if(k==='grain'||k==='fish')rawUnits+=eaten;lots[k]*=share;}
   let deficit=Math.max(0,required-nourishment),risky=0,emergencyUnits=0;
   let ateFish=false,ateMeat=false;
   const consumeEmergency=(available:number,nutrition:number,unsafe=false,taste=0)=>{

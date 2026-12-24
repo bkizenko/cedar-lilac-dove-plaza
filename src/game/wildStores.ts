@@ -12,7 +12,7 @@ import {penFeedCapacity} from './penGeometry';
  * created once per wild-craft world and stay absent on saves without it. */
 export type SiteKind='pan'|'lick'|'mine'|'meadow';
 export type WildSite={id:number;kind:SiteKind;x:number;z:number;left:number;cap:number};
-export const SITE_RULES={maxSites:8,scanFrom:22,scanTo:190,ring:14,angles:24,reach:4,
+export const SITE_RULES={maxSites:8,/** with the shore pans of other peoples */maxAll:64,scanFrom:22,scanTo:190,ring:14,angles:24,reach:4,
  /** Units a single trip takes. */
  draw:{salt:2,hay:4},fork:8,
  cap:{pan:16,lick:10,mine:36,meadow:24},
@@ -41,6 +41,18 @@ export function generateSites(g:Game):WildSite[]{
  for(const s of list.slice(0,SITE_RULES.maxSites)){s.id=next++;out.push(s);}
  return out;
 }
+/** Sea close by, and dry ground to stand on: a place where the sun leaves salt. */
+function shoreSalt(g:Game,x:number,z:number,sea:number){return g.height(x,z)>sea+.25&&[[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dz])=>{const px=x+dx*SITE_RULES.reach*1.5,pz=z+dz*SITE_RULES.reach*1.5;return g.height(px,pz)<sea-.05&&Math.abs(g.waterAt(px,pz)-sea)<.2;});}
+/** Up to two shore pans in reach of another people's camp, added to the same finite list. An inland people finds none and has to trade. Asking twice adds nothing. */
+export function addShorePans(g:Game,sites:WildSite[],camp:{x:number;z:number}){
+ const R=SITE_RULES,sea=seaSurfaceY(g.world),far=(x:number,z:number)=>sites.every(s=>s.kind!=='pan'||Math.hypot(s.x-x,s.z-z)>40);
+ let have=sites.filter(s=>s.kind==='pan'&&Math.hypot(s.x-camp.x,s.z-camp.z)<=R.scanTo).length;
+ for(let r=R.scanFrom;r<=R.scanTo&&have<2;r+=R.ring)for(let i=0;i<R.angles&&have<2&&sites.length<R.maxAll;i++){
+  const a=i*Math.PI*2/R.angles,x=camp.x+Math.cos(a)*r,z=camp.z+Math.sin(a)*r;
+  if(!inBounds(x,z,6,g.world.size)||!g.walkable(x,z)||!shoreSalt(g,x,z,sea)||!far(x,z)||!g.workBoard.connected(g,camp.x,camp.z,x,z))continue;
+  sites.push({id:sites.reduce((n,s)=>Math.max(n,s.id),0)+1,kind:'pan',x,z,left:R.cap.pan/2,cap:R.cap.pan});have++;
+ }
+}
 export function siteNear(sites:readonly WildSite[]|undefined,kind:'salt'|'hay',x:number,z:number){return sites?.find(s=>siteGood(s.kind)===kind&&Math.hypot(s.x-x,s.z-z)<=SITE_RULES.reach);}
 /** Remove up to `want` units from a site. Returns what was actually taken. */
 export function drawFromSite(s:WildSite,want:number){const take=Math.max(0,Math.min(want,Math.floor(s.left)));s.left-=take;return take;}
@@ -56,7 +68,7 @@ export function feedPen(pen:Building,hay:number){const p=penPastureState(pen),ro
 
 /** Strict shape and bounds for saved sites; absent is legacy. */
 export function validSites(v:unknown,worldSize:number):boolean{
- if(v===undefined)return true;if(!Array.isArray(v)||v.length>SITE_RULES.maxSites)return false;const ids=new Set<number>();
+ if(v===undefined)return true;if(!Array.isArray(v)||v.length>SITE_RULES.maxAll)return false;const ids=new Set<number>();
  return v.every(s=>{if(!s||typeof s!=='object'||Object.keys(s).sort().join()!=='cap,id,kind,left,x,z')return false;
   const n=(k:number)=>typeof k==='number'&&Number.isFinite(k);
   return Number.isSafeInteger(s.id)&&s.id>0&&!ids.has(s.id)&&ids.add(s.id)&&Object.hasOwn(SITE_RULES.cap,s.kind)&&n(s.x)&&n(s.z)&&Math.abs(s.x)<=worldSize/2&&Math.abs(s.z)<=worldSize/2&&n(s.cap)&&s.cap===SITE_RULES.cap[s.kind as SiteKind]&&n(s.left)&&s.left>=0&&s.left<=s.cap+1e-9;});
