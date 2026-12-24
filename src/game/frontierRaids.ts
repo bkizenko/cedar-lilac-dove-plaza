@@ -73,7 +73,7 @@ export function launchFrontierRaid(g:Game){
   if(!origin){s.raidWave--;return false;}landing=origin;
  }
  if(!landing){s.raidWave--;return false;}
- const count=profile.style==='trade'?3:profile.style==='scouting'?Math.min(3,strength.count):strength.count;
+ const count=profile.style==='trade'?3:profile.style==='scouting'?Math.min(3,strength.count):profile.style==='war'?Math.min(30,Math.round(strength.count*1.3)):strength.count; // who comes to burn comes in force
  if(profile.style!=='trade')s.raidCampaign={active:true,adults:ready.adults,buildings:ready.buildings,loss:0,people:s.units.filter(u=>u.team===0&&u.hp>0&&!isDependent(g,u)).map(u=>u.id),sites:s.buildings.filter(b=>b.team===0&&g.finished(b)).map(b=>b.id)};
  // Imported provisions cover the visiting band for one outward/return trip.
  g.tribe(3).food+=Math.ceil(count*FOOD_PER_PERSON_SECOND*420);
