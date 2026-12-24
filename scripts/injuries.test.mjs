@@ -3,7 +3,7 @@ import test from 'node:test';import assert from 'node:assert/strict';
 import {Game} from '../src/game/sim.ts';
 import {encodeGame,decodeGame} from '../src/game/persistence.ts';
 import {registeredExtensions} from '../src/game/extensions.ts';
-import {tickInjuries,injuryView,injuriesEnabled,sanitizeInjuries,INJURY_RULES,healingMastery} from '../src/game/injuries.ts';
+import {tickInjuries,healSpan,bodyNote,lamePace,lameWork,injuryView,injuriesEnabled,sanitizeInjuries,INJURY_RULES,healingMastery} from '../src/game/injuries.ts';
 import {newWorldArgs,DEFAULT_START_OPTIONS,FULL_HEARTHWILD_FLAGS} from '../src/game/startOptions.ts';
 
 function fresh(seed,req={injuriesVersion:1}){const g=new Game();g.reset(seed,21,req);g.enterIsland();g.vision.fill(2);return g;}
@@ -50,10 +50,10 @@ test('bandages come from real cloth; herbs accumulate for the healer',()=>{
  step(g,400);assert.ok(g.state.injuries.supplies.herbs+g.state.injuries.supplies.poultices>0);
 });
 
-test('wounds never kill: collapse and infection floor hp above zero; untreated severe wound can scar',()=>{
+test('a tended wound never kills, septic or not: hit points stop at the floor',()=>{ // owner 2026-12-24: infection is the real danger, so one nobody ever tended may kill (next tests)
  const g=fresh(16);const u=people(g)[0];g.state.injuries.supplies={herbs:0,poultices:0,bandages:0};
  for(const p of people(g).slice(1)){p.x=u.x+900;}
- hurt(g,u,.7);const w=g.state.injuries.wounds[0];w.infected=true;step(g,1500);assert.ok(u.hp>0);assert.ok(u.hp>=u.maxHp*INJURY_RULES.infectFloor-1e-6||u.hp>=1);
+ hurt(g,u,.7);const w=g.state.injuries.wounds[0];w.infected=true;w.care=1;step(g,1500);assert.ok(u.hp>0);assert.ok(u.hp>=u.maxHp*INJURY_RULES.infectFloor-1e-6||u.hp>=1);
 });
 
 test('collapse of a player building hurts people in reach, never to zero',()=>{
@@ -81,4 +81,42 @@ test('an untended person mends slowly on their own (no healer, no supplies) and 
  const g=fresh(13);const u=people(g)[0];u.hunger=0;u.thirstSeconds=0;u.coldSeconds=0;
  hurt(g,u,.5);const low=u.hp;step(g,600);assert.ok(u.hp>low+u.maxHp*.2,'hp came back without care');
  const v=people(g)[1];hurt(g,v,.5);const w=g.state.injuries.wounds.find(w=>w.u===v.id);w.infected=true;const vlow=v.hp;step(g,120);assert.ok(v.hp<=vlow,'septic wound does not regenerate');
+});
+
+// Owner, 2026-12-24: "People are recovering from wounds forever; should never be more than a couple of seasons."
+const SEASON=450,alone=(g,u)=>{for(const p of people(g))if(p!==u)p.x=u.x+900;g.state.injuries.supplies={herbs:0,poultices:0,bandages:0};};
+const days=(seed,share)=>{const g=fresh(seed),u=people(g)[0];alone(g,u);hurt(g,u,share);const w=g.state.injuries.wounds[0];let t=0;while(g.state.injuries.wounds.some(x=>x.u===u.id)&&u.hp>0&&t<5000){step(g,5);t+=5;}return {g,u,w,t};};
+test('light wounds take days, middling ones about a season, grave ones at most two, with nobody to help',()=>{
+ const light=days(31,.09),mid=days(31,.17),grave=days(31,.9);
+ assert.ok(light.t<SEASON*.6,`light ${light.t}`);assert.ok(mid.t>SEASON*.5&&mid.t<SEASON*1.4,`middling ${mid.t}`);assert.ok(grave.t<=SEASON*2+10,`grave ${grave.t}`);
+ assert.ok(healSpan(light.g,.2)<healSpan(light.g,.5)&&healSpan(light.g,.5)<healSpan(light.g,1));
+});
+test('a healed person is healed: five old wounds leave no mark for life, and the card says nothing',()=>{
+ const g=fresh(32),u=people(g)[0];
+ for(let i=0;i<5;i++){u.hp=u.maxHp;hurt(g,u,.2);assert.match(bodyNote(g,u),/wound.*day/);step(g,1000);}
+ assert.equal(g.state.injuries.wounds.length,0);assert.equal(bodyNote(g,u),undefined);assert.ok(!u.skills?.inj,'no mark left');
+});
+test('an old save: marks for life are cleared, and wounds older than two seasons close at once',()=>{
+ const g=fresh(33),[a,b]=people(g);hurt(g,b,.8);const s=g.state.injuries;delete s.healRules;s.wounds[0].at=g.state.time-4000;s.wounds[0].infected=true;delete s.wounds[0].septicAt;g.state.time+=4000;s.nextCheckAt=0;
+ a.skills={...(a.skills??b.skills),inj:[0,.3]};const d=decodeGame(encodeGame(g));tickInjuries(d,5);
+ const A=d.state.units.find(u=>u.id===a.id),B=d.state.units.find(u=>u.id===b.id);assert.equal(A.skills.inj,undefined);assert.equal(bodyNote(d,A),undefined);
+ assert.equal(d.state.injuries.wounds.length,0);const low=B.hp;step(d,600);assert.ok(B.hp>low+B.maxHp*.3,'strength comes back');
+});
+test('a cold season does not stop healing, and weakness from cold does not open a new wound each time the old one closes',()=>{
+ const g=fresh(34),u=people(g)[0];alone(g,u);hurt(g,u,.6);const low=u.hp;let opened=0,had=true;
+ for(let t=0;t<1800;t+=5){u.coldSeconds=70;step(g,5);const has=g.state.injuries.wounds.some(w=>w.u===u.id);if(has&&!had)opened++;had=has;}
+ assert.ok(u.hp>low+u.maxHp*.4,`${low} to ${u.hp}`);assert.equal(opened,0);assert.equal(had,false);
+});
+test('care, and a neglected infection: over many people the tended mend faster, few of the untended die, few are lamed, and the lame still work',()=>{
+ const run=tended=>{let dead=0,lame=0,time=0,n=0;for(let k=0;k<12;k++){const g=fresh(200+k),ps=people(g);while(ps.length<12)ps.push(g.spawnUnit('worker',ps[0].x+ps.length,ps[0].z,0));
+   const sick=ps.slice(0,6);alone(g,null);for(const u of ps)u.x=tended?sick[0].x+2:sick[0].x+(sick.includes(u)?0:900);if(!tended)for(const[i,u]of sick.entries())u.x+=i*60;
+   tickInjuries(g,0);g.state.time+=5;for(const u of sick)u.hp=u.maxHp*.15;tickInjuries(g,5);
+   for(let t=0;t<1000;t+=5){step(g,5);time+=g.state.injuries.wounds.length*5;}
+   for(const u of sick){n++;if(u.hp<=0)dead++;else if(u.lame){lame++;assert.ok(lamePace(u)*lameWork(u)>=.7);assert.match(bodyNote(g,u),/limp|hand/);}}
+   assert.equal(g.state.injuries.wounds.length,0);}
+  return {dead:dead/n,lame:lame/n,time:time/n};};
+ const good=run(true),bad=run(false);assert.ok(good.time<bad.time*.8,JSON.stringify({good,bad}));assert.equal(good.dead,0);assert.ok(bad.dead<.4&&good.lame<.12&&bad.lame<.25,JSON.stringify({good,bad}));
+});
+test('a world without the wound system still mends',()=>{
+ const g=fresh(35,{}),u=people(g)[0];u.hp=u.maxHp*.3;for(let i=0;i<120;i++){g.state.time+=5;tickInjuries(g,5);}assert.ok(u.hp>u.maxHp*.8);assert.equal(g.state.injuries,undefined);
 });
