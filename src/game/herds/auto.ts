@@ -8,9 +8,9 @@
  *  Each pen holds one kind. The kind is the one that is worth most of those that live wild within reach. */
 import type {Game} from '../sim';
 import type {Building,Critter,Unit} from '../types';
-import {canPenWild,herdRules,penKind,PENNABLE_WILD} from '../animalSpecies';
+import {canPenWild,herdRules,penKind,wildKind,PENNABLE_WILD} from '../animalSpecies';
 import {beginHerdTaming,penAnimals,penPlacesOccupied,penPlacesReserved} from '../husbandry';
-import {domesticationReady} from '../domestication';
+import {domesticationReady,finishDomesticationTrial} from '../domestication';
 import {surveyPenPasture} from '../penPasture';
 import {CARCASS_MEAT} from '../hunting';
 import {knownTo,seenNow} from '../autoKnown';
@@ -23,7 +23,7 @@ import {grassAt} from '../commons';
 
 export type WildKind=typeof PENNABLE_WILD[number];
 export const HERD_AUTO={/** grown hands before one can be spared for animals */minHands:6,/** people for each further pen */peoplePerPen:22,maxPens:4,/** wild animals farther than this are not fetched */range:380,near:160,
- /** caught before the herd is left to breed: one male, and this many females of the small kinds */females:3,/** a hand looks for the animal this long */scoutSeconds:260,scoutCooldown:120,sight:28,/** share of a place's yearly young that is eaten */offtake:{goat:.5,sheep:.5,boar:1.4,cattle:.18,horse:.05,donkey:.05,ox:.18} as Record<WildKind,number>,milkingShare:.6} as const;
+ /** caught before the herd is left to breed: one male, and this many females of the small kinds */females:3,/** a hand looks for the animal this long */scoutSeconds:260,scoutCooldown:120,/** a half-tamed animal nobody could go back to for this long is let go */giveUp:150,sight:28,/** share of a place's yearly young that is eaten */offtake:{goat:.5,sheep:.5,boar:1.4,cattle:.18,horse:.05,donkey:.05,ox:.18} as Record<WildKind,number>,milkingShare:.6} as const;
 const adults=(g:Game,team:number)=>larderOf(g,team).hands;
 const pens=(g:Game,team:number,all=false)=>g.state.buildings.filter(b=>b.team===team&&b.type==='pen'&&b.hp>0&&(all||g.finished(b)));
 /** Food (or its like in work saved) one place in the pen gives in a classic year. Wool counts as far as people go without warm clothes; a pack animal counts once the village is big enough to load it. */
@@ -76,9 +76,22 @@ const clocks=new WeakMap<object,Map<number,Clock>>();
 const clockOf=(g:Game,team:number)=>{let m=clocks.get(g.state);if(!m)clocks.set(g.state,m=new Map());let c=m.get(team);if(!c)m.set(team,c={scouts:new Map(),cool:new Map()});return c;};
 const free=(g:Game,u:Unit,team:number)=>u.team===team&&u.hp>u.maxHp*.5&&u.type==='worker'&&!u.militia&&!isDependent(g,u)&&!u.prisoner&&u.enslavedFrom===undefined&&!u.haulage&&!u.selected&&availableToPlanner(u);
 function walkTo(g:Game,u:Unit,a:Critter){u.order='move';u.tx=a.x;u.tz=a.z;u.target=null;u.node=null;u.workReason=`Walking to wild ${a.species==='cattle'?'cattle':a.species}, to bring one home`;g.invalidateRoute(u);}
+const laidDown=new WeakMap<object,number>();
+/** Somebody called away from a half-tamed animal (by sleep, an alarm, the harvest) goes back to it as soon as they can, or gives it up. Until 2026-12-24 such a person
+ *  kept the animal's place in the pen for ever while doing other work, so nobody else was ever sent: this is why pens stood empty for years. */
+function resumeTaming(g:Game,team:number):void{
+ for(const u of g.state.units){const w=u.tamingWork;if(u.team!==team||u.hp<=0||w?.pen===undefined)continue;
+  if(!w.paused&&u.order==='hold'){laidDown.delete(w);continue;}
+  const now=g.state.time,since=laidDown.get(w);if(since===undefined||since>now)laidDown.set(w,now);
+  const kind=g.state.wildlife.find(a=>a.id===w.animal&&a.hp>0)?.species??(wildKind(g.state.livestock?.find(a=>a.id===w.animal&&a.hp>0)?.species) as Critter['species']|undefined);
+  if(kind&&!u.selected&&!u.resting&&!u.emergency&&u.carry===0&&['idle','gather','hold'].includes(u.order)&&mayLeave(g,team,300,1,120)){
+   const node=u.node,order=u.order;w.paused=true;if(beginHerdTaming(g,w.pen,u.id,kind as WildKind)){u.node=null;u.target=null;laidDown.delete(w);continue;}u.node=node;u.order=order;}
+  if(!kind||since!==undefined&&now-since>HERD_AUTO.giveUp){finishDomesticationTrial(g,u,'abandoned');delete u.tamingWork;g.workBoard.reset();}
+ }
+}
 /** One review: scouts who see their animal begin the ordinary paid taming; one more hand is sent when a pen lacks an animal. */
 export function fetchAnimals(g:Game,team:number):void{
- const R=HERD_AUTO,c=clockOf(g,team),now=g.state.time;
+ const R=HERD_AUTO,c=clockOf(g,team),now=g.state.time;resumeTaming(g,team);
  for(const [id,s] of [...c.scouts]){
   const u=g.state.units.find(x=>x.id===id&&x.hp>0),a=g.state.wildlife.find(w=>w.id===s.animal&&w.hp>0),pen=g.state.buildings.find(b=>b.id===s.pen&&b.hp>0);
   if(!u||!a||!pen||u.tamingWork||now>s.until){c.scouts.delete(id);if(u&&now>s.until){c.cool.set(id,now+R.scoutCooldown);if(u.order==='move')u.order='idle';}continue;}

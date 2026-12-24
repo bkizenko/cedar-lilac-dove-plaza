@@ -65,3 +65,11 @@ test('an older save: the flock another people had only as a number walks into it
  if(waiting){assert.equal(penAnimals(g,pen.id).length,5);assert.equal(rivalHerdOf(g,1),undefined);}
  else assert.fail('profile not read');
 });
+
+test('a person called away from a half-tamed animal goes back to it, or lets it go: the pen does not stay empty for years',()=>{
+ for(const away of [false,true]){const f=village(0),{g,s}=f;f.wild('goat',6,70,0);const pen=f.add('pen',40,0);pen.penPolicy='surplus';g.rebuildWalk();
+  let u;for(let i=0;i<400&&!u;i++){f.run(1);u=s.units.find(u=>u.tamingWork?.progress>10);}assert.ok(u,'taming began');
+  g.interruptMission(u);assert.equal(u.tamingWork.paused,true);u.order='gather';u.job='wood';if(away)u.jobLock=true;
+  f.run(400);assert.ok(penAnimals(g,pen.id).length>=1,`${away?'the player keeps that person at wood':'free again'}: ${penAnimals(g,pen.id).length} in the pen`);
+  if(away)assert.equal(u.tamingWork,undefined);}
+});
