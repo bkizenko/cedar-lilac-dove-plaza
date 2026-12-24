@@ -1,0 +1,58 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> test:one
+> node --import ./scripts/game-loader.mjs --test scripts/traffic-bottlenecks.test.mjs
+
+{"scenario":"a narrow gap between warehouses","solo":{"arrived":1,"total":1,"stalled":0,"seconds":8.8,"lateCartStarts":0,"lastCartStart":0.2,"stalledAfterStarting":0,"end":[[0,6.5,0]]},"result":{"arrived":6,"total":6,"stalled":0,"seconds":17.15,"lateCartStarts":0,"lastCartStart":0.2,"stalledAfterStarting":0,"end":[[0,6.53,0],[0,-6.55,0],[0.17,7.83,0],[-0.13,-7.82,0],[0.45,9.67,0],[0.43,-9.59,0]]}}
+{"scenario":"a one-cart-width hillside pass","solo":{"arrived":1,"total":1,"stalled":0,"seconds":22.05,"lateCartStarts":0,"lastCartStart":0.45,"stalledAfterStarting":0,"end":[[0,6.51,0]]},"result":{"arrived":2,"total":2,"stalled":0,"seconds":21.95,"lateCartStarts":0,"lastCartStart":0.45,"stalledAfterStarting":0,"end":[[0.01,6.51,0],[-0.11,-6.67,0]]}}
+{"population":60,"slope":false,"arrived":54,"total":60,"stalled":15,"seconds":35,"lateCartStarts":6,"lastCartStart":5.65,"stalledAfterStarting":10,"hostSeconds":0.8944658500000005}
+{"population":60,"slope":true,"arrived":60,"total":60,"stalled":0,"seconds":22.1,"lateCartStarts":0,"lastCartStart":1.05,"stalledAfterStarting":0,"hostSeconds":0.2517106239999994}
+{"population":300,"slope":false,"arrived":259,"total":300,"stalled":99,"seconds":35,"lateCartStarts":46,"lastCartStart":9.15,"stalledAfterStarting":54,"hostSeconds":1.6116523269999998}
+{"population":300,"slope":true,"arrived":300,"total":300,"stalled":0,"seconds":25.35,"lateCartStarts":0,"lastCartStart":4.1,"stalledAfterStarting":0,"hostSeconds":0.44397578799999976}
+{"population":1000,"slope":false,"arrived":685,"total":1000,"stalled":613,"seconds":35,"lateCartStarts":512,"lastCartStart":31.85,"stalledAfterStarting":171,"hostSeconds":8.229644516}
+{"population":1000,"slope":true,"arrived":1000,"total":1000,"stalled":414,"seconds":29.1,"lateCartStarts":220,"lastCartStart":8.65,"stalledAfterStarting":0,"hostSeconds":2.695458866000001}
+✔ opposing carriers clear a narrow gap between warehouses (2695.114774ms)
+✔ opposing carriers clear a one-cart-width hillside pass (2060.492082ms)
+✔ the unloaded walker gives way while a cart keeps its line (656.162711ms)
+✔ temporary defenders do not use civilian right of way (640.471938ms)
+✖ a loaded ground cart can take the same checked short route with full search reserved (1393.907254ms)
+✔ the budgeted cart route still refuses an obstructed segment or exhausted direct budget (1528.319805ms)
+✔ measure 60 between buildings (1745.005884ms)
+✔ measure 60 on hills (982.063505ms)
+✔ measure 300 between buildings (2349.550003ms)
+✔ measure 300 on hills (1096.829674ms)
+✔ measure 1000 between buildings (8916.576409ms)
+✔ measure 1000 on hills (3485.954515ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 11
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 33117.397855
+
+✖ failing tests:
+
+test at scripts/traffic-bottlenecks.test.mjs:169:1
+✖ a loaded ground cart can take the same checked short route with full search reserved (1393.907254ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+
+  + -7
+  - -6.968976093629951
+
+      at TestContext.<anonymous> (file://scripts/traffic-bottlenecks.test.mjs:180:10)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: -7,
+    expected: -6.968976093629951,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
