@@ -1,7 +1,7 @@
 import {reclaimJourney} from './settlements/reclaim';
 import {reconcileResidence} from './settlements/economy';
 import {reconcileHouseholdHomes} from './settlements/householdHomes';
-import {reviewOutposts,splitSize,spreadOf,townsWanted} from './settlements/outpost';
+import {motherTown,reviewOutposts,spreadOf,townsWanted} from './settlements/outpost';
 import {isStoneCamp} from './stoneStages';
 import {settleManualHall,startManualHall} from './settlements/manualHall';
 import {buildingCost} from './construction';
@@ -43,10 +43,10 @@ export function communityResidency(g:Game,team:number){
   const unassigned=residents.length-rows.reduce((total,row)=>total+row.residents,0);
   return {rows,unassigned};
 }
-function settlementSite(g: Game, u: Unit, expanding: boolean) {
+function settlementSite(g: Game, u: Unit, expanding: boolean, from: { x: number; z: number } = u) {
   const place = expanding ? strategyOf(g.state, u.team)?.place : undefined; // the country the ruler has in mind
   if (place) { const found = siteAround(g, u, place, 0, true); if (found) return found; }
-  return siteAround(g, u, u, expanding ? 90 : 25, expanding);
+  return siteAround(g, u, from, expanding ? 90 : 25, expanding);
 }
 function siteAround(g: Game, u: Unit, about: { x: number; z: number }, inner: number, expanding: boolean) {
   const known = rivalKnowsFn(g,u.team);
@@ -167,10 +167,11 @@ export function tickCommunities(g: Game, dt: number) {
       continue;
     const expansion = halls.length > 0;
     const plan = expansion ? expansionParty(g, t.id) : null; // null (old behaviour) unless worldOptions.rulersVersion===1
+    const mother = plan ? motherTown(g, t.id, plan.crew, strategyOf(g.state, t.id)?.place) : undefined;
     if (
       expansion &&
       (halls.length >= (plan ? townsWanted(g, t.id) : 5) ||
-        g.popNow(t.id) < (plan ? splitSize(g, t.id) * Math.max(1, halls.length) * .75 : 12) ||
+        (plan ? !mother : g.popNow(t.id) < 12) ||
         reserveSeconds(g, t.id) < (plan?.minReserve ?? 600) ||
         t.wood < 100 ||
         g.state.time - (t.lastSettlement || 0) < (plan ? plan.cooldown * (1.5 - spreadOf(g, t.id)) : 1800) ||
@@ -182,6 +183,7 @@ export function tickCommunities(g: Game, dt: number) {
     const crew = survivors
       .filter(
         (u) =>
+          (!mother || u.homeHall === mother.id) && // families leave the town that has outgrown itself
           u.carry === 0 &&
           !hasTaskCommitment(u) &&
           !Object.values(u.itemCargo || {}).some(n => (n || 0) > 0) &&
@@ -194,11 +196,11 @@ export function tickCommunities(g: Game, dt: number) {
       )
       .slice(0, plan?.crew ?? 3);
     if (!crew.length) continue;
-    const site = settlementSite(g, crew[0], expansion);
+    const site = settlementSite(g, crew[0], expansion, mother);
     if (!site) continue;
     if (expansion) {
       // CAT-97: a risky road needs a real armed escort from an organised polity; otherwise the party waits at home.
-      const home = halls[0], risk = partyRisk(g, t.id, home, site);
+      const home = mother ?? halls[0], risk = partyRisk(g, t.id, home, site);
       if (risk && risk.escort > 0) {
         const tier = g.state.rulers?.societies?.[String(t.id)]?.civ.polity.tier ?? "band";
         const guards = tier === "band" ? [] : g.state.units.filter(
@@ -232,7 +234,7 @@ export function tickCommunities(g: Game, dt: number) {
       g,
       t.id,
       expansion
-        ? t.name + " sends families to a new hearth" + (plan?.why.length ? " (" + plan.why.slice(0, 2).join("; ") + ")" : "")
+        ? (mother && records.find((c) => c.hall === mother.id && c.hall !== halls[0].id)?.name || t.name) + " sends families to a new hearth" + (plan?.why.length ? " (" + plan.why.slice(0, 2).join("; ") + ")" : "")
         : t.name + " survivors set out to rebuild",
       crew[0].x,
       crew[0].z,

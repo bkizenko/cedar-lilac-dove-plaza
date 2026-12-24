@@ -82,6 +82,15 @@ const spreads=new WeakMap<Game['state'],Map<number,{until:number;v:number}>>();
 export const townsWanted=(g:Game,team:number)=>2+Math.round((6+4*g.tribe(team).age)*spreadOf(g,team));
 export const splitSize=(g:Game,team:number)=>Math.round(20-16*spreadOf(g,team));
 
+/** The town whose families are ready to go: any finished hall, not only the first, that has outgrown the size this people likes and can spare them.
+ * With new country in mind the nearest such town goes; otherwise the fullest. */
+export function motherTown(g:Game,team:number,crew=3,toward?:P):Building|undefined{
+ const size=splitSize(g,team),count=new Map<number,{all:number;adults:number}>();
+ for(const u of g.state.units)if(u.team===team&&u.hp>0&&!u.prisoner&&u.homeHall!==undefined){const c=count.get(u.homeHall)??{all:0,adults:0};c.all++;if(u.type==='worker'&&!isDependent(g,u))c.adults++;count.set(u.homeHall,c);}
+ return own(g,team,'townhall').filter(h=>{const c=count.get(h.id);return !!c&&g.finished(h)&&c.all>=size&&c.adults>=crew+3;})
+  .sort((a,b)=>(toward?dist(a,toward)-dist(b,toward):0)||count.get(b.id)!.all-count.get(a.id)!.all||a.id-b.id)[0];
+}
+
 export type PostReason='seam'|'border'|'road';
 /** The best ground for a new outpost and why, from what this people knows. */
 export function outpostSite(g:Game,team:number):(P&{why:PostReason})|null{

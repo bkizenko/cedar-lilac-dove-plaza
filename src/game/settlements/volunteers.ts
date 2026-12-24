@@ -533,7 +533,8 @@ export function reviewVolunteers(g:Game){
   }else if(now>=p.expiresAt)answerParty(g,p.id,'refuse');
   else if(!expansion&&g.state.fullAutonomy&&p.motive==='land')houseOrCharter(g,p);
  }
- if(!expansion)for(const h of hearthLedger(g,0)){
+ // The fullest town asks first, whichever it is: a daughter that has outgrown itself founds its own.
+ if(!expansion)for(const h of [...hearthLedger(g,0)].sort((a,b)=>b.residents/Math.max(1,b.capacity)-a.residents/Math.max(1,a.capacity)||a.hall-b.hall)){
   const p=offerLandParty(g,h,false,!!g.state.fullAutonomy);
   if(!p)continue;
   if(g.state.fullAutonomy)houseOrCharter(g,p);
