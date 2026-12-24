@@ -29,7 +29,7 @@ export function ageProgress(g:Game,team:number,age=(g.tribe(team)?.age??0)+1):Ag
  const defs=METHOD_DEFS.filter(d=>d.eraHint===age&&d.parents.length>0&&methodInWorld(g,d.id)),have=defs.filter(d=>methodWorking(g,team,d.id));
  const mark=row.marks.some(m=>methodWorking(g,team,m.id)&&(!m.use||readCounter(g,team,m.use[0])>=m.use[1]));
  const people=new Set<number>();for(const d of have)for(const h of methodRecord(g,team,d.id)?.holders??[])people.add(h);
- const craftsNeeded=Math.min(AGE_BY_DOING.crafts,defs.length),wide=Math.max(craftsNeeded+1,Math.ceil(defs.length*AGE_BY_DOING.wide)),knowersNeeded=Math.max(AGE_BY_DOING.minKnowers,Math.ceil(methodPeople(g,team).length*AGE_BY_DOING.share));
+ const craftsNeeded=Math.min(AGE_BY_DOING.crafts,defs.length),wide=Math.max(craftsNeeded+1,Math.ceil(defs.length*AGE_BY_DOING.wide)),folk=methodPeople(g,team).length,/* a big people needs masters in its workshops, not one in ten of every farmer and herder */knowersNeeded=Math.max(AGE_BY_DOING.minKnowers,Math.ceil(Math.min(folk*AGE_BY_DOING.share,4+.6*Math.sqrt(folk))));
  return{age,words:row.words,mark,crafts:have.length,craftsNeeded,wide,knowers:people.size,knowersNeeded,ready:people.size>=knowersNeeded&&(mark&&have.length>=craftsNeeded||have.length>=wide)};
 }
 const plural=(n:number,one:string,many:string)=>`${n} ${n===1?one:many}`;
