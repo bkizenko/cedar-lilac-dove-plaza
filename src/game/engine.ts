@@ -1,3 +1,4 @@
+import type {UnitType} from './types';
 import {goReady} from './battle';
 import {DRAWN_WALL,drawnWallText,isDrawnWall,layDrawnWall,planDrawnWall,type DrawnWall,type WallShape,type WallVerdicts} from './drawnWall';
 import {buildingEraIssue} from './methodGates';
@@ -434,6 +435,9 @@ export class Engine {
     else{this.game.clearSelect();const wanted=new Set(ids);for(const u of this.game.state.units)if(wanted.has(u.id))this.game.selectEntity(u,true);}
     this.pushHud();
   }
+  /** Of those picked, keep only this kind. */
+  keepKind(type:UnitType){const ids=this.game.selectedUnits().filter(u=>u.type===type).map(u=>u.id);if(ids.length)this.selectPlayerGroup(ids);}
+  lookAt(x:number,z:number){this.view.look.set(x,this.game.height(x,z)+.5,z);this.canvas.focus();this.pushHud();}
   toggleAttackMove(){
     if(this.attackMoveArmed){this.attackMoveArmed=false;this.pushHud();return;}
     if(!this.game.selectedUnits().some(playerCombatant)||this.game.state.placing||this.loggingMode||this.firebreakMode||this.waterDraft)return;

@@ -10,6 +10,7 @@ import {useEscapeClose} from './escapeStack';
 import {ExplorersPanel,explorersSummary} from './explorationParties';
 import {ExpeditionsPanel,expeditionsSummary} from './tradeExpeditions';
 import {JournalPanel,journalSummary} from './journalPanel';
+import {UnderAttack} from '../FightOverlay';
 import {VisitingTrader,waitingTrader} from '../VisitingTrader';
 
 type Tab='map'|'journeys'|'trader';
@@ -55,6 +56,7 @@ export function MapDock({hud,engine,hallId=null,collapsed,setCollapsed,phoneMap,
  const pickMap=()=>{if(tab!=='map'){setTab('map');setCollapsed(false);}else setCollapsed(!collapsed);};
  const journeysLabel=`Journeys${ex.out+tr.out?`, ${ex.out+tr.out} out`:''}${tr.offers?`, ${tr.offers} offer${tr.offers>1?'s':''}`:''}${ex.alert?`. ${ex.alert}`:''}`;
  return <div ref={dock} className={cx('hw-map-wrap hw-mapdock',collapsed&&tab==='map'&&'is-collapsed')} data-tab={tab}>
+  <UnderAttack engine={engine}/>
   <div className="hw-mapdock-strip">
    <div role="tablist" aria-label="Map dock">
     <button type="button" role="tab" data-tab="map" className="hw-mapdock-tab" aria-selected={mapOn} aria-label={mapOn?'Hide map (Shift+M)':'Show map (Shift+M)'} title={mapOn?'Hide map (Shift+M)':'Show map (Shift+M)'} onClick={pickMap}><MapIcon size={24}/><span>Map</span></button>

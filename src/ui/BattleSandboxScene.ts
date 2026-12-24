@@ -20,7 +20,7 @@ function realScene(canvas:HTMLCanvasElement,over:HTMLCanvasElement):FieldView{
   const live=[...m.a,...m.b].filter(inFight),list=live.length?live:[...m.a,...m.b];
   let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const u of list){x0=Math.min(x0,u.x);x1=Math.max(x1,u.x);z0=Math.min(z0,u.z);z1=Math.max(z1,u.z);}
   const aspect=(canvas.clientWidth||16)/(canvas.clientHeight||9),tall=2*Math.tan(19*Math.PI/180);
-  const far=Math.min(90,Math.max(24,(x1-x0+7)/(tall*aspect*(m.steps?1:.62)),(z1-z0+9)*Math.sin(view.pitch)/tall/CLEAR));
+  const far=Math.min(90,Math.max(24,(x1-x0+7)/(tall*aspect*(m.steps?1:.52)),(z1-z0+9)*Math.sin(view.pitch)/tall/CLEAR));
   const to=(a:number,b:number)=>a+(b-a)*ease;
   view.look.set(to(view.look.x,(x0+x1)/2),to(view.look.y,m.g.height((x0+x1)/2,(z0+z1)/2)+.5),to(view.look.z,(z0+z1)/2+far*.035));
   view.dist=to(view.dist,far);

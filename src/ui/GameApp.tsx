@@ -16,7 +16,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { Engine } from "@/game/engine";
 import type { HudSnapshot } from "@/game/types";
 import { HudRoot } from "./HudRoot";
-import {FightOverlay} from "./FightOverlay";
+import {FightOverlay,PickedKinds} from "./FightOverlay";
 import { LoadingScreen } from "./LoadingScreen";
 import { loadProgress } from "@/game/loadProgress";
 import { StartScreen, beginNewGame, startScreenWanted } from "./StartScreen";
@@ -254,6 +254,7 @@ function Campaign() {
         />
       )}
       <HudRoot hud={hud} engine={engineRef.current} />
+      <PickedKinds engine={engineRef.current} />
       <PlayTools engine={engineRef.current} />
       <SettlementLedger engine={engineRef.current} hud={hud} />
       <EncounterDialog engine={engineRef.current} />
