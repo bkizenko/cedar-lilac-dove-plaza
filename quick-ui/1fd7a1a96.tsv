@@ -1,0 +1,11 @@
+typecheck	ok
+quick-deals.test.mjs	ok	# pass 4
+player-trade-ui.test.mjs	ok	# pass 3
+trade-ui-people.test.mjs	ok	# pass 3
+civ-theme.test.mjs	ok	# pass 7
+trade-ui-coins.test.mjs	ok	# pass 4
+troubles.test.mjs	ok	# pass 11
+hud-docks-layout.test.mjs	ok	# pass 8
+compact-hud.test.mjs	ok	# pass 5
+commerce.test.mjs	ok	# pass 7
+trade-sheet.test.mjs	ok	# pass 6
