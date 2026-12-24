@@ -1,5 +1,7 @@
 # Continue Hearthwild here
 
+**Dec 24 · Raid counts in source.** [Before and after](playtests/pins24-dec24/README.md) at 1280×720, resize and guide dismissal checked. 65/65 tests. All 118 residents with paired exploration failures on seed 42 were looking for food. Next test nearer reachable food search targets against all three maps, preserving manual scouting and checking losses. V04 open. 8126 stays on 88578ef.
+
 **Dec 24 · Shared routes in source.** [Three maps](playtests/paths24-dec24/README.md) matched every traced path, delivery and reload count. 45/46 checks with the same granary foundation failure on base. Next trace the paired slope and plain failures on seed 42. First steps covers part of the mobilization count at 1280×720. V04 open. 8126 stays on 88578ef.
 
 **Dec 24 · Coastal recall in source.** [Trace and Chrome](playtests/coast24-dec24/README.md) confirmed all three fish reached home. Camp water carriers no longer trigger a false alarm. 52/58 checks, same six defense failures on base. Next profile shared walking routes at 1,000 residents. V04 open. 8126 stays on 88578ef.

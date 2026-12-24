@@ -202,3 +202,21 @@ test('season cue: phase from calendar seconds, advice per season, real food days
  assert.equal(seasonCueTitle(3,null),'Winter: ration food and keep warm');
  assert.equal(seasonCueTitle(3,Infinity),'Winter: ration food and keep warm');
 });
+
+test('the mobilization count clears First steps and village reports while the threat stays in place',()=>{
+ const desired={x:158.475,y:247.7,width:235.25,height:52};
+ const guide={x:88,y:108,width:240,height:186};
+ const report={x:469,y:419,width:527,height:162};
+ const hud=[{x:12,y:12,width:1256,height:141},{x:12,y:93,width:66,height:470}];
+ const controls=[...hud,guide,report];
+ for(const [w,h] of [[1280,720],[1100,760]]){
+  for(const target of [desired,{...desired,x:540,y:436}]){
+   const safe=avoidPinControls(target,w,h,controls);
+   assert.ok(safe);
+   for(const c of controls)assert.ok(safe.x>=c.x+c.width||safe.x+safe.width<=c.x||safe.y>=c.y+c.height||safe.y+safe.height<=c.y);
+   assert.equal(safe.width,target.width);
+   assert.equal(safe.height,target.height);
+  }
+  assert.deepEqual(avoidPinControls(desired,w,h,hud),desired);
+ }
+});
