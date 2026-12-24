@@ -1,0 +1,42 @@
+import assert from 'node:assert/strict';
+import {writeFileSync} from 'node:fs';
+import {Game} from '../../src/game/sim.ts';
+import * as labour from '../../src/game/autoLabour.ts';
+import {seededRandom} from '../../scripts/year100-witness.mjs';
+import {foodDemand} from '../../src/game/settlement.ts';
+Math.random=seededRandom(114).next;
+const g=new Game();g.reset(345,2);g.enterIsland();
+const s=g.state,t=g.tribe(0);
+s.units=[];s.buildings=[];s.autoWorkEnabled=true;
+s.worldOptions={...s.worldOptions,flowFieldVersion:1};
+const ps=Array.from({length:16},(_,i)=>g.spawnUnit('worker',i,0,0));
+for(const [i,p] of ps.entries()){
+ Object.assign(p,{job:i%2?'wood':'stone',order:i<8?'gather':'hold',maturesAt:undefined,ageT:40000,jobLock:i===10});
+}
+ps[13].militia=true;ps[14].maturesAt=1e8;ps[15].hp=0;
+const plan=g.makeBld('barracks',12,0,0);
+plan.plannedCost={wood:112,stone:72};
+const other=g.makeBld('hut',24,0,0);
+other.plannedCost={wood:23,stone:8};
+s.buildings.push(plan,other);
+const out=[];
+for(const phase of [0,1,2,3]){
+ s.time=(s.yearLength||1800)*(phase+.1)/4;
+ for(const wood of [0,23,24,112,250])for(const stone of [0,8,37,72,160])
+ for(const paused of [false,true])for(const seconds of [0,119,120,239,240,401,1200]){
+  plan.planPaused=paused;
+  const food=seconds*Math.max(.055,foodDemand(g,0));
+  for(const raw of [true,false]){
+   Object.assign(t,{wood,stone,food,foodLots:raw?{fish:food}:{provisions:food}});
+   const short=labour.stoneShort(g);
+   const results=ps.slice(0,11).map(p=>{
+    const boost=labour.labourBoosts(g,p);
+    if(labour.labourPriorities)assert.deepEqual(labour.labourPriorities(g,p),{short,boost});
+    return boost;
+   });
+   out.push([labour.siteNeeds(g),labour.labourFloors(g),labour.fuelStarved(g),short,results]);
+  }
+ }
+}
+console.log('cases',out.length,'worker decisions',out.length*11);
+writeFileSync('.play/lab265/'+process.argv[2]+'.matrix',JSON.stringify(out));
