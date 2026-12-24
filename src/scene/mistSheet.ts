@@ -37,7 +37,7 @@ export class MistSheet{
  private edge(i:number):[number,number]{const P=MIST_RULES.parts;return [Math.round(i*this.segs/P),Math.round((i+1)*this.segs/P)];}
  private buildRow(r:number){
   const P=MIST_RULES.parts,row=this.rows[r],[z0,z1]=this.edge(r),out:number[]=[];
-  for(let c=0;c<P;c++){row.offsets[c]=out.length;const [x0,x1]=this.edge(c);if(this.fine[r*P+c])finePart(out,x0,x1,z0,z1,this.segs+1);else coarsePart(out,x0,x1,z0,z1,this.segs+1,MIST_RULES.stride);}
+  for(let c=0;c<P;c++){row.offsets[c]=out.length;const [x0,x1]=this.edge(c);if(this.fine[r*P+c]||x1-x0<4||z1-z0<4)finePart(out,x0,x1,z0,z1,this.segs+1);else coarsePart(out,x0,x1,z0,z1,this.segs+1,MIST_RULES.stride);}
   row.offsets[P]=out.length;
   const old=row.index.array as Uint32Array;
   if(old.length>=out.length&&old.length<out.length*2){old.set(out);row.index.clearUpdateRanges();row.index.addUpdateRange(0,out.length);row.index.needsUpdate=true;}
