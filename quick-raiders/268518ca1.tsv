@@ -1,0 +1,116 @@
+typecheck	FAILED
+typecheck	src/game/bands/deals.ts(52,151): error TS2367: This comparison appears to be unintentional because the types 'void' and 'boolean' have no overlap.
+ways-in.test.mjs	ok	# pass 4
+frontier-defense.test.mjs	FAILED
+frontier-defense.test.mjs	not ok 2 - gates admit routes in peace, shut against enemies and never close on occupants
+frontier-defense.test.mjs	  ---
+frontier-defense.test.mjs	  duration_ms: 1078.915537
+frontier-defense.test.mjs	  type: 'test'
+frontier-defense.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/frontier-defense.test.mjs:50:1'
+frontier-defense.test.mjs	  failureType: 'testCodeFailure'
+frontier-defense.test.mjs	  error: |-
+frontier-defense.test.mjs	    Expected values to be strictly equal:
+frontier-defense.test.mjs	    
+frontier-defense.test.mjs	    false !== true
+frontier-defense.test.mjs	    
+frontier-defense.test.mjs	  code: 'ERR_ASSERTION'
+frontier-defense.test.mjs	  name: 'AssertionError'
+frontier-defense.test.mjs	  expected: true
+frontier-defense.test.mjs	  actual: false
+frontier-defense.test.mjs	--
+frontier-defense.test.mjs	not ok 15 - changing village priorities releases queued crafters without losing their paid project
+frontier-defense.test.mjs	  ---
+frontier-defense.test.mjs	  duration_ms: 835.337245
+frontier-defense.test.mjs	  type: 'test'
+frontier-defense.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/frontier-defense.test.mjs:279:1'
+frontier-defense.test.mjs	  failureType: 'testCodeFailure'
+frontier-defense.test.mjs	  error: |-
+frontier-defense.test.mjs	    Expected values to be strictly equal:
+frontier-defense.test.mjs	    + actual - expected
+frontier-defense.test.mjs	    
+frontier-defense.test.mjs	    + undefined
+frontier-defense.test.mjs	    - true
+frontier-defense.test.mjs	    
+frontier-defense.test.mjs	  code: 'ERR_ASSERTION'
+frontier-defense.test.mjs	  name: 'AssertionError'
+raid-fight.test.mjs	ok	# pass 7
+raider-bands.test.mjs	ok	# pass 8
+finite-band-budget.test.mjs	ok	# pass 3
+finite-raid-dispatch.test.mjs	ok	# pass 7
+raid-scouting.test.mjs	FAILED
+raid-scouting.test.mjs	not ok 1 - native highland patrol scouts the village in person before a provisioned raid on an unarmed settlement
+raid-scouting.test.mjs	  ---
+raid-scouting.test.mjs	  duration_ms: 6109.850741
+raid-scouting.test.mjs	  type: 'test'
+raid-scouting.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/raid-scouting.test.mjs:26:1'
+raid-scouting.test.mjs	  failureType: 'testCodeFailure'
+raid-scouting.test.mjs	  error: 'the visible patrol triggers the Horn warning'
+raid-scouting.test.mjs	  code: 'ERR_ASSERTION'
+raid-scouting.test.mjs	  name: 'AssertionError'
+raid-scouting.test.mjs	  expected: true
+raid-scouting.test.mjs	  actual: false
+raid-scouting.test.mjs	  operator: '=='
+raid-scouting.test.mjs	  stack: |-
+raid-scouting.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/raid-scouting.test.mjs:41:11)
+raid-scouting.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+raider-settlement.test.mjs	ok	# pass 3
+finite-camp.test.mjs	ok	# pass 15
+raider-occupation.test.mjs	ok	# pass 2
+raid-intent.test.mjs	ok	# pass 17
+sea-raider-return.test.mjs	ok	# pass 4
+difficulty.test.mjs	ok	# pass 3
+conflict-reliability.test.mjs	ok	# pass 9
+raid-war.test.mjs	ok	# pass 6
+raid-balance.test.mjs	ok	# pass 11
+alarm-proportion.test.mjs	FAILED
+alarm-proportion.test.mjs	not ok 3 - trained and armed defenders answer first; enough of them, and nobody leaves work
+alarm-proportion.test.mjs	  ---
+alarm-proportion.test.mjs	  duration_ms: 4362.284183
+alarm-proportion.test.mjs	  type: 'test'
+alarm-proportion.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/alarm-proportion.test.mjs:25:1'
+alarm-proportion.test.mjs	  failureType: 'testCodeFailure'
+alarm-proportion.test.mjs	  error: |-
+alarm-proportion.test.mjs	    2 from work beside twenty-two
+alarm-proportion.test.mjs	    
+alarm-proportion.test.mjs	    2 !== 0
+alarm-proportion.test.mjs	    
+alarm-proportion.test.mjs	  code: 'ERR_ASSERTION'
+alarm-proportion.test.mjs	  name: 'AssertionError'
+alarm-proportion.test.mjs	  expected: 0
+alarm-proportion.test.mjs	  actual: 2
+validation-rng-purity.test.mjs	ok	# pass 3
+horn-charge.test.mjs	FAILED
+horn-charge.test.mjs	not ok 11 - twenty of theirs coming up in a long file do not turn from nine
+horn-charge.test.mjs	  ---
+horn-charge.test.mjs	  duration_ms: 2595.912952
+horn-charge.test.mjs	  type: 'test'
+horn-charge.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/horn-charge.test.mjs:67:25'
+horn-charge.test.mjs	  failureType: 'testCodeFailure'
+horn-charge.test.mjs	  error: |-
+horn-charge.test.mjs	    2785 Too many fell — running 15:8 | 2785 Too many fell — running 15:7 | 2785 Too many fell — running 14:0 | 2785 Too many fell — running 15:0
+horn-charge.test.mjs	    
+horn-charge.test.mjs	    4 !== 0
+horn-charge.test.mjs	    
+horn-charge.test.mjs	  code: 'ERR_ASSERTION'
+horn-charge.test.mjs	  name: 'AssertionError'
+horn-charge.test.mjs	  expected: 0
+horn-charge.test.mjs	  actual: 4
+horn-charge.test.mjs	--
+horn-charge.test.mjs	not ok 12 - men struck from behind stand while they are clearly more than the enemy
+horn-charge.test.mjs	  ---
+horn-charge.test.mjs	  duration_ms: 2101.013795
+horn-charge.test.mjs	  type: 'test'
+horn-charge.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/horn-charge.test.mjs:73:1'
+horn-charge.test.mjs	  failureType: 'testCodeFailure'
+horn-charge.test.mjs	  error: |-
+horn-charge.test.mjs	    Too many fell — running 13:12 | Too many fell — running 14:12 | Too many fell — running 15:12 | Too many fell — running 17:12 | Catching breath 17:12 | Too many fell — running 16:12 | Others ran — running 15:12
+horn-charge.test.mjs	    
+horn-charge.test.mjs	    7 !== 0
+horn-charge.test.mjs	    
+horn-charge.test.mjs	  code: 'ERR_ASSERTION'
+horn-charge.test.mjs	  name: 'AssertionError'
+horn-charge.test.mjs	  expected: 0
+horn-charge.test.mjs	  actual: 7
+save-roundtrip-fuzz.test.mjs	ok	# pass 14
+smoke-sim.test.mjs	ok	# pass 2
+stolen-cargo.test.mjs	TIMEOUT
