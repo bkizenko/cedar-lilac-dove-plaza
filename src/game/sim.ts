@@ -1415,6 +1415,7 @@ export class Game {
 
   rebuildWalk() {
     bindLocalWaterChanges(this);
+    const before=this.paths.size?this.walk.slice():null,wasRevision=this.navRevision,decks=this.bridges.length;
     this.navRevision++;
     this.bridges=this.state.buildings.filter(b=>b.type==="bridge"&&this.finished(b)&&b.bridge);
     const WALK = walkCells(this.world.size);
@@ -1438,6 +1439,23 @@ export class Game {
       }
     }
     this.state.walkDirty = false;
+    if(before&&before.length===this.walk.length&&decks===this.bridges.length)this.keepUntouchedRoutes(before,wasRevision,WALK,cell);
+  }
+
+  /** A new wall or a shut gate concerns those whose way leads through it, not everybody: the others walk on, instead of the whole world stopping to ask the way again. */
+  private keepUntouchedRoutes(before:Uint8Array,revision:number,WALK:number,cell:number){
+    const shut=new Set<number>();let opened=false;
+    for(let i=0;i<before.length;i++)if(before[i]!==this.walk[i]){if(this.walk[i])opened=true;else{shut.add(i);if(shut.size>600)return;}}
+    const half=this.world.size/2,near=(x:number,z:number)=>{const ix=Math.floor((x+half)/cell),iz=Math.floor((z+half)/cell);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)if(shut.has((iz+a)*WALK+ix+b))return true;return false;};
+    const at=new Map<number,Unit>();if(shut.size)for(const u of this.state.units)at.set(u.id,u);
+    routes:for(const [id,route] of this.paths){
+      if(route.revision!==revision||route.failed&&opened)continue;
+      if(shut.size&&!route.failed){
+        const u=at.get(id);if(!u)continue;let x=u.x,z=u.z;
+        for(const p of route.points){const d=Math.hypot(p.x-x,p.z-z),n=Math.max(1,Math.ceil(d/cell));for(let i=0;i<=n;i++)if(near(x+(p.x-x)*i/n,z+(p.z-z)*i/n))continue routes;x=p.x;z=p.z;}
+      }
+      route.revision=this.navRevision;
+    }
   }
 
   /** Permanent cuts are append-only within a world; reset/load changes world identity. */

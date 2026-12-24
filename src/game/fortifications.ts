@@ -18,6 +18,8 @@ export function setGateMode(g: Game, b: Building, mode: "auto" | "open" | "close
   b.gateMode = mode;
   tickGates(g);
 }
+const GATE_SHUT_SECONDS = 15, seenFoe = new WeakMap<Building, number>();
+const menaces = (u: Game["state"]["units"][number]) => !u.prisoner && !u.envoy && !u.trade && !u.visit && (u.type !== "worker" || !!u.militia || u.team === 3 || u.order === "attack" || u.order === "attackmove");
 /** Closing never traps a body inside the gate. An open gate admits either side. */
 export function tickGates(g: Game) {
   const alive = g.state.units.filter((u) => u.hp > 0);
@@ -29,9 +31,10 @@ export function tickGates(g: Game) {
       Math.abs(u.x - b.x) < b.w * 0.4 + u.r + room && Math.abs(u.z - b.z) < b.d * 0.4 + u.r + room;
     const atTheGate = alive.some((u) => g.isFoe(b.team, u.team) && Math.hypot(u.x - b.x, u.z - b.z) < 6);
     const occupied = alive.some((u) => (b.gateOpen && within(u, -0.05)) || (!atTheGate && !g.isFoe(b.team, u.team) && within(u, 0.3)));
-    const threat = alive.some(
-      (u) => g.isFoe(b.team, u.team) && Math.hypot(u.x - b.x, u.z - b.z) < 16,
-    );
+    // Messengers, traders and unarmed neighbours are no reason to shut the town. A gate shut against a real enemy stays shut for a while: every change makes all people find their way
+    // anew, and one stranger pacing at the edge of sight once kept whole peoples standing still for years.
+    if (alive.some((u) => Math.hypot(u.x - b.x, u.z - b.z) < 16 && g.isFoe(b.team, u.team) && menaces(u))) seenFoe.set(b, g.state.time);
+    const seen = seenFoe.get(b), threat = seen !== undefined && seen <= g.state.time && g.state.time - seen < GATE_SHUT_SECONDS;
     const open = occupied || b.gateMode === "open" || (b.gateMode !== "closed" && !threat);
     if (!!b.gateOpen !== open) {
       b.gateOpen = open;

@@ -81,7 +81,7 @@ import {validObservedMethods} from './observedKnowledge';
 import {validCapturedKnowledgeState} from './capturedKnowledge';
 import {isPenPolicy} from './penPolicy';
 import {penHousingCapacity,penFeedCapacity} from './penGeometry';
-import{validClayState}from'./pottery';
+import{trimOrigins,validClayState}from'./pottery';
 import {EXCAVATION_RULES,validExcavations,migratePaidTrenches} from './excavation';
 import {validWaterEngineering} from './waterEngineering';
 import {validIrrigation} from './irrigation';
@@ -195,6 +195,7 @@ export function reconcileStaleBuildOrders(g:Game){
   }
 }
 function reconcileForSave(g: Game) {
+  trimOrigins(g.state.tribes);
   if(g.state.rulers!==undefined)repairRulersState(g.state.rulers);
   reconcileStaleBuildOrders(g);
   reconcilePenBedding(g);
@@ -502,6 +503,7 @@ function validateGamePayload(raw: unknown, strict=false) {
   if(!validCerealState(s))fail("validCerealState");
   if(!validPracticalHelpers(s))fail("validPracticalHelpers");
   if(!validTradeIntelState(s))fail("validTradeIntelState");
+  if(Array.isArray(s.tribes))trimOrigins(s.tribes);
   if(!validFibreState(s))fail("validFibreState");
   if(!validProductionState(s))fail("validProductionState");
   if(!validBuildingStores(s))fail("validBuildingStores");
