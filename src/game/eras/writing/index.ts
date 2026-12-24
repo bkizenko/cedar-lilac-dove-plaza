@@ -6,20 +6,23 @@
  *  somebody else's, can be learned by many. All of it is a service that runs out, a good in store or a craft held by living people.
  * Sources: Schmandt-Besserat, From Accounting to Writing (University of Texas); The Met on the alphabet, made by Semitic speakers from Egyptian signs
  * and carried by merchants (docs/ERAS-STATUS.md). That few signs spread more widely is general knowledge [UNVERIFIED]. Amounts are game units. */
-import type {Game} from '../sim';
-import type {ReportInput} from '../realm/reports';
-import {registerCounterReader,registerStorageLossModifier} from '../extensions';
-import {methodWorking,methodsOn,teamTracked} from '../methods/state';
-import {contactsOf} from '../methods/minds';
-import {serviceOn} from '../ages/serving';
-import {yearSecondsOf} from '../calendarPacing';
+import type {Game} from '../../sim';
+import type {ReportInput} from '../../realm/reports';
+import {registerCounterReader,registerProductionPracticeHook,registerStorageLossModifier} from '../../extensions';
+import {methodWorking,methodsOn,teamTracked} from '../../methods/state';
+import {contactsOf} from '../../methods/minds';
+import {setTerm,termOn} from '../state';
+import {registerCardNote,registerPeace} from '../hooks';
+import {yearScaleOf,yearSecondsOf} from '../../calendarPacing';
 
 export const WRITING={/** what memory holds, by the best craft a people has for counting */memory:6,seals:10,tallies:15,lists:40,/** spoilage and theft added when twice too much is kept in the head */muddle:.25,
- lettersHold:2,alphabetHold:1,accountsRoom:32,resent:3,/** metres an unwritten message goes in a second */walk:3,far:150,lateMost:240} as const;
+ /** how long a count or a round of letters serves, in a Classic year */term:500,lettersHold:2,alphabetHold:1,accountsRoom:32,resent:3,/** metres an unwritten message goes in a second */walk:3,far:150,lateMost:240} as const;
 const works=(g:Game,team:number,id:string)=>methodsOn(g)&&teamTracked(g,team)&&methodWorking(g,team,id);
 export const canRead=(g:Game,team:number)=>works(g,team,'record.lists')||works(g,team,'record.alphabet');
-export const accountsKept=(g:Game,team:number)=>canRead(g,team)&&serviceOn(g,team,'keepAccounts');
-export const lettersSent=(g:Game,team:number)=>canRead(g,team)&&works(g,team,'record.letters')&&serviceOn(g,team,'writeLetters');
+export const accountsKept=(g:Game,team:number)=>canRead(g,team)&&termOn(g.state,'accounts:'+team);
+export const lettersSent=(g:Game,team:number)=>canRead(g,team)&&works(g,team,'record.letters')&&termOn(g.state,'letters:'+team);
+/** Scribes at work: what they set down serves for a while, then the world has moved on. */
+registerProductionPracticeHook('writing:scribes',(g,ev)=>{const k=ev.recipe==='keepAccounts'?'accounts:':ev.recipe==='writeLetters'?'letters:':null;if(k)setTerm(g.state,k+ev.team,WRITING.term*yearScaleOf(g.state));});
 type Load={at:number;load:number;halls:number};const loads=new WeakMap<Game,Map<number,Load>>();
 /** All there is to keep in mind: people, stores, towns, bargains under way. */
 function loadOf(g:Game,team:number):Load{
@@ -64,3 +67,5 @@ export function memoryNote(g:Game,team:number):string|null{
  if(m>0)return `Too much to remember: stores go missing (${Math.round(WRITING.muddle*m*100)}% more loss)`;
  return accountsKept(g,team)?'Scribes keep true counts':null;
 }
+registerCardNote('writing:memory',(g,b)=>b.type==='townhall'?memoryNote(g,b.team):b.type!=='tabletHouse'?null:!canRead(g,b.team)?'Nobody left here can read':[accountsKept(g,b.team)?'Stores are counted: less goes missing and more can be built':null,lettersSent(g,b.team)?'Letters go out: more towns can be held':null].filter(Boolean).join(' · ')||'Idle. Scribes can count stores or write letters');
+registerPeace('writing:dues',(g,team)=>accountsKept(g,team)?{calm:-WRITING.resent,why:'Every due is written down and none is forgotten'}:null);

@@ -8,8 +8,8 @@ import {BUILDINGS} from '../constants';
 import {freshWaterNearby} from '../waterNearby';
 import {onGuardDuty} from '../guardDuty';
 import {agePeace} from '../ages/runtime';
-import {writtenRoom} from '../eras/writing';
-import {armedMany} from '../eras/iron';
+import {writtenRoom} from '../eras/writing/index';
+import {armedMany} from '../eras/iron/index';
 
 const limit01=(n:number)=>Math.max(0,Math.min(1,n));
 type Rank='Hamlet'|'Village'|'Town'|'City';

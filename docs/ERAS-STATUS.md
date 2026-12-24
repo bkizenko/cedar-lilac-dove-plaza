@@ -26,3 +26,26 @@ Cross-cutting:
 
 | Piece | What it solves | What it causes | Where |
 |---|---|---|---|
+| Iron: the forest bill | Iron from ore found almost anywhere | Charcoal fells the woods round the furnaces; rain off the bare hill takes up to a fifth of the harvest below. Ways out: cut woods in turn (learned once the hills are bare; gives thinner poles), replant, build the next bloomery by standing trees, buy bars | `eras/iron/index.ts` |
+| Iron: heavy soil | Iron shares get up to a fifth more from wet bottom land | Deeper cuts cost slopes some harvest | `eras/iron/index.ts` |
+| Iron: arms for the many | Six spears from three irons at the smithy | Where every house is armed, guards calm nobody and far towns break away more easily | `eras/iron/index.ts` |
+| Iron: hired fighters | Coin buys four trained spears at the moot hall, from a real neighbour with people to spare | They want pay every half year; without coin they eat your stores, without food they go home angry; they never fight their own people | `eras/iron/hired.ts` |
+| Writing: seals, tallies, lists | Large stores, trade and several towns outgrow memory and goods go missing; each step stretches memory | Scribes leave the fields; dues that are never forgotten are resented | `eras/writing/index.ts`, `methods/defs-eras.ts` |
+| Writing: letters, tablets, few signs | Two to three more towns can be held; bargains outlive rulers when both sides write; a craft on a tablet outlives its last master; small news from far towns is no longer late | When the few readers die the script dies, letters stop and the realm is overstretched at once. A script of few signs, borrowed from a neighbour, spreads to many | same |
+
+## Shared seams for every age
+
+- One folder an age: `src/game/eras/<age>/`, imported in `eras/index.ts`.
+- `eras/hooks.ts`: `registerPeace`, `registerCardNote`, `registerIllness`. `eras/state.ts`: `setTerm`, `termOn` for anything that lasts a while (saved).
+- `extensions.ts`: `registerRecipeIssue(recipe, why)`, and every recipe in `ages/recipes.ts` obeys a method gate `recipe:<id>` by itself.
+- `methods/schema.ts`: `anyAge` for crafts that belong to no age, `alsoOpens` for a second way to a gate.
+- A recipe with no goods (a service) now counts as work well done, so it teaches the person who does it. It used to count as a failure.
+
+## Sources
+
+- Tokens, envelopes, then marks on tablets, kept by city states to control dues: Denise Schmandt-Besserat, [From Accounting to Writing](https://sites.utexas.edu/dsb/tokens/from-accounting-to-writing/), University of Texas.
+- The alphabet was made by Semitic speakers from Egyptian signs and carried by Phoenician merchants: [The Met](https://www.metmuseum.org/exhibitions/listings/2014/assyria-to-iberia/blog/posts/alphabet). That few signs let more people read is general knowledge [UNVERIFIED].
+- Wood for a kilogram of iron: Jack, [HMS Journal](https://hmsjournal.org/index.php/home/article/download/682/677/822).
+- Heavy soils and iron shares, coppice, runoff from bare hills, hired soldiers and coin, armed villages: general knowledge [UNVERIFIED].
+
+All amounts are game units, chosen for play.
