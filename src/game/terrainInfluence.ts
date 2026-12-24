@@ -101,16 +101,19 @@ class Heap{
   while(i){const p=(i-1)>>1;if(k[p]<key||k[p]===key&&v[p]<=val)break;k[i]=k[p];v[i]=v[p];i=p;}
   k[i]=key;v[i]=val;
  }
- pop():[number,number]{
-  const k=this.keys,v=this.vals,fk=k[0],fv=v[0],lk=k.pop()!,lv=v.pop()!;
+ /** the entry taken by the last pop() */key=0;val=0;
+ pop(){
+  const k=this.keys,v=this.vals;this.key=k[0];this.val=v[0];const lk=k.pop()!,lv=v.pop()!;
   if(k.length){let i=0;for(;;){let c=i*2+1;if(c>=k.length)break;if(c+1<k.length&&(k[c+1]<k[c]||k[c+1]===k[c]&&v[c+1]<v[c]))c++;if(k[c]>lk||k[c]===lk&&v[c]>=lv)break;k[i]=k[c];v[i]=v[c];i=c;}k[i]=lk;v[i]=lv;}
-  return [fk,fv];
  }
 }
 const STEPS:readonly (readonly [number,number])[]=[
  [1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1],
  [2,1],[2,-1],[-2,1],[-2,-1],[1,2],[-1,2],[1,-2],[-1,-2],
 ];
+/** The bend of the ground's grain halfway between two cells, by the sum of their coordinates. It depends on the seed and the grid alone, so it is worked out once per place. */
+const grains=new Map<string,Float64Array>();
+function grainOf(seed:number,W:number){const key=seed+'|'+W;let g=grains.get(key);if(!g){if(grains.size>=4)grains.delete(grains.keys().next().value!);g=new Float64Array((2*W)**2).fill(NaN);grains.set(key,g);}return g;}
 /** Intermediate cells a knight step passes through, to forbid cutting a corner through a barrier. */
 function between(dx:number,dz:number):[number,number][]{
  if(Math.abs(dx)<=1&&Math.abs(dz)<=1)return dx&&dz?[[dx,0],[0,dz]]:[];
@@ -161,7 +164,7 @@ export function computeTerrainInfluence(layers:TerrainLayers,sources:readonly In
  const field:TerrainInfluenceField={version:1,size:layers.size,width:W,cellMeters:cell,seed,strength:new Float32Array(n),cost:new Float32Array(n).fill(Infinity),origin:new Int32Array(n).fill(-1),byShip:new Uint8Array(n),blocked:{water:0,cliff:0,river:0,budget:0},visited:0};
  const mult=new Float32Array(n),open=new Uint8Array(n);
  for(let i=0;i<n;i++){open[i]=isOpenWater(layers,i)?1:0;mult[i]=open[i]?1:cellMultiplier(layers,i);}
- const pointOf=(i:number)=>({x:-half+(i%W+.5)*cell,z:-half+(Math.floor(i/W)+.5)*cell});
+ const grain=grainOf(seed,W),steps=STEPS.map(([dx,dz])=>({dx,dz,reach:Math.hypot(dx,dz),corners:between(dx,dz)}));
  const cellOf=(x:number,z:number)=>{const ix=Math.floor((x+half)/cell),iz=Math.floor((z+half)/cell);return ix<0||iz<0||ix>=W||iz>=W?-1:iz*W+ix;};
  const valid=sources.filter(s=>Number.isFinite(s.x)&&Number.isFinite(s.z)&&Number.isFinite(s.radius)&&s.strength>0&&cellOf(s.x,s.z)>=0);
  const groups=new Map<string,InfluenceSource[]>();
@@ -178,25 +181,25 @@ export function computeTerrainInfluence(layers:TerrainLayers,sources:readonly In
   }
   let visited=0;
   while(heap.size){
-   const [sc,i]=heap.pop();if(sc>score[i])continue;
+   heap.pop();const sc=heap.key,i=heap.val;if(sc>score[i])continue;
    const s=bySource.get(by[i])!,fade=sourceFadeMeters(s);
    if(sc>fade)continue;
    if(++visited>R.maximumVisitedPerGroup){field.blocked.budget++;break;}
-   const ix=i%W,iz=(i-ix)/W,wet=!!open[i],sx=-half+(ix+.5)*cell,sz=-half+(iz+.5)*cell;
+   const ix=i%W,iz=(i-ix)/W,wet=!!open[i];
    const val=falloff(sc,fade,strength);
    if(val>field.strength[i]+1e-9||val===field.strength[i]&&val>0&&field.origin[i]>by[i]){field.strength[i]=val;field.cost[i]=sc+s.radius;field.origin[i]=by[i];field.byShip[i]=aboard[i];}
-   for(const [dx,dz] of STEPS){
+   for(const {dx,dz,reach,corners} of steps){
     const nx=ix+dx,nz=iz+dz;if(nx<0||nz<0||nx>=W||nz>=W)continue;
     const ni=nz*W+nx,nWet=!!open[ni];
     // Never cut a corner through something impassable or through water the source cannot sail.
     let blockedCorner=false;
-    for(const [bx,bz] of between(dx,dz)){const bi=(iz+bz)*W+(ix+bx);if(!Number.isFinite(mult[bi])&&!open[bi]){blockedCorner=true;break;}}
+    for(const [bx,bz] of corners){const bi=(iz+bz)*W+(ix+bx);if(!Number.isFinite(mult[bi])&&!open[bi]){blockedCorner=true;break;}}
     if(blockedCorner){field.blocked.river++;continue;}
-    const length=Math.hypot(dx,dz)*cell;
+    const length=reach*cell;
     let extra=0,factor:number;
     if(nWet||wet){
      if(!shipReach){field.blocked.water++;continue;}
-     const q=pointOf(ni);if(Math.hypot(q.x-s.x,q.z-s.z)>shipReach&&nWet){field.blocked.water++;continue;}
+     if(nWet&&Math.hypot(-half+(nx+.5)*cell-s.x,-half+(nz+.5)*cell-s.z)>shipReach){field.blocked.water++;continue;}
      if(!wet&&nWet)extra+=R.embarkCostMeters;
      if(wet&&!nWet)extra+=R.landingCostMeters;
      factor=nWet?R.shipWaterCost:mult[ni];
@@ -209,11 +212,11 @@ export function computeTerrainInfluence(layers:TerrainLayers,sources:readonly In
     let vertical=0;
     if(!wet&&!nWet){
      const rise=Math.abs(layers.height[ni]-layers.height[i]),eased=!!layers.pass?.[ni]||!!layers.pass?.[i]||!!layers.bridge?.[ni]||!!layers.bridge?.[i];
-     const limit=(eased?R.passMaximumStepMetres:R.maximumStepMetres)*Math.hypot(dx,dz);
+     const limit=(eased?R.passMaximumStepMetres:R.maximumStepMetres)*reach;
      if(rise>limit){field.blocked.cliff++;continue;}
      vertical=rise*(eased?R.passVerticalCostMetersPerMeter:R.verticalCostMetersPerMeter);
     }
-    const mx=(ix+nx)/2,mz=(iz+nz)/2,noise=1+R.noiseAmplitude*(smoothNoise(seed,mx,mz,R.noiseCellsPerLattice)*2-1);
+    const place=(iz+nz)*2*W+ix+nx;let noise=grain[place];if(noise!==noise)noise=grain[place]=1+R.noiseAmplitude*(smoothNoise(seed,(ix+nx)/2,(iz+nz)/2,R.noiseCellsPerLattice)*2-1);
     const next=sc+length*Math.max(minMult,factor)*noise+vertical+extra;
     if(next<score[ni]-1e-9){score[ni]=next;by[ni]=by[i];aboard[ni]=nWet||wet?1:aboard[i];heap.push(next,ni);}
    }
