@@ -1,0 +1,13 @@
+node --experimental-strip-types --import ./scripts/game-loader.mjs scripts/combat-counter-variants.mjs --out=.play/counter-dec24/variants.json
+spearman cavalry { otherCount: 8 } [ 'other', 'other', 'other', 'other' ]
+spearman cavalry { formations: false } [ 'other', 'other', 'other', 'other' ]
+spearman cavalry { armorOther: true } [ 'other', 'other', 'other', 'other' ]
+cavalry archer { otherCount: 8 } [ 'favored', 'favored', 'favored', 'favored' ]
+cavalry archer { formations: false } [ 'favored', 'favored', 'favored', 'favored' ]
+cavalry archer { armorOther: true } [ 'favored', 'favored', 'favored', 'favored' ]
+archer spearman { otherCount: 8 } [ 'other', 'other', 'other', 'other' ]
+archer spearman { formations: false } [ 'favored', 'other', 'favored', 'other' ]
+archer spearman { armorOther: true } [ 'other', 'other', 'other', 'other' ]
+(node:12172) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+exit 0

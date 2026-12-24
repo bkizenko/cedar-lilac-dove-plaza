@@ -15,7 +15,7 @@ export const PAIRS=[['spearman','cavalry'],['cavalry','archer'],['archer','spear
  * The arena excludes the unrelated economy, weather and diplomacy planners.
  * Alternate team assignment and update priority to balance inherent tribe bonuses.
  */
-export function counterBattle({seed=1,favored,other,count=5,otherCount=count,gap=24,formations=true,stepLimit=900,swap=seed%2===0}){
+export function counterBattle({seed=1,favored,other,count=5,otherCount=count,gap=24,formations=true,armorOther=false,stepLimit=900,swap=seed%2===0}){
  const prev=Math.random;Math.random=mulberry32(seed*7919+13);
  try{
   const g=new Game();g.reset(777,3);g.enterIsland();g.world.heights.fill(4);
@@ -38,6 +38,11 @@ export function counterBattle({seed=1,favored,other,count=5,otherCount=count,gap
   const counts=[A,B].map(us=>us.filter(u=>formationOf(g,u)).length);
   if(formations&&count>=4&&otherCount>=4)assert.deepEqual(counts,[leftCount,rightCount],'both actual formations created');
   const expected=swap?B:A,adversary=swap?A:B,initial=(us)=>us.reduce((n,u)=>n+u.hp,0),hp0=[initial(expected),initial(adversary)];
+  // Optional controlled comparison only. Same physical padded gear, movement
+  // penalty, wear and mitigation as campaign armor. Never used in even trials.
+  if(armorOther)g.state.armor={version:1,metrics:{crafted:adversary.length,damagePrevented:0},
+    assets:adversary.map(u=>({id:g.id(),team:u.team,kind:'paddedTorso',condition:1,
+      projectId:g.id(),createdAt:g.state.time,holder:{kind:'unit',id:u.id,x:u.x,z:u.z}}))};
   const alive=u=>u.filter(v=>v.hp>0).length;
   const initialTick=g.state.time;
   let damageHits=0,shots=0;
@@ -54,7 +59,7 @@ export function counterBattle({seed=1,favored,other,count=5,otherCount=count,gap
    if(!alive(A)||!alive(B))break;
   }
   const e=alive(expected),o=alive(adversary);
-  return {seed,favored,other,count,otherCount,gap,swap,formations,formationMembers:counts,winner:e&&!o?'favored':o&&!e?'other':'unresolved',favoredAlive:e,otherAlive:o,favoredHealth:initial(expected.map(u=>({...u,hp:Math.max(0,u.hp)})))/hp0[0],otherHealth:initial(adversary.map(u=>({...u,hp:Math.max(0,u.hp)})))/hp0[1],seconds:g.state.time-initialTick,damageHits,shots,tally:g.state.combatDoctrine.tally};
+  return {seed,favored,other,count,otherCount,gap,swap,formations,formationMembers:counts,winner:e&&!o?'favored':o&&!e?'other':'unresolved',favoredAlive:e,otherAlive:o,favoredHealth:initial(expected.map(u=>({...u,hp:Math.max(0,u.hp)})))/hp0[0],otherHealth:initial(adversary.map(u=>({...u,hp:Math.max(0,u.hp)})))/hp0[1],seconds:g.state.time-initialTick,damageHits,shots,...(armorOther?{armorOther,prevented:g.state.armor.metrics.damagePrevented}:{}),tally:g.state.combatDoctrine.tally};
  }finally{Math.random=prev;}
 }
 export function counterMatrix(trials=20){

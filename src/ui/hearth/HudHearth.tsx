@@ -120,7 +120,7 @@ export function HudHearth({hud:globalHud,engine}:{hud:HudSnapshot;engine:Engine|
   {!founding&&!screen&&<AlertPins engine={engine} alerts={alerts}/>}
   {engine&&<UpdateReady engine={engine}/>}
   {!founding&&!screen&&engine&&<OldSaveNoteCard engine={engine}/>}
-  {!founding&&!screen&&engine&&<FirstHourGoals engine={engine} onChoose={action=>{
+  {!founding&&!screen&&!sel&&engine&&<FirstHourGoals engine={engine} onChoose={action=>{
    if(action==='explore'){engine.explore();return;}
    setMap(false);setRealmMenu(false);
    if(action==='work'){setTray(false);setScreen({k:'village',tab:'work'});return;}

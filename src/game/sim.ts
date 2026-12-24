@@ -93,6 +93,7 @@ import {practiceBuilder,PRACTICE_BUILDER_RULES} from './autoLabour';
 import {isStoneCamp,stoneProgress,updateStoneStage,updateStoneStages} from './stoneStages';
 import {serveBatchOrders} from './batchOrders';
 import {enableSkillModel,advanceSkillDay,gatherSkillStep,personSkillCard,villageSkillCard,recordPractice} from './skillRuntime';
+import {bracedFront,mountedApproach,skirmishStep,strikeRecovery} from './combatSpacing';
 import {enableCombatDoctrine,assignFormation,combatMatchup,noteMatchup,tickFormations,formationPace} from './combatDoctrine';
 import {gamePrestigeView,gamePrestigeRivals,tickPrestigeEvidence} from './prestigeGame';
 import type {WaterReach} from './waterReach';
@@ -4808,7 +4809,7 @@ export class Game {
           : 1);
   }
 
-  steer(u: Unit, dt: number) {
+  steer(u: Unit, dt: number, pace=1) {
     const WALK = this.walkW;
     if (this.state.walkDirty) this.rebuildWalk();
     if(u.hullRecovery)return steerHullRecovery(this,u,dt);
@@ -5022,7 +5023,7 @@ export class Game {
       this.paths.delete(u.id);clearRouteProgress(u);u.stuckT=0;return false;
     }
     if (route.points.length===1 && (d < (route.precise ? .12 : .5) || route.nearest && d < ROUTE_PROGRESS_RULES.nearestArrivalMetres)) {this.paths.delete(u.id);clearRouteProgress(u);u.stuckT=0;return true;}
-    const climb=u.haulage==="canoe"||u.boat?1:stepPace(this,u.x,u.z,point.x,point.z,u),step = Math.min(this.travelSpeed(u)*dt*climb, d);
+    const climb=u.haulage==="canoe"||u.boat?1:stepPace(this,u.x,u.z,point.x,point.z,u),step = Math.min(this.travelSpeed(u)*dt*climb*pace, d);
     if(climb<1&&u.haulage!=="canoe"&&!u.boat)climbTire(this,u,u.x,u.z,point.x,point.z,dt);
     let nx = u.x + (dx / d) * step,
       nz = u.z + (dz / d) * step;
@@ -5845,7 +5846,7 @@ export class Game {
         u.cd <= 0 &&
         this.attackDistance(u,t) <= u.range + (t.kind === "unit" ? t.r + 0.35 : 0.5)
       ) {
-        u.cd = u.rof;
+        u.cd = strikeRecovery(this,u,t);
         u.facing = Math.atan2(t.x - u.x, t.z - u.z);
         if (u.type === "archer" || u.type === "ranger") this.fireArrow(u, t);
         else this.dealDamage(u, t);
@@ -5924,14 +5925,19 @@ export class Game {
       const p=tactic?tacticalApproach(this,u,t,tactic):t;
       u.tx = p.x;u.tz = p.z;
       const reach = u.range + (t.kind === "building" ? 0.5 : t.r + 0.35);
-      if(d>reach||tactic&&Math.hypot(u.tx-u.x,u.tz-u.z)>PLAYER_TACTICS.slotTolerance){
-        this.steer(u,dt);if(!tactic)return;d=this.attackDistance(u,t);
+      if(t.kind==='unit'&&d<=reach&&skirmishStep(this,u,t,d,dt))return;
+      // Don't circle through a rider or run past bow range to reach a far-side slot.
+      const keepRange=t.kind==='unit'&&this.state.combatDoctrine?.counters&&
+        (u.type==='archer'||u.type==='ranger'||bracedFront(this,u,t));
+      if(d>reach||tactic&&!keepRange&&Math.hypot(u.tx-u.x,u.tz-u.z)>PLAYER_TACTICS.slotTolerance){
+        const approach=t.kind==='unit'?mountedApproach(this,u,t,d):1;
+        this.steer(u,dt,approach);if(!tactic)return;d=this.attackDistance(u,t);
       }
       if(d<=reach) {
         u.facing = Math.atan2(t.x - u.x, t.z - u.z);
         u.stride += dt * 10;
         if (u.cd <= 0) {
-          u.cd = u.rof;
+          u.cd = strikeRecovery(this,u,t);
           if (u.type === "archer" || u.type === "ranger") this.fireArrow(u, t);
           else this.dealDamage(u, t);
         }

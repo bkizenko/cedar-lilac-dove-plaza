@@ -483,7 +483,21 @@ span[data-mood=bad]{background-image:repeating-linear-gradient(135deg,rgba(0,0,0
 .hw-ctx-tab svg{width:var(--hw-ico-s);height:var(--hw-ico-s)}
 .hw-ctx-tab.is-on{background:rgba(227,173,79,.18);border-color:var(--hw-gold);color:var(--hw-gold-2)}
 .hw-sep{width:2px;align-self:stretch;margin:6px 2px;background:var(--hw-line);border-radius:1px}
-.hw-mil .hw-row{flex-wrap:nowrap}
+/* A selected army shares the narrow left dock with the order tabs.
+   Allow groups to wrap inside the dock instead of widening every grid row. */
+.hw-sel:is([data-kind="unit"],[data-kind="units"]),.hw-mil{grid-template-columns:minmax(0,1fr)}
+.hw-sel:is([data-kind="unit"],[data-kind="units"])>*{min-width:0}
+.hw-mil .hw-row{flex-wrap:wrap}
+.hw-mil .hw-sep{display:none}
+.hw-ctx{flex-wrap:wrap}
+.hw-sel:is([data-kind="unit"],[data-kind="units"]) .hw-sel-more{grid-template-columns:minmax(0,1fr)}
+/* Keep the horn and the size of the raid together above the short map dock. */
+@media(min-width:761px) and (max-height:799px){
+ .hw .hw-prio .hw-note[data-note="raiders"]{padding:2px 6px;gap:6px}
+ .hw .hw-prio .hw-note[data-note="raiders"] :is(.hw-note-act,.hw-note-x){min-height:44px;padding-inline:10px}
+ .hw .hw-prio .hw-note[data-note="raiders"] .hw-note-main b{font-size:var(--hw-fs-s)}
+ .hw .hw-prio .hw-note[data-note="raiders"] .hw-medal{width:40px;height:40px}
+}
 .hw-bottom{grid-template-columns:minmax(0,480px) minmax(0,1fr) 300px}
 .hw-sel{max-height:min(66dvh,620px)}
 .hw-cmd-head{align-items:center}

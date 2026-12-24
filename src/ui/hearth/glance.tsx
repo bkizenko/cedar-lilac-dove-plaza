@@ -142,7 +142,7 @@ function useInfoClock(notes:readonly InfoNote[]){
  return visible;
 }
 function InfoCard({n,fading}:{n:InfoNote;fading:boolean}){
- return <article className={cx('hw-note hw-info',n.tone&&'n-'+n.tone,fading&&'is-fading')} role="status" aria-label={n.title}>
+ return <article className={cx('hw-note hw-info',n.tone&&'n-'+n.tone,fading&&'is-fading')} role="status" data-note={n.id} aria-label={n.title}>
   <span className="hw-medal hw-medal-s">{n.icon}</span>
   <div className="hw-note-main"><b>{n.title}</b>{n.chips&&<div className="hw-note-chips">{n.chips}</div>}</div>
   {n.action&&<button type="button" className="hw-note-act" onClick={n.action.onClick}>{n.action.label}</button>}

@@ -49,13 +49,16 @@ test('pins: one button per located alert, never more than five, each named for s
  const g=world(),p={x:0,y:0,z:0};
  const alerts=['raiders','thirsty','starving','freezing','full','exposed','harvest'].map(k=>A(k,k==='full'||k==='exposed'||k==='harvest'?'warning':'critical',1,p));
  const html=renderToStaticMarkup(h(AlertPins,{engine:engine(g),alerts}));
- assert.equal((html.match(/class="hw-pin /g)||[]).length,5);assert.equal((html.match(/Go there/g)||[]).length,5);
+ assert.equal((html.match(/class="hw-pin /g)||[]).length,5);assert.equal((html.match(/Go there/g)||[]).length,4);
+ // A raid pin sounds the horn in place. Verify every name and action.
+ assert.match(html,/aria-label="1 raiders\. Sound the horn"/);
+ for(const kind of ['thirsty','starving','freezing','full'])assert.ok(html.includes(`aria-label="1 ${kind}. Go there"`));
  assert.equal(renderToStaticMarkup(h(AlertPins,{engine:engine(g),alerts:[A('backlog','warning',130)]})),'','a problem with no place gets no pin');
 });
 test('map layer buttons: influence only where the game has an influence field; all are named',()=>{
  const g=world();const legacy=renderToStaticMarkup(h(OverlayToggles,{engine:{...engine(g),game:{state:{}}}})),modern=renderToStaticMarkup(h(OverlayToggles,{engine:{...engine(g),game:{state:{terrainInfluence:{version:1}}}}}));
- assert.equal((legacy.match(/<button/g)||[]).length,3);assert.equal((modern.match(/<button/g)||[]).length,4);
- for(const n of ['Territory','Resources','Water'])assert.match(legacy,new RegExp(`aria-label="${n}"`));assert.match(modern,/aria-label="Influence"/);assert.ok(!/aria-label="Influence"/.test(legacy));
+ assert.equal((legacy.match(/<button/g)||[]).length,4);assert.equal((modern.match(/<button/g)||[]).length,5);
+ for(const n of ['Territory','Town districts','Resources','Water'])for(const html of [legacy,modern])assert.match(html,new RegExp(`aria-label="${n}"`));assert.match(modern,/aria-label="Influence"/);assert.ok(!/aria-label="Influence"/.test(legacy));
 });
 test('the map key follows the resource layer with matching coloured markers and accessible filter buttons',async()=>{
  const {toggleOverlay}=await import('../src/ui/hearth/glance.tsx');
