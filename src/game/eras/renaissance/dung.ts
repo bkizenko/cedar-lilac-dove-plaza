@@ -3,7 +3,7 @@
 import type {Game} from '../../sim';
 import {bankOf} from '../../farmDepth';
 import {registerProductionPracticeHook,registerRecipeIssue} from '../../extensions';
-import {registerPeace} from '../seams';
+import {registerPeace} from '../hooks';
 import {modernOf,modernTeam} from '../modern';
 import {setTerm,termOn} from '../state';
 import {buildingHousingPlaces} from '../../buildingFabric';
@@ -30,4 +30,4 @@ registerProductionPracticeHook('modern:dung',(g,ev)=>{
  else if(ev.recipe==='digFloors'){modernTeam(g.state,t).dug++;setTerm(g.state,'floors:'+t,yearSecondsOf(g.state)*DUNG.grudge);}
  else if(ev.recipe==='spreadGuano'){const b=g.state.farmDepth&&bankOf(g.state.farmDepth,t,true);if(b)b.manure=Math.min(240,b.manure+DUNG.guano);}
 });
-registerPeace('modern:floors',(g,team)=>termOn(g.state,'floors:'+team)?[{calm:-DUNG.floorsCalm,why:'Saltpetre men dig up people\'s floors'}]:[]);
+registerPeace('modern:floors',(g,team)=>termOn(g.state,'floors:'+team)?{calm:-DUNG.floorsCalm,why:'Saltpetre men dig up people\'s floors'}:null);

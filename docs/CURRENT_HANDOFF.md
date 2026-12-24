@@ -1,5 +1,7 @@
 # Continue Hearthwild here
 
+**Dec 24 · Roads, construction sandbox and blocked site recovery live.** [Checks](playtests/road-release-dec24/README.md) on 8126, 3f1ca84. All 120 release checks passed. Try /?sandbox=build separately. Included combat, short cart routes and the peace envoy engine. The new negotiation screen is pending. Next for Mac, quick trade offers and then achievements.
+
 **Dec 24 · Short cart routes in source.** [Native checks and traffic sweeps](playtests/traffic-dec24/cart-admission.md) separate route admission from in-motion stalls. On the 1,000-traveller hillside, late cart starts fell from 220 to zero and the last arrival moved from 29.10 to 25.05 simulated seconds. Warehouse results still vary with crowd size. Next trace food deliveries during and after alarms on generated seeds 2017 and 2028. C00 and the rendered performance gate remain open.
 
 **Dec 24 · Winter clothing and traffic live.** [Checks](playtests/winter24-dec24/README.md) on 8126, 7e6b258. All 91 release checks passed. One additional wardrobe assertion also failed on the old build. Deeper can cost 75 logs with 60 shown. Team-build has the reproduction. Peace envoys on claude/quick-peace-envoys 620926894 passed 63 CI tests and await review. Next for Mac, quick trade offers, then achievements.

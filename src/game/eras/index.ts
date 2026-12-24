@@ -1,2 +1,3 @@
-/** The later ages as linked troubles (docs/ERAS-STATUS.md). Importing this registers every hook. */
-import './state';import './modern';import './sickness';import './renaissance/index';import './industrial/index';import './iron';import './writing';import './hired';
+/** The later ages as linked troubles (docs/ERAS-STATUS.md), one folder to an age. Importing this registers every hook; add one line per age. */
+import './state';import './iron/index';import './iron/hired';import './writing/index';
+import './modern';import './sickness';import './renaissance/index';import './industrial/index';

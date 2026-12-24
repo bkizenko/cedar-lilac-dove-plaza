@@ -1,16 +1,16 @@
 /** Renaissance buildings, goods and batches (docs/eras/renaissance.md). Data only: read by ages/table.ts and ages/recipes.ts. Amounts are game units. */
 import {defineRecipe} from '../../recipeDefine';
-import {row} from '../row';
+import {define} from '../../ages/define';
 export const RENAISSANCE_BUILDINGS={
- saltpetreWorks:row('Saltpetre works',{wood:50,stone:40},320,5,26,'smokehouse','Industry',2,'workshop','Draws saltpetre for powder out of dung, house floors or bird dung. The fields want the same dung.'),
- powderMill:row('Powder mill',{wood:60,stone:60},260,5,26,'workshop','Defense',1,'workshop','Mills powder by the barrel. Keep it away from homes: a fire here blows up.'),
- coalPit:row('Coal pit',{wood:70,stone:20},320,5,28,'forge','Industry',2,'workshop','Hews coal beside a seam. The deeper it goes, the more water must be bailed or pumped.'),
- mercuryWorks:row('Quicksilver works',{wood:50,stone:60},320,5,28,'kiln','Industry',1,'workshop','Roasts red ore from sulphur vents into quicksilver. The fumes ruin whoever works here.'),
- silverYard:row('Silver yard',{wood:60,stone:80},340,5,28,'forge','Industry',2,'workshop','Mixes silver ore with quicksilver and salt. Far more silver from the same ore, with no fire.'),
- printShop:row('Printing shop',{wood:80,stone:40,iron:4},340,5,28,'workshop','Village',2,'civic','Prints books by the stack. New ideas travel with them, and not everybody will agree.'),
- countingHouse:row('Counting house',{wood:80,stone:90},420,5,30,'barracks','Village',1,'civic','Borrows coin from a richer people, or lends yours. Debts fall due twice a year.'),
- lazaret:row('Lazaret',{wood:70,stone:50},380,5,28,'barracks','Village',1,'civic','Crews from far shores wait here before they come into town, so their sickness does not.'),
- cottonGround:row('Cotton ground',{wood:40,stone:10},260,5,22,'fibreWorkshop','Industry',2,'workshop','Grows and picks cotton. Only warm or dry country will do.'),
+ saltpetreWorks:define('Saltpetre works',{wood:50,stone:40},320,5,26,'smokehouse','Industry',2,'workshop','Draws saltpetre for powder out of dung, house floors or bird dung. The fields want the same dung.'),
+ powderMill:define('Powder mill',{wood:60,stone:60},260,5,26,'workshop','Defense',1,'workshop','Mills powder by the barrel. Keep it away from homes: a fire here blows up.'),
+ coalPit:define('Coal pit',{wood:70,stone:20},320,5,28,'forge','Industry',2,'workshop','Hews coal beside a seam. The deeper it goes, the more water must be bailed or pumped.'),
+ mercuryWorks:define('Quicksilver works',{wood:50,stone:60},320,5,28,'kiln','Industry',1,'workshop','Roasts red ore from sulphur vents into quicksilver. The fumes ruin whoever works here.'),
+ silverYard:define('Silver yard',{wood:60,stone:80},340,5,28,'forge','Industry',2,'workshop','Mixes silver ore with quicksilver and salt. Far more silver from the same ore, with no fire.'),
+ printShop:define('Printing shop',{wood:80,stone:40,iron:4},340,5,28,'workshop','Village',2,'civic','Prints books by the stack. New ideas travel with them, and not everybody will agree.'),
+ countingHouse:define('Counting house',{wood:80,stone:90},420,5,30,'barracks','Village',1,'civic','Borrows coin from a richer people, or lends yours. Debts fall due twice a year.'),
+ lazaret:define('Lazaret',{wood:70,stone:50},380,5,28,'barracks','Village',1,'civic','Crews from far shores wait here before they come into town, so their sickness does not.'),
+ cottonGround:define('Cotton ground',{wood:40,stone:10},260,5,22,'fibreWorkshop','Industry',2,'workshop','Grows and picks cotton. Only warm or dry country will do.'),
 };
 export const RENAISSANCE_ITEMS=['mercury','cotton'] as const;
 export const RENAISSANCE_ITEM_NAMES={mercury:'quicksilver',cotton:'raw cotton'} as const;

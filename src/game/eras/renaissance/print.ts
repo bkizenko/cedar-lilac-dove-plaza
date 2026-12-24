@@ -6,7 +6,7 @@ import {simulationDaySeconds} from '../../calendarPacing';
 import {societyRelation,nudgeSocietyRelation} from '../../societyRelations';
 import {lifeEvent} from '../../communities';
 import {serviceOn} from '../../ages/serving';
-import {registerPeace} from '../seams';
+import {registerPeace} from '../hooks';
 import {modernOf,modernTeam} from '../modern';
 import {setTerm,termOn} from '../state';
 import {yearSecondsOf} from '../../calendarPacing';
@@ -26,8 +26,7 @@ export function ideasDay(g:Game){
   if((t.items?.book??0)>0)for(const o of g.state.tribes)if(o.id!==t.id&&o.alive&&(was.get(o.id)??0)>s+.1&&!g.isFoe(t.id,o.id)&&societyRelation(g,t.id,o.id).known)add+=PRINT.cross*((was.get(o.id)??0)-s);
   if(add>0)modernTeam(g.state,t.id).split=Math.min(1,s+add);}
 }
-registerPeace('modern:print',(g,team)=>{const s=strifeOf(modernOf(g.state,team).split),out=[];
- if(s>0){const open=serviceOn(g,team,'holdDebate');out.push({calm:-PRINT.strife*s*(open?PRINT.open:1),why:open?'Two teachings live side by side':'People quarrel over the new teaching'});}
- if(termOn(g.state,'ban:'+team))out.push({calm:-PRINT.banCalm,why:'Books were burnt'});return out;});
+registerPeace('modern:print',(g,team)=>{const s=strifeOf(modernOf(g.state,team).split);if(!(s>0))return null;const open=serviceOn(g,team,'holdDebate');return{calm:-PRINT.strife*s*(open?PRINT.open:1),why:open?'Two teachings live side by side':'People quarrel over the new teaching'};});
+registerPeace('modern:ban',(g,team)=>termOn(g.state,'ban:'+team)?{calm:-PRINT.banCalm,why:'Books were burnt'}:null);
 const day=new WeakMap<Game,number>();
 registerTickHook('modern:day',g=>{const d=Math.floor(g.state.time/simulationDaySeconds);const last=day.get(g);if(last===d)return;day.set(g,d);if(last!==undefined)ideasDay(g);});

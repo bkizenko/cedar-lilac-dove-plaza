@@ -1,12 +1,12 @@
 /** Industrial buildings, goods and batches (docs/eras/industrial.md). Data only: read by ages/table.ts and ages/recipes.ts. Amounts are game units. */
 import {defineRecipe} from '../../recipeDefine';
-import {row} from '../row';
+import {define} from '../../ages/define';
 export const INDUSTRIAL_BUILDINGS={
- cottonMill:row('Steam mill',{wood:90,stone:140,iron:12},620,6,40,'university','Industry',2,'workshop','One engine spins and weaves for a whole town. Hand weavers lose their work to it.'),
- steelworks:row('Steelworks',{wood:80,stone:160,iron:16},620,6,40,'forge','Industry',2,'workshop','Blows air through pig iron and makes steel in bulk. Needs an engine and steady hands.'),
- workersHall:row("Workers' hall",{wood:90,stone:60},420,6,30,'barracks','Village',1,'civic','Where hours and pay are argued out. Settles strikes, or keeps them from starting.'),
- drainWorks:row('Drain works',{wood:50,stone:110,iron:6},460,6,34,'greatCistern','Village',1,'storage','Lays brick drains under a crowded town. Without them its wells turn foul and people die.'),
- guanoDiggings:row('Bird dung diggings',{wood:40,stone:8},240,6,20,'smokehouse','Industry',2,'workshop','Digs old bird dung on a dry shore. It feeds tired fields, or makes powder. It runs out.'),
+ cottonMill:define('Steam mill',{wood:90,stone:140,iron:12},620,6,40,'university','Industry',2,'workshop','One engine spins and weaves for a whole town. Hand weavers lose their work to it.'),
+ steelworks:define('Steelworks',{wood:80,stone:160,iron:16},620,6,40,'forge','Industry',2,'workshop','Blows air through pig iron and makes steel in bulk. Needs an engine and steady hands.'),
+ workersHall:define("Workers' hall",{wood:90,stone:60},420,6,30,'barracks','Village',1,'civic','Where hours and pay are argued out. Settles strikes, or keeps them from starting.'),
+ drainWorks:define('Drain works',{wood:50,stone:110,iron:6},460,6,34,'greatCistern','Village',1,'storage','Lays brick drains under a crowded town. Without them its wells turn foul and people die.'),
+ guanoDiggings:define('Bird dung diggings',{wood:40,stone:8},240,6,20,'smokehouse','Industry',2,'workshop','Digs old bird dung on a dry shore, for the fields or for powder. It runs out.'),
 };
 export const INDUSTRIAL_ITEMS=['guano'] as const;
 export const INDUSTRIAL_ITEM_NAMES={guano:'bird dung (guano)'} as const;

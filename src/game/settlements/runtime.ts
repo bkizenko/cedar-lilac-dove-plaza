@@ -28,7 +28,7 @@ import {rivalProfile} from '../rivalCompetence';
 import {lifeEvent} from '../communities';
 import {ensurePolicy} from '../realm/policy';
 import type {VillageLedger} from '../realm/schema';
-import {writtenHold} from '../eras/writing';
+import {writtenHold} from '../eras/writing/index';
 import {adminCapacity,hallLoad,type HallCount} from './capacity';
 import {evaluateHall,stageFor,independenceReady,toTermValues,type HallEvaluation,type HallView,type RealmContext} from './terms';
 import {PROJECT_RULES} from './project';

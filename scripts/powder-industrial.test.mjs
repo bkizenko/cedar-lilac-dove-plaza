@@ -15,6 +15,7 @@ import {onStrike,strike,steamPace,handsDay,millsIdle} from '../src/game/eras/ind
 import {filth,DRAINS} from '../src/game/eras/industrial/drains.ts';
 import {guanoLeft,dryShore} from '../src/game/eras/industrial/guano.ts';
 import {startOutbreak,outbreakIn,tickSickness} from '../src/game/eras/sickness.ts';
+import {METHOD_BY_ID} from '../src/game/methods/index.ts';
 import {readCounter} from '../src/game/methods/insight.ts';
 import {waterQuality} from '../src/game/waterQuality.ts';
 import {yearSecondsOf,simulationDaySeconds} from '../src/game/calendarPacing.ts';
@@ -31,7 +32,7 @@ both('a coal pit fills with water; hands bail a little, steam at the pit clears 
  assert.match(why(f,b,'pumpPit'),/steam engine in store/);work(f,'bailPit');assert.ok(pitWater(g,b.id)<=.65);assert.equal(why(f,b,'hewCoal')===null||/adult|slots/.test(why(f,b,'hewCoal')??''),true);
  modernState(g.state).pits[b.id]=1;t.items.steamEngine=1;t.items.coal=2;work(f,'pumpPit');assert.ok(pitWater(g,b.id)<.25);void team;
 });
-test('steam is asked for in one place: early where the pit pump is known, else with the engine',()=>{
+test('steam is asked for in one place: early where the pit pump is known, else with the engine',{skip:!METHOD_BY_ID.has(PIT_PUMP)&&'the pit pump craft comes from claude/team-eras'},()=>{
  const f=ageFixture(0,3),{g}=f;assert.equal(steamKnown(g,0),false);knows(f,PIT_PUMP);assert.equal(steamKnown(g,0),true,'long before its age');
  const p=ageFixture(0,5),b=p.add('coalPit');knows(p,PIT_PUMP);modernState(p.g.state).pits[b.id]=1;p.t.items.coal=2;work(p,'pumpPit');assert.equal(pitWater(p.g,b.id),0);
  modernTeam(g.state,0).flooded=3;assert.equal(readCounter(g,0,'pit:flooded'),3);

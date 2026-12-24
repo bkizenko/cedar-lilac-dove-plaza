@@ -7,7 +7,7 @@ import {societyRelation,nudgeSocietyRelation} from '../../societyRelations';
 import {planFoodWithdrawal,commitFoodWithdrawal} from '../../tradeFood';
 import {coinPurse} from '../../tradeNeeds';
 import {lifeEvent} from '../../communities';
-import {registerPeace} from '../seams';
+import {registerPeace} from '../hooks';
 import {modernState,MODERN_CAPS} from '../modern';
 import {setTerm,termOn} from '../state';
 import {dearness} from './silver';
@@ -63,6 +63,6 @@ export function payArmies(g:Game){
   const took=coins(g,t.id);give(g,t.id,-took);setTerm(g.state,'mutiny:'+t.id,yearSecondsOf(g.state)/2);lifeEvent(g,t.id,`Unpaid soldiers rose and took what there was`);if(t.id===0)g.banner(`Unpaid soldiers rose${took?` and took ${Math.floor(took)} coins`:''}`,7);
  }
 }
-registerPeace('modern:debt',(g,team)=>termOn(g.state,'mutiny:'+team)?[{calm:-DEBT.mutinyCalm,why:'Soldiers have not been paid'}]:[]);
+registerPeace('modern:debt',(g,team)=>termOn(g.state,'mutiny:'+team)?{calm:-DEBT.mutinyCalm,why:'Soldiers have not been paid'}:null);
 const at=new WeakMap<Game,number>();
 registerTickHook('modern:debt',g=>{const w=Math.floor(g.state.time/DEBT.check);if(at.get(g)===w)return;at.set(g,w);tickDebts(g);payArmies(g);});

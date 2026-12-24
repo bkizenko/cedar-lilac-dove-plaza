@@ -3,7 +3,8 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {ageFixture,run,saved} from './helpers/age-buildings.mjs';
 import {ensureMethodsState,knows,work} from './helpers/eras.mjs';
-import {muddle,memoryRoom,memoryNote,writtenHold,writtenRoom,writtenDeal,canRead,newsDelay,WRITING} from '../src/game/eras/writing.ts';
+import {muddle,memoryRoom,memoryNote,writtenHold,writtenRoom,writtenDeal,canRead,newsDelay,WRITING} from '../src/game/eras/writing/index.ts';
+import {termLeft} from '../src/game/eras/state.ts';
 import {storageLossFactor} from '../src/game/extensions.ts';
 import {readCounter,evidenceMissing,methodDef,methodStage,reviewMethodHolders,lapseGraceSeconds} from '../src/game/methods/index.ts';
 import {agePeace,planAgeBuilding,serviceLine,workAgeBuildings} from '../src/game/ages/runtime.ts';
@@ -24,11 +25,11 @@ test(`${who}: a small people needs no writing; large stores go missing until the
 });
 test(`${who}: scribes keep true counts for a while; it gives room to build and is resented`,()=>{
  const f=ageFixture(team,1),{g,t}=f;knows(f);assert.match(buildingEraIssue(g,'tabletHouse',team),/written lists/);knows(f,'record.lists');assert.equal(buildingEraIssue(g,'tabletHouse',team),null);
- const b=f.add('tabletHouse');t.items.clay=9;const room=constructionAuthority(g,team).maximum,calm=agePeace(g,team).calm;
+ const b=f.add('tabletHouse');t.items.clay=9;const roomNow=()=>constructionAuthority(g,team).maximum-2*g.popNow(team),room=roomNow(),calm=agePeace(g,team).calm;
  assert.match(productionIssue(g,'writeLetters',b.id),/letters and laws/);
- work(f,'keepAccounts');assert.equal(memoryRoom(g,team),WRITING.lists);assert.equal(writtenRoom(g,team),32);assert.equal(constructionAuthority(g,team).maximum,room+32);assert.equal(agePeace(g,team).calm,calm-WRITING.resent);
- assert.match(serviceLine(g,b),/^Working: stores are counted/);
- g.state.time=b.service.until+1;assert.notEqual(memoryRoom(g,team),WRITING.lists,'counts go stale when the scribes stop');
+ work(f,'keepAccounts');assert.equal(memoryRoom(g,team),WRITING.lists);assert.equal(writtenRoom(g,team),32);assert.equal(roomNow(),room+32,'beside what newborn hands add');assert.equal(agePeace(g,team).calm,calm-WRITING.resent);
+ assert.match(serviceLine(g,b),/^Stores are counted/);
+ assert.equal(writtenHold(g,team),0,'counting is not writing letters');g.state.time+=termLeft(g.state,'accounts:'+team)+1;assert.notEqual(memoryRoom(g,team),WRITING.lists,'counts go stale when the scribes stop');
 });
 test(`${who}: letters let more far towns be held, and stop when nobody can read`,()=>{
  const f=ageFixture(team,2),{g,t}=f;knows(f,'record.lists','record.letters');f.add('tabletHouse');t.items.clay=9;assert.equal(writtenHold(g,team),0);

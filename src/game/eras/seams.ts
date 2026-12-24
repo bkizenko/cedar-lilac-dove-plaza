@@ -1,15 +1,13 @@
-/** Small lists the later ages add to, so shared files need one line for all of them. Nothing registered = nothing changes. */
+/** Ground a building needs, and where a people of its own accord would look for it. Nothing registered = nothing changes. Calm, card notes and illness go through hooks.ts. */
 import type {Game} from '../sim';
 import type {Building} from '../types';
-export type Peace={calm:number;why:string};
-const peace=new Map<string,(g:Game,team:number)=>Peace[]>(),notes=new Map<string,(g:Game,b:Building)=>string|null>(),places=new Map<string,(g:Pick<Game,'state'|'world'|'height'|'waterAt'|'withinWorld'>,x:number,z:number)=>string|null>(),homes=new Map<string,(g:Game,team:number)=>{x:number;z:number}|null>();
-/** Points of unrest taken off (or, below zero, added), each with its cause in plain words. */
-export const registerPeace=(id:string,fn:(g:Game,team:number)=>Peace[])=>{peace.set(id,fn);};
-export function erasPeace(g:Game,team:number):Peace[]{const out:Peace[]=[];for(const f of peace.values())out.push(...f(g,team));return out;}
-/** One line on a building's card, by building type. */
-export const registerCardNote=(type:string,fn:(g:Game,b:Building)=>string|null)=>{notes.set(type,fn);};
-export const erasCardNote=(g:Game,b:Building)=>notes.get(b.type)?.(g,b)??null;
-/** Ground a building needs, by building type; and where a people of its own accord would look for it (null = nowhere). */
-export const registerPlace=(type:string,fn:Parameters<typeof places.set>[1],home:(g:Game,team:number)=>{x:number;z:number}|null)=>{places.set(type,fn);homes.set(type,home);};
-export const erasPlaceIssue=(g:Pick<Game,'state'|'world'|'height'|'waterAt'|'withinWorld'>,type:string,x:number,z:number)=>places.get(type)?.(g,x,z)??null;
+import {registerCardNote} from './hooks';
+export type Ground=Pick<Game,'state'|'world'|'height'|'waterAt'|'withinWorld'>;
+type Place=(g:Ground,x:number,z:number)=>string|null;type Home=(g:Game,team:number)=>{x:number;z:number}|null;
+const places=new Map<string,Place>(),homes=new Map<string,Home>();
+export const registerPlace=(type:string,fn:Place,home:Home)=>{places.set(type,fn);homes.set(type,home);};
+export const erasPlaceIssue=(g:Ground,type:string,x:number,z:number)=>places.get(type)?.(g,x,z)??null;
+/** undefined = anywhere in the village; null = this people has no such ground. */
 export const erasHome=(g:Game,team:number,type:string)=>homes.has(type)?homes.get(type)!(g,team):undefined;
+/** A card note for one type of building. */
+export const noteFor=(type:string,fn:(g:Game,b:Building)=>string|null)=>registerCardNote('modern:'+type,(g,b)=>b.type===type?fn(g,b):null);

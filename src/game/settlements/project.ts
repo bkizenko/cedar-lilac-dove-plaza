@@ -6,7 +6,7 @@
  */
 import type {Game} from '../sim';
 import type {Stage} from '../breakaways';
-import {writtenHold} from '../eras/writing';
+import {writtenHold} from '../eras/writing/index';
 import {adminCapacity,hallLoad,overstretchPull,type HallCount} from './capacity';
 import {CHARTERS,type Charter} from './schema';
 import {CHARTER_DEFS,isTracked} from './charters';

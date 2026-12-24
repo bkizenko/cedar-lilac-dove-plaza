@@ -5,11 +5,12 @@ import {registerProductionPracticeHook,registerRecipeIssue,registerTickHook} fro
 import {simulationDaySeconds,yearSecondsOf} from '../../calendarPacing';
 import {lifeEvent} from '../../communities';
 import {serviceOn} from '../../ages/serving';
-import {registerCardNote,registerPeace} from '../seams';
+import {registerIllness,registerPeace} from '../hooks';
+import {noteFor} from '../seams';
 import {modernOf,modernTeam} from '../modern';
 import {setTerm,termOn} from '../state';
 import {steamKnown} from '../steam';
-export const HANDS={/** one steam load of cloth */loom:.12,loomFade:.012,loomCalm:10,breakAt:.8,/** one load at engine or pit */strain:.055,rest:.02,short:.35,shortPace:.85,strikeCalm:6,/** days before hunger sends them back */wait:12,after:.45,idleCalm:6,brokenCalm:7,armed:3} as const;
+export const HANDS={/** one steam load of cloth */loom:.12,loomFade:.012,loomCalm:10,breakAt:.8,/** one load at engine or pit */strain:.055,rest:.02,short:.35,shortPace:.85,strikeCalm:6,/** days before hunger sends them back */wait:12,after:.45,idleCalm:6,brokenCalm:7,armed:3,/** illness each engine house adds */smoke:.12} as const;
 const HARD=new Set(['millCotton','millWool','blowSteel','hewCoal','windDeepCoal']),CLOTH=new Set(['millCotton','millWool']);
 const count=(g:Game,team:number,types:string[])=>g.state.buildings.filter(b=>b.team===team&&b.hp>0&&types.includes(b.type)&&g.finished(b)).length;
 export const onStrike=(g:Game,team:number)=>modernOf(g.state,team).strikeAt!==undefined;
@@ -39,12 +40,15 @@ registerProductionPracticeHook('modern:hands',(g,ev)=>{
 });
 /** A town that lives by the mill and has nothing to put in it. */
 export const millsIdle=(g:Game,team:number)=>!!modernOf(g.state,team).milled&&!termOn(g.state,'mill:'+team)&&count(g,team,['cottonMill'])>0;
-registerPeace('modern:hands',(g,team)=>{const m=modernOf(g.state,team),out=[];
- if(m.loom>.1)out.push({calm:-HANDS.loomCalm*m.loom,why:'Hand weavers lost their work to steam'});if(m.strikeAt!==undefined)out.push({calm:-HANDS.strikeCalm,why:'The hands are on strike'});
- if(termOn(g.state,'broken:'+team))out.push({calm:-HANDS.brokenCalm,why:'A strike was broken by force'});if(millsIdle(g,team))out.push({calm:-HANDS.idleCalm,why:'The mills stand idle and so do their people'});return out;});
-registerCardNote('cottonMill',(g,b)=>onStrike(g,b.team)?'On strike':millsIdle(g,b.team)?'Standing idle: no cotton or wool to work':null);
-registerCardNote('steelworks',(g,b)=>onStrike(g,b.team)?'On strike':null);
-registerCardNote('workersHall',(g,b)=>onStrike(g,b.team)?'A strike is on. Raise pay, or break it with armed men':modernOf(g.state,b.team).strain>.5?'The hands are worn out and close to a strike':null);
+registerPeace('modern:loom',(g,team)=>{const l=modernOf(g.state,team).loom;return l>.1?{calm:-HANDS.loomCalm*l,why:'Hand weavers lost their work to steam'}:null;});
+registerPeace('modern:strike',(g,team)=>onStrike(g,team)?{calm:-HANDS.strikeCalm,why:'The hands are on strike'}:null);
+registerPeace('modern:broken',(g,team)=>termOn(g.state,'broken:'+team)?{calm:-HANDS.brokenCalm,why:'A strike was broken by force'}:null);
+registerPeace('modern:idle',(g,team)=>millsIdle(g,team)?{calm:-HANDS.idleCalm,why:'The mills stand idle and so do their people'}:null);
+/** Coal smoke in the streets: every engine house makes lungs worse. */
+registerIllness('modern:smoke',(g,team)=>1+Math.min(.5,HANDS.smoke*count(g,team,['cottonMill','steelworks','ironworks','powerStation'])));
+noteFor('cottonMill',(g,b)=>onStrike(g,b.team)?'On strike':millsIdle(g,b.team)?'Standing idle: no cotton or wool to work':null);
+noteFor('steelworks',(g,b)=>onStrike(g,b.team)?'On strike':null);
+noteFor('workersHall',(g,b)=>onStrike(g,b.team)?'A strike is on. Raise pay, or break it with armed men':modernOf(g.state,b.team).strain>.5?'The hands are worn out and close to a strike':null);
 const day=new WeakMap<Game,number>();
 export function handsDay(g:Game){const all=g.state.modern?.teams;if(!all)return;for(const[k,m]of Object.entries(all)){const team=Number(k);
  m.loom=Math.max(0,m.loom-HANDS.loomFade);m.dug=Math.max(0,m.dug-.04);

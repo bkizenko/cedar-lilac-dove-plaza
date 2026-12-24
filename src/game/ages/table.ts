@@ -58,8 +58,6 @@ export const AGE_BUILD_TIME=Object.fromEntries(AGE_TYPES.map(t=>[t,AGE_BUILDINGS
 /** Timed services: the batch has no goods, it keeps something going for a while. `seconds` is in a Classic year and grows with the length of the year. */
 export type AgeService={type:AgeBldType;seconds:number;gives:string};
 export const AGE_SERVICES={
- keepAccounts:{type:'tabletHouse',seconds:500,gives:'stores are counted, less goes missing, and more can be built'},
- writeLetters:{type:'tabletHouse',seconds:500,gives:'orders reach far towns as given, so more towns can be held'},
  shoeCarts:{type:'wheelwright',seconds:600,gives:'loaded carts and sleds go 25% faster'},
  turnGrain:{type:'raisedGranary',seconds:300,gives:'grain and pulses here rot 70% slower'},
  holdMoot:{type:'mootHall',seconds:300,gives:'quarrels are settled, so there is less unrest'},

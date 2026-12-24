@@ -5,7 +5,7 @@ import {registerProductionPracticeHook,registerTickHook} from '../../extensions'
 import {deposit,drawGround} from '../../ladder/ground';
 import {planFoodWithdrawal,commitFoodWithdrawal} from '../../tradeFood';
 import {yearSecondsOf} from '../../calendarPacing';
-import {registerPeace} from '../seams';
+import {registerPeace} from '../hooks';
 import {setTerm,termOn} from '../state';
 import {lifeEvent} from '../../communities';
 import {markFatal} from '../../losses';
@@ -25,5 +25,5 @@ const at=new WeakMap<Game,number>();
 registerTickHook('modern:silver',g=>{const w=Math.floor(g.state.time/300);if(at.get(g)===w)return;at.set(g,w);digSilver(g);});
 /** 0 where coin is scarce, 1 where there is so much that prices have doubled. */
 export function dearness(g:Game,team:number):number{const c=g.tribe(team)?.items?.coins??0;if(c<40)return 0;return Math.max(0,Math.min(1,(c/Math.max(1,g.popNow(team))-SILVER.ease)/SILVER.glut));}
-registerPeace('modern:silver',(g,team)=>{const out=[];if(termOn(g.state,'forced:'+team))out.push({calm:-SILVER.forcedCalm,why:'People are forced into the quicksilver works'});
- const d=dearness(g,team);if(d>.2)out.push({calm:-SILVER.dearCalm*d,why:'Coin is so common that everything costs more'});return out;});
+registerPeace('modern:forced',(g,team)=>termOn(g.state,'forced:'+team)?{calm:-SILVER.forcedCalm,why:'People are forced into the quicksilver works'}:null);
+registerPeace('modern:dear',(g,team)=>{const d=dearness(g,team);return d>.2?{calm:-SILVER.dearCalm*d,why:'Coin is so common that everything costs more'}:null;});

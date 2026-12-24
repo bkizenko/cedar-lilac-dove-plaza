@@ -2,20 +2,21 @@
  *  whoever pays. Real people of a real neighbour, with one of their own people's spears each; the coins go to that people. They want pay every
  *  half year. Without coin they take it in food; without food they walk home and think less of you. War with their own people sends them home at once.
  * Hired soldiers paid in coin: Britannica, "mercenary"; the British Museum on early coinage [UNVERIFIED in detail]. Amounts are game units. */
-import type {Game} from '../sim';
-import type {Building,Unit} from '../types';
-import {UNITS,AGE_STAT} from '../constants';
-import {registerProductionPracticeHook,registerRecipeIssue,registerTickHook} from '../extensions';
-import {isRivalTeam} from '../factions';
-import {migrantBlocker} from '../migrantTrade';
-import {isDependent,reserveSeconds} from '../settlement';
-import {planFoodWithdrawal,commitFoodWithdrawal} from '../tradeFood';
-import {receiveFood} from '../pantry';
-import {societyRelation,nudgeSocietyRelation} from '../societyRelations';
-import {knownSettlementSite} from '../barter';
-import {lifeEvent} from '../communities';
-import {yearSecondsOf} from '../calendarPacing';
-import {erasState,ERAS_CAPS,type HiredBand} from './state';
+import type {Game} from '../../sim';
+import type {Building,Unit} from '../../types';
+import {UNITS,AGE_STAT} from '../../constants';
+import {registerProductionPracticeHook,registerRecipeIssue,registerTickHook} from '../../extensions';
+import {isRivalTeam} from '../../factions';
+import {migrantBlocker} from '../../migrantTrade';
+import {isDependent,reserveSeconds} from '../../settlement';
+import {planFoodWithdrawal,commitFoodWithdrawal} from '../../tradeFood';
+import {receiveFood} from '../../pantry';
+import {societyRelation,nudgeSocietyRelation} from '../../societyRelations';
+import {knownSettlementSite} from '../../barter';
+import {lifeEvent} from '../../communities';
+import {yearSecondsOf} from '../../calendarPacing';
+import {registerCardNote} from '../hooks';
+import {erasState,ERAS_CAPS,type HiredBand} from '../state';
 
 export const HIRED={band:4,least:2,fee:20,/** coins or food a head each half year */pay:3,foodPay:12,keep:10,reach:900,check:10,grudge:.06} as const;
 const hallOf=(g:Game,team:number)=>g.state.buildings.find(b=>b.team===team&&b.type==='townhall'&&b.hp>0&&g.finished(b));
@@ -78,3 +79,4 @@ export function hiredNote(g:Game,team:number):string|null{
  const l=hiredBands(g,team);if(!l.length)return null;const n=l.reduce((a,b)=>a+b.ids.length,0),soon=Math.max(0,Math.ceil(Math.min(...l.map(b=>b.paidUntil))-g.state.time));
  return `${n} hired fighters serve here. Next pay: ${n*HIRED.pay} coins in ${soon}s`;
 }
+registerCardNote('iron:hired',(g,b)=>b.type==='townhall'||b.type==='mootHall'?hiredNote(g,b.team):null);

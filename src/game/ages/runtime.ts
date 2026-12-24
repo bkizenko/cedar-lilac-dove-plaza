@@ -21,22 +21,23 @@ import {AGE_BUILDINGS,AGE_RULES as R,AGE_SERVICES,AGE_TYPES,isAgeBuilding,isAgeS
 import type {AgeRecipe} from './recipes';
 import {serviceOn,serviceSites} from './serving';
 import {wantsFacing} from '../betterWalls';
-import {barestWoods,furnaceNote,IRON} from '../eras/iron';
-import {hiredBands,hiredNote} from '../eras/hired';
-import {erasCardNote,erasHome,erasPeace} from '../eras/seams';
+import {eraNotes,eraPeace} from '../eras/hooks';
+import {termLeft} from '../eras/state';
+import {barestWoods,IRON} from '../eras/iron/index';
+import {hiredBands} from '../eras/iron/hired';
+import {erasHome} from '../eras/seams';
 import {RENAISSANCE_NEEDS,RENAISSANCE_WORK} from '../eras/renaissance/needs';
 import {INDUSTRIAL_NEEDS,INDUSTRIAL_WORK} from '../eras/industrial/needs';
-import {accountsKept,canRead,memoryLoad,memoryNote,WRITING} from '../eras/writing';
+import {canRead,memoryLoad,WRITING} from '../eras/writing/index';
 
 /* ---------------- services ---------------- */
 export {serviceOn,serviceSites} from './serving';
 /** For the card: what the building is giving, and for how long yet. */
 export function serviceLine(g:Game,b:Building):string|null{
- const extra=b.type==='townhall'?[memoryNote(g,b.team),hiredNote(g,b.team)].filter(Boolean).join(' · ')||null:erasCardNote(g,b)??furnaceNote(g,b);
- if(b.type==='tabletHouse'){const on=(['keepAccounts','writeLetters'] as const).filter(k=>serviceOn(g,b.team,k));return on.length?'Working: '+on.map(k=>AGE_SERVICES[k].gives).join(' · '):'Idle. Scribes can count stores or write letters';}
+ const extra=eraNotes(g,b);
  const id=(Object.keys(AGE_SERVICES) as AgeServiceId[]).find(k=>AGE_SERVICES[k].type===b.type);if(!id)return extra;
- const left=Math.ceil((b.service?.until??0)-g.state.time),line=left>0?`Working: ${AGE_SERVICES[id].gives} · ${left}s left`:`Idle. When worked: ${AGE_SERVICES[id].gives}`;
- return extra?`${extra} · ${line}`:line;
+ const left=Math.ceil((b.service?.until??0)-g.state.time);
+ const line=left>0?`Working: ${AGE_SERVICES[id].gives} · ${left}s left`:`Idle. When worked: ${AGE_SERVICES[id].gives}`;return extra?`${line} · ${extra}`:line;
 }
 registerProductionPracticeHook('ages:service',(g,ev)=>{
  if(!isAgeService(ev.recipe))return;const b=g.state.buildings.find(b=>b.id===ev.project.workplace&&b.team===ev.team);if(!b)return;
@@ -81,8 +82,7 @@ export function agePeace(g:Game,team:number):{calm:number;why:string[]}{
  if(serviceOn(g,team,'fillBaths')){calm+=R.bathCalm;why.push('Warm public baths');}
  if(serviceOn(g,team,'stagePlays')){calm+=R.playCalm;why.push('Plays at the theatre');}
  if(serviceOn(g,team,'feedPoor')){calm+=R.almsCalm;why.push('The monastery feeds the poor');}
- if(accountsKept(g,team)){calm-=WRITING.resent;why.push('Every due is written down and none is forgotten');}
- for(const p of erasPeace(g,team)){calm+=p.calm;why.push(p.why);}
+ for(const e of eraPeace(g,team)){calm+=e.calm;why.push(e.why);}
  return{calm,why};
 }
 
@@ -167,7 +167,7 @@ export type Batch={recipe:AgeRecipe;want:Need};
 const bare=(c:Look,...tools:string[])=>tools.reduce((n,k)=>n+(c.it[k]??0),0);
 /** Per building, the batches it may start, the most useful first. */
 export const AGE_WORK:Record<AgeBldType,Batch[]>={
- tabletHouse:[{recipe:'keepAccounts',want:c=>memoryLoad(c.g,c.team)>WRITING.seals},{recipe:'writeLetters',want:c=>c.has('townhall')>1},{recipe:'copyTablet',want:c=>(c.it.tablet??0)<1&&(c.it.book??0)<1}],
+ tabletHouse:[{recipe:'keepAccounts',want:c=>termLeft(c.g.state,'accounts:'+c.team)<20&&memoryLoad(c.g,c.team)>WRITING.seals},{recipe:'writeLetters',want:c=>termLeft(c.g.state,'letters:'+c.team)<20&&c.has('townhall')>1},{recipe:'copyTablet',want:c=>(c.it.tablet??0)<1&&(c.it.book??0)<1}],
  bloomery:[{recipe:'forgeBlooms',want:c=>c.iron<60+c.pop*2},{recipe:'smeltBlooms',want:c=>!(c.done('blastForge')&&(c.it.ironOre??0)>=40)&&(c.it.ironBloom??0)<24&&c.iron<60+c.pop*2}],
  smithy:[{recipe:'forgeSpearheads',want:c=>c.iron>=12&&swords(c)+(c.g.tribe(c.team).spears||0)<Math.ceil(c.pop/(threatened(c)?2:4))},{recipe:'forgeNails',want:c=>(c.it.nails??0)<R.nailsPerBuilding*2},{recipe:'forgeAxes',want:c=>bare(c,'ironAxe')<2&&c.iron>=8},{recipe:'forgePicks',want:c=>bare(c,'ironPick')<2&&c.iron>=8}],
  saltworks:[{recipe:'saltFish',want:()=>true},{recipe:'saltMeat',want:()=>true},{recipe:'boilBrinePans',want:c=>(c.it.saltLoaf??0)<16},{recipe:'boilSaltPans',want:c=>(c.it.saltLoaf??0)<6&&(c.g.tribe(c.team).wood||0)>=AGE_PLAN.woodLeft}],
@@ -202,7 +202,8 @@ const spare=(g:Game,u:Unit,team:number)=>u.team===team&&u.hp>u.maxHp*.5&&u.type=
 function start(g:Game,recipe:ProductionRecipe,b:Building):boolean{
  const issue=productionIssue(g,recipe,b.id);if(!issue)return beginProduction(g,recipe,b.id);
  if(!/adult/.test(issue))return false; // goods, fuel or room are missing: no use asking around
- for(const u of g.state.units.filter(u=>spare(g,u,b.team)).sort((a,c)=>Number(a.order==='gather')-Number(c.order==='gather')||Math.hypot(a.x-b.x,a.z-b.z)-Math.hypot(c.x-b.x,c.z-b.z)).slice(0,6))
+ const hands=g.state.units.filter(u=>spare(g,u,b.team)),camp=g.campOf(b.team),byStore=hands.length>6?[...hands].sort((a,c)=>Math.hypot(a.x-camp.x,a.z-camp.z)-Math.hypot(c.x-camp.x,c.z-camp.z)).slice(0,4):[];
+ for(const u of [...hands.sort((a,c)=>Number(a.order==='gather')-Number(c.order==='gather')||Math.hypot(a.x-b.x,a.z-b.z)-Math.hypot(c.x-b.x,c.z-b.z)).slice(0,6),...byStore])
   if(!productionIssue(g,recipe,b.id,u.id)&&beginProduction(g,recipe,b.id,u.id))return true;
  return false;
 }

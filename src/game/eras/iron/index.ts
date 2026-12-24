@@ -5,15 +5,16 @@
  *  Arms:   iron spearheads are cheap, so a village can arm the many. Then guards awe nobody, and a far town with iron spears is harder to hold.
  * Read by every people through the same seams; nothing here asks who the player is.
  * Sources: charcoal and wood per kilogram of iron, Jack, HMS Journal (docs/DESIGN-ERAS-AND-PEOPLES.md, section 3). Heavy soils, coppice, runoff: general knowledge [UNVERIFIED]. All amounts are game units. */
-import type {Game} from '../sim';
-import type {Building} from '../types';
-import {registerCropYearHook,registerCounterReader,registerFarmWorkHook,registerFarmYieldModifier,registerProductionPracticeHook,registerTickHook} from '../extensions';
-import {farmToolCondition} from '../farmTools';
-import {fieldTerrain} from '../fieldTerrain';
-import {weaponStockTotal} from '../armingCall';
-import {isDependent} from '../settlement';
-import {methodWorking} from '../methods/state';
-import {erasState,ERAS_CAPS} from './state';
+import type {Game} from '../../sim';
+import type {Building} from '../../types';
+import {registerCropYearHook,registerCounterReader,registerFarmWorkHook,registerFarmYieldModifier,registerProductionPracticeHook,registerTickHook} from '../../extensions';
+import {farmToolCondition} from '../../farmTools';
+import {fieldTerrain} from '../../fieldTerrain';
+import {weaponStockTotal} from '../../armingCall';
+import {isDependent} from '../../settlement';
+import {methodWorking} from '../../methods/state';
+import {registerCardNote} from '../hooks';
+import {erasState,ERAS_CAPS} from '../state';
 
 export const IRON={/** woods within this of a furnace feed it */reach:60,/** a field this near a furnace stands under its hill */hill:90,runoff:55,minTrees:12,/** harvest lost under a wholly bare hill */wash:.2,/** the first third of the trees can go without harm */spare:.35,
  /** harvest gained on the wettest ground sown wholly with iron */heavy:.2,/** harvest lost to the deep cut on the steepest worked ground */cut:.08,steep:6,
@@ -75,3 +76,4 @@ export function fieldNote(g:Game,b:Building):string|null{
  if(heavy>.3)out.push(share>.05?`Iron shares turn this heavy soil: ${Math.round(share*IRON.heavy*heavy*100)}% more`:'Heavy, rich soil: iron tools would get more from it');
  return out.length?out.join(' · '):null;
 }
+registerCardNote('iron:woods',furnaceNote);

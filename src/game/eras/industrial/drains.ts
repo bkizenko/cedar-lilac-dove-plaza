@@ -1,7 +1,7 @@
 /** Towns that grow faster than their drains. Past a certain size a town fouls its own wells, and then a single sick stranger is enough. Lay drains, found a new town, or bring water from afar. */
 import type {Game} from '../../sim';
 import {registerCounterReader,registerProductionPracticeHook,registerTickHook} from '../../extensions';
-import {registerCardNote} from '../seams';
+import {noteFor} from '../seams';
 import {modernOf,modernTeam} from '../modern';
 import {sicknessRoll,startOutbreak} from '../sickness';
 export const DRAINS={/** people a town's ground can bear */bear:70,/** and with water piped from afar */piped:35,serves:30,full:70,foul:.6,check:120,chance:.12,spread:1.7,kills:.14} as const;
@@ -18,7 +18,7 @@ export function filth(g:Game,team:number):number{
 registerProductionPracticeHook('modern:drains',(g,ev)=>{if(ev.recipe!=='layDrains')return;modernTeam(g.state,ev.team).drains++;kept.get(g)?.delete(ev.team);});
 /** 'town:foul' = percent: what presses a people to think of drains. */
 registerCounterReader('town',(g,team,key)=>key==='foul'?Math.round(filth(g,team)*100):0);
-registerCardNote('drainWorks',(g,b)=>{const n=modernOf(g.state,b.team).drains,f=filth(g,b.team);return `Drains for ${n*DRAINS.serves} people${f>0?'. The town is still fouling its water':''}`;});
+noteFor('drainWorks',(g,b)=>{const n=modernOf(g.state,b.team).drains,f=filth(g,b.team);return `Drains for ${n*DRAINS.serves} people${f>0?'. The town is still fouling its water':''}`;});
 export function tickDrains(g:Game){for(const t of g.state.tribes){if(!t.alive||t.id===3)continue;const f=filth(g,t.id);if(f>.1&&sicknessRoll(Math.floor(g.state.time/DRAINS.check),t.id+g.state.seed%997)<DRAINS.chance*f)startOutbreak(g,t.id,{strain:'flux:'+Math.floor(g.state.time),name:'Cholera',spread:DRAINS.spread,kills:DRAINS.kills});}}
 const at=new WeakMap<Game,number>();
 registerTickHook('modern:drains',g=>{const w=Math.floor(g.state.time/DRAINS.check);if(at.get(g)===w)return;at.set(g,w);tickDrains(g);});

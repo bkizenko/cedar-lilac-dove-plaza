@@ -5,7 +5,7 @@ import {registerCounterReader,registerProductionPracticeHook,registerRecipeIssue
 import {simulationDaySeconds} from '../../calendarPacing';
 import {lifeEvent} from '../../communities';
 import {markFatal} from '../../losses';
-import {registerCardNote} from '../seams';
+import {noteFor} from '../seams';
 import {modernOf,modernState,modernTeam} from '../modern';
 import {pitPumpKnown,steamKnown} from '../steam';
 import {sicknessRoll} from '../sickness';
@@ -23,6 +23,6 @@ registerProductionPracticeHook('modern:pit',(g,ev)=>{
 });
 /** 'pit:flooded' and 'pit:coal': what presses a people towards a pump. */
 registerCounterReader('pit',(g,team,key)=>key==='flooded'?modernOf(g.state,team).flooded:key==='coal'?modernOf(g.state,team).coal:0);
-registerCardNote('coalPit',(g,b)=>{const w=pitWater(g,b.id);return w>=PIT.full?'Flooded: no coal until it is bailed or pumped':w>0?`Water: ${Math.round(w*100)}% of the way up`:'The pit is dry';});
+noteFor('coalPit',(g,b)=>{const w=pitWater(g,b.id);return w>=PIT.full?'Flooded: no coal until it is bailed or pumped':w>0?`Water: ${Math.round(w*100)}% of the way up`:'The pit is dry';});
 const day=new WeakMap<Game,number>();
 registerTickHook('modern:pit',g=>{const d=Math.floor(g.state.time/simulationDaySeconds),last=day.get(g);if(last===d)return;day.set(g,d);const pits=g.state.modern?.pits;if(last===undefined||!pits)return;for(const k of Object.keys(pits)){if(!g.state.buildings.some(b=>String(b.id)===k&&b.hp>0))delete pits[k];else if(pits[k]>0)pits[k]=Math.min(1,pits[k]+PIT.seep);}});

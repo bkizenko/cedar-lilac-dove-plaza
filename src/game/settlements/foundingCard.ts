@@ -27,7 +27,7 @@ import {legitimacyOf} from '../societyRuntime';
 import {rivalProfile} from '../rivalCompetence';
 import {measureMotives} from '../motives/measure';
 import {MOTIVE_DEFS,LIVE_THRESHOLD,type MotiveId} from '../motives/index';
-import {writtenHold} from '../eras/writing';
+import {writtenHold} from '../eras/writing/index';
 import {adminCapacity,type HallCount} from './capacity';
 import {CHARTERS,type Charter} from './schema';
 import {projectAllCharters,projectFoundingAt,PROJECT_RULES,type FoundingReason,type Projection,type ProjectionRealm} from './project';

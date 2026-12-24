@@ -5,7 +5,7 @@
  * camera jump inside the map and, where a standing order caused it, that order's id.
  */
 import type {Game} from '../sim';
-import {holdNews,newsArrived,newsDelay} from '../eras/writing';
+import {holdNews,newsArrived,newsDelay} from '../eras/writing/index';
 import {seasonSecondsOf} from '../calendarPacing';
 import {REALM_RULES,SEVERITIES,type RealmState,type Report,type Scope,type Severity} from './schema';
 
