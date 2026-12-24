@@ -62,7 +62,7 @@ export function sendCamp(g:Game,team:number,x:number,z:number,picked:readonly nu
  const spot=q.kind==='drive'?{x:q.x,z:q.z}:campSpot(g,q,g.campOf(team));if(!spot)return{accepted:false,reason:'No way there on foot'};
  const t=g.tribe(team),c:SeasonCamp={id:g.id(),team,kind:q.kind,x:q.x,z:q.z,cx:spot.x,cz:spot.z,members:p.people.map(u=>u.id),phase:'going',since:g.state.time,fresh:{},dried:{},hides:0,taken:0,wood:Math.min(CAMP_RULES.wood,Math.floor(t.wood/3)),...(q.species?{species:q.species,herd:q.herd}:{})};
  t.wood-=c.wood;for(const u of p.people){g.interruptMission(u);u.seasonCampId=c.id;u.order='move';u.node=null;u.target=null;u.job=null;u.tx=spot.x;u.tz=spot.z;u.workReason=TO[c.kind];g.invalidateRoute(u);}
- g.state.foragers!.camps.push(c);g.workBoard.reset();return{accepted:true,reason:`${p.people.length} people set out`};
+ g.state.foragers!.camps.push(c);const way=peopleWay(g,team);if(way)way.camped=1;g.workBoard.reset();return{accepted:true,reason:`${p.people.length} people set out`};
 }
 const TO={run:'Going to the fish run',stand:'Going to the ripe stand',drive:'Following the herd'} as const,NAME={run:'the fish run',stand:'the ripe stand',drive:'the hunt'} as const;
 /** An order from the player, an alarm or a call home takes one person out of the camp; the rest go on. */

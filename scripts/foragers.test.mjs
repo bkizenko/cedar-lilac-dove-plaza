@@ -119,7 +119,7 @@ test('rivals and a village on Auto go of themselves when winter would find them 
 });
 test('the player sends, picks who goes and calls home by command',()=>{
  const g=world(),q=groundsFor(g,0)[0];assert.ok(q);const command={kind:'season-camp',x:q.x,z:q.z,unitIds:[g.state.units.find(u=>u.team===0&&u.hp>0&&u.type==='worker').id]};assert.equal(isEngineDispatchCommand(command),true);assert.equal(isEngineDispatchCommand({...command,x:'a'}),false);
- assert.ok('people' in partyFor(g,0,q));const r=applyEngineCommand(g,command,{selectedUnitIds:[]});assert.equal(r.accepted,true,r.reason);const c=campsOf(g,0)[0];assert.ok(c.members.includes(command.unitIds[0]));
+ assert.ok('people' in partyFor(g,0,q));const r=applyEngineCommand(g,command,{selectedUnitIds:[]});assert.equal(r.accepted,true,r.reason);const c=campsOf(g,0)[0];assert.ok(c.members.includes(command.unitIds[0]));assert.equal(peopleWay(g,0).camped,1);
  const u=g.state.units.find(u=>u.id===c.members[0]);g.interruptMission(u);assert.equal(u.seasonCampId,undefined);assert.ok(!c.members.includes(u.id));
  assert.equal(applyEngineCommand(g,{kind:'end-season-camp',campId:c.id},{selectedUnitIds:[]}).accepted,true);assert.equal(campsOf(g,0).length,0);assert.ok(g.state.units.every(u=>u.seasonCampId===undefined));
 });
