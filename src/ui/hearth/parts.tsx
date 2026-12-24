@@ -5,6 +5,7 @@ import {FAST_FORWARD_SPEEDS} from '@/game/simulationSpeed';
 import {Carved,SupplyIcon,portrait} from './carved';
 import {activeRaider} from '../../game/defense';
 import {canReclaimSite} from '@/game/settlements/reclaim';
+import {townPlan} from '@/game/settlements/outpost';
 import {squadsOf,SQUAD_SIZES} from '../../game/squads';
 import {combatRank} from '../../game/warfare';
 import {isStoneCamp,stoneProgress} from '../../game/stoneStages';
@@ -290,6 +291,12 @@ export function selectionStats(sel:HudSnapshot['selection'],hud:HudSnapshot,coun
  return out.slice(0,4);
 }
 /** A selected foreign person or held prisoner shows its hostile verbs on the card itself, not behind More orders. */
+/** An outpost can be guarded, or become a town where it stands. */
+function OutpostOrders({engine,id}:{engine:Engine;id:number}){
+ const post=engine.game.state.buildings.find(b=>b.id===id);if(!post)return null;
+ const plan=townPlan(engine.game,post),pay=Object.entries(plan.pay).map(([k,n])=>`${n} ${k}`).join(', '),run=(kind:'raise-outpost'|'guard-outpost')=>()=>void engine.dispatch({kind,buildingId:id}).then(()=>engine.pushHud());
+ return <><button type="button" className="hw-primary" disabled={!!plan.issue} title={plan.issue??undefined} onClick={run('raise-outpost')}>Make it a town{pay?` · ${pay}`:''}</button>{plan.issue&&<small className="hw-info">{plan.issue}</small>}<button type="button" className="hw-btn-wide" onClick={run('guard-outpost')}>Post guards</button></>;
+}
 function SelectedForeignVerbs({engine}:{engine:Engine}){
  const selected=engine.game.state.units.filter(p=>p.selected&&p.hp>0&&(p.team!==0||!!p.prisoner));
  const raiders=selected.filter(p=>activeRaider(engine.game,p)&&engine.game.visibleAt(p.x,p.z)),u=selected[0];
@@ -351,6 +358,7 @@ export function SelectionCard({hud,engine,hallId=null,onOffer,onTownStores}:{hud
    {selectedTown!==null&&onTownStores&&<button type="button" className="hw-primary" onClick={()=>onTownStores(selectedTown)}><Package size={26}/>Stores</button>}
    {sel.kind==='building'&&own&&sel.completed&&engine&&sel.buildingId&&['townhall','barracks'].includes(sel.type||'')&&<button type="button" className="hw-primary" onClick={()=>void engine.dispatch({kind:'defense-horn',hall:sel.buildingId!}).then(()=>engine.pushHud())}><Bell size={26}/>Sound defense horn</button>}
    {sel.kind==='building'&&!own&&engine&&engine.game.state.selBld&&canReclaimSite(engine.game,engine.game.state.selBld)&&<button type='button' className='hw-primary' onClick={()=>void engine.dispatch({kind:'reclaim-site',buildingId:sel.buildingId!}).then(()=>engine.pushHud())}>Reclaim settlement</button>}
+   {sel.kind==='building'&&own&&sel.completed&&sel.type==='cornerstone'&&engine&&sel.buildingId&&<OutpostOrders engine={engine} id={sel.buildingId}/>}
    {sel.kind==='building'&&own&&!sel.completed&&engine?.game.state.selBld&&<button type="button" className="hw-primary" onClick={()=>{engine.game.orderConstruction(engine.game.state.selBld!);engine.pushHud();}}><Hammer size={26}/>Build</button>}
    {fire&&engine&&fireB&&<><p className="hw-info" role="alert" aria-label="Fire">{fire.status}</p><GameTooltip title="Fight the fire" description="Send a bucket chain from the nearest well, cistern, river, pond or sea. Soaked roofs resist the fire; rain helps."><button type="button" className="hw-primary" onClick={()=>engine.fightFire(fireB.id,engine.game.selectedUnits().filter(u=>u.type==='worker').map(u=>u.id))}><Droplets size={26}/>Fight fire</button></GameTooltip><GameTooltip title="Clear a firebreak" description="Pull down the neighbouring building the fire is likeliest to take, thatch first, so it has nothing to cross to. Salvage comes back."><button type="button" className="hw-btn-wide" onClick={()=>engine.clearFirebreakFrom(fireB.id)}><Axe size={26}/>Clear a firebreak</button></GameTooltip></>}
    {sel.kind==='building'&&own&&sel.completed&&sel.type==='quarry'&&engine&&sel.buildingId&&<>{(['stone','copper','iron'] as const).map(ore=><button key={ore} type="button" className="hw-btn-wide" onClick={()=>void engine.dispatch({kind:'staff-quarry',buildingId:sel.buildingId!,ore}).then(()=>engine.pushHud())}><Pickaxe size={22}/>Assign {ore} miners</button>)}</>}

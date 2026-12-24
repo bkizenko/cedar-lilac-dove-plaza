@@ -13,6 +13,8 @@ import {recallExplorer} from './journeys';
 import {dispatchExploration,recallExploration,answerExplorerColony,type ExplorationOrder} from './explorationParties';
 import {recallPlayerSeaVoyage,answerSeaColony} from './playerSeaVoyages';
 import {orderReclaim} from './settlements/reclaim';
+import {raiseOutpost} from './settlements/outpost';
+import {guardFrontier} from './frontiers';
 import {staffQuarry} from './mining';
 import {staffField,directFieldCrew} from './fieldWork';
 import {setFieldCrop,setFieldRest,beginCropTrial,seekCropSamples,cropTrialWorkplace,trialSamples,CROPS} from './cultivation';
@@ -158,6 +160,8 @@ export type EngineDispatchCommand=
  |{kind:'assign-job';job:Parameters<Game['assignJob']>[0]}
  |{kind:'mine-node';ore:'copper'|'iron'|'gold';nodeId:number}
  |{kind:'reclaim-site';buildingId:number}
+ |{kind:'raise-outpost';buildingId:number}
+ |{kind:'guard-outpost';buildingId:number}
  |{kind:'toggle-continuous-mining';buildingId:number;ore:Parameters<typeof staffQuarry>[2]}
  |{kind:'crop-trial';crop:CropKind}|{kind:'seek-crop-samples'}
  |{kind:'field-order';buildingId:number;action:'staff'|'deliver'|'release'|'rest'|'resume'|'grain'|'pulses'|'tubers'}
@@ -385,6 +389,8 @@ export function applyEngineCommand(g:Game,command:EngineDispatchCommand,selectio
    case 'found-wonder':{const r=foundWonder(g,0,command.family as never,{...(command.x!==undefined&&command.z!==undefined?{site:{x:command.x,z:command.z}}:{}),...(command.look?{look:command.look}:{})});return r.ok?{accepted:true,reason:`Work begins on a ${wonderLabel(command.family)}`}:no(r.reason);}
    case 'assign-job':{if(!selection.selectedUnitIds.length)return no('Select an adult first');applyEngineSelection(g,selection);g.assignJob(command.job);const ids=new Set(selection.selectedUnitIds),job=command.job;const ok=g.state.units.some(u=>ids.has(u.id)&&(u.nextManualJob===job|| (job==='auto'||job==='rest'?!u.jobLock:job==='hold'?u.order==='hold':job==='drill'?u.drill!==undefined:u.jobLock&&u.job===(job==='hunt'?'food':job))));return{accepted:ok,reason:ok?'Order issued':g.state.banner||'No selected adult can take this order'};}
    case 'mine-node':{const r=mineInspectedNode(g,command.ore,command.nodeId);g.banner(r.reason,4);return {accepted:r.ok,reason:r.reason};}
+   case 'raise-outpost':{const r=raiseOutpost(g,command.buildingId);g.banner(r.reason,5);return r;}
+   case 'guard-outpost':{const n=guardFrontier(g,command.buildingId);return{accepted:n>0,reason:n?`${n} on the way to the outpost`:'No spare fighters'};}
    case 'reclaim-site':return orderReclaim(g,command.buildingId);
    case 'toggle-continuous-mining':{
     const b=g.state.buildings.find(b=>b.id===command.buildingId&&b.team===0&&b.type==='quarry'&&g.finished(b));if(!b)return no('Choose a completed quarry');
@@ -640,6 +646,8 @@ export function isEngineDispatchCommand(value:unknown):value is EngineDispatchCo
   'assign-job':{job:v=>['food','wood','stone','copper','iron','hold','hunt','drill','rest','auto'].includes(v as string)},
   'mine-node':{ore:v=>v==='copper'||v==='iron'||v==='gold',nodeId:id},
   'reclaim-site':{buildingId:id},
+  'raise-outpost':{buildingId:id},
+  'guard-outpost':{buildingId:id},
   'toggle-continuous-mining':{buildingId:id,ore:v=>v==='stone'||v==='copper'||v==='iron'||isLodeKind(v)},
   'crop-trial':{crop:v=>typeof v==='string'&&CROPS.includes(v as CropKind)},
   'seek-crop-samples':{},

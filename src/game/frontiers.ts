@@ -4,6 +4,7 @@ import {refreshSettlementSites} from './settlementKnowledge';
 export {validObservedSettlements} from './settlementKnowledge';
 import type {Game} from './sim';
 import type {Building,Unit,GameState} from './types';
+import {hasTaskCommitment} from './workCommitments';
 import {soilQuality} from './ecology';
 import {isDependent} from './settlement';
 import {rivalKnows} from './rivalDevelopment';
@@ -39,18 +40,18 @@ export function frontierReport(g:Game,b:Building){
  const s=frontierStatus(g,b),v=frontierValue(g,b);
  return `${s.guards}/${s.needed} nearby armed guards · claim strength ${Math.round(s.strength*100)}% · reach ${Math.round(s.radius*1.45)} m · ${v.labels.join(', ')||'surveyed open land'}${s.nearRival<180?' · rival frontier: expansion may raise tensions':''}. Guards eat normal rations and leave civilian work.`;
 }
-export function guardFrontier(g:Game,id:number){
- const b=g.state.buildings.find(p=>p.id===id&&p.team===0&&p.type==='cornerstone'&&g.finished(p));if(!b)return 0;
+export function guardFrontier(g:Game,id:number,team=0){
+ const b=g.state.buildings.find(p=>p.id===id&&p.team===team&&p.type==='cornerstone'&&g.finished(p));if(!b)return 0;
  const s=frontierStatus(g,b);let sent=0;
- const choices=g.state.units.filter(u=>u.team===0&&armed(u)&&!isDependent(g,u)&&!u.emergency&&u.escortId===undefined&&u.carry===0&&!u.expedition&&!u.envoy&&!u.visit&&!u.weaponWork&&!u.haulageWork&&!u.farmToolWork&&!u.scout&&!u.studyCrop&&u.drill==null&&['idle','hold','gather'].includes(u.order)&&distance(u,b)>=32)
-   .filter(u=>!g.state.buildings.some(p=>p.team===0&&p.type==='cornerstone'&&g.finished(p)&&distance(u,p)<32))
+ const choices=g.state.units.filter(u=>u.team===team&&armed(u)&&!isDependent(g,u)&&!hasTaskCommitment(u)&&!u.emergency&&u.escortId===undefined&&u.carry===0&&!u.expedition&&!u.envoy&&!u.visit&&!u.weaponWork&&!u.haulageWork&&!u.farmToolWork&&!u.scout&&!u.studyCrop&&u.drill==null&&['idle','hold','gather'].includes(u.order)&&distance(u,b)>=32)
+   .filter(u=>!g.state.buildings.some(p=>p.team===team&&p.type==='cornerstone'&&g.finished(p)&&distance(u,p)<32))
    .sort((a,c)=>distance(a,b)-distance(c,b));
  for(const u of choices){
   if(sent>=s.needed-s.guards)break;
   const spot=g.interactionSpot(u,b);if(!spot)continue;
   g.interruptMission(u);u.node=null;u.target=null;u.jobLock=false;u.job=null;u.order='move';u.stationOnArrival=true;u.tx=spot.x;u.tz=spot.z;u.workReason='Walking to guard the frontier outpost';sent++;
  }
- g.banner(sent?`${sent} armed residents are walking to the outpost. Claim strength rises when they arrive.`:'No spare armed adults available. Equip residents at a crafting building, then send guards.',5);return sent;
+ if(team===0)g.banner(sent?`${sent} armed residents are walking to the outpost. Claim strength rises when they arrive.`:'No spare armed adults available. Equip residents at a crafting building, then send guards.',5);return sent;
 }
 /** A surveyed coordinate is not evidence of a later claim built there. These
  * dated facts change only when a living observer can see the old or new site. */
