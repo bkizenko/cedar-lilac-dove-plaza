@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+[Dec 24 paid transport](docs/playtests/transport-dec24/README.md) fixed repeated assignment of stuck makers and stale routes on manual Resume. All 14 integrated checks passed. Existing cart capacity and worn-tool expectations still fail on the baseline. Next return to V04 worker assignment at 265 residents and 16×.
+
 [Dec 24 navigation](docs/playtests/navigation-dec24/README.md) corrected stale water depths after sea-only tides and reduced median grid build time 22.3%. The 120-person check now uses real individual Move orders. The shared destination thresholds passed without changing gameplay. Next review stuck boat maker retries and direct Resume, then return to the 265-person worker profile. V04 remains open.
 
 [Dec 24 work assignment](docs/playtests/fast265-dec24/README.md) reduced mean simulation time 11.2% with byte-identical saves in a seeded 265-person comparison. The candidate rendered 16.92 FPS and advanced at 9.02× with 16× selected. V04 remains open. A frozen farm-priority mismatch also fails on the baseline. Next trace the 120-person group arrival failure.

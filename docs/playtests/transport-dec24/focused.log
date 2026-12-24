@@ -1,0 +1,457 @@
+TAP version 13
+# (node:30392) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: auto dispatch finds local busy adults and excludes guards
+ok 1 - auto dispatch finds local busy adults and excludes guards
+  ---
+  duration_ms: 1329.922375
+  type: 'test'
+  ...
+# Subtest: loaded explicit land crew is reserved and keeps the load until delivered
+ok 2 - loaded explicit land crew is reserved and keeps the load until delivered
+  ---
+  duration_ms: 1129.125084
+  type: 'test'
+  ...
+# [hearthwild save] rejected: validHaulageProjects
+# [hearthwild save] rejected: validHaulageProjects
+# [hearthwild save] rejected: validHaulageProjects
+# [hearthwild save] rejected: validHaulageProjects
+# [hearthwild save] rejected: validHaulageProjects
+# (node:30408) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: busy loaded sled owner queues once, physically unloads, then pays once and completes an actual handcart
+ok 3 - busy loaded sled owner queues once, physically unloads, then pays once and completes an actual handcart
+  ---
+  duration_ms: 2834.727042
+  type: 'test'
+  ...
+# Subtest: queued requests survive strict saves and keep direct exploration and carried materials untouched
+ok 4 - queued requests survive strict saves and keep direct exploration and carried materials untouched
+  ---
+  duration_ms: 1809.235708
+  type: 'test'
+  ...
+# Subtest: loss of owner or real sled cancels unpaid intent without free cart, materials or refunds
+ok 5 - loss of owner or real sled cancels unpaid intent without free cart, materials or refunds
+  ---
+  duration_ms: 4690.529583
+  type: 'test'
+  ...
+# Subtest: Knowledge admits a busy owner, reports unpaid queue, and waits for finite upgrade materials
+ok 6 - Knowledge admits a busy owner, reports unpaid queue, and waits for finite upgrade materials
+  ---
+  duration_ms: 755.829083
+  type: 'test'
+  ...
+# Subtest: repeating an upgrade for the only already-paid sled maker reports actual existing work instead of the obsolete busy rejection
+ok 7 - repeating an upgrade for the only already-paid sled maker reports actual existing work instead of the obsolete busy rejection
+  ---
+  duration_ms: 719.83775
+  type: 'test'
+  ...
+# [hearthwild save] rejected: validHaulageProjects
+# (node:30436) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: direct reassignment releases former resident; replacement walks and completes paid project after JSON save
+ok 8 - direct reassignment releases former resident; replacement walks and completes paid project after JSON save
+  ---
+  duration_ms: 2354.942125
+  type: 'test'
+  ...
+# Subtest: death in the real simulation preserves work independently of removed resident
+ok 9 - death in the real simulation preserves work independently of removed resident
+  ---
+  duration_ms: 1053.292458
+  type: 'test'
+  ...
+# Subtest: interrupted handcart upgrade transfers its one real sled input without duplication or repayment
+ok 10 - interrupted handcart upgrade transfers its one real sled input without duplication or repayment
+  ---
+  duration_ms: 2823.793292
+  type: 'test'
+  ...
+# Subtest: bench admission is atomic and failed requests do not consume materials
+ok 11 - bench admission is atomic and failed requests do not consume materials
+  ---
+  duration_ms: 730.923625
+  type: 'test'
+  ...
+# Subtest: save rejects corrupt progress, detached facades and duplicate actor/project claims; legacy work adopts once
+ok 12 - save rejects corrupt progress, detached facades and duplicate actor/project claims; legacy work adopts once
+  ---
+  duration_ms: 1329.266083
+  type: 'test'
+  ...
+# Subtest: resume click gives a fresh concrete adult, route or bench reason without charging
+ok 13 - resume click gives a fresh concrete adult, route or bench reason without charging
+  ---
+  duration_ms: 646.793084
+  type: 'test'
+  ...
+# Subtest: legacy resident resume adapter remembers the former actor after JSON and refuses ambiguous projects
+ok 14 - legacy resident resume adapter remembers the former actor after JSON and refuses ambiguous projects
+  ---
+  duration_ms: 1470.103041
+  type: 'test'
+  ...
+# (node:30477) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a sled costs finite materials, occupies one adult, and requires walking and actual work
+ok 15 - a sled costs finite materials, occupies one adult, and requires walking and actual work
+  ---
+  duration_ms: 1358.569667
+  type: 'test'
+  ...
+# Subtest: movement or recall can pause paid work; saved progress resumes without charging again
+ok 16 - movement or recall can pause paid work; saved progress resumes without charging again
+  ---
+  duration_ms: 1745.896
+  type: 'test'
+  ...
+# Subtest: a destroyed workplace releases labor and retains the paid project for a reachable replacement
+ok 17 - a destroyed workplace releases labor and retains the paid project for a reachable replacement
+  ---
+  duration_ms: 1006.832292
+  type: 'test'
+  ...
+# Subtest: wheels require practiced sled deliveries and sheltered crafting, not age or instant purchases
+not ok 18 - wheels require practiced sled deliveries and sheltered crafting, not age or instant purchases
+  ---
+  duration_ms: 808.072084
+  type: 'test'
+  location: '<repo>/scripts/haulage.test.mjs:87:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    96 !== 72
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 72
+  actual: 96
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/haulage.test.mjs:104:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: normal rain permits work; darkness and storms pause production without losing materials
+ok 19 - normal rain permits work; darkness and storms pause production without losing materials
+  ---
+  duration_ms: 809.866125
+  type: 'test'
+  ...
+# Subtest: invalid equipment, corrupted projects, or impossible practice fail validation; old saves need no migration
+ok 20 - invalid equipment, corrupted projects, or impossible practice fail validation; old saves need no migration
+  ---
+  duration_ms: 0.529458
+  type: 'test'
+  ...
+# Subtest: busy people, full hands, lack of materials, and unreachable workplaces cannot consume resources
+ok 21 - busy people, full hands, lack of materials, and unreachable workplaces cannot consume resources
+  ---
+  duration_ms: 726.409
+  type: 'test'
+  ...
+# Subtest: idle sleds pass physically to nearby working carriers without creating equipment or changing orders
+ok 22 - idle sleds pass physically to nearby working carriers without creating equipment or changing orders
+  ---
+  duration_ms: 1269.188334
+  type: 'test'
+  ...
+# Subtest: equipment never jumps across camp, leaves a loaded carrier or overrides protected owners
+ok 23 - equipment never jumps across camp, leaves a loaded carrier or overrides protected owners
+  ---
+  duration_ms: 6525.553125
+  type: 'test'
+  ...
+# (node:30514) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Resume on a paused weapon job pulls a busy maker off gathering instead of silently failing
+ok 24 - Resume on a paused weapon job pulls a busy maker off gathering instead of silently failing
+  ---
+  duration_ms: 1322.275084
+  type: 'test'
+  ...
+# Subtest: Resume works for an armed militia maker, and militia can be picked to start weapon work
+ok 25 - Resume works for an armed militia maker, and militia can be picked to start weapon work
+  ---
+  duration_ms: 1793.323
+  type: 'test'
+  ...
+# Subtest: starting a craft order picks the nearest capable worker even when everyone is busy
+ok 26 - starting a craft order picks the nearest capable worker even when everyone is busy
+  ---
+  duration_ms: 760.92575
+  type: 'test'
+  ...
+# Subtest: a person carrying goods is not abandoned; another worker takes the job
+ok 27 - a person carrying goods is not abandoned; another worker takes the job
+  ---
+  duration_ms: 1043.724708
+  type: 'test'
+  ...
+# Subtest: Repair is not gated on empty hands: a busy owner is released and repairs; carried goods give text, not a dead button
+ok 28 - Repair is not gated on empty hands: a busy owner is released and repairs; carried goods give text, not a dead button
+  ---
+  duration_ms: 1364.306
+  type: 'test'
+  ...
+# Subtest: Resume tool work and the craft-site Resume button override a busy or stuck maker
+ok 29 - Resume tool work and the craft-site Resume button override a busy or stuck maker
+  ---
+  duration_ms: 700.224125
+  type: 'test'
+  ...
+# Subtest: sled orders and sled Resume win over workload
+ok 30 - sled orders and sled Resume win over workload
+  ---
+  duration_ms: 712.869667
+  type: 'test'
+  ...
+# Subtest: a worn-out tool is repaired automatically, ahead of ordinary gathering, without any order
+not ok 31 - a worn-out tool is repaired automatically, ahead of ordinary gathering, without any order
+  ---
+  duration_ms: 2011.337542
+  type: 'test'
+  location: '<repo>/scripts/player-directed-work.test.mjs:88:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    true !== false
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: false
+  actual: true
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/player-directed-work.test.mjs:99:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: workload meter: demand and capacity share the horizon window and a per-category breakdown is reported
+ok 32 - workload meter: demand and capacity share the horizon window and a per-category breakdown is reported
+  ---
+  duration_ms: 604.633833
+  type: 'test'
+  ...
+# [hearthwild save] rejected: !obj(b)||!Number.isSafeInteger(b.id)||b.id<1||b.id>=s.nextId||ids.has(b.id)||!Nu…
+# [hearthwild save] rejected: !obj(b)||!Number.isSafeInteger(b.id)||b.id<1||b.id>=s.nextId||ids.has(b.id)||!Nu…
+# (node:30518) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: boarding and landing crews cannot coerce a land community until actual disembarkation
+ok 33 - boarding and landing crews cannot coerce a land community until actual disembarkation
+  ---
+  duration_ms: 1806.338583
+  type: 'test'
+  ...
+# Subtest: a dock boat consumes finite materials and actual bench labor and exists apart from its builder
+ok 34 - a dock boat consumes finite materials and actual bench labor and exists apart from its builder
+  ---
+  duration_ms: 1985.545792
+  type: 'test'
+  ...
+# Subtest: several residents board, physically cross water, disembark, and leave the same reusable boat
+ok 35 - several residents board, physically cross water, disembark, and leave the same reusable boat
+  ---
+  duration_ms: 1201.370958
+  type: 'test'
+  ...
+# Subtest: boat, paid construction and crew save together; invalid crew and capacity are rejected
+ok 36 - boat, paid construction and crew save together; invalid crew and capacity are rejected
+  ---
+  duration_ms: 1443.44775
+  type: 'test'
+  ...
+# Subtest: boats cannot sail across dry land; a surviving passenger can take a lost captain’s helm
+ok 37 - boats cannot sail across dry land; a surviving passenger can take a lost captain’s helm
+  ---
+  duration_ms: 781.285208
+  type: 'test'
+  ...
+# Subtest: ferry preview changes only an explicit test copy and exposes a real dock boat
+ok 38 - ferry preview changes only an explicit test copy and exposes a real dock boat
+  ---
+  duration_ms: 1293.223292
+  type: 'test'
+  ...
+# Subtest: paid hull construction resumes at its original duration and captain death saves without a broken owner reference
+ok 39 - paid hull construction resumes at its original duration and captain death saves without a broken owner reference
+  ---
+  duration_ms: 2103.09
+  type: 'test'
+  ...
+# (node:30531) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: road-wear: traders walking the same way between two halls tread a path that belongs to them
+ok 40 - road-wear: traders walking the same way between two halls tread a path that belongs to them
+  ---
+  duration_ms: 1515.607834
+  type: 'test'
+  ...
+# Subtest: road-hands: a road is laid by people who walk to it, survives a save, and speeds those who use it
+ok 41 - road-hands: a road is laid by people who walk to it, survives a save, and speeds those who use it
+  ---
+  duration_ms: 4310.886375
+  type: 'test'
+  ...
+# Subtest: road-worth: the same rule for every people: a busy way is worth a road, a quiet or unaffordable one is not; the player's people wait for Auto
+ok 42 - road-worth: the same rule for every people: a busy way is worth a road, a quiet or unaffordable one is not; the player's people wait for Auto
+  ---
+  duration_ms: 2009.095583
+  type: 'test'
+  ...
+# Subtest: ship-ask: ask and it is built, or one plain reason comes back; no timber is spent on a refusal
+ok 43 - ship-ask: ask and it is built, or one plain reason comes back; no timber is spent on a refusal
+  ---
+  duration_ms: 865.292875
+  type: 'test'
+  ...
+# Subtest: ship-use: a people wants a boat to reach someone across the water, and not when it knows nobody there
+ok 44 - ship-use: a people wants a boat to reach someone across the water, and not when it knows nobody there
+  ---
+  duration_ms: 1196.419958
+  type: 'test'
+  ...
+# (node:30567) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: transport retry leaves a blocked maker free and retains paid progress through strict reload
+ok 45 - transport retry leaves a blocked maker free and retains paid progress through strict reload
+  ---
+  duration_ms: 2364.901
+  type: 'test'
+  ...
+# Subtest: transport retry after a direct order clears stale routing only when a maker can resume
+ok 46 - transport retry after a direct order clears stale routing only when a maker can resume
+  ---
+  duration_ms: 911.745583
+  type: 'test'
+  ...
+# Subtest: transport retry automatically skips stuck, stationed and locked people for a free replacement
+ok 47 - transport retry automatically skips stuck, stationed and locked people for a free replacement
+  ---
+  duration_ms: 820.477333
+  type: 'test'
+  ...
+# [hearthwild save] rejected: !obj(w)||(w.pen!==undefined&&(!Number.isSafeInteger(w.pen)||w.pen<1))||!Number.i…
+# [hearthwild save] rejected: u.haulage!==pack||!validPackAnimal(a,s.time,s)||a.id>=s.nextId||a.id===u.id||s.w…
+# (node:30580) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a dugout requires a completed dock, finite inputs, a worker and real crafting
+ok 48 - a dugout requires a completed dock, finite inputs, a worker and real crafting
+  ---
+  duration_ms: 1225.01625
+  type: 'test'
+  ...
+# Subtest: canoes cross water with cargo, disembark and return to a real store; foot travel stays blocked
+ok 49 - canoes cross water with cargo, disembark and return to a real store; foot travel stays blocked
+  ---
+  duration_ms: 1488.488042
+  type: 'test'
+  ...
+# Subtest: mid-water saved carriers retain their canoe, position, orders and load
+ok 50 - mid-water saved carriers retain their canoe, position, orders and load
+  ---
+  duration_ms: 1695.025875
+  type: 'test'
+  ...
+# Subtest: taming transfers one discovered goat into a real carrier and costs feed, harness and time
+ok 51 - taming transfers one discovered goat into a real carrier and costs feed, harness and time
+  ---
+  duration_ms: 2215.211375
+  type: 'test'
+  ...
+# Subtest: taming is exclusive, interruption preserves paid progress, and missing animals cannot be duplicated
+ok 52 - taming is exclusive, interruption preserves paid progress, and missing animals cannot be duplicated
+  ---
+  duration_ms: 1519.150875
+  type: 'test'
+  ...
+# Subtest: unknown goats and malformed transport saves are rejected
+ok 53 - unknown goats and malformed transport saves are rejected
+  ---
+  duration_ms: 1745.680958
+  type: 'test'
+  ...
+# Subtest: canoe recall from mid-river reaches a dry hall with its actual load
+ok 54 - canoe recall from mid-river reaches a dry hall with its actual load
+  ---
+  duration_ms: 788.706833
+  type: 'test'
+  ...
+# Subtest: canoe fishers reach known offshore fish, consume finite stock and haul their catch home
+ok 55 - canoe fishers reach known offshore fish, consume finite stock and haul their catch home
+  ---
+  duration_ms: 2292.240083
+  type: 'test'
+  ...
+# Subtest: a pack goat survives a handler loss exactly once as a wild animal
+ok 56 - a pack goat survives a handler loss exactly once as a wild animal
+  ---
+  duration_ms: 643.633459
+  type: 'test'
+  ...
+# Subtest: rival handlers use their own discovery and stores, not the player’s map
+ok 57 - rival handlers use their own discovery and stores, not the player’s map
+  ---
+  duration_ms: 1376.4685
+  type: 'test'
+  ...
+# Subtest: rival taming cannot replace a direct work order or claim another handler’s animal
+ok 58 - rival taming cannot replace a direct work order or claim another handler’s animal
+  ---
+  duration_ms: 1374.557041
+  type: 'test'
+  ...
+# Subtest: a blocked boat maker leaves work without losing paid progress or retrying indefinitely
+ok 59 - a blocked boat maker leaves work without losing paid progress or retrying indefinitely
+  ---
+  duration_ms: 661.902167
+  type: 'test'
+  ...
+# Subtest: a boat trader never waits for a stranded land escort; boat guards can cross to their charge
+ok 60 - a boat trader never waits for a stranded land escort; boat guards can cross to their charge
+  ---
+  duration_ms: 18724.383667
+  type: 'test'
+  ...
+# Subtest: repeated taming orders cannot replace a paid project when more goats are available
+ok 61 - repeated taming orders cannot replace a paid project when more goats are available
+  ---
+  duration_ms: 985.606084
+  type: 'test'
+  ...
+# Subtest: hunters respect their own taming reservation while other tribes remain able to hunt
+ok 62 - hunters respect their own taming reservation while other tribes remain able to hunt
+  ---
+  duration_ms: 1471.625375
+  type: 'test'
+  ...
+# Subtest: a tamed goat retains its original identity and condition through saves and release
+ok 63 - a tamed goat retains its original identity and condition through saves and release
+  ---
+  duration_ms: 1410.5415
+  type: 'test'
+  ...
+1..63
+# tests 63
+# suites 0
+# pass 61
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 138218.833541
+exit 1
