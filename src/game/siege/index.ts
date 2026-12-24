@@ -9,6 +9,7 @@
  * and throwing engines from its own goods and crew them with its own army. A stronghold under siege records breaches and, for a player
  * put-down quest (cult or raider camp), credits the ambition ledger once.
  */
+import {commandsInField} from '../warLead';
 import type {Game} from '../sim';
 import {registerTickHook,registerStateSanitizer} from '../extensions';
 import {lifeEvent} from '../communities';
@@ -33,7 +34,7 @@ const dist=(a:{x:number;z:number},b:{x:number;z:number})=>Math.hypot(a.x-b.x,a.z
 const BEST:DeviceKind[]=['trebuchet','tower','catapult','ram','ladder'];
 
 function rivalTrain(g:Game,s:SiegeState){
- const camps=g.state.rivalInvasion?.campaigns.filter(c=>c.phase==='siege'&&isRivalTeam(c.team))??[];
+ const camps=g.state.rivalInvasion?.campaigns.filter(c=>c.phase==='siege'&&commandsInField(g.state,c.team))??[];
  for(const c of camps){
   const hall=g.state.buildings.find(b=>b.id===c.hallId&&b.hp>0);if(!hall)continue;
   const mine=s.devices.filter(d=>d.team===c.team&&isLive(d));

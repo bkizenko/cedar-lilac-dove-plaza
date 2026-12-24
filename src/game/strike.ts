@@ -6,10 +6,10 @@ import {isLeaving} from './battleState';
 /** How groups fight, for every people alike: whom to strike, where to stand, when nerve fails, how to get away,
  * and when a band's own leader judges the fight worth having. Everything is read from what stands in sight. */
 export const BATTLE_RULES={
- /** Blows between people land this hard, so a fight lasts long enough to see, answer and leave. */fightPace:.6,
+ /** Blows between people land this hard, so a fight lasts long enough to see, answer and leave. */fightPace:.5,
  reviewSeconds:.5,/** how far a fighter feels the fight around them */senseMeters:22,hotSeconds:12,
  /** Nerve lost for the share of nearby friends just struck down, and won back for the enemy's. */
- friendFell:2.9,foeFell:1.5,leaderFell:.3,sideHit:.02,rearHit:.05,chargeHit:.1,
+ friendFell:2.2,foeFell:1.2,leaderFell:.3,sideHit:.02,rearHit:.05,chargeHit:.1,
  /** Per second. */
  outnumbered:.055,outnumberedAt:1.4,outnumberedLimit:.12,strong:.02,panic:.14,wounded:.03,calm:.05,
  homeGround:.6,levy:1.2,leader:.45,veteranStep:.09,
@@ -17,8 +17,8 @@ export const BATTLE_RULES={
  homeSafeMeters:20,fleeMeters:34,
  retarget:.6,crowdMelee:4,pursuitOfRouted:14,holdAnswerMeters:16,
  /** Band judgement for peoples that lead themselves. */
- judgeSeconds:1.5,bandMeters:32,sightMeters:38,turnBackOdds:.42,breakOffOdds:.3,waitOdds:1.1,waitSeconds:14,homeDutyMeters:55,towerWeight:3,
- splashMeters:2.8,splashShare:.55,splashMost:5,chargeRun:7,
+ judgeSeconds:1.5,bandMeters:32,sightMeters:38,turnBackOdds:.42,breakOffOdds:.3,waitOdds:1.1,waitSeconds:14,musterSeconds:40,homeDutyMeters:55,towerWeight:3,
+ splashMeters:2.8,splashShare:.4,splashMost:5,chargeRun:7,
  push:.16,chargePush:1.1,cannonPush:.8,
 } as const;
 const R=BATTLE_RULES;

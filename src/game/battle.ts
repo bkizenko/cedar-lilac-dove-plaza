@@ -6,6 +6,7 @@ import {formationOf,unitCombatRole} from './combatDoctrine';
 import {commanderAuraFor,commanderByUnit,commandersState} from './commanders';
 import {combatLevel} from './warfare';
 import {isDependent} from './settlement';
+import {warUnderWay} from './warLead';
 import {toolArm,BARE_HANDS} from './toolWeapons';
 import {isLeaving,isRouted} from './battleState';
 import {newAdvanceTactic} from './playerTactical';
@@ -202,7 +203,7 @@ function withdrawAI(g:Game,u:Unit,dt:number){
 }
 
 // -- bands that lead themselves ---------------------------------------------------------------------------------------
-type Band={team:number;members:Unit[];x:number;z:number;odds:number;waitUntil:number;gather:boolean;judgedAt:number};
+type Band={formed?:boolean;team:number;members:Unit[];x:number;z:number;odds:number;waitUntil:number;gather:boolean;judgedAt:number};
 const bands=new WeakMap<Game,Map<string,Band>>(),bandOf=new WeakMap<Unit,Band>();
 const bandKey=(u:Unit)=>u.societyMissionId?`m${u.team}:${u.societyMissionId}`:u.seaRaid?`s${u.team}:${Math.round(u.seaRaid.goalX)}:${Math.round(u.seaRaid.goalZ)}`:u.pillage>=0||u.massRaidTarget!==undefined?`p${u.team}:${u.pillage}:${u.massRaidTarget??''}`:'';
 /** Odds as a leader on the spot would weigh them: bodies in sight, what they carry, how they stand to each other. Above 1 favours us. */
@@ -218,15 +219,21 @@ export function oddsInSight(g:Game,mine:readonly Unit[],x:number,z:number,sight:
  return {odds:Math.pow(us/them,1.5)*edge,foes:foes.length,nearest};
 }
 function judgeBands(g:Game){
- const now=new Map<string,Unit[]>(),old=bands.get(g)??new Map<string,Band>(),next=new Map<string,Band>();
- for(const u of g.state.units){if(u.team===0||!fighter(u)||isLeaving(u)||u.emergency||u.carry>0||u.order!=='attack'&&u.order!=='attackmove')continue;const k=bandKey(u);if(!k)continue;const l=now.get(k);if(l)l.push(u);else now.set(k,[u]);}
+ const now=new Map<string,Unit[]>(),old=bands.get(g)??new Map<string,Band>(),next=new Map<string,Band>(),own=new Set(warUnderWay(g.state,0)?.armyIds);
+ for(const u of g.state.units){if(u.team===0&&!own.has(u.id)||!fighter(u)||isLeaving(u)||u.emergency||u.carry>0||u.order!=='attack'&&u.order!=='attackmove')continue;const k=bandKey(u);if(!k)continue;const l=now.get(k);if(l)l.push(u);else now.set(k,[u]);}
  for(const [k,members] of now){
   // The head of the band: the fighter with most friends about them.
   let head=members[0],most=-1;for(const u of members.slice(0,24)){let n=0;for(const v of members)if(dist(u,v)<R.bandMeters/2)n++;if(n>most){most=n;head=u;}}
   const here=members.filter(u=>dist(u,head)<R.bandMeters);let x=0,z=0;for(const u of here){x+=u.x;z+=u.z;}x/=here.length;z/=here.length;
-  const seen=oddsInSight(g,here,x,z),prior=old.get(k),band:Band={team:members[0].team,members,x,z,odds:seen.odds,waitUntil:prior?.waitUntil??0,gather:false,judgedAt:g.state.time};next.set(k,band);
+  const seen=oddsInSight(g,here,x,z),prior=old.get(k),band:Band={team:members[0].team,members,x,z,odds:seen.odds,waitUntil:prior?.waitUntil??0,gather:false,judgedAt:g.state.time,formed:prior?.formed};next.set(k,band);
   for(const u of members)bandOf.set(u,band);
-  if(!seen.foes&&seen.nearest===Infinity)continue;
+  if(!seen.foes&&seen.nearest===Infinity){
+   // Within a few minutes' walk of the mark a host closes up once, so that it arrives as one body.
+   const to=head.attackDestination,away=to?dist(head,to):0;
+   if(!band.formed&&members.length>=6&&away>60&&away<140){if(members.length-here.length<members.length*.25)band.formed=true;
+    else{band.waitUntil||=g.state.time+R.musterSeconds;if(g.state.time<band.waitUntil)band.gather=true;else{band.formed=true;band.waitUntil=0;}}}
+   continue;
+  }
   const inContact=seen.nearest<8,bold=clamp(1.25-(g.tribe(band.team)?.aggro??.5)*.5,.75,1.25),turn=(inContact?R.breakOffOdds:R.turnBackOdds)*bold;
   const missing=members.length-here.length;
   if(seen.odds<R.waitOdds&&missing>=Math.max(1,members.length*.2)&&!inContact&&seen.nearest>14){
@@ -258,7 +265,7 @@ export function battleAI(g:Game,u:Unit,dt:number):boolean{
  if(u.rout){routAI(g,u,dt);return true;}
  if(u.withdraw)return withdrawAI(g,u,dt);
  const band=bandOf.get(u);
- if(band?.gather&&band.waitUntil>g.state.time&&g.state.time-band.judgedAt<3&&(u.order==='attack'||u.order==='attackmove')&&(!m||g.state.time-m.hurtAt>3)&&u.team!==0){
+ if(band?.gather&&band.waitUntil>g.state.time&&g.state.time-band.judgedAt<3&&(u.order==='attack'||u.order==='attackmove')&&(!m||g.state.time-m.hurtAt>3)){
   if(dist(u,band)>5){const tx=u.tx,tz=u.tz;u.tx=band.x;u.tz=band.z;g.steer(u,dt);u.tx=tx;u.tz=tz;}
   u.workReason='Waiting for the rest of the band';return true;
  }

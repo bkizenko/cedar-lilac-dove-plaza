@@ -1,5 +1,7 @@
 import {collectedWaterDemand,emergencyWaterHand,SURVIVAL_RULES} from './survivalNeeds';
 import {peacefulFrontierVisitor} from './frontierRaids';
+import {governsItself,warUnderWay} from './warLead';
+import {strategyOf} from './strategy/state';
 import {enableCombatDoctrine} from './combatDoctrine';
 import {mountIssue,mountRider} from './siege/riding';
 import {equipArmor,wornArmor,armorEquipIssue} from './armor';
@@ -207,7 +209,10 @@ function diplomacy(g:Game,team:number,threat:DefenceThreat,defenders:number){
   const carrier=tradeCarrier(g,true);
   return !!carrier&&g.sendDelegation(id,'peace',carrier,'whitePeace');
  };
+ // A council that has resolved on a war does not sue for peace with the same people behind its own host's back.
+ const war=team===0?warUnderWay(g.state,0)?.target:undefined,mind=team===0&&governsItself(g.state,0)?strategyOf(g.state,0):undefined,meant=(id:number)=>id===war||mind?.course[id]==='take';
  for(const id of threat.foes){
+  if(meant(id)&&defenders>=threat.host)continue;
   if(g.state.time<(c.peace.get(id)??0)||peaceOfferIssue(g,id))continue;
   // Sue for peace whenever the war is not already won: always while their host outnumbers our guard, otherwise only on the first try.
   if(defenders>=threat.host*1.5&&c.peace.has(id))continue;
@@ -215,8 +220,10 @@ function diplomacy(g:Game,team:number,threat:DefenceThreat,defenders:number){
   if(sendPeace(id)&&threat.level>=2)g.banner(`Auto work sent a peace messenger to ${g.tribe(id).name}.`,6);
  }
  if(threat.level===0&&g.state.time<invasionTuning(g).first*R.guardFromShare)return;
+ // Self-governing and unthreatened: whether to bind itself to peace is its ruler's choice, not a habit.
+ if(mind?.steps.length&&threat.level===0)return;
  for(const t of g.state.tribes){
-  if(!isRivalTeam(t.id)||!t.alive||t.hostile||!knownSettlement(g,t.id))continue;
+  if(!isRivalTeam(t.id)||!t.alive||t.hostile||meant(t.id)||!knownSettlement(g,t.id))continue;
   if(g.state.time<(c.ceasefire.get(t.id)??0)||!ceasefireEligible(g,t.id)||peaceOfferIssue(g,t.id))continue;
   c.ceasefire.set(t.id,g.state.time+R.ceasefireSeconds);sendPeace(t.id);
  }
