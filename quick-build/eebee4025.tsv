@@ -1,0 +1,22 @@
+typecheck	ok
+wall-gang.test.mjs	ok	# pass 6
+mind-core.test.mjs	ok	# pass 6
+fort-style.test.mjs	ok	# pass 3
+construction-plans.test.mjs	ok	# pass 8
+mind-town.test.mjs	ok	# pass 6
+town-walls.test.mjs	FAILED
+town-walls.test.mjs	not ok 7 - daughter: a raided second town of the player walls itself with its own people, the quiet main town does not
+town-walls.test.mjs	  ---
+town-walls.test.mjs	  duration_ms: 15170.90679
+town-walls.test.mjs	  type: 'test'
+town-walls.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:99:39'
+town-walls.test.mjs	  failureType: 'testCodeFailure'
+town-walls.test.mjs	  error: 'Save is damaged or incompatible (validWildPlantState). The current village was not changed.'
+town-walls.test.mjs	  code: 'ERR_TEST_FAILURE'
+town-walls.test.mjs	  name: 'SaveRejection'
+town-walls.test.mjs	  stack: |-
+town-walls.test.mjs	    fail (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/game/persistence.ts:271:9)
+town-walls.test.mjs	    validateGamePayload (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/game/persistence.ts:1058:43)
+town-walls.test.mjs	    decodeGame (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/game/persistence.ts:1244:61)
+town-walls.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:114:13
+town-walls.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:7:225)
