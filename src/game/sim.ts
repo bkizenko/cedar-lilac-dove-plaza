@@ -211,7 +211,7 @@ import {tickCaravanRoutes,recordCaravanDelivery,waitForCaravan} from './caravanR
 import {availableToPlanner,hasTaskCommitment} from './workCommitments';
 import {acceptWorkerCommand,resetCommandDiagnostics} from './commandGateway';
 import {BOAT_STRIDE} from './boatClasses';
-import {commandRiverboat,riverboatAI,syncRiverboats,riverboatLoadSpeed,recallRiverboat} from './boats';
+import {riverboatWaterPoint,commandRiverboat,riverboatAI,syncRiverboats,riverboatLoadSpeed,recallRiverboat} from './boats';
 import {copperStudyAI,developRivalCopper,pauseCopperStudy,tickCopperStudies} from './materialStudy';
 import {recordCampaign} from './campaignHistory';
 import {reportDeaths} from './deathCause';
@@ -1740,6 +1740,7 @@ export class Game {
     }
     if (type === "dock") {
       if (this.height(x, z) < this.waterAt(x,z) - 0.12) return "The dock would sink";
+      if(this.state.worldOptions?.flowFieldVersion===1&&!riverboatWaterPoint(this,x,z))return "Too shallow here: no boat could float at this dock";
       const nearSite = (this.world.dockSites || []).some((s) => Math.hypot(s.x - x, s.z - z) < 7);
       if (nearSite) return null;
       let shore = false;

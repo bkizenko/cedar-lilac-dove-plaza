@@ -58,7 +58,9 @@ export function riverboatWaterPoint(g:Game,x:number,z:number,radius=18){
  for(let r=0;r<=radius;r+=2)for(let i=0;i<24;i++){
   const a=i*Math.PI/12,px=x+Math.cos(a)*r,pz=z+Math.sin(a)*r;
   if(Math.abs(px)>(g.world.size/2)-5||Math.abs(pz)>(g.world.size/2)-5)continue;
-  if([[-1.5,0],[1.5,0],[0,-3],[0,3]].every(([dx,dz])=>g.height(px+dx,pz+dz)<g.waterAt(px+dx,pz+dz)+.1))return {x:px,z:pz};
+  // she may lie along the stream or across it
+  const wet=([dx,dz]:readonly number[])=>g.height(px+dx,pz+dz)<g.waterAt(px+dx,pz+dz)+.1;
+  if([[-1.5,0],[1.5,0],[0,-3],[0,3]].every(wet)||[[0,-1.5],[0,1.5],[-3,0],[3,0]].every(wet))return {x:px,z:pz};
  }
  return null;
 }

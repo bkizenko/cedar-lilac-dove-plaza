@@ -13,7 +13,7 @@ import {sailInSight} from './sight';
 
 type P={x:number;z:number};
 export type RaidPassage={/** ship this person came in */ship?:number;/** ships that came together */fleet?:number;/** the people of the land have seen them */seen?:true;/** when the last of them could have been aboard */boardBy?:number};
-export const RAID_FLEET={edgeMetres:9,waitMetres:26,waitSeconds:45,boardSeconds:75,boardReach:45,drowning:.45,/** ships nobody comes back for can be taken by whoever stands beside them */prizeMetres:9,/** pace along a coast they do not know */feeling:.4,strangeMetres:130}as const;
+export const RAID_FLEET={edgeMetres:9,waitMetres:26,waitSeconds:45,boardSeconds:75,lastSeconds:300,boardReach:45,drowning:.45,/** ships nobody comes back for can be taken by whoever stands beside them */prizeMetres:9,/** pace along a coast they do not know */feeling:.4,strangeMetres:130}as const;
 const R=RAID_FLEET,dist=(a:P,b:P)=>Math.hypot(a.x-b.x,a.z-b.z);
 type Traveller=Unit&{frontierArrival:NonNullable<Unit['frontierArrival']>};
 const shipOf=(g:Game,id:number|undefined)=>id===undefined?undefined:g.state.boats?.find(b=>b.id===id&&b.hp>0);
@@ -84,7 +84,9 @@ export function passageAI(g:Game,u:Unit,dt:number,o:{tell:(ships:number,people:n
  }
  if(u.boat.phase==='aboard'&&b.captain===u.id){
   const mates=fleetPeople(g,a.fleet!).filter(p=>p.frontierArrival.ship===b.id),out=mates.some(p=>p.boat?.id!==b.id||p.boat.phase!=='aboard'),until=a.boardBy??=g.state.time+R.boardSeconds;
-  if(out&&until>g.state.time){u.order='hold';u.workReason='Holding the ship for the last of the band';}
+  // longer for those who are on their way down, unless the people of the land are upon them
+  const pressed=()=>g.state.units.some(p=>p.hp>0&&g.isFoe(3,p.team)&&(p.type!=='worker'||p.militia)&&dist(p,b)<30);
+  if(out&&(until>g.state.time||until+R.lastSeconds>g.state.time&&!pressed())){u.order='hold';u.workReason='Holding the ship for the last of the band';}
   else{const sea=riverboatDestination(g,b,a.origin.x,a.origin.z);
    if(!sea||dist(b,sea)<4){for(const p of boatCrew(g,b.id))if(p.frontierArrival)p.frontierArrival.phase='gone';b.hp=0;return true;}
    if(u.order!=='move')commandRiverboat(g,b.id,sea.x,sea.z,true);}

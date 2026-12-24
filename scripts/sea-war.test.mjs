@@ -55,6 +55,6 @@ test('sea-landing: a host with no dry way goes in the ships, fights ashore, and 
  const g=sea();declareSocietyHostility(g,1,2);const b=ship(g,'longship',1,0,-3,0),hall=g.state.buildings.find(b=>b.team===2&&b.type==='townhall'),host=[];for(let i=0;i<12;i++){const u=g.spawnUnit('spearman',8+i,-20,1);u.militia=true;u.order='hold';host.push(u);}
  const way=seaWay(g,1,hall);assert.ok(way&&way.seats>=12);const gone=embarkHost(g,host,way);assert.equal(gone.length,12);for(const u of gone){u.massRaidTarget=hall.id;}
  assert.ok(run(g,200,()=>host.filter(u=>u.hp>0&&!u.boat&&u.z>5).length>=8),'ashore on their side');decodeGame(JSON.parse(JSON.stringify(encodeGame(g))));
- run(g,20);for(const u of host){u.massRaidTarget=undefined;u.pillage=-1;u.target=null;u.order='idle';}hall.hp=0;for(const u of g.state.units)if(u.team===2)u.hp=0;
+ run(g,20);g.state.societyRelations=[];for(const t of g.state.tribes)if(t.id!==3)t.hostile=false;for(const u of host){u.massRaidTarget=undefined;u.pillage=-1;u.target=null;u.order='idle';}hall.hp=0;for(const u of g.state.units)if(u.team===2)u.hp=0;
  assert.ok(run(g,400,()=>host.filter(u=>u.hp>0).every(u=>!u.boat&&u.z<-5)),host.filter(u=>u.hp>0).map(u=>`${u.z|0} ${u.boat?.phase??'land'} ${u.workReason}`).join()+JSON.stringify(b.war));
 });
