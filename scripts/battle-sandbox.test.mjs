@@ -89,7 +89,7 @@ test('every ground can be fought over, and the wall and river really stand in th
   assert.ok([...m.a,...m.b].every(u=>g.walkable(u.x,u.z)),ground+': all stand on dry open ground');
   if(ground==='hill')assert.ok(g.height(9,0)>g.height(-20,0)+4);
   if(ground==='ford')assert.ok(!g.walkable(0,15)&&g.walkable(0,0));
-  if(ground==='wall')assert.ok(!g.walkable(9,8)&&m.b.every(u=>u.x>9&&u.order==='hold'));
+  if(ground==='wall')assert.ok(!g.walkable(10,8)&&m.b.every(u=>u.x>10&&u.order==='hold'));
   for(let i=0;i<60/STEP&&!m.result;i++)advanceMatch(m);
   assert.ok([...m.a,...m.b].some(u=>u.hp<u.maxHp),ground+': they came to blows');assert.deepEqual(g.simulationErrors,[]);
  }

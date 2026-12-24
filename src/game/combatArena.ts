@@ -5,7 +5,7 @@ import {enableCombatDoctrine,assignFormation,blowWatch,tickFormations} from './c
 import {formUp} from './formUp';
 import {FORMATION_RULES,type FormationKind} from './formations';
 import type {ArmorState} from './armor';
-import {battleAI,nearestEnemy,nerveOf,tickBattle} from './battle';
+import {battleAI,goReady,nearestEnemy,nerveOf,tickBattle} from './battle';
 import type {Building,Unit} from './types';
 import type {Dials} from './arenaSettings';
 import {tuneCombat} from './combatTuning';
@@ -16,7 +16,7 @@ export type Side={type:typeof ARENA_TYPES[number];count:number;formation:Formati
 export const GROUNDS=['flat','hill','wood','ford','wall'] as const;
 export type Ground=typeof GROUNDS[number];
 /** Where the wall stands: East holds it. */
-const WALL_X=9;
+const WALL_X=10;
 export type ArenaSetup={played?:boolean;ground?:Ground;dials?:readonly [Dials,Dials]};
 export const STEP=.1;
 export const LIMIT=90;
@@ -71,7 +71,7 @@ export function arenaField({played=false,ground='flat'}:ArenaSetup={}){
  for(const k of ['trees','stones','copper','iron','forage','fish','wildlife','units','projectiles','regions'] as const)s[k]=[];
  s.rivalMissions=[];s.formations=[];
  s.buildings=[g.makeBld('townhall',played?-80:0,played?0:80,0),g.makeBld('townhall',played?0:-80,played?80:0,1),g.makeBld('townhall',80,0,2)];
- if(ground==='wall')for(let z=-24;z<=24;z+=4)s.buildings.push(g.makeBld(z===0?'gate':'stonewall',WALL_X,z,2));
+ if(ground==='wall')for(let z=-24;z<=24;z+=4){const b=g.makeBld(z===0?'gate':'stonewall',WALL_X,z,2);if(z===0)b.gateFacing='east';s.buildings.push(b);}
  if(ground==='wood')plant(g);
  for(const b of s.buildings){b.build=1;b.hp=b.maxHp;}
  s.weather='clear';s.conflict='quiet';s.time=10;s.paused=true;
@@ -185,7 +185,7 @@ export function orderWest(m:Match,chosen:readonly Unit[],order:ArenaOrder):boole
  const {g}=m,units=chosen.filter(u=>u.hp>0&&!u.prisoner&&u.team===0&&!u.rout);
  if(!m.played||m.result||!units.length)return false;
  g.clearSelect();for(const u of units)g.selectEntity(u,true);
- if(order.kind==='go'){g.issueMove(order.x,order.z,true);return true;}
+ if(order.kind==='go'){g.issueMove(order.x,order.z,goReady(g,units));return true;}
  if(order.kind==='strike')return g.issuePlayerAttack(order.target);
  if(order.kind==='attack')return g.issueAssault()>0;
  if(order.kind==='charge'){const foe=nearestEnemy(g,units);return !!foe&&g.issueAssault(foe)>0;}

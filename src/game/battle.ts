@@ -357,6 +357,10 @@ export function breakingAway(g:Game,u:Unit):number{
  });
  return !foe?1:cover||(formationOf(g,u)?.cohesion??0)>.75?R.breakCovered:R.breakPace;
 }
+/** Fighters sent somewhere deal with whom they meet on the way. Those already trading blows are being pulled out, and simply go. */
+export function goReady(g:Game,units:readonly Unit[]):boolean{
+ return units.length>0&&units.every(u=>fighter(u)&&!isLeaving(u)&&g.state.time-Math.max(moments.get(u)?.hurtAt??-1e9,moments.get(u)?.blowAt??-1e9)>3);
+}
 export const nerveWord=(u:Unit)=>u.rout?'Running':u.withdraw?'Falling back':nerveOf(u)>.65?'Steady':nerveOf(u)>.3?'Shaken':'About to break';
 
 // -- struck down ------------------------------------------------------------------------------------------------------

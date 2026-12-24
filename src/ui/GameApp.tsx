@@ -16,6 +16,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { Engine } from "@/game/engine";
 import type { HudSnapshot } from "@/game/types";
 import { HudRoot } from "./HudRoot";
+import {FightOverlay} from "./FightOverlay";
 import { LoadingScreen } from "./LoadingScreen";
 import { loadProgress } from "@/game/loadProgress";
 import { StartScreen, beginNewGame, startScreenWanted } from "./StartScreen";
@@ -240,6 +241,7 @@ function Campaign() {
           cursor: hud.placing ? "crosshair" : "default",
         }}
       />
+      <FightOverlay engine={engineRef.current} />
       {drag && (
         <div
           className="pointer-events-none absolute z-20 border border-bronze-bright/80 bg-bronze/10"

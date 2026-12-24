@@ -1,3 +1,4 @@
+import {goReady} from './battle';
 import {DRAWN_WALL,drawnWallText,isDrawnWall,layDrawnWall,planDrawnWall,type DrawnWall,type WallShape,type WallVerdicts} from './drawnWall';
 import {buildingEraIssue} from './methodGates';
 import {hallOfTown} from './townWar';
@@ -1230,7 +1231,7 @@ export class Engine {
         const ids=additive?(entity.team===0?this.game.selectedUnits().map(u=>u.id):activeRaider(this.game,entity)?this.game.state.units.filter(u=>u.selected&&activeRaider(this.game,u)&&this.game.visibleAt(u.x,u.z)).map(u=>u.id):[]):[];
         this.workerHost.select({selectedUnitIds:ids.includes(entity.id)?ids.filter(id=>id!==entity.id):[...ids,entity.id]});return;
       }
-      const point=this.view.groundAt(cx,cy);if(point&&this.game.selectedUnits().length){void this.dispatch({kind:'move',unitIds:this.game.selectedUnits().map(u=>u.id),x:point.x,z:point.z}).catch(console.error);}
+      const point=this.view.groundAt(cx,cy);if(point&&this.game.selectedUnits().length){void this.dispatch({kind:'move',unitIds:this.game.selectedUnits().map(u=>u.id),x:point.x,z:point.z,sent:true}).catch(console.error);}
       return;
     }
     if(this.firebreakMode){const point=this.view.groundAt(cx,cy);if(point){const r=queueFirebreak(this.game,0,point.x,point.z);this.game.banner(typeof r==='string'?r:'Firebreak: cutting the ground clear. It works in a few seconds.',3);}return;}
@@ -1299,7 +1300,7 @@ export class Engine {
       else if(resource){if(!additive)this.game.clearSelect();this.game.selectedResource=resource;}
       else if(!additive&&(this.game.selectedUnits().length||this.game.selectedBoat!==null)){
         const target = boatOrder ? g : this.residentMovePoint(cx,cy,g);
-        this.game.issueMove(target.x,target.z);
+        this.game.issueMove(target.x,target.z,goReady(this.game,this.game.selectedUnits()));
       }
       else {
         const surface=this.view.waterAt(cx,cy,seaSurfaceY(this.game.world));
@@ -1321,7 +1322,7 @@ export class Engine {
         if(selected.length)void this.dispatch({kind:'attack',unitIds:selected.map(u=>u.id),targetId:target.id,targetKind:target.kind}).catch(console.error);
         return;
       }
-      const point=this.view.groundAt(cx,cy);if(point&&selected.length)void this.dispatch({kind:'move',unitIds:selected.map(u=>u.id),x:point.x,z:point.z}).catch(console.error);return;
+      const point=this.view.groundAt(cx,cy);if(point&&selected.length)void this.dispatch({kind:'move',unitIds:selected.map(u=>u.id),x:point.x,z:point.z,sent:true}).catch(console.error);return;
     }
     const g = this.game.selectedBoat!==null ? this.view.waterAt(cx,cy,seaSurfaceY(this.game.world)) : this.view.groundAt(cx, cy);
     if (!g) return;
@@ -1352,7 +1353,7 @@ export class Engine {
     if(selected.length&&selected.every(playerCombatant)){
       const target=this.view.pickEntity(cx,cy,this.game);
       if(target&&target.team!==0&&this.game.visibleAt(target.x,target.z)){if(!this.askTownGoal(target,selected.map(u=>u.id)))this.game.issuePlayerAttack(target);}
-      else this.game.issueMove(g.x,g.z);
+      else this.game.issueMove(g.x,g.z,goReady(this.game,selected));
       this.pushHud();return;
     }
     const ent = this.view.pickEntity(cx, cy, this.game) || this.game.entityAt(g.x, g.z);
