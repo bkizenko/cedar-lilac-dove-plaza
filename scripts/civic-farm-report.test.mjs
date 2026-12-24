@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {FIELD_LABOUR} from '../src/game/settlement.ts';
 import assert from 'node:assert/strict';
 import {Game} from '../src/game/sim.ts';
 import {civicPrestige} from '../src/game/civicPrestige.ts';
@@ -26,8 +27,8 @@ test('field forecast scales work and harvest by actual footprint',()=>{
  const field=g.makeBld('farm',24,32,0);
  const small=fieldProductionReport(g,field);
  assert.equal(small.areaSquareMetres,field.w*field.d);
- assert.equal(small.sowSeconds,45);
- assert.equal(small.tendSeconds,55);
+ assert.equal(small.sowSeconds,FIELD_LABOUR.sow/4);
+ assert.equal(small.tendSeconds,FIELD_LABOUR.tend/4);
  const big=fieldProductionReport(g,{...field,w:field.w*2});
  assert.equal(big.areaSquareMetres,small.areaSquareMetres*2);
  assert.equal(big.sowSeconds,small.sowSeconds*2);

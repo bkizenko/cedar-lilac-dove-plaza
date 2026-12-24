@@ -111,7 +111,7 @@ test('Food priority picks the nearby kitchen first with global council off and n
  const [hall,local]=s.buildings;
  const remote=g.makeBld('hearth',-139,30,0);remote.y=4;
  s.buildings=[hall,remote,local];s.units=s.units.slice(0,3);g.rebuildWalk();
- Object.assign(t,{food:32,foodLots:{fish:32},items:{}});
+ Object.assign(t,{food:64,foodLots:{fish:64},items:{}});
  assert.equal(reviewAutomaticFoodProcessing(g,0),true);
  const p=s.production.projects[0];
  assert.equal(p.workplace,local.id);

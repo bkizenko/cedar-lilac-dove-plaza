@@ -62,7 +62,7 @@ test('winter raid aftermath resumes paid kitchens in parallel, preserves manual 
   step(g);assert.ok(originals().slice(0,8).every(p=>p.pauseCause==='interrupted'));const saved=encodeGame(g),serialized=JSON.stringify(saved);validateGameSnapshotForWrite(saved);g=decodeGame(saved);restoreTerrain(g);assert.equal(JSON.stringify(saved),serialized);
   assert.equal(readyFoodStock(g.tribe(0)).units,0);
   const initialPaid=g.state.production.metrics.foodInputsUsed.fish;
-  assert.equal(initialPaid,9*12);
+  assert.equal(initialPaid,9*PRODUCTION_RECIPES.cookFishBulk.foodInputs.fish);
   let n=0;while(g.state.units.some(u=>u.team===0&&u.hp>0&&u.emergency)&&n++<150)step(g);
   assert.ok(!g.state.units.some(u=>u.team===0&&u.hp>0&&u.emergency),'raid alarm cleared');
   const clear=g.state.time;
@@ -97,7 +97,7 @@ test('shared crisis review restores three rival meat batches with real replaceme
  for(const k of ['trees','stones','forage','fish','copper','iron','wildlife'])g.state[k]=[];
  for(const t of g.state.tribes)t.thinkT=10000;
  const player=g.spawnUnit('worker',-130,30,0);player.order='hold';g.tribe(0).food=500;g.tribe(0).foodLots={provisions:500};g.tribe(0).survival.waterLiters=100;
- const t=g.tribe(1);Object.assign(t,{wood:100,stone:0,food:0,foodLots:{},items:{rawMeat:36},spears:0,bows:0,blades:0});t.survival.waterLiters=100;
+ const t=g.tribe(1);Object.assign(t,{wood:100,stone:0,food:0,foodLots:{},items:{rawMeat:3*PRODUCTION_RECIPES.cookMeatBulk.inputs.rawMeat},spears:0,bows:0,blades:0});t.survival.waterLiters=100;
  const hall=g.makeBld('townhall',0,30,1),sites=[12,21,30].map(x=>g.makeBld('hearth',x,35,1));g.state.buildings.push(hall,...sites);
  const villagers=Array.from({length:18},(_,i)=>Object.assign(g.spawnUnit('worker',-3+i%5,35+Math.floor(i/5)*1.5,1),{order:'hold',jobLock:false,maturesAt:0}));restoreTerrain(g);
  const paid=[];for(let i=0;i<sites.length;i++){
@@ -109,7 +109,7 @@ test('shared crisis review restores three rival meat batches with real replaceme
  assert.ok(paid.every(p=>p.phase==='working'&&p.progress>=2));
  for(const u of villagers.slice(0,3))u.hp=0;tickProduction(g,0);
  assert.ok(paid.every(p=>p.phase==='paused'&&p.pauseCause==='interrupted'));assert.equal(t.items.rawMeat,0);
- const consumed=g.state.production.metrics.consumed.rawMeat;assert.equal(consumed,36);
+ const consumed=g.state.production.metrics.consumed.rawMeat;assert.equal(consumed,3*PRODUCTION_RECIPES.cookMeatBulk.inputs.rawMeat);
  assert.equal(reviewAutomaticFoodProcessing(g,1),true);assert.ok(paid.every(p=>p.actorId!==null&&p.phase==='working'));
  assert.equal(new Set(paid.map(p=>p.actorId)).size,3);const start=g.state.time;
  while(g.state.time<start+75&&!paid.every(p=>p.phase==='complete'))step(g);

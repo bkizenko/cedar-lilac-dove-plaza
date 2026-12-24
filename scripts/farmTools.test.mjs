@@ -1,6 +1,7 @@
 globalThis.__legacyCereal=true;
 import {GATHER_WORK_RATE} from '../src/game/constants.ts';
 import test from 'node:test';
+import {FIELD_LABOUR} from '../src/game/settlement.ts';
 import assert from 'node:assert/strict';
 import { Game } from '../src/game/sim.ts';
 import { encodeGame, decodeGame } from '../src/game/persistence.ts';
@@ -115,11 +116,11 @@ test('tool labor rates help sowing and tending but preserve seasonal and finite 
   const equipped = {...u, farmTool: 'stoneHoe'};
   g.state.time = 20; u.order = 'gather'; u.node = field;
   farmWork(g, u, field, 15 * farmToolRate(equipped, 0));
-  assert.ok(Math.abs(field.crop.planted - 15 * GATHER_WORK_RATE * 1.25 / 180) < 1e-8);
+  assert.ok(Math.abs(field.crop.planted - 15 * GATHER_WORK_RATE * 1.25 / FIELD_LABOUR.sow) < 1e-8);
   assert.equal(u.carry, 0, 'sowing creates no immediate food');
   field.crop.planted = 1; g.state.time = 500;
   farmWork(g, u, field, 15 * farmToolRate(equipped, 1));
-  assert.ok(Math.abs(field.crop.tended - 15 * GATHER_WORK_RATE * 1.25 / 220) < 1e-8);
+  assert.ok(Math.abs(field.crop.tended - 15 * GATHER_WORK_RATE * 1.25 / FIELD_LABOUR.tend) < 1e-8);
   field.crop.tended = 1; g.state.time = 950;
   crop(g, field);
   const harvest = field.crop.remaining, stock = g.tribe(0).food;
