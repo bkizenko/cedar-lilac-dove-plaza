@@ -125,7 +125,7 @@ function endErrands(g:Game,team:number){
 }
 /** Ore from open ground that this people knows and may mine: a hand goes and digs it. */
 function mineOre(g:Game,team:number,kind:'copper'|'iron'):boolean{
- if(g.state.units.filter(u=>u.team===team&&u.hp>0&&(errands.has(u)||u.job===kind&&u.order==='gather'||(u.itemCargo?.[kind==='copper'?'copperOre':'ironOre']??0)>0)).length>=Math.min(3,lanesOf(g,team)))return true;
+ if(g.state.units.filter(u=>u.team===team&&u.hp>0&&(errands.get(u)?.kind===kind||u.job===kind&&u.order==='gather'||(u.itemCargo?.[kind==='copper'?'copperOre':'ironOre']??0)>0)).length>=Math.min(3,lanesOf(g,team)))return true;
  const homes=g.state.buildings.filter(b=>b.team===team&&b.type==='townhall'&&b.hp>0&&g.finished(b)),knows=rivalKnowsFn(g,team),from=homes.length?homes:[g.campOf(team)];
  const ore=(kind==='copper'?g.state.copper:g.state.iron).filter(n=>n.amount>0&&(team===0?g.exploredAt(n.x,n.z):knows(n.x,n.z))).map(n=>({n,d:Math.min(...from.map(h=>Math.hypot(h.x-n.x,h.z-n.z)))})).filter(q=>q.d<=TINKER.ore).sort((a,b)=>a.d-b.d).slice(0,4);
  const hands=methodPeople(g,team).filter(u=>!u.jobLock&&!u.carry&&!u.productionProjectId&&!u.buildOrder&&!u.militia&&['idle','gather'].includes(u.order)&&!(u.node&&'type'in u.node&&u.node.type==='farm'));
