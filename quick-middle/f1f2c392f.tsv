@@ -1,0 +1,55 @@
+typecheck	FAILED
+typecheck	src/game/eras/medieval/fields.ts(14,137): error TS2339: Property 'maturesAt' does not exist on type 'Livestock'.
+typecheck	src/game/eras/medieval/fields.ts(14,162): error TS2339: Property 'maturesAt' does not exist on type 'Livestock'.
+era-medieval.test.mjs	ok	# pass 11
+era-classical.test.mjs	FAILED
+era-classical.test.mjs	not ok 2 - thin coin pays twice, once (a rival)
+era-classical.test.mjs	  ---
+era-classical.test.mjs	  duration_ms: 7901.934432
+era-classical.test.mjs	  type: 'test'
+era-classical.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/era-classical.test.mjs:17:25'
+era-classical.test.mjs	  failureType: 'testCodeFailure'
+era-classical.test.mjs	  error: 'finished in time'
+era-classical.test.mjs	  code: 'ERR_ASSERTION'
+era-classical.test.mjs	  name: 'AssertionError'
+era-classical.test.mjs	  expected: true
+era-classical.test.mjs	  actual: false
+era-classical.test.mjs	  operator: '=='
+era-classical.test.mjs	  stack: |-
+era-classical.test.mjs	    run (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/helpers/age-buildings.mjs:29:252)
+era-classical.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/era-classical.test.mjs:20:91)
+era-classical.test.mjs	--
+era-classical.test.mjs	not ok 7 - a sick trader brings fever into a town; shut gates keep it out; those who had it are safe
+era-classical.test.mjs	  ---
+era-classical.test.mjs	  duration_ms: 894.170642
+era-classical.test.mjs	  type: 'test'
+era-classical.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/era-classical.test.mjs:47:1'
+era-classical.test.mjs	  failureType: 'testCodeFailure'
+era-classical.test.mjs	  error: '1 caught it'
+era-classical.test.mjs	  code: 'ERR_ASSERTION'
+era-classical.test.mjs	  name: 'AssertionError'
+era-classical.test.mjs	  expected: true
+era-classical.test.mjs	  actual: false
+era-classical.test.mjs	  operator: '=='
+era-classical.test.mjs	  stack: |-
+era-classical.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/era-classical.test.mjs:51:52)
+era-classical.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+era-classical.test.mjs	--
+era-classical.test.mjs	not ok 9 - a far official keeps part of the harvest back until someone walks there and counts (the player)
+era-classical.test.mjs	  ---
+era-classical.test.mjs	  duration_ms: 690.442784
+era-classical.test.mjs	  type: 'test'
+era-classical.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/era-classical.test.mjs:57:25'
+era-classical.test.mjs	  failureType: 'testCodeFailure'
+era-classical.test.mjs	  error: |-
+era-classical.test.mjs	    Expected values to be strictly deep-equal:
+era-classical.test.mjs	    + actual - expected
+era-classical.test.mjs	    
+era-classical.test.mjs	    + [
+era-classical.test.mjs	    +   {
+era-classical.test.mjs	    +     count: 1,
+era-classical.test.mjs	    +     message: "Cannot read properties of undefined (reading 'length')",
+era-classical.test.mjs	    +     scope: 'world'
+age-classical-buildings.test.mjs	ok	# pass 12
+age-medieval-buildings.test.mjs	ok	# pass 12
+age-iron-buildings.test.mjs	ok	# pass 10
