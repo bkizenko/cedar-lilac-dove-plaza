@@ -114,20 +114,46 @@ export function preparationCrewCap(g:Game,team:number,type?:BldType):number{
  if(reserve<PREPARATION_CREW_RULES.emptyReserveSeconds)return field;if(reserve<PREPARATION_CREW_RULES.thinReserveSeconds)return Math.max(1,field);
  return Math.min(SITE_PREPARATION_RULES.maximumWorkers,Math.max(1,Math.floor(adults*PREPARATION_CREW_RULES.share)));
 }
+// Only valid while assigning one site's candidates synchronously. A later
+// site (or a forced review at the same time) must see every changed order.
+type ClearingPass={
+ remaining:ResourceNode[];
+ slots:number;
+ gatherers:Map<Unit['node'],number>;
+};
 /** Temporary saved actor intent uses the ordinary finite resource executor. */
 export function assignSitePreparation(g:Game,u:PreparationWorker,b:PreparedSite){
+ return assignClearer(g,u,b);
+}
+function assignClearer(g:Game,u:PreparationWorker,b:PreparedSite,pass?:ClearingPass){
  if(!b.sitePreparation||b.sitePreparation.paused||b.hp<=0||u.team!==b.team||u.hp<=0||u.type!=='worker'||isDependent(g,u)||u.militia||u.prisoner||u.emergency||u.recalled||u.resting||u.shelterId||u.scout||u.expedition||u.envoy||u.visit||u.foundingJourney||u.tributeJourney||u.trade||u.drill!=null||u.stationOnArrival||u.sitePreparationId!==undefined&&u.sitePreparationId!==b.id||u.buildOrder!==undefined&&u.buildOrder!==b.id||hasTaskCommitment(u,'sitePreparationId'))return false;
  const loaded=u.carry>0||Object.values(u.itemCargo||{}).some(n=>(n||0)>0);
  if(loaded){if(u.sitePreparationId!==b.id)return false;u.order='return';u.node=null;u.workReason='Delivering materials from the prepared site';return true;}
- const status=sitePreparationStatus(g,b);if(status.phase!=='clearing')return false;
- if(u.sitePreparationId===b.id&&u.order==='gather'&&u.node&&status.remaining.some(n=>n===u.node))return true;
- const owners=g.state.units.filter(other=>other.hp>0&&(other as PreparationWorker).sitePreparationId===b.id);
- if(!owners.includes(u)&&owners.length>=preparationCrewCap(g,b.team,b.type))return false;
- for(const n of [...status.remaining].sort((a,c)=>Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(c.x-u.x,c.z-u.z))){
-  const peers=g.state.units.filter(other=>other!==u&&other.hp>0&&other.order==='gather'&&other.node===n).length;
+ let remaining=pass?.remaining;
+ if(!remaining){
+  const status=sitePreparationStatus(g,b);if(status.phase!=='clearing')return false;
+  remaining=status.remaining;
+ }
+ if(u.sitePreparationId===b.id&&u.order==='gather'&&u.node&&remaining.some(n=>n===u.node))return true;
+ if(pass){
+  if(pass.slots<=0&&u.sitePreparationId!==b.id)return false;
+ }else{
+  const owners=g.state.units.filter(other=>other.hp>0&&other.sitePreparationId===b.id);
+  if(!owners.includes(u)&&owners.length>=preparationCrewCap(g,b.team,b.type))return false;
+ }
+ const prior=u.order==='gather'?u.node:null;
+ for(const n of [...remaining].sort((a,c)=>Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(c.x-u.x,c.z-u.z))){
+  const peers=pass?(pass.gatherers.get(n)??0)-Number(prior===n):
+   g.state.units.filter(other=>other!==u&&other.hp>0&&other.order==='gather'&&other.node===n).length;
   if(peers>=2)continue;
   const at=clearingApproach(g,u,n);if(!at)continue;
   releaseConstructionWorker(g,u);if(n.kind==='tree'&&!reserveTreeWorker(g,n,u))continue;
+  // Only a successful reservation changes who occupies a slot.
+  if(pass){
+   if(u.sitePreparationId!==b.id)pass.slots--;
+   if(prior)pass.gatherers.set(prior,(pass.gatherers.get(prior)??0)-1);
+   pass.gatherers.set(n,peers+1);
+  }
   u.sitePreparationId=b.id;u.buildOrder=undefined;u.order='gather';u.node=n;u.target=null;u.job=n.kind==='tree'?'wood':n.kind==='stone'?'stone':'food';u.jobLock=false;u.huntOnly=false;u.tx=at.x;u.tz=at.z;u.workReason='Clearing the reserved site before construction or planting';return true;
  }
  return false;
@@ -155,7 +181,50 @@ function trimPreparationCrews(g:Game){
   for(const u of movable.slice(0,list.length-cap)){releaseSitePreparationWorker(g,u);g.workBoard.reset();}}
 }
 const preparationClocks=new WeakMap<Game,{state:Game['state'];next:number}>();
-export function reviewSitePreparations(g:Game,force=false){const clock=preparationClocks.get(g);if(!force&&clock?.state===g.state&&clock.next>g.state.time)return;preparationClocks.set(g,{state:g.state,next:g.state.time+1});giveUpStalledFoundings(g);reviewStuckSites(g);if(g.state.worldOptions?.flowFieldVersion===1)trimPreparationCrews(g);for(const u of g.state.units)if(u.sitePreparationId!==undefined&&(u.hp<=0||!g.state.buildings.some(b=>b.id===u.sitePreparationId&&b.team===u.team&&b.hp>0&&pendingSitePreparation(b))))releaseSitePreparationWorker(g,u);for(const b of g.state.buildings){if(!pendingSitePreparation(b)||b.hp<=0)continue;const status=sitePreparationStatus(g,b);if(status.phase==='paused'||status.phase==='blocked')continue;if(status.phase==='clearing'&&g.state.worldOptions?.flowFieldVersion===1&&(reviewClearingStall(g,b,status.remaining)||reviewFieldSite(g,b)))continue;if(status.phase==='ready'){b.sitePreparation!.completedAt=g.state.time;if(b.type==='farm'){b.build=1;b.hp=b.maxHp;}for(const u of g.state.units)if(u.sitePreparationId===b.id)releaseSitePreparationWorker(g,u);g.state.walkDirty=true;g.workBoard.reset();continue;}const candidates=g.state.units.filter(u=>canPrepare(g,u,b)).sort((a,c)=>Math.hypot(a.x-b.x,a.z-b.z)-Math.hypot(c.x-b.x,c.z-b.z));for(const u of candidates){if(status.phase==='waiting-for-exit'){if(insidePreparationFootprint(b,u))u.sitePreparationId=b.id;}else if(assignSitePreparation(g,u,b))queueConstruction(g,b,[u]);}}}
+function recruitClearers(g:Game,b:Building,remaining:ResourceNode[]){
+ // Stall recovery may have exhausted some sources since the status check.
+ const live=remaining.filter(n=>n.amount>0);
+ if(!live.length)return;
+ const pass:ClearingPass={remaining:live,slots:preparationCrewCap(g,b.team,b.type),gatherers:new Map()};
+ for(const u of g.state.units){
+  if(u.hp<=0)continue;
+  if(u.sitePreparationId===b.id)pass.slots--;
+  if(u.order==='gather'&&u.node)pass.gatherers.set(u.node,(pass.gatherers.get(u.node)??0)+1);
+ }
+ // Existing clearers already have a task commitment. They keep working
+ // through sitePreparationAI even when no new workers may join.
+ if(pass.slots<=0)return;
+ const candidates=g.state.units.filter(u=>canPrepare(g,u,b))
+  .sort((a,c)=>Math.hypot(a.x-b.x,a.z-b.z)-Math.hypot(c.x-b.x,c.z-b.z));
+ for(const u of candidates){
+  if(!assignClearer(g,u,b,pass))continue;
+  queueConstruction(g,b,[u]);
+  if(pass.slots<=0)break;
+ }
+}
+export function reviewSitePreparations(g:Game,force=false){
+ const clock=preparationClocks.get(g);
+ if(!force&&clock?.state===g.state&&clock.next>g.state.time)return;
+ preparationClocks.set(g,{state:g.state,next:g.state.time+1});
+ giveUpStalledFoundings(g);reviewStuckSites(g);
+ if(g.state.worldOptions?.flowFieldVersion===1)trimPreparationCrews(g);
+ for(const u of g.state.units)if(u.sitePreparationId!==undefined&&(u.hp<=0||!g.state.buildings.some(b=>b.id===u.sitePreparationId&&b.team===u.team&&b.hp>0&&pendingSitePreparation(b))))releaseSitePreparationWorker(g,u);
+ for(const b of g.state.buildings){
+  if(!pendingSitePreparation(b)||b.hp<=0)continue;
+  const status=sitePreparationStatus(g,b);
+  if(status.phase==='clearing'){
+   if(g.state.worldOptions?.flowFieldVersion===1&&(reviewClearingStall(g,b,status.remaining)||reviewFieldSite(g,b)))continue;
+   recruitClearers(g,b,status.remaining);
+  }else if(status.phase==='ready'){
+   b.sitePreparation!.completedAt=g.state.time;
+   if(b.type==='farm'){b.build=1;b.hp=b.maxHp;}
+   for(const u of g.state.units)if(u.sitePreparationId===b.id)releaseSitePreparationWorker(g,u);
+   g.state.walkDirty=true;g.workBoard.reset();
+  }else if(status.phase==='waiting-for-exit'){
+   for(const u of g.state.units)if(insidePreparationFootprint(b,u)&&canPrepare(g,u,b))u.sitePreparationId=b.id;
+  }
+ }
+}
 /** STAB2 / BT8-1: a site whose remaining clearing sources nobody can reach (a berry bush on an unwalkable tile, a tree walled in by water) kept its hut
  * "Waiting for a reachable clearing source" for 1150 s. Reads only the world: after UNREACHABLE_SECONDS with no progress, a remaining source that none of the
  * society's people near the site can walk to is treated as cleared (its stock set to nothing); a site that still makes no progress after STALL_CANCEL_SECONDS is

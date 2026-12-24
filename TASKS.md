@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+[Dec 24 construction crews](docs/playtests/clearing-dec24/README.md) reduced simulation time 25.3% in a threatened 265-person town. All four runs matched every crew trace and final save byte. V04 remains open. Next measure worker assignment during construction, starting with labour priorities and repeated settlement refreshes. Track two existing manual hall failures separately.
+
 [Dec 24 shared destinations](docs/playtests/flow-demand-dec24/README.md) fixed the 120-person regression in source. Fields fell from 13 to 10 with 75 arrivals in both runs. All 29 route and six wall tests passed. V04 remains open. Next reduce repeated site preparation scans while walls are under construction, then compare crew choices, saves and rendered speed.
 
 [Dec 24 warehouse saves and assignments](docs/playtests/assignment-dec24/README.md) restored a rejected village with reserved roof timber. Live on 8126 at 7dda698, with the 300-person save and 323-person update verified in isolation. Isolated simulation took 8.9% less time. V04 remains open at about 21 FPS and 11.3× in Chrome. Next profile simulation and rendering in a disposable browser with the same 265-person village.

@@ -1,0 +1,9 @@
+import config from '../../vite.local.config.mjs';
+import {readFileSync} from 'node:fs';
+function original(){
+ return {
+  name:'original-site-preparation',enforce:'pre',
+  load(id){if(id.endsWith('/src/game/sitePreparation.ts'))return readFileSync('.play/clear265/base.ts','utf8');}
+ };
+}
+export default {...config,plugins:[original(),...config.plugins],worker:{plugins:()=>[original()]}};
