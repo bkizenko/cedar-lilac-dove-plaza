@@ -10,8 +10,8 @@ import type {SettlementView} from '../breakaways';
 import {clamp01} from '../rulerCore';
 import {isDependent} from '../settlement';
 import {evaluateHall,type HallView,type RealmContext} from './terms';
-import {writtenHold} from '../eras/writing';
-import {armedMany} from '../eras/iron';
+import {writtenHold} from '../eras/writing/index';
+import {armedMany} from '../eras/iron/index';
 import {adminCapacity,hallLoad,type HallCount} from './capacity';
 
 export const RIVAL_SETTLEMENT_RULES={hungerScale:100,guardMeters:46,neededGuards:2,foreignPostMeters:60,mildFrontierMeters:180} as const; // mildFrontierMeters mirrors project.ts PROJECT_RULES (not imported: project.ts pulls the realm layer into societyRuntime's import cycle)

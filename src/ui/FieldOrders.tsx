@@ -1,4 +1,4 @@
-import {fieldNote} from '../game/eras/iron';
+import {fieldNote} from '../game/eras/iron/index';
 import {useState} from 'react';
 import {LocateFixed,Package,Wheat} from 'lucide-react';
 import type {Engine} from '../game/engine';

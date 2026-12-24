@@ -21,7 +21,7 @@ import {emptyDecisions,emptyOutcome,DECISION_LIMITS,HALL_EVENT_CAP,type Decision
 import {STAGES,BREAKAWAY_RULES,pressureOf,stageStep,options as breakawayOptions,pickOption,coerceSucceeds,type Breakaway,type SettlementView} from './breakaways';
 import {foundSocietyFromBreakaway} from './societyBreakaway';
 import {rivalTrustFactor} from './languages/rivalTrust';
-import {writtenDeal} from './eras/writing';
+import {writtenDeal} from './eras/writing/index';
 import {rivalPressure} from './settlements/rivals';
 import {noteDepartures,civicLegitimacy,politicsLoss,outpostGrievance,civicEffects} from './societyCivicRuntime';
 import {inherit,inheritGrievance,addHistory,boundTo,kinCloseness,type Agreement,type AgreementKind,type HistoryKind} from './succession';

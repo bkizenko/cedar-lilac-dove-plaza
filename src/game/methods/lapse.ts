@@ -12,7 +12,7 @@ import {methodDef,isRootMethod} from './defs';
 import {METHOD_CORE_RULES as R,stageWorks,pushProvenance} from './state';
 import {craftMastery,craftPeople,teachersOf} from './minds';
 import {tellLost} from './news';
-import {fewKnow,recordsSpeak} from '../eras/writing';
+import {fewKnow,recordsSpeak} from '../eras/writing/index';
 import {simulationDaySeconds} from '../calendarPacing';
 
 /** A physical record that keeps methods alive without a living holder: any bound book in store. */

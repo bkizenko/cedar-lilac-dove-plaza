@@ -3,8 +3,8 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {ageFixture,run,saved} from './helpers/age-buildings.mjs';
 import {BUILDINGS} from '../src/game/constants.ts';
-import {bareWoods,hillWash,heavyGround,ironShare,armedMany,fieldNote,furnaceNote,IRON} from '../src/game/eras/iron.ts';
-import {hireSource,hireBand,payBands,hiredBands,hiredNote,HIRED} from '../src/game/eras/hired.ts';
+import {bareWoods,hillWash,heavyGround,ironShare,armedMany,fieldNote,furnaceNote,IRON} from '../src/game/eras/iron/index.ts';
+import {hireSource,hireBand,payBands,hiredBands,hiredNote,HIRED} from '../src/game/eras/iron/hired.ts';
 import {farmYieldFactor,notifyFarmWork,notifyCropYear} from '../src/game/extensions.ts';
 import {serviceLine,workAgeBuildings} from '../src/game/ages/runtime.ts';
 import {productionIssue} from '../src/game/production.ts';
