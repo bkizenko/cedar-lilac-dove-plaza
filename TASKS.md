@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+[Dec 24 trade and update checks](docs/playtests/trade-dec24/README.md) cover picture offers, counteroffers and restoring a synthetic year-52 village. The field and sowing changes in 56e8157 are live on 8126. Trade is a separate source change awaiting owner review. Next measure frame time at 265 residents and 16×, then isolate the group arrival failure. No acceptance count change.
+
 [Dec 24 update safety](docs/playtests/update-dec24/README.md) reproduced an unsolicited refresh and a false interrupted start in a disposable profile. Source now requires Menu → Game → Save & update. Keep 8126 untouched while a village may be active. Next repeat the separate-port check on integrated main before a safe release. The existing non-Lab reveal regression needs review after the gameplay hold.
 
 [Dec 24 Mac playtest](docs/playtests/grand-browser-dec24/README.md) completed the separate 20-minute grand strategy comparison. Investigate the first-winter wildlife deaths and rival age bottleneck with wood remaining. Preview stays unmerged. Mac C01/C02 evidence is below. No gate credit.

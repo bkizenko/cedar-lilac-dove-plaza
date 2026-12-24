@@ -1,0 +1,73 @@
+import {chromium} from 'playwright';
+import assert from 'node:assert/strict';
+import {readFileSync,mkdirSync} from 'node:fs';
+const dir='.play/trade-dec24/'+Date.now();
+console.log(dir);mkdirSync(dir,{recursive:true});
+const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader','--mute-audio']});
+try{for(const mode of process.argv.slice(2)){
+ const f=JSON.parse(readFileSync('.play/trade-dec24/native/'+(mode==='outgoing'?mode:'incoming')+'.json','utf8'));
+ const page=await browser.newPage({viewport:{width:1280,height:720}});
+ const errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,140));});
+ await page.route('**/__hearthwild_health',r=>r.fulfill({json:{service:'hearthwild-play',release:'2026-12-24T01-00-00-000Z'}}));
+ await page.route('**/__hearthwild_live_report',r=>r.fulfill({status:204}));
+ const button=name=>page.getByRole('button',{name,exact:true}).first();
+ const snap=async n=>{await page.waitForTimeout(400);await page.screenshot({path:dir+'/'+mode+'-'+n+'.jpg',quality:90});};
+ const geometry=()=>page.evaluate(()=>Array.from(document.querySelectorAll('.hw-screen-body,.bt-layout,.bt-invite,.bt-grid button,.bt-primary')).map(el=>[el.className,el.scrollHeight-el.clientHeight,el.scrollWidth-el.clientWidth,Math.round(el.getBoundingClientRect().bottom)]).filter((x,i)=>i<2||x[1]>1||x[2]>1||x[3]>720));
+ page.setDefaultTimeout(8500);
+ try{
+  await page.addInitScript(save=>{localStorage.setItem('dawn-of-empire-v17',JSON.stringify(save));},f.save);
+  await page.goto('http://127.0.0.1:8159/local-play.html?start=1',{waitUntil:'domcontentloaded'});
+  await page.locator('[data-start=continue]').click({timeout:60000});
+  await button('Pause').click({timeout:65000});
+  await page.waitForTimeout(800);
+  const dismiss=button('Dismiss hint');if(await dismiss.isVisible())await dismiss.click();
+  console.log(mode,await page.evaluate(({mode,id})=>{const e=window.__engine,g=e.game;
+   if(mode==='short'||mode==='counter')g.tribe(0).wood=2;
+   const o=g.state.tradeNeeds?.offers.find(x=>x.id===id);
+   e.pushHud();return [g.popNow(),g.state.time,g.tribe(1).name,o?.phase,o?.answerAt];},{mode,id:f.offerId}));
+  await button('Village').click();
+  await page.getByRole('tab',{name:/^Trade/}).click();
+  await snap('start');
+  if(mode==='outgoing'){
+   await page.locator('.bt-partners button').first().click();
+   await page.locator('.bt-grid').first().waitFor();
+   await page.getByRole('button',{name:/^You give Stone,/}).click();
+   await page.getByRole('button',{name:/^They give Timber,/}).click();
+   await button('Ask for more').click();
+   await snap('quote');
+   console.log('geometry',await geometry());
+   for(let step=0;step<7;step++){
+    const sizes=await geometry();console.log('page',step+1,sizes);
+    assert.ok(sizes.every(x=>x[1]<=1&&x[2]<=1&&x[3]<=720));
+    await button('Next their goods').click();
+   }
+   await page.setViewportSize({width:1024,height:680});await page.waitForTimeout(270);
+   console.log('smaller',await geometry());
+   await page.setViewportSize({width:1280,height:720});
+   await button('Offer').press('Enter');
+  }else if(mode==='incoming'){
+   console.log('geometry',await geometry());
+   await button('Accept').click();
+  }else{
+   await button('Suggest something else').click();
+   await page.locator('.bt-grid').first().waitFor();await snap('counter');
+   if(mode==='counter'){await button('Offer').click();}else{await button('Back to their offer').click();
+   await button('No thanks').click();}
+  }
+  await page.waitForTimeout(1100);
+  const result=await page.evaluate(()=>{const e=window.__engine,g=e.game;return{offers:g.state.tradeNeeds?.offers.filter(o=>o.from===0||o.to===0).map(o=>[o.phase,o.give.kind,o.get.kind,o.quoted]),wood:g.tribe(0).wood,stone:g.tribe(0).stone,errors:g.simulationErrors};});
+  console.log('result',JSON.stringify(result));await snap('after');
+  assert.deepEqual(result.errors,[]);
+  assert.equal(result.offers.length,mode==='counter'?2:1);
+  if(mode==='counter')assert.equal(result.offers[1][0],'proposed');
+  if(mode==='outgoing')assert.deepEqual(result.offers[0][3],{giveAmount:9,getAmount:11});
+  if(mode==='incoming')assert.equal(result.wood,324);
+  if(mode==='short'||mode==='counter')assert.equal(result.wood,2);
+  assert.ok((await geometry()).every(a=>a[1]<=1&&a[2]<=1&&a[3]<=720));
+  assert.equal(result.offers[0][0],mode==='outgoing'?'proposed':mode==='incoming'?'loading':'declined');
+ }catch(err){
+  console.log('FAIL',String(err).slice(0,420),await page.locator('button:visible').evaluateAll(bs=>bs.map(b=>b.ariaLabel||b.innerText).slice(-26)));await snap('failure');process.exitCode=1;
+ }finally{console.log('errors',errors);if(errors.length)process.exitCode=1;await page.close();}
+}}finally{await browser.close();}
