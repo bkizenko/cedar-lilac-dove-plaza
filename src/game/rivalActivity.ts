@@ -1,3 +1,4 @@
+import {goalAgainst} from './townWar';
 import {strategyOf,stepOf} from './strategy/state';
 import {posture} from './fieldIntel';
 import {rivalDifficulty,difficulty} from './difficulty';
@@ -123,7 +124,8 @@ export function dispatchPairRaid(g:Game,team:number,reserve:number,partner:numbe
  recordRivalActivity(g,{team,partner:plan.target.team,kind:'raid',stage:'feasible'});
  const m=newMission(g,team,plan.target.team,'raid',plan.target.id,plan.fighters);if(!m)return refusal(g,team,plan.target.team,'raid','All bounded mission slots are active');
  m.targetSite={x:plan.target.x,z:plan.target.z,w:plan.target.w,d:plan.target.d};
- for(const u of plan.fighters){u.order='attackmove';u.tx=plan.target.x;u.tz=plan.target.z;u.attackDestination={x:plan.target.x,z:plan.target.z};u.target=null;u.pillage=plan.target.team;u.workReason='Raiding a known neighboring society';g.invalidateRoute(u);}return {accepted:true as const,missionId:m.id,partner:plan.target.team};
+ const goal=goalAgainst(g,team,plan.target.team),aim=goal==='conquer'?'raid':goal; // a small party cannot hold a town
+ for(const u of plan.fighters){u.townGoal=aim;u.order='attackmove';u.tx=plan.target.x;u.tz=plan.target.z;u.attackDestination={x:plan.target.x,z:plan.target.z};u.target=null;u.pillage=plan.target.team;u.workReason='Raiding a known neighboring society';g.invalidateRoute(u);}return {accepted:true as const,missionId:m.id,partner:plan.target.team};
 }
 /** A messenger must load paid provisions at its own physical cache. */
 export function dispatchSocietyPeace(g:Game,team:number,partner:number){

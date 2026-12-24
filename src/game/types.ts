@@ -282,7 +282,7 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   /** Broken and running for safety. */
   rout?:import("./battleState").Rout;
   /** Told to attack: fights on, foe after foe, until ordered otherwise or broken. */
-  assault?:{x:number;z:number;/** strikes this people's buildings too */town?:number};
+  assault?:{x:number;z:number;/** strikes this people's buildings too */town?:number;/** gathers the plunder and comes home when the work is done */home?:true};
   /** Sent out of the army; the kit goes back to the stores. */
   disbanding?:true;
   /** Arms kept at home by someone back at ordinary work. */
@@ -291,6 +291,8 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   onCall?:true;
   /** Practising on open ground with others. */
   drilling?:import("./soldierLife").Drilling;
+  /** What this fighter was sent at a town to do. */
+  townGoal?:import("./townGoal").TownGoal;
   /** Falling back in good order. */
   withdraw?:import("./battleState").Withdrawal;
   tx: number;
@@ -477,6 +479,8 @@ export type Building = {
   /** Size tier (buildingTraits.ts). Absent = small. */
   tier?: "medium" | "large";
   raiderCamp?: boolean;
+  /** How many raiders the player's people last counted here, and when. */
+  campSeen?: {count:number;at:number};
   nextRecruitAt?:number;
   campEconomy?:import('./finiteCamp').CampEconomy;
   lootClaimed?: boolean;

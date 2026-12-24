@@ -6,6 +6,7 @@ import {formationOf,unitCombatRole} from './combatDoctrine';
 import {commanderAuraFor,commanderByUnit,commandersState} from './commanders';
 import {combatLevel} from './warfare';
 import {isDependent} from './settlement';
+import {campWorkDone,tickCampClearing} from './raiderCampAttack';
 import {drillGroundAI,tickSelfDrill} from './soldierLife';
 import {warUnderWay} from './warLead';
 import {toolArm,BARE_HANDS} from './toolWeapons';
@@ -231,6 +232,7 @@ function assaultAI(g:Game,u:Unit){
  const next=foe?.kind==='unit'?foe:a.town!==undefined?g.state.buildings.filter(b=>b.team===a.town&&b.hp>0&&!b.plannedCost&&dist(b,u)<70&&g.isFoe(u.team,b.team)&&(u.team!==0||g.exploredAt(b.x,b.z))).sort((p,q)=>dist(p,u)-dist(q,u))[0]??null:foe;
  if(next){a.x=next.x;a.z=next.z;u.target=next;u.tx=next.x;u.tz=next.z;u.attackDestination={x:next.x,z:next.z};u.order='attack';g.invalidateRoute(u);return;}
  if(dist(u,a)>14){if(u.order!=='attackmove'){u.order='attackmove';u.tx=a.x;u.tz=a.z;u.attackDestination={x:a.x,z:a.z};}return;}
+ if(a.home){campWorkDone(g,u);return;}
  delete u.assault;u.target=null;u.attackDestination=null;u.order=u.team===0?'hold':'idle';u.workReason='No enemy left in sight';
 }
 
@@ -309,7 +311,7 @@ const judged=new WeakMap<Game,number>();
 /** Once per tick; costs nothing while nobody fights. */
 export function tickBattle(g:Game,dt:number){
  if(!(dt>0))return;
- const t=g.state.time;tickSelfDrill(g);
+ const t=g.state.time;tickSelfDrill(g);tickCampClearing(g);
  if(t-(judged.get(g)??-1e9)>=R.judgeSeconds||t<(judged.get(g)??0)){judged.set(g,t);judgeBands(g);}
  const acc=(clocks.get(g)??0)+dt;if(acc<R.reviewSeconds){clocks.set(g,acc);return;}clocks.set(g,0);
  const first=!hot.has(g),warm=t-(hot.get(g)??-1e9)<R.hotSeconds;

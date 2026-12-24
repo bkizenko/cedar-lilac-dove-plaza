@@ -15,6 +15,6 @@ export function validBattleState(u:Pick<Unit,'nerve'|'rout'|'withdraw'|'assault'
  const r=u.rout as Rout|undefined,w=u.withdraw as Withdrawal|undefined;
  if(r!==undefined&&(!r||typeof r!=='object'||!point(r,half)||!Number.isFinite(r.since)||!Number.isFinite(r.feltAt)||typeof r.why!=='string'||r.why.length>80))return false;
  if(w!==undefined&&(!w||typeof w!=='object'||!point(w,half)||!Number.isFinite(w.since)||w.by!=='order'&&w.by!=='judged'))return false;
- const a=u.assault;if(a!==undefined&&(!a||typeof a!=='object'||!point(a,half)||a.town!==undefined&&!(Number.isInteger(a.town)&&a.town>=0)))return false;
+ const a=u.assault;if(a!==undefined&&(!a||typeof a!=='object'||!point(a,half)||a.town!==undefined&&!(Number.isInteger(a.town)&&a.town>=0)||a.home!==undefined&&a.home!==true))return false;
  return u.disbanding===undefined||u.disbanding===true;
 }

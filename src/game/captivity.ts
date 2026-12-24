@@ -129,7 +129,7 @@ export function presentPrisonerGuard(g:Game,u:PrisonerUnit){const p=u.prisoner;i
 /** Called only after the surrender decision, with nearby actual captors. */
 /** An armed trader or escort that is outnumbered yields without a fight 95 times in 100; the same 5 in 100 always fight (fixed per person, no dice per tick). */
 export function escortYieldsWhenOutnumbered(u:{id:number}):boolean{return (Math.imul(u.id,2654435761)>>>0)%100<95;}
-export function acceptPrisonerSurrender(g:Game,target:Unit,captorTeam=0){
+export function acceptPrisonerSurrender(g:Game,target:Unit,captorTeam=0,/** the captors came for prisoners */taking=false){
  const u=target as PrisonerUnit;
  // A caravan escort carries a weapon on loan from its own stores: beaten (wounded) and outnumbered it may yield, and the weapon is taken with it.
  const escort=!!u.caravanArmed&&u.militia&&!u.boat&&(u.type==='spearman'||u.type==='archer'||u.type==='swordsman');
@@ -140,7 +140,7 @@ export function acceptPrisonerSurrender(g:Game,target:Unit,captorTeam=0){
  const captors=g.state.units.filter(p=>armedPrisonerGuard(g,p,captorTeam)&&Math.hypot(p.x-u.x,p.z-u.z)<=PRISONER_RULES.surrenderRadiusMeters&&g.workBoard.connected(g,p.x,p.z,u.x,u.z));
  const defenders=g.state.units.filter(p=>armedPrisonerGuard(g,p,u.team)&&!capitulationYielded(g,p)&&Math.hypot(p.x-u.x,p.z-u.z)<=PRISONER_RULES.defenderRadiusMeters);
  if(!captors.length||captors.length<defenders.length*PRISONER_RULES.superiorityRatio)return {accepted:false,reason:'Reach the person with enough local force to obtain surrender'};
- const guard=captors.filter(p=>guardLoad(g,p.id)<PRISONER_RULES.guardCapacity&&((p as Unit&{conflictIntent?:string}).conflictIntent==='capture'||(['idle','hold'].includes(p.order)||broken&&p.target===u&&!p.societyMissionId&&!p.seaRaid)&&(!p.escortId||guardLoad(g,p.id)>0))&&(!p.carry||p.carryType==='food')&&!p.emergency&&!p.envoy&&!p.expedition&&!p.visit&&!p.trade&&!p.boat).sort((a,b)=>guardLoad(g,a.id)-guardLoad(g,b.id)||a.id-b.id)[0];
+ const guard=captors.filter(p=>guardLoad(g,p.id)<PRISONER_RULES.guardCapacity&&((p as Unit&{conflictIntent?:string}).conflictIntent==='capture'||(['idle','hold'].includes(p.order)||(broken&&p.target===u||taking&&p.townGoal==='prisoners')&&!p.societyMissionId&&!p.seaRaid)&&(!p.escortId||guardLoad(g,p.id)>0))&&(!p.carry||p.carryType==='food')&&!p.emergency&&!p.envoy&&!p.expedition&&!p.visit&&!p.trade&&!p.boat).sort((a,b)=>guardLoad(g,a.id)-guardLoad(g,b.id)||a.id-b.id)[0];
  if(!guard)return {accepted:false,reason:'No nearby guard has capacity to escort another prisoner'};
  if(escort&&!seizeLoanWeapon(u,guard))return {accepted:false,reason:'No nearby guard can carry the escort\'s weapon'};
  if(broken){const d=UNITS.worker;Object.assign(u,{type:'worker',militia:false,range:d.range,dmg:d.dmg,rof:d.rof,r:d.r,speed:d.speed});delete u.fullWeaponKit;delete u.rout;delete u.nerve;delete u.withdraw;u.hp=Math.max(1,u.hp);}

@@ -1,3 +1,4 @@
+import {TownWarCard} from './TownWarCard';
 import {CampaignHistory} from '../CampaignHistory';
 import {crisisAlerts} from './criticalNoticeModel';
 import {yearSecondsOf} from '@/game/calendarPacing';
@@ -132,6 +133,7 @@ export function HudHearth({hud:globalHud,engine}:{hud:HudSnapshot;engine:Engine|
   {!founding&&engine&&<div hidden={!!screen}><YearEndReview engine={engine}/></div>}
   {!founding&&!screen&&engine&&<DisputeChip engine={engine} onOpen={tab=>setScreen({k:'council',tab})}/>}
   {!founding&&engine&&<CriticalNotice key={engine.sessionEpoch+'-'+engine.game.state.seed} engine={engine} alerts={crisisAlerts(alerts,hud.pop,engine.game.state.autoWorkEnabled===true)} blocked={!!(screen||test||trade!==null||hud.placing||tray||realmMenu||realm.open||hud.ended||hud.pendingAge||engine.firstPerson.active)} onVillage={tab=>setScreen({k:'village',tab})} onVisible={setCriticalVisible}/>}
+  {!founding&&engine&&<TownWarCard key={'town'+engine.sessionEpoch} engine={engine} blocked={!!(screen||test||trade!==null||hud.placing||realm.open||hud.ended||hud.pendingAge||engine.firstPerson.active)}/>}
   {!founding&&engine&&<WarPopup key={engine.sessionEpoch} engine={engine} blocked={!!(criticalVisible||screen||test||trade!==null||hud.placing||tray||realmMenu||realm.open||hud.ended||hud.pendingAge||engine.firstPerson.active)} onVisible={setWarVisible} onNeighbours={()=>setScreen({k:'council',tab:'neighbours'})}/>}
   {/* Docks 1 and 2. Top left: stores. Top right: clock, speed, sound, World tools (only when switched on in the menu), menu, with Alerts and News attached under it. */}
   <header className="hw-top"><ResourceBar hud={hud} engine={engine} hallId={hallId} halls={halls} onScope={chooseScope} onOpen={k=>setScreen(k==='council'?{k:'council'}:{k:'village',tab:k})}/><TimeCard hud={hud} engine={engine} onAges={()=>setScreen({k:'ages'})} onMenu={()=>setScreen({k:'menu'})}

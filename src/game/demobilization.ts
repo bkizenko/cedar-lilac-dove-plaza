@@ -1,3 +1,4 @@
+import {townDuty} from './townWar';
 import {warUnderWay} from './warLead';
 import {peacefulFrontierVisitor} from './frontierRaids';
 import {returnArmedWeapon} from './armingCall';
@@ -119,6 +120,7 @@ export function queueStandDown(g:Game,u:Unit,preserveWork=false){
 }
 /** Runs after emergency defense: retain weapons until immediate danger passes. */
 export function demobilizationAI(g:Game,u:Unit,dt:number){
+ if(u.townGoal&&u.returnAfterCombat&&!u.emergency){const duty=townDuty(g,u,dt);if(duty!=='done')return duty==='busy';queueStandDown(g,u);}
  if(u.returnAfterCombat&&!u.emergency&&u.pillage>=0&&!g.nextPillage(u)){
   // The raiders stay until the raided people are beaten or the player orders them away; any new order clears `pillage`.
   const foe=g.raidFoeNear(u);

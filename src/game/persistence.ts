@@ -1,4 +1,5 @@
 import {validSoldierLife} from './soldierLife';
+import {isTownGoal} from './townGoal';
 import {validPlayerTactical} from './playerTactical';
 import {validBattleState} from './battleState';
 import {restoreReportedDeaths} from './deathCause';
@@ -896,6 +897,7 @@ function validateGamePayload(raw: unknown, strict=false) {
     if(u.playerTactical!==undefined&&!validPlayerTactical(u.playerTactical,HALF,s.nextId))fail("invalid player tactical order");
     if(!validBattleState(u,HALF))fail("invalid battle nerve or retreat");
     if(!validSoldierLife(u,HALF))fail("invalid kept arms or drill");
+    if(u.townGoal!==undefined&&!isTownGoal(u.townGoal))fail("invalid war goal");
     if (u.attackDestination != null) {
       if (!obj(u.attackDestination)) fail("!obj(u.attackDestination)");
       numbers(u.attackDestination, ["x", "z"]);
@@ -926,6 +928,7 @@ function validateGamePayload(raw: unknown, strict=false) {
     if(b.raidLoot!==undefined){if(!obj(b.raidLoot))fail("!obj(b.raidLoot)");for(const [kind,amount] of Object.entries(b.raidLoot))if(!["food","wood","stone","copper","iron"].includes(kind)||!num(amount)||amount<0||amount>200)fail("![food,wood,stone,copper,iron].includes(kind)||!num(amount)||amount<0|…");}
     if(b.lootTeam!==undefined&&(!Number.isInteger(b.lootTeam)||!s.tribes[b.lootTeam]))fail("b.lootTeam!==undefined&&(!Number.isInteger(b.lootTeam)||!s.tribes[b.lootTeam])");
     if(b.lootClaimed!==undefined&&typeof b.lootClaimed!=="boolean")fail("b.lootClaimed!==undefined&&typeof b.lootClaimed!==boolean");
+    if(b.campSeen!==undefined&&!(b.campSeen&&Number.isInteger(b.campSeen.count)&&b.campSeen.count>=0&&num(b.campSeen.at)))delete b.campSeen;
     if (b.raiderCamp !== undefined && (typeof b.raiderCamp !== "boolean" || b.team !== 3 || b.type !== "hut")) fail("b.raiderCamp !== undefined && (typeof b.raiderCamp !== boolean || b.team !== 3…");
     if (b.fallowYear !== undefined && (!Number.isInteger(b.fallowYear) || b.fallowYear < 0)) fail("b.fallowYear !== undefined && (!Number.isInteger(b.fallowYear) || b.fallowYear <…");
     if(b.cropType!==undefined&&!CROPS.includes(b.cropType))fail("b.cropType!==undefined&&!CROPS.includes(b.cropType)");

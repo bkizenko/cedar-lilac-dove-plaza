@@ -142,7 +142,7 @@ export function raiseAttackAlarm(g:Game,victim:Unit|Building,attackerTeam:number
  * Manual horn calls can replace it; periodic automatic alarms cannot. */
 /** Someone ordered to attack or raid a foreign place keeps fighting there even when wounded: the village alarm's
  * "seek shelter" is for people defending home, not for a party that marched out on the player's command. */
-export function onOffensiveOrder(u:Unit){return !!u.assault&&u.hp>0||u.hp>0&&u.team===0&&u.pillage>=0&&(u.order==='attack'||u.order==='attackmove')&&(u.militia||!['worker','leader'].includes(u.type));}
+export function onOffensiveOrder(u:Unit){return u.hp>0&&(!!u.assault||!!u.townGoal&&u.pillage>=0)||u.hp>0&&u.team===0&&u.pillage>=0&&(u.order==='attack'||u.order==='attackmove')&&(u.militia||!['worker','leader'].includes(u.type));}
 /** An armed adult with a foe in melee-ish reach keeps fighting however hurt; only the player's order withdraws them. */
 export function engagedFighter(u:Unit,foes:readonly Unit[]){return (u.militia||!['worker','leader'].includes(u.type))&&foes.some(e=>e.hp>0&&Math.hypot(e.x-u.x,e.z-u.z)<20);}
 export function explicitArmedOrder(g:Game,u:Unit){return onOffensiveOrder(u)||u.hp>0&&!isDependent(g,u)&&u.hp>=u.maxHp*DEFENSE_RULES.healthyFraction&&(u.militia||!['worker','leader'].includes(u.type))&&(((u.order==='move'||u.order==='hold')&&u.stationOnArrival)||(u.order==='attack'&&!!u.target)||u.order==='attackmove');}

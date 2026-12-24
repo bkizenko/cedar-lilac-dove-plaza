@@ -1,3 +1,5 @@
+import {withdrawFighters} from './battle';
+import {partyGoal} from './townWar';
 import type {Game} from './sim';
 import type {Building,ResKind,Unit} from './types';
 import {isDependent,reserveSeconds} from './settlement';
@@ -31,11 +33,11 @@ export type CapitulationOutcome='occupy'|'annex'|'tribute'|'puppet'|'autonomy'|'
 export type CapitulationFront={id:number;hallId:number;defenderTeam:number;attackerTeam:number;phase:CapitulationPhase;openedAt:number;lastMeasuredAt:number;
  residentIds:number[];armedAtOpen:number;buildingIds:number[];hallHpAtOpen:number;
  casualties:number;captured:number;lostArmed:number;buildingLoss:number;occupiedSeconds:number;starvingSeconds:number;unrelievedSeconds:number;absentSeconds:number;
- siegeSeconds?:number;goal?:'hold'|'tribute'|'loot';ratio:number;score:number;threshold:number;refusals:number;yieldedIds:number[];capitulatedAt?:number;expiresAt?:number;outcome?:CapitulationOutcome;resolvedAt?:number;reason:string};
+ siegeSeconds?:number;/** how much of the hall's surroundings the attackers hold, 0..1 */ringed?:number;/** the player's own town: its people judge it lost */beaten?:boolean;/** the player chose to fight on until then */fightUntil?:number;goal?:'hold'|'tribute'|'loot'|'captives'|'raze';ratio:number;score:number;threshold:number;refusals:number;yieldedIds:number[];capitulatedAt?:number;expiresAt?:number;outcome?:CapitulationOutcome;resolvedAt?:number;reason:string};
 export type CapitulationState={version:1;fronts:CapitulationFront[]};
 export const CAPITULATION_RULES={version:1,communityRadiusMeters:55,reliefRadiusMeters:150,minimumPressureSeconds:20,minimumRatio:1.5,civilianDefense:.25,minimumDefense:.5,
  starvationReserveSeconds:60,starvationFullSeconds:120,occupationFullSeconds:30,unrelievedFullSeconds:180,reliefShare:.5,relievedAfterAbsentSeconds:120,offerSeconds:180,refusalStep:.15,
- weights:{casualties:.3,lostArmed:.3,buildings:.15,occupied:.25,starving:.2,unrelieved:.15,siege:.2},siegeFullSeconds:60,baseThreshold:.5,maximumFronts:256,maximumIds:256} as const;
+ weights:{casualties:.3,lostArmed:.3,buildings:.15,occupied:.25,starving:.2,unrelieved:.15,siege:.2,ringed:.15},siegeFullSeconds:60,ringMeters:30,garrisonShare:.3,baseThreshold:.5,maximumFronts:256,maximumIds:256} as const;
 const R=CAPITULATION_RULES;
 const OPEN:CapitulationPhase[]=['pressed','capitulated'];
 const st=(g:Game)=>g.state as Game['state']&{capitulation?:CapitulationState;occupations?:OccupationControl[]};
@@ -59,6 +61,21 @@ function presentAttackers(g:Game,hall:Building,attacker:number,defender:number){
 function localDefenders(g:Game,hall:Building,team:number){return g.state.units.filter(u=>u.team===team&&free(u)&&!isDependent(g,u)&&dist(u,hall)<=R.communityRadiusMeters&&!capitulationYielded(g,u));}
 const power=(list:Unit[],civ=true)=>list.reduce((s,u)=>s+condition(u)*(armed(u)?1:civ?R.civilianDefense:0),0);
 
+/** Share of the quarters round the hall where attackers stand close. */
+function ringShare(hall:Building,attackers:readonly Unit[]){
+ const q=new Set<number>();for(const u of attackers)if(dist(u,hall)<=R.ringMeters)q.add(Math.floor((Math.atan2(u.z-hall.z,u.x-hall.x)+Math.PI)/(Math.PI/2))%4);return attackers.length>=4?q.size/4:0;
+}
+/** The player's beaten town: open the gates, buy them off with goods, or fight on for a while. */
+export function answerDefeat(g:Game,id:number,answer:'yield'|'pay'|'fight'){
+ const f=st(g).capitulation?.fronts.find(x=>x.id===id&&x.defenderTeam===0&&x.phase==='pressed'&&x.beaten);if(!f)return{accepted:false,reason:'Your town is not beaten'};
+ f.beaten=false;
+ if(answer==='fight'){f.fightUntil=g.state.time+90;return{accepted:true,reason:'Your people fight on'};}
+ const hall=g.state.buildings.find(b=>b.id===f.hallId&&b.hp>0);if(!hall)return{accepted:false,reason:'The hall is gone'};
+ f.phase='capitulated';f.capitulatedAt=g.state.time;f.expiresAt=g.state.time+R.offerSeconds;f.yieldedIds=localDefenders(g,hall,0).map(u=>u.id).slice(0,R.maximumIds);
+ const goal=partyGoal(g,f.attackerTeam,hall),r=acceptCapitulation(g,id,answer==='pay'?'loot':goal==='prisoners'?'captives':goal==='raid'?'loot':'occupy',f.attackerTeam);
+ if(!r.accepted){f.phase='pressed';f.yieldedIds=[];f.expiresAt=undefined;return r;}
+ return{accepted:true,reason:answer==='pay'?'They take what they can carry and leave':'Your people lay down their arms'};
+}
 /** Pure measurement of one front from current state. */
 export function measureFront(g:Game,f:CapitulationFront){
  const hall=g.state.buildings.find(b=>b.id===f.hallId);
@@ -77,7 +94,7 @@ export function measureFront(g:Game,f:CapitulationFront){
 export function frontScore(f:CapitulationFront){
  const w=R.weights,n=Math.max(1,f.residentIds.length);
  return w.casualties*clamp01((f.casualties+f.captured)/n)+w.lostArmed*(f.armedAtOpen?clamp01(f.lostArmed/f.armedAtOpen):0)+w.buildings*clamp01(f.buildingLoss)
-  +w.occupied*clamp01(f.occupiedSeconds/R.occupationFullSeconds)+w.starving*clamp01(f.starvingSeconds/R.starvationFullSeconds)+w.unrelieved*clamp01(f.unrelievedSeconds/R.unrelievedFullSeconds)+w.siege*clamp01((f.siegeSeconds||0)/R.siegeFullSeconds);
+  +w.occupied*clamp01(f.occupiedSeconds/R.occupationFullSeconds)+w.starving*clamp01(f.starvingSeconds/R.starvationFullSeconds)+w.unrelieved*clamp01(f.unrelievedSeconds/R.unrelievedFullSeconds)+w.siege*clamp01((f.siegeSeconds||0)/R.siegeFullSeconds)+w.ringed*(f.ringed||0);
 }
 function openFront(g:Game,hall:Building,attacker:number){
  const defender=hall.team,residents=g.state.units.filter(u=>u.team===defender&&u.hp>0&&!(u as PrisonerUnit).prisoner&&(u.homeHall===hall.id||u.homeHall===undefined&&dist(u,hall)<=R.communityRadiusMeters)).slice(0,R.maximumIds);
@@ -116,12 +133,16 @@ export function tickCapitulation(g:Game){
   if(m.starving)f.starvingSeconds+=dt;
   if(m.siege)f.siegeSeconds=(f.siegeSeconds||0)+dt;
   if(m.reliefPower<m.attackPower*R.reliefShare)f.unrelievedSeconds+=dt;else f.unrelievedSeconds=Math.max(0,f.unrelievedSeconds-dt);
-  f.score=frontScore(f);
-  if(f.defenderTeam===0){f.reason='The community is defending its hall';continue;}
+  f.ringed=ringShare(m.hall,m.attackers);f.score=frontScore(f);
+  if(f.defenderTeam===0){
+   // The player decides, but is told plainly when the town is lost.
+   f.reason='The community is defending its hall';f.beaten=g.state.time-f.openedAt>=R.minimumPressureSeconds&&f.ratio>=R.minimumRatio&&f.score>=f.threshold&&(f.fightUntil??0)<=g.state.time;continue;}
   if(f.phase==='capitulated'){if(g.state.time>=(f.expiresAt??Infinity)){f.phase='expired';f.resolvedAt=g.state.time;f.yieldedIds=[];f.reason='Terms were not accepted in time';}continue;}
   const pressedFor=g.state.time-f.openedAt;
   f.reason=pressedFor<R.minimumPressureSeconds?'Fighting has only begun':f.ratio<R.minimumRatio?'Local defenders still hold their own':f.score<f.threshold?'Losses not yet decisive':'Ready to yield';
-  if(pressedFor>=R.minimumPressureSeconds&&f.ratio>=R.minimumRatio&&f.score>=f.threshold)capitulate(g,f,m.defenders);
+  // A town with nobody left under arms and the enemy at its hall does not wait to be counted beaten.
+  const helpless=!m.armedNow&&f.ratio>=2&&m.attackers.length>=2&&m.attackers.some(u=>dist(u,m.hall!)<=R.ringMeters);
+  if(pressedFor>=R.minimumPressureSeconds&&f.ratio>=R.minimumRatio&&(f.score>=f.threshold||helpless))capitulate(g,f,m.defenders);
  }
 }
 function capitulate(g:Game,f:CapitulationFront,defenders:Unit[]){
@@ -169,11 +190,13 @@ export function acceptCapitulation(g:Game,id:number,outcome:CapitulationOutcome,
   recordConflict(g,'capitulation_accepted',after.attackerTeam,1,{targetId:after.hallId,reason:outcome});return{...r,occupationId:control.id};
  }
  if(outcome==='tribute'||outcome==='puppet'||outcome==='autonomy'){
-  const garrison=outcome==='autonomy'?[]:present;
+  // Enough stay to be obeyed; the rest go home.
+  const garrison=outcome==='autonomy'?[]:present.slice(0,Math.max(2,Math.ceil(present.length*R.garrisonShare)));
   const d=createDomination(g,{overlord:f.attackerTeam,subject:f.defenderTeam,hallId:hall.id,terms:outcome as DominationTerms,garrisonIds:garrison.map(u=>u.id),origin:'capitulation'});
   if(!d.accepted)return d;truce();
   for(const u of garrison){const c=u as ConflictUnit;g.interruptMission(u);c.conflictIntent='dominate';u.pillage=-1;u.target=null;u.order='hold';u.returnAfterCombat=undefined;u.workReason='Garrisoning a dominated community — leverage must stay present';}
   if(outcome==='autonomy')for(const u of present){u.pillage=-1;u.target=null;queueStandDown(g,u);}
+  if(outcome!=='autonomy')withdrawFighters(g,present.filter(u=>!garrison.includes(u)),'judged');
   return done(`${outcome==='tribute'?'Tribute':outcome==='puppet'?'Puppet':'Autonomous tributary'} terms accepted; obligations last only while leverage lasts`,{dominationId:d.id});
  }
  if(outcome==='loot'){
@@ -183,6 +206,7 @@ export function acceptCapitulation(g:Game,id:number,outcome:CapitulationOutcome,
    if(kind==='food')g.spend(f.defenderTeam,{food:amount});else t[kind]-=amount;
    u.carry=amount;u.carryType=kind;u.carryFood=kind==='food'?'provisions':undefined;markStolenLoad(g,u,f.defenderTeam);taken+=amount;
    g.interruptMission(u);u.pillage=-1;u.target=null;u.order='return';u.recalled=true;u.stationOnArrival=false;u.workReason='Carrying surrendered goods home';}
+  withdrawFighters(g,present.filter(u=>!(u.carry>0)),'judged');
   truce();return done(`The community handed over ${taken} goods; your party carries them home`,{taken});
  }
  if(outcome==='captives'){
@@ -190,12 +214,16 @@ export function acceptCapitulation(g:Game,id:number,outcome:CapitulationOutcome,
   const pool=g.state.units.filter(u=>u.team===f.defenderTeam&&u.hp>0&&u.type==='worker'&&!u.militia&&!isDependent(g,u)&&!(u as PrisonerUnit).prisoner&&f.residentIds.includes(u.id)).sort((a,b)=>dist(a,hall)-dist(b,hall)||a.id-b.id);
   for(const target of pool){if(ids.length>=present.length*PRISONER_RULES.guardCapacity)break;
    const near=present.find(p=>dist(p,target)<=PRISONER_RULES.surrenderRadiusMeters);if(!near)continue;
-   const r=acceptPrisonerSurrender(g,target,f.attackerTeam);if(r.accepted)ids.push(target.id);}
-  if(!ids.length)return{accepted:false,reason:'No surrendering adult stands within reach of a guard with capacity'};
+   near.order='hold';const r=acceptPrisonerSurrender(g,target,f.attackerTeam);if(r.accepted)ids.push(target.id);}
+  if(!ids.length){
+   if(!pool.length)return{accepted:false,reason:'Nobody is left to take'};
+   for(const u of present){g.interruptMission(u);u.townGoal='prisoners';u.pillage=f.defenderTeam;u.returnAfterCombat=true;u.order='attackmove';u.tx=hall.x;u.tz=hall.z;u.attackDestination={x:hall.x,z:hall.z};u.workReason='Rounding up prisoners';}
+   return done('Your fighters round up the people who yielded',{prisonerIds:ids});
+  }
   return done(`${ids.length} surrendered adults taken into custody under escort; buildings untouched`,{prisonerIds:ids});
  }
  // raze: an explicit destructive choice, never a default.
- for(const u of present){g.interruptMission(u);u.pillage=f.defenderTeam;u.order='attackmove';u.tx=hall.x;u.tz=hall.z;u.attackDestination={x:hall.x,z:hall.z};u.returnAfterCombat=true;u.workReason='Destroying the surrendered community';}
+ for(const u of present){g.interruptMission(u);u.pillage=f.defenderTeam;u.order='attackmove';u.tx=hall.x;u.tz=hall.z;u.attackDestination={x:hall.x,z:hall.z};u.returnAfterCombat=true;u.townGoal='burn';u.workReason='Burning the town';}
  f.yieldedIds=[];
  return done('Ordered to destroy the surrendered community',{});
 }
@@ -228,7 +256,7 @@ export function validCapitulationState(state:unknown){
  const seen=new Set<number>(),open=new Set<string>();
  for(const f of c.fronts){
   if(!f||!id(f.id)||seen.has(f.id)||!id(f.hallId)||!team(f.defenderTeam)||!team(f.attackerTeam)||f.defenderTeam===f.attackerTeam||!['pressed','capitulated','accepted','refused','relieved','expired'].includes(f.phase))return false;seen.add(f.id);
-  if(!ids(f.residentIds)||!ids(f.buildingIds)||!ids(f.yieldedIds)||!fin(f.openedAt)||!fin(f.lastMeasuredAt)||!fin(f.armedAtOpen,4096)||!fin(f.hallHpAtOpen)||!fin(f.casualties,4096)||!fin(f.captured,4096)||!fin(f.lostArmed,4096)||!fin(f.buildingLoss,1)||!fin(f.occupiedSeconds)||!fin(f.starvingSeconds)||!fin(f.unrelievedSeconds)||!fin(f.absentSeconds)||f.siegeSeconds!==undefined&&!fin(f.siegeSeconds)||f.goal!==undefined&&!['hold','tribute','loot'].includes(f.goal)||!fin(f.ratio,1e6)||!fin(f.score,10)||!fin(f.threshold,10)||!fin(f.refusals,1e6)||typeof f.reason!=='string'||f.reason.length>300)return false;
+  if(!ids(f.residentIds)||!ids(f.buildingIds)||!ids(f.yieldedIds)||!fin(f.openedAt)||!fin(f.lastMeasuredAt)||!fin(f.armedAtOpen,4096)||!fin(f.hallHpAtOpen)||!fin(f.casualties,4096)||!fin(f.captured,4096)||!fin(f.lostArmed,4096)||!fin(f.buildingLoss,1)||!fin(f.occupiedSeconds)||!fin(f.starvingSeconds)||!fin(f.unrelievedSeconds)||!fin(f.absentSeconds)||f.siegeSeconds!==undefined&&!fin(f.siegeSeconds)||f.goal!==undefined&&!['hold','tribute','loot','captives','raze'].includes(f.goal)||f.ringed!==undefined&&!fin(f.ringed,1)||f.beaten!==undefined&&typeof f.beaten!=='boolean'||f.fightUntil!==undefined&&!fin(f.fightUntil)||!fin(f.ratio,1e6)||!fin(f.score,10)||!fin(f.threshold,10)||!fin(f.refusals,1e6)||typeof f.reason!=='string'||f.reason.length>300)return false;
   if(f.capitulatedAt!==undefined&&!fin(f.capitulatedAt)||f.expiresAt!==undefined&&!fin(f.expiresAt)||f.resolvedAt!==undefined&&!fin(f.resolvedAt))return false;
   if(f.outcome!==undefined&&!['occupy','annex','tribute','puppet','autonomy','loot','captives','raze'].includes(f.outcome))return false;
   if(f.phase==='capitulated'&&(f.expiresAt===undefined||f.capitulatedAt===undefined))return false;
