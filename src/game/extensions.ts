@@ -56,6 +56,12 @@ export type SocietyEvent=
  {kind:'guestReturned';team:number;other:number;unitId:number};
 export type SocietyEventHook=(g:Game,ev:SocietyEvent)=>void;
 
+/** Why one batch cannot be begun here, beyond goods and hands (undefined = no opinion). Keyed by recipe id. */
+export type RecipeIssue=(g:Game,team:number,b:Building)=>string|null|undefined;
+const recipeIssues=new Map<string,RecipeIssue>();
+export function registerRecipeIssue(recipe:string,fn:RecipeIssue){recipeIssues.set(recipe,fn);}
+export function recipeIssueOf(g:Game,team:number,recipe:string,b:Building):string|null{return resolveGate(g,team,'recipe:'+recipe)||recipeIssues.get(recipe)?.(g,team,b)||null;}
+
 type Entry<T>={id:string;fn:T};
 const ticks:Entry<TickHook>[]=[],topics:Entry<KnowledgeTopicsHook>[]=[],actions:Entry<KnowledgeActionHook>[]=[],practice:Entry<ProductionPracticeHook>[]=[],sanitizers:Entry<StateSanitizer>[]=[],gates:Entry<GateResolver>[]=[],society:Entry<SocietyEventHook>[]=[];
 function put<T>(list:Entry<T>[],id:string,fn:T){const i=list.findIndex(e=>e.id===id);if(i>=0)list[i]={id,fn};else list.push({id,fn});}

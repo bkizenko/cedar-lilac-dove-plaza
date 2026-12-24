@@ -27,6 +27,7 @@ import {legitimacyOf} from '../societyRuntime';
 import {rivalProfile} from '../rivalCompetence';
 import {measureMotives} from '../motives/measure';
 import {MOTIVE_DEFS,LIVE_THRESHOLD,type MotiveId} from '../motives/index';
+import {writtenHold} from '../eras/writing/index';
 import {adminCapacity,type HallCount} from './capacity';
 import {CHARTERS,type Charter} from './schema';
 import {projectAllCharters,projectFoundingAt,PROJECT_RULES,type FoundingReason,type Projection,type ProjectionRealm} from './project';
@@ -83,7 +84,7 @@ export function hypotheticalView(g:Game,spot:Spot,party:readonly number[]):{view
  const halls:HallCount[]=st?st.halls.filter(h=>!h.intent&&h.hall!==capId).map(h=>({charter:h.charter,residents:counts.get(h.hall)??0}))
   :s.buildings.filter(b=>b.team===0&&b.type==='townhall'&&b.hp>0&&g.finished(b)&&b.id!==capId).map(b=>({charter:'colony' as Charter,residents:counts.get(b.id)??0}));
  const seated=activeGovernors(g,0).length,slots=govDef(gv.gov)?.governors??0;
- return{view,realm:{halls,capacity:adminCapacity(seated,gv.policies.includes('lawCode')),governorsFree:Math.max(0,slots-seated)},routeMetres};
+ return{view,realm:{halls,capacity:adminCapacity(seated,gv.policies.includes('lawCode'))+writtenHold(g,0),governorsFree:Math.max(0,slots-seated)},routeMetres};
 }
 /** The capital without writing (ensureCapital may re-elect; this only reads the recorded one or the oldest standing hall). */
 function ensureCapitalRead(g:Game):Building|undefined{

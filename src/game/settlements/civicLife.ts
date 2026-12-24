@@ -8,6 +8,8 @@ import {BUILDINGS} from '../constants';
 import {freshWaterNearby} from '../waterNearby';
 import {onGuardDuty} from '../guardDuty';
 import {agePeace} from '../ages/runtime';
+import {writtenRoom} from '../eras/writing/index';
+import {armedMany} from '../eras/iron/index';
 
 const limit01=(n:number)=>Math.max(0,Math.min(1,n));
 type Rank='Hamlet'|'Village'|'Town'|'City';
@@ -45,7 +47,7 @@ export function constructionAuthority(g:Game,team=0){
  const governors=activeGovernors(g,team).length;
  const law=governanceOf(g,team).policies.includes('lawCode');
  const used=g.state.buildings.filter(b=>b.team===team&&b.hp>0).length;
- const maximum=64+64*halls+2*people+32*governors+(law?32:0);
+ const maximum=64+64*halls+2*people+32*governors+(law?32:0)+writtenRoom(g,team);
  return{used,maximum,halls,governors};
 }
 /** Civilization-wide pressure, sampled by the established political model.
@@ -68,11 +70,12 @@ export function civicPressure(g:Game,team:number){
  // Food scarcity only becomes major political pressure when people have actually missed meals.
  const desperation=hungerShare*scarcity;
  const guards=people.filter(u=>u.militia&&u.hp>u.maxHp*.35&&onGuardDuty(g,u)).length;
- const order=Math.min(12,guards/Math.max(1,people.length)*60);
+ // where every house has its own iron spear, a few guards awe nobody
+ const armed=armedMany(g,team),order=Math.min(12,guards/Math.max(1,people.length)*60)*(armed?.5:1);
  const peace=agePeace(g,team);
  const pressure=Math.round(Math.max(-8,Math.min(55,(55-civ.contentment)*.35+strain*9+desperation*38-order-peace.calm)));
 
- const why=civ.reasons.slice();why.push(...peace.why);if(strain>.2)why.push('Administration stretched thin');if(desperation>.2)why.push('Starving families demand relief');if(order>=3)why.push('Armed watch restrains unrest');
+ const why=civ.reasons.slice();why.push(...peace.why);if(strain>.2)why.push('Administration stretched thin');if(desperation>.2)why.push('Starving families demand relief');if(order>=3)why.push('Armed watch restrains unrest');if(armed&&guards>0)why.push('Every house has its own spear, so guards count for less');
  const result={at:now,pressure,why,hungerShare};m.set(team,result);return result;
 }
 

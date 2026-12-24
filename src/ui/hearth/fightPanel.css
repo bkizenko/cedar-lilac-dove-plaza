@@ -1,6 +1,6 @@
 .hw-orders{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-.hw-order{display:grid;justify-items:center;align-content:center;gap:4px;min-height:58px;padding:6px 4px;font:650 13px/1.15 inherit;font-family:inherit;color:inherit;background:rgba(255,236,190,.07);border:1px solid var(--hw-line);border-radius:var(--hw-r-m);cursor:pointer}
-.hw-order:hover,.hw-forms .hw-form:hover{background:rgba(255,236,190,.16)}.hw-order.is-on{background:rgba(242,199,107,.25);border-color:rgba(242,199,107,.75)}
+.hw-order{display:grid;justify-items:center;align-content:center;gap:4px;min-height:58px;padding:6px 4px;font:650 13px/1.15 inherit;font-family:inherit;color:inherit;background:rgba(var(--hw-tint,255,236,190),.07);border:1px solid var(--hw-line);border-radius:var(--hw-r-m);cursor:pointer}
+.hw-order:hover,.hw-forms .hw-form:hover{background:rgba(var(--hw-tint,255,236,190),.16)}.hw-order.is-on{background:rgba(242,199,107,.25);border-color:rgba(242,199,107,.75)}
 .hw-order.is-attack{grid-column:span 2;color:#ffe3c9;background:#7a3324;border-color:#b9583f}.hw-order.is-attack:hover,.hw-order.is-attack.is-on{background:#96412e}
 .hw-order.is-sure{color:#ffd9cc;background:#7a3324}
 .hw-forms{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
@@ -9,4 +9,4 @@
 .hw-mil-more summary{padding:4px 2px;font-size:13px;cursor:pointer;color:var(--hw-dim)}.hw-mil-more[open]{display:grid;gap:6px}
 .hw-camp{display:grid;gap:8px}.hw-camp p{margin:0;font-size:14px;line-height:1.35}
 .hw-camp-row{display:grid;grid-template-columns:44px 44px 44px 1fr;gap:6px;align-items:center}.hw-camp-row b{text-align:center;font-size:20px}
-.hw-camp-row>button:not(.hw-order){height:44px;font:700 22px/1 inherit;color:inherit;background:rgba(255,236,190,.07);border:1px solid var(--hw-line);border-radius:var(--hw-r-m);cursor:pointer}.hw-camp-row button:disabled{opacity:.4;cursor:default}.hw-camp-row .is-attack{grid-column:auto;min-height:44px;display:flex;justify-content:center;align-items:center}
+.hw-camp-row>button:not(.hw-order){height:44px;font:700 22px/1 inherit;color:inherit;background:rgba(var(--hw-tint,255,236,190),.07);border:1px solid var(--hw-line);border-radius:var(--hw-r-m);cursor:pointer}.hw-camp-row button:disabled{opacity:.4;cursor:default}.hw-camp-row .is-attack{grid-column:auto;min-height:44px;display:flex;justify-content:center;align-items:center}

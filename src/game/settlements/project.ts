@@ -6,6 +6,7 @@
  */
 import type {Game} from '../sim';
 import type {Stage} from '../breakaways';
+import {writtenHold} from '../eras/writing/index';
 import {adminCapacity,hallLoad,overstretchPull,type HallCount} from './capacity';
 import {CHARTERS,type Charter} from './schema';
 import {CHARTER_DEFS,isTracked} from './charters';
@@ -82,6 +83,6 @@ export function projectFoundingAt(g:Game,spot:Site,opts:{legitimacy?:number}={})
   foreignInfluence:rivalMeters!==null?Math.max(0,Math.min(1,(PROJECT_RULES.mildFrontierMeters-rivalMeters)/PROJECT_RULES.mildFrontierMeters)):0,foreignPost:false,rivalDiplomacy:.5,
   armedResidents:0,armedNeeded:1,linkScore:0,kinSeat:false,sharedWorks:0,hostileNear:hostile?1:0,legitimacy:opts.legitimacy??PROJECT_RULES.defaultLegitimacy,
   frontier:{rivalMeters,claimStrength:PROJECT_RULES.freshClaimStrength}};
- const realm:ProjectionRealm={halls:tracked,capacity:adminCapacity(seated,gov.policies.includes('lawCode')),governorsFree:Math.max(0,slots-seated)};
+ const realm:ProjectionRealm={halls:tracked,capacity:adminCapacity(seated,gov.policies.includes('lawCode'))+writtenHold(g,0),governorsFree:Math.max(0,slots-seated)};
  return{spot,reasons,projections:projectAllCharters(base,realm),rivalMeters};
 }

@@ -14,10 +14,10 @@
 .skin-pick .skin-modes button,.skin-pick .skin-chips button{
  grid-column:auto;min-width:0;display:inline-flex;align-items:center;justify-content:center;
  gap:7px;min-height:44px;padding:5px 7px;border-radius:9px;
- border:1px solid var(--hw-line,rgba(246,226,184,.25));background:rgba(255,236,190,.06);
+ border:1px solid var(--hw-line,rgba(246,226,184,.25));background:rgba(var(--hw-tint,255,236,190),.06);
  color:inherit;font-family:inherit;font-size:14px;font-weight:600;line-height:1.2;cursor:pointer
 }
-.skin-pick button:hover{background:rgba(255,236,190,.15)}
+.skin-pick button:hover{background:rgba(var(--hw-tint,255,236,190),.15)}
 .skin-pick button.is-on{background:linear-gradient(180deg,var(--hw-gold-2,#f6d58c),var(--hw-gold,#e3ad4f));color:var(--hw-gold-ink,#2b2016);border-color:var(--hw-gold-2,#f6d58c)}
 .skin-pick :is(button,summary):focus-visible{outline:2px solid var(--hw-gold-2,#f6d58c);outline-offset:2px}
 .skin-gallery{display:grid;grid-template-columns:minmax(160px,28%) minmax(0,1fr);gap:12px;align-items:start}
@@ -60,7 +60,7 @@
 .hw-start .hw-start-form>.skin-pick{grid-column:1/-1}
 .pm-random{display:flex;flex-wrap:wrap;align-items:center;gap:18px;padding:4px 0}
 .pm-random>b{font:600 30px/1.1 Georgia,serif;color:var(--hw-gold-2,#f6d58c);flex:1;min-width:0;overflow-wrap:anywhere}
-.skin-pick .pm-dice{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;min-width:48px;padding:0 14px;border-radius:9px;border:1px solid var(--hw-line-strong,rgba(246,226,184,.38));background:rgba(255,236,190,.1);color:inherit;font:inherit;font-weight:650;cursor:pointer}
+.skin-pick .pm-dice{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;min-width:48px;padding:0 14px;border-radius:9px;border:1px solid var(--hw-line-strong,rgba(246,226,184,.38));background:rgba(var(--hw-tint,255,236,190),.1);color:inherit;font:inherit;font-weight:650;cursor:pointer}
 .pm-own{display:grid;gap:12px}
 .pm-head{position:sticky;top:-18px;z-index:1;margin:0 -12px;padding:8px 12px;background:#30261e;display:flex;flex-wrap:wrap;align-items:center;gap:18px}
 .pm-name{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;flex:1;min-width:220px}
@@ -77,6 +77,6 @@
 .pm-any{position:relative;overflow:hidden;background:conic-gradient(#9c4a2e,#c29a4a,#3f7359,#4c6a8a,#5f3550,#9c4a2e)}
 .pm-any input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
 .pm-any:focus-within{outline:2px solid var(--hw-gold-2,#f6d58c)}
-.skin-pick .pm-emblems button{width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:9px;border:1px solid var(--hw-line,rgba(246,226,184,.25));background:rgba(255,236,190,.06);color:inherit;cursor:pointer}
+.skin-pick .pm-emblems button{width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:9px;border:1px solid var(--hw-line,rgba(246,226,184,.25));background:rgba(var(--hw-tint,255,236,190),.06);color:inherit;cursor:pointer}
 .skin-pick .pm-emblems button[aria-pressed=true]{background:linear-gradient(180deg,var(--hw-gold-2,#f6d58c),var(--hw-gold,#e3ad4f));color:var(--hw-gold-ink,#2b2016)}
 @container(max-width:420px){.pm-row{grid-template-columns:minmax(0,1fr)}}

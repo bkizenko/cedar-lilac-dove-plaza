@@ -5,6 +5,8 @@ import {routeCorridors,roadSurfaced,touchRoutes,type RouteWearState} from './rou
 import {buildSkins} from './skinState';
 import {PEOPLES,DEFAULT_PEOPLE_SKIN_ID} from './peoples';
 import {commitEraUpgrade,newBuildingFabric} from './buildingFabric';
+import {growOption,dropGrowth} from './biggerTaller';
+import {reservedPlot} from './plots';
 import {MASONRY_RULES} from './masonry';
 import {AGES} from './constants';
 import type {Building,ResourceNode} from './types';
@@ -78,7 +80,8 @@ export function finishAll(g:Game){
  for(const b of s.buildings){if(b.hp<=0||b.team!==0)continue;
   if(b.build<1){b.build=1;b.hp=b.maxHp;delete b.plannedCost;delete b.sitePreparation;done++;
    const clear=(n:ResourceNode)=>Math.abs(n.x-b.x)>=b.w/2+.8||Math.abs(n.z-b.z)>=b.d/2+.8;s.trees=s.trees.filter(clear);s.stones=s.stones.filter(clear);}
-  if(b.expansion){b.w=b.expansion.w;b.d=b.expansion.d;delete b.expansion;done++;}
+  if(b.growWish){const o=growOption(g,b,b.growWish.kind,0);for(const n of o.clear)n.amount=0;if(o.run?.()){dropGrowth(g,b);done++;}}
+  if(b.expansion){const e=reservedPlot(b);b.x=e.x;b.z=e.z;b.w=e.w;b.d=e.d;delete b.expansion;done++;}
   if(b.frameJob){if(b.frameJob==='raise')b.storeys=storeysOf(b)+1;else b.braced=true;delete b.frameJob;delete b.repair;done++;}
   const p=b.renovation,maker=p&&(s.units.find(u=>u.id===p.actorId)??s.units.find(u=>u.team===0&&u.hp>0&&u.housingWorkId===undefined));
   if(p?.paid&&p.eraChange&&maker){ // a home's new floor or wing goes in through the game's own last step

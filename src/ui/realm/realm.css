@@ -3,7 +3,7 @@
 .hw-realm h3,.hw-realm h4{margin:0;font-size:var(--hw-fs-s);letter-spacing:.06em;text-transform:uppercase;color:var(--hw-dim)}
 .hw-realm button{font:inherit;color:var(--hw-text);cursor:pointer}
 .hw-realm-rep{display:flex;gap:8px;align-items:flex-start;width:100%;min-height:44px;padding:6px 8px;text-align:left;border-radius:var(--hw-r-s);border:1px solid var(--hw-line);background:rgba(0,0,0,.22)}
-.hw-realm-rep:hover{background:rgba(255,236,190,.14)}
+.hw-realm-rep:hover{background:rgba(var(--hw-tint,255,236,190),.14)}
 .hw-realm-rep b{flex:none;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
 .hw-realm-rep.s-alarm b{color:var(--hw-bad)}.hw-realm-rep.s-decision b{color:var(--hw-warn)}.hw-realm-rep.s-notice b{color:var(--hw-gold-2)}.hw-realm-rep.s-info b{color:var(--hw-dim)}
 .hw-realm-place{display:grid;gap:4px;padding:6px 8px;border-radius:var(--hw-r-s);border:1px solid var(--hw-line)}

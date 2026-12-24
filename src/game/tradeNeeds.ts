@@ -1,4 +1,5 @@
 import {innOften,mintedTrade} from './ages/serving';
+import {coinFaith,coinPassed,fairDues,fairNow,gatesShut} from './eras/shared/state';
 import {wealthTeam} from './wealth/state';
 import {pursuedAmount} from './strategy/state';
 import {soughtAmount} from './strategy/sought';
@@ -26,6 +27,7 @@ import {penHousingCapacity} from './penGeometry';
 import type {ItemKind} from './production';
 import {villagePersonality} from './villagePersonality';
 import {holdsTinLode} from './bronze';
+import {tinFall} from './eras/iron/index';
 import {holdsLode} from './ladder/ladderA';
 import {saltHeld,saltNeed,spendSalt} from './ladder/saltUses';
 import {GOLD_RULES} from './ladder/tinLode';
@@ -143,7 +145,7 @@ const usable=(g:Game,team:number,k:GoodKind)=>isWorkToolId(k)?workToolUsable(g,t
  * never unlimited demand or goods a civilisation cannot use. */
 export function tradeTarget(g:Game,buyer:number,k:GoodKind,seller?:number){const base=tradeReserve(g,buyer,k);return base>0&&seller!==undefined?base+Math.ceil(base*mastersEdge(g.tribe(seller)?.age??0)*craftReputation(g,seller,k)):base;}
 export function tradeNeed(g:Game,team:number,k:GoodKind,seller?:number){if(!usable(g,team,k))return 0;if(k==='goat'&&!penRoom(g,team))return 0;return Math.max(0,tradeTarget(g,team,k,seller)-tradeStock(g,team,k));}
-export function tradeWorth(g:Game,seller:number,k:GoodKind){return TRADE_GOODS[k].worth*(1+mastersEdge(g.tribe(seller)?.age??0)*craftReputation(g,seller,k));}
+export function tradeWorth(g:Game,seller:number,k:GoodKind){return (k==='coins'?coinFaith(g,seller):1)*TRADE_GOODS[k].worth*tinFall(g,k)*(1+mastersEdge(g.tribe(seller)?.age??0)*craftReputation(g,seller,k));}
 export function tradeSurplus(g:Game,team:number,k:GoodKind){return Math.max(0,tradeStock(g,team,k)-tradeReserve(g,team,k));}
 function penRoom(g:Game,team:number,hall?:{x:number;z:number},exclude:number[]=[]){
  for(const b of g.state.buildings){if(b.team!==team||b.type!=='pen'||!g.finished(b)||b.hp<=0)continue;if(hall&&dist(b,hall)>TRADE_NEEDS_RULES.penHallMeters)continue;
@@ -166,8 +168,8 @@ function removeStock(g:Game,team:number,k:GoodKind,n:number):{ok:boolean;animals
 
 // ---- Markets (read from building state; no economy file is edited).
 export function marketCount(g:Game,team:number){return Math.min(TRADE_NEEDS_RULES.maximumMarketsCounted,g.state.buildings.filter(b=>b.team===team&&b.type==='market'&&b.hp>0&&g.finished(b)).length);}
-export function tradeReviewSeconds(g:Game,team:number){return TRADE_NEEDS_RULES.reviewSeconds/(1+TRADE_NEEDS_RULES.marketFrequencyGain*marketCount(g,team))/villagePersonality(g,team).sociability/innOften(g,team);}
-export function tradeSpread(g:Game,a:number,b:number){return Math.max(TRADE_NEEDS_RULES.minimumSpread,TRADE_NEEDS_RULES.baseSpread-(roadJoins(g,g.campOf(a),g.campOf(b))?.12:0)-TRADE_NEEDS_RULES.spreadPerMarket*Math.min(TRADE_NEEDS_RULES.maximumMarketsCounted,marketCount(g,a)+marketCount(g,b))-mintedTrade(g,a)-mintedTrade(g,b));}
+export function tradeReviewSeconds(g:Game,team:number){return TRADE_NEEDS_RULES.reviewSeconds/(1+TRADE_NEEDS_RULES.marketFrequencyGain*marketCount(g,team))/villagePersonality(g,team).sociability/innOften(g,team)/(fairNow(g,team)?2:1)*(gatesShut(g,team)?1.6:1);}
+export function tradeSpread(g:Game,a:number,b:number){return Math.max(TRADE_NEEDS_RULES.minimumSpread,TRADE_NEEDS_RULES.baseSpread-(roadJoins(g,g.campOf(a),g.campOf(b))?.12:0)-TRADE_NEEDS_RULES.spreadPerMarket*Math.min(TRADE_NEEDS_RULES.maximumMarketsCounted,marketCount(g,a)+marketCount(g,b))-mintedTrade(g,a)-mintedTrade(g,b)-(fairNow(g,a)||fairNow(g,b)?.06:0)+(gatesShut(g,a)||gatesShut(g,b)?.08:0));}
 
 // ---- Observed trust and risk.
 function pairHistory(g:Game,a:number,b:number){const offers=(g.state.tradeNeeds?.offers||[]).filter(o=>(o.from===a&&o.to===b)||(o.from===b&&o.to===a));return{done:offers.filter(o=>o.phase==='complete').length,lost:offers.filter(o=>o.carriersLost+o.escortsLost>0).reduce((n,o)=>n+o.carriersLost+o.escortsLost,0)};}
@@ -365,7 +367,7 @@ function abort(g:Game,o:TradeOffer,reason:string){
  if(!o.paid&&o.get.amount>0)refundEscrow(g,o,'get');
  if(o.phase==='loading'||!o.lines.length){if(o.phase==='loading'&&o.give.amount>0)refundEscrow(g,o,'give');finishOffer(g,o,'failed',reason);return;}
  o.phase='aborting';}
-function unload(g:Game,o:TradeOffer,u:Unit){for(const l of o.lines.filter(l=>l.unitId===u.id)){addStock(g,o.from,l.kind,l.amount,l.animals,o.get.penId,l.foodLots);receipt(g,o,l.kind===o.get.kind&&o.paid?'delivered':'refunded',o.from,l.kind,l.amount,u.id,l.kind===o.get.kind&&o.paid?o.fairGet:undefined);if(o.paid)o.getDelivered=(o.getDelivered||0)+l.amount;}
+function unload(g:Game,o:TradeOffer,u:Unit){for(const l of o.lines.filter(l=>l.unitId===u.id)){addStock(g,o.from,l.kind,l.amount,l.animals,o.get.penId,l.foodLots);if(l.kind==='coins'&&l.kind===o.get.kind&&o.paid)coinPassed(g,o.to,o.from,l.amount);receipt(g,o,l.kind===o.get.kind&&o.paid?'delivered':'refunded',o.from,l.kind,l.amount,u.id,l.kind===o.get.kind&&o.paid?o.fairGet:undefined);if(o.paid)o.getDelivered=(o.getDelivered||0)+l.amount;}
  o.lines=o.lines.filter(l=>l.unitId!==u.id);setCarry(u,o.lines);}
 function reconcile(g:Game,o:TradeOffer){
  const before=o.carriersLost;
@@ -397,8 +399,8 @@ export function tickTradeNeeds(g:Game,_dt:number){
     observePartnerStock(g,o.from,o.to,us[0]);
     const paymentLines=allocateSide(g,o.carriers,o.get);if(!paymentLines){abort(g,o,'return-capacity-changed');continue;}
     // Meeting: partner receives the offered goods and pays from its reserved escrow.
-    for(const l of o.lines){addStock(g,o.to,l.kind,l.amount,l.animals,o.give.penId,l.foodLots);receipt(g,o,'paid',o.to,l.kind,l.amount,l.unitId);o.giveDelivered=(o.giveDelivered||0)+l.amount;}
-    o.lines=paymentLines;for(const l of paymentLines)receipt(g,o,'loaded',o.to,o.get.kind,l.amount,l.unitId,o.fairGet);
+    for(const l of o.lines){addStock(g,o.to,l.kind,l.amount,l.animals,o.give.penId,l.foodLots);if(l.kind==='coins')coinPassed(g,o.from,o.to,l.amount);receipt(g,o,'paid',o.to,l.kind,l.amount,l.unitId);o.giveDelivered=(o.giveDelivered||0)+l.amount;}
+    fairDues(g,o.from,o.to,(o.giveDelivered||0)*TRADE_GOODS[o.give.kind].worth);o.lines=paymentLines;for(const l of paymentLines)receipt(g,o,'loaded',o.to,o.get.kind,l.amount,l.unitId,o.fairGet);
     o.get.amount=0;o.get.animals=undefined;delete o.get.foodLots;o.paid=true;for(const u of us)setCarry(u,o.lines);o.phase='returning';o.ready=[];o.reason='Carrying the partner’s payment home';o.startedAt=g.state.time;}
    continue;}
   if(o.phase==='returning'||o.phase==='aborting'){

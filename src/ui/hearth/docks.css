@@ -5,7 +5,7 @@
 :root:not([data-hw-ui]){
  /* one scale: two control heights, one icon size, one radius, one spacing unit */
  --hw-ctl:52px; --hw-ctl-s:44px; --hw-ctl-ico:24px; --hw-ctl-r:12px; --hw-u:8px; --hw-dock-pad:6px;
- --hw-ctl-bg:rgba(255,236,190,.07); --hw-ctl-bg-hover:rgba(255,236,190,.16);
+ --hw-ctl-bg:rgba(var(--hw-tint,255,236,190),.07); --hw-ctl-bg-hover:rgba(var(--hw-tint,255,236,190),.16);
  --hw-sel-w:clamp(360px,calc(100vw - 912px),480px);
  --hw-mapdock-w:300px;
  /* the tallest the map dock gets: strip 44 + gap 8 + map (w + overlays 52 + 8) + neighbours (8 + 72) */

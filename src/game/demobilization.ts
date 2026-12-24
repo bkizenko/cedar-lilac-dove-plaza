@@ -120,7 +120,7 @@ export function queueStandDown(g:Game,u:Unit,preserveWork=false){
  // Mission cleanup normally pauses a construction queue for a new command.
  // Automatic stand-down is part of the alarm, not a replacement command.
  const resumeBuilding=preserveWork&&u.constructionQueue&&!u.constructionQueue.paused;
- g.interruptMission(u,preserveWork?'defense-return':undefined);
+ g.interruptMission(u,preserveWork?'defense-return':undefined);delete u.called;
  if(resumeBuilding&&u.constructionQueue)delete u.constructionQueue.paused;
  u.demobilizing=!!u.militia;u.recalled=true;u.stationOnArrival=!u.militia;
  u.target=null;u.node=null;u.pillage=-1;u.attackDestination=null;u.job=job;u.jobLock=lock;u.huntOnly=hunt;u.foodRole=food||undefined;u.order='move';

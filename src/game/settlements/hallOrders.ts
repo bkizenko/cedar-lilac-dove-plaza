@@ -27,6 +27,8 @@ const resolve=(g:Game,id:number)=>{
 };
 type Hall=NonNullable<ReturnType<typeof resolve>>;
 const blocked=(reason:string)=>({accepted:false,reason});
+/** A lord behind shut gates pays nothing and sends nobody. */
+const shut=(g:Game,id:number)=>g.state.ways?.teams[0]?.offices?.[id]?.defies!==undefined;
 const taxAllowed=({rec}:Hall)=>rec.stage==='loyal'||rec.stage==='restive';
 const distance=(g:Game,{rec,hall,capital}:Hall)=>hallRouteMetres(g,{...rec},hall,capital);
 const dist=(p:{x:number;z:number},q:{x:number;z:number})=>Math.hypot(p.x-q.x,p.z-q.z);
@@ -34,6 +36,7 @@ const rates=['None','Light','Normal','Heavy'] as const;
 
 export function setTownTax(g:Game,id:number,rate:number,good:LevyGood){
  const h=resolve(g,id);
+ if(shut(g,id))return blocked('The gates of that town are shut to you');
  if(!h||!taxAllowed(h))return blocked('Only a loyal or restive town can change its tax');
  const {rec,hall,capital}=h;
  if(rate!==effectiveLevy(rec.charter,rate)||!['wood','stone'].includes(good))return blocked('That rate is outside the charter');
@@ -47,6 +50,7 @@ export function setTownTax(g:Game,id:number,rate:number,good:LevyGood){
 function muster(g:Game,h:Hall){
  const {rec,hall,capital}=h,now=g.state.time;
  const none=(reason:string)=>({crew:[] as Unit[],reason});
+ if(shut(g,hall.id))return none('The lord there has shut his gates.');
  if(!taxAllowed(h))return none('This hall governs its own forces.');
  if(rec.musterAt!==undefined&&now-rec.musterAt<LEVY_RULES.intervalSeconds)
   return none('The hall needs time to recover before another call.');

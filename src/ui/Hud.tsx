@@ -1,3 +1,4 @@
+import {GrowControls} from './GrowControls';
 import {WallShapeControls,wallHint} from './WallShapeControls';
 import {ageCategory,buildingLook} from '../game/ages/table';
 import {MASONRY_RULES} from "../game/masonry";
@@ -929,6 +930,7 @@ export function SelectionDetails({ hud, engine, selMin, onOffer, hideJobs, hideC
               <div className="building-actions mt-2 flex flex-col gap-2">
                 {sel.type==='trench'&&engine&&sel.buildingId&&<ExcavationReadout engine={engine} buildingId={sel.buildingId}/>}
                 {sel.type==='watchtower'&&engine&&<TowerPlatformReadout engine={engine}/>}
+                {sel.completed&&engine&&sel.buildingId&&<GrowControls engine={engine} buildingId={sel.buildingId}/>}
                 {sel.completed&&engine?.game.state.selBld&&expandablePlot(engine.game.state.selBld.type)&&<PlotControls game={engine.game} building={engine.game.state.selBld} engine={engine} refresh={()=>engine.pushHud()}/>}
                 {!sel.completed&&engine?.game.state.selBld&&<button className="min-h-11 rounded-md border border-bronze/40 px-2" onClick={()=>{engine.game.orderConstruction(engine.game.state.selBld!);engine.pushHud();}}>Build now</button>}
                 {engine&&sel.buildingId&&<HousingControls engine={engine} buildingId={sel.buildingId}/>}
@@ -958,7 +960,7 @@ export function SelectionDetails({ hud, engine, selMin, onOffer, hideJobs, hideC
                 {sel.completed&&engine&&MASONRY_RULES.faceable.includes(sel.type||"")&&!engine.game.state.buildings.find(b=>b.id===sel.buildingId)?.faced&&engine.game.tribe(0).age>=2&&<button type="button" className="rounded-md border border-bronze/40 px-2 py-2 text-left text-xs" title={(b=>`6 dressed stone and 2 lime from the stores · ${b?upgradeWorth(b,"face"):""}`)(engine.game.state.buildings.find(b=>b.id===sel.buildingId))} onClick={()=>{void engine.dispatch({kind:"face-building",buildingId:sel.buildingId??0}).then(()=>engine.pushHud());}}>Face with dressed stone</button>}
                 {sel.completed&&engine&&sel.type==="watchtower"&&<button type="button" className="rounded-md border border-bronze/40 px-2 py-2 text-left text-xs" title="Up to three armed adults climb the tower and stay; each speeds its fire and extends its reach" onClick={()=>{for(const u of engine.game.selectedUnits().filter(u=>u.team===0&&u.hp>0&&armedForGuardDuty(u)&&!u.prisoner).slice(0,3))void engine.dispatch({kind:"tower-guard",unitId:u.id,buildingId:sel.buildingId??0}).then(()=>engine.pushHud());}}>Man this tower with selected armed adults</button>}
                 {sel.completed&&engine&&["townhall","barracks","warehouse"].includes(sel.type||"")&&<p className="weapon-stock text-xs" title="Weapons are shared village stock; arming moves one from the stores to one adult">{weaponStockText(weaponStockReport(engine.game,0))}</p>}
-                {sel.completed&&sel.type==="townhall"&&engine&&sel.buildingId?<div className="flex gap-2">{[false,true].map(empire=><button key={String(empire)} className="rounded-md border border-bronze/40 px-2 py-2 text-left text-xs" onClick={()=>{void engine.dispatch({kind:'arm-town',hall:sel.buildingId!,empire}).then(()=>engine.pushHud());}}>{empire?'Arm empire':'Arm locals'}</button>)}</div>:sel.completed&&["barracks","workshop"].includes(sel.type||"")?<button className="rounded-md border border-bronze/40 px-2 py-2 text-left text-xs" onClick={()=>engine?.callToArms()}>Arm villagers</button>:null}
+                {sel.completed&&sel.type==="townhall"&&engine&&sel.buildingId?<div className="flex gap-2">{[false,true].map(empire=><button key={String(empire)} className="rounded-md border border-bronze/40 px-2 py-2 text-left text-xs" onClick={()=>{void engine.dispatch({kind:'arm-town',hall:sel.buildingId!,empire}).then(()=>engine.pushHud());}}>{empire?'Defend all villages':'Defend this village'}</button>)}</div>:sel.completed&&["barracks","workshop"].includes(sel.type||"")?<button className="rounded-md border border-bronze/40 px-2 py-2 text-left text-xs" onClick={()=>engine?.callToArms()}>Gather army</button>:null}
                 {hud.trainOptions
                   .filter((option) => UNITS[option.type].from === sel.type)
                   .map((option) => (
@@ -1090,7 +1092,7 @@ export function SelectionDetails({ hud, engine, selMin, onOffer, hideJobs, hideC
                 Explore (X)
               </button>
             ) : null}
-            {showFight && hud.workerSelected>0 ? <button className="mt-2 min-h-12 w-full rounded-md border border-bronze/30 bg-ink-soft px-2 text-sm" onClick={()=>engine?.callToArms()}>Arm selected adults · {hud.spears+hud.bows+hud.blades} weapons</button> : null}
+            {showFight && hud.workerSelected>0 ? <button className="mt-2 min-h-12 w-full rounded-md border border-bronze/30 bg-ink-soft px-2 text-sm" onClick={()=>engine?.callToArms()}>Gather army from these · {hud.spears+hud.bows+hud.blades} weapons</button> : null}
             {showFight ? (
               <div className="mt-1.5 flex gap-1">
                 <button

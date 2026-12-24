@@ -2,7 +2,7 @@ import {freshWaterNearby} from './waterNearby';
 import {pursuedAmount} from './strategy/state';
 import {hearthLedger,territoryHall} from './settlements/hearthCap';
 import {preferredRivalHome,beginEraUpgrade,housingFundingIssue} from './housing';
-import {eraUpgradeIssue,ERA_UPGRADE_RULES,homeStoreys,maxHomeStoreys} from './buildingFabric';
+import {eraUpgradeIssue,ERA_UPGRADE_RULES,homeStoreys,homeFloorLimit} from './buildingFabric';
 import {buildingEraIssue} from './methodGates';
 import {siteReachable} from './settlements/siteReach';
 import {planFacilityScale} from './facilityScale';
@@ -365,7 +365,7 @@ export function planRivalHomeFloor(g:Game,team:number){
   if(local.length<4)continue;
   const builders=local.filter(u=>u.type==='worker'&&!u.militia&&!isDependent(g,u)&&!u.selected&&!u.foodRole&&u.job!=='food'&&availableToPlanner(u));
   if(!builders.length)continue;
-  const homes=own.filter(b=>b.type==='house'&&g.finished(b)&&territoryHall(halls,b)===hall&&homeStoreys(b)<maxHomeStoreys(t.age)).sort((a,b)=>homeStoreys(a)-homeStoreys(b)||a.id-b.id);
+  const homes=own.filter(b=>b.type==='house'&&g.finished(b)&&territoryHall(halls,b)===hall&&homeStoreys(b)<homeFloorLimit(g,b)).sort((a,b)=>homeStoreys(a)-homeStoreys(b)||a.id-b.id);
   for(const home of homes){
    const builder=builders.find(u=>!!g.interactionSpot(u,home));
    if(!builder||eraUpgradeIssue(g,home.id,'rebuild',undefined,team)||!beginEraUpgrade(g,home.id,'rebuild',undefined,team).accepted)continue;
