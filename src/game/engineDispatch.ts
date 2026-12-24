@@ -1,3 +1,8 @@
+import {attackCamp} from './raiderCampAttack';
+import {callUp,disbandSoldiers,standDownKeepArms,startDrill} from './soldierLife';
+import {formationOf} from './combatDoctrine';
+import {sendAtTown,isTownGoal,type TownGoal} from './townWar';
+import {answerDefeat} from './capitulation';
 import {requestArmor} from './armorRequests';
 import {UNITS} from './constants';
 import {cancelPlayerRecruit} from './playerRecruitment';
@@ -13,6 +18,8 @@ import {recallExplorer} from './journeys';
 import {dispatchExploration,recallExploration,answerExplorerColony,type ExplorationOrder} from './explorationParties';
 import {recallPlayerSeaVoyage,answerSeaColony} from './playerSeaVoyages';
 import {orderReclaim} from './settlements/reclaim';
+import {raiseOutpost} from './settlements/outpost';
+import {guardFrontier} from './frontiers';
 import {staffQuarry} from './mining';
 import {staffField,directFieldCrew} from './fieldWork';
 import {setFieldCrop,setFieldRest,beginCropTrial,seekCropSamples,cropTrialWorkplace,trialSamples,CROPS} from './cultivation';
@@ -116,6 +123,12 @@ export type EngineDispatchCommand=
  |{kind:'move';unitIds:number[];x:number;z:number;attackMove?:boolean}
  |{kind:'attack';unitIds:number[];targetId:number;targetKind:'unit'|'building'}
  |{kind:'fall-back';unitIds:number[]}
+ |{kind:'clear-camp';campId:number;count:number}
+ |{kind:'assault';unitIds:number[];targetId?:number;targetKind?:'unit'|'building'}
+ |{kind:'soldier-life';unitIds:number[];order:'guard'|'patrol'|'drill'|'stand-down'|'disband'|'call-up'}
+ |{kind:'form-up';unitIds:number[];formation:FormationKind}
+ |{kind:'attack-town';unitIds:number[];hallId:number;goal:TownGoal}
+ |{kind:'answer-defeat';frontId:number;answer:'yield'|'pay'|'fight'}
  |{kind:'begin-traded-teaching';learnerId:number;teacherId:number;siteId:number;methodId:ProductionRecipe;good:ResKind;qty:number}
  |{kind:'cancel-traded-teaching';learnerId:number}
  |{kind:'begin-copper-study';workplaceId:number;fuel:'logs'|'charcoal'}
@@ -158,6 +171,8 @@ export type EngineDispatchCommand=
  |{kind:'assign-job';job:Parameters<Game['assignJob']>[0]}
  |{kind:'mine-node';ore:'copper'|'iron'|'gold';nodeId:number}
  |{kind:'reclaim-site';buildingId:number}
+ |{kind:'raise-outpost';buildingId:number}
+ |{kind:'guard-outpost';buildingId:number}
  |{kind:'toggle-continuous-mining';buildingId:number;ore:Parameters<typeof staffQuarry>[2]}
  |{kind:'crop-trial';crop:CropKind}|{kind:'seek-crop-samples'}
  |{kind:'field-order';buildingId:number;action:'staff'|'deliver'|'release'|'rest'|'resume'|'grain'|'pulses'|'tubers'}
@@ -264,6 +279,35 @@ export function applyEngineCommand(g:Game,command:EngineDispatchCommand,selectio
     g.clearSelect();for(const u of units)g.selectEntity(u!,true);
     return g.issuePlayerAttack(target)?{accepted:true,reason:'Attack issued to original residents'}:no('No original available adults can attack');
    }
+   case 'assault':{
+    const units=command.unitIds.map(id=>g.state.units.find(u=>u.id===id&&u.team===0&&u.hp>0));if(units.some(u=>!u))return no('An original owned fighter is unavailable');
+    const target=command.targetId===undefined?undefined:(command.targetKind==='building'?g.state.buildings:g.state.units).find(t=>t.id===command.targetId&&t.team!==0&&t.hp>0);
+    if(command.targetId!==undefined&&(!target||!g.visibleAt(target.x,target.z)))return no('That enemy is no longer in sight');
+    g.clearSelect();for(const u of units)g.selectEntity(u!,true);const n=g.issueAssault(target);return n?{accepted:true,reason:`${n} attacking`}:no('No enemy in sight');
+   }
+   case 'soldier-life':{
+    const units=command.unitIds.map(id=>g.state.units.find(u=>u.id===id&&u.team===0&&u.hp>0)).filter((u):u is NonNullable<typeof u>=>!!u);let n=0,why='Select soldiers first';
+    if(command.order==='drill'){const r=startDrill(g,units);n=r.started;why=r.reason;}
+    else if(command.order==='stand-down')n=standDownKeepArms(g,units);
+    else if(command.order==='disband')n=disbandSoldiers(g,units);
+    else if(command.order==='call-up'){n=callUp(g,units);why='Nobody here keeps arms at home';}
+    else for(const u of units){if(u.type==='leader'||!u.militia&&u.type==='worker')continue;g.interruptMission(u);delete u.standingGuard;const r=assignGuardDuty(g,u.id,command.order==='guard'?'post':'patrol',u.x,u.z);if(r.accepted){u.order='hold';u.pillage=-1;u.target=null;n++;}else why=r.reason;}
+    return n?{accepted:true,reason:{guard:`${n} standing guard here`,patrol:`${n} on patrol round here`,drill:`${n} drilling`,'stand-down':`${n} back at work, arms kept ready`,disband:`${n} leaving the army`,'call-up':`${n} back under arms`}[command.order]}:no(why);
+   }
+   case 'form-up':{
+    const units=command.unitIds.map(id=>g.state.units.find(u=>u.id===id&&u.team===0&&u.hp>0)).filter((u):u is NonNullable<typeof u>=>!!u);
+    if(!setPreferredFormation(g,command.formation))return no('Formations are not available in this save');
+    const still=units.filter(u=>['hold','idle'].includes(u.order)&&!u.drilling);
+    if(still.length>=4){let x=0,z=0,sx=0,sz=0;for(const u of still){x+=u.x;z+=u.z;sx+=Math.sin(u.facing);sz+=Math.cos(u.facing);}x/=still.length;z/=still.length;const l=Math.hypot(sx,sz)||1;g.clearSelect();for(const u of still)g.selectEntity(u,true);g.issueMove(x+sx/l*2,z+sz/l*2);g.clearSelect();for(const u of units)g.selectEntity(u,true);}
+    else{const group=units.map(u=>formationOf(g,u)).find(Boolean);if(group)group.kind=command.formation;}
+    return{accepted:true,reason:'Formation set'};
+   }
+   case 'attack-town':{
+    const units=command.unitIds.map(id=>g.state.units.find(u=>u.id===id&&u.team===0&&u.hp>0));if(units.some(u=>!u))return no('An original owned fighter is unavailable');
+    g.clearSelect();for(const u of units)g.selectEntity(u!,true);return sendAtTown(g,command.hallId,command.goal);
+   }
+   case 'answer-defeat':return answerDefeat(g,command.frontId,command.answer);
+   case 'clear-camp':applyEngineSelection(g,selection);return attackCamp(g,0,command.campId,command.count);
    case 'fall-back':{
     const units=command.unitIds.map(id=>g.state.units.find(u=>u.id===id&&u.team===0&&u.hp>0));
     if(units.some(u=>!u))return no('An original owned fighter is unavailable');
@@ -385,6 +429,8 @@ export function applyEngineCommand(g:Game,command:EngineDispatchCommand,selectio
    case 'found-wonder':{const r=foundWonder(g,0,command.family as never,{...(command.x!==undefined&&command.z!==undefined?{site:{x:command.x,z:command.z}}:{}),...(command.look?{look:command.look}:{})});return r.ok?{accepted:true,reason:`Work begins on a ${wonderLabel(command.family)}`}:no(r.reason);}
    case 'assign-job':{if(!selection.selectedUnitIds.length)return no('Select an adult first');applyEngineSelection(g,selection);g.assignJob(command.job);const ids=new Set(selection.selectedUnitIds),job=command.job;const ok=g.state.units.some(u=>ids.has(u.id)&&(u.nextManualJob===job|| (job==='auto'||job==='rest'?!u.jobLock:job==='hold'?u.order==='hold':job==='drill'?u.drill!==undefined:u.jobLock&&u.job===(job==='hunt'?'food':job))));return{accepted:ok,reason:ok?'Order issued':g.state.banner||'No selected adult can take this order'};}
    case 'mine-node':{const r=mineInspectedNode(g,command.ore,command.nodeId);g.banner(r.reason,4);return {accepted:r.ok,reason:r.reason};}
+   case 'raise-outpost':{const r=raiseOutpost(g,command.buildingId);g.banner(r.reason,5);return r;}
+   case 'guard-outpost':{const n=guardFrontier(g,command.buildingId);return{accepted:n>0,reason:n?`${n} on the way to the outpost`:'No spare fighters'};}
    case 'reclaim-site':return orderReclaim(g,command.buildingId);
    case 'toggle-continuous-mining':{
     const b=g.state.buildings.find(b=>b.id===command.buildingId&&b.team===0&&b.type==='quarry'&&g.finished(b));if(!b)return no('Choose a completed quarry');
@@ -598,6 +644,9 @@ export function isEngineDispatchCommand(value:unknown):value is EngineDispatchCo
   pause:{paused:bool},speed:{speed:validSimulationSpeed,resume:v=>v===undefined||bool(v)},
   move:{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=128&&Array.from(v).every(id)&&new Set(v).size===v.length,x:v=>typeof v==='number'&&Number.isFinite(v),z:v=>typeof v==='number'&&Number.isFinite(v),attackMove:v=>v===undefined||bool(v)},
   attack:{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=128&&Array.from(v).every(id)&&new Set(v).size===v.length,targetId:id,targetKind:v=>v==='unit'||v==='building'},
+  'assault':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=128&&Array.from(v).every(id)&&new Set(v).size===v.length,targetId:optionalId,targetKind:v=>v===undefined||v==='unit'||v==='building'},'soldier-life':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=128&&Array.from(v).every(id)&&new Set(v).size===v.length,order:v=>['guard','patrol','drill','stand-down','disband','call-up'].includes(v as string)},'form-up':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=128&&Array.from(v).every(id)&&new Set(v).size===v.length,formation:v=>validFormationKind(v)},
+  'attack-town':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=128&&Array.from(v).every(id)&&new Set(v).size===v.length,hallId:id,goal:isTownGoal},'answer-defeat':{frontId:id,answer:v=>v==='yield'||v==='pay'||v==='fight'},
+  'clear-camp':{campId:id,count:v=>Number.isSafeInteger(v)&&Number(v)>0&&Number(v)<=64},
   'fall-back':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=128&&Array.from(v).every(id)&&new Set(v).size===v.length},
   'draft-cart':{unitId:id,mode:v=>v==='hitch'||v==='detach'},
   'siege-order':{action:v=>typeof v==='string'&&['mount','dismount','saddle','build','deploy','recall'].includes(v),unitId:optionalId,deviceKind:v=>v===undefined||typeof v==='string'&&v.length<16,workplaceId:optionalId,deviceId:optionalId,targetId:optionalId},
@@ -640,6 +689,8 @@ export function isEngineDispatchCommand(value:unknown):value is EngineDispatchCo
   'assign-job':{job:v=>['food','wood','stone','copper','iron','hold','hunt','drill','rest','auto'].includes(v as string)},
   'mine-node':{ore:v=>v==='copper'||v==='iron'||v==='gold',nodeId:id},
   'reclaim-site':{buildingId:id},
+  'raise-outpost':{buildingId:id},
+  'guard-outpost':{buildingId:id},
   'toggle-continuous-mining':{buildingId:id,ore:v=>v==='stone'||v==='copper'||v==='iron'||isLodeKind(v)},
   'crop-trial':{crop:v=>typeof v==='string'&&CROPS.includes(v as CropKind)},
   'seek-crop-samples':{},

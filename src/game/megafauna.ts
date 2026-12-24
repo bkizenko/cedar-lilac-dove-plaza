@@ -24,6 +24,9 @@ import {entryMastery} from './skills';
 import {unitRecord} from './skillRuntime';
 import {predisposition} from './people';
 import {isRivalTeam} from './factions';
+import {toolArm,toolSkill,wearToolArm} from './toolWeapons';
+import {wearFarmTool} from './farmTools';
+import {isDependent} from './settlement';
 
 export const MEGAFAUNA_RULES=Object.freeze({
  version:1,acquireSeconds:.5,calmSeconds:20,/** a herd that has driven someone off leaves people alone this long */satisfiedSeconds:90,maxCharges:48,maxHits:48,hitRecentSeconds:8,
@@ -32,7 +35,7 @@ export const MEGAFAUNA_RULES=Object.freeze({
  /** isolated landmass: at least this many walk cells, and no camp on it */islandMinCells:60,
  /** provoking a defensive herd: members within this many metres join the charge */herdMetres:32,
  /** courage 0..1: weight of body, weapon, hunting and fighting practice; thresholds per danger level; armed hunters in reach of one animal who make it a party */
- courage:{base:.12,weapon:.35,hunting:.4,fighting:.25,party:.15,needed:[0,.4,.5] as readonly number[],partyMetres:20,partySize:3},
+ courage:{base:.12,weapon:.35,/** a work tool in the hand */tool:.24,hunting:.4,fighting:.25,party:.15,needed:[0,.4,.5] as readonly number[],partyMetres:20,partySize:3},
  /** a person flees when not brave enough to stand, up to this far */fleeMetres:14,
 });
 const R=MEGAFAUNA_RULES;
@@ -145,21 +148,29 @@ function acquire(g:Game,st:MegafaunaState){
   const c=g.state.wildlife.find(a=>a.id===Number(key)),u=g.state.units.find(p=>p.id===ch.t);if(!c||!u||c.hp<=0||!inScope(u))continue;
   const spec=faunaSpec(c.species)!,d=Math.hypot(u.x-c.x,u.z-c.z);
   const brave=courageOf(g,u,partyAround(g,u,c.x,c.z))>=R.courage.needed[Math.max(1,spec.danger)]-.1;
-  if(armed(u)&&brave){st.stats.stood++;u.workReason=`Standing against a charging ${spec.label.toLowerCase()}`;}
+  if(armed(u)&&brave||standsWithTool(g,u,c,spec)){st.stats.stood++;u.workReason=`Standing against a charging ${spec.label.toLowerCase()}`;}
   else if(!MILITARY.has(u.type)&&!seen.has(u.id)&&d<R.fleeMetres&&!u.envoy&&!u.expedition&&u.order!=='trade'){
    seen.add(u.id);const a=Math.atan2(u.x-c.x,u.z-c.z),home=g.campOf(u.team);let spot:{x:number;z:number}=home;for(const turn of [0,.7,-.7,1.3,-1.3]){const p=g.nearestWalk(u,u.x+Math.sin(a+turn)*R.fleeMetres,u.z+Math.cos(a+turn)*R.fleeMetres);if(p&&g.workBoard.connected(g,u.x,u.z,p.x,p.z)){spot=p;break;}}
    u.order='move';u.node=null;u.target=null;u.tx=spot.x;u.tz=spot.z;u.workReason=`Fleeing a charging ${spec.label.toLowerCase()}`;u.blockedTask=c.id;u.retryWorkAt=t+30;st.stats.fled++;
   }
   // armed people beside the target (same society) help fight it
-  for(const h of people){if(h.team!==u.team||!armed(h)||Math.hypot(h.x-c.x,h.z-c.z)>10)continue;if(h!==u&&!brave&&courageOf(g,h,1)<R.courage.needed[1])continue;fightBack(g,st,c,h);}
+  for(const h of people){if(h.team!==u.team||Math.hypot(h.x-c.x,h.z-c.z)>10)continue;if(!armed(h)){if(standsWithTool(g,h,c,spec))fightBack(g,st,c,h);continue;}if(h!==u&&!brave&&courageOf(g,h,1)<R.courage.needed[1])continue;fightBack(g,st,c,h);}
  }
+}
+/** A grown person with an axe, a pick or a hoe in hand is not helpless. Most stand against a boar or a lone bull, which outruns them anyway;
+ * a bear or a lion they face only with others beside them. */
+function standsWithTool(g:Game,u:Unit,c:Critter,spec:FaunaSpec){
+ if(armed(u)||u.type!=='worker'||u.hp<u.maxHp*.4||isDependent(g,u))return false;const arm=toolArm(u);if(!arm||arm.kind==='hands')return false;
+ let party=0;for(const p of g.state.units)if(p.hp>0&&p.team===u.team&&!p.boat&&!p.shelterId&&Math.hypot(p.x-c.x,p.z-c.z)<=12&&(armed(p)||p.type==='worker'&&(toolArm(p)?.kind??'hands')!=='hands')&&!isDependent(g,p))party++;
+ return courageOf(g,u,party)+R.courage.tool>=R.courage.needed[Math.max(1,spec.danger)]-.1;
 }
 const swings=new WeakMap<Game,Map<number,number>>();
 function fightBack(g:Game,st:MegafaunaState,c:Critter,u:Unit){
  let m=swings.get(g);if(!m)swings.set(g,m=new Map());
  const spec=HUNTING_WEAPONS[huntingWeapon(u)],at=m.get(u.id)??0;if(g.state.time<at)return;
- const d=Math.hypot(c.x-u.x,c.z-u.z);
- if(spec.speed){if(!fireHuntingProjectile(g,u,c))return;}else if(d<=spec.range+c.scale*.6)strikeAnimal(g,c,spec.damage,u);else return;
+ const d=Math.hypot(c.x-u.x,c.z-u.z),arm=armed(u)?null:toolArm(u);
+ if(arm&&arm.kind!=='hands'){if(d>1.8+arm.reach+c.scale*.6)return;strikeAnimal(g,c,arm.damage*toolSkill(g,u)/8,u);wearToolArm(g,u,wearFarmTool);}
+ else if(spec.speed){if(!fireHuntingProjectile(g,u,c))return;}else if(d<=spec.range+c.scale*.6)strikeAnimal(g,c,spec.damage,u);else return;
  m.set(u.id,g.state.time+spec.period);void st;
 }
 /** Movement and blows of one charging animal. Returns true when it took over this animal's tick. */

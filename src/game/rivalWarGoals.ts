@@ -1,3 +1,5 @@
+import {partyGoal} from './townWar';
+import type {TownGoal} from './townGoal';
 import {strategyOf} from './strategy/state';
 import type {Game} from './sim';
 import type {Building,Unit} from './types';
@@ -16,7 +18,8 @@ import type {PrisonerUnit} from './captivity';
  * TRIBUTE; a hungry society just wants LOOT. Inputs are the attacker's own personality, food reserve and
  * crowding, plus the present local force ratio already measured on the capitulation front.
  */
-export type WarGoal='hold'|'tribute'|'loot';
+export type WarGoal='hold'|'tribute'|'loot'|'captives'|'raze';
+const GOAL:Record<TownGoal,WarGoal>={conquer:'hold',raid:'loot',prisoners:'captives',burn:'raze'};
 export const WAR_GOAL_RULES={version:1,reviewSeconds:15,minimumRatio:2,minimumParty:3,holdBoldness:1.1,hungrySeconds:200,crowdingRoom:1} as const;
 const R=WAR_GOAL_RULES;
 const dist=(a:{x:number;z:number},b:{x:number;z:number})=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -30,7 +33,7 @@ export function chooseWarGoal(g:Game,attacker:number,defender?:number):WarGoal{
  return villagePersonality(g,attacker).boldness>=R.holdBoldness||crowded?'hold':'tribute';
 }
 /** Capitulation consults the field goal first. */
-export function warGoalOutcome(f:CapitulationFront):CapitulationOutcome|undefined{const goal=(f as CapitulationFront&{goal?:WarGoal}).goal;return goal==='hold'?'occupy':goal==='tribute'?'tribute':goal==='loot'?'loot':undefined;}
+export function warGoalOutcome(f:CapitulationFront):CapitulationOutcome|undefined{const goal=(f as CapitulationFront&{goal?:WarGoal}).goal;return goal==='hold'?'occupy':goal==='tribute'?'tribute':goal;}
 const nextReview=new WeakMap<object,number>();
 export function tickRivalWarGoals(g:Game){
  const due=nextReview.get(g.state)??0;if(g.state.time<due)return;nextReview.set(g.state,g.state.time+R.reviewSeconds);
@@ -39,7 +42,8 @@ export function tickRivalWarGoals(g:Game){
   const hall=g.state.buildings.find(b=>b.id===f.hallId&&b.hp>0&&b.team===f.defenderTeam);if(!hall)continue;
   const party=g.state.units.filter(u=>u.team===f.attackerTeam&&u.hp>0&&armed(u)&&!isDependent(g,u)&&!(u as PrisonerUnit).prisoner&&!u.boat&&dist(u,hall)<=55);
   if(party.length<R.minimumParty||f.ratio<R.minimumRatio)continue;
-  f.goal=chooseWarGoal(g,f.attackerTeam,f.defenderTeam);recordConflict(g,'context_order',f.attackerTeam,1,{targetId:hall.id,reason:'war-goal-'+f.goal});
+  // A party sent with a goal keeps it; one that merely found itself strong decides on the spot.
+  const sent=partyGoal(g,f.attackerTeam,hall);f.goal=sent?GOAL[sent]:chooseWarGoal(g,f.attackerTeam,f.defenderTeam);recordConflict(g,'context_order',f.attackerTeam,1,{targetId:hall.id,reason:'war-goal-'+f.goal});
   if(f.goal==='hold')beginHold(g,f,hall,party);
  }
 }

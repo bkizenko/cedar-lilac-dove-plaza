@@ -31,6 +31,10 @@ export function activityFor(u:UnitLike,ctx:AnimContext):Activity{
  if(u.order==='attack'||u.order==='attackmove'){
   const t=u.target;a.inRange=!!t&&Math.hypot(t.x-u.x,t.z-u.z)<=(u.range??1.6)+(t.r??0)+(u.r??.4)+.6;
  }
+ // Raiders at their own camp sit round the fire while others keep watch.
+ if(u.team===3&&u.order==='hold'&&!moving&&u.id%3!==0&&/raider camp|provisioned camp/.test(u.workReason??'')){a.warming=true;a.fireLit=true;return a;}
+ // Sparring partners really swing at each other.
+ if(u.workReason==='Sparring'&&!moving){a.order='attack';a.inRange=true;}
  if(u.haulage&&u.haulage!=='canoe')a.hauling=true;
  if(u.order==='gather'){
   a.nodeKind=nodeKind(u.node);if(isFish(u.node))a.fishing=true;

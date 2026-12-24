@@ -1,3 +1,4 @@
+import {hallOfTown} from './townWar';
 import {updateTerrain} from './updateTerrain';
 import {simulationSpeed} from './simulationSpeed';
 import {firstPersonGameWorld} from './firstPersonBridgeWorld';
@@ -57,6 +58,8 @@ import {buildingCost} from './construction';
 import {penPlacementSummary} from './penPasture';
 import {dragPlot,plotDragIntent,scalablePlot,maximumPlotAxisMultiple,fieldSeedIssue,type PlotSize} from './plots';
 import {bridgeHeight,type BridgeSpan} from './transport';
+import {millSnap} from './autoWatermill';
+import {millWorkRate,MILL_RULES} from './millPower';
 import {bridgeQuote,planTeamBridge,settleDrawnBridge} from './bridgeSpans';
 import {footingSkip,setFootingSkip} from './forces/foundations';
 import { soilQuality } from "./ecology";
@@ -432,6 +435,28 @@ export class Engine {
     this.moveMode=false;this.lastPlayerClick=null;this.attackMoveArmed=true;
     this.canvas.focus();this.presentationNotice('Attack-move: click a destination. Esc cancels.',4);
   }
+  private fighterIds(){return this.game.selectedUnits().filter(playerCombatant).map(u=>u.id).slice(0,128);}
+  /** One Attack button: at once at the nearest enemy in sight; the next click may name another enemy, a building or a place. */
+  attack(){
+    if(this.attackMoveArmed){this.attackMoveArmed=false;this.pushHud();return;}
+    const ids=this.fighterIds();if(!ids.length)return;
+    this.moveMode=false;this.lastPlayerClick=null;this.attackMoveArmed=true;this.canvas.focus();
+    void this.dispatch({kind:'assault',unitIds:ids},undefined,{notice:false}).then(r=>{this.presentationNotice(r.accepted?'Attacking the nearest enemy. Click another to change.':'Click an enemy, a building or a place to attack.',4);this.pushHud();}).catch(error=>this.presentationNotice(String(error),4));
+  }
+  /** Guard, patrol, drill, stand down, disband or call up the selected soldiers. */
+  soldierOrder(order:'guard'|'patrol'|'drill'|'stand-down'|'disband'|'call-up'){
+    const ids=order==='call-up'?this.game.selectedUnits().filter(u=>u.reserve).map(u=>u.id).slice(0,128):this.fighterIds();this.attackMoveArmed=false;if(!ids.length)return;
+    void this.dispatch({kind:'soldier-life',unitIds:ids,order}).then(r=>{if(r.accepted)this.presentationNotice(r.reason,3);this.pushHud();}).catch(error=>this.presentationNotice(String(error),4));
+  }
+  formUp(formation:import('./formations').FormationKind){const ids=this.fighterIds();if(ids.length)void this.dispatch({kind:'form-up',unitIds:ids,formation}).catch(error=>this.presentationNotice(String(error),4));}
+  /** Warriors sent at a town: the player is asked once what they are to do there. */
+  townAttack:{hallId:number;town:string;unitIds:number[]}|null=null;
+  closeTownAttack(){this.townAttack=null;this.pushHud();}
+  private askTownGoal(target:{kind:string;team?:number}|null|undefined,ids:number[]):boolean{
+    if(!target||target.kind!=='building'||!target.team||target.team===3||!ids.length)return false;
+    const hall=hallOfTown(this.game,target as import('./types').Building);if(!hall)return false;
+    this.townAttack={hallId:hall.id,town:this.game.tribe(hall.team)?.name??'the town',unitIds:ids.slice(0,128)};this.pushHud();return true;
+  }
   /** Break off and go home together; works on the fighters now selected. */
   fallBack(){
     const ids=this.game.selectedUnits().filter(playerCombatant).map(u=>u.id);
@@ -445,6 +470,11 @@ export class Engine {
     if(!this.attackMoveArmed)return false;
     this.attackMoveArmed=false;
     const ids=this.game.selectedUnits().filter(playerCombatant).map(u=>u.id);
+    const named=this.view.pickEntity?.(cx,cy,this.game);
+    if(this.askTownGoal(named&&named.kind==='building'&&this.game.visibleAt(named.x,named.z)?named:null,ids))return true;
+    if(ids.length&&named&&(named.kind==='unit'||named.kind==='building')&&named.team!==0&&this.game.visibleAt(named.x,named.z)){
+      void this.dispatch({kind:'assault',unitIds:ids.slice(0,128),targetId:named.id,targetKind:named.kind}).catch(error=>this.presentationNotice(String(error),4));this.pushHud();return true;
+    }
     const point=this.view.groundAt(cx,cy);
     if(!ids.length||!point){this.presentationNotice('Select fighters and choose a reachable destination.',3);return true;}
     if(!this.workerHost&&(ids.length>128||this.game.selectedUnits().length>128)){this.selectPlayerGroup(ids);this.game.issueMove(point.x,point.z,true);}
@@ -1261,6 +1291,7 @@ export class Engine {
     if(this.workerHost){
       const selected=this.game.selectedUnits(),target=this.view.pickEntity(cx,cy,this.game);
       if(target&&target.team!==0&&this.game.visibleAt(target.x,target.z)){
+        if(this.askTownGoal(target,selected.filter(playerCombatant).map(u=>u.id)))return;
         if(selected.length)void this.dispatch({kind:'attack',unitIds:selected.map(u=>u.id),targetId:target.id,targetKind:target.kind}).catch(console.error);
         return;
       }
@@ -1294,7 +1325,7 @@ export class Engine {
     const selected=this.game.selectedUnits();
     if(selected.length&&selected.every(playerCombatant)){
       const target=this.view.pickEntity(cx,cy,this.game);
-      if(target&&target.team!==0&&this.game.visibleAt(target.x,target.z))this.game.issuePlayerAttack(target);
+      if(target&&target.team!==0&&this.game.visibleAt(target.x,target.z)){if(!this.askTownGoal(target,selected.map(u=>u.id)))this.game.issuePlayerAttack(target);}
       else this.game.issueMove(g.x,g.z);
       this.pushHud();return;
     }
@@ -1392,9 +1423,11 @@ export class Engine {
       const snap=this.gateFacingExplicit?snapGate(this.game.state.buildings,{x,z},this.gateFacing):suggestGateSnap(this.game.state.buildings,{x,z},this.gateFacing);
       if(snap){x=snap.x;z=snap.z;this.gateFacing=snap.facing;}
     }
+    if(type==='watermill'){const bank=millSnap(this.game,x,z);if(bank){x=bank.x;z=bank.z;}} // the pointer may hang over the stream; the mill takes the nearest bank that works
     const geometryIssue = this.game.playerPlacementIssue(type, x, z, 0,this.plotSize,this.bridgeSpan,this.placementTurn(),this.placementTier());
     const issue = geometryIssue ?? (type==='farm'?fieldSeedIssue(this.game.tribe(0).seeds||0,buildingCost(type,this.game,0,this.plotSize).seeds||0):null);
     this.game.state.placeIssue = issue;
+    if((type==='watermill'||type==='windmill')&&!issue){const rate=millWorkRate(this.game,{type,x,z});this.game.banner(`Grinds ${rate.toFixed(1)}× a hand stone here${type==='watermill'&&rate<MILL_RULES.maxRate?' · faster where the river falls steeper':''}`,2);}
     // Graded slope: say what the ground costs (tier word, goods, labour, foundation) once per change, like the field/pen cost line.
     if(this.game.state.slopeModel==='graded'&&type!=='bridge'&&!this.plotStart&&(!issue||(!!this.game.state.terrainModel&&/^(Too steep|Bare rock|Stone|Drystone|Terrace|Needs terraces)/.test(issue)))){
       // Terrain model v2 also names level sites that carry a nuance (Natural shelf, Sun slope...), points at a nearby shelf when the ground is refused, and says what a terrace field still needs.
@@ -1614,6 +1647,8 @@ export class Engine {
   }
 
   raidRival() {
+    const rival=this.game.pickRaidRival(),hall=rival&&this.game.state.buildings.find(b=>b.team===rival.id&&b.type==='townhall'&&b.hp>0);
+    if(hall&&this.askTownGoal(hall,this.game.commandedMilitary().filter(playerCombatant).map(u=>u.id)))return;
     this.game.raidRival();
     this.pushHud();
   }

@@ -73,14 +73,7 @@ export function WorldMinimap({hud,engine,overlay,collapse}:{hud:HudSnapshot;engi
   const unbind=bindMapPinch(el,factor=>zoomMapRef.current(factor));
   return()=>{unbind();el.removeEventListener('wheel',handleWheel);};
  },[engine]);
- // North is always up. The wedge shows where the camera stands and which way it looks, so W on the keyboard moves it along its point.
- const eye=useRef<SVGSVGElement>(null);
- useEffect(()=>{
-  if(!engine)return;
-  const follow=()=>{const el=eye.current;if(!el)return;const fp=engine.firstPerson?.active,yaw=fp?engine.firstPerson.body?.yaw??engine.view.yaw:engine.view.yaw,p=worldToMinimapViewport(engine.view.look.x,engine.view.look.z,viewport,100);
-   el.style.left=p.x+'%';el.style.top=p.y+'%';el.style.rotate=(-yaw).toFixed(3)+'rad';el.style.display=p.x<0||p.y<0||p.x>100||p.y>100?'none':'';};
-  follow();const timer=setInterval(follow,60);return()=>clearInterval(timer);
- },[engine,viewport.x,viewport.z,viewport.span]);
+ // North is always up; the square shows what the camera sees.
  const pointAt=(e:PointerEvent<HTMLCanvasElement>)=>{
   const r=e.currentTarget.getBoundingClientRect(),w=e.currentTarget.offsetWidth||r.width,h=e.currentTarget.offsetHeight||r.height;
   const d={x:e.clientX-(r.left+r.width/2),y:e.clientY-(r.top+r.height/2)};
@@ -100,7 +93,7 @@ export function WorldMinimap({hud,engine,overlay,collapse}:{hud:HudSnapshot;engi
   if(start&&hall){if(engine.firstPerson?.active)engine.exitFirstPerson();engine.focusMinimap(hall.x,hall.z);engine.pushHud();}else engine.focusMinimap(p.x,p.z);
  };
  const map=<div className="world-minimap"><canvas ref={canvas} width={SIZE} height={SIZE} role="button" tabIndex={0}
-  aria-label="World map, north up. The wedge points the way you are looking. Drag to move camera. Shift drag pans the map. Muted square marks the approximate view centre and zoom. Arrow keys move the camera. Home returns to your village. Page Up and Page Down zoom the map. Brackets cycle settlements."
+  aria-label="World map, north up. Drag to move camera. Shift drag pans the map. Muted square marks the approximate view centre and zoom. Arrow keys move the camera. Home returns to your village. Page Up and Page Down zoom the map. Brackets cycle settlements."
   onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);pan(e,true);}}
   onPointerMove={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId))pan(e);else if(engine)setHover(pointAt(e).hall?.id);}}
   onPointerUp={()=>{mapPan.current=null;}} onPointerCancel={()=>{mapPan.current=null;}}
@@ -111,7 +104,6 @@ export function WorldMinimap({hud,engine,overlay,collapse}:{hud:HudSnapshot;engi
    else if(e.key==='Home'){e.preventDefault();e.stopPropagation();const home=engine.game.campOf(0);engine.focusMinimap(home.x,home.z);setCenter({x:home.x,z:home.z});}
    else if(dirs[e.key]){e.preventDefault();e.stopPropagation();const[x,z]=dirs[e.key];const q={x:Math.max(-map/2,Math.min(map/2,p.x+x)),z:Math.max(-map/2,Math.min(map/2,p.z+z))};engine.focusMinimap(q.x,q.z);setCenter(q);}
   }}/><span className="world-minimap-north" aria-hidden="true">N</span>
-  <svg ref={eye} className="map-eye" viewBox="-20 -20 40 40" aria-hidden="true"><path d="M0 0 -11 -17Q0 -22 11 -17Z" fill="#fff3cf" fillOpacity=".5" stroke="#fff3cf" strokeWidth="1"/><circle r="3.2" fill="#fff3cf" stroke="#28190b" strokeWidth="1.5"/></svg>
   {engine&&<div role="group" aria-label="Map zoom" className="map-camera-zoom">
    <button type="button" aria-label="Zoom out" title="Zoom out · Page Down" disabled={zoom<=1} onClick={()=>zoomMap(1.5)}><Minus size={19}/></button>
    <button type="button" aria-label="Zoom in" title="Zoom in · Page Up" disabled={zoom>=32} onClick={()=>zoomMap(2/3)}><Plus size={19}/></button>

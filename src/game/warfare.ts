@@ -94,13 +94,13 @@ export const COMBAT_RANKS=['Green','Practised','Drilled','Seasoned','Veteran','H
 export const combatRank=(u:Pick<Unit,'combatXP'>)=>COMBAT_RANKS[combatLevel(u)];
 /** Ruins contain finite goods. Loading interrupts a raid for a physical return trip. */
 export function raidLootAI(g:Game,u:Unit,dt:number){
-  if(u.team===3||u.pillage<0||u.carry>0||!['attack','attackmove','idle'].includes(u.order))return false;
+  if(u.team===3||u.pillage<0||u.carry>0||u.townGoal!==undefined&&u.townGoal!=='raid'||!['attack','attackmove','idle'].includes(u.order))return false;
   const ruin=g.state.buildings.filter(b=>b.hp<=0&&b.team===u.pillage&&b.lootTeam===u.team&&b.raidLoot&&Object.values(b.raidLoot).some(n=>(n||0)>0)&&Math.hypot(u.x-b.x,u.z-b.z)<18)
     .sort((a,b)=>Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z))[0];
   if(!ruin)return false;
   // An engaged defender must be dealt with before anyone stops to load supplies.
   // Raiders do not leave halfway: nobody loads loot and walks home while anyone of the raided people still stands nearby.
-  if(g.state.units.some(e=>e.hp>0&&g.isFoe(u.team,e.team)&&Math.hypot(e.x-u.x,e.z-u.z)<7)||u.team===0&&g.raidFoeNear(u,60))return false;
+  if(g.state.units.some(e=>e.hp>0&&!e.shelterId&&!e.prisoner&&g.isFoe(u.team,e.team)&&Math.hypot(e.x-u.x,e.z-u.z)<7)||u.team===0&&g.raidFoeNear(u,60))return false;
   if(g.attackDistance(u,ruin)>u.r+1.8){const spot=g.nearestWalk(u,ruin.x,ruin.z);if(!spot)return false;u.tx=spot.x;u.tz=spot.z;g.steer(u,dt);u.workReason='Collecting supplies from the ruined store';return true;}
   const kind=(['food','wood','stone','copper','iron'] as ResKind[]).find(k=>(ruin.raidLoot![k]||0)>0);
   if(!kind)return false;

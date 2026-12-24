@@ -5,6 +5,7 @@ import {foodInventory,takeFoodLot} from '../pantry';
 import {reserveSeconds} from '../settlement';
 import {seasonSecondsOf} from '../calendarPacing';
 import {BUILDINGS} from '../constants';
+import {freshWaterNearby} from '../waterNearby';
 import {onGuardDuty} from '../guardDuty';
 
 const limit01=(n:number)=>Math.max(0,Math.min(1,n));
@@ -13,22 +14,22 @@ type CivicBuilding={type:string;pop?:number};
 export type CivicStanding={rank:Rank;institutions:number;workload:number;crowding:number;contentment:number;cohesion:number;reasons:string[]};
 /** Buildings represent institutions only when usable and in the community.
  * City is a local fabric of households, exchange and public works, not an era button. */
-export function civicStanding(people:{fatigue?:number;hunger?:number}[],buildings:CivicBuilding[],housing:number,festivals:boolean,beerPerPerson:number,underThreat:boolean):CivicStanding{
+export function civicStanding(people:{fatigue?:number;hunger?:number}[],buildings:CivicBuilding[],housing:number,festivals:boolean,beerPerPerson:number,underThreat:boolean,/** they live by a river or lake */byWater=false):CivicStanding{
  const count=people.length,types=new Set(buildings.map(b=>b.type));
- const market=types.has('market')||types.has('dock'),meeting=types.has('temple'),water=['well','cistern','greatCistern','aqueduct'].some(t=>types.has(t)),stores=types.has('warehouse');
- const institutions=Number(market)+Number(meeting)+Number(water)+Number(stores);
+ const market=types.has('market')||types.has('dock'),meeting=types.has('temple'),water=!byWater&&['well','cistern','greatCistern','aqueduct'].some(t=>types.has(t))||byWater&&types.has('aqueduct'),stores=types.has('warehouse');
+ const institutions=Number(market)+Number(meeting)+Number(water||byWater&&(market||meeting||stores))+Number(stores);
  const rank:Rank=count>=36&&market&&institutions>=3?'City':count>=18&&institutions>=1?'Town':count>=7?'Village':'Hamlet';
  const workload=count?people.reduce((n,u)=>n+limit01(u.fatigue||0),0)/count:0;
  const hunger=count?people.reduce((n,u)=>n+limit01((u.hunger||0)/120),0)/count:0;
  const crowding=limit01((count-housing)/Math.max(1,count));
  const brew=limit01(beerPerPerson*.8);
  const cohesion=limit01((meeting?.22:0)+(festivals?.26:0)+(stores?.12:0)+(market?.12:0)+brew*.1+(underThreat&&hunger<.2?.08:0));
- const contentment=Math.round(100*limit01(.57+cohesion*.35+(water?.08:0)-workload*.24-hunger*.45-crowding*.28));
+ const contentment=Math.round(100*limit01(.57+cohesion*.35+(water||byWater?.08:0)-workload*.24-hunger*.45-crowding*.28));
  const reasons:string[]=[];
  if(hunger>.2)reasons.push('Hungry households — prioritize ready meals');
  if(crowding>0)reasons.push('Overcrowded homes — add '+(count-housing)+' more '+(count-housing===1?'bed':'beds'));
  if(workload>.45)reasons.push('Tired workers');
- if(!water&&count>=18)reasons.push('A well or cistern improves contentment');
+ if(!water&&!byWater&&count>=18)reasons.push('Water is a long walk. A well or cistern would help');
  if(meeting)reasons.push('Shared gathering place');
  if(festivals)reasons.push('Seasonal feasts and stories');
  if(brew>.05)reasons.push('Brewed drinks available');
@@ -59,7 +60,7 @@ export function civicPressure(g:Game,team:number){
  const people=g.state.units.filter(u=>u.team===team&&u.hp>0&&!u.prisoner&&!u.expedition&&!u.scout&&!u.scoutProvisions&&!u.seaExplorationId&&!(u.order==='explore'&&!u.searchJob));
  const buildings=g.state.buildings.filter(b=>b.team===team&&b.hp>0&&g.finished(b)),stock=foodInventory(g.tribe(team));
  const housing=buildings.reduce((n,b)=>n+buildingHousingPlaces(b),0);
- const civ=civicStanding(people,buildings,housing,governanceOf(g,team).policies.includes('festivals'),(stock.beer+stock.smallBeer)/Math.max(1,people.length),team===0&&!!g.state.raidCampaign?.active);
+ const civ=civicStanding(people,buildings,housing,governanceOf(g,team).policies.includes('festivals'),(stock.beer+stock.smallBeer)/Math.max(1,people.length),team===0&&!!g.state.raidCampaign?.active,(h=>(h.length?h:[g.campOf(team)]).every(p=>freshWaterNearby(g,p,team)))(buildings.filter(b=>b.type==='townhall')));
  const authority=constructionAuthority(g,team),strain=limit01((authority.used/Math.max(1,authority.maximum)-.8)/.5);
  const hungerShare=people.length?people.filter(u=>(u.hunger??0)>=45).length/people.length:0;
  const scarcity=limit01(1-reserveSeconds(g,team)/120);

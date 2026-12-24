@@ -18,10 +18,11 @@ export function councilBuildings(g:Game, ordinary:BldType[]):BldType[]{
  if(!present.has('hearth'))needed.push('hearth');
  if(!present.has('hut')&&!present.has('house'))needed.push('hut');
  if(!isStoneCamp(g.state)){
+  // A village of eight with a roof and a fire founds its town: fields, homes, settlers and trades all hang on the hall. (28 of 32 test villages on Auto never had one.)
+  if(!present.has('townhall')&&g.popNow(0)>=8&&reserveSeconds(g,0)>=120&&needed.length===0)needed.push('townhall');
   needed.push(...ordinary);
   if(reserveSeconds(g,0)>=240){
    needed.push(...missingAgeBuildings(g,0).filter(type=>!present.has(type)));
-   if(!present.has('townhall')&&present.has('workshop')&&present.has('warehouse')&&g.popNow(0)>=10)needed.push('townhall');
    if(!present.has('kiln')&&present.has('workshop')&&(t.copper>0||t.age>=1))needed.push('kiln');
   }
  }

@@ -112,3 +112,13 @@ test('a work tool is a poor weapon: better than fists, by tool, metal and practi
   const u=armed.u,plain=toolBlow(g,u);u.skills={v:1,g:1,x:{woodcutting:[1e6,0,1e6]}};assert.ok(toolBlow(g,u)>plain,'a practised woodcutter hits harder');
  }
 });
+
+test('a mixed company marches in its formation and arrives in it',()=>{
+ for(const kind of ['line','wedge','shieldWall','loose']){
+  const g=field();const us=['spearman','swordsman','archer','hoplite','spearman','archer','swordsman','hoplite','spearman','archer','swordsman','spearman'].map((t,i)=>{const u=g.spawnUnit(t,-60+i%4*2,-80+(i>>2)*2,0);u.militia=true;u.order='hold';return u;});
+  assert.equal(applyEngineCommand(g,{kind:'form-up',unitIds:us.map(u=>u.id),formation:kind}).accepted,true);run(g,us,12);
+  assert.equal(applyEngineCommand(g,{kind:'move',unitIds:us.map(u=>u.id),x:60,z:-80}).accepted,true);const goal=us.map(u=>[u.tx-60,u.tz+80]);let off=0,n=0;
+  for(let i=0;i<30;i++){run(g,us,1);const x=us.reduce((a,u)=>a+u.x,0)/12,z=us.reduce((a,u)=>a+u.z,0)/12,gx=goal.reduce((a,p)=>a+p[0],0)/12,gz=goal.reduce((a,p)=>a+p[1],0)/12;if(i>=8&&i<20){us.forEach((u,k)=>{off+=Math.hypot(u.x-x-(goal[k][0]-gx),u.z-z-(goal[k][1]-gz));n++;});}}
+  assert.ok(off/n<2.2,`${kind}: ${(off/n).toFixed(2)} m from place on the march`);
+ }
+});

@@ -94,7 +94,7 @@ import {isStoneCamp,stoneProgress,updateStoneStage,updateStoneStages} from './st
 import {serveBatchOrders} from './batchOrders';
 import {enableSkillModel,advanceSkillDay,gatherSkillStep,personSkillCard,villageSkillCard,recordPractice} from './skillRuntime';
 import {bracedFront,mountedApproach,skirmishStep,strikeRecovery} from './combatSpacing';
-import {enableCombatDoctrine,assignFormation,combatMatchup,noteMatchup,tickFormations,formationPace} from './combatDoctrine';
+import {enableCombatDoctrine,assignFormation,combatMatchup,noteMatchup,tickFormations,formationPace,formingPoint} from './combatDoctrine';
 import {gamePrestigeView,gamePrestigeRivals,tickPrestigeEvidence} from './prestigeGame';
 import type {WaterReach} from './waterReach';
 import { tickGoatSearchOrders, searchSpecies, goatSearchTarget, captureGoatFromSearch, finishGoatSearch, goatSearchPen, visibleGoatsForPen } from './animalOrders';
@@ -112,6 +112,7 @@ import {ownsBirthClock,tickRivalBirths,developRivalThreshing} from './rivalGrowt
 import {tickRivalHerding} from './rivalHerding';
 import {herderAI} from './commons';
 import {rotateFields} from './farmDepth';
+import {tickFamineAid} from './famineAid';
 import {tickHallPlans} from './hallPlans';
 import {tickAutoTrade} from './autoTrade';
 import {tickBackToWork} from './backToWork';
@@ -261,6 +262,8 @@ import {combatDefence,beginWeaponWork,weaponWorkAI,raidLootAI,campLootAI,lootabl
 import {tickCommunities,foundingJourneyAI,lifeEvent} from "./communities";
 import {beginExpedition,expeditionAI,routineRest} from "./journeys";
 import {wearTrail,pathPace,fadeTrails} from "./trails";
+import {roomIssue} from "./settlements/outpost";
+import {canReclaimSite} from "./settlements/reclaim";
 import {traceStep,tickRouteWear} from "./routeWear";
 import {roadCrewAI,leaveRoadWork} from "./forces/roadCrews";
 import {tickWaystations} from "./waystations";
@@ -287,8 +290,12 @@ import {planFieldKit} from "./fieldKit";
 import {tickIdleRescue} from "./idleRescue";
 import {tickCouncil} from './councilControl';
 import {planAutoGrowth} from "./autoGrowth";
-import {battleAI,tickBattle,noteBlow,noteSwing,cannonSplash,bestTarget,shouldLookAgain,tooFarToChase,openPlace,answerFromPost,withdrawFighters,fighter,isRouted,battlePace,BATTLE_RULES} from './battle';
+import {battleAI,tickBattle,noteBlow,noteSwing,cannonSplash,bestTarget,shouldLookAgain,tooFarToChase,openPlace,answerFromPost,withdrawFighters,orderAssault,nearestEnemy,fighter,isRouted,battlePace,BATTLE_RULES} from './battle';
 import {wearFarmTool} from './farmTools';
+import {campFallen} from "./raiderCampAttack";
+import {campaignsAgainst} from "./rivalInvasion";
+import {armyResting,callUp} from "./soldierLife";
+import {townBlow,leaveToFire,burnOrder} from "./townWar";
 import {toolBlow,toolReach,wearToolArm} from "./toolWeapons";
 import {plannedFoodRoom,storeStep} from "./storePlanning";
 import {FOOD_ROOM,buildingFoodRoom} from "./storeRoom";
@@ -391,6 +398,8 @@ const EMPTY_BUCKET: number[] = [];
 /** STAB2 / BT8-5: minimum centre distance between two of a society's hearths chosen by findOpenSpot (a hearth is 3 m square; cooks need a free entrance). */
 const HEARTH_SPACING = 8;
 const WALKWAY_METERS = 2.2;
+/** one new route per person every eight seconds of the world's time, at most so many in one tick; and how long someone stands before being served first */
+const NAV_PER_PERSON_SECOND = .125, NAV_LIMIT = 48, NAV_PATIENCE = 1.5;
 export class Game {
   testMode = false;
   revealMap = false;
@@ -453,6 +462,8 @@ export class Game {
   onProductionDelivery:(delivery:ProductionDelivery)=>void=()=>{};
   private navRevision = 0;
   navBudget = 4;
+  /** people who stood waiting for a route in the last slice longer than NAV_PATIENCE; they are served first */
+  private navWaiting = new Map<number,number>();private navLate = 0;private navHeld = 0;
   /** Straight walks checked this tick for people under battle orders, so an army steps off together. */
   directBudget = 48;
   private paths = new Map<
@@ -1491,13 +1502,11 @@ export class Game {
     const hall = settlements.find((b) => b.type === "townhall");
     if(type==="townhall"&&hall){
       if(!this.state.settlements&&settlements.filter(b=>b.type==="townhall").length>=5)return "Five settlements need regional administration before further expansion";
-      if(settlements.some(b=>Math.hypot(b.x-x,b.z-z)<75))return "A new settlement needs room beyond the current village";
+      {const near=roomIssue(this,team,'townhall',{x,z},75);if(near)return near;}
     }
     if (type === "cornerstone") {
       if (!hall || !this.finished(hall)) return "Plant the home hall first";
-      if (settlements.some((b) => Math.hypot(b.x - x, b.z - z) < SETTLEMENT_GAP))
-        return "A frontier outpost needs room beyond existing settlements and posts";
-      return null;
+      return roomIssue(this,team,'cornerstone',{x,z},SETTLEMENT_GAP);
     }
     // A real nomadic camp is already a supplied settlement anchor. A first
     // hall there still needs valid terrain, clearance and builders below.
@@ -1629,7 +1638,8 @@ export class Game {
       if (b.hp <= 0 || b.id===ignoreId || type === "warehouse") continue;
       const factor=b.expansion?.5:.42,apron=b.expansion?1:0;
       if (Math.abs(b.x - x) < ((b.expansion?.w??b.w) + d.w) * factor+apron && Math.abs(b.z - z) < ((b.expansion?.d??b.d) + d.d) * factor+apron) {
-        return "Too close to another building";
+        if(type==='townhall'&&b.team!==_team)return canReclaimSite(this,b,_team)?'An empty town stands here. Select one of its buildings and choose Reclaim':`${this.tribe(b.team)?.name??'Another people'}'s ${BUILDINGS[b.type].name.toLowerCase()} stands here`;
+        return type==='townhall'||type==='cornerstone'?`Too close to your ${BUILDINGS[b.type].name.toLowerCase()}`:"Too close to another building";
       }
     }
     if (type === "quarry") {
@@ -1801,8 +1811,12 @@ export class Game {
     const t = this.tribe(team);
     if (!t) return 0;
     let n = 0;
+    // Auto leaves people at their work for a while after the player sent soldiers home, unless a host is on its way.
+    if(candidates&&team===0&&armyResting(this)&&!campaignsAgainst(this,0).some(c=>c.phase==='marching'||c.phase==='siege'))return 0;
     const selected = team===0&&!candidates ? this.selectedUnits() : [];
     const pool = candidates ?? (selected.length ? selected : this.state.units);
+    // Those who keep arms at home come first.
+    n+=callUp(this,(candidates?this.state.units:pool).filter(u=>u.team===team&&u.reserve).slice(0,limit===Infinity?undefined:limit));
     if(!candidates)for(const u of pool)if(u.team===team&&u.militia&&completeWeaponKit(this,u))n++;
     const workers = pool.filter(u => armEligible(this,u,team,false)&&nearStores(this,u));
     for (const u of workers) { if (n >= limit || !weaponStockTotal(this,team)) break; this.interruptMission(u); if (!armFromStock(this,u,team)) break; n++; }
@@ -2294,7 +2308,7 @@ export class Game {
   interruptMission(u:Unit,reason?:'defense-return') {
     releaseArmorCollection(this,u);
     if(u.recruitingAt!==undefined){delete u.recruitingAt;u.jobLock=false;}
-    delete u.playerTactical;delete u.withdraw;
+    delete u.playerTactical;delete u.withdraw;delete u.townGoal;delete u.assault;delete u.disbanding;delete u.drilling;delete u.onCall;
     delete u.autoDefenseHunt;
     // A newer order supersedes the walk to the armoury, including an automatic call.
     const call=this.state.armingCall;
@@ -2419,6 +2433,14 @@ export class Game {
     this.onSfx('move');return true;
   }
 
+  /** Attack: a named target, a place, or whoever is nearest in sight. Returns how many went. */
+  issueAssault(target?:Unit|Building|{x:number;z:number}){
+    const units=this.selectedUnits().filter(u=>!u.prisoner&&!u.shelterId&&!u.boat&&!isDependent(this,u)&&fighter(u)&&!isRouted(u));if(!units.length)return 0;
+    const at=target??nearestEnemy(this,units);if(!at)return 0;
+    const owner=(at as Partial<Unit|Building>).team;if(owner!==undefined&&owner!==0&&owner!==3)this.makeHostile(owner);
+    for(const u of units)releaseGuardDuty(this,u.id);
+    const n=orderAssault(this,units,at);if(n)this.onSfx("move");return n;
+  }
   /** Break off and go home together: the player's own order, by the same rule every people uses. */
   issueRetreat(){
     const units=this.selectedUnits().filter(u=>!u.prisoner&&!u.shelterId&&!u.boat&&!isDependent(this,u)&&fighter(u));
@@ -2514,8 +2536,8 @@ export class Game {
     let best: Building | null = null;
     let bd = 1e12;
     for (const b of this.state.buildings) {
-      if (!missionMayTargetBuilding(this,u,b) || b.plannedCost || earthwork(b) || (b.hp<=0 && !(b.lootTeam===u.team&&b.raidLoot&&Object.values(b.raidLoot).some(n=>(n||0)>0))) || b.team !== u.pillage || (u.team === 0 && !this.exploredAt(b.x, b.z))) continue;
-      const d = (b.x - u.x) ** 2 + (b.z - u.z) ** 2;
+      if (!missionMayTargetBuilding(this,u,b) || leaveToFire(this,u,b) || b.plannedCost || earthwork(b) || (b.hp<=0 && !(u.townGoal!=='burn'&&u.townGoal!=='prisoners'&&b.lootTeam===u.team&&b.raidLoot&&Object.values(b.raidLoot).some(n=>(n||0)>0))) || b.team !== u.pillage || (u.team === 0 && !this.exploredAt(b.x, b.z))) continue;
+      const d = u.townGoal==='burn'?(Math.hypot(b.x-u.x,b.z-u.z)+burnOrder(b))**2:(b.x - u.x) ** 2 + (b.z - u.z) ** 2;
       if (d < bd) {
         bd = d;
         best = b;
@@ -4264,7 +4286,7 @@ export class Game {
         const cap = this.popCap(tr.id);
         // A full town does not stop having children: families double up, less and less gladly, until about a quarter more live there than it was built for.
         // Crowding then does what it always did: sickness, quarrels, and people leaving for new land.
-        {const over=(pop+this.queued(tr.id)-cap)/Math.max(8,cap);if(over>=CROWDING||over>=0&&!canFeedMore(this,tr.id,2)||over>=0&&Math.random()<over/CROWDING)return false;}
+        {const over=(pop+this.queued(tr.id)-cap)/Math.max(8,cap);if(over>=CROWDING||over>=0&&!canFeedMore(this,tr.id,2,.25)||over>=0&&Math.random()<over/CROWDING)return false;}
         // POP1: 480 s ready reserve (300 s in a shared-routes world whose larder holds twice the family food floor, see birthReserveOpen).
         let needMemo=-1;const need=()=>needMemo>=0?needMemo:(needMemo=growthFoodNeed(this,tr.id));
         if (!birthReserveOpen(this,tr.id,reserveSeconds(this, tr.id),tr.food,need)) return false;
@@ -4853,6 +4875,7 @@ export class Game {
     // Walk out through a physically clear segment before asking A* to route.
     let tx = u.tx,
       tz = u.tz;
+    const ranks=formingPoint(this,u);if(ranks){if(Math.hypot(ranks.x-u.x,ranks.z-u.z)<.6)return false;tx=ranks.x;tz=ranks.z;}
     const nearTarget=nearbyStepBuildings(this,tx,tz,u.r,this.navRevision);
     const targetOverlaps=nearTarget.some(b=>Math.abs(tx-b.x)<=b.w*.4+u.r&&Math.abs(tz-b.z)<=b.d*.4+u.r&&this.solidBuilding(b));
     for (const b of targetOverlaps?this.state.buildings:[]) {
@@ -4923,12 +4946,17 @@ export class Game {
     ) {
       // People under battle orders may take a clear straight line without
       // queuing for the shared route search; anything longer still waits its turn.
-      const straightOnly=this.navBudget<=0;
+      // Whoever has waited longest goes first; before, the same early names in the list were served every time.
+      const waited=this.navWaiting.get(u.id),late=waited!==undefined&&this.state.time-waited>=NAV_PATIENCE;
+      const straightOnly=this.navBudget<=0||!late&&this.navBudget<=this.navHeld;
       if(straightOnly){
-        if(this.directBudget<=0||route?.stalled||u.boat||u.haulage||!fighter(u)||!(u.order==='attack'||u.order==='attackmove'||u.order==='move')||distance>120)return false;
+        const wait=()=>{if(waited===undefined)this.navWaiting.set(u.id,this.state.time);return false;};
+        const war=fighter(u)&&(u.order==='attack'||u.order==='attackmove'||u.order==='move');
+        if(this.directBudget<=0||route?.stalled||u.boat||u.haulage||distance>(war?120:36))return wait();
         this.directBudget--;
-        for(let i=1,n=Math.ceil(distance);i<=n;i++)if(!this.canStep(u,u.x+(tx-u.x)*i/n,u.z+(tz-u.z)*i/n))return false;
-      }else this.navBudget--;
+        for(let i=1,n=Math.ceil(distance);i<=n;i++)if(!this.canStep(u,u.x+(tx-u.x)*i/n,u.z+(tz-u.z)*i/n))return wait();
+      }else{this.navBudget--;if(late&&this.navHeld>0)this.navHeld--;}
+      if(waited!==undefined)this.navWaiting.delete(u.id);
       // A stalled route to the same destination escalates: never retry the
       // same straight line, and prefer the fine body-sized corridor search.
       const escalate=!!route?.stalled&&Math.hypot(route.tx-tx,route.tz-tz)<=2;
@@ -5692,7 +5720,7 @@ export class Game {
         if (!(d < bd)||b.id===ignoredTarget) continue;
         if (
           b.hp <= 0 || b.plannedCost || earthwork(b) || !missionMayTargetBuilding(this,u,b) ||
-          b.team === u.team || raidWarAblaze(this,b) ||
+          b.team === u.team || raidWarAblaze(this,b) || leaveToFire(this,u,b) ||
           !this.isFoe(u.team, b.team) ||
           (u.team === 0 && !this.visibleAt(b.x, b.z))
         )
@@ -5723,7 +5751,8 @@ export class Game {
     // A cannon ball does not stop at one man.
     if(attacker.kind==='unit'&&target.kind==='unit')for(const by of cannonSplash(this,attacker,target))
       this.applyCombatDamage(attacker.team,by,dmg*matchup.multiplier*BATTLE_RULES.splashShare,attacker.id,attacker.conflictIntent);
-    const torch=attacker.kind==='unit'&&target.kind==='building'&&this.state.raidWar===1?raidWarStrike(this,attacker,target):1; // RAIDWAR: a torch lights what it strikes; the blow only chips
+    const sent=attacker.kind==='unit'&&target.kind==='building'?townBlow(this,attacker,target):undefined; // what the party was sent to do decides about torches
+    const torch=sent!==undefined?sent:attacker.kind==='unit'&&target.kind==='building'&&this.state.raidWar===1?raidWarStrike(this,attacker,target):1; // RAIDWAR: a torch lights what it strikes; the blow only chips
     this.applyCombatDamage(attacker.team,target,dmg*tool*matchup.multiplier*torch,attacker.id,attacker.kind==='unit'?attacker.conflictIntent:undefined);
   }
 
@@ -5733,6 +5762,8 @@ export class Game {
     const intent=source?.conflictIntent||sourceIntent;
     if(target.kind==='building'&&(intent==='capture'||(intent==='occupy'||intent==='loot')&&!['palisade','stonewall','gate','watchtower','keep'].includes(target.type)))return;
     if(source&&target.kind==='unit'&&!missionMayTargetCivilian(this,source,target))return;
+    // Sent for prisoners: unarmed people are seized, never cut down.
+    if(source?.townGoal==='prisoners'&&target.kind==='unit'&&target.type==='worker'&&!target.militia){acceptPrisonerSurrender(this,target,attackerTeam,true);return;}
     if(target.team===0&&attackerTeam!==0)dmg*=difficulty(this).damage;
     if(this.state.wonders?.length)dmg*=wonderDefenceFactor(this.state,target.team,target.x,target.z);
     if(target.kind==='unit'&&source&&this.state.combatDoctrine?.counters)dmg*=BATTLE_RULES.fightPace;
@@ -5765,6 +5796,7 @@ export class Game {
       if(target.kind==='unit')recordPrisonerDeath(this,target);
       if(attackerTeam===0&&isRivalTeam(target.team))this.state.conquestAt=this.state.time;
       this.addBurst(target.x, target.y + 1, target.z, target.team === 0 ? "#888" : "#e07030", 12);
+      if(target.kind==='building'&&target.raiderCamp&&attackerTeam!==3)campFallen(this,target,attackerTeam);
       if (target.kind === "building" && attackerTeam !== target.team)
         this.lootBuilding(attackerTeam, target);
       this.addFloater(
@@ -5950,7 +5982,7 @@ export class Game {
         const nearby=this.acquireTarget(u,Math.max(6,u.range+3));
         if(nearby?.kind==="unit")u.target=nearby;
       }
-      const t = raidWarAblaze(this,u.target) ? null : u.target; // RAIDWAR: leave a burning building to the fire
+      const t = raidWarAblaze(this,u.target)||leaveToFire(this,u,u.target) ? null : u.target; // RAIDWAR: leave a burning building to the fire
       if (
         !t ||
         t.hp <= 0 ||
@@ -5993,7 +6025,8 @@ export class Game {
       // A friend stands in the straight way: step round to a free side of the foe.
       const side=t.kind==='unit'&&!(tactic?.mode==='focus')?openPlace(this,u,t):null;
       if(side){u.tx=side.x;u.tz=side.z;}
-      const reach = u.range + toolReach(u) + (t.kind === "building" ? 0.5 : t.r + 0.35);
+      const seize=u.townGoal==='prisoners'&&t.kind==='unit'&&t.type==='worker'&&!t.militia;
+      const reach = (seize?Math.min(u.range,1.6):u.range) + toolReach(u) + (t.kind === "building" ? 0.5 : t.r + 0.35);
       if(t.kind==='unit'&&d<=reach&&skirmishStep(this,u,t,d,dt))return;
       // Don't circle through a rider or run past bow range to reach a far-side slot.
       const keepRange=t.kind==='unit'&&this.state.combatDoctrine?.counters&&
@@ -6843,7 +6876,10 @@ export class Game {
     phases?.mark('geography');
     advanceGeographicInfluence(this);
     if (sdt > 0) {
-      this.navBudget = 4;this.directBudget = 48;
+      // Routes are needed per second of the world's time and per person, not per frame: four a tick left a village of 300 at 16x standing in its fields.
+      const walkers=this.state.units.length;this.navBudget=Math.min(NAV_LIMIT,Math.max(4,Math.round(walkers*sdt*NAV_PER_PERSON_SECOND)));this.directBudget=Math.max(48,Math.round(walkers*sdt*.5));
+      this.navLate=0;for(const [id,since] of this.navWaiting)if(since>this.state.time||this.state.time-since>60)this.navWaiting.delete(id);else if(this.state.time-since>=NAV_PATIENCE)this.navLate++;
+      this.navHeld=Math.min(this.navLate,Math.floor(this.navBudget*.75));
       try {
         beginSettlementDemographics(this);
         this.state.time += sdt;
@@ -7049,7 +7085,7 @@ export class Game {
         phases?.mark('economy');
         this.tickRoutes(sdt);
         tickTradeFocus(this);
-        tickBackToWork(this);familiesMove(this,0);tickAutoTrade(this);tickHallPlans(this);
+        tickBackToWork(this);familiesMove(this,0);tickAutoTrade(this);tickHallPlans(this);tickFamineAid(this);
         if(Math.floor(this.state.time/20)!==Math.floor((this.state.time-sdt)/20))rotateFields(this,0);
         if(Math.floor(this.state.time)!==Math.floor(this.state.time-sdt)){
           tickAutomaticCultivation(this);reviewSeasonalFields(this);tickAdvisors(this);reviewStandingGuard(this);

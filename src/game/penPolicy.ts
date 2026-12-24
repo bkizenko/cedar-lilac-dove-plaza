@@ -6,13 +6,18 @@ import {herdGestation,herdMaturity,herdRules} from './animalSpecies';
 import {insidePen,PEN_RULES} from './penGeometry';
 import {penPastureReport,surveyPenPasture} from './penPasture';
 import {availableToPlanner} from './workCommitments';
-import {isDependent} from './settlement';
+import {isDependent,reserveSeconds} from './settlement';
+import {yearSecondsOf} from './calendarPacing';
 import {activeGovernors} from './governance';
 import {onGuardDuty} from './guardDuty';
 
 export const PEN_POLICIES=['keep','harvest','surplus'] as const;
 export type PenPolicy=typeof PEN_POLICIES[number];
 export const isPenPolicy=(p:unknown):p is PenPolicy=>PEN_POLICIES.some(v=>p===v);
+/** 0 = enough to eat .. 1 = the stores are bare. Hungry people eat into the herd, and the hungrier they are the deeper, down to one breeding pair. */
+export function herdHunger(g:Game,team:number):number{return Math.max(0,Math.min(1,1-reserveSeconds(g,team)/(yearSecondsOf(g.state)*.15)));}
+/** Does this pen give up animals now? By its own order, or because a village on Auto is hungry; never one the player told to keep every animal. */
+export const cullsNow=(g:Game,b:Building)=>b.penPolicy==='surplus'||b.penPolicy!=='keep'&&!!g.state.autoWorkEnabled&&herdHunger(g,b.team)>.25;
 export const harvestEnabled=(b:Building)=>b.penPolicy==='harvest'||b.penPolicy==='surplus';
 const stock=(g:Game,b:Building)=>(g.state.livestock??[]).filter(a=>a.pen===b.id&&a.team===b.team&&a.hp>0);
 const atHome=(a:Livestock,b:Building)=>a.ledBy===undefined&&insidePen(b,a.x,a.z);
@@ -24,23 +29,24 @@ export const penPlaces=(herd:Livestock[])=>herd.reduce((n,a)=>n+herdRules(a.spec
 
 /** Leave a present adult of each sex, even if another handler has a competing
  * order for a different animal. Never spend a pregnant dam or working animal. */
-export function spareAdults(g:Game,b:Building,herd:Livestock[],except?:Unit){
- const free=herd.filter(a=>eligible(a)&&atHome(a,b)&&adult(g,a)&&!a.packHarness&&!assigned(g,a,except));
+export function spareAdults(g:Game,b:Building,herd:Livestock[],except?:Unit,hunger=0){
+ const free=herd.filter(a=>(eligible(a)||hunger>.5&&a.species==='cattle')&&atHome(a,b)&&adult(g,a)&&!a.packHarness&&!assigned(g,a,except));
  const protectedIds=new Set<number>();
- for(const species of ['goat','sheep','pig']){
+ for(const species of ['goat','sheep','pig','cattle']){
   const pair=free.filter(a=>a.species===species);
   const male=pair.find(a=>a.sex==='male'),female=pair.find(a=>a.sex==='female');
   if(!male||!female)for(const a of pair)protectedIds.add(a.id);
   else{protectedIds.add(male.id);protectedIds.add(female.id);}
  }
- return free.filter(a=>!protectedIds.has(a.id)&&!(a.pregnancy>0)&&!(a.milk>0)&&(a.lactatingUntil??0)<=g.state.time)
+ return free.filter(a=>!protectedIds.has(a.id)&&!(a.pregnancy>0)&&(hunger>.6||!(a.milk>0)&&(a.lactatingUntil??0)<=g.state.time))
   .sort((a,b)=>Number(a.sex==='female')-Number(b.sex==='female')||a.born-b.born||a.id-b.id);
 }
 export function cullPlan(g:Game,b:Building,keeper?:Unit){
  const herd=stock(g,b),places=penPlaces(herd),target=surveyPenPasture(g,b).eligibleCapacity;
- const excess=places-target;
- if(excess<0||!target)return;
- const spare=spareAdults(g,b,herd,keeper);
+ const hunger=g.state.autoWorkEnabled||b.penPolicy==='surplus'?herdHunger(g,b.team):0;
+ const excess=places-Math.floor(target*(1-hunger));
+ if(excess<0||!target&&!hunger)return;
+ const spare=spareAdults(g,b,herd,keeper,hunger);
  if(excess>0&&spare.length)return {animal:spare[0],count:Math.min(excess,spare.length),replacement:false};
  if((g.state.livestock?.length??0)>=PEN_RULES.maximumAnimalsTotal)return;
  // A full enclosure never spends a life on a forecast. The final exchange

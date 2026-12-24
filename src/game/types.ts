@@ -281,6 +281,18 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   nerve?:number;
   /** Broken and running for safety. */
   rout?:import("./battleState").Rout;
+  /** Told to attack: fights on, foe after foe, until ordered otherwise or broken. */
+  assault?:{x:number;z:number;/** strikes this people's buildings too */town?:number;/** gathers the plunder and comes home when the work is done */home?:true};
+  /** Sent out of the army; the kit goes back to the stores. */
+  disbanding?:true;
+  /** Arms kept at home by someone back at ordinary work. */
+  reserve?:import("./soldierLife").Reserve;
+  /** Took the kept arms up for an alarm; puts them away after it. */
+  onCall?:true;
+  /** Practising on open ground with others. */
+  drilling?:import("./soldierLife").Drilling;
+  /** What this fighter was sent at a town to do. */
+  townGoal?:import("./townGoal").TownGoal;
   /** Falling back in good order. */
   withdraw?:import("./battleState").Withdrawal;
   tx: number;
@@ -467,6 +479,8 @@ export type Building = {
   /** Size tier (buildingTraits.ts). Absent = small. */
   tier?: "medium" | "large";
   raiderCamp?: boolean;
+  /** How many raiders the player's people last counted here, and when. */
+  campSeen?: {count:number;at:number};
   nextRecruitAt?:number;
   campEconomy?:import('./finiteCamp').CampEconomy;
   lootClaimed?: boolean;
@@ -840,6 +854,8 @@ export type GameState = {
   /** 1 = the colours a society shows (src/game/palette) add a prestige row to civic works; set by New game (world option coloursVersion). Absent = no row. The era-true LOOK itself is never gated. */
   colours?: 1;
   /** 1 = raiders and every attacker torch what they strike, buildings burn, herds bolt (src/game/raidWar.ts); set by New game (world option raidWarVersion), implies fire. Absent = the earlier raid damage. */
+  /** Until then Auto arms nobody: the player has just sent soldiers home. */
+  armyRestUntil?: number;
   raidWar?: 1;
   ladderC?: 1;
   /** 1 = this world also has the ladder D resources (alum shale, glass sand, oak galls) and the broadcloth, glass and ink recipes (opt-in world option ladderDVersion). Absent = none. */

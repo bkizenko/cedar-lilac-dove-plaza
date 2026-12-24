@@ -1,3 +1,5 @@
+import {keepGarrison} from './rivalInvasion';
+import {withdrawFighters} from './battle';
 import type {Game} from './sim';
 import type {Unit} from './types';
 import {acceptCapitulation,measureFront,CAPITULATION_RULES,type CapitulationFront,type CapitulationOutcome} from './capitulation';
@@ -51,8 +53,11 @@ export function acceptConquest(g:Game,frontId:number,choice:ConquestChoice,peopl
  if(!OUTCOME[choice])return{accepted:false,reason:'Choose annex, puppet or pillage'};
  const name=g.tribe(f.defenderTeam)?.name??'A community',ids=new Set(f.residentIds);
  const remainingBefore=g.state.units.filter(u=>u.team===f.defenderTeam&&u.hp>0&&!ids.has(u.id)&&!(u as PrisonerUnit).prisoner).length;
+ const hallId=f.hallId,host=g.state.units.filter(u=>u.team===0&&u.hp>0&&!u.prisoner&&armedAdult(g,u)&&g.state.buildings.some(b=>b.id===hallId&&Math.hypot(u.x-b.x,u.z-b.z)<=CAPITULATION_RULES.communityRadiusMeters)).map(u=>u.id);
  const r=acceptCapitulation(g,frontId,OUTCOME[choice],0);
  if(!r.accepted||choice!=='annex')return r;
+ // Some of the host stay to hold what was won; the rest go home.
+ const kept={team:0,armyIds:host,initialArmy:host.length};keepGarrison(g,kept,hallId);withdrawFighters(g,g.state.units.filter(u=>kept.armyIds.includes(u.id)&&u.hp>0),'judged');
  const joined=g.state.units.filter(u=>ids.has(u.id)&&u.team===0&&u.hp>0&&!(u as PrisonerUnit).prisoner);
  let executed=0,spared=0;
  for(const u of joined){

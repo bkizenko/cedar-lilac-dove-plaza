@@ -2,8 +2,9 @@ import type {Game} from './sim';
 import type {BldType,Building} from './types';
 import {BUILD_TIME} from './constants';
 import {plotArea} from './plots';
-import {wellSite,watermillSite,windmillSite,aqueductRoute,cisternCatchment,nearestFreshWater} from './waterWorks';
-import {currentPowerKw} from './riverCurrents';
+import {millWorkRate} from './millPower';
+import {WATER_WORKS_RULES,wellSite,watermillSite,windmillSite,aqueductRoute,cisternCatchment,nearestFreshWater} from './waterWorks';
+import {currentAt,currentPowerKw} from './riverCurrents';
 import type {LocalWaterBody} from './localWater';
 
 /** A delivery click has to reach a *higher* fresh source, not merely the nearest water. */
@@ -29,6 +30,16 @@ export const WATER_WORKS_TYPES=['well','cistern','greatCistern','watermill','win
 export type WaterWorksType=typeof WATER_WORKS_TYPES[number];
 export function isWaterWorksType(t:string):t is WaterWorksType{return (WATER_WORKS_TYPES as readonly string[]).includes(t);}
 
+/** A mill must have its wheel in water that moves. Only new mills are asked; one already standing keeps what it has. */
+export function millStreamIssue(g:Game,x:number,z:number,team=0):string|null{
+ const site=watermillSite(g,x,z,team),R=WATER_WORKS_RULES.watermill;
+ if(!site.wheel){if(team===0&&!g.exploredAt(x,z))return 'Explore the site first';const near=nearestFreshWater(g,x,z,60);return near?.kind==='lake'||g.height(x,z)<g.waterAt(x,z)?'Still water turns no wheel. Build beside a flowing river':'No river here. Build beside flowing water';}
+ if(site.issues.length)return site.issues[0];
+ if(site.bankMetres>R.bankMetres)return `Too far from the water: move ${Math.ceil(site.bankMetres-R.bankMetres)} m closer`;
+ const flow=currentAt(g,site.wheel.x,site.wheel.z)?.speed??0;
+ if(site.wheelType!=='overshot'&&flow<R.minFlow)return 'The water stands still here. Find where the river runs';
+ return millWorkRate(g,{type:'watermill',x,z})>0?null:'The river is too slow here to turn a wheel. Look for a steeper stretch or a waterfall';
+}
 export function waterWorksPlacementIssue(g:Game,type:BldType,x:number,z:number,team=0):string|null{
  if(type==='well')return wellSite(g,x,z,team).issues[0]??null;
  if(type==='cistern'||type==='greatCistern'){
@@ -37,7 +48,7 @@ export function waterWorksPlacementIssue(g:Game,type:BldType,x:number,z:number,t
   cisternCatchment(g,x,z);
   return null;
  }
- if(type==='watermill')return watermillSite(g,x,z,team).issues[0]??null;
+ if(type==='watermill')return millStreamIssue(g,x,z,team);
  if(type==='windmill')return windmillSite(g,x,z,team).issues[0]??null;
  if(type==='aqueduct'){
   if(g.height(x,z)<g.waterAt(x,z))return 'The delivery point is under water';

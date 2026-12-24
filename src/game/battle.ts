@@ -6,8 +6,11 @@ import {formationOf,unitCombatRole} from './combatDoctrine';
 import {commanderAuraFor,commanderByUnit,commandersState} from './commanders';
 import {combatLevel} from './warfare';
 import {isDependent} from './settlement';
+import {campWorkDone,tickCampClearing} from './raiderCampAttack';
+import {drillGroundAI,tickSelfDrill} from './soldierLife';
 import {warUnderWay} from './warLead';
 import {toolArm,BARE_HANDS} from './toolWeapons';
+import {frontierClan} from './frontierRaids';
 import {isLeaving,isRouted} from './battleState';
 import {newAdvanceTactic} from './playerTactical';
 import {withdrawSocietyRaid} from './rivalActivity';
@@ -105,6 +108,7 @@ function reviewNerve(g:Game,dt:number){
   if(m){fear+=Math.min(4,m.sideHits)*R.sideHit+Math.min(4,m.rearHits)*R.rearHit+Math.min(2,m.chargeHits)*R.chargeHit;m.sideHits=m.rearHits=m.chargeHits=0;}
   const group=formationOf(g,u),aura=commanderAuraFor(g,u);
   fear/=1+R.veteranStep*combatLevel(u);if(group)fear*=1-.3*group.cohesion;if(group?.commanderId!==undefined||aura){fear*=.85;heart+=.015*dt;}if(aura)fear*=1-aura.morale;
+  if(u.frontierArrival)fear/=1+R.raiderHeart*frontierClan(u).courage; // some clans are far harder to shake than others
   if(leads(g,u))fear*=R.leader;else if(u.type==='worker')fear*=R.levy;
   if(!homes.has(u.team))homes.set(u.team,ownHomes(g,u.team));
   if(homes.get(u.team)!.some(h=>dist(h,u)<45))fear*=R.homeGround;
@@ -202,8 +206,40 @@ function withdrawAI(g:Game,u:Unit,dt:number){
  return true;
 }
 
+// -- told to attack ---------------------------------------------------------------------------------------------------
+/** The nearest enemy these fighters can see: people first, then what stands. */
+export function nearestEnemy(g:Game,units:readonly Unit[]):Unit|Building|null{
+ if(!units.length)return null;let best:Unit|Building|null=null,low=Infinity,x=0,z=0;for(const u of units){x+=u.x;z+=u.z;}x/=units.length;z/=units.length;const team=units[0].team;
+ const see=(p:Point)=>team!==0||g.visibleAt(p.x,p.z);
+ for(const o of g.state.units){if(o.hp<=0||o.team===team||o.prisoner||o.shelterId||!g.isFoe(team,o.team)||!see(o))continue;const d=Math.hypot(o.x-x,o.z-z)+(fighter(o)?0:25);if(d<low){low=d;best=o;}}
+ if(!best)for(const b of g.state.buildings){if(b.hp<=0||b.plannedCost||b.team===team||!g.isFoe(team,b.team)||!see(b))continue;const d=Math.hypot(b.x-x,b.z-z);if(d<low){low=d;best=b;}}
+ return best;
+}
+/** Send fighters at a foe, a building or a place, to fight on until told otherwise or broken. */
+export function orderAssault(g:Game,units:readonly Unit[],target:Unit|Building|Point){
+ const list=units.filter(u=>fighter(u)&&!isRouted(u)&&!isDependent(g,u)),thing='kind' in target?target as Unit|Building:null,slots=list.length?g.slotOffsets([...list],target.x,target.z):[];
+ list.forEach((u,i)=>{
+  g.interruptMission(u);delete u.standingGuard;
+  u.assault={x:target.x,z:target.z,...(thing?.kind==='building'?{town:thing.team}:{})};
+  u.pillage=-1;u.node=null;u.stationOnArrival=u.team===0?true:undefined;u.attackDestination={x:target.x+slots[i].ox,z:target.z+slots[i].oz};
+  u.target=thing;u.order=thing?'attack':'attackmove';u.tx=u.attackDestination.x;u.tz=u.attackDestination.z;u.workReason='Attacking';g.invalidateRoute(u);
+ });
+ return list.length;
+}
+function assaultAI(g:Game,u:Unit){
+ const a=u.assault!;if(u.order==='move'){delete u.assault;return;}
+ if(u.order==='attack'&&u.target&&u.target.hp>0)return;
+ const m=moment(u);if(g.state.time<m.retargetAt)return;m.retargetAt=g.state.time+.4;
+ const keep=u.order;u.order='attack';const foe=g.acquireTarget(u,45);u.order=keep;
+ const next=foe?.kind==='unit'?foe:a.town!==undefined?g.state.buildings.filter(b=>b.team===a.town&&b.hp>0&&!b.plannedCost&&dist(b,u)<70&&g.isFoe(u.team,b.team)&&(u.team!==0||g.exploredAt(b.x,b.z))).sort((p,q)=>dist(p,u)-dist(q,u))[0]??null:foe;
+ if(next){a.x=next.x;a.z=next.z;u.target=next;u.tx=next.x;u.tz=next.z;u.attackDestination={x:next.x,z:next.z};u.order='attack';g.invalidateRoute(u);return;}
+ if(dist(u,a)>14){if(u.order!=='attackmove'){u.order='attackmove';u.tx=a.x;u.tz=a.z;u.attackDestination={x:a.x,z:a.z};}return;}
+ if(a.home){campWorkDone(g,u);return;}
+ delete u.assault;u.target=null;u.attackDestination=null;u.order=u.team===0?'hold':'idle';u.workReason='No enemy left in sight';
+}
+
 // -- bands that lead themselves ---------------------------------------------------------------------------------------
-type Band={formed?:boolean;team:number;members:Unit[];x:number;z:number;odds:number;waitUntil:number;gather:boolean;judgedAt:number};
+type Band={formed?:boolean;metAt?:number;team:number;members:Unit[];x:number;z:number;odds:number;waitUntil:number;gather:boolean;judgedAt:number};
 const bands=new WeakMap<Game,Map<string,Band>>(),bandOf=new WeakMap<Unit,Band>();
 const bandKey=(u:Unit)=>u.societyMissionId?`m${u.team}:${u.societyMissionId}`:u.seaRaid?`s${u.team}:${Math.round(u.seaRaid.goalX)}:${Math.round(u.seaRaid.goalZ)}`:u.pillage>=0||u.massRaidTarget!==undefined?`p${u.team}:${u.pillage}:${u.massRaidTarget??''}`:'';
 /** Odds as a leader on the spot would weigh them: bodies in sight, what they carry, how they stand to each other. Above 1 favours us. */
@@ -225,7 +261,7 @@ function judgeBands(g:Game){
   // The head of the band: the fighter with most friends about them.
   let head=members[0],most=-1;for(const u of members.slice(0,24)){let n=0;for(const v of members)if(dist(u,v)<R.bandMeters/2)n++;if(n>most){most=n;head=u;}}
   const here=members.filter(u=>dist(u,head)<R.bandMeters);let x=0,z=0;for(const u of here){x+=u.x;z+=u.z;}x/=here.length;z/=here.length;
-  const seen=oddsInSight(g,here,x,z),prior=old.get(k),band:Band={team:members[0].team,members,x,z,odds:seen.odds,waitUntil:prior?.waitUntil??0,gather:false,judgedAt:g.state.time,formed:prior?.formed};next.set(k,band);
+  const seen=oddsInSight(g,here,x,z),prior=old.get(k),band:Band={team:members[0].team,members,x,z,odds:seen.odds,waitUntil:prior?.waitUntil??0,gather:false,judgedAt:g.state.time,formed:prior?.formed,metAt:prior?.metAt};next.set(k,band);
   for(const u of members)bandOf.set(u,band);
   if(!seen.foes&&seen.nearest===Infinity){
    // Within a few minutes' walk of the mark a host closes up once, so that it arrives as one body.
@@ -241,6 +277,8 @@ function judgeBands(g:Game){
    if(!band.waitUntil)band.waitUntil=g.state.time+R.waitSeconds;if(g.state.time<band.waitUntil){band.gather=true;continue;}
   }
   if(seen.odds>=turn)continue;
+  // People who crossed the sea to raid do not turn at the sight of the village: they try it first.
+  if(members[0].seaRaid){if(inContact)band.metAt??=g.state.time;if(band.metAt===undefined||g.state.time-band.metAt<R.raidTrySeconds)continue;}
   if(ownHomes(g,band.team).some(h=>Math.hypot(h.x-x,h.z-z)<R.homeDutyMeters))continue;
   fallBack(g,band);
  }
@@ -264,6 +302,8 @@ export function battleAI(g:Game,u:Unit,dt:number):boolean{
  if(u.prisoner||u.hp<=0||u.boat){if(u.rout)delete u.rout;if(u.withdraw)delete u.withdraw;return false;}
  if(u.rout){routAI(g,u,dt);return true;}
  if(u.withdraw)return withdrawAI(g,u,dt);
+ if(u.drilling&&drillGroundAI(g,u,dt))return true;
+ if(u.assault)assaultAI(g,u);
  const band=bandOf.get(u);
  if(band?.gather&&band.waitUntil>g.state.time&&g.state.time-band.judgedAt<3&&(u.order==='attack'||u.order==='attackmove')&&(!m||g.state.time-m.hurtAt>3)){
   if(dist(u,band)>5){const tx=u.tx,tz=u.tz;u.tx=band.x;u.tz=band.z;g.steer(u,dt);u.tx=tx;u.tz=tz;}
@@ -275,7 +315,7 @@ const judged=new WeakMap<Game,number>();
 /** Once per tick; costs nothing while nobody fights. */
 export function tickBattle(g:Game,dt:number){
  if(!(dt>0))return;
- const t=g.state.time;
+ const t=g.state.time;tickSelfDrill(g);tickCampClearing(g);
  if(t-(judged.get(g)??-1e9)>=R.judgeSeconds||t<(judged.get(g)??0)){judged.set(g,t);judgeBands(g);}
  const acc=(clocks.get(g)??0)+dt;if(acc<R.reviewSeconds){clocks.set(g,acc);return;}clocks.set(g,0);
  const first=!hot.has(g),warm=t-(hot.get(g)??-1e9)<R.hotSeconds;
