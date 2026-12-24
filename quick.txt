@@ -1,0 +1,4 @@
+scripts/era-classical.test.mjs
+scripts/era-medieval.test.mjs
+scripts/settlements-tax-muster.test.mjs
+scripts/settlements-view.test.mjs
