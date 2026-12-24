@@ -1,0 +1,110 @@
+typecheck	ok
+stone-camp.test.mjs	ok	# pass 6
+first-hour-goals.test.mjs	ok	# pass 6
+full-autonomy.test.mjs	ok	# pass 2
+save-roundtrip-legacy.test.mjs	ok	# pass 8
+old-save-note.test.mjs	ok	# pass 1
+save5-wild-plant-ledger.test.mjs	ok	# pass 7
+foragers.test.mjs	FAILED
+foragers.test.mjs	not ok 8 - two peoples at one ground trade, get to know each other and match their young; a grudge drives one of them off
+foragers.test.mjs	  ---
+foragers.test.mjs	  duration_ms: 670.663381
+foragers.test.mjs	  type: 'test'
+foragers.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/foragers.test.mjs:98:1'
+foragers.test.mjs	  failureType: 'testCodeFailure'
+foragers.test.mjs	  error: |-
+foragers.test.mjs	    Expected values to be strictly equal:
+foragers.test.mjs	    
+foragers.test.mjs	    16 !== 20
+foragers.test.mjs	    
+foragers.test.mjs	  code: 'ERR_ASSERTION'
+foragers.test.mjs	  name: 'AssertionError'
+foragers.test.mjs	  expected: 20
+foragers.test.mjs	  actual: 16
+hud-layout-lay1.test.mjs	FAILED
+hud-layout-lay1.test.mjs	not ok 6 - handle dock starts below the Road stops card
+hud-layout-lay1.test.mjs	  ---
+hud-layout-lay1.test.mjs	  duration_ms: 0.85583
+hud-layout-lay1.test.mjs	  type: 'test'
+hud-layout-lay1.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/hud-layout-lay1.test.mjs:32:1'
+hud-layout-lay1.test.mjs	  failureType: 'testCodeFailure'
+hud-layout-lay1.test.mjs	  error: |-
+hud-layout-lay1.test.mjs	    The input did not match the regular expression /--hw-roads-bottom/. Input:
+hud-layout-lay1.test.mjs	    
+hud-layout-lay1.test.mjs	    "import {Tent,Home,Hotel,Hammer,Flame} from 'lucide-react';\n" +
+hud-layout-lay1.test.mjs	      "import type {Engine} from '../../game/engine';\n" +
+hud-layout-lay1.test.mjs	      "import {stationViews,stationsOf,type StationView} from '../../game/waystations';\n" +
+hud-layout-lay1.test.mjs	      "import './roads.css';\n" +
+hud-layout-lay1.test.mjs	      '\n' +
+hud-layout-lay1.test.mjs	      '/** Road stops disclosure in Journeys → Expeditions: one short row per known stop. No paragraphs: what it is, what is in the store, who used it. */\n' +
+landscape-art.test.mjs	ok	# pass 5
+cultivation-food.test.mjs	FAILED
+cultivation-food.test.mjs	not ok 1 - food lots conserve real meals and older aggregate saves remain edible
+cultivation-food.test.mjs	  ---
+cultivation-food.test.mjs	  duration_ms: 1218.298324
+cultivation-food.test.mjs	  type: 'test'
+cultivation-food.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/cultivation-food.test.mjs:12:1'
+cultivation-food.test.mjs	  failureType: 'testCodeFailure'
+cultivation-food.test.mjs	  error: |-
+cultivation-food.test.mjs	    Expected values to be strictly deep-equal:
+cultivation-food.test.mjs	    + actual - expected
+cultivation-food.test.mjs	    
+cultivation-food.test.mjs	      {
+cultivation-food.test.mjs	    +   beer: 0,
+cultivation-food.test.mjs	        berries: 0,
+cultivation-food.test.mjs	        bread: 0,
+cultivation-food.test.mjs	    +   cookedFish: 0,
+cultivation-food.test.mjs	--
+cultivation-food.test.mjs	not ok 3 - cultivation is not granted by seeing a plant or collecting samples away from home
+cultivation-food.test.mjs	  ---
+cultivation-food.test.mjs	  duration_ms: 521.846205
+cultivation-food.test.mjs	  type: 'test'
+cultivation-food.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/cultivation-food.test.mjs:29:1'
+cultivation-food.test.mjs	  failureType: 'testCodeFailure'
+cultivation-food.test.mjs	  error: |-
+cultivation-food.test.mjs	    automatic assignment does not take extra workers for an active trial
+cultivation-food.test.mjs	    
+cultivation-food.test.mjs	    true !== false
+cultivation-food.test.mjs	    
+cultivation-food.test.mjs	  code: 'ERR_ASSERTION'
+cultivation-food.test.mjs	  name: 'AssertionError'
+cultivation-food.test.mjs	  expected: false
+cultivation-food.test.mjs	  actual: true
+simulation-checkpoint-save.test.mjs	ok	# pass 13
+bronze-readiness.test.mjs	FAILED
+bronze-readiness.test.mjs	not ok 1 - Neolithic villages reach the Bronze Age by working metal, and need no orchard, vineyard, palisade or lookout
+bronze-readiness.test.mjs	  ---
+bronze-readiness.test.mjs	  duration_ms: 1981.836032
+bronze-readiness.test.mjs	  type: 'test'
+bronze-readiness.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/bronze-readiness.test.mjs:30:1'
+bronze-readiness.test.mjs	  failureType: 'testCodeFailure'
+bronze-readiness.test.mjs	  error: 'The "string" argument must be of type string. Received type object (null)'
+bronze-readiness.test.mjs	  code: 'ERR_ASSERTION'
+bronze-readiness.test.mjs	  name: 'AssertionError'
+bronze-readiness.test.mjs	  expected:
+bronze-readiness.test.mjs	  actual: ~
+bronze-readiness.test.mjs	  operator: 'match'
+bronze-readiness.test.mjs	  stack: |-
+bronze-readiness.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/bronze-readiness.test.mjs:41:9)
+bronze-readiness.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+cultivation-provenance.test.mjs	ok	# pass 3
+plan-ahead.test.mjs	ok	# pass 5
+village-care.test.mjs	ok	# pass 3
+mind-town.test.mjs	FAILED
+mind-town.test.mjs	not ok 2 - player Auto: the wall ring closes to 1, sections join edge to edge, gates come first, and the hall still reaches the outside
+mind-town.test.mjs	  ---
+mind-town.test.mjs	  duration_ms: 59491.129003
+mind-town.test.mjs	  type: 'test'
+mind-town.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/mind-town.test.mjs:37:1'
+mind-town.test.mjs	  failureType: 'testCodeFailure'
+mind-town.test.mjs	  error: 'a section off the ring at -24,-8'
+mind-town.test.mjs	  code: 'ERR_ASSERTION'
+mind-town.test.mjs	  name: 'AssertionError'
+mind-town.test.mjs	  expected: true
+mind-town.test.mjs	  actual: false
+mind-town.test.mjs	  operator: '=='
+mind-town.test.mjs	  stack: |-
+mind-town.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/mind-town.test.mjs:48:35)
+mind-town.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+town-walls.test.mjs	ok	# pass 11
+save-roundtrip-fuzz.test.mjs	ok	# pass 14
