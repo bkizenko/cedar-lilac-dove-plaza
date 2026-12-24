@@ -1,0 +1,338 @@
+TAP version 13
+# (node:25339) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: AGE6 UI: stores rows list only flint goods the village holds (default worlds hold none, so show nothing)
+ok 1 - AGE6 UI: stores rows list only flint goods the village holds (default worlds hold none, so show nothing)
+  ---
+  duration_ms: 1.198458
+  type: 'test'
+  ...
+# Subtest: AGE6 UI: tooltip is a plain Britannica-style fact
+ok 2 - AGE6 UI: tooltip is a plain Britannica-style fact
+  ---
+  duration_ms: 0.159834
+  type: 'test'
+  ...
+# Subtest: AGE6 UI: flint has a label in the trade lists, an icon id and a goods visual, and an item name
+ok 3 - AGE6 UI: flint has a label in the trade lists, an icon id and a goods visual, and an item name
+  ---
+  duration_ms: 0.093417
+  type: 'test'
+  ...
+# Subtest: AGE6 UI: flint tools appear in the work-tool stock and wear rows between stone and copper
+ok 4 - AGE6 UI: flint tools appear in the work-tool stock and wear rows between stone and copper
+  ---
+  duration_ms: 0.554667
+  type: 'test'
+  ...
+# Subtest: AGE6 UI: the HUD stores pane and trade sheet wire the flint pieces in
+ok 5 - AGE6 UI: the HUD stores pane and trade sheet wire the flint pieces in
+  ---
+  duration_ms: 3.241917
+  type: 'test'
+  ...
+# (node:25341) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: the chronicle links observed sites, player deeds and live decisions without mutating a save
+ok 6 - the chronicle links observed sites, player deeds and live decisions without mutating a save
+  ---
+  duration_ms: 2.09225
+  type: 'test'
+  ...
+# Subtest: routine discoveries, including inaccessible sites, and ordinary deeds stay available only in the journal
+ok 7 - routine discoveries, including inaccessible sites, and ordinary deeds stay available only in the journal
+  ---
+  duration_ms: 0.4335
+  type: 'test'
+  ...
+# Subtest: an urgent deadline preempts a milestone and simultaneous reports do not become a backlog
+ok 8 - an urgent deadline preempts a milestone and simultaneous reports do not become a backlog
+  ---
+  duration_ms: 0.279625
+  type: 'test'
+  ...
+# Subtest: milestones use visible wall time, never sim speed, and missed ones do not replay
+ok 9 - milestones use visible wall time, never sim speed, and missed ones do not replay
+  ---
+  duration_ms: 0.176792
+  type: 'test'
+  ...
+# Subtest: closed panels consume background milestones, but live decisions wait for a visible slot
+ok 10 - closed panels consume background milestones, but live decisions wait for a visible slot
+  ---
+  duration_ms: 0.223792
+  type: 'test'
+  ...
+# Subtest: loading, reloading, rewinding and expired reports do not reannounce history
+ok 11 - loading, reloading, rewinding and expired reports do not reannounce history
+  ---
+  duration_ms: 0.105042
+  type: 'test'
+  ...
+# Subtest: the trade route offer displays recurring costs, speed bonus and both choices away from the priority stack
+ok 12 - the trade route offer displays recurring costs, speed bonus and both choices away from the priority stack
+  ---
+  duration_ms: 372.247875
+  type: 'test'
+  ...
+# Subtest: publishing preserves old hashed assets for an open village and never overwrites new ones
+ok 13 - publishing preserves old hashed assets for an open village and never overwrites new ones
+  ---
+  duration_ms: 555.055458
+  type: 'test'
+  ...
+# (node:25358) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: dry-run blocker equals the accept path verdict and moves nothing
+ok 14 - dry-run blocker equals the accept path verdict and moves nothing
+  ---
+  duration_ms: 2926.967333
+  type: 'test'
+  ...
+# Subtest: player-facing dialog: blocker for an offer to the player matches answerTradeOffer acceptance
+ok 15 - player-facing dialog: blocker for an offer to the player matches answerTradeOffer acceptance
+  ---
+  duration_ms: 554.617334
+  type: 'test'
+  ...
+# Subtest: observed partner stock is last-observed knowledge from carriers at the hall, never live state; persists and validates
+ok 16 - observed partner stock is last-observed knowledge from carriers at the hall, never live state; persists and validates
+  ---
+  duration_ms: 1609.139958
+  type: 'test'
+  ...
+# (node:25377) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: reserved trade food shows its identified lots by name, not a generic amount
+ok 17 - reserved trade food shows its identified lots by name, not a generic amount
+  ---
+  duration_ms: 0.888167
+  type: 'test'
+  ...
+# (node:25379) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: open offers show real time left, urgent under two minutes
+ok 18 - open offers show real time left, urgent under two minutes
+  ---
+  duration_ms: 0.678334
+  type: 'test'
+  ...
+# Subtest: lapsed and caravan states explain themselves; unknown states say nothing
+ok 19 - lapsed and caravan states explain themselves; unknown states say nothing
+  ---
+  duration_ms: 0.186875
+  type: 'test'
+  ...
+# [hearthwild save] rejected: validCoastalTradeState
+# [hearthwild save] rejected: validCoastalTradeState
+# [hearthwild save] rejected: validCoastalTradeState
+# [hearthwild save] rejected: validCoastalTradeState
+# [hearthwild save] rejected: validCoastalTradeState
+# (node:25380) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: the player offers a chosen amount of what it holds to a located village; partner answers from its own need; goods move physically and are conserved
+ok 20 - the player offers a chosen amount of what it holds to a located village; partner answers from its own need; goods move physically and are conserved
+  ---
+  duration_ms: 1602.944875
+  type: 'test'
+  ...
+# Subtest: player proposals are refused for goods not held, unknown villages, or a partner that does not need the offer
+ok 21 - player proposals are refused for goods not held, unknown villages, or a partner that does not need the offer
+  ---
+  duration_ms: 732.362916
+  type: 'test'
+  ...
+# Subtest: real weapon burden changing an accepted carrier capacity refunds every reserved good instead of dropping the unallocated remainder
+ok 22 - real weapon burden changing an accepted carrier capacity refunds every reserved good instead of dropping the unallocated remainder
+  ---
+  duration_ms: 1076.821042
+  type: 'test'
+  ...
+# Subtest: owned typed proposal and pure read model expose known terms without paying remotely or disclosing partner stores
+ok 23 - owned typed proposal and pure read model expose known terms without paying remotely or disclosing partner stores
+  ---
+  duration_ms: 1350.392916
+  type: 'test'
+  ...
+# Subtest: arrived incoming offers can be answered only by the recipient and reveal neither unseen proposals nor private caravan failure
+ok 24 - arrived incoming offers can be answered only by the recipient and reveal neither unseen proposals nor private caravan failure
+  ---
+  duration_ms: 1129.2345
+  type: 'test'
+  ...
+# Subtest: expired incoming offers and corrupted quote metadata never create goods or a fake accepted caravan
+ok 25 - expired incoming offers and corrupted quote metadata never create goods or a fake accepted caravan
+  ---
+  duration_ms: 1123.720291
+  type: 'test'
+  ...
+# Subtest: two destinations can negotiate without double promising the same stone
+ok 26 - two destinations can negotiate without double promising the same stone
+  ---
+  duration_ms: 1114.558417
+  type: 'test'
+  ...
+# (node:25394) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: two tile grids, affordable lots, no typing or extra orders
+ok 27 - two tile grids, affordable lots, no typing or extra orders
+  ---
+  duration_ms: 15.642667
+  type: 'test'
+  ...
+# Subtest: one payable invitation, no dead history, and a shortage replaces Accept with a counter
+ok 28 - one payable invitation, no dead history, and a shortage replaces Accept with a counter
+  ---
+  duration_ms: 3.185375
+  type: 'test'
+  ...
+# Subtest: only current observations and reports reach the tiles, never private stocks
+ok 29 - only current observations and reports reach the tiles, never private stocks
+  ---
+  duration_ms: 9466.241667
+  type: 'test'
+  ...
+# Subtest: failed or stale counter leaves the original open, successful counter replaces it once without spending
+ok 30 - failed or stale counter leaves the original open, successful counter replaces it once without spending
+  ---
+  duration_ms: 10578.248917
+  type: 'test'
+  ...
+# Subtest: an impossible trip is hidden and cannot be accepted from a stale card
+ok 31 - an impossible trip is hidden and cannot be accepted from a stale card
+  ---
+  duration_ms: 9214.800875
+  type: 'test'
+  ...
+# Subtest: war blocks an incoming trade even when we are also short of payment
+ok 32 - war blocks an incoming trade even when we are also short of payment
+  ---
+  duration_ms: 8124.437375
+  type: 'test'
+  ...
+# (node:25458) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: coins are a selectable trade good that is a bulk item
+ok 33 - coins are a selectable trade good that is a bulk item
+  ---
+  duration_ms: 0.714792
+  type: 'test'
+  ...
+# Subtest: striking and melting conserve copper value
+ok 34 - striking and melting conserve copper value
+  ---
+  duration_ms: 933.065375
+  type: 'test'
+  ...
+# Subtest: refused without copper, workplace or age; stores never go negative
+ok 35 - refused without copper, workplace or age; stores never go negative
+  ---
+  duration_ms: 1783.2345
+  type: 'test'
+  ...
+# Subtest: dispatch schema accepts coin commands and the model lists coins; saves round-trip
+ok 36 - dispatch schema accepts coin commands and the model lists coins; saves round-trip
+  ---
+  duration_ms: 1120.594583
+  type: 'test'
+  ...
+# (node:25460) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: schema accepts only whole-id parties and finite destinations
+ok 37 - schema accepts only whole-id parties and finite destinations
+  ---
+  duration_ms: 2.44575
+  type: 'test'
+  ...
+# Subtest: refuses empty, oversize, foreign and off-map orders without changing the world
+ok 38 - refuses empty, oversize, foreign and off-map orders without changing the world
+  ---
+  duration_ms: 923.93025
+  type: 'test'
+  ...
+# Subtest: destination stays on the map and bearings point the right way
+ok 39 - destination stays on the map and bearings point the right way
+  ---
+  duration_ms: 843.159083
+  type: 'test'
+  ...
+# Subtest: a valid party leaves with provisions drawn from stores; food is conserved
+ok 40 - a valid party leaves with provisions drawn from stores; food is conserved
+  ---
+  duration_ms: 540.461709
+  type: 'test'
+  ...
+# (node:25462) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: sale moves the person and the payment exactly once
+ok 41 - sale moves the person and the payment exactly once
+  ---
+  duration_ms: 1849.57775
+  type: 'test'
+  ...
+# Subtest: refused when not in custody, too far, buyer cannot pay, child or own society
+ok 42 - refused when not in custody, too far, buyer cannot pay, child or own society
+  ---
+  duration_ms: 3169.818209
+  type: 'test'
+  ...
+# Subtest: dispatch schema and command
+ok 43 - dispatch schema and command
+  ---
+  duration_ms: 523.814958
+  type: 'test'
+  ...
+# (node:25474) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: oil and wine are tradeable item goods
+ok 44 - oil and wine are tradeable item goods
+  ---
+  duration_ms: 0.633334
+  type: 'test'
+  ...
+# Subtest: suitability follows measured climate: some conditions allow it, some do not
+ok 45 - suitability follows measured climate: some conditions allow it, some do not
+  ---
+  duration_ms: 901.681708
+  type: 'test'
+  ...
+# Subtest: pressing spends food and a vessel and makes jars; consuming returns food energy; conserved accounting
+ok 46 - pressing spends food and a vessel and makes jars; consuming returns food energy; conserved accounting
+  ---
+  duration_ms: 1270.063
+  type: 'test'
+  ...
+# Subtest: refusals: no vessel or timber, too young, wrong region, no storehouse
+ok 47 - refusals: no vessel or timber, too young, wrong region, no storehouse
+  ---
+  duration_ms: 2199.750459
+  type: 'test'
+  ...
+# Subtest: dispatch schema and commands
+ok 48 - dispatch schema and commands
+  ---
+  duration_ms: 505.66525
+  type: 'test'
+  ...
+# Subtest: rival pressing uses its own stores and never touches the player
+ok 49 - rival pressing uses its own stores and never touches the player
+  ---
+  duration_ms: 496.505
+  type: 'test'
+  ...
+# Subtest: an owned serviceable basket raises a carrier's bulk trade load by half; worn-out or irrelevant ones do not
+ok 50 - an owned serviceable basket raises a carrier's bulk trade load by half; worn-out or irrelevant ones do not
+  ---
+  duration_ms: 494.190417
+  type: 'test'
+  ...
+1..50
+# tests 50
+# suites 0
+# pass 50
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 91026.339
+exit 0

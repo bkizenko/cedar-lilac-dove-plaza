@@ -12,6 +12,14 @@ export const foodLotLine=(lots:Partial<Record<string,number>>)=>Object.entries(l
 import {tradeCargoCapacity} from '../game/tradeCargo';
 const names:Record<ResKind,string>={food:'Food',wood:'Timber',stone:'Stone',copper:'Copper',iron:'Iron'};
 export function TradeProposal({engine,team,expanded=false}:{engine:Engine;team:number;expanded?:boolean}){
+ if(expanded)return <NeedsTradeControls engine={engine} team={team}/>;
+ return <details className="trade-proposal"><summary>Trade with this village</summary>
+  <NeedsTradeControls engine={engine} team={team}/>
+ </details>;
+}
+
+/** Manual caravans remain in the settlement ledger, outside the offer sheet. */
+export function CaravanOrders({engine,team}:{engine:Engine;team:number}){
  const [give,setGive]=useState<ResKind>('food'),[get,setGet]=useState<ResKind>('wood'),[amount,setAmount]=useState(20),[requested,setRequested]=useState(8);
  const [receipt,setReceipt]=useState('');
  const g=engine.game,quote=reportedQuote(g,team,give,get,amount),carrier=tradeCarrier(g);
@@ -44,6 +52,5 @@ export function TradeProposal({engine,team,expanded=false}:{engine:Engine;team:n
  {!!travelers.length&&<details><summary>On the road · {travelers.length}</summary>{travelers.map(u=><div key={u.id}><p>{u.name||'Trader'} · {u.tradeLoading?'Loading offer':u.visit?.phase==='return'||u.order==='return'?'Returning':u.visit?.phase==='waiting'?'Negotiating':'Travelling'} · {g.state.units.filter(p=>p.hp>0&&p.escortId===u.id).length} guards{u.tradeReservation?` · ${u.tradeReservation.amount} ${names[u.tradeReservation.kind]} reserved`:''}</p>{u.tradeReservation?.foodLots&&foodLotLine(u.tradeReservation.foodLots)&&<p className="text-base" data-reserved-lots>Reserved food · {foodLotLine(u.tradeReservation.foodLots)}</p>}<ResidentInventory residents={[u]}/><button onClick={()=>run(()=>sendTradeEscort(g,u.id))}>Add armed escort</button></div>)}</details>}
  {!carrier&&<p>Need an available adult with empty hands.</p>}
  </>;
- const body=<><NeedsTradeControls engine={engine} team={team}/><details><summary>Individual trader & sea routes</summary>{content}</details></>;
- return expanded?<section className="trade-proposal">{body}</section>:<details className="trade-proposal"><summary>Trade & caravans</summary>{body}</details>;
+ return <details><summary>Individual trader & sea routes</summary>{content}</details>;
 }

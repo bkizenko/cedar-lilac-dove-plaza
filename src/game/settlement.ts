@@ -131,9 +131,9 @@ export function reserveSeconds(g: Game, team = 0) {
   return readyNourishment(g.tribe(team), team) / Math.max(0.055, foodDemand(g, team));
 }
 /** Could the stores keep this people, and so many more, through a third of a year? Growing children count for the adults they will be. */
-export function canFeedMore(g:Game,team:number,more:number):boolean{
+export function canFeedMore(g:Game,team:number,more:number,share=.4):boolean{
   let mouths=0,young=0;for(const u of g.state.units)if(u.team===team&&u.hp>0&&!u.prisoner){mouths++;if(isDependent(g,u))young++;}
-  return reserveSeconds(g,team)*mouths/Math.max(1,mouths+more+young*.5)>=Math.max(600,yearSecondsOf(g.state)/3);
+  return reserveSeconds(g,team)*mouths/Math.max(1,mouths+more+young*.5)>=yearSecondsOf(g.state)*share;
 }
 /** Shared by real ripening and read-only production forecasts. */
 export function farmHarvestEstimate(g:Game,b:Building,planted=1,tended=1,water=b.crop?.water??1){
@@ -169,7 +169,7 @@ export function crop(g: Game, b: Building) {
           1,
           (b.fertility ?? 1) +
             (b.crop.planted > 0
-              ? -(b.crop.kind==="pulses"?.03:b.team === 0 && ageHas(g.state,3,'econ') ? 0.07 : 0.12) * b.crop.planted
+              ? -(b.crop.kind==="pulses"?.03:b.team === 0 && ageHas(g.state,3,'econ') ? 0.05 : 0.07) * b.crop.planted
               : b.team === 0 && ageHas(g.state,3,'econ')
                 ? 0.3
                 : 0.24),
@@ -219,6 +219,8 @@ export function farmAvailable(g: Game, b: Building) {
         ? c.remaining > 0
         : false;
 }
+/** Seconds of one person's work to sow and to tend a plot. At 180 and 220 a village of 300 could sow a sixth of its fields in a spring and every people of the 32 test worlds slid into hunger as it grew. */
+export const FIELD_LABOUR={sow:115,tend:140} as const;
 export function farmWork(g: Game, u: Unit, b: Building, dt: number) {
   const c = crop(g, b),
     p = calendar(g).phase;
@@ -232,14 +234,14 @@ export function farmWork(g: Game, u: Unit, b: Building, dt: number) {
   u.workReason =
     sowing ? "Sowing the crop" : p === 1 ? "Tending the crop" : "Harvesting before winter";
   const open = GATHER_WORK_RATE * (b.team === 0 && ageHas(g.state,3,'econ') ? 1.4 : 1)*farmToolRate(u,p);
-  const toolSeconds=sowing?Math.min(dt,(1-c.planted)*180*plotArea(b)/open):p===1?Math.min(dt,(1-c.tended)*220*plotArea(b)/open):dt;
+  const toolSeconds=sowing?Math.min(dt,(1-c.planted)*FIELD_LABOUR.sow*plotArea(b)/open):p===1?Math.min(dt,(1-c.tended)*FIELD_LABOUR.tend*plotArea(b)/open):dt;
   recordDraftTractionWork(u,p,toolSeconds);
   const usesTool=u.farmTool!=='woodenArd'||sowing&&draftTractionReady(u)&&farmToolRate(u,p)>1;
   if(usesTool&&wearFarmTool(u,toolSeconds)&&u.team===0)g.banner('A farming tool broke — hand work continues; repair it at a toolmaking workplace',4);
   if (sowing && c.sownAt === undefined) c.sownAt = g.state.time;
   notifyFarmWork(g,u,b,p,dt,sowing); // FARM1 seam: no-op unless state.farmDepth exists
-  if (sowing) c.planted = Math.min(1, c.planted + (dt / (180*plotArea(b))) * open);
-  else if (p === 1) c.tended = Math.min(1, c.tended + (dt / (220*plotArea(b))) * open);
+  if (sowing) c.planted = Math.min(1, c.planted + (dt / (FIELD_LABOUR.sow*plotArea(b))) * open);
+  else if (p === 1) c.tended = Math.min(1, c.tended + (dt / (FIELD_LABOUR.tend*plotArea(b))) * open);
   else {
     u.gatherT += dt;
     const pace = 0.8 / open;
@@ -273,7 +275,7 @@ function taskProfession(task:Task):SkillId{
  if('species' in n)return 'hunting';
  return 'kind' in n&&n.kind==='fish'?'fishing':'foraging';
 }
-type TreeSnap = { nodes: readonly Node[]; incl: Uint8Array; prio: Float64Array; slots: Int32Array; mark: Uint8Array; tasks: (Task | undefined)[]; at: number };
+type TreeSnap = { nodes: readonly Node[]; incl: Uint8Array; prio: Float64Array; slots: Int32Array; mark: Uint32Array; tasks: (Task | undefined)[]; at: number };
 const NAVIGATION_NEIGHBORS = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
 /** Assignments themselves reserve slots, so reservations survive save/load. */
 /** Finished sites where a player village turns fresh fish into food it can eat (pantry: raw fish is emergency-only). */
@@ -478,7 +480,9 @@ export class WorkBoard {
     const incl = snap.incl, nodes = snap.nodes, out: number[] = [];
     if (u.team === 0 && !foodGuardFresh(g)) { for (let i = 0; i < incl.length; i++) if (incl[i]) out.push(i); return out; }
     const mark = snap.mark;
-    const visit = (i: number) => { if (incl[i] && !mark[i]) { mark[i] = 1; out.push(i); } };
+    // Overlapping work areas can report the same tree many times. A bit per
+    // index keeps one candidate and lets us restore task order without sorting.
+    const visit = (i: number) => { if (incl[i]) mark[i >>> 5] |= 1 << (i & 31); };
     const box = (x: number, z: number, r: number) => scanIndicesIn(nodes, x - r, x + r, z - r, z + r, visit);
     if (u.team === 0) {
       box(u.x, u.z, g.state.laborPolicy === "wood" || (u.jobLock && u.job === "wood") ? 220 : 100);
@@ -494,8 +498,15 @@ export class WorkBoard {
         else if (b.type === "lumber") box(b.x, b.z, LUMBER_R);
       }
     }
-    out.sort((a, b) => a - b);
-    for (const i of out) mark[i] = 0;
+    for (let word = 0; word < mark.length; word++) {
+      let bits = mark[word];
+      if (!bits) continue;
+      mark[word] = 0;
+      while (bits) {
+        out.push(word * 32 + 31 - Math.clz32(bits & -bits));
+        bits &= bits - 1;
+      }
+    }
     return out;
   }
   /** PERF2: the same predicate as blockedResource, once per list identity/length and footprint epoch (resource positions are fixed after world creation). */
@@ -620,7 +631,7 @@ export class WorkBoard {
         // Same inclusion tests, priorities and slots as add() gave them, taken at this rebuild; list position is recorded so the order of tasks is unchanged.
         const trees=this.treeNodes(g),blocked=this.blockedFlags(trees),woodBonus=needed.has("wood")?90:0,n0=trees.length;
         let snap=this.treeBuffers.get(t.id);
-        if(!snap||snap.nodes!==trees){snap={nodes:trees,incl:new Uint8Array(n0),prio:new Float64Array(n0),slots:new Int32Array(n0),mark:new Uint8Array(n0),tasks:new Array<Task|undefined>(n0),at:0};this.treeBuffers.set(t.id,snap);}
+        if(!snap||snap.nodes!==trees){snap={nodes:trees,incl:new Uint8Array(n0),prio:new Float64Array(n0),slots:new Int32Array(n0),mark:new Uint32Array(Math.ceil(n0 / 32)),tasks:new Array<Task|undefined>(n0),at:0};this.treeBuffers.set(t.id,snap);}
         const claimed=claimants.length>0,player=t.id===0,incl=snap.incl,prio=snap.prio,slotsOf=snap.slots;
         for(let i=0;i<n0;i++){
           const n=trees[i] as ResourceNode;
@@ -774,12 +785,6 @@ export class WorkBoard {
     };
     const foodRange=urgent?200:100;
     const consider = (task: Task): void => {
-      // Most patches belong to other towns. Outside this square even the
-      // shortest possible trip fails the range test unless a cornerstone
-      // extends the district. Rival outpost rules still use the full scan.
-      if(u.team===0&&task.kind==='food'&&'kind' in task.node&&task.node.kind==='forage'&&
-         (Math.abs(task.node.x-u.x)>foodRange||Math.abs(task.node.z-u.z)>foodRange)&&
-         !cornerstoneNear(task.node.x,task.node.z))return;
       if(home&&!urgent&&!(task.kind==='wood'&&g.chopMarks.has(task.node.id))){
         const d=(home.x-task.node.x)**2+(home.z-task.node.z)**2;
         for(const h of halls)if(h!==home){
@@ -895,15 +900,30 @@ export class WorkBoard {
         best = task;
       }
     };
-    if (!snap) { for (const task of list) consider(task); }
+    // Only a finished cornerstone can extend the player's food range.
+    // Read live positions (especially moving animals) and keep task order.
+    // Buildings still run all field, kitchen and preservation checks.
+    const scan=(start:number,end:number)=>{
+      for(let i=start;i<end;i++){
+        const task=list[i],n=task.node;
+        if(u.team===0&&task.kind==='food'&&!("type" in n)&&
+           (Math.abs(n.x-u.x)>foodRange||Math.abs(n.z-u.z)>foodRange)&&
+           !cornerstoneNear(n.x,n.z))continue;
+        consider(task);
+      }
+    };
+    if (!snap) scan(0,list.length);
     else {
       // PERF2: the tree tasks sit between the forage and stone tasks, so the scan keeps that position; only trees that can pass the range tests are turned into tasks.
-      for (let k = 0; k < snap.at; k++) consider(list[k]);
+      scan(0,snap.at);
       const nodes = snap.nodes;
       // These rules disqualify every tree before scoring. Do not allocate a
       // world-sized list for food crews or a society with enough timber.
       // Preserve the first lazy guard check and the order of all other tasks.
+      // A locked non-timber worker rejects every tree. A stale food guard
+      // still needs the original scan to refresh at the first eligible task.
       const skipWood=(urgent&&!fuel)||
+        (u.jobLock&&u.job&&u.job!=='wood'&&(u.team!==0||foodGuardFresh(g)))||
         (u.team===0&&g.state.laborPolicy==='food'&&!fuel&&!(u.jobLock&&u.job==='wood'))||
         (materialTargets&&!u.jobLock&&materialStocks.wood>=materialTargets.wood)||
         (u.team===0&&guardTouched&&foodGuardFresh(g)&&!(u.jobLock&&u.job==='wood')&&foodGuardHolds(g,u));
@@ -913,17 +933,25 @@ export class WorkBoard {
         task.slots = snap.slots[i]; task.priority = snap.prio[i];
         consider(task);
       }
-      for (let k = snap.at; k < list.length; k++) consider(list[k]);
+      scan(snap.at,list.length);
     }
     if (!best) {
       const search=u.huntOnly||g.state.laborPolicy==="hunt"?"hunt":u.jobLock&&u.job?u.job:reserveSeconds(g,u.team)<240||outlookFoodUrgency(g,u.team)!==null||backfillUrgency(g,u.team)!==null?"food":g.state.laborPolicy;
       const coldStay=!!coldHs&&reserve()>=240; // COLD2: no searching unknown ground in the coldest weeks while the larder is safe
       if(u.team===0&&!coldStay&&["wood","food","hunt","stone"].includes(search||"")&&!(["food","hunt"].includes(search||"")&&g.tribe(u.team).food>=foodWorkTarget(g,u.team,u))&&(!occupied||search==="wood"||search==="stone"||(["food","hunt"].includes(search||"")&&reserveSeconds(g,u.team)<240))&&!unsafe&&u.carry===0) {
         const foodSearch=["food","hunt"].includes(search||"");
-        const searchers=g.state.units.filter(p=>p.team===u.team&&p.hp>0&&p.id!==u.id&&p.order==="explore"&&["food","hunt"].includes(p.searchJob||"")).length;
-        if(foodSearch&&searchers>=Math.max(1,Math.ceil(g.state.units.filter(p=>p.team===u.team&&p.hp>0&&p.type==="worker"&&!isDependent(g,p)).length/3))){u.workReason="Food sites occupied — a search party is finding more";return;}
-        if(search==="stone"&&g.state.units.filter(p=>p.team===u.team&&p.hp>0&&p.id!==u.id&&p.order==="explore"&&p.searchJob==="stone").length>=2){u.workReason="Two miners are already out looking for more stone";return;}
-        if(search==="wood"&&g.state.units.filter(p=>p.team===u.team&&p.hp>0&&p.order==="explore"&&p.searchJob==="wood").length>=2){u.workReason="Two cutters per tree — a small party is looking for more timber";return;}
+        // Orders change as each worker is assigned. Count live parties without
+        // allocating filtered lists or carrying counts over to the next worker.
+        let searchers=0,adults=0;
+        for(const p of g.state.units){
+          if(p.team!==u.team||!(p.hp>0))continue;
+          if(foodSearch&&p.type==="worker"&&!isDependent(g,p))adults++;
+          if(p.order!=="explore"||(p.id===u.id&&search!=="wood"))continue;
+          if(foodSearch?p.searchJob==="food"||p.searchJob==="hunt":p.searchJob===search)searchers++;
+        }
+        if(foodSearch&&searchers>=Math.max(1,Math.ceil(adults/3))){u.workReason="Food sites occupied — a search party is finding more";return;}
+        if(search==="stone"&&searchers>=2){u.workReason="Two miners are already out looking for more stone";return;}
+        if(search==="wood"&&searchers>=2){u.workReason="Two cutters per tree — a small party is looking for more timber";return;}
         const destination=u.order==="explore"?{x:u.tx,z:u.tz}:workSearchTarget(g,u);
         if(destination){u.searchJob=search as "wood"|"food"|"hunt"|"stone";u.order="explore";u.node=null;u.tx=destination.x;u.tz=destination.z;u.workReason=`Searching unknown ground for ${search==="hunt"?"herds":search==="wood"?"timber":search==="stone"?"stone outcrops":"food"}`;return;}
       }

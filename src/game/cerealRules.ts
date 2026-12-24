@@ -1,6 +1,8 @@
 import type{Game}from'./sim';import type{BldType,Building,Unit,GameState,Tribe}from'./types';
 /** Material units are conserved processing portions, not kilograms. Existing
  * crop potential is clean-grain-equivalent; its stalk/husk mass travels too. */
+/** Loads in one go once the work is known (large) and once the workplace is enlarged (great). At 2 and 4 loads one person in the bread chain fed two; a miller and a baker fed a village. */
+export const GRAIN_BATCH={double:6,great:16} as const;
 export const CEREAL_RULES={version:1,sheavesPerPotentialGrain:2,rawBatch:8,roughBatch:6,strawPerBatch:2,chaffPerBatch:2,cleanGrainPerBatch:4,seedFraction:.08,handThreshSeconds:24,handWinnowSeconds:16,floorThreshSeconds:12,floorWinnowSeconds:8,reviewSeconds:5,foodTargetSeconds:600,maximumAutomaticWorkers:2,backloggedHarvestPriority:100,adultsPerAutomaticMealJob:3,maximumAutomaticMealJobs:200,flourBufferSeconds:60,flourBatchesPerOvenSlot:2}as const;
 export type CerealLedger={version:1;harvestedSheaves:number;deliveredSheaves:number;lostCarriedSheaves:number;cleanedGrain:number;seedsAllocated:number;seedsLost:number};
 export const CEREAL_STORAGE_RULES={
@@ -32,7 +34,7 @@ export function collectCerealSheaves(g:Game,u:Unit,potential:number,capacity:num
 }
 export function recordCerealDelivery(g:Game,u:Unit){const n=u.itemCargo?.grainSheaves||0;if(n>0)cerealLedger(g).deliveredSheaves+=n;}
 export function recordCerealCargoLoss(g:Game,u:Unit){const n=u.itemCargo?.grainSheaves||0;if(n>0)cerealLedger(g).lostCarriedSheaves+=n;}
-export const cerealBatchScale=(recipe:string)=>recipe.endsWith('FloorBulk')?4:recipe.endsWith('FloorDouble')?2:1;
+export const cerealBatchScale=(recipe:string)=>recipe.endsWith('FloorBulk')?GRAIN_BATCH.great:recipe.endsWith('FloorDouble')?GRAIN_BATCH.double:1;
 export function cerealSeedCapacityIssue(g:Game,team:number,recipe:string){return recipe.startsWith('winnowCereal')&&(g.tribe(team).seeds||0)+CEREAL_RULES.cleanGrainPerBatch*cerealBatchScale(recipe)*CEREAL_RULES.seedFraction>1e12?'Seed storage is full; keeping the same finished grain batch until space is available':null;}
 export function finishCerealBatch(g:Game,team:number,recipe:string){if(!recipe.startsWith('winnowCereal'))return true;if(cerealSeedCapacityIssue(g,team,recipe))return false;const t=g.tribe(team),m=cerealLedger(g),seed=CEREAL_RULES.cleanGrainPerBatch*cerealBatchScale(recipe)*CEREAL_RULES.seedFraction;t.seeds=(t.seeds||0)+seed;m.cleanedGrain+=CEREAL_RULES.cleanGrainPerBatch*cerealBatchScale(recipe);m.seedsAllocated+=seed;return true;}
 export function compactGrainWorkplace(type: BldType) {

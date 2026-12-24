@@ -7,7 +7,7 @@ import {packCapacityMultiplier} from './packAnimalState';
 import {age6TradeOn} from './ladder/age6';
 import type {Game} from './sim';
 import type {GameState,Livestock,ResKind,Unit} from './types';
-import {knownSettlementSite,localSettlementHall} from './barter';
+import {knownSettlementSite,rememberedSettlementSite,localSettlementHall} from './barter';
 import {tradeIntelAdvice} from './tradeIntel';
 import {TRADE_PRICING} from './tradePricing';
 import {craftReputation,mastersEdge} from './craftReputation';
@@ -186,7 +186,7 @@ export type TradeProposal={ok:true;offer:TradeOffer}|{ok:false;reason:string};
 export function promisedStock(g:Game,team:number,kind:GoodKind){
  return (g.state.tradeNeeds?.offers??[]).reduce((n,o)=>n+(o.phase==='proposed'&&o.from===team&&o.give.kind===kind?o.give.amount:0),0);
 }
-export function proposeTradeOffer(g:Game,from:number,to:number,give:GoodKind,get:GoodKind,wantAmount?:number,playerGiveAmount?:number):TradeProposal{
+export function proposeTradeOffer(g:Game,from:number,to:number,give:GoodKind,get:GoodKind,wantAmount?:number,playerGiveAmount?:number,expectedReturn?:number):TradeProposal{
  const no=(reason:string)=>{note(g,from,reason);return{ok:false as const,reason};};
  const player=from===0&&playerGiveAmount!==undefined;
  if(from===0&&!player||from===3||!g.tribe(from)?.alive||!g.tribe(to)?.alive||from===to||to===3||give===get)return no('invalid');
@@ -211,6 +211,7 @@ export function proposeTradeOffer(g:Game,from:number,to:number,give:GoodKind,get
  }
  if(giveAmt<TRADE_GOODS[give].lot)return no('no-surplus');
  const getAmt=Math.min(lotCap(way,get),Math.floor(giveAmt*wg/wt*(1-spread)+1e-9));if(getAmt<TRADE_GOODS[get].lot)return no('low-value');
+ if(player&&expectedReturn!==undefined&&getAmt!==expectedReturn)return no('quote-changed');
  const fair=giveAmt*wg/wt,{trust,risk}=observedRisk(g,from,to,site,giveAmt*wg);
  const o:TradeOffer={id:g.id(),from,to,give:{kind:give,amount:giveAmt},get:{kind:get,amount:getAmt},fairGet:fair,spread,phase:'proposed',createdAt:g.state.time,answerAt:g.state.time+TRADE_NEEDS_RULES.answerDelayBase+dist(g.campOf(from),site)*TRADE_NEEDS_RULES.answerDelayPerMeter,hall:{x:site.x,z:site.z},quoted:{giveAmount:giveAmt,getAmount:getAmt},reserved:false,carriers:[],escorts:[],ready:[],lines:[],risk,trust,escortsWanted:escortsForRisk(risk/villagePersonality(g,from).boldness),escortsArmed:0,escortsLost:0,carriersLost:0,paid:false,reason:'Proposed from observed need',lostAmount:0,lostToParcel:0,needAmount:need,volume:giveAmt*wg,...(way.water?{water:way.water}:{})};
  const s=root(g);while(s.offers.length>=TRADE_NEEDS_RULES.maximumOffers){const i=s.offers.findIndex(x=>!OPEN.includes(x.phase));if(i<0)return no('slots');s.offers.splice(i,1);}
@@ -220,7 +221,7 @@ export function proposeTradeOffer(g:Game,from:number,to:number,give:GoodKind,get
 /** Player-originated needs trade with any village it has located: the player names what it gives and how much;
  * the partner answers from its own need and surplus after the message travels; goods and people then move on the
  * same escrow/carrier/receipt path as NPC trades (player carriers are its own free adults). */
-export function proposePlayerTrade(g:Game,to:number,give:GoodKind,get:GoodKind,giveAmount:number){return proposeTradeOffer(g,0,to,give,get,undefined,giveAmount);}
+export function proposePlayerTrade(g:Game,to:number,give:GoodKind,get:GoodKind,giveAmount:number,expectedReturn?:number){return proposeTradeOffer(g,0,to,give,get,undefined,giveAmount,expectedReturn);}
 /** What this partner's refusals taught: it did not need the offered good, or could not spare the requested one. */
 function learnedBlock(g:Game,from:number,to:number,give:GoodKind,get:GoodKind){return !!g.state.tradeNeeds?.cooldowns.some(c=>c.team===from&&c.partner===to&&c.until>g.state.time&&(c.reason==='no-need'&&c.give===give||c.reason==='no-surplus'&&c.get===get));}
 /** Ranks an NPC's needs against its surplus; recently proposed kinds are penalized so offers stay varied. */
@@ -289,12 +290,12 @@ export function counterOffer(g:Game,o:TradeOffer):boolean{
 type CommitReady={blocker:'';home:{x:number;z:number};pool:Unit[];carriers:Unit[];pg?:number;pt?:number;trip?:WaterTrip};
 type CommitPlan={blocker:string}|CommitReady;
 /** Pure: every admission check of the accept path, without moving goods or people. */
-function commitPlan(g:Game,o:TradeOffer):CommitPlan{
+function commitPlan(g:Game,o:TradeOffer,preview=false):CommitPlan{
  if(o.from!==0&&tradeStock(g,o.from,o.give.kind)-tradeReserve(g,o.from,o.give.kind)<o.give.amount&&o.give.kind!=='food')return{blocker:'proposer-short'};if(tradeStock(g,o.from,o.give.kind)<o.give.amount)return{blocker:'proposer-short'};
  if(tradeStock(g,o.to,o.get.kind)<o.get.amount)return{blocker:'partner-short'};
  const home=g.campOf(o.from),pool=g.state.units.filter(u=>u.type==='worker'&&free(g,u,o.from)&&!u.militia&&supplyDrops(g,o.from).length>0).sort((a,b)=>(b.haulage==='pack'?packCapacityMultiplier(b):1)-(a.haulage==='pack'?packCapacityMultiplier(a):1)||dist(a,home)-dist(b,home)||a.id-b.id);
  if(!pool.length)return{blocker:'no-carriers'};
- if(o.water){const trip=readyTrip(g,o,knownSettlementSite(g,o.to,o.from));
+ if(o.water){const trip=readyTrip(g,o,preview?rememberedSettlementSite(g,o.to,o.from):knownSettlementSite(g,o.to,o.from));
   if(trip){const spare=homeAdultCount(g,o.from)-TRADE_NEEDS_RULES.minimumHomeAdults,hands=pool.filter(u=>!u.haulage).sort((a,b)=>dist(a,home)-dist(b,home)||a.id-b.id);if(spare<1)return{blocker:'home-short'};if(!hands.length)return{blocker:'no-carriers'};return{blocker:'',home,pool,carriers:hands.slice(0,crewFor(g,o,trip,spare)),trip};}
   if(!joinedByLand(g,o.from,o.hall)||o.give.amount>TRADE_GOODS[o.give.kind].maxLot||o.get.amount>TRADE_GOODS[o.get.kind].maxLot)return{blocker:'no-boat'};}
  const carriers:Unit[]=[];let capGive=0,capGet=0;for(const u of pool){if(capGive>=o.give.amount&&capGet>=o.get.amount||carriers.length>=TRADE_NEEDS_RULES.maximumCarriers)break;carriers.push(u);capGive+=capacity(u,o.give.kind);capGet+=capacity(u,o.get.kind);}
@@ -309,7 +310,7 @@ function commitPlan(g:Game,o:TradeOffer):CommitPlan{
 export function tradeAnswerBlocker(g:Game,offer:TradeOffer|number):string{
  const id=typeof offer==='number'?offer:offer.id,o=g.state.tradeNeeds?.offers.find(x=>x.id===id);// never a detached caller object
  if(!o||o.phase!=='proposed')return'not-open';
- return qualifies(g,o)||commitPlan(g,o).blocker;}
+ return qualifies(g,o)||commitPlan(g,o,true).blocker;}
 function commit(g:Game,o:TradeOffer){
  const t=g.tribe(o.from),plan=commitPlan(g,o);if(plan.blocker!=='')return plan.blocker;
  const {home,pool,carriers,pg,pt,trip}=plan as CommitReady;if(trip)o.water=trip;else delete o.water;

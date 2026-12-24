@@ -1,3 +1,4 @@
+import {freshWaterNearby} from './waterNearby';
 import {pursuedAmount} from './strategy/state';
 import {hearthLedger,territoryHall} from './settlements/hearthCap';
 import {preferredRivalHome,beginEraUpgrade,housingFundingIssue} from './housing';
@@ -35,6 +36,7 @@ import type { BldType, ResKind, Unit, Building } from './types';
 import { BUILDINGS, GATHER, LUMBER_R, QUARRY_R } from './constants';
 import { isDependent, reserveSeconds, foodDemand, farmHarvestEstimate, foodDemandForResidents, sowingStillPays } from './settlement';
 import { seasonSecondsOf } from './calendarPacing';
+import {wallSite} from './autoScope';
 import {plannedFoodRoom,storageTarget,storeStep} from './storePlanning';
 import { rivalAgePopulation } from './rivalAges';
 import {activeCampaign} from './rivalInvasion';
@@ -150,7 +152,7 @@ export function rivalCanInvest(g:Game,team:number,type:BldType){
   if(!societyMaySpend(g,team,type))return false; // a committed plan's reserve is not spent on something else
   const t=g.tribe(team),d=BUILDINGS[type],p=rivalDevelopmentPlan(g,team);
   if(!g.canAfford(team,buildingCost(type,g,team)))return false;
-  const pending=g.state.buildings.filter(b=>b.team===team&&b.hp>0&&(!g.finished(b)||b.expansion||b.renovation));
+  const pending=g.state.buildings.filter(b=>b.team===team&&b.hp>0&&!wallSite(b)&&(!g.finished(b)||b.expansion||b.renovation));
   if(pending.length>=2||pending.some(b=>b.type===type))return false;
   if(type==='lumber'||type==='quarry'||type==='cornerstone'||missingAgeBuildings(g,team).includes(type))return true;
   // Shelter grows ahead of actual households, not all the way to the next era's population.
@@ -310,7 +312,7 @@ export function developRivalDistricts(g:Game,team:number){
   const need=members.length;
   const wants:BldType[]=[];
   if(row.room<=Math.ceil(need*.12))wants.push(preferredRivalHome(g,team));
-  if(!has('well')&&need>=6&&(!subsistenceOnly||(t.survival?.waterLiters??Infinity)<g.popNow(team)*2))wants.push('well');
+  if(!has('well')&&need>=6&&!freshWaterNearby(g,hall,team)&&(!subsistenceOnly||(t.survival?.waterLiters??Infinity)<g.popNow(team)*2))wants.push('well');
   const annual=[0,1,2,3].reduce((n,p)=>n+foodDemandForResidents(g,members,team,p)*seasonSecondsOf(g.state),0);
   const yieldForecast=local.filter(b=>b.type==='farm').reduce((n,b)=>n+farmHarvestEstimate(g,b,1,1,1),0);
   if(t.cultivated?.length&&sowingStillPays(g)&&(t.seeds??0)>=4&&yieldForecast<annual*1.25&&(!subsistenceOnly||reserve>=120))wants.push('farm');

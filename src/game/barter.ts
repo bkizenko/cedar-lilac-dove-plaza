@@ -34,6 +34,10 @@ export function settlementMarker(g:Game,fact:object&{x:number;z:number;siteId?:n
 }
 export function knownSettlementSite(g:Game,team:number,observer=0):Building|undefined {
  refreshSettlementSites(g);
+ return rememberedSettlementSite(g,team,observer);
+}
+/** Presentation queries cannot discover or retire settlement sites. */
+export function rememberedSettlementSite(g:Game,team:number,observer=0):Building|undefined {
  const fact=(g.state.observedSettlements||[]).filter(m=>m.observer===observer&&m.owner===team&&m.active).sort((a,b)=>b.observedAt-a.observedAt||a.siteId-b.siteId)[0];
  if(fact)return settlementMarker(g,fact,team);
  // Serialized paid/active journeys are explicit endpoint evidence, unlike

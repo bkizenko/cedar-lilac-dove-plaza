@@ -4,7 +4,7 @@ import {fieldTerrain} from './fieldTerrain';
 import {plotArea,fieldCrewSlots} from './plots';
 import type {Game} from './sim';
 import type {Building} from './types';
-import {calendar,farmHarvestEstimate,sowingStillPays} from './settlement';
+import {calendar,FIELD_LABOUR,farmHarvestEstimate,sowingStillPays} from './settlement';
 import {GATHER_WORK_RATE} from './constants';
 
 // The HUD must not call farmAvailable, which can roll a field into a new year.
@@ -28,7 +28,7 @@ export function fieldProductionReport(g:Game,b:Building){
   const work=action==='Sow'?(1-planted)*180/pace:action==='Tend'?(1-tended)*220/pace:0;
   const potential=farmHarvestEstimate(g,b,1,1,c?.water??1),harvest=fallow||cal.phase===3?0:cal.phase===2?(c?.remaining||0):farmHarvestEstimate(g,b,planted,tended,c?.water??1),processing=rawCerealField(b),edible=processing?1-CEREAL_RULES.seedFraction:1;
   const areaSquareMetres=b.w*b.d;
-  const sowSeconds=180*plotArea(b)/pace,tendSeconds=220*plotArea(b)/pace;
+  const sowSeconds=FIELD_LABOUR.sow*plotArea(b)/pace,tendSeconds=FIELD_LABOUR.tend*plotArea(b)/pace;
   const harvestSeconds=Math.ceil(potential/2)*.8/pace;
   return {
     areaSquareMetres,sowSeconds,tendSeconds,harvestSeconds,

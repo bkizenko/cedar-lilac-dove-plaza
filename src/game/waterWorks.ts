@@ -13,7 +13,7 @@ import {EXCAVATION_RULES} from './excavation';
 export const WATER_WORKS_RULES={version:1,
  fresh:{bucketMetres:32,searchMetres:240},
  well:{maxDepthMetres:12,minDepthMetres:1,aquiferRise:.35,influenceMetres:120,riverBankMetres:10,brackishSeaMetres:40,boreRadiusMetres:.6},
- watermill:{searchMetres:30,minWidthMetres:3,undershotWidthMetres:6,overshotHeadMetres:1,fallSearchMetres:30},
+ watermill:{searchMetres:30,/** the wheel hangs off the mill's wall: this much bank may lie between mill and water */bankMetres:3,houseHalfMetres:3,minFlow:.12,raceMetres:24,minWidthMetres:3,undershotWidthMetres:6,overshotHeadMetres:1,fallSearchMetres:30},
  windmill:{rings:[30,60,90] as readonly number[],directions:16,minExposureMetres:2.5,maxHorizonRadians:.1,maxGrade:.2},
  aqueduct:{sampleMetres:4,minGrade:.0005,maxCutMetres:2,maxArcadeMetres:12},
  cistern:{cellMetres:8,radiusMetres:160,runoffLitresPerSquareMetreSeason:60},
@@ -67,14 +67,15 @@ export function watermillSite(g:G,x:number,z:number,team=0){
  const R=WATER_WORKS_RULES.watermill,issues:string[]=[];let best:{s:ReturnType<typeof riverSections>[number];p:P;d:number}|null=null;
  for(const s of riverSections(g as Game)){const p=sectionCentrelinePoint(s,{x,z}),d=Math.hypot(p.x-x,p.z-z);if(d<=R.searchMetres&&(!best||d<best.d))best={s,p,d};}
  if(team===0&&!g.exploredAt(x,z))issues.push('Explore the site first');
- if(!best)return{issues:[...issues,'A watermill must stand on a river'],wheel:null,headMetres:0,widthMetres:0,wheelType:null,powerIndex:0};
+ if(!best)return{issues:[...issues,'A watermill must stand on a river'],wheel:null,headMetres:0,widthMetres:0,wheelType:null,bankMetres:0,powerIndex:0};
  if(wet(g,x,z))issues.push('The mill house needs dry footing on the bank');
- const a=best.s.pts[0],b=best.s.pts[best.s.pts.length-1];let head=Math.abs(g.waterAt(a.x,a.z)-g.waterAt(b.x,b.z));
+ const a=best.s.pts[0],b=best.s.pts[best.s.pts.length-1];// A millrace can gather only the fall beside it, not that of the whole valley: the steeper the stretch, the greater the head.
+ let head=Math.abs(g.waterAt(a.x,a.z)-g.waterAt(b.x,b.z))*Math.min(1,R.raceMetres/Math.max(1,Math.hypot(b.x-a.x,b.z-a.z)));
  for(const f of g.world.waterfalls||[])if(Math.hypot(f.x-best.p.x,f.z-best.p.z)<=R.fallSearchMetres)head=Math.max(head,f.upperY-f.lowerY);
  const width=best.s.riverWidthMetres;if(width<R.minWidthMetres&&head<R.overshotHeadMetres)issues.push('The stream is too small to turn a wheel');
  const type=head>=R.overshotHeadMetres?'overshot':width>=R.undershotWidthMetres?'undershot':'breastshot';
  return{issues,wheel:{x:+best.p.x.toFixed(1),z:+best.p.z.toFixed(1),sectionId:best.s.id,distanceMetres:+best.d.toFixed(1)},headMetres:+head.toFixed(2),widthMetres:+width.toFixed(1),wheelType:type,
-  powerIndex:+(width*Math.max(head,.3)*(type==='overshot'?1.6:type==='breastshot'?1.2:1)).toFixed(2)};
+  bankMetres:+Math.max(0,best.d-width/2-R.houseHalfMetres).toFixed(1),powerIndex:+(width*Math.max(head,.3)*(type==='overshot'?1.6:type==='breastshot'?1.2:1)).toFixed(2)};
 }
 
 // ---- windmills (GW-06) ----

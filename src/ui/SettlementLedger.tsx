@@ -32,7 +32,7 @@ import {orderField} from './FieldOrders';
 import {CROPS,CROP_NAMES,CROP_TRIAL_RULES,trialSamples,cropTrialWorkplace} from "@/game/cultivation";
 import { foodSpoilage, winterOutlook, storehouses, foodInventory, FOOD_KINDS } from "@/game/pantry";
 import { habitatAt, soilQuality, climateAt } from "@/game/ecology";
-import { TradeProposal } from "./TradeProposal";
+import { CaravanOrders, TradeProposal } from "./TradeProposal";
 import { knownSettlement } from "@/game/barter";
 import { activeCampaign, answerInvasionDemand } from "@/game/rivalInvasion";
 import { useEffect, useRef, useState } from "react";
@@ -409,7 +409,7 @@ export function SettlementLedger({ engine, hud }: { engine: Engine | null;hud?:P
             <button disabled={!knownSettlement(g,n.id)||knownDiplomaticRelation(g,n.id).hostile===true||s.units.some(u=>u.hp>0&&u.envoy?.kind==='trade'&&u.envoy.team===n.id)} onClick={()=>{g.sendDelegation(n.id,'trade');engine.pushHud();}}>
               {s.units.some(u=>u.hp>0&&u.envoy?.kind==='trade'&&u.envoy.team===n.id)?'Trade envoy travelling':'Send trade envoy'}
             </button>
-            {knownSettlement(g,n.id)&&<TradeProposal engine={engine} team={n.id} />}
+            {knownSettlement(g,n.id)&&<><TradeProposal engine={engine} team={n.id} /><CaravanOrders engine={engine} team={n.id}/></>}
             {knownDiplomaticRelation(g,n.id).hostile===true && (
               <div className="flex flex-wrap gap-1">
                 {peaceTerms.map(term => (
@@ -470,7 +470,7 @@ export function SettlementLedger({ engine, hud }: { engine: Engine | null;hud?:P
         <p>{Math.floor(t.haulagePractice||0)}/60 goods delivered by sled.</p>
         <p>Build a dugout at a fishing dock (20 logs, 2 stone, 75 seconds). Its maker can paddle across water with twice the hand-carried load, then portage on land at 80% walking speed. Select the carrier and order a destination or recall them as usual. Canoes can also fish known offshore grounds.</p>
         <p>Tame a discovered wild goat from a hearth or crafting shelter (10 food, 2 logs, 60 seconds). Its handler carries twice as much without a hauling speed penalty. Goats graze in warm seasons and need more village feed in winter. Movement or combat pauses taming; use the same action to resume without paying again.</p>
-        {people.filter(u=>u.haulage||u.haulageWork).map(u=><p key={u.id}>{personName(u)} · {u.haulage?HAULAGE[u.haulage].name:"Hand carrying"}{u.haulageWork&&<> · making {HAULAGE[u.haulageWork.kind].name.toLowerCase()} {Math.floor(100*u.haulageWork.progress/u.haulageWork.duration)}%{u.haulageWork.paused&&<button onClick={()=>{if(!resumeHaulageWork(g,u))g.banner("Need empty hands and a reachable crafting workplace to resume",4);engine.pushHud();}}>Resume transport work</button>}</>}</p>)}
+        {people.filter(u=>u.haulage||u.haulageWork).map(u=><p key={u.id}>{personName(u)} · {u.haulage?HAULAGE[u.haulage].name:"Hand carrying"}{u.haulageWork&&<> · making {HAULAGE[u.haulageWork.kind].name.toLowerCase()} {Math.floor(100*u.haulageWork.progress/u.haulageWork.duration)}%{u.haulageWork.paused&&<button onClick={()=>{if(!resumeHaulageWork(g,u,undefined,'direct'))g.banner("Need empty hands and a reachable crafting workplace to resume",4);engine.pushHud();}}>Resume transport work</button>}</>}</p>)}
         <h3>Weapons and village defense</h3>
         <p>{t.spears} spears · {t.bows} bows · {t.blades} blades in stores. Equip empty-handed adults near a hall, store or barracks. They remain members of your village.</p>
         <p>Select a hearth to craft outdoors (three times slower), or build a crafting shelter for efficient spear and bow making. Crafting uses a resident’s working time; forge copper blades, iron swords or later steel blades for close combat.</p>

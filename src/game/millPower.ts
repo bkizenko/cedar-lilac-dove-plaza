@@ -11,8 +11,8 @@ import {windHere,millWindFactor} from './forces/wind';
  * Windmill: the measured site exposure (`windmillSite.powerIndex`) times the weather. With the forces layer on
  * (state.forces, F0) the weather table is replaced by the shared wind (forces/wind.ts windHere, the same
  * strength sailing reads), scaled so E2's clear-weather strength gives the legacy clear power.
- * Work rate = power / referenceKw, capped; below minKw the mill stands idle. */
-export const MILL_RULES={version:1,referenceKw:1.5,maxRate:3,minKw:.15,millraceSpeed:.5,overshotEfficiency:.6,breastshotEfficiency:.45,
+ * Work rate = power / referenceKw, flattening for strong water and capped; below minKw the mill stands idle. */
+export const MILL_RULES={version:1,referenceKw:1.5,/** wind; and where the gain from more water begins to flatten is `steadyRate` */maxWindRate:3,steadyRate:2,maxRate:5,minKw:.15,millraceSpeed:.5,overshotEfficiency:.6,breastshotEfficiency:.45,
  windKwPerExposureMetre:.6,maxWindKw:5,
  waterWeather:{drought:.4,flood:1.2} as Partial<Record<string,number>>,
  windWeather:{storm:1.4,rain:1.1,mist:.5,golden:.8,frost:.9} as Partial<Record<string,number>>} as const;
@@ -38,7 +38,9 @@ export function millPowerKw(g:Game,b:B):number{
 /** Multiplier on ordinary work at this building (1 for every non-mill). */
 export function millWorkRate(g:Game,b?:B|null):number{
  if(!b||!isMill(b.type))return 1;const kw=millPowerKw(g,b);if(kw<MILL_RULES.minKw)return 0;
- return Math.min(MILL_RULES.maxRate,kw/MILL_RULES.referenceKw);
+ const r=kw/MILL_RULES.referenceKw,R=MILL_RULES;if(b.type==='windmill')return Math.min(R.maxWindRate,r);
+ // More water always grinds faster, though a stone can only turn so fast: past twice a hand stone each doubling adds a little.
+ return r<=R.steadyRate?r:Math.min(R.maxRate,R.steadyRate+.4*Math.log(r/R.steadyRate));
 }
 /** True while a miller is actually grinding a batch here; rotors stand still otherwise even with plenty of wind or current. */
 export function millIsWorking(g:Game,b:B&Pick<Building,'id'>):boolean{

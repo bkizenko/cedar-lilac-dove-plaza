@@ -63,3 +63,4 @@ export function sanitizeStrategy(s:object){
  }
  (s as S).strategy={version:2,teams};
 }
+

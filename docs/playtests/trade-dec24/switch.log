@@ -1,0 +1,39 @@
+{
+  original: {
+    seed: -1173128550,
+    time: 91802.36666666674,
+    pop: 323,
+    paused: true,
+    lab: false,
+    errors: []
+  }
+}
+switch {
+  old: '2026-12-24T01-59-56-657Z',
+  next: '2026-12-24T02-50-01-680Z',
+  nav: 1,
+  polls: 3,
+  count: 39,
+  errors: []
+}
+{
+  restored: {
+    seed: -1173128550,
+    time: 91802.36666666674,
+    pop: 323,
+    paused: true,
+    lab: false,
+    errors: []
+  },
+  nav: 2,
+  errors: []
+}
+ran {
+  seed: -1173128550,
+  time: 91803.40000000029,
+  pop: 323,
+  paused: false,
+  lab: false,
+  errors: []
+} []
+exit 0

@@ -122,7 +122,8 @@ import {discountQuarryPlans} from "./mining";
 import {validCampMoveState} from './nomadicCamp';
 import {validContactState} from './encounters';
 import {validSeaRaiderReturns} from './seaRaiderReturn';
-import {validSizeTier} from './buildingTraits';
+import {AISLE_RULES,aislePosts,aisleRowsNeeded,clearSpan,CLEAR_SPAN_TYPES,ROOF_SPAN_METRES,validSizeTier} from './buildingTraits';
+import {FORCES} from './forces/rules';
 import {validConflictIntentState} from './conflictIntent';
 import {validPrisonerState} from './captivity';
 import {validConflictJournal} from './conflictMetrics';
@@ -389,6 +390,23 @@ const STATE_VALIDATORS=new Map<string,(s:any)=>boolean>([
   ["validSimulationEvents",s=>validSimulationEvents(s.simulationEvents)],
   ["validSeasonReports",s=>validSeasonReports(s.seasonReports,s.time,yearSecondsOf(s))]
 ]);
+// An extension keeps its original quote. Roof discoveries and retrofits can
+// change both the available span and the existing rows before the next save.
+function validExpansionPosts(b:Building,e:NonNullable<Building['expansion']>){
+  const logs=e.posts;
+  if(logs===undefined||logs===0)return true;
+  if(!Number.isSafeInteger(logs)||logs<0||!CLEAR_SPAN_TYPES.has(b.type))return false;
+  const spans=Object.values(ROOF_SPAN_METRES).map(m=>m*FORCES.structure.sound);
+  const oldRows=new Set([0,...spans.map(m=>aisleRowsNeeded(clearSpan(b),m))]);
+  return spans.some(m=>{
+    const needed=aislePosts(e.w,e.d,aisleRowsNeeded(clearSpan(e),m));
+    for(const rows of oldRows){
+      if((needed-aislePosts(b.w,b.d,rows))*AISLE_RULES.woodPerPost===logs)return true;
+    }
+    return false;
+  });
+}
+
 function validateGamePayload(raw: unknown, strict=false) {
   if (!obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)) fail("!obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)");
   if(raw.cargoVersion!==undefined&&raw.cargoVersion!==1)fail("raw.cargoVersion!==undefined&&raw.cargoVersion!==1");
@@ -964,8 +982,9 @@ function validateGamePayload(raw: unknown, strict=false) {
     if(expandablePlot(b.type)&&!validPlot(b.type,b))fail("expandablePlot(b.type)&&!validPlot(b.type,b)");
     if (b.build < 0 || b.build > 1) fail("b.build < 0 || b.build > 1");
     if(b.expansion!==undefined){const e=b.expansion;if(!obj(e)||!validPlot(b.type,{w:e.w,d:e.d})||b.build!==1||b.plannedCost||e.w<b.w||e.d<b.d||(e.w===b.w&&e.d===b.d)||!num(e.progress)||e.progress<0||e.progress>1||typeof e.paid!=="boolean"||(!e.paid&&e.progress!==0))fail("!obj(e)||!validPlot(b.type,{w:e.w,d:e.d})||b.build!==1||b.plannedCost||e.w<b.w||…");}
+    if(b.expansion&&(!validExpansionPosts(b,b.expansion)||(b.expansion.posts&&s.forces?.aisled!==1)))fail('Invalid extension posts');
     if(b.expansion?.reserved!==undefined){
-      const e=b.expansion,r=e.reserved,quote=expansionCost(b,{w:e.w,d:e.d});
+      const e=b.expansion,r=e.reserved,quote=expansionCost(b,{w:e.w,d:e.d,posts:e.posts});
       if(e.paid||b.type==='farm'||!obj(r)||Object.keys(r).some(k=>k!=='wood'&&k!=='stone'))fail('Invalid extension reserve');
       for(const key of ['wood','stone'] as const)if(!Number.isSafeInteger(r[key])||r[key]<0||r[key]>(quote[key]??0))fail('Extension reserve exceeds price');
     }

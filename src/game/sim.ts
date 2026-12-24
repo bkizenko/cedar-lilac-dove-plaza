@@ -112,6 +112,7 @@ import {ownsBirthClock,tickRivalBirths,developRivalThreshing} from './rivalGrowt
 import {tickRivalHerding} from './rivalHerding';
 import {herderAI} from './commons';
 import {rotateFields} from './farmDepth';
+import {tickFamineAid} from './famineAid';
 import {tickHallPlans} from './hallPlans';
 import {tickAutoTrade} from './autoTrade';
 import {tickBackToWork} from './backToWork';
@@ -261,6 +262,8 @@ import {combatDefence,beginWeaponWork,weaponWorkAI,raidLootAI,campLootAI,lootabl
 import {tickCommunities,foundingJourneyAI,lifeEvent} from "./communities";
 import {beginExpedition,expeditionAI,routineRest} from "./journeys";
 import {wearTrail,pathPace,fadeTrails} from "./trails";
+import {roomIssue} from "./settlements/outpost";
+import {canReclaimSite} from "./settlements/reclaim";
 import {traceStep,tickRouteWear} from "./routeWear";
 import {roadCrewAI,leaveRoadWork} from "./forces/roadCrews";
 import {tickWaystations} from "./waystations";
@@ -283,6 +286,7 @@ import { FAM6_RULES, FAM6_BIRTH_RESERVE, FAM6_BIRTH_FLOOR } from "./foodSafeguar
 import { receiveFood, consumeAndSpoilFood, preserveFood, growthFoodNeed, birthFoodCoverage, foodInventory, birthReserveOpen, BIRTH_EXTRA_ROUND_PEOPLE } from "./pantry";
 import {trialSamples,defaultFieldCrop,warnFieldSpread,plantingAI,cancelPlanting,tickManagedWoodland,initializeCultivation,collectSamples,deliverSamples,cultivationIssue,cropStudyAI,beginCropTrial,tickAutomaticCultivation,CROPS,CROP_NAMES} from "./cultivation";
 import {planPlayerFoodField} from "./foodPlan";
+import {planFieldKit} from "./fieldKit";
 import {tickIdleRescue} from "./idleRescue";
 import {tickCouncil} from './councilControl';
 import {planAutoGrowth} from "./autoGrowth";
@@ -394,6 +398,8 @@ const EMPTY_BUCKET: number[] = [];
 /** STAB2 / BT8-5: minimum centre distance between two of a society's hearths chosen by findOpenSpot (a hearth is 3 m square; cooks need a free entrance). */
 const HEARTH_SPACING = 8;
 const WALKWAY_METERS = 2.2;
+/** one new route per person every eight seconds of the world's time, at most so many in one tick; and how long someone stands before being served first */
+const NAV_PER_PERSON_SECOND = .125, NAV_LIMIT = 48, NAV_PATIENCE = 1.5;
 export class Game {
   testMode = false;
   revealMap = false;
@@ -456,6 +462,8 @@ export class Game {
   onProductionDelivery:(delivery:ProductionDelivery)=>void=()=>{};
   private navRevision = 0;
   navBudget = 4;
+  /** people who stood waiting for a route in the last slice longer than NAV_PATIENCE; they are served first */
+  private navWaiting = new Map<number,number>();private navLate = 0;private navHeld = 0;
   /** Straight walks checked this tick for people under battle orders, so an army steps off together. */
   directBudget = 48;
   private paths = new Map<
@@ -1494,13 +1502,11 @@ export class Game {
     const hall = settlements.find((b) => b.type === "townhall");
     if(type==="townhall"&&hall){
       if(!this.state.settlements&&settlements.filter(b=>b.type==="townhall").length>=5)return "Five settlements need regional administration before further expansion";
-      if(settlements.some(b=>Math.hypot(b.x-x,b.z-z)<75))return "A new settlement needs room beyond the current village";
+      {const near=roomIssue(this,team,'townhall',{x,z},75);if(near)return near;}
     }
     if (type === "cornerstone") {
       if (!hall || !this.finished(hall)) return "Plant the home hall first";
-      if (settlements.some((b) => Math.hypot(b.x - x, b.z - z) < SETTLEMENT_GAP))
-        return "A frontier outpost needs room beyond existing settlements and posts";
-      return null;
+      return roomIssue(this,team,'cornerstone',{x,z},SETTLEMENT_GAP);
     }
     // A real nomadic camp is already a supplied settlement anchor. A first
     // hall there still needs valid terrain, clearance and builders below.
@@ -1521,10 +1527,11 @@ export class Game {
     const d = size??BUILDINGS[type];
     if (!this.withinWorld(x, z, Math.max(d.w, d.d) * 0.5 + margin + 1)) return false;
     const nx=Math.max(4,Math.ceil(d.w/2)),nz=Math.max(4,Math.ceil(d.d/2));
+    const shallows=type==='palisade'; // stakes are driven into a boggy bank or the shallows, so a wall can run down to deep water without a gap
     for (let iz = 0; iz <= nz; iz++) for (let ix = 0; ix <= nx; ix++) {
       const px = x - d.w / 2 - margin + ix * (d.w + margin * 2) / nx;
       const pz = z - d.d / 2 - margin + iz * (d.d + margin * 2) / nz;
-      if (this.height(px, pz) < this.waterAt(px,pz)+Math.max(0,highWaterLevel(this.world.baseWaterY)-this.world.waterY) + 0.28) return false;
+      if (this.height(px, pz) < this.waterAt(px,pz)+(shallows?-1.5:Math.max(0,highWaterLevel(this.world.baseWaterY)-this.world.waterY) + 0.28)) return false;
     }
     return true;
   }
@@ -1632,7 +1639,8 @@ export class Game {
       if (b.hp <= 0 || b.id===ignoreId || type === "warehouse") continue;
       const factor=b.expansion?.5:.42,apron=b.expansion?1:0;
       if (Math.abs(b.x - x) < ((b.expansion?.w??b.w) + d.w) * factor+apron && Math.abs(b.z - z) < ((b.expansion?.d??b.d) + d.d) * factor+apron) {
-        return "Too close to another building";
+        if(type==='townhall'&&b.team!==_team)return canReclaimSite(this,b,_team)?'An empty town stands here. Select one of its buildings and choose Reclaim':`${this.tribe(b.team)?.name??'Another people'}'s ${BUILDINGS[b.type].name.toLowerCase()} stands here`;
+        return type==='townhall'||type==='cornerstone'?`Too close to your ${BUILDINGS[b.type].name.toLowerCase()}`:"Too close to another building";
       }
     }
     if (type === "quarry") {
@@ -4279,7 +4287,7 @@ export class Game {
         const cap = this.popCap(tr.id);
         // A full town does not stop having children: families double up, less and less gladly, until about a quarter more live there than it was built for.
         // Crowding then does what it always did: sickness, quarrels, and people leaving for new land.
-        {const over=(pop+this.queued(tr.id)-cap)/Math.max(8,cap);if(over>=CROWDING||over>=0&&!canFeedMore(this,tr.id,2)||over>=0&&Math.random()<over/CROWDING)return false;}
+        {const over=(pop+this.queued(tr.id)-cap)/Math.max(8,cap);if(over>=CROWDING||over>=0&&!canFeedMore(this,tr.id,2,.25)||over>=0&&Math.random()<over/CROWDING)return false;}
         // POP1: 480 s ready reserve (300 s in a shared-routes world whose larder holds twice the family food floor, see birthReserveOpen).
         let needMemo=-1;const need=()=>needMemo>=0?needMemo:(needMemo=growthFoodNeed(this,tr.id));
         if (!birthReserveOpen(this,tr.id,reserveSeconds(this, tr.id),tr.food,need)) return false;
@@ -4939,12 +4947,17 @@ export class Game {
     ) {
       // People under battle orders may take a clear straight line without
       // queuing for the shared route search; anything longer still waits its turn.
-      const straightOnly=this.navBudget<=0;
+      // Whoever has waited longest goes first; before, the same early names in the list were served every time.
+      const waited=this.navWaiting.get(u.id),late=waited!==undefined&&this.state.time-waited>=NAV_PATIENCE;
+      const straightOnly=this.navBudget<=0||!late&&this.navBudget<=this.navHeld;
       if(straightOnly){
-        if(this.directBudget<=0||route?.stalled||u.boat||u.haulage||!fighter(u)||!(u.order==='attack'||u.order==='attackmove'||u.order==='move')||distance>120)return false;
+        const wait=()=>{if(waited===undefined)this.navWaiting.set(u.id,this.state.time);return false;};
+        const war=fighter(u)&&(u.order==='attack'||u.order==='attackmove'||u.order==='move');
+        if(this.directBudget<=0||route?.stalled||u.boat||u.haulage||distance>(war?120:36))return wait();
         this.directBudget--;
-        for(let i=1,n=Math.ceil(distance);i<=n;i++)if(!this.canStep(u,u.x+(tx-u.x)*i/n,u.z+(tz-u.z)*i/n))return false;
-      }else this.navBudget--;
+        for(let i=1,n=Math.ceil(distance);i<=n;i++)if(!this.canStep(u,u.x+(tx-u.x)*i/n,u.z+(tz-u.z)*i/n))return wait();
+      }else{this.navBudget--;if(late&&this.navHeld>0)this.navHeld--;}
+      if(waited!==undefined)this.navWaiting.delete(u.id);
       // A stalled route to the same destination escalates: never retry the
       // same straight line, and prefer the fine body-sized corridor search.
       const escalate=!!route?.stalled&&Math.hypot(route.tx-tx,route.tz-tz)<=2;
@@ -6864,7 +6877,10 @@ export class Game {
     phases?.mark('geography');
     advanceGeographicInfluence(this);
     if (sdt > 0) {
-      this.navBudget = 4;this.directBudget = 48;
+      // Routes are needed per second of the world's time and per person, not per frame: four a tick left a village of 300 at 16x standing in its fields.
+      const walkers=this.state.units.length;this.navBudget=Math.min(NAV_LIMIT,Math.max(4,Math.round(walkers*sdt*NAV_PER_PERSON_SECOND)));this.directBudget=Math.max(48,Math.round(walkers*sdt*.5));
+      this.navLate=0;for(const [id,since] of this.navWaiting)if(since>this.state.time||this.state.time-since>60)this.navWaiting.delete(id);else if(this.state.time-since>=NAV_PATIENCE)this.navLate++;
+      this.navHeld=Math.min(this.navLate,Math.floor(this.navBudget*.75));
       try {
         beginSettlementDemographics(this);
         this.state.time += sdt;
@@ -7070,7 +7086,7 @@ export class Game {
         phases?.mark('economy');
         this.tickRoutes(sdt);
         tickTradeFocus(this);
-        tickBackToWork(this);familiesMove(this,0);tickAutoTrade(this);tickHallPlans(this);
+        tickBackToWork(this);familiesMove(this,0);tickAutoTrade(this);tickHallPlans(this);tickFamineAid(this);
         if(Math.floor(this.state.time/20)!==Math.floor((this.state.time-sdt)/20))rotateFields(this,0);
         if(Math.floor(this.state.time)!==Math.floor(this.state.time-sdt)){
           tickAutomaticCultivation(this);reviewSeasonalFields(this);tickAdvisors(this);reviewStandingGuard(this);
@@ -7079,6 +7095,7 @@ export class Game {
             planAutoGrowth(this,0);
             planPlayerFoodField(this);
           }else{planPlayerFoodField(this);planAutoGrowth(this,0);}
+          planFieldKit(this);
           tickAutoDefence(this,0);if(!urgentFoodResponse(this)){tickAutoClothing(this);tickAutoWool(this);tickAutoFlint(this);tickAutoBronze(this);planPlayerQuarry(this);}tickIdleRescue(this);}
         this.tickHarvest();
         this.tickRegions();

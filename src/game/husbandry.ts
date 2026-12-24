@@ -1,4 +1,4 @@
-import {cullPlan,harvestEnabled,staffPen} from './penPolicy';
+import {cullPlan,cullsNow,harvestEnabled,staffPen} from './penPolicy';
 import {grassEater,grazeOutside,hydratedAtGrass,shepherdAI,startGrazing,tickGrazing} from './grazing';
 import {penStep,noteAttack} from './animalBehaviour';
 import {penFireExodus} from './raidWar';
@@ -144,8 +144,8 @@ function slaughter(g:Game,a:Livestock){
  a.carcass={meat,diedAt:g.state.time,...(animalProcessingEnabled(g,a.team)?{hides,bones}:{})};
 }
 function chooseHarvest(g:Game,pen:Building,u:Unit,w:PenWork,animals:Livestock[]){
- if(!harvestEnabled(pen)||u.carry||Object.values(u.itemCargo??{}).some(n=>n>0))return false;
- const cull=pen.penPolicy==='surplus'&&!rawMeatSaturated(g,pen.team)&&
+ if(!harvestEnabled(pen)&&!cullsNow(g,pen)||u.carry||Object.values(u.itemCargo??{}).some(n=>n>0))return false;
+ const cull=cullsNow(g,pen)&&!rawMeatSaturated(g,pen.team)&&
   !g.state.units.some(p=>p.hp>0&&p.husbandryWork?.pen===pen.id&&p.husbandryWork.harvest==='slaughter')?cullPlan(g,pen):undefined;
  const sheep=animals.filter(a=>a.species==='sheep'&&a.team===u.team&&(a.fleece?.units??0)>=1&&
    g.state.time-a.born>=herdMaturity(a.species,g.state)&&
@@ -268,7 +268,7 @@ export function husbandryAI(g:Game,u:Unit,dt:number) {
   const a=g.state.livestock?.find(a=>a.id===w.animal&&a.pen===pen.id&&a.team===u.team&&a.ledBy===undefined&&
    (a.hp>0||action==='slaughter'&&w.progress>=30&&carcassAvailable(g,a)));
   if(!a){if(w.harvest)resumeCare(w);else finish(g,u);return true;}
-  if(w.harvest&&a.hp>0&&(!harvestEnabled(pen)||w.harvest==='slaughter'&&pen.penPolicy!=='surplus'||!insidePen(pen,a.x,a.z))){
+  if(w.harvest&&a.hp>0&&(!harvestEnabled(pen)&&!cullsNow(g,pen)||w.harvest==='slaughter'&&!cullsNow(g,pen)||!insidePen(pen,a.x,a.z))){
    resumeCare(w);return true;
   }
   if(action==='slaughter'&&a.hp>0&&!insidePen(pen,a.x,a.z)){u.workReason='Waiting for the grazing animal to return';return true;}

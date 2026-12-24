@@ -9,7 +9,7 @@
 import {clamp01,makeRng} from '../rulerCore';
 
 export type People={id:number;/** persons */pop:number;/** stores, in half-years of one person's food */food:number;/** persons the fields can feed */land:number;/** persons the good ground within reach of home could ever feed: when it is full, more hands grow nothing */room:number;/** persons the wild can feed */wild:number;beds:number;
- /** metal in the ground they can dig */ore:number;metal:number;/** timber, stone and made wares */wares:number;arms:number;/** 0..1 of hands with metal tools */tools:number;walls:number;renown:number;towns:number;/** knows how to work metal into arms */smith:boolean;
+ /** metal in the ground they can dig */ore:number;metal:number;/** timber, stone and made wares */wares:number;arms:number;/** 0..1 of hands with metal tools */tools:number;walls:number;renown:number;towns:number;/** more towns than this do not suit this people */spread?:number;/** knows how to work metal into arms */smith:boolean;
  /** index of the people that rules them, or -1 */over:number;alive:boolean;/** 0..1 how ready to use force */bold:number;broken:number;/** 0 near .. 1 far, from the thinker */far:number;trust:number[];grudge:number[];pact:boolean[];met:boolean[];/** whose hall we could march on: seen, and no truce in the way */seat:boolean[];/** half-years before any host may be raised */quiet:number;
  /** 0..1 how willingly the people follow: it is what sets hands to work and what a ruler falls without */hold:number;/** times a ruler was thrown down */fallen:number;
  /** 0..1 safe storage against spoilage and bad years */store:number;/** 0..1 watered fields */water:number;/** 0..1 roads between its places */road:number;/** land under a crop grown to sell */cash:number;
@@ -58,7 +58,7 @@ export function can(w:Sketch,i:number,a:Act):boolean{
  switch(a.v){
   case 'dig':return q.ore>=1;case 'tools':return q.smith&&q.metal>=1&&q.tools<.95;case 'search':return true;
   case 'house':return q.beds<q.pop*1.8;case 'till':return q.land<q.room-.5&&q.land+q.wild<q.pop*2.2;case 'wall':return q.walls<1.5;case 'build':return q.wares>=6;
-  case 'settle':return (w.open??1)>=1&&q.pop>=12&&q.food>.5*q.pop&&q.wares>=6&&q.towns<6;case 'arm':return q.arms<men(q)*1.6;case 'master':return !q.smith&&q.metal>=1.5&&q.wares>=4&&q.food>.35*q.pop;
+  case 'settle':return (w.open??1)>=1&&q.pop>=12&&q.food>.5*q.pop&&q.wares>=6&&q.towns<(q.spread??6);case 'arm':return q.arms<men(q)*1.6;case 'master':return !q.smith&&q.metal>=1.5&&q.wares>=4&&q.food>.35*q.pop;
   case 'store':return q.store<.95;case 'water':return q.river&&q.water<.95;case 'road':return (q.towns>1||w.p.length>1)&&q.road<.95;
   case 'cash':return q.prized>0&&q.cash<.5*q.land;case 'feast':return q.food>.6*q.pop&&q.hold<.95;case 'digTin':return q.tinOre>=.5;case 'buyTin':return !!o&&o.tin>=.3&&o.trust[i]>-.25&&(q.wares>=3||spareFood(q)>=3);
   case 'trespass':return !!o&&o.ore>=1&&!q.pact[a.to];

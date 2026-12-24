@@ -1,0 +1,8 @@
+.play/mapguard/1798081713519 wrong
+ready { x: 88, bottom: 36, width: 144.40625, height: 52, collisions: [] }
+compact { x: 88, bottom: 36, width: 144.40625, height: 52, collisions: [] }
+selected { x: 88, bottom: 36, width: 144.40625, height: 52, collisions: [] }
+original {"seed":-1173128550,"terrain":"6537a9e9e649bfc905e257bd8c51e56e43a89d91e41d1cd7015351c954ea3d87","rivers":"7f1ba2c1bbd416b4ae526c3110fee23ab4781f215fc252f1d253c80b9bddcaaa","water":"208795109182b147cea2d4a240c36345ab9b52e89851304a135c7249f0347153","speed":2,"pop":323,"camera":[-128,17.90105344332182,152,0.88,0.75,53],"lab":false,"errors":[]}
+refusal Update stopped. The saved map for seed -1173128550 could not be verified. -1173128550
+{ nav: 2, polls: 2, errors: [] }
+exit 0
