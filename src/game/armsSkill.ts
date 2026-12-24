@@ -37,7 +37,9 @@ export function shieldTurns(g:Game,u:Unit,frontal:boolean):number{
  if(!frontal||!SHIELD_BEARERS.has(u.type))return 1;
  learnArms(g,u,'shield',R.parry);return 1/(1+R.shieldBonus*armsLevel(u,'shield'));
 }
-/** One line for the person's card: "Bow skilled · Spear novice". */
+/** One line for the person's card, what they are good at first: "Bow skilled · Spear practised". Beginners show only their best. */
 export function armsLine(u:Unit):string{
- return ARMS_SKILLS.map(s=>({s,m:armsLevel(u,s)})).filter(x=>x.m>=.05).sort((a,b)=>b.m-a.m).map(x=>`${SKILL_SPECS[x.s].label} ${levelWord(x.m)}`).join(' · ');
+ const all=ARMS_SKILLS.map(s=>({s,m:armsLevel(u,s)})).filter(x=>x.m>=.05).sort((a,b)=>b.m-a.m),good=all.filter(x=>x.m>=.15);
+ const own=all.find(x=>x.s===armsSkillOf(u));
+ return (good.length?good:own?[own]:all.slice(0,1)).map(x=>`${SKILL_SPECS[x.s].label} ${levelWord(x.m)}`).join(' · ');
 }

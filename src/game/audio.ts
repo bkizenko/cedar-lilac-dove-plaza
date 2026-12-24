@@ -2,6 +2,7 @@ import { OriginalScore, SEASON_CUES, natureAmbienceKind, natureAmbienceGap } fro
 import { audibleSites } from '../scene/gatheringMusic';
 import { ProceduralAudio, type WorldAudio } from "./proceduralAudio";
 import { AUDIO_SETTINGS_KEY, normaliseSettings, LEGACY_SFX, BUS_OFF_KEY, busGain, busOff, loadSettings, saveSettings, type AudioSettings, type Bus, type SubBus } from "../scene/audioMix";
+import { fightEvent, type FightDetail } from "./fightSounds";
 import type { MomentKind } from "./momentAudio";
 import { DIRECTOR_RULES } from "../scene/audioState";
 
@@ -201,9 +202,17 @@ export class GameAudio {
     catch { return false; } // A failed effects device must never block a decision.
   }
 
-  play(name: string, at?:{x:number;z:number}) {
+  play(name: string, at?:{x:number;z:number}, detail?:FightDetail) {
     // Drop construction and chopping cues before both the fallback and positional mixers.
     if (!this.ctx || this.sfxOff || name==="chop" || name==="axe" || name==="place" || name==="hammer") return;
+    const fight = fightEvent(name);
+    if (fight && (at || name !== 'death') && (this.proc.active || name.startsWith('fight:'))) {
+      const L = this.listener;
+      // A horn carries everywhere; a blow must have a place in the world. An elder's passing has none and keeps its quiet tone.
+      if (at && L) this.proc.playFight(fight, detail, at.x-L.x, at.z-L.z, L.dist, L.yaw);
+      else if (fight === 'fight:horn') this.proc.playSfx('horn');
+      return;
+    }
     if (this.proc.active) {
       const kind = LEGACY_SFX[name];
       if (kind !== undefined) {

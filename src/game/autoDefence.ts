@@ -499,7 +499,7 @@ export function reviewStandingGuard(g:Game){
     if(tower&&liveGuards.filter(p=>dutyOf(g,p)?.kind==='tower').length<Math.max(1,liveGuards.length-2)&&assignTowerGuard(g,u.id,tower.id).accepted)continue;
     // Then the gates, one each, while enough are left to walk the rounds.
     const post=liveGuards.filter(p=>dutyOf(g,p)?.kind==='post').length<Math.max(1,liveGuards.length-2)?gatePosts(g,team,hall,90).find(p=>g.workBoard.connected(g,u.x,u.z,p.x,p.z)):undefined;
-    if(post&&assignGuardDuty(g,u.id,'post',post.x,post.z).accepted){u.workReason='Watching the gate';continue;}
+    if(post&&assignGuardDuty(g,u.id,'post',post.x,post.z).accepted){dutyOf(g,u)!.gate=post.gate;u.workReason='Watching the gate';continue;}
     const yard=barracks.find(b=>!!g.interactionSpot(u,b));
     if(!danger.length&&ready>=180&&yard&&training<2){u.drill=0;u.drillHall=yard.id;u.order='hold';u.jobLock=true;u.workReason='District guard · training';training++;continue;}
     localPatrol(g,u,hall,blockers);
