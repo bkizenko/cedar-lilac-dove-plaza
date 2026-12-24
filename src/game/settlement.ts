@@ -46,7 +46,7 @@ import {carrierCutter} from './forces/bridges';
 import {quarryAvailable} from "./mining";
 import {fishingBank,hasFishingGrounds} from "./fishing";
 import { predisposition } from "./people";
-import { readyNourishment, preservationAvailable } from "./pantry";
+import { readyNourishment, cooksFirst, preservationAvailable } from "./pantry";
 import {fieldTerrain} from "./fieldTerrain";
 import {terraceYieldFor,applyYearErosion} from "./terraceRuntime";
 import { habitatAt } from "./ecology";
@@ -132,7 +132,7 @@ export function foodWorkTarget(g:Game,team=0,u?:Pick<Unit,'jobLock'>){
 /** Food reserve (seconds) below which the blocked-build wood anchor stands down and everyone feeds the village. */
 export const WOOD_ANCHOR_MIN_RESERVE=60;
 export function reserveSeconds(g: Game, team = 0) {
-  return readyNourishment(g.tribe(team), team) / Math.max(0.055, foodDemand(g, team));
+  return readyNourishment(g.tribe(team), team, cooksFirst(g,team)) / Math.max(0.055, foodDemand(g, team));
 }
 /** Could the stores keep this people, and so many more, through a third of a year? Growing children count for the adults they will be. */
 export function canFeedMore(g:Game,team:number,more:number,share=.4):boolean{
@@ -650,8 +650,8 @@ export class WorkBoard {
       // The player's residents can only eat fresh fish once it is cooked, smoked or dried; raw it is a 10% emergency
       // ration that makes people ill. Without such a site, or with more fish waiting than its cooks can keep up with,
       // fishing is a last resort, not the autumn food plan (BF1).
-      const cookSites=t.id===0?buildings.filter(b=>FISH_COOKING_SITES.includes(b.type)&&g.finished(b)).length:0;
-      const fishCookable=t.id!==0||cookSites>0&&(t.foodLots?.fish??0)<FISH_BACKLOG_PER_SITE*cookSites&&!(g.state.autoWorkEnabled===false&&reserve<240&&(t.foodLots?.fish??0)>=FISH_BACKLOG_THIN_PER_SITE*cookSites);
+      const cookSites=cooksFirst(g,t.id)?buildings.filter(b=>FISH_COOKING_SITES.includes(b.type)&&g.finished(b)).length:0;
+      const fishCookable=!cooksFirst(g,t.id)||cookSites>0&&(t.foodLots?.fish??0)<FISH_BACKLOG_PER_SITE*cookSites&&!(t.id===0&&g.state.autoWorkEnabled===false&&reserve<240&&(t.foodLots?.fish??0)>=FISH_BACKLOG_THIN_PER_SITE*cookSites);
       const needed=new Set((["wood","stone","copper","iron"] as ResKind[]).filter(k=>constructionDemand(g,t.id,k)));
       // Gathering inside a non-allied neighbour's claim raises its grievance (tickInfluence) until it goes to war; the tour's
       // Auto-work village did that in year 0 against a camp 100 m away. Auto work prefers ground outside such claims (BF1).

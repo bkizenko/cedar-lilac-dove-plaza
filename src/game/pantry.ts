@@ -1,3 +1,4 @@
+import {sharedAuto} from './autoScope';
 import {FOOD_ROOM,homeKeepsFood,storeFoodRoom} from './storeRoom';
 import {productionFoodOutput,PRODUCTION_RECIPES} from './production';
 import {productionFuelAvailable} from './mealFuel';
@@ -37,7 +38,7 @@ export const BIRTH_RESERVE_SECONDS=480,BIRTH_RESERVE_RICH_SECONDS=300,BIRTH_RICH
 export function birthReserveOpen(g:Game,team:number,reserve:number,food:number,need:()=>number):boolean{
   if(reserve>=BIRTH_RESERVE_SECONDS)return true;
   if(g.state.worldOptions?.flowFieldVersion!==1)return false;
-  if(FAM6_RULES.births&&team===0&&g.state.autoWorkEnabled===true&&reserve>=FAM6_BIRTH_RESERVE)return true;
+  if(FAM6_RULES.births&&sharedAuto(g,team)&&reserve>=FAM6_BIRTH_RESERVE)return true;
   if(reserve<BIRTH_RESERVE_RICH_SECONDS)return false;
   return food>=BIRTH_RICH_FOOD_FACTOR*need();
 }
@@ -49,7 +50,7 @@ export function birthFoodCoverage(g:Game,team:number):number{
   const {phase,remaining}=calendar(g),S=seasonSecondsOf(g.state),untilHarvest=phase===0?remaining+S:phase===1?remaining:phase===2?remaining+3*S:remaining+2*S;
   const projected=foodDemand(g,team)*untilHarvest*BIRTH_COVERAGE_MARGIN; // winter appetite, spoilage and the new child's own growing-up: the same cushion the field planner asks for
   const cover=projected>0?Math.max(0,Math.min(1,g.tribe(team).food/projected)):1;
-  return FAM6_RULES.births&&team===0&&g.state.autoWorkEnabled===true&&reserveSeconds(g,team)>=FAM6_BIRTH_RESERVE?Math.max(cover,FAM6_BIRTH_FLOOR):cover;
+  return FAM6_RULES.births&&sharedAuto(g,team)&&reserveSeconds(g,team)>=FAM6_BIRTH_RESERVE?Math.max(cover,FAM6_BIRTH_FLOOR):cover;
 }
 export function growthFoodNeed(g:Game,team:number) {
   const {phase,remaining}=calendar(g);
@@ -92,10 +93,12 @@ export function readyFoodStock(tribe: Tribe) {
   const lots=foodInventory(tribe);
   return {units:playerReadyKinds.reduce((total,kind)=>total+lots[kind],0),nourishment:nourishmentOf(lots,playerReadyKinds)};
 }
-export function readyNourishment(tribe: Tribe, team: number) {
+/** Fish and grain are no meal until they are cooked. In worlds with the shared Auto that holds for every people (`raw`); in older ones only for the player. */
+export const cooksFirst=(g:Game,team:number)=>team===0||sharedAuto(g,team);
+export function readyNourishment(tribe: Tribe, team: number, raw=team===0) {
   const lots = tribe.foodLots;
-  if (!weightedFoodKinds.some(kind=>(lots?.[kind]||0)>0) && (team !== 0 || (!lots?.fish && !lots?.grain))) return tribe.food;
-  return nourishmentOf(foodInventory(tribe), team === 0 ? playerReadyKinds : FOOD_KINDS);
+  if (!weightedFoodKinds.some(kind=>(lots?.[kind]||0)>0) && (!raw || (!lots?.fish && !lots?.grain))) return tribe.food;
+  return nourishmentOf(foodInventory(tribe), raw ? playerReadyKinds : FOOD_KINDS);
 }
 /** Remove one identified edible lot and the legacy food facade together, once. */
 export function takeFoodLot(g:Game,team:number,kind:FoodKind,amount:number){
@@ -137,12 +140,13 @@ export function foodSpoilage(g:Game, team = 0, food = g.tribe(team).food, phase 
   return FOOD_KINDS.reduce((n,k)=>n+food*lots[k]/total*rates[k],0);
 }
 /** FAM6 ration: in a shared-routes Auto village the last-resort raw ration (grain, fish, meat) gives FAM6_RAW_RATION nourishment per unit instead of .1: the village burned 880 raw units in 150 s for about 90 nourishment. */
-export function emergencyNourishment(g:Game,team:number){return FAM6_RULES.ration&&team===0&&g.state.worldOptions?.flowFieldVersion===1&&g.state.autoWorkEnabled===true?FAM6_RAW_RATION:EMERGENCY_RATIONS.nourishment;}
+export function emergencyNourishment(g:Game,team:number){return FAM6_RULES.ration&&sharedAuto(g,team)?FAM6_RAW_RATION:EMERGENCY_RATIONS.nourishment;}
 export const EMERGENCY_RATIONS = {nourishment: 0.1, illnessPerRawUnit: 0.025, illnessSeconds: 120,processingGrainBuffer:4};
 
 // Full council and explicit Food priority both authorize kitchen work.
 // The latter does not give the council permission to plan buildings.
-export function manageKitchens(g:Game){
+export function manageKitchens(g:Game,team=0){
+ if(team!==0)return sharedAuto(g,team);
  const s=g.state;
  return s.autoWorkEnabled===true&&(s.fullAutonomy===true||s.laborPolicy==='food'||s.advisors?.food==='auto');
 }
@@ -151,22 +155,22 @@ export function manageKitchens(g:Game){
 // shifts' ingredients before the first cooks walk back. During Full Automation,
 // wait inside the existing hunger grace period only for a substantial, staffed
 // kitchen run. Never count those meals as eaten until they physically arrive.
-export function mealsDueSoon(g:Game,demand:number,dt:number){
- if(!manageKitchens(g)||dt>=40||demand<=0)return false;
+export function mealsDueSoon(g:Game,demand:number,dt:number,team=0){
+ if(!manageKitchens(g,team)||dt>=40||demand<=0)return false;
  const projects=g.state.production?.projects;
  if(!projects?.length)return false;
  let output=0;
  const assigned=new Set<number>();
  for(const p of projects){
-  if(p.team!==0||p.actorId===null||p.blockedReason||p.autoTownDelivery||assigned.has(p.actorId)||
+  if(p.team!==team||p.actorId===null||p.blockedReason||p.autoTownDelivery||assigned.has(p.actorId)||
      (p.phase!=='working'&&p.phase!=='returning')||
      !/^(?:cookFish|cookMeat|bakeBread|cookPorridge|smokeFish|smokeMeat)/.test(p.recipe))continue;
   const cook=g.state.units.find(u=>u.id===p.actorId);
-  if(!cook||cook.team!==0||cook.hp<=0||cook.productionProjectId!==p.id||cook.emergency)continue;
+  if(!cook||cook.team!==team||cook.hp<=0||cook.productionProjectId!==p.id||cook.emergency)continue;
   assigned.add(cook.id);output+=productionFoodOutput(p);
   if(output>=demand*12){
    // Hunger still accumulates. Leave at least 20 seconds before health loss.
-   return !g.state.units.some(u=>u.team===0&&u.hp>0&&(u.hunger||0)+dt>=40);
+   return !g.state.units.some(u=>u.team===team&&u.hp>0&&(u.hunger||0)+dt>=40);
   }
  }
  return false;
@@ -190,7 +194,7 @@ function rawIllnessNotice(g:Game,team:number,fish:boolean,meat:boolean){
 
 export function consumeAndSpoilFood(g:Game,team:number,demand:number,dt:number) {
   const t=g.tribe(team),lots=foodInventory(t),rates=lossRates(g,team,t.food,calendar(g).phase,true),before=t.food;
-  const rawRules=team===0,en=emergencyNourishment(g,team);
+  const rawRules=cooksFirst(g,team),en=emergencyNourishment(g,team);
   const normalKinds=rawRules?playerReadyKinds:FOOD_KINDS;
   for(const k of FOOD_KINDS)lots[k]*=Math.max(0,1-rates[k]*dt);
   const left=FOOD_KINDS.reduce((n,k)=>n+lots[k],0);
@@ -221,7 +225,7 @@ export function consumeAndSpoilFood(g:Game,team:number,demand:number,dt:number) 
     }
     // If alternative rations cannot cover the need, the buffer is edible too.
     lots.grain-=consumeEmergency(lots.grain,en);
-    if(deficit>0&&(lots.fish>0||t.items?.rawMeat)&&!mealsDueSoon(g,demand,dt)){
+    if(deficit>0&&(lots.fish>0||t.items?.rawMeat)&&!mealsDueSoon(g,demand,dt,team)){
       const fish=consumeEmergency(lots.fish,en,true,FOOD_TASTE.fish);
       lots.fish-=fish;ateFish=fish>0;
       if(t.items?.rawMeat){const eaten=consumeEmergency(t.items.rawMeat,en,true,RAW_ITEM_TASTE.rawMeat);t.items.rawMeat-=eaten;emergencyUnits+=eaten;ateMeat=eaten>0;}
@@ -232,7 +236,7 @@ export function consumeAndSpoilFood(g:Game,team:number,demand:number,dt:number) 
     if(resident){
       resident.sickUntil=g.state.time+EMERGENCY_RATIONS.illnessSeconds;
       resident.hp=Math.max(1,resident.hp-resident.maxHp*.12);
-      g.banner(rawIllnessNotice(g,team,ateFish,ateMeat),6);
+      if(team===0)g.banner(rawIllnessNotice(g,team,ateFish,ateMeat),6);
     }
   }
   t.food=FOOD_KINDS.reduce((n,k)=>n+lots[k],0);t.foodLots=lots;

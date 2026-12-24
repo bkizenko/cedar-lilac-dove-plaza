@@ -10,7 +10,7 @@ import {matchesWorkplace} from './workplaceTypes';
 // Nothing is invented: every step is an existing command or recipe with its real cost. If no wild sheep are known and reachable, the chain never starts (nothing stalls).
 // Team 0, Auto work on, shared-routes (flowFieldVersion 1) worlds with survival only; default and hash worlds are untouched. No saved state: the scouting walks are a WeakMap.
 import type {Game} from './sim';
-import {knownTo} from './autoKnown';
+import {knownTo,seenNow} from './autoKnown';
 import type {Unit,Building,Critter,BldType} from './types';
 import {isDependent,reserveSeconds,calendar,stoneReach,STONE_SUPPLY_RULES} from './settlement';
 import {beginHerdTaming,assignHusbandry,penPlacesOccupied,penPlacesReserved,penAnimals,HERD} from './husbandry';
@@ -77,7 +77,6 @@ export function woolBuildWanted(g:Game,team=0):BldType|null{
   return ((items_(g,team).rawWool||0)+(items_(g,team).cleanWool||0))>=need&&reserveSeconds(g,team)>=R.minReserve2&&g.popCap(team)-g.popNow(team)>=R.spareBeds?'fibreWorkshop':null;
  }
  const rich=reserveSeconds(g,team)>=R.minReserve2&&g.popCap(team)-g.popNow(team)>=R.spareBeds;
- if(team!==0)return !mine(g,'fibreWorkshop',team).length&&rich&&(items_(g,team).rawWool||0)>=4?'fibreWorkshop':null;
  const pens=mine(g,'pen',team);
  if(!pens.length){if(!rich)return null;return reachableSheep(g,undefined,team).length||wildPair(reachableStock(g,'goat',undefined,team))?'pen':null;}
  // Once wool production is established, a second pasture can supply milk even when felt is plentiful.
@@ -91,8 +90,8 @@ export function woolBuildWanted(g:Game,team=0):BldType|null{
  return null;
 }
 /** A pen plan near the hearths with real pasture: the biggest of a few sizes (a larger pen holds more breeding sheep; fence wood grows slowly with the size) whose open spot has usable ground for at least minPenCapacity. Null when none. */
-export function penPlan(g:Game,hall:{x:number;z:number}):{x:number;z:number;w:number;d:number}|null{
- const ok=(x:number,z:number,side:number,need:number)=>surveyPenPasture(g,{id:-1,x,z,w:side,d:side} as unknown as Building).eligibleCapacity>=need&&g.placementIssue('pen',x,z,0,{w:side,d:side})===null&&g.workBoard.connected(g,hall.x,hall.z,x,z);
+export function penPlan(g:Game,hall:{x:number;z:number},team=0):{x:number;z:number;w:number;d:number}|null{
+ const ok=(x:number,z:number,side:number,need:number)=>surveyPenPasture(g,{id:-1,x,z,w:side,d:side} as unknown as Building).eligibleCapacity>=need&&g.placementIssue('pen',x,z,team,{w:side,d:side})===null&&g.workBoard.connected(g,hall.x,hall.z,x,z);
  for(const side of R.penSides){
   const need=side>=14?R.herdTarget:R.minPenCapacity;
   // a ring walk round the hearths (the default open-spot ring is too small for a big pen); first fit wins
@@ -101,7 +100,7 @@ export function penPlan(g:Game,hall:{x:number;z:number}):{x:number;z:number;w:nu
    if(ok(x,z,side,need))return{x,z,w:side,d:side};
   }
  }
- const spot=g.findOpenSpot(hall.x,hall.z,'pen',0);
+ const spot=g.findOpenSpot(hall.x,hall.z,'pen',team);
  return spot&&ok(spot.x,spot.z,10,R.minPenCapacity)?{x:spot.x,z:spot.z,w:10,d:10}:null;
 }
 export type Clock={review:number;scouts:Map<number,{sheep:number;until:number}>;cool:Map<number,number>;walked:Map<number,number>};
@@ -137,9 +136,9 @@ function tame(g:Game,c:Clock,team=0){
   // Drop a stale search as soon as its scout receives another assignment.
   if(u.jobLock||u.stationOnArrival||u.buildOrder!==undefined||u.constructionQueue||u.carry>0||u.emergency||u.recalled||hasTaskCommitment(u)||
      (u.order!=='move'&&u.order!=='idle')||Object.values(u.itemCargo||{}).some(n=>n>0)){c.scouts.delete(id);continue;}
-  if(g.visibleAt(a.x,a.z)&&Math.hypot(u.x-a.x,u.z-a.z)<=R.sightMetres*2){
+  if(seenNow(g,team,a.x,a.z)&&Math.hypot(u.x-a.x,u.z-a.z)<=R.sightMetres*2){
    u.order='hold';
-   if(beginHerdTaming(g,pen.id,u.id,species,false,a.id)){c.scouts.delete(id);continue;}
+   if(beginHerdTaming(g,pen.id,u.id,species,false,a.id,false,team)){c.scouts.delete(id);continue;}
    c.scouts.delete(id);c.cool.set(id,g.state.time+R.scoutCooldown);u.order='idle';continue;
   }
   if(u.order!=='move'||Math.hypot(u.tx-a.x,u.tz-a.z)>R.sightMetres){u.order='move';u.tx=a.x;u.tz=a.z;u.target=null;u.node=null;g.invalidateRoute(u);}
@@ -153,7 +152,7 @@ function tame(g:Game,c:Clock,team=0){
  for(const a of sheep){
   const hands=g.state.units.filter(u=>freeHand(g,u,team)&&(c.cool.get(u.id)??-Infinity)<=g.state.time&&g.workBoard.connected(g,u.x,u.z,a.x,a.z)).sort((x,y)=>rank(x)-rank(y)||Math.hypot(x.x-a.x,x.z-a.z)-Math.hypot(y.x-a.x,y.z-a.z));
   const u=hands[0];if(!u)return;
-  if(g.visibleAt(a.x,a.z)){u.order='hold';if(beginHerdTaming(g,pen.id,u.id,species,false,a.id))return;u.order='idle';continue;}
+  if(seenNow(g,team,a.x,a.z)){u.order='hold';if(beginHerdTaming(g,pen.id,u.id,species,false,a.id,false,team))return;u.order='idle';continue;}
   g.interruptMission(u);u.order='move';u.tx=a.x;u.tz=a.z;u.target=null;u.node=null;u.workReason='Walking toward wild '+species+' to bring them home';g.invalidateRoute(u);
   c.scouts.set(u.id,{sheep:a.id,until:g.state.time+R.scoutSeconds});return;
  }
@@ -166,11 +165,11 @@ function keep(g:Game,team=0){
   if(g.state.units.some(u=>u.hp>0&&u.tamingWork?.pen===pen.id))continue;
   if(reserveSeconds(g,team)<R.minReserve/2)continue;
   const have=g.state.units.filter(u=>u.hp>0&&u.team===team&&u.husbandryWork?.pen===pen.id&&u.husbandryWork.action==='care').length;
-  if(have<R.keepersMax)assignWorker(g,pen.id,'care');
+  if(have<R.keepersMax)assignWorker(g,pen.id,'care',team);
  }
 }
-function assignWorker(g:Game,penId:number,action:'care'|'shear'){
- return assignHusbandry(g,penId,action,undefined,u=>availableToPlanner(u,'husbandryWork'));
+function assignWorker(g:Game,penId:number,action:'care'|'shear',team=0){
+ return assignHusbandry(g,penId,action,undefined,u=>availableToPlanner(u,'husbandryWork'),undefined,team);
 }
 /** WOOL2: a hand sent to mine a little stone for the workshop and hearths. */
 function stoneSupply(g:Game,c:Clock,team=0){
@@ -195,7 +194,7 @@ function shear(g:Game,team=0){
   const ripe=penAnimals(g,pen.id).filter(a=>a.species==='sheep'&&a.fleece&&g.state.time-a.born>=herdMaturity('sheep',g.state)&&a.fleece.units>=R.shearAt&&insidePen(pen,a.x,a.z)&&!g.state.units.some(u=>u.hp>0&&u.husbandryWork?.animal===a.id)).sort((a,b)=>b.fleece!.units-a.fleece!.units);
   const cap=!WOOL3_RULES.speed?1:ripe.length+working>=WOOL3_RULES.shearTwo?WOOL3_RULES.shearers:1;
   if(!ripe.length||working>=cap||reserveSeconds(g,team)<R.minReserve)continue;
-  if(!assignWorker(g,pen.id,'shear'))continue;
+  if(!assignWorker(g,pen.id,'shear',team))continue;
   // the executor takes the first sheep with a unit of fleece; point the first job at the ripest one (later ones keep the unreserved sheep the executor chose)
   if(working===0){const u=g.state.units.find(u=>u.hp>0&&u.husbandryWork?.pen===pen.id&&u.husbandryWork.action==='shear'&&u.husbandryWork.phase==='pen'&&u.husbandryWork.progress===0);
    if(u)u.husbandryWork!.animal=ripe[0].id;}
@@ -277,8 +276,6 @@ export function tickAutoWool(g:Game,team=0){
  if(!active(g))return false;
  const c=clockOf(g,team);if(g.state.time<c.review)return false;c.review=g.state.time+R.reviewSeconds;
  if(!woolRuntime.work)return true;
- // another people counts its flock by head (rivalHerding.ts) and shears it into the same raw wool (rivalWool.ts); washing, felting and twisting are this same work
- if(team!==0){if(mine(g,'fibreWorkshop',team).length){craft(g,c,team);fibre(g,c,team);}return true;}
  if(!woolPens(g,team).length)return true;
  tame(g,c,team);keep(g,team);shear(g,team);craft(g,c,team);fibre(g,c,team);stoneSupply(g,c,team);
  return true;

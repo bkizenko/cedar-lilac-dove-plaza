@@ -14,7 +14,7 @@ import {availableToPlanner} from './workCommitments';
 // sites are already open, so building does not pull hands off food work. Every society is addressed by team id; today only team 0 has an
 // Auto work switch, so only team 0 is run. Optional state: none (reads buildings and stores; placements are ordinary buildings).
 import type {Game} from './sim';
-import {autoMayStartBuilding,capitalWorksites,wallSite,sharedAuto,perPeople} from './autoScope';
+import {autoMayStartBuilding,capitalWorksites,wallSite,sharedAuto,buildsAlike,perPeople} from './autoScope';
 import {knownTo} from './autoKnown';
 import {societyMaySpend} from './societyRuntime';
 import {councilBuildings} from './councilControl';
@@ -203,7 +203,7 @@ function withdrawStuckStore(g:Game,team:number):boolean{
  return true;
 }
 function payableSpot(g:Game,type:BldType,team:number,hall:{x:number;z:number},c:Record<string,number|undefined>){
- if(team!==0||g.state.worldOptions?.flowFieldVersion!==1||g.state.slopeModel!=='graded'||g.state.autoWorkEnabled!==true||type==='watchtower')return g.findOpenSpot(hall.x,hall.z,type,team);
+ if(!sharedAuto(g,team)||g.state.slopeModel!=='graded'||type==='watchtower')return g.findOpenSpot(hall.x,hall.z,type,team);
  const d=BUILDINGS[type],t=g.tribe(team);let first:{x:number;z:number}|null=null;
  for(let k=0;k<(type==='warehouse'&&fam16On(g,team,'payableStore')?FAM16_RULES.spotTries:6);k++){
   const spot=g.findOpenSpot(hall.x,hall.z,type,team);if(!spot)break;first??=spot;
@@ -275,14 +275,14 @@ export function planAutoGrowth(g:Game,team=0){
    const cost=buildingCost('watermill',g,team),stock=g.tribe(team);
    if(g.canAfford(team,cost)&&stock.wood>=(cost.wood||0)+R.woodSlack){
     const mill=poweredWatermillSpot(g,team,hall,p=>{
-     if(team!==0||g.state.slopeModel!=='graded')return true;
+     if(!buildsAlike(g,team)||g.state.slopeModel!=='graded')return true;
      const d=BUILDINGS.watermill,a=g.siteAssessment('watermill',p.x,p.z,d.w,d.d);
      return stock.wood>=(cost.wood||0)+(a.extraWood||0)+(a.aisle?.wood||0)+R.woodSlack&&stock.stone>=(cost.stone||0)+(a.extraStone||0);
     });
     if(mill&&g.placeBuilding('watermill',mill.x,mill.z,team)){rebuildPlaced(g,type,team);return true;}
    }
   }
-  if(!BUILDINGS[type])continue;if(aim&&type!==aim&&worthOf(g,team,type)<bar)continue;const plan=type==='pen'&&team===0?penPlan(g,hall):null;if(type==='pen'&&team===0&&!plan)continue;
+  if(!BUILDINGS[type])continue;if(aim&&type!==aim&&worthOf(g,team,type)<bar)continue;const plan=type==='pen'?penPlan(g,hall,team):null;if(type==='pen'&&!plan)continue;
   const c=buildingCost(type,g,team,plan?{w:plan.w,d:plan.d}:undefined);
   const margin=(council||team!==0)&&(type==='hearth'||type==='hut')?0:R.woodSlack;
   if(!(g.canAfford(team,c)&&(g.tribe(team).wood||0)>=(c.wood||0)+margin)&&!unpaidTowerOk(g,type,team,c))continue;
