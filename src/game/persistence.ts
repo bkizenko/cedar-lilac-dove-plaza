@@ -1,3 +1,4 @@
+import {ARRIVAL_RULES} from './civs/arrivals';
 import {releaseShortLoad,validQuotedJourney,validTreatyJourney} from './deals/validation';
 import {validSoldierLife} from './soldierLife';
 import {isTownGoal} from './townGoal';
@@ -479,6 +480,7 @@ function validateGamePayload(raw: unknown, strict=false) {
   if(!validSettlementDemographics(s)){if(strict)fail("validSettlementDemographics");console.warn("[hearthwild save] discarded invalid settlement-demographics telemetry only; observation will restart");delete s.settlementDemographics;}
   if(s.cattleVersion!==undefined&&s.cattleVersion!==1)fail("s.cattleVersion!==undefined&&s.cattleVersion!==1");
   if(!Array.isArray(s.buildings)||s.buildings.some((b:any)=>b?.townTrade!==undefined&&(b.type!=='townhall'||b.townTrade?.to===b.id||!validTownTrade(b.townTrade))))fail('Invalid town shipment');
+  if(s.wardrobeByDefault!==undefined&&s.wardrobeByDefault!==1)fail("Invalid clothing default");
   if(s.keepWardrobe!==undefined&&s.keepWardrobe!==true)fail("Invalid standing clothing order");
   if(s.outfitVillage!==undefined&&s.outfitVillage!==true)fail("Invalid clothing order");
   if(s.advisors!==undefined&&(!obj(s.advisors)||Object.entries(s.advisors).some(([k,v])=>!["food","military","economy","diplomacy"].includes(k)||!["off","advise","auto"].includes(v as string))))fail("Invalid advisors");
@@ -656,7 +658,7 @@ function validateGamePayload(raw: unknown, strict=false) {
   if (
     s.agePicks.some((p: unknown) => p !== "econ" && p !== "army") ||
     s.tribes.length < 4 ||
-    s.tribes.length > 16
+    s.tribes.length > ARRIVAL_RULES.handCap
   )
     fail("s.agePicks.some((p: unknown) => p !== econ && p !== army) || s.tribes.length…");
   for (const [i, t] of s.tribes.entries()) {

@@ -1,3 +1,5 @@
+import {ARRIVAL_RULES} from './civs/arrivals';
+import {introduceEveryone} from './societyRelations';
 import {workshopSalvageUnits} from './ruinsWorld';
 import {attackCamp} from './raiderCampAttack';
 import {callUp,disbandSoldiers,standDownKeepArms,startDrill} from './soldierLife';
@@ -538,7 +540,7 @@ export function applyEngineCommand(g:Game,command:EngineDispatchCommand,selectio
     testSetAge(g,command.age,true);return {accepted:true,reason:'Age updated'};
    case 'world-weather':g.state.weather=command.weather;g.state.weatherT=180;return {accepted:true,reason:'Weather updated'};
    case 'world-conflict':g.state.conflict=command.conflict;return {accepted:true,reason:'Raid schedule updated'};
-   case 'world-reveal':g.revealMap=command.enabled;g.updateVision(0);return {accepted:true,reason:command.enabled?'Map revealed':'Visibility restored'};
+   case 'world-reveal':g.revealMap=command.enabled;g.updateVision(0);if(command.enabled)introduceEveryone(g);return {accepted:true,reason:command.enabled?'Map revealed':'Visibility restored'};
    case 'world-relations':{
     const t=g.state.tribes.find(t=>t.alive&&t.id===command.team&&t.id!==0&&t.id!==3);
     if(!t)return no('No such neighbour');
@@ -549,12 +551,12 @@ export function applyEngineCommand(g:Game,command:EngineDispatchCommand,selectio
    case 'lab-civs':{
     if(command.kind==='lab-civs'&&!g.testMode)return no('Test Lab only');
     const c=g.state.civs??=emptyCivsState(),names:string[]=[];
-    for(let i=0;i<command.count&&openSlots(g)>0;i++){
+    for(let i=0;i<command.count&&openSlots(g,ARRIVAL_RULES.handCap)>0;i++){
      const id=c.nextId++,at=g.state.time;
-     const res=landArrival(g,{id,at,lands:at,side:RUMOUR_SIDES[id%4],kind:ARRIVAL_KINDS[id%ARRIVAL_KINDS.length]},command.strength);
+     const res=landArrival(g,{id,at,lands:at,side:RUMOUR_SIDES[id%4],kind:ARRIVAL_KINDS[id%ARRIVAL_KINDS.length]},command.strength,0,false,ARRIVAL_RULES.handCap);
      if(res){c.arrivals++;names.push(res.name+' ('+res.people.length+')');}
     }
-    const why=names.length<command.count?(openSlots(g)?'No suitable land':'All society slots occupied'):'';
+    const why=names.length<command.count?'No open land left for more':'';
     if(!names.length)return no(why);
     g.rebuildWalk();g.updateVision();
     return {accepted:true,reason:[names.join(', '),why].filter(Boolean).join(' · ')};
