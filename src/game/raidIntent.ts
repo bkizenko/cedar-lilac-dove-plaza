@@ -2,6 +2,7 @@ import {witnessRaidDefense,noteRaidDefenseAttempt,noteRaidDefenseCapture} from '
 import {markStolenLoad,stolenMarkRoom} from './stolenCargo';
 import type { Game } from "./sim";
 import type { Unit, Building, GameState, FoodKind } from "./types";
+import { driveOff } from "./raidWar";
 import { difficulty } from "./difficulty";
 import { mulberry32 } from "./rng";
 import { foodInventory, takeFoodLot } from "./pantry";
@@ -287,6 +288,25 @@ function loadGoods(g: Game, u: Unit, p: RaidPlan, dt: number, foodOnly = false) 
   if (!foodOnly) withdraw(u, p, "Leaving with supplies");
   return true;
 }
+/** One thief in three goes for a beast when there is a pen nearer than the store. */
+function driveOffHerd(g: Game, u: Unit, p: RaidPlan, dt: number) {
+  const far = (b: Building) => Math.hypot(b.x - u.x, b.z - u.z);
+  const store = stores(g, u, p)[0], herds = new Set((g.state.livestock ?? []).filter((a) => a.hp > 0 && a.pen !== undefined && a.ledBy === undefined).map((a) => a.pen));
+  if (!herds.size) return false;
+  const pen = g.state.buildings.filter((b) => b.type === "pen" && b.hp > 0 && herds.has(b.id) && g.isFoe(u.team, b.team) && far(b) < RAID_INTENT_RULES.localSightMeters).sort((a, b) => far(a) - far(b))[0];
+  if (!pen || (store && far(store) < far(pen))) return false;
+  const spot = g.interactionSpot(u, pen);
+  if (!spot || u.stuckT > 6) return false;
+  u.target = null; u.order = "move"; u.tx = spot.x; u.tz = spot.z; u.workReason = "Going for the herd";
+  if (!g.buildingWorkReached(u, pen)) { g.steer(u, dt); return true; }
+  u.order = "hold"; p.workSeconds += dt; u.workReason = "Driving off an animal";
+  if (p.workSeconds < RAID_INTENT_RULES.collectionSeconds) return true;
+  p.workSeconds = 0;
+  if (!driveOff(g, u, pen)) return false;
+  p.metrics.lootTaken += Math.min(u.carry, RAID_INTENT_RULES.maximumLoot);
+  withdraw(u, p, "Leaving with an animal");
+  return true;
+}
 const supplySearch = new WeakMap<Unit, {band: number; x: number; z: number}>();
 function searchForRaidSupplies(g: Game, u: Unit, p: RaidPlan, dt: number) {
  const raid = u.seaRaid!;
@@ -418,6 +438,7 @@ export function limitedRaidAI(g: Game, u: Unit, dt: number) {
     withdraw(u, p, "Carrying supplies home");
     return true;
   }
+  if (u.raiderBand !== undefined && u.id % 3 === 1 && driveOffHerd(g, u, p, dt)) return true;
   if (loadGoods(g, u, p, dt)) return true;
   return searchForRaidSupplies(g,u,p,dt);
 }

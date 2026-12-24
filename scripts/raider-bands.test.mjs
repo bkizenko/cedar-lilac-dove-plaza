@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {arenaField} from '../src/game/combatArena.ts';import {encodeGame,decodeGame} from '../src/game/persistence.ts';
-import {homeBeyond,setOut,tickBands} from '../src/game/bands/life.ts';import {bandAbroad,bandById,bandsOf,dealingWith,meet,newBand,paidOff,remember} from '../src/game/bands/state.ts';
+import {createRaidPlan,limitedRaidAI} from '../src/game/raidIntent.ts';import {homeBeyond,setOut,takeToTheRoad,tickBands} from '../src/game/bands/life.ts';import {bandAbroad,bandById,bandsOf,dealingWith,meet,newBand,paidOff,remember} from '../src/game/bands/state.ts';
 import {bandTargets,townsOf} from '../src/game/bands/targets.ts';import {answerDemand,askingPrice,demandPay,mayBeTold,reviewDealings,sendWord,standingDemand} from '../src/game/bands/deals.ts';
 import {passageTo} from '../src/game/bands/passage.ts';import {declareSocietyHostility,nudgeSocietyRelation,societyRelation} from '../src/game/societyRelations.ts';
 import {removeDepartedFrontierRaiders} from '../src/game/frontierRaids.ts';import {answerEncounter} from '../src/game/encounters.ts';
@@ -75,4 +75,15 @@ test('where carriers walk between two peoples, raiders lie in wait and rob them,
  const crew=bandAbroad(g,b);run(g,500,()=>crew.some(u=>/Lying in wait/.test(u.workReason)));assert.ok(crew.some(u=>/Lying in wait/.test(u.workReason)),crew.map(u=>u.workReason).join());
  const porter=g.spawnUnit('worker',c.at.x+20,c.at.z,1);delete porter.maturesAt;porter.carry=8;porter.carryType='wood';porter.order='hold';run(g,60,()=>{porter.order='hold';return porter.carry<8;});assert.ok(porter.carry<8,'robbed');
  run(g,900,()=>!b.raid);assert.ok(!b.raid&&b.people>=12,`${b.people} home`);assert.deepEqual(g.simulationErrors,[]);
+}));
+test('fighters nobody paid walk off the map and come to live by robbery',()=>seeded(()=>{
+ const {g,s,east}=land(),folk=s.units.filter(u=>u.team===1).slice(0,4),b=takeToTheRoad(g,folk,'unpaid',1);assert.ok(b);assert.ok(decodeGame(encodeGame(g)));assert.ok(folk.every(u=>u.team===3));
+ run(g,700,()=>!b.raid);assert.equal(b.people,4,JSON.stringify(folk.map(u=>[u.x|0,u.z|0,u.hp,u.frontierArrival?.phase])));assert.ok(folk.every(u=>!s.units.includes(u)));assert.deepEqual(g.simulationErrors,[]);
+}));
+test('a thief with a pen before the store drives off a beast',()=>seeded(()=>{
+ const {g,s,second}=land(),pen=g.makeBld('pen',second.x+26,second.z-6,0);pen.build=1;pen.hp=pen.maxHp;s.buildings.push(pen);s.walkDirty=true;g.rebuildWalk();
+ s.livestock=[1,2].map(i=>({id:g.id(),species:'goat',x:pen.x+i-1,y:4,z:pen.z,hp:20,maxHp:20,scale:1,pen:pen.id,facing:0}));
+ const b=band(g),u=g.spawnUnit('spearman',pen.x+12,pen.z,3);let t=u;while(t.id%3!==1)t=g.spawnUnit('spearman',pen.x+12,pen.z,3);t.raiderBand=b.id;
+ const herd=s.livestock.length;t.frontierArrival={origin:{x:pen.x+12,z:pen.z},landing:{x:pen.x+12,z:pen.z},sea:false,phase:'raid',clan:0};t.seaRaid={x:pen.x+12,z:pen.z,goalX:second.x,goalZ:second.z,team:0,phase:'raid',thinkAt:s.time,departAt:s.time+500,plan:createRaidPlan(g,g.id(),1,2,t.id)};t.seaRaid.plan.intent=t.seaRaid.plan.selectedIntent='loot';
+ for(let i=0;i<150&&!t.carry;i++){s.time+=.2;g.navBudget=9;limitedRaidAI(g,t,.2);}assert.equal(s.livestock.filter(a=>a.hp>0).length,herd-1,t.workReason);assert.ok(t.carry>0);assert.equal(t.seaRaid.phase,'retreat');
 }));

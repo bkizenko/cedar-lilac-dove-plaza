@@ -1,5 +1,6 @@
 import type {Game} from './sim';
 import type {Unit} from './types';
+import {bandHooks} from './bands/hooks';
 import {difficulty} from './difficulty';
 import {raidReadiness,seaRaidStrength} from './raiders';
 import {lifeEvent} from './communities';
@@ -160,10 +161,6 @@ function leaveSight(g:Game,u:Unit,a:FrontierArrival){
  }
  return false;
 }
-/** What the band itself does when its people talk at a hall or come home (src/game/bands); nothing for a party without a band. */
-type BandHooks={errand:(g:Game,u:Unit,dt:number)=>boolean;home:(g:Game,gone:Unit[])=>void};
-let bandHooks:BandHooks|undefined;
-export const useBandHooks=(h:BandHooks)=>{bandHooks=h;};
 const SAIL=3;
 /** Those they lead away sit in the same boat. */
 function carryCaptive(g:Game,u:Unit){const c=u.escortId===undefined?undefined:g.state.units.find(p=>p.id===u.escortId&&p.hp>0&&p.prisoner?.guardId===u.id);if(!c)return;c.x=u.x+.7;c.z=u.z+.7;c.y=u.y;c.vx=c.vz=0;c.order='hold';c.target=null;c.workReason='Carried off by raiders';}
@@ -173,7 +170,7 @@ export function frontierArrivalAI(g:Game,u:Unit,dt:number){
  if(a.phase==='raid'&&r.phase==='retreat'&&dist(u,a.landing)<5&&!captiveBehind(g,u)){a.phase='depart';if(a.route)a.leg=a.route.length;if(a.sea)u.haulage='canoe';}
  if(a.phase==='raid'){
   if(!peacefulFrontierVisitor(u))return false;
-  if(a.errand&&r.phase==='raid'&&bandHooks?.errand(g,u,dt))return true;
+  if(a.errand&&r.phase==='raid'&&bandHooks.errand?.(g,u,dt))return true;
   if(a.errand){r.phase='retreat';u.target=null;u.order='move';u.tx=a.landing.x;u.tz=a.landing.z;u.workReason='Going home';g.steer(u,dt);return true;}
   // Traders are not attackers. They physically reach the hall with imported
   // timber, exchange only against a comfortable food reserve, then depart.
@@ -208,6 +205,6 @@ export function frontierArrivalAI(g:Game,u:Unit,dt:number){
 }
 export function removeDepartedFrontierRaiders(g:Game){
  const gone=g.state.units.filter(u=>u.frontierArrival?.phase==='gone');if(!gone.length)return;
- bandHooks?.home(g,gone);
+ bandHooks.home?.(g,gone);
  g.state.units=g.state.units.filter(u=>u.frontierArrival?.phase!=='gone');
 }

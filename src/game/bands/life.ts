@@ -6,12 +6,14 @@ import {difficulty} from '../difficulty';
 import {yearSecondsOf} from '../calendarPacing';
 import {registerSocietyEventHook} from '../extensions';
 import {lifeEvent} from '../communities';
-import {FOOD_PER_PERSON_SECOND} from '../settlement';
-import {landParty,useBandHooks,beginRaidCampaign} from '../frontierRaids';
+import {FOOD_PER_PERSON_SECOND,isDependent} from '../settlement';
+import {bandHooks} from './hooks';
+import {landParty,beginRaidCampaign} from '../frontierRaids';
 import {personName} from '../people';
 import {BAND_CAPS,bandAbroad,bandById,bandOfCamp,bandState,bandsOf,campOfBand,campPeople,dealingWith,endBand,jobOf,luck,meet,newBand,remember,type BandAim,type RaiderBand} from './state';
 import {bandTargets,townAt,type Choice} from './targets';
-import {byLand,byWater,passageTo} from './passage';
+import {byLand,byWater,passageTo,type Passage} from './passage';
+import {UNITS} from '../constants';
 import {ROAD} from './road';
 import {demandPay,errandAI,mayBeTold,reviewDealings} from './deals';
 import {receiveFood} from '../pantry';
@@ -47,10 +49,29 @@ function camps(g:Game){
   delete b.camp;b.people=0;b.food=0;
   if(!left.length){endBand(g,b,'broken in their camp');continue;}
   const from=old??left[0],way=byLand(g,from,b.bearing)??byWater(g,from,3,b.bearing,left.length);if(!way){endBand(g,b,'scattered');continue;}
-  for(const u of left){u.raiderBand=b.id;u.homeCamp=undefined;u.order='move';u.target=null;u.frontierArrival={origin:way.origin,landing:way.landing,sea:way.sea,phase:'raid',clan:1,name:b.name,...(way.route.length?{route:way.route.map(p=>({...p})),leg:0}:{})};u.seaRaid={x:way.landing.x,z:way.landing.z,goalX:way.landing.x,goalZ:way.landing.z,phase:'retreat',thinkAt:g.state.time,departAt:g.state.time+600};}
-  b.raid={id:0,hall:from.id,team:0,sent:left.length,at:g.state.time,aim:'talk',home:0,got:0,took:0};
+  leave(g,b,left,way);
  }
 }
+/** People who have had enough walk off over the edge of the map to live by the spear: fighters nobody paid, or the hungry of a village that cannot feed them. */
+export function takeToTheRoad(g:Game,folk:Unit[],cause:'unpaid'|'hunger',from:number):RaiderBand|null{
+ const first=folk[0];if(raidsOff(g)||!first||folk.length<3)return null;const way=byLand(g,first,Math.atan2(first.x,first.z))??byWater(g,first,from,Math.atan2(first.x,first.z),folk.length);if(!way)return null;
+ const b=newBand(g,{cause,from,people:0,food:yearFood(g,folk.length)*.08,bearing:Math.atan2(way.origin.x,way.origin.z)});if(!b)return null;const d=UNITS.spearman;
+ for(const u of folk){g.interruptMission(u);Object.assign(u,{team:3,type:'spearman',militia:false,homeHall:undefined,homeCamp:undefined,job:null,jobLock:false,node:null,target:null,selected:false,recalled:false,buildOrder:undefined,emergency:undefined,range:d.range,dmg:d.dmg,rof:d.rof,speed:d.speed,r:d.r,order:'move',workReason:'Leaving to live by the spear'});}
+ leave(g,b,folk,way);g.workBoard.reset();meet(g,b,from);return b;
+}
+function leave(g:Game,b:RaiderBand,folk:Unit[],way:Passage){
+ for(const u of folk){u.raiderBand=b.id;u.homeCamp=undefined;u.order='move';u.target=null;u.frontierArrival={origin:way.origin,landing:way.landing,sea:way.sea,phase:'raid',clan:1,name:b.name,...(way.route.length?{route:way.route.map(p=>({...p})),leg:0}:{})};u.seaRaid={x:way.landing.x,z:way.landing.z,goalX:way.landing.x,goalZ:way.landing.z,team:0,phase:'retreat',thinkAt:g.state.time,departAt:g.state.time+600};}
+ b.raid={id:0,hall:0,team:0,sent:folk.length,at:g.state.time,aim:'talk',home:0,got:0,took:0};
+}
+/** Where the pots stay empty the young leave, a few at a time. */
+function hungryLeave(g:Game){
+ const year=yearSecondsOf(g.state),season=Math.floor(g.state.time/(year/4));
+ for(const t of g.state.tribes){if(!t?.alive||t.id===3||luck(g,t.id,season,51)>.3||t.food>4||left.get(g)?.get(t.id)===Math.floor(season/4))continue;
+  const folk=g.state.units.filter(u=>u.team===t.id&&u.hp>u.maxHp*.5&&u.type==='worker'&&!u.prisoner&&!u.boat&&!u.expedition&&!isDependent(g,u)&&(u.hunger??0)>45);if(folk.length<9)continue;
+  const m=left.get(g)??new Map<number,number>();left.set(g,m);m.set(t.id,Math.floor(season/4));const b=takeToTheRoad(g,folk.sort((a,c)=>(c.hunger??0)-(a.hunger??0)||a.id-c.id).slice(0,3),'hunger',t.id);
+  if(b){lifeEvent(g,t.id,'Three hungry people left to live by robbery');if(t.id===0)g.banner('Three hungry people left to live by robbery',9);}}
+}
+const left=new WeakMap<Game,Map<number,number>>();
 const CLAN:Record<BandAim,number>={food:0,people:0,burn:1,look:2,rule:3,road:0,talk:4,land:4};
 const noWay=new WeakMap<Game,Map<string,number>>();
 /** The party sets out: real people cross the edge of the map. */
@@ -113,7 +134,7 @@ function live(g:Game,b:RaiderBand,dt:number){
  b.food=Math.max(0,b.food+yearFood(g,b.people)*(dt/year)*(yields-1));
  const turn=Math.floor(g.state.time/(year*R.growYears)),was=Math.floor((g.state.time-dt)/(year*R.growYears));if(turn===was)return;
  if(b.food<=0&&b.people>0&&luck(g,b.id,turn,42)<.6)b.people--;
- else if(b.food>yearFood(g,b.people)*R.plentyYears&&b.people<Math.min(BAND_CAPS.people,R.size[1]+b.wins*3)*Math.max(.7,difficulty(g).band))b.people++;
+ else if(b.people>2&&!b.raid&&b.food>yearFood(g,b.people)*R.plentyYears&&b.people<Math.min(BAND_CAPS.people,R.size[1]+b.wins*3)*Math.max(.7,difficulty(g).band))b.people++;
  b.jobs=b.jobs.filter(j=>g.state.time-j.until<year);
 }
 export const hungry=(g:Game,b:RaiderBand)=>b.camp===undefined&&b.food<yearFood(g,b.people)*R.hungryYears;
@@ -135,11 +156,11 @@ function think(g:Game,b:RaiderBand){
 const clocks=new WeakMap<Game,number>();
 export function tickBands(g:Game){
  const now=g.state.time,last=clocks.get(g);if(last!==undefined&&now>=last&&now-last<R.reviewSeconds)return;clocks.set(g,now);if(last===undefined||now<last)return;
- const dt=now-last;if(!raidsOff(g)&&now>=R.firstAt){found(g);camps(g);}
+ const dt=now-last;if(!raidsOff(g)&&now>=R.firstAt){found(g);camps(g);hungryLeave(g);}
  for(const b of [...bandsOf(g)]){if(b.raid)follow(g,b);live(g,b,dt);if(!raidsOff(g)&&now>=b.thinkAt)think(g,b);}
  if(!raidsOff(g))reviewDealings(g);
 }
-useBandHooks({errand:errandAI,home:comeHome});
+bandHooks.errand=errandAI;bandHooks.home=comeHome;
 /** A people that falls leaves some who will not bow to anyone. */
 registerSocietyEventHook('raiders:broken',(g,ev)=>{if(ev.kind!=='societyFell'||g.state.conflict==='quiet'||!bandState(g))return;const home=g.campOf(ev.team);newBand(g,{cause:'broken',from:ev.team,people:5+Math.floor(luck(g,ev.team,Math.floor(g.state.time))*5),food:yearFood(g,5)*.1,...(home?{bearing:Math.atan2(home.x,home.z)}:{})});});
 export const bandTown=(g:Game,b:RaiderBand)=>b.raid&&townAt(g,b.raid.hall);
