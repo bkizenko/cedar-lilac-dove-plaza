@@ -1,0 +1,444 @@
+node --experimental-strip-types --import ./scripts/game-loader.mjs --test --test-concurrency=1 scripts/update-safety.test.mjs scripts/boot-restore.test.mjs scripts/local-update-guard.test.mjs scripts/sim-speed.test.mjs scripts/save-status.test.mjs scripts/save-store.test.mjs scripts/simulation-checkpoint-save.test.mjs scripts/test-lab-observed-fog.test.mjs scripts/save-recovery-presence.test.mjs scripts/checkpoint-export-concurrency.test.mjs
+TAP version 13
+# (node:16325) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: decision: restore only when present, clean, small and loadable; every other case lands on a fresh start
+ok 1 - decision: restore only when present, clean, small and loadable; every other case lands on a fresh start
+  ---
+  duration_ms: 1.799208
+  type: 'test'
+  ...
+# Subtest: boot marker: a start that never cleared it is reported once, then a clean start is clean
+ok 2 - boot marker: a start that never cleared it is reported once, then a clean start is clean
+  ---
+  duration_ms: 0.121458
+  type: 'test'
+  ...
+# Subtest: quarantine copies, verifies, then clears; never deletes; repeats add nothing; Try again puts the newest back
+ok 3 - quarantine copies, verifies, then clears; never deletes; repeats add nothing; Try again puts the newest back
+  ---
+  duration_ms: 0.362
+  type: 'test'
+  ...
+# Subtest: quarantine never clears a slot whose copy cannot be verified
+ok 4 - quarantine never clears a slot whose copy cannot be verified
+  ---
+  duration_ms: 0.162458
+  type: 'test'
+  ...
+# (node:16326) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: an export finishes without cancelling an earlier pending durable village save
+ok 5 - an export finishes without cancelling an earlier pending durable village save
+  ---
+  duration_ms: 4283.901958
+  type: 'test'
+  ...
+# Subtest: overlapping exports preserve a pending protected checkpoint and can complete in either order
+ok 6 - overlapping exports preserve a pending protected checkpoint and can complete in either order
+  ---
+  duration_ms: 248.602916
+  type: 'test'
+  ...
+# Subtest: session replacement still rejects both pending export and save without storage mutation
+ok 7 - session replacement still rejects both pending export and save without storage mutation
+  ---
+  duration_ms: 81.514084
+  type: 'test'
+  ...
+# (node:16338) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: oversize slots keep the village open at update
+ok 8 - oversize slots keep the village open at update
+  ---
+  duration_ms: 0.549875
+  type: 'test'
+  ...
+# Subtest: structural bands stay earth toned across cultures
+ok 9 - structural bands stay earth toned across cultures
+  ---
+  duration_ms: 46.337875
+  type: 'test'
+  ...
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# (node:16339) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: an occupied village slot is never mistaken for an empty profile when its contents cannot load
+ok 10 - an occupied village slot is never mistaken for an empty profile when its contents cannot load
+  ---
+  duration_ms: 5.037834
+  type: 'test'
+  ...
+# Subtest: a genuinely empty profile and an isolated Test Lab save do not count as a real village
+ok 11 - a genuinely empty profile and an isolated Test Lab save do not count as a real village
+  ---
+  duration_ms: 1.394167
+  type: 'test'
+  ...
+# Subtest: the real startup guard refuses to reset or replace an unreadable held village
+ok 12 - the real startup guard refuses to reset or replace an unreadable held village
+  ---
+  duration_ms: 0.760791
+  type: 'test'
+  ...
+# (node:16341) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: slot info reads header facts and tolerates junk
+ok 13 - slot info reads header facts and tolerates junk
+  ---
+  duration_ms: 0.848167
+  type: 'test'
+  ...
+# Subtest: age text is plain language
+ok 14 - age text is plain language
+  ---
+  duration_ms: 0.096792
+  type: 'test'
+  ...
+# Subtest: autosave line: fallback is a slower save, a failed commit is bad, test lab is explained
+ok 15 - autosave line: fallback is a slower save, a failed commit is bad, test lab is explained
+  ---
+  duration_ms: 0.493958
+  type: 'test'
+  ...
+# Subtest: menu view renders slots, health line and the terrain promise
+ok 16 - menu view renders slots, health line and the terrain promise
+  ---
+  duration_ms: 1486.846875
+  type: 'test'
+  ...
+# Subtest: save slots show the in-game year and living home residents read from the stored copy
+ok 17 - save slots show the in-game year and living home residents read from the stored copy
+  ---
+  duration_ms: 0.70025
+  type: 'test'
+  ...
+# Save storage idb-missing-value (k): pointer present but the IndexedDB value is not loaded or does not match its length
+# Save storage idb-write-failed (k): write boom
+# Save storage idb-unavailable (k): quota
+# Save storage idb-read-failed (k): read boom
+# Save storage idb-missing-value (k): pointer present but the IndexedDB value is not loaded or does not match its length
+# Save storage idb-write-failed (K:kept:5000-r0nrad): write boom
+# Save storage idb-missing-value (K): pointer present but the IndexedDB value is not loaded or does not match its length
+# (node:16357) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: small values stay in localStorage byte for byte, no IndexedDB use
+ok 18 - small values stay in localStorage byte for byte, no IndexedDB use
+  ---
+  duration_ms: 1.928
+  type: 'test'
+  ...
+# Subtest: old plain saves load unchanged
+ok 19 - old plain saves load unchanged
+  ---
+  duration_ms: 0.273042
+  type: 'test'
+  ...
+# Subtest: oversized value goes to IndexedDB, pointer written after commit, reads see newest
+ok 20 - oversized value goes to IndexedDB, pointer written after commit, reads see newest
+  ---
+  duration_ms: 0.273416
+  type: 'test'
+  ...
+# Subtest: quota error on a small write overflows to IndexedDB instead of failing
+ok 21 - quota error on a small write overflows to IndexedDB instead of failing
+  ---
+  duration_ms: 1.069125
+  type: 'test'
+  ...
+# Subtest: reload: hydrate restores pointed-to value; before hydrate the pointer text is returned (never null)
+ok 22 - reload: hydrate restores pointed-to value; before hydrate the pointer text is returned (never null)
+  ---
+  duration_ms: 0.784709
+  type: 'test'
+  ...
+# Subtest: idb-write-failed: value readable this session, localStorage keeps previous durable value
+ok 23 - idb-write-failed: value readable this session, localStorage keeps previous durable value
+  ---
+  duration_ms: 0.155709
+  type: 'test'
+  ...
+# Subtest: idb-unavailable: quota error is rethrown, never swallowed
+ok 24 - idb-unavailable: quota error is rethrown, never swallowed
+  ---
+  duration_ms: 0.511541
+  type: 'test'
+  ...
+# Subtest: idb-read-failed on hydrate is named and the pointer is kept
+ok 25 - idb-read-failed on hydrate is named and the pointer is kept
+  ---
+  duration_ms: 0.219
+  type: 'test'
+  ...
+# Subtest: shrinking back to a small value returns the key to localStorage and clears IndexedDB
+ok 26 - shrinking back to a small value returns the key to localStorage and clears IndexedDB
+  ---
+  duration_ms: 0.373208
+  type: 'test'
+  ...
+# Subtest: update confirmation reads actual durable tier rather than session mirror and rejects missing or changed bytes
+ok 27 - update confirmation reads actual durable tier rather than session mirror and rejects missing or changed bytes
+  ---
+  duration_ms: 0.524041
+  type: 'test'
+  ...
+# Subtest: boot reads the active slots and catalogue but leaves large archived campaigns on disk until chosen
+ok 28 - boot reads the active slots and catalogue but leaves large archived campaigns on disk until chosen
+  ---
+  duration_ms: 1.335459
+  type: 'test'
+  ...
+# Subtest: failed IndexedDB recovery copy leaves the original available after restart
+ok 29 - failed IndexedDB recovery copy leaves the original available after restart
+  ---
+  duration_ms: 0.628959
+  type: 'test'
+  ...
+# Subtest: unhydrated storage pointer cannot be copied or detached during recovery
+ok 30 - unhydrated storage pointer cannot be copied or detached during recovery
+  ---
+  duration_ms: 0.203083
+  type: 'test'
+  ...
+# 128x requested, 91.9 simulated seconds per wall second, headless
+# 256x requested, 112.6 simulated seconds per wall second, headless
+# 512x requested, 117.2 simulated seconds per wall second, headless
+# (node:16358) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a new game starts running at 1x
+ok 31 - a new game starts running at 1x
+  ---
+  duration_ms: 539.446334
+  type: 'test'
+  ...
+# Subtest: 1x, 2x and 4x scale simulated seconds exactly per wall second
+ok 32 - 1x, 2x and 4x scale simulated seconds exactly per wall second
+  ---
+  duration_ms: 2112.248583
+  type: 'test'
+  ...
+# Subtest: pause freezes simulation time and resuming continues at the chosen speed
+ok 33 - pause freezes simulation time and resuming continues at the chosen speed
+  ---
+  duration_ms: 425.3645
+  type: 'test'
+  ...
+# Subtest: simulated time does not depend on how wall time is sliced into steps
+ok 34 - simulated time does not depend on how wall time is sliced into steps
+  ---
+  duration_ms: 927.37325
+  type: 'test'
+  ...
+# Subtest: a single oversized step is clamped so a stall cannot skip world events
+ok 35 - a single oversized step is clamped so a stall cannot skip world events
+  ---
+  duration_ms: 327.2055
+  type: 'test'
+  ...
+# Subtest: default pacing: 1x runs one sim day in under a minute and a year in half an hour
+ok 36 - default pacing: 1x runs one sim day in under a minute and a year in half an hour
+  ---
+  duration_ms: 0.091
+  type: 'test'
+  ...
+# Subtest: 32x advances in two bounded ticks and respects pause
+ok 37 - 32x advances in two bounded ticks and respects pause
+  ---
+  duration_ms: 404.947625
+  type: 'test'
+  ...
+# Subtest: fast forward uses bounded steps, resumes at the same speed and stops on pause
+ok 38 - fast forward uses bounded steps, resumes at the same speed and stops on pause
+  ---
+  duration_ms: 1456.278083
+  type: 'test'
+  ...
+# Subtest: 128x, 256x and 512x preserve the same seeded food, water and population after 192 simulation slices
+ok 39 - 128x, 256x and 512x preserve the same seeded food, water and population after 192 simulation slices
+  ---
+  duration_ms: 6121.849209
+  type: 'test'
+  ...
+# (node:16368) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: owner checkpoint is saved losslessly and rotates real prior primary, never protected copy
+ok 40 - owner checkpoint is saved losslessly and rotates real prior primary, never protected copy
+  ---
+  duration_ms: 4112.387958
+  type: 'test'
+  ...
+# Subtest: changed session discards a late owner reply without touching any slot
+ok 41 - changed session discards a late owner reply without touching any slot
+  ---
+  duration_ms: 89.421583
+  type: 'test'
+  ...
+# Subtest: later explicit save generation wins over a pending checkpoint
+ok 42 - later explicit save generation wins over a pending checkpoint
+  ---
+  duration_ms: 62.9065
+  type: 'test'
+  ...
+# Subtest: another tab changing any durable slot prevents stale checkpoint commit
+ok 43 - another tab changing any durable slot prevents stale checkpoint commit
+  ---
+  duration_ms: 115.611708
+  type: 'test'
+  ...
+# Subtest: Test Lab writes only its own slot and may not replace the campaign
+ok 44 - Test Lab writes only its own slot and may not replace the campaign
+  ---
+  duration_ms: 162.628041
+  type: 'test'
+  ...
+# Subtest: ordinary autosave cannot roll back later same-world state
+ok 45 - ordinary autosave cannot roll back later same-world state
+  ---
+  duration_ms: 229.044416
+  type: 'test'
+  ...
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# Subtest: malformed, mismatched-clock and unstamped checkpoints are refused
+ok 46 - malformed, mismatched-clock and unstamped checkpoints are refused
+  ---
+  duration_ms: 373.036084
+  type: 'test'
+  ...
+# Subtest: quota failure preserves primary and protected slot
+ok 47 - quota failure preserves primary and protected slot
+  ---
+  duration_ms: 110.976584
+  type: 'test'
+  ...
+# Subtest: export prepares real checkpoint without mutating durable slots
+ok 48 - export prepares real checkpoint without mutating durable slots
+  ---
+  duration_ms: 113.729875
+  type: 'test'
+  ...
+# Subtest: export remains available when browser storage cannot be read or written
+ok 49 - export remains available when browser storage cannot be read or written
+  ---
+  duration_ms: 112.276541
+  type: 'test'
+  ...
+# Subtest: overlapping manual requests only commit the latest generation
+ok 50 - overlapping manual requests only commit the latest generation
+  ---
+  duration_ms: 189.582083
+  type: 'test'
+  ...
+# Subtest: checkpoint save repairs a stale optional record like autosave and writes the repaired bytes; core corruption still fails
+ok 51 - checkpoint save repairs a stale optional record like autosave and writes the repaired bytes; core corruption still fails
+  ---
+  duration_ms: 455.73875
+  type: 'test'
+  ...
+# Subtest: exiting a test run preserves both the manual run and campaign
+ok 52 - exiting a test run preserves both the manual run and campaign
+  ---
+  duration_ms: 112.277083
+  type: 'test'
+  ...
+# (node:16370) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: real Test Lab reveal toggles twice without permanently exploring unknown terrain
+ok 53 - real Test Lab reveal toggles twice without permanently exploring unknown terrain
+  ---
+  duration_ms: 645.44775
+  type: 'test'
+  ...
+# Subtest: real Test Lab on/off checkpoints strictly reload and resume reveal while original village slots remain byte-identical
+ok 54 - real Test Lab on/off checkpoints strictly reload and resume reveal while original village slots remain byte-identical
+  ---
+  duration_ms: 1882.793083
+  type: 'test'
+  ...
+# Subtest: real resident movement under reveal persists only actual observations and remembered ages through strict save/load
+ok 55 - real resident movement under reveal persists only actual observations and remembered ages through strict save/load
+  ---
+  duration_ms: 1829.772291
+  type: 'test'
+  ...
+# Subtest: real reset discards the prior reveal buffer and reveal outside Test Lab remains ineffective
+not ok 56 - real reset discards the prior reveal buffer and reveal outside Test Lab remains ineffective
+  ---
+  duration_ms: 516.560625
+  type: 'test'
+  location: 'scripts/test-lab-observed-fog.test.mjs:63:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+
+      assert.ok(count(g.vision)>0&&count(g.vision)<FOW*FOW)
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file://scripts/test-lab-observed-fog.test.mjs:66:9)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# (node:16372) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: the release switch waits for a real save, pauses during it and leaves a failed save open
+ok 57 - the release switch waits for a real save, pauses during it and leaves a failed save open
+  ---
+  duration_ms: 0.522416
+  type: 'test'
+  ...
+# Subtest: one confirmed update restores the same world, clock, pause, 8x and camera only once
+ok 58 - one confirmed update restores the same world, clock, pause, 8x and camera only once
+  ---
+  duration_ms: 0.601875
+  type: 'test'
+  ...
+# Subtest: the actual update barrier awaits long writes, blocks reload on pending, stale or failed storage, and keeps the protected copy
+ok 59 - the actual update barrier awaits long writes, blocks reload on pending, stale or failed storage, and keeps the protected copy
+  ---
+  duration_ms: 10.610042
+  type: 'test'
+  ...
+# Subtest: only a fresh bookmark for the exact campaign or lab may bypass the title
+ok 60 - only a fresh bookmark for the exact campaign or lab may bypass the title
+  ---
+  duration_ms: 0.519666
+  type: 'test'
+  ...
+# Subtest: only a Lab-aware checkpoint and restore pair can switch a running test
+ok 61 - only a Lab-aware checkpoint and restore pair can switch a running test
+  ---
+  duration_ms: 0.152791
+  type: 'test'
+  ...
+1..61
+# tests 61
+# suites 0
+# pass 60
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 38738.525125
+exit 1

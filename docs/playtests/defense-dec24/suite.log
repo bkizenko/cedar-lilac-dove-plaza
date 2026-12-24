@@ -1,0 +1,464 @@
+node --experimental-strip-types --import ./scripts/game-loader.mjs --test --test-concurrency=1 scripts/post-defense-*.test.mjs scripts/defense-*.test.mjs scripts/production-no-cache.test.mjs scripts/raid-selection-horn-witness.test.mjs
+TAP version 13
+# (node:14848) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: arm empire sends an already armed resident from another village to reachable raiders and preserves rally through save
+ok 1 - arm empire sends an already armed resident from another village to reachable raiders and preserves rally through save
+  ---
+  duration_ms: 1954.094791
+  type: 'test'
+  ...
+# Subtest: local horn answers only its own village and a passing worker reacts to raiders outside the halls
+ok 2 - local horn answers only its own village and a passing worker reacts to raiders outside the halls
+  ---
+  duration_ms: 1158.781333
+  type: 'test'
+  ...
+# { alive: 18, armed: 4, defending: 18, raiders: 2, retreat: 2 }
+# (node:14853) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: dedicated horn mobilizes within70m and adults physically fetch finite weapons while children/injured shelter
+ok 3 - dedicated horn mobilizes within70m and adults physically fetch finite weapons while children/injured shelter
+  ---
+  duration_ms: 1724.473542
+  type: 'test'
+  ...
+# Subtest: visible village intruders trigger all nearby healthy adults, tool defense after stock runs out, and eventual standdown
+ok 4 - visible village intruders trigger all nearby healthy adults, tool defense after stock runs out, and eventual standdown
+  ---
+  duration_ms: 1562.059834
+  type: 'test'
+  ...
+# Subtest: horn preserves distant expeditions and local ongoing guard duties until actual intruders threaten the village
+ok 5 - horn preserves distant expeditions and local ongoing guard duties until actual intruders threaten the village
+  ---
+  duration_ms: 1013.881709
+  type: 'test'
+  ...
+# Subtest: a saved rally continues physical arming after reload and reusing Game resets alarm timing and metrics
+ok 6 - a saved rally continues physical arming after reload and reusing Game resets alarm timing and metrics
+  ---
+  duration_ms: 2922.513
+  type: 'test'
+  ...
+# Subtest: temporary defense returns borrowed weapons before resuming an existing queued loaded Explore order
+ok 7 - temporary defense returns borrowed weapons before resuming an existing queued loaded Explore order
+  ---
+  duration_ms: 886.778208
+  type: 'test'
+  ...
+# Subtest: manual villages sound the alarm before visible raiders reach homes, ignoring prisoners and fog
+ok 8 - manual villages sound the alarm before visible raiders reach homes, ignoring prisoners and fog
+  ---
+  duration_ms: 848.975292
+  type: 'test'
+  ...
+# Subtest: automatic alarm sends the far side of the village to intercept without recalling distant workers
+ok 9 - automatic alarm sends the far side of the village to intercept without recalling distant workers
+  ---
+  duration_ms: 877.416667
+  type: 'test'
+  ...
+# Subtest: incoming raiders advance and exchange blows with automatically mobilized residents
+ok 10 - incoming raiders advance and exchange blows with automatically mobilized residents
+  ---
+  duration_ms: 933.785667
+  type: 'test'
+  ...
+# Subtest: a 24-person band closes with the village at 32x and both sides fight without player input
+ok 11 - a 24-person band closes with the village at 32x and both sides fight without player input
+  ---
+  duration_ms: 1056.886584
+  type: 'test'
+  ...
+# Subtest: 18 healthy adults against five spearmen at a flat camp
+ok 12 - 18 healthy adults against five spearmen at a flat camp
+  ---
+  duration_ms: 1222.927542
+  type: 'test'
+  ...
+# Subtest: armed adults on local posts join a raid without a horn
+ok 13 - armed adults on local posts join a raid without a horn
+  ---
+  duration_ms: 1133.622292
+  type: 'test'
+  ...
+# (node:14890) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: native terrain horn advances an existing armed resident to visible intruder and physically attacks, then finite automatic standdown
+ok 14 - native terrain horn advances an existing armed resident to visible intruder and physically attacks, then finite automatic standdown
+  ---
+  duration_ms: 5358.62075
+  type: 'test'
+  ...
+# Subtest: new direct Move and Attack remain authoritative after a native horn and through ordinary periodic reviews
+ok 15 - new direct Move and Attack remain authoritative after a native horn and through ordinary periodic reviews
+  ---
+  duration_ms: 2500.1385
+  type: 'test'
+  ...
+# Subtest: actual sea-raid completion must not cancel a newer healthy armed Move order
+ok 16 - actual sea-raid completion must not cancel a newer healthy armed Move order
+  ---
+  duration_ms: 3933.659834
+  type: 'test'
+  ...
+# Subtest: armed Move arrival holds its real commanded station instead of becoming an idle auto-assigned fighter
+ok 17 - armed Move arrival holds its real commanded station instead of becoming an idle auto-assigned fighter
+  ---
+  duration_ms: 3074.806583
+  type: 'test'
+  ...
+# Subtest: actual native raid responders with no new direct order still physically stand down and return the finite weapon once
+ok 18 - actual native raid responders with no new direct order still physically stand down and return the finite weapon once
+  ---
+  duration_ms: 1867.591917
+  type: 'test'
+  ...
+# (node:14918) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: spatial candidates retain every exact neighbor in original order over signed cell boundaries
+ok 19 - spatial candidates retain every exact neighbor in original order over signed cell boundaries
+  ---
+  duration_ms: 26.148375
+  type: 'test'
+  ...
+# Subtest: processed actors cross multiple cells and immediately enter/leave later actors current neighborhoods
+ok 20 - processed actors cross multiple cells and immediately enter/leave later actors current neighborhoods
+  ---
+  duration_ms: 0.561458
+  type: 'test'
+  ...
+# Subtest: bucket swap removals preserve original ordinal tie order
+ok 21 - bucket swap removals preserve original ordinal tie order
+  ---
+  duration_ms: 0.28925
+  type: 'test'
+  ...
+# Subtest: direct calls outside active loop and post-loop cross-actor relocation use original live full scan
+ok 22 - direct calls outside active loop and post-loop cross-actor relocation use original live full scan
+  ---
+  duration_ms: 0.363417
+  type: 'test'
+  ...
+# Subtest: uncertain insertion/removal, array/state/time replacement and invalid coordinates fall back immediately
+ok 23 - uncertain insertion/removal, array/state/time replacement and invalid coordinates fall back immediately
+  ---
+  duration_ms: 0.994125
+  type: 'test'
+  ...
+# Subtest: current live death/shelter/team values are retained, not snapshotted into geometry buckets
+ok 24 - current live death/shelter/team values are retained, not snapshotted into geometry buckets
+  ---
+  duration_ms: 0.251708
+  type: 'test'
+  ...
+# Subtest: sparse settlement layout bounds candidate visits and small camps keep cheap original scan
+ok 25 - sparse settlement layout bounds candidate visits and small camps keep cheap original scan
+  ---
+  duration_ms: 0.349959
+  type: 'test'
+  ...
+# Subtest: dense same-team population is omitted before sorting while foreign ordinal order is exact
+ok 26 - dense same-team population is omitted before sorting while foreign ordinal order is exact
+  ---
+  duration_ms: 0.292208
+  type: 'test'
+  ...
+# Subtest: optional team exclusion reads live conversions and preserves foreign death/shelter data
+ok 27 - optional team exclusion reads live conversions and preserves foreign death/shelter data
+  ---
+  duration_ms: 0.708542
+  type: 'test'
+  ...
+# Subtest: optional pruning retains original full-array fallback identity for every uncertain scope
+ok 28 - optional pruning retains original full-array fallback identity for every uncertain scope
+  ---
+  duration_ms: 1.281875
+  type: 'test'
+  ...
+# Subtest: cross-cell movement and swap removals preserve exact foreign tie sequence
+ok 29 - cross-cell movement and swap removals preserve exact foreign tie sequence
+  ---
+  duration_ms: 0.970791
+  type: 'test'
+  ...
+# Subtest: actual emergency response retains a horn-assigned foreign target outside the spatial radius
+not ok 30 - actual emergency response retains a horn-assigned foreign target outside the spatial radius
+  ---
+  duration_ms: 1802.191667
+  type: 'test'
+  location: 'scripts/defense-neighbors.test.mjs:19:1'
+  failureType: 'testCodeFailure'
+  error: 'g.attackDistance is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    emergencyResponse (file://src/game/defense.ts:297:85)
+    TestContext.<anonymous> (file://scripts/defense-neighbors.test.mjs:19:940)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# (node:14926) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: horn mobilized distant armed residents advance toward the actual village intruder and attack
+ok 31 - horn mobilized distant armed residents advance toward the actual village intruder and attack
+  ---
+  duration_ms: 2117.251292
+  type: 'test'
+  ...
+# Subtest: new explicit armed Move and Attack orders survive periodic automatic alarms
+ok 32 - new explicit armed Move and Attack orders survive periodic automatic alarms
+  ---
+  duration_ms: 1986.130458
+  type: 'test'
+  ...
+# Subtest: natural saved village uses only owned weapons and real residents, then follows a new move after horn
+ok 33 - natural saved village uses only owned weapons and real residents, then follows a new move after horn # SKIP
+  ---
+  duration_ms: 0.078167
+  type: 'test'
+  ...
+# Subtest: home defense cannot acquire an unseen intruder or overwrite a healthy armed direct destination
+ok 34 - home defense cannot acquire an unseen intruder or overwrite a healthy armed direct destination
+  ---
+  duration_ms: 1720.602667
+  type: 'test'
+  ...
+# paid hut completed {"time":55.50000000000052,"order":"idle","job":null,"reason":"Assigned to this construction","queue":{"sites":[4472]},"buildOrder":4472,"progress":1,"militia":false,"spears":1,"wood":117}
+# paid hut completed {"time":55.50000000000052,"order":"idle","job":null,"reason":"Assigned to this construction","queue":{"sites":[4472]},"buildOrder":4472,"progress":1,"militia":false,"spears":1,"wood":117}
+# paid hut completed {"time":54.1000000000005,"order":"idle","job":null,"reason":"Assigned to this construction","queue":{"sites":[704]},"buildOrder":704,"progress":1,"militia":false,"spears":1,"wood":117}
+# (node:14930) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: paid direct hut resumes after stand-down on shared routes
+ok 35 - paid direct hut resumes after stand-down on shared routes
+  ---
+  duration_ms: 6494.496208
+  type: 'test'
+  ...
+# Subtest: paid queued hut resumes after stand-down on shared routes
+ok 36 - paid queued hut resumes after stand-down on shared routes
+  ---
+  duration_ms: 2647.424083
+  type: 'test'
+  ...
+# Subtest: paid direct hut resumes after stand-down on legacy routes
+ok 37 - paid direct hut resumes after stand-down on legacy routes
+  ---
+  duration_ms: 2123.94725
+  type: 'test'
+  ...
+# Subtest: saving during a weapon loan preserves the site without reserving a builder or charging twice
+ok 38 - saving during a weapon loan preserves the site without reserving a builder or charging twice
+  ---
+  duration_ms: 7067.269916
+  type: 'test'
+  ...
+# Subtest: pause during an alarm prevents automatic reassignment to the hut
+ok 39 - pause during an alarm prevents automatic reassignment to the hut
+  ---
+  duration_ms: 2349.875875
+  type: 'test'
+  ...
+# Subtest: remove during an alarm prevents automatic reassignment to the hut
+ok 40 - remove during an alarm prevents automatic reassignment to the hut
+  ---
+  duration_ms: 2282.598792
+  type: 'test'
+  ...
+# Subtest: food during an alarm prevents automatic reassignment to the hut
+ok 41 - food during an alarm prevents automatic reassignment to the hut
+  ---
+  duration_ms: 2278.954291
+  type: 'test'
+  ...
+# Subtest: lost site during an alarm prevents automatic reassignment to the hut
+ok 42 - lost site during an alarm prevents automatic reassignment to the hut
+  ---
+  duration_ms: 2483.404333
+  type: 'test'
+  ...
+# Subtest: an actual raider interrupts construction through combat and the entire walk back
+ok 43 - an actual raider interrupts construction through combat and the entire walk back
+  ---
+  duration_ms: 1921.61675
+  type: 'test'
+  ...
+# (node:14938) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: after combat the same maker finishes a paid batch interrupted while carrying
+ok 44 - after combat the same maker finishes a paid batch interrupted while carrying
+  ---
+  duration_ms: 7750.365708
+  type: 'test'
+  ...
+# Subtest: after combat the same maker finishes a paid batch interrupted while working
+ok 45 - after combat the same maker finishes a paid batch interrupted while working
+  ---
+  duration_ms: 8450.730458
+  type: 'test'
+  ...
+# Subtest: after combat the same maker finishes a paid batch interrupted while returning
+ok 46 - after combat the same maker finishes a paid batch interrupted while returning
+  ---
+  duration_ms: 3454.376167
+  type: 'test'
+  ...
+# Subtest: a manual stop during the return still pauses the batch
+ok 47 - a manual stop during the return still pauses the batch
+  ---
+  duration_ms: 1431.049583
+  type: 'test'
+  ...
+# Subtest: a batch paused by the player before the alarm stays paused
+ok 48 - a batch paused by the player before the alarm stays paused
+  ---
+  duration_ms: 1323.939791
+  type: 'test'
+  ...
+# strict replay {"time":3.800000000000002,"type":"worker","militia":false,"job":"wood","lock":true,"order":"idle","reason":"Stood down — returning to village work","x":-41.37962910598548,"z":220.6691422675109,"hp":48,"weapon":1}
+# (node:14945) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: on native terrain, an actual post-raid marcher keeps the civilian job and weapon custody across strict reload with Auto enabled
+ok 49 - on native terrain, an actual post-raid marcher keeps the civilian job and weapon custody across strict reload with Auto enabled
+  ---
+  duration_ms: 4421.654667
+  type: 'test'
+  ...
+# Subtest: manual stand-down does not strip a standing guard or an already trained early-age spear
+ok 50 - manual stand-down does not strip a standing guard or an already trained early-age spear
+  ---
+  duration_ms: 2178.9995
+  type: 'test'
+  ...
+# Subtest: a new job selected during a return survives a strict save and reload without a second spear
+ok 51 - a new job selected during a return survives a strict save and reload without a second spear
+  ---
+  duration_ms: 3453.137083
+  type: 'test'
+  ...
+# {"auto":false,"wave":1,"armed":12,"spears":12,"deliveries":[{"sequence":260,"timeSeconds":75.89999999999996,"kind":"cargo_delivered","team":0,"resource":"food","amount":40,"actorId":2818},{"sequence":270,"timeSeconds":77.69999999999986,"kind":"cargo_delivered","team":0,"resource":"food","amount":40,"actorId":2807}]}
+# {"auto":false,"wave":2,"armed":12,"spears":12,"deliveries":[{"sequence":612,"timeSeconds":156.69999999999538,"kind":"cargo_delivered","team":0,"resource":"food","amount":40,"actorId":2822},{"sequence":625,"timeSeconds":159.8999999999952,"kind":"cargo_delivered","team":0,"resource":"food","amount":40,"actorId":2812}]}
+# {"auto":true,"wave":1,"armed":12,"spears":12,"deliveries":[{"sequence":260,"timeSeconds":75.89999999999996,"kind":"cargo_delivered","team":0,"resource":"food","amount":40,"actorId":2818},{"sequence":270,"timeSeconds":77.69999999999986,"kind":"cargo_delivered","team":0,"resource":"food","amount":40,"actorId":2807}]}
+# {"auto":true,"wave":2,"armed":12,"spears":12,"deliveries":[{"sequence":612,"timeSeconds":156.69999999999538,"kind":"cargo_delivered","team":0,"resource":"food","amount":40,"actorId":2822},{"sequence":625,"timeSeconds":159.8999999999952,"kind":"cargo_delivered","team":0,"resource":"food","amount":40,"actorId":2812}]}
+# (node:14953) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: two Iron Age towns resume food deliveries after successive raids with Auto off
+ok 52 - two Iron Age towns resume food deliveries after successive raids with Auto off
+  ---
+  duration_ms: 3672.869875
+  type: 'test'
+  ...
+# Subtest: two Iron Age towns resume food deliveries after successive raids with Auto on
+ok 53 - two Iron Age towns resume food deliveries after successive raids with Auto on
+  ---
+  duration_ms: 3129.620833
+  type: 'test'
+  ...
+# quiet local {"t":173.8999999999944,"type":"worker","militia":false,"hunt":false,"job":"wood","lock":true,"order":"gather","x":6.144916413306932,"z":35.6203562951214,"hp":48,"carry":0,"wood":28,"spears":1,"reason":"Working: wood"}
+# hunter wave 1 {"t":11.299999999999976,"type":"worker","militia":false,"hunt":true,"job":"food","lock":true,"order":"idle","x":6.092985179964305,"z":35.727158843289715,"hp":35.867763191360886,"carry":0,"wood":0,"spears":1,"reason":"Stood down — returning to village work"}
+# hunter wave 2 {"t":12.499999999999972,"type":"worker","militia":false,"hunt":true,"job":"food","lock":true,"order":"idle","x":6.118844341141466,"z":35.589725876522465,"hp":23.98269815791224,"carry":0,"wood":0,"spears":1,"reason":"Stood down — returning to village work"}
+# two hall quiet muster {"t":40.0000000000003,"type":"worker","militia":false,"hunt":false,"job":"wood","lock":false,"order":"hold","x":0,"z":36,"hp":48,"carry":0,"wood":0,"spears":2,"reason":"Testing cultivation of grain"} {"t":40.0000000000003,"type":"worker","militia":false,"hunt":false,"job":null,"lock":false,"order":"idle","x":160,"z":36,"hp":48,"carry":0,"wood":0,"spears":2,"reason":"No known reachable work — explore for resources or build an outpost"}
+# barracks return and timber delivery {"t":164.9999999999949,"type":"worker","militia":false,"hunt":false,"job":"wood","lock":true,"order":"gather","x":4.638275062716959,"z":16.537845610885732,"hp":48,"carry":0,"wood":28,"spears":1,"reason":"Working: wood"}
+# second attack {"t":131.09999999999684,"type":"worker","militia":false,"hunt":false,"job":"wood","lock":true,"order":"gather","x":5.96341654623965,"z":35.520150374977085,"hp":23.98269815791224,"carry":0,"wood":28,"spears":1,"reason":"Working: wood"}
+# changed job {"t":63.90000000000064,"type":"worker","militia":false,"hunt":false,"job":"food","lock":true,"order":"gather","x":5.624797315451523,"z":35.94369677966829,"hp":35.867763191360886,"carry":0,"wood":0,"spears":1,"reason":"Working: food"} berries delivered 39.99774980325879
+# (node:14956) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: quiet hall Arm locals is an actual temporary muster and returns the manual wood worker to delivered timber
+ok 54 - quiet hall Arm locals is an actual temporary muster and returns the manual wood worker to delivered timber
+  ---
+  duration_ms: 1966.472541
+  type: 'test'
+  ...
+# Subtest: temporary worker hunter actually fights a raiding actor, returns weapon, and restores hunting through repeated alarms
+ok 55 - temporary worker hunter actually fights a raiding actor, returns weapon, and restores hunting through repeated alarms
+  ---
+  duration_ms: 848.642292
+  type: 'test'
+  ...
+# Subtest: designated patrol remains armed after actual sea campaign ends
+ok 56 - designated patrol remains armed after actual sea campaign ends
+  ---
+  duration_ms: 676.985542
+  type: 'test'
+  ...
+# Subtest: quiet Arm empire temporarily musters two inhabited halls without staying armed in Auto
+ok 57 - quiet Arm empire temporarily musters two inhabited halls without staying armed in Auto
+  ---
+  duration_ms: 683.001667
+  type: 'test'
+  ...
+# Subtest: after the local store falls, a stranded defender walks to a friendly barracks to return the spear
+ok 58 - after the local store falls, a stranded defender walks to a friendly barracks to return the spear
+  ---
+  duration_ms: 1580.577792
+  type: 'test'
+  ...
+# Subtest: the barracks cannot receive timber and a blocked carrier recovers when a new store opens
+ok 59 - the barracks cannot receive timber and a blocked carrier recovers when a new store opens
+  ---
+  duration_ms: 810.632375
+  type: 'test'
+  ...
+# Subtest: a barracks captured on the walk back never receives the spear
+ok 60 - a barracks captured on the walk back never receives the spear
+  ---
+  duration_ms: 986.872791
+  type: 'test'
+  ...
+# Subtest: a second attack during weapon return keeps one spear in use and the original timber job in Auto
+ok 61 - a second attack during weapon return keeps one spear in use and the original timber job in Auto
+  ---
+  duration_ms: 1103.06825
+  type: 'test'
+  ...
+# Subtest: changing work on the way home keeps the spear until arrival, then actually delivers food
+ok 62 - changing work on the way home keeps the spear until arrival, then actually delivers food
+  ---
+  duration_ms: 769.614833
+  type: 'test'
+  ...
+# Subtest: during an alarm the newest civilian job survives a renewed attack and a rejected iron order
+ok 63 - during an alarm the newest civilian job survives a renewed attack and a rejected iron order
+  ---
+  duration_ms: 549.3635
+  type: 'test'
+  ...
+# Subtest: mixed Auto order releases only civilian locks and does not divert standing patrols
+ok 64 - mixed Auto order releases only civilian locks and does not divert standing patrols
+  ---
+  duration_ms: 571.562417
+  type: 'test'
+  ...
+# Subtest: changing a temporary hunter to logging keeps the Work tab through a second alarm
+ok 65 - changing a temporary hunter to logging keeps the Work tab through a second alarm
+  ---
+  duration_ms: 1025.881959
+  type: 'test'
+  ...
+# (node:14968) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a carrier with no reachable cache sets finished goods down after a grace period instead of standing forever
+ok 66 - a carrier with no reachable cache sets finished goods down after a grace period instead of standing forever
+  ---
+  duration_ms: 1910.985125
+  type: 'test'
+  ...
+# (node:14979) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a group of visible hostile raiders is inspectable, never ordered as citizens; one repel call sends defenders to raid
+ok 67 - a group of visible hostile raiders is inspectable, never ordered as citizens; one repel call sends defenders to raid
+  ---
+  duration_ms: 2635.721833
+  type: 'test'
+  ...
+1..67
+# tests 67
+# suites 0
+# pass 65
+# fail 1
+# cancelled 0
+# skipped 1
+# todo 0
+# duration_ms 145722.68825
+exit 1

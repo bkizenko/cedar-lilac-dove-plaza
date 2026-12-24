@@ -111,6 +111,11 @@ export const WOOD_ANCHOR_MIN_RESERVE=60;
 export function reserveSeconds(g: Game, team = 0) {
   return readyNourishment(g.tribe(team), team) / Math.max(0.055, foodDemand(g, team));
 }
+/** Could the stores keep this people, and so many more, through a third of a year? Growing children count for the adults they will be. */
+export function canFeedMore(g:Game,team:number,more:number):boolean{
+  let mouths=0,young=0;for(const u of g.state.units)if(u.team===team&&u.hp>0&&!u.prisoner){mouths++;if(isDependent(g,u))young++;}
+  return reserveSeconds(g,team)*mouths/Math.max(1,mouths+more+young*.5)>=Math.max(600,yearSecondsOf(g.state)/3);
+}
 /** Shared by real ripening and read-only production forecasts. */
 export function farmHarvestEstimate(g:Game,b:Building,planted=1,tended=1,water=b.crop?.water??1){
   const fields=b.team===0&&ageHas(g.state,3,'econ')?1.2:1;

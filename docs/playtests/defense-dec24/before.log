@@ -1,0 +1,122 @@
+node --experimental-strip-types --import ./scripts/game-loader.mjs --test --test-concurrency=1 scripts/post-defense-production.test.mjs
+TAP version 13
+# (node:14532) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: after combat the same maker finishes a paid batch interrupted while carrying
+not ok 1 - after combat the same maker finishes a paid batch interrupted while carrying
+  ---
+  duration_ms: 5100.837083
+  type: 'test'
+  location: 'scripts/post-defense-production.test.mjs:51:55'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+    + 'paused'
+    - 'carrying'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'carrying'
+  actual: 'paused'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://scripts/post-defense-production.test.mjs:53:9)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: after combat the same maker finishes a paid batch interrupted while working
+not ok 2 - after combat the same maker finishes a paid batch interrupted while working
+  ---
+  duration_ms: 1820.406375
+  type: 'test'
+  location: 'scripts/post-defense-production.test.mjs:51:55'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+    + 'paused'
+    - 'working'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'working'
+  actual: 'paused'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://scripts/post-defense-production.test.mjs:53:9)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: after combat the same maker finishes a paid batch interrupted while returning
+not ok 3 - after combat the same maker finishes a paid batch interrupted while returning
+  ---
+  duration_ms: 4583.627083
+  type: 'test'
+  location: 'scripts/post-defense-production.test.mjs:51:55'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+    + 'paused'
+    - 'returning'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'returning'
+  actual: 'paused'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://scripts/post-defense-production.test.mjs:53:9)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: a manual stop during the return still pauses the batch
+not ok 4 - a manual stop during the return still pauses the batch
+  ---
+  duration_ms: 2357.641292
+  type: 'test'
+  location: 'scripts/post-defense-production.test.mjs:79:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+
+      assert.ok(pauseProduction(g,u,'manual'))
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file://scripts/post-defense-production.test.mjs:81:9)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 0
+# fail 4
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 15658.530125
+exit 1

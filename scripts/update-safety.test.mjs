@@ -12,13 +12,13 @@ test('the release switch waits for a real save, pauses during it and leaves a fa
   if(kind==='throw'||kind==='failed')assert.equal(g.game.state.paused,false);
  }
 });
-import {markUpdate,resumeUpdate} from '../src/game/updateResume.ts';
+import {markUpdate,resumeUpdate,pendingLabUpdate,pendingUpdate} from '../src/game/updateResume.ts';
 import {readyToSwitch} from '../src/ui/hearth/UpdateReady.tsx';
 import {saveStorage} from '../src/game/saveStore.ts';
 import {SAVE_KEY} from '../src/game/constants.ts';
 import {Engine} from '../src/game/engine.ts';
 
-test('one automatic update restores the same world, clock, pause, 8x and camera only once',()=>{
+test('one confirmed update restores the same world, clock, pause, 8x and camera only once',()=>{
  const m=new Map(),store={getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)};
  const e={game:{world:{size:1040},state:{seed:44,time:310,speed:8,paused:true},started:true},commandReady:true,
    view:{look:{x:50,z:-90},dist:43,yaw:.54},focusMinimap(x,z){this.view.look={x,z};}};
@@ -56,4 +56,40 @@ test('the actual update barrier awaits long writes, blocks reload on pending, st
    assert.equal(values.get(SAVE_KEY+':protected'),'manual');
   }
  }finally{saveStorage.flush=flush;saveStorage.status=status;globalThis.localStorage=prior;}
+});
+
+test('only a fresh bookmark for the exact campaign or lab may bypass the title',()=>{
+ let item=null;
+ const store={getItem:()=>item,setItem:(_,v)=>{item=v;},removeItem:()=>{item=null;}};
+ const e={game:{world:{size:1040},state:{seed:27,time:300,speed:4,paused:true},started:true},
+   view:{look:{x:0,z:0},yaw:.2,dist:63},commandReady:true,focusMinimap(){}};
+ for(const lab of [false,true]){
+   e.game.testMode=lab;
+   markUpdate(e,true,store);
+   assert.deepEqual(pendingUpdate(store),{seed:27,time:300,testMode:lab});
+   assert.deepEqual(pendingLabUpdate(store),lab?{seed:27,time:300}:null);
+   assert.ok(resumeUpdate(e,store));
+   assert.equal(pendingUpdate(store),null);
+   for(const change of [{seed:28},{time:299},{testMode:!lab},{testMode:'false'},{at:Date.now()-301000}]){
+     markUpdate(e,false,store);
+     item=JSON.stringify({...JSON.parse(item),...change});
+     if(typeof change.testMode==='string'||change.at)assert.equal(pendingUpdate(store),null);
+     assert.equal(resumeUpdate(e,store),false);
+     assert.equal(e.game.state.paused,true);
+     assert.equal(item,null);
+   }
+ }
+});
+
+test('only a Lab-aware checkpoint and restore pair can switch a running test',async()=>{
+ const e=game();e.game.started=true;e.commandReady=true;e.game.testMode=true;
+ const calls=[];
+ e.saveForUpdate=async reload=>{calls.push('save');reload(7);return '';};
+ assert.equal(readyToSwitch(e),false);
+ assert.match(await saveBeforeUpdate(e,()=>calls.push('unexpected')),/Test Lab/);
+ assert.deepEqual(calls,[]);
+ e.restoreLabAfterReload=async()=>true;
+ assert.equal(readyToSwitch(e),true);
+ assert.equal(await saveBeforeUpdate(e,time=>calls.push(time)),'');
+ assert.deepEqual(calls,['save',7]);
 });

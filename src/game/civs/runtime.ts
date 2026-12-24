@@ -19,7 +19,7 @@ import {ensureRecord,reviewCiv,recoverWeight,civLine} from './phase';
 import {measureVigourInputs} from './measure';
 import {ARRIVAL_RULES,scheduleArrival,dueLandings,consumeArrival,type ArrivalInputs} from './arrivals';
 import {rumourReport} from './rumours';
-import {findArrivalSite,landArrival,openSlots,landingFrame,arrivalGround} from './landing';
+import {findArrivalSite,landArrival,openSlots,reusableSlots,landingFrame,arrivalGround} from './landing';
 import {successorStates} from './successors';
 import {seasonBehaviours} from './behaviour';
 import {fileReport} from '../realm/reports';
@@ -142,9 +142,10 @@ export function landDue(g:Game){
  const out=[];
  for(const r of dueLandings(c,g.state.time)){
   const noPeers=!rivalIds(g).some(i=>g.tribe(i).alive&&livingPeople(g,i)>0);
-  const size=noPeers?Math.min(100,Math.max(24,Math.ceil(g.popNow(0)*.72))):0;
+  const few=!noPeers&&rivalIds(g).filter(i=>g.tribe(i).alive&&livingPeople(g,i)>0).length<FEWEST_PEOPLES;
+  const size=noPeers?Math.min(100,Math.max(24,Math.ceil(g.popNow(0)*.72))):few?Math.min(40,Math.max(12,Math.ceil(g.popNow(0)*.35))):0;
   let res:ReturnType<typeof landArrival>=null;
-  try{res=noPeers?landArrival(g,r,'Strong',size):landArrival(g,r);}
+  try{res=noPeers||few?landArrival(g,r,'Strong',size):landArrival(g,r);}
   catch(error){g.reportSimulationError('civs:landing',error);}
   if(!res&&noPeers){
    // A failed survey is not retried on every simulation frame. The same
@@ -178,14 +179,17 @@ export function ensurePeer(g:Game){
  if(!rivalIds(g).some(i=>g.tribe(i).alive&&livingPeople(g,i)>0))return foundCoastalPeer(g);
  return null;
 }
+/** Other peoples a living world has at the least. */
+export const FEWEST_PEOPLES=3;
 /** The tick hook body. */
 export function tickCivs(g:Game,dt:number){
- const c=g.state.civs??(g.state.time>900?(g.state.civs=emptyCivsState()):undefined);if(!c)return;
+ const c=g.state.civs??(g.state.time>300?(g.state.civs=emptyCivsState()):undefined);if(!c)return;
  const t=g.state.time,prev=t-Math.max(0,dt),W=CIVS_RUNTIME.reviewWindowSeconds,S=ARRIVAL_RULES.seasonSeconds;
  if(Math.floor(t/45)!==Math.floor(prev/45)){
   const living=rivalIds(g).filter(i=>g.tribe(i).alive&&livingPeople(g,i)>0);
-  if(t>900&&!living.length&&!c.rumours.length&&openSlots(g)>0){
-   const id=c.nextId++,side=RUMOUR_SIDES[id%4],lands=t+ARRIVAL_RULES.seasonSeconds;
+  // A world needs neighbours. While fewer than three other peoples live in it, empty land draws newcomers without waiting for chance.
+  if(t>300&&living.length<FEWEST_PEOPLES&&!c.rumours.length&&(openSlots(g)>0||reusableSlots(g,true).length>0)){
+   const id=c.nextId++,side=RUMOUR_SIDES[id%4],lands=t+(living.length?ARRIVAL_RULES.seasonSeconds*.4:ARRIVAL_RULES.seasonSeconds);
    c.rumours.push({id,at:t,lands,side,kind:'landSeekers'});
    g.banner('Travelers report families seeking new land beyond the frontier',4);
   }

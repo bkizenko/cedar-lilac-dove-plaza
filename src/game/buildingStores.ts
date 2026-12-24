@@ -39,26 +39,30 @@ function deliver(g:Game,team:number,kind:ItemKind,n:number){const items=g.tribe(
 /** Reviewed every few sim seconds, never per unit per tick; cost is proportional to buildings that hold a buffer. */
 export function tickBuildingStores(g:Game){
  const s=g.state.buildingStores;if(!s||!s.stores.length)return;if(g.state.time<(s.nextReview||0))return;s.nextReview=g.state.time+BUILDING_STORE_RULES.reviewSeconds;
- let hauls=Math.min(BUILDING_STORE_RULES.maxHaulsPerReview,carriers(g,0));const keep:BuildingStore[]=[];
+ const haulsByTeam=new Map<number,number>(),keep:BuildingStore[]=[];
  for(const st of s.stores){const b=g.state.buildings.find(x=>x.id===st.id);
   if(!b||b.hp<=0){for(const[k,n]of Object.entries(st.inputs))if(n)deliver(g,0,k as ItemKind,n);for(const[k,n]of Object.entries(st.outputs))if(n)deliver(g,0,k as ItemKind,n);continue;}
-  if(hauls>0&&sum(st.outputs)>0){let budget=BUILDING_STORE_RULES.haulUnits;for(const k of Object.keys(st.outputs) as ItemKind[]){const take=Math.min(budget,st.outputs[k]||0);if(take<=0)continue;st.outputs[k]=(st.outputs[k]||0)-take;if(st.outputs[k]!<=EPS)delete st.outputs[k];deliver(g,0,k,take);budget-=take;if(budget<=0)break;}hauls--;}
+  // Goods in an intact site's buffer follow the site. Only the current
+  // owner's available carriers can move them into communal stock.
+  const team=b.team;
+  let hauls=haulsByTeam.get(team)??Math.min(BUILDING_STORE_RULES.maxHaulsPerReview,carriers(g,team));
+  if(hauls>0&&sum(st.outputs)>0){let budget=BUILDING_STORE_RULES.haulUnits;for(const k of Object.keys(st.outputs) as ItemKind[]){const take=Math.min(budget,st.outputs[k]||0);if(take<=0)continue;st.outputs[k]=(st.outputs[k]||0)-take;if(st.outputs[k]!<=EPS)delete st.outputs[k];deliver(g,team,k,take);budget-=take;if(budget<=0)break;}hauls--;}
   // A finished order must not take another batch's inputs out of general
   // stock. Deliver only against a real pending order; return legacy leftovers.
   else if(hauls>0&&g.finished(b)){
-   const order=g.state.batchOrders?.find(o=>o.site===b.id);
+   const order=team===0?g.state.batchOrders?.find(o=>o.site===b.id):undefined;
    const demand:ItemStock=order?PRODUCTION_RECIPES[order.recipe].inputs:{};
    let budget=BUILDING_STORE_RULES.haulUnits;
    for(const k of Object.keys(st.inputs) as ItemKind[]){
     const held=st.inputs[k]||0,back=Math.min(budget,held-(demand[k]||0));
     if(back<=0)continue;
-    deliver(g,0,k,back);st.inputs[k]=held-back;
+    deliver(g,team,k,back);st.inputs[k]=held-back;
     if(st.inputs[k]!<=EPS)delete st.inputs[k];
     budget-=back;if(budget<=EPS)break;
    }
    if(budget<BUILDING_STORE_RULES.haulUnits)hauls--;
    else if(order){
-    const items=g.tribe(0).items??={};st.recipe=order.recipe;
+    const items=g.tribe(team).items??={};st.recipe=order.recipe;
     for(const k of Object.keys(demand) as ItemKind[]){
      if(!bufferable(k))continue;
      const n=Math.min((demand[k]||0)-(st.inputs[k]||0),Math.floor(items[k]||0),budget,Math.floor(localStoreCapacity(b).inputs-sum(st.inputs)+EPS));
@@ -68,6 +72,7 @@ export function tickBuildingStores(g:Game){
     }
    }
   }
+  haulsByTeam.set(team,hauls);
   if(sum(st.inputs)>0||sum(st.outputs)>0||st.recipe)keep.push(st);}
  s.stores=keep;
 }

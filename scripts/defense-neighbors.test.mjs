@@ -16,4 +16,28 @@ test('dense same-team population is omitted before sorting while foreign ordinal
 test('optional team exclusion reads live conversions and preserves foreign death/shelter data',()=>{const g=fixture();g.state.units.forEach(u=>{u.x=0;u.z=0;u.team=0;});const center={x:0,z:0,team:0},u=g.state.units[50];beginDefenseNeighbors(g);assert.equal(defenseNeighbors(g,center,0).length,0);u.team=2;u.hp=0;u.shelterId=9;assert.deepEqual(defenseNeighbors(g,center,0),[u]);assert.equal(defenseNeighbors(g,center).length,200);u.team=0;assert.equal(defenseNeighbors(g,center,0).length,0);});
 test('optional pruning retains original full-array fallback identity for every uncertain scope',()=>{for(const mutate of[g=>g.state.units.push({id:900,x:0,z:0,team:0}),g=>g.state.units=[...g.state.units],g=>g.state={...g.state},g=>g.state.time++,g=>endDefenseNeighbors(g)]){const g=fixture();g.state.units.forEach(u=>u.team=0);beginDefenseNeighbors(g);mutate(g);assert.equal(defenseNeighbors(g,{x:0,z:0,team:0},0),g.state.units);}const g=fixture();g.state.units.length=20;beginDefenseNeighbors(g);assert.equal(defenseNeighbors(g,{x:0,z:0,team:0},0),g.state.units);});
 test('cross-cell movement and swap removals preserve exact foreign tie sequence',()=>{const g=fixture();g.state.units.forEach((u,i)=>{u.x=i%2?-8:8;u.z=0;u.team=i%3;});const center={x:0,z:0,team:0},first=g.state.units[1];beginDefenseNeighbors(g);first.x=800;updateDefenseNeighbors(g,first);first.x=8;updateDefenseNeighbors(g,first);assert.deepEqual(defenseNeighbors(g,center,0),defenseNeighbors(g,center).filter(u=>u.team!==0));});
-test('actual emergency response retains a horn-assigned foreign target outside the spatial radius',async()=>{const{emergencyResponse}=await import('../src/game/defense.ts');const u={id:1,kind:'unit',type:'spearman',team:0,x:-70,z:0,hp:100,maxHp:100,order:'hold',militia:true,pillage:-1,emergency:{defending:true,until:50}},foe={id:2,kind:'unit',type:'spearman',team:3,x:20,z:0,hp:100,maxHp:100,order:'hold',range:2};u.target=foe;const units=[u,foe,...Array.from({length:70},(_,i)=>({id:i+3,kind:'unit',type:'worker',team:0,x:-70+i*.01,z:0,hp:100}))];let attacked=null;const g={state:{time:5,units,buildings:[{id:100,type:'townhall',team:0,x:0,z:0,hp:100,build:1}],rivalMissions:[]},finished:b=>b.hp>0&&b.build>=1,isFoe:(a,b)=>a!==b,visibleAt:()=>true,combatAI(actor){attacked=actor.target;}};beginDefenseNeighbors(g);assert.equal(defenseNeighbors(g,u,0).includes(foe),false,'assigned target is beyond65m bucket neighborhood');assert.equal(emergencyResponse(g,u,.05),true);assert.equal(u.target,foe);assert.equal(attacked,foe);assert.equal(u.order,'attack');});
+async function distantTarget(connected=true,x=20){
+ const {emergencyResponse}=await import('../src/game/defense.ts');
+ const {Game}=await import('../src/game/sim.ts');
+ const u={id:1,kind:'unit',type:'spearman',team:0,x:-70,z:0,hp:100,maxHp:100,order:'hold',range:2,militia:true,pillage:-1,emergency:{defending:true,until:50}},foe={id:2,kind:'unit',type:'spearman',team:3,x,r:1,z:0,hp:100,maxHp:100,order:'hold',range:2};
+ u.target=foe;
+ const units=[u,foe,...Array.from({length:70},(_,i)=>({id:i+3,kind:'unit',type:'worker',team:0,x:-70+i*.01,z:0,hp:100}))];
+ let attacked=null;
+ const g={attackDistance:Game.prototype.attackDistance,workBoard:{connected:()=>connected},
+   state:{time:5,units,buildings:[{id:100,type:'townhall',team:0,x:0,z:0,hp:100,build:1}],rivalMissions:[]},finished:b=>b.hp>0&&b.build>=1,isFoe:(a,b)=>a!==b,visibleAt:()=>true,combatAI(actor){attacked=actor.target;}};
+ beginDefenseNeighbors(g);
+ assert.equal(defenseNeighbors(g,u,0).includes(foe),false,'assigned target is beyond65m bucket neighborhood');
+ assert.equal(emergencyResponse(g,u,.05),true);
+ endDefenseNeighbors(g);
+ return {u,foe,attacked};
+}
+test('actual emergency response retains a horn-assigned foreign target outside the spatial radius',async()=>{
+ const {u,foe,attacked}=await distantTarget();
+ assert.equal(u.target,foe);assert.equal(attacked,foe);assert.equal(u.order,'attack');
+});
+test('a distant horn target cannot pull a defender across disconnected land or past the village alarm',async()=>{
+ for(const [connected,x] of [[false,20],[true,49]]){
+   const {u,attacked}=await distantTarget(connected,x);
+   assert.equal(u.target,null);assert.equal(attacked,null);assert.equal(u.order,'hold');
+ }
+});

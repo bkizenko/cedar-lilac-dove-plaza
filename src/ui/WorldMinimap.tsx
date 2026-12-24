@@ -73,10 +73,22 @@ export function WorldMinimap({hud,engine,overlay,collapse}:{hud:HudSnapshot;engi
   const unbind=bindMapPinch(el,factor=>zoomMapRef.current(factor));
   return()=>{unbind();el.removeEventListener('wheel',handleWheel);};
  },[engine]);
+ // The map turns with the camera, so up on the map is always up on the screen.
+ const [turn,setTurn]=useState(0),turnRef=useRef(0);
+ useEffect(()=>{
+  if(!engine)return;
+  const follow=()=>{const yaw=engine.firstPerson?.active?0:engine.view.yaw;if(Math.abs(yaw-turnRef.current)<.01)return;turnRef.current=yaw;setTurn(yaw);
+   const frame=canvas.current?.closest<HTMLElement>('.hw-map-frame')??canvas.current?.parentElement;frame?.style.setProperty('--map-turn',yaw.toFixed(3)+'rad');};
+  follow();const timer=setInterval(follow,90);return()=>clearInterval(timer);
+ },[engine]);
+ /** A step on the screen as a step on the unturned map. */
+ const unturn=(x:number,y:number)=>{const c=Math.cos(turnRef.current),s=Math.sin(turnRef.current);return{x:x*c+y*s,y:y*c-x*s};};
+ const turned=(x:number,y:number)=>{const c=Math.cos(turn),s=Math.sin(turn),dx=x-50,dy=y-50;return{x:50+dx*c-dy*s,y:50+dx*s+dy*c};};
  const pointAt=(e:PointerEvent<HTMLCanvasElement>)=>{
-  const r=e.currentTarget.getBoundingClientRect();
-  const p=minimapViewportToWorld((e.clientX-r.left)/r.width*SIZE,(e.clientY-r.top)/r.height*SIZE,viewport);
-  return {p,hall:halls[hallAtPointer(halls,p,viewport.span,r.width)]};
+  const r=e.currentTarget.getBoundingClientRect(),w=e.currentTarget.offsetWidth||r.width,h=e.currentTarget.offsetHeight||r.height;
+  const d=unturn(e.clientX-(r.left+r.width/2),e.clientY-(r.top+r.height/2));
+  const p=minimapViewportToWorld((d.x/w+.5)*SIZE,(d.y/h+.5)*SIZE,viewport);
+  return {p,hall:halls[hallAtPointer(halls,p,viewport.span,w)]};
  };
  const picking=useRef(false),mapPan=useRef<{x:number;y:number;center:MapPoint}|null>(null);
  const pan=(e:PointerEvent<HTMLCanvasElement>,start=false)=>{
@@ -84,14 +96,14 @@ export function WorldMinimap({hud,engine,overlay,collapse}:{hud:HudSnapshot;engi
   const {p,hall}=pointAt(e);
   if(start){picking.current=expeditionPicker.armed;mapPan.current=e.shiftKey&&!picking.current?{x:e.clientX,y:e.clientY,center:{x:viewport.x,z:viewport.z}}:null;}
   if(mapPan.current){
-   const r=e.currentTarget.getBoundingClientRect(),m=mapPan.current;
-   setCenter(minimapViewport(worldSize,zoom,{x:m.center.x-(e.clientX-m.x)*viewport.span/r.width,z:m.center.z-(e.clientY-m.y)*viewport.span/r.height}));return;
+   const w=e.currentTarget.offsetWidth||1,h=e.currentTarget.offsetHeight||1,m=mapPan.current,d=unturn(e.clientX-m.x,e.clientY-m.y);
+   setCenter(minimapViewport(worldSize,zoom,{x:m.center.x-d.x*viewport.span/w,z:m.center.z-d.y*viewport.span/h}));return;
   }
   if(picking.current){if(start)expeditionPicker.pick(p.x,p.z);return;}
   if(start&&hall){if(engine.firstPerson?.active)engine.exitFirstPerson();engine.focusMinimap(hall.x,hall.z);engine.pushHud();}else engine.focusMinimap(p.x,p.z);
  };
  const map=<div className="world-minimap"><canvas ref={canvas} width={SIZE} height={SIZE} role="button" tabIndex={0}
-  aria-label="World map, north up. Drag to move camera. Shift drag pans the map. Muted square marks the approximate view centre and zoom. Arrow keys move the camera. Home returns to your village. Page Up and Page Down zoom the map. Brackets cycle settlements."
+  aria-label="World map, turned the way you are looking. Drag to move camera. Shift drag pans the map. Muted square marks the approximate view centre and zoom. Arrow keys move the camera. Home returns to your village. Page Up and Page Down zoom the map. Brackets cycle settlements."
   onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);pan(e,true);}}
   onPointerMove={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId))pan(e);else if(engine)setHover(pointAt(e).hall?.id);}}
   onPointerUp={()=>{mapPan.current=null;}} onPointerCancel={()=>{mapPan.current=null;}}
@@ -100,15 +112,15 @@ export function WorldMinimap({hud,engine,overlay,collapse}:{hud:HudSnapshot;engi
    if((e.key==='PageUp'||e.key==='PageDown')&&!e.altKey&&!e.metaKey&&!e.ctrlKey){e.preventDefault();e.stopPropagation();zoomMap(e.key==='PageUp'?2/3:1.5);}
    else if(halls.length&&(e.key==='['||e.key===']')){e.preventDefault();e.stopPropagation();cycle(e.key==='['?-1:1);}
    else if(e.key==='Home'){e.preventDefault();e.stopPropagation();const home=engine.game.campOf(0);engine.focusMinimap(home.x,home.z);setCenter({x:home.x,z:home.z});}
-   else if(dirs[e.key]){e.preventDefault();e.stopPropagation();const[x,z]=dirs[e.key];const q={x:Math.max(-map/2,Math.min(map/2,p.x+x)),z:Math.max(-map/2,Math.min(map/2,p.z+z))};engine.focusMinimap(q.x,q.z);setCenter(q);}
-  }}/><span className="world-minimap-north" aria-hidden="true">N ↑</span>
+   else if(dirs[e.key]){e.preventDefault();e.stopPropagation();const[sx,sz]=dirs[e.key],{x,y:z}=unturn(sx,sz);const q={x:Math.max(-map/2,Math.min(map/2,p.x+x)),z:Math.max(-map/2,Math.min(map/2,p.z+z))};engine.focusMinimap(q.x,q.z);setCenter(q);}
+  }}/><span className="world-minimap-north" aria-hidden="true" style={{left:`${50+45*Math.sin(turn)}%`,top:`${50-45*Math.cos(turn)}%`}}>N</span>
   {engine&&<div role="group" aria-label="Map zoom" className="map-camera-zoom">
    <button type="button" aria-label="Zoom out" title="Zoom out · Page Down" disabled={zoom<=1} onClick={()=>zoomMap(1.5)}><Minus size={19}/></button>
    <button type="button" aria-label="Zoom in" title="Zoom in · Page Up" disabled={zoom>=32} onClick={()=>zoomMap(2/3)}><Plus size={19}/></button>
   </div>}
   {engine&&halls.map((h,i)=>{
-   const p=worldToMinimapViewport(h.x,h.z,viewport,100);
-   if(p.x<0||p.x>100||p.y<0||p.y>100)return null;
+   const p=((q:{x:number;y:number})=>turned(q.x,q.y))(worldToMinimapViewport(h.x,h.z,viewport,100));
+   if(Math.hypot(p.x-50,p.y-50)>50)return null;
    const focused=i===hovered||(hovered<0&&i===near&&Math.hypot(h.x-engine.view.look.x,h.z-engine.view.look.z)<24);
    if(!focused)return <span key={h.id} className={'map-town-dot is-'+h.life} aria-hidden="true"
      style={{left:'clamp(3px, '+p.x+'%, 100% - 3px)',top:'clamp(3px, '+p.y+'%, 100% - 3px)'}}/>;

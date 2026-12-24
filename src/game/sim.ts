@@ -93,6 +93,7 @@ import {practiceBuilder,PRACTICE_BUILDER_RULES} from './autoLabour';
 import {isStoneCamp,stoneProgress,updateStoneStage,updateStoneStages} from './stoneStages';
 import {serveBatchOrders} from './batchOrders';
 import {enableSkillModel,advanceSkillDay,gatherSkillStep,personSkillCard,villageSkillCard,recordPractice} from './skillRuntime';
+import {bracedFront,mountedApproach,skirmishStep,strikeRecovery} from './combatSpacing';
 import {enableCombatDoctrine,assignFormation,combatMatchup,noteMatchup,tickFormations,formationPace} from './combatDoctrine';
 import {gamePrestigeView,gamePrestigeRivals,tickPrestigeEvidence} from './prestigeGame';
 import type {WaterReach} from './waterReach';
@@ -296,7 +297,7 @@ import {planPlayerQuarry} from "./settlement";
 import { desertFieldWater, riverDistance, habitatAt, habitatKindAt, soilQuality, applyForagePressure, initializeWildPlants, tickWildPlant, harvestWildPlant, wildPlantsEnabled } from "./ecology";
 import { knownSettlement, knownSettlementSite, localSettlementHall, beginSettlementJourney, settlementJourneySite, quoteShipment, shipmentIssue, proposeShipment, reportedQuote, tradeCarrier, recordTradeMeeting, eligibleTradeCarrier, automaticTradeReady } from "./barter";
 import { tickTradeFocus } from "./tradePlanning";
-import {
+import {canFeedMore,
   WorkBoard,
   emergencyResponse,
   calendar,
@@ -2285,7 +2286,7 @@ export class Game {
     this.selectedResource=null;this.selectedWaterReach=null;this.selectedCritter=null;this.selectedCritters=[];this.selectedBoat=null;this.rebuildWalk();workRuntime(this);
   }
 
-  interruptMission(u:Unit) {
+  interruptMission(u:Unit,reason?:'defense-return') {
     releaseArmorCollection(this,u);
     if(u.recruitingAt!==undefined){delete u.recruitingAt;u.jobLock=false;}
     delete u.playerTactical;delete u.withdraw;
@@ -2321,7 +2322,8 @@ export class Game {
     pauseCoastalTrade(this,u);
     pauseArmorRepair(this,u);
     pauseGarmentRepair(this,u);
-    pauseProduction(this,u);
+    // A temporary weapon loan doesn't replace the maker's paid assignment.
+    if(reason!=='defense-return')pauseProduction(this,u);
     pauseWildWork(this,u);
     pauseFibreWork(this,u);
     if(u.clayWork)u.clayWork.paused=true;
@@ -4060,7 +4062,7 @@ export class Game {
     if (!you || !hall || this.state.growthPolicy === "stable") return;
     const growth=migrationSettings(this.state.growthPolicy),appeal=villageAppeal(this);
     const reserve = reserveSeconds(this);
-    if (reserve < growth.foodReserveSeconds||appeal<(this.state.growthPolicy==='eager'||this.state.growthPolicy==='open' ? .34:.44)) return;
+    if (reserve < growth.foodReserveSeconds||!canFeedMore(this,0,2)||appeal<(this.state.growthPolicy==='eager'||this.state.growthPolicy==='open' ? .34:.44)) return;
     if (you.food < 16 || this.popNow(0) >= this.popCap(0)||!this.finished(hall)) return;
     // Hall centres are solid navigation obstacles. Connect arrivals to an
     // actual walkable approach, not the blocked centre cell.
@@ -4257,7 +4259,7 @@ export class Game {
         const cap = this.popCap(tr.id);
         // A full town does not stop having children: families double up, less and less gladly, until about a quarter more live there than it was built for.
         // Crowding then does what it always did: sickness, quarrels, and people leaving for new land.
-        {const over=(pop+this.queued(tr.id)-cap)/Math.max(8,cap);if(over>=CROWDING||over>=0&&Math.random()<over/CROWDING)return false;}
+        {const over=(pop+this.queued(tr.id)-cap)/Math.max(8,cap);if(over>=CROWDING||over>=0&&!canFeedMore(this,tr.id,2)||over>=0&&Math.random()<over/CROWDING)return false;}
         // POP1: 480 s ready reserve (300 s in a shared-routes world whose larder holds twice the family food floor, see birthReserveOpen).
         let needMemo=-1;const need=()=>needMemo>=0?needMemo:(needMemo=growthFoodNeed(this,tr.id));
         if (!birthReserveOpen(this,tr.id,reserveSeconds(this, tr.id),tr.food,need)) return false;
@@ -4838,7 +4840,7 @@ export class Game {
           : 1);
   }
 
-  steer(u: Unit, dt: number) {
+  steer(u: Unit, dt: number, pace=1) {
     const WALK = this.walkW;
     if (this.state.walkDirty) this.rebuildWalk();
     if(u.hullRecovery)return steerHullRecovery(this,u,dt);
@@ -5058,7 +5060,7 @@ export class Game {
       this.paths.delete(u.id);clearRouteProgress(u);u.stuckT=0;return false;
     }
     if (route.points.length===1 && (d < (route.precise ? .12 : .5) || route.nearest && d < ROUTE_PROGRESS_RULES.nearestArrivalMetres)) {this.paths.delete(u.id);clearRouteProgress(u);u.stuckT=0;return true;}
-    const climb=u.haulage==="canoe"||u.boat?1:stepPace(this,u.x,u.z,point.x,point.z,u),step = Math.min(this.travelSpeed(u)*dt*climb, d);
+    const climb=u.haulage==="canoe"||u.boat?1:stepPace(this,u.x,u.z,point.x,point.z,u),step = Math.min(this.travelSpeed(u)*dt*climb*pace, d);
     if(climb<1&&u.haulage!=="canoe"&&!u.boat)climbTire(this,u,u.x,u.z,point.x,point.z,dt);
     let nx = u.x + (dx / d) * step,
       nz = u.z + (dz / d) * step;
@@ -5898,7 +5900,7 @@ export class Game {
         u.cd <= 0 &&
         this.attackDistance(u,t) <= u.range + (t.kind === "unit" ? t.r + 0.35 : 0.5)
       ) {
-        u.cd = u.rof;
+        u.cd = strikeRecovery(this,u,t);
         u.facing = Math.atan2(t.x - u.x, t.z - u.z);
         if (u.type === "archer" || u.type === "ranger") this.fireArrow(u, t);
         else this.dealDamage(u, t);
@@ -5987,14 +5989,19 @@ export class Game {
       const side=t.kind==='unit'&&!(tactic?.mode==='focus')?openPlace(this,u,t):null;
       if(side){u.tx=side.x;u.tz=side.z;}
       const reach = u.range + toolReach(u) + (t.kind === "building" ? 0.5 : t.r + 0.35);
-      if(d>reach||tactic&&Math.hypot(u.tx-u.x,u.tz-u.z)>PLAYER_TACTICS.slotTolerance){
-        this.steer(u,dt);if(!tactic)return;d=this.attackDistance(u,t);
+      if(t.kind==='unit'&&d<=reach&&skirmishStep(this,u,t,d,dt))return;
+      // Don't circle through a rider or run past bow range to reach a far-side slot.
+      const keepRange=t.kind==='unit'&&this.state.combatDoctrine?.counters&&
+        (u.type==='archer'||u.type==='ranger'||bracedFront(this,u,t));
+      if(d>reach||tactic&&!keepRange&&Math.hypot(u.tx-u.x,u.tz-u.z)>PLAYER_TACTICS.slotTolerance){
+        const approach=t.kind==='unit'?mountedApproach(this,u,t,d):1;
+        this.steer(u,dt,approach);if(!tactic)return;d=this.attackDistance(u,t);
       }
       if(d<=reach) {
         u.facing = Math.atan2(t.x - u.x, t.z - u.z);
         u.stride += dt * 10;
         if (u.cd <= 0) {
-          u.cd = u.rof;
+          u.cd = strikeRecovery(this,u,t);
           if (u.type === "archer" || u.type === "ranger") this.fireArrow(u, t);
           else this.dealDamage(u, t);
           noteSwing(this,u);
@@ -6198,7 +6205,8 @@ export class Game {
     const pop=this.popNow(team);
     if(team!==0&&pop===0&&!this.state.buildings.some(b=>b.team===team&&b.type==="townhall"&&b.hp>0&&this.finished(b)))return false;
     if (pop >= this.popCap(team)) return false;
-    if (reserveSeconds(this, team) < 600) return false;
+    // A free bed is not a meal. Nobody is taken in unless everyone, the newcomer and the children still to be fed, could eat from the stores for a third of a year.
+    if (!canFeedMore(this, team, 1)) return false;
     // Kin can fill the vacant rooms of a satellite village as well as the
     // capital. Use two real connected dry positions, never a blocked hall centre.
     const hall=birthHall(this,team);if(hall===null)return false;
@@ -6949,7 +6957,8 @@ export class Game {
             if(productionApprenticeAI(this,u,sdt))continue;
             if(armorRepairAI(this,u,sdt))continue;
             if(garmentRepairAI(this,u,sdt))continue;
-            if(productionAI(this,u,sdt))continue;
+            // Keep the paid parcel with its maker until the weapon is physically returned.
+            if(!u.demobilizing&&productionAI(this,u,sdt))continue;
             if(campRelocationAI(this,u,sdt))continue;
             if(societyMissionAI(this,u,sdt))continue;
             if(captureIntentAI(this,u,sdt))continue;

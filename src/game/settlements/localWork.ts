@@ -77,9 +77,10 @@ export function townNeeds(g:Game,h:Building,local:Building[],policy?:StewardPoli
  }
  const foodFirst=!family||family==='fields'||family==='wilds'||family==='hearth';
  const fields=local.filter(b=>b.type==='farm'&&b.hp>0);
- const annual=foodDemandForResidents(g,s.units.filter(u=>u.homeHall===h.id),0,0)*yearSecondsOf(g.state);
+ // fields for the people it means to have, not only for those it has: every bed standing free will be filled by somebody hungry
+ const annual=foodDemandForResidents(g,s.units.filter(u=>u.homeHall===h.id),0,0)*yearSecondsOf(g.state)*Math.max(1.1,Math.min(1.6,(row.housing+3)/Math.max(1,n)));
  const expected=fields.reduce((sum,b)=>sum+farmHarvestEstimate(g,b,1,1,1),0);
- const forecastTarget=annual*(foodFirst?1.35:.35);
+ const forecastTarget=annual*(foodFirst?1.4:.8);
  if(t.cultivated?.length&&sowingStillPays(g)&&(t.seeds??0)>=4&&expected<forecastTarget)
   want('farm',!count('farm')||short?118:foodFirst?100:72,'Grow food for this town',undefined,count('farm')+1);
  if(!count('well')&&!count('cistern')&&!count('greatCistern'))want('well',ceiling?119:84,'A local source of drinking water');

@@ -38,6 +38,7 @@ test('the player offers a chosen amount of what it holds to a located village; p
  // The live sim also mines ore for food. Start each workable lode at its
  // warehouse cap so this transport-only test still conserves every nonfood kind.
  for(const t of g.state.tribes)if(holdsTinLode(g,t.id))t.items.tinOre=BRONZE_RULES.lodeStockCap;
+ for(const t of g.state.tribes)t.items&&(t.items.gold=12);
  const before=snapshot(g);
  const r=proposePlayerTrade(g,1,'stone','wood',30);assert.equal(r.ok,true,JSON.stringify(r));const o=r.offer;assert.equal(o.from,0);assert.equal(o.give.amount,30);assert.ok(o.get.amount>0);
  assert.deepEqual(snapshot(g),before,'a proposal moves nothing');assert.equal(g.tribe(0).stone,60);

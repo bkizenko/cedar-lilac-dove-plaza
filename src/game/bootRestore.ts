@@ -29,6 +29,17 @@ export function beginRestoreAttempt(store: KeyStore, now: number): boolean {
   return interrupted;
 }
 export function clearRestoreAttempt(store: KeyStore) { try { store.removeItem?.(BOOT_MARK_KEY); } catch { /* nothing to clear */ } }
+/** Arm only after the restored scene and first HUD exist. A deliberate navigation
+ * can finish sooner than the hang-detection grace period. Don't clear a later boot. */
+export function finishRestoredBoot(store:KeyStore,startedAt:number,page:Pick<Window,'addEventListener'|'removeEventListener'|'setTimeout'|'clearTimeout'>){
+ const finish=()=>{
+  page.removeEventListener('pagehide',finish);
+  page.clearTimeout(timer);
+  try{if(store.getItem(BOOT_MARK_KEY)===String(startedAt))clearRestoreAttempt(store);}catch{/* storage unavailable */}
+ };
+ const timer=page.setTimeout(finish,2000);
+ page.addEventListener('pagehide',finish,{once:true});
+}
 function fnv(s: string) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
 export const keptKey = (slotKey: string, raw: string) => `${slotKey}:kept:${raw.length}-${fnv(raw)}`;
 export type KeptEntry = {slot: string; slotKey: string; key: string; at: number; reason: string};

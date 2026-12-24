@@ -1,6 +1,6 @@
 import {isolatedProfile} from '@/game/saveStore';
 import {LocalTrial} from './LocalTrial';
-import {pendingLabUpdate,resumeUpdate} from '@/game/updateResume';
+import {pendingUpdate,resumeUpdate} from '@/game/updateResume';
 import { restoreFailedLine } from "@/game/bootRestore";
 import {useLifecycleAction} from './useLifecycleAction';
 import {WorldSetup} from './WorldSetup';
@@ -151,20 +151,37 @@ export function GameApp() {
         const skipRestore = skipRestoreRef.current; skipRestoreRef.current = false;
         engine.audio.setTitleOpen(startOpenRef.current);
         engine.begin({ skipRestore });
-        const expectedLab=skipRestore?null:pendingLabUpdate();
-        const explicitLab=!skipRestore&&new URLSearchParams(location.search).get('resumeLab')==='1';
+        const expected=skipRestore?null:pendingUpdate();
+        const expectedLab=expected?.testMode?expected:null;
+        const labQuery=new URLSearchParams(location.search).get('resumeLab')==='1';
+        const explicitLab=!skipRestore&&!expected&&labQuery;
+        // A stale lab link must never redirect a later campaign reload.
+        if(labQuery&&(expected||explicitLab)){
+          const url=new URL(location.href);url.searchParams.delete('resumeLab');history.replaceState(history.state,'',url);
+        }
         let resumedLab=false;
         if(expectedLab||explicitLab){
+          // Keep an interim campaign or fresh preview frozen during asynchronous Lab restore.
+          engine.setTitleVisible(true,!!engine.restoreFailure||!engine.hasSavedGame());
+          engine.game.state.paused=true;
           resumedLab=await engine.restoreLabAfterReload(expectedLab??undefined);
           if(cancelled)return;
-          if(resumedLab&&explicitLab){const url=new URL(location.href);url.searchParams.delete('resumeLab');history.replaceState(history.state,'',url);}
-          if(!resumedLab)setStartError('Test Lab run was not restored. The saved test checkpoint is still kept; open Test Lab and Load test run.');
+          if(!resumedLab)setStartError('Test Lab could not resume. Open Test Lab and choose Load test run to check your saved copy.');
         }
         const rf = resumedLab?null:engine.restoreFailure;
         const restoredUpdate=!skipRestore&&resumeUpdate(engine);
+        // A fallback slot may be readable but belong to a different world.
+        // Even quick launch must stop at the title until the player chooses.
+        if(!rf&&!resumedLab&&!restoredUpdate&&(expected||explicitLab)){
+          if(expected&&!expected.testMode){
+            const available=engine.hasSavedGame()?'Continue opens the available save.':'Choose a saved world or start a new game.';
+            setStartError('The update could not confirm your village at seed '+expected.seed+'. '+available);
+          }
+          startOpenRef.current=true;setStartOpen(true);
+        }
         if (resumedLab||restoredUpdate) {
           startOpenRef.current=false;setStartOpen(false);
-          engine.audio.setTitleOpen(false);engine.canvas.focus();engine.pushHud();
+          engine.setTitleVisible(false);engine.audio.setTitleOpen(false);engine.canvas.focus();engine.pushHud();
         }
         if (rf) { setHadSave(false); setRestoreFailed(true); setStartError(restoreFailedLine(rf.reason)); setStartMode(null); setStartVisit((n) => n + 1); startOpenRef.current = true; setStartOpen(true); }
         if (startOpenRef.current) { engine.setTitleVisible(true,!!rf||!engine.hasSavedGame()); engine.audio.setTitleOpen(true); engine.game.state.paused = true; engine.pushHud(); } // the valley waits behind the start screen (no save write)

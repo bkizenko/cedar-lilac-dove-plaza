@@ -1,5 +1,6 @@
 /** Read-only combat doctrine view for the owner UI: formations, guard duty, the latest raid and route transit terms. Plain data only; nothing here mutates the world. */
 import type {Game} from './sim';
+import {bracedFront,canSkirmish} from './combatSpacing';
 import {doctrineOf,combatMatchup} from './combatDoctrine';
 import {FORMATION_KINDS,FORMATION_PROFILES,type FormationKind} from './formations';
 import {latestRaidReport,raidReportText,type RaidRecord,type Loot} from './raidReports';
@@ -45,5 +46,9 @@ export function visibleMatchupTarget(g:Game,u:Unit){
 export function matchupModel(g:Game,attackerId:number,targetId:number):{multiplier:number;reasons:string[]}{
  const a=g.state.units.find(u=>u.id===attackerId&&playerCombatant(u)),t=g.state.units.find(u=>u.id===targetId&&visibleMatchupTarget(g,u));
  if(!a||!t)return{multiplier:1,reasons:[]};
- const m=combatMatchup(g,a,t);return{multiplier:Math.round(m.multiplier*100)/100,reasons:m.reasons};
+ const m=combatMatchup(g,a,t),reasons=[...m.reasons];
+ if(bracedFront(g,a,t))reasons.unshift('Braced front slows riders between blows');
+ if(bracedFront(g,t,a))reasons.unshift('Braced spears slow your charge. Attack the flank');
+ if(canSkirmish(g,a,t,Math.hypot(t.x-a.x,t.z-a.z)))reasons.unshift('Room to step back while drawing the bow');
+ return{multiplier:Math.round(m.multiplier*100)/100,reasons};
 }

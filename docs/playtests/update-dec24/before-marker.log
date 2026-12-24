@@ -1,0 +1,61 @@
+node scripts/update-browser.mjs
+.play/update-dec24/1798075307469
+{
+  original: {
+    seed: -396907973,
+    time: 0.2333333333333333,
+    speed: 1,
+    paused: true,
+    lab: false
+  }
+}
+{ navigations: 1, polls: 3, errors: [] }
+Blocked bookmark kept original open. Retrying.
+{
+  saved: {
+    seed: -396907973,
+    time: 0.2333333333333333,
+    speed: 1,
+    paused: true,
+    lab: false
+  }
+}
+{
+  beforeLab: {
+    seed: -396907973,
+    time: 0.2333333333333333,
+    speed: 8,
+    paused: true,
+    lab: true
+  },
+  resumedLab: {
+    seed: -396907973,
+    time: 0.2333333333333333,
+    speed: 8,
+    paused: true,
+    lab: true
+  }
+}
+{
+  warning: 'The update could not confirm your village at seed -396907972. Continue opens the available save.',
+  navigations: 4,
+  errors: []
+}
+node:internal/modules/run_main:122
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: The input did not match the regular expression /Test Lab could not resume/. Input:
+
+'Restore failed: the last start did not finish (the page stopped responding while restoring). Your saved copies have been kept.'
+
+    at file://scripts/update-browser.mjs:123:11 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 'Restore failed: the last start did not finish (the page stopped responding while restoring). Your saved copies have been kept.',
+  expected: /Test Lab could not resume/,
+  operator: 'match'
+}
+
+Node.js v22.15.0
+exit 1

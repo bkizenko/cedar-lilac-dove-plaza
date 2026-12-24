@@ -7,7 +7,6 @@ import {SizeTierButtons} from './SizeTierButtons';
 import {FirstPersonOverlay} from './FirstPersonOverlay';
 import {useCallback,useEffect,useMemo,useState} from 'react';
 import {Landmark,TriangleAlert,Handshake} from 'lucide-react';
-import {UpdateReady} from './UpdateReady';
 import type {Engine} from '@/game/engine';
 import type {HudSnapshot} from '@/game/types';
 import {knownSettlement} from '@/game/barter';
@@ -118,9 +117,8 @@ export function HudHearth({hud:globalHud,engine}:{hud:HudSnapshot;engine:Engine|
  return <div className="hw" data-hw="hearth">
   <UiThemeBoot/>
   {!founding&&!screen&&<AlertPins engine={engine} alerts={alerts}/>}
-  {engine&&<UpdateReady engine={engine}/>}
   {!founding&&!screen&&engine&&<OldSaveNoteCard engine={engine}/>}
-  {!founding&&!screen&&engine&&<FirstHourGoals engine={engine} onChoose={action=>{
+  {!founding&&!screen&&!sel&&engine&&<FirstHourGoals engine={engine} onChoose={action=>{
    if(action==='explore'){engine.explore();return;}
    setMap(false);setRealmMenu(false);
    if(action==='work'){setTray(false);setScreen({k:'village',tab:'work'});return;}

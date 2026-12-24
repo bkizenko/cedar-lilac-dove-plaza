@@ -1,3 +1,4 @@
+import {UpdateReady} from './UpdateReady';
 import {useEffect,useState} from 'react';
 import {parseStoredSave} from '../../game/storageCodec';
 import {labSaveKey} from '../../game/save';
@@ -20,7 +21,10 @@ export function SaveStatus({engine,refresh=0}:{engine:Engine|null;refresh?:numbe
  try{if(engine){const r=engine.autosave.report();auto=autosaveLine({mode:r.mode,failure:r.lastFailure,failedCommits:r.counts.failed,nextAttemptMs:r.recovery.nextAttemptInMilliseconds,testMode:engine.game.testMode});}}catch{auto=null;}
  let storageNote:string|undefined;
  try{const st=saveStorageStatus();storageNote=st.failures.length?`Large-save storage problem: ${st.failures[st.failures.length-1].kind.replace(/-/g,' ')}. Your last good copy is kept; use Export village to keep a file.`:st.idbKeys.length?'Large village saves are kept in browser database storage.':undefined;}catch{storageNote=undefined;}
- return <SaveStatusView slots={slots} now={now} auto={auto} storageNote={storageNote} lab={!!engine?.game.testMode}/>;
+ return <>
+  {engine&&<UpdateReady engine={engine}/>}
+  <SaveStatusView slots={slots} now={now} auto={auto} storageNote={storageNote} lab={!!engine?.game.testMode}/>
+ </>;
 }
 export function SaveStatusView({slots,now,auto,storageNote,lab=false}:{slots:SaveSlotInfo[];now:number;auto:ReturnType<typeof autosaveLine>|null;storageNote?:string;lab?:boolean}){
  return <div className="hw-save-status" aria-label="Save status">

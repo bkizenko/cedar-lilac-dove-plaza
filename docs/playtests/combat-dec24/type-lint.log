@@ -1,0 +1,59 @@
+npm run typecheck && node_modules/.bin/eslint src/game/combatSpacing.ts src/game/combatDoctrine.ts src/game/combatView.ts src/game/sim.ts scripts/combat-spacing.test.mjs scripts/combat-counter-witness.mjs scripts/combat-counter-variants.mjs scripts/combat-browser.mjs src/ui/hearth/HudHearth.tsx src/ui/hearth/glance.tsx scripts/hearth-glance-ui.test.mjs
+
+> typecheck
+> tsc --noEmit
+
+
+src/game/combatDoctrine.ts
+  29:7  warning  'dist' is assigned a value but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+src/game/sim.ts
+   107:8    warning  'createRaidPlan' is defined but never used. Allowed unused vars must match /^_/u          @typescript-eslint/no-unused-vars
+   179:9    warning  'beginHerdTaming' is defined but never used. Allowed unused vars must match /^_/u         @typescript-eslint/no-unused-vars
+   190:9    warning  'fieldTerrain' is defined but never used. Allowed unused vars must match /^_/u            @typescript-eslint/no-unused-vars
+   200:23   warning  'tryCivilianSurrender' is defined but never used. Allowed unused vars must match /^_/u    @typescript-eslint/no-unused-vars
+   211:9    warning  'fieldProductionSummary' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+   250:9    warning  'quarryAvailable' is defined but never used. Allowed unused vars must match /^_/u         @typescript-eslint/no-unused-vars
+   254:9    warning  'beginExpedition' is defined but never used. Allowed unused vars must match /^_/u         @typescript-eslint/no-unused-vars
+   271:81   warning  'seaRaidStrength' is defined but never used. Allowed unused vars must match /^_/u         @typescript-eslint/no-unused-vars
+   271:140  warning  'findRaiderLanding' is defined but never used. Allowed unused vars must match /^_/u       @typescript-eslint/no-unused-vars
+   271:159  warning  'raidReadiness' is defined but never used. Allowed unused vars must match /^_/u           @typescript-eslint/no-unused-vars
+   274:10   warning  'receiveFood' is defined but never used. Allowed unused vars must match /^_/u             @typescript-eslint/no-unused-vars
+   287:69   warning  'soilQuality' is defined but never used. Allowed unused vars must match /^_/u             @typescript-eslint/no-unused-vars
+   288:69   warning  'beginSettlementJourney' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+   306:3    warning  'AGE_CHOICES' is defined but never used. Allowed unused vars must match /^_/u             @typescript-eslint/no-unused-vars
+   339:3    warning  'RouteOffer' is defined but never used. Allowed unused vars must match /^_/u              @typescript-eslint/no-unused-vars
+   365:71   warning  'isFertile' is defined but never used. Allowed unused vars must match /^_/u               @typescript-eslint/no-unused-vars
+   365:82   warning  'sampleHeight' is defined but never used. Allowed unused vars must match /^_/u            @typescript-eslint/no-unused-vars
+  3492:11   warning  'n' is assigned a value but never used. Allowed unused vars must match /^_/u              @typescript-eslint/no-unused-vars
+  3854:11   warning  'hall' is assigned a value but never used. Allowed unused vars must match /^_/u           @typescript-eslint/no-unused-vars
+  4317:13   warning  'pop' is assigned a value but never used. Allowed unused vars must match /^_/u            @typescript-eslint/no-unused-vars
+  6584:11   warning  't' is assigned a value but never used. Allowed unused vars must match /^_/u              @typescript-eslint/no-unused-vars
+  6614:11   warning  't' is assigned a value but never used. Allowed unused vars must match /^_/u              @typescript-eslint/no-unused-vars
+
+src/ui/hearth/HudHearth.tsx
+  24:9   warning  'TradeBlock' is defined but never used. Allowed unused vars must match /^_/u                                                    @typescript-eslint/no-unused-vars
+  72:60  warning  React Hook useMemo has unnecessary dependencies: 'frame' and 'world.state'. Either exclude them or remove the dependency array  react-hooks/exhaustive-deps
+  75:77  warning  React Hook useMemo has an unnecessary dependency: 'frame'. Either exclude it or remove the dependency array                     react-hooks/exhaustive-deps
+
+src/ui/hearth/glance.tsx
+   19:9    warning  'SUPPLY_RULES' is defined but never used. Allowed unused vars must match /^_/u                                                          @typescript-eslint/no-unused-vars
+   22:9    warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components          react-refresh/only-export-components
+   41:89   warning  React Hook useMemo has an unnecessary dependency: 'hud'. Either exclude it or remove the dependency array                               react-hooks/exhaustive-deps
+   43:89   warning  React Hook useMemo has a complex expression in the dependency array. Extract it to a separate variable so it can be statically checked  react-hooks/exhaustive-deps
+   45:60   warning  React Hook useMemo has a complex expression in the dependency array. Extract it to a separate variable so it can be statically checked  react-hooks/exhaustive-deps
+   47:101  warning  React Hook useMemo has a complex expression in the dependency array. Extract it to a separate variable so it can be statically checked  react-hooks/exhaustive-deps
+  115:14   warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components          react-refresh/only-export-components
+  120:14   warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components          react-refresh/only-export-components
+  123:17   warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components          react-refresh/only-export-components
+  125:56   warning  React Hook useMemo has unnecessary dependencies: 'game.state' and 'slow'. Either exclude them or remove the dependency array            react-hooks/exhaustive-deps
+  126:57   warning  React Hook useMemo has unnecessary dependencies: 'fast' and 'game.state'. Either exclude them or remove the dependency array            react-hooks/exhaustive-deps
+  131:17   warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components          react-refresh/only-export-components
+  218:4    warning  React Hook useMemo has unnecessary dependencies: 'game.state' and 'slow'. Either exclude them or remove the dependency array            react-hooks/exhaustive-deps
+  303:17   warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components          react-refresh/only-export-components
+  311:17   warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components          react-refresh/only-export-components
+  346:4    warning  React Hook useEffect has a missing dependency: 'viewport'. Either include it or remove the dependency array                             react-hooks/exhaustive-deps
+
+✖ 42 problems (0 errors, 42 warnings)
+
+exit 0

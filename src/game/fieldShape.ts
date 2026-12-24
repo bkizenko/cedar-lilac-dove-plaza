@@ -6,7 +6,7 @@ import {BUILDINGS} from './constants.ts';
  * world-aligned grid, so separately painted fields line up. Absent on rectangular fields and on old saves. */
 export interface FieldShape{cell:number;cols:number;rows:number;bits:string}
 const CELL=BUILDINGS.farm.w/4;
-export const FIELD_SHAPE_RULES={version:1,cellMetres:CELL,/** 4×4 cells = one base plot */cellsPerPlot:16,minimumCells:16,/** at most 36 base plots in one painted field (rectangles reach 256) */maximumCells:576,maximumAxisCells:64,minimumAxisCells:4} as const;
+export const FIELD_SHAPE_RULES={version:1,cellMetres:CELL,/** 4×4 cells = one base plot */cellsPerPlot:16,/** a patch this small is still worth hoeing on broken ground */minimumCells:6,/** at most 36 base plots in one painted field (rectangles reach 256) */maximumCells:576,maximumAxisCells:64,minimumAxisCells:4} as const;
 
 export const shapeCellCount=(s:FieldShape)=>{let n=0;for(let i=0;i<s.bits.length;i++)if(s.bits.charCodeAt(i)===49)n++;return n;};
 /** Area in base plots (what plotArea reports): filled cells over cells-per-plot. */

@@ -59,6 +59,18 @@ export function assignFormation(g:Game,units:Unit[],x:number,z:number,raiding=fa
  // Front rank first: heavy foot, spears, riders, then shooters and the commander at the back.
  const order=units.map((u,i)=>({u,i})).sort((a,b)=>(isCommander(a.u)?6:PRIORITY[unitCombatRole(a.u)]??5)-(isCommander(b.u)?6:PRIORITY[unitCombatRole(b.u)]??5)||a.u.id-b.u.id);
  const id=g.id(),slots=formationSlots(kind,order.length,id),out:Slot[]=new Array(units.length);
+ // Slots are centre-out, but a line already in position may have spawned
+ // left-to-right. Within each troop class keep neighbours in lateral order.
+ // Otherwise an intact front loses cohesion merely because of unit IDs.
+ const lateral=(u:Unit)=>(u.x-cx)*Math.cos(facing)-(u.z-cz)*Math.sin(facing);
+ for(let start=0;start<order.length&&(kind==='line'||kind==='shieldWall');){
+  let end=start+1;
+  while(end<order.length&&unitCombatRole(order[end].u)===unitCombatRole(order[start].u))end++;
+  const section=order.slice(start,end).sort((a,b)=>lateral(a.u)-lateral(b.u)||a.u.id-b.u.id);
+  const slotOrder=section.map((_,i)=>start+i).sort((a,b)=>slots[a].ox-slots[b].ox||a-b);
+  slotOrder.forEach((slot,i)=>{order[slot]=section[i];});
+  start=end;
+ }
  order.forEach((o,k)=>{out[o.i]=rotateSlot(slots[k],facing);});
  const taken=new Set(units.map(u=>u.id)),list=groups(g);
  for(const gr of list)gr.memberIds=gr.memberIds.filter(m=>!taken.has(m));
@@ -103,9 +115,16 @@ export function tickFormations(g:Game,dt:number){
   const target=Math.max(p.floor,Math.min(1,raw+bonus));
   gr.cohesion=Math.max(0,Math.min(1,gr.cohesion+(target-gr.cohesion)*Math.min(1,.35)));
   gr.morale=Math.max(0,Math.min(1,gr.morale+(.01+.03*gr.cohesion+(commander?.02:0))*FORMATION_RULES.tickSeconds));
-  // Facing follows the group's actual march so the wedge points where it goes.
-  const lead=alive[0],mover=alive.find(u=>u.order==='move'||u.order==='attackmove'||u.order==='attack');
-  if(mover&&Math.hypot(mover.tx-cx,mover.tz-cz)>3)gr.facing=Math.atan2(mover.tx-cx,mover.tz-cz);else if(lead&&Math.hypot(lead.vx,lead.vz)>.2)gr.facing=Math.atan2(lead.vx,lead.vz);
+  // A single flank fighter often attacks diagonally. Face the shared
+  // direction of travel, not that fighter's destination from the centroid.
+  let fx=0,fz=0,movers=0;
+  for(const u of alive){
+   if(u.order!=='move'&&u.order!=='attackmove'&&u.order!=='attack')continue;
+   const x=u.tx-u.x,z=u.tz-u.z,d=Math.hypot(x,z);
+   if(d<.5)continue;
+   fx+=x/d;fz+=z/d;movers++;
+  }
+  if(movers&&Math.hypot(fx,fz)>alive.length*.5)gr.facing=Math.atan2(fx,fz);
  }
  s.formations=s.formations.filter(gr=>gr.memberIds.length>=2);if(changed||s.formations.length)reindex(g);
 }
