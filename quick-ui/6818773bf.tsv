@@ -1,0 +1,179 @@
+typecheck	ok
+auto3-layout.test.mjs	FAILED
+auto3-layout.test.mjs	not ok 3 - BT6-9: the dock panel and the Build tray take turns; the Realm menu scrolls above the main bar
+auto3-layout.test.mjs	  ---
+auto3-layout.test.mjs	  duration_ms: 1.143108
+auto3-layout.test.mjs	  type: 'test'
+auto3-layout.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/auto3-layout.test.mjs:28:1'
+auto3-layout.test.mjs	  failureType: 'testCodeFailure'
+auto3-layout.test.mjs	  error: |-
+auto3-layout.test.mjs	    The input did not match the regular expression /export function HandleDock\(\{children,onPanelOpen,yieldTo=false,menu=false,onMenu,menuHost=null,onSummary\}/. Input:
+auto3-layout.test.mjs	    
+auto3-layout.test.mjs	    "import {createContext,useCallback,useContext,useEffect,useMemo,useRef,useState,type KeyboardEvent,type ReactNode,type SyntheticEvent} from 'react';\n" +
+auto3-layout.test.mjs	      "import {createPortal} from 'react-dom';\n" +
+auto3-layout.test.mjs	      "import {X} from 'lucide-react';\n" +
+auto3-layout.test.mjs	      "import {useEscapeClose} from './escapeStack';\n" +
+auto3-layout.test.mjs	      "import {DOCK} from './handleDockModel';\n" +
+auto3-layout.test.mjs	      "import {REALM_GROUPS,realmGroupOf,type RealmGroup} from './hudDocks';\n" +
+age6-ui.test.mjs	ok	# pass 5
+deeds-ages.test.mjs	ok	# pass 5
+desktop-packaging.test.mjs	ok	# pass 11
+build-finish-beat.test.mjs	ok	# pass 5
+achievements.test.mjs	ok	# pass 11
+handle-dock-layout.test.mjs	ok	# pass 7
+hearth-escape-panels.test.mjs	FAILED
+hearth-escape-panels.test.mjs	not ok 4 - every floating Hearth panel scrolls when taller than the screen
+hearth-escape-panels.test.mjs	  ---
+hearth-escape-panels.test.mjs	  duration_ms: 0.892282
+hearth-escape-panels.test.mjs	  type: 'test'
+hearth-escape-panels.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/hearth-escape-panels.test.mjs:26:1'
+hearth-escape-panels.test.mjs	  failureType: 'testCodeFailure'
+hearth-escape-panels.test.mjs	  error: '.hw-tray'
+hearth-escape-panels.test.mjs	  code: 'ERR_ASSERTION'
+hearth-escape-panels.test.mjs	  name: 'AssertionError'
+hearth-escape-panels.test.mjs	  expected:
+hearth-escape-panels.test.mjs	  actual: |-
+hearth-escape-panels.test.mjs	    /* Hearth interface (default). Scoped to :root:not([data-hw-ui]) so the archived HUD ("field" / "classic") is untouched.
+hearth-escape-panels.test.mjs	       Calm walnut-and-parchment chrome; one gold accent; big type and icons; 44px+ hit targets.
+hearth-escape-panels.test.mjs	       Tokens first: every size, colour, radius and shadow below comes from these. */
+hearth-escape-panels.test.mjs	    :root:not([data-hw-ui]){
+hearth-escape-panels.test.mjs	--
+hearth-escape-panels.test.mjs	not ok 5 - roads and trader panels can be minimised and are remembered
+hearth-escape-panels.test.mjs	  ---
+hearth-escape-panels.test.mjs	  duration_ms: 7.195153
+hearth-escape-panels.test.mjs	  type: 'test'
+hearth-escape-panels.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/hearth-escape-panels.test.mjs:29:1'
+hearth-escape-panels.test.mjs	  failureType: 'testCodeFailure'
+hearth-escape-panels.test.mjs	  error: |-
+hearth-escape-panels.test.mjs	    The expression evaluated to a falsy value:
+hearth-escape-panels.test.mjs	    
+hearth-escape-panels.test.mjs	      assert.ok(PANEL_IDS.includes('roads')&&PANEL_IDS.includes('trader'))
+hearth-escape-panels.test.mjs	    
+hearth-escape-panels.test.mjs	  code: 'ERR_ASSERTION'
+hearth-escape-panels.test.mjs	  name: 'AssertionError'
+hearth-escape-panels.test.mjs	  expected: true
+hearth-escape-panels.test.mjs	  actual: false
+first-hour-goals.test.mjs	ok	# pass 7
+hearth-glance.test.mjs	ok	# pass 31
+hud-docks-layout.test.mjs	ok	# pass 8
+hud-minimise.test.mjs	ok	# pass 11
+loaded-save-card.test.mjs	ok	# pass 2
+loss-warning-tone.test.mjs	ok	# pass 5
+moment-feed.test.mjs	ok	# pass 7
+forces-ui.test.mjs	ok	# pass 8
+deeds-standings.test.mjs	ok	# pass 10
+quiet-season-cue.test.mjs	ok	# pass 2
+people-adapter.test.mjs	ok	# pass 3
+test-lab-button.test.mjs	FAILED
+test-lab-button.test.mjs	not ok 2 - main HUD wires a Test lab button that starts the session and opens the panel
+test-lab-button.test.mjs	  ---
+test-lab-button.test.mjs	  duration_ms: 3.75484
+test-lab-button.test.mjs	  type: 'test'
+test-lab-button.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/test-lab-button.test.mjs:15:1'
+test-lab-button.test.mjs	  failureType: 'testCodeFailure'
+test-lab-button.test.mjs	  error: |-
+test-lab-button.test.mjs	    The input did not match the regular expression /tools=\{!founding&&showTestLab&&<IconBtn label="Test lab"[\s\S]*?startTestSession\(\)[\s\S]*?setTest\(true\)/. Input:
+test-lab-button.test.mjs	    
+test-lab-button.test.mjs	    "import {skinOfTeam} from '@/game/skinState';\n" +
+test-lab-button.test.mjs	      "import {WallShapeControls} from '../WallShapeControls';\n" +
+test-lab-button.test.mjs	      "import {RoadCard} from '../RoadControls';\n" +
+test-lab-button.test.mjs	      "import {TownWarCard} from './TownWarCard';\n" +
+test-lab-button.test.mjs	      "import {CampaignHistory} from '../CampaignHistory';\n" +
+test-lab-button.test.mjs	      "import {crisisAlerts} from './criticalNoticeModel';\n" +
+test-lab-button.test.mjs	--
+test-lab-button.test.mjs	not ok 3 - Menu keeps Test lab and offers the setting
+test-lab-button.test.mjs	  ---
+test-lab-button.test.mjs	  duration_ms: 10.499176
+test-lab-button.test.mjs	  type: 'test'
+test-lab-button.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/test-lab-button.test.mjs:20:1'
+test-lab-button.test.mjs	  failureType: 'testCodeFailure'
+test-lab-button.test.mjs	  error: |-
+test-lab-button.test.mjs	    The input did not match the regular expression /startTestSession[\s\S]{0,120}onTest\(\)[\s\S]{0,40}Test lab<\/button>/. Input:
+test-lab-button.test.mjs	    
+test-lab-button.test.mjs	    "import {CampaignHistory} from '../CampaignHistory';\n" +
+test-lab-button.test.mjs	      "import {VillageCare} from './VillageCare';\n" +
+test-lab-button.test.mjs	      "import {Shirt,PawPrint} from 'lucide-react';\n" +
+test-lab-button.test.mjs	      "import {isStoneCamp,stoneProgress,stonePeriods} from '../../game/stoneStages';\n" +
+test-lab-button.test.mjs	      "import {NeedsTradeControls} from '../NeedsTradeControls';\n" +
+test-lab-button.test.mjs	      "import {SeedCard} from './seedCard';\n" +
+player-trade-ui.test.mjs	ok	# pass 3
+trade-food-lot-tooltip.test.mjs	ok	# pass 1
+ui-fixes-playtest.test.mjs	FAILED
+ui-fixes-playtest.test.mjs	not ok 2 - music ducks under nature ambience and rests are sparse
+ui-fixes-playtest.test.mjs	  ---
+ui-fixes-playtest.test.mjs	  duration_ms: 7.925254
+ui-fixes-playtest.test.mjs	  type: 'test'
+ui-fixes-playtest.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/ui-fixes-playtest.test.mjs:19:1'
+ui-fixes-playtest.test.mjs	  failureType: 'testCodeFailure'
+ui-fixes-playtest.test.mjs	  error: |-
+ui-fixes-playtest.test.mjs	    The expression evaluated to a falsy value:
+ui-fixes-playtest.test.mjs	    
+ui-fixes-playtest.test.mjs	      assert.ok(DEFAULT_AUDIO_SETTINGS.music<DEFAULT_AUDIO_SETTINGS.ambience)
+ui-fixes-playtest.test.mjs	    
+ui-fixes-playtest.test.mjs	  code: 'ERR_ASSERTION'
+ui-fixes-playtest.test.mjs	  name: 'AssertionError'
+ui-fixes-playtest.test.mjs	  expected: true
+ui-fixes-playtest.test.mjs	  actual: false
+ui2-bt4-layout.test.mjs	ok	# pass 9
+ui3-bt5-layout.test.mjs	FAILED
+ui3-bt5-layout.test.mjs	not ok 4 - BT5-5: Defeat wording uses the hearth when the village never had a Town Hall
+ui3-bt5-layout.test.mjs	  ---
+ui3-bt5-layout.test.mjs	  duration_ms: 3.874321
+ui3-bt5-layout.test.mjs	  type: 'test'
+ui3-bt5-layout.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/ui3-bt5-layout.test.mjs:59:1'
+ui3-bt5-layout.test.mjs	  failureType: 'testCodeFailure'
+ui3-bt5-layout.test.mjs	  error: |-
+ui3-bt5-layout.test.mjs	    The input did not match the regular expression /b\.type === "townhall" && b\.team === 0\) \? "The Town Hall has fallen\." : "The hearth has gone cold and the village is no more\."/. Input:
+ui3-bt5-layout.test.mjs	    
+ui3-bt5-layout.test.mjs	    "import {callAway,tickCalledUp,workOf} from './calledUp';\n" +
+ui3-bt5-layout.test.mjs	      "import {reviewArmorRequests,armorRequestAI,releaseArmorCollection} from './armorRequests';\n" +
+ui3-bt5-layout.test.mjs	      "import {queuePlayerRecruit,reviewPlayerRecruit,playerRecruitAI,recruitQueueStatus} from './playerRecruitment';\n" +
+ui3-bt5-layout.test.mjs	      "import {playerCombatant} from './playerCombatSelection';\n" +
+ui3-bt5-layout.test.mjs	      "import {PLAYER_TACTICS,beyondPursuit,finishTacticalContact,newAdvanceTactic,newFocusTactic,tacticalApproach} from './playerTactical';\n" +
+ui3-bt5-layout.test.mjs	      "import {restoreReportedDeaths} from './deathCause';\n" +
+hearth-glance-ui.test.mjs	ok	# pass 9
+ui5-bt10-layout.test.mjs	ok	# pass 6
+ui6-bt12-layout.test.mjs	ok	# pass 9
+ui7-bt13-meeting-css.test.mjs	ok	# pass 8
+while-away-digest.test.mjs	ok	# pass 2
+year-end-review.test.mjs	ok	# pass 2
+leader-stance.test.mjs	ok	# pass 4
+leader-screen-dialogue.test.mjs	ok	# pass 8
+ui4-glance-layout.test.mjs	ok	# pass 5
+civ-theme.test.mjs	ok	# pass 7
+quick-deals.test.mjs	ok	# pass 4
+troubles.test.mjs	ok	# pass 11
+encounters.test.mjs	FAILED
+encounters.test.mjs	not ok 1 - first contact requires actual proximity and sight; greeting does not reveal foreign stores
+encounters.test.mjs	  ---
+encounters.test.mjs	  duration_ms: 1039.317886
+encounters.test.mjs	  type: 'test'
+encounters.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/encounters.test.mjs:10:1'
+encounters.test.mjs	  failureType: 'testCodeFailure'
+encounters.test.mjs	  error: "Cannot read properties of undefined (reading 'team')"
+encounters.test.mjs	  code: 'ERR_TEST_FAILURE'
+encounters.test.mjs	  name: 'TypeError'
+encounters.test.mjs	  stack: |-
+encounters.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/encounters.test.mjs:11:313)
+encounters.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+encounters.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+encounters.test.mjs	    Test.start (node:internal/test_runner/test:944:17)
+encounters.test.mjs	    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+encounters.test.mjs	--
+encounters.test.mjs	not ok 2 - first contact and pending reaction survive saves; withdrawal cancels the explorer mission
+encounters.test.mjs	  ---
+encounters.test.mjs	  duration_ms: 1308.212302
+encounters.test.mjs	  type: 'test'
+encounters.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/encounters.test.mjs:13:1'
+encounters.test.mjs	  failureType: 'testCodeFailure'
+encounters.test.mjs	  error: "Cannot read properties of undefined (reading 'team')"
+encounters.test.mjs	  code: 'ERR_TEST_FAILURE'
+encounters.test.mjs	  name: 'TypeError'
+encounters.test.mjs	  stack: |-
+encounters.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/encounters.test.mjs:14:308)
+encounters.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+encounters.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+encounters.test.mjs	    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+encounters.test.mjs	    Test.postRun (node:internal/test_runner/test:1173:19)
+siege2.test.mjs	ok	# pass 6
+trade-sheet.test.mjs	ok	# pass 6
