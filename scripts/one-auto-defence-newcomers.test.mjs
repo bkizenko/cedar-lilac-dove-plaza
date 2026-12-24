@@ -4,7 +4,7 @@ import {village,bothPeoples} from './one-auto-world.mjs';import {foodDemand} fro
 import {tickAutoDefence} from '../src/game/autoDefence.ts';import {welcomeOf,chooseVillage,tickNewcomers} from '../src/game/newcomers.ts';
 bothPeoples(test,'an idle armed hand goes to meet a raider that is seen near the hall',team=>{
  const v=village(team),{g,crew}=v;g.started=true;g.state.conflict='normal';const guard=crew[0];Object.assign(guard,{militia:true,order:'hold'});
- const foe=g.spawnUnit('spearman',-8,4,3);foe.homeCamp=undefined;foe.order='attack';tickAutoDefence(g,team);assert.equal(guard.order,'attack',guard.workReason);assert.equal(guard.target,foe);
+ const foe=g.spawnUnit('spearman',-8,10,3);foe.homeCamp=undefined;foe.order='attack';tickAutoDefence(g,team);assert.equal(guard.order,'attack',guard.workReason);assert.equal(guard.target,foe);
 });
 bothPeoples(test,'food, beds and safety make a village worth walking to; hunger or a full house do not',team=>{
  const v=village(team,{people:4}),{g}=v;v.put('hut',-14,30);v.put('hut',-14,40);v.food(3000*Math.max(.055,foodDemand(g,team)));const a=welcomeOf(g,team);assert.ok(a>=.44,String(a));
