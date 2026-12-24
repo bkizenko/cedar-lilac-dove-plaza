@@ -1,0 +1,165 @@
+typecheck	ok
+hud-minimise.test.mjs	ok	# pass 11
+hud-docks-layout.test.mjs	ok	# pass 8
+hud-layout-lay1.test.mjs	FAILED
+hud-layout-lay1.test.mjs	not ok 6 - handle dock starts below the Road stops card
+hud-layout-lay1.test.mjs	  ---
+hud-layout-lay1.test.mjs	  duration_ms: 0.984346
+hud-layout-lay1.test.mjs	  type: 'test'
+hud-layout-lay1.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/hud-layout-lay1.test.mjs:32:1'
+hud-layout-lay1.test.mjs	  failureType: 'testCodeFailure'
+hud-layout-lay1.test.mjs	  error: |-
+hud-layout-lay1.test.mjs	    The input did not match the regular expression /--hw-roads-bottom/. Input:
+hud-layout-lay1.test.mjs	    
+hud-layout-lay1.test.mjs	    "import {Tent,Home,Hotel,Hammer,Flame} from 'lucide-react';\n" +
+hud-layout-lay1.test.mjs	      "import type {Engine} from '../../game/engine';\n" +
+hud-layout-lay1.test.mjs	      "import {stationViews,stationsOf,type StationView} from '../../game/waystations';\n" +
+hud-layout-lay1.test.mjs	      "import './roads.css';\n" +
+hud-layout-lay1.test.mjs	      '\n' +
+hud-layout-lay1.test.mjs	      '/** Road stops disclosure in Journeys → Expeditions: one short row per known stop. No paragraphs: what it is, what is in the store, who used it. */\n' +
+breakaway-ownership-safety.test.mjs	ok	# pass 3
+settlements-daughter.test.mjs	ok	# pass 3
+farm-calibration.test.mjs	ok	# pass 3
+settlements-choices.test.mjs	FAILED
+settlements-choices.test.mjs	not ok 2 - without the realm the decision is a banner and is answered the same way
+settlements-choices.test.mjs	  ---
+settlements-choices.test.mjs	  duration_ms: 5335.130482
+settlements-choices.test.mjs	  type: 'test'
+settlements-choices.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-choices.test.mjs:16:1'
+settlements-choices.test.mjs	  failureType: 'testCodeFailure'
+settlements-choices.test.mjs	  error: |-
+settlements-choices.test.mjs	    Expected values to be strictly equal:
+settlements-choices.test.mjs	    
+settlements-choices.test.mjs	    false !== true
+settlements-choices.test.mjs	    
+settlements-choices.test.mjs	  code: 'ERR_ASSERTION'
+settlements-choices.test.mjs	  name: 'AssertionError'
+settlements-choices.test.mjs	  expected: true
+settlements-choices.test.mjs	  actual: false
+settlements-choices.test.mjs	--
+settlements-choices.test.mjs	not ok 3 - concede costs exactly concedeFood food and concedeWood wood and calms the hall to restive
+settlements-choices.test.mjs	  ---
+settlements-choices.test.mjs	  duration_ms: 1646.314444
+settlements-choices.test.mjs	  type: 'test'
+settlements-choices.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-choices.test.mjs:20:1'
+settlements-choices.test.mjs	  failureType: 'testCodeFailure'
+settlements-choices.test.mjs	  error: |-
+settlements-choices.test.mjs	    Expected values to be strictly equal:
+settlements-choices.test.mjs	    
+settlements-choices.test.mjs	    false !== true
+settlements-choices.test.mjs	    
+settlements-choices.test.mjs	  code: 'ERR_ASSERTION'
+settlements-choices.test.mjs	  name: 'AssertionError'
+settlements-choices.test.mjs	  expected: true
+settlements-choices.test.mjs	  actual: false
+settlements-choices.test.mjs	--
+settlements-choices.test.mjs	not ok 5 - tribute costs nothing; the hall governs itself and pays a light levy
+settlements-choices.test.mjs	  ---
+settlements-choices.test.mjs	  duration_ms: 1389.116252
+settlements-choices.test.mjs	  type: 'test'
+settlements-choices.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-choices.test.mjs:31:1'
+settlements-choices.test.mjs	  failureType: 'testCodeFailure'
+settlements-choices.test.mjs	  error: |-
+settlements-choices.test.mjs	    Expected values to be strictly equal:
+settlements-choices.test.mjs	    
+settlements-choices.test.mjs	    false !== true
+settlements-choices.test.mjs	    
+settlements-choices.test.mjs	  code: 'ERR_ASSERTION'
+settlements-choices.test.mjs	  name: 'AssertionError'
+settlements-choices.test.mjs	  expected: true
+settlements-choices.test.mjs	  actual: false
+settlements-choices.test.mjs	--
+settlements-choices.test.mjs	not ok 6 - coerce needs coerceFighters ready fighters, costs no goods, and resolves by the seeded contest after conflictSeconds
+settlements-choices.test.mjs	  ---
+settlements-choices.test.mjs	  duration_ms: 1198.396541
+settlements-choices.test.mjs	  type: 'test'
+settlements-choices.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-choices.test.mjs:36:1'
+settlements-choices.test.mjs	  failureType: 'testCodeFailure'
+settlements-choices.test.mjs	  error: |-
+settlements-choices.test.mjs	    Expected values to be strictly equal:
+settlements-choices.test.mjs	    
+settlements-choices.test.mjs	    false !== true
+settlements-choices.test.mjs	    
+settlements-choices.test.mjs	  code: 'ERR_ASSERTION'
+rival-material-needs.test.mjs	FAILED
+rival-material-needs.test.mjs	not ok 5 - surplus reassignment physically delivers an existing partial load and never deletes or cuts extra timber
+rival-material-needs.test.mjs	  ---
+rival-material-needs.test.mjs	  duration_ms: 1004.676009
+rival-material-needs.test.mjs	  type: 'test'
+rival-material-needs.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/rival-material-needs.test.mjs:14:1'
+rival-material-needs.test.mjs	  failureType: 'testCodeFailure'
+rival-material-needs.test.mjs	  error: |-
+rival-material-needs.test.mjs	    Expected values to be strictly equal:
+rival-material-needs.test.mjs	    
+rival-material-needs.test.mjs	    1165 !== 1205
+rival-material-needs.test.mjs	    
+rival-material-needs.test.mjs	  code: 'ERR_ASSERTION'
+rival-material-needs.test.mjs	  name: 'AssertionError'
+rival-material-needs.test.mjs	  expected: 1205
+rival-material-needs.test.mjs	  actual: 1165
+society-decisions.test.mjs	ok	# pass 15
+methods-gates-wired.test.mjs	FAILED
+methods-gates-wired.test.mjs	not ok 5 - absent state.methods: every age rule and its wording unchanged
+methods-gates-wired.test.mjs	  ---
+methods-gates-wired.test.mjs	  duration_ms: 1531.787167
+methods-gates-wired.test.mjs	  type: 'test'
+methods-gates-wired.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/methods-gates-wired.test.mjs:67:1'
+methods-gates-wired.test.mjs	  failureType: 'testCodeFailure'
+methods-gates-wired.test.mjs	  error: |-
+methods-gates-wired.test.mjs	    inkhouse
+methods-gates-wired.test.mjs	    + actual - expected
+methods-gates-wired.test.mjs	    
+methods-gates-wired.test.mjs	    + 'This world has no oak gall sources'
+methods-gates-wired.test.mjs	    - 'Requires Renaissance Age'
+methods-gates-wired.test.mjs	    
+methods-gates-wired.test.mjs	  code: 'ERR_ASSERTION'
+methods-gates-wired.test.mjs	  name: 'AssertionError'
+storage-capacity.test.mjs	ok	# pass 5
+trade-needs.test.mjs	FAILED
+trade-needs.test.mjs	not ok 2 - acceptance reserves both sides; carriers physically load, walk, are paid, carry home; receipts for load/pay/deliver; exact conservation with save/reload at every phase
+trade-needs.test.mjs	  ---
+trade-needs.test.mjs	  duration_ms: 2586.716634
+trade-needs.test.mjs	  type: 'test'
+trade-needs.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/trade-needs.test.mjs:42:1'
+trade-needs.test.mjs	  failureType: 'testCodeFailure'
+trade-needs.test.mjs	  error: |-
+trade-needs.test.mjs	    conserved at outbound
+trade-needs.test.mjs	    + actual - expected
+trade-needs.test.mjs	    ... Skipped lines
+trade-needs.test.mjs	    
+trade-needs.test.mjs	      {
+trade-needs.test.mjs	        antlerPick: 0,
+trade-needs.test.mjs	        arcLamp: 0,
+trade-needs.test.mjs	        basket: 0,
+trade-needs.test.mjs	--
+trade-needs.test.mjs	not ok 7 - a carrier killed on the road: its cargo drops as a recoverable parcel, the partner payment is refunded, the offer fails, and the sums still balance
+trade-needs.test.mjs	  ---
+trade-needs.test.mjs	  duration_ms: 539.152167
+trade-needs.test.mjs	  type: 'test'
+trade-needs.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/trade-needs.test.mjs:98:1'
+trade-needs.test.mjs	  failureType: 'testCodeFailure'
+trade-needs.test.mjs	  error: |-
+trade-needs.test.mjs	    stocks + parcels + refunds account for every unit
+trade-needs.test.mjs	    + actual - expected
+trade-needs.test.mjs	    ... Skipped lines
+trade-needs.test.mjs	    
+trade-needs.test.mjs	      {
+trade-needs.test.mjs	        antlerPick: 0,
+trade-needs.test.mjs	        arcLamp: 0,
+trade-needs.test.mjs	        basket: 0,
+trade-needs.test.mjs	--
+trade-needs.test.mjs	not ok 11 - end to end through Game.step: two societies with complementary needs trade on their own review cycle, NPC to NPC, with conservation and receipts
+trade-needs.test.mjs	  ---
+trade-needs.test.mjs	  duration_ms: 1209.044557
+trade-needs.test.mjs	  type: 'test'
+trade-needs.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/trade-needs.test.mjs:140:1'
+trade-needs.test.mjs	  failureType: 'testCodeFailure'
+trade-needs.test.mjs	  error: |-
+trade-needs.test.mjs	    Expected values to be strictly deep-equal:
+trade-needs.test.mjs	    + actual - expected
+trade-needs.test.mjs	    ... Skipped lines
+trade-needs.test.mjs	    
+trade-needs.test.mjs	      {
+trade-needs.test.mjs	        antlerPick: 0,
+trade-needs.test.mjs	        arcLamp: 0,
+trade-needs.test.mjs	        basket: 0,
