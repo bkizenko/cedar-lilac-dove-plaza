@@ -1,0 +1,7 @@
+scripts/powder-renaissance.test.mjs
+scripts/powder-industrial.test.mjs
+scripts/powder-village.test.mjs
+scripts/eras-iron.test.mjs
+scripts/eras-writing.test.mjs
+scripts/eras-steam.test.mjs
+scripts/rival-tool-upkeep.test.mjs
