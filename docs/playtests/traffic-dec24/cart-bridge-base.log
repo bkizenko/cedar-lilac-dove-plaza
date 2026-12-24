@@ -1,0 +1,32 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> test:one
+> node --import ./scripts/game-loader.mjs --test --test-name-pattern=bridge-flood-scour scripts/forces-bridges.test.mjs
+
+✖ bridge-flood-scour: trestle pier in current is damaged, arch less, truss none; one state per check; old bridges exempt (7428.234934ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 11397.444311
+
+✖ failing tests:
+
+test at scripts/forces-bridges.test.mjs:53:1
+✖ bridge-flood-scour: trestle pier in current is damaged, arch less, truss none; one state per check; old bridges exempt (7428.234934ms)
+  AssertionError [ERR_ASSERTION]: re-checked while the flood lasts
+      at TestContext.<anonymous> (file://scripts/forces-bridges.test.mjs:71:26)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.start (node:internal/test_runner/test:1292:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

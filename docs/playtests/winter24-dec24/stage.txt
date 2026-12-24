@@ -1,0 +1,36 @@
+vite v8.2.2 building client environment for production...
+transforming...
+✓ 3061 modules transformed.
+rendering chunks...
+computing gzip size...
+.play/releases/2026-12-24T16-16-32-478Z/static/local-play.html                           1.95 kB │ gzip:     0.91 kB
+.play/releases/2026-12-24T16-16-32-478Z/static/assets/autosave.worker-CufaxLs0.js    3,661.98 kB
+.play/releases/2026-12-24T16-16-32-478Z/static/assets/simulation.worker-Buh9ZD0h.js  4,002.75 kB
+.play/releases/2026-12-24T16-16-32-478Z/static/assets/BattleSandbox-Dy7z0Odn.css         2.67 kB │ gzip:     0.87 kB
+.play/releases/2026-12-24T16-16-32-478Z/static/assets/HudSandbox-2MyqML07.css            8.25 kB │ gzip:     2.34 kB
+.play/releases/2026-12-24T16-16-32-478Z/static/assets/local-play-wIaPwoKJ.css          275.40 kB │ gzip:    52.84 kB
+.play/releases/2026-12-24T16-16-32-478Z/static/assets/saveStore-BybVHV4j.js              5.20 kB │ gzip:     2.00 kB
+.play/releases/2026-12-24T16-16-32-478Z/static/assets/table-cf5LvNTJ.js                  6.50 kB │ gzip:     2.74 kB
+.play/releases/2026-12-24T16-16-32-478Z/static/assets/createLucideIcon-BzGT1qpS.js       9.19 kB │ gzip:     3.61 kB
+.play/releases/2026-12-24T16-16-32-478Z/static/assets/BattleSandbox-gTl0SksU.js          9.57 kB │ gzip:     4.34 kB
+.play/releases/2026-12-24T16-16-32-478Z/static/assets/HudSandbox-CYB3CEBR.js            14.35 kB │ gzip:     5.80 kB
+.play/releases/2026-12-24T16-16-32-478Z/static/assets/constants-J4JLq4aq.js             18.56 kB │ gzip:     7.16 kB
+.play/releases/2026-12-24T16-16-32-478Z/static/assets/civGenerator-DQ1WqrGu.js         158.54 kB │ gzip:    54.02 kB
+.play/releases/2026-12-24T16-16-32-478Z/static/assets/engine-DhFbYYRy.js             1,070.24 kB │ gzip:   359.51 kB
+.play/releases/2026-12-24T16-16-32-478Z/static/assets/local-play-BLfwqIcw.js         2,706.02 kB │ gzip:   822.55 kB
+.play/releases/2026-12-24T16-16-32-478Z/static/assets/encounters-C5-X9ym_.js         3,846.10 kB │ gzip: 1,276.09 kB
+
+✓ built in 7.58s
+[plugin builtin:vite-reporter]
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+bundle-smoke: ./.play/releases/2026-12-24T16-16-32-478Z
+  entries: local-play-BLfwqIcw.js
+  main realm: 5 chunk(s) evaluated, 0 failure(s)
+  worker simulation.worker-Buh9ZD0h.js: ok
+  worker autosave.worker-CufaxLs0.js: ok
+bundle-smoke OK: 7 chunk(s) evaluated without a load-time exception.
+Published 2026-12-24T16-16-32-478Z in 10.6 seconds. Existing open villages save and reload through the usual update prompt.
+exit 0

@@ -24,20 +24,42 @@ Auto reached the Iron Age by itself for the first time, in one test town that st
 
 ## Still open, in order
 
-Updated 2026-12-24 10:30 from Boris's messages.
+Every ask from Boris since 2026-12-24 morning, ordered by how much it changes the game. New asks are added here, not chased. Marks: `live` he can see it on 8126, `main` waiting for a release, `now` being built, `next`, `later`.
 
-1. Running: combat ranks and a playable, adjustable battle sandbox; build sandbox and Road tool; salt uses; town and people names with your own name and colours; the hunter-gatherer age in full; starvation study; deal rules (Codex).
-2. People stuck and traffic jams, in gaps between buildings and on mountains (Codex cloud).
-3. The new HUD (`?sandbox=hud`, glass look, pale for peoples of pale walls: chosen by Boris 10:33) into the real game, screen by screen, and the home screen in the same style.
-   Every building can be made bigger and taller, with real gains and costs; everyone uses it (team-build).
-4. Relations screen as a playable page, with rulers that move and react.
-4. Auto work that uses a surplus: the larger and longer-lasting it is, the more people go to building, crafts, soldiers, trade and new towns.
-5. Eras in full, before speed: hunter-gatherers, Iron, then the later ages. Writing and out-of-order inventions (DESIGN-ERAS-AND-PEOPLES 7b).
-6. Civs shaped by their land.
-7. Speed at 1,000 people.
-8. First-person page.
-9. Huge wonders.
-10. 3D revamp: the world's building types, the standard ones as the base and rare ones on top; random peoples mix real styles that suit their land and fall back to a standard style when a mix looks wrong.
+### A. The world plays well
+1. `now` One brain for every people; today about fifteen Auto modules serve only his village (team-brain)
+2. `now` Villages do not starve for stupid reasons (study of 09:53 to read; Codex cloud on two seeds)
+3. `now` People do not get stuck: gaps between buildings, mountain paths (Codex cloud; right of way is on main)
+4. `now` Combat like Age of Empires and Halo Wars, with a playable battle sandbox he can adjust (team-war)
+5. `now` Expansion of buildings works; every building can be bigger and taller, with real gains (team-build)
+6. `next` A lasting surplus frees people for building, crafts, soldiers, trade and new towns (after 1)
+7. `main` Clothes by default on Auto; newcomers dressed for the season; cold hurts more with difficulty
+8. `main` No limit on peoples landed by hand; revealing the map introduces everyone
+
+### B. The world has depth
+9. `now` The hunter-gatherer age long and full (team-forager)
+10. `now` Iron in full, then writing, early steam, and each later age (team-eras)
+11. `now` Who owns what: richer families, inheritance, dyes and fine clothes, showing wealth and becoming a target, towns that specialise, private economy or commune by size and government (team-wealth)
+12. `now` Salt matters (team-salt)
+13. `now` Travelling deals (Codex; goods work on a test page)
+14. `next` Quick deals: one screen with every good deal
+15. `next` Civs shaped by their land; random civs mix real styles
+
+### C. It looks and feels right
+16. `now` Home screen in the new style (Claude)
+17. `next` The new HUD in the real game, dark and pale by people (look approved; test page live)
+18. `next` Leaders on the trade screen who move and react
+19. `now` Town and people names in each language; your own name, colours, emblem (team-names)
+20. `now` Road tool: stone roads you choose to lay (team-build)
+21. `next` Achievements with a pop-up, and 100% completion
+22. `main` Hold the Wall and Night Watch out of the music; The Long River less often
+23. `later` New pieces for defence and night
+
+### D. After that
+24. `later` Speed at 1,000 people
+25. `later` First-person page
+26. `later` Huge wonders
+27. `later` 3D revamp: standard and rare building types of the world
 
 ## Saved for later, by Boris
 
