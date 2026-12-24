@@ -10,6 +10,7 @@ import {journeyPermit,partyRisk} from './rulersRuntime';
 import {knownSettlementSite,localSettlementHall,beginSettlementJourney,settlementJourneySite} from './barter';
 import{observePartnerTrade,tradeIntelAdvice}from'./tradeIntel';
 import{hasTaskCommitment}from'./workCommitments';
+import {paysTheWalk} from './commerce/worth';
 import {TRADE_PRICING} from "./tradePricing";
 import {equipCaravan} from "./caravans";
 import {isRivalTeam} from "./factions";
@@ -137,7 +138,7 @@ export function dispatchRivalBarter(g:Game,team:number){
   rankRivalVisitWorkers(g,team,workers);
   const halls=g.state.tribes.filter(t=>isRivalTeam(t.id)&&t.id!==team&&t.alive&&!g.isFoe(team,t.id)).map(t=>knownSettlementSite(g,t.id,team)).filter((h):h is NonNullable<typeof h>=>!!h);
   const choices=wants.flatMap((wanted,needIndex)=>offers.filter(offered=>offered!==wanted).flatMap((offered,offerIndex)=>halls.map(destination=>({wanted,offered,destination,advice:tradeIntelAdvice(g,team,destination.team,offered,wanted),needIndex,offerIndex}))))
-    .filter(c=>c.advice.status!=='discouraged'&&!g.state.rivalTradeRefusals?.some(r=>r.team===team&&r.partner===c.destination.team&&r.wanted===c.wanted&&r.offered===c.offered&&g.state.time-r.time<RIVAL_REFUSAL_MEMORY))
+    .filter(c=>c.advice.status!=='discouraged'&&paysTheWalk(g,team,c.destination.team,c.destination,c.offered,Math.min(32,Math.floor(t[c.offered]-rivalTradeReserve(g,team,c.offered))))&&!g.state.rivalTradeRefusals?.some(r=>r.team===team&&r.partner===c.destination.team&&r.wanted===c.wanted&&r.offered===c.offered&&g.state.time-r.time<RIVAL_REFUSAL_MEMORY))
     .sort((a,b)=>a.needIndex*80+a.offerIndex*4-a.advice.score-(b.needIndex*80+b.offerIndex*4-b.advice.score));
   let chosen:typeof choices[number]|undefined,u:Unit|undefined;
   search:for(const choice of choices)for(const candidate of workers)if(rivalVisitCache(g,candidate)&&g.interactionSpot(candidate,choice.destination)){chosen=choice;u=candidate;break search;}
