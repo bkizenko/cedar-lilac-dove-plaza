@@ -25,7 +25,7 @@ export function ceasefireEligible(g:Game,team:number):boolean{
 export function peaceOfferIssue(g:Game,team:number):string|null{
  const t=g.tribe(team);if(!t||team===0||team===3||!t.alive)return 'There is nobody to offer peace to';
  if(!knownSettlement(g,team))return `Find ${t.name}'s settlement first: a messenger needs somewhere to go`;
- if(g.state.units.some(u=>u.envoy?.kind==='peace'&&u.envoy.team===team))return 'A messenger is already on the way';
+ if(g.state.units.some(u=>u.team===0&&u.envoy?.kind==='peace'&&u.envoy.team===team))return 'A messenger is already on the way';
  return null;
 }
 export function peaceIssue(g:Game,team:number,term:PeaceTerm):string|null{

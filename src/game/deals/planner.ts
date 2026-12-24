@@ -7,7 +7,8 @@ import {BRAIN,heartOf,look,mindsetOf} from '../strategy/brain';
 import {cloneSketch,forecastOf,liking,outcome,PLAIN_CRAFT,type Outcome} from '../strategy/imagine';
 import {foodDemand} from '../settlement';
 import {promisedStock,tradeStock} from '../tradeNeeds';
-import {asDeal,terms,type Deal} from './rules';
+import {SOCIETY_RELATION_RULES as REL} from '../societyRelations';
+import {asDeal,terms,type Deal,treatyIssue,halfYears} from './rules';
 
 const reasons:Record<keyof Outcome,[string,string]>={
  people:['Our people would have less room to grow.','Our people could grow.'],
@@ -29,15 +30,18 @@ function outlook(g:Game,team:number,d:Deal){
  if(typeof q==='string')return q;
  if(team!==d.from&&team!==d.to)return 'Only the two sides can answer.';
  const giving=team===d.from,other=giving?d.to:d.from;
- if(!g.tribe(team)?.alive||!g.tribe(other)?.alive||g.isFoe(team,other))return 'We cannot trade in this situation.';
+ if('kind' in q){
+  const reason=treatyIssue(g,d.from,d.to,q);
+  if(reason)return reason;
+ }else if(!g.tribe(team)?.alive||!g.tribe(other)?.alive||g.isFoe(team,other))return 'We cannot trade in this situation.';
  // Planning can initialise irrigation and refresh site memories. Give those
  // operations a private view, even when an old save has neither record.
  const view:Game=Object.create(g);
  view.state={...g.state,observedSettlements:g.state.observedSettlements?.map(m=>({...m}))};
- const plan=strategyOf(view.state,team),f=measure(view,team),scene=look(view,team,f,plan);
+ const plan=strategyOf(view.state,team),f=measure(view,team),scene=look(view,team,f,plan,'kind' in q?other:undefined);
  if(!scene||!f.pop)return 'We have no one to make the journey.';
  const metal=scene.metal;
- if([q.give,q.get].some(k=>(k==='iron'||k==='copper')&&k!==metal))return 'That metal is outside our present plans.';
+ if(!('kind' in q)&&[q.give,q.get].some(k=>(k==='iron'||k==='copper')&&k!==metal))return 'That metal is outside our present plans.';
  const heart=heartOf(view,team),mind=mindsetOf(view,team),seed=hash32('deal',g.state.seed,team,other,Math.floor(g.state.time));
  const steps=(plan?.steps.slice(plan.at,plan.at+mind.ahead)??[]).flatMap(s=>{
   const to=s.to===undefined?-1:scene.ids.indexOf(s.to);
@@ -52,6 +56,25 @@ function outlook(g:Game,team:number,d:Deal){
   return later;
  };
  const before=forecast(scene.w),withoutDeal=liking(before,heart),partner=scene.ids.indexOf(other);
+ const compare=(w:typeof scene.w):Weight=>{
+  const after=forecast(w),withDeal=liking(after,heart);
+  let reason='We see no gain in this exchange.',best=0;
+  for(const key of Object.keys(reasons) as (keyof Outcome)[]){
+   const gain=(after[key]-before[key])*heart[key]*(withDeal>withoutDeal?1:-1);
+   if(gain>best){best=gain;reason=reasons[key][withDeal>withoutDeal?1:0];}
+  }
+  return {withDeal,withoutDeal,reason};
+ };
+ if('kind' in q){
+  if(partner<1)return 'We need to meet their people.';
+  const w=cloneSketch(scene.w);
+  w.truce={partner,until:halfYears(q)};
+  for(const [a,b] of [[0,partner],[partner,0]]){
+   w.p[a].trust[b]=Math.max(w.p[a].trust[b],REL.peaceTrustFloor);
+   w.p[a].grudge[b]=Math.max(0,w.p[a].grudge[b]-REL.peaceGrievanceRecovery);
+  }
+  return compare(w);
+ }
  const foodUnit=f.pop/(Math.max(.055,foodDemand(view,team))*f.yearSeconds/2);
  const score=(trade:TradeDeal):Weight=>{
   const pay=giving?trade.give:trade.get,n=giving?trade.giveAmt:trade.getAmt;
@@ -66,23 +89,26 @@ function outlook(g:Game,team:number,d:Deal){
   }
   move(trade.give,giving?-trade.giveAmt:trade.giveAmt);
   move(trade.get,giving?trade.getAmt:-trade.getAmt);
-  const after=forecast(w),withDeal=liking(after,heart);
-  let reason='We see no gain in this exchange.',best=0;
-  for(const key of Object.keys(reasons) as (keyof Outcome)[]){
-   const gain=(after[key]-before[key])*heart[key]*(withDeal>withoutDeal?1:-1);
-   if(gain>best){best=gain;reason=reasons[key][withDeal>withoutDeal?1:0];}
-  }
-  return {withDeal,withoutDeal,reason};
+  return compare(w);
  };
  return {score,q,giving};
 }
 export function weigh(g:Game,team:number,d:Deal):Weight{
  const ctx=outlook(g,team,d);
- return typeof ctx==='string'?refused(ctx):ctx.score(ctx.q);
+ return typeof ctx==='string'?refused(ctx):'withDeal' in ctx?ctx:ctx.score(ctx.q);
 }
 export function answer(g:Game,team:number,d:Deal):Decision{
  const ctx=outlook(g,team,d);
  if(typeof ctx==='string')return {kind:'no',reason:ctx};
+ if('withDeal' in ctx){
+  if(ctx.withDeal>ctx.withoutDeal)return {kind:'yes',reason:ctx.reason};
+  if([...d.give,...d.get].some(t=>t.kind==='peace')){
+   const counter:Deal={from:d.from,to:d.to,give:[{kind:'truce'}],get:[]};
+   const short=weigh(g,team,counter);
+   if(short.withDeal>short.withoutDeal)return {kind:'counter',counter,reason:ctx.reason};
+  }
+  return {kind:'no',reason:ctx.reason};
+ }
  const {q,giving,score}=ctx,first=score(q);
  if(first.withDeal>first.withoutDeal)return {kind:'yes',reason:first.reason};
  // Nearest concessions first. Never promise more than the other side sent.
