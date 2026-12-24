@@ -1,0 +1,5 @@
+typecheck	ok
+save-store.test.mjs	ok	# pass 14
+autosave-worker-payload.test.mjs	ok	# pass 7
+save-roundtrip-legacy.test.mjs	ok	# pass 8
+save-always-opens.test.mjs	ok	# pass 14
