@@ -7286,7 +7286,7 @@ export class Game {
       };
     } else if (this.state.selBld && this.state.selBld.hp > 0) {
       const b = this.state.selBld;
-      let info = b.raiderCamp ? "Local raider camp. Its finite band patrols nearby paths and steals supplies; destroy the camp to scatter survivors." : BUILDINGS[b.type]?.hint || "";
+      let info = b.raiderCamp ? "Raiders live here and rob the paths nearby. Clear the camp and the raids from here stop." : BUILDINGS[b.type]?.hint || "";
       if(b.type==="farm"&&this.finished(b))info="Seasonal field";
       if(b.type==="warehouse"&&this.finished(b))info="Protected storage and deliveries";
       if(b.expansion)info+=" · "+expansionStatus(this,b);

@@ -3,7 +3,7 @@
  *   node scripts/war-ui-shot.mjs <out dir> [panel|sure|choose|surrender|beaten|taken|sign]... */
 import {chromium} from 'playwright';
 import {mkdirSync} from 'node:fs';
-const [dir='.play/war-ui',...want]=process.argv.slice(2),names=want.length?want:['panel','sure','choose','surrender','beaten','taken','sign'];mkdirSync(dir,{recursive:true});
+const [dir='.play/war-ui',...want]=process.argv.slice(2),names=want.length?want:['panel','sure','choose','surrender','beaten','taken','sign','camp'];mkdirSync(dir,{recursive:true});
 const browser=await chromium.launch({channel:'chrome',args:['--no-sandbox','--disable-dev-shm-usage','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader','--ignore-gpu-blocklist']});
 const page=await browser.newPage({viewport:{width:1280,height:720}});page.on('pageerror',e=>console.log('page error:',e.message.slice(0,300)));
 await page.goto('http://127.0.0.1:8171/local-play.html?quick',{waitUntil:'domcontentloaded',timeout:120000});
@@ -20,13 +20,16 @@ for(const name of names){
   if(name==='surrender')front(0,2,40,{phase:'capitulated',capitulatedAt:g.state.time,expiresAt:g.state.time+170});
   if(name==='beaten')front(2,0,40,{beaten:true});
   if(name==='sign')front(0,2,40,{});
-  g.clearSelect();if(['panel','sure','choose'].includes(name))for(const u of ours)g.selectEntity(u,true);
+  if(name==='camp'){g.state.units=[];const c=g.makeBld('hut',30,28,3);c.build=1;c.hp=c.maxHp;c.raiderCamp=true;g.state.buildings.push(c);g.tribe(3).food=60;g.tribe(3).wood=40;
+   for(let i=0;i<7;i++){const a=i*.9,u=g.spawnUnit('spearman',30+Math.cos(a)*4,28+Math.sin(a)*4,3);u.homeCamp=c.id;u.order='hold';u.y=4;}army(0,10,4);g.rebuildWalk();g.state.selBld=null;window.__camp=c;}
+  if(name!=='choose')e.townAttack=null;
+  g.clearSelect();if(name==='camp')g.selectEntity(window.__camp,false);if(['panel','sure','choose'].includes(name))for(const u of ours)g.selectEntity(u,true);
   if(name==='choose'){const hall=g.state.buildings.find(b=>b.team===2&&b.type==='townhall');e.townAttack={hallId:hall.id,town:g.tribe(2).name,unitIds:ours.map(u=>u.id)};}
-  void theirs;v.rebuild(g);v.look.set(28,4,30);v.dist=70;v.pitch=.8;v.yaw=0;v.updateCamera(0);e.pushHud();
+  void theirs;v.rebuild(g);v.look.set(28,4,30);v.dist=name==='camp'?34:70;v.pitch=.8;v.yaw=0;v.updateCamera(0);e.pushHud();
  },name);
  await page.waitForTimeout(2500);
- if(name==='taken'){await page.evaluate(()=>{const g=window.__engine.game;g.state.paused=false;});await page.waitForTimeout(2500);await page.evaluate(()=>{const g=window.__engine.game;for(const b of g.state.buildings)if(b.team===2)b.team=0;});await page.waitForTimeout(4000);}
- if(name==='sure')await page.getByRole('button',{name:'Disband',exact:true}).click({timeout:15000});
- await page.waitForTimeout(900);await page.screenshot({path:`${dir}/${name}.png`});console.log(name);
+ if(name==='taken'){await page.evaluate(()=>{const g=window.__engine.game;g.state.paused=false;g.state.units=g.state.units.filter(u=>u.team!==2);for(let i=0;i<8;i++)g.step(.2);});await page.evaluate(()=>{const g=window.__engine.game;for(const b of g.state.buildings)if(b.team===2)b.team=0;for(let i=0;i<8;i++)g.step(.2);window.__engine.pushHud();});await page.waitForTimeout(5000);}
+ if(name==='sure')await page.evaluate(()=>[...document.querySelectorAll('.hw-orders button')].find(b=>b.textContent.trim()==='Disband')?.click());
+ await page.waitForTimeout(900);await page.screenshot({path:`${dir}/${name}.png`,timeout:200000,animations:'disabled'});console.log(name);
 }
 await browser.close();
