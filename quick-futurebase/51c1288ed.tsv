@@ -1,0 +1,35 @@
+typecheck	ok
+ages-late-wonders.test.mjs	ok	# pass 1
+late2-wonder.test.mjs	ok	# pass 3
+methods-core.test.mjs	FAILED
+methods-core.test.mjs	not ok 1 - method table: no cycles, every legacy age gate mapped, eraHint equals the old minimum age
+methods-core.test.mjs	  ---
+methods-core.test.mjs	  duration_ms: 3.134985
+methods-core.test.mjs	  type: 'test'
+methods-core.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/methods-core.test.mjs:22:1'
+methods-core.test.mjs	  failureType: 'testCodeFailure'
+methods-core.test.mjs	  error: 'gate building:aqueduct has a method'
+methods-core.test.mjs	  code: 'ERR_ASSERTION'
+methods-core.test.mjs	  name: 'AssertionError'
+methods-core.test.mjs	  expected: true
+methods-core.test.mjs	  operator: '=='
+methods-core.test.mjs	  stack: |-
+methods-core.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/methods-core.test.mjs:31:68)
+methods-core.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+methods-core.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+wonder-registry.test.mjs	FAILED
+wonder-registry.test.mjs	not ok 6 - suggest ranking: ordered, deterministic, explained, held wonders drop out, needs move the score
+wonder-registry.test.mjs	  ---
+wonder-registry.test.mjs	  duration_ms: 3850.116009
+wonder-registry.test.mjs	  type: 'test'
+wonder-registry.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/wonder-registry.test.mjs:107:1'
+wonder-registry.test.mjs	  failureType: 'testCodeFailure'
+wonder-registry.test.mjs	  error: 'one project at a time'
+wonder-registry.test.mjs	  code: 'ERR_ASSERTION'
+wonder-registry.test.mjs	  name: 'AssertionError'
+wonder-registry.test.mjs	  expected: true
+wonder-registry.test.mjs	  actual: false
+wonder-registry.test.mjs	  operator: '=='
+wonder-registry.test.mjs	  stack: |-
+wonder-registry.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/wonder-registry.test.mjs:121:119)
+wonder-registry.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
