@@ -113,10 +113,10 @@ export function startGrazing(g:Game,b:Building,u:Unit){
  r.keeper=u.id;r.departed=t;r.checked=t;r.phase='outbound';r.animals=members.map(a=>a.id);delete r.since;delete r.back;r.hay=0;trails.delete(r);
 }
 /** The way the keeper walked. The herd follows it, so it goes round houses and water without a path of its own for every animal. Not saved: after loading they walk straight. */
-type Trail={pts:Point[];met:boolean};
+type Trail={pts:Point[];/** the way home, marked afresh: on one trail there and back the herd would turn round half way */home:Point[];met:boolean};
 const trails=new WeakMap<GrazingState,Trail>();
-const trailOf=(r:GrazingState)=>{let t=trails.get(r);if(!t)trails.set(r,t={pts:[],met:r.phase==='grazing'});return t;};
-function mark(t:Trail,u:Point){const last=t.pts.at(-1);if(!last||distance(last,u)>1.5)t.pts.push({x:u.x,z:u.z});if(t.pts.length>260)t.pts.shift();}
+const trailOf=(r:GrazingState)=>{let t=trails.get(r);if(!t)trails.set(r,t={pts:[],home:[],met:r.phase==='grazing'});return t;};
+function mark(pts:Point[],u:Point){const last=pts.at(-1);if(!last||distance(last,u)>1.5)pts.push({x:u.x,z:u.z});if(pts.length>260)pts.shift();}
 export function shepherdAI(g:Game,b:Building,u:Unit,dt:number){
  const r=b.grazing;if(!r||r.phase==='home'||u.id!==r.keeper||!isKeeper(u,b))return false;
  const opening=gate(b),out={x:opening.x,z:opening.z+1.6},t=trailOf(r),flock=(g.state.livestock??[]).filter(a=>r.animals.includes(a.id)&&a.hp>0);
@@ -127,7 +127,7 @@ export function shepherdAI(g:Game,b:Building,u:Unit,dt:number){
  u.tx=dest.x;u.tz=dest.z;
  if(distance(u,dest)>.35&&!lagging)g.steer(u,dt);
  else u.vx=u.vz=0;
- if(t.met)mark(t,u);
+ if(t.met&&r.phase!=='grazing')mark(r.phase==='returning'?t.home:t.pts,u);
  u.workReason=r.phase==='returning'?'Bringing the herd home':r.phase==='grazing'?(r.hay??0)>=1?'Watching the herd and cutting hay':'Watching the herd at pasture':'Leading the herd to grass';
  if(r.phase==='grazing'&&distance(u,r)<(r.radius??RANGE_RADIUS)&&b.pasture){
   b.pasture.care=Math.min(1,b.pasture.care+.012*dt);
@@ -157,7 +157,7 @@ function walk(g:Game,a:Livestock,p:Point,dt:number,graze:boolean){
 }
 /** Along the keeper's way: the nearest mark, then the one after it; back along it when they walk home alone. */
 function follow(pts:readonly Point[],a:Point,back:boolean,end:Point,i:number):Point{
- if(!pts.length||distance(a,end)<4)return end;
+ if(!pts.length||distance(a,end)<6)return end;
  let k=-1,d=Infinity;for(let j=0;j<pts.length;j++){const q=distance(pts[j],a);if(q<d){d=q;k=j;}}
  const n=back?k-2:k+2;if(n<0||n>=pts.length)return end;
  const side=((i%5)-2)*.35;return {x:pts[n].x+side,z:pts[n].z+side*.5};
@@ -215,7 +215,7 @@ export function tickGrazing(g:Game,b:Building,herd:Livestock[],handlers:Set<numb
   if(!home&&inside)aim=!started?a:Math.abs(a.x-opening.x)>.65&&offset<-1.6?inner:outer;
   else if(home&&(inside||nearGate))aim=offset>1.2||Math.abs(a.x-opening.x)>.7?outer:inner;
   else if(!home&&r.phase==='grazing'&&distance(a,r)<radius*1.6)aim=station;
-  else aim=follow(trail.pts,a,left,home?outer:keeper?{x:keeper.x+Math.sin(angle)*1.6,z:keeper.z+Math.cos(angle)*1.6}:r,i);
+  else aim=follow(left||!home?trail.pts:trail.home,a,left,home?outer:keeper?{x:keeper.x+Math.sin(angle)*1.6,z:keeper.z+Math.cos(angle)*1.6}:r,i);
   walk(g,a,aim,dt,!home&&aim===station&&distance(a,station)<1.5);
   wolves(g,b,r,a,keeper,dt);
  }
