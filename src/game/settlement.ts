@@ -78,8 +78,24 @@ export function isDependent(g: Game, u: Unit) {
 }
 /** Per-step memo: foodDemand is O(units) and workers ask for it every tick, so a full village was O(n^2) per tick. Only active inside Game.step. */
 const demandTick=new WeakMap<Game,Map<string,number>>();
+const searchCoverage=new WeakMap<Game,{vision:Uint8Array;complete:boolean}>();
 export function beginFoodDemandTick(g:Game){demandTick.set(g,new Map());}
-export function endFoodDemandTick(g:Game){demandTick.delete(g);}
+export function endFoodDemandTick(g:Game){demandTick.delete(g);searchCoverage.delete(g);}
+
+/** A fully explored map has no possible search destination. During a simulation
+ * slice observations only add knowledge. Exclude the reversible Lab overlay
+ * and never memoize an individual worker's route or a random choice. */
+function workSearchTarget(g:Game,u:Unit){
+ if(demandTick.has(g)&&!g.revealMap&&g.observedVision()===g.vision){
+   let coverage=searchCoverage.get(g);
+   if(coverage?.vision!==g.vision){
+     coverage={vision:g.vision,complete:!g.vision.includes(0)};
+     searchCoverage.set(g,coverage);
+   }
+   if(coverage.complete)return null;
+ }
+ return g.findExploreTarget(u);
+}
 export function foodDemand(g: Game, team = 0, phase = calendar(g).phase) {
   const memo=demandTick.get(g),key=memo?`${team}|${phase}|${g.state.units.length}|${g.state.weather}`:"";
   if(memo){const hit=memo.get(key);if(hit!==undefined)return hit;}
@@ -731,7 +747,14 @@ export class WorkBoard {
       const skill=taskProfession(task),cached=professionWeights.get(skill);if(cached!==undefined)return cached;
       const record=u.skills,weight=(u.profession===skill?100:0)+(record?Math.round(entryMastery(record,skill)*55+(skillAptitude(record,skill)-.7)*20):0);professionWeights.set(skill,weight);return weight;
     };
+    const foodRange=urgent?200:100;
     const consider = (task: Task): void => {
+      // Most patches belong to other towns. Outside this square even the
+      // shortest possible trip fails the range test unless a cornerstone
+      // extends the district. Rival outpost rules still use the full scan.
+      if(u.team===0&&task.kind==='food'&&'kind' in task.node&&task.node.kind==='forage'&&
+         (Math.abs(task.node.x-u.x)>foodRange||Math.abs(task.node.z-u.z)>foodRange)&&
+         !cornerstoneNear(task.node.x,task.node.z))return;
       if(home&&!urgent&&!(task.kind==='wood'&&g.chopMarks.has(task.node.id))){
         const d=(home.x-task.node.x)**2+(home.z-task.node.z)**2;
         for(const h of halls)if(h!==home){
@@ -787,7 +810,7 @@ export class WorkBoard {
       const timberFocus = u.team===0 && task.kind==='wood' &&
         (g.state.laborPolicy==='wood' || (u.jobLock && u.job==='wood'));
       const stoneFocus=u.team===0&&task.kind==='stone'&&(g.state.laborPolicy==='stone'||u.jobLock&&u.job==='stone'||stoneSupplyNeeded);
-      const routineRange = urgent&&task.kind==='food'?200:stoneFocus?320:timberFocus ? 220 : 100;
+      const routineRange = task.kind==='food'?foodRange:stoneFocus?320:timberFocus ? 220 : 100;
       // PERF2: settlement work only matters once a task is beyond routine range, so the (pure) tests for it run only then.
       let settlementWork = false;
       if (distance > routineRange) {
@@ -876,7 +899,7 @@ export class WorkBoard {
         if(foodSearch&&searchers>=Math.max(1,Math.ceil(g.state.units.filter(p=>p.team===u.team&&p.hp>0&&p.type==="worker"&&!isDependent(g,p)).length/3))){u.workReason="Food sites occupied — a search party is finding more";return;}
         if(search==="stone"&&g.state.units.filter(p=>p.team===u.team&&p.hp>0&&p.id!==u.id&&p.order==="explore"&&p.searchJob==="stone").length>=2){u.workReason="Two miners are already out looking for more stone";return;}
         if(search==="wood"&&g.state.units.filter(p=>p.team===u.team&&p.hp>0&&p.order==="explore"&&p.searchJob==="wood").length>=2){u.workReason="Two cutters per tree — a small party is looking for more timber";return;}
-        const destination=u.order==="explore"?{x:u.tx,z:u.tz}:g.findExploreTarget(u);
+        const destination=u.order==="explore"?{x:u.tx,z:u.tz}:workSearchTarget(g,u);
         if(destination){u.searchJob=search as "wood"|"food"|"hunt"|"stone";u.order="explore";u.node=null;u.tx=destination.x;u.tz=destination.z;u.workReason=`Searching unknown ground for ${search==="hunt"?"herds":search==="wood"?"timber":search==="stone"?"stone outcrops":"food"}`;return;}
       }
 
@@ -888,7 +911,7 @@ export class WorkBoard {
         const need=g.tribe(u.team).wood<=g.tribe(u.team).stone*2?"wood":"stone";
         const out=(k:string)=>g.state.units.filter(p=>p.team===u.team&&p.hp>0&&p.id!==u.id&&p.order==="explore"&&p.searchJob===k).length;
         const order:("wood"|"stone")[]=need==="wood"?["wood","stone"]:["stone","wood"],pick=order.find(k=>out(k)<2);
-        const dest=pick?g.findExploreTarget(u):null;
+        const dest=pick?workSearchTarget(g,u):null;
         if(pick&&dest){u.searchJob=pick;u.order="explore";u.node=null;u.tx=dest.x;u.tz=dest.z;u.workReason=`Searching unknown ground for ${pick==="wood"?"timber":"stone outcrops"} while the work sites are quiet`;return;}
       }
 
