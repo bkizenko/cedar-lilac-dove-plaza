@@ -1,0 +1,12 @@
+scripts/trade-intel.test.mjs
+scripts/era-palette.test.mjs
+scripts/settlements-speciality-no-goods.test.mjs
+scripts/society-live.test.mjs
+scripts/trade-needs.test.mjs
+scripts/seams2-save-absent.test.mjs
+scripts/civs-determinism.test.mjs
+scripts/save-roundtrip-defaults.test.mjs
+scripts/council-ui.test.mjs
+scripts/farm-depth.test.mjs
+scripts/hud-preview.test.mjs
+scripts/rulers-runtime.test.mjs
