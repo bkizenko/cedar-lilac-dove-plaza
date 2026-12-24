@@ -6,7 +6,7 @@ import {foresightOf,byForesight,placeInPlan,whyNow,layingBy,regardOf} from '../s
 import {reviewMind} from '../src/game/mind/runtime.ts';
 import {emptyMindState,sanitizeMindState} from '../src/game/mind/state.ts';
 import {mindTemperament} from '../src/game/mind/core.ts';
-const base={phase:0,left:1,season:450,mouths:16,hands:12,ready:8,raw:0,fires:12,wood:60,stone:20,log:3,rock:6,woodNear:1500,stoneNear:400,fuel:.4,plots:8,yield:5,keeps:1,room:20,wild:1.7,wildMost:20,beds:16,dressed:1,keep:60,rot:.05,open:.2,tools:.2,wear:.05,ring:0,arms:4,towers:0,raids:.05,band:4,harm:1,births:.1,skill:1,carry:.2,herd:0,dry:0,towns:1};
+const base={phase:0,left:1,season:450,mouths:16,hands:12,ready:8,raw:0,fires:12,wood:60,stone:20,log:3,rock:6,woodNear:1500,stoneNear:400,fuel:.4,plots:8,yield:5,grain:1,keeps:1,reap:20,room:20,wild:1.7,wildMost:20,beds:16,dressed:1,keep:60,rot:.05,open:.2,tools:.2,wear:.05,ring:0,arms:4,towers:0,raids:.05,band:4,harm:1,births:.1,skill:1,carry:.2,herd:0,dry:0,towns:1};
 const wall=v=>({kind:'wall',size:1-v.ring,wood:300*(1-v.ring),stone:0,toil:900*(1-v.ring),begun:v.ring>0});
 const field={kind:'field',size:4,wood:0,stone:0,toil:160},store={kind:'store',size:60,wood:60,stone:0,toil:60},home={kind:'home',size:5,wood:40,stone:0,toil:40},arms={kind:'arms',size:3,wood:8,stone:3,toil:70};
 const worth=(v,w,all=[w])=>foresee(v,all).worth.find(x=>x.work===w).gain;

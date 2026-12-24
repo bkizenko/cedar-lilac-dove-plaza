@@ -6,6 +6,7 @@
 // Auto-off village ended in permanent thirst and cold (food 0 t1746-1902, "Thirsty 5, Cold 2" at winter Y2). Now each review fills the needs in
 // order of danger from the people it rescued itself or who are still waiting: water carriers while drinking water is low, wood while firewood is
 // short or anybody is cold, and Food for the rest while the larder is thin. People the player has re-ordered since are never touched.
+import {releaseWaiting} from './autoRelease';
 import type {Game} from './sim';
 import type {Unit,ResKind} from './types';
 import {reserveSeconds,isDependent} from './settlement';
@@ -166,7 +167,7 @@ function releasePockets(g:Game){
 
 /** Once a second from the economy tick. Returns the number of people given a job (0 mostly). */
 export function tickIdleRescue(g:Game):number{
- const st=g.state;if(st.autoWorkEnabled===true&&!st.ended&&!st.paused&&g.tribe(0)?.alive&&!st.founding&&!g.awaitingStart){rescueAutoBuilders(g);releasePockets(g);}
+ const st=g.state;if(st.autoWorkEnabled===true&&!st.ended&&!st.paused&&g.tribe(0)?.alive&&!st.founding&&!g.awaitingStart){rescueAutoBuilders(g);releasePockets(g);releaseWaiting(g);}
  if(st.autoWorkEnabled!==false||st.ended||st.paused||!g.tribe(0)?.alive||st.founding||g.awaitingStart)return 0;
  rescueBuilders(g);rescueMaterials(g);
  const waiting=waitingAdults(g);

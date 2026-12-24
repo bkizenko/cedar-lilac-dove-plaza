@@ -17,7 +17,7 @@ import {beginHerdTaming,assignHusbandry,penPlacesOccupied,penPlacesReserved,penA
 import {surveyPenPasture} from './penPasture';
 import {domesticationReady} from './domestication';
 import {beginProduction,productionIssue} from './production';
-import {surveyFibre,beginFibreGather,fibreReport,FIBRE_RULES} from './fibre';
+import {surveyFibre,beginFibreGather,fibreReport,fibreGivenUp,FIBRE_RULES} from './fibre';
 import {supplyDrops,supplyApproach,atSupplyDrop} from './campAnchor';
 import {availableToPlanner,hasTaskCommitment} from './workCommitments';
 import {herdMaturity} from './animalSpecies';
@@ -266,7 +266,7 @@ function fibre(g:Game,c:Clock,team=0){
  const want=fibreHandsWanted(g,team);if(!want)return;
  if(reserveSeconds(g,team)<R.minReserve||g.state.units.filter(u=>u.hp>0&&u.team===team&&u.fibreWork).length>=want)return;
  const u=g.state.units.filter(u=>freeHand(g,u,team)&&(c.cool.get(u.id)??-Infinity)<=g.state.time).sort((a,b)=>rank(a)-rank(b))[0];if(!u)return;
- const ready=()=>fibreReport(g,team).patches.filter(p=>p.sourceAlive&&p.remaining>=FIBRE_RULES.batch&&!g.state.units.some(o=>o!==u&&o.hp>0&&o.fibreWork?.patchId===p.id)).sort((a,b)=>Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z))[0];
+ const ready=()=>fibreReport(g,team).patches.filter(p=>p.sourceAlive&&!fibreGivenUp(g,p.id)&&p.remaining>=FIBRE_RULES.batch&&!g.state.units.some(o=>o!==u&&o.hp>0&&o.fibreWork?.patchId===p.id)).sort((a,b)=>Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z))[0];
  let p=ready();if(!p){surveyFibre(g,u.id,team!==0,team,knownTo(g,team));p=ready();}
  if(!p){c.cool.set(u.id,g.state.time+R.scoutCooldown*3);return;}
  if(!beginFibreGather(g,u.id,p.id,team))c.cool.set(u.id,g.state.time+R.scoutCooldown);

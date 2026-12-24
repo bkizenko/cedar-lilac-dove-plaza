@@ -1,3 +1,4 @@
+import {roomForMore} from './mind/ahead';
 import {sharedAuto} from './autoScope';
 import {noteBroughtIn} from './foragers/state';
 import {FOOD_ROOM,homeKeepsFood,storeFoodRoom} from './storeRoom';
@@ -37,6 +38,7 @@ export function autoBirthHorizon(g:Game){return g.state.worldOptions?.flowFieldV
 export const BIRTH_EXTRA_ROUND_PEOPLE=20;
 export const BIRTH_RESERVE_SECONDS=480,BIRTH_RESERVE_RICH_SECONDS=300,BIRTH_RICH_FOOD_FACTOR=2;
 export function birthReserveOpen(g:Game,team:number,reserve:number,food:number,need:()=>number):boolean{
+  if(!roomForMore(g,team))return false;
   if(reserve>=BIRTH_RESERVE_SECONDS)return true;
   if(g.state.worldOptions?.flowFieldVersion!==1)return false;
   if(FAM6_RULES.births&&sharedAuto(g,team)&&reserve>=FAM6_BIRTH_RESERVE)return true;

@@ -19,6 +19,7 @@ import {difficulty,exposureHarm} from '../difficulty';
 import {SURVIVAL_RULES} from '../survivalNeeds';
 import {scanNodesIn} from '../resourceGrid';
 import {weaponStockTotal} from '../armingCall';
+import {REAPING} from '../cerealProcessing';
 import {rulerOf} from '../rulersRuntime';
 import {governanceOf} from '../governance';
 import {campaignsAgainst} from '../rivalInvasion';
@@ -27,7 +28,7 @@ import {believe,done as finished,foresee,imagine,learn,type Foresight,type Judge
 import type {Temperament} from './core';
 import type {AheadMemory,MindTeam,RingPlan} from './state';
 
-export const AHEAD={/** metres round the hall that count as near home */near:75,/** a season's meals a people counts on finding wild although it has seen none of it standing */wildUnseen:6,/** a work in hand this many times longer than thought is given up as a bad reckoning */patience:3,/** seasons after which what came of a work is weighed */weigh:2} as const;
+export const AHEAD={/** hand-seconds for a log and a stone brought in from about 30 m: felling, cutting up, the way home (measured over 32 watched worlds) */log:12,rock:9,/** seconds between raids on an exposed town in an ordinary land */raidEvery:600,/** metres round the hall that count as near home */near:75,/** a season's meals a people counts on finding wild although it has seen none of it standing */wildUnseen:6,/** a work in hand this many times longer than thought is given up as a bad reckoning */patience:3,/** seasons after which what came of a work is weighed */weigh:2} as const;
 /** Which kind of good each building does. A type that is not listed is left to the planner that asked for it. */
 export const KIND_OF:Partial<Record<BldType,Kind>>={hut:'home',house:'home',warehouse:'store',smokehouse:'smoke',hearth:'fire',grindingStone:'mill',oven:'mill',watermill:'mill',windmill:'mill',quarry:'quarry',tailor:'clothes',watchtower:'tower',pen:'pasture',henhouse:'pasture',workshop:'learn',palisade:'wall',stonewall:'wall',gate:'wall',well:'water'};
 type RingLeft={closed:number;wood:number;stone:number;sites:number;total:number;left:number};
@@ -40,7 +41,7 @@ export function foresightOf(g:Game,team:number):Thought|null{
  return t&&t.at<=g.state.time&&g.state.time-t.at<=60?t:null;
 }
 /** The people's sketch of itself, from its own stores, its own hands and ground it has seen. */
-export function sketchOf(g:Game,team:number,hall:{x:number;z:number},ring:RingLeft|null,danger:number,field:{area:number;perPlot:number}):Village{
+export function sketchOf(g:Game,team:number,hall:{x:number;z:number},ring:RingLeft|null,danger:number,field:{area:number;perPlot:number;grain?:number}):Village{
  const s=g.state,t=g.tribe(team),L=larderOf(g,team),S=seasonSecondsOf(s),cal=calendar(g),mouths=Math.max(1,g.popNow(team)),demand=Math.max(.055,foodDemand(g,team)),meal=demand/mouths*S;
  let hands=0,tools=0,armed=0,carried=0;for(const u of s.units){if(u.team!==team||u.hp<=0||u.prisoner||u.type==='leader'||isDependent(g,u))continue;if(u.militia||u.type!=='worker')armed++;hands++;if(u.farmTool||u.workTools&&Object.keys(u.workTools).length)tools++;if(u.haulage)carried++;}
  let slots=0,towers=0,towns=0,herd=0;for(const b of s.buildings)if(b.team===team&&b.hp>0&&g.finished(b)){if(b.type==='hearth'||b.type==='oven')slots+=productionSlots(b);else if(b.type==='watchtower'||b.type==='keep')towers++;else if(b.type==='townhall')towns++;}
@@ -54,11 +55,11 @@ export function sketchOf(g:Game,team:number,hall:{x:number;z:number},ring:RingLe
  const wild=Math.max(WORTH.feedsLeast,Math.min(WORTH.feedsMost,L.feeds*mouths)),people=clothedPeople(g,team),bare=people.filter(clothingBare).length,pressure=s.conflict==='quiet'?0:difficulty(g).raid;
  const host=campaignsAgainst(g,team).reduce((n,c)=>Math.max(n,c.armyIds.length||6),0),water=t.survival;
  return{phase:cal.phase,left:Math.max(.05,1-(s.time%S)/S),season:S,mouths,hands:Math.max(1,hands),ready:L.reserve/S*mouths,raw:L.raw/S*mouths,fires:slots*S*.62*4/WORTH.mealWork/meal,
-  wood:t.wood||0,stone:t.stone||0,log:WORTH.log*far(woodFar,wood),rock:WORTH.rock*far(stoneFar,stone),woodNear:wood,stoneNear:stone,fuel:SURVIVAL_RULES.woodPerPersonColdSecond*S*.3,
-  plots:field.area,yield:field.perPlot/meal,keeps:1,room:t.cultivated?.length?Math.min((t.seeds||0)/Math.max(1,buildingCost('farm',g,team).seeds||1),hands):0,wild,wildMost:Math.max(AHEAD.wildUnseen,berries/meal*.5+L.foodHands*wild*1.2),
+  wood:t.wood||0,stone:t.stone||0,log:AHEAD.log*far(woodFar,wood),rock:AHEAD.rock*far(stoneFar,stone),woodNear:wood,stoneNear:stone,fuel:SURVIVAL_RULES.woodPerPersonColdSecond*S*.3,
+  plots:field.area,yield:field.perPlot/meal,grain:field.grain??1,keeps:Math.max(1,Math.min(3,S*.0067)),reap:REAPING.secondsPerFood*meal*.62,room:t.cultivated?.length?Math.min((t.seeds||0)/Math.max(1,buildingCost('farm',g,team).seeds||1),hands):0,wild,wildMost:Math.max(AHEAD.wildUnseen,berries/meal*.5+L.foodHands*wild*1.2),
   beds:g.popCap(team),dressed:s.survivalVersion===1?clamp01(1-Math.max(0,bare-readyGarments(g,team))/Math.max(1,people.length)):1,keep:cap/meal,rot:Math.min(.5,rot),open:Math.min(.8,rot*3+.05),
   tools:clamp01(tools/Math.max(1,hands)),wear:.05,ring:ring?.closed??0,arms:Math.max(armed,0)+weaponStockTotal(g,team),towers,
-  raids:pressure<=0?0:Math.min(1.5,.05*pressure+(danger>=1?1:danger>=.5?.45:danger>=.4?.2:danger>=.3?.12:0)*pressure),band:Math.max(host,3+pressure*mouths*.14),
+  raids:pressure<=0?0:Math.min(2,S*pressure/AHEAD.raidEvery*(danger>=1?1:danger>=.5?.8:danger>=.4?.5:danger>=.3?.35:.15)),band:Math.max(host,3+pressure*mouths*.14),
   harm:exposureHarm(g,team),births:.1,skill:1,carry:.28-.18*clamp01(carried*3/Math.max(1,hands)),herd:herd*.12,dry:s.survivalVersion===1&&water&&water.waterLiters<mouths*2?.5:0,towns:Math.max(1,towns)};
 }
 /** Everything this people could begin or finish now, at its real price. */
@@ -118,7 +119,7 @@ function remember(g:Game,team:number,ts:MindTeam,v:Village,ruler:string|undefine
 }
 /* ---------- look ---------- */
 export type RingFacts={plan:RingPlan;closed:number;total:number;left:number;gatesLeft:number}|null;
-export function lookAhead(g:Game,team:number,ts:MindTeam,at:{hall:{x:number;z:number};ring:RingFacts;danger:number;field:{area:number;perPlot:number};temper:Temperament}):Thought|null{
+export function lookAhead(g:Game,team:number,ts:MindTeam,at:{hall:{x:number;z:number};ring:RingFacts;danger:number;field:{area:number;perPlot:number;grain?:number};temper:Temperament}):Thought|null{
  if(g.state.mind?.version!==1||!sharedAuto(g,team)||g.state.ended)return null;
  const r=at.ring,ring:RingLeft|null=r?{closed:r.closed,total:r.total,sites:0,left:r.left,wood:Math.max(0,r.left-r.gatesLeft)*(buildingCost('palisade',g,team).wood||0)+r.gatesLeft*(buildingCost('gate',g,team).wood||0),stone:r.gatesLeft*(buildingCost('gate',g,team).stone||0)}:null;
  const v=sketchOf(g,team,at.hall,ring,at.danger,at.field),works=worksOf(g,team,v,ring),ruler=rulerOf(g,team)?.ruler?.id,m=remember(g,team,ts,v,ruler);
@@ -135,6 +136,10 @@ export function byForesight(g:Game,team:number,wants:readonly BldType[]):BldType
  const gain=(t:BldType)=>{const k=KIND_OF[t];if(!k)return undefined;const row=f.worth.find(w=>w.work.kind===k);return row?.gain;},rank=(t:BldType)=>{const k=KIND_OF[t],i=k?f.plan.findIndex(p=>p.work.kind===k):-1;return i<0?undefined:i;};
  const called:BldType[]=f.plan.flatMap(p=>{const t=p.work.as as BldType;return ['home','store','smoke','fire','tower'].includes(p.work.kind)&&BUILDINGS[t]&&!p.work.begun&&!wants.some(w=>KIND_OF[w]===p.work.kind)?[t]:[];});
  return [...wants,...called].map((t,i)=>({t,i,r:rank(t),v:gain(t)})).filter(x=>x.r!==undefined||x.v===undefined||x.v>-.05).sort((a,b)=>(a.r??50+(a.v===undefined?0:-Math.min(20,a.v)))-(b.r??50+(b.v===undefined?0:-Math.min(20,b.v)))||a.i-b.i).map(x=>x.t);
+}
+/** Could more mouths be fed here? No child is planned and no stranger welcomed into a hunger the people can see coming. Where nobody looks ahead, the older rules of store and beds decide alone. */
+export function roomForMore(g:Game,team:number):boolean{
+ const f=foresightOf(g,team);return !f||f.idle.seasons.slice(0,5).every(s=>s.pain.hunger<.1);
 }
 export const judged=(g:Game,team:number,k:Kind):Judged|null=>{const f=foresightOf(g,team);return f?.plan.find(p=>p.work.kind===k)??f?.worth.find(p=>p.work.kind===k)??null;};
 /** Place of this kind of work in the plan, 0 the first; -1 when it is not in it. */

@@ -224,7 +224,7 @@ export function reviewAutomaticFoodProcessing(g:Game, team: number, eventActorId
  const own=team===0||sharedAuto(g,team);
  if(team===0){simplifyCerealStock(g,0);autoUnloadCarriers(g,0);servePendingGrainRequests(g);if(eventActorId===undefined)planPlayerCookingHearth(g);}
  // Give seasonal crews their own review even when a busy kitchen succeeds.
- const fieldDispatched=team===0&&eventActorId===undefined&&reviewSeasonalFields(g);
+ const fieldDispatched=own&&eventActorId===undefined&&reviewSeasonalFields(g,team);
  // Ready meals take the next free hands and kitchen slots before restoring
  // slower upstream work. Existing paid batches retain every input and actor.
  const council=own&&councilNeedsMeals(g,team);
@@ -325,26 +325,28 @@ function reviewInterruptedFoodProcessing(g:Game,team:number,eventActorId?:number
  return resumed>0;
 }
 
-const harvestReviews = new WeakMap<Game, {state: Game['state']; phase: number; next: number}>();
+const harvestReviews=new WeakMap<object,Map<number,{phase:number;next:number}>>();
+/** Hand-seconds to cut and carry in one unit of food (measured over 32 watched worlds: 2 to 4), and the most of a town that reaps at once. */
+export const REAPING={secondsPerFood:4,most:.8} as const;
 /** Seasonal crew allocation is independent of the cooking queue. Workers
  * with explicit orders, paid work, cargo and journeys are never reassigned. */
-export function reviewSeasonalFields(g:Game){
- const phase=calendar(g).phase;
+export function reviewSeasonalFields(g:Game,team=0){
+ const {phase,remaining}=calendar(g);
  // farmAvailable distinguishes late sowing from care of a crop already in
  // the ground. Do not shut down every summer row at the sowing deadline.
  if(g.state.ended||phase===3)return false;
- const previous=harvestReviews.get(g);
- if(previous?.state===g.state&&previous.phase===phase&&previous.next>g.state.time)return false;
- harvestReviews.set(g,{state:g.state,phase,next:g.state.time+10});
- const s=g.state,st=s.settlements,halls=st?s.buildings.filter(b=>b.team===0&&b.type==='townhall'&&b.hp>0&&g.finished(b)):[];
- const capital=halls.find(h=>h.id===st?.capital)?.id??halls[0]?.id;
+ const looks=harvestReviews.get(g.state)??new Map<number,{phase:number;next:number}>();harvestReviews.set(g.state,looks);
+ const previous=looks.get(team);if(previous?.phase===phase&&previous.next>g.state.time)return false;
+ looks.set(team,{phase,next:g.state.time+10});
+ const s=g.state,st=s.settlements,halls=st?s.buildings.filter(b=>b.team===team&&b.type==='townhall'&&b.hp>0&&g.finished(b)):[];
+ const capital=(team===0?halls.find(h=>h.id===st?.capital):undefined)?.id??halls[0]?.id;
  const district=(u:{homeHall?:number;x:number;z:number})=>halls.find(h=>h.id===u.homeHall)?.id??territoryHall(halls,u)?.id;
- const enabled=(id?:number)=>id!==undefined&&id!==capital?localAuto(g,id):s.autoWorkEnabled===true||s.advisors?.food==='auto';
- const emergency=urgentFoodResponse(g);if(emergency&&phase!==2)return false;
+ const enabled=(id?:number)=>team!==0||(id!==undefined&&id!==capital?localAuto(g,id):s.autoWorkEnabled===true||s.advisors?.food==='auto');
+ const emergency=urgentFoodResponse(g,undefined,team);if(emergency&&phase!==2)return false;
  type Crew={id:number|undefined;adults:Unit[];pool:Unit[];fields:Building[];left:number};
  const groups=new Map<number|undefined,Crew>(),occupied=new Map<number,number>(),vacancies=new Map<number,number>();
  for(const u of s.units){
-  if(u.team!==0||u.hp<=0||u.type!=='worker'||u.prisoner||u.militia||isDependent(g,u))continue;
+  if(u.team!==team||u.hp<=0||u.type!=='worker'||u.prisoner||u.militia||isDependent(g,u))continue;
   // Count travelling/returning farmers and manual rows too. Even a crew
   // from another district can occupy real row capacity; a loaded farmer
   // is still doing harvest work until they deliver.
@@ -361,22 +363,25 @@ export function reviewSeasonalFields(g:Game){
   if(free(g,u)&&!u.jobLock&&!u.selected&&!u.foodRole&&!u.huntOnly&&!u.standingGuard&&!onGuardDuty(g,u)&&u.escortId===undefined&&!u.target&&!u.tradeReservation&&!u.tradeCargoPending&&(!emergency||u.job!=='food'||unproductiveFoodOrder))q.pool.push(u);
  }
  for(const f of s.buildings){
-  if(f.team!==0||f.hp<=0||f.type!=='farm'||!g.finished(f)||!farmAvailable(g,f))continue;
+  if(f.team!==team||f.hp<=0||f.type!=='farm'||!g.finished(f)||!farmAvailable(g,f))continue;
   const left=fieldCrewSlots(f)-(occupied.get(f.id)??0);
   const q=groups.get(district(f));if(left<=0||!q)continue;
   vacancies.set(f.id,left);q.fields.push(f);
  }
  const crews=[...groups.values()].filter(q=>{
-  q.left+=Math.max(1,Math.floor(q.adults.length*(phase===2?.38:.32)));
+  // What stands ripe is lost when winter comes, and nothing feeds a hand better: as many reap as it takes to bring it in, up to all who can be spared from the fires and the watch.
+  const ripe=phase===2?s.buildings.reduce((n,f)=>n+(f.team===team&&f.type==='farm'&&f.hp>0&&(f.crop?.remaining??0)>0&&district(f)===q.id?f.crop!.remaining:0),0):0;
+  const reapers=ripe*REAPING.secondsPerFood/Math.max(20,remaining),share=phase===2?Math.max(.38,sharedAuto(g,team)?Math.min(REAPING.most,reapers/Math.max(1,q.adults.length)):0):.32;
+  q.left+=Math.max(1,Math.floor(q.adults.length*share));
   q.fields.sort((a,b)=>phase===2?(b.crop?.remaining??0)-(a.crop?.remaining??0)||(a.id-b.id):(a.crop?.planted??0)-(b.crop?.planted??0)||(a.id-b.id));
   return q.left>0&&q.pool.length>0&&q.fields.length>0;
  }).sort((a,b)=>(a.id??-1)-(b.id??-1));
  // Rotate equally eligible districts rather than have a big capital win
  // every bounded admission. At most five new assignments per review.
- let left=5,assigned=false,examined=0;
+ let left=Math.max(5,sharedAuto(g,team)&&phase===2?Math.ceil(crews.reduce((n,q)=>n+q.adults.length,0)*.2):0),assigned=false,examined=0;
  const shift=crews.length?Math.floor(s.time/10)%crews.length:0;
- while(left>0&&examined<16&&crews.some(q=>q.left>0&&q.pool.length&&q.fields.length)){
-  for(let j=0;j<crews.length&&left>0&&examined<16;j++){
+ while(left>0&&examined<Math.max(16,left*3)&&crews.some(q=>q.left>0&&q.pool.length&&q.fields.length)){
+  for(let j=0;j<crews.length&&left>0&&examined<Math.max(16,left*3);j++){
    const q=crews[(j+shift)%crews.length];if(q.left<=0||!q.pool.length||!q.fields.length)continue;
    const f=q.fields.shift()!;examined++;
    const rank=(u:Unit)=>Math.hypot(u.x-f.x,u.z-f.z)+(u.order==='gather'?30:0)+(u.job==='food'?45:0)-(u.profession==='farming'?100:0);

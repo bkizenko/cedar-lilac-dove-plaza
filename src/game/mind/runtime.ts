@@ -71,6 +71,8 @@ const armed=(u:{militia?:boolean;type:string})=>!!u.militia||!['worker','leader'
 /* ---------- fields: measured area and need ---------- */
 export const fieldsOf=(g:Game,team:number)=>g.state.buildings.filter(b=>b.team===team&&b.type==='farm'&&b.hp>0);
 export const fieldArea=(g:Game,team:number,list=fieldsOf(g,team))=>list.reduce((n,b)=>n+plotArea(b),0);
+/** Share of the sown ground that bears grain (the rest is eaten without a fire). */
+const grainShare=(l:readonly Building[])=>{let a=0,n=0;for(const b of l){const p=plotArea(b);a+=p;if((b.crop?.kind??b.cropType??'grain')==='grain')n+=p;}return a>0?n/a:1;};
 /** How many more mouths than today's the grand strategy wants fed, times its learned margin against a bad year. 1 before the first strategy review. */
 export function harvestFactor(g:Game,team:number):number{const s=strategyOf(g.state,team);return s?Math.max(1,s.prepare/Math.max(1,g.popNow(team)))*(1+s.margin):1;}
 /** Plots of field a year's eating asks for, at what this society's own fields yield per plot, capped by the hands it has. */
@@ -484,7 +486,7 @@ export function reviewMind(g:Game,team:number):Commitment[]{
  if(!hall)return agenda;
  // the years ahead: what every work would bring this people, and in what order (ahead.ts). The planners read it until the next review.
  {const plan=ts.ring,rs=plan?ringStatus(g,team,plan):null,need=fieldNeed(g,team);
-  lookAhead(g,team,ts,{hall,ring:plan&&rs?{plan,closed:rs.closed,total:rs.total,left:rs.open+rs.sites,gatesLeft:rs.gates-rs.gatesBuilt}:null,danger:a.facts.threat,field:{area:a.facts.fieldArea,perPlot:need.perPlot},temper:mindTemperament(g.state.seed,team)});}
+  lookAhead(g,team,ts,{hall,ring:plan&&rs?{plan,closed:rs.closed,total:rs.total,left:rs.open+rs.sites,gatesLeft:rs.gates-rs.gatesBuilt}:null,danger:a.facts.threat,field:{area:a.facts.fieldArea,perPlot:need.perPlot,grain:grainShare(fieldsOf(g,team))},temper:mindTemperament(g.state.seed,team)});}
  const on=(id:string)=>agenda.some(c=>c.id===id);
  // A wall is raised by a people with bread in store and a reason to fear, and one in real danger does not weigh it against its other works.
  const review=(at:P,town:TownWall,danger:Danger,willing:boolean,facts:MindFacts)=>{
