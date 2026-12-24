@@ -1,0 +1,49 @@
+typecheck	ok
+diagw-h21false.test.mjs	FAILED
+diagw-h21false.test.mjs	not ok 1 - hand 21 false
+diagw-h21false.test.mjs	  ---
+diagw-h21false.test.mjs	  duration_ms: 528492.695474
+diagw-h21false.test.mjs	  type: 'test'
+diagw-h21false.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/diagw-h21false.test.mjs:1:68'
+diagw-h21false.test.mjs	  failureType: 'testCodeFailure'
+diagw-h21false.test.mjs	  error: |-
+diagw-h21false.test.mjs	    Y3.1 pop 17 wood 0:  Palisade laid out: 58 sections, 4 gates · 61 wait for goods auto false
+diagw-h21false.test.mjs	    +200s food 314s pop 18 wood 0 done 5/62 {"waits wood queued":55,"paid queued":2}
+diagw-h21false.test.mjs	    +400s food 356s pop 18 wood 0 done 8/62 {"paid manned":1,"paid queued":5,"waits wood queued":48}
+diagw-h21false.test.mjs	    +600s food 319s pop 17 wood 0 done 14/62 {"waits wood queued":48}
+diagw-h21false.test.mjs	    +800s food 189s pop 17 wood 0 done 22/62 {"waits wood queued":40}
+diagw-h21false.test.mjs	    +1000s food 621s pop 18 wood 0 done 24/62 {"waits wood queued":38}
+diagw-h21false.test.mjs	    +1200s food 776s pop 18 wood 0 done 30/62 {"waits wood queued":32}
+diagw-h21false.test.mjs	    +1400s food 577s pop 19 wood 4 done 38/62 {"waits wood queued":24}
+diagw-h345false.test.mjs	FAILED
+diagw-h345false.test.mjs	not ok 1 - hand 345 false
+diagw-h345false.test.mjs	  ---
+diagw-h345false.test.mjs	  duration_ms: 573244.021946
+diagw-h345false.test.mjs	  type: 'test'
+diagw-h345false.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/diagw-h345false.test.mjs:1:68'
+diagw-h345false.test.mjs	  failureType: 'testCodeFailure'
+diagw-h345false.test.mjs	  error: |-
+diagw-h345false.test.mjs	    Y3.0 pop 17 wood 3:  Palisade laid out: 62 sections, 4 gates · 66 wait for goods auto false
+diagw-h345false.test.mjs	    +200s food 356s pop 16 wood 0 done 0/66 {"waits wood queued":39,"clearing manned":4,"paid queued":17,"clearing nobody":6}
+diagw-h345false.test.mjs	    +400s food 129s pop 21 wood 75 done 30/66 {"clearing manned":5,"clearing nobody":1,"paid manned":3,"paid queued":27}
+diagw-h345false.test.mjs	    +600s food 78s pop 21 wood 108 done 63/66 {"clearing nobody":3}
+diagw-h345false.test.mjs	    +800s food 266s pop 21 wood 76 done 65/66 {"clearing manned":1}
+diagw-h345false.test.mjs	    +1000s food 737s pop 23 wood 48 done 66/66 {}
+diagw-h345false.test.mjs	    +1200s food 779s pop 24 wood 7 done 66/66 {}
+diagw-h345false.test.mjs	    +1400s food 584s pop 25 wood 1 done 66/66 {}
+diagw-h345true.test.mjs	FAILED
+diagw-h345true.test.mjs	not ok 1 - hand 345 true
+diagw-h345true.test.mjs	  ---
+diagw-h345true.test.mjs	  duration_ms: 588970.514455
+diagw-h345true.test.mjs	  type: 'test'
+diagw-h345true.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/diagw-h345true.test.mjs:1:68'
+diagw-h345true.test.mjs	  failureType: 'testCodeFailure'
+diagw-h345true.test.mjs	  error: |-
+diagw-h345true.test.mjs	    Y3.0 pop 17 wood 3:  Palisade laid out: 62 sections, 4 gates · 66 wait for goods auto true
+diagw-h345true.test.mjs	    +200s food 250s pop 15 wood 3 done 0/66 {"paid queued":15,"clearing manned":3,"waits wood queued":40,"paid manned":1,"clearing nobody":7}
+diagw-h345true.test.mjs	    +400s food 289s pop 17 wood 0 done 8/66 {"paid manned":2,"clearing nobody":3,"paid queued":38,"clearing manned":4,"waits wood queued":11}
+diagw-h345true.test.mjs	    +600s food 391s pop 18 wood 2 done 25/66 {"clearing manned":3,"paid queued":37}
+diagw-h345true.test.mjs	    +800s food 210s pop 20 wood 16 done 65/66 {}
+diagw-h345true.test.mjs	    +1000s food 402s pop 21 wood 25 done 65/66 {}
+diagw-h345true.test.mjs	    +1200s food 174s pop 23 wood 17 done 65/66 {}
+diagw-h345true.test.mjs	    +1400s food 150s pop 23 wood 54 done 65/66 {}
