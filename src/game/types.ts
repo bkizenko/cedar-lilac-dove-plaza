@@ -566,6 +566,7 @@ export type Projectile = {
   ty: number;
   tz: number;
   target: Unit | Building | null;
+  /** gone wide: it falls at tx, tz */stray?:true;
   speed: number;
   life: number;
   dmg: number;

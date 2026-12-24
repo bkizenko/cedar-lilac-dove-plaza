@@ -312,6 +312,8 @@ import {blowCue,downCue,swingCue,tickFightCues} from './fightCues';
 import {strikeSide} from './strike';
 import {mobAim,mobPace} from './raiderMob';
 import {inBand,noticeMeters,strikesPast,waitsBehind,RANK_RULES} from './ranks';
+import {strayPoint,strayHits} from './archery';
+import {armsBlow,learnArms,armsSkillOf,shieldTurns,ARMS_RULES} from './armsSkill';
 import {breakingAway,strickenNotKilled,fallWounded,battleAI,tickBattle,noteBlow,noteSwing,cannonSplash,bestTarget,shouldLookAgain,tooFarToChase,openPlace,answerFromPost,withdrawFighters,orderAssault,nearestEnemy,fighter,isRouted,battlePace,BATTLE_RULES} from './battle';
 import {wearFarmTool} from './farmTools';
 import {campFallen} from "./raiderCampAttack";
@@ -427,6 +429,8 @@ const WALKWAY_METERS = 2.2;
 const NAV_PER_PERSON_SECOND = .125, NAV_LIMIT = 48, NAV_PATIENCE = 1.5;
 /** The building a fighter was striking when someone came at them. */
 const struckAt=new WeakMap<Unit,{b:Building;at:number}>();
+/** metres a second: slow enough to follow with the eye */
+const ARROW_SPEED=26;
 export class Game {
   testMode = false;
   revealMap = false;
@@ -5862,11 +5866,13 @@ export class Game {
   dealDamage(attacker: Unit | Building, target: Unit | Building) {
     if(!target||target.hp<=0||target.team===attacker.team)return;
     if(attacker.kind==='unit'&&!(target.kind==='building'?missionMayTargetBuilding(this,attacker,target):missionMayTargetCivilian(this,attacker,target)))return;
-    const skill=attacker.kind==="unit"?combatPractice(attacker):1;
+    // A ball that goes wide is still fired: the eye is trained, nobody is hurt.
+    if(attacker.kind==='unit'&&attacker.range>=8){learnArms(this,attacker,'bow',ARMS_RULES.arrow);if(strayPoint(this,attacker,target))return;}
+    const skill=attacker.kind==="unit"?combatPractice(attacker)*armsBlow(attacker):1;
     const dmg = ("dmg" in attacker ? attacker.dmg * predisposition(attacker).fighting * predisposition(attacker).strength * skill : 8) * this.dmgMul(attacker.team,attacker.x,attacker.z);
     // Without a weapon, the tool in the hand decides the blow, and pays for it.
     const tool=attacker.kind==='unit'&&attacker.type==='worker'?toolBlow(this,attacker):1;if(tool!==1)wearToolArm(this,attacker as Unit,wearFarmTool);
-    if(attacker.kind==="unit")attacker.combatXP=Math.min(150,(attacker.combatXP||0)+.2);
+    if(attacker.kind==="unit"){attacker.combatXP=Math.min(150,(attacker.combatXP||0)+.2);if(attacker.range<8)learnArms(this,attacker,armsSkillOf(attacker),ARMS_RULES.blow);}
     if(attacker.kind==='unit'&&target.kind==='building')heapBrush(this,attacker,target);
     const matchup=combatMatchup(this,attacker,target);noteMatchup(this,matchup,attacker.kind==='unit'?attacker.team:undefined);
     // A cannon ball does not stop at one man.
@@ -5891,6 +5897,7 @@ export class Game {
     if(target.kind==='unit'&&source&&this.state.combatDoctrine?.counters)dmg*=source.range>=8&&['gun','artillery'].includes(unitCombatRole(source))?BATTLE_RULES.shotPace:BATTLE_RULES.fightPace;
     if(target.kind==='unit')dmg=armorCombatDamage(this,target,dmg);
     if(target.kind==='unit'&&target.team!==3){dmg/=combatDefence(target);}
+    if(target.kind==='unit'&&source)dmg*=shieldTurns(this,target,strikeSide(target,source)==='front');
     if(target.kind==='unit'&&attackerTeam===0&&isRivalTeam(target.team)&&source?.contactAttackTargetId!==target.id&&dmg>=target.hp&&acceptPrisonerSurrender(this,target,attackerTeam).accepted)return;
     // A runner who is caught gives up rather than die, whoever caught them.
     if(target.kind==='unit'&&isRouted(target)&&source&&attackerTeam!==3&&target.team!==3&&(dmg>=target.hp||target.hp<target.maxHp*.35)&&Math.hypot(source.x-target.x,source.z-target.z)<4&&acceptPrisonerSurrender(this,target,attackerTeam).accepted)return;
@@ -5954,24 +5961,25 @@ export class Game {
   fireArrow(from: Unit | Building, to: Unit | Building) {
     if(!to||to.hp<=0||to.team===from.team)return;
     if(from.kind==='unit'&&!(to.kind==='building'?missionMayTargetBuilding(this,from,to):missionMayTargetCivilian(this,from,to)))return;
+    const wide=strayPoint(this,from,to),aimX=wide?.x??to.x,aimZ=wide?.z??to.z,aimY=wide?this.height(aimX,aimZ)+.1:to.y+1;
     const releaseY=(from.kind==='building'?towerProjectileBase(this,from):from.y)+(from.kind==='building'?towerProjectileHeight(from):1.4);
-    const flightSeconds=Math.hypot(to.x-from.x,to.z-from.z,to.y+1-releaseY)/22;
+    const flightSeconds=Math.hypot(aimX-from.x,aimZ-from.z,aimY-releaseY)/ARROW_SPEED;
     const arrowMatchup=combatMatchup(this,from,to);noteMatchup(this,arrowMatchup,from.kind==='unit'?from.team:undefined);
     const p: Projectile = {
       x: from.x,
       y: releaseY,
       z: from.z,
-      tx: to.x,
-      ty: to.y + 1,
-      tz: to.z,
-      target: to,
+      tx: aimX,
+      ty: aimY,
+      tz: aimZ,
+      target: wide?null:to,...(wide?{stray:true as const}:{}),
       attackerId:from.id,...(from.kind==='unit'?{conflictIntent:from.conflictIntent}:{}),
-      speed: 22,
+      speed: ARROW_SPEED,
       life: Math.max(1.1,flightSeconds+.15),
-      dmg: ("dmg" in from ? from.dmg * predisposition(from).fighting * predisposition(from).strength * combatPractice(from) : 8) * this.dmgMul(from.team, from.x, from.z) * arrowMatchup.multiplier,
+      dmg: ("dmg" in from ? from.dmg * predisposition(from).fighting * predisposition(from).strength * combatPractice(from) * armsBlow(from) : 8) * this.dmgMul(from.team, from.x, from.z) * arrowMatchup.multiplier,
       team: from.team,
     };
-    if(from.kind==="unit")from.combatXP=Math.min(150,(from.combatXP||0)+.2);
+    if(from.kind==="unit"){from.combatXP=Math.min(150,(from.combatXP||0)+.2);learnArms(this,from,'bow',ARMS_RULES.arrow);}
     this.state.projectiles.push(p);
     if (from.kind==="building"&&(from.team === 0 || to.team === 0)) this.onSfx("bow",from); // a bowman is heard as he looses
     // Room for the volleys of two large companies: dropping older arrows made half a volley vanish.
@@ -6097,7 +6105,7 @@ export class Game {
       }
     }
     if (u.order === "idle") {
-      const t = this.acquireTarget(u, u.type === "archer" || u.type === "ranger" ? 13 : 7);
+      const t = this.acquireTarget(u, Math.max(7,u.range+1));
       if (t) {
         u.target = t;
         u.order = "attack";
@@ -6232,7 +6240,7 @@ export class Game {
     );
     let near: Unit | Building | null = null;
     if (tr.hostile || tr.ally || u.team === 3) {
-      near = this.acquireTarget(u, u.team === 3 ? 22 : 14);
+      near = this.acquireTarget(u, Math.max(u.range+1,u.team === 3 ? 22 : 14));
     } else if (hall) {
       const campR = 16;
       if (Math.hypot(u.x - hall.x, u.z - hall.z) < campR) {
@@ -6281,6 +6289,7 @@ export class Game {
       const gz = t && t.hp > 0 ? t.z : p.tz;
       const d = Math.hypot(p.x - gx, p.y - gy, p.z - gz);
       if (d < 0.7 || p.life <= 0) {
+        const struck=p.stray?strayHits(this,p):undefined;if(struck)this.applyCombatDamage(p.team,struck,p.dmg,p.attackerId,p.conflictIntent);
         if(t && t.hp>0)this.applyCombatDamage(p.team,t,p.dmg*(t.kind==='building'&&WALL_TYPES.has(t.type)?wallBite(this.state.units.find(u=>u.id===p.attackerId)??{type:'archer',range:20} as Unit,t):1),p.attackerId,p.conflictIntent);
         ps.splice(i, 1);
         continue;

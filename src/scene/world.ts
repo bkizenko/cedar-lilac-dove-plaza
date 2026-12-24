@@ -695,7 +695,7 @@ export class WorldView {
     this.arrows = new THREE.InstancedMesh(
       arrowGeo,
       new THREE.MeshStandardMaterial({ color: "#3a2a14", roughness: 0.6 }),
-      40,
+      240,
     );
     this.arrows.count = 0;
     this.arrows.frustumCulled = false;
@@ -2951,7 +2951,7 @@ export class WorldView {
     ps.forEach((p) => {
       if(this.residency&&!this.residency.effect(p.x,p.y,p.z))return;
       if(p.huntingWeapon==='stone'){if(stones<40){_p.set(p.x,p.y,p.z);_q.identity();_s.set(1,1,1);_m.compose(_p,_q,_s);this.huntingStones.setMatrixAt(stones++,_m);}return;}
-      if (arrows >= 40) return;
+      if (arrows >= 240) return;
       _p.set(p.x, p.y, p.z);
       const dx = p.huntingVelocity?.x ?? p.tx - p.x,
         dy = p.huntingVelocity?.y ?? p.ty - p.y,
