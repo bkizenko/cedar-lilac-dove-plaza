@@ -1,3 +1,4 @@
+import {warUnderWay} from './warLead';
 import {peacefulFrontierVisitor} from './frontierRaids';
 import {returnArmedWeapon} from './armingCall';
 import {supplyDrops,supplyApproach,supplyReached,atSupplyDrop} from './campAnchor';
@@ -114,7 +115,9 @@ export function demobilizationAI(g:Game,u:Unit,dt:number){
   const foe=g.raidFoeNear(u);
   if(foe){u.target=foe;u.tx=foe.x;u.tz=foe.z;u.order='attack';u.workReason='Raiding — fighting on until the village is beaten or you call us back';return false;}
  }
- if(u.returnAfterCombat&&!u.emergency&&(u.pillage<0||!g.nextPillage(u)))queueStandDown(g,u);
+ // A host on campaign is sent home by its commander when the war ends, not by losing sight of the next building.
+ const war=u.returnAfterCombat?warUnderWay(g.state,u.team):undefined,serving=!!war&&(war.phase==='marching'||war.phase==='siege')&&war.armyIds.includes(u.id);
+ if(u.returnAfterCombat&&!u.emergency&&!serving&&(u.pillage<0||!g.nextPillage(u)))queueStandDown(g,u);
  if(!u.demobilizing)return false;
  if(protectedStandingService(g,u)){u.demobilizing=undefined;u.recalled=undefined;u.stationOnArrival=undefined;u.order='idle';return false;}
  if(!u.militia){u.demobilizing=undefined;u.stationOnArrival=false;return false;}

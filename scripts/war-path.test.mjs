@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {warField,resolve,follow} from './war-path.mjs';
 import {assessInvasion} from '../src/game/rivalInvasion.ts';
+import {ensureMindState} from '../src/game/mind/state.ts';
 import {mulberry32} from '../src/game/rng.ts';
 import {gameSnapshot,validateGameSave} from '../src/game/persistence.ts';
 const seeded=fn=>{const old=Math.random;Math.random=mulberry32(5);try{return fn();}finally{Math.random=old;}};
@@ -26,6 +27,6 @@ test('the player can call the war off, and without full autonomy nobody goes to 
  delete g.state.fullAutonomy;for(let i=0;i<9;i++)g.step(1/3);assert.equal(c.phase,'withdrawn');
 }));
 test('left to itself, the player\'s own ruler thinks and makes plans only under full autonomy',()=>seeded(()=>{
- const {g}=warField({from:0,to:2});g.state.autoWorkEnabled=true;g.state.fullAutonomy=true;const errors=[];const b=g.reportSimulationError.bind(g);g.reportSimulationError=(...a)=>{errors.push(String(a[1]));return b(...a);};
- for(let i=0;i<600;i++)g.step(1/3);const t=g.state.strategy?.teams['0'];assert.deepEqual(errors,[]);console.log('plan',JSON.stringify(t?.steps.map(s=>s.v+(s.to??''))));
+ const {g}=warField({from:0,to:2});g.state.autoWorkEnabled=true;g.state.fullAutonomy=true;ensureMindState(g.state);g.tribe(2).compactUntil=0;const errors=[];const b=g.reportSimulationError.bind(g);g.reportSimulationError=(...a)=>{errors.push(String(a[1]));return b(...a);};
+ for(let i=0;i<600;i++)g.step(1/3);const t=g.state.strategy?.teams['0'];assert.deepEqual(errors,[]);assert.ok(t?.steps.length,'the ruler has a plan');console.log('plan',JSON.stringify(t?.steps.map(s=>s.v+(s.to??''))));
 }));
