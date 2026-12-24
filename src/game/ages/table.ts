@@ -27,6 +27,15 @@ export const AGE_BUILDINGS={
  hospital:D('Hospital',{wood:80,stone:80},460,3,30,'barracks','Village',1,'civic','Nurses the sick back to work. Wounds heal much faster while it is staffed.'),
  lighthouse:D('Harbour light',{wood:40,stone:110},520,3,30,'watchtower','Village',1,'workshop','A fire on a tower by your dock. Your boats near it take half the harm from storms.'),
  masonYard:D("Mason's yard",{wood:60,stone:40},320,3,24,'workshop','Industry',2,'workshop','Cuts dressed stone, burns lime and saws marble in large lots. Stone walls start here.'),
+ // Medieval
+ guildHall:D('Guild hall',{wood:110,stone:110},600,4,36,'barracks','Industry',1,'civic','Masters set the rules of each craft. While they meet, every workshop works a tenth faster.'),
+ fullingMill:D('Fulling mill',{wood:80,stone:50},360,4,30,'workshop','Industry',2,'workshop','Hammers wool into felt by the load, and fixes wool cloth with alum. Fewer hands, more warm coats.'),
+ monastery:D('Monastery',{wood:90,stone:160},640,4,38,'temple','Village',2,'civic','Feeds the hungriest at its gate and copies books on parchment. Books teach every craft.'),
+ inn:D('Inn',{wood:100,stone:60},440,4,30,'barracks','Village',1,'civic','A bed and a meal for traders. Offers come more often and partners will trade more.'),
+ bellTower:D('Bell tower',{wood:50,stone:110},520,4,30,'watchtower','Defense',1,'workshop','A watchman rings for fire. Neighbours come running, so fires near it burn far slower.'),
+ titheBarn:D('Great barn',{wood:130,stone:60},480,4,32,'warehouse','Food',1,'storage','Room for 1200 food under one roof. Well stacked, everything in it keeps longer.'),
+ blastForge:D('Blast forge',{wood:80,stone:140,iron:6},460,4,34,'forge','Industry',2,'workshop','Great bellows melt a huge load of ore straight to iron. Also turns iron into steel.'),
+ armoury:D('Armoury',{wood:80,stone:90,iron:4},480,4,30,'workshop','Defense',1,'workshop','Forges swords six at a time, in iron or steel. Arms a whole company in one season.'),
 } as const satisfies Record<string,AgeBuildingDef>;
 export type AgeBldType=keyof typeof AGE_BUILDINGS;
 export const AGE_TYPES=Object.keys(AGE_BUILDINGS) as AgeBldType[];
@@ -52,8 +61,14 @@ export const AGE_SERVICES={
  holdLessons:{type:'schoolhouse',seconds:300,gives:'everyone learns their craft 25% faster'},
  nurseSick:{type:'hospital',seconds:300,gives:'the sick get up again and wounds heal faster'},
  burnLight:{type:'lighthouse',seconds:240,gives:'your boats near the light take half the storm damage'},
+ holdGuild:{type:'guildHall',seconds:300,gives:'every workshop works 10% faster'},
+ feedPoor:{type:'monastery',seconds:300,gives:'the hungriest are fed and people are more content'},
+ hostTraders:{type:'inn',seconds:300,gives:'trade offers come a third more often, and partners trade more'},
+ keepWatch:{type:'bellTower',seconds:300,gives:'fires within 70 m burn far slower'},
+ stackBarn:{type:'titheBarn',seconds:600,gives:'food kept here rots 40% slower'},
 } as const satisfies Record<string,AgeService>;
 export type AgeServiceId=keyof typeof AGE_SERVICES;
 export const isAgeService=(r:string):r is AgeServiceId=>Object.hasOwn(AGE_SERVICES,r);
 export const AGE_RULES={nailsPerBuilding:8,nailPace:1.25,cartPace:1.25,granaryRoom:400,granaryLoss:.3,mootCalm:5,
- bathIllness:.67,bathCalm:3,playCalm:4,playRest:.2,playReach:90,pipedFouling:.3,lessonRate:1.25,hospitalCare:1.8,nursed:4,lightReach:320,lightShelter:.5,mintCoins:24,mintSpread:.04} as const;
+ bathIllness:.67,bathCalm:3,playCalm:4,playRest:.2,playReach:90,pipedFouling:.3,lessonRate:1.25,hospitalCare:1.8,nursed:4,lightReach:320,lightShelter:.5,mintCoins:24,mintSpread:.04,
+ guildPace:1.1,almsFed:8,almsCalm:3,innOften:1.33,innVolume:25,bellReach:70,bellHelp:.5,barnRoom:1200,barnLoss:.6} as const;
