@@ -1,0 +1,93 @@
+typecheck	FAILED
+typecheck	src/game/sea/pirates.ts(81,231): error TS18048: 'hut' is possibly 'undefined'.
+typecheck	src/game/sea/pirates.ts(82,106): error TS18048: 'hut' is possibly 'undefined'.
+typecheck	src/game/sea/pirates.ts(82,114): error TS18048: 'hut' is possibly 'undefined'.
+typecheck	src/game/sea/pirates.ts(82,136): error TS18048: 'hut' is possibly 'undefined'.
+sea-ponds.test.mjs	ok	# pass 2
+sea-raiders.test.mjs	ok	# pass 3
+boat-selection.test.mjs	FAILED
+boat-selection.test.mjs	not ok 3 - world hull picking follows the rendered instance order and hides unknown foreign hulls
+boat-selection.test.mjs	  ---
+boat-selection.test.mjs	  duration_ms: 18.308297
+boat-selection.test.mjs	  type: 'test'
+boat-selection.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/boat-selection.test.mjs:36:1'
+boat-selection.test.mjs	  failureType: 'testCodeFailure'
+boat-selection.test.mjs	  error: "Cannot read properties of undefined (reading 'some')"
+boat-selection.test.mjs	  code: 'ERR_TEST_FAILURE'
+boat-selection.test.mjs	  name: 'TypeError'
+boat-selection.test.mjs	  stack: |-
+boat-selection.test.mjs	    sailInSight (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/game/sea/sight.ts:13:31)
+boat-selection.test.mjs	    visibleBoats (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/scene/boatOars.ts:35:31)
+boat-selection.test.mjs	    WorldView.syncRiverboatMeshes (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/scene/world.ts:2541:17)
+boat-selection.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/boat-selection.test.mjs:42:4)
+boat-selection.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+ages-table.test.mjs	FAILED
+sea-war.test.mjs	FAILED
+sea-war.test.mjs	not ok 1 - sea-fight: two enemy ships find each other and one side wins by blows that land on people and hulls
+sea-war.test.mjs	  ---
+sea-war.test.mjs	  duration_ms: 12246.910022
+sea-war.test.mjs	  type: 'test'
+sea-war.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/sea-war.test.mjs:25:1'
+sea-war.test.mjs	  failureType: 'testCodeFailure'
+sea-war.test.mjs	  error: 'hp 365.1727064366629'
+sea-war.test.mjs	  code: 'ERR_ASSERTION'
+sea-war.test.mjs	  name: 'AssertionError'
+sea-war.test.mjs	  expected: true
+sea-war.test.mjs	  actual: false
+sea-war.test.mjs	  operator: '=='
+sea-war.test.mjs	  stack: |-
+sea-war.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/sea-war.test.mjs:27:9)
+sea-war.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+sea-war.test.mjs	--
+sea-war.test.mjs	not ok 4 - sea-pirates: they take a cargo without killing a crew that cannot fight; paid, they leave our ships alone; hired, they go after others
+sea-war.test.mjs	  ---
+sea-war.test.mjs	  duration_ms: 6483.379111
+sea-war.test.mjs	  type: 'test'
+sea-war.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/sea-war.test.mjs:35:1'
+sea-war.test.mjs	  failureType: 'testCodeFailure'
+sea-war.test.mjs	  error: 'rest'
+sea-war.test.mjs	  code: 'ERR_ASSERTION'
+sea-war.test.mjs	  name: 'AssertionError'
+sea-war.test.mjs	  expected: true
+sea-war.test.mjs	  actual: false
+sea-war.test.mjs	  operator: '=='
+sea-war.test.mjs	  stack: |-
+sea-war.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/sea-war.test.mjs:40:9)
+sea-war.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+sea-war.test.mjs	--
+sea-war.test.mjs	not ok 6 - sea-navy: a people mans its ship from the people who are there, arms them from the stores, and sends it to an enemy harbour
+sea-war.test.mjs	  ---
+sea-war.test.mjs	  duration_ms: 6948.733011
+sea-war.test.mjs	  type: 'test'
+sea-war.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/sea-war.test.mjs:48:1'
+sea-war.test.mjs	  failureType: 'testCodeFailure'
+sea-war.test.mjs	  error: 'lies before the harbour'
+sea-war.test.mjs	  code: 'ERR_ASSERTION'
+sea-war.test.mjs	  name: 'AssertionError'
+sea-war.test.mjs	  expected: true
+sea-war.test.mjs	  actual: false
+sea-war.test.mjs	  operator: '=='
+sea-war.test.mjs	  stack: |-
+sea-war.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/sea-war.test.mjs:51:9)
+sea-war.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+age-iron.test.mjs	FAILED
+ages-shared.test.mjs	FAILED
+sea-harbour.test.mjs	ok	# pass 4
+naval-fleet.test.mjs	FAILED
+naval-fleet.test.mjs	not ok 5 - boarding: real crews hit real crews through the damage path; capture moves the hull and one boarder; a prize with no harbour is scuttled
+naval-fleet.test.mjs	  ---
+naval-fleet.test.mjs	  duration_ms: 1020.302518
+naval-fleet.test.mjs	  type: 'test'
+naval-fleet.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/naval-fleet.test.mjs:106:1'
+naval-fleet.test.mjs	  failureType: 'testCodeFailure'
+naval-fleet.test.mjs	  error: 'defenders were actually hurt'
+naval-fleet.test.mjs	  code: 'ERR_ASSERTION'
+naval-fleet.test.mjs	  name: 'AssertionError'
+naval-fleet.test.mjs	  expected: true
+naval-fleet.test.mjs	  actual: false
+naval-fleet.test.mjs	  operator: '=='
+naval-fleet.test.mjs	  stack: |-
+naval-fleet.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/naval-fleet.test.mjs:119:9)
+naval-fleet.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+fishing-sections.test.mjs	ok	# pass 5
+era-classical.test.mjs	ok	# pass 12
