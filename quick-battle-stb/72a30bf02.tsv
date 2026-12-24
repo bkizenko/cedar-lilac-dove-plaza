@@ -1,0 +1,49 @@
+typecheck	ok
+zz-study1.test.mjs	FAILED
+zz-study1.test.mjs	not ok 1 - study
+zz-study1.test.mjs	  ---
+zz-study1.test.mjs	  duration_ms: 1.393259
+zz-study1.test.mjs	  type: 'test'
+zz-study1.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-study1.test.mjs:24:30'
+zz-study1.test.mjs	  failureType: 'testCodeFailure'
+zz-study1.test.mjs	  error: |-
+zz-study1.test.mjs	    
+zz-study1.test.mjs	    T field/F                  won 14 lost 1 open 1 sec 31 up 23/2
+zz-study1.test.mjs	    T field/s:24               won 8 lost 8 open 0 sec 35 up 7/6
+zz-study1.test.mjs	    T field/a:16,s:16          won 15 lost 1 open 0 sec 55 up 13/1
+zz-study1.test.mjs	    T hill/F                   won 1 lost 15 open 0 sec 93 up 4/18
+zz-study1.test.mjs	    T ford/F                   won 13 lost 2 open 1 sec 53 up 20/3
+zz-study1.test.mjs	    T defend/F//none           won 16 lost 0 open 0 sec 18 up 48/1
+zz-study1.test.mjs	    T land/F//none             won 16 lost 0 open 0 sec 27 up 42/0
+zz-study2.test.mjs	FAILED
+zz-study2.test.mjs	not ok 1 - study
+zz-study2.test.mjs	  ---
+zz-study2.test.mjs	  duration_ms: 1.273994
+zz-study2.test.mjs	  type: 'test'
+zz-study2.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-study2.test.mjs:24:30'
+zz-study2.test.mjs	  failureType: 'testCodeFailure'
+zz-study2.test.mjs	  error: |-
+zz-study2.test.mjs	    least=9999
+zz-study2.test.mjs	    T field/F                  won 12 lost 1 open 3 sec 32 up 22/2
+zz-study2.test.mjs	    T field/s:24               won 11 lost 5 open 0 sec 20 up 9/3
+zz-study2.test.mjs	    T field/a:16,s:16          won 15 lost 1 open 0 sec 63 up 13/1
+zz-study2.test.mjs	    T hill/F                   won 2 lost 14 open 0 sec 42 up 5/23
+zz-study2.test.mjs	    T ford/F                   won 11 lost 4 open 1 sec 25 up 18/8
+zz-study2.test.mjs	    T defend/F//none           won 15 lost 0 open 1 sec 63 up 37/3
+zz-study2.test.mjs	    T land/F//none             won 16 lost 0 open 0 sec 24 up 42/1
+zz-study3.test.mjs	FAILED
+zz-study3.test.mjs	not ok 1 - study
+zz-study3.test.mjs	  ---
+zz-study3.test.mjs	  duration_ms: 1.056031
+zz-study3.test.mjs	  type: 'test'
+zz-study3.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-study3.test.mjs:24:30'
+zz-study3.test.mjs	  failureType: 'testCodeFailure'
+zz-study3.test.mjs	  error: |-
+zz-study3.test.mjs	    wingFoot=999,reserveFoot=999
+zz-study3.test.mjs	    T field/F                  won 12 lost 4 open 0 sec 76 up 17/3
+zz-study3.test.mjs	    T field/s:24               won 11 lost 5 open 0 sec 25 up 9/3
+zz-study3.test.mjs	    T field/a:16,s:16          won 15 lost 1 open 0 sec 48 up 14/1
+zz-study3.test.mjs	    T hill/F                   won 2 lost 13 open 1 sec 47 up 7/19
+zz-study3.test.mjs	    T ford/F                   won 9 lost 5 open 2 sec 27 up 17/9
+zz-study3.test.mjs	    T defend/F//none           won 16 lost 0 open 0 sec 78 up 37/6
+zz-study3.test.mjs	    T land/F//none             won 16 lost 0 open 0 sec 25 up 42/0
