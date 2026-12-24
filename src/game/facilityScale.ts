@@ -11,7 +11,9 @@ import {reserveSeconds} from './settlement';
 /** A workplace whose places are always taken is worth making bigger. How full each has been lately, 0..1, over about two minutes. */
 const full=new WeakMap<Building,{at:number;load:number}>();
 export const GROW_WHEN=Object.freeze({load:.8,sampleSeconds:5,memory:120,keepWood:60,keepStone:20,food:600,/** metres to the hall past which a floor beats a wing */longWalk:70,wallPieces:12});
+const looked=new WeakMap<Game['state'],number>();
 export function watchWorkplaces(g:Game){
+ const last=looked.get(g.state);if(last!==undefined&&g.state.time-last<GROW_WHEN.sampleSeconds&&g.state.time>=last)return;looked.set(g.state,g.state.time);
  const busy=new Map<number,number>();for(const p of g.state.production?.projects??[])if(p.phase!=='complete'&&p.phase!=='lost')busy.set(p.workplace,(busy.get(p.workplace)??0)+1);
  for(const b of g.state.buildings){if(b.hp<=0||!g.finished(b))continue;const slots=productionSlots(b);if(slots<=0)continue;
   const w=full.get(b)??{at:g.state.time,load:0},dt=g.state.time-w.at;if(dt<GROW_WHEN.sampleSeconds&&dt>=0&&full.has(b))continue;

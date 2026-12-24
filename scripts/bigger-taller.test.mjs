@@ -57,7 +57,7 @@ test('a second and third floor cost clearly less than the same room anew; from t
  const u=growOption(g,home,'taller');assert.match(u.gain,/no new foundation or roof/);assert.ok(u.run());saved(g);
 });
 test('the price shown is the price paid, posts for a wide roof included; people standing on the ground step aside',{timeout:200000},()=>{
- const {g,t,put,people}=town(),b=put('warehouse',0,70);g.state.forces.aisled=1;t.wood=500;const o=growOption(g,b,'deeper'),was=[b.d,t.wood];assert.ok(o.cost.wood>60,`${o.cost.wood}`);
+ const {g,t,put,people}=town(0,0),b=put('warehouse',0,70);g.state.forces.aisled=1;t.wood=500;const o=growOption(g,b,'deeper'),was=[b.d,t.wood];assert.ok(o.cost.wood>60,`${o.cost.wood}`);
  for(const u of people.slice(0,3))Object.assign(u,{x:0,z:70+b.d/2+1.5,order:'hold'});assert.ok(orderGrowth(g,b.id,'deeper').accepted);run(g,400,()=>b.d>was[0]);assert.ok(b.d>was[0]);assert.equal(was[1]-t.wood,o.cost.wood);
 });
 const rich=t=>Object.assign(t,{wood:900,stone:600,items:{...t.items,dressedStone:99,lime:99}});
