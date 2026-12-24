@@ -1,0 +1,75 @@
+TAP version 13
+# (node:71154) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: FAM5 (a): birth coverage is graded by stored food against eating until the harvest
+ok 1 - FAM5 (a): birth coverage is graded by stored food against eating until the harvest
+  ---
+  duration_ms: 4360.857875
+  type: 'test'
+  ...
+# Subtest: FAM5 (a): shared-routes only; other worlds are untouched
+ok 2 - FAM5 (a): shared-routes only; other worlds are untouched
+  ---
+  duration_ms: 3489.986417
+  type: 'test'
+  ...
+# Subtest: FAM5 (a): a thin larder fails the birth round, a stocked one passes it (Math.random pinned at .8)
+ok 3 - FAM5 (a): a thin larder fails the birth round, a stocked one passes it (Math.random pinned at .8)
+  ---
+  duration_ms: 1049.043042
+  type: 'test'
+  ...
+# Subtest: FAM5 (b): backfill triggers under N days of eating and lifts food tasks on the board
+ok 4 - FAM5 (b): backfill triggers under N days of eating and lifts food tasks on the board
+  ---
+  duration_ms: 1064.071333
+  type: 'test'
+  ...
+# Subtest: FAM5 (b): other worlds untouched
+ok 5 - FAM5 (b): other worlds untouched
+  ---
+  duration_ms: 932.005791
+  type: 'test'
+  ...
+# Subtest: FAM5 (c): empty larder + falling pop puts every adult on food and pulls non-food work
+not ok 6 - FAM5 (c): empty larder + falling pop puts every adult on food and pulls non-food work
+  ---
+  duration_ms: 808.991291
+  type: 'test'
+  location: '<repo>/scripts/fam5-safeguards.test.mjs:55:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    false !== true
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/fam5-safeguards.test.mjs:57:9)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: FAM5 (c): off, only the ordinary food-guard share is held; and no collapse without a falling population
+ok 7 - FAM5 (c): off, only the ordinary food-guard share is held; and no collapse without a falling population
+  ---
+  duration_ms: 1555.728291
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 6
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 15795.883709
+exit 1

@@ -42,7 +42,7 @@ test('FAM5 (b): backfill triggers under N days of eating and lifts food tasks on
  assert.ok(on>off,`food task priority ${on} > ${off}`);
 });
 test('FAM5 (b): other worlds untouched',()=>{const g=world(false);g.tribe(0).food=0;assert.equal(backfillUrgency(g,0),null);});
-function collapseWorld(){
+function collapseWorld(hunger=0){
  const g=world(true,14);g.state.time=3000;g.tribe(0).food=500;foodGuardPullHands(g);collapseGuardActive(g);
  const mine=g.state.units.filter(u=>u.team===0&&u.hp>0&&u.type==='worker');
  // some are building, some cutting, some far from food
@@ -50,16 +50,29 @@ function collapseWorld(){
  for(const u of mine.slice(4,6)){u.order='explore';u.searchJob='stone';}
  g.state.time+=10;mine[mine.length-1].hp=0;mine[mine.length-2].hp=0; // two people die
  g.state.time+=10;g.tribe(0).food=0;g.tribe(0).foodLots={};
+ // A population loss alone does not establish hunger.
+ mine[0].hunger=hunger;
  return{g,mine};
 }
-test('FAM5 (c): empty larder + falling pop puts every adult on food and pulls non-food work',()=>{
- const{g,mine}=collapseWorld();
+test('FAM5 (c): losses and an empty larder below the hunger threshold keep the ordinary guard',()=>{
+ const {g}=collapseWorld(44);
+ assert.equal(collapseGuardActive(g),false);
+});
+test('FAM5 (c): hunger and falling population with an empty larder move all available adults to food',()=>{
+ const{g,mine}=collapseWorld(45);
  assert.equal(collapseGuardActive(g),true);
  const alive=mine.filter(u=>u.hp>0);for(const u of alive)assert.equal(foodGuardHolds(g,u),true);
  g.state.time+=5;foodGuardPullHands(g);
  for(const u of alive.slice(0,6))assert.ok(!(u.order==='gather'&&u.job==='wood')&&!(u.order==='explore'&&u.searchJob==='stone'),'non-food work was stopped');
 });
-test('FAM5 (c): off, only the ordinary food-guard share is held; and no collapse without a falling population',()=>{
- withSwitch('collapse',false,()=>{const{g,mine}=collapseWorld();assert.equal(collapseGuardActive(g),false);g.state.time+=5;foodGuardPullHands(g);const alive=mine.filter(u=>u.hp>0);assert.ok(alive.filter(u=>foodGuardHolds(g,u)).length<alive.length,'only the ordinary share is held to food (75%), not everyone');});
+test('FAM5 (c): switching off collapse leaves the separate hunger emergency active',()=>{
+ withSwitch('collapse',false,()=>{
+  const {g,mine}=collapseWorld(45);
+  assert.equal(collapseGuardActive(g),false);
+  for(const u of mine.filter(u=>u.hp>0))assert.equal(foodGuardHolds(g,u),true);
+ });
+});
+test('FAM5 (c): without hunger only the ordinary share is held and an empty larder alone does not trigger collapse',()=>{
+ withSwitch('collapse',false,()=>{const{g,mine}=collapseWorld();assert.equal(collapseGuardActive(g),false);g.state.time+=5;foodGuardPullHands(g);const alive=mine.filter(u=>u.hp>0);assert.ok(alive.filter(u=>foodGuardHolds(g,u)).length<alive.length,'the ordinary guard leaves workers for other tasks');});
  const g=world(true,14);g.state.time=3000;g.tribe(0).food=0;g.state.time+=5;assert.equal(collapseGuardActive(g),false,'empty but not shrinking: the ordinary guard handles it');
 });

@@ -33,7 +33,23 @@ test('known shore fish provide a food task before a dock, with finite stock',()=
  const g=fixture(),u=g.spawnUnit('worker',0,38,0),fish={...patch(g),kind:'fish',cropCandidate:undefined};g.state.fish=[fish];g.tribe(0).food=0;g.state.laborPolicy='food';g.workBoard.assign(g,u);assert.equal(u.node,fish);assert.equal(u.job,'food');
 });
 test('eight transported crop food starts a saved physical trial and keeps old trial durations valid',()=>{
- const g=fixture(),u=g.spawnUnit('worker',0,38,0),n=patch(g);collectSamples(u,n,8);assert.equal(g.tribe(0).cropSamples.grain,undefined);Object.assign(u,{carry:8,carryType:'food'});deliverSamples(g,u);assert.equal(g.tribe(0).cropSamples.grain,4);u.carry=0;u.carryType=null;assert.ok(beginCropTrial(g,'grain'));assert.ok(g.tribe(0).cropTrial.duration<=150);assert.doesNotThrow(()=>decodeGame(encodeGame(g)));g.tribe(0).cropTrial.duration=360;assert.doesNotThrow(()=>decodeGame(encodeGame(g)));
+ const g=fixture(),u=g.spawnUnit('worker',0,38,0),n=patch(g),t=g.tribe(0);
+ // A fresh band already carries seed. Start this delivery with empty stores.
+ t.cropSamples={};t.seeds=0;
+ collectSamples(u,n,8);
+ assert.equal(u.seedSamples.grain,4);
+ assert.equal(t.cropSamples.grain,undefined);
+ assert.equal(t.seeds,0);
+ assert.equal(beginCropTrial(g,'grain'),false);
+ Object.assign(u,{carry:8,carryType:'food'});
+ assert.equal(deliverSamples(g,u),true);
+ assert.equal(u.seedSamples,undefined);
+ assert.equal(t.seeds,4);
+ assert.equal(t.cropSamples.grain,4);
+ u.carry=0;u.carryType=null;
+ assert.ok(beginCropTrial(g,'grain'));
+ assert.equal(t.cropSamples.grain,0);
+ assert.ok(g.tribe(0).cropTrial.duration<=150);assert.doesNotThrow(()=>decodeGame(encodeGame(g)));g.tribe(0).cropTrial.duration=360;assert.doesNotThrow(()=>decodeGame(encodeGame(g)));
 });
 test('seed search uses known plants and reserves no more than two people per plant',()=>{
  const g=fixture(),n=patch(g);g.state.forage=[n];for(let i=0;i<4;i++)g.spawnUnit('worker',i,38,0);assert.equal(seekCropSamples(g),2);assert.equal(g.state.units.filter(u=>u.node===n).length,2);

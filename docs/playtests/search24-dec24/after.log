@@ -1,0 +1,38 @@
+seed 42 starting count 1000
+at 48.53333333333332 wall ms 10712 {"pop":1000,"food":0,"wood":354,"deliveredWood":413,"deliveredFood":379.63,"readyReceived":132.63,"produced":4,"consumed":356.62,"losses":[]}
+profile {"calls":31789,"fromExplore":22490,"repeats":7050,"dueExplorer":9992,"found":751,"retarget":0,"continue":9241,"due":14357,"hazardPass":14201,"hazardReads":14496336,"noWork":13202,"parties":13202,"combined":13046,"party_food":13202,"admitted":9792,"soon":5257,"separate":156,"onlyParty":156,"unitReads":159120}
+at 96.53333333333315 wall ms 31037 {"pop":997,"food":0,"wood":2305,"deliveredWood":6255,"deliveredFood":1069.95,"readyReceived":197.95,"produced":32,"consumed":1540.89,"losses":[{"cause":"wildlife","count":1,"at":86.93333333333318},{"cause":"hunger","count":1,"at":90.6666666666665},{"cause":"hunger","count":1,"at":93.86666666666649}]}
+profile {"calls":26840,"fromExplore":23030,"repeats":8849,"dueExplorer":10156,"found":411,"retarget":0,"continue":9745,"due":12450,"hazardPass":12333,"hazardReads":12572539,"noWork":11676,"parties":11438,"combined":11321,"party_food":11438,"admitted":8292,"separate":117,"onlyParty":117,"unitReads":119340,"soon":6668}
+at 144.533333333333 wall ms 61167 {"pop":993,"food":0,"wood":5097,"deliveredWood":9583,"deliveredFood":1438.57,"readyReceived":255.57,"produced":52,"consumed":2140.49,"losses":[{"cause":"wildlife","count":1,"at":86.93333333333318},{"cause":"hunger","count":1,"at":90.6666666666665},{"cause":"hunger","count":1,"at":93.86666666666649},{"cause":"hunger","count":1,"at":130.13333333333304},{"cause":"hunger","count":1,"at":133.86666666666636},{"cause":"hunger","count":1,"at":139.733333333333},{"cause":"wildlife","count":1,"at":139.733333333333}]}
+profile {"calls":52216,"fromExplore":30000,"repeats":12692,"dueExplorer":13472,"found":173,"retarget":0,"continue":13299,"due":23639,"hazardPass":23639,"hazardReads":24028162,"noWork":23129,"parties":22699,"combined":22699,"party_food":22699,"admitted":9173,"soon":9784}
+at 192.53333333333282 wall ms 102798 {"pop":986,"food":0,"wood":4896,"deliveredWood":9652,"deliveredFood":1960.85,"readyReceived":365.85,"produced":68,"consumed":2932.74,"losses":[{"cause":"wildlife","count":1,"at":86.93333333333318},{"cause":"hunger","count":1,"at":90.6666666666665},{"cause":"hunger","count":1,"at":93.86666666666649},{"cause":"hunger","count":1,"at":130.13333333333304},{"cause":"hunger","count":1,"at":133.86666666666636},{"cause":"hunger","count":1,"at":139.733333333333},{"cause":"wildlife","count":1,"at":139.733333333333},{"cause":"hunger","count":1,"at":164.79999999999959},{"cause":"hunger","count":1,"at":168.5333333333329},{"cause":"hunger","count":1,"at":169.59999999999957},{"cause":"wildlife","count":1,"at":170.66666666666623},{"cause":"wildlife","count":1,"at":171.7333333333329},{"cause":"hunger","count":1,"at":180.2666666666662},{"cause":"hunger","count":1,"at":182.93333333333285}]}
+profile {"calls":51665,"fromExplore":29735,"repeats":12505,"dueExplorer":13271,"found":200,"retarget":0,"continue":13071,"due":23427,"hazardPass":23427,"hazardReads":23704218,"noWork":22813,"parties":21824,"combined":21824,"party_food":21824,"admitted":10339,"soon":9468}
+assignments 692a7b80b05acb75c3eed0d61931430a83c967326c46017490b334563b926da0
+reload 986 192.53333333333282 1948173052
+losses [{"cause":"wildlife","count":1,"at":86.93333333333318},{"cause":"hunger","count":1,"at":90.6666666666665},{"cause":"hunger","count":1,"at":93.86666666666649},{"cause":"hunger","count":1,"at":130.13333333333304},{"cause":"hunger","count":1,"at":133.86666666666636},{"cause":"hunger","count":1,"at":139.733333333333},{"cause":"wildlife","count":1,"at":139.733333333333},{"cause":"hunger","count":1,"at":164.79999999999959},{"cause":"hunger","count":1,"at":168.5333333333329},{"cause":"hunger","count":1,"at":169.59999999999957},{"cause":"wildlife","count":1,"at":170.66666666666623},{"cause":"wildlife","count":1,"at":171.7333333333329},{"cause":"hunger","count":1,"at":180.2666666666662},{"cause":"hunger","count":1,"at":182.93333333333285}]
+bytes 2239545 bcdf77604f2d084485c98568118c4f2667f2212d0f69b5bebf6bc04e15c30cbf
+(node:70799) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+seed 7 starting count 1000
+at 48.53333333333332 wall ms 24981 {"pop":1000,"food":0,"wood":864,"deliveredWood":1440,"deliveredFood":359.4,"readyReceived":28.4,"produced":0,"consumed":476.39,"losses":[]}
+profile {"calls":20880,"fromExplore":14331,"repeats":4526,"dueExplorer":6314,"found":612,"retarget":0,"continue":5702,"due":9655,"hazardPass":9139,"hazardReads":9294363,"noWork":8224,"parties":8224,"combined":7708,"party_food":8224,"admitted":7408,"fallback":1379,"soon":3455,"separate":516,"onlyParty":516,"unitReads":524772}
+at 96.53333333333315 wall ms 50913 {"pop":996,"food":0,"wood":6350,"deliveredWood":8370,"deliveredFood":1021.9,"readyReceived":87.9,"produced":28,"consumed":1657.85,"losses":[{"cause":"wildlife","count":1,"at":79.46666666666654},{"cause":"wildlife","count":1,"at":83.19999999999986},{"cause":"wildlife","count":1,"at":94.39999999999982},{"cause":"hunger","count":1,"at":96.53333333333315}]}
+profile {"calls":31355,"fromExplore":23297,"repeats":8317,"dueExplorer":10170,"found":642,"retarget":0,"continue":9528,"due":14839,"hazardPass":14837,"hazardReads":15081359,"noWork":13286,"parties":13286,"combined":13284,"party_food":13286,"admitted":10130,"fallback":36,"soon":6263,"separate":2,"onlyParty":2,"unitReads":2034}
+assignments a4909af7a87f912e673d028a97566e38f7abcac953b085e7ea7304cdf1a81b63
+reload 996 96.53333333333315 553669107
+losses [{"cause":"wildlife","count":1,"at":79.46666666666654},{"cause":"wildlife","count":1,"at":83.19999999999986},{"cause":"wildlife","count":1,"at":94.39999999999982},{"cause":"hunger","count":1,"at":96.53333333333315}]
+bytes 2204186 7bb1bfd5868cfc4bf6e925129e1fb5e7b39f2026e6e352fb2384db6c59e9d1f1
+(node:71047) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+seed -1173128550 starting count 1000
+at 48.53333333333332 wall ms 14588 {"pop":1000,"food":0,"wood":1169,"deliveredWood":1868,"deliveredFood":477.53,"readyReceived":34.53,"produced":0,"consumed":513.51,"losses":[]}
+profile {"calls":12019,"fromExplore":10165,"repeats":2706,"dueExplorer":4409,"found":533,"retarget":0,"continue":3876,"due":5431,"hazardPass":5100,"hazardReads":5202359,"noWork":4527,"parties":4527,"combined":4196,"party_food":4527,"admitted":4113,"soon":1983,"separate":331,"onlyParty":331,"unitReads":337620}
+at 96.53333333333315 wall ms 35228 {"pop":999,"food":0,"wood":6224,"deliveredWood":9399,"deliveredFood":1210.75,"readyReceived":123.75,"produced":8,"consumed":1627.66,"losses":[{"cause":"wildlife","count":1,"at":86.39999999999985}]}
+profile {"calls":28649,"fromExplore":20028,"repeats":7942,"dueExplorer":9078,"found":144,"retarget":0,"continue":8934,"due":13670,"hazardPass":13585,"hazardReads":13829650,"noWork":13055,"parties":7545,"separate":80,"onlyParty":80,"unitReads":81600,"party_food":7545,"admitted":4581,"soon":5191,"combined":7465}
+assignments 440b7a2ebf2b5bf52da1fc600ed02ad47aca63b624e3f5d615788103822d022e
+reload 999 96.53333333333315 500200706
+losses [{"cause":"wildlife","count":1,"at":86.39999999999985}]
+bytes 2262802 5d46334ff2838f0decccbf20d42a2479713c8c1573d26b996c34c5d7304c00b0
+(node:71250) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+exit 0

@@ -1,5 +1,7 @@
 # Continue Hearthwild here
 
+**Dec 24 · Exploration pass in source.** [Measurements](playtests/search24-dec24/README.md) show 46.71% fewer population entries visited in danger and search counts. Search retries and saves match on all three maps. Chrome still ran at 6.27 FPS and 3.34× actual speed with 16× selected. Next trace repeated waterInCell calls during fishing and navigation. 8126 stays on e0ade2a. Disk had about 800 MiB free. Preserve releases and saves.
+
 **Dec 24 · Declare war live on 8126.** [Checks](playtests/declare24-dec24/README.md) for e0ade2a, 2026-12-24T11-55-08-167Z. Existing sessions can click Update ready. The map's Neighbours list now handles two actions without overlap. Keep 2026-12-24T11-22-11-541Z for rollback. Finish the exploration work separately.
 
 **Dec 24 · Wildlife searches in source.** [Replay, Chrome and CPU profile](playtests/prey24-dec24/README.md). 62 checks passed. Wildlife reads fell from 23.56M to 11.09M. 6.30 FPS and 3.36× actual at 16×. 8126 stays on 13667f5. Next count repeated searches from exploreAI and check how soon idle people retry without new information.

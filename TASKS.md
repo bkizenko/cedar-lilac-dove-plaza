@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+[Dec 24 · V04 exploration retries](docs/playtests/search24-dec24/README.md) in source. Combining danger and search party counts reduced population entries visited in those loops by 46.71% while preserving all 255,413 decisions and exact saves across three maps. No FPS gain. Next measure repeated water queries during fishing and pathfinding.
+
 [Dec 24 · Declare war](docs/playtests/declare24-dec24/README.md) is live on 8126 at e0ade2a. Scroll the map's Neighbours list, choose Declare war and confirm within four seconds. Checked both rows at 1280×720, strict saves, update and rollback. Next, finish the separate exploration measurements.
 
 [Dec 24 · V04 moving prey](docs/playtests/prey24-dec24/README.md) in source. Wildlife reads fell 52.96% with unchanged assignments and saves on three maps. No meaningful FPS gain. Next trace repeated work searches in exploreAI at 96–192 seconds on map 42.
