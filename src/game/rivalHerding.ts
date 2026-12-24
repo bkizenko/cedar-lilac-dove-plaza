@@ -32,7 +32,7 @@ export type RivalHerd=RivalHerdRecord;
 export const RIVAL_HERD_RULES={
  species:['goat','sheep'] as const,
  /** most of a people's grown hands that follow the herds; hungry time without grass before an animal is lost; share of dams that raise a young one each round; share of the herd eaten in a year */
- herdingHands:.3,hungrySeconds:60,raise:.35,offtake:.18,
+ herdingHands:.3,hungrySeconds:60,raise:.2,offtake:.18,
  /** herd room: base plus economy share, never past the player's own pen size */
  roomBase:3,roomEconomy:6,
  /** herding starts when the larder holds less than this many seconds of food */
