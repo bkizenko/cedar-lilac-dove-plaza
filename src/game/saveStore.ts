@@ -77,6 +77,9 @@ export class TieredSaveStorage implements SaveStorage {
     if (raw === null || !raw.startsWith(POINTER_PREFIX)) return raw;
     const value = this.mirror.get(key);
     if (value !== undefined && String(value.length) === raw.slice(POINTER_PREFIX.length)) return value;
+    // The page was closed between the two writes: IndexedDB already holds the whole newer village (a put is all or nothing), only the
+    // small pointer is old. Refusing it cost the owner his latest save on 24 December. Loaders still check what is inside.
+    if (value !== undefined && value.startsWith('{') && value.trimEnd().endsWith('}')) return value;
     this.fail('idb-missing-value', key, 'pointer present but the IndexedDB value is not loaded or does not match its length');
     return raw; // unparseable on purpose: hasSave() stays true, loaders refuse, the copy is kept
   }

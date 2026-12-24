@@ -967,7 +967,7 @@ function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[
     if (b.soilLoss !== undefined && (!s.terrainModel || b.type !== "farm" || !num(b.soilLoss) || b.soilLoss < 0 || b.soilLoss > 0.6)) fail("b.soilLoss !== undefined && (!s.terrainModel || b.type !== farm || !num(b.soil…");
     if (b.site?.terrace !== undefined && (!s.terrainModel || b.type !== "farm")) fail("b.site?.terrace !== undefined && (!s.terrainModel || b.type !== farm)");
     if (b.site?.tags !== undefined && !s.terrainModel) fail("b.site?.tags !== undefined && !s.terrainModel");
-    if(b.raidLoot!==undefined){if(!obj(b.raidLoot))fail("!obj(b.raidLoot)");for(const [kind,amount] of Object.entries(b.raidLoot))if(!["food","wood","stone","copper","iron"].includes(kind)||!num(amount)||amount<0||amount>200)fail("![food,wood,stone,copper,iron].includes(kind)||!num(amount)||amount<0|…");}
+    if(b.raidLoot!==undefined){if(!obj(b.raidLoot))fail("!obj(b.raidLoot)");for(const [kind,amount] of Object.entries(b.raidLoot))if(!["food","wood","stone","copper","iron"].includes(kind)||!num(amount)||amount<0)fail("![food,wood,stone,copper,iron].includes(kind)||!num(amount)||amount<0|…");}
     if(b.lootTeam!==undefined&&(!Number.isInteger(b.lootTeam)||!s.tribes[b.lootTeam]))fail("b.lootTeam!==undefined&&(!Number.isInteger(b.lootTeam)||!s.tribes[b.lootTeam])");
     if(b.lootClaimed!==undefined&&typeof b.lootClaimed!=="boolean")fail("b.lootClaimed!==undefined&&typeof b.lootClaimed!==boolean");
     if(b.campSeen!==undefined&&!(b.campSeen&&Number.isInteger(b.campSeen.count)&&b.campSeen.count>=0&&num(b.campSeen.at)))delete b.campSeen;
@@ -1235,8 +1235,15 @@ function readPayload(raw:unknown){
   try{return validateGamePayload(raw);}catch(e){
     const r=raw as {version?:unknown;state?:any};
     if(!obj(r)||r.version!==SAVE_VERSION||!obj(r.state)||!Array.isArray(r.state.units)||!Array.isArray(r.state.buildings))throw e;
-    const m=mendState(r.state,Game.prototype.blank(0),(state,trail)=>{validateGamePayload({...r,state},false,trail);});
-    if(!m)throw e;
+    // First the quick way: when a named part of the check refuses, only the records that part refuses are left out, together.
+    const named:Mend[]=[],blank=Game.prototype.blank(0) as any;let state=structuredClone(r.state),again:unknown=e;
+    for(let i=0;i<12&&again;i++){const reason=again instanceof SaveRejection?again.reason:'',fn=STATE_VALIDATORS.get(reason);
+      let entry:SaveRepairEntry|null=null;if(fn)try{entry=repairSnapshotState(state,reason,fn,blank);}catch{entry=null;}
+      if(!entry)break;for(const t of entry.targets)for(let n=0;n<t.dropped;n++)named.push({what:t.field.replace(/([A-Z])/g,' $1').toLowerCase(),reason});
+      try{validateGamePayload({...r,state});again=null;}catch(next){again=next;}
+    }
+    const m=again?mendState(state,blank,(state,trail)=>{validateGamePayload({...r,state},false,trail);}):{state,mends:[] as Mend[]};
+    if(!m)throw e;m.mends=[...named,...m.mends];
     lastMends.list=m.mends;for(const x of m.mends)console.warn('[hearthwild save] left out',x.what,'because',x.reason);
     return validateGamePayload({...r,state:m.state});
   }
