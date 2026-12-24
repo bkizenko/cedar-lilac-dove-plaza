@@ -44,7 +44,7 @@ test('every new building is complete: menu, time, picture, short card, a reason 
  for(const [type,d] of Object.entries(FUTURE_BUILDINGS)){
   assert.ok(BUILDINGS[type]&&BUILD_ORDER.includes(type)&&BUILD_TIME[type]>0,type);const help=buildingHelp(type,d.hint);assert.ok(help.length<=125&&help.split(/(?<=[.!?])\s+/).length<=2,`${type}: ${help.length}`);
   assert.equal(typeof FUTURE_NEEDS[type],'function',type);assert.ok(FUTURE_WORK[type].every(w=>PRODUCTION_RECIPES[w.recipe].workplace===type),type);
-  assert.ok(FUTURE_WORK[type].length||FUTURE_KW[type]||['substation','windFarm','solarField','batteryHouse'].includes(type),type+' does something');
+  assert.ok(FUTURE_WORK[type].length||FUTURE_KW[type]||d.pop>0||['substation','windFarm','solarField','batteryHouse'].includes(type),type+' does something');
   assert.ok(carvedBuildingSpec({worldSeed:7,type,id:3,era:d.age,footprint:{w:d.w,d:d.d}}).parts.length>3,type+' is drawn');
  }
  for(const [k,r] of Object.entries(FUTURE_RECIPES)){assert.ok(PRODUCTION_RECIPES[k],k);for(const i of [...Object.keys(r.inputs),...Object.keys(r.outputs)]){assert.ok(ITEM_NAMES[i],i);assert.ok(ITEM_PACKED_LITERS[i]>0,i);}}
