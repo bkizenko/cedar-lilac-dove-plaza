@@ -1,0 +1,17 @@
+scripts/clothed-by-default.test.mjs
+scripts/crowded-world.test.mjs
+scripts/original-score.test.mjs
+scripts/music.test.mjs
+scripts/lab-civs.test.mjs
+scripts/civs-cap.test.mjs
+scripts/civs-landing.test.mjs
+scripts/civs-save.test.mjs
+scripts/cloth2-auto-clothing.test.mjs
+scripts/standing-wardrobe.test.mjs
+scripts/clothing-need.test.mjs
+scripts/cold1-winter.test.mjs
+scripts/cold2-winter.test.mjs
+scripts/society-relations.test.mjs
+scripts/autonomy-orders.test.mjs
+scripts/full-autonomy.test.mjs
+scripts/wild-craft.test.mjs
