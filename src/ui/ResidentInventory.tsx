@@ -19,6 +19,7 @@ import { ItemIcon } from './ItemIcon';
 import { itemEraForAge, FARM_TOOL_ERA, type EquipmentState } from '../scene/itemRegistry';
 import { skinOfTeam } from '../game/skinState';
 import { farmToolCondition } from '../game/farmTools';
+import { familyLine } from '../game/wealth/view';
 
 const amount = (value: number) => Number(value.toFixed(2));
 
@@ -88,6 +89,7 @@ export function ResidentInventory({ residents, game }: { residents: Unit[]; game
       return <li key={resident.id}>
         <strong>{personName(resident)}</strong>
         {icons.length > 0 && <div className="flex flex-wrap items-center gap-1">{icons.map((i,n) => <ItemIcon key={n} eq={i.eq} label={i.label}/>)}</div>}
+        {game&&(line=>line&&<div>{line}</div>)(familyLine(game,resident))}
         <div>{carried.length ? carried.join(' · ') : 'Empty hands'}</div>
         {equipped.length > 0 && <div>Equipped · {equipped.join(' · ')}</div>}
         {resident.packAnimal&&<div title={`Feed consumed ${amount(resident.packAnimal.foodConsumed??0)} · Water drunk ${amount(resident.packAnimal.waterConsumedLiters??0)} L. Feed and water are available at a reached village cache.`}>{resident.packAnimal.species==='cattle'?'Cattle':resident.packAnimal.species==='ox'?'Ox':resident.packAnimal.species==='donkey'?'Donkey':resident.packAnimal.species==='horse'?'Horse':'Goat'} · Health {Math.round(resident.packAnimal.hp/resident.packAnimal.maxHp*100)}% · Hunger {Math.round(resident.packAnimal.hunger??0)}%{game?.state.survivalVersion===1?` · Thirst ${Math.round(resident.packAnimal.thirstSeconds??0)}s`:''}</div>}

@@ -3,6 +3,7 @@
  * and apply it through the parties that already exist (permits, reserves, military target). Nothing is spawned, handed out or teleported; the only
  * writes to the world are placing a watchtower the society can pay for, a recovery pause, and relation/unrest nudges through the existing ledgers.
  * Old saves (no option, no field) skip every entry point and behave exactly as before. */
+import {wealthTeam} from './wealth/state';
 import type {Game} from './sim';
 import {ensureRulers,livingPeople,expansionOf,expansionInputs,expansionParty,RULERS_YEAR_SECONDS,unrestOf,wearinessOf} from './rulersRuntime';
 import {societyRelation,nudgeSocietyRelation,agreeSocietyTruce} from './societyRelations';
@@ -90,6 +91,7 @@ export function observeSociety(g:Game,team:number){
   const at=d.intel.findIndex(r=>r.observer===team&&r.subject===j),prior=at>=0?d.intel[at]:undefined;
   const rec=recordFromSightings(team,j,sightings,rel.lastContactSeconds,prior);
   if(!rec)continue;
+  {const met=rec.contactAt>(prior?.contactAt??-1),seen=met?wealthTeam(g.state,j)?.show:prior?.finery;if(seen)rec.finery=seen;} // people meet people: what they wear is remembered until the next meeting
   if(at>=0)d.intel[at]=rec;else if(d.intel.length<DECISION_LIMITS.intel)d.intel.push(rec);
  }
 }

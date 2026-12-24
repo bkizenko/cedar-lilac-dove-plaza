@@ -156,6 +156,7 @@ export function peopleOutfit(input:PeopleInput):RigOutfit{
  if(!g)cut={torso:'bare',hem:.3,sleeve:'none',lower:'kilt',mantle:'none',belt:'cord'};
  const pal=paletteFor(look,ind,bodyClass,fibre,look.dyes.cloth[0]||dress.body,dress.trim||look.dyes.trim,role);
  if(!g){pal.cloth=mix(input.teamColor,pal.skin,.3);pal.cloth2=pal.cloth;}
+ if(gear.fine){pal.cloth=gear.fine;pal.trim=mix(gear.fine,'#e8d8a8',.55);if(g)pal.sleeve=mix(gear.fine,pal.under,.25);} // a real bolt of dyed cloth, bought by the family
  const bones=emptyBones();
  const c:KitCtx={look,ind,cls:bodyClass,role,item,fibre,cond:g?.condition??1,season,rich,cut,pal,bones,v:ind.variant,cold};
  bodyParts(c);
