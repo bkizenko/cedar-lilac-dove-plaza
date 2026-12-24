@@ -15,7 +15,9 @@ export class BankTerrainLayer {
     private cutSignature = "";
     private count = -1;
     private active!: Uint8Array;
-    private sampleColor: (x: number, z: number, out: number[]) => void = () => { };
+    private coarseColor!: THREE.BufferAttribute | THREE.InterleavedBufferAttribute;
+    private segments!: number;
+    private worldSize!: number;
     constructor(terrain: THREE.Mesh, g: Game, decorate?: (geometry: THREE.BufferGeometry) => void | Steps<void>, deferred = false) {
         if (!deferred) drainSteps(this.init(terrain, g, decorate));
     }
@@ -25,7 +27,9 @@ export class BankTerrainLayer {
         this.data = g.world.bankTerrain!;
         const data = this.data, n = data.subdivisions, V = this.data.tiles.length * (this.data.subdivisions + 1) ** 2, positions = new Float32Array(V * 3), normals = new Float32Array(V * 3), colors = new Float32Array(V * 3), rock = new Float32Array(V), sand = new Float32Array(V), indices = new Uint32Array(this.data.tiles.length * this.data.subdivisions ** 2 * 6), source = terrain.geometry, coarsePos = source.getAttribute('position'), color = source.getAttribute('color'), rockSource = source.getAttribute('surfaceRock'), sandSource = source.getAttribute('surfaceSand');
         const sampleAttribute = (attr: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, x: number, z: number, channel: number) => { const segs = g.world.segs, px = Math.max(0, Math.min(segs, (x / g.world.size + .5) * segs)), pz = Math.max(0, Math.min(segs, (z / g.world.size + .5) * segs)), ix = Math.min(segs - 1, Math.floor(px)), iz = Math.min(segs - 1, Math.floor(pz)), fx = px - ix, fz = pz - iz, id = iz * (segs + 1) + ix, get = (i: number) => channel === 0 ? attr.getX(i) : channel === 1 ? attr.getY(i) : attr.getZ(i), a = get(id), b = get(id + 1), c = get(id + segs + 1), d = get(id + segs + 2); return fx + fz <= 1 ? a + (b - a) * fx + (c - a) * fz : d + (c - d) * (1 - fx) + (b - d) * (1 - fz); };
-        this.sampleColor = (x: number, z: number, out: number[]) => { out[0] = sampleAttribute(color, x, z, 0); out[1] = sampleAttribute(color, x, z, 1); out[2] = sampleAttribute(color, x, z, 2); };
+        this.coarseColor = color;
+        this.segments = g.world.segs;
+        this.worldSize = g.world.size;
         const height = (x: number, z: number) => sampleWorldHeight(g.world, x, z), normal = new THREE.Vector3();
         let tileNo = 0, vertex = 0, triangle = 0;
         for (const tile of data.tiles) {
@@ -116,6 +120,41 @@ export class BankTerrainLayer {
     } this.mesh.geometry.setIndex(kept); }
     /** Painterly look: the shader no longer reads the baked colour texture on fine tiles, so re-sample the coarse painted colours (season, snow,
      * biome) into the tile vertices whenever the coarse terrain is repainted. Render-only. */
-    repaint() { const geometry = this.mesh.geometry, p = geometry.getAttribute('position'), c = geometry.getAttribute('color') as THREE.BufferAttribute, out = [0, 0, 0]; for (let i = 0; i < p.count; i++) { this.sampleColor(p.getX(i), p.getZ(i), out); c.setXYZ(i, out[0], out[1], out[2]); } c.needsUpdate = true; }
+    repaint() {
+        const geo = this.mesh.geometry;
+        const positions = geo.getAttribute('position').array;
+        const color = geo.getAttribute('color') as THREE.BufferAttribute;
+        const out = color.array, source = this.coarseColor, segs = this.segments, size = this.worldSize;
+        const rgb = 'isInterleavedBufferAttribute' in source || source.normalized ||
+            source.itemSize !== 3 || !(source.array instanceof Float32Array) ? null : source.array;
+        const stride = segs + 1;
+        // All three channels share a triangle. Start at its right-angle corner
+        // and walk the two legs, preserving the original interpolation order.
+        for (let i = 0; i < positions.length; i += 3) {
+            const px = Math.max(0, Math.min(segs, (positions[i] / size + .5) * segs));
+            const pz = Math.max(0, Math.min(segs, (positions[i + 2] / size + .5) * segs));
+            const ix = Math.min(segs - 1, Math.floor(px)), iz = Math.min(segs - 1, Math.floor(pz));
+            let u = px - ix, v = pz - iz, a = iz * stride + ix, dx = 1, dz = stride;
+            if (u + v > 1) {
+                a += stride + 1;
+                dx = -1; dz = -stride;
+                u = 1 - u; v = 1 - v;
+            }
+            if (rgb) {
+                const j = a * 3, k = (a + dx) * 3, l = (a + dz) * 3;
+                for (let ch = 0; ch < 3; ch++) {
+                    const base = rgb[j + ch];
+                    out[i + ch] = base + (rgb[k + ch] - base) * u + (rgb[l + ch] - base) * v;
+                }
+            } else {
+                for (let ch = 0; ch < 3; ch++) {
+                    const base = source.getComponent(a, ch);
+                    out[i + ch] = base + (source.getComponent(a + dx, ch) - base) * u +
+                        (source.getComponent(a + dz, ch) - base) * v;
+                }
+            }
+        }
+        color.needsUpdate = true;
+    }
     dispose() { this.mesh.geometry.dispose(); }
 }

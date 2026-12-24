@@ -1,0 +1,14 @@
+vertices 314721
+pair 1 70.627 10.132
+pair 2 69.906 10.316
+pair 3 68.971 10.331
+pair 4 68.879 10.206
+pair 5 60.712 8.966
+pair 6 59.383 8.957
+pair 7 60.469 9.430
+pair 8 59.791 9.133
+pair 9 55.950 9.387
+pair 10 53.346 8.279
+(node:22322) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+exit 0

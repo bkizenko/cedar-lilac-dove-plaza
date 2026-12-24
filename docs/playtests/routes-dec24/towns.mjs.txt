@@ -1,0 +1,31 @@
+import {Game} from '../../src/game/sim.ts';
+import {encodeGame,decodeGame} from '../../src/game/persistence.ts';
+import {writeFileSync} from 'node:fs';
+import {newWorldArgs,coreStartOptions,defaultStartOptions} from '../../src/game/startOptions.ts';
+import {seededRandom} from '../../scripts/year100-witness.mjs';
+Math.random=seededRandom(38191).next;
+const g=new Game();
+g.reset(-1173128550,21,newWorldArgs(coreStartOptions(defaultStartOptions())).request);g.enterIsland();
+const home=g.campOf(0),s=g.state,t=g.tribe(0);
+const sites=[];
+for(const [dx,dz] of [[0,0],[135,-25],[-125,45]]){
+ const p=g.findDryFoundation('townhall',home.x+dx,home.z+dz,90,(x,z)=>sites.every(b=>Math.hypot(b.x-x,b.z-z)>65));
+ if(!p)continue;
+ const h=g.makeBld('townhall',p.x,p.z,0);s.buildings.push(h);sites.push(h);g.rebuildWalk();
+ for(let j=0;j<6;j++){
+  const spot=g.findDryFoundation('hut',p.x+23*Math.cos(j),p.z+23*Math.sin(j),24,(x,z)=>g.placementValid('hut',x,z));
+  if(!spot)continue;
+  s.buildings.push(g.makeBld('hut',spot.x,spot.z,0));g.rebuildWalk();
+ }
+ for(let i=0;i<40;i++){
+  const u=g.spawnUnit('worker',h.x+5+i%5,h.z+5+Math.floor(i/5),0);
+  u.homeHall=h.id;
+ }
+}
+Object.assign(t,{food:1200,foodLots:{provisions:1200},wood:140,stone:140});
+s.paused=false;
+for(let i=0;i<60;i++)g.step(1/30);
+s.paused=true;
+const a=encodeGame(g),loaded=decodeGame(JSON.parse(JSON.stringify(a)));
+console.log(loaded.state.time,loaded.popNow(),sites.map(b=>[b.id,b.x,b.z]));
+writeFileSync('.play/routes-dec24/older-3towns.json',JSON.stringify(a),{flag:'wx'});

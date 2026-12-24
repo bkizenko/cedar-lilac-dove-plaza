@@ -1,0 +1,21 @@
+✔ output buffer fills to capacity, rest goes to village; drain by carrier conserves goods (10596.314323ms)
+✔ perishables are never buffered (3150.253129ms)
+✔ input staging takes from village store and production reads the buffer first (3016.710743ms)
+✔ staging moves goods village -> buffer and reports starved when missing (3455.478935ms)
+✔ report shows stock; save round trip keeps buffers; old save loads with empty buffers (8055.386057ms)
+✔ captured workshop stock stays at the site through reload until the new owner can haul it (7488.456981ms)
+✔ after combat the same maker finishes a paid batch interrupted while carrying (15651.091665ms)
+✔ after combat the same maker finishes a paid batch interrupted while working (15810.660302ms)
+✔ after combat the same maker finishes a paid batch interrupted while returning (6421.124262ms)
+✔ a manual stop during the return still pauses the batch (2356.346388ms)
+✔ a batch paused by the player before the alarm stays paused (3160.158544ms)
+✔ a carrier with no reachable cache sets finished goods down after a grace period instead of standing forever (2783.142743ms)
+✔ after a site-only handover, the returning maker keeps the goods when no cache is reachable (8379.547853ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 100556.570509

@@ -1,0 +1,108 @@
+import {chromium} from 'playwright';
+import assert from 'node:assert/strict';
+import {readFileSync,mkdirSync,writeFileSync} from 'node:fs';
+const dir='.play/routes-dec24/'+Date.now();
+mkdirSync(dir,{recursive:true});
+console.log(dir);
+const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader','--mute-audio']});
+try{
+ for(const mode of process.argv.slice(2)){
+  const page=await browser.newPage({viewport:{width:1280,height:720}});
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,150));});
+  await page.route('**/__hearthwild_health',route=>route.fulfill({json:{service:'hearthwild-play',release:'2026-12-24T01-00-00-000Z'}}));
+  await page.route('**/__hearthwild_live_report',route=>route.fulfill({status:204}));
+  const shot=name=>page.screenshot({path:dir+'/'+mode+'-'+name+'.jpg',quality:85});
+  const button=name=>page.getByRole('button',{name,exact:true});
+  const state=()=>page.evaluate(()=>{
+   const e=window.__engine,g=e.game,s=g.state,v=e.view;
+   return {seed:s.seed,time:s.time,speed:s.speed,paused:s.paused,pop:g.popNow(),x:v.look.x,z:v.look.z,yaw:v.yaw,world:g.world.size,errors:g.simulationErrors};
+  });
+  page.setDefaultTimeout(15000);
+  try{
+   if(mode==='old')await page.addInitScript(data=>{
+    if(sessionStorage.getItem('initialized'))return;sessionStorage.setItem('initialized','1');localStorage.setItem('dawn-of-empire-v17',data);
+   },readFileSync('.play/routes-dec24/older-3towns.json','utf8'));
+   await page.goto('http://127.0.0.1:8159/local-play.html?start=1',{waitUntil:'domcontentloaded'});
+   if(mode==='new'){
+    await page.locator('[data-start=new]').click({timeout:60000});
+    await page.locator('.hw-start-go').click();
+   }else await page.locator('[data-start=continue]').click({timeout:60000});
+   await page.locator('.hw-start').waitFor({state:'detached',timeout:65000});
+   await button('Pause').click({timeout:65000});
+   await page.waitForTimeout(1000);
+   console.log(mode,await state());
+   await shot('opening');
+   const map=page.locator('.world-minimap canvas');
+   const closeTo=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+   for(const yaw of [0,Math.PI/4,Math.PI/2,-1.2]){
+    await page.evaluate(y=>{const e=window.__engine;e.view.yaw=y;e.view.updateCamera(0);e.pushHud();},yaw);
+    await page.waitForFunction(y=>{const el=document.querySelector('.world-minimap canvas'); const v=getComputedStyle(el).rotate; return Math.abs(parseFloat(v)*Math.PI/180-y)<.002;},yaw);
+    const box=await map.evaluate(c=>{const r=c.getBoundingClientRect();return{x:r.x+r.width/2,y:r.y+r.height/2,w:c.offsetWidth,h:c.offsetHeight};});
+    const radii=await page.locator('.world-minimap canvas,.hw-map-frame .hw-map-overlay').evaluateAll(els=>els.map(el=>getComputedStyle(el).borderRadius));
+    console.log('base main map radius',radii);
+    const start=await state(),step=start.world/30;
+    const aim=(dx,dy)=>({x:(dx*Math.cos(yaw)+dy*Math.sin(yaw))*start.world/box.w,z:(dy*Math.cos(yaw)-dx*Math.sin(yaw))*start.world/box.h});
+    await page.mouse.click(box.x+35,box.y-23);
+    const a=await state();
+    await map.press('ArrowRight');
+    const b=await state();
+    await page.mouse.move(box.x+18,box.y-29);await page.mouse.down();
+    await page.mouse.move(box.x+31,box.y+17,{steps:5});await page.mouse.up();
+    const c=await state();
+    await button('Zoom in').click();
+    await page.waitForTimeout(160);
+    await map.press('ArrowUp');
+    const d=await state();
+    await button('Zoom out').click();
+    const delta={click:closeTo(a,aim(35,-23)),arrow:closeTo(b,{x:a.x+step*Math.cos(yaw),z:a.z-step*Math.sin(yaw)}),drag:closeTo(c,aim(31,17)),zoom:closeTo(d,{x:c.x-step*Math.sin(yaw)/1.5,z:c.z-step*Math.cos(yaw)/1.5})};
+    console.log(JSON.stringify({yaw,box,delta}));
+    assert.ok(Object.values(delta).every(d=>d<1));
+    if(yaw===Math.PI/4)await shot('turned');
+   }
+   if(mode==='old'){
+    const town=page.locator('.map-hall-label');
+    for(const name of ['Next settlement','Next settlement','Previous settlement','Centre']){
+     await (name==='Centre'?town:button(name)).click();
+     await page.waitForTimeout(320);
+     const {x,z}=await state();
+     assert.ok(await page.evaluate(({x,z})=>window.__engine.game.state.buildings.some(b=>b.team===0&&b.type==='townhall'&&Math.hypot(b.x-x,b.z-z)<1),{x,z}));
+     console.log(name,x,z,await town.innerText());
+    }
+    await shot('town');
+   }
+   await button('Home').click();
+   await button('Resume').click();
+   await page.waitForTimeout(8500);
+   await button('Eight times speed').click();
+   if((await state()).paused)await button('Resume').click();
+   await page.waitForTimeout(4200);
+   const cdp=await page.context().newCDPSession(page);
+   await cdp.send('Profiler.enable');
+   await cdp.send('Profiler.setSamplingInterval',{interval:1250});
+   await page.evaluate(()=>{
+    window.__engine.profile.reset();
+    window.longFrames=[];
+    new PerformanceObserver(list=>{for(const e of list.getEntries())window.longFrames.push(e.toJSON())}).observe({type:"long-animation-frame"});
+   });
+   await cdp.send('Profiler.start');
+   await page.waitForTimeout(12100);
+   const {profile}=await cdp.send('Profiler.stop');
+   writeFileSync(dir+'/cpu.json',JSON.stringify(profile));
+   const data=await page.evaluate(()=>({report:window.__engine.profile.report(),frames:window.longFrames}));
+   writeFileSync(dir+'/frames.json',JSON.stringify(data));
+   console.log(data.report.drawn);
+   console.log(data.frames.filter(f=>f.duration>100).map(f=>[Math.round(f.startTime),f.duration,f.scripts.map(s=>[s.invoker,s.duration,s.sourceFunctionName,s.sourceCharPosition])]).slice(0,14).map(r=>JSON.stringify(r)).join('\n'));
+   await button('Pause').click(); console.log(await state());
+   assert.deepEqual((await state()).errors,[]);
+  }catch(err){
+   await shot('failure');
+   console.log('buttons',await page.locator('.hw-speed button').evaluateAll(bs=>bs.map(b=>[b.innerText,b.ariaLabel])));
+   console.log('failure',String(err).slice(0,485));process.exitCode=1;
+  }finally{
+   console.log(mode,'errors',errors.slice(0,8));if(errors.length)process.exitCode=1;
+   await page.close();
+  }
+ }
+}finally{await browser.close();}
