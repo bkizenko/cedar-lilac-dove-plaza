@@ -55,10 +55,11 @@ export function rivalStorageTarget(g:Game,team:number){
 export function rivalKnowsFn(g:Game,team:number){
  const us=g.state.units.filter(u=>u.team===team&&u.hp>0),bs=g.state.buildings.filter(b=>b.team===team&&['townhall','cornerstone','lumber','quarry'].includes(b.type)&&g.finished(b)),cells=g.state.rivalKnowledge?.find(m=>m.team===team)?.cells,set=cells?new Set(cells):undefined,size=g.world.size;
  return (x:number,z:number)=>{
-  for(const u of us)if(Math.hypot(u.x-x,u.z-z)<26)return true;
-  for(const b of bs)if(Math.hypot(b.x-x,b.z-z)<55)return true;
   const cx=Math.floor((x+(size/2))/size*32),cz=Math.floor((z+(size/2))/size*32);
-  return cx>=0&&cx<32&&cz>=0&&cz<32&&!!set?.has(cz*32+cx);
+  if(cx>=0&&cx<32&&cz>=0&&cz<32&&set?.has(cz*32+cx))return true;
+  for(const b of bs)if(Math.hypot(b.x-x,b.z-z)<55)return true;
+  for(const u of us)if(Math.hypot(u.x-x,u.z-z)<26)return true;
+  return false;
  };
 }
 /** Local familiarity plus actual scouting records; never inspect unknown distant nodes. */
@@ -95,11 +96,10 @@ export function rivalWorkRangeContext(g:Game,team:number){
     ['townhall','cornerstone','lumber','quarry'].includes(b.type)&&g.finished(b));
   const knownCells=new Set(g.state.rivalKnowledge?.find(m=>m.team===team)?.cells||[]),foodReach=rivalForageReach(g,team);
   const occupiedHalls=foodReach>70?sites.filter(b=>b.type==='townhall'&&residents.some(u=>!u.prisoner&&(u.homeHall===b.id||Math.hypot(u.x-b.x,u.z-b.z)<38))):[];
-  const knows=(x:number,z:number)=>{
-    if(residents.some(u=>Math.hypot(u.x-x,u.z-z)<26))return true;
-    if(sites.some(b=>Math.hypot(b.x-x,b.z-z)<55))return true;
+  const knows=(x:number,z:number)=>{ // the scouts' map first: one look, where people and sites are a list each
     const cx=Math.floor((x+half)/g.world.size*32),cz=Math.floor((z+half)/g.world.size*32);
-    return cx>=0&&cx<32&&cz>=0&&cz<32&&knownCells.has(cz*32+cx);
+    if(cx>=0&&cx<32&&cz>=0&&cz<32&&knownCells.has(cz*32+cx))return true;
+    return sites.some(b=>Math.hypot(b.x-x,b.z-z)<55)||residents.some(u=>Math.hypot(u.x-x,u.z-z)<26);
   };
   return (x:number,z:number,kind:ResKind)=>{
     const distance=Math.hypot(x-home.x,z-home.z);
