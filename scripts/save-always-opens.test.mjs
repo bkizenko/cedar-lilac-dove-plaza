@@ -63,3 +63,7 @@ test('autosave repair retains healthy bridge and stock across strict reopen',()=
  const restored=decodeGame(save);
  assert.deepEqual(restored.state.buildings.find(b=>b.id===bridge.id)?.bridge,bridge.bridge);
 });
+test('a broken raider camp with a great deal of plunder is saved and opened as it is',()=>{const s=copy(raw),b=copy(s.state.buildings[0]);
+ s.state.buildings.push({...b,id:s.state.nextId++,type:'hut',team:3,hp:0,raidLoot:{food:1840,wood:350},lootTeam:0,lootClaimed:true});validateGameSave(copy(s));assert.equal(openGame(copy(s)).state.buildings.at(-1).raidLoot.food,1840);});
+test('information that cannot be placed any more is dropped, the village and everybody in it stay',()=>{const s=copy(raw);s.state.structureReports=[{version:1,observer:0,witnessId:1,nonsense:true}];
+ const v=openGame(s);assert.equal(v.state.units.length,people);assert.equal(v.state.buildings.length,houses);});

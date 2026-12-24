@@ -961,7 +961,7 @@ function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[
     if (b.soilLoss !== undefined && (!s.terrainModel || b.type !== "farm" || !num(b.soilLoss) || b.soilLoss < 0 || b.soilLoss > 0.6)) fail("b.soilLoss !== undefined && (!s.terrainModel || b.type !== farm || !num(b.soil…");
     if (b.site?.terrace !== undefined && (!s.terrainModel || b.type !== "farm")) fail("b.site?.terrace !== undefined && (!s.terrainModel || b.type !== farm)");
     if (b.site?.tags !== undefined && !s.terrainModel) fail("b.site?.tags !== undefined && !s.terrainModel");
-    if(b.raidLoot!==undefined){if(!obj(b.raidLoot))fail("!obj(b.raidLoot)");for(const [kind,amount] of Object.entries(b.raidLoot))if(!["food","wood","stone","copper","iron"].includes(kind)||!num(amount)||amount<0||amount>200)fail("![food,wood,stone,copper,iron].includes(kind)||!num(amount)||amount<0|…");}
+    if(b.raidLoot!==undefined){if(!obj(b.raidLoot))fail("!obj(b.raidLoot)");for(const [kind,amount] of Object.entries(b.raidLoot))if(!["food","wood","stone","copper","iron"].includes(kind)||!num(amount)||amount<0)fail("![food,wood,stone,copper,iron].includes(kind)||!num(amount)||amount<0|…");}
     if(b.lootTeam!==undefined&&(!Number.isInteger(b.lootTeam)||!s.tribes[b.lootTeam]))fail("b.lootTeam!==undefined&&(!Number.isInteger(b.lootTeam)||!s.tribes[b.lootTeam])");
     if(b.lootClaimed!==undefined&&typeof b.lootClaimed!=="boolean")fail("b.lootClaimed!==undefined&&typeof b.lootClaimed!==boolean");
     if(b.campSeen!==undefined&&!(b.campSeen&&Number.isInteger(b.campSeen.count)&&b.campSeen.count>=0&&num(b.campSeen.at)))delete b.campSeen;

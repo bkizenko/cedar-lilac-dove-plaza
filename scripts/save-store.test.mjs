@@ -54,3 +54,5 @@ test('unhydrated storage pointer cannot be copied or detached during recovery',a
  await boot.flush();await boot.hydrate(['K']);assert.equal(boot.getItem('K'),big);
  assert.equal(restoreKeptSlots(boot,'K'),0);
 });
+test('a page closed between the two writes still finds the newer village',async()=>{const l=fakeLocal(),i=fakeIdb(),big='{"a":"'+'x'.repeat(50)+'"}';l.m.set('k',POINTER_PREFIX+12);i.m.set('k',big);
+ const s=new TieredSaveStorage(()=>l,i,10);await s.hydrate(['k']);assert.equal(s.getItem('k'),big);});
