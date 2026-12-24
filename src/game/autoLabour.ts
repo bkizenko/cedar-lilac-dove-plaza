@@ -8,7 +8,7 @@ import {calendar,isDependent,reserveSeconds,foodDemand} from './settlement';
 import {sharedRoutes} from './entrances';
 import {practiceBuilder,type CrewCount} from './practiceBuilderRegistry';
 
-export const AUTO_LABOUR_RULES={woodBase:40,woodPerPerson:4,/** extra logs per head from autumn: winter heating draws on the same stock */coldSeasonPerPerson:4,stoneBase:30,stonePerPerson:.5,
+export const AUTO_LABOUR_RULES={woodBase:40,woodPerPerson:4,/** extra logs per head from autumn: winter heating draws on the same stock */coldSeasonPerPerson:4,stoneBase:30,stonePerPerson:1.5,
  /** priority added to the board's score for a task of an under-floor kind; routine food work scores ~80-210, a food emergency 180-320 and still wins */boost:130,
  /** the largest share of the adults the bonus may draw to one kind at a time */woodShare:.25,stoneShare:.15,/** below this many seconds of ready food nothing is boosted */minReserve:240} as const;
 const R=AUTO_LABOUR_RULES;

@@ -1,0 +1,41 @@
+/** What a village on Auto does with plenty: timber becomes sleds and handcarts, and a growing people opens more quarries instead of living on one worked-out outcrop.
+ *  Other peoples already do both (rivalDevelopment.ts). */
+import type {Game} from './sim';
+import type {Building} from './types';
+import {HAULAGE,beginHaulageWork,haulageRequirement} from './haulage';
+import {isDependent,reserveSeconds} from './settlement';
+import {availableToPlanner} from './workCommitments';
+import {quarryAvailable} from './mining';
+import {QUARRY_R,BUILDINGS} from './constants';
+import {buildingEraIssue} from './methodGates';
+import {buildingCost} from './construction';
+import {labourFloors} from './autoLabour';
+export const AUTO_WORKS={every:14,/** one in this many grown people has something to carry with */carriers:4,atOnce:3,woodLeft:90,stoneLeft:6,food:90,/** people one working quarry serves */perQuarry:70,quarryReach:170,quarryGap:26} as const;
+const next=new WeakMap<object,number>();
+export function tickAutoWorks(g:Game):void{
+ const s=g.state;if(!s.autoWorkEnabled||s.ended||s.founding||(next.get(s)??0)>s.time)return;next.set(s,s.time+AUTO_WORKS.every);
+ const t=g.tribe(0);if(!t?.alive)return;moreQuarries(g);if(reserveSeconds(g,0)<AUTO_WORKS.food)return;
+ const grown=s.units.filter(u=>u.team===0&&u.hp>0&&u.type==='worker'&&!u.militia&&!u.prisoner&&!isDependent(g,u)),want=Math.floor(grown.length/AUTO_WORKS.carriers);
+ let room=Math.max(AUTO_WORKS.atOnce,Math.floor(grown.length/60))-grown.filter(u=>u.haulageWork&&!u.haulageWork.paused).length;
+ for(const kind of ['cart','sled'] as const){
+  if(room<=0||haulageRequirement(g,kind,0))continue;const spec=HAULAGE[kind];
+  let have=grown.filter(u=>u.haulageWork?.kind===kind||(kind==='cart'?u.haulage==='cart':!!u.haulage)).length;
+  const hands=grown.filter(u=>availableToPlanner(u)&&!u.haulageWork&&!u.farmToolWork&&!u.productionProjectId&&(!u.haulage||kind==='cart'&&u.haulage==='sled')).sort((a,b)=>Number(b.job==='wood'||b.job==='stone')-Number(a.job==='wood'||a.job==='stone')||a.id-b.id);
+  for(const u of hands){if(room<=0||have>=want||(t.wood||0)-spec.wood<AUTO_WORKS.woodLeft||(t.stone||0)-spec.stone<AUTO_WORKS.stoneLeft)break;if(beginHaulageWork(g,kind,0,undefined,u.id)){room--;have++;}}
+ }
+}
+function moreQuarries(g:Game):boolean{
+ const s=g.state,t=g.tribe(0);if((t.stone||0)>=labourFloors(g).stone||buildingEraIssue(g,'quarry',0)||!g.canAfford(0,buildingCost('quarry',g,0)))return false;
+ const all=s.buildings.filter(b=>b.team===0&&b.hp>0&&b.type==='quarry');if(all.some(b=>!g.finished(b)))return false;
+ const rock=(b:{x:number;z:number})=>s.stones.some(n=>n.amount>0&&Math.hypot(n.x-b.x,n.z-b.z)<QUARRY_R),working=all.filter(b=>rock(b)||quarryAvailable(g,b)).length;
+ if(working>=Math.max(1,Math.ceil(g.popNow(0)/AUTO_WORKS.perQuarry)))return false;
+ const halls=s.buildings.filter(b=>b.team===0&&b.hp>0&&b.type==='townhall'&&g.finished(b));if(!halls.length)return false;
+ const far=(p:{x:number;z:number})=>Math.min(...halls.map((h:Building)=>Math.hypot(h.x-p.x,h.z-p.z)));
+ const sites=s.stones.filter(n=>n.amount>0&&g.exploredAt(n.x,n.z)&&far(n)<=AUTO_WORKS.quarryReach&&!all.some(b=>Math.hypot(b.x-n.x,b.z-n.z)<AUTO_WORKS.quarryGap)).sort((a,b)=>far(a)-far(b)).slice(0,6);
+ for(const n of sites){const p=g.findOpenSpot(n.x,n.z,'quarry',0);if(p&&Math.hypot(p.x-n.x,p.z-n.z)<QUARRY_R&&g.placeBuilding('quarry',p.x,p.z,0))return true;}
+ // no loose rock left in reach: cut into a hillside
+ const d=BUILDINGS.quarry;for(const h of halls)for(let r=40;r<=AUTO_WORKS.quarryReach;r+=22)for(let i=0;i<10;i++){const x=h.x+Math.cos(i*.628)*r,z=h.z+Math.sin(i*.628)*r;
+  if(!g.exploredAt(x,z)||all.some(b=>Math.hypot(b.x-x,b.z-z)<AUTO_WORKS.quarryGap)||g.placementIssue('quarry',x,z,0)||!quarryAvailable(g,{...g.makeBld('quarry',x,z,0),w:d.w,d:d.d})||!g.workBoard.connected(g,h.x+h.w/2+2,h.z,x+d.w/2+1,z))continue;
+  if(g.placeBuilding('quarry',x,z,0))return true;}
+ return false;
+}

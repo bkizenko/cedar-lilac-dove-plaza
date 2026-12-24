@@ -11,7 +11,7 @@ export function tickAutoFarmTools(g:Game):number{
  const s=g.state;if(!s.autoWorkEnabled||s.ended||s.founding||(next.get(s)??0)>s.time)return 0;next.set(s,s.time+AUTO_TOOLS.every);
  const t=g.tribe(0);if(!t?.alive||reserveSeconds(g,0)<AUTO_TOOLS.food||!s.buildings.some(b=>b.team===0&&b.type==='farm'&&b.hp>0&&g.finished(b)))return 0;
  const grown=s.units.filter(u=>u.team===0&&u.hp>0&&u.type==='worker'&&!u.militia&&!u.prisoner&&!isDependent(g,u));
- let room=AUTO_TOOLS.atOnce-grown.filter(u=>u.farmToolWork&&!u.farmToolWork.paused).length,made=0;if(room<=0)return 0;
+ let room=Math.max(AUTO_TOOLS.atOnce,Math.floor(grown.length/40))-grown.filter(u=>u.farmToolWork&&!u.farmToolWork.paused).length,made=0;if(room<=0)return 0;
  const want=Math.ceil(grown.length*AUTO_TOOLS.share),worth=(k?:string)=>k?FARM_TOOLS[k as FarmToolKind].cultivation:0;
  for(const kind of ORDER){
   if(farmToolRequirement(g,kind,0))continue;const spec=FARM_TOOLS[kind],rich=()=>(['wood','stone','copper','iron'] as const).every(k=>!(spec[k]>0)||(t[k]||0)-spec[k]>=AUTO_TOOLS.keep[k]&&!(k!=='wood'&&constructionDemand(g,0,k)));

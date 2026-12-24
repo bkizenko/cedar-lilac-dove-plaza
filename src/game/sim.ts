@@ -115,6 +115,7 @@ import {rotateFields} from './farmDepth';
 import {tickFamineAid} from './famineAid';
 import {tickAutoFarmTools} from './autoFarmTools';
 import {tickHomes} from './homesForAll';
+import {tickAutoWorks} from './autoWorks';
 import {tickHallPlans} from './hallPlans';
 import {tickAutoTrade} from './autoTrade';
 import {tickBackToWork} from './backToWork';
@@ -7102,7 +7103,7 @@ export class Game {
         phases?.mark('economy');
         this.tickRoutes(sdt);
         tickTradeFocus(this);
-        tickBackToWork(this);familiesMove(this,0);tickAutoTrade(this);tickHallPlans(this);tickFamineAid(this);tickAutoFarmTools(this);tickHomes(this);
+        tickBackToWork(this);familiesMove(this,0);tickAutoTrade(this);tickHallPlans(this);tickFamineAid(this);tickAutoFarmTools(this);tickHomes(this);tickAutoWorks(this);
         if(Math.floor(this.state.time/20)!==Math.floor((this.state.time-sdt)/20))rotateFields(this,0);
         if(Math.floor(this.state.time)!==Math.floor(this.state.time-sdt)){
           tickAutomaticCultivation(this);reviewSeasonalFields(this);tickAdvisors(this);reviewStandingGuard(this);

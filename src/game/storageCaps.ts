@@ -35,7 +35,7 @@ export function resourceCaps(g:Game,team=0):Record<CappedResource,number>{
  * not until the last shed is full (one village once held 37,000 logs). Orders given by the player are never stopped by this. */
 export function plentyOf(g:Game,team:number,kind:'wood'|'stone'):boolean{
  const have=Number(g.tribe(team)[kind])||0;if(have<300)return false;let open=0;for(const b of g.state.buildings)if(b.team===team&&b.hp>0&&b.plannedCost)open+=b.plannedCost[kind]||0;
- const age=g.tribe(team).age||0,each=(kind==='wood'?40:25)*(1+.35*age);return have>=300+each*g.popNow(team)+open*2;
+ const age=g.tribe(team).age||0,each=(kind==='wood'?40:25)*(1+.35*age);/* a hamlet stocks up a head at a time; a city of a thousand does not need a thousand hamlets' woodpiles */const n=g.popNow(team);return have>=300+each*Math.min(n,60)+each*.15*Math.max(0,n-60)+open*2;
 }
 /** True when the stockpile has no room for another haul of this kind. */
 export function resourceFull(g:Game,team:number,kind:CappedResource):boolean{
