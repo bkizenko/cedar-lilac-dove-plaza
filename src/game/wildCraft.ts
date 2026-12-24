@@ -13,7 +13,7 @@ import {workRuntime} from './workRuntime';
 import type {JobCoordinator} from './jobCoordinator';
 import {ITEM_KINDS,productionSlots} from './production';
 import {FOOD_KINDS} from './foodKinds';
-import {SITE_RULES,generateSites,renewSites,siteNear,drawFromSite,penAt,feedPen,validSites,type WildSite} from './wildStores';
+import {SITE_RULES,addShorePans,generateSites,renewSites,siteNear,drawFromSite,penAt,feedPen,validSites,type WildSite} from './wildStores';
 /** Wild-craft: Dawn-of-Man-grade hunting, butchery, hide, meat/fruit and feedback chains.
  * Opt-in per game (`state.wildCraft` present). Every output is debited from a physical
  * source first: a carcass's finite parts, a station-held input, or a ledger good. Times are
@@ -27,6 +27,8 @@ import {advanceDrying,emptyDryingExposure,validDryingExposure,dryingConditions,P
 import {hasDeliveredMethod} from './inheritedKnowledge';
 import {receiveFood,takeFoodLot,foodInventory} from './pantry';
 import {predisposition} from './people';
+import {saltHands,saltPlenty,saltWanted,saltHeld,wildSalt} from './ladder/saltUses';
+import {rivalKnowsFn} from './rivalDevelopment';
 import {carcassAvailable,carcassBones,CARCASS_MEAT, CARCASS_HIDES,huntingWeapon,type HuntableCritter} from './hunting';
 import {animalProcessingEnabled,type ItemKind,type ProductionRecipe} from './production';
 
@@ -65,7 +67,7 @@ export function trapKindFor(species:CritterKind):'snare'|'pitfall'|null{
 export function snareCatches(species:CritterKind){return SMALL.has(species)||species==='deer';}
 
 export type Trap={id:number;team:number;kind:'snare'|'pitfall';x:number;z:number;placedAt:number;uses:number;catches:number;nextCheck:number;setBy:number};
-export type WildRecipeId='dressParts'|'renderFat'|'twistSinew'|'soakHide'|'barkTan'|'brainTan'|'smokeTan'|'frameDry'|'softenHide'|'dryBerries'|'boilJam'|'setSnare'|'digPitfall'|'trackWounded'|'gatherSalt'|'cutHay'|'forkHay'|'saltMeat';
+export type WildRecipeId='dressParts'|'renderFat'|'twistSinew'|'soakHide'|'barkTan'|'brainTan'|'smokeTan'|'frameDry'|'softenHide'|'dryBerries'|'boilJam'|'setSnare'|'digPitfall'|'trackWounded'|'gatherSalt'|'cutHay'|'forkHay'|'saltMeat'|'saltFish';
 export type WildRecipe={id:WildRecipeId;name:string;icon:string;station:BldType|'carcass'|'field'|'trail';workSeconds:number;
  items?:Partial<Record<ItemKind,number>>;goods?:GoodStock;foodIn?:Partial<Record<FoodKind,number>>;wood?:number;water?:number;
  outGoods?:GoodStock;outItems?:Partial<Record<ItemKind,number>>;outFood?:Partial<Record<FoodKind,number>>;
@@ -93,6 +95,7 @@ export const WILD_RECIPES:Record<WildRecipeId,WildRecipe>={
  cutHay:R({id:'cutHay',name:'Cut and rake hay',icon:'🌾',station:'field',workSeconds:36,site:'hay'}),
  forkHay:R({id:'forkHay',name:'Fork hay to the herd',icon:'🐄',station:'field',workSeconds:10,goods:{hay:SITE_RULES.fork},pen:true}),
  saltMeat:R({id:'saltMeat',name:'Salt-cure meat on a rack',icon:'🥩',station:'dryrack',workSeconds:20,foodIn:{meat:6},goods:{salt:1},outFood:{driedMeat:5},drying:80}),
+ saltFish:R({id:'saltFish',name:'Salt fish on a rack',icon:'🐟',station:'dryrack',workSeconds:20,foodIn:{fish:6},goods:{salt:1},outFood:{driedFish:5},drying:80}),
 };
 export const WILD_RECIPE_IDS=Object.keys(WILD_RECIPES) as WildRecipeId[];
 
@@ -184,7 +187,7 @@ export function beginWildWork(g:Game,unitId:number,id:WildRecipeId,opts:{station
  let sid=opts.stationId;
  if(r.station!=='carcass'&&r.station!=='field'&&r.station!=='trail'&&sid===undefined){const sts=stationsFor(g,u.team,r.station).filter(b=>slotsInUse(w,b.id)<WILD_STATION_SLOTS);sid=sts.sort((a,b)=>Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z))[0]?.id;}
  if(r.station==='field'&&(opts.x===undefined||opts.z===undefined||!r.pen&&!g.walkable(opts.x,opts.z)))return {accepted:false,reason:'Needs walkable ground'};
- if(r.site){const s=siteNear(w.sites,r.site,opts.x!,opts.z!);if(!s||!g.exploredAt(s.x,s.z))return {accepted:false,reason:r.site==='salt'?'No known salt site there':'No known hay meadow there'};if(s.left<1)return {accepted:false,reason:'That site is spent for now'};}
+ if(r.site){const s=siteNear(w.sites,r.site,opts.x!,opts.z!);if(!s||!siteKnown(g,u.team,s))return {accepted:false,reason:r.site==='salt'?'No known salt site there':'No known hay meadow there'};if(s.left<1)return {accepted:false,reason:'That site is spent for now'};}
  if(r.pen&&!penAt(g,opts.x!,opts.z!))return {accepted:false,reason:'Choose a finished pen of your own'};
  const issue=wildIssue(g,u.team,id,{...opts,stationId:sid});if(issue)return {accepted:false,reason:issue};
  if(id==='trackWounded'&&!(opts.critterId!==undefined&&w.wounds[opts.critterId]))return {accepted:false,reason:'No blood trail'};
@@ -367,6 +370,7 @@ export function tickWildCraft(g:Game,dt:number){
  // 4. spoiled carcasses drop their unclaimed parts and wounds
  for(const id of Object.keys(w.parts)){const c=g.state.wildlife.find(c=>String(c.id)===id);if(!c||c.hp>0||!carcassAvailable(g,c)){bump(w.metrics.lost,'parts',Object.values(w.parts[id]).reduce((n,v)=>n+v,0));delete w.parts[id];}}
  for(const t of g.state.tribes)if(t.id===0)directWild(g,t.id);
+ directSalt(g);
 }
 function hash01(a:number,b:number,c:number){let n=Math.imul(a^0x9e3779b9,0x85ebca6b)^Math.imul(b+0x7f4a7c15,0xc2b2ae35)^Math.imul(c+0x165667b1,0x27d4eb2f);n=Math.imul(n^(n>>>15),0x2c1b3c6d);n^=n>>>12;return((n>>>0)%100000)/100000;}
 
@@ -404,6 +408,29 @@ function directWild(g:Game,team:number){
  for(const c of g.state.wildlife as HuntableCritter[]){if(c.hp>0||Math.hypot(c.x-camp.x,c.z-camp.z)>60)continue;const pl=partsLeft(g,c);if(!pl||pl.fat+pl.sinew+pl.brain+pl.horn<=0)continue;if(w.projects.some(p=>p.critterId===c.id))continue;if(beginWildWork(g,idle[0].id,'dressParts',{critterId:c.id}).accepted)return;}
  // follow a blood trail of a wound this tribe made, when idle
  for(const[id,wd]of Object.entries(w.wounds)){const c=g.state.wildlife.find(c=>String(c.id)===id);if(!c||c.hp<=0||Math.hypot(c.x-camp.x,c.z-camp.z)>70)continue;if(w.projects.some(p=>String(p.critterId)===id))continue;if(wd.trail.length>=2&&beginWildWork(g,idle[0].id,'trackWounded',{critterId:c.id}).accepted)return;}
+}
+
+/** The player's people know the ground they have seen, others the ground their own scouts have. */
+const siteKnown=(g:Game,team:number,s:{x:number;z:number})=>team===0?g.exploredAt(s.x,s.z):rivalKnowsFn(g,team)(s.x,s.z);
+const SALT_JOBS:readonly WildRecipeId[]=['gatherSalt','saltFish','saltMeat'];
+const saltClock=new WeakMap<GameState,{at:number;scanned:Set<number>}>();
+/** Salt is fetched and used by one rule in every village: the player's on Auto, and all others. Nobody goes while food is short, nobody leaves
+ * food work for it, one goes when there is enough, several when a lasting plenty lies in store. */
+function directSalt(g:Game){
+ const w=g.state.wildCraft!,now=g.state.time;let c=saltClock.get(g.state);if(!c)saltClock.set(g.state,c={at:now,scanned:new Set([0])});if(now-c.at<12)return;c.at=now;
+ for(const t of g.state.tribes){
+  if(!t.alive||t.id===3||t.id===0&&(g.state.autoWorkEnabled!==true||urgentReadyMealInputs(g)))continue;
+  const camp=g.campOf(t.id);if(!c.scanned.has(t.id)){c.scanned.add(t.id);addShorePans(g,w.sites??=[],camp);}
+  const hands=saltHands(g,t.id);if(!hands||w.projects.filter(p=>p.team===t.id&&p.actorId>0&&SALT_JOBS.includes(p.recipe)).length>=hands)continue;
+  const lots=foodInventory(t),dry=!['rain','storm','flood'].includes(g.state.weather),todo:[WildRecipeId,{x?:number;z?:number}][]=[];
+  // fresh fish and cooked meat over what the next meals take
+  if(dry&&wildSalt(g,t.id)>=1){if(lots.fish>=16)todo.push(['saltFish',{}]);if(lots.meat>=24)todo.push(['saltMeat',{}]);}
+  if(saltHeld(g,t.id)<saltWanted(g,t.id)){const s=(w.sites??[]).filter(s=>s.kind!=='meadow'&&s.left>=1&&Math.hypot(s.x-camp.x,s.z-camp.z)<=SITE_RULES.scanTo+20&&siteKnown(g,t.id,s)).sort((a,b)=>Math.hypot(a.x-camp.x,a.z-camp.z)-Math.hypot(b.x-camp.x,b.z-camp.z))[0];if(s)todo.push(['gatherSalt',{x:s.x,z:s.z}]);}
+  const batch=t.id!==0&&w.projects.some(p=>p.team===t.id&&p.phase==='ready');if(!todo.length&&!batch)continue;
+  const plenty=saltPlenty(g,t.id),u=g.state.units.filter(u=>u.team===t.id&&(u.order==='idle'||(plenty||t.id!==0)&&u.order==='gather'&&u.job!=='food')&&!u.jobLock&&u.wildWorkId===undefined&&wildAdult(g,u)&&!u.productionProjectId&&!u.husbandryWork).sort((a,b)=>Number(a.order==='gather')-Number(b.order==='gather')||a.id-b.id)[0];
+  if(!u||batch&&collectWildBatch(g,u.id).accepted)continue;
+  for(const [id,opts] of todo)if(beginWildWork(g,u.id,id,opts).accepted)break;
+ }
 }
 
 /** Icons-first activity and rot report. Short strings only; the HUD decides layout. */

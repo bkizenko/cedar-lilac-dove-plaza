@@ -11,12 +11,12 @@ const rec=(...recipes:string[])=>({kind:'openRecipe' as const,recipes:recipes as
 const ev=(counter:string,amount:number)=>({counter,amount});
 const ALL=['scarcity','loss','rivalry','market','patronage','problem','slack'] as MethodDef['incentives'];
 const row=(r:Omit<MethodDef,'incentives'|'trial'|'effect'|'needs'>&{recipe:string;needs?:MethodDef['needs']}):MethodDef=>{
- const{recipe,needs,...rest}=r;return{incentives:ALL,needs:needs??{},trial:{recipe:recipe as never},effect:recipe==='brewInk'?rec(recipe,'brewInkAtInkhouse'):rec(recipe),...rest};
+ const{recipe,needs,...rest}=r;return{incentives:ALL,needs:needs??{},trial:{recipe:recipe as never},effect:recipe==='brewInk'?rec(recipe,'brewInkAtInkhouse'):recipe==='saltCureMeat'?rec(recipe,'saltCureFish','saltCheese'):rec(recipe),...rest};
 };
 
 export const LADDER_METHOD_DEFS:readonly MethodDef[]=[
  row({id:'food.brineBoiling',family:'food',name:'Boiling brine into salt',parents:['kiln.pitFiring'],skill:'cooking',minMastery:.15,evidence:[ev('stock:brine',8),ev('practice:makeCharcoal',2)],needs:{items:['brine','charcoal'],site:'kiln'},recipe:'boilBrine',scarce:['saltLoaf'],eraHint:2}),
- row({id:'food.saltCuring',family:'food',name:'Salt curing',parents:['food.brineBoiling','food.smoking'],skill:'cooking',minMastery:.15,evidence:[ev('practice:boilBrine',1)],needs:{items:['saltLoaf','rawMeat'],site:'hearth'},recipe:'saltCureMeat',eraHint:2}),
+ row({id:'food.saltCuring',family:'food',name:'Salt curing',parents:['food.brineBoiling','food.smoking'],skill:'cooking',minMastery:.15,evidence:[ev('practice:boilBrine',1)],/* those who buy their salt learn it from the loaf */orElse:{unless:'food.brineBoiling',evidence:[ev('stock:saltLoaf',2)]},needs:{items:['saltLoaf','rawMeat'],site:'hearth'},recipe:'saltCureMeat',eraHint:2}),
  row({id:'metal.leadSmelting',family:'metal',name:'Smelting lead',parents:['metal.oreSmelting'],skill:'smithing',minMastery:.25,evidence:[ev('practice:smeltCopper',3),ev('stock:silverLeadOre',8)],needs:{items:['silverLeadOre','charcoal'],site:'forge'},recipe:'smeltLead',scarce:['lead'],eraHint:3}),
  row({id:'metal.cupellation',family:'metal',name:'Cupelling silver',parents:['metal.leadSmelting'],skill:'smithing',minMastery:.3,evidence:[ev('practice:smeltLead',2)],needs:{items:['lead','charcoal'],site:'forge'},recipe:'cupelSilver',scarce:['silver'],eraHint:3}),
  row({id:'metal.leadedBronze',family:'metal',name:'Leaded bronze',parents:['metal.alloying'],skill:'smithing',minMastery:.3,evidence:[ev('practice:castBronze',2),ev('practice:smeltLead',1)],needs:{items:['tin','lead','charcoal'],site:'forge'},recipe:'castLeadedBronze',scarce:['tin'],eraHint:3}),

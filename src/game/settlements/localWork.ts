@@ -347,8 +347,10 @@ export function reviewLocalCraft(g:Game,h:Building,local:Building[],hands:Unit[]
  // throughput local infrastructure; productionIssue checks real inputs/skills.
  const hasOven=local.some(b=>b.type==='oven'&&g.finished(b)),hasMill=local.some(b=>['grindingStone','windmill','watermill'].includes(b.type)&&g.finished(b));
  if((stock.flour??0)>=4)wants.push('bakeBreadBulk','bakeBreadDouble','bakeBreadOven',...(!hasOven?['bakeBread'] as const:[]));
+ if(!emergency&&lots.milk>=8)wants.push('saltCheese');
+ if(!emergency&&lots.fish>=8)wants.push('saltCureFish');
  if(lots.fish>=4)wants.push('cookFishBulk','cookFish','smokeFish');
- if((stock.rawMeat??0)>=4)wants.push('cookMeatBulk','cookMeat','smokeMeat');
+ if((stock.rawMeat??0)>=4)wants.push(...(!emergency?['saltCureMeat'] as const:[]),'cookMeatBulk','cookMeat','smokeMeat');
  const futureFlour=(stock.flour??0)+projects.filter(p=>p.team===0&&p.phase!=='complete'&&p.phase!=='lost').reduce((sum,p)=>sum+(PRODUCTION_RECIPES[p.recipe].outputs.flour??0),0);
  const flourTarget=Math.max(4,g.state.buildings.filter(b=>b.team===0&&b.type==='oven'&&g.finished(b)).reduce((sum,b)=>sum+productionSlots(b)*8,0),pop);
  if(lots.grain>=4){
