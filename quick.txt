@@ -1,0 +1,17 @@
+scripts/arming-call.test.mjs
+scripts/arm-walks-to-stores.test.mjs
+scripts/defense-empire-rally.test.mjs
+scripts/post-defense-work.test.mjs
+scripts/soldier-orders.test.mjs
+scripts/hunting.test.mjs
+scripts/warfare.test.mjs
+scripts/raid-balance.test.mjs
+scripts/raid-min-party.test.mjs
+scripts/recruited-standing-service.test.mjs
+scripts/save-roundtrip-defaults.test.mjs
+scripts/save-roundtrip-fuzz.test.mjs
+scripts/mass-raid.test.mjs
+scripts/demobilization-full-cache.test.mjs
+scripts/minimal-ui.test.mjs
+scripts/auto-raid-guard.test.mjs
+scripts/militia-camp-live.test.mjs
