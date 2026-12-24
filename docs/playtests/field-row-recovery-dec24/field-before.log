@@ -1,0 +1,49 @@
+✖ a worker blocked from one dry harvest row reaches another row and delivers the finite crop (7721.240711ms)
+✖ a wholly blocked field releases its worker and returns a carried partial harvest once (5582.54913ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 21130.015557
+
+✖ failing tests:
+
+test at scripts/field-row-recovery.test.mjs:67:1
+✖ a worker blocked from one dry harvest row reaches another row and delivers the finite crop (7721.240711ms)
+  AssertionError [ERR_ASSERTION]: field abandoned before row recovery: No available work for the assigned job
+      at TestContext.<anonymous> (file://scripts/field-row-recovery.test.mjs:71:10)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.start (node:internal/test_runner/test:1292:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at scripts/field-row-recovery.test.mjs:80:1
+✖ a wholly blocked field releases its worker and returns a carried partial harvest once (5582.54913ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+
+    assert.ok(blockedTargets.at(-1) > 5.8)
+
+      at TestContext.<anonymous> (file://scripts/field-row-recovery.test.mjs:84:10)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
