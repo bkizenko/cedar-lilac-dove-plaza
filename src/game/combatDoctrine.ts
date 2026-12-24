@@ -184,7 +184,10 @@ export function combatMatchup(g:Game,attacker:Unit|{kind:string},target:Unit|{ki
  return commanderMatchup(g,a,t,combinedMatchup(factsFor(g,a,ranged),factsFor(g,t,false),{counters:d.counters,formations:d.formations},strikeFacts(g,a,t)));
 }
 /** Tally the reasons behind applied hits; bounded so the save stays small. */
-export function noteMatchup(g:Game,m:Matchup){
+/** Something watching a fight, such as the sandbox, hears every blow and whose it was. Never saved. */
+export const blowWatch=new WeakMap<Game,(team:number,m:Matchup)=>void>();
+export function noteMatchup(g:Game,m:Matchup,team?:number){
+ if(team!==undefined)blowWatch.get(g)?.(team,m);
  const d=st(g).combatDoctrine;if(!d||!m.reasons.length)return;
  for(const r of m.reasons){const key=r.replace(/ ×[\d.]+$/,'').replace(/ \(\d+% cohesion\)/,'').slice(0,80);
   if(d.tally[key]===undefined&&Object.keys(d.tally).length>=DOCTRINE_RULES.tallyKeys)continue;d.tally[key]=Math.min(1e9,(d.tally[key]||0)+1);}

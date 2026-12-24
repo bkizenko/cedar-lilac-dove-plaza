@@ -298,6 +298,8 @@ import {tickIdleRescue} from "./idleRescue";
 import {tickCouncil} from './councilControl';
 import {planAutoGrowth,planHomeFloor} from "./autoGrowth";
 import {cartPace,nailPace,spendNails} from "./ages/runtime";
+import {unitCombatRole} from './combatDoctrine';
+import {inBand,noticeMeters,strikesPast,waitsBehind,RANK_RULES} from './ranks';
 import {strickenNotKilled,fallWounded,battleAI,tickBattle,noteBlow,noteSwing,cannonSplash,bestTarget,shouldLookAgain,tooFarToChase,openPlace,answerFromPost,withdrawFighters,orderAssault,nearestEnemy,fighter,isRouted,battlePace,BATTLE_RULES} from './battle';
 import {wearFarmTool} from './farmTools';
 import {campFallen} from "./raiderCampAttack";
@@ -2465,8 +2467,12 @@ export class Game {
     const units=this.selectedUnits().filter(u=>!u.prisoner&&!u.shelterId&&u.boat?.phase!=='aboard'&&!isDependent(this,u)&&!isRouted(u));
     if(!units.length)return false;
     if(target.kind==='unit'){target.contactSurrender=undefined;if(target.repatriating)target.repatriating=undefined;}
-    const slots=this.slotOffsets(units,target.x,target.z),ranks={melee:0,ranged:0};
-    units.forEach((u,i)=>{
+    // Pointed at one man of a fighting band, foot and horse go for the band; bows keep the mark. A whole company never crowds round one man.
+    const band=inBand(this,target)?units.filter(u=>u.range<8&&fighter(u)):[];
+    if(band.length>=4){for(const u of band)releaseGuardDuty(this,u.id);orderAssault(this,band,{x:target.x,z:target.z});}
+    const closing=new Set(band.length>=4?band:[]),rest=units.filter(u=>!closing.has(u));
+    const slots=this.slotOffsets(rest,target.x,target.z),ranks={melee:0,ranged:0};
+    rest.forEach((u,i)=>{
       delete u.standingGuard;releaseGuardDuty(this,u.id);this.interruptMission(u);
       const t=newFocusTactic(this,u,target,{x:slots[i].ox,z:slots[i].oz},ranks[u.range>=8?'ranged':'melee']++);
       u.playerTactical=t;u.pillage=-1;u.attackDestination=null;u.stationOnArrival=true;u.target=target;u.node=null;
@@ -5760,7 +5766,7 @@ export class Game {
         (u.team === 0 && !this.visibleAt(o.x, o.z))
       )
         continue;
-      if(tooFarToChase(u,o))continue;
+      if(tooFarToChase(this,u,o))continue;
       if(pick)found.push({unit:o,d:Math.sqrt(d)});
       else { bd = d; best = o; }
     }
@@ -5798,7 +5804,7 @@ export class Game {
     // Without a weapon, the tool in the hand decides the blow, and pays for it.
     const tool=attacker.kind==='unit'&&attacker.type==='worker'?toolBlow(this,attacker):1;if(tool!==1)wearToolArm(this,attacker as Unit,wearFarmTool);
     if(attacker.kind==="unit")attacker.combatXP=Math.min(150,(attacker.combatXP||0)+.2);
-    const matchup=combatMatchup(this,attacker,target);noteMatchup(this,matchup);
+    const matchup=combatMatchup(this,attacker,target);noteMatchup(this,matchup,attacker.kind==='unit'?attacker.team:undefined);
     // A cannon ball does not stop at one man.
     if(attacker.kind==='unit'&&target.kind==='unit')for(const by of cannonSplash(this,attacker,target))
       this.applyCombatDamage(attacker.team,by,dmg*matchup.multiplier*BATTLE_RULES.splashShare,attacker.id,attacker.conflictIntent);
@@ -5817,7 +5823,7 @@ export class Game {
     if(source?.townGoal==='prisoners'&&target.kind==='unit'&&target.type==='worker'&&!target.militia){acceptPrisonerSurrender(this,target,attackerTeam,true);return;}
     if(target.team===0&&attackerTeam!==0)dmg*=difficulty(this).damage;
     if(this.state.wonders?.length)dmg*=wonderDefenceFactor(this.state,target.team,target.x,target.z);
-    if(target.kind==='unit'&&source&&this.state.combatDoctrine?.counters)dmg*=BATTLE_RULES.fightPace;
+    if(target.kind==='unit'&&source&&this.state.combatDoctrine?.counters)dmg*=source.range>=8&&['gun','artillery'].includes(unitCombatRole(source))?BATTLE_RULES.shotPace:BATTLE_RULES.fightPace;
     if(target.kind==='unit')dmg=armorCombatDamage(this,target,dmg);
     if(target.kind==='unit'&&target.team!==3){dmg/=combatDefence(target);}
     if(target.kind==='unit'&&attackerTeam===0&&isRivalTeam(target.team)&&source?.contactAttackTargetId!==target.id&&dmg>=target.hp&&acceptPrisonerSurrender(this,target,attackerTeam).accepted)return;
@@ -5884,7 +5890,7 @@ export class Game {
     if(from.kind==='unit'&&!(to.kind==='building'?missionMayTargetBuilding(this,from,to):missionMayTargetCivilian(this,from,to)))return;
     const releaseY=(from.kind==='building'?towerProjectileBase(this,from):from.y)+(from.kind==='building'?towerProjectileHeight(from):1.4);
     const flightSeconds=Math.hypot(to.x-from.x,to.z-from.z,to.y+1-releaseY)/22;
-    const arrowMatchup=combatMatchup(this,from,to);noteMatchup(this,arrowMatchup);
+    const arrowMatchup=combatMatchup(this,from,to);noteMatchup(this,arrowMatchup,from.kind==='unit'?from.team:undefined);
     const p: Projectile = {
       x: from.x,
       y: releaseY,
@@ -6010,7 +6016,7 @@ export class Game {
     }
     if (u.order === "attackmove") {
       const t =
-        this.acquireTarget(u, Math.max(PLAYER_TACTICS.acquireMeters,u.range+1),tactic?.ignoredTarget) ||
+        this.acquireTarget(u, noticeMeters(this,u,Math.max(PLAYER_TACTICS.acquireMeters,u.range+1)),tactic?.ignoredTarget) ||
         (u.target && u.target.hp > 0 && (u.team !== 0 || this.visibleAt(u.target.x, u.target.z))
           ? u.target
           : null);
@@ -6073,15 +6079,20 @@ export class Game {
         return;
       }
       let d = this.attackDistance(u,t);
-      if(t.kind==='unit'&&tooFarToChase(u,t)){u.target=null;if(u.attackDestination){u.tx=u.attackDestination.x;u.tz=u.attackDestination.z;u.order='attackmove';}else u.order='idle';return;}
+      if(t.kind==='unit'&&tooFarToChase(this,u,t)){u.target=null;if(u.attackDestination){u.tx=u.attackDestination.x;u.tz=u.attackDestination.z;u.order='attackmove';}else u.order='idle';return;}
       // A clicked foe stays the mark; otherwise take a better one close at hand instead of pushing through the press.
       if(t.kind==='unit'&&tactic?.mode!=='focus'&&u.contactAttackTargetId===undefined&&fighter(u)&&d>u.range+t.r+.35&&shouldLookAgain(this,u)){
         const other=this.acquireTarget(u,Math.min(PLAYER_TACTICS.acquireMeters,Math.max(u.range+3,Math.min(d,9))),tactic?.ignoredTarget);
-        if(other?.kind==='unit'&&other!==t&&this.attackDistance(u,other)<d-1){u.target=other;this.invalidateRoute(u);return;}
+        if(other?.kind==='unit'&&other!==t&&this.attackDistance(u,other)<d-RANK_RULES.betterBy){u.target=other;this.invalidateRoute(u);return;}
       }
       if(u.fullWeaponKit)readyWeapon(this,u,d);
       const p=tactic?tacticalApproach(this,u,t,tactic):t;
       u.tx = p.x;u.tz = p.z;
+      if(t.kind==='unit'&&tactic?.mode!=='focus'&&d>u.range+t.r+.35&&waitsBehind(this,u,t,d)){
+        u.facing=Math.atan2(t.x-u.x,t.z-u.z);
+        if(u.cd<=0&&strikesPast(this,u,t,d)){u.cd=strikeRecovery(this,u,t);this.dealDamage(u,t);noteSwing(this,u);}
+        return;
+      }
       // A friend stands in the straight way: step round to a free side of the foe.
       const side=t.kind==='unit'&&!(tactic?.mode==='focus')?openPlace(this,u,t):null;
       if(side){u.tx=side.x;u.tz=side.z;}
@@ -6091,6 +6102,8 @@ export class Game {
       // Don't circle through a rider or run past bow range to reach a far-side slot.
       const keepRange=t.kind==='unit'&&this.state.combatDoctrine?.counters&&
         (u.type==='archer'||u.type==='ranger'||bracedFront(this,u,t));
+      // Between blows nobody shuffles after a foe who is only just out of reach.
+      if(t.kind==='unit'&&d>reach&&d<=reach+RANK_RULES.settle&&u.cd>.2&&u.range<8){u.facing=Math.atan2(t.x-u.x,t.z-u.z);return;}
       if(d>reach||tactic&&!keepRange&&Math.hypot(u.tx-u.x,u.tz-u.z)>PLAYER_TACTICS.slotTolerance){
         const approach=t.kind==='unit'?mountedApproach(this,u,t,d):1;
         this.steer(u,dt,approach);if(!tactic)return;d=this.attackDistance(u,t);
