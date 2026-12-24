@@ -1,0 +1,10 @@
+typecheck	ok
+build-sandbox.test.mjs	ok	# pass 4
+drawn-road.test.mjs	ok	# pass 7
+field-drape.test.mjs	ok	# pass 4
+forces-pace.test.mjs	ok	# pass 8
+forces-ui.test.mjs	ok	# pass 8
+road-and-shipwright.test.mjs	ok	# pass 5
+placement-undo.test.mjs	ok	# pass 3
+compact-hud.test.mjs	ok	# pass 5
+drawn-wall.test.mjs	ok	# pass 10
