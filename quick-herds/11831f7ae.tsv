@@ -1,0 +1,65 @@
+typecheck	ok
+injuries.test.mjs	FAILED
+injuries.test.mjs	not ok 15 - care, and a neglected infection: over many people the tended mend faster, few of the untended die, few are lamed, and the lame still work
+injuries.test.mjs	  ---
+injuries.test.mjs	  duration_ms: 2701.183237
+injuries.test.mjs	  type: 'test'
+injuries.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/injuries.test.mjs:110:1'
+injuries.test.mjs	  failureType: 'testCodeFailure'
+injuries.test.mjs	  error: '{"good":{"dead":0,"lame":0.058333333333333334,"time":722.125},"bad":{"dead":0.22499999999999998,"lame":0.125,"time":775.0833333333334}}'
+injuries.test.mjs	  code: 'ERR_ASSERTION'
+injuries.test.mjs	  name: 'AssertionError'
+injuries.test.mjs	  expected: true
+injuries.test.mjs	  actual: false
+injuries.test.mjs	  operator: '=='
+injuries.test.mjs	  stack: |-
+injuries.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/injuries.test.mjs:119:9)
+injuries.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+bf2-bt3-fixes.test.mjs	FAILED
+bf2-bt3-fixes.test.mjs	not ok 4 - BT3 survival: Auto work raises food urgency from summer while the winter outlook is short; Auto work off changes nothing
+bf2-bt3-fixes.test.mjs	  ---
+bf2-bt3-fixes.test.mjs	  duration_ms: 942.779397
+bf2-bt3-fixes.test.mjs	  type: 'test'
+bf2-bt3-fixes.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/bf2-bt3-fixes.test.mjs:60:1'
+bf2-bt3-fixes.test.mjs	  failureType: 'testCodeFailure'
+bf2-bt3-fixes.test.mjs	  error: |-
+bf2-bt3-fixes.test.mjs	    Expected values to be strictly equal:
+bf2-bt3-fixes.test.mjs	    
+bf2-bt3-fixes.test.mjs	    true !== false
+bf2-bt3-fixes.test.mjs	    
+bf2-bt3-fixes.test.mjs	  code: 'ERR_ASSERTION'
+bf2-bt3-fixes.test.mjs	  name: 'AssertionError'
+bf2-bt3-fixes.test.mjs	  expected: false
+bf2-bt3-fixes.test.mjs	  actual: true
+bf2-bt3-fixes.test.mjs	--
+bf2-bt3-fixes.test.mjs	not ok 7 - BT3 survival: a Full Hearthwild world (gen 21, Auto work, hall only) gets through its first winter without hunger
+bf2-bt3-fixes.test.mjs	  ---
+bf2-bt3-fixes.test.mjs	  duration_ms: 3881.82526
+bf2-bt3-fixes.test.mjs	  type: 'test'
+bf2-bt3-fixes.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/bf2-bt3-fixes.test.mjs:113:1'
+bf2-bt3-fixes.test.mjs	  failureType: 'testCodeFailure'
+bf2-bt3-fixes.test.mjs	  error: 'hall placed by the band'
+bf2-bt3-fixes.test.mjs	  code: 'ERR_ASSERTION'
+bf2-bt3-fixes.test.mjs	  name: 'AssertionError'
+bf2-bt3-fixes.test.mjs	  expected: true
+bf2-bt3-fixes.test.mjs	  actual: false
+bf2-bt3-fixes.test.mjs	  operator: '=='
+bf2-bt3-fixes.test.mjs	  stack: |-
+bf2-bt3-fixes.test.mjs	    start (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/bf2-bt3-fixes.test.mjs:30:10)
+bf2-bt3-fixes.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/bf2-bt3-fixes.test.mjs:87:15
+bf2-bt3-fixes.test.mjs	--
+bf2-bt3-fixes.test.mjs	not ok 8 - BT3-10: a site blocked on stone with no worked outcrop says to build a quarry; Auto work sends miners and plans one
+bf2-bt3-fixes.test.mjs	  ---
+bf2-bt3-fixes.test.mjs	  duration_ms: 758.298768
+bf2-bt3-fixes.test.mjs	  type: 'test'
+bf2-bt3-fixes.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/bf2-bt3-fixes.test.mjs:139:1'
+bf2-bt3-fixes.test.mjs	  failureType: 'testCodeFailure'
+bf2-bt3-fixes.test.mjs	  error: 'Auto work off: unchanged board'
+bf2-bt3-fixes.test.mjs	  code: 'ERR_ASSERTION'
+bf2-bt3-fixes.test.mjs	  name: 'AssertionError'
+bf2-bt3-fixes.test.mjs	  expected: true
+bf2-bt3-fixes.test.mjs	  actual: false
+bf2-bt3-fixes.test.mjs	  operator: '=='
+bf2-bt3-fixes.test.mjs	  stack: |-
+bf2-bt3-fixes.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/bf2-bt3-fixes.test.mjs:147:10)
+bf2-bt3-fixes.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
