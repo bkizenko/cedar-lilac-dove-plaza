@@ -8,10 +8,10 @@ import type {KnowledgeTopic,KnowledgeActionResult,KnowledgeStage} from '../knowl
 import type {MethodDef,MethodStage} from './schema';
 import {METHOD_RULES} from './schema';
 import {LEARNED_METHODS,methodDef} from './defs';
-import {methodsOn,methodRecord,methodAdjacent,methodInWorld,stageWorks} from './state';
+import {methodsOn,methodRecord,methodAdjacent,methodInWorld,methodWorking,stageWorks} from './state';
 import {methodTrialIssue,methodTrialChance,beginMethodTrial,trialCost} from './trial';
 import {incentiveMultiplier} from './incentives';
-import {evidenceNeed,readCounter} from './insight';
+import {evidenceNeed,evidenceOf,readCounter} from './insight';
 import {topicsOf} from './tinker';
 import {goodWords,isAsked} from './pull';
 import {bestHand,spareHands} from './minds';
@@ -26,7 +26,7 @@ const STAGE:Record<MethodStage,KnowledgeStage>={unknown:'need',rumour:'need',see
 export const METHOD_TOPIC_LIMIT=24;
 /** What practice is still missing, in words. */
 export function practiceWords(g:Game,team:number,d:MethodDef):string[]{
- return d.evidence.flatMap(e=>{const have=Math.floor(readCounter(g,team,e.counter)),need=evidenceNeed(g,team,d,e);if(have>=need)return [];
+ return evidenceOf(g,team,d).flatMap(e=>{const have=Math.floor(readCounter(g,team,e.counter)),need=evidenceNeed(g,team,d,e);if(have>=need)return [];
   const i=e.counter.indexOf(':'),kind=e.counter.slice(0,i),key=e.counter.slice(i+1),n=`${have}/${need}`;
   return [kind==='practice'?`${(PRODUCTION_RECIPES[key as ProductionRecipe]?.name??goodWords(key)).toLowerCase()} (${n})`:kind==='built'?`build ${(BUILDINGS as Record<string,{name:string}>)[key]?.name.toLowerCase()??goodWords(key)} (${n})`:kind==='units'?`train ${goodWords(key)} (${n})`:kind==='stock'?`store ${goodWords(key)} (${n})`:`${goodWords(key)} (${n})`];});
 }
@@ -59,7 +59,7 @@ export function workOnMethod(g:Game,id:string):KnowledgeActionResult{
  const s=g.state.methods,d=methodDef(id);if(!s||!d||!d.parents.length)return{accepted:false,reason:'No such craft to work on'};
  if(s.problems.includes(id)){s.problems=s.problems.filter(p=>p!==id);return{accepted:true,reason:'The village will choose for itself'};}
  if(stageWorks(methodRecord(g,0,id)?.stage??'unknown'))return{accepted:false,reason:'We already know how'};
- if(!methodAdjacent(g,0,id))return{accepted:false,reason:`First learn ${d.parents.map(p=>methodDef(p)?.name.toLowerCase()??p).join(' or ')}`};
+ if(!methodAdjacent(g,0,id))return{accepted:false,reason:d.parents.some(p=>methodWorking(g,0,p))?'Too far ahead: learn more crafts of the time before it first':`First learn ${d.parents.map(p=>methodDef(p)?.name.toLowerCase()??p).join(' or ')}`};
  s.problems=[id,...s.problems].slice(0,METHOD_RULES.maxProblems);
  return{accepted:true,reason:spareHands(g,0)>0?`Spare hands will work on ${d.name.toLowerCase()}`:`Noted. People will start once there is more ready food`};
 }

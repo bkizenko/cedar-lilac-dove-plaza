@@ -31,13 +31,15 @@ export function readCounter(g:Game,team:number,counter:string):number{
  if(kind==='units'){let n=0;for(const u of g.state.units)if(u.team===team&&u.hp>0&&u.type===key)n++;return n;}
  return extensionCounter(g,team,kind,key); // FARM1: 'farm:<key>' (0 for unknown kinds)
 }
+/** What this people must have done first: the usual road, or the other one where the usual one is closed to them (lands with iron and no copper). */
+export const evidenceOf=(g:Game,team:number,d:MethodDef)=>d.orElse&&!methodWorking(g,team,d.orElse.unless)?d.orElse.evidence:d.evidence;
 /** Someone who was shown how needs half the practice of someone who has to find out. */
 export function evidenceNeed(g:Game,team:number,d:MethodDef,e:{counter:string;amount:number}):number{
  const shown=e.counter.startsWith('practice:')&&methodRecord(g,team,d.id)?.provenance.some(p=>p.kind==='taught'||p.kind==='captured'||p.kind==='inherited'||p.kind==='experimented'&&p.sourceTeam!==undefined);
  return shown?Math.ceil(e.amount/2):e.amount;
 }
 export function evidenceMissing(g:Game,team:number,d:MethodDef):string[]{
- return d.evidence.filter(e=>readCounter(g,team,e.counter)<evidenceNeed(g,team,d,e)).map(e=>`${e.counter} ${Math.floor(readCounter(g,team,e.counter))}/${evidenceNeed(g,team,d,e)}`);
+ return evidenceOf(g,team,d).filter(e=>readCounter(g,team,e.counter)<evidenceNeed(g,team,d,e)).map(e=>`${e.counter} ${Math.floor(readCounter(g,team,e.counter))}/${evidenceNeed(g,team,d,e)}`);
 }
 
 /* ---------- recipe feeds ---------- */

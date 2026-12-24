@@ -7,6 +7,7 @@ import {personName} from '../people';
 import {SKILL_SPECS} from '../skills';
 import {methodBenefit} from './benefits';
 
+const plain=(s:string)=>s.replace(/\s*\([^)]*\)/g,'');
 const HOW=['captured','inherited','taught','recorded','observed'] as const;
 /** From whom it came, if from anyone; otherwise the work it grew out of. */
 export function methodHow(d:MethodDef,m:MethodState):string{
@@ -16,8 +17,8 @@ export function methodHow(d:MethodDef,m:MethodState):string{
 }
 export function tellLearnt(g:Game,team:number,d:MethodDef,m:MethodState,who:Unit|undefined,why?:string){
  const t=g.tribe(team),name=who?personName(who):'Someone',head=team===0?name:`${t.name}: ${name}`;
- lifeEvent(g,team,`${head} learnt ${d.name.toLowerCase()} ${methodHow(d,m)}${why?`, because ${why}`:''}; ${team===0?'we':'they'} can now ${methodBenefit(d)}.`.slice(0,300));
+ lifeEvent(g,team,`${head} learnt ${plain(d.name.toLowerCase())} ${methodHow(d,m)}${why?`, because ${why}`:''}; ${team===0?'we':'they'} can now ${plain(methodBenefit(d))}.`.slice(0,300));
 }
 export function tellLost(g:Game,team:number,d:MethodDef){
- lifeEvent(g,team,`${team===0?'':g.tribe(team).name+': '}${d.name} is forgotten: nobody left knows how and it was not written down.`);
+ lifeEvent(g,team,`${team===0?'':g.tribe(team).name+': '}${plain(d.name)} is forgotten: nobody left knows how and it was not written down.`);
 }

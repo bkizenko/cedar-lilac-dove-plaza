@@ -30,8 +30,8 @@ export function craftMastery(g:Game,u:Unit,d:MethodDef):number{
  if(soldier(u)&&(d.skill==='fighting'||d.skill==='riding'))m=Math.max(m,.3+.05*(g.tribe(u.team)?.age??0)); // a trained soldier of the age knows its drill
  return m;
 }
-export function bestHand(g:Game,team:number,d:MethodDef):{u:Unit;m:number}|undefined{
- let best:{u:Unit;m:number}|undefined;for(const u of craftPeople(g,team,d.skill)){const m=craftMastery(g,u,d);if(!best||m>best.m+1e-9||Math.abs(m-best.m)<=1e-9&&u.id<best.u.id)best={u,m};}return best;
+export function bestHand(g:Game,team:number,d:MethodDef,except?:ReadonlySet<number>):{u:Unit;m:number}|undefined{
+ let best:{u:Unit;m:number}|undefined;for(const u of craftPeople(g,team,d.skill)){if(except?.has(u.id))continue;const m=craftMastery(g,u,d);if(!best||m>best.m+1e-9||Math.abs(m-best.m)<=1e-9&&u.id<best.u.id)best={u,m};}return best;
 }
 export function spareHands(g:Game,team:number,adults=methodPeople(g,team).length){
  const fed=Math.max(0,Math.min(1,(reserveSeconds(g,team)-MINDS.lean)/(MINDS.full-MINDS.lean)));return adults*MINDS.share*fed;

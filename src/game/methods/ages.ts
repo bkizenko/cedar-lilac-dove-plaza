@@ -1,7 +1,7 @@
 /**
  * An age is a name for what a people can do and really does, never something bought (games with state.methods).
  * It comes when the work the age is named for is in use, a few more of its crafts are known, and enough people know them.
- * A land without that work still gets there by breadth: half of all the age's crafts. The same rule serves every society.
+ * A land without that work still gets there by breadth: a good part of all the age's crafts. The same rule serves every society.
  */
 import type {Game} from '../sim';
 import {METHOD_DEFS} from './defs';
@@ -14,7 +14,7 @@ import {isStoneCamp} from '../stoneStages';
 
 type Mark={id:string;/** proof that it is in use, not only known */use?:[counter:string,amount:number]};
 export const AGE_MARKS:Record<number,{words:string;marks:Mark[]}>={
- 1:{words:'metal is melted and worked at a forge',marks:[{id:'metal.forgeHearth',use:['built:forge',1]},{id:'metal.alloying'}]},
+ 1:{words:'metal is worked at a forge',marks:[{id:'metal.forgeHearth',use:['built:forge',1]},{id:'metal.alloying'}]},
  2:{words:'iron is smelted',marks:[{id:'metal.ironSmelting',use:['practice:smeltIron',2]}]},
  3:{words:'goods are weighed and sold in a market, or halls stand on columns',marks:[{id:'record.marketplace',use:['built:market',1]},{id:'build.colonnade',use:['built:temple',1]}]},
  4:{words:'steel, great mills or a stone keep are in use',marks:[{id:'metal.carburising',use:['practice:carburizeSteel',2]},{id:'power.windmill',use:['built:windmill',1]},{id:'fort.keep',use:['built:keep',1]},{id:'hull.cog'}]},
@@ -22,14 +22,14 @@ export const AGE_MARKS:Record<number,{words:string;marks:Mark[]}>={
  6:{words:'steam does the heavy work',marks:[{id:'power.steamEngine',use:['practice:castSteamEngine',1]}]},
  7:{words:'electric power is made and used',marks:[{id:'build.powerStation',use:['built:powerStation',1]}]},
 };
-export const AGE_BY_DOING={crafts:3,/** share of grown people who must know some of it */share:.1,minKnowers:2,/** days before the age sets its own course when the player has not chosen one */settleDays:6} as const;
+export const AGE_BY_DOING={crafts:3,/** part of the age's crafts that makes up for not having its chief work */wide:.4,/** share of grown people who must know some of it */share:.1,minKnowers:2,/** days before the age sets its own course when the player has not chosen one */settleDays:6} as const;
 export type AgeProgress={age:number;words:string;mark:boolean;crafts:number;craftsNeeded:number;wide:number;knowers:number;knowersNeeded:number;ready:boolean};
 export function ageProgress(g:Game,team:number,age=(g.tribe(team)?.age??0)+1):AgeProgress|null{
  const row=AGE_MARKS[age];if(!row||!methodsOn(g)||!teamTracked(g,team)||age>finalAge(g))return null;
  const defs=METHOD_DEFS.filter(d=>d.eraHint===age&&d.parents.length>0&&methodInWorld(g,d.id)),have=defs.filter(d=>methodWorking(g,team,d.id));
  const mark=row.marks.some(m=>methodWorking(g,team,m.id)&&(!m.use||readCounter(g,team,m.use[0])>=m.use[1]));
  const people=new Set<number>();for(const d of have)for(const h of methodRecord(g,team,d.id)?.holders??[])people.add(h);
- const craftsNeeded=Math.min(AGE_BY_DOING.crafts,defs.length),wide=Math.max(craftsNeeded+1,Math.ceil(defs.length/2)),knowersNeeded=Math.max(AGE_BY_DOING.minKnowers,Math.ceil(methodPeople(g,team).length*AGE_BY_DOING.share));
+ const craftsNeeded=Math.min(AGE_BY_DOING.crafts,defs.length),wide=Math.max(craftsNeeded+1,Math.ceil(defs.length*AGE_BY_DOING.wide)),knowersNeeded=Math.max(AGE_BY_DOING.minKnowers,Math.ceil(methodPeople(g,team).length*AGE_BY_DOING.share));
  return{age,words:row.words,mark,crafts:have.length,craftsNeeded,wide,knowers:people.size,knowersNeeded,ready:people.size>=knowersNeeded&&(mark&&have.length>=craftsNeeded||have.length>=wide)};
 }
 const plural=(n:number,one:string,many:string)=>`${n} ${n===1?one:many}`;

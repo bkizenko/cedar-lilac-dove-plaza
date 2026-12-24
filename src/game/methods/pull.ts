@@ -23,11 +23,12 @@ import {matchesWorkplace} from '../workplaceTypes';
 import {holdsLode,LODE_ITEM,type LodeKind} from '../ladder/ladderA';
 import {holdsTinLode} from '../bronze';
 
-export const PULL={base:.35,lack:1.2,have:.4,see:.8,harm:.6,hunger:.7,asked:2.5,/** kept of a wish at each step back through the recipes */step:.85,/** kept of a wish for what a method leads to */lead:.7,/** worth of goods that counts as a full wish */full:30,/** nothing to try it with */bare:.3,oreMetres:170} as const;
+export const PULL={base:.35,lack:1.2,have:.4,see:.8,harm:.6,hunger:.7,asked:2.5,/** kept of a wish at each step back through the recipes */step:.85,/** kept of a wish for what a method leads to */lead:.7,/** worth of goods that counts as a full wish */full:30,/** nothing to try it with */bare:.3,/** ore this near is at hand; this far it is a journey */oreNear:170,oreFar:450,/** arms and walls while nobody threatens */calm:.4} as const;
 export type Pull={value:number;why:string};
 type Wish=Map<string,{score:number;good:string}>;
 const METAL:Record<string,string>={copper:'copperMetal',iron:'ironMetal'},WORDS:Record<string,string>={copperMetal:'copper',ironMetal:'iron',ironOre:'iron ore',copperOre:'copper ore'};
 export const goodWords=(k:string)=>WORDS[k]??k.replace(/([A-Z])/g,' $1').toLowerCase().trim();
+const lackWords=(k:string)=>/(Axe|Pick|Hook|Net|Spear)$/.test(k)?'we wanted better tools':/(Coat|Clothes)$/.test(k)?'people needed warm clothes':`we were short of ${goodWords(k)}`;
 /** What we lack, and by the recipe book what that needs in turn. */
 export function wishesOf(g:Game,team:number):Wish{
  const out:Wish=new Map(),put=(k:string,score:number,good:string,deep:number)=>{
@@ -51,10 +52,10 @@ export function methodGoods(d:MethodDef):string[]{
 const LODE_OF=new Map<string,LodeKind>(Object.entries(LODE_ITEM).map(([k,v])=>[v,k as LodeKind]));
 export function lodeHeld(g:Game,team:number,item:string):boolean{const k=LODE_OF.get(item);return !!k&&k!=='gold'&&(k==='tin'?holdsTinLode(g,team):holdsLode(g,team,k as Parameters<typeof holdsLode>[2]));}
 export function held(g:Game,team:number,k:string):number{const t=g.tribe(team),i=(t.items??{}) as Record<string,number>;return k==='ironMetal'?t.iron||0:k==='copperMetal'?t.copper||0:i[k]||0;}
-function atHand(g:Game,team:number,k:string):boolean{
- if(held(g,team,k)>0||lodeHeld(g,team,k))return true;
- if(k==='copperOre'||k==='ironOre'){const h=g.campOf(team);return (k==='copperOre'?g.state.copper:g.state.iron).some(n=>n.amount>0&&Math.hypot(n.x-h.x,n.z-h.z)<PULL.oreMetres&&(team!==0||g.exploredAt(n.x,n.z)));}
- return false;
+function atHand(g:Game,team:number,k:string):number{
+ if(held(g,team,k)>0||lodeHeld(g,team,k))return 1;
+ if(k==='copperOre'||k==='ironOre'){const h=g.campOf(team);let best=Infinity;for(const n of k==='copperOre'?g.state.copper:g.state.iron)if(n.amount>0&&(team!==0||g.exploredAt(n.x,n.z)))best=Math.min(best,Math.hypot(n.x-h.x,n.z-h.z));return best<PULL.oreNear?1:best<PULL.oreFar?.5:0;}
+ return 0;
 }
 function stuffOf(d:MethodDef):string[]{
  const s=new Set<string>(d.needs.items??[]);if('recipe'in d.trial)for(const k of Object.keys(PRODUCTION_RECIPES[d.trial.recipe]?.inputs??{}))s.add(k);
@@ -72,9 +73,9 @@ export function pullOf(g:Game,team:number,d:MethodDef,c:PullContext):Pull{
  const walk=(x:MethodDef,k:number,deep:number)=>{if(seen.has(x.id))return;seen.add(x.id);for(const o of methodGoods(x)){const w=c.wishes.get(o);if(w&&w.score*k>lack){lack=w.score*k;good=w.good;lead=x.id===d.id?'':x.name.toLowerCase();}}
   if(deep>0)for(const y of METHOD_CHILDREN.get(x.id)??[])if(methodInWorld(g,y.id)&&!methodWorking(g,team,y.id))walk(y,k*PULL.lead,deep-1);};
  walk(d,1,3);
- if(lack>0)parts.push({v:lack*PULL.lack,why:`we were short of ${goodWords(good)}${lead?` and it leads to ${lead}`:''}`});
- const stuff=stuffOf(d),got=stuff.filter(k=>atHand(g,team,k));
- if(got.length)parts.push({v:PULL.have*got.length/stuff.length,why:`there was ${goodWords(got[0])} at hand`});
+ if(lack>0)parts.push({v:lack*PULL.lack,why:`${lackWords(good)}${lead?` and it leads to ${lead}`:''}`});
+ const stuff=stuffOf(d),got=stuff.map(k=>({k,n:atHand(g,team,k)})).filter(x=>x.n>0).sort((a,b)=>b.n-a.n).map(x=>x.k),share=stuff.reduce((n,k)=>n+atHand(g,team,k),0)/Math.max(1,stuff.length);
+ if(got.length)parts.push({v:PULL.have*share,why:`there was ${goodWords(got[0])} at hand`});
  let see=0,from=-1,best=0;for(const x of contactsOf(g,team)){const m=methodRecord(g,x.team,d.id);if(!m||!stageWorks(m.stage))continue;see+=x.weight;if(x.weight>best){best=x.weight;from=x.team;}}
  if(from>=0)parts.push({v:PULL.see*Math.min(1,see),why:`${g.tribe(from).name} already did it`});
  const armed=d.family==='arms'||d.family==='fort';
@@ -84,7 +85,7 @@ export function pullOf(g:Game,team:number,d:MethodDef,c:PullContext):Pull{
  if(inc.patronage)parts.push({v:inc.patronage,why:'a prize was offered'});
  if(inc.problem)parts.push({v:PULL.asked*inc.problem,why:'the village set out to learn it'});
  parts.sort((a,b)=>b.v-a.v);
- let value=PULL.base+parts.reduce((n,p)=>n+p.v,0);if(stuff.length&&!got.length)value*=PULL.bare;
+ let value=PULL.base+parts.reduce((n,p)=>n+p.v,0);if(stuff.length&&!got.length)value*=PULL.bare;if(armed&&!c.war&&!inc.loss&&!inc.problem)value*=PULL.calm;
  return{value,why:parts[0]?.why??'someone had time to try'};
 }
 export const isAsked=(g:Game,team:number,id:string)=>team===0&&!!g.state.methods?.problems.includes(id)&&!!methodDef(id);

@@ -12,7 +12,7 @@ import type {BldType,Unit} from '../types';
 import type {MethodDef} from './schema';
 import {LEARNED_METHODS,methodDef} from './defs';
 import {methodAdjacent,methodRecord,methodWorking,grantMethodInsight,stageWorks,methodPeople} from './state';
-import {readCounter,evidenceNeed,methodForRecipe} from './insight';
+import {readCounter,evidenceNeed,evidenceOf,methodForRecipe} from './insight';
 import {beginMethodTrial,methodTrialIssue,trialCost} from './trial';
 import {bestHand,circleFactor,contactsOf,craftMastery,spareHands,teachersOf} from './minds';
 import {pullContext,pullOf,isAsked,methodGoods,held,lodeHeld,type Pull} from './pull';
@@ -28,7 +28,7 @@ import {planFoodWithdrawal,commitFoodWithdrawal} from '../tradeFood';
 import {reserveSeconds} from '../settlement';
 import {isStoneCamp} from '../stoneStages';
 
-export const TINKER={/** insight a day from one spare pair of hands at the plain pace */daily:.03,/** the first thing gets most of the time */shares:[.6,.25,.15],/** later crafts take longer to puzzle out */eraDrag:.3,/** somebody must know the craft a little */minMastery:.05,/** work-seconds of practice a day the trying gives */practice:60,teacher:.12,see:.06,sample:.02,/** ties this strong show the work itself, not only its goods */close:.5,/** topics looked at for copying and for trials */look:8,deep:5,woodSlack:20,stoneSlack:4,maxTrials:3,reach:170,rawLot:6,rawCap:12,rawFood:6} as const;
+export const TINKER={/** insight a day from one spare pair of hands at the plain pace */daily:.045,/** the first thing gets most of the time */shares:[.6,.25,.15],/** later crafts take longer to puzzle out */eraDrag:.3,/** somebody must know the craft a little */minMastery:.05,/** work-seconds of practice a day the trying gives */practice:60,teacher:.12,see:.06,sample:.02,/** ties this strong show the work itself, not only its goods */close:.5,/** topics looked at for copying and for trials */look:8,deep:5,woodSlack:20,stoneSlack:4,maxTrials:3,reach:170,rawLot:6,rawCap:12,rawFood:6} as const;
 export type Topic={d:MethodDef;pull:Pull};
 /** What this people would work at next, strongest reason first. Read only. */
 export function topicsOf(g:Game,team:number):Topic[]{
@@ -47,8 +47,9 @@ export function tinkerDay(g:Game,team:number){
  copyFromOthers(g,team,topics);
  if(spare<=0)return;
  const pace=TINKER.daily*Math.sqrt(spare)*circleFactor(g,team,adults)*(1+TINKER.teacher*teachersOf(g,team));
- let n=0;for(const{d,pull}of topics){
-  if(n>=TINKER.shares.length)break;const hand=bestHand(g,team,d);if(!hand||hand.m<TINKER.minMastery)continue;const share=TINKER.shares[n++];
+ // One person, one puzzle: different people follow different things.
+ const taken=new Set<number>();let n=0;for(const{d,pull}of topics){
+  if(n>=TINKER.shares.length)break;const hand=bestHand(g,team,d,taken)??bestHand(g,team,d);if(!hand||hand.m<TINKER.minMastery)continue;taken.add(hand.u.id);const share=TINKER.shares[n++];
   grantMethodInsight(g,team,d.id,pace*share*Math.min(3,.5+pull.value)*(.5+hand.m)/(1+TINKER.eraDrag*d.eraHint),'practice',{summary:`Spare time was given to it: ${pull.why}`,contributorIds:[hand.u.id],method:d.id});
   if(skillsEnabled(g))recordPractice(g,hand.u,d.skill,TINKER.practice*share*Math.min(1.5,spare));
  }
@@ -105,7 +106,7 @@ function digRaw(g:Game,team:number,k:string):boolean{
 }
 /** One step on the way to a method: its workplace, the practice it grows from, the stuff to try it with. */
 export function stepToward(g:Game,team:number,d:MethodDef):boolean{
- for(const e of d.evidence){const need=evidenceNeed(g,team,d,e);if(readCounter(g,team,e.counter)>=need)continue;const i=e.counter.indexOf(':'),kind=e.counter.slice(0,i),key=e.counter.slice(i+1);
+ for(const e of evidenceOf(g,team,d)){const need=evidenceNeed(g,team,d,e);if(readCounter(g,team,e.counter)>=need)continue;const i=e.counter.indexOf(':'),kind=e.counter.slice(0,i),key=e.counter.slice(i+1);
   if(kind==='practice')return workToward(g,team,key as ProductionRecipe);
   if(kind==='built')return place(g,team,key as BldType);
   if(kind==='stock')return obtain(g,team,key,TINKER.deep);
@@ -123,7 +124,8 @@ export function tinkerWork(g:Game,team:number){
  let under=Object.values(map).filter(m=>m.pending).length;const room=Math.max(1,Math.min(TINKER.maxTrials,Math.floor(spare)));
  for(const{d}of topics){if(under>=room)break;if((methodRecord(g,team,d.id)?.insight??0)<1||methodTrialIssue(g,team,d.id))continue;const c=trialCost(d);
   if(!c||t.wood-c.wood<TINKER.woodSlack||t.stone-c.stone<TINKER.stoneSlack)continue;if(beginMethodTrial(g,team,d.id).accepted)under++;}
- let n=0;for(const{d}of topics){const hand=bestHand(g,team,d);if(!hand||hand.m<TINKER.minMastery)continue;if(stepToward(g,team,d)||++n>=3)return;}
+ // Where nobody knows the craft yet, this is how the first hands come to it.
+ let n=0;for(const{d}of topics)if(stepToward(g,team,d)||++n>=3)return;
 }
 
 /* ---------- newcomers ---------- */

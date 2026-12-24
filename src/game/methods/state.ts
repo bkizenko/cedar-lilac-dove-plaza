@@ -5,7 +5,7 @@
 import type {Game} from '../sim';
 import type {Unit} from '../types';
 import type {KnowledgeProvenance} from '../knowledgeEvidence';
-import type {MethodState,MethodStage,MethodsState} from './schema';
+import type {MethodDef,MethodState,MethodStage,MethodsState} from './schema';
 import {METHOD_RULES} from './schema';
 import {methodDef,isRootMethod} from './defs';
 import {LADDER_E_METHOD_IDS} from './defs-industrial';
@@ -45,7 +45,15 @@ export const methodWorking=(g:Game,team:number,id:string)=>stageWorks(methodStag
 /** At least one parent is working: the method is adjacent to what this society already does. */
 /** Ladder E rows exist only in ladder E worlds: elsewhere they are never adjacent, so nobody gains insight in them, is offered them or counts them. */
 export const methodInWorld=(g:Pick<Game,'state'>,id:string)=>(g.state.ladderE===1||!LADDER_E_METHOD_IDS.has(id))&&(g.state.ladderF===1||!LADDER_F_METHOD_IDS.has(id));
-export function methodAdjacent(g:Game,team:number,id:string){const d=methodDef(id);return !!d&&methodInWorld(g,id)&&d.parents.some(p=>methodWorking(g,team,p));}
+export function methodAdjacent(g:Game,team:number,id:string){const d=methodDef(id);return !!d&&methodInWorld(g,id)&&d.parents.some(p=>methodWorking(g,team,p))&&methodGround(g,team,d);}
+/** A later craft leans on the tools and habits of the time just before it, not on its one parent alone: nobody goes from a charcoal
+ * heap to gunpowder. It asks for a few known crafts of the era before it or later (none for the first). */
+export const GROUND=[0,0,1,2,3,3,3,3] as const;
+export function methodGround(g:Game,team:number,d:MethodDef):boolean{
+ let need:number=GROUND[Math.min(d.eraHint,GROUND.length-1)];if(need<=0)return true;const map=ms(g)?.teams[String(team)];if(!map)return false;
+ for(const[id,m]of Object.entries(map))if(id!==d.id&&stageWorks(m.stage)&&(methodDef(id)?.eraHint??0)>=d.eraHint-1&&--need<=0)return true;
+ return false;
+}
 
 export function pushProvenance(m:MethodState,p:KnowledgeProvenance){
  const same=m.provenance.findIndex(x=>x.kind===p.kind&&x.sourceTeam===p.sourceTeam);if(same>=0)m.provenance.splice(same,1);

@@ -10,7 +10,7 @@ import type {MethodDef,MethodState} from './schema';
 import type {ItemStock} from '../production';
 import {PRODUCTION_RECIPES} from '../production';
 import {methodDef,isRootMethod} from './defs';
-import {methodsOn,ensureMethodRecord,methodRecord,methodAdjacent,stageWorks,pushProvenance} from './state';
+import {methodsOn,ensureMethodRecord,methodRecord,methodAdjacent,methodWorking,stageWorks,pushProvenance} from './state';
 import {bestHand,craftMastery} from './minds';
 import {practiceWords} from './topics';
 import {proveMethod} from './prove';
@@ -40,6 +40,7 @@ export function methodTrialIssue(g:Game,team:number,id:string):string|null{
  const m=methodRecord(g,team,id);
  if(m&&stageWorks(m.stage))return 'Already worked here';
  if(m?.pending)return 'A trial is already under way';
+ if(d.parents.some(p=>methodWorking(g,team,p))&&!methodAdjacent(g,team,id))return 'Too far ahead of what we can do: learn more crafts of the time before it first';
  if(!methodAdjacent(g,team,id))return `Needs one of: ${d.parents.map(p=>methodDef(p)?.name??p).join(', ')} in use first`;
  if(!m||m.insight<1)return `Not enough insight yet (${Math.round((m?.insight??0)*100)}% known): it grows with practice, spare time and seeing others do it`;
  const ev=evidenceMissing(g,team,d);if(ev.length)return `Needs more real practice: ${practiceWords(g,team,d).join(', ')}`;

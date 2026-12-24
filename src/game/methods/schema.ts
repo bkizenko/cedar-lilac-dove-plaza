@@ -44,6 +44,8 @@ export type MethodDef={
  parents:string[];
  skill:SkillId;minMastery:number;
  evidence:{counter:CounterId;amount:number}[];
+ /** another honest road to it, for a land where the first is closed: used only while `unless` does not work here */
+ orElse?:{unless:string;evidence:{counter:CounterId;amount:number}[]};
  needs:{items?:ItemKind[];site?:BldType|PortWork;setting?:SettingId};
  incentives:IncentiveId[];
  trial:{recipe:ProductionRecipe}|{hullTrial:HullTrialId}|{prototype:MethodPrototype};
