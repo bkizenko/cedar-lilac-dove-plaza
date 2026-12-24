@@ -1,0 +1,131 @@
+TAP version 13
+# (node:61739) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: unaffordable foundations, including the fallback site, leave no unpaid Auto huts
+not ok 1 - unaffordable foundations, including the fallback site, leave no unpaid Auto huts
+  ---
+  duration_ms: 650.783583
+  type: 'test'
+  location: '<repo>/scripts/auto-hut-cost.test.mjs:33:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    2 !== 0
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/auto-hut-cost.test.mjs:37:9)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: at a crowded hall Auto finds a payable alternative and pays for its foundation once
+not ok 2 - at a crowded hall Auto finds a payable alternative and pays for its foundation once
+  ---
+  duration_ms: 564.333833
+  type: 'test'
+  location: '<repo>/scripts/auto-hut-cost.test.mjs:46:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    2 !== 1
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/auto-hut-cost.test.mjs:50:9)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: extra timber respects the reserve and storms defer automatic huts
+not ok 3 - extra timber respects the reserve and storms defer automatic huts
+  ---
+  duration_ms: 494.04275
+  type: 'test'
+  location: '<repo>/scripts/auto-hut-cost.test.mjs:56:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    1 !== 0
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/auto-hut-cost.test.mjs:59:9)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# (node:61752) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: HOUSE2: with Auto OFF a packed near ring still gives a reachable hut site; the tip says where; default worlds stay as they were
+ok 4 - HOUSE2: with Auto OFF a packed near ring still gives a reachable hut site; the tip says where; default worlds stay as they were
+  ---
+  duration_ms: 772.951917
+  type: 'test'
+  ...
+# Subtest: HOUSE2: fifty people get at most six cooking hearths however much raw food waits
+ok 5 - HOUSE2: fifty people get at most six cooking hearths however much raw food waits
+  ---
+  duration_ms: 602.775292
+  type: 'test'
+  ...
+# Subtest: HOUSE2 (BT13-5): the Ages card says "going up" for a hall already planned, and offers a town hall site otherwise (not "hearth")
+ok 6 - HOUSE2 (BT13-5): the Ages card says "going up" for a hall already planned, and offers a town hall site otherwise (not "hearth")
+  ---
+  duration_ms: 431.6405
+  type: 'test'
+  ...
+# Subtest: HOUSE2 (BT13-3): a shared-routes Auto village of seven adults (age 1, wood and 72 stone in hand, guard due) gets its watchtower laid out; default worlds are unchanged
+not ok 7 - HOUSE2 (BT13-3): a shared-routes Auto village of seven adults (age 1, wood and 72 stone in hand, guard due) gets its watchtower laid out; default worlds are unchanged
+  ---
+  duration_ms: 414.802833
+  type: 'test'
+  location: '<repo>/scripts/house2-housing.test.mjs:38:1'
+  failureType: 'testCodeFailure'
+  error: 'a watchtower stands in the plan'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/house2-housing.test.mjs:44:9)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 3
+# fail 4
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 6840.512917
+exit 1

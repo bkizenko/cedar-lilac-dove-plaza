@@ -29,6 +29,24 @@
 .hw .hw-field-log details{border-bottom:1px solid var(--hw-line)}
 .hw .hw-field-log summary small{color:var(--hw-dim);font-weight:400}
 .hw .hw-field-log .hw-jr-row{margin:8px 0}
-@media(max-width:1160px){.hw .hw-bottom>.hw-moment{grid-template-columns:1fr 44px}.hw .hw-stamp{display:none}}
+/* The alert stack is wider than the map column. Centre reports in the
+   remaining space and keep the existing grid gap on both sides. */
+@media(min-width:1101px){
+ .hw .hw-bottom>.hw-moment{
+  --report-inset:max(0px,calc(380px - var(--hw-mapdock-w)));
+  margin-right:var(--report-inset);
+  max-width:calc(100% - var(--report-inset));
+  max-height:min(34dvh,calc(50dvh - 146px));
+ }
+}
+@media(max-width:1500px){
+ .hw .hw-bottom>.hw-moment{grid-template-columns:minmax(0,1fr) 44px;gap:8px;padding:10px 10px 10px 14px}
+ .hw .hw-stamp{display:none}
+ .hw .hw-moment-main{overflow-wrap:anywhere}
+}
+@media(min-width:1101px) and (max-width:1240px){
+ .hw .hw-moment h3{font-size:20px}
+ .hw .hw-moment-actions{margin-right:-52px}
+}
 @media(prefers-reduced-motion:no-preference){.hw .hw-moment{animation:hw-news-arrive .32s var(--hw-ease)}}
 @keyframes hw-news-arrive{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}

@@ -1,0 +1,71 @@
+import {chromium} from 'playwright';
+import {readFileSync,realpathSync} from 'node:fs';
+import assert from 'node:assert/strict';
+import {basename} from 'node:path';
+import {createPlayServer} from '../../scripts/play-server.mjs';
+import {once} from 'node:events';
+const root='.play/window24/',prefix=process.argv[2]??'after';
+const folder=realpathSync(prefix==='before'?'.play/shipdb1/stage-current':root);
+const html=readFileSync(folder+'/static/index.html','utf8');
+const server=createPlayServer(folder,{fetch:async()=>new Response(html,{headers:{'content-type':'text/html'}})});
+server.listen(0,'127.0.0.1');await once(server,'listening');
+const base='http://127.0.0.1:'+server.address().port;
+const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader','--mute-audio']});
+try{
+ const page=await browser.newPage({viewport:{width:1280,height:720}}),errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,180))});
+ const button=name=>page.getByRole('button',{name,exact:true}).first();
+ const shot=async id=>{await page.mouse.move(427,82);await page.waitForTimeout(450);await page.screenshot({path:root+prefix+'-'+id+'.jpg',quality:87});};
+ await page.route('**/__hearthwild_live_report',route=>route.fulfill({status:204}));
+ assert.equal((await (await page.request.get(base+'/__hearthwild_health')).json()).release,basename(folder));
+ await page.addInitScript(save=>{localStorage.setItem('dawn-of-empire-v17',save);},readFileSync('.play/trade-dec24/late52.json','utf8'));
+ await page.goto(base+'/?start=1',{waitUntil:'domcontentloaded'});
+ await page.locator('[data-start=continue]').click({timeout:65000});
+ await button('Pause').click({timeout:75000});await page.waitForTimeout(1000);
+ page.setDefaultTimeout(6500);
+ for(const name of ['Dismiss hint','Hide the first steps guide'])if(await button(name).isVisible())await button(name).click();
+ await page.evaluate(()=>{
+  const e=window.__engine,g=e.game,h=g.campOf(0);
+  g.clearSelect();Object.assign(g.tribe(0),{age:3,wood:2000,stone:2000,iron:200,copper:200});
+  for(const [i,type] of ['henhouse','workshop','hearth','smithy'].entries()){
+   const b=g.makeBld(type,h.x+17+10*i,h.z-10,0);
+   if(!i)b.hen={hens:6,eggs:8,grow:0,fed:1,cull:0,night:-1};
+   g.state.buildings.push(b);
+  }
+  e.pushHud();
+ });
+
+ await page.evaluate(()=>{
+  const e=window.__engine,g=e.game,s=g.state;
+  g.selectEntity(s.buildings.findLast(b=>b.team===0&&b.type==='smithy'));
+  s.realm.reports.unshift({id:987654,at:s.time,severity:'alarm',cause:'food',text:'Food crisis: Ready food is low. Gather, hunt, fish and harvest nearby; prepare raw supplies.',jump:{x:10,z:10}});
+  e.pushHud();
+ });
+ const card=page.locator('.hw-moment');
+ await card.waitFor();
+ await card.hover();
+ await page.locator('.hw-sel .hw-many').first().scrollIntoViewIfNeeded();
+ const fails=[];
+ for(const [width,height] of [[1280,720],[1366,768],[1440,900],[1200,800],[1101,720],[1600,900],[1920,1080]]){
+  await page.setViewportSize({width,height});await page.waitForTimeout(490);
+  const row=await card.evaluate(el=>{
+   const a=el.getBoundingClientRect(),others={},hit=[];
+   for(const name of ['sel','notes','speed','rail','dock','mapdock','status','hdock','goals']){
+    const b=document.querySelector('.hw-'+name)?.getBoundingClientRect();
+    if(!b?.width||!b.height)continue;
+    others[name]=[b.x,b.y,b.width,b.height].map(Math.round);
+    if(a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top)hit.push(name);
+   }
+   return {card:[a.x,a.y,a.width,a.height].map(Math.round),others,hit,overflow:el.scrollWidth-el.clientWidth,vertical:el.scrollHeight-el.clientHeight};
+  });
+  console.log(width,JSON.stringify(row));
+  if(row.overflow>1||row.hit.length||row.card[1]<0)fails.push(width);
+  if([1280,1101,1440].includes(width))await shot(width);
+ }
+ await page.getByRole('button',{name:'Dismiss news',exact:true}).click();
+ await card.waitFor({state:'detached'});
+ console.log('dismissed',true,'errors',errors,'collisions or overflow',fails);
+ assert.deepEqual(errors,[]);
+ if(prefix!=='before')assert.deepEqual(fails,[]);
+}finally{await browser.close();server.closeAllConnections();server.close();}

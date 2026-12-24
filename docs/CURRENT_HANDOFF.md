@@ -1,5 +1,9 @@
 # Continue Hearthwild here
 
+**Dec 24 · Report clearance in source.** [Seven desktop widths and V04 trials](playtests/window24-dec24/README.md). No collisions with the selected smithy and alerts. The 27 vs 24 card check remains stale. Both hearth trials rejected. Next inspect the first arrival and nearby demand at new kitchens before changing dispatch. 8126 stays on 005921e25.
+
+**Dec 24 · Automatic hut bills in source.** [Stone use and three maps](playtests/fire24-dec24/README.md). 48/49 checks passed, including three new regressions. The watchtower failure reproduces on 005921e25. V04 open at 3.85×. Next measure if first-hearth demand overlaps payable ground between the 20s reviews. 8126 stays on 005921e25.
+
 **Dec 24 · Morning build candidate.** [Update and layout checks](playtests/build24-dec24/README.md) on db1a9bc plus build tray and craft fixes. 65 release and 10 layout checks passed. Three earlier production UI failures reproduced. Confirm live status from 8126 health and issue #4. Next trace local building stone use before changing hearth planning.
 
 **Dec 24 · Kitchen space in source.** [Three maps and Chrome](playtests/slots24-dec24/README.md). 27 tests passed. Chrome 4.16× at requested 16×. No cross-town batches delivered in the short window. Next trace the missing central fire before changing assignments. V04 open. 8126 stays on 88578ef.

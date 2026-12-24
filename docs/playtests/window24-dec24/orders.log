@@ -1,0 +1,227 @@
+seed 42 starting count 1000
+opening 2518 140 0 [] undefined
+placed 1.07 hearth 2625 6 134 at nextSite
+placed 1.07 hearth 2726 4 130 at nextSite
+placed 1.07 hearth 2827 6 124 at nextSite
+placed 1.07 hut 2928 0 124 at nextSite
+placed 1.07 hearth 3029 6 118 at nextSite
+placed 1.07 hearth 3129 6 112 at nextSite
+placed 1.07 hearth 3229 6 106 at nextSite
+placed 1.07 hearth 3329 6 100 at nextSite
+placed 1.07 hearth 3429 6 94 at nextSite
+review {"at":1.07,"capital":2518,"workers":0,"spent":46,"delivered":0,"raw":0,"peak":0,"wood":32,"stone":94,"weather":"clear","carriers":[],"placing":null,"sites":8,"local":0,"people":100,"canBuild":false,"active":[]}
+placed 11.2 workshop 2726 5 89 at nextSite
+placed 11.2 well 2827 8 81 at nextSite
+review {"at":21.33,"capital":2518,"workers":0,"spent":59,"delivered":0,"raw":0,"peak":0,"wood":0,"stone":81,"weather":"clear","carriers":[2726],"placing":null,"sites":8,"local":0,"people":100,"canBuild":false,"active":[]}
+window 38.93 1 12 81 null 0 0
+window 39.47 2 11 81 {"r":10,"wood":6,"stone":6} 0 0
+placed 39.47 hearth 2518 6 75 at planFirstCapitalHearth
+window 40 2 4 75 null 3560 0
+window 41.07 3 20 75 null 3560 0.05
+placed 41.6 well 2625 9 66 at nextSite
+placed 41.6 tailor 2726 0 66 at nextSite
+window 41.6 3 2 66 null 3560 0.1
+window 42.67 5 20 66 null 3560 0.24
+placed 44.27 quarry 2625 0 66 at moreQuarries
+window 46.93 5 122 66 null 3560 1
+placed 50.13 hut 2625 5 61 at tickHomes
+placed 50.13 hut 2625 6 55 at tickHomes
+placed 50.13 hut 2625 6 49 at tickHomes
+placed 50.13 hut 2625 5 44 at tickHomes
+placed 50.13 hut 2625 5 39 at tickHomes
+placed 50.13 hut 2625 28 11 at tickHomes
+placed 50.13 hut 2625 3 8 at tickHomes
+placed 51.73 quarry 2827 0 8 at nextSite
+placed 51.73 lumber 3029 0 8 at nextSite
+placed 51.73 lumber 3129 0 8 at nextSite
+placed 51.73 well 3229 8 0 at nextSite
+placed 51.73 lumber 3329 0 0 at nextSite
+placed 51.73 lumber 3429 0 0 at nextSite
+window 51.73 5 34 0 null 3560 1
+window 57.6 6 677 0 null 3560 1
+placed 58.67 hut 2518 0 0 at tickHomes
+placed 58.67 hut 2726 0 0 at tickHomes
+placed 58.67 hut 2726 0 0 at tickHomes
+placed 58.67 hut 2726 0 0 at tickHomes
+placed 58.67 hut 2726 0 0 at tickHomes
+placed 58.67 hut 2726 0 0 at tickHomes
+placed 58.67 hut 2726 0 0 at tickHomes
+placed 58.67 hut 2726 0 0 at tickHomes
+placed 58.67 hut 2726 0 0 at tickHomes
+placed 58.67 hut 2827 0 0 at tickHomes
+placed 58.67 hut 2827 0 0 at tickHomes
+placed 58.67 hut 2827 0 0 at tickHomes
+placed 58.67 hut 3029 0 0 at tickHomes
+placed 58.67 hut 3029 0 0 at tickHomes
+placed 58.67 hut 3029 0 0 at tickHomes
+placed 58.67 hut 3029 0 0 at tickHomes
+placed 58.67 hut 3129 0 0 at tickHomes
+placed 58.67 hut 3229 0 0 at tickHomes
+placed 58.67 hut 3229 0 0 at tickHomes
+placed 58.67 hut 3229 0 0 at tickHomes
+placed 58.67 hut 3229 0 0 at tickHomes
+review {"at":59.73,"capital":2518,"workers":0,"spent":140,"delivered":0,"raw":0,"peak":0,"wood":75,"stone":0,"weather":"clear","carriers":[2518,2625,2518,2518,2518,2518,2625,2518,2625],"placing":null,"sites":9,"local":1,"people":105,"canBuild":false,"active":["hut"]}
+window 66.67 6 800 13 null 3560 1
+placed 67.2 hut 3129 5 8 at tickHomes
+placed 67.2 hut 3129 5 3 at tickHomes
+placed 67.2 hut 3129 3 0 at tickHomes
+placed 67.2 hut 3229 0 0 at tickHomes
+placed 67.2 hut 3229 0 0 at tickHomes
+placed 67.2 hut 3229 0 0 at tickHomes
+placed 67.2 hut 3229 0 0 at tickHomes
+placed 67.2 hut 3429 0 0 at tickHomes
+placed 67.2 hut 3429 0 0 at tickHomes
+placed 67.2 hut 3429 0 0 at tickHomes
+placed 67.2 hut 3429 0 0 at tickHomes
+placed 67.2 hut 3429 0 0 at tickHomes
+placed 67.2 hut 3429 0 0 at tickHomes
+placed 67.2 hut 3429 0 0 at tickHomes
+placed 67.2 hut 3429 0 0 at tickHomes
+placed 67.2 hut 2928 0 0 at tickHomes
+placed 67.2 hut 2928 0 0 at tickHomes
+placed 67.2 hut 2928 0 0 at tickHomes
+placed 67.2 hut 2928 0 0 at tickHomes
+placed 67.2 hut 2928 0 0 at tickHomes
+placed 67.2 hut 2928 0 0 at tickHomes
+window 67.73 6 39 0 null 3560 1
+window 69.33 5 206 0 null 3560 1
+placed 73.07 quarry 3229 0 0 at moreQuarries
+placed 75.73 hut 3429 0 0 at tickHomes
+placed 75.73 hut 2928 0 0 at tickHomes
+placed 75.73 hut 2928 0 0 at tickHomes
+placed 75.73 hut 2928 0 0 at tickHomes
+placed 75.73 hut 2928 0 0 at tickHomes
+placed 75.73 hut 2726 0 0 at tickHomes
+placed 75.73 hut 2726 0 0 at tickHomes
+placed 75.73 hut 2726 0 0 at tickHomes
+placed 75.73 hut 2726 0 0 at tickHomes
+placed 75.73 hut 2518 0 0 at tickHomes
+placed 75.73 hut 2518 0 0 at tickHomes
+placed 75.73 hut 2518 0 0 at tickHomes
+placed 75.73 hut 2518 0 0 at tickHomes
+placed 75.73 hut 2518 0 0 at tickHomes
+window 77.87 5 506 14 null 3560 1
+review {"at":80,"capital":2518,"workers":2,"spent":153,"delivered":27,"raw":0,"peak":0,"wood":638,"stone":14,"weather":"clear","carriers":[2625,2518,2518,2518,2518,2625,2518,2625],"placing":null,"sites":9,"local":1,"people":105,"canBuild":false,"active":["hut","hut","hut","hut","hut","hut"]}
+placed 84.27 hut 3329 3 11 at tickHomes
+placed 84.27 hut 3329 5 6 at tickHomes
+placed 84.27 hut 3329 5 1 at tickHomes
+placed 84.27 hut 2726 0 1 at tickHomes
+placed 84.27 hut 3429 0 1 at tickHomes
+placed 84.27 hut 3429 0 1 at tickHomes
+placed 84.27 hut 2928 0 1 at tickHomes
+placed 84.27 hut 2928 0 1 at tickHomes
+placed 84.27 hut 2928 0 1 at tickHomes
+placed 84.27 hut 2726 0 1 at tickHomes
+placed 84.27 hut 2726 0 1 at tickHomes
+placed 84.27 hut 2726 0 1 at tickHomes
+placed 84.27 hut 2726 0 1 at tickHomes
+window 84.8 5 391 1 null 3560 1
+placed 92.8 hut 3229 0 1 at tickHomes
+placed 92.8 hut 2928 0 1 at tickHomes
+window 96.53 4 1724 1 null 3560 1
+times [39.47]
+plans [[2625,"hut",0.25,null],[2625,"hut",0.53,null],[2625,"hut",0.68,null],[3129,"lumber",0,null],[3329,"lumber",0,null],[2726,"hut",0,null],[2726,"hut",0,null],[2726,"hut",0,null],[2827,"hut",0,null],[3029,"hut",0,null],[3229,"hut",0,null],[3229,"hut",0,null],[3229,"hut",0,null],[3229,"hut",0,null],[3229,"hut",0,null],[3229,"hut",0,null],[3229,"hut",0,null],[3429,"hut",0,null],[3429,"hut",0,null],[3429,"hut",0,null],[3429,"hut",0,null],[3429,"hut",0,null],[3429,"hut",0,null],[2928,"hut",0,null],[2928,"hut",0.65,null],[2928,"hut",0,null],[2726,"hut",0.96,null],[2518,"hut",0,null],[3429,"hut",0,null],[2928,"hut",0,null],[2928,"hut",0,null],[2928,"hut",0,null],[2726,"hut",0.06,null],[2726,"hut",0,null],[3229,"hut",0,null],[2928,"hut",0,null]]
+end {"possible":0,"peak":0,"local":[[3560,1]]}
+scans {"calls":321,"hearth":196,"people":327248,"reviews":128,"deliveries":127}
+starts [{"at":12.27,"recipe":"cookFish","project":3544,"actor":2727,"event":true,"from":2726,"to":2726,"meters":16.02,"local":1,"occupied":0,"end":"complete"},{"at":38.4,"recipe":"cookFish","project":3556,"actor":2556,"event":true,"from":2518,"to":2625,"meters":108.52,"local":0,"occupied":0,"end":"complete"},{"at":38.4,"recipe":"cookFish","project":3557,"actor":2700,"event":true,"from":2625,"to":2827,"meters":133.81,"local":1,"occupied":1,"end":"carrying"},{"at":38.4,"recipe":"cookFish","project":3558,"actor":3088,"event":true,"from":3029,"to":3029,"meters":11.49,"local":1,"occupied":0,"end":"complete"},{"at":38.93,"recipe":"cookFish","project":3559,"actor":2543,"event":true,"from":2518,"to":3129,"meters":170,"local":0,"occupied":0,"end":"carrying"},{"at":39.47,"recipe":"cookFish","project":3561,"actor":3254,"event":true,"from":3229,"to":3229,"meters":11.64,"local":1,"occupied":0,"end":"complete"},{"at":40.53,"recipe":"cookFish","project":3562,"actor":2590,"event":true,"from":2518,"to":3329,"meters":188.44,"local":0,"occupied":0,"end":"working"},{"at":42.13,"recipe":"cookFish","project":3565,"actor":2555,"event":true,"from":2518,"to":2726,"meters":147.08,"local":0,"occupied":0,"end":"carrying"},{"at":42.13,"recipe":"cookFish","project":3566,"actor":2557,"event":true,"from":2518,"to":3429,"meters":194.51,"local":0,"occupied":0,"end":"carrying"},{"at":46.4,"recipe":"cookFish","project":3569,"actor":2713,"event":true,"from":2625,"to":2518,"meters":85.59,"local":1,"occupied":1,"end":"working"},{"at":57.07,"recipe":"cookMeat","project":3584,"actor":2592,"event":true,"from":2518,"to":3029,"meters":182.51,"local":1,"occupied":1,"end":"carrying"},{"at":57.6,"recipe":"cookFish","project":3585,"actor":2701,"event":true,"from":2625,"to":3229,"meters":319.12,"local":1,"occupied":1,"end":"carrying"},{"at":88.53,"recipe":"cookFish","project":3661,"actor":3063,"event":true,"from":3029,"to":2625,"meters":103.83,"local":1,"occupied":1,"end":"carrying"}]
+busy 90 [{"time":38.4,"town":2625,"id":2700,"active":[3556]},{"time":42.13,"town":3429,"id":3471,"active":[3566]},{"time":42.13,"town":3429,"id":3473,"active":[3566]}]
+at 96.53333333333315 wall ms 28214 {"pop":997,"food":0,"wood":1813,"deliveredWood":5154,"deliveredFood":831.23,"readyReceived":154.23,"produced":16,"consumed":1081.19,"losses":[{"cause":"wildlife","count":1,"at":11.733333333333333},{"cause":"wildlife","count":1,"at":83.19999999999986},{"cause":"hunger","count":1,"at":83.73333333333319}]}
+reload 997 96.53333333333315 610592192
+losses [{"cause":"wildlife","count":1,"at":11.733333333333333},{"cause":"wildlife","count":1,"at":83.19999999999986},{"cause":"hunger","count":1,"at":83.73333333333319}]
+(node:62532) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+seed 7 starting count 1000
+opening 2858 140 0 [] undefined
+placed 1.07 hearth 2965 6 134 at nextSite
+placed 1.07 hearth 3066 6 128 at nextSite
+placed 1.07 hearth 3167 6 122 at nextSite
+placed 1.07 hearth 3268 6 116 at nextSite
+placed 1.07 hearth 3369 4 112 at nextSite
+placed 1.07 hearth 3469 4 108 at nextSite
+placed 1.07 hearth 3569 12 96 at nextSite
+placed 1.07 hearth 3669 6 90 at nextSite
+placed 1.07 hearth 3769 16 74 at nextSite
+review {"at":1.07,"capital":2858,"workers":0,"spent":66,"delivered":0,"raw":0,"peak":0,"wood":79,"stone":74,"weather":"clear","carriers":[],"placing":null,"sites":9,"local":0,"people":100,"canBuild":false,"active":[]}
+placed 1.07 hut 2965 25 49 at tickHomes
+placed 11.2 lumber 3066 0 49 at nextSite
+placed 11.2 well 3167 8 41 at nextSite
+placed 11.2 well 3268 8 33 at nextSite
+review {"at":21.33,"capital":2858,"workers":0,"spent":107,"delivered":0,"raw":0,"peak":0,"wood":0,"stone":33,"weather":"clear","carriers":[],"placing":null,"sites":9,"local":0,"people":100,"canBuild":false,"active":[]}
+window 29.87 1 5 33 null 0 0
+placed 31.47 tailor 3066 3 30 at nextSite
+placed 31.47 lumber 3268 0 30 at nextSite
+placed 31.47 tailor 3369 3 27 at nextSite
+window 31.47 1 2 27 null 0 0
+window 32.53 3 0 27 null 0 0
+window 34.67 3 8 27 {"r":10,"wood":4,"stone":4} 0 0
+placed 34.67 hearth 2858 4 23 at planFirstCapitalHearth
+window 35.2 3 17 23 null 3914 0
+window 40.53 3 326 23 null 3914 1
+placed 41.6 well 3569 15 8 at nextSite
+placed 41.6 lumber 3669 0 8 at nextSite
+placed 41.6 well 3769 8 0 at nextSite
+window 41.6 3 373 0 null 3914 1
+placed 41.6 hut 3167 0 0 at tickHomes
+placed 41.6 hut 3268 0 0 at tickHomes
+placed 41.6 hut 3268 0 0 at tickHomes
+placed 41.6 hut 3268 0 0 at tickHomes
+placed 41.6 hut 3268 0 0 at tickHomes
+placed 41.6 hut 3268 0 0 at tickHomes
+placed 41.6 hut 3268 0 0 at tickHomes
+placed 41.6 hut 3268 0 0 at tickHomes
+placed 41.6 hut 3268 0 0 at tickHomes
+placed 41.6 hut 3469 0 0 at tickHomes
+placed 44.27 quarry 3268 0 0 at moreQuarries
+placed 50.13 hut 3369 0 0 at tickHomes
+placed 50.13 hut 3268 0 0 at tickHomes
+placed 50.13 hut 3469 0 0 at tickHomes
+placed 50.13 hut 3469 0 0 at tickHomes
+placed 50.13 hut 3469 0 0 at tickHomes
+placed 50.13 hut 3469 0 0 at tickHomes
+placed 50.13 hut 3469 0 0 at tickHomes
+placed 50.13 hut 3469 0 0 at tickHomes
+placed 50.13 hut 2858 0 0 at tickHomes
+placed 50.13 hut 2858 0 0 at tickHomes
+placed 50.13 hut 2858 0 0 at tickHomes
+placed 50.13 hut 2858 0 0 at tickHomes
+placed 50.13 hut 2858 0 0 at tickHomes
+placed 50.13 hut 2858 0 0 at tickHomes
+placed 50.13 hut 2858 0 0 at tickHomes
+placed 50.13 hut 2858 0 0 at tickHomes
+window 51.73 4 555 0 null 3914 1
+review {"at":54.93,"capital":2858,"workers":2,"spent":140,"delivered":0,"raw":0,"peak":0,"wood":884,"stone":0,"weather":"clear","carriers":[2858,2965,2965,3066,2858,2858,3569,3066,3369,2858],"placing":null,"sites":10,"local":1,"people":105,"canBuild":false,"active":["hut","hut","hut","hut","hut","hut","hut","hut"]}
+placed 58.67 hut 3268 0 0 at tickHomes
+placed 58.67 hut 2858 0 0 at tickHomes
+placed 58.67 quarry 2858 0 0 at moreQuarries
+placed 67.2 hut 3268 0 0 at tickHomes
+placed 67.2 hut 3469 0 0 at tickHomes
+window 73.07 3 4168 0 null 3914 1
+review {"at":75.2,"capital":2858,"workers":1,"spent":140,"delivered":0,"raw":0,"peak":0,"wood":4554,"stone":0,"weather":"clear","carriers":[2965,2965,3066,2858,2858,3569,3066,2858],"placing":null,"sites":10,"local":1,"people":105,"canBuild":false,"active":["hut","hut","hut","hut","quarry"]}
+placed 75.73 hut 3268 0 0 at tickHomes
+placed 75.73 hut 3268 0 0 at tickHomes
+placed 75.73 hut 3469 0 0 at tickHomes
+placed 75.73 hut 2858 0 0 at tickHomes
+placed 75.73 hut 2858 0 0 at tickHomes
+placed 75.73 hut 2858 0 0 at tickHomes
+placed 75.73 hut 2858 0 0 at tickHomes
+placed 84.27 hut 3066 0 0 at tickHomes
+placed 84.27 hut 2858 0 0 at tickHomes
+placed 84.27 hut 3268 0 0 at tickHomes
+placed 84.27 hut 3469 0 0 at tickHomes
+placed 84.27 hut 3469 0 0 at tickHomes
+placed 84.27 hut 3469 0 0 at tickHomes
+placed 84.27 hut 2858 0 0 at tickHomes
+placed 87.47 quarry 3167 0 0 at moreQuarries
+review {"at":95.47,"capital":2858,"workers":1,"spent":140,"delivered":0,"raw":0,"peak":0,"wood":5189,"stone":0,"weather":"clear","carriers":[2965,2965,3066,2858,2858,3569,3066,2858,3066],"placing":null,"sites":10,"local":1,"people":104,"canBuild":false,"active":["hut","hut","hut","hut"]}
+times [34.67]
+plans [[3268,"lumber",0,null],[3569,"well",0,null],[3268,"hut",0,null],[3268,"hut",0,null],[3268,"hut",0,null],[3268,"hut",0,null],[3268,"hut",0,null],[2858,"hut",0,null],[2858,"hut",0,null],[3268,"hut",0,null],[3268,"hut",0,null],[3469,"hut",0,null],[2858,"hut",0,null],[3066,"hut",0,null],[2858,"hut",0,null],[3469,"hut",0,null],[3469,"hut",0,null],[3469,"hut",0,null],[3167,"quarry",0.25,null]]
+end {"possible":0,"peak":0,"local":[[3914,1]]}
+scans {"calls":307,"hearth":167,"people":311590,"reviews":133,"deliveries":131}
+starts [{"at":29.33,"recipe":"cookFish","project":3903,"actor":2881,"event":true,"from":2858,"to":2965,"meters":148.67,"local":0,"occupied":0,"end":"complete"},{"at":29.33,"recipe":"cookMeat","project":3904,"actor":2967,"event":true,"from":2965,"to":3066,"meters":261.1,"local":1,"occupied":1,"end":"carrying"},{"at":29.33,"recipe":"cookMeat","project":3905,"actor":2969,"event":true,"from":2965,"to":3167,"meters":151.73,"local":1,"occupied":1,"end":"carrying"},{"at":29.33,"recipe":"cookMeat","project":3906,"actor":3142,"event":true,"from":3066,"to":3268,"meters":170.41,"local":1,"occupied":1,"end":"carrying"},{"at":30.4,"recipe":"cookFish","project":3908,"actor":3374,"event":true,"from":3369,"to":3369,"meters":14.09,"local":1,"occupied":0,"end":"complete"},{"at":32,"recipe":"cookFish","project":3912,"actor":2887,"event":true,"from":2858,"to":3569,"meters":235.81,"local":0,"occupied":0,"end":"carrying"},{"at":32,"recipe":"cookFish","project":3913,"actor":2895,"event":true,"from":2858,"to":3669,"meters":180.18,"local":0,"occupied":0,"end":"carrying"},{"at":34.67,"recipe":"cookFish","project":3915,"actor":3571,"event":true,"from":3569,"to":3769,"meters":199.63,"local":1,"occupied":1,"end":"carrying"},{"at":40,"recipe":"cookFish","project":3917,"actor":3070,"event":true,"from":3066,"to":2858,"meters":138.88,"local":1,"occupied":1,"end":"carrying"},{"at":48.53,"recipe":"cookFish","project":3933,"actor":3389,"event":true,"from":3369,"to":3369,"meters":21.83,"local":1,"occupied":0,"end":"complete"},{"at":51.2,"recipe":"cookFish","project":3950,"actor":2878,"event":true,"from":2858,"to":3469,"meters":146.92,"local":1,"occupied":1,"end":"carrying"},{"at":81.6,"recipe":"cookFish","project":3968,"actor":3370,"event":true,"from":3369,"to":3369,"meters":11.76,"local":1,"occupied":0,"end":"working"},{"at":91.2,"recipe":"cookFish","project":3977,"actor":3092,"event":true,"from":3066,"to":2965,"meters":284.14,"local":1,"occupied":1,"end":"carrying"}]
+busy 105 [{"time":29.33,"town":2965,"id":2967,"active":[3903]},{"time":29.33,"town":2965,"id":2969,"active":[3903]},{"time":29.33,"town":3066,"id":3142,"active":[3904]}]
+at 96.53333333333315 wall ms 29691 {"pop":992,"food":0,"wood":5237,"deliveredWood":7147,"deliveredFood":778.99,"readyReceived":55.99,"produced":12,"consumed":1081.95,"losses":[{"cause":"wildlife","count":1,"at":17.066666666666666},{"cause":"wildlife","count":1,"at":45.86666666666666},{"cause":"wildlife","count":1,"at":46.39999999999999},{"cause":"wildlife","count":1,"at":74.66666666666656},{"cause":"wildlife","count":1,"at":79.46666666666654},{"cause":"hunger","count":1,"at":82.1333333333332},{"cause":"hunger","count":2,"at":94.39999999999982}]}
+reload 992 96.53333333333315 3569893872
+losses [{"cause":"wildlife","count":1,"at":17.066666666666666},{"cause":"wildlife","count":1,"at":45.86666666666666},{"cause":"wildlife","count":1,"at":46.39999999999999},{"cause":"wildlife","count":1,"at":74.66666666666656},{"cause":"wildlife","count":1,"at":79.46666666666654},{"cause":"hunger","count":1,"at":82.1333333333332},{"cause":"hunger","count":2,"at":94.39999999999982}]
+(node:62608) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+exit 0

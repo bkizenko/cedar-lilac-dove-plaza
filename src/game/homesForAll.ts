@@ -6,6 +6,7 @@ import {buildingCost,orderConstruction} from './construction';
 import {knowsHousing,housingAdoptionIssue} from './housing';
 import {buildingEraIssue} from './methodGates';
 import {BUILDINGS} from './constants';
+import {aisleQuote} from './forces/buildings';
 import {isDependent,reserveSeconds} from './settlement';
 import {availableToPlanner} from './workCommitments';
 import {buildingHousingPlaces} from './buildingFabric';
@@ -36,8 +37,12 @@ export function tickHomes(g:Game):number{
    if(left>0&&planHomeFloor(g,t.id,q.h))left--; // raise what stands as well as spreading out
    for(const kind of type==='house'?['house','hut'] as const:['hut'] as const){
     if(buildingEraIssue(g,kind,t.id))continue;
-    while(left>0){const c=buildingCost(kind,g,t.id);if(!g.canAfford(t.id,c)||(t.wood||0)-(c.wood||0)<HOMES.woodLeft)break;
-     const p=homeSpot(g,q.h,kind,t.id);if(!p)break;const n=s.buildings.length;
+    // Storm orders become unpaid drawings. Automatic crews need a funded site.
+    if(kind==='hut'&&t.id===0&&s.weather==='storm')continue;
+    const c=buildingCost(kind,g,t.id);
+    if(kind==='hut')c.wood=(c.wood??0)+(aisleQuote(g,kind,BUILDINGS.hut.w,BUILDINGS.hut.d,t.id)?.wood??0);
+    while(left>0){if(!g.canAfford(t.id,c)||(t.wood||0)-(c.wood||0)<HOMES.woodLeft)break;
+     const p=homeSpot(g,q.h,kind,t.id,(t.wood||0)-(c.wood||0)-HOMES.woodLeft,(t.stone||0)-(c.stone||0));if(!p)break;const n=s.buildings.length;
      if(!g.placeBuilding(kind,p.x,p.z,t.id,undefined,undefined,false,0,undefined,t.id===0)||s.buildings.length===n)break;
      const b=s.buildings.at(-1)!;left--;laid++;
      if(t.id===0){const crew=grown.filter(u=>!u.militia&&availableToPlanner(u)&&!(u.node&&'type'in u.node&&u.node.type==='farm')).sort((a,c)=>near(a,b)-near(c,b)).slice(0,HOMES.crew);
@@ -48,8 +53,17 @@ export function tickHomes(g:Game):number{
  }
  return laid;
 }
-function homeSpot(g:Game,h:Building,type:BldType,team:number){
+function homeSpot(g:Game,h:Building,type:BldType,team:number,spareWood:number,spareStone:number){
+ // Only graded player huts pay site extras in placeBuilding. Timber homes
+ // use their own renovation contract. Check the fallback on the same terms.
+ const payable=(x:number,z:number)=>{
+  if(team!==0||type!=='hut'||g.state.slopeModel!=='graded')return true;
+  const {w,d}=BUILDINGS.hut,a=g.siteAssessment(type,x,z,w,d);
+  return a.ok&&a.extraWood<=spareWood&&a.extraStone<=spareStone;
+ };
  for(const r of HOMES.reach)for(let i=0;i<12;i++){const a=(i+(r%3)/3)*Math.PI/6,x=h.x+Math.cos(a)*r,z=h.z+Math.sin(a)*r;
-  if(team===0&&!g.exploredAt(x,z)||g.placementIssue(type,x,z,team))continue;if(g.workBoard.connected(g,h.x+h.w/2+2,h.z,x+4,z)||g.workBoard.connected(g,h.x,h.z+h.d/2+2,x,z+4))return{x,z};}
- return g.findOpenSpot(h.x,h.z,type,team);
+  if(team===0&&!g.exploredAt(x,z)||g.placementIssue(type,x,z,team)||!payable(x,z))continue;
+  if(g.workBoard.connected(g,h.x+h.w/2+2,h.z,x+4,z)||g.workBoard.connected(g,h.x,h.z+h.d/2+2,x,z+4))return{x,z};}
+ const spot=g.findOpenSpot(h.x,h.z,type,team);
+ return spot&&payable(spot.x,spot.z)?spot:null;
 }
