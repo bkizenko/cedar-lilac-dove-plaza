@@ -1,0 +1,34 @@
+typecheck	ok
+fortifications.test.mjs	FAILED
+coastal-autonomous-profit.test.mjs	FAILED
+coastal-autonomous-profit.test.mjs	not ok 1 - two independent NPC reviews fund crews and profitably relieve real paid construction needs through finite physical round trips
+coastal-autonomous-profit.test.mjs	  ---
+coastal-autonomous-profit.test.mjs	  duration_ms: 7380.696165
+coastal-autonomous-profit.test.mjs	  type: 'test'
+coastal-autonomous-profit.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/coastal-autonomous-profit.test.mjs:36:1'
+coastal-autonomous-profit.test.mjs	  failureType: 'testCodeFailure'
+coastal-autonomous-profit.test.mjs	  error: |-
+coastal-autonomous-profit.test.mjs	    The expression evaluated to a falsy value:
+coastal-autonomous-profit.test.mjs	    
+coastal-autonomous-profit.test.mjs	      assert.ok(v.traded&&u.carry>0)
+coastal-autonomous-profit.test.mjs	    
+coastal-autonomous-profit.test.mjs	  code: 'ERR_ASSERTION'
+coastal-autonomous-profit.test.mjs	  name: 'AssertionError'
+coastal-autonomous-profit.test.mjs	  expected: true
+coastal-autonomous-profit.test.mjs	  actual: false
+workboard-refresh-invariants.test.mjs	FAILED
+workboard-refresh-invariants.test.mjs	not ok 1 - native per-team task order/priority/slots and query side effects equal frozen refresh across seasons, reserves, ages and dock surveys
+workboard-refresh-invariants.test.mjs	  ---
+workboard-refresh-invariants.test.mjs	  duration_ms: 9524.236584
+workboard-refresh-invariants.test.mjs	  type: 'test'
+workboard-refresh-invariants.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/workboard-refresh-invariants.test.mjs:15:1'
+workboard-refresh-invariants.test.mjs	  failureType: 'testCodeFailure'
+workboard-refresh-invariants.test.mjs	  error: 'tasks {"time":0,"food":1,"weather":"clear"}.0.1.0.3 observed 110 expected 100'
+workboard-refresh-invariants.test.mjs	  code: 'ERR_ASSERTION'
+workboard-refresh-invariants.test.mjs	  name: 'AssertionError'
+workboard-refresh-invariants.test.mjs	  operator: 'fail'
+workboard-refresh-invariants.test.mjs	  stack: |-
+workboard-refresh-invariants.test.mjs	    assertIdentical (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/workboard-refresh-invariants.test.mjs:12:9)
+workboard-refresh-invariants.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/workboard-refresh-invariants.test.mjs:33:2)
+workboard-refresh-invariants.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+workboard-refresh-invariants.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
