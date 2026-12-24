@@ -1,0 +1,4 @@
+scripts/save-store.test.mjs
+scripts/save-always-opens.test.mjs
+scripts/save-roundtrip-legacy.test.mjs
+scripts/autosave-worker-payload.test.mjs
