@@ -1,3 +1,4 @@
+import {tooBusyToAnswer} from './raidChaos';
 import type {Game} from './sim';
 import type {Unit,Building} from './types';
 import {missionMayTargetCivilian} from './conflictIntent';
@@ -25,7 +26,7 @@ function end(u:Unit,response:Response){replies.delete(u);if(response.prior&&resp
  * Flight remains valid; an injured or returning raider only fights in reach,
  * while a waiting or trapped raider may move a short distance to its attacker. */
 export function raiderRetaliationAI(g:Game,u:Unit,dt:number){
- if(u.team!==3)return false;
+ if(u.team!==3||tooBusyToAnswer(g,u))return false;
  let response=replies.get(u);
  if(!able(g,u)){if(response)end(u,response);return false;}
  if(response&&(response.until<g.state.time||!permissible(g,u,response.attacker)||distance(u,response)>RAIDER_RETALIATION.maximumPursuitMeters)){end(u,response);response=undefined;}

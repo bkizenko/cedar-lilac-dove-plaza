@@ -4,6 +4,7 @@ import {field} from './combat-arena.mjs';
 import {Game} from '../src/game/sim.ts';
 import {answerEncounter} from '../src/game/encounters.ts';
 import {launchFrontierRaid,frontierArrivalAI,removeDepartedFrontierRaiders,RAIDER_CLANS} from '../src/game/frontierRaids.ts';
+import {ensureFireState} from '../src/game/forces/fire.ts';
 import {standsAndFights} from '../src/game/fightOrFlight.ts';
 import {faunaSpec} from '../src/game/fauna.ts';
 import {provokeFauna,tickMegafauna} from '../src/game/megafauna.ts';
@@ -67,3 +68,13 @@ test('someone with an axe in hand stands against a boar; with empty hands they r
   u.hp=0;g.state.megafauna.charges={};g.state.megafauna.calm={};
  }
 });
+test('a war band inside the village splits up: torches on roofs, riders through and out, and others fight',()=>seeded(11,()=>{
+ const g=new Game();g.reset(11,2);g.enterIsland();const s=g.state;s.conflict='normal';s.time=1000;s.raidT=1e9;s.units=s.units.filter(u=>u.team!==3);ensureFireState(s);s.raidWar=1;g.tribe(0).age=1;
+ const home=g.campOf(0);for(let i=0;i<14;i++)g.spawnUnit('worker',home.x+4+i%8,home.z+4+Math.floor(i/8),0);
+ s.raidWave=5;while(((s.seed+s.raidWave+1)>>>0)%RAIDER_CLANS.length!==1||s.raidWave%2===0)s.raidWave++;
+ assert.ok(launchFrontierRaid(g));const band=s.units.filter(u=>u.frontierArrival),fires=new Set(),seen=new Set();
+ assert.ok(band.some(u=>u.type==='cavalry')&&!band[0].frontierArrival.sea,'some ride');
+ for(const u of band)assert.ok(!g.visibleAt(u.x,u.z),'nobody appears in plain sight');
+ for(let i=0;i<450&&band.some(u=>u.hp>0&&s.units.includes(u));i++){if(s.encounter)answerEncounter(g,'observe');s.raidT=1e9;g.step(.2);for(const f of s.fires.burning)fires.add(f.bid);for(const u of band)seen.add(u.workReason);}
+ assert.ok(fires.size>=1,'something burns');for(const what of ['Running with a torch','Riding through','Riding them down'])assert.ok(seen.has(what),what);assert.deepEqual(g.simulationErrors,[]);
+}));

@@ -20,6 +20,7 @@ import { findPath } from "./navigation";
 import {queueStandDown,withdrawingRaider,canReturnAfterDefense} from './demobilization';
 import {MIN_RAID_PARTY,raidPartyViable} from './raidParty';
 import {raidWarAblaze} from './raidWar';
+import {raidChaosAI} from './raidChaos';
 
 /** Population matters even while a large settlement remains in the Stone Age.
  * A small first village still meets scouts; established towns face actual bands. */
@@ -152,7 +153,10 @@ export function dispatchExistingCampRaid(g:Game){
     for(const u of sent){if(u.seaRaid){u.seaRaid.phase='retreat';if(u.seaRaid.plan)u.seaRaid.plan.reason='Withdrawing: party too small to raid';}}
     continue;
    }
-   for(const u of sent)if(u.seaRaid?.plan){u.seaRaid.plan.initialBand=sent.length;if(sent.length>1)u.seaRaid.plan.objectiveBandId=sent[0].seaRaid!.plan!.bandId;}
+   for(const u of sent)if(u.seaRaid?.plan)u.seaRaid.plan.initialBand=sent.length;
+   // A bigger party does not only steal: every third one burns and fights to cover the rest.
+   if(sent.length>=6)sent.forEach((u,i)=>{const p=u.seaRaid?.plan;if(i%3===2&&p&&p.intent==='loot')p.selectedIntent=p.intent='destructive';});
+   for(const u of sent)if(u.seaRaid?.plan){if(sent.length>1)u.seaRaid.plan.objectiveBandId=sent[0].seaRaid!.plan!.bandId;}
    const ready=raidReadiness(g);g.state.raidWave++;
    g.state.raidCampaign={active:true,adults:ready.adults,buildings:ready.buildings,loss:0,
     people:g.state.units.filter(p=>p.team===0&&p.hp>0&&!isDependent(g,p)).map(p=>p.id),
@@ -377,7 +381,7 @@ export function seaRaidAI(g:Game,u:Unit,dt:number){
  // Numbers are weighed by the whole band, and only once blows have been traded: nobody sails here to turn at the first sight of farmers.
  const met=raidMet(g,u,defenders),band=met?g.state.units.filter(v=>v.team===u.team&&v.hp>v.maxHp*.35&&v.seaRaid?.phase==='raid'&&Math.hypot(v.x-u.x,v.z-u.z)<60).length:allies.length;
  const withdrawal=u.hp<u.maxHp*.32?'Withdrawing: serious injury':
-  met&&(!committedAttack?defenders.length>band*(1.2+(clan?.courage??2))+1:alliesHealthy<2&&defenders.length>5)?`Withdrawing: ${defenders.length} nearby defenders overwhelm ${band} raiders`:
+  met&&(!committedAttack?defenders.length>band*(.5+(clan?.courage??2))+1:alliesHealthy<2&&defenders.length>5)?`Withdrawing: ${defenders.length} nearby defenders overwhelm ${band} raiders`:
   g.state.time>raid.departAt?'Withdrawing: outward journey deadline reached':
   u.carry>0&&clan?.style!=='war'&&!(raid.plan?.intent==='capture'&&!u.escortId&&!raid.plan.metrics.captives)?'Leaving with carried supplies':null;
  if(withdrawal){
@@ -399,6 +403,7 @@ export function seaRaidAI(g:Game,u:Unit,dt:number){
   if(u.stuckT>3){const wall=g.state.buildings.filter(b=>b.hp>0&&!b.plannedCost&&g.isFoe(u.team,b.team)&&['gate','palisade','stonewall'].includes(b.type)&&!(b.type==='gate'&&b.gateOpen)&&Math.hypot(b.x-u.x,b.z-u.z)<65).sort((a,b)=>a.hp-b.hp+Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z)).find(b=>!!g.interactionSpot(u,b));if(wall){u.target=wall;u.order='attack';g.combatAI(u,dt);return true;}}
   g.steer(u,dt);return true;
  }
+ if(raidChaosAI(g,u,dt))return true;
  // Fight an intercepting guard before resuming the shared village objective.
  // Otherwise the periodic building retarget overrides combat every three seconds.
  const intercept=defenders.filter(v=>Math.hypot(v.x-u.x,v.z-u.z)<=Math.max(7,u.range+2))

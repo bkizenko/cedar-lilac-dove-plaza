@@ -186,6 +186,7 @@ test('raid withdrawal records its first actual injury, local opposition, deadlin
   if(cause==='deadline')g.state.time=u.seaRaid.departAt+1;
   if(cause==='loot'){g.tribe(0).food-=4;g.tribe(0).foodLots.provisions-=4;u.carry=4;u.carryType='food';}
   seaRaidAI(g,u,0);
+  if(cause==='defenders'){assert.equal(u.seaRaid.phase,'raid','they try the village before they judge the odds');g.state.time+=13;seaRaidAI(g,u,0);}
   const patterns={injury:/serious injury/,defenders:/10 nearby defenders overwhelm \d+ raiders/,deadline:/deadline reached/,loot:/carried supplies/};
   assert.match(plan.reason,patterns[cause]);assert.equal(u.seaRaid.phase,'retreat');assert.equal(plan.metrics.withdrawals,1);
   const first=plan.reason;u.hp=u.maxHp*.1;g.state.time=u.seaRaid.departAt+5;seaRaidAI(g,u,0);
