@@ -143,6 +143,8 @@ export function findArrivalSite(g:Game,team:number,side:RumourSide,kind:ArrivalK
  const home=g.campOf(0);
  const farCoast=[...(g.world.dockSites??[])].sort((a,b)=>Math.hypot(b.x-home.x,b.z-home.z)-Math.hypot(a.x-home.x,a.z-home.z));
  points.push(...farCoast.slice(0,8));
+ // an island of one's own: the nearest to the side they come from first
+ const isles=(g.world.mapgen?.isles??[]).filter(i=>i.settle).sort((a,b)=>(b.x*DIRS[side].x+b.z*DIRS[side].z)-(a.x*DIRS[side].x+a.z*DIRS[side].z));points.splice(hash32(seed,'isle')%2?0:1,0,...isles.map(i=>({x:i.x,z:i.z})));
  for(const clear of [L.preferredHallClear,L.hallClear]){
   const ok=(x:number,z:number)=>{
    if(Math.abs(x)>=f.half-30||Math.abs(z)>=f.half-30||!unclaimed(x,z,clear))return false;
