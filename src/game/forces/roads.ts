@@ -65,7 +65,7 @@ export function sanitizeRoadSurfaces(s:GameState){
  for(const c of list){if(!c||typeof c!=='object'||c.surface===undefined)continue;
   const v=c.surface as Record<string,unknown>|null,ok=on&&!!v&&typeof v==='object'&&v.v===1&&Number.isSafeInteger(v.team)&&typeof v.need==='number'&&Number.isFinite(v.need)&&v.need>0&&typeof v.progress==='number'&&Number.isFinite(v.progress);
   if(!ok){delete c.surface;continue;}
-  c.surface={v:1,team:v!.team,need:v!.need,progress:Math.max(0,Math.min(v!.need as number,v!.progress as number)),...(v!.hands===true?{hands:true as const}:{}),...(v!.rail!==undefined?{rail:v!.rail as {team:number;progress:number;need:number}}:{})};}
+  c.surface={v:1,team:v!.team,need:v!.need,progress:Math.max(0,Math.min(v!.need as number,v!.progress as number)),...(v!.hands===true?{hands:true as const}:{}),...(v!.drawn===true?{drawn:true as const}:{}),...(v!.rail!==undefined?{rail:v!.rail as {team:number;progress:number;need:number}}:{})};}
  sanitizeRail(s);
  const open=new Set(list.filter(c=>c&&(c.surface as {hands?:true}|undefined)?.hands).map(c=>c.id)),units=(s as {units?:{roadWorkId?:unknown}[]}).units;
  if(Array.isArray(units))for(const u of units)if(u&&u.roadWorkId!==undefined&&!open.has(u.roadWorkId))delete u.roadWorkId;

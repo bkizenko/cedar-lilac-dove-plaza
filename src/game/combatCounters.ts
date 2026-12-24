@@ -16,8 +16,8 @@ export const COUNTER_RULES={
  floor:.3,ceiling:3,
  spearVsMounted:1.7,pikeVsMounted:2,formedSpearsBreakCharge:.65,mountedVsFoot:1.4,
  mountedVsRanged:1.9,mountedVsCivilian:1.5,charge:1.7,
- bladeVsSpear:1.5,footVsShooters:1.4,lightPointVsShield:.65,pikeOutreach:1.15,
- rangedVsUnarmoured:1.9,rangedVsMounted:1.1,rangedVsArmoured:.75,rangedVsShield:.6,closeShooting:.8,
+ bladeVsSpear:1.35,footVsShooters:1.4,spearVsShooters:1.3,lightPointVsShield:.65,pikeOutreach:1.15,
+ rangedVsUnarmoured:1.5,rangedVsMounted:1.1,rangedVsArmoured:.75,rangedVsShield:.6,closeShooting:.8,
  skirmisherVsSlowHeavy:1.25,slowHeavySpeedRatio:.9,
  shotVsShield:1.6,shotVsPacked:1.5,shotVsLoose:.8,
  cannonVsPacked:1.6,cannonVsLoose:.6,cannonVsHorse:.55,cannonClose:.4,cannonCloseMeters:6,packedAt:2,looseAt:0,
@@ -61,6 +61,7 @@ export function counterMatchup(a:CombatFacts,d:CombatFacts,s:StrikeFacts={}):Mat
   if(a.role==='mounted'&&d.role==='civilian')add(R.mountedVsCivilian,'Riders among townsfolk');
   if((a.role==='blade'||a.role==='warden')&&d.role==='spear')add(R.bladeVsSpear,'Swords get inside the spears');
   if((a.role==='blade'||a.role==='warden')&&shooter(d))add(R.footVsShooters,'Shooters caught hand to hand');
+  if(a.role==='spear'&&shooter(d))add(R.spearVsShooters,'Shooters caught hand to hand');
   if(a.longReach&&a.role==='spear'&&!d.longReach&&!shooter(d)&&d.role!=='mounted'&&front&&(s.side==='front'||s.side===undefined))add(R.pikeOutreach,'Pikes strike first');
   if((a.role==='civilian'||a.role==='spear'&&!a.shield&&!a.longReach)&&d.shield&&front)add(R.lightPointVsShield+(1-R.lightPointVsShield)*(a.bite??0),'Shields turn light weapons');
  }
@@ -83,7 +84,9 @@ export function formationModifier(a:CombatFacts,d:CombatFacts,mounted:boolean,st
  if(a.formation)add(moraleOf(a),a.morale<.25?'Wavering morale':'Morale');
  // Ranks protect the front of a group, not its back, and not men who have broken.
  if(d.formation&&!d.routed&&strike.side!=='rear'){
-  const p=FORMATION_PROFILES[d.formation],base=a.ranged?p.takenRanged:mounted?p.takenMounted:p.takenMelee;
+  const p=FORMATION_PROFILES[d.formation],held=a.ranged?p.takenRanged:mounted?p.takenMounted:p.takenMelee,
+   // A wedge driven at a run goes between the shields.
+   base=!a.ranged&&a.formation==='wedge'&&a.advancing?1+(held-1)*(1-a.cohesion):held;
   add(eased(base,d.cohesion),`${p.name} ${a.ranged?'against arrows':mounted?'against riders':'in melee'} (${Math.round(d.cohesion*100)}% cohesion)`);
   if(d.morale<.25)add(1.1,'Wavering defenders');
  }

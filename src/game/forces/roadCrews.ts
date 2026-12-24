@@ -3,7 +3,7 @@
  * walking it would save its people, at the traffic the way really carries, repays the stone, timber and labour within a few years. */
 import type {Game} from '../sim';
 import type {Unit} from '../types';
-import {routeCorridors,corridorOwner,corridorLine,corridorWear,roadSurfaced,touchRoutes,ROUTE_RULES,type Corridor} from '../routeWear';
+import {routeCorridors,corridorOwner,corridorLine,corridorWear,roadSurfaced,touchRoutes,addDrawnCorridor,removeCorridor,ROUTE_RULES,type Corridor} from '../routeWear';
 import {roadIssue,roadQuote,queueRoadSurfacing} from './roads';
 import {FORCES} from './rules';
 import {availableToPlanner} from '../workCommitments';
@@ -23,6 +23,25 @@ export function orderRoad(g:Game,team:number,corridorId:number):{accepted:boolea
  const r=queueRoadSurfacing(g,team,corridorId);if(!r.accepted)return r;
  const c=routeCorridors(g).find(c=>c.id===corridorId)!;c.surface!.hands=true;
  staff(g,c);return r;
+}
+/** Pay for a road where one was drawn, worn way or not, and send hands to it. Any people may use it. */
+export function orderDrawnRoad(g:Game,team:number,line:readonly number[]):Corridor{
+ const c=addDrawnCorridor(g,line,team),q=roadQuote(c.len);
+ g.spend(team,{stone:q.stone,wood:q.wood});c.surface={v:1,team,progress:0,need:Math.max(1,q.work),hands:true,drawn:true};
+ staff(g,c);return c;
+}
+/** Take up a road that is not finished: the goods for the part not yet laid come back. */
+export function cancelRoad(g:Game,c:Corridor){
+ const s=c.surface;if(!s||roadSurfaced(c))return null;
+ const q=roadQuote(c.len),left=1-s.progress/s.need,back={stone:Math.floor(q.stone*left),wood:Math.floor(q.wood*left)},t=g.tribe(s.team);
+ for(const u of crewOf(g,c)){delete u.roadWorkId;if(u.order==='hold')u.order='idle';}
+ t.stone+=back.stone;t.wood+=back.wood;removeCorridor(g,c.id);return back;
+}
+/** Take up a road the people no longer want: a finished one goes back to an ordinary path, which fades if nobody walks it. */
+export function takeUpRoad(g:Game,team:number,id:number):{accepted:boolean;reason:string}{
+ const c=routeCorridors(g).find(c=>c.id===id&&c.surface?.team===team);if(!c)return{accepted:false,reason:'There is no road of ours here'};
+ const back=cancelRoad(g,c);if(back)return{accepted:true,reason:`Road given up · ${back.stone} stone, ${back.wood} logs back`};
+ delete c.surface;touchRoutes(g);return{accepted:true,reason:'Road taken up. The path will fade if nobody walks it.'};
 }
 /** Seconds of walking a year of present traffic would save, and what the road costs in work. */
 export function roadWorth(g:Game,c:Corridor){
@@ -49,14 +68,16 @@ export function reviewRoads(g:Game){
   const c=bestRoad(g,t.id);if(c)orderRoad(g,t.id,c.id);
  }
 }
+/** True when the b end is the one nearer the stores: the bed is laid from there. */
+export function roadFromFarEnd(g:Game,c:Corridor,home:{x:number;z:number}|undefined=supplyDrops(g,c.surface?.team??corridorOwner(c))[0]){return !!home&&Math.hypot(c.bx-home.x,c.bz-home.z)<Math.hypot(c.ax-home.x,c.az-home.z);}
 /** Where the bed has reached, starting from the end nearest the stores. */
 export function roadHead(g:Game,c:Corridor){
  const line=corridorLine(c,g.state.seed,3,false),n=line.length/2,home=supplyDrops(g,c.surface?.team??corridorOwner(c))[0];
- const back=!!home&&Math.hypot(c.bx-home.x,c.bz-home.z)<Math.hypot(c.ax-home.x,c.az-home.z);
+ const back=roadFromFarEnd(g,c,home);
  const f=c.surface?Math.min(1,c.surface.progress/c.surface.need):0,i=Math.min(n-1,Math.floor(f*(n-1))),k=back?n-1-i:i;
  return{x:line[k*2],z:line[k*2+1]};
 }
-const crewOf=(g:Game,c:Corridor)=>g.state.units.filter(u=>u.roadWorkId===c.id&&u.team===c.surface?.team&&u.hp>0);
+export const crewOf=(g:Game,c:Corridor)=>g.state.units.filter(u=>u.roadWorkId===c.id&&u.team===c.surface?.team&&u.hp>0);
 function staff(g:Game,c:Corridor){
  const s=c.surface!,team=s.team;if(!g.tribe(team)?.alive||reserveSeconds(g,team)<R.homeMealSeconds)return;
  const adults=g.state.units.filter(u=>u.team===team&&u.hp>0&&u.type==='worker'&&!isDependent(g,u)&&!u.prisoner),want=Math.min(R.maximumHands,Math.max(1,Math.floor(adults.length/R.peoplePerHand)));
