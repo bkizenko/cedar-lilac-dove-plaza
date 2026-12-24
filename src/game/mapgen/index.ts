@@ -10,6 +10,7 @@ import type { WorldData } from '../worldgen';
 import { bankHeightAt } from '../bankTerrain';
 import type { WorldRequest, WorldOptions } from '../worldOptions';
 import type { LandFeature } from '../geography';
+import { islePrizes } from './outerIsles';
 import { ensureMountain } from './guaranteedMountain';
 import { PRESETS, randomPreset, isMapPreset, type MapPreset } from './presets';
 import { buildTerrain, buildTerrainSteps } from './terrain';
@@ -86,7 +87,7 @@ function* buildOnceSteps(seed: number, requestedSeed: number, size: number, segs
   const rand = mulberry32(seed ^ 0x20a1c4e5);
   const geology = request.geologyVersion === 1 || spec.id === 'desert';
   yield 0;
-  const terrain = yield* scaleSteps(buildTerrainSteps(seed, size, WORKING_CELLS + 1, spec, rand, { geology }), 0, 0.1);
+  const terrain = yield* scaleSteps(buildTerrainSteps(seed, size, WORKING_CELLS + 1, spec, rand, { geology, isles: request.outerIslesVersion === 1 }), 0, 0.1);
   yield 0.1;
   if (request.mountainVersion === 1) ensureMountain(terrain, seed); // fresh worlds only: every map holds at least one mountain
   if (terrain.landFraction < spec.land[0] * 0.55) throw new Error(`V20 land fraction ${terrain.landFraction.toFixed(3)} too small for ${spec.id}`);
@@ -177,6 +178,12 @@ function* finishSteps(seed: number, requestedSeed: number, size: number, segs: n
   yield 0.9;
   // ---- resources and starts ------------------------------------------------------------------------------------
   const placed = yield* scaleSteps(placeWorldSteps({ seed, size, waterY, preset: spec, terrain, hydro, ecology, waterBodies: bodies, sample, level, rivers: riverList, features, ...(geology ? { geology } : {}), ...(forestEcology ? { forestEcology: true } : {}), ...(request.startSiteVersion === 1 ? { gentleStart: true as const } : {}) }), 0.9, 0.98);
+  if (terrain.isles) {
+    const all = [placed.trees, placed.stones, placed.forage, placed.fish, placed.copper, placed.iron].flat();
+    let id = all.reduce((m, r) => Math.max(m, r.id), 0) + 1;
+    for (const r of islePrizes({ isles: terrain.isles, seed, taken: all.filter(r => terrain.isles!.some(i => Math.hypot(i.x - r.x, i.z - r.z) < i.radius * 2)), dry: (x, z, m) => sample(x, z) >= level(x, z) + m, depth: (x, z) => level(x, z) - sample(x, z), busy: (x, z) => placed.camps.some(c => Math.hypot(c.x - x, c.z - z) < 16),
+      node: (kind, x, z, amount, rich) => ({ id: id++, kind, x, z, y: kind === 'fish' ? level(x, z) + 0.1 : sample(x, z), amount, maxAmt: amount, regenT: 0, scale: 1, rich }) })) ({ fish: placed.fish, copper: placed.copper, iron: placed.iron, stone: placed.stones, forage: placed.forage, tree: placed.trees } as Record<string, typeof placed.trees>)[r.kind].push(r);
+  }
   yield 0.98;
   // legacy three-habitat anchors: the spawner sends each wild group to the camp whose anchor matches, so the
   // anchors tag the camps whose surroundings really suit grazers, woodland game and upland goats
@@ -198,6 +205,7 @@ function* finishSteps(seed: number, requestedSeed: number, size: number, segs: n
     mapgenVersion: MAPGEN_VERSION,
     ...(geology ? { geologyVersion: 1 as const } : {}),
     ...(forestEcology ? { forestEcologyVersion: 1 as const } : {}),
+    ...(request.outerIslesVersion === 1 ? { outerIslesVersion: 1 as const } : {}),
     ...(request.mountainVersion === 1 ? { mountainVersion: 1 as const } : {}),
     ...(request.startSiteVersion === 1 ? { startSiteVersion: 1 as const } : {}),
     ...(request.chunkTerrainVersion === 1 ? { chunkTerrainVersion: 1 as const, ...(request.chunkTerrainScale && request.chunkTerrainScale > 1 ? { chunkTerrainScale: request.chunkTerrainScale } : {}) } : {}),
@@ -240,6 +248,7 @@ function* finishSteps(seed: number, requestedSeed: number, size: number, segs: n
       preset: spec.id,
       name: spec.name,
       landFraction,
+      ...(terrain.isles ? { isles: terrain.isles } : {}),
       rivers: hydro.chains.length,
       lakes: hf.lakes.length,
       starts: placed.starts,

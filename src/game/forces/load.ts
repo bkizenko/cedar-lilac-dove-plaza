@@ -3,7 +3,7 @@
  * carryPace = loadTerm * gradeTerm * surfaceTerm. 0 means the carrier refuses the step (wheels above their grade limit).
  */
 import {burdenPace} from '../carriedLoad';
-import {climbPace} from '../slopeTiers';
+import {climbPace,CLIMB_RULES} from '../slopeTiers';
 import {FORCES,type Carrier,type Surface} from './rules';
 import {wheelGradeLimit} from './slope';
 
@@ -14,7 +14,7 @@ export function loadTerm(carrier:Carrier,loadFraction:number){
 }
 export function gradeTerm(carrier:Carrier,g:number){
  const gr=Number.isFinite(g)?g:0;if(Math.abs(gr)>wheelGradeLimit(carrier))return 0;
- return climbPace(gr)**FORCES.load[carrier].gradeExponent;
+ const p=climbPace(gr);return p>1&&carrier!=='person'?1+(p-1)*CLIMB_RULES.heldBack:p**FORCES.load[carrier].gradeExponent;
 }
 export function surfaceTerm(carrier:Carrier,surface:Surface,wetness:number){
  const row=FORCES.load[carrier],base=row.surface[surface]??row.surface.offTrail;

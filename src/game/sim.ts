@@ -5086,10 +5086,10 @@ export class Game {
             direct = false;
             break;
           }
-        // A straight line over a steep face is not a route: ask the slope-weighted search so people go around the hill.
+        // A straight line over a steep face, or one that climbs most of the way, is not a route: ask the slope-weighted search so people go around the hill.
         if(direct&&straightOnly)direct=true;else if(direct&&fineGround&&distance>8){const sc=this.state.forces?carrierSlopeGrid(this,u,WALK):walkSlopeGrid(this,WALK),cw=this.world.size/WALK;
-          for(let i=1;i<samples;i++){const px=u.x+((tx-u.x)*i)/samples,pz=u.z+((tz-u.z)*i)/samples,ix=Math.floor((px+this.world.size/2)/cw),iz=Math.floor((pz+this.world.size/2)/cw);
-            if(ix>=0&&iz>=0&&ix<WALK&&iz<WALK&&sc[iz*WALK+ix]>=4){direct=false;break;}}}
+          for(let i=1,hard=0;i<samples;i++){const px=u.x+((tx-u.x)*i)/samples,pz=u.z+((tz-u.z)*i)/samples,ix=Math.floor((px+this.world.size/2)/cw),iz=Math.floor((pz+this.world.size/2)/cw);
+            if(ix>=0&&iz>=0&&ix<WALK&&iz<WALK){const s=sc[iz*WALK+ix];if(s>=2&&(s>=4||(hard+=s-1)>samples*.35)){direct=false;break;}}}}
       }
       let points = [{ x: tx, z: tz }],
         failed = false, nearestEnd = false;
@@ -6611,7 +6611,7 @@ export class Game {
     reviewMaking(this,team);
     reviewRivalToolUpkeep(this,team);
     reviewRivalSocietyActivity(this,team,reserveSeconds(this,team));
-    dispatchRivalBarter(this,team);
+    dispatchRivalBarter(this,team,true);
     developRivalCrossings(this,team);
     rebalanceRivalLabor(this,team);
     developRivalResources(this,team);
