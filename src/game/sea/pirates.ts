@@ -97,7 +97,7 @@ export function pirateAI(g:Game,u:Unit,dt:number):boolean{
   const e=u.order==='move'?{x:u.tx,z:u.tz}:seaBeyond(g,ship,b.id%5);if(!e||dist(ship,e)<5){const gone=new Set(boatCrew(g,ship.id));g.state.units=g.state.units.filter(p=>!gone.has(p));ship.hp=0;return true;}
   if(u.order!=='move'){u.order='move';u.tx=e.x;u.tz=e.z;g.invalidateRoute(u);}
  }
- if(u.boat.phase==='aboard'&&ship.captain===u.id&&(b.phase==='come'||b.phase==='back')){
+ if(u.boat.phase==='aboard'&&ship.captain===u.id&&(b.phase==='come'||b.phase==='back'||b.phase==='rest')){
   const w=waterAt(g,b),p=w&&riverboatDestination(g,ship,w.x,w.z);
   if(!p||dist(ship,p)<4){if(landRiverboat(g,ship.id)){if(ship.prize)for(const l of ship.prize.splice(0)){const v=l.amount*TRADE_GOODS[l.kind].worth;b.purse+=v;addStock(g,3,l.kind,l.amount,undefined,undefined,l.foodLots);}delete ship.prize;b.phase='rest';b.at=g.state.time;}}
   else if(u.order!=='move'){u.order='move';u.tx=p.x;u.tz=p.z;g.invalidateRoute(u);}
