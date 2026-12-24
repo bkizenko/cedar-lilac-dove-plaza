@@ -1,0 +1,178 @@
+typecheck	ok
+one-auto-clothing.test.mjs	ok	# pass 10
+one-auto-food.test.mjs	ok	# pass 15
+one-auto-defence-newcomers.test.mjs	ok	# pass 6
+one-auto-worth.test.mjs	ok	# pass 20
+fam5-safeguards.test.mjs	ok	# pass 9
+pop1.test.mjs	FAILED
+pop1.test.mjs	not ok 2 - POP1: the 300 s birth reserve opens only in shared-routes worlds holding twice the family food floor
+pop1.test.mjs	  ---
+pop1.test.mjs	  duration_ms: 1249.004224
+pop1.test.mjs	  type: 'test'
+pop1.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/pop1.test.mjs:24:1'
+pop1.test.mjs	  failureType: 'testCodeFailure'
+pop1.test.mjs	  error: |-
+pop1.test.mjs	    under twice the floor
+pop1.test.mjs	    
+pop1.test.mjs	    true !== false
+pop1.test.mjs	    
+pop1.test.mjs	  code: 'ERR_ASSERTION'
+pop1.test.mjs	  name: 'AssertionError'
+pop1.test.mjs	  expected: false
+pop1.test.mjs	  actual: true
+pop1.test.mjs	--
+pop1.test.mjs	not ok 4 - POP1: a grown Auto village keeps laying fields past 14 while its fields cover less than a year of eating; default worlds keep their cap
+pop1.test.mjs	  ---
+pop1.test.mjs	  duration_ms: 1095.608658
+pop1.test.mjs	  type: 'test'
+pop1.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/pop1.test.mjs:40:1'
+pop1.test.mjs	  failureType: 'testCodeFailure'
+pop1.test.mjs	  error: '60 people on 14 fields: a fifteenth is laid'
+pop1.test.mjs	  code: 'ERR_ASSERTION'
+pop1.test.mjs	  name: 'AssertionError'
+pop1.test.mjs	  expected: true
+pop1.test.mjs	  actual: false
+pop1.test.mjs	  operator: '=='
+pop1.test.mjs	  stack: |-
+pop1.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/pop1.test.mjs:49:9)
+pop1.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+campaign-recovery.test.mjs	ok	# pass 3
+food-guard-starvation.test.mjs	ok	# pass 6
+food-guard-bread.test.mjs	ok	# pass 7
+plenty-on-survival.test.mjs	FAILED
+plenty-on-survival.test.mjs	not ok 2 - survival, 3,000 grain: the player's village on Auto works, digs, builds and arms
+plenty-on-survival.test.mjs	  ---
+plenty-on-survival.test.mjs	  duration_ms: 36820.709656
+plenty-on-survival.test.mjs	  type: 'test'
+plenty-on-survival.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/plenty-on-survival.test.mjs:21:92'
+plenty-on-survival.test.mjs	  failureType: 'testCodeFailure'
+plenty-on-survival.test.mjs	  error: 'it raises walls: {"share":0.8972820763957748,"dug":89.2,"made":3,"built":12,"walls":0,"quarry":true,"kinds":"townhall,hearth,warehouse,hut,hearth,quarry,hearth,grindingStone,hearth,oven,grindingStone,hut,oven,grindingStone,smokehouse,workshop"}'
+plenty-on-survival.test.mjs	  code: 'ERR_ASSERTION'
+plenty-on-survival.test.mjs	  name: 'AssertionError'
+plenty-on-survival.test.mjs	  expected: true
+plenty-on-survival.test.mjs	  actual: false
+plenty-on-survival.test.mjs	  operator: '=='
+plenty-on-survival.test.mjs	  stack: |-
+plenty-on-survival.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/plenty-on-survival.test.mjs:23:195)
+plenty-on-survival.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+plenty-on-survival.test.mjs	--
+plenty-on-survival.test.mjs	not ok 4 - apocalypse, 3,000 grain: the player's village on Auto works, digs, builds and arms
+plenty-on-survival.test.mjs	  ---
+plenty-on-survival.test.mjs	  duration_ms: 30343.092833
+plenty-on-survival.test.mjs	  type: 'test'
+plenty-on-survival.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/plenty-on-survival.test.mjs:21:92'
+plenty-on-survival.test.mjs	  failureType: 'testCodeFailure'
+plenty-on-survival.test.mjs	  error: 'it raises walls: {"share":0.8904260528894141,"dug":106.8,"made":5,"built":10,"walls":0,"quarry":true,"kinds":"townhall,hearth,warehouse,hut,hearth,quarry,hut,hearth,hearth,grindingStone,hearth,oven,grindingStone,oven"}'
+plenty-on-survival.test.mjs	  code: 'ERR_ASSERTION'
+plenty-on-survival.test.mjs	  name: 'AssertionError'
+plenty-on-survival.test.mjs	  expected: true
+plenty-on-survival.test.mjs	  actual: false
+plenty-on-survival.test.mjs	  operator: '=='
+plenty-on-survival.test.mjs	  stack: |-
+plenty-on-survival.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/plenty-on-survival.test.mjs:23:195)
+plenty-on-survival.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+auto7-fixes.test.mjs	ok	# pass 4
+auto-defence.test.mjs	ok	# pass 4
+fam4-fields.test.mjs	ok	# pass 2
+mind-town.test.mjs	FAILED
+mind-town.test.mjs	not ok 2 - player Auto: the wall ring closes to 1, sections join edge to edge, gates come first, and the hall still reaches the outside
+mind-town.test.mjs	  ---
+mind-town.test.mjs	  duration_ms: 122131.374389
+mind-town.test.mjs	  type: 'test'
+mind-town.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/mind-town.test.mjs:37:1'
+mind-town.test.mjs	  failureType: 'testCodeFailure'
+mind-town.test.mjs	  error: 'a section off the ring at -24,-8'
+mind-town.test.mjs	  code: 'ERR_ASSERTION'
+mind-town.test.mjs	  name: 'AssertionError'
+mind-town.test.mjs	  expected: true
+mind-town.test.mjs	  actual: false
+mind-town.test.mjs	  operator: '=='
+mind-town.test.mjs	  stack: |-
+mind-town.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/mind-town.test.mjs:48:35)
+mind-town.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+bf2-bt3-fixes.test.mjs	FAILED
+bf2-bt3-fixes.test.mjs	not ok 4 - BT3 survival: Auto work raises food urgency from summer while the winter outlook is short; Auto work off changes nothing
+bf2-bt3-fixes.test.mjs	  ---
+bf2-bt3-fixes.test.mjs	  duration_ms: 1535.068447
+bf2-bt3-fixes.test.mjs	  type: 'test'
+bf2-bt3-fixes.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/bf2-bt3-fixes.test.mjs:60:1'
+bf2-bt3-fixes.test.mjs	  failureType: 'testCodeFailure'
+bf2-bt3-fixes.test.mjs	  error: |-
+bf2-bt3-fixes.test.mjs	    Expected values to be strictly equal:
+bf2-bt3-fixes.test.mjs	    
+bf2-bt3-fixes.test.mjs	    true !== false
+bf2-bt3-fixes.test.mjs	    
+bf2-bt3-fixes.test.mjs	  code: 'ERR_ASSERTION'
+bf2-bt3-fixes.test.mjs	  name: 'AssertionError'
+bf2-bt3-fixes.test.mjs	  expected: false
+bf2-bt3-fixes.test.mjs	  actual: true
+bf2-bt3-fixes.test.mjs	--
+bf2-bt3-fixes.test.mjs	not ok 7 - BT3 survival: a Full Hearthwild world (gen 21, Auto work, hall only) gets through its first winter without hunger
+bf2-bt3-fixes.test.mjs	  ---
+bf2-bt3-fixes.test.mjs	  duration_ms: 7179.253418
+bf2-bt3-fixes.test.mjs	  type: 'test'
+bf2-bt3-fixes.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/bf2-bt3-fixes.test.mjs:113:1'
+bf2-bt3-fixes.test.mjs	  failureType: 'testCodeFailure'
+bf2-bt3-fixes.test.mjs	  error: 'hall placed by the band'
+bf2-bt3-fixes.test.mjs	  code: 'ERR_ASSERTION'
+bf2-bt3-fixes.test.mjs	  name: 'AssertionError'
+bf2-bt3-fixes.test.mjs	  expected: true
+bf2-bt3-fixes.test.mjs	  actual: false
+bf2-bt3-fixes.test.mjs	  operator: '=='
+bf2-bt3-fixes.test.mjs	  stack: |-
+bf2-bt3-fixes.test.mjs	    start (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/bf2-bt3-fixes.test.mjs:30:10)
+bf2-bt3-fixes.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/bf2-bt3-fixes.test.mjs:87:15
+bf2-bt3-fixes.test.mjs	--
+bf2-bt3-fixes.test.mjs	not ok 8 - BT3-10: a site blocked on stone with no worked outcrop says to build a quarry; Auto work sends miners and plans one
+bf2-bt3-fixes.test.mjs	  ---
+bf2-bt3-fixes.test.mjs	  duration_ms: 1712.417778
+bf2-bt3-fixes.test.mjs	  type: 'test'
+bf2-bt3-fixes.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/bf2-bt3-fixes.test.mjs:139:1'
+bf2-bt3-fixes.test.mjs	  failureType: 'testCodeFailure'
+bf2-bt3-fixes.test.mjs	  error: 'Auto work off: unchanged board'
+bf2-bt3-fixes.test.mjs	  code: 'ERR_ASSERTION'
+bf2-bt3-fixes.test.mjs	  name: 'AssertionError'
+bf2-bt3-fixes.test.mjs	  expected: true
+bf2-bt3-fixes.test.mjs	  actual: false
+bf2-bt3-fixes.test.mjs	  operator: '=='
+bf2-bt3-fixes.test.mjs	  stack: |-
+bf2-bt3-fixes.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/bf2-bt3-fixes.test.mjs:147:10)
+bf2-bt3-fixes.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+full-autonomy.test.mjs	ok	# pass 2
+labour-priorities.test.mjs	ok	# pass 4
+war-on-player-save.test.mjs	ok	# pass 2
+workboard-district.test.mjs	ok	# pass 2
+crop1-fields.test.mjs	FAILED
+crop1-fields.test.mjs	not ok 1 - second crop: default field crop spreads, cheap trial, prompts and the single-crop warning
+crop1-fields.test.mjs	  ---
+crop1-fields.test.mjs	  duration_ms: 7194.236743
+crop1-fields.test.mjs	  type: 'test'
+crop1-fields.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/crop1-fields.test.mjs:21:1'
+crop1-fields.test.mjs	  failureType: 'testCodeFailure'
+crop1-fields.test.mjs	  error: |-
+crop1-fields.test.mjs	    The expression evaluated to a falsy value:
+crop1-fields.test.mjs	    
+crop1-fields.test.mjs	      assert.ok(g.placeBuilding('farm',spot.x,spot.z,0))
+crop1-fields.test.mjs	    
+crop1-fields.test.mjs	  code: 'ERR_ASSERTION'
+crop1-fields.test.mjs	  name: 'AssertionError'
+crop1-fields.test.mjs	  expected: true
+crop1-fields.test.mjs	  actual: false
+crop1-fields.test.mjs	--
+crop1-fields.test.mjs	not ok 2 - timber frame: palisade sections feed build.lookout insight (daily), Auto asks for up to 3 sections, no age-0 barracks
+crop1-fields.test.mjs	  ---
+crop1-fields.test.mjs	  duration_ms: 3279.565288
+crop1-fields.test.mjs	  type: 'test'
+crop1-fields.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/crop1-fields.test.mjs:47:1'
+crop1-fields.test.mjs	  failureType: 'testCodeFailure'
+crop1-fields.test.mjs	  error: |-
+crop1-fields.test.mjs	    The expression evaluated to a falsy value:
+crop1-fields.test.mjs	    
+crop1-fields.test.mjs	      assert.ok(g.placeBuilding('palisade',spot.x+i*0,spot.z,0))
+crop1-fields.test.mjs	    
+crop1-fields.test.mjs	  code: 'ERR_ASSERTION'
+crop1-fields.test.mjs	  name: 'AssertionError'
+crop1-fields.test.mjs	  expected: true
+crop1-fields.test.mjs	  actual: false
+rivals-viability.test.mjs	ok	# pass 1
+rivals-longsim.test.mjs	ok	# pass 1
