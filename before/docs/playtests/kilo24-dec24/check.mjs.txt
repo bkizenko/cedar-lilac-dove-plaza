@@ -1,0 +1,34 @@
+import assert from 'node:assert/strict';
+import {findPath as old} from './base.ts';
+import {findPath} from '../../src/game/navigation.ts';
+let count=0;
+function check(...args){
+ const expected=old(...args);
+ assert.deepEqual(findPath(...args),expected);
+ count++;
+}
+for(let mask=0;mask<512;mask++){
+ const grid=Uint8Array.from({length:9},(_,i)=>(mask>>i)&1);
+ const costs=Uint8Array.from({length:9},(_,i)=>1+((mask+i)%4));
+ for(let a=0;a<9;a++)for(let b=0;b<9;b++){
+  check(grid,3,a,b,24);
+  check(grid,3,a,b,1+((mask+a+b)%10),costs);
+ }
+}
+let seed=524;
+const next=n=>{seed=(Math.imul(1664525,seed)+1013904223)>>>0;return Math.floor(seed*n/4294967296);};
+for(let r=0;r<500;r++){
+ const w=1+next(37),h=1+next(39),n=w*h;
+ const grid=Uint8Array.from({length:n},()=>Number(next(6)>0));
+ const slope=Uint8Array.from({length:n},()=>next(6));
+ for(let j=0;j<30;j++){
+   const a=next(n),b=next(n);
+   check(grid,w,a,b,next(n+1),j%2?slope:undefined);
+ }
+}
+for(const width of [520,1024,3]){
+ const grid=new Uint8Array(width*width).fill(1);
+ check(grid,width,0,grid.length-1,grid.length);
+ check(grid,width,grid.length-1,0,width-1);
+}
+console.log('same paths or failures',count);

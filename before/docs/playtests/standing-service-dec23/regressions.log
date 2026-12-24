@@ -1,0 +1,54 @@
+✔ an actually trained early spear retains the spear counter before and after save, not a bare militia worker (1457.394257ms)
+✔ regular troops can inspect the actual visible foe, but foreign, hidden, friendly or dead actors reveal no matchup (592.024418ms)
+✔ guards, patrols and escorts never occupy gatherer slots, and gatherers keep theirs (1764.01554ms)
+✔ only armed adults take duty; patrols are seeded loops and duty AI walks them (531.971723ms)
+✔ a standing watch fights inside its leash and returns to the post afterwards (543.42629ms)
+✔ duty state is optional and old saves are untouched (937.301447ms)
+✔ a raid report counts actual casualties, loot carried off, retreat and residents back at work (998.458005ms)
+✔ a repelled raid is reported as such, and reports are off without the switch (1095.524225ms)
+✔ a contested route needs a face-to-face agreement or armed escorts, and war blocks it (961.040581ms)
+✔ caravans on a contested road wait for escorts, then abandon the route; escorts or an agreement reopen it (966.771418ms)
+✔ an unpaid order keeps its cost, waits for a reachable adult, then converts the same person at barracks (752.709966ms)
+✔ queued recruitment preserves actor and progress across a strict save reload and does not double-charge (1176.29257ms)
+✔ lost inputs or a replaced manual command leave an unpaid order, and cancellation releases it (482.762354ms)
+✔ commands reject foreign buildings, unknown types and overfull queues; an era gate stays real (450.685001ms)
+✔ an actual death or destroyed building cannot charge an unpaid recruit (426.058134ms)
+✔ normal simulation advances an actual recruit without invoking the training internals (1125.992865ms)
+✔ riding-enabled stables wait for an existing horse and mount that same animal (495.4295ms)
+✔ stable recruits a free adult and physically leads the same penned horse, saves during preparation, and pays harness and rider once (1005.93805ms)
+✔ penned horse queues report health and extra harness cost; cancellation and manual interruption leave exact horse and stock (562.673577ms)
+✔ cancellation or stable destruction returns the actual horse on foot; an animal death never creates a rider (484.988937ms)
+strict replay {"time":3.800000000000002,"type":"worker","militia":false,"job":"wood","lock":true,"order":"idle","reason":"Stood down — returning to village work","x":-41.37962910598548,"z":220.6691422675109,"hp":48,"weapon":1}
+✔ on native terrain, an actual post-raid marcher keeps the civilian job and weapon custody across strict reload with Auto enabled (4342.787513ms)
+✔ manual stand-down does not strip a standing guard or an already trained early-age spear (1630.442264ms)
+quiet local {"t":173.8999999999944,"type":"worker","militia":false,"hunt":false,"job":"wood","lock":true,"order":"gather","x":6.144916413306932,"z":35.6203562951214,"hp":48,"carry":0,"wood":28,"spears":1,"reason":"Working: wood"}
+hunter wave 1 {"t":11.299999999999976,"type":"worker","militia":false,"hunt":true,"job":"food","lock":true,"order":"idle","x":6.092985179964305,"z":35.727158843289715,"hp":35.867763191360886,"carry":0,"wood":0,"spears":1,"reason":"Stood down — returning to village work"}
+hunter wave 2 {"t":12.499999999999972,"type":"worker","militia":false,"hunt":true,"job":"food","lock":true,"order":"idle","x":6.118844341141466,"z":35.589725876522465,"hp":23.98269815791224,"carry":0,"wood":0,"spears":1,"reason":"Stood down — returning to village work"}
+two hall quiet muster {"t":40.0000000000003,"type":"worker","militia":false,"hunt":false,"job":"wood","lock":false,"order":"hold","x":0,"z":36,"hp":48,"carry":0,"wood":0,"spears":2,"reason":"Testing cultivation of grain"} {"t":40.0000000000003,"type":"worker","militia":false,"hunt":false,"job":null,"lock":false,"order":"idle","x":160,"z":36,"hp":48,"carry":0,"wood":0,"spears":2,"reason":"No known reachable work — explore for resources or build an outpost"}
+barracks return and timber delivery {"t":164.9999999999949,"type":"worker","militia":false,"hunt":false,"job":"wood","lock":true,"order":"gather","x":4.638275062716959,"z":16.537845610885732,"hp":48,"carry":0,"wood":28,"spears":1,"reason":"Working: wood"}
+✔ quiet hall Arm locals is an actual temporary muster and returns the manual wood worker to delivered timber (2181.990684ms)
+✔ temporary worker hunter actually fights a raiding actor, returns weapon, and restores hunting through repeated alarms (843.559992ms)
+✔ designated patrol remains armed after actual sea campaign ends (915.479607ms)
+✔ quiet Arm empire temporarily musters two inhabited halls without staying armed in Auto (1030.613378ms)
+✔ after the local store falls, a stranded defender walks to a friendly barracks to return the spear (1830.627649ms)
+✔ the barracks cannot receive timber and a blocked carrier recovers when a new store opens (891.182931ms)
+✔ a barracks captured on the walk back never receives the spear (1199.347074ms)
+✔ actual paid barracks recruit can patrol and join a squad without a temporary militia flag; duties survive native steps and strict save/reload (3464.222053ms)
+✔ early-age paid spear is also a trained guard; an unarmed worker is not (1190.553901ms)
+✔ a paid regular recruit can take a reachable tower and remain its actual crew after reload (1695.270883ms)
+✔ manning a wall accepts standing infantry without changing paid equipment or militia status (934.289882ms)
+✔ armed adults split into squads of the chosen size, best fighter leads, nobody is in two squads (3801.370184ms)
+✔ squad post or patrol puts every member on duty; release and disband clear it (527.138063ms)
+✔ rotating squads alternate watch and rest; dead members leave and the leader is replaced (424.149183ms)
+✔ squads survive save/load; old saves have none; commands validate (1366.406448ms)
+✔ walls give gate and tower posts plus a patrol loop; too few walls give none (1555.066863ms)
+✔ manning the walls posts guards at gate and tower and sends the rest around the loop; survives save (1088.742652ms)
+✔ unarmed people are refused (777.486591ms)
+ℹ tests 40
+ℹ suites 0
+ℹ pass 40
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 63970.429079

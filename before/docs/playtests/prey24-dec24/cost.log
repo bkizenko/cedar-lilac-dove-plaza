@@ -1,0 +1,104 @@
+start 96.53333333333315 997
+end 192.53333333333282 986 16361
+self
+1591 6027 settlement.ts 762 assign
+1095 1095 indexedLocalWater.ts 28 waterInCell
+832 1275 navigation.ts 23 search
+736 2904 settlement.ts 1024 scanFood
+712 2460 settlement.ts 882 consider
+488 488  0 (garbage collector)
+458 4713 sim.ts 3653 exploreAI
+436 10213 sim.ts 5308 workerAI
+400 460 navigation.ts 87 relax
+335 15536 sim.ts 6925 stepSlice
+319 319 settlement.ts 78 isDependent
+243 269 terrainInfluence.ts 158 computeTerrainInfluence
+215 215 settlement.ts 957
+208 214 settlement.ts 825 foes
+200 579 defense.ts 228 emergencyResponse
+189 1336 sim.ts 584 waterAt
+188 192 defenseNeighbors.ts 55 defenseNeighbors
+165 1296 fishing.ts 133 fishingBank
+157 236 sim.ts 1417 rebuildWalk
+142 153 autoDefence.ts 324 pickPracticeBuilder
+139 2222 sim.ts 4917 steer
+122 123 flowFields.ts 102 advance
+118 563 settlement.ts 634 refresh
+118 130 animalPeopleQueries.ts 21 around
+103 103 hunting.ts 76
+102 281 sim.ts 4907 travelSpeed
+98 98 worldgen.ts 1171 sampleTriangleHeight
+90 166 megafauna.ts 135 acquire
+86 102 sim.ts 5214 separate
+84 84 workCommitments.ts 6 hasTaskCommitment
+83 134 sitePreparation.ts 27
+69 348 hunting.ts 75 huntable
+69 73 sim.ts 1447 keepUntouchedRoutes
+67 131 sim.ts 4378 tickPeople
+66 66 sim.ts 1234 popNow
+65 230 worldgen.ts 1179 sampleWorldHeight
+65 123 sim.ts 4500 updateVision
+64 64 pantry.ts 78 foodInventory
+61 61 settlement.ts 862 cornerstones
+58 159 settlement.ts 111 foodDemandForResidents
+57 93 structureKnowledge.ts 49 tickStructureKnowledge
+54 202 practiceBuilderRegistry.ts 11 practiceBuilder
+53 250 sim.ts 1504 canStep
+53 317 sim.ts 1619 placementIssue
+53 55 buildingQueries.ts 42 nearbyStepBuildings
+52 52 navigation.ts 47 push
+49 279 sim.ts 600 height
+48 60 defense.ts 250
+total
+0 16083  0 (root)
+0 15592 cost.mjs 0
+0 15592 cost.mjs 10 step
+32 15592 sim.ts 6915 step
+335 15536 sim.ts 6925 stepSlice
+436 10213 sim.ts 5308 workerAI
+1591 6027 settlement.ts 762 assign
+458 4713 sim.ts 3653 exploreAI
+736 2904 settlement.ts 1024 scanFood
+712 2460 settlement.ts 882 consider
+139 2222 sim.ts 4917 steer
+189 1336 sim.ts 584 waterAt
+39 1320 navigation.ts 167 findSharedPath
+165 1296 fishing.ts 133 fishingBank
+832 1275 navigation.ts 23 search
+1095 1095 indexedLocalWater.ts 28 waterInCell
+17 619 hunting.ts 186 workerHuntAI
+0 582 homesForAll.ts 19 tickHomes
+200 579 defense.ts 228 emergencyResponse
+118 563 settlement.ts 634 refresh
+11 558 homesForAll.ts 56 homeSpot
+2 510 extensions.ts 79 runExtensionTicks
+488 488  0 (garbage collector)
+400 460 navigation.ts 87 relax
+36 398 sim.ts 3110 tickWildlife
+69 348 hunting.ts 75 huntable
+41 343 animalBehaviour.ts 295 tickAnimals
+319 319 settlement.ts 78 isDependent
+53 317 sim.ts 1619 placementIssue
+12 296 terrainInfluenceRuntime.ts 122 cacheFor
+42 286 survivalNeeds.ts 408 tickSurvival
+102 281 sim.ts 4907 travelSpeed
+49 279 sim.ts 600 height
+243 269 terrainInfluence.ts 158 computeTerrainInfluence
+13 262 construction.ts 189 directedConstruction
+21 258 settlement.ts 663 add
+53 250 sim.ts 1504 canStep
+1 246 sim.ts 2063 buildAI
+157 236 sim.ts 1417 rebuildWalk
+65 230 worldgen.ts 1179 sampleWorldHeight
+215 215 settlement.ts 957
+208 214 settlement.ts 825 foes
+54 202 practiceBuilderRegistry.ts 11 practiceBuilder
+10 201 settlement.ts 656 trespass
+19 197 settlement.ts 101 foodDemand
+26 192 megafauna.ts 202 tickMegafauna
+188 192 defenseNeighbors.ts 55 defenseNeighbors
+4 178 sim.ts 6383 findOpenSpot
+bytes 2239545 bcdf77604f2d084485c98568118c4f2667f2212d0f69b5bebf6bc04e15c30cbf
+(node:70270) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+exit 0

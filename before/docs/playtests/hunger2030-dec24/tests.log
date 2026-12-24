@@ -1,0 +1,390 @@
+TAP version 13
+# [hearthwild save] rejected: validCisternState
+# [hearthwild save] rejected: validCisternState
+# (node:74688) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: cistern starts empty, fills only in rain up to capacity, and is capped
+ok 1 - cistern starts empty, fills only in rain up to capacity, and is capped
+  ---
+  duration_ms: 2866.995083
+  type: 'test'
+  ...
+# Subtest: jars refill from the cistern as people drink; stored litres drop and count towards water days
+ok 2 - jars refill from the cistern as people drink; stored litres drop and count towards water days
+  ---
+  duration_ms: 2914.399542
+  type: 'test'
+  ...
+# Subtest: drought: empty cistern gives nothing, full one evaporates slowly
+ok 3 - drought: empty cistern gives nothing, full one evaporates slowly
+  ---
+  duration_ms: 2777.784333
+  type: 'test'
+  ...
+# Subtest: surplus carried water is stored; saves round-trip and bad litres are rejected
+ok 4 - surplus carried water is stored; saves round-trip and bad litres are rejected
+  ---
+  duration_ms: 4861.428
+  type: 'test'
+  ...
+# Subtest: second tier: great cistern holds more, costs more stone, saves and validates by its own capacity
+ok 5 - second tier: great cistern holds more, costs more stone, saves and validates by its own capacity
+  ---
+  duration_ms: 4653.896291
+  type: 'test'
+  ...
+# Subtest: a water carrier draws from a cistern with water and not from an empty one
+ok 6 - a water carrier draws from a cistern with water and not from an empty one
+  ---
+  duration_ms: 2141.912625
+  type: 'test'
+  ...
+# [hearthwild save] rejected: validFiniteCamps
+# [hearthwild save] rejected: validFiniteCamps
+# [hearthwild save] rejected: validFiniteCamps
+# [hearthwild save] rejected: validFiniteCamps
+# [hearthwild save] rejected: u.scoutProvisions!==undefined&&(!rivalTeam(u.team)&&!handedOver(s,u,'residentIds…
+# [hearthwild save] rejected: validFiniteCamps
+# [hearthwild save] rejected: validFiniteCamps
+# [hearthwild save] rejected: validFiniteCamps
+# (node:74689) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: finite camp dispatch pays the same guard pack and retains actual defender; no duplicate communal consumption
+ok 7 - finite camp dispatch pays the same guard pack and retains actual defender; no duplicate communal consumption
+  ---
+  duration_ms: 2170.455875
+  type: 'test'
+  ...
+# Subtest: unseen stock, empty home reserves or a missing real defender cannot finance dispatch
+ok 8 - unseen stock, empty home reserves or a missing real defender cannot finance dispatch
+  ---
+  duration_ms: 8227.705166
+  type: 'test'
+  ...
+# Subtest: actual observer carries local coordinates home before the camp can use them
+ok 9 - actual observer carries local coordinates home before the camp can use them
+  ---
+  duration_ms: 1868.013125
+  type: 'test'
+  ...
+# Subtest: a finite overland guard takes goods, returns its same body, and refunds unused paid pack once
+ok 10 - a finite overland guard takes goods, returns its same body, and refunds unused paid pack once
+  ---
+  duration_ms: 1943.304667
+  type: 'test'
+  ...
+# Subtest: support duty stores the existing spear and retrieves a paid actual spear without healing or new heads
+ok 11 - support duty stores the existing spear and retrieves a paid actual spear without healing or new heads
+  ---
+  duration_ms: 1633.649916
+  type: 'test'
+  ...
+# Subtest: native terrain paid pack and actor claim survive strict save/load with no terrain repair
+ok 12 - native terrain paid pack and actor claim survive strict save/load with no terrain repair
+  ---
+  duration_ms: 11129.112917
+  type: 'test'
+  ...
+# Subtest: strict save rejects forged pack ownership/payment and inconsistent same-camp double deployments
+ok 13 - strict save rejects forged pack ownership/payment and inconsistent same-camp double deployments
+  ---
+  duration_ms: 1819.2405
+  type: 'test'
+  ...
+# Subtest: legacy saved camps keep their prior patrol behavior without automatic finite-system conversion
+ok 14 - legacy saved camps keep their prior patrol behavior without automatic finite-system conversion
+  ---
+  duration_ms: 3347.52575
+  type: 'test'
+  ...
+# Subtest: an existing native camp guard actually collects freshwater and returns to its stored spear with Auto work off
+ok 15 - an existing native camp guard actually collects freshwater and returns to its stored spear with Auto work off
+  ---
+  duration_ms: 8534.554584
+  type: 'test'
+  ...
+# Subtest: paid camp trip death releases its one-body claim and loses remaining provisions instead of crediting cache
+ok 16 - paid camp trip death releases its one-body claim and loses remaining provisions instead of crediting cache
+  ---
+  duration_ms: 2025.508334
+  type: 'test'
+  ...
+# Subtest: interrupted camp trip retains its paid pack; a lost camp never refunds at a distance
+ok 17 - interrupted camp trip retains its paid pack; a lost camp never refunds at a distance
+  ---
+  duration_ms: 3910.117667
+  type: 'test'
+  ...
+# Subtest: a temporarily unarmed native water carrier can be captured with the same body and finite water cargo
+ok 18 - a temporarily unarmed native water carrier can be captured with the same body and finite water cargo
+  ---
+  duration_ms: 7820.837875
+  type: 'test'
+  ...
+# Subtest: the remaining home watcher retaliates against real nearby attackers instead of freezing on support duty
+ok 19 - the remaining home watcher retaliates against real nearby attackers instead of freezing on support duty
+  ---
+  duration_ms: 1936.471958
+  type: 'test'
+  ...
+# Subtest: a destroyed camp preserves the actual returning pack and redirects it to a reached owned refuge
+ok 20 - a destroyed camp preserves the actual returning pack and redirects it to a reached owned refuge
+  ---
+  duration_ms: 6005.738792
+  type: 'test'
+  ...
+# Subtest: finite-camp diagnostics and strict checks are read-only, reject null objects and do not draw randomness
+ok 21 - finite-camp diagnostics and strict checks are read-only, reject null objects and do not draw randomness
+  ---
+  duration_ms: 1913.306167
+  type: 'test'
+  ...
+# (node:74763) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: starving village with a blocked hunt and idle hands gets food workers within bounded steps
+ok 22 - starving village with a blocked hunt and idle hands gets food workers within bounded steps
+  ---
+  duration_ms: 1801.849542
+  type: 'test'
+  ...
+# Subtest: guard pulls auto-assigned wood and build crews to food but leaves player-directed work alone
+ok 23 - guard pulls auto-assigned wood and build crews to food but leaves player-directed work alone
+  ---
+  duration_ms: 1835.081042
+  type: 'test'
+  ...
+# Subtest: workload meter reports blocked idle hands instead of hiding them behind a percentage
+ok 24 - workload meter reports blocked idle hands instead of hiding them behind a percentage
+  ---
+  duration_ms: 1528.431958
+  type: 'test'
+  ...
+# Subtest: Food first dispatches idle armed residents and works even with Auto off
+ok 25 - Food first dispatches idle armed residents and works even with Auto off
+  ---
+  duration_ms: 1446.126042
+  type: 'test'
+  ...
+# Subtest: automatic starvation alarm waits for actual danger, can be switched off and ignores explorers
+ok 26 - automatic starvation alarm waits for actual danger, can be switched off and ignores explorers
+  ---
+  duration_ms: 1381.107833
+  type: 'test'
+  ...
+# Subtest: one in five starving redirects routine hands before a death even with ample raw stock
+ok 27 - one in five starving redirects routine hands before a death even with ample raw stock
+  ---
+  duration_ms: 1502.491208
+  type: 'test'
+  ...
+# (node:74792) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: water cargo is not stranded when the nearest supply entrance has no approach: delivered at another entrance or building
+ok 28 - water cargo is not stranded when the nearest supply entrance has no approach: delivered at another entrance or building
+  ---
+  duration_ms: 4097.447166
+  type: 'test'
+  ...
+# Subtest: water cargo with nothing reachable at all still waits (no teleport credit)
+ok 29 - water cargo with nothing reachable at all still waits (no teleport credit)
+  ---
+  duration_ms: 904.658583
+  type: 'test'
+  ...
+# Subtest: Food tip diagnoses the real limit: water for grain, fuel, cooking slots, hearth
+ok 30 - Food tip diagnoses the real limit: water for grain, fuel, cooking slots, hearth
+  ---
+  duration_ms: 1826.814459
+  type: 'test'
+  ...
+# Subtest: first field refusal names the Test cultivation button and the real step
+ok 31 - first field refusal names the Test cultivation button and the real step
+  ---
+  duration_ms: 775.81
+  type: 'test'
+  ...
+# Subtest: Auto OFF rescue puts a carrier on water and others on food when both are short, and moves food hands to warmth/water later
+ok 32 - Auto OFF rescue puts a carrier on water and others on food when both are short, and moves food hands to warmth/water later
+  ---
+  duration_ms: 891.4815
+  type: 'test'
+  ...
+# Subtest: Auto OFF rescue cuts firewood when fuel is short and someone is cold
+ok 33 - Auto OFF rescue cuts firewood when fuel is short and someone is cold
+  ---
+  duration_ms: 782.979
+  type: 'test'
+  ...
+# Subtest: FOOD3 sowing floor: no society sows below the late-harvest minimum; profiled rivals are never looser than the player rule
+ok 34 - FOOD3 sowing floor: no society sows below the late-harvest minimum; profiled rivals are never looser than the player rule
+  ---
+  duration_ms: 734.62575
+  type: 'test'
+  ...
+# Subtest: flour alone supports hearth bread without an oven, with water and fuel checks
+ok 35 - flour alone supports hearth bread without an oven, with water and fuel checks
+  ---
+  duration_ms: 731.757208
+  type: 'test'
+  ...
+# (node:74830) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: elevated lake is real water for walking, foundations, vessels, flood and exact saves
+ok 36 - elevated lake is real water for walking, foundations, vessels, flood and exact saves
+  ---
+  duration_ms: 3467.840958
+  type: 'test'
+  ...
+# Subtest: waterfall lips are real vessel barriers while old global-water saves retain their surface
+ok 37 - waterfall lips are real vessel barriers while old global-water saves retain their surface
+  ---
+  duration_ms: 4612.407958
+  type: 'test'
+  ...
+# Subtest: elevated lake shoreline supplies a physical water trip without an ocean-level dry-source rejection
+ok 38 - elevated lake shoreline supplies a physical water trip without an ocean-level dry-source rejection
+  ---
+  duration_ms: 1572.703084
+  type: 'test'
+  ...
+# {"residents":20,"time":233.59999999999525,"waterDelivered":144,"waterConsumed":28.800000000000022,"jars":115.20000000000286,"thirstShortageSeconds":13.799999999999983}
+# (node:74838) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: automatic drinking-water collection uses a two-point inland stream; loaded water survives reload and feeds a 20-person village
+ok 39 - automatic drinking-water collection uses a two-point inland stream; loaded water survives reload and feeds a 20-person village
+  ---
+  duration_ms: 2707.701333
+  type: 'test'
+  ...
+# Subtest: short streams use shared rival and settlement surveys; fog and dry channels do not create water
+ok 40 - short streams use shared rival and settlement surveys; fog and dry channels do not create water
+  ---
+  duration_ms: 2333.390833
+  type: 'test'
+  ...
+# (node:74861) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: finite drinking water is consumed once; legacy rules stay untouched
+ok 41 - finite drinking water is consumed once; legacy rules stay untouched
+  ---
+  duration_ms: 1127.448959
+  type: 'test'
+  ...
+# Subtest: water collection validates a reachable bank and delivers physical cargo once, including interruption
+ok 42 - water collection validates a reachable bank and delivers physical cargo once, including interruption
+  ---
+  duration_ms: 1223.481667
+  type: 'test'
+  ...
+# Subtest: fire consumes actual timber; shelter and fuel reduce measured cold; warnings precede harm
+ok 43 - fire consumes actual timber; shelter and fuel reduce measured cold; warnings precede harm
+  ---
+  duration_ms: 1233.125959
+  type: 'test'
+  ...
+# Subtest: neglect causes gradual explained exposure and strict saves reject malformed needs
+ok 44 - neglect causes gradual explained exposure and strict saves reject malformed needs
+  ---
+  duration_ms: 953.434709
+  type: 'test'
+  ...
+# Subtest: dead carriers account for lost water exactly once; invalid cargo coordinates and progress are rejected
+ok 45 - dead carriers account for lost water exactly once; invalid cargo coordinates and progress are rejected
+  ---
+  duration_ms: 911.931333
+  type: 'test'
+  ...
+# Subtest: needs death reconciles loaded water in the same tick before cleanup
+ok 46 - needs death reconciles loaded water in the same tick before cleanup
+  ---
+  duration_ms: 897.563458
+  type: 'test'
+  ...
+# Subtest: cold idle residents walk to a fuelled hearth and release the visit when the fire goes out
+ok 47 - cold idle residents walk to a fuelled hearth and release the visit when the fire goes out
+  ---
+  duration_ms: 1094.057875
+  type: 'test'
+  ...
+# Subtest: a finished well is a drinking-water source when no river bank is in reach
+ok 48 - a finished well is a drinking-water source when no river bank is in reach
+  ---
+  duration_ms: 963.708166
+  type: 'test'
+  ...
+# (node:74862) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: saved first-winter bank inside the town hall replans and physically delivers once
+ok 49 - saved first-winter bank inside the town hall replans and physically delivers once
+  ---
+  duration_ms: 3839.269042
+  type: 'test'
+  ...
+# Subtest: construction obstructing a collecting bank preserves earned progress and chooses a clear bank
+ok 50 - construction obstructing a collecting bank preserves earned progress and chooses a clear bank
+  ---
+  duration_ms: 2991.535875
+  type: 'test'
+  ...
+# Subtest: loaded paused water returns despite an obstructed former collection bank
+ok 51 - loaded paused water returns despite an obstructed former collection bank
+  ---
+  duration_ms: 2755.564041
+  type: 'test'
+  ...
+# Subtest: manual work mode still permits independent physical drinking-water collection
+ok 52 - manual work mode still permits independent physical drinking-water collection
+  ---
+  duration_ms: 1388.853125
+  type: 'test'
+  ...
+# (node:74883) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: idle carriers resume the same bank and partial fill, then deliver once after a strict reload
+ok 53 - idle carriers resume the same bank and partial fill, then deliver once after a strict reload
+  ---
+  duration_ms: 2472.953542
+  type: 'test'
+  ...
+# Subtest: idle recovery respects paused jobs, other assignments, emergencies, and explicit orders
+ok 54 - idle recovery respects paused jobs, other assignments, emergencies, and explicit orders
+  ---
+  duration_ms: 1101.603583
+  type: 'test'
+  ...
+# Subtest: the same recovery applies to rival workers and keeps cargo if every drop is blocked
+ok 55 - the same recovery applies to rival workers and keeps cargo if every drop is blocked
+  ---
+  duration_ms: 1217.089958
+  type: 'test'
+  ...
+# (node:74885) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: water dispatch and normal delivery preserve terrain work and refresh jobs
+ok 56 - water dispatch and normal delivery preserve terrain work and refresh jobs
+  ---
+  duration_ms: 1219.572541
+  type: 'test'
+  ...
+# Subtest: water dispatch and interrupted delivery preserve terrain work and refresh jobs
+ok 57 - water dispatch and interrupted delivery preserve terrain work and refresh jobs
+  ---
+  duration_ms: 1282.831917
+  type: 'test'
+  ...
+# Subtest: a new building between water trips still blocks the tree under it
+ok 58 - a new building between water trips still blocks the tree under it
+  ---
+  duration_ms: 1250.864833
+  type: 'test'
+  ...
+1..58
+# tests 58
+# suites 0
+# pass 58
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 85467.675875
+exit 0

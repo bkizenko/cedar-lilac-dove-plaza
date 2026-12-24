@@ -1,0 +1,42 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {realmFixture} from './settlements-runtime-fixture.mjs';
+import {Game} from '../src/game/sim.ts';
+import {tickFocusMode} from '../src/game/focusModes.ts';
+import {applyEngineCommand,isEngineDispatchCommand} from '../src/game/engineDispatch.ts';
+import {encodeGame,decodeGame} from '../src/game/persistence.ts';
+import {hearthLedger} from '../src/game/settlements/hearthCap.ts';
+import {reviewVolunteers} from '../src/game/settlements/volunteers.ts';
+const focus={kind:'town-focus',mode:'expansion'};
+test('eager starts, explicit arrival policy persists independently of focus',()=>{
+ const g=new Game();g.reset(1,14,{size:1040,layout:'pangaea'});g.enterIsland();
+ assert.equal(g.state.growthPolicy,'eager');
+ assert.equal(isEngineDispatchCommand({...focus,mode:'arbitrary'}),false);
+ assert.ok(applyEngineCommand(g,{kind:'growth-policy',policy:'stable'}).accepted);
+ assert.equal(decodeGame(encodeGame(g)).state.growthPolicy,'stable');
+});
+test('expansion charters a single real site before a full hall, protects ordered workers and old growth choice',()=>{
+ const {g,capPeople}=realmFixture({capResidents:11,farResidents:3});g.vision.fill(2);g.state.time=900;
+ assert.equal(hearthLedger(g)[0].crowded,false);
+ for(const u of capPeople)u.order='idle';
+ capPeople[0].jobLock=true;capPeople[0].job='wood';capPeople[1].selected=true;
+ g.setGrowthPolicy('welcome');assert.ok(applyEngineCommand(g,focus).accepted);
+ const wood=g.tribe(0).wood;
+ tickFocusMode(g);g.state.time+=24;tickFocusMode(g);
+ const halls=g.state.buildings.filter(b=>b.type==='townhall');
+ assert.equal(halls.length,3,JSON.stringify(g.state.settlements.parties));
+ assert.equal(g.state.settlements.halls.find(r=>r.hall===halls[2].id).charter,'town');
+ assert.ok(g.tribe(0).wood<wood||halls[2].plannedCost);
+ assert.equal(capPeople[0].job,'wood');assert.equal(capPeople[1].order,'idle');assert.equal(g.state.growthPolicy,'welcome');
+ assert.equal(g.state.focusMode,'expansion');
+});
+test('an outstanding land request is answered without a camera target, low food delays new requests',()=>{
+ const {g,capPeople}=realmFixture({capResidents:14,farResidents:4});g.vision.fill(2);g.state.time=900;
+ for(const u of capPeople)u.order='idle';
+ reviewVolunteers(g);assert.equal(g.state.settlements.parties?.length,1);
+ applyEngineCommand(g,focus);g.tribe(0).food=0;
+ tickFocusMode(g);assert.equal(g.state.settlements.parties?.length,1);
+ g.tribe(0).food=500;g.state.time+=20;tickFocusMode(g);
+ assert.equal(g.state.settlements.parties?.length??0,0);
+ assert.equal(g.state.settlements.halls.at(-1).charter,'town');
+});

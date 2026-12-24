@@ -1,0 +1,62 @@
+node --experimental-strip-types --import ./scripts/game-loader.mjs --test --test-concurrency=1 scripts/population-search.test.mjs
+TAP version 13
+# (node:18557) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: fully explored assignments bypass empty searches only within the current slice
+ok 1 - fully explored assignments bypass empty searches only within the current slice
+  ---
+  duration_ms: 1159.005417
+  type: 'test'
+  ...
+# Subtest: a fresh fog grid invalidates the shortcut even during a slice
+ok 2 - a fresh fog grid invalidates the shortcut even during a slice
+  ---
+  duration_ms: 1219.694667
+  type: 'test'
+  ...
+# Subtest: Lab reveal still runs the ordinary search resolver
+ok 3 - Lab reveal still runs the ordinary search resolver
+  ---
+  duration_ms: 967.794292
+  type: 'test'
+  ...
+# Subtest: patch at 100m, cornerstone false, emergency false
+ok 4 - patch at 100m, cornerstone false, emergency false
+  ---
+  duration_ms: 855.916416
+  type: 'test'
+  ...
+# Subtest: patch at 101m, cornerstone false, emergency false
+ok 5 - patch at 101m, cornerstone false, emergency false
+  ---
+  duration_ms: 854.62325
+  type: 'test'
+  ...
+# Subtest: patch at 135m, cornerstone true, emergency false
+ok 6 - patch at 135m, cornerstone true, emergency false
+  ---
+  duration_ms: 885.393541
+  type: 'test'
+  ...
+# Subtest: patch at 135m, cornerstone false, emergency true
+ok 7 - patch at 135m, cornerstone false, emergency true
+  ---
+  duration_ms: 963.324875
+  type: 'test'
+  ...
+# Subtest: patch at 201m, cornerstone false, emergency true
+ok 8 - patch at 201m, cornerstone false, emergency true
+  ---
+  duration_ms: 857.097667
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 9409.798334
+exit 0

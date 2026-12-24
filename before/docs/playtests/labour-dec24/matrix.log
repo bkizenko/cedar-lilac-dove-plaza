@@ -1,0 +1,8 @@
+cases 2800 worker decisions 30800
+(node:37214) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+cases 2800 worker decisions 30800
+(node:37226) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+all matched
+exit 0

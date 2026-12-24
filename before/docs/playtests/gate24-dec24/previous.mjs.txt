@@ -1,0 +1,8 @@
+import {registerHooks} from 'node:module';
+import {execFileSync} from 'node:child_process';
+registerHooks({load(url,context,next){
+ for(const file of ['src/game/fortifications.ts','src/game/sim.ts','src/game/pottery.ts','src/game/persistence.ts']){
+  if(url.endsWith('/'+file))return {format:file.endsWith('.ts')?'module-typescript':'module',shortCircuit:true,source:execFileSync('git',['show','6337c5f:'+file],{encoding:'utf8',maxBuffer:2**22})};
+ }
+ return next(url,context);
+}});

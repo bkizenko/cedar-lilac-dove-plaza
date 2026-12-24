@@ -1,0 +1,337 @@
+TAP version 13
+# (node:61640) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: pure aisle rules: rows, posts, floor, labour
+ok 1 - pure aisle rules: rows, posts, floor, labour
+  ---
+  duration_ms: 0.6235
+  type: 'test'
+  ...
+# Subtest: flag off: forces only keeps the earlier hard refusal; no forces is untouched
+ok 2 - flag off: forces only keeps the earlier hard refusal; no forces is untouched
+  ---
+  duration_ms: 4762.085916
+  type: 'test'
+  ...
+# Subtest: flag on: the barracks is never refused for span; it is charged posts and stands aisled and sound
+ok 3 - flag on: the barracks is never refused for span; it is charged posts and stands aisled and sound
+  ---
+  duration_ms: 4565.806917
+  type: 'test'
+  ...
+# Subtest: a rival society is charged and housed the same way (every society)
+ok 4 - a rival society is charged and housed the same way (every society)
+  ---
+  duration_ms: 1824.562209
+  type: 'test'
+  ...
+# Subtest: trusses or timber frame take the posts out
+ok 5 - trusses or timber frame take the posts out
+  ---
+  duration_ms: 1989.694958
+  type: 'test'
+  ...
+# Subtest: card: the aisled row is a sound, readable explanation and never marks the site refused
+ok 6 - card: the aisled row is a sound, readable explanation and never marks the site refused
+  ---
+  duration_ms: 2186.030416
+  type: 'test'
+  ...
+# Subtest: FULL_HEARTHWILD_FLAGS carries aisledVersion (core game), engine default worlds do not
+ok 7 - FULL_HEARTHWILD_FLAGS carries aisledVersion (core game), engine default worlds do not
+  ---
+  duration_ms: 2074.663458
+  type: 'test'
+  ...
+# (node:61679) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: unaffordable foundations, including the fallback site, leave no unpaid Auto huts
+ok 8 - unaffordable foundations, including the fallback site, leave no unpaid Auto huts
+  ---
+  duration_ms: 712.510958
+  type: 'test'
+  ...
+# Subtest: at a crowded hall Auto finds a payable alternative and pays for its foundation once
+ok 9 - at a crowded hall Auto finds a payable alternative and pays for its foundation once
+  ---
+  duration_ms: 544.01025
+  type: 'test'
+  ...
+# Subtest: extra timber respects the reserve and storms defer automatic huts
+ok 10 - extra timber respects the reserve and storms defer automatic huts
+  ---
+  duration_ms: 488.189667
+  type: 'test'
+  ...
+# (node:61680) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: HOUSE1: a packed near ring still gives Auto a reachable hut site farther out; default worlds get none (HOUSE2: manual play widens too)
+ok 11 - HOUSE1: a packed near ring still gives Auto a reachable hut site farther out; default worlds get none (HOUSE2: manual play widens too)
+  ---
+  duration_ms: 1369.615375
+  type: 'test'
+  ...
+# (node:61695) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: HOUSE2: with Auto OFF a packed near ring still gives a reachable hut site; the tip says where; default worlds stay as they were
+ok 12 - HOUSE2: with Auto OFF a packed near ring still gives a reachable hut site; the tip says where; default worlds stay as they were
+  ---
+  duration_ms: 828.388792
+  type: 'test'
+  ...
+# Subtest: HOUSE2: fifty people get at most six cooking hearths however much raw food waits
+ok 13 - HOUSE2: fifty people get at most six cooking hearths however much raw food waits
+  ---
+  duration_ms: 611.146375
+  type: 'test'
+  ...
+# Subtest: HOUSE2 (BT13-5): the Ages card says "going up" for a hall already planned, and offers a town hall site otherwise (not "hearth")
+ok 14 - HOUSE2 (BT13-5): the Ages card says "going up" for a hall already planned, and offers a town hall site otherwise (not "hearth")
+  ---
+  duration_ms: 397.313917
+  type: 'test'
+  ...
+# Subtest: HOUSE2 (BT13-3): a shared-routes Auto village of seven adults (age 1, wood and 72 stone in hand, guard due) gets its watchtower laid out; default worlds are unchanged
+not ok 15 - HOUSE2 (BT13-3): a shared-routes Auto village of seven adults (age 1, wood and 72 stone in hand, guard due) gets its watchtower laid out; default worlds are unchanged
+  ---
+  duration_ms: 380.793375
+  type: 'test'
+  location: '<repo>/scripts/house2-housing.test.mjs:38:1'
+  failureType: 'testCodeFailure'
+  error: 'a watchtower stands in the plan'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/house2-housing.test.mjs:44:9)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# (node:61705) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: nominal quote with no post-payment timber/stone reserve leaves the unpaid NPC builder free
+ok 16 - nominal quote with no post-payment timber/stone reserve leaves the unpaid NPC builder free
+  ---
+  duration_ms: 668.600167
+  type: 'test'
+  ...
+# Subtest: nominal materials with no meal reserve leave the unpaid NPC builder free
+ok 17 - nominal materials with no meal reserve leave the unpaid NPC builder free
+  ---
+  duration_ms: 468.597417
+  type: 'test'
+  ...
+# Subtest: adequate exact working reserves still allow physical cache payment once
+ok 18 - adequate exact working reserves still allow physical cache payment once
+  ---
+  duration_ms: 478.765625
+  type: 'test'
+  ...
+# (node:61706) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: ordinary Auto uses a local hearth even when the distant one was built first
+ok 19 - ordinary Auto uses a local hearth even when the distant one was built first
+  ---
+  duration_ms: 1437.351583
+  type: 'test'
+  ...
+# Subtest: a locked delivery worker cannot volunteer another cook, and an unfinished hearth is skipped
+ok 20 - a locked delivery worker cannot volunteer another cook, and an unfinished hearth is skipped
+  ---
+  duration_ms: 1477.087375
+  type: 'test'
+  ...
+# [hearthwild save] rejected: b.site!==undefined&&(s.slopeModel!=='graded'||slopeClassOf(b.type)==='exempt'||!…
+# [hearthwild save] rejected: b.site!==undefined&&(s.slopeModel!=='graded'||slopeClassOf(b.type)==='exempt'||!…
+# (node:61719) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: ladder: the same hut climbs level, moderate, moderate, steep, steep, severe at 2/5/10/15/22/35 degrees
+ok 21 - ladder: the same hut climbs level, moderate, moderate, steep, steep, severe at 2/5/10/15/22/35 degrees
+  ---
+  duration_ms: 2.499583
+  type: 'test'
+  ...
+# Subtest: a slight angle is free; a mountainside is not: cost and time grow with the volume moved
+ok 22 - a slight angle is free; a mountainside is not: cost and time grow with the volume moved
+  ---
+  duration_ms: 0.238292
+  type: 'test'
+  ...
+# Subtest: classes: huts and pole houses tolerate more than stores, wells, civic halls, wonders and kilns
+ok 23 - classes: huts and pole houses tolerate more than stores, wells, civic halls, wonders and kilns
+  ---
+  duration_ms: 0.217542
+  type: 'test'
+  ...
+# Subtest: civic and storage buildings: a big hall on a steep hillside is refused, a small one is terraced
+ok 24 - civic and storage buildings: a big hall on a steep hillside is refused, a small one is terraced
+  ---
+  duration_ms: 0.319791
+  type: 'test'
+  ...
+# Subtest: foundations: pad, terrace, stilts, dugout, outcrop each chosen where they belong
+ok 25 - foundations: pad, terrace, stilts, dugout, outcrop each chosen where they belong
+  ---
+  duration_ms: 0.405541
+  type: 'test'
+  ...
+# Subtest: geology: rock quarries its own terrace stone; loose clay and shale lower the ceiling and raise the bill
+ok 26 - geology: rock quarries its own terrace stone; loose clay and shale lower the ceiling and raise the bill
+  ---
+  duration_ms: 0.14125
+  type: 'test'
+  ...
+# Subtest: fields: gentle slopes are free, steeper ground gets terraced strips, a hillside is refused
+ok 27 - fields: gentle slopes are free, steeper ground gets terraced strips, a hillside is refused
+  ---
+  duration_ms: 0.158083
+  type: 'test'
+  ...
+# Subtest: survey: mean slope, fall, ledge and downhill direction are measured, not guessed
+ok 28 - survey: mean slope, fall, ledge and downhill direction are measured, not guessed
+  ---
+  duration_ms: 0.149375
+  type: 'test'
+  ...
+# Subtest: determinism and purity: same inputs same answer, no clocks or RNG in the model
+ok 29 - determinism and purity: same inputs same answer, no clocks or RNG in the model
+  ---
+  duration_ms: 0.64925
+  type: 'test'
+  ...
+# Subtest: save record: only a built, non-level site stores a record, and the validator rejects nonsense
+ok 30 - save record: only a built, non-level site stores a record, and the validator rejects nonsense
+  ---
+  duration_ms: 0.529625
+  type: 'test'
+  ...
+# Subtest: foundation geometry: every box reaches the terrain beneath it; no floating corners at any tier
+ok 31 - foundation geometry: every box reaches the terrain beneath it; no floating corners at any tier
+  ---
+  duration_ms: 2.256834
+  type: 'test'
+  ...
+# Subtest: doors at grade: the floor sits on the highest contact, a dugout floor at the door ground
+ok 32 - doors at grade: the floor sits on the highest contact, a dugout floor at the door ground
+  ---
+  duration_ms: 0.0965
+  type: 'test'
+  ...
+# Subtest: the graded model is on for new games and old saves keep the earlier linear rule
+ok 33 - the graded model is on for new games and old saves keep the earlier linear rule
+  ---
+  duration_ms: 2846.909625
+  type: 'test'
+  ...
+# Subtest: nuance: a ridge is windy, a hollow is damp or frosty; the same mean slope reads differently
+ok 34 - nuance: a ridge is windy, a hollow is damp or frosty; the same mean slope reads differently
+  ---
+  duration_ms: 0.416709
+  type: 'test'
+  ...
+# Subtest: nuance: aspect and sun, with the hemisphere flipping it
+ok 35 - nuance: aspect and sun, with the hemisphere flipping it
+  ---
+  duration_ms: 0.189291
+  type: 'test'
+  ...
+# Subtest: nuance: a smooth 15 degree slope is not a broken 15 degree slope
+ok 36 - nuance: a smooth 15 degree slope is not a broken 15 degree slope
+  ---
+  duration_ms: 0.212417
+  type: 'test'
+  ...
+# Subtest: nuance: a natural shelf on a steep hillside is a good site, not a refusal
+ok 37 - nuance: a natural shelf on a steep hillside is a good site, not a refusal
+  ---
+  duration_ms: 1.297625
+  type: 'test'
+  ...
+# Subtest: nuance: wet hollows near water flood; loose steep hollows slip; drainage follows the rock
+ok 38 - nuance: wet hollows near water flood; loose steep hollows slip; drainage follows the rock
+  ---
+  duration_ms: 0.387958
+  type: 'test'
+  ...
+# Subtest: v2 buildings: same tiers as the plain model on plain slopes; exempt types untouched; deterministic
+ok 39 - v2 buildings: same tiers as the plain model on plain slopes; exempt types untouched; deterministic
+  ---
+  duration_ms: 0.849583
+  type: 'test'
+  ...
+# Subtest: v2 save record: tags and terrace are optional, validated, and only on v2
+ok 40 - v2 save record: tags and terrace are optional, validated, and only on v2
+  ---
+  duration_ms: 1.435792
+  type: 'test'
+  ...
+# Subtest: post platforms are never chosen below 18 degrees on dry ground, for any class, nor for fire work or civic stone
+ok 41 - post platforms are never chosen below 18 degrees on dry ground, for any class, nor for fire work or civic stone
+  ---
+  duration_ms: 3.056459
+  type: 'test'
+  ...
+# Subtest: pile dwellings: posts on marsh or a low bank for dwellings and shelters only, whatever the tilt; never for kilns, stores, halls
+ok 42 - pile dwellings: posts on marsh or a low bank for dwellings and shelters only, whatever the tilt; never for kilns, stores, halls
+  ---
+  duration_ms: 0.318459
+  type: 'test'
+  ...
+# Subtest: floor level: cut and fill takes the mean ground on level/pad sites, an uphill door is not buried, posts and outcrops keep the highest contact
+ok 43 - floor level: cut and fill takes the mean ground on level/pad sites, an uphill door is not buried, posts and outcrops keep the highest contact
+  ---
+  duration_ms: 0.076334
+  type: 'test'
+  ...
+# Subtest: ground plan: read from the real generated spec - walls for huts and houses, legs for the staddle granary, no empty plan
+ok 44 - ground plan: read from the real generated spec - walls for huts and houses, legs for the staddle granary, no empty plan
+  ---
+  duration_ms: 80.316291
+  type: 'test'
+  ...
+# Subtest: footings follow the real wall outline and stand clear of the posts: a ring under every wall, sunk to the terrain, never above the floor
+ok 45 - footings follow the real wall outline and stand clear of the posts: a ring under every wall, sunk to the terrain, never above the floor
+  ---
+  duration_ms: 1.1195
+  type: 'test'
+  ...
+# Subtest: foundation-bearing: every cell of the bearing table, weight classes, wet-ground refusal lifted by a deep-foundation method
+ok 46 - foundation-bearing: every cell of the bearing table, weight classes, wet-ground refusal lifted by a deep-foundation method
+  ---
+  duration_ms: 1.095625
+  type: 'test'
+  ...
+# Subtest: foundation-settle (pure): skipping a required footing is allowed (FD6), costs nothing now, reads Strained with one cause and a remedy
+ok 47 - foundation-settle (pure): skipping a required footing is allowed (FD6), costs nothing now, reads Strained with one cause and a remedy
+  ---
+  duration_ms: 0.176792
+  type: 'test'
+  ...
+# Subtest: foundation-retrofit (pure): the retrofit bill is the placement bill at the premium
+ok 48 - foundation-retrofit (pure): the retrofit bill is the placement bill at the premium
+  ---
+  duration_ms: 0.070167
+  type: 'test'
+  ...
+# Subtest: foundation-old-site-record: records without bearing validate exactly as before; bearing records validate on level ground; malformed rejected
+ok 49 - foundation-old-site-record: records without bearing validate exactly as before; bearing records validate on level ground; malformed rejected
+  ---
+  duration_ms: 0.200292
+  type: 'test'
+  ...
+1..49
+# tests 49
+# suites 0
+# pass 48
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 38769.449
+exit 1

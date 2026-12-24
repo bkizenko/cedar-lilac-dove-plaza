@@ -1,0 +1,41 @@
+start {
+  auto: true,
+  time: 4885.416666667087,
+  speed: 512,
+  paused: false,
+  pop: 50,
+  walls: 38,
+  clearing: 0,
+  errors: []
+} [
+  [ 2176, 'attack', null, 0 ],
+  [ 2689, 'attack', null, 0 ],
+  [ 2691, 'attack', null, 0 ],
+  [ 2807, 'move', 'collecting', 0 ],
+  [ 2861, 'attack', null, 0 ],
+  [ 2867, 'attack', null, 0 ],
+  [ 2924, 'attack', null, 0 ],
+  [ 3045, 'attack', null, 0 ],
+  [ 3098, 'attack', 'collecting', 0 ]
+]
+end {
+  auto: true,
+  time: 5148.35000000063,
+  speed: 16,
+  paused: true,
+  pop: 50,
+  walls: 38,
+  clearing: 0,
+  errors: []
+} [
+  [ 2176, 'gather', null, 0 ],
+  [ 2689, 'gather', null, 0 ],
+  [ 2691, 'gather', null, 0 ],
+  [ 2807, 'return', 'collecting', 0 ],
+  [ 2861, 'return', null, 0 ],
+  [ 2867, 'hold', null, 0 ],
+  [ 2924, 'return', null, 0 ],
+  [ 3045, 'gather', null, 0 ],
+  [ 3098, 'gather', 'collecting', 0 ]
+] []
+exit 0

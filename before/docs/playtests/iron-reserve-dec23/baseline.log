@@ -1,0 +1,28 @@
+✖ an Iron sword reserve produces two paid blooms, consolidates them, and survives reload in transit (2637.612531ms)
+✔ without adoption the reserve waits and can still spend previously owned usable iron (2459.353148ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 1
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 15070.93951
+
+✖ failing tests:
+
+test at scripts/iron-batch-orders.test.mjs:58:1
+✖ an Iron sword reserve produces two paid blooms, consolidates them, and survives reload in transit (2637.612531ms)
+  AssertionError [ERR_ASSERTION]: {"time":20.19999999999996,"items":{"pottery":1,"ironOre":16,"charcoal":11,"rawMeat":0},"iron":0,"projects":[]}
+      at drive (file:///workspace/scratch/06911139ff0a/hearthwild-iron/scripts/iron-batch-orders.test.mjs:52:10)
+      at TestContext.<anonymous> (file:///workspace/scratch/06911139ff0a/hearthwild-iron/scripts/iron-batch-orders.test.mjs:63:3)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

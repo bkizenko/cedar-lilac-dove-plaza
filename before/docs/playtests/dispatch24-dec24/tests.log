@@ -1,0 +1,287 @@
+TAP version 13
+# (node:65793) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: unaffordable foundations, including the fallback site, leave no unpaid Auto huts
+ok 1 - unaffordable foundations, including the fallback site, leave no unpaid Auto huts
+  ---
+  duration_ms: 1109.311166
+  type: 'test'
+  ...
+# Subtest: at a crowded hall Auto finds a payable alternative and pays for its foundation once
+ok 2 - at a crowded hall Auto finds a payable alternative and pays for its foundation once
+  ---
+  duration_ms: 917.664291
+  type: 'test'
+  ...
+# Subtest: extra timber respects the reserve and storms defer automatic huts
+ok 3 - extra timber respects the reserve and storms defer automatic huts
+  ---
+  duration_ms: 806.823417
+  type: 'test'
+  ...
+# {
+#   kitchens: 28,
+#   ovens: 2,
+#   nominalFishPerSecond: 18.666666666666664,
+#   demand: 6.386989885024522
+# }
+# { elapsed: 38.75, deliveredFish: 24, bread: 8, ready: 32 }
+# {
+#   delivered: 1096,
+#   ready: 576.2152240642499,
+#   fish: 0.7986398420980891,
+#   flour: 36
+# }
+# (node:65813) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Full Automation starts enough real kitchens before hunger damage, alongside an oven and without touching manual orders
+ok 4 - Full Automation starts enough real kitchens before hunger damage, alongside an oven and without touching manual orders
+  ---
+  duration_ms: 2545.164792
+  type: 'test'
+  ...
+# Subtest: cooks carry real supplies, finish fish and bread, deliver to a store, then collect a second batch without a manual click
+ok 5 - cooks carry real supplies, finish fish and bread, deliver to a store, then collect a second batch without a manual click
+  ---
+  duration_ms: 4876.928083
+  type: 'test'
+  ...
+# Subtest: Full Automation recovers from 0 ready meals with 177 mouths consuming food, no inflow and no free rations
+ok 6 - Full Automation recovers from 0 ready meals with 177 mouths consuming food, no inflow and no free rations
+  ---
+  duration_ms: 9085.993167
+  type: 'test'
+  ...
+# Subtest: Food priority picks the nearby kitchen first with global council off and no alarm
+ok 7 - Food priority picks the nearby kitchen first with global council off and no alarm
+  ---
+  duration_ms: 2205.075333
+  type: 'test'
+  ...
+# Subtest: empty pantry uses free hearths for flour when dedicated oven slots fill
+ok 8 - empty pantry uses free hearths for flour when dedicated oven slots fill
+  ---
+  duration_ms: 3957.907666
+  type: 'test'
+  ...
+# (node:65832) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: FAM9: urgent reserve with an idle finished hearth holds extra hearths; switch off or healthy reserve does not
+ok 9 - FAM9: urgent reserve with an idle finished hearth holds extra hearths; switch off or healthy reserve does not
+  ---
+  duration_ms: 4409.265583
+  type: 'test'
+  ...
+# Subtest: FAM9: legacy (non shared-routes) world never holds
+ok 10 - FAM9: legacy (non shared-routes) world never holds
+  ---
+  duration_ms: 3912.466125
+  type: 'test'
+  ...
+# [hearthwild save] rejected: c.grazing!==undefined&&(!obj(c.grazing)||!num(c.grazing.x)||!num(c.grazing.z)||M…
+# (node:65845) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: civilian hits yield no meat until the animal dies and its finite carcass is butchered
+ok 11 - civilian hits yield no meat until the animal dies and its finite carcass is butchered
+  ---
+  duration_ms: 1163.763375
+  type: 'test'
+  ...
+# Subtest: two civilians share one carcass with exact loads and physically deliver all finite meat
+ok 12 - two civilians share one carcass with exact loads and physically deliver all finite meat
+  ---
+  duration_ms: 805.708791
+  type: 'test'
+  ...
+# Subtest: distant or disconnected carcasses cannot be harvested remotely
+ok 13 - distant or disconnected carcasses cannot be harvested remotely
+  ---
+  duration_ms: 734.277292
+  type: 'test'
+  ...
+# Subtest: a Stone Age civilian physically pursues moving deer and returns a real meat load
+ok 14 - a Stone Age civilian physically pursues moving deer and returns a real meat load
+  ---
+  duration_ms: 684.678917
+  type: 'test'
+  ...
+# Subtest: hunters cannot discover unseen live prey or create food from legacy dead animals
+ok 15 - hunters cannot discover unseen live prey or create food from legacy dead animals
+  ---
+  duration_ms: 666.402666
+  type: 'test'
+  ...
+# Subtest: summer carcasses spoil sooner; cold preserves them and spoilage cannot reverse
+ok 16 - summer carcasses spoil sooner; cold preserves them and spoilage cannot reverse
+  ---
+  duration_ms: 670.41775
+  type: 'test'
+  ...
+# Subtest: hunting respects mixed cargo and an equipped spear modestly speeds the kill
+ok 17 - hunting respects mixed cargo and an equipped spear modestly speeds the kill
+  ---
+  duration_ms: 641.055584
+  type: 'test'
+  ...
+# Subtest: optional carcass saves preserve remaining meat and reject invalid reconstruction metadata
+ok 18 - optional carcass saves preserve remaining meat and reject invalid reconstruction metadata
+  ---
+  duration_ms: 1297.638708
+  type: 'test'
+  ...
+# Subtest: unthreatened animals walk back toward saved grazing grounds rather than drifting away forever
+ok 19 - unthreatened animals walk back toward saved grazing grounds rather than drifting away forever
+  ---
+  duration_ms: 1375.374333
+  type: 'test'
+  ...
+# Subtest: equipped civilian hunters accept a Hunt order and deliver meat through the full simulation
+ok 20 - equipped civilian hunters accept a Hunt order and deliver meat through the full simulation
+  ---
+  duration_ms: 1210.54425
+  type: 'test'
+  ...
+# (node:65858) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: ordinary Auto uses a local hearth even when the distant one was built first
+ok 21 - ordinary Auto uses a local hearth even when the distant one was built first
+  ---
+  duration_ms: 2601.882625
+  type: 'test'
+  ...
+# Subtest: a locked delivery worker cannot volunteer another cook, and an unfinished hearth is skipped
+ok 22 - a locked delivery worker cannot volunteer another cook, and an unfinished hearth is skipped
+  ---
+  duration_ms: 2485.867833
+  type: 'test'
+  ...
+# Subtest: a nearby fish delivery gets the last hearth slot only after the food arrives
+ok 23 - a nearby fish delivery gets the last hearth slot only after the food arrives
+  ---
+  duration_ms: 2428.554542
+  type: 'test'
+  ...
+# Subtest: a return that cannot supply a local cook leaves the remote fallback open
+ok 24 - a return that cannot supply a local cook leaves the remote fallback open
+  ---
+  duration_ms: 19769.202292
+  type: 'test'
+  ...
+# Subtest: cancelling a return immediately releases the preference and a later return leaves paid work intact
+ok 25 - cancelling a return immediately releases the preference and a later return leaves paid work intact
+  ---
+  duration_ms: 1771.509583
+  type: 'test'
+  ...
+# Subtest: a hearth with a spare slot can still take a distant order
+ok 26 - a hearth with a spare slot can still take a distant order
+  ---
+  duration_ms: 1673.277709
+  type: 'test'
+  ...
+# Subtest: a paused town cannot hold a place for a returning resident
+ok 27 - a paused town cannot hold a place for a returning resident
+  ---
+  duration_ms: 1697.847542
+  type: 'test'
+  ...
+# Subtest: a full grain delivery also needs water for porridge
+ok 28 - a full grain delivery also needs water for porridge
+  ---
+  duration_ms: 1665.829084
+  type: 'test'
+  ...
+# Subtest: the meal workforce counts returning militia on the next delivery, even in the same step
+ok 29 - the meal workforce counts returning militia on the next delivery, even in the same step
+  ---
+  duration_ms: 1639.667375
+  type: 'test'
+  ...
+# (node:65894) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a loaded idle adult beside a store with space unloads for real, refilling the craft actor pool
+ok 30 - a loaded idle adult beside a store with space unloads for real, refilling the craft actor pool
+  ---
+  duration_ms: 9025.99525
+  type: 'test'
+  ...
+# Subtest: a full material store keeps the load and says why instead of reporting a missing adult
+ok 31 - a full material store keeps the load and says why instead of reporting a missing adult
+  ---
+  duration_ms: 2829.161875
+  type: 'test'
+  ...
+# (node:65906) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: kitchens and workshops count paid jobs and live repairs across societies
+ok 32 - kitchens and workshops count paid jobs and live repairs across societies
+  ---
+  duration_ms: 0.957333
+  type: 'test'
+  ...
+# Subtest: one review scans residents once and new work is visible within the same step
+ok 33 - one review scans residents once and new work is visible within the same step
+  ---
+  duration_ms: 0.95625
+  type: 'test'
+  ...
+# (node:65907) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: urgent fish cooking uses several hearths up to a shared population cap and conserves every actual fish batch
+ok 34 - urgent fish cooking uses several hearths up to a shared population cap and conserves every actual fish batch
+  ---
+  duration_ms: 6425.144625
+  type: 'test'
+  ...
+# Subtest: urgent dry-grain meals fill parallel hearths with porridge instead of starting slow hand grinding or threshing
+ok 35 - urgent dry-grain meals fill parallel hearths with porridge instead of starting slow hand grinding or threshing
+  ---
+  duration_ms: 3802.262917
+  type: 'test'
+  ...
+# Subtest: urgent kitchens may recall empty automatic raw-food and berry gatherers while preserving direct locks and carried supplies
+ok 36 - urgent kitchens may recall empty automatic raw-food and berry gatherers while preserving direct locks and carried supplies
+  ---
+  duration_ms: 2466.86875
+  type: 'test'
+  ...
+# Subtest: healthy reserves retain the single-batch preservation preference
+ok 37 - healthy reserves retain the single-batch preservation preference
+  ---
+  duration_ms: 2226.810833
+  type: 'test'
+  ...
+# Subtest: actual simulation reserves four urgent fish batches before emergency rations consume the remaining raw stock
+ok 38 - actual simulation reserves four urgent fish batches before emergency rations consume the remaining raw stock
+  ---
+  duration_ms: 2573.263875
+  type: 'test'
+  ...
+# Subtest: a full urgent kitchen still permits independent threshing floors with 64 sheaves
+ok 39 - a full urgent kitchen still permits independent threshing floors with 64 sheaves
+  ---
+  duration_ms: 2015.702792
+  type: 'test'
+  ...
+# Subtest: a full urgent kitchen still permits independent threshing floors with 8382 sheaves
+ok 40 - a full urgent kitchen still permits independent threshing floors with 8382 sheaves
+  ---
+  duration_ms: 2500.122292
+  type: 'test'
+  ...
+# Subtest: Auto work off still cooks actual raw meat in parallel and saves paid kitchen work
+ok 41 - Auto work off still cooks actual raw meat in parallel and saves paid kitchen work
+  ---
+  duration_ms: 4394.301833
+  type: 'test'
+  ...
+1..41
+# tests 41
+# suites 0
+# pass 41
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 135755.387917
+exit 0

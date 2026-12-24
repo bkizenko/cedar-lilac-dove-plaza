@@ -1,0 +1,100 @@
+import {chromium} from 'playwright';
+import {realpathSync,readFileSync,writeFileSync} from 'node:fs';
+import {resolve,basename} from 'node:path';
+import {once} from 'node:events';
+import assert from 'node:assert/strict';
+import {createPlayServer} from '../../scripts/play-server.mjs';
+
+const dir='.play/declare24',input=readFileSync('.play/fish24/42.json','utf8');
+const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader','--mute-audio']});
+try{
+ for(const label of process.argv.slice(2)){
+  const root=realpathSync(resolve(dir,'stage-current'));
+  const html=readFileSync(root+'/static/index.html','utf8');
+  const server=createPlayServer(root,{fetch:async()=>new Response(html,{headers:{'content-type':'text/html'}})});
+  server.listen(0,'127.0.0.1');
+  await once(server,'listening');
+  const base='http://127.0.0.1:'+server.address().port;
+  const page=await browser.newPage({viewport:{width:1280,height:720}});
+  try{
+   const errors=[];
+   page.on('pageerror',e=>errors.push(e.message));
+   page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,180));});
+   assert.equal((await (await page.request.get(base+'/__hearthwild_health')).json()).release,basename(root));
+   await page.route('**/__hearthwild_live_report',route=>route.fulfill({status:204}));
+   await page.addInitScript(data=>{
+    if(sessionStorage.getItem('initialized'))return;
+    sessionStorage.setItem('initialized','1');localStorage.setItem('dawn-of-empire-v17',data);
+   },input);
+   const button=name=>page.getByRole('button',{name,exact:true});
+   const read=()=>page.evaluate(()=>{
+    const g=window.__engine.game,s=g.state;
+    return {auto:s.autoWorkEnabled,time:s.time,speed:s.speed,paused:s.paused,pop:g.popNow(),walls:s.buildings.filter(b=>b.team===0&&['gate','palisade','stonewall'].includes(b.type)).length,clearing:s.units.filter(u=>u.sitePreparationId!==undefined).length,errors:g.simulationErrors};
+   });
+   page.setDefaultTimeout(60000);
+   await page.goto(base+'/?start=1',{waitUntil:'domcontentloaded'});
+   await page.locator('[data-start=continue]').click();
+   await page.locator('.hw-start').waitFor({state:'detached'});
+   if(!(await read()).paused)await button('Pause').click();
+   const list=page.getByRole('group',{name:'Neighbours',exact:true});
+   const snap=async name=>page.screenshot({path:dir+'/'+name+'.jpg',quality:88});
+   const names=await page.evaluate(()=>{
+    const e=window.__engine,g=e.game,s=g.state;
+    const witness=s.units.find(u=>u.team===0&&u.hp>0);
+    const teams=[1,2].map(team=>g.tribe(team));
+    s.observedSettlements=[];s.diplomaticReports=[];
+    for(const t of teams){
+     const h=g.makeBld('townhall',t.id===1?220:280,55,t.id);
+     s.buildings.push(h);
+     s.observedSettlements.push({version:1,observer:0,owner:t.id,siteId:h.id,x:h.x,z:h.z,observedAt:s.time,witnessId:witness.id,active:true});
+     Object.assign(t,{hostile:false,alive:true,ally:t.id===2,compactUntil:t.id===2?s.time+150:0,trust:.6,tension:t.id===1?.65:0});
+     s.diplomaticReports.push({version:1,team:t.id,observedAt:s.time,receivedAt:s.time,sourceId:witness.id,via:'contact',hostile:false,ally:t.ally,trust:t.trust,tension:t.tension,compactUntil:t.compactUntil});
+    }
+    e.pushHud();
+    return teams.map(t=>t.short);
+   });
+   await list.waitFor({timeout:8000});
+   const state=()=>page.evaluate(()=>[1,2].map(team=>{const g=window.__engine.game,t=g.tribe(team);return [t.hostile,t.ally,g.isFoe(0,team)];}));
+   const baseline=await state();
+   console.log('before',names,baseline,await list.innerText());
+   assert.deepEqual(baseline,[[false,false,false],[false,true,false]]);
+   const war=i=>button('Declare war on '+names[i]),yes=i=>button('Yes, declare war on '+names[i]);
+   const inspect=async()=>{
+    const results=await list.evaluate(e=>{
+     const b=e.getBoundingClientRect();
+     const all=[...e.querySelectorAll('button')];
+     return {width:e.clientWidth,content:e.scrollWidth,height:e.clientHeight,rows:e.scrollHeight,
+      buttons:all.map(x=>{const r=x.getBoundingClientRect();return [x.innerText,Math.round(r.x),Math.round(r.y),Math.round(r.width),Math.round(r.height)];}),
+      fits:all.every(x=>{const r=x.getBoundingClientRect();return r.left>=b.left-1&&r.right<=b.right+1&&r.width>0&&r.height>0;}),
+      clear:all.every((x,i)=>all.slice(i+1).every(y=>{const a=x.getBoundingClientRect(),c=y.getBoundingClientRect();return a.right<=c.left+1||a.bottom<=c.top+1||c.right<=a.left+1||c.bottom<=a.top+1;}))};
+    });
+    console.log(results);
+    assert.ok(results.fits&&results.clear&&results.content<=results.width+1);
+   };
+   await inspect();
+   for(const b of [button('Offer ceasefire'),war(1),war(0)]){
+    await b.scrollIntoViewIfNeeded({timeout:4000});
+    await b.click({trial:true,timeout:4000});
+   }
+   await list.evaluate(e=>e.scrollTop=0);await snap('neighbours');
+   await war(0).click();assert.deepEqual(await state(),baseline);
+   await yes(0).waitFor({timeout:3000});await snap('confirm');
+   await war(0).waitFor({timeout:6500});assert.deepEqual(await state(),baseline);
+   await war(1).click();assert.deepEqual(await state(),baseline);
+   await yes(1).click({timeout:3000});
+   await page.waitForFunction(()=>window.__engine.game.tribe(2).hostile,undefined,{timeout:4000});
+   await page.waitForTimeout(650);
+   assert.deepEqual(await state(),[[false,false,false],[true,false,true]]);
+   await page.getByRole('status',{name:'At war with '+names[1],exact:true}).waitFor({timeout:5000});
+   assert.equal(await war(1).count(),0);
+   assert.equal(await war(0).count(),1);
+   console.log('after',await state(),await list.innerText(),errors);
+   await list.evaluate(e=>e.scrollTop=e.scrollHeight);await inspect();await snap('war');
+   assert.deepEqual((await read()).errors,[]);assert.deepEqual(errors,[]);
+  }catch(e){console.log('UI failed',e.message);await page.screenshot({path:dir+'/problem.jpg'});throw e;
+  }finally{
+   await page.close();
+   server.closeAllConnections();server.close();
+  }
+ }
+}finally{await browser.close();}

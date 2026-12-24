@@ -1,0 +1,32 @@
+import {decodeGame,encodeGame} from '../../src/game/persistence.ts';
+import {readFileSync,writeFileSync} from 'node:fs';
+import {seededRandom} from '../../scripts/year100-witness.mjs';
+import assert from 'node:assert/strict';
+const [arm,seed]=process.argv.slice(2);
+const rng=seededRandom(+seed);Math.random=rng.next;
+const g=decodeGame(JSON.parse(readFileSync('.play/assignment2/active.json','utf8')));
+g.state.paused=false;g.state.speed=16;
+let last=g.popNow();
+const events=[];
+for(let step=1;step<=520;step++){
+ g.step(1/30);
+ const now=g.popNow();
+ if(now!==last){
+  events.push({step,at:g.state.time,from:last,to:now});
+  last=now;
+ }
+ if([240,440,450,460,520].includes(step)){
+  assert.deepEqual(g.simulationErrors,[]);
+  const raw=JSON.stringify(encodeGame(g));
+  const path='.play/assignment2/long-'+seed+'-'+step+'.json';
+  if(arm==='base')writeFileSync(path,raw);
+  assert.ok(readFileSync(path,'utf8')===raw,'state divergence at step '+step);
+  console.log(JSON.stringify({arm,seed,step,time:g.state.time,people:now,rng:rng.state,bytes:Buffer.byteLength(raw),equal:true}));
+  if(step===520){
+   const restored=decodeGame(JSON.parse(raw));
+   assert.equal(restored.popNow(),now);
+   assert.equal(restored.state.time,g.state.time);
+  }
+ }
+}
+console.log(JSON.stringify({arm,seed,events}));

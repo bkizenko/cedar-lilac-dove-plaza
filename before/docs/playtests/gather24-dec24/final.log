@@ -1,0 +1,27 @@
+time 32.533333333333374 searches 794 jobs 208
+tree {"jobs":159,"sites":119,"served":73,"exit":0,"calls":501,"fail":161,"ms":678,"long":70}
+fish {"jobs":29,"sites":25,"served":6,"exit":0,"calls":100,"fail":29,"ms":131,"long":14}
+forage {"jobs":8,"sites":5,"served":1,"exit":1,"calls":13,"fail":0,"ms":5,"long":0}
+deer {"jobs":4,"sites":3,"served":2,"exit":0,"calls":6,"fail":0,"ms":0,"long":0}
+ox {"jobs":3,"sites":3,"served":0,"exit":0,"calls":5,"fail":0,"ms":0,"long":0}
+goat {"jobs":3,"sites":3,"served":0,"exit":1,"calls":6,"fail":0,"ms":0,"long":0}
+horse {"jobs":2,"sites":2,"served":0,"exit":0,"calls":5,"fail":0,"ms":0,"long":0}
+leading [{"id":1077,"kind":"tree","worker":3639,"team":0,"from":[-118.02073154696126,36.13404286171187],"to":[-102.61304681051882,69.33737432706273],"d":36.6040703929981,"began":7.466666666666666,"ms":42.90333300000293,"calls":15,"fail":10,"long":5,"cells":246,"goals":1,"starts":5,"revs":5},{"id":1004,"kind":"tree","worker":3637,"team":0,"from":[-128.27482180998135,39.64634886041684],"to":[-70.6293158969273,45.98265898239902],"d":57.992699350296526,"began":7.466666666666666,"ms":40.24166399999831,"calls":17,"fail":12,"long":5,"cells":234,"goals":1,"starts":5,"revs":6},{"id":2728,"kind":"fish","worker":3283,"team":0,"from":[-157.17488787035117,183.5375631137192],"to":[-99.47104128035413,136.3891625408418],"d":74.51647863300049,"began":11.733333333333333,"ms":36.99262499999895,"calls":18,"fail":12,"long":6,"cells":215,"goals":1,"starts":6,"revs":6},{"id":1047,"kind":"tree","worker":3606,"team":0,"from":[-97.23188540116115,27.23188540116115],"to":[-106.76620192064331,57.00310381644509],"d":31.260656381851803,"began":10.666666666666666,"ms":36.81970700000056,"calls":15,"fail":10,"long":5,"cells":236,"goals":1,"starts":5,"revs":5},{"id":1046,"kind":"tree","worker":3618,"team":0,"from":[-102.45,31],"to":[-116.84833791344319,57.69892092252719],"d":30.3338839105225,"began":11.2,"ms":36.477914999998575,"calls":15,"fail":10,"long":5,"cells":244,"goals":1,"starts":5,"revs":5}]
+time 96.53333333333315 searches 3387 jobs 641
+fish {"jobs":244,"sites":164,"served":76,"exit":0,"calls":794,"fail":100,"ms":627,"long":42}
+tree {"jobs":239,"sites":169,"served":106,"exit":21,"calls":846,"fail":233,"ms":1053,"long":92}
+forage {"jobs":63,"sites":22,"served":25,"exit":6,"calls":177,"fail":0,"ms":50,"long":0}
+ox {"jobs":15,"sites":3,"served":7,"exit":0,"calls":33,"fail":0,"ms":5,"long":0}
+goat {"jobs":10,"sites":5,"served":3,"exit":4,"calls":33,"fail":0,"ms":2,"long":0}
+cattle {"jobs":23,"sites":5,"served":8,"exit":1,"calls":42,"fail":0,"ms":5,"long":0}
+horse {"jobs":25,"sites":11,"served":10,"exit":0,"calls":57,"fail":0,"ms":4,"long":0}
+giantDeer {"jobs":4,"sites":3,"served":0,"exit":1,"calls":9,"fail":0,"ms":0,"long":0}
+deer {"jobs":12,"sites":4,"served":8,"exit":1,"calls":37,"fail":0,"ms":1,"long":0}
+donkey {"jobs":4,"sites":3,"served":0,"exit":0,"calls":11,"fail":0,"ms":0,"long":0}
+stone {"jobs":2,"sites":1,"served":0,"exit":0,"calls":2,"fail":0,"ms":0,"long":0}
+reload 999 96.53333333333315 652484611
+losses [{"cause":"hunger","count":1,"at":75.19999999999989}]
+changed goals 0 long paths 33 served 0 ms 1030
+(node:50609) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+exit 0

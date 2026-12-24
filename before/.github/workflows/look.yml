@@ -1,0 +1,44 @@
+name: look
+# Pictures of the real game, for one lane. Put steps for the page in look.mjs (export default async(page,shot)=>{...}) and the
+# address query in look.txt, commit, push to claude/look-<name>. Pictures land on claude/check-results in look-<name>/<commit>/.
+on:
+  push:
+    branches: ['claude/look-*']
+permissions:
+  contents: write
+concurrency:
+  group: look-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      - name: Pictures
+        run: |
+          mkdir -p out; (npx vite --port 8080 > out/dev.log 2>&1 &)
+          cat > look-run.mjs <<'S'
+          import {chromium} from 'playwright';import {readFileSync,existsSync,writeFileSync} from 'node:fs';
+          const q=existsSync('look.txt')?readFileSync('look.txt','utf8').trim():'?quick=1',log=[];
+          const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--disable-dev-shm-usage']});
+          const page=await b.newPage({viewport:{width:1440,height:900}});page.setDefaultTimeout(300000);
+          page.on('pageerror',e=>log.push('ERR '+e.message.slice(0,500)));page.on('console',m=>{if(m.type()==='error')log.push('console '+m.text().slice(0,300));});
+          let n=0;const shot=async(name)=>{await page.screenshot({path:`out/${String(++n).padStart(2,'0')}-${name}.jpg`,type:'jpeg',quality:82,timeout:200000});};
+          try{for(let i=0;i<40;i++){try{await fetch('http://localhost:8080/');break;}catch{await new Promise(r=>setTimeout(r,1500));}}
+          await page.goto('http://localhost:8080/'+q,{waitUntil:'domcontentloaded'});const steps=(await import('./look.mjs')).default;await steps(page,shot);}
+          catch(e){log.push('FAILED '+String(e).slice(0,900));await shot('failed').catch(()=>{});}
+          writeFileSync('out/log.txt',log.join('\n'));await b.close();
+          S
+          timeout 1300 node look-run.mjs || true; cat out/log.txt; tail -5 out/dev.log
+      - name: Publish
+        run: |
+          D="look-${GITHUB_REF_NAME#claude/look-}/${GITHUB_SHA::9}"; mkdir -p "/tmp/r/$D"; cp out/*.jpg out/log.txt "/tmp/r/$D/" || true
+          git config user.name Claude; git config user.email noreply@anthropic.com; git clean -fdq; git checkout -q -f .
+          for i in 1 2 3 4 5; do git fetch -q origin claude/check-results; git checkout -q -f -B claude/check-results origin/claude/check-results; cp -r /tmp/r/* .; git add "$D"; git commit -qm "$D"; git push -q origin HEAD:claude/check-results && exit 0; sleep $((i*3)); done; exit 1

@@ -1,0 +1,32 @@
+# Visual assets, batch 1
+
+**BLUF:** Nine animals (cattle, goat, sheep; female, male, young) are ready as GLB files. They are not wired into the game. Crops, soil, orchard, vine and pen pieces exist only as draft code in `tools/visual/farm.py` and are not exported.
+
+| File | Game species / sex | LOD0 / 1 / 2 / 3 triangles |
+|---|---|---|
+| `animals/cattle_female_a`, `cattle_male_b`, `cattle_young_a` | `cattle` f, m, juvenile | 11.6k / 2.8k / 780 / 200 (young 6.6k) |
+| `animals/goat_female_a`, `goat_male_b`, `goat_young_a` | `goat` f, m, juvenile | 12.1k / 2.8k / 760 / 180 (young 6.0k) |
+| `animals/sheep_female_a`, `sheep_male_b`, `sheep_young_a` | `sheep` f, m, juvenile | 11.2k / 2.7k / 760 / 180 (young 5.8k) |
+
+## Integration notes
+- Metres, +Y up, faces +X, origin on the ground. The live rig's torso origin is mid-barrel, so the torso joint carries the height offset.
+- Joints have the same ids, order, parents and pivots as `buildSkeleton` in `src/scene/animalModels.ts`, so existing poses apply. Juveniles have their own joint positions: drive them by rotation, not by copying adult pivots.
+- One skinned mesh per LOD, nodes `<id>_LOD0..3`. The current animal layer instances rigid parts, so it needs either skinned drawing for near animals or a split by strongest joint.
+- LOD0: one hide material with a 1024 base colour and normal map, plus `HW_Gloss` for eyes. LOD1 to 3: vertex colour only, shared `HW_Palette`, no textures.
+- Suggested switch distances are in the root node's `extras.lodDistances`. Not measured in the game. LOD0 is heavy: cap how many are drawn.
+
+## Checked
+Files reload in Blender; joint ids and adult pivots match the rig; hooves sit within 5 mm of the ground. Not checked: three.js loading, animation deformation, frame rate.
+
+## Rebuild
+`pip install bpy scikit-image scipy pillow`, then `python3 tools/visual/build_animals.py [id ...]`. `export-skeletons.mjs` refreshes rig data if the skeleton changes.
+
+Original work made for this game. No third-party models or textures.
+
+## Stone Age and farm sets
+
+`stone-age/` (15 files) and `farm/` (34 files). `manifest.json` lists triangles and materials per detail level, size in metres and which building type each file is for. How to use them is in `docs/BUILD_THIS.md`, step 2.
+
+- Rebuild with `python3 tools/visual/textures.py assets/visual/textures` then `python3 tools/visual/build_sets.py`.
+- Check with `node tools/visual/check_glb.mjs`.
+- Drafts: orchard trees, vines, flint mine.

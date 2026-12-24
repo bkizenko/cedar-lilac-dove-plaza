@@ -1,0 +1,36 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {realmFixture} from './settlements-runtime-fixture.mjs';
+import {reviewHall} from '../src/game/settlements/runtime.ts';
+import {answerHallDecision,DECISION_RULES} from '../src/game/settlements/decisions.ts';
+import {partyOffers,settlementsBadge,settlementsView} from '../src/game/settlements/view.ts';
+import {answerParty,reviewVolunteers} from '../src/game/settlements/volunteers.ts';
+test('autonomy notice is replaced at breakaway and late concessions are refused',()=>{
+ const {g,far,rec}=realmFixture({capResidents:2,farResidents:12,levy:3,request:{realmVersion:1}});
+ const step=()=>{g.state.time+=120;reviewHall(g,rec());};
+ step();step();
+ assert.equal(settlementsView(g).decisions[0]?.expiresIn,null);
+ assert.equal(settlementsBadge(g).pending,1);
+ step();
+ assert.ok(!g.state.realm.reports.some(r=>r.cause===DECISION_RULES.noticeCause));
+ g.state.time=rec().decision.expiresAt;
+ assert.equal(settlementsBadge(g).pending,0);
+ assert.equal(settlementsView(g).decisions.length,0);
+ const before=JSON.stringify(g.state);
+ assert.equal(answerHallDecision(g,far.id,'concede').ok,false);
+ assert.equal(JSON.stringify(g.state),before);
+});
+test('party deadline closes before review without moving anyone',()=>{
+ const {g,capPeople}=realmFixture({capResidents:13,farResidents:4,request:{rulersVersion:2}});
+ g.state.time=1000;for(const u of capPeople)u.order='idle';
+ reviewVolunteers(g);
+ const p=g.state.settlements.parties[0];
+ g.state.time=p.expiresAt-.1;
+ assert.equal(partyOffers(g)[0].expiresIn,1);
+ g.state.time=p.expiresAt;
+ assert.equal(partyOffers(g).length,0);
+ assert.equal(settlementsBadge(g).pending,0);
+ assert.equal(answerParty(g,p.id,'elsewhere').ok,false);
+ reviewVolunteers(g);
+ assert.equal(answerParty(g,p.id,'refuse').ok,false);
+});

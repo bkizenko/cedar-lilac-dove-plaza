@@ -1,0 +1,13 @@
+strict replay delivery {"actor":4862,"resource":"wood","amount":28,"at":84.29999999999949,"spears":1}
+strict replay delivery {"actor":4862,"resource":"food","amount":22.444267534388274,"at":159.19999999999524,"spears":1}
+✔ on native terrain, an actual post-raid marcher keeps the civilian job and weapon custody across strict reload with Auto enabled (14630.729194ms)
+✔ manual stand-down does not strip a standing guard or an already trained early-age spear (2792.105704ms)
+✔ a new job selected during a return survives a strict save and reload without a second spear (16004.332443ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 36152.252922

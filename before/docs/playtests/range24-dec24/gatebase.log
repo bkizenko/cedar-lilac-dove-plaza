@@ -1,0 +1,38 @@
+seed 42 starting count 1000
+at 48.53333333333332 wall ms 10627 {"pop":1000,"food":0,"wood":354,"deliveredWood":413,"deliveredFood":379.63,"readyReceived":132.63,"produced":4,"consumed":356.62,"losses":[]}
+profile {"scans":14342,"urgent":0,"entries":8411553,"visited":{"build":44663,"fish":4302600,"forage":654519,"copper":129078,"wild":3229883,"stone":50810},"kept":{"build":44663,"fish":384591,"forage":55124,"copper":129078,"wild":235691,"stone":50810}}
+at 96.53333333333315 wall ms 29528 {"pop":997,"food":0,"wood":2305,"deliveredWood":6255,"deliveredFood":1069.95,"readyReceived":197.95,"produced":32,"consumed":1540.89,"losses":[{"cause":"wildlife","count":1,"at":86.93333333333318},{"cause":"hunger","count":1,"at":90.6666666666665},{"cause":"hunger","count":1,"at":93.86666666666649}]}
+profile {"scans":12431,"urgent":11460,"entries":7621796,"visited":{"build":521663,"fish":3729300,"forage":514859,"stone":213202,"copper":111879,"wild":2530893},"kept":{"build":521663,"fish":1091794,"forage":142769,"stone":213202,"copper":111879,"wild":512297}}
+at 144.533333333333 wall ms 61650 {"pop":993,"food":0,"wood":5097,"deliveredWood":9583,"deliveredFood":1438.57,"readyReceived":255.57,"produced":52,"consumed":2140.49,"losses":[{"cause":"wildlife","count":1,"at":86.93333333333318},{"cause":"hunger","count":1,"at":90.6666666666665},{"cause":"hunger","count":1,"at":93.86666666666649},{"cause":"hunger","count":1,"at":130.13333333333304},{"cause":"hunger","count":1,"at":133.86666666666636},{"cause":"hunger","count":1,"at":139.733333333333},{"cause":"wildlife","count":1,"at":139.733333333333}]}
+profile {"scans":23629,"urgent":23629,"entries":14409530,"visited":{"build":728448,"stone":915236,"fish":7088700,"forage":945738,"copper":212661,"wild":4518747},"kept":{"build":728448,"stone":915236,"fish":2372009,"forage":315487,"copper":212661,"wild":959872}}
+at 192.53333333333282 wall ms 99634 {"pop":986,"food":0,"wood":4896,"deliveredWood":9652,"deliveredFood":1960.85,"readyReceived":365.85,"produced":68,"consumed":2932.74,"losses":[{"cause":"wildlife","count":1,"at":86.93333333333318},{"cause":"hunger","count":1,"at":90.6666666666665},{"cause":"hunger","count":1,"at":93.86666666666649},{"cause":"hunger","count":1,"at":130.13333333333304},{"cause":"hunger","count":1,"at":133.86666666666636},{"cause":"hunger","count":1,"at":139.733333333333},{"cause":"wildlife","count":1,"at":139.733333333333},{"cause":"hunger","count":1,"at":164.79999999999959},{"cause":"hunger","count":1,"at":168.5333333333329},{"cause":"hunger","count":1,"at":169.59999999999957},{"cause":"wildlife","count":1,"at":170.66666666666623},{"cause":"wildlife","count":1,"at":171.7333333333329},{"cause":"hunger","count":1,"at":180.2666666666662},{"cause":"hunger","count":1,"at":182.93333333333285}]}
+profile {"scans":23415,"urgent":23415,"entries":14076332,"visited":{"build":576749,"stone":1350605,"fish":7024500,"forage":896368,"copper":210735,"wild":4017375},"kept":{"build":576749,"stone":1350605,"fish":2464961,"copper":210735,"wild":816182,"forage":332042}}
+assignments 58886c1f3308e0f5cfcfa7b5e6864749b0054ceb7b1ee005e718d2ad2111370e
+reload 986 192.53333333333282 1948173052
+losses [{"cause":"wildlife","count":1,"at":86.93333333333318},{"cause":"hunger","count":1,"at":90.6666666666665},{"cause":"hunger","count":1,"at":93.86666666666649},{"cause":"hunger","count":1,"at":130.13333333333304},{"cause":"hunger","count":1,"at":133.86666666666636},{"cause":"hunger","count":1,"at":139.733333333333},{"cause":"wildlife","count":1,"at":139.733333333333},{"cause":"hunger","count":1,"at":164.79999999999959},{"cause":"hunger","count":1,"at":168.5333333333329},{"cause":"hunger","count":1,"at":169.59999999999957},{"cause":"wildlife","count":1,"at":170.66666666666623},{"cause":"wildlife","count":1,"at":171.7333333333329},{"cause":"hunger","count":1,"at":180.2666666666662},{"cause":"hunger","count":1,"at":182.93333333333285}]
+bytes 2239545 bcdf77604f2d084485c98568118c4f2667f2212d0f69b5bebf6bc04e15c30cbf
+(node:68800) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+seed 7 starting count 1000
+at 48.53333333333332 wall ms 19656 {"pop":1000,"food":0,"wood":864,"deliveredWood":1440,"deliveredFood":359.4,"readyReceived":28.4,"produced":0,"consumed":476.39,"losses":[]}
+profile {"scans":9631,"urgent":0,"entries":5750432,"visited":{"build":67633,"fish":2889300,"forage":361457,"copper":75884,"wild":2356158},"kept":{"build":67633,"fish":390262,"forage":35560,"copper":75884,"wild":241897}}
+at 96.53333333333315 wall ms 44244 {"pop":996,"food":0,"wood":6350,"deliveredWood":8370,"deliveredFood":1021.9,"readyReceived":87.9,"produced":28,"consumed":1657.85,"losses":[{"cause":"wildlife","count":1,"at":79.46666666666654},{"cause":"wildlife","count":1,"at":83.19999999999986},{"cause":"wildlife","count":1,"at":94.39999999999982},{"cause":"hunger","count":1,"at":96.53333333333315}]}
+profile {"scans":14825,"urgent":14686,"entries":8663724,"visited":{"build":357865,"fish":4433615,"forage":521922,"copper":74125,"wild":3122158,"stone":154039},"kept":{"build":357865,"fish":2058809,"forage":194136,"copper":74125,"wild":965925,"stone":154039}}
+assignments a5dc3210cc7e5e122d9503b351b96c0804e4b6dbe95a90ee3b479587107b5cfe
+reload 996 96.53333333333315 553669107
+losses [{"cause":"wildlife","count":1,"at":79.46666666666654},{"cause":"wildlife","count":1,"at":83.19999999999986},{"cause":"wildlife","count":1,"at":94.39999999999982},{"cause":"hunger","count":1,"at":96.53333333333315}]
+bytes 2204186 7bb1bfd5868cfc4bf6e925129e1fb5e7b39f2026e6e352fb2384db6c59e9d1f1
+(node:69101) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+seed -1173128550 starting count 1000
+at 48.53333333333332 wall ms 12462 {"pop":1000,"food":0,"wood":1169,"deliveredWood":1868,"deliveredFood":477.53,"readyReceived":34.53,"produced":0,"consumed":513.51,"losses":[]}
+profile {"scans":5409,"urgent":0,"entries":3213220,"visited":{"build":24282,"fish":1622700,"forage":316151,"copper":64908,"wild":1183325,"stone":1854},"kept":{"build":24282,"fish":261725,"forage":25180,"copper":64908,"wild":77004,"stone":1854}}
+at 96.53333333333315 wall ms 31440 {"pop":999,"food":0,"wood":6224,"deliveredWood":9399,"deliveredFood":1210.75,"readyReceived":123.75,"produced":8,"consumed":1627.66,"losses":[{"cause":"wildlife","count":1,"at":86.39999999999985}]}
+profile {"scans":13625,"urgent":13387,"entries":8085596,"visited":{"build":366553,"stone":139761,"fish":4071107,"forage":739077,"copper":163500,"wild":2605598},"kept":{"build":366553,"stone":139761,"fish":1630336,"forage":173790,"copper":163500,"wild":504592}}
+assignments d21c5a4c16d91b761765c479f09da476b2ee812d7041473b97af00f9532c9986
+reload 999 96.53333333333315 500200706
+losses [{"cause":"wildlife","count":1,"at":86.39999999999985}]
+bytes 2262802 5d46334ff2838f0decccbf20d42a2479713c8c1573d26b996c34c5d7304c00b0
+(node:69194) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+exit 0

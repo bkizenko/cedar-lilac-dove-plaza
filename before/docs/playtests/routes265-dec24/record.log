@@ -1,0 +1,11 @@
+1481 { hits: 73, searches: 1592, entries: 167, cells: 7162 } {
+  built: 36,
+  hits: 235,
+  misses: 1547,
+  evicted: 0,
+  buildMs: 59.631789000000936,
+  reused: 0
+}
+(node:33305) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+exit 0

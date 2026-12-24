@@ -1,0 +1,161 @@
+TAP version 13
+# (node:62857) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: workplace recipe cards retain real recipes and exact paid inputs while owner eligibility is pending without issuing queries or orders
+not ok 1 - workplace recipe cards retain real recipes and exact paid inputs while owner eligibility is pending without issuing queries or orders
+  ---
+  duration_ms: 597.985458
+  type: 'test'
+  location: '<repo>/scripts/compact-production-controls.test.mjs:5:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    27 !== 24
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 24
+  actual: 27
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/compact-production-controls.test.mjs:6:478)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: queue tiles expose the actual percentage and controls while long explanation remains in closed details
+ok 2 - queue tiles expose the actual percentage and controls while long explanation remains in closed details
+  ---
+  duration_ms: 3.628625
+  type: 'test'
+  ...
+# Subtest: knowledge keeps every real topic and primary command with optional in-progress filter
+ok 3 - knowledge keeps every real topic and primary command with optional in-progress filter
+  ---
+  duration_ms: 27.421916
+  type: 'test'
+  ...
+# Subtest: rail width token fits its buttons plus padding
+ok 4 - rail width token fits its buttons plus padding
+  ---
+  duration_ms: 0.386958
+  type: 'test'
+  ...
+# Subtest: panel left (bottom cluster) is at or beyond the rail right edge
+ok 5 - panel left (bottom cluster) is at or beyond the rail right edge
+  ---
+  duration_ms: 0.162125
+  type: 'test'
+  ...
+# Subtest: rail starts below the top bar
+ok 6 - rail starts below the top bar
+  ---
+  duration_ms: 0.071042
+  type: 'test'
+  ...
+# Subtest: selection card height is capped by viewport minus top bar and bottom reserve at every desktop size
+ok 7 - selection card height is capped by viewport minus top bar and bottom reserve at every desktop size
+  ---
+  duration_ms: 0.157875
+  type: 'test'
+  ...
+# Subtest: category controls stay above the scrolling tiles and quantities have room for digits and steppers
+ok 8 - category controls stay above the scrolling tiles and quantities have room for digits and steppers
+  ---
+  duration_ms: 0.237208
+  type: 'test'
+  ...
+# Subtest: desktop village reports leave room for the entire notification stack
+ok 9 - desktop village reports leave room for the entire notification stack
+  ---
+  duration_ms: 0.869209
+  type: 'test'
+  ...
+# (node:62868) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: the chronicle links observed sites, player deeds and live decisions without mutating a save
+ok 10 - the chronicle links observed sites, player deeds and live decisions without mutating a save
+  ---
+  duration_ms: 1.393792
+  type: 'test'
+  ...
+# Subtest: routine discoveries, including inaccessible sites, and ordinary deeds stay available only in the journal
+ok 11 - routine discoveries, including inaccessible sites, and ordinary deeds stay available only in the journal
+  ---
+  duration_ms: 0.276333
+  type: 'test'
+  ...
+# Subtest: an urgent deadline preempts a milestone and simultaneous reports do not become a backlog
+ok 12 - an urgent deadline preempts a milestone and simultaneous reports do not become a backlog
+  ---
+  duration_ms: 0.178125
+  type: 'test'
+  ...
+# Subtest: milestones use visible wall time, never sim speed, and missed ones do not replay
+ok 13 - milestones use visible wall time, never sim speed, and missed ones do not replay
+  ---
+  duration_ms: 0.113
+  type: 'test'
+  ...
+# Subtest: closed panels consume background milestones, but live decisions wait for a visible slot
+ok 14 - closed panels consume background milestones, but live decisions wait for a visible slot
+  ---
+  duration_ms: 0.144458
+  type: 'test'
+  ...
+# Subtest: loading, reloading, rewinding and expired reports do not reannounce history
+ok 15 - loading, reloading, rewinding and expired reports do not reannounce history
+  ---
+  duration_ms: 0.068291
+  type: 'test'
+  ...
+# Subtest: the trade route offer displays recurring costs, speed bonus and both choices away from the priority stack
+ok 16 - the trade route offer displays recurring costs, speed bonus and both choices away from the priority stack
+  ---
+  duration_ms: 235.821583
+  type: 'test'
+  ...
+# (node:62869) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: BT9-2: chips are keyed by kind+tip, deduped, capped with a +N overflow
+ok 17 - BT9-2: chips are keyed by kind+tip, deduped, capped with a +N overflow
+  ---
+  duration_ms: 0.672291
+  type: 'test'
+  ...
+# Subtest: BT9-5: the year review sits in the handle dock, with exactly one dismiss
+ok 18 - BT9-5: the year review sits in the handle dock, with exactly one dismiss
+  ---
+  duration_ms: 0.221917
+  type: 'test'
+  ...
+# Subtest: BT9-8: the meeting is a compact docked card at 1024 and 1440 and never covers the bar, rail, handle dock or bottom dock
+ok 19 - BT9-8: the meeting is a compact docked card at 1024 and 1440 and never covers the bar, rail, handle dock or bottom dock
+  ---
+  duration_ms: 0.161209
+  type: 'test'
+  ...
+# Subtest: BT9-1: thirsty chip as soon as water is low; critical card names water
+ok 20 - BT9-1: thirsty chip as soon as water is low; critical card names water
+  ---
+  duration_ms: 1397.161459
+  type: 'test'
+  ...
+# Subtest: BT9-3/4: a site with no progress for N seconds raises a stuck alert with plain words, and a new game clears it
+ok 21 - BT9-3/4: a site with no progress for N seconds raises a stuck alert with plain words, and a new game clears it
+  ---
+  duration_ms: 3369.691167
+  type: 'test'
+  ...
+1..21
+# tests 21
+# suites 0
+# pass 20
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 10406.536834
+exit 1

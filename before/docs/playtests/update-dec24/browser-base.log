@@ -1,0 +1,13 @@
+node scripts/update-browser.mjs --baseline
+.play/update-dec24/1798074959749
+{
+  original: {
+    seed: -1483766892,
+    time: 0.2333333333333333,
+    speed: 1,
+    paused: true,
+    lab: false
+  }
+}
+{ navigations: 2, polls: 3, errors: [] }
+exit 0

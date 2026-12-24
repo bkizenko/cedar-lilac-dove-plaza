@@ -1,0 +1,22 @@
+seed -1173128550 starting count 1000
+at 96.53333333333315 wall ms 21101 {"pop":999,"food":0,"wood":6787,"deliveredWood":8181,"deliveredFood":897.81,"readyReceived":62.81,"produced":0,"consumed":1201.76,"losses":[{"cause":"wildlife","count":1,"at":77.33333333333321}]}
+results {"sha":"0b66624cf09b3763b8b20c44f18c6ac282d317ac209ae7462cdc1d378a6a204a","requests":3837,"shared":{"hits":165,"resumes":141,"searches":3897,"entries":73,"cells":5559},"flow":{"built":71,"hits":647,"misses":3664,"evicted":10,"buildMs":109.78492499996628,"reused":2}}
+reload 999 96.53333333333315 784093610
+losses [{"cause":"wildlife","count":1,"at":77.33333333333321}]
+(node:55690) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+seed 7 starting count 1000
+at 96.53333333333315 wall ms 29899 {"pop":991,"food":0,"wood":6662,"deliveredWood":7282,"deliveredFood":769.42,"readyReceived":44.42,"produced":16,"consumed":1110.38,"losses":[{"cause":"wildlife","count":1,"at":16.53333333333333},{"cause":"wildlife","count":1,"at":45.33333333333333},{"cause":"wildlife","count":1,"at":46.39999999999999},{"cause":"wildlife","count":1,"at":49.59999999999998},{"cause":"wildlife","count":1,"at":59.73333333333328},{"cause":"wildlife","count":1,"at":73.5999999999999},{"cause":"wildlife","count":1,"at":74.66666666666656},{"cause":"hunger","count":1,"at":82.1333333333332},{"cause":"wildlife","count":1,"at":89.59999999999984}]}
+results {"sha":"9c6dfdb541de6225cf740d4dbfa0a957e9251ec70e2160d711c51821c695c9df","requests":5170,"shared":{"hits":222,"resumes":32,"searches":5124,"entries":384,"cells":27587},"flow":{"built":77,"hits":593,"misses":4612,"evicted":10,"buildMs":171.46719599999324,"reused":1}}
+reload 991 96.53333333333315 1602024034
+losses [{"cause":"wildlife","count":1,"at":16.53333333333333},{"cause":"wildlife","count":1,"at":45.33333333333333},{"cause":"wildlife","count":1,"at":46.39999999999999},{"cause":"wildlife","count":1,"at":49.59999999999998},{"cause":"wildlife","count":1,"at":59.73333333333328},{"cause":"wildlife","count":1,"at":73.5999999999999},{"cause":"wildlife","count":1,"at":74.66666666666656},{"cause":"hunger","count":1,"at":82.1333333333332},{"cause":"wildlife","count":1,"at":89.59999999999984}]
+(node:55743) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+seed 42 starting count 1000
+at 96.53333333333315 wall ms 23534 {"pop":997,"food":0,"wood":4816,"deliveredWood":5919,"deliveredFood":791.51,"readyReceived":136.51,"produced":0,"consumed":1048.47,"losses":[{"cause":"wildlife","count":1,"at":11.733333333333333},{"cause":"wildlife","count":1,"at":74.13333333333323},{"cause":"hunger","count":1,"at":85.33333333333319}]}
+results {"sha":"df2a827a8179bf0ceba9dcf13a569c683f5f6eb30923aa4c0cda7956648d2ee8","requests":4488,"shared":{"hits":189,"resumes":300,"searches":4464,"entries":248,"cells":16217},"flow":{"built":64,"hits":802,"misses":3749,"evicted":2,"buildMs":275.5535390000023,"reused":0}}
+reload 997 96.53333333333315 1742867081
+losses [{"cause":"wildlife","count":1,"at":11.733333333333333},{"cause":"wildlife","count":1,"at":74.13333333333323},{"cause":"hunger","count":1,"at":85.33333333333319}]
+(node:55819) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+exit 0

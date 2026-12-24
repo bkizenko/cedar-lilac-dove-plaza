@@ -1,0 +1,85 @@
+cp scripts/construction-plans.test.mjs .play/builder-checks/base/scripts/ && cd .play/builder-checks/base && node --experimental-strip-types --import ./scripts/game-loader.mjs --test --test-concurrency=1 scripts/construction-plans.test.mjs
+TAP version 13
+# [hearthwild save] rejected: !num(n)||n<0||n>100000
+# [hearthwild save] rejected: !num(n)||n<0||n>100000
+# [hearthwild save] rejected: !num(n)||n<0||n>100000
+# (node:4905) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: unpaid plans reserve layout but give no collision, vision, capacity, territory or salvage
+ok 1 - unpaid plans reserve layout but give no collision, vision, capacity, territory or salvage
+  ---
+  duration_ms: 591.70075
+  type: 'test'
+  ...
+# Subtest: saved plans charge once when supplied and finish through actual worker construction
+ok 2 - saved plans charge once when supplied and finish through actual worker construction
+  ---
+  duration_ms: 896.199083
+  type: 'test'
+  ...
+# Subtest: plans respect terrain and knowledge; storms permit layout but delay funding
+ok 3 - plans respect terrain and knowledge; storms permit layout but delay funding
+  ---
+  duration_ms: 395.535
+  type: 'test'
+  ...
+# Subtest: pause survives save; smaller affordable plans can start without double spending
+ok 4 - pause survives save; smaller affordable plans can start without double spending
+  ---
+  duration_ms: 691.275917
+  type: 'test'
+  ...
+# Subtest: a plan waits for a clear footprint and never creates an obstacle around a resident
+ok 5 - a plan waits for a clear footprint and never creates an obstacle around a resident
+  ---
+  duration_ms: 351.744916
+  type: 'test'
+  ...
+# Subtest: malformed plan payments are rejected; old paid construction loads without another bill
+ok 6 - malformed plan payments are rejected; old paid construction loads without another bill
+  ---
+  duration_ms: 702.2165
+  type: 'test'
+  ...
+# Subtest: balanced workers gather timber for a plan and complete it without repeated orders
+not ok 7 - balanced workers gather timber for a plan and complete it without repeated orders
+  ---
+  duration_ms: 1336.586916
+  type: 'test'
+  location: '.play/builder-checks/base/scripts/construction-plans.test.mjs:52:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    [{"order":"gather","reason":"Cutting up the fallen tree","carry":17},{"order":"idle","reason":"Growing up — supported by the village","carry":0},{"order":"gather","reason":"Cutting up the fallen tree","carry":16},{"order":"gather","reason":"Cutting up the fallen tree","carry":1}]
+
+    0 !== 1
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (.play/builder-checks/base/scripts/construction-plans.test.mjs:56:9)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: metal costs are paid too, and a deferred food-cost building preserves meal reserves
+ok 8 - metal costs are paid too, and a deferred food-cost building preserves meal reserves
+  ---
+  duration_ms: 371.762375
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 7
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 6646.548042
+exit 1

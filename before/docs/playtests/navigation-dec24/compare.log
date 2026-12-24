@@ -1,0 +1,10 @@
+{"timings":{"before":[129.52716599999985,102.72962499999994,85.02849999999944,86.83125000000018,85.75991599999998,82.95787500000006,82.62787499999922,83.86766599999919],"after":[112.23845900000015,75.64333399999941,68.13045799999963,67.62575000000015,64.57958400000007,64.4764580000001,63.189542000000074,65.01800000000003]},"before":85.39420799999971,"after":66.32187500000009}
+{"seaTideY":0.25,"only":true,"oldErrors":321,"errors":0}
+{"seaTideY":0.25,"only":false,"oldErrors":321,"errors":0}
+{"seaTideY":-0.15,"only":true,"oldErrors":207,"errors":0}
+{"seaTideY":-0.15,"only":false,"oldErrors":171,"errors":0}
+{"seaTideY":0,"only":true,"oldErrors":0,"errors":0}
+{"seaTideY":0,"only":false,"oldErrors":0,"errors":0}
+(node:29739) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+exit 0

@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {ageFixture} from '../../scripts/helpers/age-buildings.mjs';
+import {ensureMethodsState} from '../../src/game/methods/index.ts';
+import {ensureTeam,methodPeople} from '../../src/game/methods/state.ts';
+import {ageProgress} from '../../src/game/methods/ages.ts';
+for(const team of [0,1]){
+ const {g,grow}=ageFixture(team,1,8);
+ ensureMethodsState(g.state);ensureTeam(g,team);
+ for(const [workers,expected] of [[8,2],[50,5],[100,10],[300,15],[1000,23]]){
+  grow(workers);
+  const eligible=methodPeople(g,team).length;
+  const progress=ageProgress(g,team,2);
+  assert.equal(eligible,workers);assert.equal(progress.knowersNeeded,expected);
+  assert.equal(progress.ready,false);
+  console.log({team,workers,required:progress.knowersNeeded,ready:progress.ready});
+ }
+}

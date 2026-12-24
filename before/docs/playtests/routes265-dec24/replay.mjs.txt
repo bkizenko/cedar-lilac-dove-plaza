@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {deserialize} from 'node:v8';
+import {findPath} from '../../src/game/navigation.ts';
+const queries=deserialize(readFileSync('.play/nav265/corpus.bin'));
+function run(check){
+ const start=performance.now();let cells=0,noPath=0;
+ for(const [g,w,s,t,b,c,p] of queries){
+  const path=findPath(g,w,s,t,b,c);
+  if(check)assert.deepEqual(path,p);
+  if(path)cells+=path.length;else noPath++;
+ }
+ return {ms:performance.now()-start,cells,noPath};
+}
+console.log(process.argv[2],queries.length,run(true));
+console.log(Array.from({length:4},()=>run(false).ms));

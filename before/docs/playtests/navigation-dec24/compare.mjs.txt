@@ -1,0 +1,38 @@
+import {Game} from '../../src/game/sim.ts';
+import {mulberry32} from '../../src/game/rng.ts';
+import {waterNavigation as before} from './old.ts';
+import {waterNavigation as after} from '../../src/game/waterNavigation.ts';
+import {referenceWaterNavigation} from '../../scripts/helpers/water-navigation-reference.mjs';
+import assert from 'node:assert/strict';
+Math.random=mulberry32(998);
+const g=new Game();
+g.reset(4,18,{size:1040,layout:'pangaea'});g.enterIsland();
+const timings={before:[],after:[]};
+function check(nav,reference){
+ assert.equal(nav.grid.findIndex((v,i)=>v!==reference.grid[i]),-1);
+ assert.equal(nav.labels.findIndex((v,i)=>v!==reference.labels[i]),-1);
+}
+for(let i=0;i<9;i++){
+ g.world.waterY=g.world.baseWaterY+(i%2===0?.2:0);
+ g.rebuildWalk();
+ const pair=i%4===1||i%4===0?['before','after']:['after','before'];
+ const results={};
+ for(const label of pair){
+  const start=performance.now();
+  results[label]=(label==='before'?before:after)(g,true);
+  if(i)timings[label].push(performance.now()-start);
+ }
+ check(results.after,results.before);
+ if(i<=1)check(results.after,referenceWaterNavigation(g,true));
+}
+const median=a=>{const s=a.slice().sort((a,b)=>a-b);return (s[3]+s[4])/2;};
+console.log(JSON.stringify({timings,before:median(timings.before),after:median(timings.after)}));
+for(const seaTideY of [.25,-.15,0]){
+ g.world.seaTideY=seaTideY;g.rebuildWalk();
+ for(const only of [true,false]){
+  const expected=referenceWaterNavigation(g,only);
+  const old=before(g,only),nav=after(g,only);
+  check(nav,expected);
+  console.log(JSON.stringify({seaTideY,only,oldErrors:old.grid.reduce((a,v,i)=>a+(v!==expected.grid[i]),0),errors:0}));
+ }
+}

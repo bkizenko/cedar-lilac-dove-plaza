@@ -1,0 +1,245 @@
+node --experimental-strip-types --import ./scripts/game-loader.mjs --test --test-concurrency=1 scripts/combat-spacing.test.mjs scripts/combat-counter-role.test.mjs scripts/combat-doctrine.test.mjs scripts/combat-view.test.mjs scripts/player-tactical-fighting.test.mjs scripts/player-combat-controls.test.mjs scripts/formation-gating.test.mjs scripts/raid-selection-horn-witness.test.mjs scripts/armor-holders.test.mjs
+TAP version 13
+# [hearthwild save] rejected: validArmorState
+# [hearthwild save] rejected: validArmorState
+# [hearthwild save] rejected: validArmorState
+# [hearthwild save] rejected: validArmorState
+# (node:11988) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: same existing armor moves worn to nonprotective cargo and invalidates the warmed wearer index
+ok 1 - same existing armor moves worn to nonprotective cargo and invalidates the warmed wearer index
+  ---
+  duration_ms: 754.683708
+  type: 'test'
+  ...
+# Subtest: cache transfer requires actual carrier reach and foreign cache ownership survives a strict save
+ok 2 - cache transfer requires actual carrier reach and foreign cache ownership survives a strict save
+  ---
+  duration_ms: 1036.447333
+  type: 'test'
+  ...
+# Subtest: carried custody follows real capture, death and scoped handover without becoming worn
+ok 3 - carried custody follows real capture, death and scoped handover without becoming worn
+  ---
+  duration_ms: 537.704
+  type: 'test'
+  ...
+# Subtest: malformed carried holders and remote body transfers are refused without losing the original asset
+ok 4 - malformed carried holders and remote body transfers are refused without losing the original asset
+  ---
+  duration_ms: 493.207917
+  type: 'test'
+  ...
+# Subtest: single armor marker and carried holder must agree in both directions
+ok 5 - single armor marker and carried holder must agree in both directions
+  ---
+  duration_ms: 461.186917
+  type: 'test'
+  ...
+# (node:12006) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: an actually trained early spear retains the spear counter before and after save, not a bare militia worker
+ok 6 - an actually trained early spear retains the spear counter before and after save, not a bare militia worker
+  ---
+  duration_ms: 1598.595167
+  type: 'test'
+  ...
+# Subtest: regular troops can inspect the actual visible foe, but foreign, hidden, friendly or dead actors reveal no matchup
+ok 7 - regular troops can inspect the actual visible foe, but foreign, hidden, friendly or dead actors reveal no matchup
+  ---
+  duration_ms: 649.612167
+  type: 'test'
+  ...
+# (node:12023) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: soft counters are bounded, readable and symmetric-free: no matchup is decisive
+ok 8 - soft counters are bounded, readable and symmetric-free: no matchup is decisive
+  ---
+  duration_ms: 3.691833
+  type: 'test'
+  ...
+# Subtest: formation geometry has real spacing without touching collision radii, and is seeded
+ok 9 - formation geometry has real spacing without touching collision radii, and is seeded
+  ---
+  duration_ms: 8.932792
+  type: 'test'
+  ...
+# Subtest: switch off: orders and hits behave exactly as before, and saves gain no keys
+ok 10 - switch off: orders and hits behave exactly as before, and saves gain no keys
+  ---
+  duration_ms: 1898.235125
+  type: 'test'
+  ...
+# Subtest: ordering a group forms it with real spacing, keeps collision radii and survives a save
+ok 11 - ordering a group forms it with real spacing, keeps collision radii and survives a save
+  ---
+  duration_ms: 1644.204584
+  type: 'test'
+  ...
+# Subtest: cohesion follows actual position, commanders raise it, and casualties cost morale
+ok 12 - cohesion follows actual position, commanders raise it, and casualties cost morale
+  ---
+  duration_ms: 2029.887166
+  type: 'test'
+  ...
+# Subtest: hits explain themselves: counters, shield wall and morale all show a reason
+ok 13 - hits explain themselves: counters, shield wall and morale all show a reason
+  ---
+  duration_ms: 539.057625
+  type: 'test'
+  ...
+# Subtest: deterministic skirmish: counters shift the balance but never decide a fight on their own
+ok 14 - deterministic skirmish: counters shift the balance but never decide a fight on their own
+  ---
+  duration_ms: 14144.984
+  type: 'test'
+  ...
+# Subtest: deterministic skirmish: a shield wall blunts archers, and archers still hurt it
+ok 15 - deterministic skirmish: a shield wall blunts archers, and archers still hurt it
+  ---
+  duration_ms: 1509.620875
+  type: 'test'
+  ...
+# Subtest: invalid doctrine and formation saves are rejected, optional fields stay optional
+ok 16 - invalid doctrine and formation saves are rejected, optional fields stay optional
+  ---
+  duration_ms: 726.841167
+  type: 'test'
+  ...
+# (node:12090) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: an already ordered front keeps its neighbours and a single diagonal pursuit cannot turn the line
+ok 17 - an already ordered front keeps its neighbours and a single diagonal pursuit cannot turn the line
+  ---
+  duration_ms: 1291.915167
+  type: 'test'
+  ...
+# Subtest: a reloading archer yields ground to advancing melee only with space, without changing the order
+ok 18 - a reloading archer yields ground to advancing melee only with space, without changing the order
+  ---
+  duration_ms: 1405.750041
+  type: 'test'
+  ...
+# (node:12122) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: combat-doctrine read model and its commands: formation pick, guard duty, matchup reasons
+ok 19 - combat-doctrine read model and its commands: formation pick, guard duty, matchup reasons
+  ---
+  duration_ms: 2794.290541
+  type: 'test'
+  ...
+# (node:12126) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: trained groups form up; untrained workers, raiding parties and groups surprised at night do not
+ok 20 - trained groups form up; untrained workers, raiding parties and groups surprised at night do not
+  ---
+  duration_ms: 5366.3675
+  type: 'test'
+  ...
+# Subtest: issueMove forms up only when allowed, and a raid march passes no formation
+ok 21 - issueMove forms up only when allowed, and a raid march passes no formation
+  ---
+  duration_ms: 2276.804625
+  type: 'test'
+  ...
+# Subtest: engaged armed adults never flee when hurt; only an order withdraws them
+ok 22 - engaged armed adults never flee when hurt; only an order withdraws them
+  ---
+  duration_ms: 1984.555458
+  type: 'test'
+  ...
+# (node:12142) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: drag prioritizes only owned fighters, retains a plain worker/raider fallback and selects armed militia
+ok 23 - drag prioritizes only owned fighters, retains a plain worker/raider fallback and selects armed militia
+  ---
+  duration_ms: 1182.617666
+  type: 'test'
+  ...
+# Subtest: double-click selects same kind in viewport, excludes offscreen and foreign units
+ok 24 - double-click selects same kind in viewport, excludes offscreen and foreign units
+  ---
+  duration_ms: 1280.294666
+  type: 'test'
+  ...
+# Subtest: right-click targets the actual enemy on main and worker paths; ground moves only original soldiers
+ok 25 - right-click targets the actual enemy on main and worker paths; ground moves only original soldiers
+  ---
+  duration_ms: 1961.756416
+  type: 'test'
+  ...
+# Subtest: one Attack-Move click resolves to fighter IDs only, and Escape cancels without deselecting
+ok 26 - one Attack-Move click resolves to fighter IDs only, and Escape cancels without deselecting
+  ---
+  duration_ms: 954.688458
+  type: 'test'
+  ...
+# Subtest: typed attack refuses forged, empty, hidden, dead, or unavailable targets without changing orders
+ok 27 - typed attack refuses forged, empty, hidden, dead, or unavailable targets without changing orders
+  ---
+  duration_ms: 1040.927333
+  type: 'test'
+  ...
+# native 10v10: 10 ordered, 10 distinct approach waypoints; synchronous command 34.91ms (not rendered input latency)
+# native 40v40: 40 ordered, 40 distinct approach waypoints; synchronous command 13.07ms (not rendered input latency)
+# [hearthwild save] rejected: invalid player tactical order
+# [hearthwild save] rejected: invalid player tactical order
+# [hearthwild save] rejected: invalid player tactical order
+# [hearthwild save] rejected: invalid player tactical order
+# [hearthwild save] rejected: invalid player tactical order
+# (node:12145) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: 10v10: one click issues all original fighters distinct approach slots and physical movement, not pillage
+ok 28 - 10v10: one click issues all original fighters distinct approach slots and physical movement, not pillage
+  ---
+  duration_ms: 1348.532
+  type: 'test'
+  ...
+# Subtest: 40v40: one click issues all original fighters distinct approach slots and physical movement, not pillage
+ok 29 - 40v40: one click issues all original fighters distinct approach slots and physical movement, not pillage
+  ---
+  duration_ms: 1556.11525
+  type: 'test'
+  ...
+# Subtest: focus attack pursues at most 12m from original target position, then physically returns to the saved rally and holds
+ok 30 - focus attack pursues at most 12m from original target position, then physically returns to the saved rally and holds
+  ---
+  duration_ms: 2249.987333
+  type: 'test'
+  ...
+# Subtest: attack-move resumes its original formation destination after pursuit ends and does not immediately re-acquire the escaping enemy
+ok 31 - attack-move resumes its original formation destination after pursuit ends and does not immediately re-acquire the escaping enemy
+  ---
+  duration_ms: 2090.888958
+  type: 'test'
+  ...
+# Subtest: focus attack ending in a kill neither raids nearby buildings nor takes a second target
+ok 32 - focus attack ending in a kill neither raids nearby buildings nor takes a second target
+  ---
+  duration_ms: 1032.853791
+  type: 'test'
+  ...
+# Subtest: new tactical state rejects malformed data and applies no player behavior to a rival order
+ok 33 - new tactical state rejects malformed data and applies no player behavior to a rival order
+  ---
+  duration_ms: 1040.508333
+  type: 'test'
+  ...
+# (node:12156) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a group of visible hostile raiders is inspectable, never ordered as citizens; one repel call sends defenders to raid
+ok 34 - a group of visible hostile raiders is inspectable, never ordered as citizens; one repel call sends defenders to raid
+  ---
+  duration_ms: 2652.301125
+  type: 'test'
+  ...
+1..34
+# tests 34
+# suites 0
+# pass 34
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 81872.853209
+exit 0

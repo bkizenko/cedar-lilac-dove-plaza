@@ -1,0 +1,45 @@
+main 5 year populations [(1, 23, [('Dawnfolk', '7'), ('Karesh', '6'), ('Ushesh', '10')])] throughput 29.225325864478922 checks 2 reloads 2 stop wall-limit seconds 1006.9333333333171
+candidate 5 year populations [(1, 26, [('Dawnfolk', '8'), ('Karesh', '8'), ('Ushesh', '10')])] throughput 22.363232035881307 checks 2 reloads 2 stop wall-limit seconds 750.9333333333317
+main 42 year populations [(1, 24, [('Dawnfolk', '7'), ('Nimila', '8'), ('Akila', '9')])] throughput 27.89292335740187 checks 2 reloads 2 stop wall-limit seconds 955.73333333332
+candidate 42 year populations [(1, 22, [('Dawnfolk', '6'), ('Nimila', '7'), ('Akila', '9')])] throughput 27.735495508056196 checks 2 reloads 2 stop wall-limit seconds 955.73333333332
+main 777 year populations [(1, 24, [('Dawnfolk', '5'), ('Urila', '10'), ('Nimon', '9')])] throughput 29.363137563680077 checks 2 reloads 2 stop wall-limit seconds 989.8666666666514
+candidate 777 year populations [(1, 25, [('Dawnfolk', '7'), ('Urila', '8'), ('Nimon', '10')])] throughput 24.617909237772853 checks 2 reloads 2 stop wall-limit seconds 836.2666666666602
+main 123456 year populations [(1, 22, [('Dawnfolk', '7'), ('Nimila', '7'), ('Oreth', '8')])] throughput 25.58801835750553 checks 2 reloads 2 stop wall-limit seconds 887.4666666666573
+candidate 123456 year populations [(1, 24, [('Dawnfolk', '8'), ('Nimila', '8'), ('Oreth', '8')])] throughput 28.36563896351253 checks 2 reloads 2 stop wall-limit seconds 989.8666666666514
+main 34567 year populations [(1, 21, [('Dawnfolk', '5'), ('Kumar', '6'), ('Namar', '10')])] throughput 31.376964369883467 checks 2 reloads 2 stop wall-limit seconds 1109.3333333333114
+candidate 34567 year populations [(1, 24, [('Dawnfolk', '7'), ('Kumar', '7'), ('Namar', '10')])] throughput 24.95298095807862 checks 2 reloads 2 stop wall-limit seconds 870.3999999999916
+--- matched years ---
+| 5 | 1 | Dawnfolk 7, Karesh 6, Ushesh 10 | Dawnfolk 8, Karesh 8, Ushesh 10 |
+| 42 | 1 | Dawnfolk 7, Nimila 8, Akila 9 | Dawnfolk 6, Nimila 7, Akila 9 |
+| 777 | 1 | Dawnfolk 5, Urila 10, Nimon 9 | Dawnfolk 7, Urila 8, Nimon 10 |
+| 123456 | 1 | Dawnfolk 7, Nimila 7, Oreth 8 | Dawnfolk 8, Nimila 8, Oreth 8 |
+| 34567 | 1 | Dawnfolk 5, Kumar 6, Namar 10 | Dawnfolk 7, Kumar 7, Namar 10 |
+--- totals ---
+main runs 5 median instrumented step throughput 29.23 successful reloads 10 checks 10 failures [] event count Counter({'health-sample': 317, 'death': 32, 'war-start': 1})
+candidate runs 5 median instrumented step throughput 24.95 successful reloads 10 checks 10 failures [] event count Counter({'health-sample': 277, 'ruler-deed': 36, 'death': 22, 'extinction': 1, 'war-start': 1})
+--- wars, waves, extinction and resolution evidence ---
+{"arm": "candidate", "seed": 123456, "kind": "extinction", "team": 3, "at": 755.7333333333314, "year": 2, "food": 79.06655423541804, "ready": 79.06655423541804, "water": 22.161066666666443}
+{"arm": "main", "seed": 34567, "kind": "war-start", "at": 861.8666666666587, "pair": "1:2", "priorResolutions": []}
+{"arm": "candidate", "seed": 34567, "kind": "war-start", "at": 861.8666666666587, "pair": "1:2", "priorResolutions": []}
+--- deaths by cause (settled societies only, including terminal partial year) ---
+main
+5 year-end 1 Dawnfolk deaths 1 causes {'confirmed_wildlife': 1}
+5 terminal 2 Dawnfolk deaths 1 causes {'confirmed_wildlife': 1}
+5 terminal 2 Karesh deaths 2 causes {'inferred_other': 2}
+5 terminal 2 Ushesh deaths 2 causes {'confirmed_combat': 2}
+42 terminal 2 Dawnfolk deaths 2 causes {'confirmed_combat': 2}
+777 year-end 1 Dawnfolk deaths 3 causes {'confirmed_wildlife': 3}
+777 terminal 2 Dawnfolk deaths 1 causes {'confirmed_wildlife': 1}
+777 terminal 2 Nimon deaths 1 causes {'confirmed_combat': 1}
+123456 year-end 1 Dawnfolk deaths 1 causes {'confirmed_wildlife': 1}
+123456 year-end 1 Nimila deaths 1 causes {'inferred_cold': 1}
+123456 terminal 2 Oreth deaths 1 causes {'confirmed_combat': 1}
+34567 year-end 1 Dawnfolk deaths 2 causes {'confirmed_wildlife': 2}
+34567 year-end 1 Kumar deaths 1 causes {'confirmed_combat': 1}
+34567 terminal 2 Dawnfolk deaths 1 causes {'confirmed_wildlife': 1}
+candidate
+42 year-end 1 Dawnfolk deaths 1 causes {'confirmed_wildlife': 1}
+42 terminal 2 Dawnfolk deaths 4 causes {'confirmed_combat': 3, 'confirmed_wildlife': 1}
+42 terminal 2 Akila deaths 1 causes {'confirmed_combat': 1}
+123456 terminal 2 Nimila deaths 1 causes {'inferred_other': 1}
+34567 year-end 1 Kumar deaths 1 causes {'confirmed_combat': 1}

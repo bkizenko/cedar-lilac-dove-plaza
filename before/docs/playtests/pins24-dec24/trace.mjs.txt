@@ -1,0 +1,79 @@
+import {sharedRouteStats} from '../../src/game/navigation.ts';
+import {flowFieldStats} from '../../src/game/flowFields.ts';
+import {createHash} from 'node:crypto';
+import {decodeGame,encodeGame,validateGameSnapshotForWrite} from '../../src/game/persistence.ts';
+import {readFileSync,writeFileSync} from 'node:fs';
+import {seededRandom} from '../../scripts/year100-witness.mjs';
+import assert from 'node:assert/strict';
+const rng=seededRandom(1729);Math.random=rng.next;
+const g=decodeGame(JSON.parse(readFileSync('.play/fish24/'+process.argv[3]+'.json','utf8')));
+console.log("seed",g.state.seed,"starting count",g.popNow());assert.equal(g.popNow(),1000);g.setAutoWork(true);g.state.paused=false;g.state.speed=16;
+const next=n=>{for(let i=0;i<n;i++)g.step(1/30);};
+const initial={...g.state.simulationEvents?.totals};
+const start=performance.now();
+function reportStocks(){
+ const t=g.state.simulationEvents?.totals??{};
+ const delta=k=>Math.round(((t[k]??0)-(initial[k]??0))*100)/100;
+ console.log('at',g.state.time,'wall ms',Math.round(performance.now()-start),JSON.stringify({pop:g.popNow(),food:g.tribe(0).food,wood:g.tribe(0).wood,deliveredWood:delta('cargo_delivered:0:wood'),deliveredFood:delta('cargo_delivered:0:food'),readyReceived:delta('ready_food_received:0:food'),produced:delta('ready_food_produced:0:food'),consumed:delta('food_consumed:0:food'),losses:g.state.villageLosses??[]}));
+}
+next(12);
+const explorations=new Map();
+let current,serial=0;
+const trips=new Map(),steer=g.steer;
+g.steer=function(u,...rest){
+ const key=u.id+'/'+u.node?.id;
+ const old=current;
+ current={key,order:u.order,kind:u.node?.kind,id:u.id,seq:++serial,time:g.state.time};
+ const begin=rows.length;
+ try{return steer.call(this,u,...rest);}
+ finally{
+   const q=rows.slice(begin);
+   if(q.length>=2&&q[0].slope>=0&&q[0].len<0&&q[1].slope<0&&q[1].len<0){
+    const t=trips.get(key)??{...current,attempts:0,large:0,success:0,starts:new Set(),goals:new Set()};
+    t.attempts++;t.starts.add(q[0].start);t.goals.add(q[0].goal);
+    if(q[2]?.budget>24000){t.large++;if(q[2].len>=0)t.success++;}
+    trips.set(key,t);
+    if(current.order==='explore'){
+     const item=explorations.get(u.id)??{unit:u,category:u.searchJob||'free',expedition:!!u.expedition,scout:!!u.scout,team:u.team,first:g.state.time,x:u.x,z:u.z,tries:0,revised:0,same:0,goals:new Set()};
+     const r=q[0];
+     if(item.last&&item.last.goal===r.goal){item.same++;if(item.last.rev!==r.rev)item.revised++;}
+     item.last=r;item.tries++;item.goals.add(r.goal);explorations.set(u.id,item);
+    }
+   }
+   current=old;
+ }
+};
+const ai=g.workerAI;
+g.workerAI=function(u,...args){
+ const key=u.id+'/'+u.node?.id,before=u.carry;
+ const result=ai.call(this,u,...args);
+ if(u.carry>before&&trips.has(key))trips.get(key).pickup=true;
+ return result;
+};
+const rows=[],digest=createHash('sha256'),maps=new Map();
+function index(a){if(!a)return -1;if(!maps.has(a))maps.set(a,maps.size);return maps.get(a);}
+globalThis.capture=(rev,grid,width,start,goal,budget,slope,path,ms,remaining,hit,resume)=>{
+ digest.update(JSON.stringify([rev,width,start,goal,budget,index(grid),index(slope),path]));
+ rows.push({...current,rev,width,start,goal,budget,grid:index(grid),slope:index(slope),len:path?.length??-1,ms,remaining,hit,resume});
+};
+next(168);
+reportStocks();
+console.log("results",JSON.stringify({sha:digest.digest('hex'),requests:rows.length,shared:sharedRouteStats(g),flow:flowFieldStats(g)}));
+const prior=JSON.parse(readFileSync('.play/paths24/changed'+process.argv[3]+'.json','utf8'));
+assert.equal(prior.length,rows.length);
+for(const [i,row] of rows.entries())for(const k of ['rev','start','goal','budget','len','hit','resume'])assert.equal(row[k],prior[i][k]);
+const sum=(a,k)=>a.reduce((n,t)=>n+t[k],0);
+for(const [kind,a] of Object.entries(Object.groupBy([...trips.values()],t=>t.order+'/'+t.kind))){
+ console.log(kind,JSON.stringify({pairs:a.length,attempts:sum(a,'attempts'),large:sum(a,'large'),success:sum(a,'success'),repeated:a.filter(t=>t.attempts>1).length,changedStart:a.filter(t=>t.starts.size>1).length,changedGoal:a.filter(t=>t.goals.size>1).length,pickedUp:a.filter(t=>t.pickup).length}));
+}
+for(const [key,a] of Object.entries(Object.groupBy([...explorations.values()],t=>[t.team,t.category,t.expedition,t.scout].join('/')))){
+ const count=fn=>a.filter(fn).length;
+ console.log('Exploration',key,JSON.stringify({workers:a.length,tries:sum(a,'tries'),sameGoal:sum(a,'same'),newRevisionSameGoal:sum(a,'revised'),movedLessThan5m:count(t=>Math.hypot(t.x-t.unit.x,t.z-t.unit.z)<5),stillExploring:count(t=>t.unit.order==='explore'),carrying:count(t=>t.unit.carry>0),endOrders:Object.fromEntries(Object.entries(Object.groupBy(a,t=>t.unit.order)).map(([k,v])=>[k,v.length]))}));
+}
+console.log('Top repeats',JSON.stringify([...trips.values()].sort((a,b)=>b.attempts-a.attempts).slice(0,4).map(t=>({...t,starts:t.starts.size,goals:t.goals.size}))));
+
+assert.deepEqual(g.simulationErrors,[]);
+const raw=JSON.stringify(encodeGame(g));validateGameSnapshotForWrite(JSON.parse(raw));
+const loaded=decodeGame(JSON.parse(raw));assert.equal(loaded.popNow(),g.popNow());
+console.log('reload',loaded.popNow(),loaded.state.time,rng.state);
+console.log('losses',JSON.stringify(g.state.villageLosses??[]));

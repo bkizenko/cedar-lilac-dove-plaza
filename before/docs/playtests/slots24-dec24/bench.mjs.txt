@@ -1,0 +1,21 @@
+import {occupiedProductionSlots,productionSlotSnapshot} from '../../src/game/production.ts';
+import assert from 'node:assert/strict';
+const g={state:{units:Array.from({length:1000},(_,id)=>({id,hp:50})),production:{projects:[]}}};
+const sites=Array.from({length:8},(_,id)=>({id}));
+for(const {id} of sites.slice(0,5))g.state.production.projects.push({workplace:id,phase:'carrying'});
+g.state.units[500].garmentRepair={workplaceId:22,phase:'working'};
+function time(snapshot){
+ let n=0;
+ const start=performance.now();
+ for(let i=0;i<500;i++){
+  const occupied=snapshot?productionSlotSnapshot(g):null;
+  for(let r=0;r<3;r++)for(const b of sites)n+=occupied?(occupied.get(b.id)??0):occupiedProductionSlots(g,b);
+ }
+ const ms=performance.now()-start;
+ assert.equal(n,7500);return Math.round(ms*100)/100;
+}
+time(true);time(false);
+const live=[],snapshot=[];
+for(let i=0;i<7;i++){if(i%2){live.push(time(false));snapshot.push(time(true));}else{snapshot.push(time(true));live.push(time(false));}}
+const median=a=>a.slice().sort((a,b)=>a-b)[3];
+console.log(JSON.stringify({live,snapshot,liveMedianMs:median(live),snapshotMedianMs:median(snapshot)}));

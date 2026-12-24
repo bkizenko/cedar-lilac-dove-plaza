@@ -1,0 +1,5 @@
+releaseTests 55 passed. Only change in failed case [(5, {'garment': [{'item': 'skinClothes', 'condition': 0.71}, {'item': 'hideCoat', 'condition': 1}], 'spareGarment': [None, {'item': 'skinClothes', 'condition': 0.71}]})]
+wardrobeParent 4 passed. Only change in failed case [(5, {'garment': [{'item': 'skinClothes', 'condition': 0.71}, {'item': 'hideCoat', 'condition': 1}], 'spareGarment': [None, {'item': 'skinClothes', 'condition': 0.71}]})]
+wardrobeLive 4 passed. Only change in failed case [(5, {'garment': [{'item': 'skinClothes', 'condition': 0.71}, {'item': 'hideCoat', 'condition': 1}], 'spareGarment': [None, {'item': 'skinClothes', 'condition': 0.71}]})]
+Identical changes and matching state apart from randomized tint, stride and aggroT and preserved orders on live 2f69fb7, c65de06 and 7e6b258. No new failures.
+exit 0

@@ -1,0 +1,40 @@
+import {readFileSync} from 'node:fs';
+import {decodeGame} from '../../src/game/persistence.ts';
+import {fishingBank} from '../../src/game/fishing.ts';
+import {timberDetour} from '../../src/game/timberDetour.ts';
+import {seededRandom} from '../../scripts/year100-witness.mjs';
+import assert from 'node:assert/strict';
+Math.random=seededRandom(1729).next;
+const read=f=>JSON.parse(readFileSync('.play/fish24/'+f+'.json','utf8'));
+const g=decodeGame(read('-1173128550'));
+g.rebuildWalk();
+const jobs=read('baseline-1173128550-all').sort((a,b)=>a.worker-b.worker||a.id-b.id);
+const fish=[],trees=[];
+for(const r of jobs){
+ if(!['tree','fish'].includes(r.kind))continue;
+ const [x,z]=r.from,u={...g.state.units.find(p=>p.id===r.worker),x,z,y:g.travelHeight(x,z),order:'idle',node:null};
+ if(r.kind==='fish'){
+  const n=g.state.fish.find(n=>n.id===r.id);
+  if(n)fish.push([u,n]);
+ }else trees.push([u,r.to,r.d]);
+}
+const samples={bank:[],timber:[]};
+let match;
+for(let rep=0;rep<8;rep++){
+ let checksum=0;
+ const t=performance.now();
+ for(let i=0;i<40;i++)for(const [u,n] of fish){
+  const p=fishingBank(g,u,n);if(p)checksum+=p.x+p.z;
+ }
+ const b=performance.now();
+ for(let i=0;i<4;i++)for(const [u,[x,z],d] of trees)checksum+=Number(timberDetour(g,u)(x,z,d));
+ const e=performance.now();
+ if(rep){samples.bank.push(b-t);samples.timber.push(e-b);}
+ if(rep===0)match=checksum;
+ assert.equal(checksum,match);
+}
+console.log('replayed',fish.length,'bank jobs x40 and',trees.length,'trees x4, checksum',match);
+for(const [k,a] of Object.entries(samples)){
+ a.sort((x,y)=>x-y);
+ console.log(k,'median ms',a[3].toFixed(2),'samples',a.map(x=>x.toFixed(1)).join(' '));
+}

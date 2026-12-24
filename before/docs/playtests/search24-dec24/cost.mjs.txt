@@ -1,0 +1,41 @@
+import {Session} from 'node:inspector/promises';
+import {readFileSync} from 'node:fs';
+import {decodeGame,encodeGame,validateGameSnapshotForWrite} from '../../src/game/persistence.ts';
+import {seededRandom} from '../../scripts/year100-witness.mjs';
+import {createHash} from 'node:crypto';
+import assert from 'node:assert/strict';
+const rng=seededRandom(1729);Math.random=rng.next;
+const g=decodeGame(JSON.parse(readFileSync('.play/fish24/42.json','utf8')));
+g.setAutoWork(true);g.state.paused=false;g.state.speed=16;
+const step=()=>{for(let i=0;i<180;i++)g.step(1/30);};
+step();
+console.log("start",g.state.time,g.popNow());
+const s=new Session();s.connect();
+await s.post('Profiler.enable');
+await s.post('Profiler.setSamplingInterval',{interval:1500});
+await s.post('Profiler.start');
+step();
+const {profile}=await s.post('Profiler.stop');
+s.disconnect();
+console.log('end',g.state.time,g.popNow(),profile.samples.length);
+const byId=new Map(profile.nodes.map(n=>[n.id,n]));
+function describe(n){const f=n.callFrame;return [f.url.split('/').pop(),f.lineNumber+1,f.functionName].join(' ');}
+const rows=new Map();
+function walk(n,trail){
+ const name=describe(n),row=rows.get(name)??{name,calls:0,self:0,total:0};
+ rows.set(name,row);row.self+=n.hitCount;row.calls++;
+ let all=n.hitCount;
+ for(const child of n.children??[])all+=walk(byId.get(child),[...trail,name]);
+ if(!trail.includes(name))row.total+=all;
+ return all;
+}
+walk(profile.nodes[0],[]);
+for(const key of ['self','total']){
+ console.log(key);
+ for(const r of [...rows.values()].sort((a,b)=>b[key]-a[key]).slice(0,48))console.log(r.self,r.total,r.name);
+}
+assert.deepEqual(g.simulationErrors,[]);
+const raw=JSON.stringify(encodeGame(g));
+validateGameSnapshotForWrite(JSON.parse(raw));
+assert.equal(decodeGame(JSON.parse(raw)).popNow(),g.popNow());
+console.log('bytes',Buffer.byteLength(raw),createHash('sha256').update(raw).digest('hex'));

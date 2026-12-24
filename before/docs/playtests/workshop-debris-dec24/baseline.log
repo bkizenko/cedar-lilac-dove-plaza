@@ -1,0 +1,29 @@
+✖ clearing debris preserves untouched workshop goods until a worker carries them out (2550.323916ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 17902.523695
+
+✖ failing tests:
+
+test at scripts/workshop-salvage.test.mjs:62:1
+✖ clearing debris preserves untouched workshop goods until a worker carries them out (2550.323916ms)
+  AssertionError [ERR_ASSERTION]: clearing must leave finite goods reachable
+  
+  true !== false
+  
+      at TestContext.<anonymous> (file:///workspace/scratch/06911139ff0a/hearthwild-clear/scripts/workshop-salvage.test.mjs:65:10)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

@@ -1,0 +1,55 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> test:one
+> node --import ./scripts/game-loader.mjs --test --test-concurrency=1 --test-name-pattern=strict invalid current snapshots|core corruption scripts/autosave-worker-payload.test.mjs scripts/save3-repair.test.mjs
+
+[hearthwild save] rejected: non-finite state.speed
+[hearthwild save] rejected: non-finite state.speed
+[hearthwild save repair] non-finite state.speed: first offending root field "speed" id ? non-finite state.speed (1 target(s), 1 probes, 232 ms)
+✖ strict invalid current snapshots never produce bytes to commit (517.615377ms)
+✖ core corruption is still rejected, not repaired (13368.093311ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 24828.163757
+
+✖ failing tests:
+
+test at scripts/autosave-worker-payload.test.mjs:8:1
+✖ strict invalid current snapshots never produce bytes to commit (517.615377ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+  'ready' !== 'invalid'
+
+      at TestContext.<anonymous> (file:///workspace/scratch/2c4b5a1ff1cb/traffic.538l5o/scripts/autosave-worker-payload.test.mjs:8:302)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.start (node:internal/test_runner/test:1292:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'ready',
+    expected: 'invalid',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at scripts/save3-repair.test.mjs:35:1
+✖ core corruption is still rejected, not repaired (13368.093311ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception.
+      at TestContext.<anonymous> (file:///workspace/scratch/2c4b5a1ff1cb/traffic.538l5o/scripts/save3-repair.test.mjs:41:49)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.start (node:internal/test_runner/test:1292:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: undefined,
+    operator: 'throws',
+    diff: 'simple'
+  }

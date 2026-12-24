@@ -1,0 +1,29 @@
+> typecheck
+> tsc --noEmit
+
+vite v8.2.2 building client environment for production...
+transforming...
+✓ 3028 modules transformed.
+rendering chunks...
+computing gzip size...
+.play/pace323/static/local-play.html                           1.55 kB │ gzip:     0.82 kB
+.play/pace323/static/assets/autosave.worker-CYAlYhea.js    3,555.75 kB
+.play/pace323/static/assets/simulation.worker-MCrnUMjA.js  3,901.38 kB
+.play/pace323/static/assets/local-play-CduYDZIk.css          272.56 kB │ gzip:    52.27 kB
+.play/pace323/static/assets/saveStore-ClB3m_dl.js             23.21 kB │ gzip:     8.95 kB
+.play/pace323/static/assets/engine-B0zwV_7a.js             1,060.54 kB │ gzip:   356.55 kB
+.play/pace323/static/assets/local-play-D7keUEp4.js         6,607.24 kB │ gzip: 2,106.85 kB
+
+✓ built in 10.08s
+[plugin builtin:vite-reporter]
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+bundle-smoke: <repo>/.play/pace323
+  entries: local-play-D7keUEp4.js
+  main realm: 3 chunk(s) evaluated, 0 failure(s)
+  worker simulation.worker-MCrnUMjA.js: ok
+  worker autosave.worker-CYAlYhea.js: ok
+bundle-smoke OK: 5 chunk(s) evaluated without a load-time exception.
+exit 0

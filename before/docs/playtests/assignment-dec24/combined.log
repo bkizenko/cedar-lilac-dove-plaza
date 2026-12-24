@@ -1,0 +1,23 @@
+{
+  round: 1,
+  people: 300,
+  reclaimed: 786,
+  outpost: 789,
+  aisled: 1,
+  wood: [ 75, 75 ],
+  drill: 6,
+  raid: 6
+}
+{
+  round: 2,
+  people: 300,
+  reclaimed: 786,
+  outpost: 789,
+  aisled: 1,
+  wood: [ 75, 75 ],
+  drill: 6,
+  raid: 6
+}
+(node:32567) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+exit 0

@@ -1,0 +1,42 @@
+NODE_OPTIONS=--experimental-strip-types node --experimental-strip-types --import ./scripts/game-loader.mjs --test --test-concurrency=1 scripts/engine-worker-lifecycle.test.mjs
+TAP version 13
+# (node:17320) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:17320) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:17320) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:17320) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:17320) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:17320) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:17320) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: real Worker lifecycle preserves original owner, paid Lab goods, metadata-safe import, rollback and final checkpoint
+not ok 1 - real Worker lifecycle preserves original owner, paid Lab goods, metadata-safe import, rollback and final checkpoint
+  ---
+  duration_ms: 31599.121292
+  type: 'test'
+  location: 'scripts/engine-worker-lifecycle.test.mjs:19:1'
+  failureType: 'testCodeFailure'
+  error: "Cannot read properties of undefined (reading 'active')"
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    Engine.dispose (file://src/game/engine.ts:2144:25)
+    TestContext.<anonymous> (file://scripts/engine-worker-lifecycle.test.mjs:39:11)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 33496.45925
+exit 1

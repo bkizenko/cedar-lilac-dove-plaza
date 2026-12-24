@@ -1,0 +1,7 @@
+import {registerHooks} from 'node:module';
+import {execFileSync} from 'node:child_process';
+const source=execFileSync('git',['show','005921e25:src/game/homesForAll.ts'],{encoding:'utf8'});
+registerHooks({load(url,context,next){
+ if(url.endsWith('/homesForAll.ts'))return {format:'module-typescript',shortCircuit:true,source};
+ return next(url,context);
+}});

@@ -1,0 +1,28 @@
+import {decodeGame,encodeGame,validateGameSnapshotForWrite} from '../../src/game/persistence.ts';
+import {readFileSync,writeFileSync} from 'node:fs';
+import {seededRandom} from '../../scripts/year100-witness.mjs';
+import {sharedRouteStats} from '../../src/game/navigation.ts';
+import {createHash} from 'node:crypto';
+import assert from 'node:assert/strict';
+const rng=seededRandom(1729);Math.random=rng.next;
+const g=decodeGame(JSON.parse(readFileSync('.play/steady24/early.json','utf8')));
+const count=g.popNow();assert.equal(count,1000);g.setAutoWork(true);g.state.paused=false;g.state.speed=16;
+console.log('requested',g.state.speed,'Auto',g.state.autoWorkEnabled,'population',count);
+let checks=0,trees=0,districts=0,ignored=0,total=0,calls=0;
+const treesSeen=new Set(),homeCount=new Map();
+globalThis.look=(home,halls,task)=>{
+ checks++;
+ if(task.kind==='wood'){
+  trees++;treesSeen.add(task.node);
+  homeCount.set(home.id,(homeCount.get(home.id)||0)+1);
+  const d=(home.x-task.node.x)**2+(home.z-task.node.z)**2;
+  if(halls.some(h=>{const other=(h.x-task.node.x)**2+(h.z-task.node.z)**2;return other<d||other===d&&h.id<home.id;}))ignored++;
+ }
+};
+globalThis.track=(home,urgent)=>{calls++;if(home&&!urgent)districts++;};
+globalThis.watch=()=>{total++;};
+const advance=n=>{for(let i=0;i<n;i++)g.step(1/30);};
+const start=performance.now();
+advance(60);
+console.log({checks,trees,ignored,distinct:treesSeen.size,homeCount,total,calls,districts});
+assert.deepEqual(g.simulationErrors,[]);

@@ -1,0 +1,34 @@
+{"arm":"base","seed":"1729","step":240,"time":61329.99999999988,"people":265,"rng":1194168244,"bytes":1528559,"equal":true}
+{"arm":"base","seed":"1729","step":440,"time":61436.66666666645,"people":265,"rng":3769277744,"bytes":1649738,"equal":true}
+{"arm":"base","seed":"1729","step":450,"time":61441.99999999978,"people":264,"rng":2478890653,"bytes":1655814,"equal":true}
+{"arm":"base","seed":"1729","step":460,"time":61447.33333333311,"people":264,"rng":2540674411,"bytes":1679089,"equal":true}
+{"arm":"base","seed":"1729","step":520,"time":61479.33333333308,"people":264,"rng":1477765597,"bytes":1687437,"equal":true}
+{"arm":"base","seed":"1729","events":[{"step":447,"at":61440.39999999978,"from":265,"to":264}]}
+(node:32047) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+{"arm":"changed","seed":"1729","step":240,"time":61329.99999999988,"people":265,"rng":1194168244,"bytes":1528559,"equal":true}
+{"arm":"changed","seed":"1729","step":440,"time":61436.66666666645,"people":265,"rng":3769277744,"bytes":1649738,"equal":true}
+{"arm":"changed","seed":"1729","step":450,"time":61441.99999999978,"people":264,"rng":2478890653,"bytes":1655814,"equal":true}
+{"arm":"changed","seed":"1729","step":460,"time":61447.33333333311,"people":264,"rng":2540674411,"bytes":1679089,"equal":true}
+{"arm":"changed","seed":"1729","step":520,"time":61479.33333333308,"people":264,"rng":1477765597,"bytes":1687437,"equal":true}
+{"arm":"changed","seed":"1729","events":[{"step":447,"at":61440.39999999978,"from":265,"to":264}]}
+(node:32110) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+{"arm":"base","seed":"314159","step":240,"time":61329.99999999988,"people":265,"rng":3216507443,"bytes":1531116,"equal":true}
+{"arm":"base","seed":"314159","step":440,"time":61436.66666666645,"people":265,"rng":3869703361,"bytes":1654218,"equal":true}
+{"arm":"base","seed":"314159","step":450,"time":61441.99999999978,"people":264,"rng":1015665075,"bytes":1661804,"equal":true}
+{"arm":"base","seed":"314159","step":460,"time":61447.33333333311,"people":264,"rng":3481999953,"bytes":1679695,"equal":true}
+{"arm":"base","seed":"314159","step":520,"time":61479.33333333308,"people":264,"rng":3564216422,"bytes":1701310,"equal":true}
+{"arm":"base","seed":"314159","events":[{"step":447,"at":61440.39999999978,"from":265,"to":264}]}
+(node:32222) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+{"arm":"changed","seed":"314159","step":240,"time":61329.99999999988,"people":265,"rng":3216507443,"bytes":1531116,"equal":true}
+{"arm":"changed","seed":"314159","step":440,"time":61436.66666666645,"people":265,"rng":3869703361,"bytes":1654218,"equal":true}
+{"arm":"changed","seed":"314159","step":450,"time":61441.99999999978,"people":264,"rng":1015665075,"bytes":1661804,"equal":true}
+{"arm":"changed","seed":"314159","step":460,"time":61447.33333333311,"people":264,"rng":3481999953,"bytes":1679695,"equal":true}
+{"arm":"changed","seed":"314159","step":520,"time":61479.33333333308,"people":264,"rng":3564216422,"bytes":1701310,"equal":true}
+{"arm":"changed","seed":"314159","events":[{"step":447,"at":61440.39999999978,"from":265,"to":264}]}
+(node:32277) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+original rejected payload unchanged
+exit 0

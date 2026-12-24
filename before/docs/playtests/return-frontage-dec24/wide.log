@@ -1,0 +1,82 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> test:one
+> node --import ./scripts/game-loader.mjs --test --test-concurrency=1 scripts/return-frontage.test.mjs scripts/river-return-recovery.test.mjs scripts/field-delivery.test.mjs scripts/post-defense-reload.test.mjs
+
+✔ partial sheaves travel once, persist in transit and clear only on real delivery (2897.739685ms)
+✔ last row and a blocked route retain sheaves, report a real remedy and recover (652.864184ms)
+✔ delivery distinguishes picked food from finished meals and does not send an empty worker (959.946017ms)
+✔ busy workers, neighbouring fields, other halls, guards and cargo stay protected (744.215836ms)
+✔ real Worker validates orders and saves a loading crew without granting stock (8121.639755ms)
+✖ on native terrain, an actual post-raid marcher keeps the civilian job and weapon custody across strict reload with Auto enabled (9719.559856ms)
+✔ manual stand-down does not strip a standing guard or an already trained early-age spear (2949.877907ms)
+✖ a new job selected during a return survives a strict save and reload without a second spear (9803.091279ms)
+✖ an unarmed hostile neighbour cannot pin a post-raid weapon return after reload (14530.663194ms)
+✔ a loaded carrier at its own dry narrow frontage delivers once for team 0 (3528.181164ms)
+✔ a loaded carrier at its own dry narrow frontage delivers once for team 1 (3671.286194ms)
+✔ the local frontage exception cannot cross a wall or use a foreign cache (2551.891568ms)
+✔ the reached frontage retains full-cache cargo and leaves explicit and emergency orders alone (1543.986903ms)
+✔ saved seed345 carriers take the real dry river detour and deposit their original logs (4619.843452ms)
+✔ navigation and physical steps agree on dry low ground without permitting wet foundations (1356.428091ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 12
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 89350.219548
+
+✖ failing tests:
+
+test at scripts/post-defense-reload.test.mjs:53:1
+✖ on native terrain, an actual post-raid marcher keeps the civilian job and weapon custody across strict reload with Auto enabled (9719.559856ms)
+  AssertionError [ERR_ASSERTION]: {"time":70.80000000000025,"type":"worker","militia":false,"job":"wood","lock":true,"order":"gather","reason":"Cutting up the fallen tree","x":-39.21315723956495,"z":234.11144768731643,"hp":41.16677002466851,"weapon":1}
+      at TestContext.<anonymous> (file://scripts/post-defense-reload.test.mjs:60:9)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.start (node:internal/test_runner/test:1292:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at scripts/post-defense-reload.test.mjs:76:1
+✖ a new job selected during a return survives a strict save and reload without a second spear (9803.091279ms)
+  AssertionError [ERR_ASSERTION]: {"time":70.80000000000025,"type":"worker","militia":false,"job":null,"lock":false,"order":"hold","reason":"Manual work — select this resident and give an order","x":-47.706861163132274,"z":217.8820045188256,"hp":41.16677002466851,"weapon":1}
+      at TestContext.<anonymous> (file://scripts/post-defense-reload.test.mjs:85:9)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at scripts/post-defense-reload.test.mjs:98:1
+✖ an unarmed hostile neighbour cannot pin a post-raid weapon return after reload (14530.663194ms)
+  AssertionError [ERR_ASSERTION]: {"time":70.80000000000025,"type":"worker","militia":false,"job":"wood","lock":true,"order":"gather","reason":"Cutting up the fallen tree","x":-39.21315723956495,"z":234.11144768731643,"hp":41.16677002466851,"weapon":1}
+      at TestContext.<anonymous> (file://scripts/post-defense-reload.test.mjs:110:9)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

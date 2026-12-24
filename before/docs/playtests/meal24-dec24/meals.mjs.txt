@@ -1,0 +1,52 @@
+import {sharedRouteStats} from '../../src/game/navigation.ts';
+import {flowFieldStats} from '../../src/game/flowFields.ts';
+import {createHash} from 'node:crypto';
+import {decodeGame,encodeGame,validateGameSnapshotForWrite} from '../../src/game/persistence.ts';
+import {readFileSync,writeFileSync} from 'node:fs';
+import {seededRandom} from '../../scripts/year100-witness.mjs';
+import assert from 'node:assert/strict';
+const rng=seededRandom(1729);Math.random=rng.next;
+const g=decodeGame(JSON.parse(readFileSync('.play/fish24/'+process.argv[3]+'.json','utf8')));
+console.log("seed",g.state.seed,"starting count",g.popNow());assert.equal(g.popNow(),1000);g.setAutoWork(true);g.state.paused=false;g.state.speed=16;
+const next=n=>{for(let i=0;i<n;i++)g.step(1/30);};
+const initial={...g.state.simulationEvents?.totals};
+const start=performance.now();
+function reportStocks(){
+ const t=g.state.simulationEvents?.totals??{};
+ const delta=k=>Math.round(((t[k]??0)-(initial[k]??0))*100)/100;
+ console.log('at',g.state.time,'wall ms',Math.round(performance.now()-start),JSON.stringify({pop:g.popNow(),food:g.tribe(0).food,wood:g.tribe(0).wood,deliveredWood:delta('cargo_delivered:0:wood'),deliveredFood:delta('cargo_delivered:0:food'),readyReceived:delta('ready_food_received:0:food'),produced:delta('ready_food_produced:0:food'),consumed:delta('food_consumed:0:food'),losses:g.state.villageLosses??[]}));
+}
+const totals={},reviews={events:0,ticks:0,fish4:0,fish24:0,fish4WithHearth:0,peak:0},meals={required:0,eaten:0,raw:0,risky:0},t=g.tribe(0);
+const round=x=>Math.round(x*100)/100;
+const fires=()=>g.state.buildings.filter(b=>b.type==='hearth'&&b.team===0&&b.hp>0);
+const snapshot=()=>({time:round(g.state.time),wood:round(t.wood),fish:round(t.foodLots?.fish||0),fires:fires().map(b=>[b.id,round(b.build),!!b.plannedCost]),projects:(g.state.production?.projects??[]).filter(p=>!p.team&&/fish|cook|dry|meat/i.test(p.recipe)).slice(-5).map(p=>[p.id,p.recipe,p.phase,p.actorId,round(p.progress)])});
+globalThis.receipt=(team,kind,n,source)=>{if(team===0){const k=source+'/'+kind;totals[k]=(totals[k]||0)+n;}};
+
+globalThis.meal=(team,need,eaten,raw,risky)=>{if(team===0){meals.required+=need;meals.eaten+=eaten;meals.raw+=raw;meals.risky+=risky;}};
+globalThis.review=(_,id)=>{
+ const f=t.foodLots?.fish||0;
+ if(id===undefined)reviews.ticks++;else reviews.events++;
+ reviews.peak=Math.max(reviews.peak,f);
+ if(f>=4){reviews.fish4++;if(fires().some(b=>g.finished(b)))reviews.fish4WithHearth++;}
+ if(f>=24)reviews.fish24++;
+};
+const pos=b=>[b.id,Math.round(b.x),Math.round(b.z)];
+const seen=new Set();
+for(let i=0;i<12;i++){next(15);
+ if(!i)console.log('sites',JSON.stringify(g.state.buildings.filter(b=>!b.team&&['townHall','hall','storehouse','hearth','camp'].includes(b.type)).map(b=>[b.type,...pos(b)])));
+ for(const p of g.state.production?.projects??[]){
+  if(p.team||seen.has(p.id)||!p.recipe.startsWith('cook'))continue;
+  const u=g.state.units.find(u=>u.id===p.actorId),b=fires().find(b=>b.id===p.workplace);
+  if(!u||!b)continue;
+  seen.add(p.id);
+  console.log('assigned',JSON.stringify({at:round(p.started),cook:pos(u),site:pos(b),meters:Math.round(Math.hypot(u.x-b.x,u.z-b.z)),closest:Math.round(Math.min(...fires().map(f=>Math.hypot(u.x-f.x,u.z-f.z)))),waypoints:u.path?.length}));
+ }
+}
+console.log('end',JSON.stringify(snapshot()));
+console.log('received',JSON.stringify(totals),'reviews',JSON.stringify(reviews),'meals',JSON.stringify(meals));
+reportStocks();
+assert.deepEqual(g.simulationErrors,[]);
+const raw=JSON.stringify(encodeGame(g));validateGameSnapshotForWrite(JSON.parse(raw));
+const loaded=decodeGame(JSON.parse(raw));assert.equal(loaded.popNow(),g.popNow());
+console.log('reload',loaded.popNow(),loaded.state.time,rng.state);
+console.log('losses',JSON.stringify(g.state.villageLosses??[]));

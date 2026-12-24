@@ -1,0 +1,28 @@
+import {decodeGame,encodeGame,validateGameSnapshotForWrite} from '../../src/game/persistence.ts';
+import {readFileSync,writeFileSync} from 'node:fs';
+import {seededRandom} from '../../scripts/year100-witness.mjs';
+import {createHash} from 'node:crypto';
+import assert from 'node:assert/strict';
+const rng=seededRandom(1729);Math.random=rng.next;
+const g=decodeGame(JSON.parse(readFileSync('.play/trade-dec24/late52.json','utf8')));
+const count=g.popNow();assert.equal(count,323);g.setAutoWork(true);g.state.paused=false;g.state.speed=16;
+console.log('requested',g.state.speed,'Auto',g.state.autoWorkEnabled,'population',count);
+const trace=createHash('sha256');
+const advance=n=>{for(let i=0;i<n;i++){
+ g.step(1/30);
+ trace.update(JSON.stringify([g.navBudget,g.directBudget,g.navHeld,[...g.navWaiting],g.state.units.map(u=>{
+   const r=g.paths.get(u.id);
+   return [u.id,u.order,u.job,u.node?.id,u.tx,u.tz,u.x,u.y,u.z,u.carry,u.workCheckAt,r?.points.length,r?.points[0],r?.failed,r?.stalled,r?.retry];
+ })]));
+}};
+advance(35);
+const start=performance.now();
+advance(205);
+console.log(process.argv[2],performance.now()-start,'ms',rng.state);
+assert.deepEqual(g.simulationErrors,[]);
+writeFileSync('.play/water323/'+process.argv[2]+'.trace',trace.digest('hex'));
+const raw=JSON.stringify(encodeGame(g));writeFileSync('.play/water323/'+process.argv[2]+'.json',raw);
+validateGameSnapshotForWrite(JSON.parse(raw));const restored=decodeGame(JSON.parse(raw));
+assert.equal(restored.state.time,g.state.time);assert.equal(restored.popNow(),g.popNow());
+
+console.log('strict write and reload',restored.popNow(),restored.state.time);

@@ -1,0 +1,109 @@
+TAP version 13
+# (node:22225) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: season repaint matches terrain triangle colors at both edges and diagonals, rgb
+ok 1 - season repaint matches terrain triangle colors at both edges and diagonals, rgb
+  ---
+  duration_ms: 31.557375
+  type: 'test'
+  ...
+# Subtest: season repaint matches terrain triangle colors at both edges and diagonals, interleaved
+ok 2 - season repaint matches terrain triangle colors at both edges and diagonals, interleaved
+  ---
+  duration_ms: 16.367417
+  type: 'test'
+  ...
+# Subtest: season repaint matches terrain triangle colors at both edges and diagonals, normalized
+ok 3 - season repaint matches terrain triangle colors at both edges and diagonals, normalized
+  ---
+  duration_ms: 16.371125
+  type: 'test'
+  ...
+# (node:22226) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: actual merged fine triangle positions and CPU barycentrics agree; coarse triangles removed only under sparse tiles
+ok 4 - actual merged fine triangle positions and CPU barycentrics agree; coarse triangles removed only under sparse tiles
+  ---
+  duration_ms: 43.220875
+  type: 'test'
+  ...
+# Subtest: shared tile edges are identical and outer union boundary meets original coarse ground; plain clone stays usable
+ok 5 - shared tile edges are identical and outer union boundary meets original coarse ground; plain clone stays usable
+  ---
+  duration_ms: 4.591583
+  type: 'test'
+  ...
+# Subtest: field, depth shadow and water shaders share bank atlas, then completed-cut priority; old world shaders stay legacy
+ok 6 - field, depth shadow and water shaders share bank atlas, then completed-cut priority; old world shaders stay legacy
+  ---
+  duration_ms: 31.565917
+  type: 'test'
+  ...
+# Subtest: completed cuts physically lower refined banks and remove underlying fine triangles with no doubled ground
+ok 7 - completed cuts physically lower refined banks and remove underlying fine triangles with no doubled ground
+  ---
+  duration_ms: 52.237375
+  type: 'test'
+  ...
+# Subtest: actual sparse mesh raycast hits the shared physical triangle and ignores completed-cut holes
+ok 8 - actual sparse mesh raycast hits the shared physical triangle and ignores completed-cut holes
+  ---
+  duration_ms: 30.312167
+  type: 'test'
+  ...
+# Subtest: reused ground material rebinds bank uniforms on new world and clears its bank shader on legacy restore
+ok 9 - reused ground material rebinds bank uniforms on new world and clears its bank shader on legacy restore
+  ---
+  duration_ms: 26.726958
+  type: 'test'
+  ...
+# (node:22227) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: hot rebuild after LRU eviction reuses a pure distance array and the exact path
+ok 10 - hot rebuild after LRU eviction reuses a pure distance array and the exact path
+  ---
+  duration_ms: 34.401458
+  type: 'test'
+  ...
+# Subtest: evicted memo refuses even in-place walk or slope byte changes
+ok 11 - evicted memo refuses even in-place walk or slope byte changes
+  ---
+  duration_ms: 18.957209
+  type: 'test'
+  ...
+# Subtest: memo retains only bounded recent entries, not every evicted field
+ok 12 - memo retains only bounded recent entries, not every evicted field
+  ---
+  duration_ms: 6.522792
+  type: 'test'
+  ...
+# (node:22228) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: short searches resume across owners, ties, slope costs and previously blocked origins
+ok 13 - short searches resume across owners, ties, slope costs and previously blocked origins
+  ---
+  duration_ms: 57.403042
+  type: 'test'
+  ...
+# Subtest: the expansion limit spans all requests and a capped field still serves the explored area
+ok 14 - the expansion limit spans all requests and a capped field still serves the explored area
+  ---
+  duration_ms: 54.0355
+  type: 'test'
+  ...
+# Subtest: a partially explored field survives eviction and drops its frontier on navigation changes
+ok 15 - a partially explored field survives eviction and drops its frontier on navigation changes
+  ---
+  duration_ms: 2.405042
+  type: 'test'
+  ...
+1..15
+# tests 15
+# suites 0
+# pass 15
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1953.19675
+exit 0

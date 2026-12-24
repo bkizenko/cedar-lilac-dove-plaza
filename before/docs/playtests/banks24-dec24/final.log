@@ -1,0 +1,25 @@
+at 32.533333333333374 wall ms 7049 {"pop":1000,"food":0,"wood":35,"deliveredWood":61,"deliveredFood":279.41,"consumed":280.39,"losses":[]}
+time 32.533333333333374 searches 690 jobs 199
+tree {"jobs":147,"sites":104,"served":64,"exit":0,"calls":398,"fail":119,"ms":474,"long":52}
+fish {"jobs":30,"sites":27,"served":6,"exit":0,"calls":88,"fail":23,"ms":117,"long":10}
+forage {"jobs":10,"sites":6,"served":1,"exit":2,"calls":15,"fail":0,"ms":4,"long":0}
+goat {"jobs":4,"sites":2,"served":1,"exit":0,"calls":6,"fail":0,"ms":0,"long":0}
+deer {"jobs":4,"sites":3,"served":2,"exit":0,"calls":5,"fail":0,"ms":0,"long":0}
+horse {"jobs":1,"sites":1,"served":0,"exit":0,"calls":2,"fail":0,"ms":0,"long":0}
+ox {"jobs":3,"sites":3,"served":0,"exit":0,"calls":4,"fail":0,"ms":0,"long":0}
+at 96.53333333333315 wall ms 22041 {"pop":999,"food":0,"wood":6787,"deliveredWood":8181,"deliveredFood":897.81,"consumed":1201.76,"losses":[{"cause":"wildlife","count":1,"at":77.33333333333321}]}
+time 96.53333333333315 searches 3682 jobs 642
+fish {"jobs":307,"sites":148,"served":63,"exit":2,"calls":1136,"fail":129,"ms":887,"long":55}
+tree {"jobs":196,"sites":135,"served":104,"exit":7,"calls":617,"fail":167,"ms":719,"long":67}
+forage {"jobs":53,"sites":18,"served":15,"exit":8,"calls":199,"fail":0,"ms":68,"long":0}
+ox {"jobs":16,"sites":3,"served":4,"exit":0,"calls":61,"fail":0,"ms":10,"long":0}
+goat {"jobs":14,"sites":5,"served":5,"exit":3,"calls":33,"fail":0,"ms":10,"long":0}
+cattle {"jobs":22,"sites":4,"served":4,"exit":0,"calls":72,"fail":0,"ms":10,"long":0}
+horse {"jobs":20,"sites":6,"served":8,"exit":1,"calls":48,"fail":0,"ms":2,"long":0}
+deer {"jobs":14,"sites":4,"served":8,"exit":2,"calls":38,"fail":0,"ms":2,"long":0}
+reload 999 96.53333333333315 784093610
+losses [{"cause":"wildlife","count":1,"at":77.33333333333321}]
+changed goals 0 long paths 24 served 0 ms 702
+(node:51850) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+exit 0

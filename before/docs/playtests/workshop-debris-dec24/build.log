@@ -1,0 +1,106 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> typecheck
+> tsc --noEmit
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> build:dev
+> node scripts/with-app-env.mjs vite build --mode development && node scripts/complete-static-styles.mjs
+
+[nitro:vercel] ℹ Using nodejs24.x runtime.
+[nitro:vercel] ℹ Using web entry format.
+vite v8.2.2 building client environment for development...
+transforming...
+✓ 3235 modules transformed.
+rendering chunks...
+computing gzip size...
+.vercel/output/static/assets/autosave.worker-BBNuKy5H.js    3,555.82 kB
+.vercel/output/static/assets/simulation.worker-Cf47wXvO.js  3,901.58 kB
+.vercel/output/static/assets/styles-Da2XMire.css               75.28 kB │ gzip:    14.25 kB
+.vercel/output/static/assets/routes-6j0q1kLn.css              197.28 kB │ gzip:    38.81 kB
+.vercel/output/static/assets/saveStore-CchI4Cwv.js             23.04 kB │ gzip:     8.85 kB
+.vercel/output/static/assets/index-B4BHapmh.js                401.81 kB │ gzip:   125.60 kB
+.vercel/output/static/assets/engine-5cUgi8U4.js             1,060.60 kB │ gzip:   356.62 kB
+.vercel/output/static/assets/routes-DxfrZk1L.js             6,413.82 kB │ gzip: 2,043.95 kB
+
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 11.16s
+[33m[PLUGIN_TIMINGS] [0mYour build spent 74% of 11.1s inside plugin hooks (8.3s).
+Measured inside the callback, so queue time is excluded and time the callback itself awaited is not:
+  - @tailwindcss/vite:generate:build transform (34%, 3.8s, 40 calls)
+Those rows are 34% of the build; the rest of the 74% is below.
+Not measurable — 2 hooks whose calls overlap, so elapsed time covers work other calls were doing. Profile with `node --cpu-prof`:
+  - tanstack-start-core:import-protection resolveId (12781 calls)
+  - vite:worker-import-meta-url transform (2 calls)
+See https://rolldown.rs/reference/InputOptions.checks#plugintimings for more details.
+
+vite v8.2.2 building ssr environment for development...
+transforming...
+✓ 1448 modules transformed.
+rendering chunks...
+computing gzip size...
+node_modules/.nitro/vite/services/ssr/assets/autosave.worker-BBNuKy5H.js             3,555.82 kB
+node_modules/.nitro/vite/services/ssr/assets/simulation.worker-Cf47wXvO.js           3,901.58 kB
+node_modules/.nitro/vite/services/ssr/assets/styles-Da2XMire.css                        75.28 kB │ gzip:    14.25 kB
+node_modules/.nitro/vite/services/ssr/assets/routes-6j0q1kLn.css                       197.28 kB │ gzip:    38.81 kB
+node_modules/.nitro/vite/services/ssr/assets/start-RQJ2w3Im.js                           0.16 kB │ gzip:     0.14 kB
+node_modules/.nitro/vite/services/ssr/assets/empty-plugin-adapters-CcScRVpf.js           0.24 kB │ gzip:     0.17 kB
+node_modules/.nitro/vite/services/ssr/assets/_tanstack-start-manifest_v-BH1LNGzc.js      0.62 kB │ gzip:     0.35 kB
+node_modules/.nitro/vite/services/ssr/assets/router-B5SezEH7.js                         13.07 kB │ gzip:     4.53 kB
+node_modules/.nitro/vite/services/ssr/assets/saveStore-D85iYS63.js                      34.11 kB │ gzip:    11.16 kB
+node_modules/.nitro/vite/services/ssr/index.js                                          63.02 kB │ gzip:    15.93 kB
+node_modules/.nitro/vite/services/ssr/assets/engine-BFkKivDZ.js                      1,759.54 kB │ gzip:   509.00 kB
+node_modules/.nitro/vite/services/ssr/assets/routes-DNCov1UN.js                      9,735.09 kB │ gzip: 2,715.37 kB
+
+✓ built in 5.24s
+
+[nitro] ◐ Building [Nitro] (preset: vercel, compatibility: 2026-12-19)
+[nitro] ✔ Generated public .vercel/output/static
+vite v8.2.2 building nitro environment for development...
+transforming...
+✓ 2050 modules transformed.
+rendering chunks...
+computing gzip size...
+.vercel/output/functions/__server.func/_libs/_.mjs                                  0.10 kB │ gzip:     0.10 kB
+.vercel/output/functions/__server.func/_ssr/start-RQJ2w3Im.mjs                      0.16 kB │ gzip:     0.14 kB
+.vercel/output/functions/__server.func/_ssr/empty-plugin-adapters-CcScRVpf.mjs      0.25 kB │ gzip:     0.18 kB
+.vercel/output/functions/__server.func/_tanstack-start-manifest_v-BH1LNGzc.mjs      0.70 kB │ gzip:     0.40 kB
+.vercel/output/functions/__server.func/_chunks/ssr-renderer.mjs                     1.00 kB │ gzip:     0.50 kB
+.vercel/output/functions/__server.func/_runtime.mjs                                 1.58 kB │ gzip:     0.74 kB
+.vercel/output/functions/__server.func/_libs/h3-v2+rou3.mjs                         9.87 kB │ gzip:     3.07 kB
+.vercel/output/functions/__server.func/_libs/tanstack__history.mjs                 12.07 kB │ gzip:     3.48 kB
+.vercel/output/functions/__server.func/_ssr/router-B5SezEH7.mjs                    13.47 kB │ gzip:     4.65 kB
+.vercel/output/functions/__server.func/_libs/noble__hashes.mjs                     17.82 kB │ gzip:     6.52 kB
+.vercel/output/functions/__server.func/_libs/h3+rou3+srvx.mjs                      22.66 kB │ gzip:     6.14 kB
+.vercel/output/functions/__server.func/index.mjs                                   33.19 kB │ gzip:    10.29 kB
+.vercel/output/functions/__server.func/_ssr/ssr.mjs                                60.85 kB │ gzip:    15.85 kB
+.vercel/output/functions/__server.func/_libs/lucide-react.mjs                      76.83 kB │ gzip:    15.28 kB
+.vercel/output/functions/__server.func/_libs/@tanstack/router-core+[...].mjs      123.18 kB │ gzip:    25.92 kB
+.vercel/output/functions/__server.func/_libs/zod.mjs                              159.98 kB │ gzip:    34.93 kB
+.vercel/output/functions/__server.func/_libs/@tanstack/react-router+[...].mjs     677.63 kB │ gzip:   142.28 kB
+.vercel/output/functions/__server.func/_libs/three.mjs                          1,463.90 kB │ gzip:   295.21 kB
+.vercel/output/functions/__server.func/_ssr/engine-BFkKivDZ.mjs                 1,742.14 kB │ gzip:   507.05 kB
+.vercel/output/functions/__server.func/_ssr/routes-DNCov1UN.mjs                 9,897.24 kB │ gzip: 2,721.95 kB
+
+✓ built in 5.23s
+ℹ Generated .vercel/output/nitro.json
+
+[nitro] ✔ You can preview this build using npx vite preview
+[nitro] ✔ You can deploy this build using npx nitro deploy --prebuilt
+Stylesheets verified: 2; restored exact emitted assets: 0
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> check:bundle
+> node scripts/bundle-smoke.mjs
+
+bundle-smoke: /workspace/scratch/06911139ff0a/hearthwild-clear/.vercel/output
+  entries: index-B4BHapmh.js, routes-DxfrZk1L.js, saveStore-CchI4Cwv.js
+  main realm: 4 chunk(s) evaluated, 0 failure(s)
+  worker simulation.worker-Cf47wXvO.js: ok
+  worker autosave.worker-BBNuKy5H.js: ok
+bundle-smoke OK: 6 chunk(s) evaluated without a load-time exception.

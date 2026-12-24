@@ -1,0 +1,39 @@
+> typecheck
+> tsc --noEmit
+
+vite v8.2.2 building client environment for production...
+transforming...
+✓ 3025 modules transformed.
+rendering chunks...
+computing gzip size...
+.play/lab265/static/local-play.html                           1.55 kB │ gzip:     0.82 kB
+.play/lab265/static/assets/autosave.worker-BWpsZZJe.js    3,541.17 kB
+.play/lab265/static/assets/simulation.worker-Cz-OpMuR.js  3,886.81 kB
+.play/lab265/static/assets/local-play-Bt4YRXl6.css          272.43 kB │ gzip:    52.25 kB
+.play/lab265/static/assets/saveStore-ClB3m_dl.js             23.21 kB │ gzip:     8.95 kB
+.play/lab265/static/assets/engine-CR45qtig.js             1,060.44 kB │ gzip:   356.51 kB
+.play/lab265/static/assets/local-play-DWQhiZA9.js         6,590.80 kB │ gzip: 2,101.16 kB
+
+✓ built in 5.88s
+[plugin builtin:vite-reporter]
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+[PLUGIN_TIMINGS] Your build spent 75% of 5.9s inside plugin hooks (4.4s).
+Measured inside the callback, so queue time is excluded and time the callback itself awaited is not:
+  - @tailwindcss/vite:generate:build transform (29%, 1.7s, 41 calls)
+Those rows are 29% of the build; the rest of the 75% is below.
+Not measurable — 3 hooks whose calls overlap, so elapsed time covers work other calls were doing. Profile with `node --cpu-prof`:
+  - vite:css transform (41 calls)
+  - vite:css-post renderChunk (3 calls)
+  - vite:worker-import-meta-url transform (2 calls)
+See https://rolldown.rs/reference/InputOptions.checks#plugintimings for more details.
+
+bundle-smoke: <repo>/.play/lab265
+  entries: local-play-DWQhiZA9.js
+  main realm: 3 chunk(s) evaluated, 0 failure(s)
+  worker simulation.worker-Cz-OpMuR.js: ok
+  worker autosave.worker-BWpsZZJe.js: ok
+bundle-smoke OK: 5 chunk(s) evaluated without a load-time exception.
+exit 0

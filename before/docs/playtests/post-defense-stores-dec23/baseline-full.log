@@ -1,0 +1,63 @@
+node --import ./scripts/game-loader.mjs --test --test-concurrency=1 scripts/demobilization-full-cache.test.mjs scripts/militia-camp-live.test.mjs
+✖ a reached safe cache returns the same weapon once even when manufactured cargo has no storage room (1185.936833ms)
+✔ the former20metre neighborhood cannot remotely return a weapon; the same body must reach cache frontage (1173.10475ms)
+✔ nearby active danger and prisoner-escort duty keep weapons and finite cargo with the actual militia (1158.394917ms)
+✔ manual militia return cancels a stale raid, physically reaches an unbuilt camp, delivers cargo and returns its finite weapon once (874.37625ms)
+✔ automatic local defense stands down at an unbuilt camp after the actual wounded attacker is defeated (834.881708ms)
+✔ sea attack completion preserves a newer commanded camp station; explicit standdown and guard duties remain (710.975667ms)
+✔ Hunt with weapons cancels a raid and completes real hunting, butchery and finite meat delivery to the camp (782.71125ms)
+✔ music waits for actual weapon contact, distinguishes defense at home, and ends after a completed return (626.888916ms)
+✔ explicit armed hunting keeps a previously borrowed caravan weapon instead of being recalled every frame (650.774ms)
+✔ militia physically stand down when a living raider withdraws nearby (601.654708ms)
+✖ a full manufactured cache retains cargo without preventing physical weapon return, then delivery resumes once space opens (621.188625ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 9
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10947.531167
+
+✖ failing tests:
+
+test at scripts/demobilization-full-cache.test.mjs:3:1
+✖ a reached safe cache returns the same weapon once even when manufactured cargo has no storage room (1185.936833ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+  true !== false
+
+      at TestContext.<anonymous> (scripts/demobilization-full-cache.test.mjs:3:214)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.start (node:internal/test_runner/test:1292:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at scripts/militia-camp-live.test.mjs:54:1
+✖ a full manufactured cache retains cargo without preventing physical weapon return, then delivery resumes once space opens (621.188625ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /Material cache full/. Input:
+
+  'Manual work — select this resident and give an order'
+
+      at TestContext.<anonymous> (scripts/militia-camp-live.test.mjs:62:9)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'Manual work — select this resident and give an order',
+    expected: /Material cache full/,
+    operator: 'match',
+    diff: 'simple'
+  }
+exit 1

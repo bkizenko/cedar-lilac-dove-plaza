@@ -1,0 +1,5 @@
+node scripts/defense-browser.mjs --stage
+.play/defense/0-1798074150130
+{"wave":1,"start":0,"finished":3.0000000000000013,"returned":12.99999999999997,"delivery":{"sequence":243,"timeSeconds":78.99999999999979,"kind":"cargo_delivered","team":0,"resource":"food","amount":40,"actorId":2792},"armed":6,"spears":6,"targets":12,"rally":12,"horns":1,"foodWorkers":12}
+{"wave":2,"start":78.99999999999979,"finished":82.2999999999996,"returned":92.39999999999903,"delivery":{"sequence":594,"timeSeconds":175.7999999999943,"kind":"cargo_delivered","team":0,"resource":"food","amount":40,"actorId":2796},"armed":3,"spears":6,"targets":12,"rally":0,"horns":2,"foodWorkers":12}
+exit 0

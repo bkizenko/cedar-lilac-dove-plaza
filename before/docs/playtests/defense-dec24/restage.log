@@ -1,0 +1,5 @@
+node_modules/.bin/eslint scripts/defense-browser.mjs && node scripts/defense-browser.mjs
+.play/defense/stage-1798074647253
+{"wave":1,"start":0,"finished":3.0000000000000013,"returned":12.99999999999997,"delivery":{"sequence":252,"timeSeconds":81.29999999999966,"kind":"cargo_delivered","team":0,"resource":"food","amount":40,"actorId":2796},"armed":6,"spears":6,"targets":12,"rally":12,"horns":1,"foodWorkers":12}
+{"wave":2,"start":81.29999999999966,"finished":85.39999999999942,"returned":95.49999999999885,"delivery":{"sequence":541,"timeSeconds":157.39999999999534,"kind":"cargo_delivered","team":0,"resource":"food","amount":40,"actorId":2796},"armed":1,"spears":6,"targets":12,"rally":0,"horns":2,"foodWorkers":12}
+exit 0

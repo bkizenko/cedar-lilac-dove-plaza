@@ -1,0 +1,15 @@
+import {registerHooks} from 'node:module';
+import {readFileSync} from 'node:fs';
+registerHooks({load(url,context,next){
+ const name=url.split('/').pop();
+ if(name!=='cerealProcessing.ts'&&name!=='production.ts')return next(url,context);
+ const path=process.argv[2]==='base'?'.play/review24/'+name:new URL(url);
+ const source=readFileSync(path,'utf8')
+ .replace(' const payable=recipes.filter(canPay);','globalThis.review?.(eventActorId);const payable=recipes.filter(canPay);')
+ .replace('  const ordered=workers.slice().sort((a,b)=>rank(a)-rank(b));','  globalThis.sorting?.(workers.length);const ordered=workers.slice().sort((a,b)=>rank(a)-rank(b));')
+ .replace('if (!productionIssue(g, recipe, site.id, worker.id))','const start=performance.now(),issue=productionIssue(g, recipe, site.id, worker.id);globalThis.checked?.(recipe,site.id,issue,performance.now()-start);if (!issue)')
+ .replace('if(ok&&!worker.profession)worker.profession=', 'if(ok)globalThis.started?.(worker,site,recipe);if(ok&&!worker.profession)worker.profession=')
+ .replace('const pool=recipe&&unitId===undefined?', 'globalThis.actorCheck?.();const pool=recipe&&unitId===undefined?')
+ .replace('const r=PRODUCTION_RECIPES[recipe];if(!Object.hasOwn(PRODUCTION_RECIPES,recipe))', 'globalThis.allIssues?.();const r=PRODUCTION_RECIPES[recipe];if(!Object.hasOwn(PRODUCTION_RECIPES,recipe))');
+ return {format:'module-typescript',shortCircuit:true,source};
+}});

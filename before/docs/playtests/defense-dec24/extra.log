@@ -1,0 +1,118 @@
+DEFENSE_PRIVATE_SAVE=.play/defense-dec24/fresh.json node --experimental-strip-types --import ./scripts/game-loader.mjs --test --test-concurrency=1 scripts/defense-neighbors.test.mjs scripts/defense-orders-live.test.mjs
+TAP version 13
+# (node:15046) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: spatial candidates retain every exact neighbor in original order over signed cell boundaries
+ok 1 - spatial candidates retain every exact neighbor in original order over signed cell boundaries
+  ---
+  duration_ms: 14.938333
+  type: 'test'
+  ...
+# Subtest: processed actors cross multiple cells and immediately enter/leave later actors current neighborhoods
+ok 2 - processed actors cross multiple cells and immediately enter/leave later actors current neighborhoods
+  ---
+  duration_ms: 0.308042
+  type: 'test'
+  ...
+# Subtest: bucket swap removals preserve original ordinal tie order
+ok 3 - bucket swap removals preserve original ordinal tie order
+  ---
+  duration_ms: 0.157125
+  type: 'test'
+  ...
+# Subtest: direct calls outside active loop and post-loop cross-actor relocation use original live full scan
+ok 4 - direct calls outside active loop and post-loop cross-actor relocation use original live full scan
+  ---
+  duration_ms: 0.201583
+  type: 'test'
+  ...
+# Subtest: uncertain insertion/removal, array/state/time replacement and invalid coordinates fall back immediately
+ok 5 - uncertain insertion/removal, array/state/time replacement and invalid coordinates fall back immediately
+  ---
+  duration_ms: 0.551708
+  type: 'test'
+  ...
+# Subtest: current live death/shelter/team values are retained, not snapshotted into geometry buckets
+ok 6 - current live death/shelter/team values are retained, not snapshotted into geometry buckets
+  ---
+  duration_ms: 0.138959
+  type: 'test'
+  ...
+# Subtest: sparse settlement layout bounds candidate visits and small camps keep cheap original scan
+ok 7 - sparse settlement layout bounds candidate visits and small camps keep cheap original scan
+  ---
+  duration_ms: 0.233084
+  type: 'test'
+  ...
+# Subtest: dense same-team population is omitted before sorting while foreign ordinal order is exact
+ok 8 - dense same-team population is omitted before sorting while foreign ordinal order is exact
+  ---
+  duration_ms: 0.15725
+  type: 'test'
+  ...
+# Subtest: optional team exclusion reads live conversions and preserves foreign death/shelter data
+ok 9 - optional team exclusion reads live conversions and preserves foreign death/shelter data
+  ---
+  duration_ms: 0.3935
+  type: 'test'
+  ...
+# Subtest: optional pruning retains original full-array fallback identity for every uncertain scope
+ok 10 - optional pruning retains original full-array fallback identity for every uncertain scope
+  ---
+  duration_ms: 0.724625
+  type: 'test'
+  ...
+# Subtest: cross-cell movement and swap removals preserve exact foreign tie sequence
+ok 11 - cross-cell movement and swap removals preserve exact foreign tie sequence
+  ---
+  duration_ms: 0.213917
+  type: 'test'
+  ...
+# Subtest: actual emergency response retains a horn-assigned foreign target outside the spatial radius
+ok 12 - actual emergency response retains a horn-assigned foreign target outside the spatial radius
+  ---
+  duration_ms: 1224.956083
+  type: 'test'
+  ...
+# Subtest: a distant horn target cannot pull a defender across disconnected land or past the village alarm
+ok 13 - a distant horn target cannot pull a defender across disconnected land or past the village alarm
+  ---
+  duration_ms: 0.505208
+  type: 'test'
+  ...
+# (node:15057) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: horn mobilized distant armed residents advance toward the actual village intruder and attack
+ok 14 - horn mobilized distant armed residents advance toward the actual village intruder and attack
+  ---
+  duration_ms: 1889.614333
+  type: 'test'
+  ...
+# Subtest: new explicit armed Move and Attack orders survive periodic automatic alarms
+ok 15 - new explicit armed Move and Attack orders survive periodic automatic alarms
+  ---
+  duration_ms: 1927.605167
+  type: 'test'
+  ...
+# Subtest: natural saved village uses only owned weapons and real residents, then follows a new move after horn
+ok 16 - natural saved village uses only owned weapons and real residents, then follows a new move after horn
+  ---
+  duration_ms: 3854.671417
+  type: 'test'
+  ...
+# Subtest: home defense cannot acquire an unseen intruder or overwrite a healthy armed direct destination
+ok 17 - home defense cannot acquire an unseen intruder or overwrite a healthy armed direct destination
+  ---
+  duration_ms: 1872.548125
+  type: 'test'
+  ...
+1..17
+# tests 17
+# suites 0
+# pass 17
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 12253.978792
+exit 0

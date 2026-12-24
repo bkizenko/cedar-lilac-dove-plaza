@@ -1,0 +1,331 @@
+TAP version 13
+# (node:26912) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: decision: restore only when present, clean, small and loadable; every other case lands on a fresh start
+ok 1 - decision: restore only when present, clean, small and loadable; every other case lands on a fresh start
+  ---
+  duration_ms: 1.75225
+  type: 'test'
+  ...
+# Subtest: boot marker: a start that never cleared it is reported once, then a clean start is clean
+ok 2 - boot marker: a start that never cleared it is reported once, then a clean start is clean
+  ---
+  duration_ms: 0.190958
+  type: 'test'
+  ...
+# Subtest: quarantine copies, verifies, then clears; never deletes; repeats add nothing; Try again puts the newest back
+ok 3 - quarantine copies, verifies, then clears; never deletes; repeats add nothing; Try again puts the newest back
+  ---
+  duration_ms: 0.52575
+  type: 'test'
+  ...
+# Subtest: quarantine never clears a slot whose copy cannot be verified
+ok 4 - quarantine never clears a slot whose copy cannot be verified
+  ---
+  duration_ms: 0.42725
+  type: 'test'
+  ...
+# Subtest: a completed boot clears its own marker on immediate navigation or timeout, never a newer one
+ok 5 - a completed boot clears its own marker on immediate navigation or timeout, never a newer one
+  ---
+  duration_ms: 0.36325
+  type: 'test'
+  ...
+# (node:26913) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: no dock rectangles overlap at 1280x720, 1440x900 and 1920x1080, map open and closed, tutorial chip shown, with every other dock state
+ok 6 - no dock rectangles overlap at 1280x720, 1440x900 and 1920x1080, map open and closed, tutorial chip shown, with every other dock state
+  ---
+  duration_ms: 6.331166
+  type: 'test'
+  ...
+# Subtest: the named cases: minimap open and closed, tutorial chip shown
+ok 7 - the named cases: minimap open and closed, tutorial chip shown
+  ---
+  duration_ms: 0.6665
+  type: 'test'
+  ...
+# Subtest: the model is not vacuous: a dock pushed onto another is reported
+ok 8 - the model is not vacuous: a dock pushed onto another is reported
+  ---
+  duration_ms: 0.149209
+  type: 'test'
+  ...
+# Subtest: Alerts and News stop above the tallest map dock
+ok 9 - Alerts and News stop above the tallest map dock
+  ---
+  duration_ms: 0.185875
+  type: 'test'
+  ...
+# Subtest: docks.css uses the model numbers
+ok 10 - docks.css uses the model numbers
+  ---
+  duration_ms: 0.469333
+  type: 'test'
+  ...
+# Subtest: one control language: two heights, one icon size, one radius, the same hover, pressed and focus states
+ok 11 - one control language: two heights, one icon size, one radius, the same hover, pressed and focus states
+  ---
+  duration_ms: 2.139833
+  type: 'test'
+  ...
+# Subtest: rule 13: every top-level HUD control has a dock; nothing floats
+ok 12 - rule 13: every top-level HUD control has a dock; nothing floats
+  ---
+  duration_ms: 1.068125
+  type: 'test'
+  ...
+# Subtest: the eight panel handles live in the grouped Realm menu, each in exactly one group
+ok 13 - the eight panel handles live in the grouped Realm menu, each in exactly one group
+  ---
+  duration_ms: 5.40525
+  type: 'test'
+  ...
+# (node:26914) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: oversize slots keep the village open at update
+ok 14 - oversize slots keep the village open at update
+  ---
+  duration_ms: 0.869583
+  type: 'test'
+  ...
+# Subtest: structural bands stay earth toned across cultures
+ok 15 - structural bands stay earth toned across cultures
+  ---
+  duration_ms: 104.911791
+  type: 'test'
+  ...
+# (node:26916) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: slot info reads header facts and tolerates junk
+ok 16 - slot info reads header facts and tolerates junk
+  ---
+  duration_ms: 3.314542
+  type: 'test'
+  ...
+# Subtest: age text is plain language
+ok 17 - age text is plain language
+  ---
+  duration_ms: 0.173292
+  type: 'test'
+  ...
+# Subtest: autosave line: fallback is a slower save, a failed commit is bad, test lab is explained
+ok 18 - autosave line: fallback is a slower save, a failed commit is bad, test lab is explained
+  ---
+  duration_ms: 0.356208
+  type: 'test'
+  ...
+# Subtest: menu view renders slots, health line and the terrain promise
+ok 19 - menu view renders slots, health line and the terrain promise
+  ---
+  duration_ms: 2748.94875
+  type: 'test'
+  ...
+# Subtest: save slots show the in-game year and living home residents read from the stored copy
+ok 20 - save slots show the in-game year and living home residents read from the stored copy
+  ---
+  duration_ms: 0.984167
+  type: 'test'
+  ...
+# 128x requested, 48.3 simulated seconds per wall second, headless
+# 256x requested, 64.5 simulated seconds per wall second, headless
+# 512x requested, 72.6 simulated seconds per wall second, headless
+# (node:26918) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a new game starts running at 1x
+ok 21 - a new game starts running at 1x
+  ---
+  duration_ms: 1037.446
+  type: 'test'
+  ...
+# Subtest: 1x, 2x and 4x scale simulated seconds exactly per wall second
+ok 22 - 1x, 2x and 4x scale simulated seconds exactly per wall second
+  ---
+  duration_ms: 4450.806416
+  type: 'test'
+  ...
+# Subtest: pause freezes simulation time and resuming continues at the chosen speed
+ok 23 - pause freezes simulation time and resuming continues at the chosen speed
+  ---
+  duration_ms: 978.846583
+  type: 'test'
+  ...
+# Subtest: simulated time does not depend on how wall time is sliced into steps
+ok 24 - simulated time does not depend on how wall time is sliced into steps
+  ---
+  duration_ms: 2116.380125
+  type: 'test'
+  ...
+# Subtest: a single oversized step is clamped so a stall cannot skip world events
+ok 25 - a single oversized step is clamped so a stall cannot skip world events
+  ---
+  duration_ms: 765.142541
+  type: 'test'
+  ...
+# Subtest: default pacing: 1x runs one sim day in under a minute and a year in half an hour
+ok 26 - default pacing: 1x runs one sim day in under a minute and a year in half an hour
+  ---
+  duration_ms: 0.193167
+  type: 'test'
+  ...
+# Subtest: 32x advances in two bounded ticks and respects pause
+ok 27 - 32x advances in two bounded ticks and respects pause
+  ---
+  duration_ms: 1135.700291
+  type: 'test'
+  ...
+# Subtest: fast forward uses bounded steps, resumes at the same speed and stops on pause
+ok 28 - fast forward uses bounded steps, resumes at the same speed and stops on pause
+  ---
+  duration_ms: 3722.644625
+  type: 'test'
+  ...
+# Subtest: 128x, 256x and 512x preserve the same seeded food, water and population after 192 simulation slices
+ok 29 - 128x, 256x and 512x preserve the same seeded food, water and population after 192 simulation slices
+  ---
+  duration_ms: 11188.600417
+  type: 'test'
+  ...
+# (node:27017) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: the release switch waits for a real save, pauses during it and leaves a failed save open
+ok 30 - the release switch waits for a real save, pauses during it and leaves a failed save open
+  ---
+  duration_ms: 1.058125
+  type: 'test'
+  ...
+# Subtest: one confirmed update restores the same world, clock, pause, 8x and camera only once
+ok 31 - one confirmed update restores the same world, clock, pause, 8x and camera only once
+  ---
+  duration_ms: 2.447084
+  type: 'test'
+  ...
+# Subtest: the actual update barrier awaits long writes, blocks reload on pending, stale or failed storage, and keeps the protected copy
+ok 32 - the actual update barrier awaits long writes, blocks reload on pending, stale or failed storage, and keeps the protected copy
+  ---
+  duration_ms: 21.7925
+  type: 'test'
+  ...
+# Subtest: only a fresh bookmark for the exact campaign or lab may bypass the title
+ok 33 - only a fresh bookmark for the exact campaign or lab may bypass the title
+  ---
+  duration_ms: 1.851875
+  type: 'test'
+  ...
+# Subtest: only a Lab-aware checkpoint and restore pair can switch a running test
+ok 34 - only a Lab-aware checkpoint and restore pair can switch a running test
+  ---
+  duration_ms: 0.229208
+  type: 'test'
+  ...
+# (node:27018) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: terrain at the same seed and tick must match before restoring either camera or speed
+ok 35 - terrain at the same seed and tick must match before restoring either camera or speed
+  ---
+  duration_ms: 9.637084
+  type: 'test'
+  ...
+# Subtest: restore height and pitch, ignore seasonal water and refuse damaged update metadata
+ok 36 - restore height and pitch, ignore seasonal water and refuse damaged update metadata
+  ---
+  duration_ms: 1.062083
+  type: 'test'
+  ...
+1..36
+# tests 36
+# suites 0
+# pass 36
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 34470.504
+
+> typecheck
+> tsc --noEmit
+
+vite v8.2.2 building client environment for production...
+transforming...
+✓ 3013 modules transformed.
+rendering chunks...
+computing gzip size...
+.play/mapguard/static/local-play.html                           1.47 kB │ gzip:     0.78 kB
+.play/mapguard/static/assets/autosave.worker-CYHT7h0z.js    3,493.95 kB
+.play/mapguard/static/assets/simulation.worker-Bqvj36Bk.js  3,830.67 kB
+.play/mapguard/static/assets/local-play-Bg4met2E.css          266.42 kB │ gzip:    51.10 kB
+.play/mapguard/static/assets/engine-C3UlTwSA.js             1,051.53 kB │ gzip:   353.63 kB
+.play/mapguard/static/assets/local-play-CS0inQaB.js         6,554.61 kB │ gzip: 2,089.28 kB
+
+[33m[INEFFECTIVE_DYNAMIC_IMPORT] [0msrc/game/saveStore.ts is dynamically imported by src/ui/GameApp.tsx but also statically imported by src/game/autosave.ts, src/game/engine.ts, src/game/save.ts, src/game/savedWorlds.ts, src/game/simulationCheckpointSave.ts, ..., dynamic import will not move module into another chunk.
+
+[plugin builtin:vite-reporter]
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 7.06s
+[33m[PLUGIN_TIMINGS] [0mYour build spent 77% of 7.0s inside plugin hooks (5.4s).
+Measured inside the callback, so queue time is excluded and time the callback itself awaited is not:
+  - @tailwindcss/vite:generate:build transform (29%, 2.1s, 39 calls)
+  - vite:prepare-out-dir renderStart (20%, 1.4s, 1 call)
+Those rows are 49% of the build; the rest of the 77% is below.
+Not measurable — 2 hooks whose calls overlap, so elapsed time covers work other calls were doing. Profile with `node --cpu-prof`:
+  - vite:css transform (39 calls)
+  - vite:worker-import-meta-url transform (2 calls)
+See https://rolldown.rs/reference/InputOptions.checks#plugintimings for more details.
+
+bundle-smoke: <repo>/.play/mapguard
+  entries: local-play-CS0inQaB.js
+  main realm: 2 chunk(s) evaluated, 0 failure(s)
+  worker simulation.worker-Bqvj36Bk.js: ok
+  worker autosave.worker-CYHT7h0z.js: ok
+bundle-smoke OK: 4 chunk(s) evaluated without a load-time exception.
+
+<repo>/src/game/engine.ts
+  63:10   warning  'calendar' is defined but never used. Allowed unused vars must match /^_/u            @typescript-eslint/no-unused-vars
+  70:10   warning  'BUILD_ORDER' is defined but never used. Allowed unused vars must match /^_/u         @typescript-eslint/no-unused-vars
+  82:82   warning  'protectGame' is defined but never used. Allowed unused vars must match /^_/u         @typescript-eslint/no-unused-vars
+  82:95   warning  'exportGame' is defined but never used. Allowed unused vars must match /^_/u          @typescript-eslint/no-unused-vars
+  82:107  warning  'saveTestLabGame' is defined but never used. Allowed unused vars must match /^_/u     @typescript-eslint/no-unused-vars
+  82:124  warning  'loadTestLabGame' is defined but never used. Allowed unused vars must match /^_/u     @typescript-eslint/no-unused-vars
+  88:9    warning  'FIRST_PERSON_RULES' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  88:256  warning  'firstPersonForward' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+<repo>/src/ui/hearth/HudHearth.tsx
+  71:60  warning  React Hook useMemo has unnecessary dependencies: 'frame' and 'world.state'. Either exclude them or remove the dependency array  react-hooks/exhaustive-deps
+  74:77  warning  React Hook useMemo has an unnecessary dependency: 'frame'. Either exclude it or remove the dependency array                     react-hooks/exhaustive-deps
+
+<repo>/src/ui/hearth/UpdateReady.tsx
+  18:23  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+  39:17  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+
+<repo>/src/ui/hearth/parts.tsx
+   16:115  warning  'Crown' is defined but never used. Allowed unused vars must match /^_/u                                                                 @typescript-eslint/no-unused-vars
+   16:224  warning  'Check' is defined but never used. Allowed unused vars must match /^_/u                                                                 @typescript-eslint/no-unused-vars
+   16:293  warning  'MapIcon' is defined but never used. Allowed unused vars must match /^_/u                                                               @typescript-eslint/no-unused-vars
+   28:9    warning  'readyFoodStock' is defined but never used. Allowed unused vars must match /^_/u                                                        @typescript-eslint/no-unused-vars
+   33:9    warning  'SocietyFlag' is defined but never used. Allowed unused vars must match /^_/u                                                           @typescript-eslint/no-unused-vars
+   42:36   warning  'resWord' is defined but never used. Allowed unused vars must match /^_/u                                                               @typescript-eslint/no-unused-vars
+   45:35   warning  'PLAN_ICON' is defined but never used. Allowed unused vars must match /^_/u                                                             @typescript-eslint/no-unused-vars
+   45:45   warning  'PLAN_NAME' is defined but never used. Allowed unused vars must match /^_/u                                                             @typescript-eslint/no-unused-vars
+   45:55   warning  'POSTURE_ICON' is defined but never used. Allowed unused vars must match /^_/u                                                          @typescript-eslint/no-unused-vars
+   45:68   warning  'POSTURE_NAME' is defined but never used. Allowed unused vars must match /^_/u                                                          @typescript-eslint/no-unused-vars
+   45:96   warning  'ago' is defined but never used. Allowed unused vars must match /^_/u                                                                   @typescript-eslint/no-unused-vars
+   45:100  warning  'freshness' is defined but never used. Allowed unused vars must match /^_/u                                                             @typescript-eslint/no-unused-vars
+   57:9    warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components          react-refresh/only-export-components
+   99:23   warning  'hud' is defined but never used. Allowed unused args must match /^_/u                                                                   @typescript-eslint/no-unused-vars
+  106:110  warning  React Hook useMemo has unnecessary dependencies: 'game.state' and 'win'. Either exclude them or remove the dependency array             react-hooks/exhaustive-deps
+  214:30   warning  'hud' is defined but never used. Allowed unused args must match /^_/u                                                                   @typescript-eslint/no-unused-vars
+  219:117  warning  React Hook useMemo has missing dependencies: 'foe' and 'mine'. Either include them or remove the dependency array                       react-hooks/exhaustive-deps
+  219:137  warning  React Hook useMemo has a complex expression in the dependency array. Extract it to a separate variable so it can be statically checked  react-hooks/exhaustive-deps
+  245:194  warning  'i' is defined but never used. Allowed unused args must match /^_/u                                                                     @typescript-eslint/no-unused-vars
+  284:17   warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components          react-refresh/only-export-components
+  313:123  warning  React Hook useEffect has missing dependencies: 'sel.completed' and 'sel.team'. Either include them or remove the dependency array       react-hooks/exhaustive-deps
+  379:17   warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components          react-refresh/only-export-components
+  381:84   warning  React Hook useMemo has unnecessary dependencies: 'game.state' and 'win'. Either exclude them or remove the dependency array             react-hooks/exhaustive-deps
+  435:8    warning  'Q' is assigned a value but never used. Allowed unused vars must match /^_/u                                                            @typescript-eslint/no-unused-vars
+
+✖ 36 problems (0 errors, 36 warnings)
+
+exit 0

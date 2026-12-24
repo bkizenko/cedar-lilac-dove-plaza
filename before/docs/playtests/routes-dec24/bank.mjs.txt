@@ -1,0 +1,29 @@
+import assert from 'node:assert/strict';
+import * as T from 'three';
+import {BankTerrainLayer as Base} from './oldBank.ts';
+import {BankTerrainLayer as New} from '../../src/scene/bankTerrainLayer.ts';
+import {decodeGame} from '../../src/game/persistence.ts';
+import {readFileSync} from 'node:fs';
+const g=decodeGame(JSON.parse(readFileSync('.play/routes-dec24/older-3towns.json','utf8')));
+const {size,segs}=g.world, count=(segs+1)**2;
+const src=new T.BufferAttribute(new Float32Array(count*3),3);
+function make(C){
+ const geometry=new T.PlaneGeometry(size,size,segs,segs);
+ geometry.rotateX(-Math.PI/2);
+ geometry.setAttribute('color',src);
+ for(const k of ['surfaceRock','surfaceSand'])geometry.setAttribute(k,new T.BufferAttribute(new Float32Array(count),1));
+ return new C(new T.Mesh(geometry),g);
+}
+const a=make(Base),b=make(New);
+console.log('vertices',a.mesh.geometry.getAttribute('position').count);
+function measure(layer){
+ const t=performance.now();layer.repaint();return performance.now()-t;
+}
+for(let pass=0;pass<14;pass++){
+ for(let i=0;i<src.array.length;i++)src.array[i]=Math.sin(pass+i*.53)*.41+.47;
+ const [x,y]=pass%2?[measure(a),measure(b)]:[measure(b),measure(a)].reverse();
+ const compare=(l)=>Buffer.from(l.mesh.geometry.getAttribute('color').array.buffer);
+ assert.ok(compare(a).equals(compare(b)));
+ if(pass>=4)console.log('pair',pass-3,x.toFixed(3),y.toFixed(3));
+}
+a.dispose();b.dispose();

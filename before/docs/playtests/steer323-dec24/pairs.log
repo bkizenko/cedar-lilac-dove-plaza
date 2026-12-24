@@ -1,0 +1,36 @@
+before1 1692 { ms: 1096.701542, cells: 67390, noPath: 154 }
+[ 996.70775, 956.1449160000002, 1023.5430000000001, 1050.388167 ]
+(node:42222) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+requested 16 Auto true population 323
+before1 12556.999125000002 ms 683367285
+strict write and reload 323 91930.00000000163
+(node:42233) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+after1 1692 { ms: 941.133834, cells: 67390, noPath: 154 }
+[ 1418.7115, 1299.8323330000003, 867.2232910000002, 896.5388330000005 ]
+(node:42266) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+requested 16 Auto true population 323
+after1 12572.914833 ms 683367285
+strict write and reload 323 91930.00000000163
+(node:42268) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+after2 1692 { ms: 925.158834, cells: 67390, noPath: 154 }
+[ 1431.785792, 1298.04225, 911.8703330000003, 895.7442499999997 ]
+(node:42274) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+before2 1692 { ms: 1115.694292, cells: 67390, noPath: 154 }
+[
+  1179.1232079999997,
+  1039.373458,
+  1043.5816249999993,
+  1039.3807500000003
+]
+(node:42277) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+same traces and save
+ 15486738 before1.trace
+ 1883799 before1.json
+ 17370537 total
+exit 0

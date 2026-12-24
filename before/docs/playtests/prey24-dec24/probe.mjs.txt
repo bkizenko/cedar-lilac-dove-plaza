@@ -1,0 +1,52 @@
+import {createHash} from 'node:crypto';
+import {decodeGame,encodeGame,validateGameSnapshotForWrite} from '../../src/game/persistence.ts';
+import {readFileSync} from 'node:fs';
+import {seededRandom} from '../../scripts/year100-witness.mjs';
+import assert from 'node:assert/strict';
+const rng=seededRandom(1729);Math.random=rng.next;
+const g=decodeGame(JSON.parse(readFileSync('.play/fish24/'+process.argv[3]+'.json','utf8')));
+console.log("seed",g.state.seed,"starting count",g.popNow());assert.equal(g.popNow(),1000);g.setAutoWork(true);g.state.paused=false;g.state.speed=16;
+const next=n=>{for(let i=0;i<n;i++)g.step(1/30);};
+const initial={...g.state.simulationEvents?.totals};
+const empty=()=>({scans:0,urgent:0,entries:0,visited:{},kept:{}});
+let stats=empty();
+globalThis.fill=n=>{stats.fills=(stats.fills||0)+1;stats.buildReads=(stats.buildReads||0)+n;};
+const trail=createHash('sha256');
+const record=(table,t)=>{
+ const key=t.kind!=='food'?t.kind:'species'in t.node?'wild':'type'in t.node?'building':t.node.kind;
+ table[key]=(table[key]||0)+1;
+};
+globalThis.begin=(team,range,n)=>{if(team===0){stats.scans++;stats.urgent+=Number(range===200);stats.entries+=n;}};
+globalThis.visited=(team,t)=>{if(team===0)record(stats.visited,t);};
+globalThis.kept=(u,t)=>{if(u.team===0)record(stats.kept,t);};
+globalThis.suffix=(size,best,locked,urgent,score,local)=>{
+ for(const key of ['total',best?'best':'none',locked?'locked':'unlocked',urgent?'urgentWild':'normalWild',score>=800?'over800':score>=(local?520:320)?'over320':'under320']){
+  stats[key]=(stats[key]||0)+size;
+ }
+};
+const assign=g.workBoard.assign;
+g.workBoard.assign=function(game,u){
+ const result=assign.call(this,game,u);
+ trail.update(JSON.stringify([game.state.time,u.id,u.team,u.job,u.order,u.node?.id,u.target?.id,u.workReason]));
+ return result;
+};
+const start=performance.now();
+function reportStocks(){
+ const t=g.state.simulationEvents?.totals??{};
+ const delta=k=>Math.round(((t[k]??0)-(initial[k]??0))*100)/100;
+ console.log('at',g.state.time,'wall ms',Math.round(performance.now()-start),JSON.stringify({pop:g.popNow(),food:g.tribe(0).food,wood:g.tribe(0).wood,deliveredWood:delta('cargo_delivered:0:wood'),deliveredFood:delta('cargo_delivered:0:food'),readyReceived:delta('ready_food_received:0:food'),produced:delta('ready_food_produced:0:food'),consumed:delta('food_consumed:0:food'),losses:g.state.villageLosses??[]}));
+}
+for(let i=0;i<Number(process.argv[4]);i++){
+ next(1);
+ if((i+1)%90===0){
+  reportStocks();
+  console.log('profile',JSON.stringify(stats));stats=empty();
+ }
+}
+console.log('assignments',trail.digest('hex'));
+assert.deepEqual(g.simulationErrors,[]);
+const raw=JSON.stringify(encodeGame(g));validateGameSnapshotForWrite(JSON.parse(raw));
+const loaded=decodeGame(JSON.parse(raw));assert.equal(loaded.popNow(),g.popNow());
+console.log('reload',loaded.popNow(),loaded.state.time,rng.state);
+console.log('losses',JSON.stringify(g.state.villageLosses??[]));
+console.log('bytes',Buffer.byteLength(raw),createHash('sha256').update(raw).digest('hex'));

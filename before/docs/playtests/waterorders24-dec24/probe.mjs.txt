@@ -1,0 +1,42 @@
+import {readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+import {decodeGame,encodeGame,validateGameSnapshotForWrite} from '../../src/game/persistence.ts';
+import {mulberry32} from '../../src/game/rng.ts';
+import {applyEngineCommand} from '../../src/game/engineDispatch.ts';
+const input=JSON.parse(readFileSync('.play/hunger2030/generated/2030-600-8.json','utf8'));
+const offset=Number(process.argv[2]||0);
+Math.random=mulberry32(2030);
+const g=decodeGame(input.raw);
+Math.random=mulberry32(2030+Math.imul(input.draws+offset,0x6d2b79f5));
+g.checkVictory=()=>{};
+const s=g.state,start=s.time;
+const initial=s.units.filter(u=>u.team===0&&u.waterWork&&u.order==='idle').map(u=>u.id);
+console.log('start',offset,start,initial);
+const conflicts=new Map(),seen=new Set();
+const describe=u=>[+s.time.toFixed(1),u.id,u.order,u.waterWork?.phase,u.waterWork?.liters,!!u.waterWork?.paused,!!u.emergency,!!u.militia,u.carry,u.workReason];
+for(const u of s.units.filter(u=>u.team===0)){
+ let order=u.order;
+ Object.defineProperty(u,'order',{enumerable:true,configurable:true,get:()=>order,set(value){
+  if(u.waterWork&&order!==value&&['gather','return','move','idle'].includes(value)){
+   const frame=new Error().stack.split('\n').slice(2,6).map(f=>f.trim().split(' ')[1].split('/').at(-1)).join(' ');
+   const key=[order,value,u.waterWork.phase,!!u.waterWork.paused,frame].join('/');
+   if(!seen.has(key)){console.log('transition',JSON.stringify(describe(u)),value,frame);seen.add(key);}
+  }
+  order=value;
+ }});
+}
+while(s.time<start+360){
+ if(s.encounter)applyEngineCommand(g,{kind:'answer-encounter',choice:'observe'});
+ s.paused=false;s.speed=s.time<start+240?512:16;g.step(1/30);
+ assert.deepEqual(g.simulationErrors,[]);
+ for(const u of s.units){
+  if(!u.waterWork||u.team!==0||!['gather','return','idle'].includes(u.order)||u.emergency)continue;
+  const k=[u.id,u.order,u.waterWork.phase,!!u.waterWork.paused].join('/');
+  if(!conflicts.has(k))console.log('sample',JSON.stringify(describe(u)));
+  conflicts.set(k,(conflicts.get(k)??0)+1);
+ }
+}
+console.log('counts',JSON.stringify([...conflicts]));
+for(const u of s.units)if(initial.includes(u.id))console.log('end',JSON.stringify(describe(u)));
+const raw=JSON.parse(JSON.stringify(encodeGame(g)));validateGameSnapshotForWrite(structuredClone(raw));assert.equal(decodeGame(raw).popNow(),g.popNow());
+console.log('validated',s.time,g.popNow());

@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "coordinator": "Grok",
+  "providers": [
+    "Codex",
+    "Claude",
+    "Grok"
+  ],
+  "localConcurrency": {
+    "totalCodexSlots": 4,
+    "heavyRuns": 1
+  },
+  "lanes": [
+    {
+      "id": "C-Economy",
+      "owner": "Codex",
+      "first": "sheep/wool integration",
+      "state": "sheep/wool published95/95 batch; broader livestock/dairy next"
+    },
+    {
+      "id": "C-Platform",
+      "owner": "Codex",
+      "first": "sailing integration",
+      "state": "sailing published; autosave-frame timing candidate29/29,typecheck; native acceptance pending"
+    },
+    {
+      "id": "A-Societies",
+      "owner": "Claude",
+      "first": "NPC docked sea scouting",
+      "state": "awaiting external session"
+    },
+    {
+      "id": "A-Experience",
+      "owner": "Claude",
+      "first": "actual3D H + shared UI vertical slice",
+      "state": "awaiting external session"
+    },
+    {
+      "id": "W-World",
+      "owner": "Grok",
+      "first": "native placement/navigation and river/region coherence",
+      "state": "awaiting external session"
+    }
+  ],
+  "commitPolicy": "coherent checkpoints; target30-60 active minutes, never empty commits",
+  "mergeOwner": "Any provider under Grok sequencing; Claude owns conflict resolution",
+  "template": "docs/parallel/BATCH_HANDOFF_TEMPLATE.md",
+  "sharedWritePolicy": {
+    "providers": [
+      "Claude",
+      "Grok",
+      "Codex"
+    ],
+    "allSourceFiles": true,
+    "codexApprovalRequired": false,
+    "claims": "temporary collision coordination, not permission gates",
+    "productionPublisher": "Grok assigns; one at a time, preserve villages and rollback"
+  },
+  "executionPriority": "Ship clean integration and wire waiting gameplay hooks; Worker expansion deferred"
+}

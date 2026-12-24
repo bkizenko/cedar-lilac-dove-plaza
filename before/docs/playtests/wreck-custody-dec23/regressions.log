@@ -1,0 +1,42 @@
+✔ output buffer fills to capacity, rest goes to village; drain by carrier conserves goods (10139.792343ms)
+✔ perishables are never buffered (2180.152766ms)
+✔ input staging takes from village store and production reads the buffer first (2215.334641ms)
+✔ staging moves goods village -> buffer and reports starved when missing (2737.275645ms)
+✔ report shows stock; save round trip keeps buffers; old save loads with empty buffers (8221.109535ms)
+✔ captured workshop stock stays at the site through reload until the new owner can haul it (10024.195008ms)
+✔ deliberately recycling a standing workplace returns only its stock once through reload (5903.544301ms)
+✔ destruction and subsequent debris clearance do not refund trapped workshop stock (8005.076022ms)
+✔ legacy buffered stock with a missing site stays recorded without crediting a society (7929.016106ms)
+✖ Clothe village lasts across reload, sews from exactly two raw hides and dresses a real worker (17299.401462ms)
+✔ prepared and raw hides cannot be double-counted, and a single order can be stopped (1797.147301ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 10
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 82184.407954
+
+✖ failing tests:
+
+test at scripts/outfit-village.test.mjs:25:1
+✖ Clothe village lasts across reload, sews from exactly two raw hides and dresses a real worker (17299.401462ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + true
+  - undefined
+  
+      at TestContext.<anonymous> (file:///workspace/scratch/06911139ff0a/hearthwild-wreck/scripts/outfit-village.test.mjs:35:9)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.start (node:internal/test_runner/test:1292:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: undefined,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

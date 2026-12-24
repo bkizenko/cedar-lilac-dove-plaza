@@ -1,0 +1,6 @@
+All 9 failed test names reproduced on the parent. No new failures.
+Passed only after the change in this comparison
+a hidden camp guard cannot keep militia on alarm after contact breaks
+alarm does not reveal unseen invaders or recall a distant armed expedition
+an unseen nearby guard does not mask a visible raider
+exit 0

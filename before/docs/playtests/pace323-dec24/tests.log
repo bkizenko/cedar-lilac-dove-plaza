@@ -1,0 +1,299 @@
+TAP version 13
+# (node:43413) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: mud-wetness: rises in rain, falls in drought, never negative, stays at most 1
+ok 1 - mud-wetness: rises in rain, falls in drought, never negative, stays at most 1
+  ---
+  duration_ms: 11244.791458
+  type: 'test'
+  ...
+# Subtest: mud-drainage: slopes and rock drain, wetland and clay on the flat hold
+ok 2 - mud-drainage: slopes and rock drain, wetland and clay on the flat hold
+  ---
+  duration_ms: 1685.307125
+  type: 'test'
+  ...
+# Subtest: mud-cart-penalty: mud slows carts far more than people; a surfaced road ignores it
+ok 3 - mud-cart-penalty: mud slows carts far more than people; a surfaced road ignores it
+  ---
+  duration_ms: 0.46125
+  type: 'test'
+  ...
+# Subtest: mud-saturation-bearing: saturated ground bears one class worse, a settling building goes Failing
+ok 4 - mud-saturation-bearing: saturated ground bears one class worse, a settling building goes Failing
+  ---
+  duration_ms: 11453.11
+  type: 'test'
+  ...
+# Subtest: mud-rut-wear: wet ground wears an unsurfaced corridor faster; default games unchanged
+ok 5 - mud-rut-wear: wet ground wears an unsurfaced corridor faster; default games unchanged
+  ---
+  duration_ms: 15814.604834
+  type: 'test'
+  ...
+# Subtest: galeRigWear and stormLoadFactor: pure shape
+ok 6 - galeRigWear and stormLoadFactor: pure shape
+  ---
+  duration_ms: 0.561833
+  type: 'test'
+  ...
+# Subtest: sail-gale-rig-wear: a raised rig wears faster in a gale with the layer on; off, or in fair wind, it is unchanged
+ok 7 - sail-gale-rig-wear: a raised rig wears faster in a gale with the layer on; off, or in fair wind, it is unchanged
+  ---
+  duration_ms: 5523.767792
+  type: 'test'
+  ...
+# Subtest: storm-load-damage: a laden hull takes more storm damage than an empty one with the layer on; off, load changes nothing
+ok 8 - storm-load-damage: a laden hull takes more storm damage than an empty one with the layer on; off, load changes nothing
+  ---
+  duration_ms: 5217.426458
+  type: 'test'
+  ...
+# (node:43414) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: pace-haulage-figures: carry pace for sled, pack and both carts matches HAULAGE / DRAFT_CART_RULES (drift fails)
+ok 9 - pace-haulage-figures: carry pace for sled, pack and both carts matches HAULAGE / DRAFT_CART_RULES (drift fails)
+  ---
+  duration_ms: 1231.083417
+  type: 'test'
+  ...
+# Subtest: pace-parity: person on flat open ground equals burdenPace; layer off leaves pace, grade and routing grids untouched
+ok 10 - pace-parity: person on flat open ground equals burdenPace; layer off leaves pace, grade and routing grids untouched
+  ---
+  duration_ms: 2411.690166
+  type: 'test'
+  ...
+# Subtest: pace-parity (whole game): a default game runs with no forces state and identical per-step pace for every unit
+ok 11 - pace-parity (whole game): a default game runs with no forces state and identical per-step pace for every unit
+  ---
+  duration_ms: 4203.020875
+  type: 'test'
+  ...
+# Subtest: pace-cart-road: a laden cart beats a porter on a beaten level route and loses to one uphill off-trail (FD4 a)
+ok 12 - pace-cart-road: a laden cart beats a porter on a beaten level route and loses to one uphill off-trail (FD4 a)
+  ---
+  duration_ms: 1034.143875
+  type: 'test'
+  ...
+# Subtest: pace-wheel-grade: a cart detours round a segment steeper than its wheel limit; a walker goes over it
+ok 13 - pace-wheel-grade: a cart detours round a segment steeper than its wheel limit; a walker goes over it
+  ---
+  duration_ms: 876.77525
+  type: 'test'
+  ...
+# Subtest: pace-surfaced-road: paid surfacing of a beaten route; the road ignores mud and keeps the top wheel bonus
+ok 14 - pace-surfaced-road: paid surfacing of a beaten route; the road ignores mud and keeps the top wheel bonus
+  ---
+  duration_ms: 4053.3935
+  type: 'test'
+  ...
+# Subtest: pace-assigner: an idle cart goes to the gatherer on the road job, not the one up the hill
+ok 15 - pace-assigner: an idle cart goes to the gatherer on the road job, not the one up the hill
+  ---
+  duration_ms: 766.633
+  type: 'test'
+  ...
+# Subtest: pace-cache: surface reads are cached per cell and refresh when routes change
+ok 16 - pace-cache: surface reads are cached per cell and refresh when routes change
+  ---
+  duration_ms: 823.95175
+  type: 'test'
+  ...
+# [hearthwild save] rejected: !Number.isInteger(t.age) || t.age < 0 || t.age > 5
+# (node:43462) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: rail: needs ladder E, the Industrial Age, a finished road, a held engine, pig iron, bricks and wood; goods leave at once
+ok 17 - rail: needs ladder E, the Industrial Age, a finished road, a held engine, pig iron, bricks and wood; goods leave at once
+  ---
+  duration_ms: 2755.519125
+  type: 'test'
+  ...
+# Subtest: rail: wheeled carriers run faster on finished rail than on the surfaced road; walkers and pack animals are unchanged; only the rail corridor
+ok 18 - rail: wheeled carriers run faster on finished rail than on the surfaced road; walkers and pack animals are unchanged; only the rail corridor
+  ---
+  duration_ms: 788.880083
+  type: 'test'
+  ...
+# Subtest: rail: the forces card rows show it, a save round trip keeps it, a game without ladder E strips it, determinism
+ok 19 - rail: the forces card rows show it, a save round trip keeps it, a game without ladder E strips it, determinism
+  ---
+  duration_ms: 4049.908459
+  type: 'test'
+  ...
+# (node:43465) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: road-wear: traders walking the same way between two halls tread a path that belongs to them
+ok 20 - road-wear: traders walking the same way between two halls tread a path that belongs to them
+  ---
+  duration_ms: 1818.770625
+  type: 'test'
+  ...
+# Subtest: road-hands: a road is laid by people who walk to it, survives a save, and speeds those who use it
+ok 21 - road-hands: a road is laid by people who walk to it, survives a save, and speeds those who use it
+  ---
+  duration_ms: 4875.865167
+  type: 'test'
+  ...
+# Subtest: road-worth: the same rule for every people: a busy way is worth a road, a quiet or unaffordable one is not; the player's people wait for Auto
+ok 22 - road-worth: the same rule for every people: a busy way is worth a road, a quiet or unaffordable one is not; the player's people wait for Auto
+  ---
+  duration_ms: 2117.717958
+  type: 'test'
+  ...
+# Subtest: ship-ask: ask and it is built, or one plain reason comes back; no timber is spent on a refusal
+ok 23 - ship-ask: ask and it is built, or one plain reason comes back; no timber is spent on a refusal
+  ---
+  duration_ms: 1097.846958
+  type: 'test'
+  ...
+# Subtest: ship-use: a people wants a boat to reach someone across the water, and not when it knows nobody there
+ok 24 - ship-use: a people wants a boat to reach someone across the water, and not when it knows nobody there
+  ---
+  duration_ms: 1401.153459
+  type: 'test'
+  ...
+# (node:43471) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: wear, paving, rail priority, fading and removal change immediately on the same route
+ok 25 - wear, paving, rail priority, fading and removal change immediately on the same route
+  ---
+  duration_ms: 22.0705
+  type: 'test'
+  ...
+# Subtest: a route can drift, double back, be edited in place, or move to another world size
+ok 26 - a route can drift, double back, be edited in place, or move to another world size
+  ---
+  duration_ms: 10.632208
+  type: 'test'
+  ...
+# [hearthwild save] rejected: validRouteWear
+# [hearthwild save] rejected: validWaystations
+# (node:43472) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: wear starts with the second journey; a one-off movement makes no trail
+ok 27 - wear starts with the second journey; a one-off movement makes no trail
+  ---
+  duration_ms: 5133.084417
+  type: 'test'
+  ...
+# Subtest: wandering and exploring never wear ground; fighting and boats neither
+ok 28 - wandering and exploring never wear ground; fighting and boats neither
+  ---
+  duration_ms: 5558.924917
+  type: 'test'
+  ...
+# Subtest: repeated trips progress faint -> worn -> beaten, merge into one strip, and widen with traffic
+ok 29 - repeated trips progress faint -> worn -> beaten, merge into one strip, and widen with traffic
+  ---
+  duration_ms: 8152.400958
+  type: 'test'
+  ...
+# Subtest: unused routes fade away; a recently walked one outlasts an old one
+ok 30 - unused routes fade away; a recently walked one outlasts an old one
+  ---
+  duration_ms: 5999.074125
+  type: 'test'
+  ...
+# Subtest: terrain cost: the route follows the walked path, bending around an obstacle and averaging trips
+ok 31 - terrain cost: the route follows the walked path, bending around an obstacle and averaging trips
+  ---
+  duration_ms: 3394.088792
+  type: 'test'
+  ...
+# Subtest: deterministic: same journeys give byte-identical routes, fields and stations; no NaN
+ok 32 - deterministic: same journeys give byte-identical routes, fields and stations; no NaN
+  ---
+  duration_ms: 11614.534
+  type: 'test'
+  ...
+# Subtest: merging routes read as one wider, darker track where they join
+ok 33 - merging routes read as one wider, darker track where they join
+  ---
+  duration_ms: 2730.609334
+  type: 'test'
+  ...
+# Subtest: long-route threshold uses the sim day: speed x loaded factor x simulation day
+ok 34 - long-route threshold uses the sim day: speed x loaded factor x simulation day
+  ---
+  duration_ms: 0.157708
+  type: 'test'
+  ...
+# Subtest: a short busy route never grows a waystation
+ok 35 - a short busy route never grows a waystation
+  ---
+  duration_ms: 2794.525917
+  type: 'test'
+  ...
+# Subtest: long, busy route grows lean-to -> hut -> inn, paid from real stock and real labour
+ok 36 - long, busy route grows lean-to -> hut -> inn, paid from real stock and real labour
+  ---
+  duration_ms: 2384.19175
+  type: 'test'
+  ...
+# Subtest: no stage is free: with an empty stockpile nothing is built and the card says what is missing
+ok 37 - no stage is free: with an empty stockpile nothing is built and the card says what is missing
+  ---
+  duration_ms: 2225.348708
+  type: 'test'
+  ...
+# Subtest: construction spends exactly the stage cost and needs a resident who is really there
+ok 38 - construction spends exactly the stage cost and needs a resident who is really there
+  ---
+  duration_ms: 2425.32925
+  type: 'test'
+  ...
+# Subtest: travellers rest, eat from a finite store, shelter; foreign guests pay a toll; goods are conserved
+ok 39 - travellers rest, eat from a finite store, shelter; foreign guests pay a toll; goods are conserved
+  ---
+  duration_ms: 2661.625208
+  type: 'test'
+  ...
+# Subtest: rivals build the same way for their own society
+ok 40 - rivals build the same way for their own society
+  ---
+  duration_ms: 3095.180875
+  type: 'test'
+  ...
+# Subtest: save round trip keeps routes and stations exactly; invalid state is refused; old saves without them load
+ok 41 - save round trip keeps routes and stations exactly; invalid state is refused; old saves without them load
+  ---
+  duration_ms: 10648.7135
+  type: 'test'
+  ...
+# Subtest: switches: routes off restores legacy per-step trails; waystations off stops growth
+ok 42 - switches: routes off restores legacy per-step trails; waystations off stops growth
+  ---
+  duration_ms: 5116.358792
+  type: 'test'
+  ...
+# Subtest: sim integration: real workers repeating a haul wear a route; the legacy stamp no longer marks every step
+ok 43 - sim integration: real workers repeating a haul wear a route; the legacy stamp no longer marks every step
+  ---
+  duration_ms: 7280.866834
+  type: 'test'
+  ...
+# GW-12 trails {"cells":23,"ribbons":1,"main":64.93,"width":1.15,"axisSmooth":0,"axisRaw":0.136}
+# (node:43483) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: display wear is strictly fainter than the saved wear, and ribbons do not change path pace
+ok 44 - display wear is strictly fainter than the saved wear, and ribbons do not change path pace
+  ---
+  duration_ms: 8230.196833
+  type: 'test'
+  ...
+# Subtest: a blocky staircase walk becomes one smoother ribbon that stays on the worn cells
+ok 45 - a blocky staircase walk becomes one smoother ribbon that stays on the worn cells
+  ---
+  duration_ms: 6194.845625
+  type: 'test'
+  ...
+1..45
+# tests 45
+# suites 0
+# pass 45
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 127199.654916
+exit 0

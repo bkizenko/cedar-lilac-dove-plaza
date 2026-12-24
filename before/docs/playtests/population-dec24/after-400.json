@@ -1,0 +1,235 @@
+{
+  "count": 400,
+  "orders": {
+    "gather": 256,
+    "return": 1,
+    "idle": 143
+  },
+  "buildings": 84,
+  "clock": 9.033333333333312,
+  "quality": "med",
+  "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)",
+  "drawn": {
+    "samples": 418,
+    "meanMs": 16.73349282297007,
+    "medianMs": 14.599999999627471,
+    "p95Ms": 24.40000000037253,
+    "p99Ms": 32,
+    "maxMs": 67,
+    "fps": 59.760386583923456,
+    "stalls": 0,
+    "speed": 1,
+    "measuredSeconds": 6.9946000000014905,
+    "simSeconds": 6.999999999999976,
+    "simRate": 1.0007720241326858,
+    "input": {
+      "samples": 0,
+      "meanMs": 0,
+      "medianMs": 0,
+      "p95Ms": 0,
+      "p99Ms": 0,
+      "maxMs": 0
+    }
+  },
+  "scheduling": {
+    "frames": 419,
+    "limitedFrames": 0,
+    "discardedWallSeconds": 0,
+    "maximumSteps": 1
+  },
+  "renderer": {
+    "latest": {
+      "calls": 321,
+      "triangles": 170302,
+      "lines": 0,
+      "points": 0,
+      "geometries": 347,
+      "textures": 34,
+      "programs": 34
+    },
+    "calls": {
+      "samples": 240,
+      "mean": 322.81666666666666,
+      "p95": 326,
+      "max": 328
+    },
+    "triangles": {
+      "samples": 240,
+      "mean": 172347.275,
+      "p95": 173752,
+      "max": 174192
+    },
+    "lines": {
+      "samples": 240,
+      "mean": 0,
+      "p95": 0,
+      "max": 0
+    },
+    "points": {
+      "samples": 240,
+      "mean": 0,
+      "p95": 0,
+      "max": 0
+    }
+  },
+  "stages": {
+    "simulation": {
+      "samples": 211,
+      "meanMs": 5.478672985826129,
+      "p99Ms": 10.599999999627471,
+      "p95Ms": 8.099999999627471,
+      "maxMs": 49.600000001490116
+    },
+    "scene": {
+      "samples": 240,
+      "meanMs": 2.4770833332634843,
+      "p99Ms": 12.099999999627471,
+      "p95Ms": 3.699999999254942,
+      "maxMs": 13.400000000372529
+    },
+    "draw": {
+      "samples": 240,
+      "meanMs": 2.220000000103998,
+      "p99Ms": 3.5,
+      "p95Ms": 3.199999999254942,
+      "maxMs": 3.800000000745058
+    },
+    "interface": {
+      "samples": 19,
+      "meanMs": 1.605263157796703,
+      "p99Ms": 2.5,
+      "p95Ms": 2.5,
+      "maxMs": 2.5
+    },
+    "map": {
+      "samples": 14,
+      "meanMs": 1.0357142855812396,
+      "p99Ms": 1.3999999985098839,
+      "p95Ms": 1.3999999985098839,
+      "maxMs": 1.3999999985098839
+    }
+  },
+  "phases": [
+    {
+      "phase": "preparation",
+      "label": "Step preparation",
+      "samples": 211,
+      "meanMs": 0.007109004748164195,
+      "p95Ms": 0.09999999962747097,
+      "maxMs": 0.10000000149011612
+    },
+    {
+      "phase": "navigation",
+      "label": "Navigation grid",
+      "samples": 211,
+      "meanMs": 0.0004739336475235591,
+      "p95Ms": 0,
+      "maxMs": 0.09999999962747097
+    },
+    {
+      "phase": "geography",
+      "label": "Geographic influence",
+      "samples": 211,
+      "meanMs": 0.043601895757549185,
+      "p95Ms": 0.10000000149011612,
+      "maxMs": 0.2000000011175871
+    },
+    {
+      "phase": "production",
+      "label": "Crafting and maintenance",
+      "samples": 211,
+      "meanMs": 0.09241706165551292,
+      "p95Ms": 0.2000000011175871,
+      "maxMs": 0.5
+    },
+    {
+      "phase": "missions",
+      "label": "Missions and trade planning",
+      "samples": 211,
+      "meanMs": 0.11279620849019825,
+      "p95Ms": 0.10000000149011612,
+      "maxMs": 5.299999998882413
+    },
+    {
+      "phase": "construction",
+      "label": "Construction and ownership",
+      "samples": 211,
+      "meanMs": 0.06398104259223453,
+      "p95Ms": 0.19999999925494194,
+      "maxMs": 0.599999999627471
+    },
+    {
+      "phase": "people",
+      "label": "Individual decisions and work",
+      "samples": 211,
+      "meanMs": 3.049763033210666,
+      "p95Ms": 4.799999998882413,
+      "maxMs": 8.799999998882413
+    },
+    {
+      "phase": "combat",
+      "label": "Movement and combat",
+      "samples": 211,
+      "meanMs": 0.4080568720184937,
+      "p95Ms": 0.6000000014901161,
+      "maxMs": 0.900000000372529
+    },
+    {
+      "phase": "ecology",
+      "label": "Wildlife and communities",
+      "samples": 211,
+      "meanMs": 0.15781990526976744,
+      "p95Ms": 0.30000000074505806,
+      "maxMs": 0.40000000037252903
+    },
+    {
+      "phase": "economy",
+      "label": "Routes, farms and yields",
+      "samples": 211,
+      "meanMs": 0.14644549758795877,
+      "p95Ms": 0.30000000074505806,
+      "maxMs": 0.599999999627471
+    },
+    {
+      "phase": "society",
+      "label": "Influence, survival and population",
+      "samples": 211,
+      "meanMs": 0.5056872038409044,
+      "p95Ms": 0.7000000011175871,
+      "maxMs": 1
+    },
+    {
+      "phase": "observation",
+      "label": "Vision and encounters",
+      "samples": 211,
+      "meanMs": 0.7075829383215351,
+      "p95Ms": 0.6999999992549419,
+      "maxMs": 43.90000000037253
+    },
+    {
+      "phase": "rivals",
+      "label": "Rival strategy",
+      "samples": 211,
+      "meanMs": 0.0028436018939690566,
+      "p95Ms": 0,
+      "maxMs": 0.10000000149011612
+    },
+    {
+      "phase": "reconciliation",
+      "label": "Final reconciliation",
+      "samples": 211,
+      "meanMs": 0.16729857824672173,
+      "p95Ms": 0.30000000074505806,
+      "maxMs": 0.40000000037252903
+    },
+    {
+      "phase": "effects",
+      "label": "Particles and messages",
+      "samples": 211,
+      "meanMs": 0.006635071091812934,
+      "p95Ms": 0.09999999962747097,
+      "maxMs": 0.19999999925494194
+    }
+  ],
+  "errors": []
+}

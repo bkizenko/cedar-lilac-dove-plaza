@@ -1,0 +1,54 @@
+[hearthwild save] rejected: validProductionState
+[hearthwild save] rejected: validProductionState
+[hearthwild save] rejected: validProductionState
+[hearthwild save] rejected: validProductionState
+[hearthwild save] rejected: validProductionState
+[hearthwild save] rejected: validProductionState
+[hearthwild save] rejected: validProductionState
+✔ native finite extraction yields ore, paid charcoal smelting physically delivers metal, and its prototype equips a productive wearing tool (87930.08125ms)
+✔ normal adoption preserves old usable copper and loaded cargo, and strict saves reject invalid ore rules/cargo (2783.195532ms)
+✔ blocked smelting admission does not consume ore/fuel or allocate paid work (2213.177323ms)
+✔ smelt load is a phase-sensitive view of the original paid project, including paused packets and ownership changes (0.846976ms)
+✔ actual mined ore falls at its dead native carrier, survives strict reload and is physically recovered as ore exactly once (8327.641807ms)
+[hearthwild save] rejected: t.ironMetallurgyVersion!==undefined&&t.ironMetallurgyVersion!==1
+[hearthwild save] rejected: t.ironMetallurgyVersion!==undefined&&t.ironMetallurgyVersion!==1
+[hearthwild save] rejected: t.ironMetallurgyVersion!==undefined&&t.ironMetallurgyVersion!==1
+[hearthwild save] rejected: t.ironMetallurgyVersion!==undefined&&t.ironMetallurgyVersion!==1
+[hearthwild save] rejected: validProductionState
+[hearthwild save] rejected: validProductionState
+[hearthwild save] rejected: validProductionState
+✖ native finite ore and actual charcoal become delivered bloom then usable iron, equipping a working and repaired owned tool (107446.447673ms)
+✔ legacy iron, loaded metal and paid tool jobs survive adoption; strict flags/cargo and the existing Iron Age tool gate remain enforced (5916.584645ms)
+✔ iron recipes have finite forge slots and failed admission cannot charge materials; load views retain one original paid packet (2768.111066ms)
+✔ actual mined iron ore falls at the dead carrier and returns physically as ore once, never as usable iron (9354.450622ms)
+{"kind":"copper","team":0,"pick":{"id":"stonePick","left":419.00000000000006},"oreRemoved":2,"cargo":0,"stock":2}
+{"kind":"iron","team":1,"pick":{"id":"stonePick","left":419.20000000000005},"oreRemoved":2,"cargo":0,"stock":2}
+✔ team 0 copper: native ore miner physically draws and wears one pick from own stock, with finite ore and strict reload (13710.311795ms)
+✔ team 1 iron: native ore miner physically draws and wears one pick from own stock, with finite ore and strict reload (8994.899837ms)
+✔ only actual hard mineral nodes qualify; the stone hand-mining penalty is unchanged and other gathering unaffected (0.473997ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 11
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 276224.138967
+
+✖ failing tests:
+
+test at scripts/iron-metallurgy-chain.test.mjs:35:1
+✖ native finite ore and actual charcoal become delivered bloom then usable iron, equipping a working and repaired owned tool (107446.447673ms)
+  AssertionError [ERR_ASSERTION]: {"time":2029.3200000002648,"iron":4,"items":{"pottery":1,"charcoal":0,"rawMeat":0,"ironOre":13,"ironBloom":0},"workers":[{"id":6260,"order":"gather","carry":27},{"id":6262,"order":"hold","reason":"Waiting for your orders · Auto work is off","carry":0},{"id":6263,"order":"hold","reason":"Waiting for your orders · Auto work is off","carry":0},{"id":6264,"order":"hold","reason":"Waiting for your orders · Auto work is off","carry":0}],"projects":[{"id":6537,"team":0,"recipe":"makeCharcoal","workplace":6532,"actorId":null,"phase":"complete","resumePhase":"returning","progress":40,"started":216.39999999999625,"blockedReason":"","charcoal":{"version":1,"woodLogs":8,"carbonizeSeconds":120,"coolingSeconds":30,"elapsedSeconds":150},"practiceWorkers":[{"id":6261,"work":40}],"outputReadyAt":408.39999999998537,"pickupReviewAt":409.39999999998537,"practiceRecorded":true,"finished":410.19999999998527},{"id":6539,"team":0,"recipe":"makeCharcoal","workplace":6532,"actorId":null,"phase":"complete","resumePhase":"returning","progress":40,"started":410.19999999998527,"blockedReason":"","charcoal":{"version":1,"woodLogs":8,"carbonizeSeconds":120,"coolingSeconds":30,"elapsedSeconds":150},"practiceWorkers":[{"id":6261,"work":40}],"outputReadyAt":598.5999999999991,"pickupReviewAt":599.5999999999991,"practiceRecorded":true,"finished":599.7999999999994},{"id":6540,"team":0,"recipe":"makeCharcoal","workplace":6532,"actorId":null,"phase":"complete","resumePhase":"returning","progress":40,"started":599.7999999999994,"blockedReason":"","charcoal":{"version":1,"woodLogs":8,"carbonizeSeconds":120,"coolingSeconds":30,"elapsedSeconds":150},"practiceWorkers":[{"id":6261,"work":40}],"outputReadyAt":786.0000000000417,"pickupReviewAt":787.0000000000417,"practiceRecorded":true,"finished":787.400000000042},{"id":6542,"team":0,"recipe":"makeCharcoal","workplace":6532,"actorId":null,"phase":"complete","resumePhase":"returning","progress":40,"started":787.400000000042,"blockedReason":"","charcoal":{"version":1,"woodLogs":8,"carbonizeSeconds":120,"coolingSeconds":30,"elapsedSeconds":150},"practiceWorkers":[{"id":6261,"work":40}],"outputReadyAt":971.800000000084,"pickupReviewAt":972.800000000084,"practiceRecorded":true,"finished":973.0000000000842},{"id":6543,"team":0,"recipe":"makeCharcoal","workplace":6532,"actorId":null,"phase":"complete","resumePhase":"returning","progress":40,"started":973.0000000000842,"blockedReason":"","charcoal":{"version":1,"woodLogs":8,"carbonizeSeconds":120,"coolingSeconds":30,"elapsedSeconds":150},"practiceWorkers":[{"id":6261,"work":40}],"outputReadyAt":1155.6000000001256,"pickupReviewAt":1156.6000000001256,"practiceRecorded":true,"finished":1156.800000000126},{"id":6548,"team":0,"recipe":"smeltIron","workplace":6533,"actorId":null,"phase":"complete","resumePhase":"returning","progress":120,"started":1156.800000000126,"blockedReason":"","practiceWorkers":[{"id":6261,"work":2.106915764012317},{"id":6260,"work":117.89308423598767}],"practiceRecorded":true,"finished":1276.2000000001135},{"id":6549,"team":0,"recipe":"consolidateIron","workplace":6533,"actorId":null,"phase":"complete","resumePhase":"returning","progress":60,"started":1276.2000000001135,"blockedReason":"","practiceWorkers":[{"id":6260,"work":60}],"practiceRecorded":true,"finished":1331.120000000106},{"id":6551,"team":0,"recipe":"smeltIron","workplace":6533,"actorId":null,"phase":"complete","resumePhase":"returning","progress":120,"started":1331.120000000106,"blockedReason":"","practiceWorkers":[{"id":6260,"work":120}],"practiceRecorded":true,"finished":1430.3200000001286},{"id":6552,"team":0,"recipe":"consolidateIron","workplace":6533,"actorId":null,"phase":"complete","resumePhase":"returning","progress":60,"started":1430.3200000001286,"blockedReason":"","practiceWorkers":[{"id":6260,"work":60}],"practiceRecorded":true,"finished":1478.1200000001395}]}
+      at drive (file:///workspace/scratch/06911139ff0a/hearthwild-rewritten/scripts/iron-metallurgy-chain.test.mjs:22:202)
+      at TestContext.<anonymous> (file:///workspace/scratch/06911139ff0a/hearthwild-rewritten/scripts/iron-metallurgy-chain.test.mjs:69:2)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

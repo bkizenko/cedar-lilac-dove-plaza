@@ -1,0 +1,6 @@
+import {registerHooks} from 'node:module';
+import {readFileSync} from 'node:fs';
+registerHooks({load(url,context,next){
+ if(!url.endsWith('/fishing.ts')||!process.env.BANK_VARIANT)return next(url,context);
+ return {format:'module-typescript',shortCircuit:true,source:readFileSync('.play/watercell24/'+process.env.BANK_VARIANT+'.ts','utf8')};
+}});

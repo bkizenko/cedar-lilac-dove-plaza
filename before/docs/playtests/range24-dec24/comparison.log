@@ -1,0 +1,7 @@
+42 early {"before":9322337,"visited":2097036,"fill":1802988,"after":3900024,"savedPct":58.16473916358098,"kept":1592925,"wild":5817827,"wildKept":730977,"scans":27095,"fills":5261}
+42 late {"before":15837916,"visited":5860095,"fill":3613699,"after":9473794,"savedPct":40.182824558483574,"kept":4872299,"wild":8881541,"wildKept":1666558,"scans":46360,"fills":10578}
+7 {"before":9820549,"visited":3896221,"fill":1772600,"after":5668821,"savedPct":42.275925714539994,"kept":3099987,"wild":6757701,"wildKept":1516836,"scans":29299,"fills":5298}
+-1173128550 {"before":6227642,"visited":2289982,"fill":1142297,"after":3432279,"savedPct":44.886379146392805,"kept":1905359,"wild":3583587,"wildKept":542823,"scans":17472,"fills":3207}
+all {"before":41208444,"visited":14143334,"fill":8331584,"after":22474918,"savedPct":45.460406124531175,"kept":11470570,"wild":25040656,"wildKept":4457194,"scans":120226,"fills":24344}
+All range survivors by kind, assignment digests, stock and loss reports, reload counts, random states and full save digests match.
+exit 0

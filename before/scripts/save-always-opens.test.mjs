@@ -1,0 +1,65 @@
+// A village the player built must open, also when a later version finds one record in it odd. Only that record is left out,
+// the stored save is not changed, and the strict check itself stays as strict as it was.
+import test from 'node:test';import assert from 'node:assert/strict';
+import {Game} from '../src/game/sim.ts';
+import {encodeGame,decodeGame,openGame,lastMends,validateGameSnapshotForWriteRepairing,validateGameSave} from '../src/game/persistence.ts';
+const copy=x=>JSON.parse(JSON.stringify(x));
+const g=new Game();g.reset(31,21,{size:1040,layout:'pangaea',rulersVersion:2});g.enterIsland();g.state.paused=false;for(let i=0;i<160;i++)g.step(.25);
+const c=g.campOf(0),raw=copy(encodeGame(g)),people=raw.state.units.length,houses=raw.state.buildings.length;
+const cases={
+ 'a bridge without its span':s=>{const b=copy(s.buildings[0]);s.buildings.push({...b,id:s.nextId++,type:'bridge'});},
+ 'three such bridges':s=>{for(let i=0;i<3;i++){const b=copy(s.buildings[0]);s.buildings.push({...b,id:s.nextId++,type:'bridge'});}},
+ 'an odd optional field on a person':s=>{s.units[1].homeHall='nowhere';},
+ 'a broken history line':s=>{(s.lifeHistory??=[]).push({team:0,text:5,time:0});},
+ 'a town reason that is too long':s=>{const t=s.communities?.[0];if(t)t.why='x'.repeat(200);else s.communities=[{hall:0,team:0,name:'x'}];},
+ 'a route that leads nowhere':s=>{s.routes.push({id:'?'});},
+};
+test('a sound save opens with nothing left out',()=>{assert.equal(openGame(copy(raw)).state.units.length,people);assert.equal(lastMends.list.length,0);});
+for(const [name,spoil] of Object.entries(cases))test(`${name}: refused by the strict check, opened for the player`,()=>{
+ const bad=copy(raw);spoil(bad.state);const before=JSON.stringify(bad);
+ assert.throws(()=>validateGameSave(copy(bad)));assert.throws(()=>decodeGame(copy(bad)));
+ const v=openGame(bad);assert.equal(JSON.stringify(bad),before,'the stored save was changed');
+ assert.equal(v.state.units.length,people,'people were lost');assert.equal(v.state.buildings.length,houses,'a sound building was lost');
+ assert.ok(lastMends.list.length>=1&&lastMends.list.length<=6,JSON.stringify(lastMends.list));assert.match(v.state.banner,/Village opened/);
+ for(let i=0;i<20;i++)v.step(.25);validateGameSave(copy(encodeGame(v)));
+});
+test('autosave leaves the odd record out instead of never saving again',()=>{const bad=copy(raw);cases['a bridge without its span'](bad.state);assert.ok(validateGameSnapshotForWriteRepairing(bad).length);validateGameSave(copy(bad));});
+test('something that is no village is still refused',()=>{assert.throws(()=>openGame({version:1}));assert.throws(()=>openGame({...copy(raw),state:{}}));});
+test('someone or something that changed sides never blocks saving or opening',()=>{const s=copy(raw),st=s.state;
+ const u=st.units.find(u=>u.team===0);u.team=1;u.constructionQueue={sites:[st.buildings[0]?.id??1]};const b=copy(st.buildings[0]);Object.assign(b,{id:st.nextId++,type:'hut',team:1,constructionPriority:2});
+ validateGameSave(copy(s));assert.equal(openGame(copy(s)).state.units.find(v=>v.id===u.id).constructionQueue,undefined);assert.equal(lastMends.list.length,0);});
+
+function mixedBridges() {
+ const snapshot=copy(raw),state=snapshot.state;
+ const {x,z}=g.campOf(0);
+ const bridge={...g.makeBld('bridge',x,z,0,undefined,{ax:x-3,az:z,bx:x+3,bz:z}),id:state.nextId++};
+ const template={...bridge,bridge:undefined};
+ state.buildings.push(bridge);
+ validateGameSave(snapshot);
+ const damaged=Array.from({length:2},()=>({...template,id:state.nextId++,type:'bridge'}));
+ state.buildings.push(...damaged);
+ return {snapshot,bridge,damaged};
+}
+
+test('opening a save leaves healthy bridges in place when several spans are damaged',()=>{
+ const {snapshot,bridge,damaged}=mixedBridges();
+ const before=JSON.stringify(snapshot);
+ assert.throws(()=>decodeGame(snapshot),/b\.type===bridge&&b\.bridge===undefined/);
+ const restored=openGame(snapshot);
+ assert.deepEqual(restored.state.buildings.find(b=>b.id===bridge.id)?.bridge,bridge.bridge);
+ assert.equal(restored.state.buildings.length,houses+1);
+ assert.ok(damaged.every(b=>!restored.state.buildings.some(candidate=>candidate.id===b.id)));
+ assert.equal(lastMends.list.length,2);
+ assert.equal(JSON.stringify(snapshot),before);
+});
+
+test('autosave repair retains healthy bridge and stock across strict reopen',()=>{
+ const {snapshot,bridge}=mixedBridges();
+ const save=copy(snapshot);
+ const repairs=validateGameSnapshotForWriteRepairing(save);
+ assert.equal(repairs.flatMap(repair=>repair.targets).length,2);
+ assert.deepEqual(save.state.buildings,snapshot.state.buildings.slice(0,-2));
+ assert.deepEqual(save.state.tribes,snapshot.state.tribes);
+ const restored=decodeGame(save);
+ assert.deepEqual(restored.state.buildings.find(b=>b.id===bridge.id)?.bridge,bridge.bridge);
+});

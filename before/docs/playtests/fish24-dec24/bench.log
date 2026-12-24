@@ -1,0 +1,11 @@
+replayed 307 bank jobs x40 and 196 trees x4, checksum 894548.7716130742
+bank median ms 692.92 samples 672.5 679.2 687.3 692.9 693.0 694.6 708.2
+timber median ms 22.75 samples 21.8 21.8 21.9 22.7 23.1 23.1 23.2
+(node:53619) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+replayed 307 bank jobs x40 and 196 trees x4, checksum 894548.7716130742
+bank median ms 650.83 samples 636.3 642.0 644.9 650.8 652.2 657.8 658.1
+timber median ms 12.94 samples 12.8 12.9 12.9 12.9 13.0 13.0 13.9
+(node:53626) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+exit 0

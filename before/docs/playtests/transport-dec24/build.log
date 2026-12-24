@@ -1,0 +1,47 @@
+> typecheck
+> tsc --noEmit
+
+vite v8.2.2 building client environment for production...
+transforming...
+✓ 3013 modules transformed.
+rendering chunks...
+computing gzip size...
+.play/retry/static/local-play.html                           1.47 kB │ gzip:     0.78 kB
+.play/retry/static/assets/autosave.worker-DgWkEZwL.js    3,494.79 kB
+.play/retry/static/assets/simulation.worker-BNOF2iZ_.js  3,831.52 kB
+.play/retry/static/assets/local-play-szYTRv3D.css          266.46 kB │ gzip:    51.11 kB
+.play/retry/static/assets/engine-CPbDqQCt.js             1,051.53 kB │ gzip:   353.63 kB
+.play/retry/static/assets/local-play-C2R2vjOi.js         6,555.48 kB │ gzip: 2,089.69 kB
+
+[33m[INEFFECTIVE_DYNAMIC_IMPORT] [0msrc/game/saveStore.ts is dynamically imported by src/ui/GameApp.tsx but also statically imported by src/game/autosave.ts, src/game/engine.ts, src/game/save.ts, src/game/savedWorlds.ts, src/game/simulationCheckpointSave.ts, ..., dynamic import will not move module into another chunk.
+
+[plugin builtin:vite-reporter]
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 5.52s
+[33m[PLUGIN_TIMINGS] [0mYour build spent 79% of 5.5s inside plugin hooks (4.3s).
+Measured inside the callback, so queue time is excluded and time the callback itself awaited is not:
+  - @tailwindcss/vite:generate:build transform (28%, 1.5s, 39 calls)
+  - vite:prepare-out-dir renderStart (22%, 1.2s, 1 call)
+Those rows are 49% of the build; the rest of the 79% is below.
+Not measurable — 2 hooks whose calls overlap, so elapsed time covers work other calls were doing. Profile with `node --cpu-prof`:
+  - vite:css transform (39 calls)
+  - vite:worker-import-meta-url transform (2 calls)
+See https://rolldown.rs/reference/InputOptions.checks#plugintimings for more details.
+
+bundle-smoke: <repo>/.play/retry
+  entries: local-play-C2R2vjOi.js
+  main realm: 2 chunk(s) evaluated, 0 failure(s)
+  worker simulation.worker-BNOF2iZ_.js: ok
+  worker autosave.worker-DgWkEZwL.js: ok
+bundle-smoke OK: 4 chunk(s) evaluated without a load-time exception.
+
+<repo>/src/ui/SettlementLedger.tsx
+  19:49  warning  'peaceIssue' is defined but never used. Allowed unused vars must match /^_/u   @typescript-eslint/no-unused-vars
+  34:21  warning  'soilQuality' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+✖ 2 problems (0 errors, 2 warnings)
+
+exit 0

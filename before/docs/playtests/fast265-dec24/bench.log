@@ -1,0 +1,13 @@
+{"a":"before1","runs":[1878.7607089999992,2042.952542000001,1835.9491670000007,1917.0530829999989,1971.526833],"ms":9646.242333999999,"seconds":61329.99999999988,"rng":291415186,"people":265,"bytes":1528559,"same":true}
+(node:28951) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+{"a":"after1","runs":[1761.8513750000002,1987.5365419999998,1710.8370839999989,1672.805624999999,1727.9457920000004],"ms":8860.976417999998,"seconds":61329.99999999988,"rng":291415186,"people":265,"bytes":1528559,"same":true}
+(node:28984) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+{"a":"after2","runs":[1892.004833,1823.5905829999992,1660.989125,1682.9159580000014,1811.1561249999977],"ms":8870.656624,"seconds":61329.99999999988,"rng":291415186,"people":265,"bytes":1528559,"same":true}
+(node:29028) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+{"a":"before2","runs":[1922.1882910000004,2003.1195000000007,2300.308500000001,2021.0830420000002,2076.9664999999986],"ms":10323.665833000001,"seconds":61329.99999999988,"rng":291415186,"people":265,"bytes":1528559,"same":true}
+(node:29061) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+exit 0

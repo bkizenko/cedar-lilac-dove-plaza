@@ -1,0 +1,11 @@
+✔ ruins: surveying notes the site, lore copies a method hint, decay opens more to revisit (5828.128567ms)
+✔ a worker walks to a known workshop wreck and delivers its stock once after reload (12187.235682ms)
+✔ a matching ruin reports goods but a loaded worker, cleared site or orphan cannot move them (6084.52178ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 42461.778278

@@ -1,0 +1,97 @@
+Hide
+First steps
+1
+Build a storehouse
+2
+Send a scout · X
+Dawnfolk
+0
+93
+0/10
+09:05
+Winter · Y1 · -3°C ·
+NW
+Neolithic
+4×
+8×
+16×
+32×
+More
+48×
+64×
+128×
+256×
+512×
+Alerts
+Food
+0%
+Interface style and graphics: Menu · Keys: Help
+1
+Journeys
+N ↑
+Defeat
+
+No residents remain. Recent deaths — Cold 1.
+
+Final year
+1 · Winter
+Age reached
+Neolithic
+Residents left
+0
+Food remaining
+0
+Wood and stone
+93 · 23
+Year 1
+Residents 5 → 0 (-5)
+‹
+Year 1
+›
+Latest
+Largest drop within a year · Year 1 · −6 residents →
+Residents
+0
+Ready food
+0
+Raw food
+0
+Water (L)
+32
+Logs
+93
+Stone
+23
+Copper
+0
+Iron
+0
+Sheltering
+0
+Residents · last reading each year
+Years 1–1
+1
+0
+Year 1 · Winter
+Low 0 · High 6
+6
+0
+Reading 21 of 21
+Raw food includes unmilled crops
+Food assignments 0 · Gathering orders 0 · Returning with food 0
+Idle 0 · On alarm 0 · Livestock 0
+Known rivals · last reading of year 1
+Deaths · Wild animals 7 · Cold 1
+Spring · First death from wild animals
+Autumn · No ready food · 0 in emergency shelter · 0 resting or under cover
+Winter · First death from cold
+[Deed] First Fire: Keep a finished hearth burning.
+Wild tubers samples brought home. Choose Test seeds in Knowledge, or enable Auto work for a free adult to try them.
+Cultivation trials established tubers.
+Brokond was born
+[Deed] The First Furrow: Finish a field.
+[Deed] A Stranger's Hand: Meet another people.
+Dilorn is hurt: a mauling by a wild animal (serious)
+Stethith was born
+Realm totals sampled twice a month. Recording begins in year 1. Up to 512 years retained.
+New game

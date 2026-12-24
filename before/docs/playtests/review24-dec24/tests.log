@@ -1,0 +1,390 @@
+TAP version 13
+# (node:66406) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: unaffordable foundations, including the fallback site, leave no unpaid Auto huts
+ok 1 - unaffordable foundations, including the fallback site, leave no unpaid Auto huts
+  ---
+  duration_ms: 834.342167
+  type: 'test'
+  ...
+# Subtest: at a crowded hall Auto finds a payable alternative and pays for its foundation once
+ok 2 - at a crowded hall Auto finds a payable alternative and pays for its foundation once
+  ---
+  duration_ms: 658.089792
+  type: 'test'
+  ...
+# Subtest: extra timber respects the reserve and storms defer automatic huts
+ok 3 - extra timber respects the reserve and storms defer automatic huts
+  ---
+  duration_ms: 645.29075
+  type: 'test'
+  ...
+# [hearthwild save] rejected: validProductionState
+# [hearthwild save] rejected: validProductionState
+# [hearthwild save] rejected: validProductionState
+# [hearthwild save] rejected: validProductionState
+# [hearthwild save] rejected: validProductionState
+# [hearthwild save] rejected: validProductionState
+# (node:66418) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: native grain to malt to both beers pays finite ingredients, frees the passive maker, retains its vessel and survives reload
+ok 4 - native grain to malt to both beers pays finite ingredients, frees the passive maker, retains its vessel and survives reload
+  ---
+  duration_ms: 32625.833458
+  type: 'test'
+  ...
+# Subtest: deliberate spoiled malt keeps its dirty vessel, paid cleanup returns only the same vessel and never earns method credit
+ok 5 - deliberate spoiled malt keeps its dirty vessel, paid cleanup returns only the same vessel and never earns method credit
+  ---
+  duration_ms: 6978.119583
+  type: 'test'
+  ...
+# Subtest: missing grain, vessel, fuel or water rejects atomically and strict saves reject fabricated brewing progress
+ok 6 - missing grain, vessel, fuel or water rejects atomically and strict saves reject fabricated brewing progress
+  ---
+  duration_ms: 9451.375625
+  type: 'test'
+  ...
+# Subtest: discarding a carried batch frees its surviving maker and old malt keeps its original age until heating
+ok 7 - discarding a carried batch frees its surviving maker and old malt keeps its original age until heating
+  ---
+  duration_ms: 8266.853917
+  type: 'test'
+  ...
+# Subtest: whole-community transfer retains the oldest real malt freshness without refreshing either stock
+ok 8 - whole-community transfer retains the oldest real malt freshness without refreshing either stock
+  ---
+  duration_ms: 4004.072791
+  type: 'test'
+  ...
+# (node:66542) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: output buffer fills to capacity, rest goes to village; drain by carrier conserves goods
+ok 9 - output buffer fills to capacity, rest goes to village; drain by carrier conserves goods
+  ---
+  duration_ms: 7231.947
+  type: 'test'
+  ...
+# Subtest: perishables are never buffered
+ok 10 - perishables are never buffered
+  ---
+  duration_ms: 2039.037334
+  type: 'test'
+  ...
+# Subtest: input staging takes from village store and production reads the buffer first
+ok 11 - input staging takes from village store and production reads the buffer first
+  ---
+  duration_ms: 1917.035875
+  type: 'test'
+  ...
+# Subtest: staging moves goods village -> buffer and reports starved when missing
+ok 12 - staging moves goods village -> buffer and reports starved when missing
+  ---
+  duration_ms: 1851.905792
+  type: 'test'
+  ...
+# Subtest: report shows stock; save round trip keeps buffers; old save loads with empty buffers
+ok 13 - report shows stock; save round trip keeps buffers; old save loads with empty buffers
+  ---
+  duration_ms: 5796.451541
+  type: 'test'
+  ...
+# Subtest: captured workshop stock stays at the site through reload until the new owner can haul it
+ok 14 - captured workshop stock stays at the site through reload until the new owner can haul it
+  ---
+  duration_ms: 6846.817292
+  type: 'test'
+  ...
+# Subtest: deliberately recycling a standing workplace returns only its stock once through reload
+ok 15 - deliberately recycling a standing workplace returns only its stock once through reload
+  ---
+  duration_ms: 4645.034708
+  type: 'test'
+  ...
+# Subtest: destruction and clearance of reclaimed debris do not refund trapped workshop stock
+ok 16 - destruction and clearance of reclaimed debris do not refund trapped workshop stock
+  ---
+  duration_ms: 6665.482334
+  type: 'test'
+  ...
+# Subtest: legacy buffered stock with a missing site stays recorded without crediting a society
+ok 17 - legacy buffered stock with a missing site stays recorded without crediting a society
+  ---
+  duration_ms: 7308.339875
+  type: 'test'
+  ...
+# {
+#   kitchens: 28,
+#   ovens: 2,
+#   nominalFishPerSecond: 18.666666666666664,
+#   demand: 6.386989885024522
+# }
+# { elapsed: 38.75, deliveredFish: 24, bread: 8, ready: 32 }
+# {
+#   delivered: 1096,
+#   ready: 576.2152240642499,
+#   fish: 0.7986398420980891,
+#   flour: 36
+# }
+# (node:66591) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Full Automation starts enough real kitchens before hunger damage, alongside an oven and without touching manual orders
+ok 18 - Full Automation starts enough real kitchens before hunger damage, alongside an oven and without touching manual orders
+  ---
+  duration_ms: 2156.018208
+  type: 'test'
+  ...
+# Subtest: cooks carry real supplies, finish fish and bread, deliver to a store, then collect a second batch without a manual click
+ok 19 - cooks carry real supplies, finish fish and bread, deliver to a store, then collect a second batch without a manual click
+  ---
+  duration_ms: 4130.138958
+  type: 'test'
+  ...
+# Subtest: Full Automation recovers from 0 ready meals with 177 mouths consuming food, no inflow and no free rations
+ok 20 - Full Automation recovers from 0 ready meals with 177 mouths consuming food, no inflow and no free rations
+  ---
+  duration_ms: 8277.202875
+  type: 'test'
+  ...
+# Subtest: Food priority picks the nearby kitchen first with global council off and no alarm
+ok 21 - Food priority picks the nearby kitchen first with global council off and no alarm
+  ---
+  duration_ms: 2318.469375
+  type: 'test'
+  ...
+# Subtest: empty pantry uses free hearths for flour when dedicated oven slots fill
+ok 22 - empty pantry uses free hearths for flour when dedicated oven slots fill
+  ---
+  duration_ms: 3232.822084
+  type: 'test'
+  ...
+# (node:66622) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: FAM9: urgent reserve with an idle finished hearth holds extra hearths; switch off or healthy reserve does not
+ok 23 - FAM9: urgent reserve with an idle finished hearth holds extra hearths; switch off or healthy reserve does not
+  ---
+  duration_ms: 3201.409792
+  type: 'test'
+  ...
+# Subtest: FAM9: legacy (non shared-routes) world never holds
+ok 24 - FAM9: legacy (non shared-routes) world never holds
+  ---
+  duration_ms: 2855.542542
+  type: 'test'
+  ...
+# (node:66641) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: ordinary Auto uses a local hearth even when the distant one was built first
+ok 25 - ordinary Auto uses a local hearth even when the distant one was built first
+  ---
+  duration_ms: 1367.405667
+  type: 'test'
+  ...
+# Subtest: a locked delivery worker cannot volunteer another cook, and an unfinished hearth is skipped
+ok 26 - a locked delivery worker cannot volunteer another cook, and an unfinished hearth is skipped
+  ---
+  duration_ms: 1403.190042
+  type: 'test'
+  ...
+# Subtest: a nearby fish delivery gets the last hearth slot only after the food arrives
+ok 27 - a nearby fish delivery gets the last hearth slot only after the food arrives
+  ---
+  duration_ms: 1256.9985
+  type: 'test'
+  ...
+# Subtest: a return that cannot supply a local cook leaves the remote fallback open
+ok 28 - a return that cannot supply a local cook leaves the remote fallback open
+  ---
+  duration_ms: 11387.00675
+  type: 'test'
+  ...
+# Subtest: cancelling a return immediately releases the preference and a later return leaves paid work intact
+ok 29 - cancelling a return immediately releases the preference and a later return leaves paid work intact
+  ---
+  duration_ms: 1166.070584
+  type: 'test'
+  ...
+# Subtest: a hearth with a spare slot can still take a distant order
+ok 30 - a hearth with a spare slot can still take a distant order
+  ---
+  duration_ms: 1121.115
+  type: 'test'
+  ...
+# Subtest: a paused town cannot hold a place for a returning resident
+ok 31 - a paused town cannot hold a place for a returning resident
+  ---
+  duration_ms: 1122.635542
+  type: 'test'
+  ...
+# Subtest: a full grain delivery also needs water for porridge
+ok 32 - a full grain delivery also needs water for porridge
+  ---
+  duration_ms: 1101.46475
+  type: 'test'
+  ...
+# Subtest: the meal workforce counts returning militia on the next delivery, even in the same step
+ok 33 - the meal workforce counts returning militia on the next delivery, even in the same step
+  ---
+  duration_ms: 1117.248708
+  type: 'test'
+  ...
+# Subtest: scheduled cooks skip a short bulk batch but still pay for the smaller recipe
+ok 34 - scheduled cooks skip a short bulk batch but still pay for the smaller recipe
+  ---
+  duration_ms: 1116.188417
+  type: 'test'
+  ...
+# Subtest: a complete bulk batch remains first when the crew can pay for it
+ok 35 - a complete bulk batch remains first when the crew can pay for it
+  ---
+  duration_ms: 1109.374334
+  type: 'test'
+  ...
+# Subtest: ingredient checks use actual food, read each workplace separately and never spend supplies
+ok 36 - ingredient checks use actual food, read each workplace separately and never spend supplies
+  ---
+  duration_ms: 1208.064
+  type: 'test'
+  ...
+# (node:66666) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: native cook pays real chaff once, keeps paid progress across pause/reload, and physically delivers a meal
+ok 37 - native cook pays real chaff once, keeps paid progress across pause/reload, and physically delivers a meal
+  ---
+  duration_ms: 9658.599542
+  type: 'test'
+  ...
+# Subtest: native automatic grain meals use residue fuel even with Auto work off and no delivered logs
+ok 38 - native automatic grain meals use residue fuel even with Auto work off and no delivered logs
+  ---
+  duration_ms: 3739.209958
+  type: 'test'
+  ...
+# Subtest: residue eligibility protects industrial feedstock, smoking fuel and the existing animal reserve, with mixed fuel paid accurately
+ok 39 - residue eligibility protects industrial feedstock, smoking fuel and the existing animal reserve, with mixed fuel paid accurately
+  ---
+  duration_ms: 1548.151958
+  type: 'test'
+  ...
+# (node:66680) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a loaded idle adult beside a store with space unloads for real, refilling the craft actor pool
+ok 40 - a loaded idle adult beside a store with space unloads for real, refilling the craft actor pool
+  ---
+  duration_ms: 5655.212
+  type: 'test'
+  ...
+# Subtest: a full material store keeps the load and says why instead of reporting a missing adult
+ok 41 - a full material store keeps the load and says why instead of reporting a missing adult
+  ---
+  duration_ms: 1773.575583
+  type: 'test'
+  ...
+# (node:66692) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: native cooking emits actual delivered meal once; paused and restored work does not fabricate a completion
+ok 42 - native cooking emits actual delivered meal once; paused and restored work does not fabricate a completion
+  ---
+  duration_ms: 9790.650709
+  type: 'test'
+  ...
+# Subtest: delivery category distinguishes drink, unfinished cereal and materials using real quantities
+ok 43 - delivery category distinguishes drink, unfinished cereal and materials using real quantities
+  ---
+  duration_ms: 1649.0905
+  type: 'test'
+  ...
+# Subtest: subscribers are isolated, unsubscribe cleanly and clear without retaining a delivery backlog
+ok 44 - subscribers are isolated, unsubscribe cleanly and clear without retaining a delivery backlog
+  ---
+  duration_ms: 0.169584
+  type: 'test'
+  ...
+# (node:66696) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a carrier with no reachable cache sets finished goods down after a grace period instead of standing forever
+ok 45 - a carrier with no reachable cache sets finished goods down after a grace period instead of standing forever
+  ---
+  duration_ms: 1367.572458
+  type: 'test'
+  ...
+# Subtest: after a site-only handover, the returning maker keeps the goods when no cache is reachable
+ok 46 - after a site-only handover, the returning maker keeps the goods when no cache is reachable
+  ---
+  duration_ms: 3679.383417
+  type: 'test'
+  ...
+# (node:66697) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: kitchens and workshops count paid jobs and live repairs across societies
+ok 47 - kitchens and workshops count paid jobs and live repairs across societies
+  ---
+  duration_ms: 0.63
+  type: 'test'
+  ...
+# Subtest: one review scans residents once and new work is visible within the same step
+ok 48 - one review scans residents once and new work is visible within the same step
+  ---
+  duration_ms: 0.621625
+  type: 'test'
+  ...
+# (node:66699) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: urgent fish cooking uses several hearths up to a shared population cap and conserves every actual fish batch
+ok 49 - urgent fish cooking uses several hearths up to a shared population cap and conserves every actual fish batch
+  ---
+  duration_ms: 3069.655833
+  type: 'test'
+  ...
+# Subtest: urgent dry-grain meals fill parallel hearths with porridge instead of starting slow hand grinding or threshing
+ok 50 - urgent dry-grain meals fill parallel hearths with porridge instead of starting slow hand grinding or threshing
+  ---
+  duration_ms: 1738.811458
+  type: 'test'
+  ...
+# Subtest: urgent kitchens may recall empty automatic raw-food and berry gatherers while preserving direct locks and carried supplies
+ok 51 - urgent kitchens may recall empty automatic raw-food and berry gatherers while preserving direct locks and carried supplies
+  ---
+  duration_ms: 1117.12725
+  type: 'test'
+  ...
+# Subtest: healthy reserves retain the single-batch preservation preference
+ok 52 - healthy reserves retain the single-batch preservation preference
+  ---
+  duration_ms: 1109.062958
+  type: 'test'
+  ...
+# Subtest: actual simulation reserves four urgent fish batches before emergency rations consume the remaining raw stock
+ok 53 - actual simulation reserves four urgent fish batches before emergency rations consume the remaining raw stock
+  ---
+  duration_ms: 1373.266458
+  type: 'test'
+  ...
+# Subtest: a full urgent kitchen still permits independent threshing floors with 64 sheaves
+ok 54 - a full urgent kitchen still permits independent threshing floors with 64 sheaves
+  ---
+  duration_ms: 1253.009458
+  type: 'test'
+  ...
+# Subtest: a full urgent kitchen still permits independent threshing floors with 8382 sheaves
+ok 55 - a full urgent kitchen still permits independent threshing floors with 8382 sheaves
+  ---
+  duration_ms: 1222.462792
+  type: 'test'
+  ...
+# Subtest: Auto work off still cooks actual raw meat in parallel and saves paid kitchen work
+ok 56 - Auto work off still cooks actual raw meat in parallel and saves paid kitchen work
+  ---
+  duration_ms: 2446.020958
+  type: 'test'
+  ...
+1..56
+# tests 56
+# suites 0
+# pass 56
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 229219.708875
+exit 0

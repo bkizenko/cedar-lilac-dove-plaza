@@ -1,0 +1,40 @@
+vite v8.2.2 building client environment for production...
+transforming...
+✓ 3045 modules transformed.
+rendering chunks...
+computing gzip size...
+.play/watercell24/static/local-play.html                           1.71 kB │ gzip:     0.86 kB
+.play/watercell24/static/assets/autosave.worker-pY4sFAxO.js    3,622.33 kB
+.play/watercell24/static/assets/simulation.worker-C_gvJtiL.js  3,962.98 kB
+.play/watercell24/static/assets/BattleSandbox-Dy7z0Odn.css         2.67 kB │ gzip:     0.87 kB
+.play/watercell24/static/assets/local-play-BRSOAGIu.css          275.18 kB │ gzip:    52.78 kB
+.play/watercell24/static/assets/saveStore-DXQKfIBb.js              5.37 kB │ gzip:     2.09 kB
+.play/watercell24/static/assets/BattleSandbox-C4JcHos1.js          9.53 kB │ gzip:     4.34 kB
+.play/watercell24/static/assets/constants-D7d7WRim.js             24.98 kB │ gzip:     9.70 kB
+.play/watercell24/static/assets/engine-BOJXJHPU.js             1,064.92 kB │ gzip:   357.78 kB
+.play/watercell24/static/assets/local-play-EC3U_fuE.js         2,707.11 kB │ gzip:   822.45 kB
+.play/watercell24/static/assets/encounters-KMSncxWV.js         3,967.50 kB │ gzip: 1,314.89 kB
+
+✓ built in 5.13s
+[plugin builtin:vite-reporter]
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+[33m[PLUGIN_TIMINGS] [0mYour build spent 78% of 5.1s inside plugin hooks (4.0s).
+Measured inside the callback, so queue time is excluded and time the callback itself awaited is not:
+  - @tailwindcss/vite:generate:build transform (30%, 1.5s, 42 calls)
+Those rows are 30% of the build; the rest of the 78% is below.
+Not measurable — 3 hooks whose calls overlap, so elapsed time covers work other calls were doing. Profile with `node --cpu-prof`:
+  - vite:css transform (42 calls)
+  - vite:css-post renderChunk (6 calls)
+  - vite:worker-import-meta-url transform (2 calls)
+See https://rolldown.rs/reference/InputOptions.checks#plugintimings for more details.
+
+bundle-smoke: <repo>/.play/watercell24
+  entries: local-play-EC3U_fuE.js
+  main realm: 4 chunk(s) evaluated, 0 failure(s)
+  worker simulation.worker-C_gvJtiL.js: ok
+  worker autosave.worker-pY4sFAxO.js: ok
+bundle-smoke OK: 6 chunk(s) evaluated without a load-time exception.
+exit 0

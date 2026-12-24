@@ -1,0 +1,47 @@
+import {decodeGame,encodeGame,validateGameSnapshotForWrite} from '../../src/game/persistence.ts';
+import {readFileSync,writeFileSync} from 'node:fs';
+import {seededRandom} from '../../scripts/year100-witness.mjs';
+import {Session} from 'node:inspector/promises';
+import assert from 'node:assert/strict';
+const rng=seededRandom(1729);Math.random=rng.next;
+const g=decodeGame(JSON.parse(readFileSync('.play/trade-dec24/late52.json','utf8')));
+const count=g.popNow();assert.equal(count,323);g.setAutoWork(true);g.state.paused=false;g.state.speed=16;
+console.log('requested',g.state.speed,'Auto',g.state.autoWorkEnabled,'population',count);
+const advance=n=>{for(let i=0;i<n;i++)g.step(1/30);};
+advance(35);
+const session=new Session();
+session.connect();
+await session.post('Profiler.enable');
+await session.post('Profiler.setSamplingInterval',{interval:500});
+await session.post('Profiler.start');
+const start=performance.now();
+advance(205);
+const wall=performance.now()-start;
+const {profile}=await session.post('Profiler.stop');
+session.disconnect();
+assert.deepEqual(g.simulationErrors,[]);
+const nodes=new Map(profile.nodes.map(n=>[n.id,n]));
+const name=n=>(n.callFrame.url.split('/src/').at(-1).split('/').at(-1)||'runtime')+':'+(n.callFrame.functionName||'line '+(n.callFrame.lineNumber+1));
+const self=new Map(),inclusive=new Map();
+function walk(n,seen){
+ const k=name(n),own=n.hitCount||0;
+ self.set(k,(self.get(k)||0)+own);
+ const next=new Set(seen).add(k);
+ let total=own;
+ for(const child of n.children||[])total+=walk(nodes.get(child),next);
+ if(!seen.has(k))inclusive.set(k,(inclusive.get(k)||0)+total);
+ return total;
+}
+const total=walk(profile.nodes[0],new Set());
+const lines=new Map();
+for(const n of nodes.values())for(const {line,ticks} of n.positionTicks||[]){
+ const key=name(n)+':'+line;
+ lines.set(key,(lines.get(key)||0)+ticks);
+}
+const top=m=>[...m.entries()].sort((a,b)=>b[1]-a[1]).slice(0,45).map(([k,n])=>[k,Math.round(1000*n/total)/10]);
+console.log(JSON.stringify({count,wall,rng:rng.state,seconds:g.state.time,samples:total,lines:top(lines),self:top(self),inclusive:top(inclusive)}));
+const raw=JSON.stringify(encodeGame(g));writeFileSync('.play/overnight52/'+process.argv[2]+'.json',raw);
+validateGameSnapshotForWrite(JSON.parse(raw));const restored=decodeGame(JSON.parse(raw));
+assert.equal(restored.state.time,g.state.time);assert.equal(restored.popNow(),g.popNow());
+
+console.log('strict write and reload',restored.popNow(),restored.state.time);

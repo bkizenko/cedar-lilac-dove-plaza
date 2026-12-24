@@ -1,0 +1,34 @@
+
+> typecheck
+> tsc --noEmit
+
+vite v8.2.2 building client environment for production...
+transforming...
+✓ 3045 modules transformed.
+rendering chunks...
+computing gzip size...
+.play/prey24/static/local-play.html                           1.71 kB │ gzip:     0.86 kB
+.play/prey24/static/assets/autosave.worker-CKoHseiV.js    3,622.34 kB
+.play/prey24/static/assets/simulation.worker-DAAYY1cv.js  3,962.58 kB
+.play/prey24/static/assets/BattleSandbox-Dy7z0Odn.css         2.67 kB │ gzip:     0.87 kB
+.play/prey24/static/assets/local-play-21v56q5q.css          274.76 kB │ gzip:    52.69 kB
+.play/prey24/static/assets/saveStore-DXQKfIBb.js              5.37 kB │ gzip:     2.09 kB
+.play/prey24/static/assets/BattleSandbox-DO22uUf3.js          9.53 kB │ gzip:     4.34 kB
+.play/prey24/static/assets/constants-D7d7WRim.js             24.98 kB │ gzip:     9.70 kB
+.play/prey24/static/assets/engine-BY_6sI1X.js             1,064.51 kB │ gzip:   357.63 kB
+.play/prey24/static/assets/local-play-BO7WZL9v.js         2,706.60 kB │ gzip:   822.36 kB
+.play/prey24/static/assets/encounters-B4-q9xk0.js         3,967.47 kB │ gzip: 1,314.90 kB
+
+✓ built in 4.44s
+[plugin builtin:vite-reporter]
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+bundle-smoke: <repo>/.play/prey24
+  entries: local-play-BO7WZL9v.js
+  main realm: 4 chunk(s) evaluated, 0 failure(s)
+  worker simulation.worker-DAAYY1cv.js: ok
+  worker autosave.worker-CKoHseiV.js: ok
+bundle-smoke OK: 6 chunk(s) evaluated without a load-time exception.
+exit 0

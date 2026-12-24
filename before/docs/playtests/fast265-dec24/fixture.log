@@ -1,0 +1,4 @@
+61202 265 [ [ 3256, -128, 152 ], [ 3350, 11, 127 ], [ 3438, -253, 197 ] ]
+(node:27852) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+exit 0

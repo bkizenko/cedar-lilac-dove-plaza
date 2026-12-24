@@ -1,0 +1,59 @@
+[
+  {
+    "kind": "death",
+    "at": 236.79999999999933,
+    "team": 0,
+    "id": 2078,
+    "cause": "see native player loss journal",
+    "hunger": 0,
+    "thirst": 0,
+    "cold": 0,
+    "job": "wood",
+    "order": "explore",
+    "reason": "Mauled by a brown bear"
+  },
+  {
+    "kind": "death",
+    "at": 568.5333333333421,
+    "team": 3,
+    "id": 2162,
+    "cause": "combat",
+    "hunger": 0,
+    "thirst": 0,
+    "cold": 328.0272611744285,
+    "job": null,
+    "order": "attack",
+    "reason": "Repelling an actual attacker"
+  },
+  {
+    "kind": "death",
+    "at": 679.4666666666691,
+    "team": 2,
+    "id": 2092,
+    "cause": "combat",
+    "hunger": 0,
+    "thirst": 0,
+    "cold": 0,
+    "job": null,
+    "order": "attack",
+    "reason": "Militia defending the settlement"
+  },
+  {
+    "kind": "death",
+    "at": 755.1999999999981,
+    "team": 3,
+    "id": 2164,
+    "cause": "combat",
+    "hunger": 0,
+    "thirst": 0,
+    "cold": 175.98495904812526,
+    "job": null,
+    "order": "attack",
+    "reason": "Repelling an actual attacker"
+  },
+  {
+    "kind": "war-start",
+    "at": 1102.9333333333118,
+    "pair": "1:2"
+  }
+]

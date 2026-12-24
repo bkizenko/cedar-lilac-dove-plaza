@@ -1,0 +1,53 @@
+<repo>/src/game/settlement.ts
+   6:9   warning  'sharedRoutes' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  19:44  warning  'CEREAL_RULES' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  29:9   warning  'difficulty' is defined but never used. Allowed unused vars must match /^_/u    @typescript-eslint/no-unused-vars
+
+✖ 3 problems (0 errors, 3 warnings)
+
+
+> typecheck
+> tsc --noEmit
+
+vite v8.2.2 building client environment for production...
+transforming...
+✓ 3032 modules transformed.
+rendering chunks...
+computing gzip size...
+.play/steady24/static/local-play.html                           1.71 kB │ gzip:     0.85 kB
+.play/steady24/static/assets/autosave.worker-j8Nhp-Va.js    3,557.33 kB
+.play/steady24/static/assets/simulation.worker-D44qt_TS.js  3,903.09 kB
+.play/steady24/static/assets/BattleSandbox-Dy7z0Odn.css         2.67 kB │ gzip:     0.87 kB
+.play/steady24/static/assets/local-play-R-d_sstz.css          273.14 kB │ gzip:    52.38 kB
+.play/steady24/static/assets/saveStore-xYnzNANx.js              5.37 kB │ gzip:     2.09 kB
+.play/steady24/static/assets/BattleSandbox-Cyd5HvSc.js          9.53 kB │ gzip:     4.33 kB
+.play/steady24/static/assets/constants-D6_FNeG5.js             17.88 kB │ gzip:     6.87 kB
+.play/steady24/static/assets/engine-DlG6T4cG.js             1,060.67 kB │ gzip:   356.52 kB
+.play/steady24/static/assets/local-play-B64vip5G.js         2,703.57 kB │ gzip:   821.31 kB
+.play/steady24/static/assets/encounters-BUSwzqhD.js         3,915.44 kB │ gzip: 1,297.09 kB
+
+✓ built in 5.68s
+[plugin builtin:vite-reporter]
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+[PLUGIN_TIMINGS] Your build spent 80% of 5.7s inside plugin hooks (4.5s).
+Measured inside the callback, so queue time is excluded and time the callback itself awaited is not:
+  - @tailwindcss/vite:generate:build transform (30%, 1.7s, 42 calls)
+Those rows are 30% of the build; the rest of the 80% is below.
+Not measurable — 3 hooks whose calls overlap, so elapsed time covers work other calls were doing. Profile with `node --cpu-prof`:
+  - vite:css transform (42 calls)
+  - vite:css-post renderChunk (6 calls)
+  - vite:worker-import-meta-url transform (2 calls)
+See https://rolldown.rs/reference/InputOptions.checks#plugintimings for more details.
+
+bundle-smoke: <repo>/.play/steady24
+  entries: local-play-B64vip5G.js
+  main realm: 4 chunk(s) evaluated, 0 failure(s)
+  worker simulation.worker-D44qt_TS.js: ok
+  worker autosave.worker-j8Nhp-Va.js: ok
+bundle-smoke OK: 6 chunk(s) evaluated without a load-time exception.
+after1 initial {"auto":false,"time":0.8999999999999999,"speed":1,"paused":true,"pop":1000,"walls":0,"clearing":0,"errors":[]}
+after1 {"warm":{"auto":true,"time":16.366666666666664,"speed":16,"paused":false,"pop":1000,"walls":0,"clearing":0,"errors":[]},"end":{"auto":true,"time":63.29999999999993,"speed":16,"paused":false,"pop":1000,"walls":0,"clearing":0,"errors":[]},"drawn":{"samples":85,"meanMs":177.34823529409135,"medianMs":168.10000000149012,"p95Ms":271.3999999985099,"p99Ms":316.1000000014901,"maxMs":316.1000000014901,"fps":5.638623910419686,"stalls":83,"speed":16,"measuredSeconds":15.074599999997766,"simSeconds":45.33333333333327,"simRate":3.007266085557162,"input":{"samples":0,"meanMs":0,"medianMs":0,"p95Ms":0,"p99Ms":0,"maxMs":0}},"simulation":{"samples":86,"meanMs":136.62790697665756,"p99Ms":267.3999999985099,"p95Ms":217.10000000149012,"maxMs":267.3999999985099},"scene":{"samples":86,"meanMs":18.463953487921593,"p99Ms":60.900000002235174,"p95Ms":43.19999999925494,"maxMs":60.900000002235174},"draw":{"samples":86,"meanMs":5.4790697678663705,"p99Ms":52.400000002235174,"p95Ms":5.899999998509884,"maxMs":52.400000002235174},"errors":[]}
+exit 0

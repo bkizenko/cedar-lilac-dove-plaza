@@ -1,0 +1,60 @@
+TAP version 13
+# (node:34083) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: foundations: a building raised on its own legs stands on its highest contact so its legs reach the lower ground
+not ok 1 - foundations: a building raised on its own legs stands on its highest contact so its legs reach the lower ground
+  ---
+  duration_ms: 2.9075
+  type: 'test'
+  location: '<repo>/scripts/farm-terrain-walking.test.mjs:73:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    a granary on staddle stones is not sunk into the uphill side
+
+    11.03 !== 12.03
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 12.03
+  actual: 11.03
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/farm-terrain-walking.test.mjs:75:9)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# 1 destination(s): A* 17578 ms, 76/120 arrived (mean 60.4 m); flow 9262 ms, 75/120 arrived (mean 69.6 m), {"built":13,"hits":693,"misses":173,"evicted":0,"buildMs":356.34749800001373,"reused":0}
+# (node:34090) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: native terrain, 120 residents: with the switch on, busy destinations are served by shared fields; arrivals match A* and the simulation is not slower
+not ok 2 - native terrain, 120 residents: with the switch on, busy destinations are served by shared fields; arrivals match A* and the simulation is not slower
+  ---
+  duration_ms: 37224.44725
+  type: 'test'
+  location: '<repo>/scripts/flow-fields.test.mjs:78:1'
+  failureType: 'testCodeFailure'
+  error: 'fields are shared, not rebuilt per resident'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/flow-fields.test.mjs:83:68)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 0
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 44046.198292
+exit 1

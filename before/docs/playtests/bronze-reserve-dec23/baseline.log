@@ -1,0 +1,29 @@
+✖ a Bronze blade reserve pays for both metals and two casts, survives reload and stops at target (9547.277265ms)
+✔ a copper prerequisite respects adoption and leaves the order and unused materials intact (6858.520017ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 1
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 18345.855286
+
+✖ failing tests:
+
+test at scripts/bronze-batch-orders.test.mjs:57:1
+✖ a Bronze blade reserve pays for both metals and two casts, survives reload and stops at target (9547.277265ms)
+  AssertionError [ERR_ASSERTION]: {"time":20.19999999999996,"items":{"pottery":1,"tinOre":6,"copperOre":16,"charcoal":8,"rawMeat":0},"copper":0,"projects":[]}
+      at drive (file:///workspace/scratch/06911139ff0a/hearthwild-bronze/scripts/bronze-batch-orders.test.mjs:51:10)
+      at TestContext.<anonymous> (file:///workspace/scratch/06911139ff0a/hearthwild-bronze/scripts/bronze-batch-orders.test.mjs:62:3)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.start (node:internal/test_runner/test:1292:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

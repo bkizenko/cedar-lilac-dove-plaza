@@ -1,0 +1,11 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> check:bundle
+> node scripts/bundle-smoke.mjs
+
+bundle-smoke: .vercel/output
+  entries: index-DdcKCXIP.js, routes-DT28wWFH.js, constants-J4JLq4aq.js, table-cf5LvNTJ.js, construction-DGFz0S1L.js, civSkin-D4L1Rlol.js
+  main realm: 10 chunk(s) evaluated, 0 failure(s)
+  worker simulation.worker-b_OliLJP.js: ok
+  worker autosave.worker-RtcX0WEv.js: ok
+bundle-smoke OK: 12 chunk(s) evaluated without a load-time exception.

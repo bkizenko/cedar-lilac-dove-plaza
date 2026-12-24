@@ -1,0 +1,30 @@
+vite v8.2.2 building client environment for production...
+transforming...
+✓ 3045 modules transformed.
+rendering chunks...
+computing gzip size...
+.play/waterorders24/static/local-play.html                           1.71 kB │ gzip:     0.85 kB
+.play/waterorders24/static/assets/autosave.worker-u9UYG5Zc.js    3,622.93 kB
+.play/waterorders24/static/assets/simulation.worker-CNynJ1Z7.js  3,963.55 kB
+.play/waterorders24/static/assets/BattleSandbox-Dy7z0Odn.css         2.67 kB │ gzip:     0.87 kB
+.play/waterorders24/static/assets/local-play-BRSOAGIu.css          275.18 kB │ gzip:    52.78 kB
+.play/waterorders24/static/assets/saveStore-DXQKfIBb.js              5.37 kB │ gzip:     2.09 kB
+.play/waterorders24/static/assets/BattleSandbox-BtulSKcz.js          9.53 kB │ gzip:     4.34 kB
+.play/waterorders24/static/assets/constants-D7d7WRim.js             24.98 kB │ gzip:     9.70 kB
+.play/waterorders24/static/assets/engine-BlGqpdLT.js             1,064.92 kB │ gzip:   357.78 kB
+.play/waterorders24/static/assets/local-play-CsyC5ewD.js         2,707.11 kB │ gzip:   822.46 kB
+.play/waterorders24/static/assets/encounters-A2FXJThl.js         3,968.10 kB │ gzip: 1,315.01 kB
+
+[plugin builtin:vite-reporter]
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 5.45s
+bundle-smoke: <repo>/.play/waterorders24
+  entries: local-play-CsyC5ewD.js
+  main realm: 4 chunk(s) evaluated, 0 failure(s)
+  worker simulation.worker-CNynJ1Z7.js: ok
+  worker autosave.worker-u9UYG5Zc.js: ok
+bundle-smoke OK: 6 chunk(s) evaluated without a load-time exception.
+exit 0

@@ -1,0 +1,6 @@
+import {registerHooks} from 'node:module';
+import {readFileSync} from 'node:fs';
+registerHooks({load(url,context,next){
+ for(const n of ['navigation'])if(url.endsWith('/src/game/'+n+'.ts'))return {format:'module-typescript',shortCircuit:true,source:readFileSync(new URL('./'+(process.env.BASE?'base':'new')+'.ts',import.meta.url),'utf8')};
+ return next(url,context);
+}});

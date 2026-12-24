@@ -1,0 +1,114 @@
+import {chromium} from 'playwright';
+import {readFileSync,writeFileSync} from 'node:fs';
+import {resolve,basename} from 'node:path';
+import {once} from 'node:events';
+import assert from 'node:assert/strict';
+import {createPlayServer} from '../../scripts/play-server.mjs';
+
+const dir='.play/hint720',input=readFileSync('.play/trade-dec24/late52.json','utf8');
+const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader','--mute-audio']});
+try{
+ for(const label of process.argv.slice(2)){
+  const root=label.startsWith('after')?resolve(dir):resolve('.play/releases/2026-12-24T05-28-05-742Z');
+  const html=readFileSync(root+'/static/index.html','utf8');
+  const server=createPlayServer(root,{fetch:async()=>new Response(html,{headers:{'content-type':'text/html'}})});
+  server.listen(0,'127.0.0.1');
+  await once(server,'listening');
+  const base='http://127.0.0.1:'+server.address().port;
+  const page=await browser.newPage({viewport:{width:1280,height:720}});
+  try{
+   const errors=[];
+   page.on('pageerror',e=>errors.push(e.message));
+   page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,180));});
+   assert.equal((await (await page.request.get(base+'/__hearthwild_health')).json()).release,basename(root));
+   await page.route('**/__hearthwild_live_report',route=>route.fulfill({status:204}));
+   await page.addInitScript(data=>{
+    if(sessionStorage.getItem('initialized'))return;
+    sessionStorage.setItem('initialized','1');localStorage.setItem('dawn-of-empire-v17',data);
+   },input);
+   const button=name=>page.getByRole('button',{name,exact:true});
+   const read=()=>page.evaluate(()=>{
+    const g=window.__engine.game,s=g.state;
+    return {auto:s.autoWorkEnabled,time:s.time,speed:s.speed,paused:s.paused,pop:g.popNow(),walls:s.buildings.filter(b=>b.team===0&&['gate','palisade','stonewall'].includes(b.type)).length,clearing:s.units.filter(u=>u.sitePreparationId!==undefined).length,errors:g.simulationErrors};
+   });
+   page.setDefaultTimeout(60000);
+   await page.goto(base+'/?start=1',{waitUntil:'domcontentloaded'});
+   await page.locator('[data-start=continue]').click();
+   await page.locator('.hw-start').waitFor({state:'detached'});
+   if(!(await read()).paused)await button('Pause').click();
+   const start=await read();
+   console.log(label,'initial',JSON.stringify(start));
+   assert.equal(start.pop,323);
+   await page.mouse.move(430,350);
+   await page.evaluate(()=>document.activeElement?.blur());
+   await page.waitForTimeout(700);
+   const boxes=()=>page.evaluate(()=>{
+    const tip=document.querySelector('.game-tooltip');
+    const box=r=>[r.left,r.top,r.right,r.bottom].map(v=>Math.round(v));
+    const hits=[],items={};
+    const tips=[...document.querySelectorAll('.game-tooltip strong')].map(e=>e.textContent);
+    for(const e of document.querySelectorAll('.hw-speed,.hw-res,.hw-time,.hw-rail,.hw-goals,.hw-notes,.hw-paused,.hw-mapdock,.hw-flag,.hw-scope,.hw-ult-strip,.hw-chiprow,.hw-camp-guide,.hw-dispute,.hw-moment,.hw-dock,.hw-hint,.hw-dock-panel,.hw-sel')){
+     const r=e.getBoundingClientRect(),q=tip?.getBoundingClientRect();
+     if(!r.width||!r.height)continue;
+     const name=e.classList[0];items[name]=box(r);
+     if(q&&q.right>r.left&&q.left<r.right&&q.bottom>r.top&&q.top<r.bottom)hits.push(name);
+    }
+    return {items,hits,tips,tip:tip&&box(tip.getBoundingClientRect()),title:tip?.querySelector('strong')?.textContent};
+   });
+   for(const [width,height] of [[1280,720],[1024,768],[1440,900]]){
+    await page.setViewportSize({width,height});
+    await page.waitForTimeout(500);
+    console.log(width,JSON.stringify((await boxes()).items));
+    for(const name of ['Resume','Normal speed','Four times speed','Eight times speed','Sixteen times speed','Thirty-two times speed','Menu']){
+     const b=page.locator('.hw-speed').getByRole('button',{name,exact:true});
+     await b.hover({timeout:5000});
+     await page.waitForTimeout(250);
+     const {hits,tip,title,tips}=await boxes();
+     console.log(width,name,JSON.stringify({hits,tip,title,tips}));
+     if(width===1280&&['Resume','Sixteen times speed','Menu'].includes(name))await page.screenshot({path:dir+'/'+label+width+name.split(' ')[0]+'.jpg',quality:87});
+     if(label==='after'){assert.deepEqual(tips,[name]);assert.equal(title,name);assert.deepEqual(hits,[]);assert.ok(tip[0]>=0&&tip[2]<=width&&tip[1]>=0&&tip[3]<=height);}
+    }
+   }
+   if(label==='after'){
+    await page.mouse.move(450,360);
+    await page.setViewportSize({width:1280,height:720});
+    const fast=button('Sixteen times speed');
+    await fast.focus();
+    await page.waitForTimeout(300);
+    assert.equal((await boxes()).title,'Sixteen times speed');
+    await page.setViewportSize({width:1024,height:768});
+    await page.waitForTimeout(500);
+    const focused=await boxes();
+    assert.equal(focused.title,'Sixteen times speed');assert.deepEqual(focused.hits,[]);
+    await fast.press('Escape');
+    await page.locator('.game-tooltip').waitFor({state:'detached',timeout:3000});
+    console.log('keyboard focus, resize and Escape passed');
+    await page.setViewportSize({width:1280,height:720});
+    await page.evaluate(()=>window.__engine.game.setAutoWork(true));
+    await fast.click();
+    if((await read()).paused)await button('Resume').click();
+    await page.waitForTimeout(3000);
+    const dismiss=page.locator('.hw-critical-dismiss');
+    for(let i=0;i<4&&await dismiss.isVisible();i++){
+     await dismiss.click();
+     await page.waitForTimeout(900);
+    }
+    if((await read()).paused)await button('Resume').click();
+    await button('Pause').hover();
+    await page.waitForTimeout(500);
+    const running=await boxes();
+    console.log('running',JSON.stringify(running));
+    await page.screenshot({path:dir+'/running.jpg',quality:87});
+    assert.equal(await dismiss.isVisible(),false);
+    assert.equal(running.title,'Pause');assert.deepEqual(running.hits,[]);
+    assert.equal((await read()).speed,16);
+    await button('Pause').click();
+    assert.equal((await read()).paused,true);
+   }
+   assert.deepEqual(errors,[]);assert.deepEqual((await read()).errors,[]);
+  }finally{
+   await page.close();
+   server.closeAllConnections();server.close();
+  }
+ }
+}finally{await browser.close();}
