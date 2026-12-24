@@ -10,9 +10,12 @@ export type BandCause='hunger'|'broken'|'unpaid'|'outlaws';
 /** What a band knows about one town, from its own visits. */
 export type TownMemory={hall:number;team:number;at:number;/** fighters it met there */guard:number;/** food's worth it got away with */got:number;/** people it lost */lost:number;tries:number};
 /** What stands between a band and one people. */
-export type Dealing={team:number;/** they stay away until then */until:number;/** how often this people has paid them */paid:number;/** they took the pay and came all the same */broke?:number;/** they have met */met:number};
-export type BandJob={by:number;/** a people */against:number;until:number;price:number;done?:boolean;known?:boolean};
-export type BandRaid={id:number;hall:number;team:number;sent:number;at:number;aim:BandAim;by?:number;seen?:boolean;home:number;got:number;took:number;tired?:boolean};
+export type Dealing={team:number;/** they stay away until then */until:number;/** how often this people has paid them */paid:number;/** they took the pay and came all the same */broke?:number;/** sent away with nothing */slight?:boolean;/** they have met */met:number};
+export type BandJob={by:number;/** a people */against:number;until:number;price:number;done?:boolean;known?:boolean;/** or another band instead of a people */foe?:number};
+export type OfferKind='stay'|'hire'|'land'|'ransom'|'rival';
+/** A bargain on its way to be struck at a hall: goods and word change hands only there. */
+export type Offer={kind:OfferKind;pay:'food'|'coins';price:number;/** the people to be attacked */against?:number;/** the band to be attacked */foe?:number;/** the band's own demand, still to be answered */demand?:boolean;answer?:boolean;waited?:number;done?:boolean};
+export type BandRaid={offer?:Offer;id:number;hall:number;team:number;sent:number;at:number;aim:BandAim;by?:number;seen?:boolean;home:number;got:number;took:number;tired?:boolean};
 export type BandAim='food'|'people'|'burn'|'rule'|'look'|'road'|'talk'|'land';
 export type Captive={id:number;name:string;team:number;at:number;unit:Unit};
 export type RaiderBand={
@@ -63,7 +66,7 @@ export function meet(g:Game,b:RaiderBand,team:number):Dealing{
 }
 /** They have been paid by this people and the time is not over. */
 export const paidOff=(g:Game,b:RaiderBand,team:number)=>(dealingWith(b,team)?.until??0)>g.state.time;
-export const jobOf=(g:Game,b:RaiderBand)=>b.jobs.find(j=>!j.done&&j.until>g.state.time);
+export const jobOf=(g:Game,b:RaiderBand)=>b.jobs.find(j=>!j.done&&j.foe===undefined&&j.until>g.state.time);
 export function remember(b:RaiderBand,m:Omit<TownMemory,'tries'>){
  const old=b.known.find(k=>k.hall===m.hall);if(old)Object.assign(old,m,{tries:old.tries+1});else{b.known.push({...m,tries:1});if(b.known.length>BAND_CAPS.towns)b.known.sort((x,y)=>y.at-x.at).pop();}
 }
@@ -83,7 +86,7 @@ registerStateSanitizer('raiders:bands',s=>{
     b.dealings=(Array.isArray(b.dealings)?b.dealings:[]).filter(d=>obj(d)&&team(d.team)&&[d.until,d.paid,d.met].every(pos)).slice(0,BAND_CAPS.dealings);
     b.jobs=(Array.isArray(b.jobs)?b.jobs:[]).filter(j=>obj(j)&&team(j.by)&&team(j.against)&&[j.until,j.price].every(pos)).slice(0,BAND_CAPS.jobs);
     b.captives=(Array.isArray(b.captives)?b.captives:[]).filter(c=>obj(c)&&team(c.team)&&typeof c.name==='string'&&fin(c.at)&&obj(c.unit)&&c.unit.id===c.id&&!s.units.some(u=>u.id===c.id)).slice(0,BAND_CAPS.captives);if(!b.captives.length)delete b.captives;
-    if(b.raid&&(!obj(b.raid)||![b.raid.id,b.raid.hall,b.raid.sent,b.raid.at,b.raid.home,b.raid.got,b.raid.took].every(pos)||!team(b.raid.team)))delete b.raid;
+    if(b.raid&&(!obj(b.raid)||![b.raid.id,b.raid.hall,b.raid.sent,b.raid.at,b.raid.home,b.raid.got,b.raid.took].every(pos)||!team(b.raid.team)||b.raid.offer!==undefined&&(!obj(b.raid.offer)||!['stay','hire','land','ransom','rival'].includes(b.raid.offer.kind)||!pos(b.raid.offer.price)||b.raid.offer.against!==undefined&&!team(b.raid.offer.against))))delete b.raid;
     ids.add(b.id);out.bands.push(b);
    }
    out.nextId=Math.max(1,...[...ids].map(i=>i+1),Number.isSafeInteger(raw.nextId)?raw.nextId as number:1);

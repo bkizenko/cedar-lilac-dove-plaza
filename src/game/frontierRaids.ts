@@ -119,10 +119,12 @@ export function launchFrontierRaid(g:Game){
 }
 export type Party={clan:number;count:number;team:number;objective:Point;landing:Point;origin:Point;/** turns on the way over water */route:Point[];sea:boolean;mounted:boolean;/** enough of them to hold a town */full:boolean;adults:number;
  band?:number;name?:string;/** came to talk, or to settle: nobody is struck */errand?:'talk'|'land';intent?:'capture';xp?:number};
+/** The player's people under attack: what they have now is what the raid will be measured by. */
+export function beginRaidCampaign(g:Game){const s=g.state,ready=raidReadiness(g);s.raidCampaign={active:true,adults:ready.adults,buildings:ready.buildings,loss:0,people:s.units.filter(u=>u.team===0&&u.hp>0&&!isDependent(g,u)).map(u=>u.id),sites:s.buildings.filter(b=>b.team===0&&g.finished(b)).map(b=>b.id)};}
 /** Real people step onto the map at `origin`: from beyond its edge, or close by for a test bench. */
 export function landParty(g:Game,p:Party):Unit[]{
  const s=g.state,{clan,count,landing,origin,sea,mounted,objective}=p,profile=RAIDER_CLANS[clan],talk=!!p.errand||profile.style==='trade',out:Unit[]=[];
- if(p.team===0&&!talk){const ready=raidReadiness(g);s.raidCampaign={active:true,adults:ready.adults,buildings:ready.buildings,loss:0,people:s.units.filter(u=>u.team===0&&u.hp>0&&!isDependent(g,u)).map(u=>u.id),sites:s.buildings.filter(b=>b.team===0&&g.finished(b)).map(b=>b.id)};}
+ if(p.team===0&&!talk&&p.band===undefined)beginRaidCampaign(g);
  // Imported provisions cover the visiting band for one outward/return trip.
  g.tribe(3).food+=Math.ceil(count*FOOD_PER_PERSON_SECOND*420);
  const id=g.id(),span=p.route.length?p.route.concat(landing).reduce((n,q,i,a)=>n+dist(q,i?a[i-1]:origin),0):dist(origin,landing);
@@ -146,6 +148,7 @@ export function landParty(g:Game,p:Party):Unit[]{
 }
 /** Nobody disappears before the player's eyes: a band on its way out keeps going until it is out of sight or at the edge of the world. */
 function leaveSight(g:Game,u:Unit,a:FrontierArrival){
+ if(!g.withinWorld(u.x,u.z,14)||a.errand&&dist(a.origin,a.landing)<1)return false; // over the edge of the map
  if(!g.visibleAt(u.x,u.z))return false;
  const from=a.sea?a.landing:g.campOf(0),out=Math.atan2(u.x-from.x,u.z-from.z);
  for(const turn of [0,.4,-.4,.8,-.8,1.3,-1.3]){
@@ -156,11 +159,21 @@ function leaveSight(g:Game,u:Unit,a:FrontierArrival){
  }
  return false;
 }
+/** What the band itself does when its people talk at a hall or come home (src/game/bands); nothing for a party without a band. */
+type BandHooks={errand:(g:Game,u:Unit,dt:number)=>boolean;home:(g:Game,gone:Unit[])=>void};
+let bandHooks:BandHooks|undefined;
+export const useBandHooks=(h:BandHooks)=>{bandHooks=h;};
+const SAIL=3;
+/** Those they lead away sit in the same boat. */
+function carryCaptive(g:Game,u:Unit){const c=u.escortId===undefined?undefined:g.state.units.find(p=>p.id===u.escortId&&p.hp>0&&p.prisoner?.guardId===u.id);if(!c)return;c.x=u.x+.7;c.z=u.z+.7;c.y=u.y;c.vx=c.vz=0;c.order='hold';c.target=null;c.workReason='Carried off by raiders';}
+const captiveBehind=(g:Game,u:Unit)=>u.escortId!==undefined&&g.state.units.some(p=>p.id===u.escortId&&p.hp>0&&p.prisoner?.guardId===u.id&&p.prisoner.phase==='escorting'&&dist(p,u)>7&&dist(p,u)<40);
 export function frontierArrivalAI(g:Game,u:Unit,dt:number){
  const a=u.frontierArrival,r=u.seaRaid;if(!a||!r||u.prisoner)return false;
- if(a.phase==='raid'&&r.phase==='retreat'&&dist(u,a.landing)<5){a.phase='depart';if(a.sea)u.haulage='canoe';}
+ if(a.phase==='raid'&&r.phase==='retreat'&&dist(u,a.landing)<5&&!captiveBehind(g,u)){a.phase='depart';if(a.route)a.leg=a.route.length;if(a.sea)u.haulage='canoe';}
  if(a.phase==='raid'){
   if(!peacefulFrontierVisitor(u))return false;
+  if(a.errand&&r.phase==='raid'&&bandHooks?.errand(g,u,dt))return true;
+  if(a.errand){r.phase='retreat';u.target=null;u.order='move';u.tx=a.landing.x;u.tz=a.landing.z;u.workReason='Going home';g.steer(u,dt);return true;}
   // Traders are not attackers. They physically reach the hall with imported
   // timber, exchange only against a comfortable food reserve, then depart.
   const hall=g.state.buildings.filter(b=>b.team===0&&b.type==='townhall'&&g.finished(b)&&dist(b,{x:r.goalX,z:r.goalZ})<70).sort((x,y)=>dist(x,{x:r.goalX,z:r.goalZ})-dist(y,{x:r.goalX,z:r.goalZ}))[0];
@@ -178,19 +191,22 @@ export function frontierArrivalAI(g:Game,u:Unit,dt:number){
   r.phase='retreat';u.workReason='Trading visit finished';return true;
  }
  if(a.phase==='gone')return true;
- const target=a.phase==='approach'?a.landing:a.origin;
+ const leg=a.leg??0,turns=a.route?.length??0,onWay=a.phase==='approach'?leg<turns:leg>0,target=onWay?a.route![a.phase==='approach'?leg:leg-1]:a.phase==='approach'?a.landing:a.origin;
  u.order='move';u.target=null;u.tx=target.x;u.tz=target.z;
+ if(onWay&&dist(u,target)<=4){a.leg=a.phase==='approach'?leg+1:leg-1;return true;}
  if(dist(u,target)<=3){
-  if(a.phase==='approach'){u.x=target.x;u.z=target.z;u.y=g.height(u.x,u.z);delete u.haulage;delete u.hullRecovery;g.invalidateRoute(u);a.phase='raid';u.order=peacefulFrontierVisitor(u)||r.plan?.intent==='scout'||r.plan?.intent==='loot'?'move':'attackmove';r.thinkAt=g.state.time;r.departAt=g.state.time+Math.max(frontierClan(u).duration,dist(u,{x:r.goalX,z:r.goalZ})/.9+180);u.tx=r.goalX;u.tz=r.goalZ;u.workReason=frontierClan(u).name+(peacefulFrontierVisitor(u)?' · visiting the hall':' · advancing inland');}
+  if(a.phase==='approach'){u.x=target.x;u.z=target.z;u.y=g.height(u.x,u.z);delete u.haulage;delete u.hullRecovery;g.invalidateRoute(u);a.phase='raid';u.order=peacefulFrontierVisitor(u)||r.plan?.intent==='scout'||r.plan?.intent==='loot'?'move':'attackmove';r.thinkAt=g.state.time;r.departAt=g.state.time+Math.max(frontierClan(u).duration,dist(u,{x:r.goalX,z:r.goalZ})/.9+180);u.tx=r.goalX;u.tz=r.goalZ;u.workReason=arrivalName(u)+(peacefulFrontierVisitor(u)?' · visiting the hall':' · advancing inland');}
   else if(!leaveSight(g,u,a)){finishRaidPlan(g,u,'returned');a.phase='gone';}
   return true;
  }
  // Coastal transit is a small boat flotilla, moving on the water surface.
  // Last meters may be walked ashore. Never spawn the force inside the village.
- if(a.sea){const d=dist(u,target),step=Math.min(d,2.2*dt);u.x+=(target.x-u.x)*step/d;u.z+=(target.z-u.z)*step/d;u.y=Math.max(g.travelHeight(u.x,u.z),g.waterAt(u.x,u.z)+.16);}
+ if(a.sea){const d=dist(u,target),step=Math.min(d,(a.route?SAIL:2.2)*dt);u.x+=(target.x-u.x)*step/d;u.z+=(target.z-u.z)*step/d;u.y=Math.max(g.travelHeight(u.x,u.z),g.waterAt(u.x,u.z)+.16);u.facing=Math.atan2(target.x-u.x,target.z-u.z);if(a.phase==='depart')carryCaptive(g,u);}
  else g.steer(u,dt);
  return true;
 }
 export function removeDepartedFrontierRaiders(g:Game){
- if(g.state.units.some(u=>u.frontierArrival?.phase==='gone'))g.state.units=g.state.units.filter(u=>u.frontierArrival?.phase!=='gone');
+ const gone=g.state.units.filter(u=>u.frontierArrival?.phase==='gone');if(!gone.length)return;
+ bandHooks?.home(g,gone);
+ g.state.units=g.state.units.filter(u=>u.frontierArrival?.phase!=='gone');
 }
