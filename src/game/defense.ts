@@ -1,5 +1,6 @@
 import {workOf} from './calledUp';
 import {standDownKeepArms,takeUpArms} from './soldierLife';
+import {calledToFight,uponMe} from './muster';
 import {hornTarget,hornWatch,noteEnemySeen,onTheWay,soundHorn} from './horn';
 import {weaponDamage,materialBladeDamage} from './weaponGrades';
 import {buildingHousingPlaces} from './buildingFabric';
@@ -110,7 +111,7 @@ export function mobilize(g:Game,u:Unit){
   if(u.emergency){u.emergency.defending=!isDependent(g,u)&&u.hp>=u.maxHp*DEFENSE_RULES.healthyFraction;return;}
   const work=workOf(u);
   u.emergency = { until: g.state.time + 10, job: work.job, jobLock: work.jobLock, autoArmed: false, defending: !isDependent(g,u)&&u.hp>=u.maxHp*DEFENSE_RULES.healthyFraction,
-    resume: u.team === 0 && (u.order === "explore" || (u.order === "move" && u.stationOnArrival) || u.order === "hold" || u.order === "trade")
+    resume: u.team === 0 && !u.called && (u.order === "explore" || (u.order === "move" && u.stationOnArrival) || u.order === "hold" || u.order === "trade")
       ? { order: u.order, tx: u.order==='hold'&&u.stationOnArrival?u.x:u.tx, tz: u.order==='hold'&&u.stationOnArrival?u.z:u.tz, station: !!u.stationOnArrival } : undefined };
   if(u.reserve&&u.emergency.defending){takeUpArms(u);u.onCall=true;}
   delete u.called; // called to arms and still without an order: the horn is that order; after it they hand the weapon in and go home like the rest
@@ -120,6 +121,7 @@ export function mobilize(g:Game,u:Unit){
   u.shelterId=undefined;
 }
 
+const able=(g:Game,u:Unit)=>!isDependent(g,u)&&u.hp>=u.maxHp*DEFENSE_RULES.healthyFraction;
 const calm=new WeakMap<Unit,number>(),byHorn=new WeakSet<Unit>();
 /** Who is worth dropping the work for: raiders and anyone armed or striking. Not the herders, builders and wounded of a hostile village next door going about their day, nor its guards standing at their own hall. */
 export function threatens(g:Game,e:Unit,team:number,center:{x:number;z:number}):boolean{
@@ -155,7 +157,7 @@ export function raiseAttackAlarm(g:Game,victim:Unit|Building,attackerTeam:number
     if(isLeaving(u))continue; // broken or falling back: an alarm does not turn them round
     if(!u.emergency&&explicitArmedOrder(g,u))continue;
     if(u.type==='worker'||u.militia){
-      if(u!==victim&&canKeepWorking(g,u,attackers))continue;
+      if(u!==victim&&(canKeepWorking(g,u,attackers)||able(g,u)&&!calledToFight(g,u,attackers)))continue;
       if(u!==victim&&!u.emergency&&(calm.get(u)??0)>g.state.time&&(calm.get(u)??0)<=g.state.time+DEFENSE_RULES.calmSeconds&&!attackers.some(e=>Math.hypot(e.x-u.x,e.z-u.z)<25))continue;
       mobilize(g,u);u.emergency!.until=Math.max(u.emergency!.until,g.state.time+10);
       if(isDependent(g,u)||u.hp<u.maxHp*DEFENSE_RULES.healthyFraction&&!engagedFighter(u,attackers)){
@@ -302,21 +304,23 @@ export function emergencyResponse(g: Game, u: Unit, dt: number): boolean {
     if(near.length)stoodSince.delete(u);
     else{const since=stoodSince.get(u);if(since===undefined)stoodSince.set(u,g.state.time);if(!u.militia&&u.type==='worker'||since!==undefined&&g.state.time-since>DEFENSE_RULES.standOffSeconds)foes.length=0;}
   }else stoodSince.delete(u);
+  // As many as the danger needs; the others go on working and only answer an enemy upon them.
+  if(foes.length&&!horn&&u.emergency?.rallyHall===undefined&&able(g,u)&&!relief.has(u)&&!calledToFight(g,u,foes))foes.splice(0,foes.length,...foes.filter(e=>uponMe(u,e)));
   const reliefTarget=relief.get(u);
   const support=!!reliefTarget&&foes.includes(reliefTarget)&&u.hp>u.maxHp*.25&&!isDependent(g,u)&&
     (foes.length===1||g.state.fullAutonomy&&foes.length<=4&&foes.every(e=>e.team===3&&activeRaider(g,e)&&!passiveRaidScout(e)));
   if(support&&reliefTarget)foes.splice(0,foes.length,reliefTarget);
-   if(!support&&!horn&&canKeepWorking(g,u,foes))foes.length=0;
-   // Fighting is the rule; running is for children, the badly hurt and the hopelessly outnumbered, and only from a danger that is really upon them.
-   const able=support||(!isDependent(g,u)&&u.hp>=u.maxHp*DEFENSE_RULES.healthyFraction&&(!!horn||u.militia||u.type!=='worker'||standsAndFights(g,u,foes)));
-   if(foes.length&&!able&&!horn&&!mustHide(g,u,foes))foes.length=0;
+  if(!support&&!horn&&canKeepWorking(g,u,foes))foes.length=0;
+  // Fighting is the rule; running is for children, the badly hurt and the hopelessly outnumbered, and only from a danger that is really upon them.
+  const fights=support||(!isDependent(g,u)&&u.hp>=u.maxHp*DEFENSE_RULES.healthyFraction&&(!!horn||u.militia||u.type!=='worker'||standsAndFights(g,u,foes)));
+  if(foes.length&&!fights&&!mustHide(g,u,foes))foes.length=0;
   if (foes.length && !u.emergency) {
     mobilize(g,u);
   }
 
   if (!u.emergency) return false;
   // Re-evaluate recovery and coming of age even outside the hall radius.
-   u.emergency.defending=able;
+  u.emergency.defending=fights;
   if(u.emergency.defending&&foes.length&&u.type==='worker'&&!u.militia&&toolArm(u)?.kind==='hands'&&!weaponAvailable(g,u.team))void (equipWorkTool(g,u,'axe')??equipWorkTool(g,u,'pickaxe'));
   if (foes.length) {u.emergency.until = g.state.time + 10;clearFor.delete(u);}
   // Called out, but there is nobody here to fight: after a breath the person goes back to work, and is not called out again at once for a scuffle elsewhere.
@@ -362,6 +366,7 @@ export function emergencyResponse(g: Game, u: Unit, dt: number): boolean {
     return false;
   }
   if(!u.emergency.rush&&(!horn||horn.fetch)&&armForLocalDefense(g,u,foes,dt))return true;
+  if(horn?.fetch&&(u.militia||!weaponAvailable(g,u.team))){delete horn.fetch;if(u.militia&&!foes.length){u.order='hold';return true;}}
   if(u.emergency.rush&&u.type==='worker'&&!u.militia&&u.emergency.defending&&weaponAvailable(g,u.team)){
     // Rush orders can collect a nearby weapon without diverting distant workers.
     const near=armingTarget(g,u);
@@ -402,7 +407,7 @@ export function villageCenters(g:Game,team:number){const halls=g.state.buildings
 export function protectedDefenseDuty(u:Unit){return !!u.contactDemand||u.contactAttackTargetId!==undefined||u.massRaidTarget!==undefined||u.pillage>=0&&!!u.attackDestination||u.escortId!==undefined||u.conflictIntent==='occupy'||u.conflictIntent==='capture'||!!(u.expedition||u.scout||u.visit||u.trade||u.envoy||u.foundingJourney||u.tributeJourney||u.boat);}
 /** One bounded local call. It never interrupts a distant expedition or turns
  * a prisoner into labor; the existing emergency owns temporary defense only. */
-export function callVillageDefense(g:Game,center:{x:number;z:number},intruders:Unit[]=[],manual=true,team=0,centres:readonly {x:number;z:number}[]=[center]){if(!manual){intruders=intruders.filter(e=>threatens(g,e,team,center));if(!intruders.length)return {ready:0,vulnerable:0,protected:0};}const metrics=defenseMobilizationStatus(g);if(manual)metrics.hornCalls++;let ready=0,vulnerable=0,protectedCount=0,newlyAlerted=0;for(const u of g.state.units){if(u.team!==team||u.hp<=0||u.prisoner||u.boat||!centres.some(c=>Math.hypot(u.x-c.x,u.z-c.z)<=DEFENSE_RULES.localMobilizationMetres))continue;if(!manual&&(u.envoy?.kind==='peace'||g.state.rivalMissions?.some(m=>m.id===u.societyMissionId&&m.kind!=='raid'&&m.phase!=='completed'&&m.phase!=='lost'))){protectedCount++;continue;}if(!manual&&!u.emergency&&explicitArmedOrder(g,u)&&!(u.order==='hold'&&u.stationOnArrival&&!onOffensiveOrder(u)&&intruders.some(e=>activeRaider(g,e,team))))continue;const nearbyIntruder=intruders.some(e=>Math.hypot(e.x-u.x,e.z-u.z)<35);if(protectedDefenseDuty(u)&&!nearbyIntruder){protectedCount++;continue;}if(!manual&&canKeepWorking(g,u,intruders)){protectedCount++;continue;}if(manual)byHorn.add(u);else{byHorn.delete(u);if(!u.emergency&&(calm.get(u)??0)>g.state.time&&(calm.get(u)??0)<=g.state.time+DEFENSE_RULES.calmSeconds&&!nearbyIntruder)continue;}const wasEmergency=!!u.emergency;mobilize(g,u);u.emergency!.until=Math.max(u.emergency!.until,g.state.time+(manual?DEFENSE_RULES.manualAlarmSeconds:10));if(u.emergency!.defending){const target=intruders.filter(e=>e.hp>0&&!e.shelterId&&(!withdrawingRaider(e)||localLootPursuit(g,u,e))&&g.isFoe(team,e.team)&&(team!==0||g.visibleAt(e.x,e.z))&&!contactYieldingTo(g,e,team)&&!isSocietyPeaceMessengerFor(g,e,team)).sort((a,b)=>Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z))[0];if(target&&(manual||u.emergency!.rallyHall===undefined)){
+export function callVillageDefense(g:Game,center:{x:number;z:number},intruders:Unit[]=[],manual=true,team=0,centres:readonly {x:number;z:number}[]=[center]){if(!manual){intruders=intruders.filter(e=>threatens(g,e,team,center));if(!intruders.length)return {ready:0,vulnerable:0,protected:0};}const metrics=defenseMobilizationStatus(g);if(manual)metrics.hornCalls++;let ready=0,vulnerable=0,protectedCount=0,newlyAlerted=0;for(const u of g.state.units){if(u.team!==team||u.hp<=0||u.prisoner||u.boat||!centres.some(c=>Math.hypot(u.x-c.x,u.z-c.z)<=DEFENSE_RULES.localMobilizationMetres))continue;if(!manual&&(u.envoy?.kind==='peace'||g.state.rivalMissions?.some(m=>m.id===u.societyMissionId&&m.kind!=='raid'&&m.phase!=='completed'&&m.phase!=='lost'))){protectedCount++;continue;}if(!manual&&!u.emergency&&explicitArmedOrder(g,u)&&!(u.order==='hold'&&u.stationOnArrival&&!onOffensiveOrder(u)&&intruders.some(e=>activeRaider(g,e,team))))continue;const nearbyIntruder=intruders.some(e=>Math.hypot(e.x-u.x,e.z-u.z)<35);if(protectedDefenseDuty(u)&&!nearbyIntruder){protectedCount++;continue;}if(!manual&&(canKeepWorking(g,u,intruders)||able(g,u)&&u.emergency?.rallyHall===undefined&&!u.emergency?.horn&&!calledToFight(g,u,intruders))){protectedCount++;continue;}if(manual)byHorn.add(u);else{byHorn.delete(u);if(!u.emergency&&(calm.get(u)??0)>g.state.time&&(calm.get(u)??0)<=g.state.time+DEFENSE_RULES.calmSeconds&&!nearbyIntruder)continue;}const wasEmergency=!!u.emergency;mobilize(g,u);u.emergency!.until=Math.max(u.emergency!.until,g.state.time+(manual?DEFENSE_RULES.manualAlarmSeconds:10));if(u.emergency!.defending){const target=intruders.filter(e=>e.hp>0&&!e.shelterId&&(!withdrawingRaider(e)||localLootPursuit(g,u,e))&&g.isFoe(team,e.team)&&(team!==0||g.visibleAt(e.x,e.z))&&!contactYieldingTo(g,e,team)&&!isSocietyPeaceMessengerFor(g,e,team)).sort((a,b)=>Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z))[0];if(target&&(manual||u.emergency!.rallyHall===undefined)){
   u.target=target;
   // Local defenders take weapons within reach on mobilization. Do not send
   // the whole workforce back to the same cache while raiders advance.

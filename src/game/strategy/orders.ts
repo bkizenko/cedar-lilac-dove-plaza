@@ -20,8 +20,7 @@ import {CIVIC_PRESTIGE_RULES} from '../civicPrestige';
 import {buildingEraIssue} from '../methodGates';
 import {buildingCost} from '../construction';
 import {enableIrrigation,digDitch,fieldWater} from '../irrigation';
-import {routeCorridors,corridorOwner,roadSurfaced} from '../routeWear';
-import {orderRoad} from '../forces/roadCrews';
+import {layBestRoad} from '../forces/roadPlan';
 import {planFoodWithdrawal,commitFoodWithdrawal} from '../tradeFood';
 import {planExpansion} from '../plotExpansion';
 import {growStore,storeRoomWanted,storeStep} from '../storePlanning';
@@ -156,12 +155,7 @@ function waterFields(c:Scene):string{
  const {g,team}=c,open=fieldsToWater(g,team).filter(b=>fieldWater(g,b).kind==='dry');if(open.some(b=>fieldWater(g,b).digging!==undefined))return '';
  let why='every field in reach has water';for(const b of open){const r=digDitch(g,team,b.id);if(r.ok)return '';why=r.reason;}return why[0].toLowerCase()+why.slice(1);
 }
-/** The worn ways our own carriers use most: these are what a road is worth laying on. */
-export const waysOf=(g:Game,team:number)=>routeCorridors(g).filter(k=>corridorOwner(k)===team).sort((a,b)=>(b.byTeam[team]||0)-(a.byTeam[team]||0));
-function layRoad(c:Scene):string{
- const {g,team}=c,w=waysOf(g,team);if(w.some(k=>k.surface&&k.surface.team===team&&!roadSurfaced(k)))return '';
- let why='no way is worn enough yet';for(const k of w.slice(0,6)){const r=orderRoad(g,team,k.id);if(r.accepted)return '';if(!/beaten|already/.test(r.reason))why=r.reason;}return why[0].toLowerCase()+why.slice(1);
-}
+function layRoad(c:Scene):string{const why=layBestRoad(c.g,c.team).why;return why&&why[0].toLowerCase()+why.slice(1);}
 /** Real food leaves the stores and is shared out. People remember who fed them. */
 function feast(c:Scene):string{
  const {g,team,t,f}=c;if((t.goodwill??0)>=12)return '';

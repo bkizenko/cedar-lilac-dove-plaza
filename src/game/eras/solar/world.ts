@@ -1,0 +1,86 @@
+/** The town on another world as a place to stand in: its own map, made by the ordinary generator and then left without sea, river or anything alive. A few people come out of the ship with
+ *  what they carried, and it is the first day again: make air, dig ice, grow food under lamps, raise a dome. The same loops as in colony.ts, now closed by the work people really do.
+ *  The old world stands still while the player is away and is kept whole beside this one (engine.ts goToWorld and returnHome). */
+import type {Game} from '../../sim';
+import type {BldType,GameState} from '../../types';
+import {registerProductionPracticeHook,registerRecipeIssue,registerStateSanitizer,registerTickHook} from '../../extensions';
+import type {WorldRequest} from '../../worldOptions';
+import {FULL_HEARTHWILD_FLAGS} from '../../startOptions';
+import {markFatal} from '../../losses';
+import {foodDemand} from '../../settlement';
+import {receiveFood} from '../../pantry';
+import {lifeEvent} from '../../communities';
+import {registerCardNote,registerPeace} from '../hooks';
+import {registerChoices} from '../choices';
+import {itemsOf,standing,stock,type Colony} from '../future';
+import {COLONY as R,WORLDS,closed,type World} from './colony';
+
+export type Away={v:1;/** this town as the old world last knew it, kept true by what happens here */town:Colony;home:{/** where the old world is kept */id:string;name:string;time:number}};
+export const AWAY={/** what one batch gives */air:12,water:60,/** what a batch teaches about keeping a thing going round */batch:.004,nitrogen:1.5,litres:.16,choke:.16,parts:3} as const;
+/** The ground of a world. The seed comes from the old world, so the same place is found again. */
+export const worldRequest=(home:Pick<GameState,'difficulty'|'yearLength'>):WorldRequest=>({...FULL_HEARTHWILD_FLAGS,stoneCampVersion:undefined,languagesVersion:0,civsVersion:0,questsVersion:0,neighboursVersion:undefined,megafaunaVersion:0,populationVersion:undefined,siegeVersion:0,shipsVersion:undefined,tideVersion:undefined,mindVersion:undefined,rulersVersion:0,victoryVersion:undefined,
+ airless:1,preset:'desert',size:1040,geologyVersion:1,mountainVersion:1,difficulty:home.difficulty,...(home.yearLength?{yearLength:home.yearLength}:{})} as WorldRequest);
+export const worldSeed=(seed:number,world:World,id:number)=>(Math.imul(seed^(world==='mars'?0x3a7b1:0x1d0c9),0x9e3779b1)+id*7919)|0;
+/** Empty the made world and set the landed people down in it with what they have. */
+export function land(g:Game,home:Pick<GameState,'tribes'|'agePicks'|'ageBenefits'|'methods'|'skins'|'time'|'age'>,town:Colony,homeId:string){
+ const s=g.state,from=home.tribes[0],camp=g.campOf(0);
+ for(const k of ['units','buildings','trees','forage','fish','wildlife','projectiles'] as const)(s as unknown as Record<string,unknown[]>)[k]=[];s.livestock=[];s.boats=[];
+ s.lodes=(s.lodes??[]).filter(n=>['tin','silverLead','sand','alum','uranium','marble'].includes(n.kind));s.campSites=[{team:0,x:camp.x,z:camp.z}];
+ for(const t of s.tribes)if(t.id!==0){t.alive=false;t.food=0;t.foodLots={};}
+ const t=s.tribes[0];Object.assign(t,{name:from.name,short:from.short,color:from.color,leader:from.leader,age:from.age,alive:true,wood:0,stone:40,copper:20,iron:40,food:0,foodLots:{},items:{}});
+ s.age=home.age;s.agePicks=[...home.agePicks];s.ageBenefits=structuredClone(home.ageBenefits);if(home.skins)s.skins=structuredClone(home.skins);
+ s.away={v:1,town:{...structuredClone(town),mail:[]},home:{id:homeId,name:from.name,time:home.time}};
+ const spot=(type:BldType)=>{const p=type==='townhall'?{x:camp.x,z:camp.z}:g.findOpenSpot(camp.x,camp.z,type,0);if(!p)return null;const b=g.makeBld(type,p.x,p.z,0);b.build=1;b.hp=b.maxHp;s.buildings.push(b);s.walkDirty=true;g.rebuildWalk();return b;};
+ const hall=spot('townhall');for(let i=0;i<Math.max(1,Math.min(4,Math.ceil(town.people/8)-1));i++)spot('dome');for(const k of ['airWorks','solarField','iceWorks'] as const)spot(k);
+ for(let i=0;i<Math.floor(town.people);i++){const u=g.spawnUnit('worker',camp.x-6+(i%6)*2,camp.z+8+Math.floor(i/6)*2,0);if(hall)u.homeHall=hall.id;}
+ // what they knew at home they still know, in new hands
+ if(home.methods&&s.methods){const mine=s.methods.teams['0']??={},hands=s.units.slice(0,6).map(u=>u.id);for(const[id,m]of Object.entries(home.methods.teams['0']??{}))mine[id]={...structuredClone(m),holders:['working','refined'].includes(m.stage)?hands:[],firstAt:0,lastPractisedAt:0,...(m.workingAt!==undefined?{workingAt:0}:{}),pending:undefined,orphanedAt:undefined};}
+ stores(g,town);Object.assign(itemsOf(g,0),{copperWire:14,microchip:Math.max(2,stock(g,0,'microchip')),battery:2,ironPick:4});
+ s.autoWorkEnabled=false;s.conflict='quiet';calm(g);g.enterIsland();g.updateVision(0);
+ g.banner(`${town.name}. ${WORLDS[town.world].ice[0].toUpperCase()+WORLDS[town.world].ice.slice(1)}, daylight, and nothing to breathe but what we make`,9);
+}
+/** Bring the stores in line with what the town has. */
+function stores(g:Game,c:Colony){const t=g.tribe(0),it=itemsOf(g,0);it.solarPanel=Math.floor(c.panels);it.steel=Math.floor(c.parts);it.airTank=Math.floor(c.nitrogen/4);t.food=0;t.foodLots={};receiveFood(g,0,Math.max(10,c.food),'provisions');if(t.survival)t.survival.waterLiters=Math.max(20,c.water);}
+/** Nothing comes from outside: no weather, no raiders, no traders, no strangers; and everyone wears a suit. */
+function calm(g:Game){const s=g.state;s.weather='clear';s.weatherT=1e5;s.raidT=1e5;(s as unknown as Record<string,number>).visitorTimer=600;for(const u of s.units)if(u.coldSeconds)u.coldSeconds=0;if(s.wildlife.length)s.wildlife=[];}
+/** Coming back after a time at home: the town has lived on by its numbers. */
+export function resume(g:Game,town:Colony){
+ const a=g.state.away;if(!a)return false;const n=Math.floor(town.people),mine=g.state.units.filter(u=>u.team===0&&u.hp>0),camp=g.campOf(0);
+ if(mine.length>n){const gone=new Set(mine.slice(Math.max(1,n)).map(u=>u.id));for(const u of mine)if(gone.has(u.id)){g.interruptMission(u);g.invalidateRoute(u);}g.state.units=g.state.units.filter(u=>!gone.has(u.id));}
+ for(let i=mine.length;i<n;i++)g.spawnUnit('worker',camp.x-6+(i%6)*2,camp.z+8,0);a.town={...structuredClone(town),mail:[]};stores(g,town);calm(g);return true;
+}
+/** The town as the old world should know it now. */
+export function report(g:Game):Colony|null{
+ const a=g.state.away;if(!a)return null;const t=g.tribe(0);return{...structuredClone(a.town),people:g.popNow(0),water:t.survival?.waterLiters??0,food:t.food,parts:stock(g,0,'steel'),panels:stock(g,0,'solarPanel'),homes:1+standing(g,0,'dome').length,mail:[]};
+}
+/** Write what became of the town into the old world. Null when it is not known there. */
+export function takeReport(home:Pick<GameState,'future'|'time'>,c:Colony,map:string):boolean{const f=home.future,i=f?.colonies.findIndex(x=>x.id===c.id)??-1;if(!f||i<0)return false;f.colonies[i]={...structuredClone(c),at:home.time,map};return true;}
+
+/* ---------- living there ---------- */
+for(const k of ['makeAir','meltIce','growGreens'] as const)registerRecipeIssue(k,g=>!g.state.away?'Only on a world without air':k==='growGreens'&&g.state.away.town.nitrogen<1?'No nitrogen left for the plants':null);
+registerProductionPracticeHook('away:work',(g,ev)=>{
+ const c=g.state.away?.town;if(!c||!ev.success||ev.team!==0)return;const learn=(k:'air'|'water'|'soil')=>{c.loops[k]=Math.min(R.ceiling,c.loops[k]+AWAY.batch*(1.05-c.loops[k])*4);};
+ if(ev.recipe==='makeAir'){c.air+=AWAY.air*(c.world==='moon'?.6:1);learn('air');}
+ if(ev.recipe==='meltIce'){const s=g.tribe(0).survival;if(s){s.waterLiters+=AWAY.water;s.waterDeliveredLiters+=AWAY.water;}learn('water');}
+ if(ev.recipe==='growGreens'){c.nitrogen=Math.max(0,c.nitrogen-AWAY.nitrogen*(1-c.loops.soil));learn('soil');}
+});
+const at=new WeakMap<Game,number>();
+registerTickHook('away:look',g=>{
+ const a=g.state.away;if(!a)return;const now=g.state.time,last=at.get(g)??now;if(!at.has(g)||now<last){at.set(g,now);return;}if(now-last<R.look)return;at.set(g,now);calm(g);
+ const c=a.town,n=g.popNow(0),it=itemsOf(g,0);c.people=n;c.homes=1+standing(g,0,'dome').length;
+ // tanks brought by ship are opened as they are needed
+ while(c.nitrogen<4&&(it.airTank??0)>=1){it.airTank--;c.nitrogen+=4;}
+ c.air=Math.max(0,c.air-n*R.use*(1-c.loops.air));const s=g.tribe(0).survival;if(s)s.waterLiters+=n*AWAY.litres*c.loops.water;receiveFood(g,0,foodDemand(g,0)*R.look*c.loops.soil*(c.nitrogen>=1?.5:0),'tubers');
+ for(const k of ['air','water','soil'] as const)c.loops[k]=Math.min(R.ceiling,c.loops[k]+R.learn*(1.05-c.loops[k])*2);it.steel=Math.max(0,(it.steel??0)-R.wear*(n+4*c.homes));
+ if(c.air<=0){for(const u of g.state.units)if(u.team===0&&u.hp>0){u.hp-=u.maxHp*AWAY.choke;if(u.hp<=0){u.hp=0;markFatal(u,'other');}}g.banner('There is no air left. Work the air works',6);}
+ else if(c.air<n*R.use*(1-c.loops.air)*8)g.banner('Air is running low',4);
+ if(!c.free&&closed(c)&&n>=R.makers){c.free='asked';lifeEvent(g,0,`${c.name} breathes its own air, drinks its own water and eats its own bread. It needs nobody now`);g.banner(`${c.name} needs nobody now`,8);}
+});
+registerCardNote('away:hall',(g,b)=>{const c=g.state.away?.town;if(!c||b.type!=='townhall'&&b.type!=='airWorks')return null;const p=(n:number)=>Math.round(n*100);return `Air ${Math.floor(c.air)} · nitrogen ${Math.floor(c.nitrogen+4*stock(g,0,'airTank'))} · kept going round: air ${p(c.loops.air)}%, water ${p(c.loops.water)}%, soil ${p(c.loops.soil)}%`;});
+registerPeace('away:kin',(g,team)=>g.state.away&&team===0?{calm:4,why:'Everybody here chose to come'}:null);
+registerChoices('away',{list:(g,b)=>b.type==='townhall'&&g.state.away?.town.free==='asked'?[{answer:'free',label:'Govern ourselves and stay kin'}]:[],run:g=>{const c=g.state.away?.town;if(!c||c.free!=='asked')return{ok:false,reason:'Not yet'};c.free='kin';return{ok:true,reason:`${c.name} governs itself, and still calls the old world home`};}});
+registerStateSanitizer('away:town',s=>{
+ const a=(s as {away?:unknown}).away as Away|undefined;if(a===undefined)return;const c=a?.town as Colony|undefined,ok=(v:unknown)=>typeof v==='number'&&Number.isFinite(v)&&v>=0;
+ if(!a||a.v!==1||!c||!['moon','mars'].includes(c.world)||typeof c.name!=='string'||![c.id,c.air,c.nitrogen,c.homes,c.people,c.loops?.air,c.loops?.water,c.loops?.soil].every(ok)||!a.home||typeof a.home.id!=='string'||typeof a.home.name!=='string'){delete s.away;return;}
+ c.mail=[];
+});

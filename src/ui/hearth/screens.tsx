@@ -54,6 +54,7 @@ import {LocalVillage} from './LocalVillage';
 import {TownExchange} from './TownExchange';
 import {CraftingAndBuildings} from '../CraftingAndBuildings';
 import {NomadicCampControl} from '../NomadicCampControl';
+import {SeasonCamps} from '../SeasonCamps';
 import {SocietyIdentityEditor} from '../SocietyIdentityEditor';
 import {KnowledgePanel} from '../KnowledgePanel';
 import {AgeReadiness} from '../AgeReadiness';
@@ -208,7 +209,7 @@ export function VillageScreen({hud,engine,hallId=null,hallName,onClose,initial,o
    {tab==='food'&&(hallId!==null?<LocalVillage engine={engine} hallId={hallId} page='food' onClose={onClose}/>:<FarmingProgress engine={engine} onKnowledge={onKnowledge}/>)}
    {tab==='craft'&&<SettlementProduction key={engine.dispatchEpoch} engine={engine} initialHallId={hallId} lockedHall={hallId!==null} onChooseSite={onClose}> {hallId===null&&<NeedsTradeControls engine={engine} craft/>}<HouseholdOrders engine={engine} onChooseSite={onClose}/><WeaponsCraft engine={engine} onChooseSite={onClose}/><CraftingAndBuildings engine={engine} onChooseSite={onClose}/>{hud.villageSkills&&<VillageSkillsCard card={hud.villageSkills}/>}</SettlementProduction>}
    {tab==='camp'&&hallId!==null&&<LocalVillage engine={engine} hallId={hallId} page='camp' onClose={onClose}/>}
-   {tab==='camp'&&hallId===null&&<><NomadicCampControl engine={engine}/><SocietyIdentityEditor engine={engine}/><PrestigeReadout view={hud.prestigeBreakdown} rivals={hud.prestigeRivals} yearSeconds={yearSecondsOf(hud)}/></>}
+   {tab==='camp'&&hallId===null&&<><SeasonCamps engine={engine}/><NomadicCampControl engine={engine}/><SocietyIdentityEditor engine={engine}/><PrestigeReadout view={hud.prestigeBreakdown} rivals={hud.prestigeRivals} yearSeconds={yearSecondsOf(hud)}/></>}
    {tab==='trade'&&hallId!==null&&<TownExchange key={hallId} engine={engine} hallId={hallId} onLocate={onClose}/>}
    {tab==='trade'&&hallId===null&&<>{hud.routeOffer&&!browseTrade?<><RouteInvitation offer={hud.routeOffer} engine={engine}/><button type="button" className="hw-ctl-s" onClick={()=>setBrowseTrade(true)}>Other trades</button></>:<>{hud.routeOffer&&<button type="button" className="hw-ctl-s" onClick={()=>setBrowseTrade(false)}>Route invitation</button>}<NeedsTradeControls engine={engine} directory/></>}</>}
    {tab==='history'&&<CampaignHistory state={engine.game.state}/>}

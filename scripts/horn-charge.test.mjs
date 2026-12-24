@@ -76,3 +76,7 @@ test('men struck from behind stand while they are clearly more than the enemy',(
  const ran=new Set();run(g,45,()=>{const a=many.filter(v=>v.hp>0&&!v.rout).length,b=few.filter(v=>v.hp>0&&!v.rout&&!v.prisoner).length+1;for(const u of many)if(u.hp>u.maxHp*.4&&a>b&&(u.rout||u.withdraw))ran.add(`${u.workReason} ${a}:${b}`);});
  assert.equal(ran.size,0,[...ran].join(' | '));
 });
+test('those who ran and rallied do not stand about for good: with no enemy near they go home',()=>{
+ const {g}=village(),us=Array.from({length:4},(_,i)=>spear(g,20+i*2,50));for(const u of us){u.stationOnArrival=true;u.workReason='Rallied — ready again';}
+ run(g,60);assert.ok(us.every(u=>!u.militia&&u.reserve),show(us));
+});

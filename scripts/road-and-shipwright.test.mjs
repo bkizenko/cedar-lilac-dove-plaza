@@ -2,7 +2,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {Game} from '../src/game/sim.ts';import {encodeGame,decodeGame} from '../src/game/persistence.ts';
 import {ensureForcesState,FORCES} from '../src/game/forces/index.ts';
-import {orderRoad,reviewRoads,roadWorth,bestRoad} from '../src/game/forces/roadCrews.ts';
+import {orderRoad} from '../src/game/forces/roadCrews.ts';import {reviewRoads,roadWorth,bestRoad,roadWish,wayByRoad} from '../src/game/forces/roadPlan.ts';import {roadPath} from '../src/game/forces/roadPath.ts';import {roadJoins} from '../src/game/routeWear.ts';import {linkScore,hallRouteMetres} from '../src/game/settlements/routes.ts';
 import {touchRoutes,roadSurfaced,routeCorridors,traceStep,tickRouteWear,corridorOwner} from '../src/game/routeWear.ts';
 import {askForShip,shipUse,hullChoices} from '../src/game/shipwright.ts';
 import {channel} from './helpers/channel-villages.mjs';
@@ -25,13 +25,44 @@ test('road-hands: a road is laid by people who walk to it, survives a save, and 
  for(let i=0;i<150;i++){g.state.paused=false;g.step(.1);}assert.ok(c.surface.progress>0&&!roadSurfaced(c),`${c.surface.progress} of ${c.surface.need}`);
  const back=decodeGame(JSON.parse(JSON.stringify(encodeGame(g))));assert.equal(back.state.routeWear.corridors[0].surface.hands,true);assert.ok(back.state.units.some(u=>u.roadWorkId===c.id));
  for(let i=0;i<2500&&!roadSurfaced(c);i++){g.state.paused=false;g.step(.1);}assert.ok(roadSurfaced(c));assert.ok(g.state.units.every(u=>u.roadWorkId===undefined));assert.deepEqual(g.simulationErrors,[]);
- g.state.time+=5;Object.assign(u,{x:0,z:1});u.carry=0;assert.ok(g.travelSpeed(u)>before*1.1,`${g.travelSpeed(u)} against ${before}`);
+ g.state.time+=5;Object.assign(u,{x:0,z:1});u.carry=0;assert.ok(g.travelSpeed(u)>before*1.03,`${g.travelSpeed(u)} against ${before}`);
 });
-test('road-worth: the same rule for every people: a busy way is worth a road, a quiet or unaffordable one is not; the player\'s people wait for Auto',()=>{
- for(const team of [0,1]){const g=land(team),busy=way(g,-30,30,60,team),w=roadWorth(g,busy);assert.ok(w.savedPerYear*3>w.cost);busy.trips=11;assert.ok(roadWorth(g,busy).savedPerYear<w.savedPerYear/4);busy.trips=60;
-  g.tribe(team).stone=5;assert.equal(bestRoad(g,team),undefined);g.tribe(team).stone=400;assert.equal(bestRoad(g,team),busy);
-  if(team===0){reviewRoads(g);assert.equal(busy.surface,undefined);g.state.autoWorkEnabled=true;g.state.time+=60;}
-  reviewRoads(g);assert.equal(busy.surface?.team,team);assert.ok(FORCES.load.person.surface.surfaced>FORCES.load.person.surface.beaten);}
+const place=(g,type,x,z,team)=>{const b=g.makeBld(type,x,z,team);b.build=1;b.hp=b.maxHp;g.state.buildings.push(b);g.rebuildWalk();return b;};
+const finish=(g,c)=>{c.surface.progress=c.surface.need;for(const u of g.state.units)if(u.roadWorkId!==undefined){delete u.roadWorkId;u.order='idle';}touchRoutes(g);};
+const later=g=>{g.state.time+=300;reviewRoads(g);};
+test('road-worth: the same rule for every people: a road goes from a hall to a quarry people walk to; none without traffic, a place to go to, or the goods; the player\'s people wait for Auto',()=>{
+ for(const team of [0,1]){const g=land(team),way0=way(g,-30,45,60,team);assert.equal(bestRoad(g,team),undefined,'a worn way to nowhere gets no road');
+  const q=place(g,'quarry',55,1,team);g.state.time+=60;way0.trips=.5;assert.equal(bestRoad(g,team),undefined,'nobody walks there');way0.trips=60;g.state.time+=60;
+  assert.ok(roadWorth(g,team,75,60).savedPerYear>roadWorth(g,team,75,11).savedPerYear*4);
+  g.tribe(team).stone=5;assert.equal(bestRoad(g,team),undefined);assert.match(roadWish(g,team).why,/stone/);g.tribe(team).stone=400;const best=bestRoad(g,team);assert.equal(best?.to.id,q.id,roadWish(g,team).why);
+  if(team===0){later(g);assert.ok(routeCorridors(g).every(c=>!c.surface));g.state.autoWorkEnabled=true;}
+  later(g);const road=routeCorridors(g).find(c=>c.surface?.team===team);assert.ok(road);
+  const ends=[[road.ax,road.az],[road.bx,road.bz]],near=p=>Math.min(...ends.map(e=>Math.hypot(e[0]-p.x,e[1]-p.z)));assert.ok(near(q)<15&&near({x:-45,z:8})<15,'it reaches both, no stub');}
+});
+test('road-one: one road at a time, the next starts from the road there is, and what is joined is left alone',()=>{
+ for(const team of [0,1]){const g=land(team);g.state.autoWorkEnabled=true;const t=g.tribe(team);t.stone=t.wood=2000;place(g,'townhall',90,8,team);place(g,'townhall',90,130,team);
+  way(g,-30,78,20,team);const s=g.state.routeWear,pts=[];for(let i=0;i<=8;i++)pts.push(-40+i*14,14+i*13);s.corridors.push({id:s.nextId++,ax:-40,az:14,bx:72,bz:118,pts,len:153,trips:20,count:10,last:g.state.time,byTeam:{[team]:20}});touchRoutes(g);
+  later(g);let roads=routeCorridors(g).filter(c=>c.surface);assert.equal(roads.length,1);later(g);assert.equal(routeCorridors(g).filter(c=>c.surface).length,1,'finish one before starting another');
+  finish(g,roads[0]);for(const c of routeCorridors(g))if(!c.surface)c.trips=20;later(g);roads=routeCorridors(g).filter(c=>c.surface);assert.equal(roads.length,2);finish(g,roads[1]);
+  assert.ok(roadJoins(g,{x:90,z:8},{x:90,z:130}),'one net joins all three');for(let i=0;i<3;i++){for(const c of routeCorridors(g))if(!c.surface)c.trips=20;later(g);}assert.equal(routeCorridors(g).filter(c=>c.surface).length,2);}
+});
+test('road-water: a road that would stop at the water is not begun',()=>{
+ const g=land();const far=place(g,'townhall',90,8,1);way(g,-30,78,20,1);assert.ok(bestRoad(g,1));
+ const h=g.height;g.height=(x,z)=>Math.abs(x-30)<6?-20:h(x,z);g.waterAt=()=>0;g.state.walkDirty=true;g.rebuildWalk();g.state.time+=300;assert.equal(bestRoad(g,1),undefined);assert.ok(far);later(g);assert.ok(routeCorridors(g).every(c=>!c.surface));
+});
+test('road-gain: a little on foot, much for a pack animal or cart, and mud does not matter on it',()=>{
+ const L=FORCES.load,gain=k=>L[k].surface.surfaced/L[k].surface.beaten;assert.ok(gain('person')<1.08&&gain('pack')>1.2&&gain('handcart')>1.4&&gain('draftCart')>1.5);assert.ok(L.person.surface.surfaced<=1.25);
+});
+test('road-use: people take the road when it is quicker, carts go further out of their way for it, and nobody does for a poor one',()=>{
+ const g=land(),c=way(g,-40,80,20);c.surface={v:1,team:1,progress:9,need:9,hands:true};touchRoutes(g);
+ const a={x:-40,z:12},b={x:80,z:12};assert.equal(wayByRoad(g,a,{x:-10,z:12},1.2),null);const w=wayByRoad(g,a,b,1.2);assert.ok(w&&w.some(p=>Math.abs(p.z-1)<.5));assert.deepEqual(w.at(-1),b);
+ const off={x:-40,z:32},to={x:80,z:32};assert.equal(wayByRoad(g,off,to,1.2),null);assert.ok(wayByRoad(g,off,to,2.6));
+ const u=g.state.units[0];Object.assign(u,{x:-40,z:10,order:'gather',tx:80,tz:10});assert.ok(roadPath(g,u,80,10));let on=0;for(let i=0;i<900&&Math.hypot(u.x-80,u.z-10)>2;i++){u.tx=80;u.tz=10;g.navBudget=9;g.directBudget=9;g.state.time+=.1;g.steer(u,.1);if(Math.abs(u.z-1)<1.5)on++;}
+ assert.ok(Math.hypot(u.x-80,u.z-10)<3,`${u.x},${u.z}`);assert.ok(on>100,`${on} steps on the road`);assert.ok(routeCorridors(g).length===1,'a walk along the road is traffic on it, not a new path');
+});
+test('road-close: a daughter town joined by road stands nearer its capital and holds to it, for every people',()=>{
+ const g=land(),a={x:-45,z:8,id:1},b={x:200,z:8,id:2},rec=()=>({routeMetres:0,routeRev:0});g.state.trails=[];assert.equal(linkScore(g,b,a,1),0);const far=hallRouteMetres(g,rec(),b,a);
+ const c=way(g,-40,190,30);assert.ok(linkScore(g,b,a,1)>.8,'a worn way counts');c.surface={v:1,team:1,progress:9,need:9,hands:true};touchRoutes(g);assert.equal(linkScore(g,b,a,1),1);assert.ok(hallRouteMetres(g,rec(),b,a)<=far*.61);
 });
 test('ship-ask: ask and it is built, or one plain reason comes back; no timber is spent on a refusal',()=>{
  const g=channel(),t=g.tribe(1);t.wood=10;let r=askForShip(g,1);assert.equal(r.ok,false);assert.match(r.reason,/^River ferry: needs 40 logs, 4 stone$/);assert.equal(t.wood,10);

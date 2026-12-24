@@ -65,7 +65,8 @@ test('urgent food, raw stock, player locks and world switches remain independent
  u.jobLock=false;g.state.autoWorkEnabled=false;
  assert.equal(labour.labourPriorities(g,u),null);
  g.state.autoWorkEnabled=true;
- assert.equal(labour.labourPriorities(g,{...u,team:1}),null);
+ // The owner's standing rule: every people has the same Auto. The player's switch is the player's alone.
+ g.state.autoWorkEnabled=false;assert.notEqual(labour.labourPriorities(g,{...u,team:1}),null);assert.equal(labour.labourPriorities(g,u),null);g.state.autoWorkEnabled=true;
  delete g.state.worldOptions.flowFieldVersion;
  assert.equal(labour.labourPriorities(g,u),null);
 });

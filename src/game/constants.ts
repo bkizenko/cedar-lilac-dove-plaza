@@ -37,7 +37,7 @@ export const AGE_COST: (Cost | null)[] = [
 ];
 
 /** Index 6 (Industrial, ladder E worlds only) stays at the Renaissance value: decision D3 (b), materials carry the difference. */
-export const AGE_STAT = [1, 1.1, 1.22, 1.35, 1.5, 1.68, 1.68, 1.68];
+export const AGE_STAT = [1, 1.1, 1.22, 1.35, 1.5, 1.68, 1.68, 1.68, 1.68, 1.68, 1.68];
 
 const HUT_BUILDING = {
     name: "Hut",
@@ -553,6 +553,22 @@ export const UNITS: Record<
     train: 20,
     r: 0.9,
     age: 6,
+    from: "barracks",
+  },
+  tank: {
+    name: "Tank",
+    hp: 760,
+    speed: 5.6,
+    range: 22,
+    dmg: 66,
+    rof: 3.4,
+    food: 60,
+    wood: 0,
+    stone: 0,
+    iron: 4,
+    train: 16,
+    r: 1.3,
+    age: 7,
     from: "barracks",
   },
   leader: {

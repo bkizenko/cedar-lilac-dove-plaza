@@ -1,0 +1,56 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> test:one
+> node --import ./scripts/game-loader.mjs --test --test-concurrency=1 scripts/pack-welfare.test.mjs scripts/pack-pasture.test.mjs scripts/pack-trade-preflight.test.mjs scripts/cattle-husbandry.test.mjs
+
+[hearthwild save] rejected: !obj(w)||(w.pen!==undefined&&(!Number.isSafeInteger(w.pen)||w.pen<1))||!Number.i…
+✖ native cattle retain identity through paid 150s capture, a reload above 120s, physical pen arrival and stable training (62752.204924ms)
+✔ cattle calves reserve four places, need their own species and retain maternal body scale (4.991711ms)
+✔ milk belongs to fed, watered, tended lactating adult cows; cattle consume four real care shares (11.26694ms)
+✔ the keeper carries only actual cow milk to stores, without credit during the journey or duplicate delivery (10.263314ms)
+✔ cattle walking pace is slower than horses with real cargo, while the hull owns aboard travel (1.667893ms)
+✔ pack conversion retains exact cattle biology and rejects species-invalid retained quantities (1.576158ms)
+✔ a keeper cannot withdraw retained milk from a cow led outside the pen for stable training (0.458384ms)
+✔ queued pasture returns retain paid jobs, reserve four places and cancel without changing the animal or cargo (5.049972ms)
+✔ ordinary logging releases its real runtime claim before pasture return reserves the same handler (1.551031ms)
+✔ full, destroyed and captured enclosures retain the working animal and its real equipment (1.108561ms)
+✔ pending pasture cattle prevent breeding into their reserved places (5.156303ms)
+✔ return-order validation rejects forged identity, phases and times; biological care and harness receipts stay bounded (3.949654ms)
+✔ an observed legacy pack returns with its existing harness without inventing a payment receipt (1.434299ms)
+✔ handler death releases one animal at its actual trailing body position with biology, care counters and harness intact (1.344437ms)
+✔ native original-terrain cargo return unloads at a real cache, reloads en route and reuses the same paid cattle harness at the pen (20696.56309ms)
+✔ controlled missing feed or water rejects at the actual cache and returns the real borrowed weapon with no material debit (3675.451967ms)
+✔ controlled care plus real weapon load refuses a shipment that fit the unarmed horse and rolls every payment back (2393.542384ms)
+✔ controlled successful cache transaction charges care merchandise and one weapon exactly once and retains the paid load across strict reload (2960.553112ms)
+✔ controlled any-transport caravan tries a valid foot carrier after an unfunded horse while explicit pack stays honestly blocked (2840.51248ms)
+✔ native camp supplies a physically present pack animal from finite plant food and water (9125.541115ms)
+✔ remote pack animals cannot eat communal fish or withdraw remote supplies; burden falls without deleting cargo (1648.474945ms)
+✔ paid taming preserves the original goat metadata through strict reload and releases that animal once on handler death (3466.460027ms)
+✔ missing or dead pack records grant no carrying bonus and cannot fabricate a replacement animal (1006.73745ms)
+✔ a legitimately loaded sheaf batch still saves when the pack becomes hungry (1184.3324ms)
+ℹ tests 24
+ℹ suites 0
+ℹ pass 23
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 133584.874911
+
+✖ failing tests:
+
+test at scripts/cattle-husbandry.test.mjs:26:1
+✖ native cattle retain identity through paid 150s capture, a reload above 120s, physical pen arrival and stable training (62752.204924ms)
+  AssertionError [ERR_ASSERTION]: {"time":599.9999999999994,"reason":"Home after the recall horn — awaiting orders","position":[156.36976584579108,-220.12779870188268]}
+      at TestContext.<anonymous> (file://scripts/cattle-husbandry.test.mjs:51:76)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.start (node:internal/test_runner/test:1292:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

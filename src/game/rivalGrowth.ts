@@ -21,6 +21,7 @@ import type {Building} from './types';
 import {rivalDifficulty} from './difficulty';
 import {societyMaySpend} from './societyRuntime';
 import {buildingCost} from './construction';
+import {sharedAuto} from './autoScope';
 import type {Game} from './sim';
 import {foodInventory,BIRTH_EXTRA_ROUND_PEOPLE} from './pantry';
 import {productionFuelAvailable} from './mealFuel';
@@ -59,7 +60,7 @@ const crewCache=new WeakMap<Game,Map<number,{t:number;v:boolean}>>();
  * adults on sowing until its open fields are sown. True while that crew is short. Read-only; cached for two seconds of world time. */
 export function rivalSowingCrewShort(g:Game,team:number):boolean{
  // FAM2 (BT14-1): shared-routes Auto villages get the same crew rule. At 14 fields, 836 seeds and 32 of 45 people foraging, no field was sown all year: forage urgency (320) beat field work (100 on bare stores).
- if(team===0?!playerSowingRules(g):!rivalProfile(g,team))return false;
+ if(team===0?!playerSowingRules(g):!sharedAuto(g,team)&&!rivalProfile(g,team))return false;
  const c=calendar(g);if(c.phase>1)return false;
  let m=crewCache.get(g);if(!m){m=new Map();crewCache.set(g,m);}
  const hit=m.get(team);if(hit&&g.state.time-hit.t<2&&g.state.time>=hit.t)return hit.v;
@@ -68,7 +69,7 @@ export function rivalSowingCrewShort(g:Game,team:number):boolean{
   if(b.team!==team||b.type!=='farm'||b.hp<=0||!g.finished(b)||b.fallowYear===c.year)continue;
   const planted=b.crop&&b.crop.year===c.year?b.crop.planted:0; // last year's crop record says nothing about this year's sowing
   if(planted<1&&(planted>0||rivalSowingStillPays(g,b)&&(team!==0||sowingStillPays(g)))){unsown=true;break;}
-  if(team===0&&c.phase===1&&planted>0&&(b.crop?.tended??0)<1){unsown=true;break;} // summer tending is the same crew
+  if((team===0||sharedAuto(g,team))&&c.phase===1&&planted>0&&(b.crop?.tended??0)<1){unsown=true;break;} // summer tending is the same crew
  }
  let adults=0,sowing=0;
  if(unsown)for(const u of g.state.units)if(u.team===team&&u.hp>0&&u.type==='worker'&&!isDependent(g,u)){adults++;if(u.order==='gather'&&u.node&&'type' in u.node&&u.node.type==='farm')sowing++;}

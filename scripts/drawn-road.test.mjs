@@ -3,7 +3,7 @@ import test from 'node:test';import assert from 'node:assert/strict';
 import {buildGround,sandboxRiver} from '../src/game/buildSandbox.ts';
 import {planDrawnRoad,layDrawnRoad,DRAWN_ROAD} from '../src/game/drawnRoad.ts';
 import {routeCorridors,roadSurfaced,corridorWear,corridorLine,routeSurfaceAt,tickRouteWear,touchRoutes,roadJoins} from '../src/game/routeWear.ts';
-import {reviewRoads,orderDrawnRoad,bestRoad,takeUpRoad} from '../src/game/forces/roadCrews.ts';
+import {orderDrawnRoad,takeUpRoad} from '../src/game/forces/roadCrews.ts';import {reviewRoads,bestRoad} from '../src/game/forces/roadPlan.ts';
 import {undoPlacement,undoIssue} from '../src/ui/commandUndo.ts';
 import {encodeGame,decodeGame} from '../src/game/persistence.ts';
 import {roadRows} from '../src/scene/roadLayer.ts';
@@ -45,11 +45,11 @@ test('drawn-road: one net joins several towns; a gap in it does not',()=>{
 });
 test('drawn-road: with Auto off nothing is paved by itself, near the hall or by a daughter town; with Auto on it is',()=>{
  const g=fresh(),s=g.state,hall=g.makeBld('townhall',-70,40,0);hall.build=1;hall.hp=hall.maxHp;s.buildings.push(hall);for(let i=0;i<8;i++){const u=g.spawnUnit('worker',-74+i*2,48,0);u.homeHall=hall.id;u.order='idle';}g.rebuildWalk();
- s.fullAutonomy=true;const way=(x0,x1,z)=>{const c=orderDrawnRoad(g,0,[x0,z,x1,z]);delete c.surface;c.trips=80;c.byTeam={0:80};c.count=20;return c;};
- const near=way(-30,20,32),far=way(-100,-50,56);for(const u of s.units)if(u.roadWorkId!==undefined){delete u.roadWorkId;u.order='idle';}touchRoutes(g);
- assert.ok(bestRoad(g,0),'both ways are worth a road');s.autoWorkEnabled=false;run(g,75);near.trips=far.trips=80;s.time+=60;reviewRoads(g);
- assert.equal(near.surface,undefined);assert.equal(far.surface,undefined);assert.ok(s.units.every(u=>u.roadWorkId===undefined));
- s.autoWorkEnabled=true;s.time+=60;reviewRoads(g);assert.ok(near.surface||far.surface,'with Auto on the people see to it');
+ s.fullAutonomy=true;const home=s.buildings.find(b=>b.type==='townhall'&&b.id!==hall.id),c=orderDrawnRoad(g,0,[home.x-8,home.z+6,hall.x+8,hall.z]);delete c.surface;c.trips=30;c.byTeam={0:30};
+ for(const u of s.units)if(u.roadWorkId!==undefined){delete u.roadWorkId;u.order='idle';}touchRoutes(g);g.tribe(0).stone=g.tribe(0).wood=400;
+ assert.ok(bestRoad(g,0),'the way between the two halls is worth a road');s.autoWorkEnabled=false;run(g,75);c.trips=30;s.time+=60;reviewRoads(g);
+ assert.ok(routeCorridors(g).every(c=>!c.surface));assert.ok(s.units.every(u=>u.roadWorkId===undefined));
+ s.autoWorkEnabled=true;s.time+=60;reviewRoads(g);assert.ok(routeCorridors(g).some(c=>c.surface),'with Auto on the people see to it');
 });
 test('drawn-road: the drawn rows are even and lie across the road',()=>{
  const r=roadRows([0,0,10,0,10,10],1);assert.ok(r.length>=20&&r.length<=22);for(const p of r)assert.ok(Math.abs(Math.hypot(p.nx,p.nz)-1)<1e-9);

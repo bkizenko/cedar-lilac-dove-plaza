@@ -46,7 +46,10 @@ export function gatherSkill(t:string,node:Node):SkillId|null{
 export function gatherSkillStep(g:Game,u:Unit,t:string,node:Node,dt:number){
  if(!skillsEnabled(g))return 1;const s=gatherSkill(t,node);if(!s)return 1;recordPractice(g,u,s,dt);return unitSkillSpeed(g,u,s);
 }
-const RECIPE_SKILL:[RegExp,SkillId][]=[[/^(formClay|dryClay|fireClay)/,'pottery'],[/^(spinYarn|spinWool|weave|felt|washWool|twistCordage)/,'weaving'],[/^(smelt|consolidateIron|carburize|forgeSteel|grindGun|makeCharcoal)/,'smithing'],[/^(fleshHide|extractTannin|drySkin|tanHide|sew)/,'tanning'],[/^(cook|bake|brew|sproutGrain|airDry|manualSmoke|smoke|ferment|strain|grind|thresh|winnow)/,'cooking'],[/^(author|study|press|bind|keepAccounts|writeLetters|copyTablet|pumpMine)/,'toolmaking'],[/^forge(Spearheads|Nails|Axes|Picks|Blooms)/,'smithing']];
+const RECIPE_SKILL:[RegExp,SkillId][]=[[/^(formClay|dryClay|fireClay)/,'pottery'],[/^(spinYarn|spinWool|weave|felt|washWool|twistCordage)/,'weaving'],[/^(smelt|consolidateIron|carburize|forgeSteel|grindGun|makeCharcoal)/,'smithing'],[/^(fleshHide|extractTannin|drySkin|tanHide|sew)/,'tanning'],[/^(cook|bake|brew|sproutGrain|airDry|manualSmoke|smoke|ferment|strain|grind|thresh|winnow)/,'cooking'],[/^(author|study|press|bind|keepAccounts|writeLetters|copyTablet|pumpMine)/,'toolmaking'],[/^forge(Spearheads|Nails|Axes|Picks|Blooms)/,'smithing'],
+ // the ages after steam (src/game/eras)
+ [/^(refineFuel|fuelFromCoal|fix(Nitrogen|Powder)|enrich(Fuel|Core)|build(Tank|Warhead)|fillShells|makeBatteries|makeAir|meltIce)$/,'smithing'],[/^(build(EngineSet|Plane|Rocket|Robot|Ship)|drawChips|runMachines|makePanels|manRadar|tendReactor|broadcast|tendCable|watchSky|runPumps|cleanSewage|fillAirTanks|keepHotline|checkNews|lendBooks)$/,'toolmaking'],
+ [/^(makeSoil|mendFields|growGreens|liveSealed|drySludge|keepGreens)$/,'farming'],[/^(pumpOil|digUranium)$/,'mining'],[/^sealWaste$/,'building']];
 export function recipeSkill(recipe:string):SkillId|null{if(!Object.hasOwn(PRODUCTION_RECIPES,recipe))return null;for(const[re,s]of RECIPE_SKILL)if(re.test(recipe))return s;return null;}
 export function recipeSkillStep(g:Game,u:Unit,recipe:ProductionRecipe|string,dt:number){
  if(!skillsEnabled(g))return 1;const s=recipeSkill(recipe);if(!s)return 1;recordPractice(g,u,s,dt);return unitSkillSpeed(g,u,s);

@@ -2,6 +2,7 @@
 // within 6 m ("No reachable workplace entrance"): placementIssue lets two footprints sit under a metre apart, and findOpenSpot fills the nearest ring around the hall first.
 // This module holds the two reads the Auto path uses, both only on shared-routes worlds (worldOptions.flowFieldVersion 1) so default/hash worlds stay bit-identical:
 // the spacing a candidate site must keep from every standing building, and whether a standing building still has a free entrance. No saved state.
+import {sharedAuto} from './autoScope';
 import type {Game} from './sim';
 import type {Building,BldType} from './types';
 import {BUILDINGS} from './constants';
@@ -78,17 +79,17 @@ export function placementKeepsEntrances(g:Game,type:BldType,x:number,z:number):b
  return true;
 }
 type Clock={since:Map<number,number>;rebuild:Set<BldType>;pulled:number};
-const clocks=new WeakMap<Game['state'],Clock>();
-const clock=(g:Game)=>{let c=clocks.get(g.state);if(!c){c={since:new Map(),rebuild:new Set(),pulled:0};clocks.set(g.state,c);}return c;};
+const clocks=new WeakMap<Game['state'],Map<number,Clock>>();
+const clock=(g:Game,team=0)=>{let m=clocks.get(g.state);if(!m)clocks.set(g.state,m=new Map());let c=m.get(team);if(!c)m.set(team,c={since:new Map(),rebuild:new Set(),pulled:0});return c;};
 /** Types Auto work pulled down because their entrance was sealed and has not yet re-laid. Read by autoGrowthWants. */
-export const rebuildWants=(g:Game):BldType[]=>sharedRoutes(g)&&g.state.autoWorkEnabled===true?[...clock(g).rebuild]:[];
-export const rebuildPlaced=(g:Game,type:BldType)=>{clocks.get(g.state)?.rebuild.delete(type);};
-export const pulledCount=(g:Game)=>clocks.get(g.state)?.pulled??0;
-/** Auto work, player team, shared-routes worlds: a standing workplace (or an unbuilt site of any kind) whose every entrance sample is blocked for sealSeconds is reclaimed
+export const rebuildWants=(g:Game,team=0):BldType[]=>sharedAuto(g,team)?[...clock(g,team).rebuild]:[];
+export const rebuildPlaced=(g:Game,type:BldType,team=0)=>{clocks.get(g.state)?.get(team)?.rebuild.delete(type);};
+export const pulledCount=(g:Game,team=0)=>clocks.get(g.state)?.get(team)?.pulled??0;
+/** Every people's Auto, shared-routes worlds: a standing workplace (or an unbuilt site of any kind) whose every entrance sample is blocked for sealSeconds is reclaimed
  * (65% of the timber and stone back) and laid out again at a spot findOpenSpot's spacing keeps open. Homes that stand are left alone. One per call. Returns the type pulled down. */
 export function reviewSealedWorkplaces(g:Game,team=0):BldType|null{
- if(team!==0||g.state.autoWorkEnabled!==true||!sharedRoutes(g)||g.state.ended)return null;
- const c=clock(g),live=new Set<number>();let victim:Building|null=null;
+ if(!sharedAuto(g,team)||g.state.ended)return null;
+ const c=clock(g,team),live=new Set<number>();let victim:Building|null=null;
  for(const b of g.state.buildings){
   if(b.team!==team||b.hp<=0||b.plannedCost||OPEN_TYPES.includes(b.type)||isFort(b.type)||b.type==='bridge')continue;
   if(pendingSitePreparation(b))continue; // trees and bushes still being cleared are not a sealed entrance
@@ -100,6 +101,12 @@ export function reviewSealedWorkplaces(g:Game,team=0):BldType|null{
  }
  for(const id of [...c.since.keys()])if(!live.has(id))c.since.delete(id);
  if(!victim)return null;
+ if(team!==0){ // the player's Recycle works on the selected building; the terms are the same: 65% of the timber and stone back
+  const b=victim as Building,t=g.tribe(team);c.since.delete(b.id);
+  if(!b.plannedCost){const d=BUILDINGS[b.type];t.wood+=Math.floor((d.wood||0)*.65);t.stone+=Math.floor((d.stone||0)*.65);}
+  for(const u of g.state.units)if(u.team===team&&(u.node===b||u.buildOrder===b.id)){u.node=null;u.buildOrder=undefined;u.order=u.carry>0?'return':'idle';u.workCheckAt=0;}
+  b.hp=0;g.state.walkDirty=true;c.pulled++;c.rebuild.add(b.type);g.workBoard.reset();return b.type;
+ }
  const type=victim.type,sel=g.state.units.filter(u=>u.selected),prev=g.state.selBld;
  g.state.selBld=victim;g.recycleSelected();
  for(const u of sel)if(u.hp>0)u.selected=true;g.state.selBld=prev&&prev.hp>0?prev:null;

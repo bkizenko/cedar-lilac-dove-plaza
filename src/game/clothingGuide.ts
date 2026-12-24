@@ -1,6 +1,7 @@
 /** Plain-language clothing help: what hides and fibre are in stock, what uses them, what is missing and where to get it,
  *  plus the rule that keeps scarce hides for simple clothes while people are unclothed in cold weather. Pure reads. */
 import type {Game} from './sim';
+import {sharedAuto} from './autoScope';
 import type {Unit} from './types';
 import {ambientTemperature} from './survivalNeeds';
 import {clothingNeed,clothingSeasonAt} from './clothingNeed';
@@ -25,7 +26,7 @@ export function hideAllocation(g:Game,team=0,celsius?:number):HideAllocation|nul
 }
 /** Heavy hide recipes (and fleshing raw hides) wait while hides are too scarce to clothe everyone in a cold spell. */
 export function hideReserveIssue(g:Game,team:number,recipe:string){
- if(team!==0||!HIDE_RESERVED_RECIPES.includes(recipe)||recipe==='sewLeatherClothes')return null;
+ if(team!==0&&!sharedAuto(g,team)||!HIDE_RESERVED_RECIPES.includes(recipe)||recipe==='sewLeatherClothes')return null;
  const a=hideAllocation(g,team);if(!a?.reserved)return null;
  return`Hides are scarce and ${a.missing} residents lack clothes in the cold: make simple clothes from hides first (${a.hidesInStock} hides in stock)`;
 }
