@@ -11,7 +11,7 @@ export const ARCHERY_RULES={
  /** share that hits with the foe right before you: a beginner, and what a master adds */close:.9,closeSkill:.08,
  /** metres at which half of those still hit: a beginner, and what a master adds */half:14,halfSkill:15,
  /** how much farther each weapon shoots straight */steady:{archer:1,ranger:1.15,arquebusier:.8,rifleman:2,fieldGun:2.4} as Record<string,number>,towerSteady:1.25,towerHand:.35,
- /** a foe at a run, or a rider at speed, is harder to hit */running:.75,riding:.7,
+ /** a foe at a run, or a rider at speed, is harder to hit */running:.75,riding:.45,
  /** how wide a miss falls, for each metre flown */spread:.09,/** a stray arrow strikes a foe standing this near where it falls */strayMeters:.75,
 } as const;
 const R=ARCHERY_RULES;

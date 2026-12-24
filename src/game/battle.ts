@@ -6,6 +6,7 @@ import {BATTLE_RULES,eachNear,fallen,noteFallen,hot,inReach,moment,moments} from
 import {assignFormation,formationOf,suitedFormation,unitCombatRole} from './combatDoctrine';
 import {commanderAuraFor,commanderByUnit,commandersState} from './commanders';
 import {combatLevel} from './warfare';
+import {barred} from './breakIn';
 import {isDependent} from './settlement';
 import {campWorkDone,tickCampClearing} from './raiderCampAttack';
 import {drillGroundAI,tickSelfDrill} from './soldierLife';
@@ -131,7 +132,7 @@ function reviewNerve(g:Game,dt:number){
   }else heart+=R.calm*dt;
   if(m){fear+=Math.min(4,m.sideHits)*R.sideHit+Math.min(4,m.rearHits)*R.rearHit+Math.min(2,m.chargeHits)*R.chargeHit*(m.chargeWeight??1);m.sideHits=m.rearHits=m.chargeHits=0;was('behind');}
   const group=formationOf(g,u),aura=commanderAuraFor(g,u);
-  fear/=1+R.veteranStep*combatLevel(u);if(u.discipline)fear*=1-.25*u.discipline;if(group)fear*=1-.3*group.cohesion;if(group?.commanderId!==undefined||aura){fear*=.85;heart+=.015*dt;}if(aura)fear*=1-aura.morale;
+  fear/=1+R.veteranStep*combatLevel(u);if(u.discipline)fear*=1-.4*u.discipline;if(group)fear*=1-.3*group.cohesion;if(group?.commanderId!==undefined||aura){fear*=.85;heart+=.015*dt;}if(aura)fear*=1-aura.morale;
   if(u.frontierArrival)fear/=1+R.raiderHeart*frontierClan(u).courage; // some clans are far harder to shake than others
   if(leads(g,u))fear*=R.leader;else if(u.type==='worker')fear*=R.levy;
   if(!homes.has(u.team))homes.set(u.team,ownHomes(g,u.team));
@@ -268,7 +269,7 @@ function assaultAI(g:Game,u:Unit){
 }
 
 // -- bands that lead themselves ---------------------------------------------------------------------------------------
-type Band={formed?:boolean;metAt?:number;shaped?:boolean;team:number;members:Unit[];x:number;z:number;odds:number;waitUntil:number;gather:boolean;judgedAt:number};
+type Band={formed?:boolean;metAt?:number;barredAt?:number;shaped?:boolean;team:number;members:Unit[];x:number;z:number;odds:number;waitUntil:number;gather:boolean;judgedAt:number};
 const bands=new WeakMap<Game,Map<string,Band>>(),bandOf=new WeakMap<Unit,Band>();
 /** Those who marched out as one host stay one host in their leader's eyes, whatever each of them is doing just now. */
 type Host={key:string;team:number;raised:number;goal:Point;/** sent to keep this ground, not to go looking for a fight */keep?:boolean;/** gave the day up for good */broken?:boolean;restAt?:number};
@@ -302,8 +303,10 @@ function judgeBands(g:Game){
   const here=members.filter(u=>dist(u,head)<R.bandMeters);let x=0,z=0;for(const u of here){x+=u.x;z+=u.z;}x/=here.length;z/=here.length;
   // Everyone of ours who still stands in this fight counts, whoever they came with and whatever they do this instant.
   const ours=new Set(here);eachNear(g,x,z,R.sightMeters,u=>{if(u.team===members[0].team&&fighter(u)&&!isLeaving(u))ours.add(u);});
-  const seen=oddsInSight(g,[...ours],x,z),was=old.get(k),prior=was?.members.some(u=>members.includes(u))?was:undefined,band:Band={team:members[0].team,members,x,z,odds:seen.odds,waitUntil:prior?.waitUntil??0,gather:false,judgedAt:g.state.time,formed:prior?.formed,metAt:prior?.metAt,shaped:prior?.shaped};next.set(k,band);
+  const seen=oddsInSight(g,[...ours],x,z),was=old.get(k),prior=was?.members.some(u=>members.includes(u))?was:undefined,band:Band={team:members[0].team,members,x,z,odds:seen.odds,waitUntil:prior?.waitUntil??0,gather:false,judgedAt:g.state.time,formed:prior?.formed,metAt:prior?.metAt,shaped:prior?.shaped,barredAt:prior?.barredAt};next.set(k,band);
   for(const u of members)bandOf.set(u,band);
+  // Nobody beats spears against a stone wall for an hour: they see it is no use and go.
+  if(here.filter(u=>u.target?.kind==='building').length*2>here.length&&here.some(u=>barred(g,u))){band.barredAt??=g.state.time;if(g.state.time-band.barredAt>R.barredSeconds){fallBack(g,band,'No way through these walls — turning back');continue;}}else if(!here.some(u=>u.target?.kind==='building'))band.barredAt=undefined;
   if(!seen.foes&&seen.nearest===Infinity){
    if(hosts.has(head)&&!head.seaRaid){commandHost(g,k,here,seen.odds,g.tribe(band.team)?.aggro??.5);pressOn(g,members,head);}
    // Within a few minutes' walk of the mark a host closes up once, so that it arrives as one body.
@@ -352,12 +355,12 @@ function takeShape(g:Game,here:readonly Unit[],head:Unit,seen:{odds:number}){
  let x=0,z=0;for(const u of mine){x+=u.attackDestination?.x??u.tx;z+=u.attackDestination?.z??u.tz;}x/=mine.length;z/=mine.length;
  mine.forEach((u,i)=>{const p={x:x+slots[i].ox,z:z+slots[i].oz};if(goal)u.attackDestination=p;if(!u.target){u.tx=p.x;u.tz=p.z;}g.invalidateRoute(u);});
 }
-function fallBack(g:Game,band:Band){
- const lead=band.members[0],why='The odds are bad — falling back';
+function fallBack(g:Game,band:Band,why='The odds are bad — falling back'){
+ const lead=band.members[0];
  if(lead.seaRaid){for(const u of band.members)if(u.seaRaid){u.seaRaid.phase='retreat';if(u.seaRaid.plan)u.seaRaid.plan.reason='Withdrawing: the odds are bad';u.target=null;u.order='move';u.tx=u.seaRaid.x;u.tz=u.seaRaid.z;u.attackDestination=null;u.workReason=why;g.invalidateRoute(u);}}
  else if(lead.societyMissionId&&withdrawSocietyRaid(g,lead,why)){/* the mission brings its own people home */}
  else withdrawFighters(g,band.members,'judged');
- if(g.visibleAt(band.x,band.z))tell(g,`${g.tribe(band.team)?.name??'The enemy'} judges the odds bad and falls back.`);
+ if(g.visibleAt(band.x,band.z))tell(g,`${g.tribe(band.team)?.name??'The enemy'} ${why.startsWith('No way')?'finds no way through the walls and turns back':'judges the odds bad and falls back'}.`);
 }
 
 // -- hooks --------------------------------------------------------------------------------------------------------------

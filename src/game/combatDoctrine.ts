@@ -116,6 +116,8 @@ export function assignCompanies(g:Game,units:Unit[],x:number,z:number,tactic?:Fo
 export function disbandFormation(g:Game,id:number){const s=st(g);const n=s.formations?.length||0;s.formations=s.formations?.filter(f=>f.id!==id);reindex(g);return (s.formations?.length||0)<n;}
 /** how well a group keeps rank from drill, 0..1 */
 const drilled=(units:readonly Unit[])=>units.reduce((n,u)=>n+(u.discipline??0),0)/Math.max(1,units.length);
+/** Drilled people in unbroken ranks cover one another: a blow finds less of them. */
+export function ranksCover(g:Game,u:Unit){if(!u.discipline)return 1;const gr=formationOf(g,u);return !gr||gr.kind==='loose'||u.rout?1:1/(1+.2*u.discipline*gr.cohesion);}
 const accumulators=new WeakMap<Game,number>();
 function commanderFor(g:Game,gr:FormationGroup,members:Unit[],cx:number,cz:number){
  const member=members.find(isCommander);if(member)return member;

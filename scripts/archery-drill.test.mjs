@@ -44,3 +44,9 @@ test('drill goes on until stopped, uses the training ground, and teaches twice a
  const open=run(false),yard=run(true);
  assert.ok(open.d>.1&&yard.d>open.d*1.5,JSON.stringify({open,yard}));assert.ok(yard.spear>open.spear*1.5&&yard.bow>open.bow*1.5,JSON.stringify({open,yard}));
 });
+test('each press at a fire is a short burst, and breath sets the limit',async()=>{
+ const {urge,runPace,windOf}=await import('../src/game/running.ts'),g=field(),u=man(g,'worker',0,0);u.militia=false;u.order='move';u.tx=30;u.tz=0;
+ assert.equal(runPace(g,u),1);assert.ok(urge(g,u));assert.ok(runPace(g,u)>1.4);g.state.time+=.9;assert.ok(runPace(g,u)>1.4);g.state.time+=.9;assert.equal(runPace(g,u),1,'one press lasts a moment');
+ let refused=0,ran=0;for(let i=0;i<600;i++){g.state.time+=.1;if(!urge(g,u))refused++;if(runPace(g,u)>1)ran+=.1;}
+ assert.ok(refused>50&&ran>12&&ran<45,`mashing: ran ${ran.toFixed(1)} s, refused ${refused}`);assert.ok(windOf(g,u)>.15,'never run into the ground');
+});

@@ -99,7 +99,7 @@ import {isStoneCamp,stoneProgress,updateStoneStage,updateStoneStages} from './st
 import {serveBatchOrders} from './batchOrders';
 import {enableSkillModel,advanceSkillDay,gatherSkillStep,personSkillCard,villageSkillCard,recordPractice} from './skillRuntime';
 import {bracedFront,mountedApproach,skirmishStep,strikeRecovery} from './combatSpacing';
-import {enableCombatDoctrine,assignCompanies,combatMatchup,noteMatchup,tickFormations,formationPace,formingPoint} from './combatDoctrine';
+import {ranksCover,enableCombatDoctrine,assignCompanies,combatMatchup,noteMatchup,tickFormations,formationPace,formingPoint} from './combatDoctrine';
 import {gamePrestigeView,gamePrestigeRivals,tickPrestigeEvidence} from './prestigeGame';
 import type {WaterReach} from './waterReach';
 import { tickGoatSearchOrders, searchSpecies, goatSearchTarget, captureGoatFromSearch, finishGoatSearch, goatSearchPen, visibleGoatsForPen } from './animalOrders';
@@ -5870,8 +5870,8 @@ export class Game {
   dealDamage(attacker: Unit | Building, target: Unit | Building) {
     if(!target||target.hp<=0||target.team===attacker.team)return;
     if(attacker.kind==='unit'&&!(target.kind==='building'?missionMayTargetBuilding(this,attacker,target):missionMayTargetCivilian(this,attacker,target)))return;
-    // A ball that goes wide is still fired: the eye is trained, nobody is hurt.
-    if(attacker.kind==='unit'&&attacker.range>=8){learnArms(this,attacker,'bow',ARMS_RULES.arrow);if(strayPoint(this,attacker,target))return;}
+    // A ball that goes wide is still fired: the eye is trained, nobody is hurt. A cannon is laid on the whole crowd.
+    if(attacker.kind==='unit'&&attacker.range>=8){learnArms(this,attacker,'bow',ARMS_RULES.arrow);if(unitCombatRole(attacker)!=='artillery'&&strayPoint(this,attacker,target))return;}
     const skill=attacker.kind==="unit"?combatPractice(attacker)*armsBlow(attacker):1;
     const dmg = ("dmg" in attacker ? attacker.dmg * predisposition(attacker).fighting * predisposition(attacker).strength * skill : 8) * this.dmgMul(attacker.team,attacker.x,attacker.z);
     // Without a weapon, the tool in the hand decides the blow, and pays for it.
@@ -5901,7 +5901,7 @@ export class Game {
     if(target.kind==='unit'&&source&&this.state.combatDoctrine?.counters)dmg*=source.range<8?BATTLE_RULES.fightPace:['gun','artillery'].includes(unitCombatRole(source))?BATTLE_RULES.shotPace:Math.hypot(source.x-target.x,source.z-target.z)>BATTLE_RULES.armsLength?BATTLE_RULES.arrowPace:BATTLE_RULES.fightPace;
     if(target.kind==='unit')dmg=armorCombatDamage(this,target,dmg);
     if(target.kind==='unit'&&target.team!==3){dmg/=combatDefence(target);}
-    if(target.kind==='unit'&&source)dmg*=shieldTurns(this,target,strikeSide(target,source)==='front');
+    if(target.kind==='unit'&&source)dmg*=shieldTurns(this,target,strikeSide(target,source)==='front')*(source.range<8?ranksCover(this,target):1);
     if(target.kind==='unit'&&attackerTeam===0&&isRivalTeam(target.team)&&source?.contactAttackTargetId!==target.id&&dmg>=target.hp&&acceptPrisonerSurrender(this,target,attackerTeam).accepted)return;
     // A runner who is caught gives up rather than die, whoever caught them.
     if(target.kind==='unit'&&isRouted(target)&&source&&attackerTeam!==3&&target.team!==3&&(dmg>=target.hp||target.hp<target.maxHp*.35)&&Math.hypot(source.x-target.x,source.z-target.z)<4&&acceptPrisonerSurrender(this,target,attackerTeam).accepted)return;

@@ -110,7 +110,7 @@ import {setRoutesEnabled} from './routeWear';
 import {setWaystationsEnabled,setRaidersTargetStops} from './waystations';
 import {formSquads,disbandSquads,setSquadOrder,SQUAD_SIZES,type SquadSize} from './squads';
 import {manWalls} from './wallWalk';
-import {assignGuardDuty,assignTowerGuard,releaseGuardDuty,type GuardDutyKind} from './guardDuty';
+import {assignGuardDuty,assignTowerGuard,manGatesAndTowers,releaseGuardDuty,type GuardDutyKind} from './guardDuty';
 import {setCustom,cancelDebts} from './wealth/runtime';
 import {adoptGovernment,setPolicy,appointGovernor,dismissGovernor} from './governance';
 export type EngineSelection={selectedUnitIds:readonly number[];selectedBuildingId?:number;selectedBoatId?:number};
@@ -310,7 +310,9 @@ export function applyEngineCommand(g:Game,command:EngineDispatchCommand,selectio
     else if(command.order==='stand-down')n=standDownKeepArms(g,units);
     else if(command.order==='disband')n=disbandSoldiers(g,units);
     else if(command.order==='call-up'){n=callUp(g,units);why='Nobody here keeps arms at home';}
-    else for(const u of units){if(u.type==='leader'||!u.militia&&u.type==='worker')continue;g.interruptMission(u);delete u.standingGuard;const r=assignGuardDuty(g,u.id,command.order==='guard'?'post':'patrol',u.x,u.z);if(r.accepted){u.order='hold';u.pillage=-1;u.target=null;n++;}else why=r.reason;}
+    else{const watch=new Set<number>();if(command.order==='guard'){const fit=units.filter(u=>u.type!=='leader'&&(u.militia||u.type!=='worker'));for(const u of fit){g.interruptMission(u);delete u.standingGuard;}
+      if(fit.length){const x=fit.reduce((v,u)=>v+u.x,0)/fit.length,z=fit.reduce((v,u)=>v+u.z,0)/fit.length;for(const id of manGatesAndTowers(g,fit,x,z)){watch.add(id);n++;const u=fit.find(u=>u.id===id)!;u.order='hold';u.pillage=-1;u.target=null;}}}
+     for(const u of units){if(watch.has(u.id)||u.type==='leader'||!u.militia&&u.type==='worker')continue;g.interruptMission(u);delete u.standingGuard;const r=assignGuardDuty(g,u.id,command.order==='guard'?'post':'patrol',u.x,u.z);if(r.accepted){u.order='hold';u.pillage=-1;u.target=null;n++;}else why=r.reason;}}
     return n?{accepted:true,reason:{guard:`${n} standing guard here`,patrol:`${n} on patrol round here`,drill:`${n} drilling`,'stand-down':`${n} back at work, arms kept ready`,disband:`${n} leaving the army`,'call-up':`${n} back under arms`}[command.order]}:no(why);
    }
    case 'form-up':{

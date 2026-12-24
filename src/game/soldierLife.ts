@@ -62,7 +62,7 @@ export function disbandSoldiers(g:Game,units:readonly Unit[]){
 }
 
 // -- drill ------------------------------------------------------------------------------------------------------------------
-const PHASES:readonly ('line'|'march'|'back'|'spar'|FormationKind)[]=['line','march','wedge','spar','shieldWall','back','loose','spar'];
+const PHASES:readonly ('line'|'march'|'back'|'spar'|FormationKind)[]=['line','spar','march','wedge','shieldWall','back','loose','spar']; // arms are practised at home, where the marks stand
 /** Take a group to the nearest training ground, or to open ground, and practise by day until told to stop. */
 export function startDrill(g:Game,units:readonly Unit[],seconds?:number):{started:number;reason:string}{
  const list=units.filter(u=>soldier(u)&&!isDependent(g,u)&&!isLeaving(u)&&!u.emergency&&u.carry===0).slice(0,FORMATION_RULES.maximumMembers);
@@ -100,13 +100,14 @@ export function drillGroundAI(g:Game,u:Unit,dt:number):boolean{
  if(g.isNight())return wait('Resting until morning drill');
  const phase=drillPhase(d,g.state.time),into=(Math.max(0,g.state.time-d.since)%R.phaseSeconds)/R.phaseSeconds,kind:FormationKind=phase==='march'||phase==='back'||phase==='spar'?'line':phase,full=Math.floor(Math.max(0,g.state.time-d.since)/R.phaseSeconds)%PHASES.length;
  // The ground they stand on moves out with one march and home with the other.
- const ahead=(full===1?into:full>1&&full<5?1:full===5?1-into:0)*R.marchMetres,bow=u.range>=8,ground=d.ground===undefined?undefined:g.state.buildings.find(b=>b.id===d.ground&&b.hp>0);
+ const ahead=(full===2?into:full>2&&full<5?1:full===5?1-into:0)*R.marchMetres,bow=u.range>=8,ground=d.ground===undefined?undefined:g.state.buildings.find(b=>b.id===d.ground&&b.hp>0);
  const fx=Math.sin(d.facing),fz=Math.cos(d.facing);
  let px:number,pz:number,face=d.facing,cx=d.x+fx*ahead,cz=d.z+fz*ahead;
  if(phase==='spar'&&bow){ // shooters stand in a row and loose down the ground
-  const col=(d.slot%8-3.5)*1.4,back=2+Math.floor(d.slot/8)*1.5;cx=d.x-fx*back;cz=d.z-fz*back;px=cx+fz*col;pz=cz-fx*col;
+  const col=(d.slot%8-3.5)*1.4,on=3-Math.floor(d.slot/8)*1.5;cx=d.x+fx*on;cz=d.z+fz*on; // nobody spars before their arrows
+  px=cx+fz*col;pz=cz-fx*col;
  }else if(phase==='spar'){const pair=Math.floor(d.slot/2),side=d.slot%2?1:-1,cols=Math.ceil(Math.sqrt(Math.ceil(d.of/2))),a=((pair%cols)-(cols-1)/2)*3.4,b=Math.floor(pair/cols)*3.6;
-  const lx=a+side*.95,lz=-b;px=cx+fx*lz+fz*lx;pz=cz+fz*lz-fx*lx;face=d.facing-side*Math.PI/2;}
+  const lx=a+side*.95,lz=-b-1.5;px=cx+fx*lz+fz*lx;pz=cz+fz*lz-fx*lx;face=d.facing-side*Math.PI/2;}
  else{const w=rotateSlot(formationSlots(kind,d.of,7)[Math.min(d.slot,FORMATION_RULES.maximumMembers-1)],d.facing);px=cx+w.ox;pz=cz+w.oz;}
  const off=Math.hypot(u.x-px,u.z-pz);if(off>.7){u.tx=px;u.tz=pz;g.steer(u,dt);}
  if(off<4){
