@@ -1,8 +1,13 @@
 /** Batches worked in the buildings of ages/table.ts. Same spec as every other recipe. */
 import {defineRecipe} from '../recipeDefine';
-export const AGE_ITEMS=['nails'] as const;
-export const AGE_ITEM_NAMES={nails:'iron nails'} as const;
+export const AGE_ITEMS=['nails','tablet'] as const;
+export const AGE_ITEM_NAMES={nails:'iron nails',tablet:'written tablets'} as const;
 export const AGE_RECIPE_SPECS={
+ keepAccounts:defineRecipe({name:'Count and list the stores',workplace:'tabletHouse',inputs:{clay:1},wood:0,water:0,workSeconds:60,outputs:{},food:0}),
+ writeLetters:defineRecipe({name:'Write letters to the towns',workplace:'tabletHouse',inputs:{clay:1},wood:0,water:0,workSeconds:60,outputs:{},food:0}),
+ copyTablet:defineRecipe({name:'Set a craft down on tablets',workplace:'tabletHouse',inputs:{clay:3},wood:2,water:0,workSeconds:120,outputs:{tablet:1},food:0}),
+ forgeSpearheads:defineRecipe({name:'Forge six iron spears',workplace:'smithy',inputs:{ironMetal:3,charcoal:1},wood:12,water:0,workSeconds:80,outputs:{},food:0}),
+ hireFighters:defineRecipe({name:'Hire fighters for coin',workplace:'mootHall',inputs:{coins:20},wood:0,water:0,workSeconds:40,outputs:{},food:0}),
  smeltBlooms:defineRecipe({name:'Smelt a large bloom',workplace:'bloomery',inputs:{ironOre:24,charcoal:9},wood:0,water:0,workSeconds:200,outputs:{ironBloom:13},food:0}),
  forgeBlooms:defineRecipe({name:'Hammer blooms into iron',workplace:'bloomery',inputs:{ironBloom:12,charcoal:2},wood:0,water:0,workSeconds:110,outputs:{ironMetal:12},food:0}),
  forgeNails:defineRecipe({name:'Forge iron nails',workplace:'smithy',inputs:{ironMetal:2,charcoal:1},wood:0,water:0,workSeconds:45,outputs:{nails:24},food:0}),

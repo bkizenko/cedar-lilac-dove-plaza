@@ -9,7 +9,7 @@ import {ageHas} from '../ageBenefits';
 
 export const ladderFActive=(g:Pick<Game,'state'>)=>g.state.ladderF===1;
 /** Whether a building type exists in this world (ladder E and F buildings only in their worlds). */
-export const buildingInWorld=(s:{ladderD?:1;ladderE?:1;ladderF?:1},type:string)=>type==='inkhouse'?s.ladderD===1:isLadderFBuilding(type)?s.ladderF===1:isLadderEBuilding(type)?s.ladderE===1:true;
+export const buildingInWorld=(s:{ladderD?:1;ladderE?:1;ladderF?:1;methods?:unknown},type:string)=>type==='tabletHouse'?s.methods!==undefined:type==='inkhouse'?s.ladderD===1:isLadderFBuilding(type)?s.ladderF===1:isLadderEBuilding(type)?s.ladderE===1:true;
 export function ladderFBuildingIssue(g:Pick<Game,'state'>,type:string):string|null{return isLadderFBuilding(type)&&!ladderFActive(g)?'This world has no electric power':null;}
 /** The econ pick of the Electric step (efficient dynamos) is held by the player (rivals take no picks). */
 export const efficientDynamos=(g:Pick<Game,'state'>,team:number)=>team===0&&g.state.ladderF===1&&ageHas(g.state,R.electricAge-1,'econ');

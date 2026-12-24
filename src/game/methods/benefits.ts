@@ -4,6 +4,7 @@ import {BUILDINGS,UNITS} from '../constants';
 import {PRODUCTION_RECIPES} from '../production';
 
 const GATE:Record<string,string>={
+ 'woods:coppice':'cut woods so that they shoot again','write:seals':'mark whose goods are whose','write:tallies':'keep tallies of stores and dues','building:tabletHouse':'write lists in a tablet house','recipe:writeLetters':'send letters to far towns','write:alphabet':'read and write, more of us',
  'mine:copper':'dig copper ore and melt it into metal','mine:iron':'dig iron ore and smelt it','coinage':'strike coins','press:oliveOil':'press oil and wine','facing':'face walls with cut stone',
  'recipe:dressStone':'cut and face stone','bridge:trestle':'build longer bridges on posts','bridge:arch':'build stone arch bridges','bridge:truss':'build long timber bridges','bridge:suspension':'hang rope bridges',
  'farm:field.rotation':'rest the soil by changing crops','farm:field.fallowing':'rest tired fields','farm:field.manuring':'feed fields with manure','farm:field.ploughing':'plough deep for a bigger harvest','farm:field.seedSaving':'sow the best seed','farm:food.granaryCare':'keep grain dry for longer',
