@@ -1,5 +1,7 @@
 # Continue Hearthwild here
 
+**Dec 24 · Exact walking water checks in source.** [Evidence](playtests/water323-dec24/README.md). 50/50 passed. The generated 323-person world ran at 6.17× in disposable Chrome with 16× selected. Next profile popNow and WorkBoard.assign danger scans. Preserve same-step deaths, targeting and diplomacy. Watch disk space and keep disposable builds small. Port 8126 remains c2aa763. Leave owner tabs, saves and Lab untouched.
+
 **Dec 24 · Walking pace in source.** [Evidence](playtests/pace323-dec24/README.md). 45/45 passed, unchanged movement and saves, isolated 200 route rebuilds fell from 113.31 to 6.31 ms. Complete simulation still short of 16×. Next profile exact water lookups in canStep (263 of 495 samples), especially repeated index work between Game.waterAt and waterSurfaceAt. Keep tide and bank edits live. Check disk space before builds. Port 8126 remains c2aa763. Leave the owner’s game, saves and Lab alone.
 
 **Dec 24 · Clock hints in source.** [Screens and checks](playtests/hint720-dec24/README.md). No overlaps on 21 hovers or running Pause. 27/27 passed. Next isolate canStep and travelSpeed under 16× on the generated 323-person world. Compare route traces, budgets and saves against the steering baseline. V04 remains open. Port 8126 still serves c2aa763. Never touch owner tabs, saves or Lab.
