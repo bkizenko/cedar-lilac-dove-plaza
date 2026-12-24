@@ -1,0 +1,95 @@
+typecheck	FAILED
+typecheck	src/game/sea/cards.ts(16,54): error TS2339: Property 'land' does not exist on type '{ hunt: string; guard: string; hold: string; home: string; }'.
+typecheck	src/game/sea/cards.ts(16,54): error TS2339: Property 'wait' does not exist on type '{ hunt: string; guard: string; hold: string; home: string; }'.
+sea-ponds.test.mjs	ok	# pass 2
+sea-raiders.test.mjs	ok	# pass 3
+boat-selection.test.mjs	ok	# pass 9
+sea-war.test.mjs	ok	# pass 7
+naval-fleet.test.mjs	ok	# pass 11
+sea-harbour.test.mjs	ok	# pass 5
+mass-raid.test.mjs	ok	# pass 7
+water-highway.test.mjs	ok	# pass 5
+foreign-boat-attack.test.mjs	FAILED
+foreign-boat-attack.test.mjs	not ok 3 - against an enemy in grapnel range the attack begins the ordinary boarding; out of range it closes in
+foreign-boat-attack.test.mjs	  ---
+foreign-boat-attack.test.mjs	  duration_ms: 2509.695611
+foreign-boat-attack.test.mjs	  type: 'test'
+foreign-boat-attack.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/foreign-boat-attack.test.mjs:38:1'
+foreign-boat-attack.test.mjs	  failureType: 'testCodeFailure'
+foreign-boat-attack.test.mjs	  error: |-
+foreign-boat-attack.test.mjs	    The input did not match the regular expression /Closing/. Input:
+foreign-boat-attack.test.mjs	    
+foreign-boat-attack.test.mjs	    'After her'
+foreign-boat-attack.test.mjs	    
+foreign-boat-attack.test.mjs	  code: 'ERR_ASSERTION'
+foreign-boat-attack.test.mjs	  name: 'AssertionError'
+foreign-boat-attack.test.mjs	  expected:
+foreign-boat-attack.test.mjs	  actual: 'After her'
+deals.test.mjs	ok	# pass 12
+ways-in.test.mjs	ok	# pass 4
+save-always-opens.test.mjs	ok	# pass 12
+buildings-catalog.test.mjs	FAILED
+hearth-layout-contract.test.mjs	ok	# pass 6
+raid-intent.test.mjs	ok	# pass 17
+raider-bands.test.mjs	FAILED
+raider-bands.test.mjs	not ok 3 - a band sails to the second town, robs it, and what it learns goes home with it
+raider-bands.test.mjs	  ---
+raider-bands.test.mjs	  duration_ms: 41388.264687
+raider-bands.test.mjs	  type: 'test'
+raider-bands.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/raider-bands.test.mjs:32:1'
+raider-bands.test.mjs	  failureType: 'testCodeFailure'
+raider-bands.test.mjs	  error: 'came within 92 m'
+raider-bands.test.mjs	  code: 'ERR_ASSERTION'
+raider-bands.test.mjs	  name: 'AssertionError'
+raider-bands.test.mjs	  expected: true
+raider-bands.test.mjs	  actual: false
+raider-bands.test.mjs	  operator: '=='
+raider-bands.test.mjs	  stack: |-
+raider-bands.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/raider-bands.test.mjs:36:9
+raider-bands.test.mjs	    seeded (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/raider-bands.test.mjs:8:140)
+raider-bands.test.mjs	--
+raider-bands.test.mjs	not ok 4 - pay buys a year: goods change hands at the hall, and a chief who keeps a bargain looks elsewhere
+raider-bands.test.mjs	  ---
+raider-bands.test.mjs	  duration_ms: 23691.253037
+raider-bands.test.mjs	  type: 'test'
+raider-bands.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/raider-bands.test.mjs:39:1'
+raider-bands.test.mjs	  failureType: 'testCodeFailure'
+raider-bands.test.mjs	  error: |-
+raider-bands.test.mjs	    The expression evaluated to a falsy value:
+raider-bands.test.mjs	    
+raider-bands.test.mjs	      assert.ok(paidOff(g,b,0))
+raider-bands.test.mjs	    
+raider-bands.test.mjs	  code: 'ERR_ASSERTION'
+raider-bands.test.mjs	  name: 'AssertionError'
+raider-bands.test.mjs	  expected: true
+raider-bands.test.mjs	  actual: false
+raider-bands.test.mjs	--
+raider-bands.test.mjs	not ok 5 - hired against a people they go there, and the victim may learn who paid; the same for the player and for others
+raider-bands.test.mjs	  ---
+raider-bands.test.mjs	  duration_ms: 15926.81635
+raider-bands.test.mjs	  type: 'test'
+raider-bands.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/raider-bands.test.mjs:47:1'
+raider-bands.test.mjs	  failureType: 'testCodeFailure'
+raider-bands.test.mjs	  error: |-
+raider-bands.test.mjs	    0 hires against 1
+raider-bands.test.mjs	    
+raider-bands.test.mjs	    undefined !== 1
+raider-bands.test.mjs	    
+raider-bands.test.mjs	  code: 'ERR_ASSERTION'
+raider-bands.test.mjs	  name: 'AssertionError'
+raider-bands.test.mjs	  expected: 1
+raider-bands.test.mjs	  operator: 'strictEqual'
+raider-bands.test.mjs	--
+raider-bands.test.mjs	not ok 7 - a band asks for pay before it strikes; the answer is ours
+raider-bands.test.mjs	  ---
+raider-bands.test.mjs	  duration_ms: 12583.919716
+raider-bands.test.mjs	  type: 'test'
+raider-bands.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/raider-bands.test.mjs:62:1'
+raider-bands.test.mjs	  failureType: 'testCodeFailure'
+raider-bands.test.mjs	  error: |-
+raider-bands.test.mjs	    The expression evaluated to a falsy value:
+raider-bands.test.mjs	    
+raider-bands.test.mjs	      assert.ok(answerDemand(g,0,b.id,yes).accepted)
+raider-bands.test.mjs	    
+raider-bands.test.mjs	  code: 'ERR_ASSERTION'
+rival-invasion.test.mjs	ok	# pass 13
