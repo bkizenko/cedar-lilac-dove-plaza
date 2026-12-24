@@ -1,0 +1,9 @@
+scripts/campaign-host.test.mjs
+scripts/siege-means.test.mjs
+scripts/trade-needs.test.mjs
+scripts/save-always-opens.test.mjs
+scripts/save3-repair.test.mjs
+scripts/town-walls.test.mjs
+scripts/wall-gang.test.mjs
+scripts/foragers.test.mjs
+scripts/glass-look.test.mjs
