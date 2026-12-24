@@ -1,0 +1,53 @@
+typecheck	ok
+stone-camp.test.mjs	ok	# pass 6
+famine-aid.test.mjs	ok	# pass 1
+hud-layout-lay1.test.mjs	FAILED
+hud-layout-lay1.test.mjs	not ok 6 - handle dock starts below the Road stops card
+hud-layout-lay1.test.mjs	  ---
+hud-layout-lay1.test.mjs	  duration_ms: 1.032531
+hud-layout-lay1.test.mjs	  type: 'test'
+hud-layout-lay1.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/hud-layout-lay1.test.mjs:32:1'
+hud-layout-lay1.test.mjs	  failureType: 'testCodeFailure'
+hud-layout-lay1.test.mjs	  error: |-
+hud-layout-lay1.test.mjs	    The input did not match the regular expression /--hw-roads-bottom/. Input:
+hud-layout-lay1.test.mjs	    
+hud-layout-lay1.test.mjs	    "import {Tent,Home,Hotel,Hammer,Flame} from 'lucide-react';\n" +
+hud-layout-lay1.test.mjs	      "import type {Engine} from '../../game/engine';\n" +
+hud-layout-lay1.test.mjs	      "import {stationViews,stationsOf,type StationView} from '../../game/waystations';\n" +
+hud-layout-lay1.test.mjs	      "import './roads.css';\n" +
+hud-layout-lay1.test.mjs	      '\n' +
+hud-layout-lay1.test.mjs	      '/** Road stops disclosure in Journeys → Expeditions: one short row per known stop. No paragraphs: what it is, what is in the store, who used it. */\n' +
+commons.test.mjs	ok	# pass 5
+full-autonomy.test.mjs	ok	# pass 2
+foragers.test.mjs	FAILED
+foragers.test.mjs	not ok 8 - two peoples at one ground trade, get to know each other and match their young; a grudge drives one of them off
+foragers.test.mjs	  ---
+foragers.test.mjs	  duration_ms: 1302.345866
+foragers.test.mjs	  type: 'test'
+foragers.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/foragers.test.mjs:101:1'
+foragers.test.mjs	  failureType: 'testCodeFailure'
+foragers.test.mjs	  error: |-
+foragers.test.mjs	    Expected values to be strictly equal:
+foragers.test.mjs	    
+foragers.test.mjs	    16 !== 20
+foragers.test.mjs	    
+foragers.test.mjs	  code: 'ERR_ASSERTION'
+foragers.test.mjs	  name: 'AssertionError'
+foragers.test.mjs	  expected: 20
+foragers.test.mjs	  actual: 16
+mind-town.test.mjs	FAILED
+mind-town.test.mjs	not ok 2 - player Auto: the wall ring closes to 1, sections join edge to edge, gates come first, and the hall still reaches the outside
+mind-town.test.mjs	  ---
+mind-town.test.mjs	  duration_ms: 48064.131293
+mind-town.test.mjs	  type: 'test'
+mind-town.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/mind-town.test.mjs:37:1'
+mind-town.test.mjs	  failureType: 'testCodeFailure'
+mind-town.test.mjs	  error: 'a section off the ring at -24,-8'
+mind-town.test.mjs	  code: 'ERR_ASSERTION'
+mind-town.test.mjs	  name: 'AssertionError'
+mind-town.test.mjs	  expected: true
+mind-town.test.mjs	  actual: false
+mind-town.test.mjs	  operator: '=='
+mind-town.test.mjs	  stack: |-
+mind-town.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/mind-town.test.mjs:48:35)
+mind-town.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
