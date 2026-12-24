@@ -1,0 +1,13 @@
+typecheck	ok
+sea-raiders.test.mjs	ok	# pass 3
+sea-war.test.mjs	ok	# pass 7
+riverboats.test.mjs	ok	# pass 7
+sea-harbour.test.mjs	ok	# pass 5
+coastal-strategy.test.mjs	ok	# pass 2
+boat-real-shore.test.mjs	ok	# pass 1
+dock-fishers-real.test.mjs	ok	# pass 2
+road-and-shipwright.test.mjs	ok	# pass 10
+buildings-catalog.test.mjs	FAILED
+raider-bands.test.mjs	ok	# pass 9
+naval-owner-controls.test.mjs	ok	# pass 4
+integrated-bank-fishing.test.mjs	ok	# pass 2
