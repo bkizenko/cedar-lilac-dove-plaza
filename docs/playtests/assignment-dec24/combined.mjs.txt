@@ -1,0 +1,93 @@
+import assert from 'node:assert/strict';
+import {Game} from '../../src/game/sim.ts';
+import {mulberry32} from '../../src/game/rng.ts';
+import {orderReclaim,reclaimJourney} from '../../src/game/settlements/reclaim.ts';
+import {emptySettlementsState} from '../../src/game/settlements/schema.ts';
+import {applyEngineCommand} from '../../src/game/engineDispatch.ts';
+import {encodeGame,decodeGame,validateGameSnapshotForWrite} from '../../src/game/persistence.ts';
+import {planExpansion} from '../../src/game/plotExpansion.ts';
+import {fundExpansion} from '../../src/game/plots.ts';
+
+Math.random=mulberry32(5);
+const g=new Game();
+g.reset(345,3,{forcesVersion:1,aisledVersion:1});
+g.enterIsland();
+g.state.units=[];
+g.state.buildings=[];
+g.state.settlements=emptySettlementsState();
+g.vision.fill(2);
+g.waterAt=()=>-10;
+g.height=()=>4;
+g.world.heights=g.world.heights.slice().fill(4);
+g.state.weather='clear';
+for(const k of ['trees','stones','forage','fish','wildlife','copper','iron'])g.state[k]=[];
+for(const t of g.state.tribes)Object.assign(t,{food:4000,foodLots:undefined,wood:400,stone:200});
+const put=(type,x,z,team=0)=>{
+ const b=g.makeBld(type,x,z,team);
+ b.build=1;b.hp=b.maxHp;g.state.buildings.push(b);
+ return b;
+};
+const person=(type,x,z,home)=>{
+ const u=g.spawnUnit(type,x,z,home.team);
+ delete u.maturesAt;
+ Object.assign(u,{order:'idle',homeHall:home.id,y:4});
+ return u;
+};
+const hall=put('townhall',0,0),lost=put('townhall',150,0,2);
+g.state.settlements.capital=hall.id;
+const store=put('warehouse',150,24,2),other=put('townhall',300,300,2);
+const post=put('cornerstone',-120,0),large=put('warehouse',-120,32);
+large.w*=2;large.d*=2;large.aisled=1;
+const rivalStore=put('warehouse',300,330,2);
+person('worker',310,310,other);
+const settler=person('worker',140,0,hall);
+g.state.walkDirty=true;g.rebuildWalk();
+const r=orderReclaim(g,lost.id);
+assert.ok(r.accepted,r.reason);
+for(let i=0;i<200&&lost.team!==0;i++)reclaimJourney(g,settler,.1);
+assert.equal(lost.team,0);
+assert.equal(store.team,0);
+for(const b of [store,rivalStore]){
+ const home=b.team?other:lost;
+ for(let radius=16;radius<52&&!b.expansion;radius+=4){
+  for(let i=0;i<24&&!b.expansion;i++){
+   b.x=home.x+Math.cos(i*Math.PI/12)*radius;
+   b.z=home.z+Math.sin(i*Math.PI/12)*radius;
+   planExpansion(g,b,'d',b.team);
+  }
+ }
+ assert.ok(b.expansion,JSON.stringify([b.team,g.state.banner,g.placementIssue(b.type,b.x,b.z,b.team,{w:b.w,d:b.d*2},b.id)]));
+ fundExpansion(g,b);
+ assert.equal(b.expansion.reserved.wood,75);
+}
+const drill=[],raid=[];
+for(let i=0;i<12;i++){
+ const u=person('spearman',20+i*2,20,hall);
+ u.militia=true;
+ (i<6?drill:raid).push(u.id);
+}
+for(let i=0;i<287;i++)person('worker',-30+(i%20)*2,40+Math.floor(i/20)*2,i%2?lost:hall);
+assert.equal(g.popNow(),300);
+g.makeHostile(2);
+for(const cmd of [{kind:'soldier-life',unitIds:drill,order:'drill'},{kind:'attack-town',unitIds:raid,hallId:other.id,goal:'raid'}]){
+ const result=applyEngineCommand(g,cmd);
+ assert.ok(result.accepted,result.reason);
+}
+let game=g;
+for(let round=1;round<=2;round++){
+ const raw=JSON.parse(JSON.stringify(encodeGame(game)));
+ validateGameSnapshotForWrite(raw);
+ game=decodeGame(raw);
+ const b=id=>game.state.buildings.find(v=>v.id===id);
+ const u=id=>game.state.units.find(v=>v.id===id);
+ assert.equal(game.popNow(),300);
+ assert.equal(b(lost.id).team,0);
+ assert.equal(b(store.id).team,0);
+ assert.equal(b(post.id).type,'cornerstone');
+ assert.equal(b(large.id).aisled,1);
+ for(const s of [store,rivalStore])assert.equal(b(s.id).expansion.reserved.wood,75);
+ assert.ok(drill.every(id=>u(id).drilling));
+ assert.ok(raid.every(id=>u(id).townGoal==='raid'));
+ assert.deepEqual(game.simulationErrors,[]);
+ console.log({round,people:game.popNow(),reclaimed:lost.id,outpost:post.id,aisled:b(large.id).aisled,wood:[store,rivalStore].map(s=>b(s.id).expansion.reserved.wood),drill:drill.length,raid:raid.length});
+}

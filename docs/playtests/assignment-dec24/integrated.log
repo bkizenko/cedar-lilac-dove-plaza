@@ -1,0 +1,484 @@
+TAP version 13
+# (node:32388) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: overlapping timber districts keep source order across 32-bit boundaries and clear for the next worker
+ok 1 - overlapping timber districts keep source order across 32-bit boundaries and clear for the next worker
+  ---
+  duration_ms: 3.922458
+  type: 'test'
+  ...
+# Subtest: marked trees and remote lumber sites keep their place alongside the local forest
+ok 2 - marked trees and remote lumber sites keep their place alongside the local forest
+  ---
+  duration_ms: 1645.251958
+  type: 'test'
+  ...
+# Subtest: bank fishing still respects normal and emergency reach and distant cornerstones
+ok 3 - bank fishing still respects normal and emergency reach and distant cornerstones
+  ---
+  duration_ms: 1809.072291
+  type: 'test'
+  ...
+# (node:32409) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: one synchronous food task scan samples storage once; later calls observe completed/destroyed/transferred/expanded storage
+ok 4 - one synchronous food task scan samples storage once; later calls observe completed/destroyed/transferred/expanded storage
+  ---
+  duration_ms: 1291.0055
+  type: 'test'
+  ...
+# Subtest: food capacity remains demand-lazy when no food task exists
+ok 5 - food capacity remains demand-lazy when no food task exists
+  ---
+  duration_ms: 789.908791
+  type: 'test'
+  ...
+# (node:32423) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: locked food workers skip timber only after a local settlement has a fresh food guard
+ok 6 - locked food workers skip timber only after a local settlement has a fresh food guard
+  ---
+  duration_ms: 1707.813167
+  type: 'test'
+  ...
+# Subtest: moving game uses its current position and visibility between task refreshes
+ok 7 - moving game uses its current position and visibility between task refreshes
+  ---
+  duration_ms: 1664.6285
+  type: 'test'
+  ...
+# Subtest: emergency hunting keeps the 200 m boundary and same-score source order
+ok 8 - emergency hunting keeps the 200 m boundary and same-score source order
+  ---
+  duration_ms: 1558.539875
+  type: 'test'
+  ...
+# (node:32441) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: an enlarged store gets its posts, for every society, and stays sound
+ok 9 - an enlarged store gets its posts, for every society, and stays sound
+  ---
+  duration_ms: 4688.152208
+  type: 'test'
+  ...
+# Subtest: stores enlarged in older saves are propped instead of failing
+ok 10 - stores enlarged in older saves are propped instead of failing
+  ---
+  duration_ms: 1280.440792
+  type: 'test'
+  ...
+# Subtest: a world without posts refuses an enlargement its roofs cannot carry, and bad saved posts are dropped
+ok 11 - a world without posts refuses an enlargement its roofs cannot carry, and bad saved posts are dropped
+  ---
+  duration_ms: 4874.521084
+  type: 'test'
+  ...
+# [hearthwild save] rejected: Invalid extension posts
+# [hearthwild save] rejected: Invalid extension posts
+# [hearthwild save] rejected: Invalid extension posts
+# [hearthwild save] rejected: Invalid extension posts
+# [hearthwild save] rejected: Invalid extension posts
+# [hearthwild save] rejected: Invalid extension posts
+# [hearthwild save] rejected: Extension reserve exceeds price
+# (node:32473) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: team 0 can save and resume a store with post timber reserved
+ok 12 - team 0 can save and resume a store with post timber reserved
+  ---
+  duration_ms: 10260.454042
+  type: 'test'
+  ...
+# Subtest: team 1 can save and resume a store with post timber reserved
+ok 13 - team 1 can save and resume a store with post timber reserved
+  ---
+  duration_ms: 4136.617917
+  type: 'test'
+  ...
+# Subtest: legacy plans keep their quote and malformed posts cannot inflate the refund
+ok 14 - legacy plans keep their quote and malformed posts cannot inflate the refund
+  ---
+  duration_ms: 3128.353125
+  type: 'test'
+  ...
+# (node:32498) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: starving village with a blocked hunt and idle hands gets food workers within bounded steps
+ok 15 - starving village with a blocked hunt and idle hands gets food workers within bounded steps
+  ---
+  duration_ms: 2678.496792
+  type: 'test'
+  ...
+# Subtest: guard pulls auto-assigned wood and build crews to food but leaves player-directed work alone
+ok 16 - guard pulls auto-assigned wood and build crews to food but leaves player-directed work alone
+  ---
+  duration_ms: 2263.784959
+  type: 'test'
+  ...
+# Subtest: workload meter reports blocked idle hands instead of hiding them behind a percentage
+ok 17 - workload meter reports blocked idle hands instead of hiding them behind a percentage
+  ---
+  duration_ms: 2411.927125
+  type: 'test'
+  ...
+# Subtest: Food first dispatches idle armed residents and works even with Auto off
+ok 18 - Food first dispatches idle armed residents and works even with Auto off
+  ---
+  duration_ms: 2395.253375
+  type: 'test'
+  ...
+# Subtest: automatic starvation alarm waits for actual danger, can be switched off and ignores explorers
+ok 19 - automatic starvation alarm waits for actual danger, can be switched off and ignores explorers
+  ---
+  duration_ms: 2214.315125
+  type: 'test'
+  ...
+# Subtest: one in five starving redirects routine hands before a death even with ample raw stock
+ok 20 - one in five starving redirects routine hands before a death even with ample raw stock
+  ---
+  duration_ms: 1766.677542
+  type: 'test'
+  ...
+# (node:32558) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: paired food searchers leave a reached frontier despite citizen separation
+ok 21 - paired food searchers leave a reached frontier despite citizen separation
+  ---
+  duration_ms: 802.876167
+  type: 'test'
+  ...
+# Subtest: ordinary exploration still waits for actual arrival before choosing the next frontier
+ok 22 - ordinary exploration still waits for actual arrival before choosing the next frontier
+  ---
+  duration_ms: 626.575459
+  type: 'test'
+  ...
+# (node:32561) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: with nobody selected, Hunt picks the nearest two free people and the order is a real hunt
+ok 23 - with nobody selected, Hunt picks the nearest two free people and the order is a real hunt
+  ---
+  duration_ms: 978.519625
+  type: 'test'
+  ...
+# Subtest: selected people are the ones sent, whatever their distance
+ok 24 - selected people are the ones sent, whatever their distance
+  ---
+  duration_ms: 680.452791
+  type: 'test'
+  ...
+# Subtest: the panel renders a Hunt button for a wild deer and the penning note says why it cannot be penned
+ok 25 - the panel renders a Hunt button for a wild deer and the penning note says why it cannot be penned
+  ---
+  duration_ms: 546.537708
+  type: 'test'
+  ...
+# Subtest: everyone gathering: an explicit Hunt takes the nearest gatherers off their work
+ok 26 - everyone gathering: an explicit Hunt takes the nearest gatherers off their work
+  ---
+  duration_ms: 530.117375
+  type: 'test'
+  ...
+# Subtest: nobody free: the reason is shown and no order is wasted
+ok 27 - nobody free: the reason is shown and no order is wasted
+  ---
+  duration_ms: 578.773292
+  type: 'test'
+  ...
+# Subtest: dangerous game in a megafauna world: unarmed hunters are refused with a reason and a party suggestion
+ok 28 - dangerous game in a megafauna world: unarmed hunters are refused with a reason and a party suggestion
+  ---
+  duration_ms: 574.796375
+  type: 'test'
+  ...
+# Subtest: dangerous game with an armed party of three is allowed
+ok 29 - dangerous game with an armed party of three is allowed
+  ---
+  duration_ms: 567.05775
+  type: 'test'
+  ...
+# Subtest: without megafauna a bear is treated like ordinary game (the courage gate is that flag)
+ok 30 - without megafauna a bear is treated like ordinary game (the courage gate is that flag)
+  ---
+  duration_ms: 559.634625
+  type: 'test'
+  ...
+# Subtest: Clear orders stops the selected people and clears a hunt; Clear hunt stands down everyone on an animal
+ok 31 - Clear orders stops the selected people and clears a hunt; Clear hunt stands down everyone on an animal
+  ---
+  duration_ms: 544.658708
+  type: 'test'
+  ...
+# Subtest: hunt-animal and clear-orders are valid engine commands and run through the executor
+ok 32 - hunt-animal and clear-orders are valid engine commands and run through the executor
+  ---
+  duration_ms: 448.088
+  type: 'test'
+  ...
+# Subtest: closing the panel (X, Deselect) really deselects the animal and people
+ok 33 - closing the panel (X, Deselect) really deselects the animal and people
+  ---
+  duration_ms: 410.664209
+  type: 'test'
+  ...
+# Subtest: the HUD puts the animal orders and Clear inside Contact & orders, and Escape twice clears orders
+ok 34 - the HUD puts the animal orders and Clear inside Contact & orders, and Escape twice clears orders
+  ---
+  duration_ms: 11.11625
+  type: 'test'
+  ...
+# [hearthwild save] rejected: !obj(e)||!validPlot(b.type,{w:e.w,d:e.d})||b.build!==1||b.plannedCost||e.w<b.w||…
+# [hearthwild save] rejected: Extension reserve exceeds price
+# [hearthwild save] rejected: Extension reserve exceeds price
+# [hearthwild save] rejected: Extension reserve exceeds price
+# [hearthwild save] rejected: Invalid extension reserve
+# [hearthwild save] rejected: Invalid extension reserve
+# [hearthwild save] rejected: Invalid extension reserve
+# depth expansion {"paid":120,"capacity":2060,"depth":18,"builder":706,"other":707}
+# (node:32571) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a finished store keeps its capacity until a real builder funds and finishes the extension
+ok 35 - a finished store keeps its capacity until a real builder funds and finishes the extension
+  ---
+  duration_ms: 921.541667
+  type: 'test'
+  ...
+# Subtest: paid expansion survives a save without double payment
+ok 36 - paid expansion survives a save without double payment
+  ---
+  duration_ms: 1164.802542
+  type: 'test'
+  ...
+# Subtest: missing supplies never disable the old store or grant free area
+ok 37 - missing supplies never disable the old store or grant free area
+  ---
+  duration_ms: 696.116416
+  type: 'test'
+  ...
+# Subtest: field enlargement preserves planted area and an existing harvest, with correct workload forecasts
+ok 38 - field enlargement preserves planted area and an existing harvest, with correct workload forecasts
+  ---
+  duration_ms: 798.539667
+  type: 'test'
+  ...
+# Subtest: extensions reserve their footprint against another plan and reject obstructed or malformed sizes
+ok 39 - extensions reserve their footprint against another plan and reject obstructed or malformed sizes
+  ---
+  duration_ms: 537.072458
+  type: 'test'
+  ...
+# Subtest: legacy direct-builder pause flags load without changing the finished store
+ok 40 - legacy direct-builder pause flags load without changing the finished store
+  ---
+  duration_ms: 928.204291
+  type: 'test'
+  ...
+# Subtest: grain workshops require demonstrated practice and retain base slots until a paid extension finishes
+ok 41 - grain workshops require demonstrated practice and retain base slots until a paid extension finishes
+  ---
+  duration_ms: 4351.094084
+  type: 'test'
+  ...
+# Subtest: an extended oven accepts three concurrent funded batches and validates them after save
+ok 42 - an extended oven accepts three concurrent funded batches and validates them after save
+  ---
+  duration_ms: 955.89775
+  type: 'test'
+  ...
+# Subtest: a legacy store drawing banks deliveries ahead of builders, survives a reload and spends exactly once
+ok 43 - a legacy store drawing banks deliveries ahead of builders, survives a reload and spends exactly once
+  ---
+  duration_ms: 1464.250459
+  type: 'test'
+  ...
+# Subtest: cancelling a partially reserved grain workshop returns both materials exactly once and rejects forged balances
+ok 44 - cancelling a partially reserved grain workshop returns both materials exactly once and rejects forged balances
+  ---
+  duration_ms: 502.279541
+  type: 'test'
+  ...
+# Subtest: third-width warehouse clears its own builder at full paid labor and grants the additional physical storage once
+ok 45 - third-width warehouse clears its own builder at full paid labor and grants the additional physical storage once
+  ---
+  duration_ms: 1029.988709
+  type: 'test'
+  ...
+# Subtest: a paid depth extension waits for another resident and resumes after strict reload without charging twice
+ok 46 - a paid depth extension waits for another resident and resumes after strict reload without charging twice
+  ---
+  duration_ms: 1202.214292
+  type: 'test'
+  ...
+# (node:32596) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: fully explored assignments bypass empty searches only within the current slice
+ok 47 - fully explored assignments bypass empty searches only within the current slice
+  ---
+  duration_ms: 1290.444
+  type: 'test'
+  ...
+# Subtest: a fresh fog grid invalidates the shortcut even during a slice
+ok 48 - a fresh fog grid invalidates the shortcut even during a slice
+  ---
+  duration_ms: 1259.305375
+  type: 'test'
+  ...
+# Subtest: Lab reveal still runs the ordinary search resolver
+ok 49 - Lab reveal still runs the ordinary search resolver
+  ---
+  duration_ms: 1129.835875
+  type: 'test'
+  ...
+# Subtest: patch at 100m, cornerstone false, emergency false
+ok 50 - patch at 100m, cornerstone false, emergency false
+  ---
+  duration_ms: 1030.56475
+  type: 'test'
+  ...
+# Subtest: patch at 101m, cornerstone false, emergency false
+ok 51 - patch at 101m, cornerstone false, emergency false
+  ---
+  duration_ms: 901.875959
+  type: 'test'
+  ...
+# Subtest: patch at 135m, cornerstone true, emergency false
+ok 52 - patch at 135m, cornerstone true, emergency false
+  ---
+  duration_ms: 909.892458
+  type: 'test'
+  ...
+# Subtest: patch at 135m, cornerstone false, emergency true
+ok 53 - patch at 135m, cornerstone false, emergency true
+  ---
+  duration_ms: 1053.523375
+  type: 'test'
+  ...
+# Subtest: patch at 201m, cornerstone false, emergency true
+ok 54 - patch at 201m, cornerstone false, emergency true
+  ---
+  duration_ms: 843.371
+  type: 'test'
+  ...
+# (node:32614) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: finite targets use actual next-age/working needs plus one carried buffer; surveying does not change stores
+ok 55 - finite targets use actual next-age/working needs plus one carried buffer; surveying does not change stores
+  ---
+  duration_ms: 885.20525
+  type: 'test'
+  ...
+# Subtest: only unpaid unpaused actual drawings/expansions add demand; paid foundations are not charged twice
+ok 56 - only unpaid unpaused actual drawings/expansions add demand; paid foundations are not charged twice
+  ---
+  duration_ms: 617.324625
+  type: 'test'
+  ...
+# Subtest: cold fuel is measured from actual residents/rate and does not invent legacy fire demand
+ok 57 - cold fuel is measured from actual residents/rate and does not invent legacy fire demand
+  ---
+  duration_ms: 491.71475
+  type: 'test'
+  ...
+# Subtest: automatic optional cutting stops above need while explicit locks/player work remain available
+ok 58 - automatic optional cutting stops above need while explicit locks/player work remain available
+  ---
+  duration_ms: 563.730917
+  type: 'test'
+  ...
+# Subtest: surplus reassignment physically delivers an existing partial load and never deletes or cuts extra timber
+ok 59 - surplus reassignment physically delivers an existing partial load and never deletes or cuts extra timber
+  ---
+  duration_ms: 1344.240583
+  type: 'test'
+  ...
+# Subtest: fresh physically returned partner demand adds one bounded export packet, not hidden remote stock knowledge
+ok 60 - fresh physically returned partner demand adds one bounded export packet, not hidden remote stock knowledge
+  ---
+  duration_ms: 1075.479125
+  type: 'test'
+  ...
+# (node:32626) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: component fastpath preserves original nearest-component and tie semantics
+ok 61 - component fastpath preserves original nearest-component and tie semantics
+  ---
+  duration_ms: 6.147625
+  type: 'test'
+  ...
+# Subtest: ordinary walkable center reads one label instead of scanning the neighborhood
+ok 62 - ordinary walkable center reads one label instead of scanning the neighborhood
+  ---
+  duration_ms: 0.153459
+  type: 'test'
+  ...
+# Subtest: unchanged actual footprints reuse obstruction results across task refreshes
+ok 63 - unchanged actual footprints reuse obstruction results across task refreshes
+  ---
+  duration_ms: 0.77375
+  type: 'test'
+  ...
+# Subtest: movement, size, solidity, insertion and removal invalidate exact obstruction outcomes
+ok 64 - movement, size, solidity, insertion and removal invalidate exact obstruction outcomes
+  ---
+  duration_ms: 0.723334
+  type: 'test'
+  ...
+# Subtest: world/state replacement, explicit reset and moved resource invalidate cached results
+ok 65 - world/state replacement, explicit reset and moved resource invalidate cached results
+  ---
+  duration_ms: 0.723625
+  type: 'test'
+  ...
+# Subtest: building and wildlife task eligibility and strict footprint edges retain old behavior
+ok 66 - building and wildlife task eligibility and strict footprint edges retain old behavior
+  ---
+  duration_ms: 0.111333
+  type: 'test'
+  ...
+# Subtest: gates, plans, deaths and footprint changes invalidate before task use across full task resets
+ok 67 - gates, plans, deaths and footprint changes invalidate before task use across full task resets
+  ---
+  duration_ms: 0.313958
+  type: 'test'
+  ...
+# Subtest: world/state changes and moved resources cannot inherit old obstruction results
+ok 68 - world/state changes and moved resources cannot inherit old obstruction results
+  ---
+  duration_ms: 0.114333
+  type: 'test'
+  ...
+# (node:32634) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: task-only invalidation retains unchanged obstruction/labels but clears tasks, occupancy and moving-node components
+ok 69 - task-only invalidation retains unchanged obstruction/labels but clears tasks, occupancy and moving-node components
+  ---
+  duration_ms: 1.496875
+  type: 'test'
+  ...
+# Subtest: collision, movement, gate solidity, plans, deaths, ownership and footprints stay exact across task-only invalidation
+ok 70 - collision, movement, gate solidity, plans, deaths, ownership and footprints stay exact across task-only invalidation
+  ---
+  duration_ms: 1.513583
+  type: 'test'
+  ...
+# Subtest: world/state replacement and terrain topology changes cannot retain stale obstruction or route labels
+ok 71 - world/state replacement and terrain topology changes cannot retain stale obstruction or route labels
+  ---
+  duration_ms: 0.465083
+  type: 'test'
+  ...
+# Subtest: moved prey/resource components are recomputed even with unchanged navigation revision
+ok 72 - moved prey/resource components are recomputed even with unchanged navigation revision
+  ---
+  duration_ms: 0.319084
+  type: 'test'
+  ...
+1..72
+# tests 72
+# suites 0
+# pass 72
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 117158.255417
+exit 0

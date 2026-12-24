@@ -1,6 +1,22 @@
 # Dec 24 · Worker assignments in a 265-person village
 
-**V04 remains open.** Isolated runs on the Mac against f728ac1. The installed game, owner session, Lab and saves were left alone.
+**V04 remains open.** Isolated runs on the Mac against f728ac1. The initial measurements used isolated builds. The subsequent release is recorded below.
+
+## Integrated release
+
+[7dda698](https://github.com/bkizenko/cedar-lilac-dove-plaza/commit/7dda69841bfb52f814dfcc1b2bedf4e6d1d840ec) includes d672bd9, the timber fix and worker changes. [72 tests](integrated.log) passed after integration, alongside [typecheck, build, bundle checks and scoped lint](build3.log). The three existing warnings remain. The performance measurements below predate the concurrent changes to farming and movement. Remeasure on this build before drawing conclusions about live speed.
+
+- [300 residents](combined.log) passed two successive strict write and reload cycles. The [synthetic scenario](combined.mjs.txt) uses a cleared, level test map. It reclaims a hall and warehouse through the reclaim orders. It keeps a cornerstone outpost, a completed wide store, two 75-wood reservations including one rival project, six soldiers drilling and six ordered to raid. This checks persistence, not a full campaign.
+- [Disposable browser switch](switch.log) on 8159 from 58ea50a using **Update ready**. Four polls, no unsolicited reload, all 49 predecessor scripts and styles fetched byte for byte. On the requested reload the 323-person village retained its exact time, pause, island, terrain, water and landforms. [Resume worked](updated.jpg) without simulation or console errors.
+- [Staged build](stage.log) and [live checks](live.log) verified 8126 serving 2026-12-24T04-07-36-906Z. The HTML and entry match and all previous assets and rollback remain available. No interaction with the owner's browser, saves or Lab.
+- The earlier build can refuse a checkpoint while a warehouse has reserved more timber than its base price. Save & update needs a verified write before reloading. If refused, stay in the village and let the builder start the extension before retrying. A refusal does not prove any loss.
+
+For the integrated checks at 7dda698, copy combined.mjs.txt into .play/assignment2/combined.mjs and run the commands below. The [switch script](switch.mjs.txt) additionally requires the exact two local release folders, an isolated test-current symlink on 8159 and the earlier synthetic late52.json. Never point the browser test at 8126.
+
+```sh
+node --experimental-strip-types --import ./scripts/game-loader.mjs --test --test-concurrency=1 scripts/assignment-range.test.mjs scripts/assignment-candidates.test.mjs scripts/assignment-food-query.test.mjs scripts/workboard-cache.test.mjs scripts/workboard-task-invalidation.test.mjs scripts/food-search-arrival.test.mjs scripts/food-guard-starvation.test.mjs scripts/hunt-order.test.mjs scripts/rival-material-needs.test.mjs scripts/population-search.test.mjs scripts/extension-post-save.test.mjs scripts/enlarged-stores-stand.test.mjs scripts/plot-expansion.test.mjs
+node --experimental-strip-types --import ./scripts/game-loader.mjs .play/assignment2/combined.mjs
+```
 
 ## What changed
 
