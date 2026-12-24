@@ -1,0 +1,26 @@
+typecheck	ok
+battle.test.mjs	ok	# pass 12
+battle-sandbox.test.mjs	ok	# pass 10
+future-play.test.mjs	ok	# pass 3
+raid-fight.test.mjs	ok	# pass 7
+soldier-orders.test.mjs	ok	# pass 8
+save-roundtrip-legacy.test.mjs	ok	# pass 8
+wonder-kit.test.mjs	ok	# pass 10
+future-electric.test.mjs	ok	# pass 17
+save-roundtrip-defaults.test.mjs	ok	# pass 10
+wonder-founding.test.mjs	FAILED
+wonder-founding.test.mjs	not ok 5 - a rival society that is old enough, rich enough and has hands founds its own wonder, seeded and finite
+wonder-founding.test.mjs	  ---
+wonder-founding.test.mjs	  duration_ms: 12601.322474
+wonder-founding.test.mjs	  type: 'test'
+wonder-founding.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/wonder-founding.test.mjs:62:1'
+wonder-founding.test.mjs	  failureType: 'testCodeFailure'
+wonder-founding.test.mjs	  error: |-
+wonder-founding.test.mjs	    Expected values to be strictly equal:
+wonder-founding.test.mjs	    + actual - expected
+wonder-founding.test.mjs	    
+wonder-founding.test.mjs	    + 'terraceGarden'
+wonder-founding.test.mjs	    - 'stoneCircle'
+wonder-founding.test.mjs	    
+wonder-founding.test.mjs	  code: 'ERR_ASSERTION'
+wonder-founding.test.mjs	  name: 'AssertionError'
