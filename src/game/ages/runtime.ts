@@ -168,12 +168,14 @@ export function planAgeBuilding(g:Game,team:number):AgeBldType|null{
 /* ---------------- work ---------------- */
 export type Batch={recipe:AgeRecipe;want:Need};
 const bare=(c:Look,...tools:string[])=>tools.reduce((n,k)=>n+(c.it[k]??0),0);
-/** Per building, the batches it may start, the most useful first. */
+/** Nails and tools leave the last charcoal to an armoury that still has swords to forge. */
+const coalFree=(c:Look)=>!(c.has('armoury')&&swords(c)<soldiersWanted(c))||(c.it.charcoal??0)>=5;
+/** A great load of ore waits for the blast forge, also while it is being raised, unless iron has run out. Per building, the batches it may start, the most useful first. */
 export const AGE_WORK:Record<AgeBldType,Batch[]>={
  tabletHouse:[{recipe:'keepAccounts',want:c=>termLeft(c.g.state,'accounts:'+c.team)<20&&memoryLoad(c.g,c.team)>WRITING.seals},{recipe:'writeLetters',want:c=>termLeft(c.g.state,'letters:'+c.team)<20&&c.has('townhall')>1},{recipe:'copyTablet',want:c=>(c.it.tablet??0)<1&&(c.it.book??0)<1}],
  pumpHouse:[{recipe:'pumpMine',want:c=>c.g.state.buildings.some(b=>b.team===c.team&&b.type==='pumpHouse'&&termLeft(c.g.state,'pump:'+b.id)<20)}],
- bloomery:[{recipe:'forgeBlooms',want:c=>c.iron<60+c.pop*2},{recipe:'smeltBlooms',want:c=>!(c.done('blastForge')&&(c.it.ironOre??0)>=40)&&(c.it.ironBloom??0)<24&&c.iron<60+c.pop*2}],
- smithy:[{recipe:'forgeSpearheads',want:c=>c.iron>=12&&swords(c)+(c.g.tribe(c.team).spears||0)<Math.ceil(c.pop/(threatened(c)?2:4))},{recipe:'forgeNails',want:c=>(c.it.nails??0)<R.nailsPerBuilding*2},{recipe:'forgeAxes',want:c=>bare(c,'ironAxe')<2&&c.iron>=8},{recipe:'forgePicks',want:c=>bare(c,'ironPick')<2&&c.iron>=8}],
+ bloomery:[{recipe:'forgeBlooms',want:c=>c.iron<60+c.pop*2},{recipe:'smeltBlooms',want:c=>!((c.done('blastForge')||c.has('blastForge')>0&&c.iron>=6)&&(c.it.ironOre??0)>=40)&&(c.it.ironBloom??0)<24&&c.iron<60+c.pop*2}],
+ smithy:[{recipe:'forgeSpearheads',want:c=>c.iron>=12&&swords(c)+(c.g.tribe(c.team).spears||0)<Math.ceil(c.pop/(threatened(c)?2:4))},{recipe:'forgeNails',want:c=>(c.it.nails??0)<R.nailsPerBuilding*2&&coalFree(c)},{recipe:'forgeAxes',want:c=>bare(c,'ironAxe')<2&&c.iron>=8&&coalFree(c)},{recipe:'forgePicks',want:c=>bare(c,'ironPick')<2&&c.iron>=8&&coalFree(c)}],
  saltworks:[{recipe:'saltFish',want:()=>true},{recipe:'saltMeat',want:()=>true},{recipe:'boilBrinePans',want:c=>(c.it.saltLoaf??0)<16},{recipe:'boilSaltPans',want:c=>(c.it.saltLoaf??0)<6&&(c.g.tribe(c.team).wood||0)>=AGE_PLAN.woodLeft}],
  wheelwright:[{recipe:'shoeCarts',want:c=>haulers(c)>0}],
  raisedGranary:[{recipe:'turnGrain',want:c=>c.lots.grain+c.lots.pulses>=40}],
