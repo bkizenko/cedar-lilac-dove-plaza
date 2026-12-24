@@ -1,0 +1,10 @@
+from pathlib import Path
+from subprocess import check_output
+d=Path('.play/gather24')
+d.mkdir(parents=True,exist_ok=True)
+for p in Path('docs/playtests/gather24-dec24').glob('*.mjs.txt'):
+    (d/p.stem).write_bytes(p.read_bytes())
+s=check_output(['git','show','be0f4f06a6150443ccd69f22eecb4f33659259b5:src/game/navigation.ts'],text=True)
+s=s.replace(" const path=search(work,", " const t0=performance.now();\n const path=search(work,").replace(" if(!plain){"," globalThis.capture?.(revision,grid,width,start,goal,budget,slope,path,performance.now()-t0);\n if(!plain){")
+(d/'capture.ts').write_text(s)
+(d/'sim.ts').write_bytes(check_output(['git','show','be0f4f06a6150443ccd69f22eecb4f33659259b5:src/game/sim.ts']))

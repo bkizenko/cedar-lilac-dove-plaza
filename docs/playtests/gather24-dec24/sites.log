@@ -1,0 +1,40 @@
+0.5333333333333333 1000 [
+  [ 3256, -128, 152 ],
+  [ 3363, 11, 127 ],
+  [ 3464, -253, 197 ],
+  [ 3565, -118, 22 ],
+  [ 3666, -113, 282 ],
+  [ 3767, 7, 257 ],
+  [ 3867, -259, 42 ],
+  [ 3967, 132, 152 ],
+  [ 4067, -338.20620371514116, 199.41655515678391 ],
+  [ 4167, 3.938532541079282, 14.391036260090294 ]
+]
+(node:50052) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+time 32.533333333333374 searches 794 jobs 207
+tree {"jobs":151,"sites":105,"served":65,"exit":0,"calls":533,"fail":161,"ms":696,"long":70}
+fish {"jobs":34,"sites":31,"served":4,"exit":0,"calls":110,"fail":34,"ms":139,"long":17}
+forage {"jobs":10,"sites":6,"served":1,"exit":1,"calls":16,"fail":0,"ms":7,"long":0}
+goat {"jobs":4,"sites":4,"served":0,"exit":1,"calls":4,"fail":0,"ms":1,"long":0}
+deer {"jobs":3,"sites":2,"served":1,"exit":0,"calls":4,"fail":0,"ms":0,"long":0}
+ox {"jobs":3,"sites":3,"served":0,"exit":0,"calls":4,"fail":0,"ms":0,"long":0}
+horse {"jobs":2,"sites":2,"served":0,"exit":0,"calls":2,"fail":0,"ms":0,"long":0}
+leading [{"id":1004,"kind":"tree","worker":3637,"team":0,"from":[-128.27482180998135,39.64634886041684],"to":[-70.6293158969273,45.98265898239902],"d":57.992699350296526,"began":7.466666666666666,"ms":73.39896099999896,"calls":32,"fail":22,"long":10,"cells":234,"goals":3,"starts":10,"revs":7},{"id":1003,"kind":"tree","worker":3633,"team":0,"from":[-91.62116815887767,27.621168158877662],"to":[-78.9755767263974,45.096323409095504],"d":21.570628959222176,"began":11.2,"ms":63.65300000000116,"calls":10,"fail":6,"long":2,"cells":219,"goals":1,"starts":4,"revs":4},{"id":1031,"kind":"tree","worker":3605,"team":0,"from":[-87,25],"to":[-110.45181532903467,54.899572670274516],"d":37.99963273628013,"began":10.666666666666666,"ms":50.26125199999478,"calls":24,"fail":16,"long":8,"cells":233,"goals":3,"starts":8,"revs":4},{"id":1046,"kind":"tree","worker":3618,"team":0,"from":[-97.60257701015759,27.602577010157592],"to":[-116.84833791344319,57.69892092252719],"d":35.72379080722066,"began":11.2,"ms":39.33762400000069,"calls":18,"fail":12,"long":6,"cells":241,"goals":3,"starts":6,"revs":4},{"id":1077,"kind":"tree","worker":3639,"team":0,"from":[-118.02073154696126,36.13404286171187],"to":[-102.61304681051882,69.33737432706273],"d":36.6040703929981,"began":7.466666666666666,"ms":38.17374800000016,"calls":15,"fail":10,"long":5,"cells":246,"goals":1,"starts":5,"revs":5}]
+time 96.53333333333315 searches 3111 jobs 643
+tree {"jobs":228,"sites":159,"served":105,"exit":6,"calls":801,"fail":226,"ms":1009,"long":89}
+fish {"jobs":258,"sites":164,"served":94,"exit":1,"calls":749,"fail":72,"ms":448,"long":31}
+goat {"jobs":11,"sites":5,"served":4,"exit":4,"calls":52,"fail":13,"ms":67,"long":5}
+forage {"jobs":68,"sites":24,"served":17,"exit":6,"calls":175,"fail":0,"ms":47,"long":0}
+ox {"jobs":14,"sites":3,"served":9,"exit":0,"calls":35,"fail":0,"ms":8,"long":0}
+cattle {"jobs":12,"sites":4,"served":3,"exit":1,"calls":18,"fail":0,"ms":2,"long":0}
+horse {"jobs":31,"sites":10,"served":11,"exit":0,"calls":56,"fail":0,"ms":4,"long":0}
+giantDeer {"jobs":3,"sites":3,"served":0,"exit":0,"calls":9,"fail":0,"ms":1,"long":0}
+donkey {"jobs":5,"sites":4,"served":0,"exit":1,"calls":18,"fail":0,"ms":1,"long":0}
+copper {"jobs":1,"sites":1,"served":0,"exit":0,"calls":1,"fail":0,"ms":0,"long":0}
+deer {"jobs":10,"sites":4,"served":8,"exit":1,"calls":25,"fail":0,"ms":1,"long":0}
+boar {"jobs":2,"sites":1,"served":0,"exit":0,"calls":2,"fail":0,"ms":0,"long":0}
+reload 1000 96.53333333333315 1976633618
+(node:50060) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+exit 0

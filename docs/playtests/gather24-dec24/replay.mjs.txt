@@ -1,0 +1,30 @@
+import {beginSharedRoutes,resetSharedRoutes} from '../../src/game/navigation.ts';
+import {decodeGame} from '../../src/game/persistence.ts';
+import {readFileSync} from 'node:fs';
+import {seededRandom} from '../../scripts/year100-witness.mjs';
+import assert from 'node:assert/strict';
+Math.random=seededRandom(1729).next;
+const read=f=>JSON.parse(readFileSync('.play/gather24/'+f+'.json','utf8'));
+const g=decodeGame(read('early'));
+g.rebuildWalk();
+const jobs=read('before-all').filter(r=>r.kind==='tree'&&r.goals>1).sort((a,b)=>a.worker-b.worker||a.id-b.id);
+const start=g.state.time;
+let calls=0,failed=0,changes=0,arrivals=0,seconds=0,skipped=0;
+globalThis.capture=(rev,grid,width,start,goal,budget,slope,path)=>{calls++;if(!path)failed++;};
+for(const r of jobs){
+ const n=g.state.trees.find(n=>n.id===r.id),src=g.state.units.find(u=>u.id===r.worker);
+ if(!n||!src){skipped++;continue;}
+ const [x,z]=r.from, amount=n.amount;
+ const u={...src,x,z,y:g.travelHeight(x,z),node:n,order:'gather',job:'wood',carry:0};
+ const targets=new Set();
+ resetSharedRoutes(g);beginSharedRoutes(g);g.paths.clear();g.state.time=start;g.tribe(u.team).wood=0;
+ for(let i=0;i<1200&&u.node===n&&!u.carry;i++){
+  g.state.time+=.2;g.navBudget=30;
+  const dist=Math.hypot(n.x-u.x,n.z-u.z);
+  g.workerAI(u,.2);
+  targets.add(u.tx+'/'+u.tz);
+  if(u.carry){assert.ok(dist<=3.2);arrivals++;seconds+=g.state.time-start;}
+ }
+ n.amount=amount;changes+=targets.size-1;
+}
+console.log({jobs:jobs.length,skipped,calls,failed,changes,arrivals,seconds:Math.round(seconds)});

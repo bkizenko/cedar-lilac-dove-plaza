@@ -1,0 +1,40 @@
+vite v8.2.2 building client environment for production...
+transforming...
+✓ 3033 modules transformed.
+rendering chunks...
+computing gzip size...
+.play/gather24/static/local-play.html                           1.71 kB │ gzip:     0.85 kB
+.play/gather24/static/assets/autosave.worker-zBN3cKBk.js    3,558.21 kB
+.play/gather24/static/assets/simulation.worker-HbALdb7K.js  3,903.97 kB
+.play/gather24/static/assets/BattleSandbox-Dy7z0Odn.css         2.67 kB │ gzip:     0.87 kB
+.play/gather24/static/assets/local-play-R-d_sstz.css          273.14 kB │ gzip:    52.38 kB
+.play/gather24/static/assets/saveStore-xYnzNANx.js              5.37 kB │ gzip:     2.09 kB
+.play/gather24/static/assets/BattleSandbox-rohLQNIu.js          9.53 kB │ gzip:     4.33 kB
+.play/gather24/static/assets/constants-D6_FNeG5.js             17.88 kB │ gzip:     6.87 kB
+.play/gather24/static/assets/engine-t33-2zI7.js             1,060.67 kB │ gzip:   356.50 kB
+.play/gather24/static/assets/local-play-Czn7M4kD.js         2,703.57 kB │ gzip:   821.28 kB
+.play/gather24/static/assets/encounters-was6VSvU.js         3,916.32 kB │ gzip: 1,297.31 kB
+
+✓ built in 3.78s
+[plugin builtin:vite-reporter]
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+[PLUGIN_TIMINGS] Your build spent 80% of 3.8s inside plugin hooks (3.0s).
+Measured inside the callback, so queue time is excluded and time the callback itself awaited is not:
+  - @tailwindcss/vite:generate:build transform (32%, 1.2s, 42 calls)
+Those rows are 32% of the build; the rest of the 80% is below.
+Not measurable — 3 hooks whose calls overlap, so elapsed time covers work other calls were doing. Profile with `node --cpu-prof`:
+  - vite:css transform (42 calls)
+  - vite:css-post renderChunk (6 calls)
+  - vite:worker-import-meta-url transform (2 calls)
+See https://rolldown.rs/reference/InputOptions.checks#plugintimings for more details.
+
+bundle-smoke: <repo>/.play/gather24
+  entries: local-play-Czn7M4kD.js
+  main realm: 4 chunk(s) evaluated, 0 failure(s)
+  worker simulation.worker-HbALdb7K.js: ok
+  worker autosave.worker-zBN3cKBk.js: ok
+bundle-smoke OK: 6 chunk(s) evaluated without a load-time exception.
+exit 0
