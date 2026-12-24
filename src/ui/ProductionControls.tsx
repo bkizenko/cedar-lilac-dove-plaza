@@ -3,6 +3,8 @@ import {PrepareHides} from './PrepareHides';
 import {ClothingCard} from './ClothingCard';
 import {STRUCTURE_RULES,storeysOf,raiseIssue,raiseQuote} from '../game/forces/buildings';
 import {upgradeWorth} from '../game/buildingWorth';
+import {serviceLine} from '../game/ages/runtime';
+import {AGE_SERVICES,isAgeService} from '../game/ages/table';
 import {yearScaleOf} from '../game/calendarPacing';
 import {HAULAGE} from '../game/haulage';
 import {craftBenefit,equipmentBenefit} from '../game/craftBenefits';
@@ -29,6 +31,7 @@ export function ProductionControls({engine}:{engine:Engine}){
  const mounted=useRef(true),latestRequest=useRef(0),epoch=engine.dispatchEpoch;
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;latestRequest.current++;};},[engine]);
  const craftSite=!!b&&b.team===0&&g.finished(b)&&!!(craftingBenches(b)||productionSlots(b));const gear=b&&b.team===0&&g.finished(b)?equipmentAt(g,b):[];
+ const serviceNote=b&&b.team===0&&g.finished(b)?serviceLine(g,b):null;
  const raise=b&&b.team===0&&g.finished(b)&&g.state.forces&&STRUCTURE_RULES.raiseTypes.some(t=>t===b.type)?raiseQuote(b):null;
  const ruins=b&&b.team===0&&b.type==='townhall'&&g.finished(b)?g.state.ruins?.sites.filter(s=>s.kind==='village'&&s.team===0).sort((a,c)=>Math.hypot(a.x-b.x,a.z-b.z)-Math.hypot(c.x-b.x,c.z-b.z)):[];
  if(!recipes.length&&!people.length&&!craftSite&&!gear.length&&!raise&&!ruins?.length)return null;
@@ -40,6 +43,7 @@ export function ProductionControls({engine}:{engine:Engine}){
   catch(error){if(current())setFeedback(error instanceof Error?error.message:'The production request could not be completed');}
  },button='min-h-11 rounded-md border border-bronze/40 px-3 py-2 text-left text-sm disabled:opacity-50';
  return<section className="mt-3 space-y-2" aria-label="Physical production">
+ {serviceNote&&<p role="status" className="text-xs text-parchment-dim">{serviceNote}</p>}
  {b?.type==='butcher'&&<PrepareHides engine={engine} key={b.id} yard={b}/>}
  {b?.team===0&&isClothingShelter(b.type)&&g.finished(b)&&<ClothingCard engine={engine} tailor={b} availability={recipes} withWardrobeAction/>}
  {raise&&b&&<div><button className={button} disabled={!!raiseIssue(g,b.id,0)} onClick={()=>run({kind:'raise-floor',buildingId:b.id})}>Add floor · {storeysOf(b)} → {storeysOf(b)+1} · {raise.materials.wood||0} logs · {raise.materials.stone||0} stone</button><small className="block">{raiseIssue(g,b.id,0)??upgradeWorth(b,'raise',yearScaleOf(g.state))}</small></div>}
@@ -61,7 +65,7 @@ export function ProductionControls({engine}:{engine:Engine}){
  const locked=!!r.issue&&!canWaitForBatch(r.issue);
  const brewingStage=r.id==='sproutGrain'?'malt':r.id==='brewSmallBeer'?'smallBeer':r.id==='brewBeer'?'beer':null,brewing=brewingStage?BREWING_RULES.stages[brewingStage]:null,firing=!!r.outputs.pottery&&r.preservation!=='brewing';
  const inputs=[...(r.grain?[`${r.grain} grain`]:[]),...Object.entries(r.foodInputs).map(([k,n])=>`${n} ${FOOD_NAMES[k as FoodKind]}`),...Object.entries(r.inputs).map(([k,n])=>`${n} ${ITEM_NAMES[k as ItemKind]}`),...(r.stone?[`${r.stone} stone`]:[]),...(r.wood?[productionFuelLabel(r.id,r.wood)]:[]),...(r.water?[`${r.water} L water`]:[])],outputs=[...Object.entries(r.outputs).filter(([k])=>!brewing||k!=='pottery').map(([k,n])=>`${n} ${ITEM_NAMES[k as ItemKind]}`),...Object.entries(recipeFoodOutputs(r)).filter(([,n])=>(n||0)>0).map(([kind,n])=>`${n} ${FOOD_NAMES[kind as FoodKind]}`),...(brewing?['Same held vessel returned']:[])];
- const result=firing?'up to 4 fired vessels; failed units become potsherds':outputs.join(' + '),exposure=brewing?` + ${brewing.exposureSeconds} effective ${brewingStage==='malt'?'sprouting':'fermentation'} seconds; vessel and slot held, maker released; pickup returns the same vessel`:r.preservation==='air'||r.preservation==='clay'?` + ${r.exposureSeconds} dry-equivalent seconds of actual weather exposure; physical pickup afterward`:r.preservation==='smoke'?' · staffed smoking with paid fuel':r.preservation==='curds'?` + ${r.exposureSeconds}s actual cloth drainage + 10s staffed tool sanitation; two real vessels and one cloth held and returned; curd and whey split the same three nourishment units`:r.preservation==='dairy'?` + ${r.exposureSeconds} effective fermentation seconds; vessel and slot held, maker released; physical pickup returns the same vessel; milk still ages`:'',help=`${r.wood?productionFuelLabel(r.id,r.wood,true)+' · ':''}${inputs.join(' + ')} → ${result} · ${brewing?.preparationSeconds??r.seconds}s base work${exposure}${r.foodKind==='bread'?` · ${Math.round(((FOOD_NOURISHMENT.bread??1)-1)*100)}% extra meal nourishment`:''}${r.issue?` · ${r.issue}`:''}`;
+ const result=firing?'up to 4 fired vessels; failed units become potsherds':outputs.join(' + ')||(isAgeService(r.id)?AGE_SERVICES[r.id].gives:''),exposure=brewing?` + ${brewing.exposureSeconds} effective ${brewingStage==='malt'?'sprouting':'fermentation'} seconds; vessel and slot held, maker released; pickup returns the same vessel`:r.preservation==='air'||r.preservation==='clay'?` + ${r.exposureSeconds} dry-equivalent seconds of actual weather exposure; physical pickup afterward`:r.preservation==='smoke'?' · staffed smoking with paid fuel':r.preservation==='curds'?` + ${r.exposureSeconds}s actual cloth drainage + 10s staffed tool sanitation; two real vessels and one cloth held and returned; curd and whey split the same three nourishment units`:r.preservation==='dairy'?` + ${r.exposureSeconds} effective fermentation seconds; vessel and slot held, maker released; physical pickup returns the same vessel; milk still ages`:'',help=`${r.wood?productionFuelLabel(r.id,r.wood,true)+' · ':''}${inputs.join(' + ')} → ${result} · ${brewing?.preparationSeconds??r.seconds}s base work${exposure}${r.foodKind==='bread'?` · ${Math.round(((FOOD_NOURISHMENT.bread??1)-1)*100)}% extra meal nourishment`:''}${r.issue?` · ${r.issue}`:''}`;
  const shortName=r.name.replace(/^Make /i,'');
  const flint=r.inputs.flint??0;
  const batches=Math.ceil(Math.max(0,flint-(g.tribe(0).items?.flint??0))/(PRODUCTION_RECIPES.knapFlint.outputs.flint||1));

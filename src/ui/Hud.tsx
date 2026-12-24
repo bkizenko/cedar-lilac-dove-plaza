@@ -1,3 +1,4 @@
+import {ageCategory,buildingLook} from '../game/ages/table';
 import {MASONRY_RULES} from "../game/masonry";
 import {upgradeWorth} from "../game/buildingWorth";
 import {CampaignHistory} from './CampaignHistory';
@@ -644,7 +645,7 @@ export function Hud({ hud, engine }: { hud: HudSnapshot; engine: Engine | null }
         ) : (
           <div><div className="build-tabs" role="tablist" aria-label="Building categories">{["Village","Food","Industry","Defense"].map(tab=><button key={tab} role="tab" aria-selected={buildTab===tab} onClick={()=>setBuildTab(tab)}>{tab}</button>)}</div><div className="hud-build-row">
             {hud.buildOptions.map((b, i) => {
-              const category=["farm","pen","dock","grove","snare","vineyard","hearth","butcher","threshingFloor","grindingStone","watermill","windmill","oven","smokehouse"].includes(b.type)?"Food":["lumber","quarry","workshop","forge","stables","dryrack","tanner","tailor","potter","kiln","fibreWorkshop"].includes(b.type)?"Industry":["barracks","palisade","gate","stonewall","trench","moat","watchtower","keep"].includes(b.type)?"Defense":"Village";
+              const category=ageCategory(b.type)??(["farm","pen","dock","grove","snare","vineyard","hearth","butcher","threshingFloor","grindingStone","watermill","windmill","oven","smokehouse"].includes(b.type)?"Food":["lumber","quarry","workshop","forge","stables","dryrack","tanner","tailor","potter","kiln","fibreWorkshop"].includes(b.type)?"Industry":["barracks","palisade","gate","stonewall","trench","moat","watchtower","keep"].includes(b.type)?"Defense":"Village");
               if(category!==buildTab)return null;
               const active = hud.placing === b.type;
               const homeIssue=b.type==='house'&&engine?housingAdoptionIssue(engine.game):null;
@@ -669,7 +670,7 @@ export function Hud({ hud, engine }: { hud: HudSnapshot; engine: Engine | null }
                   } ${unaffordable ? "border-dawn/30" : ""}`}
                 >
                   <div className="mx-auto mb-1 flex size-8 items-center justify-center rounded-md bg-ink text-bronze">
-                    {BLD_ICON[b.type] || <Landmark className="size-4" />}
+                    {BLD_ICON[buildingLook(b.type)] || <Landmark className="size-4" />}
                   </div>
                   <div className="text-sm font-medium leading-tight text-parchment">
                     {b.type==='farm'?'Plant field':shortName(b.name)}

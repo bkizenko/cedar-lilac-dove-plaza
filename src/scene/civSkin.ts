@@ -11,6 +11,7 @@
  *   - 'neutral' no grammar, no palette: the plain Village grammar (the base and the fallback).
  *  Skins are derived from civGenerator output per game and per society slot (`skinFromCiv`) and stored in game state
  *  (src/game/skinState.ts) so they never change mid-game. */
+import {AGE_TYPES,buildingLook} from '../game/ages/table';
 import {hashSeed,seededRandom,type Rng} from './buildingParts';
 import {CIVS,CIV_IDS,paletteTable,type CivDress,type CivId,type CivLook,type CivMaterials,type CivStyle,type Emblem,type RoofForm,type Swatch} from './civStyles';
 import {BANNER_STYLE,type BannerStyle,type CivRole} from './civBuildings';
@@ -136,6 +137,7 @@ export function lookOf(skin:CivSkin|null|undefined):CivLook|undefined{
 }
 /** Which per-civ building role a live building type is drawn as under a skin; other types keep their Village family, repainted. */
 export const ROLE_OF_TYPE:Record<string,CivRole>={hut:'house',house:'house',townhall:'civic',temple:'civic',university:'civic',market:'market',warehouse:'granary'};
+for(const t of AGE_TYPES){const role=ROLE_OF_TYPE[buildingLook(t)];if(role)ROLE_OF_TYPE[t]=role;}
 export const roleForType=(type:string):CivRole|null=>ROLE_OF_TYPE[type]??null;
 
 type Table=Record<string,{hex:string;roughness:number;grain?:number;course?:string}>;

@@ -5,6 +5,7 @@
  *  Families also keep their own jars, chests and a pit by the house, which is where most food in a village really lay. */
 import type {Building} from './types';
 import {plotArea} from './plots';
+import {AGE_RULES} from './ages/table';
 import {rebuiltTimes,storeFloorFactor} from './homeFloors';
 export const FOOD_ROOM={/** pits and baskets of the camp itself */camp:140,townhall:120,/** jars, chests and the family's own pit */home:90,/** one storehouse plot; larger stores hold in proportion */warehouse:600} as const;
 export const homeKeepsFood=(type:string)=>type==='hut'||type==='house';
@@ -15,4 +16,4 @@ export const hallRoom=(b:Pick<Building,'fabric'>)=>1+.5*rebuiltTimes(b);
 /** Food room under a storehouse roof, by floor area. */
 export const storeFoodRoom=(b:Pick<Building,'type'|'w'|'d'>&{storeys?:number})=>Math.floor(FOOD_ROOM.warehouse*storeArea(b));
 /** Food room of any one finished building (0 for those that keep none). */
-export const buildingFoodRoom=(b:Pick<Building,'type'|'w'|'d'>&{storeys?:number;fabric?:Building['fabric']})=>b.type==='warehouse'?storeFoodRoom(b):b.type==='townhall'?Math.floor(FOOD_ROOM.townhall*hallRoom(b)):homeKeepsFood(b.type)?FOOD_ROOM.home:0;
+export const buildingFoodRoom=(b:Pick<Building,'type'|'w'|'d'>&{storeys?:number;fabric?:Building['fabric']})=>b.type==='warehouse'?storeFoodRoom(b):b.type==='townhall'?Math.floor(FOOD_ROOM.townhall*hallRoom(b)):homeKeepsFood(b.type)?FOOD_ROOM.home:b.type==='raisedGranary'?AGE_RULES.granaryRoom:0;

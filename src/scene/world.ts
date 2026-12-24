@@ -1,3 +1,4 @@
+import {AGE_TYPES} from "../game/ages/table";
 import {isEquine,isBovine} from '@/game/animalSpecies';
 import {SceneResidency} from './sceneResidency';
 import {resourceOwner,resourceSourceIndex,syncResources} from './resourceInstances';
@@ -227,6 +228,7 @@ export const BLD_TYPES: BldType[] = [
   "powerStation",
   "machineShop",
   "telegraphOffice",
+  ...AGE_TYPES,
   "cairn",
   "grove",
   "well",

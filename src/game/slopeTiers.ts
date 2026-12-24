@@ -2,6 +2,7 @@
  *  Pure and deterministic: no random numbers or clocks, no imports from the sim. All numbers are DESIGN VALUES (see docs/SLOPE_MODEL.md).
  *  Four tiers by mean slope AND by fall across the footprint, tolerances per building class, a foundation that will be built,
  *  and a bill of real goods (wood, stone) plus extra worker-seconds. Nothing is teleported: the extra goods are spent like any other cost. */
+import {ageBuildingDef} from './ages/table';
 import type {BldType} from './types';
 import {validTerraceRecord,validSiteTags,type TerraceRecord} from './terraceRecord';
 import type {Bearing} from './forces/rules';
@@ -51,7 +52,7 @@ const CLASS_OF:Partial<Record<BldType,SlopeClass>>={
  townhall:'civic',temple:'civic',market:'civic',university:'civic',keep:'civic',
  watchtower:'tower',farm:'field',dock:'dock',
 };
-export function slopeClassOf(type:BldType|string):SlopeClass{return /^wonder/.test(type)?'wonder':CLASS_OF[type as BldType]??'exempt';}
+export function slopeClassOf(type:BldType|string):SlopeClass{return /^wonder/.test(type)?'wonder':CLASS_OF[type as BldType]??ageBuildingDef(type)?.slope??'exempt';}
 /** Fire and kiln work never goes on a post platform. */
 const FIRE=new Set<string>(['kiln','oven','forge','smokehouse','hearth','potter']);
 

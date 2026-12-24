@@ -1,3 +1,4 @@
+import {buildingLook} from '../../game/ages/table';
 import type {ReactNode} from 'react';
 import {Home,Wheat,TreePine,Mountain,Users,Hammer,Warehouse,Shield,Landmark,GraduationCap,Castle,Church,Store,Pickaxe,Axe,Eye,PawPrint,Flame,Scissors,CookingPot,Package,Layers,Fish,Compass,Coins,Droplets,Gem,Sprout,Swords,Heart,Handshake,Flag,Baby,Tent,Scale,Route,AlignJustify,Triangle,Grip,User} from 'lucide-react';
 /** Hearth icon vocabulary: one small, consistent set so every number has the same picture everywhere. */
@@ -10,7 +11,7 @@ const B:Record<string,(p:any)=>ReactNode>={
  hut:p=><Home {...p}/>,house:p=><Home {...p}/>,cornerstone:p=><Compass {...p}/>,townhall:p=><Landmark {...p}/>,smokehouse:p=><Fish {...p}/>,threshingFloor:p=><Wheat {...p}/>,grindingStone:p=><Wheat {...p}/>,watermill:p=><Droplets {...p}/>,windmill:p=><Wheat {...p}/>,oven:p=><Wheat {...p}/>,farm:p=><Wheat {...p}/>,grove:p=><Sprout {...p}/>,
  lumber:p=><Axe {...p}/>,quarry:p=><Pickaxe {...p}/>,dock:p=><Fish {...p}/>,bridge:p=><Hammer {...p}/>,warehouse:p=><Warehouse {...p}/>,barracks:p=><Shield {...p}/>,palisade:p=><Shield {...p}/>,gate:p=><Castle {...p}/>,stonewall:p=><Castle {...p}/>,trench:p=><Hammer {...p}/>,moat:p=><Shield {...p}/>,
  workshop:p=><Hammer {...p}/>,forge:p=><Hammer {...p}/>,watchtower:p=><Eye {...p}/>,temple:p=><Church {...p}/>,market:p=><Store {...p}/>,keep:p=><Castle {...p}/>,pen:p=><PawPrint {...p}/>,stables:p=><PawPrint {...p}/>,university:p=><GraduationCap {...p}/>};
-export const bldIcon=(type:string|undefined,size=32,className?:string)=>(B[type||'']||(p=><Landmark {...p}/>))({size,strokeWidth:2,className,'aria-hidden':true});
+export const bldIcon=(type:string|undefined,size=32,className?:string)=>(B[buildingLook(type||'')]||(p=><Landmark {...p}/>))({size,strokeWidth:2,className,'aria-hidden':true});
 export const PLAN_ICON:Record<string,(p:any)=>ReactNode>={grow:p=><Sprout {...p}/>,stockpile:p=><Package {...p}/>,settle:p=><Tent {...p}/>,trade:p=><Scale {...p}/>,raid:p=><Swords {...p}/>,ally:p=><Handshake {...p}/>,fortify:p=><Castle {...p}/>,recover:p=><Heart {...p}/>};
 export const PLAN_NAME:Record<string,string>={grow:'Grow',stockpile:'Stockpile',settle:'Settle',trade:'Trade',raid:'Raid',ally:'Ally',fortify:'Fortify',recover:'Recover'};
 export const POSTURE_ICON:Record<string,(p:any)=>ReactNode>={develop:p=><Hammer {...p}/>,defend:p=><Shield {...p}/>,recover:p=><Heart {...p}/>,raid:p=><Swords {...p}/>};

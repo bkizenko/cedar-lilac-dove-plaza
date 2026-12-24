@@ -6,6 +6,7 @@
  *                   work (`hideBody`) and the building shows a smoke or light cue instead.
  *  mode 'open':     an open-air station (forge hearth, oven mouth, quern, threshing floor). The worker stands inside the
  *                   footprint at the work spot, facing the work, and stays visible. */
+import {AGE_TYPES,buildingLook} from './ages/table';
 import type {Game} from './sim';
 import type {Building,Unit} from './types';
 
@@ -21,7 +22,7 @@ export type WorkPose={mode:'enclosed'|'open';
 const E=(anim:WorkAnim,cue:WorkCue,station=.62,hideBody=true):WorkPose=>({mode:'enclosed',station,face:'centre',hideBody,cue,anim});
 const O=(anim:WorkAnim,cue:WorkCue,station=.5):WorkPose=>({mode:'open',station,face:'centre',hideBody:false,cue,anim});
 
-export const WORK_POSES:Readonly<Record<string,WorkPose>>=Object.freeze({
+const OWN_POSES:Record<string,WorkPose>={
  townhall:E('write','smoke',.6),
  workshop:E('hammer','smoke',.6),
  smokehouse:E('tend','smoke',.6),
@@ -43,7 +44,9 @@ export const WORK_POSES:Readonly<Record<string,WorkPose>>=Object.freeze({
  brickworks:O('tend','smoke',.4),
  colliery:O('sort','none',.4),
  machineShop:E('hammer','glow',.6),
-});
+};
+/** Later-age workplaces: the pose of the building they are drawn like, or tending in the open where that one has no bench. */
+export const WORK_POSES:Readonly<Record<string,WorkPose>>=Object.freeze({...OWN_POSES,...Object.fromEntries(AGE_TYPES.map(t=>[t,OWN_POSES[buildingLook(t)]??O('sort','none',.35)]))});
 export const workPoseFor=(type:string):WorkPose|undefined=>WORK_POSES[type];
 /** Types whose worker stands inside the footprint (every table entry); the physical room still needs a big enough footprint. */
 export const POSE_WORKPLACES:ReadonlySet<string>=new Set(Object.keys(WORK_POSES));

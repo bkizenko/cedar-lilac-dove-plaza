@@ -37,6 +37,7 @@ export type BldType =
   | "powerStation"
   | "machineShop"
   | "telegraphOffice"
+  | import("./ages/table").AgeBldType
   | "cairn"
   | "grove"
   | "well" | "cistern" | "greatCistern" | "watermill" | "windmill" | "aqueduct" | "canal"
@@ -416,6 +417,8 @@ export type Building = {
   citySince?:number;
   /** Most recent community gathering, prevents repeat festivals after reload. */
   lastFeastAt?:number;
+  /** Later-age buildings (ages/table.ts): the service this building was last worked for lasts until this time. */
+  service?:{until:number};
   /** Local craft practice stays with the town hall, independent of realm-wide tradition. */
   localPractice?:import('./settlements/schema').SettlementPractice;
   equipmentPractice?:import('./equipmentCraft').EquipmentPractice;
