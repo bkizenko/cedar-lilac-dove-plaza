@@ -1,0 +1,18 @@
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console OFFERS [["Lothaar","us",{"kind":"food","amount":120},{"kind":"stone","amount":71},3],["Venishine","us",{"kind":"food","amount":110},{"kind":"stone","amount":72},3],["Lothaar","us",{"kind":"wood","amount":84},{"kind":"stone","amount":61},3],["Venishine","us",{"kind":"wood","amount":84},{
+console Failed to load resource: the server responded with a status of 404 ()
+console AFTER [[0,4,"outbound","food",0,"stone",71,3,"Walking to the partner hall with the reserved goods"]]
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
