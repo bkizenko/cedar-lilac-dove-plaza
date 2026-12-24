@@ -33,7 +33,9 @@ Every ask from Boris since 2026-12-24 morning, ordered by how much it changes th
 4. `now` Combat like Age of Empires and Halo Wars, with a playable battle sandbox he can adjust (team-war)
 5. `now` Expansion of buildings works; every building can be bigger and taller, with real gains (team-build)
 6. (dropped by Boris 11:32 as a separate system; the shared brain weighs surplus like anything else)
-6b. `now` The mind on hard settings: it must build, quarry and house its way out of hunger, and outlast year 10 on Apocalypse (team-brain)
+4b. `now` People run: to a fight, in flight, in a hurry, with stamina; raiders come in as a roaring mob, not single file; people under attack fight back by default with the tool in hand or a weapon from the store; fighting sounds redone (team-war)
+6a. `main` A new world always starts, or says why and offers the file
+6b. `now` The mind on hard settings: it must build, quarry and house its way out of hunger, and outlast year 10 on Apocalypse; with thousands of food it must cut wood, quarry, arm and fortify by itself (team-brain)
 6c. `now` Winter is not always snow; a farming sandbox he can play with (Codex cloud)
 7. `live` Clothes by default on Auto; newcomers dressed for the season; cold hurts more with difficulty
 8. `live` No limit on peoples landed by hand; revealing the map introduces everyone
@@ -42,7 +44,7 @@ Every ask from Boris since 2026-12-24 morning, ordered by how much it changes th
 9. `now` The hunter-gatherer age long and full (team-forager)
 10. `now` All ages at once, in full: Iron, writing, early steam (team-eras); Classical, Medieval (team-middle); Renaissance, Industrial (team-powder); Electric to Solar (team-future)
 11. `now` Who owns what: richer families, inheritance, dyes and fine clothes, showing wealth and becoming a target, towns that specialise, private economy or commune by size and government (team-wealth)
-12. `now` Salt matters (team-salt)
+12. `main` Salt matters (team-salt)
 13. `now` Travelling deals (Codex; goods work on a test page)
 14. `next` Quick deals: one screen with every good deal
 15. `next` Civs shaped by their land; random civs mix real styles
@@ -51,8 +53,8 @@ Every ask from Boris since 2026-12-24 morning, ordered by how much it changes th
 16. `now` Home screen in the new style (Claude)
 17. `next` The new HUD in the real game, dark and pale by people (look approved; test page live)
 18. `next` Leaders on the trade screen who move and react
-19. `now` Town and people names in each language; your own name, colours, emblem (team-names)
-20. `main` Road tool: stone roads you choose to lay (team-build)
+19. `main` Town and people names in each language; your own name, colours, emblem (team-names)
+20. `live` Road tool: stone roads you choose to lay (team-build)
 21. `next` Achievements with a pop-up, and 100% completion
 22. `live` Hold the Wall and Night Watch out of the music; The Long River less often
 23. `later` New pieces for defence and night
@@ -65,6 +67,7 @@ Every ask from Boris since 2026-12-24 morning, ordered by how much it changes th
 
 ## Saved for later, by Boris
 
+- When the HUD changes, keep today's HUD: players may choose between this indie style and the realistic one. The start screen stays as it is for now; a glass version waits on claude/home-glass.
 - Talking to a ruler needs a messenger or a journey, and the meeting shows the real place (DESIGN-ERAS-AND-PEOPLES 7a).
 - As the realm grows, the player hands over towns and thinks about bigger things; new continents and worlds bring back the first-day feeling.
 - When things stay calm too long: trouble with a real cause, such as plague from crowding. He likes peace, he does not want boredom.

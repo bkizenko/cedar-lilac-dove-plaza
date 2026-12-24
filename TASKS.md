@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+**Dec 24 · Narrow store frontage in source.** [Native regression and custody checks](docs/playtests/return-frontage-dec24/README.md) reproduce loaded workers already within reach of a dry store whose entrance grid was closed. Player and rival carriers now deliver their saved berries once. Post-raid defense and the wider hunger study remain open.
+
 **Dec 24 · Roads, construction sandbox and blocked site recovery live.** [Checks](docs/playtests/road-release-dec24/README.md) on 8126, 3f1ca84. All 120 release checks passed. Try /?sandbox=build separately. Included combat, short cart routes and the peace envoy engine. The new negotiation screen is pending. Next for Mac, quick trade offers and then achievements.
 
 **Dec 24 · Short cart routes in source.** [Native checks and traffic sweeps](docs/playtests/traffic-dec24/cart-admission.md) separate route admission from in-motion stalls. On the 1,000-traveller hillside, late cart starts fell from 220 to zero and the last arrival moved from 29.10 to 25.05 simulated seconds. Warehouse results still vary with crowd size. Next trace food deliveries during and after alarms on generated seeds 2017 and 2028. C00 and the rendered performance gate remain open.

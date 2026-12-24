@@ -8,6 +8,7 @@ import {withdrawExpeditionFood} from './expeditionProvisions';
 import{penBeddingWorkAI,penNeedsBedding,usePenBedding,reconcilePenBedding,returnPenBeddingLoad}from'./penBedding';
 import {herdRules,isDraftSpecies,herdMaturity,herdGestation,penKind,wildKind} from './animalSpecies';
 import {yearScaleOf} from './calendarPacing';
+import {herdSalted} from './ladder/saltUses';
 import {packAnimalFrom,PACK_HARNESS_RULES} from './packAnimalState';
 import {SHEEP_RULES,growFleece,newFleece} from './sheep';
 import{penWaterWorkAI,penNeedsWater,reconcilePenWater,drinkPenWater,releaseHusbandryKeeper,PEN_WATER_RULES}from'./penWater';
@@ -377,7 +378,7 @@ function tickHusbandryInner(g:Game,dt:number,escaped:Set<number>,frozen:Set<numb
   // A finite edible biomass pool, regenerated from usable land and climate.
   let biomass=Math.min(r.biomassCapacity,p.condition*r.biomassCapacity+r.regrowthPerSecond*dt);
 
-  const fertileMales=new Set<number>(),fertileDams:{a:Livestock;arrived:boolean}[]=[];
+  const salted=herdSalted(g,pen.team),fertileMales=new Set<number>(),fertileDams:{a:Livestock;arrived:boolean}[]=[];
   for(const a of herd){
    if(a.hp<=0)continue;
    const arrived=insidePen(pen,a.x,a.z),need=PEN_RULES.feedPerAnimalSecond*dt*herdRules(a.species).careMultiplier;
@@ -416,7 +417,7 @@ function tickHusbandryInner(g:Game,dt:number,escaped:Set<number>,frozen:Set<numb
     const male=a.pregnancy===0&&herd.some(m=>m.hp>0&&m.team===a.team&&m.species===a.species&&fertileMales.has(m.id)&&(arrived?insidePen(pen,m.x,m.z):pen.grazing?.animals.includes(m.id)&&Math.hypot(m.x-a.x,m.z-a.z)<9)&&g.state.time-m.born>=herdMaturity(m.species,g.state));
     const full=pen.penPolicy==='surplus'&&occupied===r.eligibleCapacity&&reserved===0&&['goat','sheep','pig'].includes(a.species);
     const term=herdGestation(a.species,g.state);
-    if(a.pregnancy>0||male)a.pregnancy=Math.min(term,a.pregnancy+dt);
+    if(a.pregnancy>0||male)a.pregnancy=Math.min(term,a.pregnancy+dt*salted);
     if(full&&arrived&&a.pregnancy>=term&&livestock.length<PEN_RULES.maximumAnimalsTotal){
      const keeper=g.state.units.find(u=>u.team===pen.team&&u.hp>0&&!u.prisoner&&!u.emergency&&u.order==='hold'&&
       u.husbandryWork?.pen===pen.id&&u.husbandryWork.harvest==='slaughter'&&!u.husbandryWork.paused&&
@@ -438,7 +439,7 @@ function tickHusbandryInner(g:Game,dt:number,escaped:Set<number>,frozen:Set<numb
       ...(a.species==='sheep'?{fleece:newFleece()}: {})});occupied+=herdRules(a.species).places;
      if(a.team===0)g.banner(a.species==='pig'?'A piglet was born':a.species==='cattle'||a.species==='ox'?'A calf was born':a.species==='horse'||a.species==='donkey'?'A foal was born':a.species==='sheep'?'A lamb was born':'A kid was born',4);
     }
-    if(p.care>.2&&herdRules(a.species).milkPerSecond>0&&(a.lactatingUntil||0)>g.state.time)a.milk=Math.min(herdRules(a.species).milkCapacity,a.milk+dt*herdRules(a.species).milkPerSecond);
+    if(p.care>.2&&herdRules(a.species).milkPerSecond>0&&(a.lactatingUntil||0)>g.state.time)a.milk=Math.min(herdRules(a.species).milkCapacity,a.milk+dt*salted*herdRules(a.species).milkPerSecond);
   }
   p.condition=r.biomassCapacity?Math.max(0,Math.min(1,biomass/r.biomassCapacity)):0;
  }

@@ -3,6 +3,7 @@ import type {Game} from './sim';
 import type {Building,Unit} from './types';
 import {connectedForUnit} from './waterTravel';
 import {nearbyStepBuildings,stepBuildingFamily} from './buildingQueries';
+import {preciseSegmentClear} from './routeProgress';
 /** Camp identity survives loss of architecture. Stores are the society's existing
  * finite inventory, not a second stockpile or a virtual completed building. */
 export const CAMP_RULES={version:1,unbuiltGeneration:10,deliveryRadiusMeters:3,peopleSupported:5} as const;
@@ -13,15 +14,34 @@ export function campAnchor(g:Game,team:number):CampAnchor|null {
  if(!c||!g.tribe(team)?.alive)return null;
  return {kind:'camp',team,x:c.x,z:c.z,y:g.height(c.x,c.z),radius:CAMP_RULES.deliveryRadiusMeters};
 }
+const ownedSupply=(b:Building,team:number)=>b.team===team&&
+ (['townhall','warehouse','cornerstone'].includes(b.type)||team===3&&b.raiderCamp===true);
 export function supplyDrops(g:Game,team:number):SupplyDrop[]{
- const buildings=(team===3?g.state.buildings:stepBuildingFamily(g,'ordinarySupply')).filter(b=>b.team===team&&g.finished(b)&&(['townhall','warehouse','cornerstone'].includes(b.type)||team===3&&b.raiderCamp===true));
+ const buildings=(team===3?g.state.buildings:stepBuildingFamily(g,'ordinarySupply')).filter(b=>ownedSupply(b,team)&&g.finished(b));
  // A functioning hall supersedes the original camp's communal cache.
  const camp=primaryCommunityHome(g,team)?.kind==='camp'?campAnchor(g,team):buildings.some(b=>b.type==='townhall')?null:campAnchor(g,team);
  const inherited=inheritedCommunityCaches(g,team).filter(p=>p.kind==='camp').map(p=>({kind:'camp' as const,team,x:p.x,y:p.y,z:p.z,radius:CAMP_RULES.deliveryRadiusMeters}));
  return camp?[...buildings,camp,...inherited]:[...buildings,...inherited];
 }
+/** The coarse grid can close an alley that still fits a carrier. An ordinary
+ * load already at an owned store may use the physically clear frontage. */
+function reachedCargoFrontage(g:Game,u:Unit,b:Building){
+ if(u.order!=='return'||u.type!=='worker'||u.militia||u.prisoner||u.recalled||u.emergency||
+    u.standingGuard||u.escortId!==undefined||u.productionProjectId!==undefined||u.boat||u.haulage==='canoe'||
+    u.hullRecovery||u.townResourceDelivery||u.packJourneySupplies||
+    !ownedSupply(b,u.team)||!g.finished(b)||u.carry<=0&&!u.itemCargo)return null;
+ const clearance=.001;
+ const halfWidth=b.w*.4+u.r+clearance,halfDepth=b.d*.4+u.r+clearance;
+ const dx=u.x-b.x,dz=u.z-b.z;
+ if(Math.abs(dx)<halfWidth&&Math.abs(dz)<halfDepth)return null;
+ const x=b.x+Math.max(-halfWidth,Math.min(halfWidth,dx));
+ const z=b.z+Math.max(-halfDepth,Math.min(halfDepth,dz));
+ if(Math.hypot(x-u.x,z-u.z)>1.8-clearance||!g.canStep(u,u.x,u.z)||!preciseSegmentClear(g,u,x,z))return null;
+ return {x:u.x,z:u.z};
+}
+
 export function supplyApproach(g:Game,u:Unit,drop:SupplyDrop){
- if(drop.kind!=='camp')return g.interactionSpot(u,drop);
+ if(drop.kind!=='camp')return g.interactionSpot(u,drop)??reachedCargoFrontage(g,u,drop);
  let best:{x:number;z:number}|null=null,dist=Infinity;
  for(const radius of [0,drop.radius])for(let i=0;i<(radius?16:1);i++){
   const a=i*Math.PI/8,x=drop.x+Math.cos(a)*radius,z=drop.z+Math.sin(a)*radius;

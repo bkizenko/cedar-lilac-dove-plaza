@@ -759,10 +759,10 @@ export class Engine {
     return this.restart(undefined,21,true);
   }
   /** `seed` (favourite seeds): build exactly this world; absent = the allocator's fresh seed, as always. */
-  async configureNewWorld(request:WorldRequest,previewRiverbanks=false,wildCraft=false,seed?:number):Promise<boolean>{
+  async configureNewWorld(request:WorldRequest,previewRiverbanks=false,wildCraft=false,seed?:number,anyway=false):Promise<boolean>{
     if(this.originalGame&&!this.game.testMode)return false;
     this.lastWorldArgs={request:{...request},previewRiverbanks,wildCraft};
-    return this.restart({...request,geologyVersion:1,forestEcologyVersion:1,mountainVersion:1},previewRiverbanks&&this.game.testMode?19:21,wildCraft,seed); // fresh worlds carry the geology layer; saved v21 worlds without the flag regenerate unchanged
+    return this.restart({...request,geologyVersion:1,forestEcologyVersion:1,mountainVersion:1},previewRiverbanks&&this.game.testMode?19:21,wildCraft,seed,anyway); // fresh worlds carry the geology layer; saved v21 worlds without the flag regenerate unchanged
   }
 
   enterIsland() {
@@ -938,10 +938,29 @@ export class Engine {
       this.lastLifecycle={operation:'restore',mode:next.host?'worker':'main'};this.presentationNotice('Village restored · P to resume',4);
     }catch(error){if(this.currentLifecycle(t))this.presentationNotice(error instanceof Error?error.message:'Cannot restore save',4);throw error;}finally{this.sceneBuilding=false;if(!applied){loadProgress.finish();next?.host?.dispose();}this.finishLifecycle(t);}
   }
-  async restart(request?:WorldRequest,generation:18|19|20|21=21,wildCraft=false,seed?:number):Promise<boolean>{
-    const t=this.beginLifecycle();let applied=false;loadProgress.start('new');this.sceneBuilding=true; // the loading screen covers the view: park the frame loop so no frame is drawn behind it
+  /** Why the last new world was not made, in plain words; null when it was. */
+  newWorldIssue:string|null=null;
+  /** Put the village that is being left behind on the shelf of saved worlds. Null when it is safe there, else why not. A passing clash with an
+   * autosave or another tab is tried again; it used to stop the new game for good (owner, 2026-12-24). */
+  private async keepOutgoing(t:LifecycleToken):Promise<string|null>{
+    const lab=t.game.testMode;let reason='';
+    for(let i=0;i<3&&this.currentLifecycle(t);i++){
+      const saved=await this.checkpointService.save(lab?'test-lab':'protected',true);
+      if(saved.status==='committed'&&saved.checkpoint){
+        try{await archiveWorld(saved.checkpoint.serialized,lab?'lab':'campaign');return null;}
+        catch(error){reason=error instanceof Error?error.message:'it did not fit on the disk';}
+        if(!this.currentLifecycle(t))return null;
+        // The protected copy itself is written and checked: that is enough to go on when only the extra shelf copy did not fit.
+        if(!lab&&await saveStorage.verifyDurable(SAVE_KEY+':protected',saved.checkpoint.serialized)){this.presentationNotice('Your last village is kept as the protected village; there was no room for another shelf copy.',8);return null;}
+      }else reason=saved.reason;
+      await new Promise(r=>setTimeout(r,250));
+    }
+    return `Your village could not be stored first: ${reason}`;
+  }
+  async restart(request?:WorldRequest,generation:18|19|20|21=21,wildCraft=false,seed?:number,anyway=false):Promise<boolean>{
+    this.newWorldIssue=null;const t=this.beginLifecycle();let applied=false;loadProgress.start('new');this.sceneBuilding=true; // the loading screen covers the view: park the frame loop so no frame is drawn behind it
     try{await this.pauseLifecycleOwner(t);
-      if(t.game!==this.titlePreview&&t.game.started&&!t.game.awaitingStart){const saved=await this.checkpointService.save(t.game.testMode?'test-lab':'protected',true);if(!this.currentLifecycle(t))return false;if(saved.status!=='committed'||!saved.checkpoint)throw new Error('Could not protect this village. Export it before starting another world.');await archiveWorld(saved.checkpoint.serialized,t.game.testMode?'lab':'campaign');if(!this.currentLifecycle(t))return false;}
+      if(!anyway&&t.game!==this.titlePreview&&t.game.started&&!t.game.awaitingStart){const why=await this.keepOutgoing(t);if(!this.currentLifecycle(t))return false;if(why)throw new Error(why);}
       loadProgress.reach('terrain');await yieldToPaint();if(!this.currentLifecycle(t))return false;
       const game=new Game();
       // World making runs in slices between frames (the loading screen shows its stages); same code and random draws as game.reset.
@@ -951,7 +970,7 @@ export class Engine {
       if(!this.currentLifecycle(t))return false;
       // Explicit fresh-world MAIN-mode replacement. Worker world creation is not implemented.
       await this.installVillageAsync({game,host:null},false,()=>this.currentLifecycle(t));applied=true;this.lastLifecycle={operation:'new-world',mode:'main'};this.pushHud();return true;
-    }catch(error){if(this.currentLifecycle(t))this.presentationNotice(error instanceof Error?error.message:'Could not create world',5);return false;}finally{this.sceneBuilding=false;if(!applied)loadProgress.finish();this.finishLifecycle(t);}
+    }catch(error){this.newWorldIssue=error instanceof Error?error.message:'Could not create world';if(this.currentLifecycle(t))this.presentationNotice(this.newWorldIssue,5);return false;}finally{this.sceneBuilding=false;if(!applied)loadProgress.finish();this.finishLifecycle(t);}
   }
 
   private homeLook() {
