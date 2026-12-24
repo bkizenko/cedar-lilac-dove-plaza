@@ -1,0 +1,14 @@
+birth1-auto-births.test.mjs	Auto work: a reserve above 480 s but below the full-horizon need still permits a birth; default does not
+domination-native.test.mjs	TIMEOUT
+field-area.test.mjs	GW-02 audit: each tile preview verdict equals the commit outcome (one validation path), with and without fog
+field-work.test.mjs	FAILED
+field-work.test.mjs	the full simulation keeps a staffed field working with movement and resident separation enabled
+iron-metallurgy-chain.test.mjs	TIMEOUT
+mind-town.test.mjs	TIMEOUT
+simulation-worker-core.test.mjs	FAILED
+simulation-worker-core.test.mjs	actual Worker computes bounded native availability read models; stale advice cannot spend physical inputs
+society-civic-live.test.mjs	TIMEOUT
+society-outcomes.test.mjs	FAILED
+society-outcomes.test.mjs	M2-15 fixed worlds (123456, 20260101): decision layer vs plain rulers, 360 s
+trade-needs-native-route.test.mjs	FAILED
+trade-needs-native-route.test.mjs	needs caravan physically completes a long native land round trip without a route-budget deadlock
