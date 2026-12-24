@@ -1,0 +1,98 @@
+typecheck	ok
+settlements-stages.test.mjs	FAILED
+settlements-stages.test.mjs	not ok 1 - stageFor is exactly stageStep on pressure 1 - allegiance/100
+settlements-stages.test.mjs	  ---
+settlements-stages.test.mjs	  duration_ms: 2.718023
+settlements-stages.test.mjs	  type: 'test'
+settlements-stages.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-stages.test.mjs:7:1'
+settlements-stages.test.mjs	  failureType: 'testCodeFailure'
+settlements-stages.test.mjs	  error: |-
+settlements-stages.test.mjs	    loyal 47.5
+settlements-stages.test.mjs	    
+settlements-stages.test.mjs	    'loyal' !== 'restive'
+settlements-stages.test.mjs	    
+settlements-stages.test.mjs	  code: 'ERR_ASSERTION'
+settlements-stages.test.mjs	  name: 'AssertionError'
+settlements-stages.test.mjs	  expected: 'restive'
+settlements-stages.test.mjs	  actual: 'loyal'
+settlements-stages.test.mjs	--
+settlements-stages.test.mjs	not ok 4 - hysteresis: Allegiance must recover past the stage threshold plus the down margin to step back
+settlements-stages.test.mjs	  ---
+settlements-stages.test.mjs	  duration_ms: 0.410268
+settlements-stages.test.mjs	  type: 'test'
+settlements-stages.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-stages.test.mjs:25:1'
+settlements-stages.test.mjs	  failureType: 'testCodeFailure'
+settlements-stages.test.mjs	  error: |-
+settlements-stages.test.mjs	    Expected values to be strictly equal:
+settlements-stages.test.mjs	    
+settlements-stages.test.mjs	    'loyal' !== 'restive'
+settlements-stages.test.mjs	    
+settlements-stages.test.mjs	  code: 'ERR_ASSERTION'
+settlements-stages.test.mjs	  name: 'AssertionError'
+settlements-stages.test.mjs	  expected: 'restive'
+settlements-stages.test.mjs	  actual: 'loyal'
+settlements-tax-muster.test.mjs	FAILED
+settlements-tax-muster.test.mjs	not ok 1 - charter and payload checks, real local tax gathering, physical delivery and return
+settlements-tax-muster.test.mjs	  ---
+settlements-tax-muster.test.mjs	  duration_ms: 13037.10232
+settlements-tax-muster.test.mjs	  type: 'test'
+settlements-tax-muster.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-tax-muster.test.mjs:12:1'
+settlements-tax-muster.test.mjs	  failureType: 'testCodeFailure'
+settlements-tax-muster.test.mjs	  error: 'No known reachable work — explore for resources or build an outpost'
+settlements-tax-muster.test.mjs	  code: 'ERR_ASSERTION'
+settlements-tax-muster.test.mjs	  name: 'AssertionError'
+settlements-tax-muster.test.mjs	  expected: true
+settlements-tax-muster.test.mjs	  actual: false
+settlements-tax-muster.test.mjs	  operator: '=='
+settlements-tax-muster.test.mjs	  stack: |-
+settlements-tax-muster.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-tax-muster.test.mjs:38:9)
+settlements-tax-muster.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+settlements-view.test.mjs	FAILED
+settlements-view.test.mjs	not ok 2 - pure helpers: bands, bearings, standings, terms sorted with levers
+settlements-view.test.mjs	  ---
+settlements-view.test.mjs	  duration_ms: 1.511132
+settlements-view.test.mjs	  type: 'test'
+settlements-view.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-view.test.mjs:16:1'
+settlements-view.test.mjs	  failureType: 'testCodeFailure'
+settlements-view.test.mjs	  error: |-
+settlements-view.test.mjs	    Expected values to be strictly equal:
+settlements-view.test.mjs	    + actual - expected
+settlements-view.test.mjs	    
+settlements-view.test.mjs	    + 'secure'
+settlements-view.test.mjs	    - 'wavering'
+settlements-view.test.mjs	    
+settlements-view.test.mjs	  code: 'ERR_ASSERTION'
+settlements-view.test.mjs	  name: 'AssertionError'
+settlements-view.test.mjs	--
+settlements-view.test.mjs	not ok 3 - hall rows: capital first without allegiance, crowded line, tracked hall bar, stage line, speciality options
+settlements-view.test.mjs	  ---
+settlements-view.test.mjs	  duration_ms: 6391.446004
+settlements-view.test.mjs	  type: 'test'
+settlements-view.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-view.test.mjs:25:1'
+settlements-view.test.mjs	  failureType: 'testCodeFailure'
+settlements-view.test.mjs	  error: |-
+settlements-view.test.mjs	    Expected values to be strictly equal:
+settlements-view.test.mjs	    + actual - expected
+settlements-view.test.mjs	    
+settlements-view.test.mjs	    + 'wavering'
+settlements-view.test.mjs	    - 'strained'
+settlements-view.test.mjs	    
+settlements-view.test.mjs	  code: 'ERR_ASSERTION'
+settlements-view.test.mjs	  name: 'AssertionError'
+settlements-view.test.mjs	--
+settlements-view.test.mjs	not ok 5 - hall decision: shown for autonomous and breakaway with the report options, not for loyal or expired
+settlements-view.test.mjs	  ---
+settlements-view.test.mjs	  duration_ms: 1805.236417
+settlements-view.test.mjs	  type: 'test'
+settlements-view.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-view.test.mjs:46:1'
+settlements-view.test.mjs	  failureType: 'testCodeFailure'
+settlements-view.test.mjs	  error: |-
+settlements-view.test.mjs	    The expression evaluated to a falsy value:
+settlements-view.test.mjs	    
+settlements-view.test.mjs	      assert.ok(d)
+settlements-view.test.mjs	    
+settlements-view.test.mjs	  code: 'ERR_ASSERTION'
+settlements-view.test.mjs	  name: 'AssertionError'
+settlements-view.test.mjs	  expected: true
+settlements-view.test.mjs	  actual: ~
+wealth.test.mjs	ok	# pass 21
