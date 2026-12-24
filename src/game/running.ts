@@ -14,13 +14,21 @@ export const RUN_RULES={
  /** winded people do not run again before this much breath is back */again:.45,
  /** a load, armour and few or many years shorten it */loadCost:1.1,armourCost:.35,youngCost:.7,
  /** how near a foe is the last stretch of a charge, alone and in ranks */chargeMeters:26,ranksMeters:9,/** farther than this from the trouble people still hurry to it */hurryMeters:5,
+ /** one shout of "quick!" buys this many seconds at a run, never more than so many ahead, and none from those short of breath */urgeSeconds:1.5,urgeAhead:4,urgeBreath:.3,
  /** a winded arm hits this much softer */weakest:.72,
 } as const;
 const R=RUN_RULES;
 type Breath={wind:number;at:number;running:boolean;winded:boolean};
 const breaths=new WeakMap<Unit,Breath>();
 const alarmed=/shelter from invaders|Alarm — seeking shelter|getting away|running|Falling back|Running to/;
+const urged=new WeakMap<Unit,number>();
+/** Hurry this person along for a moment. Pressing again and again helps until their breath runs short. */
+export function urge(g:Game,u:Unit):boolean{
+ const b=breath(g,u);if(b.winded||b.wind<R.urgeBreath)return false;
+ const now=g.state.time,had=urged.get(u)??0;urged.set(u,Math.min(now+R.urgeAhead,(had>now&&had<=now+R.urgeAhead?had:now)+R.urgeSeconds));return true;
+}
 function wants(g:Game,u:Unit):boolean{
+ if((urged.get(u)??0)>g.state.time&&(urged.get(u)??0)<=g.state.time+R.urgeAhead&&!u.boat&&!u.prisoner)return true;
  if(u.boat||u.haulage||u.prisoner||u.hullRecovery||u.escortId!==undefined)return false;
  if(u.rout)return true;
  if(u.withdraw)return true;
