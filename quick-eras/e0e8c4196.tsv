@@ -1,0 +1,170 @@
+typecheck	ok
+eras-steam.test.mjs	FAILED
+eras-steam.test.mjs	not ok 7 - a rival: the pump dries the pits, opens deeper ore, burns the seam and fills the street with smoke
+eras-steam.test.mjs	  ---
+eras-steam.test.mjs	  duration_ms: 3230.374204
+eras-steam.test.mjs	  type: 'test'
+eras-steam.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/eras-steam.test.mjs:26:1'
+eras-steam.test.mjs	  failureType: 'testCodeFailure'
+eras-steam.test.mjs	  error: 'ore below the water is opened'
+eras-steam.test.mjs	  code: 'ERR_ASSERTION'
+eras-steam.test.mjs	  name: 'AssertionError'
+eras-steam.test.mjs	  expected: true
+eras-steam.test.mjs	  actual: false
+eras-steam.test.mjs	  operator: '=='
+eras-steam.test.mjs	  stack: |-
+eras-steam.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/eras-steam.test.mjs:30:48)
+eras-steam.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+eras-writing.test.mjs	ok	# pass 12
+health-risk.test.mjs	ok	# pass 5
+eras-iron.test.mjs	ok	# pass 11
+iron-batch-orders.test.mjs	ok	# pass 4
+iron-metallurgy-chain.test.mjs	FAILED
+iron-metallurgy-chain.test.mjs	not ok 1 - native finite ore and actual charcoal become delivered bloom then usable iron, equipping a working and repaired owned tool
+iron-metallurgy-chain.test.mjs	  ---
+iron-metallurgy-chain.test.mjs	  duration_ms: 90645.60435
+iron-metallurgy-chain.test.mjs	  type: 'test'
+iron-metallurgy-chain.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/iron-metallurgy-chain.test.mjs:35:1'
+iron-metallurgy-chain.test.mjs	  failureType: 'testCodeFailure'
+iron-metallurgy-chain.test.mjs	  error: |-
+iron-metallurgy-chain.test.mjs	    all ten charcoal units came from actual paid timber
+iron-metallurgy-chain.test.mjs	    
+iron-metallurgy-chain.test.mjs	    67 !== 40
+iron-metallurgy-chain.test.mjs	    
+iron-metallurgy-chain.test.mjs	  code: 'ERR_ASSERTION'
+iron-metallurgy-chain.test.mjs	  name: 'AssertionError'
+iron-metallurgy-chain.test.mjs	  expected: 40
+iron-metallurgy-chain.test.mjs	  actual: 67
+civic-buildings.test.mjs	ok	# pass 14
+late2-industry.test.mjs	FAILED
+late2-industry.test.mjs	not ok 1 - default worlds: brickworks, colliery and bricks do not exist; default digest is unchanged; SAVE_VERSION stays 17
+late2-industry.test.mjs	  ---
+late2-industry.test.mjs	  duration_ms: 3765.737991
+late2-industry.test.mjs	  type: 'test'
+late2-industry.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/late2-industry.test.mjs:36:1'
+late2-industry.test.mjs	  failureType: 'testCodeFailure'
+late2-industry.test.mjs	  error: |-
+late2-industry.test.mjs	    default world bit-identical to origin/main
+late2-industry.test.mjs	    + actual - expected
+late2-industry.test.mjs	    
+late2-industry.test.mjs	    + '3b99c1544049c5fb'
+late2-industry.test.mjs	    - '824abd608d1931e7'
+late2-industry.test.mjs	    
+late2-industry.test.mjs	  code: 'ERR_ASSERTION'
+late2-industry.test.mjs	  name: 'AssertionError'
+methods-core.test.mjs	FAILED
+methods-core.test.mjs	not ok 1 - method table: no cycles, every legacy age gate mapped, eraHint equals the old minimum age
+methods-core.test.mjs	  ---
+methods-core.test.mjs	  duration_ms: 3.690048
+methods-core.test.mjs	  type: 'test'
+methods-core.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/methods-core.test.mjs:22:1'
+methods-core.test.mjs	  failureType: 'testCodeFailure'
+methods-core.test.mjs	  error: 'gate building:aqueduct has a method'
+methods-core.test.mjs	  code: 'ERR_ASSERTION'
+methods-core.test.mjs	  name: 'AssertionError'
+methods-core.test.mjs	  expected: true
+methods-core.test.mjs	  operator: '=='
+methods-core.test.mjs	  stack: |-
+methods-core.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/methods-core.test.mjs:31:68)
+methods-core.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+methods-core.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+trade2-coins-ai.test.mjs	ok	# pass 4
+trade-offer-age.test.mjs	ok	# pass 2
+ladder-e-industrial.test.mjs	FAILED
+ladder-e-industrial.test.mjs	not ok 2 - default worlds: no ladder E state, no coal, Renaissance is final, tables index 0-5 unchanged, nothing new offered
+ladder-e-industrial.test.mjs	  ---
+ladder-e-industrial.test.mjs	  duration_ms: 4082.81853
+ladder-e-industrial.test.mjs	  type: 'test'
+ladder-e-industrial.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/ladder-e-industrial.test.mjs:41:1'
+ladder-e-industrial.test.mjs	  failureType: 'testCodeFailure'
+ladder-e-industrial.test.mjs	  error: |-
+ladder-e-industrial.test.mjs	    Expected values to be strictly deep-equal:
+ladder-e-industrial.test.mjs	    + actual - expected
+ladder-e-industrial.test.mjs	    ... Skipped lines
+ladder-e-industrial.test.mjs	    
+ladder-e-industrial.test.mjs	      [
+ladder-e-industrial.test.mjs	        {
+ladder-e-industrial.test.mjs	          amount: 118,
+ladder-e-industrial.test.mjs	          id: 376,
+ladder-e-industrial.test.mjs	--
+ladder-e-industrial.test.mjs	not ok 3 - coal seams: deterministic, on dry ground away from the start, unique ids, A to D sites unmoved, save round trip
+ladder-e-industrial.test.mjs	  ---
+ladder-e-industrial.test.mjs	  duration_ms: 1965.279309
+ladder-e-industrial.test.mjs	  type: 'test'
+ladder-e-industrial.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/ladder-e-industrial.test.mjs:60:1'
+ladder-e-industrial.test.mjs	  failureType: 'testCodeFailure'
+ladder-e-industrial.test.mjs	  error: |-
+ladder-e-industrial.test.mjs	    A to D untouched
+ladder-e-industrial.test.mjs	    + actual - expected
+ladder-e-industrial.test.mjs	    ... Skipped lines
+ladder-e-industrial.test.mjs	    
+ladder-e-industrial.test.mjs	      [
+ladder-e-industrial.test.mjs	        {
+ladder-e-industrial.test.mjs	          amount: 118,
+ladder-e-industrial.test.mjs	          id: 376,
+ladder-e-industrial.test.mjs	--
+ladder-e-industrial.test.mjs	not ok 7 - method rows: practice-learned, parents exist, gates mapped, eraHint matches the legacy age, only in ladder E worlds
+ladder-e-industrial.test.mjs	  ---
+ladder-e-industrial.test.mjs	  duration_ms: 1660.854495
+ladder-e-industrial.test.mjs	  type: 'test'
+ladder-e-industrial.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/ladder-e-industrial.test.mjs:158:1'
+ladder-e-industrial.test.mjs	  failureType: 'testCodeFailure'
+ladder-e-industrial.test.mjs	  error: |-
+ladder-e-industrial.test.mjs	    the coking parent (charcoal clamps) is ancestral
+ladder-e-industrial.test.mjs	    
+ladder-e-industrial.test.mjs	    false !== true
+ladder-e-industrial.test.mjs	    
+ladder-e-industrial.test.mjs	  code: 'ERR_ASSERTION'
+ladder-e-industrial.test.mjs	  name: 'AssertionError'
+ladder-e-industrial.test.mjs	  expected: true
+ladder-e-industrial.test.mjs	  actual: false
+organic-methods-reach.test.mjs	FAILED
+organic-methods-reach.test.mjs	not ok 1 - every method of every age can be reached from what all peoples start with
+organic-methods-reach.test.mjs	  ---
+organic-methods-reach.test.mjs	  duration_ms: 16.342056
+organic-methods-reach.test.mjs	  type: 'test'
+organic-methods-reach.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/organic-methods-reach.test.mjs:33:1'
+organic-methods-reach.test.mjs	  failureType: 'testCodeFailure'
+organic-methods-reach.test.mjs	  error: |-
+organic-methods-reach.test.mjs	    Expected values to be strictly deep-equal:
+organic-methods-reach.test.mjs	    + actual - expected
+organic-methods-reach.test.mjs	    
+organic-methods-reach.test.mjs	    + [
+organic-methods-reach.test.mjs	    +   '3 power.steamPump: good nails, good nails'
+organic-methods-reach.test.mjs	    + ]
+organic-methods-reach.test.mjs	    - []
+organic-methods-reach.test.mjs	    
+age-classical-buildings.test.mjs	FAILED
+age-classical-buildings.test.mjs	not ok 1 - eight Classical buildings open with the Classical Age; the aqueduct and the long canal wait for it too
+age-classical-buildings.test.mjs	  ---
+age-classical-buildings.test.mjs	  duration_ms: 2.439721
+age-classical-buildings.test.mjs	  type: 'test'
+age-classical-buildings.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/age-classical-buildings.test.mjs:15:1'
+age-classical-buildings.test.mjs	  failureType: 'testCodeFailure'
+age-classical-buildings.test.mjs	  error: |-
+age-classical-buildings.test.mjs	    Expected values to be strictly equal:
+age-classical-buildings.test.mjs	    
+age-classical-buildings.test.mjs	    9 !== 8
+age-classical-buildings.test.mjs	    
+age-classical-buildings.test.mjs	  code: 'ERR_ASSERTION'
+age-classical-buildings.test.mjs	  name: 'AssertionError'
+age-classical-buildings.test.mjs	  expected: 8
+age-classical-buildings.test.mjs	  actual: 9
+age-classical-buildings.test.mjs	--
+age-classical-buildings.test.mjs	not ok 10 - a rival builds each one for its own need and works it
+age-classical-buildings.test.mjs	  ---
+age-classical-buildings.test.mjs	  duration_ms: 488.506649
+age-classical-buildings.test.mjs	  type: 'test'
+age-classical-buildings.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/age-classical-buildings.test.mjs:55:1'
+age-classical-buildings.test.mjs	  failureType: 'testCodeFailure'
+age-classical-buildings.test.mjs	  error: 'need is not a function'
+age-classical-buildings.test.mjs	  code: 'ERR_TEST_FAILURE'
+age-classical-buildings.test.mjs	  name: 'TypeError'
+age-classical-buildings.test.mjs	  stack: |-
+age-classical-buildings.test.mjs	    rivalBuilds (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/helpers/age-buildings.mjs:43:34)
+age-classical-buildings.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/age-classical-buildings.test.mjs:59:26)
+age-classical-buildings.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+age-classical-buildings.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+age-classical-buildings.test.mjs	    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+age-iron-buildings.test.mjs	ok	# pass 10
+organic-methods.test.mjs	ok	# pass 9
