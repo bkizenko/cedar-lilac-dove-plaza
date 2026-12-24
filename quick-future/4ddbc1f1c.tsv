@@ -1,0 +1,38 @@
+typecheck	FAILED
+typecheck	src/game/eras/writing/index.ts(50,61): error TS2304: Cannot find name 'serviceOn'.
+typecheck	src/game/eras/writing/index.ts(56,138): error TS2304: Cannot find name 'serviceOn'.
+typecheck	src/game/rivalOperations.ts(51,60): error TS2367: This comparison appears to be unintentional because the types '"hoplite" | "pikeman"' and '"tank"' have no overlap.
+elec1-parity.test.mjs	ok	# pass 4
+age-medieval-buildings.test.mjs	ok	# pass 12
+future-ladder.test.mjs	FAILED
+future-ladder.test.mjs	not ok 3 - crafts: every row grows from one before it, opens something real, and each age has enough of them
+future-ladder.test.mjs	  ---
+future-ladder.test.mjs	  duration_ms: 19267.016269
+future-ladder.test.mjs	  type: 'test'
+future-ladder.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/future-ladder.test.mjs:51:1'
+future-ladder.test.mjs	  failureType: 'testCodeFailure'
+future-ladder.test.mjs	  error: |-
+future-ladder.test.mjs	    The expression evaluated to a falsy value:
+future-ladder.test.mjs	    
+future-ladder.test.mjs	      assert.ok(p&&p.craftsNeeded>=3&&!p.ready)
+future-ladder.test.mjs	    
+future-ladder.test.mjs	  code: 'ERR_ASSERTION'
+future-ladder.test.mjs	  name: 'AssertionError'
+future-ladder.test.mjs	  expected: true
+future-ladder.test.mjs	  actual: ~
+ladder-f-electric.test.mjs	FAILED
+ladder-f-electric.test.mjs	not ok 2 - default and ladder E worlds: no ladder F, ceilings stay 5 and 6, digests bit-identical, nothing electric offered
+ladder-f-electric.test.mjs	  ---
+ladder-f-electric.test.mjs	  duration_ms: 3967.272604
+ladder-f-electric.test.mjs	  type: 'test'
+ladder-f-electric.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/ladder-f-electric.test.mjs:37:1'
+ladder-f-electric.test.mjs	  failureType: 'testCodeFailure'
+ladder-f-electric.test.mjs	  error: |-
+ladder-f-electric.test.mjs	    Expected values to be strictly deep-equal:
+ladder-f-electric.test.mjs	    + actual - expected
+ladder-f-electric.test.mjs	    
+ladder-f-electric.test.mjs	      [
+ladder-f-electric.test.mjs	    +   'Paleolithic',
+ladder-f-electric.test.mjs	    -   'Stone',
+ladder-f-electric.test.mjs	        'Bronze',
+ladder-f-electric.test.mjs	        'Iron',
