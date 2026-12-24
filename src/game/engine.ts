@@ -77,7 +77,7 @@ import { Game } from "./sim";
 import { GameAudio } from "./audio";
 import { probeWorld } from "./audioProbe";
 import { drainWorkImpacts } from "../scene/characterAnim";
-import { updateRestoreIssue, decideRestore, beginRestoreAttempt, clearRestoreAttempt, quarantineSlots, restoreKeptSlots, MAX_RESTORE_CHARS, type KeyStore } from "./bootRestore";
+import { updateRestoreIssue, decideRestore, beginRestoreAttempt, clearRestoreAttempt, finishRestoredBoot, quarantineSlots, restoreKeptSlots, MAX_RESTORE_CHARS, type KeyStore } from "./bootRestore";
 import { labSaveKey, saveGame, loadRaw, loadBootVillage, hasSave, saveSlotChars, protectGame, exportGame, saveTestLabGame, loadTestLabGame } from "./save";
 import type { BldType, HudSnapshot } from "./types";
 import { WorldView } from "@/scene/world";
@@ -234,7 +234,9 @@ export class Engine {
     if(!this.originalGame||!this.game.testMode)throw new Error('Worker experiment requires an isolated Test Lab session');
     if(this.workerHost||this.workerBridgeTransition)throw new Error('A worker session already exists');
     const original=this.game,snapshot=encodeGame(original),context={started:original.started,awaitingStart:original.awaitingStart,testMode:original.testMode,revealMap:original.revealMap};this.autosave.invalidate();
-    this.dispatchEpoch;this.workerBridgeTransition=true;this.dispatchGeneration++;const transitionEpoch=this.dispatchGeneration;
+    // Observe any replacement state before the worker transition freezes the epoch.
+    void this.dispatchEpoch;
+    this.workerBridgeTransition=true;this.dispatchGeneration++;const transitionEpoch=this.dispatchGeneration;
     const host=new SimulationWorkerHost({onPresentation:()=>{if(this.workerHost===host)this.pushHud();},onFault:error=>console.error(error)});
     try{
       await host.initialize(snapshot,context);if(this.disposed||this.closing||this.game!==original||this.dispatchGeneration!==transitionEpoch)throw new Error('Worker startup was superseded by a village transition');
@@ -581,6 +583,7 @@ export class Engine {
       return;
     }
     this.restoreFailure=null;
+    const restoreStarted=Date.now();
     const present=hasSave();let saved:ReturnType<typeof loadBootVillage>=null,restoredVillage=false;
     if(!present||opts.skipRestore)clearRestoreAttempt(browserMarkStore()); // nothing to restore: no stale marker may outlive this start
     if(present){
@@ -588,7 +591,7 @@ export class Engine {
       // Never plant a boot-loop marker on storage that cannot clear it.
       // Leave held saves untouched if recovery cannot safely rotate slots.
       const canClear=typeof mark.removeItem==='function';
-      const interrupted=opts.skipRestore||!canClear?false:beginRestoreAttempt(mark,Date.now());
+      const interrupted=opts.skipRestore||!canClear?false:beginRestoreAttempt(mark,restoreStarted);
       const chars=saveSlotChars(),reasons:string[]=[];
       if(!opts.skipRestore&&!interrupted&&chars<=MAX_RESTORE_CHARS){try{saved=loadBootVillage(reasons);}catch(e){reasons.push(e instanceof Error?e.message:String(e));}}
       const decision=decideRestore({skipRestore:!!opts.skipRestore,present,interrupted,chars,loadable:!!saved,reasons});
@@ -629,11 +632,11 @@ export class Engine {
       }
     }
     this.running = true;
-    if(restoredVillage)setTimeout(()=>clearRestoreAttempt(browserMarkStore()),2000); // restore + scene finished; a hang above leaves the marker and the next start skips restore
     this.last = performance.now();
     loadProgress.reach('frame');
     this.view.renderer.setAnimationLoop((t) => this.frame(t));
     this.pushHud();
+    if(restoredVillage)finishRestoredBoot(browserMarkStore(),restoreStarted,window);
   }
 
   /** The last fresh-world arguments (start screen or New world form), so "Begin again" keeps the same world options (Full Hearthwild etc). Session-only; absent after a page reload. */

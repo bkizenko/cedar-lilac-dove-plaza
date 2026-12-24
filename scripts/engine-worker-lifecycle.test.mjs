@@ -1,19 +1,20 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {registerHooks} from 'node:module';import {Worker} from 'node:worker_threads';
+import {newMode as newFirstPerson} from '../src/game/firstPerson.ts';
 import {Game} from '../src/game/sim.ts';import {parseStoredSave} from '../src/game/storageCodec.ts';
 import {SAVE_KEY} from '../src/game/constants.ts';import {nativeDairyVillage} from './helpers/native-dairy-village.mjs';
 import {SimulationWorkerClient} from '../src/game/simulationWorkerClient.ts';import {SimulationWorkerHost} from '../src/game/simulationWorkerHost.ts';
 registerHooks({resolve(specifier,context,next){if(specifier.startsWith('@/'))return next(new URL(`../src/${specifier.slice(2)}.ts`,import.meta.url).href,context);return next(specifier,context);}});
 const {Engine}=await import('../src/game/engine.ts');
 function host(){
- const worker=new Worker(new URL('./fixtures/simulation-worker-adapter.mjs',import.meta.url),{execArgv:['--import',new URL('./game-loader.mjs',import.meta.url).pathname]});
+ const worker=new Worker(new URL('./fixtures/simulation-worker-adapter.mjs',import.meta.url),{execArgv:[...process.execArgv.filter(arg=>arg==='--experimental-strip-types'),'--import',new URL('./game-loader.mjs',import.meta.url).pathname]});
  const port={onmessage:null,onerror:null,onmessageerror:null,postMessage:(m,t=[])=>worker.postMessage(m,t),terminate:()=>{void worker.terminate();}};
  worker.on('message',data=>port.onmessage?.({data}));worker.on('error',error=>port.onerror?.({preventDefault(){},message:error.message}));
  return new SimulationWorkerHost({client:new SimulationWorkerClient({createWorker:()=>port})});
 }
 function deferred(){let resolve;return{promise:new Promise(r=>{resolve=r;}),resolve:v=>resolve(v)};}
 function fixture(owner,allHosts){
- const e=Object.create(Engine.prototype);Object.assign(e,{game:owner.game,workerHost:owner,originalGame:null,originalWorkerHost:null,disposed:false,fps:60,readModelCache:new Map(),dispatchRevision:0,dispatchSequence:0,autosave:{invalidate(){},dispose(){}},keyboard:{groups:new Map()},canvas:{focus(){},removeEventListener(){}},audio:{unlock(){},play(){},dispose(){}},view:{look:{set(){}},rebuild(){if(e.failRender){e.failRender=false;throw Error('actual renderer rejected prepared scene');}},renderer:{setAnimationLoop(){}},dispose(){}},shown:[]});
+ const e=Object.create(Engine.prototype);Object.assign(e,{game:owner.game,firstPerson:newFirstPerson(),workerHost:owner,originalGame:null,originalWorkerHost:null,disposed:false,fps:60,readModelCache:new Map(),dispatchRevision:0,dispatchSequence:0,autosave:{invalidate(){},dispose(){}},keyboard:{groups:new Map()},canvas:{focus(){},removeEventListener(){}},audio:{unlock(){},play(){},dispose(){}},view:{look:{set(){}},rebuild(){if(e.failRender){e.failRender=false;throw Error('actual renderer rejected prepared scene');}},renderer:{setAnimationLoop(){}},dispose(){}},shown:[]});
  e.pushHud=()=>e.shown.push(e.game);e.createLifecycleWorker=()=>{const next=host();allHosts.push(next);return next;};return e;
 }
 test('real Worker lifecycle preserves original owner, paid Lab goods, metadata-safe import, rollback and final checkpoint',async()=>{

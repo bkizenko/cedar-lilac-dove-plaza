@@ -1,0 +1,58 @@
+mkdir -p .play/update-dec24/clean && git archive b0c2fc6 src package.json scripts/game-loader.mjs scripts/test-lab-observed-fog.test.mjs | tar -xf - -C .play/update-dec24/clean && cd .play/update-dec24/clean && node --experimental-strip-types --import ./scripts/game-loader.mjs --test --test-concurrency=1 scripts/test-lab-observed-fog.test.mjs
+TAP version 13
+# (node:16471) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: real Test Lab reveal toggles twice without permanently exploring unknown terrain
+ok 1 - real Test Lab reveal toggles twice without permanently exploring unknown terrain
+  ---
+  duration_ms: 643.152208
+  type: 'test'
+  ...
+# Subtest: real Test Lab on/off checkpoints strictly reload and resume reveal while original village slots remain byte-identical
+ok 2 - real Test Lab on/off checkpoints strictly reload and resume reveal while original village slots remain byte-identical
+  ---
+  duration_ms: 2080.633625
+  type: 'test'
+  ...
+# Subtest: real resident movement under reveal persists only actual observations and remembered ages through strict save/load
+ok 3 - real resident movement under reveal persists only actual observations and remembered ages through strict save/load
+  ---
+  duration_ms: 1952.433916
+  type: 'test'
+  ...
+# Subtest: real reset discards the prior reveal buffer and reveal outside Test Lab remains ineffective
+not ok 4 - real reset discards the prior reveal buffer and reveal outside Test Lab remains ineffective
+  ---
+  duration_ms: 521.860666
+  type: 'test'
+  location: '.play/update-dec24/clean/scripts/test-lab-observed-fog.test.mjs:63:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+
+      assert.ok(count(g.vision)>0&&count(g.vision)<FOW*FOW)
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file://.play/update-dec24/clean/scripts/test-lab-observed-fog.test.mjs:66:9)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 3
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 6489.910917
+exit 1

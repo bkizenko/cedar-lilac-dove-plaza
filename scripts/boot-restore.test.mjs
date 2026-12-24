@@ -1,6 +1,6 @@
 // BOOTRESTORE: a stored village that cannot be restored must never trap the player on the error screen, never be deleted, and never loop.
 import test from 'node:test';import assert from 'node:assert/strict';
-import {decideRestore,beginRestoreAttempt,clearRestoreAttempt,quarantineSlots,restoreKeptSlots,readKeptIndex,restoreFailedLine,MAX_RESTORE_CHARS,BOOT_MARK_KEY} from '../src/game/bootRestore.ts';
+import {decideRestore,beginRestoreAttempt,clearRestoreAttempt,finishRestoredBoot,quarantineSlots,restoreKeptSlots,readKeptIndex,restoreFailedLine,MAX_RESTORE_CHARS,BOOT_MARK_KEY} from '../src/game/bootRestore.ts';
 const mem=(init={})=>{const m=new Map(Object.entries(init));return{m,getItem:k=>m.has(k)?m.get(k):null,setItem:(k,v)=>{m.set(k,v);},removeItem:k=>{m.delete(k);}};};
 const base={skipRestore:false,present:true,interrupted:false,chars:1000,loadable:true,reasons:[]};
 const SLOTS=[{slot:'primary',slotKey:'K'},{slot:'backup',slotKey:'K:bak'},{slot:'protected',slotKey:'K:protected'}];
@@ -36,4 +36,23 @@ test('quarantine copies, verifies, then clears; never deletes; repeats add nothi
 test('quarantine never clears a slot whose copy cannot be verified',()=>{
  const s=mem({K:'v'});const bad={...s,setItem:(k,v)=>{if(k.includes(':kept:'))return;s.setItem(k,v);}};
  const q=quarantineSlots(bad,'K',SLOTS,'r',1);assert.equal(q.kept,0);assert.deepEqual(q.unsafe,['primary']);assert.equal(s.getItem('K'),'v');
+});
+
+test('a completed boot clears its own marker on immediate navigation or timeout, never a newer one',()=>{
+ for(const mode of ['pagehide','delay','superseded']){
+   const s=mem(),page=new EventTarget();
+   let timer;
+   page.setTimeout=(f,ms)=>{assert.equal(ms,2000);timer=f;return 1;};
+   page.clearTimeout=id=>{assert.equal(id,1);timer=null;};
+   assert.equal(beginRestoreAttempt(s,100),false);
+   finishRestoredBoot(s,100,page);
+   assert.equal(s.getItem(BOOT_MARK_KEY),'100');
+   if(mode==='superseded')beginRestoreAttempt(s,200);
+   if(mode==='delay')timer();else page.dispatchEvent(new Event('pagehide'));
+   assert.equal(timer,null);
+   assert.equal(s.getItem(BOOT_MARK_KEY),mode==='superseded'?'200':null);
+   beginRestoreAttempt(s,300);
+   page.dispatchEvent(new Event('pagehide'));
+   assert.equal(s.getItem(BOOT_MARK_KEY),'300');
+ }
 });
