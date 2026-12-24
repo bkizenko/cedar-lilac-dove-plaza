@@ -2273,7 +2273,7 @@ export class Game {
     this.selectedResource=null;this.selectedWaterReach=null;this.selectedCritter=null;this.selectedCritters=[];this.selectedBoat=null;this.rebuildWalk();workRuntime(this);
   }
 
-  interruptMission(u:Unit) {
+  interruptMission(u:Unit,reason?:'defense-return') {
     releaseArmorCollection(this,u);
     if(u.recruitingAt!==undefined){delete u.recruitingAt;u.jobLock=false;}
     delete u.playerTactical;
@@ -2308,7 +2308,8 @@ export class Game {
     pauseCoastalTrade(this,u);
     pauseArmorRepair(this,u);
     pauseGarmentRepair(this,u);
-    pauseProduction(this,u);
+    // A temporary weapon loan doesn't replace the maker's paid assignment.
+    if(reason!=='defense-return')pauseProduction(this,u);
     pauseWildWork(this,u);
     pauseFibreWork(this,u);
     if(u.clayWork)u.clayWork.paused=true;
@@ -6881,7 +6882,8 @@ export class Game {
             if(productionApprenticeAI(this,u,sdt))continue;
             if(armorRepairAI(this,u,sdt))continue;
             if(garmentRepairAI(this,u,sdt))continue;
-            if(productionAI(this,u,sdt))continue;
+            // Keep the paid parcel with its maker until the weapon is physically returned.
+            if(!u.demobilizing&&productionAI(this,u,sdt))continue;
             if(campRelocationAI(this,u,sdt))continue;
             if(societyMissionAI(this,u,sdt))continue;
             if(captureIntentAI(this,u,sdt))continue;
