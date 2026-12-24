@@ -16,8 +16,8 @@ export function GlassPanel({theme,crest=true,className='',children,as:Tag='secti
  return <Tag ref={(e:HTMLElement|null)=>{box.current=e;}} className={'glass '+className}>{w>0&&<svg aria-hidden="true" width={w} height={h} viewBox={`0 0 ${w} ${h}`}><defs>
    <linearGradient id={id+'g'} x2="0" y2="1"><stop offset="0" stopColor={theme.glass[0]} stopOpacity=".95"/><stop offset="1" stopColor={theme.glass[1]} stopOpacity=".88"/></linearGradient>
    <linearGradient id={id+'m'} x2="1" y2="1"><stop offset="0" stopColor={theme.metalHi}/><stop offset=".35" stopColor={theme.metal}/><stop offset=".7" stopColor={theme.metalLo}/><stop offset="1" stopColor={theme.metal}/></linearGradient></defs>
-   <path d={outline(w,h,c,k,1)} fill={`url(#${id}g)`} stroke="rgba(0,0,0,.55)" strokeWidth="2"/><path d={outline(w,h,c,k,5)} fill="none" stroke={`url(#${id}m)`} strokeWidth="1.3"/>
-   {crest&&<g transform={`translate(${w/2-18} -4)`}><path d="M-8 9H44" stroke={theme.glass[0]} strokeWidth="7"/><path d={ORNAMENT[theme.dress.motif]} transform="scale(1.5)" fill="none" stroke={`url(#${id}m)`} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></g>}
+   <path className="g-fill" d={outline(w,h,c,k,1)} fill={`url(#${id}g)`} stroke="rgba(0,0,0,.55)" strokeWidth="2"/><path className="g-line" d={outline(w,h,c,k,5)} fill="none" stroke={`url(#${id}m)`} strokeWidth="1.3"/>
+   {crest&&<g transform={`translate(${w/2-18} -4)`}><path className="g-gap" d="M-8 9H44" stroke={theme.glass[0]} strokeWidth="7"/><path className="g-sign" d={ORNAMENT[theme.dress.motif]} transform="scale(1.5)" fill="none" stroke={`url(#${id}m)`} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></g>}
   </svg>}{children}</Tag>;
 }
 /** A round medal: a ring of their metal around dark enamel. */
