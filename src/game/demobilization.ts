@@ -132,7 +132,7 @@ export function demobilizationAI(g:Game,u:Unit,dt:number){
  const war=u.returnAfterCombat?warUnderWay(g.state,u.team):undefined,serving=!!war&&(war.phase==='marching'||war.phase==='siege')&&war.armyIds.includes(u.id);
  if(u.townGoal&&u.returnAfterCombat&&!u.emergency){
   const duty=townDuty(g,u,dt);if(duty!=='done')return duty==='busy';
-  if(!serving)queueStandDown(g,u);
+  if(!serving||u.townGoal!=='conquer')queueStandDown(g,u); // raiders and slavers are finished when their work is
   else{ // the town has yielded: stand at its hall until it is taken in hand
    const hall=g.state.buildings.find(b=>b.id===war!.hallId&&b.hp>0);
    if(hall&&(u.order==='idle'||u.order==='hold')){const far=Math.hypot(u.x-hall.x,u.z-hall.z)>12;u.order=far?'move':'hold';if(far){u.tx=hall.x+(u.id%5-2)*2;u.tz=hall.z+hall.d/2+2+u.id%3*2;u.stationOnArrival=true;u.workReason='Holding the town';}}
