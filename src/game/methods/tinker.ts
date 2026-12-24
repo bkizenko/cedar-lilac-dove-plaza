@@ -30,7 +30,7 @@ import {reserveSeconds} from '../settlement';
 import {isStoneCamp} from '../stoneStages';
 import {AGE_MARKS} from './ages';
 
-export const TINKER={/** insight a day from one spare pair of hands at the plain pace */daily:.12,/** the first thing gets most of the time */shares:[.6,.25,.15],/** later crafts take longer to puzzle out */eraDrag:.3,/** somebody must know the craft a little */minMastery:.01,/** work-seconds of practice a day the trying gives */practice:120,teacher:.12,see:.06,sample:.02,/** ties this strong show the work itself, not only its goods */close:.5,/** topics looked at for copying and for trials */look:8,deep:5,woodSlack:20,stoneSlack:4,maxTrials:3,/** who is not yet good enough gives the craft their whole day */apprentice:3,/** benches one thing may be practised on at once */lanes:4,reach:170,/** ore kept ahead of the smelting, and the longest one errand lasts */oreStock:24,errand:420,/** people walk far for ore */ore:420,rawLot:6,rawCap:12,rawFood:6} as const;
+export const TINKER={/** insight a day from one spare pair of hands at the plain pace */daily:.12,/** the first thing gets most of the time */shares:[.6,.25,.15],/** later crafts take longer to puzzle out */eraDrag:.3,/** somebody must know the craft a little */minMastery:.01,/** work-seconds of practice a day the trying gives */practice:120,teacher:.12,see:.06,sample:.02,/** ties this strong show the work itself, not only its goods */close:.5,/** topics looked at for copying and for trials */look:8,deep:5,woodSlack:20,stoneSlack:4,maxTrials:3,/** who is not yet good enough gives the craft their whole day */apprentice:3,/** benches one thing may be practised on at once */lanes:4,reach:170,/** ore kept ahead of the smelting, and the longest one errand lasts */oreStock:24,errand:600,/** people walk far for ore */ore:420,rawLot:6,rawCap:12,rawFood:6} as const;
 export type Topic={d:MethodDef;pull:Pull};
 /** What this people would work at next, strongest reason first. Read only. */
 export function topicsOf(g:Game,team:number):Topic[]{
@@ -115,8 +115,8 @@ function digRaw(g:Game,team:number,k:string):boolean{
 }
 /** Ore is a long walk: whoever is sent keeps to it until there is enough, instead of being called to the next field on the way. */
 const errands=new WeakMap<Unit,{kind:'copper'|'iron';until:number;node:ResourceNode}>();
-function endErrands(g:Game,team:number){
- for(const u of g.state.units){const e=u.team===team?errands.get(u):undefined;if(!e)continue;
+export function tendErrands(g:Game){
+ for(const u of g.state.units){const e=errands.get(u),team=u.team;if(!e)continue;
   if(u.hp>0&&u.jobLock&&u.job===e.kind&&g.state.time<e.until&&held(g,team,e.kind==='copper'?'copperOre':'ironOre')<TINKER.oreStock){
    // a bear, a storm or a cold night only interrupts the trip
    if(u.order==='idle'&&!u.node&&!u.carry&&e.node.amount>0&&!u.productionProjectId&&!hasTaskCommitment(u)){u.node=e.node;u.order='gather';u.tx=e.node.x;u.tz=e.node.z;u.workReason=`Back to digging ${e.kind} ore`;}
@@ -154,7 +154,6 @@ export function stepToward(g:Game,team:number,d:MethodDef):boolean{
 /** Several times a day: start a trial that is ready, else push the foremost topic one step on. */
 export function tinkerWork(g:Game,team:number){
  if(isStoneCamp(g.state,team))return;
- endErrands(g,team);
  const spare=spareHands(g,team);if(spare<=0||reserveSeconds(g,team)<240)return;
  const topics=topicsOf(g,team).slice(0,TINKER.look).filter(t=>mayAct(g,team,t.d.id)),t=g.tribe(team),map=g.state.methods!.teams[String(team)];
  let under=Object.values(map).filter(m=>m.pending).length;const room=Math.max(1,Math.min(TINKER.maxTrials,Math.floor(spare)));

@@ -15,7 +15,7 @@ import {reviewMethodHolders} from './lapse';
 import {resolveMethodGate} from './legacy';
 import {methodKnowledgeTopics,runMethodKnowledgeAction} from './topics';
 import {rivalMethodsTick} from './rivals';
-import {tinkerDay,tinkerWork} from './tinker';
+import {tendErrands,tinkerDay,tinkerWork} from './tinker';
 import {agesDay} from './ages';
 import {registerStockWork} from './stockWork';
 import {knowsStockWork,noteStockWork,stuffWanted} from './stockWorkRules';
@@ -57,6 +57,7 @@ export function methodsTick(g:Game,dt:number){
  resolveMethodTrials(g);
  if(crossed(g.state.time,dt,METHOD_CORE_RULES.watchSeconds))watchForeignHolders(g);
  if(crossed(g.state.time,dt,simulationDaySeconds))for(const key of Object.keys(s.teams).sort((a,b)=>Number(a)-Number(b))){const team=Number(key);if(!g.state.tribes[team]?.alive)continue;dailySkillInsight(g,team);timberPractice(g,team);tinkerDay(g,team);reviewMethodHolders(g,team);agesDay(g,team);}
+ if(crossed(g.state.time,dt,4))tendErrands(g);
  if(crossed(g.state.time,dt,WORK_SECONDS))for(const key of Object.keys(s.teams).sort((a,b)=>Number(a)-Number(b)))if(g.state.tribes[Number(key)]?.alive&&!g.state.ended)tinkerWork(g,Number(key));
 }
 
