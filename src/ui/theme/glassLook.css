@@ -128,7 +128,8 @@
  :is(.hw-bar,.hw-meter,.hw-bar-xp,.hw-strip){height:7px;background:rgba(var(--hw-tint),.2)}
  :is(select,input:not([type=checkbox],[type=range],[type=radio])){background-color:rgba(var(--hw-tint),.08);color:var(--hw-text);border:1px solid var(--hw-line-strong);border-radius:4px}
  select option{background:var(--glass-deep);color:var(--panel-text)}
- .hw-sel-more,.hw-cmd{border-top-color:var(--hw-line)}
+ .hw-sel-more{border:0;padding-top:0}.hw-cmd{border-top-color:var(--hw-line)}
+ [class*='bg-ink']{background:rgba(var(--hw-tint),.06)}
  .hw-sel-head>.hw-fold-min{order:1;border:0;background:none}.hw-sel-head>.game-tooltip-anchor{order:2}
  .hw-jobs{grid-template-columns:repeat(auto-fit,minmax(54px,1fr));gap:2px}
  .game-disclosure>button{border:0!important;border-radius:0;background:none!important;border-top:1px solid var(--hw-line)!important;color:var(--hw-text)!important}
@@ -177,6 +178,32 @@
  .hw-map .hw-overlays .hw-btn{color:var(--hw-text)}
  .hw-map .hw-overlays .hw-btn.is-on{color:var(--hw-gold-2);box-shadow:inset 0 -2px var(--metal);background:none}
 }
+/* the big notices, the leader's words, trade and meetings: some of these stand outside .hw */
+:root:not([data-hw-ui])[data-hw-glass]{
+ .hw-critical-back,.hw-townwar-back,.ls-overlay{background:rgba(8,7,5,.62);backdrop-filter:none}
+ :is(.hw-critical-sheet,.hw-townwar,.ls-panel,.hw-siege-sign,.hw-resource-funnel,.encounter-dialog.encounter-docked){background:none;border:1px solid transparent;border-image:var(--glass-sheet) 24 fill/24px/0 stretch;border-radius:0;box-shadow:none;color:var(--panel-text)}
+ .hw-critical-emblem{width:112px;height:112px;background:var(--medal);border:3px solid var(--metal);color:var(--hw-bad);box-shadow:inset 0 2px 8px rgba(0,0,0,.45);& svg{width:66px;height:66px}}
+ :is(.hw-critical-sheet,.hw-townwar) h1{font:600 clamp(28px,3.4vw,40px)/1.1 'Cormorant Garamond',Georgia,serif;letter-spacing:.1em;text-transform:uppercase;color:var(--panel-title)}
+ .hw-critical-count{color:var(--panel-text);font-family:'Cormorant Garamond',Georgia,serif;font-variant-numeric:lining-nums}
+ .hw-townwar-icon{color:var(--panel-title)}
+ .hw-townwar-choices button{background:none;border:0;border-radius:8px;&:hover,&:focus-visible{background:rgba(var(--hw-tint),.14);box-shadow:inset 0 0 0 1.5px var(--metal)} & small{color:var(--hw-dim)} & svg{color:var(--panel-title)}}
+ .hw-townwar-choices .is-harsh svg{color:var(--hw-bad)}
+ button.hw-townwar-ok{background:var(--btn);color:var(--btn-ink)!important;border-radius:4px}
+ .hw-townwar .hw-townwar-note{color:var(--hw-bad)}
+ .ls-overlay>.ls{border-radius:4px;box-shadow:0 0 0 1.5px var(--metal),0 24px 60px rgba(0,0,0,.6)}
+ .ls-head h2{font:600 30px/1.05 'Cormorant Garamond',Georgia,serif;letter-spacing:.06em;color:var(--panel-title)}
+ .ls-line{border-left:0;padding-left:0;& p{font:italic 600 25px/1.3 'Cormorant Garamond',Georgia,serif}}
+ .ls-opt{border:0!important;border-top:1px solid var(--hw-line)!important;border-radius:0;background:none;&:hover:not(:disabled),&:focus-visible{background:rgba(var(--hw-tint),.12);transform:none}}
+ .ls-close{background:rgba(9,8,6,.6);color:#fbf4e2;border-color:var(--metal);border-radius:50%}
+ .bt button{border-radius:6px;border-color:var(--hw-line);background:none}
+ .bt .bt-grid button[aria-pressed=true]{border-color:var(--metal);box-shadow:inset 0 0 0 1px var(--metal);background:rgba(var(--hw-tint),.12)}
+ .bt :is(.bt-pager,.bt-step) button{border-color:transparent;border-radius:50%}
+ .bt .bt-pair div{border:0;background:rgba(var(--hw-tint),.06);border-radius:6px}
+ .bt h3{font-family:'Cormorant Garamond',Georgia,serif;font-size:25px}
+ /* short notes from the old kit */
+ :is([data-newcomer-welcome],[data-first-harvest],.bg-black\/70,.bg-black\/75){background:var(--glass);color:var(--panel-text);border:1px solid var(--metal);border-radius:4px}
+}
+:root:not([data-hw-ui])[data-hw-glass][data-hw-pale] .bt .hw-relief{filter:brightness(.26) sepia(.5)}
 /* pale walls: the carved icons in dark ink where they stand on the people's glass */
 :root:not([data-hw-ui])[data-hw-glass][data-hw-pale] .hw :is(.hw-dock,.hw-sel,.hw-tray,.hw-screen,.hw-res-pop,.hw-dock-panel,.hw-realm-menu) .hw-relief{filter:brightness(.26) sepia(.5)}
 :root:not([data-hw-ui])[data-hw-glass][data-hw-pale]{--medal:radial-gradient(circle at 38% 28%,#fffdf7 0,var(--glass) 50%,color-mix(in srgb,var(--glass-deep) 78%,var(--metal-lo)) 100%)}
