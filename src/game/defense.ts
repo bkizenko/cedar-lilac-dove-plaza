@@ -131,6 +131,11 @@ function loiters(g:Game,e:Unit,note=false){
  const now=g.state.time;let h=hanging.get(e);if(note){if(!h||now-h.seen>30||h.since>now)hanging.set(e,h={since:now,seen:now});h.seen=now;}
  return !!h&&now>=h.since&&now-h.since>DEFENSE_RULES.standOffSeconds;
 }
+/** Already facing someone who fights, close by: one more blow elsewhere in the line is no reason to turn to another. */
+function hasFight(g:Game,u:Unit):boolean{
+ const t=u.target;
+ return u.order==='attack'&&t?.kind==='unit'&&t.hp>0&&!t.prisoner&&!isLeaving(t)&&g.isFoe(u.team,t.team)&&Math.hypot(t.x-u.x,t.z-u.z)<=Math.max(9,u.range+2);
+}
 /** A real hit is a local alarm, including attacks during recall, work or sleep. */
 export function raiseAttackAlarm(g:Game,victim:Unit|Building,attackerTeam:number){
   if(victim.kind==='unit')victim.contactSurrender=undefined;
@@ -152,7 +157,12 @@ export function raiseAttackAlarm(g:Game,victim:Unit|Building,attackerTeam:number
         u.order='move';u.workReason='Alarm — seeking shelter';continue;
       }
     }
-    if(attackers[0]){u.target=attackers[0];u.order='attack';u.tx=attackers[0].x;u.tz=attackers[0].z;}
+    if(hasFight(g,u)){u.workReason='Alarm — defending the tribe';continue;}
+    if(attackers[0]){
+      // Each to the enemy nearest themselves, not all to the one who struck.
+      let foe=attackers[0],near=Infinity;if(u.militia||u.type!=='worker'){u.order='attack';const best=g.acquireTarget(u,45);if(best?.kind==='unit'){foe=best;near=-1;}}
+      if(near>0)for(const e of attackers){const d=(e.x-u.x)**2+(e.z-u.z)**2;if(d<near){near=d;foe=e;}}
+      u.target=foe;u.order='attack';u.tx=foe.x;u.tz=foe.z;}
     else u.order='hold';
     u.workReason='Alarm — defending the tribe';
   }
@@ -335,8 +345,8 @@ export function emergencyResponse(g: Game, u: Unit, dt: number): boolean {
   }
   if (!isDependent(g,u) && (support||u.hp>=u.maxHp*DEFENSE_RULES.healthyFraction||engagedFighter(u,foes)) && (u.emergency.autoArmed || u.militia || u.emergency.defending)) {
     u.workReason = u.militia ? "Militia defending the settlement" : "Defending the tribe with work tools";
-    let foe:Unit|undefined,best=Infinity;
-    for(const e of foes){const d=(e.x-u.x)**2+(e.z-u.z)**2;if(d>=best)continue;if(g.attackDistance(u,e)<=u.range+e.r+.35||g.workBoard.connected(g,u.x,u.z,e.x,e.z)){foe=e;best=d;}}
+    let foe:Unit|undefined,best=Infinity;const held=hasFight(g,u)?u.target:null; // keep to the one in hand
+    for(const e of foes){const d=(e.x-u.x)**2+(e.z-u.z)**2+(e===held?-1e3:0);if(d>=best)continue;if(g.attackDistance(u,e)<=u.range+e.r+.35||g.workBoard.connected(g,u.x,u.z,e.x,e.z)){foe=e;best=d;}}
     if (foe) {
       u.target = foe;
       u.order = "attack";
