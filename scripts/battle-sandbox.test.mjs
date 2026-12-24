@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {plainDials,readSettings,settingsText} from '../src/game/arenaSettings.ts';
+import {assignGuardDuty} from '../src/game/guardDuty.ts';
+import {inPassage} from '../src/game/passages.ts';
+import {gap} from './combat-gap.mjs';
 import {GROUNDS} from '../src/game/combatArena.ts';
 import {tuningOf} from '../src/game/combatTuning.ts';
 import {advanceMatch,arenaField,ARENA_TYPES,deploy,heart,orderWest,standing,LIMIT,STEP} from '../src/game/combatArena.ts';
@@ -115,4 +118,12 @@ test('the settings line can be read back',()=>{
  const s={sides:[{...side('spearman',18,'shieldWall'),armour:true,skill:2,back:{type:'archer',count:8}},side('cavalry',9,'wedge')],ground:'hill',dials:[{...plainDials(),nerve:1.5},plainDials()]};
  assert.deepEqual(readSettings(settingsText(s)),s);assert.ok(settingsText(s).length<170);
  for(const bad of ['','hello','Hearthwild battle | 99 spearman line | 5 spearman line | flat | as in the game | as in the game',settingsText(s).replace('1.5','900')])assert.equal(readSettings(bad),null);
+});
+
+test('a company goes through a narrow gap in a stream, and a guard posted there stands beside it',()=>{
+ const r=gap(24);assert.equal(r.left,0);assert.ok(r.through<15&&r.standingShare<.25,JSON.stringify(r));
+ const {g,a}=setup(side('spearman',4),side('spearman',4),{ground:'wall'});g.state.buildings=g.state.buildings.filter(b=>b.type!=='gate');g.rebuildWalk();
+ assert.ok(inPassage(g,10,0)&&!inPassage(g,0,0));
+ assert.ok(assignGuardDuty(g,a[0].id,'post',10,0).accepted);const d=g.state.guardDuties.find(d=>d.unitId===a[0].id);
+ assert.ok(!inPassage(g,d.x,d.z)&&g.walkable(d.x,d.z)&&Math.hypot(d.x-10,d.z)<9.1,`${d.x},${d.z}`);
 });
