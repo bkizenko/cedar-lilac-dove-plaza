@@ -72,15 +72,23 @@ function homeStands(g:Game,u:Unit,at:P){const h=u.homeHall===undefined?undefined
 /** 0 = one great city, 1 = many scattered towns. Tight ground, a restless ruler, herds and boats spread a people; broad good land and settled ways gather it. */
 export function spreadOf(g:Game,team:number):number{
  let c=spreads.get(g.state);if(!c)spreads.set(g.state,c=new Map());const hit=c.get(team);if(hit&&hit.until>g.state.time)return hit.v;
- const i=expansionInputs(g,team);let v=.5;
- if(i){const home=g.campOf(team),ground=settlementGround(g,home,()=>true),heads=Math.max(1,g.popNow(team)),herd=(g.state.livestock??[]).filter(a=>a.team===team&&a.hp>0).length,open=Math.min(1,(ground.open+ground.fertile)/24);
-  v=Math.max(0,Math.min(1,.5+.45*(.5-open)+.5*(i.rulerDrive/100-.5)+.2*Math.min(1,herd/heads)+.15*i.seafaring-.3*(i.cohesion-.5)));}
+ const i=expansionInputs(g,team),ground=settlementGround(g,g.campOf(team),()=>true),heads=Math.max(1,g.popNow(team)),herd=(g.state.livestock??[]).filter(a=>a.team===team&&a.hp>0).length,open=Math.min(1,(ground.open+ground.fertile)/24);
+ const v=Math.max(0,Math.min(1,.5+.45*(.5-open)+.2*Math.min(1,herd/heads)+(i?.5*(i.rulerDrive/100-.5)+.15*i.seafaring-.3*(i.cohesion-.5):0)));
  c.set(team,{until:g.state.time+120,v});return v;
 }
 const spreads=new WeakMap<Game['state'],Map<number,{until:number;v:number}>>();
 /** Towns a people means to have, and how big it lets one grow before the next is founded. */
 export const townsWanted=(g:Game,team:number)=>2+Math.round((6+4*g.tribe(team).age)*spreadOf(g,team));
 export const splitSize=(g:Game,team:number)=>Math.round(20-16*spreadOf(g,team));
+
+/** The town whose families are ready to go: any finished hall, not only the first, that has outgrown the size this people likes and can spare them.
+ * With new country in mind the nearest such town goes; otherwise the fullest. */
+export function motherTown(g:Game,team:number,crew=3,toward?:P):Building|undefined{
+ const size=splitSize(g,team),count=new Map<number,{all:number;adults:number}>();
+ for(const u of g.state.units)if(u.team===team&&u.hp>0&&!u.prisoner&&u.homeHall!==undefined){const c=count.get(u.homeHall)??{all:0,adults:0};c.all++;if(u.type==='worker'&&!isDependent(g,u))c.adults++;count.set(u.homeHall,c);}
+ return own(g,team,'townhall').filter(h=>{const c=count.get(h.id);return !!c&&g.finished(h)&&c.all>=size&&c.adults>=crew+3;})
+  .sort((a,b)=>(toward?dist(a,toward)-dist(b,toward):0)||count.get(b.id)!.all-count.get(a.id)!.all||a.id-b.id)[0];
+}
 
 export type PostReason='seam'|'border'|'road';
 /** The best ground for a new outpost and why, from what this people knows. */

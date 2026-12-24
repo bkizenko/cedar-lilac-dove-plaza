@@ -1,7 +1,7 @@
 // Outposts become towns, empty towns are taken over, and how widely a people spreads follows from its state.
 import test from 'node:test';import assert from 'node:assert/strict';
 import {Game} from '../src/game/sim.ts';import {encodeGame,decodeGame} from '../src/game/persistence.ts';
-import {raiseOutpost,townPlan,reviewOutposts,outpostSite,spreadOf,townsWanted,OUTPOST_RULES} from '../src/game/settlements/outpost.ts';
+import {raiseOutpost,townPlan,reviewOutposts,outpostSite,spreadOf,townsWanted,splitSize,motherTown,OUTPOST_RULES} from '../src/game/settlements/outpost.ts';
 import {canReclaimSite,orderReclaim} from '../src/game/settlements/reclaim.ts';
 import {emptySettlementsState} from '../src/game/settlements/schema.ts';
 function plain(){const g=new Game();g.reset(345,3);g.enterIsland();g.state.units=[];g.state.buildings=[];g.vision.fill(2);g.waterAt=()=>-10;g.height=()=>4;g.world.heights=g.world.heights.slice().fill(4);g.state.weather='clear';g.state.weatherT=1e4;g.state.raidT=1e4;g.state.autoWorkEnabled=false;
@@ -38,4 +38,9 @@ test('outposts for a reason: a far seam, a wary border; and spread follows the s
  assert.equal(outpostSite(g,1),null);g.state.stones=[{id:g.id(),kind:'stone',x:160,z:0,amount:200,max:200}];const s=outpostSite(g,1);assert.equal(s?.why,'seam');assert.ok(Math.hypot(s.x-160,s.z)<=22);
  reviewOutposts(g);assert.ok(g.state.buildings.some(b=>b.team===1&&b.type==='cornerstone'));
  const v=spreadOf(g,1);assert.ok(v>=0&&v<=1);assert.ok(townsWanted(g,1)>=2);
+});
+test('daughters: the town that has outgrown itself sends its own families, wherever it lies',()=>{
+ const g=plain(),h0=put(g,'townhall',-300,-300,0);folk(g,2,-290,-290,0,h0);const capital=put(g,'townhall',0,0,1),second=put(g,'townhall',200,0,1);
+ folk(g,4,8,8,1,capital);assert.equal(motherTown(g,1),undefined);const theirs=folk(g,splitSize(g,1)+2,208,8,1,second);assert.equal(motherTown(g,1)?.id,second.id);
+ folk(g,splitSize(g,1)+6,8,20,1,capital);assert.equal(motherTown(g,1)?.id,capital.id,'the fullest goes first');assert.equal(motherTown(g,1,3,{x:260,z:0})?.id,second.id,'or the one nearest the new country');assert.ok(theirs.length);
 });
