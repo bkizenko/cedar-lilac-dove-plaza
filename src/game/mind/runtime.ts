@@ -37,7 +37,7 @@ import {availableToPlanner} from '../workCommitments';
 import {ageCostFor} from '../ladder/ladderE';
 import {societyMaySpend} from '../societyRuntime';
 
-export const MIND_RUNTIME={/** buildings this near the hall are the town core the wall goes round */coreMetres:34,/** a new, wider ring takes in this much more ground */growMetres:22,/** seconds between looks at a wall being built */wallSeconds:5,/** room left between the outermost footprint and the wall, so the town can still add a row of homes inside it */ringMargin:9,/** a wall is planned round a settled town, not round a camp: this many core buildings and people */minCoreBuildings:5,minPeople:10,/** grown people a lesser town needs of its own before it can wall itself */townHands:6,woodSlack:12,
+export const MIND_RUNTIME={/** buildings this near the hall are the town core the wall goes round */coreMetres:34,/** a new, wider ring takes in this much more ground */growMetres:22,/** seconds between looks at a wall being built */wallSeconds:5,/** room left between the outermost footprint and the wall, so the town can still add a row of homes inside it */ringMargin:9,/** a wall is planned round a settled town, not round a camp: this many core buildings and people */minCoreBuildings:5,minPeople:10,/** grown people a lesser town needs of its own before it can wall itself */townHands:6,woodSlack:12,/** from this share closed the rest of the line comes before new homes and savings */finishFrom:.5,
  /** a new field block keeps this far from the hall so the town has room inside its wall */fieldStandoff:20,/** largest single field: this many base plots per side (fieldArea.ts lays 3x3 fields) */fieldSide:3,
  /** plots of field one adult can keep (fieldCrewSlots puts three row places on a plot; a season's work is shared) */plotsPerAdult:1,defaultPlotYield:180} as const;
 const R=MIND_RUNTIME;
@@ -168,12 +168,12 @@ function wallType(g:Game,team:number):BldType{
 }
 /** Payable from real stock with a little timber left over, the same for every society. A people in danger does not lay its wall timber by for the next age (rivals did, and so
  * never raised a section); a council's committed reserve is still respected until the danger is at hand. */
-const canPay=(g:Game,team:number,type:BldType)=>{const c=buildingCost(type,g,team),t=g.tribe(team),aim=savingFor(g,team);
+const canPay=(g:Game,team:number,type:BldType,/** the line this is for: a wall half up is worth nothing until it is closed, so it is finished before the timber goes to anything new */plan?:RingPlan)=>{const c=buildingCost(type,g,team),t=g.tribe(team),half=!!plan?.started&&ringStatus(g,team,plan).closed>=R.finishFrom,aim=half?null:savingFor(g,team);
  // a village in want that is saving for a store or a roof builds its wall from what is left over, unless raiders have been at the door or a host is coming
  if(aim&&dangerOf(g,team,hallOf(g,team),teamState(g,team)).level<DANGER_RULES.urgent&&((t.wood||0)-(c.wood||0)<aim.wood||(t.stone||0)-(c.stone||0)<aim.stone))return false;
- return g.canAfford(team,c)&&(t.wood||0)>=(c.wood||0)+R.woodSlack&&(team===0||dangerOf(g,team,null,teamState(g,team)).level>=DANGER_RULES.urgent||societyMaySpend(g,team,type));};
+ return g.canAfford(team,c)&&(t.wood||0)>=(c.wood||0)+(half?0:R.woodSlack)&&(team===0||!!plan?.started||dangerOf(g,team,null,teamState(g,team)).level>=DANGER_RULES.urgent||societyMaySpend(g,team,type));};
 /** Sections worked on at once: more hands on the wall when the danger is near, never so many that the fields stand empty. */
-const siteLimit=(g:Game,team:number,level:number,hall:P)=>{const A=handsOf(g,team,hall).length;return level>=.4?Math.max(1,Math.min(4,Math.floor(A/6))):Math.max(1,Math.min(2,Math.floor(A/12)));};
+const siteLimit=(g:Game,team:number,level:number,hall:P)=>{const A=handsOf(g,team,hall).length;return level>=.4?Math.max(1,Math.min(4,Math.floor(A/6))):Math.max(1,Math.min(3,Math.floor(A/8)));};
 function place(g:Game,team:number,type:BldType,x:number,z:number):Building|null{
  const before=g.state.buildings.length;
  if(!g.placementValid(type,x,z,team)||!g.placeBuilding(type,x,z,team)||g.state.buildings.length===before)return null;
@@ -191,7 +191,7 @@ export function stepRing(g:Game,team:number,limit=1,town:TownWall|undefined=team
  const started=()=>{if(!plan.started){plan.started=true;if(team===0)g.banner(`Auto work began a wall round the town: ${cells.filter(c=>c.k==='w').length} sections and ${cells.filter(c=>c.k==='g').length} gates`,5);}};
  for(let k=0;k<n;k++){
   if(cells[k].k!=='g'||has(k))continue;
-  if(!canPay(g,team,'gate'))return false;
+  if(!canPay(g,team,'gate',plan))return false;
   // the planned cell, else the nearest wall cell along the line that takes a gate
   for(let d=0;d<=Math.max(3,Math.floor(n/6));d++)for(const step of d?[d,-d]:[0]){
    const j=(k+step+n)%n;if(step!==0&&(cells[j].k!=='w'||has(j)))continue;
@@ -205,12 +205,12 @@ export function stepRing(g:Game,team:number,limit=1,town:TownWall|undefined=team
   return false;
  }
  if(open.some(b=>b.type==='gate'))return false; // every gate stands before the first section closes a path
- const type=wallType(g,team);if(!canPay(g,team,type))return false;
+ const best=wallType(g,team),type=canPay(g,team,best,plan)?best:'palisade';if(!canPay(g,team,type,plan))return false;
  const first=Math.max(0,cells.findIndex(c=>c.k==='g'));
  for(let i=1;i<=n;i++){
   const k=(first+i)%n;if(cells[k].k!=='w'||has(k))continue;
   // stone where it can stand; stakes across a boggy stretch, or a people building in stone could never close its wall
-  if(place(g,team,type,cells[k].x,cells[k].z)||type!=='palisade'&&canPay(g,team,'palisade')&&place(g,team,'palisade',cells[k].x,cells[k].z)){started();return true;}
+  if(place(g,team,type,cells[k].x,cells[k].z)||type!=='palisade'&&canPay(g,team,'palisade',plan)&&place(g,team,'palisade',cells[k].x,cells[k].z)){started();return true;}
  }
  clearLine(g,team,plan);
  return false;
@@ -253,7 +253,7 @@ const reroutes=new WeakMap<object,Map<string,number>>();
 /** A begun ring whose remaining cells can be paid for but not placed has been built across (a well, a stretched storehouse). Standing sections are all kept.
  * At most once every two minutes. */
 export function rerouteRing(g:Game,team:number,hall:P,ts:TownWall):boolean{
- const plan=ts.ring;if(!plan?.started||!canPay(g,team,'gate')||!canPay(g,team,wallType(g,team)))return false;
+ const plan=ts.ring;if(!plan?.started||!canPay(g,team,'gate',plan)||!canPay(g,team,'palisade',plan))return false;
  let m=reroutes.get(g.state);if(!m){m=new Map();reroutes.set(g.state,m);}
  const town=`${team}:${hall.x},${hall.z}`;if(g.state.time<(m.get(town)??-Infinity))return false;m.set(town,g.state.time+120);
  const cells=plan.cells,n=cells.length;
@@ -461,10 +461,11 @@ export function assess(g:Game,team:number):Assessment{
 }
 /** Why the wall waits, or null when it may be worked on now. Bread always comes first; then there must be something to fear (or a wall already begun); homes come before it
  * unless a host is on the way. */
-export function wallsCanWait(f:MindFacts,begun=false):string|null{
- if(f.foodSeconds<(f.threat>=DANGER_RULES.urgent?300:450))return 'food comes first';
+export function wallsCanWait(f:MindFacts,begun=false,/** share of the line already closed */closed=0):string|null{
+ const half=begun&&closed>=R.finishFrom&&closed<1;
+ if(f.foodSeconds<(f.threat>=DANGER_RULES.urgent||half?300:450))return 'food comes first';
  if(!begun&&f.threat<DANGER_RULES.wallFrom)return 'nothing near is worth a wall';
- if(f.beds<f.pop&&f.threat<DANGER_RULES.urgent)return 'homes come first';
+ if(f.beds<f.pop&&f.threat<DANGER_RULES.urgent&&!half)return 'homes come first';
  return null;
 }
 /** A rival may break new ground whenever its measured area is short, unless a field is still being laid. The older count of farm buildings read one stretched field as one farm. */
@@ -486,7 +487,7 @@ export function reviewMind(g:Game,team:number):Commitment[]{
   const ring=town.ring;if(!ring)return;
   if(ring.closedAt===undefined&&ringStatus(g,team,ring).closed>=1){ring.closedAt=g.state.time;if(team===0)g.banner('The wall round the town is closed: every way in is through a gate',6);}
   const fed=seasonSafe(g,team,450)?{...facts,foodSeconds:Math.max(facts.foodSeconds,450)}:facts; // raw food in the house is food (autoWorth.ts)
-  const go=(willing||ring.closedAt!==undefined||danger.level>=.4)&&wallsCanWait(fed,!!ring.started)===null;
+  const go=(willing||!!ring.started||danger.level>=.4)&&wallsCanWait(fed,!!ring.started,ring.started?ringStatus(g,team,ring).closed:0)===null; // a wall once begun is finished, whatever else the council takes up next
   wallPass(g).set(`${team}:${at.x},${at.z}`,{at:g.state.time+R.wallSeconds,danger,go,hall:at,town});
   if(go)wallWork(g,team,at,town,danger);
  };
