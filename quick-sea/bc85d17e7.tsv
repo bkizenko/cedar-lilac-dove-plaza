@@ -1,0 +1,59 @@
+typecheck	ok
+sea-ponds.test.mjs	ok	# pass 2
+sea-raiders.test.mjs	ok	# pass 3
+boat-selection.test.mjs	ok	# pass 9
+sea-war.test.mjs	FAILED
+sea-war.test.mjs	not ok 1 - sea-fight: two enemy ships find each other and one side wins by blows that land on people and hulls
+sea-war.test.mjs	  ---
+sea-war.test.mjs	  duration_ms: 7771.431188
+sea-war.test.mjs	  type: 'test'
+sea-war.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/sea-war.test.mjs:25:1'
+sea-war.test.mjs	  failureType: 'testCodeFailure'
+sea-war.test.mjs	  error: 'Save is damaged or incompatible (s.conflict !== undefined && ![quiet, balanced, dangerous].includes(s.confl…). The current village was not changed.'
+sea-war.test.mjs	  code: 'ERR_TEST_FAILURE'
+sea-war.test.mjs	  name: 'SaveRejection'
+sea-war.test.mjs	  stack: |-
+sea-war.test.mjs	    fail (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/game/persistence.ts:271:9)
+sea-war.test.mjs	    validateGamePayload (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/game/persistence.ts:746:93)
+sea-war.test.mjs	    decodeGame (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/game/persistence.ts:1243:61)
+sea-war.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/sea-war.test.mjs:27:164)
+sea-war.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+sea-war.test.mjs	--
+sea-war.test.mjs	not ok 4 - sea-pirates: they take a cargo without killing a crew that cannot fight; paid, they leave our ships alone; hired, they go after others
+sea-war.test.mjs	  ---
+sea-war.test.mjs	  duration_ms: 5134.269204
+sea-war.test.mjs	  type: 'test'
+sea-war.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/sea-war.test.mjs:35:1'
+sea-war.test.mjs	  failureType: 'testCodeFailure'
+sea-war.test.mjs	  error: 'rest'
+sea-war.test.mjs	  code: 'ERR_ASSERTION'
+sea-war.test.mjs	  name: 'AssertionError'
+sea-war.test.mjs	  expected: true
+sea-war.test.mjs	  actual: false
+sea-war.test.mjs	  operator: '=='
+sea-war.test.mjs	  stack: |-
+sea-war.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/sea-war.test.mjs:40:9)
+sea-war.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+sea-war.test.mjs	--
+sea-war.test.mjs	not ok 6 - sea-navy: a people mans its ship from the people who are there, arms them from the stores, and sends it to an enemy harbour
+sea-war.test.mjs	  ---
+sea-war.test.mjs	  duration_ms: 6252.484895
+sea-war.test.mjs	  type: 'test'
+sea-war.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/sea-war.test.mjs:48:1'
+sea-war.test.mjs	  failureType: 'testCodeFailure'
+sea-war.test.mjs	  error: 'lies before the harbour'
+sea-war.test.mjs	  code: 'ERR_ASSERTION'
+sea-war.test.mjs	  name: 'AssertionError'
+sea-war.test.mjs	  expected: true
+sea-war.test.mjs	  actual: false
+sea-war.test.mjs	  operator: '=='
+sea-war.test.mjs	  stack: |-
+sea-war.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/sea-war.test.mjs:51:9)
+sea-war.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+sea-harbour.test.mjs	ok	# pass 4
+naval-fleet.test.mjs	ok	# pass 11
+riverboats.test.mjs	ok	# pass 7
+ways-in.test.mjs	ok	# pass 4
+age-classical-buildings.test.mjs	ok	# pass 12
+age-iron-buildings.test.mjs	ok	# pass 10
+age6-inert.test.mjs	ok	# pass 4
