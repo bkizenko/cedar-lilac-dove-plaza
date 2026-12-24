@@ -38,6 +38,7 @@ import {shutOff} from './eras/electric/tap';
 
 import {shareAmongShips,takeBack,chooseWay,closeWaterTrade,crewFor,joinedByLand,readyTrip,tickWaterTrade,validWaterTrip,waterTradeAI,type WaterTrip} from './tradeByWater';
 import {VOYAGES_MOST,holdOf} from './shipHold';
+import {portScale,portsEase} from './sea/harbour';
 
 /**
  * TRADE-NEEDS / G15. Societies propose trades from what they actually lack and actually hold.
@@ -172,8 +173,8 @@ function removeStock(g:Game,team:number,k:GoodKind,n:number):{ok:boolean;animals
 
 // ---- Markets (read from building state; no economy file is edited).
 export function marketCount(g:Game,team:number){return Math.min(TRADE_NEEDS_RULES.maximumMarketsCounted,g.state.buildings.filter(b=>b.team===team&&b.type==='market'&&b.hp>0&&g.finished(b)).length);}
-export function tradeReviewSeconds(g:Game,team:number){return TRADE_NEEDS_RULES.reviewSeconds/(1+TRADE_NEEDS_RULES.marketFrequencyGain*marketCount(g,team))/villagePersonality(g,team).sociability/innOften(g,team)/(fairNow(g,team)?2:1)*(gatesShut(g,team)?1.6:1);}
-export function tradeSpread(g:Game,a:number,b:number){return Math.max(TRADE_NEEDS_RULES.minimumSpread,TRADE_NEEDS_RULES.baseSpread-(roadJoins(g,g.campOf(a),g.campOf(b))?.12:0)-TRADE_NEEDS_RULES.spreadPerMarket*Math.min(TRADE_NEEDS_RULES.maximumMarketsCounted,marketCount(g,a)+marketCount(g,b))-mintedTrade(g,a)-mintedTrade(g,b)-(fairNow(g,a)||fairNow(g,b)?.06:0)+(gatesShut(g,a)||gatesShut(g,b)?.08:0));}
+export function tradeReviewSeconds(g:Game,team:number){return TRADE_NEEDS_RULES.reviewSeconds/(1+TRADE_NEEDS_RULES.marketFrequencyGain*marketCount(g,team))/villagePersonality(g,team).sociability/innOften(g,team)/(fairNow(g,team)?2:1)/(1+.6*portScale(g,team))*(gatesShut(g,team)?1.6:1);}
+export function tradeSpread(g:Game,a:number,b:number){return Math.max(TRADE_NEEDS_RULES.minimumSpread,TRADE_NEEDS_RULES.baseSpread-(roadJoins(g,g.campOf(a),g.campOf(b))?.12:0)-TRADE_NEEDS_RULES.spreadPerMarket*Math.min(TRADE_NEEDS_RULES.maximumMarketsCounted,marketCount(g,a)+marketCount(g,b))-mintedTrade(g,a)-mintedTrade(g,b)-.14*portsEase(g,a,b)-(fairNow(g,a)||fairNow(g,b)?.06:0)+(gatesShut(g,a)||gatesShut(g,b)?.08:0));}
 
 // ---- Observed trust and risk.
 function pairHistory(g:Game,a:number,b:number){const offers=(g.state.tradeNeeds?.offers||[]).filter(o=>(o.from===a&&o.to===b)||(o.from===b&&o.to===a));return{done:offers.filter(o=>o.phase==='complete').length,lost:offers.filter(o=>o.carriersLost+o.escortsLost>0).reduce((n,o)=>n+o.carriersLost+o.escortsLost,0)};}
@@ -257,7 +258,7 @@ export function reviewTradeNeeds(g:Game){
  const s=g.state.tradeNeeds;if(!s&&g.state.time<TRADE_NEEDS_RULES.firstReviewSeconds)return;
  for(const t of g.state.tribes){if(!isRivalTeam(t.id)||!t.alive)continue;const r=row(g,t.id);if(g.state.time<r.nextReviewAt)continue;
   r.nextReviewAt=g.state.time+tradeReviewSeconds(g,t.id);
-  const partners=g.state.tribes.filter(p=>p.id!==t.id&&p.id!==3&&p.alive&&!g.isFoe(t.id,p.id)&&!!knownSettlementSite(g,p.id,t.id)).sort((a,b)=>tradeTrust(g,t.id,b.id)-tradeTrust(g,t.id,a.id)||a.id-b.id);
+  const partners=g.state.tribes.filter(p=>p.id!==t.id&&p.id!==3&&p.alive&&!g.isFoe(t.id,p.id)&&!!knownSettlementSite(g,p.id,t.id)).sort((a,b)=>tradeTrust(g,t.id,b.id)+.3*portScale(g,b.id)-tradeTrust(g,t.id,a.id)-.3*portScale(g,a.id)||a.id-b.id);
   if(!partners.length){note(g,t.id,'no-partner');continue;}
   if(partners.some(p=>roadJoins(g,g.campOf(t.id),g.campOf(p.id))))r.nextReviewAt-=tradeReviewSeconds(g,t.id)*.4; // a road brings the next caravan sooner
   let done=false;for(const p of partners){for(const c of chooseTradeOffer(g,t.id,p.id).slice(0,6)){if(proposeTradeOffer(g,t.id,p.id,c.give,c.get).ok){done=true;break;}}if(done)break;}

@@ -56,7 +56,10 @@ export function dockAt(g:Game,p:P,team?:number,metres:number=R.nearMetres){let b
 /** Loads moved per walk between this water and the shore, for a hull of this draught. */
 export function quayHandling(g:Game,p:P,draft:number,team?:number){const d=dockAt(g,p,team);if(!d)return R.handling.beach*(draft>R.beachDraft?R.lighters:1);return handlingOf(g,d)*(draft>draftOf(g,d)+.05?R.lighters:1);}
 /** How far a people's best harbour has come, 0 to 1. A big port sells the same crossing cheaper, so it draws trade. */
-export function portScale(g:Game,team:number){let n=0;for(const d of docksOf(g,team))n=Math.max(n,harbourOf(g,d).scale);return n;}
+export function portScale(g:Game,team:number){let m=scales.get(g.state);if(!m)scales.set(g.state,m=new Map());const old=m.get(team);if(old&&old.until>g.state.time&&old.until-g.state.time<=10)return old.n;let n=0;if(g.state.naval?.ports.some(p=>p.team===team))for(const d of docksOf(g,team))n=Math.max(n,harbourOf(g,d).scale);m.set(team,{until:g.state.time+10,n});return n;}
+const scales=new WeakMap<object,Map<number,{until:number;n:number}>>();
+/** How much two harbours ease the trade between them. A great quay facing a bare beach helps little: goods must be landed at both ends. */
+export const portsEase=(g:Game,a:number,b:number)=>Math.sqrt(portScale(g,a)*portScale(g,b));
 /** Hulls a people can keep: as many as have a place to lie, and never fewer than twelve. */
 export const hullLimit=(g:Game,team:number)=>Math.min(R.hullsMost,Math.max(R.hullsLeast,docksOf(g,team).reduce((n,d)=>n+berthsOf(g,d),0)));
 /** Shelter against storms at this spot, 0 to 1. */

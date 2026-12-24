@@ -2,7 +2,8 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {encodeGame,decodeGame} from '../src/game/persistence.ts';
 import {launchRiverboat} from '../src/game/boats.ts';
-import {proposeTradeOffer,answerTradeOffer,tradeStock} from '../src/game/tradeNeeds.ts';
+import {tradeCapacityMax} from '../src/game/tradeFleet.ts';
+import {proposeTradeOffer,answerTradeOffer,tradeStock,tradeSpread,tradeReviewSeconds} from '../src/game/tradeNeeds.ts';
 import {ensureNaval,beginPortWork,portWorkIssue} from '../src/game/navalPorts.ts';
 import {harbourOf,siteOf,berthsOf,hullLimit,quayHandling,handlingOf} from '../src/game/sea/harbour.ts';
 import {supplyDrops} from '../src/game/campAnchor.ts';
@@ -41,4 +42,8 @@ test('harbour-convoy: more than one hold and more than one ship: they share the 
  const o=strike(g,120),all=()=>g.state.tradeNeeds.offers;assert.equal(all().length,2);assert.equal(all()[0].water.convoy,all()[1].water.convoy);assert.notEqual(all()[0].water.boatId,all()[1].water.boatId);
  decodeGame(JSON.parse(JSON.stringify(encodeGame(g))));const left=new Map();while(left.size<2&&g.state.time<4000){g.state.paused=false;g.step(.1);for(const x of all())if(x.water.leg==='out'&&!left.has(x.id))left.set(x.id,g.state.time);}
  const [a,b]=[...left.values()];assert.ok(Math.abs(a-b)<20,`left ${a} and ${b}`);run(g,all);assert.ok(all().every(x=>x.phase==='complete'),all().map(x=>x.reason).join());for(const x of all())balanced(g,x,x.quoted.giveAmount,x.quoted.getAmount);assert.ok(goods(g,'wood')<=w);
+});
+test('harbour-pull: two good harbours trade on better terms and in larger amounts than two bare landings',()=>{
+ const g=channel(),before={s:tradeSpread(g,1,2),c:tradeCapacityMax(g,2),r:tradeReviewSeconds(g,2)};parts(g,1,'jetty','warehouse','berths','breakwater');parts(g,2,'jetty','warehouse','berths','breakwater');g.state.time+=20;
+ assert.ok(tradeSpread(g,1,2)<before.s-.05);assert.ok(tradeCapacityMax(g,2)>before.c+30);assert.ok(tradeReviewSeconds(g,2)<before.r*.85);
 });

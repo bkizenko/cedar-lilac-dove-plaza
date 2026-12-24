@@ -2,7 +2,7 @@ import {innVolume} from './ages/serving';
 import type {Game} from './sim';
 import {waterNavigation} from './waterNavigation';
 import {dockOf,portTier} from './navalPorts';
-import {berthsOf} from './sea/harbour';
+import {berthsOf,portScale} from './sea/harbour';
 import {FOOD_PER_PERSON_SECOND} from './settlement';
 import {windNow,voyageWind,WIND_RULES,type HullDrive} from './wind';
 import {shipClassOpen} from './methodGates';
@@ -117,7 +117,7 @@ export const TRADE_CAPACITY_RULES={base:30,perResident:2,residentCap:50,perMarke
 /** Largest volume of goods a partner can trade in one stretch: a small village is soon exhausted. */
 export function tradeCapacityMax(g:Game,team:number){
  const pop=g.state.units.filter(u=>u.team===team&&u.hp>0).length,markets=g.state.buildings.filter(b=>b.team===team&&b.type==='market'&&b.hp>0&&g.finished(b)).length;
- return TRADE_CAPACITY_RULES.base+TRADE_CAPACITY_RULES.perResident*Math.min(TRADE_CAPACITY_RULES.residentCap,pop)+TRADE_CAPACITY_RULES.perMarket*markets+telegraphCapacityBonus(g,team)+innVolume(g,team);
+ return TRADE_CAPACITY_RULES.base+TRADE_CAPACITY_RULES.perResident*Math.min(TRADE_CAPACITY_RULES.residentCap,pop)+TRADE_CAPACITY_RULES.perMarket*markets+telegraphCapacityBonus(g,team)+innVolume(g,team)+Math.round(80*portScale(g,team));
 }
 /** Remaining volume; regenerates slowly from the last time it was spent. */
 export function tradeCapacityLeft(g:Game,team:number){
