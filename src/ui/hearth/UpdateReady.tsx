@@ -89,8 +89,8 @@ export function UpdateReady({engine}:{engine:Engine}){
    if(!live||!release||pending.current)return;
    base.current??=release;
    if(release===base.current){setAvailable('');setIssue('');return;}
+   // A new version waits for the player's click. Reloading a village in the middle of play, however carefully saved, is never ours to choose.
    setAvailable(release);
-   await apply(false);
   };
   void check();const t=setInterval(check,8000);
   document.addEventListener('visibilitychange',check);
