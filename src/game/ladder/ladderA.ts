@@ -1,10 +1,11 @@
+import {knowsStockWork,noteStockWork,stuffWanted} from '../methods/stockWork';
 import type {Game} from '../sim';
 import {resolveGate} from '../extensions';
 import {planFoodWithdrawal,commitFoodWithdrawal} from '../tradeFood';
 import {groundHolds,drawGround,deposit} from './ground';
 import {SALT_RECIPES,SALT_RULES} from './salt';
 import {SILVER_RECIPES,SILVER_RULES} from './silverLead';
-import {LADDER_A_RULES,LODE_MIN_AGE,LODE_NAME,TIN_RULES,ladderHash,type LodeKind,type LodeKindB,type LodeKindC,type LodeKindD,type LodeKindE} from './tinLode';
+import {LADDER_A_RULES,LODE_ITEM,LODE_MIN_AGE,LODE_NAME,TIN_RULES,ladderHash,type LodeKind,type LodeKindB,type LodeKindC,type LodeKindD,type LodeKindE} from './tinLode';
 import {NAVAL_RECIPES,NAVAL_RULES} from './navalStores';
 import {NITRE_RECIPES,NITRE_RULES} from './nitre';
 import {holdsLodeB,tickLadderBGoods} from './ladderB';
@@ -41,6 +42,7 @@ export const lodesOf=(g:Game):ResourceNode[]=>g.state.lodes??[];
 /** Lode age gate for extraction: the deposit stays visible, the craft of working it comes with the age. */
 export function lodeAgeIssue(g:Game,team:number,kind:LodeKind):string|null{
  const age=g.tribe(team)?.age??0,need=LODE_MIN_AGE[kind];
+ if(age<need&&stuffWanted(g,team,LODE_ITEM[kind]))return null; // methods games: whoever could learn the craft may gather its stuff
  return age>=need?null:`The ${AGE_WORD[need]} Age unlocks working a ${LODE_NAME[kind]}. The deposit remains marked.`;
 }
 /** Seeded: does this rival society own a brine spring / a silver-lead lode (they ration or sell what they cut)? Never the player. */
@@ -62,14 +64,14 @@ export function tickLadderGoods(g:Game){
  for(const t of g.state.tribes){
   if(!t.alive||t.id===0)continue;
   const items=t.items??={};
-  const cut=(item:'saltLoaf'|'lead'|'silver'|'gold',out:number,cap:number,food:number,kind?:string)=>{
+  const cut=(item:'saltLoaf'|'lead'|'silver'|'gold',recipe:string,out:number,cap:number,food:number,kind?:string)=>{
    if((items[item]||0)>=cap||(t.food||0)<food*40)return;
    const lots=planFoodWithdrawal(g,t.id,food);if(!lots||!commitFoodWithdrawal(g,t.id,lots))return;
-   items[item]=(items[item]||0)+out;drawGround(g,t.id,kind,out);
+   items[item]=(items[item]||0)+out;drawGround(g,t.id,kind,out);if(recipe)noteStockWork(g,t.id,recipe);
   };
   // gold needs no fire to be wanted: nuggets are picked from the ground in any age
-  if(deposit(g,t.id,'gold'))cut('gold',1,12,10,'gold');
-  if(t.age>=SALT_RULES.minimumAge&&holdsLode(g,t.id,'brine'))cut('saltLoaf',SALT_RULES.loafOut,16,6,'brine');
-  if(t.age>=SILVER_RULES.minimumAge&&holdsLode(g,t.id,'silverLead')){cut('lead',SILVER_RULES.leadOut,12,6,'silverLead');if((items.silver||0)<4&&(items.lead||0)>=SILVER_RULES.cupelLead&&Math.floor(g.state.time/300)%3===0)cut('silver',SILVER_RULES.silverOut,4,8);}
+  if(deposit(g,t.id,'gold'))cut('gold','',1,12,10,'gold');
+  if(holdsLode(g,t.id,'brine')&&knowsStockWork(g,t.id,'boilBrine',t.age>=SALT_RULES.minimumAge))cut('saltLoaf','boilBrine',SALT_RULES.loafOut,16,6,'brine');
+  if(holdsLode(g,t.id,'silverLead')&&knowsStockWork(g,t.id,'smeltLead',t.age>=SILVER_RULES.minimumAge)){cut('lead','smeltLead',SILVER_RULES.leadOut,12,6,'silverLead');if((items.silver||0)<4&&(items.lead||0)>=SILVER_RULES.cupelLead&&Math.floor(g.state.time/300)%3===0&&knowsStockWork(g,t.id,'cupelSilver',true))cut('silver','cupelSilver',SILVER_RULES.silverOut,4,8);}
  }
 }

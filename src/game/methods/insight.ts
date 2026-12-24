@@ -10,7 +10,8 @@ import type {Game} from '../sim';
 import type {MethodDef} from './schema';
 import type {ProductionPracticeEvent} from '../extensions';
 import {METHOD_DEFS,LEARNED_METHODS,methodDef} from './defs';
-import {METHOD_CORE_RULES as R,methodsOn,teamTracked,methodRecord,grantMethodInsight,methodAdjacent,stageWorks,methodPeople,personMastery,addMethodHolder} from './state';
+import {METHOD_CORE_RULES as R,methodsOn,teamTracked,methodRecord,grantMethodInsight,methodAdjacent,stageWorks,methodPeople,personMastery,addMethodHolder,methodWorking} from './state';
+import {proveMethod} from './prove';
 import {incentiveMultiplier} from './incentives';
 import {extensionCounter} from '../extensions';
 import {recipeSkill,skillsEnabled,unitRecord,dayIndex} from '../skillRuntime';
@@ -30,8 +31,15 @@ export function readCounter(g:Game,team:number,counter:string):number{
  if(kind==='units'){let n=0;for(const u of g.state.units)if(u.team===team&&u.hp>0&&u.type===key)n++;return n;}
  return extensionCounter(g,team,kind,key); // FARM1: 'farm:<key>' (0 for unknown kinds)
 }
+/** What this people must have done first: the usual road, or the other one where the usual one is closed to them (lands with iron and no copper). */
+export const evidenceOf=(g:Game,team:number,d:MethodDef)=>d.orElse&&!methodWorking(g,team,d.orElse.unless)?d.orElse.evidence:d.evidence;
+/** Someone who was shown how needs half the practice of someone who has to find out. */
+export function evidenceNeed(g:Game,team:number,d:MethodDef,e:{counter:string;amount:number}):number{
+ const shown=e.counter.startsWith('practice:')&&methodRecord(g,team,d.id)?.provenance.some(p=>p.kind==='taught'||p.kind==='captured'||p.kind==='inherited'||p.kind==='experimented'&&p.sourceTeam!==undefined);
+ return shown?Math.ceil(e.amount/2):e.amount;
+}
 export function evidenceMissing(g:Game,team:number,d:MethodDef):string[]{
- return d.evidence.filter(e=>readCounter(g,team,e.counter)<e.amount).map(e=>`${e.counter} ${Math.floor(readCounter(g,team,e.counter))}/${e.amount}`);
+ return evidenceOf(g,team,d).filter(e=>readCounter(g,team,e.counter)<evidenceNeed(g,team,d,e)).map(e=>`${e.counter} ${Math.floor(readCounter(g,team,e.counter))}/${evidenceNeed(g,team,d,e)}`);
 }
 
 /* ---------- recipe feeds ---------- */
@@ -49,6 +57,8 @@ export function methodsFedBy(recipe:string):readonly MethodDef[]{
  FEEDS.set(recipe,a);return a;
 }
 const RECIPE_OWNER=new Map<string,MethodDef>();for(const d of METHOD_DEFS)for(const r of methodRecipes(d))RECIPE_OWNER.set(r,d);
+// Ore smelting opens the ground as well as the fire, so its gate is the mine; the smelting itself is still its own work.
+RECIPE_OWNER.set('smeltCopper',methodDef('metal.oreSmelting')!);RECIPE_OWNER.set('smeltIron',methodDef('metal.ironSmelting')!);
 export const methodForRecipe=(recipe:string)=>RECIPE_OWNER.get(recipe);
 
 function makerMastery(g:Game,makerId:number,recipe:string){
@@ -60,6 +70,8 @@ function makerMastery(g:Game,makerId:number,recipe:string){
 export function onProductionPractice(g:Game,ev:ProductionPracticeEvent){
  if(!methodsOn(g)||!teamTracked(g,ev.team))return;
  const own=methodForRecipe(ev.recipe);
+ // Whoever has made it and brought it home knows how: no separate trial is asked of them.
+ if(own&&own.parents.length&&ev.success&&!methodWorking(g,ev.team,own.id)&&methodAdjacent(g,ev.team,own.id))proveMethod(g,ev.team,own,g.state.units.find(u=>u.id===ev.makerId));
  if(own&&ev.success){const m=methodRecord(g,ev.team,own.id);if(m&&stageWorks(m.stage)){m.uses=(m.uses||0)+1;m.lastPractisedAt=g.state.time;addMethodHolder(g,ev.team,own.id,ev.makerId,'practice',`Made ${ev.recipe} and delivered it`);}}
  const mastery=makerMastery(g,ev.makerId,ev.recipe),h=(g.tribe(ev.team)?.productionPractice as Record<string,{batches:number}>|undefined)?.[ev.recipe];
  const failureCounts=!ev.success&&(h?.batches??0)>=R.failureAfterSuccesses;
@@ -85,10 +97,10 @@ export function dailySkillInsight(g:Game,team:number){
 
 /** CROP1 (BT8-4): raising palisade sections is the daily practice timber framing grows from. 'build.lookout' had only the building-skill daily gain (insight 0.27 after 4000 s with one section
  * standing, so the 8.2 m barracks never became raisable). Each finished palisade section standing adds a little insight per sim day (up to timberSections of them), through the ordinary
- * 'practice' channel and the method's own adjacency (post and thatch in use). The player society only; rivals learn by their own rival-methods path. */
+ * 'practice' channel and the method's own adjacency (post and thatch in use). The same for every people. */
 export const TIMBER_PRACTICE={methodId:'build.lookout',timberSections:4,gainPerSection:.05} as const;
 export function timberPractice(g:Game,team:number){
- if(team!==0||!methodsOn(g)||!teamTracked(g,team)||!methodAdjacent(g,team,TIMBER_PRACTICE.methodId))return 0;
+ if(!methodsOn(g)||!teamTracked(g,team)||!methodAdjacent(g,team,TIMBER_PRACTICE.methodId))return 0;
  const m=methodRecord(g,team,TIMBER_PRACTICE.methodId);if(m&&stageWorks(m.stage))return 0;
  const n=Math.min(TIMBER_PRACTICE.timberSections,readCounter(g,team,'built:palisade'));if(n<=0)return 0;
  return grantMethodInsight(g,team,TIMBER_PRACTICE.methodId,TIMBER_PRACTICE.gainPerSection*n,'practice',{summary:'Raising palisade timbers showed how a frame carries a wide roof'});

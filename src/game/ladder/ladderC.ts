@@ -1,4 +1,5 @@
 /** Ladder C (ERA3) rules shared by placement, production, trade and rivals. Pure data plus small Game helpers (types only from sim). */
+import {knowsStockWork,noteStockWork} from '../methods/stockWork';
 import type {Game} from '../sim';
 import {planFoodWithdrawal,commitFoodWithdrawal} from '../tradeFood';
 import {groundHolds,drawGround} from './ground';
@@ -31,15 +32,16 @@ export function tickLadderCGoods(g:Game){
  for(const t of g.state.tribes){
   if(!t.alive||t.id===0)continue;
   const items=t.items??={},it=items as Record<string,number|undefined>;
-  const cut=(item:string,out:number,cap:number,food:number,kind?:string)=>{
+  const cut=(item:string,recipe:string,age:number,out:number,cap:number,food:number,kind?:string)=>{
+   if(!knowsStockWork(g,t.id,recipe,t.age>=age))return;
    const have=it[item]||0;if(have>=cap||(t.food||0)<food*40)return;
    const lots=planFoodWithdrawal(g,t.id,food);if(!lots||!commitFoodWithdrawal(g,t.id,lots))return;
-   it[item]=have+out;drawGround(g,t.id,kind,out);
+   it[item]=have+out;drawGround(g,t.id,kind,out);noteStockWork(g,t.id,recipe);
   };
-  if(t.age>=DYE_RULES.woadAge&&holdsLodeC(g,t.id,'woad'))cut('blueCloth',DYE_RULES.blueCloth,10,6,'woad');
-  if(t.age>=DYE_RULES.classicalAge){
-   if(holdsLodeC(g,t.id,'murex'))cut('purpleCloth',DYE_RULES.purpleCloth,6,8,'murex');
-   if(holdsLodeC(g,t.id,'marble'))cut('marbleSlab',DYE_RULES.slabOut,12,6,'marble');
+  if(holdsLodeC(g,t.id,'woad'))cut('blueCloth','dyeBlueCloth',DYE_RULES.woadAge,DYE_RULES.blueCloth,10,6,'woad');
+  {
+   if(holdsLodeC(g,t.id,'murex'))cut('purpleCloth','dyePurpleCloth',DYE_RULES.classicalAge,DYE_RULES.purpleCloth,6,8,'murex');
+   if(holdsLodeC(g,t.id,'marble'))cut('marbleSlab','dressMarble',DYE_RULES.classicalAge,DYE_RULES.slabOut,12,6,'marble');
   }
  }
 }

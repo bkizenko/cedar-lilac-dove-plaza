@@ -44,6 +44,8 @@ export type MethodDef={
  parents:string[];
  skill:SkillId;minMastery:number;
  evidence:{counter:CounterId;amount:number}[];
+ /** another honest road to it, for a land where the first is closed: used only while `unless` does not work here */
+ orElse?:{unless:string;evidence:{counter:CounterId;amount:number}[]};
  needs:{items?:ItemKind[];site?:BldType|PortWork;setting?:SettingId};
  incentives:IncentiveId[];
  trial:{recipe:ProductionRecipe}|{hullTrial:HullTrialId}|{prototype:MethodPrototype};
@@ -80,6 +82,8 @@ export type MethodsState={
  problems:ProblemId[];
  /** goods held in escrow */
  bounties:Bounty[];
+ /** team -> when its next age became due (ages.ts); absent = none due */
+ agesDue?:Record<string,number>;
 };
 
 export function emptyMethodsState():MethodsState{return{version:1,teams:{},problems:[],bounties:[]};}
@@ -127,4 +131,5 @@ export function sanitizeMethodsState(s:GameState){
   ids.add(b.id);bounties.push(out);
  }
  s.methods={version:1,teams,problems,bounties};
+ if(obj(raw.agesDue)){const due:Record<string,number>={};for(const[k,v]of Object.entries(raw.agesDue))if(teams[k]&&fin(v)&&v>=0)due[k]=Math.min(v,s.time);if(Object.keys(due).length)s.methods.agesDue=due;}
 }

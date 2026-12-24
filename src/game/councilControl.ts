@@ -4,8 +4,6 @@ import {automaticTradeReady} from './barter';
 import {defenceThreat} from './autoDefence';
 import {missingAgeBuildings} from './advancement';
 import {reserveSeconds} from './settlement';
-import {methodDef} from './methods/defs';
-import {beginMethodTrial,methodTrialIssue,trialCost} from './methods/trial';
 import {isStoneCamp} from './stoneStages';
 import {buildingEraIssue} from './methodGates';
 import {BUILDINGS} from './constants';
@@ -59,15 +57,5 @@ export function tickCouncil(g:Game){
   else if(automaticTradeReady(g,o.give==='food'?o.giveAmt:0)&&
    (t[o.give]??0)>=o.giveAmt+(o.give==='wood'?44:0)&&
    (o.get==='food'?reserveSeconds(g,0)<720:(t[o.get]??0)<o.getAmt*5))g.acceptRoute();
- }
- // No scripted grants. A real practitioner needs insight, equipment and materials.
- if(!s.methods||isStoneCamp(s)||reserveSeconds(g,0)<450||s.buildings.some(b=>b.team===0&&b.hp>0&&(b.plannedCost||b.expansion||b.renovation)))return;
- const known=Object.entries(s.methods.teams['0']??{});
- if(known.some(([,m])=>m.pending))return;
- for(const [id,m] of known){
-  if(m.insight<1||methodTrialIssue(g,0,id))continue;
-  const d=methodDef(id),cost=d&&trialCost(d);
-  if(!cost||t.wood<cost.wood+44||t.stone<cost.stone+6)continue;
-  if(beginMethodTrial(g,0,id).accepted)break;
  }
 }

@@ -10,7 +10,11 @@ import type {MethodDef,MethodState} from './schema';
 import type {ItemStock} from '../production';
 import {PRODUCTION_RECIPES} from '../production';
 import {methodDef,isRootMethod} from './defs';
-import {methodsOn,ensureMethodRecord,methodRecord,methodAdjacent,stageWorks,bestPractitioner,personMastery,pushProvenance} from './state';
+import {methodsOn,ensureMethodRecord,methodRecord,methodAdjacent,methodWorking,stageWorks,pushProvenance} from './state';
+import {bestHand,craftMastery} from './minds';
+import {practiceWords} from './topics';
+import {proveMethod} from './prove';
+import {pullContext,pullOf} from './pull';
 import {incentiveMultiplier} from './incentives';
 import {evidenceMissing} from './insight';
 import {hash32} from '../skills';
@@ -25,8 +29,10 @@ export function trialCost(d:MethodDef):Cost|undefined{
 }
 const strHash=(s:string)=>{let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return h>>>0;};
 const hasSite=(g:Game,team:number,type:string)=>g.state.buildings.some(b=>b.team===team&&matchesWorkplace(b.type,type)&&b.hp>0&&g.finished(b));
+/** True when the workplace the method is tried at stands ready. */
+export const methodTrialSite=(g:Game,team:number,d:MethodDef)=>{const s=d.needs.site??trialCost(d)?.site;return !s||hasSite(g,team,s);};
 /** Who would make the trial: the best living practitioner of the method's skill, if good enough. */
-function trialMaker(g:Game,team:number,d:MethodDef){const b=bestPractitioner(g,team,d.skill);return b&&b.m+1e-9>=d.minMastery?b:undefined;}
+function trialMaker(g:Game,team:number,d:MethodDef){const b=bestHand(g,team,d);return b&&b.m+1e-9>=d.minMastery?b:undefined;}
 /** Null when a trial can start now; otherwise the plain reason. */
 export function methodTrialIssue(g:Game,team:number,id:string):string|null{
  if(!methodsOn(g))return 'Discovery by practice is off in this game';
@@ -34,9 +40,10 @@ export function methodTrialIssue(g:Game,team:number,id:string):string|null{
  const m=methodRecord(g,team,id);
  if(m&&stageWorks(m.stage))return 'Already worked here';
  if(m?.pending)return 'A trial is already under way';
+ if(d.parents.some(p=>methodWorking(g,team,p))&&!methodAdjacent(g,team,id))return 'Too far ahead of what we can do: learn more crafts of the time before it first';
  if(!methodAdjacent(g,team,id))return `Needs one of: ${d.parents.map(p=>methodDef(p)?.name??p).join(', ')} in use first`;
- if(!m||m.insight<1)return `Not enough insight yet (${Math.round((m?.insight??0)*100)}%): keep practising nearby crafts, watch, or take lessons`;
- const ev=evidenceMissing(g,team,d);if(ev.length)return `Needs more real practice: ${ev.join(', ')}`;
+ if(!m||m.insight<1)return `Not enough insight yet (${Math.round((m?.insight??0)*100)}% known): it grows with practice, spare time and seeing others do it`;
+ const ev=evidenceMissing(g,team,d);if(ev.length)return `Needs more real practice: ${practiceWords(g,team,d).join(', ')}`;
  const c=trialCost(d);if(!c)return 'This trial is run at a shipyard';
  const site=d.needs.site??c.site;if(site&&!hasSite(g,team,site))return `Needs a finished ${site}`;
  const t=g.tribe(team),items=(t.items??{}) as Record<string,number>;
@@ -70,17 +77,13 @@ export function resolveMethodTrials(g:Game){
 function resolve(g:Game,team:number,id:string,m:MethodState){
  const d=methodDef(id),p=m.pending!;m.pending=undefined;if(!d)return;
  const maker=g.state.units.find(u=>u.id===p.makerId&&u.team===team&&u.hp>0);
- const chance=maker?methodTrialChance(g,team,id,personMastery(g,maker,d.skill)):0;
+ const chance=maker?methodTrialChance(g,team,id,craftMastery(g,maker,d)):0;
  const roll=methodTrialRoll(g,team,id,m.trials);m.trials++;
  if(maker&&roll<chance){
-  // A successful trial is adoption. Future loads are ore; old metal stays metal.
-  if(id==='metal.oreSmelting')g.tribe(team).copperMetallurgyVersion=1;
-  if(id==='metal.ironSmelting')g.tribe(team).ironMetallurgyVersion=1;
-  m.stage='working';m.workingAt=g.state.time;m.lastPractisedAt=g.state.time;m.insight=1;m.ceiling=Math.max(m.ceiling,1);m.orphanedAt=undefined;
-  if(!m.holders.includes(maker.id))m.holders.unshift(maker.id);
+  const why=pullOf(g,team,d,pullContext(g,team)).why;
   const c=trialCost(d);if(c&&'recipe' in d.trial){const t=g.tribe(team),items=(t.items??={}) as Record<string,number>;for(const[k,n]of Object.entries(PRODUCTION_RECIPES[d.trial.recipe].outputs)){if(k==='copperMetal')t.copper+=n||0;else if(k==='ironMetal')t.iron=(t.iron||0)+(n||0);else items[k]=(items[k]||0)+(n||0);}}
-  pushProvenance(m,{kind:'experimented',at:g.state.time,summary:`A paid trial worked (attempt ${m.trials})`,sourcePersonId:maker.id,method:id});
-  if(team===0)g.banner?.(`${d.name} works: the trial succeeded`,4);
+  proveMethod(g,team,d,maker,{why});
+  pushProvenance(m,{kind:'experimented',at:g.state.time,summary:`A trial worked (try ${m.trials}), because ${why}`,sourcePersonId:maker.id,method:id});
  }else{
   m.failures++;m.stage='trial';
   pushProvenance(m,{kind:'experimented',at:g.state.time,summary:maker?`Trial ${m.trials} failed; the inputs were spent and the next attempt is better informed`:'The maker was lost before the trial finished',method:id});
