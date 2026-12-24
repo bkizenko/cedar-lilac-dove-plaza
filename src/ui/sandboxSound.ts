@@ -8,7 +8,7 @@ export class SandboxSound{
  /** Call from a click. */
  start(){
   if(this.ctx){void this.ctx.resume();return;}
-  try{this.ctx=new AudioContext();const out=this.ctx.createGain();out.gain.value=.5;out.connect(this.ctx.destination);this.proc=new ProceduralAudio();this.proc.attach(this.ctx,out,777);this.proc.setSettings(loadSettings());}catch{this.proc=null;}
+  try{this.ctx=new AudioContext();const out=this.ctx.createGain();out.gain.value=.5;out.connect(this.ctx.destination);this.proc=new ProceduralAudio();this.proc.attach(this.ctx,out,777);this.proc.setSettings(loadSettings(typeof localStorage==='undefined'?null:localStorage));}catch{this.proc=null;}
  }
  hear(x:number,z:number,dist:number){this.at={x,z,dist};}
  bind(m:Match){m.g.onSfx=(name,at)=>{const kind=LEGACY_SFX[OLD_NAMES[name]??name];if(!kind||this.muted||!this.proc?.active)return;this.proc.playSfx(kind,at?at.x-this.at.x:0,at?at.z-this.at.z:0,this.at.dist,0);};}
