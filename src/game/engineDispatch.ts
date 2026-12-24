@@ -18,7 +18,8 @@ import {validSimulationSpeed,type SimulationSpeed} from './simulationSpeed';
 import {performContactAction} from './encounters';
 import {declareSocietyHostility,societyRelation} from './societyRelations';
 import {lifeEvent} from './communities';
-import {armTownDefense,rallyEmpireDefense,repelRaider,repelRaiders} from './defense';
+import {armTownDefense,villageCenters,repelRaider,repelRaiders} from './defense';
+import {soundHorn} from './horn';
 import {ADVISORS,type Advisor,type AdvisorMode} from './advisors';
 import {queueBuildingRepair,pauseBuildingRepair,setBuildingRepairPriority} from './buildingMaintenance';
 import {recallExplorer} from './journeys';
@@ -430,7 +431,7 @@ export function applyEngineCommand(g:Game,command:EngineDispatchCommand,selectio
    case 'foreign-person-order':return performContactAction(g,command.action,command.targetId,command.personId);
    case 'repel-raider':{const r=repelRaider(g,command.targetId);return r?{accepted:true,reason:g.state.banner||'Defenders rallied'}:no('Select a visible hostile raider on land');}
    case 'collect-water':return g.state.ended?no('The village has ended'):beginWaterCollections(g);
-   case 'defense-horn':if(command.hall!==undefined&&!g.state.buildings.some(b=>b.id===command.hall&&b.team===0&&b.hp>0&&['townhall','barracks'].includes(b.type)&&g.finished(b)))return no('Choose a completed hall or barracks');if(!command.empire||!rallyEmpireDefense(g))g.soundDefenseHorn(command.hall);return{accepted:true,reason:g.state.banner||'Defense horn sounded'};
+   case 'defense-horn':if(command.hall!==undefined&&!g.state.buildings.some(b=>b.id===command.hall&&b.team===0&&b.hp>0&&['townhall','barracks'].includes(b.type)&&g.finished(b)))return no('Choose a completed hall or barracks');if(command.empire)soundHorn(g,villageCenters(g,0),true);else g.soundDefenseHorn(command.hall);return{accepted:true,reason:g.state.banner||'Defense horn sounded'};
    case 'recall':if(command.hall!==undefined&&!g.state.buildings.some(b=>b.id===command.hall&&b.team===0&&b.hp>0&&['townhall','barracks'].includes(b.type)&&g.finished(b)))return no('Choose a completed hall or barracks');g.soundRecall(command.hall);return{accepted:true,reason:g.state.banner||'Recall issued'};
    case 'production-control':{
     const project=g.state.production?.projects.find(p=>p.id===command.projectId&&p.team===0);if(!project)return no('Original paid project unavailable');

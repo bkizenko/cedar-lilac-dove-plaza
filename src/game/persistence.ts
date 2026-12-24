@@ -777,6 +777,7 @@ function validateGamePayload(raw: unknown, strict=false) {
         (u.emergency.defending !== undefined && typeof u.emergency.defending !== "boolean") ||
         (u.emergency.rush !== undefined && typeof u.emergency.rush !== "boolean") ||
         (u.emergency.rallyHall!==undefined&&(!Number.isSafeInteger(u.emergency.rallyHall)||u.emergency.rallyHall<1)) ||
+        (u.emergency.horn!==undefined&&(!obj(u.emergency.horn)||!num(u.emergency.horn.x)||!num(u.emergency.horn.z)||Math.abs(u.emergency.horn.x)>HALF||Math.abs(u.emergency.horn.z)>HALF||u.emergency.horn.fetch!==undefined&&u.emergency.horn.fetch!==true)) ||
         typeof u.emergency.jobLock !== "boolean" ||
         ![null, "food", "wood", "stone", "copper", "iron"].includes(u.emergency.job)
       )
