@@ -1,0 +1,11 @@
+import {registerHooks} from 'node:module';
+import {readFileSync} from 'node:fs';
+registerHooks({load(url,context,next){
+ if(!url.endsWith('/pantry.ts')&&!url.endsWith('/cerealProcessing.ts'))return next(url,context);
+ let s=readFileSync(new URL(url),'utf8');
+ s=s.replace('if(point)recordLocalFood','globalThis.receipt?.(team,kind,amount,source);if(point)recordLocalFood')
+    .replace('if(risky>0&&Math.random()', 'globalThis.meal?.(team,required,eatenNourishment,rawUnits,risky,lots);if(risky>0&&Math.random()')
+    .replace('const R=AUTO_HEARTH_RULES,mine=', 'globalThis.plan?.(g);const R=AUTO_HEARTH_RULES,mine=')
+    .replace('if(team===0){simplifyCerealStock', 'if(team===0)globalThis.review?.(g,eventActorId);if(team===0){simplifyCerealStock');
+ return {format:'module-typescript',shortCircuit:true,source:s};
+}});

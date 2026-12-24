@@ -4,6 +4,10 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+[Dec 24 · V04 local kitchens](docs/playtests/meal24-dec24/README.md) Ordinary Auto prefers a working kitchen in the delivery town. Three-map cooked output 16 → 28. Hunger deaths unchanged and less cargo on two maps. Next check the offscreen raid arrow and investigate remaining cross-town cooking trips.
+
+[Dec 24 · V04 food searches](docs/playtests/food24-dec24/README.md) retained the faster destination scan. Both rerouting trials increased hunger losses. All 13,495 shared requests matched. Next measure why food arriving on seed 42 produced no ready meals. V04 open.
+
 [Dec 24 · Raid counts and food searches](docs/playtests/pins24-dec24/README.md) keeps the horn clear of First steps. 65/65 checks. Seed 42 had 232 paired route failures during food searches, 76 repeated a goal after a navigation change. Next compare local reachable search targets against distant ones. V04 open.
 
 [Dec 24 · V04 shared routes](docs/playtests/paths24-dec24/README.md) matched 13,495 route requests across three crowded maps. 4.62× measured at 16× in isolated Chrome. Next trace the expensive failed searches on seed 42 and the later retries. V04 open.

@@ -1,0 +1,13 @@
+from pathlib import Path
+from subprocess import check_output,run
+r=Path('.play/food24')
+r.mkdir(parents=True,exist_ok=True)
+d=Path('docs/playtests/food24-dec24')
+for p in d.glob('*.mjs.txt'):(r/p.stem).write_bytes(p.read_bytes())
+original=check_output(['git','show','fdce606d0eedb0783524687b8976ff06cecacc95:src/game/sim.ts'])
+(r/'original.ts').write_bytes(original)
+(r/'exact.ts').write_bytes(Path('src/game/sim.ts').read_bytes())
+for label in ['sim','retry']:
+ p=r/(label+'.ts')
+ p.write_bytes(original)
+ run(['patch','-s',str(p)],input=(d/(label+'.diff.txt')).read_bytes(),check=True)

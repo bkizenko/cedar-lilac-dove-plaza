@@ -468,9 +468,8 @@ function reviewPlayerMeals(g: Game, eventActorId?: number, urgentFollowup=false)
   .filter(site => site.type === PRODUCTION_RECIPES[recipe].workplace&&!grainBatchIssue(g,0,recipe,site)&&!millIssue(g,site)&&occupiedProductionSlots(g,site)<productionSlots(site))
   .map(site => ({recipe, site})));
  if (!options.length) return false;
- const workers = g.state.units.filter(u => u.team === 0 && free(g, u) &&
+ const workers = g.state.units.filter(u => u.team === 0 && (eventActorId === undefined || u.id === eventActorId) && free(g, u) &&
   (emergency||!(u.order==='gather'&&u.node&&'type' in u.node&&u.node.type==='farm'&&farmAvailable(g,u.node as Building))) &&
-  (eventActorId === undefined || u.id === eventActorId) &&
   (u.order !== 'gather' || u.foodRole===true || !urgent || u.job !== 'food'||rawFoodGatherer(u)||(g.state.laborPolicy==='food'||urgent)&&forageFoodGatherer(u)||starvingWithRaw));
  // A dedicated oven always gets the flour before hearth bread. Keep the
  // hearth available for porridge, fish and meat. If flour is the only
@@ -481,6 +480,18 @@ function reviewPlayerMeals(g: Game, eventActorId?: number, urgentFollowup=false)
  const ovenWorks=recipes.includes('bakeBread')&&dedicatedOvens.some(b=>
   breadOnly?options.some(o=>o.site===b&&breadRecipes.includes(o.recipe))&&workers.some(u=>!!g.interactionSpot(u,b)):
   workers.some(u=>!!g.interactionSpot(u,b))||active.some(p=>p.workplace===b.id));
+ // In ordinary Auto the returning worker already stands at supplies.
+ // Prefer an equivalent kitchen in the same town before sending food away.
+ // Keep the recipe queue and the usual fallback when no local site works.
+ if(!council&&eventActorId!==undefined&&flow1&&g.state.autoWorkEnabled===true&&options.length>1){
+  const halls=sites.filter(b=>b.type==='townhall');
+  if(halls.length>1){
+   const here=territoryHall(halls,workers[0]);
+   const local=new Set(options.filter(o=>territoryHall(halls,o.site)===here).map(o=>o.site));
+   options.sort((a,b)=>recipes.indexOf(a.recipe)-recipes.indexOf(b.recipe)||
+    Number(local.has(b.site))-Number(local.has(a.site)));
+  }
+ }
  // The first hearth in building order may be hundreds of metres from a
  // returning cook. Estimate the worker → nearest store → kitchen trip before
  // spending a free person. Keep the recipe preference within a local cluster.

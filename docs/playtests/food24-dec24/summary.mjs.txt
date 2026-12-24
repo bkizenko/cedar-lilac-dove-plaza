@@ -1,0 +1,27 @@
+import {readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+const read=name=>readFileSync('.play/'+name+'.log','utf8');
+function parse(log){
+ const result={};let row;
+ for(const line of log.split('\n')){
+  if(line.startsWith('seed '))row=result[line.split(' ')[1]]={};
+  if(line.startsWith('results ')){
+   const {sha,requests,shared,flow}=JSON.parse(line.slice(8));
+   delete flow.buildMs;Object.assign(row,{sha,requests,shared,flow});
+  }
+  if(line.startsWith('at '))row.stock=JSON.parse(line.slice(line.indexOf('{')));
+  if(line.startsWith('reload '))row.reload=line;
+ }
+ assert.equal(Object.keys(result).length,3);
+ for(const r of Object.values(result))assert.ok(r.sha&&r.stock&&r.reload);
+ return result;
+}
+const base=parse(read('paths24/changed'));
+for(const [name,rows] of [['base',base],...['trial','retry','exact'].map(n=>[n,parse(read('food24/'+n))])]){
+ for(const [map,r] of Object.entries(rows)){
+  const t=r.stock;
+  console.log(name,map,r.requests,t.deliveredFood,t.readyReceived,t.produced,t.consumed,t.losses.filter(l=>l.cause==='hunger').reduce((s,l)=>s+l.count,0),t.pop);
+ }
+ if(name==='exact')assert.deepEqual(rows,base);
+}
+console.log('Final paths, route statistics, stocks, deliveries, losses, random states and strict reload counts match the original on all three maps.');

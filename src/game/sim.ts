@@ -3585,7 +3585,11 @@ export class Game {
       const wx=xs[i],wz=zs[i];
       if(goatPen&&Math.hypot(wx-goatPen.x,wz-goatPen.z)>=HERD.searchRadiusMeters)continue;
       if(!list&&!connectedForUnit(this,u,wx,wz))continue;
-      const d = Math.hypot(wx - u.x, wz - u.z);
+      // Each axis bounds the walking score from below unless a goat habitat
+      // can discount it. A losing cell still consumes its usual random draw.
+      const dx=wx-u.x,dz=wz-u.z;
+      if(!goatPen&&(Math.abs(dx)>=bd||Math.abs(dz)>=bd)){Math.random();continue;}
+      const d = Math.hypot(dx,dz);
       if (d < 12) continue;
       const habitat = goatPen ? habitatKindAt(this, wx, wz) : undefined;
       const score = d * (habitat === 'hills' ? 0.6 : habitat === 'forest' ? 0.8 : 1) + Math.random() * 8;
