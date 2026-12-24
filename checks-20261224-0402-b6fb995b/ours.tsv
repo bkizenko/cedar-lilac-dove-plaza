@@ -1,0 +1,57 @@
+capitulation.test.mjs	FAILED
+capitulation.test.mjs	accepting surrender as occupation preserves every building and resident; yielded people do not contest control
+civic-farm-report.test.mjs	FAILED
+civic-farm-report.test.mjs	field forecast scales work and harvest by actual footprint
+civs-budget.test.mjs	FAILED
+civs-budget.test.mjs	the civs hook: mean per step, worst review step, worst season step
+civs-successors.test.mjs	FAILED
+civs-successors.test.mjs	the review path: a society reviewed into collapse splits, scatters its homeless, and carries on declining
+council-kitchen.test.mjs	FAILED
+council-kitchen.test.mjs	Food priority picks the nearby kitchen first with global council off and no alarm
+domestication.test.mjs	species difficulty is explicit while payment and real individual temperament are preserved
+domination-native.test.mjs	FAILED
+domination-native.test.mjs	native ordinary simulation holds autonomy locally and physically delivers recurring obligations through a saved journey
+domination-native.test.mjs	native ordinary simulation holds puppet locally and physically delivers recurring obligations through a saved journey
+domination-native.test.mjs	native ordinary simulation holds tribute locally and physically delivers recurring obligations through a saved journey
+era-building-upgrades.test.mjs	TIMEOUT
+farmTools.test.mjs	FAILED
+farmTools.test.mjs	tool labor rates help sowing and tending but preserve seasonal and finite crop constraints
+finite-raid-dispatch.test.mjs	FAILED
+finite-raid-dispatch.test.mjs	raid withdrawal records its first actual injury, local opposition, deadline or carried-loot cause exactly once
+game.test.mjs	TIMEOUT
+ladder-a.test.mjs	TIMEOUT
+main-smoke.test.mjs	TIMEOUT
+man2-manual.test.mjs	FAILED
+man2-manual.test.mjs	MANUAL first-timer bot, real new game, Auto off: water never runs dry, first buildings finish, the village grows
+mill-power-production.test.mjs	FAILED
+mill-power-production.test.mjs	a finished powered watermill grinds a paid 16-grain batch faster than its catalogue time; a dead one refuses the batch
+parallel-grain-kitchens.test.mjs	FAILED
+parallel-grain-kitchens.test.mjs	sixty adults can staff twenty real urgent kitchens rather than an absolute twelve-worker ceiling
+plot-rendering.test.mjs	FAILED
+plot-rendering.test.mjs	territory and fog overlay follows every terrain vertex on enlarged maps
+production-work.test.mjs	crafted stone hoe actually speeds seasonal farm work without granting extra crops
+raid-kitchen-recovery.test.mjs	FAILED
+raid-kitchen-recovery.test.mjs	shared crisis review restores three rival meat batches with real replacement adults and no ingredient refill
+raid-kitchen-recovery.test.mjs	winter raid aftermath resumes paid kitchens in parallel, preserves manual pauses and reloads with real food receipts
+remembered-raids.test.mjs	FAILED
+remembered-raids.test.mjs	paid unseen warehouse and defenses require actual observer return; departed saved party discovers real destruction only on arrival
+rival-growth.test.mjs	FAILED
+rival-growth.test.mjs	a short sowing crew pulls hands to unsown fields in spring, and stops once about half the adults are sowing
+rival-siege.test.mjs	FAILED
+rival-siege.test.mjs	a finished ram is crewed against the nearest fortification and adds a measured siege term to capitulation
+rival-tool-upkeep.test.mjs	FAILED
+rival-tool-upkeep.test.mjs	ordinary native Game.step review walks, pays once, saves paused repair, resumes and returns to finite ordinary labor
+seams2-save-absent.test.mjs	FAILED
+seams2-save-absent.test.mjs	the five-hall cap applies without state.settlements and is lifted only with it
+siege-ram-integrated.test.mjs	FAILED
+siege-ram-integrated.test.mjs	partial workshop handover cannot transfer its already deployed out-of-site engine
+society-outcomes.test.mjs	TIMEOUT
+society-relations.test.mjs	FAILED
+society-relations.test.mjs	activity ratios count missions separately from actors and keep unexecuted plans out of contact totals
+urgent-parallel-meals.test.mjs	Auto work off still cooks actual raw meat in parallel and saves paid kitchen work
+urgent-parallel-meals.test.mjs	FAILED
+urgent-parallel-meals.test.mjs	actual simulation reserves four urgent fish batches before emergency rations consume the remaining raw stock
+urgent-parallel-meals.test.mjs	urgent dry-grain meals fill parallel hearths with porridge instead of starting slow hand grinding or threshing
+urgent-parallel-meals.test.mjs	urgent fish cooking uses several hearths up to a shared population cap and conserves every actual fish batch
+year100-witness.test.mjs	FAILED
+year100-witness.test.mjs	real Full Auto bounded witness writes reloadable checkpoint and a separate continuation without save mutation
