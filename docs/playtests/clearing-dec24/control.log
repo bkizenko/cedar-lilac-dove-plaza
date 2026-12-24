@@ -1,0 +1,27 @@
+vite v8.2.2 building client environment for production...
+transforming...
+✓ 3025 modules transformed.
+rendering chunks...
+computing gzip size...
+.play/clear265/control/static/local-play.html                           1.47 kB │ gzip:     0.79 kB
+.play/clear265/control/static/assets/autosave.worker-h1jnX75F.js    3,540.57 kB
+.play/clear265/control/static/assets/simulation.worker-ChEKjga0.js  3,886.26 kB
+.play/clear265/control/static/assets/local-play-Bt4YRXl6.css          272.43 kB │ gzip:    52.25 kB
+.play/clear265/control/static/assets/engine-nUt8t3hu.js             1,060.47 kB │ gzip:   356.32 kB
+.play/clear265/control/static/assets/local-play-DUxMe3rj.js         6,613.20 kB │ gzip: 2,109.08 kB
+
+[INEFFECTIVE_DYNAMIC_IMPORT] src/game/saveStore.ts is dynamically imported by src/ui/GameApp.tsx but also statically imported by src/game/autosave.ts, src/game/engine.ts, src/game/save.ts, src/game/savedWorlds.ts, src/game/simulationCheckpointSave.ts, ..., dynamic import will not move module into another chunk.
+
+[plugin builtin:vite-reporter]
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 7.38s
+bundle-smoke: <repo>/.play/clear265/control
+  entries: local-play-DUxMe3rj.js
+  main realm: 2 chunk(s) evaluated, 0 failure(s)
+  worker simulation.worker-ChEKjga0.js: ok
+  worker autosave.worker-h1jnX75F.js: ok
+bundle-smoke OK: 4 chunk(s) evaluated without a load-time exception.
+exit 0

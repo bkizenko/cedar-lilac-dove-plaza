@@ -6,7 +6,7 @@ import type {Game} from './sim';
 import type {Unit} from './types';
 import {calendar,isDependent,reserveSeconds,foodDemand} from './settlement';
 import {sharedRoutes} from './entrances';
-import {practiceBuilder} from './practiceBuilderRegistry';
+import {practiceBuilder,type CrewCount} from './practiceBuilderRegistry';
 
 export const AUTO_LABOUR_RULES={woodBase:40,woodPerPerson:4,/** extra logs per head from autumn: winter heating draws on the same stock */coldSeasonPerPerson:4,stoneBase:30,stonePerPerson:.5,
  /** priority added to the board's score for a task of an under-floor kind; routine food work scores ~80-210, a food emergency 180-320 and still wins */boost:130,
@@ -18,8 +18,11 @@ const R=AUTO_LABOUR_RULES;
 export const FUEL_STARVED_RULES={woodShare:.25,stockSeconds:400,crewShare:.25} as const;
 export function fuelStarved(g:Game):boolean{
  if(g.state.autoWorkEnabled!==true||!sharedRoutes(g))return false;const t=g.tribe(0);if(!t)return false;
- if((t.wood||0)>=labourFloors(g).wood*FUEL_STARVED_RULES.woodShare||reserveSeconds(g,0)>=R.minReserve)return false;
- return (t.food||0)/Math.max(.055,foodDemand(g,0))>=FUEL_STARVED_RULES.stockSeconds;
+ return fuelShortfall(g,t.wood||0,t.food||0,labourFloors(g).wood,reserveSeconds(g,0));
+}
+function fuelShortfall(g:Game,wood:number,food:number,floor:number,reserve:number){
+ return wood<floor*FUEL_STARVED_RULES.woodShare&&reserve<R.minReserve&&
+  food/Math.max(.055,foodDemand(g,0))>=FUEL_STARVED_RULES.stockSeconds;
 }
 export type LabourBoost={wood:number;stone:number;build:number};
 /** AUTO6 (BT9-7 follow-up): timber frame (build.lookout) needs one person at 15% building mastery. Construction was spread over whoever stood nearest, so the best builder sat at 11.6% at t3400
@@ -34,32 +37,65 @@ export {registerPracticeBuilderPicker,practiceBuilder} from './practiceBuilderRe
  * cap (15% of the adults) was tuned for upkeep, not for a 40-stone building: a site that cannot pay now raises the target to everything the waiting plans cost together,
  * lowers the food-reserve bar and widens the crew. Plans pay in full from stock, so the stock has to reach their sum, not their shortfall. */
 export const SITE_LABOUR_RULES={/** food reserve (seconds) below which even a waiting site does not draw hands */minReserve:120,woodShare:.45,stoneShare:.4,/** at least this many hands on a material a site is waiting for */minCrew:3,/** stock held above the plans' sum so the next plan is not starved the moment one pays */slack:6} as const;
-export function siteNeeds(g:Game,team=0):{wood:number;stone:number}{
- const out={wood:0,stone:0},t=g.tribe(team);if(!t)return out;
- for(const b of g.state.buildings){
-  if(b.team!==team||b.hp<=0||b.planPaused)continue;
-  const c=b.plannedCost;if(!c)continue;
-  if((c.wood||0)>(t.wood||0)||(c.stone||0)>(t.stone||0)){out.wood+=c.wood||0;out.stone+=c.stone||0;}
+// A blocked plan counts its full bill towards both stock targets. Only
+// materials it cannot currently pay for should widen their gathering crew.
+function plannedMaterials(g:Game,team:number){
+ const needs={wood:0,stone:0},waits={wood:false,stone:false},t=g.tribe(team);
+ if(t)for(const b of g.state.buildings){
+  if(b.team!==team||b.hp<=0||b.planPaused||!b.plannedCost)continue;
+  const wood=b.plannedCost.wood||0,stone=b.plannedCost.stone||0;
+  const logs=wood>(t.wood||0),rock=stone>(t.stone||0);
+  if(!logs&&!rock)continue;
+  needs.wood+=wood;needs.stone+=stone;
+  waits.wood||=logs;waits.stone||=rock;
  }
- return out;
+ return {needs,waits};
 }
-/** Per kind: is some plan waiting for it? (A plan that needs only logs does not widen the stone crew.) */
-const siteWaits=(g:Game,team=0)=>{const t=g.tribe(team);const w={wood:false,stone:false};if(!t)return w;for(const b of g.state.buildings){if(b.team!==team||b.hp<=0||b.planPaused||!b.plannedCost)continue;if((b.plannedCost.wood||0)>(t.wood||0))w.wood=true;if((b.plannedCost.stone||0)>(t.stone||0))w.stone=true;}return w;};
-export const labourFloors=(g:Game,pop=g.popNow(0))=>{const n=siteNeeds(g,0);return {wood:Math.max(R.woodBase+(R.woodPerPerson+(calendar(g).phase>=2?R.coldSeasonPerPerson:0))*pop,n.wood?n.wood+SITE_LABOUR_RULES.slack:0),stone:Math.max(R.stoneBase+R.stonePerPerson*pop,n.stone?n.stone+SITE_LABOUR_RULES.slack:0)};};
-/** Priority bonuses for `u`'s next assignment: nonzero for a kind whose stock is under its floor while fewer than the crew cap already work it. */
-export function labourBoosts(g:Game,u:Unit):LabourBoost|null{
- if(u.team!==0||g.state.autoWorkEnabled!==true||!sharedRoutes(g)||u.jobLock)return null;
- const reserve=reserveSeconds(g,0),waits=siteWaits(g,0);if(reserve<(waits.wood||waits.stone?SITE_LABOUR_RULES.minReserve:R.minReserve)&&!fuelStarved(g))return null;
+export function siteNeeds(g:Game,team=0){return plannedMaterials(g,team).needs;}
+function stockFloors(g:Game,pop:number,needs:ReturnType<typeof siteNeeds>){
+ const logs=R.woodPerPerson+(calendar(g).phase>=2?R.coldSeasonPerPerson:0);
+ return {
+  wood:Math.max(R.woodBase+logs*pop,needs.wood?needs.wood+SITE_LABOUR_RULES.slack:0),
+  stone:Math.max(R.stoneBase+R.stonePerPerson*pop,needs.stone?needs.stone+SITE_LABOUR_RULES.slack:0),
+ };
+}
+export const labourFloors=(g:Game,pop=g.popNow(0))=>stockFloors(g,pop,siteNeeds(g));
+/** One decision only. Re-read live plans, stocks and crews for the next
+ * person, even when both assignments occur at exactly the same game time. */
+export function labourPriorities(g:Game,u:Unit,readReserve?:()=>number){
+ if(u.team!==0||g.state.autoWorkEnabled!==true||!sharedRoutes(g))return null;
  const t=g.tribe(0);if(!t)return null;
- const build=practiceBuilder(g)===u?PRACTICE_BUILDER_RULES.boost:0;
- const pop=g.popNow(0),f=labourFloors(g,pop);
- const starved=fuelStarved(g),wantWood=(t.wood||0)<f.wood&&(reserve>=R.minReserve||waits.wood||starved),wantStone=(t.stone||0)<f.stone&&(reserve>=R.minReserve||waits.stone);if(!wantWood&&!wantStone)return build?{wood:0,stone:0,build}:null;
- let adults=0,wood=0,stone=0;
- for(const p of g.state.units){
+ const {needs,waits}=plannedMaterials(g,0);
+ const floors=stockFloors(g,g.popNow(0),needs);
+ const short=(t.stone||0)<floors.stone;
+ const boost=u.jobLock?null:crewBoosts(g,u,readReserve?readReserve():reserveSeconds(g,0),waits,floors.wood,short);
+ return {short,boost};
+}
+export function labourBoosts(g:Game,u:Unit):LabourBoost|null{
+ return u.jobLock?null:labourPriorities(g,u)?.boost??null;
+}
+// Both the combined builder scan and the material-only fallback use
+// the same crew definition, including when the current worker is changing jobs.
+export function countMaterialWorker(crew:CrewCount,p:Unit){
+ crew.adults++;
+ if(p===crew.worker||p.order!=='gather')return;
+ if(p.job==='wood')crew.wood++;else if(p.job==='stone')crew.stone++;
+}
+function crewBoosts(g:Game,u:Unit,reserve:number,waits:{wood:boolean;stone:boolean},woodFloor:number,short:boolean):LabourBoost|null{
+ const t=g.tribe(0),woodStock=t.wood||0;
+ const starved=fuelShortfall(g,woodStock,t.food||0,woodFloor,reserve);
+ if(reserve<(waits.wood||waits.stone?SITE_LABOUR_RULES.minReserve:R.minReserve)&&!starved)return null;
+ const wantWood=woodStock<woodFloor&&(reserve>=R.minReserve||waits.wood||starved);
+ const wantStone=short&&(reserve>=R.minReserve||waits.stone);
+ const crew=wantWood||wantStone?{worker:u,adults:0,wood:0,stone:0,counted:false}:undefined;
+ const build=practiceBuilder(g,crew)===u?PRACTICE_BUILDER_RULES.boost:0;
+ if(!crew)return build?{wood:0,stone:0,build}:null;
+ // Once the lookout is learned there is no practice selection scan.
+ if(!crew.counted)for(const p of g.state.units){
   if(p.team!==0||p.hp<=0||p.type!=='worker'||p.militia||isDependent(g,p))continue;
-  adults++;if(p===u||p.order!=='gather')continue;
-  if(p.job==='wood')wood++;else if(p.job==='stone')stone++;
+  countMaterialWorker(crew,p);
  }
+ const {adults,wood,stone}=crew;
  const S=SITE_LABOUR_RULES,woodCap=Math.max(waits.wood?S.minCrew:1,Math.ceil(adults*(waits.wood?S.woodShare:R.woodShare))),stoneCap=Math.max(waits.stone?S.minCrew:1,Math.ceil(adults*(waits.stone?S.stoneShare:R.stoneShare)));
  return {wood:wantWood&&wood<woodCap?R.boost:0,stone:wantStone&&stone<stoneCap?R.boost:0,build};
 }

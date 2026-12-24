@@ -1,7 +1,7 @@
 import {WALK_SLOPE_COST} from './slopeTiers';
 /** Shared flow fields for busy destinations (Claude request 3, Grok W-World).
  * One reverse Dijkstra field per hot goal cell replaces many per-resident A* searches
- * (`findPath` allocates ~3.5 MB of typed arrays per call on the 520² walk grid).
+ * when enough different residents need that destination.
  * Move rules are identical to `findPath`: 8 directions, no corner cutting, cost 1 / √2,
  * so every extracted path has the same optimal cost as A* (ties may pick a different
  * but equally short cell sequence). Fields are keyed by (grid object, goal cell) and are
@@ -13,7 +13,10 @@ type Search={dist:Float32Array;frontier?:Frontier};
 type Frontier={ids:Int32Array;costs:Float64Array;size:number;remaining:number};
 type Field={goal:number;search:Search;used:number};
 type FieldMemo={grid:Uint8Array;width:number;goal:number;walk:Uint8Array;slope?:Uint8Array;search:Search;bytes:number};
-type OwnerState={memo:FieldMemo[];memoBytes:number;revision:number;grids:Map<Uint8Array,{counts:Map<number,number>;fields:Map<number,Field>}>;tick:number;stats:FlowFieldStats};
+// A retry is still one traveller. Retain at most hotRequests - 1 ids per
+// cold destination and release them as soon as the field qualifies.
+type Demand={requests:number;actors?:number[]};
+type OwnerState={memo:FieldMemo[];memoBytes:number;revision:number;grids:Map<Uint8Array,{counts:Map<number,Demand>;fields:Map<number,Field>}>;tick:number;stats:FlowFieldStats};
 export type FlowFieldStats={built:number;hits:number;misses:number;evicted:number;buildMs:number;reused:number};
 const owners=new WeakMap<object,OwnerState>();
 /** Integration switch (completion plan: new behaviour behind a switch). Off by default:
@@ -28,7 +31,7 @@ export function resetFlowFields(owner:object){owners.delete(owner);}
 
 /** A path in `findPath`'s form (cells after `start`, ending at `goal`), or null so the
  * caller falls back to `findPath` (goal not hot yet, start outside the field, or blocked). */
-export function flowPath(owner:object,grid:Uint8Array,width:number,start:number,goal:number,revision:number,slope?:Uint8Array):number[]|null{
+export function flowPath(owner:object,grid:Uint8Array,width:number,start:number,goal:number,revision:number,slope?:Uint8Array,actorId?:number):number[]|null{
  if(!flowFieldsEnabled(owner))return null;
  if(start<0||goal<0||start>=grid.length||goal>=grid.length||!grid[goal])return null;
  if(start===goal)return [];
@@ -36,7 +39,19 @@ export function flowPath(owner:object,grid:Uint8Array,width:number,start:number,
  if(st.revision!==revision){st.revision=revision;st.grids.clear();st.memo=[];st.memoBytes=0;}
  let g=st.grids.get(grid);if(!g){g={counts:new Map(),fields:new Map()};st.grids.set(grid,g);}
  let field=g.fields.get(goal);
- if(!field){const c=(g.counts.get(goal)??0)+1;g.counts.set(goal,c);if(c<FLOW_FIELD_RULES.hotRequests){st.stats.misses++;return null;}
+ if(!field){
+  let demand=g.counts.get(goal);
+  if(!demand){demand={requests:0};g.counts.set(goal,demand);}
+  if(demand.requests<FLOW_FIELD_RULES.hotRequests){
+   // Low-level callers without a resident id still count individual requests.
+   if(actorId===undefined)demand.requests++;
+   else if(!demand.actors?.includes(actorId)){
+    (demand.actors??=[]).push(actorId);
+    demand.requests++;
+   }
+   if(demand.requests<FLOW_FIELD_RULES.hotRequests){st.stats.misses++;return null;}
+   delete demand.actors;
+  }
   const t=performance.now();field={goal,search:memoField(st,grid,width,goal,slope),used:0};st.stats.buildMs+=performance.now()-t;st.stats.built++;
   let total=0;for(const f of st.grids.values())total+=f.fields.size;
   if(total>=FLOW_FIELD_RULES.maxFields){let oldG:typeof g|null=null,oldK=-1,oldU=Infinity;for(const f of st.grids.values())for(const [k,v] of f.fields)if(v.used<oldU){oldU=v.used;oldK=k;oldG=f;}if(oldG){oldG.fields.delete(oldK);st.stats.evicted++;}}

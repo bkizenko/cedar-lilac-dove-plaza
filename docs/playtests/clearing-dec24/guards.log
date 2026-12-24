@@ -1,0 +1,19 @@
+TAP version 13
+# (node:36358) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: START1: the real new-game request keeps the shared-routes flag, and the clearing crew is capped by head count and food
+ok 1 - START1: the real new-game request keeps the shared-routes flag, and the clearing crew is capped by head count and food
+  ---
+  duration_ms: 9316.8915
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 13388.70825
+exit 0

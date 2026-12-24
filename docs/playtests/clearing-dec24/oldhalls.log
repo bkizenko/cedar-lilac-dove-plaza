@@ -1,0 +1,111 @@
+TAP version 13
+# (node:36396) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: ordinary placement sends a reachable named family once, protects orders, and Undo restores its actual origin
+ok 1 - ordinary placement sends a reachable named family once, protects orders, and Undo restores its actual origin
+  ---
+  duration_ms: 9453.979959
+  type: 'test'
+  ...
+# Subtest: temporarily busy families retry even in a legacy world without charters. Older halls do not recruit
+ok 2 - temporarily busy families retry even in a legacy world without charters. Older halls do not recruit
+  ---
+  duration_ms: 1465.927375
+  type: 'test'
+  ...
+# Subtest: unfunded manual hall charges once. A later charter uses only its chosen crew
+ok 3 - unfunded manual hall charges once. A later charter uses only its chosen crew
+  ---
+  duration_ms: 1559.575417
+  type: 'test'
+  ...
+# Subtest: a distant surveyed site on native desert terrain is physically built by its new residents with Auto off
+not ok 4 - a distant surveyed site on native desert terrain is physically built by its new residents with Auto off
+  ---
+  duration_ms: 4419.187666
+  type: 'test'
+  location: '<repo>/scripts/settlements-manual-hall.test.mjs:71:1'
+  failureType: 'testCodeFailure'
+  error: '[["gather","Hunting deer",287],["gather","Working: food",275],["gather","Hunting deer",290]]'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/settlements-manual-hall.test.mjs:90:9)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: a manual woodland hall keeps its clearing and party after the charter timeout until the player cancels
+ok 5 - a manual woodland hall keeps its clearing and party after the charter timeout until the player cancels
+  ---
+  duration_ms: 1444.582792
+  type: 'test'
+  ...
+# Subtest: interrupted idle founders resume their own uncleared hall without taking new residents
+not ok 6 - interrupted idle founders resume their own uncleared hall without taking new residents
+  ---
+  duration_ms: 1275.156708
+  type: 'test'
+  location: '<repo>/scripts/settlements-manual-hall.test.mjs:113:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+
+      assert.ok(crew.some(u=>u.buildOrder===hall.id||u.sitePreparationId===hall.id))
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/settlements-manual-hall.test.mjs:121:9)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# (node:36445) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: walkRouteMetres follows the dry route: straight on open ground, a long detour round a river, null when cut off
+ok 7 - walkRouteMetres follows the dry route: straight on open ground, a long detour round a river, null when cut off
+  ---
+  duration_ms: 5974.949584
+  type: 'test'
+  ...
+# Subtest: suggestSite never picks ground across a river when dry ground is on the near bank
+ok 8 - suggestSite never picks ground across a river when dry ground is on the near bank
+  ---
+  duration_ms: 1691.771
+  type: 'test'
+  ...
+# Subtest: foundHearth refuses a site with no dry route and takes no payment
+ok 9 - foundHearth refuses a site with no dry route and takes no payment
+  ---
+  duration_ms: 1780.068875
+  type: 'test'
+  ...
+# Subtest: a founding that is still clearing long after it was paid is cancelled, refunded, and its people go home
+ok 10 - a founding that is still clearing long after it was paid is cancelled, refunded, and its people go home
+  ---
+  duration_ms: 1635.155125
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 8
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 36226.304791
+exit 1

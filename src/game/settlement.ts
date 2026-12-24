@@ -1,6 +1,6 @@
 import {entryMastery,skillAptitude,type SkillId} from './skills';
 import {workerAuto,localFoodCrew} from './settlements/localPolicy';
-import {labourBoosts,stoneShort} from './autoLabour';
+import {labourPriorities,stoneShort} from './autoLabour';
 import {autoMayStartBuilding} from './autoScope';
 import {directEnough} from './routeCheck';
 import {sharedRoutes} from './entrances';
@@ -658,12 +658,13 @@ export class WorkBoard {
           add(n, "stone", 2, stonePriority);workedStone=true;}
       // BT3-10: a site blocked on stone with no worked outcrop sat 1000+ s. With Auto work on, the nearest explored outcrop in
       // reach takes two miners until a quarry stands (planPlayerQuarry lays one out); the rest of the village keeps working.
-      if(t.id===0&&(needed.has("stone")||stoneShort(g)||g.state.laborPolicy==="stone"||g.state.units.some(u=>u.team===0&&u.hp>0&&u.jobLock&&u.job==='stone'))&&reserve>=WOOD_ANCHOR_MIN_RESERVE){
+      const needStone=t.id===0&&(needed.has("stone")||stoneShort(g));
+      if(t.id===0&&(needStone||g.state.laborPolicy==="stone"||g.state.units.some(u=>u.team===0&&u.hp>0&&u.jobLock&&u.job==='stone'))&&reserve>=WOOD_ANCHOR_MIN_RESERVE){
         const far=stoneReach(g,STONE_SUPPLY_RULES.anchorRange,n=>trespass(n)||list.some(t=>t.kind==='stone'&&t.node.id===n.id),true);
         if(far)add(far.node,"stone",2,stonePriority);
         // PLAY1 (BT10-1): one anchor outcrop is two miners at most, and when its path is blocked (retry timer) nobody mines at all: with a site waiting, the next nearest outcrops take
         // two miners each too (shared-routes worlds, Auto work on; the legacy single anchor is untouched elsewhere).
-        if(far&&(needed.has("stone")||stoneShort(g)||!workedStone)){
+        if(far&&(needStone||!workedStone)){
           const taken=new Set<number>([far.node.id]);
           for(let k=0;k<2;k++){const more=stoneReach(g,STONE_SUPPLY_RULES.anchorRange,n=>trespass(n)||taken.has(n.id)||list.some(t=>t.kind==='stone'&&t.node.id===n.id),true);if(!more)break;taken.add(more.node.id);add(more.node,"stone",2,stonePriority);}
         }
@@ -760,8 +761,9 @@ export class WorkBoard {
     const urgent=u.team===0&&(urgentFoodResponse(g,u)||g.state.laborPolicy==='food'&&reserve()<240)&&!u.jobLock, fuel=urgent&&emergencyFuelWorker(g,u);
     const localFood=localFoodCrew(g,u);
     let emergencyKitchen:boolean|undefined;
-    const stoneSupplyNeeded=u.team===0&&!urgent&&stoneShort(g);
-    const labour=u.team===0?labourBoosts(g,u):null; // AUTO5 / BT9-7: bounded crews for under-floor wood and stone (shared-routes worlds, Auto work on; null otherwise)
+    const priorities=u.team===0?labourPriorities(g,u,reserve):null;
+    const stoneSupplyNeeded=!urgent&&priorities?.short===true;
+    const labour=priorities?.boost??null;
     // PERF2: wood and stone tasks are most of the list. Once a task is chosen, one that cannot beat it even with no occupancy penalty is skipped before
     // the route, danger and slot tests (they only matter when nothing was chosen). The bound repeats value's own arithmetic, so ties and order are untouched.
     // Team 0 keeps scanning until the starvation guard has been consulted once: that call refreshes a time-keyed cache, so it must happen exactly as before.

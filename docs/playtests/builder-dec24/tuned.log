@@ -1,0 +1,16 @@
+{"count":265,"wall":8439.319166000001,"seconds":146.66666666666632,"rebuilds":25,"status":{"total":58,"natural":0,"built":3,"sites":1,"open":54,"gates":4,"gatesBuilt":3,"closed":0.05172413793103448,"contiguous":0},"flow":{"built":14,"hits":281,"misses":1729,"evicted":0,"buildMs":21.14533399999982,"reused":0},"routes":{"hits":87,"searches":1647,"entries":10,"cells":307},"decisions":77612}
+strict reload passed 265 4 walls
+(node:39055) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+{"count":265,"wall":8778.517667,"seconds":146.66666666666632,"rebuilds":25,"status":{"total":58,"natural":0,"built":3,"sites":1,"open":54,"gates":4,"gatesBuilt":3,"closed":0.05172413793103448,"contiguous":0},"flow":{"built":14,"hits":281,"misses":1729,"evicted":0,"buildMs":24.550959000007424,"reused":0},"routes":{"hits":87,"searches":1647,"entries":10,"cells":307},"decisions":77612}
+strict reload passed 265 4 walls
+(node:39073) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+{"count":265,"wall":8550.103291,"seconds":146.66666666666632,"rebuilds":25,"status":{"total":58,"natural":0,"built":3,"sites":1,"open":54,"gates":4,"gatesBuilt":3,"closed":0.05172413793103448,"contiguous":0},"flow":{"built":14,"hits":281,"misses":1729,"evicted":0,"buildMs":23.094960000000356,"reused":0},"routes":{"hits":87,"searches":1647,"entries":10,"cells":307},"decisions":77612}
+strict reload passed 265 4 walls
+(node:39101) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+tuned1 matches before1 save and trace
+tuned2 matches before1 save and trace
+before3 matches before1 save and trace
+exit 0

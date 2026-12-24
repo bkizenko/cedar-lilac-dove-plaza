@@ -1,0 +1,5 @@
+{"count":265,"wall":9994.945459,"seconds":146.66666666666632,"rebuilds":25,"status":{"total":58,"natural":0,"built":3,"sites":1,"open":54,"gates":4,"gatesBuilt":3,"closed":0.05172413793103448,"contiguous":0},"flow":{"built":14,"hits":281,"misses":1729,"evicted":0,"buildMs":26.636505999998917,"reused":0},"routes":{"hits":87,"searches":1647,"entries":10,"cells":307},"decisions":77612}
+strict reload passed 265 4 walls
+(node:36943) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+exit 0
