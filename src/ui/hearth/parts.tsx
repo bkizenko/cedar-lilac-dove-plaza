@@ -13,6 +13,7 @@ import {useEffect,useLayoutEffect,useMemo,useRef,useState,type ReactNode} from '
 import {SkillStrip} from './skillsCard';
 import {PeaceActions,ConquestActions,type WarCommand} from './warActions';
 import {nerveOf} from '../../game/battle';
+import './fightPanel.css';
 import {Minimize2,Landmark,Anchor,Flag,X,Pause,Play,Sun,Moon,Menu as MenuIcon,Hammer,Repeat,BookOpen,Crown,Home,Users,Heart,Swords,Package,Droplets,Snowflake,ClipboardList,Compass,Hand,Sword,Skull,Flame,Shield,Check,Info,Wheat,Axe,Pickaxe,Recycle,ChevronLeft,ChevronRight,Map as MapIcon,Bell,TriangleAlert,Footprints,Clock,Wrench,LayoutGrid,UserRound,Eye} from 'lucide-react';
 import type {Engine} from '@/game/engine';
 import {MusicChip} from './MusicControls';
@@ -248,36 +249,40 @@ function SquadRow({engine,send}:{engine:Engine;send:(c:Parameters<Engine['dispat
    <span className="hw-chip">{squads.length} {squads.length===1?'squad':'squads'} · {squads.reduce((n,q)=>n+q.memberIds.length,0)} soldiers</span></>}
  </div>;
 }
+const FORMATION_TIP:Record<string,string>={line:'Wide front. Good all round.',wedge:'Hits hardest. Open to blows in return.',shieldWall:'Slow and tight. Turns arrows.',loose:'Spread out. Quick, safe from cannon.'};
+/** Plain orders for whoever is selected and armed: seven labelled buttons, four formations, the rest folded away. */
 function MilitaryPanel({hud,engine}:{hud:HudSnapshot;engine:Engine}){
- const Q={kind:'combat-doctrine'} as const;
- const read=useOwnerReadModels(engine,[Q]),c=read(Q).model?.combat;
+ const Q={kind:'combat-doctrine'} as const,read=useOwnerReadModels(engine,[Q]),c=read(Q).model?.combat;
+ const [sure,setSure]=useState(false),units=engine.game.selectedUnits().filter(playerCombatant),key=units.map(u=>u.id).join();
+ useEffect(()=>{setSure(false);},[key]);
  const send=(command:Parameters<Engine['dispatch']>[0])=>{void engine.dispatch(command).then(()=>engine.pushHud());};
- const units=engine.game.selectedUnits().filter(u=>u.team===0&&u.hp>0&&armedForGuardDuty(u)&&!u.prisoner);
- const duty=(id:number)=>c?.duties.find(d=>d.unitId===id)?.kind;
+ const all=(k:GuardDutyKindName)=>units.length>0&&units.every(u=>c?.duties.find(d=>d.unitId===u.id)?.kind===k);
+ const Order=({label,tip,icon,on,onClick,className}:{label:string;tip:string;icon:ReactNode;on?:boolean;onClick:()=>void;className?:string})=><button type="button" className={cx('hw-order',on&&'is-on',className)} aria-pressed={!!on} title={tip} onClick={onClick}>{icon}<span>{label}</span></button>;
  return <div className="hw-mil">
-  <div className="hw-row">
-   {engine.game.selectedUnits().some(playerCombatant)&&<button type="button" className={cx("hw-btn-wide",engine.attackMoveArmed&&"is-on")} aria-pressed={engine.attackMoveArmed} title="Click a destination; fighters engage enemies on the way. Esc cancels." onClick={()=>engine.toggleAttackMove()}><Swords size={26}/>{engine.attackMoveArmed?"Choose destination":"Attack-Move"}</button>}
-   {engine.game.selectedUnits().some(playerCombatant)&&<button type="button" className="hw-btn-wide" title="Break off the fight and go home together" onClick={()=>engine.fallBack()}><Flag size={26}/>Fall back</button>}
-   <NerveChip engine={engine}/>
-   <MatchupChip engine={engine} hud={hud}/>
-   <IconBtn label={hud.raidName?`Raid ${hud.raidName}`:'Raid a camp'} tip="Move or stop to withdraw" onClick={()=>engine.raidRival()}><Swords size={26}/></IconBtn>
-   <IconBtn label="Halt" onClick={()=>engine.halt()}><Hand size={26}/></IconBtn>
-   <IconBtn label="Arm adults" tip={`${hud.spears+hud.bows+hud.blades} weapons ready`} onClick={()=>engine.callToArms()}><Sword size={26}/></IconBtn></div>
-  <div className="hw-row">
-  {c?.enabled&&c.flags.formations&&<div className="hw-row" role="group" aria-label="Formation">
-   {c.formations.map(f=>{const I=FORMATION_ICON[f.kind];return <IconBtn key={f.kind} label={f.name} tip={`hit ×${f.offense.toFixed(2)} · pace ×${f.pace.toFixed(2)} · melee taken ×${f.melee.toFixed(2)} · arrows taken ×${f.ranged.toFixed(2)}`} active={c.preferred===f.kind} onClick={()=>send({kind:'set-formation',formation:f.kind})}>{I({size:24})}</IconBtn>;})}</div>}
-  {c?.enabled&&c.flags.formations&&c.flags.guardDuty&&units.length>0&&<span className="hw-sep" aria-hidden="true"/>}
-  {c?.enabled&&c.flags.guardDuty&&units.length>0&&<div className="hw-row" role="group" aria-label="Guard duty">
-   <IconBtn label="Stand watch here" tip="Armed adults hold this spot" active={units.every(u=>duty(u.id)==='post')} onClick={()=>units.forEach(u=>send({kind:'guard-duty',unitId:u.id,duty:'post'}))}><Shield size={24}/></IconBtn>
-   <IconBtn label="Patrol here" tip="Walk a loop around this spot" active={units.every(u=>duty(u.id)==='patrol')} onClick={()=>units.forEach(u=>send({kind:'guard-duty',unitId:u.id,duty:'patrol'}))}><Footprints size={24}/></IconBtn>
-   <IconBtn label="Stand down" tip={units.some(u=>duty(u.id))?"Back to ordinary work":"Nobody selected is on guard or patrol"} disabled={!units.some(u=>duty(u.id))} onClick={()=>units.forEach(u=>send({kind:'release-guard',unitId:u.id}))}><X size={24}/></IconBtn>
-   {units.some(u=>duty(u.id)==='escort')&&<span className="hw-chip">Escort</span>}</div>}
+  <div className="hw-orders" role="group" aria-label="Soldier orders">
+   <Order label="Attack" className="is-attack" tip="Attack the nearest enemy, or click the one you want" icon={<Swords size={26}/>} on={engine.attackMoveArmed||units.length>0&&units.every(u=>u.assault)} onClick={()=>engine.attack()}/>
+   <Order label="Guard" tip="Hold this spot and fight whoever comes near" icon={<Shield size={26}/>} on={all('post')} onClick={()=>engine.soldierOrder('guard')}/>
+   <Order label="Patrol" tip="Walk a loop round this spot" icon={<Footprints size={26}/>} on={all('patrol')} onClick={()=>engine.soldierOrder('patrol')}/>
+   <Order label="Drill" tip="March, change formation and spar. Makes better fighters." icon={<Sword size={26}/>} on={units.length>0&&units.every(u=>u.drilling)} onClick={()=>engine.soldierOrder('drill')}/>
+   <Order label="Fall back" tip="Break off and go home together" icon={<Flag size={26}/>} on={units.length>0&&units.every(u=>u.withdraw)} onClick={()=>engine.fallBack()}/>
+   <Order label="Stand down" tip="Keep arms at home, work until called" icon={<Home size={26}/>} onClick={()=>engine.soldierOrder('stand-down')}/>
+   <Order label={sure?`Sure? ${units.length} leave`:'Disband'} className={sure?'is-sure':undefined} tip="Hand weapons in at the stores and become villagers again" icon={<X size={26}/>} onClick={()=>{if(!sure){setSure(true);return;}setSure(false);engine.soldierOrder('disband');}}/>
   </div>
-  {units.length>0&&<span className="hw-chip" title="Fighting practice grows with use and drill: up to +25% damage dealt and 15% less taken">Rank: {combatRank(units.reduce((b,u)=>(u.combatXP||0)>(b.combatXP||0)?u:b,units[0]))} (best) · {Math.round(units.reduce((n,u)=>n+(u.combatXP||0),0)/units.length)} xp avg</span>}
-  <SquadRow engine={engine} send={send}/>
-  {c?.enabled&&<GroupChips groups={c.groups}/>}
+  {c?.enabled&&c.flags.formations&&<div className="hw-forms" role="radiogroup" aria-label="Formation">
+   {c.formations.map(f=>{const I=FORMATION_ICON[f.kind];return <button key={f.kind} type="button" role="radio" aria-checked={c.preferred===f.kind} className={cx('hw-form',c.preferred===f.kind&&'is-on')} title={FORMATION_TIP[f.kind]} onClick={()=>engine.formUp(f.kind)}>{I({size:20})}<span>{f.name}</span></button>;})}</div>}
+  <div className="hw-row"><NerveChip engine={engine}/><MatchupChip engine={engine} hud={hud}/></div>
+  <details className="hw-mil-more"><summary>Squads and more</summary>
+   <div className="hw-row">
+    <button type="button" className="hw-btn-wide" onClick={()=>engine.raidRival()}>{hud.raidName?`Raid ${hud.raidName}`:'Raid a camp'}</button>
+    <button type="button" className="hw-btn-wide" onClick={()=>engine.halt()}>Halt</button>
+    <button type="button" className="hw-btn-wide" title={`${hud.spears+hud.bows+hud.blades} weapons ready`} onClick={()=>engine.callToArms()}>Arm adults</button></div>
+   {units.length>0&&<span className="hw-chip" title="Fighting practice grows with use and drill: up to +25% damage dealt and 15% less taken">Best: {combatRank(units.reduce((b,u)=>(u.combatXP||0)>(b.combatXP||0)?u:b,units[0]))}</span>}
+   <SquadRow engine={engine} send={send}/>
+   {c?.enabled&&<GroupChips groups={c.groups}/>}
+  </details>
  </div>;
 }
+type GuardDutyKindName='post'|'patrol';
 /** One selection card for every kind (person, crowd, building, tree/fish, boat): medal + name + hp bar, up to four icon stats,
  * context rows (work, military, command, hull), one action row. Details are one tap away; the legacy sheet is behind the last button. */
 const JOB_ICON:Record<string,ReactNode>={food:<Wheat size={22}/>,wood:<RES_ICON.wood size={22}/>,stone:<RES_ICON.stone size={22}/>,copper:<RES_ICON.copper size={22}/>,iron:<RES_ICON.iron size={22}/>,hunt:<Footprints size={22}/>,drill:<Sword size={22}/>,hold:<Hand size={22}/>};
@@ -344,6 +349,7 @@ export function SelectionCard({hud,engine,hallId=null,onOffer,onTownStores}:{hud
   {own&&sel.kind==='building'&&sel.type==='farm'&&sel.completed&&engine&&fireB&&!fire&&<SelectedFieldOrders key={fireB.id} engine={engine} field={fireB}/>}
   {info&&selectedTown===null&&!(own&&(sel.type==='pen'||sel.type==='farm')&&sel.completed)&&<p className="hw-info">{sel.info}</p>}
   {tabs.length>1&&<div className="hw-ctx" role="tablist" aria-label="Orders">{tabs.map(t=><GameTooltip key={t.id} title={t.label}><button type="button" role="tab" aria-selected={ctx===t.id} aria-label={t.label} className={cx('hw-ctx-tab',ctx===t.id&&'is-on')} onClick={()=>setTab(t.id)}>{t.icon}<span>{t.label}</span></button></GameTooltip>)}</div>}
+  {ctx==='work'&&engine&&engine.game.selectedUnits().some(u=>u.reserve)&&<button type="button" className="hw-btn-wide" title="Take up the arms they keep at home" onClick={()=>engine.soldierOrder('call-up')}><Swords size={24}/>Call up</button>}
   {ctx==='work'&&showJobs&&<div className="hw-jobs" role="group" aria-label="Assign work">{JOBS.filter(j=>!j.need||j.need(hud)).map(j=><GameTooltip key={j.id} title={j.label} description={JOB_TIP[j.id]}><button type="button" className={cx('hw-job',hud.job===j.id&&'is-on')} aria-pressed={hud.job===j.id} aria-label={j.label} onClick={()=>engine?.assignJob(j.id as never)}>{j.icon}<span>{j.label}</span></button></GameTooltip>)}</div>}
   {ctx==='fight'&&engine&&mil&&<MilitaryPanel hud={hud} engine={engine}/>}
   {ctx==='command'&&engine&&cmdOk&&<>{sel.kind==='boat'&&<BoatStrip engine={engine}/>}<CommanderStrip engine={engine}/></>}

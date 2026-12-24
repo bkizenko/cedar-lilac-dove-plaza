@@ -1,3 +1,4 @@
+import {standDownKeepArms,takeUpArms} from './soldierLife';
 import {weaponDamage,materialBladeDamage} from './weaponGrades';
 import {buildingHousingPlaces} from './buildingFabric';
 import {completeWeaponKit,weaponStockTotal} from './armingCall';
@@ -105,6 +106,7 @@ function mobilize(g:Game,u:Unit){
   u.emergency = { until: g.state.time + 10, job: u.job, jobLock: u.jobLock, autoArmed: false, defending: !isDependent(g,u)&&u.hp>=u.maxHp*DEFENSE_RULES.healthyFraction,
     resume: u.team === 0 && (u.order === "explore" || (u.order === "move" && u.stationOnArrival) || u.order === "hold" || u.order === "trade")
       ? { order: u.order, tx: u.order==='hold'&&u.stationOnArrival?u.x:u.tx, tz: u.order==='hold'&&u.stationOnArrival?u.z:u.tz, station: !!u.stationOnArrival } : undefined };
+  if(u.reserve&&u.emergency.defending){takeUpArms(u);u.onCall=true;}
   takeLocalDefenseWeapon(g,u);
   u.node = null;
   u.target = null;
@@ -140,7 +142,7 @@ export function raiseAttackAlarm(g:Game,victim:Unit|Building,attackerTeam:number
  * Manual horn calls can replace it; periodic automatic alarms cannot. */
 /** Someone ordered to attack or raid a foreign place keeps fighting there even when wounded: the village alarm's
  * "seek shelter" is for people defending home, not for a party that marched out on the player's command. */
-export function onOffensiveOrder(u:Unit){return u.hp>0&&u.team===0&&u.pillage>=0&&(u.order==='attack'||u.order==='attackmove')&&(u.militia||!['worker','leader'].includes(u.type));}
+export function onOffensiveOrder(u:Unit){return !!u.assault&&u.hp>0||u.hp>0&&u.team===0&&u.pillage>=0&&(u.order==='attack'||u.order==='attackmove')&&(u.militia||!['worker','leader'].includes(u.type));}
 /** An armed adult with a foe in melee-ish reach keeps fighting however hurt; only the player's order withdraws them. */
 export function engagedFighter(u:Unit,foes:readonly Unit[]){return (u.militia||!['worker','leader'].includes(u.type))&&foes.some(e=>e.hp>0&&Math.hypot(e.x-u.x,e.z-u.z)<20);}
 export function explicitArmedOrder(g:Game,u:Unit){return onOffensiveOrder(u)||u.hp>0&&!isDependent(g,u)&&u.hp>=u.maxHp*DEFENSE_RULES.healthyFraction&&(u.militia||!['worker','leader'].includes(u.type))&&(((u.order==='move'||u.order==='hold')&&u.stationOnArrival)||(u.order==='attack'&&!!u.target)||u.order==='attackmove');}
@@ -262,6 +264,8 @@ export function emergencyResponse(g: Game, u: Unit, dt: number): boolean {
       u.emergency.job=null;
       u.emergency.jobLock=false;
     }
+    // Someone who keeps arms at home hangs them up again and goes back to the same work.
+    if(u.onCall){const e=u.emergency;delete u.onCall;u.emergency=undefined;u.shelterId=undefined;u.target=null;standDownKeepArms(g,[u],true);u.job=e.job;u.jobLock=e.jobLock;return false;}
     // A local temporary defender must physically return borrowed weapons.
     // Enemy societies only return workers armed by this emergency, not their
     // existing army. Designated guards keep their posts on both paths.

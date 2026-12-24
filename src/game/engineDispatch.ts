@@ -1,3 +1,5 @@
+import {callUp,disbandSoldiers,standDownKeepArms,startDrill} from './soldierLife';
+import {formationOf} from './combatDoctrine';
 import {requestArmor} from './armorRequests';
 import {UNITS} from './constants';
 import {cancelPlayerRecruit} from './playerRecruitment';
@@ -116,6 +118,9 @@ export type EngineDispatchCommand=
  |{kind:'move';unitIds:number[];x:number;z:number;attackMove?:boolean}
  |{kind:'attack';unitIds:number[];targetId:number;targetKind:'unit'|'building'}
  |{kind:'fall-back';unitIds:number[]}
+ |{kind:'assault';unitIds:number[];targetId?:number;targetKind?:'unit'|'building'}
+ |{kind:'soldier-life';unitIds:number[];order:'guard'|'patrol'|'drill'|'stand-down'|'disband'|'call-up'}
+ |{kind:'form-up';unitIds:number[];formation:FormationKind}
  |{kind:'begin-traded-teaching';learnerId:number;teacherId:number;siteId:number;methodId:ProductionRecipe;good:ResKind;qty:number}
  |{kind:'cancel-traded-teaching';learnerId:number}
  |{kind:'begin-copper-study';workplaceId:number;fuel:'logs'|'charcoal'}
@@ -263,6 +268,29 @@ export function applyEngineCommand(g:Game,command:EngineDispatchCommand,selectio
     if(!target||!g.visibleAt(target.x,target.z))return no('The original enemy is no longer visible');
     g.clearSelect();for(const u of units)g.selectEntity(u!,true);
     return g.issuePlayerAttack(target)?{accepted:true,reason:'Attack issued to original residents'}:no('No original available adults can attack');
+   }
+   case 'assault':{
+    const units=command.unitIds.map(id=>g.state.units.find(u=>u.id===id&&u.team===0&&u.hp>0));if(units.some(u=>!u))return no('An original owned fighter is unavailable');
+    const target=command.targetId===undefined?undefined:(command.targetKind==='building'?g.state.buildings:g.state.units).find(t=>t.id===command.targetId&&t.team!==0&&t.hp>0);
+    if(command.targetId!==undefined&&(!target||!g.visibleAt(target.x,target.z)))return no('That enemy is no longer in sight');
+    g.clearSelect();for(const u of units)g.selectEntity(u!,true);const n=g.issueAssault(target);return n?{accepted:true,reason:`${n} attacking`}:no('No enemy in sight');
+   }
+   case 'soldier-life':{
+    const units=command.unitIds.map(id=>g.state.units.find(u=>u.id===id&&u.team===0&&u.hp>0)).filter((u):u is NonNullable<typeof u>=>!!u);let n=0,why='Select soldiers first';
+    if(command.order==='drill'){const r=startDrill(g,units);n=r.started;why=r.reason;}
+    else if(command.order==='stand-down')n=standDownKeepArms(g,units);
+    else if(command.order==='disband')n=disbandSoldiers(g,units);
+    else if(command.order==='call-up'){n=callUp(g,units);why='Nobody here keeps arms at home';}
+    else for(const u of units){if(u.type==='leader'||!u.militia&&u.type==='worker')continue;g.interruptMission(u);delete u.standingGuard;const r=assignGuardDuty(g,u.id,command.order==='guard'?'post':'patrol',u.x,u.z);if(r.accepted){u.order='hold';u.pillage=-1;u.target=null;n++;}else why=r.reason;}
+    return n?{accepted:true,reason:{guard:`${n} standing guard here`,patrol:`${n} on patrol round here`,drill:`${n} drilling`,'stand-down':`${n} back at work, arms kept ready`,disband:`${n} leaving the army`,'call-up':`${n} back under arms`}[command.order]}:no(why);
+   }
+   case 'form-up':{
+    const units=command.unitIds.map(id=>g.state.units.find(u=>u.id===id&&u.team===0&&u.hp>0)).filter((u):u is NonNullable<typeof u>=>!!u);
+    if(!setPreferredFormation(g,command.formation))return no('Formations are not available in this save');
+    const still=units.filter(u=>['hold','idle'].includes(u.order)&&!u.drilling);
+    if(still.length>=4){let x=0,z=0,sx=0,sz=0;for(const u of still){x+=u.x;z+=u.z;sx+=Math.sin(u.facing);sz+=Math.cos(u.facing);}x/=still.length;z/=still.length;const l=Math.hypot(sx,sz)||1;g.clearSelect();for(const u of still)g.selectEntity(u,true);g.issueMove(x+sx/l*2,z+sz/l*2);g.clearSelect();for(const u of units)g.selectEntity(u,true);}
+    else{const group=units.map(u=>formationOf(g,u)).find(Boolean);if(group)group.kind=command.formation;}
+    return{accepted:true,reason:'Formation set'};
    }
    case 'fall-back':{
     const units=command.unitIds.map(id=>g.state.units.find(u=>u.id===id&&u.team===0&&u.hp>0));
@@ -598,6 +626,7 @@ export function isEngineDispatchCommand(value:unknown):value is EngineDispatchCo
   pause:{paused:bool},speed:{speed:validSimulationSpeed,resume:v=>v===undefined||bool(v)},
   move:{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=128&&Array.from(v).every(id)&&new Set(v).size===v.length,x:v=>typeof v==='number'&&Number.isFinite(v),z:v=>typeof v==='number'&&Number.isFinite(v),attackMove:v=>v===undefined||bool(v)},
   attack:{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=128&&Array.from(v).every(id)&&new Set(v).size===v.length,targetId:id,targetKind:v=>v==='unit'||v==='building'},
+  'assault':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=128&&Array.from(v).every(id)&&new Set(v).size===v.length,targetId:optionalId,targetKind:v=>v===undefined||v==='unit'||v==='building'},'soldier-life':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=128&&Array.from(v).every(id)&&new Set(v).size===v.length,order:v=>['guard','patrol','drill','stand-down','disband','call-up'].includes(v as string)},'form-up':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=128&&Array.from(v).every(id)&&new Set(v).size===v.length,formation:v=>validFormationKind(v)},
   'fall-back':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=128&&Array.from(v).every(id)&&new Set(v).size===v.length},
   'draft-cart':{unitId:id,mode:v=>v==='hitch'||v==='detach'},
   'siege-order':{action:v=>typeof v==='string'&&['mount','dismount','saddle','build','deploy','recall'].includes(v),unitId:optionalId,deviceKind:v=>v===undefined||typeof v==='string'&&v.length<16,workplaceId:optionalId,deviceId:optionalId,targetId:optionalId},

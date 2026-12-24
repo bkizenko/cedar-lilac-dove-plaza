@@ -86,7 +86,7 @@ try{
    await page.mouse.click(points.move.x,points.move.y,{button:'right'});
    const moved=await page.evaluate(()=>window.battle.home.filter(u=>u.order==='move').length);
    assert.equal(moved,size);
-   await page.getByRole('button',{name:'Attack-Move',exact:true}).click({timeout:5000});
+   await page.getByRole('button',{name:'Attack',exact:true}).click({timeout:5000});
    await page.evaluate(()=>{
     const e=window.__engine,b=window.battle,g=e.game;
     b.frames=[];

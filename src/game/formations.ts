@@ -8,7 +8,7 @@ export const FORMATION_PROFILES:Record<FormationKind,FormationProfile>={
  line:{name:'Line',spacing:2,ranks:2,offense:1,takenMelee:.95,takenRanged:1,takenMounted:.95,pace:1,floor:.25},
  wedge:{name:'Wedge',spacing:2.2,ranks:6,offense:1.1,takenMelee:1.05,takenRanged:1.05,takenMounted:1,pace:1,floor:.2},
  shieldWall:{name:'Shield wall',spacing:1.6,ranks:3,offense:.9,takenMelee:.85,takenRanged:.65,takenMounted:.8,pace:.8,floor:.3},
- loose:{name:'Loose skirmish',spacing:3.6,ranks:3,offense:1,takenMelee:1.1,takenRanged:.85,takenMounted:1.1,pace:1.08,floor:.45},
+ loose:{name:'Open order',spacing:3.6,ranks:3,offense:1,takenMelee:1.1,takenRanged:.85,takenMounted:1.1,pace:1.08,floor:.45},
 };
 export const FORMATION_RULES={version:1,maximumGroups:24,maximumMembers:48,minimumMembers:4,tickSeconds:1,commanderRadiusMeters:14,commanderCohesion:.18,veteranXp:60,veteranCohesion:.08,startMorale:.8,casualtyMorale:.07,wavering:.25,minimumSpacingMeters:1.45} as const;
 export type Slot={ox:number;oz:number};

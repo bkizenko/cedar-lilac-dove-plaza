@@ -281,6 +281,16 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   nerve?:number;
   /** Broken and running for safety. */
   rout?:import("./battleState").Rout;
+  /** Told to attack: fights on, foe after foe, until ordered otherwise or broken. */
+  assault?:{x:number;z:number;/** strikes this people's buildings too */town?:number};
+  /** Sent out of the army; the kit goes back to the stores. */
+  disbanding?:true;
+  /** Arms kept at home by someone back at ordinary work. */
+  reserve?:import("./soldierLife").Reserve;
+  /** Took the kept arms up for an alarm; puts them away after it. */
+  onCall?:true;
+  /** Practising on open ground with others. */
+  drilling?:import("./soldierLife").Drilling;
   /** Falling back in good order. */
   withdraw?:import("./battleState").Withdrawal;
   tx: number;
@@ -840,6 +850,8 @@ export type GameState = {
   /** 1 = the colours a society shows (src/game/palette) add a prestige row to civic works; set by New game (world option coloursVersion). Absent = no row. The era-true LOOK itself is never gated. */
   colours?: 1;
   /** 1 = raiders and every attacker torch what they strike, buildings burn, herds bolt (src/game/raidWar.ts); set by New game (world option raidWarVersion), implies fire. Absent = the earlier raid damage. */
+  /** Until then Auto arms nobody: the player has just sent soldiers home. */
+  armyRestUntil?: number;
   raidWar?: 1;
   ladderC?: 1;
   /** 1 = this world also has the ladder D resources (alum shale, glass sand, oak galls) and the broadcloth, glass and ink recipes (opt-in world option ladderDVersion). Absent = none. */
