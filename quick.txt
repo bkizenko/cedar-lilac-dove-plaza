@@ -1,0 +1,17 @@
+scripts/new-world-never-stuck.test.mjs
+scripts/new-game-setup-screen.test.mjs
+scripts/start-options.test.mjs
+scripts/people-choice.test.mjs
+scripts/town-names.test.mjs
+scripts/salt-uses.test.mjs
+scripts/trade-needs.test.mjs
+scripts/boxed-in-site.test.mjs
+scripts/clothed-by-default.test.mjs
+scripts/crowded-world.test.mjs
+scripts/drawn-road.test.mjs
+scripts/build-sandbox.test.mjs
+scripts/player-combat-controls.test.mjs
+scripts/soldier-orders.test.mjs
+scripts/wild-craft.test.mjs
+scripts/food-preservation.test.mjs
+scripts/lab-civs.test.mjs
