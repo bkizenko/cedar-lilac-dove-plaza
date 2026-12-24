@@ -13,7 +13,7 @@ const SIZE=MINIMAP_RULES.pixels;
 export function WorldMinimap({hud,engine,overlay,collapse}:{hud:HudSnapshot;engine:Engine|null;overlay?:(viewport:MinimapViewport)=>ReactNode;collapse?:ReactNode}){
  const halls=useMemo(()=>engine?mapHalls(engine.game):[],[engine,hud]);
  const [hover,setHover]=useState<number>();
- const [zoom,setZoom]=useState(1),[center,setCenter]=useState<MapPoint>({x:0,z:0});
+ const [zoom,setZoom]=useState(()=>engine?.mapZoom??1),[center,setCenter]=useState<MapPoint>({x:0,z:0});
  const worldSize=engine?.game.world.size??1,viewport=minimapViewport(worldSize,zoom,center);
  const zoomMap=(factor:number)=>{
   if(!engine)return;

@@ -1,3 +1,4 @@
+import '@/game/fieldStore'; // first: on the battle field page the browser's real stores are swapped out before anything can read them
 import {exportGame} from '@/game/save';
 import {isolatedProfile} from '@/game/saveStore';
 import {LocalTrial} from './LocalTrial';

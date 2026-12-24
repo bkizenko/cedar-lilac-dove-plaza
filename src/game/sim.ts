@@ -99,7 +99,7 @@ import {isStoneCamp,stoneProgress,updateStoneStage,updateStoneStages} from './st
 import {serveBatchOrders} from './batchOrders';
 import {enableSkillModel,advanceSkillDay,gatherSkillStep,personSkillCard,villageSkillCard,recordPractice} from './skillRuntime';
 import {bracedFront,mountedApproach,skirmishStep,strikeRecovery} from './combatSpacing';
-import {enableCombatDoctrine,assignFormation,combatMatchup,noteMatchup,tickFormations,formationPace,formingPoint} from './combatDoctrine';
+import {enableCombatDoctrine,assignCompanies,combatMatchup,noteMatchup,tickFormations,formationPace,formingPoint} from './combatDoctrine';
 import {gamePrestigeView,gamePrestigeRivals,tickPrestigeEvidence} from './prestigeGame';
 import type {WaterReach} from './waterReach';
 import { tickGoatSearchOrders, searchSpecies, goatSearchTarget, captureGoatFromSearch, finishGoatSearch, goatSearchPen, visibleGoatsForPen } from './animalOrders';
@@ -234,6 +234,7 @@ import {fieldProductionSummary} from "./productionReport";
 import {explicitArmedOrder,raiseAttackAlarm,tickVillageDefense,soundDefenseHorn,resetDefenseMobilization,activeRaider} from "./defense";
 import {standDownMilitia,demobilizationAI,approachFallbackBarracks,hasCivilianReturn,civilianWorkEligible} from './demobilization';
 import {tickSquads} from './squads';
+import {stepField} from './fieldStep';
 import {tickFocusMode} from './focusModes';
 import {tickLighting,isLit} from './lighting';
 import {completeWeaponKit,readyWeapon,nearStores,armEligible,armFromStock,weaponStockTotal,rememberArmingCall,armingCallStatus,tickArmingCall} from './armingCall';
@@ -429,6 +430,8 @@ const NAV_PER_PERSON_SECOND = .125, NAV_LIMIT = 48, NAV_PATIENCE = 1.5;
 const struckAt=new WeakMap<Unit,{b:Building;at:number}>();
 export class Game {
   testMode = false;
+  /** A field with only soldiers on it (/?sandbox=battle): the fighting rules run, village life does not. Never saved, never set in a village. */
+  fieldOnly = false;
   revealMap = false;
   state: GameState;
   // Runtime diagnostics are deliberately outside saved game state.
@@ -2318,7 +2321,7 @@ export class Game {
   }
 
   slotOffsets(units: Unit[], x: number, z: number, raiding = false) {
-    const formed = assignFormation(this, units, x, z, raiding);
+    const formed = assignCompanies(this, units, x, z, undefined, false, raiding);
     if (formed) return formed;
     const line =
       units.length >= 4 && units.every((u) => u.type !== "worker" && u.type !== "leader");
@@ -7002,6 +7005,22 @@ export class Game {
     }
   }
 
+  /** Routes are needed per second of the world's time and per person, not per frame: four a tick left a village of 300 at 16x standing in its fields. */
+  beginFieldRoutes(sdt:number){
+    const walkers=this.state.units.length;this.navBudget=Math.min(NAV_LIMIT,Math.max(4,Math.round(walkers*sdt*NAV_PER_PERSON_SECOND)));this.directBudget=Math.max(48,Math.round(walkers*sdt*.5));
+    this.navLate=0;for(const [id,since] of this.navWaiting)if(since>this.state.time||this.state.time-since>60)this.navWaiting.delete(id);else if(this.state.time-since>=NAV_PATIENCE)this.navLate++;
+    this.navHeld=Math.min(this.navLate,Math.floor(this.navBudget*.75));
+  }
+  /** Everyone alive takes their turn, with the same shared look-ups as in a village. */
+  eachFieldActor(act:(u:Unit)=>void){
+    beginPrisonerGuardQueries(this);beginBuildingQueries(this);beginDefenseNeighbors(this);beginSharedRoutes(this);this.workBoard.beginResidentTurns();
+    try{for(const u of this.state.units){
+      if(u.hp<=0)continue;u.shelterId=undefined;u.vx=0;u.vz=0;
+      if(u.stuckT>=5)recoverGroundedActor(this,u);
+      try{act(u);}catch(error){this.reportSimulationError(`unit ${u.id}`,error);}finally{updateDefenseNeighbors(this,u);}
+    }}finally{this.workBoard.endResidentTurns();endPrisonerGuardQueries(this);endBuildingQueries(this);endDefenseNeighbors(this);endSharedRoutes(this);}
+  }
+
   private stepSlice(dt:number,phaseProfile?:SimulationPhaseProfile){
     const phases=phaseProfile?.begin();
     beginFoodDemandTick(this);
@@ -7012,13 +7031,11 @@ export class Game {
     phases?.mark('navigation');
     if (this.state.walkDirty) this.rebuildWalk();
 
+    if(this.fieldOnly){try{stepField(this,sdt);}catch(error){this.reportSimulationError('field',error);}}
     phases?.mark('geography');
-    advanceGeographicInfluence(this);
-    if (sdt > 0) {
-      // Routes are needed per second of the world's time and per person, not per frame: four a tick left a village of 300 at 16x standing in its fields.
-      const walkers=this.state.units.length;this.navBudget=Math.min(NAV_LIMIT,Math.max(4,Math.round(walkers*sdt*NAV_PER_PERSON_SECOND)));this.directBudget=Math.max(48,Math.round(walkers*sdt*.5));
-      this.navLate=0;for(const [id,since] of this.navWaiting)if(since>this.state.time||this.state.time-since>60)this.navWaiting.delete(id);else if(this.state.time-since>=NAV_PATIENCE)this.navLate++;
-      this.navHeld=Math.min(this.navLate,Math.floor(this.navBudget*.75));
+    if(!this.fieldOnly)advanceGeographicInfluence(this);
+    if (sdt > 0 && !this.fieldOnly) {
+      this.beginFieldRoutes(sdt);
       try {
         beginSettlementDemographics(this);
         this.state.time += sdt;

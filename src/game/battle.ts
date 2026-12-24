@@ -259,7 +259,10 @@ function assaultAI(g:Game,u:Unit){
 // -- bands that lead themselves ---------------------------------------------------------------------------------------
 type Band={formed?:boolean;metAt?:number;shaped?:boolean;team:number;members:Unit[];x:number;z:number;odds:number;waitUntil:number;gather:boolean;judgedAt:number};
 const bands=new WeakMap<Game,Map<string,Band>>(),bandOf=new WeakMap<Unit,Band>();
-const bandKey=(u:Unit)=>u.societyMissionId?`m${u.team}:${u.societyMissionId}`:u.seaRaid?`s${u.team}:${Math.round(u.seaRaid.goalX)}:${Math.round(u.seaRaid.goalZ)}`:u.pillage>=0||u.massRaidTarget!==undefined?`p${u.team}:${u.pillage}:${u.massRaidTarget??''}`:'';
+/** Those who marched out as one host stay one host in their leader's eyes, whatever each of them is doing just now. */
+const hostKeys=new WeakMap<Unit,string>();
+export function marchAsHost(g:Game,units:readonly Unit[]){const k='h'+g.id();for(const u of units)hostKeys.set(u,k);}
+const bandKey=(u:Unit)=>hostKeys.has(u)&&!u.seaRaid?hostKeys.get(u)!:u.societyMissionId?`m${u.team}:${u.societyMissionId}`:u.seaRaid?`s${u.team}:${Math.round(u.seaRaid.goalX)}:${Math.round(u.seaRaid.goalZ)}`:u.pillage>=0||u.massRaidTarget!==undefined?`p${u.team}:${u.pillage}:${u.massRaidTarget??''}`:'';
 /** Odds as a leader on the spot would weigh them: bodies in sight, what they carry, how they stand to each other. Above 1 favours us. */
 export function oddsInSight(g:Game,mine:readonly Unit[],x:number,z:number,sight:number=R.sightMeters){
  if(!mine.length)return {odds:0,foes:0,nearest:Infinity};
@@ -274,12 +277,14 @@ export function oddsInSight(g:Game,mine:readonly Unit[],x:number,z:number,sight:
 }
 function judgeBands(g:Game){
  const now=new Map<string,Unit[]>(),old=bands.get(g)??new Map<string,Band>(),next=new Map<string,Band>(),own=new Set(warUnderWay(g.state,0)?.armyIds);
- for(const u of g.state.units){if(u.team===0&&!own.has(u.id)||!fighter(u)||isLeaving(u)||u.emergency||u.carry>0||u.order!=='attack'&&u.order!=='attackmove')continue;const k=bandKey(u);if(!k)continue;const l=now.get(k);if(l)l.push(u);else now.set(k,[u]);}
+ for(const u of g.state.units){if(u.team===0&&!own.has(u.id)||!fighter(u)||isLeaving(u)||u.emergency||u.carry>0||u.order!=='attack'&&u.order!=='attackmove'&&!hostKeys.has(u))continue;const k=bandKey(u);if(!k)continue;const l=now.get(k);if(l)l.push(u);else now.set(k,[u]);}
  for(const [k,members] of now){
   // The head of the band: the fighter with most friends about them.
   let head=members[0],most=-1;for(const u of members.slice(0,24)){let n=0;for(const v of members)if(dist(u,v)<R.bandMeters/2)n++;if(n>most){most=n;head=u;}}
   const here=members.filter(u=>dist(u,head)<R.bandMeters);let x=0,z=0;for(const u of here){x+=u.x;z+=u.z;}x/=here.length;z/=here.length;
-  const seen=oddsInSight(g,here,x,z),was=old.get(k),prior=was?.members.some(u=>members.includes(u))?was:undefined,band:Band={team:members[0].team,members,x,z,odds:seen.odds,waitUntil:prior?.waitUntil??0,gather:false,judgedAt:g.state.time,formed:prior?.formed,metAt:prior?.metAt,shaped:prior?.shaped};next.set(k,band);
+  // Everyone of ours who still stands in this fight counts, whoever they came with and whatever they do this instant.
+  const ours=new Set(here);eachNear(g,x,z,R.sightMeters,u=>{if(u.team===members[0].team&&fighter(u)&&!isLeaving(u))ours.add(u);});
+  const seen=oddsInSight(g,[...ours],x,z),was=old.get(k),prior=was?.members.some(u=>members.includes(u))?was:undefined,band:Band={team:members[0].team,members,x,z,odds:seen.odds,waitUntil:prior?.waitUntil??0,gather:false,judgedAt:g.state.time,formed:prior?.formed,metAt:prior?.metAt,shaped:prior?.shaped};next.set(k,band);
   for(const u of members)bandOf.set(u,band);
   if(!seen.foes&&seen.nearest===Infinity){
    // Within a few minutes' walk of the mark a host closes up once, so that it arrives as one body.

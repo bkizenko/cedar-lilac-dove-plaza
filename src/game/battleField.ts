@@ -1,0 +1,234 @@
+import {Game} from './sim';
+import {AGE_STAT,UNITS} from './constants';
+import {ensureForcesState} from './forces/index';
+import {buildSkins} from './skinState';
+import {DEFAULT_PEOPLE_SKIN_ID} from './peoples';
+import {newBuildingFabric} from './buildingFabric';
+import {assignCompanies,blowWatch,enableCombatDoctrine,suitedFormation} from './combatDoctrine';
+import {declareSocietyHostility} from './societyRelations';
+import {fighter,marchAsHost,strength} from './battle';
+import {createRaidPlan} from './raidIntent';
+import {tuneCombat,type CombatTuning} from './combatTuning';
+import {FORMATION_RULES} from './formations';
+import type {BldType,ResourceNode,Unit,UnitType} from './types';
+
+/** The ground and the two armies behind /?sandbox=battle. Everything after that is the game itself: its engine, orders, rules and rival commanders.
+ * North is -z. The player is team 0; the other side is a rival people, or raiders. */
+export const FIELD={size:1040,segs:512,land:150,water:.42,/** most on one side */most:200,rival:1,raiders:3} as const;
+export const PLACES=[['field','Open field'],['ford','River ford'],['hill','Take the hill'],['attack','Attack the walls'],['defend','Hold the walls'],['land','Raiders by land'],['boat','Raiders by boat']] as const;
+export type Place=typeof PLACES[number][0];
+export const FIELD_KINDS=['spearman','archer','swordsman','cavalry','hoplite','pikeman','arquebusier','rifleman','fieldGun'] as const satisfies readonly UnitType[];
+export type FieldKind=typeof FIELD_KINDS[number];
+export type Group={type:FieldKind;count:number};
+export type Army={groups:Group[];/** 0 green to 5 hardened */skill:number};
+/** What decides how a fight feels. 1 is the game as it is; company is people. Both sides alike. */
+export const TUNES=[['walk','Walking speed',.5,2],['run','Running speed',.5,2],['reach','Spear and blade reach',.6,2],['bowRange','Bow and gun range',.5,2.5],['reload','Time between shots',.4,2.5],
+ ['damage','Damage',.25,3],['health','Health',.25,3],['nerve','Courage',.25,4],['chase','Length of a chase',.25,4],['charge','Weight of a horse charge',.25,4]] as const;
+export type TuneKey=typeof TUNES[number][0];
+export type Tune=Record<TuneKey,number>&{company:number};
+export const PLAIN_COMPANY=FORMATION_RULES.maximumMembers;
+export const plainTune=():Tune=>({...Object.fromEntries(TUNES.map(t=>[t[0],1])) as Record<TuneKey,number>,company:PLAIN_COMPANY});
+export type FieldSettings={place:Place;age:number;armies:[Army,Army];/** 0 careful, 1 steady, 2 bold */bold:0|1|2;tune:Tune};
+export const plainField=():FieldSettings=>({place:'field',age:2,bold:1,tune:plainTune(),armies:[
+ {groups:[{type:'spearman',count:24},{type:'archer',count:14},{type:'swordsman',count:10}],skill:2},{groups:[{type:'spearman',count:24},{type:'archer',count:14},{type:'swordsman',count:10}],skill:2}]});
+export const armySize=(a:Army)=>a.groups.reduce((n,g)=>n+g.count,0);
+export const kindsAt=(age:number)=>FIELD_KINDS.filter(k=>UNITS[k].age<=Math.max(1,age));
+
+const clamp=(v:number)=>Math.max(0,Math.min(1,v)),smooth=(v:number)=>{const t=clamp(v);return t*t*(3-2*t);},hill=(x:number,z:number,cx:number,cz:number,r:number,h:number)=>h*Math.exp(-((x-cx)**2+(z-cz)**2)/(r*r));
+const river=(z:number)=>30+6*Math.sin(z/25),FORDS=[75,-30];
+export const TOWN={x:100,z:-28,half:24} as const;
+export function fieldHeight(x:number,z:number){
+ const W=FIELD.water,away=Math.abs(x-river(z));
+ let y=W+3+.35*Math.sin(x/17)*Math.cos(z/21)+hill(x,z,-80,-85,30,11)+hill(x,z,-130,20,24,8)+hill(x,z,120,110,26,7);
+ const bank=smooth((away-6)/9),ford=Math.max(...FORDS.map(f=>1-smooth((Math.abs(z-f)-8)/6))),bed=W-1.7+2.15*ford;
+ y=bed+(y-bed)*bank;
+ return y+(W-5-y)*clamp((Math.max(Math.abs(x),Math.abs(z))-FIELD.land)/22);
+}
+type Stand={x:number;z:number};
+/** Where each side stands, and where the view looks. */
+export const STANDS:Record<Place,{mine:Stand;theirs:Stand;walls?:0|1;look:Stand;dist:number}>={
+ field:{mine:{x:-75,z:88},theirs:{x:-75,z:8},look:{x:-75,z:56},dist:62},
+ ford:{mine:{x:-12,z:75},theirs:{x:74,z:75},look:{x:22,z:75},dist:62},
+ hill:{mine:{x:-78,z:-20},theirs:{x:-80,z:-84},look:{x:-79,z:-46},dist:58},
+ attack:{mine:{x:100,z:62},theirs:{x:100,z:-10},walls:1,look:{x:100,z:26},dist:70},
+ defend:{mine:{x:100,z:-10},theirs:{x:100,z:76},walls:0,look:{x:100,z:12},dist:66},
+ land:{mine:{x:100,z:-10},theirs:{x:92,z:96},walls:0,look:{x:98,z:10},dist:66},
+ boat:{mine:{x:112,z:-24},theirs:{x:141,z:-26},walls:0,look:{x:118,z:-24},dist:60},
+};
+export const enemyTeam=(p:Place)=>p==='land'||p==='boat'?FIELD.raiders:FIELD.rival;
+
+export function buildField(set:FieldSettings):Game{
+ const g=new Game();g.testMode=true;g.reset(777,3);g.enterIsland();
+ const n=FIELD.segs+1,heights=new Float32Array(n*n);
+ for(let j=0;j<n;j++)for(let i=0;i<n;i++)heights[j*n+i]=fieldHeight((i/FIELD.segs-.5)*FIELD.size,(j/FIELD.segs-.5)*FIELD.size);
+ const none={trees:[],stones:[],forage:[],fish:[],copper:[],iron:[],megaliths:[],dockSites:[],rivers:[],biomes:[]};
+ const at=STANDS[set.place],back=(p:Stand,from:Stand,d:number)=>{const l=Math.hypot(p.x-from.x,p.z-from.z)||1,m=FIELD.land-8,c=(v:number)=>Math.max(-m,Math.min(m,v));return{x:c(p.x+(p.x-from.x)/l*d),z:c(p.z+(p.z-from.z)/l*d)};};
+ const foe=enemyTeam(set.place),camps=[{...(at.walls===0?TOWN:back(at.mine,at.theirs,46)),team:0},{...(at.walls===1?TOWN:back(at.theirs,at.mine,46)),team:foe}].map(c=>({x:c.x,z:c.z,team:c.team}));
+ g.world={...g.world,...none,size:FIELD.size,segs:FIELD.segs,heights,waterY:FIELD.water,baseWaterY:FIELD.water,islandR:FIELD.land,camps,features:[],waterBodies:[],waterfalls:[],waterHeights:undefined};
+ g.sizeGrids();g.fieldOnly=true;g.revealMap=true;
+ const s=g.state;
+ for(const k of ['units','buildings','trees','stones','forage','copper','iron','fish','wildlife','projectiles','regions'] as const)s[k]=[];
+ s.rivalMissions=[];s.campSites=[];s.formations=[];
+ for(const t of s.tribes)if(t.id!==0&&t.id!==foe)Object.assign(t,{alive:false,thinkT:1e9});
+ Object.assign(s,{autoWorkEnabled:false,fullAutonomy:undefined,conflict:'quiet',weather:'clear',time:300,nightWork:true,age:set.age});
+ for(const id of [0,foe]){Object.assign(g.tribe(id),{alive:true,age:set.age});if(set.age>=2)g.tribe(id).ironMetallurgyVersion=1;}
+ ensureForcesState(s);enableCombatDoctrine(g);
+ s.skins=buildSkins(s.seed,s.tribes.length,{mode:'preset',skinId:DEFAULT_PEOPLE_SKIN_ID},true) as typeof s.skins;
+ if(at.walls!==undefined)raiseTown(g,at.walls,set.age);
+ let seed=11;const rand=()=>(seed=(seed*16807)%2147483647)/2147483647;
+ const tree=(x:number,z:number)=>{if(g.height(x,z)<FIELD.water+1.2)return;s.trees.push({kind:'tree',id:s.nextId++,x,z,y:g.height(x,z),amount:32,maxAmt:32,regenT:0,scale:.85+rand()*.4,rich:1} as ResourceNode);};
+ // The wood on the right of the open field, and scattered trees well off the fighting ground.
+ for(let i=0;i<120;i++){const a=rand()*Math.PI*2,r=Math.sqrt(rand());tree(-20+Math.cos(a)*r*17,18+Math.sin(a)*r*38);}
+ for(let i=0;i<90;i++){const x=(rand()-.5)*290,z=(rand()-.5)*290;if(Object.values(STANDS).some(p=>[p.mine,p.theirs,p.look].some(q=>Math.hypot(q.x-x,q.z-z)<34))||Math.hypot(x-TOWN.x,z-TOWN.z)<52)continue;tree(x,z);}
+ s.walkDirty=true;g.rebuildWalk();
+ if(foe!==3){declareSocietyHostility(g,0,foe);g.makeHostile(foe);g.tribe(foe).aggro=[.15,.5,.95][set.bold];}
+ s.banner='';s.bannerT=0;
+ deployArmies(g,set);g.updateVision(0);s.paused=true;
+ return g;
+}
+function raiseTown(g:Game,team:number,age:number){
+ const s=g.state,{x,z,half}=TOWN,wall:BldType=age>=3?'stonewall':'palisade';
+ const put=(type:BldType,px:number,pz:number,facing?:'north'|'south'|'east'|'west')=>{const b=g.makeBld(type,px,pz,team);if(facing)b.gateFacing=facing;b.build=1;b.hp=b.maxHp;if(!b.fabric&&['house','townhall'].includes(type))b.fabric=newBuildingFabric(age,b.maxHp);s.buildings.push(b);return b;};
+ put('townhall',x,z);
+ for(const [dx,dz] of [[-14,-13],[-1,-15],[13,-13],[-15,2],[14,3],[-13,14],[13,15]])put('house',x+dx,z+dz);
+ for(let d=-half;d<=half;d+=4)for(const [px,pz,f] of [[x+d,z-half,'north'],[x+d,z+half,'south'],[x-half,z+d,'west'],[x+half,z+d,'east']] as const){
+  if(Math.abs(d)===half&&(f==='west'||f==='east'))continue; // corners belong to the long sides
+  const gate=d===0&&f!=='north';put(gate?'gate':wall,px,pz,gate?f:undefined);
+ }
+ if(age>=1)for(const dx of [-half+5,half-5])put('watchtower',x+dx,z+half-5);
+}
+
+/** The stats a body was raised with, so that a changed dial bends them from the same place every time. */
+type Base=Pick<Unit,'speed'|'range'|'dmg'|'rof'|'maxHp'>;
+const bases=new WeakMap<Unit,Base>();
+export function applyTune(g:Game,tune:Tune){
+ const t:Partial<CombatTuning>={nerve:tune.nerve,chase:tune.chase,charge:tune.charge,run:tune.run,company:Math.round(tune.company)};
+ for(const tribe of g.state.tribes)tuneCombat(g,tribe.id,t);
+ for(const u of g.state.units){
+  const b=bases.get(u);if(!b)continue;const far=b.range>=8,share=u.hp/Math.max(1,u.maxHp);
+  u.speed=b.speed*tune.walk;u.range=b.range*(far?tune.bowRange:tune.reach);u.dmg=b.dmg*tune.damage;u.rof=b.rof*(far?tune.reload:1);
+  const top=Math.max(1,Math.round(b.maxHp*tune.health));if(top!==u.maxHp){u.maxHp=top;u.hp=Math.max(1,top*share);}
+ }
+}
+function raise(g:Game,type:FieldKind,team:number,x:number,z:number,skill:number,age:number){
+ const u=g.spawnUnit(type,x,z,team),d=UNITS[type];
+ // The peoples of a village game start with small gifts of their own. Here the same arms are worth the same on both sides.
+ u.hp=u.maxHp=Math.round(d.hp*AGE_STAT[age]);u.dmg=d.dmg*AGE_STAT[age];u.range=d.range;u.speed=d.speed;u.rof=d.rof;
+ u.combatXP=skill?6*Math.min(5,skill)**2:0;u.militia=true;u.garment={item:'lightClothes',condition:1} as Unit['garment'];
+ bases.set(u,{speed:u.speed,range:u.range,dmg:u.dmg,rof:u.rof,maxHp:u.maxHp});return u;
+}
+/** Everyone who took the field on each side, the fallen too. Read by the result. */
+export type Roster={mine:Unit[];theirs:Unit[];startedAt:number|null};
+const rosters=new WeakMap<Game,Roster>();
+export const rosterOf=(g:Game)=>rosters.get(g)!;
+/** Put both armies in their places. Before the fight this can be done again and again on the same ground. */
+export function deployArmies(g:Game,set:FieldSettings){
+ const s=g.state,at=STANDS[set.place],foe=enemyTeam(set.place);
+ s.units=[];s.formations=[];s.projectiles=[];s.particles=[];s.floaters=[];g.clearSelect();watchBlows(g);
+ const roster:Roster={mine:[],theirs:[],startedAt:null};rosters.set(g,roster);
+ roster.mine=muster(g,set.armies[0],0,at.mine,at.theirs,set);
+ roster.theirs=foe===3?band(g,set,at.theirs,at.mine):muster(g,set.armies[1],foe,at.theirs,at.mine,set);
+ applyTune(g,set.tune);
+ for(const u of roster.mine){u.stationOnArrival=true;u.workReason='Ready';g.selectEntity(u,true);}
+ return roster;
+}
+function muster(g:Game,army:Army,team:number,at:Stand,toward:Stand,set:FieldSettings):Unit[]{
+ const units:Unit[]=[];
+ for(const gr of army.groups)for(let i=0;i<gr.count&&units.length<FIELD.most;i++)units.push(raise(g,gr.type,team,at.x,at.z,army.skill,set.age));
+ applyTune(g,set.tune);place(g,units,at,Math.atan2(toward.x-at.x,toward.z-at.z));return units;
+}
+/** Stand them in ranks round this spot, facing that way. */
+function place(g:Game,units:Unit[],at:Stand,facing:number){
+ const fx=Math.sin(facing),fz=Math.cos(facing);
+ // Ten steps back in a row, so that the way "forward" to the spot is the way they are to look.
+ units.forEach((u,i)=>{const across=(i-(units.length-1)/2)*.4;u.x=at.x-fx*10+fz*across;u.z=at.z-fz*10-fx*across;u.facing=facing;});
+ const slots=units.length>=4?assignCompanies(g,units,at.x,at.z,'line',true):undefined;
+ units.forEach((u,i)=>{const o=slots?.[i]??{ox:fz*(i-(units.length-1)/2)*2,oz:-fx*(i-(units.length-1)/2)*2},p=g.nearestWalk(u,at.x+o.ox,at.z+o.oz)??at;
+  u.x=p.x;u.z=p.z;u.y=g.travelHeight(u.x,u.z);u.tx=u.x;u.tz=u.z;u.order='hold';g.invalidateRoute(u);});
+}
+/** Raiders come the way raiders come: a band with a landing place, a goal and a plan of their own (frontierRaids.ts). */
+function raider(g:Game,u:Unit,id:number,count:number,clan:number,origin:Stand,spot:Stand,sea:boolean){
+ const now=g.state.time,plan=createRaidPlan(g,id,count,1,u.id);plan.selectedIntent=plan.intent=clan===0&&u.id%3?'loot':'destructive';
+ u.frontierArrival={origin:{x:origin.x,z:origin.z},landing:{x:spot.x,z:spot.z},sea,phase:sea?'approach':'raid',clan};
+ u.seaRaid={x:spot.x,z:spot.z,goalX:TOWN.x,goalZ:TOWN.z,phase:'raid',thinkAt:now,departAt:now+1800,plan};
+ u.tx=sea?spot.x:TOWN.x;u.tz=sea?spot.z:TOWN.z;u.order=sea?'move':'attackmove';u.workReason='Coming to raid';
+}
+function band(g:Game,set:FieldSettings,at:Stand,toward:Stand):Unit[]{
+ const sea=set.place==='boat',count=armySize(set.armies[1]),id=g.id(),clan=set.bold===2?1:set.bold===1?3:0,origin=sea?{x:at.x+52,z:at.z+6}:at,out:Unit[]=[];
+ let i=0;
+ for(const gr of set.armies[1].groups)for(let k=0;k<gr.count&&out.length<FIELD.most;k++,i++){
+  const u=raise(g,gr.type,3,at.x,at.z,set.armies[1].skill,set.age),a=i*2.399963,r=Math.sqrt(i)*1.5;
+  const spot=g.nearestWalk(u,at.x+Math.cos(a)*r*(sea?.4:1),at.z+Math.sin(a)*r)??at;raider(g,u,id,count,clan,origin,spot,sea);
+  if(sea){u.x=origin.x+Math.cos(a)*r;u.z=origin.z+Math.sin(a)*r;u.y=g.waterAt(u.x,u.z)+.16;u.haulage='canoe';}else{u.x=spot.x;u.z=spot.z;u.y=g.height(u.x,u.z);}
+  u.facing=Math.atan2(toward.x-u.x,toward.z-u.z);out.push(u);
+ }
+ return out;
+}
+/** Send a rival host at the player as a war host marches: on the attack, led by its own commander from there on (battle.ts judgeBands). */
+function sendHost(g:Game,units:readonly Unit[],target:Stand){
+ const foes=g.state.units.filter(u=>u.team===0),list=units.filter(u=>u.hp>0);if(!list.length)return;
+ marchAsHost(g,list);
+ const slots=list.length>=4?assignCompanies(g,list,target.x,target.z,suitedFormation(list,foes),true):undefined;
+ list.forEach((u,i)=>{u.pillage=0;u.stationOnArrival=undefined;u.target=null;u.order='attackmove';u.tx=target.x+(slots?.[i].ox??0);u.tz=target.z+(slots?.[i].oz??0);u.attackDestination={x:u.tx,z:u.tz};u.workReason='Marching to battle';g.invalidateRoute(u);});
+}
+/** People in a town under attack stand ready behind the wall and go where it is struck, by the rules every town uses (defendHome, emergencyResponse). */
+function guardTown(units:readonly Unit[]){for(const u of units){u.order='idle';u.stationOnArrival=undefined;u.workReason='Guarding the town';}}
+export function beginFight(g:Game,set:FieldSettings){
+ const r=rosterOf(g);if(r.startedAt!==null)return;r.startedAt=g.state.time;
+ if(set.place==='attack')guardTown(r.theirs);
+ else if(set.place==='hill')for(const u of r.theirs){u.order='hold';u.stationOnArrival=true;u.workReason='Holding the hill';}
+ else if(enemyTeam(set.place)!==3)sendHost(g,r.theirs,set.place==='defend'?TOWN:STANDS[set.place].mine);
+ g.state.paused=false;
+}
+/** More people for one side at a clicked place, before or in the middle of the fight. Returns how many came. */
+export function reinforce(g:Game,set:FieldSettings,side:0|1,type:FieldKind,count:number,at:Stand):number{
+ const r=rosterOf(g),team=side?enemyTeam(set.place):0,list=side?r.theirs:r.mine,n=Math.min(count,FIELD.most-list.filter(u=>u.hp>0).length);
+ if(n<=0||!g.walkable(at.x,at.z))return 0;
+ const near=g.state.units.filter(u=>u.team!==team&&fighter(u)).sort((a,b)=>Math.hypot(a.x-at.x,a.z-at.z)-Math.hypot(b.x-at.x,b.z-at.z))[0],facing=near?Math.atan2(near.x-at.x,near.z-at.z):side?0:Math.PI;
+ const units=Array.from({length:n},()=>raise(g,type,team,at.x,at.z,set.armies[side].skill,set.age));
+ applyTune(g,set.tune);place(g,units,at,facing);list.push(...units);
+ if(!side)for(const u of units){u.stationOnArrival=true;u.workReason='Ready';}
+ else if(team===3){const id=g.id();for(const u of units)raider(g,u,id,n,1,at,at,false);}
+ else if(r.startedAt!==null){if(set.place==='attack')guardTown(units);else sendHost(g,units,near??STANDS[set.place].mine);}
+ return n;
+}
+
+// -- how it stands and how it ended ----------------------------------------------------------------------------------------
+export type Tally={up:number;ran:number;fell:number;power:number;kinds:{type:UnitType;up:number;of:number}[]};
+export function tally(units:readonly Unit[]):Tally{
+ const kinds=new Map<UnitType,{type:UnitType;up:number;of:number}>(),t:Tally={up:0,ran:0,fell:0,power:0,kinds:[]};
+ for(const u of units){
+  const k=kinds.get(u.type)??{type:u.type,up:0,of:0};kinds.set(u.type,k);k.of++;
+  if(u.hp<=0||u.prisoner)t.fell++;
+  else if(u.rout||u.seaRaid?.phase==='retreat'||u.withdraw||u.hp<=u.maxHp*.2||u.frontierArrival?.phase==='depart'||u.frontierArrival?.phase==='gone')t.ran++;
+  else{t.up++;k.up++;t.power+=strength(u)*(.35+.65*(u.nerve??1));}
+ }
+ t.kinds=[...kinds.values()];return t;
+}
+/** What told most, blow by blow, for either side. */
+const reasons=new WeakMap<Game,[Map<string,number>,Map<string,number>]>();
+export function watchBlows(g:Game){
+ const why:[Map<string,number>,Map<string,number>]=[new Map(),new Map()];reasons.set(g,why);
+ blowWatch.set(g,(team,m)=>{for(const r of m.reasons){
+  const cut=/^(.*) ×([\d.]+)$/.exec(r);if(!cut||/orale/.test(cut[1]))continue;
+  const gain=Math.log(Number(cut[2])),name=cut[1].replace(/ \(\d+% cohesion\)/,'');if(!Number.isFinite(gain)||Math.abs(gain)<.03)continue;
+  // What helps the one who strikes counts for them; what blunts the blow counts for the one struck.
+  const side=(team!==0)===(gain>0)?1:0;why[side].set(name,(why[side].get(name)??0)+Math.abs(gain));
+ }});
+}
+export function telling(g:Game,side:0|1):string{let best='',n=0;for(const [k,v] of reasons.get(g)?.[side]??[])if(v>n){n=v;best=k;}return best;}
+export type Result={won:boolean|null;mine:Tally;theirs:Tally;seconds:number;why:string};
+/** Over when nobody on one side stands and fights any more. */
+export function resultOf(g:Game):Result|null{
+ const r=rosterOf(g);if(r.startedAt===null)return null;const mine=tally(r.mine),theirs=tally(r.theirs);
+ // A handful who will not come back into it do not keep a battle open.
+ const spent=(a:Tally,l:readonly Unit[])=>a.up===0||a.up<=Math.floor(l.length*.04);
+ const lost=spent(mine,r.mine),gone=spent(theirs,r.theirs);if(!lost&&!gone)return null;
+ return{won:lost&&gone?null:gone,mine,theirs,seconds:Math.round(g.state.time-r.startedAt),why:lost&&gone?'':telling(g,gone?0:1)};
+}
+/** The numbers he changed, as one line to send. Only what differs from the game is listed. */
+export function fieldText(set:FieldSettings):string{
+ const army=(a:Army)=>a.groups.filter(x=>x.count).map(x=>x.count+' '+x.type).join(' + ')+' skill '+a.skill,plain=plainTune();
+ const tune=(Object.keys(plain) as (keyof Tune)[]).filter(k=>set.tune[k]!==plain[k]).map(k=>k+'='+set.tune[k]).join(' ')||'numbers as in the game';
+ return `Hearthwild battle | ${set.place} | age ${set.age} | mine: ${army(set.armies[0])} | theirs: ${army(set.armies[1])} | boldness ${set.bold} | ${tune}`;
+}

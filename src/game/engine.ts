@@ -125,6 +125,8 @@ function identifyScore(audio:GameAudio,game:Game){
  const skins=game.state?.skins;
  audio.setScoreIdentity?.(game.state?.seed??0,skins?.people?.id??skins?.slots?.[0]?.id??'hearth');
 }
+/** Most people one order may name (engineDispatch.ts checks the same number). */
+const ORDER_LIMIT=256;
 /** What the cut-away part of a field is, in a word or two. */
 const groundWord=(why:string)=>/water|shore/i.test(why)?'wet ground':/steep|cliff|slope/i.test(why)?'steep ground':/Explore/i.test(why)?'unexplored ground':/building/i.test(why)?'built ground':/stone|rock/i.test(why)?'rock':'some ground';
 export class Engine {
@@ -452,7 +454,7 @@ export class Engine {
     this.moveMode=false;this.lastPlayerClick=null;this.attackMoveArmed=true;
     this.canvas.focus();this.presentationNotice('Attack-move: click a destination. Esc cancels.',4);
   }
-  private fighterIds(){return this.game.selectedUnits().filter(playerCombatant).map(u=>u.id).slice(0,128);}
+  private fighterIds(){return this.game.selectedUnits().filter(playerCombatant).map(u=>u.id).slice(0,ORDER_LIMIT);}
   /** One Attack button: at once at the nearest enemy in sight; the next click may name another enemy, a building or a place. */
   attack(){
     if(this.attackMoveArmed){this.attackMoveArmed=false;this.pushHud();return;}
@@ -462,7 +464,7 @@ export class Engine {
   }
   /** Guard, patrol, drill, stand down, disband or call up the selected soldiers. */
   soldierOrder(order:'guard'|'patrol'|'drill'|'stand-down'|'disband'|'call-up'){
-    const ids=order==='call-up'?this.game.selectedUnits().filter(u=>u.reserve).map(u=>u.id).slice(0,128):this.fighterIds();this.attackMoveArmed=false;if(!ids.length)return;
+    const ids=order==='call-up'?this.game.selectedUnits().filter(u=>u.reserve).map(u=>u.id).slice(0,ORDER_LIMIT):this.fighterIds();this.attackMoveArmed=false;if(!ids.length)return;
     void this.dispatch({kind:'soldier-life',unitIds:ids,order}).then(r=>{if(r.accepted)this.presentationNotice(r.reason,3);this.pushHud();}).catch(error=>this.presentationNotice(String(error),4));
   }
   formUp(formation:import('./formations').FormationKind){const ids=this.fighterIds();if(ids.length)void this.dispatch({kind:'form-up',unitIds:ids,formation}).catch(error=>this.presentationNotice(String(error),4));}
@@ -472,7 +474,7 @@ export class Engine {
   private askTownGoal(target:{kind:string;team?:number}|null|undefined,ids:number[]):boolean{
     if(!target||target.kind!=='building'||!target.team||target.team===3||!ids.length)return false;
     const hall=hallOfTown(this.game,target as import('./types').Building);if(!hall)return false;
-    this.townAttack={hallId:hall.id,town:this.game.tribe(hall.team)?.name??'the town',unitIds:ids.slice(0,128)};this.pushHud();return true;
+    this.townAttack={hallId:hall.id,town:this.game.tribe(hall.team)?.name??'the town',unitIds:ids.slice(0,ORDER_LIMIT)};this.pushHud();return true;
   }
   /** Break off and go home together; works on the fighters now selected. */
   fallBack(){
@@ -480,7 +482,7 @@ export class Engine {
     this.attackMoveArmed=false;
     if(!ids.length)return;
     if(!this.workerHost)this.game.issueRetreat();
-    else void this.dispatch({kind:'fall-back',unitIds:ids.slice(0,128)}).catch(error=>this.presentationNotice(String(error),4));
+    else void this.dispatch({kind:'fall-back',unitIds:ids.slice(0,ORDER_LIMIT)}).catch(error=>this.presentationNotice(String(error),4));
     this.pushHud();
   }
   private attackMoveClick(cx:number,cy:number){
@@ -490,11 +492,11 @@ export class Engine {
     const named=this.view.pickEntity?.(cx,cy,this.game);
     if(this.askTownGoal(named&&named.kind==='building'&&this.game.visibleAt(named.x,named.z)?named:null,ids))return true;
     if(ids.length&&named&&(named.kind==='unit'||named.kind==='building')&&named.team!==0&&this.game.visibleAt(named.x,named.z)){
-      void this.dispatch({kind:'assault',unitIds:ids.slice(0,128),targetId:named.id,targetKind:named.kind}).catch(error=>this.presentationNotice(String(error),4));this.pushHud();return true;
+      void this.dispatch({kind:'assault',unitIds:ids.slice(0,ORDER_LIMIT),targetId:named.id,targetKind:named.kind}).catch(error=>this.presentationNotice(String(error),4));this.pushHud();return true;
     }
     const point=this.view.groundAt(cx,cy);
     if(!ids.length||!point){this.presentationNotice('Select fighters and choose a reachable destination.',3);return true;}
-    if(!this.workerHost&&(ids.length>128||this.game.selectedUnits().length>128)){this.selectPlayerGroup(ids);this.game.issueMove(point.x,point.z,true);}
+    if(!this.workerHost&&(ids.length>ORDER_LIMIT||this.game.selectedUnits().length>ORDER_LIMIT)){this.selectPlayerGroup(ids);this.game.issueMove(point.x,point.z,true);}
     else void this.dispatch({kind:'move',unitIds:ids,x:point.x,z:point.z,attackMove:true}).catch(error=>this.presentationNotice(String(error),4));
     this.pushHud();return true;
   }
@@ -720,6 +722,8 @@ export class Engine {
   }
   /** True on a sandbox page: this engine never reads or writes a saved village. */
   private sandbox=false;
+  /** How far the small map is drawn in when it opens: a sandbox shows only its own ground. */
+  mapZoom=1;
   /** Show one ready-made game on a page of its own (/?sandbox=build). */
   beginSandbox(game:Game){
     this.sandbox=true;this.game=game;this.game.quality=this.view.quality;this.bindNativeCallbacks(game);
@@ -1335,7 +1339,10 @@ export class Engine {
     this.game.markChop(ids,clear);
   }
 
+  /** On a sandbox page: takes the next clicks on the ground, true when the click was used. */
+  fieldClick:((p:{x:number;z:number})=>boolean)|null=null;
   leftClick(cx: number, cy: number, additive: boolean) {
+    if(this.sandbox&&this.fieldClick){const p=this.view.groundAt(cx,cy);if(p&&this.fieldClick(p)){this.pushHud();return;}}
     if(this.attackMoveArmed&&(this.game.state.placing||this.loggingMode||this.firebreakMode||this.waterDraft||this.moveMode))this.attackMoveArmed=false;
     if(this.attackMoveClick(cx,cy))return;
     if(this.workerHost){

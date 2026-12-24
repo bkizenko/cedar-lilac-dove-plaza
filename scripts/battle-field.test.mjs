@@ -1,0 +1,70 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {useScratchStores,isFieldPage} from '../src/game/fieldStore.ts';
+import {applyTune,beginFight,buildField,deployArmies,enemyTeam,FIELD,fieldText,PLACES,plainField,plainTune,reinforce,resultOf,rosterOf,STANDS,tally} from '../src/game/battleField.ts';
+
+const small=(place='field',n=8)=>{const s=plainField();s.place=place;for(const a of s.armies)a.groups=[{type:'spearman',count:n},{type:'archer',count:Math.ceil(n/2)}];return s;};
+const run=(g,seconds)=>{for(let i=0;i<seconds*10&&!g.state.paused;i++)g.step(.1);};
+
+test('the field page cannot reach the real village: every store is swapped for paper, and the page stays shut when that fails',()=>{
+ const touched=[],real=name=>new Proxy({},{get:(_,k)=>{touched.push(name+'.'+String(k));return ()=>{throw Error('the real store was used');};},set:()=>{touched.push(name+' set');return true;}});
+ const stores={localStorage:real('localStorage'),sessionStorage:real('sessionStorage'),indexedDB:real('indexedDB'),caches:real('caches')},w={};
+ for(const k of Object.keys(stores))Object.defineProperty(w,k,{configurable:true,get:()=>stores[k]});
+ assert.equal(useScratchStores(w),true);assert.equal(useScratchStores(w),true,'asking twice is harmless');
+ w.localStorage.setItem('hearthwild-save','field');assert.equal(w.localStorage.getItem('hearthwild-save'),'field');assert.equal(w.localStorage.length,1);assert.equal(w.localStorage.key(0),'hearthwild-save');
+ w.localStorage.removeItem('hearthwild-save');assert.equal(w.localStorage.getItem('hearthwild-save'),null);w.sessionStorage.setItem('x','1');
+ assert.equal(w.indexedDB,undefined);assert.equal(w.caches,undefined);assert.deepEqual(touched,[]);
+ assert.throws(()=>Object.defineProperty(w,'localStorage',{value:1}),'nobody can put the real one back');
+ const stuck={};for(const k of Object.keys(stores))Object.defineProperty(stuck,k,{configurable:false,get:()=>stores[k]});
+ assert.equal(useScratchStores(stuck),false,'a browser that will not swap them gets no field');
+ assert.ok(isFieldPage('?sandbox=battle'));assert.ok(!isFieldPage('?quick=1'));assert.ok(!isFieldPage(''));
+});
+test('the swap comes before every other import of the page, the page checks it, and the engine it starts never saves',()=>{
+ const app=readFileSync(new URL('../src/ui/GameApp.tsx',import.meta.url),'utf8'),page=readFileSync(new URL('../src/ui/BattleSandbox.tsx',import.meta.url),'utf8'),engine=readFileSync(new URL('../src/game/engine.ts',import.meta.url),'utf8');
+ assert.match(app.split('\n')[0],/^import '@\/game\/fieldStore'/);
+ assert.ok(page.indexOf('fieldStoreSafe()')<page.indexOf("import('../game/engine')")&&page.includes('if(!fieldStoreSafe())'));
+ assert.match(page,/beginSandbox\(/);assert.match(engine,/allowed:\(\)=>!this\.disposed&&!this\.sandbox/);assert.match(engine,/if\(this\.titleOpen\|\|this\.sandbox\)return;/);
+});
+test('every place sets out two armies that can reach each other, his picked and ready, and nothing moves until Fight',()=>{
+ for(const [place] of PLACES){
+  const set=small(place),g=buildField(set),r=rosterOf(g);
+  assert.equal(r.mine.length,12);assert.equal(r.theirs.length,12);assert.ok(r.mine.every(u=>u.selected&&u.team===0));assert.ok(r.theirs.every(u=>u.team===enemyTeam(place)&&g.isFoe(0,u.team)));
+  for(const u of place==='boat'?r.mine:[...r.mine,...r.theirs])assert.ok(g.walkable(u.x,u.z),`${place}: ${u.type} stands at ${u.x},${u.z}`);
+  if(!STANDS[place].walls&&STANDS[place].walls!==0)assert.ok(g.workBoard.connected(g,r.mine[0].x,r.mine[0].z,r.theirs[0].x,r.theirs[0].z),place+' has a way across');
+  const before=r.mine.map(u=>u.x);assert.equal(g.state.paused,true);g.step(.1);assert.deepEqual(r.mine.map(u=>u.x),before);
+ }
+});
+test('they fight under the game\'s own orders, and nothing of village life happens',()=>{
+ const set=small(),g=buildField(set),r=rosterOf(g);beginFight(g,set);const food=g.tribe(0).food;
+ run(g,4);assert.ok(r.theirs.reduce((n,u)=>n+u.z,0)/12>STANDS.field.theirs.z+8,'the rival host comes on by itself');
+ assert.ok(g.issueAssault()>0);run(g,170);
+ const end=resultOf(g);assert.ok(end,'it ends: '+JSON.stringify([tally(r.mine),tally(r.theirs)]));
+ for(const t of [end.mine,end.theirs])assert.equal(t.up+t.ran+t.fell,12,'everyone is counted once');
+ assert.equal(g.tribe(0).food,food);assert.ok([...r.mine,...r.theirs].every(u=>!u.hunger&&!u.fatigue&&!u.job));
+});
+test('a village keeps its own clock: the field step is only for a field',()=>{
+ const g=buildField(small());assert.equal(g.fieldOnly,true);
+ assert.match(readFileSync(new URL('../src/game/sim.ts',import.meta.url),'utf8'),/fieldOnly = false/);
+});
+test('more people can join either side where he points, never past the limit',()=>{
+ const set=small(),g=buildField(set),r=rosterOf(g);
+ assert.equal(reinforce(g,set,0,'swordsman',6,{x:-90,z:95}),6);assert.equal(r.mine.length,18);beginFight(g,set);run(g,2);
+ assert.equal(reinforce(g,set,1,'cavalry',4,{x:-100,z:10}),4);assert.ok(r.theirs.slice(-4).every(u=>u.order==='attackmove'),'the rival sends them straight in');
+ assert.equal(reinforce(g,set,1,'spearman',5,{x:30,z:20}),0,'not in the river');
+ assert.ok(reinforce(g,set,0,'spearman',500,{x:-95,z:100})<=FIELD.most-18);
+});
+test('a dial bends the numbers from the same start every time and back to the game exactly',()=>{
+ const set=small(),g=buildField(set),r=rosterOf(g),was=[...r.mine,...r.theirs].map(u=>[u.speed,u.range,u.dmg,u.rof,u.maxHp]);
+ const t={...plainTune(),walk:1.5,damage:2,health:.5,bowRange:1.5};applyTune(g,t);applyTune(g,t);
+ assert.ok(Math.abs(r.mine[0].speed-was[0][0]*1.5)<1e-9);assert.ok(Math.abs(r.mine[0].dmg-was[0][2]*2)<1e-9);
+ applyTune(g,plainTune());assert.deepEqual([...r.mine,...r.theirs].map(u=>[u.speed,u.range,u.dmg,u.rof,u.maxHp]),was);
+ assert.match(fieldText({...set,tune:t}),/walk=1.5.*bowRange=1.5.*damage=2.*health=0.5|walk=1.5/);assert.match(fieldText(set),/numbers as in the game/);
+});
+test('200 a side stand in companies side by side with their bows behind them',()=>{
+ const set=plainField();for(const a of set.armies)a.groups=[{type:'spearman',count:140},{type:'archer',count:60}];
+ const g=buildField(set),r=rosterOf(g),groups=g.state.formations.filter(f=>f.team===0);assert.equal(r.mine.length,200);assert.equal(groups.length,5);
+ for(const f of groups){assert.ok(f.memberIds.length<=48);const of=t=>r.mine.filter(u=>u.type===t&&f.memberIds.includes(u.id)),mid=l=>l.reduce((n,u)=>n+u.z,0)/l.length;assert.ok(mid(of('archer'))>mid(of('spearman'))+3,'bows behind (north is -z)');}
+ const spots=r.mine.map(u=>[u.x,u.z]);let close=0;for(let i=0;i<spots.length;i++)for(let j=i+1;j<spots.length;j++)if(Math.hypot(spots[i][0]-spots[j][0],spots[i][1]-spots[j][1])<1)close++;assert.ok(close<4,'nobody stands in another: '+close);
+ deployArmies(g,set);assert.equal(rosterOf(g).mine.length,200);
+});
