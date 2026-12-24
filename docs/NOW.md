@@ -32,7 +32,7 @@ Every ask from Boris since 2026-12-24 morning, ordered by how much it changes th
 3. `now` People do not get stuck: gaps between buildings, mountain paths (Codex cloud; right of way is on main)
 4. `now` Combat like Age of Empires and Halo Wars, with a playable battle sandbox he can adjust (team-war)
 5. `now` Expansion of buildings works; every building can be bigger and taller, with real gains (team-build)
-6. `next` A lasting surplus frees people for building, crafts, soldiers, trade and new towns (after 1)
+6. (dropped by Boris 11:32 as a separate system; the shared brain weighs surplus like anything else)
 7. `main` Clothes by default on Auto; newcomers dressed for the season; cold hurts more with difficulty
 8. `main` No limit on peoples landed by hand; revealing the map introduces everyone
 
