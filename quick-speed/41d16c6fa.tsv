@@ -1,0 +1,9 @@
+typecheck	ok
+world-edge.test.mjs	ok	# pass 4
+plot-rendering.test.mjs	ok	# pass 8
+speed-unexplored-draw.test.mjs	ok	# pass 7
+crossings.test.mjs	ok	# pass 7
+workboard-district.test.mjs	ok	# pass 2
+terrain-influence-runtime.test.mjs	ok	# pass 8
+assignment-range.test.mjs	ok	# pass 3
+v19-current-bank-fishing.test.mjs	ok	# pass 5
