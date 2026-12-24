@@ -60,7 +60,15 @@ function crowd(on,goals,count=120){
   const g=new Game();g.reset(4,18,{size:1040,layout:'pangaea'});g.enterIsland();g.testMode=true;Object.assign(g.state,{weather:'clear',weatherT:1e6,raidT:1e6,autoWorkEnabled:false});
   setFlowFieldsEnabled(g,on);const home=g.campOf(0),rng=mulberry32(5),units=[];
   while(units.length<count){const a=rng()*Math.PI*2,r=50+rng()*60,x=home.x+Math.cos(a)*r,z=home.z+Math.sin(a)*r;if(!g.walkable(x,z))continue;const u=g.spawnUnit('worker',x,z,0);if(u)units.push(u);}
-  g.rebuildWalk();const targets=goals.map(([dx,dz])=>({x:home.x+dx,z:home.z+dz}));units.forEach((u,i)=>{const t=targets[i%targets.length];Object.assign(u,{order:'move',tx:t.x,tz:t.z,node:null});});
+  g.rebuildWalk();const targets=goals.map(([dx,dz])=>({x:home.x+dx,z:home.z+dz}));
+  g.clearSelect();
+  // Issue real individual Move orders to share the exact destination. A bare
+  // move without stationOnArrival releases workers to emergency food duties.
+  units.forEach((u,i)=>{
+    const t=targets[i%targets.length];
+    u.selected=true;g.issueMove(t.x,t.z);u.selected=false;
+    assert.equal(u.stationOnArrival,true);assert.equal(u.tx,t.x);assert.equal(u.tz,t.z);
+  });
   const t0=performance.now();for(let s=0;s<120;s+=.2){g.state.paused=false;g.step(.2);for(const u of units){u.hunger=0;u.thirstSeconds=0;u.coldSeconds=0;}}
   const ms=performance.now()-t0,arrived=units.filter((u,i)=>{const t=targets[i%targets.length];return Math.hypot(u.x-t.x,u.z-t.z)<10;}).length;
   const meanDistance=units.reduce((a,u,i)=>{const t=targets[i%targets.length];return a+Math.hypot(u.x-t.x,u.z-t.z);},0)/units.length;

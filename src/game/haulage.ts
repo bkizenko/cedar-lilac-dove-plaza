@@ -12,7 +12,8 @@ import{carriedLoadFraction,burdenPace,equipmentLoadUnits,CARRIED_LOAD_RULES}from
 import{basketCapacityMultiplier,recordBasketDelivery}from'./fibre';
 import {workRuntime} from './workRuntime';
 import {releaseTreeWorker} from './workAllocation';
-import {hasTaskCommitment} from './workCommitments';
+import {availableToPlanner,hasTaskCommitment} from './workCommitments';
+import {clearRouteProgress} from './routeProgress';
 import {launchRiverboat,hullServicePhysicalIssue,completeHullService} from './boats';
 import {craftBenchReady,craftingEffort,craftingQueue,craftingBenches} from './crafting';
 import type { Game } from './sim';
@@ -40,6 +41,9 @@ export type HaulageProject=import("./communityHandoverTypes").HandoverProvenance
 export type CartUpgradeRequest={id:number;team:number;ownerId:number;workplace:number;createdAt:number;blockedReason?:string};
 type ProjectState=Game['state']&{haulageProjects?:HaulageProject[];cartUpgradeRequests?:CartUpgradeRequest[]};
 const maximumCartRequests=200;
+type ResumeSource='automatic'|'direct';
+const BLOCKED_ROUTE='Route blocked. Clear the path or choose another maker to resume.';
+export const haulageRouteBlocked=(u:Unit)=>u.stuckT>8;
 const reviewingCartRequests=new WeakSet<Game>();
 const cartReviews=new WeakMap<Game,{state:Game['state'];next:number}>();
 export const queuedCartUpgrades=(g:Game)=>(g.state as ProjectState).cartUpgradeRequests||[];
@@ -62,6 +66,7 @@ function reviewCartUpgradeRequests(g:Game){
  const review=cartReviews.get(g);if(review?.state===g.state&&review.next>g.state.time)return;cartReviews.set(g,{state:g.state,next:g.state.time+1});
  for(const r of [...list]){
   const u=g.state.units.find(u=>u.id===r.ownerId)!;
+  if(haulageRouteBlocked(u)){r.blockedReason='Clear the route to the crafting shelter. No materials paid.';continue;}
   if(!available(g,u)||u.jobLock){r.blockedReason='Waiting for this sled owner to finish their order and unload; no materials paid';continue;}
   const sites=workplaces(g,r.team,'cart',r.workplace),site=nearestWorkplace(g,u,sites);
   if(!site){r.blockedReason='Waiting for a reachable completed crafting shelter; no materials paid';continue;}
@@ -111,7 +116,10 @@ export function reconcileHaulageProjects(g:Game){
  for(const p of projects(g)){
   const u=p.actorId===null?undefined:g.state.units.find(u=>u.id===p.actorId);
   if(!u)continue;
-  if(u.hp<=0||p.work.paused||u.order!=='hold'||!civilian(g,u)){detachHaulageProject(g,u,p,u.hp<=0?'Assigned resident died':'Work suspended by another order');continue;}
+  if(u.hp<=0||p.work.paused||u.order!=='hold'||!civilian(g,u)){
+   const reason=p.work.paused&&haulageRouteBlocked(u)?BLOCKED_ROUTE:'Work suspended by another order';
+   detachHaulageProject(g,u,p,u.hp<=0?'Assigned resident died':reason);continue;
+  }
   const b=workplaces(g,p.team,p.work.kind,p.work.workplace)[0];
   if(!b){detachHaulageProject(g,u,p,'Workplace lost — choose a replacement');continue;}
   const job=workRuntime(g).activeJob(u.id);
@@ -232,19 +240,20 @@ export function pauseHaulageWork(u: HaulageUnit,g?:Game) {
  if(g){const p=registerProject(g,u);if(p)detachHaulageProject(g,u,p,'Explicit order suspended transport work');}
 }
 
-/** A paid project may move to a replacement reachable workplace; it never repays costs. */
-export function resumeHaulageWork(g:Game,u:HaulageUnit,workplaceId?:number){
+/** Background reviews pass just the resident. Choosing a workplace or
+ * pressing Resume in the ledger is a direct request to try the route again. */
+export function resumeHaulageWork(g:Game,u:HaulageUnit,workplaceId?:number,source:ResumeSource=workplaceId===undefined?'automatic':'direct'){
  const owned=registerProject(g,u);
- if(owned)return resumeHaulageProject(g,owned.id,u.id,workplaceId);
+ if(owned)return resumeHaulageProject(g,owned.id,u.id,workplaceId,source);
  syncHaulageProjects(g);
  const former=projects(g).filter(p=>p.team===u.team&&p.actorId===null&&p.work.paused&&p.lastActorId===u.id);
  const matching=workplaceId===undefined?former:former.filter(p=>p.work.workplace===workplaceId);
  const candidates=matching.length?matching:former;
  if(candidates.length!==1){for(const p of candidates)p.blockedReason='Select the saved project explicitly — this resident has more than one suspended project';return false;}
- return resumeHaulageProject(g,candidates[0].id,u.id,workplaceId);
+ return resumeHaulageProject(g,candidates[0].id,u.id,workplaceId,source);
 }
 /** Explicitly resume paid work on a replacement adult; inputs are never charged again. */
-export function resumeHaulageProject(g:Game,id:number,unitId?:number,workplaceId?:number){
+export function resumeHaulageProject(g:Game,id:number,unitId?:number,workplaceId?:number,source:ResumeSource='direct'){
  syncHaulageProjects(g);
  const p=projects(g).find(p=>p.id===id);if(!p)return false;
  const previous=p.actorId===null?undefined:g.state.units.find(u=>u.id===p.actorId);
@@ -252,17 +261,35 @@ export function resumeHaulageProject(g:Game,id:number,unitId?:number,workplaceId
  if(previous)detachHaulageProject(g,previous,p,'Reassigning suspended transport project');
  const sites=workplaces(g,p.team,p.work.kind,workplaceId).filter(b=>(p.work.hullOrder?.mode!=='service'||!hullServicePhysicalIssue(g,p.work.hullOrder.boatId!,b,p.team))&&(!p.work.sailRigOrder||!sailRigPhysicalIssue(g,p.work.sailRigOrder.boatId,b,p.team)));
  if(!sites.length){p.work.paused=true;p.blockedReason='Complete a compatible workplace before resuming this project';return false;}
- const candidates=g.state.units.filter(u=>u.team===p.team&&(unitId===undefined||u.id===unitId)&&takeable(g,u)&&!u.haulageWork&&(p.team===0||u.stuckT<=8)&&
-  (p.work.kind==='cart'?p.inputHaulage==='sled'&&!u.haulage:!u.haulage)).sort((a,b)=>p.team===0?directedRank(a,sites[0])-directedRank(b,sites[0])||a.id-b.id:Number(b.selected)-Number(a.selected)||a.id-b.id);
+ // Only a player order can retry a blocked route or redirect a busy maker.
+ // Automatic reviews leave the paid project open for another free adult.
+ const directed=p.team===0&&source==='direct';
+ let blockedRoute=false;
+ const canResume=(u:Unit)=>{
+  if(!takeable(g,u)||u.haulageWork)return false;
+  if(directed)return true;
+  if(haulageRouteBlocked(u)){blockedRoute=true;return false;}
+  return p.team!==0||availableToPlanner(u);
+ };
+ const candidates=g.state.units.filter(u=>u.team===p.team&&(unitId===undefined||u.id===unitId)&&!u.haulage&&
+  (p.work.kind!=='cart'||p.inputHaulage==='sled')&&canResume(u)).sort((a,b)=>p.team===0?directedRank(a,sites[0])-directedRank(b,sites[0])||a.id-b.id:Number(b.selected)-Number(a.selected)||a.id-b.id);
  let reachable=false,benchReason:string|undefined;
  for(const u of candidates){
   const b=nearestWorkplace(g,u,sites);if(!b)continue;
-  reachable=true;if(p.team===0&&!available(g,u)){u.stuckT=0;if(!freeForDirectedWork(g,u))continue;}releaseTreeWorker(g,u);if(!reserveProject(g,p,u,b)){benchReason=p.blockedReason;continue;}
+  reachable=true;
+  if(directed&&!available(g,u)&&!freeForDirectedWork(g,u))continue;
+  releaseTreeWorker(g,u);
+  if(!reserveProject(g,p,u,b)){benchReason=p.blockedReason;continue;}
+  if(directed){g.invalidateRoute(u);clearRouteProgress(u);}
   const fraction=p.work.progress/p.work.duration;
   p.work.duration=p.work.sailRigOrder?SAILING_RULES.workSeconds:p.work.hullOrder?(p.work.hullOrder.mode==='service'?BOAT_PRACTICE_RULES.serviceWorkSeconds:BOAT_CLASSES[p.work.hullOrder.class].seconds):p.work.vessel?150:HAULAGE[p.work.kind].seconds*(b.type==='townhall'?2:1);p.work.progress=fraction*p.work.duration;
   p.work.workplace=b.id;p.work.paused=false;p.actorId=u.id;p.lastActorId=u.id;u.haulageWork=p.work;
   u.order='hold';u.node=null;u.target=null;u.trade=null;u.searchJob=undefined;
   u.workReason=`Resuming ${p.work.vessel?'riverboat':HAULAGE[p.work.kind].name.toLowerCase()}`;g.workBoard.reset();return true;
+ }
+ if(!candidates.length&&blockedRoute){
+  p.work.paused=true;p.blockedReason=BLOCKED_ROUTE;
+  return false;
  }
  p.work.paused=true;p.blockedReason=!candidates.length?(p.team===0?'Nobody can take this project right now (carrying goods, away, or already on another paid project); deliver goods first':'Choose an available adult with empty hands and no other project'):!reachable?'No reachable completed workplace for this project':benchReason||'No free crafting bench';return false;
 }
@@ -283,7 +310,7 @@ export function haulageWorkAI(g: Game, u: HaulageUnit, dt: number) {
     g.workBoard.reset();
     return true;
   }
-  if (u.stuckT > 8) {
+  if (haulageRouteBlocked(u)) {
     job.paused = true; u.order = 'idle'; u.node = null;
     u.workReason = 'Transport work paused — cannot reach the crafting bench';
     g.workBoard.reset();

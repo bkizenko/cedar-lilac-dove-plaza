@@ -141,7 +141,7 @@ export function tickPlayerSeaVoyages(g:Game,dt:number){
   if(!hull){
    p.status='Building boat';
    const pending=g.state.haulageProjects?.find(q=>q.team===0&&q.work.workplace===dock!.id&&q.work.vessel&&!q.work.sailRigOrder&&(!q.work.hullOrder||q.work.hullOrder.mode==='build'));
-   if(pending?.work.paused)resumeHaulageProject(g,pending.id,undefined,dock.id);
+   if(pending?.work.paused)resumeHaulageProject(g,pending.id,undefined,dock.id,'automatic');
    else if(!pending&&!g.state.units.some(u=>u.team===0&&u.haulageWork?.vessel&&u.haulageWork.workplace===dock!.id))beginRiverboat(g,dock.id);
    p.review=g.state.time+20;continue;
   }

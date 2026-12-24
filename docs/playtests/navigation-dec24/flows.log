@@ -1,0 +1,101 @@
+TAP version 13
+# (node:29546) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: hot rebuild after LRU eviction reuses a pure distance array and the exact path
+ok 1 - hot rebuild after LRU eviction reuses a pure distance array and the exact path
+  ---
+  duration_ms: 21.46675
+  type: 'test'
+  ...
+# Subtest: evicted memo refuses even in-place walk or slope byte changes
+ok 2 - evicted memo refuses even in-place walk or slope byte changes
+  ---
+  duration_ms: 13.269625
+  type: 'test'
+  ...
+# Subtest: memo retains only bounded recent entries, not every evicted field
+ok 3 - memo retains only bounded recent entries, not every evicted field
+  ---
+  duration_ms: 4.929
+  type: 'test'
+  ...
+# (node:29547) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: short searches resume across owners, ties, slope costs and previously blocked origins
+ok 4 - short searches resume across owners, ties, slope costs and previously blocked origins
+  ---
+  duration_ms: 38.868792
+  type: 'test'
+  ...
+# Subtest: the expansion limit spans all requests and a capped field still serves the explored area
+ok 5 - the expansion limit spans all requests and a capped field still serves the explored area
+  ---
+  duration_ms: 42.322125
+  type: 'test'
+  ...
+# Subtest: a partially explored field survives eviction and drops its frontier on navigation changes
+ok 6 - a partially explored field survives eviction and drops its frontier on navigation changes
+  ---
+  duration_ms: 1.900375
+  type: 'test'
+  ...
+# 120 routes: A* 227.0 ms, flow field 47.9 ms (build 25.2 ms)
+# 1 destination(s): A* 9873 ms, 75/120 arrived (mean 57.2 m); flow 5673 ms, 76/120 arrived (mean 70.5 m), {"built":12,"hits":601,"misses":196,"evicted":0,"buildMs":267.14441399998395,"reused":0}
+# 3 destination(s): A* 9372 ms, 61/120 arrived (mean 69.8 m); flow 5692 ms, 61/120 arrived (mean 90.0 m), {"built":31,"hits":646,"misses":316,"evicted":0,"buildMs":556.448281000019,"reused":0}
+# (node:29548) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: flow-field paths are legal and exactly as short as A* for many starts to one busy goal
+ok 7 - flow-field paths are legal and exactly as short as A* for many starts to one busy goal
+  ---
+  duration_ms: 3756.073833
+  type: 'test'
+  ...
+# Subtest: fields are discarded on a navigation revision change and keyed by grid object
+ok 8 - fields are discarded on a navigation revision change and keyed by grid object
+  ---
+  duration_ms: 2954.691042
+  type: 'test'
+  ...
+# Subtest: a non-walkable start (inside a footprint edge) still gets an equally short route
+ok 9 - a non-walkable start (inside a footprint edge) still gets an equally short route
+  ---
+  duration_ms: 2941.090042
+  type: 'test'
+  ...
+# Subtest: one shared field is much cheaper than per-resident A* for 120 residents
+ok 10 - one shared field is much cheaper than per-resident A* for 120 residents
+  ---
+  duration_ms: 2803.338458
+  type: 'test'
+  ...
+# Subtest: switched off (the default) the field never answers, so routing is historic A*
+ok 11 - switched off (the default) the field never answers, so routing is historic A*
+  ---
+  duration_ms: 2237.089416
+  type: 'test'
+  ...
+# Subtest: native terrain, 120 residents: with the switch on, busy destinations are served by shared fields; arrivals match A* and the simulation is not slower
+ok 12 - native terrain, 120 residents: with the switch on, busy destinations are served by shared fields; arrivals match A* and the simulation is not slower
+  ---
+  duration_ms: 41465.006959
+  type: 'test'
+  ...
+# {"scope":"authored100-resident native terrain; actual Game.step/steer cache use, not p95/FPS qualification","residents":100,"steps":120,"simulationSeconds":3.9999999999999956,"stats":{"built":3,"hits":175,"misses":35,"evicted":0,"buildMs":21.03241799999796,"reused":0},"terrain":"2c0f1a0decbac4527f89199d3bb73ed3d3b362e71a51711fe8931d3cf71d7b1d","wallMilliseconds":8572.633708000001}
+# (node:29589) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: persisted flow option configures native100 routing and reset/load custody without changing terrain
+ok 13 - persisted flow option configures native100 routing and reset/load custody without changing terrain
+  ---
+  duration_ms: 8574.405292
+  type: 'test'
+  ...
+1..13
+# tests 13
+# suites 0
+# pass 13
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 68935.076
+exit 0

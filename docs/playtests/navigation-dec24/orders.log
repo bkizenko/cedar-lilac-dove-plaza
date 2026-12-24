@@ -1,0 +1,81 @@
+TAP version 13
+# targets [ [ -52, -192, true ] ] initial revision 6
+# change 0.2 move>return undefined at Game.lootMegaliths at Game.workerAI at Game.stepSlice at Game.step
+# {"time":0.2,"step":1,"seen":0,"lost":1,"close":0,"orders":{"move":119,"return":1},"alive":120,"built":0,"hits":0,"misses":4}
+# revision 1.6 7 4 at WorkBoard.labelNavigation
+# revision 1.6 8 0 at Game.stepSlice
+# revision 2.0 9 4 at WorkBoard.labelNavigation
+# revision 2.0 10 4 at Game.stepSlice
+# {"time":10.199999999999996,"step":51,"seen":1,"lost":1,"close":1,"orders":{"move":119,"return":1},"alive":120,"built":2,"hits":103,"misses":32}
+# revision 10.2 11 0 at Game.stepSlice
+# change 12.2 move>idle undefined at Game.workerAI at Game.stepSlice at Game.step at trace
+# change 12.4 idle>hold undefined at WorkBoard.assign at Game.workerAI at Game.stepSlice at Game.step
+# revision 15.0 12 4 at Game.stepSlice
+# {"time":20.19999999999996,"step":101,"seen":10,"lost":1,"close":10,"orders":{"move":116,"hold":3,"return":1},"alive":120,"built":4,"hits":209,"misses":57}
+# {"time":30.199999999999925,"step":151,"seen":38,"lost":5,"close":38,"orders":{"move":97,"hold":21,"idle":1,"return":1},"alive":120,"built":4,"hits":299,"misses":66}
+# change 31.2 lockfalse>true Manual work — select this resident and give an order at Game.assignJob at put at tickIdleRescue at Game.stepSlice
+# change 31.2 hold>idle Manual work — select this resident and give an order at Game.assignJob at put at tickIdleRescue at Game.stepSlice
+# change 31.2 idle>gather Manual work — select this resident and give an order at WorkBoard.assign at Game.assignJob at put at tickIdleRescue
+# change 39.8 gather>return Working: food at Game.workerAI at Game.stepSlice at Game.step at trace
+# {"time":40.20000000000003,"step":201,"seen":69,"lost":5,"close":48,"orders":{"move":57,"hold":57,"gather":4,"return":2},"alive":120,"built":4,"hits":303,"misses":76}
+# change 46.0 return>idle Working: food at Game.workerAI at Game.stepSlice at Game.step at trace
+# revision 46.0 13 0 at Game.stepSlice
+# revision 47.8 14 0 at Game.stepSlice
+# {"time":50.20000000000017,"step":251,"seen":74,"lost":5,"close":54,"orders":{"move":46,"hold":68,"gather":4,"return":2},"alive":120,"built":6,"hits":328,"misses":95}
+# change 52.4 gather>idle Working: food at Game.workerAI at Game.stepSlice at Game.step at trace
+# revision 56.4 15 4 at Game.stepSlice
+# revision 56.6 16 0 at Game.stepSlice
+# {"time":60.200000000000315,"step":301,"seen":74,"lost":5,"close":53,"orders":{"move":44,"hold":71,"return":2,"gather":3},"alive":120,"built":7,"hits":422,"misses":123}
+# change 62.0 idle>explore Manual work — select this resident and give an order at WorkBoard.assign at Game.assignJob at put at tickIdleRescue
+# change 63.0 explore>gather Searching unknown ground for food at WorkBoard.assign at Game.exploreAI at Game.workerAI at Game.stepSlice
+# revision 69.2 17 4 at Game.stepSlice
+# {"time":70.20000000000046,"step":351,"seen":75,"lost":5,"close":10,"orders":{"move":43,"gather":61,"return":3,"idle":6,"explore":6,"hold":1},"alive":120,"built":9,"hits":441,"misses":179}
+# {"time":80.2000000000006,"step":401,"seen":75,"lost":5,"close":15,"orders":{"move":42,"gather":58,"return":18,"hold":2},"alive":120,"built":9,"hits":480,"misses":205}
+# revision 80.8 18 0 at Game.stepSlice
+# revision 81.0 19 0 at Game.stepSlice
+# {"time":90.20000000000074,"step":451,"seen":75,"lost":5,"close":12,"orders":{"move":42,"return":35,"gather":39,"idle":2,"hold":2},"alive":120,"built":11,"hits":521,"misses":236}
+# {"time":100.20000000000088,"step":501,"seen":75,"lost":8,"close":10,"orders":{"move":39,"gather":45,"explore":9,"return":23,"idle":1,"hold":3},"alive":120,"built":12,"hits":554,"misses":270}
+# revision 102.8 20 16 at Game.steer
+# revision 103.0 21 16 at Game.steer
+# {"time":110.20000000000103,"step":551,"seen":75,"lost":9,"close":9,"orders":{"move":38,"return":27,"gather":33,"explore":18,"hold":4},"alive":120,"built":14,"hits":601,"misses":318}
+# {"time":120.00000000000117,"step":600,"seen":76,"lost":10,"close":8,"orders":{"hold":6,"return":23,"move":36,"gather":29,"explore":26},"alive":120,"built":17,"hits":669,"misses":367}
+# remaining { arrived: 76, routed: 36, diverted: 8 }
+# far [
+#   [ 3, -113, -191, 62, 0, 33, { x: -113, z: -191 } ],
+#   [ 4, -198, -180, 147, 0, 75, { x: -197, z: -179 } ],
+#   [ 5, -129, -189, 77, 0, 41, { x: -129, z: -189 } ],
+#   [ 7, -236, -181, 185, 0, 94, { x: -235, z: -181 } ],
+#   [ 8, -136, -182, 84, 0, 44, { x: -135, z: -183 } ],
+#   [ 10, -157, -175, 106, 0, 55, { x: -157, z: -175 } ],
+#   [ 14, -249, -187, 197, 0, 101, { x: -249, z: -187 } ]
+# ]
+# losses {
+#   'return/Ancient find: 18 worked stone — carrying it home': 1,
+#   'idle/No way through — finding other work': 9
+# } other {
+#   'Manual work — select this resident and give an order': 6,
+#   'Working: food': 42,
+#   undefined: 36,
+#   'Searching unknown ground for food': 26,
+#   'Route blocked: something is in the way, finding another task (clear a gap or move a building)': 4,
+#   'Carrying the hunting catch home': 5,
+#   'Walking to butcher the hunting catch': 1
+# }
+# (node:29360) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: diagnose group arrival
+ok 1 - diagnose group arrival
+  ---
+  duration_ms: 13865.899292
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 16017.310916
+exit 0
