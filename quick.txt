@@ -1,0 +1,11 @@
+scripts/plenty-on-survival.test.mjs
+scripts/mind-town.test.mjs
+scripts/one-auto-worth.test.mjs
+scripts/one-auto-food.test.mjs
+scripts/one-auto-clothing.test.mjs
+scripts/one-auto-defence-newcomers.test.mjs
+scripts/food-guard-starvation.test.mjs
+scripts/war-on-player-save.test.mjs
+scripts/full-autonomy.test.mjs
+scripts/labour-priorities.test.mjs
+scripts/rivals-viability.test.mjs
