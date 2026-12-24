@@ -9,7 +9,7 @@ import {farmYieldFactor,notifyFarmWork,notifyCropYear} from '../src/game/extensi
 import {serviceLine,workAgeBuildings} from '../src/game/ages/runtime.ts';
 import {productionIssue} from '../src/game/production.ts';
 import {civicPressure} from '../src/game/settlements/civicLife.ts';
-import {ensureMethodsState,ERAS_METHOD_DEFS,work} from './helpers/eras.mjs';
+import {ensureMethodsState,ERAS_METHOD_DEFS,atStores,work} from './helpers/eras.mjs';
 
 const wood=(g,x,z,n,amount)=>{for(let i=0;i<n;i++)g.state.trees.push({id:g.id(),kind:'tree',x:x+(i%6)*3,z:z+Math.floor(i/6)*3,amount,maxAmt:10,regenT:amount?0:900});};
 const later=(g,s=IRON.look+1)=>{g.state.time+=s;};
@@ -39,7 +39,7 @@ test(`${who}: iron shares open wet heavy ground, and only while they do the sowi
 });
 test(`${who}: three irons make six spears, and an armed people is not awed by guards`,()=>{
  const f=ageFixture(team,2),{g,t}=f;f.add('smithy');t.iron=12;t.items.charcoal=4;t.spears=0;
- for(const u of f.people)u.fatigue=1;const guards=f.people.slice(0,3);for(const u of guards){u.militia=true;u.order='hold';u.guardPost=undefined;}
+ const guards=f.people.slice(0,3);for(const u of guards){u.militia=true;u.order='hold';u.guardPost=undefined;}
  assert.equal(armedMany(g,team),false);for(const u of guards)u.militia=false;
  work(f,'forgeSpearheads');assert.equal(t.spears,IRON.spears);assert.equal(t.iron,9);
  t.spears=12;assert.equal(armedMany(g,team),true);t.spears=1;assert.equal(armedMany(g,team),false);assert.equal(typeof civicPressure(g,team).pressure,'number');
@@ -69,6 +69,6 @@ test('war with their own people sends hired fighters home, and nobody is hired f
  const f=neighbours(0),{g}=f;assert.equal(hireBand(g,0),true);g.isFoe=(a,b)=>a!==b&&a!==3&&b!==3;payBands(g);assert.equal(hiredBands(g,0).length,0);assert.equal(hireSource(g,0),null);
 });
 test('a smithy arms a threatened rival by itself, and an old save without any of this opens',()=>{
- const f=ageFixture(1,2),{g,t}=f;f.add('smithy');Object.assign(t,{iron:30,spears:0});t.items.charcoal=6;run(g,120,()=>{workAgeBuildings(g,1);return g.state.production?.projects.some(p=>p.team===1&&p.recipe==='forgeSpearheads');});
+ const f=ageFixture(1,2),{g,t}=f;f.add('smithy');Object.assign(t,{iron:30,spears:0});t.items.charcoal=6;atStores(f);run(g,120,()=>{workAgeBuildings(g,1);return g.state.production?.projects.some(p=>p.team===1&&p.recipe==='forgeSpearheads');});
  const old=saved(ageFixture(0,1).g);assert.equal(old.state.eras,undefined);assert.ok(BUILDINGS.tabletHouse);assert.ok(ERAS_METHOD_DEFS.every(d=>d.anyAge));
 });

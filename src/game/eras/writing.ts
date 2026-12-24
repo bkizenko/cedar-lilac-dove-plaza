@@ -4,7 +4,8 @@
  *  towns can be held, and deals outlive those who made them. Crafts set down on tablets outlive the last master, if somebody can still read.
  *  Few can: when the scribes die, the script dies with them, the letters stop and far towns slip away. A script of few signs, made from
  *  somebody else's, can be learned by many. All of it is a service that runs out, a good in store or a craft held by living people.
- * Sources: The Met, The Origins of Writing; British Museum and Britannica on seals, tokens and the alphabet (docs/ERAS-STATUS.md). Amounts are game units. */
+ * Sources: Schmandt-Besserat, From Accounting to Writing (University of Texas); The Met on the alphabet, made by Semitic speakers from Egyptian signs
+ * and carried by merchants (docs/ERAS-STATUS.md). That few signs spread more widely is general knowledge [UNVERIFIED]. Amounts are game units. */
 import type {Game} from '../sim';
 import type {ReportInput} from '../realm/reports';
 import {registerCounterReader,registerStorageLossModifier} from '../extensions';
