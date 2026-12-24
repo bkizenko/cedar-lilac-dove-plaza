@@ -1,0 +1,21 @@
+birth1-auto-births.test.mjs	Auto work: a reserve above 480 s but below the full-horizon need still permits a birth; default does not
+cold-paid-recovery.test.mjs	FAILED
+cold-paid-recovery.test.mjs	dangerously cold paid mill worker walks to warmth then resumes the same paid batch with Auto OFF
+iron-metallurgy-chain.test.mjs	TIMEOUT
+man2-manual.test.mjs	TIMEOUT
+mapgen-version-compat.test.mjs	TIMEOUT
+method-records.test.mjs	FAILED
+method-records.test.mjs	paid returning record death leaves the same unique physical asset; strict saves reject duplicate holder and impossible receipt
+mind-town.test.mjs	TIMEOUT
+raid-stay-and-outcome.test.mjs	FAILED
+raid-stay-and-outcome.test.mjs	raiders keep fighting the raided people after the buildings are gone, and leave only on order
+remembered-raids.test.mjs	FAILED
+remembered-raids.test.mjs	paid unseen warehouse and defenses require actual observer return; departed saved party discovers real destruction only on arrival
+rulers-runtime.test.mjs	TIMEOUT
+society-outcomes.test.mjs	TIMEOUT
+unseen-moves.test.mjs	FAILED
+unseen-moves.test.mjs	a group sent into unexplored water all settle at the shore instead of contending for one cell
+wild-craft.test.mjs	FAILED
+wild-craft.test.mjs	determinism, save round-trip with live jobs, strict validation, and old saves without the field
+year100-witness.test.mjs	FAILED
+year100-witness.test.mjs	real Full Auto bounded witness writes reloadable checkpoint and a separate continuation without save mutation
