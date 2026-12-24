@@ -1,0 +1,48 @@
+typecheck	ok
+battle.test.mjs	FAILED
+battle.test.mjs	not ok 2 - equal cost: the right soldier wins, and nobody fights to the last man
+battle.test.mjs	  ---
+battle.test.mjs	  duration_ms: 3430.252036
+battle.test.mjs	  type: 'test'
+battle.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/battle.test.mjs:32:1'
+battle.test.mjs	  failureType: 'testCodeFailure'
+battle.test.mjs	  error: 'cavalry against archer: 0.375'
+battle.test.mjs	  code: 'ERR_ASSERTION'
+battle.test.mjs	  name: 'AssertionError'
+battle.test.mjs	  expected: true
+battle.test.mjs	  actual: false
+battle.test.mjs	  operator: '=='
+battle.test.mjs	  stack: |-
+battle.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/battle.test.mjs:34:47)
+battle.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+archery-drill.test.mjs	ok	# pass 5
+ways-in.test.mjs	ok	# pass 6
+battle-sandbox.test.mjs	ok	# pass 10
+combat-doctrine.test.mjs	ok	# pass 9
+rival-siege.test.mjs	ok	# pass 2
+soldier-orders.test.mjs	ok	# pass 8
+siege-ram-integrated.test.mjs	ok	# pass 5
+raid-balance.test.mjs	ok	# pass 11
+war-path.test.mjs	ok	# pass 4
+warfare.test.mjs	ok	# pass 13
+raid-fight.test.mjs	ok	# pass 7
+town-war.test.mjs	ok	# pass 12
+building-behaviour-complexity.test.mjs	FAILED
+building-behaviour-complexity.test.mjs	not ok 1 - every building with a build time has a complexity tier, and nothing in the table is unknown
+building-behaviour-complexity.test.mjs	  ---
+building-behaviour-complexity.test.mjs	  duration_ms: 1.367885
+building-behaviour-complexity.test.mjs	  type: 'test'
+building-behaviour-complexity.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/building-behaviour-complexity.test.mjs:5:1'
+building-behaviour-complexity.test.mjs	  failureType: 'testCodeFailure'
+building-behaviour-complexity.test.mjs	  error: 'tabletHouse needs a complexity tier'
+building-behaviour-complexity.test.mjs	  code: 'ERR_ASSERTION'
+building-behaviour-complexity.test.mjs	  name: 'AssertionError'
+building-behaviour-complexity.test.mjs	  expected: true
+building-behaviour-complexity.test.mjs	  operator: '=='
+building-behaviour-complexity.test.mjs	  stack: |-
+building-behaviour-complexity.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/building-behaviour-complexity.test.mjs:6:75)
+building-behaviour-complexity.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+building-behaviour-complexity.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+raid-war.test.mjs	ok	# pass 6
+rival-invasion.test.mjs	ok	# pass 13
+save-roundtrip-fuzz.test.mjs	ok	# pass 14
