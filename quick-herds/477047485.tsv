@@ -1,0 +1,147 @@
+typecheck	ok
+skills-model.test.mjs	FAILED
+skills-model.test.mjs	not ok 13 - an apprentice working beside a master outpaces one working alone
+skills-model.test.mjs	  ---
+skills-model.test.mjs	  duration_ms: 2694.068068
+skills-model.test.mjs	  type: 'test'
+skills-model.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/skills-model.test.mjs:81:1'
+skills-model.test.mjs	  failureType: 'testCodeFailure'
+skills-model.test.mjs	  error: 'teacher effect visible after removing aptitude differences'
+skills-model.test.mjs	  code: 'ERR_ASSERTION'
+skills-model.test.mjs	  name: 'AssertionError'
+skills-model.test.mjs	  expected: true
+skills-model.test.mjs	  actual: false
+skills-model.test.mjs	  operator: '=='
+skills-model.test.mjs	  stack: |-
+skills-model.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/skills-model.test.mjs:87:9)
+skills-model.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+age-classical-buildings.test.mjs	ok	# pass 12
+health-risk.test.mjs	ok	# pass 5
+par1-all-teams.test.mjs	FAILED
+par1-all-teams.test.mjs	not ok 1 - default games are bit-identical: seeded world digest and farm digest match the pre-PAR1 values
+par1-all-teams.test.mjs	  ---
+par1-all-teams.test.mjs	  duration_ms: 8565.880111
+par1-all-teams.test.mjs	  type: 'test'
+par1-all-teams.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/par1-all-teams.test.mjs:18:1'
+par1-all-teams.test.mjs	  failureType: 'testCodeFailure'
+par1-all-teams.test.mjs	  error: |-
+par1-all-teams.test.mjs	    Expected values to be strictly equal:
+par1-all-teams.test.mjs	    + actual - expected
+par1-all-teams.test.mjs	    
+par1-all-teams.test.mjs	    + '7252679df6f600baaa6ad34b9b914ed4c65f0f7fae4c5412e8214004e0a39a8c'
+par1-all-teams.test.mjs	    - 'd0c25775aefc4491825c0da934daeab6cc31bfa000482a09aa2519b407489a27'
+par1-all-teams.test.mjs	    
+par1-all-teams.test.mjs	  code: 'ERR_ASSERTION'
+par1-all-teams.test.mjs	  name: 'AssertionError'
+par1-all-teams.test.mjs	--
+par1-all-teams.test.mjs	not ok 13 - fire: the AI steward works for every rival team (firebreak, well, rebuild) and never touches another team's wood
+par1-all-teams.test.mjs	  ---
+par1-all-teams.test.mjs	  duration_ms: 861.037305
+par1-all-teams.test.mjs	  type: 'test'
+par1-all-teams.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/par1-all-teams.test.mjs:154:1'
+par1-all-teams.test.mjs	  failureType: 'testCodeFailure'
+par1-all-teams.test.mjs	  error: ''
+par1-all-teams.test.mjs	  code: 'ERR_ASSERTION'
+par1-all-teams.test.mjs	  name: 'AssertionError'
+par1-all-teams.test.mjs	  expected: true
+par1-all-teams.test.mjs	  actual: false
+par1-all-teams.test.mjs	  operator: '=='
+par1-all-teams.test.mjs	  stack: |-
+par1-all-teams.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/par1-all-teams.test.mjs:158:37)
+par1-all-teams.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+save-always-opens.test.mjs	ok	# pass 10
+injuries.test.mjs	FAILED
+injuries.test.mjs	not ok 14 - a cold season does not stop healing, and weakness from cold does not open a new wound each time the old one closes
+injuries.test.mjs	  ---
+injuries.test.mjs	  duration_ms: 6271.405311
+injuries.test.mjs	  type: 'test'
+injuries.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/injuries.test.mjs:105:1'
+injuries.test.mjs	  failureType: 'testCodeFailure'
+injuries.test.mjs	  error: '19.488000000000003 to 0'
+injuries.test.mjs	  code: 'ERR_ASSERTION'
+injuries.test.mjs	  name: 'AssertionError'
+injuries.test.mjs	  expected: true
+injuries.test.mjs	  actual: false
+injuries.test.mjs	  operator: '=='
+injuries.test.mjs	  stack: |-
+injuries.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/injuries.test.mjs:108:9)
+injuries.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+injuries.test.mjs	--
+injuries.test.mjs	not ok 15 - care, and a neglected infection: over many people the tended mend faster, few of the untended die, few are lamed, and the lame still work
+injuries.test.mjs	  ---
+injuries.test.mjs	  duration_ms: 3473.417819
+injuries.test.mjs	  type: 'test'
+injuries.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/injuries.test.mjs:110:1'
+injuries.test.mjs	  failureType: 'testCodeFailure'
+injuries.test.mjs	  error: '{"good":{"dead":0,"lame":0.025,"time":197},"bad":{"dead":0,"lame":0,"time":0}}'
+injuries.test.mjs	  code: 'ERR_ASSERTION'
+injuries.test.mjs	  name: 'AssertionError'
+injuries.test.mjs	  expected: true
+injuries.test.mjs	  actual: false
+injuries.test.mjs	  operator: '=='
+injuries.test.mjs	  stack: |-
+injuries.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/injuries.test.mjs:119:9)
+injuries.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+order-flow.test.mjs	ok	# pass 9
+fauna.test.mjs	ok	# pass 10
+game.test.mjs	FAILED
+game.test.mjs	not ok 9 - acoustic score crossfades, holds peace, and releases audio
+game.test.mjs	  ---
+game.test.mjs	  duration_ms: 11.519653
+game.test.mjs	  type: 'test'
+game.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/game.test.mjs:164:1'
+game.test.mjs	  failureType: 'testCodeFailure'
+game.test.mjs	  error: |-
+game.test.mjs	    The expression evaluated to a falsy value:
+game.test.mjs	    
+game.test.mjs	      assert.ok(decks[0].volume > 0 && decks[2].volume > 0)
+game.test.mjs	    
+game.test.mjs	  code: 'ERR_ASSERTION'
+game.test.mjs	  name: 'AssertionError'
+game.test.mjs	  expected: true
+game.test.mjs	  actual: false
+game.test.mjs	--
+game.test.mjs	not ok 13 - blocked workers release the task and explain lack of work
+game.test.mjs	  ---
+game.test.mjs	  duration_ms: 339.305622
+game.test.mjs	  type: 'test'
+game.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/game.test.mjs:283:1'
+game.test.mjs	  failureType: 'testCodeFailure'
+game.test.mjs	  error: |-
+game.test.mjs	    The input did not match the regular expression /No known reachable work/. Input:
+game.test.mjs	    
+game.test.mjs	    'Searching unknown ground for stone outcrops while the work sites are quiet'
+game.test.mjs	    
+game.test.mjs	  code: 'ERR_ASSERTION'
+game.test.mjs	  name: 'AssertionError'
+game.test.mjs	  expected:
+game.test.mjs	  actual: 'Searching unknown ground for stone outcrops while the work sites are quiet'
+game.test.mjs	--
+game.test.mjs	not ok 26 - cropping depletes fertility; a fallow year restores it and is saved
+game.test.mjs	  ---
+game.test.mjs	  duration_ms: 493.393774
+game.test.mjs	  type: 'test'
+game.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/game.test.mjs:555:1'
+game.test.mjs	  failureType: 'testCodeFailure'
+game.test.mjs	  error: |-
+game.test.mjs	    Expected values to be strictly equal:
+game.test.mjs	    + actual - expected
+game.test.mjs	    
+game.test.mjs	    + 0.9299999999999999
+game.test.mjs	    - 0.88
+game.test.mjs	    
+game.test.mjs	  code: 'ERR_ASSERTION'
+game.test.mjs	  name: 'AssertionError'
+game.test.mjs	--
+game.test.mjs	not ok 32 - marked trees are felled first, and burning a hall takes stores
+game.test.mjs	  ---
+game.test.mjs	  duration_ms: 331.35855
+game.test.mjs	  type: 'test'
+game.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/game.test.mjs:718:1'
+game.test.mjs	  failureType: 'testCodeFailure'
+game.test.mjs	  error: |-
+game.test.mjs	    Expected values to be strictly equal:
+game.test.mjs	    
+game.test.mjs	    1 !== 0
+game.test.mjs	    
+game.test.mjs	  code: 'ERR_ASSERTION'
