@@ -1,0 +1,18 @@
+domestication.test.mjs	species difficulty is explicit while payment and real individual temperament are preserved
+domination-native.test.mjs	TIMEOUT
+housing-native-loop.test.mjs	FAILED
+housing-native-loop.test.mjs	native finite-bast→paid prototype→carrying reload→real use/adoption→paid new-home chain
+man2-manual.test.mjs	TIMEOUT
+method-records.test.mjs	FAILED
+method-records.test.mjs	paid returning record death leaves the same unique physical asset; strict saves reject duplicate holder and impossible receipt
+raid-stay-and-outcome.test.mjs	FAILED
+raid-stay-and-outcome.test.mjs	raiders keep fighting the raided people after the buildings are gone, and leave only on order
+remembered-raids.test.mjs	FAILED
+remembered-raids.test.mjs	paid unseen warehouse and defenses require actual observer return; departed saved party discovers real destruction only on arrival
+save-roundtrip-defaults.test.mjs	buildings: every optional per-entity field loads when absent (new fields need a default)
+trade-needs-native-route.test.mjs	FAILED
+trade-needs-native-route.test.mjs	needs caravan physically completes a long native land round trip without a route-budget deadlock
+unseen-moves.test.mjs	FAILED
+unseen-moves.test.mjs	a group sent into unexplored water all settle at the shore instead of contending for one cell
+wild-craft.test.mjs	FAILED
+wild-craft.test.mjs	determinism, save round-trip with live jobs, strict validation, and old saves without the field
