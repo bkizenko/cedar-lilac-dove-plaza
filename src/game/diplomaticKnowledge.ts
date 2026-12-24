@@ -1,7 +1,7 @@
 import type {Game} from './sim';
 import type {GameState,Unit,PeaceTerm} from './types';
 import {isDependent} from './settlement';
-export const DIPLOMATIC_KNOWLEDGE_RULES={version:1,contactMeters:12,homeMeters:35,reviewSeconds:2,staleSeconds:180,maximumMessages:128,maximumReports:32,offerSeconds:180} as const;
+export const DIPLOMATIC_KNOWLEDGE_RULES={version:1,contactMeters:12,homeMeters:35,reviewSeconds:2,staleSeconds:180,maximumMessages:128,maximumReports:200,offerSeconds:180} as const;
 export const COMPACT_RULES={version:1,food:20,trustMinimum:.35,seconds:480,trustGain:.06,tensionRecovery:.15} as const;
 export type DiplomaticAccount={version:1;team:number;observedAt:number;hostile:boolean;ally:boolean;trust?:number;tension?:number;compactUntil:number};
 export type DiplomaticReport=DiplomaticAccount&{receivedAt:number;sourceId:number;via:'contact'|'visit'|'message'|'attack'|'agreement'};
