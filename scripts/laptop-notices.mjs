@@ -6,7 +6,7 @@ import {once} from 'node:events';
 import assert from 'node:assert/strict';
 import {createPlayServer} from './play-server.mjs';
 
-const dir='.play/laptop24',input=readFileSync('.play/kilo24/late52.json','utf8');
+const dir=process.argv[2]||'.play/laptop24',input=readFileSync('.play/kilo24/late52.json','utf8');
 const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader','--mute-audio']});
 try{
  {
@@ -100,22 +100,7 @@ try{
     await warning.getByRole('button',{name:'Dismiss'}).click();
     await page.waitForTimeout(350);
    }
-   const card=page.locator('[data-note^="banner:Well"]');
-   for(const [width,height] of [[1280,720],[1366,768],[1440,900],[1024,768]]){
-    await page.setViewportSize({width,height});
-    await page.waitForTimeout(350);
-    if(width===1024){
-     await card.scrollIntoViewIfNeeded();await page.waitForTimeout(350);
-    }
-    const towns=await page.locator('.hw-scope-step small').evaluate(el=>{
-     const r=el.getBoundingClientRect(), box=el.closest('.hw-scope').getBoundingClientRect();
-     const row=el.parentElement.getBoundingClientRect();
-     return {text:el.textContent,readable:parseFloat(getComputedStyle(el).fontSize)>=16,
-      inside:r.top>=box.top && r.bottom<=box.bottom && row.left>=box.left && row.right<=box.right
-       && el.parentElement.scrollWidth<=el.parentElement.clientWidth+1};
-    });
-    console.log(width,towns,JSON.stringify(await boxes()));
-    assert.deepEqual(towns,{text:'10 towns',readable:true,inside:true});
+   const checkNotice=async(card,width)=>{
     const bounds=await card.evaluate(e=>{
      const stack=e.closest('.hw-prio').getBoundingClientRect();
      const main=e.querySelector('.hw-note-main b');
@@ -129,10 +114,78 @@ try{
      };
     });
     assert.deepEqual(bounds,{visible:true,readable:true,target:true},String(width));
+   };
+   for(const [width,height] of [[1280,720],[1366,768],[1440,900],[1024,768]]){
+    await page.setViewportSize({width,height});
+    // Each size gets its own eight-second toast even on slow renderers.
+    const others={1280:2,1366:3,1440:4,1024:5}[width];
+    const title='Well finished — built by Droukond, Vekek and '+others+' others';
+    if(width!==1280)await page.evaluate(text=>{
+     const e=window.__engine;e.game.banner(text,100);e.pushHud();
+    },title);
+    const card=page.locator('[data-note="banner:'+title+'"]');
+    await card.waitFor({state:'visible',timeout:5000});
+    await page.waitForTimeout(350);
+    if(width===1024){
+     await card.scrollIntoViewIfNeeded();await page.waitForTimeout(350);
+    }
+    const towns=await page.locator('.hw-scope-step small').evaluate(el=>{
+     const r=el.getBoundingClientRect(), box=el.closest('.hw-scope').getBoundingClientRect();
+     const row=el.parentElement.getBoundingClientRect();
+     return {text:el.textContent,readable:parseFloat(getComputedStyle(el).fontSize)>=16,
+      inside:r.top>=box.top && r.bottom<=box.bottom && row.left>=box.left && row.right<=box.right
+       && el.parentElement.scrollWidth<=el.parentElement.clientWidth+1};
+    });
+    console.log(width,towns,JSON.stringify(await boxes()));
+    assert.deepEqual(towns,{text:'10 towns',readable:true,inside:true});
+    await checkNotice(card,width);
     if(width===1280)await page.screenshot({path:dir+'/'+label+'1280.jpg',quality:88});
+    if(width===1024){
+     await card.locator('.hw-note-x').click();
+     await card.waitFor({state:'detached',timeout:3000});
+    }
    }
-   await card.locator('.hw-note-x').click();
-   await card.waitFor({state:'detached',timeout:3000});
+   await page.setViewportSize({width:1280,height:720});
+   // Restore the two rows of needs after scrolling the narrow layout.
+   await page.waitForTimeout(350);
+   await page.locator('.hw-prio .hw-firstneeds').evaluate(el=>el.scrollIntoView({block:'start'}));
+   // Trigger the actual illness branch on a disposable paused village. Give
+   // it both raw foods but too little fish to cover the first meal.
+   for(const [stage,action] of [
+    ['missing','Build a cooking hearth.'],['unfinished','Finish the hearth.'],
+    ['empty','Bring fuel to the hearth.'],['ready','Cook at the hearth.'],
+   ]){
+    const banner=await page.evaluate(stage=>{
+     const e=window.__engine,g=e.game,s=g.state,t=g.tribe(0);
+     s.buildings=s.buildings.filter(b=>b.team!==0||b.type!=='hearth');
+     if(stage!=='missing'){
+      const h=g.makeBld('hearth',0,0,0);
+      h.build=stage==='unfinished'?0.5:1;
+      s.buildings.push(h);
+     }
+     Object.assign(t,{food:1,foodLots:{fish:1},wood:stage==='ready'?10:0,items:{rawMeat:30}});
+     s.birthT=100;
+     const random=Math.random;
+     try{Math.random=()=>0.001;g.tickPeople(1);}finally{Math.random=random;}
+     e.pushHud();
+     return s.banner;
+    },stage);
+    assert.equal(banner,'Raw fish and meat caused illness. '+action);
+    await page.waitForTimeout(400);
+    const notice=page.locator('[data-note="banner:'+banner+'"]');
+    await notice.waitFor({state:'visible',timeout:4500});
+    assert.equal(await notice.locator('b').innerText(),banner);
+    assert.ok(await notice.evaluate(el=>{
+     const stack=el.closest('.hw-prio');
+     const needs=stack.querySelector('.hw-firstneeds').getBoundingClientRect();
+     return needs.top>=stack.getBoundingClientRect().top && needs.bottom<=el.getBoundingClientRect().top;
+    }),'the needs and the remedy should fit together');
+    console.log(stage,banner,JSON.stringify(await boxes()));
+    await checkNotice(notice,stage);
+    await page.screenshot({path:dir+'/'+stage+'1280.jpg',quality:88});
+    await notice.locator('.hw-note-x').click();
+    await notice.waitFor({state:'detached',timeout:3000});
+   }
    assert.deepEqual(errors,[]);assert.deepEqual((await read()).errors,[]);
   }finally{
    await page.close();

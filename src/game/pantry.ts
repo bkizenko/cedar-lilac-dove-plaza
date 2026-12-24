@@ -1,5 +1,6 @@
 import {FOOD_ROOM,homeKeepsFood,storeFoodRoom} from './storeRoom';
-import {productionFoodOutput} from './production';
+import {productionFoodOutput,PRODUCTION_RECIPES} from './production';
+import {productionFuelAvailable} from './mealFuel';
 import {recordLocalFood} from './settlements/economy';
 import {ageCostFor} from './ladder/ladderE';
 import {storageLossFactor} from './extensions';
@@ -170,6 +171,22 @@ export function mealsDueSoon(g:Game,demand:number,dt:number){
  return false;
 }
 
+// The banner has room for one cause and one immediate remedy. Check the
+// kitchen only after illness, using the same fuel rules as a real batch.
+function rawIllnessNotice(g:Game,team:number,fish:boolean,meat:boolean){
+  const food=fish?(meat?'fish and meat':'fish'):'meat';
+  const cause=`Raw ${food} caused illness.`;
+  let unfinished=false;
+  for(const b of g.state.buildings){
+    if(b.team!==team||b.type!=='hearth'||b.hp<=0)continue;
+    if(!g.finished(b)){unfinished=true;continue;}
+    const recipe=fish?'cookFish':'cookMeat';
+    const fuel=productionFuelAvailable(g,team,recipe,PRODUCTION_RECIPES[recipe].wood);
+    return cause+(fuel?' Cook at the hearth.':' Bring fuel to the hearth.');
+  }
+  return cause+(unfinished?' Finish the hearth.':' Build a cooking hearth.');
+}
+
 export function consumeAndSpoilFood(g:Game,team:number,demand:number,dt:number) {
   const t=g.tribe(team),lots=foodInventory(t),rates=lossRates(g,team,t.food,calendar(g).phase,true),before=t.food;
   const rawRules=team===0,en=emergencyNourishment(g,team);
@@ -181,6 +198,7 @@ export function consumeAndSpoilFood(g:Game,team:number,demand:number,dt:number) 
   let eatenNourishment=0,hedons=0,rawUnits=0;
   for(const k of normalKinds){const eaten=lots[k]*(1-share),nutrition=eaten*(FOOD_NOURISHMENT[k]??1);eatenNourishment+=nutrition;hedons+=nutrition*FOOD_TASTE[k];if(k==='grain'||k==='fish')rawUnits+=eaten;lots[k]*=share;}
   let deficit=Math.max(0,required-nourishment),risky=0,emergencyUnits=0;
+  let ateFish=false,ateMeat=false;
   const consumeEmergency=(available:number,nutrition:number,unsafe=false,taste=0)=>{
     const eaten=Math.min(available,deficit/nutrition);
     deficit=Math.max(0,deficit-eaten*nutrition);
@@ -203,8 +221,9 @@ export function consumeAndSpoilFood(g:Game,team:number,demand:number,dt:number) 
     // If alternative rations cannot cover the need, the buffer is edible too.
     lots.grain-=consumeEmergency(lots.grain,en);
     if(deficit>0&&(lots.fish>0||t.items?.rawMeat)&&!mealsDueSoon(g,demand,dt)){
-      lots.fish-=consumeEmergency(lots.fish,en,true,FOOD_TASTE.fish);
-      if(t.items?.rawMeat){const eaten=consumeEmergency(t.items.rawMeat,en,true,RAW_ITEM_TASTE.rawMeat);t.items.rawMeat-=eaten;emergencyUnits+=eaten;}
+      const fish=consumeEmergency(lots.fish,en,true,FOOD_TASTE.fish);
+      lots.fish-=fish;ateFish=fish>0;
+      if(t.items?.rawMeat){const eaten=consumeEmergency(t.items.rawMeat,en,true,RAW_ITEM_TASTE.rawMeat);t.items.rawMeat-=eaten;emergencyUnits+=eaten;ateMeat=eaten>0;}
     }
   }
   if(risky>0&&Math.random()<1-Math.exp(-risky*EMERGENCY_RATIONS.illnessPerRawUnit)){
@@ -212,7 +231,7 @@ export function consumeAndSpoilFood(g:Game,team:number,demand:number,dt:number) 
     if(resident){
       resident.sickUntil=g.state.time+EMERGENCY_RATIONS.illnessSeconds;
       resident.hp=Math.max(1,resident.hp-resident.maxHp*.12);
-      g.banner('A resident fell ill after eating raw meat or fish: nothing cooked was left. Keep a cook at a hearth (fish and meat rot within minutes) and dry the surplus in a smokehouse.',6);
+      g.banner(rawIllnessNotice(g,team,ateFish,ateMeat),6);
     }
   }
   t.food=FOOD_KINDS.reduce((n,k)=>n+lots[k],0);t.foodLots=lots;

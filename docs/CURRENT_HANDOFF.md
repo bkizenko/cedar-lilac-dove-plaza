@@ -1,5 +1,7 @@
 # Continue Hearthwild here
 
+**Dec 24 · Illness notice in source.** [Four kitchen states](playtests/ill24-dec24/README.md) fit at 1280×720. 47/48 checks passed. The original pantry reproduces the meal-residue-fuel porridge assertion. Next profile 1,000-person exploration searches. 8126 stays on c2aa763.
+
 **Dec 24 · Tree districts in source.** [Year one at 1,000 residents](playtests/steady24-dec24/README.md) cut district replay time 61.9% with unchanged decisions. Overall speed unproven. 47/49 passed, two baseline failures in town approval and frozen priorities. V04 stays open. Next fit the long illness notice and investigate exploration searches. 8126 stays on c2aa763.
 
 **Dec 24 · Laptop HUD in source.** [Notice, speed and town text](playtests/laptop24-dec24/README.md) verified at 1280×720 and three other sizes. At 1024×768 scroll to the notice. 83/83 checks passed. Next profile 1,000 residents without a calendar jump. V04 remains open. Port 8126 stays on c2aa763.
