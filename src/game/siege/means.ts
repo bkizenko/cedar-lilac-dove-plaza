@@ -51,10 +51,12 @@ function markFor(g:Game,kind:DeviceKind,team:number,hall:Building,wall:Building|
  return g.state.buildings.filter(b=>b.team===hall.team&&(['palisade','stonewall','gate','watchtower'].includes(b.type))&&dist(b,hall)<=95&&targetOk(kind,b,team,g)).sort((a,b)=>dist(a,wall??from)-dist(b,wall??from)||a.id-b.id)[0]??(d.targets.includes('any')&&targetOk(kind,hall,team,g)?hall:undefined);
 }
 /** Finished engines get a crew from the host and go to work. */
-export function crewEngines(g:Game,c:InvasionCampaign,hall:Building,men:readonly Unit[],camp:{x:number;z:number}){
- const s=g.state.siege;if(!s)return;const w=watchOf(g,c.id),busy=crewIds(g,c.team);let spare=men.filter(u=>!busy.has(u.id)&&u.order!=='attack'&&crewIssue(g,u,c.team,true)===null);
+export function crewEngines(g:Game,c:InvasionCampaign,hall:Building,men:readonly Unit[],camp:{x:number;z:number}){useEngines(g,c.team,hall,men,camp,watchOf(g,c.id).study?.wall);}
+/** The same for any force with a leader of its own, a prepared field too: every ready engine gets the people nearest to it and goes against the wall that bars the way. Call it every few seconds. */
+export function useEngines(g:Game,team:number,hall:Building,men:readonly Unit[]=g.state.units.filter(u=>u.team===team&&armed(u)),from?:{x:number;z:number},barrier?:Building){
+ const s=g.state.siege;if(!s||!men.length||!s.devices.some(d=>d.team===team&&d.phase==='ready'&&isLive(d)))return;const camp=from??men[men.length>>1],wall=barrier&&barrier.hp>0?barrier:studyTown(g,team,hall,men,camp).wall,busy=crewIds(g,team);let spare=men.filter(u=>!busy.has(u.id)&&u.order!=='attack'&&crewIssue(g,u,team,true)===null);
  for(const d of s.devices){
-  if(d.team!==c.team||d.phase!=='ready'||!isLive(d)||spare.length<4)continue;const def=DEVICE_DEFS[d.kind],mark=markFor(g,d.kind,c.team,hall,w.study?.wall,camp);if(!mark||def.role==='cover'&&!s.devices.some(o=>o.team===c.team&&isLive(o)&&DEVICE_DEFS[o.kind].role!=='cover'))continue;
+  if(d.team!==team||d.phase!=='ready'||!isLive(d)||spare.length<2)continue;const def=DEVICE_DEFS[d.kind],mark=markFor(g,d.kind,team,hall,wall,camp);if(!mark||def.role==='cover'&&!s.devices.some(o=>o.team===team&&isLive(o)&&DEVICE_DEFS[o.kind].role!=='cover'))continue;
   const n=Math.min(def.maxCrew,Math.max(def.minCrew,Math.floor(men.length/3))),crew=[...spare].sort((a,b)=>Number(a.range>=8)-Number(b.range>=8)||dist(a,d)-dist(b,d)||a.id-b.id).slice(0,n);
   if(crew.length>=def.minCrew&&deployDevice(g,d.id,mark.id,crew.map(u=>u.id),true).accepted){const ids=new Set(crew.map(u=>u.id));spare=spare.filter(u=>!ids.has(u.id));}
  }

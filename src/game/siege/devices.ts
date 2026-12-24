@@ -27,7 +27,7 @@ import {SIEGE_RULES as R,DEVICE_DEFS,burns,deriveDevice,perform,sectionDef,type 
 import {nearestLineTo} from './rail';
 import {siegeGate} from './gates';
 import {craftShop} from './riding';
-import type {SiegeState,SiegeDevice} from './state';
+import {emptySiegeState,type SiegeState,type SiegeDevice} from './state';
 
 const dist=(a:{x:number;z:number},b:{x:number;z:number})=>Math.hypot(a.x-b.x,a.z-b.z);
 export type Note=(t:string,loud?:boolean)=>void;
@@ -43,7 +43,7 @@ function adult(g:Game,u:Unit,team:number){return u.team===team&&u.hp>0&&u.type==
  * held to a quiet order, because a click must not pull people out of a fight. */
 export function crewIssue(g:Game,u:Unit|undefined,team:number,commanded=false):string|null{
  if(!u||u.team!==team||u.hp<=0||u.prisoner||u.boat||u.recalled||u.emergency||isDependent(g,u)||u.type==='leader')return 'Every crew member must be a free adult of the society';
- if(hasTaskCommitment(u)||u.jobLock&&u.host===undefined||u.carry||u.buildOrder)return 'Every crew member must be a free adult of the society';
+ if(hasTaskCommitment(u,'host')||u.jobLock&&u.host===undefined||u.carry||u.buildOrder)return 'Every crew member must be a free adult of the society';
  if(!commanded&&!['idle','hold','gather','move'].includes(u.order))return 'Every crew member must be a free adult of the society';
  return null;
 }
@@ -92,6 +92,13 @@ export function commissionDevice(g:Game,team:number,kind:DeviceKind,workplaceId:
  const why=commissionIssue(g,team,kind,workplaceId);if(why)return{accepted:false,reason:why};
  const b=craftShop(g,team,workplaceId)!,cost=deriveDevice(kind,DEVICE_DEFS[kind].sections).cost;payCost(g,team,cost);const d=begin(g,team,kind,b,b.id,cost);
  return{accepted:true,reason:`${DEVICE_DEFS[kind].name}: goods reserved at the workshop`,id:d.id};
+}
+/** An engine that stands ready on the ground with its people beside it and shot for a fight: for prepared fields (battleField.ts), never for a living village. Returns its id. */
+export function placeEngine(g:Game,team:number,kind:DeviceKind,at:{x:number;z:number},crew:readonly Unit[]=[],shots=40):number{
+ g.state.siege??=emptySiegeState(g.state.time);const def=DEVICE_DEFS[kind],d=begin(g,team,kind,at,0,deriveDevice(kind,def.sections).cost,true);d.phase='ready';d.progress=d.total;
+ const t=g.tribe(team),items=(t.items??={}) as Record<string,number>;t.stone+=(R.effect.stonePerShot[kind]??0)*shots;t.iron+=(def.ammo?.iron??0)*shots;for(const[k,n]of Object.entries(def.ammo?.items??{}))items[k]=(items[k]||0)+n*shots;if(kind==='mine')items.gunpowder=(items.gunpowder||0)+(t.age>=5?R.effect.minePowder:0);
+ crew.forEach((u,i)=>{const a=i/Math.max(1,crew.length)*Math.PI*2,p=g.nearestWalk(u,at.x+Math.cos(a)*2.4,at.z+Math.sin(a)*2.4);if(p){u.x=p.x;u.z=p.z;u.y=g.travelHeight(p.x,p.z);}u.order='hold';u.target=null;g.invalidateRoute(u);});
+ return d.id;
 }
 /** Building work: nearby adults put in time; the best builder leads, up to R.device.helpers more help at full pace. */
 export function tickBuilding(g:Game,s:SiegeState,dt:number,note:Note){

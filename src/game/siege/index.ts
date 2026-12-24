@@ -26,7 +26,7 @@ import {tickCrossings,deviceEffect,defenceResponse,anchorOf,garrisonOf,isCultAnc
 export * from './means';export {bankIssue,bankWall,tickBanks,planBanks} from './banks';
 export * from './rules';export * from './state';export {siegeGate} from './gates';
 export {ridingPace,mountRider,dismountRider,beginSaddle,mountIssue,ridingMastery,horseCondition} from './riding';
-export {commissionDevice,commissionIssue,deployDevice,deployIssue,crewIssue,planDeviceRoute,statsOf,damageDevice} from './devices';
+export {buildOnSpot,spotIssue,placeEngine,screenAt,coverOf,commissionDevice,commissionIssue,deployDevice,deployIssue,crewIssue,planDeviceRoute,statsOf,damageDevice} from './devices';
 export {reviewRivalRiding,tickTame} from './rivalRiding';
 export {craftShop} from './riding';
 export {garrisonOf,anchorOf,siegeRecord} from './defence';
@@ -103,11 +103,11 @@ export function applySiegeCommand(g:Game,c:SiegeCommand,selected:readonly number
  }
 }
 
-export type SiegeCost={wood:number;stone:number;items:Record<string,number>};
+export type SiegeCost={wood:number;stone:number;iron?:number;copper?:number;items:Record<string,number>};
 export type SiegeView={riders:{id:number;name:string;saddle:boolean;mastery:number;horse:number}[];
  /** people with a horse who are not mounted, with the reason when they cannot be */candidates:{id:number;name:string;issue:string|null}[];
  saddles:number;saddleWork:number;saddle:{cost:{leather:number;cordage:number;wood:number};issue:string|null};workshop:number|null;
- builds:{kind:DeviceKind;name:string;note:string;cost:SiegeCost;crewMin:number;crewMax:number;margin:number;state:string;issue:string|null}[];
+ builds:{kind:DeviceKind;name:string;note:string;/** worth showing now: this age or before, or known already */shown:boolean;against:string;cost:SiegeCost;crewMin:number;crewMax:number;margin:number;state:string;issue:string|null}[];
  devices:{id:number;kind:DeviceKind;name:string;phase:string;state:string;margin:number;hp:number;maxHp:number;damage:number;progress:number;crew:number;crewMin:number;crewMax:number;blocked:string;target?:number;route?:'walking'|'none'}[];
  breaches:number;breachLog:{id:number;type:string;by:DeviceKind;team:number;at:number;x:number;z:number}[];log:{at:number;text:string}[];
  /** other societies' devices on the move or at work against your buildings */incoming:{id:number;kind:DeviceKind;name:string;team:number;target:number;metres:number}[];
@@ -125,7 +125,7 @@ export function siegeView(g:Game):SiegeView|null{
  const shop=craftShop(g,0),sd=R.riding.saddle;
  const mine=s.mounts.filter(m=>m.team===0),mountedIds=new Set(mine.map(m=>m.u));
  const candidates=g.state.units.filter(u=>u.team===0&&u.hp>0&&u.packAnimal?.species==='horse'&&!mountedIds.has(u.id)).slice(0,24).map(u=>({id:u.id,name:u.name||`Person ${u.id}`,issue:mountIssue(g,u)}));
- const builds=DEVICE_KINDS.map(k=>{const der=deriveDevice(k,DEVICE_DEFS[k].sections,1,windStrengthNow(g));return{kind:k,name:DEVICE_DEFS[k].name,note:DEVICE_DEFS[k].note,cost:der.cost,crewMin:DEVICE_DEFS[k].minCrew,crewMax:DEVICE_DEFS[k].maxCrew,
+ const builds=DEVICE_KINDS.map(k=>{const der=deriveDevice(k,DEVICE_DEFS[k].sections,1,windStrengthNow(g));return{kind:k,name:DEVICE_DEFS[k].name,note:DEVICE_DEFS[k].note,shown:DEVICE_DEFS[k].age<=(g.tribe(0).age??0)||siegeGate(g,0,DEVICE_DEFS[k].gate)===null,against:`Good against ${DEVICE_DEFS[k].good}. Weak against ${DEVICE_DEFS[k].bad}.`,cost:der.cost,crewMin:DEVICE_DEFS[k].minCrew,crewMax:DEVICE_DEFS[k].maxCrew,
   margin:Number.isFinite(der.margin)?der.margin:99,state:der.state,issue:commissionIssue(g,0,k,shop?.id??-1)};});
  const incoming:SiegeView['incoming']=[];
  for(const d of s.devices){if(d.team===0||!isLive(d)||(d.phase!=='moving'&&d.phase!=='engaged')||d.target===undefined)continue;const t=g.state.buildings.find(b=>b.id===d.target);

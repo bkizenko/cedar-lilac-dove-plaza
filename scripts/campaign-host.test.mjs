@@ -11,7 +11,7 @@ function world({wall=false,ours=26,theirs=8,age=1,attacker=1,target=2}={}){
  for(let i=0;i<60;i++)g.state.trees.push({kind:'tree',id:g.id(),x:30+i%10*4,z:-60+Math.floor(i/10)*4,y:4,amount:20,maxAmt:20,regenT:0,scale:1,rich:1});
  for(const t of [attacker,target])Object.assign(g.tribe(t),{age,alive:true,food:8000,wood:300,stone:100,items:{cordage:40,rawHide:12}});g.rebuildWalk();
  const folk=(n,x,team)=>{for(let i=0;i<n;i++){const u=g.spawnUnit(i%3===2?'archer':'spearman',x+i%6,4+Math.floor(i/6),team);u.militia=true;u.maturesAt=0;}};folk(ours,-166,attacker);folk(theirs,112,target);for(let i=0;i<6;i++){g.spawnUnit('worker',-172,6+i,attacker).maturesAt=0;g.spawnUnit('worker',106,6+i,target).maturesAt=0;}
- const c={id:g.id(),team:attacker,target,hallId:hall.id,x:hall.x,z:hall.z,phase:'declared',since:g.state.time,createdAt:g.state.time,reason:'strength',aim:'rule',armyIds:[],initialArmy:0,delivered:true,survey:{at:g.state.time,power:theirs+5,armed:theirs}};
+ const c={id:g.id(),team:attacker,target,hallId:hall.id,x:hall.x,z:hall.z,phase:'declared',prepareUntil:g.state.time,since:g.state.time,createdAt:g.state.time,reason:'strength',aim:'rule',armyIds:[],initialArmy:0,delivered:true,survey:{at:g.state.time,power:theirs+5,armed:theirs}};
  (g.state.rivalInvasion??={version:1,campaigns:[]}).campaigns.push(c);return{g,c,home,hall};}
 function follow(g,c,sec,each){const seen=[],live=()=>g.state.rivalInvasion.campaigns.find(x=>x.id===c.id);for(let i=0;i<sec*10;i++){g.state.encounter=undefined;g.state.paused=false;g.step(.1);const n=live(),k=n.phase+(n.stage?'/'+n.stage:'');if(seen.at(-1)!==k)seen.push(k);each?.(n);if(['won','withdrawn','appeased'].includes(n.phase))break;}return{seen,end:live()};}
 test('an open town: the host stays together on the road, storms and takes it, and the war ends in peace',{timeout:300000},()=>{
@@ -24,7 +24,7 @@ test('a walled town: they make their means before it and come over or through th
  console.log(seen.join(' '),end.outcome,[...engines]);assert.ok(seen.includes('siege/halt'));assert.ok(engines.size>0,'something was built');assert.ok(end.phase==='won'||g.state.siege.stats.breaches+g.state.siege.stats.wallsTaken>0,end.outcome);
 });
 test('a host that finds the town much stronger than told goes home without a slaughter',{timeout:200000},()=>{
- const {g,c}=world({ours:9,theirs:30});const {seen,end}=follow(g,c,900);console.log(seen.join(' '),end.outcome);assert.equal(end.phase,'withdrawn');
+ const {g,c}=world({ours:9,theirs:30});const {seen,end}=follow(g,c,900);console.log(seen.join(' '),end.outcome);assert.equal(end.phase,'withdrawn');assert.ok(end.initialArmy>0,'they did march');assert.ok(g.state.units.filter(u=>u.team===1&&u.hp>0).length>=8);
 });
 test('a march survives saving and loading, and a war that is over frees everyone',{timeout:200000},()=>{
  const {g,c}=world();follow(g,c,60);const r=decodeGame(encodeGame(g)),n=r.state.rivalInvasion.campaigns.find(x=>x.id===c.id);assert.equal(n.stage,c.stage);assert.equal(n.aim,'rule');assert.ok(r.state.units.some(u=>u.host===c.id));

@@ -11,6 +11,7 @@ import {WorkCueLayer} from './workCueLayer';
 import {TradeVisualLayer} from './tradeVisualLayer';
 import {DraftCartLayer,DRAFT_CART_RENDER} from './draftCartLayer';
 import {SiegeRamLayer} from './siegeRams';
+import {SiegeEngineLayer} from './siegeEngines';
 import {SailRigs} from './sailRigs';
 import {InstanceCameraCull} from './instanceCameraCull';
 import {HousingPacketLayer} from './housingPackets';
@@ -436,6 +437,7 @@ export class WorldView {
   people:PeopleAdapter|null=null;
   private walkerContacts:WalkerContacts|null=null;
   private siegeRamLayer:SiegeRamLayer|null=null;
+  private siegeEngines:SiegeEngineLayer|null=null;
   private waterVessels:WaterVesselLayer|null=null;
   private baskets:BasketLayer|null=null;
   private housingPackets:HousingPacketLayer|null=null;
@@ -1324,7 +1326,7 @@ export class WorldView {
     this.wornArmor=new WornArmorLayer(this.scene);
     this.people=new PeopleAdapter(this.scene);
     this.walkerContacts=new WalkerContacts(this.scene);
-    this.siegeRamLayer=new SiegeRamLayer(this.scene);
+    this.siegeRamLayer=new SiegeRamLayer(this.scene);this.siegeEngines=new SiegeEngineLayer(this.scene);
     this.waterVessels=new WaterVesselLayer(this.scene);
     this.baskets=new BasketLayer(this.scene);
     this.housingPackets=new HousingPacketLayer(this.scene);
@@ -1732,7 +1734,7 @@ export class WorldView {
     this.carvedLayer?.animate(game.state.paused?0:dt);
     this.syncUnits(game);
     this.walkerContacts?.end();
-    this.siegeRamLayer?.sync(game,this.camera,this.quality,this.shadowsEnabled);
+    this.siegeRamLayer?.sync(game,this.camera,this.quality,this.shadowsEnabled);this.siegeEngines?.sync(game,this.camera,this.quality,this.shadowsEnabled);
     this.syncTrails(game);
     this.syncCargo(game);
     this.syncRiverboatMeshes(game);
@@ -3611,7 +3613,7 @@ export class WorldView {
     this.people?.dispose();this.people=null;
     this.walkerContacts?.dispose();this.walkerContacts=null;
     this.animals?.dispose();this.animals=null;this.fishAdapter?.dispose();this.fishAdapter=null;
-    this.siegeRamLayer?.dispose();this.siegeRamLayer=null;
+    this.siegeRamLayer?.dispose();this.siegeRamLayer=null;this.siegeEngines?.dispose();this.siegeEngines=null;
     this.housingPackets?.dispose();this.housingPackets=null;
     this.bridgePiers?.dispose();this.bridgePiers=null;this.forcesScene?.dispose();this.forcesScene=null;
     this.draftCarts?.dispose();this.draftCarts=null;

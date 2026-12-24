@@ -2,7 +2,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {Game} from '../src/game/sim.ts';
 import {encodeGame,decodeGame} from '../src/game/persistence.ts';
-import {DEVICE_KINDS,DEVICE_DEFS,GATE_ERA,VERSUS,breachTime,tickSiege,commissionDevice,deployDevice,buildOnSpot,rankMeans,meansSeconds,wallAdvice,bankWall,OTHER_MEANS} from '../src/game/siege/index.ts';
+import {DEVICE_KINDS,DEVICE_DEFS,GATE_ERA,VERSUS,breachTime,tickSiege,commissionDevice,deployDevice,buildOnSpot,rankMeans,meansSeconds,wallAdvice,bankWall,OTHER_MEANS,placeEngine,useEngines} from '../src/game/siege/index.ts';
 import {METHOD_DEFS} from '../src/game/methods/defs.ts';import {effectGates} from '../src/game/methods/legacy.ts';
 import {choicesFor} from '../src/game/eras/choices.ts';
 
@@ -58,4 +58,8 @@ test('a town that fears guns banks its wall with earth, by hand on the card and 
  const wood=g.tribe(0).wood;assert.ok(bankWall(g,w));assert.ok(g.tribe(0).wood<wood);run(g,{x:0,z:0},[],30);assert.ok(w.banked<.05,'no hands, no earth');const u=g.spawnUnit('worker',-42,3,0);u.maturesAt=0;u.order='idle';run(g,{x:0,z:0},[],90);assert.equal(w.banked,1);
  assert.equal(decodeGame(encodeGame(g)).state.buildings.find(b=>b.id===w.id).banked,1);
  const old=field(1);old.tribe(1).age=0;assert.equal(wallAdvice(old,0).earth,false);
+});
+test('a prepared field: one call puts an engine there with shot, one call sends every engine at the right wall',()=>{
+ const g=field(5),hall=g.state.buildings[2];for(const [x,z] of [[44,-4],[44,0],[44,4],[44,-8],[44,8],[60,-8],[60,8],[52,-8],[52,8],[56,-8],[56,8],[48,-8],[48,8],[64,-8],[64,8],[68,-8],[68,8],[72,-8],[72,8],[76,-8],[76,8],[76,-4],[76,0],[76,4]])add(g,'stonewall',x,z,1);
+ g.tribe(0).items.gunpowder=0;const crew=men(g,6,0,0),id=placeEngine(g,0,'siegeGun',{x:0,z:0},crew);assert.ok(g.tribe(0).items.gunpowder>=40);useEngines(g,0,hall);const d=g.state.siege.devices.find(d=>d.id===id);assert.equal(d.phase,'moving');assert.equal(g.state.buildings.find(b=>b.id===d.target).type,'stonewall');assert.ok(d.crew.length>=3);
 });

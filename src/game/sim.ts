@@ -6113,7 +6113,7 @@ export class Game {
         if(tactic){tactic.anchor={x:t.x,z:t.z};this.invalidateRoute(u);}
       } else if (this.steer(u, dt)||tactic&&this.crowdedArrival(u)) {
         u.attackDestination = null;
-        u.order = tactic?"hold":"idle";
+        u.order = tactic||u.host!==undefined?"hold":"idle";
         if(tactic){delete u.playerTactical;u.stationOnArrival=true;u.workReason="At attack-move destination — holding";}
       }
     }
