@@ -216,7 +216,8 @@ export function workAgeBuildings(g:Game,team:number):ProductionRecipe|null{
  const t=g.tribe(team);if(!t?.alive||t.age<1||g.state.ended||reserveSeconds(g,team)<AGE_PLAN.workReserve)return null;
  const sites=g.state.buildings.filter(b=>b.team===team&&isAgeBuilding(b.type)&&b.hp>0&&g.finished(b));if(!sites.length)return null;
  const c=look(g,team),jobs=live(g,team),short=(b:Building)=>AGE_WORK[b.type as AgeBldType].some(w=>isAgeService(w.recipe))?0:1;
- sites.sort((a,b)=>short(a)-short(b)); // a half-minute's service for the whole town comes before a long batch
+ const last=new Map<number,number>();for(const p of g.state.production?.projects??[])if(p.team===team)last.set(p.workplace,Math.max(last.get(p.workplace)??0,p.id));
+ sites.sort((a,b)=>short(a)-short(b)||(last.get(a.id)??0)-(last.get(b.id)??0)); // a half-minute's service for the whole town comes before a long batch; then whoever waited longest, so one busy shop never starves another of hands and iron
  if(jobs.filter(p=>sites.some(b=>b.id===p.workplace)).length>=Math.max(1,Math.floor(c.pop/AGE_PLAN.adultsPerHand)))return null;
  for(const b of sites)for(const {recipe,want} of AGE_WORK[b.type as AgeBldType]){
   if(isAgeService(recipe)&&((b.service?.until??0)>g.state.time+20||jobs.some(p=>p.workplace===b.id)))continue;

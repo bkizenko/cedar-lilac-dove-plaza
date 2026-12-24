@@ -22,7 +22,7 @@ import {carryLoadParts} from './carryLoads';
 export type PeopleSet='rig'|'legacy';
 export const PEOPLE_RULES={maxVariants:900,startCapacity:16,maxBodies:900,/** meshes unused for this many frames are kept; geometry is tiny */shadowTier:1,/** set true to switch off the people-v2 procedural life layer (breathing, sway, gestures) */noLife:false as boolean} as const;
 /** Who a team's people are: the culture that dresses them. The simulation has no civ per tribe yet, so the world adapter supplies this. */
-export type PeopleIdentity={culture:Culture;teamColor:string;affiliation?:string;/** people v2: the society's PeopleLook; absent = the first rig's look */look?:PeopleLook};
+export type PeopleIdentity={culture:Culture;teamColor:string;affiliation?:string;/** one colour for the whole dress */uniform?:string;/** people v2: the society's PeopleLook; absent = the first rig's look */look?:PeopleLook};
 /** Everything the layer reads from the game, so the layer is testable without the simulation. */
 export type PeopleWorld={time:number;/** game speed multiplier (1, 2, 4, 8): animation cycles are paced in real seconds, not sim seconds */timeScale?:number;season:Season;era:number;identity(team:number):PeopleIdentity;
  /** real gear: garment, armor asset, optional helmet/shield */gearOf(u:UnitLike):RigGear;
@@ -79,9 +79,9 @@ export class CharacterRigLayer{
   let role:Role|undefined,ind:Individual|undefined,use:Individual|undefined;
   if(look){role=w.roleOf?w.roleOf(u):roleOf({type:u.type,bodyClass:cls});ind=this.individual(u,cls,look,id.culture.key);use=tier===0?ind:lodIndividual(look,cls,ind,tier as 1|2);}
   const gq=g&&g.condition>0?g.item+Math.round(Math.min(1,g.condition)*4):'-';
-  const key=[u.type,cls,u.team,gq,gear.armor&&gear.armor.condition>0?gear.armor.kind:'-',gear.helmet?.kind??'-',gear.shield?.kind??'-',w.season,w.era,id.culture.key,look?role+'|'+look.id+'|'+(tier===0?'n':'c'):variant,use?[use.skinTone,use.hairColour,use.hair,use.beard,use.jewel.join('+'),use.mark?.pattern??'-',use.patches,use.variant,use.hand].join(','):'-',id.teamColor,id.affiliation??'-'].join('|');
+  const key=[u.type,cls,u.team,gq,gear.fine??'-',gear.armor&&gear.armor.condition>0?gear.armor.kind:'-',gear.helmet?.kind??'-',gear.shield?.kind??'-',w.season,w.era,id.culture.key,look?role+'|'+look.id+'|'+(tier===0?'n':'c'):variant,use?[use.skinTone,use.hairColour,use.hair,use.beard,use.jewel.join('+'),use.mark?.pattern??'-',use.patches,use.variant,use.hand].join(','):'-',id.teamColor,id.affiliation??'-'].join('|');
   let o=this.outfits.get(key);if(!o){
-   o=rigOutfit({type:u.type as never,bodyClass:cls,seed:u.id%4,gear,culture:id.culture,season:w.season,era:w.era,teamColor:id.teamColor,affiliation:id.affiliation,...(look?{look,individual:use,role,unitId:u.id}:{})});
+   o=rigOutfit({type:u.type as never,bodyClass:cls,seed:u.id%4,gear,culture:id.culture,season:w.season,era:w.era,teamColor:id.teamColor,affiliation:id.affiliation,...(id.uniform?{uniform:id.uniform}:{}),...(look?{look,individual:use,role,unitId:u.id}:{})});
    if(this.outfits.size>1500)this.outfits.clear();this.outfits.set(key,o);
   }
   return o;

@@ -7,7 +7,7 @@ import {strikeFacts} from './strike';
 import {toolBite} from './toolWeapons';
 import {combinedMatchup,roleOfType,SHIELD_BEARERS,type CombatFacts,type Matchup} from './combatCounters';
 import {commanderMatchup} from './commanders';
-import {FORMATION_PROFILES,FORMATION_RULES,formationSlots,rotateSlot,validFormationKind,type FormationKind,type Slot} from './formations';
+import {FORMATION_PROFILES,FORMATION_RULES,companySlots,formationSlots,rotateSlot,validFormationKind,type FormationKind,type Slot} from './formations';
 /** Combat doctrine switch plus formation groups. Absent state means the legacy combat rules, so old saves are unchanged. */
 export type CombatDoctrine={version:1;counters:boolean;formations:boolean;guardDuty:boolean;raidReports:boolean;transit:boolean;preferred:FormationKind;/** reason -> hits, bounded, so the interface can say why fights went as they did */tally:Record<string,number>};
 export type FormationGroup={id:number;team:number;kind:FormationKind;memberIds:number[];commanderId?:number;facing:number;cohesion:number;morale:number;casualties:number;createdAt:number};
@@ -36,6 +36,7 @@ const PRIORITY:Record<string,number>={blade:0,warden:0,spear:1,mounted:2,skirmis
 export function unitCombatRole(u:Unit){
  return u.type==='worker'&&u.militia&&u.range===UNITS.spearman.range? 'spear' : roleOfType(u.type);
 }
+const standsBehind=(u:Unit)=>u.range>=8||u.type==='leader'||u.type==='warden';
 const isCommander=(u:Unit)=>u.type==='leader'||u.type==='warden';
 /** Called by issueMove/issueAttack/marchMilitary through slotOffsets. Returns world offsets aligned with `units`, or undefined to keep legacy spacing. */
 /** Only trained, organised groups form up: most members are soldiers or drilled militia. Raiding parties never do, and neither does a group caught by an enemy at night. */
@@ -66,7 +67,7 @@ export function assignFormation(g:Game,units:Unit[],x:number,z:number,raiding=fa
  const facing=Math.atan2(x-cx,z-cz),kind=tactic??d.preferred;
  // Front rank first: heavy foot, spears, riders, then shooters and the commander at the back.
  const order=units.map((u,i)=>({u,i})).sort((a,b)=>(isCommander(a.u)?6:PRIORITY[unitCombatRole(a.u)]??5)-(isCommander(b.u)?6:PRIORITY[unitCombatRole(b.u)]??5)||a.u.id-b.u.id);
- const id=g.id(),slots=formationSlots(kind,order.length,id),out:Slot[]=new Array(units.length);
+ const id=g.id(),slots=companySlots(kind,order.filter(o=>!standsBehind(o.u)).length,order.filter(o=>standsBehind(o.u)).length,id),out:Slot[]=new Array(units.length);
  // Slots are centre-out, but a line already in position may have spawned
  // left-to-right. Within each troop class keep neighbours in lateral order.
  // Otherwise an intact front loses cohesion merely because of unit IDs.
@@ -113,7 +114,8 @@ export function tickFormations(g:Game,dt:number){
   }
   if(alive.length<2)continue;
   let cx=0,cz=0;for(const u of alive){cx+=u.x;cz+=u.z;}cx/=alive.length;cz/=alive.length;
-  const p=FORMATION_PROFILES[gr.kind],slots=formationSlots(gr.kind,alive.length+lost,gr.id);
+  const p=FORMATION_PROFILES[gr.kind],back=alive.filter(standsBehind).length,mixed=back>0&&back<alive.length,slots=mixed?companySlots(gr.kind,alive.length-back,back,gr.id):formationSlots(gr.kind,alive.length+lost,gr.id);
+  if(mixed){let mx=0,mz=0;for(const o of slots){mx+=o.ox/slots.length;mz+=o.oz/slots.length;}for(const o of slots){o.ox-=mx;o.oz-=mz;}}
   // Stable slot index: a member keeps its place; slots that fell away collapse toward the rear.
   let sum=0;
   alive.forEach((u,i)=>{const w=rotateSlot(slots[Math.min(i,slots.length-1)],gr.facing);sum+=Math.min(1,Math.hypot(u.x-(cx+w.ox),u.z-(cz+w.oz))/(p.spacing*3));});

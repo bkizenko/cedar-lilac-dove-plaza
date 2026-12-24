@@ -1,0 +1,24 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> test:one
+> node --import ./scripts/game-loader.mjs --test --test-concurrency=1 scripts/return-frontage.test.mjs scripts/river-return-recovery.test.mjs scripts/field-delivery.test.mjs
+
+✔ partial sheaves travel once, persist in transit and clear only on real delivery (4232.258144ms)
+✔ last row and a blocked route retain sheaves, report a real remedy and recover (1186.259076ms)
+✔ delivery distinguishes picked food from finished meals and does not send an empty worker (1520.751006ms)
+✔ busy workers, neighbouring fields, other halls, guards and cargo stay protected (846.094063ms)
+✔ real Worker validates orders and saves a loading crew without granting stock (13296.650686ms)
+✔ a loaded carrier at its own dry narrow frontage delivers once for team 0 (3472.344978ms)
+✔ a loaded carrier at its own dry narrow frontage delivers once for team 1 (1660.087561ms)
+✔ the local frontage exception cannot cross a wall or use a foreign cache (1868.107212ms)
+✔ the reached frontage retains full-cache cargo and leaves explicit and emergency orders alone (1366.112326ms)
+✔ saved seed345 carriers take the real dry river detour and deposit their original logs (4746.203467ms)
+✔ navigation and physical steps agree on dry low ground without permitting wet foundations (1776.660046ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 55252.789773

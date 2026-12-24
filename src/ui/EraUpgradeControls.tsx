@@ -10,6 +10,7 @@ import {dwellingOccupancy} from '../game/settlements/householdHomes';
 import {craftingBenches} from '../game/crafting';
 import {useOwnerReadModels} from './useOwnerReadModels';
 import {GameTooltip} from './GameTooltip';
+import {homeLine} from '../game/wealth/view';
 
 /** Selected-building actions use owner admission; no renderer-side payment. */
 export function EraUpgradeControls({engine,buildingId}:{engine:Engine;buildingId:number}){
@@ -24,7 +25,8 @@ export function EraUpgradeControls({engine,buildingId}:{engine:Engine;buildingId
  const living=b&&(b.type==='house'||b.type==='hut'||b.type==='townhall')&&engine.game.state.settlements?dwellingOccupancy(engine.game.state.units,b):null;
  const techLimit=b?maxHomeStoreys(engine.game.tribe(b.team).age):1;
  const floorLimit=b&&engine.game.state.forces&&!b.faced?Math.min(3,techLimit):techLimit;
- const growthLine=b&&(home||slots>0||wings>0||living)?<p className="text-parchment-dim">{home?`${homeStoreys(b)} / ${Math.max(homeStoreys(b),floorLimit)} floors · ${buildingHousingPlaces(b)} beds${homeStoreys(b)<floorLimit?' · +'+buildingHousingPlaces(b)/homeStoreys(b)+' beds per floor':floorLimit<techLimit?' · Face in stone to build higher':''}`:slots>0?`${slots} work slots`:''}{living?`${home?' · ':''}${living.assigned}/${living.capacity} assigned · ${living.inside} inside now`:''}{wings>0?` · ${wings} wings`:''}</p>:null;
+ const beds=b&&(home||slots>0||wings>0||living)?<p className="text-parchment-dim">{home?`${homeStoreys(b)} / ${Math.max(homeStoreys(b),floorLimit)} floors · ${buildingHousingPlaces(b)} beds${homeStoreys(b)<floorLimit?' · +'+buildingHousingPlaces(b)/homeStoreys(b)+' beds per floor':floorLimit<techLimit?' · Face in stone to build higher':''}`:slots>0?`${slots} work slots`:''}{living?`${home?' · ':''}${living.assigned}/${living.capacity} assigned · ${living.inside} inside now`:''}{wings>0?` · ${wings} wings`:''}</p>:null;
+ const family=b&&homeLine(engine.game,b),growthLine=family?<>{beds}<p className="text-parchment-dim">{family}</p></>:beds;
  const run=async(command:EngineDispatchCommand)=>{
   const epoch=engine.dispatchEpoch,serial=++request.current;setBusy(true);setFeedback('');
   const current=()=>mounted.current&&request.current===serial&&engine.dispatchEpoch===epoch&&!engine.disposed;
