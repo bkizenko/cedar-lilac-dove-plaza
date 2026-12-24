@@ -115,6 +115,7 @@ export type EngineDispatchCommand=
  |{kind:'pause';paused:boolean}|{kind:'speed';speed:SimulationSpeed;resume?:boolean}
  |{kind:'move';unitIds:number[];x:number;z:number;attackMove?:boolean}
  |{kind:'attack';unitIds:number[];targetId:number;targetKind:'unit'|'building'}
+ |{kind:'fall-back';unitIds:number[]}
  |{kind:'begin-traded-teaching';learnerId:number;teacherId:number;siteId:number;methodId:ProductionRecipe;good:ResKind;qty:number}
  |{kind:'cancel-traded-teaching';learnerId:number}
  |{kind:'begin-copper-study';workplaceId:number;fuel:'logs'|'charcoal'}
@@ -262,6 +263,12 @@ export function applyEngineCommand(g:Game,command:EngineDispatchCommand,selectio
     if(!target||!g.visibleAt(target.x,target.z))return no('The original enemy is no longer visible');
     g.clearSelect();for(const u of units)g.selectEntity(u!,true);
     return g.issuePlayerAttack(target)?{accepted:true,reason:'Attack issued to original residents'}:no('No original available adults can attack');
+   }
+   case 'fall-back':{
+    const units=command.unitIds.map(id=>g.state.units.find(u=>u.id===id&&u.team===0&&u.hp>0));
+    if(units.some(u=>!u))return no('An original owned fighter is unavailable');
+    g.clearSelect();for(const u of units)g.selectEntity(u!,true);
+    const n=g.issueRetreat();return n?{accepted:true,reason:`${n} falling back home`}:no('Select fighters who can walk home');
    }
    case 'equipment-order':return orderEquipment(g,command.workplaceId,command.item,command.cancel);
    case 'building-repair':{
@@ -591,6 +598,7 @@ export function isEngineDispatchCommand(value:unknown):value is EngineDispatchCo
   pause:{paused:bool},speed:{speed:validSimulationSpeed,resume:v=>v===undefined||bool(v)},
   move:{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=128&&Array.from(v).every(id)&&new Set(v).size===v.length,x:v=>typeof v==='number'&&Number.isFinite(v),z:v=>typeof v==='number'&&Number.isFinite(v),attackMove:v=>v===undefined||bool(v)},
   attack:{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=128&&Array.from(v).every(id)&&new Set(v).size===v.length,targetId:id,targetKind:v=>v==='unit'||v==='building'},
+  'fall-back':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=128&&Array.from(v).every(id)&&new Set(v).size===v.length},
   'draft-cart':{unitId:id,mode:v=>v==='hitch'||v==='detach'},
   'siege-order':{action:v=>typeof v==='string'&&['mount','dismount','saddle','build','deploy','recall'].includes(v),unitId:optionalId,deviceKind:v=>v===undefined||typeof v==='string'&&v.length<16,workplaceId:optionalId,deviceId:optionalId,targetId:optionalId},
   'method-record-purchase':{recordId:id,unitId:optionalId},

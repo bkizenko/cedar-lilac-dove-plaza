@@ -277,6 +277,12 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
     resume?: { order: "move" | "hold" | "explore" | "trade"; tx: number; tz: number; station: boolean } };
   attackDestination?: { x: number; z: number } | null;
   playerTactical?:import("./playerTactical").PlayerTacticalOrder;
+  /** Courage left in a fight, 0..1; absent means steady. */
+  nerve?:number;
+  /** Broken and running for safety. */
+  rout?:import("./battleState").Rout;
+  /** Falling back in good order. */
+  withdraw?:import("./battleState").Withdrawal;
   tx: number;
   tz: number;
   job: ResKind | null;

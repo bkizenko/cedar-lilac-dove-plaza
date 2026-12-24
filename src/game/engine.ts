@@ -426,6 +426,15 @@ export class Engine {
     this.moveMode=false;this.lastPlayerClick=null;this.attackMoveArmed=true;
     this.canvas.focus();this.presentationNotice('Attack-move: click a destination. Esc cancels.',4);
   }
+  /** Break off and go home together; works on the fighters now selected. */
+  fallBack(){
+    const ids=this.game.selectedUnits().filter(playerCombatant).map(u=>u.id);
+    this.attackMoveArmed=false;
+    if(!ids.length)return;
+    if(!this.workerHost)this.game.issueRetreat();
+    else void this.dispatch({kind:'fall-back',unitIds:ids.slice(0,128)}).catch(error=>this.presentationNotice(String(error),4));
+    this.pushHud();
+  }
   private attackMoveClick(cx:number,cy:number){
     if(!this.attackMoveArmed)return false;
     this.attackMoveArmed=false;

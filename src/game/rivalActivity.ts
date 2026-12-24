@@ -168,6 +168,8 @@ export function dispatchSocietyMessage(g:Game,messageId:number){
  return false;
 }
 function returnMission(g:Game,m:RivalMission,reason:string){if(m.phase==='returning'||!active(m))return;m.phase='returning';m.blockedReason=reason;for(const a of m.actors){const u=g.state.units.find(u=>u.id===a.id&&u.hp>0);if(u){u.target=null;u.pillage=-1;u.attackDestination=null;u.order='return';u.recalled=true;u.workReason=reason;}}recordRivalActivity(g,{team:m.team,partner:m.partner,kind:m.kind,stage:'returning',missionId:m.id,reason});}
+/** A raiding party turns for home when its band breaks or its leader judges the odds bad. */
+export function withdrawSocietyRaid(g:Game,u:Unit,reason:string){const m=actorMission(g,u);if(!m||m.kind!=='raid'||!active(m)||m.phase==='returning'||m.phase==='suspended')return false;returnMission(g,m,reason);return true;}
 /** Cleanup hook on an explicit override. The mission and paid carried pack
  * remain owned by the same person; a new assignment cannot duplicate them. */
 export function cancelSocietyMission(g:Game,u:Unit){if(!u.societyMissionId)return false;const id=(u as RivalActivityUnit).societyMissionId,m=state(g).rivalMissions?.find(m=>m.id===id&&active(m));if(!m)return false;m.phase='suspended';m.blockedReason='Explicit order suspended the journey; carried provisions remain with the same person';recordRivalActivity(g,{team:m.team,partner:m.partner,kind:m.kind,stage:'cancelled',missionId:m.id,actorIds:[u.id],reason:m.blockedReason});return true;}
