@@ -274,7 +274,9 @@ function end(g:Game,c:InvasionCampaign,phase:'won'|'appeased'|'withdrawn',why:st
 }
 function march(g:Game,c:InvasionCampaign,hall:Building){
  const T=invasionTuning(g),adults=g.state.units.filter(u=>u.team===c.team&&u.hp>0&&!u.prisoner&&!isDependent(g,u));
- const home=g.campOf(c.team),pool=adults.filter(u=>freeAdult(g,u,c.team)&&u.carry===0&&g.workBoard.connected(g,u.x,u.z,hall.x,hall.z)&&
+ // The hall itself is solid ground nobody can stand in: what counts is whether its door can be reached.
+ const reaches=(u:Unit)=>{const door=g.interactionSpot(u,hall);return !!door&&g.workBoard.connected(g,u.x,u.z,door.x,door.z);};
+ const home=g.campOf(c.team),pool=adults.filter(u=>freeAdult(g,u,c.team)&&u.carry===0&&reaches(u)&&
   // people the player is leading by hand, and posted guards, are not the council's to send
   !(c.team===0&&(u.selected||u.standingGuard||u.playerTactical||isLeaving(u)||u.order==='move'&&u.stationOnArrival)));
  const guards=Math.max(1,Math.ceil(adults.length*T.guards)),

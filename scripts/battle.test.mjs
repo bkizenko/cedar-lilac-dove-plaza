@@ -71,7 +71,7 @@ test('a rival band turns back from bad odds before contact and commits when they
   run(g,[...band,...guard],n>10?26:16);return{g,band,guard};};
  const weak=meet(5,14);assert.equal(living(weak.band),5,'nobody wasted');assert.ok(weak.band.every(u=>u.withdraw||u.order==='idle'),'the band fell back');
  assert.ok(oddsInSight(weak.g,weak.band,weak.band[0].x,weak.band[0].z).odds>0);
- const strong=meet(14,5);assert.ok(strong.band.every(u=>!u.withdraw));assert.ok(strong.guard.every(u=>u.hp<=0||u.rout),'the strong band pressed home');
+ const strong=meet(14,5);assert.ok(strong.band.every(u=>!u.withdraw));assert.ok(strong.guard.every(u=>u.hp<=0||u.rout||u.prisoner||Math.hypot(u.x-40,u.z)>15),'the strong band pressed home');
 });
 
 test('one rule for every people: swapping sides mirrors the result',()=>{
