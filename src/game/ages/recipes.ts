@@ -1,7 +1,7 @@
 /** Batches worked in the buildings of ages/table.ts. Same spec as every other recipe. */
 import {defineRecipe} from '../recipeDefine';
-export const AGE_ITEMS=['nails','tablet'] as const;
-export const AGE_ITEM_NAMES={nails:'iron nails',tablet:'written tablets'} as const;
+export const AGE_ITEMS=['nails','tablet','heavyPlough'] as const;
+export const AGE_ITEM_NAMES={nails:'iron nails',tablet:'written tablets',heavyPlough:'heavy ploughs'} as const;
 export const AGE_RECIPE_SPECS={
  keepAccounts:defineRecipe({name:'Count and list the stores',workplace:'tabletHouse',inputs:{clay:1},wood:0,water:0,workSeconds:60,outputs:{},food:0}),
  writeLetters:defineRecipe({name:'Write letters to the towns',workplace:'tabletHouse',inputs:{clay:1},wood:0,water:0,workSeconds:60,outputs:{},food:0}),
@@ -30,6 +30,9 @@ export const AGE_RECIPE_SPECS={
  mendPipes:defineRecipe({name:'Lay and clean the pipes',workplace:'fountainHouse',inputs:{pottery:2},stone:2,wood:0,water:0,workSeconds:45,outputs:{},food:0}),
  strikeCopper:defineRecipe({name:'Strike copper coins',workplace:'mint',inputs:{charcoal:1},copper:6,wood:0,water:0,workSeconds:50,outputs:{coins:36},food:0}),
  strikeSilver:defineRecipe({name:'Strike silver coins',workplace:'mint',inputs:{silver:2,charcoal:1},wood:0,water:0,workSeconds:50,outputs:{coins:56},food:0}),
+ strikeThin:defineRecipe({name:'Strike thin coins, half copper',workplace:'mint',inputs:{silver:1,charcoal:1},copper:2,wood:0,water:0,workSeconds:50,outputs:{coins:56},food:0}),
+ mendCoin:defineRecipe({name:'Melt good silver into the old coin',workplace:'mint',inputs:{silver:1,charcoal:1},wood:0,water:0,workSeconds:60,outputs:{},food:0}),
+ buildPlough:defineRecipe({name:'Build a heavy plough',workplace:'wheelwright',inputs:{ironMetal:4},wood:10,water:0,workSeconds:120,outputs:{heavyPlough:1},food:0}),
  holdLessons:defineRecipe({name:'Hold lessons',workplace:'schoolhouse',inputs:{clay:2},wood:1,water:0,workSeconds:45,outputs:{},food:0}),
  nurseSick:defineRecipe({name:'Nurse the sick and hurt',workplace:'hospital',inputs:{cloth:1},wood:1,water:12,workSeconds:45,outputs:{},food:0}),
  burnLight:defineRecipe({name:'Keep the harbour fire',workplace:'lighthouse',inputs:{},wood:8,water:0,workSeconds:40,outputs:{},food:0}),

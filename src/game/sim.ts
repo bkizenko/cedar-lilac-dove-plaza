@@ -91,6 +91,7 @@ import {tickHens,henTripAI,henLoad,collectHens,henReport} from './hens';
 import {tickSnares,collectSnare,snareReady,snareMeat} from './snares';
 import {tickWillingMigrants} from './willingMigrants';
 import {tickVineyards,pickVineyard,vineyardGrapes,vineyardIssue} from './vineyards';
+import {soldierHeart} from './eras/shared/state';
 import {governanceJobMul,governanceDmgMul,advanceGovernance} from './governance';
 import {practiceBuilder,PRACTICE_BUILDER_RULES} from './autoLabour';
 import {isStoneCamp,stoneProgress,updateStoneStage,updateStoneStages} from './stoneStages';
@@ -1297,7 +1298,7 @@ export class Game {
   }
 
   dmgMul(team: number, x?: number, z?: number) {
-    let m = (this.hasBld(team, "forge") ? 1.12 : 1) * governanceDmgMul(this, team);
+    let m = (this.hasBld(team, "forge") ? 1.12 : 1) * governanceDmgMul(this, team) * soldierHeart(this, team);
     if (team === 0) {
       for (const p of this.state.agePicks) if (p === "army") m *= 1.08;
     }

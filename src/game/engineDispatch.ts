@@ -1,3 +1,4 @@
+import {eraChoice} from './eras/shared/core';
 import {goReady} from './battle';
 import {ARRIVAL_RULES} from './civs/arrivals';
 import {introduceEveryone} from './societyRelations';
@@ -213,6 +214,7 @@ export type EngineDispatchCommand=
  |{kind:'answer-party';partyId:number;choice:PartyChoice;x?:number;z?:number}
  |{kind:'found-town';x:number;z:number;charter:Charter;speciality?:SpecialityId}
  |{kind:'raise-floor';buildingId:number}
+ |{kind:'era-choice';buildingId:number;choice:string}
  |{kind:'clear-debris';buildingId:number;ruinId:number}
  |{kind:'construction-priority';buildingId:number;priority:0|1|2}
  |{kind:'site-preparation-pause';buildingId:number;paused:boolean}
@@ -596,6 +598,7 @@ export function applyEngineCommand(g:Game,command:EngineDispatchCommand,selectio
     g.banner(result.reason,6);
     return {accepted:result.ok,reason:result.reason};
    }
+   case 'era-choice':return eraChoice(g,0,command.buildingId,command.choice);
    case 'raise-floor':return queueRaise(g,command.buildingId,undefined,0);
    case 'clear-debris':{
     const hall=g.state.buildings.find(b=>b.id===command.buildingId&&b.team===0&&b.type==='townhall'&&b.hp>0&&g.finished(b));
@@ -734,7 +737,7 @@ export function isEngineDispatchCommand(value:unknown):value is EngineDispatchCo
   'town-auto':{hall:id,enabled:bool},'arm-town':{hall:id,empire:v=>v===undefined||bool(v)},
   'answer-party':{partyId:id,choice:v=>PARTY_CHOICES.some(c=>c===v),x:v=>v===undefined||Number.isFinite(v),z:v=>v===undefined||Number.isFinite(v)},
   'found-town':{charter:v=>CHARTERS.some(c=>c===v),speciality:v=>v===undefined||SPECIALITY_IDS.some(s=>s===v),x:v=>Number.isFinite(v),z:v=>Number.isFinite(v)},
-  'raise-floor':{buildingId:id},'clear-debris':{buildingId:id,ruinId:id},
+  'raise-floor':{buildingId:id},'era-choice':{buildingId:id,choice:v=>typeof v==='string'&&/^[a-z]+:[a-z]+$/.test(v)&&v.length<40},'clear-debris':{buildingId:id,ruinId:id},
   'craft-site-control':{buildingId:id,jobKind:v=>['production','haulage','weapon','tool','copper','helper'].includes(v as string),projectId:optionalId,actorId:v=>v===null||id(v),action},
  };
  if(value.kind==='begin-era-upgrade'&&(value.mode==='extend'&&value.side===undefined||value.mode==='rebuild'&&value.side!==undefined))return false;

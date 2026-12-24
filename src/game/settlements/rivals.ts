@@ -6,6 +6,8 @@
  * overstretch, size, self-feeding, hunger, strangers, a courting neighbour and old quarrels, and the holds are garrison, legitimacy and a common threat.
  */
 import type {Game} from '../sim';
+import {activeGovernors} from '../governance';
+import {ambitionOf} from '../eras/classical/officials';
 import type {SettlementView} from '../breakaways';
 import {clamp01} from '../rulerCore';
 import {isDependent} from '../settlement';
@@ -18,6 +20,8 @@ export const RIVAL_SETTLEMENT_RULES={hungerScale:100,guardMeters:46,neededGuards
 const dist=(a:{x:number;z:number},b:{x:number;z:number})=>Math.hypot(a.x-b.x,a.z-b.z);
 const armed=(u:{militia?:boolean;type:string})=>!!u.militia||!['worker','leader'].includes(u.type);
 
+/** A rival's governor counts only once he has a town of his own to sit in (eras/classical/officials.ts keeps his record). */
+const seatedAt=(g:Game,team:number,hall:number)=>{const b=g.state.buildings.find(b=>b.id===hall);if(!b||!g.state.ways?.teams[team]?.offices?.[hall])return null;const s=activeGovernors(g,team).find(s=>s.hall===hall);return s?{quality:s.quality,ambition:ambitionOf(g,b)}:null;};
 /** The HallView of one rival daughter hall (the same shape runtime.buildHallView gives the player's halls). */
 export function rivalHallView(g:Game,team:number,v:SettlementView,legitimacy:number):HallView{
  const s=g.state,hall=s.buildings.find(b=>b.id===v.hall);
@@ -33,7 +37,7 @@ export function rivalHallView(g:Game,team:number,v:SettlementView,legitimacy:num
  const needed=RIVAL_SETTLEMENT_RULES.neededGuards,close=Number.isFinite(nd)&&nd<500;
  const tension=g.tribe(team)?.tension||0;
  return{charter:'colony',residents:people.length,capitalResidents,routeMetres:v.distance,selfSufficiency:v.selfSufficiency,levy:0,
-  hunger,raidedUnrelieved:false,expiredRequests:0,foreignShare:people.length?foreign/people.length:0,dialectDistance:0,governor:null,
+  hunger,raidedUnrelieved:false,expiredRequests:0,foreignShare:people.length?foreign/people.length:0,dialectDistance:0,governor:seatedAt(g,team,v.hall),
   foreignInfluence:Number.isFinite(nd)?clamp01((RIVAL_SETTLEMENT_RULES.mildFrontierMeters-nd)/RIVAL_SETTLEMENT_RULES.mildFrontierMeters):0,foreignPost:false,
   rivalDiplomacy:.5,armedResidents:Math.min(needed,guards),armedNeeded:needed,linkScore:0,kinSeat:false,sharedWorks:0,hostileNear:hostile?1:0,
   legitimacy:Math.max(0,Math.min(100,legitimacy)),
