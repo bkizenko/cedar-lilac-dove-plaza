@@ -1,0 +1,549 @@
+typecheck	FAILED
+typecheck	src/game/audioProbe.ts(43,73): error TS2304: Cannot find name 'g'.
+year-climate.test.mjs	ok	# pass 2
+desert-climate.test.mjs	ok	# pass 2
+winter-weather.test.mjs	ok	# pass 4
+work-motions.test.mjs	ok	# pass 5
+animation-clips.test.mjs	ok	# pass 8
+character-anim.test.mjs	ok	# pass 9
+character-rig-layer.test.mjs	ok	# pass 5
+character-rig.test.mjs	ok	# pass 12
+people-animation.test.mjs	ok	# pass 7
+herds-auto.test.mjs	FAILED
+herds-auto.test.mjs	not ok 2 - another people: twelve people with wild goats near want a pen, fetch a small herd, and it grows and grazes far from the fence with one keeper
+herds-auto.test.mjs	  ---
+herds-auto.test.mjs	  duration_ms: 2741.219497
+herds-auto.test.mjs	  type: 'test'
+herds-auto.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/herds-auto.test.mjs:32:25'
+herds-auto.test.mjs	  failureType: 'testCodeFailure'
+herds-auto.test.mjs	  error: 'Save is damaged or incompatible (validCampMoveState). The current village was not changed.'
+herds-auto.test.mjs	  code: 'ERR_TEST_FAILURE'
+herds-auto.test.mjs	  name: 'SaveRejection'
+herds-auto.test.mjs	  stack: |-
+herds-auto.test.mjs	    fail (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/game/persistence.ts:271:9)
+herds-auto.test.mjs	    validateGamePayload (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/game/persistence.ts:523:29)
+herds-auto.test.mjs	    decodeGame (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/game/persistence.ts:1244:61)
+herds-auto.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/herds-auto.test.mjs:43:24)
+herds-auto.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+save-always-opens.test.mjs	ok	# pass 12
+grazing.test.mjs	FAILED
+grazing.test.mjs	not ok 3 - no forage appears over water or across blocked approaches
+grazing.test.mjs	  ---
+grazing.test.mjs	  duration_ms: 944.400732
+grazing.test.mjs	  type: 'test'
+grazing.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/grazing.test.mjs:67:1'
+grazing.test.mjs	  failureType: 'testCodeFailure'
+grazing.test.mjs	  error: |-
+grazing.test.mjs	    Expected values to be strictly equal:
+grazing.test.mjs	    + actual - expected
+grazing.test.mjs	    
+grazing.test.mjs	    + {
+grazing.test.mjs	    +   animals: [
+grazing.test.mjs	    +     688
+grazing.test.mjs	    +   ],
+grazing.test.mjs	    +   capacity: 71.70823461895463,
+pen-policy.test.mjs	FAILED
+pen-policy.test.mjs	not ok 1 - Keep, harvest, pause and resume act through a real keeper with Auto work off
+pen-policy.test.mjs	  ---
+pen-policy.test.mjs	  duration_ms: 2226.708371
+pen-policy.test.mjs	  type: 'test'
+pen-policy.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/pen-policy.test.mjs:34:1'
+pen-policy.test.mjs	  failureType: 'testCodeFailure'
+pen-policy.test.mjs	  error: |-
+pen-policy.test.mjs	    Expected values to be strictly equal:
+pen-policy.test.mjs	    
+pen-policy.test.mjs	    0 !== 4
+pen-policy.test.mjs	    
+pen-policy.test.mjs	  code: 'ERR_ASSERTION'
+pen-policy.test.mjs	  name: 'AssertionError'
+pen-policy.test.mjs	  expected: 4
+pen-policy.test.mjs	  actual: 0
+pen-ground.test.mjs	FAILED
+pen-ground.test.mjs	not ok 3 - penned goats visibly move around inside the pen over two minutes
+pen-ground.test.mjs	  ---
+pen-ground.test.mjs	  duration_ms: 7908.054786
+pen-ground.test.mjs	  type: 'test'
+pen-ground.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/pen-ground.test.mjs:28:1'
+pen-ground.test.mjs	  failureType: 'testCodeFailure'
+pen-ground.test.mjs	  error: 'stayed in the pen'
+pen-ground.test.mjs	  code: 'ERR_ASSERTION'
+pen-ground.test.mjs	  name: 'AssertionError'
+pen-ground.test.mjs	  expected: true
+pen-ground.test.mjs	  actual: false
+pen-ground.test.mjs	  operator: '=='
+pen-ground.test.mjs	  stack: |-
+pen-ground.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/pen-ground.test.mjs:35:42)
+pen-ground.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+fire-strategy.test.mjs	FAILED
+fire-strategy.test.mjs	not ok 14 - snow douses a fire like rain and is wet fuel: winter fires go out, hearths do not light
+fire-strategy.test.mjs	  ---
+fire-strategy.test.mjs	  duration_ms: 6078.520216
+fire-strategy.test.mjs	  type: 'test'
+fire-strategy.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/fire-strategy.test.mjs:131:1'
+fire-strategy.test.mjs	  failureType: 'testCodeFailure'
+fire-strategy.test.mjs	  error: |-
+fire-strategy.test.mjs	    The expression evaluated to a falsy value:
+fire-strategy.test.mjs	    
+fire-strategy.test.mjs	      assert.ok(['saved','doused'].includes(g.state.fires.log.at(-1).outcome))
+fire-strategy.test.mjs	    
+fire-strategy.test.mjs	  code: 'ERR_ASSERTION'
+fire-strategy.test.mjs	  name: 'AssertionError'
+fire-strategy.test.mjs	  expected: true
+fire-strategy.test.mjs	  actual: false
+domestication.test.mjs	FAILED
+domestication.test.mjs	not ok 2 - species difficulty is explicit while payment and real individual temperament are preserved
+domestication.test.mjs	  ---
+domestication.test.mjs	  duration_ms: 7236.611654
+domestication.test.mjs	  type: 'test'
+domestication.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/domestication.test.mjs:45:1'
+domestication.test.mjs	  failureType: 'testCodeFailure'
+domestication.test.mjs	  error: |-
+domestication.test.mjs	    The expression evaluated to a falsy value:
+domestication.test.mjs	    
+domestication.test.mjs	      assert.ok(chances[0]>chances[1]&&chances[1]>chances[2]&&chances[2]>chances[3])
+domestication.test.mjs	    
+domestication.test.mjs	  code: 'ERR_ASSERTION'
+domestication.test.mjs	  name: 'AssertionError'
+domestication.test.mjs	  expected: true
+domestication.test.mjs	  actual: false
+domestication.test.mjs	--
+domestication.test.mjs	not ok 7 - one goat search stops after two actual refusals without a stuck capture or third bait debit
+domestication.test.mjs	  ---
+domestication.test.mjs	  duration_ms: 3159.637248
+domestication.test.mjs	  type: 'test'
+domestication.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/domestication.test.mjs:78:1'
+domestication.test.mjs	  failureType: 'testCodeFailure'
+domestication.test.mjs	  error: |-
+domestication.test.mjs	    Expected values to be strictly equal:
+domestication.test.mjs	    + actual - expected
+domestication.test.mjs	    
+domestication.test.mjs	    + 'absent'
+domestication.test.mjs	    - 'refused'
+domestication.test.mjs	    
+domestication.test.mjs	  code: 'ERR_ASSERTION'
+domestication.test.mjs	  name: 'AssertionError'
+injuries.test.mjs	ok	# pass 16
+husbandry.test.mjs	FAILED
+husbandry.test.mjs	not ok 1 - a handler reserves real feed and a wild goat, tames it, leads it home and becomes its keeper
+husbandry.test.mjs	  ---
+husbandry.test.mjs	  duration_ms: 2003.28509
+husbandry.test.mjs	  type: 'test'
+husbandry.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/husbandry.test.mjs:16:1'
+husbandry.test.mjs	  failureType: 'testCodeFailure'
+husbandry.test.mjs	  error: |-
+husbandry.test.mjs	    The expression evaluated to a falsy value:
+husbandry.test.mjs	    
+husbandry.test.mjs	      assert.ok(Math.hypot(goat.x-pen.x,goat.z-pen.z)<7)
+husbandry.test.mjs	    
+husbandry.test.mjs	  code: 'ERR_ASSERTION'
+husbandry.test.mjs	  name: 'AssertionError'
+husbandry.test.mjs	  expected: true
+husbandry.test.mjs	  actual: false
+husbandry.test.mjs	--
+husbandry.test.mjs	not ok 5 - slaughtering consumes the animal and physically returns finite meat; destroyed pens release survivors once
+husbandry.test.mjs	  ---
+husbandry.test.mjs	  duration_ms: 907.996082
+husbandry.test.mjs	  type: 'test'
+husbandry.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/husbandry.test.mjs:44:1'
+husbandry.test.mjs	  failureType: 'testCodeFailure'
+husbandry.test.mjs	  error: |-
+husbandry.test.mjs	    The expression evaluated to a falsy value:
+husbandry.test.mjs	    
+husbandry.test.mjs	      assert.ok(foodInventory(g.tribe(0)).meat>0)
+husbandry.test.mjs	    
+husbandry.test.mjs	  code: 'ERR_ASSERTION'
+husbandry.test.mjs	  name: 'AssertionError'
+husbandry.test.mjs	  expected: true
+husbandry.test.mjs	  actual: false
+husbandry.test.mjs	--
+husbandry.test.mjs	not ok 6 - priority changes preserve active care and recall pauses paid taming without charging a second time
+husbandry.test.mjs	  ---
+husbandry.test.mjs	  duration_ms: 1097.585618
+husbandry.test.mjs	  type: 'test'
+husbandry.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/husbandry.test.mjs:50:1'
+husbandry.test.mjs	  failureType: 'testCodeFailure'
+husbandry.test.mjs	  error: |-
+husbandry.test.mjs	    The expression evaluated to a falsy value:
+husbandry.test.mjs	    
+husbandry.test.mjs	      assert.ok(u.husbandryWork&&!u.husbandryWork.paused)
+husbandry.test.mjs	    
+husbandry.test.mjs	  code: 'ERR_ASSERTION'
+husbandry.test.mjs	  name: 'AssertionError'
+husbandry.test.mjs	  expected: true
+husbandry.test.mjs	  operator: '=='
+husbandry.test.mjs	--
+husbandry.test.mjs	not ok 10 - a pen sends one scout and starts a real capture when the scout spots a reachable goat
+husbandry.test.mjs	  ---
+husbandry.test.mjs	  duration_ms: 998.00234
+husbandry.test.mjs	  type: 'test'
+husbandry.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/husbandry.test.mjs:93:1'
+husbandry.test.mjs	  failureType: 'testCodeFailure'
+husbandry.test.mjs	  error: |-
+husbandry.test.mjs	    Expected values to be strictly equal:
+husbandry.test.mjs	    
+husbandry.test.mjs	    685 !== undefined
+husbandry.test.mjs	    
+husbandry.test.mjs	  code: 'ERR_ASSERTION'
+rival-herding.test.mjs	ok	# pass 10
+pen-pasture.test.mjs	FAILED
+pen-pasture.test.mjs	not ok 5 - larger real pasture carries the same herd longer; extra keepers follow real animal demand
+pen-pasture.test.mjs	  ---
+pen-pasture.test.mjs	  duration_ms: 2648.692968
+pen-pasture.test.mjs	  type: 'test'
+pen-pasture.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/pen-pasture.test.mjs:10:1'
+pen-pasture.test.mjs	  failureType: 'testCodeFailure'
+pen-pasture.test.mjs	  error: |-
+pen-pasture.test.mjs	    Expected values to be strictly equal:
+pen-pasture.test.mjs	    
+pen-pasture.test.mjs	    false !== true
+pen-pasture.test.mjs	    
+pen-pasture.test.mjs	  code: 'ERR_ASSERTION'
+pen-pasture.test.mjs	  name: 'AssertionError'
+pen-pasture.test.mjs	  expected: true
+pen-pasture.test.mjs	  actual: false
+wool5-herd.test.mjs	FAILED
+wool5-herd.test.mjs	not ok 1 - WOOL5: a full first pen with wild sheep in reach and little felt asks for a second pen; a part-full pen, no wild sheep, plenty of felt or a switch-off do not
+wool5-herd.test.mjs	  ---
+wool5-herd.test.mjs	  duration_ms: 2232.158169
+wool5-herd.test.mjs	  type: 'test'
+wool5-herd.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/wool5-herd.test.mjs:13:1'
+wool5-herd.test.mjs	  failureType: 'testCodeFailure'
+wool5-herd.test.mjs	  error: 'plenty of felt'
+wool5-herd.test.mjs	  code: 'ERR_ASSERTION'
+wool5-herd.test.mjs	  name: 'AssertionError'
+wool5-herd.test.mjs	  expected: 'pen'
+wool5-herd.test.mjs	  actual: 'pen'
+wool5-herd.test.mjs	  operator: 'notStrictEqual'
+wool5-herd.test.mjs	  stack: |-
+wool5-herd.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/wool5-herd.test.mjs:21:34)
+wool5-herd.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+wool1-chain.test.mjs	FAILED
+wool1-chain.test.mjs	not ok 1 - WOOL1: a pen is wanted only when wild sheep are in reach, and only in shared-routes Auto worlds
+wool1-chain.test.mjs	  ---
+wool1-chain.test.mjs	  duration_ms: 1835.505061
+wool1-chain.test.mjs	  type: 'test'
+wool1-chain.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/wool1-chain.test.mjs:16:1'
+wool1-chain.test.mjs	  failureType: 'testCodeFailure'
+wool1-chain.test.mjs	  error: |-
+wool1-chain.test.mjs	    Expected values to be strictly equal:
+wool1-chain.test.mjs	    
+wool1-chain.test.mjs	    null !== 'pen'
+wool1-chain.test.mjs	    
+wool1-chain.test.mjs	  code: 'ERR_ASSERTION'
+wool1-chain.test.mjs	  name: 'AssertionError'
+wool1-chain.test.mjs	  expected: 'pen'
+wool1-chain.test.mjs	  actual: ~
+wool3-societies.test.mjs	ok	# pass 4
+wool4-shops.test.mjs	ok	# pass 3
+wool2-stone.test.mjs	ok	# pass 4
+pen-controls.test.mjs	FAILED
+pen-controls.test.mjs	not ok 1 - live pen card presents four accessible conditions, stock, one search per species and automatic harvest before advanced controls
+pen-controls.test.mjs	  ---
+pen-controls.test.mjs	  duration_ms: 3867.222064
+pen-controls.test.mjs	  type: 'test'
+pen-controls.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/pen-controls.test.mjs:21:1'
+pen-controls.test.mjs	  failureType: 'testCodeFailure'
+pen-controls.test.mjs	  error: |-
+pen-controls.test.mjs	    The input did not match the regular expression /Milk &amp; shear/. Input:
+pen-controls.test.mjs	    
+pen-controls.test.mjs	    '<div class="craft-group hw-pen"><fieldset class="craft-options"><header class="hw-pen-summary"><strong>Empty pen</strong><span>0/8 places</span></header><p class="hw-pen-step" data-risk="false" role="status">Choose an animal to catch</p><strong>Find animals</strong><div class="boat-actions" role="group" aria-label="Find and capture"><button type="button" aria-label="Find and capture goat" title="Milk from mothers · 1 place · 6 food per try">Goat<span>6 food</span></button><button type="button" aria-label="Find and capture sheep" title="Fleece for wool · 1 place · 6 food per try">Sheep<span>6 food</span></button><button type="button" aria-label="Find and capture horse" title="Pack transport · 3 places · 12 food per try">Horse<span>12 food</span></button><button type="button" aria-label="Find and capture cattle" title="Milk from mothers · 4 places · 18 food per try">Cattle<span>18 food</span></button><button type="button" aria-label="Find and capture donkey" title="Pack transport · 2 places · 9 food per try">Donkey<span>9 food</span></button><button type="button" aria-label="Find and capture ox" title="Draft work · 4 places · 20 food per try">Ox<span>20 food</span></button></div>'
+pen-controls.test.mjs	    
+pen-controls.test.mjs	  code: 'ERR_ASSERTION'
+pen-controls.test.mjs	  name: 'AssertionError'
+pen-controls.test.mjs	  expected:
+pen-controls.test.mjs	  actual: '<div class="craft-group hw-pen"><fieldset class="craft-options"><header class="hw-pen-summary"><strong>Empty pen</strong><span>0/8 places</span></header><p class="hw-pen-step" data-risk="false" role="status">Choose an animal to catch</p><strong>Find animals</strong><div class="boat-actions" role="group" aria-label="Find and capture"><button type="button" aria-label="Find and capture goat" title="Milk from mothers · 1 place · 6 food per try">Goat<span>6 food</span></button><button type="button" aria-label="Find and capture sheep" title="Fleece for wool · 1 place · 6 food per try">Sheep<span>6 food</span></button><button type="button" aria-label="Find and capture horse" title="Pack transport · 3 places · 12 food per try">Horse<span>12 food</span></button><button type="button" aria-label="Find and capture cattle" title="Milk from mothers · 4 places · 18 food per try">Cattle<span>18 food</span></button><button type="button" aria-label="Find and capture donkey" title="Pack transport · 2 places · 9 food per try">Donkey<span>9 food</span></button><button type="button" aria-label="Find and capture ox" title="Draft work · 4 places · 20 food per try">Ox<span>20 food</span></button></div>'
+husbandry-commands.test.mjs	FAILED
+husbandry-commands.test.mjs	not ok 5 - a provisioned searcher pays from the same typed packet and retains its real transport through capture save and paid resume
+husbandry-commands.test.mjs	  ---
+husbandry-commands.test.mjs	  duration_ms: 3629.265942
+husbandry-commands.test.mjs	  type: 'test'
+husbandry-commands.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/husbandry-commands.test.mjs:17:1'
+husbandry-commands.test.mjs	  failureType: 'testCodeFailure'
+husbandry-commands.test.mjs	  error: 'Missing expected exception: Transported taming is only valid with its actual journey context'
+husbandry-commands.test.mjs	  code: 'ERR_ASSERTION'
+husbandry-commands.test.mjs	  name: 'AssertionError'
+husbandry-commands.test.mjs	  operator: 'throws'
+husbandry-commands.test.mjs	  stack: |-
+husbandry-commands.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/husbandry-commands.test.mjs:22:95)
+husbandry-commands.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+husbandry-commands.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+husbandry-commands.test.mjs	    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+commons.test.mjs	ok	# pass 5
+horse-pen-care.test.mjs	ok	# pass 2
+boar-pigs.test.mjs	FAILED
+boar-pigs.test.mjs	not ok 6 - a piglet that still follows its dam is far likelier to take to handling than a grown boar
+boar-pigs.test.mjs	  ---
+boar-pigs.test.mjs	  duration_ms: 2147.022945
+boar-pigs.test.mjs	  type: 'test'
+boar-pigs.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/boar-pigs.test.mjs:70:1'
+boar-pigs.test.mjs	  failureType: 'testCodeFailure'
+boar-pigs.test.mjs	  error: '0.95 vs 0.6580513103306294'
+boar-pigs.test.mjs	  code: 'ERR_ASSERTION'
+boar-pigs.test.mjs	  name: 'AssertionError'
+boar-pigs.test.mjs	  expected: true
+boar-pigs.test.mjs	  actual: false
+boar-pigs.test.mjs	  operator: '=='
+boar-pigs.test.mjs	  stack: |-
+boar-pigs.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/boar-pigs.test.mjs:75:9)
+boar-pigs.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+pen-nutrition.test.mjs	FAILED
+pen-nutrition.test.mjs	not ok 1 - summer pigs require real plant food even on lush grass. A keeper can feed them on bare dirt
+pen-nutrition.test.mjs	  ---
+pen-nutrition.test.mjs	  duration_ms: 2434.168446
+pen-nutrition.test.mjs	  type: 'test'
+pen-nutrition.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/pen-nutrition.test.mjs:34:1'
+pen-nutrition.test.mjs	  failureType: 'testCodeFailure'
+pen-nutrition.test.mjs	  error: |-
+pen-nutrition.test.mjs	    The expression evaluated to a falsy value:
+pen-nutrition.test.mjs	    
+pen-nutrition.test.mjs	      assert.ok(assignHusbandry(g,pen.id))
+pen-nutrition.test.mjs	    
+pen-nutrition.test.mjs	  code: 'ERR_ASSERTION'
+pen-nutrition.test.mjs	  name: 'AssertionError'
+pen-nutrition.test.mjs	  expected: true
+pen-nutrition.test.mjs	  actual: false
+pen-nutrition.test.mjs	--
+pen-nutrition.test.mjs	not ok 3 - species order leaves the goat alive and hauls the whole cow over multiple trips, once
+pen-nutrition.test.mjs	  ---
+pen-nutrition.test.mjs	  duration_ms: 2407.448827
+pen-nutrition.test.mjs	  type: 'test'
+pen-nutrition.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/pen-nutrition.test.mjs:73:1'
+pen-nutrition.test.mjs	  failureType: 'testCodeFailure'
+pen-nutrition.test.mjs	  error: |-
+pen-nutrition.test.mjs	    Expected values to be strictly equal:
+pen-nutrition.test.mjs	    
+pen-nutrition.test.mjs	    undefined !== 60
+pen-nutrition.test.mjs	    
+pen-nutrition.test.mjs	  code: 'ERR_ASSERTION'
+pen-nutrition.test.mjs	  name: 'AssertionError'
+pen-nutrition.test.mjs	  expected: 60
+pen-nutrition.test.mjs	  operator: 'strictEqual'
+newborn-husbandry.test.mjs	FAILED
+newborn-husbandry.test.mjs	not ok 3 - horse birth creates distinct biology without inheriting equipment or consumption
+newborn-husbandry.test.mjs	  ---
+newborn-husbandry.test.mjs	  duration_ms: 2370.522175
+newborn-husbandry.test.mjs	  type: 'test'
+newborn-husbandry.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/newborn-husbandry.test.mjs:34:56'
+newborn-husbandry.test.mjs	  failureType: 'testCodeFailure'
+newborn-husbandry.test.mjs	  error: |-
+newborn-husbandry.test.mjs	    Expected values to be strictly equal:
+newborn-husbandry.test.mjs	    
+newborn-husbandry.test.mjs	    false !== true
+newborn-husbandry.test.mjs	    
+newborn-husbandry.test.mjs	  code: 'ERR_ASSERTION'
+newborn-husbandry.test.mjs	  name: 'AssertionError'
+newborn-husbandry.test.mjs	  expected: true
+newborn-husbandry.test.mjs	  actual: false
+newborn-husbandry.test.mjs	--
+newborn-husbandry.test.mjs	not ok 4 - cattle birth creates distinct biology without inheriting equipment or consumption
+newborn-husbandry.test.mjs	  ---
+newborn-husbandry.test.mjs	  duration_ms: 2162.033724
+newborn-husbandry.test.mjs	  type: 'test'
+newborn-husbandry.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/newborn-husbandry.test.mjs:34:56'
+newborn-husbandry.test.mjs	  failureType: 'testCodeFailure'
+newborn-husbandry.test.mjs	  error: |-
+newborn-husbandry.test.mjs	    Expected values to be strictly equal:
+newborn-husbandry.test.mjs	    
+newborn-husbandry.test.mjs	    false !== true
+newborn-husbandry.test.mjs	    
+newborn-husbandry.test.mjs	  code: 'ERR_ASSERTION'
+newborn-husbandry.test.mjs	  name: 'AssertionError'
+newborn-husbandry.test.mjs	  expected: true
+newborn-husbandry.test.mjs	  actual: false
+pen-water.test.mjs	FAILED
+pen-water.test.mjs	not ok 10 - actual compact pen controls render dry stock, carried litres and paid-work resume without changing state
+pen-water.test.mjs	  ---
+pen-water.test.mjs	  duration_ms: 5871.286303
+pen-water.test.mjs	  type: 'test'
+pen-water.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/pen-water.test.mjs:31:1'
+pen-water.test.mjs	  failureType: 'testCodeFailure'
+pen-water.test.mjs	  error: |-
+pen-water.test.mjs	    The input did not match the regular expression /Resume keeper/. Input:
+pen-water.test.mjs	    
+pen-water.test.mjs	    '<div class="craft-group hw-pen"><fieldset class="craft-options"><header class="hw-pen-summary"><strong>Goat ×2</strong><span>2/8 places</span></header><div class="hw-pen-meters" role="group" aria-label="Pen conditions"><div class="hw-pen-meter" data-tone="ok" role="meter" aria-label="Food" aria-valuenow="100" aria-valuemin="0" aria-valuemax="100" aria-valuetext="100% grass" title="100% grass · 0.0 stored · 0.0 feed/min · Grazers eat grass. Store plant food for winter."><div><b>Food</b> 100% grass</div><i><span style="width:100%"></span></i></div><div class="hw-pen-meter" data-tone="urgent" role="meter" aria-label="Water" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" aria-valuetext="0 L" title="Drinking water 0.0 / 48 L · 12.0 L carried · Water on the way"><div><b>Water</b> 0 L</div><i><span style="width:0%"></span></i></div><div class="hw-pen-meter" data-tone="low" role="meter" aria-label="Bedding" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" aria-valuetext="0 straw" title="Bedding 0.0 / 8 straw · 13°C · Thresh sheaves for straw or build a stable within 18 m"><div><b>Bedding</b> 0 straw</div><i><span style="width:0%"></span></i></div><div class="hw-pen-meter" data-tone="ok" role="meter" aria-label="Space" aria-valuenow="75" aria-valuemin="0" aria-valuemax="100" aria-valuetext="6 free" title="2 used · 0 reserved · 8 places · Expand on dry ground or build a second pen"><div><b>Space</b> 6 free</div><i><span style="width:75%"></span></i></div></div><p class="hw-pen-step" data-risk="true" role="status">Resume the keeper</p><div class="hw-pen-produce"><span>At pen · 0 milk</span></div><div class="hw-pen-keeper"><span>0/1 keepers</span><button type="button">Resume</button><button type="button">Release keeper</button></div><div class="hw-pen-policy" role="group" aria-label="Harvest"><button type="button" aria-pressed="false" title="Care and breed only">Keep</button><button type="button" aria-pressed="false" title="Collect milk and fleece. Keep every animal.">Milk &amp; shear</button><button type="button" aria-pressed="true" title="Milk and shear. Cull spare adult goats, sheep and pigs when overcrowded or to make room for a birth.">Cull surplus</button></div><strong>Add animals</strong><div class="boat-actions" role="group" aria-label="Find and capture"><button type="button" aria-label="Find and capture goat" title="Milk from mothers · 1 place · 6 food per try">Goat<span>6 food</span></button><button type="button" aria-label="Find and capture sheep" title="Fleece for wool · 1 place · 6 food per try">Sheep<span>6 food</span></button><button type="button" aria-label="Find and capture horse" title="Pack transport · 3 places · 12 food per try">Horse<span>12 food</span></button><button type="button" aria-label="Find and capture cattle" title="Milk from mothers · 4 places · 18 food per try">Cattle<span>18 food</span></button><button type="button" aria-label="Find and capture donkey" title="Pack transport · 2 places · 9 food per try">Donkey<span>9 food</span></button><button type="button" aria-label="Find and capture ox" title="Draft work · 4 places · 20 food per try">Ox<span>20 food</span></button></div><strong>Working animals</strong><div class="boat-actions">    <button type="button">Train goat for work<span>2 logs · Carry supplies</span></button></div><details class="hw-pen-advanced"><summary>Advanced</summary><details><summary>Pen care</summary><p><strong>Food</strong> · 100% grass · 0.0 stored · 0.0 feed/min · Grazers eat grass. Store plant food for winter.</p><p><strong>Water</strong> · Drinking water 0.0 / 48 L · 12.0 L carried · Water on the way</p><p><strong>Bedding</strong> · Bedding 0.0 / 8 straw · 13°C · Thresh sheaves for straw or build a stable within 18 m</p><p><strong>Space</strong> · 2 used · 0 reserved · 8 places · Expand on dry ground or build a second pen</p><p>Waiting for a free adult with a route to the pen · A keeper can lead the herd to pasture</p><p>81 m² usable · Milk and shear. Cull spare adult goats, sheep and pigs when overcrowded or to make room for a birth.</p></details><details><summary>Search and space</summary><p>Follow tracks up to 1800 m · up to 8 paid tries. Animals may refuse. Bait is charged per try. Travel uses provisions.</p><p>Places per animal · Goat 1 · Sheep 1 · Horse 3 · Cattle 4 · Donkey 2 · Ox 4</p><p>Drag a box over wild herd animals to capture them into the nearest pen; a box that holds your own people selects them instead (unless a pen or wild herd animal is selected).</p></details><details><summary>Herd and products</summary><ul class="boat-passengers"><li>Goat · female · 100% health · 99% gestation</li><li>Goat · male · 100% health</li></ul><div class="boat-actions"><button type="button">Slaughter goat<span>16 raw meat · 1 raw hide · 2 bones</span></button></div><p>Cook raw meat at a hearth. Use hides in Village → Craft → Hide clothing.</p></details><details class="hw-herd-guide"><summary>Animal guide · Food and yields</summary><p>Fence a pen → catch animals → assign a keeper → water and feed → breed → harvest.</p><p>Keep an adult male and female of one species. Leave room for their young. Keepers bring water, plant food and straw. Thresh sheaves for bedding or shelter the herd with a stable within 18 m.</p><ul><li><strong>Goat</strong> · 1 place<p>Grass · Plant feed in winter or on bare ground</p><p>Milk after birth · Pack carrier</p><p>Slaughter · 16 raw meat · 1 hide · 2 bones</p></li><li><strong>Sheep</strong> · 1 place<p>Grass · Plant feed in winter or on bare ground</p><p>Fleece for wool and warm clothes</p><p>Slaughter · 16 raw meat · 1 hide · 2 bones</p></li><li><strong>Horse</strong> · 3 places · Stable for training<p>Grass · Plant feed in winter or on bare ground</p><p>Pack carrier · Draft work</p><p>Slaughter · 48 raw meat · 3 hides · 4 bones</p></li><li><strong>Cattle</strong> · 4 places · Stable for training<p>Grass · Plant feed in winter or on bare ground</p><p>Milk after birth · Pack and draft work</p><p>Slaughter · 60 raw meat · 4 hides · 5 bones</p></li><li><strong>Donkey</strong> · 2 places · Stable for training<p>Grass · Plant feed in winter or on bare ground</p><p>Pack carrier · Draft work</p><p>Slaughter · 36 raw meat · 2 hides · 3 bones</p></li><li><strong>Ox</strong> · 4 places · Stable for training<p>Grass · Plant feed in winter or on bare ground</p><p>Pack carrier · Draft work</p><p>Slaughter · 68 raw meat · 5 hides · 6 bones</p></li></ul><p>Milk counts as ready food once delivered. Cook raw meat at a hearth. Wash fleece at a clothing shelter.</p></details></details></fieldset></div>'
+pen-water.test.mjs	    
+pen-water.test.mjs	  code: 'ERR_ASSERTION'
+pen-water.test.mjs	  name: 'AssertionError'
+pen-water.test.mjs	  expected:
+pen-water.test.mjs	  actual: '<div class="craft-group hw-pen"><fieldset class="craft-options"><header class="hw-pen-summary"><strong>Goat ×2</strong><span>2/8 places</span></header><div class="hw-pen-meters" role="group" aria-label="Pen conditions"><div class="hw-pen-meter" data-tone="ok" role="meter" aria-label="Food" aria-valuenow="100" aria-valuemin="0" aria-valuemax="100" aria-valuetext="100% grass" title="100% grass · 0.0 stored · 0.0 feed/min · Grazers eat grass. Store plant food for winter."><div><b>Food</b> 100% grass</div><i><span style="width:100%"></span></i></div><div class="hw-pen-meter" data-tone="urgent" role="meter" aria-label="Water" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" aria-valuetext="0 L" title="Drinking water 0.0 / 48 L · 12.0 L carried · Water on the way"><div><b>Water</b> 0 L</div><i><span style="width:0%"></span></i></div><div class="hw-pen-meter" data-tone="low" role="meter" aria-label="Bedding" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" aria-valuetext="0 straw" title="Bedding 0.0 / 8 straw · 13°C · Thresh sheaves for straw or build a stable within 18 m"><div><b>Bedding</b> 0 straw</div><i><span style="width:0%"></span></i></div><div class="hw-pen-meter" data-tone="ok" role="meter" aria-label="Space" aria-valuenow="75" aria-valuemin="0" aria-valuemax="100" aria-valuetext="6 free" title="2 used · 0 reserved · 8 places · Expand on dry ground or build a second pen"><div><b>Space</b> 6 free</div><i><span style="width:75%"></span></i></div></div><p class="hw-pen-step" data-risk="true" role="status">Resume the keeper</p><div class="hw-pen-produce"><span>At pen · 0 milk</span></div><div class="hw-pen-keeper"><span>0/1 keepers</span><button type="button">Resume</button><button type="button">Release keeper</button></div><div class="hw-pen-policy" role="group" aria-label="Harvest"><button type="button" aria-pressed="false" title="Care and breed only">Keep</button><button type="button" aria-pressed="false" title="Collect milk and fleece. Keep every animal.">Milk &amp; shear</button><button type="button" aria-pressed="true" title="Milk and shear. Cull spare adult goats, sheep and pigs when overcrowded or to make room for a birth.">Cull surplus</button></div><strong>Add animals</strong><div class="boat-actions" role="group" aria-label="Find and capture"><button type="button" aria-label="Find and capture goat" title="Milk from mothers · 1 place · 6 food per try">Goat<span>6 food</span></button><button type="button" aria-label="Find and capture sheep" title="Fleece for wool · 1 place · 6 food per try">Sheep<span>6 food</span></button><button type="button" aria-label="Find and capture horse" title="Pack transport · 3 places · 12 food per try">Horse<span>12 food</span></button><button type="button" aria-label="Find and capture cattle" title="Milk from mothers · 4 places · 18 food per try">Cattle<span>18 food</span></button><button type="button" aria-label="Find and capture donkey" title="Pack transport · 2 places · 9 food per try">Donkey<span>9 food</span></button><button type="button" aria-label="Find and capture ox" title="Draft work · 4 places · 20 food per try">Ox<span>20 food</span></button></div><strong>Working animals</strong><div class="boat-actions">    <button type="button">Train goat for work<span>2 logs · Carry supplies</span></button></div><details class="hw-pen-advanced"><summary>Advanced</summary><details><summary>Pen care</summary><p><strong>Food</strong> · 100% grass · 0.0 stored · 0.0 feed/min · Grazers eat grass. Store plant food for winter.</p><p><strong>Water</strong> · Drinking water 0.0 / 48 L · 12.0 L carried · Water on the way</p><p><strong>Bedding</strong> · Bedding 0.0 / 8 straw · 13°C · Thresh sheaves for straw or build a stable within 18 m</p><p><strong>Space</strong> · 2 used · 0 reserved · 8 places · Expand on dry ground or build a second pen</p><p>Waiting for a free adult with a route to the pen · A keeper can lead the herd to pasture</p><p>81 m² usable · Milk and shear. Cull spare adult goats, sheep and pigs when overcrowded or to make room for a birth.</p></details><details><summary>Search and space</summary><p>Follow tracks up to 1800 m · up to 8 paid tries. Animals may refuse. Bait is charged per try. Travel uses provisions.</p><p>Places per animal · Goat 1 · Sheep 1 · Horse 3 · Cattle 4 · Donkey 2 · Ox 4</p><p>Drag a box over wild herd animals to capture them into the nearest pen; a box that holds your own people selects them instead (unless a pen or wild herd animal is selected).</p></details><details><summary>Herd and products</summary><ul class="boat-passengers"><li>Goat · female · 100% health · 99% gestation</li><li>Goat · male · 100% health</li></ul><div class="boat-actions"><button type="button">Slaughter goat<span>16 raw meat · 1 raw hide · 2 bones</span></button></div><p>Cook raw meat at a hearth. Use hides in Village → Craft → Hide clothing.</p></details><details class="hw-herd-guide"><summary>Animal guide · Food and yields</summary><p>Fence a pen → catch animals → assign a keeper → water and feed → breed → harvest.</p><p>Keep an adult male and female of one species. Leave room for their young. Keepers bring water, plant food and straw. Thresh sheaves for bedding or shelter the herd with a stable within 18 m.</p><ul><li><strong>Goat</strong> · 1 place<p>Grass · Plant feed in winter or on bare ground</p><p>Milk after birth · Pack carrier</p><p>Slaughter · 16 raw meat · 1 hide · 2 bones</p></li><li><strong>Sheep</strong> · 1 place<p>Grass · Plant feed in winter or on bare ground</p><p>Fleece for wool and warm clothes</p><p>Slaughter · 16 raw meat · 1 hide · 2 bones</p></li><li><strong>Horse</strong> · 3 places · Stable for training<p>Grass · Plant feed in winter or on bare ground</p><p>Pack carrier · Draft work</p><p>Slaughter · 48 raw meat · 3 hides · 4 bones</p></li><li><strong>Cattle</strong> · 4 places · Stable for training<p>Grass · Plant feed in winter or on bare ground</p><p>Milk after birth · Pack and draft work</p><p>Slaughter · 60 raw meat · 4 hides · 5 bones</p></li><li><strong>Donkey</strong> · 2 places · Stable for training<p>Grass · Plant feed in winter or on bare ground</p><p>Pack carrier · Draft work</p><p>Slaughter · 36 raw meat · 2 hides · 3 bones</p></li><li><strong>Ox</strong> · 4 places · Stable for training<p>Grass · Plant feed in winter or on bare ground</p><p>Pack carrier · Draft work</p><p>Slaughter · 68 raw meat · 5 hides · 6 bones</p></li></ul><p>Milk counts as ready food once delivered. Cook raw meat at a hearth. Wash fleece at a clothing shelter.</p></details></details></fieldset></div>'
+pen-water.test.mjs	--
+pen-water.test.mjs	not ok 11 - accepted intact occupation preserves stored or carried herd water and animals across immediate paused save
+pen-water.test.mjs	  ---
+pen-water.test.mjs	  duration_ms: 3273.904515
+pen-water.test.mjs	  type: 'test'
+pen-water.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/pen-water.test.mjs:34:1'
+pen-water.test.mjs	  failureType: 'testCodeFailure'
+pen-water.test.mjs	  error: |-
+pen-water.test.mjs	    The occupying party withdrew
+pen-water.test.mjs	    
+pen-water.test.mjs	    false !== true
+pen-water.test.mjs	    
+pen-water.test.mjs	  code: 'ERR_ASSERTION'
+pen-water.test.mjs	  name: 'AssertionError'
+pen-water.test.mjs	  expected: true
+pen-water.test.mjs	  actual: false
+cattle-husbandry.test.mjs	FAILED
+cattle-husbandry.test.mjs	not ok 1 - native cattle retain identity through paid 150s capture, a reload above 120s, physical pen arrival and stable training
+cattle-husbandry.test.mjs	  ---
+cattle-husbandry.test.mjs	  duration_ms: 54467.006111
+cattle-husbandry.test.mjs	  type: 'test'
+cattle-husbandry.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/cattle-husbandry.test.mjs:26:1'
+cattle-husbandry.test.mjs	  failureType: 'testCodeFailure'
+cattle-husbandry.test.mjs	  error: '{"time":599.9999999999994,"reason":"Home after the recall horn — awaiting orders","position":[156.36976584579108,-220.12779870188268]}'
+cattle-husbandry.test.mjs	  code: 'ERR_ASSERTION'
+cattle-husbandry.test.mjs	  name: 'AssertionError'
+cattle-husbandry.test.mjs	  expected: true
+cattle-husbandry.test.mjs	  operator: '=='
+cattle-husbandry.test.mjs	  stack: |-
+cattle-husbandry.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/cattle-husbandry.test.mjs:51:76)
+cattle-husbandry.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+cattle-husbandry.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+pack-pasture.test.mjs	ok	# pass 8
+livestock-escort.test.mjs	FAILED
+livestock-escort.test.mjs	not ok 1 - native captured sheep follows exclusive live escort custody, reloads intact, and arrives or releases without duplication
+livestock-escort.test.mjs	  ---
+livestock-escort.test.mjs	  duration_ms: 22887.417501
+livestock-escort.test.mjs	  type: 'test'
+livestock-escort.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/livestock-escort.test.mjs:26:1'
+livestock-escort.test.mjs	  failureType: 'testCodeFailure'
+livestock-escort.test.mjs	  error: 'actual paid capture must finish in300s'
+livestock-escort.test.mjs	  code: 'ERR_ASSERTION'
+livestock-escort.test.mjs	  name: 'AssertionError'
+livestock-escort.test.mjs	  expected: true
+livestock-escort.test.mjs	  operator: '=='
+livestock-escort.test.mjs	  stack: |-
+livestock-escort.test.mjs	    captured (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/livestock-escort.test.mjs:24:60)
+livestock-escort.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/livestock-escort.test.mjs:29:49)
+livestock-escort.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+sheep-native.test.mjs	FAILED
+sheep-native.test.mjs	not ok 1 - native V18 sheep is physically captured and led home on unchanged terrain, preserving identity and fleece through reload
+sheep-native.test.mjs	  ---
+sheep-native.test.mjs	  duration_ms: 23143.559811
+sheep-native.test.mjs	  type: 'test'
+sheep-native.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/sheep-native.test.mjs:10:1'
+sheep-native.test.mjs	  failureType: 'testCodeFailure'
+sheep-native.test.mjs	  error: '{"time":299.99999999999153,"reason":"Home after the recall horn — awaiting orders","position":[160.0002963023777,-216.27706878126352]}'
+sheep-native.test.mjs	  code: 'ERR_ASSERTION'
+sheep-native.test.mjs	  name: 'AssertionError'
+sheep-native.test.mjs	  expected: true
+sheep-native.test.mjs	  operator: '=='
+sheep-native.test.mjs	  stack: |-
+sheep-native.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/sheep-native.test.mjs:47:10)
+sheep-native.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+sheep-native.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+pen-species-search.test.mjs	FAILED
+pen-species-search.test.mjs	not ok 2 - one sheep order scouts, pays from the same pack, escorts the original animal home and advances to the next species
+pen-species-search.test.mjs	  ---
+pen-species-search.test.mjs	  duration_ms: 1690.971497
+pen-species-search.test.mjs	  type: 'test'
+pen-species-search.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/pen-species-search.test.mjs:47:1'
+pen-species-search.test.mjs	  failureType: 'testCodeFailure'
+pen-species-search.test.mjs	  error: |-
+pen-species-search.test.mjs	    Expected values to be strictly equal:
+pen-species-search.test.mjs	    
+pen-species-search.test.mjs	    'sheep' !== 'donkey'
+pen-species-search.test.mjs	    
+pen-species-search.test.mjs	  code: 'ERR_ASSERTION'
+pen-species-search.test.mjs	  name: 'AssertionError'
+pen-species-search.test.mjs	  expected: 'donkey'
+pen-species-search.test.mjs	  actual: 'sheep'
+sheep-wool.test.mjs	FAILED
+sheep-wool.test.mjs	not ok 1 - fresh world sheep are stable finite animals; loading a legacy village never inserts them
+sheep-wool.test.mjs	  ---
+sheep-wool.test.mjs	  duration_ms: 1881.203944
+sheep-wool.test.mjs	  type: 'test'
+sheep-wool.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/sheep-wool.test.mjs:10:1'
+sheep-wool.test.mjs	  failureType: 'testCodeFailure'
+sheep-wool.test.mjs	  error: |-
+sheep-wool.test.mjs	    The expression evaluated to a falsy value:
+sheep-wool.test.mjs	    
+sheep-wool.test.mjs	      assert.ok(before.length>=4&&before.length<=16)
+sheep-wool.test.mjs	    
+sheep-wool.test.mjs	  code: 'ERR_ASSERTION'
+sheep-wool.test.mjs	  name: 'AssertionError'
+sheep-wool.test.mjs	  expected: true
+sheep-wool.test.mjs	  actual: false
+sheep-wool.test.mjs	--
+sheep-wool.test.mjs	not ok 2 - real sheep is paid, captured and led through the pen; sheep cannot become pack goats
+sheep-wool.test.mjs	  ---
+sheep-wool.test.mjs	  duration_ms: 4688.137436
+sheep-wool.test.mjs	  type: 'test'
+sheep-wool.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/sheep-wool.test.mjs:11:1'
+sheep-wool.test.mjs	  failureType: 'testCodeFailure'
+sheep-wool.test.mjs	  error: |-
+sheep-wool.test.mjs	    Expected values to be strictly equal:
+sheep-wool.test.mjs	    
+sheep-wool.test.mjs	    1 !== 0
+sheep-wool.test.mjs	    
+sheep-wool.test.mjs	  code: 'ERR_ASSERTION'
+sheep-wool.test.mjs	  name: 'AssertionError'
+sheep-wool.test.mjs	  expected: 0
+sheep-wool.test.mjs	  actual: 1
+sheep-wool.test.mjs	--
+sheep-wool.test.mjs	not ok 3 - shearing removes finite fleece once, carries it to the cache, and paid wool becomes an owned warm coat through actual simulation
+sheep-wool.test.mjs	  ---
+sheep-wool.test.mjs	  duration_ms: 4990.067634
+sheep-wool.test.mjs	  type: 'test'
+sheep-wool.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/sheep-wool.test.mjs:12:1'
+sheep-wool.test.mjs	  failureType: 'testCodeFailure'
+sheep-wool.test.mjs	  error: |-
+sheep-wool.test.mjs	    Expected values to be strictly equal:
+sheep-wool.test.mjs	    
+sheep-wool.test.mjs	    false !== true
+sheep-wool.test.mjs	    
+sheep-wool.test.mjs	  code: 'ERR_ASSERTION'
+sheep-wool.test.mjs	  name: 'AssertionError'
+sheep-wool.test.mjs	  expected: true
+sheep-wool.test.mjs	  actual: false
+sheep-wool.test.mjs	--
+sheep-wool.test.mjs	not ok 4 - same-species mating only, newborn empty fleece, and no productive growth without actual food, water and keeper care
+sheep-wool.test.mjs	  ---
+sheep-wool.test.mjs	  duration_ms: 4798.093438
+sheep-wool.test.mjs	  type: 'test'
+sheep-wool.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/sheep-wool.test.mjs:13:1'
+sheep-wool.test.mjs	  failureType: 'testCodeFailure'
+sheep-wool.test.mjs	  error: |-
+sheep-wool.test.mjs	    The expression evaluated to a falsy value:
+sheep-wool.test.mjs	    
+sheep-wool.test.mjs	      assert.ok(lamb)
+sheep-wool.test.mjs	    
+sheep-wool.test.mjs	  code: 'ERR_ASSERTION'
+cold1-winter.test.mjs	FAILED
+cold1-winter.test.mjs	not ok 7 - COLD1: the cold advice names who is cold and the missing lever, from 20 s of exposure and two people
+cold1-winter.test.mjs	  ---
+cold1-winter.test.mjs	  duration_ms: 815.300508
+cold1-winter.test.mjs	  type: 'test'
+cold1-winter.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/cold1-winter.test.mjs:43:1'
+cold1-winter.test.mjs	  failureType: 'testCodeFailure'
+cold1-winter.test.mjs	  error: |-
+cold1-winter.test.mjs	    The input did not match the regular expression /Skin sewing shelter/. Input:
+cold1-winter.test.mjs	    
+cold1-winter.test.mjs	    '2 people are cold: 2 of them have no clothes: build a Clothing shelter (tailor) and sew garments from hides.'
+cold1-winter.test.mjs	    
+cold1-winter.test.mjs	  code: 'ERR_ASSERTION'
+cold1-winter.test.mjs	  name: 'AssertionError'
+cold1-winter.test.mjs	  expected:
+cold1-winter.test.mjs	  actual: '2 people are cold: 2 of them have no clothes: build a Clothing shelter (tailor) and sew garments from hides.'
+cold2-winter.test.mjs	FAILED
+cold2-winter.test.mjs	not ok 5 - COLD2: autumn satellite hearth beside the busiest far wood crew; none in summer, near a hearth, below the crew minimum, or beyond two
+cold2-winter.test.mjs	  ---
+cold2-winter.test.mjs	  duration_ms: 866.124058
+cold2-winter.test.mjs	  type: 'test'
+cold2-winter.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/cold2-winter.test.mjs:35:1'
+cold2-winter.test.mjs	  failureType: 'testCodeFailure'
+cold2-winter.test.mjs	  error: |-
+cold2-winter.test.mjs	    Expected values to be strictly equal:
+cold2-winter.test.mjs	    
+cold2-winter.test.mjs	    false !== true
+cold2-winter.test.mjs	    
+cold2-winter.test.mjs	  code: 'ERR_ASSERTION'
+cold2-winter.test.mjs	  name: 'AssertionError'
+cold2-winter.test.mjs	  expected: true
+cold2-winter.test.mjs	  actual: false
+survival-needs.test.mjs	ok	# pass 8
+wealth.test.mjs	ok	# pass 21
+biome-scene-layer.test.mjs	ok	# pass 4
+landscape-art.test.mjs	ok	# pass 5
+needs-panel.test.mjs	ok	# pass 3
+salt-uses.test.mjs	ok	# pass 14
+year-length.test.mjs	ok	# pass 7
