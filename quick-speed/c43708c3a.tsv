@@ -1,0 +1,9 @@
+typecheck	ok
+auto6-fixes.test.mjs	ok	# pass 3
+labour-priorities.test.mjs	ok	# pass 4
+practice-builder.test.mjs	ok	# pass 5
+auto5-fixes.test.mjs	ok	# pass 5
+play1-fixes.test.mjs	ok	# pass 4
+assignment-scans.test.mjs	ok	# pass 5
+one-auto-food.test.mjs	ok	# pass 15
+one-auto-worth.test.mjs	ok	# pass 20
