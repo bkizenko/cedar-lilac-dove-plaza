@@ -1,0 +1,6 @@
+import {registerHooks} from 'node:module';
+import {readFileSync} from 'node:fs';
+registerHooks({load(url,context,next){
+ if(!url.endsWith('/src/game/cerealProcessing.ts'))return next(url,context);
+ return {format:'module-typescript',shortCircuit:true,source:readFileSync('.play/meal24/original.ts','utf8')};
+}});

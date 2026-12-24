@@ -1,5 +1,7 @@
 # Continue Hearthwild here
 
+**Dec 24 · Local cooking in source.** [Three maps and Chrome](playtests/meal24-dec24/README.md). 36 checks passed, one private case skipped and three failures reproduced on base. Chrome 4.07× at requested 16×. V04 open. Next check raid direction arrow overlap, then remaining cross-town cooking trips. 8126 stays on 88578ef.
+
 **Dec 24 · Food searches in source.** [Trials and map checks](playtests/food24-dec24/README.md). Rejected both reroutes after hunger losses. Kept identical destinations with less distance math. 21 checks passed, one private fixture skipped. V04 open at 3.91× on seed 42 with 16× requested. Next trace raw food through preparation and consumption. The offscreen arrow also sits inside the raid count. 8126 stays on 88578ef.
 
 **Dec 24 · Raid counts in source.** [Before and after](playtests/pins24-dec24/README.md) at 1280×720, resize and guide dismissal checked. 65/65 tests. All 118 residents with paired exploration failures on seed 42 were looking for food. Next test nearer reachable food search targets against all three maps, preserving manual scouting and checking losses. V04 open. 8126 stays on 88578ef.
