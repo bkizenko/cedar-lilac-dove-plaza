@@ -1,0 +1,29 @@
+import {stripTypeScriptTypes} from 'node:module';
+import {Game} from '../../src/game/sim.ts';
+import {readFileSync} from 'node:fs';
+import {decodeGame} from '../../src/game/persistence.ts';
+import {seededRandom} from '../../scripts/year100-witness.mjs';
+import assert from 'node:assert/strict';
+const rng=seededRandom(1729);Math.random=rng.next;
+function read(name){
+ const s=readFileSync('.play/food24/'+name+'.ts','utf8');
+ const method=s.slice(s.indexOf('  findExploreTarget(u: Unit'),s.indexOf('  lootMegaliths(u: Unit'));
+ return new Function('return '+stripTypeScriptTypes('function '+method.trim()))();
+}
+const funcs=['original','exact'].map(read);
+for(const map of [42,7,-1173128550]){
+ const g=decodeGame(JSON.parse(readFileSync('.play/fish24/'+map+'.json','utf8')));assert.ok(g instanceof Game);
+ const workers=g.state.units.filter(u=>!u.team&&u.type==='worker'&&!u.haulage);
+ const run=fn=>{
+  const stream=seededRandom(53);Math.random=stream.next;
+  const t=performance.now();
+  const targets=workers.map(u=>fn.call(g,u));
+  return {ms:performance.now()-t,targets,state:stream.state};
+ };
+ const old=run(funcs[0]),fresh=run(funcs[1]);
+ assert.deepEqual(old.targets,fresh.targets);assert.equal(old.state,fresh.state);
+ assert.ok(old.targets.filter(Boolean).length>0);
+ const results=funcs.map(()=>[]);
+ for(let i=0;i<8;i++)for(const k of i%2?[1,0]:[0,1])results[k].push(Math.round(run(funcs[k]).ms*10)/10);
+ console.log(map,workers.length,old.targets.filter(Boolean).length,old.state,JSON.stringify(results));
+}
