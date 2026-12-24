@@ -60,3 +60,53 @@ test('only explored ground is painted, new ground at once, and a season is sprea
  assert.ok(frames>1&&most<=200);for(let i=0;i<n;i++)if(g.known[i])assert.equal(out[i*3+1],whole[i*3+1]);
  const more=see(fog,60,90,12);const added=g.extend(more,fog);assert.ok(added.length>0);for(let k=0;k<added.length;k+=2)for(let i=added[k];i<added[k+1];i++)assert.ok(g.known[i]);
 });
+// ---- only known ground on the graphics card
+import {ExploredPool} from '../src/scene/exploredPool.ts';
+import {ExploredDraw} from '../src/scene/exploredDraw.ts';
+import {KnownBanks,KNOWN_BANK_RULES} from '../src/scene/knownBanks.ts';
+import {BankTerrainLayer} from '../src/scene/bankTerrainLayer.ts';
+import {buildBankTerrain} from '../src/game/bankTerrain.ts';
+import {sampleTriangleHeight} from '../src/game/worldgen.ts';
+const plane=(size,segs,h=hills)=>{const g=new THREE.PlaneGeometry(size,size,segs,segs);g.rotateX(-Math.PI/2);const p=g.attributes.position,n=p.count;for(let i=0;i<n;i++)p.setY(i,h(p.getX(i),p.getZ(i)));
+ g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(n*3).map((_,i)=>(i*13%97)/97),3));for(const k of ['surfaceRock','surfaceSand'])g.setAttribute(k,new THREE.BufferAttribute(new Float32Array(n).map((_,i)=>(i*7%31)/31),1));g.setAttribute('surfaceBank',new THREE.BufferAttribute(new Float32Array(n),1));return new THREE.Mesh(g,new THREE.MeshStandardMaterial());};
+// one number a triangle (all its corners' values, to a tenth of a millimetre), sorted: two meshes that draw the same have the same list
+const corners=(g,count,names=['position','color','surfaceRock'])=>{const out=new Float64Array(Math.floor(count/3)),a=g.index.array,at=names.map(n=>g.attributes[n]);
+ for(let i=0;i<count;i+=3){let h=17;for(let j=0;j<3;j++)for(const s of at)for(let c=0;c<s.itemSize;c++)h=(h*31.7+Math.round(s.array[a[i+j]*s.itemSize+c]*1e4)*(c+1.3))%9007199254;out[i/3]=h;}return out.sort();};
+const joined=lists=>{const out=new Float64Array(lists.reduce((s,l)=>s+l.length,0));let o=0;for(const l of lists){out.set(l,o);o+=l.length;}return out.sort();};
+const equal=(x,y,why)=>{assert.equal(x.length,y.length,why);for(let i=0;i<x.length;i++)if(x[i]!==y[i])assert.fail(`${why??'same triangles'}: ${i} of ${x.length}`);};
+test('the pool draws exactly the triangles the old explored list drew, holds only their vertices, and never sends the full ground',()=>{
+ const size=520,segs=64,fog=48,a=plane(size,segs),b=plane(size,segs),scene=new THREE.Scene();scene.add(a,b);const pool=new ExploredPool(a,size),old=new ExploredDraw(b,size,true);
+ assert.equal(a.visible,false,'the renderer passes the source mesh by');let vision=new Uint8Array(fog*fog);
+ const same=()=>{pool.sync(vision,fog);old.sync(vision,fog);const n=pool.mesh.geometry,want=corners(b.geometry,old.stats.drawn*3);assert.equal(pool.stats.drawn,old.stats.drawn);
+  equal(corners(n,pool.stats.drawn*3),want);equal(joined(pool.mesh.children.map(k=>corners(k.geometry,k.geometry.drawRange.count))),want,'the culled parts hold the same triangles');};
+ vision=see(fog,20,24,2);same();const few=pool.stats.vertices;assert.ok(few<pool.stats.sourceVertices*.06,`${few} of ${pool.stats.sourceVertices}`);
+ vision=see(fog,20,24,4);same();vision=vision.map((v,i)=>v||see(fog,40,8,5)[i]);same();
+ a.geometry.attributes.color.array.fill(.25);b.geometry.attributes.color.array.fill(.25);pool.recolor();same();
+ const cut=[...a.geometry.index.array].slice(0,segs*segs*6-600);a.geometry.setIndex(cut);old.release();b.geometry.setIndex(cut);same(); // an excavation took ground away
+ vision=see(fog,8,8,1);same();vision.fill(1);same();assert.ok(pool.stats.vertices<=pool.stats.sourceVertices);
+ const ray=new THREE.Raycaster(new THREE.Vector3(200,90,-210),new THREE.Vector3(0,-1,0));scene.updateMatrixWorld(true);assert.equal(ray.intersectObjects([a],true).length>0,true,'orders into the unknown still hit the ground');
+});
+const river=()=>{const size=512,segs=128,land=(x,z)=>2+Math.max(-1.6,(Math.abs(x-20*Math.sin(z/60))-7)*.3)+.04*Math.sin(z/10),heights=new Float32Array((segs+1)**2);for(let i=0;i<heights.length;i++)heights[i]=land((i%(segs+1))/segs*size-size/2,Math.floor(i/(segs+1))/segs*size-size/2);
+ const pts=Array.from({length:60},(_,i)=>{const z=i/59*480-240;return {x:20*Math.sin(z/60),z,y:1.5};}),world={size,segs,heights,waterY:0,baseWaterY:0,localWaterVersion:17,waterBodies:[{kind:'river',id:'r',width:12,surfaceVersion:2,startCap:'round',endCap:'butt',pts}],waterfalls:[]};
+ world.bankTerrain=buildBankTerrain(world,(x,z)=>sampleTriangleHeight(heights,x,z,size),land);return {g:{world,state:{excavations:[]}},ground:()=>plane(size,segs,(x,z)=>sampleTriangleHeight(heights,x,z,size))};};
+const finish=steps=>{for(;;){const r=steps.next();if(r.done)return r.value;}};
+const deco=g=>{const p=g.attributes.position;g.setAttribute('biomeCover',new THREE.BufferAttribute(new Float32Array(p.count*4).map((_,i)=>p.array[Math.floor(i/4)*3+i%4%3]),4));};
+test('river banks are made only near explored land, plain ground stands in until then, and all of them equal the whole layer',()=>{
+ const {g,ground}=river(),whole=ground(),full=new BankTerrainLayer(whole,g,deco),mine=ground(),banks=finish(KnownBanks.build(mine,g,deco)),size=g.world.size,fog=48,land=new ExploredGround(g.world.segs+1,size),tiles=g.world.bankTerrain.tiles.length;
+ assert.deepEqual([...mine.geometry.index.array],[...whole.geometry.index.array],'the coarse ground gives way at the same places');
+ assert.equal(banks.stats.vertices,0,'nothing is made for a world nobody has seen');
+ const learn=v=>{land.extend(v,fog);banks.reach((a,b,c,d)=>land.ring(a,b,c,d));};
+ const flat=(kids)=>{const out=[];for(const k of kids)if(k.visible){const p=k.geometry.attributes.position,a=k.geometry.index.array,n=Math.min(k.geometry.drawRange.count,a.length);for(let i=0;i<n;i+=3)out.push(Math.abs((p.getX(a[i+1])-p.getX(a[i]))*(p.getZ(a[i+2])-p.getZ(a[i]))-(p.getX(a[i+2])-p.getX(a[i]))*(p.getZ(a[i+1])-p.getZ(a[i])))/2);}return out.reduce((s,x)=>s+x,0);};
+ learn(see(fog,24,24,3));let s=banks.stats;assert.ok(s.shown>0&&s.made===0&&s.waiting>s.shown&&s.waiting<tiles*.5,JSON.stringify({...s,tiles}));
+ const T=g.world.bankTerrain.tileSize**2;assert.ok(Math.abs(flat(banks.mesh.children)-s.shown*T)<T*.01,'no hole while the tiles are being made');
+ let calls=0;while(banks.step(0,0,0)>0){calls++;assert.ok(Math.abs(flat(banks.mesh.children)-s.shown*T)<T*.01,'no hole and nothing twice at any moment');}
+ assert.ok(calls>3,'a tile at a time');s=banks.stats;assert.equal(s.waiting,0);assert.ok(s.made<tiles*.5&&s.vertices<full.mesh.geometry.attributes.position.count);
+ learn(new Uint8Array(fog*fog).fill(1));finish(banks.prime(0,0));assert.equal(banks.stats.made,tiles);
+ const names=['position','normal','color','surfaceRock','surfaceSand','surfaceBank','biomeCover'],all=()=>joined(banks.mesh.children.filter(k=>k.visible).map(k=>corners(k.geometry,k.geometry.drawRange.count,names)));
+ for(const n of names)equal(joined(banks.mesh.children.filter(k=>k.visible).map(k=>corners(k.geometry,k.geometry.drawRange.count,[n]))),corners(full.mesh.geometry,full.mesh.geometry.index.count,[n]),n);equal(all(),corners(full.mesh.geometry,full.mesh.geometry.index.count,names));
+ for(const m of [mine,whole])m.geometry.attributes.color.array.forEach((_,i,c)=>{c[i]=(i*5%89)/89;});full.repaint();for(let i=0;i<banks.blockCount;i++)banks.repaint(i);equal(all(),corners(full.mesh.geometry,full.mesh.geometry.index.count,names),'a season reaches every tile');
+ for(const m of [full.mesh,banks.mesh])m.updateMatrixWorld(true);const hit=(m,x,z)=>new THREE.Raycaster(new THREE.Vector3(x,80,z),new THREE.Vector3(.1,-1,.05).normalize()).intersectObject(m,false).map(h=>[h.point.toArray().map(v=>v.toFixed(3)),h.faceIndex].join());
+ for(const [x,z] of [[0,0],[14,31],[-22,-90],[8,150]])assert.deepEqual(hit(banks.mesh,x,z),hit(full.mesh,x,z));
+ g.state.excavations.push({version:1,id:1,buildingId:1,team:0,x:0,z:0,w:4,d:12,depth:.5,volumeCubicMeters:10,workSeconds:60});full.sync(g);banks.sync(g);equal(all(),corners(full.mesh.geometry,full.mesh.geometry.index.count,names),'a finished cut opens the same hole');
+ assert.deepEqual(hit(banks.mesh,.5,.5),hit(full.mesh,.5,.5));assert.ok(KNOWN_BANK_RULES.aheadCells<GROUND_PAINT_RULES.marginCells,'ground is painted before a bank tile samples it');
+});

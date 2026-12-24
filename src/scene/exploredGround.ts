@@ -2,30 +2,33 @@
  *
  * The season used to recolour every ground vertex of the whole world once a second and send all of it to the graphics card again: 66 thousand vertices on the
  * standard map, 526 thousand on the Vast one, whoever had been there. Now only explored ground is painted, a little on each frame, and only what was painted is sent.
- * New ground gets its colour in the same frame it is first drawn. Render-only. */
+ * Ground is painted a little before it can be drawn. Render-only. */
 export const GROUND_PAINT_RULES={
- /** fog cells kept beyond the explored edge: the same margin the drawn ground has (exploredDraw.ts) */marginCells:2,
+ /** fog cells beyond the explored edge that are painted ahead of time: one more than river banks are made ahead (knownBanks.ts), well beyond what is drawn */marginCells:7,
  /** a season repaint is spread over about this many frames */frames:40,leastVertices:3000,
  /** smallest change of a season weight worth a repaint */seasonStep:.01,
  /** spans closer than this many vertices are sent as one */joinVertices:96} as const;
 export type Spans=number[];
 export class ExploredGround{
  readonly width:number;readonly size:number;
- /** 1 for each vertex of drawable ground */readonly known:Uint8Array;
+ /** 1 for each vertex of painted ground */readonly known:Uint8Array;
  /** [from,to) pairs of known vertices, ascending */spans:Spans=[];
  /** how many vertices are known */count=0;
- private near=new Uint8Array(0);private seen=new Uint8Array(0);private fog=0;
+ /** fog cells explored, and how often land was hidden again (a new observer in the Test lab) */explored=0;restarts=0;
+ /** fog cells to the nearest explored one, 255 beyond the margin */private near=new Uint8Array(0);private seen=new Uint8Array(0);private fog=0;
  constructor(width:number,size:number){this.width=width;this.size=size;this.known=new Uint8Array(width*width);}
- /** Take in newly explored fog cells. Returns the spans of vertices that became drawable just now (empty when nothing did). */
+ /** Take in newly explored fog cells. Returns the spans of vertices that became known just now (empty when nothing did). */
  extend(vision:ArrayLike<number>,fog:number):Spans{
   if(fog<=0||vision.length<fog*fog)return [];
-  if(fog!==this.fog){this.fog=fog;this.near=new Uint8Array(fog*fog);this.seen=new Uint8Array(fog*fog);}
+  let hidden=false;if(fog===this.fog)for(let c=0,n=fog*fog;c<n;c++)if(this.seen[c]&&!vision[c]){hidden=true;break;}
+  if(hidden)this.restarts++;
+  if(hidden||fog!==this.fog){this.explored=0;this.fog=fog;this.near=new Uint8Array(fog*fog).fill(255);this.seen=new Uint8Array(fog*fog);}
   const {near,seen,known,width}=this,m=GROUND_PAINT_RULES.marginCells,segs=width-1,fresh:number[]=[];
   let first=width,last=-1;
   for(let c=0,n=fog*fog;c<n;c++){
-   if(!vision[c]||seen[c])continue;seen[c]=1;
+   if(!vision[c]||seen[c])continue;seen[c]=1;this.explored++;
    const cx=c%fog,cz=(c-cx)/fog;
-   for(let z=Math.max(0,cz-m),z1=Math.min(fog-1,cz+m);z<=z1;z++)for(let x=Math.max(0,cx-m),x1=Math.min(fog-1,cx+m);x<=x1;x++){const i=z*fog+x;if(!near[i]){near[i]=1;fresh.push(i);}}
+   for(let z=Math.max(0,cz-m),z1=Math.min(fog-1,cz+m);z<=z1;z++)for(let x=Math.max(0,cx-m),x1=Math.min(fog-1,cx+m);x<=x1;x++){const i=z*fog+x,far=Math.max(Math.abs(x-cx),Math.abs(z-cz));if(near[i]===255)fresh.push(i);if(far<near[i])near[i]=far;}
   }
   if(!fresh.length)return [];
   // one vertex beyond the cell on every side: triangles are kept by their middle, and fine bank tiles read the corners around them
@@ -38,11 +41,11 @@ export class ExploredGround{
   this.spans=collect(known,1,0,known.length,0);this.count=0;for(let k=0;k<this.spans.length;k+=2)this.count+=this.spans[k+1]-this.spans[k];
   return added;
  }
- /** Is any part of this square (world metres) drawable ground? */
- knows(x0:number,z0:number,x1:number,z1:number):boolean{
-  const f=this.fog;if(!f)return false;const cell=(v:number)=>Math.max(0,Math.min(f-1,Math.floor((v/this.size+.5)*f)));
-  for(let z=cell(z0),ze=cell(z1);z<=ze;z++)for(let x=cell(x0),xe=cell(x1);x<=xe;x++)if(this.near[z*f+x])return true;
-  return false;
+ /** How many fog cells this square (world metres) lies beyond explored land: 0 explored, 255 far away. */
+ ring(x0:number,z0:number,x1:number,z1:number):number{
+  const f=this.fog;if(!f)return 255;const cell=(v:number)=>Math.max(0,Math.min(f-1,Math.floor((v/this.size+.5)*f)));let least=255;
+  for(let z=cell(z0),ze=cell(z1);z<=ze;z++)for(let x=cell(x0),xe=cell(x1);x<=xe;x++)least=Math.min(least,this.near[z*f+x]);
+  return least;
  }
 }
 function collect(mask:Uint8Array,value:number,from:number,to:number,join:number):Spans{
