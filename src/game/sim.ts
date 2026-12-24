@@ -7010,6 +7010,7 @@ export class Game {
         }
         phases?.mark('people');
         beginPrisonerGuardQueries(this);beginBuildingQueries(this);beginDefenseNeighbors(this);beginSharedRoutes(this);
+        this.workBoard.beginResidentTurns();
         for (const u of this.state.units) {
           if(u.draftCartOrder||u.draftCartPartner)draftCartAI(this,u,0);
           if(u.packPastureOrder)packPastureAI(this,u,0);
@@ -7098,6 +7099,7 @@ export class Game {
             updateDefenseNeighbors(this,u);
           }
         }
+        this.workBoard.endResidentTurns();
         endPrisonerGuardQueries(this);endBuildingQueries(this);endDefenseNeighbors(this);endSharedRoutes(this);
         phases?.mark('combat');
         tickRivalActivity(this);
@@ -7225,6 +7227,7 @@ export class Game {
         this.checkVictory();
         if(this.state.ended)recordCampaign(this);
       } catch (err) {
+        this.workBoard.endResidentTurns();
         endPrisonerGuardQueries(this);endBuildingQueries(this);endDefenseNeighbors(this);endSharedRoutes(this);
         this.reportSimulationError("world",err);
       }

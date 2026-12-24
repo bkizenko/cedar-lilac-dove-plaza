@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+[Dec 24 · V04 moving prey](docs/playtests/prey24-dec24/README.md) in source. Wildlife reads fell 52.96% with unchanged assignments and saves on three maps. No meaningful FPS gain. Next trace repeated work searches in exploreAI at 96–192 seconds on map 42.
+
 [Dec 24 · V04 fixed food searches](docs/playtests/range24-dec24/README.md) in source. On three maps 40.29% fewer checks with matching work and saves. No FPS gain established. Next profile moving prey. Two older reference mismatches remain.
 
 [Dec 24 · Gates, save repair and hen keepers](docs/playtests/gate24-dec24/README.md) live on 8126 at 13667f5. Update and rollback verified. Next compare V04 work assignments on three maps after the routing change.

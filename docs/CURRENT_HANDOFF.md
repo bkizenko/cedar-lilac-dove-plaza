@@ -1,5 +1,7 @@
 # Continue Hearthwild here
 
+**Dec 24 · Wildlife searches in source.** [Replay, Chrome and CPU profile](playtests/prey24-dec24/README.md). 62 checks passed. Wildlife reads fell from 23.56M to 11.09M. 6.30 FPS and 3.36× actual at 16×. 8126 stays on 13667f5. Next count repeated searches from exploreAI and check how soon idle people retry without new information.
+
 **Dec 24 · V04 food searches in source.** [Three maps and 1,000-person Chrome](playtests/range24-dec24/README.md). Player Auto checks 40.29% fewer fish and forage entries, including list construction. Assignments and strict saves matched on all maps. 37/39 checks passed, same two differences on the unchanged code. No measured FPS gain. 8126 remains at 13667f5. Next profile moving prey with live range and ordering checks.
 
 **Dec 24 · Gates and saves live on 8126.** [Checks](playtests/gate24-dec24/README.md). Release 2026-12-24T11-22-11-541Z from 13667f5 includes 7de7a0c, kitchen work and keeper reservations. 84 release checks and 25 focused tests passed. All 100 prior scripts and styles retained. Next compare fixed food searches on this build. No owner campaign or Lab access.

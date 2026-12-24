@@ -71,3 +71,71 @@ test('a completed cornerstone extends access immediately, and moving prey remain
  assert.equal(choose(0),null);
  assert.equal(board.tasks.get(0),original);
 });
+
+function herd(t){
+ const fixture=village(t),{g}=fixture;
+ const deer=x=>({id:g.id(),species:'deer',hp:30,maxHp:30,x,z:50,y:4});
+ const a=deer(270),b=deer(-270);
+ g.state.wildlife=[a,b,...Array.from({length:72},(_,i)=>deer(350+i))];
+ return {...fixture,a,b};
+}
+
+test('a herd entering and leaving reach between resident turns keeps source order and current visibility',t=>{
+ const {g,board,a,b,choose}=herd(t);
+ board.beginResidentTurns();
+ assert.equal(choose(0),null);
+ const list=board.tasks.get(0);
+ assert.ok(board.preyBand?.cells.size);
+ board.endResidentTurns();
+ a.x=100;b.x=-100;
+ board.beginResidentTurns();
+ assert.equal(choose(0),a);
+ const cache=board.preyBand;
+ assert.equal(choose(-1),b);
+ g.vision.fill(1);assert.equal(choose(0),null);
+ g.vision.fill(2);assert.equal(choose(0),a);
+ a.hp=0;assert.equal(choose(0),b);
+ assert.equal(board.preyBand,cache);
+ board.endResidentTurns();
+ b.x=180;assert.equal(choose(0),null);
+ b.x=70;assert.equal(choose(0),b);
+ assert.equal(board.preyBand,undefined);
+ assert.equal(board.tasks.get(0),list);
+});
+
+test('live prey search respects new cornerstones, food emergencies and replacement lists in the same turn',t=>{
+ const {g,board,u,a,b,choose}=herd(t);
+ a.x=200;
+ board.beginResidentTurns();
+ assert.equal(choose(0),null);
+ const old=board.preyBand;
+ const stone=g.makeBld('cornerstone',200,64,0);
+ g.state.buildings.push(stone);
+ assert.equal(choose(0),a);
+ stone.hp=0;
+ assert.equal(choose(0),null);
+ Object.assign(g.tribe(0),{food:0,foodLots:{}});
+ Object.assign(g.state,{laborPolicy:'food',autoWorkEnabled:true});
+ Object.assign(u,{jobLock:false,hunger:65});
+ invalidateFoodGuard(g);foodGuardActive(g);
+ assert.equal(choose(0),a);
+ assert.equal(choose(-1),null);
+ b.x=40;g.state.wildlife.shift();board.invalidateTasks();
+ assert.equal(choose(0),b);
+ assert.notEqual(board.preyBand,old);
+ board.endResidentTurns();
+});
+
+test('simulation releases the shared search before wildlife move',t=>{
+ const {g,board}=village(t);
+ let turns=0,moves=0;
+ const start=board.beginResidentTurns.bind(board),move=g.tickWildlife.bind(g);
+ board.beginResidentTurns=()=>{turns++;start();};
+ g.tickWildlife=dt=>{moves++;assert.equal(board.inResidentTurns,false);return move(dt);};
+ g.state.paused=false;
+ g.step(1/30);
+ assert.ok(turns>0);
+ assert.equal(turns,moves);
+ assert.equal(board.inResidentTurns,false);
+ assert.deepEqual(g.simulationErrors,[]);
+});

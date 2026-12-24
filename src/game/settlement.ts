@@ -280,7 +280,7 @@ type TreeDistricts = {
   halls: { id: number; x: number; z: number }[];
   owners: (number | undefined)[];
 };
-type TreeSnap = { districts?: TreeDistricts; nodes: readonly Node[]; incl: Uint8Array; prio: Float64Array; slots: Int32Array; mark: Uint32Array; tasks: (Task | undefined)[]; at: number };
+type TreeSnap = { districts?: TreeDistricts; nodes: readonly Node[]; incl: Uint8Array; prio: Float64Array; slots: Int32Array; mark: Uint32Array; preyStart?: number; tasks: (Task | undefined)[]; at: number };
 const NAVIGATION_NEIGHBORS = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
 /** Assignments themselves reserve slots, so reservations survive save/load. */
 /** Finished sites where a player village turns fresh fish into food it can eat (pantry: raw fish is emergency-only). */
@@ -318,6 +318,18 @@ function foodCandidates(band:FoodBand,list:Task[],u:Unit,range:number){
 
 export class WorkBoard {
   private foodBands = new WeakMap<Task[],FoodBand>();
+  // Wildlife moves after the residents' turns, even if the work board is
+  // still current. Share positions only within that loop, never across steps.
+  private inResidentTurns = false;
+  private preyBand?: FoodBand & {list:Task[]};
+  beginResidentTurns() {
+    this.inResidentTurns = true;
+    this.preyBand = undefined;
+  }
+  endResidentTurns() {
+    this.inResidentTurns = false;
+    this.preyBand = undefined;
+  }
   private tasks = new Map<number, Task[]>();
   private occupiedAt = -1;
   private occupancy = new Map<string, number>();
@@ -740,8 +752,10 @@ export class WorkBoard {
       const tamedBy=new Set<number|undefined>(g.state.units.filter(u=>u.hp>0&&u.team===t.id&&u.tamingWork).map(u=>u.tamingWork!.animal)); // PERF2: once per rebuild instead of a scan of every resident per animal
       const hideBoost=t.id===0&&reserve>=240?hideHuntBoost(g):0;
       const protection=new Map<Critter['species'],boolean>();
+      const preyStart=list.length;
       for (const n of g.state.wildlife)
         if (huntable(g,n,t.id,tamedBy,protection)&&!rawMeatSaturated(g,t.id)&&!huntTargetBlocked(g,n.id)) add(n, "food", n.hp<=0?2:1, foodUrgency + (n.hp<=0?100:phase===3?35:-10) + (n.hp>0?hideBoost:0)); // CLOTH2: live game is worth more while many people are bare and hides are short
+      if(t.id===0)this.activeSnaps.get(t.id)!.preyStart=preyStart;
       this.tasks.set(t.id, list);
     }
   }
@@ -1006,14 +1020,16 @@ export class WorkBoard {
       // PERF2: the tree tasks sit between the forage and stone tasks, so the scan keeps that position; only trees that can pass the range tests are turned into tasks.
       const band=u.team===0?this.foodBands.get(list):undefined;
       // A cornerstone can extend gathering outside the worker's box.
-      // Use the full live scan whenever one is present. Wildlife is always
-      // scanned after timber because it moves between assignments.
-      if(band&&!cornerstones().length){
-        scan(0,band.start);
-        for(const i of foodCandidates(band,list,u,foodRange)){
+      // Recheck each exact position and score candidates in source order.
+      const scanFood=(section:FoodBand)=>{
+        for(const i of foodCandidates(section,list,u,foodRange)){
           const task=list[i],n=task.node;
           if(Math.abs(n.x-u.x)<=foodRange&&Math.abs(n.z-u.z)<=foodRange)consider(task);
         }
+      };
+      if(band&&!cornerstones().length){
+        scan(0,band.start);
+        scanFood(band);
       }else scan(0,snap.at);
       const nodes = snap.nodes;
       // These rules disqualify every tree before scoring. Do not allocate a
@@ -1036,7 +1052,14 @@ export class WorkBoard {
         task.slots = snap.slots[i]; task.priority = snap.prio[i];
         consider(task, true);
       }
-      scan(snap.at,list.length);
+      const start=snap.preyStart;
+      if(this.inResidentTurns&&u.team===0&&start!==undefined&&list.length-start>=64&&!cornerstones().length){
+        scan(snap.at,start);
+        // A reset or a rebuild during another resident's turn replaces the list.
+        if(this.preyBand?.list!==list)
+          this.preyBand={list,start,end:list.length,cells:new Map()};
+        scanFood(this.preyBand);
+      }else scan(snap.at,list.length);
     }
     // A long walk loses to an equivalent local tree. Keep it if it is the
     // only option or carries higher priority, including scarce cooking fuel.
