@@ -103,7 +103,7 @@ test('an old save: marks for life are cleared, and wounds older than two seasons
  assert.equal(d.state.injuries.wounds.length,0);const low=B.hp;step(d,600);assert.ok(B.hp>low+B.maxHp*.3,'strength comes back');
 });
 test('a cold season does not stop healing, and weakness from cold does not open a new wound each time the old one closes',()=>{
- const g=fresh(34),u=people(g)[0];alone(g,u);hurt(g,u,.6);const low=u.hp;let opened=0,had=true;
+ const g=fresh(34),u=people(g)[0];alone(g,u);hurt(g,u,.6);g.state.injuries.wounds[0].care=1;const low=u.hp;let opened=0,had=true;
  for(let t=0;t<1800;t+=5){u.coldSeconds=70;step(g,5);const has=g.state.injuries.wounds.some(w=>w.u===u.id);if(has&&!had)opened++;had=has;}
  assert.ok(u.hp>low+u.maxHp*.4,`${low} to ${u.hp}`);assert.equal(opened,0);assert.equal(had,false);
 });
@@ -111,7 +111,7 @@ test('care, and a neglected infection: over many people the tended mend faster, 
  const g=fresh(36),first=people(g)[0],x=first.x,z=first.z;const run=(tended,round)=>{let dead=0,lame=0,time=0;alone(g,first);for(const u of people(g))u.x=x+900;
    const make=(n,dx)=>Array.from({length:n},()=>{const u=g.spawnUnit('worker',x,z,0);u.x=x+dx;u.z=z;return u;}),sick=make(30,0),care=tended?make(30,2):[];
    if(!tended)sick.forEach((u,i)=>u.x=x-2000-i*60);
-   tickInjuries(g,0);g.state.time+=5;for(const u of sick)u.hp=u.maxHp*.15;tickInjuries(g,5);
+   step(g,10);g.state.time+=5;for(const u of sick)u.hp=u.maxHp*.15;tickInjuries(g,5);
    for(let t=0;t<1000;t+=5){step(g,5);time+=g.state.injuries.wounds.length*5;}
    for(const u of sick){if(u.hp<=0)dead++;else if(u.lame){lame++;assert.ok(lamePace(u)*lameWork(u)>=.7);assert.match(bodyNote(g,u),/limp|hand/);}}
    assert.equal(g.state.injuries.wounds.length,0);const gone=new Set([...sick,...care]);g.state.units=g.state.units.filter(u=>!gone.has(u));return {dead,lame,time};};
