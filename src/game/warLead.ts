@@ -1,5 +1,5 @@
 /** Who may lead a war of its own: every rival society, and the player's people while they govern themselves. Imports nothing. */
-type S={fullAutonomy?:true;autoWorkEnabled?:boolean;rivalInvasion?:{campaigns:{team:number;target:number;phase:string;armyIds:number[]}[]}};
+type S={fullAutonomy?:true;autoWorkEnabled?:boolean;rivalInvasion?:{campaigns:{team:number;target:number;hallId:number;phase:string;armyIds:number[]}[]}};
 const LIVE=['scouting','demand','declared','marching','siege'];
 export const governsItself=(s:object,team:number)=>Number.isInteger(team)&&team!==3&&(team>0||team===0&&(s as S).fullAutonomy===true&&(s as S).autoWorkEnabled===true);
 export const warUnderWay=(s:object,team:number)=>(s as S).rivalInvasion?.campaigns.find(c=>c.team===team&&LIVE.includes(c.phase));
