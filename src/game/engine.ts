@@ -1,6 +1,8 @@
 import {layDrawnRoad,planDrawnRoad,roadsPossible,DRAWN_ROAD,type DrawnRoad} from './drawnRoad';
 import {reservedPlot} from './plots';
 import {wallPieces} from './wallCurve';
+import {aroundCells,brushCells,newAround,type AroundEdit} from './wallAround';
+import {WALL_TYPES,insideLoop,naturalBarrier} from './wallRing';
 import {corridorGap,routeCorridors} from './routeWear';
 import {takeUpRoad} from './forces/roadCrews';
 import {DRAWN_WALL,placeGateInWall,wallGateSpot,wallPreview,drawnWallText,isDrawnWall,layDrawnWall,planDrawnWall,type DrawnWall,type WallShape,type WallVerdicts} from './drawnWall';
@@ -510,7 +512,37 @@ export class Engine {
   /** The wall being drawn now: preview and commit read the same plan. */
   drawnWall:DrawnWall|null=null;private wallVerdicts:WallVerdicts=new Map();
   wallGateCount(){return this.wallShape==='line'?this.wallGates?.line??1:this.wallGates?.ring??4;}
-  setWallShape(shape:WallShape){this.wallShape=shape;this.drawnWall=null;this.plotStart=null;this.updateGhost(true);this.pushHud();}
+  /** "Around my buildings": the line proposed, and what was pulled, pushed or moved by hand before it is laid. */
+  private around:{edit:AroundEdit;near:{x:number;z:number};key:string;plan:DrawnWall|null}|null=null;
+  private aroundDrag:{gate:number;from:{x:number;z:number};loop:{x:number;z:number}[];edit:AroundEdit}|null=null;
+  private aroundPlan():DrawnWall|null{
+    const type=this.game.state.placing;if(!isDrawnWall(type))return null;
+    const a=this.around??={edit:newAround(),near:{x:this.view.look.x,z:this.view.look.z},key:'',plan:null},g=this.game,key=[type,this.wallGateCount(),a.edit.add.size,a.edit.cut.size,[...a.edit.add].reduce((v,k)=>v+k,0),[...a.edit.cut].reduce((v,k)=>v+k,0),JSON.stringify(a.edit.gates),g.state.buildings.length,g.state.buildings.filter(b=>b.hp>0).length].join();
+    if(a.key===key)return a.plan;a.key=key;const seen=this.wallVerdicts??=new Map(),free=(x:number,z:number)=>{const k=`${type}:${x},${z}`;let v=seen.get(k);if(v===undefined)seen.set(k,v=g.placementIssue(type,x,z,0));return v===null||g.state.buildings.some(b=>b.team===0&&b.hp>0&&WALL_TYPES.has(b.type)&&Math.abs(b.x-x)<2&&Math.abs(b.z-z)<2)||naturalBarrier(g,x,z);};
+    const cells=aroundCells(g,a.near,a.edit,0,free);return a.plan=planDrawnWall(g,type,'around',a.near,a.near,this.wallGateCount(),0,seen,{cells,gates:a.edit.gates});
+  }
+  private aroundPress(p:{x:number;z:number}){
+    const plan=this.aroundPlan();this.aroundDrag=null;if(!plan||!this.around)return;const e=this.around.edit;let gate=-1,d=6,line=8;const gates=plan.cells.filter(c=>c.k==='g');
+    gates.forEach((c,i)=>{const v=Math.hypot(c.x-p.x,c.z-p.z);if(v<d){d=v;gate=i;}});for(const c of plan.cells)line=Math.min(line,Math.hypot(c.x-p.x,c.z-p.z));
+    if(gate>=0)e.gates=gates.map(c=>({x:c.x,z:c.z}));else if(line>=8)return;
+    this.aroundDrag={gate,from:p,loop:plan.cells.map(c=>({x:c.x,z:c.z})),edit:{add:new Set(e.add),cut:new Set(e.cut),gates:e.gates.map(q=>({...q}))}};
+  }
+  private aroundMove(p:{x:number;z:number}){
+    const m=this.aroundDrag,a=this.around;if(!m||!a)return;
+    if(m.gate>=0){a.edit.gates=m.edit.gates.map((q,i)=>i===m.gate?{x:p.x,z:p.z}:q);return;}
+    const out=!insideLoop(m.loop,p.x,p.z),next:AroundEdit={add:new Set(m.edit.add),cut:new Set(m.edit.cut),gates:a.edit.gates},n=Math.max(1,Math.ceil(Math.hypot(p.x-m.from.x,p.z-m.from.z)/4));
+    for(let i=0;i<=n;i++)for(const k of brushCells({x:m.from.x+(p.x-m.from.x)*i/n,z:m.from.z+(p.z-m.from.z)*i/n}))if(out){next.add.add(k);next.cut.delete(k);}else{next.cut.add(k);next.add.delete(k);}
+    a.edit=next;
+  }
+  resetAround(){this.around=null;this.aroundDrag=null;this.updateGhost(true);this.pushHud();}
+  buildAround(){const plan=this.aroundPlan();if(plan)this.commitWall(plan);this.around=null;this.updateGhost(true);this.pushHud();}
+  private commitWall(plan:DrawnWall){
+    const group:PlacementUndo[]=[];let stock=stockSnapshot(this.game);
+    const {laid,reason}=layDrawnWall(this.game,plan,0,b=>{const now=stockSnapshot(this.game);group.push({buildingId:b.id,spent:stockSpent(stock,now),placedAt:performance.now()});stock=now;});
+    if(laid.length){this.lastPlacement=group.length>1?{...group[0],group}:group[0];(this.placementHistory??=[]).push(this.lastPlacement);}
+    this.drawnWall=null;this.view.setLinePreview([]);this.game.banner(reason,5);
+  }
+  setWallShape(shape:WallShape){this.around=null;this.aroundDrag=null;this.wallShape=shape;this.drawnWall=null;this.plotStart=null;this.updateGhost(true);this.pushHud();}
   setWallGates(n:number){const ring=this.wallShape!=='line',v=Math.max(ring?1:0,Math.min(DRAWN_WALL.maximumGates,Math.round(n)));this.wallGates={...this.wallGates,[ring?'ring':'line']:v};this.updateGhost(true);this.pushHud();}
   /** Show on the ground what keeps a building from growing: the ground it wants, and what stands on it. */
   showGrowth(blockers:readonly {x:number;z:number;w:number;d:number}[],to:{x:number;z:number;w:number;d:number}|null){this.view.setGrowHint?.(blockers.length?blockers:[],to);}
@@ -1092,6 +1124,7 @@ export class Engine {
       if (this.game.state.placing) {
         this.plotPointerStart={x:p.x,y:p.y};this.wallVerdicts=new Map();this.fieldTrimCells=new Map();
         this.plotStart=(scalablePlot(this.game.state.placing)||this.game.state.placing==="bridge"||linearStructure(this.game.state.placing))?this.view.groundAt(p.x,p.y):null;
+        if(isDrawnWall(this.game.state.placing)&&this.wallShape==='around'){const at=this.plotStart;this.plotStart=null;if(at)this.aroundPress({x:at.x,z:at.z});}
         this.drag = null;
         return;
       }
@@ -1320,12 +1353,9 @@ export class Engine {
     }
     if (this.game.state.placing) {
       this.updateGhost(true);
+      if(isDrawnWall(this.game.state.placing)&&this.wallShape==='around'){this.aroundMove(g);this.aroundDrag=null;this.updateGhost(true);this.pushHud();return;}
       if(isDrawnWall(this.game.state.placing)&&this.plotStart){
-        const plan=planDrawnWall(this.game,this.game.state.placing,this.wallShape??'line',this.plotStart,g,this.wallGateCount()),group:PlacementUndo[]=[];
-        let stock=stockSnapshot(this.game);
-        const {laid,reason}=layDrawnWall(this.game,plan,0,b=>{const now=stockSnapshot(this.game);group.push({buildingId:b.id,spent:stockSpent(stock,now),placedAt:performance.now()});stock=now;});
-        if(laid.length){this.lastPlacement=group.length>1?{...group[0],group}:group[0];(this.placementHistory??=[]).push(this.lastPlacement);}
-        this.drawnWall=null;this.view.setLinePreview([]);this.game.banner(reason,5);this.pushHud();return;
+        this.commitWall(planDrawnWall(this.game,this.game.state.placing,this.wallShape??'line',this.plotStart,g,this.wallGateCount()));this.pushHud();return;
       }
       if(linearStructure(this.game.state.placing)&&this.plotStart){
         placeConstructionLine(this.game,this.game.state.placing,this.plotStart,g);
@@ -1522,6 +1552,10 @@ export class Engine {
       if(key!==this.plotPreviewKey){this.plotPreviewKey=key;const cost=buildingCost(type,this.game,0,this.plotSize);this.game.banner(type==="farm"?`Field · ${cost.seeds} seeds · drag to size`:`${type==='pen'?'Pen':'Store'} · ${cost.wood} logs · drag to size`,4);}
     }
     this.drawnWall=null;
+    if(isDrawnWall(type)&&this.wallShape==='around'){
+      if(this.aroundDrag)this.aroundMove(g);const plan=this.drawnWall=this.aroundPlan();
+      this.view.setLinePreview(plan?wallPreview(this.game,plan):[]);this.game.state.placeIssue=plan?.issue??null;this.view.setGhost(null,0,0,0,false);return;
+    }
     if(isDrawnWall(type)&&this.plotStart){
       const plan=this.drawnWall=planDrawnWall(this.game,type,this.wallShape??'line',this.plotStart,g,this.wallGateCount(),0,this.wallVerdicts??=new Map());
       this.view.setLinePreview(wallPreview(this.game,plan));
@@ -1628,6 +1662,7 @@ export class Engine {
     this.nextFieldPreviewAt=0;this.waterDraft=null;
     this.bridgeSpan=undefined;this.plotStart=null;this.plotPointerStart=null;this.plotSize=undefined;this.plotWidth=1;this.plotDepth=1;
     if(type==='gate')this.gateFacingExplicit=false;
+    if(!isDrawnWall(type)){this.around=null;this.aroundDrag=null;}else this.around=null;
     if(type!==this.game.state.placing){this.quarterTurn=false;this.turnCount=0;this.sizeTier='small';}
     this.loggingMode = false;
     if (type && this.game.state.ended) return;

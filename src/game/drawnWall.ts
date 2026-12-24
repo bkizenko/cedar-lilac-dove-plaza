@@ -13,7 +13,7 @@ import {joinedConstructionLine} from './linearConstruction';
 import {RING_CELL,centroid,pickGates,ringCells,type P} from './mind/ring';
 import {wallPieces} from './wallCurve';
 import {WALL_TYPES,bendRound,cellKey,gateTraffic,insideLoop,naturalBarrier,type LoopCell} from './wallRing';
-export type WallShape='line'|'box'|'circle';
+export type WallShape='line'|'box'|'circle'|'around';
 export type DrawnWallType='palisade'|'stonewall';
 export const DRAWN_WALL={/** longest side or diameter */maximumMetres:200,minimumMetres:12,maximumGates:8,gateSteps:4,/** hands called to one wall, however long */maximumCrew:8} as const;
 export const isDrawnWall=(t:unknown):t is DrawnWallType=>t==='palisade'||t==='stonewall';
@@ -33,6 +33,18 @@ export function drawnOutline(shape:'box'|'circle',a:P,b:P):P[]{
  // straight sides on the section grid, once round
  const C=RING_CELL,q=(n:number)=>Math.round(n/C)*C,x0=q(Math.min(a.x,x)),x1=q(Math.max(a.x,x)),z0=q(Math.min(a.z,z)),z1=q(Math.max(a.z,z)),out:P[]=[];
  for(let i=x0;i<x1;i+=C)out.push({x:i,z:z0});for(let j=z0;j<z1;j+=C)out.push({x:x1,z:j});for(let i=x1;i>x0;i-=C)out.push({x:i,z:z1});for(let j=z1;j>z0;j-=C)out.push({x:x0,z:j});
+ return out;
+}
+/** A line that meets a field, a house or water on its way goes round it by the shortest way, if there is one that is not absurdly long. */
+function lineRound(cells:LoopCell[],fine:(c:LoopCell)=>boolean,free:(x:number,z:number)=>boolean):LoopCell[]{
+ let out=cells;const C=RING_CELL;
+ for(let turn=0;turn<6;turn++){
+  const ok=out.map(fine),i=ok.findIndex((v,k)=>v&&k+1<out.length&&!ok[k+1]);if(i<0)break;let j=i+1;while(j<out.length&&!ok[j])j++;if(j>=out.length)break;
+  const a=out[i],b=out[j],id=(x:number,z:number)=>`${Math.round((x-a.x)/C)},${Math.round((z-a.z)/C)}`,kept=new Set(out.filter((_,k)=>k<i||k>j).map(c=>id(c.x,c.z))),most=(j-i)*4+16,from=new Map<string,P|null>([[id(a.x,a.z),null]]),queue:{p:P;d:number}[]=[{p:a,d:0}],goal=id(b.x,b.z);let found=false;
+  for(let q=0;q<queue.length&&!found;q++){const {p,d}=queue[q];if(d>=most)break;for(const [x,z] of [[p.x+C,p.z],[p.x-C,p.z],[p.x,p.z+C],[p.x,p.z-C]]){const k=id(x,z);if(from.has(k)||kept.has(k))continue;if(k===goal){from.set(k,p);found=true;break;}if(!free(x,z))continue;from.set(k,p);queue.push({p:{x,z},d:d+1});}}
+  if(!found)break;const way:LoopCell[]=[];for(let p=from.get(goal);p&&p!==a;p=from.get(id(p.x,p.z)))way.unshift({x:p.x,z:p.z,k:'w'});
+  if(!way.length)break;out=[...out.slice(0,i+1),...way,...out.slice(j)];
+ }
  return out;
 }
 /** Four sides, one gate in the middle of each: north, east, south and west. Fewer gates go to the busiest of these sides, more to the busiest places left. */
@@ -69,12 +81,12 @@ export function wallPreview(g:Game,plan:DrawnWall){
 }
 const words=(issue:string)=>/water|wet|shore/i.test(issue)?'water':/steep|cliff|rock/i.test(issue)?'steep ground':/Explore/i.test(issue)?'unexplored ground':/close|building|occupied/i.test(issue)?'buildings':/tree|clear|stump|outcrop|stone/i.test(issue)?'trees or rocks':issue.toLowerCase().slice(0,40);
 /** Plan the wall. Pure read. */
-export function planDrawnWall(g:Game,type:DrawnWallType,shape:WallShape,a:P,b:P,wanted:number,team=0,seen:WallVerdicts=new Map()):DrawnWall{
+export function planDrawnWall(g:Game,type:DrawnWallType,shape:WallShape,a:P,b:P,wanted:number,team=0,seen:WallVerdicts=new Map(),/** a line already worked out (wallAround.ts), and gates put by hand */given?:{cells:readonly P[];gates?:readonly P[]}):DrawnWall{
  const loop=shape!=='line',plan:DrawnWall={type,shape,cells:[],sections:0,gates:0,natural:0,joined:0,gaps:0,metres:0,cost:{},issue:null,note:''};
  const ask=(t:string,x:number,z:number)=>{const k=`${t}:${x},${z}`;let v=seen.get(k);if(v===undefined)seen.set(k,v=g.placementIssue(t as DrawnWallType,x,z,team));return v;};
  const shut=(x:number,z:number)=>{const k=`n:${x},${z}`;let v=seen.get(k);if(v===undefined)seen.set(k,v=naturalBarrier(g,x,z)?'n':null);return v==='n';};
- const outline=loop?drawnOutline(shape,a,b):straightAtGates(joinedConstructionLine(g.state.buildings,type,a,b,team),wanted);
- if(loop&&outline.length<12){plan.issue='Drag it larger';return plan;}
+ const outline=given?given.cells.map(c=>({x:c.x,z:c.z})):loop&&shape!=='around'?drawnOutline(shape,a,b):straightAtGates(joinedConstructionLine(g.state.buildings,type,a,b,team),wanted);
+ if(loop&&outline.length<12){plan.issue=shape==='around'?'No town of yours here to go round':'Drag it larger';return plan;}
  const ours=new Map<string,Building>();for(const o of g.state.buildings)if(o.team===team&&o.hp>0&&WALL_TYPES.has(o.type))ours.set(cellKey(o.x,o.z),o);
  let cells:LoopCell[]=outline.map(p=>({x:p.x,z:p.z,k:loop&&shut(p.x,p.z)?'n':'w'}));
  const fine=(c:LoopCell)=>c.k==='n'||ours.has(cellKey(c.x,c.z))||ask(type,c.x,c.z)===null;
@@ -86,9 +98,10 @@ export function planDrawnWall(g:Game,type:DrawnWallType,shape:WallShape,a:P,b:P,
    const n=cells.length,ok=cells.map(c=>fine(c)||given.has(cellKey(c.x,c.z))),start=ok.findIndex((v,i)=>v&&!ok[(i+1)%n]);if(start<0)break;
    let len=1;while(len<n-2&&!ok[(start+1+len)%n])len++;
    const round=bendRound(g,team,cells,start,len,held,judge);
-   if(round&&round.next.length<=n+Math.max(6,len*2))cells=round.next;else for(let i=0;i<len;i++){const c=cells[(start+1+i)%n];given.add(cellKey(c.x,c.z));}
+   if(round&&round.next.length<=n+Math.max(16,len*4))cells=round.next;else for(let i=0;i<len;i++){const c=cells[(start+1+i)%n];given.add(cellKey(c.x,c.z));}
   }
  }
+ if(!loop)cells=lineRound(cells,fine,(x,z)=>ask(type,x,z)===null);
  let blocked=false;
  for(const c of cells){
   const own=ours.get(cellKey(c.x,c.z)),issue=c.k==='n'||own?null:ask(type,c.x,c.z);
@@ -100,7 +113,8 @@ export function planDrawnWall(g:Game,type:DrawnWallType,shape:WallShape,a:P,b:P,
  if(need>0){
   const solid=(c?:DrawnCell)=>c?.k==='w'||c?.k==='have',straight=(i:number)=>{const p=at(i-1),q=at(i+1);return solid(p)&&solid(q)&&(p.x===q.x||p.z===q.z);};
   const room=(strict:boolean)=>plan.cells.map((c,i)=>c.k==='w'&&(!strict||straight(i))&&ask('gate',c.x,c.z)===null);
-  for(const i of loop?ringGates(g,team,plan.cells,room(true),room(false),need):lineGates(room(true),room(false),need))plan.cells[i].k='g';
+  const by=(given?.gates??[]).map(p=>{let k=-1,d=9;const ok=room(true);plan.cells.forEach((c,i)=>{const e=Math.hypot(c.x-p.x,c.z-p.z);if(ok[i]&&e<d){d=e;k=i;}});return k;}).filter((k,i,l)=>k>=0&&l.indexOf(k)===i);
+  for(const i of by.length?by.slice(0,need):loop?ringGates(g,team,plan.cells,room(true),room(false),need):lineGates(room(true),room(false),need))plan.cells[i].k='g';
  }
  for(const c of plan.cells){if(c.k==='w')plan.sections++;else if(c.k==='g')plan.gates++;else if(c.k==='n')plan.natural++;else if(c.k==='have')plan.joined++;else plan.gaps++;}
  plan.metres=(plan.sections+plan.gates)*RING_CELL;
