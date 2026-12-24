@@ -577,6 +577,8 @@ export class Game {
 
   private bridges: Building[] = [];
 
+  /** Every bridge the walking grid was last built with still stands, so walkable() answers as it did then. */
+  bridgesStand(){return this.bridges.every(b=>this.finished(b)&&!!b.bridge);}
   onFinishedBridge(x:number,z:number){return this.bridges.some(b=>this.finished(b)&&b.bridge&&onBridge(b.bridge,x,z));}
   travelHeight(x:number,z:number) {
     for(const b of this.bridges)if(this.finished(b)&&b.bridge&&onBridge(b.bridge,x,z))return bridgeHeight(this,b.bridge,x,z);

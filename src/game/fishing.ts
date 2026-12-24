@@ -131,6 +131,22 @@ const bankOffsets=FISHING_BANK_RADII.flatMap(radius=>Array.from({length:16},(_,i
 const bankApproaches=new WeakMap<Unit,{
   world:Game['world']; node:ResourceNode; revision:number; water:number; spot:WaterPoint;
 }>();
+/** The dry, open spots around one fish site. They are the same for every angler and change only with the ground, the water or the routes, so they are surveyed once. */
+type Shore={world:Game['world'];revision:number;water:number;tide:number|undefined;ground:number;bodies:unknown;falls:unknown;height:Game['height'];walkable:Game['walkable'];spots:WaterPoint[]};
+const shores=new WeakMap<ResourceNode,Shore>();
+function shoreSpots(g:Game,n:ResourceNode,revision:number):WaterPoint[]{
+  const world=g.world,old=shores.get(n),known=g.bridgesStand(),tide=world.seaTideY,ground=g.terrainRevision();
+  if(known&&old&&old.world===world&&old.revision===revision&&old.water===world.waterY&&old.tide===tide&&old.ground===ground&&old.bodies===world.waterBodies&&old.falls===world.waterfalls&&old.height===g.height&&old.walkable===g.walkable)return old.spots;
+  // These exact coordinates recur for many workers: use the shared raw surface cache.
+  const indexed=world.localWaterVersion===17,spots:WaterPoint[]=[];
+  for(const offset of bankOffsets){
+    const x=n.x+offset.x,z=n.z+offset.z;
+    if(g.height(x,z)<=(indexed?waterSurfaceAt(world,x,z):g.waterAt(x,z))+SHALLOW_FISH_SITE_RULES.dryClearanceMetres||!g.walkable(x,z))continue;
+    spots.push({x,z});
+  }
+  if(known)shores.set(n,{world,revision,water:world.waterY,tide,ground,bodies:world.waterBodies,falls:world.waterfalls,height:g.height,walkable:g.walkable,spots});
+  return spots;
+}
 export function fishingBank(g:Game,u:Unit,n:ResourceNode){
   if(u.haulage==="canoe"&&g.height(n.x,n.z)<=g.waterAt(n.x,n.z)+.3&&connectedForUnit(g,u,n.x,n.z))return {x:n.x,z:n.z};
   const revision=g.navigationRevision(),water=g.world.waterY;
@@ -141,16 +157,11 @@ export function fishingBank(g:Game,u:Unit,n:ResourceNode){
   if(gathering&&previous?.world===g.world&&previous.node===n&&previous.revision===revision&&previous.water===water&&u.stuckT<2)
     return previous.spot;
   let best:WaterPoint|null=null,score=Infinity;
-  // These exact coordinates recur for many workers. Reuse the shared raw
-  // surface cache here only. Tide, weather and terrain stay live on each call.
-  const world=g.world,indexed=world.localWaterVersion===17;
-  for(const offset of bankOffsets){
-    const x=n.x+offset.x,z=n.z+offset.z;
+  for(const {x,z} of shoreSpots(g,n,revision)){
     const dx=x-u.x,dz=z-u.z;
     if(Math.abs(dx)>=score||Math.abs(dz)>=score)continue;
     const distance=Math.hypot(dx,dz);
-    if(distance>=score||g.height(x,z)<=(indexed?waterSurfaceAt(world,x,z):g.waterAt(x,z))+SHALLOW_FISH_SITE_RULES.dryClearanceMetres||
-      !g.walkable(x,z)||!g.workBoard.connected(g,u.x,u.z,x,z))continue;
+    if(distance>=score||!g.workBoard.connected(g,u.x,u.z,x,z))continue;
     if(!g.canStep({...u,y:g.travelHeight(x,z)},x,z))continue;
     score=distance;best={x,z};
   }

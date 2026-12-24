@@ -18,8 +18,8 @@ export function planBridge(g:Game,x:number,z:number,opts?:{maxSpan?:number;accep
   let best:BridgeSpan|null=null,bestLength=Infinity;
   for(let i=0;i<16;i++){
     const a=i*Math.PI/16,dx=Math.sin(a),dz=Math.cos(a);
-    const bank=(sign:number)=>{
-      for(let r=2;r<=maxSpan/2;r+=.5){
+    const bank=(sign:number,reach:number)=>{
+      for(let r=2;r<=reach;r+=.5){
         const px=x+sign*dx*r,pz=z+sign*dz*r;
         if(g.height(px,pz)<=g.waterAt(px,pz)+.55)continue;
         // Dry frontage across the entire deck, plus room to walk off the end.
@@ -30,11 +30,13 @@ export function planBridge(g:Game,x:number,z:number,opts?:{maxSpan?:number;accep
           if(h<=g.waterAt(sx,sz)+.28||Math.abs(h-g.height(px,pz))>1.5||
             g.state.buildings.some(b=>b.hp>0&&Math.abs(sx-b.x)<b.w*.4+.6&&Math.abs(sz-b.z)<b.d*.4+.6)){clear=false;break;}
         }
-        if(clear)return {x:px,z:pz};
+        if(clear)return {x:px,z:pz,r};
       }
       return null;
     };
-    const left=bank(-1),right=bank(1);if(!left||!right)continue;
+    // One shore missing, or both together no shorter than the best crossing so far: nothing further to survey on this line.
+    const left=bank(-1,Math.min(maxSpan/2,bestLength));if(!left)continue;
+    const right=bank(1,Math.min(maxSpan/2,bestLength-left.r+1e-6));if(!right)continue;
     const length=Math.hypot(right.x-left.x,right.z-left.z);
     if(length<5||length>maxSpan||length>=bestLength||Math.abs(g.height(left.x,left.z)-g.height(right.x,right.z))>length*.18)continue;
     let water=0,valid=true;
