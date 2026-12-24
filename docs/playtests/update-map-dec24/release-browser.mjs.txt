@@ -1,0 +1,76 @@
+import {chromium} from 'playwright';
+import {readFileSync,mkdirSync} from 'node:fs';
+import assert from 'node:assert/strict';
+const dir='.play/mapguard/'+Date.now(),mode=process.argv[2]||'corner';
+mkdirSync(dir);console.log(dir,mode);
+const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader','--mute-audio']});
+try{
+ const page=await browser.newPage({viewport:{width:1280,height:720}});
+ let nav=0,polls=0;const errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,180));});
+ page.on('request',r=>{if(r.isNavigationRequest()&&r.frame()===page.mainFrame())nav++;});
+ await page.route('**/__hearthwild_live_report',r=>r.fulfill({status:204}));
+ await page.route('**/__hearthwild_health',r=>{polls++;return r.fulfill({json:{service:'hearthwild-play',release:'2026-12-24T04-00-00-000Z'}})});
+ const button=name=>page.getByRole('button',{name,exact:true}).first();
+ const snap=n=>page.screenshot({path:dir+'/'+n+'.jpg',quality:86});
+ const info=()=>page.evaluate(async()=>{
+  const {view:v,game:g}=window.__engine,s=g.state,w=g.world;
+  const sha=async bytes=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(x=>x.toString(16).padStart(2,'0')).join('');
+  return {seed:s.seed,terrain:await sha(w.heights),rivers:await sha(new TextEncoder().encode(JSON.stringify([w.features,w.rivers,w.waterBodies]))),
+   water: w.waterHeights?await sha(w.waterHeights):null,
+   speed:s.speed,pop:g.popNow(),camera:[v.look.x,v.look.y,v.look.z,v.yaw,v.pitch,v.dist],lab:!!g.testMode,errors:g.simulationErrors};
+ });
+ try{
+  await page.addInitScript(save=>{
+   if(!sessionStorage.getItem('created')){localStorage.setItem('dawn-of-empire-v17',JSON.stringify(save));sessionStorage.setItem('created','1');}
+   else window.bookmark=JSON.parse(sessionStorage.getItem('hearthwild:update-resume:v1')||'null');
+  },JSON.parse(readFileSync('.play/trade-dec24/late52.json')));
+  await page.goto('http://127.0.0.1:8159/?start=1',{waitUntil:'domcontentloaded'});
+  await page.locator('[data-start=continue]').click({timeout:65000});
+  await button('Pause').click({timeout:75000});
+  const dismiss=button('Dismiss hint');if(await dismiss.isVisible())await dismiss.click();
+  const update=button('Update ready');await update.waitFor({timeout:8000});
+  await page.evaluate(()=>{const e=window.__engine,v=e.view;e.focusMinimap(v.look.x+8,v.look.z-10);v.pitch=.75;v.yaw=.88;v.dist=53;e.game.state.speed=2;e.pushHud();});
+  const layout=async(name)=>{
+   await page.waitForTimeout(800);
+   const result=await update.evaluate(el=>{
+    const r=el.getBoundingClientRect();
+    const collisions=[...document.querySelectorAll('.hw-rail,.hw-hdock,.hw-dock,.hw-sel,.hw-status,.hw-mapdock,[aria-label="Autosave"]')].filter(o=>{
+     const b=o.getBoundingClientRect();
+     return b.height&&b.width&&b.bottom>r.top&&b.right>r.left&&b.top<r.bottom&&b.left<r.right;
+    }).map(o=>o.className);
+    return {color:getComputedStyle(el).color,x:r.left,bottom:innerHeight-r.bottom,width:r.width,height:r.height,collisions};
+   });console.log(name,result);await snap(name);
+   assert.ok(result.color.match(/[0-9]+/g).every(v=>Number(v)<65));assert.ok(result.x<160&&result.bottom>=0&&result.bottom<250);
+   assert.deepEqual(result.collisions,[]);
+  };
+  await layout('ready');
+  await page.setViewportSize({width:1024,height:680});await layout('compact');await page.setViewportSize({width:1280,height:720});
+  await page.evaluate(()=>{const e=window.__engine;e.game.selectEntity(e.game.campOf(0));e.pushHud();});
+  await page.locator('.hw-sel').waitFor({timeout:5000});await layout('selected');
+  await page.keyboard.press('Escape');await page.waitForTimeout(750);
+  const original=await info();console.log('original',JSON.stringify(original));assert.equal(original.pop,323);
+  if(mode==='wrong'){
+   await page.evaluate(()=>{const e=window.__engine;e.game.world.heights[0]+=1;});
+  }else await button('Resume').click();
+  assert.equal(nav,1);
+  const reloaded=page.waitForEvent('domcontentloaded',{timeout:70000});
+  await update.press('Enter');await reloaded;
+  if(mode==='wrong'){
+   const warning=page.locator('.hw-start-error');await warning.waitFor({timeout:65000});
+   console.log('refusal',await warning.innerText(),await page.evaluate(()=>window.bookmark.seed));
+   assert.match(await warning.innerText(),/map/);
+   assert.equal(await page.evaluate(()=>window.bookmark.seed),original.seed);
+   assert.equal(await page.locator('[data-start=continue]').count(),0);
+   await snap('refusal');
+   assert.ok(await page.evaluate(()=>window.__engine.game.state.paused));
+  }else{
+   await page.waitForFunction(()=>window.bookmark&&window.__engine?.game.started&&!window.__engine.game.state.paused&&window.__engine.game.state.time>window.bookmark.time+.15,undefined,{timeout:65000});
+   const resumed=await info();console.log('resumed',JSON.stringify(resumed));assert.deepEqual(resumed,original);
+   console.log('time',await page.evaluate(()=>[window.bookmark.time,window.__engine.game.state.time]));
+   await snap('resumed');
+  }
+  console.log({nav,polls,errors});assert.equal(nav,2);assert.deepEqual(errors,[]);
+ }catch(error){console.log('failed',String(error).slice(0,320),errors);await snap('fail');process.exitCode=1;}
+}finally{await browser.close();}

@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+[Dec 24 map checks](docs/playtests/update-map-dec24/README.md) verified 58ea50a on 8126 with the Trade redesign and a lower-left Update ready button. Matching seed, height, water and landform checks passed in an isolated year-52 village. A changed vertex at the same seed stopped at the title. Next measure the 265-person 16× workload. No frozen gate changed.
+
 [Dec 24 trade and update checks](docs/playtests/trade-dec24/README.md) cover picture offers, counteroffers and restoring a synthetic year-52 village. The field and sowing changes in 56e8157 are live on 8126. Trade is a separate source change awaiting owner review. Next measure frame time at 265 residents and 16×, then isolate the group arrival failure. No acceptance count change.
 
 [Dec 24 update safety](docs/playtests/update-dec24/README.md) reproduced an unsolicited refresh and a false interrupted start in a disposable profile. Source now requires Menu → Game → Save & update. Keep 8126 untouched while a village may be active. Next repeat the separate-port check on integrated main before a safe release. The existing non-Lab reveal regression needs review after the gameplay hold.
