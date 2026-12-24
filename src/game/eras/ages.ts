@@ -8,7 +8,7 @@ export const FUTURE={atomic:8,information:9,solar:10,last:10} as const;
 /** Only for worlds without discovery by practice: what a people shows in its stores before it is counted into the age. Kept, never paid. */
 export const FUTURE_COST:Record<number,{food:number;wood:number;stone:number;copper:number;iron:number;pop:number}>={
  8:{food:1250,wood:480,stone:400,copper:140,iron:120,pop:240},9:{food:1400,wood:500,stone:440,copper:170,iron:150,pop:270},10:{food:1550,wood:520,stone:480,copper:200,iron:180,pop:300}};
-/** The course a people may set on entering each age. The effects are read where they work: grid.ts, flights.ts, chips.ts, colony.ts. */
+/** The course a people may set on entering each age. The effects are read where they work: grid.ts, flights.ts, rockets.ts, information/index.ts, colony.ts. */
 export const FUTURE_CHOICES=[
  {econ:{name:'Power for all',hint:'Reactors give 25% more current'},army:{name:'Second line',hint:'Half of your rockets survive a first blow; soldiers are stronger'}},
  {econ:{name:'Careful makers',hint:'A third fewer chips are spoiled'},army:{name:'Signals',hint:'Lies about you fade faster; soldiers are stronger'}},

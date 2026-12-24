@@ -12,13 +12,14 @@ import {AGES,BUILDINGS,UNITS} from './constants';
 import {resolveGate} from './extensions';
 import {ladderEBuildingIssue,ladderEUnitIssue} from './ladder/ladderE';
 import {ageName} from './ladder/industry';
+import {awayIssue} from './eras/solar/airless';
 
 /** null = may place; string = why not. */
 export function buildingEraIssue(g:Game,type:BldType,team=0):string|null{
  const d=BUILDINGS[type];if(!d)return null;
  if(type==='inkhouse'&&g.state.ladderD!==1)return 'This world has no oak gall sources';
  if(type==='henhouse')return buildingEraIssue(g,'pen',team); // whoever can pen animals can keep hens
- const world=ladderEBuildingIssue(g,type);if(world)return world; // ironworks: ladder E worlds only
+ const world=ladderEBuildingIssue(g,type)??awayIssue(g.state,type);if(world)return world; // ironworks: ladder E worlds only
  const camp=campBuildingIssue(g,type,team);if(camp)return camp;
  if(type==='watchtower'&&g.tribe(team).age>=1)return null;
  // The settled era grants basic mill engineering; a working method still lets

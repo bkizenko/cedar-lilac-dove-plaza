@@ -883,6 +883,8 @@ export type GameState = {
   ladderG?: 1;
   /** What the ages after steam leave behind (src/game/eras/future.ts). */
   future?: import('./eras/future').FutureState;
+  /** Set only while the player is on another world: the town there, and where the old world is kept (src/game/eras/solar/world.ts). */
+  away?: import('./eras/solar/world').Away;
   projectiles: Projectile[];
   floaters: Floater[];
   particles: Particle[];

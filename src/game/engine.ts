@@ -73,7 +73,8 @@ import { encodeGame, decodeGame,gameSnapshot,validateGameSave,validateGameSnapsh
 import { KeyboardCommands } from "./keyboard";
 import { saveStorage } from "./saveStore";
 import {isolatedProfile} from './saveStore';
-import {archiveWorld,openSavedWorld} from "./savedWorlds";
+import {archiveWorld,openSavedWorld,savedWorlds} from "./savedWorlds";
+import {land,report,resume as resumeTown,takeReport,worldRequest,worldSeed} from "./eras/solar/world";
 import { BUILD_ORDER, BUILDINGS, TILE, SAVE_KEY } from "./constants";
 import { buildingHoverText } from "./buildingHoverText";
 import { fireHoverText } from "./fireView";
@@ -906,7 +907,35 @@ export class Engine {
       this.lastLifecycle={operation:'promote-lab',mode:next.host?'worker':'main',save:saved.status};this.presentationNotice(message,6);return message;
     }catch(error){return error instanceof Error?error.message:'Could not promote Test Lab.';}finally{this.sceneBuilding=false;if(!applied){next?.host?.dispose();loadProgress.finish();}this.finishLifecycle(t);}
   }
-  async importVillage(file:File):Promise<VillageImportResult>{
+  /** Go and live in a town of ours on another world. The old world is kept whole on the shelf of saved worlds and stands still meanwhile. */
+  async goToWorld(colonyId:number):Promise<string>{
+    if(this.originalGame||this.game.testMode||!this.commandReady)return 'Leave the test first.';
+    const t=this.beginLifecycle();let raw:unknown,name='';
+    try{
+      const town=t.game.state.future?.colonies.find(c=>c.id===colonyId&&c.team===0);if(!town||town.people<1)return 'Nobody is there.';name=town.name;
+      const saved=await this.checkpointService.save('export',true);if(!this.currentLifecycle(t)||saved.status!=='committed'||!saved.checkpoint)return 'The old world could not be kept safe first.';
+      const home=JSON.parse(JSON.stringify(parseStoredSave(saved.checkpoint.serialized))) as {state:Game['state']},kept=home.state.future?.colonies.find(c=>c.id===colonyId);if(!kept)return 'Nobody is there.';
+      const shelf=await archiveWorld(saved.checkpoint.serialized,'campaign',`Old world, left for ${name}`,undefined,true);
+      let game:Game;const known=kept.map&&savedWorlds().some(w=>w.id===kept.map)?await openSavedWorld(kept.map):null;
+      if(known){game=decodeGame(known);if(!resumeTown(game,kept))return 'That world could not be opened.';game.state.away!.home={id:shelf.id,name:game.state.away!.home.name,time:home.state.time};}
+      else{game=new Game();const made=await runSliced(game.resetSteps(worldSeed(home.state.seed,kept.world,kept.id),21,worldRequest(home.state)),{onProgress:f=>loadProgress.advance(f),cancelled:()=>!this.currentLifecycle(t)});if(made===undefined&&!this.currentLifecycle(t))return 'The voyage was broken off.';land(game,home.state,kept,shelf.id);}
+      raw=encodeGame(game);
+    }catch(error){return error instanceof Error?error.message:'The voyage was broken off.';}finally{this.finishLifecycle(t);}
+    const done=await this.importVillage(new File([JSON.stringify(raw)],'world.json',{type:'application/json'}),true);return done.applied?`You are at ${name}. The old world waits.`:done.message;
+  }
+  /** Back to the old world, with word of what has become of the town. The town's own map is kept for the next visit. */
+  async returnHome():Promise<string>{
+    if(!this.commandReady||!this.game.state.away)return 'This is home.';
+    const t=this.beginLifecycle();let raw:unknown;
+    try{
+      const saved=await this.checkpointService.save('export',true);if(!this.currentLifecycle(t)||saved.status!=='committed'||!saved.checkpoint)return 'This world could not be kept safe first.';
+      const town=report(t.game),from=t.game.state.away;if(!town||!from)return 'This is home.';const shelf=await archiveWorld(saved.checkpoint.serialized,'campaign',town.name,undefined,true);
+      const home=JSON.parse(JSON.stringify(await openSavedWorld(from.home.id))) as {state:Game['state']};if(!takeReport(home.state,town,shelf.id))return 'The old world does not know this town.';raw=home;
+    }catch(error){return error instanceof Error?error.message:'The way home was lost.';}finally{this.finishLifecycle(t);}
+    const done=await this.importVillage(new File([JSON.stringify(raw)],'world.json',{type:'application/json'}),true);return done.applied?'You are home. No time has passed here.':done.message;
+  }
+  /** `kept`: the outgoing world is already on the shelf. */
+  async importVillage(file:File,kept=false):Promise<VillageImportResult>{
     const cancelled=():VillageImportResult=>({applied:false,saved:false,message:'Import cancelled — the active village changed.'});
     if(this.disposed||this.closing)return cancelled();
     if(this.originalGame){const message='Leave test mode before importing a village';this.presentationNotice(message,4);return{applied:false,saved:false,message};}
@@ -915,7 +944,7 @@ export class Engine {
       loadProgress.reach('save');const text=await file.text();if(!this.currentLifecycle(t))return cancelled();const raw=JSON.parse(text);validateGameSave(raw);
       next=await this.prepareVillage(raw,!!t.host);if(!this.currentLifecycle(t)){next.host?.dispose();return cancelled();}
       await this.pauseLifecycleOwner(t);
-      if(t.game!==this.titlePreview&&t.game.started&&!t.game.awaitingStart){const protectedCopy=await this.checkpointService.save('protected',true);if(!this.currentLifecycle(t))return cancelled();if(protectedCopy.status!=='committed'||!protectedCopy.checkpoint)throw new Error('Could not protect your current village. Download it before importing another save.');await archiveWorld(protectedCopy.checkpoint.serialized,'campaign');if(!this.currentLifecycle(t))return cancelled();}
+      if(!kept&&t.game!==this.titlePreview&&t.game.started&&!t.game.awaitingStart){const protectedCopy=await this.checkpointService.save('protected',true);if(!this.currentLifecycle(t))return cancelled();if(protectedCopy.status!=='committed'||!protectedCopy.checkpoint)throw new Error('Could not protect your current village. Download it before importing another save.');await archiveWorld(protectedCopy.checkpoint.serialized,'campaign');if(!this.currentLifecycle(t))return cancelled();}
       // Keep the outgoing village's recoverable primary too; never encode a projection.
       if(t.game!==this.titlePreview&&t.game.started&&!t.game.awaitingStart){await this.checkpointService.save('village',true);if(!this.currentLifecycle(t))return cancelled();}
       await this.installVillageAsync(next,false,()=>this.currentLifecycle(t));applied=true;const appliedEpoch=this.dispatchEpoch;
