@@ -130,6 +130,8 @@ test('automatic processing preserves clean grain when water for baking is unavai
  drive(g, 6);
  assert.equal(g.state.production.projects.length, 0);
  assert.ok(tribe.foodLots.grain > 4);
+ assert.equal(tribe.items.flour ?? 0, 0);
+ assert.equal(g.state.production.metrics.grainUsed, 0);
 });
 
 test('a green threshing floor preview places a paid plan without prior hand-threshing',()=>{

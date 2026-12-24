@@ -107,6 +107,22 @@ function search(
     }
     const x=id%width,z=Math.floor(id/width),base=cost[id];
     const left=id-1,right=id+1,up=id-width,down=id+width;
+    // On open ground all eight moves are legal. A shared set bit proves
+    // every neighbour is nonzero, including both gates of each diagonal.
+    // Mixed nonzero flags can miss this shortcut and use the ordinary checks.
+    // The current cell may itself be blocked when a route starts.
+    if(x>0&&x+1<width&&z>0&&z+1<height&&
+        (grid[left]&grid[right]&grid[up]&grid[down]&grid[up-1]&grid[up+1]&grid[down-1]&grid[down+1])){
+      relax(id,up-1,x-1,z-1,true,base);
+      relax(id,up,x,z-1,false,base);
+      relax(id,up+1,x+1,z-1,true,base);
+      relax(id,left,x-1,z,false,base);
+      relax(id,right,x+1,z,false,base);
+      relax(id,down-1,x-1,z+1,true,base);
+      relax(id,down,x,z+1,false,base);
+      relax(id,down+1,x+1,z+1,true,base);
+      continue;
+    }
     const canLeft=x>0&&grid[left],canRight=x+1<width&&grid[right];
     const canUp=z>0&&grid[up],canDown=z+1<height&&grid[down];
     if(canUp){

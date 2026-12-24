@@ -1,0 +1,39 @@
+vite v8.2.2 building client environment for production...
+transforming...
+✓ 3032 modules transformed.
+rendering chunks...
+computing gzip size...
+.play/laptop24/static/local-play.html                           1.71 kB │ gzip:     0.85 kB
+.play/laptop24/static/assets/autosave.worker-D8BreciB.js    3,556.76 kB
+.play/laptop24/static/assets/simulation.worker-DYaHvq-w.js  3,902.52 kB
+.play/laptop24/static/assets/BattleSandbox-Dy7z0Odn.css         2.67 kB │ gzip:     0.87 kB
+.play/laptop24/static/assets/local-play-CTtCQqQi.css          273.12 kB │ gzip:    52.38 kB
+.play/laptop24/static/assets/saveStore-xYnzNANx.js              5.37 kB │ gzip:     2.09 kB
+.play/laptop24/static/assets/BattleSandbox-D0Pl3KDI.js          9.53 kB │ gzip:     4.33 kB
+.play/laptop24/static/assets/constants-D6_FNeG5.js             17.88 kB │ gzip:     6.87 kB
+.play/laptop24/static/assets/engine-DhIeNO14.js             1,060.67 kB │ gzip:   356.51 kB
+.play/laptop24/static/assets/local-play-C45UdPeL.js         2,703.57 kB │ gzip:   821.31 kB
+.play/laptop24/static/assets/encounters-D92J_rq5.js         3,914.89 kB │ gzip: 1,296.85 kB
+
+✓ built in 4.32s
+[plugin builtin:vite-reporter]
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+[PLUGIN_TIMINGS] Your build spent 82% of 4.3s inside plugin hooks (3.6s).
+Measured inside the callback, so queue time is excluded and time the callback itself awaited is not:
+  - @tailwindcss/vite:generate:build transform (36%, 1.5s, 42 calls)
+Those rows are 36% of the build; the rest of the 82% is below.
+Not measurable — 3 hooks whose calls overlap, so elapsed time covers work other calls were doing. Profile with `node --cpu-prof`:
+  - vite:css transform (42 calls)
+  - vite:css-post renderChunk (6 calls)
+  - vite:worker-import-meta-url transform (2 calls)
+See https://rolldown.rs/reference/InputOptions.checks#plugintimings for more details.
+
+bundle-smoke: <repo>/.play/laptop24
+  entries: local-play-C45UdPeL.js
+  main realm: 4 chunk(s) evaluated, 0 failure(s)
+  worker simulation.worker-DYaHvq-w.js: ok
+  worker autosave.worker-D8BreciB.js: ok
+bundle-smoke OK: 6 chunk(s) evaluated without a load-time exception.

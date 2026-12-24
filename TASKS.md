@@ -4,6 +4,14 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+[Dec 24 · V04 gathering routes](docs/playtests/trails24-dec24/README.md) traced 94% of search time to gathering. Open ground now checks all neighbours together. 35/35 tests passed. Overall speed unproven at 2.89× in Chrome with 16× requested. Next measure detours and arrivals by gathering site.
+
+[Dec 24 · Illness warning](docs/playtests/ill24-dec24/README.md) names the raw rations eaten and fits the next cooking step above Journeys. All four kitchen states passed in Chrome. 47/48 tests passed, one existing porridge project failure. Next profile failed exploration searches with 1,000 residents. V04 stays open.
+
+[Dec 24 · Town work at 1,000 residents](docs/playtests/steady24-dec24/README.md) removed repeated tree district checks. Identical decisions, traces and saves. 47/49 checks passed, both failures confirmed on the original board. Chrome reached 3.01× at 16×. Next fit the long illness remedy, then profile failed exploration searches. V04 remains open.
+
+[Dec 24 · Laptop HUD](docs/playtests/laptop24-dec24/README.md) fixed the clipped completion notice, dim selected clock control and small town labels in source. 83/83 checks passed plus Chrome at four sizes. Next profile 1,000 residents with Auto and no calendar jump. V04 stays open.
+
 [Dec 24 · V04 at 1,000 residents](docs/playtests/kilo24-dec24/README.md) cut route replay time 26.3% with identical traces and saves. 43/43 passed. Chrome reached 3.33× at 16× requested. V04 stays open. Next fix the clipped well notice and dim speed selection at 1280×720, then repeat the profile without advancing the calendar.
 
 [Dec 24 · Battle sandbox](docs/playtests/battle-sandbox-dec24/README.md) is in source at `/?sandbox=battle`. Both sides, nine weapons, four formations, play, pause, speed and reset. 39/39 and disposable Chrome passed. Next profile 1,000 residents, then HUD faults at 1280×720.

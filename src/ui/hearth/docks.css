@@ -38,6 +38,12 @@
 /* ---------- clock dock (top right): time, speed, sound, Test lab, menu; Paused beside it; Alerts and News attached under it ---------- */
 .hw .hw-speed{gap:var(--hw-dock-pad);padding:var(--hw-dock-pad);border-radius:var(--hw-r-m)}
 .hw .hw-speed-set{gap:var(--hw-dock-pad)}
+/* The hover wash on an ordinary button leaves pressed dark text on wood.
+   Keep the selected clock control opaque while the pointer stays on it. */
+.hw .hw-speed-set .hw-btn.is-on{
+ background:var(--hw-gold);border-color:var(--hw-gold-2);color:var(--hw-gold-ink);
+ transition-property:border-color,transform;
+}
 @media (min-width:761px){
  .hw .hw-top-right{position:relative}
  .hw .hw-top-right .hw-notes{position:absolute;right:0;top:calc(100% + var(--hw-u));max-height:max(96px,calc(100dvh - 152px - var(--hw-edge) - var(--hw-mapdock-h) - var(--hw-u)))}
@@ -299,6 +305,13 @@
  .hw .hw-prio,.hw .hw-prio .hw-fold-group{gap:4px}
  .hw .hw-prio .hw-chiprow{gap:4px;padding:2px}
  .hw .hw-prio :is(.hw-chip-btn,.hw-fold-min){min-height:var(--hw-ctl-s)}
+ /* Two needs rows and a two-line notice fit the 164px above Journeys
+    at 720p. Leave longer news and extra cards in the scrollable stack. */
+ .hw .hw-prio .hw-info[data-note^="banner:"]{padding:2px 6px;gap:6px}
+ .hw .hw-prio .hw-info[data-note^="banner:"] .hw-note-main b{font-size:var(--hw-fs-s);overflow-wrap:anywhere}
+ .hw .hw-prio .hw-info[data-note^="banner:"] .hw-medal{width:36px;height:36px}
+ .hw .hw-prio .hw-info[data-note^="banner:"] .hw-medal svg{width:var(--hw-ctl-ico);height:var(--hw-ctl-ico)}
+ .hw .hw-prio .hw-info .hw-note-x{flex:none}
 }
 
 /* The update action shares the left slot with selection and clears the Saved cue. */

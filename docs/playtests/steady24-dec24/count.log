@@ -1,0 +1,24 @@
+requested 16 Auto true population 1000
+{
+  checks: 1695745,
+  trees: 1288548,
+  ignored: 780323,
+  distinct: 1275,
+  homeCount: Map(9) {
+    3256 => 373644,
+    3363 => 118180,
+    3464 => 87286,
+    3565 => 62761,
+    3666 => 74613,
+    3767 => 129656,
+    4067 => 89460,
+    4167 => 352550,
+    3867 => 398
+  },
+  total: 1306378,
+  calls: 5027,
+  districts: 5007
+}
+(node:47537) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+exit 0

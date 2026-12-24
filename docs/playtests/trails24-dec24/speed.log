@@ -1,0 +1,24 @@
+same paths or failures 97950
+(node:49157) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+original 794 {
+  ms: 975.9267080000001,
+  cells: 50461,
+  noPath: 208,
+  stats: { hits: 0, resumes: 81, searches: 794, entries: 77, cells: 4673 }
+}
+changed 794 {
+  ms: 1015.895,
+  cells: 50461,
+  noPath: 208,
+  stats: { hits: 0, resumes: 81, searches: 794, entries: 77, cells: 4673 }
+}
+original [ 990, 1009, 995, 1127, 1001, 997 ] median 999 mean 1019.8333333333334
+changed [ 985, 1048, 1107, 942, 948, 967 ] median 976 mean 999.5
+(node:49158) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+original [ 1245, 1247, 1250, 1258 ] median 1248.5
+changed [ 1183, 1235, 1196, 1284 ] median 1215.5
+(node:49171) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+exit 0
