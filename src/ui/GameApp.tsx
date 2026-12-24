@@ -93,11 +93,15 @@ const EMPTY: HudSnapshot = {
 };
 
 const BattleSandbox=lazy(()=>import('./BattleSandbox'));
+const BuildSandbox=lazy(()=>import('./BuildSandbox'));
 
 // Choose before mounting any campaign hooks, including save hydration and autosave.
 export function GameApp({search=typeof window==='undefined'?'':window.location.search}:{search?:string}) {
-  if(new URLSearchParams(search).get('sandbox')==='battle')
+  const sandbox=new URLSearchParams(search).get('sandbox');
+  if(sandbox==='battle')
     return <Suspense fallback={<div role="status">Preparing the field…</div>}><BattleSandbox/></Suspense>;
+  if(sandbox==='build')
+    return <Suspense fallback={<div role="status">Preparing the ground…</div>}><BuildSandbox/></Suspense>;
   return <Campaign/>;
 }
 

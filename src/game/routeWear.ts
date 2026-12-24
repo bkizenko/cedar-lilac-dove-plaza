@@ -43,10 +43,8 @@ export const ROUTE_RULES={
 
 export type RouteStage='none'|'faint'|'worn'|'beaten';
 /** F4 (forces layer): a paid surfacing project on a beaten corridor. Finished when progress >= need (sim seconds of labour). */
-export type RoadSurface={v:1;team:number;progress:number;need:number;/** laid by people at the spot (forces/roadCrews.ts); absent on projects from older saves, which finish by themselves */hands?:true;/** LATE2: rail laid on a finished road (ladder E worlds only; ladder/rail.ts) */rail?:{team:number;progress:number;need:number}};
+export type RoadSurface={v:1;team:number;progress:number;need:number;/** laid by people at the spot (forces/roadCrews.ts); absent on projects from older saves, which finish by themselves */hands?:true;/** drawn by hand where nobody had to walk first (drawnRoad.ts): it is no track until it is laid */drawn?:true;/** LATE2: rail laid on a finished road (ladder E worlds only; ladder/rail.ts) */rail?:{team:number;progress:number;need:number}};
 export type Corridor={id:number;ax:number;az:number;bx:number;bz:number;/** x,z interleaved from a to b, 0.1 m resolution */pts:number[];len:number;trips:number;count:number;last:number;byTeam:Record<string,number>;/** F4: surfacing project; absent on every legacy corridor */surface?:RoadSurface};
-/** A finished road runs from one place to another: goods, news and armies move between them as if they were neighbours. */
-export function roadJoins(g:Game,a:{x:number;z:number},b:{x:number;z:number},reach=45):boolean{return routeCorridors(g).some(c=>roadSurfaced(c)&&(Math.hypot(c.ax-a.x,c.az-a.z)<reach&&Math.hypot(c.bx-b.x,c.bz-b.z)<reach||Math.hypot(c.bx-a.x,c.bz-a.z)<reach&&Math.hypot(c.ax-b.x,c.az-b.z)<reach));}
 /** F4: true once a corridor's surfacing project is finished. */
 export const roadSurfaced=(c:Corridor)=>!!c.surface&&c.surface.progress>=c.surface.need;
 export type RouteWearState={version:1;enabled:boolean;nextId:number;corridors:Corridor[]};
@@ -61,6 +59,35 @@ export function setRoutesEnabled(g:Game,on:boolean){const s=state(g);s.enabled=!
 function state(g:Pick<Game,'state'>){return st(g).routeWear??={version:1,enabled:true,nextId:1,corridors:[]};}
 export const routeCorridors=(g:Pick<Game,'state'>):readonly Corridor[]=>st(g).routeWear?.corridors??[];
 export const corridorWear=(c:Corridor)=>wearOf(c.trips);
+/** Metres from a point to the nearest part of a way. */
+export function corridorGap(c:Pick<Corridor,'pts'>,x:number,z:number){
+ let best=Infinity;const p=c.pts;
+ for(let i=0;i+3<p.length;i+=2){const dx=p[i+2]-p[i],dz=p[i+3]-p[i+1],f=Math.max(0,Math.min(1,((x-p[i])*dx+(z-p[i+1])*dz)/(dx*dx+dz*dz||1)));best=Math.min(best,Math.hypot(x-p[i]-dx*f,z-p[i+1]-dz*f));}
+ return best;
+}
+/** Finished roads grouped into nets: a road that ends on another belongs to the same net, so a road may join many towns. */
+const nets=new WeakMap<Game,{rev:number;state:unknown;list:Corridor[][]}>();
+function roadNets(g:Game){
+ const rev=routeRevision(g),old=nets.get(g);if(old&&old.rev===rev&&old.state===g.state)return old.list;
+ const R=ROUTE_RULES.matchMetres,touch=(a:Corridor,b:Corridor)=>corridorGap(b,a.ax,a.az)<R||corridorGap(b,a.bx,a.bz)<R||corridorGap(a,b.ax,b.az)<R||corridorGap(a,b.bx,b.bz)<R;
+ let list:Corridor[][]=[];
+ for(const c of routeCorridors(g)){if(!roadSurfaced(c))continue;const met=list.filter(n=>n.some(o=>touch(c,o)));list=[...list.filter(n=>!met.includes(n)),[c,...met.flat()]];}
+ nets.set(g,{rev,state:g.state,list});return list;
+}
+/** Places joined by finished road: goods, news and armies move between them as if they were neighbours. */
+export function roadJoins(g:Game,a:{x:number;z:number},b:{x:number;z:number},reach=45):boolean{
+ const near=(n:Corridor[],p:{x:number;z:number})=>n.some(c=>corridorGap(c,p.x,p.z)<reach);
+ return roadNets(g).some(n=>near(n,a)&&near(n,b));
+}
+/** A way that was drawn, not walked. It carries no wear until people have laid it. */
+export function addDrawnCorridor(g:Game,line:readonly number[],team:number):Corridor{
+ const s=state(g);let len=0;for(let i=2;i<line.length;i+=2)len+=Math.hypot(line[i]-line[i-2],line[i+1]-line[i-1]);
+ const pts=resample(line,Math.max(6,Math.min(ROUTE_RULES.maxPoints,Math.round(len/4)))).map(round1),n=pts.length;
+ if(s.corridors.length>=ROUTE_RULES.maxCorridors){let drop=-1;s.corridors.forEach((c,i)=>{if(!c.surface&&(drop<0||c.trips<s.corridors[drop].trips))drop=i;});if(drop>=0)s.corridors.splice(drop,1);}
+ const c:Corridor={id:s.nextId++,ax:pts[0],az:pts[1],bx:pts[n-2],bz:pts[n-1],pts,len:round1(len),trips:0,count:1,last:g.state.time,byTeam:{[team]:1}};
+ s.corridors.push(c);bump(g);return c;
+}
+export function removeCorridor(g:Game,id:number){const s=st(g).routeWear;if(!s)return;s.corridors=s.corridors.filter(c=>c.id!==id);bump(g);}
 
 /* ---------------------------------------------------------------- journeys (transient, never saved) */
 type Journey={ox:number;oz:number;tx:number;tz:number;pts:number[];len:number;lx:number;lz:number;t:number;team:number};
@@ -153,9 +180,9 @@ export function tickRouteWear(g:Game,dt:number){
  if(!s||!s.corridors.length)return;
  const k=Math.pow(.5,dt/ROUTE_RULES.halfLifeSeconds);
  let changed=false;
- for(const c of s.corridors){c.trips*=k;if(c.surface&&c.trips<FORCES.road.keepTrips)c.trips=FORCES.road.keepTrips;for(const t of Object.keys(c.byTeam))c.byTeam[t]*=k;}
+ for(const c of s.corridors){c.trips*=k;if(c.surface&&c.trips<FORCES.road.keepTrips&&(!c.surface.drawn||roadSurfaced(c)))c.trips=FORCES.road.keepTrips;for(const t of Object.keys(c.byTeam))c.byTeam[t]*=k;}
  const before=s.corridors.length;
- s.corridors=s.corridors.filter(c=>c.trips>=ROUTE_RULES.pruneBelowTrips);
+ s.corridors=s.corridors.filter(c=>c.surface||c.trips>=ROUTE_RULES.pruneBelowTrips);
  if(s.corridors.length!==before)changed=true;
  // The field is rebuilt a few times a minute, not every tick.
  const stamp=Math.floor(g.state.time/3);

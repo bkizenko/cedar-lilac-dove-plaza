@@ -29,7 +29,7 @@ export {carryPace,loadTerm,gradeTerm,surfaceTerm} from './load';
 export {usesTransport,carrierOf,classifySurface,surfaceAt,unitCarryPace,tripSeconds} from './pace';
 export {railQuote,railIssue,queueRail,railProgress,railLaid,RAIL_RULES,type RailQuote} from '../ladder/rail';
 export {roadQuote,roadIssue,queueRoadSurfacing,roadProgress,forcesRoadsTick,sanitizeRoadSurfaces,type RoadQuote} from './roads';
-export {orderRoad,reviewRoads,roadCrewAI,roadWorth,bestRoad,roadHead,ROAD_CREW_RULES} from './roadCrews';
+export {orderRoad,orderDrawnRoad,cancelRoad,takeUpRoad,crewOf,roadFromFarEnd,reviewRoads,roadCrewAI,roadWorth,bestRoad,roadHead,ROAD_CREW_RULES} from './roadCrews';
 export {margin,stateOf,STRUCTURE_STATES} from './structure';
 export {BRIDGE_FLOOD_RULES,carrierClass,bridgeClosedReason,closedBridgesFor,bridgeStepRefused,carrierWalkGrid,carrierCutter,bridgeState,floodFreeboard,floodDamage,pierCurrentSpeeds,floodCheckBridge,reviewBridgeFloods,returnArchCentring,forcesBridgesTick,type FloodCheck} from './bridges';
 export {withBearing,footprintBearing,deepFoundationReady,setFootingSkip,footingSkip,foundationStress,foundationWearMultiplier,forcesFoundationsTick,retrofitQuote,retrofitIssue,queueFootingRetrofit,settling,settleCause,type RetrofitQuote} from './foundations';
