@@ -1,0 +1,305 @@
+TAP version 13
+# (node:1890) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: peace travels 0 to 1 with strict saves at both ends
+not ok 1 - peace travels 0 to 1 with strict saves at both ends
+  ---
+  duration_ms: 650.512542
+  type: 'test'
+  location: './scripts/deals-peace.test.mjs:18:80'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+    + 'A peace settlement still needs a peace delegation.'
+    - null
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: ~
+  actual: 'A peace settlement still needs a peace delegation.'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://./scripts/deals-peace.test.mjs:21:9)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: truce travels 0 to 1 with strict saves at both ends
+not ok 2 - truce travels 0 to 1 with strict saves at both ends
+  ---
+  duration_ms: 465.335458
+  type: 'test'
+  location: './scripts/deals-peace.test.mjs:18:80'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+    + 'A truce needs the two sides to agree on a term.'
+    - null
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: ~
+  actual: 'A truce needs the two sides to agree on a term.'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://./scripts/deals-peace.test.mjs:21:9)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: peace travels 1 to 2 with strict saves at both ends
+not ok 3 - peace travels 1 to 2 with strict saves at both ends
+  ---
+  duration_ms: 425.997
+  type: 'test'
+  location: './scripts/deals-peace.test.mjs:18:80'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+    + 'A peace settlement still needs a peace delegation.'
+    - null
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: ~
+  actual: 'A peace settlement still needs a peace delegation.'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://./scripts/deals-peace.test.mjs:21:9)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: truce travels 1 to 2 with strict saves at both ends
+not ok 4 - truce travels 1 to 2 with strict saves at both ends
+  ---
+  duration_ms: 431.196875
+  type: 'test'
+  location: './scripts/deals-peace.test.mjs:18:80'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+    + 'A truce needs the two sides to agree on a term.'
+    - null
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: ~
+  actual: 'A truce needs the two sides to agree on a term.'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://./scripts/deals-peace.test.mjs:21:9)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: peace travels 1 to 0 with strict saves at both ends
+not ok 5 - peace travels 1 to 0 with strict saves at both ends
+  ---
+  duration_ms: 406.336958
+  type: 'test'
+  location: './scripts/deals-peace.test.mjs:18:80'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+    + 'A peace settlement still needs a peace delegation.'
+    - null
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: ~
+  actual: 'A peace settlement still needs a peace delegation.'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://./scripts/deals-peace.test.mjs:21:9)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: truce travels 1 to 0 with strict saves at both ends
+not ok 6 - truce travels 1 to 0 with strict saves at both ends
+  ---
+  duration_ms: 456.585125
+  type: 'test'
+  location: './scripts/deals-peace.test.mjs:18:80'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+    + 'A truce needs the two sides to agree on a term.'
+    - null
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: ~
+  actual: 'A truce needs the two sides to agree on a term.'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://./scripts/deals-peace.test.mjs:21:9)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: forged missions and mixed clauses cannot become real terms
+not ok 7 - forged missions and mixed clauses cannot become real terms
+  ---
+  duration_ms: 423.824833
+  type: 'test'
+  location: './scripts/deals-peace.test.mjs:47:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+
+      assert.ok(r.ok)
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file://./scripts/deals-peace.test.mjs:53:36)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: no agreement on refused
+not ok 8 - no agreement on refused
+  ---
+  duration_ms: 397.60425
+  type: 'test'
+  location: './scripts/deals-peace.test.mjs:59:69'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+
+      assert.ok(u)
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file://./scripts/deals-peace.test.mjs:61:83)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: no agreement on timeout
+not ok 9 - no agreement on timeout
+  ---
+  duration_ms: 394.01075
+  type: 'test'
+  location: './scripts/deals-peace.test.mjs:59:69'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+
+      assert.ok(u)
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file://./scripts/deals-peace.test.mjs:61:83)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: no agreement on missing hall
+not ok 10 - no agreement on missing hall
+  ---
+  duration_ms: 396.745417
+  type: 'test'
+  location: './scripts/deals-peace.test.mjs:59:69'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+
+      assert.ok(u)
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file://./scripts/deals-peace.test.mjs:61:83)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: no agreement on captured
+not ok 11 - no agreement on captured
+  ---
+  duration_ms: 384.581375
+  type: 'test'
+  location: './scripts/deals-peace.test.mjs:59:69'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+
+      assert.ok(u)
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file://./scripts/deals-peace.test.mjs:61:83)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..11
+# tests 11
+# suites 0
+# pass 0
+# fail 11
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 6558.38825
+exit 1

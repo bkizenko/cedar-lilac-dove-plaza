@@ -1,3 +1,4 @@
+import {societyRelation} from '../societyRelations';
 import {resource,load} from './validation';
 import type {Game} from '../sim';
 import type {TradeDeal} from '../types';
@@ -7,8 +8,7 @@ import {historyOf} from '../societyRuntime';
 import {isRivalTeam} from '../factions';
 
 const pending={
- peace:'A peace settlement still needs a peace delegation.',
- truce:'A truce needs the two sides to agree on a term.',
+
  passage:'We cannot grant safe passage here yet.',
  grazing:'The herders cannot share grazing rights yet.',
  fishing:'The fishers cannot share a bank yet.',
@@ -21,15 +21,34 @@ const pending={
  stayOut:'There is no agreement to stay out of a war yet.',
  tribute:'Tribute still needs a peace settlement.'
 };
-export type Term={kind:'goods';good:GoodKind;amount:number;yearly?:boolean}|{kind:keyof typeof pending};
+export type Treaty={kind:'peace'|'truce'};
+export const halfYears=(q:Treaty)=>q.kind==='peace'?2:1;
+export function treatyIssue(g:Game,from:number,to:number,q:Treaty){
+ if(!g.tribe(from)?.alive||!g.tribe(to)?.alive)return 'Choose two living peoples.';
+ const rival=from===0?g.tribe(to):to===0?g.tribe(from):undefined;
+ if(rival?.ally||rival?.tribute||rival?.peaceTerm==='puppet')return 'We already have a binding agreement.';
+ if(!g.isFoe(from,to)){
+  if(q.kind==='peace')return 'There is no war to end.';
+  if(societyRelation(g,from,to).peaceUntil>g.state.time)return 'Our truce still holds.';
+ }
+ return null;
+}
+export type Term=Treaty|{kind:'goods';good:GoodKind;amount:number;yearly?:boolean}|{kind:keyof typeof pending};
 export type Deal={from:number;to:number;give:Term[];get:Term[]};
 export const people=(id:number)=>id===0||isRivalTeam(id);
-export function terms(d:Deal):TradeDeal|string{
+export function terms(d:Deal):TradeDeal|Treaty|string{
  if(!d||!people(d.from)||!people(d.to)||d.from===d.to)return 'Choose two different peoples.';
  if(!Array.isArray(d.give)||!Array.isArray(d.get))return 'Choose what each side will bring.';
- for(const t of [...d.give,...d.get]){
+ const clauses=[...d.give,...d.get];
+ const pact=clauses.find(t=>t?.kind==='peace'||t?.kind==='truce');
+ if(pact&&(pact.kind==='peace'||pact.kind==='truce')){
+  if(d.give.length>1||d.get.length>1||clauses.some(t=>t?.kind!==pact.kind||Object.keys(t).some(k=>k!=='kind')))
+   return 'Send peace or a truce on its own.';
+  return {kind:pact.kind};
+ }
+ for(const t of clauses){
   if(!t||typeof t!=='object')return 'Choose a term.';
-  if(t.kind!=='goods')return Object.hasOwn(pending,t.kind)?pending[t.kind]:'We cannot carry out that term.';
+  if(t.kind!=='goods')return Object.hasOwn(pending,t.kind)?pending[t.kind as keyof typeof pending]:'We cannot carry out that term.';
   if(t.yearly!==undefined&&t.yearly!==false)return 'A yearly delivery needs a standing route.';
   if(!resource(t.good))return 'This trader cannot carry that good.';
   if(!load(t.amount))return 'Choose a whole load of 4 to 32 goods.';

@@ -12,7 +12,7 @@ import {rulerOf,rulersEnabled} from '../rulersRuntime';
 import {regencyOf,type Dynasty} from '../dynasty';
 import {rivalProfile,overallOf} from '../rivalCompetence';
 import {agreementsOf,intelOf} from '../societyRuntime';
-import {confidenceAt} from '../societyIntel';
+import {confidenceAt,recordFromSightings} from '../societyIntel';
 import {societyRelation} from '../societyRelations';
 import {societyPower} from '../rivalConquest';
 import {activeCampaign,assessInvasion,warBegins} from '../rivalInvasion';
@@ -63,11 +63,18 @@ export function mindsetOf(g:Game,team:number):Mindset{const a=witOf(g,team),r=ru
 type Look={offers:Offer[];w:Sketch;ids:number[];lodes:Lode[];metal:Good;scene:Scene};
 const landOf=(f:MindFacts,factor:number)=>f.pop*factor*f.fieldArea/Math.max(.5,f.fieldNeed);
 /** The world as this ruler believes it to be, itself first. */
-export function look(g:Game,team:number,f:MindFacts,t:StrategyTeam|undefined):Look|null{
+export function look(g:Game,team:number,f:MindFacts,t:StrategyTeam|undefined,interlocutor?:number):Look|null{
  const home=g.campOf(team),adults=g.state.units.filter(u=>u.team===team&&u.hp>0&&u.type!=='leader'&&!u.prisoner&&!isDependent(g,u)),d=(u:{x:number;z:number})=>Math.hypot(u.x-home.x,u.z-home.z);
  const walkers=adults.filter(u=>!u.boat).sort((a,b)=>d(a)-d(b)).slice(0,4);if(!walkers.length)return null;
  const tr=g.tribe(team),now=g.state.time,metal:Good=f.age>=2?'iron':'copper',lodes=knownLodes(g,team,metal,walkers),factor=t?Math.max(1,t.prepare/Math.max(1,f.pop))*(1+t.margin):1;
- const known=intelOf(g,team).filter(r=>g.tribe(r.subject)?.alive&&r.subject!==3).slice(0,BRAIN.known),ids=[team,...known.map(r=>r.subject)],n=ids.length,war=assessInvasion(g,team),row=<T,>(v:(j:number)=>T)=>Array.from({length:n},(_,j)=>v(j));
+ const records=intelOf(g,team).filter(r=>g.tribe(r.subject)?.alive&&r.subject!==3);
+ // An envoy gives us a negotiating partner, never a census or a look in their stores.
+ if(interlocutor!==undefined){
+  const i=records.findIndex(r=>r.subject===interlocutor);
+  const contact=i>=0?records.splice(i,1)[0]:recordFromSightings(team,interlocutor,[],Math.max(Number.EPSILON,now));
+  if(contact)records.unshift(contact);
+ }
+ const known=records.slice(0,BRAIN.known),ids=[team,...known.map(r=>r.subject)],n=ids.length,war=assessInvasion(g,team),row=<T,>(v:(j:number)=>T)=>Array.from({length:n},(_,j)=>v(j));
  const over=(id:number)=>{const x=dominations(g).find(q=>q.phase==='active'&&q.subject===id);return x?ids.indexOf(x.overlord):-1;},pacts=agreementsOf(g).filter(a=>a.kind==='pact'&&a.status==='standing');
  const allied=(a:number,b:number)=>pacts.some(p=>p.a===a&&p.b===b||p.a===b&&p.b===a),ore=(holder?:number)=>Math.min(BRAIN.oreCap,lodes.filter(l=>l.reach&&(holder===undefined?l.holder===undefined||l.leave:l.holder===holder&&!l.leave)).reduce((s,l)=>s+l.amount,0)/BRAIN.metalUnit);
  const guard=(pop:number,power:number)=>Math.max(0,power-.35*.6*pop*.55),year=yearSecondsOf(g.state);

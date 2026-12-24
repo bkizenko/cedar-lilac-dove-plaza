@@ -1,5 +1,8 @@
 import type {UnitType} from './types';
 import {goReady} from './battle';
+import {layDrawnRoad,planDrawnRoad,roadsPossible,DRAWN_ROAD,type DrawnRoad} from './drawnRoad';
+import {corridorGap,routeCorridors} from './routeWear';
+import {takeUpRoad} from './forces/roadCrews';
 import {DRAWN_WALL,drawnWallText,isDrawnWall,layDrawnWall,planDrawnWall,type DrawnWall,type WallShape,type WallVerdicts} from './drawnWall';
 import {buildingEraIssue} from './methodGates';
 import {hallOfTown} from './townWar';
@@ -126,7 +129,7 @@ export class Engine {
   get productionDeliveryAvailable(){return this.ownerReady&&!this.workerHost;}
   private bindNativeCallbacks(game:Game){game.onSfx=(n,at)=>this.audio.play(n,at);game.onProductionDelivery=delivery=>{if(this.game===game&&!this.disposed&&!this.closing&&delivery.team===0)this.productionDeliveries.emit(delivery);};}
   private checkpointSaver?:SimulationCheckpointSaver;
-  private get checkpointService(){return this.checkpointSaver??=new SimulationCheckpointSaver({checkpoint:()=>this.authoritativeCheckpoint(),currentEpoch:()=>this.dispatchEpoch,allowed:()=>this.ownerReady});}
+  private get checkpointService(){return this.checkpointSaver??=new SimulationCheckpointSaver({checkpoint:()=>this.authoritativeCheckpoint(),currentEpoch:()=>this.dispatchEpoch,allowed:()=>this.ownerReady&&!this.sandbox});}
   private lifecycleSequence=0;
   private lifecycleBusy=false;
   /** True while a new or loaded village's scene is being built in slices: the frame loop and pointer input leave the half-built scene alone. */
@@ -424,7 +427,7 @@ export class Engine {
   /** FIRE2: pull down the neighbouring thatch the fire is likeliest to take, so it has nothing to cross to. */
   clearFirebreakFrom(id:number){const r=clearForBreak(this.game,0,id);this.game.banner(r.reason,4);this.pushHud();return r;}
   /** D2: click the ground to cut a firebreak (state.fires only); Esc or the button again ends it */firebreakMode = false;
-  toggleFirebreakMode(){if(!this.game.state.fires)return false;this.firebreakMode=!this.firebreakMode;if(this.firebreakMode){this.game.state.placing=null;this.loggingMode=false;this.moveMode=false;}this.game.banner(this.firebreakMode?'Firebreak: click clear ground between roofs. Costs wood. Esc to finish.':'Firebreak mode off',3);return this.firebreakMode;}
+  toggleFirebreakMode(){if(!this.game.state.fires)return false;if(this.roadMode)this.setRoadMode(false);this.firebreakMode=!this.firebreakMode;if(this.firebreakMode){this.game.state.placing=null;this.loggingMode=false;this.moveMode=false;}this.game.banner(this.firebreakMode?'Firebreak: click clear ground between roofs. Costs wood. Esc to finish.':'Firebreak mode off',3);return this.firebreakMode;}
   firebreakHint(x:number,z:number){return firebreakIssue(this.game,0,x,z);}
   pointer = { x: 0, y: 0 };
   private nextHoverAt=0;
@@ -512,6 +515,45 @@ export class Engine {
   wallGateCount(){return this.wallShape==='line'?this.wallGates?.line??0:this.wallGates?.ring??1;}
   setWallShape(shape:WallShape){this.wallShape=shape;this.drawnWall=null;this.plotStart=null;this.updateGhost(true);this.pushHud();}
   setWallGates(n:number){const ring=this.wallShape!=='line',v=Math.max(ring?1:0,Math.min(DRAWN_WALL.maximumGates,Math.round(n)));this.wallGates={...this.wallGates,[ring?'ring':'line']:v};this.updateGhost(true);this.pushHud();}
+  /** Road tool: drag from place to place, or click several places and lay it. Preview and order read one plan. */
+  roadMode=false;/** the next click takes a road up instead */roadRemoving=false;roadStops:{x:number;z:number}[]=[];drawnRoad:DrawnRoad|null=null;private roadPress:{x:number;z:number;px:number;py:number}|null=null;private nextRoadAt=0;
+  setRoadMode(on:boolean){
+    if(on&&!roadsPossible(this.game)){this.game.banner('Roads are not part of this world',3);return;}
+    if(on)this.setPlacing(null);
+    this.roadMode=on;this.roadRemoving=false;this.roadStops=[];this.drawnRoad=null;this.roadPress=null;this.view.setRoadPreview?.(null,true);
+    if(on){this.moveMode=false;this.firebreakMode=false;this.waterDraft=null;this.canvas.focus();}this.pushHud();
+  }
+  setRoadRemoving(on:boolean){this.roadRemoving=on;this.roadStops=[];this.previewRoad(true,false);this.pushHud();}
+  dropRoadStop(){this.roadStops=this.roadStops.slice(0,-1);this.previewRoad(true,false);this.pushHud();}
+  /** Only the points clicked, without the stretch to the pointer. */
+  canLayRoad(){return this.roadStops.length>1&&planDrawnRoad(this.game,this.roadStops).issue===null;}
+  layRoad(stops=this.roadStops){
+    const plan=planDrawnRoad(this.game,stops),{road,reason}=layDrawnRoad(this.game,plan,0);this.game.banner(reason,5);
+    if(road){this.lastPlacement={buildingId:-1,road:road.id,spent:{},placedAt:performance.now()};(this.placementHistory??=[]).push(this.lastPlacement);this.roadStops=[];}
+    else try{this.audio?.play('invalid');}catch{/* cue is optional */}
+    this.roadPress=null;this.previewRoad(true,false);this.pushHud();
+  }
+  private removeRoadAt(p:{x:number;z:number}){
+    let near:{id:number;d:number}|null=null;for(const c of routeCorridors(this.game))if(c.surface?.team===0){const d=corridorGap(c,p.x,p.z);if(d<5&&(!near||d<near.d))near={id:c.id,d};}
+    this.game.banner(near?takeUpRoad(this.game,0,near.id).reason:'Click on one of your roads',4);this.pushHud();
+  }
+  private roadPoint(p:{x:number;z:number}){
+    if(this.roadRemoving){this.removeRoadAt(p);return;}
+    const last=this.roadStops.at(-1);
+    if(last&&Math.hypot(last.x-p.x,last.z-p.z)<4){if(this.roadStops.length>1)this.layRoad();return;} // the last place again: that is the whole road
+    if(this.roadStops.length>=DRAWN_ROAD.maximumStops){this.game.banner('That is as many points as one road can have. Lay it, then draw on.',3);return;}
+    this.roadStops=[...this.roadStops,{x:p.x,z:p.z}];this.previewRoad(true,false);this.pushHud();
+  }
+  private roadRelease(px:number,py:number){
+    const press=this.roadPress,g=this.view.groundAt(px,py);this.roadPress=null;if(g&&this.roadRemoving){this.removeRoadAt(g);return;}if(!g){this.previewRoad(true,false);return;}
+    if(press&&!this.roadStops.length&&Math.hypot(px-press.px,py-press.py)>10)this.layRoad([press,g]);else this.roadPoint(g);
+  }
+  private previewRoad(force=false,pointer=true){
+    const now=performance.now();if(!force&&now<this.nextRoadAt)return;this.nextRoadAt=now+110;
+    const g=pointer?this.view.groundAt(this.pointer.x,this.pointer.y):null,start=this.roadRemoving?[]:this.roadStops.length?this.roadStops:this.roadPress?[this.roadPress]:[],last=start.at(-1);
+    const stops=g&&last&&Math.hypot(g.x-last.x,g.z-last.z)>4?[...start,{x:g.x,z:g.z}]:start;
+    const plan=this.drawnRoad=stops.length>1?planDrawnRoad(this.game,stops):null;this.view.setRoadPreview?.(plan?.line.length?plan.line:null,plan?.issue===null);
+  }
   /** GW-08 / T8 (Grok): quarter-turn for the current placement; preview and commit both read it. */
   quarterTurn=false;turnCount=0;
   /** GW-02 / T9 (Grok): a farm drag wider than one field becomes several fields with headlands. */
@@ -594,7 +636,7 @@ export class Engine {
     this.view = new WorldView(canvas);
     this.audio = new GameAudio();
     this.game.muted = this.audio.settings.muted;
-    this.autosave=new AutosaveController({onFailed:reason=>{try{window.dispatchEvent(new CustomEvent('hearthwild:autosave-failed',{detail:{reason}}));}catch{/* cue only */}},onCommitted:()=>{try{window.dispatchEvent(new CustomEvent('hearthwild:autosaved'));}catch{/* cue only */}},getGame:()=>this.game,allowed:()=>!this.disposed&&!this.workerHost&&!this.workerBridgeTransition&&!this.lifecycleBusy&&!this.closing,onMainThreadWork:work=>this.profile.recordMainThreadWork(work)});
+    this.autosave=new AutosaveController({onFailed:reason=>{try{window.dispatchEvent(new CustomEvent('hearthwild:autosave-failed',{detail:{reason}}));}catch{/* cue only */}},onCommitted:()=>{try{window.dispatchEvent(new CustomEvent('hearthwild:autosaved'));}catch{/* cue only */}},getGame:()=>this.game,allowed:()=>!this.disposed&&!this.sandbox&&!this.workerHost&&!this.workerBridgeTransition&&!this.lifecycleBusy&&!this.closing,onMainThreadWork:work=>this.profile.recordMainThreadWork(work)});
     this.profile.setAutosaveReporter(()=>this.autosave.report(),()=>this.autosave.resetMeasurements());
     this.game.quality = this.view.quality;
     this.bindNativeCallbacks(this.game);
@@ -638,6 +680,14 @@ export class Engine {
     this.profile?.presentation.interrupt();
     this.keys?.clear();
     this.last=performance.now();
+  }
+  /** True on a sandbox page: this engine never reads or writes a saved village. */
+  private sandbox=false;
+  /** Show one ready-made game on a page of its own (/?sandbox=build). */
+  beginSandbox(game:Game){
+    this.sandbox=true;this.game=game;this.game.quality=this.view.quality;this.bindNativeCallbacks(game);
+    this.gfx?.hold();this.view.rebuild(game);this.homeLook();this.view.resize();
+    this.running=true;this.last=performance.now();this.view.renderer.setAnimationLoop(t=>this.frame(t));this.pushHud();
   }
   begin(opts:{skipRestore?:boolean}={}) {
     if (this.running && this.game.started && !this.game.awaitingStart) {
@@ -940,7 +990,7 @@ export class Engine {
   private backgroundTimer:ReturnType<typeof setInterval>|null=null;
   private backgroundCheckpoint:Promise<void>|null=null;
   private requestBackgroundCheckpoint(){
-    if(this.titleOpen)return;
+    if(this.titleOpen||this.sandbox)return;
     if(this.disposed||this.closing||this.lifecycleBusy||this.workerBridgeTransition)return;
     if(!this.workerHost){if(this.game.testMode)void this.checkpointService.save('test-lab',false);else saveGame(this.game);return;}
     if(this.backgroundCheckpoint)return;
@@ -967,6 +1017,7 @@ export class Engine {
   private onKeyDown = (e: KeyboardEvent) => {
     if(this.titleOpen)return;
     if(e.code==='Escape'&&this.waterDraft)this.cancelWaterEngineering();
+    if(e.code==='Escape'&&this.roadMode){this.setRoadMode(false);return;}
     const target=e.target as HTMLElement|null;
     if(e.code==='KeyZ'&&(e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&!target?.closest?.('input,textarea,select,[contenteditable=true]')){e.preventDefault();if(!e.repeat)this.undoViaKeyboard();return;}
     const rot=e.code==='KeyR'?(e.shiftKey?-1:1):e.code==='KeyQ'?-1:e.code==='KeyE'?1:0;
@@ -1018,6 +1069,7 @@ export class Engine {
     }
     if (e.button === 0) {
       if(this.waterDraft){this.drag=null;return;}
+      if(this.roadMode){const g=this.view.groundAt(p.x,p.y);this.roadPress=g?{x:g.x,z:g.z,px:p.x,py:p.y}:null;this.drag=null;return;}
       if(this.paintMode&&this.game.state.placing==='farm'){const g=this.view.groundAt(p.x,p.y);this.paintStroking=true;this.paintLast=null;if(g)this.stampPaint(g);this.drag=null;return;}
       if (this.game.state.placing) {
         this.plotPointerStart={x:p.x,y:p.y};this.wallVerdicts=new Map();this.fieldTrimCells=new Map();
@@ -1040,7 +1092,7 @@ export class Engine {
     this.pointer.y = p.y;
     const now=performance.now();
     if(!this.drag&&this.view.previewUnitIds)this.view.previewUnitIds=null;
-    if(this.game.state.placing||this.loggingMode||this.drag||this.panDrag||this.rotDrag)this.view.hoveredUnitId=null;
+    if(this.game.state.placing||this.roadMode||this.loggingMode||this.drag||this.panDrag||this.rotDrag)this.view.hoveredUnitId=null;
     else if(now>=this.nextHoverAt){this.nextHoverAt=now+(this.fps<30?350:160);this.view.hoveredUnitId=this.view.hoverPerson(p.x,p.y,this.game);const animal=this.view.hoveredUnitId===null?this.view.pickWildlife(p.x,p.y,this.game):null;this.canvas.title=animal?(animal.hp>0?`Wild ${animal.species} · click with hunters selected to hunt`:`${animal.species} carcass · ${Math.ceil(animal.carcass?.meat||0)} raw meat remains`):(this.view.hoveredUnitId===null?this.hoverBuildingTitle(p.x,p.y):"");}
     if (this.panDrag) {
       const dx = e.clientX - this.panDrag.x;
@@ -1084,6 +1136,7 @@ export class Engine {
     const p = this.canvasXY(e);
     this.pointer.x = p.x;
     this.pointer.y = p.y;
+    if(e.button===0&&this.roadMode){this.roadRelease(p.x,p.y);this.drag=null;return;}
     if(e.button===0&&this.waterDraft){this.leftClick(p.x,p.y,false);this.drag=null;return;}
     if (this.rotDrag && e.button === 2) {
       const moved = Math.hypot(e.clientX - this.rotDrag.sx, e.clientY - this.rotDrag.sy);
@@ -1238,6 +1291,7 @@ export class Engine {
       const point=this.view.groundAt(cx,cy);if(point&&this.game.selectedUnits().length){void this.dispatch({kind:'move',unitIds:this.game.selectedUnits().map(u=>u.id),x:point.x,z:point.z,sent:true}).catch(console.error);}
       return;
     }
+    if(this.roadMode){const point=this.view.groundAt(cx,cy);if(point)this.roadPoint(point);return;}
     if(this.firebreakMode){const point=this.view.groundAt(cx,cy);if(point){const r=queueFirebreak(this.game,0,point.x,point.z);this.game.banner(typeof r==='string'?r:'Firebreak: cutting the ground clear. It works in a few seconds.',3);}return;}
     if(this.waterDraft){const point=this.view.groundAt(cx,cy);if(point)this.chooseWaterEngineeringPoint(point);return;}
     const boatOrder=this.game.selectedBoat!==null&&!this.game.state.placing;
@@ -1318,6 +1372,7 @@ export class Engine {
   }
 
   rightClick(cx: number, cy: number,queue=false) {
+    if(this.roadMode){if(this.roadStops.length)this.dropRoadStop();else this.setRoadMode(false);return;}
     this.attackMoveArmed=false;this.lastPlayerClick=null;
     if(this.workerHost){
       const selected=this.game.selectedUnits(),target=this.view.pickEntity(cx,cy,this.game);
@@ -1376,6 +1431,7 @@ export class Engine {
 
   private nextGhostAt=0;
   private updateGhost(force=false) {
+    if(this.roadMode){if(!this.game.state.placing){this.previewRoad(force);return;}this.setRoadMode(false);}
     if(this.game.state.placing&&this.game.state.placing!=='farm'&&!force){const now=performance.now();if(now<this.nextGhostAt)return;this.nextGhostAt=now+65;}
     if(this.paintMode&&this.game.state.placing==='farm'){const now=performance.now();if(!force&&now<this.nextFieldPreviewAt)return;this.nextFieldPreviewAt=now+120;this.updatePaintPreview(force);return;}
     // A 131m field has 4,489 full-footprint survey points. Preview at most 5Hz;
@@ -1528,6 +1584,7 @@ export class Engine {
   }
 
   toggleLogging() {
+    if(this.roadMode)this.setRoadMode(false);
     this.attackMoveArmed=false;this.lastPlayerClick=null;
     this.loggingMode = !this.loggingMode;
     this.game.state.placing = null;
@@ -1542,6 +1599,7 @@ export class Engine {
   pauseHome(id:number,paused:boolean){const accepted=setHousingPaused(this.game,id,paused);this.pushHud();return accepted;}
 
   setPlacing(type: BldType | null) {
+    if(this.roadMode){this.roadMode=false;this.roadStops=[];this.drawnRoad=null;this.roadPress=null;this.view.setRoadPreview?.(null,true);}
     this.paintMode=false;this.clearPaint();
     this.nextFieldPreviewAt=0;this.waterDraft=null;
     this.bridgeSpan=undefined;this.plotStart=null;this.plotPointerStart=null;this.plotSize=undefined;this.plotWidth=1;this.plotDepth=1;

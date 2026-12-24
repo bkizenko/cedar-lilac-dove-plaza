@@ -107,16 +107,24 @@ function run({game, people}) {
       assert.ok(game.canStep(old, u.x, u.z), 'body stayed on viable land outside building footprints');
       assert.equal(u.carry, traveller.originalLoad);
       const progress = direction * u.z;
+      if (traveller.firstProgress === undefined && progress > traveller.best + .25) {
+        traveller.firstProgress = seconds;
+      }
       if (progress > traveller.best + .25) {
         traveller.best = progress;
         traveller.lastGain = seconds;
       }
       traveller.stalled ||= seconds - traveller.lastGain >= stallSeconds;
+      traveller.stalledAfterStarting ||= traveller.firstProgress !== undefined && seconds - traveller.lastGain >= stallSeconds;
     }
     endBuildingQueries(game);
   }
   const result = {arrived: arrivals.length, total: people.length,
     stalled: people.filter(p => p.stalled).length, seconds: Number(seconds.toFixed(2))};
+  const carts = people.filter(({u}) => u.haulage === 'cart');
+  result.lateCartStarts = carts.filter(p => (p.firstProgress ?? Infinity) > stallSeconds).length;
+  result.lastCartStart = Number(Math.max(0, ...carts.map(p => p.firstProgress ?? seconds)).toFixed(2));
+  result.stalledAfterStarting = people.filter(p => p.stalledAfterStarting).length;
   if (people.length <= 6) result.end = people.map(({u}) => [u.x, u.z, u.stuckT].map(n => Number(n.toFixed(2))));
   return result;
 }
@@ -156,6 +164,41 @@ test('temporary defenders do not use civilian right of way', () => {
   assert.equal(defender.x, 0);
   assert.ok(Math.abs(cart.z + defender.z) < 1e-8, 'the ordinary separation remains symmetric');
   assert.equal(defender.emergency.job, 'wood');
+});
+
+test('a loaded ground cart can take the same checked short route with full search reserved', () => {
+  const make = () => passage({slope: true, directions: [1]});
+  const ordinary = make();
+  const queued = make();
+  const cart = queued.people[0].u;
+  for (const room of [ordinary, queued]) {
+    room.game.navBudget = room === queued ? 0 : 4;
+    room.game.directBudget = 8;
+    room.game.steer(room.people[0].u, dt);
+  }
+  assert.ok(ordinary.people[0].u.z > -7, 'the normal search admits this route');
+  assert.equal(cart.z, ordinary.people[0].u.z);
+  assert.deepEqual(queued.game.paths.get(cart.id).points, ordinary.game.paths.get(ordinary.people[0].u.id).points);
+  assert.equal(queued.game.paths.get(cart.id).precise, true);
+  assert.equal(cart.carry, 18);
+  assert.equal(queued.game.navBudget, 0);
+  assert.ok(queued.game.directBudget < 8, 'the shortcut has a finite cost');
+});
+
+test('the budgeted cart route still refuses an obstructed segment or exhausted direct budget', () => {
+  for (const block of ['wall', 'budget']) {
+    const {game, people: [{u: cart}]} = passage({directions: [1]});
+    if (block === 'wall') {
+      game.state.buildings.push(game.makeBld('warehouse', 0, 0, 0));
+      game.rebuildWalk();
+    }
+    game.navBudget = 0;
+    game.directBudget = block === 'budget' ? 0 : 8;
+    game.steer(cart, dt);
+    assert.equal(cart.z, -7);
+    assert.equal(game.paths.has(cart.id), false);
+    assert.equal(cart.carry, 18);
+  }
 });
 
 if (process.env.HEARTHWILD_TRAFFIC_SWEEP === '1') {
