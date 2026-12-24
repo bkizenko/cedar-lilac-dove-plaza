@@ -94,9 +94,9 @@ const setNerve=(u:Unit,n:number)=>{if(n>=1)delete u.nerve;else u.nerve=Math.max(
 type Cause={fell:number;odds:number;behind:number;hurt:number;ran:number};
 const causes=new WeakMap<Unit,Cause>(),WHY:Record<keyof Cause,string>={fell:'Too many fell',odds:'Outnumbered',behind:'Attacked from behind',hurt:'Badly hurt',ran:'Others ran'};
 const whyBroken=(c:Cause)=>WHY[(Object.keys(WHY) as (keyof Cause)[]).reduce((a,b)=>c[b]>c[a]?b:a)];
-/** People who plainly outnumber the enemy, friends coming up included, do not run: only the badly hurt do, or those hopelessly outmatched in arms. */
-function holdsTheField(g:Game,u:Unit){
- if(u.hp<u.maxHp*R.spentHp)return false;let n=1,m=0,us=strength(u),them=0;
+/** People who plainly outnumber the enemy, friends coming up included, do not run: only the badly hurt do, those who saw a good third of their own struck down, or those hopelessly outmatched in arms. */
+function holdsTheField(g:Game,u:Unit,c:Cause){
+ if(u.hp<u.maxHp*R.spentHp||c.fell>=R.heavyLosses)return false;let n=1,m=0,us=strength(u),them=0;
  eachNear(g,u.x,u.z,R.sightMeters,o=>{if(o===u||!fighter(o)&&o.order!=='attack'||isLeaving(o))return;if(o.team===u.team){n++;us+=strength(o);}else if(g.isFoe(u.team,o.team)){m++;them+=strength(o);}});
  return n>m&&them<us*R.hopelessArms;
 }
@@ -132,7 +132,7 @@ function reviewNerve(g:Game,dt:number){
   fear/=tuningOf(g,u.team).nerve;
   const next=clamp(old+heart-fear,0,1);setNerve(u,next);if(next>=1)causes.delete(u);else causes.set(u,cause);
   // People differ: the shaky go first, and their running shakes the rest.
-  if(!u.rout&&foes>0&&next<=(u.id*2654435761>>>0)%100/900&&!holdsTheField(g,u))breakAndRun(g,u,whyBroken(cause));
+  if(!u.rout&&foes>0&&next<=(u.id*2654435761>>>0)%100/900&&!holdsTheField(g,u,cause))breakAndRun(g,u,whyBroken(cause));
  }
 }
 /** Group morale is simply how its people feel. */
