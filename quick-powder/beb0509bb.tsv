@@ -1,0 +1,367 @@
+typecheck	ok
+eras-iron.test.mjs	ok	# pass 11
+powder-village.test.mjs	ok	# pass 4
+powder-renaissance.test.mjs	ok	# pass 26
+powder-industrial.test.mjs	FAILED
+powder-industrial.test.mjs	not ok 10 - worn-out hands strike; pay, force or hunger ends it, and shorter hours keep it away (a rival)
+powder-industrial.test.mjs	  ---
+powder-industrial.test.mjs	  duration_ms: 4304.437424
+powder-industrial.test.mjs	  type: 'test'
+powder-industrial.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/powder-industrial.test.mjs:26:48'
+powder-industrial.test.mjs	  failureType: 'testCodeFailure'
+powder-industrial.test.mjs	  error: |-
+powder-industrial.test.mjs	    The expression evaluated to a falsy value:
+powder-industrial.test.mjs	    
+powder-industrial.test.mjs	      assert.ok(steamPace(g,team,'millCotton')<1)
+powder-industrial.test.mjs	    
+powder-industrial.test.mjs	  code: 'ERR_ASSERTION'
+powder-industrial.test.mjs	  name: 'AssertionError'
+powder-industrial.test.mjs	  expected: true
+powder-industrial.test.mjs	  actual: false
+powder-industrial.test.mjs	--
+powder-industrial.test.mjs	not ok 18 - a rival builds and works a cottonMill when its need is there
+powder-industrial.test.mjs	  ---
+powder-industrial.test.mjs	  duration_ms: 8569.097907
+powder-industrial.test.mjs	  type: 'test'
+powder-industrial.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/powder-industrial.test.mjs:78:37'
+powder-industrial.test.mjs	  failureType: 'testCodeFailure'
+powder-industrial.test.mjs	  error: 'finished in time'
+powder-industrial.test.mjs	  code: 'ERR_ASSERTION'
+powder-industrial.test.mjs	  name: 'AssertionError'
+powder-industrial.test.mjs	  expected: true
+powder-industrial.test.mjs	  actual: false
+powder-industrial.test.mjs	  operator: '=='
+powder-industrial.test.mjs	  stack: |-
+powder-industrial.test.mjs	    run (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/helpers/age-buildings.mjs:29:252)
+powder-industrial.test.mjs	    rivalBuilds (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/helpers/age-buildings.mjs:49:2)
+eras-writing.test.mjs	ok	# pass 14
+eras-steam.test.mjs	ok	# pass 8
+age-medieval-buildings.test.mjs	ok	# pass 12
+ladder-c.test.mjs	FAILED
+ladder-c.test.mjs	not ok 1 - default worlds carry no ladder C and their lodes are exactly what the option adds to
+ladder-c.test.mjs	  ---
+ladder-c.test.mjs	  duration_ms: 1742.153569
+ladder-c.test.mjs	  type: 'test'
+ladder-c.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/ladder-c.test.mjs:20:1'
+ladder-c.test.mjs	  failureType: 'testCodeFailure'
+ladder-c.test.mjs	  error: |-
+ladder-c.test.mjs	    ladder A and B sites are untouched by the option
+ladder-c.test.mjs	    + actual - expected
+ladder-c.test.mjs	    ... Skipped lines
+ladder-c.test.mjs	    
+ladder-c.test.mjs	      [
+ladder-c.test.mjs	        {
+ladder-c.test.mjs	          amount: 118,
+ladder-c.test.mjs	          id: 376,
+ladder-d.test.mjs	FAILED
+ladder-d.test.mjs	not ok 2 - default worlds carry no ladder D, and the option adds nodes without moving any A, B or C site
+ladder-d.test.mjs	  ---
+ladder-d.test.mjs	  duration_ms: 3225.927627
+ladder-d.test.mjs	  type: 'test'
+ladder-d.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/ladder-d.test.mjs:31:1'
+ladder-d.test.mjs	  failureType: 'testCodeFailure'
+ladder-d.test.mjs	  error: |-
+ladder-d.test.mjs	    A and B untouched
+ladder-d.test.mjs	    + actual - expected
+ladder-d.test.mjs	    ... Skipped lines
+ladder-d.test.mjs	    
+ladder-d.test.mjs	      [
+ladder-d.test.mjs	        {
+ladder-d.test.mjs	          amount: 118,
+ladder-d.test.mjs	          id: 376,
+ladder-d.test.mjs	--
+ladder-d.test.mjs	not ok 5 - alum fixes wool cloth, sand fires to panes, galls and iron make ink; nothing is minted
+ladder-d.test.mjs	  ---
+ladder-d.test.mjs	  duration_ms: 9419.109217
+ladder-d.test.mjs	  type: 'test'
+ladder-d.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/ladder-d.test.mjs:74:1'
+ladder-d.test.mjs	  failureType: 'testCodeFailure'
+ladder-d.test.mjs	  error: |-
+ladder-d.test.mjs	    Need 1 usable iron delivered to the camp cache
+ladder-d.test.mjs	    
+ladder-d.test.mjs	    false !== true
+ladder-d.test.mjs	    
+ladder-d.test.mjs	  code: 'ERR_ASSERTION'
+ladder-d.test.mjs	  name: 'AssertionError'
+ladder-d.test.mjs	  expected: true
+ladder-d.test.mjs	  actual: false
+ladder-d.test.mjs	--
+ladder-d.test.mjs	not ok 6 - the new goods are invisible in default and ladder-C-only games, trade in ladder D worlds, rivals cut them only there
+ladder-d.test.mjs	  ---
+ladder-d.test.mjs	  duration_ms: 3758.05458
+ladder-d.test.mjs	  type: 'test'
+ladder-d.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/ladder-d.test.mjs:85:1'
+ladder-d.test.mjs	  failureType: 'testCodeFailure'
+ladder-d.test.mjs	  error: |-
+ladder-d.test.mjs	    Expected values to be strictly deep-equal:
+ladder-d.test.mjs	    + actual - expected
+ladder-d.test.mjs	    ... Skipped lines
+ladder-d.test.mjs	    
+ladder-d.test.mjs	      [
+ladder-d.test.mjs	        'food',
+ladder-d.test.mjs	        'wood',
+ladder-d.test.mjs	        'stone',
+ladder-a.test.mjs	FAILED
+ladder-a.test.mjs	not ok 1 - tin, brine and silver-lead lodes exist on fresh worlds, tin is rare and kept away from the start
+ladder-a.test.mjs	  ---
+ladder-a.test.mjs	  duration_ms: 669.507954
+ladder-a.test.mjs	  type: 'test'
+ladder-a.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/ladder-a.test.mjs:17:1'
+ladder-a.test.mjs	  failureType: 'testCodeFailure'
+ladder-a.test.mjs	  error: |-
+ladder-a.test.mjs	    The expression evaluated to a falsy value:
+ladder-a.test.mjs	    
+ladder-a.test.mjs	      assert.ok(n.amount>=9&&n.amount<=13)
+ladder-a.test.mjs	    
+ladder-a.test.mjs	  code: 'ERR_ASSERTION'
+ladder-a.test.mjs	  name: 'AssertionError'
+ladder-a.test.mjs	  expected: true
+ladder-a.test.mjs	  actual: false
+ladder-a.test.mjs	--
+ladder-a.test.mjs	not ok 8 - salt, lead and silver are trade goods rivals want and valued above their raw ore
+ladder-a.test.mjs	  ---
+ladder-a.test.mjs	  duration_ms: 2631.833033
+ladder-a.test.mjs	  type: 'test'
+ladder-a.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/ladder-a.test.mjs:108:1'
+ladder-a.test.mjs	  failureType: 'testCodeFailure'
+ladder-a.test.mjs	  error: 'a rival with no stock of these goods wants some'
+ladder-a.test.mjs	  code: 'ERR_ASSERTION'
+ladder-a.test.mjs	  name: 'AssertionError'
+ladder-a.test.mjs	  expected: true
+ladder-a.test.mjs	  actual: false
+ladder-a.test.mjs	  operator: '=='
+ladder-a.test.mjs	  stack: |-
+ladder-a.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/ladder-a.test.mjs:112:9)
+ladder-a.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+ladder-e-industrial.test.mjs	FAILED
+ladder-e-industrial.test.mjs	not ok 2 - default worlds: no ladder E state, no coal, Renaissance is final, tables index 0-5 unchanged, nothing new offered
+ladder-e-industrial.test.mjs	  ---
+ladder-e-industrial.test.mjs	  duration_ms: 1833.969977
+ladder-e-industrial.test.mjs	  type: 'test'
+ladder-e-industrial.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/ladder-e-industrial.test.mjs:41:1'
+ladder-e-industrial.test.mjs	  failureType: 'testCodeFailure'
+ladder-e-industrial.test.mjs	  error: |-
+ladder-e-industrial.test.mjs	    Expected values to be strictly deep-equal:
+ladder-e-industrial.test.mjs	    + actual - expected
+ladder-e-industrial.test.mjs	    ... Skipped lines
+ladder-e-industrial.test.mjs	    
+ladder-e-industrial.test.mjs	      [
+ladder-e-industrial.test.mjs	        {
+ladder-e-industrial.test.mjs	          amount: 118,
+ladder-e-industrial.test.mjs	          id: 376,
+ladder-e-industrial.test.mjs	--
+ladder-e-industrial.test.mjs	not ok 3 - coal seams: deterministic, on dry ground away from the start, unique ids, A to D sites unmoved, save round trip
+ladder-e-industrial.test.mjs	  ---
+ladder-e-industrial.test.mjs	  duration_ms: 1190.886615
+ladder-e-industrial.test.mjs	  type: 'test'
+ladder-e-industrial.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/ladder-e-industrial.test.mjs:60:1'
+ladder-e-industrial.test.mjs	  failureType: 'testCodeFailure'
+ladder-e-industrial.test.mjs	  error: |-
+ladder-e-industrial.test.mjs	    A to D untouched
+ladder-e-industrial.test.mjs	    + actual - expected
+ladder-e-industrial.test.mjs	    ... Skipped lines
+ladder-e-industrial.test.mjs	    
+ladder-e-industrial.test.mjs	      [
+ladder-e-industrial.test.mjs	        {
+ladder-e-industrial.test.mjs	          amount: 118,
+ladder-e-industrial.test.mjs	          id: 376,
+ladder-e-industrial.test.mjs	--
+ladder-e-industrial.test.mjs	not ok 7 - method rows: practice-learned, parents exist, gates mapped, eraHint matches the legacy age, only in ladder E worlds
+ladder-e-industrial.test.mjs	  ---
+ladder-e-industrial.test.mjs	  duration_ms: 1016.065847
+ladder-e-industrial.test.mjs	  type: 'test'
+ladder-e-industrial.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/ladder-e-industrial.test.mjs:158:1'
+ladder-e-industrial.test.mjs	  failureType: 'testCodeFailure'
+ladder-e-industrial.test.mjs	  error: |-
+ladder-e-industrial.test.mjs	    the coking parent (charcoal clamps) is ancestral
+ladder-e-industrial.test.mjs	    
+ladder-e-industrial.test.mjs	    false !== true
+ladder-e-industrial.test.mjs	    
+ladder-e-industrial.test.mjs	  code: 'ERR_ASSERTION'
+ladder-e-industrial.test.mjs	  name: 'AssertionError'
+ladder-e-industrial.test.mjs	  expected: true
+ladder-e-industrial.test.mjs	  actual: false
+ladder-f-electric.test.mjs	FAILED
+ladder-f-electric.test.mjs	not ok 2 - default and ladder E worlds: no ladder F, ceilings stay 5 and 6, digests bit-identical, nothing electric offered
+ladder-f-electric.test.mjs	  ---
+ladder-f-electric.test.mjs	  duration_ms: 2885.569485
+ladder-f-electric.test.mjs	  type: 'test'
+ladder-f-electric.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/ladder-f-electric.test.mjs:37:1'
+ladder-f-electric.test.mjs	  failureType: 'testCodeFailure'
+ladder-f-electric.test.mjs	  error: |-
+ladder-f-electric.test.mjs	    Expected values to be strictly deep-equal:
+ladder-f-electric.test.mjs	    + actual - expected
+ladder-f-electric.test.mjs	    
+ladder-f-electric.test.mjs	      [
+ladder-f-electric.test.mjs	    +   'Paleolithic',
+ladder-f-electric.test.mjs	    -   'Stone',
+ladder-f-electric.test.mjs	        'Bronze',
+ladder-f-electric.test.mjs	        'Iron',
+late2-industry.test.mjs	FAILED
+late2-industry.test.mjs	not ok 1 - default worlds: brickworks, colliery and bricks do not exist; default digest is unchanged; SAVE_VERSION stays 17
+late2-industry.test.mjs	  ---
+late2-industry.test.mjs	  duration_ms: 1654.205256
+late2-industry.test.mjs	  type: 'test'
+late2-industry.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/late2-industry.test.mjs:36:1'
+late2-industry.test.mjs	  failureType: 'testCodeFailure'
+late2-industry.test.mjs	  error: |-
+late2-industry.test.mjs	    default world bit-identical to origin/main
+late2-industry.test.mjs	    + actual - expected
+late2-industry.test.mjs	    
+late2-industry.test.mjs	    + '3b99c1544049c5fb'
+late2-industry.test.mjs	    - '824abd608d1931e7'
+late2-industry.test.mjs	    
+late2-industry.test.mjs	  code: 'ERR_ASSERTION'
+late2-industry.test.mjs	  name: 'AssertionError'
+methods-gates-wired.test.mjs	FAILED
+methods-gates-wired.test.mjs	not ok 5 - absent state.methods: every age rule and its wording unchanged
+methods-gates-wired.test.mjs	  ---
+methods-gates-wired.test.mjs	  duration_ms: 1374.923475
+methods-gates-wired.test.mjs	  type: 'test'
+methods-gates-wired.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/methods-gates-wired.test.mjs:67:1'
+methods-gates-wired.test.mjs	  failureType: 'testCodeFailure'
+methods-gates-wired.test.mjs	  error: |-
+methods-gates-wired.test.mjs	    inkhouse
+methods-gates-wired.test.mjs	    + actual - expected
+methods-gates-wired.test.mjs	    
+methods-gates-wired.test.mjs	    + 'This world has no oak gall sources'
+methods-gates-wired.test.mjs	    - 'Requires Renaissance Age'
+methods-gates-wired.test.mjs	    
+methods-gates-wired.test.mjs	  code: 'ERR_ASSERTION'
+methods-gates-wired.test.mjs	  name: 'AssertionError'
+methods-core.test.mjs	FAILED
+methods-core.test.mjs	not ok 1 - method table: no cycles, every legacy age gate mapped, eraHint equals the old minimum age
+methods-core.test.mjs	  ---
+methods-core.test.mjs	  duration_ms: 2.618181
+methods-core.test.mjs	  type: 'test'
+methods-core.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/methods-core.test.mjs:22:1'
+methods-core.test.mjs	  failureType: 'testCodeFailure'
+methods-core.test.mjs	  error: 'gate building:aqueduct has a method'
+methods-core.test.mjs	  code: 'ERR_ASSERTION'
+methods-core.test.mjs	  name: 'AssertionError'
+methods-core.test.mjs	  expected: true
+methods-core.test.mjs	  operator: '=='
+methods-core.test.mjs	  stack: |-
+methods-core.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/methods-core.test.mjs:31:68)
+methods-core.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+methods-core.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+test-lab-age.test.mjs	FAILED
+test-lab-age.test.mjs	not ok 3 - the panel routes the select through testSetAge
+test-lab-age.test.mjs	  ---
+test-lab-age.test.mjs	  duration_ms: 1.618518
+test-lab-age.test.mjs	  type: 'test'
+test-lab-age.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/test-lab-age.test.mjs:21:1'
+test-lab-age.test.mjs	  failureType: 'testCodeFailure'
+test-lab-age.test.mjs	  error: |-
+test-lab-age.test.mjs	    The input did not match the regular expression /testSetAge\(g,Number\(e\.target\.value\)\)/. Input:
+test-lab-age.test.mjs	    
+test-lab-age.test.mjs	    "import {strengths,type Strength} from '../game/civs/landing';\n" +
+test-lab-age.test.mjs	      "import{commandExecutionDiagnostics}from'../game/commandExecution';\n" +
+test-lab-age.test.mjs	      "import {useEscapeClose} from './hearth/escapeStack';\n" +
+test-lab-age.test.mjs	      "import {useLifecycleAction} from './useLifecycleAction';\n" +
+test-lab-age.test.mjs	      "import {hasTestLabSave} from '../game/save';\n" +
+test-lab-age.test.mjs	      "import {VillageSaveButton} from './VillageSaveButton';\n" +
+ages-late-goods.test.mjs	ok	# pass 4
+rival-rearm-ages.test.mjs	ok	# pass 5
+ages-late-steel-arms.test.mjs	FAILED
+ages-late-steel-arms.test.mjs	not ok 1 - steel-edged blades are taken first when arming, hit harder, and stock falls back to plain blades
+ages-late-steel-arms.test.mjs	  ---
+ages-late-steel-arms.test.mjs	  duration_ms: 11644.573914
+ages-late-steel-arms.test.mjs	  type: 'test'
+ages-late-steel-arms.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/ages-late-steel-arms.test.mjs:23:1'
+ages-late-steel-arms.test.mjs	  failureType: 'testCodeFailure'
+ages-late-steel-arms.test.mjs	  error: '32.64 vs 29.759999999999998'
+ages-late-steel-arms.test.mjs	  code: 'ERR_ASSERTION'
+ages-late-steel-arms.test.mjs	  name: 'AssertionError'
+ages-late-steel-arms.test.mjs	  expected: true
+ages-late-steel-arms.test.mjs	  actual: false
+ages-late-steel-arms.test.mjs	  operator: '=='
+ages-late-steel-arms.test.mjs	  stack: |-
+ages-late-steel-arms.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/ages-late-steel-arms.test.mjs:28:50)
+ages-late-steel-arms.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+trade-offer-age.test.mjs	ok	# pass 2
+trade-items.test.mjs	FAILED
+trade-items.test.mjs	not ok 1 - bulk goods travel in the carrier's own itemCargo, are paid physically and conserved through save/reload
+trade-items.test.mjs	  ---
+trade-items.test.mjs	  duration_ms: 2769.417777
+trade-items.test.mjs	  type: 'test'
+trade-items.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/trade-items.test.mjs:34:1'
+trade-items.test.mjs	  failureType: 'testCodeFailure'
+trade-items.test.mjs	  error: |-
+trade-items.test.mjs	    Expected values to be strictly equal:
+trade-items.test.mjs	    
+trade-items.test.mjs	    280 !== 320
+trade-items.test.mjs	    
+trade-items.test.mjs	  code: 'ERR_ASSERTION'
+trade-items.test.mjs	  name: 'AssertionError'
+trade-items.test.mjs	  expected: 320
+trade-items.test.mjs	  actual: 280
+water-quality.test.mjs	ok	# pass 4
+ladder-b.test.mjs	FAILED
+ladder-b.test.mjs	not ok 1 - pitch pine, hemp and sulphur lodes exist on fresh worlds; sulphur is rare and far, ids unique, deterministic
+ladder-b.test.mjs	  ---
+ladder-b.test.mjs	  duration_ms: 845.685622
+ladder-b.test.mjs	  type: 'test'
+ladder-b.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/ladder-b.test.mjs:24:1'
+ladder-b.test.mjs	  failureType: 'testCodeFailure'
+ladder-b.test.mjs	  error: |-
+ladder-b.test.mjs	    The expression evaluated to a falsy value:
+ladder-b.test.mjs	    
+ladder-b.test.mjs	      assert.ok(Math.hypot(n.x-home.x,n.z-home.z)>=60&&n.amount>=10&&n.amount<=16)
+ladder-b.test.mjs	    
+ladder-b.test.mjs	  code: 'ERR_ASSERTION'
+ladder-b.test.mjs	  name: 'AssertionError'
+ladder-b.test.mjs	  expected: true
+ladder-b.test.mjs	  actual: false
+society-civic.test.mjs	ok	# pass 9
+health-risk.test.mjs	ok	# pass 5
+settlement-skills.test.mjs	ok	# pass 2
+trade-needs.test.mjs	FAILED
+trade-needs.test.mjs	not ok 2 - acceptance reserves both sides; carriers physically load, walk, are paid, carry home; receipts for load/pay/deliver; exact conservation with save/reload at every phase
+trade-needs.test.mjs	  ---
+trade-needs.test.mjs	  duration_ms: 1974.290256
+trade-needs.test.mjs	  type: 'test'
+trade-needs.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/trade-needs.test.mjs:42:1'
+trade-needs.test.mjs	  failureType: 'testCodeFailure'
+trade-needs.test.mjs	  error: |-
+trade-needs.test.mjs	    conserved at outbound
+trade-needs.test.mjs	    + actual - expected
+trade-needs.test.mjs	    ... Skipped lines
+trade-needs.test.mjs	    
+trade-needs.test.mjs	      {
+trade-needs.test.mjs	        antlerPick: 0,
+trade-needs.test.mjs	        arcLamp: 0,
+trade-needs.test.mjs	        basket: 0,
+trade-needs.test.mjs	--
+trade-needs.test.mjs	not ok 7 - a carrier killed on the road: its cargo drops as a recoverable parcel, the partner payment is refunded, the offer fails, and the sums still balance
+trade-needs.test.mjs	  ---
+trade-needs.test.mjs	  duration_ms: 733.544019
+trade-needs.test.mjs	  type: 'test'
+trade-needs.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/trade-needs.test.mjs:98:1'
+trade-needs.test.mjs	  failureType: 'testCodeFailure'
+trade-needs.test.mjs	  error: |-
+trade-needs.test.mjs	    stocks + parcels + refunds account for every unit
+trade-needs.test.mjs	    + actual - expected
+trade-needs.test.mjs	    ... Skipped lines
+trade-needs.test.mjs	    
+trade-needs.test.mjs	      {
+trade-needs.test.mjs	        antlerPick: 0,
+trade-needs.test.mjs	        arcLamp: 0,
+trade-needs.test.mjs	        basket: 0,
+trade-needs.test.mjs	--
+trade-needs.test.mjs	not ok 11 - end to end through Game.step: two societies with complementary needs trade on their own review cycle, NPC to NPC, with conservation and receipts
+trade-needs.test.mjs	  ---
+trade-needs.test.mjs	  duration_ms: 2092.145473
+trade-needs.test.mjs	  type: 'test'
+trade-needs.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/trade-needs.test.mjs:140:1'
+trade-needs.test.mjs	  failureType: 'testCodeFailure'
+trade-needs.test.mjs	  error: |-
+trade-needs.test.mjs	    Expected values to be strictly deep-equal:
+trade-needs.test.mjs	    + actual - expected
+trade-needs.test.mjs	    ... Skipped lines
+trade-needs.test.mjs	    
+trade-needs.test.mjs	      {
+trade-needs.test.mjs	        antlerPick: 0,
+trade-needs.test.mjs	        arcLamp: 0,
+trade-needs.test.mjs	        basket: 0,
+inventory-volume.test.mjs	ok	# pass 9
