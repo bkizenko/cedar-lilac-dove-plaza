@@ -1,5 +1,5 @@
 import {facePlaces} from './rockFace';
-import {beginCrewCount,endCrewCount,peopleByTeam} from './practiceBuilderRegistry';
+import {beginCrewCount,endCrewCount,onceAStep,peopleByTeam} from './practiceBuilderRegistry';
 import {mayLeave,spares} from './autoWorth';
 import {entryMastery,skillAptitude,type SkillId} from './skills';
 import {workerAuto,localFoodCrew} from './settlements/localPolicy';
@@ -912,7 +912,7 @@ export class WorkBoard {
       score = -Infinity;
     let occupied = false,
       unsafe = false;
-    const materialTargets=u.team===0?null:rivalMaterialTargets(g,u.team),materialStocks=g.tribe(u.team);
+    const materialTargets=u.team===0?null:{...onceAStep(g,'materials',u.team,()=>rivalMaterialTargets(g,u.team))},materialStocks=g.tribe(u.team);
     // One rule for logs and stone (autoLabour.ts) wherever Auto runs; the ruler's own aims enter it as floors. Ore stays with the ruler.
     const shared=u.team!==0&&sharedAuto(g,u.team);
     const materialPriorities = u.team===0 ? null : Object.fromEntries(
@@ -1217,7 +1217,7 @@ export class WorkBoard {
         excuse(g,u);u.workCheckAt=0;this.assign(g,u);return true;
       };
       let counted=peopleCounted;
-      const search=u.huntOnly||g.state.laborPolicy==="hunt"?"hunt":u.jobLock&&u.job?u.job:reserve()<240||outlookFoodUrgency(g,u.team)!==null||backfillUrgency(g,u.team)!==null?"food":g.state.laborPolicy;
+      const search=u.huntOnly||g.state.laborPolicy==="hunt"?"hunt":u.jobLock&&u.job?u.job:reserve()<240||onceAStep(g,'outlook',u.team,()=>outlookFoodUrgency(g,u.team))!==null||backfillUrgency(g,u.team)!==null?"food":g.state.laborPolicy;
       const coldStay=!!coldHs&&reserve()>=240; // COLD2: no searching unknown ground in the coldest weeks while the larder is safe
       if(u.team===0&&!coldStay&&["wood","food","hunt","stone"].includes(search||"")&&!(["food","hunt"].includes(search||"")&&g.tribe(u.team).food>=foodTarget())&&(!occupied||search==="wood"||search==="stone"||(["food","hunt"].includes(search||"")&&reserve()<240))&&!unsafe&&u.carry===0) {
         const foodSearch=["food","hunt"].includes(search||"");

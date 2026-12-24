@@ -279,7 +279,7 @@ export function emergencyResponse(g: Game, u: Unit, dt: number): boolean {
   const candidates=assigned&&!nearby.includes(assigned)?[...nearby,assigned]:nearby;
   const foes = candidates.filter(e=>{
     // isFoe(a, a) is always false; own residents need no distance calculation.
-    if(!(e.hp>0)||e.prisoner||e.boat?.phase==='aboard'||e.shelterId||e.hullRecovery||e.team===u.team||withdrawingRaider(e)&&!localLootPursuit(g,u,e))return false;
+    if(!(e.hp>0)||e.prisoner||e.boat?.phase==='aboard'||e.shelterId||e.hullRecovery||e.team===u.team||!g.isFoe(u.team,e.team)||withdrawingRaider(e)&&!localLootPursuit(g,u,e))return false;
     if(passiveRaidScout(e)&&assigned!==e&&!u.emergency?.rush)return false;
     const distance=Math.hypot(e.x-u.x,e.z-u.z);
     // Ordinary reactions stay local. A horn-assigned target may be farther
@@ -287,7 +287,7 @@ export function emergencyResponse(g: Game, u: Unit, dt: number): boolean {
     const villageThreat=assigned===e&&(!!horn||distance<=DEFENSE_RULES.localMobilizationMetres)||villageAlarmTarget(g,u,e)||localLootPursuit(g,u,e);
     // Combat drops unseen targets immediately. Renewing the alarm for one
     // would pin the defender in place at the edge of sight.
-    if(distance>=65&&!villageThreat||!g.isFoe(u.team,e.team)||
+    if(distance>=65&&!villageThreat||
       (u.team===0&&!g.visibleAt(e.x,e.z))||contactYieldingTo(g,e,u.team)||isSocietyPeaceMessengerFor(g,e,u.team)||peacefulTraderFor(g,e,u.team)||occupationProtectsCivilian(g,u,e)||!missionMayTargetCivilian(g,u,e))return false;
     if(villageThreat||distance<(e.team===3?DEFENSE_RULES.raiderSightMetres:17)||(u.emergency&&u.target===e&&distance<65))return true;
     if(distance>=45)return false;

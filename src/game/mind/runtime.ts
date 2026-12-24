@@ -28,7 +28,7 @@ import {ownPrestigeView,prestigeCurve,usefulTradeCount,PRESTIGE_SCORE_RULES,type
 import {clamp01} from '../rulerCore';
 import {MIND_RULES,mindTemperament,standing,goalStates,scoreProjects,reviewAgenda,buildReport,satisfaction,type MindFacts,type Project,type Rival,type MindReport,type Scored,type Standing,type GoalState,type Commitment} from './core';
 import {ringCells,offsetHull,insideHull,pickGates,RING_CELL,type P} from './ring';
-import {WALL_TYPES,bendRound,cellKey,gateTraffic,insideLoop,naturalBarrier} from '../wallRing';
+import {WALL_TYPES,bendRound,cellKey,gateTraffic,groundJudge,insideLoop,naturalBarrier} from '../wallRing';
 import {ensureMindState,type MindTeam,type RingPlan,type TownWall} from './state';
 import {strategyOf} from '../strategy/state';
 import {reviewStrategy} from '../strategy/brain';
@@ -228,9 +228,9 @@ function clearLine(g:Game,team:number,plan:RingPlan){
  }
 }
 /** The town's own line, bent round what stands in its way: the hall and every house or shop it held must still be inside, or the short way round is the wrong side of the town. */
-function bendWide(g:Game,team:number,cells:RingPlan['cells'],start:number,len:number){
+function bendWide(g:Game,team:number,cells:RingPlan['cells'],start:number,len:number,judge=groundJudge(g,team)){
  const ring=ringsOf(g,team).find(p=>p.cells===cells),held:P[]=[...own(g,team).filter(o=>!OPEN_TYPES.has(o.type)&&!WALL_TYPES.has(o.type)&&insideLoop(cells,o.x,o.z)),...(ring?[{x:ring.cx,z:ring.cz}]:[])];
- return bendRound(g,team,cells,start,len,held);
+ return bendRound(g,team,cells,start,len,held,judge);
 }
 const settled=new WeakMap<RingPlan,number>();
 /** Before the first section is laid the line is walked once: wherever a tree, a rock or wet ground stops a section, it goes round. */
@@ -260,10 +260,11 @@ export function rerouteRing(g:Game,team:number,hall:P,ts:TownWall):boolean{
  const cells=plan.cells,n=cells.length;
  const standing=new Set(g.state.buildings.filter(b=>b.team===team&&b.hp>0&&WALL_TYPES.has(b.type)).map(b=>cellKey(b.x,b.z)));
  const good=(k:number)=>cells[k].k==='n'||standing.has(cellKey(cells[k].x,cells[k].z));
+ const judge=groundJudge(g,team);
  for(let start=0;start<n;start++){ // every blocked stretch is tried: one that cannot be bent must not hold up the others
   if(!good(start)||good((start+1)%n))continue;
   let len=1;while(len<n-2&&!good((start+1+len)%n))len++;
-  const wide=bendWide(g,team,cells,start,len);if(!wide||!wide.next.some(c=>c.k==='g'))continue;
+  const wide=bendWide(g,team,cells,start,len,judge);if(!wide||!wide.next.some(c=>c.k==='g'))continue;
   plan.cells=wide.next;if(team===0)g.banner('Auto work bent the wall line round a building that stood in its way',5);
   return true;
  }

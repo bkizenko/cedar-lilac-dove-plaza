@@ -8,7 +8,7 @@ import type {Unit} from './types';
 import {calendar,isDependent,reserveSeconds,foodDemand} from './settlement';
 import {sharedAuto} from './autoScope';
 import {rivalMaterialReserves,type RivalMaterialTargets} from './rivalDevelopment';
-import {practiceBuilder,crewRoll,crewFromRoll,type CrewCount} from './practiceBuilderRegistry';
+import {onceAStep,practiceBuilder,crewRoll,crewFromRoll,type CrewCount} from './practiceBuilderRegistry';
 
 export const AUTO_LABOUR_RULES={woodBase:40,woodPerPerson:4,/** extra logs per head from autumn: winter heating draws on the same stock */coldSeasonPerPerson:4,stoneBase:30,stonePerPerson:1.5,
  /** priority added to the board's score for a task of an under-floor kind; routine food work scores ~80-210, a food emergency 180-320 and still wins */boost:130,
@@ -78,7 +78,7 @@ export function labourPriorities(g:Game,u:Unit,readReserve?:()=>number,needStone
  if(!needStoneStatus&&reserve<Math.min(SITE_LABOUR_RULES.minReserve,R.minReserve)&&
     !enoughStockForFuelCrew(g,t.food||0,team)&&!spares(g,team,1,60))return null;
  const {needs,waits}=plannedMaterials(g,team);
- const floors=stockFloors(g,crewRoll(g,team)?.pop??g.popNow(team),needs,team===0?undefined:wanted??rivalMaterialReserves(g,team));
+ const floors=stockFloors(g,crewRoll(g,team)?.pop??g.popNow(team),needs,team===0?undefined:wanted??onceAStep(g,'reserves',team,()=>rivalMaterialReserves(g,team)));
  const short=(t.stone||0)<floors.stone;
  const boost=u.jobLock?null:crewBoosts(g,u,reserve,waits,floors.wood,short);
  // a ruler's own aims (`wanted`) never fall below what the village itself needs in store
