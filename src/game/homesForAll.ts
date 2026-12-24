@@ -8,6 +8,8 @@ import {buildingEraIssue} from './methodGates';
 import {BUILDINGS} from './constants';
 import {isDependent,reserveSeconds} from './settlement';
 import {availableToPlanner} from './workCommitments';
+import {buildingHousingPlaces} from './buildingFabric';
+import {planHomeFloor} from './autoGrowth';
 import {localAuto} from './settlements/localPolicy';
 import {yearSecondsOf} from './calendarPacing';
 export const HOMES={every:8,/** beds kept free beyond the people when food allows */ahead:.12,/** grown people per open home site */handsPerSite:9,most:8,woodLeft:24,crew:2,reach:[14,22,30,38,46,56,68]} as const;
@@ -23,7 +25,7 @@ export function tickHomes(g:Game):number{
   for(const u of people){const h=halls.find(q=>q.id===u.homeHall)??townOf(u),l=live.get(h.id);if(l)l.push(u);else live.set(h.id,[u]);}
   for(const b of own){const h=townOf(b),l=stand.get(h.id);if(l)l.push(b);else stand.set(h.id,[b]);}
   // the most crowded town first
-  const towns=halls.map(h=>{const here=stand.get(h.id)??[],folk=live.get(h.id)??[],bed=(b:Building)=>BUILDINGS[b.type].pop||0;
+  const towns=halls.map(h=>{const here=stand.get(h.id)??[],folk=live.get(h.id)??[],bed=(b:Building)=>buildingHousingPlaces(b);
    const beds=here.filter(b=>g.finished(b)).reduce((n,b)=>n+bed(b),0),coming=here.filter(b=>!g.finished(b)&&(b.type==='hut'||b.type==='house')),want=Math.ceil(folk.length*(fed?1+HOMES.ahead:1))+(fed?2:0);
    return{h,here,folk,coming,short:want-beds-coming.reduce((n,b)=>n+bed(b),0),crowd:folk.length-beds};}).sort((a,b)=>b.crowd-a.crowd);
   for(const q of towns){
@@ -31,6 +33,7 @@ export function tickHomes(g:Game):number{
    const grown=q.folk.filter(u=>u.type==='worker'&&!isDependent(g,u)),room=Math.min(HOMES.most,Math.max(1,Math.floor(grown.length/HOMES.handsPerSite)))-q.coming.length;
    const type:BldType=!buildingEraIssue(g,'house',t.id)&&!housingAdoptionIssue(g,t.id)&&grown.some(u=>knowsHousing(u))?'house':'hut';
    let left=Math.min(room,Math.ceil(q.short/Math.max(1,BUILDINGS[type].pop||5)));
+   if(left>0&&planHomeFloor(g,t.id,q.h))left--; // raise what stands as well as spreading out
    for(const kind of type==='house'?['house','hut'] as const:['hut'] as const){
     if(buildingEraIssue(g,kind,t.id))continue;
     while(left>0){const c=buildingCost(kind,g,t.id);if(!g.canAfford(t.id,c)||(t.wood||0)-(c.wood||0)<HOMES.woodLeft)break;

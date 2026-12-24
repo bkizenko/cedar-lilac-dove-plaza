@@ -1,5 +1,5 @@
 import {campBuildingIssue} from './stoneStages';
-import {eraUpgradeIssue,planEraChange,ensureBuildingFabric,eraUpgradeCommitIssue,commitEraUpgrade,fabricMaximumHp,supportsEraUpgrade,ERA_UPGRADE_RULES,type EraUpgradeMode} from './buildingFabric';
+import {eraUpgradeIssue,planEraChange,ensureBuildingFabric,eraUpgradeCommitIssue,commitEraUpgrade,fabricStrength,supportsEraUpgrade,ERA_UPGRADE_RULES,type EraUpgradeMode} from './buildingFabric';
 import type {ExtensionSide} from './extensionFootprints';
 import {sitePreparationSurvey,reserveSitePreparation} from './sitePreparation';
 import type { Game } from "./sim";
@@ -515,7 +515,7 @@ export function housingAI(g: Game, u: Unit, b: Building, dt: number) {
     b.type = "house";
     b.build = 1;
     b.maxHp = HOUSING_RULES.maximumHp;
-    if(b.fabric){b.fabric.baseMaxHp=HOUSING_RULES.maximumHp;b.maxHp=fabricMaximumHp(b.fabric);}
+    if(b.fabric){b.fabric.baseMaxHp=HOUSING_RULES.maximumHp;b.maxHp=fabricStrength(b,b.fabric);}
     b.hp = Math.min(hp, b.maxHp);
     b.housingReceipt = {
       version: 1,
@@ -548,9 +548,7 @@ export function housingAI(g: Game, u: Unit, b: Building, dt: number) {
   }
   return true;
 }
-export function housingShelterBonus(b: Building | undefined) {
-  return b?.type === "house" && b.hp > 0 && b.build >= 1 ? HOUSING_RULES.shelterWarmthCelsius : 0;
-}
+export {housingShelterBonus} from './homeFloors';
 export function beginHomeUse(g: Game, id: number, team = 0, actorId?: number) {
   const b = g.state.buildings.find(
     (b) => b.id === id && b.team === team && b.type === "house" && g.finished(b),

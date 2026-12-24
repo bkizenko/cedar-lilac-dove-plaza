@@ -54,6 +54,7 @@ import {isLadderRecipe,ladderAgeIssue} from './ladder/ladderA';
 import {age6Issue} from './ladder/age6';
 import {ladderBSiteIssue} from './ladder/ladderB';
 import {expandedGrainWorkplace,plotArea} from './plots';
+import {storeArea as storeFloorArea} from './storeRoom';
 import type {Game} from './sim';
 import type {Unit,Building,GameState,BldType,FoodKind} from './types';
 import {isDependent,reserveSeconds} from './settlement';
@@ -174,7 +175,7 @@ export function activateAnimalProcessing(g:Game,team:number){const t=g.tribe(tea
 export function rawMeatSaturated(g:Game,team:number){return (g.tribe(team).items?.rawMeat||0)>=PRODUCTION_RULES.rawMeatHuntStopUnits;}
 function capRawMeatStock(g:Game,team:number){const items=g.tribe(team).items;if(!items)return;const over=(items.rawMeat||0)-PRODUCTION_RULES.rawMeatStockCapUnits;if(over>0){items.rawMeat=PRODUCTION_RULES.rawMeatStockCapUnits;add(state(g).metrics.spoiled,'rawMeat',over);}}
 /** Finished storehouse plots: a store enlarged to three plots holds three stores' worth of goods. */
-const storeArea=(g:Game,team:number)=>g.state.buildings.reduce((n,b)=>n+(b.team===team&&b.hp>0&&b.type==='warehouse'&&g.finished(b)?plotArea(b):0),0);
+const storeArea=(g:Game,team:number)=>g.state.buildings.reduce((n,b)=>n+(b.team===team&&b.hp>0&&b.type==='warehouse'&&g.finished(b)?storeFloorArea(b):0),0);
 /** By-product cap: straw and chaff above it are culled (spoiled); the oldest stock goes first because only the surplus is dropped. */
 export function byproductCap(g:Game,team:number,kind:'straw'|'chaff'){return (kind==='straw'?PRODUCTION_RULES.strawStockCap:PRODUCTION_RULES.chaffStockCap)+storeArea(g,team)*PRODUCTION_RULES.byproductPerWarehouse;}
 export function capByproductStock(g:Game,team:number){const items=g.tribe(team)?.items;if(!items)return;for(const k of ['straw','chaff'] as const){const over=(items[k]||0)-byproductCap(g,team,k);if(over>1e-9){items[k]=byproductCap(g,team,k);add(state(g).metrics.spoiled,k,over);}}}

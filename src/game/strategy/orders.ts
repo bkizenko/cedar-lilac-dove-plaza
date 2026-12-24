@@ -24,7 +24,7 @@ import {routeCorridors,corridorOwner,roadSurfaced} from '../routeWear';
 import {orderRoad} from '../forces/roadCrews';
 import {planFoodWithdrawal,commitFoodWithdrawal} from '../tradeFood';
 import {planExpansion} from '../plotExpansion';
-import {storeRoomWanted,storeStep} from '../storePlanning';
+import {growStore,storeRoomWanted,storeStep} from '../storePlanning';
 import {FOOD_PER_PERSON_SECOND} from '../settlement';
 import {rivalCastBronze} from '../rivalOperations';
 import {beginProduction,productionIssue} from '../production';
@@ -148,7 +148,7 @@ function learnSmithing(c:Scene):string{
 function storeUp(c:Scene):string{
  const {g,team}=c;if(g.state.buildings.some(b=>b.team===team&&b.hp>0&&b.type==='warehouse'&&(!g.finished(b)||b.expansion)))return '';
  if(!storeRoomWanted(g,team,true))return 'our stores already hold a year of food';
- const step=storeStep(g,team);if(step?.kind==='enlarge'&&planExpansion(g,step.b,step.axis,team))return '';if(step?.kind!=='new')return step?.kind==='save'?'not enough timber to enlarge the storehouse':'the stores we have are enough for our homes';
+ const step=storeStep(g,team);if(growStore(g,team,step))return '';if(step?.kind!=='new')return step?.kind==='save'?'not enough timber to enlarge the storehouse':'the stores we have are enough for our homes';
  if(!g.canAfford(team,buildingCost('warehouse',g,team)))return 'not enough timber for a storehouse';const s=g.findOpenSpot(c.home.x,c.home.z,'warehouse',team);return s&&g.placeBuilding('warehouse',s.x,s.z,team)?'':'there is no room for it';
 }
 export const fieldsToWater=(g:Game,team:number)=>{enableIrrigation(g);return g.state.buildings.filter(b=>b.team===team&&b.type==='farm'&&b.hp>0&&g.finished(b));};

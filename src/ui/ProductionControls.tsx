@@ -2,6 +2,8 @@ import {isClothingShelter,matchesWorkplace} from '../game/workplaceTypes';
 import {PrepareHides} from './PrepareHides';
 import {ClothingCard} from './ClothingCard';
 import {STRUCTURE_RULES,storeysOf,raiseIssue,raiseQuote} from '../game/forces/buildings';
+import {upgradeWorth} from '../game/buildingWorth';
+import {yearScaleOf} from '../game/calendarPacing';
 import {HAULAGE} from '../game/haulage';
 import {craftBenefit,equipmentBenefit} from '../game/craftBenefits';
 import {equipmentAt} from '../game/equipmentOrders';
@@ -40,7 +42,7 @@ export function ProductionControls({engine}:{engine:Engine}){
  return<section className="mt-3 space-y-2" aria-label="Physical production">
  {b?.type==='butcher'&&<PrepareHides engine={engine} key={b.id} yard={b}/>}
  {b?.team===0&&isClothingShelter(b.type)&&g.finished(b)&&<ClothingCard engine={engine} tailor={b} availability={recipes} withWardrobeAction/>}
- {raise&&b&&<div><button className={button} disabled={!!raiseIssue(g,b.id,0)} onClick={()=>run({kind:'raise-floor',buildingId:b.id})}>Add floor · {storeysOf(b)} → {storeysOf(b)+1} · {raise.materials.wood||0} logs · {raise.materials.stone||0} stone</button><small>{raiseIssue(g,b.id,0)}</small></div>}
+ {raise&&b&&<div><button className={button} disabled={!!raiseIssue(g,b.id,0)} onClick={()=>run({kind:'raise-floor',buildingId:b.id})}>Add floor · {storeysOf(b)} → {storeysOf(b)+1} · {raise.materials.wood||0} logs · {raise.materials.stone||0} stone</button><small className="block">{raiseIssue(g,b.id,0)??upgradeWorth(b,'raise',yearScaleOf(g.state))}</small></div>}
  {!!ruins?.length&&b&&<details><summary>Clear debris · {ruins.length}</summary><small>Clearing removes buried finds.</small>{ruins.map(s=><button key={s.id} className={button} onClick={()=>run({kind:'clear-debris',buildingId:b.id,ruinId:s.id})}>Clear {s.was} · {Math.round(Math.hypot(s.x-b.x,s.z-b.z))} m</button>)}</details>}
  {!!people.length&&<><ArmorControls engine={engine} people={people} run={run}/><DraftCartControls engine={engine} people={people} run={run}/><ArmorRepairPersonControls engine={engine} people={people} run={run} button={button}/></>}{craftSite&&<CraftSiteQueue engine={engine}/>}{(!!recipes.length||gear.length>0)&&<>
  <div className="flex items-center justify-between gap-2"><h3 className="text-sm font-medium">Make</h3><GameTooltip title="Physical processing" description="An adult loads real inputs, works, and carries the batch home. Inputs are paid once; passive batches need later pickup."><span tabIndex={0} className="text-xs text-parchment-dim">{recipes.length+gear.length} recipes</span></GameTooltip></div>

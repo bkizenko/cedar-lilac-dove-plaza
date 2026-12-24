@@ -22,7 +22,7 @@ import type {CivId} from './civStyles';
 import {generateFamily,getBuildingGrammar,type BuildMaterial,type Climate,type FamilyContext,type FamilyId,type Trade,type Tradition,type WallAxis} from './buildingFamilies';
 
 export type Habitat='plains'|'forest'|'hills'|'desert'|'tundra'|'wetland';
-export type CarvedBuildingInput={communal?:boolean;storeys?:number;campShelter?:boolean;/** ERA-TRUE LOOK: the pigments and forms this building's society has earned (src/game/palette). Absent = unrestricted (galleries, previews, tests of the raw grammar). */earned?:PaletteAllowance;worldSeed:number;type:string;id:number;era:number;habitat?:Habitat;footprint:{w:number;d:number};
+export type CarvedBuildingInput={communal?:boolean;storeys?:number;/** Walls faced in dressed stone. */faced?:boolean;campShelter?:boolean;/** ERA-TRUE LOOK: the pigments and forms this building's society has earned (src/game/palette). Absent = unrestricted (galleries, previews, tests of the raw grammar). */earned?:PaletteAllowance;worldSeed:number;type:string;id:number;era:number;habitat?:Habitat;footprint:{w:number;d:number};
  waterSide?:'+x'|'-x'|'+z'|'-z';wallAxis?:WallAxis;
  /** Tiled cells (walls, gate, trench, moat, canal, aqueduct): which of the four neighbours the cell touches (JOIN bits in buildingHelpers). Wins over wallAxis. */join?:number;
  /** Gate leaves swung open (the gate is unlocked and nothing hostile is near). */gateOpen?:boolean;
@@ -139,7 +139,7 @@ export function skinKeyPart(b:Pick<CarvedBuildingInput,'skin'|'mourning'|'condit
  const k=b.skin&&b.skin.grammar?skinSignature(b.skin):'',e=b.earned?'~e:'+b.earned.key:'';
  return k?`${k}:${b.mourning?'m':''}:${b.condition===undefined||b.condition>=.7?0:b.condition>=.4?1:2}${heraldryKey(b.heraldry)}${e}`:e;
 }
-export type CarvedVariantKey={warehouseBays?:{w:number;d:number;nx:number;nz:number};storeys?:number;campShelter?:boolean;key:string;family:FamilyId;ctx:FamilyContext;
+export type CarvedVariantKey={warehouseBays?:{w:number;d:number;nx:number;nz:number};storeys?:number;faced?:boolean;campShelter?:boolean;key:string;family:FamilyId;ctx:FamilyContext;
  /** Skin grammar variant: drawn by generateCivBuilding instead of the Village family. */civ?:{grammar:CivId;role:CivRole;ctx:CivContext};
  /** Skin repaint of the Village family's materials. */tint?:ReturnType<typeof villageRetint>;
  /** ERA-TRUE LOOK: what the society has earned, and its village mark for undyed banner bands. */earned?:PaletteAllowance;mark?:number};
@@ -154,6 +154,7 @@ export function carvedVariantFor(input0:CarvedBuildingInput):CarvedVariantKey|nu
  let v=rawVariantFor(input.earned&&input.skin?{...input,skin:earnSkin(input.skin,input.earned)}:input);
  if(v&&grouped)v={...v,key:v.key+'|bays:'+w+'x'+d+':'+nx+'x'+nz,warehouseBays:{w,d,nx,nz}};
  if(v&&(input0.storeys??1)>1)v={...v,key:v.key+'|floors:'+input0.storeys,storeys:input0.storeys};
+ if(v&&input0.faced)v={...v,key:v.key+'|faced',faced:true};
  return v&&input0.earned?{...v,key:v.key+'|e:'+input0.earned.key,earned:input0.earned,mark:input0.heraldry?input0.heraldry.trim+input0.heraldry.banner:input0.settlementSeed??0}:v;
 }
 function rawVariantFor(input:CarvedBuildingInput):CarvedVariantKey|null{
@@ -187,8 +188,8 @@ function rawVariantFor(input:CarvedBuildingInput):CarvedVariantKey|null{
 }
 /** The spec for a resolved variant: the skin's civ grammar, or the Village family (repainted from the skin when one is worn). */
 export function variantSpec(v:CarvedVariantKey):BuildingSpec{
- const raw=rawVariantSpec(v),spec=v.warehouseBays?groupStorageBays(raw,v.warehouseBays):raw;
- return restrictSpec(addResidentialStoreys(spec,v.storeys??1),v.earned,v.mark);
+ const tall=addResidentialStoreys(rawVariantSpec(v),v.storeys??1),raw=v.faced?addStoneFacing(tall):tall,spec=v.warehouseBays?groupStorageBays(raw,v.warehouseBays):raw;
+ return restrictSpec(spec,v.earned,v.mark);
 }
 function groupStorageBays(spec:BuildingSpec,layout:NonNullable<CarvedVariantKey['warehouseBays']>):BuildingSpec{
  const {w,d,nx,nz}=layout,mw=w/nx,md=d/nz,parts:Part[]=[];
@@ -213,11 +214,19 @@ export function carvedBuildingSpec(input:CarvedBuildingInput):BuildingSpec|null{
 /** Extend the existing main walls to hold upper floors; lift the original
  * roof, keep the street entrance, and add restrained bands/windows. This uses
  * the actual eave height, not a fixed cut that leaves some low roofs floating. */
+/** Hand-built walls may lean a little and still be walls. */
+const upright=(p:Part)=>!p.rot||Math.abs(p.rot[0])+Math.abs(p.rot[2])<.09;
+const mainWall=(spec:BuildingSpec)=>spec.parts.filter(p=>upright(p)&&(p.shape==='box'||p.shape==='cylinder')&&p.pos[1]<1.05&&p.size[1]>1.1&&p.size[0]>.9&&p.size[2]>.9).sort((a,b)=>b.size[0]*b.size[2]-a.size[0]*a.size[2])[0];
+/** Dressed stone facing: a stone base course and corner stones up the walls. */
+function addStoneFacing(spec:BuildingSpec):BuildingSpec{
+ const m=mainWall(spec);if(!m)return spec;
+ const [x,y,z]=m.pos,[w,h,d]=m.size,parts:Part[]=[...spec.parts,{shape:m.shape,mat:'stone',size:[w+.1,Math.min(.8,h*.35),d+.1],pos:[x,y,z],lod:2}];
+ if(m.shape==='box')for(const sx of [-1,1])for(const sz of [-1,1])parts.push({shape:'box',mat:'stone',size:[.42,h,.42],pos:[x+sx*(w/2-.15),y,z+sz*(d/2-.15)],lod:2});
+ return {...spec,parts};
+}
 function addResidentialStoreys(spec:BuildingSpec,storeys:number):BuildingSpec{
  if(storeys<=1)return spec;
- const upright=(p:Part)=>!p.rot||Math.abs(p.rot[0])+Math.abs(p.rot[2])<.01;
- const walls=spec.parts.filter(p=>upright(p)&&(p.shape==='box'||p.shape==='cylinder')&&p.pos[1]<1.05&&p.size[1]>1.1&&p.size[0]>.9&&p.size[2]>.9);
- const main=walls.sort((a,b)=>b.size[0]*b.size[2]-a.size[0]*a.size[2])[0];
+ const main=mainWall(spec);
  const cut=main?main.pos[1]+main.size[1]:2.05,extra=(storeys-1)*2.15,parts:Part[]=[];
  const dark=spec.materials&&Object.keys(spec.materials).find(k=>k.endsWith('.recess')||k.endsWith('.dark'))||'recess';
  const trim=spec.materials&&Object.keys(spec.materials).find(k=>k.endsWith('.trim'))||'woodDark';
@@ -235,6 +244,14 @@ function addResidentialStoreys(spec:BuildingSpec,storeys:number):BuildingSpec{
    const y=cut+(floor-1)*2.15;
    parts.push({shape:'box',mat:trim as Part['mat'],size:[w+.04,.13,d+.04],pos:[x,y,z],lod:1});
    for(const side of [-1,1])for(const offset of [-.24,.24])parts.push({shape:'box',mat:dark as Part['mat'],size:[Math.min(.48,w*.17),.65,.045],pos:[x+w*offset,y+.7,z+side*(d/2+.025)],lod:1});
+  }
+ }
+ else if(main){
+  const [x,,z]=main.pos,[w,,d]=main.size;
+  for(let floor=1;floor<storeys;floor++){
+   const y=cut+(floor-1)*2.15;
+   parts.push({shape:'cylinder',mat:trim as Part['mat'],size:[w+.06,.13,d+.06],pos:[x,y,z],lod:1});
+   for(const side of [-1,1])parts.push({shape:'box',mat:dark as Part['mat'],size:[.48,.65,.09],pos:[x,y+.7,z+side*d/2],lod:1});
   }
  }
  return {...spec,parts};

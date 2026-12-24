@@ -1,5 +1,7 @@
 import {poweredWatermillSpot} from './autoWatermill';
 import {planFacilityScale} from './facilityScale';
+import {floorSafe} from './forces/buildings';
+import {planBetterWalls} from './betterWalls';
 import {storeRoomWanted,storeStep,storesAllowed} from './storePlanning';
 import {workplaceBlueprint} from './workplaceTypes';
 import {availableToPlanner} from './workCommitments';
@@ -13,7 +15,8 @@ import type {Game} from './sim';
 import {autoMayStartBuilding,capitalWorksites,wallSite} from './autoScope';
 import {councilBuildings} from './councilControl';
 import {isStoneCamp} from './stoneStages';
-import type {BldType} from './types';
+import type {BldType,Building} from './types';
+import {hearthLedger,territoryHall} from './settlements/hearthCap';
 import {BUILDINGS} from './constants';
 import {buildingCost} from './construction';
 import {reserveSeconds,nearestOutcrop,stoneShortage,STONE_SUPPLY_RULES} from './settlement';
@@ -220,11 +223,15 @@ export function planStoneScout(g:Game):boolean{
 }
 /** Prefer paid upper floors to more sprawl when the planner actually needs beds.
  * Do not reserve new projects while an existing home is still being renovated. */
-export function planHomeFloor(g:Game,team:number){
+/** More beds on ground already built on, for any society: a floor on a home, or an old hut rebuilt with a sleeping loft. */
+export function planHomeFloor(g:Game,team:number,hall?:Building):boolean{
  const age=g.tribe(team).age,q=ERA_UPGRADE_RULES.rebuild;
  if(age<1||housingFundingIssue(g,team,q)||(g.tribe(team).wood||0)<q.wood+R.woodSlack)return false;
  if(g.state.buildings.some(b=>b.team===team&&b.hp>0&&b.renovation&&(b.type==='house'||b.type==='hut')))return false;
- const homes=g.state.buildings.filter(b=>b.team===team&&b.hp>0&&b.type==='house'&&g.finished(b)&&homeStoreys(b)<maxHomeStoreys(age)).sort((a,b)=>homeStoreys(a)-homeStoreys(b)||a.id-b.id);
+ const halls=g.state.buildings.filter(b=>b.team===team&&b.type==='townhall'&&b.hp>0&&g.finished(b));
+ // several towns: the fullest one builds up first; a town's own planner names its hall
+ const crowd=new Map(halls.length>1&&!hall?hearthLedger(g,team).map(r=>[r.hall,r.room/Math.max(1,r.residents)]):[]),tight=(b:Building)=>crowd.size?crowd.get(territoryHall(halls,b)?.id??-1)??1:0;
+ const homes=g.state.buildings.filter(b=>b.team===team&&b.hp>0&&g.finished(b)&&(!hall||territoryHall(halls,b)?.id===hall.id)&&(b.type==='hut'||b.type==='house'&&homeStoreys(b)<maxHomeStoreys(age)&&floorSafe(g,b))).sort((a,b)=>tight(a)-tight(b)||homeStoreys(a)-homeStoreys(b)||(a.type==='house'?0:1)-(b.type==='house'?0:1)||a.id-b.id);
  for(const home of homes)if(!eraUpgradeIssue(g,home.id,'rebuild',undefined,team)&&beginEraUpgrade(g,home.id,'rebuild',undefined,team).accepted)return true;
  return false;
 }
@@ -271,7 +278,7 @@ export function planAutoGrowth(g:Game,team=0){
   return true;
  }
  if(council&&isStoneCamp(g.state))return false;
- return (team===0&&planSatelliteHearth(g))||planSatelliteStore(g,team);
+ return (team===0&&planSatelliteHearth(g))||planSatelliteStore(g,team)||planBetterWalls(g,team);
 }
 /** FAM15 satelliteStore: fields spread to 25-45 m from the nearest store as the village grows (FAM13: farmers spent 45-53% of worker time walking). A shared-routes Auto village (any society running this planner) lays a storehouse
  * beside a cluster of SAT_MIN_FIELDS+ finished fields whose centre is over SAT_DIST m from every finished storehouse, hearth and hall, when the ready reserve is SAT_RESERVE s and the bill is paid with the usual wood margin; at most one more store than the homes call for, one open at a time.
