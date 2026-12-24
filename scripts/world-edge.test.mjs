@@ -18,7 +18,7 @@ test('the edge of the world is drawn only once ground along the border is explor
 });
 test('ground, river banks and mist take the chunk-culled draw path each frame',()=>{
  const w=rd('../src/scene/world.ts');
- assert.match(w,/updateGroundViews\(\)[\s\S]*?exploredTerrain\?\.updateView[\s\S]*?exploredBanks\?\.updateView[\s\S]*?mistDraw\?\.updateView/);
+ assert.match(w,/updateGroundViews\(\)[\s\S]*?exploredTerrain\?\.updateView[\s\S]*?mist\?\.updateView/);
  assert.match(w,/this\.updateGroundViews\(\);\s*beginRendererFrame/);
- assert.match(w,/new ExploredDraw\(this\.fowMesh, game\.world\.size, false, \{ plane: true, all: true \}\)/);
+ assert.match(w,/new MistSheet\(/);assert.match(w,/new ExploredPool\(this\.terrain/);assert.match(w,/KnownBanks\.build\(this\.terrain/); // banks are blocks of their own, culled by three.js itself
 });

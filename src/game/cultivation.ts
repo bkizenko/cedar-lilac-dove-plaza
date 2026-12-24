@@ -8,7 +8,7 @@ import type {CropKind,Unit,ResourceNode,Building,GameState} from "./types";
 import {HABITATS,habitatAt,habitatKindAt,soilQuality} from "./ecology";
 import {calendar,crop,isDependent,reserveSeconds} from "./settlement";
 import {beginExpedition} from "./journeys";
-import {reasonToSow,trialEase} from './foragers/tending';
+import {reasonToSow,trialEase,trialReserve} from './foragers/tending';
 import {lifeEvent} from "./communities";
 
 export const CROP_TRIAL_RULES={maximumPeople:3,workFractions:[1,.45,.25]}as const;
@@ -291,7 +291,7 @@ function reseatManualTrial(g:Game){
 export function tickAutomaticCultivation(g:Game){
  if(g.state.autoWorkEnabled===false){reseatManualTrial(g);return;}
  const t=g.tribe(0);
- if(!t||reserveSeconds(g,0)<120||g.state.weather==='storm'||!t.cropTrial&&!reasonToSow(g,0))return;
+ if(!t||reserveSeconds(g,0)<trialReserve(g,0)||g.state.weather==='storm'||!t.cropTrial&&!reasonToSow(g,0))return;
  const inherited=t.inheritedCropTrials?.find(q=>!q.actorIds.some(id=>g.state.units.some(u=>u.id===id&&u.hp>0&&u.team===0&&u.studyCrop===q.trial.kind)));
  if(inherited&&beginInheritedCropTrial(g,inherited.handoverId))return;
  const kind=t.cropTrial?.kind||CROPS.find(k=>!t.cultivated?.includes(k)&&(t.cropSamples?.[k]||0)>=trialSamples(g,0));

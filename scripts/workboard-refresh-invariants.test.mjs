@@ -19,17 +19,9 @@ test('native per-team task order/priority/slots and query side effects equal fro
  const home=g.campOf(0),farm=g.makeBld('farm',home.x+25,home.z,0),unfinished=g.makeBld('hut',home.x-25,home.z,0);unfinished.build=.4;g.state.buildings.push(farm,unfinished);const site=g.world.dockSites?.[0];if(site){g.state.buildings.push(g.makeBld('dock',site.x,site.z,0));g.stampVision(site.x,site.z,48,1);}
  const camps=g.campOf;let campReads=0;g.campOf=function(...a){campReads++;return Reflect.apply(camps,this,a);};
  if(reference)refreshBefore.call(g.workBoard,g);else g.workBoard.refresh(g);g.campOf=camps;
- // The live board stores timber in a parallel array. Compare the logical
- // order including every tree to the eager list used by the old board.
- const tasks=[...g.workBoard.tasks].map(([team,rows])=>{
-  const logical=rows.map(t=>[t.node.id,t.kind,t.slots,t.priority]),snap=g.workBoard.activeSnaps.get(team);
-  if(snap){
-   const wood=[];
-   for(let i=0;i<snap.nodes.length;i++)if(snap.incl[i])wood.push([snap.nodes[i].id,'wood',snap.slots[i],snap.prio[i]]);
-   logical.splice(snap.at,0,...wood);
-  }
-  return [team,logical];
- });results.push({tasks,state:gameSnapshot(g),campReads});}
+ // The live board works out timber, and other peoples' finds, ore and game, only for whoever asks.
+ // Compare the whole logical order with the eager list used by the old board.
+ const tasks=[...g.workBoard.tasks].map(([team,rows])=>[team,(reference?rows:g.workBoard.everyTask(team)).map(t=>[t.node.id,t.kind,t.slots,t.priority])]);results.push({tasks,state:gameSnapshot(g),campReads});}
  assertIdentical(results[1].tasks,results[0].tasks,'tasks '+JSON.stringify(scenario));assertIdentical(results[1].state,results[0].state,'state');assert.ok(results[1].campReads<results[0].campReads,'one camp lookup per participating society replaces per-stone duplicate reads');}
  }finally{Math.random=oldRandom;}
 });

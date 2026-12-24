@@ -100,10 +100,10 @@ const setNerve=(u:Unit,n:number)=>{if(n>=1)delete u.nerve;else u.nerve=Math.max(
 type Cause={fell:number;odds:number;behind:number;hurt:number;ran:number};
 const causes=new WeakMap<Unit,Cause>(),WHY:Record<keyof Cause,string>={fell:'Too many fell',odds:'Outnumbered',behind:'Attacked from behind',hurt:'Badly hurt',ran:'Others ran'};
 const whyBroken=(c:Cause)=>WHY[(Object.keys(WHY) as (keyof Cause)[]).reduce((a,b)=>c[b]>c[a]?b:a)];
-/** People who plainly outnumber the enemy, friends coming up included, do not run: only the badly hurt do, those who saw a good third of their own struck down, or those hopelessly outmatched in arms. */
-function holdsTheField(g:Game,u:Unit,c:Cause){
- if(u.hp<u.maxHp*R.spentHp||c.fell>=R.heavyLosses)return false;let n=1,m=0,us=strength(u),them=0;
- eachNear(g,u.x,u.z,R.sightMeters,o=>{if(o===u||!fighter(o)&&o.order!=='attack'||isLeaving(o))return;if(o.team===u.team){n++;us+=strength(o);}else if(g.isFoe(u.team,o.team)){m++;them+=strength(o);}});
+/** People who plainly outnumber the enemy, friends coming up included, do not run: only the badly hurt do, or those hopelessly outmatched in arms. */
+function holdsTheField(g:Game,u:Unit){
+ if(u.hp<u.maxHp*R.spentHp)return false;let n=1,m=0,us=strength(u),them=0;
+ eachNear(g,u.x,u.z,R.sightMeters,o=>{if(o===u||!fighter(o)&&o.order!=='attack'||isLeaving(o))return;if(o.team===u.team){n++;us+=strength(o);}else if(g.isFoe(u.team,o.team)){m++;them+=Math.min(R.mostOne,strength(o));}}); // nobody runs from one man, however strong
  return n>m&&them<us*R.hopelessArms;
 }
 /** Every half second of a fight: what each fighter sees fall, how the numbers stand, who is running. */
@@ -140,7 +140,7 @@ function reviewNerve(g:Game,dt:number){
   fear/=tuningOf(g,u.team).nerve;
   const next=clamp(old+heart-fear,0,1);setNerve(u,next);if(next>=1)causes.delete(u);else causes.set(u,cause);
   // People differ: the shaky go first, and their running shakes the rest.
-  if(!u.rout&&foes>0&&next<=(u.id*2654435761>>>0)%100/900&&!holdsTheField(g,u,cause))breakAndRun(g,u,whyBroken(cause));
+  if(!u.rout&&foes>0&&next<=(u.id*2654435761>>>0)%100/900&&!holdsTheField(g,u))breakAndRun(g,u,whyBroken(cause));
  }
 }
 /** Group morale is simply how its people feel. */
@@ -204,6 +204,8 @@ function routAI(g:Game,u:Unit,dt:number){
  const foes=close.reduce((n,o)=>n+strength(o),0),quiet=g.state.time-r.feltAt>=R.rallyQuiet*(1-.5*(u.discipline??0))||friends>foes*2&&g.state.time-r.since>6;
  // Someone badly hurt does not come back into this fight, whoever stands by them.
  const spent=u.hp<u.maxHp*R.spentHp&&g.state.time-r.feltAt<R.rallyQuiet*2;
+ // They look back, see they are the more after all, and turn round.
+ if(!spent&&close.length&&g.state.time-r.since>3&&holdsTheField(g,u)){setNerve(u,Math.max(nerveOf(u),R.rallyNerve));endRout(g,u);return;}
  if(quiet&&!spent){setNerve(u,Math.min(1,nerveOf(u)+(commanderAuraFor(g,u)?.12:.07)*dt));if(nerveOf(u)>=R.rallyNerve||g.state.time-r.since>R.rallySeconds){endRout(g,u);return;}}
  const arrived=dist(u,r)<3;
  if(arrived&&!close.length&&u.hp<u.maxHp*.5){const home=ownHomes(g,u.team).sort((a,b)=>dist(a,u)-dist(b,u))[0];if(home&&dist(home,u)>R.homeSafeMeters){r.x=home.x;r.z=home.z;g.invalidateRoute(u);}}
@@ -306,7 +308,8 @@ function judgeBands(g:Game){
   const seen=oddsInSight(g,[...ours],x,z),was=old.get(k),prior=was?.members.some(u=>members.includes(u))?was:undefined,band:Band={team:members[0].team,members,x,z,odds:seen.odds,waitUntil:prior?.waitUntil??0,gather:false,judgedAt:g.state.time,formed:prior?.formed,metAt:prior?.metAt,shaped:prior?.shaped,barredAt:prior?.barredAt};next.set(k,band);
   for(const u of members)bandOf.set(u,band);
   // Nobody beats spears against a stone wall for an hour: they see it is no use and go.
-  if(here.filter(u=>u.target?.kind==='building').length*2>here.length&&here.some(u=>barred(g,u))){band.barredAt??=g.state.time;if(g.state.time-band.barredAt>R.barredSeconds){fallBack(g,band,'No way through these walls — turning back');continue;}}else if(!here.some(u=>u.target?.kind==='building'))band.barredAt=undefined;
+  // A host on campaign waits for its engines instead: that is for whoever leads the war.
+  if(!warUnderWay(g.state,band.team)?.armyIds.includes(head.id)&&here.filter(u=>u.target?.kind==='building').length*2>here.length&&here.some(u=>barred(g,u))){band.barredAt??=g.state.time;if(g.state.time-band.barredAt>R.barredSeconds){fallBack(g,band,'No way through these walls — turning back');continue;}}else if(!here.some(u=>u.target?.kind==='building'))band.barredAt=undefined;
   if(!seen.foes&&seen.nearest===Infinity){
    if(hosts.has(head)&&!head.seaRaid){commandHost(g,k,here,seen.odds,g.tribe(band.team)?.aggro??.5);pressOn(g,members,head);}
    // Within a few minutes' walk of the mark a host closes up once, so that it arrives as one body.
