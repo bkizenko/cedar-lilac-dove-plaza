@@ -79,10 +79,10 @@ test('after the reset no record anywhere refers to the old society by its id',()
  const again=resetSocietySlot(g,R);assert.equal(again.ok,true,'idempotent');
 });
 
-test('fallback (b): a slot marked noReuse is never reused; at the cap the landing waits',()=>{
+test('fallback (b): a slot marked noReuse is never reused; the landing takes a fresh place',()=>{
  const {g,R}=fixture();
  g.state.civs.noReuse=[R];assert.ok(!reusableSlots(g).includes(R));
  const s=g.state;while(s.tribes.length<8)s.tribes.push({...s.tribes[R],id:s.tribes.length,alive:true,name:'Filler '+s.tribes.length});
  const res=landArrival(g,{id:500,at:s.time,side:'e',kind:'landSeekers',lands:s.time});
- assert.equal(res,null);assert.equal(s.tribes.length,8);
+ assert.ok(res);assert.notEqual(res.team,R);assert.equal(s.tribes[R].alive,false);assert.equal(s.tribes.length,9);
 });
