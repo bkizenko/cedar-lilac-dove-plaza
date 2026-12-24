@@ -22,7 +22,7 @@ import {standsAndFights} from './fightOrFlight';
 import {toolArm} from './toolWeapons';
 import {equipWorkTool} from './workTools';
 
-export const DEFENSE_RULES={localMobilizationMetres:70,/** closer than this even an enemy who cannot reach us keeps people on guard */acrossMetres:12,standOffSeconds:60,nobodySeconds:2.5,calmSeconds:15,intrusionMetres:48,raiderSightMetres:32,reviewSeconds:.5,manualAlarmSeconds:40,healthyFraction:.5,armingDangerMetres:8,shelterArrivalMetres:1,retreatMetres:8,shelterCapacity:{hut:5,house:BUILDINGS.house.pop,townhall:8,keep:12,barracks:12}} as const;
+export const DEFENSE_RULES={localMobilizationMetres:70,/** closer than this even an enemy who cannot reach us keeps people on guard */acrossMetres:12,standOffSeconds:60,nobodySeconds:2.5,calmSeconds:15,intrusionMetres:48,raiderSightMetres:32,reviewSeconds:.5,manualAlarmSeconds:40,healthyFraction:.5,/** children and the weak hide from an armed enemy this near, or a striking one */hideMetres:36,/** and come out again after this long if no blow falls close by */hideSeconds:40,upCloseMetres:16,armingDangerMetres:8,shelterArrivalMetres:1,retreatMetres:8,shelterCapacity:{hut:5,house:BUILDINGS.house.pop,townhall:8,keep:12,barracks:12}} as const;
 
 /** Existing paid loot stays on its carrier. This only admits a short visible
  * land pursuit; it neither grants recovery nor extends the village's leash. */
@@ -134,6 +134,11 @@ function loiters(g:Game,e:Unit,note=false){
  const now=g.state.time;let h=hanging.get(e);if(note){if(!h||now-h.seen>30||h.since>now)hanging.set(e,h={since:now,seen:now});h.seen=now;}
  return !!h&&now>=h.since&&now-h.since>DEFENSE_RULES.standOffSeconds;
 }
+/** Already facing someone who fights, close by: one more blow elsewhere in the line is no reason to turn to another. */
+function hasFight(g:Game,u:Unit):boolean{
+ const t=u.target;
+ return u.order==='attack'&&t?.kind==='unit'&&t.hp>0&&!t.prisoner&&!isLeaving(t)&&g.isFoe(u.team,t.team)&&Math.hypot(t.x-u.x,t.z-u.z)<=Math.max(9,u.range+2);
+}
 /** A real hit is a local alarm, including attacks during recall, work or sleep. */
 export function raiseAttackAlarm(g:Game,victim:Unit|Building,attackerTeam:number){
   if(victim.kind==='unit')victim.contactSurrender=undefined;
@@ -155,7 +160,12 @@ export function raiseAttackAlarm(g:Game,victim:Unit|Building,attackerTeam:number
         u.order='move';u.workReason='Alarm — seeking shelter';continue;
       }
     }
-    if(attackers[0]){u.target=attackers[0];u.order='attack';u.tx=attackers[0].x;u.tz=attackers[0].z;}
+    if(hasFight(g,u)){u.workReason='Alarm — defending the tribe';continue;}
+    if(attackers[0]){
+      // Each to the enemy nearest themselves, not all to the one who struck.
+      let foe=attackers[0],near=Infinity;if(u.militia||u.type!=='worker'){u.order='attack';const best=g.acquireTarget(u,45);if(best?.kind==='unit'){foe=best;near=-1;}}
+      if(near>0)for(const e of attackers){const d=(e.x-u.x)**2+(e.z-u.z)**2;if(d<near){near=d;foe=e;}}
+      u.target=foe;u.order='attack';u.tx=foe.x;u.tz=foe.z;}
     else u.order='hold';
     u.workReason='Alarm — defending the tribe';
   }
@@ -227,6 +237,19 @@ function canKeepWorking(g:Game,u:Unit,foes:readonly Unit[]){
  });
 }
 
+const hidSince=new WeakMap<Unit,number>();
+/** Nobody hides for a season from people who only pass, or stays under the bed once the danger has gone. */
+function mustHide(g:Game,u:Unit,foes:readonly Unit[]):boolean{
+ const R=DEFENSE_RULES,now=g.state.time;let near=Infinity,struck=false;
+ for(const e of foes){
+  const d=Math.hypot(e.x-u.x,e.z-u.z);if(d>R.hideMetres)continue;
+  const strikes=e.order==='attack'&&!!e.target&&e.target.team===u.team;if(strikes)struck=true;
+  if(strikes||activeRaider(g,e,u.team)||e.militia||e.type!=='worker')near=Math.min(near,d);
+ }
+ if(near===Infinity){hidSince.delete(u);return false;}
+ const since=hidSince.get(u);if(since===undefined||since>now){hidSince.set(u,now);return true;}
+ return struck||near<=R.upCloseMetres||now-since<R.hideSeconds;
+}
 const stoodSince=new WeakMap<Unit,number>(),clearFor=new WeakMap<Unit,number>();
 export function emergencyResponse(g: Game, u: Unit, dt: number): boolean {
   if (u.team === 3 || u.prisoner ||u.contactSurrender&&u.contactSurrender.until>g.state.time&&!u.emergency) return false;
@@ -279,14 +302,16 @@ export function emergencyResponse(g: Game, u: Unit, dt: number): boolean {
     (foes.length===1||g.state.fullAutonomy&&foes.length<=4&&foes.every(e=>e.team===3&&activeRaider(g,e)&&!passiveRaidScout(e)));
   if(support&&reliefTarget)foes.splice(0,foes.length,reliefTarget);
   if(!support&&canKeepWorking(g,u,foes))foes.length=0;
+  // Fighting is the rule; running is for children, the badly hurt and the hopelessly outnumbered, and only from a danger that is really upon them.
+  const able=support||(!isDependent(g,u)&&u.hp>=u.maxHp*DEFENSE_RULES.healthyFraction&&(u.militia||u.type!=='worker'||standsAndFights(g,u,foes)));
+  if(foes.length&&!able&&!mustHide(g,u,foes))foes.length=0;
   if (foes.length && !u.emergency) {
     mobilize(g,u);
   }
 
   if (!u.emergency) return false;
   // Re-evaluate recovery and coming of age even outside the hall radius.
-  // Fighting is the rule; running is for children, the badly hurt and the hopelessly outnumbered.
-  u.emergency.defending=support||(!isDependent(g,u)&&u.hp>=u.maxHp*DEFENSE_RULES.healthyFraction&&(u.militia||u.type!=='worker'||standsAndFights(g,u,foes)));
+  u.emergency.defending=able;
   if(u.emergency.defending&&foes.length&&u.type==='worker'&&!u.militia&&toolArm(u)?.kind==='hands'&&!weaponAvailable(g,u.team))void (equipWorkTool(g,u,'axe')??equipWorkTool(g,u,'pickaxe'));
   if (foes.length) {u.emergency.until = g.state.time + 10;clearFor.delete(u);}
   // Called out, but there is nobody here to fight: after a breath the person goes back to work, and is not called out again at once for a scuffle elsewhere.
@@ -338,8 +363,8 @@ export function emergencyResponse(g: Game, u: Unit, dt: number): boolean {
   }
   if (!isDependent(g,u) && (support||u.hp>=u.maxHp*DEFENSE_RULES.healthyFraction||engagedFighter(u,foes)) && (u.emergency.autoArmed || u.militia || u.emergency.defending)) {
     u.workReason = u.militia ? "Militia defending the settlement" : "Defending the tribe with work tools";
-    let foe:Unit|undefined,best=Infinity;
-    for(const e of foes){const d=(e.x-u.x)**2+(e.z-u.z)**2;if(d>=best)continue;if(g.attackDistance(u,e)<=u.range+e.r+.35||g.workBoard.connected(g,u.x,u.z,e.x,e.z)){foe=e;best=d;}}
+    let foe:Unit|undefined,best=Infinity;const held=hasFight(g,u)?u.target:null; // keep to the one in hand
+    for(const e of foes){const d=(e.x-u.x)**2+(e.z-u.z)**2+(e===held?-1e3:0);if(d>=best)continue;if(g.attackDistance(u,e)<=u.range+e.r+.35||g.workBoard.connected(g,u.x,u.z,e.x,e.z)){foe=e;best=d;}}
     if (foe) {
       u.target = foe;
       u.order = "attack";

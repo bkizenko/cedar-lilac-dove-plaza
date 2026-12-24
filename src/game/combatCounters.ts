@@ -10,7 +10,7 @@ export const SHIELD_BEARERS:ReadonlySet<string>=new Set(['swordsman','hoplite','
 export type CombatFacts={role:CombatRole;speed:number;armoured:boolean;/** attacks from range this hit */ranged:boolean;formation?:FormationKind;cohesion:number;morale:number;advancing:boolean;
  /** Carries a shield. */shield?:boolean;/** Weapon outreaches a horse and rider. */longReach?:boolean;/** Share of a shield's cover the weapon ignores: picks and axes. */bite?:number;/** Broken and running: no guard, no shield, no ranks. */routed?:boolean};
 /** What the ground and the moment add to one blow; every field is optional and absent means nothing special. */
-export type StrikeFacts={/** a shooter with friends holding the ground in front */covered?:boolean;side?:'front'|'side'|'rear';/** metres the attacker stands above the target */height?:number;/** enemies already in reach of the target */around?:number;/** the attacker arrived at a run */charge?:boolean;/** how heavy that run is, 1 as a rule */weight?:number;/** friends of the target packed within arm's length */packed?:number;/** metres between the two */distance?:number};
+export type StrikeFacts={/** struck from beside or behind the front of the whole company */flank?:boolean;/** a shooter with friends holding the ground in front */covered?:boolean;side?:'front'|'side'|'rear';/** metres the attacker stands above the target */height?:number;/** enemies already in reach of the target */around?:number;/** the attacker arrived at a run */charge?:boolean;/** how heavy that run is, 1 as a rule */weight?:number;/** friends of the target packed within arm's length */packed?:number;/** metres between the two */distance?:number};
 export const COUNTER_RULES={
  /** Per-hit total stays inside this band however many terms stack. */
  floor:.3,ceiling:3,
@@ -21,7 +21,7 @@ export const COUNTER_RULES={
  skirmisherVsSlowHeavy:1.25,slowHeavySpeedRatio:.9,
  shotVsShield:1.6,shotVsPacked:1.5,shotVsLoose:.8,
  cannonVsPacked:1.6,cannonVsLoose:.6,cannonVsHorse:.55,cannonClose:.4,cannonCloseMeters:6,packedAt:2,looseAt:0,
- sideBlow:1.25,rearBlow:1.6,heightPerMeter:.06,heightLimit:.25,aroundFrom:3,aroundEach:.12,aroundLimit:1.36,
+ flankBlow:1.6,sideBlow:1.25,rearBlow:1.6,heightPerMeter:.06,heightLimit:.25,aroundFrom:3,aroundEach:.12,aroundLimit:1.36,
  /** Morale and cohesion band. */
  moraleLow:.8,moraleHigh:1.05,
 } as const;
@@ -67,8 +67,9 @@ export function counterMatchup(a:CombatFacts,d:CombatFacts,s:StrikeFacts={}):Mat
  }
  if(a.ranged&&a.role!=='artillery'&&s.covered)add(R.coveredShooting,'Shooting from behind a line');
  if(a.role==='skirmisher'&&heavy(d)&&d.speed<=a.speed*R.slowHeavySpeedRatio)add(R.skirmisherVsSlowHeavy,'Skirmisher outpaces a slow heavy foe');
- if(s.side==='side')add(R.sideBlow,'Hit from the side');
- if(s.side==='rear')add(R.rearBlow,'Hit from behind');
+ if(s.flank&&!a.ranged)add(R.flankBlow,'Taken in the flank');
+ else if(s.side==='side')add(R.sideBlow,'Hit from the side');
+ if(s.side==='rear'&&!(s.flank&&!a.ranged))add(R.rearBlow,'Hit from behind');
  if(s.height!==undefined&&Math.abs(s.height)>=1){const h=Math.max(-R.heightLimit,Math.min(R.heightLimit,s.height*R.heightPerMeter));add(1+h,h>0?'Higher ground':'Fighting uphill');}
  if(!a.ranged&&(s.around??0)>=R.aroundFrom)add(Math.min(R.aroundLimit,1+R.aroundEach*((s.around??0)-R.aroundFrom+1)),'Many against one');
  return {multiplier:m,reasons};
@@ -84,7 +85,7 @@ export function formationModifier(a:CombatFacts,d:CombatFacts,mounted:boolean,st
  const moraleOf=(f:CombatFacts)=>R.moraleLow+(R.moraleHigh-R.moraleLow)*Math.max(0,Math.min(1,f.morale));
  if(a.formation)add(moraleOf(a),a.morale<.25?'Wavering morale':'Morale');
  // Ranks protect the front of a group, not its back, and not men who have broken.
- if(d.formation&&!d.routed&&strike.side!=='rear'){
+ if(d.formation&&!d.routed&&strike.side!=='rear'&&!(strike.flank&&!a.ranged)){
   const p=FORMATION_PROFILES[d.formation],held=a.ranged?p.takenRanged:mounted?p.takenMounted:p.takenMelee,
    // A wedge driven at a run goes between the shields.
    base=!a.ranged&&a.formation==='wedge'&&a.advancing?1+(held-1)*(1-a.cohesion):held;
