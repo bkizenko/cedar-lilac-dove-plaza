@@ -24,15 +24,24 @@ Auto reached the Iron Age by itself for the first time, in one test town that st
 
 ## Still open, in order
 
-1. Hunger. Villages lost in the newest study: seeds 2007, 2011, 2012, 2014, 2016, 2024, 2030 (twice in a row). Replay each from a save, find who stands still and why, fix the cause.
-2. Speed at 1,000 people. Codex measured about 3 to 5 times real speed with 16 selected, before the route fix.
-3. Later ages: Renaissance to Electric are thin (one new building so far, the inkhouse). Daughter towns do not build the new Iron to Medieval buildings for themselves.
-4. Seen only in set-up tests, not in natural games: rivals raising the new buildings, outposts becoming towns, water mills.
-5. Sandboxes: battle is in at `/?sandbox=battle`. First person is asked for, not built.
-6. The art revamp. Boris may replace the whole look, so no more fine models in the current style.
+Updated 2026-12-24 10:30 from Boris's messages.
+
+1. Running: combat ranks and a playable, adjustable battle sandbox; build sandbox and Road tool; salt uses; town and people names with your own name and colours; the hunter-gatherer age in full; starvation study; deal rules (Codex).
+2. People stuck and traffic jams, in gaps between buildings and on mountains (Codex cloud).
+3. The new HUD (`?sandbox=hud`, glass look, pale for peoples of pale walls: chosen by Boris 10:33) into the real game, screen by screen, and the home screen in the same style.
+   Every building can be made bigger and taller, with real gains and costs; everyone uses it (team-build).
+4. Relations screen as a playable page, with rulers that move and react.
+4. Auto work that uses a surplus: the larger and longer-lasting it is, the more people go to building, crafts, soldiers, trade and new towns.
+5. Eras in full, before speed: hunter-gatherers, Iron, then the later ages. Writing and out-of-order inventions (DESIGN-ERAS-AND-PEOPLES 7b).
+6. Civs shaped by their land.
+7. Speed at 1,000 people.
+8. First-person page.
+9. Huge wonders.
+10. 3D revamp: the world's building types, the standard ones as the base and rare ones on top; random peoples mix real styles that suit their land and fall back to a standard style when a mix looks wrong.
 
 ## Saved for later, by Boris
 
+- Talking to a ruler needs a messenger or a journey, and the meeting shows the real place (DESIGN-ERAS-AND-PEOPLES 7a).
 - As the realm grows, the player hands over towns and thinks about bigger things; new continents and worlds bring back the first-day feeling.
 - When things stay calm too long: trouble with a real cause, such as plague from crowding. He likes peace, he does not want boredom.
 - Huge, rewarding wonders, like Stonehenge in Dawn of Man.

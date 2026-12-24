@@ -236,6 +236,22 @@ They answer from their own thinking: yes, no with the real reason, or **a counte
 
 **What stays:** rulers' planning (`strategy/`), real couriers, languages, captives, dynasties, trade caravans.
 
+## 7a. Meeting a ruler (Boris, 2026-12-24 10:26; for later)
+
+You do not call a ruler up. You send a messenger, or your ruler goes in person, and the talk happens where the two meet: their camp, yours, or neutral ground between. A messenger can be late, turned away, robbed or held; going in person says more and risks more. The relations screen then shows the real place and the people who are really there. The envoy journeys already in the game carry it.
+
+## 7b. Inventions that come early, late or never (Boris, 2026-12-24 10:26)
+
+An age never hands out an invention, and an invention can come long before its age. Three separate things must meet:
+
+1. **Someone finds it.** A curious, skilled person with the parts to hand makes a first one: a toy, a trick, a temple wonder.
+2. **It pays here.** Only where it solves a problem this people has, at a price below doing it by hand.
+3. **It can be made well, and someone copies it.** Good enough metal, skilled hands, and more than one person who knows how. Otherwise it dies with its maker.
+
+**Steam.** The spinning ball can turn up in any people with fine bronze work. It becomes a pump only where deep mines flood, coal lies at the pit, hands are dear and iron is good. A people that has all four can start its steam age early; most will own a clever toy. Historians mostly hold that Rome was not close (Devereaux, https://acoup.blog/2022/08/26/collections-why-no-roman-industrial-revolution/), so an early start must be rare and earned, and it brings the coal age's troubles early too.
+
+**Writing.** It grows from counting. When stores, dues and trade outgrow memory, a people starts to seal, tally and then write (Met Museum, https://www.metmuseum.org/essays/the-origins-of-writing). It takes scribes away from the fields and gives them power. It lets a ruler hold towns he cannot visit: true counts from far places, orders that arrive as given, debts and deals that outlive those who made them, crafts that survive the death of the last master. Without it, far towns report late and wrong, and a craft can be forgotten. A people can also borrow another's signs, live by memory and knots, or lose writing when its court falls. The order: marks and seals, tallies, lists, letters and laws, books, then print.
+
 ## 8. Order
 
 1. Peoples: the table, for every ruler and the player, replacing the old menus.

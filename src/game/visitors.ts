@@ -1,10 +1,11 @@
+import {releaseShortLoad} from './deals/validation';
 import {supplyDrops,supplyApproach,supplyReached} from './campAnchor';
 import {lifeEvent} from './communities';
 import {knownSettlementSite,localSettlementHall,settlementJourneySite} from './barter';
 import{carryVisitorRefusal,visitorOfferOnCooldown,VISITOR_REFUSAL_RULES}from'./visitorRefusals';
 import{observePartnerTrade,deliverTradeIntel}from'./tradeIntel';
 import {isRivalTeam} from "./factions";
-import {recordSocietyContact,societyRelation} from './societyRelations';
+import {recordSocietyContact} from './societyRelations';
 import {settleRivalBarter,reportRivalRefusal,beginRivalVisit,rivalVisitCache,rivalVisitLoadingAI,rankRivalVisitWorkers} from "./rivalTrade";
 import {receiveCarriedFood,setTradeResource,planTradeResource,commitTradeResource,validCarriedFood} from './tradeFood';
 import type { Game } from './sim';
@@ -46,7 +47,7 @@ function cancelVisit(u:Unit){
 }
 export function visitorAI(g:Game,u:Unit,dt:number) {
   const m=u.visit;if(!m)return false;
-  if(rivalVisitLoadingAI(g,u,dt))return true;
+  if(releaseShortLoad(u)||rivalVisitLoadingAI(g,u,dt))return true;
   if(m.phase==='return'){
     const home=rivalVisitCache(g,u);if(!home||u.stuckT>8){cancelVisit(u);return true;}
     u.tx=home.spot.x;u.tz=home.spot.z;
@@ -91,12 +92,16 @@ function visitorQuoteTerms(g:Game,team:number,offered:ResKind,amount:number,loca
  }
  return payments.filter(k=>k!==offered&&known.has(k)).map(payment=>({payment,price:visitorQuote(g,team,offered,amount,payment)!}));
 }
-export function visitorPrice(g:Game,u:Unit,give:ResKind){if(!u.visit||u.visit.phase!=='waiting'||!u.carryType)return null;return visitorQuote(g,u.team,u.carryType,u.carry,give);}
+export function visitorPrice(g:Game,u:Unit,give:ResKind){if(!u.visit||u.visit.phase!=='waiting'||!u.carryType)return null;
+ const q=u.visit.quote;
+ if(q)return q.get===give&&q.give===u.carryType&&Math.abs(q.giveAmt-u.carry)<1e-7?q.getAmt:null;
+ return visitorQuote(g,u.team,u.carryType,u.carry,give);}
 /** Refusing is a real conversation, not a remote ban: this person must carry
  * the answer home before their society changes its next offer. */
 export function declineVisitorVisit(g:Game,id:number){
  const u=g.state.units.find(p=>p.id===id&&p.hp>0);if(!u||u.visit?.phase!=='waiting'||u.visit.team!==undefined||!u.carryType||!g.visibleAt(u.x,u.z))return {accepted:false,reason:'This trader is no longer here with an offer'};
- if(!carryVisitorRefusal(g,u,visitorQuoteTerms(g,u.team,u.carryType,u.carry,g.tribe(0).age)))return {accepted:false,reason:'The trader needs to be here with a valid local offer'};completeVisitorVisit(g,u);u.visit.phase='return';u.order='move';u.node=null;u.target=null;u.workReason='Taking the declined offer and your answer home';const reason='Offer declined. The same trader is taking your answer and unchanged goods home.';g.banner(reason,5);return {accepted:true,reason};
+ const q=u.visit.quote;
+ if(!carryVisitorRefusal(g,u,q?[{payment:q.get,price:q.getAmt}]:visitorQuoteTerms(g,u.team,u.carryType,u.carry,g.tribe(0).age)))return {accepted:false,reason:'The trader needs to be here with a valid local offer'};completeVisitorVisit(g,u);u.visit.phase='return';u.order='move';u.node=null;u.target=null;u.workReason='Taking the declined offer and your answer home';const reason='Offer declined. The same trader is taking your answer and unchanged goods home.';g.banner(reason,5);return {accepted:true,reason};
 }
 /** Quotes and acceptance use the same actual cache frontage, including remote
  * stores and relocated settlements. The original camp circle is not a cache. */
