@@ -22,6 +22,7 @@ import type {AgeRecipe} from './recipes';
 import {serviceOn,serviceSites} from './serving';
 import {wantsFacing} from '../betterWalls';
 import {eraNotes,eraPeace} from '../eras/hooks';
+import {seamBy,wetPits} from '../eras/steam/index';
 import {termLeft} from '../eras/state';
 import {barestWoods,IRON} from '../eras/iron/index';
 import {hiredBands} from '../eras/iron/hired';
@@ -92,6 +93,7 @@ const haulers=(c:Look)=>c.g.state.units.filter(u=>u.team===c.team&&u.hp>0&&(u.ha
 /** Is the building worth having, going by what lies in the stores and who lives here? */
 export const AGE_NEEDS:Record<AgeBldType,Need>={
  tabletHouse:c=>canRead(c.g,c.team)&&memoryLoad(c.g,c.team)>=WRITING.tallies*.7&&(c.it.clay??0)>=1,
+ pumpHouse:c=>{const w=wetPits(c.g,c.team)[0];return !!w&&!!seamBy(c.g,w);},
  bloomery:c=>c.done('forge')&&ironOreEnabled(c.g,c.team)&&(c.it.ironOre??0)>=16,
  smithy:c=>c.iron>=12&&c.pop>=10,
  saltworks:c=>c.lots.fish+(c.it.rawMeat??0)>=24,
@@ -143,7 +145,7 @@ export function planAgeBuilding(g:Game,team:number):AgeBldType|null{
  const c=look(g,team);if(c.pop<AGE_PLAN.minPop)return null;
  const next=team===0?undefined:ageCostFor(g,t.age+1),camp=g.campOf(team);
  for(const type of AGE_TYPES){
-  const home=type==='lighthouse'?own.find(b=>b.type==='dock')??camp:type==='bloomery'?woodedPlace(g,team,camp):camp;
+  const home=type==='lighthouse'?own.find(b=>b.type==='dock')??camp:type==='bloomery'?woodedPlace(g,team,camp):type==='pumpHouse'?wetPits(g,team)[0]??camp:camp;
   if(c.has(type)>=allowed(c.pop)||buildingEraIssue(g,type,team)||!AGE_NEEDS[type](c))continue;
   const cost=buildingCost(type,g,team);
   if(!g.canAfford(team,cost)||(t.wood||0)-(cost.wood||0)<AGE_PLAN.woodLeft||!societyMaySpend(g,team,type))continue;
@@ -162,6 +164,7 @@ const bare=(c:Look,...tools:string[])=>tools.reduce((n,k)=>n+(c.it[k]??0),0);
 /** Per building, the batches it may start, the most useful first. */
 export const AGE_WORK:Record<AgeBldType,Batch[]>={
  tabletHouse:[{recipe:'keepAccounts',want:c=>termLeft(c.g.state,'accounts:'+c.team)<20&&memoryLoad(c.g,c.team)>WRITING.seals},{recipe:'writeLetters',want:c=>termLeft(c.g.state,'letters:'+c.team)<20&&c.has('townhall')>1},{recipe:'copyTablet',want:c=>(c.it.tablet??0)<1&&(c.it.book??0)<1}],
+ pumpHouse:[{recipe:'pumpMine',want:c=>c.g.state.buildings.some(b=>b.team===c.team&&b.type==='pumpHouse'&&termLeft(c.g.state,'pump:'+b.id)<20)}],
  bloomery:[{recipe:'forgeBlooms',want:c=>c.iron<60+c.pop*2},{recipe:'smeltBlooms',want:c=>!(c.done('blastForge')&&(c.it.ironOre??0)>=40)&&(c.it.ironBloom??0)<24&&c.iron<60+c.pop*2}],
  smithy:[{recipe:'forgeSpearheads',want:c=>c.iron>=12&&swords(c)+(c.g.tribe(c.team).spears||0)<Math.ceil(c.pop/(threatened(c)?2:4))},{recipe:'forgeNails',want:c=>(c.it.nails??0)<R.nailsPerBuilding*2},{recipe:'forgeAxes',want:c=>bare(c,'ironAxe')<2&&c.iron>=8},{recipe:'forgePicks',want:c=>bare(c,'ironPick')<2&&c.iron>=8}],
  saltworks:[{recipe:'saltFish',want:()=>true},{recipe:'saltMeat',want:()=>true},{recipe:'boilBrinePans',want:c=>(c.it.saltLoaf??0)<16},{recipe:'boilSaltPans',want:c=>(c.it.saltLoaf??0)<6&&(c.g.tribe(c.team).wood||0)>=AGE_PLAN.woodLeft}],
