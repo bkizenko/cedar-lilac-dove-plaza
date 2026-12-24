@@ -1,0 +1,48 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> test:one
+> node --import ./scripts/game-loader.mjs --test --test-concurrency=1 --test-name-pattern=reassigning one|fractional|dead food caravan|interrupted unpaid|armed caravans|needs-based caravan|dry-run blocker|player-facing dialog|observed partner stock|dangling unit|stale active voyage scripts/trade-needs.test.mjs scripts/trade-answer-blocker.test.mjs scripts/save2-trade-scrub.test.mjs
+
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validCoastalTradeState
+✔ stale active voyage (no actor, no boat) is dropped from the save, not the whole save (9824.207692ms)
+✔ a valid voyage list and a dangling unit reference are repaired without losing good records; a malformed root is still rejected (1547.270028ms)
+✔ dry-run blocker equals the accept path verdict and moves nothing (3079.716364ms)
+✔ player-facing dialog: blocker for an offer to the player matches answerTradeOffer acceptance (714.25031ms)
+✔ observed partner stock is last-observed knowledge from carriers at the hall, never live state; persists and validates (1758.320341ms)
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validCoastalTradeState
+{"legacyFractionalQuote":{"giveAmount":20.670208790925358,"getAmount":12},"phases":["loading","outbound","returning","complete"],"foodDelivered":20.670208790925358,"woodDelivered":12}
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validCoastalTradeState
+✔ armed caravans: escort count and arming scale with observed risk and trust; unarmable escorts are not counted (3334.964944ms)
+✔ needs-based caravan keeps exact offered food through escrow, physical loading, payment and saved mirrors (2386.925567ms)
+✔ needs-based caravan brings exact reserved food home and counts no food twice (2287.522427ms)
+✔ interrupted unpaid loading refunds identical food; interrupted paid travel keeps exact food on its original carrier (2043.795412ms)
+✔ dead food caravan drops the exact physical kinds and refunds only the uncollected partner escrow (1363.569809ms)
+✔ fractional rival food reserve leaves a whole surplus quote that survives save and reload (1312.574094ms)
+✔ old fractional rival proposals expire on load without moving goods or rewriting the original save (1869.42533ms)
+✔ committed legacy fractional rival food survives exact loading, outbound, paid return and completed saves (3183.271141ms)
+✔ legacy fractional food cancellation refunds actual escrow; malformed price or carried mirror stays rejected (1882.467796ms)
+✔ legacy fractional food in transit can turn back on hostility and reload with its refund intact (1605.410881ms)
+✔ legacy fractional food carrier death retains its dropped lots and partner refund on reload (1042.581933ms)
+✔ reassigning one unpaid land carrier returns remaining cargo and refunds payment once across strict reload (1062.968208ms)
+✔ reassigning one land carrier before loading refunds both full reservations (523.306781ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 18
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 51061.248346

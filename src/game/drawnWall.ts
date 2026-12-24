@@ -12,6 +12,7 @@ import {hasTaskCommitment} from './workCommitments';
 import {joinedConstructionLine} from './linearConstruction';
 import {RING_CELL,centroid,pickGates,ringCells,type P} from './mind/ring';
 import {wallPieces} from './wallCurve';
+import {fortPieces,layFortPiece} from './fortStyle';
 import {WALL_TYPES,bendRound,cellKey,gateTraffic,insideLoop,naturalBarrier,type LoopCell} from './wallRing';
 export type WallShape='line'|'box'|'circle'|'around';
 export type DrawnWallType='palisade'|'stonewall';
@@ -149,6 +150,13 @@ function crewFor(g:Game,sites:Building[]){
   crew=free.sort((a,b)=>far(a)-far(b)||a.id-b.id).slice(0,Math.max(2,Math.min(DRAWN_WALL.maximumCrew,Math.floor(hands.length/5))));
  if(crew.length)sites.forEach((b,i)=>queueConstruction(g,b,[...new Set([crew[(i*2)%crew.length],crew[(i*2+1)%crew.length]])]));
  if(sites.some(b=>b.sitePreparation))reviewSitePreparations(g,true);
+}
+/** The ditch and towers this people adds to a closed line (fortStyle.ts), as plans that wait for goods. The keep is a building of its own and is asked for by itself. */
+export function layWallWorks(g:Game,plan:DrawnWall,team=0,each?:(b:Building)=>void):{laid:Building[];text:string}{
+ if(plan.shape==='line'||plan.issue)return{laid:[],text:''};const said=g.state.banner,saidFor=g.state.bannerT,sfx=g.onSfx,laid:Building[]=[];g.onSfx=()=>{};
+ try{for(const p of fortPieces(g,team,plan.cells.map(c=>({x:c.x,z:c.z,k:c.k==='g'?'g' as const:c.k==='n'||c.k==='gap'?'n' as const:'w' as const})))){if(p.why==='keep')continue;const b=layFortPiece(g,team,p,true);if(b){laid.push(b);each?.(b);}}}finally{g.onSfx=sfx;g.state.banner=said;g.state.bannerT=saidFor;}
+ const n=(t:string)=>laid.filter(b=>b.type===t).length,ditch=(n('trench')+n('moat'))*RING_CELL;
+ return{laid,text:[n('watchtower')?`${n('watchtower')} tower${n('watchtower')===1?'':'s'}`:'',ditch?`${ditch} m of ditch`:''].filter(Boolean).join(' and ')};
 }
 /** Lay every foundation at once, the gates first. `each` is told of every site as it is laid (the undo reads the stores there). */
 export function layDrawnWall(g:Game,plan:DrawnWall,team=0,each?:(b:Building)=>void):{laid:Building[];reason:string}{
