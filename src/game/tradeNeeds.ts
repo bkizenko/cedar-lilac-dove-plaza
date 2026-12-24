@@ -9,7 +9,7 @@ import type {GameState,Livestock,ResKind,Unit} from './types';
 import {knownSettlementSite,localSettlementHall} from './barter';
 import {tradeIntelAdvice} from './tradeIntel';
 import {TRADE_PRICING} from './tradePricing';
-import {craftReputation,CRAFT_TRADE_RULES} from './craftReputation';
+import {craftReputation,mastersEdge} from './craftReputation';
 import {isWorkToolId,WORK_TOOLS,WORK_TOOL_IDS,type WorkToolId} from './workTools';
 import {rivalTradeReserve} from './rivalTrade';
 import {carryingCapacity} from './haulage';
@@ -129,9 +129,9 @@ const workToolUsable=(g:Game,team:number,k:WorkToolId)=>{const tier=WORK_TOOLS[k
 const usable=(g:Game,team:number,k:GoodKind)=>isWorkToolId(k)?workToolUsable(g,team,k):k==='flint'?age6TradeOn(g):k==='tinOre'||k==='tin'||k==='bronze'?g.tribe(team).age>=1:k==='saltLoaf'?g.tribe(team).age>=2:k==='lead'||k==='silver'?g.tribe(team).age>=3:k==='pitch'||k==='heavyRope'||k==='sailcloth'?g.tribe(team).age>=4:k==='saltpetre'||k==='sulphur'?g.tribe(team).age>=5:k==='blueCloth'?g.tribe(team).age>=2:k==='purpleCloth'||k==='marbleSlab'?g.tribe(team).age>=3:k==='broadcloth'||k==='glassPane'?g.tribe(team).age>=4:k==='ink'?g.tribe(team).age>=5:k==='coal'||k==='coke'||k==='pigIron'?g.tribe(team).age>=INDUSTRY_RULES.cokeAge&&g.state.ladderE===1:k==='copperWire'||k==='dynamo'||k==='arcLamp'||k==='telegraphSet'?g.tribe(team).age>=ELECTRIC_RULES.powerAge&&g.state.ladderF===1:k==='copper'?g.tribe(team).age>=1||pursuedAmount(g.state,team,'copper')>0:k==='iron'||k==='blades'?g.tribe(team).age>=2:true;
 /** A reputed maker can attract a small extra order from an actual buyer,
  * never unlimited demand or goods a civilisation cannot use. */
-export function tradeTarget(g:Game,buyer:number,k:GoodKind,seller?:number){const base=tradeReserve(g,buyer,k);return base>0&&seller!==undefined?base+Math.ceil(base*CRAFT_TRADE_RULES.maxPremium*craftReputation(g,seller,k)):base;}
+export function tradeTarget(g:Game,buyer:number,k:GoodKind,seller?:number){const base=tradeReserve(g,buyer,k);return base>0&&seller!==undefined?base+Math.ceil(base*mastersEdge(g.tribe(seller)?.age??0)*craftReputation(g,seller,k)):base;}
 export function tradeNeed(g:Game,team:number,k:GoodKind,seller?:number){if(!usable(g,team,k))return 0;if(k==='goat'&&!penRoom(g,team))return 0;return Math.max(0,tradeTarget(g,team,k,seller)-tradeStock(g,team,k));}
-export function tradeWorth(g:Game,seller:number,k:GoodKind){return TRADE_GOODS[k].worth*(1+CRAFT_TRADE_RULES.maxPremium*craftReputation(g,seller,k));}
+export function tradeWorth(g:Game,seller:number,k:GoodKind){return TRADE_GOODS[k].worth*(1+mastersEdge(g.tribe(seller)?.age??0)*craftReputation(g,seller,k));}
 export function tradeSurplus(g:Game,team:number,k:GoodKind){return Math.max(0,tradeStock(g,team,k)-tradeReserve(g,team,k));}
 function penRoom(g:Game,team:number,hall?:{x:number;z:number},exclude:number[]=[]){
  for(const b of g.state.buildings){if(b.team!==team||b.type!=='pen'||!g.finished(b)||b.hp<=0)continue;if(hall&&dist(b,hall)>TRADE_NEEDS_RULES.penHallMeters)continue;

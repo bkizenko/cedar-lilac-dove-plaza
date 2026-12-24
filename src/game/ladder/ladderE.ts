@@ -4,6 +4,7 @@ import type {Game} from '../sim';
 import type {GameState,Cost} from '../types';
 import {AGE_COST} from '../constants';
 import {planFoodWithdrawal,commitFoodWithdrawal} from '../tradeFood';
+import {groundHolds,drawGround} from './ground';
 import {ladderHash,type LodeKindE} from './tinLode';
 import {INDUSTRY_RULES as R,INDUSTRIAL_AGE_CHOICE,isLadderEBuilding} from './industry';
 import {ageHas} from '../ageBenefits';
@@ -14,7 +15,7 @@ export const LADDER_E_RULES={version:1,
  min:{coal:2} as Record<LodeKindE,number>,
  maxPerKind:8,
  nodesPerSite:{coal:4} as Record<LodeKindE,number>,
- amount:{coal:[30,42]} as Record<LodeKindE,[number,number]>,
+ amount:{coal:[600,900]} as Record<LodeKindE,[number,number]>,
  /** Coal sits in upland and hill seams away from the start (a fraction of the map side). */
  startAvoid:{coal:.16} as Record<LodeKindE,number>} as const;
 
@@ -37,7 +38,7 @@ const SALT:Record<LodeKindE,number>={coal:101},SHARE:Record<LodeKindE,number>={c
 /** Seeded: does this rival society hold a coal seam? Never the player (the player finds seams on the map). */
 export function holdsLodeE(g:Game,team:number,kind:LodeKindE){
  if(team===0||team===3||!ladderEActive(g))return false;
- return ladderHash(g.state.seed,team+113,SALT[kind])%1000<SHARE[kind];
+ return groundHolds(g,team,kind,()=>ladderHash(g.state.seed,team+113,SALT[kind])%1000<SHARE[kind]);
 }
 /** The extra step into the Industrial Age, for every society alike: a finished ironworks and a working coke and pig iron trade held in store
  * (adopted practice, not a payment: the stock is kept). null when ready or when this is not that step. */
@@ -89,7 +90,7 @@ export function tickLadderEGoods(g:Game){
   const it=(t.items??={}) as Record<string,number|undefined>;
   const labour=(food:number)=>{if((t.food||0)<food*40)return false;const lots=planFoodWithdrawal(g,t.id,food);return!!lots&&commitFoodWithdrawal(g,t.id,lots);};
   if(holdsLodeE(g,t.id,'coal')){
-   if((it.coal||0)<16&&labour(6))it.coal=(it.coal||0)+R.cokeCoal;
+   if((it.coal||0)<16&&labour(6)){it.coal=(it.coal||0)+R.cokeCoal;drawGround(g,t.id,'coal',R.cokeCoal);}
    if((it.coke||0)<16&&(it.coal||0)>=R.cokeCoal&&labour(6)){it.coal=(it.coal||0)-R.cokeCoal;it.coke=(it.coke||0)+R.cokeOut;}
   }
   // LATE2: a rival at the Industrial Age with a seam works the deep shaft (the pump burns coal, net gain), and any rival with spare coal fires bricks

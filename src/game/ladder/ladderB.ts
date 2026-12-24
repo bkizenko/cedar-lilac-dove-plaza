@@ -3,6 +3,7 @@
 import type {Game} from '../sim';
 import type {Building} from '../types';
 import {planFoodWithdrawal,commitFoodWithdrawal} from '../tradeFood';
+import {groundHolds,drawGround} from './ground';
 import {ladderHash,type LodeKindB} from './tinLode';
 import {NAVAL_RULES} from './navalStores';
 import {NITRE_RULES} from './nitre';
@@ -12,7 +13,7 @@ export const LADDER_B_RULES={version:1,
  perKm2:{resinPine:1.6,hemp:1.5,sulphur:.7} as Record<LodeKindB,number>,
  min:{resinPine:2,hemp:2,sulphur:1} as Record<LodeKindB,number>,
  nodesPerSite:{resinPine:5,hemp:3,sulphur:3} as Record<LodeKindB,number>,
- amount:{resinPine:[20,28],hemp:[24,34],sulphur:[10,16]} as Record<LodeKindB,[number,number]>,
+ amount:{resinPine:[20,28],hemp:[24,34],sulphur:[90,150]} as Record<LodeKindB,[number,number]>,
  /** Pine stands and hemp are surface sites near the start's reach; sulphur is rare high ground far from it (volcanic or hot-spring country). */
  startAvoid:{resinPine:.1,hemp:.08,sulphur:.3},
  /** Pine stands and hemp stands regrow (units per second); sulphur never does. */
@@ -24,7 +25,7 @@ const SALT:Record<LodeKindB,number>={resinPine:37,hemp:43,sulphur:41},SHARE:Reco
 /** Seeded: does this rival society own a pitch pine stand / hemp stand / sulphur vent? Never the player. */
 export function holdsLodeB(g:Game,team:number,kind:LodeKindB){
  if(team===0||team===3)return false;
- return ladderHash(g.state.seed,team+53,SALT[kind])%1000<SHARE[kind];
+ return groundHolds(g,team,kind,()=>ladderHash(g.state.seed,team+53,SALT[kind])%1000<SHARE[kind]);
 }
 export const ladderBActive=(g:Game)=>g.state.ladderB===1;
 
@@ -45,19 +46,19 @@ export function tickLadderBGoods(g:Game){
  for(const t of g.state.tribes){
   if(!t.alive||t.id===0)continue;
   const items=t.items??={};
-  const cut=(item:string,out:number,cap:number,food:number)=>{
+  const cut=(item:string,out:number,cap:number,food:number,kind?:string)=>{
    const have=((items as Record<string,number|undefined>)[item]||0);
    if(have>=cap||(t.food||0)<food*40)return false;
    const lots=planFoodWithdrawal(g,t.id,food);if(!lots||!commitFoodWithdrawal(g,t.id,lots))return false;
-   (items as Record<string,number>)[item]=have+out;return true;
+   (items as Record<string,number>)[item]=have+out;drawGround(g,t.id,kind,out);return true;
   };
   const it=items as Record<string,number|undefined>;
   if(t.age>=NAVAL_RULES.minimumAge){
-   if(holdsLodeB(g,t.id,'resinPine'))cut('pitch',NAVAL_RULES.pitchOut,12,6);
-   if(holdsLodeB(g,t.id,'hemp'))cut('heavyRope',NAVAL_RULES.ropeOut,10,6);
+   if(holdsLodeB(g,t.id,'resinPine'))cut('pitch',NAVAL_RULES.pitchOut,12,6,'resinPine');
+   if(holdsLodeB(g,t.id,'hemp'))cut('heavyRope',NAVAL_RULES.ropeOut,10,6,'hemp');
   }
   if(t.age>=NITRE_RULES.minimumAge){
-   if(holdsLodeB(g,t.id,'sulphur'))cut('sulphur',2,6,8);
+   if(holdsLodeB(g,t.id,'sulphur'))cut('sulphur',2,6,8,'sulphur');
    if((g.state.livestock||[]).filter(a=>a.hp>0&&a.team===t.id).length>=NITRE_RULES.minAnimals)cut('saltpetre',NITRE_RULES.saltpetreOut,12,8);
    if((it.saltpetre||0)>=NITRE_RULES.powderSaltpetre&&(it.sulphur||0)>=NITRE_RULES.powderSulphur&&(it.gunpowder||0)<16){
     it.saltpetre!-=NITRE_RULES.powderSaltpetre;it.sulphur!-=NITRE_RULES.powderSulphur;it.gunpowder=(it.gunpowder||0)+NITRE_RULES.powderOut;

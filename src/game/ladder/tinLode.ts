@@ -19,7 +19,7 @@ export type LodeKindD='alum'|'sand'|'gall';
 export type LodeKindE='coal';
 export type LodeKind=LodeKindA|LodeKindB|LodeKindC|LodeKindD|LodeKindE|'gold';
 /** Native gold nuggets are rare, finite and require no smelting to barter. */
-export const GOLD_RULES={minSites:1,maxSites:6,sitesPerKm2:.65,nodesPerSite:3,minAmount:2,maxAmount:5,prospect:{depth:450,bit:32,chance:12},worth:36} as const;
+export const GOLD_RULES={minSites:1,maxSites:6,sitesPerKm2:.65,nodesPerSite:3,minAmount:10,maxAmount:24,prospect:{depth:450,bit:32,chance:12},worth:36} as const;
 export const LODE_KINDS:readonly LodeKind[]=['tin','brine','silverLead','resinPine','hemp','sulphur','woad','murex','marble','alum','sand','gall','coal','gold'];
 export const LODE_KINDS_E:readonly LodeKindE[]=['coal'];
 export const LODE_KINDS_D:readonly LodeKindD[]=['alum','sand','gall'];
@@ -37,7 +37,7 @@ export const LADDER_A_RULES={version:1,
  /** Sites per square kilometre of map (rounded, at least the minimum). Tin is deliberately the rarest. */
  tinPerKm2:.9,brinePerKm2:1.8,silverPerKm2:.8,minTin:1,minBrine:2,minSilver:1,maxPerKind:8,
  nodesPerSite:{tin:4,brine:3,silverLead:4} as Record<LodeKindA,number>,
- amount:{tin:[9,13],brine:[30,40],silverLead:[8,12]} as Record<LodeKindA,[number,number]>,
+ amount:{tin:[110,160],brine:[30,40],silverLead:[90,140]} as Record<LodeKindA,[number,number]>,
  /** Tin and silver-lead are kept away from the player's start: at least this fraction of the map side. */
  startAvoidFraction:.22,startAvoidMin:160,startAvoidMax:520,rivalAvoid:55,siteSpacingFraction:.16,siteSpacingMin:110,
  /** A deep mountain seam may expose a further hidden vein: [depth in metres*40 dug units, bit, chance percent]. */

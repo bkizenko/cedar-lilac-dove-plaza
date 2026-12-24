@@ -1,5 +1,6 @@
 import type {Game} from './sim';
 import {resolveGate} from './extensions';
+import {groundHolds,drawGround} from './ladder/ground';
 import {planFoodWithdrawal,commitFoodWithdrawal} from './tradeFood';
 /** Bronze Age metals. Game units, not assays: tin is the scarce part of the alloy, so bronze rides on tin supply.
  * Tin ore only exists where a lode does (a seeded subset of societies work one) and reaches other societies by trade or
@@ -18,8 +19,7 @@ export const isBronzeRecipe=(r:string)=>(BRONZE_RECIPES as readonly string[]).in
 /** Deterministic: does this society's land hold a workable tin lode? The player never starts on one by default. */
 export function holdsTinLode(g:Game,team:number){
  if(team===0||team===3)return false;
- const h=(Math.imul((g.state.seed^0x5bd1e995)>>>0,2654435761)^Math.imul(team+17,40503))>>>0;
- return h%1000<BRONZE_RULES.lodePerMille;
+ return groundHolds(g,team,'tin',()=>((Math.imul((g.state.seed^0x5bd1e995)>>>0,2654435761)^Math.imul(team+17,40503))>>>0)%1000<BRONZE_RULES.lodePerMille);
 }
 export function bronzeAgeIssue(g:Game,team:number,recipe:string='smeltTin'):string|null{
  const t=g.tribe(team);if(!t)return 'No such society';
@@ -37,6 +37,6 @@ export function tickTinLodes(g:Game){
   if(have>=BRONZE_RULES.lodeStockCap||(t.food||0)<BRONZE_RULES.lodeFoodPerOre*40)continue;
   const take=BRONZE_RULES.lodeFoodPerOre*BRONZE_RULES.smeltOre;
   const lots=planFoodWithdrawal(g,t.id,take);if(!lots||!commitFoodWithdrawal(g,t.id,lots))continue;
-  items.tinOre=have+BRONZE_RULES.smeltOre;
+  items.tinOre=have+BRONZE_RULES.smeltOre;drawGround(g,t.id,'tin',BRONZE_RULES.smeltOre);
  }
 }

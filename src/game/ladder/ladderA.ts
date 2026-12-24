@@ -1,6 +1,7 @@
 import type {Game} from '../sim';
 import {resolveGate} from '../extensions';
 import {planFoodWithdrawal,commitFoodWithdrawal} from '../tradeFood';
+import {groundHolds,drawGround,deposit} from './ground';
 import {SALT_RECIPES,SALT_RULES} from './salt';
 import {SILVER_RECIPES,SILVER_RULES} from './silverLead';
 import {LADDER_A_RULES,LODE_MIN_AGE,LODE_NAME,TIN_RULES,ladderHash,type LodeKind,type LodeKindB,type LodeKindC,type LodeKindD,type LodeKindE} from './tinLode';
@@ -49,8 +50,7 @@ export function holdsLode(g:Game,team:number,kind:'brine'|'silverLead'|LodeKindB
  if(kind==='woad'||kind==='murex'||kind==='marble')return holdsLodeC(g,team,kind);
  if(kind!=='brine'&&kind!=='silverLead')return holdsLodeB(g,team,kind);
  if(team===0||team===3)return false;
- const h=ladderHash(g.state.seed,team+31,kind==='brine'?11:23);
- return h%1000<(kind==='brine'?420:260);
+ return groundHolds(g,team,kind,()=>ladderHash(g.state.seed,team+31,kind==='brine'?11:23)%1000<(kind==='brine'?420:260));
 }
 const reviewed=new WeakMap<object,number>();
 /** Rival lode holders work a small stock of salt loaves / lead / silver with their own food-fed labour (same pattern as tin ore), and brine springs refill. */
@@ -62,12 +62,14 @@ export function tickLadderGoods(g:Game){
  for(const t of g.state.tribes){
   if(!t.alive||t.id===0)continue;
   const items=t.items??={};
-  const cut=(item:'saltLoaf'|'lead'|'silver',out:number,cap:number,food:number)=>{
+  const cut=(item:'saltLoaf'|'lead'|'silver'|'gold',out:number,cap:number,food:number,kind?:string)=>{
    if((items[item]||0)>=cap||(t.food||0)<food*40)return;
    const lots=planFoodWithdrawal(g,t.id,food);if(!lots||!commitFoodWithdrawal(g,t.id,lots))return;
-   items[item]=(items[item]||0)+out;
+   items[item]=(items[item]||0)+out;drawGround(g,t.id,kind,out);
   };
-  if(t.age>=SALT_RULES.minimumAge&&holdsLode(g,t.id,'brine'))cut('saltLoaf',SALT_RULES.loafOut,16,6);
-  if(t.age>=SILVER_RULES.minimumAge&&holdsLode(g,t.id,'silverLead')){cut('lead',SILVER_RULES.leadOut,12,6);if((items.silver||0)<4&&(items.lead||0)>=SILVER_RULES.cupelLead&&Math.floor(g.state.time/300)%3===0)cut('silver',SILVER_RULES.silverOut,4,8);}
+  // gold needs no fire to be wanted: nuggets are picked from the ground in any age
+  if(deposit(g,t.id,'gold'))cut('gold',1,12,10,'gold');
+  if(t.age>=SALT_RULES.minimumAge&&holdsLode(g,t.id,'brine'))cut('saltLoaf',SALT_RULES.loafOut,16,6,'brine');
+  if(t.age>=SILVER_RULES.minimumAge&&holdsLode(g,t.id,'silverLead')){cut('lead',SILVER_RULES.leadOut,12,6,'silverLead');if((items.silver||0)<4&&(items.lead||0)>=SILVER_RULES.cupelLead&&Math.floor(g.state.time/300)%3===0)cut('silver',SILVER_RULES.silverOut,4,8);}
  }
 }

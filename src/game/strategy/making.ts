@@ -11,6 +11,7 @@ import {PRODUCTION_RECIPES,productionIssue,beginProduction,equipClothing,type Pr
 import {TRADE_GOODS,TRADE_SELECTABLE_KINDS,tradeKindsFor,tradeNeed,tradeSurplus,observedPartnerStock,proposeTradeOffer,type GoodKind} from '../tradeNeeds';
 import {knownSettlementSite} from '../barter';
 import {holdsTinLode} from '../bronze';
+import {craftReputation,mastersEdge} from '../craftReputation';
 import {adoptCopperMetallurgy,copperOreEnabled} from '../copperMetallurgy';
 import {setSought,type Sought} from './sought';
 import {surveyFibre,beginFibreGather,fibreGatherIssue,equipBasket,FIBRE_RULES} from '../fibre';
@@ -25,7 +26,7 @@ import {atSupplyDrop} from '../campAnchor';
 import {WORK_TOOLS,WORK_TOOL_IDS,isWorkToolId,type WorkToolId,type WorkToolClass} from '../workTools';
 import {yearSecondsOf} from '../calendarPacing';
 
-export const MAKING={/** seconds between looks */every:12,/** food in store below which nobody is spared */larder:240,/** adults to one pair of crafting hands */adultsPerMaker:5,/** what a neighbour asked for counts this long, in years */asked:1.5,/** a thing for sale must still be carried and bargained over */sale:.7,/** work in fetching one unit of raw stuff */fibre:11,clay:9,/** how deep a chain is thought through */deep:6,/** what a bargain costs over the worth of the goods */haggle:1.4,/** work in carrying a unit home */haul:6,/** years that news of a neighbour's stores stays good */news:2,/** things a new workshop is expected to make */life:16,reach:150} as const;
+export const MAKING={/** seconds between looks */every:12,/** food in store below which nobody is spared */larder:240,/** adults to one pair of crafting hands */adultsPerMaker:5,/** what a neighbour asked for counts this long, in years */asked:1.5,/** a thing for sale must still be carried and bargained over */sale:.7,/** work in fetching one unit of raw stuff */fibre:11,clay:9,/** how deep a chain is thought through */deep:6,/** what a bargain costs over the worth of the goods */haggle:1.4,/** work in carrying a unit home */haul:6,/** years that news of a neighbour's stores stays good */news:2,/** things made ahead for buyers, before one has been sold */ahead:4,/** things a new workshop is expected to make */life:16,reach:150} as const;
 /** Food has its own planner, metal its own (bronze.ts, orders.ts). */
 const craftable=(r:ProductionRecipe)=>{const q=PRODUCTION_RECIPES[r];return !q.food&&!q.grain&&!Object.keys(q.foodInputs??{}).length&&Object.keys(q.outputs).length>0&&!q.outputs.flour&&!q.outputs.chaff&&!q.outputs.roughGrain&&!q.outputs.greenMalt;};
 /** Read on first use: the recipe book may still be loading when this file is. */
@@ -33,7 +34,7 @@ let book:Map<string,ProductionRecipe[]>|undefined;
 const makers=()=>{if(book)return book;book=new Map();for(const r of Object.keys(PRODUCTION_RECIPES) as ProductionRecipe[])if(craftable(r))for(const k of Object.keys(PRODUCTION_RECIPES[r].outputs)){const l=book.get(k);if(l)l.push(r);else book.set(k,[r]);}return book;};
 const GARMENTS=['woolCoat','hideCoat','leatherClothes','skinClothes','lightClothes'] as const;
 const bareOf=(u:Unit)=>!u.garment||u.garment.condition<=.08;
-export type Want={good:ItemKind;units:number;worth:number;why:'ours'|'asked'};
+export type Want={good:ItemKind;units:number;worth:number;why:'ours'|'asked'|'gain'};
 /** What an hour of a person's work is worth, in the same measure as goods. */
 const HOUR=.06;
 const JOB:Record<WorkToolClass,string>={axe:'wood',pickaxe:'stone',fishing:'food'};
@@ -52,13 +53,17 @@ export function wantsOf(g:Game,team:number):Want[]{
  const people=g.state.units.filter(u=>u.team===team&&u.hp>0&&!u.prisoner),bare=people.filter(bareOf).length-GARMENTS.reduce((n,k)=>n+(stock[k]??0),0);
  for(const w of toolWants(g,team))out.push(w);
  // ore in a heap is no use to anyone: metal short of need is worth a fire
- {const n=tradeNeed(g,team,'copper');if(n>0&&(stock.copperOre??0)>0)out.push({good:'copperMetal' as ItemKind,units:n,worth:TRADE_GOODS.copper.worth*1.5,why:'ours'});}
+ {const n=tradeNeed(g,team,'copper');if((stock.copperOre??0)>0)out.push({good:'copperMetal' as ItemKind,units:Math.max(n,MAKING.ahead),worth:TRADE_GOODS.copper.worth*(n>0?1.5:.9),why:n>0?'ours':'gain'});}
  for(const k of makers().keys()){const good=TRADE_GOODS[k as GoodKind];
   if((GARMENTS as readonly string[]).includes(k)){if(bare>0)out.push({good:k as ItemKind,units:bare,worth:(good?.worth??2.5)*1.5,why:'ours'});}
   else if(isWorkToolId(k)){}
   else if(good){const n=tradeNeed(g,team,k as GoodKind);if(n>0)out.push({good:k as ItemKind,units:n,worth:good.worth,why:'ours'});}
   if(good){let n=0;for(const o of g.state.tradeNeeds?.offers??[])if(o.to===team&&o.get.kind===k&&o.createdAt>since&&o.phase!=='complete'&&!g.isFoe(o.from,team))n=Math.max(n,o.get.amount);n-=Math.max(0,(stock[k as ItemKind]??0)-Math.ceil(people.length/6)-1);if(n>0)out.push({good:k as ItemKind,units:n,worth:good.worth*MAKING.sale,why:'asked'});}
  }
+ // Work for gain: what people we know are short of, or anyone will take, made ahead if it is worth more than the stuff and the hours in it. Practised hands work faster and are better paid, so each people drifts to what it does best and buys the rest.
+ for(const k of makers().keys()){const good=TRADE_GOODS[k as GoodKind];if(!good||good.cat==='resource'||out.some(w=>w.good===k)||(stock[k as ItemKind]??0)>=MAKING.ahead+Math.ceil(people.length/6)+1||!tradeKindsFor(g,[k as GoodKind]).length||!TRADE_SELECTABLE_KINDS.includes(k as GoodKind))continue;
+  let buyers=0;for(const p of g.state.tribes){if(p.id===team||p.id===3||!p.alive||g.isFoe(team,p.id))continue;const seen=observedPartnerStock(g,team,p.id);if(seen&&(seen.stock[k as GoodKind]??0)<2)buyers++;}
+  if(buyers)out.push({good:k as ItemKind,units:Math.min(MAKING.ahead,1+buyers),worth:good.worth*MAKING.sale*(1+mastersEdge(g.tribe(team).age)*craftReputation(g,team,k)),why:'gain'});}
  // what we cannot make but could fetch from one neighbour for another: the middleman's living
  for(const o of g.state.tradeNeeds?.offers??[])if(o.to===team&&o.createdAt>since&&o.phase==='declined'&&!g.isFoe(o.from,team)&&!makers().has(o.get.kind)&&TRADE_GOODS[o.get.kind].cat!=='resource'&&!isWorkToolId(o.get.kind)&&(stock[o.get.kind as ItemKind]??0)<o.get.amount&&!out.some(w=>w.good===o.get.kind))out.push({good:o.get.kind as ItemKind,units:o.get.amount,worth:TRADE_GOODS[o.get.kind].worth,why:'asked'});
  return out;
@@ -90,6 +95,7 @@ export function wayTo(g:Game,team:number,good:string,deep:number=MAKING.deep,see
   // stuff that lies in the open store, not on the shelf: have it, or know somebody who sells it
   if(ok)for(const k of RAW){const n=q[k]??0,have=Math.floor(t[k]||0);if(!n)continue;if(k!=='wood')uses[k]=(uses[k]??0)+n;if(have>=n)continue;const w=k==='wood'?null:k==='copper'?wayTo(g,team,'copperMetal',deep-1,[...seen,good],memo,n-have):buying(g,team,k,n-have);if(!w){ok=false;break;}work+=w.work*(n-have)/out;dream||=!!w.dream;if(first.do==='make'&&first.recipe===r)first=w.first;}
   if(!ok)continue;
+  work/=1+mastersEdge(t.age)*craftReputation(g,team,good);
   if(!g.state.buildings.some(b=>b.team===team&&b.hp>0&&matchesWorkplace(b.type,q.workplace))){const c=buildingCost(q.workplace,g,team);if(buildingEraIssue(g,q.workplace,team))continue;if(!g.canAfford(team,c)){dream=true;for(const k of ['stone','copper'] as const)if(c[k])uses[k]=(uses[k]??0)+c[k]!;}work+=(60+5*((c.wood||0)+(c.stone||0)))/MAKING.life;first={do:'place',type:q.workplace};}
   else if(!g.state.buildings.some(b=>b.team===team&&b.hp>0&&matchesWorkplace(b.type,q.workplace)&&g.finished(b)))continue; // it is being built
   if(!best||Number(dream)-Number(!!best.dream)<0||dream===!!best.dream&&work<best.work)best={work,first,uses,...(dream?{dream:true as const}:{})};
@@ -133,7 +139,7 @@ export function reviewMaking(g:Game,team:number):boolean{
  const mine=g.state.units.filter(u=>u.team===team&&u.hp>0&&u.type==='worker'&&!u.prisoner&&!isDependent(g,u)),busy=mine.filter(u=>u.fibreWork||u.clayWork).length+(g.state.production?.projects??[]).filter(p=>p.team===team&&craftable(p.recipe)&&!['complete','lost','stored'].includes(p.phase)).length;
  if(busy>=Math.max(1,Math.floor(mine.length/MAKING.adultsPerMaker)))return false;
  const hands=mine.filter(u=>free(g,u));if(!hands.length)return false;
- const memo=new Map<string,Way|null>(),list=wantsOf(g,team).map(w=>({w,way:wayTo(g,team,w.good,MAKING.deep,[],memo)})).filter((x):x is {w:Want;way:Way}=>!!x.way).map(x=>({...x,score:x.w.worth*Math.min(1,.4+.15*x.w.units)/x.way.work})).sort((a,b)=>b.score-a.score);
+ const memo=new Map<string,Way|null>(),list=wantsOf(g,team).map(w=>({w,way:wayTo(g,team,w.good,MAKING.deep,[],memo)})).filter((x):x is {w:Want;way:Way}=>!!x.way&&(x.w.why!=='gain'||!x.way.dream&&x.way.work*HOUR<x.w.worth)).map(x=>({...x,score:x.w.worth*Math.min(1,.4+.15*x.w.units)/x.way.work})).sort((a,b)=>b.score-a.score);
  const look:Sought={};for(const x of list.slice(0,5))for(const [k,n] of Object.entries(x.way.uses))look[k]=Math.max(look[k]??0,n);setSought(g.state,team,look);
  for(const x of list.filter(x=>!x.way.dream).slice(0,6))if(begin(g,team,x.way.first,hands))return true;
  return false;
