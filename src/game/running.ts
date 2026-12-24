@@ -1,0 +1,60 @@
+import type {Game} from './sim';
+import type {Unit} from './types';
+import {isDependent} from './settlement';
+import {unitCombatRole,formationOf} from './combatDoctrine';
+import {UNITS} from './constants';
+import {cryCue} from './fightCues';
+import {rollicking} from './raiderMob';
+
+/** People run when it matters, for as long as they have the breath: to a fight, out of one, home from danger, over the last metres of a charge.
+ * The same for every people. Breath is never saved: everyone wakes from a load rested. */
+export const RUN_RULES={
+ /** faster than their usual pace */pace:1.55,riderPace:1.35,/** and slower than it once winded */windedPace:.86,
+ /** seconds a grown, unladen person can run flat out, and how long until rested again: standing, walking */lasts:24,riderLasts:45,restStanding:22,restWalking:45,
+ /** winded people do not run again before this much breath is back */again:.45,
+ /** a load, armour and few or many years shorten it */loadCost:1.1,armourCost:.35,youngCost:.7,
+ /** how near a foe is the last stretch of a charge, alone and in ranks */chargeMeters:26,ranksMeters:9,/** farther than this from the trouble people still hurry to it */hurryMeters:5,
+ /** a winded arm hits this much softer */weakest:.72,
+} as const;
+const R=RUN_RULES;
+type Breath={wind:number;at:number;running:boolean;winded:boolean};
+const breaths=new WeakMap<Unit,Breath>();
+const alarmed=/shelter from invaders|Alarm — seeking shelter|getting away|running|Falling back|Running to/;
+function wants(g:Game,u:Unit):boolean{
+ if(u.boat||u.haulage||u.prisoner||u.hullRecovery||u.escortId!==undefined)return false;
+ if(u.rout)return true;
+ if(u.withdraw)return true;
+ if(rollicking(g,u))return true;
+ const t=u.target,d=t?Math.hypot(t.x-u.x,t.z-u.z):Infinity,gr=formationOf(g,u),ranks=!!gr&&gr.kind!=='loose'&&gr.cohesion>.35&&!u.emergency;
+ if(u.order==='attack'&&t?.kind==='unit'&&t.team!==u.team){
+  if(u.range>=8)return !!u.emergency&&d>u.range;
+  return d>u.range+1&&(u.emergency?d>R.hurryMeters:d<(ranks?R.ranksMeters:R.chargeMeters));
+ }
+ if(u.emergency)return Math.hypot(u.tx-u.x,u.tz-u.z)>2;
+ return u.order==='move'&&alarmed.test(u.workReason??'');
+}
+/** Can be asked any number of times a tick; time alone moves it on. */
+function breath(g:Game,u:Unit):Breath{
+ const now=g.state.time;let b=breaths.get(u);
+ if(!b||now<b.at){b={wind:1,at:now,running:false,winded:false};breaths.set(u,b);return b;}
+ const dt=now-b.at;if(dt<=0)return b;b.at=now;
+ const rider=unitCombatRole(u)==='mounted';
+ // Asked only while they walk: a long silence was spent standing.
+ if(dt>1)b.wind=Math.min(1,b.wind+dt/R.restStanding);
+ else if(b.running){
+  const load=Math.min(1,(u.carry||0)/8),cost=1+load*R.loadCost+(isDependent(g,u)?R.youngCost:0)+(!rider&&(u.speed||5)<(UNITS[u.type]?.speed??5)*.9?R.youngCost:0);
+  b.wind=Math.max(0,b.wind-dt*cost/(rider?R.riderLasts:R.lasts));
+ }else b.wind=Math.min(1,b.wind+dt/R.restWalking);
+ if(b.wind<=0)b.winded=true;else if(b.wind>=R.again)b.winded=false;
+ return b;
+}
+/** Multiplies the usual pace. */
+export function runPace(g:Game,u:Unit):number{
+ const b=breath(g,u),was=b.running;b.running=!b.winded&&wants(g,u);if(b.running&&!was&&u.order==='attack'&&!isDependent(g,u))cryCue(g,u);
+ if(b.running){const load=Math.min(1,(u.carry||0)/8);return (unitCombatRole(u)==='mounted'?R.riderPace:R.pace)*(1-.2*load);}
+ return b.winded?R.windedPace:1;
+}
+export const windOf=(g:Game,u:Unit):number=>{const b=breaths.get(u);return !b||g.state.time<b.at?1:Math.min(1,b.wind+Math.max(0,g.state.time-b.at-1)/R.restStanding);};
+export const isRunning=(u:Unit)=>!!breaths.get(u)?.running;
+/** A blow from someone out of breath. */
+export const windedBlow=(g:Game,u:Unit)=>{const w=windOf(g,u);return w>=.4?1:R.weakest+(1-R.weakest)*w/.4;};

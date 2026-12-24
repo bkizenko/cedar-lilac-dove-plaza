@@ -15,6 +15,7 @@ import {frontierClan} from './frontierRaids';
 import {isLeaving,isRouted} from './battleState';
 import {newAdvanceTactic} from './playerTactical';
 import {tuningOf} from './combatTuning';
+import {noticeMeters} from './ranks';
 import {withdrawSocietyRaid} from './rivalActivity';
 export {isLeaving,isRouted,battlePace} from './battleState';
 export {BATTLE_RULES,cannonSplash,noteBlow,noteSwing,strikeFacts,strikeSide} from './strike';
@@ -53,7 +54,7 @@ export function shouldLookAgain(g:Game,u:Unit){
 export function tooFarToChase(g:Game,u:Unit,t:Unit|Building):boolean{
  if(t.kind!=='unit'||!isRouted(t)||u.team===0&&(!u.assault||t.order!=='move'))return false;
  const d=dist(u,t);
- return d>R.pursuitOfRouted*Math.max(1,tuningOf(g,u.team).chase)||d>u.range+1.5&&g.state.time-(t.rout?.since??g.state.time)>(unitCombatRole(u)==='mounted'?R.rideDownSeconds:R.chaseSeconds)*tuningOf(g,u.team).chase;
+ return d>(unitCombatRole(u)==='mounted'?R.rideDownMeters:R.pursuitOfRouted)*Math.max(1,tuningOf(g,u.team).chase)||d>u.range+1.5&&g.state.time-(t.rout?.since??g.state.time)>(unitCombatRole(u)==='mounted'?R.rideDownSeconds:R.chaseSeconds)*tuningOf(g,u.team).chase;
 }
 /** A free place beside the foe when a friend already stands in the straight way. */
 export function openPlace(g:Game,u:Unit,t:Unit):Point|null{
@@ -70,8 +71,11 @@ export function openPlace(g:Game,u:Unit,t:Unit):Point|null{
 /** A posted fighter who is struck answers the blow, then goes back to the post. */
 export function answerFromPost(g:Game,u:Unit):boolean{
  if(u.team!==0||!u.stationOnArrival||u.standingGuard||u.conflictIntent==='capture'||u.conflictIntent==='occupy'||u.escortId!==undefined||!fighter(u))return false;
- const m=moments.get(u);if(!m||m.hurtBy===undefined||g.state.time-m.hurtAt>1.5)return false;
- const foe=g.state.units.find(e=>e.id===m.hurtBy);
+ const m=moments.get(u);let foe:Unit|undefined;
+ if(m?.hurtBy!==undefined&&g.state.time-m.hurtAt<=1.5)foe=g.state.units.find(e=>e.id===m.hurtBy);
+ else if(u.range<8&&g.state.time-(hot.get(g)??-1e9)<1.5){ // the fight has reached the comrades beside us
+  let near:number=R.stepUpMeters;eachNear(g,u.x,u.z,near,(e,d)=>{if(d<near&&e.team!==u.team&&e.order==='attack'&&fighter(e)&&!isLeaving(e)&&g.isFoe(u.team,e.team)){near=d;foe=e;}});
+ }
  if(!foe||foe.hp<=0||foe.prisoner||isLeaving(foe)||!g.isFoe(u.team,foe.team)||!g.visibleAt(foe.x,foe.z)||dist(u,foe)>Math.max(R.holdAnswerMeters,u.range))return false;
  const t=newAdvanceTactic(g,{x:u.x,z:u.z},{x:0,z:0},u.id%16);t.anchor={x:foe.x,z:foe.z};
  u.playerTactical=t;u.attackDestination={...t.rally};u.target=foe;u.order='attack';u.workReason='Answering an attack, then back to the post';g.invalidateRoute(u);return true;
@@ -95,11 +99,12 @@ function reviewNerve(g:Game,dt:number){
  const all=g.state.units.filter(fighter),lost=(fallen.get(g)??[]).map(u=>({x:u.x,z:u.z,team:u.prisoner?.originTeam??u.team,s:strength({...u,hp:u.maxHp})+.15,lead:u.type==='leader'||u.type==='warden'||commanderOnce(g,u.id)}));fallen.delete(g);
  const homes=new Map<number,Point[]>();
  for(const u of all){
-  let friends=0,foes=0,running=0,mates=0,contact=false;
+  let friends=0,foes=0,running=0,mates=0,contact=false,beside=0;const front=formationOf(g,u)?.facing,fx=front===undefined?0:Math.sin(front),fz=front===undefined?0:Math.cos(front);
   eachNear(g,u.x,u.z,R.senseMeters,(o,d)=>{
    if(o===u||!fighter(o)&&o.order!=='attack')return;
    if(o.team===u.team){mates++;if(isRouted(o))running++;else friends+=strength(o);}
-   else if(!isRouted(o)&&!o.withdraw&&g.isFoe(u.team,o.team)){foes+=strength(o);if(d<8||o.target===u)contact=true;}
+   else if(!isRouted(o)&&!o.withdraw&&g.isFoe(u.team,o.team)){foes+=strength(o);if(d<8||o.target===u)contact=true;
+    if(front!==undefined&&d<R.flankMeters&&((o.x-u.x)*fx+(o.z-u.z)*fz)/(d||1)<-.05)beside++;}
   });
   const m=moments.get(u),old=nerveOf(u);if(!foes&&old>=1&&!u.rout&&!m?.sideHits&&!m?.rearHits&&!lost.length)continue;
   const self=strength(u),mine=friends+self,ratio=foes/Math.max(.2,mine);
@@ -110,6 +115,7 @@ function reviewNerve(g:Game,dt:number){
   if(foes>0){
    if(ratio>R.outnumberedAt)fear+=Math.min(R.outnumberedLimit,(ratio-R.outnumberedAt)*R.outnumbered)*dt*(contact?1:.35);else if(ratio<.8)heart+=R.strong*dt;
    if(mates)fear+=R.panic*running/mates*dt;
+   if(contact&&beside)fear+=R.flanked*Math.min(1,beside/3)*dt; // the enemy stands beside or behind our front
    if(contact&&u.hp<u.maxHp*.4)fear+=R.wounded*dt;
   }else heart+=R.calm*dt;
   if(m){fear+=Math.min(4,m.sideHits)*R.sideHit+Math.min(4,m.rearHits)*R.rearHit+Math.min(2,m.chargeHits)*R.chargeHit*(m.chargeWeight??1);m.sideHits=m.rearHits=m.chargeHits=0;}
@@ -242,7 +248,7 @@ function assaultAI(g:Game,u:Unit){
  const a=u.assault!;if(u.order==='move'){delete u.assault;return;}
  if(u.order==='attack'&&u.target&&u.target.hp>0)return;
  const m=moment(u);if(g.state.time<m.retargetAt)return;m.retargetAt=g.state.time+.4;
- const keep=u.order;u.order='attack';const foe=g.acquireTarget(u,45);u.order=keep;
+ const keep=u.order;u.order='attack';const foe=g.acquireTarget(u,dist(u,a)>14&&keep==='attackmove'?noticeMeters(g,u,45):45);u.order=keep; // in ranks they come on together, and look about only once there
  const next=foe?.kind==='unit'?foe:a.town!==undefined?g.state.buildings.filter(b=>b.team===a.town&&b.hp>0&&!b.plannedCost&&dist(b,u)<70&&g.isFoe(u.team,b.team)&&(u.team!==0||g.exploredAt(b.x,b.z))).sort((p,q)=>dist(p,u)-dist(q,u))[0]??null:foe;
  if(next){a.x=next.x;a.z=next.z;u.target=next;u.tx=next.x;u.tz=next.z;u.attackDestination={x:next.x,z:next.z};u.order='attack';g.invalidateRoute(u);return;}
  if(dist(u,a)>14){if(u.order!=='attackmove'){u.order='attackmove';u.tx=a.x;u.tz=a.z;u.attackDestination={x:a.x,z:a.z};}return;}

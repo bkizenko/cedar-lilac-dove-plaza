@@ -8,6 +8,8 @@ import {protectedStandingService,standDownMilitia} from '../src/game/demobilizat
 import {UNITS} from '../src/game/constants.ts';
 import {missionMayTargetCivilian} from '../src/game/conflictIntent.ts';
 
+/** Most who are struck down in a fight now live, badly hurt, and run. That ends the attack as surely as a death. */
+const beaten=e=>e.hp<=0||e.hp<1&&(e.rout||e.order!=="attack");
 const digest=g=>createHash('sha256').update(Buffer.from(g.world.heights.buffer)).digest('hex');
 function drive(g,seconds,done=()=>false){const end=g.state.time+seconds;while(g.state.time<end&&!done()){g.step(.1);assert.deepEqual(g.simulationErrors,[]);if(g.state.ended||g.state.paused)break;}return done();}
 const describe=(g,u)=>JSON.stringify({time:g.state.time,type:u.type,militia:u.militia,job:u.job,lock:u.jobLock,demob:u.demobilizing,emergency:u.emergency,order:u.order,reason:u.workReason,x:u.x,z:u.z,hp:u.hp,weapon:g.tribe(0).spears});
@@ -57,7 +59,7 @@ test('on native terrain, an actual post-raid marcher keeps the civilian job and 
  g.soundDefenseHorn();assert.ok(drive(g,35,()=>adults.some(a=>a.militia)),JSON.stringify(adults.map(a=>describe(g,a))));
  const u=adults.find(a=>a.militia),id=u.id;assert.equal(u.emergency?.autoArmed,true);
  const e=attackingRaider(g,u,home);g.soundDefenseHorn();
- assert.ok(drive(g,70,()=>e.hp<=0&&u.demobilizing===true),describe(g,u));assert.equal(u.militia,true);assert.equal(u.job,'wood');assert.equal(g.tribe(0).spears,0);
+ assert.ok(drive(g,70,()=>beaten(e)&&u.demobilizing===true),describe(g,u));assert.equal(u.militia,true);assert.equal(u.job,'wood');assert.equal(g.tribe(0).spears,0);
  g=checkpoint(g);assert.equal(digest(g),terrain);const saved=g.state.units.find(v=>v.id===id);assert.equal(saved.demobilizing,true);assert.equal(saved.job,'wood');assert.equal(saved.jobLock,true);assert.equal(g.tribe(0).spears,0);
  g.state.paused=false;g.setAutoWork(true);g.clearSelect();
  assert.ok(drive(g,100,()=>!saved.militia&&!saved.demobilizing&&!saved.emergency),describe(g,saved));assert.equal(saved.type,'worker');assert.equal(saved.job,'wood');assert.equal(saved.jobLock,true);assert.equal(g.tribe(0).spears,1);assert.equal(digest(g),terrain);
@@ -82,7 +84,7 @@ test('a new job selected during a return survives a strict save and reload witho
  const defender=g.state.units.find(a=>a.emergency?.autoArmed);
  const foe=attackingRaider(g,defender,home);
  g.soundDefenseHorn();
- assert.ok(drive(g,70,()=>foe.hp<=0&&defender.demobilizing===true),describe(g,defender));
+ assert.ok(drive(g,70,()=>beaten(foe)&&defender.demobilizing===true),describe(g,defender));
  g.clearSelect();g.selectEntity(defender);g.assignJob('food');
  assert.equal(defender.job,'food');assert.equal(defender.demobilizing,true);
  const loaded=checkpoint(g),saved=loaded.state.units.find(v=>v.id===defender.id);
@@ -107,7 +109,7 @@ test('an unarmed hostile neighbour cannot pin a post-raid weapon return after re
  const defender=adults.find(a=>a.emergency?.autoArmed);
  const raider=attackingRaider(g,defender,home);
  g.soundDefenseHorn();
- assert.ok(drive(g,70,()=>raider.hp<=0&&defender.demobilizing===true),describe(g,defender));
+ assert.ok(drive(g,70,()=>beaten(raider)&&defender.demobilizing===true),describe(g,defender));
  assert.equal(defender.job,'wood');
 
  const civilian=g.spawnUnit('worker',home.x,home.z,1);
