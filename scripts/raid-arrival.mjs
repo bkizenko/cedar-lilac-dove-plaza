@@ -16,15 +16,15 @@ for(const seed of seeds.split(',').map(Number))for(const clan of clans.split(','
   const t0=s.time;if(!launchFrontierRaid(g)){console.log(JSON.stringify({seed,clan:RAIDER_CLANS[clan].name,launched:false}));continue;}
   const band=s.units.filter(u=>u.team===3&&u.seaRaid&&u.frontierArrival),info=band.map(u=>({u,near:1e9,why:'',start:Math.hypot(u.x-u.seaRaid.goalX,u.z-u.seaRaid.goalZ)}));
   const folk=s.units.filter(u=>u.team===0).length;
-  const fires=new Set(),types={};for(const u of band)types[u.type]=(types[u.type]||0)+1;let rode=0;
+  const fires=new Set(),types={};for(const u of band)types[u.type]=(types[u.type]||0)+1;let rode=0;const hurt=new Set();
   while(s.time-t0<Number(limit)&&!s.ended){
-   if(s.encounter)answerEncounter(g,'observe');s.raidT=1e9;g.step(.2);let live=0;for(const f of s.fires?.burning||[])fires.add(f.bid);if(band.some(u=>u.workReason==='Riding through'))rode++;
+   if(s.encounter)answerEncounter(g,'observe');s.raidT=1e9;g.step(.2);let live=0;for(const u of s.units)if(u.team===0&&u.hp<u.maxHp*.6)hurt.add(u.id);for(const f of s.fires?.burning||[])fires.add(f.bid);if(band.some(u=>u.workReason==='Riding through'))rode++;
    for(const i of info){const u=i.u;if(!s.units.includes(u)){i.end??=(u.hp<=0?'dead':'gone')+'@'+Math.round(s.time-t0);continue;}live++;
     if(u.seaRaid){const d=Math.hypot(u.x-u.seaRaid.goalX,u.z-u.seaRaid.goalZ);i.near=Math.min(i.near,d);
      if(!i.why&&u.seaRaid.phase==='retreat')i.why=(u.seaRaid.plan?.reason||u.workReason||'?')+` @${Math.round(s.time-t0)}s ${Math.round(d)}m hp${Math.round(u.hp/u.maxHp*100)}`;}}
    if(!live)break;
   }
-  console.log(JSON.stringify({seed,clan:RAIDER_CLANS[clan].name,n:band.length,types,fires:fires.size,rode,houses:s.buildings.filter(b=>b.team===0).length,last:Math.round(s.time-t0),sea:band[0].frontierArrival?.sea,folk:folk+'>'+s.units.filter(u=>u.team===0&&u.hp>0).length,errors:g.simulationErrors.length}));
+  console.log(JSON.stringify({seed,clan:RAIDER_CLANS[clan].name,n:band.length,types,hurt:hurt.size,dead:band.filter(u=>u.hp<=0).length,fires:fires.size,rode,houses:s.buildings.filter(b=>b.team===0).length,last:Math.round(s.time-t0),sea:band[0].frontierArrival?.sea,folk:folk+'>'+s.units.filter(u=>u.team===0&&u.hp>0).length,errors:g.simulationErrors.length}));
   for(const i of info)console.log('  ',Math.round(i.start)+'m near',Math.round(i.near),'|',i.why,'|',i.end??'still '+i.u.workReason);
  }finally{Math.random=original;}
 }

@@ -8,8 +8,8 @@ import {isLeaving} from './battleState';
 
 /** A raid is not a parade. Inside the village a destroying band splits up: some run from roof to roof with torches, riders sweep through
  * and out again, the rest fight whoever comes. Nothing here draws random numbers. */
-export const CHAOS_RULES={/** a torch is thrown onto the thatch; metres from the mark at which the band breaks up */insideMeters:75,torchReach:5,torchSeconds:1.2,/** roofs one torch-bearer lights */roofs:3,searchMeters:60,
- /** a torch-bearer this close to an armed foe drops it and fights */pressedMeters:3,dashMeters:14,/** a rider rides on this far after a blow */rideOut:20,rideOutSeconds:4,riderSight:45} as const;
+export const CHAOS_RULES={/** a torch is thrown onto the thatch; metres from the mark at which the band breaks up */insideMeters:75,torchReach:5,torchSeconds:1.2,/** roofs one torch-bearer lights */roofs:3,searchMeters:60,/** each defender beside a roof makes it look this much further */crowdedRoof:4,
+ /** a torch-bearer this close to an armed foe drops it and fights */pressedMeters:3,dashMeters:30,/** a rider rides on this far after a blow */rideOut:20,rideOutSeconds:4,riderSight:45} as const;
 const R=CHAOS_RULES;
 type Mind={roof?:Building;lit:number;at:number;out?:{x:number;z:number;until:number};struckAt:number};
 const minds=new WeakMap<Unit,Mind>();
@@ -25,7 +25,7 @@ function torchAI(g:Game,u:Unit,dt:number):boolean{
  if(m.roof&&(m.roof.hp<=0||raidWarAblaze(g,m.roof)||u.stuckT>5)){m.roof=undefined;m.at=0;}
  if(!m.roof){
   const taken=new Set<Building>();for(const o of g.state.units)if(o!==u&&o.team===u.team&&o.hp>0){const b=minds.get(o)?.roof;if(b)taken.add(b);}
-  let low=Infinity;for(const b of g.state.buildings){if(b.hp<=0||taken.has(b)||!g.isFoe(u.team,b.team)||!g.finished(b)||flammability(b)<=0||raidWarAblaze(g,b))continue;const d=Math.hypot(b.x-u.x,b.z-u.z);if(d<low&&d<R.searchMeters&&g.interactionSpot(u,b)){low=d;m.roof=b;}}
+  let low=Infinity;for(const b of g.state.buildings){if(b.hp<=0||taken.has(b)||!g.isFoe(u.team,b.team)||!g.finished(b)||flammability(b)<=0||raidWarAblaze(g,b))continue;let d=Math.hypot(b.x-u.x,b.z-u.z);if(d>=R.searchMeters||d>=low)continue;eachNear(g,b.x,b.z,9,o=>{if(o.team!==u.team&&g.isFoe(u.team,o.team))d+=R.crowdedRoof;});if(d<low&&g.interactionSpot(u,b)){low=d;m.roof=b;}}
   if(!m.roof)return false;m.at=0;u.stuckT=0;
  }
  const b=m.roof,gap=g.attackDistance(u,b);

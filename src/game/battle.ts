@@ -265,7 +265,7 @@ function judgeBands(g:Game){
   for(const u of members)bandOf.set(u,band);
   if(!seen.foes&&seen.nearest===Infinity){
    // Within a few minutes' walk of the mark a host closes up once, so that it arrives as one body.
-   const to=head.attackDestination,away=to?dist(head,to):0;
+   const to=head.attackDestination??(head.seaRaid?{x:head.seaRaid.goalX,z:head.seaRaid.goalZ}:null),away=to?dist(head,to):0;
    if(!band.formed&&members.length>=6&&away>60&&away<140){if(members.length-here.length<members.length*.25)band.formed=true;
     else{band.waitUntil||=g.state.time+R.musterSeconds;if(g.state.time<band.waitUntil)band.gather=true;else{band.formed=true;band.waitUntil=0;}}}
    continue;
