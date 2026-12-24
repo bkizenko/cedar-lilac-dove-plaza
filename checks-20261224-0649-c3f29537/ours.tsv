@@ -1,0 +1,42 @@
+age6-flint.test.mjs	AGE6: Auto lays out a crafting shelter once the larder is rich, and knaps flint then makes flint tools; stone is paid
+age6-flint.test.mjs	AGE6: knapping holds off while an unpaid plan needs the stone, and needs a ready reserve of 450 s to start
+age6-flint.test.mjs	FAILED
+birth1-auto-births.test.mjs	Auto work: a reserve above 480 s but below the full-horizon need still permits a birth; default does not
+birth1-auto-births.test.mjs	FAILED
+coastal-trade.test.mjs	ordinary NPC opportunity review pays and builds its own local dock and hull, then loads and completes a physical voyage
+coastal-trade.test.mjs	paid NPC hull and same captain physically barter across disconnected shores, save at sea and bring finite goods home
+information-causality-qualification.test.mjs	player learns only witnessed meeting estimates; later unseen stocks and buildings leave them unchanged
+man2-manual.test.mjs	FAILED
+man2-manual.test.mjs	MANUAL first-timer bot, real new game, Auto off: water never runs dry, first buildings finish, the village grows
+mapgen-version-compat.test.mjs	TIMEOUT
+method-records.test.mjs	TIMEOUT
+raid-stay-and-outcome.test.mjs	FAILED
+raid-stay-and-outcome.test.mjs	raiders keep fighting the raided people after the buildings are gone, and leave only on order
+rival-material-needs.test.mjs	FAILED
+rival-material-needs.test.mjs	surplus reassignment physically delivers an existing partial load and never deletes or cuts extra timber
+rival-sea-exploration.test.mjs	a ready voyage is not mustered once paid service or a sail fitting takes the hull; it waits ready without pack loads
+rival-sea-exploration.test.mjs	hull loss in open water: bounded wait, survivors released with their packs, report unconfirmed, no free hull
+rulers-runtime.test.mjs	TIMEOUT
+save-roundtrip-defaults.test.mjs	units: every optional per-entity field loads when absent (new fields need a default)
+save1-stale-build-order.test.mjs	TIMEOUT
+sea-storms.test.mjs	FAILED
+sea-storms.test.mjs	a hull destroyed by a storm follows the existing hull-loss path: survivors keep their packs, nothing is refunded or duplicated, ledgers exact
+simulation-worker-core.test.mjs	TIMEOUT
+steer-target-bounds.test.mjs	FAILED
+steer-target-bounds.test.mjs	cached route never hides a changed live solidity predicate
+steer-target-bounds.test.mjs	geometry-first target scan retains original sequential redirects and skips remote solidity queries
+steer-target-bounds.test.mjs	inclusive footprint boundary, nil entrances and current HP/gate/plan changes match original selection
+survival-winter.test.mjs	FAILED
+survival-winter.test.mjs	two Normal camps discover water physically and sustain water and fire through first winter
+tides.test.mjs	TIMEOUT
+trade-items.test.mjs	FAILED
+trade-items.test.mjs	bulk goods travel in the carrier's own itemCargo, are paid physically and conserved through save/reload
+trade-player.test.mjs	FAILED
+trade-player.test.mjs	the player offers a chosen amount of what it holds to a located village; partner answers from its own need; goods move physically and are conserved
+trader-interaction.test.mjs	a witness carries the news home on foot; only then does the victim society change attitude
+war-path.test.mjs	FAILED
+war-path.test.mjs	a rival that resolves to take a weaker town scouts, marches, besieges, takes and garrisons it
+wonder-founding.test.mjs	FAILED
+wonder-founding.test.mjs	a rival society that is old enough, rich enough and has hands founds its own wonder, seeded and finite
+year100-witness.test.mjs	FAILED
+year100-witness.test.mjs	real Full Auto bounded witness writes reloadable checkpoint and a separate continuation without save mutation
