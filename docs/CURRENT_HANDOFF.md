@@ -1,5 +1,7 @@
 # Continue Hearthwild here
 
+**Dec 24 · Land escrow can hold more than one carrier’s food.** [Two handcarts and strict reload](playtests/land-food-dec24/README.md) deliver 225 exact food units from an inherited deal and refund both reservations once if interrupted before loading. The review branch awaits a passing bundle on main after the raider initialization regression. Worldlife quote integration and saved multiple trips remain open.
+
 **Dec 24 · Interrupted land caravans refund their partner before payment.** [Controlled travel, physical custody and strict reload](playtests/land-cargo-dec24/README.md) reproduce partial wood delivery collecting the full stone payment. Remaining cargo now turns back, detached cargo stays on the carrier, and escrow refunds once. Multiple trips and aggregate food reservation remain open. Mac release sequence stays pinned at 9f71421.
 
 **Dec 24 · Worker fallback preserves the last good campaign.** [Generated campaign and storage checks](playtests/sync-checkpoint-dec24/README.md) reproduce corrupt live health overwriting the primary and backup when worker startup is blocked. The synchronous writer now validates before a write and reports a rejected fallback. Next audit the separate protected-checkpoint writer and measure synchronous blocking with a large campaign. C00 and V01 remain open.

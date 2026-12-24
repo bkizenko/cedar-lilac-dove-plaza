@@ -367,3 +367,77 @@ test('reassigning one land carrier before loading refunds both full reservations
  assert.ok(g.state.units.every(u=>u.tradeNeedsId===undefined&&u.carry===0));
  validateGameSnapshotForWrite(encodeGame(g));
 });
+
+function inheritedBulkFoodOffer(){
+ const g=fixture({stock1:{food:900,foodLots:{fish:90,bread:810},wood:0},stock2:{food:0,foodLots:{},wood:320}});
+ const adults=g.state.units.filter(u=>u.team===1);
+ for(const u of adults.slice(0,2))u.haulage='cart';
+ for(const u of adults.slice(2))u.jobLock=true;
+ const r=proposeTradeOffer(g,1,2,'food','wood',16);
+ assert.ok(r.ok,JSON.stringify(r));
+ const o=r.offer;
+ assert.equal(o.water,undefined);
+ // A legacy record has no quoted terms. Exercise the executor independently
+ // of the current proposer and its smaller offer ceiling.
+ delete o.quoted;
+ o.give.amount=225;
+ o.get.amount=120;
+ validateGameSnapshotForWrite(encodeGame(g));
+ assert.equal(answerTradeOffer(g,o.id,true),true);
+ assert.equal(o.phase,'loading',o.reason);
+ assert.equal(o.carriers.length,2);
+ assert.deepEqual(o.give.foodLots,{fish:90,bread:135});
+ return {g,o};
+}
+
+test('land escrow above 200 preserves mixed food across two handcarts and strict reloads',()=>{
+ let {g,o}=inheritedBulkFoodOffer();
+ const id=o.id;
+ for(const phase of ['loading','outbound','returning','complete']){
+  if(phase!==o.phase)driveOffer(g,o,()=>o.phase===phase);
+  if(phase==='outbound'){
+   assert.equal(o.lines.length,2);
+   assert.equal(o.lines.reduce((sum,line)=>sum+line.amount,0),225);
+   for(const line of o.lines){
+    assert.ok(line.amount<=160,'one handcart never holds the total escrow');
+    const carrier=g.state.units.find(u=>u.id===line.unitId);
+    assert.equal(carrier.haulage,'cart');
+    assert.equal(carrier.carry,line.amount);
+    assert.deepEqual(carrier.carryFoodLots,line.foodLots);
+   }
+  }
+  const snapshot=encodeGame(g);
+  validateGameSnapshotForWrite(snapshot);
+  const savedOffer=JSON.parse(JSON.stringify(o));
+  g=reload(g);
+  o=g.state.tradeNeeds.offers.find(v=>v.id===id);
+  assert.deepEqual(o,savedOffer);
+ }
+ assert.equal(o.giveDelivered,225);
+ assert.equal(o.getDelivered,120);
+ assert.equal(g.tribe(1).food,675);
+ assert.equal(g.tribe(1).wood,120);
+ assert.equal(g.tribe(2).food,225);
+ assert.equal(g.tribe(2).wood,200);
+ assert.equal(g.tribe(2).foodLots.fish,90);
+ assert.equal(g.tribe(2).foodLots.bread,135);
+});
+
+test('land escrow above 200 refunds exact mixed food once before a cart loads',()=>{
+ let {g,o}=inheritedBulkFoodOffer();
+ const id=o.id;
+ g=reload(g);
+ o=g.state.tradeNeeds.offers.find(v=>v.id===id);
+ g.interruptMission(g.state.units.find(u=>u.id===o.carriers[0]));
+ assert.equal(o.phase,'failed');
+ tickTradeNeeds(g,.1);
+ assert.equal(g.tribe(1).food,900);
+ assert.equal(g.tribe(1).foodLots.fish,90);
+ assert.equal(g.tribe(1).foodLots.bread,810);
+ assert.equal(g.tribe(2).food,0);
+ assert.equal(g.tribe(2).wood,320);
+ const refunds=g.state.tradeNeeds.receipts.filter(r=>r.offerId===id&&r.stage==='refunded');
+ assert.equal(refunds.length,2);
+ assert.equal(refunds.find(r=>r.kind==='food').amount,225);
+ validateGameSnapshotForWrite(encodeGame(g));
+});
