@@ -64,6 +64,10 @@ export function haltPlace(g:Game,hall:Building,from:P):P{
  for(const turn of [0,.35,-.35,.7,-.7,1.1,-1.1])for(const k of [r,r+8,r-8]){const x=hall.x+Math.sin(a+turn)*k,z=hall.z+Math.cos(a+turn)*k;if(g.walkable(x,z)&&g.workBoard.connected(g,from.x,from.z,x,z))return{x,z};}
  return{x:hall.x+Math.sin(a)*r,z:hall.z+Math.cos(a)*r};
 }
+/** Can people walk to this town at all? Shut gates and walls are no sea: it is enough to reach the ground before them. */
+export function townInReach(g:Game,from:P,hall:Building,door:P|null|undefined):boolean{
+ if(door&&g.workBoard.connected(g,from.x,from.z,door.x,door.z))return true;const h=haltPlace(g,hall,from);return g.walkable(h.x,h.z)&&g.workBoard.connected(g,from.x,from.z,h.x,h.z);
+}
 export type HostNews='marching'|'arrived'|'broken'|'tooStrong';
 export type HostHelp={/** at the halt: true while the host should wait before the walls for its means */waits?:(men:Unit[],camp:P)=>boolean;goal:TownGoal};
 /** One second of a host on its way or before a town. */

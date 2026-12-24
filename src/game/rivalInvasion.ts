@@ -48,7 +48,7 @@ import {queueDiplomaticMessage} from './diplomaticKnowledge';
 import {yearSecondsOf} from './calendarPacing';
 import {rulerOf} from './rulersRuntime';
 import {makeTrain,trainReady,waitsForMeans,MEANS} from './siege/means';
-import {leadHost,leaveHost,meetHost,ofHost,type HostStage} from './campaign/host';
+import {townInReach,leadHost,leaveHost,meetHost,ofHost,type HostStage} from './campaign/host';
 import type {ObservedSettlement} from './settlementKnowledge';
 
 export type InvasionPhase='scouting'|'demand'|'declared'|'marching'|'siege'|'won'|'appeased'|'withdrawn';
@@ -72,7 +72,7 @@ export const INVASION_DIFFICULTY:Record<Difficulty,InvasionTuning>={
 export const INVASION_RULES={version:1,reviewSeconds:60,minAdults:8,minArmy:4,minFoodSeconds:240,reachBase:500,reachPerMilitary:700,
  /** grievance at which a wronged rival may start early (after graceSeconds) */grievanceEarly:.45,graceSeconds:900,
  /** warning the player gets before their own council's host leaves */noticeSeconds:60,/** strength over the scouted defence a commander wants, and the most of the adults it may take */hostMargin:1.6,hostShare:.7,/** an unarmed grown person sent along, against one who fights at home for .9 */levyWorth:.75,/** years two peoples keep the peace after a war was fought out */quietYears:1.5,/** left behind in a taken town */garrisonShare:.3,garrisonMin:2,
- arriveMeters:60,autoAnswerSeconds:60,siegeMeters:55,/** a host that has lost this much of itself goes home */routedShare:.5,absentLimit:120,/** scouts sent before the plan is dropped */scouts:3,scoutStandMeters:45,demandShare:.25,demandMin:30,demandMax:400,
+ arriveMeters:60,autoAnswerSeconds:60,siegeMeters:55,/** a host that has lost this much of itself goes home */routedShare:.5,absentLimit:120,/** scouts sent before the plan is dropped */scouts:3,scoutStandMeters:45,scoutRings:[22,34,46,58],demandShare:.25,demandMin:30,demandMax:400,
  maxCampaigns:64,maxArmy:96,minimumScore:0} as const;
 const R=INVASION_RULES;
 const LIVE:InvasionPhase[]=['scouting','demand','declared','marching','siege'];
@@ -180,7 +180,7 @@ export function assessInvasion(g:Game,team:number):InvasionAssessment{
   if(ratio<need&&g.state.time-Math.max(old?.at??0,report?.observedAt??0)<600){considered.push({target,why:`Not strong enough (${ratio.toFixed(2)} < ${need.toFixed(2)})`,score,ratio});continue;}
   // The whole host must be able to walk there (bridges count, open water does not).
   const walker=adults[0],spot=walker&&g.interactionSpot(walker,hall);
-  if(!spot||!g.workBoard.connected(g,home.x,home.z,spot.x,spot.z)){considered.push({target,why:'No land route',score,ratio});continue;}
+  if(!walker||!townInReach(g,walker,hall,spot)){considered.push({target,why:'No land route',score,ratio});continue;}
   considered.push({target,why:'eligible',score,ratio});
   if(score>R.minimumScore&&(!best||score>best.score))best={target,hall,score,ratio,need,grievance,weak,distance:d,reason:grievance>=R.grievanceEarly?'grievance':weak>0?'weakness':'strength'};
  }
@@ -203,9 +203,10 @@ function pickScout(g:Game,team:number,not?:number){const home=g.campOf(team);ret
 function sendScout(g:Game,u:Unit,c:InvasionCampaign){
  g.interruptMission(u);const a=Math.atan2(u.z-c.z,u.x-c.x);
  let spot=g.interactionSpot(u,g.state.buildings.find(b=>b.id===c.hallId)!);
- for(let i=0;i<16;i++){
-  const x=c.x+Math.cos(a+i*Math.PI/8)*22,z=c.z+Math.sin(a+i*Math.PI/8)*22;
-  if(g.walkable(x,z)&&g.workBoard.connected(g,u.x,u.z,x,z)){spot={x,z};break;}
+ // as near as a stranger can come: close to an open hall, or before the walls of a shut town
+ look:for(const r of R.scoutRings)for(let i=0;i<16;i++){
+  const x=c.x+Math.cos(a+i*Math.PI/8)*r,z=c.z+Math.sin(a+i*Math.PI/8)*r;
+  if(g.walkable(x,z)&&g.workBoard.connected(g,u.x,u.z,x,z)){spot={x,z};break look;}
  }
  if(!spot)return;
  u.order='move';u.tx=spot.x;u.tz=spot.z;u.target=null;u.node=null;u.job=null;u.jobLock=true;u.stationOnArrival=true;
@@ -305,7 +306,7 @@ function end(g:Game,c:InvasionCampaign,phase:'won'|'appeased'|'withdrawn',why:st
 function march(g:Game,c:InvasionCampaign,hall:Building){
  const T=invasionTuning(g),adults=g.state.units.filter(u=>u.team===c.team&&u.hp>0&&!u.prisoner&&!isDependent(g,u));
  // The hall itself is solid ground nobody can stand in: what counts is whether its door can be reached.
- const reaches=(u:Unit)=>{const door=g.interactionSpot(u,hall);return !!door&&g.workBoard.connected(g,u.x,u.z,door.x,door.z);};
+ const reaches=(u:Unit)=>{const door=g.interactionSpot(u,hall);return townInReach(g,u,hall,door);};
  const home=g.campOf(c.team),pool=adults.filter(u=>freeAdult(g,u,c.team)&&u.carry===0&&reaches(u)&&
   // people the player is leading by hand, and posted guards, are not the council's to send
   !(c.team===0&&(u.selected||u.standingGuard||u.playerTactical||isLeaving(u)||u.order==='move'&&u.stationOnArrival)));
@@ -406,8 +407,8 @@ export function tickRivalInvasion(g:Game){
     c.scoutId=other.id;c.since=g.state.time;c.seen=undefined;c.survey=undefined;sendScout(g,other,c);continue;
    }
    if(!c.survey){
-    if(dist(u,hall)>26){if(u.order!=='move'&&!u.target)sendScout(g,u,c);continue;}
-    c.survey=observeDefence(g,u,hall,35);
+    const far=dist(u,hall)>26;if(far&&!(u.order==='hold'&&dist(u,hall)<=62)){if(u.order!=='move'&&!u.target)sendScout(g,u,c);continue;}
+    c.survey=observeDefence(g,u,hall,far?70:35);
    }
    const home=g.state.buildings.find(b=>b.team===c.team&&b.type==='townhall'&&b.hp>0)!;
    if(!g.buildingWorkReached(u,home)){
