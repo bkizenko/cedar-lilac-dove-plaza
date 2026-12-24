@@ -128,14 +128,21 @@ export function queueStandDown(g:Game,u:Unit,preserveWork=false){
 }
 /** Runs after emergency defense: retain weapons until immediate danger passes. */
 export function demobilizationAI(g:Game,u:Unit,dt:number){
- if(u.townGoal&&u.returnAfterCombat&&!u.emergency){const duty=townDuty(g,u,dt);if(duty!=='done')return duty==='busy';queueStandDown(g,u);}
+ // A host on campaign is sent home by its commander when the war ends, not by losing sight of the next building.
+ const war=u.returnAfterCombat?warUnderWay(g.state,u.team):undefined,serving=!!war&&(war.phase==='marching'||war.phase==='siege')&&war.armyIds.includes(u.id);
+ if(u.townGoal&&u.returnAfterCombat&&!u.emergency){
+  const duty=townDuty(g,u,dt);if(duty!=='done')return duty==='busy';
+  if(!serving||u.townGoal!=='conquer')queueStandDown(g,u); // raiders and slavers are finished when their work is
+  else{ // the town has yielded: stand at its hall until it is taken in hand
+   const hall=g.state.buildings.find(b=>b.id===war!.hallId&&b.hp>0);
+   if(hall&&(u.order==='idle'||u.order==='hold')){const far=Math.hypot(u.x-hall.x,u.z-hall.z)>12;u.order=far?'move':'hold';if(far){u.tx=hall.x+(u.id%5-2)*2;u.tz=hall.z+hall.d/2+2+u.id%3*2;u.stationOnArrival=true;u.workReason='Holding the town';}}
+  }
+ }
  if(u.returnAfterCombat&&!u.emergency&&u.pillage>=0&&!g.nextPillage(u)){
   // The raiders stay until the raided people are beaten or the player orders them away; any new order clears `pillage`.
   const foe=g.raidFoeNear(u);
   if(foe){u.target=foe;u.tx=foe.x;u.tz=foe.z;u.order='attack';u.workReason='Raiding — fighting on until the village is beaten or you call us back';return false;}
  }
- // A host on campaign is sent home by its commander when the war ends, not by losing sight of the next building.
- const war=u.returnAfterCombat?warUnderWay(g.state,u.team):undefined,serving=!!war&&(war.phase==='marching'||war.phase==='siege')&&war.armyIds.includes(u.id);
  if(u.returnAfterCombat&&!u.emergency&&!serving&&(u.pillage<0||!g.nextPillage(u)))queueStandDown(g,u);
  if(!u.demobilizing)return false;
  if(protectedStandingService(g,u)){u.demobilizing=undefined;u.recalled=undefined;u.stationOnArrival=undefined;u.order='idle';return false;}

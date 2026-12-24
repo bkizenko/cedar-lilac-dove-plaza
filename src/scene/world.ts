@@ -100,6 +100,7 @@ import {FieldSnapMarks} from './fieldSnapMarks';
 import {FieldDrape,stripsOf,type DrapePiece} from './fieldDrape';
 import {fieldWater} from '../game/irrigation';
 import {IrrigationLayer} from './irrigationLayer';
+import {RoadLayer} from './roadLayer';
 import {BiomeSceneLayer,biomeSurfaceAttributes,biomeSurfaceAttributesSteps} from './biomeSceneLayer';
 import type {EcologicalProvinceGrid} from '../game/ecologicalProvinces';
 import {TerrainSurface,duneSandWeight} from './terrainSurface';
@@ -116,7 +117,7 @@ const REVEAL_SECONDS=1.6;
 function scaledPixelRatio(scale:number,q:Parameters<typeof graphicsPixelRatio>[0],w:number,h:number,device=1){return scale>=1?graphicsPixelRatio(q,w,h,device):Math.max(.5,graphicsPixelRatio(q,w,h,device)*scale);}
 import {RouteFieldMap,routeRibbons} from './routeField';
 import {WaystationLayer} from './waystationLayer';
-import {routesEnabled} from '../game/routeWear';
+import {routesEnabled,routeCorridors} from '../game/routeWear';
 import {trailStampTexture,painterNodeRock} from './painterTrees';
 import {makeDepthWater,addLocalWaters,addLocalWatersSteps,type RenderWaterBody,type RenderWaterfall} from './depthWater';
 import {seaSurfaceY} from '../game/localWater';
@@ -2281,6 +2282,7 @@ export class WorldView {
     this.fibreWork?.sync(game,this.camera.position,this.shadowsEnabled&&this.quality!=='low');
     if(!this.irrigationLayer&&(game.state as {irrigation?:unknown}).irrigation){this.irrigationLayer=new IrrigationLayer(this.scene,(x,z)=>game.height(x,z));this.irrigationLayer.setPreview(this.ditchPreview);}
     this.irrigationLayer?.sync(game);
+    if(game.state.forces&&(this.roadLayer||routeCorridors(game).some(c=>c.surface)))(this.roadLayer??=new RoadLayer(this.scene)).sync(game);
     this.contourFields?.sync(game,this.camera.position,b=>{const st=this.villageStyle(game,b.team,b);return{era:st.era,variant:st.variant};},{quality:this.quality,admit:b=>!this.residency||this.residency.structure({...b,y:game.height(b.x,b.z)})});
     const fields=this.bldMeshes.get('farm')?.timber;
     if(fields?.count)for(const name of ['fieldRows','fieldEdges','fieldLook','fieldSoil','fieldMask']){
@@ -2760,6 +2762,9 @@ export class WorldView {
     (this.fieldDrape??=new FieldDrape(this.scene)).set(pieces.length>40?stripsOf(pieces):pieces,ok,(x,z)=>g.height(x,z));
   }
   private fieldSnapMarks:FieldSnapMarks|null=null;private fieldWaterMode=false;private irrigationLayer:IrrigationLayer|null=null;private ditchPreview:{x0:number;z0:number;x1:number;z1:number;ok:boolean}|null=null;
+  private roadLayer:RoadLayer|null=null;
+  /** The road being drawn, laid on the land. Null clears. */
+  setRoadPreview(line:readonly number[]|null,ok:boolean){const g=this.ghostGame;if(!g||!line&&!this.roadLayer)return;(this.roadLayer??=new RoadLayer(this.scene)).setPreview(line,ok,(x,z)=>g.height(x,z));}
   /** Planned ditch line (amber when affordable, red when not). Null clears. */
   setDitchPreview(p:{x0:number;z0:number;x1:number;z1:number;ok:boolean}|null){this.ditchPreview=p;this.irrigationLayer?.setPreview(p);}
   /** Water mode: irrigated plots read cool and dark, rain-fed plots pale (painterly look only). */
@@ -3605,7 +3610,7 @@ export class WorldView {
     this.sailRigs?.dispose();this.sailRigs=null;
     this.boatOars?.dispose();this.boatOars=null;
     this.towerPlatforms?.dispose();this.towerPlatforms=null;
-    this.contourFields?.dispose();this.contourFields=null;this.fieldSnapMarks?.dispose();this.fieldSnapMarks=null;this.fieldDrape?.dispose();this.fieldDrape=null;this.irrigationLayer?.dispose();this.irrigationLayer=null;
+    this.contourFields?.dispose();this.contourFields=null;this.fieldSnapMarks?.dispose();this.fieldSnapMarks=null;this.fieldDrape?.dispose();this.fieldDrape=null;this.irrigationLayer?.dispose();this.irrigationLayer=null;this.roadLayer?.dispose();this.roadLayer=null;
     this.biomeScene?.dispose();this.biomeScene=null;
     this.dockPosts=this.megaliths=null;
     this.drawnBoats.length=this.riverboatOwners.length=0;

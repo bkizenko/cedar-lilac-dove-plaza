@@ -1,4 +1,5 @@
 import {WallShapeControls} from '../WallShapeControls';
+import {RoadCard} from '../RoadControls';
 import {TownWarCard} from './TownWarCard';
 import {CampaignHistory} from '../CampaignHistory';
 import {crisisAlerts} from './criticalNoticeModel';
@@ -156,6 +157,7 @@ export function HudHearth({hud:globalHud,engine}:{hud:HudSnapshot;engine:Engine|
       {hud.placing==='watchtower'&&engine&&<TowerPlatformControls engine={engine}/>}
       {hud.placing==='gate'&&engine&&<GateRotationControl facing={engine.gateFacing} onChange={f=>engine.setGateFacing(f)}/>}
       {engine?.canRotateAnyPlacement()&&<RotateButtons engine={engine} gate={hud.placing==='gate'}/>}{engine&&<SizeTierButtons engine={engine}/>}<PlacementForces engine={engine} type={hud.placing}/></>}/>
+     :engine?.roadMode?<RoadCard engine={engine}/>
      :tray&&<BuildTray hud={hud} engine={engine} tab={tab} focusBuild={typeof trayRequest==='string'?trayRequest:undefined} setTab={t=>{setTray(true);setTab(t);}} onPick={()=>setTray(false)} onClose={()=>setTray(false)}/>}
     {engine&&<MomentCard key={engine.sessionEpoch+'-'+engine.game.state.seed} engine={engine}
       blocked={!!(criticalVisible||warVisible||screen||test||trade!==null||hud.placing||tray||realmMenu||realm.open||hud.ended||hud.pendingAge||engine.firstPerson.active)}
