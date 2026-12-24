@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+[Dec 24 · V04 kitchen space](docs/playtests/slots24-dec24/README.md) Shared occupancy counts reduced resident visits from 13.93M to 1.20M with all 26 cooking assignments unchanged. Next trace hearth planning at busy halls. Fourteen of 18 cross-town cooks left a town without a finished hearth.
+
 [Dec 24 · Offscreen raids](docs/playtests/arrow24-dec24/README.md) The arrow replaces the icon at the edge. The map tabs no longer cover the count. Next check long cooking trips and local hearth availability across towns.
 
 [Dec 24 · V04 local kitchens](docs/playtests/meal24-dec24/README.md) Ordinary Auto prefers a working kitchen in the delivery town. Three-map cooked output 16 → 28. Hunger deaths unchanged and less cargo on two maps. Next check the offscreen raid arrow and investigate remaining cross-town cooking trips.
