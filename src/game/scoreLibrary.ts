@@ -10,7 +10,7 @@ export const SCORE:readonly ScorePiece[]=[
  {id:'reed-and-rain',title:'Reed and Rain',scenes:['early','settled','night']},
  {id:'bronze-spring',title:'Bronze Spring',scenes:['settled']},
  {id:'morning-smoke',title:'Morning Smoke',scenes:['early','settled']},
- {id:'long-river',title:'The Long River',scenes:['grand']},
+ {id:'long-river',title:'The Long River',scenes:['settled','grand'],lively:true},
  {id:'golden-fields',title:'Golden Fields',scenes:['settled'],lively:true},
  {id:'stone-and-timber',title:'Stone and Timber',scenes:['settled'],lively:true},
  {id:'market-day',title:'Market Day',scenes:['settled','grand'],lively:true},
@@ -25,6 +25,8 @@ export const SCORE:readonly ScorePiece[]=[
  {id:'old-bones',title:'Old Bones',scenes:['eerie']},
  {id:'march-out',title:'March Out',scenes:['pillage']},
  {id:'smoke-on-the-ridge',title:'Smoke on the Ridge',scenes:['pillage','raid']},
+ {id:'stand-at-the-gate',title:'Stand at the Gate',scenes:['raid']},
+ {id:'low-embers',title:'Low Embers',scenes:['night']},
  {id:'victory-fires',title:'Victory Fires',scenes:['victory']},
  {id:'ashes',title:'Ashes',scenes:['mourning']},
 ];

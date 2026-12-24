@@ -18,7 +18,7 @@ test('every piece has a shipped file and every scene has a piece',()=>{
 });
 test('defending and attacking have their own music, shared only by Smoke on the Ridge',()=>{
  const ids=s=>SCORE.filter(p=>p.scenes.includes(s)).map(p=>p.id);
- assert.deepEqual(ids('raid'),['smoke-on-the-ridge']);assert.deepEqual(ids('pillage'),['march-out','smoke-on-the-ridge']);
+ assert.deepEqual(ids('raid'),['smoke-on-the-ridge','stand-at-the-gate']);assert.deepEqual(ids('pillage'),['march-out','smoke-on-the-ridge']);
  assert.deepEqual(scenesFor({mood:'raid',age:3,season:'Autumn',night:true},.1),['raid']);
 });
 test('autumn brings the harvest festival; eerie pieces only on dark-season nights',()=>{
