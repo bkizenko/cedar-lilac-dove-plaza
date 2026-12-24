@@ -1,0 +1,242 @@
+typecheck	ok
+era-medieval.test.mjs	ok	# pass 14
+era-classical.test.mjs	ok	# pass 12
+health-risk.test.mjs	ok	# pass 5
+age-classical-buildings.test.mjs	ok	# pass 12
+age-medieval-buildings.test.mjs	ok	# pass 12
+governance-rules.test.mjs	ok	# pass 7
+governance-dispatch.test.mjs	ok	# pass 5
+water-quality.test.mjs	ok	# pass 4
+trade2-coins-ai.test.mjs	ok	# pass 4
+methods-gates-wired.test.mjs	FAILED
+methods-gates-wired.test.mjs	not ok 5 - absent state.methods: every age rule and its wording unchanged
+methods-gates-wired.test.mjs	  ---
+methods-gates-wired.test.mjs	  duration_ms: 2743.351726
+methods-gates-wired.test.mjs	  type: 'test'
+methods-gates-wired.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/methods-gates-wired.test.mjs:67:1'
+methods-gates-wired.test.mjs	  failureType: 'testCodeFailure'
+methods-gates-wired.test.mjs	  error: |-
+methods-gates-wired.test.mjs	    inkhouse
+methods-gates-wired.test.mjs	    + actual - expected
+methods-gates-wired.test.mjs	    
+methods-gates-wired.test.mjs	    + 'This world has no oak gall sources'
+methods-gates-wired.test.mjs	    - 'Requires Renaissance Age'
+methods-gates-wired.test.mjs	    
+methods-gates-wired.test.mjs	  code: 'ERR_ASSERTION'
+methods-gates-wired.test.mjs	  name: 'AssertionError'
+trade-market.test.mjs	ok	# pass 5
+settlements-terms.test.mjs	ok	# pass 8
+settlements-stages.test.mjs	FAILED
+settlements-stages.test.mjs	not ok 1 - stageFor is exactly stageStep on pressure 1 - allegiance/100
+settlements-stages.test.mjs	  ---
+settlements-stages.test.mjs	  duration_ms: 2.479004
+settlements-stages.test.mjs	  type: 'test'
+settlements-stages.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-stages.test.mjs:7:1'
+settlements-stages.test.mjs	  failureType: 'testCodeFailure'
+settlements-stages.test.mjs	  error: |-
+settlements-stages.test.mjs	    loyal 47.5
+settlements-stages.test.mjs	    
+settlements-stages.test.mjs	    'loyal' !== 'restive'
+settlements-stages.test.mjs	    
+settlements-stages.test.mjs	  code: 'ERR_ASSERTION'
+settlements-stages.test.mjs	  name: 'AssertionError'
+settlements-stages.test.mjs	  expected: 'restive'
+settlements-stages.test.mjs	  actual: 'loyal'
+settlements-stages.test.mjs	--
+settlements-stages.test.mjs	not ok 4 - hysteresis: Allegiance must recover past the stage threshold plus the down margin to step back
+settlements-stages.test.mjs	  ---
+settlements-stages.test.mjs	  duration_ms: 0.423621
+settlements-stages.test.mjs	  type: 'test'
+settlements-stages.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-stages.test.mjs:25:1'
+settlements-stages.test.mjs	  failureType: 'testCodeFailure'
+settlements-stages.test.mjs	  error: |-
+settlements-stages.test.mjs	    Expected values to be strictly equal:
+settlements-stages.test.mjs	    
+settlements-stages.test.mjs	    'loyal' !== 'restive'
+settlements-stages.test.mjs	    
+settlements-stages.test.mjs	  code: 'ERR_ASSERTION'
+settlements-stages.test.mjs	  name: 'AssertionError'
+settlements-stages.test.mjs	  expected: 'restive'
+settlements-stages.test.mjs	  actual: 'loyal'
+trade-haggle.test.mjs	ok	# pass 1
+methods-core.test.mjs	FAILED
+methods-core.test.mjs	not ok 1 - method table: no cycles, every legacy age gate mapped, eraHint equals the old minimum age
+methods-core.test.mjs	  ---
+methods-core.test.mjs	  duration_ms: 3.913801
+methods-core.test.mjs	  type: 'test'
+methods-core.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/methods-core.test.mjs:22:1'
+methods-core.test.mjs	  failureType: 'testCodeFailure'
+methods-core.test.mjs	  error: 'gate building:aqueduct has a method'
+methods-core.test.mjs	  code: 'ERR_ASSERTION'
+methods-core.test.mjs	  name: 'AssertionError'
+methods-core.test.mjs	  expected: true
+methods-core.test.mjs	  operator: '=='
+methods-core.test.mjs	  stack: |-
+methods-core.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/methods-core.test.mjs:31:68)
+methods-core.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+methods-core.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+settlements-determinism.test.mjs	FAILED
+settlements-determinism.test.mjs	not ok 1 - same seed, same records (through stages, decision, expiry and secession)
+settlements-determinism.test.mjs	  ---
+settlements-determinism.test.mjs	  duration_ms: 11020.564666
+settlements-determinism.test.mjs	  type: 'test'
+settlements-determinism.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-determinism.test.mjs:14:1'
+settlements-determinism.test.mjs	  failureType: 'testCodeFailure'
+settlements-determinism.test.mjs	  error: |-
+settlements-determinism.test.mjs	    The input did not match the regular expression /"departed"/. Input:
+settlements-determinism.test.mjs	    
+settlements-determinism.test.mjs	    '{"s":{"version":1,"capital":4043,"halls":[{"hall":4044,"charter":"colony","foundedAt":0,"motive":"land","levy":3,"allegiance":11.3,"stage":"autonomous","terms":[{"id":"distance","value":-16.7},{"id":"overstretch","value":0},{"id":"size","value":-12},{"id":"feedsItself","value":-8},{"id":"levy","value":-18},{"id":"neglect","value":0},{"id":"strangers","value":0},{"id":"ambitiousGovernor","value":0},{"id":"courted","value":0},{"id":"oldQuarrel","value":0},{"id":"governor","value":0},{"id":"garrison","value":0},{"id":"link","value":0},{"id":"kinSeat","value":0},{"id":"aid","value":0},{"id":"leaderCame","value":0},{"id":"sharedWorks","value":0},{"id":"commonThreat","value":0},{"id":"legitimacy","value":6},{"id":"charter","value":0},{"id":"frontier","value":0}],"routeMetres":520,"routeRev":782821110,"reviewedAt":1000,"levyAt":1000}],"nextReviewIndex":0},"tribes":4,"teams":[[4043,0],[4044,0],[4045,0]]}'
+settlements-determinism.test.mjs	    
+settlements-determinism.test.mjs	  code: 'ERR_ASSERTION'
+settlements-determinism.test.mjs	  name: 'AssertionError'
+settlements-determinism.test.mjs	  expected:
+settlements-determinism.test.mjs	  actual: '{"s":{"version":1,"capital":4043,"halls":[{"hall":4044,"charter":"colony","foundedAt":0,"motive":"land","levy":3,"allegiance":11.3,"stage":"autonomous","terms":[{"id":"distance","value":-16.7},{"id":"overstretch","value":0},{"id":"size","value":-12},{"id":"feedsItself","value":-8},{"id":"levy","value":-18},{"id":"neglect","value":0},{"id":"strangers","value":0},{"id":"ambitiousGovernor","value":0},{"id":"courted","value":0},{"id":"oldQuarrel","value":0},{"id":"governor","value":0},{"id":"garrison","value":0},{"id":"link","value":0},{"id":"kinSeat","value":0},{"id":"aid","value":0},{"id":"leaderCame","value":0},{"id":"sharedWorks","value":0},{"id":"commonThreat","value":0},{"id":"legitimacy","value":6},{"id":"charter","value":0},{"id":"frontier","value":0}],"routeMetres":520,"routeRev":782821110,"reviewedAt":1000,"levyAt":1000}],"nextReviewIndex":0},"tribes":4,"teams":[[4043,0],[4044,0],[4045,0]]}'
+settlements-determinism.test.mjs	--
+settlements-determinism.test.mjs	not ok 2 - a review uses neither Math.random nor the wall clock
+settlements-determinism.test.mjs	  ---
+settlements-determinism.test.mjs	  duration_ms: 2711.925186
+settlements-determinism.test.mjs	  type: 'test'
+settlements-determinism.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-determinism.test.mjs:15:1'
+settlements-determinism.test.mjs	  failureType: 'testCodeFailure'
+settlements-determinism.test.mjs	  error: |-
+settlements-determinism.test.mjs	    Expected values to be strictly equal:
+settlements-determinism.test.mjs	    + actual - expected
+settlements-determinism.test.mjs	    
+settlements-determinism.test.mjs	    + 'autonomous'
+settlements-determinism.test.mjs	    - 'breakaway'
+settlements-determinism.test.mjs	    
+settlements-determinism.test.mjs	  code: 'ERR_ASSERTION'
+settlements-determinism.test.mjs	  name: 'AssertionError'
+settlement-skills.test.mjs	ok	# pass 2
+production-catalog.test.mjs	FAILED
+production-catalog.test.mjs	not ok 3 - twelve workplaces have distinct nonempty bounded geometry without fake ingredient meshes or permanent fire
+production-catalog.test.mjs	  ---
+production-catalog.test.mjs	  duration_ms: 47.668681
+production-catalog.test.mjs	  type: 'test'
+production-catalog.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/production-catalog.test.mjs:18:1'
+production-catalog.test.mjs	  failureType: 'testCodeFailure'
+production-catalog.test.mjs	  error: |-
+production-catalog.test.mjs	    Expected values to be strictly deep-equal:
+production-catalog.test.mjs	    + actual - expected
+production-catalog.test.mjs	    
+production-catalog.test.mjs	      [
+production-catalog.test.mjs	        'butcher',
+production-catalog.test.mjs	        'dryrack',
+production-catalog.test.mjs	        'fibreWorkshop',
+production-catalog.test.mjs	        'grindingStone',
+production-catalog.test.mjs	--
+production-catalog.test.mjs	not ok 4 - catalogue uses authoritative recipe costs and actual workplace/input blockers without paying a batch
+production-catalog.test.mjs	  ---
+production-catalog.test.mjs	  duration_ms: 3842.803548
+production-catalog.test.mjs	  type: 'test'
+production-catalog.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/production-catalog.test.mjs:23:1'
+production-catalog.test.mjs	  failureType: 'testCodeFailure'
+production-catalog.test.mjs	  error: |-
+production-catalog.test.mjs	    The input did not match the regular expression /1 logs/. Input:
+production-catalog.test.mjs	    
+production-catalog.test.mjs	    '4 raw meat · 1 fuel'
+production-catalog.test.mjs	    
+production-catalog.test.mjs	  code: 'ERR_ASSERTION'
+production-catalog.test.mjs	  name: 'AssertionError'
+production-catalog.test.mjs	  expected:
+production-catalog.test.mjs	  actual: '4 raw meat · 1 fuel'
+trade-needs.test.mjs	FAILED
+trade-needs.test.mjs	not ok 2 - acceptance reserves both sides; carriers physically load, walk, are paid, carry home; receipts for load/pay/deliver; exact conservation with save/reload at every phase
+trade-needs.test.mjs	  ---
+trade-needs.test.mjs	  duration_ms: 2990.410686
+trade-needs.test.mjs	  type: 'test'
+trade-needs.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/trade-needs.test.mjs:42:1'
+trade-needs.test.mjs	  failureType: 'testCodeFailure'
+trade-needs.test.mjs	  error: |-
+trade-needs.test.mjs	    conserved at outbound
+trade-needs.test.mjs	    + actual - expected
+trade-needs.test.mjs	    ... Skipped lines
+trade-needs.test.mjs	    
+trade-needs.test.mjs	      {
+trade-needs.test.mjs	        antlerPick: 0,
+trade-needs.test.mjs	        arcLamp: 0,
+trade-needs.test.mjs	        basket: 0,
+trade-needs.test.mjs	--
+trade-needs.test.mjs	not ok 7 - a carrier killed on the road: its cargo drops as a recoverable parcel, the partner payment is refunded, the offer fails, and the sums still balance
+trade-needs.test.mjs	  ---
+trade-needs.test.mjs	  duration_ms: 1370.733441
+trade-needs.test.mjs	  type: 'test'
+trade-needs.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/trade-needs.test.mjs:98:1'
+trade-needs.test.mjs	  failureType: 'testCodeFailure'
+trade-needs.test.mjs	  error: |-
+trade-needs.test.mjs	    stocks + parcels + refunds account for every unit
+trade-needs.test.mjs	    + actual - expected
+trade-needs.test.mjs	    ... Skipped lines
+trade-needs.test.mjs	    
+trade-needs.test.mjs	      {
+trade-needs.test.mjs	        antlerPick: 0,
+trade-needs.test.mjs	        arcLamp: 0,
+trade-needs.test.mjs	        basket: 0,
+trade-needs.test.mjs	--
+trade-needs.test.mjs	not ok 11 - end to end through Game.step: two societies with complementary needs trade on their own review cycle, NPC to NPC, with conservation and receipts
+trade-needs.test.mjs	  ---
+trade-needs.test.mjs	  duration_ms: 3551.480879
+trade-needs.test.mjs	  type: 'test'
+trade-needs.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/trade-needs.test.mjs:140:1'
+trade-needs.test.mjs	  failureType: 'testCodeFailure'
+trade-needs.test.mjs	  error: |-
+trade-needs.test.mjs	    Expected values to be strictly deep-equal:
+trade-needs.test.mjs	    + actual - expected
+trade-needs.test.mjs	    ... Skipped lines
+trade-needs.test.mjs	    
+trade-needs.test.mjs	      {
+trade-needs.test.mjs	        antlerPick: 0,
+trade-needs.test.mjs	        arcLamp: 0,
+trade-needs.test.mjs	        basket: 0,
+ladder-methods.test.mjs	ok	# pass 4
+save-roundtrip-defaults.test.mjs	ok	# pass 10
+farm-depth.test.mjs	FAILED
+farm-depth.test.mjs	not ok 1 - default games: no state, hooks no-ops, option off, seeded hash bit-identical to a world without the package
+farm-depth.test.mjs	  ---
+farm-depth.test.mjs	  duration_ms: 13803.787835
+farm-depth.test.mjs	  type: 'test'
+farm-depth.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/farm-depth.test.mjs:30:1'
+farm-depth.test.mjs	  failureType: 'testCodeFailure'
+farm-depth.test.mjs	  error: |-
+farm-depth.test.mjs	    Expected values to be strictly equal:
+farm-depth.test.mjs	    + actual - expected
+farm-depth.test.mjs	    
+farm-depth.test.mjs	    + '7252679df6f600baaa6ad34b9b914ed4c65f0f7fae4c5412e8214004e0a39a8c'
+farm-depth.test.mjs	    - 'd0c25775aefc4491825c0da934daeab6cc31bfa000482a09aa2519b407489a27'
+farm-depth.test.mjs	    
+farm-depth.test.mjs	  code: 'ERR_ASSERTION'
+farm-depth.test.mjs	  name: 'AssertionError'
+age-iron-buildings.test.mjs	ok	# pass 10
+ladder-a.test.mjs	FAILED
+ladder-a.test.mjs	not ok 1 - tin, brine and silver-lead lodes exist on fresh worlds, tin is rare and kept away from the start
+ladder-a.test.mjs	  ---
+ladder-a.test.mjs	  duration_ms: 1281.727348
+ladder-a.test.mjs	  type: 'test'
+ladder-a.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/ladder-a.test.mjs:17:1'
+ladder-a.test.mjs	  failureType: 'testCodeFailure'
+ladder-a.test.mjs	  error: |-
+ladder-a.test.mjs	    The expression evaluated to a falsy value:
+ladder-a.test.mjs	    
+ladder-a.test.mjs	      assert.ok(n.amount>=9&&n.amount<=13)
+ladder-a.test.mjs	    
+ladder-a.test.mjs	  code: 'ERR_ASSERTION'
+ladder-a.test.mjs	  name: 'AssertionError'
+ladder-a.test.mjs	  expected: true
+ladder-a.test.mjs	  actual: false
+ladder-a.test.mjs	--
+ladder-a.test.mjs	not ok 8 - salt, lead and silver are trade goods rivals want and valued above their raw ore
+ladder-a.test.mjs	  ---
+ladder-a.test.mjs	  duration_ms: 2359.458205
+ladder-a.test.mjs	  type: 'test'
+ladder-a.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/ladder-a.test.mjs:108:1'
+ladder-a.test.mjs	  failureType: 'testCodeFailure'
+ladder-a.test.mjs	  error: 'a rival with no stock of these goods wants some'
+ladder-a.test.mjs	  code: 'ERR_ASSERTION'
+ladder-a.test.mjs	  name: 'AssertionError'
+ladder-a.test.mjs	  expected: true
+ladder-a.test.mjs	  actual: false
+ladder-a.test.mjs	  operator: '=='
+ladder-a.test.mjs	  stack: |-
+ladder-a.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/ladder-a.test.mjs:112:9)
+ladder-a.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+save-roundtrip-fuzz.test.mjs	ok	# pass 14
