@@ -8,6 +8,7 @@ import {buildingCost} from './construction';
 import { claimBlocksSettlement } from "./settlements/incentivesState";
 import type { Game } from "./sim";
 import type { Unit } from "./types";
+import { nameTown } from "./naming/society";
 import { isDependent, reserveSeconds } from "./settlement";
 import { receiveFood, takeFoodLot } from "./pantry";
 import { soilQuality } from "./ecology";
@@ -116,10 +117,12 @@ export function tickCommunities(g: Game, dt: number) {
     let record = records.find((c) => c.hall === hall.id);
     if (!record) {
       if (!g.finished(hall)) continue;
+      const named = nameTown(g, hall); // once, in the founders' language; a stored name is never worked out again
       record = {
         hall: hall.id,
         team: hall.team,
-        name: g.tribe(hall.team).name + " hearth",
+        name: named.name,
+        ...(named.why ? { why: named.why } : {}),
         founded: g.state.time,
         emptySince: null,
         status: "growing",

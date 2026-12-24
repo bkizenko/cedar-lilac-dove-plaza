@@ -582,7 +582,7 @@ function validateGamePayload(raw: unknown, strict=false) {
   }
   if(s.communities!==undefined){
     if(!Array.isArray(s.communities)||s.communities.length>20000)fail("!Array.isArray(s.communities)||s.communities.length>20000");const halls=new Set();
-    for(const c of s.communities){if(!obj(c)||!Number.isSafeInteger(c.hall)||c.hall<1||halls.has(c.hall)||(!validTeam(c.team)||c.team===3&&!s.communityHandovers?.some((h:any)=>h.toTeam===3&&h.scope==='community'&&h.hallIds?.includes(c.hall)))||typeof c.name!=="string"||c.name.length>200||!num(c.founded)||c.founded<0||c.founded>s.time||
+    for(const c of s.communities){if(!obj(c)||!Number.isSafeInteger(c.hall)||c.hall<1||halls.has(c.hall)||(!validTeam(c.team)||c.team===3&&!s.communityHandovers?.some((h:any)=>h.toTeam===3&&h.scope==='community'&&h.hallIds?.includes(c.hall)))||typeof c.name!=="string"||c.name.length>200||c.why!==undefined&&(typeof c.why!=="string"||c.why.length>80)||!num(c.founded)||c.founded<0||c.founded>s.time||
       (c.emptySince!==null&&(!num(c.emptySince)||c.emptySince<0||c.emptySince>s.time))||!["growing","thriving","struggling","abandoned"].includes(c.status))fail("!obj(c)||!Number.isSafeInteger(c.hall)||c.hall<1||halls.has(c.hall)||(!validTeam…");halls.add(c.hall);}
   }
   if(s.conquestAt!==undefined&&(!num(s.conquestAt)||s.conquestAt<0||s.conquestAt>s.time))fail("s.conquestAt!==undefined&&(!num(s.conquestAt)||s.conquestAt<0||s.conquestAt>s.ti…");

@@ -56,7 +56,7 @@ import {garmentRepairAI,pauseGarmentRepair,tickGarmentRepairs} from './garmentRe
 import {tickFoodWarnings} from './foodDiagnostics';
 import {tickDomesticUnrest} from './domesticUnrest';
 import {advanceRulers,expansionDrive} from './rulersRuntime';
-import {buildSkins} from './skinState';
+import {buildSkins} from './skinState';import {nameSocieties,newcomerName,soundsOf,callPeople,dressPeople} from './naming/society';import {playerPeopleName} from './naming/player';import {hash32} from './rulerCore';
 import {reviewSociety} from './societyRuntime';
 import {noteArrivals,noteDepartures} from './societyCivicRuntime';
 import {simulationDaySeconds,yearScaleOf,yearSecondsOf,seasonSecondsOf,LIFE_YEAR_SECONDS,normalizeYearLength} from "./calendarPacing";
@@ -774,10 +774,10 @@ export class Game {
 
     const specRoll = Math.random();
     const folk = [
-      ["Dunmere", "#6a4e92"],
+      ["Dunmere", "#6f6a78"],
       ["Saltborn", "#3a6e92"],
       ["Greyhaven", "#7a7568"],
-      ["Mossfall", "#3f7a3a"],
+      ["Mossfall", "#5a7a5c"],
       ["Redcliff", "#c4452a"],
       ["Ashfen", "#3d7a62"],
       ["Harrow", "#8a5a28"],
@@ -839,6 +839,7 @@ export class Game {
     this.state.skins=buildSkins(s,this.state.tribes.length,request.skin,request.peopleVersion===1); // every society's own look, fixed for the game (skinState.ts)
     {const pp=this.state.skins.people,ls=this.state.languages;if(pp&&ls)applyPlayerStock(ls.langs,ls.byTeam,pp.stock,this.state.tribes[0]?.name??TEAM_NAMES[0]);} // the chosen people's speech (player team only; absent = seeded default)
     if(request.peopleVersion===1&&this.state.languages)reconcilePeopleSpeech(this.state);
+    if(request.peopleVersion===1)nameSocieties(this.state,playerPeopleName(request.skin)); // every people named in its own language, with its own flag and a map colour
     for (const tr of this.state.tribes) {
       if (tr.id === 0 || tr.id === 3) continue;
       const pool = CITY_LEADERS[tr.spec] || CITY_LEADERS.wood;
@@ -4249,7 +4250,8 @@ export class Game {
     tr.spears = 2;
     tr.bows = 1;
     tr.blades = 0;
-    tr.name = prehistoricName(this.state.seed,slot*977+Math.floor(this.state.time));
+    if(this.state.skins?.phonology){callPeople(this.state,slot,newcomerName(this.state,soundsOf(this.state,slot),hash32('landed',this.state.seed,slot,Math.floor(this.state.time))));dressPeople(this.state,slot);}
+    else tr.name = prehistoricName(this.state.seed,slot*977+Math.floor(this.state.time));
     tr.short = tr.name;
     tr.spec = specs[(Math.random() * (tr.age >= 1 ? 4 : 3)) | 0];
     const pool = CITY_LEADERS[tr.spec] || CITY_LEADERS.wood;

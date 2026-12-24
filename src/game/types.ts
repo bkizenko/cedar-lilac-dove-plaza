@@ -761,7 +761,7 @@ export type GameState = {
   cultivationVersion?: number;
   lifeHistory?: {team:number;text:string;time:number}[];
   settlementDemographics?:import('./settlementDemographics').SettlementDemographicsState;
-  communities?: {hall:number;team:number;name:string;founded:number;emptySince:number|null;status:"growing"|"thriving"|"struggling"|"abandoned"}[];
+  communities?: {hall:number;team:number;name:string;/** what the name means in plain words (naming/toponyms.ts); absent in older saves and after a rename */why?:string;founded:number;emptySince:number|null;status:"growing"|"thriving"|"struggling"|"abandoned"}[];
   communityTimer?: number;
   trails?: {cell:number;wear:number;last:number;angle:number;x?:number;z?:number}[];
   rivalKnowledge?: {team:number;cells:number[]}[];

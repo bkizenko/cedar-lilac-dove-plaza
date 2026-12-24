@@ -21,6 +21,8 @@ import {recallExplorer} from './journeys';
 import {dispatchExploration,recallExploration,answerExplorerColony,type ExplorationOrder} from './explorationParties';
 import {recallPlayerSeaVoyage,answerSeaColony} from './playerSeaVoyages';
 import {orderReclaim} from './settlements/reclaim';
+import {renameTown,renamePeople} from './naming/society';
+import {nameIssue} from './naming/names';
 import {raiseOutpost} from './settlements/outpost';
 import {guardFrontier} from './frontiers';
 import {staffQuarry} from './mining';
@@ -174,6 +176,8 @@ export type EngineDispatchCommand=
  |{kind:'assign-job';job:Parameters<Game['assignJob']>[0]}
  |{kind:'mine-node';ore:'copper'|'iron'|'gold';nodeId:number}
  |{kind:'reclaim-site';buildingId:number}
+ |{kind:'rename-town';hall:number;name:string}
+ |{kind:'rename-people';name:string}
  |{kind:'raise-outpost';buildingId:number}
  |{kind:'guard-outpost';buildingId:number}
  |{kind:'toggle-continuous-mining';buildingId:number;ore:Parameters<typeof staffQuarry>[2]}
@@ -435,6 +439,8 @@ export function applyEngineCommand(g:Game,command:EngineDispatchCommand,selectio
    case 'raise-outpost':{const r=raiseOutpost(g,command.buildingId);g.banner(r.reason,5);return r;}
    case 'guard-outpost':{const n=guardFrontier(g,command.buildingId);return{accepted:n>0,reason:n?`${n} on the way to the outpost`:'No spare fighters'};}
    case 'reclaim-site':return orderReclaim(g,command.buildingId);
+   case 'rename-town':return renameTown(g,command.hall,command.name);
+   case 'rename-people':return renamePeople(g,command.name);
    case 'toggle-continuous-mining':{
     const b=g.state.buildings.find(b=>b.id===command.buildingId&&b.team===0&&b.type==='quarry'&&g.finished(b));if(!b)return no('Choose a completed quarry');
     const ore=command.ore??'stone',set=new Set(b.continuousMining??[]);if(set.has(ore))set.delete(ore);else set.add(ore);b.continuousMining=[...set];
@@ -694,6 +700,7 @@ export function isEngineDispatchCommand(value:unknown):value is EngineDispatchCo
   'assign-job':{job:v=>['food','wood','stone','copper','iron','hold','hunt','drill','rest','auto'].includes(v as string)},
   'mine-node':{ore:v=>v==='copper'||v==='iron'||v==='gold',nodeId:id},
   'reclaim-site':{buildingId:id},
+  'rename-town':{hall:id,name:v=>nameIssue(v)===null},'rename-people':{name:v=>nameIssue(v)===null},
   'raise-outpost':{buildingId:id},
   'guard-outpost':{buildingId:id},
   'toggle-continuous-mining':{buildingId:id,ore:v=>v==='stone'||v==='copper'||v==='iron'||isLodeKind(v)},

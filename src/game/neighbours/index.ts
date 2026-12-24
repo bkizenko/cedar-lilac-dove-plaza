@@ -5,7 +5,6 @@
 import type {Game} from '../sim';
 import type {GameState} from '../types';
 import {registerTickHook,registerStateSanitizer} from '../extensions';
-import {TEAM_NAMES} from '../constants';
 import {emptyNeighboursState,sanitizeNeighboursState,type NeighboursState} from './schema';
 import {reviewRequests,requestOptions,answerRequest,type RequestOption} from './requests';
 import {tickWoodland,visibleWoodland,woodlandOptions,woodlandAct,WOODLAND_DEFS,type WoodlandOption} from './woodland';
@@ -34,7 +33,7 @@ export function neighboursView(g:Game):NeighboursView|null{
  const st=g.state.neighbours;if(!st)return null;
  const from=g.state.units.find(u=>u.team===0&&u.hp>0&&u.type==='leader')??g.campOf(0),where=(p:{x:number;z:number})=>({x:p.x,z:p.z,meters:Math.round(dist(from,p)),compass:compass(from,p)});
  return{
-  requests:st.requests.map(q=>({id:q.id,title:q.title,text:q.text,status:q.status==='accepted'?'accepted' as const:'open' as const,who:(TEAM_NAMES as readonly string[])[q.team]??`society ${q.team}`,where:where(q),options:q.status==='open'?requestOptions(g,q):[]})),
+  requests:st.requests.map(q=>({id:q.id,title:q.title,text:q.text,status:q.status==='accepted'?'accepted' as const:'open' as const,who:g.tribe(q.team)?.name??`society ${q.team}`,where:where(q),options:q.status==='open'?requestOptions(g,q):[]})),
   woodland:visibleWoodland(g).map(w=>({id:w.id,name:w.name,label:WOODLAND_DEFS[w.kind].label,size:w.size,trust:Math.round(w.trust*100)/100,status:w.status,hostile:w.hostile,where:where(w),options:woodlandOptions(g,w)})),
   ruins:ruinRows(g),recent:st.closed.slice(-4).reverse().map(q=>({id:q.id,title:q.title,status:q.status})),
  };
