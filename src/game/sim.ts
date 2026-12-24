@@ -5779,8 +5779,6 @@ export class Game {
     if(target.kind==='unit'&&attackerTeam===0&&isRivalTeam(target.team)&&source?.contactAttackTargetId!==target.id&&dmg>=target.hp&&acceptPrisonerSurrender(this,target,attackerTeam).accepted)return;
     // A runner who is caught gives up rather than die, whoever caught them.
     if(target.kind==='unit'&&isRouted(target)&&source&&attackerTeam!==3&&target.team!==3&&(dmg>=target.hp||target.hp<target.maxHp*.35)&&Math.hypot(source.x-target.x,source.z-target.z)<4&&acceptPrisonerSurrender(this,target,attackerTeam).accepted)return;
-    // Badly hurt and running: let go, unless they came to burn everything or wipe the village out.
-    if(target.kind==='unit'&&source&&isRouted(target)&&target.hp<=target.maxHp*.2&&source.townGoal!=='burn'&&source.seaRaid?.plan?.intent!=='annihilation'&&!!this.state.combatDoctrine?.counters){source.target=source.target===target?null:source.target;return;}
     if(attackerTeam===0&&target.team!==3)this.makeHostile(target.team);
     if(target.team===0&&attackerTeam!==3)this.makeHostile(attackerTeam);
     const evidenceSource=source||this.state.buildings.find(b=>b.id===sourceId);

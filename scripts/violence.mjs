@@ -3,7 +3,7 @@
 import {warField,resolve} from './war-path.mjs';
 import {mulberry32} from '../src/game/rng.ts';
 import {answerEncounter} from '../src/game/encounters.ts';
-import {launchFrontierRaid,RAIDER_CLANS} from '../src/game/frontierRaids.ts';
+import {launchFrontierRaid,RAIDER_CLANS,raidingClan} from '../src/game/frontierRaids.ts';
 import {ensureFireState} from '../src/game/forces/fire.ts';
 import {ensureInjuriesState} from '../src/game/injuries.ts';
 import {enableCombatDoctrine} from '../src/game/combatDoctrine.ts';
@@ -36,7 +36,7 @@ function watch(g,foe,seconds,done){
 for(const P of sizes.split(',').map(Number))for(let q=1;q<=Number(seeds);q++){
  if(kind==='raid')for(const clan of only.split(',').map(Number)){
   Math.random=mulberry32(q*31+clan);const {g}=village(P,q,0),s=g.state;s.units=s.units.filter(u=>u.team===0);s.buildings=s.buildings.filter(b=>b.team===0);s.time=6000;g.vision.fill(0);
-  s.raidWave=4;while(((s.seed+s.raidWave+1)>>>0)%RAIDER_CLANS.length!==clan)s.raidWave++;
+  s.raidWave=4;while(raidingClan(s.seed,s.raidWave+1,1)!==clan)s.raidWave++;
   if(!launchFrontierRaid(g)){console.log(P,RAIDER_CLANS[clan].name,'no raid');continue;}
   const band=s.units.filter(u=>u.frontierArrival),r=watch(g,3,1500,()=>!g.state.units.some(u=>u.team===3&&u.hp>0));
   console.log(JSON.stringify({kind,P,clan:RAIDER_CLANS[clan].name,sent:band.length,...r}));

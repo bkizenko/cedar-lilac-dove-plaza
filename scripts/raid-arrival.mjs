@@ -2,7 +2,7 @@
 import {Game} from '../src/game/sim.ts';
 import {answerEncounter} from '../src/game/encounters.ts';
 import {ensureFireState} from '../src/game/forces/fire.ts';
-import {launchFrontierRaid,RAIDER_CLANS} from '../src/game/frontierRaids.ts';
+import {launchFrontierRaid,RAIDER_CLANS,raidingClan} from '../src/game/frontierRaids.ts';
 const [seeds='11,42',clans='0,1,2,3',limit='1500',extra='14',age='1']=process.argv.slice(2);
 for(const seed of seeds.split(',').map(Number))for(const clan of clans.split(',').map(Number)){
  let r=seed;const original=Math.random;Math.random=()=>{r=(Math.imul(r,1664525)+1013904223)>>>0;return r/4294967296;};
@@ -12,7 +12,7 @@ for(const seed of seeds.split(',').map(Number))for(const clan of clans.split(','
   for(let i=0;i<Number(extra);i++)g.spawnUnit('worker',home.x+4+i%8,home.z+4+Math.floor(i/8),0);
   g.tribe(0).food+=400;
   s.units=s.units.filter(u=>u.team!==3);
-  s.raidWave=Number(age)?5:4;while(((s.seed+s.raidWave+1)>>>0)%RAIDER_CLANS.length!==clan||Number(age)&&s.raidWave%2===0)s.raidWave++;
+  s.raidWave=Number(age)?5:4;while(raidingClan(s.seed,s.raidWave+1,1)!==clan||Number(age)&&s.raidWave%2===0)s.raidWave++;
   const t0=s.time;if(!launchFrontierRaid(g)){console.log(JSON.stringify({seed,clan:RAIDER_CLANS[clan].name,launched:false}));continue;}
   const band=s.units.filter(u=>u.team===3&&u.seaRaid&&u.frontierArrival),info=band.map(u=>({u,near:1e9,why:'',start:Math.hypot(u.x-u.seaRaid.goalX,u.z-u.seaRaid.goalZ)}));
   const folk=s.units.filter(u=>u.team===0).length;
