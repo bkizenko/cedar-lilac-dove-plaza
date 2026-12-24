@@ -1,0 +1,41 @@
+typecheck	ok
+wall-around.test.mjs	ok	# pass 4
+wall-gang.test.mjs	ok	# pass 5
+fort-style.test.mjs	ok	# pass 3
+construction-plans.test.mjs	FAILED
+construction-plans.test.mjs	not ok 7 - balanced workers gather timber for a plan and complete it without repeated orders
+construction-plans.test.mjs	  ---
+construction-plans.test.mjs	  duration_ms: 5131.036154
+construction-plans.test.mjs	  type: 'test'
+construction-plans.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/construction-plans.test.mjs:52:1'
+construction-plans.test.mjs	  failureType: 'testCodeFailure'
+construction-plans.test.mjs	  error: |-
+construction-plans.test.mjs	    [{"order":"gather","reason":"Cutting up the fallen tree","carry":15},{"order":"idle","reason":"Growing up — supported by the village","carry":0},{"order":"gather","reason":"Cutting up the fallen tree","carry":21}]
+construction-plans.test.mjs	    
+construction-plans.test.mjs	    0 !== 1
+construction-plans.test.mjs	    
+construction-plans.test.mjs	  code: 'ERR_ASSERTION'
+construction-plans.test.mjs	  name: 'AssertionError'
+construction-plans.test.mjs	  expected: 1
+construction-plans.test.mjs	  actual: 0
+construction-queue.test.mjs	ok	# pass 6
+housing.test.mjs	ok	# pass 6
+cultivation.test.mjs	FAILED
+bigger-taller.test.mjs	ok	# pass 26
+mind-town.test.mjs	ok	# pass 6
+town-walls.test.mjs	FAILED
+town-walls.test.mjs	not ok 7 - daughter: a raided second town of the player walls itself with its own people, the quiet main town does not
+town-walls.test.mjs	  ---
+town-walls.test.mjs	  duration_ms: 22950.748751
+town-walls.test.mjs	  type: 'test'
+town-walls.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:99:39'
+town-walls.test.mjs	  failureType: 'testCodeFailure'
+town-walls.test.mjs	  error: 'Save is damaged or incompatible (validWildPlantState). The current village was not changed.'
+town-walls.test.mjs	  code: 'ERR_TEST_FAILURE'
+town-walls.test.mjs	  name: 'SaveRejection'
+town-walls.test.mjs	  stack: |-
+town-walls.test.mjs	    fail (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/game/persistence.ts:271:9)
+town-walls.test.mjs	    validateGamePayload (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/game/persistence.ts:1058:43)
+town-walls.test.mjs	    decodeGame (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/game/persistence.ts:1244:61)
+town-walls.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:114:13
+town-walls.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:7:225)
