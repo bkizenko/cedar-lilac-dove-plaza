@@ -1,6 +1,7 @@
 import {BUILDINGS} from './constants';
 import {compactGrainWorkplace} from './cerealRules';
 import type {Game} from './sim';
+import {storeFloorFactor} from './homeFloors';
 import type {BldType,Building,Cost} from './types';
 import {shapeAreaPlots,validFieldShape,type FieldShape} from './fieldShape';
 /** `shape`: a painted field's cell footprint (farm only); w/d are then its bounding box. */
@@ -39,14 +40,14 @@ export function dragPlot(type:BldType,a:{x:number;z:number},b:{x:number;z:number
 }
 export function penFenceWood(size:PlotSize){const base=BUILDINGS.pen;return Math.ceil(base.wood*(.25+.75*(size.w+size.d)/(base.w+base.d))-1e-6);}
 /** `posts`: logs for the rows of interior posts a wider store needs (forces/buildings.ts enlargedAisle), fixed when the extension is planned. */
-export function expansionCost(b:Pick<Building,'type'|'w'|'d'>,size:PlotSize&{posts?:number}){
+export function expansionCost(b:Pick<Building,'type'|'w'|'d'>&{storeys?:number},size:PlotSize&{posts?:number}){
  const delta=Math.max(0,plotArea({...b,...size})-plotArea(b));
  if(b.type==='pen')return{wood:Math.max(0,penFenceWood(size)-penFenceWood(b))};
  if(compactGrainWorkplace(b.type)){
   const base=BUILDINGS[b.type];
   return {wood:Math.ceil(base.wood*delta),stone:Math.ceil(base.stone*delta)};
  }
- return b.type==='farm'?{seeds:Math.ceil(4*delta-1e-6)}:{wood:Math.ceil(60*delta-1e-6)+(size.posts??0)};
+ return b.type==='farm'?{seeds:Math.ceil(4*delta-1e-6)}:{wood:Math.ceil(60*delta*storeFloorFactor(b)-1e-6)+(size.posts??0)};
 }
 
 /** The quoted footprint stays fixed. Every demand forecast sees just the

@@ -7,7 +7,7 @@ export const MASONRY_RULES={version:1,minimumAge:2,
  limeStone:6,limeWood:3,limeOut:3,limeSeconds:70,
  dressStone:8,dressOut:6,dressSeconds:90,
  faceDressed:6,faceLime:2,faceHpFraction:.25,
- faceable:['stonewall','watchtower','barracks','keep','temple','market'] as readonly string[]} as const;
+ faceable:['stonewall','watchtower','barracks','keep','temple','market','house','townhall','warehouse','university'] as readonly string[]} as const;
 export const MASONRY_RECIPES=['burnLime','dressStone'] as const;
 export const isMasonryRecipe=(r:string)=>(MASONRY_RECIPES as readonly string[]).includes(r);
 export function masonryAgeIssue(g:Game,team:number,recipe:string='burnLime'):string|null{
@@ -19,7 +19,7 @@ export type FacingResult={accepted:boolean;reason:string};
 export function facingIssue(g:Game,team:number,buildingId:number):string|null{
  const t=g.tribe(team),b=g.state.buildings.find(b=>b.id===buildingId);
  if(!t||!b||b.team!==team||b.hp<=0||!g.finished(b))return 'Choose one of your finished buildings';
- if(!MASONRY_RULES.faceable.includes(b.type))return 'Only stonework can be faced with dressed stone';
+ if(!MASONRY_RULES.faceable.includes(b.type))return 'Only stonework, homes, halls and storehouses can be faced with dressed stone';
  if(b.faced)return 'This building is already faced with dressed stone';
  {const m=resolveGate(g,team,'facing');if(m!==undefined){if(m)return m;}else if(t.age<MASONRY_RULES.minimumAge)return 'Facing needs the Iron Age';}
  const items=t.items||{};

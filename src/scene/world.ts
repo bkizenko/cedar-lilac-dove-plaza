@@ -2331,7 +2331,7 @@ export class WorldView {
     const fab=fabricContext(b),mill=type==='watermill'||type==='windmill';
     const skin=this.skinsOn&&this.styleId==='village'?skinOfTeam(game.state,b.team):null,mourn=!!skin&&(this.mourning.get(b.team)?.until??0)>game.state.time;
     const campShelter=type==='hut'&&(b.fabric?b.fabric.built.camp===true&&!b.fabric.upgrades.length:isStoneCamp(game.state,b.team));
-    return {worldSeed:game.state.seed,type,id:b.id,campShelter,communal:b.type==='hut'&&!!b.tier,storeys:homeStoreys(b),era:fab?.built.era??(game.tribe(b.team)?.age||0),footprint:{w:b.w,d:b.d},earned:this.earnedOf(game,b.team),
+    return {worldSeed:game.state.seed,type,id:b.id,campShelter,communal:b.type==='hut'&&!!b.tier,storeys:b.type==='warehouse'?b.storeys??1:homeStoreys(b),...(b.faced?{faced:true}:{}),era:fab?.built.era??(game.tribe(b.team)?.age||0),footprint:{w:b.w,d:b.d},earned:this.earnedOf(game,b.team),
       settlementSeed:b.team,...(()=>{const h=game.world.ecology?habitatForProvince(provinceAt(game.world.ecology,b.x,b.z).kind):habitatForBaseKind(habitatKindAt(game,b.x,b.z));return h?{habitat:h}:{};})(),lit:type==='hearth'?hearthHeating(game,b.id):undefined,x:b.x,y:b.y,z:b.z,
       ...(skin?{skin,heraldry:villageHeraldry(game.state.seed,b.team),...(mourn?{mourning:true}:{}),...(b.build>=1&&b.maxHp>0?{condition:b.hp/b.maxHp}:{})}:{}),yaw:type==='watermill'?this.millFacing(game,b):this.dwellingYaw(game,b),progress:ys,...(mill&&b.build>=1?{spin:this.millSpin(game,b)}:{})};
   }

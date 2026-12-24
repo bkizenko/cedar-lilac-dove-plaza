@@ -2,7 +2,7 @@
  * village simply stops starting new hauls (the material stays at its source) and loads already in hand are
  * delivered, so the pile can overshoot by at most what the carriers hold. Food keeps its own rules (stockCap). */
 import type {Game} from './sim';
-import {plotArea} from './plots';
+import {storeArea,hallRoom} from './storeRoom';
 import {stepBuildingFamily} from './buildingQueries';
 export type CappedResource='wood'|'stone'|'copper'|'iron';
 export const CAPPED_RESOURCES:readonly CappedResource[]=['wood','stone','copper','iron'];
@@ -21,8 +21,8 @@ export function resourceCap(g:Game,team:number,kind:CappedResource):number{
  const R=RESOURCE_CAP_RULES;let cap:number=R.base[kind];
  for(const b of stepBuildingFamily(g,'storage')){
   if(b.team!==team||b.hp<=0||!g.finished(b))continue;
-  if(b.type==='warehouse')cap+=Math.floor(R.warehouse[kind]*plotArea(b));
-  else if(b.type==='townhall')cap+=R.townhall[kind];
+  if(b.type==='warehouse')cap+=Math.floor(R.warehouse[kind]*storeArea(b));
+  else if(b.type==='townhall')cap+=Math.floor(R.townhall[kind]*hallRoom(b));
   else if(b.type==='hut'||b.type==='house')cap+=R.home[kind];
   else if(b.type==='forge')cap+=R.forge[kind];
  }

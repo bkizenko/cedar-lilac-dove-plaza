@@ -24,6 +24,7 @@ import {bridgeTechniqueLock} from '../bridgeSpans';
 import {methodsOn,teamTracked,methodWorking} from '../methods/state';
 import {BUILDING_MAINTENANCE,repairQuote,assignBuildingRepair} from '../buildingMaintenance';
 import {supplyDrops} from '../campAnchor';
+import {plotArea} from '../plots';
 import {groundSaturated} from './ground';
 import {foundationStress,queueFootingRetrofit,retrofitIssue} from './foundations';
 import {windHere,exposure,windLoad} from './wind';
@@ -43,6 +44,7 @@ export const STRUCTURE_RULES=Object.freeze({
  /** Types that can be raised a storey at a time. */raiseTypes:Object.freeze(['house','watchtower','keep','warehouse'] as const),
  /** Goods and labour per added storey, by wall material (wattle cannot be raised). */
  raiseCost:Object.freeze({timberFrame:{wood:20,stone:2,work:80},rubbleStone:{wood:6,stone:24,work:120},dressedStone:{wood:6,stone:30,work:150}} as Record<Exclude<WallMaterial,'wattle'>,{wood:number;stone:number;work:number}>),
+ /** A loft that bears grain and goods needs heavier joists and a ladder: per plot of the store. */storeRaise:Object.freeze({wood:45,stone:6,work:70}),
  storeyHeightMetres:3,
  /** Wind only bears on buildings this many storeys or taller, on sites at least this exposed (0..1). */windMinStoreys:3,windMinExposure:.35,
  /** Design gust over the weather's wind factor; wind below windMinStrength (rain, flood) never strains. */gustFactor:1.25,windMinStrength:1.5,
@@ -254,15 +256,27 @@ function queueJob(g:Game,b:Building,q:Job,kind:'raise'|'brace',actorId?:number){
  b.frameJob=kind;assignBuildingRepair(g,b,actorId,true);
 }
 export function raiseQuote(b:Building):Job|null{
- const m=wallMaterial(b);if(m==='wattle')return null;const c=STRUCTURE_RULES.raiseCost[m];return jobQuote(b,c.wood,c.stone,c.work);
+ const m=wallMaterial(b);if(m==='wattle')return null;const c=STRUCTURE_RULES.raiseCost[m];
+ if(b.type==='warehouse'){const s=STRUCTURE_RULES.storeRaise,n=plotArea(b);return jobQuote(b,s.wood*n,(b.faced?c.stone:s.stone)*n,s.work*n);}
+ return jobQuote(b,c.wood,c.stone,c.work);
+}
+/** Would one more floor stand through a storm on this site? Planners never raise what the wind would shake down. */
+export function floorSafe(g:Game,b:Building):boolean{
+ if(!forcesOn(g))return true;
+ const storm=weatherFactors('storm').wind*STRUCTURE_RULES.gustFactor;
+ return windMargin(wallMaterial(b),storeysOf(b)+1,exposure(g,b.x,b.z),storm,b.braced===true)>=FORCES.structure.sound;
 }
 /** Why this building cannot be raised a storey now, or null. Timber, rubble and dressed stone each refuse above their limit. */
 export function raiseIssue(g:Game,id:number,team?:number):string|null{
+ const issue=raiseBlocked(g,id,team);if(issue)return issue;const b=g.state.buildings.find(b=>b.id===id)!;return affordIssue(g,b,raiseQuote(b)!);
+}
+/** The same, leaving out whether the goods are in store (planners save up for a floor that could stand). */
+export function raiseBlocked(g:Game,id:number,team?:number):string|null{
  const b=g.state.buildings.find(b=>b.id===id),w=workIssue(g,b,team);if(w)return w;
  if(!(STRUCTURE_RULES.raiseTypes as readonly string[]).includes(b!.type))return 'This building cannot be raised';
  const m=wallMaterial(b!),max=maxStoreysFor(m),now=storeysOf(b!);
  if(now+1>max)return `${m==='wattle'?'Wattle and thatch':m==='timberFrame'?'Timber frame':m==='rubbleStone'?'Rubble stone':'Dressed stone'} walls stand at most ${max} storey${max===1?'':'s'}${m==='timberFrame'||m==='wattle'?': face it in stone to go higher':''}`;
- return affordIssue(g,b!,raiseQuote(b!)!);
+ return null;
 }
 /** Queue a paid job (existing repair flow) that adds one storey when the builder finishes. */
 export function queueRaise(g:Game,id:number,actorId?:number,team?:number):{accepted:boolean;reason:string}{

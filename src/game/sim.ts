@@ -289,7 +289,7 @@ import {planPlayerFoodField} from "./foodPlan";
 import {planFieldKit} from "./fieldKit";
 import {tickIdleRescue} from "./idleRescue";
 import {tickCouncil} from './councilControl';
-import {planAutoGrowth} from "./autoGrowth";
+import {planAutoGrowth,planHomeFloor} from "./autoGrowth";
 import {battleAI,tickBattle,noteBlow,noteSwing,cannonSplash,bestTarget,shouldLookAgain,tooFarToChase,openPlace,answerFromPost,withdrawFighters,orderAssault,nearestEnemy,fighter,isRouted,battlePace,BATTLE_RULES} from './battle';
 import {wearFarmTool} from './farmTools';
 import {campFallen} from "./raiderCampAttack";
@@ -6520,8 +6520,8 @@ export class Game {
       Math.random() < tr.expand * expansionDrive(this,team) * rivalDifficulty(this,team).growth * (growing ? 1.4 : shrinking ? 0.2 : 0.9)
     ) {
       const homeType=preferredRivalHome(this,team);
-      const spot = this.findOpenSpot(hall.x, hall.z, homeType, team);
-      if (spot && rivalCanInvest(this,team,homeType)) this.placeBuilding(homeType, spot.x, spot.z, team);
+      const wanted = rivalCanInvest(this,team,homeType), spot = wanted && !planHomeFloor(this,team) ? this.findOpenSpot(hall.x, hall.z, homeType, team) : null; // raise what stands before spreading out
+      if (spot) this.placeBuilding(homeType, spot.x, spot.z, team);
     }
 
     const farms = mindOn(this) ? Infinity : this.state.buildings.filter( // society mind: fields are laid as blocks by mind/runtime.ts reviewMind
@@ -6585,8 +6585,8 @@ export class Game {
 
     if (growing && reserve > 700 && tr.wood > 50 && Math.random() < 0.45) {
       const homeType=preferredRivalHome(this,team);
-      const spot = this.findOpenSpot(hall.x, hall.z, homeType, team);
-      if (spot && rivalCanInvest(this,team,homeType)) this.placeBuilding(homeType, spot.x, spot.z, team);
+      const wanted = rivalCanInvest(this,team,homeType), spot = wanted && !planHomeFloor(this,team) ? this.findOpenSpot(hall.x, hall.z, homeType, team) : null; // raise what stands before spreading out
+      if (spot) this.placeBuilding(homeType, spot.x, spot.z, team);
     }
     // Hunger affects every person through tickPeople. Empty settlements are
     // abandoned by tickCommunities after a grace period, not random AI damage.

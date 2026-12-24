@@ -1,4 +1,4 @@
-import {homeStoreys,houseWallLimits} from './homeFloors';
+import {homeStoreys,houseWallLimits,rebuiltTimes} from './homeFloors';
 export {homeStoreys} from './homeFloors';
 import type {Game} from './sim';
 import type {Building,GameState,BldType} from './types';
@@ -23,7 +23,11 @@ export function fabricatedWings(b:Pick<Building,'fabric'>){return b.fabric?.upgr
 export function maxHomeStoreys(era:number){return era>=3?6:Math.max(1,Math.floor(era)+1);}
 
 export function newBuildingFabric(era:number,maxHp:number,legacy=false):BuildingFabric{return{version:1,built:{era,wealth:0,...(legacy?{legacy:true as const}:{})},baseMaxHp:maxHp,upgrades:[]};}
-export function ensureBuildingFabric(g:Game,b:Building){return b.fabric??=(newBuildingFabric(g.tribe(b.team)?.age??g.state.age,b.maxHp,true));}
+export function ensureBuildingFabric(g:Game,b:Building){return b.fabric??=(newBuildingFabric(Math.min(5,g.tribe(b.team)?.age??g.state.age),b.faced?b.maxHp/FACED_HP:b.maxHp,true));}
+/** Dressed stone facing makes a building a quarter stronger, whenever it was laid. */
+export const FACED_HP=1.25;
+/** Full strength of a building with receipts, its facing included. */
+export const fabricStrength=(b:Pick<Building,'faced'>,f:BuildingFabric)=>b.faced?Math.round(fabricMaximumHp(f)*FACED_HP):fabricMaximumHp(f);
 export function fabricMaximumHp(f:BuildingFabric){return f.baseMaxHp*(1+f.upgrades.length*ERA_UPGRADE_RULES.durabilityFraction);}
 /** Plain presentation data only; no runtime scene dependency, mutation or migration. */
 export function fabricContext(b:Building){const f=b.fabric;if(!f)return undefined;let built={era:f.built.era,wealth:f.built.wealth};let extensions:{era:number}[]=[];for(const u of f.upgrades){if(u.mode==='rebuild'){built={era:u.targetEra,wealth:built.wealth};extensions=[];}else extensions.push({era:u.targetEra});}return{eraMode:'fixed' as const,built,extensions};}
@@ -83,7 +87,7 @@ export function commitEraUpgrade(g:Game,b:Building,p:HousingRenovation,makerId:n
  f.upgrades.push({...c,mode:p.mode as EraUpgradeMode,paidBy:p.paidBy,materials:{...p.quote},workSeconds:p.duration,completedAt:g.state.time,makerId});
  // Once a frame raise has been paid for, the next rebuild must add one actual floor.
  if(b.type==='house'&&b.storeys!==undefined&&p.mode==='rebuild'&&c.targetEra>=1)b.storeys=Math.min(6,previousFloors+1);
- b.x=c.target.x;b.z=c.target.z;b.w=c.target.w;b.d=c.target.d;b.maxHp=fabricMaximumHp(f);delete b.renovation; // Current damage is retained, not healed.
+ b.x=c.target.x;b.z=c.target.z;b.w=c.target.w;b.d=c.target.d;b.maxHp=fabricStrength(b,f);delete b.renovation; // Current damage is retained, not healed.
  g.state.walkDirty=true;g.rebuildWalk();g.workBoard.reset();return null;
 }
 const obj=(v:unknown):v is Record<string,any>=>!!v&&typeof v==='object'&&!Array.isArray(v);
@@ -113,7 +117,7 @@ export function validFabricState(s:GameState){
     previous=c.target;at=completedAt;if(mode==='rebuild')builtEra=c.targetEra;
    }
    if(b.type==='house'&&f.upgrades.filter(u=>u.mode==='rebuild').length>5)return false;
-   if(previous&&!sameRect(previous,rect(b))||Math.abs(b.maxHp-fabricMaximumHp(f))>1e-6)return false;
+   if(previous&&!sameRect(previous,rect(b))||Math.abs(b.maxHp-fabricMaximumHp(f))>1e-6&&!(b.faced&&Math.abs(b.maxHp-fabricStrength(b,f))<=1))return false;
   }
   const p=b.renovation;if(!p)continue;
   if(p.mode==='rebuild'||p.mode==='extend'){
@@ -136,5 +140,6 @@ export function validEraRenovation(p:HousingRenovation,s:GameState){
 export function buildingHousingPlaces(b:Pick<Building,'type'|'fabric'|'tier'|'storeys'>){
  const base=(BUILDINGS[b.type]?.pop||0)*(b.type==='hut'?(b.tier==='large'?3:b.tier==='medium'?2:1):1);
  if(b.type!=='house'&&b.type!=='hut')return base;
- return (base+Math.floor(base/2)*fabricatedWings(b))*homeStoreys(b);
+ // a hut rebuilt with a proper frame has a sleeping loft
+ return (base+Math.floor(base/2)*(fabricatedWings(b)+(b.type==='hut'?rebuiltTimes(b):0)))*homeStoreys(b);
 }

@@ -16,6 +16,8 @@ import {capLeft} from '../realm/intents';
 import type {StewardPolicy} from '../realm/schema';
 import {seasonSecondsOf,yearSecondsOf,yearScaleOf} from '../calendarPacing';
 import {buildingsIn,closestHall,hallsOf} from '../realm/regions';
+import {planHomeFloor} from '../autoGrowth';
+import {ERA_UPGRADE_RULES} from '../buildingFabric';
 import {hearthOf,householdMembers,readyToMoveHousehold} from './hearthCap';
 import {settlerCrew} from './volunteers';
 import {dispatchFounders} from './foundingCard';
@@ -183,6 +185,10 @@ function nextSite(g:Game,h:Building,local:Building[],policy?:StewardPolicy,emerg
   const d=BUILDINGS[type],cost=buildingCost(type,g,0);
   cost.wood=(cost.wood??0)+(aisleQuote(g,type,d.w,d.d,0)?.wood??0);
   if(!affordable(g,cost,policy))continue;
+  if(type==='hut'||type==='house'){ // raise what stands before spreading out
+   const up=affordable(g,ERA_UPGRADE_RULES.rebuild as Cost,policy)&&planHomeFloor(g,0,h)?local.find(b=>b.renovation?.eraChange):undefined;
+   if(up){chargeBudget(g,policy,ERA_UPGRADE_RULES.rebuild as Cost);return{site:up,why:'More beds on the same ground'};}
+  }
   const points:Point[]=[];
   for(const a of anchors??[h])for(const radius of anchors?[0,7]:[16,24,34,46]){
    const count=radius===0?1:anchors?4:12;

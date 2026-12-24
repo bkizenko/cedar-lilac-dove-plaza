@@ -3,7 +3,7 @@ import {residueFuelAvailable,burnResidueFuel,validResidueFuel,type ResidueFuelLe
 import {herdRules} from './animalSpecies';
 import {PACK_ANIMAL_RULES} from './packAnimalState';
 import {presentationHearthHeating,presentationSurvivalFireActive} from './presentationSurvivalView';
-import{HOUSING_RULES}from'./housingRules';
+import{housingShelterBonus}from'./homeFloors';
 import{tickGarmentHeat,tickGarmentWetness,GARMENT_WEATHER_RULES}from'./textiles';
 import{ecologicalTemperatureOffsetAt}from'./ecologicalProvinces';
 import{herdWaterDemand}from'./penWater';
@@ -164,7 +164,7 @@ export function garmentRoofCovered(g:Game,u:Unit,index?:HousingIndex){
  return localHousing(index,u).some(e=>covered(e.building))||index.large.some(e=>covered(e.building));
 }
 
-function shelterWarmth(g:Game,u:Unit,index?:HousingIndex){const b=sheltered(g,u,index);return b?SURVIVAL_RULES.shelterWarmthCelsius+(b.type==='house'?HOUSING_RULES.shelterWarmthCelsius:0):0;}
+function shelterWarmth(g:Game,u:Unit,index?:HousingIndex){const b=sheltered(g,u,index);return b?SURVIVAL_RULES.shelterWarmthCelsius+housingShelterBonus(b):0;}
 function fireDemand(g:Game,team:number,ambient:number,index?:HousingIndex,people=residents(g,team)){
  // Heating follows actual exposed residents, not only weather at the camp.
  let cold=0;for(const u of people)if(localAirTemperature(g,u.x,u.z,ambient)+clothingWarmth(u)+shelterWarmth(g,u,index)<SURVIVAL_RULES.coldThresholdCelsius)cold++;

@@ -15,6 +15,7 @@
  *  - Rebuild: the ruin uses the existing F3 ruin flow (clear and rebuild, salvage already credited).
  * Deterministic: seeded hashing, no Math.random, no wall clock. Hard caps on every list.
  */
+import {rebuiltTimes} from '../homeFloors';
 import type {Game} from '../sim';
 import type {Building,GameState} from '../types';
 import {BUILDINGS} from '../constants';
@@ -77,7 +78,9 @@ export const burningBuildings=(g:Game)=>(root(g)?.burning||[]).slice();
 /** Thick logs standing in damp earth char but seldom catch: a stockade is not thatch. (Counted as wattle, a closed ring carried one fire right round a town.) A torch can still burn a section. */
 const STAKES=.05;
 /** How readily this building takes fire from embers: material flammability. */
-export const flammability=(b:Pick<Building,'type'>&{faced?:boolean})=>(b.type==='palisade'||b.type==='gate')&&!b.faced?STAKES:FIRE_RULES.flammability[wallMaterial(b)];
+/** A building rebuilt on stone lower walls catches less readily than bare timber or thatch. */
+export const REBUILT_CATCHES=.7;
+export const flammability=(b:Pick<Building,'type'>&{faced?:boolean;fabric?:Building['fabric']})=>(b.type==='palisade'||b.type==='gate')&&!b.faced?STAKES:FIRE_RULES.flammability[wallMaterial(b)]*(rebuiltTimes(b)>0?REBUILT_CATCHES:1);
 /** Does a torch held to it set it alight? Thatch and timber houses, yes; a wall of rooted logs has to be beaten down. */
 export const takesTorch=(b:Pick<Building,'type'>&{faced?:boolean})=>flammability(b)>=.3;
 /** Slowdown (0..maxSuppression) from finished water stores within reach of a point. */

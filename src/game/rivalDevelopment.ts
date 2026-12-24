@@ -19,6 +19,7 @@ import {releaseTreeWorker} from './workAllocation';
 import {SURVIVAL_RULES,ambientTemperature} from './survivalNeeds';
 import {COASTAL_BOOTSTRAP_RULES,coastalMaterialTarget,knownCoastalLaunchSites,recordCoastalReview} from './coastalStrategy';
 import {planExpansion} from './plotExpansion';
+import {planBetterWalls} from './betterWalls';
 import {expansionCost,expansionBalance,plotArea} from './plots';
 import {assignWoodlandPlanting} from './cultivation';
 import {connectedForUnit} from './waterTravel';
@@ -37,7 +38,7 @@ import { BUILDINGS, GATHER, LUMBER_R, QUARRY_R } from './constants';
 import { isDependent, reserveSeconds, foodDemand, farmHarvestEstimate, foodDemandForResidents, sowingStillPays } from './settlement';
 import { seasonSecondsOf } from './calendarPacing';
 import {wallSite} from './autoScope';
-import {plannedFoodRoom,storageTarget,storeStep} from './storePlanning';
+import {plannedFoodRoom,storageTarget,enlargeStore} from './storePlanning';
 import { rivalAgePopulation } from './rivalAges';
 import {activeCampaign} from './rivalInvasion';
 import {returnArmedWeapon} from './armingCall';
@@ -528,8 +529,9 @@ export function developRivalPlots(g:Game,team:number){
  // A storehouse is not a food source. Put actual crop throughput first
  // when the annual field plan is short, unless seed is the bottleneck.
  const type=p.fields<p.foodFields&&(t.seeds||0)>4?'farm':g.stockCap(team)<rivalStorageTarget(g,team)?'warehouse':null;
- if(!type||!rivalCanInvest(g,team,type))return false;
- if(type==='warehouse'){const s=storeStep(g,team);return s?.kind==='enlarge'&&planExpansion(g,s.b,s.axis,team);}
+ if(!type)return societyMaySpend(g,team,'house')&&!(p.saving&&p.next&&(['wood','stone'] as const).some(k=>t[k]-ERA_UPGRADE_RULES.rebuild[k]<(p.next?.[k]||0)))&&planBetterWalls(g,team);
+ if(!rivalCanInvest(g,team,type))return false;
+ if(type==='warehouse')return enlargeStore(g,team);
  const plots=g.state.buildings.filter(b=>b.team===team&&b.type===type&&g.finished(b)).sort((a,b)=>plotArea(a)-plotArea(b));
  for(const b of plots)for(const axis of (b.w/BUILDINGS[type].w<=b.d/BUILDINGS[type].d?['w','d'] as const:['d','w'] as const)){
   const size={w:b.w,d:b.d};size[axis]+=BUILDINGS[type][axis];
