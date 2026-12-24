@@ -10,7 +10,7 @@ export const FORMATION_PROFILES:Record<FormationKind,FormationProfile>={
  shieldWall:{name:'Shield wall',spacing:1.6,ranks:3,offense:1,takenMelee:.72,takenRanged:.5,takenMounted:.75,pace:.8,floor:.3},
  loose:{name:'Open order',spacing:3.6,ranks:3,offense:.85,takenMelee:1.35,takenRanged:.7,takenMounted:1.2,pace:1.08,floor:.45},
 };
-export const FORMATION_RULES={version:1,maximumGroups:24,maximumMembers:48,minimumMembers:4,tickSeconds:1,commanderRadiusMeters:14,commanderCohesion:.18,veteranXp:60,veteranCohesion:.08,startMorale:.8,casualtyMorale:.07,wavering:.25,minimumSpacingMeters:1.45} as const;
+export const FORMATION_RULES={version:1,maximumGroups:24,maximumMembers:48,minimumMembers:4,tickSeconds:1,commanderRadiusMeters:14,commanderCohesion:.18,veteranXp:60,veteranCohesion:.08,startMorale:.8,casualtyMorale:.07,wavering:.25,minimumSpacingMeters:1.45,shooterGapMeters:4} as const;
 export type Slot={ox:number;oz:number};
 /** Local frame: +oz is the way the group faces, +ox is to its right. Slots come out front-rank first. */
 export function formationSlots(kind:FormationKind,count:number,seed=0):Slot[]{
@@ -26,6 +26,12 @@ export function formationSlots(kind:FormationKind,count:number,seed=0):Slot[]{
   for(let i=0;i<n;i++){const r=Math.floor(i/cols),c=i%cols,inRank=Math.min(cols,n-r*cols);out.push({ox:(c-(inRank-1)/2)*s,oz:-r*s*1.05});}
  }
  return out.sort((a,b)=>b.oz-a.oz||Math.abs(a.ox)-Math.abs(b.ox)||a.ox-b.ox);
+}
+/** A company of foot and shooters keeps two bodies with clear ground between them: foot in front in the chosen shape, shooters in a line behind. */
+export function companySlots(kind:FormationKind,foot:number,shooters:number,seed=0):Slot[]{
+ if(!foot||!shooters)return formationSlots(kind,foot+shooters,seed);
+ const front=formationSlots(kind,foot,seed),deep=Math.min(...front.map(s=>s.oz))-FORMATION_RULES.shooterGapMeters;
+ return [...front,...formationSlots(kind==='loose'?'loose':'line',shooters,seed+1).map(s=>({ox:s.ox,oz:s.oz+deep}))];
 }
 /** Local slot to world offset for a group facing `facing` (radians, atan2(dx,dz) like Unit.facing). */
 export function rotateSlot(slot:Slot,facing:number):Slot{
