@@ -1,5 +1,7 @@
 # Continue Hearthwild here
 
+**Dec 24 · War save fix live and quarry crew fix in source.** [Checks](playtests/hungerreturn-dec24/README.md) for 2d705a6 on 8126 and 50 post-release checks. Auto can leave a returning worker to bring back food. Seed 2007 grew through year 9. Seven historical collapses remain open. Next, deal rules per issue 4.
+
 **Dec 24 · Water trips and alarm fixes live on 8126.** [Results](playtests/hunger2007-dec24/README.md) for f61e6cf, 2026-12-24T12-47-35-048Z. 86 release tests passed. Nine wider failures also reproduced on parent. Use Update ready in an older game. Next, continue 2007 from .play/hunger2007/generated/2007-600-7.json, look for meal deficits and check the older post-raid food delivery failure. Keep 2030 with Codex Mac.
 
 **Dec 24 · Returning a weapon preserves the water trip.** [Results](playtests/waterorders24-dec24/README.md) include strict reload and 75 passing checks. In generated 2030 all nine tracked carriers later worked in fields or cooked. The original famine and the exact cause of two browser overlaps remain unconfirmed. Next, trace 2007. Port 8126 stays on e0ade2a.

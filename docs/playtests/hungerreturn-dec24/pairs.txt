@@ -1,0 +1,48 @@
+baseline 123456 0
+interrupt 13.799999999999967 idle null undefined 0 applyLaborPriority Game.setLaborPriority TestContext.<anonymous> Test.runInAs
+assigned 13.799999999999967 forage undefined 685
+interrupt 13.899999999999967 gather food forage 0 startBuilder orderConstruction assignPlacedConstruction Game.placeBuilding mor
+assigned 13.899999999999967 building quarry 687
+interrupt 55.00000000000051 idle null undefined 0 beginCropTrial tickAutomaticCultivation Game.stepSlice Game.step TestContext.<
+assigned 120.8999999999974 forage undefined 685
+assigned 165.99999999999486 building farm 688
+ok 1 - remote militia physically return cargo, disarm once and resume actual food production after loading
+candidate 123456 0
+interrupt 13.799999999999967 idle null undefined 0 applyLaborPriority Game.setLaborPriority TestContext.<anonymous> Test.runInAs
+assigned 13.799999999999967 forage undefined 685
+interrupt 14.099999999999966 gather food forage 0 beginCropTrial tickAutomaticCultivation Game.stepSlice Game.step TestContext.<
+assigned 48.50000000000042 forage undefined 685
+assigned 106.09999999999825 building farm 687
+ok 1 - remote militia physically return cargo, disarm once and resume actual food production after loading
+baseline 2007 1
+interrupt 13.799999999999967 idle null undefined 0 applyLaborPriority Game.setLaborPriority TestContext.<anonymous> Test.runInAs
+assigned 13.799999999999967 forage undefined 685
+interrupt 13.899999999999967 gather food forage 0 startBuilder orderConstruction assignPlacedConstruction Game.placeBuilding mor
+assigned 13.899999999999967 building quarry 687
+interrupt 55.00000000000051 idle null undefined 0 beginCropTrial tickAutomaticCultivation Game.stepSlice Game.step TestContext.<
+assigned 120.8999999999974 forage undefined 685
+not ok 1 - remote militia physically return cargo, disarm once and resume actual food production after loading
+candidate 2007 0
+interrupt 13.799999999999967 idle null undefined 0 applyLaborPriority Game.setLaborPriority TestContext.<anonymous> Test.runInAs
+assigned 13.799999999999967 forage undefined 685
+interrupt 14.099999999999966 gather food forage 0 beginCropTrial tickAutomaticCultivation Game.stepSlice Game.step TestContext.<
+assigned 48.50000000000042 forage undefined 685
+assigned 106.09999999999825 building farm 687
+ok 1 - remote militia physically return cargo, disarm once and resume actual food production after loading
+baseline 2030 1
+interrupt 13.799999999999967 idle null undefined 0 applyLaborPriority Game.setLaborPriority TestContext.<anonymous> Test.runInAs
+assigned 13.799999999999967 forage undefined 685
+interrupt 13.899999999999967 gather food forage 0 startBuilder orderConstruction assignPlacedConstruction Game.placeBuilding mor
+assigned 13.899999999999967 building quarry 687
+interrupt 55.00000000000051 idle null undefined 0 beginCropTrial tickAutomaticCultivation Game.stepSlice Game.step TestContext.<
+assigned 120.8999999999974 forage undefined 685
+not ok 1 - remote militia physically return cargo, disarm once and resume actual food production after loading
+candidate 2030 0
+interrupt 13.799999999999967 idle null undefined 0 applyLaborPriority Game.setLaborPriority TestContext.<anonymous> Test.runInAs
+assigned 13.799999999999967 forage undefined 685
+interrupt 14.099999999999966 gather food forage 0 beginCropTrial tickAutomaticCultivation Game.stepSlice Game.step TestContext.<
+assigned 48.50000000000042 forage undefined 685
+assigned 122.39999999999732 building farm 687
+interrupt 122.39999999999732 gather food building 0 freeForDirectedWork beginFarmToolWork autoFarmTools.ts:20:80 Game.quietly ti
+ok 1 - remote militia physically return cargo, disarm once and resume actual food production after loading
+exit 0
