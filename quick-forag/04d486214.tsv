@@ -1,0 +1,24 @@
+typecheck	ok
+full-autonomy.test.mjs	ok	# pass 2
+season-camps-panel.test.mjs	ok	# pass 1
+flint.test.mjs	ok	# pass 7
+stone-camp.test.mjs	ok	# pass 6
+first-hour-goals.test.mjs	ok	# pass 7
+foragers.test.mjs	FAILED
+foragers.test.mjs	not ok 6 - nobody has to farm: a small people on good land goes on gathering, a crowded one sows, and the player may sow any time
+foragers.test.mjs	  ---
+foragers.test.mjs	  duration_ms: 1435.056932
+foragers.test.mjs	  type: 'test'
+foragers.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/foragers.test.mjs:85:1'
+foragers.test.mjs	  failureType: 'testCodeFailure'
+foragers.test.mjs	  error: |-
+foragers.test.mjs	    Expected values to be strictly equal:
+foragers.test.mjs	    + actual - expected
+foragers.test.mjs	    
+foragers.test.mjs	    + 'The wild brings in too little'
+foragers.test.mjs	    - null
+foragers.test.mjs	    
+foragers.test.mjs	  code: 'ERR_ASSERTION'
+foragers.test.mjs	  name: 'AssertionError'
+nomadic-camp.test.mjs	ok	# pass 8
+plenty-on-survival.test.mjs	ok	# pass 5
