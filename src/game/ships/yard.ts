@@ -17,6 +17,8 @@ import type {Unit} from '../types';
 import {dockOf,hasWork,navalState,navalBuilderAvailable,NAVAL_RULES} from '../navalPorts';
 import {PORT_WORK_SPECS} from '../navalClasses';
 import {launchRiverboat} from '../boats';
+import {hullLimit,harbourOf,HARBOUR_RULES} from '../sea/harbour';
+import {ITEM_NAMES} from '../production';
 import {methodsOn,teamTracked,methodWorking,methodStage} from '../methods/state';
 import {methodDef} from '../methods/defs';
 import {methodPathHint} from '../methods/path';
@@ -48,16 +50,19 @@ export function sectionYardIssue(g:Game,dockId:number,d:SectionDef):string|null{
  for(const w of d.yard)if(!hasWork(g,dockId,w))return `${d.name}: this dock lacks the ${PORT_WORK_SPECS[w].name.toLowerCase()}`;
  return null;
 }
+/** Pitch, canvas and cable are asked for only where the land grows them (ladder B worlds). */
+const NAVAL_GOODS=['pitch','sailcloth','heavyRope'];
+function costHere(g:Game,d:SectionDef){const c=sectionCost(d);if(g.state.ladderB!==1)for(const k of NAVAL_GOODS)if(c.items[k]){c.items.cordage=(c.items.cordage||0)+c.items[k];delete c.items[k];}return c;}
 export function sectionGoodsIssue(g:Game,team:number,d:SectionDef):string|null{
- const t=g.tribe(team),c=sectionCost(d),items=(t.items??{}) as Record<string,number>;
+ const t=g.tribe(team),c=costHere(g,d),items=(t.items??{}) as Record<string,number>;
  const short:string[]=[];
- if((t.wood||0)<c.wood)short.push(`${c.wood} timber`);if((t.stone||0)<c.stone)short.push(`${c.stone} stone`);if((t.copper||0)<c.copper)short.push(`${c.copper} copper`);
- for(const[k,n]of Object.entries(c.items))if((items[k]||0)<n)short.push(`${n} ${k}`);
+ if((t.wood||0)<c.wood)short.push(`${c.wood} timber`);if((t.stone||0)<c.stone)short.push(`${c.stone} stone`);if((t.copper||0)<c.copper)short.push(`${c.copper} copper`);if((t.iron||0)<c.iron)short.push(`${c.iron} iron`);
+ for(const[k,n]of Object.entries(c.items))if((items[k]||0)<n)short.push(`${n} ${ITEM_NAMES[k as keyof typeof ITEM_NAMES]??k}`);
  return short.length?`${d.name}: needs ${short.join(', ')} in store`:null;
 }
 function paySection(g:Game,b:ShipBuild,d:SectionDef){
- const t=g.tribe(b.team),c=sectionCost(d),paid=b.paid as Record<string,number>;
- t.wood-=c.wood;t.stone-=c.stone;t.copper-=c.copper;paid.wood=(paid.wood||0)+c.wood;paid.stone=(paid.stone||0)+c.stone;paid.copper=(paid.copper||0)+c.copper;
+ const t=g.tribe(b.team),c=costHere(g,d),paid=b.paid as Record<string,number>;
+ t.wood-=c.wood;t.stone-=c.stone;t.copper-=c.copper;if(c.iron){t.iron-=c.iron;paid.iron=(paid.iron||0)+c.iron;}paid.wood=(paid.wood||0)+c.wood;paid.stone=(paid.stone||0)+c.stone;paid.copper=(paid.copper||0)+c.copper;
  for(const[k,n]of Object.entries(c.items)){const items=(t.items??={}) as Record<string,number>;items[k]=(items[k]||0)-n;paid[k]=(paid[k]||0)+n;}
  b.sectionPaid=true;
 }
@@ -74,10 +79,11 @@ export function sectionalBuildIssue(g:Game,dockId:number,planId:string,builderId
  const plan=planTemplate(planId);if(!plan)return 'Unknown hull plan';
  const dock=dockOf(g,dockId);if(!dock||dock.team!==team)return 'Choose one of your finished docks';
  for(const id of plan.sections){const d=sectionDef(id)!;const m=sectionMethodIssue(g,team,d);if(m)return m;}
- const keel=sectionDef(plan.sections[0])!;const y=sectionYardIssue(g,dockId,keel);if(y)return y;
+ for(const id of plan.sections){const y=sectionYardIssue(g,dockId,sectionDef(id)!);if(y)return y;}
+ const depth=harbourOf(g,dock),need=deriveHull(plan.sections).draftM;if(need>depth.draft+.05&&need>HARBOUR_RULES.beachDraft)return `${plan.name}: the water at this quay is ${depth.draft.toFixed(1)} m deep and she needs ${need.toFixed(1)} m`;
  if(activeAt(g,dockId))return 'This slip already has a hull on it';
  if(s.builds.length>=SHIPS_STATE_RULES.maxBuilds)return 'Too many hulls on the slips';
- if((g.state.boats??[]).filter(b=>b.team===team&&b.hp>0).length+s.builds.filter(b=>b.team===team).length>=12)return 'Twelve hulls is the most a society can keep';
+ if((g.state.boats??[]).filter(b=>b.team===team&&b.hp>0).length+s.builds.filter(b=>b.team===team).length>=hullLimit(g,team))return 'No berth is free for another ship';
  return buildersIssue(g,builderIds,team);
 }
 function assign(g:Game,b:ShipBuild,ids:readonly number[]){
@@ -170,7 +176,7 @@ export function shipsTick(g:Game,dt:number){
 
 // -- read models for the UI --------------------------------------------------------------------------------------------
 export type SectionRow={id:string;name:string;slot:string;state:'done'|'current'|'pending';cost:string;workSeconds:number};
-const costWords=(d:SectionDef)=>{const c=sectionCost(d);return[c.wood&&`${c.wood} timber`,c.stone&&`${c.stone} stone`,c.copper&&`${c.copper} copper`,...Object.entries(c.items).map(([k,n])=>`${n} ${k}`)].filter(Boolean).join(' · ');};
+const costWords=(d:SectionDef)=>{const c=sectionCost(d);return[c.wood&&`${c.wood} timber`,c.stone&&`${c.stone} stone`,c.copper&&`${c.copper} copper`,c.iron&&`${c.iron} iron`,...Object.entries(c.items).map(([k,n])=>`${n} ${k}`)].filter(Boolean).join(' · ');};
 export function sectionRows(sections:readonly string[],index:number):SectionRow[]{
  return sections.map((id,i)=>{const d=sectionDef(id)!;return{id,name:d.name,slot:SLOT_NAMES[d.slot],state:i<index?'done':i===index?'current':'pending',cost:costWords(d),workSeconds:d.workSeconds};});
 }
@@ -190,5 +196,5 @@ export type PlanOffer={id:string;name:string;note:string;sections:number;cost:st
 export function planOffers(g:Game,dockId:number,team=0):PlanOffer[]{
  return Object.values(PLAN_TEMPLATES).map(p=>{const c=planCost(p),issue=sectionalBuildIssue(g,dockId,p.id,[-1],team);
   return{id:p.id,name:p.name,note:p.note,sections:p.sections.length,workSeconds:planWorkSeconds(p),issue:issue&&/builder/i.test(issue)?null:issue,
-   cost:[`${c.wood} timber`,c.stone&&`${c.stone} stone`,c.copper&&`${c.copper} copper`,...Object.entries(c.items).map(([k,n])=>`${n} ${k}`)].filter(Boolean).join(' · ')};});
+   cost:[`${c.wood} timber`,c.stone&&`${c.stone} stone`,c.copper&&`${c.copper} copper`,c.iron&&`${c.iron} iron`,...Object.entries(c.items).map(([k,n])=>`${n} ${k}`)].filter(Boolean).join(' · ')};});
 }

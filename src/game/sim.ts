@@ -85,6 +85,7 @@ import {combatMusicMood} from './combatMusic';
 import {enableTerrainInfluence} from './terrainInfluenceRuntime';
 import {enableCommanders,tickCommanders} from './commanders';
 import {tickNaval,navalIndependentFood} from './navalFleet';
+import {tickSea} from './sea/index';
 import {pauseNavalWork,navalWorkerCommitted} from './navalPorts';
 import {reviewRivalGovernment} from './rivalGovernment';
 import {cancelHenTrip} from './henTrips';
@@ -6984,6 +6985,7 @@ export class Game {
     for (const b of this.state.buildings) {
       if (b.team !== team || b.hp<=0 || !this.finished(b)) continue;
       cap += buildingFoodRoom(b);
+      if(b.type==='dock'&&this.state.naval?.ports.some(p=>p.dockId===b.id&&p.works.warehouse))cap+=FOOD_ROOM.quay;
     }
     return cap * yearScaleOf(this.state); // a longer year needs proportionally more stored food, so storage protects proportionally more
   }
@@ -7225,7 +7227,7 @@ export class Game {
         tickRaidReports(this,sdt);
         tickTransit(this,sdt);
         tickCommanders(this,sdt);
-        tickNaval(this,sdt);
+        tickNaval(this,sdt);tickSea(this,sdt);
         this.updateProjectiles(sdt);
         this.updateTraining(sdt);
         this.updateTowers(sdt);

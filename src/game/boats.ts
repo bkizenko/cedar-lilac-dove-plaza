@@ -16,6 +16,7 @@ import {HAULAGE,beginHaulageWork,resumeHaulageProject} from './haulage';
 import {waterNavigation} from './waterTravel';
 import {driftAt} from './riverCurrents';
 import {navalSpeedFactor} from './navalFleet';
+import {hullLimit} from './sea/harbour';
 import {freightLoads,tradeOfHull} from './shipHold';
 export type Riverboat={id:number;team:number;dock:number;x:number;y:number;z:number;facing:number;captain?:number;hp:number;capacity:number;hullClass?:NewBoatClass;exploration?:BoatExploration;sailRig?:import('./sailingRules').SailRig;/** Sectional hull plan id (src/game/ships, P5). Absent = the boat keeps its hullClass and behaves as before. */planId?:string};
 export const BOAT_COST={wood:BOAT_CLASSES.riverboat.wood,stone:BOAT_CLASSES.riverboat.stone,seconds:BOAT_CLASSES.riverboat.seconds,seats:BOAT_CLASSES.riverboat.seats};
@@ -44,9 +45,9 @@ export function boatCrew(g:Game,id:number){
  let crew=cache.boats.get(id);if(!crew){crew=g.state.units.filter(u=>u.boat?.id===id);cache.boats.set(id,crew);}return crew.filter(u=>u.hp>0&&u.boat?.id===id);
 }
 export function beginRiverboat(g:Game,dock:number,team=0,unitId?:number,hullClass?:NewBoatClass){
- if(hullClass){if((g.state.boats??[]).filter(b=>b.team===team&&b.hp>0).length>=12)return false;const pending=g.state.haulageProjects?.find(p=>p.team===team&&p.work.hullOrder?.class===hullClass&&p.work.hullOrder.mode==='build');if(pending)return pending.work.paused?resumeHaulageProject(g,pending.id,unitId,dock):false;const issue=boatClassIssue(g,hullClass,team);if(issue){if(team===0)g.banner(issue,4);return false;}const s=BOAT_CLASSES[hullClass];return beginHaulageWork(g,'canoe',team,dock,unitId,{version:1,class:hullClass,mode:'build',paid:{wood:s.wood,stone:s.stone,cordage:s.cordage}});}
+ if(hullClass){if((g.state.boats??[]).filter(b=>b.team===team&&b.hp>0).length>=hullLimit(g,team))return false;const pending=g.state.haulageProjects?.find(p=>p.team===team&&p.work.hullOrder?.class===hullClass&&p.work.hullOrder.mode==='build');if(pending)return pending.work.paused?resumeHaulageProject(g,pending.id,unitId,dock):false;const issue=boatClassIssue(g,hullClass,team);if(issue){if(team===0)g.banner(issue,4);return false;}const s=BOAT_CLASSES[hullClass];return beginHaulageWork(g,'canoe',team,dock,unitId,{version:1,class:hullClass,mode:'build',paid:{wood:s.wood,stone:s.stone,cordage:s.cordage}});}
  const t=g.tribe(team);if(t.wood<BOAT_COST.wood||t.stone<BOAT_COST.stone){if(team===0)g.banner('Riverboat needs 40 logs and 4 stone',4);return false;}
- if((g.state.boats||[]).filter(b=>b.team===team&&b.hp>0).length>=12){if(team===0)g.banner('Twelve vessels already need crews',4);return false;}
+ if((g.state.boats||[]).filter(b=>b.team===team&&b.hp>0).length>=hullLimit(g,team)){if(team===0)g.banner('No berth is free for another boat',4);return false;}
  const existing=new Set(g.state.units.filter(u=>u.haulageWork).map(u=>u.id));
  if(!beginHaulageWork(g,'canoe',team,dock,unitId))return false;
  const u=g.state.units.find(u=>u.team===team&&!existing.has(u.id)&&u.haulageWork)!;
@@ -62,7 +63,7 @@ export function riverboatWaterPoint(g:Game,x:number,z:number,radius=18){
  return null;
 }
 export function launchRiverboat(g:Game,b:Building,hullClass?:NewBoatClass){
- if(hullClass&&(g.state.boats??[]).filter(p=>p.team===b.team&&p.hp>0).length>=12)return false;
+ if(hullClass&&(g.state.boats??[]).filter(p=>p.team===b.team&&p.hp>0).length>=hullLimit(g,b.team))return false;
  const p=riverboatWaterPoint(g,b.x,b.z);if(!p)return false;
  const spec=BOAT_CLASSES[hullClass??'riverboat'];const boat:Riverboat={id:g.id(),team:b.team,dock:b.id,...p,y:g.waterAt(p.x,p.z)+.16,facing:0,hp:spec.maxHp,capacity:spec.seats,...(hullClass?{hullClass}:{})};
  (g.state.boats??=[]).push(boat);if(hullClass)recordHullBuilt(g,b.team,hullClass);return true;

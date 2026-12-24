@@ -6,13 +6,14 @@ import {isDependent} from './settlement';
 import {FOOD_PER_PERSON_SECOND} from './settlement';
 import {FOOD_KINDS} from './pantry';
 import {hasTaskCommitment} from './workCommitments';
+import {berthsOf,hullLimit} from './sea/harbour';
 import {combatPractice} from './warfare';
 import {boatClass,boatClassIssue} from './boatClasses';
 import {planShipDesign} from './ships/profile';
 import {launchRiverboat,commandRiverboat} from './boats';
 import {isTraderUnit,noteTraderIncident} from './traderInteraction';
 import {awardCommanderXp,commandersOf,fleetAuraFor} from './commanders';
-import {SHIP_DESIGNS,shipDesign,designStrength,navalMatchup,PORT_TIERS,type ShipDesign,type NavalMode} from './navalClasses';
+import {SHIP_DESIGNS,shipDesign,designStrength,navalMatchup,PORT_TIERS,PORT_WORK_SPECS,type ShipDesign,type NavalMode} from './navalClasses';
 import {NAVAL_RULES,ensureNaval,navalState,dockOf,portRecord,portTier,hasWork,noteEvent,vesselOf,dockBlockaded,tickNavalPorts,tickBlockades,pauseNavalProject,type NavalOutcome} from './navalPorts';
 
 /**
@@ -55,8 +56,8 @@ export function commissionIssue(g:Game,dockId:number,designId:string,builderId:n
  if(s?.commissions.some(c=>c.builderId===builderId||c.dockId===dockId&&c.phase==='building'))return 'This dock or shipwright is already building a hull';
  if(dockBlockaded(g,dock))return 'The harbour is blockaded';
  const moored=(g.state.boats??[]).filter(b=>b.team===team&&b.hp>0&&dist(b,dock)<=NAVAL_RULES.harbourMeters).length+(s?.commissions.filter(c=>c.dockId===dockId).length??0);
- if(moored>=PORT_TIERS[portTier(g,dock)].moorage)return `Moorage here holds ${PORT_TIERS[portTier(g,dock)].moorage} hulls; build a breakwater for more`;
- if((g.state.boats??[]).filter(b=>b.team===team&&b.hp>0).length>=12)return 'Twelve hulls is the most a society can keep';
+ if(moored>=berthsOf(g,dock))return `Moorage here holds ${berthsOf(g,dock)} hulls; build a breakwater or more berths`;
+ if((g.state.boats??[]).filter(b=>b.team===team&&b.hp>0).length>=hullLimit(g,team))return 'No berth is free for another ship';
  const t=g.tribe(team),c=d.cost;if(t.wood<c.wood||t.stone<c.stone||(t.items?.cordage||0)<c.cordage||t.copper<c.copper)return `Needs ${c.wood} timber, ${c.stone} stone, ${c.cordage} cordage${c.copper?` and ${c.copper} copper`:''} in store`;
  if(g.state.ladderB===1){const items=shipItemShortfall(t.items,designId);if(items)return items;} // ladder B: pitch, cable and canvas for the big hulls
  return null;
@@ -328,8 +329,8 @@ export function navalView(g:Game,team=0):NavalView{
  const s=navalState(g);
  const docks=g.state.buildings.filter(b=>b.team===team&&b.type==='dock'&&b.hp>0&&g.finished(b));
  const ports=docks.map(d=>{const rec=portRecord(g,d.id),tier=portTier(g,d),info=PORT_TIERS[tier],bl=s?.vessels.length?dockBlockaded(g,d):false;
-  return {dockId:d.id,tier,tierName:info.name,moorage:info.moorage,moored:(g.state.boats??[]).filter(b=>b.team===team&&b.hp>0&&dist(b,d)<=NAVAL_RULES.harbourMeters).length,works:Object.keys(rec?.works??{}),
-   projects:(s?.projects??[]).filter(p=>p.dockId===d.id).map(p=>({id:p.id,work:p.work,progress:Math.round(p.progress),of:Math.round(({breakwater:240,slipway:180,lighthouse:300,drydock:360,navalStores:150} as Record<string,number>)[p.work]),phase:p.phase})),
+  return {dockId:d.id,tier,tierName:info.name,moorage:berthsOf(g,d),moored:(g.state.boats??[]).filter(b=>b.team===team&&b.hp>0&&dist(b,d)<=NAVAL_RULES.harbourMeters).length,works:Object.keys(rec?.works??{}),
+   projects:(s?.projects??[]).filter(p=>p.dockId===d.id).map(p=>({id:p.id,work:p.work,progress:Math.round(p.progress),of:PORT_WORK_SPECS[p.work].workSeconds,phase:p.phase})),
    blockaded:bl,blockadedBy:s?.blockades.find(x=>x.dockId===d.id)?.by??null,influenceReachMeters:Math.round(NAVAL_RULES.baseShipReachMeters+(rec?.works.breakwater?NAVAL_RULES.breakwaterReach:0)+(rec?.works.lighthouse?NAVAL_RULES.lighthouseReach:0))};});
  const vessels=(s?.vessels??[]).filter(v=>v.team===team).map(v=>{const b=g.state.boats?.find(b=>b.id===v.boatId),d=shipDesign(v.design)!;return {boatId:v.boatId,design:v.design,name:d.name,role:d.role,crew:aboard(g,v.boatId).length,hp:b?Math.round(b.hp):0,stores:{food:Math.round(v.stores.food*10)/10,missiles:v.stores.missiles},atSeaSeconds:Math.round(v.atSeaSeconds),starved:v.stores.food<=0&&v.atSeaSeconds>0,captures:v.captures,rams:v.rams};});
  return {ports,vessels,commissions:(s?.commissions??[]).filter(c=>c.team===team).map(c=>({id:c.id,design:c.design,progress:Math.round(c.progress),of:shipDesign(c.design)!.workSeconds,phase:c.phase})),

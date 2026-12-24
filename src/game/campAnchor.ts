@@ -16,8 +16,10 @@ export function campAnchor(g:Game,team:number):CampAnchor|null {
 }
 const ownedSupply=(b:Building,team:number)=>b.team===team&&
  (['townhall','warehouse','cornerstone'].includes(b.type)||team===3&&b.raiderCamp===true);
+/** A quay with its own warehouse takes goods in at the water. */
+const quayStore=(g:Game,b:Building)=>b.type==='dock'&&!!g.state.naval?.ports.some(p=>p.dockId===b.id&&p.works.warehouse);
 export function supplyDrops(g:Game,team:number):SupplyDrop[]{
- const buildings=(team===3?g.state.buildings:stepBuildingFamily(g,'ordinarySupply')).filter(b=>ownedSupply(b,team)&&g.finished(b));
+ const buildings=(team===3?g.state.buildings:stepBuildingFamily(g,'ordinarySupply')).filter(b=>(ownedSupply(b,team)||b.team===team&&b.hp>0&&quayStore(g,b))&&g.finished(b));
  // A functioning hall supersedes the original camp's communal cache.
  const camp=primaryCommunityHome(g,team)?.kind==='camp'?campAnchor(g,team):buildings.some(b=>b.type==='townhall')?null:campAnchor(g,team);
  const inherited=inheritedCommunityCaches(g,team).filter(p=>p.kind==='camp').map(p=>({kind:'camp' as const,team,x:p.x,y:p.y,z:p.z,radius:CAMP_RULES.deliveryRadiusMeters}));
@@ -29,7 +31,7 @@ function reachedCargoFrontage(g:Game,u:Unit,b:Building){
  if(u.order!=='return'||u.type!=='worker'||u.militia||u.prisoner||u.recalled||u.emergency||
     u.standingGuard||u.escortId!==undefined||u.productionProjectId!==undefined||u.boat||u.haulage==='canoe'||
     u.hullRecovery||u.townResourceDelivery||u.packJourneySupplies||
-    !ownedSupply(b,u.team)||!g.finished(b)||u.carry<=0&&!u.itemCargo)return null;
+    !ownedSupply(b,u.team)&&!(b.team===u.team&&quayStore(g,b))||!g.finished(b)||u.carry<=0&&!u.itemCargo)return null;
  const clearance=.001;
  const halfWidth=b.w*.4+u.r+clearance,halfDepth=b.d*.4+u.r+clearance;
  const dx=u.x-b.x,dz=u.z-b.z;

@@ -5,6 +5,7 @@ import {isDependent} from './settlement';
 import {boatClass} from './boatClasses';
 import {hasTaskCommitment} from './workCommitments';
 import {wonderEffect} from './wonderEffects';
+import {siltOf} from './sea/harbour';
 import {PORT_WORK_SPECS,PORT_TIERS,PORT_WORK_IDS,designStrength,shipDesign,tierFor,type PortWork} from './navalClasses';
 
 /**
@@ -12,7 +13,7 @@ import {PORT_WORK_SPECS,PORT_TIERS,PORT_WORK_IDS,designStrength,shipDesign,tierF
  * blockade of a port by enemy hulls actually on station, and naval supply drawn from the society's real stores.
  * State is created on first use, so absent `state.naval` means no naval layer and old saves are untouched.
  */
-export type PortRecord={dockId:number;team:number;works:Partial<Record<PortWork,{builtAt:number}>>};
+export type PortRecord={dockId:number;team:number;works:Partial<Record<PortWork,{builtAt:number;/** how many times, for works that may be built again */n?:number}>>};
 export type PortProject={id:number;dockId:number;team:number;work:PortWork;builderId:number;progress:number;paid:{wood:number;stone:number;cordage:number};phase:'building'|'paused'};
 export type Vessel={boatId:number;team:number;design:string;commissionedAt:number;stores:{food:number;missiles:number;foodLots?:Partial<Record<FoodKind,number>>};atSeaSeconds:number;lastDockId?:number;captures:number;rams:number;/** ladder B: time of the last caulking and the at-sea seconds then (hull rot derives from these; ladder/hullCondition.ts) */caulkedAt?:number;caulkedSea?:number};
 export type VesselCommission={id:number;dockId:number;team:number;design:string;builderId:number;progress:number;paid:{wood:number;stone:number;cordage:number;copper:number};phase:'building'|'paused'};
@@ -22,7 +23,7 @@ export type NavalState={version:1;ports:PortRecord[];projects:PortProject[];vess
 type Holder={naval?:NavalState};
 const st=(g:Game)=>g.state as Game['state']&Holder;
 export const NAVAL_RULES=Object.freeze({
- version:1,maximumPorts:24,maximumProjects:12,maximumVessels:48,maximumEvents:64,maximumBoardings:8,
+ version:1,maximumPorts:64,maximumProjects:32,maximumVessels:160,maximumEvents:64,maximumBoardings:8,
  builderReachMeters:9,baseShipReachMeters:140,extraShipReachMeters:40,breakwaterReach:30,lighthouseReach:50,shipyardReach:20,maximumShipReachMeters:320,
  lighthouseSightMeters:110,
  blockadeRadiusMeters:70,defenderRadiusMeters:45,breakwaterDefence:1.2,drydockDefence:1.1,minimumPower:.8,
@@ -58,7 +59,9 @@ export function portWorkIssue(g:Game,dockId:number,work:PortWork,builderId:numbe
  const spec=PORT_WORK_SPECS[work],dock=dockOf(g,dockId),u=g.state.units.find(u=>u.id===builderId);
  if(!spec)return 'Unknown port work';if(!dock||dock.team!==team)return 'Choose one of your finished docks';
  if(!freeBuilder(g,u,team))return 'The builder must be a free, healthy adult on land';
- const rec=portRecord(g,dockId);if(rec?.works[work])return `${spec.name} is already built here`;
+ const rec=portRecord(g,dockId),done=rec?.works[work];if(done&&(!spec.repeat||(done.n??1)>=spec.repeat))return `${spec.name} is already built here`;
+ if((g.tribe(team).age??0)<(spec.age??0))return `${spec.name}: nobody here knows how yet`;
+ if(work==='dredge'&&done&&siltOf(g,dock)<.15)return 'The harbour is deep and clean';
  for(const need of spec.requires)if(!rec?.works[need])return `${PORT_WORK_SPECS[need].name} must be built first`;
  const s=st(g).naval;if(s?.projects.some(p=>p.dockId===dockId&&p.work===work)||s?.projects.some(p=>p.builderId===builderId))return 'That work or builder is already committed';
  if(!rec&&(s?.ports.length??0)>=R.maximumPorts)return 'Too many ports recorded';
@@ -119,7 +122,7 @@ export function tickNavalPorts(g:Game,dt:number){
   if(walkToDock(g,u,dock,dt)){p.progress+=dt;u.order='hold';}
   if(p.progress>=PORT_WORK_SPECS[p.work].workSeconds){
    const rec=portRecord(g,p.dockId)??(()=>{const r:PortRecord={dockId:p.dockId,team:p.team,works:{}};s.ports.push(r);return r;})();
-   rec.works[p.work]={builtAt:g.state.time};s.projects=s.projects.filter(x=>x!==p);delete (u as Unit&{portWorkId?:number}).portWorkId;u.order='idle';
+   {const old=rec.works[p.work];rec.works[p.work]={builtAt:g.state.time,...(PORT_WORK_SPECS[p.work].repeat?{n:(old?.n??(old?1:0))+1}:{})};}s.projects=s.projects.filter(x=>x!==p);delete (u as Unit&{portWorkId?:number}).portWorkId;u.order='idle';
   }
  }
 }
@@ -207,7 +210,7 @@ export function validNaval(s:any){
  const id=(n:any)=>Number.isInteger(n)&&n>=0&&n<s.nextId,team=(n:any)=>Number.isInteger(n)&&n>=0&&n<s.tribes.length,fin=(n:any,max=1e9)=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=max;
  const docks=new Set<number>();
  for(const p of v.ports){if(!p||!id(p.dockId)||!team(p.team)||docks.has(p.dockId)||!p.works||typeof p.works!=='object')return false;docks.add(p.dockId);
-  for(const [k,w] of Object.entries<any>(p.works)){if(!PORT_WORK_IDS.includes(k as PortWork)||!w||!fin(w.builtAt))return false;for(const need of PORT_WORK_SPECS[k as PortWork].requires)if(!p.works[need])return false;}}
+  for(const [k,w] of Object.entries<any>(p.works)){if(!PORT_WORK_IDS.includes(k as PortWork)||!w||!fin(w.builtAt)||w.n!==undefined&&(!Number.isInteger(w.n)||w.n<1||w.n>999))return false;for(const need of PORT_WORK_SPECS[k as PortWork].requires)if(!p.works[need])return false;}}
  const costOk=(c:any,keys:string[])=>!!c&&keys.every(k=>fin(c[k],1e6));
  const seen=new Set<number>(),builders=new Set<number>();
  for(const p of v.projects){if(!p||!id(p.id)||seen.has(p.id)||!id(p.dockId)||!team(p.team)||!PORT_WORK_IDS.includes(p.work)||!id(p.builderId)||builders.has(p.builderId)&&p.phase==='building'||!fin(p.progress,1e6)||!['building','paused'].includes(p.phase)||!costOk(p.paid,['wood','stone','cordage'])||p.progress>PORT_WORK_SPECS[p.work as PortWork].workSeconds+1e-6)return false;seen.add(p.id);if(p.phase==='building')builders.add(p.builderId);}

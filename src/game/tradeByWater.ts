@@ -16,8 +16,11 @@ import {portBlockaded,vesselOf} from './navalPorts';
 import {requestWaterNavigation} from './waterTravel';
 import {waterRoute} from './tradeFleet';
 import {driftAt} from './riverCurrents';
-import {holdLoads,holdOf,loadOf} from './shipHold';
+import {VOYAGES_MOST,holdLoads,holdOf,loadOf} from './shipHold';
 import {recordHoldDelivery} from './boatPractice';
+import {planTemplate} from './ships/sections';
+import {dockAt,harbourOf,quayHandling} from './sea/harbour';
+import {hasWork} from './navalPorts';
 import {supplyDrops,supplyApproach,supplyReached} from './campAnchor';
 import {localSettlementHall} from './barter';
 import {containerCarryBonus} from './containers';
@@ -30,8 +33,8 @@ type P={x:number;z:number};
 export type WaterLeg='load'|'out'|'deal'|'back'|'unload';
 export type HoldLot={kind:GoodKind;amount:number;foodLots?:CarriedFoodLots};
 /** The voyage of one offer. `room` is the hull's hold in loads when the bargain was struck; `seconds` the expected crossing one way. */
-export type WaterTrip={v:1;boatId:number;room:number;leg:WaterLeg;since:number;homeSea:P;homeLand:P;farSea:P;farLand:P;seconds:number;hold:HoldLot[]};
-export const WATER_TRADE_RULES={mooredMetres:24,landingMetres:8,bankMetres:16,atHullMetres:10,crew:3,/** a walker's straight line is shorter than the way walked */landDetour:1.35,landPace:.85,minimumMakingWay:.4,cacheSeconds:60,/** seconds beyond three times the expected crossing before a voyage gives up */patience:420,shoreSeconds:900} as const;
+export type WaterTrip={v:1;boatId:number;room:number;leg:WaterLeg;since:number;homeSea:P;homeLand:P;farSea:P;farLand:P;seconds:number;hold:HoldLot[];/** crossings already made for this bargain: a cargo of any size goes in as many as it takes */voyage?:number;/** ships of one bargain sail together */convoy?:number;/** times weather sent her home */turned?:number};
+export const WATER_TRADE_RULES={mooredMetres:24,landingMetres:8,bankMetres:16,atHullMetres:10,crew:3,crewMost:14,/** seconds a loaded ship waits for the others of its convoy */convoyWait:150,/** a walker's straight line is shorter than the way walked */landDetour:1.35,landPace:.85,minimumMakingWay:.4,cacheSeconds:60,/** seconds beyond three times the expected crossing before a voyage gives up */patience:420,shoreSeconds:900} as const;
 const R=WATER_TRADE_RULES,dist=(a:P,b:P)=>Math.hypot(a.x-b.x,a.z-b.z),at=(p:P):P=>({x:p.x,z:p.z});
 
 /** Metres a second a loaded hull makes on still water with this many rowers. */
@@ -74,10 +77,14 @@ export function courseTo(g:Game,team:number,from:P,hall:HallSite):Course|null{
  c.rows.set(key,{until:g.state.time+R.cacheSeconds,course});return course;
 }
 const landSeconds=(g:Game,team:number,hall:P)=>dist(g.campOf(team),hall)*R.landDetour/(UNITS.worker.speed*R.landPace);
-/** Expected seconds for the whole round trip of a cargo by water: the crossing both ways and the carrying at each end. */
-export function voyageSeconds(g:Game,team:number,b:Riverboat,c:Course,hall:P,loads:number,crew=2){
- const out=courseSeconds(g,c.points,b,crew),back=courseSeconds(g,c.points,b,crew,true),trips=Math.max(1,Math.ceil(loads/crew)),walk=UNITS.worker.speed*R.landPace;
- return{out,back,total:out+back+(2*trips*(dist(c.farLand,hall)+dist(c.homeLand,supplyDrops(g,team)[0]??g.campOf(team))))*1.2/walk};
+const draftOfHull=(b:Riverboat)=>boatClass(b).draftM??.3;
+/** Where the partner takes the goods: at the water if its harbour has a warehouse there, else up at the hall. */
+function dealPoint(g:Game,team:number,farSea:P,hall:P):P{const d=dockAt(g,farSea,team);return d&&hasWork(g,d.id,'warehouse')?d:hall;}
+/** Expected seconds for the whole round trip of a cargo by water: the crossing both ways and the carrying at each end. A good quay moves more for every walk, so a big cargo through a big harbour takes little more time than a small one. */
+export function voyageSeconds(g:Game,team:number,b:Riverboat,c:Course,hall:HallSite,loads:number,crew=Math.max(2,Math.min(handsFor(b),Math.ceil(loads/6)))){
+ const out=courseSeconds(g,c.points,b,crew),back=courseSeconds(g,c.points,b,crew,true),d=draftOfHull(b),turns=(m:number)=>Math.max(1,Math.ceil(loads/crew/m)),walk=UNITS.worker.speed*R.landPace;
+ const drops=supplyDrops(g,team),near=drops.length?Math.min(...drops.map(s=>dist(c.homeLand,s))):dist(c.homeLand,g.campOf(team));
+ return{out,back,total:out+back+2*(turns(quayHandling(g,c.farSea,d,hall.team))*(4+dist(c.farLand,dealPoint(g,hall.team,c.farSea,hall)))+turns(quayHandling(g,c.homeSea,d,team))*(4+near))*1.2/walk};
 }
 export const joinedByLand=(g:Game,team:number,hall:P)=>{const h=g.campOf(team);return g.workBoard.connected(g,h.x,h.z,hall.x,hall.z);};
 /** By land or by water? Returns null when neither is possible, {} for a walk, or the voyage. */
@@ -95,13 +102,32 @@ export function chooseWay(g:Game,team:number,hall:Building,kind:GoodKind,want:nu
 }
 /** At departure: the same bargain on whichever idle hull can still take it. */
 export function readyTrip(g:Game,o:TradeOffer,hall:Building|undefined):WaterTrip|undefined{
- if(!o.water||!hall)return undefined;const fits=(b:Riverboat)=>o.give.amount<=holdOf(holdLoads(b),o.give.kind)&&o.get.amount<=holdOf(holdLoads(b),o.get.kind);
+ if(!o.water||!hall)return undefined;const fits=(b:Riverboat)=>o.give.amount<=holdOf(holdLoads(b),o.give.kind)*VOYAGES_MOST&&o.get.amount<=holdOf(holdLoads(b),o.get.kind)*VOYAGES_MOST;
  const hulls=idleHulls(g,o.from),b=hulls.find(b=>b.id===o.water!.boatId&&fits(b))??hulls.find(fits);if(!b)return undefined;
  const c=courseTo(g,o.from,b,hall);if(!c)return undefined;const out=courseSeconds(g,c.points,b,2),back=courseSeconds(g,c.points,b,2,true);if(!Number.isFinite(out+back))return undefined;
  return{v:1,boatId:b.id,room:holdLoads(b),leg:'load',since:g.state.time,homeSea:c.homeSea,homeLand:c.homeLand,farSea:c.farSea,farLand:c.farLand,seconds:Math.round(Math.max(out,back)),hold:[]};
 }
+/** More than one hold of goods and more than one ship free: the bargain is shared out, a part to each ship, and they sail together.
+ * Called before anything leaves the stores. Returns the parts beyond the first, to be reserved and crewed like any bargain. */
+export function shareAmongShips(g:Game,o:TradeOffer,hall:Building|undefined):TradeOffer[]{
+ const w=o.water;if(!w||!hall||w.convoy!==undefined||o.phase!=='proposed')return[];
+ const need=(l:number)=>Math.max(o.give.amount/holdOf(l,o.give.kind),o.get.amount/holdOf(l,o.get.kind));if(need(w.room)<=1.05)return[];
+ const ships=idleHulls(g,o.from).filter(b=>b.id!==w.boatId&&holdLoads(b)>=w.room*.25).slice(0,7),parts:{room:number;trip?:WaterTrip}[]=[{room:w.room}];let room=w.room;
+ for(const b of ships){if(need(room)<=1)break;const c=courseTo(g,o.from,b,hall);if(!c)continue;const out=courseSeconds(g,c.points,b,2),back=courseSeconds(g,c.points,b,2,true);if(!Number.isFinite(out+back))continue;
+  parts.push({room:holdLoads(b),trip:{v:1,boatId:b.id,room:holdLoads(b),leg:'load',since:g.state.time,homeSea:c.homeSea,homeLand:c.homeLand,farSea:c.farSea,farLand:c.farLand,seconds:Math.round(Math.max(out,back)),hold:[]}});room+=holdLoads(b);}
+ if(parts.length<2)return[];
+ const all={give:o.give.amount,get:o.get.amount,fair:o.fairGet,volume:o.volume,need:o.needAmount},out:TradeOffer[]=[],convoy=o.id;let give=all.give,get=all.get;
+ for(const p of parts.slice(1)){const f=p.room/room,a=Math.floor(all.give*f),b=Math.floor(all.get*f);if(a<TRADE_GOODS[o.give.kind].lot||b<TRADE_GOODS[o.get.kind].lot)continue;give-=a;get-=b;
+  out.push({...o,id:g.id(),give:{kind:o.give.kind,amount:a},get:{kind:o.get.kind,amount:b},quoted:{giveAmount:a,getAmount:b},fairGet:all.fair*f,volume:all.volume*f,needAmount:Math.max(1,Math.round(all.need*f)),carriers:[],escorts:[],ready:[],lines:[],hall:{...o.hall},water:{...p.trip!,convoy}});}
+ if(!out.length)return[];
+ o.give.amount=give;o.get.amount=get;o.quoted={giveAmount:give,getAmount:get};const f=give/all.give;o.fairGet*=f;o.volume*=f;w.convoy=convoy;return out;
+}
+/** A part no ship could take after all goes back into the first. */
+export function takeBack(o:TradeOffer,part:TradeOffer){o.give.amount+=part.give.amount;o.get.amount+=part.get.amount;o.quoted={giveAmount:o.give.amount,getAmount:o.get.amount};o.fairGet+=part.fairGet;o.volume+=part.volume;}
+/** Hands a hull can use: her own crew, and more to shift cargo while there are seats. */
+export const handsFor=(b:Riverboat)=>Math.min(R.crewMost,b.capacity,Math.max(R.crew,Math.round(holdLoads(b)/8)));
 /** Hands for the voyage: enough to shift the cargo in a couple of turns, never more than there are seats or people to spare. */
-export const crewFor=(g:Game,o:TradeOffer,trip:WaterTrip,spare:number)=>{const b=g.state.boats?.find(b=>b.id===trip.boatId),loads=Math.max(o.give.amount/loadOf(o.give.kind),o.get.amount/loadOf(o.get.kind));return Math.max(1,Math.min(R.crew,b?.capacity??1,spare,Math.ceil(loads/2)));};
+export const crewFor=(g:Game,o:TradeOffer,trip:WaterTrip,spare:number)=>{const b=g.state.boats?.find(b=>b.id===trip.boatId),loads=Math.min(trip.room,Math.max(o.give.amount/loadOf(o.give.kind),o.get.amount/loadOf(o.get.kind)));return Math.max(1,Math.min(b?handsFor(b):1,spare,Math.ceil(loads/2)));};
 
 // ---- Moving goods. Every step takes an exact amount from one place and puts it in another.
 function takeFrom(s:{amount:number;foodLots?:CarriedFoodLots},n:number):{amount:number;foodLots?:CarriedFoodLots}{
@@ -119,62 +145,85 @@ const unitOf=(g:Game,id:number)=>g.state.units.find(u=>u.id===id);
 const hullOf=(g:Game,w:WaterTrip)=>g.state.boats?.find(b=>b.id===w.boatId&&b.hp>0);
 const turn=(g:Game,o:TradeOffer,leg:WaterLeg)=>{o.water!.leg=leg;o.water!.since=g.state.time;};
 
-/** One of the crew, ashore. */
+const used=(w:WaterTrip)=>w.hold.reduce((n,l)=>n+l.amount/loadOf(l.kind),0);
+const coming=(o:TradeOffer)=>o.lines.reduce((n,l)=>n+l.amount/loadOf(l.kind),0);
+/** How much more of this good still goes in the hold, counting what is on its way down. */
+const space=(o:TradeOffer,k:GoodKind)=>{const w=o.water!;return Math.max(0,Math.floor((Math.max(w.room,TRADE_GOODS[k].maxLot/loadOf(k))-used(w)-coming(o))*loadOf(k)+1e-6));};
+/** One of the crew, ashore. What a person carries on each walk is an ordinary load; at a good quay more goes across with it, by handcart, plank and crane. */
 export function waterTradeAI(g:Game,o:TradeOffer,u:Unit,dt:number):boolean{
  const w=o.water!,b=hullOf(g,w);if(!b||u.boat||u.hullRecovery)return true;
  const land=w.leg==='deal'?w.farLand:w.homeLand,walk=(p:P,text:string)=>{u.order='hold';u.workReason=text;u.tx=p.x;u.tz=p.z;g.steer(u,dt);},wait=(text:string)=>{u.order='hold';u.workReason=text;};
  const atHull=dist(u,land)<=2.5||dist(u,b)<=R.atHullMetres,line=o.lines.find(l=>l.unitId===u.id);
+ const m=quayHandling(g,b,draftOfHull(b),w.leg==='deal'?o.to:o.from),lot=(k:GoodKind)=>Math.max(1,Math.floor(armful(g,u,k)*Math.min(1,m))),beside=(k:GoodKind)=>m>1?Math.floor(armful(g,u,k)*(m-1)):0;
  const board=()=>{if(!atHull&&dist(u,b)>20)walk(land,'Going down to the boat');else if(!boardRiverboat(g,b.id,[u],o.from,true))walk(land,'Going down to the boat');};
- const stores=()=>{for(const d of supplyDrops(g,o.from)){const p=supplyApproach(g,u,d);if(!p)continue;if(supplyReached(g,u,d,p))return true;walk(p,line?'Carrying goods up to the stores':'Going to the stores for the cargo');return false;}wait('No way to the stores');return false;};
- const lift=(kinds?:GoodKind)=>{const h=w.hold.find(h=>h.amount>0&&(!kinds||h.kind===kinds));if(!h)return false;if(!atHull)walk(land,'Fetching goods from the boat');else{const n=takeFrom(h,armful(g,u,h.kind));w.hold=w.hold.filter(h=>h.amount>0);shoulder(g,o,u,{kind:h.kind,...n});}return true;};
+ const stores=()=>{for(const d of supplyDrops(g,o.from).sort((a,c)=>dist(a,land)-dist(c,land))){const p=supplyApproach(g,u,d);if(!p)continue;if(supplyReached(g,u,d,p))return true;walk(p,line?'Carrying goods up to the stores':'Going to the stores for the cargo');return false;}wait('No way to the stores');return false;};
+ const lift=(kinds?:GoodKind)=>{const h=w.hold.find(h=>h.amount>0&&(!kinds||h.kind===kinds));if(!h)return false;if(!atHull)walk(land,'Fetching goods from the boat');else{const n=takeFrom(h,lot(h.kind));w.hold=w.hold.filter(h=>h.amount>0);shoulder(g,o,u,{kind:h.kind,...n});}return true;};
  if(w.leg==='load'){
-  if(line){if(!atHull)walk(land,'Loading the boat');else{setDown(o,u,line);stow(w,line);}return true;}
-  if(o.give.amount>0){if(stores()){const n=takeFrom(o.give,armful(g,u,o.give.kind)),l={kind:o.give.kind,...n};tradeReceipt(g,o,'loaded',o.from,l.kind,l.amount,u.id);shoulder(g,o,u,l);}return true;}
+  const k=o.give.kind;
+  if(line){if(!atHull)walk(land,'Loading the boat');else{setDown(o,u,line);stow(w,line);const more=Math.min(beside(k),space(o,k),o.give.amount);if(more>0){const n=takeFrom(o.give,more);tradeReceipt(g,o,'loaded',o.from,k,n.amount,u.id);stow(w,{kind:k,...n});}}return true;}
+  if(o.give.amount>0&&space(o,k)>=1&&!w.hold.some(h=>h.kind!==k)){if(stores()){const n=takeFrom(o.give,Math.min(lot(k),space(o,k))),l={kind:k,...n};tradeReceipt(g,o,'loaded',o.from,l.kind,l.amount,u.id);shoulder(g,o,u,l);}return true;}
   board();return true;
  }
  if(w.leg==='unload'){
-  if(line){if(stores()){const home=line.kind===o.get.kind;addStock(g,o.from,line.kind,line.amount,undefined,undefined,line.foodLots);tradeReceipt(g,o,home?'delivered':'refunded',o.from,line.kind,line.amount,u.id,home?o.fairGet:undefined);
-    if(home){o.getDelivered=(o.getDelivered||0)+line.amount;recordHoldDelivery(g,b,line.amount);}setDown(o,u,line);}return true;}
+  const home=(l:HoldLot)=>{const own=l.kind===o.get.kind;addStock(g,o.from,l.kind,l.amount,undefined,undefined,l.foodLots);tradeReceipt(g,o,own?'delivered':'refunded',o.from,l.kind,l.amount,u.id,own?o.fairGet:undefined);if(own){o.getDelivered=(o.getDelivered||0)+l.amount;recordHoldDelivery(g,b,l.amount);}};
+  if(line){if(stores()){home(line);const h=w.hold.find(h=>h.kind===line.kind),more=h?beside(h.kind):0;if(h&&more>0){home({kind:h.kind,...takeFrom(h,more)});w.hold=w.hold.filter(h=>h.amount>0);}setDown(o,u,line);}return true;}
   if(!lift())wait('Home from trading');return true;
  }
  if(w.leg!=='deal')return true;
- const leaving=o.phase==='aborting',hall=localSettlementHall(g,u,o.to);
- if(line&&(leaving||line.kind===o.get.kind)){if(!atHull)walk(land,'Carrying goods down to the boat');else{setDown(o,u,line);stow(w,line);}return true;}
- if(line){if(!hall){walk(o.hall,'Carrying goods up to their hall');return true;}
-  addStock(g,o.to,line.kind,line.amount,undefined,undefined,line.foodLots);tradeReceipt(g,o,'paid',o.to,line.kind,line.amount,u.id);o.giveDelivered=(o.giveDelivered||0)+line.amount;recordHoldDelivery(g,b,line.amount);setDown(o,u,line);
-  if(o.giveDelivered===undefined||o.giveDelivered<(o.quoted?.giveAmount??0)-1e-6){payUp(g,o,u);return true;}
-  observePartnerStock(g,o.from,o.to,u);o.paid=true;o.phase='returning';o.reason='Carrying the payment down to the boat';payUp(g,o,u);return true;}
+ const leaving=o.phase==='aborting',point=dealPoint(g,o.to,b,o.hall),hall=point===o.hall?!!localSettlementHall(g,u,o.to):dist(u,point)<=9;
+ const pay=(l:HoldLot)=>{addStock(g,o.to,l.kind,l.amount,undefined,undefined,l.foodLots);tradeReceipt(g,o,'paid',o.to,l.kind,l.amount,u.id);o.giveDelivered=(o.giveDelivered||0)+l.amount;recordHoldDelivery(g,b,l.amount);};
+ if(line&&(leaving||line.kind===o.get.kind)){if(!atHull)walk(land,'Carrying goods down to the boat');else{setDown(o,u,line);stow(w,line);
+   const more=leaving?0:Math.min(beside(line.kind),due(o),space(o,line.kind));if(more>=1){const n=takeFrom(o.get,more);tradeReceipt(g,o,'loaded',o.to,line.kind,n.amount,u.id,o.fairGet);stow(w,{kind:line.kind,...n});}}return true;}
+ if(line){if(!hall){walk(point,point===o.hall?'Carrying goods up to their hall':'Carrying goods onto their quay');return true;}
+  pay(line);const h=w.hold.find(h=>h.kind===line.kind),more=h?beside(h.kind):0;if(h&&more>0){pay({kind:h.kind,...takeFrom(h,more)});w.hold=w.hold.filter(h=>h.amount>0);}setDown(o,u,line);
+  if(o.giveDelivered===undefined||o.giveDelivered<(o.quoted?.giveAmount??0)-1e-6){payUp(g,o,u,lot);return true;}
+  observePartnerStock(g,o.from,o.to,u);o.paid=true;o.phase='returning';o.reason='Carrying the payment down to the boat';payUp(g,o,u,lot);return true;}
  if(!leaving&&lift(o.give.kind))return true;
- if(!leaving&&due(o)>0){if(hall)payUp(g,o,u);else walk(o.hall,'Going up for the rest of the payment');return true;}
- if(!leaving&&!o.paid){wait('Waiting for the others at the landing');return true;}
+ if(!leaving&&due(o)>0&&space(o,o.get.kind)>=1){if(hall)payUp(g,o,u,lot);else walk(point,'Going up for the rest of the payment');return true;}
+ if(!leaving&&!o.paid&&o.give.amount<=0){wait('Waiting for the others at the landing');return true;}
  board();return true;
 }
 /** What the partner owes for the goods it has so far received: goods and payment change hands side by side, so neither has to trust the other with all of it. */
-function due(o:TradeOffer){const all=o.quoted?.getAmount??0,sent=o.quoted?.giveAmount||1,taken=all-o.get.amount;return Math.min(o.get.amount,(o.paid?all:Math.floor(all*(o.giveDelivered||0)/sent))-taken);}
-function payUp(g:Game,o:TradeOffer,u:Unit){const n=Math.min(due(o),armful(g,u,o.get.kind));if(n<=0)return;const l={kind:o.get.kind,...takeFrom(o.get,n)};tradeReceipt(g,o,'loaded',o.to,l.kind,l.amount,u.id,o.fairGet);shoulder(g,o,u,l);}
+function due(o:TradeOffer){const all=o.quoted?.getAmount??0,sent=o.quoted?.giveAmount||1,taken=all-o.get.amount;return Math.min(o.get.amount,(o.paid?all:Math.floor(all*(o.giveDelivered||0)/sent+1e-6))-taken);}
+function payUp(g:Game,o:TradeOffer,u:Unit,lot:(k:GoodKind)=>number){const n=Math.min(due(o),lot(o.get.kind),space(o,o.get.kind));if(n<1)return;const l={kind:o.get.kind,...takeFrom(o.get,n)};tradeReceipt(g,o,'loaded',o.to,l.kind,l.amount,u.id,o.fairGet);shoulder(g,o,u,l);}
 
-/** The voyage itself: casting off, making the crossing, tying up. */
+const coalFor=(b:Riverboat)=>planTemplate(b.planId??'')?.fuel??0;
+/** A steamer sails only with coal in her bunkers. */
+function fuelled(g:Game,o:TradeOffer,b:Riverboat){const n=coalFor(b);if(!n||(g.tribe(o.from).items?.coal??0)>=n)return true;o.reason=`Waiting for ${n} coal`;return false;}
+function burn(g:Game,team:number,b:Riverboat){const n=coalFor(b),it=g.tribe(team).items;if(n&&it)it.coal=(it.coal??0)-n;}
+/** More of the bargain still waits on either shore. */
+const moreToFetch=(o:TradeOffer)=>o.phase!=='aborting'&&(o.give.amount>=1e-6||o.get.amount>=1e-6);
+/** The others of the convoy that are still loading. */
+const convoyLoading=(g:Game,o:TradeOffer)=>o.water!.convoy!==undefined&&!!g.state.tradeNeeds?.offers.some(x=>x!==o&&x.water?.convoy===o.water!.convoy&&x.phase==='loading'&&x.water!.leg==='load'&&(x.water!.voyage??0)===(o.water!.voyage??0));
+/** The voyage itself: casting off, making the crossing, tying up, and going again until the whole bargain is across. */
 export function tickWaterTrade(g:Game,o:TradeOffer){
  const w=o.water!,b=hullOf(g,w),crew=o.carriers.map(id=>unitOf(g,id)!);
  if(!b){w.hold=lose(g,o);o.reason='The boat was lost with what was in it';finishOffer(g,o,'failed','boat-lost');return;}
  const age=g.state.time-w.since,aboard=crew.length>0&&crew.every(u=>u.boat?.id===b.id&&u.boat.phase==='aboard'),ashore=crew.every(u=>!u.boat);
  const sail=(p:P)=>{if(b.sailRig&&!b.sailRig.raised&&b.sailRig.condition>0)toggleSail(g,b.id,true,o.from);return commandRiverboat(g,b.id,p.x,p.z,true);};
  const reach=(p:P,land:P,next:WaterLeg)=>{const cap=unitOf(g,b.captain??-1);if(dist(b,p)<3){if(landRiverboat(g,b.id,land)||landRiverboat(g,b.id))turn(g,o,next);}else if(cap&&cap.order!=='move')sail(p);};
- if(w.leg==='load'){if(age>R.shoreSeconds){abortTrade(g,o,'loading-timeout');return;}
-  if(o.give.amount<=0&&!o.lines.length&&aboard&&sail(w.farSea)){turn(g,o,'out');o.phase='outbound';o.startedAt=g.state.time;o.reason='Crossing the water with the goods';}
+ const patience=R.shoreSeconds+20*w.room;
+ if(w.leg==='load'){if(age>patience){abortTrade(g,o,'loading-timeout');return;}
+  if((o.give.amount<=0||space(o,o.give.kind)<1)&&!o.lines.length&&aboard&&!(age<R.convoyWait+20*w.room&&convoyLoading(g,o))&&!observedSeaStorm(g,b)&&fuelled(g,o,b)&&sail(w.farSea)){burn(g,o.from,b);turn(g,o,'out');if(!o.paid)o.phase='outbound';o.startedAt=g.state.time;o.reason=(w.voyage??0)>0?`Crossing the water, voyage ${w.voyage!+1}`:'Crossing the water with the goods';}
   return;}
  if(w.leg==='out'){
-  const why=o.phase==='aborting'?'':g.isFoe(o.from,o.to)?'became-foe':observedSeaStorm(g,b)?'storm':age>w.seconds*3+R.patience?'journey-timeout':'';
+  const foe=g.isFoe(o.from,o.to),storm=!foe&&o.phase!=='aborting'&&!!observedSeaStorm(g,b),why=o.phase==='aborting'?'':foe?'became-foe':storm&&(w.turned??0)>=3?'storm':age>w.seconds*3+R.patience?'journey-timeout':'';
   if(why)abortTrade(g,o,why);
   if(o.phase==='aborting'){if(sail(w.homeSea))turn(g,o,'back');return;}
+  if(storm){if(sail(w.homeSea)){w.turned=(w.turned??0)+1;turn(g,o,'back');o.reason='Turned back by the weather; the goods go out again';}return;}
   reach(w.farSea,w.farLand,'deal');return;}
  if(w.leg==='deal'){
-  if(o.phase==='outbound'&&(g.isFoe(o.from,o.to)||age>R.shoreSeconds))abortTrade(g,o,g.isFoe(o.from,o.to)?'became-foe':'journey-timeout');
-  else if(o.phase==='returning'&&age>R.shoreSeconds*2)abortTrade(g,o,'journey-timeout');
+  if(o.phase==='outbound'&&(g.isFoe(o.from,o.to)||age>patience))abortTrade(g,o,g.isFoe(o.from,o.to)?'became-foe':'journey-timeout');
+  else if(o.phase==='returning'&&age>patience*2)abortTrade(g,o,'journey-timeout');
   if(aboard&&!o.lines.length&&sail(w.homeSea))turn(g,o,'back');return;}
  if(w.leg==='back'){reach(w.homeSea,w.homeLand,'unload');if(age>w.seconds*6+R.patience*3)finishOffer(g,o,'failed','journey-timeout');return;}
- if(ashore&&!o.lines.length&&!w.hold.length){finishOffer(g,o,o.paid?'complete':'failed',o.paid?'Delivered':o.reason);return;}
- if(age>R.shoreSeconds*2)finishOffer(g,o,o.paid?'complete':'failed',o.paid?'Delivered':o.reason);
+ // Turned back with her cargo: nothing has to be carried up and down again.
+ const kept=!o.paid&&o.phase==='outbound'&&w.hold.length>0&&w.hold.every(l=>l.kind===o.give.kind)&&(w.turned??0)>0;
+ if(kept&&ashore&&!o.lines.length){turn(g,o,'load');o.phase='loading';return;}
+ if(ashore&&!o.lines.length&&!w.hold.length){
+  if(moreToFetch(o)&&!g.isFoe(o.from,o.to)&&(w.voyage??0)<VOYAGES_MOST*3){w.voyage=(w.voyage??0)+1;turn(g,o,'load');if(!o.paid)o.phase='loading';o.reason='Loading for the next voyage';return;}
+  finishOffer(g,o,o.paid?'complete':'failed',o.paid?'Delivered':o.reason);return;}
+ if(age>patience*2)finishOffer(g,o,o.paid?'complete':'failed',o.paid?'Delivered':o.reason);
 }
 function lose(g:Game,o:TradeOffer):HoldLot[]{for(const l of o.water!.hold){o.lostAmount+=l.amount;tradeReceipt(g,o,'lost',o.from,l.kind,l.amount);}return[];}
 /** Called once as an offer ends: whatever is still in the hull or on somebody's back is settled where it lies. */
@@ -187,6 +236,6 @@ export function closeWaterTrade(g:Game,o:TradeOffer){
 }
 export function validWaterTrip(w:unknown,s:GameState):boolean{
  if(w===undefined)return true;if(!w||typeof w!=='object')return false;const t=w as WaterTrip,half=(s.worldOptions?.size||1040)/2,fin=(n:unknown,max=1e9)=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=max,point=(p:P)=>!!p&&Number.isFinite(p.x)&&Number.isFinite(p.z)&&Math.abs(p.x)<=half&&Math.abs(p.z)<=half;
- return t.v===1&&Number.isSafeInteger(t.boatId)&&t.boatId>0&&t.boatId<s.nextId&&fin(t.room,400)&&['load','out','deal','back','unload'].includes(t.leg)&&fin(t.since,s.time+1)&&fin(t.seconds,1e5)&&[t.homeSea,t.homeLand,t.farSea,t.farLand].every(point)&&Array.isArray(t.hold)&&t.hold.length<=2
+ return t.v===1&&Number.isSafeInteger(t.boatId)&&t.boatId>0&&t.boatId<s.nextId&&fin(t.room,2000)&&(t.voyage===undefined||Number.isInteger(t.voyage)&&t.voyage>=0&&t.voyage<1e4)&&(t.turned===undefined||Number.isInteger(t.turned)&&t.turned>=0&&t.turned<1e4)&&(t.convoy===undefined||Number.isSafeInteger(t.convoy)&&t.convoy>0&&t.convoy<s.nextId)&&['load','out','deal','back','unload'].includes(t.leg)&&fin(t.since,s.time+1)&&fin(t.seconds,1e5)&&[t.homeSea,t.homeLand,t.farSea,t.farLand].every(point)&&Array.isArray(t.hold)&&t.hold.length<=2
   &&t.hold.every(l=>!!l&&Object.hasOwn(TRADE_GOODS,l.kind)&&fin(l.amount,1e5)&&(l.foodLots===undefined||l.kind==='food'&&validFoodLots(l.foodLots,l.amount)));
 }
