@@ -1,5 +1,7 @@
 # Continue Hearthwild here
 
+**Dec 24 · Declare war live on 8126.** [Checks](playtests/declare24-dec24/README.md) for e0ade2a, 2026-12-24T11-55-08-167Z. Existing sessions can click Update ready. The map's Neighbours list now handles two actions without overlap. Keep 2026-12-24T11-22-11-541Z for rollback. Finish the exploration work separately.
+
 **Dec 24 · Wildlife searches in source.** [Replay, Chrome and CPU profile](playtests/prey24-dec24/README.md). 62 checks passed. Wildlife reads fell from 23.56M to 11.09M. 6.30 FPS and 3.36× actual at 16×. 8126 stays on 13667f5. Next count repeated searches from exploreAI and check how soon idle people retry without new information.
 
 **Dec 24 · V04 food searches in source.** [Three maps and 1,000-person Chrome](playtests/range24-dec24/README.md). Player Auto checks 40.29% fewer fish and forage entries, including list construction. Assignments and strict saves matched on all maps. 37/39 checks passed, same two differences on the unchanged code. No measured FPS gain. 8126 remains at 13667f5. Next profile moving prey with live range and ordering checks.
