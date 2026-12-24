@@ -171,7 +171,7 @@ function treat(g:Game,s:InjuryState,dt:number,csBy:Map<number,{u:Unit;m:number}[
   w.tend+=dt*(skillsEnabled(g)?unitSkillSpeed(g,best.u,'healing'):1);
   if(w.tend<R.tendSeconds)continue;w.tend=0;
   const bank=injuryBank(s,p.team,true);if(!bank)continue;const S=bank.supplies;let level:0|1|2|3=1;
-  if(S.poultices>=1&&(w.sev>.3||w.infected)){S.poultices--;level=3;}else if(S.bandages>=1&&!w.infected){S.bandages--;level=2;}
+  if(S.poultices>=1&&(w.sev>.3||w.infected)){S.poultices--;level=3;}else if(S.bandages>=1&&!w.infected&&w.care<2){S.bandages--;level=2;}
   if(level>w.care){w.care=level;bank.stats.treated++;}
   if(level===3&&w.infected){w.infected=undefined;note(g,s,p.team,`${nameOf(p)}'s wound is drawn clean with a poultice`);}
  }
