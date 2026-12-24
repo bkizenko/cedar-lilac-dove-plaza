@@ -23,10 +23,12 @@ export function tickGates(g: Game) {
   const alive = g.state.units.filter((u) => u.hp > 0);
   for (const b of g.state.buildings) {
     if (b.type !== "gate" || !g.finished(b)) continue;
-    const occupied = alive.some(
-      (u) =>
-        Math.abs(u.x - b.x) < b.w * 0.4 + u.r + 0.3 && Math.abs(u.z - b.z) < b.d * 0.4 + u.r + 0.3,
-    );
+    // Only a body really in the gateway keeps it open. An enemy leaning on the closed leaves does not (that let any raider stroll in), and neither
+    // does one of our own while an enemy is close enough to follow them through.
+    const within = (u: (typeof alive)[number], room: number) =>
+      Math.abs(u.x - b.x) < b.w * 0.4 + u.r + room && Math.abs(u.z - b.z) < b.d * 0.4 + u.r + room;
+    const atTheGate = alive.some((u) => g.isFoe(b.team, u.team) && Math.hypot(u.x - b.x, u.z - b.z) < 6);
+    const occupied = alive.some((u) => (b.gateOpen && within(u, -0.05)) || (!atTheGate && !g.isFoe(b.team, u.team) && within(u, 0.3)));
     const threat = alive.some(
       (u) => g.isFoe(b.team, u.team) && Math.hypot(u.x - b.x, u.z - b.z) < 16,
     );

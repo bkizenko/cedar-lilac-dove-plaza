@@ -16,7 +16,7 @@ import {wildKind} from './animalSpecies';
 import type {Game} from './sim';
 import type {Building,Unit,Livestock} from './types';
 import {FORCES} from './forces/rules';
-import {igniteBuilding,isBurning,flammability,burningBuildings} from './forces/fire';
+import {igniteBuilding,isBurning,takesTorch,burningBuildings} from './forces/fire';
 import {noteAttack} from './animalBehaviour';
 import {setCarriedFood} from './tradeFood';
 import {markStolenLoad,stolenMarkRoom} from './stolenCargo';
@@ -40,7 +40,7 @@ export const raidWarAblaze=(g:Game,t:unknown)=>{const b=t as Building|null|undef
 export function raidWarStrike(g:Game,attacker:Unit,target:Building):number{
  if(!raidWarOn(g)||target.hp<=0)return 1;
  let torched=isBurning(g,target.id);
- if(!torched&&flammability(target)>0&&g.finished(target)&&(g.state.forces?.wet??0)<FORCES.fireGrid.torchWetFrom)torched=!!igniteBuilding(g,target,'raid');
+ if(!torched&&takesTorch(target)&&g.finished(target)&&(g.state.forces?.wet??0)<FORCES.fireGrid.torchWetFrom)torched=!!igniteBuilding(g,target,'raid');
  if(target.type==='pen')rustle(g,attacker,target);
  return torched?RAID_WAR_RULES.chipShare:1;
 }

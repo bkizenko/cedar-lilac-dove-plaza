@@ -3,7 +3,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {Game} from '../src/game/sim.ts';import {FULL_HEARTHWILD_FLAGS} from '../src/game/startOptions.ts';import {BUILDINGS} from '../src/game/constants.ts';
 import {ringStatus,reviewMind,hallOf,assess} from '../src/game/mind/index.ts';import {wallsCanWait} from '../src/game/mind/runtime.ts';import {dangerOf} from '../src/game/mind/danger.ts';
-import {flammability} from '../src/game/forces/fire.ts';import {tickGates} from '../src/game/fortifications.ts';import {encodeGame,decodeGame} from '../src/game/persistence.ts';import {capitalWorksites,autoMayStartBuilding} from '../src/game/autoScope.ts';
+import {flammability} from '../src/game/forces/fire.ts';import {grazeHerd,pastureFor} from '../src/game/commons.ts';import {tickGates} from '../src/game/fortifications.ts';import {encodeGame,decodeGame} from '../src/game/persistence.ts';import {capitalWorksites,autoMayStartBuilding} from '../src/game/autoScope.ts';
 function seeded(seed,fn){return()=>{const real=Math.random;let a=seed;Math.random=()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};try{return fn();}finally{Math.random=real;}};}
 const WALLS=['palisade','stonewall','gate'];
 export function realTown(seed,which,{people=24,age=0}={}){
@@ -24,6 +24,17 @@ function doorstep(g,hall){for(let r=6;r<16;r+=1.5)for(let i=0;i<16;i++){const x=
 function outside(g,team,hall,home){
  for(const b of walls(g,team).filter(b=>b.type==='gate')){const d=Math.hypot(b.x-hall.x,b.z-hall.z),a=Math.atan2(b.z-hall.z,b.x-hall.x);
   for(const r of [d+14,d+20,d+28])for(const da of [0,.15,-.15,.3,-.3]){const x=hall.x+Math.cos(a+da)*r,z=hall.z+Math.sin(a+da)*r;if(g.walkable(x,z)&&g.workBoard.connected(g,home.x,home.z,x,z))return{x,z};}}return null;}
+/** a ring without waiting for the builders: the choices are the town's, only the building time is skipped */
+function hurry(g,team,done){
+ for(let i=0;i<90&&!done();i++){stock(g,team,900);g.state.time+=21;reviewMind(g,team);
+  for(const b of g.state.buildings)if(b.team===team&&b.hp>0&&b.build<1){b.build=1;b.hp=b.maxHp;delete b.plannedCost;if(b.sitePreparation){for(const r of b.sitePreparation.resources){const n=[...g.state.trees,...g.state.stones,...g.state.forage].find(n=>n.id===r.id);if(n)n.amount=0;}delete b.sitePreparation;}}
+  const m=g.state.mind.teams[team];for(const r of [m,...Object.values(m?.towns??{})])for(const c of r?.ring?.cells??[])for(const n of g.state.trees)if(Math.hypot(n.x-c.x,n.z-c.z)<2.4)n.amount=0;
+  g.state.walkDirty=true;}
+}
+function ringed(which,opts){
+ const w=realTown(345,which,opts),{g,team}=w;threaten(g,team);hurry(g,team,()=>closed(g,team));
+ assert.ok(closed(g,team));g.rebuildWalk();tickGates(g);g.rebuildWalk();return w;
+}
 for(const which of ['player','rival'])test(`${which}: a raided town closes its wall on natural ground; its people pass the gates, raiders do not`,seeded(11,()=>{
  const {g,team,hall}=realTown(345,which);threaten(g,team);
  let s=0,fed=true;for(;s<1200&&!closed(g,team);s+=.25){g.step(.25);if(Math.round(s*4)%40===0){stock(g,team);g.state.weather='clear';}}
@@ -84,4 +95,45 @@ for(const which of ['player','rival'])test(`later: ${which} adds towers by the g
  const before=within();
  g.state.mind.teams[team].alarmAt=g.state.time-600;turn(8);console.log(which,'towers',towers.length,'stone',walls(g,team).filter(b=>b.type==='stonewall').length,'huts outside',added,'of them walled in',before,'->',within());
  assert.ok(within()>=added*.8,`a wider ring takes the new homes in: ${within()} of ${added}`);
+}));
+for(const which of ['player','rival'])test(`daughter: a raided second town of the ${which} walls itself with its own people, the quiet main town does not`,seeded(15,()=>{
+ const {g,team,hall}=realTown(345,which,{people:16}),t=g.tribe(team);let at=null;
+ for(let r=130;r<420&&!at;r+=10)for(let i=0;i<32&&!at;i++){const x=Math.round((hall.x+Math.cos(i*Math.PI/16)*r)/4)*4,z=Math.round((hall.z+Math.sin(i*Math.PI/16)*r)/4)*4;if(g.dryFoundation('townhall',x,z,12)&&!g.state.buildings.some(b=>Math.hypot(b.x-x,b.z-z)<90)&&g.walkable(x,z)&&Math.abs(g.height(x+20,z)-g.height(x-20,z))<9&&Math.abs(g.height(x,z+20)-g.height(x,z-20))<9)at={x,z};}
+ assert.ok(at,'room for a second town');const put=(type,x,z)=>{const b=g.makeBld(type,x,z,team);b.build=1;b.hp=b.maxHp;g.state.buildings.push(b);return b;};
+ const second=put('townhall',at.x,at.z);put('hearth',at.x+9,at.z+6);for(const [dx,dz] of [[-14,-4],[-14,6],[14,-6],[2,15],[-2,-16]])put('hut',at.x+dx,at.z+dz);
+ const folk=[];for(let i=0;i<14;i++){const u=g.spawnUnit('worker',at.x-8+(i%7)*2,at.z+9+Math.floor(i/7)*2,team);u.ageT=40000;u.homeHall=second.id;folk.push(u);}
+ const mainHall=g.state.buildings.find(b=>b.team===team&&b.type==='townhall');for(const u of g.state.units)if(u.team===team&&!folk.includes(u))u.homeHall=mainHall.id;
+ g.state.walkDirty=true;g.rebuildWalk();
+ g.state.mind.teams[team]={agenda:[],reviewAt:0,towns:{[second.id]:{alarmAt:g.state.time}}};
+ const mine=()=>g.state.mind.teams[team].towns?.[second.id]?.ring,done=()=>{const r=mine();return !!r?.started&&ringStatus(g,team,r).closed>=1;};
+ let s=0,strangers=0;for(;s<240&&!done();s+=.25){g.step(.25);if(Math.round(s*4)%40===0){stock(g,team);g.state.weather='clear';for(const u of g.state.units)if(u.team===team&&u.order==='build'&&u.node&&WALLS.includes(u.node.type)&&Math.hypot(u.node.x-at.x,u.node.z-at.z)<70&&u.homeHall===mainHall.id&&Math.hypot(u.x-at.x,u.z-at.z)>110)strangers++;}}
+ const raised=walls(g,team).filter(b=>g.finished(b)&&Math.hypot(b.x-at.x,b.z-at.z)<90).length;assert.ok(raised>=4,`its own people have raised ${raised} pieces`);assert.equal(walls(g,team).filter(b=>Math.hypot(b.x-hall.x,b.z-hall.z)<60).length===0||g.state.mind.teams[team].ring?.started,true);
+ hurry(g,team,done);
+ console.log(which,'pieces raised in 240 s',raised,'then closed',JSON.stringify(mine()&&ringStatus(g,team,mine())),'hands fetched from the main town',strangers);
+ assert.ok(done());assert.ok(mine().cells.every(c=>Math.hypot(c.x-at.x,c.z-at.z)<90),'round its own hall');assert.ok(strangers<=2,'built by its own people');
+ const back=decodeGame(encodeGame(g));assert.equal(back.state.mind.teams[team].towns[second.id].ring.cells.length,mine().cells.length);
+ second.hp=0;g.state.time+=21;reviewMind(g,team);assert.equal(g.state.mind.teams[team].towns,undefined,'a lost town keeps no plan');void t;
+}));
+
+const within=(g,team,p)=>{const c=ringOf(g,team).cells;let hit=false;for(let i=0,j=c.length-1;i<c.length;j=i++)if((c[i].z>p.z)!==(c[j].z>p.z)&&p.x<(c[j].x-c[i].x)*(p.z-c[i].z)/(c[j].z-c[i].z)+c[i].x)hit=!hit;return hit;};
+for(const who of ['raiders','a rival army'])test(`siege: ${who} sent at the hall break one way in through a finished wall`,seeded(21,()=>{
+ const {g,team,hall}=ringed('player'),foe=who==='raiders'?3:g.state.tribes.find(t=>t&&t.id>0&&t.id!==3&&t.alive).id;if(foe!==3)g.makeHostile(foe);
+ const home=doorstep(g,hall),out=outside(g,team,hall,home);assert.ok(out);
+ g.state.units=g.state.units.filter(u=>u.team===team).slice(0,3);for(const u of g.state.units){u.x=home.x;u.z=home.z;u.order='hold';u.hp=u.maxHp=5000;} // villagers who neither flee nor fall: only the wall is judged
+ const townhall=g.state.buildings.find(b=>b.team===team&&b.type==='townhall'),n0=walls(g,team).length,men=[];
+ for(let i=0;i<8;i++){const u=g.spawnUnit('spearman',out.x+(i%4)*.9,out.z+Math.floor(i/4)*.9,foe);u.militia=true;u.hp=u.maxHp=5000;u.order='attack';u.target=townhall;men.push(u);}
+ let s=0,struck=new Set();for(;s<180&&!men.some(u=>within(g,team,u));s+=.25){g.step(.25);for(const u of men)if(u.target&&WALLS.includes(u.target.type))struck.add(u.target.id);}
+ if(!men.some(u=>within(g,team,u)))console.log(men.map(u=>`${u.hp>0?'':'dead '}${u.order}>${u.target?.type??'-'} ${Math.round(u.x-hall.x)},${Math.round(u.z-hall.z)} st${u.stuckT.toFixed(0)} ${u.workReason??''}`).join(' | '),'wall hp',Math.round(walls(g,team).reduce((n,b)=>n+b.maxHp-b.hp,0)),'ended',g.state.ended);
+ console.log(who,'inside after',s,'s; sections lost',n0-walls(g,team).length,'places struck',struck.size);
+ assert.ok(men.some(u=>within(g,team,u)),'they break in');assert.ok(struck.size>=1);assert.ok(n0-walls(g,team).length<=4,'a breach, not the whole wall');
+}));
+test('herders of a walled people drive the herd out through a gate and come home at night',seeded(22,()=>{
+ const {g,team,hall}=ringed('rival');
+ const night=g.isNight.bind(g);g.isNight=()=>false;assert.equal(typeof night,'function');
+ let far=false,herder;for(let s=0;s<260&&!far;s+=.25){grazeHerd(g,team,20,.25);g.step(.25);herder=g.state.units.find(u=>u.herdWork);far=!!herder&&!within(g,team,herder)&&Math.hypot(herder.x-herder.herdWork.x,herder.z-herder.herdWork.z)<24;}
+ if(!far)console.log('herder',herder&&[herder.order,herder.workReason,herder.herdWork,herder.x-hall.x,herder.z-hall.z,herder.stuckT],'ended',g.state.ended,'pasture',JSON.stringify(pastureFor(g,team)),'gates',walls(g,team).filter(b=>b.gateOpen).length);
+ assert.ok(far,'the herd reaches grass outside the wall');
+ g.isNight=()=>true;grazeHerd(g,team,20,.25);assert.equal(herder.herdWork,undefined,'called home at dusk');
+ const home=doorstep(g,hall);let back=false;for(let k=0;k<2400&&!back;k++){g.navBudget=10;herder.order='move';herder.tx=home.x;herder.tz=home.z;g.steer(herder,.1);back=within(g,team,herder);}
+ assert.ok(back,'and back inside');
 }));

@@ -13,7 +13,7 @@ import type {CapitulationState} from './capitulation';
  * fortification nearest its present attackers. It uses the existing siegeRam lifecycle unchanged (payment,
  * carrying, assembly, crewed movement, impacts). No free engines, no remote damage.
  */
-export const RIVAL_SIEGE_RULES={version:1,reviewSeconds:20,fortificationScopeMeters:40,crewSize:3} as const;
+export const RIVAL_SIEGE_RULES={version:1,reviewSeconds:20,/** a grown town's ring stands well out from its hall */fortificationScopeMeters:75,crewSize:3} as const;
 const R=RIVAL_SIEGE_RULES;
 const FORTS=['palisade','stonewall','gate'];
 const dist=(a:{x:number;z:number},b:{x:number;z:number})=>Math.hypot(a.x-b.x,a.z-b.z);

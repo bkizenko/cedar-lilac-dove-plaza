@@ -120,8 +120,9 @@ export function assignPlacedConstruction(g: Game, b: Building) {
     !u.recalled && !u.tributeJourney && !u.trade && !u.envoy && !u.scout && !u.expedition &&
     !u.foundingJourney && !u.visit && u.drill==null && u.escortId===undefined && !hasTaskCommitment(u)
   );
-  available.sort((a,c) => Number(idle(c))-Number(idle(a)) ||
-    Math.hypot(a.x-b.x,a.z-b.z)-Math.hypot(c.x-b.x,c.z-b.z));
+  // Idle hands first, but not from the other end of the realm: a neighbour at the woodpile beats an idler in the next town.
+  const cost = (u:Unit) => Math.hypot(u.x-b.x,u.z-b.z)+(idle(u)?0:70);
+  available.sort((a,c) => cost(a)-cost(c) || a.id-c.id);
   const builders: Unit[] = [];
   const crew = b.bridge ? bridgeCrew(b.bridge) : 2;
   for(const resident of available){
