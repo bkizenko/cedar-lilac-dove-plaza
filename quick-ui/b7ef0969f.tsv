@@ -1,0 +1,27 @@
+typecheck	ok
+leader-stance.test.mjs	ok	# pass 4
+civ-theme.test.mjs	ok	# pass 7
+quick-deals.test.mjs	FAILED
+quick-deals.test.mjs	not ok 1 - scripts/quick-deals.test.mjs
+quick-deals.test.mjs	  ---
+quick-deals.test.mjs	  duration_ms: 2923.905696
+quick-deals.test.mjs	  type: 'test'
+quick-deals.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/quick-deals.test.mjs:1:1'
+quick-deals.test.mjs	  failureType: 'testCodeFailure'
+quick-deals.test.mjs	  exitCode: 1
+quick-deals.test.mjs	  signal: ~
+quick-deals.test.mjs	  error: 'test failed'
+quick-deals.test.mjs	  code: 'ERR_TEST_FAILURE'
+quick-deals.test.mjs	  ...
+quick-deals.test.mjs	1..1
+quick-deals.test.mjs	# tests 1
+quick-deals.test.mjs	# suites 0
+quick-deals.test.mjs	# pass 0
+deeds-ages.test.mjs	ok	# pass 5
+troubles.test.mjs	ok	# pass 11
+moment-feed.test.mjs	ok	# pass 7
+hud-docks-layout.test.mjs	ok	# pass 8
+achievements.test.mjs	ok	# pass 11
+people-adapter.test.mjs	ok	# pass 3
+deeds-standings.test.mjs	ok	# pass 10
+commerce.test.mjs	ok	# pass 7
