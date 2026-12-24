@@ -1,0 +1,124 @@
+age6c-bronze.test.mjs	AGE6C (methods game): the chain waits until the human has learned Forge hearth; Auto never researches it
+age6c-bronze.test.mjs	FAILED
+ages-late-ships.test.mjs	FAILED
+ages-late-ships.test.mjs	scripts/ages-late-ships.test.mjs
+battle.test.mjs	FAILED
+battle.test.mjs	a rival band turns back from bad odds before contact and commits when they are good
+birth1-auto-births.test.mjs	FAILED
+birth1-auto-births.test.mjs	MAN3: manual play (Auto off) in a shared-routes world gets the same capped horizon and grows; default worlds keep the full horizon
+boat-dimensions.test.mjs	FAILED
+boat-dimensions.test.mjs	scripts/boat-dimensions.test.mjs
+brain.test.mjs	FAILED
+brain.test.mjs	nobody tells a ruler what copper is for: it digs it because of what it then does with it, and that depends on its neighbours
+bronze-readiness.test.mjs	old optional discoveries still count and unlock the same buildings
+campaign-history.test.mjs	FAILED
+campaign-history.test.mjs	scripts/campaign-history.test.mjs
+campaign-recovery.test.mjs	FAILED
+campaign-recovery.test.mjs	scripts/campaign-recovery.test.mjs
+cereal-processing.test.mjs	FAILED
+cereal-processing.test.mjs	scripts/cereal-processing.test.mjs
+civs-landing.test.mjs	FAILED
+civs-landing.test.mjs	a land seekers party lands on foot on a pangaea map: new name, outland language, real stores, conserved world
+coastal-trade.test.mjs	FAILED
+coastal-trade.test.mjs	ordinary NPC opportunity review pays and builds its own local dock and hull, then loads and completes a physical voyage
+compact-hud.test.mjs	FAILED
+compact-hud.test.mjs	scripts/compact-hud.test.mjs
+contact-actions.test.mjs	a locally defended demand can be refused and lead to actual combat without creating or remotely crediting goods
+contact-actions.test.mjs	a responsive guard waits for the actual requested second guard before confronting an armed companion
+copper-metallurgy-chain.test.mjs	FAILED
+copper-metallurgy-chain.test.mjs	scripts/copper-metallurgy-chain.test.mjs
+dairy-worker-cargo.test.mjs	scripts/dairy-worker-cargo.test.mjs
+death-cause.test.mjs	FAILED
+death-cause.test.mjs	scripts/death-cause.test.mjs
+defense-neighbors.test.mjs	FAILED
+defense-neighbors.test.mjs	actual emergency response retains a horn-assigned foreign target outside the spatial radius
+equipment-burden.test.mjs	FAILED
+equipment-burden.test.mjs	scripts/equipment-burden.test.mjs
+era-building-upgrades.test.mjs	FAILED
+era-building-upgrades.test.mjs	scripts/era-building-upgrades.test.mjs
+expedition-forage-identity.test.mjs	FAILED
+expedition-forage-identity.test.mjs	scripts/expedition-forage-identity.test.mjs
+farm-terrain-walking.test.mjs	FAILED
+farm-terrain-walking.test.mjs	foundations: a building raised on its own legs stands on its highest contact so its legs reach the lower ground
+fibre-knowledge.test.mjs	FAILED
+fibre-knowledge.test.mjs	knowledge actions survey native trees, physically gather and deliver, pay manual cordage/weaving and equip the produced basket
+food2.test.mjs	FAILED
+food2.test.mjs	a party that lands in winter carries provisions to last until spring; a spring landing keeps its base stores
+foodq-packed-food-residue.test.mjs	FAILED
+foodq-packed-food-residue.test.mjs	scripts/foodq-packed-food-residue.test.mjs
+hearth-glance-ui.test.mjs	FAILED
+hearth-glance-ui.test.mjs	map layer buttons: influence only where the game has an influence field; all are named
+hearth-glance-ui.test.mjs	pins: one button per located alert, never more than five, each named for screen readers
+husbandry-commands.test.mjs	scripts/husbandry-commands.test.mjs
+idle-why-person-card.test.mjs	FAILED
+idle-why-person-card.test.mjs	scripts/idle-why-person-card.test.mjs
+iron-metallurgy-chain.test.mjs	FAILED
+iron-metallurgy-chain.test.mjs	native finite ore and actual charcoal become delivered bloom then usable iron, equipping a working and repaired owned tool
+keyboard-worker-bridge.test.mjs	scripts/keyboard-worker-bridge.test.mjs
+ladder-e-industrial.test.mjs	method rows: practice-learned, parents exist, gates mapped, eraHint matches the legacy age, only in ladder E worlds
+man2-manual.test.mjs	TIMEOUT
+map-camera-controls.test.mjs	FAILED
+map-camera-controls.test.mjs	scripts/map-camera-controls.test.mjs
+map-settlements.test.mjs	FAILED
+map-settlements.test.mjs	map dots remain clickable and show a single house only for a focused town
+methods-gates-wired.test.mjs	age advance (D1 b): a methods game also needs two of the next era's methods working
+module-load-order.test.mjs	FAILED
+module-load-order.test.mjs	module-top-level side-effect calls in src/game only use bindings that are initialised first
+organic-methods.test.mjs	FAILED
+organic-methods.test.mjs	an age is what people do: no goods are asked, the player may choose its course, then it settles by itself
+organic-methods.test.mjs	the player can steer: work on this comes first, stops when asked again, and is saved
+outfit-village.test.mjs	Clothe village lasts across reload, sews from exactly two raw hides and dresses a real worker
+outfit-village.test.mjs	FAILED
+production-practice.test.mjs	actual repeated useful work establishes exact-method skill; a second adult walks, observes, saves and learns only after delivered output
+quiet-sail-toggle.test.mjs	scripts/quiet-sail-toggle.test.mjs
+raid-outcome-prestige-native.test.mjs	native stolen timber is recovered only through real interception and owner-cache delivery across pickup reload
+rest-food-query-live.test.mjs	FAILED
+rest-food-query-live.test.mjs	scripts/rest-food-query-live.test.mjs
+rest-food-query.test.mjs	FAILED
+rest-food-query.test.mjs	scripts/rest-food-query.test.mjs
+rival-method-records-native.test.mjs	FAILED
+rival-method-records-native.test.mjs	ordinary rival thinking digs finite nearby clay and pays its real three-success artisan to write and physically deliver one record, preserving in-transit reload
+rival-method-records-native.test.mjs	player clay controls cannot command a rival, and missing safe reserves or a free master admit no record/payment; strict clay references keep actual owner
+rival-parity.test.mjs	FAILED
+rival-parity.test.mjs	methods games: a rival copies a method held in contact, and an enemy teaches nothing
+rival-parity.test.mjs	methods games: a rival holds only what its parents allow, learns at most one method a day, and never lapses while alive
+rival-parity.test.mjs	methods games: rivals get a record with home methods; the same method gate closes an age-only rival and opens on learning
+rival-sea-exploration.test.mjs	FAILED
+rival-sea-exploration.test.mjs	no hull: the rival pays a real hull, crews it with healthy adults, explores, returns and reports only what it saw
+rival-sea-exploration.test.mjs	per-society rejection reasons: partner known, no crew, no hull materials; cancel before departure refunds packs
+sea-hull-reservation.test.mjs	FAILED
+sea-hull-reservation.test.mjs	scripts/sea-hull-reservation.test.mjs
+settlements-hearth-cap.test.mjs	births go to the hall with room; at the ceiling growth stops there, and with every hall crowded it stops altogether
+ships-derive-legacy.test.mjs	FAILED
+ships-derive-legacy.test.mjs	scripts/ships-derive-legacy.test.mjs
+society-outcomes.test.mjs	FAILED
+society-outcomes.test.mjs	M2-15 holdout worlds (987654, 55555): decision layer vs plain rulers, 360 s
+station-catalogue.test.mjs	scripts/station-catalogue.test.mjs
+textile-production.test.mjs	FAILED
+textile-production.test.mjs	scripts/textile-production.test.mjs
+trade-food-inventory-ui.test.mjs	FAILED
+trade-food-inventory-ui.test.mjs	scripts/trade-food-inventory-ui.test.mjs
+trade-needs.test.mjs	FAILED
+trade-needs.test.mjs	a carrier killed on the road: its cargo drops as a recoverable parcel, the partner payment is refunded, the offer fails, and the sums still balance
+trade-needs.test.mjs	acceptance reserves both sides; carriers physically load, walk, are paid, carry home; receipts for load/pay/deliver; exact conservation with save/reload at every phase
+trade-needs.test.mjs	end to end through Game.step: two societies with complementary needs trade on their own review cycle, NPC to NPC, with conservation and receipts
+trade-planning.test.mjs	FAILED
+trade-planning.test.mjs	scripts/trade-planning.test.mjs
+trade-player.test.mjs	FAILED
+trade-player.test.mjs	the player offers a chosen amount of what it holds to a located village; partner answers from its own need; goods move physically and are conserved
+trader-interaction.test.mjs	FAILED
+trader-interaction.test.mjs	attack kills a need-based caravan carrier; cargo becomes finite parcels, war and a witnessed incident follow
+trader-interaction.test.mjs	attack kills a rival envoy carrier; cargo becomes finite parcels, war and a witnessed incident follow
+v14-first-winter.test.mjs	FAILED
+v14-first-winter.test.mjs	current V14 Normal default-conflict camp survives its first winter through ordinary commands and physical water delivery
+war-path.test.mjs	FAILED
+war-path.test.mjs	a rival that resolves to take a weaker town scouts, marches, besieges, takes and garrisons it
+war-path.test.mjs	the player can call the war off, and without full autonomy nobody goes to war for them
+war-path.test.mjs	the self-governing player goes the same way, and hears of it before anyone marches
+wind-navigation.test.mjs	FAILED
+wind-navigation.test.mjs	scripts/wind-navigation.test.mjs
+wonder-registry.test.mjs	TIMEOUT
+work-delivery-cue.test.mjs	FAILED
+work-delivery-cue.test.mjs	scripts/work-delivery-cue.test.mjs
+worker-activity.test.mjs	FAILED
+worker-activity.test.mjs	scripts/worker-activity.test.mjs
