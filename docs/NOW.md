@@ -68,6 +68,8 @@ Every ask from Boris since 2026-12-24 morning, ordered by how much it changes th
 23e. `next` Raiders think: with a boat and open water into the village they sail in, and they look for the gap before the wall (team-war)
 23f. `next` Roads join places people really travel between, look better, and pay: realistic speed on foot, much more for carts and pack animals, trade and closeness between towns. No racing-game boost (team-build, then Codex)
 23g. `next` The trouble screen (stability and biggest problems) as pictures instead of text
+23i. `now` Horn and call to arms confused: people left standing armed in a field go back to work by themselves (team-war, first)
+23j. `now` The horn means everybody rushes to fight; a side that outnumbers the enemy does not run (claude/fix-horn)
 23h. `now` Deals of any size, carried by real people, carts and animals; roads between peoples (Codex)
 
 ### D. After that
