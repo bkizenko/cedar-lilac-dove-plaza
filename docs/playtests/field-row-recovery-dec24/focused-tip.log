@@ -1,0 +1,20 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> test:one
+> node --import ./scripts/game-loader.mjs --test scripts/field-row-recovery.test.mjs scripts/field-delivery.test.mjs
+
+✔ partial sheaves travel once, persist in transit and clear only on real delivery (4704.361055ms)
+✔ last row and a blocked route retain sheaves, report a real remedy and recover (1055.965924ms)
+✔ delivery distinguishes picked food from finished meals and does not send an empty worker (1002.099679ms)
+✔ busy workers, neighbouring fields, other halls, guards and cargo stay protected (860.399403ms)
+✔ real Worker validates orders and saves a loading crew without granting stock (7594.771311ms)
+✔ a worker blocked from one dry harvest row reaches another row and delivers the finite crop (3586.966245ms)
+✔ a wholly blocked field releases its worker and returns a carried partial harvest once (2936.254616ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 19419.915916
