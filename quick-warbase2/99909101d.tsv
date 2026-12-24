@@ -1,0 +1,103 @@
+typecheck	ok
+ground-laid-workplaces.test.mjs	FAILED
+ground-laid-workplaces.test.mjs	not ok 3 - shared ground material binds terrain and depth displacement without new geometry per workplace
+ground-laid-workplaces.test.mjs	  ---
+ground-laid-workplaces.test.mjs	  duration_ms: 3.817373
+ground-laid-workplaces.test.mjs	  type: 'test'
+ground-laid-workplaces.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/ground-laid-workplaces.test.mjs:7:1'
+ground-laid-workplaces.test.mjs	  failureType: 'testCodeFailure'
+ground-laid-workplaces.test.mjs	  error: |-
+ground-laid-workplaces.test.mjs	    The input did not match the regular expression /fieldHeight\(fieldWorld.xz\) - fieldMatrix\[3\].y/. Input:
+ground-laid-workplaces.test.mjs	    
+ground-laid-workplaces.test.mjs	    '\n' +
+ground-laid-workplaces.test.mjs	      '        \n' +
+ground-laid-workplaces.test.mjs	      '        \n' +
+ground-laid-workplaces.test.mjs	      '        \n' +
+ground-laid-workplaces.test.mjs	      '        \n' +
+ground-laid-workplaces.test.mjs	      ' uniform sampler2D cutTileMap;uniform sampler2D cutAtlas;uniform vec4 cutInfo;uniform vec2 cutAtlasSize;\n' +
+tower-platform-controls.test.mjs	ok	# pass 2
+production-catalog.test.mjs	FAILED
+production-catalog.test.mjs	not ok 3 - twelve workplaces have distinct nonempty bounded geometry without fake ingredient meshes or permanent fire
+production-catalog.test.mjs	  ---
+production-catalog.test.mjs	  duration_ms: 74.639027
+production-catalog.test.mjs	  type: 'test'
+production-catalog.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/production-catalog.test.mjs:18:1'
+production-catalog.test.mjs	  failureType: 'testCodeFailure'
+production-catalog.test.mjs	  error: |-
+production-catalog.test.mjs	    Expected values to be strictly deep-equal:
+production-catalog.test.mjs	    + actual - expected
+production-catalog.test.mjs	    
+production-catalog.test.mjs	      [
+production-catalog.test.mjs	        'butcher',
+production-catalog.test.mjs	        'dryrack',
+production-catalog.test.mjs	        'fibreWorkshop',
+production-catalog.test.mjs	        'grindingStone',
+production-catalog.test.mjs	--
+production-catalog.test.mjs	not ok 4 - catalogue uses authoritative recipe costs and actual workplace/input blockers without paying a batch
+production-catalog.test.mjs	  ---
+production-catalog.test.mjs	  duration_ms: 3068.094844
+production-catalog.test.mjs	  type: 'test'
+production-catalog.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/production-catalog.test.mjs:23:1'
+production-catalog.test.mjs	  failureType: 'testCodeFailure'
+production-catalog.test.mjs	  error: |-
+production-catalog.test.mjs	    The input did not match the regular expression /1 logs/. Input:
+production-catalog.test.mjs	    
+production-catalog.test.mjs	    '4 raw meat · 1 fuel'
+production-catalog.test.mjs	    
+production-catalog.test.mjs	  code: 'ERR_ASSERTION'
+production-catalog.test.mjs	  name: 'AssertionError'
+production-catalog.test.mjs	  expected:
+production-catalog.test.mjs	  actual: '4 raw meat · 1 fuel'
+battle.test.mjs	ok	# pass 12
+weapon-families.test.mjs	ok	# pass 8
+building-traits.test.mjs	ok	# pass 4
+building-behaviour-complexity.test.mjs	FAILED
+building-behaviour-complexity.test.mjs	not ok 1 - every building with a build time has a complexity tier, and nothing in the table is unknown
+building-behaviour-complexity.test.mjs	  ---
+building-behaviour-complexity.test.mjs	  duration_ms: 1.378291
+building-behaviour-complexity.test.mjs	  type: 'test'
+building-behaviour-complexity.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/building-behaviour-complexity.test.mjs:5:1'
+building-behaviour-complexity.test.mjs	  failureType: 'testCodeFailure'
+building-behaviour-complexity.test.mjs	  error: 'tabletHouse needs a complexity tier'
+building-behaviour-complexity.test.mjs	  code: 'ERR_ASSERTION'
+building-behaviour-complexity.test.mjs	  name: 'AssertionError'
+building-behaviour-complexity.test.mjs	  expected: true
+building-behaviour-complexity.test.mjs	  operator: '=='
+building-behaviour-complexity.test.mjs	  stack: |-
+building-behaviour-complexity.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/building-behaviour-complexity.test.mjs:6:75)
+building-behaviour-complexity.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+building-behaviour-complexity.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+slope-tiers.test.mjs	ok	# pass 29
+skills-model.test.mjs	FAILED
+skills-model.test.mjs	not ok 13 - an apprentice working beside a master outpaces one working alone
+skills-model.test.mjs	  ---
+skills-model.test.mjs	  duration_ms: 2331.748895
+skills-model.test.mjs	  type: 'test'
+skills-model.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/skills-model.test.mjs:81:1'
+skills-model.test.mjs	  failureType: 'testCodeFailure'
+skills-model.test.mjs	  error: 'teacher effect visible after removing aptitude differences'
+skills-model.test.mjs	  code: 'ERR_ASSERTION'
+skills-model.test.mjs	  name: 'AssertionError'
+skills-model.test.mjs	  expected: true
+skills-model.test.mjs	  actual: false
+skills-model.test.mjs	  operator: '=='
+skills-model.test.mjs	  stack: |-
+skills-model.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/skills-model.test.mjs:87:9)
+skills-model.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+late2-fieldgun.test.mjs	FAILED
+late2-fieldgun.test.mjs	not ok 1 - default worlds: no field gun, no recipe use, digest unchanged; SAVE_VERSION stays 17
+late2-fieldgun.test.mjs	  ---
+late2-fieldgun.test.mjs	  duration_ms: 2515.737609
+late2-fieldgun.test.mjs	  type: 'test'
+late2-fieldgun.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/late2-fieldgun.test.mjs:33:1'
+late2-fieldgun.test.mjs	  failureType: 'testCodeFailure'
+late2-fieldgun.test.mjs	  error: |-
+late2-fieldgun.test.mjs	    Expected values to be strictly equal:
+late2-fieldgun.test.mjs	    + actual - expected
+late2-fieldgun.test.mjs	    
+late2-fieldgun.test.mjs	    + '3b99c1544049c5fb'
+late2-fieldgun.test.mjs	    - '824abd608d1931e7'
+late2-fieldgun.test.mjs	    
+late2-fieldgun.test.mjs	  code: 'ERR_ASSERTION'
+late2-fieldgun.test.mjs	  name: 'AssertionError'
+fire-strategy.test.mjs	ok	# pass 14
