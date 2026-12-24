@@ -1,0 +1,26 @@
+typecheck	ok
+eras-writing.test.mjs	ok	# pass 14
+eras-steam.test.mjs	ok	# pass 8
+wealth.test.mjs	ok	# pass 21
+civs-save.test.mjs	ok	# pass 6
+hearth-contrast.test.mjs	ok	# pass 5
+colourblind-status.test.mjs	ok	# pass 3
+start-options.test.mjs	ok	# pass 7
+deals.test.mjs	ok	# pass 12
+eras-iron.test.mjs	ok	# pass 11
+save-roundtrip-defaults.test.mjs	FAILED
+save-roundtrip-defaults.test.mjs	not ok 5 - buildings: every optional per-entity field loads when absent (new fields need a default)
+save-roundtrip-defaults.test.mjs	  ---
+save-roundtrip-defaults.test.mjs	  duration_ms: 762.106324
+save-roundtrip-defaults.test.mjs	  type: 'test'
+save-roundtrip-defaults.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/save-roundtrip-defaults.test.mjs:50:3'
+save-roundtrip-defaults.test.mjs	  failureType: 'testCodeFailure'
+save-roundtrip-defaults.test.mjs	  error: |-
+save-roundtrip-defaults.test.mjs	    fields rejected when absent (add a default in persistence.ts):
+save-roundtrip-defaults.test.mjs	    buildings.bridge: Save is damaged or incompatible (b.type===bridge&&b.bridge===undefined). The current village was not changed.
+save-roundtrip-defaults.test.mjs	    + actual - expected
+save-roundtrip-defaults.test.mjs	    
+save-roundtrip-defaults.test.mjs	    + [
+save-roundtrip-defaults.test.mjs	    +   'buildings.bridge: Save is damaged or incompatible (b.type===bridge&&b.bridge===undefined). The current village was not changed.'
+save-roundtrip-defaults.test.mjs	    + ]
+save-roundtrip-defaults.test.mjs	    - []
