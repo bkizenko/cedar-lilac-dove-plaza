@@ -5,7 +5,7 @@ import {planFoodWithdrawal,commitFoodWithdrawal} from '../tradeFood';
 import {groundHolds,drawGround,deposit} from './ground';
 import {SALT_RECIPES,SALT_RULES} from './salt';
 import {SILVER_RECIPES,SILVER_RULES} from './silverLead';
-import {LADDER_A_RULES,LODE_ITEM,LODE_MIN_AGE,LODE_NAME,TIN_RULES,ladderHash,type LodeKind,type LodeKindB,type LodeKindC,type LodeKindD,type LodeKindE} from './tinLode';
+import {LADDER_A_RULES,LODE_ITEM,LODE_MIN_AGE,LODE_NAME,TIN_RULES,ladderHash,type LodeKind,type LodeKindB,type LodeKindC,type LodeKindD,type LodeKindE,type LodeKindG} from './tinLode';
 import {NAVAL_RECIPES,NAVAL_RULES} from './navalStores';
 import {NITRE_RECIPES,NITRE_RULES} from './nitre';
 import {holdsLodeB,tickLadderBGoods} from './ladderB';
@@ -46,7 +46,8 @@ export function lodeAgeIssue(g:Game,team:number,kind:LodeKind):string|null{
  return age>=need?null:`The ${AGE_WORD[need]} Age unlocks working a ${LODE_NAME[kind]}. The deposit remains marked.`;
 }
 /** Seeded: does this rival society own a brine spring / a silver-lead lode (they ration or sell what they cut)? Never the player. */
-export function holdsLode(g:Game,team:number,kind:'brine'|'silverLead'|LodeKindB|LodeKindC|LodeKindD|LodeKindE){
+export function holdsLode(g:Game,team:number,kind:'brine'|'silverLead'|LodeKindB|LodeKindC|LodeKindD|LodeKindE|LodeKindG){
+ if(kind==='oil'||kind==='uranium')return team!==3&&!!deposit(g,team,kind);
  if(kind==='coal')return holdsLodeE(g,team,kind);
  if(kind==='alum'||kind==='sand'||kind==='gall')return holdsLodeD(g,team,kind);
  if(kind==='woad'||kind==='murex'||kind==='marble')return holdsLodeC(g,team,kind);

@@ -6,7 +6,7 @@ import {FORMATION_RULES,type FormationKind} from './formations';
 import {battleAI,tickBattle} from './battle';
 import type {Unit} from './types';
 
-export const ARENA_TYPES=['spearman','archer','swordsman','hoplite','pikeman','cavalry','arquebusier','rifleman','fieldGun'] as const;
+export const ARENA_TYPES=['spearman','archer','swordsman','hoplite','pikeman','cavalry','arquebusier','rifleman','fieldGun','tank'] as const;
 export type Side={type:typeof ARENA_TYPES[number];count:number;formation:FormationKind};
 export const STEP=.1;
 export const LIMIT=90;

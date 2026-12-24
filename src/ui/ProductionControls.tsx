@@ -4,6 +4,7 @@ import {ClothingCard} from './ClothingCard';
 import {STRUCTURE_RULES,storeysOf,raiseIssue,raiseQuote} from '../game/forces/buildings';
 import {upgradeWorth} from '../game/buildingWorth';
 import {serviceLine} from '../game/ages/runtime';
+import {choicesFor} from '../game/eras/choices';
 import {AGE_SERVICES,isAgeService} from '../game/ages/table';
 import {yearScaleOf} from '../game/calendarPacing';
 import {HAULAGE} from '../game/haulage';
@@ -32,9 +33,10 @@ export function ProductionControls({engine}:{engine:Engine}){
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;latestRequest.current++;};},[engine]);
  const craftSite=!!b&&b.team===0&&g.finished(b)&&!!(craftingBenches(b)||productionSlots(b));const gear=b&&b.team===0&&g.finished(b)?equipmentAt(g,b):[];
  const serviceNote=b&&b.team===0&&g.finished(b)?serviceLine(g,b):null;
+ const choices=b&&b.team===0?choicesFor(g,b):[];
  const raise=b&&b.team===0&&g.finished(b)&&g.state.forces&&STRUCTURE_RULES.raiseTypes.some(t=>t===b.type)?raiseQuote(b):null;
  const ruins=b&&b.team===0&&b.type==='townhall'&&g.finished(b)?g.state.ruins?.sites.filter(s=>s.kind==='village'&&s.team===0).sort((a,c)=>Math.hypot(a.x-b.x,a.z-b.z)-Math.hypot(c.x-b.x,c.z-b.z)):[];
- if(!recipes.length&&!people.length&&!craftSite&&!gear.length&&!raise&&!ruins?.length)return null;
+ if(!recipes.length&&!people.length&&!craftSite&&!gear.length&&!raise&&!ruins?.length&&!serviceNote&&!choices.length)return null;
  const run=async(command:EngineDispatchCommand)=>{
   if(engine.disposed||engine.dispatchEpoch!==epoch)return;
   const request=++latestRequest.current,selection={selectedUnitIds:g.selectedUnits().map(u=>u.id),selectedBuildingId:b?.id,selectedBoatId:g.selectedBoat??undefined};
@@ -44,6 +46,7 @@ export function ProductionControls({engine}:{engine:Engine}){
  },button='min-h-11 rounded-md border border-bronze/40 px-3 py-2 text-left text-sm disabled:opacity-50';
  return<section className="mt-3 space-y-2" aria-label="Physical production">
  {serviceNote&&<p role="status" className="text-xs text-parchment-dim">{serviceNote}</p>}
+ {!!choices.length&&<div className="flex flex-wrap gap-2" aria-label="Decide">{choices.map(c=><button key={c.id} type="button" className={button} disabled={!!c.blocked||!!g.state.ended} title={c.blocked??undefined} onClick={()=>run({kind:'settlement-decision',option:c.id})}>{c.label}{c.blocked&&<small className="block">{c.blocked}</small>}</button>)}</div>}
  {b?.type==='butcher'&&<PrepareHides engine={engine} key={b.id} yard={b}/>}
  {b?.team===0&&isClothingShelter(b.type)&&g.finished(b)&&<ClothingCard engine={engine} tailor={b} availability={recipes} withWardrobeAction/>}
  {raise&&b&&<div><button className={button} disabled={!!raiseIssue(g,b.id,0)} onClick={()=>run({kind:'raise-floor',buildingId:b.id})}>Add floor · {storeysOf(b)} → {storeysOf(b)+1} · {raise.materials.wood||0} logs · {raise.materials.stone||0} stone</button><small className="block">{raiseIssue(g,b.id,0)??upgradeWorth(b,'raise',yearScaleOf(g.state))}</small></div>}

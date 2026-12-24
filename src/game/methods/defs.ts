@@ -21,6 +21,7 @@ import {SIEGE_METHOD_DEFS} from './defs-siege';
 import {INDUSTRY_METHOD_DEFS} from './defs-industrial';
 import {ELECTRIC_METHOD_DEFS} from './defs-electric';
 import {ERAS_METHOD_DEFS} from './defs-eras';
+import {FUTURE_METHOD_DEFS} from './defs-future';
 
 const ALL:IncentiveId[]=['scarcity','loss','rivalry','market','patronage','problem','slack'];
 const root=(id:string,family:MethodFamily,name:string,skill:SkillId):MethodDef=>({id,family,name,parents:[],skill,minMastery:0,evidence:[],needs:{},incentives:[],trial:{prototype:{seconds:0}},effect:{kind:'openGate',gates:[]},eraHint:0});
@@ -101,6 +102,7 @@ export const METHOD_DEFS:readonly MethodDef[]=[
  ...FARM_METHOD_DEFS, // FARM1 farming practices (defs-farming.ts); read only with state.farmDepth
  ...SHIP_METHOD_DEFS, // SHP1 sectional ship sections (defs-ships.ts); read only with state.ships
  ...ELECTRIC_METHOD_DEFS, // ELEC1 Electric Age rows (defs-electric.ts); adjacent, counted and learned only with state.ladderF
+ ...FUTURE_METHOD_DEFS, // the ages after steam (defs-future.ts); adjacent, counted and learned only with state.ladderG
  ...INDUSTRY_METHOD_DEFS, // LATE1 Industrial Age rows (defs-industrial.ts); adjacent, counted and learned only with state.ladderE
 ];
 export const METHOD_BY_ID:ReadonlyMap<string,MethodDef>=new Map(METHOD_DEFS.map(d=>[d.id,d]));

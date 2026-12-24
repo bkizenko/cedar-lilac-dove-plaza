@@ -10,6 +10,7 @@ import {requestArmor} from './armorRequests';
 import {UNITS} from './constants';
 import {cancelPlayerRecruit} from './playerRecruitment';
 import {testAction,testSetAge,type TestAction} from './testing';
+import {answerEraChoice} from './eras/choices';
 import {lastWorldAge} from './ladder/industry';
 import {beginWaterCollections} from './survivalNeeds';
 import {validSimulationSpeed,type SimulationSpeed} from './simulationSpeed';
@@ -579,7 +580,7 @@ export function applyEngineCommand(g:Game,command:EngineDispatchCommand,selectio
     return {accepted:r.ok,reason:r.reason};
    }
    case 'settlement-decision':{
-    const r=answerSettlementOption(g,command.option);
+    const r=answerEraChoice(g,command.option)??answerSettlementOption(g,command.option);
     if(!r)return no('That decision has closed');
     g.banner(r.reason,5);return {accepted:r.ok,reason:r.reason};
    }
@@ -712,7 +713,7 @@ export function isEngineDispatchCommand(value:unknown):value is EngineDispatchCo
   'gather-targets':{stoneIds:v=>Array.isArray(v)&&v.length<=512&&v.every(integer),animalIds:v=>Array.isArray(v)&&v.length<=512&&v.every(integer)},
   'mark-chop':{treeIds:v=>Array.isArray(v)&&v.length>=1&&v.length<=1024&&v.every(integer),clear:v=>v===undefined||bool(v)},
   'construction-queue-control':{unitId:id,action:v=>v==='pause'||v==='resume'||v==='up'||v==='down'||v==='remove',siteId:optionalId},
-  'settlement-decision':{option:v=>typeof v==='string'&&v.length<128&&/^settlements(-party)?:[0-9]+:[a-z-]+$/.test(v)},
+  'settlement-decision':{option:v=>typeof v==='string'&&v.length<128&&/^(settlements(-party)?:[0-9]+:[a-z-]+|era:[a-z]+:[0-9]+:[a-zA-Z0-9-]+)$/.test(v)},
   'world-action':{action:v=>typeof v==='string'&&['supplies','weapons','heal','cultivation','raid','finish','transport','ferry'].includes(v)},
   'world-weather':{weather:v=>typeof v==='string'&&['clear','rain','storm','mist','golden','frost','drought','flood'].includes(v)},
   'world-conflict':{conflict:v=>v==='quiet'||v==='balanced'||v==='dangerous'},

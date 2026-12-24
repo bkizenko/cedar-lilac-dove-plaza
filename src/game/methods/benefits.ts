@@ -18,6 +18,7 @@ export function methodBenefit(d:MethodDef):string{
  if(e.kind==='openBuilding'){const n=e.types.map(t=>BUILDINGS[t]?.name.toLowerCase()).filter(Boolean)[0];return n?`build ${/^[aeiou]/.test(n)?'an':'a'} ${n}`:'build something new';}
  if(e.kind==='openUnit'){const n=e.types.map(t=>(UNITS as Record<string,{name?:string}>)[t]?.name).filter(Boolean)[0];return `train ${n?lower(n)+' troops':'new troops'}`;}
  if(e.kind==='openRecipe')return lower(PRODUCTION_RECIPES[e.recipes[0]]?.name??'make something new');
- for(const k of e.kind==='openGate'?e.gates:e.kind==='openSection'?e.sections:[])if(GATE[k])return GATE[k];
+ const keys=e.kind==='openGate'?e.gates:e.kind==='openSection'?e.sections:[];for(const k of keys)if(GATE[k])return GATE[k];
+ for(const k of keys){const[kind,id]=k.split(':');if(kind==='building'&&BUILDINGS[id as keyof typeof BUILDINGS]){const n=lower(BUILDINGS[id as keyof typeof BUILDINGS].name);return `build ${/^[aeiou]/.test(n)?'an':'a'} ${n}`;}if(kind==='recipe'&&PRODUCTION_RECIPES[id as keyof typeof PRODUCTION_RECIPES])return lower(PRODUCTION_RECIPES[id as keyof typeof PRODUCTION_RECIPES].name);}
  return 'work better';
 }

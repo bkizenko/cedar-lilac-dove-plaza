@@ -47,13 +47,13 @@ export const writtenDeal=(g:Game,a:number,b:number)=>works(g,a,'record.letters')
 /** Crafts set down on tablets, where somebody can still read them. Reading itself is kept only by readers. */
 export const recordsSpeak=(g:Game,team:number,methodId:string)=>!/^record\.(seals|tallies|lists|letters|alphabet)$/.test(methodId)&&canRead(g,team)&&((g.tribe(team)?.items as Record<string,number>|undefined)?.tablet??0)>0;
 /** Signs by the hundred belong to those who use them daily; a script of few signs spreads like any other craft. */
-export const fewKnow=(g:Game,team:number,methodId:string)=>(methodId==='record.lists'||methodId==='record.letters')&&!works(g,team,'record.alphabet');
+export const fewKnow=(g:Game,team:number,methodId:string)=>!serviceOn(g,team,'lendBooks')&&(methodId==='record.lists'||methodId==='record.letters')&&!works(g,team,'record.alphabet');
 
 /* ---------- news from far towns ---------- */
 const waiting=new WeakMap<Game,{at:number;input:ReportInput}[]>();
 /** Small news from a far town comes at the pace of a walker who has to remember it. Alarms, and things to decide, are never held back. */
 export function newsDelay(g:Game,r:ReportInput):number{
- if(r.scope.kind!=='village'||r.severity!=='info'&&r.severity!=='notice'||r.options||!methodsOn(g)||!teamTracked(g,0)||lettersSent(g,0))return 0;
+ if(r.scope.kind!=='village'||r.severity!=='info'&&r.severity!=='notice'||r.options||!methodsOn(g)||!teamTracked(g,0)||lettersSent(g,0)||serviceOn(g,0,'broadcast'))return 0;
  const id=r.scope.hallId,halls=g.state.buildings.filter(b=>b.team===0&&b.type==='townhall'&&b.hp>0),far=halls.find(b=>b.id===id),home=halls[0];if(!far||!home||far===home)return 0;
  const d=Math.hypot(far.x-home.x,far.z-home.z);return d<WRITING.far?0:Math.min(WRITING.lateMost,d/WRITING.walk);
 }

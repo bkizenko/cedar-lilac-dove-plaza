@@ -134,7 +134,7 @@ export function acceptPrisonerSurrender(g:Game,target:Unit,captorTeam=0,/** the 
  // A caravan escort carries a weapon on loan from its own stores: beaten (wounded) and outnumbered it may yield, and the weapon is taken with it.
  const escort=!!u.caravanArmed&&u.militia&&!u.boat&&(u.type==='spearman'||u.type==='archer'||u.type==='swordsman');
  // A fighter who has broken and run may lay down arms to whoever caught them. Riders and gun crews are not walked home this way.
- const broken=!escort&&isRouted(u)&&u.type!=='leader'&&u.type!=='cavalry'&&u.type!=='fieldGun';
+ const broken=!escort&&isRouted(u)&&u.type!=='leader'&&u.type!=='cavalry'&&u.type!=='fieldGun'&&u.type!=='tank';
  if(u.hp<=0||u.team===captorTeam||u.prisoner||u.enslavedFrom!==undefined||(u.type!=='worker'||u.militia)&&!escort&&!broken||u.boat||isDependent(g,u))return {accepted:false,reason:'Only a living unarmed adult can accept these surrender terms'};
  if(escort&&u.hp>u.maxHp*PRISONER_RULES.escortSurrenderHealth&&!escortYieldsWhenOutnumbered(u))return {accepted:false,reason:'This escort will not yield; it fights on until it is beaten'};
  const captors=g.state.units.filter(p=>armedPrisonerGuard(g,p,captorTeam)&&Math.hypot(p.x-u.x,p.z-u.z)<=PRISONER_RULES.surrenderRadiusMeters&&g.workBoard.connected(g,p.x,p.z,u.x,u.z));

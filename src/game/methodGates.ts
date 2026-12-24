@@ -33,7 +33,7 @@ export function unitEraIssue(g:Game,type:UnitType,team=0):string|null{
  const d=UNITS[type];if(!d)return null;
  const world=ladderEUnitIssue(g,type);if(world)return world; // rifleman: ladder E worlds only
  const m=resolveGate(g,team,`unit:${type}`);if(m!==undefined)return m;
- return g.tribe(team).age<d.age?"Requires "+(AGES[d.age]??(d.age===6?ageName(6):undefined))+" Age":null;
+ return g.tribe(team).age<d.age?"Requires "+(AGES[d.age]??(d.age>=6?ageName(d.age):undefined))+" Age":null;
 }
 /** Whether a trade hull class is open to the society; undefined age argument = the society's own age. */
 export function shipClassOpen(g:Game,team:number,c:{id:string;minAge:number},age=g.tribe(team)?.age??0):boolean{

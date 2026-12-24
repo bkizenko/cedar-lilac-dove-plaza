@@ -203,6 +203,7 @@ const UNIT_TYPES: UnitType[] = [
   "arquebusier",
   "rifleman",
   "fieldGun",
+  "tank",
 ];
 export const BLD_TYPES: BldType[] = [
   "threshingFloor","fibreWorkshop","potter","kiln","smokehouse","grindingStone","oven","hearth","butcher","dryrack","tanner","tailor","snare","henhouse","vineyard","press",

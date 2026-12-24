@@ -102,7 +102,7 @@ export function wildlifeFleeSpeed(c: Critter) {
 /** Owned bows shoot; spears/blades work at physical reach. Unarmed residents
  * use loose stones, following the existing game's non-inventoried ammunition rule. */
 export const HUNTING_WEAPONS={stone:{range:5,period:1.1,damage:1,speed:16},bow:{range:8,period:.9,damage:1.5,speed:22},spear:{range:2.6,period:.9,damage:1.5,speed:0},blade:{range:1.8,period:.9,damage:1.5,speed:0}} as const;
-export function huntingWeapon(u:Unit):keyof typeof HUNTING_WEAPONS{return ['archer','arquebusier','rifleman','fieldGun','ranger'].includes(u.type)?'bow':u.type==='spearman'||u.type==='hoplite'||u.type==='pikeman'||u.type==='worker'&&u.militia?'spear':['swordsman','cavalry','warden'].includes(u.type)?'blade':'stone';}
+export function huntingWeapon(u:Unit):keyof typeof HUNTING_WEAPONS{return ['archer','arquebusier','rifleman','fieldGun','tank','ranger'].includes(u.type)?'bow':u.type==='spearman'||u.type==='hoplite'||u.type==='pikeman'||u.type==='worker'&&u.militia?'spear':['swordsman','cavalry','warden'].includes(u.type)?'blade':'stone';}
 /** A person's blow on a wild animal outside the hunting task (fighting back when it charges). */
 export function strikeAnimal(g:Game,c:Critter,damage:number,u:Unit){damagePrey(g,c as HuntableCritter,damage,u.team,u.id);}
 function damagePrey(g:Game,c:HuntableCritter,damage:number,team:number,attackerId?:number){
