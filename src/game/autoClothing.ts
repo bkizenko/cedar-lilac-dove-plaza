@@ -225,7 +225,7 @@ export function tickAutoClothing(g:Game){
  if(!on(g)&&!g.state.outfitVillage&&!g.state.keepWardrobe)return changes>0;
  if(clothingSeasonAt(ambientTemperature(g))!=='hot'||g.state.outfitVillage) dress(g,c);
  if(g.state.keepWardrobe){
-  maintain(g,c);
+  maintain(g,c);if(on(g))cure(g);
   if(g.state.outfitVillage&&!wardrobe(g).need)delete g.state.outfitVillage;
   return true;
  }
