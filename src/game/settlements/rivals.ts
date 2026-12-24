@@ -10,6 +10,8 @@ import type {SettlementView} from '../breakaways';
 import {clamp01} from '../rulerCore';
 import {isDependent} from '../settlement';
 import {evaluateHall,type HallView,type RealmContext} from './terms';
+import {writtenHold} from '../eras/writing';
+import {armedMany} from '../eras/iron';
 import {adminCapacity,hallLoad,type HallCount} from './capacity';
 
 export const RIVAL_SETTLEMENT_RULES={hungerScale:100,guardMeters:46,neededGuards:2,foreignPostMeters:60,mildFrontierMeters:180} as const; // mildFrontierMeters mirrors project.ts PROJECT_RULES (not imported: project.ts pulls the realm layer into societyRuntime's import cycle)
@@ -39,14 +41,15 @@ export function rivalHallView(g:Game,team:number,v:SettlementView,legitimacy:num
   frontier:{rivalMeters:close?nd:null,claimStrength:.25+.75*Math.min(1,guards/needed)}};
 }
 /** Realm context for a rival: its daughter halls against an administration of two (no governors yet). */
-export function rivalRealm(views:readonly SettlementView[],counts:(hall:number)=>number):RealmContext{
+export function rivalRealm(views:readonly SettlementView[],counts:(hall:number)=>number,written=0):RealmContext{
  const halls:HallCount[]=views.map(v=>({charter:'colony',residents:counts(v.hall)}));
- return{load:hallLoad(halls),capacity:adminCapacity(0,false)};
+ return{load:hallLoad(halls),capacity:adminCapacity(0,false)+written};
 }
 /** Pressure (0..1) and the plain-words reasons for one rival hall from the term ledger; replaces pressureOf when state.settlements exists. */
 export function rivalPressure(g:Game,team:number,v:SettlementView,views:readonly SettlementView[],legitimacy:number):{value:number;reasons:string[];allegiance:number}{
  const view=rivalHallView(g,team,v,legitimacy),byHall=new Map(views.map(x=>[x.hall,x.residents]));
- const ev=evaluateHall(view,rivalRealm(views,h=>byHall.get(h)??0));
+ const ev=evaluateHall(view,rivalRealm(views,h=>byHall.get(h)??0,writtenHold(g,team))),armed=armedMany(g,team)?.05:0;
  const reasons=ev.top.filter(t=>t.value!==0).map(t=>`${t.cause} (${t.value>0?'+':''}${t.value})`).slice(0,4);
- return{value:Math.round(ev.pressure*1000)/1000,reasons,allegiance:ev.allegiance};
+ if(armed)reasons.push('its people have iron spears of their own');
+ return{value:Math.round(Math.min(1,ev.pressure+armed)*1000)/1000,reasons,allegiance:ev.allegiance};
 }

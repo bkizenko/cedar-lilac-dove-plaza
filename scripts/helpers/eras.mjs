@@ -1,0 +1,14 @@
+// Shared pieces for the later-age tests: a people that can do named crafts, held by living people.
+export {ensureMethodsState} from '../../src/game/methods/index.ts';
+export {ERAS_METHOD_DEFS} from '../../src/game/methods/defs-eras.ts';
+import {ensureMethodsState} from '../../src/game/methods/index.ts';
+export function knows(f,...ids){const {g,team}=f,m=ensureMethodsState(g.state).teams[String(team)]??={};
+ for(const id of ids)m[id]={v:1,stage:'working',insight:1,ceiling:1,trials:1,failures:0,holders:[f.people[0].id,f.people[1].id],provenance:[],firstAt:g.state.time,workingAt:g.state.time,lastPractisedAt:g.state.time};return m;}
+
+import {beginProduction,productionIssue,PRODUCTION_RECIPES} from '../../src/game/production.ts';
+import {run} from './age-buildings.mjs';
+import assert from 'node:assert/strict';
+/** One real batch by whichever of these people can reach the goods: the same for the player and a rival. */
+export function work(f,recipe){const {g,team}=f,b=g.state.buildings.find(b=>b.team===team&&b.type===PRODUCTION_RECIPES[recipe].workplace);let why='nobody';
+ for(const u of f.people){if(u.team!==team||u.hp<=0)continue;why=productionIssue(g,recipe,b.id,u.id);if(why===null&&beginProduction(g,recipe,b.id,u.id)){const p=g.state.production.projects.at(-1);run(g,PRODUCTION_RECIPES[recipe].workSeconds*2+120,()=>p.phase==='complete');return p;}}
+ assert.fail(`${recipe}: ${why}`);}

@@ -17,6 +17,7 @@ import {ageName} from './ladder/industry';
 export function buildingEraIssue(g:Game,type:BldType,team=0):string|null{
  const d=BUILDINGS[type];if(!d)return null;
  if(type==='inkhouse'&&g.state.ladderD!==1)return 'This world has no oak gall sources';
+ if(type==='tabletHouse'&&!g.state.methods)return 'Nobody here knows writing';
  if(type==='henhouse')return buildingEraIssue(g,'pen',team); // whoever can pen animals can keep hens
  const world=ladderEBuildingIssue(g,type);if(world)return world; // ironworks: ladder E worlds only
  const camp=campBuildingIssue(g,type,team);if(camp)return camp;

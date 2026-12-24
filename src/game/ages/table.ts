@@ -9,6 +9,8 @@ const SIZE:Record<string,readonly [number,number]>={forge:[6.4,6],smokehouse:[4,
 const D=(name:string,cost:{food?:number;wood:number;stone:number;copper?:number;iron?:number},hp:number,age:number,build:number,look:string,category:AgeCategory,slots:number,slope:AgeBuildingDef['slope'],hint:string):AgeBuildingDef=>
  ({name,w:SIZE[look][0],d:SIZE[look][1],food:0,...cost,pop:0,hp,age,hint,build,look,category,slots,slope});
 export const AGE_BUILDINGS={
+ // No age of its own: opened by written lists (methods/defs-eras.ts)
+ tabletHouse:D('Tablet house',{wood:36,stone:16},300,1,22,'workshop','Village',1,'workshop','Scribes count the stores and write letters here. They are grown people taken from the fields.'),
  // Iron
  bloomery:D('Bloomery yard',{wood:40,stone:50},340,2,26,'forge','Industry',2,'workshop','Smelts three loads of iron ore in one fire. Takes less charcoal and time than the forge.'),
  smithy:D('Smithy',{wood:50,stone:30},340,2,24,'workshop','Industry',1,'workshop','Forges nails and iron tools. Nails make building work a quarter faster.'),
@@ -52,6 +54,8 @@ export const AGE_BUILD_TIME=Object.fromEntries(AGE_TYPES.map(t=>[t,AGE_BUILDINGS
 /** Timed services: the batch has no goods, it keeps something going for a while. `seconds` is in a Classic year and grows with the length of the year. */
 export type AgeService={type:AgeBldType;seconds:number;gives:string};
 export const AGE_SERVICES={
+ keepAccounts:{type:'tabletHouse',seconds:500,gives:'stores are counted, less goes missing, and more can be built'},
+ writeLetters:{type:'tabletHouse',seconds:500,gives:'orders reach far towns as given, so more towns can be held'},
  shoeCarts:{type:'wheelwright',seconds:600,gives:'loaded carts and sleds go 25% faster'},
  turnGrain:{type:'raisedGranary',seconds:300,gives:'grain and pulses here rot 70% slower'},
  holdMoot:{type:'mootHall',seconds:300,gives:'quarrels are settled, so there is less unrest'},

@@ -66,7 +66,7 @@ import {craftingEffort} from './crafting';
 import {receiveFood,foodInventory,takeFoodLot,FOOD_KINDS,FOOD_NOURISHMENT,FOOD_NAMES} from './pantry';
 import {recordLocalFood} from './settlements/economy';
 import {recordSettlementBatch,settlementCraftRate} from './settlementSkills';
-import {notifyProductionPractice} from './extensions';
+import {notifyProductionPractice,recipeIssueOf} from './extensions';
 import {defineRecipe,EXTENSION_ITEM_KINDS,EXTENSION_ITEM_NAMES,EXTENSION_RECIPES} from './contentExtensions';
 export const ITEM_KINDS=['plantFibre','cordage','basket','clay','greenware','dryWare','pottery','potsherds','flour','rawMeat','rawHide','bone','cleanHide','driedSkin','tannin','leather','skinClothes','leatherClothes','hideCoat','yarn','cloth','lightClothes','grainSheaves','roughGrain','straw','chaff','paddedArmor','rawWool','cleanWool','woolYarn','woolCloth','felt','woolCoat','greenMalt','charcoal','copperOre','copperMetal','ironOre','ironBloom','ironMetal','ironBlade','coins','oliveOil','wine','tinOre','tin','bronze','bronzeBlade','lime','dressedStone','steel','paper','amphora','storageJar','steelBlade','book','gunpowder','stoneAxe','copperAxe','bronzeAxe','ironAxe','antlerPick','stonePick','copperPick','bronzePick','ironPick','fishingSpear','boneHook','copperHook','bronzeHook','fishingNet',...EXTENSION_ITEM_KINDS] as const;
 export type ItemKind=typeof ITEM_KINDS[number];
@@ -341,6 +341,7 @@ export function productionIssue(g:Game,recipe:ProductionRecipe,workplace:number,
  {const flint=age6Issue(g,recipe);if(flint)return flint;}
  if(isLadderRecipe(recipe)){const age=ladderAgeIssue(g,b.team,recipe);if(age)return age;}
  {const site=ladderBSiteIssue(g,recipe,b);if(site)return site;}
+ if(isAgeRecipe(recipe)){const why=recipeIssueOf(g,b.team,recipe,b);if(why)return why;}
  if(isMasonryRecipe(recipe)){const age=masonryAgeIssue(g,b.team,recipe);if(age)return age;}
  if(r.stone&&Math.floor(g.tribe(b.team).stone||0)<r.stone)return `Need ${r.stone} stone in stores`;
  if(r.copper&&Math.floor(g.tribe(b.team).copper||0)<r.copper)return `Need ${r.copper} copper in stores to alloy`;

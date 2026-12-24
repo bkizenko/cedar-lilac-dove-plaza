@@ -5,6 +5,7 @@
  * camera jump inside the map and, where a standing order caused it, that order's id.
  */
 import type {Game} from '../sim';
+import {holdNews,newsArrived,newsDelay} from '../eras/writing';
 import {seasonSecondsOf} from '../calendarPacing';
 import {REALM_RULES,SEVERITIES,type RealmState,type Report,type Scope,type Severity} from './schema';
 
@@ -14,11 +15,14 @@ export const interrupts=(s:Severity)=>s==='decision'||s==='alarm';
 export const scopeKey=(s:Scope)=>s.kind==='realm'?'realm':s.kind==='village'?'v'+s.hallId:'r'+s.regionId;
 
 export type ReportInput={/** Set false when the decision has a dedicated on-screen prompt. */announce?:boolean;scope:Scope;severity:Severity;cause:string;text:string;jump:{x:number;z:number};orderId?:number;options?:{id:string;label:string}[];expiresAt?:number};
+/** Small news from a far town, held until a walker could bring it (eras/writing.ts). */
+export function deliverNews(g:Game){for(const input of newsArrived(g))fileReport(g,input,true);}
 const interruptCount=new WeakMap<Game,{season:number;n:number}>();
 
 /** Files (or merges) one report. Returns the stored row. Never throws; no-op returning undefined when realm is off. */
-export function fileReport(g:Game,input:ReportInput):Report|undefined{
+export function fileReport(g:Game,input:ReportInput,arrived=false):Report|undefined{
  const realm=g.state.realm;if(!realm)return undefined;
+ if(!arrived){const late=newsDelay(g,input);if(late>0){holdNews(g,input,late);return undefined;}}
  const now=g.state.time,key=scopeKey(input.scope),cause=input.cause.slice(0,80),text=input.text.slice(0,REALM_RULES.maxText);
  const half=Math.max(1,(g.state.worldOptions?.size||1040)/2-1),jump={x:Math.max(-half,Math.min(half,input.jump.x)),z:Math.max(-half,Math.min(half,input.jump.z))};
  const i=realm.reports.findIndex(r=>r.cause===cause&&scopeKey(r.scope)===key&&(!input.options||input.options[0]?.id===r.options?.[0]?.id)&&(now-r.at<=REPORT_RULES.mergeWindowSeconds||r.text===text&&r.orderId!==undefined&&r.orderId===input.orderId));

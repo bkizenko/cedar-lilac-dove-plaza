@@ -56,6 +56,8 @@ export type MethodDef={
  refine?:{uses:number;mastery:number;tune:Extract<MethodEffect,{kind:'tune'}>};
  /** UI ordering, rival pacing and legacy mapping. Never a gate. */
  eraHint:number;
+ /** gates another method also opens: either will do */alsoOpens?:string[];
+ /** belongs to no age (writing, cut woods, steam as a toy): learned like any other, never counted toward an age */anyAge?:true;
 };
 export const METHOD_RULES={version:1,maxHolders:16,maxProvenance:8,maxProblems:3,maxBounties:32,maxMethodsPerTeam:512,maxIdLength:64} as const;
 export type MethodState={

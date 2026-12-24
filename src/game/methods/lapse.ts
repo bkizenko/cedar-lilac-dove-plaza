@@ -12,6 +12,7 @@ import {methodDef,isRootMethod} from './defs';
 import {METHOD_CORE_RULES as R,stageWorks,pushProvenance} from './state';
 import {craftMastery,craftPeople,teachersOf} from './minds';
 import {tellLost} from './news';
+import {fewKnow,recordsSpeak} from '../eras/writing';
 import {simulationDaySeconds} from '../calendarPacing';
 
 /** A physical record that keeps methods alive without a living holder: any bound book in store. */
@@ -23,11 +24,12 @@ export function lapseGraceSeconds(g:Game,team:number){
 export function reviewMethodHolders(g:Game,team:number){
  const map=g.state.methods?.teams[String(team)];if(!map)return;
  // Where there are teachers, a promising hand is taught before they could have worked it out alone.
- const bar=teachersOf(g,team)>0?.6:1,record=hasMethodRecordInStore(g,team);
+ const bar=teachersOf(g,team)>0?.6:1,book=hasMethodRecordInStore(g,team);
  for(const[id,m]of Object.entries(map)){
   const d=methodDef(id);if(!d||isRootMethod(d)||!stageWorks(m.stage))continue;
+  const record=book||recordsSpeak(g,team,id);
   const people=craftPeople(g,team,d.skill),alive=new Set(people.map(u=>u.id));m.holders=m.holders.filter(h=>alive.has(h));
-  if(m.holders.length||record){
+  if((m.holders.length||record)&&!fewKnow(g,team,id)){
    for(const u of people){if(m.holders.length>=METHOD_RULES.maxHolders)break;if(m.holders.includes(u.id))continue;if(craftMastery(g,u,d)+1e-9>=Math.max(d.minMastery*bar,.05))m.holders.push(u.id);}
   }
   if(m.holders.length||record){m.orphanedAt=undefined;}
