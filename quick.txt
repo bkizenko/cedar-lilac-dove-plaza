@@ -1,0 +1,3 @@
+scripts/zz-study1.test.mjs
+scripts/zz-study2.test.mjs
+scripts/zz-study3.test.mjs
