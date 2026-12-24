@@ -1,4 +1,5 @@
 import {guildPace} from './ages/serving';
+import {steamPace} from './eras/industrial/hands';
 import {workplaceBlueprint} from './workplaceTypes';
 import type {Game} from './sim';
 import type {Building} from './types';
@@ -74,7 +75,7 @@ export function recordSettlementBatch(g:Game,team:number,workplace:number,recipe
 /** Only active work improves. Output quantity, inputs, exposure and transit
  * stay unchanged. Production uses the same service radius as the Craft panel. */
 export function settlementCraftRate(g:Game,site:Building,recipe:string){
- const guild=guildPace(g,site.team);if(site.team!==0)return guild;
+ const guild=guildPace(g,site.team)*steamPace(g,site.team,recipe);if(site.team!==0)return guild;
  const id=craftFor(recipe);if(!id)return guild;
  const hall=owner(site,hallsOf(g,{kind:'realm'}));
  return hall?.localPractice?.[id]&&g.finished(hall)?guild*(1+LOCAL_CRAFT_BONUS*level(g,hall,id)):guild;

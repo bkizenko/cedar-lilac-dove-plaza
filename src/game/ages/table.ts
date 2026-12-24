@@ -1,6 +1,8 @@
 /** Buildings of the Iron, Classical and Medieval ages: one table for cost, look, card and use. Every one works through the ordinary batch system
  *  (goods in, one worker, then goods out or a timed service), so the player, Auto and every rival use them by the same rules.
  *  This file imports nothing at runtime: constants.ts, the drawing code and the menus all read it. */
+import {RENAISSANCE_BUILDINGS,RENAISSANCE_SERVICES} from '../eras/renaissance/table';
+import {INDUSTRIAL_BUILDINGS,INDUSTRIAL_SERVICES} from '../eras/industrial/table';
 export type AgeCategory='Village'|'Food'|'Industry'|'Defense';
 export type AgeBuildingDef={name:string;w:number;d:number;food:number;wood:number;stone:number;copper?:number;iron?:number;pop:number;hp:number;age:number;/** at most two short lines */hint:string;
  build:number;/** an existing building whose drawing it borrows */look:string;category:AgeCategory;slots:number;/** wheels, walls and heat: which slope class it stands like */slope:'workshop'|'storage'|'civic'};
@@ -38,6 +40,8 @@ export const AGE_BUILDINGS={
  titheBarn:D('Great barn',{wood:130,stone:60},480,4,32,'warehouse','Food',1,'storage','Room for 1200 food under one roof. Well stacked, everything in it keeps longer.'),
  blastForge:D('Blast forge',{wood:80,stone:140,iron:6},460,4,34,'forge','Industry',2,'workshop','Great bellows melt a huge load of ore straight to iron. Also turns iron into steel.'),
  armoury:D('Armoury',{wood:80,stone:90,iron:4},480,4,30,'workshop','Defense',1,'workshop','Forges swords six at a time, in iron or steel. Arms a whole company in one season.'),
+ ...RENAISSANCE_BUILDINGS,
+ ...INDUSTRIAL_BUILDINGS,
 } as const satisfies Record<string,AgeBuildingDef>;
 export type AgeBldType=keyof typeof AGE_BUILDINGS;
 export const AGE_TYPES=Object.keys(AGE_BUILDINGS) as AgeBldType[];
@@ -70,6 +74,8 @@ export const AGE_SERVICES={
  hostTraders:{type:'inn',seconds:300,gives:'trade offers come a third more often, and partners trade more'},
  keepWatch:{type:'bellTower',seconds:300,gives:'fires within 70 m burn far slower'},
  stackBarn:{type:'titheBarn',seconds:600,gives:'food kept here rots 40% slower'},
+ ...RENAISSANCE_SERVICES,
+ ...INDUSTRIAL_SERVICES,
 } as const satisfies Record<string,AgeService>;
 export type AgeServiceId=keyof typeof AGE_SERVICES;
 export const isAgeService=(r:string):r is AgeServiceId=>Object.hasOwn(AGE_SERVICES,r);
