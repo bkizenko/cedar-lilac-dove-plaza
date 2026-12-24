@@ -1,0 +1,124 @@
+typecheck	ok
+original-score.test.mjs	ok	# pass 9
+music.test.mjs	FAILED
+music.test.mjs	not ok 9 - default calm soundtrack still changes for actual attack and defense, then returns to seasonal peace
+music.test.mjs	  ---
+music.test.mjs	  duration_ms: 4.949399
+music.test.mjs	  type: 'test'
+music.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/music.test.mjs:48:1'
+music.test.mjs	  failureType: 'testCodeFailure'
+music.test.mjs	  error: |-
+music.test.mjs	    Expected values to be strictly equal:
+music.test.mjs	    + actual - expected
+music.test.mjs	    
+music.test.mjs	    + {
+music.test.mjs	    +   age: 0,
+music.test.mjs	    +   mood: 'pillage',
+music.test.mjs	    +   night: false,
+music.test.mjs	    +   people: 5,
+lab-civs.test.mjs	ok	# pass 2
+civs-cap.test.mjs	ok	# pass 2
+clothed-by-default.test.mjs	ok	# pass 4
+crowded-world.test.mjs	ok	# pass 1
+cloth2-auto-clothing.test.mjs	ok	# pass 5
+civs-save.test.mjs	ok	# pass 6
+standing-wardrobe.test.mjs	FAILED
+standing-wardrobe.test.mjs	not ok 4 - manual moves, stationed, job-locked, selected and laden residents keep their instructions and goods
+standing-wardrobe.test.mjs	  ---
+standing-wardrobe.test.mjs	  duration_ms: 1175.689304
+standing-wardrobe.test.mjs	  type: 'test'
+standing-wardrobe.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/standing-wardrobe.test.mjs:74:1'
+standing-wardrobe.test.mjs	  failureType: 'testCodeFailure'
+standing-wardrobe.test.mjs	  error: |-
+standing-wardrobe.test.mjs	    Expected values to be strictly equal:
+standing-wardrobe.test.mjs	    + actual - expected
+standing-wardrobe.test.mjs	    
+standing-wardrobe.test.mjs	    + '[{"id":706,"kind":"unit","type":"worker","team":0,"x":5.082284216461516e-16,"y":4,"z":25.85,"vx":0,"vz":0,"facing":0,"hp":48,"maxHp":48,"speed":5.4,"range":1.6,"dmg":4,"rof":1.2,"cd":0,"r":0.55,"selected":false,"order":"move","tx":75,"tz":49,"job":null,"node":null,"gatherT":0,"carry":0,"carryType":null,"target":null,"wanderT":2,"aggroT":31.532748573934274,"stride":6.198915445637499,"trade":null,"tradeTeam":0,"ageT":40000,"jobLock":false,"huntOnly":false,"stuckT":0,"pillage":-1,"stature":1.0846423342182865,"tint":0.7398537846753233,"militia":false,"name":"Guhuvour","garment":{"item":"skinClothes","condition":0.71}},{"id":707,"kind":"unit","type":"worker","team":0,"x":5.082284216461516e-16,"y":4,"z":25.85,"vx":0,"vz":0,"facing":0,"hp":48,"maxHp":48,"speed":5.4,"range":1.6,"dmg":4,"rof":1.2,"cd":0,"r":0.55,"selected":false,"order":"hold","tx":0,"tz":24,"job":null,"node":null,"gatherT":0,"carry":0,"carryType":null,"target":null,"wanderT":2,"aggroT":25.254869992735955,"stride":1.2980861451939734,"trade":null,"tradeTeam":0,"ageT":40000,"jobLock":false,"huntOnly":false,"stuckT":0,"pillage":-1,"stature":1.0960141092296722,"tint":0.5607497485330193,"militia":false,"name":"Hanivoth","garment":{"item":"skinClothes","condition":0.71},"stationOnArrival":true},{"id":708,"kind":"unit","type":"worker","team":0,"x":5.082284216461516e-16,"y":4,"z":25.85,"vx":0,"vz":0,"facing":0,"hp":48,"maxHp":48,"speed":5.4,"range":1.6,"dmg":4,"rof":1.2,"cd":0,"r":0.55,"selected":false,"order":"idle","tx":0,"tz":24,"job":null,"node":null,"gatherT":0,"carry":0,"carryType":null,"target":null,"wanderT":2,"aggroT":32.18549707846556,"stride":2.673973793520177,"trade":null,"tradeTeam":0,"ageT":40000,"jobLock":true,"huntOnly":false,"stuckT":0,"pillage":-1,"stature":1.009776312385168,"tint":0.9870966164837929,"militia":false,"name":"Vovok","garment":{"item":"skinClothes","condition":0.71}},{"id":709,"kind":"unit","type":"worker","team":0,"x":5.082284216461516e-16,"y":4,"z":25.85,"vx":0,"vz":0,"facing":0,"hp":48,"maxHp":48,"speed":5.4,"range":1.6,"dmg":4,"rof":1.2,"cd":0,"r":0.55,"selected":true,"order":"idle","tx":0,"tz":24,"job":null,"node":null,"gatherT":0,"carry":0,"carryType":null,"target":null,"wanderT":2,"aggroT":21.553968872663617,"stride":3.920150402028286,"trade":null,"tradeTeam":0,"ageT":40000,"jobLock":false,"huntOnly":false,"stuckT":0,"pillage":-1,"stature":1.0483885631171028,"tint":0.459389220878732,"militia":false,"name":"Brausebroog","garment":{"item":"skinClothes","condition":0.71}},{"id":710,"kind":"unit","type":"worker","team":0,"x":5.082284216461516e-16,"y":4,"z":25.85,"vx":0,"vz":0,"facing":0,"hp":48,"maxHp":48,"speed":5.4,"range":1.6,"dmg":4,"rof":1.2,"cd":0,"r":0.55,"selected":false,"order":"idle","tx":0,"tz":24,"job":null,"node":null,"gatherT":0,"carry":2,"carryType":"wood","target":null,"wanderT":2,"aggroT":33.5185734773886,"stride":3.4138864721023356,"trade":null,"tradeTeam":0,"ageT":40000,"jobLock":false,"huntOnly":false,"stuckT":0,"pillage":-1,"stature":1.0403381340392721,"tint":0.21302864162777313,"militia":false,"name":"Thukabrorn","garment":{"item":"skinClothes","condition":0.71}},{"id":711,"kind":"unit","type":"worker","team":0,"x":5.082284216461516e-16,"y":4,"z":25.85,"vx":0,"vz":0,"facing":0,"hp":48,"maxHp":48,"speed":5.4,"range":1.6,"dmg":4,"rof":1.2,"cd":0,"r":0.55,"selected":false,"order":"gather","tx":0,"tz":24,"job":null,"node":null,"gatherT":0,"carry":0,"carryType":null,"target":null,"wanderT":2,"aggroT":33.396681211175334,"stride":4.884978563528914,"trade":null,"tradeTeam":0,"ageT":40000,"jobLock":false,"huntOnly":false,"stuckT":0,"pillage":-1,"stature":1.0194147265840823,"tint":0.5880650904303115,"militia":false,"name":"Dharabro","garment":{"item":"hideCoat","condition":1},"spareGarment":{"item":"skinClothes","condition":0.71}}]'
+standing-wardrobe.test.mjs	    - '[{"id":706,"kind":"unit","type":"worker","team":0,"x":5.082284216461516e-16,"y":4,"z":25.85,"vx":0,"vz":0,"facing":0,"hp":48,"maxHp":48,"speed":5.4,"range":1.6,"dmg":4,"rof":1.2,"cd":0,"r":0.55,"selected":false,"order":"move","tx":75,"tz":49,"job":null,"node":null,"gatherT":0,"carry":0,"carryType":null,"target":null,"wanderT":2,"aggroT":31.532748573934274,"stride":6.198915445637499,"trade":null,"tradeTeam":0,"ageT":40000,"jobLock":false,"huntOnly":false,"stuckT":0,"pillage":-1,"stature":1.0846423342182865,"tint":0.7398537846753233,"militia":false,"name":"Guhuvour","garment":{"item":"skinClothes","condition":0.71}},{"id":707,"kind":"unit","type":"worker","team":0,"x":5.082284216461516e-16,"y":4,"z":25.85,"vx":0,"vz":0,"facing":0,"hp":48,"maxHp":48,"speed":5.4,"range":1.6,"dmg":4,"rof":1.2,"cd":0,"r":0.55,"selected":false,"order":"hold","tx":0,"tz":24,"job":null,"node":null,"gatherT":0,"carry":0,"carryType":null,"target":null,"wanderT":2,"aggroT":25.254869992735955,"stride":1.2980861451939734,"trade":null,"tradeTeam":0,"ageT":40000,"jobLock":false,"huntOnly":false,"stuckT":0,"pillage":-1,"stature":1.0960141092296722,"tint":0.5607497485330193,"militia":false,"name":"Hanivoth","garment":{"item":"skinClothes","condition":0.71},"stationOnArrival":true},{"id":708,"kind":"unit","type":"worker","team":0,"x":5.082284216461516e-16,"y":4,"z":25.85,"vx":0,"vz":0,"facing":0,"hp":48,"maxHp":48,"speed":5.4,"range":1.6,"dmg":4,"rof":1.2,"cd":0,"r":0.55,"selected":false,"order":"idle","tx":0,"tz":24,"job":null,"node":null,"gatherT":0,"carry":0,"carryType":null,"target":null,"wanderT":2,"aggroT":32.18549707846556,"stride":2.673973793520177,"trade":null,"tradeTeam":0,"ageT":40000,"jobLock":true,"huntOnly":false,"stuckT":0,"pillage":-1,"stature":1.009776312385168,"tint":0.9870966164837929,"militia":false,"name":"Vovok","garment":{"item":"skinClothes","condition":0.71}},{"id":709,"kind":"unit","type":"worker","team":0,"x":5.082284216461516e-16,"y":4,"z":25.85,"vx":0,"vz":0,"facing":0,"hp":48,"maxHp":48,"speed":5.4,"range":1.6,"dmg":4,"rof":1.2,"cd":0,"r":0.55,"selected":true,"order":"idle","tx":0,"tz":24,"job":null,"node":null,"gatherT":0,"carry":0,"carryType":null,"target":null,"wanderT":2,"aggroT":21.553968872663617,"stride":3.920150402028286,"trade":null,"tradeTeam":0,"ageT":40000,"jobLock":false,"huntOnly":false,"stuckT":0,"pillage":-1,"stature":1.0483885631171028,"tint":0.459389220878732,"militia":false,"name":"Brausebroog","garment":{"item":"skinClothes","condition":0.71}},{"id":710,"kind":"unit","type":"worker","team":0,"x":5.082284216461516e-16,"y":4,"z":25.85,"vx":0,"vz":0,"facing":0,"hp":48,"maxHp":48,"speed":5.4,"range":1.6,"dmg":4,"rof":1.2,"cd":0,"r":0.55,"selected":false,"order":"idle","tx":0,"tz":24,"job":null,"node":null,"gatherT":0,"carry":2,"carryType":"wood","target":null,"wanderT":2,"aggroT":33.5185734773886,"stride":3.4138864721023356,"trade":null,"tradeTeam":0,"ageT":40000,"jobLock":false,"huntOnly":false,"stuckT":0,"pillage":-1,"stature":1.0403381340392721,"tint":0.21302864162777313,"militia":false,"name":"Thukabrorn","garment":{"item":"skinClothes","condition":0.71}},{"id":711,"kind":"unit","type":"worker","team":0,"x":5.082284216461516e-16,"y":4,"z":25.85,"vx":0,"vz":0,"facing":0,"hp":48,"maxHp":48,"speed":5.4,"range":1.6,"dmg":4,"rof":1.2,"cd":0,"r":0.55,"selected":false,"order":"gather","tx":0,"tz":24,"job":null,"node":null,"gatherT":0,"carry":0,"carryType":null,"target":null,"wanderT":2,"aggroT":33.396681211175334,"stride":4.884978563528914,"trade":null,"tradeTeam":0,"ageT":40000,"jobLock":false,"huntOnly":false,"stuckT":0,"pillage":-1,"stature":1.0194147265840823,"tint":0.5880650904303115,"militia":false,"name":"Dharabro","garment":{"item":"skinClothes","condition":0.71}}]'
+standing-wardrobe.test.mjs	    
+standing-wardrobe.test.mjs	  code: 'ERR_ASSERTION'
+standing-wardrobe.test.mjs	  name: 'AssertionError'
+clothing-need.test.mjs	ok	# pass 3
+civs-landing.test.mjs	FAILED
+civs-landing.test.mjs	not ok 1 - a land seekers party lands on foot on a pangaea map: new name, outland language, real stores, conserved world
+civs-landing.test.mjs	  ---
+civs-landing.test.mjs	  duration_ms: 15501.700633
+civs-landing.test.mjs	  type: 'test'
+civs-landing.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/civs-landing.test.mjs:17:1'
+civs-landing.test.mjs	  failureType: 'testCodeFailure'
+civs-landing.test.mjs	  error: |-
+civs-landing.test.mjs	    what the party carries
+civs-landing.test.mjs	    + actual - expected
+civs-landing.test.mjs	    
+civs-landing.test.mjs	      {
+civs-landing.test.mjs	        copper: 0,
+civs-landing.test.mjs	    +   food: 173,
+civs-landing.test.mjs	    -   food: 90,
+civs-landing.test.mjs	        stone: 6,
+autonomy-orders.test.mjs	ok	# pass 3
+cold2-winter.test.mjs	FAILED
+cold2-winter.test.mjs	not ok 5 - COLD2: autumn satellite hearth beside the busiest far wood crew; none in summer, near a hearth, below the crew minimum, or beyond two
+cold2-winter.test.mjs	  ---
+cold2-winter.test.mjs	  duration_ms: 753.702624
+cold2-winter.test.mjs	  type: 'test'
+cold2-winter.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/cold2-winter.test.mjs:35:1'
+cold2-winter.test.mjs	  failureType: 'testCodeFailure'
+cold2-winter.test.mjs	  error: |-
+cold2-winter.test.mjs	    Expected values to be strictly equal:
+cold2-winter.test.mjs	    
+cold2-winter.test.mjs	    false !== true
+cold2-winter.test.mjs	    
+cold2-winter.test.mjs	  code: 'ERR_ASSERTION'
+cold2-winter.test.mjs	  name: 'AssertionError'
+cold2-winter.test.mjs	  expected: true
+cold2-winter.test.mjs	  actual: false
+society-relations.test.mjs	ok	# pass 12
+cold1-winter.test.mjs	FAILED
+cold1-winter.test.mjs	not ok 7 - COLD1: the cold advice names who is cold and the missing lever, from 20 s of exposure and two people
+cold1-winter.test.mjs	  ---
+cold1-winter.test.mjs	  duration_ms: 772.005393
+cold1-winter.test.mjs	  type: 'test'
+cold1-winter.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/cold1-winter.test.mjs:43:1'
+cold1-winter.test.mjs	  failureType: 'testCodeFailure'
+cold1-winter.test.mjs	  error: |-
+cold1-winter.test.mjs	    The input did not match the regular expression /Skin sewing shelter/. Input:
+cold1-winter.test.mjs	    
+cold1-winter.test.mjs	    '2 people are cold: 2 of them have no clothes: build a Clothing shelter (tailor) and sew garments from hides.'
+cold1-winter.test.mjs	    
+cold1-winter.test.mjs	  code: 'ERR_ASSERTION'
+cold1-winter.test.mjs	  name: 'AssertionError'
+cold1-winter.test.mjs	  expected:
+cold1-winter.test.mjs	  actual: '2 people are cold: 2 of them have no clothes: build a Clothing shelter (tailor) and sew garments from hides.'
+cold1-winter.test.mjs	--
+cold1-winter.test.mjs	not ok 11 - COLD1: an Auto tick cures a hide at the butcher with a hand at the stores (real project)
+cold1-winter.test.mjs	  ---
+cold1-winter.test.mjs	  duration_ms: 767.658798
+cold1-winter.test.mjs	  type: 'test'
+cold1-winter.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/cold1-winter.test.mjs:75:1'
+cold1-winter.test.mjs	  failureType: 'testCodeFailure'
+cold1-winter.test.mjs	  error: 'fleshing started'
+cold1-winter.test.mjs	  code: 'ERR_ASSERTION'
+cold1-winter.test.mjs	  name: 'AssertionError'
+cold1-winter.test.mjs	  expected: true
+cold1-winter.test.mjs	  operator: '=='
+cold1-winter.test.mjs	  stack: |-
+cold1-winter.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/cold1-winter.test.mjs:77:104)
+cold1-winter.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+cold1-winter.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+full-autonomy.test.mjs	ok	# pass 2
+wild-craft.test.mjs	FAILED
+wild-craft.test.mjs	not ok 10 - determinism, save round-trip with live jobs, strict validation, and old saves without the field
+wild-craft.test.mjs	  ---
+wild-craft.test.mjs	  duration_ms: 3354.281248
+wild-craft.test.mjs	  type: 'test'
+wild-craft.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/wild-craft.test.mjs:84:1'
+wild-craft.test.mjs	  failureType: 'testCodeFailure'
+wild-craft.test.mjs	  error: |-
+wild-craft.test.mjs	    Expected values to be strictly equal:
+wild-craft.test.mjs	    + actual - expected
+wild-craft.test.mjs	    
+wild-craft.test.mjs	    + '{"version":1,"nextId":2,"parts":{},"wounds":{},"traps":[],"projects":[{"id":1,"team":0,"recipe":"soakHide","actorId":4861,"phase":"work","progress":3.0318435179733556,"startedAt":51.20000000000019,"stationId":5143,"held":{"items":{"cleanHide":1},"goods":{},"food":{},"wood":0,"water":2},"carried":{"goods":{},"items":{},"food":{}},"cache":{"kind":"camp","x":-44,"z":218},"packet":{"x":-37.44408500565569,"z":219.23689437677055}}],"stock":{"0":{}},"practice":{},"metrics":{"produced":{},"spoiled":{},"lost":{},"consumed":{"cleanHide":1},"trapCatches":0,"bledOut":0,"completed":0},"sites":[{"id":1,"kind":"lick","x":140.3362542330356,"z":171.95496361893424,"left":10,"cap":10},{"id":2,"kind":"mine","x":-77.99780080964229,"z":254.66264502334613,"left":36,"cap":36},{"id":3,"kind":"meadow","x":-59.229998744799886,"z":202.12400748824206,"left":24,"cap":24},{"id":4,"kind":"meadow","x":-36.536775400197804,"z":253.21789713445293,"left":24,"cap":24}],"rot":{"0":{}}}'
+wild-craft.test.mjs	    - '{"version":1,"nextId":2,"parts":{},"wounds":{},"traps":[],"projects":[{"id":1,"team":0,"recipe":"soakHide","actorId":4861,"phase":"work","progress":3.0318435179733556,"startedAt":51.20000000000019,"stationId":5143,"held":{"items":{"cleanHide":1},"goods":{},"food":{},"wood":0,"water":2},"carried":{"goods":{},"items":{},"food":{}},"cache":{"kind":"camp","x":-44,"z":218},"packet":{"x":-37.677878556289336,"z":219.25927469603607}}],"stock":{"0":{}},"practice":{},"metrics":{"produced":{},"spoiled":{},"lost":{},"consumed":{"cleanHide":1},"trapCatches":0,"bledOut":0,"completed":0},"sites":[{"id":1,"kind":"lick","x":140.3362542330356,"z":171.95496361893424,"left":10,"cap":10},{"id":2,"kind":"mine","x":-77.99780080964229,"z":254.66264502334613,"left":36,"cap":36},{"id":3,"kind":"meadow","x":-59.229998744799886,"z":202.12400748824206,"left":24,"cap":24},{"id":4,"kind":"meadow","x":-36.536775400197804,"z":253.21789713445293,"left":24,"cap":24}],"rot":{"0":{}}}'
+wild-craft.test.mjs	    
+wild-craft.test.mjs	  code: 'ERR_ASSERTION'
+wild-craft.test.mjs	  name: 'AssertionError'
