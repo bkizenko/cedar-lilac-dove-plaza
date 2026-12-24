@@ -1,0 +1,389 @@
+typecheck	ok
+default-on.test.mjs	ok	# pass 3
+start-options.test.mjs	ok	# pass 7
+civ-people.test.mjs	ok	# pass 7
+people-choice.test.mjs	ok	# pass 7
+taste-envelope.test.mjs	ok	# pass 18
+people-naming.test.mjs	ok	# pass 5
+era-palette.test.mjs	FAILED
+era-palette.test.mjs	not ok 6 - a seeded Full Hearthwild village: every society starts in earths; woad gives blue banners; the arch and lime give domes; rivals follow the same rule
+era-palette.test.mjs	  ---
+era-palette.test.mjs	  duration_ms: 2108.255797
+era-palette.test.mjs	  type: 'test'
+era-palette.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/era-palette.test.mjs:93:1'
+era-palette.test.mjs	  failureType: 'testCodeFailure'
+era-palette.test.mjs	  error: 'the raw grammar has domes'
+era-palette.test.mjs	  code: 'ERR_ASSERTION'
+era-palette.test.mjs	  name: 'AssertionError'
+era-palette.test.mjs	  expected: true
+era-palette.test.mjs	  actual: false
+era-palette.test.mjs	  operator: '=='
+era-palette.test.mjs	  stack: |-
+era-palette.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/era-palette.test.mjs:118:9)
+era-palette.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+naming-saturation.test.mjs	ok	# pass 1
+culture-naming.test.mjs	ok	# pass 4
+civ-skin.test.mjs	FAILED
+civ-skin.test.mjs	not ok 14 - layer: a skin building far away is one impostor card, painted from its own palette
+civ-skin.test.mjs	  ---
+civ-skin.test.mjs	  duration_ms: 6.828773
+civ-skin.test.mjs	  type: 'test'
+civ-skin.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/civ-skin.test.mjs:129:1'
+civ-skin.test.mjs	  failureType: 'testCodeFailure'
+civ-skin.test.mjs	  error: |-
+civ-skin.test.mjs	    Expected values to be strictly equal:
+civ-skin.test.mjs	    
+civ-skin.test.mjs	    14 !== 4
+civ-skin.test.mjs	    
+civ-skin.test.mjs	  code: 'ERR_ASSERTION'
+civ-skin.test.mjs	  name: 'AssertionError'
+civ-skin.test.mjs	  expected: 4
+civ-skin.test.mjs	  actual: 14
+languages-save.test.mjs	ok	# pass 3
+languages-wiring.test.mjs	ok	# pass 4
+languages-determinism.test.mjs	ok	# pass 4
+society-identity.test.mjs	ok	# pass 3
+society-identity-ui.test.mjs	ok	# pass 1
+languages-view.test.mjs	ok	# pass 8
+languages-neighbour.test.mjs	ok	# pass 2
+breakaway-ownership-safety.test.mjs	ok	# pass 3
+civs-save.test.mjs	ok	# pass 6
+civs-landing.test.mjs	FAILED
+civs-landing.test.mjs	not ok 1 - a land seekers party lands on foot on a pangaea map: new name, outland language, real stores, conserved world
+civs-landing.test.mjs	  ---
+civs-landing.test.mjs	  duration_ms: 18442.138905
+civs-landing.test.mjs	  type: 'test'
+civs-landing.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/civs-landing.test.mjs:17:1'
+civs-landing.test.mjs	  failureType: 'testCodeFailure'
+civs-landing.test.mjs	  error: |-
+civs-landing.test.mjs	    what the party carries
+civs-landing.test.mjs	    + actual - expected
+civs-landing.test.mjs	    
+civs-landing.test.mjs	      {
+civs-landing.test.mjs	        copper: 0,
+civs-landing.test.mjs	    +   food: 173,
+civs-landing.test.mjs	    -   food: 90,
+civs-landing.test.mjs	        stone: 6,
+town-names.test.mjs	ok	# pass 17
+civs-slot-reset.test.mjs	ok	# pass 3
+civs-successors.test.mjs	FAILED
+civs-successors.test.mjs	not ok 1 - a collapsing two-hall society: the far hall becomes a successor with a daughter language; conserved
+civs-successors.test.mjs	  ---
+civs-successors.test.mjs	  duration_ms: 20119.534698
+civs-successors.test.mjs	  type: 'test'
+civs-successors.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/civs-successors.test.mjs:20:1'
+civs-successors.test.mjs	  failureType: 'testCodeFailure'
+civs-successors.test.mjs	  error: |-
+civs-successors.test.mjs	    {"successors":[],"refused":[3130],"scattered":[]}
+civs-successors.test.mjs	    
+civs-successors.test.mjs	    0 !== 1
+civs-successors.test.mjs	    
+civs-successors.test.mjs	  code: 'ERR_ASSERTION'
+civs-successors.test.mjs	  name: 'AssertionError'
+civs-successors.test.mjs	  expected: 1
+civs-successors.test.mjs	  actual: 0
+map-settlements.test.mjs	ok	# pass 5
+civs-view.test.mjs	ok	# pass 5
+community-residency.test.mjs	ok	# pass 1
+civs-determinism.test.mjs	FAILED
+civs-determinism.test.mjs	not ok 3 - inert without state.civs: the hooks do nothing and no civs field appears
+civs-determinism.test.mjs	  ---
+civs-determinism.test.mjs	  duration_ms: 10116.42967
+civs-determinism.test.mjs	  type: 'test'
+civs-determinism.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/civs-determinism.test.mjs:32:1'
+civs-determinism.test.mjs	  failureType: 'testCodeFailure'
+civs-determinism.test.mjs	  error: 'state unchanged'
+civs-determinism.test.mjs	  code: 'ERR_ASSERTION'
+civs-determinism.test.mjs	  name: 'AssertionError'
+civs-determinism.test.mjs	  expected: true
+civs-determinism.test.mjs	  actual: false
+civs-determinism.test.mjs	  operator: '=='
+civs-determinism.test.mjs	  stack: |-
+civs-determinism.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/civs-determinism.test.mjs:38:9
+civs-determinism.test.mjs	    seeded (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/civs-fixture.mjs:8:160)
+crowded-world.test.mjs	ok	# pass 1
+settlements-daughter.test.mjs	ok	# pass 3
+settlements-determinism.test.mjs	FAILED
+settlements-determinism.test.mjs	not ok 1 - same seed, same records (through stages, decision, expiry and secession)
+settlements-determinism.test.mjs	  ---
+settlements-determinism.test.mjs	  duration_ms: 11901.964303
+settlements-determinism.test.mjs	  type: 'test'
+settlements-determinism.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-determinism.test.mjs:14:1'
+settlements-determinism.test.mjs	  failureType: 'testCodeFailure'
+settlements-determinism.test.mjs	  error: |-
+settlements-determinism.test.mjs	    The input did not match the regular expression /"departed"/. Input:
+settlements-determinism.test.mjs	    
+settlements-determinism.test.mjs	    '{"s":{"version":1,"capital":4043,"halls":[{"hall":4044,"charter":"colony","foundedAt":0,"motive":"land","levy":3,"allegiance":11.3,"stage":"autonomous","terms":[{"id":"distance","value":-16.7},{"id":"overstretch","value":0},{"id":"size","value":-12},{"id":"feedsItself","value":-8},{"id":"levy","value":-18},{"id":"neglect","value":0},{"id":"strangers","value":0},{"id":"ambitiousGovernor","value":0},{"id":"courted","value":0},{"id":"oldQuarrel","value":0},{"id":"governor","value":0},{"id":"garrison","value":0},{"id":"link","value":0},{"id":"kinSeat","value":0},{"id":"aid","value":0},{"id":"leaderCame","value":0},{"id":"sharedWorks","value":0},{"id":"commonThreat","value":0},{"id":"legitimacy","value":6},{"id":"charter","value":0},{"id":"frontier","value":0}],"routeMetres":520,"routeRev":782821110,"reviewedAt":1000,"levyAt":1000}],"nextReviewIndex":0},"tribes":4,"teams":[[4043,0],[4044,0],[4045,0]]}'
+settlements-determinism.test.mjs	    
+settlements-determinism.test.mjs	  code: 'ERR_ASSERTION'
+settlements-determinism.test.mjs	  name: 'AssertionError'
+settlements-determinism.test.mjs	  expected:
+settlements-determinism.test.mjs	  actual: '{"s":{"version":1,"capital":4043,"halls":[{"hall":4044,"charter":"colony","foundedAt":0,"motive":"land","levy":3,"allegiance":11.3,"stage":"autonomous","terms":[{"id":"distance","value":-16.7},{"id":"overstretch","value":0},{"id":"size","value":-12},{"id":"feedsItself","value":-8},{"id":"levy","value":-18},{"id":"neglect","value":0},{"id":"strangers","value":0},{"id":"ambitiousGovernor","value":0},{"id":"courted","value":0},{"id":"oldQuarrel","value":0},{"id":"governor","value":0},{"id":"garrison","value":0},{"id":"link","value":0},{"id":"kinSeat","value":0},{"id":"aid","value":0},{"id":"leaderCame","value":0},{"id":"sharedWorks","value":0},{"id":"commonThreat","value":0},{"id":"legitimacy","value":6},{"id":"charter","value":0},{"id":"frontier","value":0}],"routeMetres":520,"routeRev":782821110,"reviewedAt":1000,"levyAt":1000}],"nextReviewIndex":0},"tribes":4,"teams":[[4043,0],[4044,0],[4045,0]]}'
+settlements-determinism.test.mjs	--
+settlements-determinism.test.mjs	not ok 2 - a review uses neither Math.random nor the wall clock
+settlements-determinism.test.mjs	  ---
+settlements-determinism.test.mjs	  duration_ms: 2464.597257
+settlements-determinism.test.mjs	  type: 'test'
+settlements-determinism.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-determinism.test.mjs:15:1'
+settlements-determinism.test.mjs	  failureType: 'testCodeFailure'
+settlements-determinism.test.mjs	  error: |-
+settlements-determinism.test.mjs	    Expected values to be strictly equal:
+settlements-determinism.test.mjs	    + actual - expected
+settlements-determinism.test.mjs	    
+settlements-determinism.test.mjs	    + 'autonomous'
+settlements-determinism.test.mjs	    - 'breakaway'
+settlements-determinism.test.mjs	    
+settlements-determinism.test.mjs	  code: 'ERR_ASSERTION'
+settlements-determinism.test.mjs	  name: 'AssertionError'
+settlements-player-secession.test.mjs	FAILED
+settlements-player-secession.test.mjs	not ok 6 - hallFounded: a finished player hall gets a record; with no capital it becomes the capital
+settlements-player-secession.test.mjs	  ---
+settlements-player-secession.test.mjs	  duration_ms: 2000.04825
+settlements-player-secession.test.mjs	  type: 'test'
+settlements-player-secession.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-player-secession.test.mjs:43:1'
+settlements-player-secession.test.mjs	  failureType: 'testCodeFailure'
+settlements-player-secession.test.mjs	  error: |-
+settlements-player-secession.test.mjs	    Expected values to be strictly equal:
+settlements-player-secession.test.mjs	    
+settlements-player-secession.test.mjs	    'town' !== 'colony'
+settlements-player-secession.test.mjs	    
+settlements-player-secession.test.mjs	  code: 'ERR_ASSERTION'
+settlements-player-secession.test.mjs	  name: 'AssertionError'
+settlements-player-secession.test.mjs	  expected: 'colony'
+settlements-player-secession.test.mjs	  actual: 'town'
+settlements-save.test.mjs	ok	# pass 4
+settlements-view.test.mjs	FAILED
+settlements-view.test.mjs	not ok 2 - pure helpers: bands, bearings, standings, terms sorted with levers
+settlements-view.test.mjs	  ---
+settlements-view.test.mjs	  duration_ms: 1.506328
+settlements-view.test.mjs	  type: 'test'
+settlements-view.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-view.test.mjs:16:1'
+settlements-view.test.mjs	  failureType: 'testCodeFailure'
+settlements-view.test.mjs	  error: |-
+settlements-view.test.mjs	    Expected values to be strictly equal:
+settlements-view.test.mjs	    + actual - expected
+settlements-view.test.mjs	    
+settlements-view.test.mjs	    + 'secure'
+settlements-view.test.mjs	    - 'wavering'
+settlements-view.test.mjs	    
+settlements-view.test.mjs	  code: 'ERR_ASSERTION'
+settlements-view.test.mjs	  name: 'AssertionError'
+settlements-view.test.mjs	--
+settlements-view.test.mjs	not ok 3 - hall rows: capital first without allegiance, crowded line, tracked hall bar, stage line, speciality options
+settlements-view.test.mjs	  ---
+settlements-view.test.mjs	  duration_ms: 8172.2454
+settlements-view.test.mjs	  type: 'test'
+settlements-view.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-view.test.mjs:25:1'
+settlements-view.test.mjs	  failureType: 'testCodeFailure'
+settlements-view.test.mjs	  error: |-
+settlements-view.test.mjs	    Expected values to be strictly equal:
+settlements-view.test.mjs	    + actual - expected
+settlements-view.test.mjs	    
+settlements-view.test.mjs	    + 'wavering'
+settlements-view.test.mjs	    - 'strained'
+settlements-view.test.mjs	    
+settlements-view.test.mjs	  code: 'ERR_ASSERTION'
+settlements-view.test.mjs	  name: 'AssertionError'
+settlements-view.test.mjs	--
+settlements-view.test.mjs	not ok 5 - hall decision: shown for autonomous and breakaway with the report options, not for loyal or expired
+settlements-view.test.mjs	  ---
+settlements-view.test.mjs	  duration_ms: 2309.029969
+settlements-view.test.mjs	  type: 'test'
+settlements-view.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-view.test.mjs:46:1'
+settlements-view.test.mjs	  failureType: 'testCodeFailure'
+settlements-view.test.mjs	  error: |-
+settlements-view.test.mjs	    The expression evaluated to a falsy value:
+settlements-view.test.mjs	    
+settlements-view.test.mjs	      assert.ok(d)
+settlements-view.test.mjs	    
+settlements-view.test.mjs	  code: 'ERR_ASSERTION'
+settlements-view.test.mjs	  name: 'AssertionError'
+settlements-view.test.mjs	  expected: true
+settlements-view.test.mjs	  actual: ~
+save-roundtrip-legacy.test.mjs	ok	# pass 8
+quests.test.mjs	ok	# pass 11
+neighbours.test.mjs	ok	# pass 16
+save-roundtrip-defaults.test.mjs	FAILED
+save-roundtrip-defaults.test.mjs	not ok 2 - every blank() state field outside the frozen required list loads from an older save that lacks it
+save-roundtrip-defaults.test.mjs	  ---
+save-roundtrip-defaults.test.mjs	  duration_ms: 6837.18688
+save-roundtrip-defaults.test.mjs	  type: 'test'
+save-roundtrip-defaults.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/save-roundtrip-defaults.test.mjs:32:1'
+save-roundtrip-defaults.test.mjs	  failureType: 'testCodeFailure'
+save-roundtrip-defaults.test.mjs	  error: |-
+save-roundtrip-defaults.test.mjs	    optional top-level state fields must load when absent:
+save-roundtrip-defaults.test.mjs	    production: Save is damaged or incompatible (validProductionState). The current village was not changed.
+save-roundtrip-defaults.test.mjs	    + actual - expected
+save-roundtrip-defaults.test.mjs	    
+save-roundtrip-defaults.test.mjs	    + [
+save-roundtrip-defaults.test.mjs	    +   'production: Save is damaged or incompatible (validProductionState). The current village was not changed.'
+save-roundtrip-defaults.test.mjs	    + ]
+save-roundtrip-defaults.test.mjs	    - []
+save-roundtrip-defaults.test.mjs	--
+save-roundtrip-defaults.test.mjs	not ok 4 - units: every optional per-entity field loads when absent (new fields need a default)
+save-roundtrip-defaults.test.mjs	  ---
+save-roundtrip-defaults.test.mjs	  duration_ms: 3609.407248
+save-roundtrip-defaults.test.mjs	  type: 'test'
+save-roundtrip-defaults.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/save-roundtrip-defaults.test.mjs:50:3'
+save-roundtrip-defaults.test.mjs	  failureType: 'testCodeFailure'
+save-roundtrip-defaults.test.mjs	  error: |-
+save-roundtrip-defaults.test.mjs	    fields rejected when absent (add a default in persistence.ts):
+save-roundtrip-defaults.test.mjs	    units.productionProjectId: Save is damaged or incompatible (validProductionState). The current village was not changed.
+save-roundtrip-defaults.test.mjs	    + actual - expected
+save-roundtrip-defaults.test.mjs	    
+save-roundtrip-defaults.test.mjs	    + [
+save-roundtrip-defaults.test.mjs	    +   'units.productionProjectId: Save is damaged or incompatible (validProductionState). The current village was not changed.'
+save-roundtrip-defaults.test.mjs	    + ]
+save-roundtrip-defaults.test.mjs	    - []
+save-roundtrip-defaults.test.mjs	--
+save-roundtrip-defaults.test.mjs	not ok 5 - buildings: every optional per-entity field loads when absent (new fields need a default)
+save-roundtrip-defaults.test.mjs	  ---
+save-roundtrip-defaults.test.mjs	  duration_ms: 1489.695745
+save-roundtrip-defaults.test.mjs	  type: 'test'
+save-roundtrip-defaults.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/save-roundtrip-defaults.test.mjs:50:3'
+save-roundtrip-defaults.test.mjs	  failureType: 'testCodeFailure'
+save-roundtrip-defaults.test.mjs	  error: |-
+save-roundtrip-defaults.test.mjs	    fields rejected when absent (add a default in persistence.ts):
+save-roundtrip-defaults.test.mjs	    buildings.bridge: Save is damaged or incompatible (b.type===bridge&&b.bridge===undefined). The current village was not changed.
+save-roundtrip-defaults.test.mjs	    + actual - expected
+save-roundtrip-defaults.test.mjs	    
+save-roundtrip-defaults.test.mjs	    + [
+save-roundtrip-defaults.test.mjs	    +   'buildings.bridge: Save is damaged or incompatible (b.type===bridge&&b.bridge===undefined). The current village was not changed.'
+save-roundtrip-defaults.test.mjs	    + ]
+save-roundtrip-defaults.test.mjs	    - []
+site-quests.test.mjs	FAILED
+site-quests.test.mjs	not ok 2 - core: a plain New game turns site quests on through the flag path
+site-quests.test.mjs	  ---
+site-quests.test.mjs	  duration_ms: 2695.438011
+site-quests.test.mjs	  type: 'test'
+site-quests.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/site-quests.test.mjs:36:1'
+site-quests.test.mjs	  failureType: 'testCodeFailure'
+site-quests.test.mjs	  error: 'sites placed'
+site-quests.test.mjs	  code: 'ERR_ASSERTION'
+site-quests.test.mjs	  name: 'AssertionError'
+site-quests.test.mjs	  expected: true
+site-quests.test.mjs	  actual: false
+site-quests.test.mjs	  operator: '=='
+site-quests.test.mjs	  stack: |-
+site-quests.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/site-quests.test.mjs:39:9)
+site-quests.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+raider-settlement.test.mjs	ok	# pass 3
+clothed-by-default.test.mjs	ok	# pass 4
+character-rig.test.mjs	ok	# pass 12
+people-adapter.test.mjs	ok	# pass 3
+society-decisions.test.mjs	ok	# pass 15
+lab-civs.test.mjs	ok	# pass 2
+save3-late-society.test.mjs	ok	# pass 2
+settlement-rankings.test.mjs	ok	# pass 7
+near-detail-people.test.mjs	ok	# pass 3
+start-variation.test.mjs	ok	# pass 3
+deals.test.mjs	ok	# pass 12
+storage-workplace-ui.test.mjs	FAILED
+storage-workplace-ui.test.mjs	not ok 1 - storage reads shared available lots and separate capacities; carried, paid and worn goods are not credited twice
+storage-workplace-ui.test.mjs	  ---
+storage-workplace-ui.test.mjs	  duration_ms: 4230.843923
+storage-workplace-ui.test.mjs	  type: 'test'
+storage-workplace-ui.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/storage-workplace-ui.test.mjs:8:1'
+storage-workplace-ui.test.mjs	  failureType: 'testCodeFailure'
+storage-workplace-ui.test.mjs	  error: |-
+storage-workplace-ui.test.mjs	    Expected values to be strictly equal:
+storage-workplace-ui.test.mjs	    
+storage-workplace-ui.test.mjs	    2400 !== 800
+storage-workplace-ui.test.mjs	    
+storage-workplace-ui.test.mjs	  code: 'ERR_ASSERTION'
+storage-workplace-ui.test.mjs	  name: 'AssertionError'
+storage-workplace-ui.test.mjs	  expected: 800
+storage-workplace-ui.test.mjs	  actual: 2400
+storage-workplace-ui.test.mjs	--
+storage-workplace-ui.test.mjs	not ok 4 - processing UI exposes real bread ingredients and paid progress while a returning output releases its slot
+storage-workplace-ui.test.mjs	  ---
+storage-workplace-ui.test.mjs	  duration_ms: 3534.309113
+storage-workplace-ui.test.mjs	  type: 'test'
+storage-workplace-ui.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/storage-workplace-ui.test.mjs:11:1'
+storage-workplace-ui.test.mjs	  failureType: 'testCodeFailure'
+storage-workplace-ui.test.mjs	  error: '4 bread'
+storage-workplace-ui.test.mjs	  code: 'ERR_ASSERTION'
+storage-workplace-ui.test.mjs	  name: 'AssertionError'
+storage-workplace-ui.test.mjs	  expected: true
+storage-workplace-ui.test.mjs	  actual: false
+storage-workplace-ui.test.mjs	  operator: '=='
+storage-workplace-ui.test.mjs	  stack: |-
+storage-workplace-ui.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/storage-workplace-ui.test.mjs:11:1051)
+storage-workplace-ui.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+storage-workplace-ui.test.mjs	--
+storage-workplace-ui.test.mjs	not ok 7 - paid carrier queue exposes physical unloading and an anchored stored parcel offers resume without a duplicate refund
+storage-workplace-ui.test.mjs	  ---
+storage-workplace-ui.test.mjs	  duration_ms: 2217.002081
+storage-workplace-ui.test.mjs	  type: 'test'
+storage-workplace-ui.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/storage-workplace-ui.test.mjs:14:1'
+storage-workplace-ui.test.mjs	  failureType: 'testCodeFailure'
+storage-workplace-ui.test.mjs	  error: |-
+storage-workplace-ui.test.mjs	    Expected values to be strictly equal:
+storage-workplace-ui.test.mjs	    + actual - expected
+storage-workplace-ui.test.mjs	    
+storage-workplace-ui.test.mjs	    + {
+storage-workplace-ui.test.mjs	    +   lightClothes: 5
+storage-workplace-ui.test.mjs	    + }
+storage-workplace-ui.test.mjs	    - undefined
+storage-workplace-ui.test.mjs	    
+game.test.mjs	FAILED
+game.test.mjs	not ok 9 - acoustic score crossfades, holds peace, and releases audio
+game.test.mjs	  ---
+game.test.mjs	  duration_ms: 13.779101
+game.test.mjs	  type: 'test'
+game.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/game.test.mjs:164:1'
+game.test.mjs	  failureType: 'testCodeFailure'
+game.test.mjs	  error: |-
+game.test.mjs	    The expression evaluated to a falsy value:
+game.test.mjs	    
+game.test.mjs	      assert.ok(decks[0].volume > 0 && decks[2].volume > 0)
+game.test.mjs	    
+game.test.mjs	  code: 'ERR_ASSERTION'
+game.test.mjs	  name: 'AssertionError'
+game.test.mjs	  expected: true
+game.test.mjs	  actual: false
+game.test.mjs	--
+game.test.mjs	not ok 13 - blocked workers release the task and explain lack of work
+game.test.mjs	  ---
+game.test.mjs	  duration_ms: 447.398886
+game.test.mjs	  type: 'test'
+game.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/game.test.mjs:283:1'
+game.test.mjs	  failureType: 'testCodeFailure'
+game.test.mjs	  error: |-
+game.test.mjs	    The input did not match the regular expression /No known reachable work/. Input:
+game.test.mjs	    
+game.test.mjs	    'Searching unknown ground for stone outcrops while the work sites are quiet'
+game.test.mjs	    
+game.test.mjs	  code: 'ERR_ASSERTION'
+game.test.mjs	  name: 'AssertionError'
+game.test.mjs	  expected:
+game.test.mjs	  actual: 'Searching unknown ground for stone outcrops while the work sites are quiet'
+game.test.mjs	--
+game.test.mjs	not ok 26 - cropping depletes fertility; a fallow year restores it and is saved
+game.test.mjs	  ---
+game.test.mjs	  duration_ms: 615.735791
+game.test.mjs	  type: 'test'
+game.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/game.test.mjs:555:1'
+game.test.mjs	  failureType: 'testCodeFailure'
+game.test.mjs	  error: |-
+game.test.mjs	    Expected values to be strictly equal:
+game.test.mjs	    + actual - expected
+game.test.mjs	    
+game.test.mjs	    + 0.9299999999999999
+game.test.mjs	    - 0.88
+game.test.mjs	    
+game.test.mjs	  code: 'ERR_ASSERTION'
+game.test.mjs	  name: 'AssertionError'
+game.test.mjs	--
+game.test.mjs	not ok 32 - marked trees are felled first, and burning a hall takes stores
+game.test.mjs	  ---
+game.test.mjs	  duration_ms: 444.002523
+game.test.mjs	  type: 'test'
+game.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/game.test.mjs:718:1'
+game.test.mjs	  failureType: 'testCodeFailure'
+game.test.mjs	  error: |-
+game.test.mjs	    Expected values to be strictly equal:
+game.test.mjs	    
+game.test.mjs	    1 !== 0
+game.test.mjs	    
+game.test.mjs	  code: 'ERR_ASSERTION'
