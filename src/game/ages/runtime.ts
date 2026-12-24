@@ -21,6 +21,10 @@ import {AGE_BUILDINGS,AGE_RULES as R,AGE_SERVICES,AGE_TYPES,isAgeBuilding,isAgeS
 import type {AgeRecipe} from './recipes';
 import {serviceOn,serviceSites} from './serving';
 import {wantsFacing} from '../betterWalls';
+import {eraMood} from '../eras/shared/core';
+import {wantsMending,wantsThin} from '../eras/classical/coin';
+import {ploughsWanted} from '../eras/medieval/fields';
+import {waysOf} from '../eras/shared/state';
 
 /* ---------------- services ---------------- */
 export {serviceOn,serviceSites} from './serving';
@@ -73,7 +77,7 @@ export function agePeace(g:Game,team:number):{calm:number;why:string[]}{
  if(serviceOn(g,team,'fillBaths')){calm+=R.bathCalm;why.push('Warm public baths');}
  if(serviceOn(g,team,'stagePlays')){calm+=R.playCalm;why.push('Plays at the theatre');}
  if(serviceOn(g,team,'feedPoor')){calm+=R.almsCalm;why.push('The monastery feeds the poor');}
- return{calm,why};
+ const more=eraMood(g,team);return{calm:calm+more.calm,why:[...why,...more.why]};
 }
 
 /* ---------------- need ---------------- */
@@ -87,7 +91,7 @@ export const AGE_NEEDS:Record<AgeBldType,Need>={
  bloomery:c=>c.done('forge')&&ironOreEnabled(c.g,c.team)&&(c.it.ironOre??0)>=16,
  smithy:c=>c.iron>=12&&c.pop>=10,
  saltworks:c=>c.lots.fish+(c.it.rawMeat??0)>=24,
- wheelwright:c=>haulers(c)>=3&&c.iron>=4,
+ wheelwright:c=>haulers(c)>=3&&c.iron>=4||c.iron>=8&&c.g.tribe(c.team).age>=4&&ploughsWanted(c.g,c.team)>0,
  raisedGranary:c=>c.lots.grain+c.lots.pulses>=200&&c.done('warehouse'),
  mootHall:c=>c.pop>=18,
  weavingHall:c=>c.pop>=14&&(c.it.yarn??0)+(c.it.woolYarn??0)>=12,
@@ -149,7 +153,7 @@ export const AGE_WORK:Record<AgeBldType,Batch[]>={
  bloomery:[{recipe:'forgeBlooms',want:c=>c.iron<60+c.pop*2},{recipe:'smeltBlooms',want:c=>!(c.done('blastForge')&&(c.it.ironOre??0)>=40)&&(c.it.ironBloom??0)<24&&c.iron<60+c.pop*2}],
  smithy:[{recipe:'forgeNails',want:c=>(c.it.nails??0)<R.nailsPerBuilding*2},{recipe:'forgeAxes',want:c=>bare(c,'ironAxe')<2&&c.iron>=8},{recipe:'forgePicks',want:c=>bare(c,'ironPick')<2&&c.iron>=8}],
  saltworks:[{recipe:'saltFish',want:()=>true},{recipe:'saltMeat',want:()=>true},{recipe:'boilBrinePans',want:c=>(c.it.saltLoaf??0)<16},{recipe:'boilSaltPans',want:c=>(c.it.saltLoaf??0)<6&&(c.g.tribe(c.team).wood||0)>=AGE_PLAN.woodLeft}],
- wheelwright:[{recipe:'shoeCarts',want:c=>haulers(c)>0}],
+ wheelwright:[{recipe:'shoeCarts',want:c=>haulers(c)>0},{recipe:'buildPlough',want:c=>c.iron>=8&&ploughsWanted(c.g,c.team)>0}],
  raisedGranary:[{recipe:'turnGrain',want:c=>c.lots.grain+c.lots.pulses>=40}],
  mootHall:[{recipe:'holdMoot',want:()=>true}],
  weavingHall:[{recipe:'loomWool',want:c=>(c.it.woolCloth??0)<12+c.pop/4},{recipe:'loomCloth',want:c=>(c.it.cloth??0)<12+c.pop/4}],
@@ -157,7 +161,7 @@ export const AGE_WORK:Record<AgeBldType,Batch[]>={
  bathhouse:[{recipe:'fillBaths',want:c=>(c.g.tribe(c.team).survival?.waterLiters??0)>=60+c.pop*4}],
  theatre:[{recipe:'stagePlays',want:()=>true}],
  fountainHouse:[{recipe:'mendPipes',want:()=>true}],
- mint:[{recipe:'strikeSilver',want:c=>(c.it.coins??0)<purse(c)},{recipe:'strikeCopper',want:c=>(c.it.coins??0)<purse(c)&&(c.g.tribe(c.team).copper||0)>=12}],
+ mint:[{recipe:'strikeThin',want:c=>wantsThin(c.g,c.team)&&(c.it.coins??0)<purse(c)},{recipe:'mendCoin',want:c=>wantsMending(c.g,c.team)&&(c.it.coins??0)>=purse(c)/2},{recipe:'strikeSilver',want:c=>(c.it.coins??0)<purse(c)&&!wantsThin(c.g,c.team)},{recipe:'strikeCopper',want:c=>(c.it.coins??0)<purse(c)&&(c.g.tribe(c.team).copper||0)>=12}],
  schoolhouse:[{recipe:'holdLessons',want:()=>true}],
  hospital:[{recipe:'nurseSick',want:c=>ailing(c)>0}],
  lighthouse:[{recipe:'burnLight',want:()=>true}],
@@ -171,7 +175,8 @@ export const AGE_WORK:Record<AgeBldType,Batch[]>={
  blastForge:[{recipe:'blastIron',want:c=>c.iron<80+c.pop*2},{recipe:'makeSteelBar',want:c=>c.iron>=24&&(c.it.steel??0)<16}],
  armoury:[{recipe:'forgeSteelSet',want:c=>swords(c)<soldiersWanted(c)},{recipe:'forgeSwordSet',want:c=>swords(c)<soldiersWanted(c)&&c.iron>=20}],
 };
-const purse=(c:Look)=>R.mintCoins*2+c.pop;
+/** Enough to trade with, and half a year's wages where soldiers serve for pay. */
+const purse=(c:Look)=>R.mintCoins*2+c.pop+(waysOf(c.g,c.team)?.coin?.pay?c.g.state.units.reduce((n,u)=>n+(u.team===c.team&&u.hp>0&&!u.reserve&&(u.militia||u.type!=='worker'&&u.type!=='leader')?6:0),0):0);
 const live=(g:Game,team:number)=>(g.state.production?.projects??[]).filter(p=>p.team===team&&p.phase!=='complete'&&p.phase!=='lost');
 const spare=(g:Game,u:Unit,team:number)=>u.team===team&&u.hp>u.maxHp*.5&&u.type==='worker'&&!u.militia&&!u.prisoner&&!u.jobLock&&!u.carry&&(u.order==='idle'||u.order==='gather')&&!isDependent(g,u)&&!hasTaskCommitment(u);
 /** Whoever stands ready at the stores, else the nearest free hands by name. */

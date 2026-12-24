@@ -13,7 +13,7 @@ export const AGE_BUILDINGS={
  bloomery:D('Bloomery yard',{wood:40,stone:50},340,2,26,'forge','Industry',2,'workshop','Smelts three loads of iron ore in one fire. Takes less charcoal and time than the forge.'),
  smithy:D('Smithy',{wood:50,stone:30},340,2,24,'workshop','Industry',1,'workshop','Forges nails and iron tools. Nails make building work a quarter faster.'),
  saltworks:D('Saltworks',{wood:36,stone:14},260,2,20,'smokehouse','Food',2,'workshop','Boils salt, then salts fish and meat. Salted food keeps, whatever the weather.'),
- wheelwright:D('Wheelwright',{wood:50,stone:8},280,2,22,'workshop','Industry',1,'workshop','Fits iron tyres to carts and sleds. Loaded ones go a quarter faster.'),
+ wheelwright:D('Wheelwright',{wood:50,stone:8},280,2,22,'workshop','Industry',1,'workshop','Fits iron tyres, so loaded carts go a quarter faster. Later builds heavy ploughs for wet ground.'),
  raisedGranary:D('Raised granary',{wood:56,stone:8},260,2,20,'warehouse','Food',1,'storage','Room for 400 food off the damp ground. Grain that is turned here hardly rots.'),
  mootHall:D('Moot hall',{wood:70,stone:20},420,2,26,'barracks','Village',1,'civic','People gather here by the fire and settle quarrels. Calms unrest.'),
  weavingHall:D('Weaving hall',{wood:54,stone:6},280,2,22,'workshop','Industry',2,'workshop','Standing looms weave four times the cloth in one go. Takes plant or wool yarn.'),

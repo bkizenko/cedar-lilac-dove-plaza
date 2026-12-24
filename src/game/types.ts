@@ -647,6 +647,8 @@ export type Particle = {
 };
 
 export type GameState = {
+  /** Coin, bread, sickness, officials, mills, wages and fairs of each people (eras/shared/state.ts); absent = none begun. */
+  ways?:import('./eras/shared/state').WaysState;
   /** Test Lab crop: regenerate original terrain before restoring the smaller central map. */
   labCropFrom?: number;
   expandedFrom?: number;

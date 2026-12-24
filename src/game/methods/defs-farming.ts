@@ -15,4 +15,5 @@ export const FARM_METHOD_DEFS:readonly MethodDef[]=[
  row('field.ploughing','Ploughing deep',['field.seedSelection'],[['farm:ploughed',120]],50,1,.2),
  row('field.seedSaving','Saving the best seed',['field.seedSelection'],[['farm:harvests',5]],30,1),
  row('food.granaryCare','Dry granary care',['field.seedSelection'],[['farm:harvests',6],['built:warehouse',1]],40,1),
+ {...row('field.heavyPlough','Heavy ploughs',['field.manuring','field.ploughing'],[['farm:harvests',10],['built:wheelwright',1]],60,4,.25),trial:{prototype:{wood:10,items:{ironMetal:4},seconds:60}},effect:{kind:'openRecipe',recipes:['buildPlough']},scarce:['food']},
 ];

@@ -16,6 +16,7 @@ import {localFoodBalance} from './economy';
  * moves one warned stage (stageStep), applies the stage's effects, files decisions and sends the levy.
  */
 import type {Game} from '../sim';
+import {ambitionOf} from '../eras/classical/officials';
 import type {Building,Unit} from '../types';
 import {registerTickHook,registerSocietyEventHook} from '../extensions';
 import {registerInvasionModifier} from '../invasionModifiers';
@@ -104,7 +105,7 @@ export function buildHallView(g:Game,rec:HallRecord,hall:Building,capital:Buildi
  return{charter:rec.charter,residents,capitalResidents:counts.get(capital.id)??0,routeMetres:hallRouteMetres(g,rec,hall,capital),
   selfSufficiency:foods.hasFoodHistory?clamp01(foods.localFood/Math.max(.1,foods.demandPerMinute)):clamp01(residents/10)*(status==='thriving'?1:status==='struggling'?.3:.7),levy:rec.levy,
   hunger,raidedUnrelieved:hall.hp<hall.maxHp*.7&&armedHere===0&&fs.guards===0,expiredRequests:0,
-  foreignShare:residents>0?foreign/residents:0,dialectDistance:0,governor:gov?{quality:gov.quality,ambition:0}:null,
+  foreignShare:residents>0?foreign/residents:0,dialectDistance:0,governor:gov?{quality:gov.quality,ambition:ambitionOf(g,hall)}:null,
   foreignInfluence:near?clamp01((PROJECT_RULES.mildFrontierMeters-nd)/PROJECT_RULES.mildFrontierMeters):0,
   foreignPost:s.buildings.some(b=>b.team!==0&&b.team!==3&&b.type==='cornerstone'&&b.hp>0&&g.finished(b)&&dist(b,hall)<RUNTIME_RULES.foreignPostMeters),
   rivalDiplomacy:near?rivalProfile(g,near.owner)?.diplomacy??.5:.5,

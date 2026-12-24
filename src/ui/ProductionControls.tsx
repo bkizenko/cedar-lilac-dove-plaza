@@ -3,6 +3,7 @@ import {PrepareHides} from './PrepareHides';
 import {ClothingCard} from './ClothingCard';
 import {STRUCTURE_RULES,storeysOf,raiseIssue,raiseQuote} from '../game/forces/buildings';
 import {upgradeWorth} from '../game/buildingWorth';
+import {EraCard} from './EraCard';import {eraCards} from '../game/eras/shared/core';
 import {serviceLine} from '../game/ages/runtime';
 import {AGE_SERVICES,isAgeService} from '../game/ages/table';
 import {yearScaleOf} from '../game/calendarPacing';
@@ -34,7 +35,8 @@ export function ProductionControls({engine}:{engine:Engine}){
  const serviceNote=b&&b.team===0&&g.finished(b)?serviceLine(g,b):null;
  const raise=b&&b.team===0&&g.finished(b)&&g.state.forces&&STRUCTURE_RULES.raiseTypes.some(t=>t===b.type)?raiseQuote(b):null;
  const ruins=b&&b.team===0&&b.type==='townhall'&&g.finished(b)?g.state.ruins?.sites.filter(s=>s.kind==='village'&&s.team===0).sort((a,c)=>Math.hypot(a.x-b.x,a.z-b.z)-Math.hypot(c.x-b.x,c.z-b.z)):[];
- if(!recipes.length&&!people.length&&!craftSite&&!gear.length&&!raise&&!ruins?.length)return null;
+ const eras=!!b&&b.team===0&&eraCards(g,b).length>0;
+ if(!eras&&!recipes.length&&!people.length&&!craftSite&&!gear.length&&!raise&&!ruins?.length)return null;
  const run=async(command:EngineDispatchCommand)=>{
   if(engine.disposed||engine.dispatchEpoch!==epoch)return;
   const request=++latestRequest.current,selection={selectedUnitIds:g.selectedUnits().map(u=>u.id),selectedBuildingId:b?.id,selectedBoatId:g.selectedBoat??undefined};
@@ -44,6 +46,7 @@ export function ProductionControls({engine}:{engine:Engine}){
  },button='min-h-11 rounded-md border border-bronze/40 px-3 py-2 text-left text-sm disabled:opacity-50';
  return<section className="mt-3 space-y-2" aria-label="Physical production">
  {serviceNote&&<p role="status" className="text-xs text-parchment-dim">{serviceNote}</p>}
+ {eras&&b&&<EraCard engine={engine} building={b} run={run}/>}
  {b?.type==='butcher'&&<PrepareHides engine={engine} key={b.id} yard={b}/>}
  {b?.team===0&&isClothingShelter(b.type)&&g.finished(b)&&<ClothingCard engine={engine} tailor={b} availability={recipes} withWardrobeAction/>}
  {raise&&b&&<div><button className={button} disabled={!!raiseIssue(g,b.id,0)} onClick={()=>run({kind:'raise-floor',buildingId:b.id})}>Add floor · {storeysOf(b)} → {storeysOf(b)+1} · {raise.materials.wood||0} logs · {raise.materials.stone||0} stone</button><small className="block">{raiseIssue(g,b.id,0)??upgradeWorth(b,'raise',yearScaleOf(g.state))}</small></div>}
