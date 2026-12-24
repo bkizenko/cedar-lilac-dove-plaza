@@ -1,0 +1,26 @@
+typecheck	ok
+archery-drill.test.mjs	ok	# pass 5
+ways-in.test.mjs	ok	# pass 6
+alarm-proportion.test.mjs	FAILED
+alarm-proportion.test.mjs	not ok 3 - trained and armed defenders answer first; enough of them, and nobody leaves work
+alarm-proportion.test.mjs	  ---
+alarm-proportion.test.mjs	  duration_ms: 1839.81817
+alarm-proportion.test.mjs	  type: 'test'
+alarm-proportion.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/alarm-proportion.test.mjs:25:1'
+alarm-proportion.test.mjs	  failureType: 'testCodeFailure'
+alarm-proportion.test.mjs	  error: '8 reached'
+alarm-proportion.test.mjs	  code: 'ERR_ASSERTION'
+alarm-proportion.test.mjs	  name: 'AssertionError'
+alarm-proportion.test.mjs	  expected: true
+alarm-proportion.test.mjs	  actual: false
+alarm-proportion.test.mjs	  operator: '=='
+alarm-proportion.test.mjs	  stack: |-
+alarm-proportion.test.mjs	    farmers (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/alarm-proportion.test.mjs:27:184)
+alarm-proportion.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/alarm-proportion.test.mjs:28:12)
+horn-charge.test.mjs	ok	# pass 13
+combat-doctrine.test.mjs	ok	# pass 9
+soldier-orders.test.mjs	ok	# pass 8
+traffic-bottlenecks.test.mjs	ok	# pass 6
+raid-fight.test.mjs	ok	# pass 7
+town-war.test.mjs	ok	# pass 12
+war-path.test.mjs	ok	# pass 4
