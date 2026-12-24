@@ -5,19 +5,19 @@ import {campaignsAgainst} from '../rivalInvasion';
 import {strategyOf} from '../strategy/state';
 import {yearSecondsOf} from '../calendarPacing';
 import {reserveSeconds} from '../settlement';
-import type {MindTeam} from './state';
+import type {TownWall} from './state';
 export const DANGER_RULES={/** below this nobody spends a season on a wall */wallFrom:.3,/** a host is coming: homes can wait, bread cannot */urgent:.6,/** armed strangers this near the hall are a raid worth remembering */alarmMetres:60,sightMetres:45,borderMetres:260,richPeople:12,richWood:200} as const;
 const D=DANGER_RULES;
 export type Danger={level:number;why:string};
 type P={x:number;z:number};
 /** Remember armed enemies that came close to the hall, seen by somebody of ours. */
-export function noteAlarm(g:Game,team:number,hall:P,ts:MindTeam){
+export function noteAlarm(g:Game,team:number,hall:P,ts:TownWall){
  for(const u of g.state.units){
   if(u.team===team||u.hp<=0||u.prisoner||u.visit||u.envoy||(!u.militia&&(u.type==='worker'||u.type==='leader'))||Math.hypot(u.x-hall.x,u.z-hall.z)>D.alarmMetres||!g.isFoe(team,u.team))continue;
   if(g.state.units.some(o=>o.team===team&&o.hp>0&&Math.hypot(o.x-u.x,o.z-u.z)<=D.sightMetres)){ts.alarmAt=g.state.time;return;}
  }
 }
-export function dangerOf(g:Game,team:number,hall:P|null,ts:MindTeam|undefined):Danger{
+export function dangerOf(g:Game,team:number,hall:P|null,ts:TownWall|undefined,people=g.popNow(team)):Danger{
  const out:Danger[]=[{level:0,why:'nothing threatens us'}],year=yearSecondsOf(g.state),name=(id:number)=>g.tribe(id)?.name??'a neighbour';
  const host=campaignsAgainst(g,team)[0];if(host)out.push({level:1,why:`${name(host.team)} is coming against us`});
  if(ts?.alarmAt!==undefined&&g.state.time-ts.alarmAt<year)out.push({level:g.state.time-ts.alarmAt<year/6?.7:.5,why:'raiders have been at our doors'});
@@ -27,6 +27,6 @@ export function dangerOf(g:Game,team:number,hall:P|null,ts:MindTeam|undefined):D
   const near=(g.state.observedSettlements??[]).find(o=>o.observer===team&&o.owner!==team&&o.owner!==3&&o.active&&g.tribe(o.owner)?.alive!==false&&Math.hypot(o.x-hall.x,o.z-hall.z)<D.borderMetres);
   if(near)out.push({level:.35,why:`${name(near.owner)} lives close by`});
  }
- if(g.popNow(team)>=D.richPeople&&(g.tribe(team).wood||0)>=D.richWood&&reserveSeconds(g,team)>=year*.5)out.push({level:.3,why:'our stores are worth stealing'});
+ if(people>=D.richPeople&&(g.tribe(team).wood||0)>=D.richWood&&reserveSeconds(g,team)>=year*.5)out.push({level:.3,why:'our stores are worth stealing'});
  return out.sort((a,b)=>b.level-a.level)[0];
 }

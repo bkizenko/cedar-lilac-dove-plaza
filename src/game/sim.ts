@@ -298,6 +298,7 @@ import {armyResting,callUp} from "./soldierLife";
 import {townBlow,leaveToFire,burnOrder} from "./townWar";
 import {toolBlow,toolReach,wearToolArm} from "./toolWeapons";
 import {plannedFoodRoom,storeStep} from "./storePlanning";
+import {breakIn,handBlow} from "./breakIn";
 import {FOOD_ROOM,buildingFoodRoom} from "./storeRoom";
 import {tickAutoDefence} from "./autoDefence";
 import {tickAutoClothing} from "./autoClothing";
@@ -5754,7 +5755,7 @@ export class Game {
       this.applyCombatDamage(attacker.team,by,dmg*matchup.multiplier*BATTLE_RULES.splashShare,attacker.id,attacker.conflictIntent);
     const sent=attacker.kind==='unit'&&target.kind==='building'?townBlow(this,attacker,target):undefined; // what the party was sent to do decides about torches
     const torch=sent!==undefined?sent:attacker.kind==='unit'&&target.kind==='building'&&this.state.raidWar===1?raidWarStrike(this,attacker,target):1; // RAIDWAR: a torch lights what it strikes; the blow only chips
-    this.applyCombatDamage(attacker.team,target,dmg*tool*matchup.multiplier*torch,attacker.id,attacker.kind==='unit'?attacker.conflictIntent:undefined);
+    this.applyCombatDamage(attacker.team,target,dmg*tool*matchup.multiplier*torch*(attacker.kind==='unit'?handBlow(target):1),attacker.id,attacker.kind==='unit'?attacker.conflictIntent:undefined);
   }
 
   applyCombatDamage(attackerTeam:number,target:Unit|Building,dmg:number,sourceId?:number,sourceIntent?:import('./conflictIntent').ConflictIntent) {
@@ -5979,6 +5980,7 @@ export class Game {
       return;
     }
     if (u.order === "attack") {
+      if(!tactic)breakIn(this,u); // a wall in the way is broken, not stood before
       if(!tactic&&u.target?.kind==="building"){
         const nearby=this.acquireTarget(u,Math.max(6,u.range+3));
         if(nearby?.kind==="unit")u.target=nearby;
@@ -6143,7 +6145,7 @@ export class Game {
       const gz = t && t.hp > 0 ? t.z : p.tz;
       const d = Math.hypot(p.x - gx, p.y - gy, p.z - gz);
       if (d < 0.7 || p.life <= 0) {
-        if(t && t.hp>0)this.applyCombatDamage(p.team,t,p.dmg,p.attackerId,p.conflictIntent);
+        if(t && t.hp>0)this.applyCombatDamage(p.team,t,p.dmg*handBlow(t),p.attackerId,p.conflictIntent);
         ps.splice(i, 1);
         continue;
       }

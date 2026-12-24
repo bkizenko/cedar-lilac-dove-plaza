@@ -1,3 +1,4 @@
+import {wallTowards} from './breakIn';
 import {goalMayStrike} from './townGoal';
 import {tickTownNews} from './townWar';
 import {RAIDER_OCCUPATION,raiderGarrison,tickRaiderOccupations} from './raiderOccupation';
@@ -89,7 +90,7 @@ export function secureVillage(g:Game,hallId:number){
  const selected=g.selectedUnits().filter(u=>armed(g,u,0)&&!u.boat);
  const guards=selected.length?selected:g.state.units.filter(u=>armed(g,u,0)&&!u.boat&&Math.hypot(u.x-hall.x,u.z-hall.z)<=CONFLICT_RULES.controlRadiusMeters);
  if(!guards.length)return {accepted:false,reason:'Bring armed adults to the village or select a party to approach it'};
- if(!guards.some(u=>g.interactionSpot(u,hall)))return {accepted:false,reason:'No reachable entrance to the village control point'};
+ if(!guards.some(u=>g.interactionSpot(u,hall)||wallTowards(g,u,hall)))return {accepted:false,reason:'No reachable entrance to the village control point'};
  setPartyIntent(g,guards,'occupy');
  let control=controls(g).find(c=>c.hallId===hall.id&&c.controllerTeam===0&&c.phase!=='withdrawn'&&c.phase!=='integrated'&&c.phase!=='dominated');
  if(!control){
@@ -97,7 +98,7 @@ export function secureVillage(g:Game,hallId:number){
   const residentIds=g.state.units.filter(u=>u.team===hall.team&&(u.homeHall===hall.id||u.homeHall===undefined&&Math.hypot(u.x-hall.x,u.z-hall.z)<=CONFLICT_RULES.settlementScopeMeters)).map(u=>u.id);
   control={id:g.id(),hallId:hall.id,formerTeam:hall.team,controllerTeam:0,buildingIds,residentIds,guardIds:guards.map(u=>u.id),phase:'approaching',holdSeconds:0,createdAt:g.state.time};controls(g).push(control);
  }else control.guardIds=[...new Set([...control.guardIds,...guards.map(u=>u.id)])];
- for(const guard of guards){const spot=g.interactionSpot(guard,hall)!;guard.order='move';guard.tx=spot.x;guard.tz=spot.z;guard.workReason='Securing the living village — protected buildings stay intact';}
+ for(const guard of guards){const spot=g.interactionSpot(guard,hall)??hall;guard.order='move';guard.tx=spot.x;guard.tz=spot.z;guard.workReason='Securing the living village — protected buildings stay intact';}
  return {accepted:true,reason:'Approaching to secure local control',occupationId:control.id};
 }
 export function occupationActorAI(g:Game,u:Unit,dt:number){
@@ -117,7 +118,9 @@ export function occupationActorAI(g:Game,u:Unit,dt:number){
  // A party on its way to take a hall meets whoever bars the road, then goes on.
  const bar=g.acquireTarget(u,Math.max(12,u.range+2));if(bar?.kind==='unit'){u.target=bar;u.order='attack';g.combatAI(u,dt);return true;}
  if(Math.hypot(u.x-hall.x,u.z-hall.z)<=CONFLICT_RULES.controlRadiusMeters){u.order='hold';u.workReason=control.phase==='held'?'Garrison holding the village':'Holding the village control point';return false;}
+ const wall=wallTowards(g,u,hall);if(wall){u.target=wall;u.order='attack';u.workReason=wall.type==='gate'?'Breaking down the gate':'Breaking through the wall';g.combatAI(u,dt);return true;}
  const spot=g.interactionSpot(u,hall);if(!spot){u.order='hold';u.workReason='Village approach blocked — no reachable entrance';return true;}
+ if(u.target?.kind==='building')u.target=null;
  u.order='move';u.tx=spot.x;u.tz=spot.z;g.steer(u,dt);return true;
 }
 /** Physical control is separate from legal ownership; no remote annexation/goods. */

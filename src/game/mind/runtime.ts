@@ -7,7 +7,7 @@
 import type {Game} from '../sim';
 import type {BldType,Building} from '../types';
 import {BUILDINGS} from '../constants';
-import {buildingCost} from '../construction';
+import {buildingCost,orderConstruction} from '../construction';
 import {reserveSeconds,foodDemand,isDependent,farmHarvestEstimate} from '../settlement';
 import {yearSecondsOf,simulationDaySeconds} from '../calendarPacing';
 import {plotArea,expansionCost,validPlot} from '../plots';
@@ -26,7 +26,7 @@ import {ownPrestigeView,prestigeCurve,usefulTradeCount,PRESTIGE_SCORE_RULES,type
 import {clamp01} from '../rulerCore';
 import {MIND_RULES,mindTemperament,standing,goalStates,scoreProjects,reviewAgenda,buildReport,satisfaction,type MindFacts,type Project,type Rival,type MindReport,type Scored,type Standing,type GoalState,type Commitment} from './core';
 import {ringCells,offsetHull,insideHull,pickGates,RING_CELL,type P} from './ring';
-import {ensureMindState,type MindTeam,type RingPlan} from './state';
+import {ensureMindState,type MindTeam,type RingPlan,type TownWall} from './state';
 import {strategyOf} from '../strategy/state';
 import {reviewStrategy} from '../strategy/brain';
 import {dangerOf,noteAlarm,DANGER_RULES,type Danger} from './danger';
@@ -34,7 +34,7 @@ import {availableToPlanner} from '../workCommitments';
 import {ageCostFor} from '../ladder/ladderE';
 import {societyMaySpend} from '../societyRuntime';
 
-export const MIND_RUNTIME={/** buildings this near the hall are the town core the wall goes round */coreMetres:34,/** a new, wider ring takes in this much more ground */growMetres:22,/** seconds between looks at a wall being built */wallSeconds:5,/** room left between the outermost footprint and the wall, so the town can still add a row of homes inside it */ringMargin:9,/** a wall is planned round a settled town, not round a camp: this many core buildings and people */minCoreBuildings:5,minPeople:10,woodSlack:12,
+export const MIND_RUNTIME={/** buildings this near the hall are the town core the wall goes round */coreMetres:34,/** a new, wider ring takes in this much more ground */growMetres:22,/** seconds between looks at a wall being built */wallSeconds:5,/** room left between the outermost footprint and the wall, so the town can still add a row of homes inside it */ringMargin:9,/** a wall is planned round a settled town, not round a camp: this many core buildings and people */minCoreBuildings:5,minPeople:10,/** grown people a lesser town needs of its own before it can wall itself */townHands:6,woodSlack:12,
  /** a new field block keeps this far from the hall so the town has room inside its wall */fieldStandoff:20,/** largest single field: this many base plots per side (fieldArea.ts lays 3x3 fields) */fieldSide:3,
  /** plots of field one adult can keep (fieldCrewSlots puts three row places on a plot; a season's work is shared) */plotsPerAdult:1,defaultPlotYield:180} as const;
 const R=MIND_RUNTIME;
@@ -45,6 +45,8 @@ export const mindOn=(g:Game)=>g.state.mind?.version===1;
 /** Does the mind carry out works for this society? Every society except raiders; the player's only while Auto work is on. */
 export const mindActs=(g:Game,team:number)=>mindOn(g)&&team!==3&&!g.state.ended&&!!g.tribe(team)?.alive&&(team!==0||g.state.autoWorkEnabled===true);
 const teamState=(g:Game,team:number):MindTeam|undefined=>g.state.mind?.teams[String(team)];
+/** Every wall line this society has drawn, the main town's first. */
+const ringsOf=(g:Game,team:number):RingPlan[]=>{const t=teamState(g,team);return[t,...Object.values(t?.towns??{})].flatMap(w=>w?.ring?[w.ring]:[]);};
 const own=(g:Game,team:number)=>g.state.buildings.filter(b=>b.team===team&&b.hp>0);
 export function hallOf(g:Game,team:number):P|null{
  const hall=g.state.buildings.find(b=>b.team===team&&b.type==='townhall'&&b.hp>0&&g.finished(b));if(hall)return hall;
@@ -52,6 +54,14 @@ export function hallOf(g:Game,team:number):P|null{
  return g.state.buildings.find(b=>b.team===team&&b.type==='townhall'&&b.hp>0)??null;
 }
 const adultsOf=(g:Game,team:number)=>g.state.units.filter(u=>u.team===team&&u.hp>0&&u.type!=='leader'&&!u.prisoner&&!isDependent(g,u));
+/** Every finished hall of a society, the main one first. */
+export function townsOf(g:Game,team:number):Building[]{const main=hallOf(g,team),halls=g.state.buildings.filter(b=>b.team===team&&b.type==='townhall'&&b.hp>0&&g.finished(b));return halls.sort((a,b)=>Number(b===main)-Number(a===main)||a.id-b.id);}
+const nearestHall=(halls:readonly Building[],p:P)=>{let best:Building|undefined,d=Infinity;for(const h of halls){const q=Math.hypot(h.x-p.x,h.z-p.z);if(q<d){d=q;best=h;}}return best;};
+/** The grown people who live in this town: all of them where there is only one. */
+function handsOf(g:Game,team:number,hall:P){
+ const all=adultsOf(g,team),halls=townsOf(g,team);if(halls.length<2)return all;
+ return all.filter(u=>{const home=halls.find(h=>h.id===u.homeHall)??nearestHall(halls,u);return !!home&&home.x===hall.x&&home.z===hall.z;});
+}
 const armed=(u:{militia?:boolean;type:string})=>!!u.militia||!['worker','leader'].includes(u.type);
 
 /* ---------- fields: measured area and need ---------- */
@@ -110,7 +120,8 @@ const corners=(b:{x:number;z:number;w:number;d:number})=>[{x:b.x-b.w/2,z:b.z-b.d
 /** Footprint corners of the town core: every standing non-field building near the hall, then anything of the society's (a near field, a far
  * hut) that the wall line would otherwise cut through, so the ring goes round it instead. */
 export function townCore(g:Game,team:number,hall:P,core:number=R.coreMetres):{points:P[];buildings:number}{
- const mine=own(g,team).filter(b=>!WALL_TYPES.has(b.type)),inCore=new Set<Building>();
+ const halls=townsOf(g,team),here=nearestHall(halls,hall);
+ const mine=own(g,team).filter(b=>!WALL_TYPES.has(b.type)&&(halls.length<2||nearestHall(halls,b)===here)),inCore=new Set<Building>(); // a neighbour town's houses belong to its own wall
  for(const b of mine)if(!OPEN_TYPES.has(b.type)&&Math.hypot(b.x-hall.x,b.z-hall.z)<=core)inCore.add(b);
  const pts=()=>[...corners({x:hall.x,z:hall.z,w:6,d:6}),...[...inCore].flatMap(corners)];
  const buildings=inCore.size;
@@ -183,7 +194,7 @@ function wallType(g:Game,team:number):BldType{
 const canPay=(g:Game,team:number,type:BldType)=>{const c=buildingCost(type,g,team),t=g.tribe(team);
  return g.canAfford(team,c)&&(t.wood||0)>=(c.wood||0)+R.woodSlack&&(team===0||dangerOf(g,team,null,teamState(g,team)).level>=DANGER_RULES.urgent||societyMaySpend(g,team,type));};
 /** Sections worked on at once: more hands on the wall when the danger is near, never so many that the fields stand empty. */
-const siteLimit=(g:Game,team:number,level:number)=>{const A=adultsOf(g,team).length;return level>=.4?Math.max(1,Math.min(4,Math.floor(A/6))):Math.max(1,Math.min(2,Math.floor(A/12)));};
+const siteLimit=(g:Game,team:number,level:number,hall:P)=>{const A=handsOf(g,team,hall).length;return level>=.4?Math.max(1,Math.min(4,Math.floor(A/6))):Math.max(1,Math.min(2,Math.floor(A/12)));};
 function place(g:Game,team:number,type:BldType,x:number,z:number):Building|null{
  const before=g.state.buildings.length;
  if(!g.placementValid(type,x,z,team)||!g.placeBuilding(type,x,z,team)||g.state.buildings.length===before)return null;
@@ -191,8 +202,8 @@ function place(g:Game,team:number,type:BldType,x:number,z:number):Building|null{
 }
 /** Lay the next piece of the ring: every gate first (so no wall is ever raised across the people's way), then wall sections one after
  * another from the main gate round, each joining the last. Returns true when something was placed. */
-export function stepRing(g:Game,team:number,limit=1):boolean{
- const ts=teamState(g,team),plan=ts?.ring;if(!plan||!mindActs(g,team))return false;
+export function stepRing(g:Game,team:number,limit=1,town:TownWall|undefined=teamState(g,team)):boolean{
+ const plan=town?.ring;if(!plan||!mindActs(g,team))return false;
  if(!plan.started)settleLine(g,team,plan);
  const at=new Map<string,Building>();for(const b of g.state.buildings)if(b.team===team&&b.hp>0&&WALL_TYPES.has(b.type))at.set(cellKey(b.x,b.z),b);
  const cells=plan.cells,n=cells.length,has=(k:number)=>at.get(cellKey(cells[k].x,cells[k].z));
@@ -251,7 +262,7 @@ function bend(g:Game,team:number,cells:RingPlan['cells'],start:number,len:number
  const standing=new Set(g.state.buildings.filter(o=>o.team===team&&o.hp>0&&WALL_TYPES.has(o.type)).map(o=>key(Math.round(o.x/C)*C,Math.round(o.z/C)*C)));
  const inside=(x:number,z:number)=>insideLoop(cells,x,z),reach=C*14;
  // what the wall is for: the hall and every house or shop it held must still be inside, or the short way round is the wrong side of the town
- const ring=teamState(g,team)?.ring,held:P[]=[...own(g,team).filter(o=>!OPEN_TYPES.has(o.type)&&!WALL_TYPES.has(o.type)&&inside(o.x,o.z)),...(ring?[{x:ring.cx,z:ring.cz}]:[])];
+ const ring=ringsOf(g,team).find(p=>p.cells===cells),held:P[]=[...own(g,team).filter(o=>!OPEN_TYPES.has(o.type)&&!WALL_TYPES.has(o.type)&&inside(o.x,o.z)),...(ring?[{x:ring.cx,z:ring.cz}]:[])];
  for(const inward of [false,true]){
   const free=new Map<string,'w'|'n'|null>(),kind=(x:number,z:number)=>{const id=key(x,z);let v=free.get(id);if(v===undefined){v=kept.has(id)||(!inward&&inside(x,z))?null:standing.has(id)?'w':naturalBarrier(g,x,z)?'n':g.placementIssue('palisade',x,z,team)===null?'w':null;free.set(id,v);}return v;};
   const prev=new Map<string,string|null>([[key(a.x,a.z),null]]),queue:P[]=[{x:a.x,z:a.z}];let found=false;
@@ -291,13 +302,13 @@ function settleLine(g:Game,team:number,plan:RingPlan){
   plan.cells=next;
  }
 }
-const reroutes=new WeakMap<object,Map<number,number>>();
+const reroutes=new WeakMap<object,Map<string,number>>();
 /** A begun ring whose remaining cells can be paid for but not placed has been built across (a well, a stretched storehouse). Standing sections are all kept.
  * At most once every two minutes. */
-export function rerouteRing(g:Game,team:number,_hall:P,ts:MindTeam):boolean{
+export function rerouteRing(g:Game,team:number,hall:P,ts:TownWall):boolean{
  const plan=ts.ring;if(!plan?.started||!canPay(g,team,'gate')||!canPay(g,team,wallType(g,team)))return false;
  let m=reroutes.get(g.state);if(!m){m=new Map();reroutes.set(g.state,m);}
- if(g.state.time<(m.get(team)??-Infinity))return false;m.set(team,g.state.time+120);
+ const town=`${team}:${hall.x},${hall.z}`;if(g.state.time<(m.get(town)??-Infinity))return false;m.set(town,g.state.time+120);
  const cells=plan.cells,n=cells.length;
  const standing=new Set(g.state.buildings.filter(b=>b.team===team&&b.hp>0&&WALL_TYPES.has(b.type)).map(b=>cellKey(b.x,b.z)));
  const good=(k:number)=>cells[k].k==='n'||standing.has(cellKey(cells[k].x,cells[k].z));
@@ -311,11 +322,11 @@ export function rerouteRing(g:Game,team:number,_hall:P,ts:MindTeam):boolean{
  return false;
 }
 /** Towers by the gates once the ring is more than half up: one gate at a time, never more than the people can man. */
-function stepTowers(g:Game,team:number):boolean{
+function stepTowers(g:Game,team:number,hall:P,town:TownWall):boolean{
  if(buildingEraIssue(g,'watchtower',team)!==null||!canPay(g,team,'watchtower'))return false;
  const towers=own(g,team).filter(b=>b.type==='watchtower'||b.type==='keep');
- if(towers.some(b=>!g.finished(b))||towers.length>=Math.floor(adultsOf(g,team).length/8))return false;
- const spot=towerSpot(g,team,true);return !!spot&&!!place(g,team,'watchtower',spot.x,spot.z);
+ if(towers.some(b=>!g.finished(b))||towers.filter(b=>insideLoop(town.ring!.cells,b.x,b.z)).length>=Math.floor(handsOf(g,team,hall).length/8))return false;
+ const spot=towerSpot(g,team,true,town);return !!spot&&!!place(g,team,'watchtower',spot.x,spot.z);
 }
 /** A closed timber ring is faced anew in stone, one section at a time, by a people that has the craft and stone beyond what its next age asks. Never with an enemy near. */
 function stepStone(g:Game,team:number,plan:RingPlan):boolean{
@@ -334,30 +345,41 @@ function outgrown(g:Game,team:number,hall:P,plan:RingPlan):boolean{
  let within=0,without=0;for(const b of own(g,team))if(g.finished(b)&&!OPEN_TYPES.has(b.type)&&!WALL_TYPES.has(b.type)&&Math.hypot(b.x-hall.x,b.z-hall.z)<=(plan.core??R.coreMetres)+R.growMetres)inside(b.x,b.z)?within++:without++;
  return without>=Math.max(4,within*.3);
 }
+/** A town's wall is built by the people of that town. Hands sent from another town are let go, and the nearest free ones of its own take the site. */
+function manSite(g:Game,team:number,b:Building,hall:P){
+ const on=g.state.units.filter(u=>u.hp>0&&u.team===team&&u.node===b);
+ if(townsOf(g,team).length<2){if(!on.length)g.assignBuilders(b);return;}
+ const local=new Set(handsOf(g,team,hall));let hands=0;
+ for(const u of on){if(local.has(u)||Math.hypot(u.x-b.x,u.z-b.z)<40){hands++;continue;}if(u.order==='build'&&!u.buildOrder){u.order='idle';u.node=null;g.invalidateRoute(u);}}
+ if(hands)return;
+ const free=[...local].filter(u=>u.type==='worker'&&!u.militia&&!u.jobLock&&!u.carry&&!u.foodRole&&!u.buildOrder&&['idle','gather'].includes(u.order)&&availableToPlanner(u)).sort((p,q)=>Math.hypot(p.x-b.x,p.z-b.z)-Math.hypot(q.x-b.x,q.z-b.z)||p.id-q.id);
+ if(team===0){const crew=free.slice(0,2);if(crew.length)orderConstruction(g,b,crew);return;}
+ for(const u of free.slice(0,2)){u.order='build';u.node=b;u.tx=b.x;u.tz=b.z;u.target=null;g.invalidateRoute(u);}
+}
 /** One pass of the wall work: gates and sections, then towers, then stone, then a wider ring for a town that has outgrown its first. */
-function wallWork(g:Game,team:number,hall:P,ts:MindTeam,danger:Danger){
+function wallWork(g:Game,team:number,hall:P,ts:TownWall,danger:Danger){
  const plan=ts.ring!,rs=ringStatus(g,team,plan);
  if(rs.closed<1){
-  let placed=false;for(let i=siteLimit(g,team,danger.level);i>0;i--)if(stepRing(g,team,siteLimit(g,team,danger.level)))placed=true;else break;
+  const limit=siteLimit(g,team,danger.level,hall);let placed=false;for(let i=limit;i>0;i--)if(stepRing(g,team,limit,ts))placed=true;else break;
   // a site whose builders were called away is manned again, and a stretch that cannot be built is bent even while another site is open
-  for(const b of own(g,team))if(WALL_TYPES.has(b.type)&&!g.finished(b)&&!b.plannedCost&&!b.planPaused&&!g.state.units.some(u=>u.hp>0&&u.team===team&&u.node===b))g.assignBuilders(b);
-  if(!placed&&rs.sites<siteLimit(g,team,danger.level))rerouteRing(g,team,hall,ts);
-  if(rs.closed>.5&&rs.gatesBuilt===rs.gates)stepTowers(g,team);
+  const line=new Set(plan.cells.map(c=>cellKey(c.x,c.z)));for(const b of own(g,team))if(WALL_TYPES.has(b.type)&&line.has(cellKey(b.x,b.z))&&!g.finished(b)&&!b.plannedCost&&!b.planPaused)manSite(g,team,b,hall);
+  if(!placed&&rs.sites<limit)rerouteRing(g,team,hall,ts);
+  if(rs.closed>.5&&rs.gatesBuilt===rs.gates)stepTowers(g,team,hall,ts);
   return;
  }
- if(stepTowers(g,team)||danger.level>=DANGER_RULES.urgent)return;
+ if(stepTowers(g,team,hall,ts)||danger.level>=DANGER_RULES.urgent)return;
  if(outgrown(g,team,hall,plan)){const wider=planRing(g,team,hall,(plan.core??R.coreMetres)+R.growMetres);const held=(c:readonly P[])=>own(g,team).filter(b=>!OPEN_TYPES.has(b.type)&&!WALL_TYPES.has(b.type)&&insideLoop(c,b.x,b.z)).length;if(wider&&held(wider.cells)>held(plan.cells)){ts.ring=wider;if(team===0)g.banner('The town has outgrown its wall: a wider one is marked out',5);return;}}
  stepStone(g,team,plan);
 }
 /** Is this spot kept clear for the planned wall (or a gate's approach)? Read by Game.findOpenSpot so a hut is not laid on the wall line. */
 export function mindReserved(g:Game,team:number,x:number,z:number,type:BldType):boolean{
- const plan=teamState(g,team)?.ring;if(!plan?.started||WALL_TYPES.has(type))return false;
+ if(WALL_TYPES.has(type))return false;const rings=ringsOf(g,team).filter(p=>p.started);if(!rings.length)return false;
  const d=BUILDINGS[type],hw=(d?.w??4)/2+RING_CELL/2+2.5,hd=(d?.d??4)/2+RING_CELL/2+2.5;
- return plan.cells.some(c=>c.k!=='n'&&Math.abs(c.x-x)<hw+(c.k==='g'?3:0)&&Math.abs(c.z-z)<hd+(c.k==='g'?3:0));
+ return rings.some(plan=>plan.cells.some(c=>c.k!=='n'&&Math.abs(c.x-x)<hw+(c.k==='g'?3:0)&&Math.abs(c.z-z)<hd+(c.k==='g'?3:0)));
 }
 /** A watchtower stands inside the wall beside the main gate. Null when there is no ring or no ground there. */
-export function towerSpot(g:Game,team:number,bareGatesOnly=false):P|null{
- const plan=teamState(g,team)?.ring;if(!plan?.started)return null;
+export function towerSpot(g:Game,team:number,bareGatesOnly=false,town:TownWall|undefined=teamState(g,team)):P|null{
+ const plan=town?.ring;if(!plan?.started)return null;
  const towers=own(g,team).filter(b=>b.type==='watchtower'||b.type==='keep'),guarded=(c:P)=>towers.some(b=>Math.hypot(b.x-c.x,b.z-c.z)<18);
  for(const gate of plan.cells.filter(c=>c.k==='g'&&!(bareGatesOnly&&guarded(c))).sort((a,b)=>Number(guarded(a))-Number(guarded(b)))){
   const len=Math.hypot(plan.cx-gate.x,plan.cz-gate.z)||1,ux=(plan.cx-gate.x)/len,uz=(plan.cz-gate.z)/len;
@@ -378,8 +400,8 @@ function blockFertility(g:Game,x:number,z:number,w:number,d:number){let s=0;for(
 export function layFieldBlock(g:Game,team:number,hall:P,deficit:number):number{
  if(deficit<=0||!g.tribe(team)?.alive)return 0;
  const base=BUILDINGS.farm,fields=fieldsOf(g,team),t=g.tribe(team),auto=team===0&&autoFieldRules(g),avoid=auto?abandonedFieldSpots(g):[];
- const plan=teamState(g,team)?.ring;
- const clearOfRing=(x:number,z:number,w:number,d:number)=>!plan||!plan.cells.some(c=>c.k!=='n'&&Math.abs(c.x-x)<w/2+RING_CELL/2+3&&Math.abs(c.z-z)<d/2+RING_CELL/2+3);
+ const rings=ringsOf(g,team);
+ const clearOfRing=(x:number,z:number,w:number,d:number)=>!rings.some(plan=>plan.cells.some(c=>c.k!=='n'&&Math.abs(c.x-x)<w/2+RING_CELL/2+3&&Math.abs(c.z-z)<d/2+RING_CELL/2+3));
  // 1. stretch a standing field by one row, the stretch that best matches what is still wanted
  let best:{b:Building;axis:'w'|'d';gain:number;x:number;z:number;size:{w:number;d:number};rank:number}|null=null,stretchable=false;
  for(const b of fields){
@@ -510,21 +532,38 @@ export function reviewMind(g:Game,team:number):Commitment[]{
  reviewStrategy(g,team,a.facts);
  if(!hall)return agenda;
  const on=(id:string)=>agenda.some(c=>c.id===id);
- if(ts.ring){
-  if(ts.ring.closedAt===undefined&&ringStatus(g,team,ts.ring).closed>=1){ts.ring.closedAt=g.state.time;if(team===0)g.banner('The wall round the town is closed: every way in is through a gate',6);}
-  // A wall is raised by a people with bread in store and a reason to fear, and one in real danger does not weigh it against its other works.
-  const danger=dangerOf(g,team,hall,ts),go=(on('enclose')||ts.ring.closedAt!==undefined||danger.level>=.4)&&wallsCanWait(a.facts,!!ts.ring.started)===null;
-  wallPass(g).set(team,{at:g.state.time+R.wallSeconds,danger,go});
-  if(go)wallWork(g,team,hall,ts,danger);
- }
+ // A wall is raised by a people with bread in store and a reason to fear, and one in real danger does not weigh it against its other works.
+ const review=(at:P,town:TownWall,danger:Danger,willing:boolean,facts:MindFacts)=>{
+  const ring=town.ring;if(!ring)return;
+  if(ring.closedAt===undefined&&ringStatus(g,team,ring).closed>=1){ring.closedAt=g.state.time;if(team===0)g.banner('The wall round the town is closed: every way in is through a gate',6);}
+  const go=(willing||ring.closedAt!==undefined||danger.level>=.4)&&wallsCanWait(facts,!!ring.started)===null;
+  wallPass(g).set(`${team}:${at.x},${at.z}`,{at:g.state.time+R.wallSeconds,danger,go,hall:at,town});
+  if(go)wallWork(g,team,at,town,danger);
+ };
+ for(const key of [...wallPass(g).keys()])if(key.startsWith(`${team}:`))wallPass(g).delete(key); // a hall lost since the last look has no wall to work on
+ review(hall,ts,dangerOf(g,team,hall,ts),on('enclose'),a.facts);
+ reviewTowns(g,team,ts,(at,town,danger)=>review(at,town,danger,true,{...a.facts,threat:danger.level}));
  // Rival fields: the same need the report shows, laid as blocks. The player's field timing stays with planPlayerFoodField (seed, season), which lays blocks through layFieldBlock.
  // Feeding is not left to the agenda's competition: like the roll it replaces (farms < foodFields), a rival lays field whenever its fields fall short of its need.
  if(isRivalTeam(team)&&a.facts.fieldArea+.5<a.facts.fieldNeed&&fieldAllowed(g,team))layFieldBlock(g,team,hall,a.facts.fieldNeed-a.facts.fieldArea);
  return agenda;
 }
-/** Between reviews: the last review's leave to build, and when to look again. Not saved; a loaded game asks the next review. */
-type Pass={at:number;danger:Danger;go:boolean};
-const passes=new WeakMap<object,Map<number,Pass>>();
+/** The other towns: each remembers its own raids and draws its own line, with its own people. Bread and beds are judged for the whole society, whose stores it shares. */
+function reviewTowns(g:Game,team:number,ts:MindTeam,work:(hall:Building,town:TownWall,danger:Danger)=>void){
+ const others=townsOf(g,team).slice(1);
+ if(ts.towns){for(const id of Object.keys(ts.towns))if(!others.some(h=>String(h.id)===id))delete ts.towns[id];if(!Object.keys(ts.towns).length)delete ts.towns;}
+ for(const hall of others){
+  const town=ts.towns?.[String(hall.id)]??{},people=handsOf(g,team,hall).length;noteAlarm(g,team,hall,town);
+  if(town.ring?.started&&!insideLoop(town.ring.cells,town.ring.cx,town.ring.cz))delete town.ring;
+  const danger=dangerOf(g,team,hall,town,people);
+  if(!town.ring?.started){const plan=people>=R.townHands&&danger.level>=DANGER_RULES.wallFrom?planRing(g,team,hall,town.ring?.core):null;if(plan)town.ring=plan;else delete town.ring;}
+  if(!town.ring&&town.alarmAt===undefined)continue;
+  (ts.towns??={})[String(hall.id)]=town;work(hall,town,danger);
+ }
+}
+/** Between reviews: the last review's leave to build, and when to look again, for each town. Not saved; a loaded game asks the next review. */
+type Pass={at:number;danger:Danger;go:boolean;hall:P;town:TownWall};
+const passes=new WeakMap<object,Map<string,Pass>>();
 const wallPass=(g:Game)=>{let m=passes.get(g.state);if(!m)passes.set(g.state,m=new Map());return m;};
 /** Every society, each on its own 20 s review (staggered by team so they do not all think in one step). */
 export function tickMind(g:Game){
@@ -533,8 +572,7 @@ export function tickMind(g:Game){
   if(!t||t.id===3||!t.alive)continue;
   const ts=state.teams[String(t.id)]??(state.teams[String(t.id)]={agenda:[],reviewAt:g.state.time+2+(t.id%5)*3});
   if(g.state.time<ts.reviewAt){ // a wall under way is looked at more often, so its builders are not idle between reviews
-   const p=wallPass(g).get(t.id),hall=p?.go&&ts.ring?.started&&g.state.time>=p.at&&mindActs(g,t.id)?hallOf(g,t.id):null;
-   if(p&&hall){p.at=g.state.time+R.wallSeconds;wallWork(g,t.id,hall,ts,p.danger);}
+   for(const [key,p] of wallPass(g))if(p.go&&g.state.time>=p.at&&key.startsWith(`${t.id}:`)&&p.town.ring?.started&&mindActs(g,t.id)){p.at=g.state.time+R.wallSeconds;wallWork(g,t.id,p.hall,p.town,p.danger);}
    continue;
   }
   ts.reviewAt=g.state.time+MIND_RULES.reviewSeconds;

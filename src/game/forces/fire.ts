@@ -78,6 +78,8 @@ export const burningBuildings=(g:Game)=>(root(g)?.burning||[]).slice();
 const STAKES=.05;
 /** How readily this building takes fire from embers: material flammability. */
 export const flammability=(b:Pick<Building,'type'>&{faced?:boolean})=>(b.type==='palisade'||b.type==='gate')&&!b.faced?STAKES:FIRE_RULES.flammability[wallMaterial(b)];
+/** Does a torch held to it set it alight? Thatch and timber houses, yes; a wall of rooted logs has to be beaten down. */
+export const takesTorch=(b:Pick<Building,'type'>&{faced?:boolean})=>flammability(b)>=.3;
 /** Slowdown (0..maxSuppression) from finished water stores within reach of a point. */
 export function suppression(g:Game,x:number,z:number,team?:number){
  let keep=1;for(const w of g.state.buildings){const s0=FIRE_RULES.water[w.type];if(!s0||!standing(g,w)||(team!==undefined&&w.team!==team))continue;
