@@ -45,6 +45,6 @@ They settle a hidden cove when enough cargo passes within reach, live on what th
 
 ## Not done yet
 
-- Armies carried over the sea to another people's land.
+- Peoples do not yet build ships because they want to land an army; they use the ships they have (`sea/landings.ts`).
 - Harbour chain and shore batteries as buildings.
-- Parts of the harbour are not drawn yet; the card lists them.
+- Harbour parts are plain timber and stone shapes (`scene/harbourParts.ts`) until the 3D revamp.
