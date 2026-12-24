@@ -28,7 +28,7 @@ export function commandHost(g:Game,host:string,here:readonly Unit[],odds:number,
  const all=plans.get(g)??new Map<string,Plan>();plans.set(g,all);const now=g.state.time;
  for(const [k,p] of all)if(now-p.at>30||p.at>now)all.delete(k);
  const us=mean(here),foes:Unit[]=[];eachNear(g,us.x,us.z,R.sight,o=>{if(o.team!==here[0].team&&fighter(o)&&!isLeaving(o)&&g.isFoe(here[0].team,o.team))foes.push(o);});
- if(here.length<R.least||!foes.length){all.delete(host);for(const u of here)tasks.delete(u);return;}
+ if(here.length<R.least||!foes.length){all.delete(host);for(const u of here)tasks.delete(u);if(foes.length){const m=mean(foes);if(Math.hypot(m.x-us.x,m.z-us.z)<R.goMeters)for(const u of here)goAt(g,u,m);}return;}
  const them=mean(foes),d=Math.hypot(them.x-us.x,them.z-us.z)||1,fx=(them.x-us.x)/d,fz=(them.z-us.z)/d,across=(p:Point)=>(p.x-them.x)*fz-(p.z-them.z)*fx;
  let near=Infinity;const some=foes.length>60?foes.filter((_,i)=>i%2===0):foes;for(const u of here)for(const f of some)near=Math.min(near,Math.hypot(u.x-f.x,u.z-f.z));
  const far=(u:Unit)=>u.range>=8,rider=(u:Unit)=>unitCombatRole(u)==='mounted',foot=here.filter(u=>!far(u)&&!rider(u)),bows=here.filter(far),riders=here.filter(rider);
@@ -46,6 +46,8 @@ export function commandHost(g:Game,host:string,here:readonly Unit[],odds:number,
   else if(next!==p.phase){p.phase=next;p.since=now;}
   if(p.phase==='close'&&!round&&near<pin)p.phase='all';
  }
+ // Told to attack, everyone picks the best foe in sight and stays at it: the same order the player gives.
+ if(p.phase==='all')for(const u of [...front,...bows])goAt(g,u,them);
  for(const u of front){
   if(p.phase==='shoot'&&near<reach+1.5||p.phase==='close'&&round&&near<pin)set(u,'wait',u.x,u.z);else tasks.delete(u);
  }
@@ -78,7 +80,7 @@ export function commandHost(g:Game,host:string,here:readonly Unit[],odds:number,
   else kept.forEach((u,i)=>set(u,'back',line.x-fx*R.reserveBack+fz*(i-(kept.length-1)/2)*1.8,line.z-fz*R.reserveBack-fx*(i-(kept.length-1)/2)*1.8));
  }
  function set(u:Unit,kind:Task['kind'],x:number,z:number){const old=tasks.get(u);tasks.set(u,kind==='wait'&&old?.kind==='wait'?{...old,at:now}:{kind,x,z,at:now});}
- function send(u:Unit){if(u.order==='attack')return;u.order='attackmove';u.tx=them.x;u.tz=them.z;u.attackDestination={x:them.x,z:them.z};g.invalidateRoute(u);}
+ function send(u:Unit){goAt(g,u,them);}
  function way(side:1|-1):Point|null{
   const wide=foes.map(f=>across(f)*side).sort((a,b)=>b-a)[Math.floor(foes.length*.06)]??0;
   for(const out of [R.wingOut,R.wingOut-5,R.wingOut+7]){const x=them.x+fz*side*(wide+out)+fx*3,z=them.z-fx*side*(wide+out)+fz*3;
@@ -97,6 +99,7 @@ export function commandHost(g:Game,host:string,here:readonly Unit[],odds:number,
    for(const u of foot.filter(u=>!plan.wing.has(u.id)).sort((a,b)=>depth(a)-depth(b)).slice(0,Math.floor(foot.length*R.reserveShare)))plan.reserve.add(u.id);}
  }
 }
+function goAt(g:Game,u:Unit,at:Point){if(u.assault||u.order==='attack'||u.order!=='attackmove'&&u.order!=='idle')return;u.assault={x:at.x,z:at.z};u.order='attackmove';u.tx=at.x;u.tz=at.z;u.attackDestination={x:at.x,z:at.z};g.invalidateRoute(u);}
 /** Does this one do now what the leader told them, instead of going at the nearest enemy? */
 export function commandedAI(g:Game,u:Unit,dt:number):boolean{
  const t=tasks.get(u);if(!t)return false;
