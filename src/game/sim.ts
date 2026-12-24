@@ -110,6 +110,8 @@ import {tickRivalConquest} from './rivalConquest';
 import {ownsBirthClock,tickRivalBirths,developRivalThreshing} from './rivalGrowth';
 import {tickRivalHerding} from './rivalHerding';
 import {herderAI} from './commons';
+import {tickBackToWork} from './backToWork';
+import {familiesMove} from './settlements/families';
 import {tickRivalWool} from './rivalWool';
 import {RIVAL_FIRST_HARVEST_SECONDS,difficultyId,difficultyTemperature,difficultyGrievance,initializeDifficultyOpening,rivalDifficulty,rivalHousingLead} from './difficulty';
 import{primaryCommunityHome}from'./communityCaches';
@@ -355,7 +357,7 @@ import { ensureRealmState } from "./realm/index";
 import {raidWarStrike,raidWarAblaze} from "./raidWar";
 import { aisleQuote, ensureForcesState, ensureFireState, raidTorch, bridgeStepRefused, carrierWalkGrid, withBearing, carrierOf } from "./forces/index";
 import "./siege/index";import {ensureAchievementsState} from "./achievements";import {ensureFaunaState,faunaAllowsBirth,faunaBirthSpent} from "./population";import {birthsWithoutCarcass} from "./populationBirths";import {liveSelectedAnimals} from "./animalSelection";import { ensureSiegeState } from "./siege/state";import { ridingPace } from "./siege/riding";import { ensureQuestsState } from "./quests/index";import { ensureVictoryState } from "./victory";import { ensureFarmDepthState } from "./farmDepth";import { ensureMindState, mindReserved, mindOn } from "./mind/index";import { ensureNeighboursState } from "./neighbours/index";import { ensureInjuriesState } from "./injuries";import { ensureLanguagesState, applyPlayerStock } from "./languages/index";import { ensureCivsState } from "./civs/index";import { ensureSettlementsState, settlementsBuildRefusal } from "./settlements/index";import { reconcilePeopleSpeech } from "./peopleSpeech";
-import { birthHall,birthHousehold,hearthOf } from "./settlements/hearthCap";
+import {CROWDING, birthHall,birthHousehold,hearthOf } from "./settlements/hearthCap";
 import {beginSettlementDemographics,observeSettlementDemographics,recordSettlementBirth,recordSettlementDeath} from "./settlementDemographics";
 import {localAuto} from "./settlements/localPolicy";
 import {townResourceDestination,receiveTownResource,clearInvalidTownResourceDelivery} from './townResourceDelivery';
@@ -4231,7 +4233,9 @@ export class Game {
           return false;
         }
         const cap = this.popCap(tr.id);
-        if (pop + this.queued(tr.id) >= cap) return false;
+        // A full town does not stop having children: families double up, less and less gladly, until about a quarter more live there than it was built for.
+        // Crowding then does what it always did: sickness, quarrels, and people leaving for new land.
+        {const over=(pop+this.queued(tr.id)-cap)/Math.max(8,cap);if(over>=CROWDING||over>=0&&Math.random()<over/CROWDING)return false;}
         // POP1: 480 s ready reserve (300 s in a shared-routes world whose larder holds twice the family food floor, see birthReserveOpen).
         let needMemo=-1;const need=()=>needMemo>=0?needMemo:(needMemo=growthFoodNeed(this,tr.id));
         if (!birthReserveOpen(this,tr.id,reserveSeconds(this, tr.id),tr.food,need)) return false;
@@ -6350,6 +6354,7 @@ export class Game {
     developRivalForestry(this,team);
     manageRivalFields(this,team);
     developRivalThreshing(this,team);
+    familiesMove(this,team);
     tickRivalHerding(this,team); // profiled rivals only: finite seeded herd of real tamed wild animals (rivalHerding.ts)
     tickRivalWool(this,team); // WOOL3: society-level wool from the rival's sheep (rivalWool.ts), shared-routes worlds only
     developRivalPlots(this,team);
@@ -6976,6 +6981,7 @@ export class Game {
         phases?.mark('economy');
         this.tickRoutes(sdt);
         tickTradeFocus(this);
+        tickBackToWork(this);familiesMove(this,0);
         if(Math.floor(this.state.time)!==Math.floor(this.state.time-sdt)){
           tickAutomaticCultivation(this);reviewSeasonalFields(this);tickAdvisors(this);reviewStandingGuard(this);
           if(this.state.fullAutonomy){

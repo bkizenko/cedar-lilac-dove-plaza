@@ -913,7 +913,7 @@ export class WorkBoard {
     u.node = best.node;
     u.order = best.kind === "build" ? "build" : "gather";
     u.job = best.kind === "build" ? null : best.kind;
-    if(u.team===0&&!u.jobLock&&!urgent&&!u.profession)u.profession=taskProfession(best);
+    if(u.team!==3&&!u.jobLock&&!urgent&&!u.profession)u.profession=taskProfession(best);
     u.tx = best.node.x;
     u.tz = best.node.z;
     u.stuckT = 0;

@@ -66,6 +66,8 @@ export const crowdedLabel=(h:HallHearth)=>h.crowded?`Crowded: ${h.residents} of 
  * beds or two assigned pioneers still crossing the map. Undefined preserves
  * legacy hall-less starts; null means no suitable occupied household.
  */
+/** How many more than its beds a town can come to hold, as a share. */
+export const CROWDING=.25;
 export function birthHousehold(g:Game,team:number):{hall:Building;parents:Unit[]}|null|undefined{
  if(!g.state.settlements||team===3||team<0)return undefined;
  const rows=hearthLedger(g,team);if(!rows.length)return undefined;
@@ -76,8 +78,9 @@ export function birthHousehold(g:Game,team:number):{hall:Building;parents:Unit[]
   if(!row||dist(row,u)>90)continue;
   const people=byHall.get(row.hall)??[];people.push(u);byHall.set(row.hall,people);
  }
- const eligible=rows.filter(r=>r.room>0&&(byHall.get(r.hall)?.length??0)>=2)
-  .sort((a,b)=>b.room-a.room||Number(b.capital)-Number(a.capital)||a.hall-b.hall);
+ const roomy=rows.some(r=>r.room>0&&(byHall.get(r.hall)?.length??0)>=2),eligible=rows.filter(r=>(r.room>0||!roomy&&r.residents<r.capacity*(1+CROWDING))&&(byHall.get(r.hall)?.length??0)>=2)
+  // the town with most room for its size: a young town of ten with six beds free fills before a city of eighty with eight
+  .sort((a,b)=>b.room/(b.residents+4)-a.room/(a.residents+4)||Number(b.capital)-Number(a.capital)||a.hall-b.hall);
  if(!eligible.length)return null;
  const row=eligible[0],hall=g.state.buildings.find(b=>b.id===row.hall)!;
  const parents=byHall.get(row.hall)!.slice().sort((a,b)=>Number(b.pregnantUntil!==undefined)-Number(a.pregnantUntil!==undefined)||a.id-b.id).slice(0,2);
