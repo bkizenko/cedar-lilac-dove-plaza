@@ -1,0 +1,48 @@
+typecheck	ok
+wall-around.test.mjs	ok	# pass 4
+wall-gang.test.mjs	ok	# pass 5
+mind-core.test.mjs	ok	# pass 6
+fort-style.test.mjs	ok	# pass 3
+wall-walk.test.mjs	ok	# pass 3
+construction-queue.test.mjs	ok	# pass 6
+construction-queue-audit.test.mjs	ok	# pass 5
+drawn-wall.test.mjs	ok	# pass 13
+construction-plans.test.mjs	FAILED
+construction-plans.test.mjs	not ok 7 - balanced workers gather timber for a plan and complete it without repeated orders
+construction-plans.test.mjs	  ---
+construction-plans.test.mjs	  duration_ms: 5361.897454
+construction-plans.test.mjs	  type: 'test'
+construction-plans.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/construction-plans.test.mjs:52:1'
+construction-plans.test.mjs	  failureType: 'testCodeFailure'
+construction-plans.test.mjs	  error: |-
+construction-plans.test.mjs	    [{"order":"gather","reason":"Cutting up the fallen tree","carry":19},{"order":"idle","reason":"Growing up — supported by the village","carry":0},{"order":"gather","reason":"Cutting up the fallen tree","carry":24},{"order":"gather","reason":"Cutting up the fallen tree","carry":1}]
+construction-plans.test.mjs	    
+construction-plans.test.mjs	    0 !== 1
+construction-plans.test.mjs	    
+construction-plans.test.mjs	  code: 'ERR_ASSERTION'
+construction-plans.test.mjs	  name: 'AssertionError'
+construction-plans.test.mjs	  expected: 1
+construction-plans.test.mjs	  actual: 0
+directed-construction.test.mjs	ok	# pass 5
+linear-construction.test.mjs	ok	# pass 5
+rival-construction-clearance.test.mjs	ok	# pass 3
+trench-construction-query.test.mjs	ok	# pass 5
+housing.test.mjs	ok	# pass 6
+road-and-shipwright.test.mjs	ok	# pass 10
+mind-town.test.mjs	ok	# pass 6
+town-walls.test.mjs	FAILED
+town-walls.test.mjs	not ok 7 - daughter: a raided second town of the player walls itself with its own people, the quiet main town does not
+town-walls.test.mjs	  ---
+town-walls.test.mjs	  duration_ms: 22489.244292
+town-walls.test.mjs	  type: 'test'
+town-walls.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:99:39'
+town-walls.test.mjs	  failureType: 'testCodeFailure'
+town-walls.test.mjs	  error: 'built by its own people'
+town-walls.test.mjs	  code: 'ERR_ASSERTION'
+town-walls.test.mjs	  name: 'AssertionError'
+town-walls.test.mjs	  expected: true
+town-walls.test.mjs	  actual: false
+town-walls.test.mjs	  operator: '=='
+town-walls.test.mjs	  stack: |-
+town-walls.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:113:115
+town-walls.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:7:225)
