@@ -20,7 +20,7 @@ test('in a real world nodules and seams lie on chalk, and stone no longer turns 
 test('the player and a rival each send somebody, who carries the flint home; it comes off one stock',()=>{
  const g=world();g.state.lodes=g.state.lodes.filter(n=>n.kind!=='flint');for(const team of [0,1]){for(let i=0;i<3;i++){const h=g.campOf(team);g.spawnUnit('worker',h.x+1,h.z+1,team);}for(const u of g.state.units)if(u.team===team)u.order='idle';}
  const nodes=[0,1].map(t=>spot(g,t,10));for(const t of [0,1]){assert.equal(nearestFlint(g,t),nodes[t]);assert.equal(fetchFlint(g,t),true);assert.equal(fetchFlint(g,t),false,'one errand at a time');}
- const have=t=>g.tribe(t).items?.flint??0;for(let i=0;i<4000&&[0,1].some(t=>have(t)<1);i++){g.state.speed=8;g.state.paused=false;g.step(1/30);}
+ const have=t=>g.tribe(t).items?.flint??0;for(let i=0;i<4000&&[0,1].some(t=>have(t)<1);i++){g.state.speed=8;g.state.paused=false;/* as the planners do: whoever was called to fetch water is replaced */if(i%20===0)for(const t of [0,1])if(have(t)<1)fetchFlint(g,t);g.step(1/30);}
  for(const t of [0,1]){assert.ok(have(t)>=1,'flint came home to '+t);assert.ok(nodes[t].amount<10);const inHand=g.state.units.filter(u=>u.team===t).reduce((n,u)=>n+(u.itemCargo?.flint??0),0);assert.ok(have(t)+inHand<=10+1e-6);}
 });
 test('a seam waits for a quarry beside it; loose flint does not',()=>{

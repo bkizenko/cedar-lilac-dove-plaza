@@ -34,7 +34,7 @@ export function placeFlint(ctx:{seed:number;world:World;height:(x:number,z:numbe
   for(let i=1;i<down.length;i++){const p=down[i-1],q=down[i],len=dist(p,q),steps=Math.max(1,Math.ceil(len/12)),ux=(q.x-p.x)/Math.max(1e-6,len),uz=(q.z-p.z)/Math.max(1e-6,len);
    for(let k=0;k<steps;k++){const x=p.x+(q.x-p.x)*k/steps,z=p.z+(q.z-p.z)*k/steps,step=len/steps;since+=step;
     const near=chalk(x,z)||[-1,1].some(s=>chalk(x-uz*FLINT.cut*s,z+ux*FLINT.cut*s));load=near?1:load*Math.exp(-step/FLINT.carry);if(load<.35||since<FLINT.bar||nodes.length>=FLINT.bars)continue;
-    const side=roll()<.5?-1:1;bar:for(const s of [side,-side])for(let r=2;r<=14;r+=1.5){const gx=x-uz*s*(river.w/2+r),gz=z+ux*s*(river.w/2+r);if(height(gx,gz)<waterAt(gx,gz)+3.2&&fits(gx,gz,.5)){add(gx,gz,FLINT.gravel,load*(.6+.4*roll()),.55);since=0;break bar;}}
+    const side=roll()<.5?-1:1,level=waterAt(x,z);/* measured from the river itself */bar:for(const s of [side,-side])for(let r=2;r<=14;r+=1.5){const gx=x-uz*s*(river.w/2+r),gz=z+ux*s*(river.w/2+r);if(height(gx,gz)<level+3.2&&height(gx,gz)>level+.2&&fits(gx,gz,.5)){add(gx,gz,FLINT.gravel,load*(.6+.4*roll()),.55);since=0;break bar;}}
    }}}
  // loose nodules where the rock shows on a slope, and beds under level ground of the same rock
  for(const [what,most,apart] of [['slope',FLINT.slopes,FLINT.apart],['seam',FLINT.seams,FLINT.seamApart]] as const){let have=0;const placed:P[]=[];
