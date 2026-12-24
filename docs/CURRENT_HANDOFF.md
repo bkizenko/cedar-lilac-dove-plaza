@@ -1,5 +1,7 @@
 # Continue Hearthwild here
 
+**Dec 24 · Coastal recall in source.** [Trace and Chrome](playtests/coast24-dec24/README.md) confirmed all three fish reached home. Camp water carriers no longer trigger a false alarm. 52/58 checks, same six defense failures on base. Next profile shared walking routes at 1,000 residents. V04 open. 8126 stays on 88578ef.
+
 **Dec 24 · Renaissance Inkhouse in source.** [Costs, methods and delivery witness](playtests/inkhouse-dec24/README.md). Dedicated ink benches preserve clothing capacity. Paid player Auto and rival craft batches delivered real ink and passed strict saves. A rival building its own Inkhouse and sustained late-age production still need campaign evidence. Mac and browser verification of this batch remain pending. C00 and E02 stay open.
 
 **Dec 24 · Bank fishing in source.** [Three maps](playtests/fish24-dec24/README.md) matched orders traced, deliveries and strict reload counts. Discarded a reranking trial that raised hunger losses. 27/29 checks, both failures reproduced on the original modules. V04 open, 4.40× in Chrome at 16× requested. Next reproduce the stranded V16 coastal catch. 8126 stays on 88578ef.

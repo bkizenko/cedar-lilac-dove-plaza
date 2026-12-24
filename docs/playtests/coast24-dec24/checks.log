@@ -1,0 +1,497 @@
+TAP version 13
+# (node:55129) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: an unarmed camp water carrier leaves a recall alone, an attack or a rearmed guard raises the alarm
+ok 1 - an unarmed camp water carrier leaves a recall alone, an attack or a rearmed guard raises the alarm
+  ---
+  duration_ms: 7238.384084
+  type: 'test'
+  ...
+# { alive: 18, armed: 4, defending: 18, raiders: 5, retreat: 5 }
+# (node:55130) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: dedicated horn mobilizes within70m and adults physically fetch finite weapons while children/injured shelter
+ok 2 - dedicated horn mobilizes within70m and adults physically fetch finite weapons while children/injured shelter
+  ---
+  duration_ms: 1338.283292
+  type: 'test'
+  ...
+# Subtest: visible village intruders trigger all nearby healthy adults, tool defense after stock runs out, and eventual standdown
+ok 3 - visible village intruders trigger all nearby healthy adults, tool defense after stock runs out, and eventual standdown
+  ---
+  duration_ms: 1305.31175
+  type: 'test'
+  ...
+# Subtest: horn preserves distant expeditions and local ongoing guard duties until actual intruders threaten the village
+ok 4 - horn preserves distant expeditions and local ongoing guard duties until actual intruders threaten the village
+  ---
+  duration_ms: 889.019666
+  type: 'test'
+  ...
+# Subtest: a saved rally continues physical arming after reload and reusing Game resets alarm timing and metrics
+ok 5 - a saved rally continues physical arming after reload and reusing Game resets alarm timing and metrics
+  ---
+  duration_ms: 2244.2345
+  type: 'test'
+  ...
+# Subtest: temporary defense returns borrowed weapons before resuming an existing queued loaded Explore order
+ok 6 - temporary defense returns borrowed weapons before resuming an existing queued loaded Explore order
+  ---
+  duration_ms: 695.265833
+  type: 'test'
+  ...
+# Subtest: manual villages sound the alarm before visible raiders reach homes, ignoring prisoners and fog
+ok 7 - manual villages sound the alarm before visible raiders reach homes, ignoring prisoners and fog
+  ---
+  duration_ms: 660.584
+  type: 'test'
+  ...
+# Subtest: automatic alarm sends the far side of the village to intercept without recalling distant workers
+ok 8 - automatic alarm sends the far side of the village to intercept without recalling distant workers
+  ---
+  duration_ms: 702.044167
+  type: 'test'
+  ...
+# Subtest: incoming raiders advance and exchange blows with automatically mobilized residents
+ok 9 - incoming raiders advance and exchange blows with automatically mobilized residents
+  ---
+  duration_ms: 753.71675
+  type: 'test'
+  ...
+# Subtest: a 24-person band closes with the village at 32x and both sides fight without player input
+ok 10 - a 24-person band closes with the village at 32x and both sides fight without player input
+  ---
+  duration_ms: 808.726542
+  type: 'test'
+  ...
+# Subtest: 18 healthy adults against five spearmen at a flat camp
+ok 11 - 18 healthy adults against five spearmen at a flat camp
+  ---
+  duration_ms: 843.152917
+  type: 'test'
+  ...
+# Subtest: armed adults on local posts join a raid without a horn
+ok 12 - armed adults on local posts join a raid without a horn
+  ---
+  duration_ms: 687.693375
+  type: 'test'
+  ...
+# (node:55188) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: spatial candidates retain every exact neighbor in original order over signed cell boundaries
+ok 13 - spatial candidates retain every exact neighbor in original order over signed cell boundaries
+  ---
+  duration_ms: 23.596958
+  type: 'test'
+  ...
+# Subtest: processed actors cross multiple cells and immediately enter/leave later actors current neighborhoods
+ok 14 - processed actors cross multiple cells and immediately enter/leave later actors current neighborhoods
+  ---
+  duration_ms: 0.369167
+  type: 'test'
+  ...
+# Subtest: bucket swap removals preserve original ordinal tie order
+ok 15 - bucket swap removals preserve original ordinal tie order
+  ---
+  duration_ms: 0.354375
+  type: 'test'
+  ...
+# Subtest: direct calls outside active loop and post-loop cross-actor relocation use original live full scan
+ok 16 - direct calls outside active loop and post-loop cross-actor relocation use original live full scan
+  ---
+  duration_ms: 0.217167
+  type: 'test'
+  ...
+# Subtest: uncertain insertion/removal, array/state/time replacement and invalid coordinates fall back immediately
+ok 17 - uncertain insertion/removal, array/state/time replacement and invalid coordinates fall back immediately
+  ---
+  duration_ms: 0.597333
+  type: 'test'
+  ...
+# Subtest: current live death/shelter/team values are retained, not snapshotted into geometry buckets
+ok 18 - current live death/shelter/team values are retained, not snapshotted into geometry buckets
+  ---
+  duration_ms: 0.160667
+  type: 'test'
+  ...
+# Subtest: sparse settlement layout bounds candidate visits and small camps keep cheap original scan
+ok 19 - sparse settlement layout bounds candidate visits and small camps keep cheap original scan
+  ---
+  duration_ms: 0.196833
+  type: 'test'
+  ...
+# Subtest: dense same-team population is omitted before sorting while foreign ordinal order is exact
+ok 20 - dense same-team population is omitted before sorting while foreign ordinal order is exact
+  ---
+  duration_ms: 0.201917
+  type: 'test'
+  ...
+# Subtest: optional team exclusion reads live conversions and preserves foreign death/shelter data
+ok 21 - optional team exclusion reads live conversions and preserves foreign death/shelter data
+  ---
+  duration_ms: 0.445167
+  type: 'test'
+  ...
+# Subtest: optional pruning retains original full-array fallback identity for every uncertain scope
+ok 22 - optional pruning retains original full-array fallback identity for every uncertain scope
+  ---
+  duration_ms: 0.74625
+  type: 'test'
+  ...
+# Subtest: cross-cell movement and swap removals preserve exact foreign tie sequence
+ok 23 - cross-cell movement and swap removals preserve exact foreign tie sequence
+  ---
+  duration_ms: 0.235708
+  type: 'test'
+  ...
+# Subtest: actual emergency response retains a horn-assigned foreign target outside the spatial radius
+ok 24 - actual emergency response retains a horn-assigned foreign target outside the spatial radius
+  ---
+  duration_ms: 1371.390084
+  type: 'test'
+  ...
+# Subtest: a distant horn target cannot pull a defender across disconnected land or past the village alarm
+ok 25 - a distant horn target cannot pull a defender across disconnected land or past the village alarm
+  ---
+  duration_ms: 0.36375
+  type: 'test'
+  ...
+# [hearthwild save] rejected: validFiniteCamps
+# [hearthwild save] rejected: validFiniteCamps
+# [hearthwild save] rejected: validFiniteCamps
+# [hearthwild save] rejected: validFiniteCamps
+# [hearthwild save] rejected: u.scoutProvisions!==undefined&&(!rivalTeam(u.team)&&!handedOver(s,u,'residentIds…
+# [hearthwild save] rejected: validFiniteCamps
+# [hearthwild save] rejected: validFiniteCamps
+# [hearthwild save] rejected: validFiniteCamps
+# (node:55190) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: finite camp dispatch pays the same guard pack and retains actual defender; no duplicate communal consumption
+ok 26 - finite camp dispatch pays the same guard pack and retains actual defender; no duplicate communal consumption
+  ---
+  duration_ms: 1590.914917
+  type: 'test'
+  ...
+# Subtest: unseen stock, empty home reserves or a missing real defender cannot finance dispatch
+ok 27 - unseen stock, empty home reserves or a missing real defender cannot finance dispatch
+  ---
+  duration_ms: 6192.586542
+  type: 'test'
+  ...
+# Subtest: actual observer carries local coordinates home before the camp can use them
+ok 28 - actual observer carries local coordinates home before the camp can use them
+  ---
+  duration_ms: 1608.715708
+  type: 'test'
+  ...
+# Subtest: a finite overland guard takes goods, returns its same body, and refunds unused paid pack once
+ok 29 - a finite overland guard takes goods, returns its same body, and refunds unused paid pack once
+  ---
+  duration_ms: 1499.246083
+  type: 'test'
+  ...
+# Subtest: support duty stores the existing spear and retrieves a paid actual spear without healing or new heads
+ok 30 - support duty stores the existing spear and retrieves a paid actual spear without healing or new heads
+  ---
+  duration_ms: 1618.835708
+  type: 'test'
+  ...
+# Subtest: native terrain paid pack and actor claim survive strict save/load with no terrain repair
+ok 31 - native terrain paid pack and actor claim survive strict save/load with no terrain repair
+  ---
+  duration_ms: 15062.960417
+  type: 'test'
+  ...
+# Subtest: strict save rejects forged pack ownership/payment and inconsistent same-camp double deployments
+ok 32 - strict save rejects forged pack ownership/payment and inconsistent same-camp double deployments
+  ---
+  duration_ms: 1660.168084
+  type: 'test'
+  ...
+# Subtest: legacy saved camps keep their prior patrol behavior without automatic finite-system conversion
+ok 33 - legacy saved camps keep their prior patrol behavior without automatic finite-system conversion
+  ---
+  duration_ms: 3010.134667
+  type: 'test'
+  ...
+# Subtest: an existing native camp guard actually collects freshwater and returns to its stored spear with Auto work off
+ok 34 - an existing native camp guard actually collects freshwater and returns to its stored spear with Auto work off
+  ---
+  duration_ms: 6152.769333
+  type: 'test'
+  ...
+# Subtest: paid camp trip death releases its one-body claim and loses remaining provisions instead of crediting cache
+ok 35 - paid camp trip death releases its one-body claim and loses remaining provisions instead of crediting cache
+  ---
+  duration_ms: 1464.272875
+  type: 'test'
+  ...
+# Subtest: interrupted camp trip retains its paid pack; a lost camp never refunds at a distance
+ok 36 - interrupted camp trip retains its paid pack; a lost camp never refunds at a distance
+  ---
+  duration_ms: 3345.858333
+  type: 'test'
+  ...
+# Subtest: a temporarily unarmed native water carrier can be captured with the same body and finite water cargo
+ok 37 - a temporarily unarmed native water carrier can be captured with the same body and finite water cargo
+  ---
+  duration_ms: 9135.488333
+  type: 'test'
+  ...
+# Subtest: the remaining home watcher retaliates against real nearby attackers instead of freezing on support duty
+ok 38 - the remaining home watcher retaliates against real nearby attackers instead of freezing on support duty
+  ---
+  duration_ms: 3151.203458
+  type: 'test'
+  ...
+# Subtest: a destroyed camp preserves the actual returning pack and redirects it to a reached owned refuge
+ok 39 - a destroyed camp preserves the actual returning pack and redirects it to a reached owned refuge
+  ---
+  duration_ms: 9643.481292
+  type: 'test'
+  ...
+# Subtest: finite-camp diagnostics and strict checks are read-only, reject null objects and do not draw randomness
+ok 40 - finite-camp diagnostics and strict checks are read-only, reject null objects and do not draw randomness
+  ---
+  duration_ms: 2480.18525
+  type: 'test'
+  ...
+# {"waterKind":"freshwater","seed":7,"generation":16,"size":1040,"source":{"x":-0.4775490946583858,"z":-83.4718915494547,"water":0.6681509399875005},"bank":{"x":-6.482766055981748,"z":-85.95933385982778},"actorId":2980,"initialStock":40,"stockAtSave":37.307644444444435,"payload":3,"delivered":3,"walkedMeters":528.5095729398628,"elapsed":211.59999999999226,"terrainUnchanged":true,"saveAtBankWithRealCatch":true,"scope":"Natural generated geometry and fish stock; authored finite500provisions/200L, initial revealed chart and quiet review delays; no supplied catch or terrain edits; not famine/campaign qualification"}
+# {"waterKind":"coastal","seed":7,"generation":16,"size":1040,"source":{"x":99.74299794901162,"z":-230.16036181990057,"water":0.42},"bank":{"x":93.73778098768827,"z":-227.67291950952747},"actorId":2980,"initialStock":37,"stockAtSave":34.438911777777776,"payload":3,"delivered":3,"walkedMeters":750.0110090750834,"elapsed":264.49999999999164,"terrainUnchanged":true,"saveAtBankWithRealCatch":true,"scope":"Natural generated geometry and fish stock; authored finite500provisions/200L, initial revealed chart and quiet review delays; no supplied catch or terrain edits; not famine/campaign qualification"}
+# (node:55191) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: actual V16 freshwater bank catch is carried, saved and physically returned before food credit
+ok 41 - actual V16 freshwater bank catch is carried, saved and physically returned before food credit
+  ---
+  duration_ms: 25034.476791
+  type: 'test'
+  ...
+# Subtest: actual V16 coastal bank catch is carried, saved and physically returned before food credit
+ok 42 - actual V16 coastal bank catch is carried, saved and physically returned before food credit
+  ---
+  duration_ms: 21103.224958
+  type: 'test'
+  ...
+# (node:55351) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: priority switches release all old reservations before reassigning and work continues unselected
+not ok 43 - priority switches release all old reservations before reassigning and work continues unselected
+  ---
+  duration_ms: 1429.09875
+  type: 'test'
+  location: '<repo>/scripts/priority-defense.test.mjs:31:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+
+      assert.ok(people.every(u=>u.job==='food'&&u.order==='gather'))
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    file://<repo>/scripts/priority-defense.test.mjs:34:36
+    TestContext.<anonymous> (file://<repo>/scripts/priority-defense.test.mjs:14:19)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: paused crafting and recalled residents rejoin priorities without losing paid work or cargo
+not ok 44 - paused crafting and recalled residents rejoin priorities without losing paid work or cargo
+  ---
+  duration_ms: 2109.695834
+  type: 'test'
+  location: '<repo>/scripts/priority-defense.test.mjs:45:1'
+  failureType: 'testCodeFailure'
+  error: "Cannot read properties of undefined (reading 'progress')"
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    file://<repo>/scripts/priority-defense.test.mjs:50:137
+    TestContext.<anonymous> (file://<repo>/scripts/priority-defense.test.mjs:14:19)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: idle armed civilians answer visible sea attacks on nearby buildings and actually fight
+not ok 45 - idle armed civilians answer visible sea attacks on nearby buildings and actually fight
+  ---
+  duration_ms: 1630.292458
+  type: 'test'
+  location: '<repo>/scripts/priority-defense.test.mjs:54:1'
+  failureType: 'testCodeFailure'
+  error: '{"enemyHP":6.2133245611995696,"unitHP":18.514816651695185,"order":"idle","x":33.75307934034358,"z":50.00859759861805,"enemyX":49.10420090803953,"enemyZ":50.64359153655747,"reason":"Militia defending the settlement","emergency":{"until":45.00000000000023,"job":null,"jobLock":false,"autoArmed":false,"defending":false,"resume":{"order":"hold","tx":10,"tz":48,"station":false},"rush":true},"paused":false,"ended":null}'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    file://<repo>/scripts/priority-defense.test.mjs:60:19
+    TestContext.<anonymous> (file://<repo>/scripts/priority-defense.test.mjs:14:19)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: loaded civilians defend before delivery then return cargo and emergency equipment exactly once
+not ok 46 - loaded civilians defend before delivery then return cargo and emergency equipment exactly once
+  ---
+  duration_ms: 866.742667
+  type: 'test'
+  location: '<repo>/scripts/priority-defense.test.mjs:64:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+
+      assert.ok(enemy.hp<=0)
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    file://<repo>/scripts/priority-defense.test.mjs:67:48
+    TestContext.<anonymous> (file://<repo>/scripts/priority-defense.test.mjs:14:19)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: alarm does not reveal unseen invaders or recall a distant armed expedition
+not ok 47 - alarm does not reveal unseen invaders or recall a distant armed expedition
+  ---
+  duration_ms: 891.674959
+  type: 'test'
+  location: '<repo>/scripts/priority-defense.test.mjs:71:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    true !== false
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: false
+  actual: true
+  operator: 'strictEqual'
+  stack: |-
+    file://<repo>/scripts/priority-defense.test.mjs:73:9
+    TestContext.<anonymous> (file://<repo>/scripts/priority-defense.test.mjs:14:19)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: raiders remain combat targets even when a legacy faction hostile flag is false
+ok 48 - raiders remain combat targets even when a legacy faction hostile flag is false
+  ---
+  duration_ms: 853.0415
+  type: 'test'
+  ...
+# Subtest: new villages have five spears and two bows; cheaper recipes still spend real materials
+ok 49 - new villages have five spears and two bows; cheaper recipes still spend real materials
+  ---
+  duration_ms: 1701.610167
+  type: 'test'
+  ...
+# Subtest: first sight of hostile raiders warns without pausing combat or opening a trade greeting
+ok 50 - first sight of hostile raiders warns without pausing combat or opening a trade greeting
+  ---
+  duration_ms: 952.098666
+  type: 'test'
+  ...
+# Subtest: new village civilians repel a finite camp raid in the real simulation on two landscapes
+not ok 51 - new village civilians repel a finite camp raid in the real simulation on two landscapes
+  ---
+  duration_ms: 20424.128458
+  type: 'test'
+  location: '<repo>/scripts/priority-defense.test.mjs:94:1'
+  failureType: 'testCodeFailure'
+  error: 'seed 123456: raiders must fall or withdraw empty-handed; [{"x":79.03094521358193,"z":187.04568511348788,"hp":55.241142809162575,"order":"hold","carry":0,"stuck":0},{"x":67.90264300392798,"z":187,"hp":17.58771259700621,"order":"gather","carry":0,"stuck":0},{"x":77.77000991228991,"z":212.652161267522,"hp":6.432632424299191,"order":"return","carry":5,"stuck":0}]'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    file://<repo>/scripts/priority-defense.test.mjs:107:10
+    TestContext.<anonymous> (file://<repo>/scripts/priority-defense.test.mjs:14:19)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: timber focus reaches known distant forests without crowding or revealing hidden trees
+ok 52 - timber focus reaches known distant forests without crowding or revealing hidden trees
+  ---
+  duration_ms: 2847.3385
+  type: 'test'
+  ...
+# Subtest: a distant finite camp dispatch sends no banner or horn
+ok 53 - a distant finite camp dispatch sends no banner or horn
+  ---
+  duration_ms: 592.308583
+  type: 'test'
+  ...
+# {"waterKind":"freshwater","seed":7,"generation":19,"size":1040,"layout":"archipelago","source":{"x":-123.18679379718836,"z":199.66006883861078,"water":10.17396710190653},"bank":{"x":-117.18157683586499,"z":202.14751114898388},"actorId":3061,"initialStock":41,"stockAtSave":38.31543155555556,"payload":3,"delivered":3,"walkedMeters":730.7167759948152,"elapsed":221.79999999999168,"terrainUnchanged":true,"saveAtBankWithRealCatch":true,"scope":"Natural generated geometry and fish stock; authored finite500provisions/200L, initial revealed chart and quiet review delays; no supplied catch or terrain edits; not famine/campaign qualification"}
+# {"waterKind":"coastal","seed":7,"generation":19,"size":1040,"layout":"archipelago","source":{"x":-64.74188967235386,"z":107.87828685995191,"water":0.42},"bank":{"x":-60.1456955946413,"z":112.47448093766447},"actorId":3061,"initialStock":43,"stockAtSave":40.331005777777776,"payload":3,"delivered":3,"walkedMeters":870.9020126685485,"elapsed":255.89999999998975,"terrainUnchanged":true,"saveAtBankWithRealCatch":true,"scope":"Natural generated geometry and fish stock; authored finite500provisions/200L, initial revealed chart and quiet review delays; no supplied catch or terrain edits; not famine/campaign qualification"}
+# {"waterKind":"freshwater","seed":42,"generation":19,"size":1560,"layout":"continents","source":{"x":-298.2077989578131,"z":378.32711634724683,"water":3.2549997670546227},"bank":{"x":-300.6952412681862,"z":384.3323333085702},"actorId":12937,"initialStock":39,"stockAtSave":36.274153955555555,"payload":3,"delivered":3,"walkedMeters":105.1839940703684,"elapsed":37.50000000000026,"terrainUnchanged":true,"saveAtBankWithRealCatch":true,"scope":"Natural generated geometry and fish stock; authored finite500provisions/200L, initial revealed chart and quiet review delays; no supplied catch or terrain edits; not famine/campaign qualification"}
+# {"waterKind":"freshwater","seed":1,"generation":19,"size":1040,"layout":"pangaea","source":{"x":-133.00044616427306,"z":131.0008134875328,"water":10.42},"bank":{"x":-135.48788847464613,"z":124.99559652620944},"actorId":4330,"initialStock":38,"stockAtSave":35.22522613333334,"payload":3,"delivered":3,"walkedMeters":97.82098255749627,"elapsed":25.900000000000098,"terrainUnchanged":true,"saveAtBankWithRealCatch":true,"scope":"Natural generated geometry and fish stock; authored finite500provisions/200L, initial revealed chart and quiet review delays; no supplied catch or terrain edits; not famine/campaign qualification"}
+# (node:55394) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: integrated V19 7/archipelago freshwater bank catch is carried, saved and physically returned before food credit
+ok 54 - integrated V19 7/archipelago freshwater bank catch is carried, saved and physically returned before food credit
+  ---
+  duration_ms: 17354.722667
+  type: 'test'
+  ...
+# Subtest: integrated V19 7/archipelago coastal bank catch is carried, saved and physically returned before food credit
+ok 55 - integrated V19 7/archipelago coastal bank catch is carried, saved and physically returned before food credit
+  ---
+  duration_ms: 15564.487542
+  type: 'test'
+  ...
+# Subtest: integrated V19 42/continents freshwater bank catch is carried, saved and physically returned before food credit
+ok 56 - integrated V19 42/continents freshwater bank catch is carried, saved and physically returned before food credit
+  ---
+  duration_ms: 20446.824417
+  type: 'test'
+  ...
+# Subtest: integrated V19 1/pangaea freshwater bank catch is carried, saved and physically returned before food credit
+ok 57 - integrated V19 1/pangaea freshwater bank catch is carried, saved and physically returned before food credit
+  ---
+  duration_ms: 5744.236125
+  type: 'test'
+  ...
+# Subtest: a fishing approach stays fixed while walking and refreshes after navigation changes
+ok 58 - a fishing approach stays fixed while walking and refreshes after navigation changes
+  ---
+  duration_ms: 0.327792
+  type: 'test'
+  ...
+1..58
+# tests 58
+# suites 0
+# pass 52
+# fail 6
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 140707.372708
+exit 1
