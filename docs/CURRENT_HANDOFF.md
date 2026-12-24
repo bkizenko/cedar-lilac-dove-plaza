@@ -1,5 +1,7 @@
 # Continue Hearthwild here
 
+**Dec 24 · Save recovery preserves working crossings.** [Generated replay and raw results](playtests/save-mend-dec24/README.md) reproduce healthy bridges being removed with damaged records. Targeted recovery now keeps the healthy bridge and stock on open and strict reload. The incompatible-save fix still needs a copied Mac save and release check. V01 and C00 remain open.
+
 **Dec 24 · Donkeys and oxen keep their species at the stable.** [Physical training, cargo and strict reload evidence](playtests/pack-species-dec24/README.md) covers paid harness work, live animal custody and real feed and water debits. A donkey carries 84 and an ox 100.8 wood units in the controlled native fixture, versus 28 on foot. Bulk dispatch, unhitched equine pace and C00 remain open.
 
 **Dec 24 · Narrow store frontage in source.** [Native regression and custody checks](playtests/return-frontage-dec24/README.md) reproduce loaded workers already within reach of a dry store whose entrance grid was closed. Player and rival carriers now deliver their saved berries once. Post-raid defense and the wider hunger study remain open.
