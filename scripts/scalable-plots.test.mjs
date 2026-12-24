@@ -10,7 +10,7 @@ test('rectangular stores pay for area and only completed space adds capacity; sa
  const g=fixture(),base=g.stockCap(),d=BUILDINGS.warehouse,size={w:d.w*2,d:d.d*3},wood=g.tribe(0).wood;
  assert.equal(g.placeBuilding('warehouse',30,40,0,size),true);const b=g.state.buildings.at(-1);
  assert.equal(g.tribe(0).wood,wood-360);assert.equal(g.stockCap(),base);b.build=1;
- assert.equal(g.stockCap(),base+1200);const loaded=decodeGame(encodeGame(g));assert.equal(loaded.stockCap(),base+1200);assert.equal(loaded.state.buildings.at(-1).w,size.w);
+ assert.equal(g.stockCap(),base+3600);const loaded=decodeGame(encodeGame(g));assert.equal(loaded.stockCap(),base+3600);assert.equal(loaded.state.buildings.at(-1).w,size.w);
 });
 test('larger fields on uniform terrain require proportional seeds and work for proportional harvest',()=>{
  const g=fixture(),d=BUILDINGS.farm,size={w:d.w*2,d:d.d};

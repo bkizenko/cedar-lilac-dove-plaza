@@ -15,7 +15,7 @@ function fixture(type='warehouse'){
 function drive(g,u,b,seconds=240){for(let i=0;i<seconds*10&&b.expansion;i++){g.state.time+=.1;g.navBudget=10;g.workerAI(u,.1);}}
 test('a finished store keeps its capacity until a real builder funds and finishes the extension',()=>{
  const {g,b,u}=fixture(),cap=g.stockCap();assert.equal(planExpansion(g,b,'w'),true);assert.equal(g.stockCap(),cap);assert.equal(g.tribe(0).wood,500);
- drive(g,u,b);assert.equal(b.expansion,undefined);assert.equal(b.w,BUILDINGS.warehouse.w*2);assert.equal(g.stockCap(),cap+200);assert.equal(g.tribe(0).wood,440);
+ drive(g,u,b);assert.equal(b.expansion,undefined);assert.equal(b.w,BUILDINGS.warehouse.w*2);assert.equal(g.stockCap(),cap+600);assert.equal(g.tribe(0).wood,440);
  assert.ok(Math.abs(u.x-b.x)>=b.w/2+u.r||Math.abs(u.z-b.z)>=b.d/2+u.r,'builder finishes outside the newly solid store');
 });
 test('paid expansion survives a save without double payment',()=>{
@@ -181,13 +181,13 @@ test('third-width warehouse clears its own builder at full paid labor and grants
  drive(g,u,b);
  assert.equal(b.expansion,undefined,JSON.stringify({expansion:b.expansion,worker:{x:u.x,z:u.z,reason:u.workReason}}));
  assert.equal(b.w,targetWidth);
- assert.equal(g.stockCap(),cap+200);
+ assert.equal(g.stockCap(),cap+600);
  assert.equal(g.tribe(0).wood,wood-60);
  assert.ok(Math.abs(u.x-b.x)>=b.w/2+u.r||Math.abs(u.z-b.z)>=b.d/2+u.r,'builder outside complete physical store');
  const loaded=decodeGame(encodeGame(g));
  const saved=loaded.state.buildings.find(n=>n.id===b.id);
  assert.equal(saved.w,targetWidth);
- assert.equal(loaded.stockCap(),cap+200);
+ assert.equal(loaded.stockCap(),cap+600);
  assert.equal(loaded.tribe(0).wood,wood-60);
 });
 
@@ -196,7 +196,7 @@ test('a paid depth extension waits for another resident and resumes after strict
  assert.ok(planExpansion(g,b,'d'));
  g.orderConstruction(b);drive(g,u,b);
  assert.equal(b.expansion,undefined);assert.equal(b.d,2*baseDepth);
- assert.equal(g.stockCap(),cap+200);
+ assert.equal(g.stockCap(),cap+600);
  // A different adult actually occupies the proposed wing, outside the old store.
  const other=g.spawnUnit('worker',b.x,b.z+1.25*baseDepth,0);
  other.order='hold';other.selected=false;u.selected=true;
@@ -206,7 +206,7 @@ test('a paid depth extension waits for another resident and resumes after strict
  drive(g,u,b);
  assert.equal(b.expansion?.paid,true);
  assert.equal(b.expansion.progress,1);
- assert.equal(g.stockCap(),cap+200);
+ assert.equal(g.stockCap(),cap+600);
  assert.equal(g.tribe(0).wood,wood-120);
  const r=decodeGame(encodeGame(g));r.world.heights.fill(4);r.rebuildWalk();
  const rb=r.state.buildings.find(n=>n.id===b.id),ru=r.state.units.find(n=>n.id===u.id),ro=r.state.units.find(n=>n.id===other.id);
@@ -218,7 +218,7 @@ test('a paid depth extension waits for another resident and resumes after strict
  drive(r,ru,rb);
  assert.equal(rb.expansion,undefined);
  assert.equal(rb.d,3*baseDepth);
- assert.equal(r.stockCap(),cap+400);
+ assert.equal(r.stockCap(),cap+1200);
  assert.equal(r.tribe(0).wood,wood-120);
  console.log('depth expansion',JSON.stringify({paid:wood-r.tribe(0).wood,capacity:r.stockCap(),depth:rb.d,builder:ru.id,other:ro.id}));
 });

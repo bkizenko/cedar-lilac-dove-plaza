@@ -8,9 +8,9 @@ export type CappedResource='wood'|'stone'|'copper'|'iron';
 export const CAPPED_RESOURCES:readonly CappedResource[]=['wood','stone','copper','iron'];
 export const RESOURCE_CAP_RULES={
  base:{wood:400,stone:300,copper:120,iron:120},
- warehouse:{wood:500,stone:400,copper:200,iron:200},
+ warehouse:{wood:800,stone:600,copper:300,iron:300},
  townhall:{wood:150,stone:100,copper:40,iron:40},
- home:{wood:12,stone:6,copper:0,iron:0},
+ home:{wood:20,stone:6,copper:0,iron:0},
  forge:{wood:0,stone:0,copper:60,iron:60},
  /** Seconds a worker waits before re-trying a source it left because the stores were full. */
  retrySeconds:45,

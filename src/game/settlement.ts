@@ -53,6 +53,7 @@ import { irrigationYield } from "./irrigation";
 import {outlookFoodUrgency,backfillUrgency,cookingWoodShort} from './foodPlan';
 import {COOK_WOOD_SLOTS} from './foodSafeguards';
 import {plentyOf,resourceFull} from "./storageCaps";
+import {foodPlenty} from "./storePlanning";
 import {lodeOf} from "./ladder/tinLode";
 import {terrainInfluenceActive,terrainInfluenceBuild} from "./terrainInfluenceRuntime";
 import {scanIndicesIn} from "./resourceGrid";
@@ -101,10 +102,12 @@ export function foodDemandForResidents(g:Game,people:readonly Unit[],team:number
   const weather = g.state.weather === "drought" ? 1.4 : g.state.weather === "frost" ? 1.15 : 1;
   return mouths * FOOD_PER_PERSON_SECOND * weather * foodUseScale(g,team);
 }
-/** Storage protects food; it never caps the player's gathering orders. */
+/** Storage protects food; it never caps the player's own gathering orders. Hands that Auto places, and every rival's, stop going out for more once there is a year's
+ * food and a good reserve (storePlanning.foodPlenty): ripe fields are still brought in, and the people turn to other work. */
 function fishCookableForEmergency(g:Game,team:number){return g.state.buildings.some(b=>b.team===team&&FISH_COOKING_SITES.includes(b.type)&&g.finished(b));}
-export function foodWorkTarget(g:Game,team=0){
-  return team===0 ? Infinity : g.stockCap(team);
+export function foodWorkTarget(g:Game,team=0,u?:Pick<Unit,'jobLock'>){
+  if(team!==0)return Math.min(g.stockCap(team),foodPlenty(g,team));
+  return g.state.autoWorkEnabled===true&&g.state.laborPolicy!=='food'&&!u?.jobLock?foodPlenty(g,team):Infinity;
 }
 /** Food reserve (seconds) below which the blocked-build wood anchor stands down and everyone feeds the village. */
 export const WOOD_ANCHOR_MIN_RESERVE=60;
@@ -705,7 +708,7 @@ export class WorkBoard {
     // Food stock, household membership and storage stay fixed during scoring.
     // Reuse only within this scan; the next resident sees all live changes.
     let taskFoodTarget: number | undefined, taskReserve: number | undefined;
-    const foodTarget = () => taskFoodTarget ??= foodWorkTarget(g, u.team);
+    const foodTarget = () => taskFoodTarget ??= foodWorkTarget(g, u.team, u);
     const reserve = () => taskReserve ??= reserveSeconds(g, u.team);
     let rawBacklog:boolean|undefined;const cerealBacklog=()=>rawBacklog??=!!((g.tribe(u.team).items?.grainSheaves||0)>=8||(g.tribe(u.team).items?.roughGrain||0)>=6||g.state.units.some(p=>p.team===u.team&&p.hp>0&&(p.itemCargo?.grainSheaves||0)>=8));
     // COLD2: in the coldest weeks routine work stays within reach of a hearth (shared-routes Auto worlds, team 0, not a player-locked job); null otherwise
@@ -875,7 +878,7 @@ export class WorkBoard {
     if (!best) {
       const search=u.huntOnly||g.state.laborPolicy==="hunt"?"hunt":u.jobLock&&u.job?u.job:reserveSeconds(g,u.team)<240||outlookFoodUrgency(g,u.team)!==null||backfillUrgency(g,u.team)!==null?"food":g.state.laborPolicy;
       const coldStay=!!coldHs&&reserve()>=240; // COLD2: no searching unknown ground in the coldest weeks while the larder is safe
-      if(u.team===0&&!coldStay&&["wood","food","hunt","stone"].includes(search||"")&&!(["food","hunt"].includes(search||"")&&g.tribe(u.team).food>=foodWorkTarget(g,u.team))&&(!occupied||search==="wood"||search==="stone"||(["food","hunt"].includes(search||"")&&reserveSeconds(g,u.team)<240))&&!unsafe&&u.carry===0) {
+      if(u.team===0&&!coldStay&&["wood","food","hunt","stone"].includes(search||"")&&!(["food","hunt"].includes(search||"")&&g.tribe(u.team).food>=foodWorkTarget(g,u.team,u))&&(!occupied||search==="wood"||search==="stone"||(["food","hunt"].includes(search||"")&&reserveSeconds(g,u.team)<240))&&!unsafe&&u.carry===0) {
         const foodSearch=["food","hunt"].includes(search||"");
         const searchers=g.state.units.filter(p=>p.team===u.team&&p.hp>0&&p.id!==u.id&&p.order==="explore"&&["food","hunt"].includes(p.searchJob||"")).length;
         if(foodSearch&&searchers>=Math.max(1,Math.ceil(g.state.units.filter(p=>p.team===u.team&&p.hp>0&&p.type==="worker"&&!isDependent(g,p)).length/3))){u.workReason="Food sites occupied — a search party is finding more";return;}
@@ -898,8 +901,8 @@ export class WorkBoard {
       }
 
       u.workReason =
-        g.tribe(u.team).food >= foodWorkTarget(g,u.team) && (u.job === "food" || !u.jobLock)
-          ? "Food stores full — build storage or assign another job"
+        g.tribe(u.team).food >= foodWorkTarget(g,u.team,u) && (u.job === "food" || !u.jobLock)
+          ? "There is food for a year and more — free for other work"
           : unsafe
             ? "Waiting for a safe work site"
             : occupied

@@ -25,7 +25,7 @@ test('forces-scene: nothing without state.forces (planners, cues, scene, card)',
  assert.equal(ghostPlan(g,{type:'house',x:0,z:0,w:4,d:4}),null);assert.deepEqual(nextCues(newCueMemory(),g,{x:0,z:0}),[]);
  assert.equal(placementCardModel(g,{type:'house',x:0,z:0,w:4,d:4}),null);
  const scene=new THREE.Scene(),fs=new ForcesScene(scene,()=>{throw new Error('no sound without forces');});fs.sync(g,{x:0,z:0},1000);
- const st=fs.stats();assert.equal(st.shells+st.cracks+st.props+st.debris+st.dust+st.ghostDrawCalls+st.routes+st.pins,0);
+ const st=fs.stats();assert.equal(st.cracks+st.props+st.debris+st.dust+st.ghostDrawCalls+st.routes+st.pins,0);
  assert.equal(fs.setGhost(g,{type:'house',x:0,z:0,w:4,d:4}),null);fs.dispose();
 });
 test('forces-scene: lean and tint by state, deterministic, collapse animation hook',()=>{
@@ -117,10 +117,10 @@ test('forces-scene: stress layer stays inside its caps and its draw-call budget'
  for(let i=0;i<80;i++){const b=standing(g,'hut',-60+(i%10)*6,-60+Math.floor(i/10)*6);stress(b,i%2?'failing':'strained',g);}
  for(let i=0;i<30;i++){const b=standing(g,'hut',-60+(i%10)*6,40+Math.floor(i/10)*6);collapseStructure(g,b,'x');}
  const scene=new THREE.Scene(),layer=new StressLayer(scene);layer.sync(g,1000);const s=layer.stats();
- assert.ok(s.shells<=STRESS_CAPS.shells&&s.cracks<=STRESS_CAPS.cracks&&s.props<=STRESS_CAPS.props&&s.debris<=STRESS_CAPS.debris&&s.dust<=STRESS_CAPS.dust);
- assert.equal(s.shells,STRESS_CAPS.shells);assert.equal(s.debris,STRESS_CAPS.debris);assert.ok(s.drawCalls<=5);
+ assert.ok(s.cracks<=STRESS_CAPS.cracks&&s.props<=STRESS_CAPS.props&&s.debris<=STRESS_CAPS.debris&&s.dust<=STRESS_CAPS.dust);
+ assert.ok(s.cracks>0&&s.props>0);assert.ok(!scene.children.some(m=>m.material.transparent&&m.geometry.type==='BoxGeometry'),'no coloured box is ever drawn round a building');assert.equal(s.debris,STRESS_CAPS.debris);assert.ok(s.drawCalls<=5);
  assert.equal(scene.children.length,5);for(const m of scene.children)assert.equal(m.raycast(),undefined,'never blocks picking');
- g.state.time+=1;layer.sync(g,1100);layer.sync(g,2000);layer.clear();assert.equal(layer.stats().shells,0);layer.dispose();assert.equal(scene.children.length,0);
+ g.state.time+=1;layer.sync(g,1100);layer.sync(g,2000);layer.clear();assert.equal(layer.stats().cracks,0);layer.dispose();assert.equal(scene.children.length,0);
 });
 test('forces-scene: ghost, route and stress-map layers: capped, off by default, nothing leaks',()=>{
  const g=fresh(91,{forcesVersion:1});const h=g.campOf(0),scene=new THREE.Scene();
@@ -141,7 +141,7 @@ test('forces-scene: ForcesScene plays cues through the sfx hook and clears when 
  const f=standing(g,'forge',10,10);fs.sync(g,{x:0,z:0},1000);collapseStructure(g,f,'wind');fs.sync(g,{x:0,z:0},2000);
  assert.deepEqual(heard,['thunder','clash']);assert.equal(fs.stats().debris,FORCES_VIS.debrisPerRuin);
  fs.setOverlay('stress',true);assert.deepEqual(fs.overlays(),{stress:true,routes:false});
- delete g.state.forces;fs.sync(g,{x:0,z:0},4000);const s=fs.stats();assert.equal(s.debris+s.shells+s.pins+s.routes,0);fs.dispose();
+ delete g.state.forces;fs.sync(g,{x:0,z:0},4000);const s=fs.stats();assert.equal(s.debris+s.cracks+s.pins+s.routes,0);fs.dispose();
 });
 test('forces-scene: wiring — opt-in only, SAVE_VERSION stays 17, no fire visuals, world creates the scene only with state.forces',()=>{
  const world=readFileSync(new URL('../src/scene/world.ts',import.meta.url),'utf8'),eng=readFileSync(new URL('../src/game/engine.ts',import.meta.url),'utf8');

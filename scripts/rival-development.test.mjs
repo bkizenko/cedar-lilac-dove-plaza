@@ -110,7 +110,7 @@ test('successful rivals reserve advancement materials instead of endlessly addin
  assert.equal(rivalDevelopmentPlan(g,1).saving,true);
  assert.equal(rivalCanInvest(g,1,'farm'),true,'seed-funded fields do not spend advancement timber');
  assert.equal(rivalCanInvest(g,1,'cairn'),false);
- assert.equal(rivalCanInvest(g,1,'warehouse'),true,'second protective store remains essential');
+ assert.equal(rivalCanInvest(g,1,'warehouse'),false,'one roomy store and the homes hold the reserve: the timber is saved for the age');
  // Fifty residents need more stores than the old sixteen-person age fixture.
  while(g.stockCap(1)<Math.max(rivalStorageTarget(g,1),cost.food+40))g.state.buildings.push(g.makeBld('warehouse',-20,55,1));
  assert.equal(rivalCanInvest(g,1,'warehouse'),false);

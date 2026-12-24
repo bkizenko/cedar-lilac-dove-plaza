@@ -38,21 +38,22 @@ export function dragPlot(type:BldType,a:{x:number;z:number},b:{x:number;z:number
  return {x:a.x+Math.sign(b.x-a.x||1)*w/2,z:a.z+Math.sign(b.z-a.z||1)*d/2,w,d};
 }
 export function penFenceWood(size:PlotSize){const base=BUILDINGS.pen;return Math.ceil(base.wood*(.25+.75*(size.w+size.d)/(base.w+base.d))-1e-6);}
-export function expansionCost(b:Pick<Building,'type'|'w'|'d'>,size:PlotSize){
+/** `posts`: logs for the rows of interior posts a wider store needs (forces/buildings.ts enlargedAisle), fixed when the extension is planned. */
+export function expansionCost(b:Pick<Building,'type'|'w'|'d'>,size:PlotSize&{posts?:number}){
  const delta=Math.max(0,plotArea({...b,...size})-plotArea(b));
  if(b.type==='pen')return{wood:Math.max(0,penFenceWood(size)-penFenceWood(b))};
  if(compactGrainWorkplace(b.type)){
   const base=BUILDINGS[b.type];
   return {wood:Math.ceil(base.wood*delta),stone:Math.ceil(base.stone*delta)};
  }
- return b.type==='farm'?{seeds:Math.ceil(4*delta-1e-6)}:{wood:Math.ceil(60*delta-1e-6)};
+ return b.type==='farm'?{seeds:Math.ceil(4*delta-1e-6)}:{wood:Math.ceil(60*delta-1e-6)+(size.posts??0)};
 }
 
 /** The quoted footprint stays fixed. Every demand forecast sees just the
  * unpaid balance, including before the first tick of a legacy drawing. */
 export function expansionBalance(b:Building):Cost{
  const e=b.expansion;if(!e||e.paid)return {};
- const quote=expansionCost(b,{w:e.w,d:e.d});
+ const quote=expansionCost(b,{w:e.w,d:e.d,posts:e.posts});
  if(b.type==='farm')return quote;
  return {wood:(quote.wood??0)-(e.reserved?.wood??0),stone:(quote.stone??0)-(e.reserved?.stone??0)};
 }
@@ -74,7 +75,7 @@ export function fundExpansion(g:Game,b:Building){
 export function expansionStatus(g:Game,b:Building){
  const e=b.expansion;if(!e)return '';
  if(e.paid)return e.progress>=1?'Clear people from the extension':`Expanding ${Math.floor(e.progress*100)}%`;
- const quote=expansionCost(b,{w:e.w,d:e.d}),due=expansionBalance(b),t=g.tribe(b.team);
+ const quote=expansionCost(b,{w:e.w,d:e.d,posts:e.posts}),due=expansionBalance(b),t=g.tribe(b.team);
  if(b.type==='farm')return (t.seeds??0)>=(due.seeds??0)?'Materials ready':'Waiting for seeds';
  const tally=(['wood','stone'] as const).flatMap(k=>{
   const total=quote[k]??0;

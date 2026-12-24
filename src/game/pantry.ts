@@ -1,4 +1,4 @@
-import {plotArea} from './plots';
+import {FOOD_ROOM,homeKeepsFood,storeFoodRoom} from './storeRoom';
 import {productionFoodOutput} from './production';
 import {recordLocalFood} from './settlements/economy';
 import {ageCostFor} from './ladder/ladderE';
@@ -114,9 +114,11 @@ function lossRates(g:Game,team:number,food:number,phase:number,includeOverflow:b
   const stores=storehouses(g,team),scale=yearScaleOf(g.state);
   // Food volume is proportional to the actual floor area, matching stockCap.
   // A large protected granary must not spoil food as though it was one hut.
-  const covered=stores.reduce((n,b)=>n+Math.floor(200*plotArea(b))*scale,0);
-  const indoor=Math.min(1,covered/Math.max(1,food));
-  const prepared=Math.min(indoor,stores.reduce((n,b)=>n+(b.storeCare||0)*Math.floor(200*plotArea(b))*scale,0)/Math.max(1,food));
+  const covered=stores.reduce((n,b)=>n+storeFoodRoom(b)*scale,0);
+  // jars, chests and the family's own pit keep food dry too, a home's worth each
+  const homes=g.state.buildings.reduce((n,b)=>n+(b.team===team&&b.hp>0&&homeKeepsFood(b.type)&&g.finished(b)?FOOD_ROOM.home:0),0)*scale;
+  const indoor=Math.min(1,(covered+homes)/Math.max(1,food));
+  const prepared=Math.min(indoor,stores.reduce((n,b)=>n+(b.storeCare||0)*storeFoodRoom(b)*scale,0)/Math.max(1,food));
   const home=g.campOf(team),Y=yearSecondsOf(g.state),time=phase===calendar(g).phase?g.state.time:Math.floor(g.state.time/Y)*Y+(phase+.5)*(Y/4);
   const {temperature,humidity}=climateAt(g,home.x,home.z,time);
   const climate=Math.max(.12,Math.min(2.8,Math.pow(2,(temperature-12)/12)*(.65+humidity*.7)));

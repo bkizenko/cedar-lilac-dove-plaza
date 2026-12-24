@@ -40,6 +40,7 @@ import type { EngineDispatchCommand } from "@/game/engineDispatch";
 import {openLedgerPause} from "./ledgerPause";
 import type { Engine } from "@/game/engine";
 import { yearSecondsOf, yearScaleOf, LIFE_YEAR_SECONDS } from "@/game/calendarPacing";
+import { FOOD_ROOM } from "@/game/storeRoom";
 import {
   calendar,
   reserveSeconds,
@@ -150,7 +151,7 @@ export function SettlementLedger({ engine, hud }: { engine: Engine | null;hud?:P
           )}
           {cropIssue&&<p role="alert">{cropIssue}</p>}
           <p>{Math.round(reserveSeconds(g) / 60)}m of food · {(foodSpoilage(g) * 60).toFixed(1)}/m spoils</p>
-          {t.food>g.stockCap(0)&&<button onClick={()=>{close();engine.setPlacing("warehouse");}}>Plan a storehouse · protects {Math.round(200*yearScaleOf(s))} more food</button>}
+          {t.food>g.stockCap(0)&&<button onClick={()=>{close();engine.setPlacing("warehouse");}}>Plan a storehouse · protects {Math.round(FOOD_ROOM.warehouse*yearScaleOf(s))} more food</button>}
           {farms.length>0&&<details><summary>Field output & seasonal work</summary>
             {farms.map((b,i)=><p key={b.id}>Field {i+1}: {fieldProductionSummary(g,b)}.</p>)}
             <p>Estimates exclude walking, rest and later weather changes. Tools reduce work time; they do not create extra harvest. Food enters stores only when carried home.</p>

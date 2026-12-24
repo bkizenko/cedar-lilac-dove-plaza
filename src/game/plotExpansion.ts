@@ -4,6 +4,8 @@ import {BUILDINGS,BUILD_TIME} from './constants';
 import {expandablePlot,expansionCost,expansionBalance,expansionStatus,fundExpansion,plotArea,validPlot,maximumPlotAxisMultiple} from './plots';
 import {compactGrainWorkplace} from './cerealRules';
 import {DOUBLE_GRAIN_BATCH_RULES} from './production';
+import {enlargedAisle,enlargementSpanIssue} from './forces/buildings';
+import {AISLE_RULES,aislePosts} from './buildingTraits';
 
 export function grainExpansionPracticeIssue(g:Game,b:Building){
  const recipe=b.type==='threshingFloor'?'threshCerealFloor':b.type==='grindingStone'?'grindGrainStation':b.type==='oven'?'bakeBreadOven':null;
@@ -37,7 +39,9 @@ export function planExpansion(g:Game,b:Building,axis:'w'|'d',team=0){
   b.w=size.w;b.d=size.d;g.state.walkDirty=true;g.workBoard.reset();
   if(team===0)g.banner('Field extended — new ground still needs sowing',3);return true;
  }
- b.expansion={...size,progress:0,paid:false};g.workBoard.reset();g.assignBuilders(b);
+ const span=enlargementSpanIssue(g,b,size);if(span){if(team===0)g.banner(span,4);return false;}
+ const rows=enlargedAisle(g,b,size),posts=Math.max(0,aislePosts(size.w,size.d,rows)-aislePosts(b.w,b.d,b.aisled??0))*AISLE_RULES.woodPerPost;
+ b.expansion={...size,progress:0,paid:false,...(posts?{posts}:{})};g.workBoard.reset();g.assignBuilders(b);
  if(team===0)g.banner('Extension planned — original area stays open',3);return true;
 }
 export function expansionWork(g:Game,u:Unit,b:Building,dt:number){
@@ -77,6 +81,7 @@ export function expansionWork(g:Game,u:Unit,b:Building,dt:number){
  }
  // New ground is unsown. Preserve absolute planted area and any existing harvest.
  if(b.crop)b.crop.planted*=oldArea/newArea;
+ const rows=enlargedAisle(g,b,e);if(rows)b.aisled=rows; // the wider roof rests on posts from the first day, exactly like a hall built this wide
  b.w=e.w;b.d=e.d;b.expansion=undefined;g.state.walkDirty=true;g.workBoard.reset();
  u.node=null;u.order='idle';u.buildOrder=undefined;if(b.team===0)g.banner(`${BUILDINGS[b.type].name} expanded`,3);return true;
 }

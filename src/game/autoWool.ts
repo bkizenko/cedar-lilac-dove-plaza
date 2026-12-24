@@ -41,7 +41,7 @@ export const WOOL3_RULES={speed:true,societies:true,shearers:3,shearTwo:4,steps:
 /** WOOL4: after WOOL3 raw wool still piled up (24 at t5600 with felt and coat stock 0): one fibre workshop does one recipe at a time (wash 35 s, felt 80 s, plus the carrying legs), and the second workshop was never laid out because
  * the village almost always has an open building site (`busy` returned before the wool check). `shops`: with raw+clean wool at `stock[n-1]` a workshop number n+1 (up to `maxShops`) is laid out although up to `sites` other sites are open.
  * `parallel`: wash and felt steps repeat (one per free workshop and free hand, at most `steps` per review). Shared-routes worlds only, on top of WOOL3 speed. */
-export const WOOL4_RULES={shops:true,parallel:true,maxShops:3,stock:[10,24] as readonly number[],sites:2,steps:4};
+export const WOOL4_RULES={shops:true,parallel:true,maxShops:3,/** wool waiting that one shelter (two work places, about 70 fleeces washed in half a year) and then two cannot get through */stock:[40,110] as readonly number[],sites:2,steps:4};
 /** WOOL5: after WOOL4 the limits were cordage and the herd. `fibre`: bast is gathered up to `fibreFloor` (was 4, so fibre sat at 0 while felt waited), by up to `fibreHands` hands at once while felt waits for cordage.
  * `herd`: once the first pen is full (within `fullSlack` of its capacity), the larder is rich, the fibre workshop stands, at least `minWild` wild sheep are in reach and wool is short (felt under `feltBelow`), a second pen (up to `maxPens`) is laid out and seeded like the first.
  * Shared-routes worlds only (woolAutoOn). Rival societies are unchanged: their herd size is a profile of rivalHerding (goats and sheep), not just a number. */

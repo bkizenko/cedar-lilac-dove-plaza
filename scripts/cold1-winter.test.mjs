@@ -14,7 +14,7 @@ test('COLD1: the tailor sews the warmest garment the stores can pay for',()=>{
  for(const[items,want]of[[{rawHide:4},'sewHideClothes'],[{rawHide:4,leather:2},'sewLeatherClothes'],[{rawHide:4,woolCloth:2,cordage:1,leather:2},'sewWoolCoat'],[{rawHide:4,driedSkin:2,leather:1,woolCloth:2,cordage:1},'sewHideCoat'],[{felt:2,cordage:1},'sewFeltCoat'],[{driedSkin:2},'sewSkinClothes']]){
   const{g,store}=fixture();const hh=g.makeBld('hearth',0,50,0);hh.build=1;hh.hp=hh.maxHp;g.state.buildings.push(hh);person(g,store,3);g.tribe(0).items={...items};assert.equal(sewableTiers(g)[0].recipe,want,JSON.stringify(items));
   if(/Wool|Felt/.test(want))continue;// real wool provenance (delivered woven cloth) is required to start the recipe: tier choice only here
-  tickAutoClothing(g);const p=sewingAny(g);assert.equal(p.length,1,'one batch started for '+want);assert.equal(p[0].recipe,want);
+  tickAutoClothing(g);const p=sewingAny(g);assert.ok(p.length>=1&&p.length<=2,'a batch started for '+want+' (one shelter has two work places)');assert.equal(p[0].recipe,want);
  }
 });
 test('COLD1: nothing sewable means no batch and no tailor request',()=>{

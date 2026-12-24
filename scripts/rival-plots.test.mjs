@@ -15,7 +15,7 @@ test('rival store expansions require actual payment and labor and retain their o
  assert.equal(developRivalPlots(g,1),true);assert.ok(b.expansion);assert.equal(b.expansion.paid,false);
  assert.equal(g.stockCap(1),cap);assert.equal(g.tribe(1).wood,wood);assert.equal(rivalCanInvest(g,1,'warehouse'),false);
  assert.equal(developRivalPlots(g,1),false);finish(g,b);
- assert.equal(b.expansion,undefined);assert.equal(b.w,BUILDINGS.warehouse.w*2);assert.equal(g.tribe(1).wood,wood-60);assert.equal(g.stockCap(1),cap+200);
+ assert.equal(b.expansion,undefined);assert.equal(b.w,BUILDINGS.warehouse.w*2);assert.equal(g.tribe(1).wood,wood-60);assert.equal(g.stockCap(1),cap+600);
  const copy=decodeGame(encodeGame(g));assert.equal(copy.state.buildings.find(n=>n.id===b.id).w,b.w);
 });
 test('rival fields preserve their crop and farm seed reserve while enlarging',()=>{

@@ -9,7 +9,8 @@ import {calendar,farmAvailable,isDependent,reserveSeconds,sowingStillPays,foodDe
 import {onGuardDuty} from '../guardDuty';
 import {buildingEraIssue} from '../methodGates';
 import {aisleQuote} from '../forces/buildings';
-import {plotArea} from '../plots';
+import {FOOD_ROOM,storeFoodRoom} from '../storeRoom';
+import {STORE_PLAN_RULES} from '../storePlanning';
 import {policyFor} from '../realm/policy';
 import {capLeft} from '../realm/intents';
 import type {StewardPolicy} from '../realm/schema';
@@ -95,8 +96,10 @@ export function townNeeds(g:Game,h:Building,local:Building[],policy?:StewardPoli
   const stores=local.filter(b=>b.type==='warehouse');
   // Existing warehouse expansions count by footprint, not simply by the
   // number of little huts. Add covered storage as the local harvest grows.
-  const storage=stores.reduce((sum,b)=>sum+200*plotArea(b)*yearScaleOf(g.state),0);
-  if(storage<Math.max(200,expected*1.1))want('warehouse',ceiling?118:family==='roads'||phase===2?106:66,'Keep the harvest close and sheltered',undefined,stores.length+1);
+  const storage=stores.reduce((sum,b)=>sum+storeFoodRoom(b)*yearScaleOf(g.state),0);
+  // the homes keep their own share; a second shared store only for a town of ten homes or more (a standing one is enlarged by planFacilityScale)
+  const homes=count('hut')+count('house'),allowed=Math.max(1,Math.floor(homes/STORE_PLAN_RULES.homesPerStore));
+  if(stores.length<allowed&&storage+homes*FOOD_ROOM.home*yearScaleOf(g.state)<Math.max(200,expected*1.1))want('warehouse',ceiling?118:family==='roads'||phase===2?106:66,'Keep the harvest close and sheltered',undefined,stores.length+1);
  }
  if(meat>=4||fish.length&&count('dock'))want('smokehouse',family==='wilds'||phase===2?99:75,'Preserve meat and fish');
  const grainFields=fields.filter(b=>(b.crop?.kind??b.cropType??'grain')==='grain');
@@ -121,7 +124,8 @@ export function townNeeds(g:Game,h:Building,local:Building[],policy?:StewardPoli
   if(!count('potter'))want('potter',family==='crafts'?114:63,'Shape clay from a known supply');
   else if(n>=4)want('kiln',71,'Fire local pots with less fuel');
  }
- if((t.items?.rawHide??0)>=2||(t.items?.plantFibre??0)>=4)want('tailor',family==='crafts'||cold?101:68,'Make clothes from stored materials');
+ // a hamlet's clothes come from the shelter it already trades with; a town of a dozen, or one known for its crafts, keeps its own
+ if(((t.items?.rawHide??0)>=2||(t.items?.plantFibre??0)>=4)&&(n>=12||family==='crafts'||!s.buildings.some(b=>b.team===0&&b.hp>0&&matchesWorkplace(b.type,'tailor'))))want('tailor',family==='crafts'||cold?101:68,'Make clothes from stored materials');
  if(n>=5||family==='crafts')want('workshop',family==='crafts'?99:52,'Make room for toolmakers');
  if(family==='metal'&&(t.copper>=2||t.iron>=2))want('forge',111,'Work the stored metal');
  if(n>=8)want('market',family==='roads'?105:79,'Connect local producers to trade');

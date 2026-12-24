@@ -288,6 +288,8 @@ import {planAutoGrowth} from "./autoGrowth";
 import {battleAI,tickBattle,noteBlow,noteSwing,cannonSplash,bestTarget,shouldLookAgain,tooFarToChase,openPlace,answerFromPost,withdrawFighters,fighter,isRouted,battlePace,BATTLE_RULES} from './battle';
 import {wearFarmTool} from './farmTools';
 import {toolBlow,toolReach,wearToolArm} from "./toolWeapons";
+import {plannedFoodRoom,storeStep} from "./storePlanning";
+import {FOOD_ROOM,buildingFoodRoom} from "./storeRoom";
 import {tickAutoDefence} from "./autoDefence";
 import {tickAutoClothing} from "./autoClothing";
 import {tickAutoWool} from "./autoWool";
@@ -6441,8 +6443,7 @@ export class Game {
     const growing = fortune > 2.1;
     const shrinking = fortune < 0.95;
     const reserve = reserveSeconds(this, team);
-    const plannedStorage=this.stockCap(team)+this.state.buildings.filter(b=>b.team===team&&b.type==="warehouse"&&b.hp>0&&!this.finished(b)).reduce((n,b)=>n+Math.floor(200*plotArea(b))*yearScaleOf(this.state),0);
-    const needsStorage=plannedStorage<rivalStorageTarget(this,team);
+    const needsStorage=plannedFoodRoom(this,team)<rivalStorageTarget(this,team);
 
     // A shortage changes actual labor before optional investment or travel.
     if (reserve < 240) {
@@ -6488,9 +6489,10 @@ export class Game {
     const farms = mindOn(this) ? Infinity : this.state.buildings.filter( // society mind: fields are laid as blocks by mind/runtime.ts reviewMind
       (b) => b.team === team && b.type === "farm" && b.hp > 0,
     ).length;
-    if (needsStorage && tr.wood >= BUILDINGS.warehouse.wood) {
+    // a bigger store first (developRivalPlots enlarges it); a further one only when homes have outgrown the ones that stand
+    if (needsStorage && tr.wood >= BUILDINGS.warehouse.wood && rivalCanInvest(this,team,"warehouse") && storeStep(this,team)?.kind==="new") {
       const spot=this.findOpenSpot(hall.x,hall.z,"warehouse",team);
-      if(spot&&rivalCanInvest(this,team,"warehouse"))this.placeBuilding("warehouse",spot.x,spot.z,team);
+      if(spot)this.placeBuilding("warehouse",spot.x,spot.z,team);
     }
     if (team === 1 && reserve > 450 && !needsStorage) {
       if (!this.hasBld(team, "quarry") && tr.wood >= BUILDINGS.quarry.wood && Math.random() < 0.55) {
@@ -6778,14 +6780,12 @@ export class Game {
   }
 
   stockCap(team = 0) {
-    let cap = 140;
+    let cap: number = FOOD_ROOM.camp;
     if (team === 0 && ageHas(this.state,0,'econ')) cap += 220;
     if (team === 0 && hasTradition(this, "winter-stores")) cap += 80;
     for (const b of this.state.buildings) {
       if (b.team !== team || b.hp<=0 || !this.finished(b)) continue;
-      if (b.type === "warehouse") cap += Math.floor(200*plotArea(b));
-      else if (b.type === "townhall") cap += 80;
-      else if (b.type === "hut" || b.type === "house") cap += 18;
+      cap += buildingFoodRoom(b);
     }
     return cap * yearScaleOf(this.state); // a longer year needs proportionally more stored food, so storage protects proportionally more
   }

@@ -138,7 +138,8 @@ export function planPlayerFoodField(g:Game){
  // Only while a field laid out now can still be sown and ripen this year (spring, or summer early enough); otherwise wait for
  // spring: a field planned in autumn only drew hands from the harvest and stores in the BF2 seeded runs.
  if(!sowingStillPays(g))return false; // FOOD1: spring, or summer while a late harvest is still possible
- const people=g.state.units.filter(u=>u.team===0&&u.hp>0&&!u.prisoner).length;
+ // sow for the people the village means to have: every free bed will be filled by somebody hungry
+ const people=Math.ceil(Math.max(g.state.units.filter(u=>u.team===0&&u.hp>0&&!u.prisoner).length*1.15,Math.min(g.popCap(0),g.popNow(0)*1.5)));
  const grown=g.state.worldOptions?.flowFieldVersion===1,cap=grown?Math.min(FOOD_PLAN_RULES.hardFieldCap,Math.max(FOOD_PLAN_RULES.grownMaximumFields,Math.ceil(people/FOOD_PLAN_RULES.grownPeoplePerField))):FOOD_PLAN_RULES.maximumFields;
  const want=Math.min(cap,Math.max(1,Math.ceil(people/FOOD_PLAN_RULES.peoplePerField)));
  const existing=liveFields(g,0);if(existing.length>=want&&existing.filter(b=>(b.crop?.planted??0)<.5).length>Math.max(2,existing.length/3))return false;
