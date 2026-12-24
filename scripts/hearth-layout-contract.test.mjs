@@ -30,3 +30,16 @@ test('category controls stay above the scrolling tiles and quantities have room 
  assert.match(css,/\.hw-many input\{[^}]*width:calc\(3ch \+ 3rem\)/);
  assert.match(css,/\.hw-many button\{[^}]*min-height:var\(--hw-hit\)/);
 });
+
+test('desktop village reports leave room for the entire notification stack',()=>{
+ const read=name=>readFileSync(new URL('../src/ui/hearth/'+name+'.css',import.meta.url),'utf8');
+ const moments=read('moments'),glance=read('glance'),docks=read('docks');
+ const alerts=Number(glance.match(/\.hw-prio\{width:min\((\d+)px/)[1]);
+ const reserved=Number(moments.match(/--report-inset:max\(0px,calc\((\d+)px - var\(--hw-mapdock-w\)/)[1]);
+ assert.equal(reserved,alerts);
+ assert.match(moments,/margin-right:var\(--report-inset\)/);
+ assert.match(moments,/max-width:calc\(100% - var\(--report-inset\)\)/);
+ const widths=[...docks.matchAll(/--hw-mapdock-w:(\d+)px/g)].map(m=>Number(m[1]));
+ assert.ok(widths.length);
+ for(const map of widths)assert.ok(map+Math.max(0,reserved-map)>=alerts);
+});

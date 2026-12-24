@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+[Dec 24 · Reports and hearth trials](docs/playtests/window24-dec24/README.md) Seven desktop widths clear. Both central hearth trials withdrawn. Next trace the first incoming order at a new hearth, which can block local food deliveries while a distant cook walks.
+
 [Dec 24 · V04 hut foundations](docs/playtests/fire24-dec24/README.md) Auto checks the full site bill. Unpaid huts fell from 215 to zero in three ten-town starts. Five hunger deaths each way, including one extra on 7. Next trace the time between deliveries when the capital can pay for a hearth.
 
 [Dec 24 · Build and craft checks](docs/playtests/build24-dec24/README.md) Industry and Food tabs stay in place. Craft quantities reset between workplaces and follow the actual equipment limit. Next investigate construction stone at busy halls. The capital hearth trial remains unshipped.
