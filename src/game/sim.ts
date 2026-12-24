@@ -211,6 +211,7 @@ import {difficulty} from './difficulty';
 import {manageRivalFields,findRivalFarmSpot} from './rivalFarming';
 import {fieldTerrain} from './fieldTerrain';
 import {fieldWorkStep} from './fieldWork';
+import {faceCrew,facePace,facePlaces,isRockFace} from './rockFace';
 import {tickGrowth} from './biggerTaller';
 import {watchWorkplaces} from './facilityScale';
 import {cancelExpansion,expansionWork,expansionStatus} from './plotExpansion';
@@ -2134,7 +2135,7 @@ export class Game {
           fileReport(this,{scope:{kind:'village',hallId},severity:'info',cause:'settlements:completed',text:(hearthOf(this,hallId)?.name??'Town')+' completed '+BUILDINGS[b.type].name.toLowerCase(),jump:{x:b.x,z:b.z},announce:false});
         } else this.banner(
           b.type === "quarry"
-            ? (this.height(b.x,b.z)>=10?"Quarry stands — two miners can excavate the mountain seam":"Quarry stands — gatherers will haul stone from the outcrop")
+            ? (this.height(b.x,b.z)>=10?"Quarry stands: four miners can start on the seam, more as it goes deeper":"Quarry stands — gatherers will haul stone from the outcrop")
             : BUILDINGS[b.type].name + " stands",
           1.8,
         );
@@ -3560,7 +3561,7 @@ export class Game {
       this.onSfx("invalid");
       return;
     }
-    const capacity="species" in node&&node.hp>0?1:"type" in node&&node.type==="farm"?fieldCrewSlots(node):2;
+    const capacity="species" in node&&node.hp>0?1:"type" in node&&node.type==="farm"?fieldCrewSlots(node):isRockFace(node)?Math.max(1,facePlaces(this,node,0)):2;
     let slots = Math.max(0, capacity - this.state.units.filter(u => !workers.includes(u) && u.hp > 0 && u.node === node && u.order === "gather" && !onGuardDuty(this, u)).length);
     const priorOwners=new Map(workers.map(u=>[u.id,commandOwnerBefore(this,u)]));
     this.workBoard.reset();
@@ -5564,7 +5565,7 @@ export class Game {
       const urgency = t === "food" && reserveSeconds(this, u.team) < 240 ? 1.25 : 1;
       const dockFishing = "type" in node && node.type === "dock" ? 0.8 : 1; // fishers on a dock work about a quarter faster
       const shoreFishing = "kind" in node && node.kind === "fish" ? 1.35 : 1; // a dock is worth building: fishing from the bank is slower
-      const period = g.period * this.campBonus(u, t) * winterForage * winterFishing * shoreFishing * dockFishing * subsistenceLaborMultiplier(this,t,u.x,u.z) * miningTimeFactor(t,node as never) * (t==="iron"||t==="copper"?pitPace(this,node as ResourceNode):1) / (GATHER_WORK_RATE * urgency * gatherToolStep(this,u,t,node as never,dt) * pregnancyGatherRate(this,u) * gatherSkillStep(this,u,t,node as never,dt));
+      const period = g.period * this.campBonus(u, t) * winterForage * winterFishing * shoreFishing * dockFishing * subsistenceLaborMultiplier(this,t,u.x,u.z) * miningTimeFactor(t,node as never) * (t==="iron"||t==="copper"?pitPace(this,node as ResourceNode):1) / (facePace(this,node,u.team) * GATHER_WORK_RATE * urgency * gatherToolStep(this,u,t,node as never,dt) * pregnancyGatherRate(this,u) * gatherSkillStep(this,u,t,node as never,dt));
       u.gatherT += dt;
       commandUsefulWork(this,u,dt);
       u.stride += dt * 9;
@@ -7525,7 +7526,7 @@ export class Game {
         name:fish?"Fishing ground":n.kind==="gold"?"Native gold deposit":n.cropCandidate?CROP_NAMES[n.cropCandidate]:n.kind==="tree"?"Tree":n.kind,
         info:fish?(recovery?`Resting · about ${recovery} game seconds to the next fish at current conditions`:
           "Select a resident and right-click the ground to fish from a reachable bank"):
-          `Selected · ${count} remaining${n.kind==="gold"?" · Mine gold to haul nuggets to stores for trade":""}${n.cropCandidate?" · gather to bring samples home":""}`,
+          `Selected · ${count} remaining${n.kind==="gold"?" · Mine gold to haul nuggets to stores for trade":""}${n.cropCandidate?" · gather to bring samples home":""}${isRockFace(n)?` · ${faceCrew(this,n)} of ${facePlaces(this,n,0)} places taken`:""}`,
         hp:fish?count:n.amount,maxHp:Math.max(1,n.maxAmt),kind:"resource",
         type:n.kind
       };
