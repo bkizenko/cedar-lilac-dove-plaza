@@ -87,24 +87,93 @@ Four rules keep it honest:
 
 All rows are general knowledge [UNVERIFIED]. Each is checked against a museum, university or primary source before it is built.
 
-## 5a. Iron in full
+## 5a. Every era as situations that really happened
 
-The first era to be finished. Several of each, and what each one touches. **Which of these already exist in the game has not been checked yet**; that check comes first.
+**A list of goods or buildings is flat. A situation is not:** somebody has you by the throat, every way out costs something, and the way out makes the next situation. So each era is built from several of these. The game never scripts them. It builds the conditions, and any people can fall into them, on either side.
 
-| | Several of them | Touches |
+A situation may start in any age if its conditions are there. It is listed where the era's new means make it common.
+
+### Bronze
+
+| It happened | What it is in play | Ways out, and what each brings |
 |---|---|---|
-| **Dangers** | Hillsides wash into the fields once cleared; smiths' fires reach thatch; big armed bands because arms are cheap; hungry years after a boom in births; tools rust in wet stores | Woodland, housing, war, food, storage |
-| **Scarce** | Charcoal wood; skilled smelters; good ore over poor bog ore; salt for keeping meat; dung for tired fields | Homes, learning, trade, winter, soil |
-| **Food** | Heavy soil opened by iron ploughshares; hay cut with scythes so herds live through winter; hardy grains on poor hills; salted meat and fish; cheese | Oxen, animals, land, salt |
-| **Goods others need** | Bar iron; ploughshares and axes; salt; querns; wool cloth; horses; charcoal | Every neighbour without ore, wood or salt |
-| **Fighting** | Massed spears and shields, because many can be armed; long swords; riders; hill forts; burning a rival's charcoal woods; taking his smiths alive | Harvest hands, horses, walls, know-how |
-| **Holding people together** | Easier for any village to arm itself, so orders need consent, gifts, kin or fear; smiths can leave and take the craft along; markets where strangers meet under truce | Peoples table, revolt, trade |
-| **Reasons to deal** | Ore here and forest there; summer pasture across a border; shared fords; captives; a smith lent for a season | Peoples table |
-| **Moving** | Iron-tyred wheels carry more; log roads over bog; felled tracks through forest; bigger plank boats | Trade reach, raids, sickness |
-| **Great works** | A hill fort ringed by several banks; a giant figure cut in chalk; a great feasting hall | Many seasons of labour, how others see you |
-| **Ways to fall apart** | Forest gone, then no iron, then no ploughs; too many armed young men and no land; the one salt road cut; a hill town that outgrows its water | All of the above |
+| Merchants of Ashur ran [donkey caravans to Anatolia for tin, cloth, silver and gold](https://www.metmuseum.org/art/collection/search/325851), lived abroad for years and married there | Your bronze hangs on foreigners who live in your town and have children there | Tax them (they leave), protect them (your own smiths resent it), copy them (they stop trusting you) |
+| [A third of the tin on one ship](https://source.washu.edu/2022/11/findings-from-2000-year-old-uluburun-shipwreck-reveal-complex-trade-network/) came from what is now Uzbekistan | A war between two peoples you never met ends your spears | Hoard, melt down tools, find another road, or go to war with what you have left |
+| The great palaces of the eastern Mediterranean [fell within a few generations around 1200 BC](https://www.tf.uni-kiel.de/matwis/amat/iss/kap_a/backbone/ra_2_1.html) | Everyone leaned on everyone, so one fall pulls the next | Stay small and safe, or rich and tied in |
 
-**One turn of the wheel in Iron:** iron axes clear more land, so more children live, so more ploughs are wanted, so more charcoal is burnt, so the near forest goes, so carts travel further and hillsides wash out, so harvests fall just as there are most mouths. Ways out: buy bars from a forest people, move the smelters, let woods regrow and use less, take someone's forest, or send the young away to settle. Every one of those makes a new neighbour problem.
+### Iron
+
+The age is real. In the Near East the change is usually [dated to 1200 to 1000 BC](https://link.springer.com/article/10.1007/s10814-019-09129-6), it came at other times elsewhere, and iron did not transform societies at once. Archaeologists now see its spread partly as a [result of the old empires falling](https://link.springer.com/doi/10.1007/s10814-019-09129-6), not the cause. In Canaan it seems [local bronzesmiths, working on their own, took it up](https://journals.uair.arizona.edu/index.php/radiocarbon/article/download/18563/18211).
+
+| It happened | What it is in play | Ways out, and what each brings |
+|---|---|---|
+| **The empire that takes people, not land.** Assyria [moved skilled people and town leaders](https://www.ucl.ac.uk/sargon/essentials/governors/massdeportation/) to its heartland and settled others on empty land, whole families, fed on the way | You lose a war and your smiths, healers and scribes are walked away to make your enemy richer. Or you do it, and your towns fill with people who remember | Give them land and marriages (they become yours in time), or keep them down (they wait) |
+| **Squeezed into greatness.** As Assyria grew, the Phoenician cities on its edge were [compelled to expand their sea trade westward](https://www.metmuseum.org/it/press-releases/assyria-to-iberia-2014-exhibitions). They were settling in [southern Spain in the ninth century BC](https://www.doi.org/10.15184/aqy.2021.105) | A giant wants more tribute than your land can give, so you go across the sea for it | Your colony gets rich, then asks why it still sends anything home |
+| **Too many children, too little land.** In Attica farmers [paid a sixth of the crop to landlords and could be enslaved for debt](https://www.worldhistory.org/solon/.md) until Solon cancelled it | Good harvests, more people, plots split until a family cannot live on one. The rich lend. Then half your fighters own nothing | Cancel debts (the rich turn on you), send people to found a colony, take a neighbour's land, or let a strongman do it for you |
+| **The salt mountain.** Hallstatt grew [rich on salt](https://www.nhm.at/en/exhibitions/travelling_exhibitions/hallstatt7k_details) in a remote valley, and nature [destroyed the mine more than once](https://www.nhm-wien.ac.at/en/exhibitions/travelling_exhibitions/hallstatt7k_details) | A tiny people everybody needs, too poor in fields to feed itself. One landslide and five peoples cannot keep meat | Guard them, own them, or learn to boil sea water |
+| **The enemy with nothing to burn.** Darius marched on the Scythians in 513 BC. They [fell back, burned the grazing and raided his supply](https://www.thecollector.com/who-were-the-scythians) | Your great army finds no town to take. Every day it eats | Pay them, hire them, wall them out, or learn to ride |
+| **The forest bill.** One kilogram of iron took [roughly 63 to 150 kg of wood](https://hmsjournal.org/index.php/home/article/download/682/677/822) | Everybody can have iron; not everybody can keep making it | Move the furnaces, replant, buy bars, or take a forest |
+
+**How they tie together.** Cheap iron opens new fields, new fields raise more children, children split the plots, the landless become settlers or soldiers, colonies and armies need more iron, iron eats the forest, and the strongest neighbour notices.
+
+### Classical
+
+| It happened | What it is in play | Ways out, and what each brings |
+|---|---|---|
+| Rome may have held [a million people](https://futurelearn.com/info/courses/rome/0/steps/27650) and Italy [could not press enough oil for them](https://archaeology.org/issues/march-april-2009/features/trash-talk/) | Your capital is fed from one far province. Its governor knows it | Rotate governors (they steal faster), hold their families, or shrink the city |
+| The emperor handed grain to [250,000 heads of families](https://futurelearn.com/info/courses/rome/0/steps/27650) | You fed the poor once in a bad year. Now it is their right | Keep paying, cut it and face the street, or give land instead |
+| Coins were made with less silver to pay soldiers [UNVERIFIED - general knowledge] | You can pay the army twice with the same silver, once | Prices rise, soldiers want grain, far provinces barter |
+
+### Medieval
+
+| It happened | What it is in play | Ways out, and what each brings |
+|---|---|---|
+| Whoever owned the mill made people [grind there and pay for it](https://www.academia.edu/686284). St Albans abbey [seized hand mills and set them in its floor](https://brewminate.com/st-albans-abbey-mill-monopoly-querns-in-the-floor/); in 1381 the town broke in and dug them out | A machine everyone needs belongs to one man. This can happen in any age with a costly machine | Let him have it, buy it for the town, or wait for the night they come for it |
+| Strong places could hold out long enough for the besiegers to run out of food [UNVERIFIED - general knowledge] | A small lord with stone walls can say no to a king | Starve him, bribe him, marry him, or let him be |
+| Plague killed so many that those left could ask for more [UNVERIFIED - general knowledge] | Fields without hands, hands without masters | Force people to stay, or pay them |
+
+### Renaissance
+
+| It happened | What it is in play | Ways out, and what each brings |
+|---|---|---|
+| Potosí's silver needed Huancavelica's mercury: a viceroy called them [the two poles holding up the kingdom](https://press-files.anu.edu.au/downloads/press/p66561/mobile/ch07s04.html). The mercury mine was [infamous for its toxic work, and for forced labour](https://www.cambridge.org/core/product/76BF57B88148C8745FE878544EE9A9C1) | Your wealth rests on a mine nobody would enter freely | Force them, pay dearly, or lose the silver |
+| Village saltpetre took [as much as 23% of the nitrogen in the manure](https://link.springer.com/doi/10.1007/s10113-014-0737-2) | Guns are made from next year's bread | Buy it abroad, dig up people's floors, or fight fewer wars |
+| Printing carried forbidden ideas faster than they could be burnt [UNVERIFIED - general knowledge] | Your own people start to disagree about what is true | Ban, join, or let both live side by side |
+
+### Industrial
+
+| It happened | What it is in play | Ways out, and what each brings |
+|---|---|---|
+| A blockade in America [closed mills in Lancashire](https://explore.library.leeds.ac.uk/special-collections-explore/6650) and put thousands out of work, an ocean away | Someone else's civil war empties your factories | Break the blockade (join the war), plant it elsewhere, or feed the idle |
+| Peru and Chile fought over [ground that feeds other countries' fields](https://www.sciencehistory.org/distillations/magazine/dirty-business) | Your soil is tired and the cure lies in a desert you do not own | Buy, back one side, take it, or invent |
+| Machines did the weavers' work [UNVERIFIED - general knowledge] | The best craftsmen of the last age are now the poorest | Protect them and fall behind, or let them break the machines |
+
+### Electric
+
+| It happened | What it is in play | Ways out, and what each brings |
+|---|---|---|
+| In 1941 Britain called Japan's need for imported materials [one of the main weapons against it](https://history.state.gov/historicaldocuments/frus1941v04/d612). Washington feared an oil embargo would [push it to seize the Dutch and British colonies](https://history.state.gov/historicaldocuments/frus1941v04/d671) | You hold the tap. Closing it may start the war you wanted to stop | Close it, half close it, or keep fuelling a rival |
+| Bread from air: the Haber-Bosch process ended [the need for Chilean nitrate](https://sciencehistory.org/distillations/dirty-business) | One invention, and a rich faraway people has nothing to sell | Help them, buy them, or watch who else does |
+| One wire feeds the pumps, the lights and the hospital [UNVERIFIED - general knowledge] | An enemy needs to hit one place | Spread out, bury it, or have the same ready for him |
+
+### Atomic, Information
+
+[UNVERIFIED - general knowledge; to be sourced before building.]
+
+| Situation | Ways out, and what each brings |
+|---|---|
+| You cannot fight your rival, so you both fight through a third people | Arm them (they turn the arms on you later), or lose them |
+| Your warning system says they have fired. It has been wrong before | Wait, or do not |
+| Every machine you own needs a part made in one city that a rival claims | Defend it, copy it, or be careful what you say |
+| A lie about you is believed abroad before you have heard it | Answer, ignore, or do it back |
+
+### Solar
+
+| Situation | What it is in play | Ways out, and what each brings |
+|---|---|---|
+| Mars is [up to 20 minutes away one way](https://www.nasa.gov/hrp/hazard-distance-from-earth/), even by radio | You cannot rule it, only ask. Whoever is there decides | Trust them, or send someone they will hate |
+| The space station gets back [98% of its water](https://www.nasa.gov/mission_pages/station/research/news/water_recovery_milestone/). The rest must come from somewhere | The day a colony closes its last loop, it stops needing you | Keep one part only you can make, or let them go and stay kin |
+| Air is made by someone [design idea, no source] | A strike or a siege is counted in breaths | Every home its own air (dear), or one plant and its keepers |
 
 ## 5b. What each era changes
 
@@ -130,7 +199,7 @@ Everything in this table from Classical on is general knowledge [UNVERIFIED] and
 1. At least one limit moved, for every people, by things people physically do.
 2. At least two new fights over the same thing (section 3).
 3. The map of who depends on whom looks different after it than before.
-4. At least three new dangers, three scarce things, three foods, three goods others need and three ways to fall apart, each touching at least two others, and each caused by the fix, not by a timer.
+4. At least five real situations like those in 5a, met from both sides in test worlds, each with three ways out. Across them: several new dangers, scarce things, foods, goods others need and ways to fall apart, each touching at least two others, and each caused by the fix, not by a timer.
 5. The old ways still work, worse, and some peoples stay with them for good reasons.
 6. In 32 test worlds, peoples end up living differently from each other because of their land.
 7. More than one great work, each huge and slow, that this era's means make possible, and that change how others see you.
