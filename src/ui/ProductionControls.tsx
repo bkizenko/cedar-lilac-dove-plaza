@@ -1,42 +1,7 @@
 import {isClothingShelter,matchesWorkplace} from '../game/workplaceTypes';
 import {PrepareHides} from './PrepareHides';
 import {ClothingCard} from './ClothingCard';
-import {STRUCTURE_RULES,storeysOf,raiseIssue,raiseQuote} from '../game/forces/buildings';
-import {upgradeWorth} from '../game/buildingWorth';
 import {EraCard} from './EraCard';import {eraCards} from '../game/eras/shared/core';
-import {serviceLine} from '../game/ages/runtime';
-import {AGE_SERVICES,isAgeService} from '../game/ages/table';
-import {yearScaleOf} from '../game/calendarPacing';
-import {HAULAGE} from '../game/haulage';
-import {craftBenefit,equipmentBenefit} from '../game/craftBenefits';
-import {equipmentAt} from '../game/equipmentOrders';
-import {DraftCartControls} from './DraftCartControls';
-import {productionFuelLabel} from '../game/mealFuel';
-import {ARMOR_REPAIR_RULES} from '../game/armorRepair';
-import {ArmorControls} from './ArmorControls';
-import {BREWING_RULES} from '../game/brewing';
-import {garmentRepairRemainingWork,GARMENT_REPAIR_RULES,GARMENT_PATCH} from '../game/garmentRepair';
-import{Fish,Wheat,Flame,Shirt,Package,Leaf,Scissors,Clock}from'lucide-react';
-import{GameDisclosure}from'./GameDisclosure';import{GameTooltip}from'./GameTooltip';import type{Unit}from'../game/types';
-import{fibreReport,FIBRE_RULES}from'../game/fibre';
-import{POTTERY_RULES}from'../game/pottery';
-import{useEffect,useMemo,useRef,useState}from'react';import type{Engine}from'../game/engine';
-import {type Plan,stockForOrder,canWaitForBatch} from '../game/batchOrders';
-import{ITEM_NAMES,PRODUCTION_RECIPES,recipeFoodOutputs,productionStatus,productionSlots,productionWorkSeconds,clothingWarmth,type ProductionRecipe,type ItemKind}from'../game/production';import{ambientTemperature,localAirTemperature}from'../game/survivalNeeds';import{TEXTILE_RULES}from'../game/textiles';import{clothingGuide,HIDE_USES}from'../game/clothingGuide';import{isPregnant,pregnancyNote}from'../game/healthRisk';import{FOOD_NOURISHMENT,FOOD_NAMES}from'../game/pantry';import type{FoodKind}from'../game/types';import{craftingBenches}from'../game/crafting';import{personName}from'../game/people';import{CraftSiteQueue}from'./CraftSiteQueue';
-import type{EngineDispatchCommand}from'../game/engineDispatch';
-import{useOwnerReadModels}from'./useOwnerReadModels';
-export function ProductionControls({engine}:{engine:Engine}){
- const[feedback,setFeedback]=useState(''),[revision,setRevision]=useState(0),g=engine.game,b=g.state.selBld,window=Math.floor(performance.now()/500),status=productionStatus(g),people=g.selectedUnits().filter(u=>u.team===0&&u.hp>0&&!u.prisoner);
- const recipeQuery=b&&b.team===0&&g.finished(b)?{kind:'recipe-issues' as const,workplaceId:b.id}:null,read=useOwnerReadModels(engine,recipeQuery?[recipeQuery]:[]),recipeAvailability=read(recipeQuery);
- const recipes=useMemo(()=>b&&b.team===0&&g.finished(b)?(Object.entries(PRODUCTION_RECIPES)as[ProductionRecipe,typeof PRODUCTION_RECIPES[ProductionRecipe]][]).filter(([,r])=>matchesWorkplace(b.type,r.workplace)).map(([id,r])=>({id,...r,issue:recipeAvailability.model?.issues.find(row=>row.recipe===id)?.issue??recipeAvailability.issue??(recipeAvailability.model?.issues.some(row=>row.recipe===id)?null:'Actual recipe availability is unavailable'),seconds:productionWorkSeconds(id,b)})):[],[g,g.state,g.world,b,window,revision,recipeAvailability.model,recipeAvailability.issue]);
- const mounted=useRef(true),latestRequest=useRef(0),epoch=engine.dispatchEpoch;
- useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;latestRequest.current++;};},[engine]);
- const craftSite=!!b&&b.team===0&&g.finished(b)&&!!(craftingBenches(b)||productionSlots(b));const gear=b&&b.team===0&&g.finished(b)?equipmentAt(g,b):[];
- const serviceNote=b&&b.team===0&&g.finished(b)?serviceLine(g,b):null;
- const raise=b&&b.team===0&&g.finished(b)&&g.state.forces&&STRUCTURE_RULES.raiseTypes.some(t=>t===b.type)?raiseQuote(b):null;
- const ruins=b&&b.team===0&&b.type==='townhall'&&g.finished(b)?g.state.ruins?.sites.filter(s=>s.kind==='village'&&s.team===0).sort((a,c)=>Math.hypot(a.x-b.x,a.z-b.z)-Math.hypot(c.x-b.x,c.z-b.z)):[];
- const eras=!!b&&b.team===0&&eraCards(g,b).length>0;
- if(!eras&&!recipes.length&&!people.length&&!craftSite&&!gear.length&&!raise&&!ruins?.length)return null;
  const run=async(command:EngineDispatchCommand)=>{
   if(engine.disposed||engine.dispatchEpoch!==epoch)return;
   const request=++latestRequest.current,selection={selectedUnitIds:g.selectedUnits().map(u=>u.id),selectedBuildingId:b?.id,selectedBoatId:g.selectedBoat??undefined};
@@ -49,7 +14,6 @@ export function ProductionControls({engine}:{engine:Engine}){
  {eras&&b&&<EraCard engine={engine} building={b} run={run}/>}
  {b?.type==='butcher'&&<PrepareHides engine={engine} key={b.id} yard={b}/>}
  {b?.team===0&&isClothingShelter(b.type)&&g.finished(b)&&<ClothingCard engine={engine} tailor={b} availability={recipes} withWardrobeAction/>}
- {raise&&b&&<div><button className={button} disabled={!!raiseIssue(g,b.id,0)} onClick={()=>run({kind:'raise-floor',buildingId:b.id})}>Add floor · {storeysOf(b)} → {storeysOf(b)+1} · {raise.materials.wood||0} logs · {raise.materials.stone||0} stone</button><small className="block">{raiseIssue(g,b.id,0)??upgradeWorth(b,'raise',yearScaleOf(g.state))}</small></div>}
  {!!ruins?.length&&b&&<details><summary>Clear debris · {ruins.length}</summary><small>Clearing removes buried finds.</small>{ruins.map(s=><button key={s.id} className={button} onClick={()=>run({kind:'clear-debris',buildingId:b.id,ruinId:s.id})}>Clear {s.was} · {Math.round(Math.hypot(s.x-b.x,s.z-b.z))} m</button>)}</details>}
  {!!people.length&&<><ArmorControls engine={engine} people={people} run={run}/><DraftCartControls engine={engine} people={people} run={run}/><ArmorRepairPersonControls engine={engine} people={people} run={run} button={button}/></>}{craftSite&&<CraftSiteQueue engine={engine}/>}{(!!recipes.length||gear.length>0)&&<>
  <div className="flex items-center justify-between gap-2"><h3 className="text-sm font-medium">Make</h3><GameTooltip title="Physical processing" description="An adult loads real inputs, works, and carries the batch home. Inputs are paid once; passive batches need later pickup."><span tabIndex={0} className="text-xs text-parchment-dim">{recipes.length+gear.length} recipes</span></GameTooltip></div>

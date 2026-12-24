@@ -10,8 +10,8 @@ import {BUILDINGS} from './constants';
 import {foodDemand} from './settlement';
 import {ageCostFor} from './ladder/ladderE';
 import {yearScaleOf,seasonSecondsOf} from './calendarPacing';
-import {plotArea,expansionCost,maximumPlotAxisMultiple} from './plots';
-import {planExpansion} from './plotExpansion';
+import {plotArea} from './plots';
+import {growOption,orderGrowth} from './biggerTaller';
 import {resourceCap} from './storageCaps';
 import {FOOD_ROOM,homeKeepsFood,storeArea,storeFoodRoom} from './storeRoom';
 import {LOFT_SHARE} from './homeFloors';
@@ -60,9 +60,8 @@ export function storeStep(g:Game,team:number):StoreStep|null{
  let saving=false;const ready=stores.filter(b=>g.finished(b)&&!b.expansion&&!b.repair&&!b.renovation).sort((a,c)=>storeArea(a)-storeArea(c)||a.id-c.id);
  for(const b of ready)
   for(const axis of (b.w/base.w<=b.d/base.d?['w','d']:['d','w']) as ('w'|'d')[]){
-   const size={w:b.w,d:b.d};size[axis]+=base[axis];
-   if(size[axis]>base[axis]*maximumPlotAxisMultiple('warehouse')+1e-6||g.placementIssue('warehouse',b.x,b.z,team,size,b.id))continue;
-   if(!g.canAfford(team,expansionCost(b,size))){saving=true;continue;}
+   const o=growOption(g,b,axis==='w'?'wider':'deeper',team);if(o.why!==null)continue;
+   if(!g.canAfford(team,o.cost)){saving=true;continue;}
    return{kind:'enlarge',b,axis};
   }
  if(!saving)for(const b of ready){
@@ -75,7 +74,7 @@ export function storeStep(g:Game,team:number):StoreStep|null{
 }
 /** Start the work on a standing store that a step asks for. True when it was planned. */
 export function growStore(g:Game,team:number,s:StoreStep|null):boolean{
- return s?.kind==='enlarge'?planExpansion(g,s.b,s.axis,team):s?.kind==='raise'&&queueRaise(g,s.b.id,undefined,team).accepted;
+ return s?.kind==='enlarge'?orderGrowth(g,s.b.id,s.axis==='w'?'wider':'deeper',team).accepted:s?.kind==='raise'&&queueRaise(g,s.b.id,undefined,team).accepted;
 }
 /** Give a standing store more room, outward or upward, if that is the right step. True when work was planned. */
 export const enlargeStore=(g:Game,team:number):boolean=>growStore(g,team,storeStep(g,team));

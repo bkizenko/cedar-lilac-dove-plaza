@@ -3,12 +3,13 @@ import type {Building,ResourceNode,Unit} from './types';
 import {isRivalTeam} from './factions';
 import {releaseConstructionWorker} from './constructionOwnership';
 import {reserveTreeWorker} from './workAllocation';
+import {reservedPlot} from './plots';
 import {scanIndicesIn} from './resourceGrid';
 
 /** The actual occupied rectangle, including a paid/queued extension. Nearby
  * woodland remains woodland; a construction yard is not a forest-clear radius. */
 export function treeInsideBuilding(n:ResourceNode,b:Building){
- return b.hp>0&&Math.abs(n.x-b.x)<(b.expansion?.w??b.w)/2+.25&&Math.abs(n.z-b.z)<(b.expansion?.d??b.d)/2+.25;
+ const o=reservedPlot(b);return b.hp>0&&Math.abs(n.x-o.x)<o.w/2+.25&&Math.abs(n.z-o.z)<o.d/2+.25;
 }
 /** Retain depleted nodes and their regeneration timers rather than deleting
  * timber, or letting a stump regrow through an occupied building/field. */
@@ -20,8 +21,8 @@ export function buildingBlocksTreeRegrowth(g:Game,n:ResourceNode){
  if(!index||index.state!==g.state||index.time!==g.state.time||index.buildings!==g.state.buildings||index.count!==g.state.buildings.length){
   const cells=new Map<string,Building[]>();
   for(const b of g.state.buildings){if(b.hp<=0)continue;
-   const w=(b.expansion?.w??b.w)/2+.25,d=(b.expansion?.d??b.d)/2+.25;
-   for(let z=Math.floor((b.z-d)/CELL);z<=Math.floor((b.z+d)/CELL);z++)for(let x=Math.floor((b.x-w)/CELL);x<=Math.floor((b.x+w)/CELL);x++){
+   const o=reservedPlot(b),w=o.w/2+.25,d=o.d/2+.25;
+   for(let z=Math.floor((o.z-d)/CELL);z<=Math.floor((o.z+d)/CELL);z++)for(let x=Math.floor((o.x-w)/CELL);x<=Math.floor((o.x+w)/CELL);x++){
     const key=`${x},${z}`,bucket=cells.get(key)||[];bucket.push(b);cells.set(key,bucket);
    }
   }

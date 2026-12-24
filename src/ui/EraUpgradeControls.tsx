@@ -1,7 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
 import type {Engine} from '../game/engine';
 import type {EngineDispatchCommand} from '../game/engineDispatch';
-import type {ExtensionSide} from '../game/extensionFootprints';
 import {supportsEraUpgrade,homeStoreys,maxHomeStoreys,buildingHousingPlaces,fabricatedWings} from '../game/buildingFabric';
 import {upgradeWorth} from '../game/buildingWorth';
 import {yearScaleOf} from '../game/calendarPacing';
@@ -14,7 +13,7 @@ import {homeLine} from '../game/wealth/view';
 
 /** Selected-building actions use owner admission; no renderer-side payment. */
 export function EraUpgradeControls({engine,buildingId}:{engine:Engine;buildingId:number}){
- const [side,setSide]=useState<ExtensionSide>('north'),[busy,setBusy]=useState(false),[feedback,setFeedback]=useState('');
+ const [busy,setBusy]=useState(false),[feedback,setFeedback]=useState('');
  const mounted=useRef(true),request=useRef(0);
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;request.current++;};},[]);
  useEffect(()=>{request.current++;setBusy(false);setFeedback('');},[buildingId,engine.dispatchEpoch]);
@@ -43,17 +42,11 @@ export function EraUpgradeControls({engine,buildingId}:{engine:Engine;buildingId
    {(work.blockedReason||feedback)&&<p role="status">{feedback||work.blockedReason}</p>}
   </section>;
  }
- const rebuild=model?.choices.find(c=>c.mode==='rebuild'),extension=model?.choices.find(c=>c.mode==='extend'&&c.side===side);
- const tip=(choice:typeof rebuild)=>choice?.issue||facts.issue||(choice?`${choice.quote.wood} logs · ${choice.quote.stone} stone · ${choice.workSeconds}s work${b?' · '+upgradeWorth(b,choice.mode,yearScaleOf(engine.game.state)):''}`:'Checking availability');
- const worth=b&&rebuild&&!rebuild.issue?upgradeWorth(b,'rebuild',yearScaleOf(engine.game.state)):'';
+ const rebuild=home?undefined:model?.choices.find(c=>c.mode==='rebuild'),worth=b&&rebuild&&!rebuild.issue?upgradeWorth(b,'rebuild',yearScaleOf(engine.game.state)):'';
+ if(!growthLine&&!worth&&!feedback)return null;
  return <section aria-label="Building upgrade" className="space-y-1 text-xs">
   {growthLine}
-  <div className="flex flex-wrap items-center gap-2">
-   <GameTooltip title={home?'Add floor':'Rebuild'} description={tip(rebuild)}><button className={button} disabled={busy||!rebuild||!!rebuild.issue} onClick={()=>void run({kind:'begin-era-upgrade',buildingId,mode:'rebuild'})}>{home?'Add floor':'Rebuild'}</button></GameTooltip>
-   <select className="min-h-9 rounded-md border border-bronze/40 bg-transparent px-1" aria-label="Extension side" value={side} onChange={e=>setSide(e.target.value as ExtensionSide)}>{(['north','south','east','west'] as const).map(s=><option key={s} value={s}>{s[0].toUpperCase()+s.slice(1)}</option>)}</select>
-   <GameTooltip title="Add wing" description={tip(extension)+(!home&&slots>0?' · +1 work slot':'')}><button className={button} disabled={busy||!extension||!!extension.issue} onClick={()=>void run({kind:'begin-era-upgrade',buildingId,mode:'extend',side})}>Add wing</button></GameTooltip>
-  </div>
-  {worth&&<p className="text-parchment-dim">{home?'Add floor':'Rebuild'}: {worth}</p>}
+  {rebuild&&worth&&<GameTooltip title="Rebuild" description={`${rebuild.quote.wood} logs · ${rebuild.quote.stone} stone · ${rebuild.workSeconds}s work · ${worth}`}><button className={button} disabled={busy} onClick={()=>void run({kind:'begin-era-upgrade',buildingId,mode:'rebuild'})}>Rebuild in the new way · {worth}</button></GameTooltip>}
   {feedback&&<p role="status">{feedback}</p>}
  </section>;
 }

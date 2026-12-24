@@ -67,7 +67,9 @@ import {provinceAt} from '../game/ecologicalProvinces';
 import {CARVED_TYPES} from './buildingStyleMap';
 import {villageHeraldry} from './villageIdentity';
 import {facesPlaza,nearestAnchor,plazaQuarterTurns} from './placementFacing';
-import {lineIndex,joinMaskFor,LINE_OF_TYPE,waterSideFor} from './carvedLines';
+import {lineIndex,joinMaskFor,LINE_CELL,LINE_OF_TYPE,waterSideFor} from './carvedLines';
+import {JOIN} from './buildingHelpers';
+import {wallPieces} from '../game/wallCurve';
 import {fabricContext,homeStoreys} from '@/game/buildingFabric';
 import {hearthHeating} from '@/game/survivalNeeds';
 import {towerPlatformGeos,towerPlatformGeometryKey} from './towerPlatformKit';
@@ -2177,7 +2179,8 @@ export class WorldView {
     this.styleHallsByTeam.clear();for(const h of this.styleHalls){const l=this.styleHallsByTeam.get(h.team);if(l)l.push(h);else this.styleHallsByTeam.set(h.team,[h]);}
     this.updateMourning(game);
     const carvedList:(CarvedInstance&{b:import("@/game/types").Building})[]=[];
-    const lineIdx=lineIndex(game.state.buildings);
+    const lineIdx=lineIndex(game.state.buildings),curves=new Map<number,ReturnType<typeof wallPieces>>();
+    const curveOf=(team:number)=>{let c=curves.get(team);if(!c)curves.set(team,c=wallPieces(game.state.buildings.filter(o=>o.hp>0&&o.team===team&&LINE_OF_TYPE[o.type]==='wall')));return c;};
     const grouped = new Map<BldType, typeof game.state.buildings>();
     for (const type of BLD_TYPES) grouped.set(type, []);
     for (const b of game.state.buildings) if(b.hp>0)grouped.get(b.type)?.push(b);
@@ -2203,8 +2206,9 @@ export class WorldView {
           }
           const inLine=!!LINE_OF_TYPE[type],join=inLine?joinMaskFor(lineIdx,b):0,gYaw=type==='gate'&&!join?gateOrientation(b.gateFacing).yawRadians:0;
           const side=type==='dock'?waterSideFor(b.x,b.z,(x,z)=>game.height(x,z)<game.waterAt(x,z)+.1):undefined;
-          carvedList.push({worldSeed:game.state.seed,type,id:b.id,era:lineEra,footprint:{w:b.w,d:b.d},settlementSeed:b.team,x:b.x,y:foundationProfile(game,b).level,z:b.z,
-            ...(inLine?{join}:{}),...(type==='gate'&&b.gateOpen?{gateOpen:true}:{}),...(side?{waterSide:side}:{}),earned:this.earnedOf(game,b.team),...(lineSkin?{skin:lineSkin,heraldry:villageHeraldry(game.state.seed,b.team)}:{}),yaw:gYaw,progress:ys,b});
+          const pieces=LINE_OF_TYPE[type]==='wall'?curveOf(b.team).get(b.id):undefined; // a wall follows its own line, not the grid it stands on
+          for(const at of pieces?.length?pieces:[null])carvedList.push({worldSeed:game.state.seed,type,id:b.id,era:lineEra,footprint:{w:b.w,d:b.d},settlementSeed:b.team,x:at?.x??b.x,y:foundationProfile(game,b).level,z:at?.z??b.z,
+            ...(inLine?{join:at?JOIN.px|JOIN.nx:join}:{}),...(at&&type!=='gate'?{stretch:at.length/LINE_CELL}:{}),...(type==='gate'&&b.gateOpen?{gateOpen:true}:{}),...(side?{waterSide:side}:{}),earned:this.earnedOf(game,b.team),...(lineSkin?{skin:lineSkin,heraldry:villageHeraldry(game.state.seed,b.team)}:{}),yaw:at?.yaw??gYaw,progress:ys,b});
           continue;
         }
         if(this.renderStyle==='carved'&&!modular&&!b.bridge&&!fort&&(CARVED_TYPES as readonly string[]).includes(type)&&!CARVED_KEEP_CURRENT.has(type)){
@@ -2282,6 +2286,7 @@ export class WorldView {
     this.fibreWork?.sync(game,this.camera.position,this.shadowsEnabled&&this.quality!=='low');
     if(!this.irrigationLayer&&(game.state as {irrigation?:unknown}).irrigation){this.irrigationLayer=new IrrigationLayer(this.scene,(x,z)=>game.height(x,z));this.irrigationLayer.setPreview(this.ditchPreview);}
     this.irrigationLayer?.sync(game);
+    if(this.growHintUntil&&performance.now()>this.growHintUntil){this.growHintUntil=0;this.setGrowHint([],null);}
     if(game.state.forces&&(this.roadLayer||routeCorridors(game).some(c=>c.surface)))(this.roadLayer??=new RoadLayer(this.scene)).sync(game);
     this.contourFields?.sync(game,this.camera.position,b=>{const st=this.villageStyle(game,b.team,b);return{era:st.era,variant:st.variant};},{quality:this.quality,admit:b=>!this.residency||this.residency.structure({...b,y:game.height(b.x,b.z)})});
     const fields=this.bldMeshes.get('farm')?.timber;
@@ -2341,7 +2346,7 @@ export class WorldView {
     const fab=fabricContext(b),mill=type==='watermill'||type==='windmill';
     const skin=this.skinsOn&&this.styleId==='village'?skinOfTeam(game.state,b.team):null,mourn=!!skin&&(this.mourning.get(b.team)?.until??0)>game.state.time;
     const campShelter=type==='hut'&&(b.fabric?b.fabric.built.camp===true&&!b.fabric.upgrades.length:isStoneCamp(game.state,b.team));
-    return {worldSeed:game.state.seed,type,id:b.id,campShelter,communal:b.type==='hut'&&!!b.tier,storeys:b.type==='warehouse'?b.storeys??1:homeStoreys(b),...(b.faced?{faced:true}:{}),era:fab?.built.era??(game.tribe(b.team)?.age||0),footprint:{w:b.w,d:b.d},earned:this.earnedOf(game,b.team),
+    return {worldSeed:game.state.seed,type,id:b.id,campShelter,communal:b.type==='hut'&&!!b.tier,storeys:b.type==='house'?homeStoreys(b):b.type==='watchtower'||b.type==='keep'?1:b.storeys??1,...(b.faced?{faced:true}:{}),era:fab?.built.era??(game.tribe(b.team)?.age||0),footprint:{w:b.w,d:b.d},earned:this.earnedOf(game,b.team),
       settlementSeed:b.team,...(()=>{const h=game.world.ecology?habitatForProvince(provinceAt(game.world.ecology,b.x,b.z).kind):habitatForBaseKind(habitatKindAt(game,b.x,b.z));return h?{habitat:h}:{};})(),lit:type==='hearth'?hearthHeating(game,b.id):undefined,x:b.x,y:b.y,z:b.z,
       ...(skin?{skin,heraldry:villageHeraldry(game.state.seed,b.team),...(mourn?{mourning:true}:{}),...(b.build>=1&&b.maxHp>0?{condition:b.hp/b.maxHp}:{})}:{}),yaw:type==='watermill'?this.millFacing(game,b):this.dwellingYaw(game,b),progress:ys,...(mill&&b.build>=1?{spin:this.millSpin(game,b)}:{})};
   }
@@ -2762,6 +2767,16 @@ export class WorldView {
     (this.fieldDrape??=new FieldDrape(this.scene)).set(pieces.length>40?stripsOf(pieces):pieces,ok,(x,z)=>g.height(x,z));
   }
   private fieldSnapMarks:FieldSnapMarks|null=null;private fieldWaterMode=false;private irrigationLayer:IrrigationLayer|null=null;private ditchPreview:{x0:number;z0:number;x1:number;z1:number;ok:boolean}|null=null;
+  private growHint:{way:FieldDrape;to:FieldDrape}|null=null;private growHintUntil=0;
+  /** Red on what stands in the way of a larger building, pale on the ground it would take; fades after a few seconds. */
+  setGrowHint(way:readonly DrapePiece[],to:DrapePiece|null){
+    const g=this.ghostGame;if(!g||!way.length){if(this.growHint){this.growHint.way.set([],true,()=>0);this.growHint.to.set([],true,()=>0);}return;}
+    const h=this.growHint??={way:new FieldDrape(this.scene),to:new FieldDrape(this.scene)},y=(x:number,z:number)=>g.height(x,z);
+    h.way.set(way,false,y);h.to.set(to?[to]:[],true,y);this.growHintUntil=performance.now()+9000;
+  }
+  /** Stand the gate being placed across a slanted wall. */
+  turnGhost(yaw:number|undefined){if(this.ghost&&yaw!==undefined)this.ghost.rotation.y=yaw;}
+  private readonly linePreviewUp=new THREE.Vector3(0,1,0);
   private roadLayer:RoadLayer|null=null;
   /** The road being drawn, laid on the land. Null clears. */
   setRoadPreview(line:readonly number[]|null,ok:boolean){const g=this.ghostGame;if(!g||!line&&!this.roadLayer)return;(this.roadLayer??=new RoadLayer(this.scene)).setPreview(line,ok,(x,z)=>g.height(x,z));}
@@ -2777,7 +2792,7 @@ export class WorldView {
   }
 
   /** `green` (0..1 fertility) tints valid cells from pale dry yellow-green to deep green; red is for `ok:false` only. `w`/`d` size the marker to its tile/cell. */
-  setLinePreview(points:{x:number;z:number;y:number;ok:boolean;w?:number;d?:number;green?:number;reason?:string;/** a section of a drawn wall */wall?:'wall'|'gate'|'old'}[]){
+  setLinePreview(points:{x:number;z:number;y:number;ok:boolean;w?:number;d?:number;green?:number;reason?:string;/** a section of a drawn wall */wall?:'wall'|'gate'|'old';yaw?:number;length?:number}[]){
     if(!points.length){if(this.linePreview)this.linePreview.visible=false;return;}
     const cap=1024;
     if(!this.linePreview){
@@ -2787,7 +2802,7 @@ export class WorldView {
     this.linePreview.visible=true;this.linePreview.count=Math.min(cap,points.length);
     const matrix=new THREE.Matrix4(),color=new THREE.Color(),scale=new THREE.Vector3(),quat=new THREE.Quaternion(),pos=new THREE.Vector3(),dry=new THREE.Color('#d6cf72'),lush=new THREE.Color('#1f9d4f');
     for(let i=0;i<this.linePreview.count;i++){
-      const p=points[i],tall=p.wall==='gate'?2.6:p.wall==='wall'?1.3:p.wall==='old'?.5:.25;pos.set(p.x,p.y+.075+tall/2,p.z);scale.set(p.w!==undefined?Math.max(.5,p.w-.15):p.wall?3.6:3.8,tall/.25,p.d!==undefined?Math.max(.5,p.d-.15):p.wall?3.6:3.8);matrix.compose(pos,quat,scale);this.linePreview.setMatrixAt(i,matrix);
+      const p=points[i],tall=p.wall==='gate'?2.6:p.wall==='wall'?1.3:p.wall==='old'?.5:.25;pos.set(p.x,p.y+.075+tall/2,p.z);scale.set(p.w!==undefined?Math.max(.5,p.w-.15):p.wall?3.6:3.8,tall/.25,p.d!==undefined?Math.max(.5,p.d-.15):p.wall?3.6:3.8);if(p.length!==undefined)scale.set(p.length,tall/.25,p.wall==='gate'?2.4:1.3);quat.setFromAxisAngle(this.linePreviewUp,p.yaw??0);matrix.compose(pos,quat,scale);this.linePreview.setMatrixAt(i,matrix);
       if(!p.ok)color.set('#f06958');else if(p.wall==='gate')color.set('#ffcf5a');else if(p.wall==='old')color.set('#d8cfb8');else if(p.green!==undefined)color.copy(dry).lerp(lush,Math.max(0,Math.min(1,p.green)));else color.set('#75db9a');
       this.linePreview.setColorAt(i,color);
     }
@@ -3610,7 +3625,7 @@ export class WorldView {
     this.sailRigs?.dispose();this.sailRigs=null;
     this.boatOars?.dispose();this.boatOars=null;
     this.towerPlatforms?.dispose();this.towerPlatforms=null;
-    this.contourFields?.dispose();this.contourFields=null;this.fieldSnapMarks?.dispose();this.fieldSnapMarks=null;this.fieldDrape?.dispose();this.fieldDrape=null;this.irrigationLayer?.dispose();this.irrigationLayer=null;this.roadLayer?.dispose();this.roadLayer=null;
+    this.contourFields?.dispose();this.contourFields=null;this.fieldSnapMarks?.dispose();this.fieldSnapMarks=null;this.fieldDrape?.dispose();this.fieldDrape=null;this.growHint?.way.dispose();this.growHint?.to.dispose();this.growHint=null;this.irrigationLayer?.dispose();this.irrigationLayer=null;this.roadLayer?.dispose();this.roadLayer=null;
     this.biomeScene?.dispose();this.biomeScene=null;
     this.dockPosts=this.megaliths=null;
     this.drawnBoats.length=this.riverboatOwners.length=0;
