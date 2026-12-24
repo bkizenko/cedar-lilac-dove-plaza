@@ -1,0 +1,3 @@
+scripts/rivals-longsim.test.mjs
+scripts/rival-growth.test.mjs
+scripts/plenty-on-survival.test.mjs
