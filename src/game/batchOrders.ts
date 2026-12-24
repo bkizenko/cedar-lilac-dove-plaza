@@ -17,6 +17,9 @@ import {autoUnloadCarriers} from './cerealProcessing';
 export type Plan={mode:'batches'|'reserve'|'continuous';amount:number;priority:number};
 export type BatchOrder={site:number;recipe:ProductionRecipe;plan?:Plan;armorFor?:number};
 export const validPlan=(p:any):p is Plan=>!!p&&['batches','reserve','continuous'].includes(p.mode)&&Number.isSafeInteger(p.amount)&&p.amount>0&&p.amount<=9999&&[0,1,2].includes(p.priority);
+function ownsLiveBufferSite(g:Game,site:number,team:number){
+ return g.state.buildings.some(b=>b.id===site&&b.team===team&&b.hp>0);
+}
 export function stockForOrder(g:Game,recipe:ProductionRecipe){
  const r=PRODUCTION_RECIPES[recipe],t=g.tribe(0);
  const food=Object.keys(r.foodOutputs).find(k=>(r.foodOutputs as Record<string,number>)[k]>0) as keyof typeof r.foodOutputs|undefined;
@@ -26,7 +29,7 @@ export function stockForOrder(g:Game,recipe:ProductionRecipe){
  // Goods awaiting collection or staged as inputs have already left the central
  // inventory. Count them once, before paying for another reserve batch.
  if(!food&&item)for(const store of g.state.buildingStores?.stores??[]){
-  if(g.state.buildings.some(b=>b.id===store.id&&b.team===0&&b.hp>0))
+  if(ownsLiveBufferSite(g,store.id,0))
    n+=(store.inputs[item]??0)+(store.outputs[item]??0);
  }
  for(const p of g.state.production?.projects??[]){
@@ -109,8 +112,8 @@ function supplyRecipe(g:Game,recipe:ProductionRecipe,b:Building,path:ProductionR
  const requirements=r.copper?{...r.inputs,copperMetal:(r.inputs.copperMetal??0)+r.copper}:r.inputs;
  for(const kind of Object.keys(requirements) as ItemKind[]){
   if(availableInput(g,b,kind)>=(requirements[kind]??0))continue;
-  // Output waiting for a carrier is already paid for.
-  if(g.state.buildingStores?.stores.some(s=>(s.outputs[kind]??0)>0))return false;
+  // Only stock at an owned site can arrive through this society's carriers.
+  if(g.state.buildingStores?.stores.some(s=>(s.outputs[kind]??0)>0&&ownsLiveBufferSite(g,s.id,b.team)))return false;
   if(g.state.production?.projects.some(p=>p.team===0&&!['complete','lost'].includes(p.phase)&&(PRODUCTION_RECIPES[p.recipe].outputs[kind]??0)>0))return false;
   if(kind==='plantFibre'){
    // Use a surveyed, surviving source. Never redirect an assigned resident.

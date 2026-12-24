@@ -5,6 +5,8 @@ import {serveBatchOrders,stockForOrder} from '../src/game/batchOrders.ts';
 import {adoptIronMetallurgy} from '../src/game/ironMetallurgy.ts';
 import {decodeGame,encodeGame,validateGameSave} from '../src/game/persistence.ts';
 import {nativeDairyVillage} from './helpers/native-dairy-village.mjs';
+import {bufferOutput, buildingStore, tickBuildingStores} from '../src/game/buildingStores.ts';
+import {prepareOwnedHandover} from '../src/game/communityHandover.ts';
 
 let opening;
 let forgeId;
@@ -109,3 +111,64 @@ test('without adoption the reserve waits and can still spend previously owned us
   assert.equal(g.tribe(0).items.ironOre, 16);
   assert.equal(g.tribe(0).items.charcoal, 10);
 });
+
+for (const captured of [true, false]) {
+  test(captured ? 'a sword reserve can make fuel when buffered charcoal belongs to a captured hearth' :
+    'a sword reserve waits for its own buffered charcoal and then uses that fuel', () => {
+    let g = decodeGame(opening);
+    const hearth = g.state.buildings.find(b => b.team === 0 && b.type === 'hearth');
+    assert.ok(hearth);
+    const home = g.campOf(0);
+    let spare;
+    for (let radius = 16; radius <= 72 && !spare; radius += 4) {
+      for (let i = 0; i < 24 && !spare; i++) {
+        const x = home.x + Math.cos(i * Math.PI / 12) * radius;
+        const z = home.z + Math.sin(i * Math.PI / 12) * radius;
+        if (g.placementIssue('hearth', x, z, 0) === null && g.workBoard.connected(g, home.x, home.z, x, z)) {
+          spare = g.makeBld('hearth', x, z, 0);
+        }
+      }
+    }
+    assert.ok(spare);
+    g.state.buildings.push(spare);
+    g.rebuildWalk();
+    g.tribe(0).iron = 6;
+    g.tribe(0).items.charcoal = 0;
+    assert.equal(bufferOutput(g, hearth, 'charcoal', 1), 1);
+    if (captured) {
+      const plan = prepareOwnedHandover(g, 0, 1, {
+        siteIds: [hearth.id], residentIds: [], boatIds: [], occupationId: 0,
+      });
+      assert.equal(plan.accepted, true, plan.reason);
+      g.commitCommunityState(plan.state);
+    }
+    const checkpoint = encodeGame(g);
+    validateGameSave(checkpoint);
+    g = decodeGame(checkpoint);
+    assert.equal(g.state.buildings.find(b => b.id === hearth.id).team, captured ? 1 : 0);
+    assert.equal(stockForOrder(g, 'makeCharcoal'), captured ? 0 : 1);
+    orderSwords(g);
+    const wood = g.tribe(0).wood;
+    serveBatchOrders(g);
+    if (captured) {
+      assert.deepEqual(
+        g.state.production?.projects.map(p => [p.recipe, p.team, p.workplace]) ?? [],
+        [['makeCharcoal', 0, spare.id]],
+        'only deliverable player stock should block the player from preparing fuel',
+      );
+      assert.ok(g.tribe(0).wood < wood, 'the available owned hearth paid for a charcoal batch');
+      assert.equal(buildingStore(g, hearth.id).outputs.charcoal, 1, 'no debit to the captured hearth');
+    } else {
+      assert.equal(g.state.production?.projects.length ?? 0, 0);
+      assert.equal(g.tribe(0).wood, wood);
+      tickBuildingStores(g);
+      assert.equal(g.tribe(0).items.charcoal, 1);
+      g.state.time += 3;
+      serveBatchOrders(g);
+      assert.equal(g.state.production.projects[0].recipe, 'forgeIronSwords');
+      assert.equal(g.tribe(0).items.charcoal, 0);
+      assert.equal(g.tribe(0).wood, wood - 2);
+    }
+    validateGameSave(encodeGame(g));
+  });
+}
