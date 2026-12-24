@@ -8,7 +8,7 @@ import {hash32,makeRng,clamp01} from '../rulerCore';
 export type Country={side:RumourSide;/** how many the land feeds */land:number;people:number;/** years of food put by */store:number;/** seasons since they lost a war, 0 = none */beaten:number};
 export type Abroad={v:1;season:number;lands:Country[]};
 export const ABROAD={/** a family's growth in a good season */growth:.018,/** harvest of a year against need, worst and best */harvest:[.55,1.42],/** a whole region shares part of its weather */shared:.6,/** least and most who set out together */party:[9,34],/** share who go when things are at their worst */go:.2,
- /** below this nobody leaves */stir:.3,/** too few to send anybody */few:40,/** the first season anybody can be under way */from:2} as const;
+ /** below this nobody leaves */stir:.3,/** too few to send anybody */few:40,/** seasons before word of a new land has got round */from:9} as const;
 export type Leaving={side:RumourSide;kind:ArrivalKind;why:'hunger'|'war'|'crowding'|'riches';people:number};
 export function newAbroad(seed:number):Abroad{return{v:1,season:0,lands:RUMOUR_SIDES.map(side=>{const r=makeRng(hash32(seed,'abroad',side)),land=70+Math.floor(r()*110);return{side,land,people:Math.round(land*(.72+r()*.3)),store:.2+r()*.5,beaten:0};})};}
 /** The harvest of one country in one year, against what it needs when full. */

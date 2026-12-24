@@ -38,7 +38,7 @@ import {shutOff} from './eras/electric/tap';
 
 import {chooseWay,closeWaterTrade,crewFor,joinedByLand,readyTrip,tickWaterTrade,validWaterTrip,waterTradeAI,type WaterTrip} from './tradeByWater';
 import {holdOf,loadOf} from './shipHold';
-import {bargains,forgetSheet,leavesUs,type Bargain,type Side} from './commerce/worth';
+import {bargains,forgetSheet,leavesUs,mayGive,type Bargain,type Side} from './commerce/worth';
 import {bondOf,dealKept,faithBroken,routesOf,tickTies} from './commerce/ties';
 
 /**
@@ -287,7 +287,7 @@ function decline(g:Game,o:TradeOffer,reason:string,coolFrom=true){o.phase='decli
 const wouldTake=(g:Game,o:TradeOffer,k:GoodKind)=>{const target=tradeTarget(g,o.to,k,o.from);return isWorkToolId(k)||target<=0?tradeNeed(g,o.to,k,o.from):target*(o.firm?2.5:1+.25*villagePersonality(g,o.to).sociability)+(o.firm?TRADE_GOODS[k].lot:1)-tradeStock(g,o.to,k);};
 function qualifies(g:Game,o:TradeOffer){const t=g.tribe(o.to);
  if(!t?.alive||g.isFoe(o.from,o.to))return'foe';
- if(o.priced){if(tradeStock(g,o.to,o.get.kind)<o.get.amount||o.to!==0&&tradeSurplus(g,o.to,o.get.kind)<o.get.amount)return'no-surplus';return o.to!==0&&leavesUs(g,o.to,o.give,o.get)<=0?'no-need':'';}
+ if(o.priced){if(tradeStock(g,o.to,o.get.kind)<o.get.amount||o.to!==0&&mayGive(g,o.to,o.get.kind)<o.get.amount)return'no-surplus';return o.to!==0&&leavesUs(g,o.to,o.give,o.get)<=0?'no-need':'';}
  if(o.to!==0){if(isWorkToolId(o.give.kind)&&tradeNeed(g,o.to,o.give.kind,o.from)<=0)return'no-need';
   if(wouldTake(g,o,o.give.kind)<=0&&tradeNeed(g,o.to,o.give.kind,o.from)<=0)return'no-need';
   if(tradeSurplus(g,o.to,o.get.kind)<o.get.amount)return'no-surplus';
@@ -323,7 +323,7 @@ type CommitReady={blocker:'';home:{x:number;z:number};pool:Unit[];carriers:Unit[
 type CommitPlan={blocker:string}|CommitReady;
 /** Pure: every admission check of the accept path, without moving goods or people. */
 function commitPlan(g:Game,o:TradeOffer,preview=false):CommitPlan{
- if(o.from!==0&&tradeStock(g,o.from,o.give.kind)-tradeReserve(g,o.from,o.give.kind)<o.give.amount&&o.give.kind!=='food')return{blocker:'proposer-short'};if(tradeStock(g,o.from,o.give.kind)<o.give.amount)return{blocker:'proposer-short'};
+ if(o.from!==0&&!o.priced&&tradeStock(g,o.from,o.give.kind)-tradeReserve(g,o.from,o.give.kind)<o.give.amount&&o.give.kind!=='food')return{blocker:'proposer-short'};if(tradeStock(g,o.from,o.give.kind)<o.give.amount)return{blocker:'proposer-short'};
  if(tradeStock(g,o.to,o.get.kind)<o.get.amount)return{blocker:'partner-short'};
  const home=g.campOf(o.from),pool=g.state.units.filter(u=>u.type==='worker'&&free(g,u,o.from,!o.water)&&!u.militia&&supplyDrops(g,o.from).length>0).sort((a,b)=>Number(a.carry>0)-Number(b.carry>0)||(b.haulage==='pack'?packCapacityMultiplier(b):1)-(a.haulage==='pack'?packCapacityMultiplier(a):1)||dist(a,home)-dist(b,home)||a.id-b.id);
  if(!pool.length)return{blocker:'no-carriers'};
