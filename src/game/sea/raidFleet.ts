@@ -49,6 +49,7 @@ export function strangeShore(g:Game,b:{id:number;x:number;z:number;team?:number}
 /** The first sail on the horizon, once for each fleet. */
 function sighted(g:Game,u:Traveller,b:Riverboat,tell:(ships:number,people:number)=>string){
  if(u.frontierArrival.seen||!sailInSight(g,b))return;const all=fleetPeople(g,u.frontierArrival.fleet!);for(const p of all)p.frontierArrival.seen=true;
+ if(u.raiderBand!==undefined)return; // a band with a name is announced by its own story (bands/life.ts)
  const ships=new Set(all.map(p=>p.frontierArrival.ship)).size,text=tell(ships,all.length);lifeEvent(g,0,text,b.x,b.z);g.banner(text,9);
 }
 /** One person's part in the voyage. Returns true while the sea has them; false once they stand on land with work to do. */
