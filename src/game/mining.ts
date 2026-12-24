@@ -23,7 +23,7 @@ export function quarryPlacementIssue(g:Game,x:number,z:number,team:number) {
   const grade=Math.max(Math.abs(g.height(x+3,z)-g.height(x-3,z)),Math.abs(g.height(x,z+3)-g.height(x,z-3)))/6;
   if(grade>1)return "This cliff is too steep for miners — choose an accessible mountain slope";
   if(g.height(x,z)>=rules.mountainMinimumElevationMetres)return null;
-  if((g.state.lodes??[]).some(n=>n.kind==='gold'&&n.amount>0&&Math.hypot(n.x-x,n.z-z)<=QUARRY_R&&(team===0?g.exploredAt(n.x,n.z):rivalKnows(g,team,n.x,n.z))&&g.workBoard.connected(g,x,z,n.x,n.z)))return null;
+  if((g.state.lodes??[]).some(n=>(n.kind==='gold'||n.kind==='flint'&&n.maxAmt>24)&&n.amount>0&&Math.hypot(n.x-x,n.z-z)<=QUARRY_R&&(team===0?g.exploredAt(n.x,n.z):rivalKnows(g,team,n.x,n.z))&&g.workBoard.connected(g,x,z,n.x,n.z)))return null;
   let count=0,stone=0;
   for(const outcrop of g.state.stones){
     if(outcrop.amount<=0||Math.hypot(outcrop.x-x,outcrop.z-z)>rules.workRadiusMetres)continue;

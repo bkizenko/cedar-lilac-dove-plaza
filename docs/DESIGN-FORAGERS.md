@@ -90,7 +90,22 @@ A village on Auto and every rival use the same grounds, parties and stocks. They
 
 Known simplifications: gifts are counted, not yet drawn or worn; help in hunger needs a hall to walk to; people at a camp are counted at the home store for meals and water, as distant workers already are. A herd in explored land is offered even if nobody is looking at it now. The party's own hands and loads at camp are not saved; the piles are.
 
-## 7. What test worlds show
+## 7. Flint
+
+**BLUF:** Flint is a thing in the ground, not something struck out of any stone. It lies in chalk and limestone, and rivers carry it out. So yes, you find it by rivers, but only below such rock.
+
+| Where | What you get | Cost |
+|---|---|---|
+| Gravel bars beside a river, down to a few hundred metres below the rock | A few nodules, a little more each year, more after floods | A walk |
+| Slopes where the rock shows | More, once | A longer walk |
+| Seams under level chalk | Much, for a long time | A quarry beside it, which also needs hands |
+| Anywhere else | None | Bone and other stone, which cut worse, or trade |
+
+What it rests on: the chalk of Breckland in eastern England is [a flint-rich land where almost all early hand axes were of flint; a few were of quartzite and chert from river gravel](https://discovery.ucl.ac.uk/10187559/1/Davis%20et%20al.%202021%20accepted%20JQS.pdf). At Grime's Graves people dug [433 shafts and pits, up to 13 metres deep](https://www.english-heritage.org.uk/visit/places/grimes-graves-prehistoric-flint-mine/history/description/), to reach buried seams, although [there was flint enough at the surface](https://www.english-heritage.org.uk/visit/places/grimes-graves-prehistoric-flint-mine/history/significance/): mined flint seems to have been worth more to them. That rivers sort flint into gravel bars below its source, and the distances used here, are general knowledge [UNVERIFIED].
+
+In play: right-click the dark stones to send somebody. A village on Auto and every rival send one person when their woodcutters and stoneworkers lack good tools. **Built** in `src/game/flint.ts`. Older saves still knap it from quarried stone. Not built: volcanic glass, chert and quartzite as goods of their own.
+
+## 8. What test worlds show
 
 Four worlds, four game years each, with a short year, player on Auto and three to four other peoples. Compared with the version before:
 
@@ -101,7 +116,7 @@ Four worlds, four game years each, with a short year, player on Auto and three t
 
 These are small runs. A wide study over many worlds is still to be made.
 
-## 8. Next, in order
+## 9. Next, in order
 
 1. The whole band moves: winter home and summer home, on the existing camp move, for every people. Today only the player can, and only without buildings.
 2. Fat: a winter on lean meat weakens people; marrow, seal and nuts matter.

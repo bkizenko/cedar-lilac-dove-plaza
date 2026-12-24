@@ -94,7 +94,7 @@ import {tickVineyards,pickVineyard,vineyardGrapes,vineyardIssue} from './vineyar
 import {governanceJobMul,governanceDmgMul,advanceGovernance} from './governance';
 import {practiceBuilder,PRACTICE_BUILDER_RULES} from './autoLabour';
 import {isStoneCamp,stoneProgress,updateStoneStage,updateStoneStages} from './stoneStages';
-import {ensureForagersState} from './foragers/index';import {foragersOn,notePicked} from './foragers/state';import {leaveCamp,seasonCampAI} from './foragers/camps';import {reasonToSow,tendWhilePicking} from './foragers/tending';import {wayNext} from './foragers/ways';
+import {FLINT_WORDS,flintGround,flintOpen,placeFlint,tickFlint} from './flint';import {ensureForagersState} from './foragers/index';import {foragersOn,notePicked} from './foragers/state';import {leaveCamp,seasonCampAI} from './foragers/camps';import {reasonToSow,tendWhilePicking} from './foragers/tending';import {wayNext} from './foragers/ways';
 import {serveBatchOrders} from './batchOrders';
 import {enableSkillModel,advanceSkillDay,gatherSkillStep,personSkillCard,villageSkillCard,recordPractice} from './skillRuntime';
 import {bracedFront,mountedApproach,skirmishStep,strikeRecovery} from './combatSpacing';
@@ -769,6 +769,9 @@ export class Game {
       const gold=placeGoldLodes({seed:s,size:this.world.size,waterY:this.world.waterY,height:(x,z)=>this.height(x,z),camps:this.world.camps,
         taken:[...this.state.trees,...this.state.stones,...this.state.copper,...this.state.iron,...this.state.forage,...(this.state.lodes??[])],firstId:this.state.nextId});
       this.state.lodes=[...(this.state.lodes??[]),...gold.nodes];this.state.nextId=gold.nextId;
+      if(request?.flintVersion===1){const flint=placeFlint({seed:s,world:this.world,height:(x,z)=>this.height(x,z),waterAt:(x,z)=>this.waterAt(x,z),camps:this.world.camps,
+        taken:[...this.state.trees,...this.state.stones,...this.state.copper,...this.state.iron,...this.state.forage,...this.state.lodes],firstId:this.state.nextId});
+        this.state.lodes=[...this.state.lodes,...flint.nodes];this.state.nextId=flint.nextId;this.state.flint=1;}else delete this.state.flint;
     }
     yield 0.35;
     this.tradeTeam = 1;
@@ -3492,7 +3495,7 @@ export class Game {
     for (const n of this.state.stones) if (n.amount > 0) consider(n, n.x, n.z, 4.4);
     for (const n of this.state.copper) if (n.amount > 0) consider(n, n.x, n.z, 4);
     for (const n of this.state.iron) if (n.amount > 0) consider(n, n.x, n.z, 4);
-    for(const n of this.state.lodes??[])if(n.kind==="gold"&&n.amount>0)consider(n,n.x,n.z,4);
+    for(const n of this.state.lodes??[])if((n.kind==="gold"||n.kind==="flint")&&n.amount>=1)consider(n,n.x,n.z,4);
     for (const b of this.state.buildings) {
       if (b.hp > 0 && b.team === 0 && b.type === "farm" && this.finished(b))
         consider(b, b.x, b.z, Math.max(b.w, b.d) * 0.55);
@@ -3503,6 +3506,7 @@ export class Game {
   issueGather(node: ResourceNode | Building | Critter) {
     const animal="species" in node;
     if (animal ? !huntable(this,node,0)||(node.hp>0?!this.visibleAt(node.x,node.z):!this.exploredAt(node.x,node.z)) : !this.exploredAt(node.x,node.z)) {this.banner(animal?"Choose an actual visible animal or an explored usable carcass":"Explore this resource first",3);return;}
+    if("kind" in node&&node.kind==="flint"&&!flintOpen(this,0,node as ResourceNode)){this.banner("This flint must be dug: build a quarry beside it",4);this.onSfx("invalid");return;}
     const fish="kind" in node&&node.kind==="fish";
     if(fish&&node.amount<1){
       this.banner(`Fishing ground depleted · first catch in about ${Math.max(1,Math.ceil(fishRecoveryEstimateSeconds(this,node)/60))} min`,4);
@@ -4731,7 +4735,7 @@ export class Game {
       return node.type==="quarry"?"stone":node.type === "farm" || node.type === "dock" || node.type === "warehouse" || node.type === "snare" || node.type === "henhouse" || node.type === "vineyard" ? "food" : null;
     if (node.kind === "tree") return "wood";
     if (node.kind === "stone") return "stone";
-    if (node.kind === "copper"||node.kind==="gold") return "copper";
+    if (node.kind === "copper"||node.kind==="gold"||node.kind==="flint") return "copper";
     if (node.kind === "iron") return "iron";
     if (node.kind === "forage" || node.kind === "farm" || node.kind === "fish") return "food";
     return null;
@@ -5662,7 +5666,7 @@ export class Game {
       if(shipment?!supplyReached(this,u,drop,spot):!frontage&&Math.hypot(u.x-spot.x,u.z-spot.z)>1){this.steer(u,dt);return;}
       const reviewFood=isCerealPickup(u)||(u.itemCargo?.grainSheaves||0)>0||u.team===0&&(!!u.rawHuntMeat||['grain','fish','berries'].includes(u.carryFood||'')||(!u.carry&&!u.itemCargo));
       if(u.packJourneySupplies&&!returnPackJourneyCare(this,u)){this.steer(u,dt);u.workReason='Bringing animal supplies to the actual cache frontage';return;}
-      const goldSource=u.node&&"kind" in u.node&&u.node.kind==="gold"?u.node as ResourceNode:undefined;
+      const goldSource=u.node&&"kind" in u.node&&(u.node.kind==="gold"||u.node.kind==="flint")?u.node as ResourceNode:undefined;
       if(!deliverProductionCargo(this,u))return;
       let resourceHome:Building|undefined;
       if (u.carry > 0 && u.carryType) {
@@ -5688,7 +5692,7 @@ export class Game {
       if(previousField&&u.job==='food'&&u.profession==='farming'&&this.finished(previousField)&&previousField.hp>0&&farmAvailable(this,previousField)&&calendar(this).phase===2&&!urgentFoodResponse(this)&&this.interactionSpot(u,previousField)){
         u.node=previousField;u.order='gather';u.job='food';u.workReason='Returning to the same harvest field';this.invalidateRoute(u);return;
       }
-      if(goldSource){u.jobLock=false;u.job=null;u.workReason="Gold delivered to stores";return;}
+      if(goldSource){u.jobLock=false;u.job=null;u.workReason=goldSource.kind==="gold"?"Gold delivered to stores":"Flint delivered to stores";return;}
       if(reviewFood&&reviewAutomaticFoodProcessing(this,u.team,u.id))return;
       if(u.type==="worker"||u.militia&&u.huntOnly)this.workBoard.assign(this, u);
       else {u.order="hold";u.target=null;u.pillage=-1;u.workReason="Loot delivered — awaiting orders";}
@@ -7033,7 +7037,7 @@ export class Game {
         tickSocietyMissionNeeds(this,sdt);
         tickCoastalTrade(this,sdt);
         tickRegionalPressing(this);tickTinLodes(this);tickLadderGoods(this);tickAge6Goods(this);tickRivalSteel(this);
-        tickSnares(this);tickHens(this);
+        tickSnares(this);tickHens(this);tickFlint(this);
         tickWillingMigrants(this);
         tickVineyards(this);
         tickRivalCoinage(this);
@@ -7501,10 +7505,10 @@ export class Game {
       const count=fish?Math.floor(n.amount):Math.ceil(n.amount);
       const recovery=fish?fishRecoveryEstimateSeconds(this,n):0;
       selection={
-        name:fish?"Fishing ground":n.kind==="gold"?"Native gold deposit":n.cropCandidate?CROP_NAMES[n.cropCandidate]:n.kind==="tree"?"Tree":n.kind,
+        name:fish?"Fishing ground":n.kind==="gold"?"Native gold deposit":n.kind==="flint"?FLINT_WORDS[flintGround(n)].name:n.cropCandidate?CROP_NAMES[n.cropCandidate]:n.kind==="tree"?"Tree":n.kind,
         info:fish?(recovery?`Resting · about ${recovery} game seconds to the next fish at current conditions`:
           "Select a resident and right-click the ground to fish from a reachable bank"):
-          `Selected · ${count} remaining${n.kind==="gold"?" · Mine gold to haul nuggets to stores for trade":""}${n.cropCandidate?" · gather to bring samples home":""}`,
+          `Selected · ${count} remaining${n.kind==="gold"?" · Mine gold to haul nuggets to stores for trade":n.kind==="flint"?" · "+FLINT_WORDS[flintGround(n)].info:""}${n.cropCandidate?" · gather to bring samples home":""}`,
         hp:fish?count:n.amount,maxHp:Math.max(1,n.maxAmt),kind:"resource",
         type:n.kind
       };

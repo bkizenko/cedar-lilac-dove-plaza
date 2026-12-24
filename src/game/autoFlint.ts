@@ -8,6 +8,7 @@ import {reserveSeconds,stoneShortage} from './settlement';
 import {WORK_TOOLS,WORK_TOOL_IDS,toolClassFor} from './workTools';
 import {beginProduction,productionIssue} from './production';
 import {AGE6_RULES,age6On} from './ladder/age6';
+import {fetchFlint,flintWorld,nearestFlint} from './flint';
 import {freeHand,atStores,walkToStores,busyAt,clockOf} from './autoWool';
 
 const R=AGE6_RULES;
@@ -41,7 +42,7 @@ export function flintBuildWanted(g:Game):BldType|null{
  // the shelter is 18 logs and 2 stone: it may start beside a few other open sites (the village is almost always building something); no spare-bed condition, the housing want is tried first anyway
  if(g.state.buildings.filter(b=>b.team===0&&b.hp>0&&b.type!=='farm'&&!g.finished(b)).length>R.openSites)return null;
  if(reserveSeconds(g,0)<R.buildReserve||(g.tribe(0).stone||0)<R.minStone)return null;
- if(!flintToolWant(g,'axe')&&!flintToolWant(g,'pickaxe'))return null;
+ if(!flintToolWant(g,'axe')&&!flintToolWant(g,'pickaxe')||flintWorld(g)&&!(items_(g).flint>0)&&!nearestFlint(g,0))return null;
  return 'workshop';
 }
 /** The next flint recipe the stock calls for, or null. Pure read. Tools are made only for hands that lack a better one; knapping needs stone no unpaid plan wants. */
@@ -50,6 +51,7 @@ export function flintStep(g:Game):'makeFlintAxe'|'makeFlintPick'|'knapFlint'|nul
  if(wantAxe&&flint>=R.axeFlint)return 'makeFlintAxe';
  if(wantPick&&flint>=R.pickFlint)return 'makeFlintPick';
  const need=wantAxe*R.axeFlint+wantPick*R.pickFlint;
+ if(flintWorld(g))return null; // it is fetched, not cut from any stone
  if(need>flint&&flint<R.flintCap&&stone>=R.minStone+R.knapStone&&!stoneShortage(g))return 'knapFlint';
  return null;
 }
@@ -58,6 +60,7 @@ const next=new WeakMap<Game['state'],number>();
 export function tickAutoFlint(g:Game){
  if(!age6AutoOn(g)||g.state.time<(next.get(g.state)??-Infinity))return false;
  next.set(g.state,g.state.time+5);
+ if(flintWorld(g)&&reserveSeconds(g,0)>=R.minReserve){const need=flintToolWant(g,'axe')*R.axeFlint+flintToolWant(g,'pickaxe')*R.pickFlint;if(need>(items_(g).flint||0)&&mine(g,'workshop').some(b=>g.finished(b)))fetchFlint(g,0);}
  const recipe=flintStep(g);if(!recipe||reserveSeconds(g,0)<R.minReserve)return true;
  const b=mine(g,'workshop').find(b=>g.finished(b)&&!busyAt(g,b));if(!b)return true;
  const c=clockOf(g);

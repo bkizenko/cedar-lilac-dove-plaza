@@ -519,7 +519,7 @@ export type Building = {
 export type ResourceNode = {
   planted?: boolean;
   id: number;
-  kind: "tree" | "stone" | "forage" | "farm" | "fish" | "copper" | "iron" | "tin" | "brine" | "silverLead" | "resinPine" | "hemp" | "sulphur" | "woad" | "murex" | "marble" | "alum" | "sand" | "gall" | "coal" | "gold";
+  kind: "tree" | "stone" | "forage" | "farm" | "fish" | "copper" | "iron" | "tin" | "brine" | "silverLead" | "resinPine" | "hemp" | "sulphur" | "woad" | "murex" | "marble" | "alum" | "sand" | "gall" | "coal" | "gold" | "flint";
   x: number;
   z: number;
   y: number;
@@ -826,6 +826,8 @@ export type GameState = {
   /** Per-species wild stock, regrowth and extinctions (src/game/population.ts); new-game option populationVersion 1; absent = the earlier free respawn. Sanitized on load, never rejects a save. */
   fauna?: import("./population").FaunaState;
   /** What each people lives on, season camps, fish runs and tended stands (src/game/foragers); new-game option foragersVersion 1; absent = off. Sanitized on load, never rejects a save. */
+  /** Flint lies where chalk and rivers put it (src/game/flint.ts); new-game option flintVersion 1; absent = knapped from quarried stone */
+  flint?:1;
   foragers?: import("./foragers/state").ForagersState;
   /** NB1 neighbour requests, woodland residents and ruin notes (src/game/neighbours); new-game option neighboursVersion 1; absent = off. Sanitized on load, never rejects a save. */
   neighbours?: import("./neighbours/schema").NeighboursState;
