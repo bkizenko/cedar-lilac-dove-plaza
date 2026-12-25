@@ -1,0 +1,77 @@
+typecheck	FAILED
+typecheck	src/game/sea/raidFleet.ts(83,112): error TS2304: Cannot find name 'downTheBank'.
+ui6-bt12-layout.test.mjs	ok	# pass 9
+sea-raider-return.test.mjs	ok	# pass 4
+sea-raiders.test.mjs	ok	# pass 3
+riverboats.test.mjs	ok	# pass 8
+stray-people.test.mjs	ok	# pass 16
+emergency-shelter.test.mjs	FAILED
+emergency-shelter.test.mjs	not ok 4 - real Game.step preserves occupied shelter and releases survivors when its building is destroyed
+emergency-shelter.test.mjs	  ---
+emergency-shelter.test.mjs	  duration_ms: 834.675553
+emergency-shelter.test.mjs	  type: 'test'
+emergency-shelter.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/emergency-shelter.test.mjs:35:1'
+emergency-shelter.test.mjs	  failureType: 'testCodeFailure'
+emergency-shelter.test.mjs	  error: |-
+emergency-shelter.test.mjs	    survivor is exposed again after the shelter falls
+emergency-shelter.test.mjs	    + actual - expected
+emergency-shelter.test.mjs	    
+emergency-shelter.test.mjs	    + null
+emergency-shelter.test.mjs	    - {
+emergency-shelter.test.mjs	    -   ageT: 74517.52184195687,
+emergency-shelter.test.mjs	    -   aggroT: 28.74303841450056,
+emergency-shelter.test.mjs	    -   carry: 0,
+entrances.test.mjs	FAILED
+arming-call.test.mjs	ok	# pass 4
+raid-exit-gate.test.mjs	ok	# pass 5
+boat-real-shore.test.mjs	ok	# pass 2
+barracks-shelter.test.mjs	FAILED
+barracks-shelter.test.mjs	not ok 1 - completed barracks shelters injured residents only after actual entrance travel and never heals or supplies arms
+barracks-shelter.test.mjs	  ---
+barracks-shelter.test.mjs	  duration_ms: 2926.629944
+barracks-shelter.test.mjs	  type: 'test'
+barracks-shelter.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/barracks-shelter.test.mjs:3:1'
+barracks-shelter.test.mjs	  failureType: 'testCodeFailure'
+barracks-shelter.test.mjs	  error: |-
+barracks-shelter.test.mjs	    Expected values to be strictly equal:
+barracks-shelter.test.mjs	    + actual - expected
+barracks-shelter.test.mjs	    
+barracks-shelter.test.mjs	    + null
+barracks-shelter.test.mjs	    - {
+barracks-shelter.test.mjs	    -   ageT: 36891.24484047076,
+barracks-shelter.test.mjs	    -   aggroT: 23.028969448457957,
+barracks-shelter.test.mjs	    -   carry: 0,
+raider-settlement.test.mjs	ok	# pass 3
+site-preparation.test.mjs	ok	# pass 9
+raider-bands.test.mjs	FAILED
+raider-bands.test.mjs	not ok 3 - a band sails to the second town, robs it, and what it learns goes home with it
+raider-bands.test.mjs	  ---
+raider-bands.test.mjs	  duration_ms: 8470.625328
+raider-bands.test.mjs	  type: 'test'
+raider-bands.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/raider-bands.test.mjs:37:1'
+raider-bands.test.mjs	  failureType: 'testCodeFailure'
+raider-bands.test.mjs	  error: 'a file of boats, 1.0 m wide'
+raider-bands.test.mjs	  code: 'ERR_ASSERTION'
+raider-bands.test.mjs	  name: 'AssertionError'
+raider-bands.test.mjs	  expected: true
+raider-bands.test.mjs	  actual: false
+raider-bands.test.mjs	  operator: '=='
+raider-bands.test.mjs	  stack: |-
+raider-bands.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/raider-bands.test.mjs:41:54
+raider-bands.test.mjs	    seeded (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/raider-bands.test.mjs:13:140)
+mind-town.test.mjs	FAILED
+mind-town.test.mjs	not ok 3 - a rival tribe walls its village by the same mind, through its own construction path, and bends the line round a late building
+mind-town.test.mjs	  ---
+mind-town.test.mjs	  duration_ms: 12677.340321
+mind-town.test.mjs	  type: 'test'
+mind-town.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/mind-town.test.mjs:55:1'
+mind-town.test.mjs	  failureType: 'testCodeFailure'
+mind-town.test.mjs	  error: |-
+mind-town.test.mjs	    Expected values to be strictly equal:
+mind-town.test.mjs	    + actual - expected
+mind-town.test.mjs	    
+mind-town.test.mjs	    + 0.9821428571428571
+mind-town.test.mjs	    - 1
+mind-town.test.mjs	    
+mind-town.test.mjs	  code: 'ERR_ASSERTION'
+mind-town.test.mjs	  name: 'AssertionError'
