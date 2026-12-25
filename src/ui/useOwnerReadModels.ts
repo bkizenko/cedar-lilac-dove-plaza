@@ -1,3 +1,4 @@
+import {every,stopEvery} from '@/game/restClock';
 import {useEffect,useState} from 'react';
 import type {Engine} from '../game/engine';
 import type {EngineReadModel,EngineReadQuery} from '../game/engineReadModels';
@@ -23,8 +24,8 @@ export function useOwnerReadModels(engine:Engine,queries:EngineReadQuery[]){
     if(current()&&text!==last){last=text;setCache({epoch,signature,entries:new Map(entries)});}
    }finally{inFlight=false;}
   };
-  void refresh();const timer=requested.length?globalThis.setInterval(()=>void refresh(),500):undefined;
-  return()=>{active=false;if(timer!==undefined)globalThis.clearInterval(timer);};
+  void refresh();const timer=requested.length?every(()=>void refresh(),500):undefined;
+  return()=>{active=false;if(timer!==undefined)stopEvery(timer);};
  },[engine,epoch,signature]);
  return <Q extends EngineReadQuery>(query:Q|null):{model?:Extract<EngineReadModel,{kind:Q['kind']}>;issue:string|null}=>{
   const entry=query&&cache.epoch===epoch&&cache.signature===signature?cache.entries.get(JSON.stringify(query)):undefined;

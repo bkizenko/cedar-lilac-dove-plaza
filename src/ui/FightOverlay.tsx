@@ -1,7 +1,8 @@
+import {every,stopEvery} from '@/game/restClock';
 import {useEffect,useState} from 'react';
 import type {Engine} from '@/game/engine';
 import './fightOverlay.css';
-const listen=(run:()=>void,ms:number)=>{const id=setInterval(run,ms);return ()=>clearInterval(id);};
+const listen=(run:()=>void,ms:number)=>{const id=every(run,ms);return ()=>stopEvery(id);};
 /** One red line by the map when our people or buildings are being struck somewhere out of sight. Click to go there. */
 export function UnderAttack({engine}:{engine:Engine|null}){
  const [spot,setSpot]=useState<{x:number;z:number}|null>(null);

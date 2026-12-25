@@ -1,7 +1,8 @@
+import {every,stopEvery} from '@/game/restClock';
 import {populationLossTip} from '@/game/losses';
 import {SupplyIcon} from './carved';
 import {ResourceFunnel} from '../ResourceFunnel';
-import {Still} from '../still';
+import {Still,beat} from '../still';
 import {QuietRow} from '../QuietRow';
 import {useEffect,useMemo,useReducer,useRef,useState,type ReactNode} from 'react';
 import {unrestOf} from '@/game/rulersRuntime';
@@ -44,13 +45,13 @@ export function SupplyBar({hud,engine,hallId=null,halls:givenHalls,onScope,onOpe
  const fd=game?foodDays(game):null,wd=game?waterDays(game,totalWater):null,winter=WINTER_CHIP&&game?winterOutlook(game):null;
  const allHalls=useMemo(()=>givenHalls??(game?.state.settlements?hearthLedger(game):[]),[game,hud,givenHalls]);
  const local=allHalls.find(h=>h.hall===hallId),halls=local?[local]:allHalls;
- const econ=useMemo(()=>game&&local?settlementEconomy(game,local.hall):null,[game,local,Math.floor(hud.time/10)]);
+ const econ=useMemo(()=>game&&local?settlementEconomy(game,local.hall):null,[game,local,beat(4000)]);
  const people=populationReadout(hud.pop,hud.popCap,halls);
- const unrest=useMemo(()=>game?unrestOf(game,0):null,[game,Math.floor(hud.time/12)]);
+ const unrest=useMemo(()=>game?unrestOf(game,0):null,[game,beat(4000)]);
  // the trouble page's arrows need a yesterday: the bar is always here to take the reading
- useEffect(()=>{if(game)watchTroubles.look(game);},[game,Math.floor(hud.time/12)]);
+ useEffect(()=>{if(game)watchTroubles.look(game);},[game,beat(4000)]);
  const stability=Math.round(local?local.civic.contentment:unrest?100-unrest.value:halls.length?halls.reduce((n,h)=>n+h.civic.contentment*h.residents,0)/Math.max(1,halls.reduce((n,h)=>n+h.residents,0)):100);
- const foodWarning=useMemo(()=>game&&game.state.advisors?.food!=='off'?foodDiagnosis(game):'',[game,Math.floor(hud.time/15)]);
+ const foodWarning=useMemo(()=>game&&game.state.advisors?.food!=='off'?foodDiagnosis(game):'',[game,beat(4000)]);
  const cells:Cell[]=[
   {k:'food',value:food,stock:food,days:fd,fill:supplyFill(fd),cap:hud.stockCap,level:supplyLevel(fd),trackTrend:true,tip:`${meals.text}.${fd!==null?` About ${daysText(fd)} in-game days at today's appetite.`:''} ${foodStoredBreakdown(hud.foodLots,hud.stockCap).text} ${foodWarning}`},
   {k:'wood',value:hud.wood,stock:hud.wood,days:null,fill:null,cap:hud.resourceCaps?.wood,level:'unknown',trackTrend:true,tip:'Logs in stores.'},
@@ -146,7 +147,7 @@ function useInfoClock(notes:readonly InfoNote[]){
  for(const n of notes)if(!seen.current.has(n.id))seen.current.set(n.id,now);
  const visible=notes.map(n=>({n,...infoVisible(seen.current.get(n.id)!,now,n.sticky,n.ttl,n.fade)})).filter(x=>x.show);
  const timed=visible.some(x=>!x.n.sticky);
- useEffect(()=>{if(!timed)return;const t=setInterval(tick,500);return()=>clearInterval(t);},[timed]);
+ useEffect(()=>{if(!timed)return;const t=every(tick,500);return()=>stopEvery(t);},[timed]);
  return visible;
 }
 function InfoCard({n,fading}:{n:InfoNote;fading:boolean}){
@@ -262,7 +263,7 @@ export function AlertPins({engine,alerts}:{engine:Engine|null;alerts:readonly Al
    // full DOM scan for each pin/frame. Resize invalidates this small cache.
    if(now>=nextMeasure||W!==lastWidth||H!==lastHeight){
     controls=[];const root=host.closest('[data-hw="hearth"]');
-    for(const panel of root?.querySelectorAll<HTMLElement>('.hw-top,.hw-rail,.hw-notes,.hw-mapdock,.hw-map,.hw-sel,.hw-tray,.hw-place,.hw-dock,.hw-hdock,.hw-hint,.hw-paused,.hw-goals,.hw-dispute,.hw-moment,.hw-speed')??[]){if(controls.length>=PIN_LAYOUT_RULES.maximumBlockers-5)break;const b=panel.getBoundingClientRect();if(b.width>0&&b.height>0)controls.push({x:b.left-at.left,y:b.top-at.top,width:b.width,height:b.height});}
+    for(const panel of root?.querySelectorAll<HTMLElement>('.hw-top,.hw-rail,.hw-notes,.hw-mapdock,.hw-map,.hw-sel,.hw-tray,.hw-place,.hw-dock,.hw-hdock,.hw-hint,.hw-paused,.hw-goals,.hw-dispute,.hw-moment,.hw-critical-sheet,.hw-speed')??[]){if(controls.length>=PIN_LAYOUT_RULES.maximumBlockers-5)break;const b=panel.getBoundingClientRect();if(b.width>0&&b.height>0)controls.push({x:b.left-at.left,y:b.top-at.top,width:b.width,height:b.height});}
     for(const a of pins){const chip=els.current.get(a.kind)?.querySelector<HTMLElement>('.hw-pin-chip'),b=chip?.getBoundingClientRect();if(b&&b.width>0&&b.height>0)sizes.set(a.kind,{width:b.width,height:b.height});}
     nextMeasure=now+PIN_LAYOUT_RULES.measureMilliseconds;lastWidth=W;lastHeight=H;
    }
@@ -357,7 +358,7 @@ export function OverlayCanvas({hud,engine,viewport}:{hud:HudSnapshot;engine:Engi
   const cv=ref.current;if(!engine||!cv||!on)return;const ctx=cv.getContext('2d');if(!ctx)return;
   const N=MINIMAP_RULES.pixels,img=ctx.createImageData(N,N),set=new Set(on.split(',')) as Set<OverlayKey>;
   const draw=()=>{const src=overlaySourcesOf(engine.game,latest.current,set,focus);paintOverlays({...src,viewport},set,img.data as unknown as Uint8ClampedArray);ctx.putImageData(img,0,0);};
-  draw();const t=setInterval(draw,MINIMAP_RULES.terrainRefreshMilliseconds);return()=>clearInterval(t);
+  draw();const t=every(draw,MINIMAP_RULES.terrainRefreshMilliseconds);return()=>stopEvery(t);
  },[engine,on,focus,viewport?.x,viewport?.z,viewport?.span]);
  if(!on)return null;
  return <canvas ref={ref} className="hw-map-overlay" width={MINIMAP_RULES.pixels} height={MINIMAP_RULES.pixels} aria-hidden="true"/>;

@@ -54,6 +54,7 @@ import {beginHousingUpgrade,beginHomeUse,setHousingPaused,housingAdoptionIssue} 
 import {AutosaveController} from './autosave';
 import {fibreWorkshopPlacementLevel} from '../scene/fibreWorkshop';
 import {advanceFrameSimulation,FramePacer} from './frameSimulation';
+import {restBeat} from './restClock';
 import {towerBuildConfiguration} from './towerPlatforms';
 import {rememberRenderStyle,type RenderStyle} from './graphics';
 import type {DrawDistance} from './drawDistance';
@@ -200,10 +201,11 @@ export class Engine {
   private dispatchGeneration=1;
   private dispatchObservedState:Game['state']|undefined;
   /** Main resets can replace state without replacing the Game identity. */
+  /** Which village this is: known without waiting for its step to end. */
   get dispatchEpoch(){
     this.dispatchGeneration??=1;
     if(this.workerHost||this.workerBridgeTransition)return this.dispatchGeneration;
-    if(this.dispatchObservedState!==this.game.state){this.dispatchObservedState=this.game.state;this.dispatchGeneration++;}
+    if(this.dispatchObservedState!==this.world.state){this.dispatchObservedState=this.world.state;this.dispatchGeneration++;}
     return this.dispatchGeneration;
   }
   get sessionEpoch(){return this.dispatchEpoch;}
@@ -2424,10 +2426,11 @@ export class Engine {
       {const n=this.gfx.observe(frameGap,!document.hidden,this.view.frameWorkMs,this.view.scaleSpent);if(n)this.presentationNotice(n.text,5);}
 
       this.hudAcc += dt;
-      if (this.hudAcc > this.hudPeriod()) {
-        this.hudAcc = 0;
+      // Between two steps if at all possible; a step that stays open too long is finished for it.
+      if(!this.world.stepOpen||this.hudAcc>this.hudPeriod()+.4){
+        const period=this.hudPeriod(),stroke=Math.floor(performance.now()/(period*1000)),due=this.lively?this.hudAcc>period:stroke!==this.hudStroke;if(due){this.hudAcc=0;this.hudStroke=stroke;}
         this.looking=false;
-        this.profile.measure('interface',()=>this.pushHud());
+        this.profile.measure('interface',()=>restBeat(due?()=>this.pushHud():undefined));
         this.looking=!this.workerHost&&!this.firstPerson.active;
       }
       this.pacer.noteRest(performance.now()-afterStep);
@@ -2472,6 +2475,7 @@ export class Engine {
    *  every order and every click shows its result at once anyway (pushHud). Numbers on their own are read twice a second at any speed, once a second when time stands still. */
   /** Somebody pressed something within the last moment. */
   get lively(){return performance.now()-this.touchedAt<1200;}
+  private hudStroke=0;
   private hudPeriod(){
     const s=this.game.state;
     if(this.lively)return s.units.length+s.buildings.length>=400?.35:.18;

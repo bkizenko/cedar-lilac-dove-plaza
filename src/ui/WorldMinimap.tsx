@@ -1,3 +1,4 @@
+import {every,stopEvery} from '@/game/restClock';
 import {useEffect,useMemo,useRef,useState,type PointerEvent,type ReactNode} from 'react';
 import {bindMapPinch,wheelZoomFactor} from '../game/cameraInput';
 import {ChevronLeft,ChevronRight,Plus,Minus} from 'lucide-react';
@@ -60,7 +61,7 @@ export function WorldMinimap({hud,engine,overlay,collapse}:{hud:HudSnapshot;engi
    ctx.strokeStyle='rgba(227, 215, 193, 0.45)';ctx.lineWidth=1;
    ctx.strokeRect(rect.x,rect.y,rect.width,rect.height);
   };
-  const measuredDraw=()=>engine.profile.measure('map',draw);measuredDraw();const timer=setInterval(measuredDraw,MINIMAP_RULES.terrainRefreshMilliseconds);return()=>clearInterval(timer);
+  const measuredDraw=()=>engine.profile.measure('map',draw);measuredDraw();const timer=every(measuredDraw,MINIMAP_RULES.terrainRefreshMilliseconds);return()=>stopEvery(timer);
  },[engine,viewport.x,viewport.z,viewport.span]);
  // This map owns its own zoom. Normal HUD scrolling elsewhere
  // remains native. A passive React wheel listener cannot stop browser pinch.

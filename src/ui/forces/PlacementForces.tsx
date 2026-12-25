@@ -1,3 +1,4 @@
+import {every,stopEvery} from '@/game/restClock';
 import {useEffect,useState} from 'react';
 import type {Engine} from '../../game/engine';
 import {placementCardModel,type PlacementCardModel} from './placementModel';
@@ -11,7 +12,7 @@ function read(engine:Engine|null):PlacementCardModel|null{
 }
 export function PlacementForces({engine,type}:{engine:Engine|null;type:string|null|undefined}){
  const [m,setM]=useState<PlacementCardModel|null>(()=>read(engine));
- useEffect(()=>{if(!type){setM(null);return;}const id=globalThis.setInterval(()=>setM(read(engine)),250);setM(read(engine));return()=>globalThis.clearInterval(id);},[engine,type]);
+ useEffect(()=>{if(!type){setM(null);return;}const id=every(()=>setM(read(engine)),250);setM(read(engine));return()=>stopEvery(id);},[engine,type]);
  if(!type||!m||!engine)return null;
  return <div className="hw-forces hw-forces-place" role="group" aria-label={`${m.title}: load margins`}>
   {m.rows.map(r=><div key={r.key} className={'hw-forces-row s-'+r.state+(r.aisled?' is-aisled':'')} title={r.remedy?`${r.detail} ${r.remedy}`:r.detail}>

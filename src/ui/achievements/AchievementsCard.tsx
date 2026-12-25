@@ -1,3 +1,4 @@
+import {every,stopEvery} from '@/game/restClock';
 import {useEffect,useState,type CSSProperties} from 'react';
 import {Medal} from 'lucide-react';
 import {DockSlot,useDockClose} from '../hearth/HandleDock';
@@ -32,7 +33,7 @@ function Body({engine}:{engine:Engine}){
  useEffect(()=>{
   let alive=true;
   const poll=async()=>{try{const r=await engine.readModel({kind:'achievements'});if(alive&&r.model.kind==='achievements')setNow({unlocked:r.model.unlocked,earned:r.model.earned??{}});}catch{/* not ready */}if(alive)setPast(profile());};
-  void poll();const id=globalThis.setInterval(()=>void poll(),2000);return()=>{alive=false;globalThis.clearInterval(id);};
+  void poll();const id=every(()=>void poll(),2000);return()=>{alive=false;stopEvery(id);};
  },[engine]);
  return <DeedPage s={{here:new Set([...now.unlocked,...Object.keys(now.earned)]),years:now.earned,past}}/>;
 }

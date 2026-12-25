@@ -1,3 +1,4 @@
+import {every,stopEvery} from '@/game/restClock';
 import {useEffect,useState} from 'react';
 import {Crown,X} from 'lucide-react';
 import {DockSlot} from '../hearth/HandleDock';
@@ -14,7 +15,7 @@ function read(engine:Engine|null):RealmView|null{try{return engine?.game?realmVi
 export function RealmCard({engine}:{engine:Engine|null}){
  const [view,setView]=useState<RealmView|null>(()=>read(engine));
  const [preset,setPreset]=useState(ORDER_PRESETS[0]?.id??''),[msg,setMsg]=useState('');
- useEffect(()=>{const id=globalThis.setInterval(()=>setView(read(engine)),1000);setView(read(engine));return()=>globalThis.clearInterval(id);},[engine]);
+ useEffect(()=>{const id=every(()=>setView(read(engine)),1000);setView(read(engine));return()=>stopEvery(id);},[engine]);
  if(!view||!engine)return null;
  const g=engine.game,refresh=()=>{setView(read(engine));engine.pushHud();};
  // The Halls badge already counts these. Mirror its legacy-save filter even

@@ -1,3 +1,4 @@
+import {every,stopEvery} from '@/game/restClock';
 import {UpdateReady} from './UpdateReady';
 import {useEffect,useState} from 'react';
 import {parseStoredSave} from '../../game/storageCodec';
@@ -16,7 +17,7 @@ export function readSlots(storage:Pick<Storage,'getItem'>,lab=false):SaveSlotInf
 export function SaveStatus({engine,refresh=0}:{engine:Engine|null;refresh?:number}){
  const [slots,setSlots]=useState<SaveSlotInfo[]>([]),[now,setNow]=useState(()=>Date.now());
  useEffect(()=>{try{setSlots(readSlots(saveStorage,!!engine?.game.testMode));}catch{setSlots([]);}setNow(Date.now());},[refresh,engine]);
- useEffect(()=>{const t=setInterval(()=>{setNow(Date.now());try{setSlots(readSlots(saveStorage,!!engine?.game.testMode));}catch{/* keep last */}},20000);return()=>clearInterval(t);},[engine]);
+ useEffect(()=>{const t=every(()=>{setNow(Date.now());try{setSlots(readSlots(saveStorage,!!engine?.game.testMode));}catch{/* keep last */}},20000);return()=>stopEvery(t);},[engine]);
  let auto:ReturnType<typeof autosaveLine>|null=null;
  try{if(engine){const r=engine.autosave.report();auto=autosaveLine({mode:r.mode,failure:r.lastFailure,failedCommits:r.counts.failed,nextAttemptMs:r.recovery.nextAttemptInMilliseconds,testMode:engine.game.testMode});}}catch{auto=null;}
  let storageNote:string|undefined;

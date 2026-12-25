@@ -1,3 +1,4 @@
+import {every,stopEvery} from '@/game/restClock';
 import {constructionAuthority} from '../../game/settlements/civicLife';
 import {useEffect,useState} from 'react';
 import {Castle,Users,MapPin,Bell} from 'lucide-react';
@@ -30,7 +31,7 @@ function Where({w,engine}:{w:Where;engine:Engine}){
 /** Halls and Peoples: one handle row, one panel at a time. Each part renders nothing when its state (settlements, civs) is absent. */
 export function SettlementsHud({engine}:{engine:Engine|null}){
  const [tick,setTick]=useState(0);
- useEffect(()=>{const id=globalThis.setInterval(()=>setTick(n=>n+1),1000);return()=>globalThis.clearInterval(id);},[]);
+ useEffect(()=>{const id=every(()=>setTick(n=>n+1),1000);return()=>stopEvery(id);},[]);
  void tick;
  if(!engine?.game)return null;
  const sb=settlementsBadge(engine.game),cb=civsBadge(engine.game);

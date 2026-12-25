@@ -1,3 +1,4 @@
+import {every,stopEvery} from '@/game/restClock';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {BookOpen,Compass,MapPin,ShieldAlert,X,Sunrise} from 'lucide-react';
 import type {Engine} from '@/game/engine';
@@ -70,13 +71,13 @@ export function MomentCard({engine,blocked,openPanel,craft}:{engine:Engine;block
  const hold=useRef(false),spoken=useRef(new Set<string>());
  useEffect(()=>{
   let last=performance.now();
-  const timer=window.setInterval(()=>{
+  const timer=every(()=>{
    const now=performance.now(),dt=(now-last)/1000;last=now;
    if(document.hidden)return;
    const rows=readMoments(engine.game,false),t=engine.game.state.time;
    setFeed(old=>updateFeed(old,rows,t,Math.min(1,dt),hold.current,visible));
   },500);
-  return ()=>window.clearInterval(timer);
+  return ()=>stopEvery(timer);
  },[engine,epoch,seed,visible]);
  const top=feed.queue[0],m=top?.expires!==undefined&&top.expires<=engine.game.state.time?undefined:top;
  useEffect(()=>{

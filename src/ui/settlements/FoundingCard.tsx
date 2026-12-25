@@ -1,3 +1,4 @@
+import {every,stopEvery} from '@/game/restClock';
 import {useEffect,useState} from 'react';
 import type {Engine} from '../../game/engine';
 
@@ -42,7 +43,7 @@ export function FoundingCard({engine,onDone}:{engine:Engine;onDone:()=>void}){
    const spot=chosen??(cap?suggestSite(g,cap):undefined);
    setSite(spot);setView(spot?foundingView(g,spot,{origin:cap}):null);
   };
-  tick();const id=globalThis.setInterval(tick,FOUNDING_VIEW_RULES.refreshMs);return()=>globalThis.clearInterval(id);
+  tick();const id=every(tick,FOUNDING_VIEW_RULES.refreshMs);return()=>stopEvery(id);
  },[g,cap,chosen]);
  const alternatives=cap&&<SiteAlternatives engine={engine} hall={cap.id} current={site} manual={!!chosen} onChoose={spot=>{setMsg('');setChosen(spot);}}/>;
  if(!view||!site)return <section className="hw-hl-found" aria-label="Found a hearth"><small>No suitable site yet. Explore or send scouts.</small>

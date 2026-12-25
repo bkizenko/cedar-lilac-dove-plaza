@@ -1,3 +1,4 @@
+import {every,stopEvery} from '@/game/restClock';
 import {useEffect,useState} from 'react';
 import type {Engine} from '../game/engine';
 import {hearthStoryAt} from './hearthStories';
@@ -7,7 +8,7 @@ export const STORY_ROTATE_MS=12000;
 /** `docked`: the Hearth HUD puts the line in the reserved status slot above the main bar (one line, truncated, full text on hover). */
 export function HearthIdleStory({engine,season,docked}:{engine:Engine|null;season?:string;docked?:boolean}){
  const [step,setStep]=useState(0);
- useEffect(()=>{const t=setInterval(()=>setStep(n=>n+1),STORY_ROTATE_MS);return()=>clearInterval(t);},[]);
+ useEffect(()=>{const t=every(()=>setStep(n=>n+1),STORY_ROTATE_MS);return()=>stopEvery(t);},[]);
  const line=engine&&!engine.disposed?hearthStoryAt(engine.game,step,season):null;
  return <StoryLine line={line} docked={docked}/>;
 }

@@ -1,3 +1,4 @@
+import {every,stopEvery} from '@/game/restClock';
 import {useEffect,useState} from 'react';
 import {Wheat,Shield,Coins,Handshake,ChevronDown,Eye,Play,Pause} from 'lucide-react';
 import {ADVISORS,advisorMode,advisorReport,type AdvisorMode} from '../../game/advisors';
@@ -9,7 +10,7 @@ const modes=[{id:'off',label:'Off',icon:Pause},{id:'advise',label:'Advise',icon:
  * Report the single highest-priority live action; show the detail on demand. */
 export function AdvisorControls({engine}:{engine:Engine}){
  const [,setTick]=useState(0),[expanded,setExpanded]=useState<string|null>(null),[busy,setBusy]=useState<string|null>(null),[failure,setFailure]=useState('');
- useEffect(()=>{const timer=setInterval(()=>setTick(n=>n+1),2500);return()=>clearInterval(timer);},[engine]);
+ useEffect(()=>{const timer=every(()=>setTick(n=>n+1),2500);return()=>stopEvery(timer);},[engine]);
  const report=advisorReport(engine.game);
  return <section className="hw-advisor-seats" aria-label="Council advisors">{ADVISORS.map(id=>{const Icon=icons[id],mode=advisorMode(engine.game,id),open=expanded===id;return <article className={'hw-advisor-seat advisor-'+id} key={id} data-mode={mode}>
   <button type="button" className="hw-advisor-face" aria-expanded={open} onClick={()=>setExpanded(open?null:id)}><span className="hw-advisor-emblem"><Icon size={46} strokeWidth={1.5}/></span><span className="hw-advisor-name">{id}</span><ChevronDown size={19} className={open?'is-open':''}/></button>

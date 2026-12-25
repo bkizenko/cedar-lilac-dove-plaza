@@ -1,3 +1,4 @@
+import {every,stopEvery} from '@/game/restClock';
 import {FieldChronicle} from './MomentCard';
 import {harvestNote} from '../firstHarvest';
 import {useEffect,useState} from 'react';
@@ -39,7 +40,7 @@ function Lead({engine,lead,onChange}:{engine:Engine;lead:LeadRow;onChange:()=>vo
 }
 export function JournalPanel({engine}:{engine:Engine}){
  const [view,setView]=useState<JournalView|null>(()=>read(engine));
- useEffect(()=>{const id=globalThis.setInterval(()=>setView(read(engine)),1000);setView(read(engine));return()=>globalThis.clearInterval(id);},[engine]);
+ useEffect(()=>{const id=every(()=>setView(read(engine)),1000);setView(read(engine));return()=>stopEvery(id);},[engine]);
  if(!view)return <div className="hw-jr-form" role="tabpanel" aria-label="Journal"><FieldChronicle engine={engine}/></div>;
  const refresh=()=>{setView(read(engine));engine.pushHud();};
  const empty=!view.leads.length&&!view.rumours.length&&!view.parties.length&&!view.history.length;

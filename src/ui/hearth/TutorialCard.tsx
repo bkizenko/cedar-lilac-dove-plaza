@@ -1,3 +1,4 @@
+import {every,stopEvery} from '@/game/restClock';
 import {useEffect,useRef} from 'react';
 import {GraduationCap,X,Minimize2,ChevronLeft,Check,Circle} from 'lucide-react';
 import type {Engine} from '@/game/engine';
@@ -23,8 +24,8 @@ export function useTutorialHighlight(selectors:readonly string[]|undefined,on:bo
    document.querySelectorAll('.'+GLOW).forEach(el=>{if(!want.has(el))el.classList.remove(GLOW);});
    want.forEach(el=>el.classList.add(GLOW));
   };
-  apply();const t=window.setInterval(apply,400);
-  return()=>{window.clearInterval(t);document.querySelectorAll('.'+GLOW).forEach(el=>el.classList.remove(GLOW));};
+  apply();const t=every(apply,500);
+  return()=>{stopEvery(t);document.querySelectorAll('.'+GLOW).forEach(el=>el.classList.remove(GLOW));};
  },[key,on]);
 }
 /** Guided first hour. Steps complete from game state and the camera (re-checked on every HUD refresh) or with Next;

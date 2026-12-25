@@ -1,3 +1,4 @@
+import {every,stopEvery} from '@/game/restClock';
 import {useEffect,useState} from 'react';
 import type {Engine} from '../../game/engine';
 import {mindReport,apparentAim} from '../../game/mind/runtime';
@@ -14,7 +15,7 @@ function read(engine:Engine):{report:MindReport|null;auto:boolean;seen:Seen[]}|n
 }
 export function MindCard({engine}:{engine:Engine}){
  const [m,setM]=useState(()=>read(engine));
- useEffect(()=>{const id=setInterval(()=>setM(read(engine)),2000);return()=>clearInterval(id);},[engine]);
+ useEffect(()=>{const id=every(()=>setM(read(engine)),2000);return()=>stopEvery(id);},[engine]);
  const r=m?.report;if(!m||!r)return null;
  return <Card label="Aims" title={r.aim}>
   {r.now&&<p className="text-parchment">{r.now}.</p>}

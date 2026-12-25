@@ -1,3 +1,4 @@
+import {every,stopEvery} from '@/game/restClock';
 import {useEffect,useState} from 'react';
 import {Plus,Swords,X} from 'lucide-react';
 import type {Engine} from '@/game/engine';
@@ -16,7 +17,7 @@ export function soldierView(engine:Pick<Engine,'game'|'soldierGroups'>):View{
 /** The army at the foot of the screen: everybody, his own groups, and the kinds among those picked. One press picks, the next goes there. */
 export function SoldierBar({engine}:{engine:Engine|null}){
  const [v,setV]=useState<View|null>(null);
- useEffect(()=>{if(!engine)return;const look=()=>{const next=soldierView(engine);setV(old=>JSON.stringify(old)===JSON.stringify(next)?old:next);};look();const id=setInterval(look,250);return()=>clearInterval(id);},[engine]);
+ useEffect(()=>{if(!engine)return;const look=()=>{const next=soldierView(engine);setV(old=>JSON.stringify(old)===JSON.stringify(next)?old:next);};look();const id=every(look,250);return()=>stopEvery(id);},[engine]);
  if(!engine||!v||!v.army||engine.firstPerson?.active)return null;
  const go=(n:number)=>engine.pickSoldiers(engine.soldierGroups().find(g=>g.n===n)?.ids??[]);
  return <div className="sb" role="toolbar" aria-label="Soldiers">
