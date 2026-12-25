@@ -11,7 +11,7 @@ import {pendingSitePreparation} from './sitePreparation';
 import {closestHall} from './realm/hallGeometry';
 import {isDependent,reserveSeconds} from './settlement';
 import {stepAside} from './plotExpansion';
-import {nodeShunned} from './strayPeople';
+import {leftAlone} from './strayPeople';
 export const WALL_GANG={reviewSeconds:5,/** ready sections one hand can look after */sectionsPerHand:5,maximum:8,share:5,/** seconds of ready food under which only a small gang works, and under which nobody does */thinFood:240,noFood:90,fetchMetres:160,/** hands of one town, when there are several */townMetres:110} as const;
 const R=WALL_GANG,due=new WeakMap<Game['state'],number>();
 type Hand=Unit&{constructionQueue?:{sites:number[];paused?:true}};
@@ -67,7 +67,7 @@ function gangFor(g:Game,sites:Building[],food:number,/** nobody is called from f
  return gang.length;
 }
 function nearest(g:Game,u:Unit,k:'wood'|'stone'):ResourceNode|null{
- const list=(k==='wood'?g.state.trees:g.state.stones).filter(n=>n.amount>0&&Math.hypot(n.x-u.x,n.z-u.z)<R.fetchMetres&&g.exploredAt(n.x,n.z)&&!nodeShunned(g,u.team,n.id)&&!(u.blockedTask===n.id&&(u.retryWorkAt??0)>g.state.time)).sort((a,b)=>Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z));
+ const list=(k==='wood'?g.state.trees:g.state.stones).filter(n=>n.amount>0&&Math.hypot(n.x-u.x,n.z-u.z)<R.fetchMetres&&g.exploredAt(n.x,n.z)&&!leftAlone(g,u,n.id)).sort((a,b)=>Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z));
  let tries=0;for(const n of list){if(tries++>12)break;if(g.workBoard.connected(g,u.x,u.z,n.x,n.z)&&!g.state.units.some(o=>o!==u&&o.hp>0&&o.node===n))return n;}
  return null;
 }

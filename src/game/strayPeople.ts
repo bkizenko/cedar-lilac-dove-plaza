@@ -66,6 +66,10 @@ const nodeKey=(team:number,id:number)=>`n${team}:${id}`;
 export function shunNode(g:Game,team:number,id:number,by:number,/** a tree or stone on ground that is shut on the map: it will not move, so once is enough and for long */fixed=false){let m=shunned.get(g.state);if(!m)shunned.set(g.state,m=new Map());const k=nodeKey(team,id);if(fixed){m.set(k,g.state.time+R.cliffSeconds);return;}const first=firstTry.get(g.state)??new Map<string,{by:number;at:number}>(),was=first.get(k);firstTry.set(g.state,first);if(!was||was.by===by||g.state.time-was.at>R.shunSeconds){first.set(k,{by,at:g.state.time});return;}first.delete(k);m.set(k,g.state.time+R.shunSeconds);}
 const firstTry=new WeakMap<Game['state'],Map<string,{by:number;at:number}>>();
 export const nodeShunned=(g:Game,team:number,id:number)=>(shunned.get(g.state)?.get(nodeKey(team,id))??-1)>g.state.time;
+/** This one, or the whole people, could not get at it a little while ago. */
+export const leftAlone=(g:Game,u:Unit,id:number)=>u.blockedTask===id&&(u.retryWorkAt||0)>g.state.time||nodeShunned(g,u.team,id);
+/** Long on one spot with no way to where they are going. */
+export const cutOff=(g:Game,u:Unit)=>{const r=g.paths.get(u.id);return stayedFor(g,u)>=R.letGoAfter&&!!r?.failed&&!r.points.length&&!g.workBoard.connected(g,u.x,u.z,u.tx,u.tz);};
 /** Nothing leads there: let it go. Orders the player gave by hand, traders with goods, envoys and soldiers keep theirs. */
 export function letGo(g:Game,u:Unit,stayed:number):boolean{
  if(stayed<R.letGoAfter||u.type!=='worker'||u.prisoner||u.recalled||u.emergency||u.boat||u.tradeNeedsId!==undefined||u.coastalVoyageId!==undefined||u.envoy||u.trade||u.visit||u.foundingJourney||u.stationOnArrival||u.order==='attack'||u.order==='attackmove'||u.team===0&&u.selected)return false;

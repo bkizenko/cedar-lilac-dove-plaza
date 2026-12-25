@@ -1,6 +1,7 @@
 // Nobody stands for good where they cannot get on (measured in natural games: up to 44 minutes on one spot). The same for the player's people and every other.
 import test from 'node:test';import assert from 'node:assert/strict';
-import {jamScene} from './helpers/jam-scenes.mjs';import {noPathThere,reachableCellNear,STRAY,shunNode,nodeShunned} from '../src/game/strayPeople.ts';
+import {jamScene} from './helpers/jam-scenes.mjs';import {noPathThere,reachableCellNear,STRAY,shunNode,nodeShunned,cutOff} from '../src/game/strayPeople.ts';
+import {rivalSiteClearance} from '../src/game/rivalConstruction.ts';
 const step=(g,u,secs,done=()=>false)=>{for(let i=0;i<secs*10&&!done();i++){g.state.time+=.1;g.navBudget=9;g.directBudget=9;u.vx=u.vz=0;const at=g.steer(u,.1);g.separate(.1);if(at)return'arrived';}return done()?'done':'time';};
 const field=(team,h=()=>4)=>{const {g,folk}=jamScene('gate',{people:1,carts:0,team,gameOnly:true});g.state.buildings=[];g.height=h;g.state.walkDirty=true;g.rebuildWalk();const u=folk[0].u;Object.assign(u,{x:0,z:0,y:h(0,0),order:'move',haulage:undefined});return{g,u};};
 const wall=(g,x0,x1,z0,z1,team=0)=>{for(let x=x0;x<=x1;x+=4)for(const z of [z0,z1]){const b=g.makeBld('stonewall',x,z,team);b.build=1;b.hp=b.maxHp;g.state.buildings.push(b);}for(let z=z0+4;z<z1;z+=4)for(const x of [x0,x1]){const b=g.makeBld('stonewall',x,z,team);b.build=1;b.hp=b.maxHp;g.state.buildings.push(b);}g.state.walkDirty=true;g.rebuildWalk();};
@@ -36,4 +37,14 @@ test('stray: "finding another task" is another one: the tree one could not get a
  for(const team of [0,1]){const {g,u}=field(team),tree=(id,x)=>({id,x,z:0,y:4,amount:60,kind:'tree'});g.state.trees=[tree(901,6),tree(902,20)];g.exploredAt=()=>true;
   assert.equal(g.findNode(u,'wood')?.id,901);u.blockedTask=901;u.retryWorkAt=g.state.time+60;assert.equal(g.findNode(u,'wood')?.id,902,'own bad try');
   u.blockedTask=undefined;shunNode(g,team,901,5,true);assert.equal(g.findNode(u,'wood')?.id,902,'the whole people leave it');g.state.time+=STRAY.cliffSeconds+1;assert.equal(g.findNode(u,'wood')?.id,901,'and try again later');}
+});
+test('stray: a tree on a building plot nobody can get at: the same person is not sent to it over and over',()=>{
+ const {g,u}=field(1),b=g.makeBld('hut',8,0,1);b.build=.2;g.state.buildings.push(b);g.state.trees=[{id:911,x:8,z:0,y:4,amount:60,kind:'tree'}];
+ assert.equal(rivalSiteClearance(g,u,b),true);assert.equal(u.node?.id,911,'sent once');
+ u.node=null;u.order='idle';u.blockedTask=911;u.retryWorkAt=g.state.time+60;rivalSiteClearance(g,u,b);assert.equal(u.node,null,'not again at once');
+ g.state.time+=61;rivalSiteClearance(g,u,b);assert.equal(u.node?.id,911,'and tried again later');
+});
+test('stray: cut off means standing long with no way there, not merely standing',()=>{
+ const {g,u}=field(1);Object.assign(u,{tx:70,tz:0,foundingJourney:{}});step(g,u,5);assert.equal(cutOff(g,u),false);
+ Object.assign(u,{x:0,z:0});wall(g,-10,10,-10,10,1);g.paths.delete(u.id);u.tx=70;step(g,u,45);assert.equal(cutOff(g,u),true);
 });

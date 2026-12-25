@@ -1,3 +1,4 @@
+import {leftAlone} from './strayPeople';
 import type {Game} from './sim';
 import type {Building,ResourceNode,Unit} from './types';
 import {isRivalTeam} from './factions';
@@ -52,6 +53,7 @@ export function rivalSiteClearance(g:Game,u:Unit,b:Building){
  if(u.buildOrder!==undefined){u.workReason='Building plot needs ordinary cutters before construction';return true;}
  trees.sort((a,c)=>Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(c.x-u.x,c.z-u.z));
  for(const tree of trees){
+  if(leftAlone(g,u,tree.id))continue;
   const spot=g.nearestWalk(u,tree.x,tree.z);
   if(!spot||Math.hypot(spot.x-tree.x,spot.z-tree.z)>3.2||!g.workBoard.connected(g,u.x,u.z,spot.x,spot.z))continue;
   if(!reserveTreeWorker(g,tree,u))continue;

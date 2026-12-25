@@ -80,7 +80,7 @@ import {faunaAvailableAt} from './fauna';
 import {arriveClothed,initializeStartingClothes} from './clothingGuide';
 import {initializeCattle} from './cattle';
 import {reconcileSiegeRams,siegeRamAI,interruptSiegeRam,siegeRamMovementMultiplier} from './siegeRam';
-import {siteBlocksRegrowth,sitePreparationSurvey,reserveSitePreparation,assignSitePreparation,pendingSitePreparation,sitePreparationAI,reviewSitePreparations,cancelSitePreparation,releaseSitePreparationWorker} from './sitePreparation';
+import {clearingApproach,siteBlocksRegrowth,sitePreparationSurvey,reserveSitePreparation,assignSitePreparation,pendingSitePreparation,sitePreparationAI,reviewSitePreparations,cancelSitePreparation,releaseSitePreparationWorker} from './sitePreparation';
 import {armorCombatDamage,armorMovementMultiplier,reconcileArmorHolders} from './armor';
 import {beginTradeLoading,tradeLoadingAI} from './tradeLoading';
 import {rivalSiteClearance,buildingBlocksTreeRegrowth} from './rivalConstruction';
@@ -299,7 +299,7 @@ import {canReclaimSite} from "./settlements/reclaim";
 import {traceStep,tickRouteWear} from "./routeWear";
 import {roadCrewAI,leaveRoadWork} from "./forces/roadCrews";
 import {roadPath} from "./forces/roadPath";
-import {noteStay,climbOut,letGo,reachableCellNear,shunNode,nodeShunned} from "./strayPeople";
+import {noteStay,climbOut,letGo,reachableCellNear,shunNode,leftAlone} from "./strayPeople";
 import {tickWaystations} from "./waystations";
 import {tickWonders} from "./wonderFounding";
 import {wonderDefenceFactor} from "./wonderEffects";
@@ -4851,7 +4851,7 @@ export class Game {
       if (d < bd) {
         if("kind" in n&&n.kind==="fish"&&!fishingBank(this,u,n))return;
         // Nobody could get at it a moment ago: another one, not the same one again.
-        if(u.blockedTask===n.id&&(u.retryWorkAt||0)>this.state.time||nodeShunned(this,u.team,n.id))return;
+        if(leftAlone(this,u,n.id))return;
         bd = d;
         best = n;
       }
@@ -5629,9 +5629,11 @@ export class Game {
       if("type" in node&&node.type==="farm"){fieldWorkStep(this,u,node as Building,dt*gatherSkillStep(this,u,"food",node,dt));return;}
       const atSurface=()=>"w" in node?this.buildingWorkReached(u,node):"kind" in node&&node.kind==="fish"?(u.haulage==="canoe"||this.height(u.x,u.z)>this.waterAt(u.x,u.z)+.12)&&Math.hypot(u.x-node.x,u.z-node.z)<=(u.haulage==="canoe"?2:7):Math.hypot(u.x-node.x,u.z-node.z)<=("species" in node?5:"kind" in node&&["tree","stone","copper","iron"].includes(node.kind)?3.2:1.22);
       if (!atSurface()) {
-        const spot="w" in node&&this.solidBuilding(node)?this.interactionSpot(u,node):"kind" in node&&node.kind==="fish"?fishingBank(this,u,node):
+        let spot="w" in node&&this.solidBuilding(node)?this.interactionSpot(u,node):"kind" in node&&node.kind==="fish"?fishingBank(this,u,node):
           "kind" in node&&node.kind==="tree"?treeApproach(this,u,node,MAX_STEP_HEIGHT):
           "kind" in node&&["stone","copper","iron"].includes(node.kind)&&this.walkable(node.x,node.z)?{x:node.x,z:node.z}/* a level spot metres short of the ore is no workplace: climb to it */:this.nearestWalk(u,node.x,node.z);
+        // Judged from where the walker stands the place can be metres short of a thing on other ground: judge it from the thing itself, as those who sent them did.
+        if("kind" in node&&node.kind!=="fish"&&!u.haulage&&(!spot||Math.hypot(spot.x-node.x,spot.z-node.z)>(["tree","stone"].includes(node.kind)?3.2:1.22)))spot=clearingApproach(this,u,node as ResourceNode)??spot;
         if(!spot){u.blockedTask=node.id;u.retryWorkAt=this.state.time+60;u.node=null;u.order=u.carry>0?"return":"idle";u.workReason="Workplace unreachable — finding another task";return;}
         u.tx = spot.x;
         u.tz = spot.z;
