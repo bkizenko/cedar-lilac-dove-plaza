@@ -7,7 +7,7 @@ export type LeaderMood='unknown'|'hostile'|'wary'|'neutral'|'friendly'|'allied';
 export type LeaderManner='warm'|'stern'|'guarded'|'proud'|'plain';
 export type LeaderCulture='river'|'upland'|'coast'|'steppe'|'forest'|'desert'|'island';
 /** The existing actions a leader screen can present. Each maps to an action the game already has (see LeaderScreen.tsx). */
-export type LeaderActionId='greet'|'talk'|'trade'|'gift'|'peace'|'accept-peace'|'decline-peace'|'tribute'|'ally'|'marry'|'more'|'leave';
+export type LeaderActionId='greet'|'talk'|'trade'|'gift'|'peace'|'land'|'accept-peace'|'decline-peace'|'tribute'|'ally'|'marry'|'more'|'leave';
 export type LeaderAction={id:LeaderActionId;/** present but blocked: shown disabled with the reason, only if a slot is free */available:boolean;reason?:string|null;/** override label (e.g. the exact peace term) */label?:string;hint?:string};
 export type LeaderExpression='smile'|'calm'|'wary'|'frown'|'angry';
 export type LeaderGesture='welcome'|'nod'|'fold'|'point'|'shake'|'still';
@@ -139,8 +139,8 @@ const ORDER:Record<LeaderMood,readonly LeaderActionId[]>={
  friendly:['accept-peace','trade','ally','marry','talk','gift','greet','peace','tribute','decline-peace','more'],
  allied:['trade','marry','talk','gift','greet','ally','tribute','more'],
 };
-const LABEL:Record<LeaderActionId,string>={greet:'Greet them',talk:'Ask about their people',trade:'Propose a trade',gift:'Offer a gift',peace:'Ask for peace','accept-peace':'Accept their peace','decline-peace':'Refuse their offer',tribute:'Demand tribute',ally:'Propose an alliance',marry:'Arrange a marriage',more:'More options…',leave:'Leave'};
-const TONE:Record<LeaderActionId,LeaderTone>={greet:'friendly',talk:'neutral',trade:'neutral',gift:'friendly',peace:'friendly','accept-peace':'friendly','decline-peace':'firm',tribute:'hostile',ally:'friendly',marry:'friendly',more:'neutral',leave:'neutral'};
+const LABEL:Record<LeaderActionId,string>={greet:'Greet them',talk:'Ask about their people',trade:'Propose a trade',gift:'Offer a gift',peace:'Ask for peace',land:'Buy or sell a town','accept-peace':'Accept their peace','decline-peace':'Refuse their offer',tribute:'Demand tribute',ally:'Propose an alliance',marry:'Arrange a marriage',more:'More options…',leave:'Leave'};
+const TONE:Record<LeaderActionId,LeaderTone>={greet:'friendly',talk:'neutral',trade:'neutral',gift:'friendly',peace:'friendly',land:'neutral','accept-peace':'friendly','decline-peace':'firm',tribute:'hostile',ally:'friendly',marry:'friendly',more:'neutral',leave:'neutral'};
 /** Proud and stern leaders hear demands differently: label it so the player knows the risk. */
 const tributeHint=(m:LeaderManner)=>m==='proud'||m==='stern'?'They will not forget this':'They may give, but will resent it';
 

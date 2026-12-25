@@ -62,6 +62,7 @@ import {beginMethodRecordTrade,cancelMethodRecordTrade} from './methodRecordTrad
 import {requestTownEquipment,townEquipmentKind,type TownEquipmentKind} from './townEquipment';
 import {beginDraftCartOrder,recoverDraftCart,setDraftCartPaused,cancelDraftCartOrder} from './draftCart';
 import {peaceOptions,sendPeace} from './campaign/terms';
+import {landOptions} from './campaign/land';
 import {answerEnvoy} from './deals/treaties';
 import {freePeople,rejectPeace,peaceOfferIssue} from './peace';
 import {acceptConquest,type ConquestChoice,type ConquestPeople} from './conquest';
@@ -535,8 +536,8 @@ export function applyEngineCommand(g:Game,command:EngineDispatchCommand,selectio
    case 'accept-capitulation':return acceptCapitulation(g,command.frontId,command.outcome,0);
    case 'accept-conquest':return acceptConquest(g,command.frontId,command.choice,command.people);
    case 'declare-war':{const t=g.state.tribes.find(t=>t?.id===command.team);if(!t?.alive||t.id===0||t.id===3)return no('Nobody there to declare war on');if(societyRelation(g,0,t.id).hostile||t.hostile)return no(`Already at war with ${t.name}`);t.compactUntil=0;if(!declareSocietyHostility(g,0,t.id))return no('War cannot be declared on them');lifeEvent(g,0,`War was declared on ${t.name}.`);return{accepted:true,reason:`War is declared on ${t.name}`};}
-   case 'peace-terms':{const o=peaceOptions(g,0,command.team).find(o=>o.id===command.option);if(!o)return no('That can no longer be offered');const r=sendPeace(g,o.terms,0);return r.ok?{accepted:true,reason:r.reason}:no(r.reason);}
-   case 'answer-terms':return answerEnvoy(g,command.envoyId,command.accept)?{accepted:true,reason:command.accept?'Peace is made':'Their envoy goes home'}:no('Nobody waits for an answer');
+   case 'peace-terms':{const o=(g.isFoe(0,command.team)?peaceOptions(g,0,command.team):landOptions(g,command.team)).find(o=>o.id===command.option);if(!o)return no('That can no longer be offered');const r=sendPeace(g,o.terms,0);return r.ok?{accepted:true,reason:r.reason}:no(r.reason);}
+   case 'answer-terms':return answerEnvoy(g,command.envoyId,command.accept)?{accepted:true,reason:command.accept?'It is agreed':'Their envoy goes home'}:no('Nobody waits for an answer');
    case 'propose-peace':{const term=command.term??'whitePeace';return g.proposePeace(command.team,term)?{accepted:true,reason:'A messenger carries your offer of peace'}:no(peaceOfferIssue(g,command.team)??'Peace or a ceasefire can be offered to a known tribe you are at war with, at odds with, or have only just met');}
    case 'accept-peace':{const o=g.tribe(command.team)?.peaceOffer;if(!o||o.expires<=g.state.time)return no('There is no peace offer from them now');return g.resolvePeaceTerm(command.team,o.term)?{accepted:true,reason:'Peace accepted'}:no('They cannot agree to these terms right now');}
    case 'decline-peace':{if(!g.tribe(command.team)?.peaceOffer)return no('There is no peace offer from them now');rejectPeace(g,command.team);return{accepted:true,reason:'Peace offer declined'};}

@@ -11,7 +11,7 @@ import {governsItself} from '../warLead';
 import {TALK_SECONDS,WAIT_SECONDS} from './validation';
 
 type Mission=NonNullable<Unit['envoy']>;
-const label=(m:Mission)=>m.treaty==='peace'?'Peace for a year':'A half-year truce';
+const label=(m:Mission)=>m.terms?.sale?'The sale of a town':m.terms?'Peace':m.treaty==='peace'?'Peace for a year':'A half-year truce';
 const homeHall=(g:Game,team:number)=>g.state.buildings.find(b=>b.team===team&&b.hp>0&&b.type==='townhall'&&g.finished(b));
 
 export function sendTreaty(g:Game,from:number,site:Building,q:Treaty,free:Unit[]){

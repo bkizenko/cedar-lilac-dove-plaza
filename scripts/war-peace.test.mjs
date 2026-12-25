@@ -3,7 +3,8 @@ import test from 'node:test';import assert from 'node:assert/strict';
 import {Game} from '../src/game/sim.ts';import {encodeGame,decodeGame} from '../src/game/persistence.ts';import {mulberry32} from '../src/game/rng.ts';
 import {openAccount,accountOf,standing,watchHalls,lostTo,countCampaign} from '../src/game/campaign/account.ts';
 import {concludePeace,leaning,peaceOptions,peaceTalk,sendPeace,wisestOffer,validTerms,handTown,envoyHere} from '../src/game/campaign/terms.ts';
-import {declareSocietyHostility,societyRelation} from '../src/game/societyRelations.ts';import {applyEngineCommand} from '../src/game/engineDispatch.ts';import {assessInvasion} from '../src/game/rivalInvasion.ts';
+import {askingShare,concludeSale,landOptions,saleIssue,saleLeaning,townWorth,wisestBid} from '../src/game/campaign/land.ts';
+import {agreeSocietyTruce,declareSocietyHostility,societyRelation} from '../src/game/societyRelations.ts';import {applyEngineCommand} from '../src/game/engineDispatch.ts';import {assessInvasion} from '../src/game/rivalInvasion.ts';
 function world(a=1,b=2){Math.random=mulberry32(9);const g=new Game();g.reset(123456,10,{siegeVersion:1});g.enterIsland();g.checkVictory=()=>{};g.world.heights.fill(4);g.vision.fill(2);Object.assign(g.state,{units:[],trees:[],wildlife:[],conflict:'quiet',time:4000,buildings:[]});
  const put=(type,x,z,t)=>{const q=g.makeBld(type,x,z,t);q.build=1;q.hp=q.maxHp;g.state.buildings.push(q);return q;};const H={};if(a!==0&&b!==0)put('townhall',400,400,0);
  for(const [t,s] of [[a,-1],[b,1]]){H[t]=[put('townhall',s*70,0,t),put('townhall',s*70,110,t)];put('hut',s*78,8,t);put('hut',s*78,118,t);Object.assign(g.tribe(t),{alive:true,food:6000,wood:400,age:1});for(let i=0;i<8;i++)for(const h of H[t]){const u=g.spawnUnit(i<3?'spearman':'worker',h.x+4+i%4,h.z+5+Math.floor(i/4),t);u.maturesAt=0;u.homeHall=h.id;if(i<3)u.militia=true;}}
@@ -36,4 +37,19 @@ test('the player sees how it stands, sends terms, and answers their envoy',{time
 });
 test('a lost town is the first mark of the next war',()=>{
  const {g,H}=world();const far=H[1][1];far.pastTeams=[2];for(let i=0;i<20;i++){const u=g.spawnUnit('spearman',74+i%5,9+Math.floor(i/5),2);u.militia=true;u.maturesAt=0;}const a=assessInvasion(g,2);if(a.choice)assert.equal(a.choice.hall.id,far.id);else assert.fail(JSON.stringify(a));
+});
+const calm=(g,a,b)=>{g.state.warAccounts=[];agreeSocietyTruce(g,a,b,1e5);if(a===0||b===0)g.agreeTruce(a||b);};
+test('in peace a town is bought: the seat is never for sale, a low price is refused, the logs are carried over',{timeout:200000},()=>{
+ const {g,H}=world();calm(g,1,2);g.tribe(1).wood=2000;const h=H[2][1],q=p=>({from:1,to:2,pay:p,town:h.id,townFrom:2,sale:true}),w=townWorth(g,h);assert.equal(g.isFoe(1,2),false);assert.equal(saleIssue(g,q(w)),null);assert.ok(saleIssue(g,{...q(w),town:H[2][0].id}),'not the seat');
+ assert.ok(saleLeaning(g,2,q(1))<0,'not for a song');const pay=Math.min(30,Math.ceil(w*askingShare(g,h,1))+1);assert.ok(saleLeaning(g,2,q(pay))>0);const r=sendPeace(g,q(pay),1);assert.ok(r.ok,r.reason);assert.ok(decodeGame(encodeGame(g)).state.units.some(u=>u.envoy?.terms?.sale));
+ const team=()=>g.state.buildings.find(b=>b.id===h.id).team;for(let i=0;i<3000&&team()===2;i++)g.step(.1);assert.equal(team(),1,'the town is theirs');const t=g.tribe(1).tribute;assert.equal(t.to,2);for(let i=0;i<3000&&!t.paid;i++)g.step(.1);assert.ok(t.paid>=20,'the first logs arrive');
+ assert.equal(validTerms({...q(5),tribute:2}),false);g.state.buildings.find(b=>b.id===h.id).team=1;assert.ok(saleIssue(g,{from:1,to:2,pay:5,town:H[2][0].id,townFrom:2,sale:true}),'nobody sells the last one');
+});
+test('a poor and hungry owner sells for less, a sore one for more; a rival makes a bid that is taken',()=>{
+ const {g,H}=world();calm(g,1,2);g.tribe(1).wood=3000;const h=H[2][1],a=askingShare(g,h,1);g.tribe(2).food=0;g.tribe(2).wood=0;const poor=askingShare(g,h,1);assert.ok(poor<a);h.pastTeams=[1];const q=wisestBid(g,1,2);assert.ok(q,'a town that was theirs is worth a bid');assert.ok(saleLeaning(g,2,q)>0);assert.ok(concludeSale(g,q).ok);
+});
+test('the player buys a town, and answers an envoy who wants his',{timeout:200000},()=>{
+ const {g}=world(0,1);calm(g,0,1);g.tribe(0).wood=3000;g.tribe(1).wood=3000;const o=landOptions(g,1);assert.ok(o.some(x=>x.id==='land')&&o.some(x=>x.id==='land-sell'),JSON.stringify(o));assert.ok(peaceTalk(g,1).land);const r=applyEngineCommand(g,{kind:'peace-terms',team:1,option:'land-more'});assert.ok(r.accepted,r.reason);
+ const {g:h}=world(0,1);calm(h,0,1);h.tribe(1).wood=3000;const q=landOptions(h,1).find(x=>x.id==='land-sell').terms;assert.ok(sendPeace(h,q,1).ok);for(let i=0;i<3000&&!envoyHere(h);i++)h.step(.1);const e=envoyHere(h);assert.ok(e);assert.match(peaceTalk(h,1).waiting.words,/for the town/);
+ assert.ok(applyEngineCommand(h,{kind:'answer-terms',envoyId:e.id,accept:true}).accepted);assert.equal(h.state.buildings.find(b=>b.id===q.town).team,1);assert.equal(h.tribe(1).tribute.to,0);
 });

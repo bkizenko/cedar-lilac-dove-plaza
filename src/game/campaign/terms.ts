@@ -13,12 +13,13 @@ import {availableToPlanner} from '../workCommitments';
 import {remember} from '../societyRuntime';
 import {prepareOwnedHandover} from '../communityHandover';
 import {releasePrisoner} from '../captivity';
+import {concludeSale,landOptions,saleIssue,saleLeaning} from './land';
 import {accountOf,closeAccount,lostTo,standing,warTale,warYears} from './account';
 
-export type PeaceTerms={/** who gives goods or tribute, and to whom */from:number;to:number;/** loads of 20 logs brought at once */pay?:number;/** loads of 20 logs, one each half year */tribute?:number;/** a hall that changes hands */town?:number;/** who gives it up */townFrom?:number};
+export type PeaceTerms={/** who gives goods or tribute, and to whom */from:number;to:number;/** loads of 20 logs brought at once */pay?:number;/** loads of 20 logs, one each half year */tribute?:number;/** a hall that changes hands */town?:number;/** who gives it up */townFrom?:number;/** a town bought in peace (campaign/land.ts) */sale?:boolean};
 export const PEACE={/** what each thing weighs on the scale of `standing` */pay:.2,tribute:.32,town:.42,/** a town bought back: the price in loads */price:5,loads:4,years:1.5,ask:20,again:110,tiredYears:3,/** a war nobody fights any more dies down */stale:1.6,grudge:.12,log:20} as const;
 const P=PEACE,ok=(n:unknown,max:number):n is number=>Number.isInteger(n)&&Number(n)>=0&&Number(n)<=max;
-export const validTerms=(t:unknown,teams=64):t is PeaceTerms=>{const q=t as PeaceTerms;return !!q&&typeof q==='object'&&ok(q.from,teams)&&ok(q.to,teams)&&q.from!==q.to&&(q.pay===undefined||ok(q.pay,6)&&q.pay>0)&&(q.tribute===undefined||ok(q.tribute,6)&&q.tribute>0)&&!(q.pay&&q.tribute)&&(q.town===undefined?q.townFrom===undefined:ok(q.town,1e12)&&(q.townFrom===q.from||q.townFrom===q.to));};
+export const validTerms=(t:unknown,teams=64):t is PeaceTerms=>{const q=t as PeaceTerms;return !!q&&typeof q==='object'&&ok(q.from,teams)&&ok(q.to,teams)&&q.from!==q.to&&(q.sale===undefined||q.sale===true&&!!q.pay&&q.town!==undefined&&q.townFrom===q.to&&!q.tribute)&&(q.pay===undefined||ok(q.pay,q.sale?30:6)&&q.pay>0)&&(q.tribute===undefined||ok(q.tribute,6)&&q.tribute>0)&&!(q.pay&&q.tribute)&&(q.town===undefined?q.townFrom===undefined:ok(q.town,1e12)&&(q.townFrom===q.from||q.townFrom===q.to));};
 const halls=(g:Game,team:number)=>g.state.buildings.filter(b=>b.team===team&&b.type==='townhall'&&b.hp>0&&g.finished(b));
 /** What these terms are worth to `team`, on the scale of `standing`. */
 export function gain(q:PeaceTerms,team:number):number{let v=0;const s=(giver:number)=>giver===team?-1:1;if(q.pay)v+=s(q.from)*P.pay*Math.min(1.4,q.pay/P.loads);if(q.tribute)v+=s(q.from)*P.tribute;if(q.town!==undefined)v+=s(q.townFrom!)*P.town;return v;}
@@ -30,7 +31,7 @@ const bar=(g:Game,s:number,other:number)=>s>0?Math.min(s*.65,P.tribute+(halls(g,
 /** Above 0: they would sign. */
 export function leaning(g:Game,team:number,q:PeaceTerms):number{const other=q.from===team?q.to:q.from,pride=(traits(g,team)?.pride??50)/100;return gain(q,team)-bar(g,standing(g,team,other),other)+.12+.3*weariness(g,team,other)-.22*pride;}
 export function termsIssue(g:Game,q:PeaceTerms):string|null{
- if(!g.tribe(q.from)?.alive||!g.tribe(q.to)?.alive)return 'One of the two peoples is gone';if(!g.isFoe(q.from,q.to))return 'There is no war to end';
+ if(!g.tribe(q.from)?.alive||!g.tribe(q.to)?.alive)return 'One of the two peoples is gone';if(q.sale)return saleIssue(g,q);if(!g.isFoe(q.from,q.to))return 'There is no war to end';
  if((q.pay||q.tribute)&&g.tribe(q.from).tribute)return 'They already pay somebody';
  if(q.town!==undefined){const h=g.state.buildings.find(b=>b.id===q.town&&b.hp>0&&b.type==='townhall');if(!h||h.team!==q.townFrom)return 'That town has changed hands';if(halls(g,q.townFrom!).length<2)return 'Nobody gives up their last town';}
  return null;
@@ -48,6 +49,7 @@ export function peaceOptions(g:Game,team:number,other:number):PeaceOption[]{
  if(standing(g,team,other)<.25){add('pay',{...give,pay:P.loads},'We pay for peace',`${P.loads*P.log} logs, brought to them.`);add('owe',{...give,tribute:P.loads},'We pay tribute',`${P.log} logs every half year, ${P.loads} times.`);if(ours)add('cede',{...give,town:ours.id,townFrom:team},'We give up a town',`${they} gets the town ${place(g,ours)}.`);}
  return out;
 }
+export const placeOf=(g:Game,h:Building)=>place(g,h);
 function place(g:Game,h:Building){const c=g.campOf(h.team),dx=h.x-c.x,dz=h.z-c.z;return Math.hypot(dx,dz)<60?'by their seat':Math.abs(dx)>Math.abs(dz)?dx>0?'in the east':'in the west':dz>0?'in the south':'in the north';}
 /** What a ruler would send: the most he may hope to get, or the least he has to give. */
 export function wisestOffer(g:Game,team:number,other:number):PeaceTerms|null{
@@ -55,7 +57,7 @@ export function wisestOffer(g:Game,team:number,other:number):PeaceTerms|null{
 }
 /** The words of a treaty, seen by `team`. */
 export function termsWords(g:Game,q:PeaceTerms,team:number):string{
- const n=(t:number)=>t===team?'We':g.tribe(t)?.name??'They',s=(t:number)=>t===team?'':'s',out:string[]=[];
+ const n=(t:number)=>t===team?'We':g.tribe(t)?.name??'They';if(q.sale){const h=g.state.buildings.find(b=>b.id===q.town);return `${n(q.from)} pay${q.from===team?'':'s'} ${q.pay!*P.log} logs for the town${h?' '+place(g,h):''}`;}const s=(t:number)=>t===team?'':'s',out:string[]=[];
  if(q.pay)out.push(`${n(q.from)} give${s(q.from)} ${q.pay*P.log} logs`);if(q.tribute)out.push(`${n(q.from)} pay${s(q.from)} ${P.log} logs every half year, ${q.tribute} times`);
  if(q.town!==undefined){const h=g.state.buildings.find(b=>b.id===q.town);out.push(`${n(q.townFrom!)} give${s(q.townFrom!)} up the town${h?' '+place(g,h):''}`);}
  return out.length?out.join('. '):'Both sides just stop';
@@ -64,7 +66,7 @@ export function termsWords(g:Game,q:PeaceTerms,team:number):string{
 export const PEACE_LOG:{made?:(q:PeaceTerms,stood:number)=>void}={};
 /** The war is over on these terms. Goods are carried by real people; a town goes over whole; the loser does not forget. */
 export function concludePeace(g:Game,q:PeaceTerms):{ok:boolean;reason:string}{
- const why=termsIssue(g,q);if(why)return{ok:false,reason:why};const {from,to}=q,harm=Math.max(0,-gain(q,from)),harmTo=Math.max(0,-gain(q,to));
+ if(q.sale)return concludeSale(g,q);const why=termsIssue(g,q);if(why)return{ok:false,reason:why};const {from,to}=q,harm=Math.max(0,-gain(q,from)),harmTo=Math.max(0,-gain(q,to));
  const stood=standing(g,to,from);
  if(q.town!==undefined&&!handTown(g,q.town,q.townFrom===from?to:from))return{ok:false,reason:'The town could not be handed over now'};
  const year=yearSecondsOf(g.state),long=year*P.years;agreeSocietyTruce(g,from,to,long);if(from===0||to===0){const r=from===0?to:from;g.agreeTruce(r);const t=g.tribe(r);t.compactUntil=g.state.time+long;t.recoveryUntil=g.state.time+long;t.peaceOffer=undefined;t.peaceTerm='whitePeace';agreeSocietyTruce(g,from,to,long);}
@@ -89,16 +91,16 @@ export function sendPeace(g:Game,q:PeaceTerms,by:number):{ok:boolean;reason:stri
  const known=knownSettlementSite(g,other,by),site=(known?g.state.buildings.filter(b=>b.team===other&&b.type==='townhall'&&b.hp>0&&g.finished(b)).sort((a,b)=>Math.hypot(a.x-known.x,a.z-known.z)-Math.hypot(b.x-known.x,b.z-known.z))[0]:undefined)??(accountOf(g,by,other)?halls(g,other)[0]:undefined);if(!site)return{ok:false,reason:'We do not know the way to their hall'};
  const home=halls(g,by)[0],u=home&&g.state.units.filter(p=>p.team===by&&p.hp>p.maxHp*.5&&p.type==='worker'&&!p.militia&&!isDependent(g,p)&&!p.boat&&!p.prisoner&&availableToPlanner(p)&&!p.playerTactical).sort((a,b)=>Math.hypot(a.x-home.x,a.z-home.z)-Math.hypot(b.x-home.x,b.z-home.z)).find(p=>g.interactionSpot(p,site)&&g.interactionSpot(p,home));
  if(!u)return{ok:false,reason:'Nobody is free to go'};
- beginSettlementJourney(g,u,site);u.envoy={team:other,kind:'peace',treaty:'peace',terms:{...q},phase:'outbound',talk:0};u.order='move';u.stationOnArrival=false;u.searchJob=undefined;u.node=null;u.job=null;u.target=null;u.pillage=-1;u.attackDestination=null;u.tx=site.x;u.tz=site.z;u.workReason='Carrying an offer of peace';
+ beginSettlementJourney(g,u,site);u.envoy={team:other,kind:'peace',treaty:'peace',terms:{...q},phase:'outbound',talk:0};u.order='move';u.stationOnArrival=false;u.searchJob=undefined;u.node=null;u.job=null;u.target=null;u.pillage=-1;u.attackDestination=null;u.tx=site.x;u.tz=site.z;u.workReason=q.sale?'Carrying an offer for a town':'Carrying an offer of peace';
  const w=accountOf(g,by,other);if(w)w.asked=g.state.time;return{ok:true,reason:'An envoy carries your terms'};
 }
 /** The envoy stands in the hall: do they sign? The player answers himself unless his council rules. */
-export const wouldSign=(g:Game,team:number,q:PeaceTerms)=>leaning(g,team,q)>0;
-export type PeaceTalk={standing:number;tale:string[];options:PeaceOption[];sent:boolean;/** their envoy waiting in our hall */waiting?:{unitId:number;words:string}};
+export const wouldSign=(g:Game,team:number,q:PeaceTerms)=>(q.sale?saleLeaning(g,team,q):leaning(g,team,q))>0;
+export type PeaceTalk={/** at peace: only land is talked about */land:boolean;standing:number;tale:string[];options:PeaceOption[];sent:boolean;/** their envoy waiting in our hall */waiting?:{unitId:number;words:string}};
 /** Everything the one screen shows. */
 export function peaceTalk(g:Game,other:number):PeaceTalk|null{
- if(!g.tribe(other)?.alive||!g.isFoe(0,other))return null;const e=envoyHere(g,other);
- return{standing:standing(g,0,other),tale:warTale(g,0,other),options:peaceOptions(g,0,other),sent:g.state.units.some(u=>u.team===0&&u.hp>0&&u.envoy?.kind==='peace'&&u.envoy.team===other),...(e?{waiting:{unitId:e.id,words:termsWords(g,e.envoy!.terms!,0)}}:{})};
+ if(!g.tribe(other)?.alive||g.tribe(other).id===3)return null;const e=envoyHere(g,other),land=!g.isFoe(0,other);
+ return{land,standing:standing(g,0,other),tale:warTale(g,0,other),options:land?landOptions(g,other):peaceOptions(g,0,other),sent:g.state.units.some(u=>u.team===0&&u.hp>0&&u.envoy?.kind==='peace'&&u.envoy.team===other),...(e?{waiting:{unitId:e.id,words:termsWords(g,e.envoy!.terms!,0)}}:{})};
 }
 export const envoyHere=(g:Game,other?:number):Unit|undefined=>g.state.units.find(u=>u.team!==0&&(other===undefined||u.team===other)&&u.hp>0&&u.envoy?.team===0&&!!u.envoy.terms&&u.envoy.phase==='outbound'&&u.envoy.talk>=20);
 const at=new WeakMap<Game,number>();
