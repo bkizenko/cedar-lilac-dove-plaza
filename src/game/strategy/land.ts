@@ -33,7 +33,7 @@ export const lastSurvey=(g:Game,team:number)=>{const r=cache.get(g)?.get(team);r
 /** The places worth talking about, no two of them neighbours, and home beside them. Looked over now and then, not every moment. */
 export function survey(g:Game,team:number,home:P,walkers:readonly Unit[],metal:'copper'|'iron'):{home:Offer;offers:Offer[]}{
  let m=cache.get(g);if(!m)cache.set(g,m=new Map());const old=m.get(team),now=g.state.time;if(old&&old.state===g.state&&now>=old.at&&now-old.at<LAND.every)return old;
- const knows=rivalKnowsFn(g,team),halls=g.state.buildings.filter(b=>b.hp>0&&b.type==='townhall'),others=g.state.tribes.filter(t=>t&&t.id!==team&&t.alive).map(t=>knownSettlementSite(g,t.id,team)).filter((x):x is NonNullable<typeof x>=>!!x);
+ const knows=team===0?(x:number,z:number)=>g.exploredAt(x,z):rivalKnowsFn(g,team),halls=g.state.buildings.filter(b=>b.hp>0&&b.type==='townhall'),others=g.state.tribes.filter(t=>t&&t.id!==team&&t.alive).map(t=>knownSettlementSite(g,t.id,team)).filter((x):x is NonNullable<typeof x>=>!!x);
  const L=LAND,fed=reserveSeconds(g,team)>=600,half=g.world.size/2,all:Offer[]=[],n=Math.floor(L.farthest/L.step);
  for(let i=-n;i<=n;i++)for(let j=-n;j<=n;j++){
   const p={x:home.x+i*L.step,z:home.z+j*L.step},d=Math.hypot(p.x-home.x,p.z-home.z);

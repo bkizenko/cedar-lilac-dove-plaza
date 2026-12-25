@@ -18,14 +18,18 @@ import {isDependent} from '../settlement';
 import {hasTaskCommitment} from '../workCommitments';
 import {receiveFood} from '../pantry';
 import {lifeEvent} from '../communities';
-import {lastSurvey} from '../strategy/land';
+import {lastSurvey,survey} from '../strategy/land';
+import {answerSeaColony,playerSeaVoyages} from '../playerSeaVoyages';
+import {dispatchExploration,exploredColonySite} from '../explorationParties';
+import {autoOn} from '../autoScope';
+import {foundHearth} from './foundingCard';
 import {registerStateSanitizer,registerTickHook} from '../extensions';
 import {motherTown,townsWanted} from './outpost';
 
 type P={x:number;z:number};
 /** One settler's place in a ship. Everybody in her carries the same record, so whoever lives can finish the voyage. */
 export type Passage={id:number;/** water off the new shore, and the beach */sea:P;land:P;/** where they go aboard */home:P;/** she waits for the late until then */by:number;sailed?:number;/** when they began to step ashore */ashore?:number};
-export const OVERSEAS={waitSeconds:240,boardReach:24,landReach:10,/** a town lies no farther from its beach */inland:190,nearSea:4,/** longest crossing before they turn for home */longest:900,sound:.4,harbourReach:170,harbourSeconds:60,stuck:12,/** as long as stepping ashore may take */stepAshore:20} as const;
+export const OVERSEAS={waitSeconds:240,boardReach:24,landReach:10,/** a town lies no farther from its beach */inland:190,nearSea:4,/** longest crossing before they turn for home */longest:900,sound:.4,harbourReach:170,harbourSeconds:60,stuck:12,/** as long as stepping ashore may take */stepAshore:20,askAgain:10} as const;
 const R=OVERSEAS,dist=(a:P,b:P)=>Math.hypot(a.x-b.x,a.z-b.z);
 const passage=(u:Unit)=>u.foundingJourney?.ship;
 const knows=(g:Game,team:number)=>team===0?(x:number,z:number)=>g.exploredAt(x,z):rivalKnowsFn(g,team);
@@ -70,6 +74,12 @@ export function seeksShore(g:Game,team:number):boolean{
  const s=lastSurvey(g,team);if(s?.offers.some(o=>o.sea))return false;
  return g.state.buildings.filter(b=>b.team===team&&b.type==='townhall'&&b.hp>0).length<townsWanted(g,team)&&!!motherTown(g,team,2);
 }
+/** The best ground across the water that the player's own people have seen, or nothing. */
+export function farPlace(g:Game):P|null{
+ const folk=g.state.units.filter(u=>u.team===0&&u.hp>0&&u.type==='worker'&&!u.boat&&!isDependent(g,u)).slice(0,6);if(!folk.length)return null;
+ for(const o of survey(g,0,g.campOf(0),folk,g.tribe(0).age>=2?'iron':'copper').offers){if(!o.sea)continue;const site=exploredColonySite(g,o);if(site&&shoreBy(g,0,site))return site;}
+ return null;
+}
 export type SetOut={went:Unit[];why:string};
 /** Send these people, and the small children of theirs who live with them, in the ships there are. Nobody goes when there is no ship: one is asked for. */
 export function setOutBySea(g:Game,team:number,adults:readonly Unit[],site:P):SetOut{
@@ -93,18 +103,28 @@ function stay(g:Game,u:Unit,why:string){
 /** One settler ashore: down to the ship, or up from the beach. Returns false once the sea is behind them. */
 export function passageOnFoot(g:Game,u:Unit,dt:number):boolean{
  const m=u.foundingJourney!,p=m.ship!,b=g.state.boats?.find(b=>b.id===p.id&&b.hp>0&&b.team===u.team);
- if(p.sailed!==undefined){delete m.ship;u.stuckT=0;u.order='move';u.tx=m.x;u.tz=m.z;g.invalidateRoute(u);return false;}
+ if(p.sailed!==undefined){if(u.team===0)return ashoreTogether(g,u,p,m);delete m.ship;u.stuckT=0;u.order='move';u.tx=m.x;u.tz=m.z;g.invalidateRoute(u);return false;}
  if(!b){stay(g,u,'The ship is gone');return true;}
  u.order='move';u.workReason='Going down to the ship';
  if(dist(u,b)<=R.boardReach&&boardRiverboat(g,b.id,[u],u.team,true,R.boardReach))return true;
  u.tx=p.home.x;u.tz=p.home.z;if(dist(u,p.home)>1.5)g.steer(u,dt);return true;
+}
+/** The player's settlers wait on the beach for the last of them, then lay out their town as any founding party does. */
+function ashoreTogether(g:Game,u:Unit,p:Passage,site:P):boolean{
+ u.order='hold';u.workReason='Waiting on the beach for the others';const now=g.state.time;if(now<(p.ashore??0))return true;
+ const folk=g.state.units.filter(x=>x.team===0&&x.hp>0&&x.foundingJourney?.ship?.id===p.id);if(folk.some(x=>x.boat))return true;
+ const kept=folk.map(x=>x.foundingJourney!);for(const x of folk){x.foundingJourney=undefined;x.order='idle';x.stationOnArrival=undefined;x.jobLock=false;}
+ const at=g.placementIssue('townhall',site.x,site.z,0)?exploredColonySite(g,site)??site:site,r=foundHearth(g,at,'town',{party:folk.map(x=>x.id),expeditionOrigin:{x:u.x,z:u.z}});
+ if(r.ok){lifeEvent(g,0,'Our people have landed and begin a new town.',at.x,at.z);return true;}
+ if(now-p.sailed!>R.longest)return true; // they make do with the shore they have and go to work
+ folk.forEach((x,i)=>{x.foundingJourney={...kept[i],ship:{...kept[i].ship!,ashore:now+R.askAgain}};x.order='hold';x.workReason=r.reason;});return true;
 }
 const clocks=new WeakMap<object,{sea:number;quay:number}>();
 export function tickOverseas(g:Game){
  const now=g.state.time;let c=clocks.get(g.state);if(!c||now<c.sea-R.harbourSeconds)clocks.set(g.state,c={sea:0,quay:0});if(now<c.sea)return;c.sea=now+1;
  const ships=new Map<number,Unit[]>();for(const u of g.state.units){const p=passage(u);if(p&&u.hp>0){const l=ships.get(p.id);if(l)l.push(u);else ships.set(p.id,[u]);}}
  for(const [id,folk] of ships)voyage(g,id,folk);
- if(now>=c.quay){c.quay=now+R.harbourSeconds;for(const t of g.state.tribes)if(t.alive&&t.id!==3&&(t.id!==0||g.state.autoWorkEnabled===true))farHarbour(g,t.id);}
+ if(now>=c.quay){c.quay=now+R.harbourSeconds;for(const t of g.state.tribes)if(t.alive&&t.id!==3&&(t.id!==0||g.state.autoWorkEnabled===true))farHarbour(g,t.id);if(autoOn(g,0)&&g.state.fullAutonomy)lookOverseas(g);}
 }
 function voyage(g:Game,id:number,folk:Unit[]){
  const b=g.state.boats?.find(b=>b.id===id&&b.hp>0),p=passage(folk[0])!,now=g.state.time,aboard=folk.filter(u=>u.boat?.phase==='aboard'&&u.boat.id===id);
@@ -129,6 +149,12 @@ function voyage(g:Game,id:number,folk:Unit[]){
   return;
  }
  if(captain.order!=='move'||captain.stuckT>R.stuck){captain.stuckT=0;commandRiverboat(g,id,p.sea.x,p.sea.z,true);}
+}
+/** Under full Auto: families want land and no dry ground is left, so a boat goes to look; and what the sailors ask for is granted. */
+function lookOverseas(g:Game){
+ for(const v of playerSeaVoyages(g))if(v.phase==='sailing'&&v.siteProposal&&!v.colonyApproved)answerSeaColony(g,v.id,true);
+ if(playerSeaVoyages(g).length||!g.state.settlements?.parties?.some(p=>p.approved&&p.waitingFor&&!p.site)||farPlace(g))return;
+ dispatchExploration(g,{mode:'sea',members:[],crew:4,provisions:24});
 }
 /** A town no road leads to needs a quay: the ship that brought them lies there from then on. */
 function farHarbour(g:Game,team:number){

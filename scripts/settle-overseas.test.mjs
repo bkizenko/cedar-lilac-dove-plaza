@@ -3,6 +3,7 @@ import test from 'node:test';import assert from 'node:assert/strict';
 import {launchRiverboat} from '../src/game/boats.ts';
 import {setOutBySea,shoreBy,seeksShore,freeShips} from '../src/game/settlements/overseas.ts';
 import {encodeGame,decodeGame} from '../src/game/persistence.ts';
+import {ensureSettlementsState} from '../src/game/settlements/index.ts';
 import {isDependent} from '../src/game/settlement.ts';
 import {channel} from './helpers/channel-villages.mjs';
 
@@ -47,4 +48,11 @@ test('a ship lost on the way takes the plan with it, and those who live go back 
 test('a save made at sea opens at sea, and the voyage goes on',()=>{
  const g=world();settleOut(g);go(g,600,()=>g.state.units.some(u=>u.foundingJourney?.ship?.sailed!==undefined));
  const s=decodeGame(encodeGame(g));assert.ok(s.units.some(u=>u.foundingJourney?.ship?.sailed!==undefined&&u.boat));
+});
+
+test('the player: a town for which no dry ground is left is founded across the water by the families themselves',()=>{
+ const g=world(),s=g.state;for(const u of s.units)if(u.team===1)u.team=0;for(const b of s.buildings)if(b.team===1)b.team=0;s.boats[0].team=0;s.buildings=s.buildings.filter(b=>!(b.type==='townhall'&&b.x===300));
+ ensureSettlementsState(s);Object.assign(g.tribe(0),{wood:900,food:900});g.exploredAt=()=>true;const crew=s.units.filter(u=>u.team===0&&u.z<0&&u.x>0).slice(0,3),out=setOutBySea(g,0,crew,SITE);assert.equal(out.went.length,3,out.why);
+ go(g,900,()=>s.buildings.some(b=>b.team===0&&b.type==='townhall'&&b.z>8));const hall=s.buildings.find(b=>b.team===0&&b.type==='townhall'&&b.z>8);
+ assert.ok(hall,out.went.map(u=>u.workReason).join(' / '));assert.ok(out.went.every(u=>!u.foundingJourney));go(g,900,()=>g.finished(hall));assert.ok(g.finished(hall));
 });
