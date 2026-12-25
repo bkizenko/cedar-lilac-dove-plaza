@@ -1,0 +1,75 @@
+typecheck	ok
+sea-raiders.test.mjs	ok	# pass 3
+naval-fleet.test.mjs	FAILED
+naval-fleet.test.mjs	not ok 5 - boarding: real crews hit real crews through the damage path; capture moves the hull and one boarder; a prize with no harbour is scuttled
+naval-fleet.test.mjs	  ---
+naval-fleet.test.mjs	  duration_ms: 912.260858
+naval-fleet.test.mjs	  type: 'test'
+naval-fleet.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/naval-fleet.test.mjs:106:1'
+naval-fleet.test.mjs	  failureType: 'testCodeFailure'
+naval-fleet.test.mjs	  error: 'defenders were actually hurt'
+naval-fleet.test.mjs	  code: 'ERR_ASSERTION'
+naval-fleet.test.mjs	  name: 'AssertionError'
+naval-fleet.test.mjs	  expected: true
+naval-fleet.test.mjs	  actual: false
+naval-fleet.test.mjs	  operator: '=='
+naval-fleet.test.mjs	  stack: |-
+naval-fleet.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/naval-fleet.test.mjs:119:9)
+naval-fleet.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+riverboats.test.mjs	ok	# pass 8
+sea-harbour.test.mjs	ok	# pass 5
+water-highway.test.mjs	ok	# pass 5
+sea-war.test.mjs	FAILED
+sea-war.test.mjs	not ok 1 - sea-fight: two enemy ships find each other and one side wins by blows that land on people and hulls
+sea-war.test.mjs	  ---
+sea-war.test.mjs	  duration_ms: 10565.875948
+sea-war.test.mjs	  type: 'test'
+sea-war.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/sea-war.test.mjs:30:1'
+sea-war.test.mjs	  failureType: 'testCodeFailure'
+sea-war.test.mjs	  error: 'hp 369.1529994231457'
+sea-war.test.mjs	  code: 'ERR_ASSERTION'
+sea-war.test.mjs	  name: 'AssertionError'
+sea-war.test.mjs	  expected: true
+sea-war.test.mjs	  actual: false
+sea-war.test.mjs	  operator: '=='
+sea-war.test.mjs	  stack: |-
+sea-war.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/sea-war.test.mjs:32:9)
+sea-war.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+boat-selection.test.mjs	FAILED
+boat-selection.test.mjs	not ok 4 - left click selects and deselects the hull; sailing clicks use the water surface, not the seabed
+boat-selection.test.mjs	  ---
+boat-selection.test.mjs	  duration_ms: 761.010575
+boat-selection.test.mjs	  type: 'test'
+boat-selection.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/boat-selection.test.mjs:50:1'
+boat-selection.test.mjs	  failureType: 'testCodeFailure'
+boat-selection.test.mjs	  error: |-
+boat-selection.test.mjs	    Expected values to be strictly deep-equal:
+boat-selection.test.mjs	    + actual - expected
+boat-selection.test.mjs	    
+boat-selection.test.mjs	      {
+boat-selection.test.mjs	    +   x: 999,
+boat-selection.test.mjs	    +   z: 999
+boat-selection.test.mjs	    -   x: 2,
+boat-selection.test.mjs	    -   z: 4
+boat-selection.test.mjs	--
+boat-selection.test.mjs	not ok 6 - a personal dugout takes water-surface movement orders and keeps dry landing clicks
+boat-selection.test.mjs	  ---
+boat-selection.test.mjs	  duration_ms: 753.492202
+boat-selection.test.mjs	  type: 'test'
+boat-selection.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/boat-selection.test.mjs:66:1'
+boat-selection.test.mjs	  failureType: 'testCodeFailure'
+boat-selection.test.mjs	  error: 'this.view.pickBoat is not a function'
+boat-selection.test.mjs	  code: 'ERR_TEST_FAILURE'
+boat-selection.test.mjs	  name: 'TypeError'
+boat-selection.test.mjs	  stack: |-
+boat-selection.test.mjs	    Engine.rightClick (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/game/engine.ts:1520:59)
+boat-selection.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/boat-selection.test.mjs:74:4)
+boat-selection.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+boat-selection.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+boat-selection.test.mjs	    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+canoe-seats.test.mjs	FAILED
+commerce.test.mjs	ok	# pass 7
+foreign-boat-attack.test.mjs	ok	# pass 5
+coastal-trade.test.mjs	ok	# pass 9
+naval-owner-controls.test.mjs	ok	# pass 4
+save-always-opens.test.mjs	ok	# pass 15
