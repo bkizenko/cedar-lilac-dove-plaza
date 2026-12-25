@@ -1,0 +1,38 @@
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console SAY {"c":{"x":114,"z":-124,"d":168.43990026119107},"foe":1,"ships":[["bridgeGalley","warGalley"],["warGalley","longship"]]}
+console SAY {"t":2,"b":0,"ships":[["bridgeGalley",0,124,-104,440,null,null],["warGalley",0,106,-104,470,null,null],["warGalley",1,106,-143,470,null,null],["longship",1,124,-143,369,null,null]],"ev":[]}
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console SAY {"t":16,"b":0,"ships":[["bridgeGalley",0,124,-114,440,null,null],["warGalley",0,104,-121,412,null,null],["warGalley",1,104,-127,375,"0.6",null],["longship",1,124,-133,369,null,null]],"ev":["War galley rams a hull (39 damage; A heavy hull shrugs off the ram ×0.85)","War galley rams a hull (39 dam
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console SAY {"t":26,"b":0,"ships":[["bridgeGalley",0,124,-114,430,"0.9",null],["warGalley",0,104,-124,412,null,null],["warGalley",1,104,-124,355,"0.2",null],["longship",1,124,-133,369,null,null]],"ev":["War galley rams a hull (39 damage; A heavy hull shrugs off the ram ×0.85)","Fire arrows set a ship alight
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console SAY {"c":{"x":114,"z":-124,"d":168.43990026119107},"foe":1,"ships":[["longship","longship"],["longship","longCanoe"]]}
+console SAY {"t":31,"b":1,"ships":[["longship",0,124,-125,355,"0.8",null],["longship",0,104,-115,355,"0.8",null],["longship",1,104,-133,366,"1.0",null],["longCanoe",1,124,-133,209,null,null]],"ev":["Fire arrows set a ship alight","Grapnels bite; boarders cross","Fire arrows set a ship alight"]}
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console SAY {"t":33,"b":1,"ships":[["longship",0,124,-125,352,"0.8",null],["longship",0,104,-115,352,"0.8",null],["longship",1,104,-133,361,"0.9",null],["longCanoe",1,124,-133,209,null,null]],"ev":["Fire arrows set a ship alight","Grapnels bite; boarders cross","Fire arrows set a ship alight"]}
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console SAY {"c":{"x":114,"z":-124,"d":168.43990026119107},"foe":1,"ships":[["engineGalley","castleCog"],["castleCog","warGalley"]]}
+console SAY {"t":41,"b":0,"ships":[["engineGalley",0,123,-105,450,null,null],["castleCog",0,104,-117,715,"1.0",null],["castleCog",1,104,-135,719,null,null],["warGalley",1,134,-124,436,"0.9",null]],"ev":["Fire arrows set a ship alight","Fire arrows set a ship alight","Fire arrows set a ship alight"]}
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console SAY {"t":53,"b":0,"ships":[["engineGalley",0,116,-88,450,null,null],["castleCog",0,104,-117,645,"0.5",null],["castleCog",1,104,-135,719,null,null],["warGalley",1,122,-107,364,"0.3",null]],"ev":["Fire arrows set a ship alight","Fire arrows set a ship alight","Fire arrows set a ship alight"]}
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console SAY {"c":{"x":114,"z":-124,"d":168.43990026119107},"foe":1,"ships":[["gunShip"],["gunShip"]]}
+console SAY {"t":59,"b":0,"ships":[["gunShip",0,114,-95,1022,null,null],["gunShip",1,114,-146,1029,null,null]],"ev":["Fire arrows set a ship alight","Fire arrows set a ship alight","Fire arrows set a ship alight"]}
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console SAY {"t":75,"b":0,"ships":[["gunShip",0,114,-95,908,null,null],["gunShip",1,114,-146,914,null,null]],"ev":["Fire arrows set a ship alight","Fire arrows set a ship alight","Fire arrows set a ship alight"]}
+console Failed to load resource: the server responded with a status of 404 ()
