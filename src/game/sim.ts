@@ -298,7 +298,7 @@ import {canReclaimSite} from "./settlements/reclaim";
 import {traceStep,tickRouteWear} from "./routeWear";
 import {roadCrewAI,leaveRoadWork} from "./forces/roadCrews";
 import {roadPath} from "./forces/roadPath";
-import {noteStay,climbOut,letGo,reachableCellNear,shunNode} from "./strayPeople";
+import {noteStay,climbOut,letGo,reachableCellNear,shunNode,nodeShunned} from "./strayPeople";
 import {tickWaystations} from "./waystations";
 import {tickWonders} from "./wonderFounding";
 import {wonderDefenceFactor} from "./wonderEffects";
@@ -4836,6 +4836,8 @@ export class Game {
       const d = (x - u.x) ** 2 + (z - u.z) ** 2 + extra;
       if (d < bd) {
         if("kind" in n&&n.kind==="fish"&&!fishingBank(this,u,n))return;
+        // Nobody could get at it a moment ago: another one, not the same one again.
+        if(u.blockedTask===n.id&&(u.retryWorkAt||0)>this.state.time||nodeShunned(this,u.team,n.id))return;
         bd = d;
         best = n;
       }

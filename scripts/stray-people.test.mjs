@@ -32,3 +32,8 @@ test('stray: a stone on a steep bank off the map is climbed to; a thing nobody c
  const {g,u}=field(1,(x)=>4+Math.max(0,Math.min(12,(x-20)*1.7)));assert.equal(g.walkable(24,0),false);Object.assign(u,{tx:24,tz:0});assert.equal(step(g,u,60,()=>Math.hypot(u.x-24,u.z)<.8)==='time',false,`${u.x},${u.z}`);assert.ok(Math.hypot(u.x-24,u.z)<1.2);
  assert.equal(nodeShunned(g,1,77),false);shunNode(g,1,77,5);shunNode(g,1,77,5);assert.equal(nodeShunned(g,1,77),false,'one alone may have come from a bad side');shunNode(g,1,77,6);assert.equal(nodeShunned(g,1,77),true);assert.equal(nodeShunned(g,2,77),false);shunNode(g,1,78,5,true);assert.equal(nodeShunned(g,1,78),true,'a tree on a cliff stays there');g.state.time+=STRAY.shunSeconds+1;assert.equal(nodeShunned(g,1,77),false);
 });
+test('stray: "finding another task" is another one: the tree one could not get at is not picked again at once',()=>{
+ for(const team of [0,1]){const {g,u}=field(team),tree=(id,x)=>({id,x,z:0,y:4,amount:60,kind:'tree'});g.state.trees=[tree(901,6),tree(902,20)];g.exploredAt=()=>true;
+  assert.equal(g.findNode(u,'wood')?.id,901);u.blockedTask=901;u.retryWorkAt=g.state.time+60;assert.equal(g.findNode(u,'wood')?.id,902,'own bad try');
+  u.blockedTask=undefined;shunNode(g,team,901,5,true);assert.equal(g.findNode(u,'wood')?.id,902,'the whole people leave it');g.state.time+=STRAY.cliffSeconds+1;assert.equal(g.findNode(u,'wood')?.id,901,'and try again later');}
+});

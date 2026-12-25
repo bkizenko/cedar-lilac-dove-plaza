@@ -14,7 +14,8 @@ import {yearSecondsOf,simulationDaySeconds} from '../calendarPacing';
 import {plotArea,expansionCost,validPlot} from '../plots';
 import {habitatAt,soilQuality} from '../ecology';
 import {siteReachable} from '../settlements/siteReach';
-import {abandonedFieldSpots,FIELD_SITE_RULES} from '../sitePreparation';
+import {abandonedFieldSpots,clearingApproach,FIELD_SITE_RULES} from '../sitePreparation';
+import {nodeShunned} from '../strayPeople';
 import {sharedAuto} from '../autoScope';
 import {isRivalTeam} from '../factions';
 import {isStoneCamp} from '../stoneStages';
@@ -227,10 +228,13 @@ export function stepRing(g:Game,team:number,limit=1,town:TownWall|undefined=team
 function clearLine(g:Game,team:number,plan:RingPlan){
  let sent=g.state.units.filter(u=>u.team===team&&u.hp>0&&u.workReason==='Clearing the line of the wall'&&u.order==='gather').length;
  const standing=new Set(g.state.buildings.filter(b=>b.team===team&&b.hp>0&&WALL_TYPES.has(b.type)).map(b=>cellKey(b.x,b.z)));
+ let tries=0;
  for(const c of plan.cells){
   if(sent>=3)return;if(c.k==='n'||standing.has(cellKey(c.x,c.z)))continue;
-  const node=[...g.state.trees,...g.state.forage].find(n=>n.amount>0&&Math.hypot(n.x-c.x,n.z-c.z)<2.4);if(!node||g.state.units.some(u=>u.hp>0&&u.node===node))continue;
-  const u=g.state.units.filter(u=>u.team===team&&u.hp>0&&u.type==='worker'&&!u.militia&&!u.prisoner&&!isDependent(g,u)&&!u.jobLock&&!u.carry&&!u.foodRole&&u.job!=='food'&&['idle','gather'].includes(u.order)&&availableToPlanner(u)).sort((a,b)=>Math.hypot(a.x-node.x,a.z-node.z)-Math.hypot(b.x-node.x,b.z-node.z))[0];if(!u)return;
+  const node=[...g.state.trees,...g.state.forage].find(n=>n.amount>0&&Math.hypot(n.x-c.x,n.z-c.z)<2.4&&!nodeShunned(g,team,n.id));if(!node||g.state.units.some(u=>u.hp>0&&u.node===node))continue;
+  const hands=g.state.units.filter(u=>u.team===team&&u.hp>0&&u.type==='worker'&&!u.militia&&!u.prisoner&&!isDependent(g,u)&&!u.jobLock&&!u.carry&&!u.foodRole&&u.job!=='food'&&['idle','gather'].includes(u.order)&&availableToPlanner(u)).sort((a,b)=>Math.hypot(a.x-node.x,a.z-node.z)-Math.hypot(b.x-node.x,b.z-node.z)).filter(u=>!(u.blockedTask===node.id&&(u.retryWorkAt??0)>g.state.time)).slice(0,4);if(!hands.length)continue;
+  // the nearest who can really get at it; the nearest as the crow flies may stand on the other side of a cliff or the wall itself
+  if(tries++>=6)return;const u=hands.find(u=>clearingApproach(g,u,node));if(!u)continue;
   u.order='gather';u.node=node;u.target=null;u.workReason='Clearing the line of the wall';g.invalidateRoute(u);sent++;
  }
 }
