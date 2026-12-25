@@ -121,7 +121,7 @@ import {validRivalCompetence} from './rivalCompetence';
 import {validRivalInvasion} from './rivalInvasion';
 import {validWildPlantState,repairWildPlantSnapshot} from "./ecology";
 import {validTowerPlatformState} from './towerPlatforms';
-import {validProductionState,PRODUCTION_RECIPES} from './production';
+import {validProductionState,PRODUCTION_RECIPES,type ProductionProject} from './production';
 import {validBuildingStores} from './buildingStores';
 import {validWildCraftState} from './wildCraft';
 import {discountQuarryPlans} from "./mining";
@@ -415,6 +415,29 @@ function validExpansionPosts(b:Building,e:NonNullable<Building['expansion']>){
   });
 }
 
+/** Older saves sometimes stored only one side of the worker / paid-batch link. */
+function restoreProductionLinks(s:GameState){
+  const issued=(id:unknown)=>typeof id==='number'&&Number.isSafeInteger(id)&&id>0&&id<s.nextId;
+  if(s.production===undefined){
+    for(const worker of s.units){
+      if(issued(worker.productionProjectId))delete worker.productionProjectId;
+      if(issued(worker.productionApprentice?.projectId))delete worker.productionApprentice;
+    }
+    return;
+  }
+  if(!Array.isArray(s.production?.projects))return;
+  const assignments=new Map<number,ProductionProject|null>();
+  for(const project of s.production.projects){
+    if(!project||project.actorId===null||!issued(project.actorId)||project.phase==='complete'||project.phase==='lost')continue;
+    assignments.set(project.actorId,assignments.has(project.actorId)?null:project);
+  }
+  for(const worker of s.units){
+    const project=assignments.get(worker.id);
+    if(worker.productionProjectId===undefined&&project?.team===worker.team&&issued(project.id))
+      worker.productionProjectId=project.id;
+  }
+}
+
 function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[][]) {
   if (!obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)) fail("!obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)");
   if(raw.cargoVersion!==undefined&&raw.cargoVersion!==1)fail("raw.cargoVersion!==undefined&&raw.cargoVersion!==1");
@@ -515,6 +538,7 @@ function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[
   if(Array.isArray(s.tribes))trimOrigins(s.tribes);
   if(Array.isArray(s.units))dropStaleJourneys(s.units,s);
   if(!validFibreState(s))fail("validFibreState");
+  if(!strict)restoreProductionLinks(s);
   if(!validProductionState(s))fail("validProductionState");
   if(!validBuildingStores(s))fail("validBuildingStores");
   if(!validWildCraftState(s))fail("validWildCraftState");
@@ -1244,7 +1268,8 @@ function readPayload(raw:unknown){
     const r=raw as {version?:unknown;state?:any};
     if(!obj(r)||r.version!==SAVE_VERSION||!obj(r.state)||!Array.isArray(r.state.units)||!Array.isArray(r.state.buildings))throw e;
     // First the quick way: when a named part of the check refuses, only the records that part refuses are left out, together.
-    const named:Mend[]=[],blank=Game.prototype.blank(0) as any;let state=structuredClone(r.state),again:unknown=e;
+    const named:Mend[]=[],blank=Game.prototype.blank(0) as any,state=structuredClone(r.state);
+    let again:unknown=e;
     for(let i=0;i<12&&again;i++){const reason=again instanceof SaveRejection?again.reason:'',fn=STATE_VALIDATORS.get(reason);
       let entry:SaveRepairEntry|null=null;if(fn)try{entry=repairSnapshotState(state,reason,fn,blank);}catch{entry=null;}
       if(!entry)break;for(const t of entry.targets)for(let n=0;n<t.dropped;n++)named.push({what:t.field.replace(/([A-Z])/g,' $1').toLowerCase(),reason});
