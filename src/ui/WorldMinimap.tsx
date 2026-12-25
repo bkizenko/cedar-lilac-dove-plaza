@@ -41,10 +41,14 @@ export function WorldMinimap({hud,engine,overlay,collapse}:{hud:HudSnapshot;engi
   if(!engine||!canvas.current)return;const ctx=canvas.current.getContext('2d');if(!ctx)return;
   // Reuse the canvas pixel buffer; terrain/fog still refresh at the same2Hz.
   const pixels=ctx.createImageData(SIZE,SIZE);
+  let ground:{of:unknown;at:number;terrain:ReturnType<typeof sampleMinimapTerrain>}|null=null;
   const draw=()=>{
    // Read the current game here: a restored/reset world can replace it while the
    // same engine and minimap component remain mounted.
-   const g=engine.game,hud=latest.current,terrain=sampleMinimapTerrain(g,performance.now(),SIZE,viewport),map=terrain.size;
+   const g=engine.game,hud=latest.current,now=performance.now();
+   // Reading twenty-five thousand spots of ground is dear; hills do not move twice a second. People, fog and frame are drawn every time.
+   if(!ground||ground.of!==g.world||now-ground.at>(g.state.speed>=4?4000:1500))ground={of:g.world,at:now,terrain:sampleMinimapTerrain(g,now,SIZE,viewport)};
+   const terrain=ground.terrain,map=terrain.size;
    paintMinimapFog(g,terrain,pixels.data);
    ctx.putImageData(pixels,0,0);
    const point=(x:number,z:number,color:string,r:number)=>{const p=worldToMinimapViewport(x,z,viewport);ctx.fillStyle=color;ctx.beginPath();ctx.arc(p.x,p.y,r,0,Math.PI*2);ctx.fill();};
