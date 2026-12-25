@@ -1,0 +1,20 @@
+export default async(page,shot)=>{
+ await page.waitForFunction(()=>window.__engine?.game?.fieldOnly&&document.querySelector('.hw-battle-open'),null,{timeout:280000});await page.waitForTimeout(4000);
+ const ev=(f,a)=>page.evaluate(f,a).catch(e=>page.evaluate(t=>console.error(t),'EV '+String(e).slice(0,280)));
+ const look=(x,z,d,p,y)=>ev(([x,z,d,p,y])=>{const v=window.__engine.view,g=window.__engine.game;v.look.set(x,g.height(x,z)+.5,z);v.dist=d;v.pitch=p;if(y!==null)v.yaw=y;},[x,z,d,p,y??null]);
+ const mid=()=>page.evaluate(()=>{const us=window.__engine.game.state.units.filter(u=>u.team===0);return{x:us.reduce((n,u)=>n+u.x,0)/us.length,z:us.reduce((n,u)=>n+u.z,0)/us.length};});
+ const say=()=>ev(()=>{const g=window.__engine.game,s=g.state;console.error(JSON.stringify({t:Math.round(s.time),led:s.commanders?.roster.map(c=>[c.team,c.name,c.level,c.promotions.join('+'),c.promotionPoints,c.memberIds.length,c.packed??0,c.status]),forms:s.formations.map(f=>[f.team,f.kind,f.memberIds.length,+f.cohesion.toFixed(2)])}));});
+ await page.click('.hw-battle-open');await page.waitForTimeout(600);await page.selectOption('.hw-battle-set select[aria-label="nothing"], .hw-battle-set fieldset.own label:has-text("Skill") select','4');await page.waitForTimeout(3000);
+ await page.selectOption('.hw-battle-set label:has-text("Enemy") select','still');await page.waitForTimeout(1500);await shot('setup');await page.click('.hw-battle-open');await page.waitForTimeout(700);await say();await shot('choose');
+ let m=await mid();await look(m.x,m.z,20,.5);await page.waitForTimeout(1500);await shot('standard-close');
+ await page.click('.cc-pick button').catch(e=>console.log('no choice'));await page.waitForTimeout(1200);await say();await shot('chosen');
+ await look(m.x,m.z-6,60,.75);await page.click('button:has-text("Pack up")');await page.waitForTimeout(500);
+ const wait=async s=>{const t0=await page.evaluate(()=>window.__engine.game.state.time);await page.waitForFunction(t=>window.__engine.game.state.time>=t,t0+s,{timeout:200000,polling:200}).catch(()=>{});};
+ await wait(9);await say();await shot('column');m=await mid();
+ await ev(m=>{const e=window.__engine;e.game.issueMove(m.x+34,m.z+4);e.pushHud();},m);await wait(9);m=await mid();await look(m.x,m.z,46,.6);await page.waitForTimeout(800);await say();await shot('marching');
+ await wait(8);m=await mid();await look(m.x,m.z,62,.85,0);await page.waitForTimeout(800);await page.click('button:has-text("Unfold")');await page.waitForTimeout(400);
+ const box=await page.locator('#game-root>canvas').first().boundingBox();const cx=box.x+box.width*.5,cy=box.y+box.height*.52;
+ await page.mouse.move(cx,cy);await page.mouse.down();await page.mouse.move(cx+20,cy-60,{steps:4});await page.mouse.move(cx+70,cy-110,{steps:4});await page.waitForTimeout(500);await shot('drawing-the-line');await page.mouse.up();
+ await wait(4);await shot('unfolding');await wait(9);await say();await shot('line');
+ await page.click('.hw-battle-open');await page.waitForTimeout(400);await page.selectOption('.hw-battle-set label:has-text("Enemy") select','attack');await page.click('.hw-battle-open');await wait(14);m=await mid();await look(m.x,m.z,44,.65);await page.waitForTimeout(700);await say();await shot('fight');
+};
