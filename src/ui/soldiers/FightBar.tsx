@@ -55,16 +55,16 @@ export function FightBar({engine,shown=[],change,resize}:{engine:Engine;shown?:r
  const v=useNow(()=>({army:armyNow(engine,0,change?shown:[]),orders:ordersNow(engine),fp:!!engine.firstPerson?.active}));
  if(!v||v.fp||!v.army.men&&!change)return null;const {army,orders:o}=v,g=engine.game;
  const pick=(kind?:FieldKind)=>engine.pickSoldiers(g.state.units.filter((u:Unit)=>playerCombatant(u)&&(!kind||kindOfUnit(g,u)===kind)).map(u=>u.id));
- const say=(label:string,on:boolean,Icon:typeof Shield,go:()=>void,cls?:string)=><button key={label} type="button" className={'fb-do'+(cls?' '+cls:'')} aria-pressed={on} aria-label={label} title={label} onClick={go}><Icon size={27}/></button>;
+ const say=(word:string,label:string,on:boolean,Icon:typeof Shield,go:()=>void,cls?:string)=><button key={label} type="button" className={'fb-do'+(cls?' '+cls:'')} aria-pressed={on} aria-label={label} title={label} onClick={go}><Icon size={24}/><small>{word}</small></button>;
  return <div className="fb" role="toolbar" aria-label="Army">
   <Troops army={army} side={0} pick={pick} change={change} resize={resize}/>
   {(o.picked>0||o.groups.length>0)&&<div className="fb-row">
    {o.groups.map(q=><span key={q.n} className="fb-group"><button type="button" className="fb-do" aria-pressed={q.on} aria-label={`Group ${q.n}, ${q.count}`} title={`Group ${q.n} · key ${q.n}`} onClick={()=>engine.pickSoldiers(engine.soldierGroups().find(k=>k.n===q.n)?.ids??[])}><b>{q.n}</b><small>{q.count}</small></button>{q.on&&<button type="button" className="fb-drop" aria-label={`Dissolve group ${q.n}`} onClick={()=>engine.dropGroup(q.n)}><X size={13}/></button>}</span>)}
-   {o.picked>0&&!o.saved&&o.groups.length<9&&say('Keep these as a group',false,Plus,()=>engine.saveGroup())}
+   {o.picked>0&&!o.saved&&o.groups.length<9&&say('Group','Keep these as a group',false,Plus,()=>engine.saveGroup())}
    {o.picked>0&&<><span className="fb-gap"/>
-    {say('Attack',o.attack,Swords,()=>engine.attack(),'is-attack')}{say('Stop',false,Hand,()=>engine.halt())}{say('Run',o.run,ChevronsRight,()=>engine.toggleRun())}{say('Fall back',o.back,Undo2,()=>engine.fallBack())}
-    {o.fire!==null&&say(o.fire?'Guns: hold fire':'Guns: fire',o.fire,Flame,()=>void engine.dispatch({kind:'guns',unitIds:g.selectedUnits().filter(u=>u.gunId!==undefined).map(u=>u.id),order:o.fire?'hold':'free'}).then(()=>engine.pushHud()))}
-    <span className="fb-gap"/>{SHAPES.map(([k,label,I])=>say(label,o.shape===k,I,()=>engine.formUp(k)))}</>}
+    {say('Attack','Attack',o.attack,Swords,()=>engine.attack(),'is-attack')}{say('Stop','Stop',false,Hand,()=>engine.halt())}{say('Run','Run',o.run,ChevronsRight,()=>engine.toggleRun())}{say('Retreat','Fall back',o.back,Undo2,()=>engine.fallBack())}
+    {o.fire!==null&&say(o.fire?'Hold':'Fire',o.fire?'Guns: hold fire':'Guns: fire',o.fire,Flame,()=>void engine.dispatch({kind:'guns',unitIds:g.selectedUnits().filter(u=>u.gunId!==undefined).map(u=>u.id),order:o.fire?'hold':'free'}).then(()=>engine.pushHud()))}
+    <span className="fb-gap"/>{SHAPES.map(([k,label,I])=>say(label.split(' ·')[0],label,o.shape===k,I,()=>engine.formUp(k)))}</>}
   </div>}
  </div>;
 }

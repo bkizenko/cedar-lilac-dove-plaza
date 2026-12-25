@@ -100,7 +100,7 @@ function blow(g:Game,u:Unit,h:Hand,heavy:boolean,draw:number){
   u.target=t;u.cd=strikeRecovery(g,u,t)*(heavy?R.heavyRest:1);const before=t.hp;h.force=heavy?R.heavyForce:1;
   try{if(shoots(u)&&far)g.fireArrow(u,t);else g.dealDamage(u,t);}finally{h.force=1;}
   noteSwing(g,u);swingCue(g,u);h.swungAt=now;if(!far)tire(g,u,heavy?R.heavyBreath:R.blowBreath);
-  if(!far&&t.hp<before){h.hitAt=now;h.said=t.hp<=0||t.rout?'Down':heavy?'Heavy hit':'Hit';if(heavy&&t.hp>0)stagger(g,u,t);}
+  if(!far&&t.hp<before){h.hitAt=now;if(heavy&&t.hp>0)stagger(g,u,t);}
   return;
  }
  if(far)return;

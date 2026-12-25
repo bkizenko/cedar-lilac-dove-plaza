@@ -25,3 +25,5 @@
 .fb-group small{position:absolute;right:5px;bottom:5px;font:600 11px/1 var(--font-sans,system-ui);opacity:.75}
 .fb .fb-drop{position:absolute;right:-5px;top:-7px;height:22px;min-width:22px;border-radius:50%;background:#1c1d1a}
 @media(max-width:1180px){.fb:not(.fb-foe){flex-direction:column-reverse;align-items:center;gap:6px}}
+.fb .fb-do{align-content:center;gap:3px;height:56px;min-width:56px}
+.fb .fb-do small{font:600 11.5px/1 var(--font-sans,system-ui);white-space:nowrap}

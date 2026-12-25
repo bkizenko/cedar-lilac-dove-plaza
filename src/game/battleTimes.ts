@@ -6,4 +6,5 @@ export const TIMES:{name:string;kinds:FieldKind[];ready:number[]}[]=[
  {name:'Gunpowder',kinds:['pikeman','swordsman','matchlock','cavalry','cannon'],ready:[25,10,40,15,3]},
  {name:'Modern',kinds:['rifledMusket','boltRifle','machineGun','cavalry','quickGun'],ready:[20,40,4,10,3]}];
 export const ageOfArmies=(armies:readonly Army[])=>Math.max(3,...armies.flatMap(a=>a.groups.map(g=>ageOfKind(g.type))));
-export const armyOf=(time:number,counts:readonly number[],skill:number):Army=>({skill,groups:TIMES[time].kinds.map((type,i)=>({type,count:counts[i]})).filter(g=>g.count>0)});
+export const armyOf=(n:Partial<Record<FieldKind,number>>,skill:number):Army=>({skill,groups:(Object.keys(n) as FieldKind[]).filter(k=>n[k]!>0).map(type=>({type,count:n[type]!}))});
+export const readyOf=(time:number)=>Object.fromEntries(TIMES[time].kinds.map((k,i)=>[k,TIMES[time].ready[i]])) as Partial<Record<FieldKind,number>>;
