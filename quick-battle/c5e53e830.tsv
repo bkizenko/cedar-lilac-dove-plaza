@@ -1,0 +1,8 @@
+typecheck	ok
+fighter-hands.test.mjs	ok	# pass 6
+battle-craft.test.mjs	ok	# pass 3
+loose-body.test.mjs	ok	# pass 5
+battle-field.test.mjs	ok	# pass 11
+battle-sandbox.test.mjs	ok	# pass 10
+player-combat-controls.test.mjs	ok	# pass 5
+captivity.test.mjs	ok	# pass 13
