@@ -1,0 +1,21 @@
+typecheck	ok
+guns.test.mjs	ok	# pass 6
+battle.test.mjs	ok	# pass 12
+post-defense-work.test.mjs	ok	# pass 17
+post-defense-construction.test.mjs	ok	# pass 9
+priority-defense.test.mjs	FAILED
+priority-defense.test.mjs	not ok 11 - new village civilians repel a finite camp raid in the real simulation on two landscapes
+priority-defense.test.mjs	  ---
+priority-defense.test.mjs	  duration_ms: 33291.738571
+priority-defense.test.mjs	  type: 'test'
+priority-defense.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/priority-defense.test.mjs:153:1'
+priority-defense.test.mjs	  failureType: 'testCodeFailure'
+priority-defense.test.mjs	  error: 'seed 98765: raiders must fall or withdraw empty-handed; [{"x":40.458745701691,"z":169.59900629931136,"hp":0.43547477541341406,"order":"move","carry":0,"stuck":0},{"x":13.794420358951166,"z":155.6764389657351,"hp":0,"order":"attack","carry":0,"stuck":0},{"x":23.89094785544763,"z":166.40187231679477,"hp":0,"order":"attack","carry":0,"stuck":0}]'
+priority-defense.test.mjs	  code: 'ERR_ASSERTION'
+priority-defense.test.mjs	  name: 'AssertionError'
+priority-defense.test.mjs	  expected: true
+priority-defense.test.mjs	  actual: false
+priority-defense.test.mjs	  operator: '=='
+priority-defense.test.mjs	  stack: |-
+priority-defense.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/priority-defense.test.mjs:166:10
+priority-defense.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/priority-defense.test.mjs:15:19)
