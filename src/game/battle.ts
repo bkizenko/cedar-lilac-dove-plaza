@@ -2,6 +2,7 @@ import {missionMayTargetCivilian} from './conflictIntent';
 import {hasShield} from './arms/shields';
 import {quiverAI} from './arms/quiver';
 import {crewAI} from './guns/work';
+import {wallAI} from './wallTop';
 import {pressedAI} from './arms/pressed';
 import {watchAim} from './arms/aim';
 import {tickWinterTraining} from './arms/winterTraining';
@@ -417,9 +418,11 @@ export function battleAI(g:Game,u:Unit,dt:number):boolean{
  if(m){const step=Math.hypot(u.x-m.px,u.z-m.pz);if(step>u.speed*dt*.5)m.run=Math.min(60,m.run+step);else if(step<u.speed*dt*.15)m.run=0;m.px=u.x;m.pz=u.z;}
  else if(roleOfType(u.type)==='mounted')moment(u);
  if(u.prisoner||u.hp<=0||u.boat){if(u.rout)delete u.rout;if(u.withdraw)delete u.withdraw;return false;}
+ if(u.wallStand&&(u.rout||u.withdraw)){u.order='move';if(wallAI(g,u,dt)&&u.wallStand)return true;}
  if(u.rout){routAI(g,u,dt);return true;}
  if(u.withdraw)return withdrawAI(g,u,dt);
  if(u.gunId!==undefined&&crewAI(g,u,dt))return true;
+ if((u.wallStand||g.state.ladders)&&wallAI(g,u,dt))return true;
  if(u.drilling&&drillGroundAI(g,u,dt))return true;
  if(u.range>=8)watchAim(g,u);
  if(pressedAI(g,u,dt))return true;

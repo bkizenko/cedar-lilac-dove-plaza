@@ -14,6 +14,7 @@ import {createRaidPlan} from './raidIntent';
 import {tuneCombat,type CombatTuning} from './combatTuning';
 import {FORMATION_RULES} from './formations';
 import {GUNS,GUN_KINDS,isGunKind,placeGun,type Gun,type GunKind} from './guns';
+import {manWall} from './wallTop';
 import {ensureFireState} from './forces/fire';
 import type {BldType,ResourceNode,Unit,UnitType} from './types';
 
@@ -150,13 +151,16 @@ export const rosterOf=(g:Game)=>rosters.get(g)!;
 /** Put both armies in their places. Before the fight this can be done again and again on the same ground. */
 export function deployArmies(g:Game,set:FieldSettings){
  const s=g.state,at=STANDS[set.place],foe=enemyTeam(set.place);
- s.units=[];s.formations=[];s.commanders=undefined;s.guns=undefined;s.projectiles=[];s.particles=[];s.floaters=[];g.clearSelect();watchBlows(g);
+ s.units=[];s.formations=[];s.commanders=undefined;s.guns=undefined;s.ladders=undefined;s.projectiles=[];s.particles=[];s.floaters=[];g.clearSelect();watchBlows(g);
  // Strength and nerve belong to the person (people.ts reads them from the number they were born with): new people every time, so no fight is a copy of the last.
  for(let i=Math.floor(Math.random()*97);i>0;i--)g.id();
  const roster:Roster={folk:[],houses:s.buildings.filter(b=>['house','townhall','warehouse'].includes(b.type)).length,mine:[],theirs:[],startedAt:null,spots:new Map()};rosters.set(g,roster);clearFled(g);
  roster.mine=muster(g,set.armies[0],0,at.mine,at.theirs,set);
  roster.theirs=foe===3?band(g,set,at.theirs,at.mine):muster(g,set.armies[1],foe,at.theirs,at.mine,set);
  if(foe===3)roster.folk=settle(g);
+ else if(at.walls!==undefined){ // bows onto the wall that will be struck, ladders for those who come
+  const inside=at.walls?roster.theirs:roster.mine,front=g.state.buildings.filter(b=>b.team===(at.walls?foe:0)&&b.type==='gate').sort((a,b)=>b.z-a.z)[0];if(front){const bows=inside.filter(u=>u.range>=8),hands=inside.filter(u=>u.range<8&&u.type!=='leader');manWall(g,[...bows,...hands.slice(0,Math.ceil(hands.length*.3))],front);}
+  s.ladders={list:[],left:{[at.walls?0:foe]:set.age>=1?Math.max(2,Math.round(armySize(set.armies[at.walls?0:1])/12)):0}};}
  applyTune(g,set.tune);
  for(const u of roster.mine){if(u.gunId===undefined){u.stationOnArrival=true;u.workReason='Ready';}g.selectEntity(u,true);roster.spots.set(u.id,{x:u.x,z:u.z});}
  holdStill(roster.theirs);tellGuns(g,set,pieces(g,foe),'still');for(const q of pieces(g,0))q.quiet=true; // nobody shoots before it begins
@@ -193,7 +197,7 @@ function bringGun(g:Game,set:FieldSettings,side:0|1,kind:GunKind,at:Stand):boole
  const near=g.state.units.filter(u=>u.team!==team&&fighter(u)).sort((a,b)=>Math.hypot(a.x-at.x,a.z-at.z)-Math.hypot(b.x-at.x,b.z-at.z))[0],crew=Array.from({length:GUNS[kind].crew},()=>raise(g,'gunner',team,at.x,at.z,set.armies[side].skill,set.age));
  applyTune(g,set.tune);const q=placeGun(g,kind,team,at,near?Math.atan2(near.x-at.x,near.z-at.z):side?0:Math.PI,crew);list.push(...crew);if(!side&&r.startedAt===null)q.quiet=true;if(side)tellGuns(g,set,[q],r.startedAt===null?'still':set.enemy);return true;
 }
-function tellGuns(g:Game,set:FieldSettings,list:readonly Gun[],to:Enemy){for(const q of list){q.want=undefined;delete q.quiet;delete q.advance;if(to==='still')q.quiet=true;else if(to==='attack'&&set.place!=='defend')q.advance=true;}}
+function tellGuns(g:Game,set:FieldSettings,list:readonly Gun[],to:Enemy){for(const q of list){q.want=undefined;delete q.quiet;delete q.advance;if(to==='still')q.quiet=true;else if(to==='attack'&&(set.place!=='defend'||q.kind==='ram'))q.advance=true;}}
 /** Stand them in ranks round this spot, facing that way. */
 function place(g:Game,units:Unit[],at:Stand,facing:number){
  const fx=Math.sin(facing),fz=Math.cos(facing);
@@ -240,9 +244,9 @@ function sendHost(g:Game,units:readonly Unit[],target:Stand){
  list.forEach((u,i)=>{u.pillage=0;u.stationOnArrival=undefined;u.target=null;u.order='attackmove';u.tx=target.x+(slots?.[i].ox??0);u.tz=target.z+(slots?.[i].oz??0);u.attackDestination={x:u.tx,z:u.tz};u.workReason='Marching to battle';g.invalidateRoute(u);});
 }
 /** Stand where they are and strike only whoever comes within reach: something to try blows on. */
-function holdStill(units:readonly Unit[]){units=units.filter(u=>u.gunId===undefined);dismissHost(units);for(const u of units){if(u.hp<=0||u.seaRaid)continue;u.order='hold';u.stationOnArrival=true;u.pillage=-1;u.assault=undefined;u.target=null;u.attackDestination=null;u.tx=u.x;u.tz=u.z;u.workReason='Standing';}}
+function holdStill(units:readonly Unit[]){units=units.filter(u=>u.gunId===undefined&&!u.wallStand);dismissHost(units);for(const u of units){if(u.hp<=0||u.seaRaid)continue;u.order='hold';u.stationOnArrival=true;u.pillage=-1;u.assault=undefined;u.target=null;u.attackDestination=null;u.tx=u.x;u.tz=u.z;u.workReason='Standing';}}
 /** People in a town under attack stand ready behind the wall and go where it is struck, by the rules every town uses (defendHome, emergencyResponse). */
-function guardTown(units:readonly Unit[]){dismissHost(units);for(const u of units){u.order='idle';u.stationOnArrival=undefined;u.workReason='Guarding the town';}}
+function guardTown(units:readonly Unit[]){units=units.filter(u=>!u.wallStand);dismissHost(units);for(const u of units){u.order='idle';u.stationOnArrival=undefined;u.workReason='Guarding the town';}}
 /** Tell the other side what to do, before or in the middle of the fight. Raiders only ever come to raid. */
 export function setEnemy(g:Game,set:FieldSettings,to:Enemy=set.enemy){
  const r=rosterOf(g),up=r.theirs.filter(u=>u.hp>0&&!u.prisoner);if(r.startedAt===null){r.startedAt=g.state.time;for(const q of pieces(g,0))delete q.quiet;}tellGuns(g,set,pieces(g,enemyTeam(set.place)),to);const crews=up.filter(u=>u.gunId!==undefined);if(crews.length)up.splice(0,up.length,...up.filter(u=>u.gunId===undefined));if(!up.length||enemyTeam(set.place)===3)return;
