@@ -1,0 +1,74 @@
+typecheck	ok
+battle-field.test.mjs	FAILED
+battle-field.test.mjs	not ok 3 - every place sets out two armies that can reach each other, his picked and ready, and nobody moves until he does
+battle-field.test.mjs	  ---
+battle-field.test.mjs	  duration_ms: 16430.572902
+battle-field.test.mjs	  type: 'test'
+battle-field.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/battle-field.test.mjs:29:1'
+battle-field.test.mjs	  failureType: 'testCodeFailure'
+battle-field.test.mjs	  error: |-
+battle-field.test.mjs	    Expected values to be strictly equal:
+battle-field.test.mjs	    
+battle-field.test.mjs	    22 !== 12
+battle-field.test.mjs	    
+battle-field.test.mjs	  code: 'ERR_ASSERTION'
+battle-field.test.mjs	  name: 'AssertionError'
+battle-field.test.mjs	  expected: 12
+battle-field.test.mjs	  actual: 22
+sea-field.test.mjs	FAILED
+sea-field.test.mjs	not ok 3 - sea-field: fleets of age 4 fight until one is dead, taken, or in the water, and the end is said
+sea-field.test.mjs	  ---
+sea-field.test.mjs	  duration_ms: 10212.789355
+sea-field.test.mjs	  type: 'test'
+sea-field.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/sea-field.test.mjs:12:28'
+sea-field.test.mjs	  failureType: 'testCodeFailure'
+sea-field.test.mjs	  error: '[[1,"castleCog",719,6,300,"hunt",1],[1,"castleCog",719,1,306,"hunt",1],[1,"longship",369,1,305,"hunt",1],[0,"longship",304,0,305,null,1],[0,"castleCog",719,6,300,null,1],[0,"castleCog",461,0,305,null,1],[0,"longship",369,5,306,null,1],[0,"longship",315,6,301,"hold",0]]'
+sea-field.test.mjs	  code: 'ERR_ASSERTION'
+sea-field.test.mjs	  name: 'AssertionError'
+sea-field.test.mjs	  expected: true
+sea-field.test.mjs	  actual: false
+sea-field.test.mjs	  operator: '=='
+sea-field.test.mjs	  stack: |-
+sea-field.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/sea-field.test.mjs:13:90)
+sea-field.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+battle-sandbox.test.mjs	ok	# pass 10
+ship-hull-recipes.test.mjs	FAILED
+ship-hull-recipes.test.mjs	not ok 2 - fleet draws each commissioned design with its own instanced mesh, keeps base classes, and the legacy ferry stays with the old mesh
+ship-hull-recipes.test.mjs	  ---
+ship-hull-recipes.test.mjs	  duration_ms: 36.86194
+ship-hull-recipes.test.mjs	  type: 'test'
+ship-hull-recipes.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/ship-hull-recipes.test.mjs:22:1'
+ship-hull-recipes.test.mjs	  failureType: 'testCodeFailure'
+ship-hull-recipes.test.mjs	  error: 'g.state.units is not iterable'
+ship-hull-recipes.test.mjs	  code: 'ERR_TEST_FAILURE'
+ship-hull-recipes.test.mjs	  name: 'TypeError'
+ship-hull-recipes.test.mjs	  stack: |-
+ship-hull-recipes.test.mjs	    chosenShips (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/game/sea/orders.ts:16:102)
+ship-hull-recipes.test.mjs	    HullFleet.sync (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/scene/hullFleet.ts:22:93)
+ship-hull-recipes.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/ship-hull-recipes.test.mjs:26:82)
+ship-hull-recipes.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+ship-hull-recipes.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+boat-selection.test.mjs	ok	# pass 9
+naval-fleet.test.mjs	ok	# pass 11
+sea-war.test.mjs	ok	# pass 14
+riverboats.test.mjs	ok	# pass 8
+sea-raiders.test.mjs	ok	# pass 3
+foreign-boat-attack.test.mjs	ok	# pass 5
+ships-sections.test.mjs	ok	# pass 6
+naval-owner-controls.test.mjs	FAILED
+naval-owner-controls.test.mjs	not ok 2 - real contextual naval UI pays port work, resumes original paid hull after reload, launches it and loads conserved supplies
+naval-owner-controls.test.mjs	  ---
+naval-owner-controls.test.mjs	  duration_ms: 25422.907029
+naval-owner-controls.test.mjs	  type: 'test'
+naval-owner-controls.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/naval-owner-controls.test.mjs:28:1'
+naval-owner-controls.test.mjs	  failureType: 'testCodeFailure'
+naval-owner-controls.test.mjs	  error: '{"time":302.5,"naval":{"version":1,"ports":[{"dockId":5443,"team":0,"works":{}}],"projects":[{"id":5446,"dockId":5443,"team":0,"work":"breakwater","builderId":5445,"progress":15.75,"paid":{"wood":40,"stone":36,"cordage":0},"phase":"building"}],"vessels":[],"commissions":[],"boardings":[],"events":[],"blockades":[]},"people":[{"id":5177,"order":"hold","x":-179.98899507563027,"z":-124.51940297891652,"reason":"Manual work — select this resident and give an order"},{"id":5178,"order":"hold","x":-182.5,"z":-126.6698729810778,"reason":"Waiting for your orders · Auto work is off"},{"id":5179,"order":"hold","x":-182.5,"z":-135.33012701892218,"reason":"Waiting for your orders · Auto work is off"},{"id":5180,"order":"hold","x":-176,"z":-133,"reason":"Waiting for your orders · Auto work is off"},{"id":5181,"order":"hold","x":-185,"z":-132,"reason":"Waiting for your orders · Auto work is off"},{"id":5444,"order":"hold","x":289.38559575687646,"z":-412.3458658251478},{"id":5445,"order":"move","x":278.5606175788219,"z":-412.82900159315795}]}'
+naval-owner-controls.test.mjs	  code: 'ERR_ASSERTION'
+naval-owner-controls.test.mjs	  name: 'AssertionError'
+naval-owner-controls.test.mjs	  expected: true
+naval-owner-controls.test.mjs	  actual: false
+naval-owner-controls.test.mjs	  operator: '=='
+naval-owner-controls.test.mjs	  stack: |-
+naval-owner-controls.test.mjs	    drive (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/naval-owner-controls.test.mjs:13:152)
+naval-owner-controls.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/naval-owner-controls.test.mjs:31:164)
+save-always-opens.test.mjs	ok	# pass 18
