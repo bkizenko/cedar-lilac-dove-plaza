@@ -1,0 +1,19 @@
+typecheck	ok
+battle.test.mjs	ok	# pass 12
+fighter-hands.test.mjs	ok	# pass 6
+battle-field.test.mjs	ok	# pass 11
+first-person.test.mjs	ok	# pass 12
+first-person-actions.test.mjs	ok	# pass 11
+battle-sandbox.test.mjs	ok	# pass 10
+player-combat-controls.test.mjs	ok	# pass 5
+combat-doctrine.test.mjs	ok	# pass 9
+horn-charge.test.mjs	ok	# pass 13
+rival-siege.test.mjs	ok	# pass 2
+minimap-model.test.mjs	ok	# pass 7
+squads.test.mjs	ok	# pass 4
+audio-sfx-bus.test.mjs	ok	# pass 13
+archery-drill.test.mjs	ok	# pass 5
+mass-raid.test.mjs	ok	# pass 7
+soldier-orders.test.mjs	ok	# pass 8
+ways-in.test.mjs	ok	# pass 6
+rival-invasion.test.mjs	ok	# pass 13
