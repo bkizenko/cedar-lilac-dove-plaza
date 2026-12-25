@@ -1,4 +1,4 @@
-import {beginSectionalBuild,resumeSectionalBuild,sectionalBuildIssue} from './ships/index';
+import {lashRaft} from './sea/firstBoat';
 import {COASTAL_BOOTSTRAP_RULES} from './coastalRules';
 import{handedOver}from'./communityHandoverValidation';
 import{chooseBoatClass,BOAT_CLASSES}from'./boatClasses';
@@ -50,8 +50,7 @@ export function reviewCoastalCommissioning(g:Game){
   const builder=g.state.units.find(u=>free(g,u,t.id)&&!!g.interactionSpot(u,dock!));if(!builder){block(c,'Need one free adult with a physical route to the dock bench');continue;}
   const hullClass=chooseBoatClass(g,t.id),hullCost=BOAT_CLASSES[hullClass??'riverboat'];
   // No stone to spare, as so often on a small island: a raft of lashed logs wants none, and brings some home.
-  if(t.stone<hullCost.stone){const half=g.state.ships?.builds.find(b=>b.team===t.id);if(half){if(half.phase==='paused')resumeSectionalBuild(g,half.id,[builder.id],t.id);block(c,'A raft is being lashed together: no stone could be spared for a boat');continue;}
-   if(t.wood>=38&&!sectionalBuildIssue(g,dock.id,'logRaft',[builder.id],t.id)&&beginSectionalBuild(g,dock.id,'logRaft',[builder.id],t.id).accepted){block(c,'A raft is being lashed together: no stone could be spared for a boat');continue;}}
+  if(t.stone<hullCost.stone&&lashRaft(g,dock,builder,t.id)){block(c,'A raft is being lashed together: no stone could be spared for a boat');continue;}
   if(t.wood-hullCost.wood<12||t.stone-hullCost.stone<0){block(c,'Not enough timber or stone laid in for the hull');continue;}
   if(!beginRiverboat(g,dock.id,t.id,builder.id,hullClass)){block(c,'Paid boat construction is waiting for an available dock bench');continue;}
   c.projectId=builder.haulageWork?.projectId;c.actorId=builder.id;c.phase='hull';c.metrics.hullPayments++;c.reason=`Hull inputs paid once; the builder must travel and complete ${hullCost.seconds} seconds of bench labor`;
