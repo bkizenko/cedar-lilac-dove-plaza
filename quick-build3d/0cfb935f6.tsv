@@ -1,0 +1,40 @@
+typecheck	ok
+placement-fixes.test.mjs	ok	# pass 14
+building-textures.test.mjs	ok	# pass 10
+detail-level.test.mjs	ok	# pass 9
+late-city-render-budget.test.mjs	ok	# pass 2
+build3d.test.mjs	ok	# pass 7
+buildings-expand.test.mjs	FAILED
+civ-skin.test.mjs	ok	# pass 17
+carved-buildings.test.mjs	FAILED
+carved-buildings.test.mjs	not ok 1 - every carved type maps to a known family and real building ID with its unchanged footprint
+carved-buildings.test.mjs	  ---
+carved-buildings.test.mjs	  duration_ms: 265.242039
+carved-buildings.test.mjs	  type: 'test'
+carved-buildings.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/carved-buildings.test.mjs:27:1'
+carved-buildings.test.mjs	  failureType: 'testCodeFailure'
+carved-buildings.test.mjs	  error: |-
+carved-buildings.test.mjs	    Expected values to be strictly deep-equal:
+carved-buildings.test.mjs	    + actual - expected
+carved-buildings.test.mjs	    
+carved-buildings.test.mjs	      [
+carved-buildings.test.mjs	        'brickworks',
+carved-buildings.test.mjs	        'colliery',
+carved-buildings.test.mjs	    +   'henhouse',
+carved-buildings.test.mjs	    +   'inkhouse',
+town-walls.test.mjs	FAILED
+town-walls.test.mjs	not ok 9 - siege: raiders sent at the hall break one way in through a finished wall
+town-walls.test.mjs	  ---
+town-walls.test.mjs	  duration_ms: 3322.990461
+town-walls.test.mjs	  type: 'test'
+town-walls.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:119:45'
+town-walls.test.mjs	  failureType: 'testCodeFailure'
+town-walls.test.mjs	  error: 'they break in'
+town-walls.test.mjs	  code: 'ERR_ASSERTION'
+town-walls.test.mjs	  name: 'AssertionError'
+town-walls.test.mjs	  expected: true
+town-walls.test.mjs	  actual: false
+town-walls.test.mjs	  operator: '=='
+town-walls.test.mjs	  stack: |-
+town-walls.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:128:9
+town-walls.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:7:225)
