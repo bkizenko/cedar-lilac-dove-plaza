@@ -1,0 +1,68 @@
+typecheck	ok
+sea-ponds.test.mjs	ok	# pass 2
+sea-raiders.test.mjs	ok	# pass 3
+naval-fleet.test.mjs	ok	# pass 11
+riverboats.test.mjs	ok	# pass 8
+sea-harbour.test.mjs	ok	# pass 5
+sea-war.test.mjs	FAILED
+sea-war.test.mjs	not ok 1 - sea-fight: two enemy ships find each other and one side wins by blows that land on people and hulls
+sea-war.test.mjs	  ---
+sea-war.test.mjs	  duration_ms: 12948.412019
+sea-war.test.mjs	  type: 'test'
+sea-war.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/sea-war.test.mjs:30:1'
+sea-war.test.mjs	  failureType: 'testCodeFailure'
+sea-war.test.mjs	  error: 'hp 369.69996899812963'
+sea-war.test.mjs	  code: 'ERR_ASSERTION'
+sea-war.test.mjs	  name: 'AssertionError'
+sea-war.test.mjs	  expected: true
+sea-war.test.mjs	  actual: false
+sea-war.test.mjs	  operator: '=='
+sea-war.test.mjs	  stack: |-
+sea-war.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/sea-war.test.mjs:32:9)
+sea-war.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+water-highway.test.mjs	ok	# pass 5
+commerce.test.mjs	ok	# pass 7
+deals.test.mjs	ok	# pass 12
+mass-raid.test.mjs	ok	# pass 7
+coastal-trade.test.mjs	ok	# pass 9
+trade-needs.test.mjs	ok	# pass 27
+boat-real-shore.test.mjs	ok	# pass 2
+foreign-boat-attack.test.mjs	ok	# pass 5
+save-always-opens.test.mjs	ok	# pass 15
+raider-bands.test.mjs	FAILED
+raider-bands.test.mjs	not ok 5 - hired against a people they go there, and the victim may learn who paid; the same for the player and for others
+raider-bands.test.mjs	  ---
+raider-bands.test.mjs	  duration_ms: 4157.797465
+raider-bands.test.mjs	  type: 'test'
+raider-bands.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/raider-bands.test.mjs:52:1'
+raider-bands.test.mjs	  failureType: 'testCodeFailure'
+raider-bands.test.mjs	  error: |-
+raider-bands.test.mjs	    Expected values to be strictly equal:
+raider-bands.test.mjs	    
+raider-bands.test.mjs	    2 !== 1
+raider-bands.test.mjs	    
+raider-bands.test.mjs	  code: 'ERR_ASSERTION'
+raider-bands.test.mjs	  name: 'AssertionError'
+raider-bands.test.mjs	  expected: 1
+raider-bands.test.mjs	  actual: 2
+raider-bands.test.mjs	--
+raider-bands.test.mjs	not ok 9 - where carriers walk between two peoples, raiders lie in wait and rob them, whoever they are
+raider-bands.test.mjs	  ---
+raider-bands.test.mjs	  duration_ms: 27796.192868
+raider-bands.test.mjs	  type: 'test'
+raider-bands.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/raider-bands.test.mjs:77:1'
+raider-bands.test.mjs	  failureType: 'testCodeFailure'
+raider-bands.test.mjs	  error: '12 home'
+raider-bands.test.mjs	  code: 'ERR_ASSERTION'
+raider-bands.test.mjs	  name: 'AssertionError'
+raider-bands.test.mjs	  expected: true
+raider-bands.test.mjs	  actual: false
+raider-bands.test.mjs	  operator: '=='
+raider-bands.test.mjs	  stack: |-
+raider-bands.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/raider-bands.test.mjs:85:32
+raider-bands.test.mjs	    seeded (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/raider-bands.test.mjs:13:140)
+ships-sections.test.mjs	ok	# pass 6
+play-smoke.test.mjs	FAILED
+road-and-shipwright.test.mjs	ok	# pass 10
+naval-owner-controls.test.mjs	ok	# pass 4
+rival-invasion.test.mjs	ok	# pass 13
