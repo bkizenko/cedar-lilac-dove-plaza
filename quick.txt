@@ -1,0 +1,13 @@
+scripts/battle-field.test.mjs
+scripts/save-always-opens.test.mjs
+scripts/raider-bands.test.mjs
+scripts/trade-needs.test.mjs
+scripts/bundle-smoke.test.mjs
+scripts/mind-town.test.mjs
+scripts/campaign-host.test.mjs
+scripts/build3d.test.mjs
+scripts/civ-skin.test.mjs
+scripts/placement-fixes.test.mjs
+scripts/people-human.test.mjs
+scripts/soldier-controls.test.mjs
+scripts/sea-war.test.mjs
