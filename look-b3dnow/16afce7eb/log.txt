@@ -1,0 +1,3 @@
+ERR Switched to client rendering because the server rendering errored:
+
+window is not defined
