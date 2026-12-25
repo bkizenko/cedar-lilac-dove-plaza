@@ -5537,7 +5537,7 @@ export class Game {
     }
     if (u.wildWorkId!==undefined&&wildCraftAI(this,u,dt))return;
     if (u.order === "idle") {
-      this.workBoard.assign(this, u);
+      this.workBoard.assignIdle(this, u);
       return;
     }
     if (u.order === "build") {

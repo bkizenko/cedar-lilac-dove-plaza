@@ -50,6 +50,19 @@ function follow(r:Roll,p:Unit){
  const old=r.trades.get(p);if(old===undefined)return;const now=tradeOf(p);if(old===now)return;
  if(old===1)r.wood--;else if(old===2)r.stone--;if(now===1)r.wood++;else if(now===2)r.stone++;r.trades.set(p,now);
 }
+/** Who is out searching, and how many grown hands there are, told the same way: counted once, then followed as each asker takes a job. The asker is left out of the searches. */
+type Quest=0|1|2|3;
+const questOf=(p:Unit):Quest=>p.order!=='explore'?0:p.searchJob==='food'||p.searchJob==='hunt'?1:p.searchJob==='wood'?2:p.searchJob==='stone'?3:0;
+type Search={adults:number;out:[number,number,number,number];quests:Map<Unit,Quest>;last:Unit|null};
+export function searchesFromRoll(g:Game,u:Unit):{adults:number;food:number;wood:number;stone:number}|null{
+ if(!tallies.has(g))return null;
+ const s=onceAStep<Search>(g,'searches',u.team,()=>{const s:Search={adults:0,out:[0,0,0,0],quests:new Map(),last:null};
+  for(const p of countOf(g)!.teams.get(u.team)??[]){if(!(p.hp>0))continue;if(p.type==='worker'&&!(p.maturesAt!==undefined&&p.maturesAt>g.state.time))s.adults++;const q=questOf(p);s.quests.set(p,q);s.out[q]++;}
+  return s;});
+ const follow=(p:Unit)=>{const old=s.quests.get(p);if(old===undefined)return;const now=questOf(p);if(now!==old){s.out[old]--;s.out[now]++;s.quests.set(p,now);}};
+ if(s.last)follow(s.last);follow(u);s.last=u;const own=s.quests.get(u);
+ return{adults:s.adults,food:s.out[1]-(own===1?1:0),wood:s.out[2]-(own===2?1:0),stone:s.out[3]-(own===3?1:0)};
+}
 /** Fill `crew` for the person now choosing: everyone else's trades, with the job the last asker took. */
 export function crewFromRoll(g:Game,crew:CrewCount,team:number){
  const r=crewRoll(g,team);if(!r)return false;
