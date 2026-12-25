@@ -67,7 +67,8 @@ export class HumanLayer{
   if(!p.outfit||now-p.dressed>.4){p.dressed=now;this.wear(u,p,cls,w);}
   const o=p.outfit!,id=w.identity(u.team),look=id.look??LOOKS.aureline,gear=w.gearOf(u);
   // size: the simulation's stature with the people's and the person's own height
-  const hk=look.body.height*(p.ind?.height??1)*(cls==='child'?.62:cls==='elder'?.965:o.female>.5?.945:1),sc:[number,number,number]=[scale[0]*hk,scale[1]*hk,scale[2]*hk],body=sc[1]*UNIT;
+  const hk=look.body.height*(p.ind?.height??1)*(cls==='child'?.62:cls==='elder'?.965:o.female>.5?.945:1),// far off, a slight body is drawn broader, so that dress and work still read from the ordinary height
+   far=Math.max(0,Math.min(1,(dist-22)/38))*(w.closeUp?0:1),sc:[number,number,number]=[scale[0]*hk*(1+.24*far),scale[1]*hk*(1+.08*far),scale[2]*hk*(1+.24*far)],body=scale[1]*hk*UNIT;
   // ---- what the person does
   const dt=Math.max(0,Math.min(2,w.time-p.time)),moved=Math.min(6,Math.hypot(u.x-p.x,u.z-p.z)),speedUp=Math.max(1,w.timeScale??1);
   if(dt>1e-3){const v=moved/dt;p.speed+=(v-p.speed)*Math.min(1,dt/speedUp*9);}else if(this.real>0&&w.time===p.time)p.speed+=(0-p.speed)*0;
@@ -90,14 +91,14 @@ export class HumanLayer{
   // ---- the pose, as often as it can be seen
   {p.posed=now;const n=p.now;
    if(q<=2&&this.heightAt&&!u.boat&&now-p.slopeAt>.12){p.slopeAt=now;const s=Math.sin(u.facing),c=Math.cos(u.facing),h=this.heightAt,e=.45,f=(h(u.x+s*e,u.z+c*e)-h(u.x-s*e,u.z-c*e))/(2*e),l=(h(u.x+c*e,u.z-s*e)-h(u.x-c*e,u.z+s*e))/(2*e),lim=(x:number)=>Math.max(-.8,Math.min(.8,Number.isFinite(x)?x:0));p.up+=(lim(f)-p.up)*.5;p.side+=(lim(l)-p.side)*.5;}
-   const g:GaitInput={phase:p.gait,speed:mv,load:carry?.mass??0,up:p.up,side:p.side,carry:carry?.style??null,sway:p.r,swing:(p.r*7)%1,weapon:choice.hold,shield:shield&&!carry,woman:o.female,old:cls==='elder'?1:0,child:cls==='child',pull:choice.pull};
+   const g:GaitInput={phase:p.gait,speed:mv,load:carry?.mass??0,up:p.up,side:p.side,carry:carry?.style??null,sway:p.r,swing:(p.r*7)%1,weapon:choice.hold,shield:shield&&!carry,woman:o.female,old:cls==='elder'?1:0,child:cls==='child',pull:choice.pull,wrapped:o.pieces[0].includes('mantle:poncho')};
    if(key==='go')gait(_a,g);else if(choice.motion){sample(_a,choice.motion,phase);onSlope(_a,p.up,p.side,!!MOTIONS[choice.motion].low);}else stand(_a,w.time/Math.max(1,speedUp*.5)+p.r*60,p.r,g);
    if(p.blend<1){const t=p.blend*p.blend*(3-2*p.blend);mixPose(_a,p.from,_a,t);}
    const hit=p.hitAt===undefined?0:flinchWeight((w.time-p.hitAt)/speedUp);if(hit>0){sample(_b,'flinch',.3);mixPose(_a,_a,_b,hit*.8);}
    n.set(_a);
   }
   const item=(h:string|undefined|null):Held|null=>{if(!h)return null;if(h==='standard'||h==='staff'||h==='shield')return this.emblem(h as ItemId,u,w,gear);const held=w.heldOf?.(u,h as ItemId)??null;return {id:h,skin:look.id,era:held?.era??itemEraForAge(w.era),condition:held?.condition};};
-  const show=p.show={id:u.id,pieces:o.pieces[q],pose:p.now,build:o.build,female:o.female,x:u.x,y:u.y+bob,z:u.z,yaw:u.facing,scale:sc,q,toolR:carry?null:item(choice.right),toolL:carry||choice.left===null?null:item(choice.left??(shield?'shield':null)),props:q<=2&&p.blend>.5?choice.props:undefined,phase,load:choice.motion?null:p.load,hold:false} as Performer;
+  const show=p.show={id:u.id,pieces:o.pieces[q],pose:p.now,build:o.build,female:o.female,x:u.x,y:u.y+bob,z:u.z,yaw:u.facing,scale:sc,q,toolR:carry?null:item(choice.right),toolL:carry||choice.left===null?null:item(choice.left??(shield?'shield':null)),props:q<=2&&p.blend>.5?choice.props:undefined,phase,load:choice.motion?null:p.load,hold:false,seconds:this.lastReal%10000} as Performer;
   this.stage.person(show);this.deaths.see(u,w.time,scale[0],o.pieces[0].join(),cls,{o,sc,yaw:u.facing});this.stats.people++;this.stats.tiers[Math.min(2,Math.max(0,q-1))]++;return true;
  }
  writeCorpses(heightAt:(x:number,z:number)=>number,visible:(x:number,z:number)=>boolean){

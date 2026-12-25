@@ -11,7 +11,7 @@ import {itemMaterial,meshGeometry} from '../itemGeometry';
 /** Old rig units (1.19 to the crown) to metres of the new body. Items were cut in those units. */
 export const UNIT=1.19/1.75;
 export type Held={/** a rig item id with a modelled item, or a prop */id:string;skin?:string|null;era?:number;condition?:number;shieldKind?:string;/** drawn from this geometry instead (standards with the people's own cloth) */make?:{key:string;geometry:()=>THREE.BufferGeometry}};
-export type Performer={id:number;pieces:readonly string[];pose:Pose;build:Build;female:number;x:number;y:number;z:number;yaw:number;scale:readonly [number,number,number];q:Q;toolR?:Held|null;toolL?:Held|null;props?:readonly PropAt[];phase:number;/** a load on the body (loads.ts key) */load?:string|null;/** keep last frame's joints (people far away move at a lower rate) */hold?:boolean};
+export type Performer={id:number;pieces:readonly string[];pose:Pose;build:Build;female:number;x:number;y:number;z:number;yaw:number;scale:readonly [number,number,number];q:Q;toolR?:Held|null;toolL?:Held|null;props?:readonly PropAt[];phase:number;/** real seconds, for the eyes */seconds?:number;/** a load on the body (loads.ts key) */load?:string|null;/** keep last frame's joints (people far away move at a lower rate) */hold?:boolean};
 type Batch={mesh:THREE.InstancedMesh;n:number;used:number;tris:number};
 const propTints=(()=>{const c=new Uint8Array(17*4);for(const [k,v] of Object.entries(PROP_TINTS)){const n=parseInt(v.slice(1),16);c.set([n>>16,n>>8&255,n&255,+k===0?0:255],+k*4);}c[5*4+3]=0;c[16*4+3]=0;return c;})();
 const I12=new Float32Array(SKIN_FLOATS);
@@ -24,7 +24,7 @@ export class HumanStage{
  person(p:Performer):Solved|null{
   const c=this.crowd,{row,fresh}=c.row(p.id),S=p.scale;let r:Solved|null=null,tool=this.solved.get(p.id);
   if(!p.hold||fresh||!tool){const o=c.skinAt(row);r=solve(p.pose,p.build,c.poseArray,o);if(!tool){tool={R:new Float64Array(12),L:new Float64Array(12)};this.solved.set(p.id,tool);}tool.R.set(r.toolR);tool.L.set(r.toolL);}
-  c.place(row,p.x,p.y,p.z,p.yaw,S[0]*UNIT,S[1]*UNIT,S[2]*UNIT,p.female);for(const id of p.pieces)c.wear(row,id,p.q);
+  c.place(row,p.x,p.y,p.z,p.yaw,S[0]*UNIT,S[1]*UNIT,S[2]*UNIT,p.female);if(p.q<=1){const t=p.seconds??0,s=(p.id*.6180339)%1,g=Math.floor(t*(.35+.3*s)+s*9),h=(n:number)=>{const v=Math.sin((g+n)*127.1+s*311.7)*43758.5;return v-Math.floor(v);},b=(t*.27+s*5)%1;c.gaze(row,(h(1)-.5)*.2,(h(2)-.62)*.12,b<.03?Math.sin(b/.03*Math.PI):0);}for(const id of p.pieces)c.wear(row,id,p.q);
   if(p.load){let n=this.propRow.get(p.id+'~load');if(n===undefined){n=-1-this.propRow.size;this.propRow.set(p.id+'~load',n);}const l=c.row(n);c.copyRow(row,l.row);if(l.fresh)c.tints(l.row,propTints);c.wear(l.row,p.load,p.q);}
   if(p.toolR)this.hold(p,p.toolR,tool.R,'R');if(p.toolL)this.hold(p,p.toolL,tool.L,'L');
   if(p.props)p.props.forEach((a,i)=>{if(a.show&&!(p.phase>=a.show[0]&&p.phase<a.show[1]))return;
