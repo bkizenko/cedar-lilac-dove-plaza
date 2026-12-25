@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+**Dec 25 · Prisoner escape after a second raid.** [Native raid and strict Continue replay](docs/playtests/defense-custody-renewal-dec25/README.md). If the final prisoner escapes on the custody sweep, the guard now continues the existing weapon return and saved job. The original mature cooking replay and Mac verification remain open.
+
 **Dec 25 · Civilian work after prisoner duty.** [Controlled raid, custody and Continue replay](docs/playtests/defense-custody-dec25/README.md). A temporary defender keeps the borrowed spear until the last assigned prisoner leaves their care, then returns it and delivers timber from the saved job. C00 still needs the original mature cooking replay and Mac verification.
 
 **Dec 25 · Weapon return after a renewed alarm.** [Native hearth and paid meal evidence](docs/playtests/defense-hearth-relief-dec25/README.md). A temporary defender who reloads during a second alarm must finish returning the borrowed spear, even if the new alarm did not issue another weapon. The original mature cooking replay and the wounded raider rally remain open.
