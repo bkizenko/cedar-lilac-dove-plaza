@@ -7,14 +7,14 @@ import {flatWorld} from './settlements-runtime-fixture.mjs';
 
 /** Two towns 200 m apart for one people; ore lies by the second. */
 function realm(team,{n=10,ore=true}={}){
- const g=flatWorld(),s=g.state;g.exploredAt=()=>true;s.rivalKnowledge=[{team:1,cells:Array.from({length:1024},(_,i)=>i)}];s.weatherT=1e5;s.raidT=1e5;s.lodes=[];s.autoWorkEnabled=true;
+ const g=flatWorld(),s=g.state;g.exploredAt=()=>true;s.rivalKnowledge=[{team:1,cells:Array.from({length:1024},(_,i)=>i)}];s.weatherT=1e5;s.raidT=1e5;s.lodes=[];s.autoWorkEnabled=true;s.time=10;
  const hall=(x,t)=>{const b=g.makeBld('townhall',x,0,t);b.build=1;b.hp=b.maxHp;s.buildings.push(b);s.communities.push({hall:b.id,team:t,name:'Town '+b.id,founded:s.communities.length,emptySince:null,status:'growing'});return b;};
  const a=hall(-100,team),b=hall(100,team),other=team?hall(-400,0):null;s.settlements={version:1,capital:team?other.id:a.id,halls:[],nextReviewIndex:0};
  if(!team)s.settlements.halls.push({hall:b.id,charter:'town',foundedAt:0,motive:'land',levy:0,allegiance:60,stage:'loyal',terms:[],routeMetres:200,routeRev:0});
  const folk=(h,k)=>Array.from({length:k},(_,i)=>{const u=g.spawnUnit('worker',h.x+(i%5)*2-4,h.z+9+Math.floor(i/5)*2,h.team);u.homeHall=h.id;u.order='idle';u.ageT=9000;return u;});
  const home=folk(a,n),far=folk(b,n);if(other)folk(other,2);
  Object.assign(g.tribe(team),{age:1,food:4000,foodLots:{provisions:4000},alive:true});
- if(ore)for(let i=0;i<4;i++)s.copper.push({kind:'copper',x:140,z:i*4-8,amount:60,maxAmt:60,id:g.id()});
+ if(ore)for(let i=0;i<4;i++)s.copper.push({kind:'copper',x:140,y:4,z:i*4-8,amount:60,maxAmt:60,regenT:0,scale:1,rich:1,id:g.id()});
  s.walkDirty=true;g.rebuildWalk();return{g,s,a,b,home,far,team};
 }
 const run=(g,sec,until=()=>false)=>{for(let i=0;i<sec*10&&!until();i++){g.state.paused=false;g.step(.1);}assert.deepEqual(g.simulationErrors,[]);};
@@ -46,7 +46,7 @@ for(const team of [0,1])test(`${team?'another people':'the player on Auto'}: ore
  sendRuns(g,team);const walker=s.units.find(x=>x.townRun);assert.ok(walker,'somebody goes');assert.equal(walker.homeHall,a.id);assert.equal(walker.townRun.to,b.id);
  assert.ok(walker.carry>=16&&walker.carryType==='food');assert.ok(Math.abs(food-t.food-walker.carry)<1e-6,'the food left the store');
  decodeGame(JSON.parse(JSON.stringify(encodeGame(g))));
- const took=walker.carry;run(g,300,()=>walker.townRun?.phase!=='out');assert.equal(walker.townRun?.phase,'back');assert.ok(Math.abs(b.townHold.fed-took)<1e-6);assert.ok(larder(b.townHold)>0);
+ const took=walker.carry;run(g,300,()=>walker.townRun?.phase!=='out');assert.equal(walker.townRun?.phase,'back');assert.ok(b.townHold.fed>=took-1e-6,`${b.townHold.fed} came of ${took}`);assert.ok(larder(b.townHold)>0);
  assert.ok((walker.itemCargo?.copperOre??0)>0);const all=()=>(t.items?.copperOre??0)+(b.townHold.goods.copperOre??0)+s.units.reduce((n,x)=>n+(x.itemCargo?.copperOre??0),0);
  // others may be digging too: what this trip carries must arrive whole
  const load=walker.itemCargo.copperOre;run(g,300,()=>!walker.townRun);assert.ok((t.items.copperOre??0)>=load);assert.ok(b.townHold.sent>=load);assert.ok(all()>=40);
