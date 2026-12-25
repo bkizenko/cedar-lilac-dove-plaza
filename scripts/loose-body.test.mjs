@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import {buildField,plainField,rosterOf} from '../src/game/battleField.ts';
 import {ownWay,BODY_RULES} from '../src/game/looseBody.ts';
 import {isRunning} from '../src/game/running.ts';
+import {formUp} from '../src/game/formUp.ts';
+import {combatModel} from '../src/game/combatView.ts';
+import {formationOf,setPreferredFormation} from '../src/game/combatDoctrine.ts';
 
 const field=(place='field',n=16)=>{const s=plainField();s.place=place;for(const a of s.armies)a.groups=[{type:'spearman',count:n}];const g=buildField(s);g.banner=()=>{};return{g,r:rosterOf(g)};};
 const pick=(g,l)=>{g.clearSelect();for(const u of l)g.selectEntity(u,true);};
@@ -42,4 +45,10 @@ test('they run the last stretch at a foe and past one, for both peoples',()=>{
 test('one of a chosen crowd clicked is picked alone, clicked again let go, and shift only drops that one',()=>{
  const {g,r}=field(),u=r.mine[3];pick(g,r.mine);g.selectEntity(u,true,true);assert.equal(g.selectedUnits().length,15);
  pick(g,r.mine);g.selectEntity(u,false,true);assert.deepEqual(g.selectedUnits(),[u]);g.selectEntity(u,false,true);assert.equal(g.selectedUnits().length,0);
+});
+test('the lit formation is the one the chosen people stand in, for every company of them',()=>{
+ const {g,r}=field('field',60);pick(g,r.mine);assert.ok(formUp(g,r.mine,'wedge'));assert.equal(combatModel(g).preferred,'wedge');
+ g.issueMove(r.mine[0].x,r.mine[0].z-20);assert.ok(new Set(r.mine.map(u=>formationOf(g,u)?.id)).size>1,'more than one company');assert.ok(formUp(g,r.mine,'shieldWall'));
+ assert.ok(r.mine.every(u=>!formationOf(g,u)||formationOf(g,u).kind==='shieldWall'));assert.equal(combatModel(g).preferred,'shieldWall');
+ setPreferredFormation(g,'line');assert.equal(combatModel(g).preferred,'shieldWall','what is, not what was pressed');g.clearSelect();assert.equal(combatModel(g).preferred,'line');
 });
