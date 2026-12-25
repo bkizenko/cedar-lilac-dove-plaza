@@ -82,6 +82,7 @@ export const commandersState=(g:Game)=>st(g).commanders;
 export function enableCommanders(g:Game,rivals=true){return st(g).commanders??={version:1,roster:[],rivals};}
 const traitDef=(id:string)=>COMMANDER_TRAITS.find(t=>t.id===id);
 const promotionDef=(id:string)=>COMMANDER_PROMOTIONS.find(p=>p.id===id);
+export const promotionName=(id:string)=>{const p=promotionDef(id);return p?p.says?`${p.name}. ${p.says}.`:p.name:id;};
 const isLive=(c:Pick<Commander,'status'>)=>c.status==='serving'||c.status==='captured';
 const clamp=(n:number,lo:number,hi:number)=>Math.max(lo,Math.min(hi,n));
 
