@@ -29,6 +29,10 @@ test('the world runs elsewhere, the page follows, and what the player does happe
  p.g.state.paused=true;p.page.touch();p.picture(3);const at=p.world.game.state.time;p.picture(20);assert.equal(p.world.game.state.time,at);
  const settled=p.page.settle();p.drain();await settled;equal(p,'settled');validateGameSave(JSON.parse(JSON.stringify(encodeGame(p.g))));
 });
+test('the world goes on here while it opens over there, and nothing of that is lost',async()=>{
+ const p=pair();assert.equal(p.page.opening,true);const t=p.g.state.time;for(let i=0;i<40;i++)p.g.step(1/30);const home=p.g.campOf(0),spot=p.g.findPlaceSpot('hut',home.x+14,home.z+10,0),b=p.g.makeBld('hut',spot.x,spot.z,0);p.g.state.buildings.push(b);
+ p.picture(3);assert.equal(p.page.ready,true);assert.equal(p.page.opening,false);assert.ok(p.world.game.state.time>=p.g.state.time-1e-3&&p.g.state.time>t+1);assert.ok(p.world.game.state.buildings.some(x=>x.id===b.id));p.picture(10);p.g.state.paused=true;p.page.touch();p.picture(3);const s=p.page.settle();p.drain();await s;equal(p,'after the hand-over');
+});
 test('an old message does not undo a new order, and goods that came in meanwhile are not lost',()=>{
  const p=pair();p.picture(3);p.picture(30);const w=p.world.game,u=p.g.state.units.find(u=>u.team===0);
  w.tribe(0).stone+=50;w.state.units.find(x=>x.id===u.id).workReason='somewhere else';for(let i=0;i<25&&!p.toPage.some(m=>m.t==='changes');i++)p.picture(1,true);

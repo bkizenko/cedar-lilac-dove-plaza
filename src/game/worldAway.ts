@@ -10,7 +10,7 @@ export const AWAY_RULES=Object.freeze({/** real time between two looks at everyt
 /** What the page keeps for itself: what is picked, and the building in the hand. */
 export const PAGE_KEEPS=['units.selected','wildlife.selected','selBld','placing','placeIssue'] as const;
 export type AwayContext={started:boolean;awaitingStart:boolean;testMode:boolean;revealMap:boolean;fieldOnly:boolean;/** a save opens paused; the living world goes on as it was */paused:boolean};
-export type ToWorld={t:'open';/** exactly what a save file holds */save:string;context:AwayContext}|{t:'time';seconds:number;taken:number}|{t:'act';n:number;act:WorldAct}|{t:'whole';n:number};
+export type ToWorld={t:'open';/** exactly what a save file holds */save:string;context:AwayContext}|{t:'time';seconds:number;taken:number}|{t:'act';n:number;act:WorldAct}|{t:'whole';n:number}|{/** what happened on the page while the world opened over here */t:'catch';change:WorldChange;poses:WorldPoses;paused:boolean};
 export type Heard={sfx:[string,({x:number;z:number})?,unknown?][];deliveries:unknown[]};
 export type FromWorld={t:'open'}|{t:'poses';n:number;time:number;poses:WorldPoses;stepMs:number;steps:number}|{t:'changes';acted:number;names:[number,number][];change:WorldChange;heard:Heard;findMs:number;/** the ground people walk on, as often as it was laid anew */ground:number}|{t:'whole';n:number}|{t:'failed';message:string};
 type Port<Out>={post(m:Out,transfer?:Transferable[]):void};
@@ -27,9 +27,10 @@ export class AwayWorld{
   if(m.t==='open'){
    const g=openGame(JSON.parse(m.save));for(const k of CONTEXT)g[k]=m.context[k];g.state.paused=m.context.paused;if(g.testMode)g.updateVision();
    g.onSfx=(name,at,detail)=>{if(this.heard.sfx.length<200)this.heard.sfx.push([name,at,detail]);};g.onProductionDelivery=d=>{if(this.heard.deliveries.length<200)this.heard.deliveries.push(d);};
-   this.game=g;this.feed=new WorldFeed(g,PAGE_KEEPS);this.hands=new WorldMirror(g);this.port.post({t:'open'});this.look(true);this.places();return;
+   this.game=g;this.feed=new WorldFeed(g,PAGE_KEEPS);this.hands=new WorldMirror(g);this.port.post({t:'open'});return;
   }
   const g=this.game;if(!g)return;
+  if(m.t==='catch'){this.hands!.apply(m.change);this.hands!.place(m.poses);g.state.paused=m.paused;g.rebuildWalk();touchRoutes(g);this.look(true);this.places();return;}
   if(m.t==='time'){this.taken=m.taken;if(!g.state.paused)this.owed=Math.min(this.owed+Math.max(0,m.seconds),AWAY_RULES.oweSteps*FRAME_SIMULATION_RULES.stepSeconds);this.go();return;}
   if(m.t==='act'){
    this.hands!.refresh();const built=g.state.buildings.length,walls=buildingMark(g);this.names.push(...this.hands!.act(m.act));this.acted=m.n;
@@ -50,13 +51,17 @@ const buildingMark=(g:Game)=>{let n=0;for(const b of g.state.buildings)n=(n*31+b
 
 /** On the page. */
 export class WorldAway{
- readonly game:Game;ready=false;failed:string|null=null;/** the pace and the cost over there */stepMs=0;steps=0;findMs=0;
+ readonly game:Game;ready=false;/** The worker is still opening the world, which goes on here until then. */opening=true;failed:string|null=null;/** the pace and the cost over there */stepMs=0;steps=0;findMs=0;
  private feed:WorldFeed;private mirror:WorldMirror;private acts=0;private open:{n:number;keys:Set<string>}[]=[];private touched=false;private taken=0;private temporary=TEMPORARY;private wholes=new Map<number,()=>void>();private asks=0;private ground=-1;
  private post:(m:ToWorld)=>void;private on:{steps?:()=>void;changed?:(what:Set<string>)=>void;heard?:(h:Heard)=>void;failed?:(message:string)=>void};
  constructor(game:Game,post:(m:ToWorld)=>void,on:WorldAway['on']={}){
   this.game=game;this.post=post;this.on=on;this.feed=new WorldFeed(game,PAGE_KEEPS);this.mirror=new WorldMirror(game);
   post({t:'open',save:JSON.stringify(encodeGame(game)),context:{...Object.fromEntries(CONTEXT.map(k=>[k,game[k]])),paused:game.state.paused} as AwayContext});
-  this.feed.changes(true);Object.defineProperty(game,'id',{value:()=>this.temporary++,configurable:true,writable:true});
+  this.feed.changes(true);
+ }
+ /** The world is open over there: it learns what happened here meanwhile, and from now on it runs there. */
+ private handOver(){
+  const game=this.game;game.finishStep();this.opening=false;this.touched=false;this.post({t:'catch',change:this.feed.changes(true),poses:this.feed.poses(),paused:game.state.paused});Object.defineProperty(game,'id',{value:()=>this.temporary++,configurable:true,writable:true});
  }
  /** Once a picture. */
  beat(seconds:number){if(!this.ready)return;this.send();this.post({t:'time',seconds,taken:this.taken});}
@@ -67,7 +72,7 @@ export class WorldAway{
  }
  receive(m:FromWorld){
   if(this.failed)return;
-  if(m.t==='failed'){this.end(m.message);return;}if(m.t==='open')return;
+  if(m.t==='failed'){this.end(m.message);return;}if(m.t==='open'){this.handOver();return;}
   if(m.t==='poses'){if(!this.ready)return;this.taken=m.n;this.stepMs=m.stepMs;this.steps=m.steps;this.mirror.place(m.poses);this.game.state.time=m.time;tickPrestigeEvidence(this.game);/* measured a little at a time and not part of the state */this.on.steps?.();return;}
   if(m.t==='whole'){this.wholes.get(m.n)?.();this.wholes.delete(m.n);return;}
   // What the player has done meanwhile goes out first, or the news would wipe it away.
@@ -79,7 +84,7 @@ export class WorldAway{
  /** What is picked must still be there. */
  private tidy(){const g=this.game,s=g.state;if(s.selBld&&(s.selBld.hp<=0||!s.buildings.includes(s.selBld)))s.selBld=null;}
  /** Everything, to the last number: before saving, and before the world comes back to the page. */
- settle():Promise<void>{if(!this.ready||this.failed)return Promise.resolve();this.touch();this.send();const n=++this.asks;return new Promise(done=>{this.wholes.set(n,done);this.post({t:'whole',n});});}
+ settle():Promise<void>{if(!this.ready||this.failed)return this.opening||this.failed?Promise.resolve():new Promise(done=>setTimeout(()=>void this.settle().then(done),30));this.touch();this.send();const n=++this.asks;return new Promise(done=>{this.wholes.set(n,done);this.post({t:'whole',n});});}
  private end(message:string){this.failed=message;this.release();this.on.failed?.(message);}
  /** Places and paths the player's last acts touched; for the diagnosis. */
  lastAct:string[]=[];

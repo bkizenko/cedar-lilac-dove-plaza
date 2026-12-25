@@ -13,9 +13,9 @@ test('orders, buildings, pause, in person and saving, with the world beside the 
  const {chromium}=await import('playwright'),browser=await chromium.launch({executablePath:chrome,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader','--mute-audio','--no-sandbox']}),errors=[],say=(k,v)=>console.log('pass '+JSON.stringify({[k]:v}));
  try{
   const context=await browser.newContext({viewport:{width:800,height:500}}),page=await context.newPage();page.setDefaultTimeout(120000);page.on('pageerror',e=>errors.push(e.message.slice(0,300)));page.on('console',m=>{if(m.type()==='error'&&!/ERR_|Failed to load/.test(m.text()))errors.push(m.text().slice(0,300));});
-  const url='http://127.0.0.1:'+server.address().port+'/?start=1&world=away';await page.goto(url,{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>window.__engine?.running);
+  const url='http://127.0.0.1:'+server.address().port+'/?quick=1&world=away';await page.goto(url,{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>window.__engine?.running);
   const {request}=newWorldArgs(coreStartOptions({...defaultStartOptions('new'),size:1040,seed:42}));
-  await page.evaluate(async request=>{const e=window.__engine;e.setTitleVisible(false);await e.configureNewWorld(request,false,true,42,true);e.gfx.choose('graphics','low');e.game.state.paused=false;e.view.dist=34;},request);
+  await page.evaluate(async request=>{const e=window.__engine;e.setTitleVisible(false);await e.configureNewWorld(request,false,true,42,true);e.gfx.choose('graphics','low');e.game.state.paused=false;const home=e.game.campOf(0);e.view.look.set(home.x,e.game.height(home.x,home.z)+.5,home.z);e.view.dist=34;},request);
   const ready=()=>page.waitForFunction(()=>window.__engine.awayReport?.ready),state=f=>page.evaluate(f);await ready();
   await page.keyboard.press('Escape');for(const name of ['Skip','Close','Not now']){const b=page.getByRole('button',{name,exact:true}).first();if(await b.isVisible().catch(()=>false))await b.click().catch(()=>{});}
   const t0=await state(()=>window.__engine.game.state.time);await page.waitForFunction(t=>window.__engine.game.state.time>t+2,t0);say('time goes on',true);
@@ -38,5 +38,5 @@ test('orders, buildings, pause, in person and saving, with the world beside the 
   await state(()=>window.__engine.setSpeed(16));await page.waitForTimeout(25000);const run=await state(()=>({...window.__engine.awayReport,act:undefined,errors:window.__engine.game.simulationErrors,time:window.__engine.game.state.time}));say('fast',run);assert.equal(run.failed,null);assert.deepEqual(run.errors,[]);
   const saved=await state(async()=>{const e=window.__engine;await e.setPaused(true);const c=await e.authoritativeCheckpoint(),g=e.game;return{bytes:c.serialized.length,time:g.state.time,ids:[...g.state.units.map(u=>u.id),...g.state.buildings.map(b=>b.id)].sort((a,b)=>a-b).join()};});assert.ok(saved.bytes>1000);say('saved',saved.bytes);
   assert.deepEqual(errors,[]);
- }finally{await browser.close();server.close();}
+ }catch(error){if(process.env.SHOT){const p=browser.contexts()[0]?.pages()[0];await p?.screenshot({path:process.env.SHOT}).catch(()=>{});console.log('pass '+JSON.stringify(await p?.evaluate(()=>({away:window.__engine.awayReport,time:window.__engine.game.state.time,units:window.__engine.game.state.units.length,paused:window.__engine.game.state.paused})).catch(String)),errors);}throw error;}finally{await browser.close();server.close();}
 });

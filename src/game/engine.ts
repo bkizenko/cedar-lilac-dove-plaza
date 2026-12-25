@@ -2415,7 +2415,7 @@ export class Engine {
       }
 
       this.tendAway();
-      if(this.away){if(performance.now()-this.awayTouched>1500)this.awayActed(); // and what no key or click has told of
+      if(this.away&&!this.away.world.opening){if(performance.now()-this.awayTouched>1500)this.awayActed(); // and what no key or click has told of
         this.away.world.beat(document.hidden||this.lifecycleBusy||this.closing?0:dt);this.simAccumulator=0;}
       else if(this.workerHost){if(!document.hidden&&!this.lifecycleBusy&&!this.closing)this.workerHost.advanceWallTime(workerWallDt);}
       else if(this.workerBridgeTransition||this.lifecycleBusy||this.closing){/* Sole authority is transferring; main never steps. */}
