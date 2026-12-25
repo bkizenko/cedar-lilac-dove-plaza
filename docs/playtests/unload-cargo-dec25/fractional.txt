@@ -1,0 +1,34 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> test:one
+> node --import ./scripts/game-loader.mjs --test --test-concurrency=1 --test-name-pattern=fractional scripts/trade-needs.test.mjs
+
+[hearthwild save] rejected: validCoastalTradeState
+{"legacyFractionalQuote":{"giveAmount":20.670208790925358,"getAmount":12},"phases":["loading","outbound","returning","complete"],"foodDelivered":20.670208790925358,"woodDelivered":12}
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validCoastalTradeState
+✔ fractional rival food reserve leaves a whole surplus quote that survives save and reload (2229.644088ms)
+✔ old fractional rival proposals expire on load without moving goods or rewriting the original save (1977.3405ms)
+✔ committed legacy fractional rival food survives exact loading, outbound, paid return and completed saves (3618.09764ms)
+✔ legacy fractional food cancellation refunds actual escrow; malformed price or carried mirror stays rejected (2052.925489ms)
+✔ legacy fractional food in transit can turn back on hostility and reload with its refund intact (1760.811986ms)
+✔ legacy fractional food carrier death retains its dropped lots and partner refund on reload (1049.682627ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 16461.610178
+Fractional suite exit code: 0
