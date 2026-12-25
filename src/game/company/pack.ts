@@ -14,7 +14,7 @@ import {raiseLeader} from './life';
  * Unfolded, it is a battle line that looks where it was told to. The same for every people. */
 export const PACK={least:4,/** a foe this near and the column opens by itself */alarm:34,/** what makes them hurry into line */drilled:.25,foe:70} as const;
 type P={x:number;z:number};
-const fit=(u:Unit)=>u.hp>0&&!u.prisoner&&u.boat?.phase!=='aboard'&&(u.type!=='worker'||!!u.militia);
+const fit=(u:Unit)=>u.hp>0&&!u.prisoner&&u.boat?.phase!=='aboard'&&u.gunId===undefined/* its crew stays with the gun */&&(u.type!=='worker'||!!u.militia);
 /** Leaders of these people, and everybody who marches under them. */
 export function wholeCompanies(g:Game,units:readonly Unit[]):{men:Unit[];heads:Commander[]}{
  const heads=[...new Set(units.map(u=>commanderOf(g,u.id)).filter((c):c is Commander=>!!c&&c.kind==='army'))],ids=new Set([...units.map(u=>u.id),...heads.flatMap(c=>[c.unitId,...c.memberIds])]);

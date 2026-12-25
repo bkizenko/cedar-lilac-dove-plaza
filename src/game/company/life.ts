@@ -32,7 +32,7 @@ export function raiseLeader(g:Game,men:readonly Unit[],replaces?:number):Command
 function headCompanies(g:Game,by:Map<number,Unit>){
  for(const gr of (g.state as {formations?:{team:number;memberIds:number[]}[]}).formations??[]){
   if(gr.team===3||gr.memberIds.length<COMPANY.least)continue;
-  const men=gr.memberIds.map(id=>by.get(id)).filter((u):u is Unit=>!!u&&u.hp>0&&!u.prisoner);if(men.length<COMPANY.least)continue;
+  const men=gr.memberIds.map(id=>by.get(id)).filter((u):u is Unit=>!!u&&u.hp>0&&!u.prisoner&&u.gunId===undefined);if(men.length<COMPANY.least)continue;
   const grieving=commandersOf(g,gr.team).filter(c=>c.status==='fallen'&&c.orphans&&c.replacedBy===undefined&&g.state.time-(c.fellAt??0)<COMPANY.headless);
   const heads=men.map(u=>commanderOf(g,u.id)).filter((c,i):c is Commander=>!!c&&c.kind==='army'&&c.unitId===men[i].id),free:Unit[]=[];
   for(const u of men){const c=commanderOf(g,u.id);

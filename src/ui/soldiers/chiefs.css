@@ -11,4 +11,4 @@
 .fb .ch-call::after{content:'';position:absolute;inset:0;background:rgba(0,0,0,.62);transform:scaleY(var(--wait,0));transform-origin:top;pointer-events:none}
 .fb .ch-learn{height:62px;min-width:76px;padding:0 6px;align-content:center;gap:4px;color:#ffd76a;box-shadow:inset 0 0 0 2px #ffd76a}
 .fb .ch-learn:hover{background:#ffd76a;color:#2a1c05}
-@media(max-width:1400px){.fb .fb-do{min-width:49px}.fb .ch-face{min-width:52px}}
+@media(max-width:1560px){.fb .fb-chiefs{position:absolute;left:0;bottom:calc(100% + 8px)}.ch-more{left:0;bottom:70px}}
