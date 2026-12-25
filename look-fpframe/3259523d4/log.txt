@@ -1,0 +1,11 @@
+console Failed to load resource: the server responded with a status of 404 (Not Found)
+console Failed to load resource: the server responded with a status of 404 (Not Found)
+console Failed to load resource: the server responded with a status of 404 (Not Found)
+console Blocked pointer lock on an element because the element's frame is sandboxed and the 'allow-pointer-lock' permission is not set.
+console OK   the Walk button enters, the mouse is refused {"in":true,"lock":false,"refused":true,"wanted":false,"yaw":0,"swing":1000000301.6166667}
+console OK   moving turns -0.26
+console Blocked pointer lock on an element because the element's frame is sandboxed and the 'allow-pointer-lock' permission is not set.
+console OK   dragging turns -0.31
+console OK   the rim goes on turning -1.77
+console Blocked pointer lock on an element because the element's frame is sandboxed and the 'allow-pointer-lock' permission is not set.
+console OK   a click strikes 0.2666666666668789
