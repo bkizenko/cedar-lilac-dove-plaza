@@ -515,6 +515,7 @@ export class Game {
   onRouteBlocked?:(u:Unit)=>void;
   /** Optional playtest observations. The returned callback reads stock after the transfer. */
   observeDefenseKit?:(action:'borrow'|'return',u:Unit,store:SupplyDrop)=>()=>void;
+  observeDefenseWait?:(u:Unit,reason:'cargo'|'approach'|'alarm'|'danger',store?:SupplyDrop,foe?:Unit)=>void;
   observeUnloading?:(u:Unit,store:SupplyDrop)=>void;
   observeGatheredLoad?:(u:Unit,resource:ResKind,gained:number,source:number)=>void;
   tradeTeam = 1;

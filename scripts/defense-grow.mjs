@@ -159,6 +159,29 @@ export function expansionSnapshot(g){
    reason:p.waitingFor,site:p.site,scout:p.scoutId,survey:p.survey,retry:p.retryAt,members:p.members}))};
 }
 
+// Observe failed handoffs at the actual store check. A second navigation
+// query from a study could change the worker's cached approach. Record the
+// existing decision instead, with a periodic sample for a persistent wait.
+export function traceDefenseWait(g,emit){
+ assert.equal(g.observeDefenseWait,undefined);
+ const waits=new WeakMap();
+ g.observeDefenseWait=(u,reason,store,foe)=>{
+  if(u.team!==0)return;
+  const at=g.state.time,last=waits.get(u);
+  const key=[reason,store?.id??store?.kind,foe?.id,foe?.order,u.carryType,!!u.expedition].join('/');
+  if(last?.key===key&&at>=last.at&&at-last.at<30)return;
+  waits.set(u,{key,at});
+  const position=point=>({x:point.x,z:point.z});
+  emit({event:'defense-wait',at,actor:u.id,reason,...position(u),order:u.order,
+   destination:{x:u.tx,z:u.tz},carry:u.carry,resource:u.carryType,water:u.waterWork?.liters,
+   expedition:!!u.expedition,project:u.productionProjectId,items:{...u.itemCargo},
+   store:store&&{id:store.id,type:store.type??store.kind,...position(store)},
+   foe:foe&&{id:foe.id,team:foe.team,type:foe.type,order:foe.order,target:foe.target?.id,
+    distance:Math.hypot(foe.x-u.x,foe.z-u.z),reason:foe.workReason}});
+ };
+ return ()=>{delete g.observeDefenseWait;};
+}
+
 export function runDefenseGrowth({seed,out,wallSeconds,simSeconds,partial,resume}){
  assert.ok(out&&Number.isSafeInteger(seed)&&Number.isFinite(wallSeconds)&&wallSeconds>0&&Number.isFinite(simSeconds)&&simSeconds>0);
  const paths=[out,partial,resume].filter(path=>path!==undefined);
@@ -186,8 +209,9 @@ export function runDefenseGrowth({seed,out,wallSeconds,simSeconds,partial,resume
   g.state.paused=false;
   const segmentStart=g.state.time;
   let nextSample=segmentStart,sequence=(g.state.simulationEvents?.nextSequence??1)-1,raidWave=g.state.raidWave,saved=false;
-  const deliveries=[];
+  const deliveries=[],foodReceipts=[];
   const workTrace=traceDefenseWork(g,row=>console.log(JSON.stringify(row)));
+  const stopWait=traceDefenseWait(g,row=>console.log(JSON.stringify(row)));
   const observeLand=traceLandWindow(g,row=>console.log(JSON.stringify(row)));
   const started=performance.now();
   const halls=()=>g.state.buildings.filter(b=>b.type==='townhall'&&b.team===0&&b.hp>0&&g.finished(b));
@@ -204,7 +228,13 @@ export function runDefenseGrowth({seed,out,wallSeconds,simSeconds,partial,resume
     id:u.id,type:u.type,order:u.order,job:u.job,reason:u.workReason,standing:!!u.standingGuard,
     duty:dutyOf(g,u)?.kind??null,hunting:!!u.autoDefenseHunt,temporaryAlarm:!!u.emergency?.autoArmed,returning:!!u.demobilizing,
    }));
-   return {seed,time:Math.floor(g.state.time),people:g.popNow(),halls:towns,working,armed,
+   const foodWork={
+    gathering:people.filter(u=>u.type==='worker'&&!u.militia&&!u.emergency&&u.job==='food'&&u.order==='gather').map(u=>u.id),
+    hungry:people.filter(u=>u.hunger>=45).map(u=>u.id),
+    since:Math.max(segmentStart,g.state.time-workWindow),
+    receipts:foodReceipts.filter(e=>e.at>=g.state.time-workWindow)
+   };
+   return {seed,time:Math.floor(g.state.time),people:g.popNow(),halls:towns,working,armed,foodWork,
     weapons:[t.spears,t.bows,t.blades],food:Math.floor(t.food),ready:Math.floor(readyNourishment(t,0)),water:t.survival?.waterLiters,
     lossJournal:g.state.villageLosses??[],raidWave:g.state.raidWave,
     incoming:g.state.rivalInvasion?.campaigns?.filter(c=>c.target===0&&['marching','siege'].includes(c.phase)).map(c=>c.id)??[],
@@ -225,6 +255,7 @@ export function runDefenseGrowth({seed,out,wallSeconds,simSeconds,partial,resume
      if(e.sequence<=sequence)continue;
      assert.equal(e.sequence,expected++,'native journal lost an unobserved event');
      if(e.team!==0||e.kind!=='cargo_delivered'||e.actorId===undefined||e.amount<=0)continue;
+     if(e.resource==='food')foodReceipts.push({actor:e.actorId,store:e.storeId,amount:e.amount,at:e.timeSeconds});
      const actor=g.state.units.find(u=>u.id===e.actorId);
      const receipt=localDeliveryReceipt(g,halls(),actor,e);
      if(receipt)deliveries.push(receipt);
@@ -239,6 +270,7 @@ export function runDefenseGrowth({seed,out,wallSeconds,simSeconds,partial,resume
    }
    if(g.state.time<nextSample)continue;
    nextSample=g.state.time+100;
+   while(foodReceipts[0]?.at<g.state.time-workWindow)foodReceipts.shift();
    while(deliveries[0]?.at<g.state.time-workWindow)deliveries.shift();
    const current=summary();
    console.log(JSON.stringify(current));
@@ -248,7 +280,7 @@ export function runDefenseGrowth({seed,out,wallSeconds,simSeconds,partial,resume
    saved=true;
    break;
   }
-  workTrace.finish();
+  stopWait();workTrace.finish();
   const stop=saved?'two-occupied-working-towns':g.state.ended?'campaign-ended':g.state.paused?'paused':g.state.time>=simSeconds?'simulation-limit':performance.now()-started>=wallSeconds*1000?'wall-limit':'no-advance';
   if(!saved&&partial&&!g.state.ended&&!g.state.paused&&g.state.time>segmentStart){
    const serialized=verifiedSnapshot(g,rng);
