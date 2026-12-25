@@ -1,0 +1,3 @@
+typecheck	FAILED
+typecheck	src/game/commerce/worth.ts(74,118): error TS18048: 'u.maturesAt' is possibly 'undefined'.
+raider-bands.test.mjs	FAILED
