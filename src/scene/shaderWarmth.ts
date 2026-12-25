@@ -23,7 +23,7 @@ export class ShaderWarmth{
   const w=this.waiting.get(material);
   if(!w){this.waiting.set(material,{object,since:this.picture,started:false});return false;}
   w.object=object;
-  if(this.picture-w.since<WARMTH_RULES.longestWaitPictures&&!(w.started&&this.r.properties.get(material).currentProgram?.isReady()))return false;
+  if(this.picture-w.since<WARMTH_RULES.longestWaitPictures&&!(w.started&&(this.r.properties.get(material) as {currentProgram?:{isReady():boolean}}).currentProgram?.isReady()))return false;
   this.waiting.delete(material);this.known.add(material);return true;
  }
  /** Around the drawing of the scene. The first picture is drawn whole, as it always was. */
