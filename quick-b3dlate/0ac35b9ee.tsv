@@ -1,0 +1,61 @@
+typecheck	ok
+work-cues.test.mjs	ok	# pass 5
+late-wonders.test.mjs	ok	# pass 4
+late-buildings.test.mjs	ok	# pass 7
+wonder-plans.test.mjs	ok	# pass 21
+wonder-kit.test.mjs	ok	# pass 10
+ages-late-wonders.test.mjs	ok	# pass 1
+late-ways.test.mjs	ok	# pass 5
+civ-skin.test.mjs	ok	# pass 17
+late2-wonder.test.mjs	ok	# pass 3
+build3d.test.mjs	ok	# pass 7
+wonder-founding.test.mjs	ok	# pass 5
+forces-bridges.test.mjs	FAILED
+forces-bridges.test.mjs	not ok 3 - bridge-flood-scour: trestle pier in current is damaged, arch less, truss none; one state per check; old bridges exempt
+forces-bridges.test.mjs	  ---
+forces-bridges.test.mjs	  duration_ms: 7340.419057
+forces-bridges.test.mjs	  type: 'test'
+forces-bridges.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/forces-bridges.test.mjs:53:1'
+forces-bridges.test.mjs	  failureType: 'testCodeFailure'
+forces-bridges.test.mjs	  error: 're-checked while the flood lasts'
+forces-bridges.test.mjs	  code: 'ERR_ASSERTION'
+forces-bridges.test.mjs	  name: 'AssertionError'
+forces-bridges.test.mjs	  expected: true
+forces-bridges.test.mjs	  actual: false
+forces-bridges.test.mjs	  operator: '=='
+forces-bridges.test.mjs	  stack: |-
+forces-bridges.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/forces-bridges.test.mjs:71:26)
+forces-bridges.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+carved-buildings.test.mjs	ok	# pass 26
+wonder-registry.test.mjs	FAILED
+wonder-registry.test.mjs	not ok 4 - founding spends the first stage; later stages are delivered by the crew; goods, real labour and stages add up
+wonder-registry.test.mjs	  ---
+wonder-registry.test.mjs	  duration_ms: 40155.133518
+wonder-registry.test.mjs	  type: 'test'
+wonder-registry.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/wonder-registry.test.mjs:81:1'
+wonder-registry.test.mjs	  failureType: 'testCodeFailure'
+wonder-registry.test.mjs	  error: |-
+wonder-registry.test.mjs	    stone spent equals the stone cost (nobody else spends stone here)
+wonder-registry.test.mjs	    
+wonder-registry.test.mjs	    131 !== 130
+wonder-registry.test.mjs	    
+wonder-registry.test.mjs	  code: 'ERR_ASSERTION'
+wonder-registry.test.mjs	  name: 'AssertionError'
+wonder-registry.test.mjs	  expected: 130
+wonder-registry.test.mjs	  actual: 131
+wonder-registry.test.mjs	--
+wonder-registry.test.mjs	not ok 6 - suggest ranking: ordered, deterministic, explained, held wonders drop out, needs move the score
+wonder-registry.test.mjs	  ---
+wonder-registry.test.mjs	  duration_ms: 5621.691689
+wonder-registry.test.mjs	  type: 'test'
+wonder-registry.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/wonder-registry.test.mjs:107:1'
+wonder-registry.test.mjs	  failureType: 'testCodeFailure'
+wonder-registry.test.mjs	  error: 'one project at a time'
+wonder-registry.test.mjs	  code: 'ERR_ASSERTION'
+wonder-registry.test.mjs	  name: 'AssertionError'
+wonder-registry.test.mjs	  expected: true
+wonder-registry.test.mjs	  actual: false
+wonder-registry.test.mjs	  operator: '=='
+wonder-registry.test.mjs	  stack: |-
+wonder-registry.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/wonder-registry.test.mjs:121:119)
+wonder-registry.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
