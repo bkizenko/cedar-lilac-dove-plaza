@@ -19,4 +19,4 @@ export function ensureCivsState(s:GameState){s.civs??=emptyCivsState();return s.
 
 registerStateSanitizer('civs:schema',sanitizeCivsState);
 // C2 runtime: tick hook 'civs:review' and society event hook 'civs:events' (both inert while state.civs is absent)
-import './runtime';
+import './runtime';import './seasons';import './reign';

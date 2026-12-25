@@ -2,6 +2,7 @@
  * People who try things (every society, one path). Once a day, and only where a full larder leaves hands to spare, the best
  * hands in the crafts that matter most just now (pull.ts) work at the next thing they cannot yet do:
  *  - they learn by trying, faster in a large and well connected people and beside good teachers (minds.ts);
+ *  - what they know already helps them on: more crafts at work, more to put together; so does a ruler who cares for it (civs/reign.ts);
  *  - what a neighbour already does is copied from what is seen of it, up to what seeing can teach;
  *  - they do the work the new thing grows from on purpose (fire the pots, burn the charcoal, raise the kiln);
  *  - when they know enough and the stuff is there, they try it for real (trial.ts), which costs goods and can fail.
@@ -29,6 +30,7 @@ import {planFoodWithdrawal,commitFoodWithdrawal} from '../tradeFood';
 import {reserveSeconds} from '../settlement';
 import {isStoneCamp} from '../stoneStages';
 import {AGE_MARKS} from './ages';
+import {learningUnder,loreFactor} from '../civs/reign';
 
 export const TINKER={/** insight a day from one spare pair of hands at the plain pace */daily:.12,/** the first thing gets most of the time */shares:[.6,.25,.15],/** later crafts take longer to puzzle out */eraDrag:.3,/** somebody must know the craft a little */minMastery:.01,/** work-seconds of practice a day the trying gives */practice:120,teacher:.12,see:.06,sample:.02,/** ties this strong show the work itself, not only its goods */close:.5,/** topics looked at for copying and for trials */look:8,deep:5,woodSlack:20,stoneSlack:4,maxTrials:3,/** who is not yet good enough gives the craft their whole day */apprentice:3,/** benches one thing may be practised on at once */lanes:4,reach:170,/** ore kept ahead of the smelting, and the longest one errand lasts */oreStock:24,errand:600,/** people walk far for ore */ore:420,rawLot:6,rawCap:12,rawFood:6} as const;
 export type Topic={d:MethodDef;pull:Pull};
@@ -48,7 +50,7 @@ export function tinkerDay(g:Game,team:number){
  const topics=topicsOf(g,team),spare=spareHands(g,team,adults);
  copyFromOthers(g,team,topics);
  if(spare<=0)return;
- const pace=TINKER.daily*Math.sqrt(spare)*circleFactor(g,team,adults)*(1+TINKER.teacher*teachersOf(g,team));
+ const pace=TINKER.daily*Math.sqrt(spare)*circleFactor(g,team,adults)*(1+TINKER.teacher*teachersOf(g,team))*learningUnder(g,team)*loreFactor(LEARNED_METHODS.reduce((n,d)=>n+Number(methodWorking(g,team,d.id)),0));
  // One person, one puzzle: different people follow different things.
  const taken=new Set<number>();let n=0;for(const{d,pull}of topics){
   if(n>=TINKER.shares.length)break;const hand=bestHand(g,team,d,taken)??bestHand(g,team,d);if(!hand||hand.m<TINKER.minMastery)continue;taken.add(hand.u.id);const share=TINKER.shares[n++];

@@ -14,6 +14,8 @@ export function holdLoads(b:Hull){const p=planBoatProfile(b.planId);return p?Mat
 export const loadOf=(k:GoodKind)=>TRADE_GOODS[k].cat==='resource'?GATHER[k as keyof typeof GATHER].carry:Math.max(1,TRADE_GOODS[k].perCarrier);
 /** How much of one good fits in this many loads of room. */
 export const holdOf=(loads:number,k:GoodKind)=>Math.max(TRADE_GOODS[k].maxLot,Math.floor(loads*loadOf(k)));
+/** Most crossings one hull is asked to make for one bargain. */
+export const VOYAGES_MOST=12;
 const AFLOAT=['loading','outbound','returning','aborting'];
 export const tradeOfHull=(g:Pick<Game,'state'>,boatId:number):TradeOffer|undefined=>g.state.tradeNeeds?.offers.find(o=>o.water?.boatId===boatId&&AFLOAT.includes(o.phase));
 /** Loads of goods lying in the hold of a hull that is out trading. */
