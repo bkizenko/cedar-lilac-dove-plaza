@@ -11,7 +11,7 @@ import {clearFled,fledFrom,leavingField} from './fieldStep';
 import {createRaidPlan} from './raidIntent';
 import {tuneCombat,type CombatTuning} from './combatTuning';
 import {FORMATION_RULES} from './formations';
-import {GUNS,gunsAt,placeGun,type Gun,type GunKind} from './guns';
+import {GUNS,GUN_KINDS,isGunKind,placeGun,type Gun,type GunKind} from './guns';
 import type {BldType,ResourceNode,Unit,UnitType} from './types';
 
 /** The ground and the two armies behind /?sandbox=battle. Everything after that is the game itself: its engine, orders, rules and rival commanders.
@@ -20,10 +20,10 @@ export const FIELD={size:1040,segs:512,land:150,water:.42,/** most on one side *
 export const PLACES=[['field','Open field'],['ford','River ford'],['hill','Take the hill'],['attack','Attack the walls'],['defend','Hold the walls'],['land','Raiders by land'],['boat','Raiders by boat']] as const;
 export type Place=typeof PLACES[number][0];
 export const FIELD_KINDS=['spearman','archer','swordsman','cavalry','hoplite','pikeman','arquebusier','rifleman'] as const satisfies readonly UnitType[];
-export type FieldKind=typeof FIELD_KINDS[number];
+/** People by the head, artillery by the piece: each comes with its whole crew. */
+export type FieldKind=typeof FIELD_KINDS[number]|GunKind;
 export type Group={type:FieldKind;count:number};
-export type Pieces={kind:GunKind;count:number};
-export type Army={groups:Group[];/** artillery, each piece with its crew */guns?:Pieces[];/** 0 green to 5 hardened */skill:number};
+export type Army={groups:Group[];/** 0 green to 5 hardened */skill:number};
 /** What decides how a fight feels. 1 is the game as it is; company is people. Both sides alike. */
 export const TUNES=[['walk','Walking speed',.5,2],['run','Running speed',.5,2],['reach','Spear and blade reach',.6,2],['bowRange','Bow and gun range',.5,2.5],['reload','Time between shots',.4,2.5],
  ['damage','Damage',.25,3],['health','Health',.25,3],['nerve','Courage',.25,4],['chase','Length of a chase',.25,4],['charge','Weight of a horse charge',.25,4]] as const;
@@ -43,11 +43,16 @@ export const fairArmies=(place:Place):[Army,Army]=>{
  const some=(k:number):Army=>({skill:2,groups:[{type:'spearman',count:Math.round(24*k)},{type:'archer',count:Math.round(14*k)},{type:'swordsman',count:Math.round(10*k)}]}),more:[number,number]=place==='hill'?[1.2,1]:place==='attack'?[1.8,1]:place==='defend'||place==='land'||place==='boat'?[1,1.6]:[1,1];
  return[some(more[0]),some(more[1])];
 };
+/** How many people one of this kind brings. */
+const heads=(k:FieldKind)=>isGunKind(k)?GUNS[k].crew:1;
 /** Everybody, the gun crews too. */
-export const armySize=(a:Army)=>a.groups.reduce((n,g)=>n+g.count,0)+(a.guns??[]).reduce((n,g)=>n+g.count*GUNS[g.kind].crew,0);
+export const armySize=(a:Army)=>a.groups.reduce((n,g)=>n+g.count*heads(g.type),0);
 export const mostGuns=12;
-export {gunsAt};
-export const kindsAt=(age:number)=>FIELD_KINDS.filter(k=>UNITS[k].age<=Math.max(1,age));
+export const kindsAt=(age:number):FieldKind[]=>[...FIELD_KINDS.filter(k=>UNITS[k].age<=Math.max(1,age)),...GUN_KINDS.filter(k=>GUNS[k].age<=age&&age<=GUNS[k].until)];
+/** For the setup: what it is called, by how many the buttons count, and what it becomes in another age. */
+export const kindName=(k:FieldKind)=>isGunKind(k)?GUNS[k].name:UNITS[k].name;
+export const kindStep=(k:FieldKind)=>isGunKind(k)?1:5;
+export const kindIn=(k:FieldKind,age:number):FieldKind=>{const all=kindsAt(age);if(all.includes(k))return k;const guns=all.filter(isGunKind);return isGunKind(k)&&guns.length?guns.find(c=>GUNS[c].lay===GUNS[k].lay)??guns[0]:'spearman';};
 
 const clamp=(v:number)=>Math.max(0,Math.min(1,v)),smooth=(v:number)=>{const t=clamp(v);return t*t*(3-2*t);},hill=(x:number,z:number,cx:number,cz:number,r:number,h:number)=>h*Math.exp(-((x-cx)**2+(z-cz)**2)/(r*r));
 const river=(z:number)=>30+6*Math.sin(z/25),FORDS=[75,-30];
@@ -125,7 +130,7 @@ export function applyTune(g:Game,tune:Tune){
   const top=Math.max(1,Math.round(b.maxHp*tune.health));if(top!==u.maxHp){u.maxHp=top;u.hp=Math.max(1,top*share);}
  }
 }
-function raise(g:Game,type:FieldKind|'gunner',team:number,x:number,z:number,skill:number,age:number){
+function raise(g:Game,type:Exclude<FieldKind,GunKind>|'gunner',team:number,x:number,z:number,skill:number,age:number){
  const u=g.spawnUnit(type,x,z,team),d=UNITS[type];
  // The peoples of a village game start with small gifts of their own. Here the same arms are worth the same on both sides.
  u.hp=u.maxHp=Math.round(d.hp*AGE_STAT[age]);u.dmg=d.dmg*AGE_STAT[age];u.range=d.range;u.speed=d.speed;u.rof=d.rof;
@@ -152,24 +157,26 @@ export function deployArmies(g:Game,set:FieldSettings){
 }
 function muster(g:Game,army:Army,team:number,at:Stand,toward:Stand,set:FieldSettings):Unit[]{
  const units:Unit[]=[];
- for(const gr of army.groups)for(let i=0;i<gr.count&&units.length<FIELD.most;i++)units.push(raise(g,gr.type,team,at.x,at.z,army.skill,set.age));
- applyTune(g,set.tune);place(g,units,at,Math.atan2(toward.x-at.x,toward.z-at.z));units.push(...bringGuns(g,army.guns??[],team,at,toward,army.skill,set));return units;
+ for(const gr of army.groups)if(!isGunKind(gr.type))for(let i=0;i<gr.count&&units.length<FIELD.most;i++)units.push(raise(g,gr.type,team,at.x,at.z,army.skill,set.age));
+ applyTune(g,set.tune);place(g,units,at,Math.atan2(toward.x-at.x,toward.z-at.z));units.push(...bringGuns(g,army,units,team,at,toward,set));return units;
 }
-/** The guns stand before their foot, those that throw high behind it. Inside walls they stand among the houses and shoot through the openings. */
-function bringGuns(g:Game,list:readonly Pieces[],team:number,at:Stand,toward:Stand,skill:number,set:FieldSettings):Unit[]{
- const kinds=list.flatMap(p=>Array.from({length:p.count},()=>p.kind)).slice(0,mostGuns),out:Unit[]=[];if(!kinds.length)return out;
- const f=Math.atan2(toward.x-at.x,toward.z-at.z),fx=Math.sin(f),fz=Math.cos(f),walled=(STANDS[set.place].walls===0)===(team===0)&&STANDS[set.place].walls!==undefined;
- for(const high of [false,true]){const row=kinds.filter(k=>(GUNS[k].lay==='high')===high),wide=walled?6.5:8;
-  row.forEach((k,i)=>{const across=(i-(row.length-1)/2)*wide,ahead=walled?(high?-14:1):high?-16:9,crew=Array.from({length:GUNS[k].crew},()=>raise(g,'gunner',team,at.x,at.z,skill,set.age)),p=g.nearestWalk(crew[0],at.x+fx*ahead+fz*across,at.z+fz*ahead-fx*across)??at;
-   placeGun(g,k,team,p,f,crew);out.push(...crew);});}
+/** The guns stand behind the line: those that shoot straight behind its two ends, where they see past it, those that throw high behind its middle. Inside walls they stand among the houses
+ *  and shoot through the openings. */
+function bringGuns(g:Game,army:Army,foot:readonly Unit[],team:number,at:Stand,toward:Stand,set:FieldSettings):Unit[]{
+ const kinds=army.groups.flatMap(p=>{const k=p.type;return isGunKind(k)?Array.from({length:p.count},()=>k):[];}).slice(0,mostGuns),out:Unit[]=[];if(!kinds.length)return out;
+ const f=Math.atan2(toward.x-at.x,toward.z-at.z),fx=Math.sin(f),fz=Math.cos(f),walls=STANDS[set.place].walls,walled=walls!==undefined&&(walls===0)===(team===0);
+ const along=(u:Unit)=>(u.x-at.x)*fz-(u.z-at.z)*fx,back=(u:Unit)=>-((u.x-at.x)*fx+(u.z-at.z)*fz),half=foot.reduce((n,u)=>Math.max(n,Math.abs(along(u))),0),rear=foot.reduce((n,u)=>Math.max(n,back(u)),0);
+ for(const high of [false,true]){const row=kinds.filter(k=>(GUNS[k].lay==='high')===high);
+  row.forEach((k,i)=>{if(foot.length+out.length+GUNS[k].crew>FIELD.most)return;const mid=(i-(row.length-1)/2)*7,across=high||walled||!foot.length?mid:(i%2?1:-1)*(half+5+Math.floor(i/2)*7),behind=!foot.length?0:walled?(high?14:3):high?rear+9:3;
+   const crew=Array.from({length:GUNS[k].crew},()=>raise(g,'gunner',team,at.x,at.z,army.skill,set.age)),p=g.nearestWalk(crew[0],at.x-fx*behind+fz*across,at.z-fz*behind-fx*across)??at;placeGun(g,k,team,p,f,crew);out.push(...crew);});}
  applyTune(g,set.tune);return out;
 }
 const pieces=(g:Game,team:number):Gun[]=>(g.state.guns?.list??[]).filter(q=>q.team===team&&q.phase!=='wreck');
 /** A piece for one side at a clicked place. */
-export function bringGun(g:Game,set:FieldSettings,side:0|1,kind:GunKind,at:Stand):boolean{
- const team=side?enemyTeam(set.place):0,r=rosterOf(g),list=side?r.theirs:r.mine;if(!g.walkable(at.x,at.z)||pieces(g,team).length>=mostGuns)return false;
+function bringGun(g:Game,set:FieldSettings,side:0|1,kind:GunKind,at:Stand):boolean{
+ const team=side?enemyTeam(set.place):0,r=rosterOf(g),list=side?r.theirs:r.mine;if(!g.walkable(at.x,at.z)||pieces(g,team).length>=mostGuns||list.filter(u=>u.hp>0).length+GUNS[kind].crew>FIELD.most)return false;
  const near=g.state.units.filter(u=>u.team!==team&&fighter(u)).sort((a,b)=>Math.hypot(a.x-at.x,a.z-at.z)-Math.hypot(b.x-at.x,b.z-at.z))[0],crew=Array.from({length:GUNS[kind].crew},()=>raise(g,'gunner',team,at.x,at.z,set.armies[side].skill,set.age));
- applyTune(g,set.tune);const q=placeGun(g,kind,team,at,near?Math.atan2(near.x-at.x,near.z-at.z):side?0:Math.PI,crew);list.push(...crew);if(side)tellGuns(g,set,[q],r.startedAt===null?'still':set.enemy);return true;
+ applyTune(g,set.tune);const q=placeGun(g,kind,team,at,near?Math.atan2(near.x-at.x,near.z-at.z):side?0:Math.PI,crew);list.push(...crew);if(!side&&r.startedAt===null)q.quiet=true;if(side)tellGuns(g,set,[q],r.startedAt===null?'still':set.enemy);return true;
 }
 function tellGuns(g:Game,set:FieldSettings,list:readonly Gun[],to:Enemy){for(const q of list){q.want=undefined;delete q.quiet;delete q.advance;if(to==='still')q.quiet=true;else if(to==='attack'&&set.place!=='defend')q.advance=true;}}
 /** Stand them in ranks round this spot, facing that way. */
@@ -191,7 +198,7 @@ function raider(g:Game,u:Unit,id:number,count:number,clan:number,origin:Stand,sp
 function band(g:Game,set:FieldSettings,at:Stand,toward:Stand):Unit[]{
  const sea=set.place==='boat',count=armySize(set.armies[1]),id=g.id(),clan=set.bold===2?1:set.bold===1?3:0,origin=sea?{x:at.x+52,z:at.z+6}:at,out:Unit[]=[];
  let i=0;
- for(const gr of set.armies[1].groups)for(let k=0;k<gr.count&&out.length<FIELD.most;k++,i++){
+ for(const gr of set.armies[1].groups)if(!isGunKind(gr.type))for(let k=0;k<gr.count&&out.length<FIELD.most;k++,i++){
   const u=raise(g,gr.type,3,at.x,at.z,set.armies[1].skill,set.age),a=i*2.399963,r=Math.sqrt(i)*1.5;
   const spot=g.nearestWalk(u,at.x+Math.cos(a)*r*(sea?.4:1),at.z+Math.sin(a)*r)??at;raider(g,u,id,count,clan,origin,spot,sea);
   if(sea){u.x=origin.x+Math.cos(a)*r;u.z=origin.z+Math.sin(a)*r;u.y=g.waterAt(u.x,u.z)+.16;u.haulage='canoe';}else{u.x=spot.x;u.z=spot.z;u.y=g.height(u.x,u.z);}
@@ -226,6 +233,7 @@ export function stirred(g:Game):boolean{
 export function beginFight(g:Game,set:FieldSettings){if(rosterOf(g).startedAt===null)setEnemy(g,set);g.state.paused=false;}
 /** More people for one side at a clicked place, before or in the middle of the fight. Returns how many came. */
 export function reinforce(g:Game,set:FieldSettings,side:0|1,type:FieldKind,count:number,at:Stand):number{
+ if(isGunKind(type)){let n=0;for(let i=0;i<Math.min(count,mostGuns);i++)if(bringGun(g,set,side,type,{x:at.x+(i-(Math.min(count,mostGuns)-1)/2)*7,z:at.z}))n++;return n;}
  const r=rosterOf(g),team=side?enemyTeam(set.place):0,list=side?r.theirs:r.mine,n=Math.min(count,FIELD.most-list.filter(u=>u.hp>0).length);
  if(n<=0||!g.walkable(at.x,at.z))return 0;
  const near=g.state.units.filter(u=>u.team!==team&&fighter(u)).sort((a,b)=>Math.hypot(a.x-at.x,a.z-at.z)-Math.hypot(b.x-at.x,b.z-at.z))[0],facing=near?Math.atan2(near.x-at.x,near.z-at.z):side?0:Math.PI;
@@ -276,7 +284,7 @@ export function resultOf(g:Game):Result|null{
 }
 /** The numbers he changed, as one line to send. Only what differs from the game is listed. */
 export function fieldText(set:FieldSettings):string{
- const army=(a:Army)=>[...a.groups.filter(x=>x.count).map(x=>x.count+' '+x.type),...(a.guns??[]).filter(x=>x.count).map(x=>x.count+' '+x.kind)].join(' + ')+' skill '+a.skill,plain=plainTune();
+ const army=(a:Army)=>a.groups.filter(x=>x.count).map(x=>x.count+' '+x.type).join(' + ')+' skill '+a.skill,plain=plainTune();
  const tune=(Object.keys(plain) as (keyof Tune)[]).filter(k=>set.tune[k]!==plain[k]).map(k=>k+'='+set.tune[k]).join(' ')||'numbers as in the game';
  return `Hearthwild battle | ${set.place} | age ${set.age} | mine: ${army(set.armies[0])} | theirs: ${army(set.armies[1])} | enemy ${set.enemy} | ${tune}`;
 }

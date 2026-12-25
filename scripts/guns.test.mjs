@@ -1,10 +1,10 @@
 // Artillery: crews, loading, flight, bounces, bursts, own people in the way, capture, saves, and the battle field's armies.
 import test from 'node:test';import assert from 'node:assert/strict';
-import {buildField,plainField,setEnemy,bringGun,rosterOf,resultOf,armySize,deployArmies} from '../src/game/battleField.ts';
+import {buildField,plainField,setEnemy,reinforce,kindsAt,kindIn,rosterOf,resultOf,armySize,deployArmies} from '../src/game/battleField.ts';
 import {GUNS,GUN_KINDS,gunsAt,placeGun,gunOrder,lay,masked,crewOf,gunCards} from '../src/game/guns/index.ts';import {encodeGame,decodeGame} from '../src/game/persistence.ts';import {applyEngineCommand} from '../src/game/engineDispatch.ts';
 const field=(over={})=>{const s={...plainField(),age:5,...over};return{g:buildField(s),s};};
 const run=(g,sec,each)=>{for(let i=0;i<sec*20;i++){g.state.paused=false;g.step(.05);if(each?.()===false)break;}};
-const army=(foot,guns=[],skill=2)=>({groups:[{type:'spearman',count:foot}],guns,skill});
+const army=(foot,guns=[],skill=2)=>({groups:[{type:'spearman',count:foot},...guns.map(q=>({type:q.kind,count:q.count}))],skill});
 const clear=g=>{g.state.units=[];g.state.formations=[];g.state.guns=undefined;};
 const men=(g,n,x,z,team,type='spearman',wide=10)=>Array.from({length:n},(_,i)=>{const u=g.spawnUnit(type,x+(i%wide)*1,z-Math.floor(i/wide)*1.2,team);u.militia=true;u.order='hold';u.stationOnArrival=true;return u;});
 test('every age from the Classical on has its pieces, each with a crew, shot and a way to reach its range',()=>{
@@ -12,10 +12,10 @@ test('every age from the Classical on has its pieces, each with a crew, shot and
  for(const k of GUN_KINDS){const d=GUNS[k];assert.ok(d.min>=1&&d.min<=d.crew&&Object.keys(d.shots).length,k);assert.ok(lay(k,d.range,0),k+' reaches');}
 });
 test('a cannon ball runs through a file and bounces on; the crew loads faster when it is whole; nothing fires without hands',()=>{
- const {g}=field();clear(g);const foes=men(g,40,-79,20,1,'spearman',4),crew=men(g,6,-77,95,0,'gunner'),q=placeGun(g,'cannon',0,{x:-77.5,z:90},Math.PI,crew);q.shots.canister=0;let bounced=0,most=0;
+ const {g}=field();clear(g);const foes=men(g,16,-81,20,1,'spearman',8),crew=men(g,6,-77,95,0,'gunner'),q=placeGun(g,'cannon',0,{x:-77.5,z:90},Math.PI,crew);q.shots.canister=0;let bounced=0,most=0;
  const stand=l=>{for(const u of l){delete u.rout;delete u.withdraw;delete u.nerve;if(u.order!=='hold'){u.order='hold';u.target=null;}}};
- run(g,40,()=>{stand(foes)/* only the shot is judged here, not the running */;for(const b of g.state.guns.air)if(b.kind==='ball'){most=Math.max(most,b.hit.length);if(b.force<.8&&b.vy>0)bounced++;}});assert.ok(q.fired>=3,'fired '+q.fired+' '+q.why);assert.ok(most>=2,'one ball struck '+most);assert.ok(bounced>0,'it bounced');assert.ok(foes.filter(u=>u.hp<=0).length>=3);
- const {g:h}=field();clear(h);const same=men(h,40,-79,20,1,'spearman',4),few=placeGun(h,'cannon',0,{x:-77.5,z:90},Math.PI,men(h,2,-77,95,0,'gunner')),none=placeGun(h,'cannon',0,{x:-60,z:90},Math.PI,[]);few.shots.canister=0;run(h,40,()=>{stand(same);});assert.equal(none.fired,0);assert.ok(few.fired<q.fired,`${few.fired} < ${q.fired}`);
+ run(g,40,()=>{for(const u of foes)if(u.hp>0){u.hp=Math.max(u.hp,u.maxHp*.5);}stand(foes)/* only the shot is judged here, not the running */;for(const b of g.state.guns.air)if(b.kind==='ball'){most=Math.max(most,b.hit.length);if(b.force<.8&&b.vy>0)bounced++;}});assert.ok(q.fired>=3,'fired '+q.fired+' '+q.why);assert.ok(most>=2,'one ball struck '+most);assert.ok(bounced>0,'it bounced');assert.ok(foes.filter(u=>u.hp<=0).length>=3);
+ const {g:h}=field();clear(h);const same=men(h,16,-81,20,1,'spearman',8),few=placeGun(h,'cannon',0,{x:-77.5,z:90},Math.PI,men(h,2,-77,95,0,'gunner')),none=placeGun(h,'cannon',0,{x:-60,z:90},Math.PI,[]);few.shots.canister=0;run(h,40,()=>{for(const u of same)if(u.hp>0)u.hp=Math.max(u.hp,u.maxHp*.5);stand(same);});assert.equal(none.fired,0);assert.ok(few.fired<q.fired,`${few.fired} < ${q.fired}`);
 });
 test('a gun will not shoot through its own line, a howitzer shoots over it',()=>{
  const {g}=field({age:6});clear(g);men(g,30,-85,20,1,'spearman',15);men(g,30,-85,75,0,'spearman',15);const flat=placeGun(g,'cannon',0,{x:-78,z:92},Math.PI,men(g,6,-78,96,0,'gunner')),high=placeGun(g,'howitzer',0,{x:-74,z:100},Math.PI,men(g,6,-74,104,0,'gunner'));
@@ -37,7 +37,8 @@ test('told to go it is hitched, travels, is set down and laid again; told to hol
  assert.ok(crewOf(g,q).every(u=>Math.hypot(u.x-q.x,u.z-q.z)<9),'its people are with it');assert.ok(applyEngineCommand(g,{kind:'guns',unitIds:crew.map(u=>u.id),order:'free'}).accepted);run(g,25);assert.ok(q.fired>=1,q.why);assert.equal(gunCards(g,crew)[0].crew,6);
 });
 test('the armies of the setup bring their guns and nobody shoots before it begins; a save keeps pieces, crews and shot',()=>{
- const a=army(20,[{kind:'cannon',count:3},{kind:'mortar',count:1}]),{g,s}=field({armies:[a,army(20,[{kind:'cannon',count:2}])]});assert.equal(armySize(a),20+18+3);assert.equal(g.state.guns.list.length,6);assert.ok(g.state.guns.list.every(q=>q.crew.length===GUNS[q.kind].crew));
+ const a=army(20,[{kind:'cannon',count:3},{kind:'mortar',count:1}]),{g,s}=field({armies:[a,army(20,[{kind:'cannon',count:2}])]});assert.equal(armySize(a),20+18+3);assert.ok(kindsAt(5).includes('cannon')&&!kindsAt(2).some(k=>GUNS[k])&&kindIn('trebuchet',5)==='mortar'&&kindIn('cannon',1)==='spearman');
+ const line=g.state.units.filter(u=>u.team===0&&u.type!=='gunner'),front=Math.min(...line.map(u=>u.z));for(const q of g.state.guns.list.filter(q=>q.team===0)){assert.ok(q.z>front+1,'behind the line');assert.ok(q.kind!=='cannon'||!masked(g,q,{x:q.x,z:8,y:g.height(q.x,8)+1}),'and sees past it');}assert.equal(g.state.guns.list.length,6);assert.ok(g.state.guns.list.every(q=>q.crew.length===GUNS[q.kind].crew));
  run(g,20);assert.ok(g.state.guns.list.every(q=>q.fired===0));setEnemy(g,s,'attack');run(g,45);assert.ok(g.state.guns.list.filter(q=>q.fired>0).length>=3,g.state.guns.list.map(q=>q.kind+q.fired+(q.why??'')).join());
- const r=decodeGame(encodeGame(g));assert.equal(r.state.guns.list.length,g.state.guns.list.length);assert.deepEqual(r.state.guns.list.map(q=>q.crew),g.state.guns.list.map(q=>q.crew));assert.ok(bringGun(g,s,0,'cannon',{x:-75,z:100}));deployArmies(g,s);assert.equal(g.state.guns.list.length,6);assert.equal(rosterOf(g).startedAt,null);assert.equal(resultOf(g),null);
+ const r=decodeGame(encodeGame(g));assert.equal(r.state.guns.list.length,g.state.guns.list.length);assert.deepEqual(r.state.guns.list.map(q=>q.crew),g.state.guns.list.map(q=>q.crew));assert.equal(reinforce(g,s,0,'cannon',2,{x:-75,z:100}),2);deployArmies(g,s);assert.equal(g.state.guns.list.length,6);assert.equal(rosterOf(g).startedAt,null);assert.equal(resultOf(g),null);
 });
