@@ -1,0 +1,3 @@
+typecheck	ok
+build3d.test.mjs	ok	# pass 7
+civ-skin.test.mjs	ok	# pass 17
