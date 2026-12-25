@@ -1448,7 +1448,7 @@ export class WorldView {
     this.packCattle = mkHerd(cattleGeo(true), cattleMat, 24);
     this.birds = mkHerd(birdGeo(), birdMat, 16);
     this.animals?.dispose();this.animals=null;
-    if(this.animalSet==='rig'){try{this.animals=new AnimalAdapter(this.scene);this.hideLegacyAnimals();}catch(e){console.error('animal rig disabled, legacy animals restored:',e);this.animals=null;this.animalSet='legacy';}}
+    if(this.animalSet!=='legacy'){try{this.animals=new AnimalAdapter(this.scene,this.animalSet);this.hideLegacyAnimals();}catch(e){console.error('animal rig disabled, legacy animals restored:',e);this.animals=null;this.animalSet='legacy';}}
   }
 
   private hideLegacyAnimals(){

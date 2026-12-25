@@ -5,10 +5,12 @@ import {JOINTS} from './skeleton';
 import {PAT} from './mesh';
 
 /** Texels in a person's row: three for each joint, then place and turn, then size and body. */
-export const ROW={joints:JOINTS*3,place:JOINTS*3,size:JOINTS*3+1,width:JOINTS*3+5} as const;
+export const rowOf=(joints:number)=>({place:joints*3,size:joints*3+1,width:joints*3+5});
+export const ROW=rowOf(JOINTS);
 export const TINTS=17;
 export type HumanUniforms={uPose:{value:THREE.DataTexture};uTint:{value:THREE.DataTexture};uFine:{value:number}};
-const VERT=/* glsl */`
+/** The common half of the vertex work: joints and place of row `aRow`. */
+export const vertexHead=(ROW:{place:number;size:number})=>/* glsl */`
 uniform highp sampler2D uPose;uniform sampler2D uTint;
 attribute float aRow;attribute vec4 aBone;attribute vec4 aWeight;attribute vec4 aSurf;attribute vec3 aFem;attribute vec2 aUv;
 varying vec3 vTint;varying vec3 vTintB;varying vec3 vTintC;varying vec2 vUvM;varying vec3 vBind;varying float vShade;flat varying vec4 vKind;
@@ -22,6 +24,7 @@ void hwPerson(out vec3 P,out vec3 N){
 }
 vec4 hwC(int i){return texelFetch(uTint,ivec2(i,int(aRow+.5)),0);}
 `;
+const VERT=vertexHead(ROW);
 const FRAG=/* glsl */`
 uniform float uFine;varying vec3 vTint;varying vec3 vTintB;varying vec3 vTintC;varying vec2 vUvM;varying vec3 vBind;varying float vShade;flat varying vec4 vKind;
 float hwH(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
