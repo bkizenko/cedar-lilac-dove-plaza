@@ -219,7 +219,7 @@ export function proposeTradeOffer(g:Game,from:number,to:number,give:GoodKind,get
  const outgoing=root(g).offers.filter(o=>OPEN.includes(o.phase)&&o.from===from);
  if(outgoing.some(o=>o.to===to)||(!player&&outgoing.length>=1+marketCount(g,from)+Math.min(3,routesOf(g,from).length)))return no('already-trading');
  const spread=tradeSpread(g,from,to),wg=tradeWorth(g,from,give),wt=tradeWorth(g,to,get),declines=declineRow(g,from,to,give,get)?.declines??0,scale=Math.pow(TRADE_NEEDS_RULES.declineScale,declines);
- const need=Math.max(1,Math.ceil(Math.min(wantAmount??tradeNeed(g,from,get,to),player?lotCap(way,get):Math.min(TRADE_GOODS[get].maxLot,lotCap(way,get)))*scale));
+ const need=Math.max(1,Math.ceil(Math.min(wantAmount??tradeNeed(g,from,get,to),player||way.water?lotCap(way,get):Math.min(TRADE_GOODS[get].maxLot,lotCap(way,get)))*scale));
  let giveAmt=Math.ceil(need*wt/wg/(1-spread));const surplus=(player?tradeStock(g,from,give):tradeSurplus(g,from,give))-promisedStock(g,from,give);
  // The player names the amount it offers from what it actually holds; NPCs offer only beyond reserve.
  if(player){if(!Number.isFinite(playerGiveAmount)||playerGiveAmount!<1)return no('invalid');giveAmt=Math.floor(playerGiveAmount!);if(giveAmt>surplus)return no('no-surplus');if(giveAmt>lotCap(way,give))return no('too-large');}

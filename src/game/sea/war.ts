@@ -21,7 +21,7 @@ import {sailInSight} from './sight';
 
 type P={x:number;z:number};
 export type WarOrder={v:1;/** hunt: until she is sunk, taken or safe. guard: stay by a ship of ours. hold: lie off a harbour and let nothing pass. home: back to the quay. land: put an army ashore. wait: lie on that beach for them */kind:'hunt'|'guard'|'hold'|'home'|'land'|'wait';target?:number;x?:number;z?:number;/** dry ground to step onto */lx?:number;lz?:number;/** when the army was called back */called?:number;until:number;/** the player's own order: nothing else changes it */own?:true};
-export const SEA_WAR={stepSeconds:.5,steerSeconds:1.5,sees:60,/** a merchant turns away from a stronger ship this near */fear:75,bowReach:24,gunReach:70,standOff:17,gunStandOff:48,/** seconds between arrows */loose:2.6,/** seconds between broadsides, and what one does */broadside:9,ball:46,crewShare:.35,/** deck catapults: how far, how often, what a stone does to a hull and a bolt to a man */engineReach:44,engineStandOff:32,engineSeconds:8,engineHull:11,engineBolt:34,/** a ram that is not yet beside her goes round first */abeam:20,swingSeconds:14,/** spare oars are run out again at sea; at home the broken ones are replaced */oarSeconds:300,
+export const SEA_WAR={stepSeconds:.5,steerSeconds:1.5,sees:60,/** a merchant turns away from a stronger ship this near */fear:75,bowReach:24,gunReach:70,standOff:17,gunStandOff:48,/** seconds between arrows */loose:2.6,/** share of her pace a ship keeps with an enemy about */fightPace:.45,/** seconds between broadsides, and what one does */broadside:9,ball:46,crewShare:.35,/** deck catapults: how far, how often, what a stone does to a hull and a bolt to a man */engineReach:44,engineStandOff:32,engineSeconds:8,engineHull:11,engineBolt:34,/** a ram that is not yet beside her goes round first */abeam:20,swingSeconds:14,/** spare oars are run out again at sea; at home the broken ones are replaced */oarSeconds:300,
  
  fireAge:1,fireChance:.035,burnPerSecond:.011,/** how well one pair of hands fights the flames */quench:.035,/** a crew so outmatched gives up without a fight */yieldAt:2.4,harbourMetres:32,waitSeconds:35,shoreGun:30}as const;
 const R=SEA_WAR,dist=(a:P,b:P)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -38,9 +38,11 @@ export function seaThreat(g:Game,b:Riverboat):Riverboat|undefined{
  const c=crews(g),mine=shipMight(g,b,c.get(b.id)??[])+(g.state.boats??[]).filter(o=>o!==b&&o.team===b.team&&o.hp>0&&dist(o,b)<40).reduce((n,o)=>n+shipMight(g,o,c.get(o.id)??[]),0);
  return (g.state.boats??[]).find(o=>o.hp>0&&foes(g,o.team,b.team)&&dist(o,b)<=R.fear&&(c.get(o.id)??[]).filter(fighter).length>=2&&shipMight(g,o,c.get(o.id)??[])>mine*1.25);
 }
-type Mem={state:object;at:number;steer:Map<number,number>;guns:Map<number,number>;wait:Map<number,number>;swing:Map<number,{target:number;until:number}>};
+type Mem={state:object;at:number;steer:Map<number,number>;guns:Map<number,number>;wait:Map<number,number>;swing:Map<number,{target:number;until:number}>;/** ships with an enemy about them, and until when */close:Map<number,number>};
 const mems=new WeakMap<Game,Mem>();
-const mem=(g:Game)=>{let m=mems.get(g);if(!m||m.state!==g.state||g.state.time<m.at-1)mems.set(g,m={state:g.state,at:g.state.time-R.stepSeconds,steer:new Map(),guns:new Map(),wait:new Map(),swing:new Map()});return m;};
+const mem=(g:Game)=>{let m=mems.get(g);if(!m||m.state!==g.state||g.state.time<m.at-1)mems.set(g,m={state:g.state,at:g.state.time-R.stepSeconds,steer:new Map(),guns:new Map(),wait:new Map(),swing:new Map(),close:new Map()});return m;};
+/** In a fight a ship is turned, backed and held, not driven: about half the pace of a voyage. The same for hunter and hunted. */
+export const fightPace=(g:Game,b:{id:number})=>(mems.get(g)?.close.get(b.id)??-1)>g.state.time?R.fightPace:1;
 export function tickSeaWar(g:Game){
  const boats=g.state.boats;if(!boats?.length)return;const m=mem(g),now=g.state.time;if(now-m.at<R.stepSeconds)return;const dt=Math.min(2,now-m.at);m.at=now;
  for(const b of boats){if(b.burning)burn(g,b,dt);if(b.oars!==undefined){b.oars+=dt/R.oarSeconds*(b.captain===undefined?4:1);if(b.oars>=1)delete b.oars;}}
@@ -49,7 +51,7 @@ export function tickSeaWar(g:Game){
  const afloat=boats.filter(b=>b.hp>0&&crew.has(b.id)),teams=new Set(afloat.map(b=>b.team));if(teams.size<2&&!afloat.some(b=>b.war))return;
  for(const b of afloat){const men=crew.get(b.id)!;
   let near:Riverboat|undefined,nd:number=R.gunReach;for(const o of boats)if(o.hp>0&&o.team!==b.team&&crew.has(o.id)&&foes(g,b.team,o.team)){const d=dist(o,b);if(d<nd&&(b.team!==0||sailInSight(g,o))){nd=d;near=o;}}
-  order(g,b,men,near,nd,crew,m);shoot(g,b,men,near,nd,crew,m,dt);}
+  if(near)m.close.set(b.id,now+3);order(g,b,men,near,nd,crew,m);shoot(g,b,men,near,nd,crew,m,dt);}
 }
 function order(g:Game,b:Riverboat,men:Unit[],near:Riverboat|undefined,nd:number,crew:Map<number,Unit[]>,m:Mem){
  const w=b.war,cap=men.find(u=>u.id===b.captain),busy=navalState(g)?.boardings.some(x=>x.attackerBoat===b.id||x.targetBoat===b.id);
@@ -71,7 +73,7 @@ function order(g:Game,b:Riverboat,men:Unit[],near:Riverboat|undefined,nd:number,
  if(!o)return;m.steer.set(b.id,now+R.steerSeconds*2);
  if(o.kind==='guard'){const s=g.state.boats!.find(x=>x.id===o.target&&x.hp>0&&x.team===b.team);if(!s)return goHome(g,b);if(dist(s,b)>16)to(g,b,cap,s.x+8,s.z+6);else if(cap.order==='move')cap.order='hold';}
  else if(o.kind==='hold'&&o.x!==undefined&&o.z!==undefined){if(dist(b,{x:o.x,z:o.z})>14)to(g,b,cap,o.x,o.z);}
- else if(o.kind==='land'&&o.x!==undefined&&o.z!==undefined){const p=riverboatDestination(g,b,o.x,o.z);if(!p)return goHome(g,b);if(dist(b,p)>5)to(g,b,cap,p.x,p.z);else if(o.lx!==undefined&&landRiverboat(g,b.id,{x:o.lx,z:o.lz!})||landRiverboat(g,b.id)){if(o.own)delete b.war;else b.war={...o,kind:'wait',until:g.state.time+1500};}}
+ else if(o.kind==='land'&&o.x!==undefined&&o.z!==undefined){const p=riverboatDestination(g,b,o.x,o.z);if(!p)return goHome(g,b);if(dist(b,p)>5)to(g,b,cap,p.x,p.z);else if(o.lx!==undefined&&landRiverboat(g,b.id,{x:o.lx,z:o.lz!})||landRiverboat(g,b.id)){if(o.own&&o.lx===undefined)delete b.war;else b.war={...o,kind:'wait',until:g.state.time+1500};}}
  else if(o.kind==='home')goHome(g,b);
 }
 /** The ship waits a little for those still coming down to the water, then goes without them. */

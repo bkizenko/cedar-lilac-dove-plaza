@@ -9,7 +9,7 @@ import {FOOD_KINDS} from './pantry';
 import {hasTaskCommitment} from './workCommitments';
 import {berthsOf,hullLimit} from './sea/harbour';
 import {strangeShore} from './sea/raidFleet';
-import {plunder,setAdrift,yields} from './sea/war';
+import {fightPace,plunder,setAdrift,yields} from './sea/war';
 import {onRobbed} from './sea/pirates';
 import {combatPractice} from './warfare';
 import {boatClass,boatClassIssue} from './boatClasses';
@@ -293,10 +293,10 @@ function tickSupply(g:Game,dt:number){
 }
 /** Combined speed factor for boat movement: supply starvation and a fleet commander's navigation. */
 export function navalSpeedFactor(g:Game,boat:{id:number;x:number;z:number;team?:number}){
- if(boat.team===3)return strangeShore(g,boat);
- if(!navalState(g)?.vessels.length&&!(g.state as unknown as {commanders?:{roster:unknown[]}}).commanders?.roster.length)return 1;
+ const pace=fightPace(g,boat);if(boat.team===3)return strangeShore(g,boat)*pace;
+ if(!navalState(g)?.vessels.length&&!(g.state as unknown as {commanders?:{roster:unknown[]}}).commanders?.roster.length)return pace;
  const v=vesselOf(g,boat.id),starved=v&&v.stores.food<=0&&v.atSeaSeconds>0?NAVAL_RULES.starvedSpeed:1;
- return starved*hullRotSpeed(g,v)*(1+(fleetAuraFor(g,boat)?.navalSpeed??0));
+ return pace*starved*hullRotSpeed(g,v)*(1+(fleetAuraFor(g,boat)?.navalSpeed??0));
 }
 
 // -- ladder B hull care ------------------------------------------------------------------------------------------------------

@@ -28,6 +28,7 @@ import {KnownBanks} from './knownBanks';
 import {beginRendererFrame,rendererFrameMetrics,type RendererFrameMetrics} from './renderMetrics';
 import{HullFleet}from'./hullFleet';
 import{HarbourParts}from'./harbourParts';
+import{SeaFight}from'./seaFight';
 import{BoatOars,liveHullMatrix,visibleBoats}from'./boatOars';
 import type {Riverboat} from '../game/boats';
 import {bindSnowCap,carvedSnowUniform} from './roofSnow';
@@ -430,7 +431,7 @@ export class WorldView {
   canoePaddles: THREE.InstancedMesh | null = null;
   riverboats: THREE.InstancedMesh | null = null;
   hullFleet:HullFleet|null=null;
-  private harbourParts:HarbourParts|null=null;
+  private harbourParts:HarbourParts|null=null;private seaFight:SeaFight|null=null;
   private sailRigs:SailRigs|null=null;
   private boatOars:BoatOars|null=null;
   farmToolMesh: THREE.InstancedMesh | null = null;
@@ -1361,7 +1362,7 @@ export class WorldView {
       this.haulageMeshes.set(kind, mesh); this.scene.add(mesh);
     }
     this.sailRigs=new SailRigs(this.scene,this.mats.timber);
-    this.hullFleet=new HullFleet(this.scene,this.mats.timber);this.harbourParts=new HarbourParts(this.scene);
+    this.hullFleet=new HullFleet(this.scene,this.mats.timber);this.harbourParts=new HarbourParts(this.scene);this.seaFight=new SeaFight(this.scene);
     try{this.boatOars=new BoatOars(this.scene,this.mats.timber);}catch(e){console.error('boat oars disabled:',e);this.boatOars=null;}
     this.riverboats=new THREE.InstancedMesh(riverboatGeo(),this.mats.timber,96);
     this.riverboats.count=0;this.riverboats.frustumCulled=false;this.scene.add(this.riverboats);
@@ -2539,7 +2540,7 @@ export class WorldView {
   private riverboatOwners:Riverboat[]=[];
   private syncRiverboatMeshes(game:Game){
     const boats=visibleBoats(game,this.drawnBoats??=[],this.residency);
-    this.hullFleet?.sync(game,this.shadowsEnabled,boats);this.harbourParts?.sync(game,this.shadowsEnabled);
+    this.hullFleet?.sync(game,this.shadowsEnabled,boats);this.harbourParts?.sync(game,this.shadowsEnabled);this.seaFight?.sync(game,boats,this.shadowsEnabled);
     this.sailRigs?.sync(game,this.shadowsEnabled,boats);
     const mesh=this.riverboats;if(!mesh)return;
     const owners=this.riverboatOwners??=[];owners.length=0;
@@ -3642,7 +3643,7 @@ export class WorldView {
     this.landContinuation?.dispose();this.landContinuation=null;this.horizon?.dispose();this.horizon=null;this.horizonGame=null;
     this.knownGround=null;this.groundJob=null;this.bankLayer?.dispose();this.bankLayer=null;this.exploredTerrain?.dispose();this.exploredTerrain=null;
     this.excavationLayer?.dispose();this.excavationLayer=null;
-    this.hullFleet?.dispose();this.hullFleet=null;this.harbourParts?.dispose();this.harbourParts=null;
+    this.hullFleet?.dispose();this.hullFleet=null;this.harbourParts?.dispose();this.harbourParts=null;this.seaFight?.dispose();this.seaFight=null;
     this.sailRigs?.dispose();this.sailRigs=null;
     this.boatOars?.dispose();this.boatOars=null;
     this.towerPlatforms?.dispose();this.towerPlatforms=null;

@@ -189,6 +189,8 @@ export function riverboatAI(g:Game,u:Unit,dt:number){
  if(b.captain===u.id){
   const exploring=boatExplorationAI(g,b,u);
   if(!exploring)u.workReason=u.order==='move'?(b.sailRig?.raised?'Sailing and rowing':'Rowing riverboat'):'At the helm · click a water destination';
+  // a blow taken in the fight can leave the helmsman reckoned at the sea floor; the ship would lie there for ever
+  if(Math.abs(u.y-b.y)>.6)u.y=b.y;
   if(u.order==='move'&&g.steer(u,dt)){u.order='hold';}
  }else u.workReason='Aboard riverboat';
  return true;
