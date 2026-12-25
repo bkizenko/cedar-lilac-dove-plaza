@@ -1,0 +1,26 @@
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console STATE begun true halls true
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console STATE towns 127 m apart
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console STATE {"t":172,"p":"copper","h":{"goods":{},"food":{"provisions":111.08129811139253},"sent":20,"fed":120,"fedAt":166.73333333332815,"sentAt":166.73333333332815},"w":["Carrying goods to Tuheld",0,null,{"copperOre":20}]}
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console STATE Send settlers | Call troops | Levy labor | Tribute | TuheldVillage · Capital · 19/28 people |  Visit | DutoraVillage · 16/23 people · Loyal | Local Auto Work · On |  Visit | Choose site
+console Failed to load resource: the server responded with a status of 404 ()
