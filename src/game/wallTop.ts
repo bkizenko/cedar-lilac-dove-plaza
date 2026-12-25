@@ -9,7 +9,7 @@ type P={x:number;z:number};
 export type WallStand={b:number;side:-1|1;top?:true;climb?:number;ladder?:number;down?:number;/** came over from outside */foe?:true};
 export type Ladder={id:number;team:number;b:number;/** foot of it, outside */x:number;z:number;/** seconds until it stands */up:number;fell?:number;next:number};
 export type Ladders={list:Ladder[];/** how many each people brought */left:Record<number,number>};
-export const WALL_TOP={height:{palisade:1.9,stonewall:3,gate:3.2} as Record<string,number>,perPiece:2,/** share a bow gains in reach */reach:.3,/** what gets through to them from below */cover:.4,upSeconds:1.6,climbSeconds:3.2,between:1.1,raiseSeconds:3,crew:3,/** seconds between tries of one defender to push a ladder off, and the chance */push:3.5,pushOdds:.3,fall:.45,again:7,grab:16} as const;
+export const WALL_TOP={height:{palisade:1.9,stonewall:3,gate:3.2} as Record<string,number>,perPiece:2,/** share a bow gains in reach */reach:.3,/** what gets through to them from below */cover:.4,upSeconds:1.6,climbSeconds:3.2,between:1.1,raiseSeconds:3,crew:3,/** seconds between tries of one defender to push a ladder off, and the chance */push:3.5,pushOdds:.3,fall:.45,again:7,grab:16,/** spears and axes against timber and stone, where there are ladders and engines for that work */hack:.15} as const;
 const R=WALL_TOP,dist=(a:P,b:P)=>Math.hypot(a.x-b.x,a.z-b.z),TOPS=new Set(['palisade','stonewall','gate']);
 export const topOf=(b:Building)=>b.y+(R.height[b.type]??2);
 export const onTop=(u:Unit)=>!!u.wallStand?.top;
@@ -101,5 +101,6 @@ export function tickLadders(g:Game,dt:number){
 export const outOfHand=(a:Unit,b:Unit)=>a.range<8&&onTop(a)!==onTop(b);
 /** What of a shot from below gets through to somebody up there. */
 export const wallCover=(source:Unit|undefined,t:Unit)=>onTop(t)&&source&&!onTop(source)&&source.range>=8?R.cover:1;
+export const hacking=(g:Game,source:Unit|undefined,t:Unit|Building)=>g.state.ladders&&t.kind==='building'&&TOPS.has(t.type)&&source&&source.range<8?R.hack:1;
 registerStateSanitizer('walls:top',s=>{for(const u of s.units??[]){const w=u.wallStand as unknown;if(w===undefined)continue;const q=w as WallStand,b=s.buildings?.find(b=>b.id===q?.b&&TOPS.has(b.type)&&b.hp>0);if(!b||q.side!==1&&q.side!==-1||q.foe||q.climb!==undefined||q.down!==undefined){delete u.wallStand;if(b){u.x=b.x;u.z=b.z;}}else u.wallStand={b:q.b,side:q.side,...(q.top?{top:true as const}:{})};}
  const L=s.ladders as unknown;if(L!==undefined)delete s.ladders;});

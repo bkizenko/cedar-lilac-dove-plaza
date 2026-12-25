@@ -348,7 +348,7 @@ import {SHIELD_BEARERS} from './combatCounters';
 import {reachOf,armsBlow,learnArms,armsSkillOf,shieldTurns,ARMS_RULES} from './armsSkill';
 import {gunNear,gunOrder,join} from './guns';
 import {roofed} from './guns/ram';
-import {onTop,outOfHand,wallCover} from './wallTop';
+import {hacking,onTop,outOfHand,wallCover} from './wallTop';
 import {breakingAway,strickenNotKilled,fallWounded,battleAI,tickBattle,noteBlow,noteSwing,cannonSplash,bestTarget,shouldLookAgain,tooFarToChase,openPlace,answerFromPost,withdrawFighters,orderAssault,nearestEnemy,fighter,isRouted,battlePace,BATTLE_RULES} from './battle';
 import {wearFarmTool} from './farmTools';
 import {campFallen} from "./raiderCampAttack";
@@ -6055,6 +6055,7 @@ export class Game {
     if(source?.townGoal==='prisoners'&&target.kind==='unit'&&target.type==='worker'&&!target.militia){acceptPrisonerSurrender(this,target,attackerTeam,true);return;}
     if(target.team===0&&attackerTeam!==0)dmg*=difficulty(this).damage;
     if(this.state.wonders?.length)dmg*=wonderDefenceFactor(this.state,target.team,target.x,target.z);
+    dmg*=hacking(this,source,target);
     if(source&&source.range<8)dmg*=windedBlow(this,source)*handForce(source);
     if(target.kind==='unit'&&source&&this.state.combatDoctrine?.counters)dmg*=source.range<8?BATTLE_RULES.fightPace:['gun','artillery'].includes(unitCombatRole(source))?BATTLE_RULES.shotPace:Math.hypot(source.x-target.x,source.z-target.z)>BATTLE_RULES.armsLength?BATTLE_RULES.arrowPace:BATTLE_RULES.fightPace;
     if(target.kind==='unit'&&source&&source.range>=8&&this.state.siege?.devices.length)dmg*=1-coverOf(this,target);
