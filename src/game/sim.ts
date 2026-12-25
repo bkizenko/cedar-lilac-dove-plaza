@@ -297,7 +297,7 @@ import {canReclaimSite} from "./settlements/reclaim";
 import {traceStep,tickRouteWear} from "./routeWear";
 import {roadCrewAI,leaveRoadWork} from "./forces/roadCrews";
 import {roadPath} from "./forces/roadPath";
-import {noteStay,climbOut,letGo,reachableCellNear} from "./strayPeople";
+import {noteStay,climbOut,letGo,reachableCellNear,shunNode} from "./strayPeople";
 import {tickWaystations} from "./waystations";
 import {tickWonders} from "./wonderFounding";
 import {wonderDefenceFactor} from "./wonderEffects";
@@ -5226,6 +5226,9 @@ export class Game {
             z: -(this.world.size/2) + (Math.floor(n / WALK) + 0.5) * cell,
           }));
           if(end===goal&&(u.haulage==="canoe"||this.walkable(tx,tz)))points.push({ x: tx, z: tz });
+          else if(own>=0){ // the map ends short of it, but a body may still climb the last steps
+            const last=points[points.length-1]??{x:u.x,z:u.z};if(Math.hypot(last.x-tx,last.z-tz)<=14&&preciseSegmentClear(this,{...u,x:last.x,z:last.z,y:this.travelHeight(last.x,last.z)},tx,tz))points.push({x:tx,z:tz});
+          }
           // Cache against the requested destination even when the route ends on
           // nearby dry ground. Re-keying to that fallback replanned every frame.
         } else {
@@ -5606,7 +5609,7 @@ export class Game {
         u.tx = spot.x;
         u.tz = spot.z;
         if (this.steer(u, dt) && !atSurface()) {
-          u.blockedTask = node.id;
+          u.blockedTask = node.id;shunNode(this,u.team,node.id,u.id);
           u.retryWorkAt = this.state.time + 60;
           u.node = null;
           u.order = u.carry>0?"return":"idle";

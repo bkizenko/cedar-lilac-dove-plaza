@@ -60,6 +60,12 @@ export function climbOut(g:Game,u:Unit,dt:number,stayed:number):boolean{
 const key=(team:number,x:number,z:number)=>`${team}:${Math.round(x/R.shunCell)},${Math.round(z/R.shunCell)}`;
 /** Did somebody of this people lately find that no path leads there? */
 export const noPathThere=(g:Game,team:number,p:{x:number;z:number})=>(shunned.get(g.state)?.get(key(team,p.x,p.z))??-1)>g.state.time;
+/** One thing nobody could get at (a stone on a ledge, a workplace built in): the whole people leaves it alone for a while, not only the one who tried. */
+const nodeKey=(team:number,id:number)=>`n${team}:${id}`;
+/** The second person who fails, not the first: one alone may have come from a bad side. */
+export function shunNode(g:Game,team:number,id:number,by:number){let m=shunned.get(g.state);if(!m)shunned.set(g.state,m=new Map());const k=nodeKey(team,id),first=firstTry.get(g.state)??new Map<string,{by:number;at:number}>(),was=first.get(k);firstTry.set(g.state,first);if(!was||was.by===by||g.state.time-was.at>R.shunSeconds){first.set(k,{by,at:g.state.time});return;}first.delete(k);m.set(k,g.state.time+R.shunSeconds);}
+const firstTry=new WeakMap<Game['state'],Map<string,{by:number;at:number}>>();
+export const nodeShunned=(g:Game,team:number,id:number)=>(shunned.get(g.state)?.get(nodeKey(team,id))??-1)>g.state.time;
 /** Nothing leads there: let it go. Orders the player gave by hand, traders with goods, envoys and soldiers keep theirs. */
 export function letGo(g:Game,u:Unit,stayed:number):boolean{
  if(stayed<R.letGoAfter||u.type!=='worker'||u.prisoner||u.recalled||u.emergency||u.boat||u.tradeNeedsId!==undefined||u.coastalVoyageId!==undefined||u.envoy||u.trade||u.visit||u.foundingJourney||u.stationOnArrival||u.order==='attack'||u.order==='attackmove'||u.team===0&&u.selected)return false;
