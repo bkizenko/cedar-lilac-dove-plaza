@@ -1,0 +1,65 @@
+typecheck	ok
+diagd-a.test.mjs	FAILED
+diagd-a.test.mjs	not ok 1 - doors a 21
+diagd-a.test.mjs	  ---
+diagd-a.test.mjs	  duration_ms: 785580.495783
+diagd-a.test.mjs	  type: 'test'
+diagd-a.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/diagd-a.test.mjs:1:69'
+diagd-a.test.mjs	  failureType: 'testCodeFailure'
+diagd-a.test.mjs	  error: |-
+diagd-a.test.mjs	    END Y5.3 people 87 {"walkHours":25.9,"still":0.69,"slow":19.33,"replansPerHour":21,"giveUps":80,"gave":[["Shelter unreachable: its doo",73],["No way to that tree; looking",5],["Cannot reach the work surfac forage 2m team rival on 1 foot was Clearing the reserved site SITE",1],["No path leads there. Finding",1]],"jam":
+diagd-a.test.mjs	    DOORS 68 x person cut off from hall | homes 3: no walkable front 0, front not joined to hall 0, front fine for others 3 | team rival
+diagd-a.test.mjs	       5 x person cut off from hall on blocked cell | homes 2: no walkable front 0, front not joined to hall 0, front fine for others 2 | team rival
+diagd-a.test.mjs	    EX {"k":"person cut off from hall on blocked cell | homes 2: no walkable front 0, front not joined to hall 0, front fine for others 2 | team rival","at":[166,-220],"hall":[212,-214],"o":"gather","job":"stone","t":966,"d":[{"n":96,"walk":96,"join":0,"hall":96,"built":0,"wet":0,"steep":0},{"n":96,"walk":88,"join":0,"hall":88,"built":2,"wet":0,"steep":6}]}
+diagd-a.test.mjs	       {"k":"person cut off from hall | homes 3: no walkable front 0, front not joined to hall 0, front fine for others 3 | team rival","at":[163,-225],"hall":[212,-214],"o":"idle","job":null,"t":2662,"d":[{"n":96,"walk":96,"join":0,"hall":96,"built":0,"wet":0,"steep":0},{"n":96,"walk":93,"join":0,"hall":93,"built":2,"wet":0,"steep":1},{"n":96,"walk":89,"join":0,"hall":89,"built":0,"wet":0,"steep":7}]}
+diagd-a.test.mjs	    BOATS 
+diagd-a.test.mjs	    ARMS 
+diagd-a.test.mjs	  code: 'ERR_ASSERTION'
+diagd-b.test.mjs	FAILED
+diagd-b.test.mjs	not ok 1 - doors b 345
+diagd-b.test.mjs	  ---
+diagd-b.test.mjs	  duration_ms: 786441.681985
+diagd-b.test.mjs	  type: 'test'
+diagd-b.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/diagd-b.test.mjs:1:69'
+diagd-b.test.mjs	  failureType: 'testCodeFailure'
+diagd-b.test.mjs	  error: |-
+diagd-b.test.mjs	    END Y4.8 people 104 {"walkHours":25.98,"still":0.74,"slow":21.07,"replansPerHour":23,"giveUps":3,"gave":[["No way to that tree; looking",1],["Getting no nearer. Finding o",1],["Cannot reach the work surfac tree 6m team rival on 0 canoe was Felling trees before raisi",1]],"jam":0,"worst":2,"worstAt":[199,137,"steep grou
+diagd-b.test.mjs	    DOORS 
+diagd-b.test.mjs	    EX 
+diagd-b.test.mjs	    BOATS 
+diagd-b.test.mjs	    ARMS 
+diagd-b.test.mjs	  code: 'ERR_ASSERTION'
+diagd-b.test.mjs	  name: 'AssertionError'
+diagd-b.test.mjs	  operator: 'fail'
+diagd-d.test.mjs	FAILED
+diagd-d.test.mjs	not ok 1 - doors d 345
+diagd-d.test.mjs	  ---
+diagd-d.test.mjs	  duration_ms: 787099.66148
+diagd-d.test.mjs	  type: 'test'
+diagd-d.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/diagd-d.test.mjs:1:69'
+diagd-d.test.mjs	  failureType: 'testCodeFailure'
+diagd-d.test.mjs	  error: |-
+diagd-d.test.mjs	    END Y4.7 people 113 {"walkHours":21.93,"still":1.25,"slow":24.73,"replansPerHour":18,"giveUps":37,"gave":[["No path leads there. Finding",21],["Cannot reach the work surfac",6],["No way through — finding oth",4],["Cannot reach the work surfac tree 4m team rival on 0 foot was Felling trees before raisi",1],["Cannot reac
+diagd-d.test.mjs	    DOORS 
+diagd-d.test.mjs	    EX 
+diagd-d.test.mjs	    BOATS 30 x team 3    tradeTeam+seaRaid+raiderBand goal 300m water here -0.9 there 5.0 failed has way
+diagd-d.test.mjs	    ARMS 5 x team 2 goal 301m blocked goal apart
+diagd-d.test.mjs	  code: 'ERR_ASSERTION'
+diagd-d.test.mjs	  name: 'AssertionError'
+diagd-d.test.mjs	  operator: 'fail'
+diagd-c.test.mjs	FAILED
+diagd-c.test.mjs	not ok 1 - doors c 77
+diagd-c.test.mjs	  ---
+diagd-c.test.mjs	  duration_ms: 796620.478278
+diagd-c.test.mjs	  type: 'test'
+diagd-c.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/diagd-c.test.mjs:1:69'
+diagd-c.test.mjs	  failureType: 'testCodeFailure'
+diagd-c.test.mjs	  error: |-
+diagd-c.test.mjs	    END Y5.1 people 71 {"walkHours":22.68,"still":6.52,"slow":20.68,"replansPerHour":44,"giveUps":815,"gave":[["Shelter unreachable: its doo",796],["No path leads there. Finding",9],["Getting no nearer. Finding o",3],["Cannot reach the work surfac forage 2m team 0 on 1 foot was Working: food",3],["Cannot reach the hunting
+diagd-c.test.mjs	    DOORS 475 x person cut off from hall on blocked cell | homes 5: no walkable front 0, front not joined to hall 0, front fine for others 5 | team rival
+diagd-c.test.mjs	       262 x person cut off from hall | homes 5: no walkable front 0, front not joined to hall 0, front fine for others 5 | team rival
+diagd-c.test.mjs	       59 x person cut off from hall | homes 3: no walkable front 0, front not joined to hall 0, front fine for others 3 | team rival
+diagd-c.test.mjs	    EX {"k":"person cut off from hall on blocked cell | homes 5: no walkable front 0, front not joined to hall 0, front fine for others 5 | team rival","at":[-22,317],"hall":[-15,324],"o":"idle","job":"food","t":1003,"d":[{"n":96,"walk":63,"join":0,"hall":63,"built":9,"wet":0,"steep":24},{"n":96,"walk":71,"join":0,"hall":71,"built":17,"wet":0,"steep":8},{"n":96,"walk":71,"join":0,"hall":71,"built":0,"wet":0,"steep":25}]}
+diagd-c.test.mjs	       {"k":"person cut off from hall | homes 5: no walkable front 0, front not joined to hall 0, front fine for others 5 | team rival","at":[-24,316],"hall":[-15,324],"o":"idle","job":null,"t":1007,"d":[{"n":96,"walk":63,"join":0,"hall":63,"built":9,"wet":0,"steep":24},{"n":96,"walk":71,"join":0,"hall":71,"built":17,"wet":0,"steep":8},{"n":96,"walk":71,"join":0,"hall":71,"built":0,"wet":0,"steep":25}]}
+diagd-c.test.mjs	       {"k":"person cut off from hall | homes 3: no walkable front 0, front not joined to hall 0, front fine for others 3 | team rival","at":[-26,302],"hall":[304,168],"o":"idle","job":null,"t":2732,"d":[{"n":96,"walk":85,"join":0,"hall":85,"built":10,"wet":0,"steep":1},{"n":96,"walk":85,"join":0,"hall":85,"built":11,"wet":0,"steep":0},{"n":96,"walk":66,"join":0,"hall":66,"built":0,"wet":0,"steep":30}]}
+diagd-c.test.mjs	    BOATS 55 x team 3    tradeTeam+seaRaid+raiderBand goal 10m water here 1.7 there 1.3 failed has way
