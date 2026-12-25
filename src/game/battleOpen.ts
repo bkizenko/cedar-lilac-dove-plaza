@@ -43,7 +43,7 @@ export function watchField(e:Engine){
  const g=e.game,r=g.fieldOnly?rosterOf(g):undefined;if(!r)return;
  if(r.startedAt===null&&stirred(g))setEnemy(g,settings);
  const end=resultOf(g);if(!end||told.has(r))return;told.set(r,true);
- g.banner(`${end.won===null?'Nobody is left on the field.':end.won?'The field is yours.':'The field is lost.'} Yours: ${end.mine.fell} fell, ${end.mine.ran} fled. Theirs: ${end.theirs.fell} fell, ${end.theirs.ran} fled.${end.why?` What told most: ${end.why.toLowerCase()}.`:''}`,25*Math.max(1,g.state.speed||1));e.pushHud();
+ g.banner(`${end.won===null?'Nobody is left on the field.':end.won?'The field is yours.':'The field is lost.'} Yours: ${end.mine.fell} fell, ${end.mine.ran} fled. Theirs: ${end.theirs.fell} fell, ${end.theirs.ran} fled.${end.why?` What told most: ${end.why.toLowerCase()}.`:''}`,25);e.pushHud();
 }
 /** After more people have come in: a later end is told again. */
 export const reopen=(e:Engine)=>{told.delete(rosterOf(e.game));};

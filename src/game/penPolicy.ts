@@ -14,8 +14,14 @@ import {onGuardDuty} from './guardDuty';
 export const PEN_POLICIES=['keep','harvest','surplus'] as const;
 export type PenPolicy=typeof PEN_POLICIES[number];
 export const isPenPolicy=(p:unknown):p is PenPolicy=>PEN_POLICIES.some(v=>p===v);
-/** 0 = enough to eat .. 1 = the stores are bare. Hungry people eat into the herd, and the hungrier they are the deeper, down to one breeding pair. */
-export function herdHunger(g:Game,team:number):number{return Math.max(0,Math.min(1,1-reserveSeconds(g,team)/(yearSecondsOf(g.state)*.15)));}
+/** 0 = enough to eat .. 1 = the stores are bare. A thin larder takes the surplus; only people who really starve eat the animals that give milk and young, down to one breeding pair.
+ *  Until 2026-12-24 a larder of a few minutes was enough to eat a herd down to its last pair, which is why pens stayed at two or three animals for years. */
+export function herdHunger(g:Game,team:number):number{
+ const thin=Math.max(0,Math.min(1,1-reserveSeconds(g,team)/(yearSecondsOf(g.state)*.15)));if(thin<=THIN)return thin;
+ let people=0,starving=0;for(const u of g.state.units)if(u.team===team&&u.hp>0&&!u.prisoner){people++;if((u.hunger??0)>=60)starving++;}
+ return starving*10>=people&&starving>0?thin:THIN;
+}
+const THIN=.35;
 /** Does this pen give up animals now? By its own order, or because a village on Auto is hungry; never one the player told to keep every animal. */
 export const cullsNow=(g:Game,b:Building)=>b.penPolicy==='surplus'||b.penPolicy!=='keep'&&!!g.state.autoWorkEnabled&&herdHunger(g,b.team)>.25;
 export const harvestEnabled=(b:Building)=>b.penPolicy==='harvest'||b.penPolicy==='surplus';
@@ -80,7 +86,7 @@ export function staffPen(g:Game,b:Building){
  u.order='hold';u.node=null;u.job=null;u.target=null;u.workReason='Walking to tend the herd';g.invalidateRoute(u);g.workBoard.reset();
 }
 export function penHarvestReport(g:Game,b:Building){
- const home=stock(g,b).filter(a=>atHome(a,b));
+ const home=stock(g,b).filter(a=>atHome(a,b)||a.ledBy===undefined&&b.grazing?.animals.includes(a.id)); // out at grass they are still this pen's
  const milk=Math.floor(home.reduce((n,a)=>n+(herdRules(a.species).milkPerSecond>0?a.milk:0),0));
  const wool=home.reduce((n,a)=>n+(a.species==='sheep'&&adult(g,a)?Math.floor(a.fleece?.units??0):0),0);
  const hands=g.state.units.filter(u=>u.team===b.team&&u.hp>0&&u.husbandryWork?.pen===b.id&&!u.husbandryWork.paused);

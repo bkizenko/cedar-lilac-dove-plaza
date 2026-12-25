@@ -12,7 +12,6 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-latest
-    continue-on-error: true # helper runs: the answer is in the results branch, never a failure mail to the owner
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -24,7 +23,10 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Pictures
         run: |
-          mkdir -p out; (npx vite --port 8080 > out/dev.log 2>&1 &)
+          mkdir -p out
+          # look.txt starting with "built " looks at the page as it is shipped, not at the working copy
+          if grep -q '^built ' look.txt 2>/dev/null; then sed -i 's/^built //' look.txt; node scripts/with-app-env.mjs vite build > out/build.log 2>&1 && node scripts/complete-static-styles.mjs >> out/build.log 2>&1; tail -3 out/build.log; (npx vite preview --host 0.0.0.0 --port 8080 > out/dev.log 2>&1 &)
+          else (npx vite --port 8080 > out/dev.log 2>&1 &); fi
           cat > look-run.mjs <<'S'
           import {chromium} from 'playwright';import {readFileSync,existsSync,writeFileSync} from 'node:fs';
           const q=existsSync('look.txt')?readFileSync('look.txt','utf8').trim():'?quick=1',log=[];
@@ -42,4 +44,4 @@ jobs:
         run: |
           D="look-${GITHUB_REF_NAME#claude/look-}/${GITHUB_SHA::9}"; mkdir -p "/tmp/r/$D"; cp out/*.jpg out/log.txt "/tmp/r/$D/" || true
           git config user.name Claude; git config user.email noreply@anthropic.com; git clean -fdq; git checkout -q -f .
-          for i in 1 2 3 4 5 6 7 8 9 10; do git fetch -q origin claude/check-results; git checkout -q -f -B claude/check-results origin/claude/check-results; cp -r /tmp/r/* .; git add "$D"; git commit -qm "$D"; git push -q origin HEAD:claude/check-results && exit 0; sleep $((i*3+RANDOM%5)); done; exit 0
+          for i in 1 2 3 4 5; do git fetch -q origin claude/check-results; git checkout -q -f -B claude/check-results origin/claude/check-results; cp -r /tmp/r/* .; git add "$D"; git commit -qm "$D"; git push -q origin HEAD:claude/check-results && exit 0; sleep $((i*3)); done; exit 1

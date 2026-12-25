@@ -274,26 +274,30 @@ export function routePace(g:Game,x:number,z:number){
 }
 
 /* ---------------------------------------------------------------- render field (pure, no Game) */
-export type RouteField={res:number;texel:number;wear:Float32Array;core:Float32Array;hash:Float32Array;amp:Float32Array};
+export type RouteField={res:number;texel:number;wear:Float32Array;core:Float32Array;hash:Float32Array;amp:Float32Array;/** rows with any path on them; the others are as empty as they were made */rows?:Uint8Array};
 const scratch=new Map<number,Float32Array>();
 /** Rasterise corridors into soft-edged strips: wear (strip profile x traffic), core (trodden centre of beaten tracks), hash (per-strand tone).
  * Strands combine as 1-(1-a)(1-b), so merging routes read as one wider, darker track and near-parallel ones braid through each other. */
 export function paintRouteField(corridors:readonly Corridor[],seed:number,size:number,texel:number,out?:RouteField):RouteField{
  const res=Math.max(8,Math.min(1536,Math.ceil(size/texel))),tx=size/res,N=res*res;
  const f=out&&out.res===res?out:{res,texel:tx,wear:new Float32Array(N),core:new Float32Array(N),hash:new Float32Array(N),amp:new Float32Array(N)};
- f.texel=tx;f.wear.fill(0);f.core.fill(0);f.hash.fill(.5);f.amp.fill(0);
+ f.texel=tx;
+ // Only the rows that hold a path are wiped: the paths of a village cover a small part of the map.
+ if(f===out&&f.rows){for(let j=0;j<res;j++)if(f.rows[j]){const a=j*res,b=a+res;f.wear.fill(0,a,b);f.core.fill(0,a,b);f.hash.fill(.5,a,b);f.amp.fill(0,a,b);}f.rows.fill(0);}
+ else{f.wear.fill(0);f.core.fill(0);f.hash.fill(.5);f.amp.fill(0);f.rows=new Uint8Array(res);}
+ const rows=f.rows;
  let dist=scratch.get(N);if(!dist){dist=new Float32Array(N).fill(1e9);scratch.set(N,dist);}
  for(const c of corridors){
   const w=corridorWear(c);if(w<.04)continue;
-  const line=corridorLine(c,seed,Math.max(.6,tx*.8)),hw=.2+.5*w,feather=.6+1.5*w,reach=hw+feather+tx,s=Math.pow(w,.8),h=(hash32('route-tone',seed,c.id)%1000)/1000;
+  const line=corridorLine(c,seed,Math.max(.6,tx*.8)),hw=.2+.5*w,feather=.6+1.5*w,reach=hw+feather+tx,far=(hw+feather)*(hw+feather),s=Math.pow(w,.8),h=(hash32('route-tone',seed,c.id)%1000)/1000;
   const touched:number[]=[];
   for(let i=0;i<line.length;i+=2){
    const px=line[i]+size/2,pz=line[i+1]+size/2;
    const i0=Math.max(0,Math.floor((px-reach)/tx)),i1=Math.min(res-1,Math.floor((px+reach)/tx)),j0=Math.max(0,Math.floor((pz-reach)/tx)),j1=Math.min(res-1,Math.floor((pz+reach)/tx));
-   for(let j=j0;j<=j1;j++){const dz=(j+.5)*tx-pz;for(let ii=i0;ii<=i1;ii++){const dx=(ii+.5)*tx-px,d=Math.hypot(dx,dz),o=j*res+ii;if(d<dist[o]){if(dist[o]>=1e8)touched.push(o);dist[o]=d;}}}
+   for(let j=j0;j<=j1;j++){const dz=(j+.5)*tx-pz;for(let ii=i0;ii<=i1;ii++){const dx=(ii+.5)*tx-px,q=dx*dx+dz*dz;if(q>=far)continue;const d=Math.sqrt(q),o=j*res+ii;if(d<dist[o]){if(dist[o]>=1e8)touched.push(o);dist[o]=d;}}}
   }
   for(const o of touched){
-   const d=dist[o];dist[o]=1e9;
+   const d=dist[o];dist[o]=1e9;rows[(o/res)|0]=1;
    const t=Math.min(1,Math.max(0,(d-hw*.3)/(hw+feather-hw*.3))),prof=Math.pow(1-t,1.7);
    const v=s*prof;if(v<=.002)continue;
    const prev=f.wear[o];if(v>prev){f.hash[o]=h;f.amp[o]=s;}

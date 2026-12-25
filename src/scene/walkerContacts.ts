@@ -31,7 +31,8 @@ export class WalkerContacts {
   const length=Math.hypot(dir.x,dir.z);
   this.ax=length?-dir.x/length:0;this.az=length?-dir.z/length:1;
   const sun=Math.min(1,Math.max(0,light));
-  this.tail=realShadows?0:Math.max(0,1-dir.y)*sun*1.45;
+  // a low sun must not carry the shadow away from the feet: the body would seem to float
+  this.tail=realShadows?0:Math.min(.6,Math.max(0,1-dir.y)*1.45)*sun;
   this.mat.opacity=realShadows ? .29 : .49+sun*.18;
  }
  /** Call only for admitted, visible actors. Animals are written first with reserved room for people. */

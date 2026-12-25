@@ -24,6 +24,7 @@ import {BUILDINGS} from '../game/constants';
 import {warehouseModules} from './carvedLines';
 import {CARVED_GRAIN,CARVED_LIGHT_RIG,getCarvedPalette,specSwatch,woodGrainPixels} from './carvedPalette';
 import {BuildingBatch} from './buildingBatch';
+import {cardWindows} from './build3d/cards';
 import {ensureInstanceCapacity} from './instanceCapacity';
 import {buildingWeather,generateMaterialSet,getBuildingTextureMode,patchBuildingShader,textureSizeFor,BUILDING_SHADER_KEY,LAYER_COUNT} from './buildingTextures';
 import {getDetailLevel} from '../game/detailLevel';
@@ -133,16 +134,17 @@ export function impostorGeometry():THREE.BufferGeometry{
 /** Instance data of a card: roof colour (linear rgb) and form + eave share of the height. */
 function cardMaterial(){
  const m=new THREE.MeshStandardMaterial({roughness:.9,metalness:0,side:THREE.FrontSide,flatShading:true});
- m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float tag;\nattribute vec4 card1;\nattribute vec4 card2;\nattribute vec4 roofCard;')
-  .replace('#include <color_vertex>','float cardForm=floor(roofCard.w),cardEave=fract(roofCard.w);\n vec4 cardV=cardForm<0.5?vec4(position,tag):cardForm<1.5?card1:card2;\n bool cardAtEave=cardV.w>3.5;float cardT=cardV.w-(cardAtEave?4.0:0.0);bool cardRoof=cardT>1.5;cardT-=cardRoof?2.0:0.0;\n#include <color_vertex>\n#ifdef USE_INSTANCING_COLOR\n vColor.rgb=(cardRoof?roofCard.rgb:instanceColor.rgb)*cardT;\n#endif')
-  .replace('#include <begin_vertex>','#include <begin_vertex>\n transformed=vec3(cardV.x,cardAtEave?cardEave:cardV.y,cardV.z);');};
- m.customProgramCacheKey=()=>'carved-card-v3';return m;
+ m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float tag;\nattribute vec4 card1;\nattribute vec4 card2;\nattribute vec4 roofCard;\n'+cardWindows.vertexHead)
+  .replace('#include <color_vertex>','float cardForm=floor(roofCard.w),cardWin=step(3.5,cardForm);cardForm-=4.0*cardWin;float cardEave=fract(roofCard.w);\n vec4 cardV=cardForm<0.5?vec4(position,tag):cardForm<1.5?card1:card2;\n bool cardAtEave=cardV.w>3.5;float cardT=cardV.w-(cardAtEave?4.0:0.0);bool cardRoof=cardT>1.5;cardT-=cardRoof?2.0:0.0;\n#include <color_vertex>\n#ifdef USE_INSTANCING_COLOR\n vColor.rgb=(cardRoof?roofCard.rgb:instanceColor.rgb)*cardT;\n#endif')
+  .replace('#include <begin_vertex>','#include <begin_vertex>\n transformed=vec3(cardV.x,cardAtEave?cardEave:cardV.y,cardV.z);'+cardWindows.vertex);cardWindows.fragment(s);};
+ m.customProgramCacheKey=()=>'carved-card-v4';return m;
 }
 
 /** One turning assembly (water wheel, sail cross) of a variant: its own instanced mesh built about its pivot, driven per frame. */
 type Rotor={mesh:THREE.InstancedMesh;anim:PartAnim;bases:Float32Array;axis:THREE.Vector3;pivot:THREE.Vector3};
 /** `mesh` holds the matrices and the bare triangles for picking and is never in the scene; the batch draws (buildingBatch.ts). */
 type Bucket={batch:BuildingBatch;geo:number;tris:number;mesh:THREE.InstancedMesh;count:number;owners:CarvedInstance[];used:number;rotors:Rotor[]};
+const QUARTER=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),Math.PI/2);
 const SNOW_CARD=new THREE.Color(.94,.96,.99);
 export class CarvedBuildingLayer{
  private scene:THREE.Scene;
@@ -160,7 +162,7 @@ export class CarvedBuildingLayer{
  private frame=0;
  private phase=new Map<string,number>();private lastPalette=getCarvedPalette();private lastGrammar=getBuildingGrammar();
  private card:{mesh:THREE.InstancedMesh;count:number;owners:CarvedInstance[]};
- private m=new THREE.Matrix4();private q=new THREE.Quaternion();private p=new THREE.Vector3();private s=new THREE.Vector3();private up=new THREE.Vector3(0,1,0);private c=new THREE.Color();private rc=new THREE.Color();
+ private m=new THREE.Matrix4();private q=new THREE.Quaternion();private p=new THREE.Vector3();private s=new THREE.Vector3();private up=new THREE.Vector3(0,1,0);private c=new THREE.Color();private rc=new THREE.Color();private tq=new THREE.Quaternion();
  constructor(scene:THREE.Scene){
   this.scene=scene;this.close=new BuildingBatch(scene,this.material,'carved-h-near',true);this.distant=new BuildingBatch(scene,this.material,'carved-h-far',false);
   const mesh=new THREE.InstancedMesh(impostorGeometry(),this.cardMaterial,CARVED_LAYER_RULES.cardInitialInstances);
@@ -195,6 +197,25 @@ export class CarvedBuildingLayer{
    for(const [id,anim] of seen){const r=mk(carvedGeometry(buildCarvedMesh(spec,tier,{select:p=>p.anim?.id===id,origin:anim.pivot})),`carved-h-${key}~${id}`);this.scene.add(r);rotors.push({mesh:r,anim,bases:new Float32Array(CARVED_LAYER_RULES.initialInstances*16),axis:new THREE.Vector3(...anim.axis).normalize(),pivot:new THREE.Vector3(...anim.pivot)});}}
   const b:Bucket={batch,geo,tris:full.index!.count/3,mesh,count:0,owners:[],used:this.frame,rotors};this.buckets.set(key,b);return b;
  }
+ private skins=new WeakMap<THREE.BufferGeometry,Float32Array>();
+ /** Places on the drawn building itself, spread over its roof and upper walls: x, y, z in the world, one after another. Null while it is not drawn near by.
+  *  Whatever clings to a building (fire, snow, birds) can sit on the real shape instead of guessing at a box. */
+ surfaceOf(id:number,wanted=24):Float32Array|null{
+  for(const b of this.buckets.values()){
+   const i=b.owners.findIndex(o=>o.id===id);if(i<0||i>=b.count)continue;const geo=b.mesh.geometry;let local=this.skins.get(geo);
+   if(!local){
+    const at=geo.getAttribute('position'),ix=geo.index;if(!ix)return null;let top=0;for(let k=0;k<at.count;k++)top=Math.max(top,at.getY(k));
+    const u=new THREE.Vector3(),v=new THREE.Vector3(),w=new THREE.Vector3(),n=new THREE.Vector3(),e=new THREE.Vector3(),tris:number[]=[],sum:number[]=[];let area=0;
+    for(let k=0;k<ix.count;k+=3){u.fromBufferAttribute(at,ix.getX(k));v.fromBufferAttribute(at,ix.getX(k+1));w.fromBufferAttribute(at,ix.getX(k+2));if((u.y+v.y+w.y)/3<top*.28||Math.min(u.y,v.y,w.y)<top*.12)continue;n.crossVectors(e.subVectors(v,u),w.clone().sub(u));const a=n.length()/2;if(a<1e-4||n.y<-.05*a)continue;area+=a*(n.y>0?1:.45);tris.push(k);sum.push(area);}
+    local=new Float32Array(tris.length?48*3:0);
+    for(let q=0;q<local.length/3;q++){const aim=((q*.61803399)%1)*area;let lo=0,hi=sum.length-1;while(lo<hi){const mid=(lo+hi)>>1;if(sum[mid]<aim)lo=mid+1;else hi=mid;}const k=tris[lo];let p=(q*.7548777)%1,r=(q*.5698403)%1;if(p+r>1){p=1-p;r=1-r;}
+     u.fromBufferAttribute(at,ix.getX(k));v.fromBufferAttribute(at,ix.getX(k+1)).sub(u);w.fromBufferAttribute(at,ix.getX(k+2)).sub(u);u.addScaledVector(v,p).addScaledVector(w,r);local.set([u.x,u.y,u.z],q*3);}
+    this.skins.set(geo,local);
+   }
+   if(!local.length)return null;b.mesh.getMatrixAt(i,this.m);const n=Math.min(wanted,local.length/3),out=new Float32Array(n*3);for(let k=0;k<n;k++){this.p.fromArray(local,k*3).applyMatrix4(this.m);this.p.toArray(out,k*3);}return out;
+  }
+  return null;
+ }
  /** C13/WQ-12: free the least-recently-used bucket that this sync has not touched, so near buildings
   * are not stuck as impostors once a long session has visited many variants. */
  private evictOne(){let k:string|null=null,age=Infinity;for(const [key,b] of this.buckets)if(b.used<this.frame&&b.used<age){age=b.used;k=key;}
@@ -216,7 +237,7 @@ export class CarvedBuildingLayer{
    const distance=Math.hypot(inst.x-camera.x,inst.z-camera.z);
    const tier=budgetBuildingTier(tierFor(distance),rank,budget);
    const grow=this.specs.get(key)?.tier?1:Math.max(.15,Math.min(1,inst.progress??1)); // rebuilt buildings rise part by part instead of being squashed
-   if(tier<3){const b=this.bucket(key,tier as LodTier);if(b){
+   if(tier<3&&!(tier===2&&this.specs.get(key)?.card?.soon)){const b=this.bucket(key,tier as LodTier);if(b){
      if(b.count>=b.mesh.instanceMatrix.count){b.mesh=ensureInstanceCapacity(this.scene,b.mesh,b.count+1);b.mesh.parent?.remove(b.mesh);}
      this.orient(inst);this.p.set(inst.x,inst.y,inst.z);const owner=(inst as CarvedInstance&{b?:{storeys?:number}}).b;
      const base=inst.type==='watchtower'||inst.type==='keep'?3:1;
@@ -239,11 +260,11 @@ export class CarvedBuildingLayer{
    }
    this.orient(inst);
    this.c.set(specSwatch(spec.materials,card.wall).hex);if(this.snow>0)this.c.lerp(SNOW_CARD,this.snow*.35);
-   this.rc.set(specSwatch(spec.materials,card.roof).hex);if(this.snow>0)this.rc.lerp(SNOW_CARD,this.snow*.85);const form=(card.form??0)+Math.max(.05,Math.min(.95,card.eave/Math.max(.1,card.height)));
+   this.rc.set(specSwatch(spec.materials,card.roof).hex);if(this.snow>0)this.rc.lerp(SNOW_CARD,this.snow*.85);const form=(card.windows?4:0)+(card.form??0)+Math.max(.05,Math.min(.95,card.eave/Math.max(.1,card.height)));
    for(const m of modules){
     if(this.card.count>=this.card.mesh.instanceMatrix.count){this.card.mesh=ensureInstanceCapacity(this.scene,this.card.mesh,this.card.count+1);this.growRoofCards();}
     this.p.set(m.x,0,m.z).applyQuaternion(this.q);this.p.x+=inst.x;this.p.y+=inst.y;this.p.z+=inst.z;
-    this.s.set(compound?Math.min(card.width,m.w*.94):card.width,card.height*grow,compound?Math.min(card.depth,m.d*.94):card.depth);this.m.compose(this.p,this.q,this.s);
+    this.s.set(compound?Math.min(card.width,m.w*.94):card.width,card.height*grow,compound?Math.min(card.depth,m.d*.94):card.depth);if(card.turn){this.s.set(this.s.z,this.s.y,this.s.x);this.m.compose(this.p,this.tq.copy(this.q).multiply(QUARTER),this.s);}else this.m.compose(this.p,this.q,this.s);
     this.card.mesh.setMatrixAt(this.card.count,this.m);this.card.mesh.setColorAt(this.card.count,this.c);this.roofCards.set([this.rc.r,this.rc.g,this.rc.b,form],this.card.count*4);this.card.count++;this.card.owners.push(inst);
    }
   }

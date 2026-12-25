@@ -45,6 +45,8 @@ const rivalIds=(g:Game)=>g.state.tribes.filter(t=>t.id!==0&&t.id!==3).map(t=>t.i
 // A move cannot transfer a reserved job (even a paused clay claim) or its load to another society.
 const busy=(u:Unit)=>!!(u.foundingJourney||u.envoy||u.scout||u.visit||u.expedition||u.trade||u.tributeJourney||u.recalled||u.emergency||u.prisoner||u.buildOrder!==undefined||u.escortId!==undefined||u.refugee||u.militia||
  u.carry>0||Object.values(u.itemCargo??{}).some(Boolean)||hasTaskCommitment(u));
+/** Who cannot walk off with the last of a dying village: someone out on a task, or with a piece of work on the bench. What is in hand goes along, and those who stood guard have nothing left to guard. */
+export const heldBack=(u:Unit)=>busy({...u,carry:0,itemCargo:undefined,militia:false});
 const hallOf=(g:Game,team:number)=>g.state.buildings.find(b=>b.team===team&&b.type==='townhall'&&b.hp>0&&g.finished(b));
 
 /** Societies in the review rotation: living rivals, and fallen ones whose record has not yet closed. */
@@ -138,7 +140,7 @@ export function lastLeave(g:Game,team:number):number{
  const far=(id:number)=>{const h=hallOf(g,id)!;return Math.hypot(h.x-home.x,h.z-home.z);};
  const to=g.state.tribes.filter(t=>t&&t.id!==team&&t.id!==3&&t.alive&&!g.isFoe(team,t.id)&&hallOf(g,t.id)&&g.popNow(t.id)<g.popCap(t.id)&&reserveSeconds(g,t.id)>240&&(t.id!==0||g.state.growthPolicy!=='stable')).sort((a,b)=>far(a.id)-far(b.id)).find(t=>{const h=hallOf(g,t.id)!;return g.workBoard.connected(g,home.x,home.z,h.x,h.z);});
  if(!to)return 0;const h=hallOf(g,to.id)!;let n=0;
- for(const u of g.state.units){if(u.team!==team||u.hp<=0||u.prisoner||u.type==='leader'||busy({...u,carry:0,itemCargo:undefined}))continue;/* what is in hand goes with them */g.interruptMission(u);u.team=to.id;u.homeHall=h.id;u.order='move';u.job=null;u.node=null;u.target=null;u.tx=h.x+3;u.tz=h.z+3;u.workReason=`Nothing left at home; walking to ${to.name}`;n++;notifySocietyEvent(g,{kind:'joined',team:to.id,from:team,unitId:u.id,via:'refugee'});}
+ for(const u of g.state.units){if(u.team!==team||u.hp<=0||u.prisoner||u.type==='leader'||heldBack(u))continue;g.interruptMission(u);u.team=to.id;u.homeHall=h.id;u.order='move';u.job=null;u.node=null;u.target=null;u.tx=h.x+3;u.tz=h.z+3;u.workReason=`Nothing left at home; walking to ${to.name}`;n++;notifySocietyEvent(g,{kind:'joined',team:to.id,from:team,unitId:u.id,via:'refugee'});}
  if(n){noteDepartures(g,team,n);noteArrivals(g,to.id,n,true);const name=g.tribe(team).name;remember(g,to.id,'plan',`took in the last ${n} of ${name}`,team);if((g.state.contacts??[]).includes(team)||to.id===0)lifeEvent(g,0,`The last ${n} of ${name} walk to ${to.id===0?'your hall':to.name}`,home.x,home.z);}
  return n;
 }

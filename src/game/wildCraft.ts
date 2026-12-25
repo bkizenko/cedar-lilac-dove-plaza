@@ -145,6 +145,10 @@ function claimWild(g:Game,p:WildProject,jobs=workRuntime(g)){
  if(!wildPreflight(g,p,jobs))return false;const id=wildKey(p.id),fresh=!jobs.job(id),claims=wildReservations(g,p);
  if(fresh)jobs.propose({id,kind:'wild-craft',owner:p.team,actors:[],target:p.stationId??p.critterId??null});if(!jobs.amend(id,p.paused||p.actorId===0?[]:[p.actorId],claims)){if(fresh){jobs.finish(id,true);jobs.forget(id);}return false;}if(p.actorId>0){const u=g.state.units.find(u=>u.id===p.actorId),owned=g.state.wildCraft?.projects.find(q=>q.id===p.id)??p;if(u)bindWildCraftLoad(u,owned);}jobs.transition(id,p.paused?'reserved':p.phase==='work'||p.phase==='dry'?'working':p.phase==='back'?'returning':'traveling',p.progress);return true;
 }
+/** Work whose worker is no longer anywhere: carried off, sailed away, or long buried. */
+const lostWildWork=(s:{wildCraft?:unknown;units:readonly Unit[]})=>{const l=(s.wildCraft as WildCraftState|undefined)?.projects;if(!Array.isArray(l)||!l.length)return[];const there=new Set(s.units.map(u=>u?.id));return l.filter(p=>p&&p.actorId>0&&!there.has(p.actorId));};
+/** Such work never keeps a village from opening. */
+export function dropLostWildWork(s:{wildCraft?:unknown;units:readonly Unit[]}){const lost=new Set(lostWildWork(s));if(lost.size){const w=s.wildCraft as WildCraftState;w.projects=w.projects.filter(p=>!lost.has(p));}}
 function releaseWild(g:Game,p:WildProject){const jobs=workRuntime(g),id=wildKey(p.id);jobs.finish(id);jobs.forget(id);}
 export function rebuildWildCraftOwnership(g:Game,jobs:JobCoordinator){for(const p of g.state.wildCraft?.projects||[])claimWild(g,p,jobs);}
 export function pauseWildWork(g:Game,u:Unit){const p=g.state.wildCraft?.projects.find(p=>p.id===u.wildWorkId&&p.actorId===u.id);if(!p)return false;p.paused=true;u.wildWorkPaused=!wildBodyPacket(p)?true:undefined;claimWild(g,p);return true;}
@@ -327,9 +331,16 @@ export function killWildAnimal(g:Game,c:Critter,team:number){
  c.vx=0;c.vz=0;c.wanderT=600;g.workBoard.reset();
 }
 
+/** A load can be taken up again while its bearer lies there. Once the dead are laid to rest the job is over: it holds nobody, and no save should be refused for it. */
+export function mendWildWork(s:Pick<GameState,'wildCraft'|'units'>){
+ const w=s.wildCraft as WildCraftState|undefined;if(!w||!Array.isArray(w.projects)||!Array.isArray(s.units))return;const alive=new Set(s.units.map(u=>u.id));
+ if(w.projects.some(p=>p?.actorId>0&&!alive.has(p.actorId)))w.projects=w.projects.filter(p=>!(p?.actorId>0&&!alive.has(p.actorId)));
+}
 /** Spoilage, bleeding, traps. Deterministic: no random numbers, only ids and time. */
 export function tickWildCraft(g:Game,dt:number){
- const w=g.state.wildCraft;if(!w||dt<=0)return;for(const p of w.projects){const u=g.state.units.find(u=>u.id===p.actorId);if(u&&u.hp<=0&&!p.paused){p.packet??={x:u.x,z:u.z};pauseWildWork(g,u);}}
+ const w=g.state.wildCraft;if(!w||dt<=0)return;
+ for(const p of lostWildWork(g.state)){refund(g,p);dropProject(g,undefined,p);} // whoever was at it has left this world
+ for(const p of w.projects){const u=g.state.units.find(u=>u.id===p.actorId);if(u&&u.hp<=0&&!p.paused){p.packet??={x:u.x,z:u.z};pauseWildWork(g,u);}}
  if(!w.sites)w.sites=generateSites(g);else renewSites(g,w.sites,dt);
  // 1. ledger spoilage by weather at the camp: whole units rot when the accumulated expected loss reaches one, so counts stay integers and conserved
  for(const team of g.state.tribes){const stock=w.stock[String(team.id)];if(!stock)continue;const camp=g.campOf(team.id),rot=(w.rot??={})[String(team.id)]??={};

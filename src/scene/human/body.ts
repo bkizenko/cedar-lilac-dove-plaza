@@ -85,8 +85,13 @@ export function headAt(y:number){let i=0;while(i<HEAD.length-2&&y>HEAD[i+1][0])i
 export function headPoint(a:number,y:number,off=0,wide=1):V3{const r=headAt(y),s=Math.sin(a),c=Math.cos(a),e=2/2.12,sx=Math.sign(s)*Math.abs(s)**e,cz=Math.sign(c)*Math.abs(c)**e,top=smooth(1.69,1.756,y);return [sx*(r.x*wide+off),y+off*top,cz*((c>=0?r.f:r.b)+off)-.006];}
 const HW:W=[J.head,1];
 /** Three cuts of face for a man, two softer ones; the numbers are how far each feature stands out. */
-export type Face={nose:number;noseW:number;brow:number;jaw:number;cheek:number;lip:number;chin:number};
-export const FACES:readonly Face[]=[{nose:1,noseW:1,brow:1,jaw:1,cheek:1,lip:1,chin:1},{nose:1.28,noseW:.85,brow:1.25,jaw:1.07,cheek:.8,lip:.8,chin:1.15},{nose:.78,noseW:1.3,brow:.75,jaw:1.03,cheek:1.25,lip:1.35,chin:.85},{nose:.74,noseW:.9,brow:.35,jaw:.9,cheek:1.1,lip:1.25,chin:.7},{nose:.95,noseW:.8,brow:.3,jaw:.88,cheek:.9,lip:1.05,chin:.8}];
+export type Face={nose:number;noseW:number;brow:number;jaw:number;cheek:number;lip:number;chin:number;/** eyes: size, how far the upper lid hangs (radians), slant; brows: thickness, inner end up, height */eye?:number;lid?:number;slant?:number;thick?:number;frown?:number;high?:number};
+export const FACES:readonly Face[]=[
+ {nose:1,noseW:1,brow:1,jaw:1,cheek:1,lip:1,chin:1,lid:.24,thick:1.1},{nose:1.28,noseW:.85,brow:1.25,jaw:1.07,cheek:.8,lip:.8,chin:1.15,eye:.9,lid:.08,thick:1.45,frown:-1,high:-.002},{nose:.78,noseW:1.3,brow:.75,jaw:1.03,cheek:1.25,lip:1.35,chin:.85,eye:1.02,lid:.18,thick:.9,high:.002},
+ {nose:1.1,noseW:1.1,brow:1.1,jaw:1.1,cheek:1.1,lip:1,chin:1.1,eye:.86,lid:-.02,slant:.12,thick:1.2,frown:-.5},{nose:.92,noseW:1,brow:.9,jaw:.97,cheek:.9,lip:1.1,chin:.9,eye:.96,lid:.12,slant:-.08,thick:.8,frown:.8},
+ {nose:.74,noseW:.9,brow:.35,jaw:.9,cheek:1.1,lip:1.25,chin:.7,eye:1.1,lid:.3,thick:.7,high:.002},{nose:.95,noseW:.8,brow:.3,jaw:.88,cheek:.9,lip:1.05,chin:.8,eye:1,lid:.16,slant:.12,thick:.6,frown:-.4},{nose:.7,noseW:1.15,brow:.4,jaw:.93,cheek:1.3,lip:1.4,chin:.75,eye:1.02,lid:.1,slant:.05,thick:.85,frown:.5},{nose:1.05,noseW:.85,brow:.5,jaw:.92,cheek:1,lip:.95,chin:.9,eye:.94,lid:.02,slant:-.05,thick:.95,frown:-.2}];
+/** How many of them are men's; the rest are women's and children's. */
+export const MEN_FACES=5;
 /** Eye height and side in the bind pose. */
 export const EYE={x:.0315,y:1.648,z:.0775} as const;
 export function head(s:Surface,F:Face){
@@ -114,12 +119,12 @@ export function head(s:Surface,F:Face){
  s.grid(rows);
  if(q<=1)for(const sd of [1,-1]){
   // eyes: a white ball with the iris drawn by the shader, under an upper and a lower lid
-  const [ex,ey,ez]=[sd*EYE.x,EYE.y,EYE.z-.0135],r=.0122,n=q===0?12:6,m=q===0?8:4;
-  s.grid(Array.from({length:m+1},(_,j)=>Array.from({length:n+1},(_,i)=>{const h=(i/n-.5)*2.3,v=(j/m-.5)*1.5,c=Math.cos(v);return {p:[ex+Math.sin(h)*c*r*1.12,ey+Math.sin(v)*r,ez+Math.cos(h)*c*r] as V3,w:HW,slot:SLOT.eye,pat:PAT.eye as Pat,shade:.96,u:.5+Math.sin(h)*c*.5,v:.5+Math.sin(v)*.5};})));
-  const lid=(v0:number,v1:number,k:number)=>s.grid(Array.from({length:q===0?4:2},(_,j,)=>Array.from({length:n+1},(_,i)=>{const t=j/((q===0?4:2)-1),h=(i/n-.5)*2.5,arch=Math.cos((i/n-.5)*Math.PI),v=lerp(v1,v0*(.7+.3*arch),t),c=Math.cos(v),R=r*lerp(1.2,1.07,t);return {p:[ex+Math.sin(h)*c*R*1.1,ey+Math.sin(v)*R,ez+Math.cos(h)*c*R] as V3,w:HW,slot:skin,pat:PAT.skin as Pat,shade:k*lerp(1,.86,t)};})),{both:true});
-  lid(.2,1.1,1);lid(-.42,-1.05,1);
+  const [ex,ey,ez]=[sd*EYE.x,EYE.y,EYE.z-.0135],r=.0122*(F.eye??1),sl=F.slant??0,n=q===0?12:6,m=q===0?8:4;
+  s.grid(Array.from({length:m+1},(_,j)=>Array.from({length:n+1},(_,i)=>{const h=(i/n-.5)*2.3,v=(j/m-.5)*1.5,c=Math.cos(v);return {p:[ex+Math.sin(h)*c*r*1.12,ey+Math.sin(v)*r+Math.sin(h)*c*r*sl*sd,ez+Math.cos(h)*c*r] as V3,w:HW,slot:SLOT.eye,pat:PAT.eye as Pat,shade:.96,u:.5+Math.sin(h)*c*.5,v:.5+Math.sin(v)*.5};})));
+  const lid=(v0:number,v1:number,k:number)=>s.grid(Array.from({length:q===0?4:2},(_,j,)=>Array.from({length:n+1},(_,i)=>{const t=j/((q===0?4:2)-1),h=(i/n-.5)*2.5,arch=Math.cos((i/n-.5)*Math.PI),v=lerp(v1,v0*(.7+.3*arch),t),c=Math.cos(v),R=r*lerp(1.2,1.07,t);return {p:[ex+Math.sin(h)*c*R*1.1,ey+Math.sin(v)*R+Math.sin(h)*c*R*sl*sd,ez+Math.cos(h)*c*R] as V3,w:HW,slot:skin,pat:PAT.skin as Pat,shade:k*lerp(1,.86,t)};})),{both:true});
+  lid(F.lid??.2,1.1,1);lid(-.42,-1.05,1);
   // brow
-  const by=(i:number)=>1.6715+.0035*Math.sin(i/(n>8?6:3)*Math.PI),bn=n>8?6:3;s.tube(Array.from({length:bn+1},(_,i)=>{const x=.0125+i/bn*.0375;return [sd*x,by(i),.0935+.0035*(F.brow-.5)-Math.pow(x/.05,2.6)*.0125] as V3;}),Array.from({length:bn+1},(_,i)=>(.0036+.0012*F.brow)*(1-.5*Math.abs(i/bn-.35))),HW,{n:q===0?5:3,slot:hair,pat:PAT.hair,shade:.9});
+  const by=(i:number)=>1.6715+(F.high??0)+.0035*Math.sin(i/(n>8?6:3)*Math.PI)+(F.frown??0)*.0032*(1-1.6*i/(n>8?6:3)),bn=n>8?6:3;s.tube(Array.from({length:bn+1},(_,i)=>{const x=.0125+i/bn*.0375;return [sd*x,by(i),.0935+.0035*(F.brow-.5)-Math.pow(x/.05,2.6)*.0125] as V3;}),Array.from({length:bn+1},(_,i)=>(.0036+.0012*F.brow)*(F.thick??1)*(1-.5*Math.abs(i/bn-.35))),HW,{n:q===0?5:3,slot:hair,pat:PAT.hair,shade:.9});
  }
  else for(const sd of [1,-1])if(q===2){const p=headPoint(sd*.42,1.648,.0025);s.grid([0,1].map(j=>[0,1].map(i=>({p:[sd*(.018+i*.027),1.641+j*.0145,p[2]+.0015-i*.008] as V3,w:HW,slot:hair,pat:PAT.plain as Pat,shade:.55}))),{flip:sd<0});}
  // ears

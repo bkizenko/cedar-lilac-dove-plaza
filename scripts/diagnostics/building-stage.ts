@@ -1,0 +1,25 @@
+// The real building layer (CarvedBuildingLayer, real shader) on a bare stage. Driven by building-stage.mjs.
+import * as THREE from 'three';
+import {BUILDINGS} from '../../src/game/constants';
+import {presetSkin} from '../../src/scene/civSkin';
+import {CarvedBuildingLayer} from '../../src/scene/carvedBuildingLayer';
+import {buildingNight} from '../../src/scene/buildingTextures';
+const plan=(window as any).PLAN,W=plan.w??1600,H=plan.h??1000;
+const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setSize(W,H);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=plan.night?1.1:1.02;document.body.style.margin='0';document.body.append(renderer.domElement);
+const scene=new THREE.Scene(),night=plan.night??0;scene.background=new THREE.Color(night?'#0c1420':'#b9cfd9');scene.fog=new THREE.Fog(scene.background.getHex(),180,600);
+scene.add(new THREE.HemisphereLight(night?'#33476b':'#dcebf8',night?'#1a1a16':'#7d7a5a',night?.75:1.25));
+const sun=new THREE.DirectionalLight(night?'#8fa6cf':'#fff0d8',night?.62:2.6);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+const cols=plan.cols??7,cell=plan.cell??14,cellZ=plan.cellZ??cell,rows=Math.ceil(plan.items.length/cols),span=Math.max(cols*cell,rows*cellZ);
+sun.position.set(-span*.8,span*1.05,span*.6);Object.assign(sun.shadow.camera,{left:-span*.75,right:span*.75,top:span*.75,bottom:-span*.75,near:1,far:span*4});sun.shadow.bias=-.0004;sun.shadow.normalBias=.04;scene.add(sun);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(900,900).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({color:plan.ground??'#6f7a4a',roughness:1}));ground.receiveShadow=true;scene.add(ground);
+const person=new THREE.InstancedMesh(new THREE.CapsuleGeometry(.2,1.3,3,7),new THREE.MeshStandardMaterial({color:'#7d5f8a'}),plan.items.length);person.castShadow=true;scene.add(person);
+const layer=new CarvedBuildingLayer(scene),m=new THREE.Matrix4(),list=plan.items.map((it:any,i:number)=>{const b=(BUILDINGS as any)[it.type]??it,x=it.x??((i%cols-(cols-1)/2)*cell),z=it.z??((Math.floor(i/cols)-(rows-1)/2)*cellZ),w=it.w??b.w,d=it.d??b.d;
+ m.setPosition(x+w/2+.4,.85,z+d/2+.4);person.setMatrixAt(i,m);
+ return {worldSeed:11,id:it.id??i+1,type:it.type,era:it.era??4,...(it.civ?{skin:presetSkin(it.civ)}:{}),...(it.habitat?{habitat:it.habitat}:{}),settlementSeed:1,footprint:{w,d},prosperity:it.prosperity??.7,...(it.storeys?{storeys:it.storeys}:{}),...(it.extra??{}),x,y:0,z,yaw:it.yaw??0,progress:it.progress??1};}).filter((_:any,i:number)=>!plan.items[i].blank);
+const cam=new THREE.PerspectiveCamera(plan.fov??38,W/H,.5,2000),pitch=(plan.pitch??38)*Math.PI/180,yaw=(plan.yaw??30)*Math.PI/180,dist=plan.dist??span*1.35,at=plan.at??[0,2,0];
+cam.position.set(at[0]+Math.sin(yaw)*Math.cos(pitch)*dist,at[1]+Math.sin(pitch)*dist,at[2]+Math.cos(yaw)*Math.cos(pitch)*dist);cam.lookAt(at[0],at[1],at[2]);
+buildingNight.value=night;layer.setSnow(plan.snow??0);layer.setBump(true);
+layer.sync(list,cam.position,plan.tier!==undefined?()=>plan.tier:undefined);
+renderer.render(scene,cam);renderer.info.reset();renderer.render(scene,cam);
+(window as any).DONE={stats:layer.stats(),calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,geometries:renderer.info.memory.geometries};

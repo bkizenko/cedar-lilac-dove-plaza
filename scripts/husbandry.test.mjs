@@ -18,13 +18,14 @@ test('a handler reserves real feed and a wild goat, tames it, leads it home and 
  assert.equal(beginHerdTaming(g,pen.id),true);assert.equal(g.tribe(0).food,original-6);assert.equal(g.state.livestock,undefined);
  const u=g.state.units.find(u=>u.tamingWork);assert.equal(u.tamingWork.animal,a.id);drive(g,150);
  assert.equal(g.state.wildlife.some(c=>c.id===a.id),false);assert.equal(penAnimals(g,pen.id).length,1);
- const goat=penAnimals(g,pen.id)[0];assert.equal(goat.id,a.id);assert.ok(Math.hypot(goat.x-pen.x,goat.z-pen.z)<7);assert.equal(u.tamingWork,undefined);assert.equal(u.husbandryWork.action,'care');
+ const goat=penAnimals(g,pen.id)[0];assert.equal(goat.id,a.id);assert.ok(pen.grazing?.animals.includes(goat.id)||Math.hypot(goat.x-pen.x,goat.z-pen.z)<7,'in the pen, or out at grass with its keeper');assert.equal(u.tamingWork,undefined);
+ const keeper=g.state.units.find(u=>u.husbandryWork?.pen===pen.id);/* the handler, or the free hand who came first */assert.equal(keeper.husbandryWork.action,'care');
  assert.ok(pen.pasture.care>0);assert.equal(g.tribe(0).food,original-6,'a non-lactating captured goat creates no food');
 });
 test('a fed tended breeding pair raises a saved kid; milk is carried before it appears in stores',()=>{
  const {g,pen}=fixture();animal(g,pen,'female');animal(g,pen,'male');assert.equal(assignHusbandry(g,pen.id),true);
  drive(g,270);assert.equal(penAnimals(g,pen.id).length,3);const kid=penAnimals(g,pen.id).find(a=>g.state.time-a.born<HERD.maturity);assert.ok(kid);
- drive(g,100);assert.ok(foodInventory(g.tribe(0)).milk>0);assert.ok(g.state.units.some(u=>u.husbandryWork));
+ drive(g,200);/* a day at pasture is longer since 2026-12-24; the milk comes home after it */assert.ok(foodInventory(g.tribe(0)).milk>0);assert.ok(g.state.units.some(u=>u.husbandryWork));
  const copy=decodeGame(encodeGame(g));assert.deepEqual(copy.state.livestock,JSON.parse(JSON.stringify(g.state.livestock)),'saved herd matches (JSON stores -0 velocity as 0)');assert.deepEqual(copy.state.buildings.find(b=>b.id===pen.id).pasture,pen.pasture);
  const raw=encodeGame(g);raw.state.livestock[0].milk=1e8;assert.throws(()=>decodeGame(raw));
 });
@@ -43,14 +44,14 @@ test('a pen goat can become one actual pack animal, with a single harness cost a
 });
 test('slaughtering consumes the animal and physically returns finite meat; destroyed pens release survivors once',()=>{
  const {g,pen}=fixture(),a=animal(g,pen,'male');assignHusbandry(g,pen.id,'slaughter');drive(g,60);
- assert.equal(penAnimals(g,pen.id).length,0);assert.ok(foodInventory(g.tribe(0)).meat>0);assert.ok(foodInventory(g.tribe(0)).meat<=16);
+ assert.equal(penAnimals(g,pen.id).length,0);const meat=(foodInventory(g.tribe(0)).meat??0)+(g.tribe(0).items?.rawMeat??0);/* raw until a hearth cooks it */assert.ok(meat>0);assert.ok(meat<=16);
  const survivor=animal(g,pen,'female');pen.hp=0;tickHusbandry(g,1);tickHusbandry(g,1);
  assert.equal(g.state.wildlife.filter(c=>c.id===survivor.id).length,1);assert.equal(g.state.livestock.some(c=>c.id===survivor.id),false);assert.notEqual(survivor.id,a.id);
 });
 test('priority changes preserve active care and recall pauses paid taming without charging a second time',()=>{
  const {g,pen}=fixture();wild(g);beginHerdTaming(g,pen.id);const u=g.state.units.find(u=>u.tamingWork),food=g.tribe(0).food;
  u.tamingWork.progress=30;g.interruptMission(u);u.order='idle';assert.equal(beginHerdTaming(g,pen.id),true);assert.equal(u.tamingWork.progress,30);assert.equal(g.tribe(0).food,food);
- drive(g,120);g.setLaborPriority('wood');assert.ok(u.husbandryWork&&!u.husbandryWork.paused);assert.equal(u.order,'hold');
+ drive(g,120);const keeper=g.state.units.find(u=>u.husbandryWork?.pen===pen.id);assert.ok(keeper);g.setLaborPriority('wood');assert.ok(keeper.husbandryWork&&!keeper.husbandryWork.paused);assert.equal(keeper.order,'hold');
  const copy=decodeGame(encodeGame(g));assert.ok(copy.state.units.some(p=>p.husbandryWork));
 });
 
@@ -108,7 +109,7 @@ test('a pen sends one scout and starts a real capture when the scout spots a rea
  const afterDeparture=g.tribe(0).food,journeyFood=scout.expedition.food;
  assert.equal(searchForWildGoats(g,pen.id).accepted,true);
  assert.equal(g.tribe(0).food,afterDeparture);
- g.visibleAt=()=>true;
+ g.visibleAt=()=>true;scout.x=goat.x-8;scout.z=goat.z;
  g.exploreAI(scout,.2);
  assert.equal(scout.goatSearchPen,undefined);
  assert.equal(scout.recalled,undefined,'the discovering scout now keeps the capture instead of returning');

@@ -26,6 +26,7 @@ export const CONTEXT_KEYS:readonly [RegExp,readonly string[]][]=[
  [/^state\.societyRelations\[\]$/,['from','to']],
  [/^state\.tradeNeeds\.offers\[\]$/,['from','to']],
  [/^state\.commerce\.pairs\[\]$/,['a','b']],
+ [/^state\.raidReports\.(active|done)\[\]$/,['attacker','defender']],
  [/^state\.rivalCompetence\.pressure\[\]$/,['from','to']],
  [/^state\.rulers\.decisions\.agreements\[\]$/,['a','b']],
  [/\.prehistory\.ties\[\]$/,['a','b']],
@@ -33,6 +34,7 @@ export const CONTEXT_KEYS:readonly [RegExp,readonly string[]][]=[
  [/^state\.rulers\.decisions\.history\.\{n\}\[\]$/,['with']],
  [/^state\.rulers\.decisions\.(plans|last)\.\{n\}(\.alternatives\[\])?$/,['target']],
  [/^state\.tribes\[\]\.peaceOffer$/,['from']],
+ [/^state\.raidReports\.(active|done)\[\]$/,['attacker','defender']],
 ];
 /** Society ids stored as strings (the rulers lane keys houses by String(team)). */
 export const STRING_KEYS:readonly [RegExp,readonly string[]][]=[
@@ -100,11 +102,13 @@ function walk(s:GameState,team:number,fix:boolean):Hit[]{
    if(pair&&k.split('|').includes(str)){hits.push({path,key:k,how:'entry'});if(fix)delete node[k];continue;}
    const v=node[k];if(!isObj(v)&&!Array.isArray(v))continue;
    const child=record?`${path}.{n}`:`${path}.${k}`;
+   const held=Array.isArray(v)?v.length:0;
    if(visit(v,child)&&fix){
     if(entity||path==='state'||record){delete node[k];continue;} // a person's or building's pointer, an optional top-level record, a keyed entry
     if(ENTITY.test(child))continue;
     return true; // a nested record inside a listed item: the item goes
    }
+   if(fix&&path==='state.units[]'&&held&&!(v as unknown[]).length)delete node[k]; // a scout whose every report was of them has none left to carry: an empty list is no report, and saves refuse it
   }
   return drop;
  };
@@ -156,6 +160,7 @@ export function resetSocietySlot(g:Game,team:number):SlotResetResult{
  if(s.selBld&&gone.has(s.selBld.id))s.selBld=null;
  if(gone.size)s.walkDirty=true;
  s.tribes[team]=blankTribe(s.tribes[team],s.time);
+ if(s.survivalVersion===1)s.tribes[team].survival={waterLiters:0,waterConsumedLiters:0,waterDeliveredLiters:0,waterLostLiters:0,fuelBurnedWood:0,waterShortageSeconds:0,coldExposurePersonSeconds:0}; // a slot nobody could take in the end must not spoil the save
  const hits=walk(s,team,true);
  const left=societyRefs(s,team);
  if(gone.size)g.workBoard.reset();

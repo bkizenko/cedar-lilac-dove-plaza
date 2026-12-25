@@ -35,7 +35,7 @@ export function requestPackPasture(g:Game,penId:number,unitId?:number){
  const u=people[0];if(!u)return {accepted:false,reason:'Choose a living worker with their actual working animal'};
  if(u.draftCart)return {accepted:false,reason:'Unhitch the actual cart before returning this animal to pasture'};
  if(u.packPastureOrder?.pen===penId&&u.packPastureOrder.animal===u.packAnimal!.id)return {accepted:true,reason:'This animal already has a pasture return queued'};
- if(!herdsHaveRoom(g.state,0))return {accepted:false,reason:'The existing herds have no room for another pasture animal'};
+ if(!herdsHaveRoom(g.state,pen.team))return {accepted:false,reason:'The existing herds have no room for another pasture animal'};
  if(penPlacesOccupied(g,pen.id)+penPlacesReserved(g,pen.id,u.id)+herdRules(u.packAnimal!.species).places>surveyPenPasture(g,pen).eligibleCapacity)return {accepted:false,reason:'This pen needs enough unreserved dry pasture places for the working animal'};
  if(u.packPastureOrder)cancelPackPasture(g,u);
  u.packPastureOrder={version:1,pen:penId,animal:u.packAnimal!.id,requestedAt:g.state.time,phase:'queued'};
@@ -74,7 +74,7 @@ export function packPastureAI(g:Game,u:Unit,dt:number){
  if(loaded(u)){w.phase='unloading';w.reason='Delivering existing cargo before returning the working animal';u.workReason=w.reason;u.order='return';jobs.transition(jobId(u),'returning');return false;}
  w.phase='returning';u.order='hold';jobs.transition(jobId(u),'traveling');
  if(!g.finished(pen))return wait('Finish the pasture pen before bringing the animal home');
- if(!herdsHaveRoom(g.state,0))return wait('Pasture return waits for room in the existing herds');
+ if(!herdsHaveRoom(g.state,pen.team))return wait('Pasture return waits for room in the existing herds');
  if(penPlacesOccupied(g,pen.id)+penPlacesReserved(g,pen.id,u.id)+herdRules(a.species).places>surveyPenPasture(g,pen).eligibleCapacity)return wait('Pasture return waits for enough unreserved dry pasture places');
  const body=packAnimalPosition(u);
  if(insidePen(pen,u.x,u.z,.25)&&insidePen(pen,body.x,body.z,.25)&&dry(g,{x:u.x,z:u.z})&&dry(g,body)){
