@@ -1,0 +1,16 @@
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console OFFERS [["Loshiar","us",{"kind":"food","amount":120},{"kind":"stone","amount":71},3],["Tharuar","us",{"kind":"food","amount":103},{"kind":"stone","amount":72},3],["Loshiar","us",{"kind":"wood","amount":84},{"kind":"stone","amount":52},3],["Tharuar","us",{"kind":"wood","amount":84},{"kin
+console TABS Map|undefined;Journeys|undefined;Stores|hw-tabs hw-screen-tabs hw-village-tabs;Clothing|hw-tabs hw-screen-tabs hw-village-tabs;Animals|hw-tabs hw-screen-tabs hw-village-tabs;Work|hw-tabs hw-screen-tabs hw-village-tabs;Food|hw-tabs hw-screen-tabs hw-v
+console CLICKMS 0.1999999999825377
+console Failed to load resource: the server responded with a status of 404 ()
+console AFTER [[0,6,"outbound","food",0,"stone",71,3,"Walking to the partner hall with the reserved goods"]]
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console PINS 0 raiders 12
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console NOTES 
