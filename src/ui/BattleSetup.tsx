@@ -34,6 +34,7 @@ export default function BattleSetup({engine}:{engine:Engine}){
   <div className="hw-battle-quick">
    <button type="button" className="hw-btn-wide" onClick={()=>lay(set)}><RotateCcw size={18}/>Again</button>
    {([['field','Field'],['land','Raid on us'],['attack','Storm a town']] as const).map(([k,n])=><button key={k} type="button" className="hw-btn-wide" aria-pressed={set.place===k} onClick={()=>place(k)}>{n}</button>)}
+   <button type="button" className="hw-btn-wide" title="Fight as one of them (Y)" onClick={()=>engine.toggleFirstPerson()}>First person</button>
   </div>
   {open&&<aside className="hw-battle-set" aria-label="Battle">
    {!raiders&&<label>Enemy<select value={set.enemy} onChange={e=>enemy(e.target.value as Enemy)}>{ENEMY.map(([k,n])=><option key={k} value={k}>{n}</option>)}</select></label>}
