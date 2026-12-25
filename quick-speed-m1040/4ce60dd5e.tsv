@@ -1,0 +1,20 @@
+typecheck	ok
+world-feed.test.mjs	ok	# pass {"kb":"377","ms":"14.2","whole":"586"}
+# pass 1
+world-away.test.mjs	ok	# pass 4
+world-away-browser.test.mjs	FAILED
+world-away-browser.test.mjs	not ok 1 - orders, buildings, pause, in person and saving, with the world beside the page
+world-away-browser.test.mjs	  ---
+world-away-browser.test.mjs	  duration_ms: 90521.768961
+world-away-browser.test.mjs	  type: 'test'
+world-away-browser.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/world-away-browser.test.mjs:10:1'
+world-away-browser.test.mjs	  failureType: 'testCodeFailure'
+world-away-browser.test.mjs	  error: 'somebody stands in sight'
+world-away-browser.test.mjs	  code: 'ERR_ASSERTION'
+world-away-browser.test.mjs	  name: 'AssertionError'
+world-away-browser.test.mjs	  expected: true
+world-away-browser.test.mjs	  actual: ~
+world-away-browser.test.mjs	  operator: '=='
+world-away-browser.test.mjs	  stack: |-
+world-away-browser.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/world-away-browser.test.mjs:23:338)
+world-away-browser.test.mjs	    async Test.run (node:internal/test_runner/test:1054:7)
