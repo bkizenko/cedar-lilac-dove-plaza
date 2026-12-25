@@ -7,7 +7,7 @@ import {COMBAT_RANKS} from '../game/warfare';
 import {fieldStoreSafe} from '../game/fieldStore';
 import {applyTune,armySize,beginFight,buildField,deployArmies,enemyTeam,fairArmies,FIELD,fieldText,kindsAt,PLACES,plainField,plainTune,reinforce,resultOf,rosterOf,STANDS,tally,TUNES,type Army,type FieldKind,type FieldSettings,type Place,type Result,type Tally} from '../game/battleField';
 import {battleColours} from '../scene/peopleAdapter';
-import {FightOverlay,PickedKinds} from './FightOverlay';
+import {PickedKinds} from './FightOverlay';
 import {FirstPersonOverlay} from './hearth/FirstPersonOverlay';
 import {MapDock} from './hearth/mapDock';
 import {SelectionCard,TimeCard} from './hearth/parts';
@@ -87,7 +87,6 @@ export default function BattleSandbox(){
  const total=count?count[0].power+count[1].power:0,share=total?100*count![0].power/total:50,raiders=enemyTeam(set.place)===FIELD.raiders;
  return <div id="game-root" className={'hw-field '+(phase==='ready'?'is-ready':'is-fight')+(eye?' is-eye':'')}>
   <canvas ref={canvas} tabIndex={0} aria-label="Battle field" className="hw-field-view" style={{cursor:adding?'copy':'default'}}/>
-  <FightOverlay engine={engine}/>
   {drag&&<div className="hw-field-box" style={{left:Math.min(drag.sx,drag.x),top:Math.min(drag.sy,drag.y),width:Math.abs(drag.x-drag.sx),height:Math.abs(drag.y-drag.sy)}}/>}
   <PickedKinds engine={engine}/>
   <div className="hw" data-hw="hearth">
