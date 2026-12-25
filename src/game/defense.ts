@@ -146,7 +146,7 @@ function hasFight(g:Game,u:Unit):boolean{
  return u.order==='attack'&&t?.kind==='unit'&&t.hp>0&&!t.prisoner&&!isLeaving(t)&&g.isFoe(u.team,t.team)&&Math.hypot(t.x-u.x,t.z-u.z)<=Math.max(9,u.range+2);
 }
 /** In a battle blows fall by the hundred. The first at a spot calls the neighbourhood; for half a second after it, one more blow there concerns only the one struck. */
-const ALARM_SPOT_METRES=10,ALARM_QUIET_SECONDS=.5,alarms=new WeakMap<Game,Map<string,number>>();
+const ALARM_SPOT_METRES=10,ALARM_QUIET_SECONDS=.5,alarms=new WeakMap<Game,Map<string,number>>(),sentAt=new WeakMap<Unit,number>();
 function alreadyCalled(g:Game,victim:Unit|Building,attackerTeam:number):boolean{
  let m=alarms.get(g);if(!m)alarms.set(g,m=new Map());
  const key=`${victim.team}:${attackerTeam}:${Math.floor(victim.x/ALARM_SPOT_METRES)}:${Math.floor(victim.z/ALARM_SPOT_METRES)}`,last=m.get(key),now=g.state.time;
@@ -184,6 +184,9 @@ export function raiseAttackAlarm(g:Game,victim:Unit|Building,attackerTeam:number
       }
     }
     if(hasFight(g,u)){u.workReason='Alarm — defending the tribe';continue;}
+    // Sent at someone a moment ago by another cry close by: they are on their way.
+    const sent=sentAt.get(u);if(u!==victim&&sent!==undefined&&g.state.time>=sent&&g.state.time-sent<ALARM_QUIET_SECONDS&&u.order==='attack'&&u.target?.kind==='unit'&&u.target.hp>0&&!u.target.prisoner){u.workReason='Alarm — defending the tribe';continue;}
+    sentAt.set(u,g.state.time);
     if(attackers[0]){
       // Each to the enemy nearest themselves, not all to the one who struck.
       let foe=attackers[0],near=Infinity;if(u.militia||u.type!=='worker'){u.order='attack';const best=g.acquireTarget(u,45);if(best?.kind==='unit'){foe=best;near=-1;}}
@@ -284,13 +287,19 @@ function hostilesTo(g:Game,team:number):Hostile[]{
 /** On their way home beaten, on an errand of peace or trade: nobody to take up arms against. */
 const spared=(g:Game,h:Hostile,team:number)=>h.spared??=contactYieldingTo(g,h.e,team)||isSocietyPeaceMessengerFor(g,h.e,team)||peacefulTraderFor(g,h.e,team);
 const raids=(g:Game,h:Hostile,team:number)=>h.raider??=activeRaider(g,h.e,team);
+const LOOK_SECONDS=.2,lookedAt=new WeakMap<Unit,{state:Game['state'];at:number;assigned:Unit|null;foes:Unit[]}>(),unthreatened=new WeakMap<Unit,number>();
+function raiderClose(g:Game,u:Unit):boolean{
+ const now=g.state.time,until=unthreatened.get(u);if(until!==undefined&&now<until&&until-now<=LOOK_SECONDS)return false;
+ if(hostilesTo(g,u.team).some(h=>h.e.hp>0&&Math.hypot(h.e.x-u.x,h.e.z-u.z)<DEFENSE_RULES.raiderSightMetres&&(u.team!==0||g.visibleAt(h.e.x,h.e.z))&&raids(g,h,u.team)))return true;
+ unthreatened.set(u,now+LOOK_SECONDS);return false;
+}
 const stoodSince=new WeakMap<Unit,number>(),clearFor=new WeakMap<Unit,number>();
 export function emergencyResponse(g: Game, u: Unit, dt: number): boolean {
   if (u.team === 3 || u.prisoner ||u.contactSurrender&&u.contactSurrender.until>g.state.time&&!u.emergency) return false;
   // A fresh movement order takes precedence. Posted guards rejoin once there.
   if(!u.emergency&&u.order==='move'&&u.stationOnArrival&&explicitArmedOrder(g,u))return false;
   // Explicit adult combat orders take precedence over automatic shelter behavior.
-  if(!u.emergency&&explicitArmedOrder(g,u)&&!hostilesTo(g,u.team).some(h=>h.e.hp>0&&Math.hypot(h.e.x-u.x,h.e.z-u.z)<DEFENSE_RULES.raiderSightMetres&&(u.team!==0||g.visibleAt(h.e.x,h.e.z))&&raids(g,h,u.team)))return false;
+  if(!u.emergency&&explicitArmedOrder(g,u)&&!raiderClose(g,u))return false;
   if ((u.team === 0 || u.militia) && (u.type === "worker" || u.militia) && !u.emergency && !isDependent(g, u) &&
       (u.order === "attack" || u.order === "attackmove")) return false;
   if(u.envoy?.kind==="peace"||g.state.rivalMissions?.some(m=>m.kind!=='raid'&&m.id===u.societyMissionId&&m.phase!=='completed'&&m.phase!=='lost'))return false;
@@ -306,8 +315,10 @@ export function emergencyResponse(g: Game, u: Unit, dt: number): boolean {
   }
   const horn=u.emergency?.horn;if(horn)hornTarget(g,u);
   const assigned=u.emergency&&u.target?.kind==='unit'?u.target:null;
-  const foes:Unit[]=[];
-  for(const h of hostilesTo(g,u.team))if(isDanger(h))foes.push(h.e);
+  // At ordinary speed a step is a thirtieth of a second. Nobody looks all round that often: what was seen a moment ago still holds, less those who have fallen since.
+  const foes:Unit[]=[],now=g.state.time,last=lookedAt.get(u);
+  if(last&&last.state===g.state&&now>=last.at&&now-last.at<LOOK_SECONDS&&last.assigned===assigned){for(const e of last.foes)if(e.hp>0&&!e.prisoner&&!e.shelterId)foes.push(e);}
+  else{for(const h of hostilesTo(g,u.team))if(isDanger(h))foes.push(h.e);lookedAt.set(u,{state:g.state,at:now,assigned,foes:foes.slice()});}
   function isDanger(h:Hostile):boolean{
     const e=h.e;
     // isFoe(a, a) is always false; own residents need no distance calculation.
