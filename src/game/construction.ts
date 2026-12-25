@@ -57,6 +57,7 @@ export function reportNoWay(g:Game,b:Building){
   let m=noWay.get(g.state);if(!m)noWay.set(g.state,m=new Map());const was=m.get(b.id),tries=(was?.tries??0)+1;
   m.set(b.id,{tries,until:g.state.time+Math.min(NO_WAY.mostSeconds,NO_WAY.firstSeconds*2**(tries-1))});
 }
+export const noWayTries=(g:Game,b:Building)=>noWay.get(g.state)?.get(b.id)?.tries??0;
 export const noWayIn=(g:Game,b:Building)=>(noWay.get(g.state)?.get(b.id)?.until??0)>g.state.time;
 /** UI4 / BT9-3,4: plain words for a raised-but-unfinished site that nobody can reach (read only). Null when no one has reported it blocked. */
 export function siteBlockedWords(g:Game,b:Building):string|null{

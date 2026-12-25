@@ -1,0 +1,63 @@
+TAP version 13
+# {"scenario":"paid NPC coastal round trip","team":1,"partner":2,"boatId":710,"actorId":690,"elapsed":160.89999999999515,"metrics":{"boardings":2,"landings":2,"sailMeters":10.803424979379562,"walkMeters":19.30345118700873,"foodUsed":0.6468135943551225,"waterUsed":0.15359999999999951,"offered":12,"received":7,"delivered":7,"returned":1},"automaticDispatch":true,"paidHull":{"wood":40,"stone":4,"workSeconds":150},"saveAtSea":true,"legacyPaidVoyageWithoutNewMemoryResumed":true,"saveWithForeignCargoBeforeHomeCredit":true,"interruptionResumed":true,"paidNeed":{"type":"fibreWorkshop","wood":8,"stone":2},"scope":"Controlled disconnected-shore fixture with fixed existing docks and observed partner; not autonomous dock/fleet commissioning or natural-map frequency"}
+# {"scenario":"ordinary NPC dock and hull commissioning through physical voyage","elapsed":446.400000000033,"initialEndowment":{"wood":220,"stone":36,"food":800,"adults":8,"huts":2,"birthsDeferred":true},"commission":{"version":1,"id":715,"team":1,"partner":2,"phase":"ready","reason":"The builder loaded trade goods at the home cache for the new boat","metrics":{"reviews":3,"blockedReviews":0,"dockPayments":1,"hullPayments":1,"hullsLaunched":1,"cacheArrivals":1},"dockId":716,"actorId":690,"projectId":720,"boatId":722},"voyage":{"boardings":2,"landings":2,"sailMeters":89.88938412640755,"walkMeters":73.33570751599112,"foodUsed":1.1891937437883244,"waterUsed":0.2823999999999999,"offered":12,"received":7,"delivered":7,"returned":1},"saveDuringPaidHull":true,"scope":"Controlled observed coasts; no boats or source docks exist initially; unrelated development review waits; no supplies granted after start"}
+# (node:16568) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: paid NPC hull and same captain physically barter across disconnected shores, save at sea and bring finite goods home
+ok 1 - paid NPC hull and same captain physically barter across disconnected shores, save at sea and bring finite goods home
+  ---
+  duration_ms: 9231.807125
+  type: 'test'
+  ...
+# Subtest: a growing port pays for both homes and the dock from its original stores
+ok 2 - a growing port pays for both homes and the dock from its original stores
+  ---
+  duration_ms: 4158.255125
+  type: 'test'
+  ...
+# Subtest: ordinary NPC opportunity review pays and builds its own local dock and hull, then loads and completes a physical voyage
+ok 3 - ordinary NPC opportunity review pays and builds its own local dock and hull, then loads and completes a physical voyage
+  ---
+  duration_ms: 5941.967584
+  type: 'test'
+  ...
+# Subtest: a loaded captain physically walks from a distant home cache and saves before boarding without losing cargo
+ok 4 - a loaded captain physically walks from a distant home cache and saves before boarding without losing cargo
+  ---
+  duration_ms: 2944.474292
+  type: 'test'
+  ...
+# Subtest: two rival crews pay for separate hulls, physically exchange opposite surplus and return useful finite cargo
+ok 5 - two rival crews pay for separate hulls, physically exchange opposite surplus and return useful finite cargo
+  ---
+  duration_ms: 2256.077125
+  type: 'test'
+  ...
+# Subtest: a small paid boat can use an actually observed beach without requiring a foreign formal dock
+ok 6 - a small paid boat can use an actually observed beach without requiring a foreign formal dock
+  ---
+  duration_ms: 4341.1085
+  type: 'test'
+  ...
+# Subtest: an unpaid blocked player-port preference reconsiders an observed reachable rival without replacing the paid own dock
+ok 7 - an unpaid blocked player-port preference reconsiders an observed reachable rival without replacing the paid own dock
+  ---
+  duration_ms: 2930.7675
+  type: 'test'
+  ...
+# Subtest: cache arrival releases the builder with no cargo when housing left no exportable surplus or a hull is promised
+ok 8 - cache arrival releases the builder with no cargo when housing left no exportable surplus or a hull is promised
+  ---
+  duration_ms: 2096.398792
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 37026.839292
+exit 0

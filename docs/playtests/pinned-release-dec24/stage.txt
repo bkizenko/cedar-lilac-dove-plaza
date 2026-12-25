@@ -1,0 +1,50 @@
+vite v8.2.2 building client environment for production...
+transforming...
+✓ 3097 modules transformed.
+rendering chunks...
+computing gzip size...
+.play/releases/2026-12-24T23-27-15-348Z/static/local-play.html                           1.87 kB │ gzip:     0.89 kB
+.play/releases/2026-12-24T23-27-15-348Z/static/assets/autosave.worker-B_qvSOQc.js    3,708.79 kB
+.play/releases/2026-12-24T23-27-15-348Z/static/assets/simulation.worker-W4jmft4A.js  4,053.84 kB
+.play/releases/2026-12-24T23-27-15-348Z/static/assets/BuildSandbox-CdYk-ZG8.css          2.57 kB │ gzip:     0.92 kB
+.play/releases/2026-12-24T23-27-15-348Z/static/assets/BattleSandbox-CGrQNsYO.css         4.66 kB │ gzip:     1.42 kB
+.play/releases/2026-12-24T23-27-15-348Z/static/assets/HudSandbox-2MyqML07.css            8.25 kB │ gzip:     2.34 kB
+.play/releases/2026-12-24T23-27-15-348Z/static/assets/local-play-DM0l196m.css          279.92 kB │ gzip:    53.62 kB
+.play/releases/2026-12-24T23-27-15-348Z/static/assets/table-cf5LvNTJ.js                  6.50 kB │ gzip:     2.74 kB
+.play/releases/2026-12-24T23-27-15-348Z/static/assets/createLucideIcon-BzGT1qpS.js       9.19 kB │ gzip:     3.61 kB
+.play/releases/2026-12-24T23-27-15-348Z/static/assets/BuildSandbox-Bsya2XpE.js          11.78 kB │ gzip:     5.21 kB
+.play/releases/2026-12-24T23-27-15-348Z/static/assets/HudSandbox-IVEvqptR.js            14.66 kB │ gzip:     5.94 kB
+.play/releases/2026-12-24T23-27-15-348Z/static/assets/constants-CUyzy9MG.js             18.56 kB │ gzip:     7.16 kB
+.play/releases/2026-12-24T23-27-15-348Z/static/assets/BattleSandbox-cHtBP0WI.js         26.04 kB │ gzip:    10.74 kB
+.play/releases/2026-12-24T23-27-15-348Z/static/assets/civPeople-D_eJrP7i.js            168.55 kB │ gzip:    57.90 kB
+.play/releases/2026-12-24T23-27-15-348Z/static/assets/engine-C_cySbdS.js               290.75 kB │ gzip:    91.27 kB
+.play/releases/2026-12-24T23-27-15-348Z/static/assets/world-DMzMTAdi.js                788.72 kB │ gzip:   271.79 kB
+.play/releases/2026-12-24T23-27-15-348Z/static/assets/local-play-Db0yZFQX.js         2,005.68 kB │ gzip:   634.83 kB
+.play/releases/2026-12-24T23-27-15-348Z/static/assets/villageActivity-DIED6-08.js    4,616.05 kB │ gzip: 1,488.72 kB
+
+[33m[INEFFECTIVE_DYNAMIC_IMPORT] [0msrc/game/saveStore.ts is dynamically imported by src/ui/GameApp.tsx but also statically imported by src/game/autosave.ts, src/game/engine.ts, src/game/save.ts, src/game/savedWorlds.ts, src/game/simulationCheckpointSave.ts, ..., dynamic import will not move module into another chunk.
+
+[plugin builtin:vite-reporter]
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 5.68s
+[33m[PLUGIN_TIMINGS] [0mYour build spent 76% of 5.7s inside plugin hooks (4.3s).
+Measured inside the callback, so queue time is excluded and time the callback itself awaited is not:
+  - @tailwindcss/vite:generate:build transform (35%, 2.0s, 47 calls)
+Those rows are 35% of the build; the rest of the 76% is below.
+Not measurable — 3 hooks whose calls overlap, so elapsed time covers work other calls were doing. Profile with `node --cpu-prof`:
+  - vite:css transform (47 calls)
+  - vite:css-post renderChunk (11 calls)
+  - vite:worker-import-meta-url transform (2 calls)
+See https://rolldown.rs/reference/InputOptions.checks#plugintimings for more details.
+
+bundle-smoke: ./.play/releases/2026-12-24T23-27-15-348Z
+  entries: local-play-Db0yZFQX.js
+  main realm: 5 chunk(s) evaluated, 0 failure(s)
+  worker simulation.worker-W4jmft4A.js: ok
+  worker autosave.worker-B_qvSOQc.js: ok
+bundle-smoke OK: 7 chunk(s) evaluated without a load-time exception.
+Published 2026-12-24T23-27-15-348Z in 8.4 seconds. Existing open villages save and reload through the usual update prompt.
+exit 0

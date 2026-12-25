@@ -49,9 +49,9 @@ export function fortPieces(g:Game,team:number,cells:readonly LoopCell[],style:Fo
  if(style.keep&&!own.some(b=>b.type==='keep')){const m=centroid(cells);let best:P|null=null;for(let r=0;r<=40&&!best;r+=4)for(let i=0;i<(r?12:1)&&!best;i++){const p={x:snap(m.x+Math.cos(i*Math.PI/6)*r),z:snap(m.z+Math.sin(i*Math.PI/6)*r)};if(insideLoop(cells,p.x,p.z)&&g.placementIssue('keep',p.x,p.z,team)===null)best=p;}if(best)out.push({type:'keep',...best,why:'keep'});}
  return out;
 }
-/** Lay one piece through the ordinary placement path; `plan` lets it wait for goods. Fort ditches are shallow: half a metre and its bank breaks a charge, and a town can dig it. */
-export function layFortPiece(g:Game,team:number,p:FortPiece,plan=false):Building|null{
- const n=g.state.buildings.length;if(!g.placeBuilding(p.type,p.x,p.z,team,undefined,undefined,false,0,undefined,plan)||g.state.buildings.length===n)return null;
+/** Lay one piece through the ordinary placement path; `quiet`: the caller sends the hands. Fort ditches are shallow: half a metre and its bank breaks a charge, and a town can dig it. */
+export function layFortPiece(g:Game,team:number,p:FortPiece,quiet=false):Building|null{
+ const n=g.state.buildings.length;if(!g.placeBuilding(p.type,p.x,p.z,team,undefined,undefined,false,0,undefined,quiet)||g.state.buildings.length===n)return null;
  const b=g.state.buildings[n] as ExcavationBuilding;if(b.type==='trench'){b.excavationDepth=FORT_RULES.ditchDepth;delete b.excavationVolume;delete b.excavationWorkSeconds;configureExcavation(g,b);}
  return b;
 }

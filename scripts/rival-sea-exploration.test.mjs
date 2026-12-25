@@ -1,4 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
+import {housingTimber} from './helpers/trade-accounting.mjs';
+import {availableToPlanner} from '../src/game/workCommitments.ts';
 import {Game} from '../src/game/sim.ts';import {SEGS} from '../src/game/constants.ts';
 import {launchRiverboat} from '../src/game/boats.ts';
 import {initializeSurvival} from '../src/game/survivalNeeds.ts';
@@ -42,7 +44,7 @@ test('no hull: the rival pays a real hull, crews it with healthy adults, explore
  const id=v.id;let r=driveThroughPhases(g,id,900);g=r.g;v=r.v;
  assert.equal(v.phase,'complete',JSON.stringify({v,seen:r.seen,teams:g.state.seaExploration.teams}));
  for(const phase of ['commission','ready','mustering','outbound','returning','landing','unloading','complete'])assert.ok(r.seen.includes(phase),`visited ${phase}: ${r.seen}`);
- assert.equal(g.tribe(1).wood,wood-40,'hull paid exactly once');assert.equal(g.state.boats.length,1);const b=g.state.boats[0];assert.equal(b.id,v.boatId);assert.equal(b.team,1);assert.ok(Math.hypot(b.x-v.homeSea.x,b.z-v.homeSea.z)<=4,'hull back at the home dock');
+ assert.equal(g.tribe(1).wood+housingTimber(g,1),wood-40,'hull paid exactly once');assert.equal(g.state.boats.length,1);const b=g.state.boats[0];assert.equal(b.id,v.boatId);assert.equal(b.team,1);assert.ok(Math.hypot(b.x-v.homeSea.x,b.z-v.homeSea.z)<=4,'hull back at the home dock');
  assert.ok(v.crew.length>=2&&v.crew.length<=3);assert.ok(!v.crew.includes(canoe.id),'injured canoe owner is neither crew nor blocker');assert.equal(v.home.length,v.crew.length);
  assert.ok(v.metrics.legs>=1&&v.metrics.sailMeters>40,JSON.stringify(v.metrics));assert.ok(v.returnReason,'return reason recorded');
  assert.ok(v.metrics.foodLoaded>0&&v.metrics.foodReturned>0&&v.metrics.foodUsed>0);assert.ok(Math.abs(ledger(v))<1e-6,JSON.stringify(v.metrics));assert.ok(v.metrics.waterLoaded>0&&Math.abs(waterLedger(v))<1e-6,JSON.stringify(v.metrics));
@@ -50,6 +52,42 @@ test('no hull: the rival pays a real hull, crews it with healthy adults, explore
  const memory=new Set(g.state.rivalKnowledge.find(m=>m.team===1).cells);assert.ok(v.reportCommitted);assert.ok(v.report.cells.every(c=>memory.has(c)));assert.ok(v.metrics.cellsCommitted>4);assert.ok(v.report.coastCells.length>0);
  const size=g.world.size,hallCell=Math.floor((150+size/2)/size*32)*32+Math.floor((150+size/2)/size*32);assert.ok(!memory.has(hallCell),'unseen inland hall cell stays unknown');assert.equal(knownSettlementSite(g,2,1),undefined);assert.deepEqual(v.report.halls,[]);
  assert.doesNotThrow(()=>decodeGame(encodeGame(g)));
+});
+
+test('the finished commission is reviewed promptly, waits for home reserves and survives Continue without a second payment',()=>{
+ let {g}=fixture();reviewSeaExploration(g);
+ const id=voyage(g).id;
+ drive(g,300,()=>g.state.boats?.length);
+ assert.equal(voyage(g).phase,'ready');
+ assert.ok(g.state.seaExploration.teams.find(t=>t.team===1).nextReviewAt<=g.state.time);
+ g.tribe(1).survival.waterLiters=10;
+ g=reload(g);const v=voyage(g),row=g.state.seaExploration.teams.find(t=>t.team===1);
+ reviewSeaExploration(g);
+ assert.equal(row.lastReason,'no-provisions');assert.equal(v.phase,'ready');
+ assert.equal(v.metrics.waterLoaded,0);assert.equal(v.crew.length,0);
+ g.tribe(1).survival.waterLiters=25;row.nextReviewAt=0;reviewSeaExploration(g);
+ assert.equal(v.phase,'mustering');assert.equal(v.id,id);
+ assert.equal(v.boatId,g.state.boats[0].id);assert.equal(v.metrics.hullPayments,1);
+ assert.equal(g.tribe(1).wood+housingTimber(g,1),140);
+});
+
+test('home water is protected before mustering and a smaller supplied crew can still sail',()=>{
+ const {g}=fixture({hull:true}),stock=g.tribe(1).survival;
+ // Seven residents. Three packs cost 10.08 L, but leaving 180 seconds of
+ // water at home requires 15.84 L overall for three or 13.92 L for two.
+ stock.waterLiters=12;
+ reviewSeaExploration(g);
+ const row=g.state.seaExploration.teams.find(t=>t.team===1);
+ assert.equal(row.reasons['no-provisions'],1);
+ assert.equal(voyage(g),undefined);
+ assert.equal(stock.waterLiters,12);
+ assert.ok(g.state.units.every(u=>!u.scoutProvisions&&u.seaExplorationId===undefined));
+ stock.waterLiters=15;row.nextReviewAt=0;reviewSeaExploration(g);
+ const v=voyage(g);assert.equal(v.crew.length,2);assert.equal(v.phase,'mustering');
+ drive(g,60,()=>v.phase==='outbound');
+ assert.equal(v.phase,'outbound',v.reason);
+ assert.ok(Math.abs(v.metrics.waterLoaded-6.72)<1e-6);
+ assert.ok(stock.waterLiters>0&&stock.waterLiters<=15-v.metrics.waterLoaded);
 });
 
 test('an existing idle hull is reused; a dead crewmate’s pack stays aboard, total crew loss loses the report but not the hull',()=>{
@@ -77,7 +115,7 @@ test('per-society rejection reasons: partner known, no crew, no hull materials; 
  for(const joined of [true,false]){const {g}=fixture({hull:true});const hall=g.state.buildings.find(b=>b.team===2);if(joined){hall.z=-150;g.state.walkDirty=true;g.rebuildWalk();waterNavigation(g,true);}const witness=g.state.units.find(u=>u.team===1);Object.assign(witness,{x:hall.x+5,z:hall.z+5});g.state.time+=3;knownSettlementSite(g,2,1);Object.assign(witness,{x:8,z:-30});reviewSeaExploration(g);
   // Knowing who lives over there ends the search only once a way to them is known too: here, a walk along our own bank.
   if(joined){assert.equal(voyage(g),undefined);assert.equal(g.state.seaExploration.teams.find(t=>t.team===1).reasons['partner-known'],1);}else assert.ok(voyage(g),'with the channel between and no known landing, the water is still worth searching');}
- {const {g}=fixture({hull:true});const food=g.tribe(1).food;reviewSeaExploration(g);const v=voyage(g);drive(g,40,()=>activeCrew(g,v).some(u=>u.scoutProvisions));assert.ok(activeCrew(g,v).some(u=>u.scoutProvisions));assert.equal(cancelSeaExploration(g,v.id),true);drive(g,120,()=>!['mustering','landing','unloading'].includes(v.phase));assert.ok(['failed','complete'].includes(v.phase),v.phase);assert.equal(v.failure,'cancelled');assert.ok(g.state.units.every(u=>!u.scoutProvisions));assert.ok(Math.abs(ledger(v))<1e-6,JSON.stringify(v.metrics));assert.ok(g.tribe(1).food<=food);}
+ {const {g}=fixture({hull:true});const food=g.tribe(1).food;reviewSeaExploration(g);const v=voyage(g);drive(g,40,()=>activeCrew(g,v).some(u=>u.scoutProvisions));assert.ok(activeCrew(g,v).some(u=>u.scoutProvisions));assert.equal(cancelSeaExploration(g,v.id),true);drive(g,120,()=>!['mustering','landing','unloading'].includes(v.phase));assert.equal(v.phase,'failed');assert.equal(v.failure,'cancelled');assert.equal(v.reportCommitted,false);assert.equal(v.metrics.cellsCommitted,0);assert.ok(Math.abs(waterLedger(v))<1e-6);assert.ok(g.state.units.every(u=>!u.scoutProvisions));assert.ok(Math.abs(ledger(v))<1e-6,JSON.stringify(v.metrics));assert.ok(g.tribe(1).food<=food);}
 });
 
 test('old saves without sea exploration load as no voyages; dangling crew references are scrubbed',()=>{
@@ -98,7 +136,7 @@ test('hull loss in open water: bounded wait, survivors released with their packs
  // voyage completes with its hull-lost failure kept, and the report counts
  // because people physically carried it home.
  assert.equal(v.phase,'complete',JSON.stringify(v));assert.equal(v.failure,'hull-lost');assert.match(v.reason,/losing the hull/);assert.equal(v.reportCommitted,true,'survivors physically brought the report home');assert.deepEqual([...v.home].sort(),[...v.crew].sort());assert.ok(v.metrics.foodReturned>0,'survivors return their actual packs at the cache');
- assert.ok(!g.state.boats?.some(b=>b.id===boatId&&b.hp>0),'no free replacement hull');assert.equal(g.tribe(1).wood,wood,'nothing repaid or refunded for the lost hull');
+ assert.ok(!g.state.boats?.some(b=>b.team===1&&b.hp>0),'no free replacement hull');assert.equal(g.tribe(1).wood+housingTimber(g,1),wood,'nothing repaid or refunded for the lost hull');
  assert.ok(g.state.units.every(u=>u.seaExplorationId===undefined));assert.ok(Math.abs(ledger(v))<1e-6,JSON.stringify(v.metrics));assert.ok(Math.abs(waterLedger(v))<1e-6,JSON.stringify(v.metrics));
  assert.doesNotThrow(()=>decodeGame(JSON.parse(JSON.stringify(encodeGame(g)))));
 });
@@ -124,8 +162,8 @@ test('paid sail fitting excludes idle, ready and commissioning hull admission wi
 import {beginBoatService,recallRiverboat} from '../src/game/boats.ts';
 import {beginSailRig,sailRigProject} from '../src/game/boatSailing.ts';
 import {boatServiceProject} from '../src/game/boatClasses.ts';
-function startPaidService(g,dock,exclude=[]){const b=g.state.boats[0];b.hullClass='freightPunt';b.hp=Math.max(1,b.hp*.4);Object.assign(g.tribe(1),{wood:200,items:{...(g.tribe(1).items||{}),cordage:20,cloth:20}});const maker=g.state.units.find(u=>u.team===1&&u.type==='worker'&&!u.haulage&&!exclude.includes(u.id));assert.equal(beginBoatService(g,b.id,dock.id,1,maker.id),true,g.state.banner);assert.ok(boatServiceProject(g,b.id));return maker;}
-function startPaidRig(g,dock){const b=g.state.boats[0];b.hullClass='freightPunt';const t=g.tribe(1);Object.assign(t,{wood:200,items:{...(t.items||{}),cordage:20,cloth:20},boatPractice:{...(t.boatPractice||{}),waterMeters:1e5,deliveredGoods:1e3}});const maker=g.state.units.find(u=>u.team===1&&u.type==='worker'&&!u.haulage);const ok=beginSailRig(g,b.id,dock.id,1,maker.id);return {ok,maker};}
+function startPaidService(g,dock,exclude=[]){const b=g.state.boats[0];b.hullClass='freightPunt';b.hp=Math.max(1,b.hp*.4);Object.assign(g.tribe(1),{wood:200,items:{...(g.tribe(1).items||{}),cordage:20,cloth:20}});const maker=g.state.units.find(u=>u.team===1&&u.type==='worker'&&!u.haulage&&availableToPlanner(u)&&!exclude.includes(u.id));assert.equal(beginBoatService(g,b.id,dock.id,1,maker.id),true,g.state.banner);assert.ok(boatServiceProject(g,b.id));return maker;}
+function startPaidRig(g,dock){const b=g.state.boats[0];b.hullClass='freightPunt';const t=g.tribe(1);Object.assign(t,{wood:200,items:{...(t.items||{}),cordage:20,cloth:20},boatPractice:{...(t.boatPractice||{}),waterMeters:1e5,deliveredGoods:1e3}});const maker=g.state.units.find(u=>u.team===1&&u.type==='worker'&&!u.haulage&&availableToPlanner(u));const ok=beginSailRig(g,b.id,dock.id,1,maker.id);return {ok,maker};}
 
 test('idle-hull admission rejects a hull under paid service OR paid sail fitting; nothing is mustered or loaded',()=>{
  for(const kind of ['service','rig']){

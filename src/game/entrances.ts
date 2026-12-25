@@ -13,7 +13,7 @@ export const ENTRANCE_RULES={/** metres of open ground between two footprints (a
  /** a building must stay sealed this long (sim seconds) before Auto work pulls it down */sealSeconds:90} as const;
 const HOMES:BldType[]=['hut','house'];
 /** Types that are not solid blocks (see Game.solidBuilding) or are laid out elsewhere: no spacing rule. */
-const OPEN_TYPES:BldType[]=['threshingFloor','trench','moat','farm','pen','quarry','dock','bridge','lumber','grove','cairn','cornerstone','snare','vineyard','canal','aqueduct','townhall'];
+const OPEN_TYPES:BldType[]=['trainingGround','threshingFloor','trench','moat','farm','pen','quarry','dock','bridge','lumber','grove','cairn','cornerstone','snare','vineyard','canal','aqueduct','townhall'];
 const isFort=(t:BldType)=>FORTIFICATIONS.includes(t);
 const homeType=(t:BldType)=>HOMES.includes(t);
 export const sharedRoutes=(g:Game)=>g.state.worldOptions?.flowFieldVersion===1;

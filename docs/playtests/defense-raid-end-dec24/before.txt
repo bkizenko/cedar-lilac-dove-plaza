@@ -1,0 +1,84 @@
+# raiders [{"t":0,"id":2830,"hp":12,"type":"spearman","team":3,"order":"hold","pos":[9,40],"inGame":true,"active":true},{"t":0,"id":2831,"hp":12,"type":"spearman","team":3,"order":"hold","pos":[174,40],"inGame":true,"active":true}] armed 12
+# raiders [{"t":5.1,"id":2830,"hp":0,"type":"spearman","team":3,"order":"attack","why":"Repelling an actual attacker","pos":[9,40],"inGame":false,"active":true},{"t":5.1,"id":2831,"hp":2.505887272847401,"type":"spearman","team":3,"rout":"Badly wounded","order":"hold","why":"Catching breath","pos":[203,51],"inGame":true,"active":true}] armed 12
+# raiders [{"t":10.1,"id":2830,"hp":0,"type":"spearman","team":3,"order":"attack","why":"Repelling an actual attacker","pos":[9,40],"inGame":false,"active":true},{"t":10.1,"id":2831,"hp":2.505887272847401,"type":"spearman","team":3,"rout":"Badly wounded","order":"hold","why":"Catching breath","pos":[203,51],"inGame":true,"active":true}] armed 12
+# raiders [{"t":15.1,"id":2830,"hp":0,"type":"spearman","team":3,"order":"attack","why":"Repelling an actual attacker","pos":[9,40],"inGame":false,"active":true},{"t":15.1,"id":2831,"hp":2.505887272847401,"type":"spearman","team":3,"order":"move","why":"Badly hurt — resting","pos":[205,63],"inGame":true,"active":true}] armed 14
+# raiders [{"t":20,"id":2830,"hp":0,"type":"spearman","team":3,"order":"attack","why":"Repelling an actual attacker","pos":[9,40],"inGame":false,"active":true},{"t":20,"id":2831,"hp":2.505887272847401,"type":"spearman","team":3,"order":"move","why":"Badly hurt — resting","pos":[211,56],"inGame":true,"active":true}] armed 14
+# raiders [{"t":25,"id":2830,"hp":0,"type":"spearman","team":3,"order":"attack","why":"Repelling an actual attacker","pos":[9,40],"inGame":false,"active":true},{"t":25,"id":2831,"hp":2.505887272847401,"type":"spearman","team":3,"order":"move","why":"Badly hurt — resting","pos":[209,64],"inGame":true,"active":true}] armed 14
+# raiders [{"t":30,"id":2830,"hp":0,"type":"spearman","team":3,"order":"attack","why":"Repelling an actual attacker","pos":[9,40],"inGame":false,"active":true},{"t":30,"id":2831,"hp":2.505887272847401,"type":"spearman","team":3,"order":"move","why":"Badly hurt — resting","pos":[214,80],"inGame":true,"active":true}] armed 14
+# raiders [{"t":35,"id":2830,"hp":0,"type":"spearman","team":3,"order":"attack","why":"Repelling an actual attacker","pos":[9,40],"inGame":false,"active":true},{"t":35,"id":2831,"hp":2.505887272847401,"type":"spearman","team":3,"order":"move","why":"Badly hurt — resting","pos":[211,87],"inGame":true,"active":true}] armed 14
+# raiders [{"t":40,"id":2830,"hp":0,"type":"spearman","team":3,"order":"attack","why":"Repelling an actual attacker","pos":[9,40],"inGame":false,"active":true},{"t":40,"id":2831,"hp":2.505887272847401,"type":"spearman","team":3,"order":"move","why":"Badly hurt — resting","pos":[223,69],"inGame":true,"active":true}] armed 14
+# raiders [{"t":45,"id":2830,"hp":0,"type":"spearman","team":3,"order":"attack","why":"Repelling an actual attacker","pos":[9,40],"inGame":false,"active":true},{"t":45,"id":2831,"hp":2.505887272847401,"type":"spearman","team":3,"order":"move","why":"Badly hurt — resting","pos":[230,85],"inGame":true,"active":true}] armed 14
+# raiders [{"t":50,"id":2830,"hp":0,"type":"spearman","team":3,"order":"attack","why":"Repelling an actual attacker","pos":[9,40],"inGame":false,"active":true},{"t":50,"id":2831,"hp":2.505887272847401,"type":"spearman","team":3,"order":"move","why":"Badly hurt — resting","pos":[224,83],"inGame":true,"active":true}] armed 14
+# raiders [{"t":55,"id":2830,"hp":0,"type":"spearman","team":3,"order":"attack","why":"Repelling an actual attacker","pos":[9,40],"inGame":false,"active":true},{"t":55,"id":2831,"hp":2.505887272847401,"type":"spearman","team":3,"order":"move","why":"Badly hurt — resting","pos":[223,85],"inGame":true,"active":true}] armed 14
+# raiders [{"t":60,"id":2830,"hp":0,"type":"spearman","team":3,"order":"attack","why":"Repelling an actual attacker","pos":[9,40],"inGame":false,"active":true},{"t":60,"id":2831,"hp":2.505887272847401,"type":"spearman","team":3,"order":"move","why":"Badly hurt — resting","pos":[234,80],"inGame":true,"active":true}] armed 14
+# raiders [{"t":65,"id":2830,"hp":0,"type":"spearman","team":3,"order":"attack","why":"Repelling an actual attacker","pos":[9,40],"inGame":false,"active":true},{"t":65,"id":2831,"hp":2.505887272847401,"type":"spearman","team":3,"order":"idle","why":"Badly hurt — resting","pos":[230,85],"inGame":true,"active":true}] armed 14
+# Subtest: two Iron Age towns resume food deliveries after successive raids with Auto off
+not ok 1 - two Iron Age towns resume food deliveries after successive raids with Auto off
+# enemy {"t":5.1,"id":691,"hp":0,"type":"spearman","team":3,"order":"attack","why":"Repelling an actual attacker","pos":[10,36],"inGame":false}
+# enemy {"t":10.1,"id":691,"hp":0,"type":"spearman","team":3,"order":"attack","why":"Repelling an actual attacker","pos":[10,36],"inGame":false}
+# enemy {"t":15.1,"id":693,"hp":7.876419469113115,"type":"spearman","team":3,"order":"attack","why":"Repelling an actual attacker","pos":[10,36],"inGame":true,"active":true}
+# enemy {"t":20,"id":693,"hp":3.7528389382262297,"type":"spearman","team":3,"rout":"Badly wounded","order":"move","why":"Badly wounded — running","pos":[40,38],"inGame":true,"active":true}
+# enemy {"t":25,"id":693,"hp":3.7528389382262297,"type":"spearman","team":3,"rout":"Badly wounded","order":"hold","why":"Catching breath","pos":[41,38],"inGame":true,"active":true}
+# enemy {"t":30,"id":693,"hp":3.7528389382262297,"type":"spearman","team":3,"order":"move","why":"Badly hurt — resting","pos":[35,45],"inGame":true,"active":true}
+# enemy {"t":35,"id":693,"hp":3.7528389382262297,"type":"spearman","team":3,"order":"move","why":"Badly hurt — resting","pos":[28,53],"inGame":true,"active":true}
+# enemy {"t":40,"id":693,"hp":3.7528389382262297,"type":"spearman","team":3,"order":"attack","why":"Badly hurt — resting","pos":[15,40],"inGame":true,"active":true}
+# enemy {"t":5.1,"id":692,"hp":3.7528389382262297,"type":"spearman","team":3,"rout":"Badly wounded","order":"attack","why":"Repelling an actual attacker","pos":[10,36],"inGame":true,"active":true}
+# enemy {"t":10.1,"id":692,"hp":3.7528389382262297,"type":"spearman","team":3,"rout":"Badly wounded","order":"move","why":"Badly wounded — running","pos":[35,36],"inGame":true,"active":true}
+# enemy {"t":15.1,"id":692,"hp":3.7528389382262297,"type":"spearman","team":3,"rout":"Badly wounded","order":"hold","why":"Catching breath","pos":[41,36],"inGame":true,"active":true}
+# enemy {"t":20,"id":692,"hp":3.7528389382262297,"type":"spearman","team":3,"order":"move","why":"Badly hurt — resting","pos":[42,25],"inGame":true,"active":true}
+# enemy {"t":25,"id":692,"hp":3.7528389382262297,"type":"spearman","team":3,"order":"move","why":"Badly hurt — resting","pos":[51,10],"inGame":true,"active":true}
+# enemy {"t":30,"id":692,"hp":3.7528389382262297,"type":"spearman","team":3,"order":"move","why":"Badly hurt — resting","pos":[39,27],"inGame":true,"active":true}
+# enemy {"t":35,"id":692,"hp":3.7528389382262297,"type":"spearman","team":3,"order":"move","why":"Badly hurt — resting","pos":[30,46],"inGame":true,"active":true}
+# enemy {"t":40,"id":692,"hp":3.7528389382262297,"type":"spearman","team":3,"order":"attack","why":"Badly hurt — resting","pos":[11,46],"inGame":true,"active":true}
+# enemy {"t":5.1,"id":693,"hp":3,"type":"spearman","team":3,"rout":"Too many fell","order":"attack","why":"Repelling an actual attacker","pos":[11,36],"inGame":true,"active":false}
+# enemy {"t":10.1,"id":693,"hp":3,"type":"spearman","team":3,"rout":"Too many fell","order":"hold","why":"Catching breath","pos":[42,36],"inGame":true,"active":false}
+# enemy {"t":15.1,"id":693,"hp":3,"type":"spearman","team":3,"rout":"Too many fell","order":"hold","why":"Catching breath","pos":[42,36],"inGame":true,"active":false}
+# enemy {"t":20,"id":693,"hp":3,"type":"spearman","team":3,"order":"move","why":"Badly hurt — resting","pos":[47,45],"inGame":true,"active":false}
+# enemy {"t":25,"id":693,"hp":3,"type":"spearman","team":3,"order":"idle","why":"Badly hurt — resting","pos":[37,33],"inGame":true,"active":false}
+# enemy {"t":30,"id":693,"hp":3,"type":"spearman","team":3,"order":"move","why":"Badly hurt — resting","pos":[25,42],"inGame":true,"active":false}
+# enemy {"t":35,"id":693,"hp":3,"type":"spearman","team":3,"order":"move","why":"Badly hurt — resting","pos":[22,42],"inGame":true,"active":false}
+# enemy {"t":40,"id":693,"hp":1.6254731563710385,"type":"spearman","team":3,"order":"attack","why":"Badly hurt — resting","pos":[7,36],"inGame":true,"active":false}
+# enemy {"t":5.1,"id":693,"hp":3,"type":"spearman","team":3,"rout":"Too many fell","order":"attack","why":"Repelling an actual attacker","pos":[11,36],"inGame":true,"active":false}
+# enemy {"t":10.1,"id":693,"hp":3,"type":"spearman","team":3,"rout":"Too many fell","order":"hold","why":"Catching breath","pos":[42,36],"inGame":true,"active":false}
+# enemy {"t":15.1,"id":693,"hp":3,"type":"spearman","team":3,"rout":"Too many fell","order":"hold","why":"Catching breath","pos":[42,36],"inGame":true,"active":false}
+# enemy {"t":20,"id":693,"hp":3,"type":"spearman","team":3,"order":"move","why":"Badly hurt — resting","pos":[47,45],"inGame":true,"active":false}
+# enemy {"t":25,"id":693,"hp":3,"type":"spearman","team":3,"order":"idle","why":"Badly hurt — resting","pos":[37,33],"inGame":true,"active":false}
+# enemy {"t":30,"id":693,"hp":3,"type":"spearman","team":3,"order":"move","why":"Badly hurt — resting","pos":[25,42],"inGame":true,"active":false}
+# enemy {"t":35,"id":693,"hp":3,"type":"spearman","team":3,"order":"move","why":"Badly hurt — resting","pos":[22,42],"inGame":true,"active":false}
+# enemy {"t":40,"id":693,"hp":1.6254731563710385,"type":"spearman","team":3,"order":"attack","why":"Badly hurt — resting","pos":[7,36],"inGame":true,"active":false}
+# enemy {"t":45,"id":693,"hp":1.6254731563710385,"type":"spearman","team":3,"order":"attack","why":"Badly hurt — resting","pos":[7,35],"inGame":true,"active":false}
+# enemy {"t":50,"id":693,"hp":1.6254731563710385,"type":"spearman","team":3,"order":"attack","why":"Badly hurt — resting","pos":[7,35],"inGame":true,"active":false}
+# enemy {"t":55,"id":693,"hp":1.6254731563710385,"type":"spearman","team":3,"order":"attack","why":"Badly hurt — resting","pos":[7,35],"inGame":true,"active":false}
+# enemy {"t":60,"id":693,"hp":1.6254731563710385,"type":"spearman","team":3,"order":"attack","why":"Badly hurt — resting","pos":[7,35],"inGame":true,"active":false}
+# enemy {"t":65,"id":693,"hp":1.6254731563710385,"type":"spearman","team":3,"order":"attack","why":"Badly hurt — resting","pos":[7,35],"inGame":true,"active":false}
+# enemy {"t":70,"id":693,"hp":1.6254731563710385,"type":"spearman","team":3,"order":"attack","why":"Badly hurt — resting","pos":[7,35],"inGame":true,"active":false}
+# enemy {"t":75,"id":693,"hp":1.6254731563710385,"type":"spearman","team":3,"order":"attack","why":"Badly hurt — resting","pos":[7,35],"inGame":true,"active":false}
+# enemy {"t":80.1,"id":693,"hp":0.248644142826435,"type":"spearman","team":3,"order":"attack","why":"Badly hurt — resting","pos":[7,35],"inGame":true,"active":false}
+# enemy {"t":85.1,"id":693,"hp":0.248644142826435,"type":"spearman","team":3,"order":"attack","why":"Badly hurt — resting","pos":[7,35],"inGame":true,"active":false}
+# enemy {"t":90.1,"id":693,"hp":0.248644142826435,"type":"spearman","team":3,"order":"attack","why":"Badly hurt — resting","pos":[7,35],"inGame":true,"active":false}
+# enemy {"t":95.1,"id":693,"hp":0.248644142826435,"type":"spearman","team":3,"order":"attack","why":"Badly hurt — resting","pos":[7,35],"inGame":true,"active":false}
+# enemy {"t":100.1,"id":693,"hp":0.248644142826435,"type":"spearman","team":3,"order":"attack","why":"Badly hurt — resting","pos":[7,35],"inGame":true,"active":false}
+# enemy {"t":105.1,"id":693,"hp":0.248644142826435,"type":"spearman","team":3,"order":"attack","why":"Badly hurt — resting","pos":[7,35],"inGame":true,"active":false}
+# enemy {"t":110.1,"id":693,"hp":0.248644142826435,"type":"spearman","team":3,"order":"attack","why":"Badly hurt — resting","pos":[7,35],"inGame":true,"active":false}
+# enemy {"t":115.1,"id":693,"hp":0.248644142826435,"type":"spearman","team":3,"order":"attack","why":"Badly hurt — resting","pos":[7,35],"inGame":true,"active":false}
+# enemy {"t":120.1,"id":693,"hp":0.248644142826435,"type":"spearman","team":3,"order":"attack","why":"Badly hurt — resting","pos":[7,35],"inGame":true,"active":false}
+# enemy {"t":125.1,"id":693,"hp":0.248644142826435,"type":"spearman","team":3,"order":"attack","why":"Badly hurt — resting","pos":[7,35],"inGame":true,"active":false}
+# enemy {"t":130.1,"id":693,"hp":0.248644142826435,"type":"spearman","team":3,"order":"attack","why":"Badly hurt — resting","pos":[7,35],"inGame":true,"active":false}
+# enemy {"t":135.1,"id":693,"hp":0.248644142826435,"type":"spearman","team":3,"order":"attack","why":"Badly hurt — resting","pos":[7,35],"inGame":true,"active":false}
+# enemy {"t":140.1,"id":693,"hp":0.248644142826435,"type":"spearman","team":3,"order":"move","why":"Badly hurt — resting","pos":[6,36],"inGame":true,"active":false}
+# enemy {"t":145.1,"id":693,"hp":0.248644142826435,"type":"spearman","team":3,"order":"move","why":"Badly hurt — resting","pos":[17,46],"inGame":true,"active":false}
+# enemy {"t":150.1,"id":693,"hp":0.248644142826435,"type":"spearman","team":3,"order":"move","why":"Badly hurt — resting","pos":[5,48],"inGame":true,"active":false}
+# enemy {"t":155.1,"id":693,"hp":0.248644142826435,"type":"spearman","team":3,"order":"move","why":"Badly hurt — resting","pos":[-4,47],"inGame":true,"active":false}
+# enemy {"t":160.1,"id":693,"hp":0.248644142826435,"type":"spearman","team":3,"order":"move","why":"Badly hurt — resting","pos":[11,38],"inGame":true,"active":false}
+# enemy {"t":165.1,"id":693,"hp":0.248644142826435,"type":"spearman","team":3,"order":"move","why":"Badly hurt — resting","pos":[3,50],"inGame":true,"active":false}
+# enemy {"t":170.1,"id":693,"hp":0.248644142826435,"type":"spearman","team":3,"order":"move","why":"Badly hurt — resting","pos":[-8,60],"inGame":true,"active":false}
+# enemy {"t":175.1,"id":693,"hp":0.248644142826435,"type":"spearman","team":3,"order":"move","why":"Badly hurt — resting","pos":[-15,62],"inGame":true,"active":false}
+# enemy {"t":180.1,"id":693,"hp":0.248644142826435,"type":"spearman","team":3,"order":"idle","why":"Badly hurt — resting","pos":[-2,48],"inGame":true,"active":false}
+# Subtest: temporary worker hunter actually fights a raiding actor, returns weapon, and restores hunting through repeated alarms
+not ok 2 - temporary worker hunter actually fights a raiding actor, returns weapon, and restores hunting through repeated alarms
+# Subtest: designated patrol remains armed after actual sea campaign ends
+not ok 3 - designated patrol remains armed after actual sea campaign ends
+# Subtest: a second attack during weapon return keeps one spear in use and the original timber job in Auto
+not ok 4 - a second attack during weapon return keeps one spear in use and the original timber job in Auto
+# Subtest: changing a temporary hunter to logging keeps the Work tab through a second alarm
+not ok 5 - changing a temporary hunter to logging keeps the Work tab through a second alarm

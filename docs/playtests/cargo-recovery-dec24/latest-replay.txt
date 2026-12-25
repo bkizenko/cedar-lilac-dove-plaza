@@ -1,0 +1,55 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> test:one
+> node --import ./scripts/game-loader.mjs --test --test-concurrency=1 scripts/stolen-cargo.test.mjs scripts/cargo-custody.test.mjs scripts/rival-sea-exploration.test.mjs scripts/defense-retreat.test.mjs
+
+✔ production-first death preserves trade items in real parcels, including a full-table retry through ordinary corpse cleanup and reload (11877.868719ms)
+✔ real parcel recovery reserves its worker without self-interruption, direct orders release it, and legacy saves migrate only existing trips (10066.372695ms)
+✔ a wounded defender who breaks during the return still deposits the spear and delivers timber (1765.406714ms)
+✔ an automatic fallback keeps the original emergency loan and locked work (1166.712305ms)
+✔ an explicit retreat can still replace a stand-down without duplicating the weapon (629.527485ms)
+[hearthwild save] rejected: validCoastalTradeState
+✔ no hull: the rival pays a real hull, crews it with healthy adults, explores, returns and reports only what it saw (10747.862451ms)
+✔ the finished commission is reviewed promptly, waits for home reserves and survives Continue without a second payment (2590.087823ms)
+✔ home water is protected before mustering and a smaller supplied crew can still sail (727.467914ms)
+✔ an existing idle hull is reused; a dead crewmate’s pack stays aboard, total crew loss loses the report but not the hull (1658.429433ms)
+✔ provision exhaustion turns the voyage home early and leftover food returns to the cache (723.25471ms)
+✔ per-society rejection reasons: partner known, no crew, no hull materials; cancel before departure refunds packs (3110.406971ms)
+✔ old saves without sea exploration load as no voyages; dangling crew references are scrubbed (1904.003789ms)
+✔ the old personal-canoe equipment path stays blocked by the injured owner, yet the hull voyage departs (680.721703ms)
+✔ hull loss in open water: bounded wait, survivors released with their packs, report unconfirmed, no free hull (1909.734604ms)
+✔ paid sail fitting excludes idle, ready and commissioning hull admission without extra payment (1570.0426ms)
+✔ idle-hull admission rejects a hull under paid service OR paid sail fitting; nothing is mustered or loaded (978.809798ms)
+✔ a ready voyage is not mustered once paid service or a sail fitting takes the hull; it waits ready without pack loads (1328.565261ms)
+✔ reserved mustering hull rejects new service; pre-existing paid work defensively returns loaded packs (1217.527728ms)
+✔ a crew member captured mid-voyage: leaves the voyage, pack follows the existing captivity rule, rest of the crew finishes with exact ledgers (1919.506569ms)
+✔ recall of a boat already at sea (recallRiverboat): the voyage returns, everyone lands and unloads, ledgers exact, hull and crew retained (1291.287148ms)
+✔ direct order to a crew member ashore mid-muster: releases only that person, pack booked, rest of crew conserved and the voyage never boards a short crew (2575.873811ms)
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validDroppedCargoState
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validDroppedCargoState
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validDroppedCargoState
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validDroppedCargoState
+✔ raider killed carrying stolen goods: a finite parcel with the exact amount, owner remembered, nothing created or destroyed (2129.61854ms)
+✔ the owner’s nearest free adult walks there, picks up, returns to the real cache and deposits: stock restored exactly (840.793119ms)
+✔ a parcel larger than one carry capacity takes several real trips and conserves every unit (874.733352ms)
+✔ bounded pursuit: owner adults chase a fleeing raider within a time cap, then stand down to prior work (637.883828ms)
+✔ save and reload in the middle of retrieval: claim, walk, carry and deposit survive; strict validation passes (2508.907285ms)
+✔ old saves load: no field means no parcels; malformed state is rejected (1782.464872ms)
+✔ two units claiming one parcel never duplicate goods; unreachable and ineligible claims record reasons (1210.838173ms)
+✔ finders keepers: another team takes an unclaimed parcel only after the owner grace period; owner-first (842.258143ms)
+✔ end to end: owners chase an armed raider, defeat it, and bring the stolen load home (1553.792864ms)
+✔ simultaneous parcels reserve distinct adults in stable order and respect unavailable hands (574.47094ms)
+✔ a recovered bulk item carrier killed on its return drops exactly the same goods, even after strict reload (990.889894ms)
+✔ a returning robber with a full parcel table retains all marked bulk goods on the body until a local parcel slot opens (943.827615ms)
+ℹ tests 33
+ℹ suites 0
+ℹ pass 33
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 87088.552651

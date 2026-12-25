@@ -9,7 +9,7 @@
 - Food for the next weeks and a quarter of needed material are never sold.
 - **Ties** (`ties.ts`): kept bargains shorten the trip and the talk and allow more carriers, so both sides gain more. After about three of the same kind the route becomes a standing agreement. Years without trade wear it away; war ends it.
 - The player on Auto, the player by hand (`offers.ts`, quick deals) and every rival use the same reckoning.
-- Limits: at most 12 carriers and 200 food in one land trip. One trip for each bargain.
+- Limits: at most 12 carriers in one land trip; by boat at most 200 food. One trip for each bargain.
 
 ## Peoples (`src/game/civs/`)
 - `abroad.ts`: four countries beyond the map have people, land and stores. Bad harvests, crowding and lost wars make some leave. Those who leave are gone from there.

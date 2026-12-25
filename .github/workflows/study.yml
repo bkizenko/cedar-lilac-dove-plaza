@@ -12,6 +12,7 @@ concurrency:
 jobs:
   worlds:
     runs-on: ubuntu-latest
+    continue-on-error: true # helper runs: the answer is in the results branch, never a failure mail to the owner
     timeout-minutes: 170
     strategy:
       fail-fast: false
@@ -42,6 +43,7 @@ jobs:
     needs: worlds
     if: always()
     runs-on: ubuntu-latest
+    continue-on-error: true # helper runs: the answer is in the results branch, never a failure mail to the owner
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

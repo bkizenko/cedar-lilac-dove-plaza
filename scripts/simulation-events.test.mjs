@@ -15,4 +15,68 @@ test('physical camp unloading records cargo once, including after recall and rel
  const g=new Game();g.reset(42,10);g.enterIsland();const u=g.state.units.find(u=>u.team===0&&u.type==='worker'),c=g.campOf(0);Object.assign(u,{x:c.x,z:c.z,y:g.height(c.x,c.z),carry:7,carryType:'wood',order:'return'});
  g.workerAI(u,.1);g.workerAI(u,.1);assert.equal(supplyAccounting(g).cargoDelivered.wood,7);
  const r=decodeGame(encodeGame(g));const v=r.state.units.find(p=>p.id===u.id);Object.assign(v,{x:c.x,z:c.z,carry:3,carryType:'stone',recalled:true});r.workerAI(v,.1);assert.equal(supplyAccounting(r).cargoDelivered.stone,3);assert.equal(supplyAccounting(r).cargoDelivered.wood,7);
+ const events=r.state.simulationEvents.recent.filter(e=>e.kind==='cargo_delivered'&&e.actorId===u.id);
+ assert.equal(events.length,2);
+ assert.ok(events.every(e=>e.storeId===undefined),'a camp is not a building');
+});
+
+test('ordinary return credits the warehouse and recall waits for arrival at the home hall',()=>{
+ const g=new Game();g.reset(42,2);g.enterIsland();
+ g.world.heights.fill(4);g.world.rivers=[];g.world.features=[];
+ const hall=g.makeBld('townhall',-30,40,0),store=g.makeBld('warehouse',30,40,0);
+ g.state.buildings=[hall,store];g.state.units=[];g.rebuildWalk();
+ const u=g.spawnUnit('worker',38,40,0);
+ u.homeHall=hall.id;u.jobLock=true;
+ const spot=g.interactionSpot(u,store);assert.ok(spot);
+ const start=g.tribe(0).wood;
+ const receipts=game=>game.state.simulationEvents.recent.filter(e=>e.kind==='cargo_delivered'&&e.actorId===u.id);
+ for(const recalled of [false,true]){
+  Object.assign(u,{x:spot.x,z:spot.z,y:4,order:'return',carry:7,carryType:'wood',recalled});
+  g.workerAI(u,.1);
+  if(recalled){
+   assert.equal(u.carry,7);
+   assert.equal(receipts(g).length,1);
+   for(let i=0;i<400&&u.carry>0;i++){g.state.time+=.1;g.workerAI(u,.1);}
+   assert.ok(g.buildingWorkReached(u,hall));
+  }
+  assert.equal(u.carry,0);
+ }
+ assert.equal(g.tribe(0).wood,start+14);
+ assert.deepEqual(receipts(g).map(e=>[e.storeId,e.amount]),[[store.id,7],[hall.id,7]]);
+ const raw=JSON.parse(JSON.stringify(encodeGame(g)));
+ const restored=decodeGame(structuredClone(raw));
+ assert.deepEqual(receipts(restored),receipts(g));
+ const log=raw.state.simulationEvents;
+ const event=log.recent.find(e=>e.actorId===u.id&&e.kind==='cargo_delivered');
+ for(const bad of [0,-2,1.1,'1',null,Number.MAX_SAFE_INTEGER+1]){
+  event.storeId=bad;assert.equal(validSimulationEvents(log),false);
+ }
+ event.storeId=store.id;
+ event.kind='food_received';assert.equal(validSimulationEvents(log),false);
+ event.kind='cargo_delivered';delete event.actorId;assert.equal(validSimulationEvents(log),false);
+ event.actorId=u.id;
+ for(const e of log.recent)delete e.storeId;
+ const legacy=decodeGame(raw);
+ assert.equal(receipts(legacy).length,2);
+ assert.ok(receipts(legacy).every(e=>e.storeId===undefined));
+ assert.deepEqual(supplyAccounting(legacy),supplyAccounting(restored));
+});
+
+test('food handed over across a town boundary counts at the receiving store only',()=>{
+ const g=new Game();g.reset(42,2);g.enterIsland();
+ g.world.heights.fill(4);g.world.rivers=[];g.world.features=[];
+ const left=g.makeBld('townhall',-70,40,0),right=g.makeBld('townhall',70,40,0);
+ const store=g.makeBld('warehouse',1,40,0);
+ g.state.buildings=[left,right,store];g.state.units=[];g.rebuildWalk();
+ const u=g.spawnUnit('worker',-8,40,0),p=g.interactionSpot(u,store);
+ assert.ok(p&&p.x<0,'the door is nearer the left hall');
+ Object.assign(u,{x:p.x,z:p.z,y:4,homeHall:left.id,order:'return',carry:10,carryType:'food',carryFood:'berries'});
+ const start=g.tribe(0).food;
+ g.workerAI(u,.1);
+ assert.equal(u.carry,0);assert.equal(g.tribe(0).food,start+10);
+ const event=g.state.simulationEvents.recent.find(e=>e.kind==='cargo_delivered'&&e.actorId===u.id);
+ assert.equal(event.storeId,store.id);
+ const totals=[left,right].map(b=>b.localFoodFlow?.buckets.reduce((n,x)=>n+x.nourishment,0)??0);
+ console.log(JSON.stringify({carrierX:p.x,storeX:store.x,receipt:event,nourishmentByHall:totals}));
+ assert.deepEqual(totals,[0,10]);
 });

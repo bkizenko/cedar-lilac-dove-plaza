@@ -1,0 +1,57 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> test:one
+> node --import ./scripts/game-loader.mjs --test --test-concurrency=1 --test-name-pattern=acceptance reserves both sides scripts/trade-needs.test.mjs
+
+✖ acceptance reserves both sides; carriers physically load, walk, are paid, carry home; receipts for load/pay/deliver; exact conservation with save/reload at every phase (1983.211718ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5583.276184
+
+✖ failing tests:
+
+test at scripts/trade-needs.test.mjs:42:1
+✖ acceptance reserves both sides; carriers physically load, walk, are paid, carry home; receipts for load/pay/deliver; exact conservation with save/reload at every phase (1983.211718ms)
+  AssertionError [ERR_ASSERTION]: conserved at outbound
+  + actual - expected
+  ... Skipped lines
+
+    {
+      antlerPick: 0,
+      arcLamp: 0,
+      basket: 0,
+      battery: 0,
+  ...
+      goat: 0,
+  +   gold: 2,
+  -   gold: 0,
+      guano: 0,
+      heavyRope: 0,
+      hideCoat: 0,
+      ink: 0,
+      iron: 0,
+  ...
+      wine: 0,
+  +   wood: 280,
+  -   wood: 320,
+      woolCloth: 0,
+      woolCoat: 0
+    }
+
+      at TestContext.<anonymous> (file:///workspace/scratch/2c4b5a1ff1cb/traffic.538l5o/scripts/trade-needs.test.mjs:48:363)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.start (node:internal/test_runner/test:1292:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { wood: 280, stone: 220, copper: 0, iron: 0, spears: 0, bows: 0, blades: 0, paddedArmor: 0, cordage: 0, basket: 0, pottery: 0, cloth: 0, leather: 0, skinClothes: 0, hideCoat: 0, woolCloth: 0, woolCoat: 0, coins: 0, wine: 0, goat: 0, tin: 0, bronze: 0, saltLoaf: 0, lead: 0, silver: 0, gold: 2, pitch: 0, heavyRope: 0, sailcloth: 0, saltpetre: 0, sulphur: 0, blueCloth: 0, purpleCloth: 0, marbleSlab: 0, broadcloth: 0, glassPane: 0, ink: 0, coal: 0, coke: 0, pigIron: 0, copperWire: 0, dynamo: 0, arcLamp: 0, telegraphSet: 0, flint: 0, mercury: 0, cotton: 0, guano: 0, stoneAxe: 0, flintAxe: 0, copperAxe: 0, bronzeAxe: 0, ironAxe: 0, antlerPick: 0, stonePick: 0, flintPick: 0, copperPick: 0, bronzePick: 0, ironPick: 0, fishingSpear: 0, boneHook: 0, copperHook: 0, bronzeHook: 0, fishingNet: 0, crudeOil: 0, motorFuel: 0, fertiliser: 0, shell: 0, uraniumOre: 0, fuelRod: 0, microchip: 0, solarPanel: 0, battery: 0 },
+    expected: { wood: 320, stone: 220, copper: 0, iron: 0, spears: 0, bows: 0, blades: 0, paddedArmor: 0, cordage: 0, basket: 0, pottery: 0, cloth: 0, leather: 0, skinClothes: 0, hideCoat: 0, woolCloth: 0, woolCoat: 0, coins: 0, wine: 0, goat: 0, tin: 0, bronze: 0, saltLoaf: 0, lead: 0, silver: 0, gold: 0, pitch: 0, heavyRope: 0, sailcloth: 0, saltpetre: 0, sulphur: 0, blueCloth: 0, purpleCloth: 0, marbleSlab: 0, broadcloth: 0, glassPane: 0, ink: 0, coal: 0, coke: 0, pigIron: 0, copperWire: 0, dynamo: 0, arcLamp: 0, telegraphSet: 0, flint: 0, mercury: 0, cotton: 0, guano: 0, stoneAxe: 0, flintAxe: 0, copperAxe: 0, bronzeAxe: 0, ironAxe: 0, antlerPick: 0, stonePick: 0, flintPick: 0, copperPick: 0, bronzePick: 0, ironPick: 0, fishingSpear: 0, boneHook: 0, copperHook: 0, bronzeHook: 0, fishingNet: 0, crudeOil: 0, motorFuel: 0, fertiliser: 0, shell: 0, uraniumOre: 0, fuelRod: 0, microchip: 0, solarPanel: 0, battery: 0 },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

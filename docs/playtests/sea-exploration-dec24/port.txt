@@ -1,0 +1,20 @@
+TAP version 13
+# {"scenario":"ordinary NPC dock and hull commissioning through physical voyage","elapsed":478.9000000000404,"initialEndowment":{"wood":220,"stone":36,"food":800,"adults":8,"huts":2,"birthsDeferred":true},"commission":{"version":1,"id":715,"team":1,"partner":2,"phase":"ready","reason":"Real boat launched and adult at the home cache; waiting for the next bounded trade review","metrics":{"reviews":2,"blockedReviews":0,"dockPayments":1,"hullPayments":1,"hullsLaunched":1,"cacheArrivals":1},"dockId":716,"actorId":690,"projectId":720,"boatId":722},"voyage":{"boardings":2,"landings":2,"sailMeters":89.88938412640755,"walkMeters":73.33570751599112,"foodUsed":1.1858249229843916,"waterUsed":0.28159999999999985,"offered":12,"received":7,"delivered":7,"returned":1},"saveDuringPaidHull":true,"scope":"Controlled observed coasts; no boats or source docks exist initially; unrelated development review waits; no supplies granted after start"}
+# (node:16467) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: ordinary NPC opportunity review pays and builds its own local dock and hull, then loads and completes a physical voyage
+ok 1 - ordinary NPC opportunity review pays and builds its own local dock and hull, then loads and completes a physical voyage
+  ---
+  duration_ms: 17116.567333
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 23188.178791
+exit 0

@@ -1,0 +1,59 @@
+TAP version 13
+# (node:15455) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: AGE6: flint is a trade good: rivals hold stock, the player can sell the surplus, nobody needs it in a default world
+ok 1 - AGE6: flint is a trade good: rivals hold stock, the player can sell the surplus, nobody needs it in a default world
+  ---
+  duration_ms: 3131.717375
+  type: 'test'
+  ...
+# (node:15456) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: tin is a regional good: only lode societies cut ore, from real food, and it trades as a bulk good
+ok 2 - tin is a regional good: only lode societies cut ore, from real food, and it trades as a bulk good
+  ---
+  duration_ms: 5056.937584
+  type: 'test'
+  ...
+# (node:15487) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: rival smiths make steel and steel blades only from their own iron, with a forge, at the Medieval Age
+ok 3 - rival smiths make steel and steel blades only from their own iron, with a forge, at the Medieval Age
+  ---
+  duration_ms: 22508.540083
+  type: 'test'
+  ...
+# (node:15523) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: an old save without lodes loads and plays; no lodes appear and nothing breaks
+ok 4 - an old save without lodes loads and plays; no lodes appear and nothing breaks
+  ---
+  duration_ms: 27902.898375
+  type: 'test'
+  ...
+# (node:15548) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: three settlements, one climate calendar: wet banks import, dry slopes press oil, temperate woods export wine
+ok 5 - three settlements, one climate calendar: wet banks import, dry slopes press oil, temperate woods export wine
+  ---
+  duration_ms: 19100.596125
+  type: 'test'
+  ...
+# (node:15598) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: rival pressing uses its own stores and never touches the player
+ok 6 - rival pressing uses its own stores and never touches the player
+  ---
+  duration_ms: 2248.654833
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 90261.680209
+exit 0

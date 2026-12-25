@@ -1,0 +1,427 @@
+TAP version 13
+# (node:15255) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: observed paid coastal investment creates finite ordinary material demand without moving stocks
+ok 1 - observed paid coastal investment creates finite ordinary material demand without moving stocks
+  ---
+  duration_ms: 852.391125
+  type: 'test'
+  ...
+# Subtest: unknown shores are never eligible and diagnostic successes count exact stages independently
+ok 2 - unknown shores are never eligible and diagnostic successes count exact stages independently
+  ---
+  duration_ms: 742.044875
+  type: 'test'
+  ...
+# {"scenario":"paid NPC coastal round trip","team":1,"partner":2,"boatId":710,"actorId":690,"elapsed":160.89999999999515,"metrics":{"boardings":2,"landings":2,"sailMeters":10.803424979379562,"walkMeters":19.30345118700873,"foodUsed":0.6468135943551225,"waterUsed":0.15359999999999951,"offered":12,"received":7,"delivered":7,"returned":1},"automaticDispatch":true,"paidHull":{"wood":40,"stone":4,"workSeconds":150},"saveAtSea":true,"legacyPaidVoyageWithoutNewMemoryResumed":true,"saveWithForeignCargoBeforeHomeCredit":true,"interruptionResumed":true,"paidNeed":{"type":"fibreWorkshop","wood":8,"stone":2},"scope":"Controlled disconnected-shore fixture with fixed existing docks and observed partner; not autonomous dock/fleet commissioning or natural-map frequency"}
+# {"scenario":"ordinary NPC dock and hull commissioning through physical voyage","elapsed":445.20000000003273,"initialEndowment":{"wood":220,"stone":36,"food":800,"adults":8,"huts":2,"birthsDeferred":true},"commission":{"version":1,"id":715,"team":1,"partner":2,"phase":"ready","reason":"The builder loaded trade goods at the home cache for the new boat","metrics":{"reviews":3,"blockedReviews":0,"dockPayments":1,"hullPayments":1,"hullsLaunched":1,"cacheArrivals":1},"dockId":716,"actorId":690,"projectId":720,"boatId":722},"voyage":{"boardings":2,"landings":2,"sailMeters":89.88938412640755,"walkMeters":73.33570751599112,"foodUsed":1.1891937437883244,"waterUsed":0.2823999999999999,"offered":12,"received":7,"delivered":7,"returned":1},"saveDuringPaidHull":true,"scope":"Controlled observed coasts; no boats or source docks exist initially; unrelated development review waits; no supplies granted after start"}
+# (node:15256) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: paid NPC hull and same captain physically barter across disconnected shores, save at sea and bring finite goods home
+ok 3 - paid NPC hull and same captain physically barter across disconnected shores, save at sea and bring finite goods home
+  ---
+  duration_ms: 5058.477666
+  type: 'test'
+  ...
+# Subtest: a growing port pays for both homes and the dock from its original stores
+ok 4 - a growing port pays for both homes and the dock from its original stores
+  ---
+  duration_ms: 2597.206459
+  type: 'test'
+  ...
+# Subtest: ordinary NPC opportunity review pays and builds its own local dock and hull, then loads and completes a physical voyage
+ok 5 - ordinary NPC opportunity review pays and builds its own local dock and hull, then loads and completes a physical voyage
+  ---
+  duration_ms: 5316.37275
+  type: 'test'
+  ...
+# Subtest: a loaded captain physically walks from a distant home cache and saves before boarding without losing cargo
+ok 6 - a loaded captain physically walks from a distant home cache and saves before boarding without losing cargo
+  ---
+  duration_ms: 3273.95525
+  type: 'test'
+  ...
+# Subtest: two rival crews pay for separate hulls, physically exchange opposite surplus and return useful finite cargo
+ok 7 - two rival crews pay for separate hulls, physically exchange opposite surplus and return useful finite cargo
+  ---
+  duration_ms: 2562.097875
+  type: 'test'
+  ...
+# Subtest: a small paid boat can use an actually observed beach without requiring a foreign formal dock
+ok 8 - a small paid boat can use an actually observed beach without requiring a foreign formal dock
+  ---
+  duration_ms: 2869.814958
+  type: 'test'
+  ...
+# Subtest: an unpaid blocked player-port preference reconsiders an observed reachable rival without replacing the paid own dock
+ok 9 - an unpaid blocked player-port preference reconsiders an observed reachable rival without replacing the paid own dock
+  ---
+  duration_ms: 2034.303333
+  type: 'test'
+  ...
+# Subtest: cache arrival releases the builder with no cargo when housing left no exportable surplus or a hull is promised
+ok 10 - cache arrival releases the builder with no cargo when housing left no exportable surplus or a hull is promised
+  ---
+  duration_ms: 1342.267
+  type: 'test'
+  ...
+# (node:15258) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a two-cart shipment can bypass the nearer foot carriers and save both legs
+ok 11 - a two-cart shipment can bypass the nearer foot carriers and save both legs
+  ---
+  duration_ms: 1672.60675
+  type: 'test'
+  ...
+# Subtest: nearby workers keep small shipments, and carts committed elsewhere stay home
+ok 12 - nearby workers keep small shipments, and carts committed elsewhere stay home
+  ---
+  duration_ms: 1257.896875
+  type: 'test'
+  ...
+# Subtest: even the capable carts cannot take the last three adults away from home
+ok 13 - even the capable carts cannot take the last three adults away from home
+  ---
+  duration_ms: 522.026708
+  type: 'test'
+  ...
+# paid once {
+#   food: 1936,
+#   wood: 197,
+#   iron: 36,
+#   items: { wine: 2, tinOre: 6, heavyRope: 2, gold: 1, steel: 3 },
+#   ground: [ 99, 94 ]
+# }
+# (node:15273) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: reopening a trading village cannot produce or charge another batch in the same period
+ok 14 - reopening a trading village cannot produce or charge another batch in the same period
+  ---
+  duration_ms: 2975.536
+  type: 'test'
+  ...
+# Subtest: reviews are independent across a mid-period save, including period zero and older worlds
+ok 15 - reviews are independent across a mid-period save, including period zero and older worlds
+  ---
+  duration_ms: 2219.888209
+  type: 'test'
+  ...
+# Subtest: the optional rival flint batch keeps its own clock and remains off by default
+ok 16 - the optional rival flint batch keeps its own clock and remains off by default
+  ---
+  duration_ms: 4715.042125
+  type: 'test'
+  ...
+# Save storage idb-missing-value (k): pointer present but the IndexedDB value is not loaded or does not match its length
+# Save storage idb-write-failed (k): write boom
+# Save storage idb-unavailable (k): quota
+# Save storage idb-read-failed (k): read boom
+# Save storage idb-missing-value (k): pointer present but the IndexedDB value is not loaded or does not match its length
+# Save storage idb-write-failed (K:kept:5000-r0nrad): write boom
+# Save storage idb-missing-value (K): pointer present but the IndexedDB value is not loaded or does not match its length
+# (node:15307) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: small values stay in localStorage byte for byte, no IndexedDB use
+ok 17 - small values stay in localStorage byte for byte, no IndexedDB use
+  ---
+  duration_ms: 1.361625
+  type: 'test'
+  ...
+# Subtest: old plain saves load unchanged
+ok 18 - old plain saves load unchanged
+  ---
+  duration_ms: 0.149375
+  type: 'test'
+  ...
+# Subtest: oversized value goes to IndexedDB, pointer written after commit, reads see newest
+ok 19 - oversized value goes to IndexedDB, pointer written after commit, reads see newest
+  ---
+  duration_ms: 0.233792
+  type: 'test'
+  ...
+# Subtest: quota error on a small write overflows to IndexedDB instead of failing
+ok 20 - quota error on a small write overflows to IndexedDB instead of failing
+  ---
+  duration_ms: 0.339583
+  type: 'test'
+  ...
+# Subtest: reload: hydrate restores pointed-to value; before hydrate the pointer text is returned (never null)
+ok 21 - reload: hydrate restores pointed-to value; before hydrate the pointer text is returned (never null)
+  ---
+  duration_ms: 0.872334
+  type: 'test'
+  ...
+# Subtest: idb-write-failed: value readable this session, localStorage keeps previous durable value
+ok 22 - idb-write-failed: value readable this session, localStorage keeps previous durable value
+  ---
+  duration_ms: 0.216
+  type: 'test'
+  ...
+# Subtest: idb-unavailable: quota error is rethrown, never swallowed
+ok 23 - idb-unavailable: quota error is rethrown, never swallowed
+  ---
+  duration_ms: 0.770292
+  type: 'test'
+  ...
+# Subtest: idb-read-failed on hydrate is named and the pointer is kept
+ok 24 - idb-read-failed on hydrate is named and the pointer is kept
+  ---
+  duration_ms: 0.358583
+  type: 'test'
+  ...
+# Subtest: shrinking back to a small value returns the key to localStorage and clears IndexedDB
+ok 25 - shrinking back to a small value returns the key to localStorage and clears IndexedDB
+  ---
+  duration_ms: 0.57375
+  type: 'test'
+  ...
+# Subtest: update confirmation reads actual durable tier rather than session mirror and rejects missing or changed bytes
+ok 26 - update confirmation reads actual durable tier rather than session mirror and rejects missing or changed bytes
+  ---
+  duration_ms: 0.679083
+  type: 'test'
+  ...
+# Subtest: boot reads the active slots and catalogue but leaves large archived campaigns on disk until chosen
+ok 27 - boot reads the active slots and catalogue but leaves large archived campaigns on disk until chosen
+  ---
+  duration_ms: 1.619167
+  type: 'test'
+  ...
+# Subtest: failed IndexedDB recovery copy leaves the original available after restart
+ok 28 - failed IndexedDB recovery copy leaves the original available after restart
+  ---
+  duration_ms: 1.185208
+  type: 'test'
+  ...
+# Subtest: unhydrated storage pointer cannot be copied or detached during recovery
+ok 29 - unhydrated storage pointer cannot be copied or detached during recovery
+  ---
+  duration_ms: 0.393208
+  type: 'test'
+  ...
+# Subtest: a page closed between the two writes still finds the newer village
+ok 30 - a page closed between the two writes still finds the newer village
+  ---
+  duration_ms: 0.182167
+  type: 'test'
+  ...
+# [hearthwild save] rejected: !validCarriedFood(u)
+# [hearthwild save] rejected: !validCarriedFood(u)
+# [hearthwild save] rejected: !validCarriedFood(u)
+# (node:15308) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: exact loaded food survives strict reload, partial use and return without relabelling or a second debit
+ok 31 - exact loaded food survives strict reload, partial use and return without relabelling or a second debit
+  ---
+  duration_ms: 2236.122333
+  type: 'test'
+  ...
+# Subtest: food escrow returns the same seller lots exactly once and failed withdrawal changes nothing
+ok 32 - food escrow returns the same seller lots exactly once and failed withdrawal changes nothing
+  ---
+  duration_ms: 512.726
+  type: 'test'
+  ...
+# Subtest: dead mixed-food carrier drops exact kinds with original owner and raid provenance only once
+ok 33 - dead mixed-food carrier drops exact kinds with original owner and raid provenance only once
+  ---
+  duration_ms: 549.495834
+  type: 'test'
+  ...
+# Subtest: strict saves reject forged mixed cargo totals and unknown food kinds; legacy single food remains valid
+ok 34 - strict saves reject forged mixed cargo totals and unknown food kinds; legacy single food remains valid
+  ---
+  duration_ms: 1032.274375
+  type: 'test'
+  ...
+# [hearthwild save] rejected: validCoastalTradeState
+# [hearthwild save] rejected: validCoastalTradeState
+# [hearthwild save] rejected: validCoastalTradeState
+# [hearthwild save] rejected: validCoastalTradeState
+# {"legacyFractionalQuote":{"giveAmount":20.670208790925358,"getAmount":12},"phases":["loading","outbound","returning","complete"],"foodDelivered":20.670208790925358,"woodDelivered":12}
+# [hearthwild save] rejected: validCoastalTradeState
+# [hearthwild save] rejected: validCoastalTradeState
+# [hearthwild save] rejected: validCoastalTradeState
+# [hearthwild save] rejected: validCoastalTradeState
+# [hearthwild save] rejected: validCoastalTradeState
+# [hearthwild save] rejected: validCoastalTradeState
+# [hearthwild save] rejected: validCoastalTradeState
+# [hearthwild save] rejected: validCoastalTradeState
+# [hearthwild save] rejected: validCoastalTradeState
+# [hearthwild save] rejected: validCoastalTradeState
+# [hearthwild save] rejected: validCoastalTradeState
+# [hearthwild save] rejected: validCoastalTradeState
+# (node:15310) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: need vs surplus: a society proposes only goods it actually holds beyond reserve, for goods it actually lacks; nothing moves on proposal
+ok 35 - need vs surplus: a society proposes only goods it actually holds beyond reserve, for goods it actually lacks; nothing moves on proposal
+  ---
+  duration_ms: 830.087875
+  type: 'test'
+  ...
+# Subtest: acceptance reserves both sides; carriers physically load, walk, are paid, carry home; receipts for load/pay/deliver; exact conservation with save/reload at every phase
+ok 36 - acceptance reserves both sides; carriers physically load, walk, are paid, carry home; receipts for load/pay/deliver; exact conservation with save/reload at every phase
+  ---
+  duration_ms: 3144.398584
+  type: 'test'
+  ...
+# Subtest: declined offers cool down, are not re-proposed meanwhile, and change afterwards; partner that cannot pay refuses
+ok 37 - declined offers cool down, are not re-proposed meanwhile, and change afterwards; partner that cannot pay refuses
+  ---
+  duration_ms: 1857.999458
+  type: 'test'
+  ...
+# Subtest: no offering what cannot be delivered: proposer that lost its goods before acceptance cancels with nothing created or destroyed; carrier shortage and overweight are refused
+ok 38 - no offering what cannot be delivered: proposer that lost its goods before acceptance cancels with nothing created or destroyed; carrier shortage and overweight are refused
+  ---
+  duration_ms: 1350.80425
+  type: 'test'
+  ...
+# Subtest: goods without a physical journey holder (weapons, armor assets, animals) are not offered until holders exist; resources and bulk items trade
+ok 39 - goods without a physical journey holder (weapons, armor assets, animals) are not offered until holders exist; resources and bulk items trade
+  ---
+  duration_ms: 1636.85725
+  type: 'test'
+  ...
+# Subtest: armed caravans: escort count and arming scale with observed risk and trust; unarmable escorts are not counted
+ok 40 - armed caravans: escort count and arming scale with observed risk and trust; unarmable escorts are not counted
+  ---
+  duration_ms: 2269.967375
+  type: 'test'
+  ...
+# Subtest: a carrier killed on the road: its cargo drops as a recoverable parcel, the partner payment is refunded, the offer fails, and the sums still balance
+ok 41 - a carrier killed on the road: its cargo drops as a recoverable parcel, the partner payment is refunded, the offer fails, and the sums still balance
+  ---
+  duration_ms: 1830.0585
+  type: 'test'
+  ...
+# Subtest: NPC to player: the proposal waits for the player; accepting reserves the player’s goods; refusing cools down; expiry counts as refusal
+ok 42 - NPC to player: the proposal waits for the player; accepting reserves the player’s goods; refusing cools down; expiry counts as refusal
+  ---
+  duration_ms: 2404.682584
+  type: 'test'
+  ...
+# Subtest: markets measurably change trade frequency and price spread (read from market buildings only)
+ok 43 - markets measurably change trade frequency and price spread (read from market buildings only)
+  ---
+  duration_ms: 3181.940625
+  type: 'test'
+  ...
+# Subtest: old saves without trade needs load; strict writes reject stale references and reads repair uncommitted records; diagnostics report per-society mix
+ok 44 - old saves without trade needs load; strict writes reject stale references and reads repair uncommitted records; diagnostics report per-society mix
+  ---
+  duration_ms: 3180.970625
+  type: 'test'
+  ...
+# Subtest: end to end through Game.step: two societies with complementary needs trade on their own review cycle, NPC to NPC, with conservation and receipts
+ok 45 - end to end through Game.step: two societies with complementary needs trade on their own review cycle, NPC to NPC, with conservation and receipts
+  ---
+  duration_ms: 1780.689458
+  type: 'test'
+  ...
+# Subtest: G11 personalities: seeded per society, deterministic, and they measurably change proposal rate and escort wish
+ok 46 - G11 personalities: seeded per society, deterministic, and they measurably change proposal rate and escort wish
+  ---
+  duration_ms: 1529.891083
+  type: 'test'
+  ...
+# Subtest: needs-based caravan keeps exact offered food through escrow, physical loading, payment and saved mirrors
+ok 47 - needs-based caravan keeps exact offered food through escrow, physical loading, payment and saved mirrors
+  ---
+  duration_ms: 2896.076084
+  type: 'test'
+  ...
+# Subtest: needs-based caravan brings exact reserved food home and counts no food twice
+ok 48 - needs-based caravan brings exact reserved food home and counts no food twice
+  ---
+  duration_ms: 2086.292125
+  type: 'test'
+  ...
+# Subtest: interrupted unpaid loading refunds identical food; interrupted paid travel keeps exact food on its original carrier
+ok 49 - interrupted unpaid loading refunds identical food; interrupted paid travel keeps exact food on its original carrier
+  ---
+  duration_ms: 2444.887458
+  type: 'test'
+  ...
+# Subtest: dead food caravan drops the exact physical kinds and refunds only the uncollected partner escrow
+ok 50 - dead food caravan drops the exact physical kinds and refunds only the uncollected partner escrow
+  ---
+  duration_ms: 1447.584958
+  type: 'test'
+  ...
+# Subtest: fractional rival food reserve leaves a whole surplus quote that survives save and reload
+ok 51 - fractional rival food reserve leaves a whole surplus quote that survives save and reload
+  ---
+  duration_ms: 1541.49075
+  type: 'test'
+  ...
+# Subtest: old fractional rival proposals expire on load without moving goods or rewriting the original save
+ok 52 - old fractional rival proposals expire on load without moving goods or rewriting the original save
+  ---
+  duration_ms: 2020.706459
+  type: 'test'
+  ...
+# Subtest: committed legacy fractional rival food survives exact loading, outbound, paid return and completed saves
+ok 53 - committed legacy fractional rival food survives exact loading, outbound, paid return and completed saves
+  ---
+  duration_ms: 4274.928709
+  type: 'test'
+  ...
+# Subtest: legacy fractional food cancellation refunds actual escrow; malformed price or carried mirror stays rejected
+ok 54 - legacy fractional food cancellation refunds actual escrow; malformed price or carried mirror stays rejected
+  ---
+  duration_ms: 2137.732
+  type: 'test'
+  ...
+# Subtest: legacy fractional food in transit can turn back on hostility and reload with its refund intact
+ok 55 - legacy fractional food in transit can turn back on hostility and reload with its refund intact
+  ---
+  duration_ms: 2122.921334
+  type: 'test'
+  ...
+# Subtest: legacy fractional food carrier death retains its dropped lots and partner refund on reload
+ok 56 - legacy fractional food carrier death retains its dropped lots and partner refund on reload
+  ---
+  duration_ms: 1569.446959
+  type: 'test'
+  ...
+# Subtest: reassigning one unpaid land carrier returns remaining cargo and refunds payment once across strict reload
+ok 57 - reassigning one unpaid land carrier returns remaining cargo and refunds payment once across strict reload
+  ---
+  duration_ms: 1595.679792
+  type: 'test'
+  ...
+# Subtest: reassigning one land carrier before loading refunds both full reservations
+ok 58 - reassigning one land carrier before loading refunds both full reservations
+  ---
+  duration_ms: 717.257458
+  type: 'test'
+  ...
+# Subtest: land escrow above 200 preserves mixed food across two handcarts and strict reloads
+ok 59 - land escrow above 200 preserves mixed food across two handcarts and strict reloads
+  ---
+  duration_ms: 3657.433541
+  type: 'test'
+  ...
+# Subtest: land escrow above 200 refunds exact mixed food once before a cart loads
+ok 60 - land escrow above 200 refunds exact mixed food once before a cart loads
+  ---
+  duration_ms: 1638.748959
+  type: 'test'
+  ...
+# Subtest: an ambush interrupts a paid caravan once and keeps every food lot through reload
+ok 61 - an ambush interrupts a paid caravan once and keeps every food lot through reload
+  ---
+  duration_ms: 1403.693
+  type: 'test'
+  ...
+1..61
+# tests 61
+# suites 0
+# pass 61
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 85713.278125
+exit 0

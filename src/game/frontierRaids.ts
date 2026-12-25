@@ -162,8 +162,10 @@ function leaveSight(g:Game,u:Unit,a:FrontierArrival){
 }
 /** What the band itself does when its people talk at a hall or come home (src/game/bands); nothing for a party without a band. */
 type BandHooks={errand:(g:Game,u:Unit,dt:number)=>boolean;home:(g:Game,gone:Unit[])=>void};
-let bandHooks:BandHooks|undefined;
-export const useBandHooks=(h:BandHooks)=>{bandHooks=h;};
+// `var` and a function on purpose: bands/life.ts may be read before this file when a screen is loaded first, and both exist by then.
+// eslint-disable-next-line no-var
+var bandHooks:BandHooks|undefined;
+export function useBandHooks(h:BandHooks){bandHooks=h;}
 const SAIL=3;
 /** Those they lead away sit in the same boat. */
 function carryCaptive(g:Game,u:Unit){const c=u.escortId===undefined?undefined:g.state.units.find(p=>p.id===u.escortId&&p.hp>0&&p.prisoner?.guardId===u.id);if(!c)return;c.x=u.x+.7;c.z=u.z+.7;c.y=u.y;c.vx=c.vz=0;c.order='hold';c.target=null;c.workReason='Carried off by raiders';}

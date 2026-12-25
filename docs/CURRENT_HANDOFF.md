@@ -1,5 +1,45 @@
 # Continue Hearthwild here
 
+**Dec 24 · Two defenders in a naturally grown village.** [Named receipts, 48 checks and isolated Chrome](playtests/defense-work-trace-dec24/README.md) on 0d052804. Both returned a spear and finished interrupted work. Stogareg delivered four cooked meat and new timber. Duthur delivered one hide garment. Next, trace why Expansion has yet to open a second occupied hall in the long study. Keep 8126 pinned to 73021bda.
+
+**Dec 24 · Border warehouses and post-raid deliveries in source.** [58 checks and isolated Chrome](playtests/defense-receipts-dec24/README.md) passed on b571bf74. A warehouse across the boundary credited food to the wrong town. The journal now identifies the receiving building. Both controlled towns received supplies from former defenders after both raids.
+
+**Dec 24 · Individual jobs survive a priority change during combat in source.** [78 checks and isolated Chrome](playtests/priority-defense-dec24/README.md) passed on f6d48c1b. After returning the spear, the assigned worker delivered 28 wood. Releasing the worker to Auto produced about 40 berries instead.
+
+**Dec 24 · Dock builder and overland trade.** [48 checks](playtests/coastal-builder-dec24/README.md) passed on 8553c3c1. The only builder carried 24 food on a visit across Continue. Two hull reviews waited. The first one after the worker returned paid once. Tests only.
+
+**Dec 24 · Scout pack accounting verified.** [45 checks](playtests/land-scout-provisions-dec24/README.md) passed on fa60f9ff. The idle scout unloaded before the two old tests could measure consumption or loss. Real dispatch, cancellation and death away from stores now have separate checks. Tests only. Cloud’s cargo recovery landed on 8ab5b098.
+
+**Dec 24 · Two-town defense verified in controlled games.** [60 checks](playtests/defense-raid-end-dec24/README.md) passed on f2c73e57. The old cases waited for fleeing opponents to die. In both Auto and manual games, all 12 spears returned and former defenders from each town deposited 40 food after each attack. Tests only.
+
+**Dec 24 · Recovered bulk goods stay recoverable.** [Custody replays](playtests/cargo-recovery-dec24/README.md) cover goods lost when a recovery worker died and a full parcel table erased a robber’s load. The same goods now drop at the body with their original owner and raid provenance. Strict reload checks pass. Next preserve the custody of interrupted owner recoveries and reserve a provenance mark before a foreign finder collects. This batch awaits Mac release verification.
+
+**Dec 24 · Wounded defenders in source.** [First winter, return trace and open checks](playtests/first-winter-defense-dec24/README.md) on cdd6fb96. Automatic retreat erased a weapon return after a sea raid. In the replay the same person became a worker and delivered timber. Normal and Apocalypse rivals finished gated walls.
+
+**Dec 24 · Rival sea exploration in source.** [Replays and open checks](playtests/sea-exploration-dec24/README.md) on e0b1a8b9. Crews can use a newly launched boat promptly, leave home drinking water and sail with two if three would take too much. A canceled departure files no report. All 16 exploration checks passed.
+
+**Dec 24 · Trade and Continue in source.** [78 checks and isolated Chrome](playtests/trade-accounting-dec24/README.md) on e3f7bfa9. Reopening remembers completed production periods. New trade boats can load on the builder's return to the cache. The missing timber went into paid homes.
+
+**Dec 24 · Road ambushes in source.** [Checks and open cases](playtests/ambush-dec24/README.md) on 6efaa4a5 and 9cc6fe37. Raiders wait quietly, intercept visible loads and withdraw with real cargo. Guards, shelter and paid protection matter.
+
+**Dec 24 · Large land shipments can reach their available carts.** [Physical capacity and reload checks](playtests/land-carriers-dec24/README.md) cover a 225-food delivery and 120-wood return that nearer walkers could not carry. Small trips keep nearby hands, busy carts and the home workforce stay protected. Public larger quotes and multi-trip custody remain open.
+
+**Dec 24 · Gates and paid crafting in source.** [Checks](playtests/frontier-dec24/README.md) on 07f24045. A gate waits for its last occupant and stays shut to an attacker pressing from outside. A waiting spear maker delivered logs, then resumed the original job without paying twice.
+
+**Dec 24 · Peace ends active occupation orders in source.** [Checks and paid voyages](playtests/occupation-peace-dec24/README.md) on 3aafdb0e. A signed truce releases both sides' occupation parties immediately, including during pause. The three crew and two water-transfer scenarios now exercise real hostile control after the paid work. Gate and crafting follow-up above.
+
+**Dec 24 · Dock clearance in source.** [Replay and checks](playtests/dock-launch-dec24/README.md) on 84b366fa. Seed 777 launched, boarded, rowed and explored. Both peoples reject unusable shore markers before paying. Existing docks and paid work stay intact. Five broader coastal failures also reproduce on the parent, including two timber balances explained by real housing costs. Crew handover follow-up above.
+
+**Dec 24 · Hosted startup and long fleet saves in source.** [Verification](playtests/hosted-start-dec24/README.md) on c8cf137f. The production client opened, saved and resumed a generated village in disposable Chrome. A 97-hull history survived strict reload. Seven gameplay checks also fail on the unchanged base. Dock launch follow-up above.
+
+**Dec 24 · Full Auto first winters.** [Pictures and measurements](playtests/auto-campaigns-dec24/README.md) on 9e7e83a7. Normal grew from 5 to 9 and Apocalypse from 5 to 11. Both resumed gathering without a click after raid news. Next, reproduce the raid marker hitting the display hint, date old food reports, and test defenses in longer runs with walls. Coordinate UI work with Claude. Keep 8126 pinned to 73021bda.
+
+**Dec 24 · Scout report repair in source.** [58 tests and isolated Chrome](playtests/scout-reports-dec24/README.md) passed on 6798aff6. Continue and autosave keep valid observations alongside broken transfers.
+
+**Dec 24 · Continue recovery live on 8126.** [Release checks](playtests/primary-recovery-dec24/README.md) for 73021bda, release 2026-12-24T23-55-18-439Z. Primary opens in isolated Chrome at a later clock than the backup. 55 tests passed.
+
+**Dec 24 · Land escrow can hold more than one carrier’s food.** [Two handcarts and strict reload](playtests/land-food-dec24/README.md) deliver 225 exact food units from an inherited deal and refund both reservations once if interrupted before loading. The review branch awaits a passing bundle on main after the raider initialization regression. Worldlife quote integration and saved multiple trips remain open.
+
 **Dec 24 · Interrupted land caravans refund their partner before payment.** [Controlled travel, physical custody and strict reload](playtests/land-cargo-dec24/README.md) reproduce partial wood delivery collecting the full stone payment. Remaining cargo now turns back, detached cargo stays on the carrier, and escrow refunds once. Multiple trips and aggregate food reservation remain open. Mac release sequence stays pinned at 9f71421.
 
 **Dec 24 · Worker fallback preserves the last good campaign.** [Generated campaign and storage checks](playtests/sync-checkpoint-dec24/README.md) reproduce corrupt live health overwriting the primary and backup when worker startup is blocked. The synchronous writer now validates before a write and reports a rejected fallback. Next audit the separate protected-checkpoint writer and measure synchronous blocking with a large campaign. C00 and V01 remain open.

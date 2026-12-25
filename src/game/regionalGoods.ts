@@ -7,7 +7,6 @@ import {isDependent} from './settlement';
 import {pressHouseFor,PRESS_BONUS_JARS} from './vineyards';
 import {CONTAINER_RULES,liquidStock,liquidStoreCapacity,takeLiquidVessel,containerIssue} from './containers';
 import {planFoodWithdrawal,commitFoodWithdrawal} from './tradeFood';
-const reviewed=new WeakMap<object,number>();
 /** The current world generation stores wild and cultivated fruit together in the berries lot.
  * Preserve older maps' mixed-food recipe and camp climate. No changes to saved inventories. */
 export const regionalHarvests=(g:Game)=>(g.state.worldgenVersion??0)>=21;
@@ -85,7 +84,8 @@ export function shareHealing(g:Game,team:number,jars:number):number{
 /** Rivals press what their region grows from surplus food; the player decides by command. */
 export function tickRegionalPressing(g:Game){
  const at=Math.floor(g.state.time/REGIONAL_RULES.reviewSeconds);
- if(reviewed.get(g)===at)return;reviewed.set(g,at);
+ if(g.state.pressReviewPeriod===at)return;
+ g.state.pressReviewPeriod=at;
  for(const t of g.state.tribes){if(t.id===0||t.id===3)continue;
   const pop=g.state.units.filter(u=>u.team===t.id&&u.hp>0&&!isDependent(g,u)).length,want=regionalHarvests(g)?regionalReserve(g,t.id)+4:Math.max(2,Math.ceil(pop/5));
   for(const kind of ['oliveOil','wine'] as const)if((t.items?.[kind]||0)<want&&(t.food||0)>REGIONAL_RULES.batchFoodIn*8)pressRegional(g,t.id,kind,1);}

@@ -122,7 +122,7 @@ export function bargains(g:Game,from:number,to:number,o:Options={},most=1):Barga
  const sent=(k:GoodKind,q:number,dish?:FoodKind)=>o.firm&&k===o.get?Math.max(gainOf(A,k,q,dish),A.rows.get(k)!.unit*1.5*Math.min(q,o.want??q)):gainOf(A,k,q,dish);
  const cap=(k:GoodKind,n:number)=>trip.room?Math.floor(trip.room*loadOf(k)):crewCaps(g,A,k,n);
  for(const x of gives)for(const y of gets){if(x.k===y.k)continue;let best:(Bargain&{score:number})|undefined;
-  const wantB=B.rows.get(x.k)!,wantA=A.rows.get(y.k)!,limB=Math.ceil(wantB.room),limA=Math.ceil(Math.max(wantA.room,o.firm?o.want??0:0)),foodCap=(k:GoodKind)=>k==='food'?200:Infinity;
+  const wantB=B.rows.get(x.k)!,wantA=A.rows.get(y.k)!,limB=Math.ceil(wantB.room),limA=Math.ceil(Math.max(wantA.room,o.firm?o.want??0:0)),foodCap=(k:GoodKind)=>k==='food'&&trip.room?200:Infinity;
   for(const n of y.k==='food'&&!crews.length?hungry:crews)for(const part of [1,.6,.35]){
    const maxGive=Math.floor(Math.min(x.spare,cap(x.k,n),limB,foodCap(x.k))*part),maxGet=Math.floor(Math.min(y.spare,cap(y.k,n),limA,foodCap(y.k))*part);
    if(maxGive<TRADE_GOODS[x.k].lot||maxGet<TRADE_GOODS[y.k].lot)continue;

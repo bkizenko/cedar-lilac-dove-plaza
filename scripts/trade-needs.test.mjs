@@ -1,3 +1,4 @@
+import {housingTimber,unminedGold} from './helpers/trade-accounting.mjs';
 import test from 'node:test';import assert from 'node:assert/strict';
 import {Game} from '../src/game/sim.ts';import {SEGS} from '../src/game/constants.ts';
 import {knownSettlementSite} from '../src/game/barter.ts';import {declareSocietyHostility} from '../src/game/societyRelations.ts';
@@ -22,7 +23,8 @@ function drive(g,seconds,until=()=>false){const end=g.state.time+seconds;while(g
 function reload(g){const copy=decodeGame(JSON.parse(JSON.stringify(encodeGame(g))));ground(copy);copy.seaT=1e9;copy.calamityT=1e9;return copy;}
 const KINDS=Object.keys(TRADE_GOODS);
 /** Everything of one kind anywhere: stocks, escrow, carried lines, dropped parcels, recorded loss of non-parcelled goods. */
-function total(g,k){let n=0;for(const t of g.state.tribes.map(t=>t.id))n+=tradeStock(g,t,k);for(const o of g.state.tradeNeeds?.offers||[]){if(o.reserved)for(const s of [o.give,o.get])if(s.kind===k)n+=s.amount;for(const l of o.lines)if(l.kind===k)n+=l.amount;n+=o.lostAmount&&o.give.kind===k||o.get.kind===k?o.lostAmount-o.lostToParcel:0;}
+// Paid roofs and finite gold deposits share the world with these caravans.
+function total(g,k){let n=k==='wood'?housingTimber(g):k==='gold'?unminedGold(g):0;for(const t of g.state.tribes.map(t=>t.id))n+=tradeStock(g,t,k);for(const o of g.state.tradeNeeds?.offers||[]){if(o.reserved)for(const s of [o.give,o.get])if(s.kind===k)n+=s.amount;for(const l of o.lines)if(l.kind===k)n+=l.amount;n+=o.lostAmount&&o.give.kind===k||o.get.kind===k?o.lostAmount-o.lostToParcel:0;}
  for(const p of g.state.droppedCargo?.parcels||[])if(p.kind===k)n+=p.amount;
  // Recovery runners carrying a recovered parcel home hold goods that are in neither stock nor parcel yet.
  for(const u of g.state.units)if(u.tradeNeedsId===undefined&&u.carry>0&&u.carryType===k)n+=u.carry;return n;}
@@ -366,4 +368,96 @@ test('reassigning one land carrier before loading refunds both full reservations
  assert.equal(g.tribe(2).stone,220);
  assert.ok(g.state.units.every(u=>u.tradeNeedsId===undefined&&u.carry===0));
  validateGameSnapshotForWrite(encodeGame(g));
+});
+
+function inheritedBulkFoodOffer(){
+ const g=fixture({stock1:{food:900,foodLots:{fish:90,bread:810},wood:0},stock2:{food:0,foodLots:{},wood:320}});
+ const adults=g.state.units.filter(u=>u.team===1);
+ for(const u of adults.slice(0,2))u.haulage='cart';
+ for(const u of adults.slice(2))u.jobLock=true;
+ const r=proposeTradeOffer(g,1,2,'food','wood',16);
+ assert.ok(r.ok,JSON.stringify(r));
+ const o=r.offer;
+ assert.equal(o.water,undefined);
+ // A legacy record has no quoted terms. Exercise the executor independently
+ // of the current proposer and its smaller offer ceiling.
+ delete o.quoted;
+ o.give.amount=225;
+ o.get.amount=120;
+ validateGameSnapshotForWrite(encodeGame(g));
+ assert.equal(answerTradeOffer(g,o.id,true),true);
+ assert.equal(o.phase,'loading',o.reason);
+ assert.equal(o.carriers.length,2);
+ assert.deepEqual(o.give.foodLots,{fish:90,bread:135});
+ return {g,o};
+}
+
+test('land escrow above 200 preserves mixed food across two handcarts and strict reloads',()=>{
+ let {g,o}=inheritedBulkFoodOffer();
+ const id=o.id;
+ for(const phase of ['loading','outbound','returning','complete']){
+  if(phase!==o.phase)driveOffer(g,o,()=>o.phase===phase);
+  if(phase==='outbound'){
+   assert.equal(o.lines.length,2);
+   assert.equal(o.lines.reduce((sum,line)=>sum+line.amount,0),225);
+   for(const line of o.lines){
+    assert.ok(line.amount<=160,'one handcart never holds the total escrow');
+    const carrier=g.state.units.find(u=>u.id===line.unitId);
+    assert.equal(carrier.haulage,'cart');
+    assert.equal(carrier.carry,line.amount);
+    assert.deepEqual(carrier.carryFoodLots,line.foodLots);
+   }
+  }
+  const snapshot=encodeGame(g);
+  validateGameSnapshotForWrite(snapshot);
+  const savedOffer=JSON.parse(JSON.stringify(o));
+  g=reload(g);
+  o=g.state.tradeNeeds.offers.find(v=>v.id===id);
+  assert.deepEqual(o,savedOffer);
+ }
+ assert.equal(o.giveDelivered,225);
+ assert.equal(o.getDelivered,120);
+ assert.equal(g.tribe(1).food,675);
+ assert.equal(g.tribe(1).wood,120);
+ assert.equal(g.tribe(2).food,225);
+ assert.equal(g.tribe(2).wood,200);
+ assert.equal(g.tribe(2).foodLots.fish,90);
+ assert.equal(g.tribe(2).foodLots.bread,135);
+});
+
+test('land escrow above 200 refunds exact mixed food once before a cart loads',()=>{
+ let {g,o}=inheritedBulkFoodOffer();
+ const id=o.id;
+ g=reload(g);
+ o=g.state.tradeNeeds.offers.find(v=>v.id===id);
+ g.interruptMission(g.state.units.find(u=>u.id===o.carriers[0]));
+ assert.equal(o.phase,'failed');
+ tickTradeNeeds(g,.1);
+ assert.equal(g.tribe(1).food,900);
+ assert.equal(g.tribe(1).foodLots.fish,90);
+ assert.equal(g.tribe(1).foodLots.bread,810);
+ assert.equal(g.tribe(2).food,0);
+ assert.equal(g.tribe(2).wood,320);
+ const refunds=g.state.tradeNeeds.receipts.filter(r=>r.offerId===id&&r.stage==='refunded');
+ assert.equal(refunds.length,2);
+ assert.equal(refunds.find(r=>r.kind==='food').amount,225);
+ validateGameSnapshotForWrite(encodeGame(g));
+});
+
+test('an ambush interrupts a paid caravan once and keeps every food lot through reload',async()=>{
+ const {robCarrier}=await import('../src/game/bands/road.ts'),{cargoOwner}=await import('../src/game/stolenCargo.ts');
+ const {g,o}=foodOffer();driveOffer(g,o,()=>o.phase==='outbound');
+ const v=g.state.units.find(u=>u.id===o.carriers[0]),u=g.spawnUnit('spearman',v.x+1,v.z,3);
+ const lots=structuredClone(v.carryFoodLots),qty=v.carry,stock=g.tribe(1).food;
+ assert.ok(qty>1);const n=Math.min(8,qty-1);
+ assert.equal(robCarrier(g,u,v,n),n);assert.equal(o.phase,'failed');
+ assert.equal(robCarrier(g,u,v,n),0,'cannot overwrite an existing load');
+ tickTradeNeeds(g,.1);
+ for(const world of [g,reload(g)]){
+  const porter=world.state.units.find(x=>x.id===v.id),thief=world.state.units.find(x=>x.id===u.id);
+  assert.equal(porter.carry,qty-n);assert.equal(thief.carry,n);assert.equal(cargoOwner(world,thief),1);
+  assert.equal(world.tribe(1).food,stock);
+  for(const [kind,amount] of Object.entries(lots))
+   assert.equal((porter.carryFoodLots[kind]??0)+(thief.carryFoodLots[kind]??0),amount);
+ }
 });

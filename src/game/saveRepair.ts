@@ -1,3 +1,5 @@
+import {repairStructureReports} from './structureKnowledge';
+
 // SAVE3: last-resort write-side repair. Every subsystem validator in persistence.ts is all-or-nothing: one stale optional record (a voyage whose boat was lost, a
 // unit back-reference to a record that expired, a late-founded society missing one per-tribe record) rejected the WHOLE snapshot, so autosave refused every minute
 // while the last good save went stale. When the full validator rejects a snapshot with a NAMED subsystem validator V, this module finds the smallest set of
@@ -56,6 +58,24 @@ export function repairSnapshotState(s:Any,name:string,fn:(st:Any)=>boolean,blank
   const emptyRoot=(k:string)=>blank[k]!==undefined?structuredClone(blank[k]):undefined;
   const plan:Plan={roots:new Map(),unit:new Map(),building:new Map(),tribe:new Map()};
   if((()=>{try{return fn(base);}catch{return false;}})())return null;       // the named validator accepts this state as it stands: the rejection came from elsewhere
+  // The generic repair works per unit field. A scout's field holds many independent reports.
+  if (name === 'validStructureKnowledge' && maxCalls > 0 && Date.now()-start <= maxMs) {
+    const repair = repairStructureReports(base);
+    if (repair) {
+      const {reports, units, droppedShared, droppedCarried} = repair;
+      if (!fn({...base, structureReports:reports, units})) return null;
+      const targets: SaveRepairTarget[] = [];
+      if (droppedShared) {
+        s.structureReports = reports;
+        targets.push({kind:'root', field:'structureReports', dropped:droppedShared});
+      }
+      if (droppedCarried) {
+        s.units = units;
+        targets.push({kind:'unit', field:'structureReportCargo', dropped:droppedCarried});
+      }
+      return {validator:name, time:s.time, targets, calls:1, ms:Date.now()-start, ok:true};
+    }
+  }
   // Universe of optional targets present in the state.
   const rootKeys=Object.keys(base).filter(k=>!protectedWriteRepairField(k)&&s[k]!==undefined);
   const fieldsOf=(list:Any[],prot:Set<string>)=>{const f=new Set<string>();for(const e of list)if(isObj(e))for(const k of Object.keys(e))if(!prot.has(k)&&e[k]!==undefined)f.add(k);return [...f];};
@@ -64,13 +84,14 @@ export function repairSnapshotState(s:Any,name:string,fn:(st:Any)=>boolean,blank
   const universe:Tgt[]=[...rootKeys.map(field=>({kind:'root' as const,field})),...unitFields.map(field=>({kind:'unit' as const,field})),...buildingFields.map(field=>({kind:'building' as const,field})),...tribeFields.map(field=>({kind:'tribe' as const,field}))];
   const strip=(t:Tgt)=>{if(t.kind==='root')plan.roots.set(t.field,emptyRoot(t.field));else plan[t.kind].set(t.field,'all');};
   const unstrip=(t:Tgt)=>{if(t.kind==='root')plan.roots.delete(t.field);else plan[t.kind].delete(t.field);};
-  const targets:SaveRepairTarget[]=[];
+  const targets:SaveRepairTarget[]=[];let whole:Tgt[]|null=null;
   try{
     for(const t of universe)strip(t);
     if(!probe(plan))return null;                                  // not satisfiable without touching protected (core) state: stay rejected
     // 1. minimal set of whole targets that must go (restore each one that is not needed).
     const needed:Tgt[]=[];
     for(const t of universe){unstrip(t);if(!probe(plan)){strip(t);needed.push(t);}}
+    whole=[...needed];
     // 2. refine each needed target to the individual records that must go (roots first, then per-entity fields).
     const sizeOf=(t:Tgt)=>t.kind==='root'?0:0;void sizeOf;
     for(const t of needed.filter(x=>x.kind==='root')){
@@ -117,11 +138,11 @@ export function repairSnapshotState(s:Any,name:string,fn:(st:Any)=>boolean,blank
     }
     if(!probe(plan))return null;
   }catch(e){if((e as Error).message!=='budget')throw e;
-    // Budget spent: fall back to the coarse (whole-target) plan if it is still valid; otherwise leave the save rejected.
+    // Budget spent: drop the few lists the check needs gone, whole. Never everything optional: that would empty a village of its memory without a word.
     plan.roots.clear();plan.unit.clear();plan.building.clear();plan.tribe.clear();
-    for(const t of universe)strip(t);
+    if(!whole)return null;for(const t of whole)strip(t);
     calls=-1e9;if(!probe(plan))return null;
-    const entry:SaveRepairEntry={validator:name,time:typeof s.time==='number'?s.time:-1,targets:[{kind:'root',field:'(coarse: probe budget exhausted)',dropped:universe.length}],calls:0,ms:Date.now()-start,ok:true};
+    const entry:SaveRepairEntry={validator:name,time:typeof s.time==='number'?s.time:-1,targets:whole.map(t=>({kind:t.kind,field:t.field,dropped:1})),calls:0,ms:Date.now()-start,ok:true};
     applyPlan(s,plan);return entry;
   }
   applyPlan(s,plan);

@@ -613,7 +613,8 @@ function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[
       new Set(m.cells).size!==m.cells.length||m.cells.some((c:unknown)=>!Number.isSafeInteger(c)||Number(c)<0||Number(c)>=1024))fail("!obj(m)||!rivalTeam(m.team)||teams.has(m.team)||!Array.isArray(m.cells)||m.cells…");teams.add(m.team);}
   }
   if(s.boats!==undefined){
-    if(!Array.isArray(s.boats)||s.boats.length>96)fail("!Array.isArray(s.boats)||s.boats.length>96");const ids=new Set();
+    // This list retains lost hulls. The production limit applies only to living hulls per people.
+    if(!Array.isArray(s.boats)||s.boats.length>MAX_STATE_ARRAY)fail("Invalid boat record list");const ids=new Set();
     for(const b of s.boats){if(!obj(b)||!Number.isSafeInteger(b.id)||b.id<1||b.id>=s.nextId||ids.has(b.id)||!Number.isSafeInteger(b.team)||b.team<0||b.team>=s.tribes.length||!Number.isSafeInteger(b.dock)||b.dock<1||!num(b.x)||!num(b.z)||Math.abs(b.x)>HALF||Math.abs(b.z)>HALF||!num(b.y)||!num(b.facing)||!num(b.hp)||b.hp<0||!validBoatClassState(b)||b.captain!==undefined&&(!Number.isSafeInteger(b.captain)||b.captain<1))fail("!obj(b)||!Number.isSafeInteger(b.id)||b.id<1||b.id>=s.nextId||ids.has(b.id)||!Nu…");if(b.exploration!==undefined){const e=b.exploration;if(!obj(e)||!num(e.originX)||!num(e.originZ)||Math.abs(e.originX)>HALF||Math.abs(e.originZ)>HALF||!num(e.nextReviewAt)||e.nextReviewAt<0||typeof e.returning!=='boolean'||e.reason!==undefined&&!['surveyed','blocked','hungry','danger','recall'].includes(e.reason)||e.landOnReturn!==undefined&&e.landOnReturn!==true)fail("!obj(e)||!num(e.originX)||!num(e.originZ)||Math.abs(e.originX)>HALF||Math.abs(e.…");}ids.add(b.id);}
   }
   if(s.visitorTimer!==undefined&&(!num(s.visitorTimer)||s.visitorTimer<0||s.visitorTimer>1000))fail("s.visitorTimer!==undefined&&(!num(s.visitorTimer)||s.visitorTimer<0||s.visitorTi…");
@@ -708,7 +709,7 @@ function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[
     if(t.cultivated!==undefined&&(!Array.isArray(t.cultivated)||t.cultivated.length>3||new Set(t.cultivated).size!==t.cultivated.length||t.cultivated.some((k:unknown)=>!CROPS.includes(k as any))))fail("t.cultivated!==undefined&&(!Array.isArray(t.cultivated)||t.cultivated.length>3||…");
     const inheritedActors=new Set((t.inheritedCropTrials||[]).flatMap((q:any)=>q.actorIds||[]));
     if(s.units.filter((u:any)=>u.team===i&&u.hp>0&&u.studyCrop&&!inheritedActors.has(u.id)).length>CROP_TRIAL_RULES.maximumPeople)fail("s.units.filter((u:any)=>u.team===i&&u.hp>0&&u.studyCrop&&!inheritedActors.has(u.…");
-    if(t.cropTrial!==undefined){const p=t.cropTrial;if(!obj(p)||!CROPS.includes(p.kind)||!num(p.progress)||!num(p.duration)||p.duration<30||p.duration>360||p.progress<0||p.progress>p.duration||p.anchor!==undefined&&!validCropTrialAnchor(s,p.anchor))fail("!obj(p)||!CROPS.includes(p.kind)||!num(p.progress)||!num(p.duration)||p.duration…");}
+    if(t.cropTrial!==undefined){const p=t.cropTrial;if(!obj(p)||!CROPS.includes(p.kind)||!num(p.progress)||!num(p.duration)||p.duration<10||p.duration>360||p.progress<0||p.progress>p.duration||p.anchor!==undefined&&!validCropTrialAnchor(s,p.anchor))fail("!obj(p)||!CROPS.includes(p.kind)||!num(p.progress)||!num(p.duration)||p.duration…");}
     if(rivalTeam(i)&&["Dunmere","Saltborn","Greyhaven","Mossfall","Redcliff","Ashfen","Harrow","Kest"].includes(t.name)) {
       t.name=prehistoricName(s.seed,i*977);t.short=t.name;
     }
@@ -968,7 +969,7 @@ function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[
     if (b.soilLoss !== undefined && (!s.terrainModel || b.type !== "farm" || !num(b.soilLoss) || b.soilLoss < 0 || b.soilLoss > 0.6)) fail("b.soilLoss !== undefined && (!s.terrainModel || b.type !== farm || !num(b.soil…");
     if (b.site?.terrace !== undefined && (!s.terrainModel || b.type !== "farm")) fail("b.site?.terrace !== undefined && (!s.terrainModel || b.type !== farm)");
     if (b.site?.tags !== undefined && !s.terrainModel) fail("b.site?.tags !== undefined && !s.terrainModel");
-    if(b.raidLoot!==undefined){if(!obj(b.raidLoot))fail("!obj(b.raidLoot)");for(const [kind,amount] of Object.entries(b.raidLoot))if(!["food","wood","stone","copper","iron"].includes(kind)||!num(amount)||amount<0||amount>200)fail("![food,wood,stone,copper,iron].includes(kind)||!num(amount)||amount<0|…");}
+    if(b.raidLoot!==undefined){if(!obj(b.raidLoot))fail("!obj(b.raidLoot)");for(const [kind,amount] of Object.entries(b.raidLoot))if(!["food","wood","stone","copper","iron"].includes(kind)||!num(amount)||amount<0)fail("![food,wood,stone,copper,iron].includes(kind)||!num(amount)||amount<0|…");}
     if(b.lootTeam!==undefined&&(!Number.isInteger(b.lootTeam)||!s.tribes[b.lootTeam]))fail("b.lootTeam!==undefined&&(!Number.isInteger(b.lootTeam)||!s.tribes[b.lootTeam])");
     if(b.lootClaimed!==undefined&&typeof b.lootClaimed!=="boolean")fail("b.lootClaimed!==undefined&&typeof b.lootClaimed!==boolean");
     if(b.campSeen!==undefined&&!(b.campSeen&&Number.isInteger(b.campSeen.count)&&b.campSeen.count>=0&&num(b.campSeen.at)))delete b.campSeen;
@@ -1034,6 +1035,11 @@ function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[
       if (!obj(b.rally)) fail("!obj(b.rally)");
       numbers(b.rally, ["x", "z"]);
     }
+  }
+  // These optional counters are independent. Old villages review once on their next tick.
+  for(const key of ['tinReviewPeriod','pressReviewPeriod','goodsReviewPeriod','flintReviewPeriod','steelReviewPeriod'] as const){
+    const period=s[key];
+    if(period!==undefined&&(!Number.isSafeInteger(period)||period<0||period>Math.floor(s.time/300)))delete s[key];
   }
   // Ladder A lodes are optional: an older save has none; a malformed list is a damaged save like any other node list.
   if(s.flint!==undefined&&s.flint!==1)delete s.flint;
@@ -1167,11 +1173,14 @@ function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[
     if (u.target && (!("kind" in u.target) || !["unit", "building"].includes(u.target.kind)))
       fail("u.target && (!(kind in u.target) || ![unit, building].includes(u.target.ki…");
   }
+  // Bows and guns made before they were given their real reach.
+  for (const u of s.units) if(u.range>=8&&(UNITS as Record<string,{range:number}>)[u.type]?.range>u.range)u.range=(UNITS as Record<string,{range:number}>)[u.type].range;
   for (const p of s.projectiles) {
     if (!obj(p)) fail("!obj(p)");
     numbers(p, ["x", "y", "z", "tx", "ty", "tz", "speed", "life", "dmg", "team"]);
     if(p.attackerId!==undefined&&(!Number.isSafeInteger(p.attackerId)||p.attackerId<1||p.attackerId>=s.nextId))fail("p.attackerId!==undefined&&(!Number.isSafeInteger(p.attackerId)||p.attackerId<1||…");
     if(p.conflictIntent!==undefined&&!['loot','capture','occupy','dominate'].includes(p.conflictIntent))fail("p.conflictIntent!==undefined&&!['loot','capture','occupy','dominate'].includes(p…");
+    if(p.stray!==undefined&&p.stray!==true)fail("p.stray!==undefined&&p.stray!==true");
     if(p.wildlifeTargetId!==undefined&&(!Number.isSafeInteger(p.wildlifeTargetId)||p.wildlifeTargetId<1||p.wildlifeTargetId>=s.nextId||!['stone','bow'].includes(p.huntingWeapon)||p.target!==null||p.conflictIntent!==undefined||p.attackerId===undefined||p.speed!==HUNTING_WEAPONS[p.huntingWeapon as 'bow'|'stone'].speed||p.dmg!==HUNTING_WEAPONS[p.huntingWeapon as 'bow'|'stone'].damage))fail("p.wildlifeTargetId!==undefined&&(!Number.isSafeInteger(p.wildlifeTargetId)||p.wi…");
     if(p.wildlifeTargetId!==undefined){const v=p.huntingVelocity;if(!obj(v)||![v.x,v.y,v.z].every(num)||Math.abs(Math.hypot(v.x,v.y,v.z)-p.speed)>.001||p.life<0||p.life>HUNTING_FLIGHT_RULES.maxFlightSeconds)fail("!obj(v)||![v.x,v.y,v.z].every(num)||Math.abs(Math.hypot(v.x,v.y,v.z)-p.speed)>.0…");}
     if((p.huntingWeapon!==undefined||p.huntingVelocity!==undefined)&&p.wildlifeTargetId===undefined)fail("(p.huntingWeapon!==undefined||p.huntingVelocity!==undefined)&&p.wildlifeTargetId…");
@@ -1233,8 +1242,15 @@ function readPayload(raw:unknown){
   try{return validateGamePayload(raw);}catch(e){
     const r=raw as {version?:unknown;state?:any};
     if(!obj(r)||r.version!==SAVE_VERSION||!obj(r.state)||!Array.isArray(r.state.units)||!Array.isArray(r.state.buildings))throw e;
-    const m=mendState(r.state,Game.prototype.blank(0),(state,trail)=>{validateGamePayload({...r,state},false,trail);});
-    if(!m)throw e;
+    // First the quick way: when a named part of the check refuses, only the records that part refuses are left out, together.
+    const named:Mend[]=[],blank=Game.prototype.blank(0) as any;let state=structuredClone(r.state),again:unknown=e;
+    for(let i=0;i<12&&again;i++){const reason=again instanceof SaveRejection?again.reason:'',fn=STATE_VALIDATORS.get(reason);
+      let entry:SaveRepairEntry|null=null;if(fn)try{entry=repairSnapshotState(state,reason,fn,blank);}catch{entry=null;}
+      if(!entry)break;for(const t of entry.targets)for(let n=0;n<t.dropped;n++)named.push({what:t.field.replace(/([A-Z])/g,' $1').toLowerCase(),reason});
+      try{validateGamePayload({...r,state});again=null;}catch(next){again=next;}
+    }
+    const m=again?mendState(state,blank,(state,trail)=>{validateGamePayload({...r,state},false,trail);}):{state,mends:[] as Mend[]};
+    if(!m)throw e;m.mends=[...named,...m.mends];
     lastMends.list=m.mends;for(const x of m.mends)console.warn('[hearthwild save] left out',x.what,'because',x.reason);
     return validateGamePayload({...r,state:m.state});
   }
