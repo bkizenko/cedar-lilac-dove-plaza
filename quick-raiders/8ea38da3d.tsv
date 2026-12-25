@@ -1,0 +1,6 @@
+typecheck	ok
+fire-look.test.mjs	ok	# pass 3
+snatch.test.mjs	ok	# pass 3
+ways-in.test.mjs	ok	# pass 6
+raid-fight.test.mjs	ok	# pass 7
+raider-bands.test.mjs	ok	# pass 19
