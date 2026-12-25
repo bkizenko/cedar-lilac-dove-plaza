@@ -1,0 +1,19 @@
+typecheck	ok
+ship-hull-recipes.test.mjs	ok	# pass 2
+battle-field.test.mjs	ok	# pass 11
+naval-owner-controls.test.mjs	FAILED
+naval-owner-controls.test.mjs	not ok 2 - real contextual naval UI pays port work, resumes original paid hull after reload, launches it and loads conserved supplies
+naval-owner-controls.test.mjs	  ---
+naval-owner-controls.test.mjs	  duration_ms: 16292.065236
+naval-owner-controls.test.mjs	  type: 'test'
+naval-owner-controls.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/naval-owner-controls.test.mjs:28:1'
+naval-owner-controls.test.mjs	  failureType: 'testCodeFailure'
+naval-owner-controls.test.mjs	  error: '{"time":302.5,"naval":{"version":1,"ports":[{"dockId":5443,"team":0,"works":{}}],"projects":[{"id":5446,"dockId":5443,"team":0,"work":"breakwater","builderId":5445,"progress":15.75,"paid":{"wood":40,"stone":36,"cordage":0},"phase":"building"}],"vessels":[],"commissions":[],"boardings":[],"events":[],"blockades":[]},"people":[{"id":5177,"order":"hold","x":-179.98899507563027,"z":-124.51940297891652,"reason":"Manual work — select this resident and give an order"},{"id":5178,"order":"hold","x":-182.5,"z":-126.6698729810778,"reason":"Waiting for your orders · Auto work is off"},{"id":5179,"order":"hold","x":-182.5,"z":-135.33012701892218,"reason":"Waiting for your orders · Auto work is off"},{"id":5180,"order":"hold","x":-176,"z":-133,"reason":"Waiting for your orders · Auto work is off"},{"id":5181,"order":"hold","x":-185,"z":-132,"reason":"Waiting for your orders · Auto work is off"},{"id":5444,"order":"hold","x":289.38559575687646,"z":-412.3458658251478},{"id":5445,"order":"move","x":277.9595416223128,"z":-412.85786822336433}]}'
+naval-owner-controls.test.mjs	  code: 'ERR_ASSERTION'
+naval-owner-controls.test.mjs	  name: 'AssertionError'
+naval-owner-controls.test.mjs	  expected: true
+naval-owner-controls.test.mjs	  actual: false
+naval-owner-controls.test.mjs	  operator: '=='
+naval-owner-controls.test.mjs	  stack: |-
+naval-owner-controls.test.mjs	    drive (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/naval-owner-controls.test.mjs:13:152)
+naval-owner-controls.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/naval-owner-controls.test.mjs:31:164)
