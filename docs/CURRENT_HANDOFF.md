@@ -1,6 +1,8 @@
 # Continue Hearthwild here
 
-**Dec 24 · Border warehouses and post-raid deliveries in source.** [58 checks and isolated Chrome](playtests/defense-receipts-dec24/README.md) passed on b571bf74. A warehouse across the boundary credited food to the wrong town. The journal now identifies the receiving building. Both controlled towns received supplies from former defenders after both raids. Next, link each named defender’s job, borrowed weapon, return and delivery in a naturally grown village. Keep 8126 pinned to 73021bda.
+**Dec 24 · Two defenders in a naturally grown village.** [Named receipts, 48 checks and isolated Chrome](playtests/defense-work-trace-dec24/README.md) on 0d052804. Both returned a spear and finished interrupted work. Stogareg delivered four cooked meat and new timber. Duthur delivered one hide garment. Next, trace why Expansion has yet to open a second occupied hall in the long study. Keep 8126 pinned to 73021bda.
+
+**Dec 24 · Border warehouses and post-raid deliveries in source.** [58 checks and isolated Chrome](playtests/defense-receipts-dec24/README.md) passed on b571bf74. A warehouse across the boundary credited food to the wrong town. The journal now identifies the receiving building. Both controlled towns received supplies from former defenders after both raids.
 
 **Dec 24 · Individual jobs survive a priority change during combat in source.** [78 checks and isolated Chrome](playtests/priority-defense-dec24/README.md) passed on f6d48c1b. After returning the spear, the assigned worker delivered 28 wood. Releasing the worker to Auto produced about 40 berries instead.
 
