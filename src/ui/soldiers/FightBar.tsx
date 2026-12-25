@@ -11,7 +11,7 @@ import {artOf,TroopIcon} from './troopArt';
 import './fightBar.css';
 type Kind={type:string;n:number;on:boolean;health:number;nerve:number};
 type View={kinds:Kind[];army:number;picked:number;all:boolean;run:boolean;attack:boolean;back:boolean;shape:string;/** guns among the picked: may they shoot */fire:boolean|null};
-const SHAPES:[FormationKind,string,typeof Shield][]=[['line','Line',AlignJustify],['wedge','Wedge',Triangle],['shieldWall','Shield wall',Shield],['loose','Open order',Grip]];
+const SHAPES:[FormationKind,string,typeof Shield][]=[['line','Line · steady',AlignJustify],['wedge','Wedge · hits hardest',Triangle],['shieldWall','Shield wall · slow',Shield],['loose','Open order · fast',Grip]];
 function read(engine:Engine):View{
  const g=engine.game,by=new Map<string,{n:number;sel:number;hp:number;max:number;nerve:number}>(),shapes=new Set<string>();let army=0,picked=0,attack=0,back=0;
  for(const u of g.state.units){if(!playerCombatant(u))continue;army++;const k=by.get(u.type)??{n:0,sel:0,hp:0,max:0,nerve:0};by.set(u.type,k);k.n++;k.hp+=u.hp;k.max+=u.maxHp;k.nerve+=u.rout?0:nerveOf(u);

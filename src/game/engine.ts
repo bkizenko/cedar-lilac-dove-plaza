@@ -55,6 +55,7 @@ import {campBuildingIssue} from './stoneStages';
 import {beginHousingUpgrade,beginHomeUse,setHousingPaused,housingAdoptionIssue} from './housing';
 import {AutosaveController} from './autosave';
 import {fibreWorkshopPlacementLevel} from '../scene/fibreWorkshop';
+import {clickCompany} from './company/pick';
 import {advanceFrameSimulation,FramePacer} from './frameSimulation';
 import {Glide} from '../scene/glide';
 import {WorldAway,type FromWorld} from './worldAway';
@@ -1509,6 +1510,7 @@ export class Engine {
       const entity=this.view.pickEntity(cx,cy,this.game);
       if(entity?.kind==='building'){this.workerHost.select({selectedUnitIds:[],selectedBuildingId:entity.id});return;}
       if(entity&&entity.kind==='unit'){
+        const mates=clickCompany(this.game,entity,additive);if(mates){this.workerHost.select({selectedUnitIds:mates});return;}
         const ids=additive?(entity.team===0?this.game.selectedUnits().map(u=>u.id):activeRaider(this.game,entity)?this.game.state.units.filter(u=>u.selected&&activeRaider(this.game,u)&&this.game.visibleAt(u.x,u.z)).map(u=>u.id):[]):[];
         this.workerHost.select({selectedUnitIds:ids.includes(entity.id)?ids.filter(id=>id!==entity.id):[...ids,entity.id]});return;
       }
@@ -1573,7 +1575,9 @@ export class Engine {
     // A gun is chosen with everybody who serves it.
     const piece=entity?.kind==='unit'&&entity.team===0?gunOf(this.game,entity):!entity&&this.game.state.guns?gunNear(this.game,g):undefined;
     if(piece?.team===0&&piece.crew.length){if(!additive)this.game.clearSelect();for(const u of this.game.state.units)if(u.gunId===piece.id)this.game.selectEntity(u,true);this.pushHud();return;}
-    if(entity?.kind==="building"&&entity.team===0&&!this.game.finished(entity)&&!additive&&this.game.selectedUnits().length)this.game.orderConstruction(entity);
+    const mates=entity?.kind==='unit'?clickCompany(this.game,entity,additive):null;
+    if(mates){this.game.clearSelect();if(mates.length)this.selectPlayerGroup(mates);}
+    else if(entity?.kind==="building"&&entity.team===0&&!this.game.finished(entity)&&!additive&&this.game.selectedUnits().length)this.game.orderConstruction(entity);
     else if (entity) {const crew=entity.kind==="building"&&entity.team===0&&!additive?this.game.selectedUnits().filter(u=>u.type==="worker").map(u=>u.id):[];this.game.selectEntity(entity, additive, true);if(entity.kind==='unit'&&entity.team===0)this.pickCompanies();if(entity.kind==="building"&&entity.team===0&&!additive)this.fightFire(entity.id,crew);}
     else {
       const animal=this.view.pickWildlife(cx,cy,this.game);

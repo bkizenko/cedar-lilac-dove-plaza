@@ -4,7 +4,8 @@ import {hasShield} from './arms/shields';
 import {UNITS} from './constants';
 import {wornArmor} from './armor';
 import {isRouted} from './battleState';
-import {BATTLE_RULES,moments,strikeFacts} from './strike';
+import {moments,strikeFacts} from './strike';
+import {BATTLE_RULES} from './battleRules';
 import {combatLevel} from './warfare';
 import {toolBite} from './toolWeapons';
 import {hurried} from './looseBody';
@@ -12,7 +13,7 @@ import {dressing,facingOfRanks,placeOf,tickRanks} from './heldRanks';
 import {companySize} from './combatTuning';
 import {combinedMatchup,roleOfType,type CombatFacts,type Matchup} from './combatCounters';
 import {auraOver,commanderMatchup,commanderOf,commanderPace} from './commanders';
-import {FORMATION_PROFILES,FORMATION_RULES,companySlots,formationSlots,rotateSlot,validFormationKind,type FormationKind,type Slot} from './formations';
+import {HORSE_ROOM,FORMATION_PROFILES,FORMATION_RULES,companySlots,formationSlots,rotateSlot,validFormationKind,type FormationKind,type Slot} from './formations';
 /** Combat doctrine switch plus formation groups. Absent state means the legacy combat rules, so old saves are unchanged. */
 export type CombatDoctrine={version:1;counters:boolean;formations:boolean;guardDuty:boolean;raidReports:boolean;transit:boolean;preferred:FormationKind;/** reason -> hits, bounded, so the interface can say why fights went as they did */tally:Record<string,number>};
 export type FormationGroup={id:number;team:number;kind:FormationKind;memberIds:number[];commanderId?:number;facing:number;cohesion:number;morale:number;casualties:number;createdAt:number;/** told to look this way whatever the way there */front?:number};
@@ -80,7 +81,7 @@ export function assignFormation(g:Game,units:Unit[],x:number,z:number,raiding=fa
  const facing=front??Math.atan2(x-cx,z-cz),kind=tactic??shapeOf(g,units);
  // Front rank first: heavy foot, spears, riders, then shooters and the commander at the back.
  const order=units.map((u,i)=>({u,i})).sort((a,b)=>(isCommander(a.u)?6:PRIORITY[unitCombatRole(a.u)]??5)-(isCommander(b.u)?6:PRIORITY[unitCombatRole(b.u)]??5)||a.u.id-b.u.id);
- const id=g.id(),slots=companySlots(kind,order.filter(o=>!standsBehind(o.u)).length,order.filter(o=>standsBehind(o.u)).length,id),out:Slot[]=new Array(units.length);
+ const id=g.id(),slots=companySlots(kind,order.filter(o=>!standsBehind(o.u)).length,order.filter(o=>standsBehind(o.u)).length,id,units.filter(u=>unitCombatRole(u)==='mounted').length*2>units.length?HORSE_ROOM:1),out:Slot[]=new Array(units.length);
  // Slots are centre-out, but a line already in position may have spawned
  // left-to-right. Within each troop class keep neighbours in lateral order.
  // Otherwise an intact front loses cohesion merely because of unit IDs.
@@ -119,6 +120,15 @@ function byCompany(g:Game,units:readonly Unit[],size:number):Unit[][]|undefined{
 /** Any number of people in ranks. Up to one company this is a formation as before; a larger host stands as several side by side,
  * each with its own share of foot and its own shooters behind. */
 export function assignCompanies(g:Game,units:Unit[],x:number,z:number,tactic?:FormationKind,reform=false,raiding=false,/** look this way; x and z are then the middle of the front */front?:number):Slot[]|undefined{
+ const horse=units.filter(u=>unitCombatRole(u)==='mounted');
+ if(horse.length>=FORMATION_RULES.minimumMembers&&units.length-horse.length>=FORMATION_RULES.minimumMembers&&(reform||mayFormUp(g,units,raiding))){
+  // Horse and foot are companies of their own: the riders on the wing they are nearer to, a step behind the line.
+  const foot=units.filter(u=>unitCombatRole(u)!=='mounted');let ax=0,az=0;for(const u of units){ax+=u.x/units.length;az+=u.z/units.length;}
+  const look=front??Math.atan2(x-ax,z-az),qx=Math.cos(look),qz=-Math.sin(look),lie=(l:readonly Unit[])=>l.reduce((n,u)=>n+u.x*qx+u.z*qz,0)/l.length,wing=lie(horse)>=lie(foot)?1:-1;
+  const line=assignCompanies(g,foot,x,z,tactic,true,false,look);
+  if(line){const edge=Math.max(...line.map(s=>(s.ox*qx+s.oz*qz)*wing)),mid=(edge+6+horse.length*.7)*wing,back=5,hx=qx*mid-Math.sin(look)*back,hz=qz*mid-Math.cos(look)*back,ride=assignCompanies(g,horse,x+hx,z+hz,tactic==='column'||tactic==='loose'?tactic:'wedge',true,false,look);
+   if(ride){const at=new Map<Unit,Slot>();foot.forEach((u,i)=>at.set(u,line[i]));horse.forEach((u,i)=>at.set(u,{ox:ride[i].ox+hx,oz:ride[i].oz+hz}));return units.map(u=>at.get(u)!);}}
+ }
  const size=Math.min(FORMATION_RULES.maximumMembers,companySize(g,units[0]?.team??0));
  if(units.length<=size)return assignFormation(g,units,x,z,raiding,tactic,reform,front);
  if(!doctrineOf(g)?.formations||!reform&&!mayFormUp(g,units,raiding))return undefined;
@@ -209,7 +219,7 @@ export function tickFormations(g:Game,dt:number){
 /** Travel pace for a member of a formed group; 1 for everyone else. Collision radii are never changed. */
 export function formationPace(g:Game,u:Unit){
  const gr=formationOf(g,u);if(!gr)return 1;const wait=stepsOff.get(u);if(wait!==undefined){if(g.state.time<wait&&wait-g.state.time<12)return .06;stepsOff.delete(u);}
- const p=FORMATION_PROFILES[gr.kind],pace=(1+(p.pace-1)*Math.max(.35,gr.cohesion))*commanderPace(g,u);
+ const p=FORMATION_PROFILES[gr.kind],mine=gr.kind==='wedge'&&unitCombatRole(u)==='mounted'?1:p.pace,pace=(1+(mine-1)*Math.max(mine>1?.9:.6,gr.cohesion))*commanderPace(g,u);
  // On the march a group goes at its slowest member's pace, those ahead of their place ease off and those behind step out. In a fight everyone runs their own race.
  if(u.order!=='move'&&u.order!=='attackmove')return pace;const m=marchOf(g,gr);if(!m)return pace;
  return pace*Math.min(1.05,m.slow/u.speed)*(placeOf(g,u)?1:m.keep.get(u.id)??1);

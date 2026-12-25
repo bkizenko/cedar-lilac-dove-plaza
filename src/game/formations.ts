@@ -7,12 +7,16 @@ export type FormationProfile={name:string;spacing:number;ranks:number;/** offens
 /** Spacing is centre to centre in metres; the widest unit radius is 0.9 (cavalry), so 1.6 never overlaps two foot soldiers. */
 export const FORMATION_PROFILES:Record<FormationKind,FormationProfile>={
  line:{name:'Line',spacing:2,ranks:2,offense:1,takenMelee:1,takenRanged:1,takenMounted:.95,pace:1,floor:.25},
- wedge:{name:'Wedge',spacing:2.2,ranks:6,offense:1.25,takenMelee:1,takenRanged:1.1,takenMounted:1,pace:1,floor:.2},
- shieldWall:{name:'Shield wall',spacing:1.6,ranks:3,offense:1,takenMelee:.72,takenRanged:.5,takenMounted:.75,pace:.8,floor:.3},
- loose:{name:'Open order',spacing:3.6,ranks:3,offense:.85,takenMelee:1.35,takenRanged:.7,takenMounted:1.2,pace:1.08,floor:.45},
- column:{name:'Column',spacing:1.7,ranks:12,offense:.75,takenMelee:1.3,takenRanged:1.25,takenMounted:1.45,pace:1.14,floor:.3},
+ wedge:{name:'Wedge',spacing:2.2,ranks:6,offense:1.25,takenMelee:1,takenRanged:1.1,takenMounted:1,pace:.9,floor:.2},
+ shieldWall:{name:'Shield wall',spacing:1.6,ranks:3,offense:1,takenMelee:.72,takenRanged:.5,takenMounted:.75,pace:.68,floor:.3},
+ loose:{name:'Open order',spacing:3.6,ranks:3,offense:.85,takenMelee:1.35,takenRanged:.7,takenMounted:1.2,pace:1.22,floor:.45},
+ column:{name:'Column',spacing:1.7,ranks:12,offense:.75,takenMelee:1.3,takenRanged:1.25,takenMounted:1.45,pace:1.3,floor:.3},
 };
 export const FORMATION_RULES={version:1,maximumGroups:24,maximumMembers:48,minimumMembers:4,tickSeconds:1,commanderRadiusMeters:14,commanderCohesion:.18,veteranXp:60,veteranCohesion:.08,startMorale:.8,casualtyMorale:.07,wavering:.25,minimumSpacingMeters:1.45,shooterGapMeters:4} as const;
+/** One word for the player: how fast people in this shape march. */
+/** Room between riders, next to people on foot. */
+export const HORSE_ROOM=1.5;
+export const paceWord=(pace:number)=>pace<.8?'Slow':pace<1.05?'Steady':'Fast';
 export type Slot={ox:number;oz:number};
 /** Local frame: +oz is the way the group faces, +ox is to its right. Slots come out front-rank first. */
 export function formationSlots(kind:FormationKind,count:number,seed=0):Slot[]{
@@ -32,7 +36,8 @@ export function formationSlots(kind:FormationKind,count:number,seed=0):Slot[]{
  return out.sort((a,b)=>b.oz-a.oz||Math.abs(a.ox)-Math.abs(b.ox)||a.ox-b.ox);
 }
 /** A company of foot and shooters keeps two bodies with clear ground between them: foot in front in the chosen shape, shooters in a line behind. */
-export function companySlots(kind:FormationKind,foot:number,shooters:number,seed=0):Slot[]{
+export function companySlots(kind:FormationKind,foot:number,shooters:number,seed=0,/** horses need more room */room=1):Slot[]{
+ if(room!==1)return companySlots(kind,foot,shooters,seed).map(o=>({ox:o.ox*room,oz:o.oz*room}));
  if(!foot||!shooters)return formationSlots(kind,foot+shooters,seed);
  const front=formationSlots(kind,foot,seed),deep=Math.min(...front.map(s=>s.oz))-(kind==='column'?FORMATION_PROFILES.column.spacing:FORMATION_RULES.shooterGapMeters);
  return [...front,...formationSlots(kind==='loose'||kind==='column'?kind:'line',shooters,seed+1).map(s=>({ox:s.ox,oz:s.oz+deep}))];

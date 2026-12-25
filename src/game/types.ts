@@ -6,6 +6,7 @@ import type {PrisonerCustody} from './captivity';
 import type {ConflictJournal} from './conflictMetrics';
 import type {FarmToolKind,FarmToolWork} from "./farmTools";
 import type {HaulageKind,HaulageWork} from "./haulage";
+import type {HorseKind} from "./horseKinds";
 export type UnitType =
   "worker" | "spearman" | "archer" | "swordsman" | "cavalry" | "leader" | "warden" | "ranger" | "hoplite" | "pikeman" | "arquebusier" | "rifleman" | "fieldGun" | "tank" | "gunner";
 
@@ -229,6 +230,7 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   id: number;
   kind: "unit";
   type: UnitType;
+  /** what kind of horseman: none is an ordinary rider */horse?:HorseKind;
   team: number;
   x: number;
   y: number;
