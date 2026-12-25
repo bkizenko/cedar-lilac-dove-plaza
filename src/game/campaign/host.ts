@@ -129,6 +129,11 @@ export function leadHost(g:Game,c:InvasionCampaign,hall:Building,help:HostHelp):
  const line=HOST.breakOff*(1.4-.8*bold(g,c.team));
  if(foes.length>=2&&odds<line){c.badSince??=now;if(now-c.badSince>=HOST.breakSeconds){withdrawFighters(g,men,'judged');return 'broken';}}else c.badSince=undefined;
  const up=(p:P)=>free.length?free.filter(u=>dist(u,p)<=HOST.together).length/free.length:1,since=now-(c.stageAt??now),next=(s:HostStage)=>{c.stage=s;c.stageAt=now;};
+ // those who are already inside do not hammer at the wall from within: they go for the hall, and when enough are in, the rest follow
+ if(c.stage==='halt'||c.stage==='storm'){
+  const door=g.interactionSpot(free[0]??men[0],hall)??g.nearestWalk(men[0],hall.x,hall.z+hall.d*.5+2),inside=door&&wallsRound(g,hall).length>=6?free.filter(u=>dist(u,hall)<HOST.halt&&g.workBoard.connected(g,u.x,u.z,door.x,door.z)):[];
+  if(inside.length){for(const u of inside)if(u.target?.kind==='building'&&WALL_TYPES.has(u.target.type)){u.target=null;goIn(g,u,hall,help.goal,hall);}if(c.stage==='halt'&&inside.length>=Math.max(3,free.length*.3)){next('storm');storm(g,c,free,hall,help.goal);return 'arrived';}}
+ }
  const enemyNear=foes.filter(o=>dist(o,heart)<30&&g.workBoard.connected(g,heart.x,heart.z,o.x,o.z)); // men behind a shut wall are not met in the field
  if(c.stage!=='storm'&&enemyNear.length&&enemyNear.reduce((n,o)=>n+strength(o),0)>.12*mine.reduce((n,u)=>n+strength(u),0)){ // met on the way: the host turns on them together
   // the line meets them in front; if the general has men for it, a wing goes round
