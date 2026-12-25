@@ -225,6 +225,9 @@ function endRout(g:Game,u:Unit){
  u.stationOnArrival=u.team===0&&fighter(u)?true:undefined;u.order=u.team===0?'hold':'idle';u.workReason='Rallied — ready again';
  if(u.withdraw){u.order='move';u.tx=u.withdraw.x;u.tz=u.withdraw.z;u.withdraw.since=g.state.time;u.workReason='Falling back';}
  else if(u.hp<u.maxHp*.2&&!u.seaRaid&&!u.societyMissionId){u.workReason=withdrawFighters(g,[u],'judged')?'Badly hurt — going home':'Badly hurt — resting';return;}
+ // Whoever takes heart again goes back to the company, if it is still in the fight he ran from.
+ const ids=u.team===0?formationOf(g,u)?.memberIds:undefined,mate=ids&&g.state.units.find(o=>o!==u&&ids.includes(o.id)&&o.assault&&!o.rout&&!o.withdraw);
+ if(mate?.assault){u.assault={...mate.assault};u.order='attackmove';u.tx=mate.assault.x;u.tz=mate.assault.z;u.attackDestination={x:u.tx,z:u.tz};u.workReason='Back into the fight';}
  if(u.team===0)tell(g,'Your fighters have rallied.');
 }
 function routAI(g:Game,u:Unit,dt:number){

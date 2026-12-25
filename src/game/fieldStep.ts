@@ -41,7 +41,7 @@ function letGo(g:Game){
  for(const u of [...all])if(u.hp<=0||u.prisoner||!doneFighting(u)&&!leavingField(u))all.delete(u);
  for(const u of g.state.units){
   if(u.hp<=0||u.prisoner||all.has(u)||!leavingField(u)||u.frontierArrival?.phase==='approach')continue;
-  if(Math.max(Math.abs(u.x),Math.abs(u.z))>=edge||farBehind(g,u)){all.add(u);if(u.rout)runs.set(u,(runs.get(u)??0)+1);u.target=null;u.assault=undefined;}
+  if(Math.max(Math.abs(u.x),Math.abs(u.z))>=edge||farBehind(g,u)){all.add(u);if(u.rout){runs.set(u,(runs.get(u)??0)+1);u.rout.x=u.x;u.rout.z=u.z;g.invalidateRoute(u);}u.target=null;u.assault=undefined;}
  }
  // Over the edge of the land they are gone; and raiders are gone when they are gone.
  const over=(u:Unit)=>all.has(u)&&(u.team===3||Math.max(Math.abs(u.x),Math.abs(u.z))>=edge);if(g.state.units.some(over)){const left=g.state.units.filter(over);for(const u of left)runs.set(u,9);g.state.units=g.state.units.filter(u=>!over(u));}
