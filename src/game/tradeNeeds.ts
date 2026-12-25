@@ -38,7 +38,7 @@ import {shutOff} from './eras/electric/tap';
 
 import {chooseWay,closeWaterTrade,crewFor,joinedByLand,readyTrip,tickWaterTrade,validWaterTrip,waterTradeAI,type WaterTrip} from './tradeByWater';
 import {holdOf,loadOf} from './shipHold';
-import {bargains,forgetSheet,leavesUs,type Bargain,type Side} from './commerce/worth';
+import {bargains,forgetSheet,leavesUs,mayGive,type Bargain,type Side} from './commerce/worth';
 import {bondOf,dealKept,faithBroken,routesOf,tickTies} from './commerce/ties';
 
 /**
@@ -110,7 +110,7 @@ function row(g:Game,team:number){const s=root(g);let r=s.teams.find(t=>t.team===
 function note(g:Game,team:number,reason:string){const r=row(g,team);r.reasons[reason]=(r.reasons[reason]||0)+1;}
 export {receipt as tradeReceipt,abort as abortTrade};
 /** The most of one good a trade may move: a caravan's lot on foot, the hull's hold by water. */
-export const lotCap=(o:{water?:{room:number}},k:GoodKind)=>o.water?holdOf(o.water.room,k):Math.max(TRADE_GOODS[k].maxLot,Math.min(k==='food'?200:Infinity,loadOf(k)*TRADE_NEEDS_RULES.maximumCarriers));
+export const lotCap=(o:{water?:{room:number}},k:GoodKind)=>o.water?holdOf(o.water.room,k):Math.max(TRADE_GOODS[k].maxLot,loadOf(k)*TRADE_NEEDS_RULES.maximumCarriers);
 function receipt(g:Game,o:TradeOffer,stage:TradeReceiptStage,team:number,kind:GoodKind,amount:number,unitId?:number,fairAmount?:number){const s=root(g);s.receipts.push({id:g.id(),offerId:o.id,time:g.state.time,stage,team,kind,amount,unitId,fairAmount});if(s.receipts.length>TRADE_NEEDS_RULES.maximumReceipts)s.receipts.splice(0,s.receipts.length-TRADE_NEEDS_RULES.maximumReceipts);}
 
 /** Coin-aware trade: a rival with a market or town hall in the Bronze Age keeps a purse of coins (one per three adults, at least 12 per
@@ -260,7 +260,7 @@ export function chooseTradeOffer(g:Game,team:number,partner:number){
  return out.sort((a,b)=>b.score-a.score||TRADE_KINDS.indexOf(a.give)-TRADE_KINDS.indexOf(b.give)||TRADE_KINDS.indexOf(a.get)-TRADE_KINDS.indexOf(b.get));}
 
 /** Carrying power of the free hands at home for one good, strongest first. */
-export function carriersAtHand(g:Game,team:number,k:GoodKind,most:number):number[]{return g.state.units.filter(u=>u.type==='worker'&&!u.militia&&free(g,u,team,true)).map(u=>Math.floor(capacity(u,k)*containerCarryBonus(g,team,k))).sort((a,b)=>b-a).slice(0,most);}
+export function carriersAtHand(g:Game,team:number,k:GoodKind,most:number):number[]{return g.state.units.filter(u=>u.type==='worker'&&!u.militia&&free(g,u,team,true)).map(u=>landLoadCapacity(g,u,k)).sort((a,b)=>b-a).slice(0,most);}
 /** Send word of a reckoned bargain. Nothing moves until the other side has agreed. */
 export function proposeBargain(g:Game,b:Bargain,firm=false):TradeProposal{const r=proposeTradeOffer(g,b.from,b.to,b.give.kind,b.get.kind,undefined,undefined,undefined,b);if(r.ok&&firm)r.offer.firm=true;return r;}
 /** Everybody this people may trade with, the best customers first. */
@@ -287,7 +287,7 @@ function decline(g:Game,o:TradeOffer,reason:string,coolFrom=true){o.phase='decli
 const wouldTake=(g:Game,o:TradeOffer,k:GoodKind)=>{const target=tradeTarget(g,o.to,k,o.from);return isWorkToolId(k)||target<=0?tradeNeed(g,o.to,k,o.from):target*(o.firm?2.5:1+.25*villagePersonality(g,o.to).sociability)+(o.firm?TRADE_GOODS[k].lot:1)-tradeStock(g,o.to,k);};
 function qualifies(g:Game,o:TradeOffer){const t=g.tribe(o.to);
  if(!t?.alive||g.isFoe(o.from,o.to))return'foe';
- if(o.priced){if(tradeStock(g,o.to,o.get.kind)<o.get.amount||o.to!==0&&tradeSurplus(g,o.to,o.get.kind)<o.get.amount)return'no-surplus';return o.to!==0&&leavesUs(g,o.to,o.give,o.get)<=0?'no-need':'';}
+ if(o.priced){if(tradeStock(g,o.to,o.get.kind)<o.get.amount||o.to!==0&&mayGive(g,o.to,o.get.kind)<o.get.amount)return'no-surplus';return o.to!==0&&leavesUs(g,o.to,o.give,o.get)<=0?'no-need':'';}
  if(o.to!==0){if(isWorkToolId(o.give.kind)&&tradeNeed(g,o.to,o.give.kind,o.from)<=0)return'no-need';
   if(wouldTake(g,o,o.give.kind)<=0&&tradeNeed(g,o.to,o.give.kind,o.from)<=0)return'no-need';
   if(tradeSurplus(g,o.to,o.get.kind)<o.get.amount)return'no-surplus';
@@ -323,7 +323,7 @@ type CommitReady={blocker:'';home:{x:number;z:number};pool:Unit[];carriers:Unit[
 type CommitPlan={blocker:string}|CommitReady;
 /** Pure: every admission check of the accept path, without moving goods or people. */
 function commitPlan(g:Game,o:TradeOffer,preview=false):CommitPlan{
- if(o.from!==0&&tradeStock(g,o.from,o.give.kind)-tradeReserve(g,o.from,o.give.kind)<o.give.amount&&o.give.kind!=='food')return{blocker:'proposer-short'};if(tradeStock(g,o.from,o.give.kind)<o.give.amount)return{blocker:'proposer-short'};
+ if(o.from!==0&&!o.priced&&tradeStock(g,o.from,o.give.kind)-tradeReserve(g,o.from,o.give.kind)<o.give.amount&&o.give.kind!=='food')return{blocker:'proposer-short'};if(tradeStock(g,o.from,o.give.kind)<o.give.amount)return{blocker:'proposer-short'};
  if(tradeStock(g,o.to,o.get.kind)<o.get.amount)return{blocker:'partner-short'};
  const home=g.campOf(o.from),pool=g.state.units.filter(u=>u.type==='worker'&&free(g,u,o.from,!o.water)&&!u.militia&&supplyDrops(g,o.from).length>0).sort((a,b)=>Number(a.carry>0)-Number(b.carry>0)||(b.haulage==='pack'?packCapacityMultiplier(b):1)-(a.haulage==='pack'?packCapacityMultiplier(a):1)||dist(a,home)-dist(b,home)||a.id-b.id);
  if(!pool.length)return{blocker:'no-carriers'};
