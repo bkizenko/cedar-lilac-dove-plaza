@@ -1,0 +1,38 @@
+typecheck	ok
+battle-craft.test.mjs	ok	# pass 3
+battle.test.mjs	FAILED
+battle.test.mjs	not ok 3 - a beaten group breaks, runs for home and rallies there
+battle.test.mjs	  ---
+battle.test.mjs	  duration_ms: 120.722234
+battle.test.mjs	  type: 'test'
+battle.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/battle.test.mjs:39:1'
+battle.test.mjs	  failureType: 'testCodeFailure'
+battle.test.mjs	  error: 'runs towards home'
+battle.test.mjs	  code: 'ERR_ASSERTION'
+battle.test.mjs	  name: 'AssertionError'
+battle.test.mjs	  expected: true
+battle.test.mjs	  actual: false
+battle.test.mjs	  operator: '=='
+battle.test.mjs	  stack: |-
+battle.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/battle.test.mjs:44:41
+battle.test.mjs	    Array.forEach (<anonymous>)
+company-lead.test.mjs	FAILED
+archery-drill.test.mjs	FAILED
+archery-drill.test.mjs	not ok 5 - drill goes on until stopped, uses the training ground, and teaches twice as fast there
+archery-drill.test.mjs	  ---
+archery-drill.test.mjs	  duration_ms: 5544.251066
+archery-drill.test.mjs	  type: 'test'
+archery-drill.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/archery-drill.test.mjs:47:1'
+archery-drill.test.mjs	  failureType: 'testCodeFailure'
+archery-drill.test.mjs	  error: 'arrows fly'
+archery-drill.test.mjs	  code: 'ERR_ASSERTION'
+archery-drill.test.mjs	  name: 'AssertionError'
+archery-drill.test.mjs	  expected: true
+archery-drill.test.mjs	  actual: false
+archery-drill.test.mjs	  operator: '=='
+archery-drill.test.mjs	  stack: |-
+archery-drill.test.mjs	    run (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/archery-drill.test.mjs:52:140)
+archery-drill.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/archery-drill.test.mjs:56:29)
+guns.test.mjs	ok	# pass 7
+battle-field.test.mjs	ok	# pass 11
+save-always-opens.test.mjs	ok	# pass 18
