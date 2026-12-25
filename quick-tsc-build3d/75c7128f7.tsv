@@ -1,0 +1,3 @@
+typecheck	FAILED
+typecheck	src/scene/build3d/early/plans.ts(287,11): error TS2367: This comparison appears to be unintentional because the types '"lean" | "ridge"' and '"crown"' have no overlap.
+.test.mjs	FAILED
