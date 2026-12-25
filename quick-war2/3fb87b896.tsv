@@ -1,0 +1,40 @@
+typecheck	ok
+battle-craft.test.mjs	ok	# pass 3
+battle.test.mjs	ok	# pass 12
+battle-field.test.mjs	ok	# pass 11
+arrows-shields.test.mjs	ok	# pass 8
+war-path.test.mjs	FAILED
+war-path.test.mjs	not ok 2 - the self-governing player goes the same way, and hears of it before anyone marches
+war-path.test.mjs	  ---
+war-path.test.mjs	  duration_ms: 25815.663125
+war-path.test.mjs	  type: 'test'
+war-path.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/war-path.test.mjs:19:1'
+war-path.test.mjs	  failureType: 'testCodeFailure'
+war-path.test.mjs	  error: 'a garrison stays'
+war-path.test.mjs	  code: 'ERR_ASSERTION'
+war-path.test.mjs	  name: 'AssertionError'
+war-path.test.mjs	  expected: true
+war-path.test.mjs	  actual: false
+war-path.test.mjs	  operator: '=='
+war-path.test.mjs	  stack: |-
+war-path.test.mjs	    check (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/war-path.test.mjs:14:9)
+war-path.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/war-path.test.mjs:20:19
+horn-charge.test.mjs	ok	# pass 13
+priority-defense.test.mjs	FAILED
+priority-defense.test.mjs	not ok 11 - new village civilians repel a finite camp raid in the real simulation on two landscapes
+priority-defense.test.mjs	  ---
+priority-defense.test.mjs	  duration_ms: 42846.32817
+priority-defense.test.mjs	  type: 'test'
+priority-defense.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/priority-defense.test.mjs:153:1'
+priority-defense.test.mjs	  failureType: 'testCodeFailure'
+priority-defense.test.mjs	  error: 'seed 123456: raiders must fall or withdraw empty-handed; [{"x":58.98952585246222,"z":192.34658753434695,"hp":0,"order":"attack","carry":0,"stuck":0},{"x":85.93135881563983,"z":193.86509306652772,"hp":0.040731439754474685,"order":"hold","carry":0,"stuck":0},{"x":84.8401188758507,"z":194.04292276477173,"hp":0.4052109235864253,"order":"hold","carry":0,"stuck":0}]'
+priority-defense.test.mjs	  code: 'ERR_ASSERTION'
+priority-defense.test.mjs	  name: 'AssertionError'
+priority-defense.test.mjs	  expected: true
+priority-defense.test.mjs	  actual: false
+priority-defense.test.mjs	  operator: '=='
+priority-defense.test.mjs	  stack: |-
+priority-defense.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/priority-defense.test.mjs:166:10
+priority-defense.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/priority-defense.test.mjs:15:19)
+alarm-proportion.test.mjs	ok	# pass 5
+campaign-host.test.mjs	ok	# pass 7
