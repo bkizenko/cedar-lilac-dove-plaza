@@ -276,7 +276,11 @@ export function rerouteRing(g:Game,team:number,hall:P,ts:TownWall):boolean{
   if(!good(start)||good((start+1)%n))continue;
   let len=1;while(len<n-2&&!good((start+1+len)%n))len++;
   const wide=bendWide(g,team,cells,start,len,judge);if(!wide||!wide.next.some(c=>c.k==='g'))continue;
-  plan.cells=wide.next;if(team===0)g.banner('Auto work bent the wall line round a building that stood in its way',5);
+  // a gate that had to be let go stands inside the new line with a solid wall before it: it comes down, and another is marked where people can pass
+  const next=wide.next,line=new Set(next.map(c=>cellKey(c.x,c.z)));
+  for(const c of cells){if(c.k!=='g'||line.has(cellKey(c.x,c.z)))continue;const old=g.state.buildings.find(b=>b.team===team&&b.hp>0&&b.type==='gate'&&cellKey(b.x,b.z)===cellKey(c.x,c.z));if(old){old.hp=0;old.dismantled=true;g.state.walkDirty=true;}
+   const spots=next.map((c,k)=>({c,k})).filter(s=>s.c.k==='w'&&!standing.has(cellKey(s.c.x,s.c.z))&&throughway(g,next,s.k)).sort((a,b)=>Math.hypot(a.c.x-c.x,a.c.z-c.z)-Math.hypot(b.c.x-c.x,b.c.z-c.z));if(spots[0])spots[0].c.k='g';}
+  plan.cells=next;if(team===0)g.banner('Auto work bent the wall line round a building that stood in its way',5);
   return true;
  }
  return false;
