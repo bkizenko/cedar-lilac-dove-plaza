@@ -1,0 +1,9 @@
+ERR Switched to client rendering because the server rendering errored:
+
+window is not defined
+console nilemark4 {"scene":{"frame":448,"calls":35,"triangles":14837,"points":0,"lines":0},"mem":{"geometries":76,"textures":30},"buildings":{"buckets":32,"drawCalls":2,"triangles":36864}}
+console brythen4 {"scene":{"frame":2478,"calls":39,"triangles":27109,"points":0,"lines":0},"mem":{"geometries":118,"textures":30},"buildings":{"buckets":34,"drawCalls":2,"triangles":36300}}
+console aureline5 {"scene":{"frame":3114,"calls":40,"triangles":31142,"points":0,"lines":0},"mem":{"geometries":121,"textures":22},"buildings":{"buckets":31,"drawCalls":2,"triangles":15566}}
+console skoldar6 {"scene":{"frame":3169,"calls":25,"triangles":26664,"points":0,"lines":0},"mem":{"geometries":126,"textures":20},"buildings":{"buckets":29,"drawCalls":2,"triangles":17400}}
+console nilemark7 {"scene":{"frame":3245,"calls":39,"triangles":28174,"points":0,"lines":0},"mem":{"geometries":92,"textures":22},"buildings":{"buckets":37,"drawCalls":2,"triangles":25831}}
+console hanrei10 {"scene":{"frame":3306,"calls":22,"triangles":14704,"points":0,"lines":0},"mem":{"geometries":79,"textures":20},"buildings":{"buckets":30,"drawCalls":3,"triangles":25801}}
