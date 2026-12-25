@@ -1564,17 +1564,23 @@ export class Game {
   }
 
   nearestWalk(u: Unit, x: number, z: number) {
-    if (this.canStep(u, x, z)) return { x, z };
+    // From afar the ground is judged where it lies. Measured against the height the walker stands at now, a tree up the slope had another
+    // nearest place at every step, and people went to and fro below it for twenty minutes.
+    const far=Math.hypot(x-u.x,z-u.z)>3.2,b=far?{...u,x,z,y:this.travelHeight(x,z)}:u,land=far&&u.haulage!=="canoe"&&!u.boat&&!u.hullRecovery;
+    const good=(px:number,pz:number)=>this.walkable(px,pz)&&this.workBoard.connected(this,u.x,u.z,px,pz);let spare:{x:number;z:number}|null=null;
+    if (this.canStep(b, x, z)) { if(!land||good(x,z))return { x, z }; spare={x,z}; }
     for (const dist of [1.6, 2.8, 4.2, 6]) {
       for (let i = 0; i < 10; i++) {
         const a = (i / 10) * Math.PI * 2;
         const tx = x + Math.sin(a) * dist;
         const tz = z + Math.cos(a) * dist;
-        if (this.canStep(u, tx, tz) && Math.abs(this.height(tx, tz) - u.y) < 2.2)
-          return { x: tx, z: tz };
+        if (this.canStep(b, tx, tz) && Math.abs(this.height(tx, tz) - b.y) < 2.2) {
+          if(!land||good(tx,tz))return { x: tx, z: tz };
+          spare??={x:tx,z:tz};
+        }
       }
     }
-    return { x, z };
+    return spare??{x,z};
   }
 
   settlementIssue(type: BldType, x: number, z: number, team = 0): string | null {

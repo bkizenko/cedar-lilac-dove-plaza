@@ -21,3 +21,10 @@ test('stray: what the player ordered by hand, and traders with goods, are never 
  for(const mark of [{stationOnArrival:true},{selected:true},{tradeNeedsId:7}]){const {g,u}=field(0);wall(g,-10,10,-10,10);Object.assign(u,{tx:70,tz:0,...mark});step(g,u,40,()=>u.order!=='move');assert.equal(noPathThere(g,0,{x:70,z:0}),false,JSON.stringify(mark));}
 });
 test('stray: crowds still pass a narrow way both ways',()=>{const r=jamScene('pass',{people:40,carts:6,seconds:90});assert.ok(r.trips>150,JSON.stringify(r));assert.ok(r.still<2);});
+test('stray: the place beside a tree up a slope is the same from wherever one looks',()=>{
+ const {g,u}=field(1,(x,z)=>4+Math.max(0,x)*.55),near=[];for(const x of [0,10,20,30]){Object.assign(u,{x,z:0,y:g.height(x,0)});near.push(g.nearestWalk(u,40,0));}assert.ok(near.every(Boolean));for(const p of near)assert.ok(Math.hypot(p.x-near[0].x,p.z-near[0].z)<.1,JSON.stringify(near));
+});
+test('stray: wedged between two of our own houses a person squeezes out',()=>{
+ {const own=true,{g,u}=field(1);for(const x of [-2.6,2.6]){const b=g.makeBld(own?'hut':'stonewall',x,0,own?1:2);b.build=1;b.hp=b.maxHp;b.w=b.d=6;g.state.buildings.push(b);}g.state.walkDirty=true;g.rebuildWalk();Object.assign(u,{x:0,z:0,y:4,tx:60,tz:0});
+  step(g,u,60,()=>Math.hypot(u.x,u.z)>6);if(own)assert.ok(Math.hypot(u.x,u.z)>6,`${u.x},${u.z}`);}
+});

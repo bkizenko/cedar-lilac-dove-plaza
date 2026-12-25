@@ -8,9 +8,9 @@ import type {Game} from './sim';
 import type {Unit} from './types';
 import {leaveCamp} from './foragers/camps';
 import {stopHerding} from './commons';
-export const STRAY={/** seconds without getting two and a half metres away */climbAfter:8,letGoAfter:25,metres:2.5,/** cells: smaller is a pocket, and ground worth climbing to is at least this large */pocket:160,open:500,climbMetres:34,climbPace:.45,climbSeconds:40,rest:20,/** a place no path leads to is left alone this long */shunSeconds:240,shunCell:16} as const;
+export const STRAY={/** seconds without getting two and a half metres away */climbAfter:8,letGoAfter:25,metres:2.5,/** cells: smaller is a pocket, and ground worth climbing to is at least this large */pocket:160,open:500,climbMetres:34,climbPace:.45,climbSeconds:40,squeezeAfter:25,squeezeMetres:7,rest:20,/** a place no path leads to is left alone this long */shunSeconds:240,shunCell:16} as const;
 const R=STRAY;
-type Way={x:number;z:number;until:number};
+type Way={x:number;z:number;until:number;squeeze?:true};
 type Stay={x:number;z:number;since:number;last:number;climb?:Way;nextClimb:number;dropped?:number};
 const stays=new WeakMap<Unit,Stay>(),sizes=new WeakMap<Int32Array,Int32Array>(),shunned=new WeakMap<Game['state'],Map<string,number>>();
 function regionSizes(g:Game):{labels:Int32Array;size:Int32Array}{
@@ -30,7 +30,7 @@ export function noteStay(g:Game,u:Unit):number{
  if(now-s.last>3||Math.hypot(u.x-s.x,u.z-s.z)>R.metres){s.x=u.x;s.z=u.z;s.since=now;}s.last=now;return now-s.since;
 }
 /** Way out of a pocket, or null when the walker is on open ground or nothing better can be reached. */
-function wayOut(g:Game,u:Unit):Way|null{
+function wayOut(g:Game,u:Unit,stayed:number):Way|null{
  const {labels,size}=regionSizes(g),n=Math.round(Math.sqrt(labels.length)),cell=g.world.size/n,half=g.world.size/2,here=cellOf(g,n,u.x,u.z),mine=labels[here];if(mine&&size[mine]>=R.pocket)return null;
  const r=Math.ceil(R.climbMetres/cell),cx=here%n,cz=Math.floor(here/n),list:{x:number;z:number;d:number}[]=[];
  for(let k=-r;k<=r;k++)for(let i=-r;i<=r;i++){const x=cx+i,z=cz+k;if(x<0||z<0||x>=n||z>=n)continue;const l=labels[z*n+x];if(!l||size[l]<R.open)continue;const px=-half+(x+.5)*cell,pz=-half+(z+.5)*cell,d=Math.hypot(px-u.x,pz-u.z);if(d<=R.climbMetres)list.push({x:px,z:pz,d});}
@@ -38,15 +38,21 @@ function wayOut(g:Game,u:Unit):Way|null{
  for(const p of list){const turn=Math.round(Math.atan2(p.x-u.x,p.z-u.z)/(Math.PI/12));if(tried.has(turn))continue;tried.add(turn);
   let probe:Unit=u,ok=true;const steps=Math.max(1,Math.ceil(p.d/.4));for(let i=1;i<=steps&&ok;i++){const x=u.x+(p.x-u.x)*i/steps,z=u.z+(p.z-u.z)*i/steps;if(!g.canStep(probe,x,z))ok=false;else probe={...u,x,z,y:g.travelHeight(x,z)};}
   if(ok)return{x:p.x,z:p.z,until:g.state.time+R.climbSeconds+p.d};if(tried.size>=24)break;}
+ // wedged between two of our own houses: they squeeze out by the shortest way, never through a wall, a gate or somebody else's house
+ if(stayed>=R.squeezeAfter)for(const p of list.slice(0,60)){if(p.d>R.squeezeMetres)break;let ok=true;const steps=Math.ceil(p.d/.4);for(let i=1;i<=steps&&ok;i++)ok=loose(g,u,u.x+(p.x-u.x)*i/steps,u.z+(p.z-u.z)*i/steps);if(ok)return{x:p.x,z:p.z,until:g.state.time+15,squeeze:true};}
  return null;
+}
+function loose(g:Game,u:Unit,x:number,z:number):boolean{
+ if(!g.withinWorld(x,z,1)||g.travelHeight(x,z)<g.waterAt(x,z)+.12)return false;
+ return !g.state.buildings.some(b=>b.hp>0&&(b.team!==u.team||b.type==='palisade'||b.type==='stonewall'||b.type==='gate')&&Math.abs(b.x-x)<b.w*.4+u.r&&Math.abs(b.z-z)<b.d*.4+u.r&&g.solidBuilding(b));
 }
 /** One step out of a pocket. True while the climb goes on, instead of the ordinary step. */
 export function climbOut(g:Game,u:Unit,dt:number,stayed:number):boolean{
  const s=stays.get(u);if(!s||u.boat||u.haulage==='canoe'||u.hullRecovery)return false;const now=g.state.time;
- if(!s.climb&&stayed>=R.climbAfter&&now>=s.nextClimb){s.nextClimb=now+R.rest;s.climb=wayOut(g,u)??undefined;if(s.climb)g.paths.delete(u.id);}
+ if(!s.climb&&stayed>=R.climbAfter&&now>=s.nextClimb){s.nextClimb=now+R.rest;s.climb=wayOut(g,u,stayed)??undefined;if(s.climb)g.paths.delete(u.id);}
  const w=s.climb;if(!w)return false;const dx=w.x-u.x,dz=w.z-u.z,d=Math.hypot(dx,dz);
  if(d<.5||now>w.until){delete s.climb;s.since=now;s.x=u.x;s.z=u.z;g.paths.delete(u.id);return false;}
- const step=Math.min(d,g.travelSpeed(u)*R.climbPace*dt),x=u.x+dx/d*step,z=u.z+dz/d*step;if(!g.canStep(u,x,z)){delete s.climb;return false;}
+ const step=Math.min(d,g.travelSpeed(u)*R.climbPace*dt),x=u.x+dx/d*step,z=u.z+dz/d*step;if(w.squeeze?!loose(g,u,x,z):!g.canStep(u,x,z)){delete s.climb;return false;}
  u.vx=(x-u.x)/dt;u.vz=(z-u.z)/dt;u.x=x;u.z=z;u.y=g.travelHeight(x,z);u.facing=Math.atan2(dx,dz);u.stride+=step*3.6;u.stuckT=0;return true;
 }
 const key=(team:number,x:number,z:number)=>`${team}:${Math.round(x/R.shunCell)},${Math.round(z/R.shunCell)}`;
