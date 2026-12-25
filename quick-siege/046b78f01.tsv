@@ -1,0 +1,54 @@
+typecheck	ok
+conquest.test.mjs	ok	# pass 7
+war-peace.test.mjs	ok	# pass 5
+leader-screen.test.mjs	FAILED
+campaign-host.test.mjs	ok	# pass 5
+rival-invasion.test.mjs	ok	# pass 13
+bf2-bt3-fixes.test.mjs	FAILED
+bf2-bt3-fixes.test.mjs	not ok 4 - BT3 survival: Auto work raises food urgency from summer while the winter outlook is short; Auto work off changes nothing
+bf2-bt3-fixes.test.mjs	  ---
+bf2-bt3-fixes.test.mjs	  duration_ms: 1292.463327
+bf2-bt3-fixes.test.mjs	  type: 'test'
+bf2-bt3-fixes.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/bf2-bt3-fixes.test.mjs:60:1'
+bf2-bt3-fixes.test.mjs	  failureType: 'testCodeFailure'
+bf2-bt3-fixes.test.mjs	  error: |-
+bf2-bt3-fixes.test.mjs	    Expected values to be strictly equal:
+bf2-bt3-fixes.test.mjs	    
+bf2-bt3-fixes.test.mjs	    true !== false
+bf2-bt3-fixes.test.mjs	    
+bf2-bt3-fixes.test.mjs	  code: 'ERR_ASSERTION'
+bf2-bt3-fixes.test.mjs	  name: 'AssertionError'
+bf2-bt3-fixes.test.mjs	  expected: false
+bf2-bt3-fixes.test.mjs	  actual: true
+bf2-bt3-fixes.test.mjs	--
+bf2-bt3-fixes.test.mjs	not ok 7 - BT3 survival: a Full Hearthwild world (gen 21, Auto work, hall only) gets through its first winter without hunger
+bf2-bt3-fixes.test.mjs	  ---
+bf2-bt3-fixes.test.mjs	  duration_ms: 3165.146838
+bf2-bt3-fixes.test.mjs	  type: 'test'
+bf2-bt3-fixes.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/bf2-bt3-fixes.test.mjs:113:1'
+bf2-bt3-fixes.test.mjs	  failureType: 'testCodeFailure'
+bf2-bt3-fixes.test.mjs	  error: 'hall placed by the band'
+bf2-bt3-fixes.test.mjs	  code: 'ERR_ASSERTION'
+bf2-bt3-fixes.test.mjs	  name: 'AssertionError'
+bf2-bt3-fixes.test.mjs	  expected: true
+bf2-bt3-fixes.test.mjs	  actual: false
+bf2-bt3-fixes.test.mjs	  operator: '=='
+bf2-bt3-fixes.test.mjs	  stack: |-
+bf2-bt3-fixes.test.mjs	    start (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/bf2-bt3-fixes.test.mjs:30:10)
+bf2-bt3-fixes.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/bf2-bt3-fixes.test.mjs:87:15
+bf2-bt3-fixes.test.mjs	--
+bf2-bt3-fixes.test.mjs	not ok 8 - BT3-10: a site blocked on stone with no worked outcrop says to build a quarry; Auto work sends miners and plans one
+bf2-bt3-fixes.test.mjs	  ---
+bf2-bt3-fixes.test.mjs	  duration_ms: 516.986015
+bf2-bt3-fixes.test.mjs	  type: 'test'
+bf2-bt3-fixes.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/bf2-bt3-fixes.test.mjs:139:1'
+bf2-bt3-fixes.test.mjs	  failureType: 'testCodeFailure'
+bf2-bt3-fixes.test.mjs	  error: 'Auto work off: unchanged board'
+bf2-bt3-fixes.test.mjs	  code: 'ERR_ASSERTION'
+bf2-bt3-fixes.test.mjs	  name: 'AssertionError'
+bf2-bt3-fixes.test.mjs	  expected: true
+bf2-bt3-fixes.test.mjs	  actual: false
+bf2-bt3-fixes.test.mjs	  operator: '=='
+bf2-bt3-fixes.test.mjs	  stack: |-
+bf2-bt3-fixes.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/bf2-bt3-fixes.test.mjs:147:10)
+bf2-bt3-fixes.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
