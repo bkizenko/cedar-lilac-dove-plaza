@@ -14,13 +14,13 @@ function tube(s:Shape,color:string,y:number,up:number,steps:[number,number,numbe
 }
 /** Two cheeks that run together into the trail, spoked wheels, axle, irons, a handspike, rammer and bucket. */
 function carriage(s:Shape,r:number,x:number){
- for(const e of [-1,1]){s.spoked(r,e*x,.12);s.box(WOOD,.13,.4,1.35,e*.33,.92,.02,.1).box(WOOD,.13,.26,1.9,e*.2,.55,-1.45,.24).box(IRON,.15,.05,.5,e*.33,1.13,.12,.1);}
- return s.box(WOOD,.62,.2,.2,0,.78,.12).axle(IRON,.05,x*2+.3,r,.12).box(WOOD,.5,.14,.16,0,.62,-.9).box(WOOD,.36,.18,.5,0,.26,-2.35,.24).box(IRON,.4,.05,.3,0,.18,-2.5,.24).axle(IRON,.03,.34,.34,-2.6).rod(DARK,.035,.03,1.1,.1,.6,-2.55,.75,5).rod(WOOD,.03,.03,2,.46,.72,-.7,.1,5).rod(DARK,.09,.09,.22,.46,.82,.32,.1,7).rod(DARK,.11,.13,.24,-.55,.5,-.3,1.57,8);
+ for(const e of [-1,1]){s.spoked(r,e*x,.12);s.box(WOOD,.13,.4,1.35,e*.33,.9,.02,-.06).box(WOOD,.13,.26,2.1,e*.22,.53,-1.5,-.3).box(IRON,.15,.05,.5,e*.33,1.12,.12,-.06);}
+ return s.box(WOOD,.62,.2,.2,0,.78,.12).axle(IRON,.05,x*2+.3,r,.12).box(WOOD,.5,.14,.16,0,.62,-.9).box(WOOD,.36,.18,.5,0,.24,-2.4,-.3).box(IRON,.4,.05,.3,0,.13,-2.52,-.3).axle(IRON,.03,.34,.34,-2.6).rod(DARK,.035,.03,1.1,.1,.6,-2.55,.75,5).rod(WOOD,.03,.03,2,.46,.72,-.7,.1,5).rod(DARK,.09,.09,.22,.46,.82,.32,.1,7).rod(DARK,.11,.13,.24,-.55,.5,-.3,1.57,8);
 }
 const PARTS:Partial<Record<GunKind,(s:Shape)=>Shape>>={
  cannon:s=>{carriage(s,.76,.88);tube(s,BRASS,1.12,.05,[[-.62,.29,.27,.5],[-.12,.255,.23,.5],[.42,.215,.17,.75]],.105);return s.box(DARK,.06,.34,.06,0,.86,-.62).box(IRON,.16,.05,.16,0,.72,-.62);},
  howitzer:s=>{carriage(s,.76,.88);tube(s,BRASS,1.16,.34,[[-.42,.27,.25,.4],[.02,.31,.3,.55],[.45,.3,.27,.4]],.19);return s.box(DARK,.06,.3,.06,0,.86,-.5);},
- quickGun:s=>{const g='#3f463a';for(const x of [-.82,.82])s.spoked(.7,x,0,OLIVE,12);s.axle(g,.06,1.6,.7,0).box(OLIVE,.4,.24,2.9,0,.52,-1.3,.17).box(g,.62,.16,.12,0,.28,-2.72).box(g,.16,.42,.1,0,.08,-2.8,.3);
+ quickGun:s=>{const g='#3f463a';for(const x of [-.82,.82])s.spoked(.7,x,0,OLIVE,12);s.axle(g,.06,1.6,.7,0).box(OLIVE,.4,.24,2.9,0,.44,-1.35,-.17).box(g,.62,.16,.12,0,.28,-2.72).box(g,.16,.42,.1,0,.08,-2.8,.3);
   s.box(OLIVE,.62,1,.05,-.5,1.12,.36,-.12).box(OLIVE,.62,1,.05,.5,1.12,.36,-.12).box(OLIVE,.4,.34,.05,0,.76,.33,-.12).box(OLIVE,.4,.24,.05,0,1.5,.4,-.12).box(g,.3,.2,1.9,0,1,.45,-.03);
   tube(s,'#464d40',1.2,.03,[[-.55,.17,.17,.45],[.1,.13,.12,.9],[1,.105,.085,1.1]],.055);return s.axle(IRON,.03,.4,1.2,-.62,.28).box(DARK,.34,.05,.3,-.42,.86,-.85).box(IRON,.05,.4,.05,-.42,.66,-.85).ball(IRON,.07,.28,1.02,-.35);},
  modernHowitzer:s=>{for(const x of [-.75,.75])s.box(GREEN,.24,.26,4.6,x*1.5,.35,-2.4,0);return s.wheels(.6,1.2,[.3],'#23251f').box(GREEN,2,.4,1.5,0,.8,0).box(GREEN,.7,.7,1.6,0,1.5,-.2,-.6).rod(GREEN,.2,.13,5.6,0,2.4,1.9,.6,10).box('#3c4430',.42,.42,.6,0,4.05,4.3,-.6);},
