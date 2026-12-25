@@ -1,0 +1,6 @@
+typecheck	ok
+fighter-hands.test.mjs	ok	# pass 6
+loose-body.test.mjs	ok	# pass 4
+battle-field.test.mjs	ok	# pass 11
+battle-sandbox.test.mjs	ok	# pass 10
+captivity.test.mjs	ok	# pass 13
