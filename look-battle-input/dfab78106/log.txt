@@ -1,0 +1,98 @@
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console OK   opens on a live field, his army picked {"n":48,"ids":[949,950,951,952,953,954,955,956,957,958,959,9
+console OK   wheel zooms 98 to 92
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console OK   D moves the view 20.1 m
+console Failed to load resource: the server responded with a status of 404 ()
+console OK   E turns the view -0.45
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console OK   right drag orbits -0.90 0.19
+console Failed to load resource: the server responded with a status of 404 ()
+console OK   small map moves the view 
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console OK   click picks one [{"x":998.4283304143802,"y":531.0057252201827,"id":1124},{"n":1,"ids":[1124],"kinds":["spearman"]}]
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console OK   double click picks the kind {"n":14,"ids":[1145,1146,1147,1148,1149,
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console OK   a drag box picks them all 48 {"x0":572,"x1":1039.5695745704345,"y0":496.49807152516127,"y1":618.1214686270068}
+console OK   formation button changes the ranks 
+console OK   right click on the ground sends them there [{"x":-81.65010923778624,"z":78.45722170398999},{"x":-87.67321609383607,"z":68.22759537613474}]
+console Failed to load resource: the server responded with a status of 404 ()
+console OK   his move wakes the enemy {"0attackmove":48,"1attackmove":48}
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console OK   told twice they run 4.3 to 7.1 m/s {"0attackmove":39,"0hold":9,"1attackmove":48}
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console OK   attack sends them at the enemy {"0attackmove":48,"1attackmove":48}
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console OK   they meet {"0attackmove":25,"0attack":23,"1attackmove":29,"1attack":19}
+console Failed to load resource: the server responded with a status of 404 ()
+console OK   fall back turns them round {"0back":48,"1attackmove":25,"1attack":23}
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console OK   Y goes to eye level 
+console Failed to load resource: the server responded with a status of 404 ()
+console FAIL W walks him 0.0 m
+console OK   3 sends the company in 
+console OK   F strikes 
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console OK   Y comes back above 
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console OK   it ends when one side is dead or gone The field is lost. Yours: 15 fell, 33 fled. Theirs: 5 fell, 18 fled. What told most: arrows against unshielded foes. {"1hold":5,"0idle":1,"1attackmove":11,"1move":12,"1idle":1}
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console OK   start again: both armies whole 
+console Failed to load resource: the server responded with a status of 404 ()
+console RESULT FAILED: W walks him
