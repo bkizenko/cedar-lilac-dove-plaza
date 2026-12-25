@@ -19,7 +19,7 @@ test('a blow by hand goes to whoever stands before you, at the weapon\'s own rea
  assert.ok(hits>=3&&hits<=6/(me.rof*.7)+2,`${hits} blows in 6 s with a pause of ${me.rof}`);assert.equal(me.order,'hold');assert.ok(Math.abs(Math.cos(me.facing-facingOf(h.yaw))-1)<.01);
 });
 test('a raised guard turns a blow from the front and none from behind, and no blow is struck from behind it',()=>{
- const {g,r}=field(),me=r.mine[0],foe=r.theirs[0];at(g,me,-60,60);at(g,foe,-60,58);const h=takeHand(g,me);h.yaw=face(me,foe);me.facing=facingOf(h.yaw);h.guard=true;
+ const {g,r}=field(),me=r.mine[0],foe=r.theirs[0];for(const u of g.state.units)if(u!==me&&u!==foe)at(g,u,u.x-60,u.z);at(g,me,-60,60);at(g,foe,-60,58);const h=takeHand(g,me);h.yaw=face(me,foe);me.facing=facingOf(h.yaw);h.guard=true;
  assert.ok(guardTurns(g,me,foe)<.5);assert.equal(guardTurns(g,me,{x:-60,z:62}),1);
  const blow=guard=>{h.guard=guard;h.at=g.state.time;me.hp=me.maxHp;g.applyCombatDamage(foe.team,me,30,foe.id);return me.maxHp-me.hp;};
  const open=blow(false),shut=blow(true);assert.ok(shut<open*.5&&shut>0,`${shut} of ${open}`);

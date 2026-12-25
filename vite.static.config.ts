@@ -11,5 +11,5 @@ export default defineConfig({
  define:{__HW_BUILD_COMMIT__:JSON.stringify(commit),__HW_BUILD_TIME__:JSON.stringify(new Date().toISOString())},
  worker:{format:'es',rollupOptions:{output:{entryFileNames:'assets/[name].js',chunkFileNames:'assets/[name].js'}}},
  plugins:[{name:'files-beside-the-page',enforce:'pre',transform(code,id){if(!/[\\/]src[\\/].*\.tsx?$/.test(id))return;const out=code.replace(/(['"`])\/(audio|hearth|peoples|sandbox|fonts)\//g,'$1./$2/');return out===code?undefined:{code:out,map:null};}},react(),tailwindcss()],
- build:{outDir:resolve(__dirname,'dist-static'),emptyOutDir:true,sourcemap:false,chunkSizeWarningLimit:9000,rollupOptions:{output:{entryFileNames:'assets/[name].js',chunkFileNames:'assets/[name].js',assetFileNames:'assets/[name][extname]'}}},
+ build:{outDir:resolve(__dirname,'dist-static'),emptyOutDir:true,sourcemap:false,chunkSizeWarningLimit:9000,rollupOptions:{input:[resolve(__dirname,'static/index.html'),resolve(__dirname,'static/full.html')],output:{entryFileNames:'assets/[name].js',chunkFileNames:'assets/[name].js',assetFileNames:'assets/[name][extname]'}}},
 });

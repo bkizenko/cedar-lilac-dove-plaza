@@ -18,18 +18,24 @@ type S={fallenArrows?:FallenArrows[]};
 const st=(g:Game)=>g.state as S;
 const items=(g:Game,team:number)=>{const t=g.tribe(team);return t?(t.items??={}):undefined;};
 export const bowman=(u:Pick<Unit,'type'|'fullWeaponKit'>)=>u.type==='archer'||u.type==='ranger'||!!u.fullWeaponKit;
+/** Gunners count their loads the same way; theirs are powder and ball, from the powder store, and nothing of them can be gathered up again. */
+export const gunner=(u:Pick<Unit,'type'|'fullWeaponKit'>)=>(u.type==='arquebusier'||u.type==='rifleman')&&!u.fullWeaponKit;
+const LOADS=12;/* shots from one measure of powder */
+const supply=(s:Partial<Record<string,number>>|undefined,u:Unit)=>gunner(u)?Math.floor(s?.gunpowder??0)*LOADS:Math.floor(s?.arrows??0);
 /** Never counted yet means a full quiver. */
 export const arrowsOf=(u:Unit)=>u.arrows??R.full;
-export function drawKnife(u:Unit){if(u.bowAside||u.range<8||u.fullWeaponKit)return;u.bowAside={range:u.range,dmg:u.dmg,rof:u.rof};u.range=R.knife.range;u.dmg=Math.min(u.dmg,R.knife.dmg);u.rof=R.knife.rof;}
-export function takeUpBow(u:Unit){const b=u.bowAside;if(!b)return;delete u.bowAside;if(u.type!=='archer'&&u.type!=='ranger')return;u.range=b.range;u.dmg=b.dmg;u.rof=b.rof;}
+export function drawKnife(u:Unit,arm:{range:number;dmg:number;rof:number}=R.knife){if(u.bowAside||u.range<8||u.fullWeaponKit)return;u.bowAside={range:u.range,dmg:u.dmg,rof:u.rof};u.range=arm.range;u.dmg=arm.dmg;u.rof=arm.rof;}
+const SHOOTERS:ReadonlySet<string>=new Set(['archer','ranger','arquebusier','rifleman']);
+export function takeUpBow(u:Unit){const b=u.bowAside;if(!b)return;delete u.bowAside;if(!SHOOTERS.has(u.type))return;u.range=b.range;u.dmg=b.dmg;u.rof=b.rof;}
 /** One arrow off the back. False when there is none. */
 export function spendArrow(u:Unit):boolean{const n=arrowsOf(u);if(n<=0){drawKnife(u);return false;}u.arrows=n-1;return true;}
 export function giveArrows(u:Unit,n:number){u.arrows=Math.min(R.full,(u.arrows??0)+n);if(u.arrows>0)takeUpBow(u);}
 /** From the stores into the quiver. */
 export function fillQuiver(g:Game,u:Unit):number{
- const s=items(g,u.team),want=R.full-arrowsOf(u);if(!s||want<=0)return 0;const n=Math.min(want,Math.floor(s.arrows??0));if(n<=0)return 0;s.arrows!-=n;giveArrows(u,n);return n;
+ const s=items(g,u.team),want=R.full-arrowsOf(u);if(!s||want<=0)return 0;if(gunner(u)){const lots=Math.min(Math.floor(want/LOADS),Math.floor(s.gunpowder??0));if(lots<=0)return 0;s.gunpowder!-=lots;giveArrows(u,lots*LOADS);return lots*LOADS;}
+ const n=Math.min(want,Math.floor(s.arrows??0));if(n<=0)return 0;s.arrows!-=n;giveArrows(u,n);return n;
 }
-export function emptyQuiver(g:Game,u:Unit){const s=items(g,u.team);if(s&&(u.arrows??0)>0)s.arrows=(s.arrows??0)+u.arrows!;delete u.arrows;delete u.bowAside;}
+export function emptyQuiver(g:Game,u:Unit){const s=items(g,u.team);if(s&&(u.arrows??0)>0&&gunner(u))s.gunpowder=(s.gunpowder??0)+Math.floor(u.arrows!/LOADS);else if(s&&(u.arrows??0)>0)s.arrows=(s.arrows??0)+u.arrows!;delete u.arrows;delete u.bowAside;}
 /** Lies where it fell, if it is still an arrow. */
 export function layArrow(g:Game,x:number,z:number,hit:boolean,n=1){
  const list=st(g).fallenArrows??=[],now=g.state.time;if(n===1&&hash32(Math.round(x*50),Math.round(z*50),Math.round(now*20))/4294967296>(hit?R.hitKeeps:R.missKeeps))return;
@@ -44,17 +50,17 @@ const errands=new WeakMap<Unit,Errand>(),looked=new WeakMap<Unit,number>();
 export const fetchingArrows=(u:Unit)=>errands.has(u);
 /** Runs before the ordinary fighting rules. True while this person is busy with arrows. */
 export function quiverAI(g:Game,u:Unit,dt:number):boolean{
- if(!bowman(u)||u.prisoner||u.boat||u.rout||u.withdraw||u.drilling||u.carry>0)return false;
- const n=arrowsOf(u);if(n>0&&u.bowAside)takeUpBow(u);if(n<=0&&!u.bowAside)drawKnife(u);
+ const gun=gunner(u);if(!bowman(u)&&!gun||u.prisoner||u.boat||u.rout||u.withdraw||u.drilling||u.carry>0)return false;
+ const n=arrowsOf(u);if(n<=0&&!u.bowAside)drawKnife(u);if(n>0&&u.bowAside)return false; // the knife is out because the enemy is near (pressed.ts)
  let e=errands.get(u);if(n>=R.full&&!e||!['hold','idle','attack','attackmove'].includes(u.order)){errands.delete(u);return false;}
  const now=g.state.time;
  if(!e){
   if(now<(looked.get(u)??-1)&&(looked.get(u)??0)-now<4)return false;looked.set(u,now+1.5+u.id%5*.2);
   const fighting=u.order==='attack'||u.order==='attackmove';if(fighting&&n>R.low)return false;
   let foe=false;eachNear(g,u.x,u.z,n>0&&!fighting?26:R.foeMeters,o=>{if(!foe&&o.team!==u.team&&(o.militia||o.type!=='worker')&&!o.rout&&!o.prisoner&&g.isFoe(u.team,o.team))foe=true;});if(foe)return false;
-  let best:FallenArrows|undefined,bd:number=R.gatherMeters;for(const p of st(g).fallenArrows??[]){const d=Math.hypot(p.x-u.x,p.z-u.z)-Math.min(6,p.n);if(d<bd&&g.workBoard.connected(g,u.x,u.z,p.x,p.z)){bd=d;best=p;}}
+  let best:FallenArrows|undefined,bd:number=R.gatherMeters;if(!gun)for(const p of st(g).fallenArrows??[]){const d=Math.hypot(p.x-u.x,p.z-u.z)-Math.min(6,p.n);if(d<bd&&g.workBoard.connected(g,u.x,u.z,p.x,p.z)){bd=d;best=p;}}
   if(best)e={x:best.x,z:best.z,to:'ground',at:now,backX:u.x,backZ:u.z};
-  else if((items(g,u.team)?.arrows??0)>=1&&(n<=R.low||g.tribe(u.team)&&supplyDrops(g,u.team).some(d=>Math.hypot(d.x-u.x,d.z-u.z)<12))){
+  else if(supply(items(g,u.team),u)>=1&&(!gun||n<=R.full-LOADS)&&(n<=R.low||g.tribe(u.team)&&supplyDrops(g,u.team).some(d=>Math.hypot(d.x-u.x,d.z-u.z)<12))){
    for(const d of supplyDrops(g,u.team).filter(d=>Math.hypot(d.x-u.x,d.z-u.z)<R.storeMeters).sort((a,b)=>Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z))){const p=supplyApproach(g,u,d);if(p){e={x:p.x,z:p.z,to:'store',at:now,backX:u.x,backZ:u.z};break;}}
   }
   if(!e)return false;errands.set(u,e);
@@ -63,12 +69,12 @@ export function quiverAI(g:Game,u:Unit,dt:number):boolean{
  // Someone comes at them on the way: that first.
  if(!e.back){let foe=false;eachNear(g,u.x,u.z,6,o=>{if(!foe&&o.team!==u.team&&o.target===u&&!o.rout)foe=true;});if(foe){errands.delete(u);return false;}}
  const px=e.back?e.backX:e.x,pz=e.back?e.backZ:e.z;
- if(Math.hypot(u.x-px,u.z-pz)>1.3&&u.stuckT<4){const x=u.tx,z=u.tz;u.tx=px;u.tz=pz;const there=g.steer(u,dt);u.tx=x;u.tz=z;if(e.to==='store')u.workReason='Going for arrows';else if(!e.back)u.workReason='Gathering arrows';if(!there)return true;}
+ if(Math.hypot(u.x-px,u.z-pz)>1.3&&u.stuckT<4){const x=u.tx,z=u.tz;u.tx=px;u.tz=pz;const there=g.steer(u,dt);u.tx=x;u.tz=z;if(e.to==='store')u.workReason=gun?'Going for powder':'Going for arrows';else if(!e.back)u.workReason='Gathering arrows';if(!there)return true;}
  if(e.back){errands.delete(u);g.invalidateRoute(u);return false;}
  if(e.to==='store')fillQuiver(g,u);
  else{const list=st(g).fallenArrows??[],i=list.findIndex(p=>Math.abs(p.x-e!.x)<.05&&Math.abs(p.z-e!.z)<.05);if(i>=0){const take=Math.min(list[i].n,R.full-arrowsOf(u));giveArrows(u,take);list[i].n-=take;if(list[i].n<=0)list.splice(i,1);}}
  // More lie about: go on gathering. A man with a post goes back to it.
- looked.set(u,now);if(u.order==='hold'&&Math.hypot(u.x-e.backX,u.z-e.backZ)>2){const more=arrowsOf(u)<R.full&&(st(g).fallenArrows??[]).some(p=>Math.hypot(p.x-e!.backX,p.z-e!.backZ)<R.gatherMeters);if(!more){e.back=true;e.at=now;return true;}
+ looked.set(u,now);if(u.order==='hold'&&Math.hypot(u.x-e.backX,u.z-e.backZ)>2){const more=!gun&&arrowsOf(u)<R.full&&(st(g).fallenArrows??[]).some(p=>Math.hypot(p.x-e!.backX,p.z-e!.backZ)<R.gatherMeters);if(!more){e.back=true;e.at=now;return true;}
   errands.delete(u);const next=(st(g).fallenArrows??[]).filter(p=>Math.hypot(p.x-e!.backX,p.z-e!.backZ)<R.gatherMeters).sort((a,b)=>Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z))[0];errands.set(u,{x:next.x,z:next.z,to:'ground',at:now,backX:e.backX,backZ:e.backZ});return true;}
  errands.delete(u);return false;
 }

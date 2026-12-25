@@ -70,3 +70,56 @@ Before these went in, the speed work gave exactly the same worlds as the old cod
 - The full test suite. The type check and the 14 test files run at c569cce6b pass. `priority-defense`, `rival-material-needs`, `coastal-autonomous-profit` and `workboard-refresh-invariants` fail, and fail without this work too.
 
 Tools: `scripts/speed-profile.mjs`, `scripts/speed-save.mjs`, `scripts/speed-hash.mjs`. Tests: `speed-unexplored-draw`, `speed-crew-count`.
+
+# Second stage, December 25
+
+The owner's complaint was the frame rate, mostly at 16x. Codex Mac's timings on an 8 GB M1 with 323 people showed where a picture went at 16x (Low graphics): 44.5 of about 60 ms were world steps, 5.4 the scene, 2.9 the drawing.
+
+## Battles and crowds
+
+Same GitHub job before and after (10f559fd3 against fae8bdb2a), milliseconds of processor time a step.
+
+| Case | Before | After |
+|---|---:|---:|
+| Battle page, 200 against 200 | 20.7 | 14.8 |
+| Village, 200 against 200, 1x | 196 | 66 |
+| Village, 200 against 200, 16x | 1,519 | 268 |
+| 1,000 people | 150 | 108 |
+
+The goal of 60 ms at 1,000 people was not met. Single steps over 200 ms still occur in old worlds; the longest fell from 1.76 to 1.19 s.
+
+## The picture
+
+| Change | Before | After | Measured in |
+|---|---:|---:|---|
+| Finishing passes, 1600x900 | 2,969 ms | 1,387 ms | software drawing |
+| Lamps by day | 80 ms | 56 ms | software drawing |
+| Worn paths sent to the graphics chip | 4.3 MB each time | at most 29 KB | test |
+| Shaders built in the picture that changes the graphics level | 10 | 0 | test scene |
+
+A table for the ground noise was tried and dropped: no faster in software.
+
+## Picture and world
+
+- People and animals glide between two steps.
+- At 1x the full pace comes first. A step may last up to 1/10 s, less world time than one step at 16x.
+- At 16x the pace has a floor: what whole steps gave, less up to about 5%. Pictures get the rest.
+- Panels and the mouse no longer force the rest of a step into a picture.
+
+## The world beside the page
+
+With `world=away` in the address the village runs in a worker and the page keeps a copy that is told only what changed. It is off by default. A GitHub machine, 321 people at 16x, one run each: the usual picture cost the page 12 ms instead of 60.
+
+- Tests cover equal worlds on both sides, orders, new buildings, pause, saving, a failing worker and the change-over. A browser test plays a village with the mouse.
+- In first person and on the battle page the world stays on the page.
+- Workload estimates in a big town differed by about 2% between the copy and the world.
+
+## Measuring on a Mac
+
+F8 or `fps=1` in the address opens a small panel with a Copy button (`src/ui/speedPanel.ts`).
+
+## Not checked
+
+- Any of this stage except the battle page and the first part of the picture work on a real Mac.
+- The pace with the world beside the page, and its memory use.
+- Whether the change-over is felt in a large old village.

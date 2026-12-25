@@ -1,64 +1,61 @@
 import {useEffect,useRef,useState} from 'react';
-import {Copy,Plus,RotateCcw,Swords} from 'lucide-react';
+import {Castle,Equal,Minus,Mountain,PersonStanding,Play,Plus,RotateCcw,Sailboat,Shield,Swords,Tent,Trees,Waves,X} from 'lucide-react';
 import type {Engine} from '../game/engine';
-import {AGES,UNITS} from '../game/constants';
 import {COMBAT_RANKS} from '../game/warfare';
-import {applyTune,armySize,ENEMY,enemyTeam,fairArmies,FIELD,fieldText,kindsAt,PLACES,plainTune,reinforce,setEnemy,TUNES,usualEnemy,type Army,type Enemy,type FieldKind,type FieldSettings,type Place} from '../game/battleField';
-import {fieldSettings,openField,reopen,watchField} from '../game/battleOpen';
+import {GUNS,isGunKind} from '../game/guns';
+import {ageOfKind,armySize,FIELD,kindName,kindStep,mostGuns,plainTune,usualEnemy,type Army,type FieldKind,type FieldSettings,type Place} from '../game/battleField';
+import {fieldSettings,openField,watchField} from '../game/battleOpen';
+import {FightBar} from './soldiers/FightBar';
+import {artOf,TroopIcon} from './soldiers/troopArt';
 import './BattleSetup.css';
 
-/** The one thing the battle field adds to the game: a button that says who fights whom, where, and starts it over. */
-export default function BattleSetup({engine}:{engine:Engine}){
- const [set,setSet]=useState(fieldSettings),own=useRef(false),[open,setOpen]=useState(false),[copied,setCopied]=useState(''),[adding,setAdding]=useState<{side:0|1;type:FieldKind;n:number}|null>(null);
- useEffect(()=>{const t=setInterval(()=>watchField(engine),300);return()=>clearInterval(t);},[engine]);
- useEffect(()=>{
-  engine.fieldClick=open&&adding?p=>{const n=reinforce(engine.game,fieldSettings(),adding.side,adding.type,adding.n,p);if(n){reopen(engine);engine.view.rebuild(engine.game);}else engine.game.banner('Nobody can stand there, or that side is full',3);return true;}:null;
-  return()=>{engine.fieldClick=null;};
- },[engine,adding,open]);
- const lay=(next:FieldSettings)=>{setSet(next);setCopied('');setAdding(null);openField(engine,next);};
- /** These change the field that is open now; nothing starts over. */
- const live=(next:FieldSettings)=>{setSet(next);Object.assign(fieldSettings(),next);setCopied('');};
- const place=(p:Place)=>lay({...set,place:p,enemy:usualEnemy(p),...(own.current?{}:{armies:fairArmies(p)})});
- const army=(i:0|1,a:Army)=>{own.current=true;lay({...set,armies:set.armies.map((b,j)=>j===i?a:b) as [Army,Army]});};
- const age=(n:number)=>{
-  own.current=true;const kinds=kindsAt(n),swap=(a:Army):Army=>{const m=new Map<FieldKind,number>();for(const g of a.groups){const k=kinds.includes(g.type)?g.type:'spearman';m.set(k,(m.get(k)??0)+g.count);}return{...a,groups:[...m].map(([type,count])=>({type,count}))};};
-  lay({...set,age:n,armies:[swap(set.armies[0]),swap(set.armies[1])]});
- };
- const enemy=(to:Enemy)=>{live({...set,enemy:to});setEnemy(engine.game,fieldSettings(),to);};
- const tune=(part:Partial<FieldSettings['tune']>)=>{const next={...set,tune:{...set.tune,...part}};live(next);applyTune(engine.game,next.tune);};
- const copy=async()=>{const text=fieldText(set);try{await navigator.clipboard.writeText(text);setCopied('Copied');}catch{setCopied(text);}};
- const raiders=enemyTeam(set.place)===FIELD.raiders,theirs=raiders?'Raiders':'Theirs';
- return <div className="hw hw-battle" data-hw="hearth">
-  <button type="button" className="hw-btn-wide hw-battle-open" aria-expanded={open} onClick={()=>setOpen(!open)}><Swords size={20}/>Battle</button>
-  {open&&<aside className="hw-battle-set" aria-label="Battle">
-   <button type="button" className="hw-primary" onClick={()=>lay(set)}><RotateCcw size={18}/>Start again</button>
-   {!raiders&&<label>Enemy<select value={set.enemy} onChange={e=>enemy(e.target.value as Enemy)}>{ENEMY.map(([k,n])=><option key={k} value={k}>{n}</option>)}</select></label>}
-   <label>Ground<select value={set.place} onChange={e=>place(e.target.value as Place)}>{PLACES.map(([k,n])=><option key={k} value={k}>{n}</option>)}</select></label>
-   <label>Age<select value={set.age} onChange={e=>age(Number(e.target.value))}>{AGES.map((a,i)=><option key={a} value={i}>{a}</option>)}</select></label>
-   <Troops name="Yours" side="own" army={set.armies[0]} age={set.age} change={a=>army(0,a)}/>
-   <Troops name={theirs} side="foe" army={set.armies[1]} age={set.age} change={a=>army(1,a)}/>
-   <button type="button" className="hw-btn-wide" aria-pressed={!!adding} onClick={()=>setAdding(adding?null:{side:0,type:'spearman',n:10})}><Plus size={18}/>Add troops</button>
-   {adding&&<div className="hw-battle-add">
-    <select aria-label="Whose" value={adding.side} onChange={e=>setAdding({...adding,side:Number(e.target.value) as 0|1})}><option value={0}>Yours</option><option value={1}>{theirs}</option></select>
-    <select aria-label="Kind to add" value={adding.type} onChange={e=>setAdding({...adding,type:e.target.value as FieldKind})}>{kindsAt(set.age).map(k=><option key={k} value={k}>{UNITS[k].name}</option>)}</select>
-    <input aria-label="How many to add" type="number" min={1} max={100} value={adding.n} onChange={e=>setAdding({...adding,n:Math.max(1,Math.min(100,Number(e.target.value)||1))})}/><p>Click the ground.</p>
-   </div>}
-   <details><summary>Tune</summary>
-    {TUNES.map(([k,name,low,high])=><label key={k} className="is-dial">{name}<output>×{set.tune[k]}</output><input type="range" min={low} max={high} step={.05} value={set.tune[k]} onChange={e=>tune({[k]:Number(Number(e.target.value).toFixed(2))})}/></label>)}
-    <label className="is-dial">Company size<output>{set.tune.company}</output><input type="range" min={20} max={48} step={2} value={set.tune.company} onChange={e=>tune({company:Number(e.target.value)})}/></label>
-    <button type="button" className="hw-btn-wide" onClick={()=>tune(plainTune())}>As in the game</button>
-    <button type="button" className="hw-btn-wide" onClick={()=>void copy()}><Copy size={18}/>{copied==='Copied'?'Copied':'Copy the numbers'}</button>
-    {copied&&copied!=='Copied'&&<textarea readOnly aria-label="Numbers" value={copied} onFocus={e=>e.target.select()}/>}
-   </details>
-  </aside>}
- </div>;
+/** A few troops to choose from in each time, so that the choice fits on one screen. */
+const TIMES:{name:string;kinds:FieldKind[];ready:number[]}[]=[
+ {name:'Ancient',kinds:['spearman','swordsman','archer','lightHorse','stoneThrower','ram'],ready:[40,20,20,12,2,1]},
+ {name:'Medieval',kinds:['pikeman','swordsman','archer','lancer','trebuchet','ram'],ready:[30,20,25,20,1,1]},
+ {name:'Gunpowder',kinds:['pikeman','swordsman','matchlock','cavalry','cannon'],ready:[25,10,40,15,3]},
+ {name:'Modern',kinds:['rifledMusket','boltRifle','machineGun','cavalry','quickGun'],ready:[20,40,4,10,3]}];
+const GROUNDS:[Place,string,typeof Trees][]=[['field','Field',Trees],['ford','River',Waves],['hill','Hill',Mountain],['attack','Storm',Castle],['defend','Defend',Shield],['land','Raid',Tent],['boat','Ships',Sailboat]];
+const ageOf=(armies:readonly Army[])=>Math.max(3,...armies.flatMap(a=>a.groups.map(g=>ageOfKind(g.type))));
+const made=(t:number,counts:readonly number[],skill:number):Army=>({skill,groups:TIMES[t].kinds.map((type,i)=>({type,count:counts[i]})).filter(g=>g.count>0)});
+type Pick={time:number;place:Place;sides:[{n:number[];skill:number},{n:number[];skill:number}]};
+const KEEP='hearthwild:battle-pick',plain=():Pick=>({time:0,place:'field',sides:[{n:[...TIMES[0].ready],skill:2},{n:[...TIMES[0].ready],skill:2}]});
+function last():Pick{
+ try{const p=JSON.parse(localStorage.getItem(KEEP)??'null') as Pick|null;if(p&&TIMES[p.time]&&GROUNDS.some(g=>g[0]===p.place)&&p.sides?.length===2&&p.sides.every(s=>Array.isArray(s.n)&&s.n.length===TIMES[p.time].kinds.length&&s.n.every(Number.isFinite)&&s.n.some(n=>n>0)&&s.skill>=0&&s.skill<=5))return p;}catch{/* a page that keeps nothing */}
+ return plain();
 }
-function Troops({name,side,army,age,change}:{name:string;side:'own'|'foe';army:Army;age:number;change:(a:Army)=>void}){
- const size=armySize(army),of=(k:FieldKind)=>army.groups.find(g=>g.type===k)?.count??0;
- const put=(k:FieldKind,n:number)=>{const c=Math.max(0,Math.min(n,FIELD.most-(size-of(k)))),groups=[...army.groups.filter(g=>g.type!==k),{type:k,count:c}].filter(g=>g.count).sort((a,b)=>kindsAt(9).indexOf(a.type)-kindsAt(9).indexOf(b.type));if(groups.length)change({...army,groups});};
- return <fieldset className={side}><legend>{name} <b>{size}</b></legend>
-  {kindsAt(age).map(k=><div key={k}><span>{UNITS[k].name}</span><button type="button" aria-label={`Fewer ${UNITS[k].name}`} disabled={!of(k)} onClick={()=>put(k,of(k)-5)}>−</button>
-   <input type="number" aria-label={`${name} ${UNITS[k].name}`} min={0} max={FIELD.most} value={of(k)} onChange={e=>put(k,Number(e.target.value)||0)}/><button type="button" aria-label={`More ${UNITS[k].name}`} disabled={size>=FIELD.most} onClick={()=>put(k,of(k)+5)}>+</button></div>)}
-  <label>Skill<select value={army.skill} onChange={e=>change({...army,skill:Number(e.target.value)})}>{COMBAT_RANKS.map((r,i)=><option key={r} value={i}>{r}</option>)}</select></label>
- </fieldset>;
+const settingsOf=(p:Pick):FieldSettings=>{const armies=p.sides.map(s=>made(p.time,s.n,s.skill)) as [Army,Army];return{...fieldSettings(),place:p.place,enemy:usualEnemy(p.place),armies,age:ageOf(armies),tune:plainTune()};};
+
+/** The battle page opens on this: who fights whom, and where. Start, and it is out of the way. */
+export default function BattleSetup({engine}:{engine:Engine}){
+ const [pick,setPick]=useState(last),[open,setOpen]=useState(true),laid=useRef(false);
+ useEffect(()=>{if(open){engine.game.state.paused=true;return;}const t=setInterval(()=>watchField(engine),300);return()=>clearInterval(t);},[engine,open]);
+ const start=()=>{laid.current=true;try{localStorage.setItem(KEEP,JSON.stringify(pick));}catch{/* fine */}setOpen(false);openField(engine,settingsOf(pick));};
+ const side=(i:number,part:Partial<Pick['sides'][0]>)=>setPick(p=>({...p,sides:p.sides.map((s,j)=>j===i?{...s,...part}:s) as Pick['sides']}));
+ if(!open)return <div className="hw-battle"><div className="bs-bar">
+   <button type="button" aria-label="Choose armies" title="Choose armies" onClick={()=>setOpen(true)}><Swords size={23}/></button>
+   <button type="button" aria-label="Again" title="Again" onClick={start}><RotateCcw size={22}/></button>
+   <button type="button" aria-label="Fight as one of them" title="Fight as one of them (Y)" onClick={()=>engine.toggleFirstPerson()}><PersonStanding size={25}/></button>
+  </div><FightBar engine={engine}/></div>;
+ return <div className="hw-battle is-setup"><section className="bs" role="dialog" aria-label="Choose the battle">
+  {laid.current&&<button type="button" className="bs-x" aria-label="Back to the fight" onClick={()=>{setOpen(false);engine.game.state.paused=false;}}><X size={22}/></button>}
+  <div className="bs-seg" role="radiogroup" aria-label="Time">{TIMES.map((t,i)=><button key={t.name} type="button" role="radio" aria-checked={pick.time===i} onClick={()=>setPick(p=>({...p,time:i,sides:p.sides.map(s=>({...s,n:[...t.ready]})) as Pick['sides']}))}>{t.name}</button>)}</div>
+  <div className="bs-armies">
+   <Side side="own" time={pick.time} {...pick.sides[0]} change={s=>side(0,s)}/>
+   <button type="button" className="bs-same" aria-label="Same on both sides" title="Same on both sides" onClick={()=>side(1,{n:[...pick.sides[0].n],skill:pick.sides[0].skill})}><Equal size={22}/></button>
+   <Side side="foe" time={pick.time} {...pick.sides[1]} change={s=>side(1,s)}/>
+  </div>
+  <div className="bs-grounds" role="radiogroup" aria-label="Ground">{GROUNDS.map(([k,n,I])=><button key={k} type="button" role="radio" aria-checked={pick.place===k} onClick={()=>setPick(p=>({...p,place:k}))}><I size={28}/>{n}</button>)}</div>
+  <button type="button" className="bs-start" onClick={start}><Play size={24} fill="currentColor"/>Fight</button>
+ </section></div>;
+}
+function Side({side,time,n,skill,change}:{side:'own'|'foe';time:number;n:number[];skill:number;change:(s:{n?:number[];skill?:number})=>void}){
+ const kinds=TIMES[time].kinds,army=made(time,n,skill),size=armySize(army),whose=side==='own'?'Yours':'Theirs';
+ const put=(i:number,to:number)=>{const k=kinds[i],crew=isGunKind(k)?GUNS[k].crew:1,room=Math.floor((FIELD.most-(size-n[i]*crew))/crew),c=Math.max(0,Math.min(to,room,isGunKind(k)?mostGuns:FIELD.most)),next=n.map((v,j)=>j===i?c:v);if(next.some(v=>v>0))change({n:next});};
+ return <div className={'bs-side is-'+side} role="group" aria-label={whose}>
+  <header><div className="bs-who"><small>{whose} · men</small><b>{size}</b></div><span role="radiogroup" aria-label={`${whose}: skill`}>{COMBAT_RANKS.map((r,i)=><button key={r} type="button" role="radio" aria-checked={skill===i} className={i<=skill?'is-lit':undefined} aria-label={r} title={r} onClick={()=>change({skill:i})}><i/></button>)}</span></header>
+  <div className="bs-troops" style={{gridTemplateColumns:`repeat(${kinds.length},minmax(0,1fr))`}}>{kinds.map((k,i)=>{const step=kindStep(k);return <div key={k} className={'bs-troop'+(n[i]?' has':'')}>
+   <button type="button" className="bs-more" aria-label={`More: ${kindName(k)}`} title={kindName(k)} onClick={()=>put(i,n[i]+step)}><TroopIcon art={artOf(k)} size={42}/><b>{n[i]}</b><small>{kindName(k)}</small></button>
+   <span><button type="button" aria-label={`Fewer: ${kindName(k)}`} disabled={!n[i]} onClick={()=>put(i,n[i]-step)}><Minus size={20}/></button><button type="button" aria-label={`Add: ${kindName(k)}`} onClick={()=>put(i,n[i]+step)}><Plus size={20}/></button></span></div>;})}</div>
+ </div>;
 }

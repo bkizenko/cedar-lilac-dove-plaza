@@ -1,11 +1,15 @@
 import {missionMayTargetCivilian} from './conflictIntent';
 import {hasShield} from './arms/shields';
 import {quiverAI} from './arms/quiver';
+import {crewAI} from './guns/work';
+import {wallAI} from './wallTop';
+import {pressedAI} from './arms/pressed';
+import {watchAim} from './arms/aim';
 import {tickWinterTraining} from './arms/winterTraining';
 import type {Game} from './sim';
 import type {Building,Unit} from './types';
 import {counterMatchup,roleOfType,type CombatFacts} from './combatCounters';
-import {BATTLE_RULES,eachNear,fallen,noteFallen,hot,inReach,moment,moments} from './strike';
+import {eachNear,fallen,noteFallen,hot,inReach,moment,moments,pastHelp} from './strike';
 import {assignFormation,formationOf,suitedFormation,unitCombatRole} from './combatDoctrine';
 import {auraOver,commanderAuraFor,commanderByUnit,commandersState} from './commanders';
 import {combatLevel} from './warfare';
@@ -20,12 +24,16 @@ import {isLeaving,isRouted} from './battleState';
 import {newAdvanceTactic} from './playerTactical';
 import {tuningOf} from './combatTuning';
 import {noticeMeters} from './ranks';
+import {placeOf} from './heldRanks';
+import {dreadOf,pushFeeling,rideAgain} from './charge';
 import {tellTwice} from './looseBody';
 import {withdrawSocietyRaid} from './rivalActivity';
-import {byHand,handAI} from './fighterHands';
+import {BY_HAND,byHand,handAI,handOf} from './fighterHands';
 import {COMMAND_RULES,commandedAI,commandHost} from './fieldCommand';
 export {isLeaving,isRouted,battlePace} from './battleState';
-export {BATTLE_RULES,cannonSplash,noteBlow,noteSwing,strikeFacts,strikeSide} from './strike';
+import {BATTLE_RULES} from './battleRules';
+export {BATTLE_RULES} from './battleRules';
+export {cannonSplash,noteBlow,noteSwing,strikeFacts,strikeSide} from './strike';
 
 const R=BATTLE_RULES;
 type Point={x:number;z:number};
@@ -42,7 +50,7 @@ function plainScore(u:Unit,t:Unit,d:number){
  const gain=counterMatchup(plainFacts(u),plainFacts(t)).multiplier;
  let score=Math.max(0,d-u.range)-clamp((gain-1)*6,-4,6)-(1-t.hp/Math.max(1,t.maxHp))*3;
  if(!fighter(t)&&t.order!=='attack')score+=6;
- if(isRouted(t))score+=5;
+ if(isRouted(t))score+=unitCombatRole(u)==='mounted'?-2:5; // horsemen are there to ride them down
  return score;
 }
 function crowded(g:Game,u:Unit,t:Unit,score:number){
@@ -87,6 +95,7 @@ export function answerFromPost(g:Game,u:Unit):boolean{
  if(u.team!==0||!u.stationOnArrival||u.standingGuard||u.conflictIntent==='capture'||u.conflictIntent==='occupy'||u.escortId!==undefined||!fighter(u))return false;
  const m=moments.get(u);let foe:Unit|undefined;
  if(m?.hurtBy!==undefined&&g.state.time-m.hurtAt<=1.5)foe=g.state.units.find(e=>e.id===m.hurtBy);
+ if(!foe&&m?.shotBy!==undefined&&g.state.time-(m.shotAt??-1e9)<=1.5)foe=g.state.units.find(e=>e.id===m.shotBy);
  else if(u.range<8&&g.state.time-(hot.get(g)??-1e9)<1.5){ // the fight has reached the comrades beside us
   let near:number=R.stepUpMeters;eachNear(g,u.x,u.z,near,(e,d)=>{if(d<near&&e.team!==u.team&&e.order==='attack'&&fighter(e)&&!isLeaving(e)&&g.isFoe(u.team,e.team)){near=d;foe=e;}});
  }
@@ -107,12 +116,12 @@ function ownHomes(g:Game,team:number):Point[]{
  const halls=g.state.buildings.filter(b=>b.team===team&&b.hp>0&&!b.plannedCost&&b.build>=1&&(b.type==='townhall'||b.type==='keep'));
  if(halls.length)return halls;const c=team===3?null:g.campOf(team);return c?[c]:[];
 }
-const setNerve=(u:Unit,n:number)=>{if(n>=1)delete u.nerve;else u.nerve=Math.max(0,Math.round(n*1e4)/1e4);};
+export const setNerve=(u:Unit,n:number)=>{if(n>=1)delete u.nerve;else u.nerve=Math.max(0,Math.round(n*1e4)/1e4);};
 /** What wore a fighter's nerve down, so that the reason given is the real one. */
-type Cause={fell:number;odds:number;behind:number;hurt:number;ran:number;dread:number};
+type Cause={fell:number;odds:number;behind:number;hurt:number;ran:number;dread:number;charge:number;driven:number};
 /** a company known for its terror, this near, and what it does to a heart each second */
 const DREAD_METERS=14,DREAD=.022;
-const causes=new WeakMap<Unit,Cause>(),WHY:Record<keyof Cause,string>={fell:'Too many fell',odds:'Outnumbered',behind:'Attacked from behind',hurt:'Badly hurt',ran:'Others ran',dread:'Terrified'};
+const causes=new WeakMap<Unit,Cause>(),WHY:Record<keyof Cause,string>={fell:'Too many fell',odds:'Outnumbered',behind:'Attacked from behind',hurt:'Badly hurt',ran:'Others ran',dread:'Terrified',charge:'They could not face the charge',driven:'Driven back'};
 const whyBroken=(c:Cause)=>WHY[(Object.keys(WHY) as (keyof Cause)[]).reduce((a,b)=>c[b]>c[a]?b:a)];
 /** People who plainly outnumber the enemy, friends coming up included, do not run: only the badly hurt do, or those hopelessly outmatched in arms. */
 function holdsTheField(g:Game,u:Unit){
@@ -135,7 +144,7 @@ function reviewNerve(g:Game,dt:number){
   });
   const m=moments.get(u),old=nerveOf(u);if(!foes&&old>=1&&!u.rout&&!m?.sideHits&&!m?.rearHits&&!lost.length)continue;
   const self=strength(u),mine=friends+self,ratio=foes/Math.max(.2,mine);
-  let fear=0,heart=0;const cause=causes.get(u)??{fell:0,odds:0,behind:0,hurt:0,ran:0,dread:0},was=(k:keyof Cause)=>{cause[k]+=fear-felt;felt=fear;};let felt=0;
+  let fear=0,heart=0;const cause=causes.get(u)??{fell:0,odds:0,behind:0,hurt:0,ran:0,dread:0,charge:0,driven:0},was=(k:keyof Cause)=>{cause[k]+=fear-felt;felt=fear;};let felt=0;
   for(const f of lost){if(Math.hypot(f.x-u.x,f.z-u.z)>R.senseMeters)continue;
    if(f.team===u.team){fear+=R.friendFell*f.s/(mine+f.s);if(f.lead)fear+=R.leaderFell;was('fell');}
    else if(g.isFoe(u.team,f.team))heart+=R.foeFell*f.s/(foes+mine+f.s);}
@@ -144,6 +153,7 @@ function reviewNerve(g:Game,dt:number){
    if(mates)fear+=R.panic*running/mates*dt;was('ran');
    if(contact&&beside)fear+=R.flanked*Math.min(1,beside/3)*dt;was('behind'); // the enemy stands beside or behind our front
    if(contact&&u.hp<u.maxHp*.4)fear+=R.wounded*dt;was('hurt');
+   fear+=dreadOf(g,u)*dt;was('charge');const push=pushFeeling(g,u)*dt;if(push>0)heart+=push;else fear-=push;was('driven');
    if(dread)fear+=DREAD*dt;was('dread');
   }else heart+=R.calm*dt;
   if(m){fear+=Math.min(4,m.sideHits)*R.sideHit+Math.min(4,m.rearHits)*R.rearHit+Math.min(2,m.chargeHits)*R.chargeHit*(m.chargeWeight??1);m.sideHits=m.rearHits=m.chargeHits=0;was('behind');}
@@ -349,7 +359,7 @@ function judgeBands(g:Game){
     else{band.waitUntil||=g.state.time+R.musterSeconds;if(g.state.time<band.waitUntil)band.gather=true;else{band.formed=true;band.waitUntil=0;}}}
    continue;
   }
-  if(!band.shaped&&seen.foes&&seen.nearest>12){band.shaped=true;takeShape(g,here,head,seen);}
+  if(!band.shaped&&seen.foes&&seen.nearest>12&&seen.nearest<30){band.shaped=true;takeShape(g,here,head,seen);}
   const inContact=seen.nearest<8,bold=clamp(1.25-(g.tribe(band.team)?.aggro??.5)*.5,.75,1.25),turn=(inContact?R.breakOffOdds:R.turnBackOdds)*bold;
   const missing=members.length-here.length;
   if(seen.odds<R.waitOdds&&missing>=Math.max(1,members.length*.2)&&!inContact&&seen.nearest>14){
@@ -387,7 +397,7 @@ function pressOn(g:Game,members:readonly Unit[],head:Unit){
 function takeShape(g:Game,here:readonly Unit[],head:Unit,seen:{odds:number}){
  const now=formationOf(g,head);if(!now)return;const mine=here.filter(u=>formationOf(g,u)?.id===now.id),foes:Unit[]=[];if(mine.length<4)return;
  eachNear(g,head.x,head.z,R.sightMeters,o=>{if(fighter(o)&&!isLeaving(o)&&o.team!==head.team&&g.isFoe(head.team,o.team))foes.push(o);});
- const kind=suitedFormation(mine,foes,seen.odds);if(kind===now.kind)return;
+ const kind=suitedFormation(mine,foes,Math.min(seen.odds,1.5));if(kind===now.kind)return;if(placeOf(g,head)){now.kind=kind;return;} // ranks change shape as they walk, nobody goes back to begin anew
  const to=head.attackDestination??{x:head.tx,z:head.tz},goal=mine.some(u=>u.attackDestination),slots=assignFormation(g,[...mine],to.x,to.z,false,kind,true);if(!slots)return;
  let x=0,z=0;for(const u of mine){x+=u.attackDestination?.x??u.tx;z+=u.attackDestination?.z??u.tz;}x/=mine.length;z/=mine.length;
  mine.forEach((u,i)=>{const p={x:x+slots[i].ox,z:z+slots[i].oz};if(goal)u.attackDestination=p;if(!u.target){u.tx=p.x;u.tz=p.z;}g.invalidateRoute(u);});
@@ -403,17 +413,27 @@ function fallBack(g:Game,band:Band,why='The odds are bad — falling back'){
 // -- hooks --------------------------------------------------------------------------------------------------------------
 /** Before any other thinking: people who have broken or are falling back do only that. */
 export function battleAI(g:Game,u:Unit,dt:number):boolean{
+ // The player's own person first, fighter or not.
+ if((handOf(u)||u.workReason===BY_HAND)&&!u.boat){
+  const m=moment(u),step=Math.hypot(u.x-m.px,u.z-m.pz);if(step>u.speed*dt*.5)m.run=Math.min(60,m.run+step);else if(step<u.speed*dt*.15)m.run=0;m.px=u.x;m.pz=u.z;
+  if(handAI(g,u,dt))return true;
+ }
  if(u.drilling?.levy&&!u.emergency)return drillGroundAI(g,u,dt);
  if(u.team===0&&!u.militia&&u.type==='worker'&&!u.rout&&!u.withdraw)return false;
  const m=moments.get(u);
  if(m){const step=Math.hypot(u.x-m.px,u.z-m.pz);if(step>u.speed*dt*.5)m.run=Math.min(60,m.run+step);else if(step<u.speed*dt*.15)m.run=0;m.px=u.x;m.pz=u.z;}
  else if(roleOfType(u.type)==='mounted')moment(u);
- if(handAI(g,u,dt))return true;
  if(u.prisoner||u.hp<=0||u.boat){if(u.rout)delete u.rout;if(u.withdraw)delete u.withdraw;return false;}
+ if(u.wallStand&&(u.rout||u.withdraw)){u.order='move';if(wallAI(g,u,dt)&&u.wallStand)return true;}
  if(u.rout){routAI(g,u,dt);return true;}
  if(u.withdraw)return withdrawAI(g,u,dt);
+ if(u.gunId!==undefined&&crewAI(g,u,dt))return true;
+ if((u.wallStand||g.state.ladders)&&wallAI(g,u,dt))return true;
  if(u.drilling&&drillGroundAI(g,u,dt))return true;
+ if(u.range>=8)watchAim(g,u);
+ if(pressedAI(g,u,dt))return true;
  if(quiverAI(g,u,dt))return true;
+ if(rideAgain(g,u,dt))return true;
  if(u.assault)assaultAI(g,u);
  if(commandedAI(g,u,dt))return true;
  const band=bandOf.get(u);
@@ -456,7 +476,7 @@ export const nerveWord=(u:Unit)=>u.rout?'Running':u.withdraw?'Falling back':nerv
 // -- struck down ------------------------------------------------------------------------------------------------------
 /** Does this body live through a blow that would have ended it? People differ, and the same person has less luck when already hurt and running. Same for every people. */
 export function strickenNotKilled(g:Game,u:Unit):boolean{
- if(u.prisoner)return false;const luck=((Math.imul(u.id,2654435761)^Math.imul(Math.floor(g.state.time*2)+7,40503))>>>0)%1000/1000;
+ if(u.prisoner||pastHelp.has(u))return false;const luck=((Math.imul(u.id,2654435761)^Math.imul(Math.floor(g.state.time*2)+7,40503))>>>0)%1000/1000;
  return luck<(isRouted(u)||u.hp<=u.maxHp*.2?R.caughtShare:R.woundedShare);
 }
 /** Out of the fight: friends count them as fallen, foes leave them, and they get away as best they can. */

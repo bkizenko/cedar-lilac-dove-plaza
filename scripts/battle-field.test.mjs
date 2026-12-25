@@ -30,7 +30,7 @@ test('every place sets out two armies that can reach each other, his picked and 
  for(const [place] of PLACES){
   const set=small(place),g=buildField(set),r=rosterOf(g);
   assert.equal(r.mine.length,12);assert.equal(r.theirs.length,12);assert.ok(r.mine.every(u=>u.selected&&u.team===0));assert.ok(r.theirs.every(u=>u.team===enemyTeam(place)&&g.isFoe(0,u.team)));
-  for(const u of place==='boat'?r.mine:[...r.mine,...r.theirs])assert.ok(g.walkable(u.x,u.z),`${place}: ${u.type} stands at ${u.x},${u.z}`);
+  for(const u of place==='boat'?r.mine:[...r.mine,...r.theirs].filter(u=>!u.wallStand?.top))assert.ok(g.walkable(u.x,u.z),`${place}: ${u.type} stands at ${u.x},${u.z}`);
   if(!STANDS[place].walls&&STANDS[place].walls!==0)assert.ok(g.workBoard.connected(g,r.mine[0].x,r.mine[0].z,r.theirs[0].x,r.theirs[0].z),place+' has a way across');
   assert.equal(g.state.paused,false,'the field is live at once');if(enemyTeam(place)===FIELD.raiders)continue;const before=[...r.mine,...r.theirs].map(u=>[u.x,u.z]);run(g,3);assert.ok([...r.mine,...r.theirs].every((u,i)=>Math.hypot(u.x-before[i][0],u.z-before[i][1])<1.5),place+': both sides stand');assert.equal(stirred(g),false);
  }

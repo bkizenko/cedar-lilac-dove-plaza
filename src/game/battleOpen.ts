@@ -1,6 +1,6 @@
 import type {Engine} from './engine';
 import {battleColours} from '../scene/peopleAdapter';
-import {buildField,deployArmies,enemyTeam,plainField,resultOf,rosterOf,setEnemy,STANDS,stirred,type FieldSettings} from './battleField';
+import {buildField,deployArmies,enemyTeam,plainField,resultOf,rosterOf,setEnemy,standEasy,STANDS,stirred,type FieldSettings} from './battleField';
 
 /** What the field was opened with, for the setup button and Start again. */
 let settings:FieldSettings=plainField();
@@ -13,6 +13,7 @@ export function openField(e:Engine,set:FieldSettings=settings){
  // Open ground takes no harm, so there only the people are set out again. Walls are built anew.
  if(g.fieldOnly&&!g.state.buildings.length&&g.fieldPlace===set.place+set.age){deployArmies(g,set);g.state.paused=false;e.view.rebuild(g);}
  else{const field=buildField(set);field.fieldPlace=set.place+set.age;battleColours.set(field,{0:'#2f6fb8',[enemyTeam(set.place)]:'#b03a26'});e.mapZoom=3.2;e.beginSandbox(field);}
+ e.game.clearSelect(); // the whole field first; a click picks a company
  const v=e.view,dx=at.theirs.x-at.mine.x,dz=at.theirs.z-at.mine.z;
  const far=Math.hypot(dx,dz),forwardX=dx/far,forwardZ=dz/far;
  // Look just ahead of our ranks. A wide line needs room between the orders
@@ -24,26 +25,27 @@ export function openField(e:Engine,set:FieldSettings=settings){
  const left=document.querySelector('.hw-bottom>.hw-sel')?.getBoundingClientRect().right;
  const right=document.querySelector('.hw-mapdock')?.getBoundingClientRect().left;
  // Before the HUD mounts, reserve space for both side panels.
- const start=left&&left<width*.5?left/width:.35;
- const end=right&&right>width*.5?right/width:.8;
+ const start=left&&left<width*.5?left/width:.04;
+ const end=right&&right>width*.5?right/width:.84;
  const cameraWidth=2*Math.tan(v.camera.fov*Math.PI/360)*v.camera.aspect;
  const dist=Math.max(at.dist,(halfWidth+3)*2/(cameraWidth*Math.max(.3,end-start)*.85));
- // Leave the rearmost rank above the bottom orders dock.
- const rear=Math.max(0,...mine.map(u=>(at.mine.x-u.x)*forwardX+(at.mine.z-u.z)*forwardZ));
- const ahead=Math.min(far*.5,dist*.18-rear);
- const shift=((start+end)/2-.5)*cameraWidth*(dist-ahead*Math.cos(.86));
+ // Both armies stand in the picture from the first moment: ours below, theirs above.
+ const see=Math.min(far,64),d=Math.max(dist,see*1.5),ahead=see*.36;
+ const shift=((start+end)/2-.5)*cameraWidth*d;
  const x=at.mine.x+forwardX*ahead+forwardZ*shift,z=at.mine.z+forwardZ*ahead-forwardX*shift;
  v.look.set(x,game.height(x,z)+.5,z);
- v.dist=dist;v.pitch=.86;v.yaw=Math.atan2(-dx,-dz);
+ v.dist=d;v.pitch=.8;v.yaw=Math.atan2(-dx,-dz);
  e.canvas.focus();e.pushHud();
 }
 const told=new WeakMap<object,true>();
-/** A few times a second: his first move wakes the other side, and the end is said in the game's own banner. */
+const opened=new WeakMap<object,number>();
+/** A few times a second: the other side comes on by itself after a breath (or at his first move), and the end is said in the game's own banner. */
 export function watchField(e:Engine){
  const g=e.game,r=g.fieldOnly?rosterOf(g):undefined;if(!r)return;
- if(r.startedAt===null&&stirred(g))setEnemy(g,settings);
- const end=resultOf(g);if(!end||told.has(r))return;told.set(r,true);
- g.banner(`${end.won===null?'Nobody is left on the field.':end.won?'The field is yours.':'The field is lost.'} Yours: ${end.mine.fell} fell, ${end.mine.ran} fled. Theirs: ${end.theirs.fell} fell, ${end.theirs.ran} fled.${end.why?` What told most: ${end.why.toLowerCase()}.`:''}`,25);e.pushHud();
+ if(!opened.has(r))opened.set(r,g.state.time);
+ if(r.startedAt===null&&(stirred(g)||g.state.time-opened.get(r)!>4))setEnemy(g,settings);
+ const end=resultOf(g);if(!end||told.has(r))return;told.set(r,true);if(end.won&&settings.place==='attack')standEasy(g);
+ g.banner(`${end.story} Yours: ${end.mine.fell} fell, ${end.mine.ran} fled. Theirs: ${end.theirs.fell} fell, ${end.theirs.ran} fled.${end.why?` What told most: ${end.why.toLowerCase()}.`:''}`,25);e.pushHud();
 }
 /** After more people have come in: a later end is told again. */
 export const reopen=(e:Engine)=>{told.delete(rosterOf(e.game));};

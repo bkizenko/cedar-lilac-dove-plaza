@@ -9,7 +9,7 @@ import {formationOf,assignCompanies} from '../src/game/combatDoctrine.ts';
 import {nerveOf} from '../src/game/battle.ts';
 import {applyEngineCommand,isEngineDispatchCommand} from '../src/game/engineDispatch.ts';
 
-const field=(skill=2,count=1,enemy='still')=>{const s=plainField();s.enemy=enemy;for(const a of s.armies){a.skill=skill;for(const g of a.groups)g.count*=count;}const g=buildField(s);return{g,s,mine:rosterOf(g).mine,theirs:rosterOf(g).theirs};};
+const field=(skill=2,count=1,enemy='still')=>{const s=plainField();s.enemy=enemy;for(const a of s.armies){a.skill=skill;a.groups=a.groups.filter(g=>g.type!=='lightHorse');for(const g of a.groups)g.count*=count;}const g=buildField(s);return{g,s,mine:rosterOf(g).mine,theirs:rosterOf(g).theirs};};
 const run=(g,seconds,each)=>{for(let t=0;t<seconds;t+=.1){g.step(.1);each?.();}};
 const mean=l=>({x:l.reduce((n,u)=>n+u.x,0)/l.length,z:l.reduce((n,u)=>n+u.z,0)/l.length});
 const turn=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));

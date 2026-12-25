@@ -22,11 +22,11 @@ export class Glide{
   this.every=fresh||gap>GLIDE_RULES.longestMs*2?0:Math.min(GLIDE_RULES.longestMs,this.every?this.every+(gap-this.every)*.3:gap);this.last=now;
  }
  /** Draw with everybody on their way. */
- show(state:State,now:number,draw:()=>void){
+ show(state:State,now:number,draw:()=>void,/** already where they belong: the one the player walks */except?:object){
   const k=this.along(now),held=this.lent;if(this.state!==state){draw();return;}
   // Also when they have arrived: in the middle of an open step some have moved on already and others have not.
   const units=state.units,wild=state.wildlife??[],n=units.length,all=n+wild.length;held.length=all*5;
-  const lend=(u:Moving,o:number)=>{held[o]=u.x;held[o+1]=u.y;held[o+2]=u.z;held[o+3]=u.facing;held[o+4]=u.stride??NaN;const p=this.paths.get(u);if(!p||p.at!==this.step)return;
+  const lend=(u:Moving,o:number)=>{held[o]=u.x;held[o+1]=u.y;held[o+2]=u.z;held[o+3]=u.facing;held[o+4]=u.stride??NaN;const p=this.paths.get(u);if(!p||p.at!==this.step||u===except)return;
    u.x=p.ax+(p.bx-p.ax)*k;u.y=p.ay+(p.by-p.ay)*k;u.z=p.az+(p.bz-p.az)*k;u.facing=k>=1?p.bf:p.af+p.turn*k;if(u.stride!==undefined)u.stride=p.as+(p.bs-p.as)*k;};
   const back=(u:Moving,o:number)=>{u.x=held[o];u.y=held[o+1];u.z=held[o+2];u.facing=held[o+3];if(u.stride!==undefined)u.stride=held[o+4];};
   const people=[...units,...wild];let i=0;
