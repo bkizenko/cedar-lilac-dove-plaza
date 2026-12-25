@@ -7,7 +7,7 @@ import {craftingBenches,craftingQueue} from '../../game/crafting';
 import {HUNTING_WEAPONS} from '../../game/hunting';
 import {equipmentAt} from '../../game/equipmentOrders';
 
-const kinds=['spear','bow'] as const;
+const kinds=['spear','bow','arrows','shield'] as const;
 type Kind=typeof kinds[number];
 
 /** One row per weapon. Cancel at the original bench even if a faster one
@@ -24,7 +24,7 @@ export function weaponRows(g:Game){
   const waiting=orders.filter(o=>o.kind===kind&&benches.some(({b})=>b.id===o.site)),order=waiting[0];
   const work=g.state.units.filter(u=>u.hp>0&&u.team===0&&u.weaponWork?.kind===kind);
   const maker=work.find(u=>!u.weaponWork?.paused)?.weaponWork;
-  const item=WEAPONS[kind],stock=kind==='spear'?t.spears:t.bows;
+  const item=WEAPONS[kind],bag=t.items??{},stock=kind==='spear'?t.spears:kind==='bow'?t.bows:kind==='arrows'?Math.floor(bag.arrows??0):(bag.hideShield??0)+(bag.woodShield??0)+(bag.bronzeShield??0);
   const bench=order?benches.find(({b})=>b.id===order.site)?.b:site;
   const command=bench?{kind:'equipment-order' as const,item:kind,workplaceId:bench.id,cancel:!!order}:null;
   const seconds=bench?item.seconds*weaponBenchFactor(kind,bench.type):0;
@@ -36,7 +36,11 @@ export function weaponRows(g:Game){
 }
 function WeaponMark({kind}:{kind:Kind}){
  return <svg aria-hidden="true" viewBox="0 0 60 60" width="50" height="50" fill="none" strokeLinecap="round" strokeLinejoin="round">
-  {kind==='bow'?<>
+  {kind==='shield'?<>
+   <circle cx="30" cy="30" r="22" fill="#9a6a3c" stroke="#e1af72" strokeWidth="3"/><path d="M30 9V51M19 12V48M41 12V48" stroke="#734220" strokeWidth="2"/><circle cx="30" cy="30" r="6" fill="#d8d3c0" stroke="#4c4435" strokeWidth="1.5"/>
+  </>:kind==='arrows'?<>
+   {[0,12,24].map(d=><g key={d}><path d={`M${8+d} 50L${26+d} 12`} stroke="#e1af72" strokeWidth="2.6"/><path d={`M${23+d} 14L${29+d} 6L${30+d} 16Z`} fill="#e2dfc7" stroke="#4c4435"/><path d={`M${6+d} 47L${11+d} 44M${8+d} 52L${13+d} 49`} stroke="#ece0ca" strokeWidth="2"/></g>)}
+  </>:kind==='bow'?<>
    <path d="M10 8L50 51" stroke="#d2c49f" strokeWidth="1.4"/>
    <path d="M10 8Q24 5 40 20T50 51" stroke="#734220" strokeWidth="6"/>
    <path d="M10 7Q24 4 40 19T50 50" stroke="#e6ad64" strokeWidth="2.6"/>
@@ -81,7 +85,7 @@ export function WeaponsCraft({engine,onChooseSite}:{engine:Engine;onChooseSite:(
    {rows.map(({kind,item,stock,status,bench,seconds,command})=><div className="hw-household-actions" key={kind}>
     <WeaponMark kind={kind}/>
     <div style={{flex:'1 1 155px'}}><strong>{item.name}</strong> · {stock} in store
-     <small>{kind==='spear'?'Close defence against riders':'Hunt from '+HUNTING_WEAPONS.bow.range+' m away'}</small>
+     <small>{({spear:'Close defence against riders',bow:'Comes with a dozen arrows. Hunts from '+HUNTING_WEAPONS.bow.range+' m away',arrows:'For bowmen and towers. Fallen ones are gathered up',shield:'Stops arrows and blows from the front. A hide saves half the wood'} as const)[kind]}</small>
     </div>
     <div style={{flex:'1 1 155px'}}>{item.wood} logs · {item.stone} stone
      {bench&&<small>{BUILDINGS[bench.type].name} · {seconds}s</small>}

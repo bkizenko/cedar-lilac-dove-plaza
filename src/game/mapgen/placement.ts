@@ -40,6 +40,8 @@ export type PlacementCtx = {
   forestEcology?: true;
   /** startSiteVersion 1: the player's start prefers gentle ground with water and farmland near, and keeps a mountain from the door; absent keeps the earlier choice exactly */
   gentleStart?: true;
+  /** ownShoresVersion 1: among islands every people starts on its own while there are islands fit for it; absent keeps the earlier choice exactly */
+  ownShores?: true;
 };
 export type Placed = {
   trees: ResourceNode[]; stones: ResourceNode[]; forage: ResourceNode[]; fish: ResourceNode[]; copper: ResourceNode[]; iron: ResourceNode[];
@@ -402,6 +404,11 @@ export function* placeWorldSteps(ctx: PlacementCtx): Steps<Placed> {
     // distribute remaining teams: fill the player's landmass to its capacity, then next landmasses
     const order = landmasses.map(([id, n]) => ({ id, cap: rich ? 1 : Math.max(1, Math.min(3, Math.floor(n / 16))) }));
     let left = k;
+    if (ctx.ownShores && preset.id === 'archipelago') {
+      for (const o of order) if (left > 0 && o.id !== primary) { share.set(o.id, 1); left--; }
+      for (const o of order) if (left > 0) { const more = Math.min(left, o.cap - 1); if (more > 0) { share.set(o.id, (share.get(o.id) || 0) + more); left -= more; } }
+      return;
+    }
     for (const o of order) { if (preset.landmasses[1] <= 1) { share.set(o.id, 99); break; } const take = Math.min(left, o.cap - (o.id === primary ? 1 : 0)); if (take > 0) { share.set(o.id, take); left -= take; } if (left <= 0) break; }
   };
   planLand(teamIds.length - 1);

@@ -1,0 +1,245 @@
+TAP version 13
+# (node:54497) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a jammed withdrawal with a walkable way around a gate does not start a siege
+not ok 1 - a jammed withdrawal with a walkable way around a gate does not start a siege
+  ---
+  duration_ms: 573.771042
+  type: 'test'
+  location: '<repo>/scripts/raid-exit-gate.test.mjs:45:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+
+      assert.ok(withdrawingRaider(u))
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/raid-exit-gate.test.mjs:50:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: a flooded landing does not make a nearby unrelated gate an escape route
+not ok 2 - a flooded landing does not make a nearby unrelated gate an escape route
+  ---
+  duration_ms: 417.057417
+  type: 'test'
+  location: '<repo>/scripts/raid-exit-gate.test.mjs:57:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected "actual" not to be reference-equal to "expected":
+
+    {
+      bridge: undefined,
+      build: 1,
+      cd: 0,
+      d: 4,
+      gateMode: 'closed',
+      hp: 350,
+      id: 684,
+      kind: 'building',
+      maxHp: 350,
+      queue: [],
+      rally: null,
+      reclaimed: false,
+      selected: false,
+      team: 0,
+      type: 'gate',
+      w: 4,
+      x: 0,
+      y: 4,
+      z: 16
+    }
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    id: 684
+    kind: 'building'
+    type: 'gate'
+    team: 0
+    x: 0
+    y: 4
+    z: 16
+    w: 4
+    d: 4
+    hp: 350
+    maxHp: 350
+    selected: false
+    queue:
+    rally: ~
+    cd: 0
+    build: 1
+    reclaimed: false
+    gateMode: 'closed'
+  actual:
+    id: 684
+    kind: 'building'
+    type: 'gate'
+    team: 0
+    x: 0
+    y: 4
+    z: 16
+    w: 4
+    d: 4
+    hp: 350
+    maxHp: 350
+    selected: false
+    queue:
+    rally: ~
+    cd: 0
+    build: 1
+    reclaimed: false
+    gateMode: 'closed'
+  operator: 'notStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/raid-exit-gate.test.mjs:61:9)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: a genuine enclosure still provokes a breach and opening the gate ends it immediately
+ok 3 - a genuine enclosure still provokes a breach and opening the gate ends it immediately
+  ---
+  duration_ms: 372.983041
+  type: 'test'
+  ...
+# Subtest: a former attack target is abandoned when a different opening leads out
+not ok 4 - a former attack target is abandoned when a different opening leads out
+  ---
+  duration_ms: 349.25325
+  type: 'test'
+  location: '<repo>/scripts/raid-exit-gate.test.mjs:80:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+
+      assert.ok(withdrawingRaider(u))
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/raid-exit-gate.test.mjs:87:9)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 1
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3375.569917
+
+TAP version 13
+# (node:54904) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a jammed withdrawal with a walkable way around a gate does not start a siege
+ok 1 - a jammed withdrawal with a walkable way around a gate does not start a siege
+  ---
+  duration_ms: 585.145917
+  type: 'test'
+  ...
+# Subtest: a flooded landing does not make a nearby unrelated gate an escape route
+ok 2 - a flooded landing does not make a nearby unrelated gate an escape route
+  ---
+  duration_ms: 437.710375
+  type: 'test'
+  ...
+# Subtest: a genuine enclosure still provokes a breach and opening the gate ends it immediately
+ok 3 - a genuine enclosure still provokes a breach and opening the gate ends it immediately
+  ---
+  duration_ms: 387.122042
+  type: 'test'
+  ...
+# Subtest: a former attack target is abandoned when a different opening leads out
+ok 4 - a former attack target is abandoned when a different opening leads out
+  ---
+  duration_ms: 376.417292
+  type: 'test'
+  ...
+# Subtest: a lost landing permits a real overland return to a reachable camp, keeping carried goods until arrival
+not ok 5 - a lost landing permits a real overland return to a reachable camp, keeping carried goods until arrival
+  ---
+  duration_ms: 350.806792
+  type: 'test'
+  location: '<repo>/scripts/raid-exit-gate.test.mjs:91:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    undefined !== 686
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 686
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/raid-exit-gate.test.mjs:99:9)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 4
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3664.581167
+
+TAP version 13
+# (node:54625) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a workshop batch stays at work while its maker returns a weapon locally, but a carried batch still goes home
+not ok 1 - a workshop batch stays at work while its maker returns a weapon locally, but a carried batch still goes home
+  ---
+  duration_ms: 3959.477333
+  type: 'test'
+  location: '<repo>/scripts/demobilization-full-cache.test.mjs:93:1'
+  failureType: 'testCodeFailure'
+  error: 'working'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/demobilization-full-cache.test.mjs:104:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5443.295542

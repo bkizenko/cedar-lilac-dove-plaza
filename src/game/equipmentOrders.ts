@@ -58,7 +58,7 @@ export function equipmentAt(g:Game,b:Building){
   const f=HAULAGE[k];
   rows.push({...f,kind:k,copper:0,iron:0,seconds:f.seconds*(b.type==='townhall'?2:1),issue:haulageRequirement(g,k)});
  }
- for(const k of ['spear','bow','blade'] as const){
+ for(const k of ['spear','bow','arrows','shield','blade'] as const){
   if(k==='blade'?b.type!=='forge':!['townhall','barracks','workshop','hearth'].includes(b.type))continue;
   const f=WEAPONS[k];rows.push({...f,kind:k,seconds:f.seconds*weaponBenchFactor(k,b.type),issue:g.tribe(0).age<f.age?'Requires Bronze Age':null});
  }
@@ -109,7 +109,7 @@ export function reviewEquipment(g:Game){
   if(t.copper<cost.copper||t.iron<cost.iron){o.reason=t.copper<cost.copper?'Needs copper':'Needs iron';continue;}
   const k=needsSled?'sled':o.kind;
   const ok=k==='cart'||k==='canoe'||k==='sled'?g.craftHaulage(k,o.site):
-   k==='bow'||k==='spear'||k==='blade'?g.craftWeapon(k,o.site):g.craftFarmTool(k,o.site);
+   k==='bow'||k==='spear'||k==='blade'||k==='arrows'||k==='shield'?g.craftWeapon(k,o.site):g.craftFarmTool(k,o.site);
   if(ok&&!needsSled)q.splice(q.indexOf(o),1);
   else o.reason=ok?'Making sled':'Waiting for worker';
   if(!ok){q.splice(q.indexOf(o),1);q.push(o);}
