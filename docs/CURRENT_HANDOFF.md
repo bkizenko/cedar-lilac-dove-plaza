@@ -1,6 +1,8 @@
 # Continue Hearthwild here
 
-**Dec 24 · Exile no longer delays expansion in source.** [Study, 33 checks and isolated Chrome](playtests/expansion-diagnosis-dec24/README.md) on d46cd7c4 and 4c081382. An exile started a false four-hour land wait. The study also found zero free adults at 20 and 21 residents before housing raised the target to 27. Next, Claude's M1 profile on issue #4 with five residents, same camera, paused and 16× for ten seconds each, shadows off and half size repeats. Then repeat the fresh expansion study and trace commitments above the threshold. Keep 8126 pinned to 73021bda.
+**Dec 25 · Legacy axe wear fixed in source, release held.** [Release checks and M1 measurements](playtests/release-check-69abac2c/README.md) on 69abac2c and c164787c. The proposed release could not read an older Lab autosave. All five copied slots now pass two strict round trips on c164787c. Keep 8126 at 73021bda. Next, retest the replacement release, including 1× simulation pacing and a confirmed safe handoff. Track the intermittent battle deadline and missing production references separately. Then resume the fresh expansion study above the household threshold.
+
+**Dec 24 · Exile no longer delays expansion in source.** [Study, 33 checks and isolated Chrome](playtests/expansion-diagnosis-dec24/README.md) on d46cd7c4 and 4c081382. An exile started a false four-hour land wait. The study also found zero free adults at 20 and 21 residents before housing raised the target to 27.
 
 **Dec 24 · Two defenders in a naturally grown village.** [Named receipts, 48 checks and isolated Chrome](playtests/defense-work-trace-dec24/README.md) on 0d052804. Both returned a spear and finished interrupted work. Stogareg delivered four cooked meat and new timber. Duthur delivered one hide garment.
 
