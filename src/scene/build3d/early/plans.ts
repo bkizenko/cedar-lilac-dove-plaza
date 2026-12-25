@@ -3,7 +3,7 @@
 import {clamp,mix,wob,type Build,type P2,type V3} from '../shell';
 import {gableEnd,logWall,outline,posts,rect,round,softRect,stadium,wall,type Band,type Opening,type Outline,type WallAt,type WallOpts} from '../walls';
 import {earthRoof,gable,loft,type Ridge} from '../roofs';
-import {awning,bench,ladder,ledge,notchedLog,put,roofLife,steps} from '../props';
+import {awning,bench,finial,ladder,ledge,notchedLog,put,roofLife,steps} from '../props';
 
 export type WallKind='daub'|'lime'|'mudbrick'|'brick'|'stone'|'block'|'turf'|'logs'|'plank'|'reed'|'weave'|'hide'|'felt'|'bark'|'pole'|'frame';
 export type RoofKind='thatch'|'reed'|'turf'|'plank'|'bark'|'tile'|'hide'|'felt'|'slate';
@@ -33,14 +33,14 @@ export function stuff(k:WallKind,socle?:string|false,paint=0,h=2.2):Partial<Wall
  }
 }
 export type RoofBits={mat:string;thick:number;rough:number;edge?:string;sharp?:boolean;ribs?:number;courses?:number;ridge:Ridge;ridgeMat?:string};
-export function cover(k:RoofKind,b:Build):RoofBits{
+export function cover(k:RoofKind,b:Build,large=false):RoofBits{
  switch(k){
   case 'thatch':return {mat:'b.thatch',thick:.3,rough:.045,ridge:'roll'};
   case 'reed':return {mat:'b.reed',thick:.16,rough:.03,ridge:'spars'};
   case 'turf':return {mat:'b.turf',thick:.3,rough:.05,edge:'b.bark',ridge:'none'};
   case 'plank':return {mat:'b.plank',thick:.07,rough:0,sharp:true,ridge:'board',courses:2};
   case 'bark':return {mat:'b.bark',thick:.06,rough:.02,ridge:'poles'};
-  case 'tile':return {mat:'b.tile',thick:.1,rough:0,sharp:true,ribs:b.one('ribs',.36,.44),ridge:'tile'};
+  case 'tile':return {mat:'b.tile',thick:.1,rough:0,sharp:true,ribs:b.one('ribs',.4,.48)*(large?1.5:1),ridge:'tile'};
   case 'slate':return {mat:'b.stone',thick:.1,rough:.015,sharp:true,ridge:'tile',courses:3,ridgeMat:'b.stone'};
   case 'hide':return {mat:'b.hide',thick:.03,rough:.05,ridge:'none'};
   case 'felt':return {mat:'b.felt',thick:.05,rough:.03,ridge:'none'};
@@ -103,6 +103,7 @@ export function roundHouse(b:Build,S:Site,o:RoundOpts={}){
    if(ax==='plait')for(let i=0;i<b.n(3,1);i++)b.m(tm).lathe(0,top-.3+i*.16,cz,[[.36-.08*i,0],[.3-.08*i,.14],[.1,.24]],b.n(8,5));
    if(ax==='pot'){b.m(tm).lathe(0,top-.24,cz,[[.32,0],[.2,.25]],7);b.m('b.clay').lathe(0,top-.06,cz,[[.2,0],[.22,.14],[.1,.3],[.12,.38]],b.n(8,5));}
    if(ax==='cross')for(let i=0;i<b.n(5,3);i++){const a=i*1.26+.3;b.m('b.timber').log([Math.cos(a)*.2,top-.35,cz+Math.sin(a)*.2],[-Math.cos(a)*.3,top+.42+.12*wob(i,1,2),cz-Math.sin(a)*.3],.035,.025,4);}
+   if(ax!=='hole'&&ax!=='cross')finial(b,0,top+(ax==='tuft'?.34:ax==='pot'?.3:.18),cz,.8);
    if(ax==='hole')b.m('recess').lathe(0,top-.2,cz,[[.3,0],[0,.02]],7);}});
  if(o.porch)porch(b,dx,face(ds,0)[2],1.35,o.porch,2.12,rk.mat,b.pick('porchWall',['b.daub',null]));
  doorPiece(b,face,line,door,o.door);for(const p of win)windowPiece(b,face,line,p,'none');
@@ -138,7 +139,7 @@ export function pitched(b:Build,S:Site,o:PitchOpts={}){
   if(line.pts.length===4){for(let i=0;i<4;i++){const L=line.s[i+1]-line.s[i],k=Math.max(2,Math.round(L/(heavy?1.35:b.near?1.05:2.2)));for(let j=0;j<k;j++)put1(line.s[i]+L*j/k+.001+(j?0:.0));}}else{const k=Math.round(line.len/(b.near?1.05:2.2));for(let i=0;i<k;i++)put1(line.len*(i+.5)/k);}
   if(heavy)for(let f=0;f<S.floors;f++)for(const y of [f*STOREY+(f?0:.12),(f+1)*STOREY-.32].filter(v=>v<h))for(let i=0;i<4;i++){const a=line.s[i]+.02,c=line.s[i+1]-.02,seg=(p:number,q:number)=>b.m(M).bar(face(p,y,.03),face(q,y,.03),.1,.12);if(i===(line.at(ds),seqOf(line,ds))&&y<door.y1){seg(a,ds-dw/2);seg(ds+dw/2,c);}else seg(a,c);}});
  for(let f=1;f<S.floors;f++)if(b.small&&line.pts.length===4&&wk!=='frame')b.step(.5,()=>{for(let i=0;i<4;i++)b.m('b.timber').bar(face(line.s[i]+.01,f*STOREY-.12,.0),face(line.s[i+1]-.01,f*STOREY-.12,.0),.14,.16);});
- const rk=cover(o.roof??'thatch',b),half=axis==='x'?D/2:W/2,L=axis==='x'?W:D,rise=half*(o.pitch??1)*b.one('pitch',.94,1.07),Y=pl+h,rd=o.ridge??rk.ridge,seed=b.one('roof')*9;
+ const rk=cover(o.roof??'thatch',b,S.w>7),half=axis==='x'?D/2:W/2,L=axis==='x'?W:D,rise=half*(o.pitch??1)*b.one('pitch',.94,1.07),Y=pl+h,rd=o.ridge??rk.ridge,seed=b.one('roof')*9;
  let ridgeY=Y+rise;
  b.step(.55,()=>{const n=b.n(6,4,3),t=b.m('b.timber'),P=(a:number,y:number,l:number):V3=>axis==='x'?[cx+l,y,cz+a]:[cx+a,y,cz+l],Lr=ends==='gable'?L/2:Math.max(.2,L/2-half*.8);t.log(P(0,Y+rise,-Lr),P(0,Y+rise,Lr),.07,.07,b.n(6,4));for(let i=0;i<=n;i++){const l=-Lr+2*Lr*i/n;for(const s of [-1,1])t.log(P(s*(half+.2),Y-.1,l*(ends==='gable'?1:1.15)),P(0,Y+rise,l),.045,.04,b.n(5,4),{cap:false});}},.74);
  b.step(.72,()=>{
@@ -153,6 +154,7 @@ export function pitched(b:Build,S:Site,o:PitchOpts={}){
   if(!sweep)b.step(.72,()=>{if(axis==='z'){const g=gable(b,{...rk,axis:'z',len:front,span:2*half,y:Y,rise,eave,verge:verge*.6,cx,cz:zf+front/2+.05,ridge:rd,seed:seed+1,sag:o.sag??(rk.sharp?0:-.03)});gableEnd(b,o.gableWall??st.mat,'z',zf+front-.05,Y,half,rise,1,{c:cx,prof:g.prof,hole:!rk.sharp});}
    else{const g=gable(b,{...rk,axis:'x',len:W,span:front,y:hh+.12,rise:front*.38,eave:.16,verge:Math.min(verge,.2),cx,cz:zf+front/2-.02,shed:true,seed:seed+1});void g;}});
  }
+ if(ends==='gable'&&!o.chimneyless)b.step(.9,()=>{const e=(axis==='x'?W:D)/2+verge-.1;for(const s of [-1,1])axis==='x'?finial(b,cx+s*e,ridgeY,cz):s>0?finial(b,cx,ridgeY,cz+e+front):0;});else if(ends!=='gable')b.step(.9,()=>finial(b,cx,ridgeY+.08,sweep?cz+front/2-.06:cz,.8));
  doorPiece(b,face,line,door,o.door);for(const p of win)if(!wallOut)windowPiece(b,face,line,p,o.winLook??(wk==='stone'?'stone':'frame'));
  b.entry={x:dx,z:cz+D/2+front+(pl?.55:.35),width:dw};
  return {line,face,W,D,cx,cz,h,Y,rise,ridgeY,dx,zf:cz+D/2,axis,half};
@@ -161,7 +163,7 @@ const seqOf=(o:Outline,s:number)=>{let i=0;s=((s%o.len)+o.len)%o.len;while(i<o.p
 /** Turned or built column with a plain capital. */
 export function column(b:Build,x:number,y:number,z:number,h:number,r:number,mat='b.lime',cap:'plain'|'cushion'|'reed'|'flare'='plain',flutes=false){
  const n=b.n(flutes?10:9,6,4),m=b.m(mat);
- if(b.far){m.log([x,y,z],[x,y+h,z],r,r*.85,4,{cap:false});return;}
+ if(!b.near){m.log([x,y,z],[x,y+h,z],r,r*.85,b.far?4:6,{cap:false});if(!b.far)m.box(x,y+h*.94,z,r*2.7,h*.06,r*2.7);return;}
  m.lathe(x,y,z,cap==='reed'?[[r*.8,0],[r*1.12,h*.12],[r,h*.6],[r*.8,h*.82],[r*1.05,h*.86],[r*.8,h*.95]]:cap==='flare'?[[r,0],[r*.85,h*.84],[r*1.3,h*.93],[r*1.55,h*.95]]:[[r,0],[r*.98,h*.3],[r*.82,h*.9]],n,{smooth:!flutes});
  m.box(x,y+h*.94,z,r*2.7,h*.06,r*2.7);if(cap==='cushion')m.lathe(x,y+h*.87,z,[[r*.85,0],[r*1.45,h*.05],[r*1.3,h*.07]],n);if(cap!=='reed')m.box(x,y,z,r*2.5,.07,r*2.5);
 }
@@ -193,6 +195,7 @@ export function flat(b:Build,S:Site,o:FlatOpts={}){
  if(o.awning)b.step(.9,()=>awning(b,[dx,face(ds,0)[2]-.02],Math.min(2.1,W*.55),front+.12,2.36,2.1,o.awning!));
  if(o.hatch&&b.small)b.step(.86,()=>{const x=cx-ux*rw*.22,z=cz+rd*.2;b.m('recess').quad([x-.3,h+.09,z-.3],[x+.3,h+.09,z-.3],[x+.3,h+.09,z+.3],[x-.3,h+.09,z+.3],[0,1,0]);ladder(b,[x,h-.1,z+.2],[x,h+1.15,z-.22]);});
  b.step(.95,()=>{if(U==='none')roofLife(b,cx,h+.02,cz,rw-.3,rd-.3,b.near?4:2);else roofLife(b,cx-ux*rw*.2,h+.02,cz+rd*.27,rw*.55,rd*.42,2);});
+ b.step(.9,()=>{finial(b,cx+ux*(W/2-bat*H-.16),H+(o.cren==='horns'?.36:0),cz-D/2+bat*H+.16,.7);if(b.near&&b.marks){const f=face(ds,DOOR+.34,.03),n=2+b.marks.trim;for(let i=0;i<n;i++)b.m('b.paint').box(f[0]-(n-1)*.13+i*.26,f[1],f[2],b.marks.trim%2?.12:.2,.1,.05);}});
  doorPiece(b,face,line,door,{frame:wk==='lime'?'paint':'timber',leaf:'mat',step:'b.stone',...o.door});for(const p of wins)windowPiece(b,face,line,p,o.winLook??'none');
  b.entry={x:dx,z:cz+D/2+.45,width:dw};
  return {line,face,W,D,cx,cz,h,H,top,dx,fz,rw,rd,ux,st};
@@ -308,15 +311,15 @@ export function pitHouse(b:Build,S:Site,o:PitOpts={}){
  return {line,cz,top,W,D,dx,zf:zf+porchD};
 }
 /** Felt over a lattice: straight wall, low domed roof, ring at the crown. */
-export type FeltOpts={ropes?:boolean;band?:boolean;size?:number;painted?:boolean};
+export type FeltOpts={/** a small tent beside a great one: no ropes, fewer folds */plain?:boolean;ropes?:boolean;band?:boolean;size?:number;painted?:boolean};
 export function yurt(b:Build,S:Site,o:FeltOpts={}){
- const R=(Math.min(S.w,S.d)/2-.3)*(o.size??1)*b.one('size',.93,1),h=2.0+(S.floors-1)*.5,rise=R*.5,line=round(R,R,b.n(20,12,8)),dx=b.one('door',-.08,.08)*R,door:Opening={s:line.front(dx),w:.92,y0:0,y1:1.94,deep:.2};floorPlan(b,line);
+ const R=(Math.min(S.w,S.d)/2-.3)*(o.size??1)*b.one('size',.93,1),h=2.0+(S.floors-1)*.5,rise=R*.5,line=round(R,R,o.plain?b.n(12,8,5):b.n(20,12,7)),dx=b.one('door',-.08,.08)*R,door:Opening={s:line.front(dx),w:.92,y0:0,y1:1.94,deep:.2};floorPlan(b,line);
  let face:WallAt=(s,y,out=0)=>{const q=line.at(s);return [q.x+q.nx*out,y,q.z+q.nz*out];};
  b.step(.05,()=>{const n=b.n(22,12,6);for(let i=0;i<n;i++){const s=line.len*i/n;for(const k of [-1,1])b.m('b.timber').log(face(s,0),face(s+k*.55,h),.02,.02,3,{cap:false});}},.45);
  b.step(.25,()=>{const n=b.n(16,8,5);for(let i=0;i<n;i++){const a=i/n*6.283;b.m('b.timber').log([Math.cos(a)*R,h,Math.sin(a)*R],[Math.cos(a)*.5,h+rise,Math.sin(a)*.5],.03,.03,4,{cap:false});}},.55);
  b.step(.4,()=>{face=wall(b,line,{...stuff('felt'),h,openings:[door],seed:2,under:.12,...(o.band?{bands:[{to:h-.34,mat:'b.felt'},{to:h-.1,mat:'b.cloth',out:.015}]}:{})});});
- b.step(.52,()=>{const r=loft(b,{...cover('felt',b),o:line,y:h,rise,eave:.14,sag:-.1,rows:b.n(4,3,2),open:.2,seed:2});void r;if(b.small){b.m('b.timber').lathe(0,h+rise*.86,0,[[.56,0],[.56,.12],[.46,.14]],b.n(12,7));b.m('b.felt').lathe(0,h+rise*.93,0,[[.48,0],[.2,.13],[0,.15]],b.n(9,6),{from:.1,to:.75});b.m('recess').lathe(0,h+rise*.9,0,[[.47,0],[0,.03]],8);}});
- if(b.small)b.step(.6,()=>{for(const y of b.near?[.55,1.35]:[1.2]){const c=b.n(20,12);for(let i=0;i<c;i++){const s0=line.len*i/c,s1=line.len*(i+1)/c;let e=Math.abs((s0+s1)/2-((door.s%line.len)+line.len)%line.len);e=Math.min(e,line.len-e);if(e<.72)continue;b.m('b.timber').bar(face(s0,y,.0),face(s1,y,.0),.035,.05,.8);}}
+ b.step(.52,()=>{const r=loft(b,{...cover('felt',b),o:line,y:h,rise,eave:.14,sag:-.1,rows:b.n(o.plain?3:4,2,1),open:.2,seed:2});void r;if(b.small){b.m('b.timber').lathe(0,h+rise*.86,0,[[.56,0],[.56,.12],[.46,.14]],b.n(12,7));b.m('b.felt').lathe(0,h+rise*.93,0,[[.48,0],[.2,.13],[0,.15]],b.n(9,6),{from:.1,to:.75});b.m('recess').lathe(0,h+rise*.9,0,[[.47,0],[0,.03]],8);}});
+ if(b.small&&!o.plain)b.step(.6,()=>{for(const y of b.near?[.55,1.35]:[1.2]){const c=b.n(16,8);for(let i=0;i<c;i++){const s0=line.len*i/c,s1=line.len*(i+1)/c;let e=Math.abs((s0+s1)/2-((door.s%line.len)+line.len)%line.len);e=Math.min(e,line.len-e);if(e<.72)continue;b.m('b.timber').bar(face(s0,y,.0),face(s1,y,.0),.035,.05,.8);}}
   if(b.near&&o.ropes!==false)for(let i=0;i<10;i++){const a=(i+.5)/10*6.283;b.m('b.pale').log([Math.cos(a)*(R+.13),h+.02,Math.sin(a)*(R+.13)],[Math.cos(a+.25)*.62,h+rise*.92,Math.sin(a+.25)*.62],.018,.018,3,{cap:false});}});
  doorPiece(b,face,line,door,{leaf:o.painted?'double':'mat',frame:o.painted?'paint':'timber',step:'b.plank'});b.entry={x:dx,z:R+.35,width:.95};return {R,h,rise,dx,face,line};
 }

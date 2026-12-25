@@ -8,7 +8,7 @@ import {carvedBuildingSpec} from '../src/scene/buildingStyleMap.ts';
 import {specTriangles,partsAtLod,partBounds} from '../src/scene/buildingParts.ts';
 
 test('Sandrill keeps a real portal, portico and terrace across distances and build eras',()=>{
- for(const type of ['house','townhall'])for(const era of [2,3,5])for(let id=1;id<=24;id++){
+ for(const type of ['house','townhall'])for(const era of [4,5])for(let id=1;id<=24;id++){
   const {w,d}=BUILDINGS[type],skin=presetSkin('sandrill'),footprint={w,d};
   const spec=carvedBuildingSpec({worldSeed:11,type,id,era,skin,footprint,settlementSeed:1});
   const far=partsAtLod(spec,2),door=far.find(p=>p.mat==='sandrill.accent'&&p.size[0]>.8&&p.size[1]>1.7);

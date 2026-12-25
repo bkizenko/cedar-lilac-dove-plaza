@@ -18,7 +18,7 @@ import type {CarvedMaterialId} from './carvedPalette';
  * hip: hipped roof, base w × d, ridge along Z shortened by `inset` at each end. */
 export type PartShape='box'|'cylinder'|'cone'|'prism'|'wedge'|'sphere'|'pyramid'|'hip'|'mesh';
 /** Free triangles of a 'mesh' part (build3d/shell.ts): corners relative to `pos` (the base centre of the bounding box `size`), normals, metric UVs, baked shade per corner. */
-export type MeshData={p:Float32Array;n:Float32Array;uv:Float32Array;t:Float32Array};
+export type MeshData={p:Float32Array;n:Float32Array;uv:Float32Array;t:Float32Array;/** three corner numbers per triangle */i:Uint32Array};
 /** Coarsest LOD tier at which a part is still drawn: 2 = core massing
  * (near, mid and far), 1 = near and mid, 0 = near-only detail. */
 export type LodTier=0|1|2;
@@ -154,7 +154,7 @@ export function floatingParts(spec:BuildingSpec,tolerance=.06){
 export const SPHERE_SEGMENTS={lon:8,lat:6} as const;
 export function partTriangles(p:Part){
  const n=p.sides??8;
- switch(p.shape){case 'mesh':return p.mesh!.p.length/9;case 'box':return 12;case 'prism':return 8;case 'wedge':return 8;case 'hip':return 8;case 'pyramid':return 6;case 'cone':return n*2;case 'cylinder':return n*4;case 'sphere':return SPHERE_SEGMENTS.lon*2+SPHERE_SEGMENTS.lon*(SPHERE_SEGMENTS.lat-2)*2;}
+ switch(p.shape){case 'mesh':return p.mesh!.i.length/3;case 'box':return 12;case 'prism':return 8;case 'wedge':return 8;case 'hip':return 8;case 'pyramid':return 6;case 'cone':return n*2;case 'cylinder':return n*4;case 'sphere':return SPHERE_SEGMENTS.lon*2+SPHERE_SEGMENTS.lon*(SPHERE_SEGMENTS.lat-2)*2;}
 }
 export function specTriangles(spec:BuildingSpec,tier:LodTier){return partsAtLod(spec,tier).reduce((sum,p)=>sum+partTriangles(p),0);}
 

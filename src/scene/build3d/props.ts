@@ -1,20 +1,14 @@
 /** The things of daily life around a building. Each is drawn in the shell's current place, at a real size, and drops away with distance. */
-import {Build,wob,type P2,type Shell,type V3} from './shell';
+import {wob,type Build,type P2,type Shell,type V3} from './shell';
 
 /** Draw at a spot: every shell opened inside fn uses that frame. */
-export function put(b:Build,x:number,y:number,z:number,yaw:number,fn:(m:(mat:string)=>Shell)=>void){
- const open:(()=>void)[]=[];void open;const cache=new Map<string,Shell>();
- // each material gets its own frame; collect into a scratch shell and copy it over once
- const m=(mat:string)=>{let s=cache.get(mat);if(!s)cache.set(mat,s=new (Object.getPrototypeOf(b.m(mat)).constructor)() as Shell);return s;};
- fn(m);
- for(const [mat,s] of cache){const t=b.m(mat);t.at(x,y,z,yaw,()=>{for(let i=0;i<s.t.length;i+=3){const v=(k:number):V3=>[s.p[(i+k)*3],s.p[(i+k)*3+1],s.p[(i+k)*3+2]],n=(k:number):V3=>[s.n[(i+k)*3],s.n[(i+k)*3+1],s.n[(i+k)*3+2]],u=(k:number):P2=>[s.uv[(i+k)*2],s.uv[(i+k)*2+1]];t.tri(v(0),v(1),v(2),n(0),n(1),n(2),u(0),u(1),u(2),s.t[i],s.t[i+1],s.t[i+2]);}});}
-}
+export function put(b:Build,x:number,y:number,z:number,yaw:number,fn:(m:(mat:string)=>Shell)=>void){b.local(x,y,z,yaw,()=>fn(k=>b.m(k)));}
 type Spot=[x:number,z:number,yaw?:number,y?:number];
 const go=(b:Build,s:Spot,near:boolean,fn:(m:(mat:string)=>Shell)=>void)=>{if(near?!b.near:!b.small)return;put(b,s[0],s[3]??0,s[1],s[2]??0,fn);};
 
 /** Split wood under the eave: the ends show. l along x. */
 export const woodpile=(b:Build,s:Spot,l=1.1,h=.7,seed=1)=>{if(!b.near)return;
- go(b,s,true,m=>{const sh=m('b.timber'),r=.075,nx=Math.max(2,Math.round(l/.155)),ny=Math.max(2,Math.round(h/.14));sh.box(0,0,-.02,l,h*.9,.28,{tone:.55});for(let j=0;j<ny;j++)for(let i=0;i<nx-(j%2);i++){const x=-l/2+r+(i+(j%2)*.5)*.155,y=r+j*.135,t=.85+.35*wob(i*3.1,j*2.7,seed);sh.log([x,y,-.17],[x,y,.17+.03*wob(i,j,seed)],r,r,5,{capTone:1.35+t*.1,tone:t});}});};
+ go(b,s,true,m=>{const sh=m('b.timber'),r=.075,nx=Math.max(2,Math.round(l/.155)),ny=Math.max(2,Math.round(h/.14));sh.box(0,0,-.02,l,h*.9,.28,{tone:.55});for(let j=0;j<ny;j++)for(let i=0;i<nx-(j%2);i++){const x=-l/2+r+(i+(j%2)*.5)*.155,y=r+j*.135,t=.85+.35*wob(i*3.1,j*2.7,seed);sh.log([x,y,.06],[x,y,.17+.03*wob(i,j,seed)],r,r,5,{cap:'end',capTone:1.35+t*.1,tone:t});}});};
 /** Pot, storage jar or pithos: r at the belly. */
 export const jar=(b:Build,s:Spot,r=.16,h=.42,mat='b.clay',lid=false)=>go(b,s,h<.5,m=>{const p:P2[]=[[r*.5,0],[r*.92,h*.3],[r,h*.55],[r*.72,h*.8],[r*.42,h*.9],[r*.5,h]];m(mat).lathe(0,0,0,b.near?p:[p[0],p[2],p[4]],b.n(8,5));if(lid)m('b.hide').lathe(0,h-.01,0,[[r*.54,0],[0,.04]],6);else m('recess').lathe(0,h-.03,0,[[r*.44,0],[0,.001]],b.n(8,5));});
 export const basket=(b:Build,s:Spot,r=.22,h=.26,fill?:string)=>go(b,s,true,m=>{m('b.weave').lathe(0,0,0,[[r*.75,0],[r,h*.7],[r*1.02,h]],8);if(fill)m(fill).lathe(0,h*.75,0,[[r*.95,0],[r*.6,h*.32],[0,h*.42]],8,{tone:1.05});else m('recess').lathe(0,h*.5,0,[[r*.95,0],[0,.01]],8);});
@@ -54,8 +48,14 @@ export const awning=(b:Build,s:Spot,w:number,d:number,y0:number,y1:number,mat='b
 /** Flight of steps rising along -Z from z=0 to height h. */
 export const steps=(b:Build,s:Spot,w:number,h:number,run:number,mat='b.stone')=>{const n=Math.max(2,Math.round(h/.22));if(b.far||!b.near&&h<.5){put(b,s[0],s[3]??0,s[1],s[2]??0,m=>{const q=m(mat);q.quad([-w/2,0,0],[w/2,0,0],[w/2,h,-run],[-w/2,h,-run],[0,1,1]);for(const k of [-1,1])q.tri([k*w/2,0,0],[k*w/2,0,-run],[k*w/2,h,-run],[k,0,0],[k,0,0],[k,0,0],[0,0],[run,0],[run,h],.9);});return;}
  put(b,s[0],s[3]??0,s[1],s[2]??0,m=>{const q=m(mat);for(let i=0;i<n;i++){const y=h*(i+1)/n,z=-run*i/n;q.quad([-w/2,y,z],[w/2,y,z],[w/2,y,z-run/n],[-w/2,y,z-run/n],[0,1,0],1.08);q.quad([-w/2,y-h/n,z],[w/2,y-h/n,z],[w/2,y,z],[-w/2,y,z],[0,0,1],.88);for(const k of [-1,1])q.quad([k*w/2,0,z],[k*w/2,0,z-run/n],[k*w/2,y,z-run/n],[k*w/2,y,z],[k,0,0],.92);}});};
-/** Pole with a cloth. */
-export const banner=(b:Build,s:Spot,h=3.2,mat='b.cloth',w=.5,l=1.1)=>go(b,s,false,m=>{m('b.timber').log([0,0,0],[0,h,0],.045,.03,b.n(5,4));m('b.timber').log([-.04,h-.12,0],[w+.08,h-.1,0],.02,.02,4,{cap:false});const k=b.n(3,1);for(let i=0;i<k;i++){const y0=h-.13-l*i/k,y1=h-.13-l*(i+1)/k,z=(i:number)=>b.near?.05*Math.sin(i*1.9):0;for(const f of [1,-1])m(mat).quad([.03,y1,z(i+1)],[w,y1,z(i+1)+.03],[w,y0,z(i)+.03],[.03,y0,z(i)],[0,0,f],f>0?1:.8);}});
+/** Pole with a cloth, cut the village's way; undyed cloth carries painted soot bands instead of a colour. */
+export const banner=(b:Build,s:Spot,h=3.2,mat='b.cloth',w=.5,l=1.1)=>go(b,s,false,m=>{m('b.timber').log([0,0,0],[0,h,0],.045,.03,b.n(5,4));m('b.timber').log([-.04,h-.12,0],[w+.08,h-.1,0],.02,.02,4,{cap:false});
+ const cut=b.marks?.banner??0,k=b.n(4,2),y=h-.13,len=cut===2?l*1.25:cut===4?l*.8:l,z=(t:number)=>b.near?.05*Math.sin(t*5):0;
+ const strip=(x0:number,x1:number,L:number,end:(x:number)=>number,M=mat,o=0)=>{for(let i=0;i<k;i++){const t0=i/k,t1=(i+1)/k,yy=(x:number,t:number)=>y-(L+end(x))*t;for(const f of [1,-1])m(M).quad([x0,yy(x0,t1),z(t1)+o*f],[x1,yy(x1,t1),z(t1)+.03+o*f],[x1,yy(x1,t0),z(t0)+.03+o*f],[x0,yy(x0,t0),z(t0)+o*f],[0,0,f],f>0?1:.8);}};
+ const none=()=>0;if(cut===1){strip(.03,w/2+.03,len*.75,x=>x<.1?len*.35:0);strip(w/2+.03,w+.03,len*.75,x=>x>w?len*.35:0);}else if(cut===3){for(let i=0;i<3;i++)strip(.03+i*w/3,.03+i*w/3+w*.26,len*(.8+(i%2)*.35),none);}else if(cut===4)strip(.03,w*1.35,len,x=>x>.1?-len*.62:0);else if(cut===5){strip(.03,w*.46,len,none);strip(w*.56,w+.03,len*.8,none);}else strip(.03,w+.03,len,none);
+ if(!b.dyed&&b.near){const n=1+(b.marks?(b.marks.trim+b.marks.banner)%3:0);for(let i=0;i<n;i++){const yb=y-len*(.22+.2*i);for(const f of [1,-1])m('era:soot').quad([.03,yb,.06*f],[w*.95,yb,.09*f],[w*.95,yb+.07,.09*f],[.03,yb+.07,.06*f],[0,0,f]);}}});
+/** The village's mark on the highest point of a house: spire, ball, block, drum or twin horns. */
+export const finial=(b:Build,x:number,y:number,z:number,k=1)=>{if(!b.small||!b.marks)return;const t=b.m('b.trim'),n=b.n(6,4);switch(b.marks.shape){case 0:t.lathe(x,y-.06,z,[[.06*k,0],[.05*k,.2*k],[0,.62*k]],n);break;case 1:t.lathe(x,y-.06,z,[[.03*k,0],[.03*k,.16*k],[.12*k,.26*k],[.1*k,.38*k],[0,.44*k]],n);break;case 2:t.box(x,y-.06,z,.2*k,.3*k,.2*k,{taper:.7,yaw:.78});break;case 3:t.lathe(x,y-.06,z,[[.12*k,0],[.12*k,.2*k],[.16*k,.21*k],[.16*k,.29*k],[0,.31*k]],n);break;default:for(const s of [-1,1])t.log([x,y-.05,z],[x+s*.26*k,y+.4*k,z],.05*k,.015,n,{cap:false});}};
 /** Garden bed with rows of leaves, l along x. */
 export const herbs=(b:Build,s:Spot,l=1,d=.5)=>go(b,s,true,m=>{m('b.earth').box(0,0,0,l,.07,d,{taper:.92,tone:.6});const n=Math.round(l/.24);for(let i=0;i<n;i++)for(const z of [-d*.22,d*.22])m('b.herb').lathe(-l/2+l*(i+.5)/n,.06,z,[[.05,0],[.1,.09],[0,.2]],4,{smooth:false,tone:.85+.3*wob(i,z*9,1)});});
 export const hayRick=(b:Build,s:Spot,r=.6,h=1.5)=>go(b,s,false,m=>{m('b.straw').lathe(0,0,0,[[r*.8,0],[r,h*.35],[r*.75,h*.7],[r*.15,h]],b.n(9,6));m('b.timber').log([0,h*.9,0],[.03,h*1.15,0],.03,.03,4);});

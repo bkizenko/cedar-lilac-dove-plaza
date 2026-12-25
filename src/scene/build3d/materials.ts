@@ -18,19 +18,21 @@ export const LOCAL:Record<Ground,Local>={
  wet:{mud:'#a37b55',stone:'#8f8a7c',timber:'#75573c',thatch:'#8d7a56',turf:'#677650'},
  arid:{mud:'#c39c6c',stone:'#c2a57c',timber:'#8d6b49',thatch:'#b09c6e',turf:'#8a8a5c'},
 };
-export function matTable(ground:Ground,skin:CivMaterials|undefined,seed:number,era:number,wealth:number,own:Partial<Local>&{lime?:string;tile?:string;brick?:string}={}):MatTable{
+export function matTable(ground:Ground,skin:CivMaterials|undefined,seed:number,era:number,wealth:number,own:Partial<Local>&{lime?:string;tile?:string;brick?:string}={},s0?:CivMaterials):MatTable{
+ // a people that chose other colours than its kin (a remixed or invented one) shows them on daub, plaster and roof too
+ const custom=!!s0&&!!skin&&s0!==skin,bent=(h:string,k:'wall'|'roof',t:number)=>custom&&skin![k].hex!==s0![k].hex?blend(h,weathered(skin![k].hex,.2),t):h;
  const L={...LOCAL[ground],...own},r=seededRandom(hashSeed(seed,'mats')),j=(h:string,k=.07)=>light(h,1+(r()-.5)*2*k),s=skin;
  const paint=weathered(s?.accent.hex??'#a8482e',era<2?.35:.2),trim=weathered(s?.trim.hex??'#6b4a2d',.25),cloth=weathered(s?.cloth.hex??'#c9b88e',era<2?.3:.12);
  const calm=(h:string)=>weathered(h,.16),thatch=blend(j(L.thatch,.1),r()<.5?'#7d776a':'#7a6242',r()*.55); // fresh straw goes grey or brown with the years
  return {
-  'b.daub':{hex:calm(j(L.mud)),roughness:.97,course:'daub'},'b.mudbrick':{hex:calm(j(light(L.mud,.97))),roughness:.98,course:'brick'},
-  'b.lime':{hex:j(own.lime??blend(s?.wall.hex??'#e6dcc4','#e9e0cb',.45),.035),roughness:.93,course:'stucco'},
+  'b.daub':{hex:bent(calm(j(L.mud)),'wall',.3),roughness:.97,course:'daub'},'b.mudbrick':{hex:calm(j(light(L.mud,.97))),roughness:.98,course:'brick'},
+  'b.lime':{hex:bent(j(own.lime??blend(s?.wall.hex??'#e6dcc4','#e9e0cb',.45),.035),'wall',.6),roughness:.93,course:'stucco'},
   'b.brick':{hex:calm(j(own.brick??'#a8664a')),roughness:.93,course:'brick'},
   'b.stone':{hex:j(L.stone,.05),roughness:.95,course:'polygonal'},'b.block':{hex:j(blend(L.stone,s?.wall2.hex??L.stone,.25),.04),roughness:.92,course:'ashlar'},
   'b.timber':{hex:j(L.timber),roughness:.9,course:'log'},'b.logs':{hex:j(blend(L.timber,'#8b7c66',.25)),roughness:.92,course:'logwall'},'b.plank':{hex:j(blend(L.timber,'#8d8068',.3)),roughness:.9,course:'plank'},
-  'b.thatch':{hex:thatch,roughness:.97,course:'thatch'},'b.reed':{hex:j(own.reed??'#a89a6e'),roughness:.95,course:'weave'},'b.weave':{hex:j('#9c8562'),roughness:.96,course:'mat'},'b.straw':{hex:j('#bda56c'),roughness:.97,course:'thatch'},
+  'b.thatch':{hex:bent(thatch,'roof',.25),roughness:.97,course:'thatch'},'b.reed':{hex:j(own.reed??'#a89a6e'),roughness:.95,course:'weave'},'b.weave':{hex:j('#9c8562'),roughness:.96,course:'mat'},'b.straw':{hex:j('#bda56c'),roughness:.97,course:'thatch'},
   'b.turf':{hex:j(L.turf??'#6f8244'),roughness:1,course:'turf'},'b.bark':{hex:j('#7a6b58'),roughness:.95,course:'bark'},
-  'b.tile':{hex:calm(j(own.tile??'#ac6248',.09)),roughness:.86,course:'tile'},'b.slate':{hex:'#6a7078',roughness:.8,course:'plank'},
+  'b.tile':{hex:bent(calm(j(own.tile??'#ac6248',.09)),'roof',.6),roughness:.86,course:'tile'},'b.slate':{hex:'#6a7078',roughness:.8,course:'plank'},
   'b.hide':{hex:j('#a5845f',.1),roughness:.92,course:'felt'},'b.felt':{hex:j(blend('#d9d0ba',s?.roof.hex??'#d9d0ba',.25),.05),roughness:1,course:'earth'},'b.fur':{hex:'#6b5641',roughness:1,course:'felt'},
   'b.cloth':{hex:cloth,roughness:.95,course:'earth'},'b.cloth2':{hex:blend(cloth,'#d8ccb0',.65),roughness:.95,course:'earth'},'b.pale':{hex:'#cbbd9c',roughness:.95,course:'earth'},
   'b.paint':{hex:paint,roughness:.85,course:'stucco'},'b.trim':{hex:trim,roughness:.8,course:'log'},'b.door':{hex:j(blend(L.timber,paint,era<2?.08:.12+.25*wealth)),roughness:.85,course:'plank'},
