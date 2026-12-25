@@ -1,0 +1,10 @@
+export default async(page,shot)=>{
+ await page.waitForFunction(()=>window.__engine?.game?.state?.units?.length>0&&window.__engine.view,null,{timeout:280000});await page.waitForTimeout(8000);
+ const ev=(f,a)=>page.evaluate(f,a).catch(e=>console.error('EV '+String(e).slice(0,400))),say=s=>page.evaluate(s=>console.error('SAY '+s),s);
+ await ev(()=>{const e=window.__engine,g=e.game,v=e.view,s=g.state;s.encounter=undefined;s.raidT=1e9;s.weather='clear';s.weatherT=1e5;g.vision.fill(2);while(g.isNight())s.time+=3;s.time+=12;s.paused=true;const u=s.units.find(u=>u.team===0);v.look.set(u.x,g.height(u.x,u.z)+.8,u.z);v.dist=58;v.pitch=.55;v.yaw=.4;v.updateCamera(0);});
+ await page.waitForTimeout(6000);
+ const r=await ev(()=>{const v=window.__engine.view,m=new Map();let n=0;v.scene.traverseVisible(o=>{if(!o.isMesh)return;const g=o.geometry,mt=Array.isArray(o.material)?o.material[0]:o.material;if(!mt?.visible)return;let t=(g.index?g.index.count:g.attributes.position?.count??0)/3;if(g.drawRange&&g.drawRange.count<1e9)t=Math.min(t,g.drawRange.count/3);const c=o.isInstancedMesh?o.count:g.isInstancedBufferGeometry?(g.instanceCount===Infinity?1:g.instanceCount):1;if(!c)return;const k=(o.name||o.parent?.name||'?').replace(/[0-9]+/g,'#').replace(/-v#-t#/,'').slice(0,34);const e=m.get(k)??[0,0,0,0];e[0]+=t*c;e[1]++;e[2]+=c;if(o.castShadow)e[3]+=t*c;m.set(k,e);n++;});
+  const R=v.renderer;R.info.autoReset=false;const once=(sh)=>{R.info.reset();const w=R.shadowMap.enabled;R.shadowMap.enabled=sh;if(sh)R.shadowMap.needsUpdate=true;R.render(v.scene,v.camera);R.shadowMap.enabled=w;return [R.info.render.calls,R.info.render.triangles];};const a=once(false),b=once(true);R.info.autoReset=true;
+  return {n,plain:a,shadow:b,top:[...m].sort((x,y)=>y[1][0]-x[1][0]).slice(0,34).map(([k,e])=>k+' '+Math.round(e[0]/1000)+'k/'+e[1]+'d/'+e[2]+'i/sh'+Math.round(e[3]/1000)),draws:[...m].sort((x,y)=>y[1][1]-x[1][1]).slice(0,14).map(([k,e])=>k+' '+e[1])};});
+ await say('A '+JSON.stringify({n:r?.n,plain:r?.plain,shadow:r?.shadow}));for(let i=0;i<34;i+=7)await say('T '+r.top.slice(i,i+7).join(' | '));await say('D '+r.draws.join(' | '));await shot('x');
+};
