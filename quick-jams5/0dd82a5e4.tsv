@@ -1,0 +1,18 @@
+typecheck	FAILED
+typecheck	src/game/sea/raidFleet.ts(83,112): error TS2304: Cannot find name 'downTheBank'.
+town-walls1x.test.mjs	FAILED
+town-walls1x.test.mjs	not ok 1 - player: a raided town closes its wall on natural ground; its people pass the gates, raiders do not
+town-walls1x.test.mjs	  ---
+town-walls1x.test.mjs	  duration_ms: 33998.168638
+town-walls1x.test.mjs	  type: 'test'
+town-walls1x.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls1x.test.mjs:39:31'
+town-walls1x.test.mjs	  failureType: 'testCodeFailure'
+town-walls1x.test.mjs	  error: 'WW t0 n54 planned 0 started true closedAt undefined lineG -30,0 -22,-32 22,-8 10,24 west -30,0g -30,-4w -30,-8w -30,-12w -30,12w -30,8w -30,4w gates -30,0? -22,-32? 22,-8? 10,24? pal 0 | 2 builders assigned to Timber gate. Building 0% ;; t15 n58 planned 0 started true closedAt undefined lineG -22,-32 22,-8 10,24 -30,0 west -30,12w -30,8w -30,4w -30,0g -34,0w -34,-4w -34,-8w -34,-12w gates -30,0 -22,-32? 22,-8? 10,24 pal 0 | Auto work bent the wall line round a building that stood in  ;; t135 n58 planned 0 started true closedAt undefined lineG 22,-8 10,24 -30,0 -22,-32 west -30,12w -30,8w -30,4w -30,0g -34,0w -34,-4w -34,-8w -34,-12w gates -30,0 -22,-32? 22,-8 10,24 pal 0 | Auto work bent the wall line round a building that stood in '
+town-walls1x.test.mjs	  code: 'ERR_ASSERTION'
+town-walls1x.test.mjs	  name: 'AssertionError'
+town-walls1x.test.mjs	  operator: 'fail'
+town-walls1x.test.mjs	  stack: |-
+town-walls1x.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls1x.test.mjs:55:178
+town-walls1x.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls1x.test.mjs:7:225)
+town-walls1x.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+town-walls1x.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
