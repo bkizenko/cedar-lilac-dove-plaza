@@ -76,6 +76,13 @@ function rememberCargo(g:Game,holder:Unit,owner:number,raidBandId?:number){
 }
 /** Who owns the goods this unit holds right now. */
 export function cargoOwner(g:Game,u:Unit){return markOf(g,u.id)?.owner??u.team;}
+/** The mark belongs to the physical load, not to the worker's next job. */
+export function forgetUnloadedCargoMark(g:Game,u:Unit){
+ const marks=g.state.droppedCargo?.marks;
+ if(!marks?.length||u.carry>0)return;
+ const index=marks.findIndex(mark=>mark.unitId===u.id);
+ if(index>=0&&!holds(u))marks.splice(index,1);
+}
 /** Interruption seam: a direct order or new duty ends this person's recovery trip and releases its parcel claim only. */
 export function cancelCargoTrip(g:Game,u:Unit){const t=tripOf(g,u.id);if(!t)return false;endTrip(g,t,'busy');return true;}
 export function droppedParcels(g:Game){return g.state.droppedCargo?.parcels??[];}
