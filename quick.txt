@@ -1,0 +1,6 @@
+scripts/emergency-shelter.test.mjs
+scripts/barracks-shelter.test.mjs
+scripts/mind-town.test.mjs
+scripts/raider-bands.test.mjs
+scripts/riverboats.test.mjs
+scripts/sea-raiders.test.mjs
