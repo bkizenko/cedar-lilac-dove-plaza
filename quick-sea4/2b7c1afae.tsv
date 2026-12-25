@@ -1,0 +1,5 @@
+typecheck	ok
+zz-probe-archipelago-0.test.mjs	TIMEOUT
+zz-probe-island-3.test.mjs	TIMEOUT
+zz-probe-archipelago-3.test.mjs	TIMEOUT
+zz-probe-river-valley-4.test.mjs	TIMEOUT
