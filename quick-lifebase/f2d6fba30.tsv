@@ -1,0 +1,143 @@
+typecheck	ok
+methods-core.test.mjs	FAILED
+methods-core.test.mjs	not ok 1 - method table: no cycles, every legacy age gate mapped, eraHint equals the old minimum age
+methods-core.test.mjs	  ---
+methods-core.test.mjs	  duration_ms: 2.486185
+methods-core.test.mjs	  type: 'test'
+methods-core.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/methods-core.test.mjs:22:1'
+methods-core.test.mjs	  failureType: 'testCodeFailure'
+methods-core.test.mjs	  error: 'gate building:aqueduct has a method'
+methods-core.test.mjs	  code: 'ERR_ASSERTION'
+methods-core.test.mjs	  name: 'AssertionError'
+methods-core.test.mjs	  expected: true
+methods-core.test.mjs	  operator: '=='
+methods-core.test.mjs	  stack: |-
+methods-core.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/methods-core.test.mjs:31:68)
+methods-core.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+methods-core.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+trade-player.test.mjs	FAILED
+trade-player.test.mjs	not ok 1 - the player offers a chosen amount of what it holds to a located village; partner answers from its own need; goods move physically and are conserved
+trade-player.test.mjs	  ---
+trade-player.test.mjs	  duration_ms: 2440.176082
+trade-player.test.mjs	  type: 'test'
+trade-player.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/trade-player.test.mjs:36:1'
+trade-player.test.mjs	  failureType: 'testCodeFailure'
+trade-player.test.mjs	  error: |-
+trade-player.test.mjs	    conserved end to end
+trade-player.test.mjs	    + actual - expected
+trade-player.test.mjs	    ... Skipped lines
+trade-player.test.mjs	    
+trade-player.test.mjs	      {
+trade-player.test.mjs	        antlerPick: 0,
+trade-player.test.mjs	        arcLamp: 0,
+trade-player.test.mjs	        basket: 0,
+farm-depth.test.mjs	FAILED
+farm-depth.test.mjs	not ok 1 - default games: no state, hooks no-ops, option off, seeded hash bit-identical to a world without the package
+farm-depth.test.mjs	  ---
+farm-depth.test.mjs	  duration_ms: 10061.671257
+farm-depth.test.mjs	  type: 'test'
+farm-depth.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/farm-depth.test.mjs:30:1'
+farm-depth.test.mjs	  failureType: 'testCodeFailure'
+farm-depth.test.mjs	  error: |-
+farm-depth.test.mjs	    Expected values to be strictly equal:
+farm-depth.test.mjs	    + actual - expected
+farm-depth.test.mjs	    
+farm-depth.test.mjs	    + '7252679df6f600baaa6ad34b9b914ed4c65f0f7fae4c5412e8214004e0a39a8c'
+farm-depth.test.mjs	    - 'd0c25775aefc4491825c0da934daeab6cc31bfa000482a09aa2519b407489a27'
+farm-depth.test.mjs	    
+farm-depth.test.mjs	  code: 'ERR_ASSERTION'
+farm-depth.test.mjs	  name: 'AssertionError'
+trade-loading.test.mjs	FAILED
+trade-loading.test.mjs	not ok 7 - physical food payment reaches the seller as the same mixed lots and the purchased goods return home
+trade-loading.test.mjs	  ---
+trade-loading.test.mjs	  duration_ms: 1160.763215
+trade-loading.test.mjs	  type: 'test'
+trade-loading.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/trade-loading.test.mjs:27:1'
+trade-loading.test.mjs	  failureType: 'testCodeFailure'
+trade-loading.test.mjs	  error: |-
+trade-loading.test.mjs	    Expected values to be strictly equal:
+trade-loading.test.mjs	    
+trade-loading.test.mjs	    undefined !== 15
+trade-loading.test.mjs	    
+trade-loading.test.mjs	  code: 'ERR_ASSERTION'
+trade-loading.test.mjs	  name: 'AssertionError'
+trade-loading.test.mjs	  expected: 15
+trade-loading.test.mjs	  operator: 'strictEqual'
+fire-strategy.test.mjs	ok	# pass 14
+civs-determinism.test.mjs	FAILED
+civs-determinism.test.mjs	not ok 3 - inert without state.civs: the hooks do nothing and no civs field appears
+civs-determinism.test.mjs	  ---
+civs-determinism.test.mjs	  duration_ms: 4490.36844
+civs-determinism.test.mjs	  type: 'test'
+civs-determinism.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/civs-determinism.test.mjs:32:1'
+civs-determinism.test.mjs	  failureType: 'testCodeFailure'
+civs-determinism.test.mjs	  error: 'state unchanged'
+civs-determinism.test.mjs	  code: 'ERR_ASSERTION'
+civs-determinism.test.mjs	  name: 'AssertionError'
+civs-determinism.test.mjs	  expected: true
+civs-determinism.test.mjs	  actual: false
+civs-determinism.test.mjs	  operator: '=='
+civs-determinism.test.mjs	  stack: |-
+civs-determinism.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/civs-determinism.test.mjs:38:9
+civs-determinism.test.mjs	    seeded (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/civs-fixture.mjs:8:160)
+game.test.mjs	FAILED
+game.test.mjs	not ok 9 - acoustic score crossfades, holds peace, and releases audio
+game.test.mjs	  ---
+game.test.mjs	  duration_ms: 10.238655
+game.test.mjs	  type: 'test'
+game.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/game.test.mjs:164:1'
+game.test.mjs	  failureType: 'testCodeFailure'
+game.test.mjs	  error: |-
+game.test.mjs	    The expression evaluated to a falsy value:
+game.test.mjs	    
+game.test.mjs	      assert.ok(decks[0].volume > 0 && decks[2].volume > 0)
+game.test.mjs	    
+game.test.mjs	  code: 'ERR_ASSERTION'
+game.test.mjs	  name: 'AssertionError'
+game.test.mjs	  expected: true
+game.test.mjs	  actual: false
+game.test.mjs	--
+game.test.mjs	not ok 13 - blocked workers release the task and explain lack of work
+game.test.mjs	  ---
+game.test.mjs	  duration_ms: 318.354144
+game.test.mjs	  type: 'test'
+game.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/game.test.mjs:283:1'
+game.test.mjs	  failureType: 'testCodeFailure'
+game.test.mjs	  error: |-
+game.test.mjs	    The input did not match the regular expression /No known reachable work/. Input:
+game.test.mjs	    
+game.test.mjs	    'Searching unknown ground for stone outcrops while the work sites are quiet'
+game.test.mjs	    
+game.test.mjs	  code: 'ERR_ASSERTION'
+game.test.mjs	  name: 'AssertionError'
+game.test.mjs	  expected:
+game.test.mjs	  actual: 'Searching unknown ground for stone outcrops while the work sites are quiet'
+game.test.mjs	--
+game.test.mjs	not ok 26 - cropping depletes fertility; a fallow year restores it and is saved
+game.test.mjs	  ---
+game.test.mjs	  duration_ms: 458.456286
+game.test.mjs	  type: 'test'
+game.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/game.test.mjs:555:1'
+game.test.mjs	  failureType: 'testCodeFailure'
+game.test.mjs	  error: |-
+game.test.mjs	    Expected values to be strictly equal:
+game.test.mjs	    + actual - expected
+game.test.mjs	    
+game.test.mjs	    + 0.9299999999999999
+game.test.mjs	    - 0.88
+game.test.mjs	    
+game.test.mjs	  code: 'ERR_ASSERTION'
+game.test.mjs	  name: 'AssertionError'
+game.test.mjs	--
+game.test.mjs	not ok 32 - marked trees are felled first, and burning a hall takes stores
+game.test.mjs	  ---
+game.test.mjs	  duration_ms: 321.358786
+game.test.mjs	  type: 'test'
+game.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/game.test.mjs:718:1'
+game.test.mjs	  failureType: 'testCodeFailure'
+game.test.mjs	  error: |-
+game.test.mjs	    Expected values to be strictly equal:
+game.test.mjs	    
+game.test.mjs	    1 !== 0
+game.test.mjs	    
+game.test.mjs	  code: 'ERR_ASSERTION'
