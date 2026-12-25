@@ -25,7 +25,7 @@ test('a house with the stores full is offered a floor at a plain price, and the 
  assert.ok(up);assert.equal(up.why,null);assert.ok(up.gain);assert.ok(up.cost.length>0&&up.cost.every(c=>c.n>0&&!c.short));
  const before=JSON.stringify(g.state);growChoices(g,b);assert.equal(JSON.stringify(g.state),before,'reading changes nothing');
  const floors=homeStoreys(b);
- assert.equal(orderGrowth(g,b.id,'taller',0).ok,true);
+ assert.equal(orderGrowth(g,b.id,'taller',0).accepted,true);
  for(let i=0;i<1500&&homeStoreys(b)===floors;i++)g.step(.1);
  assert.equal(homeStoreys(b),floors+1);
 });
