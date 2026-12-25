@@ -79,12 +79,17 @@ vec3 hwSurface(vec3 col){
  return col;
 }
 `;
+/** Mean colour of each surface, so that nothing changes where the detail does. */
+const LITE=/* glsl */`
+varying vec3 vTint;varying vec3 vTintB;varying vec3 vTintC;varying vec2 vUvM;varying vec3 vBind;varying float vShade;flat varying vec4 vKind;
+vec3 hwLite(){float k=vKind.x;if(k==${PAT.motif}.)return mix(vTint,vTintB,.4);if(k==${PAT.stripe}.)return mix(mix(vTint,vTintB,.13),vTintC,.07)*.98;if(k==${PAT.eye}.)return vec3(.3);if(k==${PAT.metal}.)return vTint*1.12;if(k==${PAT.scale}.||k==${PAT.mail}.)return vTint*.85;if(k==${PAT.wicker}.)return vTint*.86;return vTint*.97;}
+`;
 const BUMP=/* glsl */`
 {vec3 vp=-vViewPosition;vec3 dx=dFdx(vp),dy=dFdy(vp);float hx=dFdx(hwBump),hy=dFdy(hwBump);vec3 r1=cross(dy,normal),r2=cross(normal,dx);float d=dot(dx,r1);vec3 g=sign(d)*(hx*r1+hy*r2);float lim=abs(d);if(lim>0.&&uFine>.5)normal=normalize(lim*normal-clamp(g,-lim,lim)*.9);}
 `;
 /** Same place and pose, for the picture and for the shadow. */
-function patchVertex(v:string,shadow:boolean){
- v=v.replace('#include <common>','#include <common>\n'+VERT);
+function patchVertex(v:string,shadow:boolean,lite=false){
+ v=v.replace('#include <common>','#include <common>\n'+(lite?VERT.replace('k<4','k<2'):VERT));
  if(shadow)return v.replace('#include <beginnormal_vertex>','').replace('#include <defaultnormal_vertex>','').replace('#include <begin_vertex>','vec3 hwP;vec3 hwNn;hwPerson(hwP,hwNn);vec3 transformed=hwP;vTint=vec3(0.);vTintB=vTint;vTintC=vTint;vUvM=vec2(0.);vBind=vTint;vShade=1.;vKind=vec4(0.);');
  return v.replace('#include <beginnormal_vertex>','vec3 hwP;vec3 hwNn;hwPerson(hwP,hwNn);vec3 objectNormal=hwNn;')
   .replace('#include <begin_vertex>',`vec3 transformed=hwP;int hs=int(aSurf.x+.5);vec4 ct=hwC(hs);vec4 c0=hwC(0),c5=hwC(5),c6=hwC(6);vTint=ct.rgb;bool band=hs==5;vTintB=band?hwC(3).rgb:c5.rgb;vTintC=int(aSurf.y+.5)==${PAT.face}?hwC(16).rgb:c6.rgb;vUvM=aUv;vBind=position;
@@ -96,6 +101,11 @@ export function humanMaterials(u:HumanUniforms){
  main.onBeforeCompile=s=>{Object.assign(s.uniforms,u);s.vertexShader=patchVertex(s.vertexShader,false);
   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\n'+FRAG).replace('#include <color_fragment>','diffuseColor.rgb=hwSurface(vTint)*vShade;').replace('#include <roughnessmap_fragment>','float roughnessFactor=hwRough;').replace('#include <metalnessmap_fragment>','float metalnessFactor=hwMetal;').replace('#include <normal_fragment_maps>',BUMP);};
  main.customProgramCacheKey=()=>'hw-human-1';
+ // further off nobody sees thread or grain: plain colour, one light sum, two joints a point
+ const lite=new THREE.MeshLambertMaterial({side:THREE.FrontSide});
+ lite.onBeforeCompile=s=>{Object.assign(s.uniforms,u);s.vertexShader=patchVertex(s.vertexShader,false,true);
+  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\n'+LITE).replace('#include <color_fragment>','diffuseColor.rgb=hwLite()*vShade;');};
+ lite.customProgramCacheKey=()=>'hw-human-lite-1';
  const depth=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});depth.onBeforeCompile=s=>{Object.assign(s.uniforms,u);s.vertexShader=patchVertex(s.vertexShader,true);};depth.customProgramCacheKey=()=>'hw-human-depth-1';
- return {main,depth};
+ return {main,lite,depth};
 }

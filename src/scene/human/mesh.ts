@@ -101,7 +101,7 @@ export class Surface{
   const idx:number[]=[];for(let t=0;t<this.tris.length;t+=3){const n=cross(this.verts[this.tris[t]].p,this.verts[this.tris[t+1]].p,this.verts[this.tris[t+2]].p);if(Math.hypot(...n)>1e-10)idx.push(this.tris[t],this.tris[t+1],this.tris[t+2]);}
   const n=this.verts.length,pos=new Float32Array(n*3),nor=new Float32Array(n*3),fem=new Float32Array(n*3),bones=new Uint8Array(n*4),weights=new Uint8Array(n*4),surf=new Uint8Array(n*4),uv=new Float32Array(n*2);
   this.verts.forEach((v,i)=>{pos.set(v.p,i*3);nor.set(v.n,i*3);fem.set(v.m,i*3);uv[i*2]=v.u;uv[i*2+1]=v.v;surf[i*4]=v.slot;surf[i*4+1]=v.pat;surf[i*4+2]=Math.round(clamp01(v.shade/1.25)*255);
-   const l:[number,number][]=[];for(let k=0;k<v.w.length;k+=2)if(v.w[k+1]>.004)l.push([v.w[k],v.w[k+1]]);l.sort((a,b)=>b[1]-a[1]);l.length=Math.min(4,l.length);const s=l.reduce((a,b)=>a+b[1],0)||1;let left=255;l.forEach(([j,w],k)=>{const x=k===l.length-1?left:Math.min(left,Math.round(w/s*255));bones[i*4+k]=j;weights[i*4+k]=x;left-=x;});});
+   const l:[number,number][]=[];for(let k=0;k<v.w.length;k+=2)if(v.w[k+1]>.004)l.push([v.w[k],v.w[k+1]]);l.sort((a,b)=>b[1]-a[1]);l.length=Math.min(this.q>=2?2:4,l.length);const s=l.reduce((a,b)=>a+b[1],0)||1;let left=255;l.forEach(([j,w],k)=>{const x=k===l.length-1?left:Math.min(left,Math.round(w/s*255));bones[i*4+k]=j;weights[i*4+k]=x;left-=x;});});
   return {pos,nor,fem,bones,weights,surf,uv,index:n>65535?new Uint32Array(idx):new Uint16Array(idx),triangles:idx.length/3,vertices:n};
  }
 }

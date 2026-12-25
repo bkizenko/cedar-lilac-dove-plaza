@@ -49,7 +49,7 @@ export class HumanCrowd{
  private make(id:string,q:Q):Piece{
   const m=pieceMesh(id,q),g=new THREE.InstancedBufferGeometry(),rows=new Float32Array(16),attr=new THREE.InstancedBufferAttribute(rows,1);attr.setUsage(THREE.DynamicDrawUsage);
   g.setAttribute('position',new THREE.BufferAttribute(m.pos,3));g.setAttribute('normal',new THREE.BufferAttribute(m.nor,3));g.setAttribute('aFem',new THREE.BufferAttribute(m.fem,3));g.setAttribute('aBone',new THREE.BufferAttribute(m.bones,4));g.setAttribute('aWeight',new THREE.BufferAttribute(m.weights,4,true));g.setAttribute('aSurf',new THREE.BufferAttribute(m.surf,4));g.setAttribute('aUv',new THREE.BufferAttribute(m.uv,2));g.setAttribute('aRow',attr);
-  g.setIndex(new THREE.BufferAttribute(m.index,1));g.instanceCount=0;const mesh=new THREE.Mesh(g,this.mats.main);mesh.customDepthMaterial=this.mats.depth;mesh.frustumCulled=false;mesh.receiveShadow=true;mesh.name='people:'+id+q;mesh.visible=false;mesh.matrixAutoUpdate=false;this.root.add(mesh);
+  g.setIndex(new THREE.BufferAttribute(m.index,1));g.instanceCount=0;const mesh=new THREE.Mesh(g,q>=2?this.mats.lite:this.mats.main);mesh.customDepthMaterial=this.mats.depth;mesh.frustumCulled=false;mesh.receiveShadow=true;mesh.name='people:'+id+q;mesh.visible=false;mesh.matrixAutoUpdate=false;this.root.add(mesh);
   return {mesh,geo:g,rows,attr,n:0,tris:m.triangles,used:this.frame};
  }
  end(shadows:boolean){
@@ -62,6 +62,6 @@ export class HumanCrowd{
   if(this.frame%120===0)for(const [id,f] of this.seen)if(this.frame-f>240){this.seen.delete(id);const r=this.rowOf.get(id);if(r!==undefined){this.rowOf.delete(id);this.free.push(r);}}
   this.stats={draws,triangles:tris,pieces:this.pieces.size,rows:this.rowOf.size};
  }
- dispose(){for(const p of this.pieces.values())p.geo.dispose();this.pieces.clear();this.pose.dispose();this.tint.dispose();this.mats.main.dispose();this.mats.depth.dispose();this.root.removeFromParent();}
+ dispose(){for(const p of this.pieces.values())p.geo.dispose();this.pieces.clear();this.pose.dispose();this.tint.dispose();this.mats.main.dispose();this.mats.lite.dispose();this.mats.depth.dispose();this.root.removeFromParent();}
 }
 void JOINTS;

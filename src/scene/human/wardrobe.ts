@@ -43,7 +43,7 @@ function cutPieces(c:Cut,woman:boolean,child:boolean,loose:boolean,plain:boolean
   case 'trousers':w.lower.push(loose?'trousers:loose':'trousers');w.legs='calves';break;case 'leggings':w.lower.push('leggings');w.legs='calves';break;
   case 'dhoti':w.lower.push(woman?'skirt':'dhoti');w.legs=woman?'legs':'shins';break;case 'wrapped':w.lower.push('skirt:mid');break;
   default:if(!full)w.lower.push(woman?'skirt:mid':'loincloth');}
- if(woman&&full&&(w.trunk[0]==='gown'||w.trunk[0]==='tunic:long'||w.trunk[0]==='robe')){w.lower=w.lower.filter(l=>l==='trousers:loose');w.legs='shins';}
+ if(woman&&full&&(w.trunk[0]==='shift'||w.trunk[0]==='gown'||w.trunk[0]==='tunic:long'||w.trunk[0]==='robe')){w.lower=[];w.legs='shins';}
  else if(full&&w.legs==='legs')w.legs=c.hem<.2?'shins':'legs';
  if(full&&(w.trunk[0]==='robe'||w.trunk[0]==='coat')){w.lower=[];w.legs='shins';}
  return w;

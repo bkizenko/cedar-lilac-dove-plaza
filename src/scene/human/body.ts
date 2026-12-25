@@ -69,7 +69,7 @@ export function footLoft(s:Surface,o:{off:number;slot:Slot;pat:Pat;toe?:number;u
  for(const sd of [1,-1] as const){const j=sd>0?J.footL:J.footR,x0=sd*LEG_X;
   s.loft(FOOT.map(([z,h,t,q])=>{const e=smooth(.12,.196,z),zz=-.012+z+(z>0?o.off*1.2+e*(o.toe??0):-o.off),top=t+o.off*1.3+e*(o.up??0),bot=e*(o.up??0)*.8,cx=x0+sd*(z>0?z*.05:0)-sd*e*.006;
    // section stands up: ring axis turned to run along the foot
-   return {c:[cx,(top+bot)/2,zz],x:h+o.off,f:(top-bot)/2,b:(top-bot)/2,sq:2.7,tilt:[-Math.PI/2,0],w:z<-.02?[j,1]:[j,1],q,shade:o.shade??1} as Ring;}),{n:s.n(o.n??[12,6,5,3]),slot:o.slot,pat:o.pat,capA:true,capB:true});
+   return {c:[cx,(top+bot)/2,zz],x:h+o.off,f:(top-bot)/2,b:(top-bot)/2,sq:2.7,tilt:[-Math.PI/2,0],w:z<-.02?[j,1]:[j,1],q,shade:o.shade??1} as Ring;}),{n:s.n(o.n??[12,6,5,4]),slot:o.slot,pat:o.pat,capA:true,capB:true});
  }
 }
 export function bareFeet(s:Surface){
