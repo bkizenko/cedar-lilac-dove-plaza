@@ -15,7 +15,7 @@ import {coldRisk,penColdAt,needsPlantFeed} from './penNutrition';
 export const RANGE_RADIUS=4.4;
 /** The herd walks to real grass, near the pen while it lasts and farther off as that wears out. */
 export const RANGE_RULES={reach:110,/** seconds at grass before milk and water call them home */stay:130,/** bitten down to this, the place is left to rest and another is looked for */worn:.25,
- /** hay the keeper cuts beside the herd each second, and how much of it is carried home at most */hayPerSecond:.22,hayLoad:24,/** thirst comes slowly to beasts that eat green grass */greenThirst:.35,/** the keeper waits when the last of them is this far behind */lag:9,/** seconds for the walk home before stragglers count as strays */home:120,/** seconds of rest at home between rounds, and then of milking before they go out again */rest:28,milking:45} as const;
+ /** hay the keeper cuts beside the herd each second, and how much of it is carried home at most */hayPerSecond:.22,hayLoad:24,/** thirst comes slowly to beasts that eat green grass */greenThirst:.35,/** the keeper waits when the last of them is this far behind */lag:9,/** seconds for the walk home before stragglers count as strays */home:120,/** seconds of rest at home between rounds, and then of milking before they go out again */rest:28,milking:100} as const;
 /** A bigger herd spreads over more ground. */
 export const rangeRadius=(head:number)=>Math.min(13,Math.max(RANGE_RADIUS,2.5*Math.sqrt(head)));
 type Phase='home'|'outbound'|'grazing'|'returning';
