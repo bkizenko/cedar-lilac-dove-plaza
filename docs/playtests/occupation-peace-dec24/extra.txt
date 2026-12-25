@@ -1,0 +1,41 @@
+TAP version 13
+# (node:10083) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: custody protection prevents the parties attacking their own surrendered person without global invulnerability
+ok 1 - custody protection prevents the parties attacking their own surrendered person without global invulnerability
+  ---
+  duration_ms: 4161.080541
+  type: 'test'
+  ...
+# (node:10084) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: nonlethal target contracts protect ordinary civilians and homes while allowing actual armed interception
+ok 2 - nonlethal target contracts protect ordinary civilians and homes while allowing actual armed interception
+  ---
+  duration_ms: 2182.862
+  type: 'test'
+  ...
+# (node:10101) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: peace made after the declaration sends the host home
+ok 3 - peace made after the declaration sends the host home
+  ---
+  duration_ms: 10927.473875
+  type: 'test'
+  ...
+# Subtest: trained invasion takes distinct positions and disbands at peace
+ok 4 - trained invasion takes distinct positions and disbands at peace
+  ---
+  duration_ms: 4030.1205
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 24977.048167
+exit 0
