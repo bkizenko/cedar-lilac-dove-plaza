@@ -1,0 +1,11 @@
+typecheck	ok
+raid-intent.test.mjs	ok	# pass 17
+raid-war.test.mjs	ok	# pass 6
+ways-in.test.mjs	ok	# pass 6
+raid-fight.test.mjs	ok	# pass 7
+raider-bands.test.mjs	ok	# pass 15
+finite-camp.test.mjs	ok	# pass 15
+civs-save.test.mjs	ok	# pass 6
+save-always-opens.test.mjs	ok	# pass 15
+eras-iron.test.mjs	ok	# pass 11
+smoke-sim.test.mjs	ok	# pass 2
