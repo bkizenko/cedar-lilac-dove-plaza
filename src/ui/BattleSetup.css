@@ -23,3 +23,26 @@ body:has(.hw-battle-set) .hw-battle{z-index:60}
 .hw-battle-set label.is-dial{grid-template-columns:1fr auto;color:var(--hw-text);font-size:14px}
 .hw-battle-set .is-dial input{grid-column:1/-1;width:100%}
 .hw-battle-set textarea{width:100%;min-height:90px;font:13px monospace;user-select:text;background:var(--hw-wood-950);color:var(--hw-text)}
+
+/* Only troops here: everything that belongs to a village is out of sight. */
+body:has(.hw-battle) :is(.hw-rail,.hw-dock,.hw-time,.hw-music,.hw-mapdock-strip,.hw-overlays,.hw-mil-hint,.hw-moment,.hw-sel-meta,.hw-handles){display:none!important}
+.hw-battle-quick{position:absolute;top:var(--hw-s3);left:130px;display:flex;gap:6px;pointer-events:auto}
+.hw-battle-quick button{min-height:44px;padding:0 12px}
+.hw-battle-quick button[aria-pressed=true]{outline:2px solid var(--hw-gold-2)}
+.hw-battle-set{left:var(--hw-s3);transform:none;top:64px}
+body:has(.hw-battle) .hw-bottom{align-items:end}
+body:has(.hw-battle) .hw-sel{align-self:end;height:auto;max-height:60vh}
+body:has(.hw-battle) .hw-map-frame{width:170px;height:170px}
+@media(max-width:760px){.hw-battle-quick{left:var(--hw-s3);top:60px}.hw-battle-set{top:112px}}
+
+/* The dark edges are there to carry the village's writing; here they only hid the armies. */
+body:has(.hw-battle) .hw::before,body:has(.hw-battle) .hw::after{display:none!important}
+body:has(.hw-battle) :is(.hw-deedpop,.hw-notes){display:none!important}
+/* Orders in one low strip, so the field stays open. */
+body:has(.hw-battle) .hw-bottom>.hw-sel{width:300px;padding:8px;gap:6px}
+body:has(.hw-battle) .hw-sel :is(.hw-ctx,.hw-mil>.hw-row,.hw-mil-more){display:none}
+body:has(.hw-battle) .hw-sel-head{min-height:0}
+body:has(.hw-battle) .hw-sel-head .hw-medal{width:36px;height:36px}
+body:has(.hw-battle) .hw-sel :is(.hw-order,.hw-form){min-height:48px;padding:3px}
+/* The companies sit at the very bottom, under the troops, where the village's own bar would be. */
+body:has(.hw-battle) .sb{bottom:10px!important}

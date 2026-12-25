@@ -30,8 +30,11 @@ export default function BattleSetup({engine}:{engine:Engine}){
  const raiders=enemyTeam(set.place)===FIELD.raiders,theirs=raiders?'Raiders':'Theirs';
  return <div className="hw hw-battle" data-hw="hearth">
   <button type="button" className="hw-btn-wide hw-battle-open" aria-expanded={open} onClick={()=>setOpen(!open)}><Swords size={20}/>Battle</button>
+  <div className="hw-battle-quick">
+   <button type="button" className="hw-btn-wide" onClick={()=>lay(set)}><RotateCcw size={18}/>Again</button>
+   {([['field','Field'],['land','Raid on us'],['attack','Storm a town']] as const).map(([k,n])=><button key={k} type="button" className="hw-btn-wide" aria-pressed={set.place===k} onClick={()=>place(k)}>{n}</button>)}
+  </div>
   {open&&<aside className="hw-battle-set" aria-label="Battle">
-   <button type="button" className="hw-primary" onClick={()=>lay(set)}><RotateCcw size={18}/>Start again</button>
    {!raiders&&<label>Enemy<select value={set.enemy} onChange={e=>enemy(e.target.value as Enemy)}>{ENEMY.map(([k,n])=><option key={k} value={k}>{n}</option>)}</select></label>}
    <label>Ground<select value={set.place} onChange={e=>place(e.target.value as Place)}>{PLACES.map(([k,n])=><option key={k} value={k}>{n}</option>)}</select></label>
    <label>Age<select value={set.age} onChange={e=>age(Number(e.target.value))}>{AGES.map((a,i)=><option key={a} value={i}>{a}</option>)}</select></label>
