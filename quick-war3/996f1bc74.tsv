@@ -1,0 +1,133 @@
+typecheck	FAILED
+typecheck	src/game/craftBenefits.ts(17,12): error TS7053: Element implicitly has an 'any' type because expression of type '"arrows" | "shield" | "stoneHoe" | "copperTools" | "ironTools"' can't be used to index type '{ readonly woodenArd: { readonly name: "Wooden ard"; readonly wood: 10; readonly stone: 2; readonly copper: 0; readonly iron: 0; readonly age: 0; readonly seconds: 60; readonly cultivation: 2.2; readonly harvest: 1; }; readonly stoneHoe: { ...; }; readonly copperTools: { ...; }; readonly ironTools: { ...; }; }'.
+typecheck	  Property 'arrows' does not exist on type '{ readonly woodenArd: { readonly name: "Wooden ard"; readonly wood: 10; readonly stone: 2; readonly copper: 0; readonly iron: 0; readonly age: 0; readonly seconds: 60; readonly cultivation: 2.2; readonly harvest: 1; }; readonly stoneHoe: { ...; }; readonly copperTools: { ...; }; readonly ironTools: { ...; }; }'.
+typecheck	src/game/equipmentOrders.ts(112,80): error TS2345: Argument of type '"arrows" | "shield" | "woodenArd" | "stoneHoe" | "copperTools" | "ironTools"' is not assignable to parameter of type '"woodenArd" | "stoneHoe" | "copperTools" | "ironTools"'.
+typecheck	  Type '"arrows"' is not assignable to type '"woodenArd" | "stoneHoe" | "copperTools" | "ironTools"'.
+battle.test.mjs	FAILED
+battle.test.mjs	not ok 2 - equal cost: the right soldier wins, and nobody fights to the last man
+battle.test.mjs	  ---
+battle.test.mjs	  duration_ms: 5023.652537
+battle.test.mjs	  type: 'test'
+battle.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/battle.test.mjs:32:1'
+battle.test.mjs	  failureType: 'testCodeFailure'
+battle.test.mjs	  error: 'cavalry against archer took 52.125000000107775s'
+battle.test.mjs	  code: 'ERR_ASSERTION'
+battle.test.mjs	  name: 'AssertionError'
+battle.test.mjs	  expected: true
+battle.test.mjs	  actual: false
+battle.test.mjs	  operator: '=='
+battle.test.mjs	  stack: |-
+battle.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/battle.test.mjs:35:64)
+battle.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+archery-drill.test.mjs	ok	# pass 5
+arrows-shields.test.mjs	FAILED
+arrows-shields.test.mjs	not ok 3 - a quiver runs dry: knife in hand with the enemy near, then the fallen arrows, then the store
+arrows-shields.test.mjs	  ---
+arrows-shields.test.mjs	  duration_ms: 2527.914764
+arrows-shields.test.mjs	  type: 'test'
+arrows-shields.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/arrows-shields.test.mjs:29:1'
+arrows-shields.test.mjs	  failureType: 'testCodeFailure'
+arrows-shields.test.mjs	  error: |-
+arrows-shields.test.mjs	    Expected values to be strictly equal:
+arrows-shields.test.mjs	    
+arrows-shields.test.mjs	    41 !== 17
+arrows-shields.test.mjs	    
+arrows-shields.test.mjs	  code: 'ERR_ASSERTION'
+arrows-shields.test.mjs	  name: 'AssertionError'
+arrows-shields.test.mjs	  expected: 17
+arrows-shields.test.mjs	  actual: 41
+battle-sandbox.test.mjs	ok	# pass 10
+persistence-fuzz.test.mjs	FAILED
+ways-in.test.mjs	ok	# pass 6
+combat-doctrine.test.mjs	ok	# pass 9
+soldier-orders.test.mjs	ok	# pass 8
+alarm-proportion.test.mjs	FAILED
+alarm-proportion.test.mjs	not ok 1 - ten raiders on a village of eighty call about twenty, and the rest work on (ours)
+alarm-proportion.test.mjs	  ---
+alarm-proportion.test.mjs	  duration_ms: 7774.585407
+alarm-proportion.test.mjs	  type: 'test'
+alarm-proportion.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/alarm-proportion.test.mjs:17:25'
+alarm-proportion.test.mjs	  failureType: 'testCodeFailure'
+alarm-proportion.test.mjs	  error: '54 at the worst'
+alarm-proportion.test.mjs	  code: 'ERR_ASSERTION'
+alarm-proportion.test.mjs	  name: 'AssertionError'
+alarm-proportion.test.mjs	  expected: true
+alarm-proportion.test.mjs	  actual: false
+alarm-proportion.test.mjs	  operator: '=='
+alarm-proportion.test.mjs	  stack: |-
+alarm-proportion.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/alarm-proportion.test.mjs:21:57)
+alarm-proportion.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+horn-charge.test.mjs	ok	# pass 13
+raid-fight.test.mjs	ok	# pass 7
+town-war.test.mjs	ok	# pass 12
+production-catalog.test.mjs	FAILED
+production-catalog.test.mjs	not ok 3 - twelve workplaces have distinct nonempty bounded geometry without fake ingredient meshes or permanent fire
+production-catalog.test.mjs	  ---
+production-catalog.test.mjs	  duration_ms: 44.167709
+production-catalog.test.mjs	  type: 'test'
+production-catalog.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/production-catalog.test.mjs:18:1'
+production-catalog.test.mjs	  failureType: 'testCodeFailure'
+production-catalog.test.mjs	  error: |-
+production-catalog.test.mjs	    Expected values to be strictly deep-equal:
+production-catalog.test.mjs	    + actual - expected
+production-catalog.test.mjs	    
+production-catalog.test.mjs	      [
+production-catalog.test.mjs	        'butcher',
+production-catalog.test.mjs	        'dryrack',
+production-catalog.test.mjs	        'fibreWorkshop',
+production-catalog.test.mjs	        'grindingStone',
+production-catalog.test.mjs	--
+production-catalog.test.mjs	not ok 4 - catalogue uses authoritative recipe costs and actual workplace/input blockers without paying a batch
+production-catalog.test.mjs	  ---
+production-catalog.test.mjs	  duration_ms: 3566.825262
+production-catalog.test.mjs	  type: 'test'
+production-catalog.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/production-catalog.test.mjs:23:1'
+production-catalog.test.mjs	  failureType: 'testCodeFailure'
+production-catalog.test.mjs	  error: |-
+production-catalog.test.mjs	    The input did not match the regular expression /1 logs/. Input:
+production-catalog.test.mjs	    
+production-catalog.test.mjs	    '4 raw meat · 1 fuel'
+production-catalog.test.mjs	    
+production-catalog.test.mjs	  code: 'ERR_ASSERTION'
+production-catalog.test.mjs	  name: 'AssertionError'
+production-catalog.test.mjs	  expected:
+production-catalog.test.mjs	  actual: '4 raw meat · 1 fuel'
+minimal-ui.test.mjs	ok	# pass 6
+hunting.test.mjs	ok	# pass 10
+war-path.test.mjs	FAILED
+war-path.test.mjs	not ok 2 - the self-governing player goes the same way, and hears of it before anyone marches
+war-path.test.mjs	  ---
+war-path.test.mjs	  duration_ms: 24535.952306
+war-path.test.mjs	  type: 'test'
+war-path.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/war-path.test.mjs:19:1'
+war-path.test.mjs	  failureType: 'testCodeFailure'
+war-path.test.mjs	  error: 'a garrison stays'
+war-path.test.mjs	  code: 'ERR_ASSERTION'
+war-path.test.mjs	  name: 'AssertionError'
+war-path.test.mjs	  expected: true
+war-path.test.mjs	  actual: false
+war-path.test.mjs	  operator: '=='
+war-path.test.mjs	  stack: |-
+war-path.test.mjs	    check (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/war-path.test.mjs:14:9)
+war-path.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/war-path.test.mjs:20:19
+late2-fieldgun.test.mjs	FAILED
+late2-fieldgun.test.mjs	not ok 1 - default worlds: no field gun, no recipe use, digest unchanged; SAVE_VERSION stays 17
+late2-fieldgun.test.mjs	  ---
+late2-fieldgun.test.mjs	  duration_ms: 4095.85496
+late2-fieldgun.test.mjs	  type: 'test'
+late2-fieldgun.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/late2-fieldgun.test.mjs:33:1'
+late2-fieldgun.test.mjs	  failureType: 'testCodeFailure'
+late2-fieldgun.test.mjs	  error: |-
+late2-fieldgun.test.mjs	    Expected values to be strictly equal:
+late2-fieldgun.test.mjs	    + actual - expected
+late2-fieldgun.test.mjs	    
+late2-fieldgun.test.mjs	    + '7e2fbc9f5a95e53e'
+late2-fieldgun.test.mjs	    - '824abd608d1931e7'
+late2-fieldgun.test.mjs	    
+late2-fieldgun.test.mjs	  code: 'ERR_ASSERTION'
+late2-fieldgun.test.mjs	  name: 'AssertionError'
+tower-crew.test.mjs	ok	# pass 4
+character-anim.test.mjs	ok	# pass 9
+auto-defence.test.mjs	ok	# pass 4
+save-roundtrip-fuzz.test.mjs	ok	# pass 14
+rival-invasion.test.mjs	ok	# pass 13
