@@ -366,6 +366,20 @@ export function raiderTarget(g:Game,u:Unit){
  return candidates.sort((a,b)=>worth.get(b)!-worth.get(a)!).find(b=>!!g.interactionSpot(u,b))||null;
 }
 /** Has this raider's fight gone on long enough to judge it? */
+/** The share of a band that must still stand for the rest to stay: thieves go first, those who came to rule last. */
+const STAY_WHILE:Record<string,number>={plunder:.85,scouting:.9,trade:.95,war:.8,conquest:.75};
+/** Badly hurt people save themselves; a raider's life is worth more than one blow more. */
+const TOO_HURT=.42;
+type Strength={at:number;most:Map<string,number>;now:Map<string,number>};
+const strengths=new WeakMap<Game,Strength>(),raidKey=(u:Unit)=>`${u.raiderBand??''}:${Math.round(u.seaRaid!.goalX)}:${Math.round(u.seaRaid!.goalZ)}`;
+/** How much of the band that landed is still on its feet, 0..1. A few alone are no band and judge for themselves. */
+function standing(g:Game,u:Unit):number{
+ let s=strengths.get(g);const t=g.state.time;if(!s||s.at>t){s={at:-1,most:new Map(),now:new Map()};strengths.set(g,s);}
+ if(t-s.at>=1){s.at=t;s.now.clear();for(const v of g.state.units)if(v.team===3&&v.seaRaid&&v.frontierArrival&&v.hp>v.maxHp*.35&&!v.prisoner&&!v.rout)s.now.set(raidKey(v),(s.now.get(raidKey(v))??0)+1);
+  for(const k of s.most.keys())if(!s.now.has(k))s.most.delete(k);for(const [k,n] of s.now)s.most.set(k,Math.max(s.most.get(k)??0,n));}
+ const k=raidKey(u),most=s.most.get(k)??0;return most<4?1:(s.now.get(k)??0)/most;
+}
+const holdsHall=(g:Game)=>(g.state.occupations??[]).some(o=>o.controllerTeam===3&&(o.phase==='holding'||o.phase==='held'));
 const firstBlow=new WeakMap<Unit,number>(),STRIKE_SECONDS=45;
 function raidMet(g:Game,u:Unit,defenders:readonly Unit[]){
  const at=firstBlow.get(u);if(at!==undefined&&at<=g.state.time)return g.state.time-at>=12;
@@ -406,10 +420,10 @@ export function seaRaidAI(g:Game,u:Unit,dt:number){
  const alliesHealthy=allies.filter(v=>v.hp>v.maxHp*.35).length;
  // Numbers are weighed by the whole band, and only once blows have been traded: nobody sails here to turn at the first sight of farmers.
  const met=raidMet(g,u,defenders),band=met?g.state.units.filter(v=>v.team===u.team&&v.hp>v.maxHp*.35&&v.seaRaid?.phase==='raid'&&Math.hypot(v.x-u.x,v.z-u.z)<60).length:allies.length;
- const withdrawal=u.hp<u.maxHp*.32?'Withdrawing: serious injury':
+ const withdrawal=u.hp<u.maxHp*TOO_HURT?'Withdrawing: serious injury':
   met&&(!committedAttack?defenders.length>band*(.5+(clan?.courage??2))+1:alliesHealthy<2&&defenders.length>5)?`Withdrawing: ${defenders.length} nearby defenders overwhelm ${band} raiders`:
-  // Nobody dies for a sack of grain: a band that has lost a good part of its people goes, with or without goods.
-  met&&u.raiderBand!==undefined&&raid.plan&&raid.plan.intent!=='annihilation'&&u.conflictIntent!=='occupy'&&raid.plan.initialBand>=3&&band<raid.plan.initialBand*(committedAttack?.5:.7)?'Withdrawing: too many have fallen':
+// Nobody dies for a sack of grain: a band that has lost a good part of its people goes, with or without goods. Only whoever is at a store already still fills their hands.
+  met&&raid.plan?.intent!=='annihilation'&&!(u.conflictIntent==='occupy'&&holdsHall(g))&&standing(g,u)<STAY_WHILE[clan?.style??'plunder']&&!tooBusyToAnswer(g,u)?'Withdrawing: too many have fallen':
   // A raid is a blow and away. Only those who came to stay fight on.
   met&&u.conflictIntent!=='occupy'&&raid.plan?.intent!=='annihilation'&&g.state.time-(firstBlow.get(u)??g.state.time)>=STRIKE_SECONDS?'Leaving: struck and away':
   g.state.time>raid.departAt?'Withdrawing: outward journey deadline reached':
