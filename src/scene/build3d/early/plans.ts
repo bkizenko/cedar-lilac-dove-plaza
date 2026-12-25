@@ -121,7 +121,7 @@ export type PitchOpts={w?:number;d?:number;axis?:'x'|'z';h?:number;ends?:'gable'
 export function pitched(b:Build,S:Site,o:PitchOpts={}){
  const axis=o.axis??'x',eave=o.eave??.42,verge=o.verge??.3,front=o.porch==='front'||o.porch==='columns'||o.porch==='veranda'?(axis==='z'?1.05:.95):0,pl=o.plinth??0;
  const ex=axis==='x'?verge:eave,ez=axis==='x'?eave:verge,ends=o.ends??'gable',sweep=ends!=='gable'&&axis==='x'&&front>0,e2=ends==='gable'?[ex,ez]:[eave,eave];
- const W=Math.min(S.w-2*e2[0]-.15,(o.w??1)*(S.w-2*e2[0]-.15)*b.one('w',.94,1)),D=Math.min(S.d-2*e2[1]-.15-front,(o.d??.82)*(S.d-2*e2[1]-.15)*b.one('d',.94,1)),cz=o.cz??-(front/2)-(S.d-2*e2[1]-.15-front-D)*.25,cx=o.cx??0,h=(o.h??2.25)+(S.floors-1)*STOREY,wk=o.wall??'daub';
+ const W=Math.min(S.w-2*e2[0]-.15,(o.w??1)*(S.w-2*e2[0]-.15)*b.one('w',.94,1)),D=Math.min(S.d-2*e2[1]-.15-front,(o.d??.82)*(S.d-2*e2[1]-.15)*b.one('d',.86,1)),cz=o.cz??-(front/2)-(S.d-2*e2[1]-.15-front-D)*.25,cx=o.cx??0,h=(o.h??2.25)+(S.floors-1)*STOREY,wk=o.wall??'daub';
  const st=stuff(wk,o.socle??false,o.paint??0,h),line=ends==='round'||ends==='apse'?stadium(W,D,b.n(6,4,2),ends==='apse',cx,cz):wk==='turf'||wk==='daub'?softRect(W,D,wk==='turf'?.45:.14,b.n(wk==='turf'?3:2,1,1),cx,cz):rect(W,D,cx,cz);
  const dx=cx+(o.porch==='columns'||axis==='z'?b.one('door',-.12,.12)*W:b.pick('side',[-1,1])*b.one('door',.05,.26)*W),ds=line.front(dx),dw=S.hall?1.4:.95,door:Opening={s:ds,w:dw,y0:0,y1:S.hall?2.2:DOOR,deep:.3};
  if(pl){b.step(0,()=>{const m=b.m(o.plinthMat??'b.stone');m.box(cx,0,cz+front/2,W+.5,pl,D+.5+front,{taper:.97});});steps(b,[dx,cz+front/2+(D+.5+front)/2+.05+Math.min(.5,pl*1.4)],dw+.5,pl,Math.min(.5,pl*1.4),o.plinthMat??'b.stone');}
@@ -299,7 +299,7 @@ export function tent(b:Build,S:Site,o:TentOpts){
 /** Sunken house: the roof comes down to a low bank of earth, a few steps lead in. */
 export type PitOpts={form?:'round'|'square'|'long';roof?:RoofKind;pitch?:number;bank?:string;apex?:'hole'|'ridge'};
 export function pitHouse(b:Build,S:Site,o:PitOpts={}){
- const form=o.form??'square',rk=cover(o.roof??'thatch',b),porchD=1.15,W=(S.w-1.0)*b.one('w',.9,1),D=(form==='long'?S.d-1.9-porchD*.3:Math.min(W,S.d-1.1-porchD*.55)),cz=-(porchD*.34),dx=b.one('door',-.08,.08)*W,H=.42,line=form==='round'?round(W/2,D/2,b.n(16,10,7),0,cz):softRect(W,D,.5,b.n(3,2,1),0,cz),rise=Math.min(W,D)/2*(o.pitch??1.25),seed=b.one('roof')*9;
+ const form=o.form??'square',rk=cover(o.roof??'thatch',b),porchD=1.15,W=(S.w-1.0)*b.one('w',.84,1),D=(form==='long'?S.d-1.9-porchD*.3:Math.min(W,S.d-1.1-porchD*.55)),cz=-(porchD*.34),dx=b.one('door',-.08,.08)*W,H=.42,line=form==='round'?round(W/2,D/2,b.n(16,10,7),0,cz):softRect(W,D,.5,b.n(3,2,1),0,cz),rise=Math.min(W,D)/2*(o.pitch??1.25),seed=b.one('roof')*9;
  floorPlan(b,line);
  b.step(.02,()=>wall(b,line,{mat:o.bank??'b.daub',h:H,batter:.35,rough:.06,seed,thick:.3}));
  b.step(.2,()=>{for(const s of [-1,1])b.m('b.timber').log([s*W*.2,0,cz],[s*W*.12,H+rise*.98,cz],.08,.07,b.n(6,4));const c=b.n(12,8,5);for(let i=0;i<c;i++){const a=(i+.5)/c*6.283;b.m('b.timber').log([Math.cos(a)*(W/2+.05),.2,cz+Math.sin(a)*(D/2+.05)],[form==='long'?Math.cos(a)*W*.25:0,H+rise,cz],.045,.035,b.n(5,4),{cap:false});}},.62);

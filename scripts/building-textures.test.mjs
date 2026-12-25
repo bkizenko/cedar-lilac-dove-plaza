@@ -70,7 +70,7 @@ test('works props: every workshop/civic/defence type gets its kit, per-building 
  for(const era of [3,4])for(const civ of [null,...CIV_IDS])for(const type of types){const fp=BUILDINGS[type];if(!fp)continue;const sigs=new Set();
   for(const id of [3,8,14]){const v=carvedVariantFor({worldSeed:7,type,id,era,footprint:{w:fp.w,d:fp.d},settlementSeed:2,...(civ?{skin:presetSkin(civ)}:{})});if(!v)continue;const spec=variantSpec(v);
    assert.ok(specTriangles(spec,1)<=1000,`${civ} ${type} mid ${specTriangles(spec,1)}`);const b=specBounds(spec);assert.ok(b.minY>=-.001,`${type} below ground`);
-   sigs.add(spec.parts.length+':'+Math.round(spec.parts.reduce((a,p)=>a+p.pos[0]*7+p.pos[2]*3,0)));}
+   sigs.add(spec.parts.length+':'+Math.round(spec.parts.reduce((a,p)=>a+p.pos[0]*7+p.pos[2]*3+(p.mesh?p.size[0]*5+p.size[2]*2:0),0)));}
   if(!['palisade','gate','watchtower','dock','stables'].includes(type))assert.ok(sigs.size>=2,`${civ} ${type} not varied per building`);}
  assert.equal(kitFor('workshop','forge'),'forge');assert.equal(kitFor('pier'),'quay');assert.equal(kitFor('fieldPlot'),null);
 });
