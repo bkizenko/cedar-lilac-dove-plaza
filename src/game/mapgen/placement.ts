@@ -459,8 +459,9 @@ export function* placeWorldSteps(ctx: PlacementCtx): Steps<Placed> {
   for (const c of camps) { topUp(c, 'forage', 12, 100, 16, 70, 4.4); topUp(c, 'tree', 36, 110, 18, 95, 3.3); yield 0.9; topUp(c, 'stone', 10, 100, 20, 95, 4.4); topUp(c, 'stone', 18, 160, 24, 150, 4.4); yield 0.92; }
   // ---- fish: shallow water that people can actually stand beside --------------------------------------------------
   const fishTerrain = { size, height: sample, water: level };
+  let mostFish: number = SHALLOW_FISH_SITE_RULES.maximumSites;
   const tryFish = (x: number, z: number) => {
-    if (!inside(x, z, 3) || fish.length >= SHALLOW_FISH_SITE_RULES.maximumSites) return;
+    if (!inside(x, z, 3) || fish.length >= mostFish) return;
     if (fish.some(f => Math.hypot(f.x - x, f.z - z) < 5.4)) return;
     if (!shallowFishSite(fishTerrain, x, z)) return;
     const n = mk('fish', x, z, 36 + Math.floor(rand() * 24), 0.9 + rand() * 0.4, 0.8 + rand() * 0.5);
@@ -494,6 +495,17 @@ export function* placeWorldSteps(ctx: PlacementCtx): Steps<Placed> {
     const c = coastPts[Math.floor(rand() * coastPts.length)], r = R(-9, 9), t = rand() * Math.PI * 2;
     if (rand() > clamp((prov(c.x, c.z).forage - 0.3) / 0.9, 0.25, 1)) continue;
     tryFish(c.x + Math.cos(t) * Math.abs(r), c.z + Math.sin(t) * Math.abs(r));
+  }
+  // The isles add coast. The same three hundred shoals strung along all of it left the home shores a third poorer than before there were isles, so the longer coast bears more. Own dice: nothing after this moves.
+  if (terrain.isles?.length) {
+    const isles = terrain.isles, main = coastPts.filter(p => !isles.some(i => Math.hypot(i.x - p.x, i.z - p.z) < i.radius * 1.5)).length, more = mulberry32((ctx.seed ^ 0xf15e) >>> 0);
+    const want = Math.min(520, Math.round(fish.length * coastPts.length / Math.max(1, main)));
+    mostFish = want;
+    for (let a = 0; a < 2500 && fish.length < want; a++) {
+      const c = coastPts[Math.floor(more() * coastPts.length)], r = 9 * more(), t = more() * Math.PI * 2;
+      if (more() > clamp((prov(c.x, c.z).forage - 0.3) / 0.9, 0.25, 1)) continue;
+      tryFish(c.x + Math.cos(t) * r, c.z + Math.sin(t) * r);
+    }
   }
   yield 0.98;
   // ---- docks near the player's hall -------------------------------------------------------------------------
