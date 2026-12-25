@@ -1,0 +1,68 @@
+typecheck	ok
+gate-geometry.test.mjs	ok	# pass 5
+carved-lines.test.mjs	ok	# pass 5
+build3d.test.mjs	ok	# pass 8
+civ-skin.test.mjs	FAILED
+civ-skin.test.mjs	not ok 9 - live path: skin grammars draw homes, halls and markets inside their footprint and budgets; every other family stays in the Village grammar and is repainted
+civ-skin.test.mjs	  ---
+civ-skin.test.mjs	  duration_ms: 165.680759
+civ-skin.test.mjs	  type: 'test'
+civ-skin.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/civ-skin.test.mjs:97:1'
+civ-skin.test.mjs	  failureType: 'testCodeFailure'
+civ-skin.test.mjs	  error: 'civ:aureline gate footprint'
+civ-skin.test.mjs	  code: 'ERR_ASSERTION'
+civ-skin.test.mjs	  name: 'AssertionError'
+civ-skin.test.mjs	  expected: true
+civ-skin.test.mjs	  actual: false
+civ-skin.test.mjs	  operator: '=='
+civ-skin.test.mjs	  stack: |-
+civ-skin.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/civ-skin.test.mjs:107:47)
+civ-skin.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+town-walls.test.mjs	FAILED
+town-walls.test.mjs	not ok 2 - rival: a raided town closes its wall on natural ground; its people pass the gates, raiders do not
+town-walls.test.mjs	  ---
+town-walls.test.mjs	  duration_ms: 64275.960641
+town-walls.test.mjs	  type: 'test'
+town-walls.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:38:39'
+town-walls.test.mjs	  failureType: 'testCodeFailure'
+town-walls.test.mjs	  error: 'Save is damaged or incompatible (validObservedSettlements). The current village was not changed.'
+town-walls.test.mjs	  code: 'ERR_TEST_FAILURE'
+town-walls.test.mjs	  name: 'SaveRejection'
+town-walls.test.mjs	  stack: |-
+town-walls.test.mjs	    fail (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/game/persistence.ts:274:9)
+town-walls.test.mjs	    validateGamePayload (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/game/persistence.ts:583:35)
+town-walls.test.mjs	    decodeGame (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/game/persistence.ts:1319:61)
+town-walls.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:44:13
+town-walls.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:7:225)
+town-walls.test.mjs	--
+town-walls.test.mjs	not ok 9 - siege: raiders sent at the hall break one way in through a finished wall
+town-walls.test.mjs	  ---
+town-walls.test.mjs	  duration_ms: 4735.47743
+town-walls.test.mjs	  type: 'test'
+town-walls.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:119:45'
+town-walls.test.mjs	  failureType: 'testCodeFailure'
+town-walls.test.mjs	  error: 'they break in'
+town-walls.test.mjs	  code: 'ERR_ASSERTION'
+town-walls.test.mjs	  name: 'AssertionError'
+town-walls.test.mjs	  expected: true
+town-walls.test.mjs	  actual: false
+town-walls.test.mjs	  operator: '=='
+town-walls.test.mjs	  stack: |-
+town-walls.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:128:9
+town-walls.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:7:225)
+town-walls.test.mjs	--
+town-walls.test.mjs	not ok 10 - siege: a rival army sent at the hall break one way in through a finished wall
+town-walls.test.mjs	  ---
+town-walls.test.mjs	  duration_ms: 5743.601535
+town-walls.test.mjs	  type: 'test'
+town-walls.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:119:45'
+town-walls.test.mjs	  failureType: 'testCodeFailure'
+town-walls.test.mjs	  error: 'they break in'
+town-walls.test.mjs	  code: 'ERR_ASSERTION'
+town-walls.test.mjs	  name: 'AssertionError'
+town-walls.test.mjs	  expected: true
+town-walls.test.mjs	  actual: false
+town-walls.test.mjs	  operator: '=='
+town-walls.test.mjs	  stack: |-
+town-walls.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:128:9
+town-walls.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:7:225)
