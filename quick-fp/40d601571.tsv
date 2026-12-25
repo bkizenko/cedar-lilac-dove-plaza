@@ -1,0 +1,33 @@
+typecheck	ok
+first-person-actions.test.mjs	ok	# pass 11
+first-person.test.mjs	ok	# pass 12
+battle.test.mjs	ok	# pass 12
+first-person-interact.test.mjs	ok	# pass 3
+fighter-hands.test.mjs	FAILED
+fighter-hands.test.mjs	not ok 2 - a raised guard turns a blow from the front and none from behind, and no blow is struck from behind it
+fighter-hands.test.mjs	  ---
+fighter-hands.test.mjs	  duration_ms: 2076.124052
+fighter-hands.test.mjs	  type: 'test'
+fighter-hands.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/fighter-hands.test.mjs:21:1'
+fighter-hands.test.mjs	  failureType: 'testCodeFailure'
+fighter-hands.test.mjs	  error: |-
+fighter-hands.test.mjs	    Expected values to be strictly equal:
+fighter-hands.test.mjs	    + actual - expected
+fighter-hands.test.mjs	    
+fighter-hands.test.mjs	    + 84.72693554690461
+fighter-hands.test.mjs	    - 112
+fighter-hands.test.mjs	    
+fighter-hands.test.mjs	  code: 'ERR_ASSERTION'
+fighter-hands.test.mjs	  name: 'AssertionError'
+battle-craft.test.mjs	ok	# pass 3
+combat-skill.test.mjs	ok	# pass 2
+walk-mode.test.mjs	ok	# pass 11
+map-camera-controls.test.mjs	ok	# pass 4
+player-combat-controls.test.mjs	ok	# pass 5
+battle-field.test.mjs	ok	# pass 11
+battle-sandbox.test.mjs	ok	# pass 10
+hunting.test.mjs	ok	# pass 10
+people-arms.test.mjs	ok	# pass 6
+animal-behaviour.test.mjs	ok	# pass 11
+engine-worker-lifecycle.test.mjs	ok	# pass 1
+item-models.test.mjs	ok	# pass 19
