@@ -13,7 +13,7 @@ export const SEA_SHIPS=['longCanoe','longship','warGalley','cog','oceanShip','gu
 export function setupSeaBattle(g:Game,fleets:readonly [Fleet,Fleet]):{mine:Unit[];theirs:Unit[];ships:[Riverboat[],Riverboat[]]}{
  ensureNaval(g);const made=fleets.map(f=>{const ships:Riverboat[]=[],crew:Unit[]=[];f.ships.forEach((plan,i)=>{const t=planTemplate(plan);if(!t)return;const spec=boatClass({planId:plan}),k=i-(f.ships.length-1)/2,x=f.at.x+Math.cos(f.facing)*k*20,z=f.at.z-Math.sin(f.facing)*k*20,id=g.id();
   const b:Riverboat={id,team:f.team,dock:id,x,z,y:g.waterAt(x,z)+.16,facing:f.facing,hp:spec.maxHp,capacity:spec.seats,hullClass:t.baseHull,planId:plan};(g.state.boats??=[]).push(b);ships.push(b);const age=g.tribe(f.team).age;
-  for(let n=0;n<spec.seats;n++){const kind=n/spec.seats<(f.archers??.35)?'archer':'spearman',u=g.spawnUnit(kind,x,z,f.team);u.militia=true;u.dmg=weaponDamage(kind,age);u.range=UNITS[kind].range;u.boat={id,phase:'aboard'};u.haulage='canoe';u.order='hold';if(n===spec.seats-1)b.captain=u.id;crew.push(u);}});return{ships,crew};});
+  for(let n=0;n<spec.seats;n++){const kind=n/spec.seats<(f.archers??.35)?'archer':'spearman',u=g.spawnUnit(kind,x,z,f.team);u.militia=true;u.dmg=weaponDamage(kind,age);u.range=UNITS[kind].range;u.boat={id,phase:'aboard'};u.x=x;u.z=z;u.y=b.y;u.haulage='canoe';u.order='hold';if(n===spec.seats-1)b.captain=u.id;crew.push(u);}});return{ships,crew};});
  return{mine:made[0].crew,theirs:made[1].crew,ships:[made[0].ships,made[1].ships]};
 }
 /** The enemy comes on, each ship after the nearest of ours. Ours wait for orders, and fight whoever comes near. */

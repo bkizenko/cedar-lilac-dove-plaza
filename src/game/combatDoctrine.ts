@@ -1,12 +1,14 @@
 import type {Game} from './sim';
 import type {Unit} from './types';
+import {hasShield} from './arms/shields';
 import {UNITS} from './constants';
 import {wornArmor} from './armor';
 import {isRouted} from './battleState';
 import {strikeFacts} from './strike';
 import {toolBite} from './toolWeapons';
+import {hurried} from './looseBody';
 import {companySize} from './combatTuning';
-import {combinedMatchup,roleOfType,SHIELD_BEARERS,type CombatFacts,type Matchup} from './combatCounters';
+import {combinedMatchup,roleOfType,type CombatFacts,type Matchup} from './combatCounters';
 import {commanderMatchup} from './commanders';
 import {FORMATION_PROFILES,FORMATION_RULES,companySlots,formationSlots,rotateSlot,validFormationKind,type FormationKind,type Slot} from './formations';
 /** Combat doctrine switch plus formation groups. Absent state means the legacy combat rules, so old saves are unchanged. */
@@ -176,7 +178,7 @@ type Forming={done:boolean;at:Map<number,{x:number;z:number}>};
 const forming=new WeakMap<FormationGroup,Forming>();
 /** Before a long march a group takes its ranks where it stands, facing the way it will go; then everyone walks side by side. */
 export function formingPoint(g:Game,u:Unit):{x:number;z:number}|undefined{
- if(u.order!=='move'&&u.order!=='attackmove'||u.withdraw||u.rout)return undefined;
+ if(u.order!=='move'&&u.order!=='attackmove'||u.withdraw||u.rout||hurried(g,u))return undefined;
  const gr=formationOf(g,u);if(!gr||g.state.time-gr.createdAt>7||g.state.time<gr.createdAt)return undefined;let f=forming.get(gr);
  if(f?.done)return undefined;
  const ids=new Set(gr.memberIds),us=g.state.units.filter(v=>ids.has(v.id)&&v.hp>0&&(v.order==='move'||v.order==='attackmove'));if(us.length<4)return undefined;
@@ -203,7 +205,7 @@ function marchOf(g:Game,gr:FormationGroup):March|undefined{
 }
 export function factsFor(g:Game,u:Unit,ranged:boolean):CombatFacts{
  const gr=formationOf(g,u),a=wornArmor(g,u);
- return {role:unitCombatRole(u),speed:u.speed,armoured:!!a&&a.condition>0,ranged,formation:gr?.kind,cohesion:gr?.cohesion??0,morale:u.nerve??gr?.morale??1,advancing:u.order==='attackmove'||u.order==='attack',shield:SHIELD_BEARERS.has(u.type),longReach:u.range>=3.4&&u.range<8,routed:isRouted(u),bite:toolBite(u)};
+ return {role:unitCombatRole(u),speed:u.speed,armoured:!!a&&a.condition>0,ranged,formation:gr?.kind,cohesion:gr?.cohesion??0,morale:u.nerve??gr?.morale??1,advancing:u.order==='attackmove'||u.order==='attack',shield:hasShield(u),longReach:u.range>=3.4&&u.range<8,routed:isRouted(u),bite:toolBite(u)};
 }
 /** One call per hit. Returns 1 with no reasons when the doctrine switch is off or either side is not a person. */
 export function combatMatchup(g:Game,attacker:Unit|{kind:string},target:Unit|{kind:string}):Matchup{

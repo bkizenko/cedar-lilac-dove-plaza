@@ -6,7 +6,7 @@
 import type {TerrainBiome} from './biomeTerrain';
 export type CivId='sandrill'|'nilemark'|'tigrane'|'hanrei'|'vedara'|'aureline'|'sahelan'|'quillan'|'kaaltun'|'mekhari'|'brythen'|'rusvolt'|'steppan'|'skoldar';
 export type Course='rockcut'|'smooth'|'brick'|'timberPaper'|'laterite'|'ashlar'|'rammed'|'polygonal'|'stucco'|'weave'|'wattle'|'log'|'felt'|'turf';
-export type Swatch={hex:string;roughness:number;course?:Course|'thatch'|'tile'|'plank'|'beam'|'cloth'|'earth'};
+export type Swatch={hex:string;roughness:number;course?:Course|'thatch'|'tile'|'plank'|'beam'|'cloth'|'earth'|'daub'|'logwall'|'mat'|'bark'};
 export type CivMaterials={wall:Swatch;wall2:Swatch;roof:Swatch;trim:Swatch;accent:Swatch;cloth:Swatch;ground:Swatch};
 export type RoofForm='flatParapet'|'flatPalm'|'vault'|'upturnedHip'|'chhatri'|'terracottaGable'|'conicalThatch'|'steepThatch'|'palmGable'|'saddle'|'roundCone'|'plankGable'|'feltDome'|'turfLow'|'flatSpiked';
 export type Plan='cliffFacade'|'block'|'courtyard'|'pavilion'|'haveli'|'atrium'|'buttressed'|'terraced'|'platform'|'stilt'|'roundhouse'|'logCabin'|'yurt'|'longhouse';
