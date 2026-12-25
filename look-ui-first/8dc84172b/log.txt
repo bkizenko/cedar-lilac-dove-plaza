@@ -1,0 +1,68 @@
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console START {"t":1,"people":5,"orders":{"hold":5},"food":120,"wood":58,"stone":16,"auto":false,"b":"","steps":["Hide","1Gather food and wood","1Gather food and wood","2Build a shelter","2Build a shelter","3Build a hearth"],"placing":null}
+console Failed to load resource: the server responded with a status of 404 ()
+console STEP Gather -> 1Gather food and wood
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console GATHER {"t":3,"people":5,"orders":{"hold":5},"food":119,"wood":58,"stone":16,"auto":false,"b":"","steps":["Hide","1Gather food and wood","1Gather food and wood","2Build a shelter","2Build a shelter","3Build a hearth"],"placing":null}
+console STEP shelter -> 2Build a shelter
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console FOCUS hw-tile is-on Hut40
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console PLACE {"t":8,"people":5,"orders":{"hold":5},"food":119,"wood":58,"stone":16,"auto":false,"b":"","steps":["Hide","1Gather food and wood","1Gather food and wood","2Build a shelter","2Build a shelter","3Build a hearth"],"placing":"hut"}
+console SPOT {"x":853.4252671496847,"y":492.8562025888598}
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console PLACED {"t":10,"people":5,"orders":{"hold":3,"build":2},"food":118,"wood":15,"stone":13,"auto":false,"b":"hut?","steps":["Hide","1Gather food and wood","1Gather food and wood","2Build a shelter","2Build a shelter","3Build a hearth"],"placing":"hut"}
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console 60 {"t":71,"people":5,"orders":{"hold":5},"food":107,"wood":15,"stone":13,"auto":false,"b":"hut","steps":["Hide","1Build a hearth","1Build a hearth","2Send a scout · X","2Send a scout · X","3Make room for a family"],"placing":"hut"}
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console 150 {"t":163,"people":5,"orders":{"hold":5},"food":92,"wood":15,"stone":13,"auto":false,"b":"hut","steps":["Hide","1Build a hearth","1Build a hearth","2Send a scout · X","2Send a scout · X","3Make room for a family"],"placing":"hut"}
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console 300 {"t":315,"people":5,"orders":{"hold":5},"food":64,"wood":15,"stone":13,"auto":false,"b":"hut","steps":["Hide","1Build a hearth","1Build a hearth","2Send a scout · X","2Send a scout · X","3Make room for a family"],"placing":"hut"}
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console 600 {"t":618,"people":5,"orders":{"move":3,"hold":1,"gather":1},"food":143,"wood":15,"stone":13,"auto":false,"b":"hut","steps":["Hide","1Build a hearth","1Build a hearth","2Send a scout · X","2Send a scout · X","3Make room for a family"],"placing":null}
