@@ -1,0 +1,6 @@
+typecheck	ok
+battle.test.mjs	ok	# pass 12
+battle-field.test.mjs	ok	# pass 11
+wall-top.test.mjs	ok	# pass 6
+guns.test.mjs	ok	# pass 9
+save-always-opens.test.mjs	ok	# pass 18
