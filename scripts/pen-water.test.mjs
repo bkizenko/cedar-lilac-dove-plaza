@@ -73,3 +73,11 @@ test('public surrender settles loaded keeper and voyage evidence before an immed
  assert.equal(acceptPrisonerSurrender(g,carrier,1).accepted,true);assert.equal(carrier.waterCargoEvidence,undefined);assert.equal(carrier.carry,3);assert.equal(carrier.carryType,'wood');assert.equal(g.tribe(1).boatPractice?.deliveredGoods??0,0);
  assert.equal(validPenWaterState(g.state),true);assert.equal(validBoatPractice(g.state),true);assert.doesNotThrow(()=>decodeGame(structuredClone(encodeGame(g))));accounting(g,f.water);
 });
+
+test('when the village jars are dry the keeper draws water at the bank and the herd lives',()=>{
+ const f=fixture(0),{g,pen,keeper}=f;goats(g,pen);select(g,keeper);assert.equal(assignHusbandry(g,pen.id),true);
+ let drew=0;
+ for(let i=0;i<3000&&!(pen.penWater?.deliveredLiters>0);i++){g.step(.2);if(keeper.husbandryWork?.waterLiters>0&&!drew)drew=Math.hypot(keeper.x-f.home.x,keeper.z-f.home.z);}
+ assert.ok(drew>0,keeper.workReason);assert.ok(pen.penWater.deliveredLiters>0);accounting(g,0);
+ assert.doesNotThrow(()=>decodeGame(encodeGame(g)));assert.ok(g.state.livestock.every(a=>a.hp>0));
+});

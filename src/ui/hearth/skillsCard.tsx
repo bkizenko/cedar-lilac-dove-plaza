@@ -4,6 +4,7 @@ import {GameTooltip} from '../GameTooltip';
 /** Person card block: top skills as a word plus a bar, a "rusty" flag and a suggested job. Words first; numbers live in the tip. */
 export function SkillStrip({card}:{card:PersonSkillCard}){
  return <div className="hw-skills" role="group" aria-label="Skills">
+  {card.family&&<p className="hw-skill-note">{card.family}</p>}
   {card.profession&&<p className="hw-skill-note">Profession · <b>{card.profession}</b></p>}
   {card.natural&&<><p className="hw-skill-note">Quick to learn · <b>{card.natural.strong}</b></p>
   <p className="hw-skill-note">Needs practice · {card.natural.weak}</p></>}

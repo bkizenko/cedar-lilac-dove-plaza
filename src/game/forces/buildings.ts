@@ -355,7 +355,7 @@ export function sanitizeBuildingForces(s:import('../types').GameState){
  const on=(s as {forces?:unknown}).forces!==undefined;
  for(const b of s.buildings??[]){
   const o=b as Building&Record<string,unknown>;
-  if(!on){delete o.stress;delete o.storeys;delete o.braced;delete o.frameJob;delete o.aisled;continue;}
+  if(!on){delete o.stress;delete o.storeys;delete o.lodging;delete o.braced;delete o.frameJob;delete o.aisled;continue;}
   const st=o.stress as Record<string,unknown>|undefined;
   if(st!==undefined){
    const ok=st&&typeof st==='object'&&!Array.isArray(st)&&STRESS_STATES.includes(st.state as string)&&typeof st.cause==='string'&&typeof st.since==='number'&&Number.isFinite(st.since);
@@ -363,6 +363,7 @@ export function sanitizeBuildingForces(s:import('../types').GameState){
    else o.stress={v:1,state:st.state as BuildingStress['state'],cause:String(st.cause).slice(0,240),since:st.since as number,ev:typeof st.ev==='number'&&Number.isFinite(st.ev)?st.ev>>>0:0,
     ...(typeof st.rep==='number'&&Number.isFinite(st.rep)&&st.rep>=0?{rep:Math.floor(st.rep)}:{}),...(st.tag==='build'||st.tag==='fort'?{tag:st.tag}:{})};
   }
+  if(o.lodging!==undefined&&(!Number.isSafeInteger(o.lodging)||(o.lodging as number)<1||(o.lodging as number)>TALL.towerFloors))delete o.lodging;
   if(o.storeys!==undefined){const n=o.storeys;if(typeof n!=='number'||!Number.isFinite(n))delete o.storeys;else o.storeys=Math.max(1,Math.min(TALL.towerFloors,Math.round(n)));}
   if(o.braced!==undefined&&o.braced!==true)delete o.braced;
   {const e=o.expansion as {posts?:unknown}|undefined;if(e&&e.posts!==undefined&&(typeof e.posts!=='number'||!Number.isFinite(e.posts)||e.posts<0||e.posts>2000))delete e.posts;}

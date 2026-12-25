@@ -90,8 +90,8 @@ export function belt(s:Surface,kind:'cord'|'sash'|'wide'){
 }
 /** Work apron over whatever is worn. */
 export function apron(s:Surface,bib:boolean){
- const slot=SLOT.apron,rows=[...(bib?[1.36,1.22]:[]),1.08,.93,.78,.6],n=s.n([7,5,3,3]);
- s.grid(rows.map(y=>Array.from({length:n},(_,i)=>{const u=i/(n-1)*2-1,half=y>1.1?.085:lerp(.13,.17,(1.08-y)/.48),r=torsoAt(Math.max(.93,y)),x=u*half,a=Math.asin(clamp01(Math.abs(x)/(r.x+.05))),z=r.f*Math.cos(a)+.04+(y<.98?(.98-y)*.3:0);return {p:[x,y,z+.004*Math.cos(i*3)] as V3,w:y<1.06?skirtW(u*.8,y):trunkW(y),slot,pat:PAT.weave as Pat,shade:.97+.05*Math.cos(i*3),u:x,v:y};})),{both:s.q<2});
+ const slot=SLOT.apron,rows=[...(bib?[1.36,1.22]:[]),1.08,1.065,.93,.78,.64,.6],n=s.n([7,5,3,3]);
+ s.grid(rows.map(y=>Array.from({length:n},(_,i)=>{const u=i/(n-1)*2-1,half=y>1.1?.085:lerp(.13,.17,(1.08-y)/.48),r=torsoAt(Math.max(.93,y)),x=u*half,a=Math.asin(clamp01(Math.abs(x)/(r.x+.05))),z=r.f*Math.cos(a)+.04+(y<.98?(.98-y)*.3:0);return {p:[x,y,z+.004*Math.cos(i*3)] as V3,w:y<1.06?skirtW(u*.8,y):trunkW(y),slot:(y<.61||Math.abs(y-1.08)<.01)&&s.q<3?SLOT.trim:slot,pat:PAT.wool as Pat,shade:(1.06-.14*(1.08-y)*(y<1.08?1:0))+.06*Math.cos(i*3),u:x,v:y};})),{both:s.q<2});
  if(bib&&s.q<2)for(const sd of [1,-1])s.tube([[sd*.075,1.355,torsoAt(1.35).f+.02],[sd*.075,1.44,.045],[sd*.05,1.478,-.03],[0,1.47,-.09]],.007,[J.chest,1],{n:4,slot,pat:PAT.weave});
 }
 // ---------------------------------------------------------------- over the shoulders
@@ -100,13 +100,13 @@ export type Mantle='cape'|'fur'|'shawl'|'blanket'|'feather'|'capelet'|'poncho'|'
 export function mantle(s:Surface,id:Mantle){
  const q=s.q,n=s.n([20,12,8,6]);
  if(id==='poncho'){const pw=1+.7*(1/Math.cos(Math.PI/s.n([26,16,10,7]))-1);
-  s.loft(([[1.0,.272,.19,3,1],[1.045,.274,.188,2,1],[1.045,.274,.188,2],[1.14,.268,.176,1],[1.27,.25,.158,2],[1.38,.205,.13,1],[1.445,.12,.08,2],[1.478,.07,.062,3]] as [number,number,number,Q,number?][]).map(([y,x,f,k,band])=>({c:[0,y,-.01] as V3,x:x*pw,f:f*pw,b:f*1.03*pw,q:k,v:y,slot:q<3&&band?SLOT.trim:SLOT.cloth2,pat:q<3&&band?PAT.motif:PAT.stripe,sq:2.1,
+  s.loft(([[1.0,.292,.198,3,1],[1.045,.293,.197,2,1],[1.045,.293,.197,2],[1.14,.29,.185,1],[1.27,.282,.168,2],[1.36,.262,.143,1],[1.42,.2,.112,2],[1.458,.118,.082,1],[1.482,.07,.064,3]] as [number,number,number,Q,number?][]).map(([y,x,f,k,band])=>({c:[0,y,-.01] as V3,x:x*pw,f:f*pw,b:f*1.03*pw,q:k,v:y,slot:q<3&&band?SLOT.trim:SLOT.cloth2,pat:q<3&&band?PAT.motif:PAT.stripe,sq:2.1,
    d:(a:number)=>[0,-.12*Math.pow(Math.abs(Math.cos(a)),1.5)*smooth(1.25,1.0,y),0] as V3,k:(a:number)=>1+.03*Math.cos(a*8)*smooth(1.35,1,y),shade:(a:number)=>1+.08*Math.cos(a*8)*smooth(1.35,1,y),
    w:(a:number):W=>{const S=Math.sin(a),t=smooth(.35,.95,Math.abs(S))*smooth(1.46,1.3,y)*.62,k2=smooth(1.25,1.05,y)*(1-Math.abs(S))*.5;return [J.chest,1-t-k2,S>0?J.armL:J.armR,t,J.spine,k2];}})),{n:s.n([26,16,10,7]),slot:SLOT.cloth2,pat:PAT.stripe});return;
  }
  if(id==='capelet'||id==='feather'){
   const slot=id==='feather'?SLOT.accent:SLOT.cloth2,pat=id==='feather'?PAT.feather:PAT.wool,lo=id==='feather'?1.2:1.17;
-  s.loft(([[lo,.243,.17,3],[1.27,.247,.158,1],[1.36,.228,.135,2],[1.43,.155,.094,1],[1.48,.072,.064,3]] as [number,number,number,Q][]).map(([y,x,f,k])=>({c:[0,y,-.014] as V3,x,f,b:f*1.08,q:k,v:y,k:(a:number)=>1+(id==='feather'?.05*Math.sin(a*17):.025*Math.cos(a*9))*smooth(1.42,lo,y),d:(a:number)=>[0,(id==='feather'?.02*Math.sin(a*17):0)*smooth(1.35,lo,y),0] as V3,shade:(a:number)=>1+.07*Math.cos(a*9)*smooth(1.42,lo,y),
+  s.loft(([[lo,.276,.182,3],[1.27,.276,.17,1],[1.36,.262,.146,2],[1.42,.2,.112,1],[1.458,.118,.082,2],[1.484,.072,.066,3]] as [number,number,number,Q][]).map(([y,x,f,k])=>({c:[0,y,-.014] as V3,x,f,b:f*1.08,q:k,v:y,k:(a:number)=>1+(id==='feather'?.05*Math.sin(a*17):.025*Math.cos(a*9))*smooth(1.42,lo,y),d:(a:number)=>[0,(id==='feather'?.02*Math.sin(a*17):0)*smooth(1.35,lo,y),0] as V3,shade:(a:number)=>1+.07*Math.cos(a*9)*smooth(1.42,lo,y),
    w:(a:number):W=>{const S=Math.sin(a),t=smooth(.3,.95,Math.abs(S))*smooth(1.47,1.32,y)*.55;return [J.chest,1-t,S>0?J.armL:J.armR,t];}})),{n:s.n([24,15,10,7]),slot,pat});
   if(id==='feather'&&q<2)s.loft([torsoRing(1.455,.02),torsoRing(1.48,.02),torsoRing(1.5,.014)],{n:12,slot:SLOT.trim,pat:PAT.motif});return;
  }
@@ -115,7 +115,7 @@ export function mantle(s:Surface,id:Mantle){
  const span=id==='shawl'?2.3:id==='blanket'?2.1:1.95;
  s.grid(ys.map((t,j)=>Array.from({length:n+1},(_,i)=>{
   const u=i/n*2-1,a=Math.PI+u*span,y=lerp(1.468,len,t),fold=Math.cos(u*13+.4)*.013*smooth(.1,.7,t),sh=smooth(0,.16,t),y0=y-Math.cos(u*Math.PI*.5)*0+(id==='fur'?Math.sin(u*9+t*3)*.018*t:0);
-  const wide=lerp(.088,lerp(.232,.262,t),sh),back=lerp(.075,lerp(.135,.2,t*t),sh),S=Math.sin(a),C=Math.cos(a),x=S*(wide+fold),z=C*(C>0?back*.92:back+fold)-.022,side=smooth(.45,1,Math.abs(S))*smooth(.02,.2,t)*(1-t*.45)*.55;
+  const wide=lerp(.088,lerp(.25,.278,t),sh),back=lerp(.075,lerp(.135,.2,t*t),sh),S=Math.sin(a),C=Math.cos(a),x=S*(wide+fold),z=C*(C>0?back*.92:back+fold)-.022,side=smooth(.45,1,Math.abs(S))*smooth(.02,.2,t)*(1-t*.45)*.55;
   return {p:[x,y0,z] as V3,w:[J.chest,Math.max(0,(1-smooth(.05,.55,t))*(1-side)),J.cape,smooth(.05,.55,t)*(1-side),S>0?J.armL:J.armR,side] as W,slot:hem&&j>=ys.length-2?SLOT.trim:slot,pat:hem&&j>=ys.length-2?PAT.motif:pat,shade:1-.1*t+fold*7,u:x*1.4,v:y0};})),{both:true});
  // collar roll, and what closes it
  if(id==='fur')s.loft([torsoRing(1.4,.05),torsoRing(1.45,.052),torsoRing(1.49,.034),torsoRing(1.5,.012)].map((r,i)=>({...r,k:(a:number)=>1+.05*Math.sin(a*11+i),q:(i===0||i===3?3:1) as Q})),{n:s.n([18,12,8,5]),slot:SLOT.fur,pat:PAT.fur});

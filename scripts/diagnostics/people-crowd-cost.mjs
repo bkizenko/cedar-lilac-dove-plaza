@@ -1,4 +1,4 @@
-// node --experimental-strip-types --import ./scripts/game-loader.mjs scripts/diagnostics/people-crowd-cost.mjs [human|rig] [people]: script time, draws, triangles
+// node --experimental-strip-types --import ./scripts/game-loader.mjs scripts/diagnostics/people-crowd-cost.mjs [human|rig|rig0] [people]: script time, draws, triangles
 import * as T from 'three';import {PeopleAdapter} from '../../src/scene/peopleAdapter.ts';import {Game} from '../../src/game/sim.ts';
 const [set='human',N='1000']=process.argv.slice(2),g=new Game();g.reset(42);g.enterIsland();const ad=new PeopleAdapter(new T.Scene(),set),cam=new T.Vector3(),c=g.state.units[0];cam.set(c.x,c.y+30,c.z+40);const base=g.state.units.slice();
 while(g.state.units.length<+N){const i=g.state.units.length,a=i*2.4,r=1.1*Math.sqrt(i);g.state.units.push({...base[i%base.length],id:90000+i,type:i%7?'worker':'spearman',team:i%3===2?1:0,x:c.x+Math.cos(a)*r,z:c.z+Math.sin(a)*r,vx:3,vz:0,order:'move',garment:{item:['lightClothes','skinClothes','woolCoat','hideCoat'][i%4],condition:.9},...(i%5?{}:{carry:8,carryType:['food','wood','stone'][i%3]})});}

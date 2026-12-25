@@ -6,6 +6,7 @@ import {noun} from './plural';
 import type {Game} from './sim';
 import {isDependent,reserveSeconds,foodDemand,farmHarvestEstimate,sowingStillPays,calendar} from './settlement';
 import {growthFoodNeed,birthReserveOpen} from './pantry';
+import {noCouple} from './couples';
 import {birthHall} from './settlements/hearthCap';
 import {yearSecondsOf} from './calendarPacing';
 import {FOOD_PLAN_RULES} from './foodPlan';
@@ -13,7 +14,7 @@ import {siteTip} from './siteSuggest';
 import {housingFullTip,spareMaterialsTip,coldTip} from './manualTips';
 
 export const GROWTH_TIP_RULES={/** seconds the head count must sit still (with a free bed) before the tip speaks */stallSeconds:240,/** food samples kept this far back to tell rising from falling */trendSeconds:240,sampleEvery:20,fieldSeed:4} as const;
-export type GrowthLimitKind='housing'|'reserve'|'food'|'children'|'hearth'|'none';
+export type GrowthLimitKind='housing'|'reserve'|'food'|'children'|'hearth'|'couple'|'none';
 export type GrowthLimit={kind:GrowthLimitKind;text:string};
 
 const articleFor=(n:number)=>/^(8|11|18)(\D|$)/.test(String(n))?'an':'a';
@@ -37,6 +38,7 @@ export function growthLimit(g:Game,team=0):GrowthLimit{
  if(tr.food<need)return {kind:'food',text:`Births wait for food: families keep about ${Math.round(need/10)*10} in store before another child (the stores hold ${Math.round(tr.food/10)*10}). ${storeAdvice(g,team,need)}Plant another field or fish and forage more; stored food, not beds, is what holds growth.`};
  const fam=g.state.units.filter(u=>u.team===team&&u.hp>0&&!u.prisoner),kids=fam.filter(u=>isDependent(g,u)).length,adults=fam.length-kids;
  if(kids>=Math.ceil(adults/2))return {kind:'children',text:`Growth is waiting for the ${kids===1?'child':kids+' children'} to grow up: no new births while children are half as many as adults (${adults}). It resumes within a few minutes.`};
+ {const why=noCouple(g,team);if(why)return {kind:'couple',text:why};}
  if(birthHall(g,team)===null)return {kind:'hearth',text:'Every hearth is crowded: build another hearth so a new household has a home.'};
  return none;
 }

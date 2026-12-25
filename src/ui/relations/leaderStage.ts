@@ -1,15 +1,18 @@
 /** A leader in front of their own hall: the game's own people and buildings in one small scene of its own.
  * Cheap: one person, a few buildings, one light with a small shadow, thirty frames a second, nothing while hidden. */
 import * as THREE from 'three';
-import {CharacterRigLayer,type PeopleWorld} from '@/scene/characterRigLayer';
+import {HumanStage} from '@/scene/human/stage';
+import {emblem} from '@/scene/human/humanLayer';
+import {dress,sexOf,type Outfit} from '@/scene/human/wardrobe';
+import {P,rest,newPose} from '@/scene/human/skeleton';
+import {chestFrame,foot,hang} from '@/scene/human/motions';
+import {itemEraForAge} from '@/scene/itemRegistry';
+import type {Season} from '@/scene/cultureGrammar';
 import {CarvedBuildingLayer,applyCarvedLightRig,type CarvedInstance} from '@/scene/carvedBuildingLayer';
 import {cultureForSkin} from '@/scene/civPeople';
-import {lookForSkin,LOOKS,type PeopleLook} from '@/scene/peopleLook';
-import {lifePose} from '@/scene/peopleLife';
-import {NEUTRAL_POSE,type Pose} from '@/scene/animationClips';
+import {individualFor,lookForSkin,LOOKS,type PeopleLook} from '@/scene/peopleLook';
 import type {CivSkin} from '@/scene/civSkin';
 import type {RigGear} from '@/scene/characterRig';
-import type {UnitLike} from '@/scene/characterAnim';
 import type {Bearing,Move} from './stance';
 export type Dressed={skin:CivSkin;look:PeopleLook;era:number;id:number;gear:RigGear;teamColor:string;worldSeed:number;season?:'spring'|'summer'|'autumn'|'winter'};
 export const lookOfSkin=(skin:CivSkin):PeopleLook=>(LOOKS as Record<string,PeopleLook>)[skin.id.replace(/^civ:/,'')]??lookForSkin(skin);
@@ -42,21 +45,22 @@ export function wanted(b:Bearing,moves:readonly {m:Move;t:number}[]):Body{
 const chase=(a:Body,b:Body,k:number)=>{for(const p of ['turn','lean','chin','headY','headZ','stand'] as const)a[p]+=(b[p]-a[p])*k;a.aL=mixV(a.aL,b.aL,k);a.aR=mixV(a.aR,b.aR,k);a.item=mixV(a.item,b.item,k);a.blade=b.blade;};
 const SKY={day:['#7fa3bd','#e9dcc0'],dusk:['#5b5a78','#e0a06a'],storm:['#343c46','#8d8a84']} as const;
 export class LeaderStage{
- private renderer:THREE.WebGLRenderer;private scene=new THREE.Scene();private camera=new THREE.PerspectiveCamera(27,1,.1,140);private people:CharacterRigLayer;private place:CarvedBuildingLayer;
+ private renderer:THREE.WebGLRenderer;private scene=new THREE.Scene();private camera=new THREE.PerspectiveCamera(27,1,.1,140);private people:HumanStage;private outfit:Outfit|null=null;private banner:ReturnType<typeof emblem>|null=null;private pose=newPose();private tall=1;private place:CarvedBuildingLayer;
  private hemi=new THREE.HemisphereLight();private sun=new THREE.DirectionalLight();private rim=new THREE.DirectionalLight('#ffd9a0',.9);private ground:THREE.Mesh<THREE.CircleGeometry,THREE.MeshStandardMaterial>;private seat:THREE.Mesh;
  private body=still();private bearing:Bearing={stand:0,turn:0,lean:0,chin:0,open:0,weapon:0,unrest:0,sky:'day'};private moves:{m:Move;t:number}[]=[];private who:Dressed|null=null;private homes:CarvedInstance[]=[];private skyTex:THREE.CanvasTexture|null=null;
- private raf=0;private last=0;private time=0;private look={x:0,y:0};private alive=new Set<number>();private world:PeopleWorld|null=null;private dead=false;private wide=1;
+ private raf=0;private last=0;private time=0;private look={x:0,y:0};private dead=false;private wide=1;
  constructor(private readonly canvas:HTMLCanvasElement){
   this.renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'low-power'});this.renderer.outputColorSpace=THREE.SRGBColorSpace;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=THREE.PCFShadowMap;
   this.scene.add(this.hemi,this.sun,this.rim);applyCarvedLightRig({renderer:this.renderer,hemi:this.hemi,sun:this.sun});
   this.sun.position.set(-4,4.6,9);this.sun.castShadow=true;this.sun.shadow.mapSize.set(1024,1024);const s=this.sun.shadow.camera;s.left=s.bottom=-7;s.right=s.top=7;s.far=30;this.sun.shadow.bias=-.0008;this.sun.shadow.normalBias=.02;this.rim.position.set(6,5,-7);
   this.ground=new THREE.Mesh(new THREE.CircleGeometry(60,40),new THREE.MeshStandardMaterial({color:'#6d6244',roughness:1}));this.ground.rotation.x=-Math.PI/2;this.ground.receiveShadow=true;this.scene.add(this.ground);
   this.seat=new THREE.Mesh(new THREE.BoxGeometry(1.15,.74,.55),new THREE.MeshStandardMaterial({color:'#5b3f27',roughness:.85}));this.seat.position.set(0,.37,-.36);this.seat.castShadow=this.seat.receiveShadow=true;this.scene.add(this.seat);
-  this.people=new CharacterRigLayer(this.scene);this.place=new CarvedBuildingLayer(this.scene);
+  this.people=new HumanStage();this.scene.add(this.people.root);this.place=new CarvedBuildingLayer(this.scene);
  }
  wear(w:Dressed){
-  this.who=w;const look=faceToFace(w.look);this.alive=new Set([w.id]);const culture=cultureForSkin(w.skin,w.worldSeed%997+1),season=w.season??'summer';
-  this.world={time:0,season:season as PeopleWorld['season'],era:w.era,identity:()=>({culture,teamColor:w.teamColor,look}),gearOf:()=>w.gear,projectFor:()=>undefined,farmFor:()=>null,fireLitNear:()=>false,loadOf:()=>0,aliveIds:()=>this.alive,visible:()=>true};
+  this.who=w;const look=faceToFace(w.look);const culture=cultureForSkin(w.skin,w.worldSeed%997+1),season=(w.season??'summer') as Season,ind=individualFor(look,culture.key,w.id,'leader'),sex=sexOf({id:w.id});
+  this.outfit=dress({id:w.id,type:'leader',cls:'leader',sex,role:'ruler',look,ind,culture,gear:w.gear.garment?w.gear:{...w.gear,garment:{item:season==='winter'?'woolCoat':w.era<1?'skinClothes':'lightClothes',condition:.95}},season,age:w.era,teamColor:w.teamColor});this.people.crowd.tints(this.people.crowd.row(w.id).row,this.outfit.tints);this.tall=look.body.height*(sex==='woman'?.95:1);
+  this.banner=emblem('standard',culture,w.teamColor,look,w.era,w.gear);
   const at=(type:string,id:number,x:number,z:number,yaw:number,w0:number,d:number):CarvedInstance=>({worldSeed:w.worldSeed,type,id,era:w.era,footprint:{w:w0,d},settlementSeed:w.id,skin:w.skin,prosperity:.7,lit:true,x,y:0,z,yaw});
   this.homes=[at('townhall',11,-1.5,-13,.12,11,9),at(w.era?'house':'hut',12,-13,-15,.6,6,6),at('hut',13,11.5,-14,-.5,5,5),at('warehouse',14,16,-24,-.4,7,6),at('hut',15,-4,-29,.2,5,5),at('hearth',16,5.4,-6.4,0,2,2)];
   this.ground.material.color.set(w.skin.palette?.ground?.hex??'#6d6244').lerp(new THREE.Color('#6a6352'),.5);
@@ -78,16 +82,16 @@ export class LeaderStage{
  step(dt:number){this.time+=dt;for(const x of this.moves)x.t+=dt;this.moves=this.moves.filter(x=>x.t<MOVE_SECONDS[x.m]);
   chase(this.body,wanted(this.bearing,this.moves),1-Math.exp(-dt*5.5));}
  draw(){
-  const w=this.who,world=this.world;if(!w||!world||this.dead)return;const b=this.body,sit=1-b.stand,H=1.65*1.18,p:Pose=structuredClone(NEUTRAL_POSE);
-  const glance=Math.sin(this.time*.31)*Math.sin(this.time*.83)*(.05+.16*this.bearing.unrest);
-  p.parts.spine=[b.lean+.04*sit,0,0];p.parts.head=[b.chin-b.lean*.55+this.look.y*.07,b.headY+this.look.x*.16+glance,b.headZ];p.parts.armL=[...b.aL];p.parts.armR=[...b.aR];p.itemR=[...b.item];
-  p.parts.legL=[-.66*sit,0,-.04-.1*sit];p.parts.legR=[-.6*sit,0,.04+.1*sit];p.root=[0,-.1*sit,-.07*sit];
-  const pose=lifePose(p,'craft',this.time,w.id,.5,1.6),u:UnitLike={id:w.id,type:'leader',team:1,x:0,y:0,z:0,vx:0,vz:0,facing:b.turn,hp:100,order:'idle'};
+  const w=this.who,o=this.outfit;if(!w||!o||this.dead)return;const b=this.body,sit=1-b.stand,q=rest(this.pose),br=Math.sin(this.time*1.5),glance=Math.sin(this.time*.31)*Math.sin(this.time*.83)*(.05+.16*this.bearing.unrest),m=(x:number,y:number)=>x+(y-x)*sit;
+  q[P.pelvis]=.012*Math.sin(this.time*.4)*b.stand;q[P.pelvis+1]=m(.937,.61);q[P.pelvis+2]=m(0,-.24);foot(q,1,m(.12,.16),m(.03,.2),0,10);foot(q,-1,m(-.12,-.15),m(-.03,.27),0,14);
+  q[P.pelvisRot]=b.lean*.35;q[P.spine]=b.lean*.35+.02;q[P.chest]=b.lean*.3+br*.012;q[P.head]=b.chin-b.lean*.55+this.look.y*.07;q[P.head+1]=b.headY+this.look.x*.16+glance;q[P.head+2]=b.headZ;
+  chestFrame(q);const arm=(sd:1|-1,a:readonly number[],rz:number)=>{const h=Math.max(0,-a[0]);hang(q,sd,h+.04+.25*sit,.1+Math.max(0,rz),.22+h*.9+.8*sit,rz<0?1.1:.2);};arm(1,b.aL,-b.aL[2]);arm(-1,b.aR,b.aR[2]);
+  if(b.blade){const k=Math.min(1,Math.max(0,-b.aR[2]*2));q[P.axisR]=.25*k;q[P.axisR+1]=-1;q[P.axisR+2]=.35;q[P.axisR+3]=1;}
+  else{const h=P.handR;q[h]=-.36;q[h+1]=m(1.12,.98);q[h+2]=m(.2,.24);q[h+3]=.3;q[P.axisR]=0;q[P.axisR+1]=1;q[P.axisR+2]=.02;q[P.axisR+3]=1;q[P.faceR]=-1;q[P.faceR+1]=0;q[P.faceR+2]=.3;}
   // the camera keeps the face in the left part of a wide picture, where no words stand
   const eye=1.98-.2*sit,side=this.wide>1.25?.6*Math.min(1.35,this.wide/1.6):0,far=this.wide>1.7?5.2:5.7;this.camera.position.set(side*.5,eye-.3,far);this.camera.lookAt(side,eye-.28,0);
-  world.time=this.time;this.seat.visible=true;
-  this.people.beginFrame(world,this.camera.position,'high',true);
-  this.people.write(u,[1.95,H,1.95],0,.95,.5,{pose,sink:0,items:b.blade?{itemR:w.era>=1?'blade':'axe'}:{itemR:'standard'}});this.people.endFrame();
+  this.seat.visible=true;const S=1.95*this.tall;this.people.begin();
+  this.people.person({id:w.id,pieces:o.pieces[0],pose:q,build:o.build,female:o.female,x:0,y:0,z:0,yaw:b.turn,scale:[S,S,S],q:0,phase:0,toolR:b.blade?{id:w.era>=1?'blade':'axe',skin:w.look.id,era:itemEraForAge(w.era),condition:.95}:this.banner});this.people.end(true);
   this.place.sync(this.homes,this.camera.position,()=>0);this.renderer.render(this.scene,this.camera);
  }
  dispose(){this.dead=true;cancelAnimationFrame(this.raf);this.people.dispose();this.place.dispose();this.skyTex?.dispose();this.ground.geometry.dispose();this.ground.material.dispose();this.seat.geometry.dispose();(this.seat.material as THREE.Material).dispose();this.renderer.dispose();this.renderer.forceContextLoss();}

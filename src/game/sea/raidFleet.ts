@@ -12,7 +12,7 @@ import {docksOf} from './harbour';
 import {sailInSight} from './sight';
 
 type P={x:number;z:number};
-export type RaidPassage={/** ship this person came in */ship?:number;/** ships that came together */fleet?:number;/** the people of the land have seen them */seen?:true;/** when the last of them could have been aboard */boardBy?:number};
+export type RaidPassage={/** ship this person came in */ship?:number;/** this ship's own water beside the others, metres to the right */lane?:number;/** ships that came together */fleet?:number;/** the people of the land have seen them */seen?:true;/** when the last of them could have been aboard */boardBy?:number};
 export const RAID_FLEET={edgeMetres:9,waitMetres:26,waitSeconds:45,boardSeconds:75,lastSeconds:300,boardReach:45,drowning:.45,/** ships nobody comes back for can be taken by whoever stands beside them */prizeMetres:9,/** pace along a coast they do not know */feeling:.4,strangeMetres:130}as const;
 const R=RAID_FLEET,dist=(a:P,b:P)=>Math.hypot(a.x-b.x,a.z-b.z);
 type Traveller=Unit&{frontierArrival:NonNullable<Unit['frontierArrival']>};
@@ -38,7 +38,7 @@ export function embark(g:Game,people:Unit[],landing:P,o:{age:number;trade?:boole
   const at=riverboatDestination(g,start,start.x+Math.cos(out)*(i-(ships-1)/2)*11,start.z-Math.sin(out)*(i-(ships-1)/2)*11)??start,id=g.id();
   const b:Riverboat={id,team:3,dock:id,x:at.x,z:at.z,y:g.waterAt(at.x,at.z)+.16,facing:out,hp:spec.maxHp,capacity:spec.seats,hullClass:plan.baseHull,planId:plan.id};(g.state.boats??=[]).push(b);
   const crew=people.filter((_,k)=>k%ships===i);b.captain=crew[0].id;
-  for(const u of crew){u.x=at.x;u.z=at.z;u.y=b.y;u.boat={id,phase:'aboard'};u.haulage='canoe';u.order='hold';u.target=null;u.node=null;Object.assign(u.frontierArrival!,{ship:id,fleet,origin:{...at},phase:'approach'});u.workReason='Crossing the open sea';g.invalidateRoute(u);}
+  for(const u of crew){u.x=at.x;u.z=at.z;u.y=b.y;u.boat={id,phase:'aboard'};u.haulage='canoe';u.order='hold';u.target=null;u.node=null;Object.assign(u.frontierArrival!,{ship:id,fleet,origin:{...at},phase:'approach',...(ships>1?{lane:(i-(ships-1)/2)*9}:{})});u.workReason='Crossing the open sea';g.invalidateRoute(u);}
  }
  return true;
 }
@@ -51,6 +51,11 @@ function sighted(g:Game,u:Traveller,b:Riverboat,tell:(ships:number,people:number
  if(u.frontierArrival.seen||!sailInSight(g,b))return;const all=fleetPeople(g,u.frontierArrival.fleet!);for(const p of all)p.frontierArrival.seen=true;
  if(u.raiderBand!==undefined)return; // a band with a name is announced by its own story (bands/life.ts)
  const ships=new Set(all.map(p=>p.frontierArrival.ship)).size,text=tell(ships,all.length);lifeEvent(g,0,text,b.x,b.z);g.banner(text,9);
+}
+/** They beach next to each other: every ship steers for its own stretch of the same shore, where there is water for it. */
+function besideOthers(g:Game,b:Riverboat,a:Traveller['frontierArrival'],goal:P):P|null{
+ if(!a.lane)return null;const t=Math.atan2(goal.x-a.origin.x,goal.z-a.origin.z),x=goal.x+Math.cos(t)*a.lane,z=goal.z-Math.sin(t)*a.lane;
+ const p=riverboatDestination(g,b,x,z);return p&&Math.hypot(p.x-x,p.z-z)<8&&dist(p,goal)<Math.abs(a.lane)+10&&waterBy(g,p)?p:null;
 }
 /** One person's part in the voyage. Returns true while the sea has them; false once they stand on land with work to do. */
 export function passageAI(g:Game,u:Unit,dt:number,o:{tell:(ships:number,people:number)=>string;ashore:()=>void}):boolean{
@@ -67,7 +72,7 @@ export function passageAI(g:Game,u:Unit,dt:number,o:{tell:(ships:number,people:n
  if(a.phase==='approach'){
   if(!u.boat){a.phase='raid';delete a.boardBy;delete u.haulage;delete u.hullRecovery;g.invalidateRoute(u);o.ashore();return true;}
   if(u.boat.phase==='aboard'&&b.captain===u.id){
-   sighted(g,t,b,o.tell);const goal=waterBy(g,a.landing)??a.landing,sea=riverboatDestination(g,b,goal.x,goal.z)??goal,near=dist(b,sea);
+   sighted(g,t,b,o.tell);const goal=waterBy(g,a.landing)??a.landing,sea=besideOthers(g,b,a,goal)??riverboatDestination(g,b,goal.x,goal.z)??goal,near=dist(b,sea);
    // They come in together: the first to arrive lies off until the others are up.
    const late=near<R.waitMetres&&near>R.waitMetres*.6&&fleetPeople(g,a.fleet!).some(p=>p.boat&&p.frontierArrival.ship!==b.id&&dist(p,b)>R.waitMetres*1.6);
    if(late&&(a.boardBy??=g.state.time+R.waitSeconds)>g.state.time){u.order='hold';u.workReason='Lying off until the others come up';return riverboatAI(g,u,dt);}

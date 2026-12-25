@@ -20,6 +20,7 @@ import {siteReachable} from './settlements/siteReach';
 import {cancelManualHall} from './settlements/manualHall';
 import {reviewStuckSites} from './stuckSites';
 import {clearWildPlantStanding} from './ecology';
+import {leftAlone} from './strayPeople';
 export const SITE_PREPARATION_RULES={version:1,footprintMarginMetres:.25,maximumLooseStoneStock:240,maximumResources:2048,maximumWorkers:4} as const;
 export type PreparationKind='tree'|'stone'|'forage';
 export type PreparationResource={id:number;kind:PreparationKind;x:number;z:number;maxAmt:number};
@@ -152,7 +153,7 @@ function assignClearer(g:Game,u:PreparationWorker,b:PreparedSite,pass?:ClearingP
  for(const n of [...remaining].sort((a,c)=>Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(c.x-u.x,c.z-u.z))){
   const peers=pass?(pass.gatherers.get(n)??0)-Number(prior===n):
    g.state.units.filter(other=>other!==u&&other.hp>0&&other.order==='gather'&&other.node===n).length;
-  if(peers>=2)continue;
+  if(peers>=2||leftAlone(g,u,n.id))continue;
   const at=clearingApproach(g,u,n);if(!at)continue;
   releaseConstructionWorker(g,u);if(n.kind==='tree'&&!reserveTreeWorker(g,n,u))continue;
   // Only a successful reservation changes who occupies a slot.

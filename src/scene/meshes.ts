@@ -581,12 +581,6 @@ export function grassGeo() {
   return merge([a, b, c]);
 }
 
-export function flameGeo() {
-  const g = new THREE.ConeGeometry(0.28, 0.7, 5);
-  g.translate(0, 0.35, 0);
-  return g;
-}
-
 export function firepitGeo() {
   const bits: THREE.BufferGeometry[] = [];
   for (let i = 0; i < 8; i++) {

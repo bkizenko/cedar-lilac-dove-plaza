@@ -2,7 +2,8 @@ import {foresightOf,layingBy,byForesight,whyNow,KIND_OF} from './mind/ahead';
 import {mayLeave,seasonSafe,byReturn,settled,worthOf,saveFor,putBy} from './autoWorth';
 import {henhouseWanted} from './hens';
 import {poweredWatermillSpot} from './autoWatermill';
-import {planFacilityScale} from './facilityScale';
+import {planFacilityScale,workplaceLoad} from './facilityScale';
+import {lodgeAbove} from './townDensity';
 import {floorSafe} from './forces/buildings';
 import {planBetterWalls} from './betterWalls';
 import {storeRoomWanted,storeStep,storesAllowed} from './storePlanning';
@@ -237,6 +238,7 @@ export function planStoneScout(g:Game):boolean{
  * Do not reserve new projects while an existing home is still being renovated. */
 /** More beds on ground already built on, for any society: a floor on a home, or an old hut rebuilt with a sleeping loft. */
 export function planHomeFloor(g:Game,team:number,hall?:Building):boolean{
+ {const all=g.state.buildings.filter(b=>b.team===team&&b.type==='townhall'&&b.hp>0&&g.finished(b));if(g.popCap(team)-g.popNow(team)<2&&lodgeAbove(g,team,workplaceLoad,hall?b=>territoryHall(all,b)?.id===hall.id:undefined))return true;} // a floor over a quiet shop is there already and costs nothing
  const age=g.tribe(team).age,q=ERA_UPGRADE_RULES.rebuild;
  if(age<1||housingFundingIssue(g,team,q)||(g.tribe(team).wood||0)<q.wood+R.woodSlack)return false;
  if(g.state.buildings.some(b=>b.team===team&&b.hp>0&&b.renovation&&(b.type==='house'||b.type==='hut')))return false;

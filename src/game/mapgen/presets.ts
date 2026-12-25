@@ -1,6 +1,6 @@
 /** Seeded map presets. A preset fixes the *kind* of world; the seed fixes every detail. */
 const ORIGINAL_PRESETS = ['archipelago', 'island', 'continents', 'pangaea', 'river-valley', 'highland', 'steppe', 'lakeland'] as const;
-export const MAP_PRESETS = [...ORIGINAL_PRESETS, 'desert'] as const;
+export const MAP_PRESETS = [...ORIGINAL_PRESETS, 'desert', 'rich-heart'] as const;
 export type MapPreset = typeof MAP_PRESETS[number];
 export type MapLayout = 'pangaea' | 'continents' | 'archipelago';
 type Span = readonly [number, number];
@@ -105,7 +105,16 @@ export const PRESETS: Record<MapPreset, PresetSpec> = {
     plateau: 0.05, temp: { base: [7, 15], span: [3, 7] }, wet: [-0.04, 0.08], riverDensity: 1, lakes: [5, 8], meander: 1.3, delta: 0.3, landmasses: [1, 1],
     geo: { mix: { sandstone: 0.15, limestone: 0.5, shale: 0.35 }, basalt: 0, volcanic: 0, granite: 0.7, rift: 0.35, glacial: 0.9, coast: 0.4 },
   },
+  'rich-heart': {
+    id: 'rich-heart', name: 'The rich heart', layout: 'archipelago',
+    blurb: 'Every people begins on a poor island of its own; the ore lies on the great island in the middle.',
+    land: [0.21, 0.25], relief: 0.85, hills: 0.9, ranges: { count: [1, 1], length: [0.12, 0.2], width: [0.035, 0.05], height: [42, 65], inland: true },
+    plateau: 0.05, temp: { base: [12, 18], span: [3, 6] }, wet: [0.05, 0.2], riverDensity: 0.8, lakes: [1, 2], meander: 0.8, delta: 0.2, landmasses: [5, 9],
+    geo: { mix: { sandstone: 0.3, limestone: 0.4, shale: 0.3 }, basalt: 0.3, volcanic: 0.6, granite: 0.3, rift: 0.1, glacial: 0, coast: 0.8 },
+  },
 };
+/** The rich heart: poor home islands in a ring, and one great island in the middle with nearly all the ore. Shares of the map's width. */
+export const RICH_HEART = { /** the middle island ends about here */ heart: 0.2, /** home islands lie at this distance */ ring: 0.34, homes: [4, 5], /** much more ore, and better, than such an island would have */ ore: 3, /** each home has this many small seams of copper */ homeCopper: 1 } as const;
 export function isMapPreset(value: unknown): value is MapPreset {
   return typeof value === 'string' && (MAP_PRESETS as readonly string[]).includes(value);
 }
