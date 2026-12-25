@@ -16,6 +16,7 @@ import {fibreOrderIssue,returnFibreLoad} from './fibre';
 import {unloadProductionProject} from './production';
 import {constructionAuthority} from './settlements/civicLife';
 import {tickBands} from './bands/life';
+import {bandById} from './bands/state';
 import {frontierArrivalAI,removeDepartedFrontierRaiders} from './frontierRaids';
 import {surveyFor,surveyTarget} from './settlements/scoutRoute';
 import {recallExplorer as returnSurveyor} from './journeys';
@@ -7574,12 +7575,12 @@ export class Game {
       else if (enemy) {
         const tr = this.tribe(enemy.team);
         selection = {
-          name: enemy.type === "leader" && tr ? tr.leader : tr?.name || "Rival",
+          name: enemy.type === "leader" && tr ? tr.leader : bandById(this,enemy.raiderBand)?.name || tr?.name || "Rival",
           info:
             (enemy.type === "leader" && tr
               ? tr.leaderTitle + " of " + tr.name + " · " + tr.csType + " city-state"
               : enemy.team === 3
-                ? "Sea raiders"
+                ? "Raiders"
                 : tr?.hostile
                   ? "Warring"
                   : tr?.ally
