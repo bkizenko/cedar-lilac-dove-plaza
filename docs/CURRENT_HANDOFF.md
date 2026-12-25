@@ -1,6 +1,8 @@
 # Continue Hearthwild here
 
-**Dec 24 · Two-town defense verified in controlled games.** [60 checks](playtests/defense-raid-end-dec24/README.md) passed on f2c73e57. The old cases waited for fleeing opponents to die. In both Auto and manual games, all 12 spears returned and former defenders from each town deposited 40 food after each attack. Tests only. Next, land scout pack consumption and loss, then the intermittent dock builder. Cloud is replaying cargo recovery. Keep 8126 pinned to 73021bda.
+**Dec 24 · Two-town defense verified in controlled games.** [60 checks](playtests/defense-raid-end-dec24/README.md) passed on f2c73e57. The old cases waited for fleeing opponents to die. In both Auto and manual games, all 12 spears returned and former defenders from each town deposited 40 food after each attack. Tests only. Next, land scout pack consumption and loss, then the intermittent dock builder. Keep 8126 pinned to 73021bda.
+
+**Dec 24 · Recovered bulk goods stay recoverable.** [Custody replays](playtests/cargo-recovery-dec24/README.md) cover goods lost when a recovery worker died and a full parcel table erased a robber’s load. The same goods now drop at the body with their original owner and raid provenance. Strict reload checks pass. Next preserve the custody of interrupted owner recoveries and reserve a provenance mark before a foreign finder collects. This batch awaits Mac release verification.
 
 **Dec 24 · Wounded defenders in source.** [First winter, return trace and open checks](playtests/first-winter-defense-dec24/README.md) on cdd6fb96. Automatic retreat erased a weapon return after a sea raid. In the replay the same person became a worker and delivered timber. Normal and Apocalypse rivals finished gated walls.
 

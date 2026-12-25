@@ -107,15 +107,19 @@ function dropFrom(g:Game,u:Unit){
  s.parcels.push({id:g.id(),kind,amount,...(food?{food}:{}),...(raidBandId===undefined?{}:{raidBandId}),x:u.x,z:u.z,originalOwnerTeam:owner,fromTeam:u.team,droppedAt:g.state.time});
 }
 
-/** Dead trade cargo and ordinary mined ore leave actual finite item parcels. */
+/** Dead trade, recovered or stolen bulk cargo and ordinary mined ore leave actual finite item parcels. */
 export function dropTradeCargoItems(g:Game,u:Unit){
- if(u.hp>0||u.tradeNeedsId===undefined&&!u.tradeCargoPending&&!(u.itemCargo?.copperOre||u.itemCargo?.copperMetal||u.itemCargo?.ironOre||u.itemCargo?.ironBloom||u.itemCargo?.ironMetal))return;// other itemCargo (fibre, sheaves…) keeps its owner's existing loss accounting
- const s=root(g),owner=cargoOwner(g,u);
+ if(u.hp>0)return;
+ const mark=markOf(g,u.id),returning=tripOf(g,u.id)?.phase==='return';
+ // A recovery runner is not a trade carrier. Its paid goods must nevertheless
+ // fall where the runner dies, including after an interrupted marked robbery.
+ if(u.tradeNeedsId===undefined&&!u.tradeCargoPending&&!mark&&!returning&&!(u.itemCargo?.copperOre||u.itemCargo?.copperMetal||u.itemCargo?.ironOre||u.itemCargo?.ironBloom||u.itemCargo?.ironMetal))return;
+ const s=root(g),owner=cargoOwner(g,u),raidBandId=mark?.raidBandId;
  for(const kind of heldItems(u)){const amount=u.itemCargo![kind]!;
-  const near=s.parcels.find(p=>p.claimedBy===undefined&&p.kind===kind&&p.originalOwnerTeam===owner&&distance(p,u)<=R.mergeMeters);
+  const near=s.parcels.find(p=>p.claimedBy===undefined&&p.kind===kind&&p.originalOwnerTeam===owner&&p.raidBandId===raidBandId&&distance(p,u)<=R.mergeMeters);
   if(!near&&s.parcels.length>=R.maximumParcels){note(g,'parcel-cap');continue;}
   delete u.itemCargo![kind];s.ledger.dropped+=amount;
-  if(near)near.amount+=amount;else s.parcels.push({id:g.id(),kind,amount,x:u.x,z:u.z,originalOwnerTeam:owner,fromTeam:u.team,droppedAt:g.state.time});}
+  if(near)near.amount+=amount;else s.parcels.push({id:g.id(),kind,amount,x:u.x,z:u.z,originalOwnerTeam:owner,fromTeam:u.team,droppedAt:g.state.time,...(raidBandId===undefined?{}:{raidBandId})});}
  if(!Object.values(u.itemCargo||{}).some(n=>(n||0)>0))u.itemCargo=undefined;
  if(heldItems(u).length)u.tradeCargoPending=true;else delete u.tradeCargoPending;
 }
