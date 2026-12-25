@@ -20,11 +20,11 @@ test('the field page cannot reach the real village: every store is swapped for p
  assert.equal(useScratchStores(stuck),false,'a browser that will not swap them gets no field');
  assert.ok(isFieldPage('?sandbox=battle'));assert.ok(!isFieldPage('?quick=1'));assert.ok(!isFieldPage(''));
 });
-test('the swap comes before every other import of the page, the page checks it, and the engine it starts never saves',()=>{
- const app=readFileSync(new URL('../src/ui/GameApp.tsx',import.meta.url),'utf8'),page=readFileSync(new URL('../src/ui/BattleSandbox.tsx',import.meta.url),'utf8'),engine=readFileSync(new URL('../src/game/engine.ts',import.meta.url),'utf8');
- assert.match(app.split('\n')[0],/^import '@\/game\/fieldStore'/);
- assert.ok(page.indexOf('fieldStoreSafe()')<page.indexOf("import('../game/engine')")&&page.includes('if(!fieldStoreSafe())'));
- assert.match(page,/beginSandbox\(/);assert.match(engine,/allowed:\(\)=>!this\.disposed&&!this\.sandbox/);assert.match(engine,/if\(this\.titleOpen\|\|this\.sandbox\)return;/);
+test('the swap comes before every other import of the page, the page is the game itself and checks it, and the engine it starts never saves',()=>{
+ const app=readFileSync(new URL('../src/ui/GameApp.tsx',import.meta.url),'utf8'),open=readFileSync(new URL('../src/game/battleOpen.ts',import.meta.url),'utf8'),engine=readFileSync(new URL('../src/game/engine.ts',import.meta.url),'utf8');
+ assert.match(app.split('\n')[0],/^import \{fieldStoreSafe\} from '@\/game\/fieldStore'/);
+ const check=app.indexOf('if(field&&!fieldStoreSafe())throw');assert.ok(check>0&&check<app.indexOf('await hydrateSaveStorage()')&&check<app.indexOf('import("@/game/engine")'),'nothing is read before the check');
+ assert.match(app,/sandbox==='battle'\)return <Campaign field\/>/,'the page is the game itself');assert.ok(app.indexOf('openField(engine)')<app.indexOf('engine.begin({ skipRestore })')&&/openField\(engine\);[^\n]*return;/.test(app),'no village is ever opened there');assert.match(open,/beginSandbox\(/);assert.match(engine,/allowed:\(\)=>!this\.disposed&&!this\.sandbox/);assert.match(engine,/if\(this\.titleOpen\|\|this\.sandbox\)return;/);
 });
 test('every place sets out two armies that can reach each other, his picked and ready, and nobody moves until he does',()=>{
  for(const [place] of PLACES){

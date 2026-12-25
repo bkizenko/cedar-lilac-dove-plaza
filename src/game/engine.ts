@@ -732,7 +732,8 @@ export class Engine {
   /** Show one ready-made game on a page of its own (/?sandbox=build). */
   beginSandbox(game:Game){
     this.sandbox=true;this.game=game;this.game.quality=this.view.quality;this.bindNativeCallbacks(game);
-    this.gfx?.hold();this.view.rebuild(game);this.homeLook();this.view.resize();
+    try{identifyScore(this.audio,game);this.audio.unlock();}catch{/* audio unavailable */}
+    loadProgress.reach('scene');this.gfx?.hold();this.view.rebuild(game);this.homeLook();this.view.resize();
     this.running=true;this.last=performance.now();this.view.renderer.setAnimationLoop(t=>this.frame(t));this.pushHud();
   }
   begin(opts:{skipRestore?:boolean}={}) {
