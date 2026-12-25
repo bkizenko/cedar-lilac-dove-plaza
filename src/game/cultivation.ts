@@ -10,6 +10,7 @@ import {calendar,crop,isDependent,reserveSeconds} from "./settlement";
 import {beginExpedition} from "./journeys";
 import {reasonToSow,trialEase,trialReserve} from './foragers/tending';
 import {lifeEvent} from "./communities";
+import {cropLine,plotOfUnit,plotsOf,plotsOn,plotWorkAI,sowPlot,spillSeed} from "./foragers/plots";
 
 export const CROP_TRIAL_RULES={maximumPeople:3,workFractions:[1,.45,.25]}as const;
 export const CROPS:CropKind[]=["grain","pulses","tubers"];
@@ -112,11 +113,11 @@ export const STORED_SEED_LIMIT=1e12;
 export function deliverSamples(g:Game,u:Unit){
  const t=g.tribe(u.team),receipts:Partial<Record<CropKind,number>>={};let total=0;
  if(!u.seedSamples){if(u.carryType==='food'&&['grain','pulses','tubers'].includes(u.carryFood||''))total=u.carry*.08;}
- else{let remaining=u.carryType==='food'?u.carry*.5:0;for(const kind of CROPS){const amount=Math.min(remaining,u.seedSamples[kind]||0);remaining-=amount;if(amount>0){receipts[kind]=amount;total+=amount;}}}
+ else{let remaining=u.carryType==='food'?u.carry*.5:0;for(const kind of CROPS){const amount=Math.min(remaining,u.seedSamples[kind]||0);remaining-=amount;if(amount>0){receipts[kind]=amount;total+=amount;spillSeed(g,u.team,kind,amount*2);}}}
  if((t.seeds||0)+total>STORED_SEED_LIMIT||CROPS.some(k=>(t.cropSamples?.[k]||0)+(receipts[k]||0)>STORED_SEED_LIMIT)){u.workReason='Seed storage is at its limit; carrying the same harvest until space is available';return false;}
  t.seeds=(t.seeds||0)+total;
  for(const kind of CROPS){const amount=receipts[kind]||0;if(!amount)continue;t.cropSamples??={};const first=!(t.cropSamples[kind]||0);t.cropSamples[kind]=(t.cropSamples[kind]||0)+amount;
-  if(first&&u.team===0&&!t.cultivated?.includes(kind))lifeEvent(g,u.team,`${CROP_NAMES[kind]} samples brought home. Choose Test seeds in Knowledge, or enable Auto work for a free adult to try them.`);
+  if(first&&u.team===0&&!plotsOn(g)&&!t.cultivated?.includes(kind))lifeEvent(g,u.team,`${CROP_NAMES[kind]} samples brought home. Choose Test seeds in Knowledge, or enable Auto work for a free adult to try them.`);
  }
  u.seedSamples=undefined;return true;
 }
@@ -184,6 +185,8 @@ export function beginInheritedCropTrial(g:Game,handoverId:number,unitId?:number,
 }
 export function beginCropTrial(g:Game,kind:CropKind,team=0,automatic=false,unitId?:number){
   const t=g.tribe(team);
+  // Seed is tried in the ground (foragers/plots.ts). A trial already paid for at the hearth is still finished there.
+  if(plotsOn(g)&&!t.cropTrial&&CROPS.includes(kind)&&!t.cultivated?.includes(kind))return sowPlot(g,team,kind,undefined,unitId).accepted;
   if(!CROPS.includes(kind)||t.cultivated?.includes(kind)||t.cropTrial&&t.cropTrial.kind!==kind)return false;
   const workplace=cropTrialWorkplace(g,team);if(!workplace)return false;
   const inherited=inheritedActors(g,team),participants=g.state.units.filter(u=>u.hp>0&&u.team===team&&u.studyCrop===kind&&!inherited.has(u.id));
@@ -199,6 +202,7 @@ export function beginCropTrial(g:Game,kind:CropKind,team=0,automatic=false,unitI
 }
 export function cropStudyAI(g:Game,u:Unit,dt:number){
   if(!u.copperStudy&&!u.studyCrop)return false;
+  if(u.studyCrop&&plotOfUnit(g,u))return plotWorkAI(g,u,dt);
   const t=g.tribe(u.team),inherited=t.inheritedCropTrials?.find(q=>q.actorIds.includes(u.id)),trial=inherited?.trial||t.cropTrial;
   if(u.order!=="hold"||!trial||trial.kind!==u.studyCrop||isDependent(g,u)) {u.studyCrop=undefined;return false;}
   const workplace=inherited?inheritedTrialWorkplace(g,u.team,inherited):cropTrialWorkplace(g,u.team);
@@ -291,7 +295,7 @@ function reseatManualTrial(g:Game){
 export function tickAutomaticCultivation(g:Game){
  if(g.state.autoWorkEnabled===false){reseatManualTrial(g);return;}
  const t=g.tribe(0);
- if(!t||reserveSeconds(g,0)<trialReserve(g,0)||g.state.weather==='storm'||!t.cropTrial&&!reasonToSow(g,0))return;
+ if(!t||plotsOn(g)&&!t.cropTrial&&!t.inheritedCropTrials?.length||reserveSeconds(g,0)<trialReserve(g,0)||g.state.weather==='storm'||!t.cropTrial&&!reasonToSow(g,0))return;
  const inherited=t.inheritedCropTrials?.find(q=>!q.actorIds.some(id=>g.state.units.some(u=>u.id===id&&u.hp>0&&u.team===0&&u.studyCrop===q.trial.kind)));
  if(inherited&&beginInheritedCropTrial(g,inherited.handoverId))return;
  const kind=t.cropTrial?.kind||CROPS.find(k=>!t.cultivated?.includes(k)&&(t.cropSamples?.[k]||0)>=trialSamples(g,0));

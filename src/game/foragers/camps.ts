@@ -8,6 +8,7 @@ import {foragersOn,notePicked,peopleWay,yearOf} from './state';
 import {yearNeed} from './ways';
 import {GROUNDS,beastNear,keeperOf,rememberGround,campSpot,groundsFor,nodesOf,fishThere,plantsThere,takeRun,type Ground} from './grounds';
 import {tendWhilePicking} from './tending';
+import {spillSeed} from './plots';
 import {calendar,isDependent,reserveSeconds} from '../settlement';
 import {seasonSecondsOf,yearSecondsOf} from '../calendarPacing';
 import {consumeFishStock,fishingBank} from '../fishing';
@@ -90,6 +91,8 @@ export function breakCamp(g:Game,c:SeasonCamp){
   for(const bag of [c.dried,c.fresh])for(const k of Object.keys(bag) as FoodKind[]){const n=Math.min(room,Math.floor(bag[k]||0));if(n<1)continue;bag[k]!-=n;room-=n;lots[k]=(lots[k]||0)+n;}
   const n=total(lots);if(n>0){setCarriedFood(u,lots);for(const k of ['grain','pulses','tubers'] as const)if(lots[k])(u.seedSamples??={})[k]=lots[k]!*.5;}brought+=n;u.order=n>0||Object.values(u.itemCargo||{}).some(v=>(v||0)>0)?'return':'move';const home=g.campOf(c.team);u.tx=home.x;u.tz=home.z;u.workReason=n>0?'Carrying food home from '+NAME[c.kind]:'Walking home';g.invalidateRoute(u);}
  learnTrip(g,c,brought);
+ // seed falls where it is dried and cleaned: who comes back next year may find it growing by the old fire
+ if(c.kind==='stand')for(const k of ['grain','pulses','tubers'] as const)if((c.fresh[k]||0)>0||c.taken>=10&&nodesOf(g,c).some(n=>n.cropCandidate===k))spillSeed(g,c.team,k,c.taken,{x:c.cx,z:c.cz});
  if(c.taken>=10){const k=rememberGround(g,c);if(k&&k.years===GROUNDS.own&&!k.told){k.told=1;lifeEvent(g,c.team,`People now call ${NAME[c.kind]} our place: we have come back ${k.years} years running.`,c.x,c.z);}}
  close(g,c);g.workBoard.reset();
  if(brought>0)lifeEvent(g,c.team,`${people.length} people come home from ${NAME[c.kind]} with ${brought} food.`,c.cx,c.cz);

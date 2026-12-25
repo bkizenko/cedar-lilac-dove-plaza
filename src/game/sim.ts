@@ -6663,7 +6663,7 @@ export class Game {
     developRivalCopper(this,team);
     reviewRivalMethodRecords(this,team);
     const pop = this.popNow(team);
-    if(reserveSeconds(this,team)>trialReserve(this,team)&&tr.wood>30&&!tr.cropTrial&&reasonToSow(this,team))
+    if(!foragersOn(this)&&reserveSeconds(this,team)>trialReserve(this,team)&&tr.wood>30&&!tr.cropTrial&&reasonToSow(this,team))
       for(const kind of CROPS)if((tr.cropSamples?.[kind]||0)>=4&&!tr.cultivated?.includes(kind)){beginCropTrial(this,kind,team,true);break;}
     const cap = this.popCap(team);
     const stage =
