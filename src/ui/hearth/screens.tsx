@@ -201,7 +201,7 @@ export function VillageScreen({hud,engine,hallId=null,hallName,onClose,initial,o
  const tabs=[{id:'stores',label:'Stores',icon:<Package size={20}/>},{id:'clothing',label:'Clothing',icon:<Shirt size={20}/>},{id:'animals',label:'Animals',icon:<PawPrint size={20}/>},{id:'work',label:'Work',icon:<Hammer size={20}/>},{id:'food',label:'Food',icon:<Wheat size={20}/>},{id:'craft',label:'Craft',icon:<Hammer size={20}/>},{id:'camp',label:'Camp',icon:<Home size={20}/>},{id:'trade',label:'Trade',icon:<Handshake size={20}/>,badge:hud.routeOffer?1:0},{id:'history',label:'History',icon:<Scroll size={20}/>}];
  const visibleTabs=hallId===null?tabs:tabs.filter(t=>t.id!=='history');
  const history=villageChronicle(engine.game.state.lifeHistory,engine.game.state.rulers?.societies?.['0']?.dynasty?.log);
- return <Screen title={hallName??"Empire"} icon={<Users size={32}/>} onClose={onClose} tabs={visibleTabs} tab={tab} setTab={setTab} wide>
+ return <Screen title={hallName??(engine.game.state.buildings.filter(b=>b.team===0&&b.type==='townhall'&&b.hp>0).length>1?"Empire":"Village")} icon={<Users size={32}/>} onClose={onClose} tabs={visibleTabs} tab={tab} setTab={setTab} wide>
   <div className={tab==='trade'&&hallId===null?'bt-directory':'hw-legacy'}>
    {tab==='stores'&&hallId!==null&&<LocalVillage engine={engine} hallId={hallId} page='stores' onClose={onClose}/>}
    {tab==='stores'&&hallId===null&&<>{foodDiagnosis(engine.game)&&<p role="status">{foodDiagnosis(engine.game)}</p>}<FoodStoreReadout stock={hud} items={engine.game.tribe(0).items} experience={foodExperienceReport(engine.game.tribe(0),engine.game.state.time)}/>{(hud.age>=1||hud.copper>0||hud.iron>0)&&<p>Copper {hud.copper} · Iron {hud.iron}</p>}<NeedsPanel engine={engine} expanded/></>}

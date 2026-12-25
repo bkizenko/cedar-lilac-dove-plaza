@@ -4,6 +4,10 @@ import type {Engine} from '@/game/engine';
 import {previewFind} from '@/game/explorationFinds';
 import {readMoments,startFeed,updateFeed,type Moment} from './momentFeed';
 import {useFold} from './fold';
+import {Carved} from './carved';
+import {foodDays} from './glanceReads';
+import {daysText} from './glanceModel';
+import {yearSecondsOf} from '@/game/calendarPacing';
 import {IconBtn} from './kit';
 import './moments.css';
 import './criticalNotice.css';
@@ -55,7 +59,10 @@ export function FieldChronicle({engine}:{engine:Engine}){
   {rows.length>limit&&<button type="button" className="hw-ctl-s" onClick={()=>setLimit(n=>n+10)}>Earlier entries</button>}
  </div>;
 }
-export function MomentCard({engine,blocked,openPanel,craft}:{engine:Engine;blocked:boolean;openPanel:(p:'halls'|'realm')=>void;craft:()=>void}){
+/** Meals in store, in the words of the bar above. */
+const larder=(engine:Engine)=>{const d=foodDays(engine.game);return d===null?'Nothing':d<1?'Less than a day of food':`Food for ${daysText(d)} days`;};
+export const whenOf=(s:Engine['game']['state'],at:number)=>{const year=yearSecondsOf(s);return `${['Spring','Summer','Autumn','Winter'][Math.min(3,Math.floor((at%year)/year*4))]}, year ${Math.floor(at/year)+1}`;};
+export function MomentCard({engine,blocked,openPanel,craft}:{engine:Engine;blocked:boolean;openPanel:(p:'halls'|'realm'|'food')=>void;craft:()=>void}){
  const news=useFold('notes');
  const epoch=engine.sessionEpoch,seed=engine.game.state.seed;
  const [feed,setFeed]=useState(()=>startFeed(readMoments(engine.game,false),engine.game.state.time));
@@ -85,14 +92,14 @@ export function MomentCard({engine,blocked,openPanel,craft}:{engine:Engine;block
  return <article key={m.id} className={'hw-moment is-'+m.kind} aria-label={labels[m.kind]} onMouseEnter={()=>hold.current=true} onMouseLeave={()=>hold.current=false} onFocus={()=>hold.current=true} onBlur={()=>hold.current=false}>
   <div className="hw-stamp"><Icon size={33}/></div>
   <div className="hw-moment-main">
-   <div role="status"><small>{labels[m.kind]}</small>
-    <h3>{m.title}</h3><p>{noteBody(m)}</p></div>
+   <div role="status"><small>{labels[m.kind]} <time>{whenOf(engine.game.state,m.at)}</time></small>
+    <h3>{m.title}</h3><p>{noteBody(m)}</p>{m.food&&<p className="hw-moment-now"><Carved name="food" size={26}/><b>{larder(engine)}</b> in store now</p>}</div>
    <div className="hw-moment-actions">
     <FieldNoteActions engine={engine} m={m} onDone={dismiss}/>
     {m.seed&&<button type="button" className="hw-ctl-s hw-follow" onClick={()=>{void engine.dispatch({kind:'sow-plot',crop:m.seed!}).then(r=>{if(r.accepted){engine.presentationNotice(r.reason,4);dismiss();}engine.pushHud();}).catch(()=>{});}}><Sprout size={17}/>Try some in the ground</button>}
     {m.field&&<button type="button" className="hw-ctl-s hw-follow" onClick={()=>{if(m.point)engine.focusMinimap(m.point.x,m.point.z);dismiss();engine.setPlacing('farm');}}><Wheat size={17}/>Lay out a field</button>}
     {m.craft&&<button type="button" className="hw-ctl-s" onClick={()=>{dismiss();craft();}}>Craft goods</button>}
-    {m.panel&&<button type="button" className="hw-ctl-s hw-follow" onClick={()=>{dismiss();openPanel(m.panel!);}}>Open {m.panel==='halls'?'Halls':'Realm'}{m.expires!==undefined?' · '+Math.ceil(Math.max(0,m.expires-feed.time))+'s':''}</button>}
+    {m.panel&&<button type="button" className="hw-ctl-s hw-follow" onClick={()=>{dismiss();openPanel(m.panel!);}}>Open {m.panel==='halls'?'Halls':m.panel==='food'?'Food':'Realm'}{m.expires!==undefined?' · '+Math.ceil(Math.max(0,m.expires-feed.time))+'s':''}</button>}
    </div>
   </div>
   <IconBtn small label="Dismiss news" tip="Find past discoveries under Journeys → Journal" onClick={dismiss}><X size={18}/></IconBtn>

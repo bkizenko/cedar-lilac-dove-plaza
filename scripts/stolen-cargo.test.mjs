@@ -1,5 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {Game} from '../src/game/sim.ts';import {SEGS} from '../src/game/constants.ts';
+import {deliverProductionCargo} from '../src/game/production.ts';
+import {supplyApproach} from '../src/game/campAnchor.ts';
 import {initializeSurvival} from '../src/game/survivalNeeds.ts';
 import {encodeGame,decodeGame,validateGameSnapshotForWrite} from '../src/game/persistence.ts';
 import {markStolenLoad,claimParcel,cargoOwner,droppedParcels,beginLootReturn,tickStolenCargo,stolenCargoAI,STOLEN_CARGO_RULES} from '../src/game/stolenCargo.ts';
@@ -293,5 +295,62 @@ test('a foreign finder leaves unbanded pottery on the ground until there is a ma
  const pottery=droppedParcels(g).filter(p=>p.kind==='pottery');
  assert.equal(pottery.length,1);assert.equal(pottery[0].amount,3);
  assert.equal(pottery[0].originalOwnerTeam,1);
+ validateGameSnapshotForWrite(encodeGame(g));
+});
+
+
+test('ordinary unloading retires raid provenance before unrelated ore is picked up and saved',()=>{
+ let {g,hall,people,raider}=fixture();
+ const runner=people[0];
+ const spot=supplyApproach(g,runner,hall);assert.ok(spot);
+ Object.assign(runner,spot);
+ const band=g.id();
+ raider.itemCargo={pottery:3};markStolenLoad(g,raider,1,band);
+ raider.x=runner.x+1;raider.z=runner.z;raider.hp=0;
+ tickStolenCargo(g,0);
+ const [parcel]=droppedParcels(g);
+ assert.equal(claimParcel(g,runner,parcel.id),true);
+ assert.equal(stolenCargoAI(g,runner,.1),true);
+ assert.equal(runner.itemCargo?.pottery,3);
+ runner.selected=true;g.issueMove(spot.x,spot.z);
+ assert.equal(runner.order,'move');
+ assert.equal(g.state.droppedCargo.trips.length,0);
+ const stored=g.tribe(0).items?.pottery||0;
+ assert.equal(deliverProductionCargo(g,runner),true,'the real cache receives the interrupted load');
+ assert.equal(g.tribe(0).items.pottery,stored+3);
+
+ // The next load starts before the periodic custody sweep.
+ runner.itemCargo={copperOre:2};
+ validateGameSnapshotForWrite(encodeGame(g));g=reload(g);
+ const loaded=g.state.units.find(u=>u.id===runner.id);
+ loaded.hp=0;drive(g,.1);
+ const [ore]=droppedParcels(g).filter(p=>p.kind==='copperOre');
+ assert.ok(ore);
+ assert.equal(ore.amount,2);
+ assert.equal(ore.originalOwnerTeam,runner.team,'ordinary ore never inherits the unloaded parcel owner');
+ assert.equal(ore.raidBandId,undefined);
+ assert.equal(g.tribe(0).items.pottery,stored+3);
+ validateGameSnapshotForWrite(encodeGame(g));
+});
+
+test('a blocked unload and a partial unload keep custody of the goods still in hand',()=>{
+ const {g,hall,people}=fixture();
+ const runner=people[0];
+ const spot=supplyApproach(g,runner,hall);assert.ok(spot);
+ Object.assign(runner,spot);
+ const band=g.id();
+ runner.itemCargo={pottery:3};runner.carry=4;runner.carryType='wood';
+ markStolenLoad(g,runner,1,band);
+ const stock=g.tribe(0).items??={};stock.pottery=10000;
+ assert.equal(deliverProductionCargo(g,runner),false);
+ assert.equal(runner.itemCargo.pottery,3);assert.equal(cargoOwner(g,runner),1);
+ stock.pottery=0;
+ assert.equal(deliverProductionCargo(g,runner),true);
+ assert.equal(stock.pottery,3);
+ assert.equal(runner.carry,4);assert.equal(cargoOwner(g,runner),1);
+ runner.hp=0;drive(g,.1);
+ const [wood]=droppedParcels(g).filter(p=>p.kind==='wood');
+ assert.ok(wood);assert.equal(wood.amount,4);
+ assert.equal(wood.originalOwnerTeam,1);assert.equal(wood.raidBandId,band);
  validateGameSnapshotForWrite(encodeGame(g));
 });

@@ -13,7 +13,7 @@ export type ShipBuild=HullBuild&{id:number;team:number;startedAt:number;sectionP
 /** A launched sectional hull: the boat it became and the sections it is made of. */
 export type ShipHull={boatId:number;team:number;planId:string;sections:string[];dockId:number;launchedAt:number;builderIds:number[]};
 export type ShipsState={version:1;builds:ShipBuild[];hulls:ShipHull[]};
-export const SHIPS_STATE_RULES={version:1,maxBuilds:16,maxHulls:96,maxBuilders:4} as const;
+export const SHIPS_STATE_RULES={version:1,maxBuilds:48,maxHulls:400,maxBuilders:4} as const;
 
 export const emptyShipsState=():ShipsState=>({version:1,builds:[],hulls:[]});
 const obj=(x:unknown):x is Record<string,any>=>!!x&&typeof x==='object'&&!Array.isArray(x);
