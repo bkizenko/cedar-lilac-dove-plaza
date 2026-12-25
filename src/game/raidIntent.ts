@@ -413,7 +413,11 @@ export function limitedRaidAI(g: Game, u: Unit, dt: number) {
         }
         u.order = "hold";
         noteRaidDefenseAttempt(g,u,victim.team);
+        // This is what they came for: the raider's own errand must not disqualify them as the guard.
+        const errand = u.conflictIntent;
+        u.conflictIntent = "capture";
         const result = acceptPrisonerSurrender(g, victim, u.team);
+        u.conflictIntent = errand;
         if (result.accepted) {
           noteRaidDefenseCapture(g,u,victim);
           if (u.carryType === "food") provisionPrisoner(g, victim.id, u.id);

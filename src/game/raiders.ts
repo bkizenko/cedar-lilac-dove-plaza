@@ -383,6 +383,8 @@ export function seaRaidAI(g:Game,u:Unit,dt:number){
  const met=raidMet(g,u,defenders),band=met?g.state.units.filter(v=>v.team===u.team&&v.hp>v.maxHp*.35&&v.seaRaid?.phase==='raid'&&Math.hypot(v.x-u.x,v.z-u.z)<60).length:allies.length;
  const withdrawal=u.hp<u.maxHp*.32?'Withdrawing: serious injury':
   met&&(!committedAttack?defenders.length>band*(.5+(clan?.courage??2))+1:alliesHealthy<2&&defenders.length>5)?`Withdrawing: ${defenders.length} nearby defenders overwhelm ${band} raiders`:
+  // Nobody dies for a sack of grain: a band that has lost a good part of its people goes, with or without goods.
+  met&&u.raiderBand!==undefined&&raid.plan&&raid.plan.intent!=='annihilation'&&u.conflictIntent!=='occupy'&&raid.plan.initialBand>=3&&band<raid.plan.initialBand*(committedAttack?.5:.7)?'Withdrawing: too many have fallen':
   // A raid is a blow and away. Only those who came to stay fight on.
   met&&u.conflictIntent!=='occupy'&&raid.plan?.intent!=='annihilation'&&g.state.time-(firstBlow.get(u)??g.state.time)>=STRIKE_SECONDS?'Leaving: struck and away':
   g.state.time>raid.departAt?'Withdrawing: outward journey deadline reached':
