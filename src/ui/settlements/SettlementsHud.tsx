@@ -9,7 +9,7 @@ import {policyFor} from '../../game/realm/policy';
 import {buildingsIn} from '../../game/realm/regions';
 import {BUILDINGS} from '../../game/constants';
 import {hallOrders} from '../../game/settlements/hallOrders';
-import {type SpecialityId} from '../../game/settlements/speciality';
+import type {Good} from '../../game/settlements/purpose';
 import {answerArrival} from '../../game/civs/behaviour';
 import {SendSettlers} from './SendSettlers';
 import {FoundingCard,SiteAlternatives} from './FoundingCard';
@@ -119,7 +119,7 @@ function HallCard({h,engine,open,onToggle,refresh}:{h:HallRow;engine:Engine;open
  const working=!open?0:engine.game.state.units.filter(u=>u.homeHall===h.hall&&u.team===0&&u.hp>0&&['gather','build','return'].includes(u.order)).length;
  const automatic=!policyFor(engine.game.state.realm,{kind:'village',hallId:h.hall})?.paused;
  return <div className={'hw-hl-card'+(h.stage&&h.stage!=='loyal'?' is-alarm':'')}>
-  <button type="button" className="hw-hl-head" aria-expanded={open} onClick={onToggle}><b>{h.name}</b><small>{h.civic.rank}{h.capital?' · Capital':''} · {h.residents}/{h.capacity} people{h.stageLabel?` · ${h.stageLabel}`:''}</small></button>
+  <button type="button" className="hw-hl-head" aria-expanded={open} onClick={onToggle}><b>{h.name}</b><small>{h.civic.rank}{h.capital?' · Capital':''} · {h.residents}/{h.capacity} people{h.purpose?.now?` · ${h.purpose.now}`:''}{h.stageLabel?` · ${h.stageLabel}`:''}</small></button>
   {!h.capital&&h.charter!=='daughter'&&h.stage!=='breakaway'&&engine.game.state.realm&&<button type="button" aria-pressed={automatic} onClick={async()=>{const r=await engine.dispatch({kind:'town-auto',hall:h.hall,enabled:!automatic});setMsg(r.reason);refresh();}}>Local Auto Work · {automatic?'On':'Off'}</button>}
   <button type='button' className='hw-hl-link' title='Go to this hall' onClick={()=>{requestSettlementScope(h.hall);engine.focusMinimap(h.where.x,h.where.z);engine.pushHud();}}><MapPin size={16}/> Visit</button>
   {open&&<div className="hw-hl-actions"><button title='Defend this village: everyone fights now' aria-label='Defense horn' onClick={()=>void send({kind:'defense-horn',hall:h.hall})}><Bell size={16}/> Horn</button>{[false,true].map(empire=><button key={String(empire)} onClick={async()=>{const r=await engine.dispatch({kind:'arm-town',hall:h.hall,empire});setMsg(r.reason);refresh();}}>{empire?'Defend all villages':'Defend this village'}</button>)}</div>}
@@ -128,6 +128,9 @@ function HallCard({h,engine,open,onToggle,refresh}:{h:HallRow;engine:Engine;open
   {h.stage&&h.stage!=='loyal'&&h.terms.some(t=>t.value<0)&&(()=>{const t=h.terms.find(t=>t.value<0)!;return <small className="hw-hl-warn">{t.text} · {t.lever}</small>})()}
   {h.crowded&&<small className="hw-hl-warn">{h.crowdedLine}</small>}
   {open&&<div className="hw-hl-detail">
+   {h.purpose&&<label className="hw-hl-row">Work <select aria-label={`Work of ${h.name}`} value={h.purpose.id??''} onChange={e=>void send({kind:'town-purpose',hall:h.hall,purpose:(e.target.value||undefined) as Good|'all'|undefined})}>
+    <option value="">{h.purpose.now&&!h.purpose.id?`Auto · ${h.purpose.now}`:'Auto'}</option>{h.purpose.options.map(o=><option key={o.id} value={o.id}>{o.label}</option>)}</select></label>}
+   {h.purpose?.road&&<small>{h.purpose.road}</small>}
 
    <small>{local.length} structures · {working} working{projects.length?' · '+projects.length+' under construction':''}</small>
    {projects.slice(0,3).map(b=><small key={b.id}>{BUILDINGS[b.type].name} · {b.plannedCost?'Waiting for supplies':Math.round(b.build*100)+'% built'}</small>)}
@@ -156,9 +159,6 @@ function HallCard({h,engine,open,onToggle,refresh}:{h:HallRow;engine:Engine;open
    {h.terms.length>0&&<ul className="hw-hl-terms">{h.terms.map(t=><li key={t.id} className={t.kind}><b>{t.text}</b><small>{t.lever}</small></li>)}</ul>}
    {!orders&&h.levy&&<small>{h.levy}</small>}
    <small>Public institutions support {h.ceiling}. {h.room>0?`Room for ${h.room} more.`:'No room.'}</small>
-   {h.speciality&&<label className="hw-hl-row">Speciality <select aria-label={`Speciality of ${h.name}`} value={h.speciality.id??''} onChange={e=>void send({kind:'town-speciality',hall:h.hall,speciality:(e.target.value||undefined) as SpecialityId|undefined})}>
-    <option value="">None: a general hall</option>{h.speciality.options.map(o=><option key={o.id} value={o.id}>{o.label}</option>)}</select></label>}
-   {h.specialityLine&&<small>{h.specialityLine}</small>}
    <Where w={h.where} engine={engine}/>
   </div>}
  </div>;
