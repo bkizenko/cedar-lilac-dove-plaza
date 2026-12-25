@@ -3,7 +3,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {Game} from '../src/game/sim.ts';import {FULL_HEARTHWILD_FLAGS} from '../src/game/startOptions.ts';import {BUILDINGS} from '../src/game/constants.ts';
 import {ringStatus,reviewMind,hallOf,assess} from '../src/game/mind/index.ts';import {wallsCanWait} from '../src/game/mind/runtime.ts';import {dangerOf} from '../src/game/mind/danger.ts';
-import {flammability} from '../src/game/forces/fire.ts';import {grazeHerd,pastureFor} from '../src/game/commons.ts';import {tickGates} from '../src/game/fortifications.ts';import {encodeGame,decodeGame} from '../src/game/persistence.ts';import {capitalWorksites,autoMayStartBuilding} from '../src/game/autoScope.ts';
+import {flammability} from '../src/game/forces/fire.ts';import {grazeHerd,pastureFor} from '../src/game/commons.ts';import {clearWildPlantStanding} from '../src/game/ecology.ts';import {tickGates} from '../src/game/fortifications.ts';import {encodeGame,decodeGame} from '../src/game/persistence.ts';import {capitalWorksites,autoMayStartBuilding} from '../src/game/autoScope.ts';
 function seeded(seed,fn){return()=>{const real=Math.random;let a=seed;Math.random=()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};try{return fn();}finally{Math.random=real;}};}
 const WALLS=['palisade','stonewall','gate'];
 export function realTown(seed,which,{people=24,age=0}={}){
@@ -27,7 +27,7 @@ function outside(g,team,hall,home){
 /** a ring without waiting for the builders: the choices are the town's, only the building time is skipped */
 function hurry(g,team,done){
  for(let i=0;i<90&&!done();i++){stock(g,team,900);g.state.time+=21;reviewMind(g,team);
-  for(const b of g.state.buildings)if(b.team===team&&b.hp>0&&b.build<1){b.build=1;b.hp=b.maxHp;delete b.plannedCost;if(b.sitePreparation){for(const r of b.sitePreparation.resources){const n=[...g.state.trees,...g.state.stones,...g.state.forage].find(n=>n.id===r.id);if(n)n.amount=0;}delete b.sitePreparation;}}
+  for(const b of g.state.buildings)if(b.team===team&&b.hp>0&&b.build<1){b.build=1;b.hp=b.maxHp;delete b.plannedCost;if(b.sitePreparation){for(const r of b.sitePreparation.resources){const n=[...g.state.trees,...g.state.stones,...g.state.forage].find(n=>n.id===r.id);if(n?.kind==='forage')clearWildPlantStanding(g,n);else if(n)n.amount=0;}delete b.sitePreparation;}}
   const m=g.state.mind.teams[team];for(const r of [m,...Object.values(m?.towns??{})])for(const c of r?.ring?.cells??[])for(const n of g.state.trees)if(Math.hypot(n.x-c.x,n.z-c.z)<2.4)n.amount=0;
   g.state.walkDirty=true;}
 }

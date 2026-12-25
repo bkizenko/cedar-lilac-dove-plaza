@@ -1,0 +1,91 @@
+TAP version 13
+# (node:13429) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: every town of every people is weighed, and a small second town is no safer than the capital
+ok 1 - every town of every people is weighed, and a small second town is no safer than the capital
+  ---
+  duration_ms: 1233.328291
+  type: 'test'
+  ...
+# Subtest: they come over the edge of the map: by sea where there is open water, on foot where there is none
+ok 2 - they come over the edge of the map: by sea where there is open water, on foot where there is none
+  ---
+  duration_ms: 2105.237875
+  type: 'test'
+  ...
+# Subtest: a band sails to the second town, robs it, and what it learns goes home with it
+ok 3 - a band sails to the second town, robs it, and what it learns goes home with it
+  ---
+  duration_ms: 15502.513625
+  type: 'test'
+  ...
+# Subtest: pay buys a year: goods change hands at the hall, and a chief who keeps a bargain looks elsewhere
+ok 4 - pay buys a year: goods change hands at the hall, and a chief who keeps a bargain looks elsewhere
+  ---
+  duration_ms: 20341.834833
+  type: 'test'
+  ...
+# Subtest: hired against a people they go there, and the victim may learn who paid; the same for the player and for others
+ok 5 - hired against a people they go there, and the victim may learn who paid; the same for the player and for others
+  ---
+  duration_ms: 14615.59675
+  type: 'test'
+  ...
+# Subtest: other rulers buy raiders off and send them at an enemy, the player among them, by themselves
+ok 6 - other rulers buy raiders off and send them at an enemy, the player among them, by themselves
+  ---
+  duration_ms: 1122.493625
+  type: 'test'
+  ...
+# Subtest: a band asks for pay before it strikes; the answer is ours
+ok 7 - a band asks for pay before it strikes; the answer is ours
+  ---
+  duration_ms: 12478.99525
+  type: 'test'
+  ...
+# Subtest: land given to a beaten band makes neighbours of them; the living group survives a save
+ok 8 - land given to a beaten band makes neighbours of them; the living group survives a save
+  ---
+  duration_ms: 15045.187917
+  type: 'test'
+  ...
+# Subtest: where carriers walk between two peoples, raiders lie in wait and rob them, whoever they are
+ok 9 - where carriers walk between two peoples, raiders lie in wait and rob them, whoever they are
+  ---
+  duration_ms: 15129.750083
+  type: 'test'
+  ...
+# Subtest: the road party walks in quietly and runs only for exposed cargo, including after a reload
+ok 10 - the road party walks in quietly and runs only for exposed cargo, including after a reload
+  ---
+  duration_ms: 1792.803542
+  type: 'test'
+  ...
+# Subtest: a guard in reach interrupts a robbery and an expired ambush goes home empty
+ok 11 - a guard in reach interrupts a robbery and an expired ambush goes home empty
+  ---
+  duration_ms: 841.6925
+  type: 'test'
+  ...
+# Subtest: two road raiders split between nearby loads without attacking their carriers
+ok 12 - two road raiders split between nearby loads without attacking their carriers
+  ---
+  duration_ms: 748.88175
+  type: 'test'
+  ...
+# Subtest: contact on a final stride counts before the carrier steps away
+ok 13 - contact on a final stride counts before the carrier steps away
+  ---
+  duration_ms: 731.365208
+  type: 'test'
+  ...
+1..13
+# tests 13
+# suites 0
+# pass 13
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 104269.135875
+exit 0

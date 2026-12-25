@@ -19,13 +19,15 @@ export function strikeRecovery(g:Game,u:Unit,t:Unit|Building){
  return t.kind==='unit'&&bracedFront(g,t,u)?2*u.rof:u.rof;
 }
 
+/** bowmen give ground only when the foe is this near; farther off they stand and shoot */
+const STEP_BACK_METERS=12;
 export function canSkirmish(g:Game,bow:Unit,foe:Unit,d:number){
  return !!g.state.combatDoctrine?.counters&&bow.order==='attack'&&
   (bow.type==='archer'||bow.type==='ranger')&&bow.range>=8&&
   !bow.boat&&!bow.haulage&&!bow.hullRecovery&&foe.range<8&&
   foe.order==='attack'&&foe.target?.kind==='unit'&&foe.target.team===bow.team&&
   foe.target.hp>0&&(foe.target===bow||Math.hypot(foe.target.x-bow.x,foe.target.z-bow.z)<bow.range)&&
-  d>foe.range+bow.r+.35&&d<bow.range;
+  d>foe.range+bow.r+.35&&d<Math.min(bow.range,STEP_BACK_METERS);
 }
 
 // Keep facing the charge while nocking. Leave the last part of the reload

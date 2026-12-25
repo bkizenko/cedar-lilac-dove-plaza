@@ -1,0 +1,21 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> check:bundle
+> node scripts/bundle-smoke.mjs
+
+bundle-smoke: /workspace/scratch/2c4b5a1ff1cb/traffic.538l5o/.vercel/output
+  entries: index-C77kMP1n.js, routes-q-TFA1mY.js, constants-BYe1yU9C.js, table-BIlMvJft.js, villageActivity-BVzglh1h.js, civPeople-C2Xzx52l.js
+  main realm: 4 chunk(s) evaluated, 7 failure(s)
+  worker simulation.worker-C53gYoI0.js: ok
+  worker autosave.worker-BWb_pbH_.js: ok
+
+bundle-smoke FAILED: 7 chunk(s) threw during module evaluation:
+  - routes-q-TFA1mY.js: TypeError: zFt is not a function |     at file:///workspace/scratch/2c4b5a1ff1cb/traffic.538l5o/.vercel/output/static/assets/villageActivity-BVzglh1h.js:1:2679715 |     at SourceTextModule.evaluate (node:internal/vm/module:233:26) |     at run (file:///workspace/scratch/2c4b5a1ff1cb/traffic.538l5o/scripts/bundle-smoke.mjs:105:48)
+  - villageActivity-BVzglh1h.js: TypeError: zFt is not a function |     at file:///workspace/scratch/2c4b5a1ff1cb/traffic.538l5o/.vercel/output/static/assets/villageActivity-BVzglh1h.js:1:2679715 |     at SourceTextModule.evaluate (node:internal/vm/module:233:26) |     at run (file:///workspace/scratch/2c4b5a1ff1cb/traffic.538l5o/scripts/bundle-smoke.mjs:105:48)
+  - BuildSandbox-Bqn4E4gc.js: Error [ERR_VM_MODULE_LINK_FAILURE]: request for './villageActivity-BVzglh1h.js' resolved to an errored module |     at node:internal/vm/module:358:19
+  - BattleSandbox-BvGvulf7.js: Error [ERR_VM_MODULE_LINK_FAILURE]: request for './villageActivity-BVzglh1h.js' resolved to an errored module |     at node:internal/vm/module:358:19
+  - HudSandbox-5PfXM_39.js: Error [ERR_VM_MODULE_LINK_FAILURE]: request for './routes-q-TFA1mY.js' resolved to an errored module |     at node:internal/vm/module:358:19
+  - saveStore-D1DwW1PB.js: Error [ERR_VM_MODULE_LINK_FAILURE]: request for './routes-q-TFA1mY.js' resolved to an errored module |     at node:internal/vm/module:358:19
+  - engine-CQb517sr.js: Error [ERR_VM_MODULE_LINK_FAILURE]: request for './villageActivity-BVzglh1h.js' resolved to an errored module |     at node:internal/vm/module:358:19
+
+Typical cause: a module-top-level call (e.g. register*()) that needs a declaration the bundler evaluates later. Move the registry into a leaf module with no imports from the game (see practiceBuilderRegistry.ts).

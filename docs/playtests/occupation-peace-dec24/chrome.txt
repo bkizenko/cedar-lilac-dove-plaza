@@ -1,0 +1,18 @@
+initial screen A HOME ON OPEN GROUND
+
+Hearthwild
+
+Preparing the valley…
+
+Winter is long. Put food by before th
+New game { seed: 1789276307, pop: 5, simErrors: 0, campaign: true }
+Save { saved: true, message: 'Village saved' }
+Continue { seed: 1789276307, pop: 5, simErrors: 0, campaign: true } page errors []
+Truce at two held halls in a separate in-memory scenario {
+  before: [ true, true ],
+  stillPaused: true,
+  after: [ 'withdrawn', 'withdrawn' ],
+  annex: [ false, false ],
+  owners: [ 1, 0 ]
+}
+exit 0

@@ -4,7 +4,7 @@ import {wealthTeam} from './wealth/state';
 import {pursuedAmount} from './strategy/state';
 import {soughtAmount} from './strategy/sought';
 import {roadJoins} from './routeWear';
-import {planFoodWithdrawal,commitFoodWithdrawal,receiveFoodLots,setCarriedFood,carriedFoodLots,validFoodLots,type CarriedFoodLots} from './tradeFood';
+import {LAND_FOOD_ESCROW_LIMIT,TRADE_FOOD_RULES,planLandFoodEscrow,planFoodWithdrawal,commitFoodWithdrawal,receiveFoodLots,setCarriedFood,carriedFoodLots,validFoodLots,type CarriedFoodLots} from './tradeFood';
 import {containerCarryBonus} from './containers';
 import {packCapacityMultiplier} from './packAnimalState';
 import {age6TradeOn} from './ladder/age6';
@@ -163,9 +163,9 @@ export function addStock(g:Game,team:number,k:GoodKind,n:number,animals?:Livesto
  if(WEAPONS.includes(k)){(t as unknown as Record<string,number>)[k]=((t as unknown as Record<string,number>)[k]||0)+n;return;}
  if(ITEMS.includes(k)){const items=t.items??={};items[k as ItemKind]=(items[k as ItemKind]||0)+n;return;}
  (t as unknown as Record<string,number>)[k]+=n;}
-function removeStock(g:Game,team:number,k:GoodKind,n:number):{ok:boolean;animals?:Livestock[];foodLots?:CarriedFoodLots}{const t=g.tribe(team);if(!t||tradeStock(g,team,k)<n)return{ok:false};
+function removeStock(g:Game,team:number,k:GoodKind,n:number,byLand:boolean):{ok:boolean;animals?:Livestock[];foodLots?:CarriedFoodLots}{const t=g.tribe(team);if(!t||tradeStock(g,team,k)<n)return{ok:false};
  if(k==='goat'){const list=(g.state.livestock||[]).filter(a=>a.team===team&&a.hp>0&&a.species==='goat'&&!a.pregnancy).sort((a,b)=>a.id-b.id).slice(0,n);g.state.livestock=(g.state.livestock||[]).filter(a=>!list.includes(a));return{ok:true,animals:list};}
- if(k==='food'){const foodLots=planFoodWithdrawal(g,team,n);return foodLots&&commitFoodWithdrawal(g,team,foodLots)?{ok:true,foodLots}:{ok:false};}
+ if(k==='food'){const foodLots=byLand?planLandFoodEscrow(g,team,n):planFoodWithdrawal(g,team,n);return foodLots&&commitFoodWithdrawal(g,team,foodLots,byLand?LAND_FOOD_ESCROW_LIMIT:TRADE_FOOD_RULES.maximumUnits)?{ok:true,foodLots}:{ok:false};}
  if(WEAPONS.includes(k)){(t as unknown as Record<string,number>)[k]-=n;return{ok:true};}
  if(k==='saltLoaf')return{ok:spendSalt(g,team,n)};if(ITEMS.includes(k)){t.items![k as ItemKind]=(t.items![k as ItemKind]||0)-n;return{ok:true};}
  (t as unknown as Record<string,number>)[k]-=n;return{ok:true};}
@@ -187,7 +187,7 @@ export function escortsForRisk(risk:number){return risk<.4?0:risk<.6?1:risk<.8?2
 
 // ---- Proposal.
 const free=(g:Game,u:Unit,team:number)=>u.team===team&&u.hp>=u.maxHp*.6&&!u.prisoner&&!isDependent(g,u)&&u.carry===0&&!Object.values(u.itemCargo||{}).some(n=>(n||0)>0)&&!hasTaskCommitment(u)&&!u.societyMissionId&&!u.coastalVoyageId&&!u.coastalCommissionId&&!u.jobLock&&!u.buildOrder&&!u.tamingWork&&!u.husbandryWork&&!u.tributeJourney&&!u.visit&&!u.scout&&!u.expedition&&!u.envoy&&!u.emergency&&!u.recalled&&!u.foundingJourney&&!u.weaponWork&&!u.haulageWork&&!u.farmToolWork&&!u.studyCrop&&u.drill==null&&u.tradeNeedsId===undefined&&['idle','gather','hold'].includes(u.order);
-export function capacity(u:Unit,k:GoodKind){const good=TRADE_GOODS[k];return good.cat==='resource'?Math.floor(carryingCapacity(u,k as ResKind)):Math.floor(good.perCarrier*(u.haulage==='pack'?packCapacityMultiplier(u):1)*(u.basket&&u.basket.condition>0&&k!=='basket'&&k!=='goat'?TRADE_BASKET_BONUS:1));}
+export function capacity(u:Unit,k:GoodKind){const good=TRADE_GOODS[k];return good.cat==='resource'?Math.min(k==='food'?TRADE_FOOD_RULES.maximumUnits:Infinity,Math.floor(carryingCapacity(u,k as ResKind))):Math.floor(good.perCarrier*(u.haulage==='pack'?packCapacityMultiplier(u):1)*(u.basket&&u.basket.condition>0&&k!=='basket'&&k!=='goat'?TRADE_BASKET_BONUS:1));}
 /** An owned, serviceable basket lets a carrier bring half as much again of any bulk good (not baskets themselves or animals). */
 export const TRADE_BASKET_BONUS=1.5;
 function cooling(g:Game,from:number,to:number,give:GoodKind,get:GoodKind){return g.state.tradeNeeds?.cooldowns.find(c=>c.team===from&&c.partner===to&&c.give===give&&c.get===get&&c.until>g.state.time);}
@@ -310,13 +310,52 @@ function commitPlan(g:Game,o:TradeOffer,preview=false):CommitPlan{
  if(o.water){const trip=readyTrip(g,o,preview?rememberedSettlementSite(g,o.to,o.from):knownSettlementSite(g,o.to,o.from));
   if(trip){const spare=homeAdultCount(g,o.from)-TRADE_NEEDS_RULES.minimumHomeAdults,hands=pool.filter(u=>!u.haulage).sort((a,b)=>dist(a,home)-dist(b,home)||a.id-b.id);if(spare<1)return{blocker:'home-short'};if(!hands.length)return{blocker:'no-carriers'};return{blocker:'',home,pool,carriers:hands.slice(0,crewFor(g,o,trip,spare)),trip};}
   if(!joinedByLand(g,o.from,o.hall)||o.give.amount>TRADE_GOODS[o.give.kind].maxLot||o.get.amount>TRADE_GOODS[o.get.kind].maxLot)return{blocker:'no-boat'};}
- const carriers:Unit[]=[];let capGive=0,capGet=0;for(const u of pool){if(capGive>=o.give.amount&&capGet>=o.get.amount||carriers.length>=TRADE_NEEDS_RULES.maximumCarriers)break;carriers.push(u);capGive+=capacity(u,o.give.kind);capGet+=capacity(u,o.get.kind);}
- if(capGive<o.give.amount||capGet<o.get.amount)return{blocker:'too-heavy'};
- const homeAdults=homeAdultCount(g,o.from)-carriers.length;if(homeAdults<TRADE_NEEDS_RULES.minimumHomeAdults)return{blocker:'home-short'};
+ const availableAdults=homeAdultCount(g,o.from)-TRADE_NEEDS_RULES.minimumHomeAdults;
+ const carriers=planLandCarriers(g,o,pool,availableAdults);
+ if(!carriers)return{blocker:'too-heavy'};
+ if(carriers.length>availableAdults)return{blocker:'home-short'};
  let pg:number|undefined,pt:number|undefined;
  if(o.get.kind==='goat'){const pen=penRoom(g,o.from,home);if(!pen)return{blocker:'no-pen'};pg=pen.id;}
  if(o.give.kind==='goat'){const hall=g.state.buildings.find(b=>b.team===o.to&&b.type==='townhall'&&g.finished(b));const pen=hall?penRoom(g,o.to,hall):undefined;if(!pen)return{blocker:'partner-no-pen'};pt=pen.id;}
  return{blocker:'',home,pool,carriers,pg,pt};}
+// Admission and loading must agree about containers and the per-body food cap.
+function landLoadCapacity(g:Game,u:Unit,kind:GoodKind){
+ const capacityWithContainer=Math.floor(capacity(u,kind)*containerCarryBonus(g,u.team,kind));
+ return kind==='food'?Math.min(capacityWithContainer,TRADE_FOOD_RULES.maximumUnits):capacityWithContainer;
+}
+function planLandCarriers(g:Game,o:TradeOffer,pool:Unit[],availableAdults:number):Unit[]|null{
+ const give=o.give.amount,get=o.get.amount,limit=TRADE_NEEDS_RULES.maximumCarriers;
+ const describe=(u:Unit)=>({u,give:landLoadCapacity(g,u,o.give.kind),get:landLoadCapacity(g,u,o.get.kind)});
+ const nearbyLoads=pool.slice(0,limit).map(describe);
+ function collect(order:typeof nearbyLoads){
+  let outbound=0,returning=0;
+  const party:Unit[]=[];
+  for(const load of order.slice(0,limit)){
+   party.push(load.u);
+   outbound+=load.give;
+   returning+=load.get;
+   if(outbound>=give&&returning>=get)return party;
+  }
+  return null;
+ }
+ const nearby=collect(nearbyLoads);
+ if(nearby&&nearby.length<=availableAdults)return nearby;
+ // Keep ordinary trips in their existing order. A larger trip can use available
+ // transport farther from the cache, including when the two legs have different limits.
+ const loads=nearbyLoads.concat(pool.slice(limit).map(describe));
+ type Load=typeof loads[number];
+ const score=(load:Load)=>Math.min(1,load.give/give)+Math.min(1,load.get/get);
+ const byCapacity=[(a:Load,b:Load)=>score(b)-score(a),
+  (a:Load,b:Load)=>b.give-a.give,
+  (a:Load,b:Load)=>b.get-a.get];
+ let best=nearby;
+ for(const compare of byCapacity){
+  const party=collect([...loads].sort(compare));
+  if(party&&(!best||party.length<best.length))best=party;
+  if(best&&best.length<=availableAdults)return best;
+ }
+ return best;
+}
 /** Dry run for UI: the exact reason the accept path would decline this offer now, or '' if it would launch.
  * Shares qualifies()/commitPlan() with answerTradeOffer, so the dialog never duplicates the checks. */
 export function tradeAnswerBlocker(g:Game,offer:TradeOffer|number):string{
@@ -326,8 +365,8 @@ export function tradeAnswerBlocker(g:Game,offer:TradeOffer|number):string{
 function commit(g:Game,o:TradeOffer){
  const t=g.tribe(o.from),plan=commitPlan(g,o);if(plan.blocker!=='')return plan.blocker;
  const {home,pool,carriers,pg,pt,trip}=plan as CommitReady;if(trip)o.water=trip;else delete o.water;
- const gs=removeStock(g,o.from,o.give.kind,o.give.amount);if(!gs.ok)return'proposer-short';
- const ts=removeStock(g,o.to,o.get.kind,o.get.amount);if(!ts.ok){addStock(g,o.from,o.give.kind,o.give.amount,gs.animals,undefined,gs.foodLots);return'partner-short';}
+ const gs=removeStock(g,o.from,o.give.kind,o.give.amount,!trip);if(!gs.ok)return'proposer-short';
+ const ts=removeStock(g,o.to,o.get.kind,o.get.amount,!trip);if(!ts.ok){addStock(g,o.from,o.give.kind,o.give.amount,gs.animals,undefined,gs.foodLots);return'partner-short';}
  o.give.animals=gs.animals;o.get.animals=ts.animals;o.give.foodLots=gs.foodLots;o.get.foodLots=ts.foodLots;o.give.penId=pt;o.get.penId=pg;o.reserved=true;
  // The proposer's escorts: existing free militia first; otherwise a worker is armed from real stock at the cache.
  const escorts=g.state.units.filter(u=>u.team===o.from&&u.hp>0&&u.militia&&!u.caravanArmed&&free(g,u,o.from)&&!carriers.includes(u)).sort((x,y)=>dist(x,home)-dist(y,home)||x.id-y.id).slice(0,trip?0:o.escortsWanted); // a boat's crew is its own guard
@@ -356,8 +395,8 @@ export function setCarry(u:Unit,lines:TradeLine[]){delete u.carryFoodLots;const 
 function allocateSide(g:Game,ids:number[],side:TradeSide):TradeLine[]|null{
  const lines:TradeLine[]=[],animals=side.animals?[...side.animals]:undefined;
  const food=side.foodLots?{...side.foodLots}:undefined;let left=side.amount;
- if(food&&(side.kind!=='food'||!validFoodLots(food,left)))return null;
- for(const id of ids){const u=unitOf(g,id);if(!u)return null;const take=Math.min(left,Math.floor(capacity(u,side.kind)*containerCarryBonus(g,u.team,side.kind)));if(take<=0)continue;
+ if(food&&(side.kind!=='food'||!validFoodLots(food,left,LAND_FOOD_ESCROW_LIMIT)))return null;
+ for(const id of ids){const u=unitOf(g,id);if(!u)return null;const take=Math.min(left,landLoadCapacity(g,u,side.kind));if(take<=0)continue;
   let foodLots:CarriedFoodLots|undefined;
   if(food){foodLots={};let need=take;for(const kind of FOOD_KINDS){const n=Math.min(food[kind]||0,need);if(n>0){foodLots[kind]=n;food[kind]!-=n;need-=n;}if(need<=1e-9)break;}if(need>1e-7)return null;}
   lines.push({unitId:id,kind:side.kind,amount:take,animals:animals?animals.splice(0,take):undefined,...(foodLots?{foodLots}:{})});left-=take;
@@ -534,7 +573,7 @@ export function validTradeNeedsState(s:GameState){
   if(!Array.isArray(o.carriers)||!Array.isArray(o.escorts)||!Array.isArray(o.lines)||!Array.isArray(o.ready)||o.carriers.length>TRADE_NEEDS_RULES.maximumCarriers||o.escorts.length>TRADE_NEEDS_RULES.maximumEscorts)return false;
   const open=ACTIVE.includes(o.phase);if(!open&&(o.carriers.length||o.escorts.length||o.lines.length))return false;if(open&&!o.reserved)return false;
   if(!validWaterTrip(o.water,s)||!validTradeQuote(o))return false;
-  for(const side of [o.give,o.get])if(side.foodLots!==undefined&&(side.kind!=='food'||!validFoodLots(side.foodLots,side.amount)))return false;
+  for(const side of [o.give,o.get])if(side.foodLots!==undefined&&(side.kind!=='food'||!validFoodLots(side.foodLots,side.amount,o.water?TRADE_FOOD_RULES.maximumUnits:LAND_FOOD_ESCROW_LIMIT)))return false;
   for(const l of o.lines){if(!o.carriers.includes(l.unitId)||!TRADE_GOODS[l.kind]||!fin(l.amount)||l.foodLots!==undefined&&(l.kind!=='food'||!validFoodLots(l.foodLots,l.amount)))return false;if(l.foodLots){const u=s.units.find(u=>u.id===l.unitId);if(!u||u.carryFoodLots===undefined||FOOD_KINDS.some(k=>Math.abs((carriedFoodLots(u)[k]||0)-(l.foodLots![k]||0))>1e-7))return false;}}
   for(const id of [...o.carriers,...o.escorts]){const u=s.units.find(u=>u.id===id);if(!u||u.tradeNeedsId!==o.id)return false;}}
  if(t.observations!==undefined){if(!Array.isArray(t.observations)||t.observations.length>TRADE_NEEDS_RULES.maximumObservations)return false;const pairs=new Set<string>();

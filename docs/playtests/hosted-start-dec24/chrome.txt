@@ -1,0 +1,4 @@
+New game { seed: 817993861, pop: 5, simErrors: 0, campaign: true }
+Save { saved: true, message: 'Village saved' }
+Continue { seed: 817993861, pop: 5, simErrors: 0, campaign: true } page errors []
+exit 0

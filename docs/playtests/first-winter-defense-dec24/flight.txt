@@ -1,0 +1,16 @@
+Instrumented Normal replay at c87f6c9f. Times in simulation seconds.
+TRACE columns are time, unit, [type, order, demobilizing, recalled, emergency, autoArmed, militia, standingGuard, escort, reason].
+INT records calls to interruptMission with the pre-interruption order and stack.
+
+TRACE 1730.9 2984 ["spearman","attack",false,false,true,true,true,false,false,"Militia defending the settlement"]
+TRACE 1739.9 2984 ["spearman","attack",false,false,true,true,true,false,false,"Alarm — defending the tribe"]
+TRACE 1750.6 2984 ["spearman","attack",false,false,true,true,true,false,false,"Militia defending the settlement"]
+TRACE 1751.1 2984 ["spearman","attack",false,false,true,true,true,false,false,"Alarm — defending the tribe"]
+TRACE 1753.8 2984 ["spearman","move",false,false,true,true,true,false,false,"Badly wounded — running"]
+TRACE 1757.5 2984 ["spearman","attackmove",false,false,true,true,true,false,false,"Badly wounded — running"]
+INT 1762.3333333332673 2984 spearman move Badly wounded — running false true false false     at queueStandDown (file://<repo>/src/game/demobilization.ts:123:4)|    at finishSeaRaid (file://<repo>/src/game/raiders.ts:76:63)|    at Game.tickRaiders (file://<repo>/src/game/sim.ts:2840:5)|    at Game.stepSlice (file://<repo>/src/game/sim.ts:7253:14)|    at Game.step (file://<repo>/src/game/sim.ts:7043:12)|    at study (file://<repo>/.play/first25/probe.mjs:116:6)
+TRACE 1762.3 2984 ["spearman","move",true,true,false,false,true,false,false,"Combat finished — returning with supplies to resume work"]
+TRACE 1762.9 2984 ["spearman","move",true,true,false,false,true,false,false,"Badly wounded — running"]
+INT 1775.1333333332666 2984 spearman hold Rallied — ready again true false false false     at file://<repo>/src/game/battle.ts:226:5|    at Array.forEach (<anonymous>)|    at withdrawFighters (file://<repo>/src/game/battle.ts:224:7)|    at endRout (file://<repo>/src/game/battle.ts:195:73)|    at routAI (file://<repo>/src/game/battle.ts:208:156)|    at battleAI (file://<repo>/src/game/battle.ts:347:13)
+TRACE 1775.1 2984 ["spearman","move",false,false,false,false,true,false,false,"Badly hurt — going home"]
+TRACE 1775.7 2984 ["spearman","hold",false,false,false,false,true,false,false,"Back home — waiting for orders"]

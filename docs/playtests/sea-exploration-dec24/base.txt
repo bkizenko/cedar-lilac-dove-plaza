@@ -1,0 +1,153 @@
+TAP version 13
+# [hearthwild save] rejected: validCoastalTradeState
+# (node:15824) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: no hull: the rival pays a real hull, crews it with healthy adults, explores, returns and reports only what it saw
+not ok 1 - no hull: the rival pays a real hull, crews it with healthy adults, explores, returns and reports only what it saw
+  ---
+  duration_ms: 4432.950583
+  type: 'test'
+  location: '<repo>/scripts/rival-sea-exploration.test.mjs:37:1'
+  failureType: 'testCodeFailure'
+  error: 'visited outbound: commission,ready,mustering,unloading,complete'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/rival-sea-exploration.test.mjs:44:119)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: an existing idle hull is reused; a dead crewmate’s pack stays aboard, total crew loss loses the report but not the hull
+ok 2 - an existing idle hull is reused; a dead crewmate’s pack stays aboard, total crew loss loses the report but not the hull
+  ---
+  duration_ms: 1398.209042
+  type: 'test'
+  ...
+# Subtest: provision exhaustion turns the voyage home early and leftover food returns to the cache
+ok 3 - provision exhaustion turns the voyage home early and leftover food returns to the cache
+  ---
+  duration_ms: 565.643583
+  type: 'test'
+  ...
+# Subtest: per-society rejection reasons: partner known, no crew, no hull materials; cancel before departure refunds packs
+ok 4 - per-society rejection reasons: partner known, no crew, no hull materials; cancel before departure refunds packs
+  ---
+  duration_ms: 2530.586584
+  type: 'test'
+  ...
+# Subtest: old saves without sea exploration load as no voyages; dangling crew references are scrubbed
+ok 5 - old saves without sea exploration load as no voyages; dangling crew references are scrubbed
+  ---
+  duration_ms: 1553.653042
+  type: 'test'
+  ...
+# Subtest: the old personal-canoe equipment path stays blocked by the injured owner, yet the hull voyage departs
+ok 6 - the old personal-canoe equipment path stays blocked by the injured owner, yet the hull voyage departs
+  ---
+  duration_ms: 544.529458
+  type: 'test'
+  ...
+# Subtest: hull loss in open water: bounded wait, survivors released with their packs, report unconfirmed, no free hull
+not ok 7 - hull loss in open water: bounded wait, survivors released with their packs, report unconfirmed, no free hull
+  ---
+  duration_ms: 1021.728583
+  type: 'test'
+  location: '<repo>/scripts/rival-sea-exploration.test.mjs:94:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    nothing repaid or refunded for the lost hull
+
+    140 !== 180
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 180
+  actual: 140
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/rival-sea-exploration.test.mjs:101:94)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: paid sail fitting excludes idle, ready and commissioning hull admission without extra payment
+ok 8 - paid sail fitting excludes idle, ready and commissioning hull admission without extra payment
+  ---
+  duration_ms: 1341.675667
+  type: 'test'
+  ...
+# Subtest: idle-hull admission rejects a hull under paid service OR paid sail fitting; nothing is mustered or loaded
+ok 9 - idle-hull admission rejects a hull under paid service OR paid sail fitting; nothing is mustered or loaded
+  ---
+  duration_ms: 896.093292
+  type: 'test'
+  ...
+# Subtest: a ready voyage is not mustered once paid service or a sail fitting takes the hull; it waits ready without pack loads
+not ok 10 - a ready voyage is not mustered once paid service or a sail fitting takes the hull; it waits ready without pack loads
+  ---
+  duration_ms: 459.324583
+  type: 'test'
+  location: '<repo>/scripts/rival-sea-exploration.test.mjs:141:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Discovery: Beyond the lowlands — recorded in Village (L)
+
+    false !== true
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: 'strictEqual'
+  stack: |-
+    startPaidService (file://<repo>/scripts/rival-sea-exploration.test.mjs:127:322)
+    TestContext.<anonymous> (file://<repo>/scripts/rival-sea-exploration.test.mjs:147:23)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: reserved mustering hull rejects new service; pre-existing paid work defensively returns loaded packs
+ok 11 - reserved mustering hull rejects new service; pre-existing paid work defensively returns loaded packs
+  ---
+  duration_ms: 887.253125
+  type: 'test'
+  ...
+# Subtest: a crew member captured mid-voyage: leaves the voyage, pack follows the existing captivity rule, rest of the crew finishes with exact ledgers
+ok 12 - a crew member captured mid-voyage: leaves the voyage, pack follows the existing captivity rule, rest of the crew finishes with exact ledgers
+  ---
+  duration_ms: 1391.170667
+  type: 'test'
+  ...
+# Subtest: recall of a boat already at sea (recallRiverboat): the voyage returns, everyone lands and unloads, ledgers exact, hull and crew retained
+ok 13 - recall of a boat already at sea (recallRiverboat): the voyage returns, everyone lands and unloads, ledgers exact, hull and crew retained
+  ---
+  duration_ms: 1035.788834
+  type: 'test'
+  ...
+# Subtest: direct order to a crew member ashore mid-muster: releases only that person, pack booked, rest of crew conserved and the voyage never boards a short crew
+ok 14 - direct order to a crew member ashore mid-muster: releases only that person, pack booked, rest of crew conserved and the voyage never boards a short crew
+  ---
+  duration_ms: 1879.794792
+  type: 'test'
+  ...
+1..14
+# tests 14
+# suites 0
+# pass 11
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 21396.874167
+exit 1

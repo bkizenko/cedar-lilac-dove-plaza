@@ -1,0 +1,84 @@
+TAP version 13
+# [hearthwild save] rejected: u.scoutProvisions!==undefined&&(!rivalTeam(u.team)&&!handedOver(s,u,'residentIds…
+# (node:19834) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a scout physically loads finite food and water; packed consumption excludes duplicate communal demand and survives save
+ok 1 - a scout physically loads finite food and water; packed consumption excludes duplicate communal demand and survives save
+  ---
+  duration_ms: 1087.939083
+  type: 'test'
+  ...
+# Subtest: interruption retains the actual pack until physical return, then refunds only unused provisions once
+ok 2 - interruption retains the actual pack until physical return, then refunds only unused provisions once
+  ---
+  duration_ms: 472.836042
+  type: 'test'
+  ...
+# Subtest: low actual return budget triggers retreat and death loses remaining water instead of refunding remote stock
+ok 3 - low actual return budget triggers retreat and death loses remaining water instead of refunding remote stock
+  ---
+  duration_ms: 447.743208
+  type: 'test'
+  ...
+# Subtest: actual Game.step consumes the scouts carried water without charging the home water again
+not ok 4 - actual Game.step consumes the scouts carried water without charging the home water again
+  ---
+  duration_ms: 533.59375
+  type: 'test'
+  location: '<repo>/scripts/scout-provisions.test.mjs:7:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+
+      assert.ok(p.foodUsed>0&&p.waterUsed>0)
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/scout-provisions.test.mjs:7:452)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: Game.step reconciles a packed body lost during the late people phase before removing it
+not ok 5 - Game.step reconciles a packed body lost during the late people phase before removing it
+  ---
+  duration_ms: 510.501459
+  type: 'test'
+  location: '<repo>/scripts/scout-provisions.test.mjs:8:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+
+      assert.ok(stock.waterLostLiters>0)
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/scout-provisions.test.mjs:8:382)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 3
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4756.013625
+exit 1

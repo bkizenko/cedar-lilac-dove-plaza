@@ -195,14 +195,14 @@ export function rememberedStructure(p: StructureReport): Building {
     reclaimed: false,
   };
 }
-export function validStructureKnowledge(s: GameState) {
+function structureReportValidator(s: GameState) {
   const num = (n: unknown, min: number, max: number) =>
       typeof n === "number" && Number.isFinite(n) && n >= min && n <= max,
     id = (n: unknown) => Number.isSafeInteger(n) && num(n, 1, s.nextId - 1),
     team = (n: unknown) => Number.isInteger(n) && Number(n) !== 3 && !!s.tribes[Number(n)],
     keys = (o: object, allowed: string[]) => Object.keys(o).every((k) => allowed.includes(k)),
     half = (s.worldOptions?.size || 1040) / 2 + 32;
-  const valid = (p: StructureReport, shared: boolean) =>
+  return (p: StructureReport, shared: boolean) =>
     !!p &&
     keys(p, [
       "version",
@@ -238,11 +238,15 @@ export function validStructureKnowledge(s: GameState) {
     [p.site.w, p.site.d].every((n) => num(n, 0.01, 1000)) &&
     num(p.site.hp, 0, p.site.maxHp) &&
     num(p.site.maxHp, 0.01, 1e9);
+}
+
+export function validStructureKnowledge(s: GameState) {
+  const valid = structureReportValidator(s);
   const list = s.structureReports;
   if (
     list !== undefined &&
     (!Array.isArray(list) ||
-      list.length > 1024 ||
+      list.length > STRUCTURE_KNOWLEDGE_RULES.maximumShared ||
       list.some((p) => !valid(p, true)) ||
       new Set(list.map(key)).size !== list.length)
   )
@@ -253,11 +257,49 @@ export function validStructureKnowledge(s: GameState) {
       if (
         !Array.isArray(rows) ||
         !rows.length ||
-        rows.length > 64 ||
+        rows.length > STRUCTURE_KNOWLEDGE_RULES.maximumCarried ||
         rows.some((p) => !valid(p, false) || p.witnessId !== u.id) ||
         new Set(rows.map(key)).size !== rows.length
       )
         return false;
     }
   return true;
+}
+
+/** A single lost handover must not erase unrelated observations on the same scout.
+ * Preserve the original order and keep the first valid account for each site and holder.
+ * The caller rechecks the full candidate before committing either list. */
+export function repairStructureReports(s: GameState) {
+  const valid = structureReportValidator(s);
+  function retained(rows: StructureReport[], witness?: Unit) {
+    const seen = new Set<string>();
+    return rows.filter(p => {
+      if (!valid(p, !witness) || (witness && p.witnessId !== witness.id)) return false;
+      const id = key(p);
+      if (seen.has(id)) return false;
+      seen.add(id);
+      return true;
+    });
+  }
+
+  const shared = s.structureReports;
+  if (shared !== undefined && (!Array.isArray(shared) || shared.length > STRUCTURE_KNOWLEDGE_RULES.maximumShared)) return null;
+  const reports = shared && retained(shared);
+  const droppedShared = (shared?.length ?? 0) - (reports?.length ?? 0);
+  let droppedCarried = 0;
+  const units = s.units.slice();
+  for (const [i, u] of s.units.entries()) {
+    const cargo = u.structureReportCargo;
+    if (cargo === undefined) continue;
+    if (!Array.isArray(cargo) || cargo.length > STRUCTURE_KNOWLEDGE_RULES.maximumCarried) return null;
+    const kept = retained(cargo, u);
+    if (kept.length && kept.length === cargo.length) continue;
+    // An empty cargo field is itself one invalid record.
+    droppedCarried += cargo.length ? cargo.length - kept.length : 1;
+    units[i] = {...u};
+    if (kept.length) units[i].structureReportCargo = kept;
+    else delete units[i].structureReportCargo;
+  }
+  if (!droppedShared && !droppedCarried) return null;
+  return {reports, units, droppedShared, droppedCarried};
 }
