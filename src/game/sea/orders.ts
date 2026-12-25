@@ -5,6 +5,8 @@ import type {Building,Unit} from '../types';
 import {boardRiverboat,commandRiverboat,riverboatDestination,type Riverboat} from '../boats';
 import {attackBoat,designOfBoat} from '../navalFleet';
 import {tradeOfHull} from '../shipHold';
+import {foes,goHome} from './war';
+import {sailInSight} from './sight';
 
 type P={x:number;z:number};
 export const SHIP_ORDERS={/** metres between two ships in line */spacing:13,/** soldiers sent aboard walk this far */board:120,/** land this near to a landing place means: put them ashore */ashore:22,/** guns lie this far off a town */batter:40,seconds:3600}as const;
@@ -49,3 +51,12 @@ export function sendAboard(g:Game,boatId:number):{accepted:boolean;reason:string
  const b=g.state.boats?.find(b=>b.id===boatId&&b.team===0&&b.hp>0),men=g.selectedUnits().filter(u=>!u.boat&&!u.prisoner);if(!b||!men.length)return{accepted:false,reason:'Choose people first'};
  for(const u of men)g.interruptMission(u);const n=boardRiverboat(g,boatId,men,0,false,R.board);return n?{accepted:true,reason:`${n} going aboard`}:{accepted:false,reason:'They cannot reach that ship'};
 }
+/** The Attack button: at what was named, else the nearest enemy ship in sight. */
+export function shipsAssault(g:Game,ships:readonly Riverboat[],target?:Unit|Building|P):number{
+ if(target&&'kind' in target&&target.kind==='building')return shipsBatter(g,ships,target).accepted?ships.length:0;
+ if(target&&!('kind' in target))return sailShips(g,ships,target,true);
+ const at=ships[0],named=target&&(target as Unit).boat?.id,foe=named!==undefined?g.state.boats?.find(b=>b.id===named):(g.state.boats??[]).filter(b=>b.hp>0&&b.captain!==undefined&&foes(g,0,b.team)&&(g.visibleAt(b.x,b.z)||sailInSight(g,b))).sort((a,b)=>dist(a,at)-dist(b,at))[0];
+ return foe&&shipsAttack(g,ships,foe.id).accepted?ships.length:0;
+}
+/** Break off and make for our own harbour. */
+export function shipsHome(g:Game,ships:readonly Riverboat[]):number{let n=0;for(const b of ships)if(b.captain!==undefined){goHome(g,b);n++;}return n;}

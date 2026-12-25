@@ -202,7 +202,7 @@ function tickBoardings(g:Game,dt:number){
   const ad=designOfBoat(g,a.id),td=designOfBoat(g,t.id),att=aboard(g,a.id),def=aboard(g,t.id);
   if(holdsFast(a)&&dist(a,t)<=C.boardingBreakMeters+C.bridgeReach*2+td.length/2)for(const x of [a,t]){const c=g.state.units.find(u=>u.id===x.captain);if(c&&c.order==='move'){c.order='hold';g.invalidateRoute(c);}} // neither can row away
   if(dist(a,t)>C.boardingBreakMeters+(holdsFast(a)?C.bridgeReach*2:0)+td.length/2||att.length<1||b.seconds>C.boardingSeconds){noteEvent(g,{kind:'boarding',team:t.team,other:a.team,text:'The boarding is beaten off'});end();continue;}
-  if(yields(g,a,t,att,def)){
+  if(yields(g,a,t,att,def,b.seconds)){
    // Too few to fight: they give up the cargo. Pirates and raiders want goods, not a hull they cannot sail home; a people at war keeps the ship.
    plunder(g,a,t);noteEvent(g,{kind:'capture',team:a.team,other:t.team,text:`${ad.name} takes the cargo of a ${td.name.toLowerCase()}`});onRobbed(g,a,t);
    if(a.team===3){end();continue;}setAdrift(g,t,def);

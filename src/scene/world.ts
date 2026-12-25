@@ -2658,7 +2658,7 @@ export class WorldView {
           _c.offsetHSL(((u.tint || 0) - 0.5) * 0.12, 0.04, ((u.stature || 1) - 1) * 0.12);
           mesh.setColorAt(i, _c);
         }
-        if (ri < MAX_SELECTION_RINGS && unitFeedbackVisible(u,this.hoveredUnitId,true,this.previewUnitIds,raidRings.has(u.id)) && ri < instCap(this.rings)) {
+        if (ri < MAX_SELECTION_RINGS && !(u.boat?.phase==='aboard'&&u.id!==this.hoveredUnitId) && unitFeedbackVisible(u,this.hoveredUnitId,true,this.previewUnitIds,raidRings.has(u.id)) && ri < instCap(this.rings)) {
           const bright=u.id===this.hoveredUnitId||!!this.previewUnitIds?.has(u.id),pulse=1+.05*Math.sin(game.state.time*5+u.id);
           _c.set(u.team===3||raidRings.has(u.id)?(bright?'#ffb1a0':'#ee665d'):(bright?'#fff6d0':'#e8c878'));this.rings.setColorAt(ri,_c);
           _p.set(u.x, u.y + 0.05, u.z);

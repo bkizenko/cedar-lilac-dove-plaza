@@ -224,8 +224,10 @@ export function syncRiverboats(g:Game,dt=0){
   applyBoatDrift(g,b,dt,captain);
   if(captain){captain.x=b.x;captain.z=b.z;}
   b.y=g.waterAt(b.x,b.z)+.16;
-  let seat=0;for(let i=0;i<aboard.length;i++){
+  let seat=0;const plan=b.planId?boatClass(b):undefined,across=plan&&plan.beam>=4?3:2,rows=Math.max(1,Math.ceil((aboard.length-1)/across)),step=plan?Math.min(1.2,plan.length*.7/rows):0;
+  for(let i=0;i<aboard.length;i++){
    const u=aboard[i];if(u===captain)continue;
+   if(plan){const k=seat++,row=Math.floor(k/across),side=(k%across-(across-1)/2)*Math.min(1.1,plan.beam*.55/(across-1)),z=(row-(rows-1)/2)*step;u.x=b.x+Math.cos(b.facing)*side+Math.sin(b.facing)*z;u.z=b.z-Math.sin(b.facing)*side+Math.cos(b.facing)*z;u.y=b.y;u.facing=b.facing;u.vx=0;u.vz=0;continue;}
    const offset=(i-2)*.8;if(b.hullClass){const k=seat++,side=b.hullClass==='scoutCanoe'?0:(k%2?1:-1)*.8,z=b.hullClass==='scoutCanoe'?-1.2:(Math.floor(k/2)-1.5)*1.2;u.x=b.x+Math.cos(b.facing)*side+Math.sin(b.facing)*z;u.z=b.z-Math.sin(b.facing)*side+Math.cos(b.facing)*z;}else{u.x=b.x+Math.sin(b.facing)*offset;u.z=b.z+Math.cos(b.facing)*offset;}u.y=b.y;u.facing=b.facing;u.vx=0;u.vz=0;
   }
  }

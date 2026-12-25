@@ -23,7 +23,7 @@ type P={x:number;z:number};
 export type WarOrder={v:1;/** hunt: until she is sunk, taken or safe. guard: stay by a ship of ours. hold: lie off a harbour and let nothing pass. home: back to the quay. land: put an army ashore. wait: lie on that beach for them */kind:'hunt'|'guard'|'hold'|'home'|'land'|'wait';target?:number;x?:number;z?:number;/** dry ground to step onto */lx?:number;lz?:number;/** when the army was called back */called?:number;until:number;/** the player's own order: nothing else changes it */own?:true};
 export const SEA_WAR={stepSeconds:.5,steerSeconds:1.5,sees:60,/** a merchant turns away from a stronger ship this near */fear:75,bowReach:24,gunReach:70,standOff:17,gunStandOff:48,/** seconds between arrows */loose:2.6,/** share of her pace a ship keeps with an enemy about */fightPace:.45,/** seconds between broadsides, and what one does */broadside:9,ball:46,crewShare:.35,/** deck catapults: how far, how often, what a stone does to a hull and a bolt to a man */engineReach:44,engineStandOff:32,engineSeconds:8,engineHull:11,engineBolt:34,/** a ram that is not yet beside her goes round first */abeam:20,swingSeconds:14,/** spare oars are run out again at sea; at home the broken ones are replaced */oarSeconds:300,
  
- fireAge:1,fireChance:.035,burnPerSecond:.011,/** how well one pair of hands fights the flames */quench:.035,/** a crew so outmatched gives up without a fight */yieldAt:2.4,/** fighters stand longer, but not against so many times their strength; raiders never give themselves up */surrenderAt:4.5,harbourMetres:32,waitSeconds:35,shoreGun:30}as const;
+ fireAge:1,fireChance:.012,burnPerSecond:.011,/** how well one pair of hands fights the flames */quench:.035,/** a crew so outmatched gives up without a fight */yieldAt:2.4,/** fighters stand longer, but not against so many times their strength; raiders never give themselves up */surrenderAt:4.5,harbourMetres:32,waitSeconds:35,shoreGun:30}as const;
 const R=SEA_WAR,dist=(a:P,b:P)=>Math.hypot(a.x-b.x,a.z-b.z);
 const fighter=(u:Unit)=>u.type!=='worker'||!!u.militia;
 /** People aboard each ship, gathered once a step. */
@@ -64,7 +64,7 @@ function order(g:Game,b:Riverboat,men:Unit[],near:Riverboat|undefined,nd:number,
  if(o?.kind==='hunt'){prey=g.state.boats!.find(x=>x.id===o.target&&x.hp>0);if(!prey||!foes(g,b.team,prey.team)||safe(g,prey)&&!o.own)return goHome(g,b);}
  // A warship, or any ship with an order to guard, turns on an enemy who comes near. Merchants, explorers and passengers never do.
  // The player's own sailing order comes first: a ship told to get away gets away.
- else if(near&&nd<R.sees&&!(b.team===0&&!o&&cap.order==='move')&&g.state.conflict!=='quiet'&&(o?.kind==='guard'||o?.kind==='hold'||o?.kind!=='land'&&isWarship(g,b)&&!tradeOfHull(g,b.id)&&!men.some(u=>u.frontierArrival&&u.frontierArrival.phase!=='raid'||u.expedition||u.societyMissionId))&&men.filter(fighter).length>=2)prey=near;
+ else if(near&&nd<R.sees&&!(b.team===0&&(!o&&cap.order==='move'||o?.kind==='home'))&&g.state.conflict!=='quiet'&&(o?.kind==='guard'||o?.kind==='hold'||o?.kind!=='land'&&isWarship(g,b)&&!tradeOfHull(g,b.id)&&!men.some(u=>u.frontierArrival&&u.frontierArrival.phase!=='raid'||u.expedition||u.societyMissionId))&&men.filter(fighter).length>=2)prey=near;
  // Far outmatched and not bound to stand: away, home if they have one.
  if(prey&&!o?.own&&b.team!==3){const them=shipMight(g,prey,crew.get(prey.id)??[]),us=shipMight(g,b,men)+(g.state.boats??[]).filter(x=>x!==b&&x.team===b.team&&x.hp>0&&crew.has(x.id)&&dist(x,b)<60).reduce((n,x)=>n+shipMight(g,x,crew.get(x.id)!),0);
   if(them>us*2){m.steer.set(b.id,now+R.steerSeconds*2);if(docksOf(g,b.team).length)goHome(g,b);else{const d=Math.max(1,dist(b,prey));to(g,b,cap,b.x+(b.x-prey.x)/d*60,b.z+(b.z-prey.z)/d*60);}return;}}
@@ -135,9 +135,9 @@ function burn(g:Game,b:Riverboat,dt:number){
  b.hp=Math.max(0,b.hp-boatClass(b).maxHp*R.burnPerSecond*b.burning*dt);if(b.hp<=0){delete b.burning;noteEvent(g,{kind:'sunk',team:b.team,text:'Burned to the waterline'});}
 }
 /** A boarded crew far too weak to fight lays down its oars. Returns true when it is settled without blood. */
-export function yields(g:Game,a:Riverboat,t:Riverboat,att:readonly Unit[],def:readonly Unit[]):boolean{
+export function yields(g:Game,a:Riverboat,t:Riverboat,att:readonly Unit[],def:readonly Unit[],/** how long they have been at it: nobody who can fight gives up before the first blows */seconds=0):boolean{
  if(!def.length||def.some(u=>u.type==='leader'))return false;const more=shipMight(g,a,att)/Math.max(.01,shipMight(g,t,def));
- return !def.some(fighter)&&!isWarship(g,t)?more>=R.yieldAt:t.team!==3&&more>=R.surrenderAt;}
+ return !def.some(fighter)&&!isWarship(g,t)?more>=R.yieldAt:seconds>8&&t.team!==3&&more>=R.surrenderAt;}
 /** What lies in her hold goes over the side into the victor's ship; the trade it belonged to is lost. */
 export function plunder(g:Game,a:Riverboat,t:Riverboat):HoldLot[]{
  const o=tradeOfHull(g,t.id),w=o?.water;if(!o||!w)return[];const lots=w.hold.splice(0);for(const l of lots){o.lostAmount+=l.amount;const h=(a.prize??=[]).find(x=>x.kind===l.kind);if(h){h.amount+=l.amount;if(l.foodLots){h.foodLots??={};for(const [k,n] of Object.entries(l.foodLots))(h.foodLots as Record<string,number>)[k]=((h.foodLots as Record<string,number>)[k]??0)+(n??0);}}else a.prize.push({...l});}
