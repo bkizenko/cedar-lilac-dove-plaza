@@ -14,14 +14,14 @@ import {raiseLeader} from './life';
  * Unfolded, it is a battle line that looks where it was told to. The same for every people. */
 export const PACK={least:4,/** a foe this near and the column opens by itself */alarm:34,/** what makes them hurry into line */drilled:.25,foe:70} as const;
 type P={x:number;z:number};
-const fit=(u:Unit)=>u.hp>0&&!u.prisoner&&u.boat?.phase!=='aboard'&&(u.type!=='worker'||!!u.militia);
+const fit=(u:Unit)=>u.hp>0&&!u.prisoner&&u.boat?.phase!=='aboard'&&u.gunId===undefined/* its crew stays with the gun */&&(u.type!=='worker'||!!u.militia);
 /** Leaders of these people, and everybody who marches under them. */
 export function wholeCompanies(g:Game,units:readonly Unit[]):{men:Unit[];heads:Commander[]}{
  const heads=[...new Set(units.map(u=>commanderOf(g,u.id)).filter((c):c is Commander=>!!c&&c.kind==='army'))],ids=new Set([...units.map(u=>u.id),...heads.flatMap(c=>[c.unitId,...c.memberIds])]);
  return {men:g.state.units.filter(u=>ids.has(u.id)&&fit(u)),heads};
 }
 export const isPacked=(g:Game,u:Unit)=>commanderOf(g,u.id)?.packed!==undefined;
-export const allPacked=(g:Game,units:readonly Unit[])=>units.length>0&&units.every(u=>isPacked(g,u));
+export const allPacked=(g:Game,units:readonly Unit[])=>{const walk=units.filter(u=>u.gunId===undefined);return walk.length>0&&walk.every(u=>isPacked(g,u));};
 const middle=(l:readonly Unit[]):P=>({x:l.reduce((n,u)=>n+u.x,0)/l.length,z:l.reduce((n,u)=>n+u.z,0)/l.length});
 const foesNear=(g:Game,team:number,at:P,r:number)=>{let n=0,x=0,z=0,d=Infinity;eachNear(g,at.x,at.z,r,(o,q)=>{if(o.team===team||!fit(o)||isLeaving(o)||!g.isFoe(team,o.team)||team===0&&!g.visibleAt(o.x,o.z))return;n++;x+=o.x;z+=o.z;d=Math.min(d,q);});return n?{n,x:x/n,z:z/n,d}:undefined;};
 /** Send them to their places; `fight` keeps them ready to strike on the way. */

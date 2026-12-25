@@ -106,7 +106,7 @@ export function answerFromPost(g:Game,u:Unit):boolean{
  else if(u.range<8&&g.state.time-(hot.get(g)??-1e9)<1.5){ // the fight has reached the comrades beside us
   let near:number=R.stepUpMeters;eachNear(g,u.x,u.z,near,(e,d)=>{if(d<near&&e.team!==u.team&&e.order==='attack'&&fighter(e)&&!isLeaving(e)&&g.isFoe(u.team,e.team)){near=d;foe=e;}});
  }
- if(!foe||foe.hp<=0||foe.prisoner||isLeaving(foe)||!g.isFoe(u.team,foe.team)||!g.visibleAt(foe.x,foe.z)||dist(u,foe)>Math.max(R.holdAnswerMeters,u.range))return false;
+ if(!foe||foe.hp<=0||foe.prisoner||isLeaving(foe)||!g.isFoe(u.team,foe.team)||!g.visibleAt(foe.x,foe.z)||dist(u,foe)>(g.fieldOnly?Math.max(3.5,u.range):Math.max(R.holdAnswerMeters,u.range)))return false; // on the battle page nobody leaves his place before he is told
  const t=newAdvanceTactic(g,{x:u.x,z:u.z},{x:0,z:0},u.id%16);t.anchor={x:foe.x,z:foe.z};
  u.playerTactical=t;u.attackDestination={...t.rally};u.target=foe;u.order='attack';u.workReason='Answering an attack, then back to the post';g.invalidateRoute(u);return true;
 }
@@ -223,6 +223,8 @@ export function breakAndRun(g:Game,u:Unit,why:string){
  if(u.team===0||g.visibleAt(u.x,u.z)){const near=g.state.units.reduce((n,o)=>n+(o.rout&&o.team===u.team&&dist(o,u)<R.senseMeters?1:0),0);
   if(near===3)tell(g,u.team===0?`Your fighters run: ${why.toLowerCase()}`:`${g.tribe(u.team)?.name??'The enemy'} breaks and runs.`);}
 }
+/** Called back by a leader. */
+export const rallyNow=(g:Game,u:Unit)=>{if(u.rout)endRout(g,u);};
 function endRout(g:Game,u:Unit){
  delete u.rout;u.pillage=-1;setNerve(u,Math.max(R.rallyNerve,nerveOf(u)));u.target=null;u.attackDestination=null;g.invalidateRoute(u);
  u.stationOnArrival=u.team===0&&fighter(u)?true:undefined;u.order=u.team===0?'hold':'idle';u.workReason='Rallied — ready again';

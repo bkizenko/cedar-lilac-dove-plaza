@@ -196,7 +196,7 @@ function muster(g:Game,army:Army,team:number,at:Stand,toward:Stand,set:FieldSett
  const units:Unit[]=[];
  const flies=army.groups.flatMap(p=>{const k=p.type;return isAirKind(k)?Array.from({length:p.count},()=>k):[];}).slice(0,mostCraft);flies.forEach((k,i)=>bringCraft(g,k,team,at,toward,i));
  for(const gr of army.groups)if(!isGunKind(gr.type)&&!isAirKind(gr.type))for(let i=0;i<gr.count&&units.length<FIELD.most;i++)units.push(raise(g,gr.type,team,at.x,at.z,army.skill,set.age));
- applyTune(g,set.tune);place(g,units,at,Math.atan2(toward.x-at.x,toward.z-at.z));head(g,units,army.skill);units.push(...bringGuns(g,army,units,team,at,toward,set));return units;
+ applyTune(g,set.tune);place(g,units,at,Math.atan2(toward.x-at.x,toward.z-at.z));head(g,units,army.skill);place(g,units,at,Math.atan2(toward.x-at.x,toward.z-at.z));/* again, with the leaders before their people */units.push(...bringGuns(g,army,units,team,at,toward,set));return units;
 }
 /** One more quiver for every bowman and gunner, on a cart behind the middle. */
 function bringPile(g:Game,team:number,list:readonly Unit[],at:Stand,toward:Stand){

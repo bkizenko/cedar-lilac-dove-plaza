@@ -25,7 +25,7 @@ import type {Critter} from './types';
  * the wounds and what a blow does are those of the village: only the deciding is the player's. Nothing here is saved. */
 export const HAND_RULES={/** a hand that has not moved for this long lets go */letGo:.8,/** half the width a blow sweeps, as a cosine */sweep:.55,/** how near the middle of the view a mark must be to be shot at */aim:.965,
  /** what a raised guard lets through from the front: with a shield, without */shield:.18,guard:.42,guardPace:.55,missRecovery:.65,
- /** a blow held this long is a heavy one: harder, slower to recover from, dear in breath, and it staggers */heavySeconds:.42,heavyForce:1.9,heavyRest:1.5,heavyBreath:.13,blowBreath:.03,missBreath:.02,blockBreath:.05,staggerMeters:.9,staggerSeconds:.8,/** a click this shortly before the arm is ready still counts */early:.4,/** below this breath no heavy blow */spent:.12,
+ /** a blow held this long is a heavy one: harder, slower to recover from, dear in breath, and it staggers */heavySeconds:.42,/** a blow of the player's own hand that lands is felt: a clean one fells an ordinary man, a heavy one nearly anybody */ownForce:3,heavyForce:5,heavyRest:1.5,heavyBreath:.13,blowBreath:.03,missBreath:.02,blockBreath:.05,staggerMeters:.9,staggerSeconds:.8,/** a click this shortly before the arm is ready still counts */early:.4,/** below this breath no heavy blow */spent:.12,
  /** a bow: share of the pause between shots spent drawing, least draw that lets an arrow go, what a short draw is worth, how far the eye aims, how wide a beginner's hand wanders */drawShare:.5,drawLeast:.25,drawFloor:.4,aimMeters:55,wander:.02,/** an arrow of a full bow, metres a second; it is held just high enough for this many metres and falls short beyond */arrowSpeed:60,flatMeters:35,/** how much steadier with the eye along the weapon */steady:.4,
  /** a punch: reach, weight, pause, and how far a blow by hand sets the other back */fist:{range:1.6,dmg:15,rof:.85},shoveMeters:.28,friendCone:.97,
  /** metres a second upward, and what pulls down */jump:4.3,fall:12.5,jumpBreath:.06,/** crouched: pace, and at what share of the usual distance man and beast take notice */crouchPace:.5,unseen:.4,
@@ -118,9 +118,9 @@ function strike(g:Game,u:Unit,h:Hand,heavy:boolean,draw:number){
  if(drawsBow(u)&&draw>0)return;
  if(far&&gunOf(g,u)){shootAlong(g,u,facingOf(h.yaw),h.aim?R.steady:1,(side,up,most)=>aimPoint(g,u,eyeOf(u,h),h.yaw+side,h.pitch+up,most,true).unit);noteSwing(g,u);h.swungAt=now;return;}
  const mate=far?null:friendBefore(g,u,h.yaw,t?Math.hypot(t.x-u.x,t.z-u.z):Infinity);
- if(mate){h.swungAt=now;u.cd=u.rof*(heavy?R.heavyRest:1);swingCue(g,u);noteSwing(g,u);tire(g,u,heavy?R.heavyBreath:R.blowBreath);strikeFriend(g,mate,u.dmg*.5*(heavy?R.heavyForce:1));mark(g,u,mate);return;}
+ if(mate){h.swungAt=now;u.cd=u.rof*(heavy?R.heavyRest:1);swingCue(g,u);noteSwing(g,u);tire(g,u,heavy?R.heavyBreath:R.blowBreath);strikeFriend(g,mate,u.dmg*(heavy?1.9:1));mark(g,u,mate);return;}
  if(t){
-  u.target=t;u.cd=strikeRecovery(g,u,t)*(heavy?R.heavyRest:1);const before=t.hp;h.force=heavy?R.heavyForce:1;
+  u.target=t;u.cd=strikeRecovery(g,u,t)*(heavy?R.heavyRest:1);const before=t.hp;h.force=heavy?R.heavyForce:R.ownForce;
   try{if(shoots(u)&&far)g.fireArrow(u,t);else g.dealDamage(u,t);}finally{h.force=1;}
   noteSwing(g,u);swingCue(g,u);h.swungAt=now;if(!far)tire(g,u,heavy?R.heavyBreath:R.blowBreath);
   if(!far&&t.hp<before){h.hitAt=now;if(heavy&&t.hp>0)stagger(g,u,t);mark(g,u,t);}
@@ -128,7 +128,7 @@ function strike(g:Game,u:Unit,h:Hand,heavy:boolean,draw:number){
  }
  if(far){if(!shoots(u)){u.cd=u.rof;swingCue(g,u);noteSwing(g,u);h.swungAt=now;h.said='';}return;} // a gun goes off whether or not anybody stands before it
  const c=preyOf(g,u,h.yaw,u.range);h.swungAt=now;swingCue(g,u);noteSwing(g,u);
- if(c){const w=huntingWeapon(u),spec=HUNTING_WEAPONS[w];u.cd=u.rof*(heavy?R.heavyRest:1);const before=c.hp;strikeAnimal(g,c,spec.damage*(u.type==='worker'?Math.min(2,toolBlow(g,u)):1)*(heavy?R.heavyForce:1),u);tire(g,u,heavy?R.heavyBreath:R.blowBreath);if(c.hp<before)h.hitAt=now;return;}
+ if(c){const w=huntingWeapon(u),spec=HUNTING_WEAPONS[w];u.cd=u.rof*(heavy?R.heavyRest:1);const before=c.hp;strikeAnimal(g,c,spec.damage*(u.type==='worker'?Math.min(2,toolBlow(g,u)):1)*(heavy?1.9:1),u);tire(g,u,heavy?R.heavyBreath:R.blowBreath);if(c.hp<before)h.hitAt=now;return;}
  u.cd=u.rof*R.missRecovery*(heavy?R.heavyRest:1);tire(g,u,heavy?R.heavyBreath*.7:R.missBreath);h.said='';
 }
 /** A blow that lands is seen on the one it landed on: blood, and a step back. */
@@ -184,7 +184,7 @@ function loose(g:Game,u:Unit,h:Hand,k:number):boolean{
  // The same luck for the same shot: no dice outside the seed.
  const luck=(n:number)=>{const v=Math.sin((u.id*12.9898+now*78.233+n*37.719+g.state.seed%997))*43758.5453;return(v-Math.floor(v))*2-1;};
  const ax=to.x+(-(to.z-u.z)/d0)*luck(1)*wide,az=to.z+((to.x-u.x)/d0)*luck(1)*wide,ay=to.y+luck(2)*wide*.6,pace=R.arrowSpeed,flat=Math.min(d0,R.flatMeters)/pace,T=Math.max(.1,Math.hypot(ax-u.x,az-u.z)/pace);
- const n=g.state.projectiles.length;u.cd=Math.max(.1,u.rof-drawTime(u));g.fireArrow(u,to.unit??null,{tx:ax,ty:ay,tz:az,vx:(ax-u.x)/T*power,vz:(az-u.z)/T*power,vy:((ay-y)/T+.5*F.gravity*flat)*power,life:T+4,y,share:power});
+ const n=g.state.projectiles.length;u.cd=Math.max(.1,u.rof-drawTime(u));g.fireArrow(u,to.unit??null,{tx:ax,ty:ay,tz:az,vx:(ax-u.x)/T*power,vz:(az-u.z)/T*power,vy:((ay-y)/T+.5*F.gravity*flat)*power,life:T+4,y,share:power*R.ownForce});
  if(g.state.projectiles.length<=n){h.said='No arrows';h.hitAt=now;return false;}
  noteSwing(g,u);swingCue(g,u);h.swungAt=now;return true;
 }

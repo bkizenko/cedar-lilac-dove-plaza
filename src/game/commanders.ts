@@ -72,7 +72,7 @@ export type Commander={
  traits:string[];promotions:string[];xp:number;level:number;promotionPoints:number;
  status:CommanderStatus;memberIds:number[];boatIds:number[];
  appointedAt:number;lastSeen?:{x:number;z:number};capturedBy?:number;capturedAt?:number;fellAt?:number;/** Rival commanders only: the player saw the loss (captor, or a player unit/building within sight of where the commander was last seen). Only then may it be reported. */seenByPlayer?:boolean;replacedBy?:number;replaces?:number;
- /** what they did, counted slowly */deeds?:Partial<Record<Deed,number>>;/** those left without a head, until one of them takes it up */orphans?:number[];/** marching as one column since */packed?:number;
+ /** what they did, counted slowly */deeds?:Partial<Record<Deed,number>>;/** those left without a head, until one of them takes it up */orphans?:number[];/** marching as one column since */packed?:number;/** when each call can be made again, and how long the last ones hold */ready?:{rally?:number;charge?:number;hold?:number};rush?:number;stand?:number;
  /** Last observed sum of member + own combat experience, so XP follows only new experience. */xpMark:number;
 };
 export type CommandersState={version:1;roster:Commander[];rivals:boolean;lastRivalReview?:number};
@@ -82,6 +82,7 @@ export const commandersState=(g:Game)=>st(g).commanders;
 export function enableCommanders(g:Game,rivals=true){return st(g).commanders??={version:1,roster:[],rivals};}
 const traitDef=(id:string)=>COMMANDER_TRAITS.find(t=>t.id===id);
 const promotionDef=(id:string)=>COMMANDER_PROMOTIONS.find(p=>p.id===id);
+export const promotionName=(id:string)=>{const p=promotionDef(id);return p?p.says?`${p.name}. ${p.says}.`:p.name:id;};
 const isLive=(c:Pick<Commander,'status'>)=>c.status==='serving'||c.status==='captured';
 const clamp=(n:number,lo:number,hi:number)=>Math.max(lo,Math.min(hi,n));
 
@@ -191,13 +192,13 @@ export function awardCommanderXp(g:Game,commanderId:number,amount:number){
 }
 
 // -- effects on combat ---------------------------------------------------------------------------------------------
-type Index={time:number;revision:number;byMember:Map<number,Commander>;byBoat:Map<number,Commander>;byLeader:Map<number,Commander>;pos:Map<number,{x:number;z:number}>};
+type Index={roster?:Commander[];time:number;revision:number;byMember:Map<number,Commander>;byBoat:Map<number,Commander>;byLeader:Map<number,Commander>;pos:Map<number,{x:number;z:number}>};
 const indexes=new WeakMap<Game,Index>(),revisions=new WeakMap<Game,number>();
 const bump=(g:Game)=>{revisions.set(g,(revisions.get(g)||0)+1);indexes.delete(g);};
 function index(g:Game):Index{
  const rev=revisions.get(g)||0;let ix=indexes.get(g);
- if(ix&&ix.revision===rev&&ix.time===g.state.time)return ix;
- ix={time:g.state.time,revision:rev,byMember:new Map(),byBoat:new Map(),byLeader:new Map(),pos:new Map()};
+ const roster=st(g).commanders?.roster;if(ix&&ix.revision===rev&&ix.time===g.state.time&&ix.roster===roster)return ix;
+ ix={roster,time:g.state.time,revision:rev,byMember:new Map(),byBoat:new Map(),byLeader:new Map(),pos:new Map()};
  for(const c of st(g).commanders?.roster??[]){
   if(c.status!=='serving')continue;const u=unitById(g,c.unitId);if(!u)continue;
   ix.pos.set(c.id,{x:u.x,z:u.z});ix.byLeader.set(c.unitId,c);for(const id of c.memberIds)ix.byMember.set(id,c);for(const id of c.boatIds)ix.byBoat.set(id,c);
@@ -211,14 +212,16 @@ export function commanderAuraFor(g:Game,u:{id:number;x:number;z:number}):Aura|nu
  if(!st(g).commanders?.roster.length)return null;
  const ix=index(g),c=ix.byMember.get(u.id);if(!c)return null;
  const p=ix.pos.get(c.id);if(!p||Math.hypot(u.x-p.x,u.z-p.z)>commanderRadius(c))return null;
- return noAura(c,commanderEffects(c));
+ return calling(g,c);
 }
 /** The living leader this person marches under, themselves included; near or far. */
 export function commanderOf(g:Game,unitId:number):Commander|undefined{
  if(!st(g).commanders?.roster.length)return undefined;const ix=index(g);return ix.byMember.get(unitId)??ix.byLeader.get(unitId);
 }
 /** The same gifts for the leader as for those beside them. */
-export function auraOver(g:Game,u:{id:number;x:number;z:number}):Aura|null{const c=st(g).commanders?.roster.length?index(g).byLeader.get(u.id):undefined;return c?.kind==='army'?noAura(c,commanderEffects(c)):commanderAuraFor(g,u);}
+export function auraOver(g:Game,u:{id:number;x:number;z:number}):Aura|null{const c=st(g).commanders?.roster.length?index(g).byLeader.get(u.id):undefined;return c?.kind==='army'?calling(g,c):commanderAuraFor(g,u);}
+/** With what was called just now: a charge hits and frightens, a stand holds. */
+function calling(g:Game,c:Commander):Aura{const a=noAura(c,commanderEffects(c)),now=g.state.time;if((c.rush??0)>now){a.charge+=.25;a.dread=1;}if((c.stand??0)>now){a.steady=Math.min(.5,a.steady+.3);a.defense+=.12;}return a;}
 export const commandersChanged=(g:Game)=>bump(g);
 /** Same for a hull in a fleet; the fleet commander must be aboard some hull and within radius of it. */
 export function fleetAuraFor(g:Game,b:Pick<Boat,'id'|'x'|'z'>):Aura|null{
@@ -234,6 +237,7 @@ export function commanderMatchup(g:Game,attacker:Unit,target:Unit,base:Matchup,/
  const reasons=[...base.reasons];let m=base.multiplier;
  if(a&&a.attack>0){m*=1+a.attack;reasons.push(`${a.name} leads the attack ×${(1+a.attack).toFixed(2)}`);}
  if(a&&running&&a.charge>0&&attacker.range<8){m*=1+a.charge;reasons.push(`Shock ×${(1+a.charge).toFixed(2)}`);}
+ if(index(g).byLeader.has(target.id)){m*=.5;reasons.push('His guard covers him ×0.50');}
  if(d&&d.defense>0){const f=1/(1+d.defense);m*=f;reasons.push(`${d.name} steadies the defence ×${f.toFixed(2)}`);}
  return {multiplier:m,reasons};
 }
@@ -326,7 +330,8 @@ export function validCommanders(s:any){
   if(isLive(c)){if(units.has(c.unitId))return false;units.add(c.unitId);perTeam.set(c.team,(perTeam.get(c.team)||0)+1);}
   if(c.deeds!==undefined&&(!c.deeds||typeof c.deeds!=='object'||Object.entries(c.deeds).some(([k,n]:any)=>!DEEDS.includes(k)||!Number.isFinite(n)||n<0)))return false;
   if(c.orphans!==undefined&&(!Array.isArray(c.orphans)||c.orphans.length>R.maximumCapacity||c.orphans.some((m:any)=>!id(m))))return false;
-  if(c.packed!==undefined&&!Number.isFinite(c.packed))return false;
+  for(const n of [c.packed,c.rush,c.stand])if(n!==undefined&&!Number.isFinite(n))return false;
+  if(c.ready!==undefined&&(!c.ready||typeof c.ready!=='object'||Object.values(c.ready).some((n:any)=>!Number.isFinite(n))))return false;
   if(c.seenByPlayer!==undefined&&typeof c.seenByPlayer!=='boolean')return false;
   for(const k of ['capturedBy','capturedAt','fellAt','replacedBy','replaces'] as const)if(c[k]!==undefined&&!Number.isFinite(c[k]))return false;
   if(c.lastSeen!==undefined&&(!c.lastSeen||!Number.isFinite(c.lastSeen.x)||!Number.isFinite(c.lastSeen.z)))return false;

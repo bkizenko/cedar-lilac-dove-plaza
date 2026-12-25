@@ -10,6 +10,7 @@ import {gunCards} from '@/game/guns';
 import {kindName,kindOfUnit,type FieldKind} from '@/game/battleField';
 import {AIRCRAFT,craftOf,isAirKind,pickedCraft} from '@/game/air';
 import {artOf,TroopIcon} from './troopArt';
+import {Chiefs} from './Chiefs';
 import './fightBar.css';
 type Tile={kind:FieldKind;n:number;on:boolean;health:number;nerve:number};
 export type Army={tiles:Tile[];men:number;all:boolean};
@@ -61,6 +62,7 @@ export function FightBar({engine}:{engine:Engine}){
  const pick=(kind?:FieldKind)=>isAirKind(kind)?engine.pickCraft(kind):engine.pickSoldiers(g.state.units.filter((u:Unit)=>playerCombatant(u)&&(!kind||kindOfUnit(g,u)===kind)).map(u=>u.id));
  const say=(word:string,label:string,on:boolean,Icon:typeof Shield,go:()=>void,cls?:string)=><button key={label} type="button" className={'fb-do'+(cls?' '+cls:'')} aria-pressed={on} aria-label={label} title={label} onClick={go}><Icon size={24}/><small>{word}</small></button>;
  return <div className="fb" role="toolbar" aria-label="Army">
+  <Chiefs engine={engine}/>
   <Troops army={army} pick={pick}/>
   {(o.picked>0||o.flying>0)&&<div className="fb-row">
    {o.flying>0&&o.picked===0&&<>{say('Attack','Attack',false,Swords,()=>engine.tellCraft('free'),'is-attack')}{say('Return','Come home',false,Undo2,()=>engine.tellCraft('stop'))}</>}

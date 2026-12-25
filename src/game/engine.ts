@@ -1696,6 +1696,7 @@ export class Engine {
 
   private nextGhostAt=0;
   private updateGhost(force=false) {
+    if(this.lineDrag)return; // the drawn line stays while it is drawn
     if(this.roadMode){if(!this.game.state.placing){this.previewRoad(force);return;}this.setRoadMode(false);}
     if(this.game.state.placing&&this.game.state.placing!=='farm'&&!force){const now=performance.now();if(now<this.nextGhostAt)return;this.nextGhostAt=now+65;}
     if(this.paintMode&&this.game.state.placing==='farm'){const now=performance.now();if(!force&&now<this.nextFieldPreviewAt)return;this.nextFieldPreviewAt=now+120;this.updatePaintPreview(force);return;}
