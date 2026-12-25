@@ -302,7 +302,7 @@ import {tickTradeParties} from "./tradeParties";
 import {tickPlayerSeaVoyages,voyageFeeding} from './playerSeaVoyages';
 import {tickExplorationParties} from "./explorationParties";
 import {tickBoatFishing} from "./boatFishing";
-import { personName, citizenName, prehistoricName, predisposition } from "./people";
+import { personName, citizenName, prehistoricName, predisposition, endurance } from "./people";
 import { sendDelegation, delegationAI } from "./delegations";
 import {settlePeace, tickPeace, tributeJourneyAI} from './peace';
 import {seaRaiderReturnAI,finishRaidEscortAtCamp} from "./seaRaiderReturn";
@@ -4521,7 +4521,7 @@ export class Game {
       u.hunger = hungry ? Math.min(1200, previousHunger + dt * deficit) : Math.max(0, previousHunger - dt * 3);
       if (hungry) {
         const exposure = Math.max(0, previousHunger + dt * deficit - 60) - Math.max(0, previousHunger - 60);
-        u.hp -= exposure * u.maxHp * predisposition(u).appetite / 160;
+        u.hp -= exposure * u.maxHp * predisposition(u).appetite / (160 * endurance(u));
         if(exposure>0)markFatal(u,'hunger');
       }
       // Regular meals gradually repair hunger damage instead of leaving a death spiral.

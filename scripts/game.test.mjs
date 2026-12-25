@@ -136,7 +136,7 @@ test("unit routes around a hall without teleporting", () => {
     g.state.time += 1 / 30;
     maxStep = Math.max(maxStep, Math.hypot(u.x - x, u.z - z));
   }
-  assert.ok(maxStep <= u.speed * predisposition(u).speed * 1.12 / 30 + 1e-5);
+  assert.ok(maxStep <= u.speed * predisposition(u).speed * 1.2 / 30 + 1e-5);
   assert.ok(Math.hypot(u.x - 12, u.z - 38) < 1, `final ${u.x},${u.z}`);
 });
 

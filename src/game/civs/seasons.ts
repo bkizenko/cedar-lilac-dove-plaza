@@ -7,6 +7,9 @@ import {hash32,makeRng} from '../rulerCore';
 import {ecologicalConditionsAt} from '../ecologicalProvinces';
 import {fieldTerrain} from '../fieldTerrain';
 import {yearSecondsOf} from '../calendarPacing';
+import {plotArea} from '../plots';
+import {receiveFood} from '../pantry';
+import {reserveSeconds} from '../settlement';
 import {lifeEvent} from '../communities';
 export const SKY={/** how much of a year's rain follows the year before */stays:.55,/** years looked back */back:7,/** kind years at the start */kind:2,/** most a failed or drowned year takes, and a good one gives */dry:.42,wet:.3,good:.14,/** water led to a field saves this share */led:.6,/** crops other than corn stand it better */hardy:.7,/** worth telling from here */news:.45} as const;
 /** -1 no rain, 0 an ordinary year, 1 it never stops. */
@@ -29,4 +32,12 @@ export function skyNews(r:number):string|null{return r<=-SKY.news?(r<-.75?'The r
 registerTickHook('sky:news',(g,dt)=>{
  if(!g.state.civs)return;const Y=yearSecondsOf(g.state),t=g.state.time,at=Math.floor(t/Y)*Y+Y*.27;if(!(t>=at&&t-dt<at))return;
  const line=skyNews(rains(g.state.seed,yearOf(g)));if(!line)return;g.banner(line,6);const h=g.campOf(0);lifeEvent(g,0,line,h.x,h.z);
+});
+/** A starving house eats its seed corn, down to what its own fields need to be sown again. */
+export const SEED_CORN={every:5,/** seconds of food left */hungry:20,/** seed for a plot, and the share kept over that */plot:4,spare:1.25,least:12} as const;
+registerTickHook('food:seed-corn',(g,dt)=>{
+ if(Math.floor(g.state.time/SEED_CORN.every)===Math.floor((g.state.time-dt)/SEED_CORN.every))return;
+ for(const t of g.state.tribes){if(!t?.alive||t.id===3||!((t.seeds??0)>SEED_CORN.least)||reserveSeconds(g,t.id)>=SEED_CORN.hungry)continue;
+  let plots=0;for(const b of g.state.buildings)if(b.team===t.id&&b.type==='farm'&&b.hp>0)plots+=plotArea(b);
+  const n=Math.min(Math.floor(t.seeds!-Math.max(SEED_CORN.least,plots*SEED_CORN.plot*SEED_CORN.spare)),Math.max(2,g.popNow(t.id)));if(n<=0)continue;t.seeds=t.seeds!-n;receiveFood(g,t.id,n,'grain');}
 });
