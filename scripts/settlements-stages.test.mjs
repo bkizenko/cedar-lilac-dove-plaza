@@ -1,12 +1,12 @@
-// S1: Allegiance maps onto the breakaways.ts stage machine unchanged: stageStep(current, 1 - allegiance/100), one warned stage per review.
+// The steps from grumbling to leaving: one warned step a review, and a step back only when things are clearly better.
 import test from 'node:test';import assert from 'node:assert/strict';
 import {stageFor,pressureFromAllegiance,evaluateHall} from '../src/game/settlements/terms.ts';
-import {stageStep,STAGES,BREAKAWAY_RULES} from '../src/game/breakaways.ts';
+import {STAGES} from '../src/game/breakaways.ts';
 import {rng,randomView} from './settlements-fixture.mjs';
 
-test('stageFor is exactly stageStep on pressure 1 - allegiance/100',()=>{
- for(const cur of STAGES)for(let a=0;a<=100;a+=2.5)assert.equal(stageFor(cur,a),stageStep(cur,1-a/100),`${cur} ${a}`);
- assert.equal(pressureFromAllegiance(65),.35);
+test('grumbling at 45, holding back at 20, leaving only at nothing; the shown share and the pressure are one number',()=>{
+ assert.equal(stageFor('loyal',46),'loyal');assert.equal(stageFor('loyal',45),'restive');assert.equal(stageFor('restive',21),'restive');assert.equal(stageFor('restive',20),'autonomous');
+ assert.equal(stageFor('autonomous',1),'autonomous');assert.equal(stageFor('autonomous',0),'breakaway');assert.equal(stageFor('breakaway',5),'autonomous');assert.equal(pressureFromAllegiance(65),.35);
 });
 
 test('no hall moves more than one stage per review, whatever Allegiance does',()=>{
@@ -22,12 +22,9 @@ test('a collapse from 100 to 0 passes restive and autonomous before breakaway, o
  assert.deepEqual(seen,['restive','autonomous','breakaway','breakaway','breakaway','breakaway']);
 });
 
-test('hysteresis: Allegiance must recover past the stage threshold plus the down margin to step back',()=>{
-
- // restive begins at pressure .35 (allegiance 65); it holds until pressure is below .25 (allegiance above 75)
- assert.equal(stageFor('loyal',65),'restive');assert.equal(stageFor('restive',66),'restive');assert.equal(stageFor('restive',74),'restive');
- assert.equal(stageFor('restive',76),'loyal');
- assert.equal(stageFor('autonomous',50),'autonomous');assert.equal(stageFor('autonomous',54),'autonomous');assert.equal(stageFor('autonomous',56),'restive');
+test('a town that has begun to grumble needs ten more than the mark to be calm again',()=>{
+ assert.equal(stageFor('restive',50),'restive');assert.equal(stageFor('restive',55),'restive');assert.equal(stageFor('restive',56),'loyal');
+ assert.equal(stageFor('autonomous',30),'autonomous');assert.equal(stageFor('autonomous',31),'restive');
 });
 
 test('a tracked hall in a real evaluation feeds the machine; an untracked one stays loyal',()=>{

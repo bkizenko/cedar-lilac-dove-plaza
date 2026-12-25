@@ -1,44 +1,27 @@
-// S1: administrative capacity = 2 + governors + law code; each hall beyond it costs EVERY hall 6 points, to -24; a governor restores it.
+// How many towns a ruler can look after: 2 + governors + law code. Beyond that every town is heard less; a governor or letting one go restores it.
 import test from 'node:test';import assert from 'node:assert/strict';
-import {adminCapacity,hallLoad,hallsBeyond,overstretchPull,hearthCeiling,hearthCapacity,isCrowded,OVERSTRETCH_RULES} from '../src/game/settlements/capacity.ts';
-import {computeTerms} from '../src/game/settlements/terms.ts';
+import {adminCapacity,hallLoad,hallsBeyond,hearthCeiling,hearthCapacity,isCrowded} from '../src/game/settlements/capacity.ts';
+import {evaluateHall} from '../src/game/settlements/terms.ts';
 import {baseView} from './settlements-fixture.mjs';
 const halls=(n,charter='colony',residents=10)=>Array.from({length:n},()=>({charter,residents}));
-const over=(load,cap,charter='colony')=>computeTerms(baseView({charter}),{load,capacity:cap}).find(t=>t.id==='overstretch').value;
+const feel=(load,capacity,charter='colony')=>evaluateHall(baseView({charter,walk:300,years:12}),{load,capacity}).allegiance;
 
 test('capacity is 2 plus seated governors plus one for the law code',()=>{
  assert.equal(adminCapacity(0,false),2);assert.equal(adminCapacity(3,false),5);assert.equal(adminCapacity(1,true),4);assert.equal(adminCapacity(-2,false),2);
 });
 
-test('adding a hall beyond capacity lowers every other hall by exactly 6; seating a governor restores it',()=>{
- const cap=adminCapacity(0,false);
- const at=hallLoad(halls(2)),past=hallLoad(halls(3));
- assert.equal(over(at,cap),0);assert.equal(over(past,cap),-OVERSTRETCH_RULES.perHall);
- assert.equal(over(hallLoad(halls(4)),cap),-12);
- // every existing hall feels the same drop, whatever its own place in the list
- for(const k of [1,2,3])assert.equal(over(past,cap),-6,`hall ${k}`);
- // seat a governor: capacity 3, the third hall is back inside
- assert.equal(over(past,adminCapacity(1,false)),0);
- assert.equal(over(past,adminCapacity(0,true)),0);
+test('one town too many loosens every town; a governor or the law code restores it',()=>{
+ const cap=adminCapacity(0,false),at=hallLoad(halls(2)),past=hallLoad(halls(3));
+ assert.equal(feel(at,cap),feel(0,cap));assert.ok(feel(past,cap)<feel(at,cap));assert.ok(feel(hallLoad(halls(6)),cap)<feel(past,cap));
+ assert.equal(feel(past,adminCapacity(1,false)),feel(at,cap));assert.equal(feel(past,adminCapacity(0,true)),feel(at,cap));
 });
 
-test('the pull stops at -24 however many halls',()=>{
- const cap=2;for(const n of [6,7,12,40])assert.equal(over(hallLoad(halls(n)),cap),-24,String(n));
- assert.equal(hallsBeyond(7,2),5);
+test('a self-governing town asks for half the attention; small outposts and daughter cities for none',()=>{
+ assert.equal(hallLoad(halls(2,'town')),1);assert.equal(hallLoad(halls(4,'town')),2);assert.equal(hallLoad(halls(5,'outpost',5)),0);assert.equal(hallLoad(halls(2,'outpost',6)),2);assert.equal(hallLoad(halls(9,'daughter',30)),0);
+ assert.equal(hallsBeyond(7,2),5);assert.equal(hallsBeyond(2.5,2),1);
 });
 
-test('a chartered town counts half in the load and feels half; outposts under 6 residents and daughter cities do not count',()=>{
- assert.equal(hallLoad(halls(2,'town')),1);assert.equal(hallLoad(halls(4,'town')),2);
- assert.equal(over(hallLoad(halls(3,'colony')),2,'town'),-3);
- assert.equal(hallLoad(halls(5,'outpost',5)),0);assert.equal(hallLoad(halls(2,'outpost',6)),2);assert.equal(hallLoad(halls(9,'daughter',30)),0);
- // 2 colonies + 1 town = 2.5 load on capacity 2: half a hall past the line still costs a step
- assert.equal(hallsBeyond(2.5,2),1);
-});
-
-test('releasing a hall (daughter) lifts the pull from the rest',()=>{
- const cap=2,before=hallLoad(halls(3)),after=hallLoad(halls(2));
- assert.ok(over(after,cap)>over(before,cap));assert.equal(overstretchPull(after,cap,'colony'),0);
-});
+test('letting one town go helps the rest',()=>{assert.ok(feel(hallLoad(halls(2)),2)>feel(hallLoad(halls(3)),2));});
 
 test('hearth capacity: housing up to a ceiling that starts at 24 and rises with improvements and government',()=>{
  assert.equal(hearthCeiling(0,0),24);assert.equal(hearthCeiling(2,1),30);assert.equal(hearthCeiling(99,99),48);

@@ -2,9 +2,9 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {mulberry32} from '../src/game/rng.ts';
 import {reviewHall,tickSettlements} from '../src/game/settlements/runtime.ts';
-import {realmFixture} from './settlements-runtime-fixture.mjs';
+import {realmFixture,strain} from './settlements-runtime-fixture.mjs';
 
-const strained=()=>realmFixture({capResidents:2,farResidents:12,levy:3,request:{realmVersion:1}});
+const strained=()=>strain(realmFixture({capResidents:2,farResidents:12,levy:3,request:{realmVersion:1}}));
 function run(){
  const random=Math.random;Math.random=mulberry32(0x5eed);
  try{const{g}=strained();for(let i=0;i<5;i++){g.state.time+=120;tickSettlements(g);}g.state.time+=400;tickSettlements(g);
@@ -15,6 +15,6 @@ test('same seed, same records (through stages, decision, expiry and secession)',
 test('a review uses neither Math.random nor the wall clock',()=>{
  const{g,rec}=strained(),random=Math.random,now=Date.now,perf=performance.now;
  Math.random=()=>{throw new Error('Math.random in review');};Date.now=()=>{throw new Error('Date.now in review');};
- try{for(let i=0;i<3;i++){g.state.time+=120;reviewHall(g,rec());}assert.equal(rec().stage,'breakaway');}
+ try{for(let i=0;i<5;i++){g.state.time+=120;reviewHall(g,rec());}assert.equal(rec().stage,'breakaway');}
  finally{Math.random=random;Date.now=now;performance.now=perf;}
 });

@@ -5,7 +5,7 @@ import {secedeHall} from '../src/game/settlements/secession.ts';
 import {answerHallDecision} from '../src/game/settlements/decisions.ts';
 import {reviewHall} from '../src/game/settlements/runtime.ts';
 import {COMMITTED_TASKS} from '../src/game/workCommitments.ts';
-import {realmFixture} from './settlements-runtime-fixture.mjs';
+import {realmFixture,strain} from './settlements-runtime-fixture.mjs';
 
 test('paid work at the hall, owned assets and committed residents refuse secession atomically',()=>{
  const{g,far,hut,farPeople}=realmFixture();
@@ -21,8 +21,8 @@ test('paid work at the hall, owned assets and committed residents refuse secessi
  assert.equal(secedeHall(g,far.id,'recognised').ok,true,'clean hall leaves');
 });
 test('a refused recognition stays attached at breakaway and leaves at the next review once the work is done',()=>{
- const{g,far,rec}=realmFixture();
- rec().stage='breakaway';g.state.production={version:1,projects:[{id:900001,team:0,recipe:'cookMeat',workplace:far.id,actorId:null,phase:'paused'}],metrics:{}};
+ const{g,far,rec}=strain(realmFixture());
+ rec().stage='breakaway';rec().allegiance=0;g.state.production={version:1,projects:[{id:900001,team:0,recipe:'cookMeat',workplace:far.id,actorId:null,phase:'paused'}],metrics:{}};
  const n=g.state.tribes.length,r=answerHallDecision(g,far.id,'recognise');assert.equal(r.ok,true);assert.equal(r.team,undefined);
  assert.equal(rec().secede,'recognised');assert.equal(g.state.buildings.find(b=>b.id===far.id).team,0);
  g.state.time+=200;let out=reviewHall(g,rec());assert.ok(!out.left,'still split');assert.equal(g.state.buildings.find(b=>b.id===far.id).team,0);

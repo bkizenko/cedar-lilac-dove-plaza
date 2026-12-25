@@ -22,5 +22,11 @@ export function realmFixture({seed=123457,request={},capResidents=4,farResidents
  s.settlements={version:1,capital:cap.id,halls:[{...newHallRecord(far.id,charter,0),levy}],nextReviewIndex:0};
  return{g,cap,far,hut,capPeople,farPeople,rec:()=>g.state.settlements?.halls.find(h=>h.hall===far.id)};
 }
+/** Twenty years on, a far town that has been squeezed and wronged: nothing speaks for staying. It can feed itself. */
+export function strain(f,o={}){
+ const s=f.g.state;s.time=36000;f.rec().foundedAt=0;f.far.townBond={at:s.time,team:0,since:0,bread:0,out:4000,gift:0,wrongs:1.2,wrong:'hunger',sent:0,hp:f.far.hp,...o};
+ return f;
+}
 export const totals=(g,teams)=>{const o={food:0,wood:0,stone:0};for(const t of teams){const tr=g.tribe(t);o.food+=tr.food;o.wood+=tr.wood;o.stone+=tr.stone;}
- for(const u of g.state.units)if(teams.includes(u.team)&&u.hp>0&&u.carry>0&&u.carryType&&u.carryType in o)o[u.carryType]+=u.carry;return o;};
+ for(const u of g.state.units)if(teams.includes(u.team)&&u.hp>0&&u.carry>0&&u.carryType&&u.carryType in o)o[u.carryType]+=u.carry;
+ for(const b of g.state.buildings)if(teams.includes(b.team)&&b.townHold){for(const n of Object.values(b.townHold.food))o.food+=n;for(const [k,n] of Object.entries(b.townHold.goods))if(k in o)o[k]+=n;}return o;};

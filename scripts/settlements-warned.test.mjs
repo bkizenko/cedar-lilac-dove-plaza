@@ -4,13 +4,13 @@ import test from 'node:test';import assert from 'node:assert/strict';
 import {reviewHall,tickSettlements,softTargetModifier} from '../src/game/settlements/runtime.ts';
 import {settlementsBuildRefusal,levyStep} from '../src/game/settlements/effects.ts';
 import {STAGES,BREAKAWAY_RULES} from '../src/game/breakaways.ts';
-import {realmFixture} from './settlements-runtime-fixture.mjs';
+import {realmFixture,strain} from './settlements-runtime-fixture.mjs';
 
-const strained=()=>realmFixture({capResidents:2,farResidents:12,levy:3,request:{realmVersion:1}});
+const strained=()=>strain(realmFixture({capResidents:2,farResidents:12,levy:3,request:{realmVersion:1}}));
 test('one warned stage per review, a decision at breakaway, and the hall leaves only when the decision expires',()=>{
  const{g,far,rec}=strained(),seen=[rec().stage];
- for(let i=0;i<3;i++){g.state.time+=BREAKAWAY_RULES.reviewSeconds;const out=reviewHall(g,rec());seen.push(rec().stage);
-  assert.ok(out.evaluation.allegiance<30,`allegiance ${out.evaluation.allegiance}`);
+ for(let i=0;i<5;i++){g.state.time+=BREAKAWAY_RULES.reviewSeconds;const out=reviewHall(g,rec());if(seen.at(-1)!==rec().stage)seen.push(rec().stage);
+  assert.equal(out.evaluation.allegiance,0);
   const sum=out.evaluation.terms.reduce((n,t)=>n+t.value,0);assert.ok(Math.abs(out.evaluation.sum-Math.round(sum*10)/10)<1e-6);}
  assert.deepEqual(seen,['loyal','restive','autonomous','breakaway']);
  for(let i=1;i<seen.length;i++)assert.equal(STAGES.indexOf(seen[i])-STAGES.indexOf(seen[i-1]),1);

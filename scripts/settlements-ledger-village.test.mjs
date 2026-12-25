@@ -1,6 +1,7 @@
 // S2: a hall held as a ledger village gets the same Allegiance as the same hall fully simulated, within a stated tolerance (2 points).
 import test from 'node:test';import assert from 'node:assert/strict';
-import {buildHallView,ledgerHallView,realmContext,residentCounts} from '../src/game/settlements/runtime.ts';
+import {ledgerHallView} from '../src/game/settlements/runtime.ts';
+import {realmOf,viewTown} from '../src/game/settlements/bonds.ts';
 import {evaluateHall} from '../src/game/settlements/terms.ts';
 import {realmFixture} from './settlements-runtime-fixture.mjs';
 
@@ -15,8 +16,6 @@ for(const [label,opts] of [['plain',{}],['strained',{capResidents:2,farResidents
  test(`ledger village matches the simulated hall: ${label}`,()=>{
   const{g,far,cap,rec,farPeople}=realmFixture(opts);
   if(label==='kin and guards'){rec().kinSeat=farPeople[0].id;farPeople[1].militia=true;farPeople[1].x=far.x+3;farPeople[1].z=far.z+3;}
-  const counts=residentCounts(g),ctx=realmContext(g,g.state.settlements,counts);
-  const live=evaluateHall(buildHallView(g,rec(),far,cap,counts),ctx);
-  const led=evaluateHall(ledgerHallView(buildHallView(g,rec(),far,cap,counts),ledgerOf(g,far),rec()),ctx);
+  const ctx=realmOf(g,0,cap),live=evaluateHall(viewTown(g,far,cap),ctx),led=evaluateHall(ledgerHallView(viewTown(g,far,cap),ledgerOf(g,far)),ctx);
   assert.ok(Math.abs(live.allegiance-led.allegiance)<=LEDGER_TOLERANCE,`${live.allegiance} vs ${led.allegiance}`);
  });

@@ -4,8 +4,7 @@ import {realmFixture} from './settlements-runtime-fixture.mjs';
 import {applyEngineCommand,isEngineDispatchCommand} from '../src/game/engineDispatch.ts';
 import {hallOrders} from '../src/game/settlements/hallOrders.ts';
 import {tickJourneys} from '../src/game/settlements/levy.ts';
-import {buildHallView} from '../src/game/settlements/runtime.ts';
-import {computeTerms} from '../src/game/settlements/terms.ts';
+import {keepBond} from '../src/game/settlements/bonds.ts';
 import {encodeGame,decodeGame} from '../src/game/persistence.ts';
 const cmd=(g,hall,kind,fields)=>applyEngineCommand(g,{hall,kind,...fields});
 
@@ -58,9 +57,10 @@ test('actual fighters walk to the capital, leave a home contingent, and distant 
  assert.ok(farPeople.slice(0,3).every(p=>!p.militia));
  assert.deepEqual(g.state.units.map(p=>p.id),ids);
  assert.equal(cmd(g,far.id,'town-troops',{count:1}).accepted,false);
- const v=buildHallView(g,rec(),far,cap);
- const pressure=(metres,age)=>computeTerms({...v,routeMetres:metres,musterAge:age},{load:1,capacity:3}).find(t=>t.id==='oldQuarrel').value;
- assert.ok(pressure(520,0)<pressure(100,0));assert.equal(pressure(520,900),0);
+ // it is remembered as men called away, more for a far town than a near one, and fades with the years
+ const wrong=far.townBond.wrongs;assert.equal(far.townBond.wrong,'men');assert.ok(wrong>.02);
+ {const n=realmFixture();n.far.x=-160;n.g.rebuildWalk();for(const [i,u] of n.farPeople.entries()){u.x=-163+i*2;u.z=8;}Object.assign(n.g.tribe(0),{spears:2,blades:0,bows:0,items:{}});n.g.state.time=80;assert.equal(cmd(n.g,n.far.id,'town-troops',{count:2}).accepted,true);assert.ok(n.far.townBond.wrongs<wrong);}
+ {const t=g.state.time;g.state.time+=3*1800;keepBond(g,far,cap);assert.ok(far.townBond.wrongs<wrong*.6);g.state.time=t;far.townBond.at=t;far.townBond.wrongs=wrong;}
  const copy=decodeGame(encodeGame(g));assert.equal(copy.state.settlements.halls[0].musterCount,2);
  for(let i=0;i<1300&&called.some(p=>p.order==='move');i++){g.state.time+=.2;g.navBudget=30;for(const p of called)g.combatAI(p,.2);}
  assert.ok(called.every(p=>p.order==='hold'&&Math.hypot(p.x-cap.x,p.z-cap.z)<20));

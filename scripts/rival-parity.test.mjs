@@ -10,7 +10,7 @@ import {bronzeAgeIssue} from '../src/game/bronze.ts';
 import {ageMethodsIssue} from '../src/game/methodGates.ts';
 import {pressureOf} from '../src/game/breakaways.ts';
 import {reviewBreakaways,settlementsOf} from '../src/game/societyRuntime.ts';
-import {rivalPressure,rivalHallView} from '../src/game/settlements/rivals.ts';
+import {rivalFeeling} from '../src/game/settlements/rivals.ts';
 import {birthHall,hearthCrowding} from '../src/game/settlements/hearthCap.ts';
 import {rivalTrustFactor} from '../src/game/languages/rivalTrust.ts';
 import * as M from '../src/game/methods/index.ts';
@@ -29,22 +29,14 @@ function rivalRealm(g,{n=8,meters=520}={}){
 }
 const needs={unrest:0,readyFighters:0,defence:0,weariness:0,food:0,wood:0};
 
-test('settlements games: a far rival hall is pressured by the term ledger, with causes in plain words',()=>{
- const g=game({rulersVersion:2,settlementsVersion:1}),{hall}=rivalRealm(g);
- const views=settlementsOf(g,1),v=views.find(x=>x.hall===hall.id);assert.ok(v,'view exists');
- const p=rivalPressure(g,1,v,views,50);assert.ok(p.value>0&&p.value<=1);assert.ok(p.allegiance>=0&&p.allegiance<=100);
- assert.ok(p.reasons.some(r=>/distance|far|capital/i.test(r)),'distance is named: '+p.reasons.join('|'));
- const view=rivalHallView(g,1,v,50);assert.equal(view.charter,'colony');assert.equal(view.governor,null);assert.equal(view.levy,0);
- const g2=game({rulersVersion:2,settlementsVersion:1});const r2=rivalRealm(g2,{meters:60});const v2=settlementsOf(g2,1).find(x=>x.hall===r2.hall.id);
- assert.ok(rivalPressure(g2,1,v2,settlementsOf(g2,1),50).value<p.value,'a near hall is calmer than a far one');
+test('settlements games: another people\'s town is reckoned like the player\'s: far and old is looser than near and old, with causes in plain words',()=>{
+ const at=meters=>{const g=game({rulersVersion:2,settlementsVersion:1}),{hall}=rivalRealm(g,{meters});g.state.time=20*1800;return rivalFeeling(g,1,hall.id);},far=at(700),near=at(110);
+ assert.ok(far.allegiance>=0&&far.allegiance<near.allegiance,`${far.allegiance} against ${near.allegiance}`);assert.ok(far.reasons.length>0);assert.equal(far.view.charter,'colony');assert.equal(far.view.governor,null);
 });
-test('settlements games: the rival review moves a hall through the same warned stages and records the ledger causes',()=>{
- const g=game({rulersVersion:2,settlementsVersion:1}),{hall}=rivalRealm(g,{meters:700});
- g.tribe(1).tension=.6;
- for(let i=0;i<8;i++){g.state.time+=130;reviewBreakaways(g,1,{...needs,unrest:60});}
- const rec=g.state.rulers?.decisions?.breakaways?.find(x=>x.hall===hall.id);
- assert.ok(rec,'a breakaway record exists for the far hall');assert.notEqual(rec.stage,'loyal','a far, quarrelling hall does not stay loyal');
- assert.ok(rec.reasons.length>0);
+test('settlements games: a far town that is wronged steps from grumbling to leaving, its ruler answers, and it parts',()=>{
+ const g=game({rulersVersion:2,settlementsVersion:1}),{hall}=rivalRealm(g,{meters:700});g.state.time=20*1800;const n=g.state.tribes.length,seen=[];
+ for(let i=0;i<14&&hall.team===1;i++){g.state.time+=130;if(hall.townBond)Object.assign(hall.townBond,{wrongs:1.3,wrong:'force'});reviewBreakaways(g,1,needs);const rec=g.state.rulers.decisions.breakaways.find(x=>x.hall===hall.id);assert.ok(rec);if(seen.at(-1)!==rec.stage)seen.push(rec.stage);}
+ assert.deepEqual(seen.slice(0,2),['restive','autonomous']);assert.equal(hall.team,n,'it went');assert.equal(g.tribe(n).mother.team,1);
 });
 test('default games: rivals keep the old pressure rule and trust gain',()=>{
  const g=game({rulersVersion:2}),{hall}=rivalRealm(g);const views=settlementsOf(g,1),v=views.find(x=>x.hall===hall.id);

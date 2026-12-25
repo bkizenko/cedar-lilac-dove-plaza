@@ -43,7 +43,7 @@ test('the capital never leaves; refusal changes nothing',()=>{
 test('hallFounded: a finished player hall gets a record; with no capital it becomes the capital',()=>{
  const{g,cap}=realmFixture(),h=g.makeBld('townhall',0,200,0);g.state.buildings.push(h);
  notifySocietyEvent(g,{kind:'hallFounded',team:0,hallId:h.id,via:'built'});
- const rec=g.state.settlements.halls.find(r=>r.hall===h.id);assert.ok(rec);assert.equal(rec.charter,'colony');assert.ok(rec.routeMetres>0);
+ const rec=g.state.settlements.halls.find(r=>r.hall===h.id);assert.ok(rec);assert.equal(rec.charter,'town');assert.ok(rec.routeMetres>0);
  cap.hp=0;const h2=g.makeBld('townhall',0,-200,0);g.state.buildings.push(h2);
  notifySocietyEvent(g,{kind:'hallFounded',team:0,hallId:h2.id,via:'built'});assert.equal(g.state.settlements.capital,h2.id);
  notifySocietyEvent(g,{kind:'hallFounded',team:1,hallId:h2.id,via:'built'});assert.equal(g.state.settlements.halls.filter(r=>r.hall===h2.id).length,0,'rival halls ignored');
