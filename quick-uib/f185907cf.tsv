@@ -1,0 +1,17 @@
+typecheck	ok
+battle.test.mjs	FAILED
+battle.test.mjs	not ok 2 - equal cost: the right soldier wins, and nobody fights to the last man
+battle.test.mjs	  ---
+battle.test.mjs	  duration_ms: 1223.044767
+battle.test.mjs	  type: 'test'
+battle.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/battle.test.mjs:32:1'
+battle.test.mjs	  failureType: 'testCodeFailure'
+battle.test.mjs	  error: 'cavalry against archer took 47.12500000017144s'
+battle.test.mjs	  code: 'ERR_ASSERTION'
+battle.test.mjs	  name: 'AssertionError'
+battle.test.mjs	  expected: true
+battle.test.mjs	  actual: false
+battle.test.mjs	  operator: '=='
+battle.test.mjs	  stack: |-
+battle.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/battle.test.mjs:35:64)
+battle.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
