@@ -1,0 +1,34 @@
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console PERF 16x s=12.1 fps=46.8 commits/s=4.1 react ms/s=46.9 dom changes/s=43 style ms/s=6.8 layout ms/s=1.4 script ms/s=828 
+console   16x SupplyBar 24x 119 | HudHearth 24x 86 | fwd 578x 78 | TimeCard 24x 36 | GameTooltip 426x 15 | PriorityStack 24x 14 | Campaign 24x 14 | Dock 12x 12
+console   16x QuietRow 36x 10 | Rail 12x 9 | FoldMin 120x 9 | IconBtn 168x 9 | HandleDock 12x 8 | FirstNeedsStrip 24x 8 | MapDock 12x 7 | SocietyFlag 24x 6
+console   16x Carved 182x 6 | WindReadout 24x 5 | FirstHourGoals 12x 5 | NotesStack 24x 5 | Minimize2 132x 5 | WorldMinimap 12x 5 | HudRoot 24x 5 | DockSlot 36x 5
+console   16x StartupHint 24x 4 | InfoCard 24x 4 | RecapDockCards 12x 4 | Still 292x 3 | OverlayToggles 12x 3 | SupplyIcon 86x 3 | TownWarCard 24x 2 | DeedNote 12x 2
+console   16x SettlementsHud 12x 2 | Bell 36x 2 | House 48x 2 | ArrowUp 43x 2 | X 36x 2 | WindArrow 24x 1 | MinimapCard 12x 1 | AchievementsCard 12x 1
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console PROF react 65.9 ms/s
+console   PROF 61.2 run :-1 | 11.2 SupplyBar glance.tsx:46 | 9.4 anon glance.tsx:367 | 9.1 cell glance.tsx:371
+console   PROF 9.1 anon glance.tsx:496 | 8.6 HudHearth HudHearth.tsx:75 | 3.5 TimeCard parts.tsx:77 | 1.7 useGlanceAlerts glance.tsx:680
+console   PROF 1.6 GameTooltip GameTooltip.tsx:11 | 1.3 Campaign GameApp.tsx:189 | 1.3 PriorityStack glance.tsx:793 | 1.2 Dock parts.tsx:688
+console   PROF 1.1 QuietRow QuietRow.tsx:8 | 1.0 anon QuietRow.tsx:11 | 0.9 detectAlerts glanceReads.ts:118 | 0.9 anon glance.tsx:688
+console   PROF 0.8 FoldMin fold.tsx:95 | 0.8 measureVillageWorkload villageWorkload.ts:95 | 0.8 workloadOf glanceReads.ts:303 | 0.8 anon glance.tsx:683
+console   PROF 0.8 HandleDock HandleDock.tsx:40 | 0.8 Rail parts.tsx:472 | 0.8 FirstNeedsStrip glance.tsx:1173 | 0.8 createTask :-1
+console   PROF 0.7 collectedWaterDemand survivalNeeds.ts:286 | 0.7 NotesStack parts.tsx:3633 | 0.7 anon parts.tsx:763 | 0.7 MapDock mapDock.tsx:18
+console   PROF 0.6 anon HandleDock.tsx:208 | 0.6 FirstHourGoals FirstHourGoals.tsx:16 | 0.6 InfoCard glance.tsx:722 | 0.6 IconBtn kit.tsx:5
+console   PROF 0.6 StartupHint StartupHint.tsx:22 | 0.5 mealStock FoodStoreReadout.tsx:16 | 0.5 Carved carved.tsx:65 | 0.5 anon survivalNeeds.ts:287
+console Failed to load resource: the server responded with a status of 404 ()
+console   PROF 0.5 WorldMinimap WorldMinimap.tsx:14 | 0.4 anon glanceReads.ts:174 | 0.4 DockSlot HandleDock.tsx:263 | 0.4 anon glance.tsx:1198
+console   PROF 0.4 anon parts.tsx:351 | 0.3 RecapDockCards recapDock.tsx:43 | 0.3 waterDays glanceReads.ts:33 | 0.3 SocietyFlag SocietyFlag.tsx:39
+console   PROF 0.3 measure :-1 | 0.3 firstNeeds firstNeeds.ts:21 | 0.3 anon glance.tsx:1176 | 0.3 OverlayToggles glance.tsx:1534
+console   PROF 0.3 foodDemandForResidents settlement.ts:143 | 0.3 HudRoot HudRoot.tsx:13 | 0.3 WindReadout WindReadout.tsx:37 | 0.2 removeChild :-1
+console   PROF 0.2 reserveSeconds settlement.ts:164 | 0.2 anon recapDock.tsx:65 | 0.2 anon FirstHourGoals.tsx:70 | 0.2 MinimapCard parts.tsx:3716
+console   PROF 0.2 TipsToggle StartupHint.tsx:90 | 0.2 now :-1 | 0.2 anon villageWorkload.ts:99 | 0.2 look troubles.ts:133
