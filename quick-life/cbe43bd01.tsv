@@ -1,0 +1,54 @@
+typecheck	ok
+civs-cap.test.mjs	ok	# pass 2
+commerce.test.mjs	ok	# pass 7
+civs-landing.test.mjs	FAILED
+civs-landing.test.mjs	not ok 1 - a land seekers party lands on foot on a pangaea map: new name, outland language, real stores, conserved world
+civs-landing.test.mjs	  ---
+civs-landing.test.mjs	  duration_ms: 17633.825695
+civs-landing.test.mjs	  type: 'test'
+civs-landing.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/civs-landing.test.mjs:17:1'
+civs-landing.test.mjs	  failureType: 'testCodeFailure'
+civs-landing.test.mjs	  error: |-
+civs-landing.test.mjs	    what the party carries
+civs-landing.test.mjs	    + actual - expected
+civs-landing.test.mjs	    
+civs-landing.test.mjs	      {
+civs-landing.test.mjs	        copper: 0,
+civs-landing.test.mjs	    +   food: 173,
+civs-landing.test.mjs	    -   food: 90,
+civs-landing.test.mjs	        stone: 6,
+peoples-rise-fall.test.mjs	FAILED
+peoples-rise-fall.test.mjs	not ok 4 - the last of a starving people walk to a neighbour who has room, and an heir takes up the name of the fallen
+peoples-rise-fall.test.mjs	  ---
+peoples-rise-fall.test.mjs	  duration_ms: 9568.569821
+peoples-rise-fall.test.mjs	  type: 'test'
+peoples-rise-fall.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/peoples-rise-fall.test.mjs:30:1'
+peoples-rise-fall.test.mjs	  failureType: 'testCodeFailure'
+peoples-rise-fall.test.mjs	  error: 'only those out on a task may follow later: Equipped resident — working and ready to defend'
+peoples-rise-fall.test.mjs	  code: 'ERR_ASSERTION'
+peoples-rise-fall.test.mjs	  name: 'AssertionError'
+peoples-rise-fall.test.mjs	  expected: true
+peoples-rise-fall.test.mjs	  actual: false
+peoples-rise-fall.test.mjs	  operator: '=='
+peoples-rise-fall.test.mjs	  stack: |-
+peoples-rise-fall.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/peoples-rise-fall.test.mjs:34:157
+peoples-rise-fall.test.mjs	    seeded (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/civs-fixture.mjs:8:160)
+civs-slot-reset.test.mjs	FAILED
+civs-slot-reset.test.mjs	not ok 2 - after the reset no record anywhere refers to the old society by its id
+civs-slot-reset.test.mjs	  ---
+civs-slot-reset.test.mjs	  duration_ms: 56.253587
+civs-slot-reset.test.mjs	  type: 'test'
+civs-slot-reset.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/civs-slot-reset.test.mjs:64:1'
+civs-slot-reset.test.mjs	  failureType: 'testCodeFailure'
+civs-slot-reset.test.mjs	  error: |-
+civs-slot-reset.test.mjs	    independent broad scan
+civs-slot-reset.test.mjs	    + actual - expected
+civs-slot-reset.test.mjs	    
+civs-slot-reset.test.mjs	    + [
+civs-slot-reset.test.mjs	    +   'state.raidReports.active[0].defender'
+civs-slot-reset.test.mjs	    + ]
+civs-slot-reset.test.mjs	    - []
+civs-slot-reset.test.mjs	    
+town-opens-its-wall.test.mjs	ok	# pass 3
+trade-needs.test.mjs	ok	# pass 27
+save-always-opens.test.mjs	ok	# pass 15
