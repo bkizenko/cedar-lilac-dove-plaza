@@ -76,6 +76,7 @@ export function buildCarvedMesh(spec:BuildingSpec,tier:LodTier,opt:MeshSelect={}
  const bounds={minX:Infinity,maxX:-Infinity,minY:Infinity,maxY:-Infinity,minZ:Infinity,maxZ:-Infinity};
  const r=seededRandom(hashSeed(spec.variantKey,tier));let v=0;
  for(const p of parts){
+  if(p.mesh){v=meshPart(p,v);continue;}
   const tris=shapeTriangles(p),c=centroidOf(p),[w,h,d]=p.size,own=spec.materials?.[p.mat],base=own?hexRgb(own.hex):swatchRgb(p.mat),tone=1+(r()-.5)*.08,offU=r(),offV=r(),gs=own?specSwatch(spec.materials,p.mat).grain:carvedSwatch(p.mat).grain,layer=p.mat.startsWith('shared.')?NO_LAYER:layerForMat(p.mat,own?.course,texEra),pw=Math.max(0,Math.min(1,texWear*(.75+rb()*.5))),pseed=rb();
   for(const tri of tris){
    let [a,b,e]=tri;let nrm=cross(sub(b,a),sub(e,a));
@@ -105,6 +106,19 @@ export function buildCarvedMesh(spec:BuildingSpec,tier:LodTier,opt:MeshSelect={}
   }
  }
  return {positions,normals,uvs,colors,grain,bm,triangles,bounds};
+ /** Free triangles: smooth normals and the shade baked by the builder; UVs are metres with the grain along u. */
+ function meshPart(p:Part,v:number){
+  const m=p.mesh!,own=spec.materials?.[p.mat],base=own?hexRgb(own.hex):swatchRgb(p.mat),gs=own?specSwatch(spec.materials,p.mat).grain:carvedSwatch(p.mat).grain,layer=p.mat.startsWith('shared.')?NO_LAYER:layerForMat(p.mat,own?.course,texEra),pw=Math.round(texWear*255),seed=Math.round(rb()*255),n=m.p.length/3,flat=NO_AO.has(p.mat);
+  for(let i=0;i<n;i++,v++){
+   const x=m.p[i*3]+p.pos[0]-o[0],y=m.p[i*3+1]+p.pos[1]-o[1],z=m.p[i*3+2]+p.pos[2]-o[2],k=m.t[i]*(flat?1:.84+.16*Math.min(1,Math.max(0,y/.8)));
+   positions[v*3]=x;positions[v*3+1]=y;positions[v*3+2]=z;normals[v*3]=m.n[i*3];normals[v*3+1]=m.n[i*3+1];normals[v*3+2]=m.n[i*3+2];
+   uvs[v*2]=m.uv[i*2]/CARVED_GRAIN.tileMetres;uvs[v*2+1]=m.uv[i*2+1]/CARVED_GRAIN.tileMetres;
+   for(let c=0;c<3;c++)colors[v*3+c]=Math.min(1,base[c]*k);grain[v]=gs;
+   bm[v*4]=layer===NO_LAYER?0:layer+1;bm[v*4+1]=pw;bm[v*4+2]=Math.round(Math.max(0,Math.min(1,p.size[1]>0?m.p[i*3+1]/p.size[1]:0))*255);bm[v*4+3]=seed;
+   bounds.minX=Math.min(bounds.minX,x);bounds.maxX=Math.max(bounds.maxX,x);bounds.minY=Math.min(bounds.minY,y);bounds.maxY=Math.max(bounds.maxY,y);bounds.minZ=Math.min(bounds.minZ,z);bounds.maxZ=Math.max(bounds.maxZ,z);
+  }
+  return v;
+ }
 }
 
 /** Far-distance solid proxy: scaled to the building silhouette. All proxies

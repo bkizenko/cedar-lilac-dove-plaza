@@ -94,15 +94,15 @@ export function refreshBuildingTextures(bump:boolean){
  * per-vertex `grain` attribute (palette grain strength) blends the map in. */
 export function createCarvedMaterial():THREE.MeshStandardMaterial{
  refreshBuildingTextures(false);
- const m=new THREE.MeshStandardMaterial({vertexColors:true,map:carvedGrainTexture(),roughness:.86,metalness:0,flatShading:true});
- m.name='carved-h-shared';
+ const m=new THREE.MeshStandardMaterial({vertexColors:true,map:carvedGrainTexture(),roughness:.86,metalness:0});
+ m.name='carved-h-shared';m.shadowSide=THREE.FrontSide; // the rebuilt buildings are open shells: their outside must throw the shadow
  m.onBeforeCompile=shader=>{
   shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute float grain;\nvarying float vGrain;').replace('#include <begin_vertex>','#include <begin_vertex>\nvGrain=grain;');
   shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying float vGrain;');  // the map_fragment replacement (legacy grain, or the per-material set) lives in patchBuildingShader
   patchBuildingShader(shader as never,BUILDING_TEX as never);
   patchSnowShader(shader);
  };
- m.customProgramCacheKey=()=>'carved-h-grain-snow-v2-'+BUILDING_SHADER_KEY+(m.bumpMap?'-bump':'');
+ m.customProgramCacheKey=()=>'carved-h-grain-snow-v3-'+BUILDING_SHADER_KEY+(m.bumpMap?'-bump':'');
  return m;
 }
 
@@ -154,7 +154,7 @@ export class CarvedBuildingLayer{
  setBump(on:boolean){if(on===this.bump)return;this.bump=on;const m=this.material;m.bumpMap=on&&getBuildingTextureMode()==='legacy'?carvedGrainTexture():null;m.bumpScale=m.bumpMap?1.6:0;m.needsUpdate=true;}
  /** Stable variant key for an instance, cached per generator-relevant input. */
  private keyFor(b:CarvedInstance){
-  const k=`${b.worldSeed}:${b.type}:${b.id}:${b.era}:${b.storeys??1}${b.faced?'f':''}:${b.communal?1:0}:${b.habitat??''}:${b.footprint.w}x${b.footprint.d}:${b.waterSide??''}:${b.wallAxis??''}:${b.join??''}:${b.gateOpen?'o':''}:${b.settlementSeed??''}:${prosperityTier(b.prosperity)}:${b.reviewWatermill?'mill':''}:${b.lit===false?'cold':'lit'}:${getBuildingGrammar()}:${getBuildingMute()?'mute':''}:${getCarvedPalette()}:${skinKeyPart(b)}`;
+  const k=`${b.worldSeed}:${b.type}:${b.id}:${b.era}:${b.storeys??1}${b.faced?'f':''}:${b.communal?1:0}:${b.habitat??''}:${b.footprint.w}x${b.footprint.d}:${b.waterSide??''}:${b.wallAxis??''}:${b.join??''}:${b.gateOpen?'o':''}:${b.settlementSeed??''}:${prosperityTier(b.prosperity)}:${b.reviewWatermill?'mill':''}:${b.lit===false?'cold':'lit'}:${getBuildingGrammar()}:${getBuildingMute()?'mute':''}:${getCarvedPalette()}:${skinKeyPart(b)}:${b.progress===undefined||b.progress>=1?'':Math.floor(b.progress*10)}`;
   const hit=this.keys.get(k);
   if(hit===null||hit&&this.specs.has(hit))return hit;
   const v=carvedVariantFor(b);this.keys.set(k,v?v.key:null);if(v&&!this.specs.has(v.key))this.specs.set(v.key,variantSpec(v));return v?.key??null;
@@ -190,7 +190,7 @@ export class CarvedBuildingLayer{
    const key=this.keyFor(inst);if(!key)continue;seen.add(key);
    const distance=Math.hypot(inst.x-camera.x,inst.z-camera.z);
    const tier=budgetBuildingTier(tierFor(distance),rank,budget);
-   const grow=Math.max(.15,Math.min(1,inst.progress??1));
+   const grow=this.specs.get(key)?.tier?1:Math.max(.15,Math.min(1,inst.progress??1)); // rebuilt buildings rise part by part instead of being squashed
    if(tier<3){const b=this.bucket(key,tier as LodTier);if(b){
      if(b.count>=b.mesh.instanceMatrix.count)b.mesh=ensureInstanceCapacity(this.scene,b.mesh,b.count+1);
      this.orient(inst);this.p.set(inst.x,inst.y,inst.z);const owner=(inst as CarvedInstance&{b?:{storeys?:number}}).b;

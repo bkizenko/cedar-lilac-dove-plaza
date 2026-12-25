@@ -10,7 +10,7 @@
  * render the identical shader. Weathering (moss on north faces and bases, soot near the roof ridge, rain streaks under eaves, sun bleach, wet
  * darkening) is computed in the shader from the world normal, the height above the building base and three season uniforms; nothing here
  * touches the simulation. Legacy switch: setBuildingTextureMode('legacy') returns to the single shared 256 px grain map. */
-export const MATERIAL_LAYERS=['thatch','reed','timber','plank','wattle','mudbrick','plaster','ashlar','rubble','slate','tile','hide','turf'] as const;
+export const MATERIAL_LAYERS=['thatch','reed','timber','plank','wattle','mudbrick','plaster','ashlar','rubble','slate','tile','hide','turf','daub','earth','logwall','mat','bark'] as const;
 export type MaterialLayer=typeof MATERIAL_LAYERS[number];
 export const LAYER_COUNT=MATERIAL_LAYERS.length;
 export const NO_LAYER=255;
@@ -46,8 +46,8 @@ function genFor(l:MaterialLayer,size:number,seed:number):Gen{
  const s=seed+layerIndex(l)*131;
  switch(l){
   case 'thatch':return(u,v)=>{const w=u*48+(vn(u,v,6,6,s)-.5)*1.6+Math.sin(v*Math.PI*2*3+u*5)*.35,id=Math.floor(w),f=fr(w),tone=hash(id,0,s);
-   const c=fr(v*6+(vn(u*24,0,24,1,s+3)-.5)*.14),ledge=sm(cl(c/.3)),ragged=1-sm(cl((c-.9)/.1))*.5,hh=Math.sin(Math.PI*f)*.6*ledge*ragged+(1-c)*.25,t=.7+.22*tone+.12*vn(u,v,4,4,s+9);
-   return px(t*1.0,t*.93,t*.74,hh,.97,.5+.5*ledge*(1-Math.abs(f-.5)*.35),0);};
+   const c=fr(v*6+(vn(u*24,0,24,1,s+3)-.5)*.14),ledge=sm(cl(c/.3)),ragged=1-sm(cl((c-.9)/.1))*.5,hh=Math.sin(Math.PI*f)*.6*ledge*ragged+(1-c)*.25,t=(.62+.3*tone+.16*vn(u,v,4,4,s+9))*(.8+.2*ledge);
+   return px(t*1.0,t*.95,t*.84,hh,.97,.5+.5*ledge*(1-Math.abs(f-.5)*.35),0);};
   case 'reed':return(u,v)=>{const w=u*22+(vn(u,v,4,4,s)-.5)*.8,id=Math.floor(w),f=fr(w),tone=hash(id,0,s),node=Math.abs(fr(v*5+hash(id,5,s))-.5)<.012?.7:1,band=Math.abs(fr(v*2)-.5)<.03?.5:1;
    const hh=Math.sin(Math.PI*f)*.8*band,t=(.74+.22*tone)*node*(.6+.4*band);return px(t,t*.95,t*.72,hh,.9,.55+.45*Math.sin(Math.PI*f),0);};
   case 'timber':return(u,v)=>{const warp=(fbm(u,v,3,2,s)-.5)*.14,ring=Math.sin((v+warp+vn(u,v,2,8,s+2)*.04)*Math.PI*2*13),f=.5+.5*ring,weather=fbm(u,v,3,3,s+5),
@@ -63,23 +63,33 @@ function genFor(l:MaterialLayer,size:number,seed:number):Gen{
    if(exposed)return px(.58+.1*weave,.44+.08*weave,.3,.35+.3*(rod?1:0)*weave,.95,rod?.55:.3,0);
    const t=.82+.12*lump-.2*crack;return px(t,t*.93,t*.8,.55+.25*lump-.4*crack,.97,1-.7*crack,fbm(u,v,3,6,s+9));};
   case 'mudbrick':{const fl=flecks(size,Math.round(size*size/110),7*size/128,s);return(u,v,x,y)=>{const row=Math.floor(v*7),off=(row%2)*.5/3,bu=fr(u*3+off),bv=fr(v*7),mortar=bu<.035||bu>.965||bv<.05||bv>.95,id=Math.floor(u*3+off)+row*13,tone=hash(id,row,s),
-   lump=fbm(u,v,8,8,s+5),f=fl[y*size+x];if(mortar)return px(.62,.55,.45,.15,1,.3,0);
+   lump=fbm(u,v,8,8,s+5),f=fl[y*size+x];if(mortar)return px(.64,.58,.5,.15,1,.62,0);
    const t=.78+.14*tone+.1*(lump-.5);return px(f?t*1.12:t,f?t*1.0:t*.9,f?t*.72:t*.72,.55+.3*lump+(f?.12:0),.97,.9-.15*(1-lump),fbm(u,v,2,5,s+2));};}
-  case 'plaster':return(u,v)=>{const m=fbm(u,v,3,3,s,4),pit=hash(Math.floor(u*size),Math.floor(v*size),s)>.985?1:0,[f1,f2]=vor(u,v,3,s+4),crack=cl(1-(f2-f1)/.018)*(vn(u,v,3,3,s+8)>.5?1:0),stain=fr(0)+vn(u,v,9,2,s+12)*cl(vn(u,v,2,3,s+14)*1.6),t=.88+.1*(m-.5)-.18*pit-.12*stain-.25*crack;
-   return px(t,t*.975,t*.92,.5+.2*(m-.5)-.4*crack-.2*pit,.95,1-.7*crack-.3*pit,stain);};
+  case 'plaster':return(u,v)=>{const m=fbm(u,v,3,3,s,4),pit=hash(Math.floor(u*size),Math.floor(v*size),s)>.985?1:0,[f1,f2]=vor(u,v,3,s+4),crack=cl(1-(f2-f1)/.018)*(vn(u,v,3,3,s+8)>.5?1:0),stain=fr(0)+vn(u,v,9,2,s+12)*cl(vn(u,v,2,3,s+14)*1.6),t=.88+.1*(m-.5)-.18*pit-.12*stain-.1*crack;
+   return px(t,t*.975,t*.92,.5+.2*(m-.5)-.4*crack-.2*pit,.95,1-.3*crack-.2*pit,stain);};
   case 'ashlar':return(u,v)=>{const hs=[.18,.24,.16,.22,.2],ch=hs.map((_,i)=>hs.slice(0,i).reduce((a,b)=>a+b,0)),row=ch.findIndex((c,i)=>fr(v)>=c&&fr(v)<c+hs[i]);const r=Math.max(0,row),rv=(fr(v)-ch[r])/hs[r],n=2+(r%2),off=hash(r,0,s)*.5,bu=fr(u*n+off),id=Math.floor(u*n+off)+r*9,tone=hash(id,r,s),
-   joint=bu<.025||bu>.975||rv<.04||rv>.96,chisel=.5+.5*Math.sin((u*40+v*13+tone*9)*Math.PI),w=fbm(u,v,8,8,s+3);if(joint)return px(.5,.48,.45,.1,1,.25,0);
+   joint=bu<.025||bu>.975||rv<.04||rv>.96,chisel=.5+.5*Math.sin((u*40+v*13+tone*9)*Math.PI),w=fbm(u,v,8,8,s+3);if(joint)return px(.6,.58,.55,.1,1,.6,0);
    const t=.8+.14*tone+.05*chisel+.05*(w-.5);return px(t,t*.98,t*.94,.6+.2*w+.08*chisel-.15*Math.min(bu,1-bu<.1?1:0),.93,.95-.2*(1-sm(cl(rv*8))),vn(u,v,3,3,s+2));};
-  case 'rubble':return(u,v)=>{const [f1,f2,id]=vor(u,v,6,s),edge=f2-f1,mortar=edge<.08,dome=cl(1-f1*1.4),tone=id,w=fbm(u,v,12,12,s+5);if(mortar)return px(.5,.46,.4,.1,1,.2+edge*3,0);
+  case 'rubble':return(u,v)=>{const [f1,f2,id]=vor(u,v,6,s),edge=f2-f1,mortar=edge<.08,dome=cl(1-f1*1.4),tone=id,w=fbm(u,v,12,12,s+5);if(mortar)return px(.6,.57,.52,.1,1,.5+edge*3,0);
    const t=.68+.22*tone+.06*(w-.5),warm=hash(Math.floor(id*100),3,s);return px(t*(.95+.1*warm),t*.96,t*(.9+.06*(1-warm)),.35+.5*dome+.1*w,.95,.6+.4*sm(cl(edge*3)),vn(u,v,3,3,s+2));};
   case 'slate':return(u,v)=>{const row=Math.floor(v*8),bu=fr(u*4+(row%2)*.5),bv=fr(v*8),id=Math.floor(u*4+(row%2)*.5)+row*7,tone=hash(id,row,s),edge=bu<.02||bu>.98,shade=sm(cl(bv/.25))*.4+.6,lift=1-bv,
    w=fbm(u,v,10,10,s+3),t=(.66+.2*tone)*shade+.05*(w-.5);if(edge)return px(.3,.31,.33,.1,.9,.3,0);return px(t*.96,t*.99,t*1.05,.35+.5*lift+.1*w,.62,.5+.5*shade,vn(u,v,4,2,s+2));};
   case 'tile':return(u,v)=>{const row=Math.floor(v*5),cu=fr(u*6+(row%2)*.5),bv=fr(v*5),id=Math.floor(u*6+(row%2)*.5)+row*11,tone=hash(id,row,s),barrel=Math.sin(Math.PI*cu),lap=sm(cl(bv/.22)),w=fbm(u,v,6,6,s+3),
-   t=(.7+.2*tone)*(.55+.45*barrel)*(.7+.3*lap)+.06*(w-.5);return px(t*1.0,t*.86,t*.74,.2+.7*barrel*(.55+.45*lap),.85,.4+.5*lap*barrel+.1,vn(u,v,5,2,s+2));};
+   t=(.66+.26*tone)*(.55+.45*barrel)*(.62+.38*lap)+.06*(w-.5);return px(t*1.0,t*.93,t*.87,.2+.7*barrel*(.55+.45*lap),.85,.4+.5*lap*barrel+.1,vn(u,v,5,2,s+2));};
   case 'hide':return(u,v)=>{const [f1,f2,id]=vor(u,v,3,s),seam=f2-f1<.03,fibre=fbm(u*.5,v*3,4,24,s+2,3),mott=fbm(u,v,5,5,s+6),stitch=seam&&fr((u+v)*40)<.4,t=.72+.12*id+.14*(fibre-.5)+.08*(mott-.5);
-   if(stitch)return px(.3,.26,.2,.7,.8,.5,0);if(seam)return px(.45,.4,.34,.2,.9,.3,0);return px(t*1.0,t*.93,t*.82,.45+.3*fibre,.88,.8+.2*fibre,mott);};
+   if(stitch)return px(.45,.4,.33,.7,.8,.7,0);if(seam)return px(.56,.51,.44,.2,.9,.65,0);return px(t*1.0,t*.93,t*.82,.45+.3*fibre,.88,.8+.2*fibre,mott);};
   case 'turf':return(u,v)=>{const [f1,f2,id]=vor(u,v,4,s),edge=f2-f1<.06,blade=hash(Math.floor(u*size*.5),Math.floor(v*size*.25),s),clump=fbm(u,v,10,10,s+3),t=.62+.2*id+.14*blade+.08*(clump-.5);
-   if(edge)return px(.4,.33,.24,.2,1,.35,0);return px(t*.92,t*1.0,t*.62,.4+.4*blade+.15*clump,.98,.7+.3*blade,fbm(u,v,2,4,s+2));};
+   if(edge)return px(t*.72,t*.76,t*.5,.25,1,.8,0);return px(t*.94,t*1.0,t*.68,.4+.4*blade+.15*clump,.98,.7+.3*blade,fbm(u,v,2,4,s+2));};
+  // mud plaster smoothed by hand: arcs of the palm, straw flecks, a few drying cracks
+  case 'daub':{const fl=flecks(size,Math.round(size*size/260),6*size/128,s);return(u,v,x,y)=>{const [f1,f2]=vor(u,v,3,s+4),crack=cl(1-(f2-f1)/.02)*(vn(u,v,4,4,s+8)>.58?1:0),m=fbm(u,v,4,4,s,4),hand=.5+.5*Math.sin((v*7+Math.sin(u*Math.PI*2*3+hash(Math.floor(v*7),0,s)*6)*.22+m*.8)*Math.PI*2),f=fl[y*size+x],t=.83+.13*(m-.5)*1.6+.035*hand-.22*crack;
+   return px(f?t*1.08:t,f?t*1.03:t*.965,f?t*.84:t*.9,.5+.25*(m-.5)+.09*hand-.4*crack,.97,1-.6*crack,fbm(u,v,5,2,s+9));};}
+  case 'earth':return(u,v)=>{const m=fbm(u,v,5,5,s,4),g=hash(Math.floor(u*size),Math.floor(v*size),s),t=.82+.2*(m-.5)+.07*(g-.5);return px(t,t*.97,t*.92,.5+.4*(m-.5)+.1*g,1,.95,m);};
+  // stacked logs seen from afar: six to a tile, dark moss-chinked seams
+  case 'logwall':return(u,v)=>{const row=Math.floor(fr(v)*7),f=fr(fr(v)*7),bul=Math.sin(Math.PI*f),tone=hash(row,1,s),g=.5+.5*Math.sin((v+vn(u,v,3,14,s)*.03)*Math.PI*2*40),seam=f<.09||f>.93,crack=Math.abs(f-.5-.12*(hash(row,4,s)-.5))<.025&&vn(u,row/7,5,7,s+3)>.5?1:0;
+   if(seam)return px(.34,.31,.24,.05,1,.25,0);const t=(.7+.2*tone)*(.68+.32*bul)+.04*g-.2*crack;return px(t,t*.96,t*.9,.15+.7*bul-.2*crack,.92,.55+.45*bul,fbm(u,v,4,4,s+5));};
+  // checked weave of split cane or rush
+  case 'mat':return(u,v)=>{const X=u*14,Y=v*14,i=Math.floor(X),j=Math.floor(Y),fx=fr(X),fy=fr(Y),over=(i+j)%2===0,a=over?Math.sin(Math.PI*fx):Math.sin(Math.PI*fy),l=over?Math.sin(Math.PI*fy):Math.sin(Math.PI*fx),tone=hash(over?i:j,over?1:2,s),t=(.62+.26*tone)*(.62+.38*a)*(.8+.2*l);return px(t*1.02,t*.95,t*.76,.2+.6*a*l,.95,.45+.55*a,0);};
+  case 'bark':return(u,v)=>{const w=u*9+(vn(u,v,5,3,s)-.5)*1.4,f=fr(w),id=Math.floor(w),lap=fr(v*3+hash(id%9,1,s)*.12),len=vn(u,v,26,5,s+4),t=.62+.2*hash(id%9,2,s)+.16*len-(f<.1?.22:0)-(lap<.05?.25:0);return px(t,t*.95,t*.86,.4+.4*len-(f<.1?.3:0),.96,f<.1||lap<.05?.4:.95,len);};
  }
 }
 export type MaterialSet={size:number;layers:number;a:Uint8Array;b:Uint8Array;bytes:number;mipBytes:number};
@@ -99,7 +109,7 @@ export const TEXTURE_SIZES={standard:128,high:192,ultra:256} as const;
 export const textureSizeFor=(level:'standard'|'high'|'ultra')=>TEXTURE_SIZES[level]??128;
 
 // ---------------------------------------------------------------- material choice (per civ course / palette id / age)
-const COURSE_LAYER:Record<string,MaterialLayer>={rockcut:'ashlar',smooth:'plaster',brick:'mudbrick',timberPaper:'plaster',laterite:'ashlar',ashlar:'ashlar',rammed:'mudbrick',polygonal:'rubble',stucco:'plaster',weave:'reed',wattle:'wattle',log:'timber',felt:'hide',turf:'turf',thatch:'thatch',tile:'tile',plank:'plank',beam:'timber',cloth:'hide',earth:'mudbrick'};
+const COURSE_LAYER:Record<string,MaterialLayer>={rockcut:'ashlar',smooth:'plaster',brick:'mudbrick',timberPaper:'plaster',laterite:'ashlar',ashlar:'ashlar',rammed:'mudbrick',polygonal:'rubble',stucco:'plaster',weave:'reed',wattle:'wattle',log:'timber',felt:'hide',turf:'turf',thatch:'thatch',tile:'tile',plank:'plank',beam:'timber',cloth:'hide',earth:'earth',daub:'daub',logwall:'logwall',mat:'mat',bark:'bark'};
 const ID_LAYER:Record<string,MaterialLayer|null>={woodLight:'plank',woodMid:'timber',woodDark:'timber',woodEdge:'timber',woodInlay:'plank',trunk:'timber',thatch:'thatch',straw:'thatch',shingle:'plank',tile:'tile',slate:'slate',stone:'ashlar',stoneDark:'rubble',plaster:'plaster',mud:'mudbrick',cloth:'hide',clothRed:'hide',clothBlue:'hide',
  recess:null,foliage:null,foliageDark:null,moss:null,water:null,fire:null,iron:null};
 /** The layer a part material draws with, or NO_LAYER. `course` is the civ swatch's construction course, `era` the building's age (stone is rubble before era 2, ashlar after). */
@@ -112,14 +122,14 @@ export function layerForMat(mat:string,course?:string,era=2):number{
  return l?layerIndex(l):NO_LAYER;
 }
 /** Per-layer moss tolerance used by the shader (hide never grows moss). */
-export const LAYER_MOSS=[.8,.6,.8,.7,.6,.7,1,.6,1,.5,1,0,.3] as const;
-export const LAYER_IS_ROOF=[1,1,0,0,0,0,0,0,0,1,1,1,1] as const;
+export const LAYER_MOSS=[.8,.6,.8,.7,.6,.7,1,.6,1,.5,1,0,.3,.6,.2,.8,.1,1] as const;
+export const LAYER_IS_ROOF=[1,1,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,1] as const;
 
 // ---------------------------------------------------------------- GLSL (shared by the game layer and the preview)
 export type TextureUniforms={a:{value:unknown};b:{value:unknown};set:{value:number};bump:{value:number};wet:{value:number};sun:{value:number};moss:{value:number}};
 type ShaderLike={uniforms:Record<string,{value:unknown}>;vertexShader:string;fragmentShader:string};
 const arr=(a:readonly number[])=>a.map(v=>v.toFixed(2)).join(',');
-export const BUILDING_SHADER_KEY='bld-tex-v1';
+export const BUILDING_SHADER_KEY='bld-tex-v3';
 /** Patch a MeshStandardMaterial shader (instanced, vertex coloured, flat shaded) to use the packed set. Call BEFORE patchSnowShader. */
 export function patchBuildingShader(shader:ShaderLike,u:TextureUniforms){
  shader.uniforms.uBldA=u.a;shader.uniforms.uBldB=u.b;shader.uniforms.uBldSet=u.set;shader.uniforms.uBldBump=u.bump;shader.uniforms.uBldWet=u.wet;shader.uniforms.uBldSun=u.sun;shader.uniforms.uBldMoss=u.moss;
@@ -135,20 +145,21 @@ export function patchBuildingShader(shader:ShaderLike,u:TextureUniforms){
 precision highp sampler2DArray;
 uniform sampler2DArray uBldA;uniform sampler2DArray uBldB;uniform float uBldSet;uniform float uBldBump;uniform float uBldWet;uniform float uBldSun;uniform float uBldMoss;
 varying vec4 vBm;varying vec3 vBldN;varying float vBldY;varying vec3 vBldInst;
-const float BLD_MOSS[13]=float[13](${arr(LAYER_MOSS)});
-const float BLD_ROOF[13]=float[13](${arr(LAYER_IS_ROOF)});
+const float BLD_MOSS[${LAYER_COUNT}]=float[${LAYER_COUNT}](${arr(LAYER_MOSS)});
+const float BLD_ROOF[${LAYER_COUNT}]=float[${LAYER_COUNT}](${arr(LAYER_IS_ROOF)});
 vec2 bldHash2(vec2 p){p=vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3)));return fract(sin(p)*43758.5453);}
 vec3 bldPerturb(vec3 pos,vec3 N,vec2 dH,float fd){vec3 sx=normalize(dFdx(pos)),sy=normalize(dFdy(pos));vec3 R1=cross(sy,N),R2=cross(N,sx);float det=dot(sx,R1)*fd;vec3 g=sign(det)*(dH.x*R1+dH.y*R2);return normalize(abs(det)*N-g);}
 `)
   .replace('#include <map_fragment>',`
- float bldRough=1.0,bldH=0.0,bldOn=0.0;vec3 bldTint=vec3(1.0);float bldBleach=0.0,bldMoss=0.0;
+ vec2 bldDx=vec2(0.0),bldDy=vec2(0.0);float bldFade=0.0;float bldRough=1.0,bldH=0.0,bldOn=0.0;vec3 bldTint=vec3(1.0);float bldBleach=0.0,bldMoss=0.0;
 #ifdef USE_MAP
+ bldDx=dFdx(vMapUv);bldDy=dFdy(vMapUv);bldFade=1.0-smoothstep(0.012,0.04,max(length(bldDx),length(bldDy)));
  vec4 sampledDiffuseColor=texture2D(map,vMapUv);
  if(uBldSet>0.5&&vBm.x>0.002){
   bldOn=1.0;float lay=floor(vBm.x*255.0+0.5)-1.0,wear=vBm.y,hF=vBm.z,sd=vBm.w;
   vec2 off=bldHash2(vBldInst.xz*0.173+vBldInst.y)+sd*vec2(0.37,0.71);
-  vec2 uvT=vMapUv+off;vec4 A=texture(uBldA,vec3(uvT,lay));vec4 B=texture(uBldB,vec3(uvT,lay));
-  float nz=texture(uBldA,vec3(uvT*0.23+off,lay)).g;
+  vec2 uvT=vMapUv+off;vec4 A=textureGrad(uBldA,vec3(uvT,lay),bldDx,bldDy);vec4 B=textureGrad(uBldB,vec3(uvT,lay),bldDx,bldDy);
+  float nz=textureGrad(uBldA,vec3(uvT*0.23+off,lay),bldDx*0.23,bldDy*0.23).g;
   diffuseColor.rgb*=A.rgb*1.14*mix(1.0,B.g,0.85);bldH=A.a;bldRough=clamp(B.r/0.9,0.5,1.15);
   vec3 N=normalize(vBldN);float up=N.y,side=1.0-abs(up);int li=int(lay);
   float north=smoothstep(0.15,0.85,-N.z)*side,roofN=smoothstep(0.1,0.8,-N.z)*smoothstep(0.2,0.7,up),low=1.0-smoothstep(0.15,1.3,vBldY);
@@ -165,7 +176,7 @@ vec3 bldPerturb(vec3 pos,vec3 N,vec2 dH,float fd){vec3 sx=normalize(dFdx(pos)),s
   .replace('#include <alphamap_fragment>',`#include <alphamap_fragment>
  if(bldOn>0.5){diffuseColor.rgb*=bldTint;float bl=dot(diffuseColor.rgb,vec3(0.3,0.59,0.11));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(bl*1.1+0.02,bl*1.06+0.015,bl*0.98),bldBleach);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.17,0.21,0.09)*(0.7+0.6*bl),bldMoss);}`)
   .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n roughnessFactor=clamp(roughnessFactor*bldRough,0.05,1.0);')
-  .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n if(bldOn>0.5&&uBldBump>0.0){normal=bldPerturb(-vViewPosition,normal,vec2(dFdx(bldH),dFdy(bldH))*uBldBump,faceDirection);}');
+  .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n if(bldOn>0.5&&uBldBump>0.0){normal=bldPerturb(-vViewPosition,normal,clamp(vec2(dFdx(bldH),dFdy(bldH)),-0.12,0.12)*uBldBump*bldFade,faceDirection);}');
 }
 /** Per-vertex packing: bm = (layer, wear, height fraction within the part, per-part seed), all 0..255. */
 export const packBm=(layerPlus1:number,wear:number,hFrac:number,seed:number)=>[layerPlus1&255,Math.round(cl(wear)*255),Math.round(cl(hFrac)*255),Math.round(cl(seed)*255)] as const;
