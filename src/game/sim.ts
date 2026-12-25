@@ -7048,17 +7048,35 @@ export class Game {
     }
   }
 
+  /** A step begun and not yet finished: the live game may spread one over two pictures (frameSimulation.ts). Whoever asks for the next, or for the world through the engine, gets it finished first. */
+  private openStep:Generator<void,void>|null=null;
+  private stepBusy=false;
+  get stepOpen(){return !!this.openStep&&!this.stepBusy;}
+  beginStep(dt:number){this.finishStep();this.openStep=this.stepParts(dt);}
+  /** Work on the open step until told to stop. True when it is finished. */
+  moreOfStep(stop:()=>boolean):boolean{
+    const step=this.openStep;if(!step||this.stepBusy)return true;
+    this.stepBusy=true;let done=false;
+    try{while(!(done=!!step.next().done))if(stop())break;}catch(error){done=true;throw error;}finally{this.stepBusy=false;if(done)this.openStep=null;}
+    return done;
+  }
+  finishStep(){this.moreOfStep(()=>false);}
   step(dt: number, phaseProfile?:SimulationPhaseProfile) {
+    this.finishStep();
+    for(const part of this.stepParts(dt,phaseProfile))void part;
+  }
+  private *stepParts(dt: number, phaseProfile?:SimulationPhaseProfile):Generator<void,void> {
     if (!this.started) return;
     // Preserve 16x movement and combat limits even when fast-forwarding.
     const slices=Math.max(1,simulationSpeed(this.state.speed)/16);
     for(let i=0;i<slices;i++){
-      this.stepSlice(dt/slices,phaseProfile);
+      yield* this.stepSlice(dt/slices,phaseProfile);
       if(this.state.paused||this.state.ended)break;
     }
   }
 
-  private stepSlice(dt:number,phaseProfile?:SimulationPhaseProfile){
+  /** One slice of the world. It may be left at any `yield` and taken up again in the next picture; nothing may change the world in between. */
+  private *stepSlice(dt:number,phaseProfile?:SimulationPhaseProfile):Generator<void,void>{
     const phases=phaseProfile?.begin();
     beginFoodDemandTick(this);
     try {
@@ -7085,6 +7103,7 @@ export class Game {
         reconcileSiegeRams(this);
         updateSeasonReports(this);
         phases?.mark('production');
+        yield;
         tickFibre(this);
         tickClay(this);
         tickCopperStudies(this);
@@ -7103,7 +7122,7 @@ export class Game {
         tickObservedMethods(this);
         tickPracticalHelpers(this);
         tickVillageDefense(this);
-        phases?.mark('missions');
+        yield;phases?.mark('missions');
         tickSocietyMissionNeeds(this,sdt);
         tickCoastalTrade(this,sdt);
         tickRegionalPressing(this);tickTinLodes(this);tickLadderGoods(this);tickAge6Goods(this);tickRivalSteel(this);
@@ -7116,7 +7135,7 @@ export class Game {
         tickCampRelocation(this,sdt);
         tickRivalActivity(this);
         reconcileTradeReservations(this);
-        phases?.mark('construction');
+        yield;phases?.mark('construction');
         updateConstructionQueues(this);
         reconcileConstructionWorkers(this);
         reconcileFarmToolOwnership(this);
@@ -7145,9 +7164,9 @@ export class Game {
         for (const tr of this.state.tribes) {
           if (tr.tradeCd > 0) tr.tradeCd = Math.max(0, tr.tradeCd - sdt);
         }
-        phases?.mark('people');
+        yield;phases?.mark('people');
         beginPrisonerGuardQueries(this);beginBuildingQueries(this);beginDefenseNeighbors(this);beginSharedRoutes(this);
-        this.workBoard.beginResidentTurns();
+        this.workBoard.beginResidentTurns();let turns=0;
         for (const u of this.state.units) {
           if(u.draftCartOrder||u.draftCartPartner)draftCartAI(this,u,0);
           if(u.packPastureOrder)packPastureAI(this,u,0);
@@ -7236,10 +7255,11 @@ export class Game {
             endCommandActor(this,u,sdt);
             updateDefenseNeighbors(this,u);
           }
+          if((++turns&3)===0)yield;
         }
         this.workBoard.endResidentTurns();
         endPrisonerGuardQueries(this);endBuildingQueries(this);endDefenseNeighbors(this);endSharedRoutes(this);
-        phases?.mark('combat');
+        yield;phases?.mark('combat');
         tickRivalActivity(this);
         tickOccupation(this,sdt);
         syncRiverboats(this,sdt);tickBoatFishing(this,sdt);
@@ -7269,7 +7289,7 @@ export class Game {
         if ((this.state.time | 0) % 2 === 0) {
           for(const tr of this.state.tribes)if(isRivalTeam(tr.id)&&tr.alive)this.defendHome(tr.id);
         }
-        phases?.mark('ecology');
+        yield;phases?.mark('ecology');
         const huntingObstacles=this.tickWildlife(sdt);
         this.updateProjectiles(sdt,true,huntingObstacles);
         tickHousing(this,sdt);
@@ -7282,7 +7302,7 @@ export class Game {
         tickRouteWear(this,sdt);tickWaystations(this,sdt);tickWonders(this,sdt);
         tickVisitors(this,sdt);
         tickTradeParties(this,sdt);tickExplorationParties(this,sdt);tickPlayerSeaVoyages(this,sdt);tickDockStaffing(this);
-        phases?.mark('economy');
+        yield;phases?.mark('economy');
         this.tickRoutes(sdt);
         tickTradeFocus(this);
         tickBackToWork(this);familiesMove(this,0);tickAutoTrade(this);tickHallPlans(this);tickFamineAid(this);tickAutoFarmTools(this);tickHomes(this);tickAutoWorks(this);
@@ -7307,24 +7327,24 @@ export class Game {
           if (b.type === "townhall" && this.state.buildingMaintenanceVersion===undefined && !b.maintenance && b.hp > 0 && b.hp < b.maxHp)
             b.hp = Math.min(b.maxHp, b.hp + 8 * sdt);
         }
-        phases?.mark('society');
+        yield;phases?.mark('society');
         this.tickInfluence(sdt);
         tickFrontiers(this);
         this.tickRegen(sdt);
         this.tickPeople(sdt);
         tickSurvival(this,sdt);
         tickCaptivity(this,sdt);
-        phases?.mark('observation');
+        yield;phases?.mark('observation');
         this.updateVision(sdt);
         tickPrestigeEvidence(this,geographicInfluenceDiagnostics(this,0).paintReady);
         tickEncounters(this);
         if (Math.floor(this.state.time) !== Math.floor(this.state.time-sdt)) tickPeace(this);
         if (Math.floor(this.state.time) !== Math.floor(this.state.time - sdt)) recordDiscoveries(this);
-        phases?.mark('rivals');
-        for (let i = 1; i < this.state.tribes.length; i++) this.rivalTick(i, sdt);
+        yield;phases?.mark('rivals');
+        for (let i = 1; i < this.state.tribes.length; i++) {this.rivalTick(i, sdt);yield;}
         tickRivalConquest(this); // may swap this.state (whole-society handover), so it runs after every rival has had its turn
 
-        phases?.mark('reconciliation');
+        yield;phases?.mark('reconciliation');
         reconcileTradeReservations(this);
         reconcileHaulageProjects(this);
         for (const u of this.state.units) if (u.hp <= 0) {recordSettlementDeath(this,u);finishCampTrip(this,u);finishRaidPlan(this,u,'lost');recordPrisonerDeath(this,u);cancelMethodRecordPickup(this,u);releaseDraftCart(this,u);releasePackAnimal(this,u);this.paths.delete(u.id);}

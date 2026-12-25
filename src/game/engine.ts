@@ -52,7 +52,7 @@ import {campBuildingIssue} from './stoneStages';
 import {beginHousingUpgrade,beginHomeUse,setHousingPaused,housingAdoptionIssue} from './housing';
 import {AutosaveController} from './autosave';
 import {fibreWorkshopPlacementLevel} from '../scene/fibreWorkshop';
-import {advanceFrameSimulation} from './frameSimulation';
+import {advanceFrameSimulation,FramePacer} from './frameSimulation';
 import {towerBuildConfiguration} from './towerPlatforms';
 import {rememberRenderStyle,type RenderStyle} from './graphics';
 import type {DrawDistance} from './drawDistance';
@@ -335,7 +335,13 @@ export class Engine {
   readonly profile = new RuntimeProfile();
   entityFrustumCensus(){return this.view.entityFrustumCensus(this.game);}
   setPerformanceExpanded(open:boolean){this.profile.simulationPhases.enabled=open;this.profile.personMethods.setEnabled(open,this.game);}
-  game: Game;
+  private world!:Game;
+  /** Set while the picture is made: that part of the frame reads the world and never changes it. */
+  private looking=false;
+  private pacer=new FramePacer();
+  /** The village. A step still open from the last picture is finished before anybody reads, orders or saves; only the picture itself looks at `world` as it stands. */
+  get game():Game{const g=this.world;if(!this.looking&&g?.stepOpen)g.finishStep();return g;}
+  set game(g:Game){this.world=g;}
   readonly autosave:AutosaveController;
   private originalGame: Game | null = null;
   private originalWorkerHost:SimulationWorkerHost|null=null;
@@ -2262,12 +2268,17 @@ export class Engine {
       else if (document.hidden) {
         this.simAccumulator = 0;
       } else {
+        const world=this.world,pacer=this.pacer,profiled=this.profile.personMethods.enabled||this.profile.simulationPhases.enabled;
         if(this.profile.personMethods.enabled)this.profile.personMethods.attach(this.game);
-        const scheduling=advanceFrameSimulation(this.simAccumulator,dt,
-          step=>this.profile.measure('simulation',()=>this.game.step(step,this.profile.simulationPhases)));
+        // Someone reading the timers wants whole steps, timed as such.
+        const scheduling=profiled?advanceFrameSimulation(this.simAccumulator,dt,
+          step=>this.profile.measure('simulation',()=>this.game.step(step,this.profile.simulationPhases))):
+          (pacer.pending=this.simAccumulator,pacer.advance(dt,{get open(){return world.stepOpen;},begin:step=>world.beginStep(step),more:stop=>this.profile.measure('simulation',()=>world.moreOfStep(stop))}));
         this.simAccumulator=scheduling.pendingSeconds;
         this.profile.recordScheduling(scheduling);
       }
+      const afterStep=performance.now();
+      this.looking=!this.workerHost&&!this.firstPerson.active;
       this.updateScore(dt);
       this.updateProceduralAudio(dt);
       if(this.firstPerson.active||document.hidden){
@@ -2297,11 +2308,15 @@ export class Engine {
       this.hudAcc += dt;
       if (this.hudAcc > (fast||this.game.state.units.length+this.game.state.buildings.length>=400?0.35:0.18)) {
         this.hudAcc = 0;
+        this.looking=false;
         this.profile.measure('interface',()=>this.pushHud());
+        this.looking=!this.workerHost&&!this.firstPerson.active;
       }
+      this.pacer.noteRest(performance.now()-afterStep);
       {const sname=this.game.seasonMix().name;if(this.lastSeasonName&&sname!==this.lastSeasonName&&this.saveAcc>3)this.saveAcc=19;this.lastSeasonName=sname;}
       // Only real explorers approaching an edge can grow the world. The normal
       // checkpoint lifecycle protects the occupied map before loading its outer ring.
+      this.looking=false;const world=this.world;
       const now=performance.now();
       if(now>=this.frontierCheckAt&&this.commandReady&&!this.game.testMode&&this.game.started&&!this.game.state.paused){
         this.frontierCheckAt=now+3000;
@@ -2322,7 +2337,7 @@ export class Engine {
       if (this.saveAcc > 18) {
         this.saveAcc = 0;
         // Nothing to save while paused or before the clock moved: skip the full snapshot (about 1 MB of state) instead of rebuilding it every 18 s.
-        if(this.game.state.time!==this.lastAutosaveTime){this.lastAutosaveTime=this.game.state.time;this.profile.measure('save',()=>this.autosave.request());}
+        if(world.state.time!==this.lastAutosaveTime){this.lastAutosaveTime=this.game.state.time;this.profile.measure('save',()=>this.autosave.request());}
       }
       this.failFrames = 0;
     } catch (err) {
@@ -2332,7 +2347,7 @@ export class Engine {
         this.failFrames = 0;
         this.safetyLower('the renderer reported errors');
       }
-    }
+    } finally {this.looking=false;}
   };
 
   pushHud() {
