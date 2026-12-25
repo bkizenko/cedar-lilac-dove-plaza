@@ -857,7 +857,7 @@ export class WorldView {
   getDetailLevel(): DetailLevel { return getDetailLevel(); }
   setDetailLevel(level: DetailLevel) {
     setDetailLevel(level);
-    this.applyQuality(this.quality);
+    this.applyQuality(this.wantedQuality);
     this.carvedLayer?.setBump(DETAIL_RULES.bump[getDetailLevel()]);
     this.setupComposer();
     this.lastRenderAt = 0;
@@ -910,8 +910,19 @@ export class WorldView {
     return { bands: this.drawBandsNow, minFar: 800 + this.dist * 2, inView, key, prime, detail: TREE_DETAIL[this.treeStep], lift: this.eyePose ? 0 : Math.round(p.distanceTo(this.look) / 4) * 4, reveal: this.revealScale };
   }
 
+  private nextQuality: "low" | "med" | "high" | null = null;
+  /** The level in force, or the one on its way. */
+  get wantedQuality() { return this.nextQuality ?? this.quality; }
+  /** Change the graphics level of a running game without a stop: Low draws straight to the screen and the others through the finishing pass, and every shader differs between the two. The new ones are built first. */
+  changeQuality(q: "low" | "med" | "high") {
+    if (!this.warmth.running || this.lost || (q === "low") === !this.composer) { this.applyQuality(q); return; }
+    this.nextQuality = q;
+    this.warmth.prepare(this.scene, q === "low" ? null : new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }));
+  }
+
   applyQuality(q: "low" | "med" | "high") {
-    this.warmth?.whole();
+    this.nextQuality = null;
+    this.warmth?.again();
     this.quality = q;
     // Wind sway of grass and trees is the costly, busy part: still on Low, gentle on Medium, full only on High.
     painterSway().uWind.value = q === "low" ? 0 : q === "med" ? 0.35 : 0.8;
@@ -3105,6 +3116,7 @@ export class WorldView {
     {const now=performance.now(),gap=this.lastFrameAt?now-this.lastFrameAt:0;this.lastFrameAt=now;if(observeFrameGap&&this.renderScale&&this.renderScale.observe(gap,!document.hidden,this.frameWorkMs)!==null)this.applyRenderScale();}
     this.updateGroundViews();
     beginRendererFrame(this.renderer.info);
+    if (this.nextQuality && this.warmth.prepared(this.scene, this.camera)) this.applyQuality(this.nextQuality);
     this.warmth?.begin();
     try {
     try {
