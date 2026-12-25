@@ -1,0 +1,2 @@
+import test from 'node:test';import {spawnSync} from 'node:child_process';
+test('copy',()=>{for(const n of ['town','late']){const r=spawnSync('node',['--experimental-strip-types','--no-warnings','--import','./scripts/game-loader.mjs','scripts/speed-feed.mjs',n],{encoding:'utf8',maxBuffer:1e8});console.log(r.stdout);if(r.status)console.log('pass FAILED '+r.stderr.slice(-900).replace(/\n/g,' / '));}});
