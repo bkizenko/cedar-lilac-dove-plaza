@@ -1,0 +1,29 @@
+typecheck	ok
+soldier-controls.test.mjs	ok	# pass 5
+battle.test.mjs	FAILED
+battle.test.mjs	not ok 2 - equal cost: the right soldier wins, and nobody fights to the last man
+battle.test.mjs	  ---
+battle.test.mjs	  duration_ms: 3849.352304
+battle.test.mjs	  type: 'test'
+battle.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/battle.test.mjs:32:1'
+battle.test.mjs	  failureType: 'testCodeFailure'
+battle.test.mjs	  error: 'cavalry against archer took 47.12500000017144s'
+battle.test.mjs	  code: 'ERR_ASSERTION'
+battle.test.mjs	  name: 'AssertionError'
+battle.test.mjs	  expected: true
+battle.test.mjs	  actual: false
+battle.test.mjs	  operator: '=='
+battle.test.mjs	  stack: |-
+battle.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/battle.test.mjs:35:64)
+battle.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+hud-docks-layout.test.mjs	ok	# pass 8
+loose-body.test.mjs	ok	# pass 4
+civ-theme.test.mjs	ok	# pass 7
+engine-dispatch.test.mjs	FAILED
+simulation-worker.test.mjs	FAILED
+late2-polish.test.mjs	ok	# pass 2
+battle-field.test.mjs	ok	# pass 11
+trade-ui-people.test.mjs	ok	# pass 3
+compact-hud.test.mjs	ok	# pass 5
+grow-strip.test.mjs	ok	# pass 6
+soldier-orders.test.mjs	ok	# pass 8
