@@ -1,0 +1,10 @@
+scripts/plots.test.mjs
+scripts/discovery.test.mjs
+scripts/organic-methods.test.mjs
+scripts/moment-feed.test.mjs
+scripts/foragers.test.mjs
+scripts/man5-seed-trial.test.mjs
+scripts/eras-writing.test.mjs
+scripts/methods-core.test.mjs
+scripts/food3.test.mjs
+scripts/nomadic-cultivation.test.mjs
