@@ -1,11 +1,15 @@
-.sb{position:absolute;z-index:12;left:50%;bottom:132px;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;max-width:min(560px,calc(100vw - 760px));pointer-events:none}
+.sb{position:absolute;z-index:12;left:calc(50% + 118px);bottom:112px;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;width:max-content;max-width:min(520px,calc(100vw - 760px));pointer-events:none}
 .sb button{pointer-events:auto;display:flex;align-items:center;gap:7px;min-height:40px;padding:4px 12px;font:600 15px/1.2 var(--font-sans,system-ui);color:#fbf1dc;background:rgba(20,17,14,.86);border:1px solid rgba(214,178,110,.55);border-radius:4px;cursor:pointer}
 .sb button:hover{background:rgba(58,44,30,.95)}
 .sb button.is-on{border-color:#f0c979;box-shadow:inset 0 0 0 1px #f0c979}
 .sb b{font-size:18px;font-variant-numeric:tabular-nums}
-.sb i{font:600 14px/1 var(--serif,Georgia,serif);color:#f0c979}
+.sb i{font:600 14px/1 var(--font-sans,system-ui);color:#f0c979}
 .sb-group,.sb-kinds{position:relative;display:flex;gap:6px}
 .sb .sb-x{position:absolute;right:-9px;top:-11px;min-height:24px;width:24px;padding:0;justify-content:center;border-radius:50%}
 .sb-kinds{padding-left:8px;border-left:1px solid rgba(214,178,110,.4)}
 #game-root>canvas[data-aim=attack]{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M3 3l3 8 11 11-3 3 2 2 4-4 6 6 3-3-6-6 4-4-2-2-3 3L11 6z' fill='%23f6e7c4' stroke='%231a120c' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E") 3 3,crosshair!important}
-@media(max-width:1160px){.sb{max-width:calc(100vw - 24px)}}
+/* the row above the bar is theirs while there is an army */
+body:has(.sb) .hw .hw-status .hw-hint{visibility:hidden}
+/* a box drawn over the ground must not mark the words on the panels */
+#game-root{user-select:none;-webkit-user-select:none}#game-root :is(input,textarea,[contenteditable=true]){user-select:text;-webkit-user-select:text}
+@media(max-width:1160px){.sb{left:50%;max-width:calc(100vw - 24px)}}
