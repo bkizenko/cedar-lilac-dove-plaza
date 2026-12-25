@@ -2,6 +2,7 @@
  * Ask, and the best hull these people know how to build and can pay for is begun; if it cannot be, one plain reason comes back.
  * Nobody builds for the sake of it: a people wants a ship when somebody it could deal with is only reachable, or better reached, by water,
  * when its boats are all out and goods are waiting, or when its cargoes keep filling the hull it has. */
+import {openWater} from './waterNavigation';
 import type {Game} from './sim';
 import type {Building} from './types';
 import {beginBoatService,beginRiverboat,riverboatWaterPoint} from './boats';
@@ -58,7 +59,7 @@ export function askForShip(g:Game,team:number,dockId?:number,/** only a hull wit
   if(own.length)return raise(g,team,own[0]);
   const why=buildingEraIssue(g,'dock',team);if(why)return no(why);
   const cost=buildingCost('dock',g,team);if(!g.canAfford(team,cost))return no(`A dock comes first: needs ${Object.entries(cost).filter(([,n])=>n).map(([k,n])=>`${n} ${k}`).join(', ')}`);
-  const site=knownCoastalLaunchSites(g,team,team===0?(x,z)=>g.exploredAt(x,z):rivalKnowsFn(g,team))[0];if(!site)return no('We know no shore where a dock could stand');
+  const site=knownCoastalLaunchSites(g,team,team===0?(x,z)=>g.exploredAt(x,z):rivalKnowsFn(g,team)).sort((a,b)=>Number(openWater(g,b.launch))-Number(openWater(g,a.launch)))[0];if(!site)return no('We know no shore where a dock could stand');
   if(!g.placeBuilding('dock',site.x,site.z,team))return no('The dock could not be placed');
   const b=g.state.buildings.at(-1)!;return b.type==='dock'&&b.team===team?raise(g,team,b):no('The dock could not be placed');
  }
@@ -79,7 +80,7 @@ export type ShipUse={why:'reach'|'cheaper'|'more'|'bigger';partner:number;over:n
 const recent=(g:Game,team:number,other?:number)=>(g.state.tradeNeeds?.offers??[]).filter(o=>(o.from===team||o.to===team)&&(other===undefined||o.from===other||o.to===other)&&!['declined','failed'].includes(o.phase)&&g.state.time-o.createdAt<yearSecondsOf(g.state));
 /** Water these people could set out from: their boats, their docks, or a shore where a dock could go. */
 function launches(g:Game,team:number){const own=g.state.buildings.filter(b=>b.team===team&&b.type==='dock'&&b.hp>0).map(d=>launchWater(g,d)).filter(p=>!!p);
- return own.length?own:knownCoastalLaunchSites(g,team,team===0?(x,z)=>g.exploredAt(x,z):rivalKnowsFn(g,team)).slice(0,3).map(s=>s.launch);}
+ return own.length?own:knownCoastalLaunchSites(g,team,team===0?(x,z)=>g.exploredAt(x,z):rivalKnowsFn(g,team)).filter((s,i)=>i<1||openWater(g,s.launch)).slice(0,4).map(s=>s.launch);}
 /** Why this people wants a ship it does not have, or null when it has no use for one. */
 export function shipUse(g:Game,team:number):ShipUse|null{
  const mine=hulls(g,team),offers=(g.state.tradeNeeds?.offers??[]).filter(o=>o.from===team);

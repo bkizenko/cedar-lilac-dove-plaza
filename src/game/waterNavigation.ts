@@ -154,3 +154,11 @@ export function tickWaterNavigationPreparation(g:Game){
  }finally{r.metrics.slices++;r.metrics.maximumSliceMs=Math.max(r.metrics.maximumSliceMs,performance.now()-start);}
 }
 export function waterNavigationPreparationStatus(g:Game){const entry=runtimes.get(g),r=entry?.world===g.world&&entry.state===g.state?entry:undefined;return{pending:r?.pending.size||0,...(r?.metrics||{slices:0,maximumSliceMs:0,builds:0,baseReuses:0,labelReuses:0,restarts:0})};}
+
+const sizes=new WeakMap<WaterNavigation,Map<number,number>>();
+/** Is this water a sea to sail on, and not a pond? More than about half a hectare in one piece. */
+export function openWater(g:Game,p:{x:number;z:number}):boolean{
+ const nav=waterChart(g),cell=g.world.size/nav.width,half=g.world.size/2,label=nav.labels[Math.floor((p.z+half)/cell)*nav.width+Math.floor((p.x+half)/cell)];if(!label)return false;
+ let m=sizes.get(nav);if(!m){m=new Map();for(const l of nav.labels)if(l)m.set(l,(m.get(l)??0)+1);sizes.set(nav,m);}
+ return(m.get(label)??0)*cell*cell>5000;
+}
