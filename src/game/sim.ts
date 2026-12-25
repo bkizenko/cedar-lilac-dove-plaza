@@ -208,7 +208,7 @@ import {tickCaravanRoutes,recordCaravanDelivery,waitForCaravan} from './caravanR
 import {availableToPlanner,hasTaskCommitment} from './workCommitments';
 import {acceptWorkerCommand,resetCommandDiagnostics} from './commandGateway';
 import {BOAT_STRIDE} from './boatClasses';
-import {commandRiverboat,riverboatAI,syncRiverboats,riverboatLoadSpeed,recallRiverboat} from './boats';
+import {commandRiverboat,riverboatWaterPoint,riverboatAI,syncRiverboats,riverboatLoadSpeed,recallRiverboat} from './boats';
 import {copperStudyAI,developRivalCopper,pauseCopperStudy,tickCopperStudies} from './materialStudy';
 import {recordCampaign} from './campaignHistory';
 import {reportDeaths} from './deathCause';
@@ -1743,9 +1743,8 @@ export class Game {
     if (type === "dock") {
       if (this.height(x, z) < this.waterAt(x,z) - 0.12) return "The dock would sink";
       const nearSite = (this.world.dockSites || []).some((s) => Math.hypot(s.x - x, s.z - z) < 7);
-      if (nearSite) return null;
-      let shore = false;
-      for (let i = 0; i < 10; i++) {
+      let shore = nearSite;
+      for (let i = 0; !shore && i < 10; i++) {
         const a = (i / 10) * Math.PI * 2;
         const h = this.height(x + Math.cos(a) * 7, z + Math.sin(a) * 7);
         if (h < this.waterAt(x+Math.cos(a)*7,z+Math.sin(a)*7) + 0.38) {
@@ -1754,6 +1753,9 @@ export class Game {
         }
       }
       if (!shore) return "Put the dock on the white posts by the water";
+      // A shore marker or a single wet sample can be a narrow inlet.
+      // Use the same clearance as the boatwright before committing timber.
+      if (!riverboatWaterPoint(this,x,z)) return "Move the dock closer to open water to launch boats";
     }
     if(isWaterWorksType(type))return waterWorksPlacementIssue(this,type,x,z,_team);
     return null;
