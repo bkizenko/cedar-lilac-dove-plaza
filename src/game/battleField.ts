@@ -4,6 +4,8 @@ import {ensureForcesState} from './forces/index';
 import {buildSkins} from './skinState';
 import {DEFAULT_PEOPLE_SKIN_ID} from './peoples';
 import {newBuildingFabric} from './buildingFabric';
+import {commanderOf,COMMANDER_RULES,promoteCommander} from './commanders';
+import {rulerChoice,tickCompanies} from './company/life';
 import {assignCompanies,blowWatch,enableCombatDoctrine,suitedFormation} from './combatDoctrine';
 import {declareSocietyHostility} from './societyRelations';
 import {dismissHost,fighter,marchAsHost,strength} from './battle';
@@ -124,7 +126,7 @@ function raise(g:Game,type:FieldKind,team:number,x:number,z:number,skill:number,
  const u=g.spawnUnit(type,x,z,team),d=UNITS[type];
  // The peoples of a village game start with small gifts of their own. Here the same arms are worth the same on both sides.
  u.hp=u.maxHp=Math.round(d.hp*AGE_STAT[age]);u.dmg=d.dmg*AGE_STAT[age];u.range=d.range;u.speed=d.speed;u.rof=d.rof;
- u.combatXP=skill?6*Math.min(5,skill)**2:0;u.militia=true;u.garment={item:'lightClothes',condition:1} as Unit['garment'];
+ u.combatXP=skill?6*Math.min(5,skill)**2:0;if(skill)u.discipline=Math.min(1,skill*.18);u.militia=true;u.garment={item:'lightClothes',condition:1} as Unit['garment'];
  bases.set(u,{speed:u.speed,range:u.range,dmg:u.dmg,rof:u.rof,maxHp:u.maxHp});return u;
 }
 /** Everyone who took the field on each side, the fallen too. Read by the result. */
@@ -134,7 +136,7 @@ export const rosterOf=(g:Game)=>rosters.get(g)!;
 /** Put both armies in their places. Before the fight this can be done again and again on the same ground. */
 export function deployArmies(g:Game,set:FieldSettings){
  const s=g.state,at=STANDS[set.place],foe=enemyTeam(set.place);
- s.units=[];s.formations=[];s.projectiles=[];s.particles=[];s.floaters=[];g.clearSelect();watchBlows(g);
+ s.units=[];s.formations=[];s.commanders=undefined;s.projectiles=[];s.particles=[];s.floaters=[];g.clearSelect();watchBlows(g);
  // Strength and nerve belong to the person (people.ts reads them from the number they were born with): new people every time, so no fight is a copy of the last.
  for(let i=Math.floor(Math.random()*97);i>0;i--)g.id();
  const roster:Roster={mine:[],theirs:[],startedAt:null,spots:new Map()};rosters.set(g,roster);clearFled(g);
@@ -148,7 +150,15 @@ export function deployArmies(g:Game,set:FieldSettings){
 function muster(g:Game,army:Army,team:number,at:Stand,toward:Stand,set:FieldSettings):Unit[]{
  const units:Unit[]=[];
  for(const gr of army.groups)for(let i=0;i<gr.count&&units.length<FIELD.most;i++)units.push(raise(g,gr.type,team,at.x,at.z,army.skill,set.age));
- applyTune(g,set.tune);place(g,units,at,Math.atan2(toward.x-at.x,toward.z-at.z));return units;
+ applyTune(g,set.tune);place(g,units,at,Math.atan2(toward.x-at.x,toward.z-at.z));head(g,units,army.skill);return units;
+}
+/** A leader for every company, as tried as the people behind them. The last thing they learned is left for the player to choose. */
+function head(g:Game,units:readonly Unit[],skill:number){
+ tickCompanies(g,1);const seen=new Set<number>();
+ for(const u of units){const c=commanderOf(g,u.id);if(!c||seen.has(c.id))continue;seen.add(c.id);
+  c.level=Math.max(1,Math.min(5,skill));c.xp=COMMANDER_RULES.levelXp[c.level-1];c.promotionPoints=c.level-1;
+  const far=units.filter(v=>commanderOf(g,v.id)===c&&v.range>=8).length*3>=c.memberIds.length;c.deeds=far?{shot:2,held:1.5,drilled:1}:{held:2,charged:1.5,drilled:1};
+  while(c.promotionPoints>(u.team===0?1:0)){const p=rulerChoice(g,c);if(!p||!promoteCommander(g,c.id,p).accepted)break;}}
 }
 /** Stand them in ranks round this spot, facing that way. */
 function place(g:Game,units:Unit[],at:Stand,facing:number){

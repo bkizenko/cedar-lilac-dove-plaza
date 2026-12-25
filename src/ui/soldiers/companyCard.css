@@ -1,0 +1,11 @@
+.cc{display:grid;gap:6px}
+.cc-head{display:flex;align-items:center;gap:7px;font-size:15px}
+.cc-head span{opacity:.75;font-variant-numeric:tabular-nums}
+.cc-head i{display:inline-flex;color:#f0c979}
+.cc p{margin:0;font-size:14px}
+.cc-pick{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
+.cc-pick button{display:grid;justify-items:center;align-content:start;gap:4px;padding:8px 5px;color:inherit;font-family:inherit;background:rgba(242,199,107,.14);border:1px solid rgba(242,199,107,.6);border-radius:var(--hw-r-m,6px);cursor:pointer}
+.cc-pick button:hover{background:rgba(242,199,107,.3)}
+.cc-pick svg{color:#f7d891}
+.cc-pick b{font-size:14px;line-height:1.15}
+.cc-pick small{font-size:13px;line-height:1.2;opacity:.85}

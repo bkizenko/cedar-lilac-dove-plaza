@@ -54,7 +54,7 @@ import {HenLayer} from './henLayer';
 import {WaterVesselLayer} from './waterVesselLayer';
 import {WornGarmentLayer} from './wornGarments';
 import {WornArmorLayer} from './wornArmor';
-import {PeopleAdapter} from './peopleAdapter';
+import {battleColours,PeopleAdapter} from './peopleAdapter';
 import {unitFeedbackVisible,pointerNearPerson,MAX_SELECTION_RINGS} from '../game/unitFeedback';
 import {activeRaider} from '../game/defense';
 import {admitVisibleUnits} from './unitRenderAdmission';
@@ -101,6 +101,7 @@ import {earnedHex,type PaletteAllowance} from '@/game/palette/rules';
 import {earnSkin} from './eraPalette';
 import {WonderLayer} from './wonderLayer';
 import {EngineLayer,enginesAbout} from './engineLayer';
+import {StandardLayer} from './standardLayer';
 import {HallBorders} from './hallBorders';
 import {RuinLayer} from './ruinLayer';
 import {ruinViews} from '../game/ruinsWorld';
@@ -1755,6 +1756,7 @@ export class WorldView {
     this.updateDay(game, dt);
     this.biomeScene?.sync(game,this.vegetationFocus(),this.quality,dt,this.treeView(false));this.biomeScene?.setTime(game.state.time);this.biomeScene?.setWind?.(game.state.weather==='storm'?.8:game.state.weather==='rain'||game.state.weather==='flood'?.25:.04);
     this.wildPlantLayer?.sync(game);
+    if(this.standards||game.state.commanders?.roster.length)(this.standards??=new StandardLayer(this.scene)).sync(game,performance.now()/1000,this.camera,team=>battleColours.get(game)?.[team]??(TEAM_STYLE[team]||TEAM_STYLE[0]).unit,this.shadowsEnabled&&this.quality!=='low');
     if(game.state.fires){this.fireLayer??=new FireLayer(this.scene);this.fireLayer.sync(game,performance.now()/1000,this.camera,this.quality,(id,n)=>this.carvedLayer?.surfaceOf(id,n)??null);}else if(this.fireLayer){this.fireLayer.dispose();this.fireLayer=null;}
     this.syncNature(game);
     this.syncWildlife(game);
@@ -2365,7 +2367,7 @@ export class WorldView {
     layer.sync(ruinViews(game),this.camera.position,(x,z)=>game.height(x,z));
   }
   /** Planes, rockets and tanks (eras after steam); nothing is built until the first one exists. */
-  private engineLayer:EngineLayer|null=null;
+  private engineLayer:EngineLayer|null=null;private standards:StandardLayer|null=null;
   private wonderLayer:WonderLayer|null=null;
   /** Wonders (state.wonders) drawn through the owner's skin; nothing is built until a record exists. */
   private syncWonders(game:Game){
@@ -3756,7 +3758,7 @@ export class WorldView {
       (meshes.roof.material as THREE.Material).dispose();
     }
     if(this.lawnGlow){const glow=this.lawnGlow.material as THREE.MeshBasicMaterial;glow.map?.dispose();glow.dispose();this.lawnGlow=undefined;}
-    this.carvedLayer?.dispose();this.carvedLayer=null;this.wonderLayer?.dispose();this.wonderLayer=null;this.engineLayer?.dispose();this.engineLayer=null;this.ruinLayer?.dispose();this.ruinLayer=null;this.carvedOwners.clear();
+    this.carvedLayer?.dispose();this.carvedLayer=null;this.wonderLayer?.dispose();this.wonderLayer=null;this.engineLayer?.dispose();this.engineLayer=null;this.standards?.dispose();this.standards=null;this.ruinLayer?.dispose();this.ruinLayer=null;this.carvedOwners.clear();
     this.bldMeshes.clear();this.buildingInstances.clear();
     this.unitMeshes.clear();this.unitInstanceOwners.clear();
     this.haulageMeshes.clear();
