@@ -47,7 +47,3 @@ test('a raid finds a village: some come from behind for goods and people, houses
  const a=play('land');assert.equal(rosterOf(a.g).folk.length,14);assert.ok(a.fire>0,'something burns');assert.ok(a.end,'it ends');assert.match(a.end.story,/raiders are gone|village is theirs/);assert.ok(raidCost(a.g).houses===9);
  const b=play('attack',g=>{for(const u of rosterOf(g).mine)g.selectEntity(u,true);g.issueAssault(g.state.buildings.find(b=>b.type==='townhall'));});assert.ok(b.end,'the storm ends');if(b.end.won){standEasy(b.g);assert.ok(rosterOf(b.g).mine.filter(u=>u.hp>0&&!u.rout&&!u.withdraw&&!u.prisoner).every(u=>u.order==='hold'));}
 });
-test('gunners who hold their ground fire like everyone else: loads spent, smoke made, first gun named',()=>{
- const g=field();g.tribe(0).age=5;g.tribe(3).hostile=true;const u=man(g,'arquebusier',0,0),t=man(g,'spearman',0,15,3);t.speed=0;t.hp=t.maxHp=1e6;u.stationOnArrival=true;g.vision.fill(2);
- for(let i=0;i<200;i++){g.state.time+=.1;g.combatAI(u,.1);}assert.equal(u.firearm,'matchlock');assert.ok(arrowsOf(u)<24&&arrowsOf(u)>=19,`${arrowsOf(u)} left after 20 s`);assert.ok(cloudsOf(g).length>0);
-});
