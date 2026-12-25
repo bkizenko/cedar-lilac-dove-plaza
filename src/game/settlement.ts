@@ -267,6 +267,7 @@ export function farmWork(g: Game, u: Unit, b: Building, dt: number) {
       u.carry += n;
       u.carryType = "food";
       u.carryFood = c.kind||"grain";
+      g.observeGatheredLoad?.(u,"food",n,b.id);
       if (u.carry >= carryingCapacity(u,"food") || c.remaining === 0) u.order = "return";
     }
   }

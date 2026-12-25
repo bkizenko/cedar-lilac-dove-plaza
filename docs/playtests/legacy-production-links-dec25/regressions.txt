@@ -1,0 +1,95 @@
+[hearthwild save] rejected: !validWorkToolsUnit(u)
+✔ old axes keep their wear fraction on load only, without replacing other tools or modifying the input (11499.163459ms)
+✔ current wear stays exact, and invalid tools outside the historical range still fail (0.304698ms)
+[hearthwild save] rejected: validProductionState
+[hearthwild save] rejected: validProductionState
+[hearthwild save] rejected: validProductionState
+✔ Continue restores an omitted job link and finishes the same paid batch once (13734.459268ms)
+✔ a missing ledger releases the orphan job without refunding paid supplies or deleting carried goods (12949.160276ms)
+✔ Continue rejects conflicting ownership rather than guessing which paid job to assign (11552.161149ms)
+[hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+[hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+[hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+[hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+[hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+[hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+[hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+[hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+[hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+[hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+[hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+[hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+[hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+[hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+[hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+✔ an occupied village slot is never mistaken for an empty profile when its contents cannot load (9.876795ms)
+✔ a genuinely empty profile and an isolated Test Lab save do not count as a real village (0.427048ms)
+✔ the real startup guard refuses to reset or replace an unreadable held village (1.699459ms)
+[hearthwild save] rejected: missing state field seed
+[hearthwild save] rejected: missing state field time
+[hearthwild save] rejected: missing state field age
+[hearthwild save] rejected: missing state field tribes
+[hearthwild save] rejected: missing state field units
+[hearthwild save] rejected: missing state field buildings
+[hearthwild save] rejected: missing state field trees
+[hearthwild save] rejected: missing state field stones
+[hearthwild save] rejected: missing state field forage
+[hearthwild save] rejected: missing state field fish
+[hearthwild save] rejected: missing state field copper
+[hearthwild save] rejected: missing state field iron
+[hearthwild save] rejected: missing state field projectiles
+[hearthwild save] rejected: missing state field floaters
+[hearthwild save] rejected: missing state field particles
+[hearthwild save] rejected: missing state field selBld
+[hearthwild save] rejected: missing state field paused
+[hearthwild save] rejected: missing state field speed
+[hearthwild save] rejected: missing state field ended
+[hearthwild save] rejected: missing state field endReason
+[hearthwild save] rejected: missing state field banner
+[hearthwild save] rejected: missing state field bannerT
+[hearthwild save] rejected: missing state field placing
+[hearthwild save] rejected: missing state field placeIssue
+[hearthwild save] rejected: missing state field nextId
+[hearthwild save] rejected: missing state field walkDirty
+[hearthwild save] rejected: missing state field agePicks
+[hearthwild save] rejected: missing state field pendingAge
+[hearthwild save] rejected: missing state field event
+[hearthwild save] rejected: missing state field eventT
+[hearthwild save] rejected: missing state field weather
+[hearthwild save] rejected: missing state field weatherT
+[hearthwild save] rejected: missing state field birthT
+[hearthwild save] rejected: missing state field marketT
+[hearthwild save] rejected: missing state field deals
+[hearthwild save] rejected: missing state field raidT
+[hearthwild save] rejected: missing state field wildlife
+[hearthwild save] rejected: missing state field routes
+[hearthwild save] rejected: missing state field routeOffer
+[hearthwild save] rejected: missing state field routeOfferT
+[hearthwild save] rejected: missing state field routePopups
+[hearthwild save] rejected: missing state field yearOffset
+[hearthwild save] rejected: missing state field raidWave
+[hearthwild save] rejected: missing state field regions
+[hearthwild save] rejected: missing state field richRes
+[hearthwild save] rejected: missing state field harvestDay
+[hearthwild save] rejected: missing state field yieldT
+[hearthwild save] repaired non-finite state.eventT
+[hearthwild save] rejected: non-finite state.time
+[hearthwild save] rejected: non-finite number field hp
+✔ the saved sample itself loads (precondition) (5355.720296ms)
+✔ every blank() state field outside the frozen required list loads from an older save that lacks it (5530.695115ms)
+✔ every blank() default field is recorded in REQUIRED_STATE_FIELDS or fills in on load (3279.539458ms)
+✔ units: every optional per-entity field loads when absent (new fields need a default) (2948.18825ms)
+✔ buildings: every optional per-entity field loads when absent (new fields need a default) (814.230235ms)
+✔ trees: every optional per-entity field loads when absent (new fields need a default) (157.358262ms)
+✔ tribes: every optional per-entity field loads when absent (new fields need a default) (1566.527315ms)
+✔ wildlife: every optional per-entity field loads when absent (new fields need a default) (213.269272ms)
+✔ a non-finite top-level timer is repaired, a non-finite clock is a specific named rejection (102.96527ms)
+✔ a rejection names the check and never a person: reason text is specific (63.30976ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 18
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 117228.740461

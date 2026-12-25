@@ -1,0 +1,148 @@
+[hearthwild save] rejected: validFibreState
+[hearthwild save] rejected: validFibreState
+[hearthwild save] rejected: validFibreState
+[hearthwild save] rejected: validFibreState
+[hearthwild save] rejected: validFibreState
+[hearthwild save] rejected: validFibreState
+[hearthwild save] rejected: validFibreState
+✖ natural observed living-tree fibre becomes actual paid cordage and an owned useful basket, with finite timber tradeoff and save provenance (4672.199337ms)
+✔ loaded harvesting ownership and a mid-trip save preserve one real load; returning releases the source and delivery does not duplicate it (13378.16375ms)
+✔ sources have finite seasonal budgets, winter has zero regrowth, and felled vegetation cannot produce free fibre (6156.17632ms)
+✖ actual owned basket terminal wear and death lose equipment without inventory refund or stacked transport bonuses (2129.659331ms)
+✔ manual hearth fallback is paid, slower and resumable; real fibre work is represented once in read-only workload (25197.706959ms)
+✖ strict fibre saves reject fabricated source position, negative yield, oversized loads, impossible basket condition and duplicate stock provenance (4384.093062ms)
+✔ a fibre carrier dying inside the actual survival tick accounts for load/equipment before body cleanup and saves strictly (6886.359348ms)
+✔ an older save without the fibre ledger returns the exact load without recreating or refunding a source (5758.522686ms)
+✔ missing fibre history preserves an explicit Move and malformed present history remains rejected (5008.080991ms)
+✔ an empty orphan fibre job releases its internal Hold without opening a source (4767.968417ms)
+✔ three finite fibre loads unload beside an overfull real cache exactly once, preserving position and save conservation (5656.613365ms)
+✔ volume-nonincreasing physical crafting can process loose fibre without expanding protected capacity or bypassing paid slots (5281.701608ms)
+✔ workload storage blockers use the same actual output and paid-parking rules as execution without mutating jobs (2856.533337ms)
+[hearthwild save] rejected: missing state field seed
+[hearthwild save] rejected: missing state field time
+[hearthwild save] rejected: missing state field age
+[hearthwild save] rejected: missing state field tribes
+[hearthwild save] rejected: missing state field units
+[hearthwild save] rejected: missing state field buildings
+[hearthwild save] rejected: missing state field trees
+[hearthwild save] rejected: missing state field stones
+[hearthwild save] rejected: missing state field forage
+[hearthwild save] rejected: missing state field fish
+[hearthwild save] rejected: missing state field copper
+[hearthwild save] rejected: missing state field iron
+[hearthwild save] rejected: missing state field projectiles
+[hearthwild save] rejected: missing state field floaters
+[hearthwild save] rejected: missing state field particles
+[hearthwild save] rejected: missing state field selBld
+[hearthwild save] rejected: missing state field paused
+[hearthwild save] rejected: missing state field speed
+[hearthwild save] rejected: missing state field ended
+[hearthwild save] rejected: missing state field endReason
+[hearthwild save] rejected: missing state field banner
+[hearthwild save] rejected: missing state field bannerT
+[hearthwild save] rejected: missing state field placing
+[hearthwild save] rejected: missing state field placeIssue
+[hearthwild save] rejected: missing state field nextId
+[hearthwild save] rejected: missing state field walkDirty
+[hearthwild save] rejected: missing state field agePicks
+[hearthwild save] rejected: missing state field pendingAge
+[hearthwild save] rejected: missing state field event
+[hearthwild save] rejected: missing state field eventT
+[hearthwild save] rejected: missing state field weather
+[hearthwild save] rejected: missing state field weatherT
+[hearthwild save] rejected: missing state field birthT
+[hearthwild save] rejected: missing state field marketT
+[hearthwild save] rejected: missing state field deals
+[hearthwild save] rejected: missing state field raidT
+[hearthwild save] rejected: missing state field wildlife
+[hearthwild save] rejected: missing state field routes
+[hearthwild save] rejected: missing state field routeOffer
+[hearthwild save] rejected: missing state field routeOfferT
+[hearthwild save] rejected: missing state field routePopups
+[hearthwild save] rejected: missing state field yearOffset
+[hearthwild save] rejected: missing state field raidWave
+[hearthwild save] rejected: missing state field regions
+[hearthwild save] rejected: missing state field richRes
+[hearthwild save] rejected: missing state field harvestDay
+[hearthwild save] rejected: missing state field yieldT
+[hearthwild save] repaired non-finite state.eventT
+[hearthwild save] rejected: non-finite state.time
+[hearthwild save] rejected: non-finite number field hp
+✔ the saved sample itself loads (precondition) (5442.078503ms)
+✔ every blank() state field outside the frozen required list loads from an older save that lacks it (6493.88368ms)
+✔ every blank() default field is recorded in REQUIRED_STATE_FIELDS or fills in on load (7466.380374ms)
+✔ units: every optional per-entity field loads when absent (new fields need a default) (6049.400536ms)
+✔ buildings: every optional per-entity field loads when absent (new fields need a default) (1137.326296ms)
+✔ trees: every optional per-entity field loads when absent (new fields need a default) (508.941745ms)
+✔ tribes: every optional per-entity field loads when absent (new fields need a default) (2728.183803ms)
+✔ wildlife: every optional per-entity field loads when absent (new fields need a default) (295.272254ms)
+✔ a non-finite top-level timer is repaired, a non-finite clock is a specific named rejection (420.072399ms)
+✔ a rejection names the check and never a person: reason text is specific (174.041816ms)
+ℹ tests 23
+ℹ suites 0
+ℹ pass 20
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 176712.385183
+
+✖ failing tests:
+
+test at scripts/fibre-production.test.mjs:8:1
+✖ natural observed living-tree fibre becomes actual paid cordage and an owned useful basket, with finite timber tradeoff and save provenance (4672.199337ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+
+    assert.ok(p)
+
+      at TestContext.<anonymous> (file:///workspace/scratch/2c4b5a1ff1cb/traffic.538l5o/scripts/fibre-production.test.mjs:8:418)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.start (node:internal/test_runner/test:1292:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at scripts/fibre-production.test.mjs:11:1
+✖ actual owned basket terminal wear and death lose equipment without inventory refund or stacked transport bonuses (2129.659331ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+
+    assert.ok(p)
+
+      at TestContext.<anonymous> (file:///workspace/scratch/2c4b5a1ff1cb/traffic.538l5o/scripts/fibre-production.test.mjs:11:599)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at scripts/fibre-production.test.mjs:13:1
+✖ strict fibre saves reject fabricated source position, negative yield, oversized loads, impossible basket condition and duplicate stock provenance (4384.093062ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception.
+      at TestContext.<anonymous> (file:///workspace/scratch/2c4b5a1ff1cb/traffic.538l5o/scripts/fibre-production.test.mjs:13:585)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: undefined,
+    operator: 'throws',
+    diff: 'simple'
+  }

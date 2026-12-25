@@ -1,0 +1,21 @@
+scripts/defense-two-town.mjs 53ms
+{"time":4937.100000000356,"wave":6,"borrowed":[3539,5528,3374,5528,3524,3524,5528,5630,3524,5528,5532,5528,5532],"returned":[3539,5528,3374,5528,3524,3524,5528,5630,3524,5528,5532,5528,5532],"batches":[5528,5528,3524,5528,3524,5532],"pending":[],"delivered":[]}
+{"handoff":3371,"at":4960.850000000356,"home":3442,"store":3467,"type":"townhall","worker":true}
+{"time":5075.850000000356,"wave":7,"borrowed":[3450,3524,3912,3538],"returned":[3450,3524,3912,3538],"batches":[3450,3538],"pending":[],"delivered":[]}
+node:internal/modules/run_main:122
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: no fresh local load
+    at file://<repo>/scripts/defense-two-town.mjs:190:8
+    at ModuleJob.run (node:internal/modules/esm/module_job:274:25)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:644:26)
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:116:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '=='
+}
+
+Node.js v22.15.0

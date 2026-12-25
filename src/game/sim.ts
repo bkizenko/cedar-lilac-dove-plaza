@@ -515,6 +515,7 @@ export class Game {
   onRouteBlocked?:(u:Unit)=>void;
   /** Optional playtest observations. The returned callback reads stock after the transfer. */
   observeDefenseKit?:(action:'borrow'|'return',u:Unit,store:SupplyDrop)=>()=>void;
+  observeDefenseWait?:(u:Unit,reason:'cargo'|'approach'|'alarm'|'danger',store?:SupplyDrop,foe?:Unit)=>void;
   observeUnloading?:(u:Unit,store:SupplyDrop)=>void;
   observeGatheredLoad?:(u:Unit,resource:ResKind,gained:number,source:number)=>void;
   tradeTeam = 1;
@@ -2424,6 +2425,7 @@ export class Game {
     if(u.recruitingAt!==undefined){delete u.recruitingAt;u.jobLock=false;}
     delete u.playerTactical;delete u.withdraw;delete u.townGoal;delete u.assault;delete u.disbanding;delete u.drilling;delete u.onCall;if(reason!=='defense-return')delete u.called;
     delete u.autoDefenseHunt;
+    delete u.wildlifeStandDown;
     // A newer order supersedes the walk to the armoury, including an automatic call.
     const call=this.state.armingCall;
     if(call?.ids.includes(u.id)){
@@ -5441,10 +5443,39 @@ export class Game {
     // The horn overrides every mission, including foreign visits and settlement journeys.
     if(u.recalled) {
       if(u.enslavedFrom!==undefined&&waitForTradeEscort(this,u))return;
-      const homes=supplyDrops(this,u.team).sort((a,b)=>Number(b.kind==='building'&&b.id===u.homeHall)-Number(a.kind==='building'&&a.id===u.homeHall)||Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z));
+      // Any friendly supply entrance can take back the militia kit. Keep the
+      // assigned hall first for actual recalls, repatriation and deliveries.
+      // During the working phase the paid batch is at its workplace. Its
+      // maker can deposit a weapon locally without redirecting a shipment.
+      const kitOnly=u.demobilizing&&u.militia&&!u.repatriating&&!u.expedition&&!u.townResourceDelivery&&
+        !u.carry&&!u.waterWork?.liters&&u.methodRecordCargoId===undefined&&
+        (u.productionProjectId===undefined||this.state.production?.projects.some(p=>
+          p.id===u.productionProjectId&&p.actorId===u.id&&p.team===u.team&&p.phase==='working'))&&
+        !u.tradeCargoPending&&!u.housingCargo&&!u.packJourneySupplies&&!u.weaponCargo&&
+        u.armorCargoId===undefined&&u.farmToolCargoId===undefined&&
+        !Object.values(u.itemCargo??{}).some(n=>n>0);
+      const homes=supplyDrops(this,u.team).sort((a,b)=>{
+        if(!kitOnly){
+          const priority=Number(b.kind==='building'&&b.id===u.homeHall)-Number(a.kind==='building'&&a.id===u.homeHall);
+          if(priority)return priority;
+        }
+        return Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z);
+      });
       let home:SupplyDrop|undefined,spot:{x:number;z:number}|null=null;
       for(const h of homes){const p=supplyApproach(this,u,h);if(p){home=h;spot=p;break;}}
       if(!home||!spot){
+        // Water has an established fallback at reachable owned buildings.
+        // Unload it before asking the barracks to take back the borrowed kit.
+        if(u.demobilizing&&u.militia&&(u.waterWork?.liters??0)>0){
+          const water=waterDropFor(this,u);
+          if(water){
+            u.tx=water.spot.x;u.tz=water.spot.z;
+            if(!supplyReached(this,u,water.drop,water.spot))this.steer(u,dt);
+            else if(deliverWaterCargo(this,u)>0)this.workBoard.waterWorkChanged();
+            u.workReason="Standing down — bringing water to a reachable cache";
+            return;
+          }
+        }
         if(u.demobilizing&&approachFallbackBarracks(this,u,dt))return;
         // Connectivity cannot find an entrance while the resident occupies a
         // newly blocked coarse cell. Let steering physically leave that cell;
