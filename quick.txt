@@ -1,0 +1,6 @@
+scripts/carved-buildings.test.mjs
+scripts/late-buildings.test.mjs
+scripts/late-ways.test.mjs
+scripts/building-grounding.test.mjs
+scripts/renderer-observability.test.mjs
+scripts/civ-skin.test.mjs
