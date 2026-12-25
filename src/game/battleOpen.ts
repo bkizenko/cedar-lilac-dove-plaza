@@ -33,7 +33,7 @@ export function openField(e:Engine,set:FieldSettings=settings){
  const ahead=Math.min(far*.5,dist*.18-rear);
  const shift=((start+end)/2-.5)*cameraWidth*(dist-ahead*Math.cos(.86));
  const x=at.mine.x+forwardX*ahead+forwardZ*shift,z=at.mine.z+forwardZ*ahead-forwardX*shift;
- v.look.set(x,game.height(x,z)+.5,z);
+ v.look.set(x,Math.max(game.height(x,z),game.waterAt(x,z))+.5,z);
  v.dist=dist;v.pitch=.86;v.yaw=Math.atan2(-dx,-dz);
  e.canvas.focus();e.pushHud();
 }

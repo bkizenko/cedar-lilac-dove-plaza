@@ -8,6 +8,7 @@ import {assignCompanies,blowWatch,enableCombatDoctrine,suitedFormation} from './
 import {declareSocietyHostility} from './societyRelations';
 import {dismissHost,fighter,marchAsHost,strength} from './battle';
 import {clearFled,fledFrom,leavingField} from './fieldStep';
+import {manFleet,startSeaBattle} from './sea/sandbox';
 import {createRaidPlan} from './raidIntent';
 import {tuneCombat,type CombatTuning} from './combatTuning';
 import {FORMATION_RULES} from './formations';
@@ -16,7 +17,7 @@ import type {BldType,ResourceNode,Unit,UnitType} from './types';
 /** The ground and the two armies behind /?sandbox=battle. Everything after that is the game itself: its engine, orders, rules and rival commanders.
  * North is -z. The player is team 0; the other side is a rival people, or raiders. */
 export const FIELD={size:1040,segs:512,land:150,water:.42,/** most on one side */most:200,rival:1,raiders:3} as const;
-export const PLACES=[['field','Open field'],['ford','River ford'],['hill','Take the hill'],['attack','Attack the walls'],['defend','Hold the walls'],['land','Raiders by land'],['boat','Raiders by boat']] as const;
+export const PLACES=[['field','Open field'],['ford','River ford'],['hill','Take the hill'],['attack','Attack the walls'],['defend','Hold the walls'],['land','Raiders by land'],['boat','Raiders by boat'],['sea','At sea']] as const;
 export type Place=typeof PLACES[number][0];
 export const FIELD_KINDS=['spearman','archer','swordsman','cavalry','hoplite','pikeman','arquebusier','rifleman','fieldGun'] as const satisfies readonly UnitType[];
 export type FieldKind=typeof FIELD_KINDS[number];
@@ -63,6 +64,7 @@ export const STANDS:Record<Place,{mine:Stand;theirs:Stand;walls?:0|1;look:Stand;
  attack:{mine:{x:100,z:62},theirs:{x:100,z:-10},walls:1,look:{x:100,z:26},dist:88},
  defend:{mine:{x:100,z:-10},theirs:{x:100,z:76},walls:0,look:{x:100,z:12},dist:84},
  land:{mine:{x:100,z:-10},theirs:{x:92,z:96},walls:0,look:{x:98,z:10},dist:84},
+ sea:{mine:{x:0,z:322},theirs:{x:0,z:262},look:{x:0,z:300},dist:96},
  boat:{mine:{x:112,z:-24},theirs:{x:141,z:-26},walls:0,look:{x:126,z:-24},dist:84},
 };
 export const enemyTeam=(p:Place)=>p==='land'||p==='boat'?FIELD.raiders:FIELD.rival;
@@ -137,13 +139,26 @@ export function deployArmies(g:Game,set:FieldSettings){
  s.units=[];s.formations=[];s.projectiles=[];s.particles=[];s.floaters=[];g.clearSelect();watchBlows(g);
  // Strength and nerve belong to the person (people.ts reads them from the number they were born with): new people every time, so no fight is a copy of the last.
  for(let i=Math.floor(Math.random()*97);i>0;i--)g.id();
- const roster:Roster={mine:[],theirs:[],startedAt:null,spots:new Map()};rosters.set(g,roster);clearFled(g);
+ const roster:Roster={mine:[],theirs:[],startedAt:null,spots:new Map()};rosters.set(g,roster);clearFled(g);s.boats=[];
+ if(set.place==='sea'){sendToSea(g,set,roster);return roster;}
  roster.mine=muster(g,set.armies[0],0,at.mine,at.theirs,set);
  roster.theirs=foe===3?band(g,set,at.theirs,at.mine):muster(g,set.armies[1],foe,at.theirs,at.mine,set);
  applyTune(g,set.tune);
  for(const u of roster.mine){u.stationOnArrival=true;u.workReason='Ready';g.selectEntity(u,true);roster.spots.set(u.id,{x:u.x,z:u.z});}
  holdStill(roster.theirs);
  return roster;
+}
+/** Two fleets on open water. The same people, in the ships of their age; from here on the rules of the sea carry the fight (src/game/sea). */
+function sendToSea(g:Game,set:FieldSettings,r:Roster){
+ const at=STANDS.sea,crew=(a:Army,team:number,p:Stand)=>a.groups.flatMap(gr=>Array.from({length:gr.count},()=>raise(g,gr.type==='cavalry'||gr.type==='fieldGun'?'spearman':gr.type,team,p.x,p.z,a.skill,set.age))).slice(0,FIELD.most);
+ g.state.conflict='balanced';for(const id of [0,FIELD.rival])g.tribe(id).items={...(g.tribe(id).items??{}),gunpowder:400};
+ r.mine=crew(set.armies[0],0,at.mine);r.theirs=crew(set.armies[1],FIELD.rival,at.theirs);applyTune(g,set.tune);
+ manFleet(g,0,r.mine,set.age,at.mine,Math.PI);manFleet(g,FIELD.rival,r.theirs,set.age,at.theirs,0);
+ for(const u of r.mine){u.workReason='Ready';g.selectEntity(u,true);r.spots.set(u.id,{x:u.x,z:u.z});}
+}
+function orderFleet(g:Game,set:FieldSettings,to:Enemy){
+ const boats=(g.state.boats??[]).filter(b=>b.hp>0),theirs=boats.filter(b=>b.team!==0),ours=boats.filter(b=>b.team===0);
+ if(to==='attack')startSeaBattle(g,theirs,ours);else for(const b of theirs)b.war=to==='hold'?{v:1,kind:'hold',x:b.x,z:b.z,until:g.state.time+1e5,own:true}:undefined;
 }
 function muster(g:Game,army:Army,team:number,at:Stand,toward:Stand,set:FieldSettings):Unit[]{
  const units:Unit[]=[];
@@ -191,6 +206,7 @@ function guardTown(units:readonly Unit[]){dismissHost(units);for(const u of unit
 /** Tell the other side what to do, before or in the middle of the fight. Raiders only ever come to raid. */
 export function setEnemy(g:Game,set:FieldSettings,to:Enemy=set.enemy){
  const r=rosterOf(g),up=r.theirs.filter(u=>u.hp>0&&!u.prisoner);r.startedAt??=g.state.time;if(!up.length||enemyTeam(set.place)===3)return;
+ if(set.place==='sea'){orderFleet(g,set,to);return;}
  if(to==='still')holdStill(up);
  else if(to==='attack'){dismissHost(up);const mine=r.mine.filter(u=>u.hp>0),at=set.place==='defend'?TOWN:mine.length?{x:mine.reduce((n,u)=>n+u.x,0)/mine.length,z:mine.reduce((n,u)=>n+u.z,0)/mine.length}:STANDS[set.place].mine;sendHost(g,up.filter(u=>!u.rout),at);}
  else if(set.place==='attack')guardTown(up);
@@ -226,7 +242,7 @@ export function tally(g:Game,units:readonly Unit[]):Tally{
  for(const u of units){
   const k=kinds.get(u.type)??{type:u.type,up:0,of:0};kinds.set(u.type,k);k.of++;
   if(u.hp<=0||u.prisoner||u.type==='worker')t.fell++;
-  else if(away.has(u)||leavingField(u)||u.seaRaid?.phase==='retreat'||u.hp<=u.maxHp*.2)t.ran++;
+  else if(away.has(u)||u.boat===undefined&&leavingField(u)||u.seaRaid?.phase==='retreat'||u.hp<=u.maxHp*.2)t.ran++;
   else{t.up++;k.up++;t.power+=strength(u)*(.35+.65*(u.nerve??1));}
  }
  t.kinds=[...kinds.values()];return t;

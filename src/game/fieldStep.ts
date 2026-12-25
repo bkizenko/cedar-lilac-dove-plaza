@@ -15,6 +15,9 @@ import {guardDutyAI,tickGuardDuties} from './guardDuty';
 import {tickCommanders} from './commanders';
 import {tickGates} from './fortifications';
 import {tickSquads} from './squads';
+import {riverboatAI,syncRiverboats} from './boats';
+import {tickNaval} from './navalFleet';
+import {tickSeaWar} from './sea/war';
 
 const fled=new WeakMap<Game,Set<Unit>>();
 /** Those who have left this field for good, by their own legs. */
@@ -26,7 +29,7 @@ export const leavingField=(u:Unit)=>!!u.rout||!!u.withdraw&&u.withdraw.by!=='ord
 function letGo(g:Game){
  // A beaten man does not sit down between the armies: he keeps going until he is off the field.
  for(const u of g.state.units)if(u.team!==0&&u.team!==3&&u.hp>0&&!u.prisoner&&!u.rout&&!u.withdraw&&(u.order==='idle'||u.order==='hold')&&leavingField(u)){const c=g.campOf(u.team);u.stationOnArrival=undefined;u.target=null;u.order='move';u.tx=c.x;u.tz=c.z;u.workReason='Leaving the field';g.invalidateRoute(u);}
- const edge=(g.world.islandR??150)-12,out=g.state.units.filter(u=>u.hp>0&&!u.prisoner&&Math.max(Math.abs(u.x),Math.abs(u.z))>=edge&&leavingField(u)&&u.frontierArrival?.phase!=='approach');
+ const edge=(g.world.islandR??150)-12,out=g.state.units.filter(u=>u.hp>0&&!u.prisoner&&(u.hullRecovery?true:!u.boat&&Math.max(Math.abs(u.x),Math.abs(u.z))>=edge&&leavingField(u)&&u.frontierArrival?.phase!=='approach'));
  if(!out.length)return;const all=fled.get(g)??new Set<Unit>();fled.set(g,all);for(const u of out)all.add(u);g.state.units=g.state.units.filter(u=>!all.has(u));
 }
 /** One tick of a field where only fighting happens. It calls the very rules a village uses, in the village's order (see stepSlice in sim.ts),
@@ -39,6 +42,7 @@ export function stepField(g:Game,dt:number){
  const town=s.buildings.length>0; // the alarm of a town: nothing to raise it for in open country
  if(!town)for(const u of s.units)if(u.emergency)delete u.emergency;
  g.eachFieldActor((u:Unit)=>{
+  if((u.boat||u.hullRecovery)&&riverboatAI(g,u,dt))return;
   if(raiderRetaliationAI(g,u,dt))return;
   if(u.frontierArrival&&u.seaRaid&&!u.prisoner&&(frontierArrivalAI(g,u,dt)||seaRaidAI(g,u,dt)))return;
   if(prisonerAI(g,u,dt)||battleAI(g,u,dt)||town&&emergencyResponse(g,u,dt)||siegeRamAI(g,u,dt)||captureIntentAI(g,u,dt)||massRaidAI(g,u,dt))return;
@@ -46,6 +50,7 @@ export function stepField(g:Game,dt:number){
   if(u.drill!=null&&(u.team===0||u.standingGuard)){g.drillAI(u,dt);return;}
   if(u.team!==0&&u.type!=='worker')g.barbarianAI(u,dt);else g.combatAI(u,dt);
  });
+ if(s.boats?.length){syncRiverboats(g,dt);tickNaval(g,dt);tickSeaWar(g);}
  g.separate(dt);tickFormations(g,dt);tickBattle(g,dt);tickFightCues(g);
  tickGuardDuties(g);tickSquads(g);tickCommanders(g,dt);
  g.updateProjectiles(dt);g.updateTowers(dt);removeDepartedFrontierRaiders(g);
