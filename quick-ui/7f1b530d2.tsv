@@ -1,0 +1,62 @@
+typecheck	ok
+civ-theme.test.mjs	ok	# pass 7
+moment-feed.test.mjs	ok	# pass 7
+quick-deals.test.mjs	ok	# pass 4
+leader-stance.test.mjs	ok	# pass 4
+grow-strip.test.mjs	ok	# pass 6
+deeds-ages.test.mjs	ok	# pass 5
+troubles.test.mjs	ok	# pass 11
+commerce.test.mjs	ok	# pass 7
+hud-docks-layout.test.mjs	ok	# pass 8
+trade-sheet.test.mjs	ok	# pass 6
+building-growth.test.mjs	ok	# pass 3
+hud-layout-lay1.test.mjs	FAILED
+hud-layout-lay1.test.mjs	not ok 6 - handle dock starts below the Road stops card
+hud-layout-lay1.test.mjs	  ---
+hud-layout-lay1.test.mjs	  duration_ms: 0.863454
+hud-layout-lay1.test.mjs	  type: 'test'
+hud-layout-lay1.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/hud-layout-lay1.test.mjs:32:1'
+hud-layout-lay1.test.mjs	  failureType: 'testCodeFailure'
+hud-layout-lay1.test.mjs	  error: |-
+hud-layout-lay1.test.mjs	    The input did not match the regular expression /--hw-roads-bottom/. Input:
+hud-layout-lay1.test.mjs	    
+hud-layout-lay1.test.mjs	    "import {Tent,Home,Hotel,Hammer,Flame} from 'lucide-react';\n" +
+hud-layout-lay1.test.mjs	      "import type {Engine} from '../../game/engine';\n" +
+hud-layout-lay1.test.mjs	      "import {stationViews,stationsOf,type StationView} from '../../game/waystations';\n" +
+hud-layout-lay1.test.mjs	      "import './roads.css';\n" +
+hud-layout-lay1.test.mjs	      '\n' +
+hud-layout-lay1.test.mjs	      '/** Road stops disclosure in Journeys → Expeditions: one short row per known stop. No paragraphs: what it is, what is in the store, who used it. */\n' +
+trade-needs.test.mjs	ok	# pass 27
+raider-bands.test.mjs	FAILED
+raider-bands.test.mjs	not ok 5 - hired against a people they go there, and the victim may learn who paid; the same for the player and for others
+raider-bands.test.mjs	  ---
+raider-bands.test.mjs	  duration_ms: 4312.939559
+raider-bands.test.mjs	  type: 'test'
+raider-bands.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/raider-bands.test.mjs:52:1'
+raider-bands.test.mjs	  failureType: 'testCodeFailure'
+raider-bands.test.mjs	  error: |-
+raider-bands.test.mjs	    Expected values to be strictly equal:
+raider-bands.test.mjs	    
+raider-bands.test.mjs	    2 !== 1
+raider-bands.test.mjs	    
+raider-bands.test.mjs	  code: 'ERR_ASSERTION'
+raider-bands.test.mjs	  name: 'AssertionError'
+raider-bands.test.mjs	  expected: 1
+raider-bands.test.mjs	  actual: 2
+raider-bands.test.mjs	--
+raider-bands.test.mjs	not ok 9 - where carriers walk between two peoples, raiders lie in wait and rob them, whoever they are
+raider-bands.test.mjs	  ---
+raider-bands.test.mjs	  duration_ms: 18483.920772
+raider-bands.test.mjs	  type: 'test'
+raider-bands.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/raider-bands.test.mjs:77:1'
+raider-bands.test.mjs	  failureType: 'testCodeFailure'
+raider-bands.test.mjs	  error: '11 home'
+raider-bands.test.mjs	  code: 'ERR_ASSERTION'
+raider-bands.test.mjs	  name: 'AssertionError'
+raider-bands.test.mjs	  expected: true
+raider-bands.test.mjs	  actual: false
+raider-bands.test.mjs	  operator: '=='
+raider-bands.test.mjs	  stack: |-
+raider-bands.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/raider-bands.test.mjs:85:32
+raider-bands.test.mjs	    seeded (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/raider-bands.test.mjs:13:140)
+bigger-taller.test.mjs	ok	# pass 26
