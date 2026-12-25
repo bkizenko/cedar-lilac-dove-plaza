@@ -12,13 +12,15 @@ import {coreStartOptions,defaultStartOptions,newWorldArgs} from '../src/game/sta
 import {encodeGame,decodeGame,validateGameSnapshotForWrite} from '../src/game/persistence.ts';
 import {enableWildCraft} from '../src/game/wildCraft.ts';
 import {hearthLedger} from '../src/game/settlements/hearthCap.ts';
-import {hallRequirements} from '../src/game/settlements/foundingCard.ts';
-import {landVolunteers,landWaitSeconds} from '../src/game/settlements/volunteers.ts';
+import {canBuildHall,hallRequirements} from '../src/game/settlements/foundingCard.ts';
+import {landVolunteers,landWaitSeconds,VOLUNTEER_RULES} from '../src/game/settlements/volunteers.ts';
 import {foodGuardFresh,urgentFoodResponse} from '../src/game/foodGuard.ts';
 import {expansionHint,expansionTarget} from '../src/game/settlements/expansion.ts';
 import {isDependent} from '../src/game/settlement.ts';
 import {readyNourishment} from '../src/game/pantry.ts';
-import {dutyOf} from '../src/game/guardDuty.ts';
+import {activeGovernors} from '../src/game/governance.ts';
+import {COMMITTED_TASKS,hasTaskCommitment} from '../src/game/workCommitments.ts';
+import {dutyOf,onGuardDuty} from '../src/game/guardDuty.ts';
 import {localFoodBalance} from '../src/game/settlements/economy.ts';
 import {stoneProgress} from '../src/game/stoneStages.ts';
 import {localDeliveryHall,localDeliveryReceipt} from './helpers/local-delivery.mjs';
@@ -79,12 +81,76 @@ function resumeGrowth(path,seed,rng){
  return restored;
 }
 
+// One primary reason per resident. Use the actual petition and commitment
+// predicates so a paused task or an ordinary gathering job cannot look reserved.
+export function landCrewSnapshot(g,hall){
+ const free=new Set(landVolunteers(g,hall).map(u=>u.id));
+ const governors=new Set(activeGovernors(g,0).map(a=>a.unit));
+ const groups={};
+ const reason=u=>{
+  if(free.has(u.id))return 'free';
+  if(isDependent(g,u))return 'dependent';
+  if(u.type!=='worker')return u.type;
+  if(u.enslavedFrom!==undefined)return 'bonded';
+  if(governors.has(u.id))return 'governor';
+  if(g.state.settlements?.parties?.some(p=>p.members.includes(u.id)))return 'namedParty';
+  if(onGuardDuty(g,u))return 'guard';
+  for(const key of ['emergency','militia','standingGuard','expedition','scout','envoy','visit','trade','foundingJourney','tributeJourney','selected','stationOnArrival','resting','recalled','jobLock','huntOnly','buildOrder','housingCargo','tradeCargoPending','tradeReservation']){
+   if(u[key])return key;
+  }
+  if(u.constructionQueue?.sites.length)return 'constructionQueue';
+  if(u.drill!=null)return 'drill';
+  if(hasTaskCommitment(u)){
+   const task=[...COMMITTED_TASKS,'henTrip'].find(k=>!hasTaskCommitment(u,k));
+   return task??'multipleTasks';
+  }
+  if(Object.values(u.itemCargo??{}).some(Boolean))return 'itemCargo';
+  if(u.target)return 'target';
+  if(!canBuildHall(g,u))return 'order-'+u.order;
+  return 'other';
+ };
+ for(const u of g.state.units){
+  if(u.team!==0||u.hp<=0||u.prisoner||u.homeHall!==hall)continue;
+  const key=reason(u);
+  (groups[key]??=[]).push(u.id);
+ }
+ return {free:free.size,groups};
+}
+
+// Sample every public step once a hall reaches the population threshold.
+// A sample describes eligibility after the step, never an inferred petition.
+export function traceLandWindow(g,emit){
+ const previous=new Map();
+ return ()=>{
+  const seen=new Set();
+  for(const h of hearthLedger(g)){
+   const threshold=expansionTarget(h.capacity);
+   if(!h.capacity||h.residents<threshold)continue;
+   seen.add(h.hall);
+   const crew=landCrewSnapshot(g,h.hall);
+   const wait=landWaitSeconds(g,h);
+   const pending=!!g.state.settlements?.parties?.some(p=>p.motive==='land');
+   const row={hall:h.hall,residents:h.residents,threshold,issue:hallRequirements(g).issue??null,
+    waiting:wait>0,pending,enough:crew.free>=VOLUNTEER_RULES.minAdults,...crew};
+   const signature=JSON.stringify(row);
+   if(previous.get(h.hall)!==signature){
+    emit({event:'land-window',at:g.state.time,...row});
+    previous.set(h.hall,signature);
+   }
+  }
+  for(const hall of previous.keys())if(!seen.has(hall)){
+   emit({event:'land-window-closed',at:g.state.time,hall});
+   previous.delete(hall);
+  }
+ };
+}
+
 export function expansionSnapshot(g){
  const s=g.state,t=g.tribe(0),st=s.settlements;
  const {logs,stone,issue}=hallRequirements(g);
  const origins=hearthLedger(g).map(h=>({
   hall:h.hall,residents:h.residents,capacity:h.capacity,threshold:expansionTarget(h.capacity),
-  free:landVolunteers(g,h.hall).length,wait:landWaitSeconds(g,h)
+  ...landCrewSnapshot(g,h.hall),wait:landWaitSeconds(g,h)
  }));
  // Never trigger a food review from a measurement.
  const foodEmergency=foodGuardFresh(g)?urgentFoodResponse(g):null;
@@ -122,6 +188,7 @@ export function runDefenseGrowth({seed,out,wallSeconds,simSeconds,partial,resume
   let nextSample=segmentStart,sequence=(g.state.simulationEvents?.nextSequence??1)-1,raidWave=g.state.raidWave,saved=false;
   const deliveries=[];
   const workTrace=traceDefenseWork(g,row=>console.log(JSON.stringify(row)));
+  const observeLand=traceLandWindow(g,row=>console.log(JSON.stringify(row)));
   const started=performance.now();
   const halls=()=>g.state.buildings.filter(b=>b.type==='townhall'&&b.team===0&&b.hp>0&&g.finished(b));
   const adults=()=>g.state.units.filter(u=>u.team===0&&u.hp>0&&!u.prisoner&&u.type!=='leader'&&!isDependent(g,u));
@@ -150,6 +217,7 @@ export function runDefenseGrowth({seed,out,wallSeconds,simSeconds,partial,resume
    assert.deepEqual(g.simulationErrors,[]);
    if(g.state.time<=before)break;
    workTrace.observe();
+   observeLand();
    const log=g.state.simulationEvents;
    if(log&&log.nextSequence>sequence+1){
     let expected=sequence+1;

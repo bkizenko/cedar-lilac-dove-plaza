@@ -5,7 +5,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {realmFixture} from './settlements-runtime-fixture.mjs';
 import {foodGuardFresh} from '../src/game/foodGuard.ts';
-import {expansionSnapshot,localDeliveryReceipt,localDeliveryHall,productiveTowns,runDefenseGrowth} from './defense-grow.mjs';
+import {landCrewSnapshot,traceLandWindow,expansionSnapshot,localDeliveryReceipt,localDeliveryHall,productiveTowns,runDefenseGrowth} from './defense-grow.mjs';
 
 const halls=[{id:1,x:0,z:0},{id:2,x:145,z:0}];
 const resident=(id,homeHall,x,extra={})=>({id,homeHall,x,z:0,hp:10,team:0,...extra});
@@ -100,7 +100,7 @@ test('a carrier on the home side of a border cannot count the neighboring wareho
 });
 
 test('study distinguishes exile from expansion and records actual eligibility without starting a food review',()=>{
- const {g,cap,capPeople}=realmFixture({capResidents:11,farResidents:4});
+ const {g,cap,capPeople,far,farPeople}=realmFixture({capResidents:11,farResidents:4});
  const st=g.state.settlements;
  st.parties=[{id:1,hall:cap.id,motive:'exile',members:[capPeople[0].id,capPeople[1].id]}];
  st.offers=[{hall:-1,at:g.state.time}];
@@ -114,6 +114,74 @@ test('study distinguishes exile from expansion and records actual eligibility wi
  const origin=snapshot.origins.find(h=>h.hall===cap.id);
  assert.equal(origin.wait,0);
  assert.equal(origin.free,7);
+ const smaller=snapshot.origins.find(h=>h.hall===far.id);
+ assert.ok(smaller.residents<smaller.threshold);
+ assert.deepEqual(smaller.groups.free,farPeople.map(u=>u.id));
+ assert.deepEqual(origin.groups.namedParty,capPeople.slice(0,2).map(u=>u.id));
+ assert.deepEqual(origin.groups.productionProjectId,[capPeople[2].id]);
+ assert.deepEqual(origin.groups.selected,[capPeople[3].id]);
+ assert.equal(origin.groups.free.length,origin.free);
  assert.equal(origin.threshold,Math.ceil(.8*origin.capacity));
  assert.equal(JSON.stringify(g.state),before);
+});
+
+test('crew observations explain each resident once, including paused work and paid assignments',()=>{
+ const {g,cap,capPeople:people,farPeople}=realmFixture({capResidents:12,farResidents:4});
+ const [gatherer,child,carrier,maker,paused,guard,party,blocked,dead,captive,locked,dual]=people;
+ gatherer.order='gather';
+ child.maturesAt=g.state.time+60;
+ carrier.itemCargo={grainSheaves:2};
+ maker.productionProjectId=40;
+ paused.wildWorkId=14;paused.wildWorkPaused=true;
+ guard.escortId=900;
+ g.state.settlements.parties=[{id:1,hall:cap.id,motive:'exile',members:[party.id]}];
+ blocked.tradeCargoPending=true;
+ dead.hp=0;
+ captive.prisoner={};
+ locked.jobLock=true;
+ dual.productionProjectId=41;dual.waterWork={};
+ const before=JSON.stringify(g.state);
+ const result=landCrewSnapshot(g,cap.id);
+ assert.deepEqual(result,{free:2,groups:{
+  free:[gatherer.id,paused.id],dependent:[child.id],itemCargo:[carrier.id],productionProjectId:[maker.id],
+  guard:[guard.id],namedParty:[party.id],tradeCargoPending:[blocked.id],jobLock:[locked.id],multipleTasks:[dual.id]
+ }});
+ const ids=Object.values(result.groups).flat();
+ assert.equal(new Set(ids).size,ids.length);
+ assert.ok(!ids.includes(farPeople[0].id));
+ assert.equal(JSON.stringify(g.state),before);
+});
+
+test('sampling observes brief eligibility and closes and reopens each hall independently',()=>{
+ const {g,cap,capPeople,far}=realmFixture({capResidents:26,farResidents:26});
+ for(const u of capPeople.slice(1))u.jobLock=true;
+ const events=[],sample=traceLandWindow(g,e=>events.push(e));
+ const before=JSON.stringify(g.state);
+ sample();sample();
+ assert.equal(JSON.stringify(g.state),before);
+ assert.equal(events.length,2);
+ const first=events.find(e=>e.hall===cap.id);
+ assert.equal(first.enough,false);assert.equal(first.free,1);
+ assert.equal(events.find(e=>e.hall===far.id).enough,true);
+ capPeople[1].jobLock=false;
+ g.state.time+=1;
+ sample();
+ assert.equal(events.at(-1).enough,true);
+ assert.equal(events.at(-1).free,2);
+ assert.equal(events.at(-1).hall,cap.id);
+ g.state.settlements.offers=[{hall:-1,at:g.state.time}];
+ sample();assert.equal(events.length,3,'exile does not restart a land wait');
+ g.state.settlements.offers.push({hall:cap.id,at:g.state.time});
+ sample();assert.equal(events.length,5,'the land request also starts a realm wait');
+ assert.ok(events.slice(-2).every(e=>e.waiting));
+ for(const u of capPeople.slice(1))u.hp=0;
+ sample();sample();
+ assert.equal(events.length,6);
+ assert.equal(events.at(-1).event,'land-window-closed');
+ assert.equal(events.at(-1).hall,cap.id);
+ for(const u of capPeople.slice(1))u.hp=1;
+ sample();
+ assert.equal(events.length,7);
+ assert.equal(events.at(-1).event,'land-window');
+ assert.equal(events.at(-1).hall,cap.id);
 });
