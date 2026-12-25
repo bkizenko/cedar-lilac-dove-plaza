@@ -1,0 +1,16 @@
+scripts/battle-field.test.mjs
+scripts/battle.test.mjs
+scripts/wall-top.test.mjs
+scripts/guns.test.mjs
+scripts/firearms.test.mjs
+scripts/horse-and-charge.test.mjs
+scripts/held-ranks.test.mjs
+scripts/companies.test.mjs
+scripts/commanders.test.mjs
+scripts/soldier-controls.test.mjs
+scripts/player-combat-controls.test.mjs
+scripts/boat-selection.test.mjs
+scripts/save-always-opens.test.mjs
+scripts/bundle-smoke.test.mjs
+scripts/town-walls.test.mjs
+scripts/raider-bands.test.mjs
