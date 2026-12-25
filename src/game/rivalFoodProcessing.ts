@@ -17,7 +17,7 @@ import {millWorkRate} from './millPower';
 import {societyMaySpend} from './societyRuntime';
 import {rivalMealFuelShort} from './rivalGrowth';
 import {buildingCost} from './construction';
-import {beginProduction,resumeProduction,PRODUCTION_RECIPES,productionIssue,productionSlots,occupiedProductionSlots,type ProductionRecipe} from './production';
+import {beginProduction,resumeProduction,PRODUCTION_RECIPES,productionIssue,canMakeHere,productionSlots,occupiedProductionSlots,type ProductionRecipe} from './production';
 import {supplyDrops,supplyApproach,atSupplyDrop} from './campAnchor';
 
 export const RIVAL_FOOD_PROCESSING_RULES={version:1,reviewSeconds:5,targetMealSeconds:600,rawSpoilageRiskUnits:16,maximumSiteRadiusMeters:24,siteStepMeters:4,siteDirections:16} as const;
@@ -164,8 +164,9 @@ export function reviewRivalFoodProcessing(g:Game,team:number){
   const spec=PRODUCTION_RECIPES[recipe];if(!productionFuelAvailable(g,team,recipe,spec.wood))continue;
   const options=sites.filter(b=>b.type===spec.workplace&&occupiedProductionSlots(g,b)<productionSlots(b));
   for(const b of options){
+   if(productionIssue(g,recipe,b.id,undefined,false,undefined,true))continue; // the same for every hand
    const ordered=workers.slice().sort((a,c)=>Math.hypot(a.x-b.x,a.z-b.z)-Math.hypot(c.x-b.x,c.z-b.z)||a.id-c.id);
-   const maker=ordered.find(u=>atCache(g,u)&&!productionIssue(g,recipe,b.id,u.id))??ordered.find(u=>!productionIssue(g,recipe,b.id,u.id));
+   const maker=ordered.find(u=>atCache(g,u)&&canMakeHere(g,b,u))??ordered.find(u=>canMakeHere(g,b,u));
    if(maker&&beginProduction(g,recipe,b.id,maker.id)){if(!maker.profession)maker.profession='cooking';return true;}
   }
  }

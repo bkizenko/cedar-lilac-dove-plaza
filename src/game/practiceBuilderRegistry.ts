@@ -25,6 +25,7 @@ export function onceAStep<T>(g:Game,what:string,team:number,work:()=>T):T{
  const known=tallies.get(g)?.known;if(!known)return work();
  const key=what+team;if(known.has(key))return known.get(key) as T;const v=work();known.set(key,v);return v;
 }
+export const inStep=(g:Game)=>tallies.has(g);
 export function endCrewCount(g:Game){tallies.delete(g);}
 const tradeOf=(p:Unit):Trade=>p.order!=='gather'?0:p.job==='wood'?1:p.job==='stone'?2:0;
 function countOf(g:Game):Count|null{

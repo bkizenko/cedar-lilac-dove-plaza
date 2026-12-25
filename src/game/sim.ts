@@ -156,6 +156,7 @@ import{fibreAI,tickFibre,pauseFibreWork,reconcileFibreDeaths}from'./fibre';
 import {scoutIndependentNeeds,tickScoutProvisions} from './scoutProvisions';
 import {tickObservedMethods} from './observedKnowledge';
 import {productionApprenticeAI,pauseProductionLesson,tickProductionLessons} from './productionPractice';
+import {anyNear,firstNear} from './buildingsNear';
 import {beginDefenseNeighbors,updateDefenseNeighbors,endDefenseNeighbors} from './defenseNeighbors';
 import {noteRaiderAttacked,raiderRetaliationAI} from './raiderRetaliation';
 import {clayAI,tickClay} from './pottery';
@@ -1670,7 +1671,8 @@ export class Game {
     if(tier&&(size||!validSizeTier(type,tier)))return "That building does not come in that size";
     if(size?.shape)return paintedFieldIssue(this,{x,z,w:size.w,d:size.d,shape:size.shape},_team,ignoreId); // painted field: every cultivated cell is judged by the rectangle rules, the box is not
     const d = size??(tier?placementFootprint(type,{tier,quarterTurn}):quarterTurn?turnedFootprint(type):BUILDINGS[type]);
-    if(this.state.buildings.some(b=>b.id!==ignoreId&&b.hp>0&&b.renovation?.mode==='extend'&&rectanglesOverlap({x,z,w:d.w,d:d.d},reservedBuildingFootprint(b),.5)))return 'A paid building wing reserves that full footprint';
+    const touch=Math.max(d.w,d.d)/2+2;
+    if(anyNear(this,x,z,touch,b=>b.id!==ignoreId&&b.hp>0&&b.renovation?.mode==='extend'&&rectanglesOverlap({x,z,w:d.w,d:d.d},reservedBuildingFootprint(b),.5)))return 'A paid building wing reserves that full footprint';
     const prep=_team===0&&ignoreId===undefined&&!['bridge','quarry','trench','moat','snare','vineyard'].includes(type)?sitePreparationSurvey(this,{x,z,w:d.w,d:d.d} as Building):undefined;
     if(prep?.issue)return prep.issue;
     if(prep&&plotSurveyPoints({x,z,w:d.w,d:d.d}).some(p=>!this.exploredAt(p.x,p.z)))return 'Explore the whole site first';
@@ -1699,7 +1701,7 @@ export class Game {
       {const hw=d.w/2+clearance,hd=d.d/2+clearance; // PERF1: no spread array per probe
       const blocks=(list:readonly {amount:number;x:number;z:number}[])=>scanNodesIn(list,x-hw,x+hw,z-hd,z+hd,n=>n.amount>0&&Math.abs(n.x-x)<hw&&Math.abs(n.z-z)<hd&&!prep?.clearable.includes(n as never));
       if(blocks(this.state.trees)||blocks(this.state.stones)||blocks(this.state.forage))return "Clear resources from the plot first";}
-      if(this.state.buildings.some(b=>{if(b.id===ignoreId||b.hp<=0)return false;const gap=type==='farm'&&b.team===_team?(b.type==='farm'?-1e-6:0):clearance;const o=reservedPlot(b);return Math.abs(o.x-x)<(o.w+d.w)/2+gap&&Math.abs(o.z-z)<(o.d+d.d)/2+gap;}))return "Too close to another building";
+      if(anyNear(this,x,z,touch,b=>{if(b.id===ignoreId||b.hp<=0)return false;const gap=type==='farm'&&b.team===_team?(b.type==='farm'?-1e-6:0):clearance;const o=reservedPlot(b);return Math.abs(o.x-x)<(o.w+d.w)/2+gap&&Math.abs(o.z-z)<(o.d+d.d)/2+gap;}))return "Too close to another building";
       if(type==="farm")return fieldTopographyIssue(this,{x,z,w:d.w,d:d.d},terrainV2(this)&&(!terrainV3(this)||_team===0)?TERRACE_CLIFF_GRADE:undefined);
       if(compactGrainSite)return null;
     }
@@ -1717,11 +1719,14 @@ export class Game {
     if (type !== "quarry") {
       if(scanNodesIn(this.state.forage,x-1.85,x+1.85,z-1.85,z+1.85,n=>n.amount>0&&!goes(n)&&Math.hypot(n.x - x, n.z - z) < 1.85))return "That's a berry thicket";
     }
-    for (const b of this.state.buildings) {
+    if (type !== "warehouse") {
       // Physical footprints exist for every society, independently of player fog.
-      if (b.hp <= 0 || b.id===ignoreId || type === "warehouse") continue;
-      const factor=b.expansion?.5:.42,apron=b.expansion?1:0,o=reservedPlot(b);
-      if (Math.abs(o.x - x) < (o.w + d.w) * factor+apron && Math.abs(o.z - z) < (o.d + d.d) * factor+apron) {
+      const b=firstNear(this,x,z,touch,b=>{
+        if (b.hp <= 0 || b.id===ignoreId) return false;
+        const factor=b.expansion?.5:.42,apron=b.expansion?1:0,o=reservedPlot(b);
+        return Math.abs(o.x - x) < (o.w + d.w) * factor+apron && Math.abs(o.z - z) < (o.d + d.d) * factor+apron;
+      });
+      if (b) {
         if(type==='townhall'&&b.team!==_team)return canReclaimSite(this,b,_team)?'An empty town stands here. Select one of its buildings and choose Reclaim':`${this.tribe(b.team)?.name??'Another people'}'s ${BUILDINGS[b.type].name.toLowerCase()} stands here`;
         return type==='townhall'||type==='cornerstone'?`Too close to your ${BUILDINGS[b.type].name.toLowerCase()}`:"Too close to another building";
       }
@@ -1774,14 +1779,15 @@ export class Game {
     const fence = ["palisade", "stonewall"];
     if (open.includes(type)) return null;
     if (type === "hearth" && this.state.buildings.some(o => o.type === "hearth" && o.team === team && o.hp > 0 && o.id !== ignoreId && Math.hypot(o.x - x, o.z - z) < HEARTH_SPACING)) return "Too close to another hearth: cooks need room, keep hearths 8 m apart";
-    for (const b of this.state.buildings) {
-      if (b.hp <= 0 || b.id === ignoreId || open.includes(b.type)) continue;
-      if (fence.includes(type) && fence.includes(b.type)) continue;
+    const b = firstNear(this, x, z, Math.max(d.w, d.d) / 2 + WALKWAY_METERS, b => {
+      if (b.hp <= 0 || b.id === ignoreId || open.includes(b.type)) return false;
+      if (fence.includes(type) && fence.includes(b.type)) return false;
       const o = reservedPlot(b), gx = Math.abs(o.x - x) - (o.w + d.w) * 0.4, gz = Math.abs(o.z - z) - (o.d + d.d) * 0.4;
       // a wall may pass close to one of our own houses, as long as people can still get in at its door; else a town that built up to the line could never close it
-      if (gx < WALKWAY_METERS && gz < WALKWAY_METERS && fence.includes(type) && b.team === team && entranceOpen(this, b, { x, z, w: d.w, d: d.d })) continue;
-      if (gx < WALKWAY_METERS && gz < WALKWAY_METERS) return `Leave a ${WALKWAY_METERS} m walkway so people can reach the doorways of this and the neighbouring ${BUILDINGS[b.type]?.name?.toLowerCase() ?? "building"}`;
-    }
+      if (gx < WALKWAY_METERS && gz < WALKWAY_METERS && fence.includes(type) && b.team === team && entranceOpen(this, b, { x, z, w: d.w, d: d.d })) return false;
+      return gx < WALKWAY_METERS && gz < WALKWAY_METERS;
+    });
+    if (b) return `Leave a ${WALKWAY_METERS} m walkway so people can reach the doorways of this and the neighbouring ${BUILDINGS[b.type]?.name?.toLowerCase() ?? "building"}`;
     return null;
   }
 
