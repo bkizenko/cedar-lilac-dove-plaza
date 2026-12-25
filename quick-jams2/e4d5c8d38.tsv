@@ -1,0 +1,97 @@
+typecheck	ok
+fibre.test.mjs	FAILED
+traffic-bottlenecks.test.mjs	ok	# pass 6
+stray-people.test.mjs	ok	# pass 10
+grazing.test.mjs	ok	# pass 5
+fam2-planting-stuck-sites.test.mjs	FAILED
+fam2-planting-stuck-sites.test.mjs	not ok 1 - FAM2 BT14-1: hungry spring, shared-routes Auto: a sowing crew works the unsown field instead of everyone foraging
+fam2-planting-stuck-sites.test.mjs	  ---
+fam2-planting-stuck-sites.test.mjs	  duration_ms: 6807.224192
+fam2-planting-stuck-sites.test.mjs	  type: 'test'
+fam2-planting-stuck-sites.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/fam2-planting-stuck-sites.test.mjs:28:1'
+fam2-planting-stuck-sites.test.mjs	  failureType: 'testCodeFailure'
+fam2-planting-stuck-sites.test.mjs	  error: 'a finished field exists'
+fam2-planting-stuck-sites.test.mjs	  code: 'ERR_ASSERTION'
+fam2-planting-stuck-sites.test.mjs	  name: 'AssertionError'
+fam2-planting-stuck-sites.test.mjs	  expected: true
+fam2-planting-stuck-sites.test.mjs	  actual: ~
+fam2-planting-stuck-sites.test.mjs	  operator: '=='
+fam2-planting-stuck-sites.test.mjs	  stack: |-
+fam2-planting-stuck-sites.test.mjs	    hungrySpring (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/fam2-planting-stuck-sites.test.mjs:23:83)
+fam2-planting-stuck-sites.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/fam2-planting-stuck-sites.test.mjs:29:19
+fam2-planting-stuck-sites.test.mjs	--
+fam2-planting-stuck-sites.test.mjs	not ok 3 - FAM2 BT14-8: a quarry stuck at build 0 is given up, materials return and its outcrop is skipped (shared-routes Auto)
+fam2-planting-stuck-sites.test.mjs	  ---
+fam2-planting-stuck-sites.test.mjs	  duration_ms: 2314.240127
+fam2-planting-stuck-sites.test.mjs	  type: 'test'
+fam2-planting-stuck-sites.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/fam2-planting-stuck-sites.test.mjs:37:1'
+fam2-planting-stuck-sites.test.mjs	  failureType: 'testCodeFailure'
+fam2-planting-stuck-sites.test.mjs	  error: 'an explored outcrop exists'
+fam2-planting-stuck-sites.test.mjs	  code: 'ERR_ASSERTION'
+fam2-planting-stuck-sites.test.mjs	  name: 'AssertionError'
+fam2-planting-stuck-sites.test.mjs	  expected: true
+fam2-planting-stuck-sites.test.mjs	  operator: '=='
+fam2-planting-stuck-sites.test.mjs	  stack: |-
+fam2-planting-stuck-sites.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/fam2-planting-stuck-sites.test.mjs:39:9
+fam2-planting-stuck-sites.test.mjs	    seeded (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/fam2-planting-stuck-sites.test.mjs:12:139)
+fam2-planting-stuck-sites.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/fam2-planting-stuck-sites.test.mjs:37:129)
+commons.test.mjs	ok	# pass 5
+bridge-work-approach.test.mjs	ok	# pass 5
+tree-approach.test.mjs	FAILED
+tree-approach.test.mjs	not ok 1 - a cutter can walk a gradual climb to a fixed trunk without taking a cliff step or harvesting remotely
+tree-approach.test.mjs	  ---
+tree-approach.test.mjs	  duration_ms: 5855.04946
+tree-approach.test.mjs	  type: 'test'
+tree-approach.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/tree-approach.test.mjs:7:1'
+tree-approach.test.mjs	  failureType: 'testCodeFailure'
+tree-approach.test.mjs	  error: 'Expected "actual" to be strictly unequal to: 20'
+tree-approach.test.mjs	  code: 'ERR_ASSERTION'
+tree-approach.test.mjs	  name: 'AssertionError'
+tree-approach.test.mjs	  expected: 20
+tree-approach.test.mjs	  actual: 20
+tree-approach.test.mjs	  operator: 'notStrictEqual'
+tree-approach.test.mjs	  stack: |-
+tree-approach.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/tree-approach.test.mjs:22:12)
+tree-approach.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+stalled-detour.test.mjs	ok	# pass 3
+local-corridor.test.mjs	ok	# pass 6
+housing-approach.test.mjs	ok	# pass 2
+new-world-never-stuck.test.mjs	FAILED
+new-world-never-stuck.test.mjs	not ok 1 - scripts/new-world-never-stuck.test.mjs
+new-world-never-stuck.test.mjs	  ---
+new-world-never-stuck.test.mjs	  duration_ms: 2815.554595
+new-world-never-stuck.test.mjs	  type: 'test'
+new-world-never-stuck.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/new-world-never-stuck.test.mjs:1:1'
+new-world-never-stuck.test.mjs	  failureType: 'testCodeFailure'
+new-world-never-stuck.test.mjs	  exitCode: 1
+new-world-never-stuck.test.mjs	  signal: ~
+new-world-never-stuck.test.mjs	  error: 'test failed'
+new-world-never-stuck.test.mjs	  code: 'ERR_TEST_FAILURE'
+new-world-never-stuck.test.mjs	  ...
+new-world-never-stuck.test.mjs	1..1
+new-world-never-stuck.test.mjs	# tests 1
+new-world-never-stuck.test.mjs	# suites 0
+new-world-never-stuck.test.mjs	# pass 0
+solo-recall.test.mjs	ok	# pass 2
+battle.test.mjs	ok	# pass 12
+foragers.test.mjs	FAILED
+foragers.test.mjs	not ok 3 - people walk to the fish run, dry the catch there and carry it home; a rival does the same
+foragers.test.mjs	  ---
+foragers.test.mjs	  duration_ms: 38832.753523
+foragers.test.mjs	  type: 'test'
+foragers.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/foragers.test.mjs:63:1'
+foragers.test.mjs	  failureType: 'testCodeFailure'
+foragers.test.mjs	  error: |-
+foragers.test.mjs	    The expression evaluated to a falsy value:
+foragers.test.mjs	    
+foragers.test.mjs	      assert.ok(peopleWay(g,t).now.fish>0)
+foragers.test.mjs	    
+foragers.test.mjs	  code: 'ERR_ASSERTION'
+foragers.test.mjs	  name: 'AssertionError'
+foragers.test.mjs	  expected: true
+foragers.test.mjs	  actual: false
+society-decisions.test.mjs	ok	# pass 15
+tall-town.test.mjs	ok	# pass 4
+soldier-orders.test.mjs	ok	# pass 8
+save-always-opens.test.mjs	ok	# pass 15
+bigger-taller.test.mjs	ok	# pass 29
