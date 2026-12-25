@@ -31,3 +31,9 @@ test('fleet draws each commissioned design with its own instanced mesh, keeps ba
  assert.equal(new Set([...fleet.meshes.values()].map(m=>m.geometry)).size,fleet.meshes.size);
  fleet.dispose();assert.equal(scene.children.length,0);
 });
+test('the new ships are the default, the ones before stay a choice, and both know every trade ship',async()=>{
+ const S=await import('../src/scene/shipSet.ts'),{TradeVisualLayer}=await import('../src/scene/tradeVisualLayer.ts');assert.equal(S.loadShipSet(),'new');globalThis.location={search:'?ships=old'};try{assert.equal(S.loadShipSet(),'old');}finally{delete globalThis.location;}
+ const a=new TradeVisualLayer(new THREE.Scene(),'new'),b=new TradeVisualLayer(new THREE.Scene(),'old');assert.deepEqual([...a.boats.keys()].sort(),[...b.boats.keys()].sort());
+ for(const id of a.boats.keys()){const box=m=>{const g=m.geometry;g.computeBoundingBox();return g.boundingBox.getSize(new THREE.Vector3());},p=box(a.boats.get(id)),q=box(b.boats.get(id));assert.ok(Math.abs(p.z-q.z)<1.6&&Math.abs(p.x-q.x)<.9,`${id} ${p.x.toFixed(1)}/${q.x.toFixed(1)} ${p.z.toFixed(1)}/${q.z.toFixed(1)}`);}
+ a.dispose();b.dispose();
+});
