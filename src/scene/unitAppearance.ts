@@ -14,7 +14,7 @@ import {hashSeed,part,beam,partTriangles,seededRandom,type LodTier,type Part} fr
 import type {CarvedMaterialId} from './carvedPalette';
 import {dressFor,type Culture,type GarmentId,type Motif,type Season,type Dress} from './cultureGrammar';
 
-export type UnitKind='worker'|'spearman'|'archer'|'swordsman'|'cavalry'|'leader'|'warden'|'ranger'|'hoplite'|'pikeman'|'arquebusier'|'rifleman'|'fieldGun'|'tank';
+export type UnitKind='worker'|'spearman'|'archer'|'swordsman'|'cavalry'|'leader'|'warden'|'ranger'|'hoplite'|'pikeman'|'arquebusier'|'rifleman'|'fieldGun'|'tank'|'gunner';
 export type Slot='garment'|'trim'|'leather'|'padding'|'stitch'|'wood'|'metal'|'hair';
 export type UnitPart=Part&{slot:Slot};
 /** Mirrors Unit.garment and the game's ArmorAsset (src/game/armor.ts); nothing else is read. */

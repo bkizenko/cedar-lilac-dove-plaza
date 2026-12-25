@@ -1,0 +1,32 @@
+/** Artillery: pieces that people serve. Pure data. Ranges and times are squeezed like the rest of the field (a bow carries 22 m here), but the order between the pieces, the crews, the way
+ *  they shoot and what stops them follow the sources in docs/ARTILLERY.md. */
+export const GUN_KINDS=['boltThrower','stoneThrower','trebuchet','bombard','mortar','cannon','howitzer','quickGun','heavyHowitzer','modernHowitzer'] as const;
+export type GunKind=typeof GUN_KINDS[number];
+/** bolt: through one man or two. stone: falls and crushes. ball: runs on through the ranks and bounces. canister: a cone of small balls. shell: bursts. */
+export const SHOTS=['bolt','stone','ball','canister','shell'] as const;
+export type ShotKind=typeof SHOTS[number];
+export type GunDef={name:string;/** what the player reads */line:string;age:number;/** last age it is offered in */until:number;crew:number;min:number;range:number;near:number;/** flat: straight at them; high: over walls and heads */lay:'flat'|'high';
+ /** metres a second, for flat fire */speed:number;/** degrees either way, share of the distance */yaw:number;reach:number;/** seconds with a full crew */load:number;setUp:number;/** metres a second: by hand, and behind its team */hand:number;team:number;horses:number;
+ /** degrees a second it can be turned */turn:number;recoil:number;hp:number;shots:Partial<Record<ShotKind,number>>;/** canister carries this far */canister?:number;/** shares of a man's health */hit:number;/** metres round the fall or burst */burst:number;/** damage to a wall of timber, stone, earth */wall:[number,number,number];
+ powder:boolean;/** length and height of the muzzle, for the eye and the start of the shot */muzzle:[number,number]};
+const d=(g:GunDef)=>Object.freeze(g);
+export const GUNS:Readonly<Record<GunKind,GunDef>>=Object.freeze({
+ boltThrower:d({name:'Bolt thrower',line:'A heavy bolt at one man after another',age:3,until:4,crew:3,min:1,range:70,near:3,lay:'flat',speed:62,yaw:.8,reach:.02,load:7,setUp:5,hand:1.7,team:0,horses:0,turn:60,recoil:0,hp:70,shots:{bolt:40},hit:1.5,burst:0,wall:[5,1,0],powder:false,muzzle:[1.3,1.3]}),
+ stoneThrower:d({name:'Stone thrower',line:'Lobs stones into a crowd or over a wall',age:3,until:4,crew:4,min:2,range:75,near:16,lay:'high',speed:0,yaw:2,reach:.06,load:13,setUp:11,hand:1,team:0,horses:0,turn:14,recoil:.25,hp:110,shots:{stone:30},hit:1.6,burst:1.9,wall:[34,12,3],powder:false,muzzle:[.2,3.2]}),
+ trebuchet:d({name:'Trebuchet',line:'Breaks walls from beyond bowshot. Slow, and stays where it stands',age:4,until:4,crew:6,min:3,range:140,near:40,lay:'high',speed:0,yaw:.9,reach:.03,load:34,setUp:45,hand:.22,team:0,horses:0,turn:2.5,recoil:0,hp:260,shots:{stone:18},hit:3,burst:3,wall:[190,150,40],powder:false,muzzle:[0,9]}),
+ bombard:d({name:'Bombard',line:'One huge stone ball, then a long wait',age:5,until:5,crew:6,min:3,range:95,near:8,lay:'flat',speed:74,yaw:1.5,reach:.05,load:42,setUp:40,hand:.25,team:0,horses:0,turn:3,recoil:.8,hp:260,shots:{ball:14},hit:3,burst:0,wall:[300,260,60],powder:true,muzzle:[2.4,1.2]}),
+ mortar:d({name:'Mortar',line:'Drops shells behind walls',age:5,until:7,crew:3,min:2,range:105,near:24,lay:'high',speed:0,yaw:1.6,reach:.06,load:16,setUp:9,hand:.7,team:0,horses:0,turn:20,recoil:.15,hp:120,shots:{shell:24},hit:1.5,burst:4.2,wall:[40,24,12],powder:true,muzzle:[.4,1.4]}),
+ cannon:d({name:'Field cannon',line:'Balls that bounce through the ranks, canister close up',age:5,until:6,crew:6,min:2,range:130,near:2,lay:'flat',speed:96,yaw:.75,reach:.03,load:11,setUp:6,hand:1.1,team:4.6,horses:4,turn:28,recoil:1.7,hp:150,shots:{ball:34,canister:14},canister:32,hit:2,burst:0,wall:[80,62,10],powder:true,muzzle:[1.9,1.1]}),
+ howitzer:d({name:'Field howitzer',line:'Bursting shells over a hill or a wall, canister close up',age:6,until:6,crew:6,min:2,range:135,near:26,lay:'high',speed:0,yaw:1.3,reach:.05,load:13,setUp:7,hand:1.1,team:4.6,horses:4,turn:28,recoil:1.3,hp:150,shots:{shell:30,canister:10},canister:28,hit:1.4,burst:5,wall:[60,40,20],powder:true,muzzle:[1.2,1.2]}),
+ quickGun:d({name:'Quick-firing gun',line:'The barrel slides back, the gun stays: a shell every few seconds',age:7,until:7,crew:5,min:2,range:190,near:2,lay:'flat',speed:135,yaw:.5,reach:.025,load:3.6,setUp:7,hand:1,team:4.8,horses:6,turn:30,recoil:0,hp:170,shots:{shell:72,canister:8},canister:36,hit:1.3,burst:4.2,wall:[70,60,26],powder:true,muzzle:[2.4,1.2]}),
+ heavyHowitzer:d({name:'Heavy howitzer',line:'Big shells from out of sight',age:7,until:7,crew:7,min:3,range:250,near:50,lay:'high',speed:0,yaw:1,reach:.035,load:15,setUp:18,hand:.4,team:3.4,horses:6,turn:12,recoil:.2,hp:260,shots:{shell:30},hit:2.4,burst:9,wall:[320,300,150],powder:true,muzzle:[3,2]}),
+ modernHowitzer:d({name:'Gun-howitzer',line:'Far, exact and quick to load',age:8,until:10,crew:6,min:3,range:280,near:40,lay:'high',speed:0,yaw:.45,reach:.018,load:8,setUp:10,hand:.4,team:6.5,horses:0,turn:18,recoil:.1,hp:240,shots:{shell:44},hit:2.4,burst:9.5,wall:[340,320,170],powder:true,muzzle:[3.6,2]}),
+});
+export const isGunKind=(k:unknown):k is GunKind=>typeof k==='string'&&Object.hasOwn(GUNS,k);
+export const gunsAt=(age:number):GunKind[]=>GUN_KINDS.filter(k=>GUNS[k].age<=age&&age<=GUNS[k].until);
+export const GUN_RULES={/** metres a second a second; the flight is seen, so it is a little slower than in truth */gravity:14,/** a crewman counts when this near */near:4,/** what a gunner without practice loses, and what others at the gun lose */green:.7,strange:.5,
+ /** each shot at the same mark is laid better, down to this */ranging:.78,rangedBest:.42,/** another mark this near is still the same */sameMark:9,
+ /** a ball: what one body and one bounce cost it, the steepest fall that still bounces (degrees), and how much it keeps upwards */body:.13,bounce:.24,skip:17,lift:.42,/** below this it only lies there */spent:.16,
+ canister:{balls:26,cone:5.5,hit:.6},/** a near thing shakes people: metres and share of their nerve */fright:{ball:[2.6,.07],stone:[5,.12],bolt:[1.6,.05],shell:[8,.16],canister:[3,.1]} as Record<ShotKind,[number,number]>,
+ /** an enemy this near drives a crew from its work */melee:5.5,/** a piece without its people is taken by those who stand at it so long */takeMetres:4,takeSeconds:4,/** a call for new hands from the takers */hands:16,maxGuns:40,maxShots:160,maxBursts:32,
+ /** own people nearer the line than this keep a flat gun silent */mask:1.1,head:2.1,/** burst barrels among the first great guns */burstOdds:.008,look:1.2} as const;

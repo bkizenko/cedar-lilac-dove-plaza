@@ -3,7 +3,7 @@ import {FORMATION_PROFILES,eased,type FormationKind} from './formations';
  * They come from how people really fought: reach against horses, shields against arrows, a run-up against loose foot,
  * shot against packed ranks, the high ground, the open flank, and many hands around one man. */
 export type CombatRole='civilian'|'spear'|'blade'|'archer'|'gun'|'artillery'|'skirmisher'|'mounted'|'commander'|'warden';
-export const ROLE_OF:Record<string,CombatRole>={worker:'civilian',spearman:'spear',swordsman:'blade',archer:'archer',arquebusier:'gun',rifleman:'gun',fieldGun:'artillery',tank:'artillery',ranger:'skirmisher',hoplite:'spear',pikeman:'spear',cavalry:'mounted',leader:'commander',warden:'warden'};
+export const ROLE_OF:Record<string,CombatRole>={worker:'civilian',spearman:'spear',swordsman:'blade',archer:'archer',arquebusier:'gun',rifleman:'gun',gunner:'civilian',fieldGun:'artillery',tank:'artillery',ranger:'skirmisher',hoplite:'spear',pikeman:'spear',cavalry:'mounted',leader:'commander',warden:'warden'};
 export const roleOfType=(type:string):CombatRole=>ROLE_OF[type]||'civilian';
 /** Fighters who carry a shield as part of their kit. */
 export const SHIELD_BEARERS:ReadonlySet<string>=new Set(['swordsman','hoplite','warden']);

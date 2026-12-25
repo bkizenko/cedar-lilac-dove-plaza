@@ -1,3 +1,4 @@
+import {gunNear,gunOf} from './guns';
 import {chosenShips,sendAboard,shipsAttack,shipsBatter} from './sea/orders';
 import type {UnitType} from './types';
 import {goReady} from './battle';
@@ -1509,6 +1510,9 @@ export class Engine {
     if(boat&&boat.team===0){this.game.selectBoat(boat.id);this.pushHud();return;}
     if(boat&&boat.team!==0){this.game.selectForeignBoat(boat.id);this.pushHud();return;}
     const entity = this.view.pickEntity(cx, cy, this.game);
+    // A gun is chosen with everybody who serves it.
+    const piece=entity?.kind==='unit'&&entity.team===0?gunOf(this.game,entity):!entity&&this.game.state.guns?gunNear(this.game,g):undefined;
+    if(piece?.team===0&&piece.crew.length){if(!additive)this.game.clearSelect();for(const u of this.game.state.units)if(u.gunId===piece.id)this.game.selectEntity(u,true);this.pushHud();return;}
     if(entity?.kind==="building"&&entity.team===0&&!this.game.finished(entity)&&!additive&&this.game.selectedUnits().length)this.game.orderConstruction(entity);
     else if (entity) {const crew=entity.kind==="building"&&entity.team===0&&!additive?this.game.selectedUnits().filter(u=>u.type==="worker").map(u=>u.id):[];this.game.selectEntity(entity, additive, true);if(entity.kind==="building"&&entity.team===0&&!additive)this.fightFire(entity.id,crew);}
     else {

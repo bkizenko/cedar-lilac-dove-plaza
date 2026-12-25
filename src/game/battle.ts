@@ -1,6 +1,7 @@
 import {missionMayTargetCivilian} from './conflictIntent';
 import {hasShield} from './arms/shields';
 import {quiverAI} from './arms/quiver';
+import {crewAI} from './guns/work';
 import {tickWinterTraining} from './arms/winterTraining';
 import type {Game} from './sim';
 import type {Building,Unit} from './types';
@@ -405,6 +406,7 @@ export function battleAI(g:Game,u:Unit,dt:number):boolean{
  if(u.prisoner||u.hp<=0||u.boat){if(u.rout)delete u.rout;if(u.withdraw)delete u.withdraw;return false;}
  if(u.rout){routAI(g,u,dt);return true;}
  if(u.withdraw)return withdrawAI(g,u,dt);
+ if(u.gunId!==undefined&&crewAI(g,u,dt))return true;
  if(u.drilling&&drillGroundAI(g,u,dt))return true;
  if(quiverAI(g,u,dt))return true;
  if(u.assault)assaultAI(g,u);

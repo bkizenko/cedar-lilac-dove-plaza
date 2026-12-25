@@ -1,3 +1,4 @@
+import {GunCard} from './GunCard';
 import {wallHint} from '../WallShapeControls';
 import {Route} from 'lucide-react';
 import {roadsPossible} from '../../game/drawnRoad';
@@ -284,6 +285,7 @@ function KitChips({units}:{units:readonly Unit[]}){
  {foot.length>0&&<span className="hw-chip" title="Shields stop arrows and blows from the front, and wear out. Make them at a crafting shelter.">Shields {shields}/{foot.length}</span>}</>;
 }
 /** Plain orders for whoever is selected and armed: seven labelled buttons, four formations, the rest folded away. */
+/* guns: GunCard.tsx */
 function MilitaryPanel({hud,engine}:{hud:HudSnapshot;engine:Engine}){
  const Q={kind:'combat-doctrine'} as const,read=useOwnerReadModels(engine,[Q]),c=read(Q).model?.combat;
  const [sure,setSure]=useState(false),units=engine.game.selectedUnits().filter(playerCombatant),key=units.map(u=>u.id).join();
@@ -291,6 +293,7 @@ function MilitaryPanel({hud,engine}:{hud:HudSnapshot;engine:Engine}){
  const send=(command:Parameters<Engine['dispatch']>[0])=>{void engine.dispatch(command).then(()=>engine.pushHud());};
  const all=(k:GuardDutyKindName)=>units.length>0&&units.every(u=>c?.duties.find(d=>d.unitId===u.id)?.kind===k);
  return <div className="hw-mil">
+  <GunCard engine={engine}/>
   <div className="hw-orders" role="group" aria-label="Soldier orders">
    <Order label="Attack" className="is-attack" tip="Attack the nearest enemy, or click the one you want" icon={<Swords size={26}/>} on={engine.attackMoveArmed||units.length>0&&units.every(u=>u.assault)} onClick={()=>engine.attack()}/>
    <Order label="Run" tip="They run wherever you send them. Running tires them." icon={<ChevronsRight size={26}/>} on={engine.runOrders} onClick={()=>engine.toggleRun()}/>
