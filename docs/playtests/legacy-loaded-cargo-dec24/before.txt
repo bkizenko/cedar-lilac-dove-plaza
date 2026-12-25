@@ -1,0 +1,35 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> test:one
+> node --import ./scripts/game-loader.mjs --test --test-concurrency=1 --test-name-pattern=legacy return with full marks scripts/stolen-cargo.test.mjs
+
+✖ a move order preserves owned cordage through death and Continue (legacy return with full marks) (2872.288559ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6238.073566
+
+✖ failing tests:
+
+test at scripts/stolen-cargo.test.mjs:211:86
+✖ a move order preserves owned cordage through death and Continue (legacy return with full marks) (2872.288559ms)
+  AssertionError [ERR_ASSERTION]: the physical load falls at the body
+
+  0 !== 1
+
+      at TestContext.<anonymous> (file:///workspace/scratch/2c4b5a1ff1cb/traffic.538l5o/scripts/stolen-cargo.test.mjs:247:9)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.start (node:internal/test_runner/test:1292:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

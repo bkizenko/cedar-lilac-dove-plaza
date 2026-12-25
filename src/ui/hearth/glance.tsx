@@ -250,15 +250,17 @@ export function AlertPins({engine,alerts}:{engine:Engine|null;alerts:readonly Al
  const box=useRef<HTMLDivElement>(null),els=useRef(new Map<AlertKind,HTMLButtonElement>());
  useEffect(()=>{
   if(!engine||!pins.length)return;let raf=0,nextMeasure=0,lastWidth=0,lastHeight=0;let controls:PinRect[]=[];const sizes=new Map<AlertKind,{width:number;height:number}>();
+  // Asking the page for a size makes it lay itself out at once. The size is asked for with the panels, a few times a second; what has not changed is not written again.
+  let r:DOMRect|null=null;const written=new WeakMap<HTMLElement,string>();
   const frame=()=>{
    raf=requestAnimationFrame(frame);
    const host=box.current,cam=engine.view?.camera as any;if(!host||!cam?.projectionMatrix?.elements||!cam.matrixWorldInverse?.elements)return;
-   const r=host.getBoundingClientRect(),W=r.width,H=r.height;if(!W||!H)return;const inset=pinInset(W);
+   const now=performance.now();if(!r||now>=nextMeasure||!r.width||!r.height)r=host.getBoundingClientRect();const at=r,W=at.width,H=at.height;if(!W||!H)return;const inset=pinInset(W);
    // Measure the explicit HUD panels/chips once per layout interval, never a
    // full DOM scan for each pin/frame. Resize invalidates this small cache.
-   const now=performance.now();if(now>=nextMeasure||W!==lastWidth||H!==lastHeight){
+   if(now>=nextMeasure||W!==lastWidth||H!==lastHeight){
     controls=[];const root=host.closest('[data-hw="hearth"]');
-    for(const panel of root?.querySelectorAll<HTMLElement>('.hw-top,.hw-rail,.hw-notes,.hw-mapdock,.hw-map,.hw-sel,.hw-tray,.hw-place,.hw-dock,.hw-hdock,.hw-hint,.hw-paused,.hw-goals,.hw-dispute,.hw-moment,.hw-speed')??[]){if(controls.length>=PIN_LAYOUT_RULES.maximumBlockers-5)break;const b=panel.getBoundingClientRect();if(b.width>0&&b.height>0)controls.push({x:b.left-r.left,y:b.top-r.top,width:b.width,height:b.height});}
+    for(const panel of root?.querySelectorAll<HTMLElement>('.hw-top,.hw-rail,.hw-notes,.hw-mapdock,.hw-map,.hw-sel,.hw-tray,.hw-place,.hw-dock,.hw-hdock,.hw-hint,.hw-paused,.hw-goals,.hw-dispute,.hw-moment,.hw-speed')??[]){if(controls.length>=PIN_LAYOUT_RULES.maximumBlockers-5)break;const b=panel.getBoundingClientRect();if(b.width>0&&b.height>0)controls.push({x:b.left-at.left,y:b.top-at.top,width:b.width,height:b.height});}
     for(const a of pins){const chip=els.current.get(a.kind)?.querySelector<HTMLElement>('.hw-pin-chip'),b=chip?.getBoundingClientRect();if(b&&b.width>0&&b.height>0)sizes.set(a.kind,{width:b.width,height:b.height});}
     nextMeasure=now+PIN_LAYOUT_RULES.measureMilliseconds;lastWidth=W;lastHeight=H;
    }
@@ -269,6 +271,8 @@ export function AlertPins({engine,alerts}:{engine:Engine|null;alerts:readonly Al
     let x=p.x,y=p.y,angle=0,edge=false;
     if(p.onScreen){x=Math.max(inset.left-30,Math.min(W-inset.right+30,x));y=Math.max(inset.top-60,Math.min(H-inset.bottom+60,y));}
     else{const e=edgeArrow(p,W,H,inset);x=e.x;y=e.y;angle=e.angle;edge=true;}
+    const place=`${x.toFixed(1)}|${y.toFixed(1)}|${angle.toFixed(3)}|${edge}|${placed.length}|${nextMeasure}`;
+    if(written.get(el)===place&&pins.length===1)continue;written.set(el,place);
     el.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;el.classList.toggle('is-edge',edge);el.style.visibility='visible';
     let lift=0;for(const q of placed)if(Math.abs(q.x-x)<84&&Math.abs(q.y-y)<60)lift+=54;
     placed.push({x,y});el.style.setProperty('--lift',`${lift}px`);
@@ -279,7 +283,7 @@ export function AlertPins({engine,alerts}:{engine:Engine|null;alerts:readonly Al
    }
   };
   frame();return()=>cancelAnimationFrame(raf);
- },[engine,pins]);
+ },[engine,pins,defenseLabel]); // a longer label is measured at once, not a quarter second later
  if(!pins.length)return null;
  return <div ref={box} className="hw-pins" aria-hidden={false}>
   {pins.map(a=><button key={a.kind} ref={el=>{if(el)els.current.set(a.kind,el);else els.current.delete(a.kind);}} type="button" className={cx('hw-pin','k-'+a.kind,a.severity==='critical'&&'is-crit')} style={{visibility:'hidden'}} aria-label={`${a.tip}${a.kind==='raiders'?defenseLabel+'. Sound the horn':'. Go there'}`} title={a.kind==='raiders'?a.tip+' · Sound the horn':a.tip} onClick={()=>alertAction(a,engine)}>

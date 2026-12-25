@@ -13,6 +13,8 @@ import {knownCoastalLaunchSites} from './coastalStrategy';
 import {rivalKnowsFn} from './rivalDevelopment';
 import {knownSettlementSite} from './barter';
 import {navalBuilderAvailable} from './navalPorts';
+import {planWork,voyageDemand} from './sea/shipChoice';
+import {hullLimit} from './sea/harbour';
 import {beginSectionalBuild,resumeSectionalBuild,sectionalBuildIssue,PLAN_TEMPLATES,planTemplate,sectionDef,shipsOn} from './ships/index';
 import {sectionGoodsIssue} from './ships/yard';
 import {haulageRouteBlocked,resumeHaulageProject} from './haulage';
@@ -25,7 +27,7 @@ import {UNITS} from './constants';
 import {autoMayStartBuilding} from './autoScope';
 import type {TradeOffer} from './tradeNeeds';
 
-export const SHIPWRIGHT_RULES={maximumHulls:12,reviewSeconds:60,homeMealSeconds:300,adultsPerHull:6,/** years of present traffic in which a ship must repay the work of building it */paybackYears:2,sailCloth:4,serviceBelow:.6} as const;
+export const SHIPWRIGHT_RULES={reviewSeconds:60,homeMealSeconds:300,adultsPerHull:6,/** years of present traffic in which a ship must repay the work of building it */paybackYears:2,sailCloth:4,serviceBelow:.6} as const;
 const R=SHIPWRIGHT_RULES,dist=(a:{x:number;z:number},b:{x:number;z:number})=>Math.hypot(a.x-b.x,a.z-b.z);
 export type ShipAnswer={ok:boolean;reason:string};
 const yes=(reason:string):ShipAnswer=>({ok:true,reason}),no=(reason:string):ShipAnswer=>({ok:false,reason});
@@ -33,19 +35,19 @@ const hulls=(g:Game,team:number)=>(g.state.boats??[]).filter(b=>b.team===team&&b
 const launchWater=(g:Game,d:Building)=>riverboatWaterPoint(g,d.x,d.z);
 const builders=(g:Game,team:number,at:Building,automatic=false)=>g.state.units.filter(u=>u.team===team&&(!automatic||!haulageRouteBlocked(u))&&u.hp>0&&u.type==='worker'&&!u.militia&&!u.haulage&&!isDependent(g,u)&&availableToPlanner(u)&&!!g.interactionSpot(u,at)).sort((a,b)=>Number(a.job==='food')-Number(b.job==='food')||dist(a,at)-dist(b,at)||a.id-b.id);
 export const shipUnderWay=(g:Game,team:number)=>g.state.haulageProjects?.find(p=>p.team===team&&p.work.vessel&&!p.work.sailRigOrder&&p.work.hullOrder?.mode!=='service');
-type Choice={name:string;loads:number;issue:string|null;plan?:string;kind?:BoatClass};
+type Choice={name:string;loads:number;/** hold and pace together */worth:number;work:number;issue:string|null;plan?:string;kind?:BoatClass};
 /** Every hull there is, biggest hold first, with the one thing that stands in its way. */
 export function hullChoices(g:Game,team:number,dock?:Building):Choice[]{
  const t=g.tribe(team),out:Choice[]=[];
  for(const kind of Object.keys(BOAT_CLASSES) as BoatClass[]){const s=BOAT_CLASSES[kind],short=[t.wood<s.wood&&`${s.wood} logs`,t.stone<s.stone&&`${s.stone} stone`,(t.items?.cordage??0)<s.cordage&&`${s.cordage} cord`].filter(Boolean);
-  out.push({name:s.name,kind,loads:holdLoads({hullClass:kind==='riverboat'?undefined:kind}),issue:boatClassIssue(g,kind,team)??(short.length?`Needs ${short.join(', ')}`:null)});}
- if(shipsOn(g)&&dock)for(const p of Object.values(PLAN_TEMPLATES)){const why=sectionalBuildIssue(g,dock.id,p.id,[-1],team);out.push({name:p.name,plan:p.id,loads:holdLoads({planId:p.id}),issue:(why&&/builder/i.test(why)?null:why)??planTemplate(p.id)!.sections.map(id=>sectionGoodsIssue(g,team,sectionDef(id)!)).find(Boolean)??null});}
- return out.sort((a,b)=>b.loads-a.loads);
+  out.push({name:s.name,kind,loads:holdLoads({hullClass:kind==='riverboat'?undefined:kind}),worth:holdLoads({hullClass:kind==='riverboat'?undefined:kind})*s.speed,work:s.seconds+s.wood*2+s.stone*2+s.cordage*6,issue:boatClassIssue(g,kind,team)??(short.length?`Needs ${short.join(', ')}`:null)});}
+ if(shipsOn(g)&&dock)for(const p of Object.values(PLAN_TEMPLATES)){if(p.war)continue;const why=sectionalBuildIssue(g,dock.id,p.id,[-1],team);out.push({name:p.name,plan:p.id,loads:holdLoads({planId:p.id}),worth:holdLoads({planId:p.id})*boatClass({planId:p.id}).speed,work:planWork(p),issue:(why&&/builder/i.test(why)?null:why)??planTemplate(p.id)!.sections.map(id=>sectionGoodsIssue(g,team,sectionDef(id)!)).find(Boolean)??null});}
+ return out.sort((a,b)=>b.worth-a.worth);
 }
 /** Build me a ship. Takes the work as far as it can go now: a dock first if there is none, then the hull. */
 export function askForShip(g:Game,team:number,dockId?:number,/** only a hull with more room than this is wanted */over=0,automatic=false):ShipAnswer{
  const t=g.tribe(team);if(!t?.alive)return no('Nobody is left to build it');
- if(hulls(g,team).length>=R.maximumHulls)return no('Twelve boats are as many as we can crew');
+ if(hulls(g,team).length>=hullLimit(g,team))return no('No berth is free. More berths make room');
  const own=g.state.buildings.filter(b=>b.team===team&&b.type==='dock'&&b.hp>0&&(dockId===undefined||b.id===dockId)),ready=own.filter(d=>g.finished(d)),dock=ready.find(d=>!!launchWater(g,d));
  const half=shipUnderWay(g,team),slip=g.state.ships?.builds.find(b=>b.team===team);
  if(half&&!half.work.paused||slip&&slip.phase!=='paused')return yes(slip?.waiting??'A boat is being built');
@@ -60,7 +62,9 @@ export function askForShip(g:Game,team:number,dockId?:number,/** only a hull wit
   if(!g.placeBuilding('dock',site.x,site.z,team))return no('The dock could not be placed');
   const b=g.state.buildings.at(-1)!;return b.type==='dock'&&b.team===team?raise(g,team,b):no('The dock could not be placed');
  }
- const all=hullChoices(g,team,dock).filter(c=>c.loads>over),pick=all.find(c=>!c.issue);
+ const all=hullChoices(g,team,dock).filter(c=>c.loads>over),open=all.filter(c=>!c.issue),need=automatic?voyageDemand(g,team):0,
+  // left to themselves people build what the trade needs, not the biggest thing they can
+  pick=need>0?[...open].filter(c=>c.loads>=need).sort((a,b)=>a.work-b.work)[0]??open[0]:open[0];
  if(!pick){const plain=all.find(c=>c.kind==='riverboat')??all.at(-1);return no(plain?`${plain.name}: ${plain.issue![0].toLowerCase()+plain.issue!.slice(1)}`:'We know of no bigger boat');}
  const hands=builders(g,team,dock,automatic);if(!hands.length)return no('Nobody is free to build it');
  if(pick.plan){const r=beginSectionalBuild(g,dock.id,pick.plan,hands.filter(u=>navalBuilderAvailable(g,u,team)).slice(0,2).map(u=>u.id),team);return r.accepted?yes(`${pick.name}: work has begun`):no(r.reason);}
@@ -108,7 +112,7 @@ export function tendHulls(g:Game,team:number){
    const u=builders(g,team,dock,true)[0];
    if(u&&beginBoatService(g,b.id,dock.id,team,u.id))return true;
   }
-  if(!b.sailRig&&(g.tribe(team).items?.cloth??0)>=8+R.sailCloth&&sailRigIssue(g,b.id,dock.id)===null){const u=builders(g,team,dock,true)[0];if(u&&beginSailRig(g,b.id,dock.id,team,u.id))return true;}}
+  if(!b.sailRig&&!b.planId&&(g.tribe(team).items?.cloth??0)>=8+R.sailCloth&&sailRigIssue(g,b.id,dock.id)===null){const u=builders(g,team,dock,true)[0];if(u&&beginSailRig(g,b.id,dock.id,team,u.id))return true;}}
  return false;
 }
 const reviews=new WeakMap<Game['state'],Map<number,number>>();

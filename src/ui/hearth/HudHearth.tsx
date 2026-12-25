@@ -2,6 +2,7 @@ import {skinOfTeam} from '@/game/skinState';
 import {WallShapeControls} from '../WallShapeControls';
 import {RoadCard} from '../RoadControls';
 import {TownWarCard} from './TownWarCard';
+import {PeaceSheet} from './PeaceSheet';
 import {CampaignHistory} from '../CampaignHistory';
 import {crisisAlerts} from './criticalNoticeModel';
 import {yearSecondsOf} from '@/game/calendarPacing';
@@ -139,6 +140,7 @@ export function HudHearth({hud:globalHud,engine}:{hud:HudSnapshot;engine:Engine|
   {!founding&&engine&&<div hidden={!!screen}><YearEndReview engine={engine}/></div>}
   {!founding&&!screen&&engine&&<DisputeChip engine={engine} onOpen={tab=>setScreen({k:'council',tab})}/>}
   {!founding&&engine&&<CriticalNotice key={engine.sessionEpoch+'-'+engine.game.state.seed} engine={engine} alerts={crisisAlerts(alerts,hud.pop,engine.game.state.autoWorkEnabled===true)} blocked={!!(screen||test||trade!==null||hud.placing||tray||realmMenu||realm.open||hud.ended||hud.pendingAge||engine.firstPerson.active)} onVillage={tab=>setScreen({k:'village',tab})} onVisible={setCriticalVisible}/>}
+  {!founding&&engine&&<PeaceSheet key={'peace'+engine.sessionEpoch} engine={engine} blocked={!!(screen||test||trade!==null||hud.placing||realm.open||hud.ended||hud.pendingAge||engine.firstPerson.active)}/>}
   {!founding&&engine&&<TownWarCard key={'town'+engine.sessionEpoch} engine={engine} blocked={!!(screen||test||trade!==null||hud.placing||realm.open||hud.ended||hud.pendingAge||engine.firstPerson.active)}/>}
   {!founding&&engine&&<WarPopup key={engine.sessionEpoch} engine={engine} blocked={!!(criticalVisible||screen||test||trade!==null||hud.placing||tray||realmMenu||realm.open||hud.ended||hud.pendingAge||engine.firstPerson.active)} onVisible={setWarVisible} onNeighbours={()=>setScreen({k:'council',tab:'neighbours'})}/>}
   {/* Docks 1 and 2. Top left: stores. Top right: clock, speed, sound, World tools (only when switched on in the menu), menu, with Alerts and News attached under it. */}
@@ -165,7 +167,7 @@ export function HudHearth({hud:globalHud,engine}:{hud:HudSnapshot;engine:Engine|
      :tray&&<BuildTray hud={hud} engine={engine} tab={tab} focusBuild={typeof trayRequest==='string'?trayRequest:undefined} setTab={t=>{setTray(true);setTab(t);}} onPick={()=>setTray(false)} onClose={()=>setTray(false)}/>}
     {engine&&<MomentCard key={engine.sessionEpoch+'-'+engine.game.state.seed} engine={engine}
       blocked={!!(criticalVisible||warVisible||screen||test||trade!==null||hud.placing||tray||realmMenu||realm.open||hud.ended||hud.pendingAge||engine.firstPerson.active)}
-      openPanel={id=>requestPanel({id})} craft={()=>setScreen({k:'village',tab:'craft'})}/>}
+      openPanel={id=>id==='food'?setScreen({k:'village',tab:'food'}):requestPanel({id})} craft={()=>setScreen({k:'village',tab:'craft'})}/>}
     {!hud.placing&&!tray&&<div ref={setRealmHost} className="hw-realm-host"/>}
     {/* The reserved status line above the bar: the undo chip, and one line (first-run tip, else the idle village line). Nothing else sits here. */}
     <div className="hw-status">{!screen&&<PlacementUndoChip engine={engine} docked/>}{!screen&&!engine?.game.fieldOnly&&<StartupHint onOpenMenu={()=>setScreen({k:'menu'})} onOpenHelp={()=>setScreen({k:'help'})}/>}{!screen&&<HearthIdleStory engine={engine} season={hud.season} docked/>}</div>
