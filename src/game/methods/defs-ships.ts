@@ -16,4 +16,7 @@ export const SHIP_METHOD_DEFS:readonly MethodDef[]=[
  {id:'hull.deckBeams',family:'hull',name:'Deck beams and a closed hold',parents:['hull.keelOnSlipway'],skill:'shipwright',minMastery:.3,
   evidence:[],needs:{},incentives:ALL,
   trial:{prototype:{wood:20,items:{cordage:4},seconds:100,site:'dock'}},effect:{kind:'openSection',sections:['deck.planked','hold.decked']},eraHint:3},
+ {id:'hull.steelFreighter',family:'hull',name:'Steel hull and screw',parents:['hull.steamPacket'],skill:'shipwright',minMastery:.5,
+  evidence:[{counter:'stock:steel',amount:6}],needs:{site:'dock'},incentives:ALL,
+  trial:{prototype:{wood:10,items:{steel:4},seconds:180,site:'dock'}},effect:{kind:'openSection',sections:['shell.steel','propulsion.screw']},eraHint:7},
 ];

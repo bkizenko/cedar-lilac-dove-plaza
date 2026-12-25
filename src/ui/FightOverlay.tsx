@@ -1,30 +1,9 @@
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useState} from 'react';
 import type {Engine} from '@/game/engine';
 import type {UnitType} from '@/game/types';
 import {UNITS} from '@/game/constants';
 import {playerCombatant} from '@/game/playerCombatSelection';
 import './fightOverlay.css';
-import {FIGHT_COLOURS,FightMarks} from './fightMarks';
-/** Rings, health and shots while people fight in the village. Nothing at all is drawn in peace. */
-export function FightOverlay({engine}:{engine:Engine|null}){
- const ref=useRef<HTMLCanvasElement>(null);
- useEffect(()=>{
-  if(!engine||!ref.current)return;
-  const marks=new FightMarks(ref.current,(x,y,z)=>engine.view.project(x,y,z));let id=0,last=0,drawn=1;
-  const frame=(t:number)=>{
-   id=requestAnimationFrame(frame);
-   if(!drawn&&t-last<200)return;last=t; // peace: look five times a second
-   try{
-    const g=engine.game,s=g.state;
-    drawn=marks.draw(s.units,s.projectiles??[],s.time,u=>u.team===0?FIGHT_COLOURS.own:!g.visibleAt(u.x,u.z)?null:g.isFoe(0,u.team)?FIGHT_COLOURS.foe:FIGHT_COLOURS.other,
-     // An armed enemy in sight wears red from the first moment, not only once blows fall.
-     u=>u.team!==0&&u.militia!==false&&(u.team===3||u.militia===true||u.type!=='worker')&&g.isFoe(0,u.team)&&g.visibleAt(u.x,u.z))+(s.projectiles?.length??0);
-   }catch{drawn=0;marks.clear();}
-  };
-  id=requestAnimationFrame(frame);return ()=>cancelAnimationFrame(id);
- },[engine]);
- return <canvas ref={ref} aria-hidden="true" className="pointer-events-none absolute inset-0 size-full"/>;
-}
 const listen=(run:()=>void,ms:number)=>{const id=setInterval(run,ms);return ()=>clearInterval(id);};
 /** The kinds of soldier now picked, with counts, at the foot of the screen. Click one to keep just that kind. */
 export function PickedKinds({engine}:{engine:Engine|null}){

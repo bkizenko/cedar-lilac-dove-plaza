@@ -1,4 +1,5 @@
 import {NavalControls} from './NavalControls';
+import {HarbourCard} from './HarbourCard';
 import {SailRigControls} from './SailRigControls';
 import {SectionalYard,ShipSectionsCard} from './ships/ShipSections';
 import {abandonSailRig} from '../game/boatSailing';
@@ -34,6 +35,7 @@ export function BoatControls({engine,dock}:{engine:Engine;dock?:number}) {
       {personalCanoes&&<button type="button" onClick={()=>run(()=>{engine.moveMode=true;engine.canvas.focus();g.banner('Click connected water to paddle, or dry ground to carry the canoe ashore',4);})}>Paddle dugout</button>}
       {dock!==undefined&&(g.state.haulageProjects||[]).filter(p=>p.team===0&&p.work.workplace===dock&&p.work.sailRigOrder&&!g.state.boats?.some(b=>b.id===p.work.sailRigOrder!.boatId&&b.team===0&&b.hp>0)).map(p=><div key={p.id} className="text-xs"><span>Rig parts retained · original hull unavailable</span><button title="No material refund" onClick={()=>run(()=>abandonSailRig(g,p.work.sailRigOrder!.boatId))}>Abandon</button></div>)}
       {orphaned.map(p=><div key={p.id}><small>The original service hull is lost; paid materials remain spent.</small><button type="button" onClick={()=>run(()=>abandonBoatService(g,p.work.hullOrder!.boatId!))}>Abandon lost hull service · no refund</button></div>)}
+      {dock!==undefined&&<HarbourCard engine={engine} dock={dock}/>}
       {dock!==undefined&&<ShipOrder engine={engine} dock={dock}/>}
       {dock!==undefined&&<details><summary>Choose the boat yourself</summary><label>Hull type<select value={kind} onChange={e=>setKind(e.target.value as BoatClass)}>{Object.entries(BOAT_CLASSES).map(([id,s])=><option key={id} value={id}>{s.name} · {s.seats} seats</option>)}</select></label><button type="button" disabled={!!hullIssue} onClick={()=>run(()=>beginRiverboat(g,dock,0,undefined,kind==='riverboat'?undefined:kind))}><strong>Build {BOAT_CLASSES[kind].name.toLowerCase()} · {BOAT_CLASSES[kind].seats} seats</strong><span>{BOAT_CLASSES[kind].wood} logs · {BOAT_CLASSES[kind].stone} stone{BOAT_CLASSES[kind].cordage?` · ${BOAT_CLASSES[kind].cordage} cordage`:''} · {BOAT_CLASSES[kind].seconds}s work</span></button>{hullIssue&&<small>{hullIssue}</small>}<SectionalYard engine={engine} dock={dock}/></details>}
       {boats.map(b=>{

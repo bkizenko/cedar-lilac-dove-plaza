@@ -21,9 +21,10 @@ const LOOKOUT_LINE:Record<Rumour['kind'],string>={
  seaRaiders:'A lookout sees long hulls off the {side} coast.',
  veteransColony:'A lookout sees columns under arms on the {side} road.',
 };
+const WHY_LINE:Record<NonNullable<Rumour['why']>,string>={hunger:' The harvests failed there.',war:' They were beaten in a war.',crowding:' There is no land left there.',riches:' They have heard of this coast.'};
 export type RumourReport={id:number;at:number;lands:number;side:RumourSide;kind:Rumour['kind'];source:'trader'|'lookout';text:string;label:string};
 export function rumourReport(r:Rumour):RumourReport{
- const trader=r.heardFrom!==undefined,line=(trader?TRADER_LINE:LOOKOUT_LINE)[r.kind].replace('{side}',SIDE_WORD[r.side]);
+ const trader=r.heardFrom!==undefined,line=(trader?TRADER_LINE:LOOKOUT_LINE)[r.kind].replace('{side}',SIDE_WORD[r.side])+(r.why?WHY_LINE[r.why]:'');
  return {id:r.id,at:r.at,lands:r.lands,side:r.side,kind:r.kind,source:trader?'trader':'lookout',text:line,label:ARRIVAL_DEFS[r.kind].label};
 }
 /** Rumours the player may show now: written, not yet landed. */

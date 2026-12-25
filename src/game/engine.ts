@@ -732,7 +732,8 @@ export class Engine {
   /** Show one ready-made game on a page of its own (/?sandbox=build). */
   beginSandbox(game:Game){
     this.sandbox=true;this.game=game;this.game.quality=this.view.quality;this.bindNativeCallbacks(game);
-    this.gfx?.hold();this.view.rebuild(game);this.homeLook();this.view.resize();
+    try{identifyScore(this.audio,game);this.audio.unlock();}catch{/* audio unavailable */}
+    loadProgress.reach('scene');this.gfx?.hold();this.view.rebuild(game);this.homeLook();this.view.resize();
     this.running=true;this.last=performance.now();this.view.renderer.setAnimationLoop(t=>this.frame(t));this.pushHud();
   }
   begin(opts:{skipRestore?:boolean}={}) {
@@ -764,7 +765,7 @@ export class Engine {
     const storedVillage=restoredVillage;
     try {
       if(saved){loadProgress.reach('save');this.game=saved;this.profile.personMethods.attach(this.game);this.game.quality=this.view.quality;this.bindNativeCallbacks(this.game);}
-      else {loadProgress.reach('terrain');this.game.reset(undefined,FIRST_BOOT_GENERATION,{difficulty:'normal'});this.game.awaitingStart = true;}
+      else {loadProgress.reach('terrain');this.game.reset(undefined,FIRST_BOOT_GENERATION,{difficulty:'normal',outerIslesVersion:1});this.game.awaitingStart = true;}
       if(this.game.awaitingStart)this.game.enterIsland();
       this.game.state.paused = false; // the village starts running; pausing is the player's choice
       // GameAudio owns the one-shot gesture listeners and removes them on disposal.
@@ -777,7 +778,7 @@ export class Engine {
       if(storedVillage)throw err;
       this.safetyLower('the scene could not be built');
       try {
-        this.game.reset(undefined,FIRST_BOOT_GENERATION,{difficulty:'normal'});
+        this.game.reset(undefined,FIRST_BOOT_GENERATION,{difficulty:'normal',outerIslesVersion:1});
         this.game.enterIsland();
         this.game.state.paused = false;
         this.gfx?.hold();this.view.rebuild(this.game);
@@ -2200,7 +2201,7 @@ export class Engine {
     this.keyboard.mode=true;this.moveMode=false;this.drag=null;this.panDrag=null;this.rotDrag=null;
     this.view.dist=14;this.view.hoveredUnitId=null;this.fpLevelEased=false;this.firstPersonLabel="";this.firstPersonCursorFree=false;this.firstPersonQuest="";
     this.requestFirstPersonLock();
-    g.banner("Walking · WASD move · mouse look · Shift run · click select · right-click order · F talk or use · ` free cursor · Y or Esc return",5);
+    if(!this.band)g.banner("Walking · WASD move · mouse look · Shift run · click select · right-click order · F talk or use · ` free cursor · Y or Esc return",5);
     return true;
   }
   exitFirstPerson(){

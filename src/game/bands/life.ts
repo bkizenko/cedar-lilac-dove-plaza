@@ -98,7 +98,7 @@ function follow(g:Game,b:RaiderBand){
  const n=eyes.size+folk.size*.35,old=guards.get(b);if(!old||old.id!==r.id||old.n<n)guards.set(b,{id:r.id,n});
  const hall=g.state.buildings.find(x=>x.id===r.hall);
  if(!r.seen){
-  const first=here.find(u=>g.visibleAt(u.x,u.z));
+  const first=here.find(u=>g.visibleAt(u.x,u.z)||u.frontierArrival?.seen);
   if(first){r.seen=true;meet(g,b,0);const mine=r.team===0,town=hall?g.tribe(hall.team).name:'';const what=r.aim==='look'?'scouts':r.aim==='rule'?'conquerors':'raiders';
    if(mine){lifeEvent(g,0,`${b.name}: ${here.length} ${what} in sight`,first.x,first.z);g.banner(first.haulage==='canoe'?`${b.name}: boats in sight, ${here.length} ${what}`:`${b.name}: ${here.length} ${what} in sight`,10);}
    else g.banner(`${b.name} pass by, bound for ${town}`,6);}

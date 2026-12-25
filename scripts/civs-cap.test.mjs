@@ -7,7 +7,8 @@ import {landArrival,openSlots,reusableSlots} from '../src/game/civs/landing.ts';
 import {ARRIVAL_RULES} from '../src/game/civs/arrivals.ts';
 
 let W;const fixture=()=>W??=seeded(51,()=>world(6));
-const filler=(g,i)=>({...g.state.tribes[1],id:i,name:'Annexed '+i,alive:false,peaceTerm:'annexation',fallenT:g.state.time});
+/** Another living people (the room is counted in the living, whatever the length of the list). */
+const filler=(g,i)=>({...g.state.tribes[1],id:i,name:'Neighbour '+i,alive:true,fallenT:0});
 
 test('successors stop at the cap of 8',()=>{seeded(52,()=>{
  const g=fixture(),s=g.state,R=rivals(g).find(id=>s.buildings.some(b=>b.team===id&&b.type==='townhall'&&b.hp>0));
@@ -18,19 +19,19 @@ test('successors stop at the cap of 8',()=>{seeded(52,()=>{
  assert.equal(res.successors.length,1);assert.equal(res.refused.length,1);assert.equal(s.tribes.length,8);
 });});
 
-test('arrivals: no slot at the cap until a dead slot passes its grace; then it is reset and reused',()=>{seeded(53,()=>{
- const g=fixture(),s=g.state;while(s.tribes.length<8)s.tribes.push(filler(g,s.tribes.length));
+test('arrivals: none while the land is full; a fall makes room, and after its grace the dead place is reset and reused',()=>{seeded(53,()=>{
+ const g=fixture(),s=g.state;while(s.tribes.length<8||openSlots(g)>0)s.tribes.push(filler(g,s.tribes.length));
+ const full=s.tribes.length;assert.equal(openSlots(g),0);assert.equal(landArrival(g,{id:61,at:s.time,side:'w',kind:'exiles',lands:s.time}),null,'nobody lands on a full land');assert.equal(s.tribes.length,full);
  const live=rivals(g).filter(id=>g.tribe(id).alive&&s.tribes[id].peaceTerm!=='annexation'&&s.units.some(u=>u.team===id&&u.hp>0));
  const D=live[0];assert.ok(D!==undefined);
  const oldName=g.tribe(D).name,oldLang=s.languages.byTeam[String(D)];
  wipeOut(g,D);assert.equal(g.tribe(D).alive,false);
  assert.equal(s.civs.records.find(r=>r.team===D)?.phase,'collapsed','the fall closes its record at once');
- assert.equal(openSlots(g),0,'at the cap and inside the grace window');
- assert.equal(landArrival(g,{id:61,at:s.time,side:'w',kind:'exiles',lands:s.time}),null);assert.equal(s.tribes.length,8);
+ assert.equal(openSlots(g),1,'a fallen people leaves room for one');assert.deepEqual(reusableSlots(g),[],'its own place is not taken inside the grace window');
  s.time+=ARRIVAL_RULES.graceSeconds+1;
  assert.deepEqual(reusableSlots(g),[D]);
  const res=landArrival(g,{id:62,at:s.time-450,side:'w',kind:'landSeekers',lands:s.time});
- assert.ok(res,'landed');assert.equal(res.team,D);assert.equal(res.reused,true);assert.equal(s.tribes.length,8);
+ assert.ok(res,'landed');assert.equal(res.team,D);assert.equal(res.reused,true);assert.equal(s.tribes.length,full);
  assert.notEqual(g.tribe(D).name,oldName);assert.notEqual(s.languages.byTeam[String(D)],oldLang);
  const rec=s.civs.records.filter(r=>r.team===D);assert.equal(rec.length,1);assert.equal(rec[0].origin,'outland');
  assert.ok(s.units.filter(u=>u.team===D&&u.hp>0).length>0);
