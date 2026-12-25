@@ -4,6 +4,7 @@ import {Engine} from '../src/game/engine.ts';
 import {KeyboardCommands} from '../src/game/keyboard.ts';
 import {applyEngineCommand} from '../src/game/engineDispatch.ts';
 import {hurried,tellTwice} from '../src/game/looseBody.ts';
+import {sameKindOnScreen} from '../src/game/playerCombatSelection.ts';
 import {soldierView} from '../src/ui/soldiers/SoldierBar.tsx';
 
 const man=(id,type='spearman',x=0)=>({id,type,team:0,hp:10,x,z:0,y:0,selected:false,order:'idle'});
@@ -46,4 +47,14 @@ test('the order to run is kept by those on their way, and refused for nobody',()
  assert.equal(applyEngineCommand(g,{kind:'pace',unitIds:[7],run:true}).accepted,true);assert.equal(hurried(g,u),true);
  assert.equal(applyEngineCommand(g,{kind:'pace',unitIds:[7],run:false}).accepted,true);assert.equal(hurried(g,u),false);
  assert.equal(applyEngineCommand(g,{kind:'pace',unitIds:[99],run:true}).accepted,false);
+});
+test('a double click takes every spearman in sight, called up or long serving, but no villager at work',()=>{
+ const us=[man(1),{...man(2),militia:true},man(3,'archer'),{...man(4,'worker')},{...man(5,'worker'),militia:true},{...man(6,'worker'),militia:true}],at=()=>({x:5,y:5}),box={minx:0,miny:0,maxx:10,maxy:10};
+ assert.deepEqual(sameKindOnScreen(us,us[0],box,at),[1,2]);assert.deepEqual(sameKindOnScreen(us,us[4],box,at),[5,6]);assert.deepEqual(sameKindOnScreen(us,us[3],box,at),[4]);
+});
+test('the pointer is a sword over an enemy in sight, only while soldiers are picked',()=>{
+ const us=[man(1)],e=engineOf(us),foe={...man(9),team:3};e.canvas={dataset:{}};e.attackMoveArmed=false;e.view={pickEntity:()=>foe};e.world.isFoe=()=>true;e.world.visibleAt=()=>true;
+ e.showAim(1,1);assert.ok(!e.canvas.dataset.aim);
+ pick(us,[1]);e.showAim(1,1);assert.equal(e.canvas.dataset.aim,'attack');
+ e.view={pickEntity:()=>null};e.showAim(1,1);assert.equal(e.canvas.dataset.aim,'');
 });
