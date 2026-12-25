@@ -1,6 +1,7 @@
 import type {Game} from './sim';
 import type {Unit} from './types';
 import {peacefulFrontierVisitor} from './frontierRaids';
+import {interceptingCarrier} from './bands/road';
 import {cue} from './fightCues';
 
 /** Raiders are a crowd, not a column. They gather where they land, come on spread wide, each at their own pace, and run the last stretch shouting.
@@ -15,6 +16,8 @@ export function inMob(u:Unit):boolean{
 const goal=(u:Unit)=>({x:u.seaRaid!.goalX,z:u.seaRaid!.goalZ});
 export function rollicking(g:Game,u:Unit):boolean{
  if(!inMob(u)||u.carry>0||u.order==='hold')return false;const p=goal(u),d=Math.hypot(p.x-u.x,p.z-u.z);
+ // A road party waits quietly. Save the run for an actual interception.
+ if(u.frontierArrival?.ambush)return interceptingCarrier(u);
  if(d>R.rushMeters)return false;
  if(!roared.has(u.seaRaid!)){const id=u.seaRaid!.plan?.bandId;for(const v of g.state.units)if(v.seaRaid&&(v===u||id!==undefined&&v.seaRaid.plan?.bandId===id))roared.add(v.seaRaid);cue(g,'fight:roar',u,{team:u.team});}
  return true;
@@ -23,7 +26,7 @@ const roared=new WeakSet<object>();
 export const mobPace=(u:Unit)=>inMob(u)?1+(luck(u.id,7)*2-1)*R.uneven:1;
 /** Where this one heads while the town is still some way off. */
 export function mobAim(g:Game,u:Unit,tx:number,tz:number):{x:number;z:number}|null{
- if(!inMob(u)||u.order==='attack'&&u.target?.kind==='unit')return null;
+ if(!inMob(u)||u.frontierArrival?.ambush||u.order==='attack'&&u.target?.kind==='unit')return null;
  const dx=tx-u.x,dz=tz-u.z,d=Math.hypot(dx,dz);if(d<=R.closeMeters)return null;
  // Beside the goal, along a line that does not turn as they walk.
  const a=Math.atan2(goal(u).x-u.seaRaid!.x,goal(u).z-u.seaRaid!.z),side=(luck(u.id,3)*2-1)*R.wide,x=tx+Math.cos(a)*side,z=tz-Math.sin(a)*side;

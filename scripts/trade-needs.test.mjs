@@ -441,3 +441,21 @@ test('land escrow above 200 refunds exact mixed food once before a cart loads',(
  assert.equal(refunds.find(r=>r.kind==='food').amount,225);
  validateGameSnapshotForWrite(encodeGame(g));
 });
+
+test('an ambush interrupts a paid caravan once and keeps every food lot through reload',async()=>{
+ const {robCarrier}=await import('../src/game/bands/road.ts'),{cargoOwner}=await import('../src/game/stolenCargo.ts');
+ const {g,o}=foodOffer();driveOffer(g,o,()=>o.phase==='outbound');
+ const v=g.state.units.find(u=>u.id===o.carriers[0]),u=g.spawnUnit('spearman',v.x+1,v.z,3);
+ const lots=structuredClone(v.carryFoodLots),qty=v.carry,stock=g.tribe(1).food;
+ assert.ok(qty>1);const n=Math.min(8,qty-1);
+ assert.equal(robCarrier(g,u,v,n),n);assert.equal(o.phase,'failed');
+ assert.equal(robCarrier(g,u,v,n),0,'cannot overwrite an existing load');
+ tickTradeNeeds(g,.1);
+ for(const world of [g,reload(g)]){
+  const porter=world.state.units.find(x=>x.id===v.id),thief=world.state.units.find(x=>x.id===u.id);
+  assert.equal(porter.carry,qty-n);assert.equal(thief.carry,n);assert.equal(cargoOwner(world,thief),1);
+  assert.equal(world.tribe(1).food,stock);
+  for(const [kind,amount] of Object.entries(lots))
+   assert.equal((porter.carryFoodLots[kind]??0)+(thief.carryFoodLots[kind]??0),amount);
+ }
+});
