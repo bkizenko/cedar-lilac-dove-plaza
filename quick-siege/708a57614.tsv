@@ -1,0 +1,21 @@
+typecheck	ok
+battle.test.mjs	ok	# pass 12
+guns.test.mjs	FAILED
+guns.test.mjs	not ok 2 - a cannon ball runs through a file and bounces on; the crew loads faster when it is whole; nothing fires without hands
+guns.test.mjs	  ---
+guns.test.mjs	  duration_ms: 2836.377935
+guns.test.mjs	  type: 'test'
+guns.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/guns.test.mjs:14:1'
+guns.test.mjs	  failureType: 'testCodeFailure'
+guns.test.mjs	  error: |-
+guns.test.mjs	    The expression evaluated to a falsy value:
+guns.test.mjs	    
+guns.test.mjs	      assert.ok(foes.filter(u=>u.hp<=0).length>=3)
+guns.test.mjs	    
+guns.test.mjs	  code: 'ERR_ASSERTION'
+guns.test.mjs	  name: 'AssertionError'
+guns.test.mjs	  expected: true
+guns.test.mjs	  actual: false
+battle-field.test.mjs	ok	# pass 11
+ways-in.test.mjs	ok	# pass 6
+save-roundtrip-fuzz.test.mjs	ok	# pass 14
