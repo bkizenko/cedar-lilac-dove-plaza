@@ -18,6 +18,8 @@ import {newAdvanceTactic} from './playerTactical';
 import {tuningOf} from './combatTuning';
 import {noticeMeters} from './ranks';
 import {withdrawSocietyRaid} from './rivalActivity';
+import {byHand,handAI} from './fighterHands';
+import {COMMAND_RULES,commandedAI,commandHost} from './fieldCommand';
 export {isLeaving,isRouted,battlePace} from './battleState';
 export {BATTLE_RULES,cannonSplash,noteBlow,noteSwing,strikeFacts,strikeSide} from './strike';
 
@@ -139,7 +141,7 @@ function reviewNerve(g:Game,dt:number){
   fear/=tuningOf(g,u.team).nerve;
   const next=clamp(old+heart-fear,0,1);setNerve(u,next);if(next>=1)causes.delete(u);else causes.set(u,cause);
   // People differ: the shaky go first, and their running shakes the rest.
-  if(!u.rout&&foes>0&&next<=(u.id*2654435761>>>0)%100/900&&!holdsTheField(g,u))breakAndRun(g,u,whyBroken(cause));
+  if(!u.rout&&!byHand(g,u)&&foes>0&&next<=(u.id*2654435761>>>0)%100/900&&!holdsTheField(g,u))breakAndRun(g,u,whyBroken(cause));
  }
 }
 /** Group morale is simply how its people feel. */
@@ -250,13 +252,24 @@ export function nearestEnemy(g:Game,units:readonly Unit[]):Unit|Building|null{
  if(!best)for(const b of g.state.buildings){if(b.hp<=0||b.plannedCost||b.team===team||!g.isFoe(team,b.team)||!see(b))continue;const d=Math.hypot(b.x-x,b.z-z);if(d<low){low=d;best=b;}}
  return best;
 }
+/** People told to attack together who stand in separate bodies, such as a line and a wing gone round the side, each come on from where they are.
+ * Nobody marches across the field first to join one long line. */
+function bodiesOf(g:Game,list:readonly Unit[]):Unit[][]{
+ const by=new Map<number,Unit[]>();for(const u of list){const k=formationOf(g,u)?.id??-1;const l=by.get(k);if(l)l.push(u);else by.set(k,[u]);}
+ const out:{us:Unit[];x:number;z:number}[]=[];
+ for(const us of [...by.values()].sort((a,b)=>b.length-a.length)){
+  const x=us.reduce((n,u)=>n+u.x,0)/us.length,z=us.reduce((n,u)=>n+u.z,0)/us.length,near=us.length<4?out[0]:out.find(o=>Math.hypot(o.x-x,o.z-z)<R.bodyMeters);
+  if(near)near.us.push(...us);else out.push({us:[...us],x,z});
+ }
+ return out.map(o=>o.us);
+}
 /** Send fighters at a foe, a building or a place, to fight on until told otherwise or broken. */
 export function orderAssault(g:Game,units:readonly Unit[],target:Unit|Building|Point){
- const list=units.filter(u=>fighter(u)&&!isRouted(u)&&!isDependent(g,u)),thing='kind' in target?target as Unit|Building:null,slots=list.length?g.slotOffsets([...list],target.x,target.z):[];
- list.forEach((u,i)=>{
+ const list=units.filter(u=>fighter(u)&&!isRouted(u)&&!isDependent(g,u)),thing='kind' in target?target as Unit|Building:null,slots=bodiesOf(g,list).flatMap(b=>g.slotOffsets([...b],target.x,target.z).map((o,i)=>[b[i],o] as const)),place=new Map(slots);
+ list.forEach(u=>{
   g.interruptMission(u);delete u.standingGuard;
   u.assault={x:target.x,z:target.z,...(thing?.kind==='building'?{town:thing.team}:{})};
-  u.pillage=-1;u.node=null;u.stationOnArrival=u.team===0?true:undefined;u.attackDestination={x:target.x+slots[i].ox,z:target.z+slots[i].oz};
+  u.pillage=-1;u.node=null;u.stationOnArrival=u.team===0?true:undefined;u.attackDestination={x:target.x+place.get(u)!.ox,z:target.z+place.get(u)!.oz};
   u.target=thing;u.order=thing?'attack':'attackmove';u.tx=u.attackDestination.x;u.tz=u.attackDestination.z;u.workReason='Attacking';g.invalidateRoute(u);
  });
  return list.length;
@@ -276,7 +289,17 @@ function assaultAI(g:Game,u:Unit){
 // -- bands that lead themselves ---------------------------------------------------------------------------------------
 type Band={formed?:boolean;metAt?:number;barredAt?:number;shaped?:boolean;team:number;members:Unit[];x:number;z:number;odds:number;waitUntil:number;gather:boolean;judgedAt:number};
 const bands=new WeakMap<Game,Map<string,Band>>(),bandOf=new WeakMap<Unit,Band>();
-const bandKey=(u:Unit)=>u.societyMissionId?`m${u.team}:${u.societyMissionId}`:u.seaRaid?`s${u.team}:${Math.round(u.seaRaid.goalX)}:${Math.round(u.seaRaid.goalZ)}`:u.pillage>=0||u.massRaidTarget!==undefined?`p${u.team}:${u.pillage}:${u.massRaidTarget??''}`:'';
+/** Those who marched out as one host stay one host in their leader's eyes, whatever each of them is doing just now. */
+type Host={key:string;team:number;raised:number;goal:Point;/** sent to keep this ground, not to go looking for a fight */keep?:boolean;/** gave the day up for good */broken?:boolean;restAt?:number};
+const hosts=new WeakMap<Unit,Host>();
+const hostKeys={has:(u:Unit)=>hosts.has(u)&&!hosts.get(u)!.broken,get:(u:Unit)=>hosts.get(u)?.key};
+export function marchAsHost(g:Game,units:readonly Unit[],goal:Point,join?:Unit,keep=false){
+ const old=join&&hosts.get(join),h:Host=old&&!old.broken?old:{key:'h'+g.id(),team:units[0]?.team??0,raised:0,goal:{x:goal.x,z:goal.z},...(keep?{keep}:{})};h.raised+=units.length;for(const u of units)hosts.set(u,h);
+}
+export function dismissHost(units:readonly Unit[]){for(const u of units)hosts.delete(u);}
+/** This one's host has given the day up. */
+export const hostBroken=(u:Unit)=>!!hosts.get(u)?.broken;
+const bandKey=(u:Unit)=>hostKeys.has(u)&&!u.seaRaid?hostKeys.get(u)!:u.societyMissionId?`m${u.team}:${u.societyMissionId}`:u.seaRaid?`s${u.team}:${Math.round(u.seaRaid.goalX)}:${Math.round(u.seaRaid.goalZ)}`:u.pillage>=0||u.massRaidTarget!==undefined?`p${u.team}:${u.pillage}:${u.massRaidTarget??''}`:'';
 /** Odds as a leader on the spot would weigh them: bodies in sight, what they carry, how they stand to each other. Above 1 favours us. */
 export function oddsInSight(g:Game,mine:readonly Unit[],x:number,z:number,sight:number=R.sightMeters){
  if(!mine.length)return {odds:0,foes:0,nearest:Infinity};
@@ -291,17 +314,20 @@ export function oddsInSight(g:Game,mine:readonly Unit[],x:number,z:number,sight:
 }
 function judgeBands(g:Game){
  const now=new Map<string,Unit[]>(),old=bands.get(g)??new Map<string,Band>(),next=new Map<string,Band>(),own=new Set(warUnderWay(g.state,0)?.armyIds);
- for(const u of g.state.units){if(u.team===0&&!own.has(u.id)||u.host!==undefined/* a host is judged whole, by whoever leads it (campaign/host.ts) */||!fighter(u)||isLeaving(u)||u.emergency||u.carry>0||u.order!=='attack'&&u.order!=='attackmove')continue;const k=bandKey(u);if(!k)continue;const l=now.get(k);if(l)l.push(u);else now.set(k,[u]);}
+ for(const u of g.state.units){if(u.team===0&&!own.has(u.id)||u.host!==undefined/* a host is judged whole, by whoever leads it (campaign/host.ts) */||!fighter(u)||isLeaving(u)||u.emergency||u.carry>0||u.order!=='attack'&&u.order!=='attackmove'&&!hostKeys.has(u))continue;const k=bandKey(u);if(!k)continue;const l=now.get(k);if(l)l.push(u);else now.set(k,[u]);}
  for(const [k,members] of now){
   // The head of the band: the fighter with most friends about them.
   let head=members[0],most=-1;for(const u of members.slice(0,24)){let n=0;for(const v of members)if(dist(u,v)<R.bandMeters/2)n++;if(n>most){most=n;head=u;}}
   const here=members.filter(u=>dist(u,head)<R.bandMeters);let x=0,z=0;for(const u of here){x+=u.x;z+=u.z;}x/=here.length;z/=here.length;
-  const seen=oddsInSight(g,here,x,z),was=old.get(k),prior=was?.members.some(u=>members.includes(u))?was:undefined,band:Band={team:members[0].team,members,x,z,odds:seen.odds,waitUntil:prior?.waitUntil??0,gather:false,judgedAt:g.state.time,formed:prior?.formed,metAt:prior?.metAt,shaped:prior?.shaped,barredAt:prior?.barredAt};next.set(k,band);
+  // Everyone of ours who still stands in this fight counts, whoever they came with and whatever they do this instant.
+  const ours=new Set(here);eachNear(g,x,z,R.sightMeters,u=>{if(u.team===members[0].team&&fighter(u)&&!isLeaving(u))ours.add(u);});
+  const seen=oddsInSight(g,[...ours],x,z),was=old.get(k),prior=was?.members.some(u=>members.includes(u))?was:undefined,band:Band={team:members[0].team,members,x,z,odds:seen.odds,waitUntil:prior?.waitUntil??0,gather:false,judgedAt:g.state.time,formed:prior?.formed,metAt:prior?.metAt,shaped:prior?.shaped,barredAt:prior?.barredAt};next.set(k,band);
   for(const u of members)bandOf.set(u,band);
   // Nobody beats spears against a stone wall for an hour: they see it is no use and go.
   // A host on campaign waits for its engines instead: that is for whoever leads the war.
   if(!warUnderWay(g.state,band.team)?.armyIds.includes(head.id)&&here.filter(u=>u.target?.kind==='building').length*2>here.length&&here.some(u=>barred(g,u))){band.barredAt??=g.state.time;if(g.state.time-band.barredAt>R.barredSeconds){fallBack(g,band,'No way through these walls — turning back');continue;}}else if(!here.some(u=>u.target?.kind==='building'))band.barredAt=undefined;
   if(!seen.foes&&seen.nearest===Infinity){
+   if(hosts.has(head)&&!head.seaRaid){commandHost(g,k,here,seen.odds,g.tribe(band.team)?.aggro??.5);pressOn(g,members,head);}
    // Within a few minutes' walk of the mark a host closes up once, so that it arrives as one body.
    const to=head.attackDestination??(head.seaRaid?{x:head.seaRaid.goalX,z:head.seaRaid.goalZ}:null),away=to?dist(head,to):0;
    if(!band.formed&&members.length>=6&&away>60&&away<140){if(members.length-here.length<members.length*.25)band.formed=true;
@@ -315,6 +341,12 @@ function judgeBands(g:Game){
    // Friends are still coming up: wait for them rather than feed the fight one by one.
    if(!band.waitUntil)band.waitUntil=g.state.time+R.waitSeconds;if(g.state.time<band.waitUntil){band.gather=true;continue;}
   }
+  const host=hosts.get(head);
+  if(host&&!head.seaRaid){
+   const up=[...ours];
+   if(up.length<host.raised*COMMAND_RULES.again&&seen.odds<COMMAND_RULES.lost){host.broken=true;fallBack(g,band);continue;}
+   if(seen.odds>=turn){commandHost(g,k,here,seen.odds,g.tribe(band.team)?.aggro??.5);pressOn(g,members,head);}
+  }
   if(seen.odds>=turn)continue;
   // People who crossed the sea to raid do not turn at the sight of the village: they try it first.
   if(members[0].seaRaid){if(inContact)band.metAt??=g.state.time;if(band.metAt===undefined||g.state.time-band.metAt<R.raidTrySeconds)continue;}
@@ -322,6 +354,16 @@ function judgeBands(g:Game){
   fallBack(g,band);
  }
  bands.set(g,next);
+}
+/** Nobody of a host on the attack stands about: who has nothing to do goes for the enemy, or on toward the goal. The beaten rest first and gather. */
+function pressOn(g:Game,members:readonly Unit[],head:Unit){
+ const h=hosts.get(head)!,idle=members.filter(u=>(u.order==='idle'||u.order==='hold')&&!u.conflictIntent&&!u.standingGuard&&!u.escortId);if(!idle.length)return; // those who hold a taken hall stay there
+ const foe=nearestEnemy(g,idle),struck=h.keep&&members.some(u=>g.state.time-(moments.get(u)?.hurtAt??-1e9)<3);
+ // Those who hold a place come down on whoever is close or shoots at them, and go back to it afterwards.
+ const to=foe&&dist(foe,head)<(h.keep?struck?45:18:140)?foe:h.goal;
+ if(h.keep&&to===h.goal){for(const u of idle)if(dist(u,h.goal)<20){u.order='hold';u.workReason='Holding this ground';}if(idle.every(u=>dist(u,h.goal)<20))return;}
+ if(dist(head,to)<6&&!foe)return;
+ for(const u of idle){if(nerveOf(u)<R.rallyNerve||u.hp<u.maxHp*R.spentHp)continue;u.stationOnArrival=undefined;u.order='attackmove';u.tx=to.x;u.tz=to.z;u.attackDestination={x:to.x,z:to.z};u.workReason='Back into the fight';g.invalidateRoute(u);}
 }
 /** On sight of the enemy a host that marches in ranks changes to the ranks that suit this enemy. */
 function takeShape(g:Game,here:readonly Unit[],head:Unit,seen:{odds:number}){
@@ -347,11 +389,13 @@ export function battleAI(g:Game,u:Unit,dt:number):boolean{
  const m=moments.get(u);
  if(m){const step=Math.hypot(u.x-m.px,u.z-m.pz);if(step>u.speed*dt*.5)m.run=Math.min(60,m.run+step);else if(step<u.speed*dt*.15)m.run=0;m.px=u.x;m.pz=u.z;}
  else if(roleOfType(u.type)==='mounted')moment(u);
+ if(handAI(g,u,dt))return true;
  if(u.prisoner||u.hp<=0||u.boat){if(u.rout)delete u.rout;if(u.withdraw)delete u.withdraw;return false;}
  if(u.rout){routAI(g,u,dt);return true;}
  if(u.withdraw)return withdrawAI(g,u,dt);
  if(u.drilling&&drillGroundAI(g,u,dt))return true;
  if(u.assault)assaultAI(g,u);
+ if(commandedAI(g,u,dt))return true;
  const band=bandOf.get(u);
  if(band?.gather&&band.waitUntil>g.state.time&&g.state.time-band.judgedAt<3&&(u.order==='attack'||u.order==='attackmove')&&(!m||g.state.time-m.hurtAt>3)){
   if(dist(u,band)>5){const tx=u.tx,tz=u.tz;u.tx=band.x;u.tz=band.z;g.steer(u,dt);u.tx=tx;u.tz=tz;}

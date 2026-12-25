@@ -1,4 +1,5 @@
 import {isLeaving} from './battleState';
+import {dismissHost,marchAsHost} from './battle';
 import {governsItself} from './warLead';
 import {armFromStock} from './armingCall';
 import {acceptCapitulation,capitulationOffers} from './capitulation';
@@ -288,6 +289,7 @@ function weary(g:Game,c:InvasionCampaign){
 }
 function end(g:Game,c:InvasionCampaign,phase:'won'|'appeased'|'withdrawn',why:string){
  if(c.scoutId!==undefined)releaseScout(g,c);
+ dismissHost(g.state.units.filter(u=>c.armyIds.includes(u.id)));
  for(const id of c.armyIds){
   const u=g.state.units.find(p=>p.id===id&&p.team===c.team);
   if(!u)continue;const marched=u.host===c.id;if(marched)leaveHost(u);
@@ -338,6 +340,7 @@ function march(g:Game,c:InvasionCampaign,hall:Building){
   }
   g.invalidateRoute(u);
  }
+ marchAsHost(g,army,hall); // one host under one leader, who plans the fight on sight of the enemy (fieldCommand.ts)
  c.armyIds=army.map(u=>u.id);c.initialArmy=army.length;c.phase='marching';c.since=g.state.time;
  if(c.target===0&&c.prepareUntil!==undefined)g.banner(`Lookouts report ${name(g,c.team)}'s host on the move: about ${army.length} fighters are marching on your village.`,9);
  return true;

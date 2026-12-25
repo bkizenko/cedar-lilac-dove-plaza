@@ -146,6 +146,7 @@ function hasFight(g:Game,u:Unit):boolean{
 }
 /** A real hit is a local alarm, including attacks during recall, work or sleep. */
 export function raiseAttackAlarm(g:Game,victim:Unit|Building,attackerTeam:number){
+ if(g.fieldOnly&&!g.state.buildings.length)return; // open country, no town to alarm
   if(victim.kind==='unit')victim.contactSurrender=undefined;
   if(victim.team===3)return;
   const attackers=g.state.units.filter(e=>e.hp>0&&e.team===attackerTeam&&!peacefulTraderFor(g,e,victim.team)&&
