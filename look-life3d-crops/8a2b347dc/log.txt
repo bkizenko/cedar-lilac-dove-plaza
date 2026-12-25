@@ -1,0 +1,1606 @@
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console SAY {"w":{"x":85.60189328907305,"z":-341.25071527005474},"fields":[[-47,-89],[-60,-75],[-75,-89],[-63,-103],[-76,-73],[-40,-74]],"boats":6,"time":12.433333333333334}
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console [hearthwild] Autosave refused this village snapshot; the previous save is kept. Reason: Save is damaged or incompatible (validHousingState). The current village was not changed.
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console [hearthwild] Autosave refused this village snapshot; the previous save is kept. Reason: Save is damaged or incompatible (validHousingState). The current village was not changed.
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console Failed to load resource: the server responded with a status of 404 ()
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console TypeError: Cannot read properties of undefined (reading 'length')
+    at HarbourParts.sync (http://localhost:8080/src/scene/harbourParts.ts:103:27)
+    at WorldView.syncRiverboatMeshes (http://localhost:8080/src/scene/world.ts:3512:22)
+    at WorldView.sync (http://localhost:8080/src/scene/world.ts:
+console SAY {"calls":190,"tris":695860,"people":{"people":0,"corpses":0,"variants":309,"draws":0,"triangles":0,"tiers":[0,0,0],"fallbacks":0}}
