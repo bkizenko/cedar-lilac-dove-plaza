@@ -6,8 +6,8 @@ import {DEFAULT_PEOPLE_SKIN_ID} from './peoples';
 import {newBuildingFabric} from './buildingFabric';
 import {assignCompanies,blowWatch,enableCombatDoctrine,suitedFormation} from './combatDoctrine';
 import {declareSocietyHostility} from './societyRelations';
-import {hot} from './strike';
-import {fighter,hostBroken,marchAsHost,strength} from './battle';
+import {dismissHost,fighter,marchAsHost,strength} from './battle';
+import {clearFled,fledFrom,leavingField} from './fieldStep';
 import {createRaidPlan} from './raidIntent';
 import {tuneCombat,type CombatTuning} from './combatTuning';
 import {FORMATION_RULES} from './formations';
@@ -29,8 +29,12 @@ export type TuneKey=typeof TUNES[number][0];
 export type Tune=Record<TuneKey,number>&{company:number};
 export const PLAIN_COMPANY=FORMATION_RULES.maximumMembers;
 export const plainTune=():Tune=>({...Object.fromEntries(TUNES.map(t=>[t[0],1])) as Record<TuneKey,number>,company:PLAIN_COMPANY});
-export type FieldSettings={place:Place;age:number;armies:[Army,Army];/** 0 careful, 1 steady, 2 bold */bold:0|1|2;tune:Tune};
-export const plainField=():FieldSettings=>({place:'field',age:2,bold:1,tune:plainTune(),armies:[
+export type FieldSettings={place:Place;age:number;armies:[Army,Army];/** 0 careful, 1 steady, 2 bold */bold:0|1|2;/** what the other side does; may change at any time */enemy:Enemy;tune:Tune};
+export type Enemy='attack'|'hold'|'still';
+export const ENEMY:[Enemy,string][]=[['attack','Attacks'],['hold','Holds its ground'],['still','Stands still']];
+/** What fits the place until he says otherwise. */
+export const usualEnemy=(p:Place):Enemy=>p==='hill'||p==='attack'?'hold':'attack';
+export const plainField=():FieldSettings=>({place:'field',age:2,bold:1,enemy:'attack',tune:plainTune(),armies:[
  {groups:[{type:'spearman',count:24},{type:'archer',count:14},{type:'swordsman',count:10}],skill:2},{groups:[{type:'spearman',count:24},{type:'archer',count:14},{type:'swordsman',count:10}],skill:2}]});
 /** Whoever has to climb a hill or break a wall needs more people than whoever stands there: a fair first try for each place. */
 export const fairArmies=(place:Place):[Army,Army]=>{
@@ -69,7 +73,7 @@ export function buildField(set:FieldSettings):Game{
  for(let j=0;j<n;j++)for(let i=0;i<n;i++)heights[j*n+i]=fieldHeight((i/FIELD.segs-.5)*FIELD.size,(j/FIELD.segs-.5)*FIELD.size);
  const none={trees:[],stones:[],forage:[],fish:[],copper:[],iron:[],megaliths:[],dockSites:[],rivers:[],biomes:[]};
  const at=STANDS[set.place],back=(p:Stand,from:Stand,d:number)=>{const l=Math.hypot(p.x-from.x,p.z-from.z)||1,m=FIELD.land-8,c=(v:number)=>Math.max(-m,Math.min(m,v));return{x:c(p.x+(p.x-from.x)/l*d),z:c(p.z+(p.z-from.z)/l*d)};};
- const foe=enemyTeam(set.place),camps=[{...(at.walls===0?TOWN:back(at.mine,at.theirs,46)),team:0},{...(at.walls===1?TOWN:back(at.theirs,at.mine,46)),team:foe}].map(c=>({x:c.x,z:c.z,team:c.team}));
+ const foe=enemyTeam(set.place),camps=[{...(at.walls===0?TOWN:back(at.mine,at.theirs,46)),team:0},{...(at.walls===1?TOWN:back(at.theirs,at.mine,150)),team:foe}].map(c=>({x:c.x,z:c.z,team:c.team}));
  g.world={...g.world,...none,size:FIELD.size,segs:FIELD.segs,heights,waterY:FIELD.water,baseWaterY:FIELD.water,islandR:FIELD.land,camps,features:[],waterBodies:[],waterfalls:[],waterHeights:undefined};
  g.sizeGrids();g.fieldOnly=true;g.revealMap=true;
  const s=g.state;
@@ -89,7 +93,7 @@ export function buildField(set:FieldSettings):Game{
  s.walkDirty=true;g.rebuildWalk();
  if(foe!==3){declareSocietyHostility(g,0,foe);g.makeHostile(foe);g.tribe(foe).aggro=[.15,.5,.95][set.bold];}
  s.banner='';s.bannerT=0;
- deployArmies(g,set);g.updateVision(0);s.paused=true;
+ deployArmies(g,set);g.updateVision(0);s.paused=false;
  return g;
 }
 function raiseTown(g:Game,team:number,age:number){
@@ -124,7 +128,7 @@ function raise(g:Game,type:FieldKind,team:number,x:number,z:number,skill:number,
  bases.set(u,{speed:u.speed,range:u.range,dmg:u.dmg,rof:u.rof,maxHp:u.maxHp});return u;
 }
 /** Everyone who took the field on each side, the fallen too. Read by the result. */
-export type Roster={mine:Unit[];theirs:Unit[];startedAt:number|null};
+export type Roster={mine:Unit[];theirs:Unit[];startedAt:number|null;/** where his people stood when the field was laid out */spots:Map<number,Stand>};
 const rosters=new WeakMap<Game,Roster>();
 export const rosterOf=(g:Game)=>rosters.get(g)!;
 /** Put both armies in their places. Before the fight this can be done again and again on the same ground. */
@@ -133,11 +137,12 @@ export function deployArmies(g:Game,set:FieldSettings){
  s.units=[];s.formations=[];s.projectiles=[];s.particles=[];s.floaters=[];g.clearSelect();watchBlows(g);
  // Strength and nerve belong to the person (people.ts reads them from the number they were born with): new people every time, so no fight is a copy of the last.
  for(let i=Math.floor(Math.random()*97);i>0;i--)g.id();
- const roster:Roster={mine:[],theirs:[],startedAt:null};rosters.set(g,roster);
+ const roster:Roster={mine:[],theirs:[],startedAt:null,spots:new Map()};rosters.set(g,roster);clearFled(g);
  roster.mine=muster(g,set.armies[0],0,at.mine,at.theirs,set);
  roster.theirs=foe===3?band(g,set,at.theirs,at.mine):muster(g,set.armies[1],foe,at.theirs,at.mine,set);
  applyTune(g,set.tune);
- for(const u of roster.mine){u.stationOnArrival=true;u.workReason='Ready';g.selectEntity(u,true);}
+ for(const u of roster.mine){u.stationOnArrival=true;u.workReason='Ready';g.selectEntity(u,true);roster.spots.set(u.id,{x:u.x,z:u.z});}
+ holdStill(roster.theirs);
  return roster;
 }
 function muster(g:Game,army:Army,team:number,at:Stand,toward:Stand,set:FieldSettings):Unit[]{
@@ -179,15 +184,24 @@ function sendHost(g:Game,units:readonly Unit[],target:Stand){
  const slots=list.length>=4?assignCompanies(g,list,target.x,target.z,suitedFormation(list,foes),true):undefined;
  list.forEach((u,i)=>{u.pillage=0;u.stationOnArrival=undefined;u.target=null;u.order='attackmove';u.tx=target.x+(slots?.[i].ox??0);u.tz=target.z+(slots?.[i].oz??0);u.attackDestination={x:u.tx,z:u.tz};u.workReason='Marching to battle';g.invalidateRoute(u);});
 }
+/** Stand where they are and strike only whoever comes within reach: something to try blows on. */
+function holdStill(units:readonly Unit[]){dismissHost(units);for(const u of units){if(u.hp<=0||u.seaRaid)continue;u.order='hold';u.stationOnArrival=true;u.pillage=-1;u.assault=undefined;u.target=null;u.attackDestination=null;u.tx=u.x;u.tz=u.z;u.workReason='Standing';}}
 /** People in a town under attack stand ready behind the wall and go where it is struck, by the rules every town uses (defendHome, emergencyResponse). */
-function guardTown(units:readonly Unit[]){for(const u of units){u.order='idle';u.stationOnArrival=undefined;u.workReason='Guarding the town';}}
-export function beginFight(g:Game,set:FieldSettings){
- const r=rosterOf(g);if(r.startedAt!==null)return;r.startedAt=g.state.time;
- if(set.place==='attack')guardTown(r.theirs);
- else if(set.place==='hill'){marchAsHost(g,r.theirs,STANDS.hill.theirs,undefined,true);for(const u of r.theirs){u.order='hold';u.stationOnArrival=true;u.workReason='Holding the hill';}}
- else if(enemyTeam(set.place)!==3)sendHost(g,r.theirs,set.place==='defend'?TOWN:STANDS[set.place].mine);
- g.state.paused=false;
+function guardTown(units:readonly Unit[]){dismissHost(units);for(const u of units){u.order='idle';u.stationOnArrival=undefined;u.workReason='Guarding the town';}}
+/** Tell the other side what to do, before or in the middle of the fight. Raiders only ever come to raid. */
+export function setEnemy(g:Game,set:FieldSettings,to:Enemy=set.enemy){
+ const r=rosterOf(g),up=r.theirs.filter(u=>u.hp>0&&!u.prisoner);r.startedAt??=g.state.time;if(!up.length||enemyTeam(set.place)===3)return;
+ if(to==='still')holdStill(up);
+ else if(to==='attack'){dismissHost(up);const mine=r.mine.filter(u=>u.hp>0),at=set.place==='defend'?TOWN:mine.length?{x:mine.reduce((n,u)=>n+u.x,0)/mine.length,z:mine.reduce((n,u)=>n+u.z,0)/mine.length}:STANDS[set.place].mine;sendHost(g,up.filter(u=>!u.rout),at);}
+ else if(set.place==='attack')guardTown(up);
+ else{holdStill(up);marchAsHost(g,up,{x:up.reduce((n,u)=>n+u.x,0)/up.length,z:up.reduce((n,u)=>n+u.z,0)/up.length},undefined,true);}
 }
+/** The two sides are one step from each other's throats until he moves: the first order that takes his people off their places, or a blow, begins it. */
+export function stirred(g:Game):boolean{
+ const r=rosterOf(g);if(r.startedAt!==null)return true;
+ return r.mine.some(u=>{const s=r.spots.get(u.id);return u.order==='attack'||!!u.assault||u.hp<u.maxHp||!!s&&Math.hypot(u.x-s.x,u.z-s.z)>6;})||r.theirs.some(u=>u.hp<u.maxHp);
+}
+export function beginFight(g:Game,set:FieldSettings){if(rosterOf(g).startedAt===null)setEnemy(g,set);g.state.paused=false;}
 /** More people for one side at a clicked place, before or in the middle of the fight. Returns how many came. */
 export function reinforce(g:Game,set:FieldSettings,side:0|1,type:FieldKind,count:number,at:Stand):number{
  const r=rosterOf(g),team=side?enemyTeam(set.place):0,list=side?r.theirs:r.mine,n=Math.min(count,FIELD.most-list.filter(u=>u.hp>0).length);
@@ -197,18 +211,22 @@ export function reinforce(g:Game,set:FieldSettings,side:0|1,type:FieldKind,count
  applyTune(g,set.tune);place(g,units,at,facing);list.push(...units);
  if(!side)for(const u of units){u.stationOnArrival=true;u.workReason='Ready';}
  else if(team===3){const id=g.id();for(const u of units)raider(g,u,id,n,1,at,at,false);}
- else if(r.startedAt!==null){if(set.place==='attack')guardTown(units);else sendHost(g,units,near??STANDS[set.place].mine);}
+ else if(r.startedAt===null||set.enemy==='still')holdStill(units);
+ else if(set.enemy==='attack')sendHost(g,units,near??STANDS[set.place].mine);
+ else if(set.place==='attack')guardTown(units);
+ else{holdStill(units);marchAsHost(g,units,at,undefined,true);}
  return n;
 }
 
 // -- how it stands and how it ended ----------------------------------------------------------------------------------------
 export type Tally={up:number;ran:number;fell:number;power:number;kinds:{type:UnitType;up:number;of:number}[]};
-export function tally(units:readonly Unit[]):Tally{
+export function tally(g:Game,units:readonly Unit[]):Tally{
+ const away=fledFrom(g);
  const kinds=new Map<UnitType,{type:UnitType;up:number;of:number}>(),t:Tally={up:0,ran:0,fell:0,power:0,kinds:[]};
  for(const u of units){
   const k=kinds.get(u.type)??{type:u.type,up:0,of:0};kinds.set(u.type,k);k.of++;
-  if(u.hp<=0||u.prisoner)t.fell++;
-  else if(u.rout||hostBroken(u)||u.seaRaid?.phase==='retreat'||u.withdraw||u.hp<=u.maxHp*.2||u.frontierArrival?.phase==='depart'||u.frontierArrival?.phase==='gone')t.ran++;
+  if(u.hp<=0||u.prisoner||u.type==='worker')t.fell++;
+  else if(away.has(u)||leavingField(u)||u.seaRaid?.phase==='retreat'||u.hp<=u.maxHp*.2)t.ran++;
   else{t.up++;k.up++;t.power+=strength(u)*(.35+.65*(u.nerve??1));}
  }
  t.kinds=[...kinds.values()];return t;
@@ -225,22 +243,18 @@ export function watchBlows(g:Game){
  }});
 }
 export function telling(g:Game,side:0|1):string{let best='',n=0;for(const [k,v] of reasons.get(g)?.[side]??[])if(v>n){n=v;best=k;}return best;}
-const lastBlow=(g:Game)=>hot.get(g)??-1e9;
 export type Result={won:boolean|null;mine:Tally;theirs:Tally;seconds:number;why:string};
-/** Over when nobody on one side stands and fights any more. */
+/** Out of it for good: dead, taken, or gone from the field. Whoever runs may still find heart, and then is in it again. */
+export const outOfIt=(g:Game,u:Unit):boolean=>u.hp<=0||!!u.prisoner||u.type==='worker'||fledFrom(g).has(u)||u.frontierArrival?.phase==='gone';
+/** It ends only when every single fighter of one side is out of it. No clock, no early verdict. */
 export function resultOf(g:Game):Result|null{
- const r=rosterOf(g);if(r.startedAt===null)return null;const mine=tally(r.mine),theirs=tally(r.theirs);
- // A handful who will not come back into it do not keep a battle open.
- const spent=(a:Tally,l:readonly Unit[])=>a.up===0||a.up<=Math.floor(l.length*.04);
- let lost=spent(mine,r.mine),gone=spent(theirs,r.theirs);
- // Beaten and drawn off counts too: one side has lost most of its people and no blow has fallen for a while.
- if(!lost&&!gone&&g.state.time-lastBlow(g)>12){const share=(a:Tally,l:readonly Unit[])=>a.up/Math.max(1,l.length),a=share(mine,r.mine),b=share(theirs,r.theirs);if(Math.min(a,b)<.4&&Math.abs(a-b)>.08){lost=a<b;gone=b<a;}}
- if(!lost&&!gone)return null;
- return{won:lost&&gone?null:gone,mine,theirs,seconds:Math.round(g.state.time-r.startedAt),why:lost&&gone?'':telling(g,gone?0:1)};
+ const r=rosterOf(g);if(r.startedAt===null)return null;
+ const lost=r.mine.every(u=>outOfIt(g,u)),gone=r.theirs.every(u=>outOfIt(g,u));if(!lost&&!gone)return null;
+ return{won:lost&&gone?null:gone,mine:tally(g,r.mine),theirs:tally(g,r.theirs),seconds:Math.round(g.state.time-r.startedAt),why:lost&&gone?'':telling(g,gone?0:1)};
 }
 /** The numbers he changed, as one line to send. Only what differs from the game is listed. */
 export function fieldText(set:FieldSettings):string{
  const army=(a:Army)=>a.groups.filter(x=>x.count).map(x=>x.count+' '+x.type).join(' + ')+' skill '+a.skill,plain=plainTune();
  const tune=(Object.keys(plain) as (keyof Tune)[]).filter(k=>set.tune[k]!==plain[k]).map(k=>k+'='+set.tune[k]).join(' ')||'numbers as in the game';
- return `Hearthwild battle | ${set.place} | age ${set.age} | mine: ${army(set.armies[0])} | theirs: ${army(set.armies[1])} | boldness ${set.bold} | ${tune}`;
+ return `Hearthwild battle | ${set.place} | age ${set.age} | mine: ${army(set.armies[0])} | theirs: ${army(set.armies[1])} | enemy ${set.enemy} | ${tune}`;
 }

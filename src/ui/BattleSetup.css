@@ -1,0 +1,21 @@
+.hw.hw-battle{position:absolute;inset:0;pointer-events:none;z-index:8}
+.hw-battle-open{position:absolute;top:50%;left:var(--hw-s3);transform:translateY(-50%);min-height:44px;padding:0 14px;pointer-events:auto}
+.hw-battle-set{position:absolute;left:calc(var(--hw-s3) + 118px);top:50%;transform:translateY(-50%);width:240px;max-height:calc(100dvh - 200px);overflow-y:auto;display:grid;gap:6px;padding:var(--hw-s3);background:var(--hw-panel);border:1px solid var(--hw-line);border-radius:var(--hw-r-l);pointer-events:auto}
+.hw-battle-set button{min-height:36px}
+.hw-battle-set button[aria-pressed=true]{outline:2px solid var(--hw-gold-2)}
+.hw-battle-set label{display:grid;grid-template-columns:70px 1fr;align-items:center;font-size:var(--hw-fs-s);color:var(--hw-dim)}
+.hw-battle-set select,.hw-battle-set input[type=number]{min-height:32px;width:100%;min-width:0;padding:0 6px;border:1px solid var(--hw-line-strong);border-radius:8px;background:var(--hw-wood-950);color:var(--hw-text);font-size:15px}
+.hw-battle-set fieldset{display:grid;gap:3px;margin:0;padding:6px 8px;border:1px solid var(--hw-line);border-left:4px solid #4a7fb5;border-radius:8px}
+.hw-battle-set fieldset.foe{border-left-color:#b03a26}
+.hw-battle-set legend{padding:0 4px;color:var(--hw-text)}
+.hw-battle-set fieldset>div{display:grid;grid-template-columns:1fr 28px 48px 28px;gap:3px;align-items:center;font-size:14px;color:var(--hw-text)}
+.hw-battle-set fieldset>div button{min-height:30px;border:1px solid var(--hw-line-strong);border-radius:6px;font-size:18px;line-height:1}
+.hw-battle-set fieldset>div input{text-align:center;padding:0;appearance:textfield;-moz-appearance:textfield}
+.hw-battle-set fieldset>div input::-webkit-inner-spin-button{display:none}
+.hw-battle-add{display:grid;gap:6px}
+.hw-battle-add p{margin:0;font-size:14px;color:var(--hw-dim)}
+.hw-battle-set details{display:grid;gap:4px}
+.hw-battle-set summary{min-height:36px;display:flex;align-items:center;cursor:pointer;color:var(--hw-text)}
+.hw-battle-set label.is-dial{grid-template-columns:1fr auto;color:var(--hw-text);font-size:14px}
+.hw-battle-set .is-dial input{grid-column:1/-1;width:100%}
+.hw-battle-set textarea{width:100%;min-height:90px;font:13px monospace;user-select:text;background:var(--hw-wood-950);color:var(--hw-text)}

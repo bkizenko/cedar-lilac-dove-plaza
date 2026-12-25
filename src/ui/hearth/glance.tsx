@@ -279,7 +279,7 @@ export function AlertPins({engine,alerts}:{engine:Engine|null;alerts:readonly Al
    }
   };
   frame();return()=>cancelAnimationFrame(raf);
- },[engine,pins]);
+ },[engine,pins,defenseLabel]); // a longer label is measured at once, not a quarter second later
  if(!pins.length)return null;
  return <div ref={box} className="hw-pins" aria-hidden={false}>
   {pins.map(a=><button key={a.kind} ref={el=>{if(el)els.current.set(a.kind,el);else els.current.delete(a.kind);}} type="button" className={cx('hw-pin','k-'+a.kind,a.severity==='critical'&&'is-crit')} style={{visibility:'hidden'}} aria-label={`${a.tip}${a.kind==='raiders'?defenseLabel+'. Sound the horn':'. Go there'}`} title={a.kind==='raiders'?a.tip+' · Sound the horn':a.tip} onClick={()=>alertAction(a,engine)}>
