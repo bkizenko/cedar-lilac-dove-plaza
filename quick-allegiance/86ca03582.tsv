@@ -1,0 +1,126 @@
+typecheck	ok
+settlements-speciality-no-goods.test.mjs	FAILED
+settlements-speciality-no-goods.test.mjs	not ok 3 - gathering with a speciality goes faster but every log taken from the tree is a log carried or stored
+settlements-speciality-no-goods.test.mjs	  ---
+settlements-speciality-no-goods.test.mjs	  duration_ms: 6410.887905
+settlements-speciality-no-goods.test.mjs	  type: 'test'
+settlements-speciality-no-goods.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-speciality-no-goods.test.mjs:33:1'
+settlements-speciality-no-goods.test.mjs	  failureType: 'testCodeFailure'
+settlements-speciality-no-goods.test.mjs	  error: 'conserved: {"taken":1,"carried":0,"stored":-6}'
+settlements-speciality-no-goods.test.mjs	  code: 'ERR_ASSERTION'
+settlements-speciality-no-goods.test.mjs	  name: 'AssertionError'
+settlements-speciality-no-goods.test.mjs	  expected: true
+settlements-speciality-no-goods.test.mjs	  actual: false
+settlements-speciality-no-goods.test.mjs	  operator: '=='
+settlements-speciality-no-goods.test.mjs	  stack: |-
+settlements-speciality-no-goods.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-speciality-no-goods.test.mjs:35:29)
+settlements-speciality-no-goods.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+settlements-founding-card.test.mjs	ok	# pass 5
+settlements-daughter.test.mjs	ok	# pass 3
+settlement-economy.test.mjs	ok	# pass 2
+outpost-towns.test.mjs	ok	# pass 7
+town-production.test.mjs	ok	# pass 4
+work-allocation.test.mjs	ok	# pass 4
+town-food-exchange.test.mjs	ok	# pass 2
+town-purpose.test.mjs	ok	# pass 8
+rival-material-needs.test.mjs	FAILED
+rival-material-needs.test.mjs	not ok 5 - surplus reassignment physically delivers an existing partial load and never deletes or cuts extra timber
+rival-material-needs.test.mjs	  ---
+rival-material-needs.test.mjs	  duration_ms: 1620.984369
+rival-material-needs.test.mjs	  type: 'test'
+rival-material-needs.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/rival-material-needs.test.mjs:14:1'
+rival-material-needs.test.mjs	  failureType: 'testCodeFailure'
+rival-material-needs.test.mjs	  error: |-
+rival-material-needs.test.mjs	    Expected values to be strictly equal:
+rival-material-needs.test.mjs	    
+rival-material-needs.test.mjs	    1165 !== 1205
+rival-material-needs.test.mjs	    
+rival-material-needs.test.mjs	  code: 'ERR_ASSERTION'
+rival-material-needs.test.mjs	  name: 'AssertionError'
+rival-material-needs.test.mjs	  expected: 1205
+rival-material-needs.test.mjs	  actual: 1165
+town-material-presence.test.mjs	ok	# pass 2
+settlement-production-ui.test.mjs	ok	# pass 7
+settlements-view.test.mjs	FAILED
+settlements-view.test.mjs	not ok 2 - pure helpers: bands, bearings, standings, terms sorted with levers
+settlements-view.test.mjs	  ---
+settlements-view.test.mjs	  duration_ms: 1.528032
+settlements-view.test.mjs	  type: 'test'
+settlements-view.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-view.test.mjs:16:1'
+settlements-view.test.mjs	  failureType: 'testCodeFailure'
+settlements-view.test.mjs	  error: |-
+settlements-view.test.mjs	    Expected values to be strictly equal:
+settlements-view.test.mjs	    + actual - expected
+settlements-view.test.mjs	    
+settlements-view.test.mjs	    + 'secure'
+settlements-view.test.mjs	    - 'wavering'
+settlements-view.test.mjs	    
+settlements-view.test.mjs	  code: 'ERR_ASSERTION'
+settlements-view.test.mjs	  name: 'AssertionError'
+settlements-view.test.mjs	--
+settlements-view.test.mjs	not ok 3 - hall rows: capital first without allegiance, crowded line, tracked hall bar, stage line, speciality options
+settlements-view.test.mjs	  ---
+settlements-view.test.mjs	  duration_ms: 8664.522747
+settlements-view.test.mjs	  type: 'test'
+settlements-view.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-view.test.mjs:25:1'
+settlements-view.test.mjs	  failureType: 'testCodeFailure'
+settlements-view.test.mjs	  error: |-
+settlements-view.test.mjs	    Expected values to be strictly equal:
+settlements-view.test.mjs	    + actual - expected
+settlements-view.test.mjs	    
+settlements-view.test.mjs	    + 'wavering'
+settlements-view.test.mjs	    - 'strained'
+settlements-view.test.mjs	    
+settlements-view.test.mjs	  code: 'ERR_ASSERTION'
+settlements-view.test.mjs	  name: 'AssertionError'
+settlements-view.test.mjs	--
+settlements-view.test.mjs	not ok 5 - hall decision: shown for autonomous and breakaway with the report options, not for loyal or expired
+settlements-view.test.mjs	  ---
+settlements-view.test.mjs	  duration_ms: 2707.800505
+settlements-view.test.mjs	  type: 'test'
+settlements-view.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-view.test.mjs:46:1'
+settlements-view.test.mjs	  failureType: 'testCodeFailure'
+settlements-view.test.mjs	  error: |-
+settlements-view.test.mjs	    The expression evaluated to a falsy value:
+settlements-view.test.mjs	    
+settlements-view.test.mjs	      assert.ok(d)
+settlements-view.test.mjs	    
+settlements-view.test.mjs	  code: 'ERR_ASSERTION'
+settlements-view.test.mjs	  name: 'AssertionError'
+settlements-view.test.mjs	  expected: true
+settlements-view.test.mjs	  actual: ~
+rival-development.test.mjs	FAILED
+rival-development.test.mjs	not ok 22 - trained working militia physically defend with their own spear, then resume civilian jobs
+rival-development.test.mjs	  ---
+rival-development.test.mjs	  duration_ms: 937.360524
+rival-development.test.mjs	  type: 'test'
+rival-development.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/rival-development.test.mjs:258:1'
+rival-development.test.mjs	  failureType: 'testCodeFailure'
+rival-development.test.mjs	  error: |-
+rival-development.test.mjs	    Expected values to be strictly equal:
+rival-development.test.mjs	    
+rival-development.test.mjs	    false !== true
+rival-development.test.mjs	    
+rival-development.test.mjs	  code: 'ERR_ASSERTION'
+rival-development.test.mjs	  name: 'AssertionError'
+rival-development.test.mjs	  expected: true
+rival-development.test.mjs	  actual: false
+rival-growth.test.mjs	FAILED
+rival-growth.test.mjs	not ok 8 - a short sowing crew pulls hands to unsown fields in spring, and stops once about half the adults are sowing
+rival-growth.test.mjs	  ---
+rival-growth.test.mjs	  duration_ms: 3427.853213
+rival-growth.test.mjs	  type: 'test'
+rival-growth.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/rival-growth.test.mjs:125:1'
+rival-growth.test.mjs	  failureType: 'testCodeFailure'
+rival-growth.test.mjs	  error: |-
+rival-growth.test.mjs	    half the adults are on it
+rival-growth.test.mjs	    
+rival-growth.test.mjs	    true !== false
+rival-growth.test.mjs	    
+rival-growth.test.mjs	  code: 'ERR_ASSERTION'
+rival-growth.test.mjs	  name: 'AssertionError'
+rival-growth.test.mjs	  expected: false
+rival-growth.test.mjs	  actual: true
+save-always-opens.test.mjs	ok	# pass 15
+wealth.test.mjs	ok	# pass 21
+save-roundtrip-fuzz.test.mjs	ok	# pass 14
