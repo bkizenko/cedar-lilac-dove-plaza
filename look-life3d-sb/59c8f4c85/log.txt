@@ -1,0 +1,4 @@
+ERR Switched to client rendering because the server rendering errored:
+
+window is not defined
+console SAY {"set":"human","layer":{"people":12,"corpses":0,"variants":71,"draws":31,"triangles":12512,"tiers":[0,12,0],"fallbacks":0},"calls":94,"tris":61573}
