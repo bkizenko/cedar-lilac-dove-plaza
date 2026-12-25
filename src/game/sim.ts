@@ -171,6 +171,7 @@ import {reserveConstructionWorker,releaseConstructionWorker,completeConstruction
 import {excavationHeightAt,configureExcavation,excavationIssue,excavationConstructionIssue,beginExcavationConstructionQuery,excavationWorkNeed,commitExcavation} from './excavation';
 import {tickRegionalPressing} from './regionalGoods';
 import {tickTinLodes} from './bronze';
+import {RICH_HEART} from './mapgen/presets';
 import {placeLadderLodes,placeLadderLodesC,placeLadderLodesD,placeLadderLodesE,placeGoldLodes} from './mapgen/ladderNodes';
 import {electricAdvanceIssue} from './ladder/ladderF';
 import {openFuture} from './eras/future';
@@ -354,7 +355,7 @@ import {wallBite,WALL_TYPES} from "./approach";
 import {FOOD_ROOM,buildingFoodRoom} from "./storeRoom";
 import {tickAutoDefence} from "./autoDefence";
 import {tickAutoClothing} from "./autoClothing";
-import {tickAutoWool} from "./autoWool";import {localAirTemperature as airAt} from "./survivalNeeds";import {tickSnow,spellTemperature,winterWeights,WINTER_RULES} from "./winterWeather";import {snowing} from "./snow";
+import {tickAutoWool} from "./autoWool";import {nextParents,scarcerSex,childSex} from "./couples";import {localAirTemperature as airAt} from "./survivalNeeds";import {tickSnow,spellTemperature,winterWeights,WINTER_RULES} from "./winterWeather";import {snowing} from "./snow";
 import {tickAutoFlint} from "./autoFlint";
 import {tickAutoBronze} from "./autoBronze";
 import {tickAge6Goods} from "./age6Rivals";
@@ -807,24 +808,24 @@ export class Game {
       ) + 1;
     yield 0.2;
     {// Ladder A: tin, brine and silver-lead lodes (src/game/mapgen/ladderNodes.ts); deterministic from the seed, absent on old saves
-      const lodes=placeLadderLodes({seed:s,size:this.world.size,waterY:this.world.waterY,height:(x,z)=>this.height(x,z),camps:this.world.camps,
+      const ore=this.lodeGround();const lodes=placeLadderLodes({seed:s,size:this.world.size,waterY:this.world.waterY,height:ore,camps:this.world.camps,
         taken:[...this.state.stones,...this.state.copper,...this.state.iron,...this.state.forage],trees:this.state.trees,firstId:this.state.nextId});
       this.state.lodes=lodes.nodes;this.state.nextId=lodes.nextId;this.state.ladderB=1; // ladder B: pitch pine, hemp and sulphur lodes; real gunpowder
       delete this.state.ladderC;delete this.state.ladderD;delete this.state.ladderE;delete this.state.ladderF;delete this.state.ladderG;delete this.state.future;delete this.state.away;
       if(request?.ladderCVersion===1){ // ladder C (opt-in): woad, murex and marble; own seeded streams, runs after A and B so their sites stay exactly as they were
-        const c=placeLadderLodesC({seed:s,size:this.world.size,waterY:this.world.waterY,height:(x,z)=>this.height(x,z),camps:this.world.camps,taken:[...this.state.stones,...this.state.copper,...this.state.iron,...this.state.forage,...lodes.nodes],firstId:this.state.nextId});
+        const c=placeLadderLodesC({seed:s,size:this.world.size,waterY:this.world.waterY,height:ore,camps:this.world.camps,taken:[...this.state.stones,...this.state.copper,...this.state.iron,...this.state.forage,...lodes.nodes],firstId:this.state.nextId});
         this.state.lodes=[...lodes.nodes,...c.nodes];this.state.nextId=c.nextId;this.state.ladderC=1;
       }
       if(request?.ladderDVersion===1){ // ladder D (opt-in): alum, glass sand and oak galls; own seeded streams after A, B and C so their sites never move
-        const d=placeLadderLodesD({seed:s,size:this.world.size,waterY:this.world.waterY,height:(x,z)=>this.height(x,z),camps:this.world.camps,taken:[...this.state.stones,...this.state.copper,...this.state.iron,...this.state.forage,...(this.state.lodes??[])],trees:this.state.trees,firstId:this.state.nextId});
+        const d=placeLadderLodesD({seed:s,size:this.world.size,waterY:this.world.waterY,height:ore,camps:this.world.camps,taken:[...this.state.stones,...this.state.copper,...this.state.iron,...this.state.forage,...(this.state.lodes??[])],trees:this.state.trees,firstId:this.state.nextId});
         this.state.lodes=[...(this.state.lodes??[]),...d.nodes];this.state.nextId=d.nextId;this.state.ladderD=1;
       }
       if(request?.ladderEVersion===1||request?.ladderFVersion===1){ // ladder E (ladder F implies it) (opt-in, LATE1): coal seams and the Industrial Age; own seeded stream after A to D so their sites never move
-        const e=placeLadderLodesE({seed:s,size:this.world.size,waterY:this.world.waterY,height:(x,z)=>this.height(x,z),camps:this.world.camps,taken:[...this.state.stones,...this.state.copper,...this.state.iron,...this.state.forage,...(this.state.lodes??[])],firstId:this.state.nextId});
+        const e=placeLadderLodesE({seed:s,size:this.world.size,waterY:this.world.waterY,height:ore,camps:this.world.camps,taken:[...this.state.stones,...this.state.copper,...this.state.iron,...this.state.forage,...(this.state.lodes??[])],firstId:this.state.nextId});
         this.state.lodes=[...(this.state.lodes??[]),...e.nodes];this.state.nextId=e.nextId;this.state.ladderE=1;
         if(request?.ladderFVersion===1)this.state.ladderF=1; // ladder F (ELEC1): the Electric Age on top of E; adds no map nodes, so every id and site is exactly as in a ladder E world
       }
-      const gold=placeGoldLodes({seed:s,size:this.world.size,waterY:this.world.waterY,height:(x,z)=>this.height(x,z),camps:this.world.camps,
+      const gold=placeGoldLodes({seed:s,size:this.world.size,waterY:this.world.waterY,height:ore,camps:this.world.camps,
         taken:[...this.state.trees,...this.state.stones,...this.state.copper,...this.state.iron,...this.state.forage,...(this.state.lodes??[])],firstId:this.state.nextId});
       this.state.lodes=[...(this.state.lodes??[]),...gold.nodes];this.state.nextId=gold.nextId;
       if(request?.ladderGVersion===1&&this.state.ladderF===1)openFuture(this); // last, so every earlier site stays where it was
@@ -1283,6 +1284,7 @@ export class Game {
     if(SHIELD_BEARERS.has(type)||team===3&&type==='spearman'&&u.id%5<2)u.shield={kind:shieldOfAge(this.tribe(team)?.age??0),condition:1};
     if(team!==3)u.homeHall=residentHall(this,u);
     u.name=citizenName(this.state.seed,u.id,team);
+    u.sex=scarcerSex(this.state.units,team,u.id); // whoever comes is of the sex their people has fewer of
     this.state.units.push(u);
     return u;
   }
@@ -1682,6 +1684,8 @@ export class Game {
   }
 
   /** Graded slope model (slopeTiers.ts): tier, foundation, extra goods and labour for a footprint. Pure reads of terrain and geology. */
+  /** Where the ores of later ages may lie: anywhere, or on the island in the middle of a world made so (mapgen/presets RICH_HEART). */
+  lodeGround():(x:number,z:number)=>number{const only=this.state.worldOptions?.preset==='rich-heart'?RICH_HEART.heart*this.world.size:0;return (x,z)=>only&&Math.hypot(x,z)>only?this.world.waterY-9:this.height(x,z);}
   siteAssessment(type:BldType,x:number,z:number,w:number,d:number,hint=false):SiteAssessment{
     let ground:{rockName?:string;hardness?:number;soilDepthMeters?:number;landformTag?:string}|null=null;
     try{const r=geologyAt({size:this.world.size,mapgen:this.world.mapgen as never},x,z);if(r)ground={rockName:r.rockName,hardness:r.hardness,soilDepthMeters:r.soilDepthMeters,landformTag:r.landformTag};}catch{ground=null;}
@@ -4466,6 +4470,7 @@ export class Game {
           (b) => b.team === tr.id && b.type === "townhall" && b.hp > 0,
         ) ?? (tr.id===0?this.state.buildings.find(b=>b.team===0&&b.type==="hearth"&&b.hp>0&&this.finished(b)):undefined);
         if (!hall) return false;
+        const parents=household?.parents??nextParents(this,tr.id);if(!parents)return false; // a woman and a man who are married and near (couples.ts)
         tr.food -= 16;
         const a = Math.random() * Math.PI * 2;
         const u = this.spawnUnit(
@@ -4476,7 +4481,7 @@ export class Game {
         );
         u.ageT = 0;
         u.maturesAt = this.state.time + 360;
-        u.homeHall=hall.id;{const local=household?.parents??family.filter(p=>!isDependent(this,p)&&(p.homeHall===undefined||p.homeHall===hall.id)&&Math.hypot(p.x-hall.x,p.z-hall.z)<=90);const mother=local.find(p=>p.pregnantUntil!==undefined);if(mother)mother.pregnantUntil=undefined;u.parents=local.filter(p=>p.id!==mother?.id).slice(0,mother?1:2).map(p=>p.id);if(mother)u.parents.unshift(mother.id);}
+        u.homeHall=hall.id;u.sex=childSex(u.id);parents.mother.pregnantUntil=undefined;u.parents=[parents.mother.id,parents.father.id];
         {const heir=family.find(p=>p.originTribe?.gen===0&&u.parents?.includes(p.id));if(heir)u.originTribe={name:heir.originTribe!.name,gen:1};}
         recordSettlementBirth(this,u);
         lifeEvent(this,tr.id,personName(u)+" was born",hall.x,hall.z);

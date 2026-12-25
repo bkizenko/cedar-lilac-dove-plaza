@@ -15,11 +15,11 @@ const off=fn=>{woolRuntime.on=false;try{return fn();}finally{woolRuntime.on=true
 
 test('WOOL1: a pen is wanted only when wild sheep are in reach, and only in shared-routes Auto worlds',()=>{
  const{g}=fixture();g.state.buildings.push(...[]);assert.equal(woolBuildWanted(g),null,'no sheep known: no pen');
- wildSheep(g,60,30);assert.equal(reachableSheep(g).length,1);assert.equal(woolBuildWanted(g),'pen');assert.ok(autoGrowthWants(g,0).includes('pen'));
+ wildSheep(g,60,30);g.state.time+=20;assert.equal(woolBuildWanted(g),null,'one alone cannot breed');wildSheep(g,62,30);g.state.time+=20;assert.equal(reachableSheep(g).length,2);assert.equal(woolBuildWanted(g),'pen');assert.ok(autoGrowthWants(g,0).includes('pen'));
  assert.equal(off(()=>woolBuildWanted(g)),null);
  g.state.worldOptions={...g.state.worldOptions,flowFieldVersion:0};assert.equal(woolBuildWanted(g),null,'default worlds untouched');
  g.state.worldOptions={...g.state.worldOptions,flowFieldVersion:1};g.state.autoWorkEnabled=false;assert.equal(woolBuildWanted(g),null,'Auto off');
- g.state.autoWorkEnabled=true;wildSheep(g,900,30);for(const a of g.state.wildlife)a.x=900;assert.equal(woolBuildWanted(g),null,'sheep out of range');
+ g.state.autoWorkEnabled=true;wildSheep(g,900,30);for(const a of g.state.wildlife)a.x=900;g.state.time+=20;assert.equal(woolBuildWanted(g),null,'sheep out of range');
 });
 test('WOOL1: the pen plan is a 14 m pen on real pasture near the hearths',()=>{
  const{g}=fixture();const p=penPlan(g,{x:0,z:30});assert.ok(p&&p.w===14&&p.d===14,JSON.stringify(p));

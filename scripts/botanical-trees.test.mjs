@@ -70,8 +70,8 @@ test('stump is finite and low',()=>{const s=botanicalStump();assert.ok(finite(s.
 
 test('tree set switch defaults to the plain cut and keeps the old lobed look reachable',()=>{
  assert.equal(DEFAULT_TREE_SET,'botanical');assert.equal(parseTreeSet('lobed'),'lobed');assert.equal(parseTreeSet('nonsense'),null);
- assert.equal(resolveTreeSet('',null),'facet');assert.equal(resolveTreeSet('?trees=lobed',null),'lobed');
- assert.equal(resolveTreeSet('',"lobed"),'lobed');assert.equal(resolveTreeSet('?trees=botanical','lobed'),'botanical');assert.equal(resolveTreeSet('?trees=zzz','junk'),'facet');
+ assert.equal(resolveTreeSet('',null),DEFAULT_TREE_SET);assert.equal(resolveTreeSet('?trees=lobed',null),'lobed');
+ assert.equal(resolveTreeSet('',"lobed"),'lobed');assert.equal(resolveTreeSet('?trees=botanical','lobed'),'botanical');assert.equal(resolveTreeSet('?trees=zzz','junk'),DEFAULT_TREE_SET);
 });
 test('plain cut trees: same species, rooted, lighter than the leaf-card tree, bare in winter, one model for all near distances',async()=>{
  const B=await import('../src/scene/treeBotany.ts'),S=await import('../src/scene/botanicalSpecies.ts');
