@@ -1,0 +1,135 @@
+typecheck	ok
+held-ranks.test.mjs	FAILED
+held-ranks.test.mjs	not ok 4 - a host of one company comes on as one line; nobody is sent off round the side
+held-ranks.test.mjs	  ---
+held-ranks.test.mjs	  duration_ms: 1600.080459
+held-ranks.test.mjs	  type: 'test'
+held-ranks.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/held-ranks.test.mjs:30:1'
+held-ranks.test.mjs	  failureType: 'testCodeFailure'
+held-ranks.test.mjs	  error: 'one line, 8.5 m deep'
+held-ranks.test.mjs	  code: 'ERR_ASSERTION'
+held-ranks.test.mjs	  name: 'AssertionError'
+held-ranks.test.mjs	  expected: true
+held-ranks.test.mjs	  actual: false
+held-ranks.test.mjs	  operator: '=='
+held-ranks.test.mjs	  stack: |-
+held-ranks.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/held-ranks.test.mjs:31:170)
+held-ranks.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+loose-body.test.mjs	ok	# pass 6
+battle-craft.test.mjs	ok	# pass 3
+battle-sandbox.test.mjs	FAILED
+battle-sandbox.test.mjs	not ok 4 - played, West takes the orders a village takes
+battle-sandbox.test.mjs	  ---
+battle-sandbox.test.mjs	  duration_ms: 1939.28941
+battle-sandbox.test.mjs	  type: 'test'
+battle-sandbox.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/battle-sandbox.test.mjs:74:1'
+battle-sandbox.test.mjs	  failureType: 'testCodeFailure'
+battle-sandbox.test.mjs	  error: 'only the chosen men turn off'
+battle-sandbox.test.mjs	  code: 'ERR_ASSERTION'
+battle-sandbox.test.mjs	  name: 'AssertionError'
+battle-sandbox.test.mjs	  expected: true
+battle-sandbox.test.mjs	  actual: false
+battle-sandbox.test.mjs	  operator: '=='
+battle-sandbox.test.mjs	  stack: |-
+battle-sandbox.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/battle-sandbox.test.mjs:80:9)
+battle-sandbox.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+battle-sandbox.test.mjs	--
+battle-sandbox.test.mjs	not ok 10 - a company goes through a narrow gap in a stream, and a guard posted there stands beside it
+battle-sandbox.test.mjs	  ---
+battle-sandbox.test.mjs	  duration_ms: 1424.495036
+battle-sandbox.test.mjs	  type: 'test'
+battle-sandbox.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/battle-sandbox.test.mjs:123:1'
+battle-sandbox.test.mjs	  failureType: 'testCodeFailure'
+battle-sandbox.test.mjs	  error: '{"n":24,"open":1,"formation":"line","half":38.3,"through":51.2,"standingShare":0.08,"left":0}'
+battle-sandbox.test.mjs	  code: 'ERR_ASSERTION'
+battle-sandbox.test.mjs	  name: 'AssertionError'
+battle-sandbox.test.mjs	  expected: true
+battle-sandbox.test.mjs	  actual: false
+battle-sandbox.test.mjs	  operator: '=='
+battle-sandbox.test.mjs	  stack: |-
+battle-sandbox.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/battle-sandbox.test.mjs:124:48)
+battle-sandbox.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+battle-field.test.mjs	FAILED
+battle-field.test.mjs	not ok 9 - his first move is the signal: a step off the place or an attack begins it, picking and looking do not
+battle-field.test.mjs	  ---
+battle-field.test.mjs	  duration_ms: 1007.836844
+battle-field.test.mjs	  type: 'test'
+battle-field.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/battle-field.test.mjs:72:1'
+battle-field.test.mjs	  failureType: 'testCodeFailure'
+battle-field.test.mjs	  error: |-
+battle-field.test.mjs	    Expected values to be strictly equal:
+battle-field.test.mjs	    
+battle-field.test.mjs	    false !== true
+battle-field.test.mjs	    
+battle-field.test.mjs	  code: 'ERR_ASSERTION'
+battle-field.test.mjs	  name: 'AssertionError'
+battle-field.test.mjs	  expected: true
+battle-field.test.mjs	  actual: false
+fighter-hands.test.mjs	FAILED
+fighter-hands.test.mjs	not ok 2 - a raised guard turns a blow from the front and none from behind, and no blow is struck from behind it
+fighter-hands.test.mjs	  ---
+fighter-hands.test.mjs	  duration_ms: 1305.342692
+fighter-hands.test.mjs	  type: 'test'
+fighter-hands.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/fighter-hands.test.mjs:21:1'
+fighter-hands.test.mjs	  failureType: 'testCodeFailure'
+fighter-hands.test.mjs	  error: |-
+fighter-hands.test.mjs	    Expected values to be strictly equal:
+fighter-hands.test.mjs	    + actual - expected
+fighter-hands.test.mjs	    
+fighter-hands.test.mjs	    + 62.0718557870955
+fighter-hands.test.mjs	    - 112
+fighter-hands.test.mjs	    
+fighter-hands.test.mjs	  code: 'ERR_ASSERTION'
+fighter-hands.test.mjs	  name: 'AssertionError'
+formation-gating.test.mjs	ok	# pass 3
+player-combat-controls.test.mjs	ok	# pass 5
+gate-routing.test.mjs	ok	# pass 2
+combat-duties-reports.test.mjs	FAILED
+combat-duties-reports.test.mjs	not ok 5 - a raid report counts actual casualties, loot carried off, retreat and residents back at work
+combat-duties-reports.test.mjs	  ---
+combat-duties-reports.test.mjs	  duration_ms: 983.956779
+combat-duties-reports.test.mjs	  type: 'test'
+combat-duties-reports.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/combat-duties-reports.test.mjs:85:1'
+combat-duties-reports.test.mjs	  failureType: 'testCodeFailure'
+combat-duties-reports.test.mjs	  error: |-
+combat-duties-reports.test.mjs	    Expected values to be strictly equal:
+combat-duties-reports.test.mjs	    
+combat-duties-reports.test.mjs	    false !== true
+combat-duties-reports.test.mjs	    
+combat-duties-reports.test.mjs	  code: 'ERR_ASSERTION'
+combat-duties-reports.test.mjs	  name: 'AssertionError'
+combat-duties-reports.test.mjs	  expected: true
+combat-duties-reports.test.mjs	  actual: false
+combat-duties-reports.test.mjs	--
+combat-duties-reports.test.mjs	not ok 6 - a repelled raid is reported as such, and reports are off without the switch
+combat-duties-reports.test.mjs	  ---
+combat-duties-reports.test.mjs	  duration_ms: 703.827036
+combat-duties-reports.test.mjs	  type: 'test'
+combat-duties-reports.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/combat-duties-reports.test.mjs:117:1'
+combat-duties-reports.test.mjs	  failureType: 'testCodeFailure'
+combat-duties-reports.test.mjs	  error: |-
+combat-duties-reports.test.mjs	    Expected values to be strictly equal:
+combat-duties-reports.test.mjs	    + actual - expected
+combat-duties-reports.test.mjs	    
+combat-duties-reports.test.mjs	    + 'standoff'
+combat-duties-reports.test.mjs	    - 'destroyed'
+combat-duties-reports.test.mjs	    
+combat-duties-reports.test.mjs	  code: 'ERR_ASSERTION'
+combat-duties-reports.test.mjs	  name: 'AssertionError'
+captivity.test.mjs	ok	# pass 13
+siege.test.mjs	FAILED
+siege.test.mjs	not ok 6 - a ram crews up, walks the real ground, breaks a wall, records a breach and credits a cult quest once
+siege.test.mjs	  ---
+siege.test.mjs	  duration_ms: 2490.889727
+siege.test.mjs	  type: 'test'
+siege.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/siege.test.mjs:85:1'
+siege.test.mjs	  failureType: 'testCodeFailure'
+siege.test.mjs	  error: |-
+siege.test.mjs	    The expression evaluated to a falsy value:
+siege.test.mjs	    
+siege.test.mjs	      assert.ok(rec&&rec.credited&&rec.questId===1&&rec.cult)
+siege.test.mjs	    
+siege.test.mjs	  code: 'ERR_ASSERTION'
+siege.test.mjs	  name: 'AssertionError'
+siege.test.mjs	  expected: true
+siege.test.mjs	  operator: '=='
