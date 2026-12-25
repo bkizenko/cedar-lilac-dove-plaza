@@ -1,0 +1,13 @@
+typecheck	ok
+boot-restore.test.mjs	ok	# pass 5
+naval-fleet.test.mjs	ok	# pass 11
+deals.test.mjs	ok	# pass 12
+mass-raid.test.mjs	ok	# pass 7
+own-shores.test.mjs	ok	# pass 2
+save-always-opens.test.mjs	ok	# pass 15
+trade-needs.test.mjs	ok	# pass 27
+road-and-shipwright.test.mjs	ok	# pass 10
+foreign-boat-attack.test.mjs	ok	# pass 5
+coastal-trade.test.mjs	ok	# pass 9
+raider-bands.test.mjs	ok	# pass 17
+rival-invasion.test.mjs	ok	# pass 13
