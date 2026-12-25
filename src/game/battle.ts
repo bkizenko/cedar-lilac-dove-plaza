@@ -215,6 +215,8 @@ export function breakAndRun(g:Game,u:Unit,why:string){
  if(u.team===0||g.visibleAt(u.x,u.z)){const near=g.state.units.reduce((n,o)=>n+(o.rout&&o.team===u.team&&dist(o,u)<R.senseMeters?1:0),0);
   if(near===3)tell(g,u.team===0?`Your fighters run: ${why.toLowerCase()}`:`${g.tribe(u.team)?.name??'The enemy'} breaks and runs.`);}
 }
+/** Called back by a leader. */
+export const rallyNow=(g:Game,u:Unit)=>{if(u.rout)endRout(g,u);};
 function endRout(g:Game,u:Unit){
  delete u.rout;u.pillage=-1;setNerve(u,Math.max(R.rallyNerve,nerveOf(u)));u.target=null;u.attackDestination=null;g.invalidateRoute(u);
  u.stationOnArrival=u.team===0&&fighter(u)?true:undefined;u.order=u.team===0?'hold':'idle';u.workReason='Rallied — ready again';

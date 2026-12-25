@@ -2697,7 +2697,7 @@ export class WorldView {
         );
         _m.compose(_p, _q, _s);
         mesh.setMatrixAt(i, _m);
-        const garmentCondition=u.garment?.condition??0,rigDrew=rigPeople?.active&&rigPeople.write(u,[_s.x,(u.type==="leader"?(afloat?1.3:1.65)*1.18:(afloat?1.3:1.65))*(u.stature||1)*st.sy,_s.z],afloat?bob:this.walker?.unit===u?this.walker.lift:0,site?Math.atan2(site.x-u.x,site.z-u.z):u.facing,garmentCondition>0?.64+.36*Math.min(1,garmentCondition):1);
+        const garmentCondition=u.garment?.condition??0,chief=this.standards?.isChief(u.id)?1.17:1,rigDrew=rigPeople?.active&&rigPeople.write(u,[_s.x*chief,(u.type==="leader"?(afloat?1.3:1.65)*1.18:(afloat?1.3:1.65))*(u.stature||1)*st.sy*chief,_s.z*chief],afloat?bob:this.walker?.unit===u?this.walker.lift:0,site?Math.atan2(site.x-u.x,site.z-u.z):u.facing,garmentCondition>0?.64+.36*Math.min(1,garmentCondition):1);
         if(!rigDrew){this.wornGarments?.write(game,u,_m);this.wornArmor?.write(game,u,_m);}
         this.waterVessels?.write(game,u,_m);
         this.baskets?.write(game,u,_m);

@@ -6,7 +6,7 @@ import {commandersState,commanderOf,awardCommanderXp,promotionChoices,promoteCom
 import {tickCompanies,rulerChoice,COMPANY} from '../src/game/company/life.ts';
 import {packUp,unfold,allPacked,isPacked} from '../src/game/company/pack.ts';
 import {formationOf,assignCompanies} from '../src/game/combatDoctrine.ts';
-import {nerveOf} from '../src/game/battle.ts';
+import {nerveOf,breakAndRun} from '../src/game/battle.ts';
 import {applyEngineCommand,isEngineDispatchCommand} from '../src/game/engineDispatch.ts';
 
 const field=(skill=2,count=1,enemy='still')=>{const s=plainField();s.enemy=enemy;for(const a of s.armies){a.skill=skill;a.groups=a.groups.filter(g=>g.type!=='lightHorse');for(const g of a.groups)g.count*=count;}const g=buildField(s);return{g,s,mine:rosterOf(g).mine,theirs:rosterOf(g).theirs};};
@@ -82,4 +82,14 @@ test('the order itself: checked, and only for one\'s own',()=>{
  const {g,mine,theirs}=field(2),cmd={kind:'column',unitIds:mine.map(u=>u.id),action:'pack'};assert.equal(isEngineDispatchCommand(cmd),true);assert.equal(isEngineDispatchCommand({...cmd,action:'fly'}),false);assert.equal(isEngineDispatchCommand({...cmd,x:NaN}),false);
  assert.equal(applyEngineCommand(g,cmd).accepted,true);assert.equal(applyEngineCommand(g,{...cmd,unitIds:theirs.map(u=>u.id)}).accepted,false);
  assert.equal(applyEngineCommand(g,{...cmd,action:'unfold'}).accepted,false);assert.equal(applyEngineCommand(g,{...cmd,action:'unfold',x:-70,z:60,facing:1}).accepted,true);
+});
+
+test('a leader calls: who runs comes back, the company goes in together or stands firm, each with a wait; others judge for themselves',()=>{
+ const {g,s,mine,theirs}=field(3),c=commanderOf(g,mine[0].id),lead=mine.find(u=>u.id===c.unitId),call=p=>applyEngineCommand(g,{kind:'power',commanderId:c.id,power:p});
+ assert.equal(isEngineDispatchCommand({kind:'power',commanderId:c.id,power:'fly'}),false);assert.equal(call('rally').accepted,false,'nobody has lost heart');
+ const shaky=mine.filter(u=>u!==lead).slice(0,5);for(const u of shaky)breakAndRun(g,u,'Outnumbered');assert.ok(shaky.every(u=>u.rout));assert.equal(call('rally').accepted,true);assert.ok(shaky.every(u=>!u.rout));assert.equal(call('rally').accepted,false,'not twice at once');
+ assert.equal(call('charge').accepted,true);assert.ok(mine.filter(u=>u.order==='attackmove'||u.order==='attack').length>mine.length*.9);assert.ok(auraOver(g,mine[1]).charge>=.25);
+ assert.equal(call('hold').accepted,true);assert.ok(mine.every(u=>u.order==='hold'));assert.equal(validCommanders(g.state),true);
+ assert.equal(applyEngineCommand(g,{kind:'power',commanderId:commanderOf(g,theirs[0].id).id,power:'hold'}).accepted,false);
+ const f=field(2,1,'attack');beginFight(f.g,f.s);const foe=commanderOf(f.g,f.theirs[0].id);run(f.g,60,()=>0);assert.ok(Object.keys(foe.ready??{}).length>0,'the other leader has called something');
 });

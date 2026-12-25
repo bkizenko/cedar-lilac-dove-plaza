@@ -5,8 +5,16 @@ import {commandersState} from '../game/commanders';
 import {markOf} from '../game/company/marks';
 /** The leader of a company carries its standard: a tall pole, a cloth in the colour of the people, and on it a picture for each thing the company has learned.
  * Plain cloth is a young company. Seen from afar, it tells who leads and what to expect of them. */
+/** how high a rider sits */const RIDE=.75;
 const POLE=3.5,W=1.25,H=.95,UP=2.92;
-type Flag={group:T.Group;cloth:T.Mesh;key:string;phase:number};
+type Flag={group:T.Group;cloth:T.Mesh;dress:T.Group;cape:T.Mesh;crest:T.Mesh;key:string;fell?:number};
+/** What a leader wears, for a body one metre tall that looks along +z. */
+function capeGeometry(){
+ const g=new T.PlaneGeometry(1,1,6,5),p=g.attributes.position;
+ for(let i=0;i<p.count;i++){const x=p.getX(i),v=.5-p.getY(i),w=.4+.34*v;p.setXYZ(i,x*w,.81-.66*v,-.13-.2*v+.16*(x*2)**2*(1-.5*v)*.8);}
+ g.computeVertexNormals();return g;
+}
+function crestGeometry(){const g=new T.TorusGeometry(.125,.042,6,12,Math.PI*1.02);g.rotateY(Math.PI/2);g.scale(1,1.15,1);g.translate(0,.985,-.02);return g;}
 /** Drawn once for every colour and set of marks. */
 function paint(color:string,marks:readonly string[],rank:number):T.Texture|null{
  if(typeof document==='undefined')return null;
@@ -24,8 +32,11 @@ export class StandardLayer{
  readonly root=new T.Group();private flags=new Map<number,Flag>();private mats=new Map<string,T.MeshLambertMaterial>();private dead=false;
  private pole=new T.CylinderGeometry(.035,.045,POLE,6).translate(0,POLE/2,0);private bar=new T.CylinderGeometry(.028,.028,W+.1,5).rotateZ(Math.PI/2).translate(W/2,UP+H/2+.02,0);private tip=new T.ConeGeometry(.075,.26,6).translate(0,POLE+.12,0);
  private sheet=new T.PlaneGeometry(W,H,8,3).translate(W/2,UP,0);private wood=new T.MeshLambertMaterial({color:'#5b3d22'});private metal=new T.MeshLambertMaterial({color:'#d9b25a'});private time={value:0};
+ private cape=capeGeometry();private crest=crestGeometry();private helm=new T.SphereGeometry(.118,10,6,0,Math.PI*2,0,Math.PI*.52).translate(0,.925,0);private hem=new T.BoxGeometry(.42,.05,.27).translate(0,.8,-.01);private plain=new Map<string,T.MeshLambertMaterial>();private chiefs=new Set<number>();
  private scene:T.Scene;
  constructor(scene:T.Scene){this.scene=scene;this.root.name='standards';scene.add(this.root);}
+ isChief(id:number){return this.chiefs.has(id);}
+ private cloth(color:string){let m=this.plain.get(color);if(!m)this.plain.set(color,m=new T.MeshLambertMaterial({color,side:T.DoubleSide}));return m;}
  private material(key:string,color:string,marks:readonly string[],rank:number){
   let m=this.mats.get(key);if(m)return m;
   m=new T.MeshLambertMaterial({map:paint(color,marks,rank),side:T.DoubleSide,...(typeof document==='undefined'?{color}:{})});
@@ -34,20 +45,27 @@ export class StandardLayer{
   m.customProgramCacheKey=()=>'standard-cloth';this.mats.set(key,m);return m;
  }
  sync(g:Game,seconds:number,camera:T.Camera,colour:(team:number)=>string,shadows:boolean){
-  if(this.dead)return;this.time.value=seconds;const live=new Set<number>(),s=commandersState(g);
+  if(this.dead)return;this.time.value=seconds;this.chiefs.clear();const live=new Set<number>(),s=commandersState(g);
   if(s?.roster.length){
    const wanted=new Map(s.roster.filter(c=>c.status==='serving'&&c.kind==='army'&&(c.memberIds.length||c.packed!==undefined)).map(c=>[c.unitId,c]));
    if(wanted.size)for(const u of g.state.units as Unit[]){
     const c=wanted.get(u.id);if(!c||u.hp<=0||u.shelterId||u.boat||u.drill===undefined&&u.job&&u.type==='worker'&&!u.militia||u.team!==0&&!g.visibleAt(u.x,u.z))continue;
-    live.add(c.id);const marks=c.promotions.map(markOf).filter((m):m is string=>!!m),color=colour(c.team),key=`${color}|${c.level}|${c.promotions.join()}`;let f=this.flags.get(c.id);
-    if(!f){const group=new T.Group();group.add(new T.Mesh(this.pole,this.wood),new T.Mesh(this.bar,this.wood),new T.Mesh(this.tip,this.metal));const cloth=new T.Mesh(this.sheet);group.add(cloth);f={group,cloth,key:'',phase:c.id%7};this.flags.set(c.id,f);this.root.add(group);}
-    if(f.key!==key){f.key=key;f.cloth.material=this.material(key,color,marks,c.level);}
+    live.add(c.id);this.chiefs.add(u.id);const marks=c.promotions.map(markOf).filter((m):m is string=>!!m),color=colour(c.team),key=`${color}|${c.level}|${c.promotions.join()}`;let f=this.flags.get(c.id);
+    if(!f){const group=new T.Group();group.add(new T.Mesh(this.pole,this.wood),new T.Mesh(this.bar,this.wood),new T.Mesh(this.tip,this.metal));const cloth=new T.Mesh(this.sheet);group.add(cloth);const dress=new T.Group(),cape=new T.Mesh(this.cape),crest=new T.Mesh(this.crest);dress.add(cape,crest,new T.Mesh(this.helm,this.metal),new T.Mesh(this.hem,this.metal));f={group,cloth,dress,cape,crest,key:''};this.flags.set(c.id,f);this.root.add(group,dress);}
+    if(f.key!==key){f.key=key;f.cloth.material=this.material(key,color,marks,c.level);f.cape.material=f.crest.material=this.cloth(color);}
+    const tall=1.65*1.17*(u.stature||1),rides=u.type==='cavalry';f.dress.visible=true;f.dress.scale.setScalar(tall);f.dress.position.set(u.x,u.y+(rides?RIDE:0),u.z);f.dress.rotation.y=u.facing;f.fell=undefined;
+    // From high up the standard grows with the distance, so that it can always be found.
+    const far=Math.hypot(camera.position.x-u.x,camera.position.y-u.y,camera.position.z-u.z);f.group.scale.setScalar(Math.max(1,Math.min(3.4,far/26)));
     // Beside the bearer, and always turned so that the cloth can be read.
-    f.group.position.set(u.x-Math.cos(u.facing)*.34,u.y,u.z+Math.sin(u.facing)*.34);f.group.rotation.y=Math.atan2(camera.position.x-u.x,camera.position.z-u.z);f.group.rotation.x=u.rout?-.5:0;
-    for(const m of f.group.children)m.castShadow=shadows;
+    f.group.position.set(u.x-Math.cos(u.facing)*.34,u.y,u.z+Math.sin(u.facing)*.34);f.group.rotation.y=Math.atan2(camera.position.x-u.x,camera.position.z-u.z);f.group.rotation.x=0;f.group.rotation.z=u.rout?.5:0;
+    for(const m of [...f.group.children,...f.dress.children])m.castShadow=shadows;
    }
   }
-  for(const [id,f] of this.flags)if(!live.has(id)){this.root.remove(f.group);this.flags.delete(id);}
+  // The standard of the fallen goes down and lies there until somebody takes it up.
+  for(const [id,f] of this.flags)if(!live.has(id)){
+   const c=s?.roster.find(c=>c.id===id);
+   if(c?.status==='fallen'&&c.replacedBy===undefined&&g.state.time-(c.fellAt??0)<40){f.fell??=g.state.time;f.dress.visible=false;f.group.rotation.z=-Math.min(1.48,(g.state.time-f.fell)**2*1.3);continue;}
+   this.root.remove(f.group,f.dress);this.flags.delete(id);}
  }
- dispose(){if(this.dead)return;this.dead=true;this.scene.remove(this.root);for(const g of [this.pole,this.bar,this.tip,this.sheet])g.dispose();for(const m of this.mats.values()){m.map?.dispose();m.dispose();}this.wood.dispose();this.metal.dispose();this.flags.clear();}
+ dispose(){if(this.dead)return;this.dead=true;this.scene.remove(this.root);for(const m of this.plain.values())m.dispose();for(const g of [this.cape,this.crest,this.helm,this.hem,this.pole,this.bar,this.tip,this.sheet])g.dispose();for(const m of this.mats.values()){m.map?.dispose();m.dispose();}this.wood.dispose();this.metal.dispose();this.flags.clear();}
 }

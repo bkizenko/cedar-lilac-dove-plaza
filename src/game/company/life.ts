@@ -6,6 +6,7 @@ import {eachNear,moments} from '../strike';
 import {isRunning} from '../running';
 import {rulerOf} from '../rulersRuntime';
 import {tickPacked} from './pack';
+import {judgePowers,leaderFalls} from './powers';
 
 /** Companies and those who lead them, the same for every people. A company that stands formed always has one of its own at its head.
  * What the company really does is remembered, and what it may learn comes from that. */
@@ -80,10 +81,10 @@ export function rulerChoice(g:Game,c:Commander):string|undefined{
  return promotionChoices(c).map(p=>({id:p.id,n:Math.min(3,c.deeds?.[p.deed!]??0)+1.5*(lean[p.id]??.4)})).sort((a,b)=>b.n-a.n||a.id.localeCompare(b.id))[0]?.id;
 }
 export function tickCompanies(g:Game,dt:number){
- tickCommanders(g,dt);
+ const up=commandersState(g)?.roster.filter(c=>c.status==='serving'&&c.kind==='army')??[];tickCommanders(g,dt);for(const c of up)if((c.status as string)==='fallen')leaderFalls(g,c);
  const t=(clocks.get(g)??0)+dt;if(t<1){clocks.set(g,t);return;}clocks.set(g,0);
  const by=new Map(g.state.units.map(u=>[u.id,u]));headCompanies(g,by);const s=commandersState(g);if(!s?.roster.length)return;
- succeed(g,by);countDeeds(g,by);tickPacked(g,by);
+ succeed(g,by);countDeeds(g,by);tickPacked(g,by);for(const c of s.roster)if(c.team!==0&&c.kind==='army'&&c.status==='serving')judgePowers(g,c);
  for(const c of s.roster)if(c.team!==0&&c.kind==='army'&&c.status==='serving'&&c.promotionPoints>0){const pick=rulerChoice(g,c);if(!pick||!promoteCommander(g,c.id,pick).accepted)c.promotionPoints=0;}
  commandersChanged(g);
 }
