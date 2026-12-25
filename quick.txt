@@ -1,0 +1,4 @@
+scripts/diagd-a.test.mjs
+scripts/diagd-b.test.mjs
+scripts/diagd-c.test.mjs
+scripts/diagd-d.test.mjs
