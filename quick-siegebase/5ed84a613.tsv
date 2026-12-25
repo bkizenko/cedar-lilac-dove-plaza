@@ -1,0 +1,33 @@
+typecheck	ok
+encounters.test.mjs	FAILED
+encounters.test.mjs	not ok 1 - first contact requires actual proximity and sight; greeting does not reveal foreign stores
+encounters.test.mjs	  ---
+encounters.test.mjs	  duration_ms: 637.373669
+encounters.test.mjs	  type: 'test'
+encounters.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/encounters.test.mjs:10:1'
+encounters.test.mjs	  failureType: 'testCodeFailure'
+encounters.test.mjs	  error: "Cannot read properties of undefined (reading 'team')"
+encounters.test.mjs	  code: 'ERR_TEST_FAILURE'
+encounters.test.mjs	  name: 'TypeError'
+encounters.test.mjs	  stack: |-
+encounters.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/encounters.test.mjs:11:313)
+encounters.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+encounters.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+encounters.test.mjs	    Test.start (node:internal/test_runner/test:944:17)
+encounters.test.mjs	    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+encounters.test.mjs	--
+encounters.test.mjs	not ok 2 - first contact and pending reaction survive saves; withdrawal cancels the explorer mission
+encounters.test.mjs	  ---
+encounters.test.mjs	  duration_ms: 874.435525
+encounters.test.mjs	  type: 'test'
+encounters.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/encounters.test.mjs:13:1'
+encounters.test.mjs	  failureType: 'testCodeFailure'
+encounters.test.mjs	  error: "Cannot read properties of undefined (reading 'team')"
+encounters.test.mjs	  code: 'ERR_TEST_FAILURE'
+encounters.test.mjs	  name: 'TypeError'
+encounters.test.mjs	  stack: |-
+encounters.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/encounters.test.mjs:14:308)
+encounters.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+encounters.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+encounters.test.mjs	    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+encounters.test.mjs	    Test.postRun (node:internal/test_runner/test:1173:19)
