@@ -63,6 +63,8 @@ export const PANE_KINDS={
  porthole:K(13,.5,.5,.3,1,1,1,.06,.04,0,.7,.5),
  /** no windows: just the wall or roof itself, in two triangles */plain:K(14,1,1,0,0,1,1,0,0,0,0,0),
  vents:K(6,.7,.5,.3,0,1,6,.05,.05,0,.0,.0),
+ /** an opening with nothing in it yet, or nothing left in it: never a lamp */bareHole:K(0,.40,.50,.28,0,1,1,.03,.05,0,.0,.0,1),
+ bareArch:K(7,.74,.84,.0,0,1,1,.06,.0,0,.0,.0),
 } as const satisfies Record<string,Row>;
 export const PANE_KIND_IDS=Object.keys(PANE_KINDS) as PaneKind[];
 export const PANE_FRAME_IDS=Object.keys(PANE_FRAMES) as PaneFrame[];
@@ -76,7 +78,7 @@ export const PANE_BASE=1024;
 /** `fine` = the wall is laid in small bricks. Bay height keeps 6 bits (0.2 m steps), the freed bit says fine. */
 export function paneCode(spec:PaneSpec,w:number,h:number,fine=false){
  const k=KIND_INDEX.get(spec.kind)!,f=FRAME_INDEX.get(spec.frame??'white')!;
- return PANE_BASE+((k*8+f)*128+size(w/Math.max(1,spec.nx)))*128+Math.max(1,Math.min(63,Math.round(h/Math.max(1,spec.ny)/(2*STEP))))*2+(fine?1:0);
+ return PANE_BASE+((k*8+f)*128+size(w/Math.max(1,spec.nx)))*128+Math.max(1,Math.min(63,Math.round(h/(spec.ny||1)/(2*STEP))))*2+(fine?1:0);
 }
 export function paneDecode(code:number){const v=Math.round(code)-PANE_BASE,a=Math.floor(v/128),b=Math.floor(a/128);return {kind:Math.floor(b/8),frame:b%8,bw:a%128*STEP,bh:Math.floor(v%128/2)*2*STEP,fine:v%2===1};}
 

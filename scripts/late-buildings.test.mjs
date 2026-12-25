@@ -29,3 +29,14 @@ test('a house that gets another floor is the same house: same door side, same wi
 test('the ground plan finds walls under every home and hall',()=>{for(const c of CIV_IDS)for(const t of ['house','townhall','warehouse','forge']){const g=groundPlanOf(make(t,c,5,2,{storeys:2}).make());assert.ok(g.polys.length+g.piers.length>0,t+' '+c);}});
 test('a pane code survives the trip to the card and back, and every kind draws finite colours',()=>{for(const kind of PANE_KIND_IDS)for(const frame of ['white','bronze'])for(const [w,h,nx,ny] of [[4.2,2.35,3,1],[8.7,10,6,4],[.6,1,1,1]]){const code=paneCode({kind,nx,ny,frame},w,h,true);assert.ok(code>=1024&&code<2**24&&Math.fround(code)===code);const d=paneDecode(code);assert.equal(PANE_KIND_IDS[d.kind],kind);assert.ok(Math.abs(d.bw-w/nx)<=.06&&Math.abs(d.bh-h/ny)<=.11||h/ny>12.6);
   for(let i=0;i<40;i++){const s=samplePane(code,i*.37%nx,i*.61%ny,.3,[.5,.4,.3],.01);for(const v of [s.r,s.g,s.b,s.glow,s.gloss])assert.ok(Number.isFinite(v)&&v>=-1e-6&&v<=1.6,kind+' '+v);}}});
+test('going up and knocked about: every type at every stage stays on its plot, hangs nowhere, shows no lamp, and grows',()=>{
+ const wrong=[];let n=0;for(const [ti,type] of LATE_TYPES().entries())for(const civ of [CIV_IDS[ti%14],CIV_IDS[(ti+5)%14]]){const era=AGES[(ti+n++)%5];let last=0;const whole=make(type,civ,era,2,{storeys:2}).make();
+  for(const o of [{progress:.08},{progress:.25},{progress:.4},{progress:.6},{progress:.8},{progress:.95},{condition:.5},{condition:.1}]){const v=make(type,civ,era,2,{storeys:2,...o}),spec=v.make(),l=`${type} ${civ} ${era} ${JSON.stringify(o)}`,b=specBounds(spec),{w,d}=spec.footprint;
+   if(b.minX<-w/2-1e-6||b.maxX>w/2+1e-6||b.minZ<-d/2-1e-6||b.maxZ>d/2+1e-6||b.minY<-1e-5)wrong.push('off its plot '+l);
+   for(const t of [0,1,2]){const parts=partsAtLod(spec,t);if(!parts.length)wrong.push('nothing at '+t+' '+l);if(floatingParts({...spec,parts}).length)wrong.push('floats at '+t+' '+l);}
+   if(specTriangles(spec,0)>2300||specTriangles(spec,1)>720)wrong.push('dear '+l+' '+[0,1].map(t=>specTriangles(spec,t)));
+   if(o.progress){assert.ok(spec.staged,l);for(const p of spec.parts)if(p.pane)for(let i=0;i<6;i++)if(samplePane(paneCode(p.pane,p.size[0],p.size[1]),i*.37%p.pane.nx,i*.31%p.pane.ny,.3,[.5,.4,.3],.01).glow>0){wrong.push('lamp '+l);break;}
+    if(o.progress<.7){if(b.maxY<last-.01)wrong.push('sinks '+l);last=b.maxY;}}
+   else{assert.notDeepEqual(spec.materials,whole.materials,l+' duller');if(o.condition<.3)assert.notDeepEqual(spec.parts,whole.parts,l);}}}
+ assert.deepEqual([...new Set(wrong)].slice(0,12),[]);
+});

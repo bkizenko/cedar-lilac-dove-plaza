@@ -130,7 +130,7 @@ export function buildCarvedMesh(spec:BuildingSpec,tier:LodTier,opt:MeshSelect={}
  * remain in one instanced draw, even when geometry-budget pressure demotes them. */
 export type ImpostorCard={width:number;depth:number;eave:number;height:number;wall:CarvedMaterialId;roof:CarvedMaterialId;/** 0 gabled (default), 1 round, 2 flat */form?:0|1|2;/** rows of windows are drawn on it */windows?:boolean;/** ridge runs front to back */turn?:boolean;/** a plain house: the stand-in takes over from the far level */soon?:boolean};
 export function impostorCard(spec:BuildingSpec):ImpostorCard{
- if(spec.card)return {...spec.card,windows:true};
+ if(spec.card)return {windows:true,...spec.card};
  if(spec.tier)return meshCard(spec);
  let minX=Infinity,maxX=-Infinity,minZ=Infinity,maxZ=-Infinity,maxY=0,eave=0;const area=new Map<CarvedMaterialId,number>();let roof:CarvedMaterialId='thatch';let roofArea=-1;
  for(const p of partsAtLod(spec,2)){

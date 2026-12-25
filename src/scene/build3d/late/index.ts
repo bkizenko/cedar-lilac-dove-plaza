@@ -8,10 +8,11 @@ import {AGE_BUILDINGS} from '../../../game/ages/table';
 import {Kit,thin} from './kit';
 import {lateHome,type Made} from './homes';
 import {lateMaterials} from './materials';
+import {battered,stageOf,underWork} from './work';
 import * as V from './civic';
 import * as I from './industry';
 import {LATE_STYLES,STYLE_OF_LAND,lookOfAge,type LateLook,type LateStyle} from './styles';
-export type LateInput={type:string;era:number;worldSeed:number;id:number;footprint:{w:number;d:number};skin?:CivSkin|null;habitat?:string;storeys?:number;communal?:boolean;prosperity?:number;condition?:number;lit?:boolean;earned?:PaletteAllowance;settlementSeed?:number};
+export type LateInput={type:string;era:number;worldSeed:number;id:number;footprint:{w:number;d:number};skin?:CivSkin|null;habitat?:string;storeys?:number;communal?:boolean;prosperity?:number;condition?:number;lit?:boolean;earned?:PaletteAllowance;settlementSeed?:number;/** share of the building work done */progress?:number};
 export type LateContext={k:Kit;s:LateStyle;look:LateLook;age:number;civ:CivId;w:number;d:number;floors:number;wealth:number;wear:number;lit:boolean};
 const mirror=(p:Part):Part=>({...p,pos:[-p.pos[0],p.pos[1],p.pos[2]],...(p.rot?{rot:[p.rot[0],-p.rot[1],-p.rot[2]]}:{}),...(p.ends?{ends:p.ends.map(e=>[-e[0],e[1],e[2]]) as unknown as Part['ends']}:{}),...(p.anim?{anim:{...p.anim,pivot:[-p.anim.pivot[0],p.anim.pivot[1],p.anim.pivot[2]]}}:{})});
 export type LateVariant={key:string;make:()=>BuildingSpec};
@@ -61,7 +62,7 @@ export function lateVariant(i:LateInput):LateVariant|null{
  const count=m.count??OTHERS,index=hashSeed(i.worldSeed,'late',i.id)%count,wealth=i.prosperity===undefined?.35+.5*(index/Math.max(1,count-1)):i.prosperity<.34?.15:i.prosperity<.67?.5:.9;
  const wear=i.condition===undefined||i.condition>=.7?.1:i.condition>=.4?.4:.75,floors=Math.max(1,Math.min(10,Math.round(i.storeys??1))),w=Math.round(i.footprint.w*100)/100,d=Math.round(i.footprint.d*100)/100;
  const lookKey=look+(m===MAKERS.house||m===MAKERS.hut?'':age),skinKey=i.skin?.palette?i.skin.id+(i.skin.mode==='preset'?'':i.skin.palette.wall.hex+i.skin.palette.roof.hex+i.skin.palette.accent.hex+i.skin.palette.cloth.hex):'-';
- const base=['late',i.type,civ,lookKey,skinKey,i.settlementSeed??0,index,w,d].join('|'),key=[base,wealth,wear,floors,i.lit===false?'cold':'lit',i.earned?.key??''].join('|');
+ const base=['late',i.type,civ,lookKey,skinKey,i.settlementSeed??0,index,w,d].join('|'),stage=stageOf(i.progress),key=[base,wealth,wear,stage??'',floors,i.lit===false?'cold':'lit',i.earned?.key??''].join('|');
  return {key,make:()=>{
   // the seed leaves out floors, wealth and wear: a house that grows or ages stays the same house
   const seed=hashSeed(i.worldSeed,base),build=(sw:number,sd:number)=>{const k=new Kit(seededRandom(seed),s.frame);return {k,made:m.make({k,s,look,age,civ,w:w*sw,d:d*sd,floors,wealth,wear,lit:i.lit!==false})};};
@@ -72,6 +73,6 @@ export function lateVariant(i:LateInput):LateVariant|null{
   if(count===OTHERS&&index%2){b.k.parts=b.k.parts.map(mirror);b.k.vents=b.k.vents.map(v=>({...v,x:-v.x}));b.made={entry:{...b.made.entry,x:-b.made.entry.x}};}
   const {k,made}=b,spec:BuildingSpec={family:'late',variantKey:key,footprint:{w,d},parts:thin(k.parts),entry:made.entry,...(k.top?{card:{...k.top,...(SOON.has(i.type)?{soon:true}:{})}}:{}),...(k.vents.length?{vents:k.vents}:{}),notes:{reference:'docs/research/late-buildings.md'},
    materials:lateMaterials(s,look,i.skin,i.earned,seededRandom(seed^0x5bd1),wear),tex:{era:Math.min(5,age),wear}};
-  return fitToFootprint(spec,.05);
+  const done=fitToFootprint(spec,.05);return stage!==undefined?underWork(done,stage,look,seededRandom(seed^0x3c6ef372)):battered(done,wear,seededRandom(seed^0x1f83d9ab));
  }};
 }
