@@ -1293,6 +1293,7 @@ export class Engine {
     if(this.sceneBuilding)return;
     if(this.firstPerson.active){
       const held=document.pointerLockElement===this.canvas;
+      if(this.walk.band&&(this.heldButtons||held)&&e.buttons!==this.heldButtons)this.walkButtons(e.buttons);
       if(held||e.buttons&3||this.fpRefused&&!this.firstPersonCursorFree)this.firstPersonLook(e.movementX,e.movementY);
       const r=this.canvas.getBoundingClientRect();this.fpEdge=held||!r.width?null:{x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height};
       return;
@@ -1343,7 +1344,7 @@ export class Engine {
   }
 
   private onPointerUp = (e: PointerEvent) => {
-    if(this.firstPerson.active){this.walk.release(e.button);try{this.canvas.releasePointerCapture(e.pointerId);}catch{/* already released */}return;}
+    if(this.firstPerson.active){this.walkButtons(e.buttons);try{this.canvas.releasePointerCapture(e.pointerId);}catch{/* already released */}return;}
     try {
       this.canvas.releasePointerCapture(e.pointerId);
     } catch {
@@ -2338,9 +2339,12 @@ export class Engine {
   private firstPersonLook(dx:number,dy:number){
     if(!Number.isFinite(dx)||!Number.isFinite(dy))return;
     if(this.walk.look(dx,dy))return;
-    const b=this.firstPerson.body,l=firstPersonLook(b,dx,dy);
+    const k=this.walk.band?this.walk.steady:1,b=this.firstPerson.body,l=firstPersonLook(b,dx*k,dy*k);
     this.firstPerson={...this.firstPerson,body:{...b,yaw:l.yaw,pitch:l.pitch}};
   }
+  /** While one button is held the browser tells of a second one only as a movement: so the buttons are compared, not the events. */
+  private heldButtons=0;
+  private walkButtons(now:number){const was=this.heldButtons;this.heldButtons=now;for(const [bit,button]of [[1,0],[2,2]]){if(now&bit&&!(was&bit))this.walk.press(button);else if(was&bit&&!(now&bit))this.walk.release(button);}}
   private firstPersonPointerDown(e:PointerEvent){
     this.canvas.focus();
     // With the cursor free, the first click in the view only takes the mouse back: it must not also select or order.
@@ -2351,7 +2355,7 @@ export class Engine {
       if(first&&this.walk.band)return;
       if(this.walk.band)try{this.canvas.setPointerCapture(e.pointerId);}catch{/* the drag ends at the edge then */}
     }
-    if(this.walk.band){this.walk.press(e.button);return;}
+    if(this.walk.band){this.walkButtons(e.buttons);return;}
     const cx=this.canvas.clientWidth/2,cy=this.canvas.clientHeight/2;
     this.pointer.x=cx;this.pointer.y=cy;
     if(e.button===0)this.firstPersonPrimary(cx,cy,e.shiftKey);

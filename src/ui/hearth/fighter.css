@@ -42,3 +42,4 @@
 /* nothing of the village's own controls while in a body: they come back above */
 body:has(.hw-walk) :is(.hw-sel,.hw-dock,.hw-tray,.hw-rail,.hw-mapdock,.hw-status,.hw-top,.hw-battle-open,.hw-notes,.hw-realm-host){display:none}
 body:has(.hw-walk) .hw::before,body:has(.hw-walk) .hw::after{opacity:.4}
+body:has(.hw-walk) :is([role=tooltip],.hw-res-pop){display:none!important}

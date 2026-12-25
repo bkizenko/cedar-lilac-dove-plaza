@@ -6133,7 +6133,7 @@ export class Game {
     if(from.kind==='unit'&&(from.type==='archer'||from.type==='ranger')&&!spendArrow(from))return;
     const stones=from.kind==='building'&&!towerArrow(this,from);
     const releaseY=aimed?.y??(from.kind==='building'?towerProjectileBase(this,from):from.y)+(from.kind==='building'?towerProjectileHeight(from):1.4);
-    const {blocks,ox,oz,risk,...flight}=aimed?freeFlight(this,from,aimed):launch(this,from,to!,releaseY);
+    const {blocks,ox,oz,risk,after,...flight}=aimed?freeFlight(this,from,aimed):launch(this,from,to!,releaseY);
     const arrowMatchup=to?combatMatchup(this,from,to):{multiplier:1,reasons:[]};if(to)noteMatchup(this,arrowMatchup,from.kind==='unit'?from.team:undefined);
     const p: Projectile = {
       x: from.x,
@@ -6148,7 +6148,7 @@ export class Game {
       team: from.team,
     };
     if(from.kind==="unit"){from.combatXP=Math.min(150,(from.combatXP||0)+.2);learnArms(this,from,'bow',ARMS_RULES.arrow);from.cd*=1+AIM_RULES.slower*wearyArms(this,from);noteShot(this,from);}
-    this.state.projectiles.push(p);setWay(p,{blocks,ox,oz,risk});
+    this.state.projectiles.push(p);setWay(p,{blocks,ox,oz,risk,after});
     if (from.kind==="building"&&(from.team === 0 || to?.team === 0)) this.onSfx("bow",from); // a bowman is heard as he looses
     // Room for the volleys of two large companies: dropping older arrows made half a volley vanish.
     if (this.state.projectiles.length > 480)

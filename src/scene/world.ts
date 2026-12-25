@@ -1518,7 +1518,7 @@ export class WorldView {
   }
 
   /** First-person eye pose (src/game/firstPerson.ts). While set, updateCamera draws from the eye instead of the orbit; look/yaw/pitch/dist are left for the exit to restore. */
-  private eyePose:{x:number;y:number;z:number;yaw:number;pitch:number;roll?:number}|null=null;
+  private eyePose:{x:number;y:number;z:number;yaw:number;pitch:number;roll?:number;fov?:number}|null=null;
   get inFirstPerson(){return this.eyePose!==null;}
   /** Put the camera at the eye (or back on the orbit with null). Near plane drops for eye level; far and fog stay on the draw-distance bands. */
   /** Hands before the eye, drawn after everything else has its place. */
@@ -1526,7 +1526,7 @@ export class WorldView {
     if(!this.walker){if(this.walkerHands)this.walkerHands.show(game,this.camera,null,dt);return;}
     const dress=this.people?.dressOf(game,this.walker.unit.team);(this.walkerHands??=new WalkerHands(this.scene)).show(game,this.camera,this.walker,dt,dress?.look,dress?.uniform);
   }
-  setEyePose(p:{x:number;y:number;z:number;yaw:number;pitch:number;roll?:number}|null){
+  setEyePose(p:{x:number;y:number;z:number;yaw:number;pitch:number;roll?:number;fov?:number}|null){
     const wasFp=this.eyePose!==null;this.eyePose=p;
     if(!!p!==wasFp){
       this.requestedZoomDistance=null;
@@ -1545,6 +1545,7 @@ export class WorldView {
       const e=this.eyePose;
       this.camera.position.set(e.x,e.y,e.z);
       this.camera.rotation.order='YXZ';this.camera.rotation.set(e.pitch,e.yaw,e.roll??0);
+      if(e.fov&&Math.abs(e.fov-this.camera.fov)>.05){this.camera.fov=e.fov;this.camera.updateProjectionMatrix();}
       this.camera.updateMatrixWorld();
       return;
     }

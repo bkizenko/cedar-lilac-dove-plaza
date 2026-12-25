@@ -43,7 +43,7 @@ export function WalkOverlay({engine}:{engine:Engine}){
   </div>
   <i className={'hw-fighter-aim'+(v.mark?' is-on':'')+(v.crouch?' is-low':'')} aria-hidden="true"/>
   <i className="hw-walk-draw" aria-hidden="true"/>
-  {v.hit&&<b className={'hw-fighter-hit'+(v.hit==='Blocked'?' is-block':'')} role="status">{v.hit}</b>}
+  {v.hit&&<b className="hw-fighter-hit" role="status">{v.hit}</b>}
   {word&&(v.working||v.seen?.can?<p className="hw-walk-word" role="status"><kbd>E</kbd>{word}</p>:<p className="hw-walk-word is-name">{word}</p>)}
   {(engine.firstPersonCursorFree||engine.mouseWanted)&&<p className="hw-walk-free" role="status">Click to look around</p>}
   {v.paused&&!engine.firstPersonCursorFree&&!engine.mouseWanted&&<p className="hw-walk-free" role="status"><kbd>P</kbd>Paused</p>}

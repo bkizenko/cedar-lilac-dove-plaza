@@ -33,7 +33,7 @@ export class BattleDust{
    const age=this.clock-this.born[i];if(age<0||age>DUST.lasts)continue;const o=i*4,t=age/DUST.lasts,k=this.from[o+3],out=1-Math.exp(-age*1.7);
    this.at.setXYZW(n,this.from[o]+wx*age*.35,this.from[o+1]+(.25+out*.75)*k,this.from[o+2]+wz*age*.35,(.24+out*1.05)*k);this.tone.setXYZW(n++,.6*light,.52*light,.4*light,.27*Math.min(1,age/.18)*(1-t)*(1-t));
   }
-  for(const p of s.particles){if(n>=DUST.most+specks)break;if(Math.abs(p.x-eye.x)>40||Math.abs(p.z-eye.z)>40)continue;col.set(p.color);this.at.setXYZW(n,p.x,p.y,p.z,Math.min(.16,p.r*.55));this.tone.setXYZW(n++,col.r*light*.75,col.g*light*.75,col.b*light*.75,Math.min(1,p.life*4));}
+  for(const p of s.particles){if(n>=DUST.most+specks)break;if(Math.abs(p.x-eye.x)>40||Math.abs(p.z-eye.z)>40||Math.hypot(p.x-eye.x,p.y-eye.y,p.z-eye.z)<.8)continue;col.set(p.color);this.at.setXYZW(n,p.x,p.y,p.z,Math.min(.05,p.r*.24));this.tone.setXYZW(n++,col.r*light*.75,col.g*light*.75,col.b*light*.75,Math.min(1,p.life*4));}
   this.geo.instanceCount=n;this.mesh.visible=n>0;this.at.needsUpdate=this.tone.needsUpdate=n>0;
  }
  dispose(){this.scene.remove(this.mesh);this.geo.dispose();(this.mesh.material as THREE.Material).dispose();}
