@@ -1,0 +1,9 @@
+typecheck	ok
+beasts.test.mjs	ok	# pass 4
+character-rig-layer.test.mjs	ok	# pass 5
+people-carry.test.mjs	ok	# pass 10
+character-rig.test.mjs	ok	# pass 12
+nowait.test.mjs	FAILED
+people-human.test.mjs	ok	# pass 5
+people-adapter.test.mjs	ok	# pass 3
+battle-field.test.mjs	ok	# pass 11
