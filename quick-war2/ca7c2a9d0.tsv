@@ -1,0 +1,8 @@
+typecheck	ok
+battle.test.mjs	ok	# pass 12
+air.test.mjs	ok	# pass 6
+firearms.test.mjs	ok	# pass 7
+persistence-extensions.test.mjs	FAILED
+battle-field.test.mjs	ok	# pass 11
+battle-sandbox.test.mjs	ok	# pass 10
+guns.test.mjs	ok	# pass 8
