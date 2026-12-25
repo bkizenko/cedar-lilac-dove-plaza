@@ -48,7 +48,7 @@ export function cargo(kind:Cargo,fill:number,w:number,l:number,y:number,j=0):Mod
  else{const ore=kind==='copper'?['#5f8f7a','#b06a3c']:['#8a5a44','#5b5250'];for(let k=0;k<Math.min(3,1+(fill>>1));k++){const z=(k-1)*l*.31,r=Math.min(w*.36,.3);put(m,j,Q('#b8935a','cylinder',[r*1.55,r*1.05,r*2],[0,y,z],undefined,8));for(let i=0;i<5;i++){const a=i*2.4,q=r*.5*Math.sqrt(i/4);put(m,j,Q(ore[i%2],'box',[r*.7,r*.6,r*.62],[Math.cos(a)*q,y+r*.85+(i?0:.09),z+Math.sin(a)*q],[.5*rand(i),i,.4],undefined,[.7,.7]));}}}
  return m;
 }
-/** Joints of what an animal wears: chest, head, neck. */
+/** Joints of what an animal wears: chest, head, neck; 3 and 4 are the reins, stretched from bit to hand. */
 export const WORN={chest:0,head:1,neck:2} as const;
 const topOf=(sp:QuadId,f:number)=>{const A=anatomy(QUADS[sp]),T=A.spec.T;let i=0;while(i<T.length-2&&f>T[i+1][0])i++;const t=Math.max(0,Math.min(1,(f-T[i][0])/(T[i+1][0]-T[i][0]))),k=(n:1|2|3)=>T[i][n]+(T[i+1][n]-T[i][n])*t;return {z:f*A.L,top:A.y0+k(1),low:A.y0+k(2),half:k(3)};};
 /** Where a rider sits, in the animal's standing frame. */
@@ -60,8 +60,10 @@ const band=(m:Model,sp:QuadId,f:number,col:string,w:number,over=.018)=>{
 function bridle(m:Model,sp:QuadId,reins:boolean){
  const A=anatomy(QUADS[sp]),H=A.at[4],a=A.headAbs,S=A.spec.head,n=S.sec[Math.min(3,S.sec.length-2)],c=S.sec[1],p=(d:number,u:number,x:number):V=>[x,H[1]+Math.sin(a)*d+Math.cos(a)*u,H[2]+Math.cos(a)*d-Math.sin(a)*u];
  const e=.012,N:V[]=[p(n[0],n[1]+n[2]+e,-n[3]-e),p(n[0],n[1]+n[2]+e,n[3]+e),p(n[0],n[1]-n[2]-e,n[3]+e),p(n[0],n[1]-n[2]-e,-n[3]-e)];for(let i=0;i<4;i++)put(m,1,pole(HIDE,N[i],N[(i+1)%4],.022,3));
- for(const s of [-1,1]){const j=p(n[0],n[1],s*(n[3]+e)),k=p(c[0],c[1]+c[2]*.7,s*(c[3]+e));put(m,1,pole(HIDE,j,k,.022,3));if(reins){const w=topOf(sp,.27);put(m,2,pole(HIDE,j,[s*.05,w.top+.13,w.z],.018,3));}}
+ for(const s of [-1,1]){const j=p(n[0],n[1],s*(n[3]+e)),k=p(c[0],c[1]+c[2]*.7,s*(c[3]+e));put(m,1,pole(HIDE,j,k,.022,3));if(reins)put(m,s>0?3:4,Q(HIDE,'box',[.02,1,.02],[0,0,0]));}
 }
+/** Both ends of the reins in the standing frame: the bit on the head, the rider's fist over the withers. */
+export function reinsOf(sp:QuadId){const A=anatomy(QUADS[sp]),H=A.at[4],a=A.headAbs,S=A.spec.head,n=S.sec[Math.min(3,S.sec.length-2)],w=topOf(sp,.2);return [1,-1].map(s=>({bit:[s*(n[3]+.012),H[1]+Math.sin(a)*n[0]+Math.cos(a)*n[1],H[2]+Math.cos(a)*n[0]-Math.sin(a)*n[1]] as V,hand:[s*.03,w.top+.2,w.z] as V}));}
 export type Gear={pack?:{kind:Cargo;fill:number}|null;ride?:'bare'|'cloth'|'saddle';plough?:boolean;yoke?:boolean;/** cloth of the people */cloth?:string;trim?:string;age?:number};
 export function worn(sp:QuadId,g:Gear):Model{
  const m:Model=[],cloth=g.cloth??'#8a4a34',trim=g.trim??'#d9c489';
