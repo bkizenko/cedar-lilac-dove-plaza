@@ -33,7 +33,7 @@ export const keeps=(u:Unit)=>clamp(R.raw+R.drill*(u.discipline??0)+R.each*combat
 const loose=(g:Game,u:Unit)=>(away.get(u)??-1)>g.state.time&&(away.get(u)??-1)<=g.state.time+R.looseSeconds;
 const belongs=(g:Game,u:Unit)=>fighter(u)&&!isRouted(u)&&!isLeaving(u)&&!u.withdraw&&!byHand(g,u)&&!taskOf(u)&&!u.boat&&['move','attackmove','attack','hold'].includes(u.order);
 const spot=(b:Body,i:number):P=>{const o=rotateSlot(b.slots[i],b.facing);return{x:b.x+o.ox,z:b.z+o.oz};};
-const bodyOf=(g:Game,u:Unit):Body|undefined=>{const gr=formationOf(g,u),b=gr&&bodies.get(gr);return b&&holds(b.group)&&g.state.time>=b.at&&g.state.time-b.at<1&&g.state.time>=b.free&&b.place.has(u.id)&&!loose(g,u)?b:undefined;};
+const bodyOf=(g:Game,u:Unit):Body|undefined=>{const gr=formationOf(g,u),b=gr&&bodies.get(gr);return b&&holds(b.group)&&g.state.time>=b.at&&g.state.time-b.at<1&&g.state.time>=b.free&&!u.rout&&b.place.has(u.id)&&!loose(g,u)?b:undefined;};
 /** The place of this one in the ranks just now, for panels, tests and pictures. */
 export function placeOf(g:Game,u:Unit):P|undefined{const b=bodyOf(g,u);return b&&spot(b,b.place.get(u.id)!);}
 /** How well the company of this one stands, 0..1: the mean distance from the own place. */
