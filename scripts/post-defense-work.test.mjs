@@ -10,6 +10,7 @@ import {applyEngineCommand} from '../src/game/engineDispatch.ts';
 import {initializeSurvival,waterDropFor} from '../src/game/survivalNeeds.ts';
 import {decodeGame,encodeGame,validateGameSnapshotForWrite} from '../src/game/persistence.ts';
 import {acceptPrisonerSurrender,presentPrisonerGuard,releasePrisoner} from '../src/game/captivity.ts';
+import {CAPTIVE_DEALINGS_RULES,custodySeconds,integrateCaptive} from '../src/game/captiveDealings.ts';
 
 function scenario(name,fn){test(name,()=>{const old=Math.random;let seed=74451;Math.random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};try{fn();}finally{Math.random=old;}});}
 function fixture(auto=false){
@@ -284,6 +285,65 @@ scenario('a temporary escort returns the spear and delivers timber after the las
  assert.equal(u.job,'wood');assert.equal(u.jobLock,true);assert.equal(u.militia,false);assert.equal(g.tribe(0).spears,1);
  assert.deepEqual(deaths(g),[last.id]);
  console.log(JSON.stringify({deathAt,woodAt:receipt.timeSeconds,wood:receipt.amount,spears:g.tribe(0).spears}));
+});
+scenario('a temporary guard keeps the loan through staggered integration and delivers timber after Continue',()=>{
+ const {g:opening,u:resident,hall}=returningWoodcutter();
+ const troop=opening.spawnUnit('spearman',resident.x+1,resident.z+2,0);
+ const first=opening.spawnUnit('worker',troop.x+1,troop.z+1,1);
+ const last=opening.spawnUnit('worker',troop.x+2,troop.z+1,1);
+ troop.y=first.y=last.y=4;troop.order=first.order=last.order='hold';
+ opening.state.buildings.push(opening.makeBld('hut',-14,30,0));opening.rebuildWalk();
+ for(const captive of [first,last])assert.equal(acceptPrisonerSurrender(opening,captive).accepted,true);
+ for(const captive of [first,last])assert.equal(opening.guardPrisoner(captive.id,resident.id).accepted,true);
+ const captureIds=[first.id,last.id],required=CAPTIVE_DEALINGS_RULES.integrateAfterSeconds;
+ assert.ok(step(opening,45,()=>[first,last].every(captive=>captive.prisoner?.phase==='custody')),info(opening,resident));
+ assert.match(integrateCaptive(opening,last.id).reason,/more time/);
+ assert.ok(step(opening,required+5,()=>captureIds.every(id=>custodySeconds(opening,id)>=required)),info(opening,resident));
+ assert.equal(opening.tribe(0).spears,0);
+
+ const continueGame=source=>{
+  const snapshot=encodeGame(source);validateGameSnapshotForWrite(snapshot);
+  const game=decodeGame(snapshot);game.state.paused=false;
+  game.world.heights.fill(4);game.world.rivers=[];game.world.features=[];game.dayPhase=()=>.5;game.rebuildWalk();
+  return game;
+ };
+ delete opening.state.fullAutonomy;
+ const held=continueGame(opening);
+ const older=held.state.units.find(person=>person.id===first.id);
+ const guard=held.state.units.find(person=>person.id===resident.id);
+ assert.ok(captureIds.every(id=>custodySeconds(held,id)>=required));
+ // The first horn is a control: the guard still has the shortcut to
+ // the most recently assigned prisoner.
+ soundDefenseHorn(held,hall.id);
+ assert.equal(guard.emergency,undefined);
+ assert.equal(integrateCaptive(held,last.id).accepted,true);
+ assert.equal(guard.escortId,undefined);
+ assert.equal(presentPrisonerGuard(held,older)?.id,resident.id);
+ // Integration removed the shortcut, but the other prisoner still has
+ // their real guard. An empty horn must not send that guard on a watch.
+ soundDefenseHorn(held,hall.id);
+ const quietAlarm=!!guard.emergency;
+ step(held,42);
+ assert.equal(older.prisoner?.phase,'custody',JSON.stringify({quietAlarm,guard:JSON.parse(info(held,guard)),prisoner:older.prisoner}));
+ assert.equal(quietAlarm,false);
+ assert.equal(presentPrisonerGuard(held,older)?.id,resident.id);
+ assert.equal(guard.militia,true);assert.equal(held.tribe(0).spears,0);
+ const integration=integrateCaptive(held,first.id);
+ assert.equal(integration.accepted,true,integration.reason);
+ const integratedAt=held.state.time;
+
+ const g=continueGame(held),u=g.state.units.find(person=>person.id===resident.id);
+ assert.equal(u.militia,true);assert.equal(g.tribe(0).spears,0);
+ assert.ok(step(g,175,()=>g.state.simulationEvents?.recent.some(row=>row.kind==='cargo_delivered'&&row.actorId===u.id&&row.resource==='wood')),info(g,u));
+ const receipt=g.state.simulationEvents.recent.find(row=>row.kind==='cargo_delivered'&&row.actorId===u.id&&row.resource==='wood');
+ assert.equal(receipt.storeId,hall.id);assert.equal(u.job,'wood');assert.equal(u.jobLock,true);
+ assert.equal(u.militia,false);assert.equal(g.tribe(0).spears,1);
+ for(const id of captureIds){
+  const person=g.state.units.find(person=>person.id===id);
+  assert.ok(person.hp>0);assert.equal(person.team,0);assert.equal(person.prisoner,undefined);
+  assert.equal(g.state.captiveDealings.integrations.filter(row=>row.unitId===id&&row.originTeam===1).length,1);
+ }
+ console.log(JSON.stringify({integratedAt,woodAt:receipt.timeSeconds,wood:receipt.amount,spears:g.tribe(0).spears}));
 });
 scenario('after a renewed raid and Continue, a final prisoner escape preserves the temporary guard’s saved job',()=>{
  const {g:opening,u:resident,hall}=returningWoodcutter();

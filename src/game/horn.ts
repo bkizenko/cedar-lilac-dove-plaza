@@ -64,13 +64,20 @@ export function soundHorn(g:Game,centres:readonly Point[],everywhere:boolean){
  const inside=(u:Point)=>centres.some(c=>dist(c,u)<=DEFENSE_RULES.localMobilizationMetres),all=hornFoes(g,true);
  const locals=everywhere?[]:g.state.units.filter(u=>u.team===0&&u.hp>0&&inside(u));
  const foes=everywhere?all:all.filter(e=>inside(e)||locals.some(u=>dist(u,e)<=R.nearOursMetres));
+ // Partial release or integration can clear the escort shortcut while
+ // another prisoner still relies on the same guard.
+ const custodyGuards=new Set<number>();
+ for(const person of g.state.units){
+  const custody=person.prisoner;
+  if(person.hp>0&&custody?.guardId!==undefined&&custody.phase!=='released')custodyGuards.add(custody.guardId);
+ }
  for(const c of centres)noteEnemySeen(g,c,foes);
  let charging=0,watching=0,sheltering=0,blocked=0,kept=0;const quiet:Unit[]=[];
  const alert=(u:Unit)=>{const known=!!u.emergency;mobilize(g,u);u.emergency!.until=Math.max(u.emergency!.until,g.state.time+DEFENSE_RULES.manualAlarmSeconds);if(!known){metrics.residentsAlerted++;if(!u.emergency!.defending)metrics.shelterOrders++;}};
  for(const u of g.state.units){
   if(u.team!==0||u.hp<=0||u.prisoner||u.boat||isRouted(u))continue;
   const near=foes.some(e=>dist(e,u)<35);if(!near&&!inside(u)&&!(everywhere&&foes.length))continue;
-  if(protectedDefenseDuty(u)&&!near){kept++;continue;}
+  if(!near&&(protectedDefenseDuty(u)||custodyGuards.has(u.id))){kept++;continue;}
   // Already at the enemy, or marching there on the player's word: the horn asks nothing else of them.
   if(!u.emergency&&(onOffensiveOrder(u)||explicitArmedOrder(g,u)&&(u.order==='attack'||u.order==='attackmove')&&(u.order==='attackmove'||!!u.target&&u.target.hp>0))){charging++;continue;}
   if(!able(g,u)){if(inside(u)||near){alert(u);u.workReason='Horn: finding shelter';sheltering++;}continue;}
