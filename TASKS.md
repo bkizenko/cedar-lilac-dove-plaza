@@ -4,7 +4,9 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
-**Dec 24 · Road ambushes in source.** [Checks and open cases](docs/playtests/ambush-dec24/README.md) on 6efaa4a5 and 9cc6fe37. Raiders wait quietly, intercept visible loads and withdraw with real cargo. Guards, shelter and paid protection matter. Next, trace coastal and land trade balances including construction and gold, then rival exploration and first-winter defense. Also revisit the zero-adult and neutral-thief recovery fixtures. Keep 8126 pinned to 73021bda.
+**Dec 24 · Trade and Continue in source.** [78 checks and isolated Chrome](docs/playtests/trade-accounting-dec24/README.md) on e3f7bfa9. Reopening remembers completed production periods. New trade boats can load on the builder's return to the cache. The missing timber went into paid homes. Next, replay the three rival sea exploration failures, then first-winter defense and the two cargo recovery fixtures. Keep 8126 pinned to 73021bda.
+
+**Dec 24 · Road ambushes in source.** [Checks and open cases](docs/playtests/ambush-dec24/README.md) on 6efaa4a5 and 9cc6fe37. Raiders wait quietly, intercept visible loads and withdraw with real cargo. Guards, shelter and paid protection matter.
 
 **Dec 24 · Gates and paid crafting in source.** [Checks](docs/playtests/frontier-dec24/README.md) on 07f24045. A gate waits for its last occupant and stays shut to an attacker pressing from outside. A waiting spear maker delivered logs, then resumed the original job without paying twice.
 
