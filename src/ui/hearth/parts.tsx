@@ -74,6 +74,7 @@ import {TraderVerbs} from '../TraderVerbs';
 import {SupplyBar,PriorityStack,useGlanceAlerts,OverlayCanvas,OverlayToggles} from './glance';
 import type {Alert} from './glanceModel';
 import {peaceOfferIssue} from '@/game/peace';
+import {paceWord} from '../../game/formations';
 export {cx,IconBtn,Stat};
 
 /* ---------- top bar ---------- */
@@ -305,7 +306,7 @@ function MilitaryPanel({hud,engine}:{hud:HudSnapshot;engine:Engine}){
   </div>
   <CompanyCard engine={engine}/>
   {c?.enabled&&c.flags.formations&&<div className="hw-forms" role="radiogroup" aria-label="Formation">
-   {c.formations.map(f=>{const I=FORMATION_ICON[f.kind];return <button key={f.kind} type="button" role="radio" aria-checked={c.preferred===f.kind} className={cx('hw-form',c.preferred===f.kind&&'is-on')} title={FORMATION_TIP[f.kind]} onClick={()=>engine.formUp(f.kind)}>{I({size:20})}<span>{f.name}</span></button>;})}</div>}
+   {c.formations.map(f=>{const I=FORMATION_ICON[f.kind];return <button key={f.kind} type="button" role="radio" aria-checked={c.preferred===f.kind} className={cx('hw-form',c.preferred===f.kind&&'is-on')} title={FORMATION_TIP[f.kind]} onClick={()=>engine.formUp(f.kind)}>{I({size:20})}<span>{f.name}</span><small style={{opacity:.75,fontSize:12}}>{paceWord(f.pace)}</small></button>;})}</div>}
   <div className="hw-row"><KitChips units={units}/><NerveChip engine={engine}/><MatchupChip engine={engine} hud={hud}/></div>
   <p className="hw-mil-hint">Click the ground to send them, an enemy to attack.</p>
   <details className="hw-mil-more"><summary>Drill, squads and more</summary>

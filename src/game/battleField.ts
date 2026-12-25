@@ -20,7 +20,7 @@ import type {BldType,ResourceNode,Unit,UnitType} from './types';
 export const FIELD={size:1040,segs:512,land:150,water:.42,/** most on one side */most:200,rival:1,raiders:3} as const;
 export const PLACES=[['field','Open field'],['ford','River ford'],['hill','Take the hill'],['attack','Attack the walls'],['defend','Hold the walls'],['land','Raiders by land'],['boat','Raiders by boat']] as const;
 export type Place=typeof PLACES[number][0];
-export const FIELD_KINDS=['spearman','archer','swordsman','cavalry','hoplite','pikeman','arquebusier','rifleman','fieldGun'] as const satisfies readonly UnitType[];
+export const FIELD_KINDS=['spearman','archer','swordsman','lightHorse','lancer','cavalry','hoplite','pikeman','arquebusier','rifleman','fieldGun'] as const satisfies readonly UnitType[];
 /** From stone to the age of rifles and tanks; later ones bring no new arms for people on foot. */
 export const FIELD_AGES=9;
 export type FieldKind=typeof FIELD_KINDS[number];
@@ -39,14 +39,16 @@ export const ENEMY:[Enemy,string][]=[['attack','Attacks'],['hold','Holds its gro
 /** What fits the place until he says otherwise. */
 export const usualEnemy=(p:Place):Enemy=>p==='hill'||p==='attack'?'hold':'attack';
 export const plainField=():FieldSettings=>({place:'field',age:2,bold:1,enemy:'attack',tune:plainTune(),armies:[
- {groups:[{type:'spearman',count:24},{type:'archer',count:14},{type:'swordsman',count:10}],skill:2},{groups:[{type:'spearman',count:24},{type:'archer',count:14},{type:'swordsman',count:10}],skill:2}]});
+ {groups:[{type:'spearman',count:24},{type:'archer',count:14},{type:'swordsman',count:10},{type:'lightHorse',count:10}],skill:2},{groups:[{type:'spearman',count:24},{type:'archer',count:14},{type:'swordsman',count:10},{type:'lightHorse',count:10}],skill:2}]});
 /** Whoever has to climb a hill or break a wall needs more people than whoever stands there: a fair first try for each place. */
 export const fairArmies=(place:Place):[Army,Army]=>{
  const some=(k:number):Army=>({skill:2,groups:[{type:'spearman',count:Math.round(24*k)},{type:'archer',count:Math.round(14*k)},{type:'swordsman',count:Math.round(10*k)}]}),more:[number,number]=place==='hill'?[1.2,1]:place==='attack'?[1.8,1]:place==='defend'||place==='land'||place==='boat'?[1,1.6]:[1,1];
  return[some(more[0]),some(more[1])];
 };
 export const armySize=(a:Army)=>a.groups.reduce((n,g)=>n+g.count,0);
-export const kindsAt=(age:number)=>FIELD_KINDS.filter(k=>UNITS[k].age<=Math.max(1,age));
+/** Horsemen fight from the Iron age on, with lances from the Classical. */
+const HORSE_AGE:Partial<Record<FieldKind,number>>={lightHorse:2,lancer:3};
+export const kindsAt=(age:number)=>FIELD_KINDS.filter(k=>(HORSE_AGE[k]??UNITS[k].age)<=Math.max(1,age));
 
 const clamp=(v:number)=>Math.max(0,Math.min(1,v)),smooth=(v:number)=>{const t=clamp(v);return t*t*(3-2*t);},hill=(x:number,z:number,cx:number,cz:number,r:number,h:number)=>h*Math.exp(-((x-cx)**2+(z-cz)**2)/(r*r));
 const river=(z:number)=>30+6*Math.sin(z/25),FORDS=[75,-30];
@@ -125,7 +127,7 @@ export function applyTune(g:Game,tune:Tune){
  }
 }
 function raise(g:Game,type:FieldKind,team:number,x:number,z:number,skill:number,age:number){
- const u=g.spawnUnit(type,x,z,team),d=UNITS[type];
+ const u=g.spawnUnit(type==='lightHorse'||type==='lancer'?'cavalry':type,x,z,team),d=UNITS[type];if(type==='lightHorse')u.horse='light';else if(type==='lancer')u.horse='lancer';
  // The peoples of a village game start with small gifts of their own. Here the same arms are worth the same on both sides.
  u.hp=u.maxHp=Math.round(d.hp*AGE_STAT[age]);u.dmg=d.dmg*AGE_STAT[age];u.range=d.range;u.speed=d.speed;u.rof=d.rof;
  u.combatXP=skill?6*Math.min(5,skill)**2:0;if(skill)u.discipline=Math.min(1,skill*.18);u.militia=true;u.garment={item:'lightClothes',condition:1} as Unit['garment'];

@@ -23,6 +23,7 @@ import {newAdvanceTactic} from './playerTactical';
 import {tuningOf} from './combatTuning';
 import {noticeMeters} from './ranks';
 import {placeOf} from './heldRanks';
+import {dreadOf,pushFeeling,rideAgain} from './charge';
 import {tellTwice} from './looseBody';
 import {withdrawSocietyRaid} from './rivalActivity';
 import {BY_HAND,byHand,handAI,handOf} from './fighterHands';
@@ -45,7 +46,7 @@ function plainScore(u:Unit,t:Unit,d:number){
  const gain=counterMatchup(plainFacts(u),plainFacts(t)).multiplier;
  let score=Math.max(0,d-u.range)-clamp((gain-1)*6,-4,6)-(1-t.hp/Math.max(1,t.maxHp))*3;
  if(!fighter(t)&&t.order!=='attack')score+=6;
- if(isRouted(t))score+=5;
+ if(isRouted(t))score+=unitCombatRole(u)==='mounted'?-2:5; // horsemen are there to ride them down
  return score;
 }
 function crowded(g:Game,u:Unit,t:Unit,score:number){
@@ -112,10 +113,10 @@ function ownHomes(g:Game,team:number):Point[]{
 }
 const setNerve=(u:Unit,n:number)=>{if(n>=1)delete u.nerve;else u.nerve=Math.max(0,Math.round(n*1e4)/1e4);};
 /** What wore a fighter's nerve down, so that the reason given is the real one. */
-type Cause={fell:number;odds:number;behind:number;hurt:number;ran:number;dread:number};
+type Cause={fell:number;odds:number;behind:number;hurt:number;ran:number;dread:number;charge:number;driven:number};
 /** a company known for its terror, this near, and what it does to a heart each second */
 const DREAD_METERS=14,DREAD=.022;
-const causes=new WeakMap<Unit,Cause>(),WHY:Record<keyof Cause,string>={fell:'Too many fell',odds:'Outnumbered',behind:'Attacked from behind',hurt:'Badly hurt',ran:'Others ran',dread:'Terrified'};
+const causes=new WeakMap<Unit,Cause>(),WHY:Record<keyof Cause,string>={fell:'Too many fell',odds:'Outnumbered',behind:'Attacked from behind',hurt:'Badly hurt',ran:'Others ran',dread:'Terrified',charge:'They could not face the charge',driven:'Driven back'};
 const whyBroken=(c:Cause)=>WHY[(Object.keys(WHY) as (keyof Cause)[]).reduce((a,b)=>c[b]>c[a]?b:a)];
 /** People who plainly outnumber the enemy, friends coming up included, do not run: only the badly hurt do, or those hopelessly outmatched in arms. */
 function holdsTheField(g:Game,u:Unit){
@@ -138,7 +139,7 @@ function reviewNerve(g:Game,dt:number){
   });
   const m=moments.get(u),old=nerveOf(u);if(!foes&&old>=1&&!u.rout&&!m?.sideHits&&!m?.rearHits&&!lost.length)continue;
   const self=strength(u),mine=friends+self,ratio=foes/Math.max(.2,mine);
-  let fear=0,heart=0;const cause=causes.get(u)??{fell:0,odds:0,behind:0,hurt:0,ran:0,dread:0},was=(k:keyof Cause)=>{cause[k]+=fear-felt;felt=fear;};let felt=0;
+  let fear=0,heart=0;const cause=causes.get(u)??{fell:0,odds:0,behind:0,hurt:0,ran:0,dread:0,charge:0,driven:0},was=(k:keyof Cause)=>{cause[k]+=fear-felt;felt=fear;};let felt=0;
   for(const f of lost){if(Math.hypot(f.x-u.x,f.z-u.z)>R.senseMeters)continue;
    if(f.team===u.team){fear+=R.friendFell*f.s/(mine+f.s);if(f.lead)fear+=R.leaderFell;was('fell');}
    else if(g.isFoe(u.team,f.team))heart+=R.foeFell*f.s/(foes+mine+f.s);}
@@ -147,6 +148,7 @@ function reviewNerve(g:Game,dt:number){
    if(mates)fear+=R.panic*running/mates*dt;was('ran');
    if(contact&&beside)fear+=R.flanked*Math.min(1,beside/3)*dt;was('behind'); // the enemy stands beside or behind our front
    if(contact&&u.hp<u.maxHp*.4)fear+=R.wounded*dt;was('hurt');
+   fear+=dreadOf(g,u)*dt;was('charge');const push=pushFeeling(g,u)*dt;if(push>0)heart+=push;else fear-=push;was('driven');
    if(dread)fear+=DREAD*dt;was('dread');
   }else heart+=R.calm*dt;
   if(m){fear+=Math.min(4,m.sideHits)*R.sideHit+Math.min(4,m.rearHits)*R.rearHit+Math.min(2,m.chargeHits)*R.chargeHit*(m.chargeWeight??1);m.sideHits=m.rearHits=m.chargeHits=0;was('behind');}
@@ -423,6 +425,7 @@ export function battleAI(g:Game,u:Unit,dt:number):boolean{
  if(u.range>=8)watchAim(g,u);
  if(pressedAI(g,u,dt))return true;
  if(quiverAI(g,u,dt))return true;
+ if(rideAgain(g,u,dt))return true;
  if(u.assault)assaultAI(g,u);
  if(commandedAI(g,u,dt))return true;
  const band=bandOf.get(u);

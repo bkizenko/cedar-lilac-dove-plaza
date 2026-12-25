@@ -475,6 +475,9 @@ export const UNITS: Record<
     age: 4,
     from: "stables",
   },
+  // Raised as cavalry with another horse and other arms (battleField.ts); not trained in a village yet.
+  lightHorse: { name: "Light horse", hp: 112, speed: 8.6, range: 2.3, dmg: 12, rof: 1.0, food: 45, wood: 16, stone: 0, iron: 4, train: 10, r: 0.9, age: 9, from: "stables" },
+  lancer: { name: "Lancer", hp: 170, speed: 7.0, range: 3.1, dmg: 21, rof: 1.5, food: 45, wood: 16, stone: 0, iron: 4, train: 10, r: 0.9, age: 9, from: "stables" },
   hoplite: {
     name: "Hoplite",
     hp: 150,

@@ -1,7 +1,7 @@
 import type {Game} from './sim';
 import type {Building,Unit} from './types';
 import {formationOf,unitCombatRole,type FormationGroup} from './combatDoctrine';
-import {companySlots,FORMATION_PROFILES,rotateSlot,type Slot} from './formations';
+import {HORSE_ROOM,companySlots,FORMATION_PROFILES,rotateSlot,type Slot} from './formations';
 import {isLeaving,isRouted} from './battleState';
 import {eachNear} from './strike';
 import {taskOf} from './fieldCommand';
@@ -18,7 +18,7 @@ export const HOLD_RULES={tickSeconds:.2,/** a company smaller than this is only 
  /** how far from the own place someone goes for a foe: the practised and the raw; the ends of a line may close round a shorter one */leash:1.1,rawLeash:4,endLeash:3.5,
  /** nerve below which rank is lost, for the raw */unsteady:.5,/** someone who has left the ranks is his own man this long */looseSeconds:7,/** a raw man runs after those who flee, this often a second */chase:.35,
  /** the front has met the foe */contact:2.2,/** a foe this near and the front looks to them */near:15,/** metres a second a front gives or wins */push:.7,give:.35,
- /** radians a second a company turns: raw and drilled; and with the enemy upon it */turn:.45,drilledTurn:1.3,pressedTurn:.3,/** how strongly each is drawn to the own place */draw:1.1,catchUp:1.35,/** falling in before a march takes no longer than this */formSeconds:2.5,/** the guide waits when people are this far out of place */waitMeters:3.2,
+ /** radians a second a company turns: raw and drilled; and with the enemy upon it */turn:.45,drilledTurn:1.3,pressedTurn:.3,/** how strongly each is drawn to the own place */draw:1.1,catchUp:1.35,/** falling in before a march takes no longer than this */formSeconds:2.5,/** how strongly the body follows its guide */follow:.1,/** the guide waits when people are this far out of place */waitMeters:3.2,
  /** ranks behind that still help the front man */support:3,/** ranks that reach nobody for this long let their people go, for so long */stuckSeconds:7,freeSeconds:9} as const;
 const R=HOLD_RULES;
 type P={x:number;z:number};
@@ -40,9 +40,11 @@ export function placeOf(g:Game,u:Unit):P|undefined{const b=bodyOf(g,u);return b&
 export function facingOfRanks(group:FormationGroup){return bodies.get(group)?.facing;}
 export function dressing(group:FormationGroup):number|undefined{const b=bodies.get(group);return b&&clamp(1.12-b.off/(FORMATION_PROFILES[group.kind].spacing*1.6),0,1);}
 
+/** A company of riders stands wider. */
+const room=(l:readonly Unit[])=>l.filter(u=>unitCombatRole(u)==='mounted').length*2>l.length?HORSE_ROOM:1;
 function dress(b:Body){
  const fore=b.members.filter(u=>!behind(u)),back=b.members.filter(behind),old=b.slots,was=new Map(b.place),here=new Set(b.members.map(u=>u.id)),gone=[...was].filter(([id])=>!here.has(id)).map(([,i])=>old[i]).filter(Boolean);
- b.slots=companySlots(b.group.kind,fore.length,back.length,b.group.id);b.place=new Map();
+ b.slots=companySlots(b.group.kind,fore.length,back.length,b.group.id,room(b.members));b.place=new Map();
  // Where each stood in the ranks until now; newcomers count from where they really stand.
  const stood=(u:Unit):Slot=>{const i=was.get(u.id);if(i!==undefined&&old[i])return old[i];const dx=u.x-b.x,dz=u.z-b.z,s=Math.sin(b.facing),c=Math.cos(b.facing);return{ox:dx*c-dz*s,oz:dx*s+dz*c};};
  // Shooters are dressed as a body of their own behind the foot.
@@ -72,7 +74,7 @@ export function tickRanks(g:Game,dt:number){
   if(!b||now-b.at>1||now<b.at){
    b={group:gr,kind:gr.kind,at:now,x:0,z:0,facing:gr.facing,final:gr.facing,since:now,vx:0,vz:0,slots:[],place:new Map(),fore:0,members,phase:'rest',free:-1,touched:-1e9,metAt:now,wait:1,off:0,keep:0,press:0,ends:new Set()};
    let x=0,z=0;for(const u of members){x+=u.x;z+=u.z;}
-   const order=[...members].sort((p,q)=>Number(behind(p))-Number(behind(q))||gr.memberIds.indexOf(p.id)-gr.memberIds.indexOf(q.id));b.slots=companySlots(gr.kind,members.filter(u=>!behind(u)).length,members.filter(behind).length,gr.id);order.forEach((u,i)=>b!.place.set(u.id,i));b.fore=0;dress(b);
+   const order=[...members].sort((p,q)=>Number(behind(p))-Number(behind(q))||gr.memberIds.indexOf(p.id)-gr.memberIds.indexOf(q.id));b.slots=companySlots(gr.kind,members.filter(u=>!behind(u)).length,members.filter(behind).length,gr.id,room(members));order.forEach((u,i)=>b!.place.set(u.id,i));b.fore=0;dress(b);
    let ox=0,oz=0;for(const s of b.slots){const o=rotateSlot(s,b.facing);ox+=o.ox;oz+=o.oz;}b.x=(x-ox)/members.length;b.z=(z-oz)/members.length;bodies.set(gr,b);
   }else{
    const same=b.members.length===members.length&&b.members.every((u,i)=>u===members[i]);b.members=members;if(!same||b.kind!==gr.kind){b.kind=gr.kind;dress(b);}
@@ -121,11 +123,15 @@ function lead(g:Game,b:Body,dt:number){
   if(shut>b.members.length*.12){b.free=g.state.time+1.5;b.phase='rest';b.vx=b.vz=0;return;}
   // One of the front rank finds the way by the ordinary rules; the rest keep their places by them.
   b.phase='march';let guide=b.members.find(u=>u.id===b.guide&&(u.order==='move'||u.order==='attackmove'));
-  if(!guide){for(const u of going)if(!guide||b.place.get(u.id)!<b.place.get(guide.id)!)guide=u;b.guide=guide!.id;}
+  // Whoever stands best in the own place leads; a guide who is out of it goes back to it like anyone else.
+  const out=(u:Unit)=>{const p=spot(b,b.place.get(u.id)!);return Math.hypot(p.x-u.x,p.z-u.z);};
+  if(!guide||out(guide)>1){let low=Infinity;for(const u of going){const q=out(u)+b.place.get(u.id)!*.05;if(q<low){low=q;guide=u;}}b.guide=guide!.id;}
   const u=guide!,v=Math.hypot(u.vx,u.vz),d=Math.hypot(u.tx-u.x,u.tz-u.z);
   if(d>7&&v>.4)b.facing=turnTo(b.facing,Math.atan2(u.vx,u.vz),dt*(R.turn+(R.drilledTurn-R.turn)*b.keep));
   else if(d<=7)b.facing=turnTo(b.facing,b.final,dt*R.drilledTurn);
-  const o=rotateSlot(b.slots[b.place.get(u.id)!],b.facing);b.x=u.x-o.ox;b.z=u.z-o.oz;b.vx=v>.2?u.vx:0;b.vz=v>.2?u.vz:0;return;
+  const o=rotateSlot(b.slots[b.place.get(u.id)!],b.facing),keep=b.guide;
+  // The body is where its people are, drawn a little toward the guide: one man out of his place must not hold back all the rest.
+  refound(b);b.guide=keep;b.x+=(u.x-o.ox-b.x)*R.follow;b.z+=(u.z-o.oz-b.z)*R.follow;b.vx=v>.2?u.vx:0;b.vz=v>.2?u.vz:0;return;
  }
  b.phase='rest';b.guide=undefined;b.vx=b.vz=0;
 }
@@ -155,7 +161,8 @@ export function guidePace(g:Game,u:Unit):number{const b=bodyOf(g,u);return b&&b.
 function outOfPlace(b:Body,u:Unit,t:P,reach:number){const i=b.place.get(u.id)!,p=spot(b,i),k=keeps(u);return Math.hypot(t.x-p.x,t.z-p.z)-reach>R.rawLeash+(R.leash-R.rawLeash)*k+(b.ends.has(i)?R.endLeash:0);}
 /** In the fight: true when the ranks decided this moment. Whoever has a foe in reach strikes by the ordinary rules. */
 export function fightInRanks(g:Game,u:Unit,t:Unit|Building,d:number,dt:number):boolean{
- if(t.kind!=='unit'||unitCombatRole(u)==='artillery')return false;const b=bodyOf(g,u);if(!b||b.phase!=='fight')return false;const k=keeps(u);
+ if(t.kind!=='unit'||unitCombatRole(u)==='artillery'||unitCombatRole(u)==='mounted')return false; // riders keep ranks until they strike, then each rides
+ const b=bodyOf(g,u);if(!b||b.phase!=='fight')return false;const k=keeps(u);
  if(nerveOf(u)<R.unsteady*(1-k)||isRouted(t)&&d>u.range+1&&Math.random()<R.chase*(1-k)**2*dt){away.set(u,g.state.time+R.looseSeconds);return false;}
  const reach=u.range+t.r+.35;if(d<=reach)return false;
  if(!outOfPlace(b,u,t,reach))return false;
@@ -175,6 +182,10 @@ export function backing(g:Game,u:Unit):number{
  for(const m of b.members){const i=b.place.get(m.id)!;if(i>=b.fore||m===u)continue;const o=b.slots[i],back=s.oz-o.oz;if(back>.1&&back<=R.support*gap*1.05&&Math.abs(o.ox-s.ox)<gap*.6+back*.1)n++;}
  return Math.min(R.support,n);
 }
+/** Whether the front of this one's company drives the enemy (up to 1) or is driven (down to -1). */
+export function pressOf(g:Game,u:Unit):number{const b=bodyOf(g,u);return b&&b.phase==='fight'&&g.state.time-b.touched<2?b.press:0;}
+/** Spears in their ranks, looking at the enemy and not running. */
+export function braced(g:Game,u:Unit):boolean{const b=bodyOf(g,u);return !!b&&unitCombatRole(u)==='spear'&&b.group.kind!=='wedge'&&b.off<1.8&&Math.hypot(u.vx,u.vz)<3;}
 /** Neighbours at both sides: nobody comes at them but from the front. */
 export function covered(g:Game,u:Unit):boolean{
  const b=bodyOf(g,u);if(!b||b.off>2.2)return false;const rx=Math.cos(b.facing),rz=-Math.sin(b.facing),gap=FORMATION_PROFILES[b.group.kind].spacing*1.5;let left=false,right=false;

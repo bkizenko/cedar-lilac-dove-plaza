@@ -7,7 +7,8 @@ import type {ConflictJournal} from './conflictMetrics';
 import type {FarmToolKind,FarmToolWork} from "./farmTools";
 import type {HaulageKind,HaulageWork} from "./haulage";
 export type UnitType =
-  "worker" | "spearman" | "archer" | "swordsman" | "cavalry" | "leader" | "warden" | "ranger" | "hoplite" | "pikeman" | "arquebusier" | "rifleman" | "fieldGun" | "tank";
+  "worker" | "spearman" | "archer" | "swordsman" | "cavalry" | "leader" | "warden" | "ranger" | "hoplite" | "pikeman" | "arquebusier" | "rifleman" | "fieldGun" | "tank"
+  /** kinds of horsemen: on the field they are riders (cavalry) with this horse */| "lightHorse" | "lancer";
 
 export type BldType =
   | "trainingGround" | "threshingFloor" | "fibreWorkshop" | "potter" | "kiln" | "smokehouse" | "grindingStone" | "oven" | "hearth" | "butcher" | "dryrack" | "tanner" | "tailor" | "snare" | "henhouse" | "vineyard" | "press"
@@ -229,6 +230,7 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   id: number;
   kind: "unit";
   type: UnitType;
+  /** what kind of horseman: none is an ordinary rider */horse?:'light'|'lancer';
   team: number;
   x: number;
   y: number;
