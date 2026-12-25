@@ -1,0 +1,9 @@
+typecheck	ok
+critical-notice.test.mjs	ok	# pass 4
+civ-theme.test.mjs	ok	# pass 7
+quick-deals.test.mjs	ok	# pass 4
+moment-feed.test.mjs	ok	# pass 7
+start-screen.test.mjs	FAILED
+discovery.test.mjs	ok	# pass 6
+hearth-glance-ui.test.mjs	ok	# pass 9
+foragers.test.mjs	ok	# pass 16
