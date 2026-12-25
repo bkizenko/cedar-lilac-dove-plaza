@@ -1,0 +1,14 @@
+scripts/battle-field.test.mjs
+scripts/fighter-hands.test.mjs
+scripts/save-always-opens.test.mjs
+scripts/save3-repair.test.mjs
+scripts/campaign-host.test.mjs
+scripts/war-peace.test.mjs
+scripts/trade-needs.test.mjs
+scripts/sea-war.test.mjs
+scripts/raider-bands.test.mjs
+scripts/foragers.test.mjs
+scripts/mind-core.test.mjs
+scripts/mind-town.test.mjs
+scripts/bundle-smoke.test.mjs
+scripts/horn-charge.test.mjs
