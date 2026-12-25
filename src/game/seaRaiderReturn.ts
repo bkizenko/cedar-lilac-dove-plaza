@@ -23,6 +23,16 @@ function nativeLanding(g:Game,u:Unit,boat:Riverboat,dock:Building){
   const home=homes.find(b=>!!g.interactionSpot(probe,b));if(home)return {home,water,land:{x,z}};
  }return null;
 }
+export function beginOverlandReturn(g:Game,u:Unit){
+ if(!u.seaRaid||u.seaRaid.phase!=='retreat'||u.team!==3||u.hp<=0||u.boat||u.frontierArrival)return false;
+ const home=reachableCamp(g,u);
+ if(!home)return false;
+ if(u.seaRaid.plan)delete u.seaRaid.plan.strandedAt;
+ u.seaRaidReturn={version:1,phase:'walking',homeCampId:home.id,crewIds:[u.id]};
+ u.order='return';u.node=null;u.target=null;
+ u.workReason='No raid vessel — returning overland to a reachable camp';
+ return true;
+}
 /** Legacy shore-spawned parties have no fabricated vessel or original overseas
  * home. Use a real local camp, or retain the visible stranded body and cargo. */
 export function beginSeaRaiderReturn(g:Game,u:Unit){
@@ -38,7 +48,7 @@ export function beginSeaRaiderReturn(g:Game,u:Unit){
   for(const p of crew)if(p.boat?.id===boat.id){if(p.seaRaid?.plan)delete p.seaRaid.plan.strandedAt;p.seaRaidReturn={version:1,phase:'boarding',homeCampId:destination.home.id,boatId:boat.id,crewIds:[...manifest],waterX:destination.water.x,waterZ:destination.water.z,landX:destination.land.x,landZ:destination.land.z};p.target=null;p.node=null;p.workReason='Boarding an owned vessel with remaining raid cargo';}
   return !!u.seaRaidReturn;
  }
- const home=reachableCamp(g,u);if(home){if(u.seaRaid?.plan)delete u.seaRaid.plan.strandedAt;u.seaRaidReturn={version:1,phase:'walking',homeCampId:home.id,crewIds:[u.id]};u.order='return';u.node=null;u.target=null;u.workReason='No raid vessel — returning overland to a reachable camp';return true;}
+ if(beginOverlandReturn(g,u))return true;
  u.order='hold';u.target=null;u.node=null;u.workReason='Stranded at the landing — no owned vessel or reachable camp; belongings remain here';if(!u.campTrip)markRaidStranded(g,u);return false;
 }
 function completeReturn(g:Game,u:Unit,home:Building){

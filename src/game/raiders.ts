@@ -1,3 +1,4 @@
+import {waysTo,WALL_TYPES} from './approach';
 import {gathering} from './raiderMob';
 import {raiderOccupationAI,raiderGarrison} from './raiderOccupation';
 import {ambushAI,robCarrier} from './bands/road';
@@ -7,7 +8,7 @@ import {withdrawCarriedFood,setCarriedFood,receiveCarriedFood} from './tradeFood
 import{campInspectionRange,campRaidGrace,finiteCampGuardAI,campTripAI,beginCampTrip,campGuardsAtHome,FINITE_CAMP_RULES}from'./finiteCamp';
 import{limitedRaidAI,observeRaidIntent,RAID_INTENT_RULES,raidThreateningDefender}from'./raidIntent';
 import {explicitArmedOrder,hasLocalLootPursuer} from './defense';
-import {beginSeaRaiderReturn,SEA_RAIDER_RETURN_RULES} from './seaRaiderReturn';
+import {beginOverlandReturn,beginSeaRaiderReturn,SEA_RAIDER_RETURN_RULES} from './seaRaiderReturn';
 import {supplyDrops} from './campAnchor';
 import {markStolenLoad,stolenMarkRoom} from './stolenCargo';
 import {biasReportsToStops} from './waystations';
@@ -371,6 +372,27 @@ function raidMet(g:Game,u:Unit,defenders:readonly Unit[]){
  if(u.hp<u.maxHp*.98||defenders.some(v=>Math.hypot(v.x-u.x,v.z-u.z)<=Math.max(4,Math.min(u.range,v.range)+1)))firstBlow.set(u,g.state.time);
  return false;
 }
+// A jam or a lost landing is not evidence of a siege. Only attack the
+// first barrier on a path to the exit. Recheck immediately when a gate opens.
+type EscapePlan={raid:NonNullable<Unit['seaRaid']>;revision:number;at:number;wall?:Building};
+const escapePlans=new WeakMap<Unit,EscapePlan>();
+function escapeWall(g:Game,u:Unit,raid:NonNullable<Unit['seaRaid']>){
+ if(g.workBoard.connected(g,u.x,u.z,raid.x,raid.z)||!g.walkable(raid.x,raid.z))return;
+ const revision=g.navigationRevision(),now=g.state.time,old=escapePlans.get(u);
+ const valid=(b:Building)=>b.hp>0&&!b.plannedCost&&g.isFoe(u.team,b.team)&&WALL_TYPES.has(b.type)&&
+  !(b.type==='gate'&&b.gateOpen)&&!b.crossing&&Math.hypot(b.x-u.x,b.z-u.z)<65;
+ if(old?.raid===raid&&old.revision===revision&&now>=old.at&&now-old.at<SEA_RAIDER_RETURN_RULES.retrySeconds){
+  return old.wall&&valid(old.wall)?old.wall:undefined;
+ }
+ const plan:EscapePlan={raid,revision,at:now};
+ escapePlans.set(u,plan);
+ if(!g.state.buildings.some(valid))return;
+ const distance=Math.hypot(u.x-raid.x,u.z-raid.z);
+ const wall=waysTo(g,raid,u.team,[u],distance+45)(u)?.wall;
+ if(wall&&valid(wall)&&g.interactionSpot(u,wall))plan.wall=wall;
+ return plan.wall;
+}
+
 export function seaRaidAI(g:Game,u:Unit,dt:number){
  const raid=u.seaRaid;
  if(u.team!==3||u.homeCamp!==undefined||!raid)return false;
@@ -398,8 +420,7 @@ export function seaRaidAI(g:Game,u:Unit,dt:number){
  }
  if(raid.phase==='retreat'){
   if(u.conflictIntent==='occupy')u.conflictIntent=undefined;
-  const breach=u.target;
-  if(breach?.kind==='building'&&breach.hp>0&&['gate','palisade','stonewall'].includes(breach.type)&&!(breach.type==='gate'&&breach.gateOpen)){u.order='attack';g.combatAI(u,dt);return true;}
+  const breaching=u.target?.kind==='building'&&WALL_TYPES.has(u.target.type);
   u.order='move';u.target=null;u.tx=raid.x;u.tz=raid.z;
   if(Math.hypot(u.x-raid.x,u.z-raid.z)<5){
    u.order='hold';u.target=null;
@@ -408,8 +429,16 @@ export function seaRaidAI(g:Game,u:Unit,dt:number){
   }
   if(u.frontierArrival&&captiveBehind(g,u)){u.order='hold';u.workReason='Dragging a captive along';return true;}
   u.workReason=u.carry?'Withdrawing to shore with stolen supplies':'Withdrawing from the raid';
-  // A newly closed perimeter can block withdrawal. Break an accessible barrier.
-  if(u.stuckT>3){const wall=g.state.buildings.filter(b=>b.hp>0&&!b.plannedCost&&g.isFoe(u.team,b.team)&&['gate','palisade','stonewall'].includes(b.type)&&!(b.type==='gate'&&b.gateOpen)&&Math.hypot(b.x-u.x,b.z-u.z)<65).sort((a,b)=>a.hp-b.hp+Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z)).find(b=>!!g.interactionSpot(u,b));if(wall){u.target=wall;u.order='attack';g.combatAI(u,dt);return true;}}
+  if(breaching||u.stuckT>3){
+   // A camp party can lose its original landing to water or construction.
+   // Keep frontier parties on their own route and never award cargo remotely.
+   if(!u.frontierArrival&&g.state.time>=raid.thinkAt&&!g.walkable(raid.x,raid.z)){
+    raid.thinkAt=g.state.time+SEA_RAIDER_RETURN_RULES.retrySeconds;
+    if(beginOverlandReturn(g,u))return true;
+   }
+   const wall=escapeWall(g,u,raid);
+   if(wall){u.target=wall;u.order='attack';g.combatAI(u,dt);return true;}
+  }
   g.steer(u,dt);return true;
  }
  if(gathering(g,u)){u.order='hold';u.target=null;u.workReason='Waiting for the rest of the band';return true;}

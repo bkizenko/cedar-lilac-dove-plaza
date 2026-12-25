@@ -1,0 +1,770 @@
+TAP version 13
+# (node:50085) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: BT13-1: an unfinished field counts as food only while young (shared-routes Auto); default worlds count every field
+ok 1 - BT13-1: an unfinished field counts as food only while young (shared-routes Auto); default worlds count every field
+  ---
+  duration_ms: 4035.889959
+  type: 'test'
+  ...
+# Subtest: BT13-1: a reachable old field waits for next season, then losing its route returns the seed and marks the spot
+ok 2 - BT13-1: a reachable old field waits for next season, then losing its route returns the seed and marks the spot
+  ---
+  duration_ms: 1475.837542
+  type: 'test'
+  ...
+# Subtest: BT13-1: default worlds never give up a pending field
+ok 3 - BT13-1: default worlds never give up a pending field
+  ---
+  duration_ms: 3743.477416
+  type: 'test'
+  ...
+# [hearthwild save] rejected: !obj(q)||u.team!==0||!Array.isArray(q.sites)||q.sites.length<1||q.sites.length>6…
+# [hearthwild save] rejected: !obj(q)||u.team!==0||!Array.isArray(q.sites)||q.sites.length<1||q.sites.length>6…
+# [hearthwild save] rejected: !obj(q)||u.team!==0||!Array.isArray(q.sites)||q.sites.length<1||q.sites.length>6…
+# [hearthwild save] rejected: !obj(q)||u.team!==0||!Array.isArray(q.sites)||q.sites.length<1||q.sites.length>6…
+# [hearthwild save] rejected: !obj(q)||u.team!==0||!Array.isArray(q.sites)||q.sites.length<1||q.sites.length>6…
+# [hearthwild save] rejected: !obj(q)||u.team!==0||!Array.isArray(q.sites)||q.sites.length<1||q.sites.length>6…
+# [hearthwild save] rejected: !obj(q)||u.team!==0||!Array.isArray(q.sites)||q.sites.length<1||q.sites.length>6…
+# [hearthwild save] rejected: b.constructionPriority!==undefined&&(b.team!==0||![0,1,2].includes(b.constructio…
+# (node:50086) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: multiple pending sites reserve no actors until selected, then only one instantaneous job
+ok 4 - multiple pending sites reserve no actors until selected, then only one instantaneous job
+  ---
+  duration_ms: 758.355375
+  type: 'test'
+  ...
+# Subtest: paused or unfundable queue entries stay pending while ready work proceeds without free payment
+ok 5 - paused or unfundable queue entries stay pending while ready work proceeds without free payment
+  ---
+  duration_ms: 566.769375
+  type: 'test'
+  ...
+# Subtest: player priority then village focus then explicit list order select the next site
+ok 6 - player priority then village focus then explicit list order select the next site
+  ---
+  duration_ms: 933.070792
+  type: 'test'
+  ...
+# Subtest: pause, resume, reorder and removal preserve paid projects and pending intent
+ok 7 - pause, resume, reorder and removal preserve paid projects and pending intent
+  ---
+  duration_ms: 454.345833
+  type: 'test'
+  ...
+# Subtest: two queued actual paid sites survive explicit interruption/save/load and physically finish with no second charge
+ok 8 - two queued actual paid sites survive explicit interruption/save/load and physically finish with no second charge
+  ---
+  duration_ms: 1873.152
+  type: 'test'
+  ...
+# Subtest: explicit priorities fund high sites first without discounts and strict optional queues reject malformed data
+ok 9 - explicit priorities fund high sites first without discounts and strict optional queues reject malformed data
+  ---
+  duration_ms: 657.20075
+  type: 'test'
+  ...
+# (node:50107) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: local presence requires a living resident near their own hall
+ok 10 - local presence requires a living resident near their own hall
+  ---
+  duration_ms: 0.528792
+  type: 'test'
+  ...
+# Subtest: an empty hall, old receipts and repeated loads do not inflate active town work
+ok 11 - an empty hall, old receipts and repeated loads do not inflate active town work
+  ---
+  duration_ms: 1.031417
+  type: 'test'
+  ...
+# Subtest: partial checkpoint keeps the campaign and journal cursor but needs fresh receipts
+ok 12 - partial checkpoint keeps the campaign and journal cursor but needs fresh receipts
+  ---
+  duration_ms: 12175.317334
+  type: 'test'
+  ...
+# Subtest: a carrier on the home side of a border cannot count the neighboring warehouse as local work
+ok 13 - a carrier on the home side of a border cannot count the neighboring warehouse as local work
+  ---
+  duration_ms: 0.607875
+  type: 'test'
+  ...
+# Subtest: study distinguishes exile from expansion and records actual eligibility without starting a food review
+ok 14 - study distinguishes exile from expansion and records actual eligibility without starting a food review
+  ---
+  duration_ms: 3876.217042
+  type: 'test'
+  ...
+# Subtest: crew observations explain each resident once, including paused work and paid assignments
+ok 15 - crew observations explain each resident once, including paused work and paid assignments
+  ---
+  duration_ms: 944.332917
+  type: 'test'
+  ...
+# Subtest: sampling observes brief eligibility and closes and reopens each hall independently
+ok 16 - sampling observes brief eligibility and closes and reopens each hall independently
+  ---
+  duration_ms: 942.315583
+  type: 'test'
+  ...
+# (node:50108) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a reached safe cache returns the same weapon once even when manufactured cargo has no storage room
+ok 17 - a reached safe cache returns the same weapon once even when manufactured cargo has no storage room
+  ---
+  duration_ms: 1816.089375
+  type: 'test'
+  ...
+# Subtest: the former20metre neighborhood cannot remotely return a weapon; the same body must reach cache frontage
+ok 18 - the former20metre neighborhood cannot remotely return a weapon; the same body must reach cache frontage
+  ---
+  duration_ms: 1878.7405
+  type: 'test'
+  ...
+# Subtest: nearby active danger and prisoner-escort duty keep weapons and finite cargo with the actual militia
+ok 19 - nearby active danger and prisoner-escort duty keep weapons and finite cargo with the actual militia
+  ---
+  duration_ms: 1621.559
+  type: 'test'
+  ...
+# Subtest: an unarmed attacker still blocks the handoff until its attack ends
+ok 20 - an unarmed attacker still blocks the handoff until its attack ends
+  ---
+  duration_ms: 1482.541542
+  type: 'test'
+  ...
+# (node:50127) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: FAM5 (a): birth coverage is graded by stored food against eating until the harvest
+ok 21 - FAM5 (a): birth coverage is graded by stored food against eating until the harvest
+  ---
+  duration_ms: 3736.002833
+  type: 'test'
+  ...
+# Subtest: FAM5 (a): shared-routes only; other worlds are untouched
+ok 22 - FAM5 (a): shared-routes only; other worlds are untouched
+  ---
+  duration_ms: 3137.097833
+  type: 'test'
+  ...
+# Subtest: FAM5 (a): a thin larder fails the birth round, a stocked one passes it (Math.random pinned at .8)
+ok 23 - FAM5 (a): a thin larder fails the birth round, a stocked one passes it (Math.random pinned at .8)
+  ---
+  duration_ms: 962.767959
+  type: 'test'
+  ...
+# Subtest: FAM5 (b): backfill triggers under N days of eating and lifts food tasks on the board
+ok 24 - FAM5 (b): backfill triggers under N days of eating and lifts food tasks on the board
+  ---
+  duration_ms: 957.019375
+  type: 'test'
+  ...
+# Subtest: FAM5 (b): other worlds untouched
+ok 25 - FAM5 (b): other worlds untouched
+  ---
+  duration_ms: 712.632542
+  type: 'test'
+  ...
+# Subtest: FAM5 (c): losses and an empty larder below the hunger threshold keep the ordinary guard
+ok 26 - FAM5 (c): losses and an empty larder below the hunger threshold keep the ordinary guard
+  ---
+  duration_ms: 816.357959
+  type: 'test'
+  ...
+# Subtest: FAM5 (c): hunger and falling population with an empty larder move all available adults to food
+ok 27 - FAM5 (c): hunger and falling population with an empty larder move all available adults to food
+  ---
+  duration_ms: 775.015958
+  type: 'test'
+  ...
+# Subtest: FAM5 (c): switching off collapse leaves the separate hunger emergency active
+ok 28 - FAM5 (c): switching off collapse leaves the separate hunger emergency active
+  ---
+  duration_ms: 846.415
+  type: 'test'
+  ...
+# Subtest: FAM5 (c): without hunger only the ordinary share is held and an empty larder alone does not trigger collapse
+ok 29 - FAM5 (c): without hunger only the ordinary share is held and an empty larder alone does not trigger collapse
+  ---
+  duration_ms: 1557.9235
+  type: 'test'
+  ...
+# Returned defender {"actor":707,"returnedSpears":1,"food":36,"store":704,"elapsed":54.90000000000051}
+# (node:50143) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a new field can recruit a spare hand without taking the food gatherer during famine · the player on Auto
+ok 30 - a new field can recruit a spare hand without taking the food gatherer during famine · the player on Auto
+  ---
+  duration_ms: 825.673292
+  type: 'test'
+  ...
+# Subtest: a new field can recruit a spare hand without taking the food gatherer during famine · another people
+ok 31 - a new field can recruit a spare hand without taking the food gatherer during famine · another people
+  ---
+  duration_ms: 579.75975
+  type: 'test'
+  ...
+# Subtest: a thin reserve protects the food crew until stores recover · the player on Auto
+ok 32 - a thin reserve protects the food crew until stores recover · the player on Auto
+  ---
+  duration_ms: 526.186833
+  type: 'test'
+  ...
+# Subtest: a thin reserve protects the food crew until stores recover · another people
+ok 33 - a thin reserve protects the food crew until stores recover · another people
+  ---
+  duration_ms: 478.133375
+  type: 'test'
+  ...
+# Subtest: manual play and an explicitly queued builder keep existing clearing orders
+ok 34 - manual play and an explicitly queued builder keep existing clearing orders
+  ---
+  duration_ms: 943.932875
+  type: 'test'
+  ...
+# Subtest: an autonomous daughter town follows its own hunger alarm
+ok 35 - an autonomous daughter town follows its own hunger alarm
+  ---
+  duration_ms: 956.066125
+  type: 'test'
+  ...
+# Subtest: switching off the starvation alarm leaves automatic clearing unchanged
+ok 36 - switching off the starvation alarm leaves automatic clearing unchanged
+  ---
+  duration_ms: 496.417833
+  type: 'test'
+  ...
+# Subtest: a recently reassigned gatherer is protected even before the next food crew review
+ok 37 - a recently reassigned gatherer is protected even before the next food crew review
+  ---
+  duration_ms: 481.711959
+  type: 'test'
+  ...
+# Subtest: a returned spear is followed by a real food receipt while another worker clears the field
+ok 38 - a returned spear is followed by a real food receipt while another worker clears the field
+  ---
+  duration_ms: 1767.68225
+  type: 'test'
+  ...
+# (node:50154) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: starving village with a blocked hunt and idle hands gets food workers within bounded steps
+ok 39 - starving village with a blocked hunt and idle hands gets food workers within bounded steps
+  ---
+  duration_ms: 1897.396042
+  type: 'test'
+  ...
+# Subtest: guard pulls auto-assigned wood and build crews to food but leaves player-directed work alone
+ok 40 - guard pulls auto-assigned wood and build crews to food but leaves player-directed work alone
+  ---
+  duration_ms: 1983.853167
+  type: 'test'
+  ...
+# Subtest: workload meter reports blocked idle hands instead of hiding them behind a percentage
+ok 41 - workload meter reports blocked idle hands instead of hiding them behind a percentage
+  ---
+  duration_ms: 1698.915333
+  type: 'test'
+  ...
+# Subtest: Food first dispatches idle armed residents and works even with Auto off
+ok 42 - Food first dispatches idle armed residents and works even with Auto off
+  ---
+  duration_ms: 1420.436083
+  type: 'test'
+  ...
+# Subtest: automatic starvation alarm waits for actual danger, can be switched off and ignores explorers
+ok 43 - automatic starvation alarm waits for actual danger, can be switched off and ignores explorers
+  ---
+  duration_ms: 1350.522792
+  type: 'test'
+  ...
+# Subtest: one in five starving redirects routine hands before a death even with ample raw stock
+ok 44 - one in five starving redirects routine hands before a death even with ample raw stock
+  ---
+  duration_ms: 1373.140791
+  type: 'test'
+  ...
+# (node:50155) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a thin larder holds a share of the hands to food and calls woodcutters back · the player on Auto
+ok 45 - a thin larder holds a share of the hands to food and calls woodcutters back · the player on Auto
+  ---
+  duration_ms: 899.482666
+  type: 'test'
+  ...
+# Subtest: a thin larder holds a share of the hands to food and calls woodcutters back · another people
+ok 46 - a thin larder holds a share of the hands to food and calls woodcutters back · another people
+  ---
+  duration_ms: 734.138
+  type: 'test'
+  ...
+# Subtest: widespread hunger is an emergency for everybody · the player on Auto
+ok 47 - widespread hunger is an emergency for everybody · the player on Auto
+  ---
+  duration_ms: 476.508292
+  type: 'test'
+  ...
+# Subtest: widespread hunger is an emergency for everybody · another people
+ok 48 - widespread hunger is an emergency for everybody · another people
+  ---
+  duration_ms: 464.339208
+  type: 'test'
+  ...
+# Subtest: fields are laid in spring for the mouths there are, and none in autumn · the player on Auto
+ok 49 - fields are laid in spring for the mouths there are, and none in autumn · the player on Auto
+  ---
+  duration_ms: 991.483083
+  type: 'test'
+  ...
+# Subtest: fields are laid in spring for the mouths there are, and none in autumn · another people
+ok 50 - fields are laid in spring for the mouths there are, and none in autumn · another people
+  ---
+  duration_ms: 996.046167
+  type: 'test'
+  ...
+# Subtest: stores that will not last until spring raise the call for food from summer on · the player on Auto
+ok 51 - stores that will not last until spring raise the call for food from summer on · the player on Auto
+  ---
+  duration_ms: 434.618917
+  type: 'test'
+  ...
+# Subtest: stores that will not last until spring raise the call for food from summer on · another people
+ok 52 - stores that will not last until spring raise the call for food from summer on · another people
+  ---
+  duration_ms: 429.829083
+  type: 'test'
+  ...
+# Subtest: low stocks of logs and stone draw a bounded crew once food is safe · the player on Auto
+ok 53 - low stocks of logs and stone draw a bounded crew once food is safe · the player on Auto
+  ---
+  duration_ms: 526.380167
+  type: 'test'
+  ...
+# Subtest: low stocks of logs and stone draw a bounded crew once food is safe · another people
+ok 54 - low stocks of logs and stone draw a bounded crew once food is safe · another people
+  ---
+  duration_ms: 415.001875
+  type: 'test'
+  ...
+# Subtest: Auto off leaves the player alone and never stops another people
+ok 55 - Auto off leaves the player alone and never stops another people
+  ---
+  duration_ms: 868.790083
+  type: 'test'
+  ...
+# Subtest: the coldest weeks count for every people with hearths
+ok 56 - the coldest weeks count for every people with hearths
+  ---
+  duration_ms: 814.34475
+  type: 'test'
+  ...
+# Subtest: in winter ground is cleared ahead for spring, only with seed beyond what the standing fields need · the player on Auto
+ok 57 - in winter ground is cleared ahead for spring, only with seed beyond what the standing fields need · the player on Auto
+  ---
+  duration_ms: 417.96125
+  type: 'test'
+  ...
+# Subtest: in winter ground is cleared ahead for spring, only with seed beyond what the standing fields need · another people
+ok 58 - in winter ground is cleared ahead for spring, only with seed beyond what the standing fields need · another people
+  ---
+  duration_ms: 433.390167
+  type: 'test'
+  ...
+# Subtest: one plot still being cleared does not hold up the others a village on Auto is short of
+ok 59 - one plot still being cleared does not hold up the others a village on Auto is short of
+  ---
+  duration_ms: 432.784208
+  type: 'test'
+  ...
+# paid hut completed {"time":62.300000000000615,"order":"idle","job":null,"reason":"Assigned to this construction","queue":{"sites":[4472]},"buildOrder":4472,"progress":1,"militia":false,"spears":1,"wood":117}
+# paid hut completed {"time":62.300000000000615,"order":"idle","job":null,"reason":"Assigned to this construction","queue":{"sites":[4472]},"buildOrder":4472,"progress":1,"militia":false,"spears":1,"wood":117}
+# paid hut completed {"time":59.10000000000057,"order":"idle","job":null,"reason":"Assigned to this construction","queue":{"sites":[704]},"buildOrder":704,"progress":1,"militia":false,"spears":1,"wood":117}
+# (node:50184) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: paid direct hut resumes after stand-down on shared routes
+ok 60 - paid direct hut resumes after stand-down on shared routes
+  ---
+  duration_ms: 7021.063458
+  type: 'test'
+  ...
+# Subtest: paid queued hut resumes after stand-down on shared routes
+ok 61 - paid queued hut resumes after stand-down on shared routes
+  ---
+  duration_ms: 2516.476542
+  type: 'test'
+  ...
+# Subtest: paid direct hut resumes after stand-down on legacy routes
+ok 62 - paid direct hut resumes after stand-down on legacy routes
+  ---
+  duration_ms: 1907.537417
+  type: 'test'
+  ...
+# Subtest: saving during a weapon loan preserves the site without reserving a builder or charging twice
+ok 63 - saving during a weapon loan preserves the site without reserving a builder or charging twice
+  ---
+  duration_ms: 14645.916583
+  type: 'test'
+  ...
+# Subtest: pause during an alarm prevents automatic reassignment to the hut
+ok 64 - pause during an alarm prevents automatic reassignment to the hut
+  ---
+  duration_ms: 4998.048583
+  type: 'test'
+  ...
+# Subtest: remove during an alarm prevents automatic reassignment to the hut
+ok 65 - remove during an alarm prevents automatic reassignment to the hut
+  ---
+  duration_ms: 5046.26025
+  type: 'test'
+  ...
+# Subtest: food during an alarm prevents automatic reassignment to the hut
+ok 66 - food during an alarm prevents automatic reassignment to the hut
+  ---
+  duration_ms: 2218.820792
+  type: 'test'
+  ...
+# Subtest: lost site during an alarm prevents automatic reassignment to the hut
+ok 67 - lost site during an alarm prevents automatic reassignment to the hut
+  ---
+  duration_ms: 2511.433792
+  type: 'test'
+  ...
+# Subtest: an actual raider interrupts construction through combat and the entire walk back
+ok 68 - an actual raider interrupts construction through combat and the entire walk back
+  ---
+  duration_ms: 2041.60925
+  type: 'test'
+  ...
+# (node:50185) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: after combat the same maker finishes a paid batch interrupted while carrying
+ok 69 - after combat the same maker finishes a paid batch interrupted while carrying
+  ---
+  duration_ms: 8192.567708
+  type: 'test'
+  ...
+# Subtest: after combat the same maker finishes a paid batch interrupted while working
+ok 70 - after combat the same maker finishes a paid batch interrupted while working
+  ---
+  duration_ms: 12516.56975
+  type: 'test'
+  ...
+# Subtest: after combat the same maker finishes a paid batch interrupted while returning
+ok 71 - after combat the same maker finishes a paid batch interrupted while returning
+  ---
+  duration_ms: 9485.152958
+  type: 'test'
+  ...
+# Subtest: a manual stop during the return still pauses the batch
+ok 72 - a manual stop during the return still pauses the batch
+  ---
+  duration_ms: 3413.844375
+  type: 'test'
+  ...
+# Subtest: a batch paused by the player before the alarm stays paused
+ok 73 - a batch paused by the player before the alarm stays paused
+  ---
+  duration_ms: 2301.098417
+  type: 'test'
+  ...
+# strict replay delivery {"actor":4862,"resource":"wood","amount":28,"at":114.89999999999775,"spears":1}
+# strict replay delivery {"actor":4862,"resource":"food","amount":41,"at":216.399999999992,"spears":1}
+# strict replay delivery {"actor":4862,"resource":"wood","amount":23,"at":112.1999999999979,"spears":1}
+# (node:50333) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: on native terrain, an actual post-raid marcher keeps the civilian job and weapon custody across strict reload with Auto enabled
+ok 74 - on native terrain, an actual post-raid marcher keeps the civilian job and weapon custody across strict reload with Auto enabled
+  ---
+  duration_ms: 8849.87125
+  type: 'test'
+  ...
+# Subtest: manual stand-down does not strip a standing guard or an already trained early-age spear
+ok 75 - manual stand-down does not strip a standing guard or an already trained early-age spear
+  ---
+  duration_ms: 1889.524292
+  type: 'test'
+  ...
+# Subtest: a new job selected during a return survives a strict save and reload without a second spear
+ok 76 - a new job selected during a return survives a strict save and reload without a second spear
+  ---
+  duration_ms: 9392.049458
+  type: 'test'
+  ...
+# Subtest: an unarmed hostile neighbour cannot pin a post-raid weapon return after reload
+ok 77 - an unarmed hostile neighbour cannot pin a post-raid weapon return after reload
+  ---
+  duration_ms: 6117.46725
+  type: 'test'
+  ...
+# {"auto":false,"wave":1,"outcome":[{"id":2830,"hp":15.434389772591029,"initial":92,"withdrawing":true},{"id":2831,"hp":1.5868860402536988,"initial":92,"withdrawing":true}],"raidEndedAt":2.400000000000001,"stoodDownAt":12.499999999999972,"armed":12,"spears":12,"deliveries":[{"hall":2792,"storeId":2792,"storeType":"townhall","actor":2823,"at":61.600000000000605,"resource":"food","amount":40},{"hall":2778,"storeId":2778,"storeType":"townhall","actor":2808,"at":68.70000000000037,"resource":"food","amount":38}]}
+# {"auto":false,"wave":2,"outcome":[{"id":2833,"hp":2.099041775298959,"initial":92,"withdrawing":true},{"id":2834,"hp":2.952473035992999,"initial":92,"withdrawing":true}],"raidEndedAt":75.3,"stoodDownAt":86.09999999999938,"armed":12,"spears":12,"deliveries":[{"hall":2792,"storeId":2792,"storeType":"townhall","actor":2825,"at":146.69999999999595,"resource":"food","amount":40},{"hall":2778,"storeId":2779,"storeType":"warehouse","actor":2815,"at":155.09999999999548,"resource":"food","amount":40}]}
+# {"auto":true,"wave":1,"outcome":[{"id":2830,"hp":15.434389772591029,"initial":92,"withdrawing":true},{"id":2831,"hp":1.5868860402536988,"initial":92,"withdrawing":true}],"raidEndedAt":2.400000000000001,"stoodDownAt":12.499999999999972,"armed":12,"spears":12,"deliveries":[{"hall":2792,"storeId":2792,"storeType":"townhall","actor":2823,"at":61.600000000000605,"resource":"food","amount":40},{"hall":2778,"storeId":2778,"storeType":"townhall","actor":2808,"at":68.70000000000037,"resource":"food","amount":38}]}
+# {"auto":true,"wave":2,"outcome":[{"id":2833,"hp":2.099041775298959,"initial":92,"withdrawing":true},{"id":2834,"hp":2.952473035992999,"initial":92,"withdrawing":true}],"raidEndedAt":75.3,"stoodDownAt":86.09999999999938,"armed":12,"spears":12,"deliveries":[{"hall":2792,"storeId":2792,"storeType":"townhall","actor":2825,"at":146.69999999999595,"resource":"food","amount":40},{"hall":2778,"storeId":2779,"storeType":"warehouse","actor":2815,"at":155.09999999999548,"resource":"food","amount":40}]}
+# (node:50359) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: the alarm waits for the last attacking raider, even after another band withdraws alive
+ok 78 - the alarm waits for the last attacking raider, even after another band withdraws alive
+  ---
+  duration_ms: 1127.04725
+  type: 'test'
+  ...
+# Subtest: two Iron Age towns resume food deliveries after successive raids with Auto off
+ok 79 - two Iron Age towns resume food deliveries after successive raids with Auto off
+  ---
+  duration_ms: 3741.465459
+  type: 'test'
+  ...
+# Subtest: two Iron Age towns resume food deliveries after successive raids with Auto on
+ok 80 - two Iron Age towns resume food deliveries after successive raids with Auto on
+  ---
+  duration_ms: 3101.358167
+  type: 'test'
+  ...
+# quiet local {"t":160.59999999999516,"type":"worker","militia":false,"hunt":false,"job":"wood","lock":true,"order":"gather","x":6.176731849338676,"z":35.64835567214194,"hp":48,"carry":0,"wood":28,"spears":1,"reason":"Working: wood"}
+# hunter wave 1 {"t":10.599999999999978,"type":"worker","militia":false,"hunt":true,"job":"food","lock":true,"order":"idle","x":3.7367245203581385,"z":35.97103305703756,"hp":48,"carry":0,"wood":0,"spears":1,"reason":"No available work for the assigned job"}
+# hunter wave 2 {"t":15.499999999999961,"type":"worker","militia":false,"hunt":true,"job":"food","lock":true,"order":"idle","x":5.023774122271982,"z":35.97698551634254,"hp":30.466162449827014,"carry":0,"wood":0,"spears":1,"reason":"No available work for the assigned job"}
+# two hall quiet muster {"t":43.200000000000344,"type":"worker","militia":false,"hunt":false,"job":"wood","lock":false,"order":"hold","x":-4.663569245422252,"z":35.971112422559735,"hp":48,"carry":0,"wood":0,"spears":2,"reason":"Testing grain cultivation · 0%"} {"t":43.200000000000344,"type":"worker","militia":false,"hunt":false,"job":null,"lock":false,"order":"idle","x":154.61157871691967,"z":35.89394869473235,"hp":48,"carry":0,"wood":0,"spears":2,"reason":"Stood down — returning to village work"}
+# barracks return and timber delivery {"t":164.09999999999496,"type":"worker","militia":false,"hunt":false,"job":"wood","lock":true,"order":"gather","x":4.791743718439519,"z":16.789166943131004,"hp":48,"carry":0,"wood":28,"spears":1,"reason":"Working: wood"}
+# second attack {"t":148.29999999999586,"type":"worker","militia":false,"hunt":false,"job":"wood","lock":true,"order":"gather","x":6.16732420249089,"z":35.590977613762135,"hp":31.13780576697192,"carry":0,"wood":28,"spears":1,"reason":"Working: wood"}
+# changed job {"t":78.49999999999982,"type":"worker","militia":false,"hunt":false,"job":"food","lock":true,"order":"gather","x":5.635883929911378,"z":35.96381153010169,"hp":34.156204787041325,"carry":0,"wood":0,"spears":1,"reason":"Working: food"} berries delivered 39.99772682259472
+# after village focus {"t":16.499999999999964,"type":"worker","militia":false,"hunt":false,"job":"wood","lock":true,"order":"idle","x":5.491540069175883,"z":35.81285208211742,"hp":34.32259582963305,"carry":0,"wood":0,"spears":1,"reason":"Stood down — returning to village work"}
+# delivered after village focus {"t":98.0999999999987,"type":"worker","militia":false,"hunt":false,"job":"wood","lock":true,"order":"gather","x":6.290217721098618,"z":35.62755632767548,"hp":38.97091582963299,"carry":0,"wood":28,"spears":1,"reason":"Working: wood"}
+# delivered after Auto release {"t":137.59999999999647,"type":"worker","militia":false,"hunt":false,"job":"food","lock":false,"order":"gather","x":5.626090009793652,"z":35.92876757845616,"hp":41.32099582963287,"carry":0,"wood":0,"spears":1,"reason":"Working: food"} 39.997321446113396
+# (node:50392) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: quiet hall Arm locals is an actual temporary muster and returns the manual wood worker to delivered timber
+ok 81 - quiet hall Arm locals is an actual temporary muster and returns the manual wood worker to delivered timber
+  ---
+  duration_ms: 1763.982709
+  type: 'test'
+  ...
+# Subtest: temporary worker hunter actually fights a raiding actor, returns weapon, and restores hunting through repeated alarms
+ok 82 - temporary worker hunter actually fights a raiding actor, returns weapon, and restores hunting through repeated alarms
+  ---
+  duration_ms: 758.771583
+  type: 'test'
+  ...
+# Subtest: designated patrol remains armed after actual sea campaign ends
+ok 83 - designated patrol remains armed after actual sea campaign ends
+  ---
+  duration_ms: 679.659833
+  type: 'test'
+  ...
+# Subtest: quiet Arm empire temporarily musters two inhabited halls without staying armed in Auto
+ok 84 - quiet Arm empire temporarily musters two inhabited halls without staying armed in Auto
+  ---
+  duration_ms: 749.353375
+  type: 'test'
+  ...
+# Subtest: after the local store falls, a stranded defender walks to a friendly barracks to return the spear
+ok 85 - after the local store falls, a stranded defender walks to a friendly barracks to return the spear
+  ---
+  duration_ms: 1528.136958
+  type: 'test'
+  ...
+# Subtest: the barracks cannot receive timber and a blocked carrier recovers when a new store opens
+ok 86 - the barracks cannot receive timber and a blocked carrier recovers when a new store opens
+  ---
+  duration_ms: 819.189333
+  type: 'test'
+  ...
+# Subtest: a barracks captured on the walk back never receives the spear
+ok 87 - a barracks captured on the walk back never receives the spear
+  ---
+  duration_ms: 854.646959
+  type: 'test'
+  ...
+# Subtest: a second attack during weapon return keeps one spear in use and the original timber job in Auto
+ok 88 - a second attack during weapon return keeps one spear in use and the original timber job in Auto
+  ---
+  duration_ms: 1261.955625
+  type: 'test'
+  ...
+# Subtest: changing work on the way home keeps the spear until arrival, then actually delivers food
+ok 89 - changing work on the way home keeps the spear until arrival, then actually delivers food
+  ---
+  duration_ms: 849.119292
+  type: 'test'
+  ...
+# Subtest: during an alarm the newest civilian job survives a renewed attack and a rejected iron order
+ok 90 - during an alarm the newest civilian job survives a renewed attack and a rejected iron order
+  ---
+  duration_ms: 564.549333
+  type: 'test'
+  ...
+# Subtest: mixed Auto order releases only civilian locks and does not divert standing patrols
+ok 91 - mixed Auto order releases only civilian locks and does not divert standing patrols
+  ---
+  duration_ms: 540.918042
+  type: 'test'
+  ...
+# Subtest: changing a temporary hunter to logging keeps the Work tab through a second alarm
+ok 92 - changing a temporary hunter to logging keeps the Work tab through a second alarm
+  ---
+  duration_ms: 1124.48525
+  type: 'test'
+  ...
+# Subtest: a village priority change during combat preserves the woodcutter’s individual job through weapon return
+ok 93 - a village priority change during combat preserves the woodcutter’s individual job through weapon return
+  ---
+  duration_ms: 887.8035
+  type: 'test'
+  ...
+# Subtest: a defender released to Auto follows the new village priority after returning the spear
+ok 94 - a defender released to Auto follows the new village priority after returning the spear
+  ---
+  duration_ms: 1060.618583
+  type: 'test'
+  ...
+# (node:50428) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: one review reads the sources once, fills the nearest places and respects the crew cap
+ok 95 - one review reads the sources once, fills the nearest places and respects the crew cap
+  ---
+  duration_ms: 711.805416
+  type: 'test'
+  ...
+# Subtest: a gatherer can switch rocks and a second gatherer still counts their own place only once
+ok 96 - a gatherer can switch rocks and a second gatherer still counts their own place only once
+  ---
+  duration_ms: 532.486542
+  type: 'test'
+  ...
+# Subtest: a forced review in the same tick observes departures, loaded owners and paused queues
+ok 97 - a forced review in the same tick observes departures, loaded owners and paused queues
+  ---
+  duration_ms: 455.821625
+  type: 'test'
+  ...
+# Subtest: when stall recovery clears one unreachable source the same review uses only surviving sources
+ok 98 - when stall recovery clears one unreachable source the same review uses only surviving sources
+  ---
+  duration_ms: 464.260666
+  type: 'test'
+  ...
+# [hearthwild save] rejected: validSitePreparationState
+# [hearthwild save] rejected: validSitePreparationState
+# [hearthwild save] rejected: validSitePreparationState
+# (node:50429) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: real preview and placement reserve same forested hut, ordinary clearers unload and exit before actual solid construction
+ok 99 - real preview and placement reserve same forested hut, ordinary clearers unload and exit before actual solid construction
+  ---
+  duration_ms: 1872.932167
+  type: 'test'
+  ...
+# Subtest: field remains unfinished and unsown until clearing, then becomes available without a second seed payment; regrowth is suppressed
+ok 100 - field remains unfinished and unsown until clearing, then becomes available without a second seed payment; regrowth is suppressed
+  ---
+  duration_ms: 690.821792
+  type: 'test'
+  ...
+# Subtest: paused active site survives save, dead clearer is replaced and cargo is never credited twice
+ok 101 - paused active site survives save, dead clearer is replaced and cargo is never credited twice
+  ---
+  duration_ms: 1552.539333
+  type: 'test'
+  ...
+# Subtest: cancel refunds the exact paid reservation once, keeps all source goods and rejects forged receipts
+ok 102 - cancel refunds the exact paid reservation once, keeps all source goods and rejects forged receipts
+  ---
+  duration_ms: 732.709791
+  type: 'test'
+  ...
+# Subtest: original hard outcrop, structures, water and unknown footprint remain invalid with no payment or relocation
+ok 103 - original hard outcrop, structures, water and unknown footprint remain invalid with no payment or relocation
+  ---
+  duration_ms: 1507.788417
+  type: 'test'
+  ...
+# Subtest: completed immutable clearing receipt survives actual farm extension and paid hut-to-house upgrade
+ok 104 - completed immutable clearing receipt survives actual farm extension and paid hut-to-house upgrade
+  ---
+  duration_ms: 1799.453917
+  type: 'test'
+  ...
+# Subtest: actual scoped and full handover retains preparation site and resources when worker and plot change ownership separately
+ok 105 - actual scoped and full handover retains preparation site and resources when worker and plot change ownership separately
+  ---
+  duration_ms: 2875.292333
+  type: 'test'
+  ...
+# Subtest: native V18 forested placement uses actual unmodified terrain, survives pending save/reload and completes ordinary clearing/construction
+ok 106 - native V18 forested placement uses actual unmodified terrain, survives pending save/reload and completes ordinary clearing/construction
+  ---
+  duration_ms: 6917.834584
+  type: 'test'
+  ...
+# Subtest: an explicitly paused builder queue is never restarted by automatic site clearing
+ok 107 - an explicitly paused builder queue is never restarted by automatic site clearing
+  ---
+  duration_ms: 640.703167
+  type: 'test'
+  ...
+# (node:50430) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: survey distinguishes observed clearable resources from a substantial original outcrop without erasing any stock
+ok 108 - survey distinguishes observed clearable resources from a substantial original outcrop without erasing any stock
+  ---
+  duration_ms: 725.05975
+  type: 'test'
+  ...
+# Subtest: fresh field reservation pays real seeds exactly once and retains an unplanted unfinished field and original resources
+ok 109 - fresh field reservation pays real seeds exactly once and retains an unplanted unfinished field and original resources
+  ---
+  duration_ms: 1.005291
+  type: 'test'
+  ...
+# Subtest: pause, replacement/lost worker, exhausted sources and malformed receipts never duplicate materials or fabricate clearance
+ok 110 - pause, replacement/lost worker, exhausted sources and malformed receipts never duplicate materials or fabricate clearance
+  ---
+  duration_ms: 0.863292
+  type: 'test'
+  ...
+# Subtest: existing buildings, planted crops, hard outcrops and unaffordable sites cannot be charged by the fresh-site helper
+ok 111 - existing buildings, planted crops, hard outcrops and unaffordable sites cannot be charged by the fresh-site helper
+  ---
+  duration_ms: 0.282083
+  type: 'test'
+  ...
+# Subtest: ordinary finite stone executor clears and physically delivers the original stock, without instant clearing or a second seed payment
+ok 112 - ordinary finite stone executor clears and physically delivers the original stock, without instant clearing or a second seed payment
+  ---
+  duration_ms: 91.929125
+  type: 'test'
+  ...
+# Subtest: a paid maker is never stolen for site clearing and a surviving loaded clearer keeps the real goods on release
+ok 113 - a paid maker is never stolen for site clearing and a surviving loaded clearer keeps the real goods on release
+  ---
+  duration_ms: 0.553125
+  type: 'test'
+  ...
+# Subtest: tree preparation reuses the ordinary two-cutter reservation without adding a construction queue owner
+ok 114 - tree preparation reuses the ordinary two-cutter reservation without adding a construction queue owner
+  ---
+  duration_ms: 27.376125
+  type: 'test'
+  ...
+# Subtest: invalid observed source metadata is rejected before any material reservation
+ok 115 - invalid observed source metadata is rejected before any material reservation
+  ---
+  duration_ms: 0.165292
+  type: 'test'
+  ...
+# Subtest: site clearers keep clearing when the stores are already full, so the building can start
+ok 116 - site clearers keep clearing when the stores are already full, so the building can start
+  ---
+  duration_ms: 79.260042
+  type: 'test'
+  ...
+1..116
+# tests 116
+# suites 0
+# pass 116
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 139472.040416

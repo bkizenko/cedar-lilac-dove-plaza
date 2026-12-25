@@ -1,0 +1,68 @@
+types
+> tsc --noEmit
+build
+  worker simulation.worker-CAzgST1Z.js: ok
+  worker autosave.worker-CQL091LR.js: ok
+bundle-smoke OK: 10 chunk(s) evaluated without a load-time exception.
+  worker simulation.worker-CAzgST1Z.js: ok
+  worker autosave.worker-CQL091LR.js: ok
+bundle-smoke OK: 20 chunk(s) evaluated without a load-time exception.
+host
+
+strict
+Exact clock and IDs, two strict round trips primary
+Exact clock and IDs, two strict round trips :bak
+Exact clock and IDs, two strict round trips :protected
+Exact clock and IDs, two strict round trips :test-lab
+failed :test-lab:auto SaveRejection Save is damaged or incompatible (!validWorkToolsUnit(u)). The current village was
+typefixed
+> tsc --noEmit
+buildfixed
+  worker simulation.worker-CrnO4LV0.js: ok
+  worker autosave.worker-DmwrxBLS.js: ok
+bundle-smoke OK: 10 chunk(s) evaluated without a load-time exception.
+  worker simulation.worker-CrnO4LV0.js: ok
+  worker autosave.worker-DmwrxBLS.js: ok
+bundle-smoke OK: 20 chunk(s) evaluated without a load-time exception.
+strict-fixed
+Exact clock and IDs, two strict round trips primary
+Exact clock and IDs, two strict round trips :bak
+Exact clock and IDs, two strict round trips :protected
+Exact clock and IDs, two strict round trips :test-lab
+Exact clock and IDs, two strict round trips :test-lab:auto
+copy-fixed
+  errors: 0,
+isolated save true
+  errors: 0,
+Lab identical true
+finish
+camera { move: true, keyTurn: true, mouseTurn: true, zoom: true }
+archers 8
+Wedge checked false
+falling back 26
+first person true
+back above true
+  banner: 'The field is lost. Yours: 12 fell, 36 fled. Theirs: 5 fell, 12 fled. What told most: hit from behind.',
+  active: [ 0, 34 ],
+  elapsed: 99.7333333333383,
+  errors: 0
+start {'selected': 48, 'orders': ['hold'], 'target': 0, 'errors': 0}
+box {'selected': 26, 'orders': ['hold'], 'target': 0, 'errors': 0}
+walk {'selected': 26, 'orders': ['attackmove'], 'target': 0, 'errors': 0}
+attack {'selected': 26, 'orders': ['attackmove', 'attack'], 'target': 8, 'errors': 0}
+Synthetic Update ready check
+pop: 323,
+paused: true,
+errors: []
+nav: 1,
+polls: 4,
+count: 184,
+errors: []
+pop: 323,
+paused: true,
+errors: []
+nav: 2,
+errors: []
+pop: 323,
+paused: false,
+errors: []
