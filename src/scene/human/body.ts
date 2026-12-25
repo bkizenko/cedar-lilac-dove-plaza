@@ -35,7 +35,7 @@ export function trunk(s:Surface,from=.835,to=1.545){
 /** The hips give a little to the legs. */
 const skirtW0=(y:number)=>(a:number):W=>{const t=smooth(.95,.84,y)*.5,l=smooth(-.5,.5,Math.sin(a));return [J.pelvis,1-t,J.thighL,t*l,J.thighR,t*(1-l)];};
 /** Neck alone, under clothes. */
-export function neck(s:Surface){s.loft([1.44,1.49,1.545].map((y,i)=>torsoRing(y,i===0?-.012:0,{q:3})),{n:s.n([12,8,6,4]),slot:skin,pat:PAT.skin});}
+export function neck(s:Surface){s.loft([[1.45,-.04],[1.474,-.007],[1.5,0],[1.545,0]].map(([y,o],i)=>torsoRing(y,o,{q:i===1?1:3})),{n:s.n([12,8,6,4]),slot:skin,pat:PAT.skin});}
 
 // ---------------------------------------------------------------- limbs. [y, half across, front, back, coarsest detail]
 type L=readonly [number,number,number,number,Q];
@@ -47,8 +47,8 @@ export const ARM_X=.186,ARM_Z=-.02,LEG_X=.092;
 export const legZ=(y:number)=>y>.5?lerp(0,.008,(.925-y)/.425):lerp(.008,-.012,(.5-y)/.415);
 export function armRing(sd:1|-1,y:number,off:number,o:Partial<Ring>={}):Ring{const r=armAt(y);return {c:[sd*ARM_X,y,ARM_Z],x:r.x+off,f:r.f+off,b:r.b+off,w:armW(sd,y),...o};}
 export function legRing(sd:1|-1,y:number,off:number,o:Partial<Ring>={}):Ring{const r=legAt(y);return {c:[sd*LEG_X,y,legZ(y)],x:r.x+off,f:r.f+off,b:r.b+off,w:legW(sd,y),...o};}
-export function arms(s:Surface,from=1.434){for(const sd of [1,-1] as const)s.loft(ARM.filter(r=>r[0]<=from+.001).map(r=>armRing(sd,r[0],0,{q:r[4]})),{n:s.n(LQ),slot:skin,pat:PAT.skin,capA:from>1.4});}
-export function legs(s:Surface,from=.97,to=.08){for(const sd of [1,-1] as const)s.loft(LEG.filter(r=>r[0]<=from+.001&&r[0]>=to-.001).map(r=>legRing(sd,r[0],0,{q:r[4]})),{n:s.n([14,9,6,4]),slot:skin,pat:PAT.skin,capA:from>.9});}
+export function arms(s:Surface,from=1.434){for(const sd of [1,-1] as const)s.loft(ARM.filter(r=>r[0]<=from+.001).map((r,i)=>armRing(sd,r[0],0,{q:i?r[4]:3})),{n:s.n(LQ),slot:skin,pat:PAT.skin,capA:from>1.4});}
+export function legs(s:Surface,from=.97,to=.08){for(const sd of [1,-1] as const)s.loft(LEG.filter(r=>r[0]<=from+.001&&r[0]>=to-.001).map((r,i)=>legRing(sd,r[0],0,{q:i?r[4]:3})),{n:s.n([14,9,6,4]),slot:skin,pat:PAT.skin,capA:from>.9});}
 /** Hands half closed: they rest naturally and close round a shaft. The palm looks at the body, the thumb ahead. */
 export function hands(s:Surface){
  for(const sd of [1,-1] as const){
@@ -64,12 +64,12 @@ export function hands(s:Surface){
 }
 /** A foot along Z. `sole` lifts it inside a shoe; the outline is shared by every shoe (clothes.ts). */
 export type FootCut=readonly [z:number,half:number,top:number,q:Q];
-export const FOOT:readonly FootCut[]=[[-.068,.012,.03,3],[-.058,.028,.055,1],[-.03,.033,.085,3],[.01,.035,.092,1],[.055,.039,.073,2],[.1,.045,.052,1],[.135,.047,.04,3],[.165,.043,.031,1],[.185,.032,.024,2],[.196,.014,.018,3]];
+export const FOOT:readonly FootCut[]=[[-.068,.012,.03,3],[-.058,.028,.055,1],[-.03,.033,.085,2],[.01,.035,.092,1],[.055,.039,.073,2],[.1,.045,.052,1],[.135,.047,.04,3],[.165,.043,.031,1],[.185,.032,.024,2],[.196,.014,.018,3]];
 export function footLoft(s:Surface,o:{off:number;slot:Slot;pat:Pat;toe?:number;up?:number;shade?:number;n?:readonly [number,number,number,number]}){
  for(const sd of [1,-1] as const){const j=sd>0?J.footL:J.footR,x0=sd*LEG_X;
   s.loft(FOOT.map(([z,h,t,q])=>{const e=smooth(.12,.196,z),zz=-.012+z+(z>0?o.off*1.2+e*(o.toe??0):-o.off),top=t+o.off*1.3+e*(o.up??0),bot=e*(o.up??0)*.8,cx=x0+sd*(z>0?z*.05:0)-sd*e*.006;
    // section stands up: ring axis turned to run along the foot
-   return {c:[cx,(top+bot)/2,zz],x:h+o.off,f:(top-bot)/2,b:(top-bot)/2,sq:2.7,tilt:[-Math.PI/2,0],w:z<-.02?[j,1]:[j,1],q,shade:o.shade??1} as Ring;}),{n:s.n(o.n??[12,8,5,4]),slot:o.slot,pat:o.pat,capA:true,capB:true});
+   return {c:[cx,(top+bot)/2,zz],x:h+o.off,f:(top-bot)/2,b:(top-bot)/2,sq:2.7,tilt:[-Math.PI/2,0],w:z<-.02?[j,1]:[j,1],q,shade:o.shade??1} as Ring;}),{n:s.n(o.n??[12,6,5,3]),slot:o.slot,pat:o.pat,capA:true,capB:true});
  }
 }
 export function bareFeet(s:Surface){
@@ -92,7 +92,7 @@ export const EYE={x:.0315,y:1.648,z:.0775} as const;
 export function head(s:Surface,F:Face){
  const q=s.q;
  // columns crowd at the front, where the face is
- const cols=q===0?30:q===1?18:q===2?9:6,ys=q===0?[1.508,1.519,1.529,1.539,1.549,1.557,1.563,1.569,1.576,1.585,1.594,1.602,1.61,1.62,1.63,1.638,1.645,1.652,1.66,1.669,1.68,1.695,1.71,1.724,1.736,1.746,1.7525,1.756]:q===1?[1.508,1.524,1.541,1.557,1.566,1.578,1.593,1.604,1.62,1.636,1.65,1.664,1.682,1.703,1.724,1.743,1.756]:q===2?[1.508,1.53,1.565,1.6,1.65,1.7,1.737,1.756]:[1.508,1.56,1.66,1.735,1.756];
+ const cols=q===0?30:q===1?15:q===2?9:6,ys=q===0?[1.508,1.519,1.529,1.539,1.549,1.557,1.563,1.569,1.576,1.585,1.594,1.602,1.61,1.62,1.63,1.638,1.645,1.652,1.66,1.669,1.68,1.695,1.71,1.724,1.736,1.746,1.7525,1.756]:q===1?[1.508,1.526,1.545,1.558,1.567,1.58,1.597,1.61,1.632,1.65,1.668,1.69,1.715,1.74,1.756]:q===2?[1.508,1.53,1.565,1.6,1.65,1.7,1.737,1.756]:[1.508,1.56,1.66,1.735,1.756];
  const angle=(i:number)=>{const t=i/cols*2-1;return Math.PI*(q<=1?Math.sign(t)*(Math.abs(t)*.42+.58*Math.abs(t)**2.1):t);};
  const rows=ys.map(y=>Array.from({length:cols+1},(_,i)=>{
   const a=angle(i),p=headPoint(a,y),r=Math.cos(a)>0?1:0,x=p[0],ax=Math.abs(x);let dz=0,dx=0,sh=1,slot:Slot=skin;
@@ -164,6 +164,6 @@ export function hairDo(s:Surface,id:HairId){
 export type BeardId='stubble'|'short'|'full'|'long'|'moustache';
 export function beard(s:Surface,id:BeardId){
  const q=s.q,n=[16,10,6,4][q],m=[7,4,2,2][q],th={stubble:.0016,short:.009,full:.02,long:.024,moustache:0}[id],down={stubble:0,short:.008,full:.032,long:.13,moustache:0}[id];
- if(id!=='moustache')s.grid(Array.from({length:m+1},(_,j)=>Array.from({length:n+1},(_,i)=>{const a=(i/n*2-1)*1.5,x=Math.abs(a),t=j/m,hi=lerp(1.5535,1.64,smooth(.28,1.35,x)),lo=lerp(1.516,1.6,smooth(.5,1.5,x)),y=lerp(hi,lo,t),e=Math.sin(Math.min(1,t*1.6)*Math.PI/2),p=headPoint(a,y,j===0?-.001:th*e*(1-.55*smooth(.7,1.5,x))),d=down*t*t*(1-smooth(.15,1,x));return {p:[p[0]*(1-.35*d/.13),p[1]-d,p[2]+(j===0?0:.002)-d*.12] as V3,w:HW,slot:hair,pat:(id==='stubble'?PAT.skin:PAT.hair) as Pat,shade:(id==='stubble'?.95:.95)*(j===0?.85:1),u:a*.08,v:y};})),{both:q<=1&&id!=='stubble'});
+ if(id!=='moustache')s.grid(Array.from({length:m+1},(_,j)=>Array.from({length:n+1},(_,i)=>{const a=(i/n*2-1)*1.5,x=Math.abs(a),t=j/m,hi=lerp(1.5535,1.648,smooth(.26,1.15,x)),lo=lerp(1.516,1.592,smooth(.7,1.5,x)),y=lerp(hi,lo,t),e=Math.sin(Math.min(1,t*1.6)*Math.PI/2),p=headPoint(a,y,j===0?-.001:th*e*(1-.55*smooth(.7,1.5,x))),d=down*t*t*(1-smooth(.15,1,x));return {p:[p[0]*(1-.35*d/.13),p[1]-d,p[2]+(j===0?0:.002)-d*.12] as V3,w:HW,slot:hair,pat:(id==='stubble'?PAT.skin:PAT.hair) as Pat,shade:(id==='stubble'?.95:.95)*(j===0?.85:1),u:a*.08,v:y};})),{both:q<=1&&id!=='stubble'});
  if(q<=1&&id!=='stubble')for(const sd of [1,-1])s.tube([[sd*.001,1.5805,.1075],[sd*.013,1.579,.104],[sd*.026,1.571,.095],[sd*.034,id==='moustache'?1.548:1.557,.0855]],[.0055,.0062,.005,.0028],HW,{n:q===0?6:4,slot:hair,pat:PAT.hair,shade:.95});
 }

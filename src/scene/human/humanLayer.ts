@@ -1,0 +1,122 @@
+/** PEOPLE IN THE GAME (people v3): reads the same unit state as the first rig and draws every person with the jointed body. Same face to the world adapter
+ *  as CharacterRigLayer (beginFrame, write, writeCorpses, endFrame), so either can be chosen.
+ *
+ *  Near people are posed every frame; those further off a few times a second, in turn, while their place still moves every frame; so a thousand cost about as
+ *  much as three hundred. Actions run into each other over a quarter of a second. */
+import * as THREE from 'three';
+import {HumanStage,UNIT,type Held,type Performer} from './stage';
+import {BUILD,P,mixPose,newPose,rest,type Pose} from './skeleton';
+import {gait,stand,strideAt,type GaitInput} from './gait';
+import {MOTIONS,sample} from './motions';
+import {dress,sexOf,type Outfit} from './wardrobe';
+import {workFor,type WorkChoice} from './work';
+import {loadKey} from './loads';
+import type {Q} from './mesh';
+import {DeathTracker,activityFor,crossedImpact,queueWorkImpact,weaponOf,FLINCH,flinchWeight,type UnitLike} from '../characterAnim';
+import {clipForActivity,unitVariation,MAX_VISUAL_CYCLES_PER_SECOND,DEATH_SECONDS} from '../animationClips';
+import {bodyClassFor,itemParts,rigMeshData,type BodyClass,type ItemId,type RigGear} from '../characterRig';
+import type {PeopleWorld} from '../characterRigLayer';
+import {individualFor,roleOf,LOOKS,type Individual,type PeopleLook,type Role} from '../peopleLook';
+import {carryStyleFor,quantizeChoice,type CarryChoice} from '../carryStyles';
+import {itemEraForAge} from '../itemRegistry';
+import {toolSwing} from '../../game/toolWeapons';
+import {hashSeed} from '../buildingParts';
+import {detailScale} from '../../game/detailLevel';
+
+/** Metres from the eye at Standard detail: face and fingers, village view, middle distance; beyond that the far body. */
+export const HUMAN_LOD={face:9,near:32,mid:78,/** at most this many at each detail, nearest first */maxFace:12,maxNear:70,maxMid:210,/** poses a second beyond the near ring */midHz:30,farHz:12} as const;
+/** How long one action runs into the next, seconds. */
+const BLEND=.26;
+type Person={x:number;z:number;time:number;speed:number;gait:number;variation:ReturnType<typeof unitVariation>;r:number;act:string;since:number;work:number;last:number;phase:number;from:Pose;now:Pose;blend:number;posed:number;hp?:number;hitAt?:number;outfitKey:string;outfit:Outfit|null;ind:Individual|null;indKey:string;carryKey:string;carry:CarryChoice|null;load:string|null;dressed:number;show:Performer|null;up:number;side:number;slopeAt:number;seen:number;choice:WorkChoice|null};
+const _a=newPose(),_b=newPose(),_c=newPose();
+export class HumanLayer{
+ readonly stage=new HumanStage();private scene:THREE.Scene;private people=new Map<number,Person>();private world:PeopleWorld|null=null;private camera=new THREE.Vector3();private shadows=false;private frame=0;private real=0;private lastReal=0;private count=[0,0,0,0];private disposed=false;
+ readonly deaths=new DeathTracker();nearLimit=Infinity;midLimit=Infinity;/** ground height, for feet on a slope */heightAt:((x:number,z:number)=>number)|null=null;
+ stats={people:0,corpses:0,variants:0,draws:0,triangles:0,tiers:[0,0,0] as number[],fallbacks:0};
+ constructor(scene:THREE.Scene){this.scene=scene;scene.add(this.stage.root);}
+ get object(){return this.stage.root;}
+ beginFrame(world:PeopleWorld,camera:THREE.Vector3,quality:'low'|'med'|'high',shadows:boolean){
+  this.world=world;this.camera.copy(camera);this.shadows=shadows&&quality!=='low';this.frame++;this.stage.begin();this.stage.crowd.fine=quality!=='low';const n=typeof performance!=='undefined'?performance.now()/1000:this.frame/60;this.real=Math.min(.25,n-(this.lastReal||n));this.lastReal=n;
+  this.count=[0,0,0,0];this.stats={people:0,corpses:0,variants:0,draws:0,triangles:0,tiers:[0,0,0],fallbacks:0};this.deaths.sweep(world.aliveIds(),world.time);
+  if(this.people.size>1800&&this.frame%240===0)for(const [id,p] of this.people)if(this.frame-p.seen>400)this.people.delete(id);
+ }
+ private detail(d:number):Q{
+  const k=detailScale(),c=this.count;let q:Q=d<HUMAN_LOD.face*k?0:d<HUMAN_LOD.near*k?1:d<HUMAN_LOD.mid*k?2:3;
+  if(q===0&&c[0]>=HUMAN_LOD.maxFace*k)q=1;if(q===1&&(c[1]>=HUMAN_LOD.maxNear*k||d>=this.nearLimit&&c[1]>=40))q=2;if(q===2&&(c[2]>=HUMAN_LOD.maxMid*k))q=3;c[q]++;return q;
+ }
+ private person(u:UnitLike,w:PeopleWorld):Person{
+  let p=this.people.get(u.id);if(!p){const v=unitVariation(u.id);p={x:u.x,z:u.z,time:w.time,speed:Math.hypot(u.vx,u.vz),gait:v.phaseOffset,variation:v,r:(hashSeed(u.id,'way')%1000)/1000,act:'',since:0,work:0,last:0,phase:0,from:newPose(),now:newPose(),blend:1,posed:-9,outfitKey:'',outfit:null,ind:null,indKey:'',carryKey:'',carry:null,load:null,dressed:-9,show:null,up:0,side:0,slopeAt:-9,seen:0,choice:null};this.people.set(u.id,p);}
+  p.seen=this.frame;return p;
+ }
+ private wear(u:UnitLike,p:Person,cls:BodyClass,w:PeopleWorld):Outfit{
+  const id=w.identity(u.team),look:PeopleLook=id.look??LOOKS.aureline,gear=w.gearOf(u),role:Role=w.roleOf?w.roleOf(u):roleOf({type:u.type,bodyClass:cls}),g=gear.garment,ik=id.culture.key+'|'+cls,age=w.ageOf?.(u.team)??Math.max(0,w.era);
+  if(p.indKey!==ik){p.indKey=ik;p.ind=individualFor(look,id.culture.key,u.id,cls);}
+  const key=ik+'|'+look.id+'|'+role+'|'+(g&&g.condition>0?g.item+Math.round(g.condition*4):'-')+'|'+(gear.fine??'')+(gear.armor&&gear.armor.condition>0?gear.armor.kind:'')+(gear.helmet?.kind??'')+'|'+w.season+age+id.teamColor+(id.uniform??'')+((u as {sex?:string}).sex??'');
+  if(p.outfitKey!==key||!p.outfit){p.outfitKey=key;p.outfit=dress({id:u.id,type:u.type,cls,sex:sexOf(u as {id:number}),role,look,ind:p.ind!,culture:id.culture,gear:gear as RigGear,season:w.season,age,teamColor:id.teamColor,uniform:id.uniform});const {row}=this.stage.crowd.row(u.id);this.stage.crowd.tints(row,p.outfit.tints);}
+  return p.outfit;
+ }
+ private carryOf(u:UnitLike,p:Person,w:PeopleWorld,society:string,onFoot:boolean):CarryChoice|null{
+  const kind=u.carryType;if(!onFoot||!kind||!((u.carry??0)>0)){p.carryKey='';p.carry=null;p.load=null;return null;}
+  const load=Math.max(.08,w.loadOf(u)),key=society+kind+Math.round(load*10);if(p.carryKey!==key){p.carryKey=key;p.carry=carryStyleFor({society,kind,load,seed:u.id});p.load=loadKey(quantizeChoice(p.carry));}return p.carry;
+ }
+ /** Shields and standards carry the people's own colours: the first rig's makers cut them. */
+ private emblem(id:ItemId,u:UnitLike,w:PeopleWorld,gear:RigGear):Held|null{
+  const who=w.identity(u.team),look=who.look??LOOKS.aureline;if(id==='shield')return {id,skin:look.id,era:itemEraForAge(w.era),shieldKind:gear.shield?.kind,condition:gear.shield?.condition};
+  const col=(h:string)=>h,key=`emblem|${id}|${who.culture.key}|${who.teamColor}`;return {id,make:{key,geometry:()=>{const f=who.culture.flag,m={wood:'#7a5a38',metal:'#a08040',flag:col(f.fields[0] as string),flag2:col(f.fields[1] as string),charge:f.chargeColor,trim:'#c9a23c'} as Record<string,string>,d=rigMeshData(itemParts(id,who.culture,look),[0,0,0],new Proxy(m,{get:(t,k)=>t[k as string]??'#8a7a5a'}) as never,0),g=new THREE.BufferGeometry(),n=d.positions.length/3,c=new Float32Array(n*3),k=new THREE.Color();for(let i=0;i<n;i++){k.setRGB(d.colors[i*3],d.colors[i*3+1],d.colors[i*3+2],THREE.SRGBColorSpace);c[i*3]=k.r;c[i*3+1]=k.g;c[i*3+2]=k.b;}
+   g.setAttribute('position',new THREE.BufferAttribute(d.positions,3));g.setAttribute('normal',new THREE.BufferAttribute(d.normals,3));g.setAttribute('color',new THREE.BufferAttribute(c,3));g.setAttribute('aTex',new THREE.BufferAttribute(new Float32Array(n*3),3));g.setAttribute('aDec',new THREE.BufferAttribute(new Float32Array(n*4),4));g.setAttribute('aAccA',new THREE.BufferAttribute(new Uint8Array(n*4),4,true));g.setAttribute('aAccB',new THREE.BufferAttribute(new Uint8Array(n*4),4,true));g.computeBoundingSphere();return g;}}};
+ }
+ write(u:UnitLike,scale:readonly [number,number,number],bob:number,_brightness:number,_tint:number):boolean{
+  const w=this.world;if(this.disposed||!w)return false;const cls=bodyClassFor(u,w.time),p=this.person(u,w),dist=Math.hypot(u.x-this.camera.x,u.y-this.camera.y,u.z-this.camera.z),q=this.detail(dist),now=this.lastReal,every=q<=1?0:q===2?1/HUMAN_LOD.midHz:1/HUMAN_LOD.farHz,due=!p.show||p.posed<0||now-p.posed>=every*(.85+.3*p.r)||p.show.q!==q;
+  if(!due){const s=p.show!;s.x=u.x;s.y=u.y+bob;s.z=u.z;s.yaw=u.facing;s.hold=true;this.stage.person(s);this.stats.people++;this.stats.tiers[Math.min(2,Math.max(0,q-1))]++;return true;}
+  if(!p.outfit||now-p.dressed>.4){p.dressed=now;this.wear(u,p,cls,w);}
+  const o=p.outfit!,id=w.identity(u.team),look=id.look??LOOKS.aureline,gear=w.gearOf(u);
+  // size: the simulation's stature with the people's and the person's own height
+  const hk=look.body.height*(p.ind?.height??1)*(cls==='child'?.62:cls==='elder'?.965:o.female>.5?.945:1),sc:[number,number,number]=[scale[0]*hk,scale[1]*hk,scale[2]*hk],body=sc[1]*UNIT;
+  // ---- what the person does
+  const dt=Math.max(0,Math.min(2,w.time-p.time)),moved=Math.min(6,Math.hypot(u.x-p.x,u.z-p.z)),speedUp=Math.max(1,w.timeScale??1);
+  if(dt>1e-3){const v=moved/dt;p.speed+=(v-p.speed)*Math.min(1,dt/speedUp*9);}else if(this.real>0&&w.time===p.time)p.speed+=(0-p.speed)*0;
+  p.x=u.x;p.z=u.z;p.time=w.time;
+  const load=w.loadOf(u),project=w.projectFor(u),carry=this.carryOf(u,p,w,look.id,!u.haulage&&!u.boat),act=activityFor(u,{time:w.time,load,project,farm:w.farmFor(u),fireLit:w.fireLitNear(u),workClip:w.workClipOf?.(u)});
+  if(act.moving&&p.speed<.12&&act.order!=='attack'&&act.order!=='attackmove'&&!act.rowing&&!act.hauling)act.moving=false;
+  const swing=u.type==='worker'&&(act.order==='attack'||act.order==='attackmove')?toolSwing(u):null;if(swing)act.weapon=swing.weapon;
+  const sel=clipForActivity(act),shield=!!gear.shield&&gear.shield.condition>0,choice=workFor(sel.clip,{u,act,age:w.ageOf?.(u.team)??w.era,shield,swing:swing?.item,r:p.r,child:cls==='child',woman:o.female>.5,time:w.time,moving:p.speed>.2});
+  const going=choice.motion===null&&(p.speed>.12&&sel.clip!=='idle'||choice.going===true),key=choice.motion??(going?'go':'stand');
+  if(key!==p.act){p.from.set(p.now);p.blend=p.act===''?1:0;p.act=key;p.work=0;p.since=w.time;p.last=0;}
+  if(p.blend<1)p.blend=Math.min(1,p.blend+Math.max(this.real||1/60,p.posed>0?now-p.posed:0)/BLEND);
+  if(u.hp>0&&p.hp!==undefined&&p.hp-u.hp>=FLINCH.smallestLoss)p.hitAt=w.time;p.hp=u.hp;
+  // phase: metres for steps, the work's own seconds for work, the reload for a blow
+  const mv=p.speed/Math.max(.2,body),stride=strideAt(mv,carry?.mass??0)*body;let phase=0;
+  if(key==='go'){const real=Math.max(dt/speedUp,1e-3);p.gait+=Math.min(moved/stride,MAX_VISUAL_CYCLES_PER_SECOND*real);phase=p.gait;}
+  else if(choice.motion){const m=MOTIONS[choice.motion];if(choice.fight&&(u.rof??0)>0&&(u.cd??-1)>=0){const c=1-Math.min(1,Math.max(0,(u.cd??0)/(u.rof as number)));phase=((c+(m.hit??.5))%1+1)%1;}
+   else{p.work+=dt/Math.max(1,speedUp*.5);phase=(act.productionPhase==='working'&&project?project.progress/Math.max(1,speedUp*.5):p.work)/m.period*p.variation.speed+p.variation.phaseOffset;}
+   phase-=Math.floor(phase);if((sel.clip==='chop'||sel.clip==='quarry')&&dt>0&&crossedImpact(p.last,phase))queueWorkImpact(sel.clip==='chop'?'axe':'pick',u.x,u.z,u.id);p.last=phase;}
+  p.phase=phase;p.choice=choice;
+  // ---- the pose, as often as it can be seen
+  {p.posed=now;const n=p.now;
+   if(q<=2&&this.heightAt&&!u.boat&&now-p.slopeAt>.12){p.slopeAt=now;const s=Math.sin(u.facing),c=Math.cos(u.facing),h=this.heightAt,e=.45,f=(h(u.x+s*e,u.z+c*e)-h(u.x-s*e,u.z-c*e))/(2*e),l=(h(u.x+c*e,u.z-s*e)-h(u.x-c*e,u.z+s*e))/(2*e),lim=(x:number)=>Math.max(-.8,Math.min(.8,Number.isFinite(x)?x:0));p.up+=(lim(f)-p.up)*.5;p.side+=(lim(l)-p.side)*.5;}
+   const g:GaitInput={phase:p.gait,speed:mv,load:carry?.mass??0,up:p.up,side:p.side,carry:carry?.style??null,sway:p.r,swing:(p.r*7)%1,weapon:choice.hold,shield:shield&&!carry,woman:o.female,old:cls==='elder'?1:0,child:cls==='child',pull:choice.pull};
+   if(key==='go')gait(_a,g);else if(choice.motion){sample(_a,choice.motion,phase);onSlope(_a,p.up,p.side,!!MOTIONS[choice.motion].low);}else stand(_a,w.time/Math.max(1,speedUp*.5)+p.r*60,p.r,g);
+   if(p.blend<1){const t=p.blend*p.blend*(3-2*p.blend);mixPose(_a,p.from,_a,t);}
+   const hit=p.hitAt===undefined?0:flinchWeight((w.time-p.hitAt)/speedUp);if(hit>0){sample(_b,'flinch',.3);mixPose(_a,_a,_b,hit*.8);}
+   n.set(_a);
+  }
+  const item=(h:string|undefined|null):Held|null=>{if(!h)return null;if(h==='standard'||h==='staff'||h==='shield')return this.emblem(h as ItemId,u,w,gear);const held=w.heldOf?.(u,h as ItemId)??null;return {id:h,skin:look.id,era:held?.era??itemEraForAge(w.era),condition:held?.condition};};
+  const show=p.show={id:u.id,pieces:o.pieces[q],pose:p.now,build:o.build,female:o.female,x:u.x,y:u.y+bob,z:u.z,yaw:u.facing,scale:sc,q,toolR:carry?null:item(choice.right),toolL:carry?null:item(choice.left??(shield?'shield':null)),props:q<=2&&p.blend>.5?choice.props:undefined,phase,load:choice.motion?null:p.load,hold:false} as Performer;
+  this.stage.person(show);this.deaths.see(u,w.time,scale[0],o.pieces[0].join(),cls,{o,sc,yaw:u.facing});this.stats.people++;this.stats.tiers[Math.min(2,Math.max(0,q-1))]++;return true;
+ }
+ writeCorpses(heightAt:(x:number,z:number)=>number,visible:(x:number,z:number)=>boolean){
+  const w=this.world;if(!w)return;this.heightAt=heightAt;
+  for(const c of this.deaths.corpses){const s=c.snap as {o:Outfit;sc:[number,number,number]}|null;if(!s||!visible(c.x,c.z))continue;const f=this.deaths.pose(c,w.time),d=Math.hypot(c.x-this.camera.x,c.y-this.camera.y,c.z-this.camera.z),live=this.people.get(c.id),h=heightAt,a=Math.sin(c.facing),b=Math.cos(c.facing);
+   const was=live?.now;sample(_c,c.clip,Math.min(1,f.age/DEATH_SECONDS));if(was&&f.age<.18)mixPose(_c,was,_c,f.age/.18);
+   // a body lies along the ground
+   if(f.age>.5){const e=.8,up=(h(c.x+a*e,c.z+b*e)-h(c.x-a*e,c.z-b*e))/(2*e);_c[P.bodyRot]-=Math.atan(Math.max(-.7,Math.min(.7,up)))*Math.min(1,(f.age-.5)*2);}
+   this.stage.person({id:c.id,pieces:s.o.pieces[Math.min(3,Math.max(1,d<32?1:d<78?2:3))],pose:_c,build:s.o.build,female:s.o.female,x:c.x,y:h(c.x,c.z)-f.sink,z:c.z,yaw:c.facing,scale:s.sc,q:(d<32?1:d<78?2:3) as Q,phase:0});this.stats.corpses++;}
+ }
+ endFrame(){const s=this.stage.end(this.shadows);this.stats.draws=s.draws;this.stats.triangles=s.triangles;this.stats.variants=s.pieces;}
+ dispose(){if(this.disposed)return;this.disposed=true;this.stage.dispose();this.people.clear();}
+}
+/** Feet follow the ground; a body on its knees tips with it. */
+function onSlope(o:Pose,up:number,side:number,low:boolean){
+ if(!up&&!side)return;if(low){o[P.bodyRot]-=Math.atan(up)*.9;return;}for(const f of [P.footL,P.footR]){o[f+1]+=up*o[f+2]+side*o[f];o[f+3]+=Math.atan(up)*.85;}
+}
+void rest;void BUILD;

@@ -32,10 +32,10 @@ export class Surface{
  /** A skin through rings. `arc` leaves it open (radians from, to); `caps` close the ends. `both` also draws the inside. */
  loft(rings:readonly Ring[],o:{n:number;slot:Slot;pat?:Pat;capA?:boolean;capB?:boolean;arc?:readonly [number,number];both?:boolean;flip?:boolean;join?:string}){
   const R=rings.filter(r=>(r.q??3)>=this.q);if(R.length<2)return this;const open=!!o.arc,n=Math.max(open?1:3,o.n),a0=o.arc?.[0]??0,a1=o.arc?.[1]??TAU,base=this.verts.length,t0=this.tris.length;
-  let len=0;const cen:V3[]=[];
+  let len=0;const cen:V3[]=[],per=R.reduce((n,r)=>n+TAU*Math.sqrt((r.x*r.x+((r.f+(r.b??r.f))/2)**2)/2),0)/R.length;
   R.forEach((r,i)=>{
    if(i){const q=R[i-1];len+=Math.hypot(r.c[0]-q.c[0],r.c[1]-q.c[1],r.c[2]-q.c[2])||.004;}
-   cen.push(r.c);const per=TAU*Math.sqrt((r.x*r.x+((r.f+(r.b??r.f))/2)**2)/2);
+   cen.push(r.c);
    for(let s=0;s<=n;s++){
     const a=a0+(a1-a0)*s/n,p=this.at(r,a,false),m=r.fem?this.at(r,a,true):p,w=typeof r.w==='function'?r.w(a):r.w;
     this.verts.push({p,m:[m[0]-p[0],m[1]-p[1],m[2]-p[2]],w,slot:r.slot??o.slot,pat:r.pat??o.pat??PAT.plain,shade:typeof r.shade==='function'?r.shade(a):r.shade??1,u:per*(a-a0)/TAU,v:r.v??len,n:[0,0,0]});
@@ -76,6 +76,13 @@ export class Surface{
    rows.push(Array.from({length:n+1},(_,j)=>{const an=j/n*TAU,c=Math.cos(an)*R,q=Math.sin(an)*F;return {p:[p[0]+s[0]*c+t[0]*q,p[1]+s[1]*c+t[1]*q,p[2]+s[2]*c+t[2]*q] as V3,w:ww,slot:o.slot,pat:o.pat??PAT.plain,shade:o.shade??1,u:an*R,v:len};}));});
   if(o.caps!==false){const c=(i:number)=>rows[i].map(v=>({...v,p:pts[i]})),A=c(0),Z=c(rows.length-1);rows.unshift(A);rows.push(Z);}
   return this.grid(rows);
+ }
+ /** A block with hard edges, base centre at `c`, turned about x, y, z. `top` narrows its upper face. */
+ box(c:V3,size:V3,w:W,o:{slot:Slot;pat?:Pat;rot?:readonly [number,number,number];top?:readonly [number,number];shade?:number}){
+  const [X,Y,Z]=[size[0]/2,size[1],size[2]/2],[tx,tz]=o.top??[1,1],[rx,ry,rz]=o.rot??[0,0,0],turn=(p:V3):V3=>{let [x,y,z]=p,a=Math.cos(rz),b=Math.sin(rz);[x,y]=[x*a-y*b,x*b+y*a];a=Math.cos(rx);b=Math.sin(rx);[y,z]=[y*a-z*b,y*b+z*a];a=Math.cos(ry);b=Math.sin(ry);[x,z]=[x*a+z*b,-x*b+z*a];return [x+c[0],y+c[1],z+c[2]];};
+  const f=(a:V3,b:V3,d:V3,e:V3,u:number,v:number,k=1)=>this.grid([[a,b],[d,e]].map((r,j)=>r.map((p,i)=>({p:turn(p),w,slot:o.slot,pat:o.pat??PAT.plain,shade:(o.shade??1)*k,u:i*u,v:j*v}))));
+  const b=(sx:number,sz:number):V3=>[sx*X,0,sz*Z],t=(sx:number,sz:number):V3=>[sx*X*tx,Y,sz*Z*tz];
+  f(b(-1,1),b(1,1),t(-1,1),t(1,1),X*2,Y);f(b(1,-1),b(-1,-1),t(1,-1),t(-1,-1),X*2,Y);f(b(1,1),b(1,-1),t(1,1),t(1,-1),Z*2,Y);f(b(-1,-1),b(-1,1),t(-1,-1),t(-1,1),Z*2,Y);f(t(-1,1),t(1,1),t(-1,-1),t(1,-1),X*2,Z*2);if(this.q<2)f(b(-1,-1),b(1,-1),b(-1,1),b(1,1),X*2,Z*2,.8);return this;
  }
  /** A ball or egg. */
  ball(c:V3,r:V3,w:W,o:{n:number;m?:number;slot:Slot;pat?:Pat;shade?:number}){

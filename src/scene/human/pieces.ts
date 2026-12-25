@@ -2,6 +2,9 @@
 import {PAT,SLOT,type Surface} from './mesh';
 import * as B from './body';
 import * as C from './clothes';
+import {PROPS} from './props';
+import {armour,helmet,jewel} from './armour';
+import {load,loadFromKey} from './loads';
 
 const S=SLOT,T=PAT;
 export const PIECES:Record<string,(s:Surface)=>void>={
@@ -21,11 +24,17 @@ export const PIECES:Record<string,(s:Surface)=>void>={
  // lower body
  'kilt':s=>C.skirt(s,{hem:.52,flare:.07,folds:.7,hemBand:.03,n:12}),'kilt:pleat':s=>C.skirt(s,{hem:.5,flare:.06,folds:.3,pat:T.pleat,slot:S.under}),'skirt':s=>C.skirt(s,{hem:.16,flare:.12,folds:1,hemBand:.05,n:12}),'skirt:mid':s=>C.skirt(s,{hem:.38,flare:.09,folds:.9,hemBand:.04,n:11}),'skirt:hide':s=>C.skirt(s,{hem:.46,flare:.04,folds:.2,pat:T.hide,ragged:.03}),'skirt:grass':s=>C.skirt(s,{hem:.44,flare:.1,folds:.9,pat:T.feather,slot:S.wood,ragged:.02,n:23}),'skirt:full':s=>C.skirt(s,{hem:.09,flare:.24,folds:1.1,hemBand:.03,n:15,slot:S.cloth}),
  'loincloth':s=>C.loincloth(s,S.cloth,T.weave),'loincloth:hide':s=>C.loincloth(s,S.leather,T.hide),
- 'trousers':s=>C.trousers(s,{to:.13,loose:.016}),'trousers:loose':s=>C.trousers(s,{to:.17,loose:.045,gather:true}),'hose':s=>C.trousers(s,{to:.1,off:.005}),'leggings':s=>C.trousers(s,{to:.11,off:.01,legsOnly:true,pat:T.hide,slot:S.leather}),'breeches':s=>C.trousers(s,{to:.46,loose:.03,gather:true}),'dhoti':s=>C.trousers(s,{to:.3,loose:.05,slot:S.under,pat:T.pleat}),'trousers:fur':s=>C.trousers(s,{to:.12,loose:.02,pat:T.fur,slot:S.fur}),
+ 'trousers':s=>C.trousers(s,{to:.13,loose:.016}),'trousers:loose':s=>C.trousers(s,{to:.17,loose:.045,gather:true}),'hose':s=>C.trousers(s,{to:.1,off:.005}),'leggings':s=>C.trousers(s,{to:.11,off:.01,pat:T.hide,slot:S.leather}),'breeches':s=>C.trousers(s,{to:.46,loose:.03,gather:true}),'dhoti':s=>C.trousers(s,{to:.3,loose:.05,slot:S.under,pat:T.pleat}),'trousers:fur':s=>C.trousers(s,{to:.12,loose:.02,pat:T.fur,slot:S.fur}),
  // sleeves
  'sleeve:short':s=>C.sleeves(s,{end:1.24,wide:.018,cuff:.026}),'sleeve:elbow':s=>C.sleeves(s,{end:1.12,wide:.02,cuff:.028}),'sleeve:long':s=>C.sleeves(s,{end:.905,cuff:.03}),'sleeve:wide':s=>C.sleeves(s,{end:.93,wide:.085,cuff:.034}),'sleeve:shirt':s=>C.sleeves(s,{end:.905,slot:S.sleeve,wide:.008}),'sleeve:hide':s=>C.sleeves(s,{end:.92,pat:T.hide}),'sleeve:fur':s=>C.sleeves(s,{end:.91,pat:T.fur,slot:S.fur,off:.026}),'sleeve:coat':s=>C.sleeves(s,{end:.905,cuff:.036,off:.018,pat:T.wool}),
  ...Object.fromEntries((['cord','sash','wide'] as const).map(k=>['belt:'+k,(s:Surface)=>C.belt(s,k)])),apron:s=>C.apron(s,false),'apron:bib':s=>C.apron(s,true),
  ...Object.fromEntries((['cape','fur','shawl','blanket','feather','capelet','poncho'] as const).map(k=>['mantle:'+k,(s:Surface)=>C.mantle(s,k)])),
  ...Object.fromEntries((['sandal','moccasin','boot','tallboot','wraps','clog','shoe'] as const).map(k=>['shoes:'+k,(s:Surface)=>C.shoes(s,k)])),
  ...Object.fromEntries((['turban','headcloth','feltcap','furcap','flapcap','cone','widebrim','plume','circlet','hood','fillet','kerchief','veilwrap','coif','flatcap','tricorn','tophat','hardhat'] as const).map(k=>['on:'+k,(s:Surface)=>C.headwear(s,k)])),
+ ...Object.fromEntries(Object.entries(PROPS).map(([k,f])=>['prop:'+k,f])),
+ ...Object.fromEntries((['quilted','felt','hide','wicker','bark','linen','scale','lamellar','mail','plate'] as const).map(k=>['armour:'+k,(s:Surface)=>armour(s,k)])),
+ ...Object.fromEntries((['leather','rounded','conical','kettle','crested','nasal','plumed','horsehair','great'] as const).map(k=>['helm:'+k,(s:Surface)=>helmet(s,k)])),
+ ...Object.fromEntries((['beads','collar','torc','earring','bangles','armlet','brooch','amulet','anklet','shells'] as const).map(k=>['jewel:'+k,(s:Surface)=>jewel(s,k)])),
 };
+/** The maker of a piece; loads are made from their own name. */
+export const pieceOf=(id:string):((s:Surface)=>void)|undefined=>PIECES[id]??(id.startsWith('load:')?(s:Surface)=>load(s,loadFromKey(id)):undefined);

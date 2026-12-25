@@ -73,16 +73,17 @@ function arm(p:Pose,b:Build,sd:1|-1){
  {const dx=tx-ox,dy=ty-oy,dz=tz-oz,d=Math.hypot(dx,dy,dz)||1,up=(dx*ch[3]+dy*ch[4]+dz*ch[5])/d,ah=(dx*ch[6]+dy*ch[7]+dz*ch[8])/d;sy+=Math.max(0,up+.25)*.045;sz+=ah*.03;sx-=sd*Math.max(0,up)*.022;
   ox=ch[0]*sx+ch[3]*sy+ch[6]*sz+ch[9];oy=ch[1]*sx+ch[4]*sy+ch[7]*sz+ch[10];oz=ch[2]*sx+ch[5]*sy+ch[8]*sz+ch[11];}
  const l1=LEN.upper*b.arm,l2=LEN.fore*b.arm,lg=LEN.grip*b.hand;
- // elbow points back, out and down in the frame of the chest, turned outwards by the swivel
- const cs=Math.cos(sw),sn=Math.sin(sw),lx=sd*(.16*cs+.95*sn),ly=-.55*cs+.35*sn,lz=-.8*cs,px=ch[0]*lx+ch[3]*ly+ch[6]*lz,py=ch[1]*lx+ch[4]*ly+ch[7]*lz,pz=ch[2]*lx+ch[5]*ly+ch[8]*lz;
+ // elbow points down, back and out: down is down even when the back is bent; the swivel turns it outwards
+ const cs=Math.cos(sw),sn=Math.sin(sw),lx=sd*(.2*cs+.95*sn),ly=-.72*cs+.3*sn,lz=-.62*cs;let fx0=ch[6]+ch[3]*.4*Math.max(0,-ch[7]),fz0=ch[8]+ch[5]*.4*Math.max(0,-ch[7]);const fl=Math.hypot(fx0,fz0)||1;fx0/=fl;fz0/=fl;
+ const px=ch[0]*lx+fx0*lz,py=ch[1]*lx+ly,pz=ch[2]*lx+fz0*lz;
  // the wrist: behind the grip along the forearm; two rounds are plenty
  let wx=tx,wy=ty,wz=tz,miss=0;const ax=p[A],ay=p[A+1],az=p[A+2],al=Math.hypot(ax,ay,az)||1,X=ax/al,Y=ay/al,Z=az/al;let hx=0,hy=-1,hz=0;
- for(let k=0;k<3;k++){
+ for(let k=0;k<4;k++){
   miss=twoBone(ox,oy,oz,wx,wy,wz,l1,l2,px,py,pz);
   let fx=_e[0]-_m[0],fy=_e[1]-_m[1],fz=_e[2]-_m[2];const l=Math.hypot(fx,fy,fz)||1;fx/=l;fy/=l;fz/=l;
   // fingers cross the shaft at a right angle, as near to the line of the forearm as that allows
-  if(w>0){const d=fx*X+fy*Y+fz*Z;let gx=fx-d*X,gy=fy-d*Y,gz=fz-d*Z;const g=Math.hypot(gx,gy,gz);if(g>.08){gx/=g;gy/=g;gz/=g;const t=w*.85;fx+=(gx-fx)*t;fy+=(gy-fy)*t;fz+=(gz-fz)*t;const q=Math.hypot(fx,fy,fz)||1;fx/=q;fy/=q;fz/=q;}}
-  hx=fx;hy=fy;hz=fz;if(k<2){wx=tx-hx*lg;wy=ty-hy*lg;wz=tz-hz*lg;}
+  if(w>0){const d=fx*X+fy*Y+fz*Z;let gx=fx-d*X,gy=fy-d*Y,gz=fz-d*Z;const g=Math.hypot(gx,gy,gz);if(g>.02){gx/=g;gy/=g;gz/=g;const t=w*.9*Math.min(1,g*g*1.7);fx+=(gx-fx)*t;fy+=(gy-fy)*t;fz+=(gz-fz)*t;const q=Math.hypot(fx,fy,fz)||1;fx/=q;fy/=q;fz/=q;}}
+  hx=fx;hy=fy;hz=fz;if(k<3){wx=tx-hx*lg;wy=ty-hy*lg;wz=tz-hz*lg;}
  }
  const ga=G[ja],gf=G[ja+1],gh=G[ja+2];
  // the limb's own forward is away from the pole

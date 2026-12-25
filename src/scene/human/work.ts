@@ -1,0 +1,39 @@
+/** WHICH MOTION A TASK HAS (people v3): the clip the game chose, and what is known of the work, give a motion, its tools and things. Pure; invents no work. */
+import {MOTIONS,type PropAt} from './motions';
+import type {ClipId,Activity} from '../animationClips';
+import type {UnitLike} from '../characterAnim';
+
+export type WorkChoice={/** null: walking or standing */motion:string|null;right?:string|null;left?:string|null;props?:readonly PropAt[];fight?:boolean;/** carried weapon while walking or standing */hold?:'spear'|'blade'|'bow'|null;pull?:boolean;going?:boolean};
+export type WorkInput={u:UnitLike;act:Activity;age:number;shield:boolean;swing?:string|null;r:number;child:boolean;woman:boolean;time:number;moving:boolean};
+const M=(id:string,o:Partial<WorkChoice>={}):WorkChoice=>({motion:id,right:MOTIONS[id].toolR,left:MOTIONS[id].toolL,props:MOTIONS[id].props,...o});
+const SPEARS=new Set(['spearman','hoplite','pikeman']),BOWS=new Set(['archer','ranger']);
+/** What a person has in the hands when not at work: their real weapon by type. */
+function standing(i:WorkInput):WorkChoice{const t=i.u.type;if(t==='leader')return {motion:null,right:'standard',hold:'spear'};if(SPEARS.has(t))return {motion:null,right:'spear',hold:'spear'};if(t==='swordsman')return {motion:null,right:'blade',hold:'blade'};if(t==='warden')return {motion:null,right:'axe',hold:'blade'};if(BOWS.has(t))return {motion:null,left:'bow',hold:'bow'};return {motion:null};}
+export function workFor(clip:ClipId,i:WorkInput):WorkChoice{
+ const rec=i.act.recipe??'',f=i.act.fieldAction,stand=standing(i);
+ switch(clip){
+  case 'idle':return stand;
+  case 'walk':case 'run':case 'carry':return stand;
+  case 'haul':return {...stand,right:null,left:null,hold:null,pull:true};
+  case 'row':return M('row');
+  case 'chop':return M('chop');case 'quarry':return M('quarry');
+  case 'till':return i.r<.3&&i.act.fieldAction==='till'?M('dig'):M('till');
+  case 'plant':return f==='plant'&&!i.u.plantingWork?M('sow'):f==='plant'?M(i.r<.75?'sow':'plant'):M('plant');
+  case 'harvest':return f==='harvest'?M('reap'):M('pick');
+  case 'thresh':return M('thresh');case 'winnow':return M('winnow');
+  case 'grind':return /gunpowder/i.test(rec)?M('pound'):/mill/i.test(rec)?M('buildLift',{props:undefined}):M(i.age>=2?'grindRotary':'grind');
+  case 'bake':return M('bake');case 'tend':return i.act.warming?M('warm'):M('tend');case 'stir':return M('stir');case 'hang':return M('hang');
+  case 'scrape':return /wash/i.test(rec)?M('wash'):/extractTannin/.test(rec)?M('pound'):M('scrape');
+  case 'spin':return M('spin');case 'knead':return M('knead');
+  case 'weave':return /^sew/.test(rec)?M('sew'):/basket/i.test(rec)?M('basketry'):M('weave');
+  case 'fish':return M('fish');
+  // some drive pegs, some kneel to the footings, some lift and lay
+  case 'build':return rec?M('smith'):M(i.r<.42?'build':i.r<.68?'buildLow':'buildLift');
+  case 'craft':return /knap|flint|stone|antler|bone/i.test(rec)?M('knap'):/forge|cast|shoe|carbur|strike|coin|copper|bronze|iron|steel|nail/i.test(rec)?M('smith'):/mix|dye|ink|pulp|grind|crush/i.test(rec)?M('pound'):/sew|hide|leather|cloth/i.test(rec)?M('sew'):M(i.r<.5?'build':'knap');
+  case 'thrust':return M(i.shield?'thrustShield':'thrust',{fight:true,right:i.swing??'spear'});
+  case 'shoot':return M('shoot',{fight:true});
+  case 'slash':return M(i.shield?'slashShield':'slash',{fight:true,right:i.swing??(i.u.type==='warden'?'axe':'blade')});
+  case 'fight':return i.swing?M('club',{fight:true,right:i.swing}):i.u.type==='warden'||i.u.type==='leader'?M('club',{fight:true,right:'axe'}):M('punch',{fight:true});
+  default:return stand;
+ }
+}

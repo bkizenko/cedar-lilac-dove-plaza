@@ -3,16 +3,16 @@ import * as THREE from 'three';
 import {JOINTS,SKIN_FLOATS} from './skeleton';
 import {Surface,type MeshData,type Q} from './mesh';
 import {humanMaterials,ROW,TINTS,type HumanUniforms} from './material';
-import {PIECES} from './pieces';
+import {pieceOf} from './pieces';
 
 type Piece={mesh:THREE.Mesh;geo:THREE.InstancedBufferGeometry;rows:Float32Array;attr:THREE.InstancedBufferAttribute;n:number;tris:number;used:number};
 const GEO=new Map<string,MeshData>();
 /** A piece at one detail, built once for the page. */
-export function pieceMesh(id:string,q:Q):MeshData{const k=id+q;let m=GEO.get(k);if(!m){const s=new Surface(q),f=PIECES[id];if(!f)throw new Error('no piece '+id);f(s);m=s.build();GEO.set(k,m);}return m;}
+export function pieceMesh(id:string,q:Q):MeshData{const k=id+q;let m=GEO.get(k);if(!m){const s=new Surface(q),f=pieceOf(id);if(!f)throw new Error('no piece '+id);f(s);m=s.build();GEO.set(k,m);}return m;}
 export class HumanCrowd{
  readonly root=new THREE.Group();private cap=0;private pose:THREE.DataTexture;private tint:THREE.DataTexture;private P=new Float32Array(0);private C=new Uint8Array(0);
- private pieces=new Map<string,Piece>();private rowOf=new Map<number,number>();private seen=new Map<number,number>();private free:number[]=[];private top=0;private frame=0;private uniforms:HumanUniforms;private mats:ReturnType<typeof humanMaterials>;
- private dirtyPose=false;private dirtyTint=false;stats={draws:0,triangles:0,pieces:0,rows:0};
+ private pieces=new Map<string,Piece>();private byDetail:Map<string,Piece>[]=[new Map(),new Map(),new Map(),new Map()];private rowOf=new Map<number,number>();private seen=new Map<number,number>();private free:number[]=[];private top=0;private frame=0;private uniforms:HumanUniforms;private mats:ReturnType<typeof humanMaterials>;
+ private building=0;private dirtyPose=false;private dirtyTint=false;stats={draws:0,triangles:0,pieces:0,rows:0};
  constructor(cap=64){
   this.pose=this.tint=null as never;this.uniforms={uPose:{value:null as never},uTint:{value:null as never},uFine:{value:1}};this.grow(cap);this.mats=humanMaterials(this.uniforms);this.root.name='people-v3';
  }
@@ -23,7 +23,7 @@ export class HumanCrowd{
   const u=new THREE.DataTexture(C,TINTS,c,THREE.RGBAFormat,THREE.UnsignedByteType);u.minFilter=u.magFilter=THREE.NearestFilter;u.colorSpace=THREE.SRGBColorSpace;u.needsUpdate=true;this.tint=u;
   this.uniforms.uPose.value=t;this.uniforms.uTint.value=u;
  }
- begin(){this.frame++;for(const p of this.pieces.values())p.n=0;}
+ begin(){this.frame++;this.building=0;for(const p of this.pieces.values())p.n=0;}
  /** The row of a person; `fresh` when it is new and has no pose yet. */
  row(id:number):{row:number;fresh:boolean}{
   this.seen.set(id,this.frame);const r=this.rowOf.get(id);if(r!==undefined)return {row:r,fresh:false};const n=this.free.pop()??this.top++;if(n>=this.cap)this.grow(n+1);this.rowOf.set(id,n);return {row:n,fresh:true};
@@ -32,9 +32,17 @@ export class HumanCrowd{
  skinAt(row:number){this.dirtyPose=true;return row*ROW.width*4;}
  get poseArray(){return this.P;}
  place(row:number,x:number,y:number,z:number,yaw:number,sx:number,sy:number,sz:number,female:number){const o=row*ROW.width*4+SKIN_FLOATS,P=this.P;P[o]=x;P[o+1]=y;P[o+2]=z;P[o+3]=yaw;P[o+4]=sx;P[o+5]=sy;P[o+6]=sz;P[o+7]=female;this.dirtyPose=true;}
+ /** The same joints for a second row (a load in its own colours). */
+ copyRow(from:number,to:number){const w=ROW.width*4;this.P.copyWithin(to*w,from*w,from*w+w);this.dirtyPose=true;}
  tints(row:number,c:Uint8Array){this.C.set(c,row*TINTS*4);this.dirtyTint=true;}
  wear(row:number,id:string,q:Q){
-  const k=id+'|'+q;let p=this.pieces.get(k);if(!p){p=this.make(id,q);this.pieces.set(k,p);}
+  let p=this.byDetail[q].get(id);if(!p){
+   // new shapes a few at a time once the picture stands: until then the next detail of the same piece
+   if(this.frame>20&&this.building>6&&!GEO.has(id+q)){for(const o of [1,2,3,0]){const e=this.byDetail[o].get(id);if(e){this.push(e,row);return;}}if(this.building>30)return;}
+   const t=performance.now();p=this.make(id,q);this.building+=performance.now()-t;this.byDetail[q].set(id,p);this.pieces.set(id+'|'+q,p);}
+  this.push(p,row);
+ }
+ private push(p:Piece,row:number){
   if(p.n>=p.rows.length){const r=new Float32Array(p.rows.length*2);r.set(p.rows);p.rows=r;p.attr=new THREE.InstancedBufferAttribute(r,1);p.attr.setUsage(THREE.DynamicDrawUsage);p.geo.setAttribute('aRow',p.attr);p.geo.dispose();}
   p.rows[p.n++]=row;p.used=this.frame;
  }
@@ -47,7 +55,7 @@ export class HumanCrowd{
  end(shadows:boolean){
   let draws=0,tris=0;
   for(const [k,p] of this.pieces){
-   p.geo.instanceCount=p.n;p.mesh.visible=p.n>0;p.mesh.castShadow=shadows&&!k.endsWith('|3');if(!p.n){if(this.frame-p.used>900){this.root.remove(p.mesh);p.geo.dispose();this.pieces.delete(k);}continue;}
+   p.geo.instanceCount=p.n;p.mesh.visible=p.n>0;p.mesh.castShadow=shadows&&!k.endsWith('|3');if(!p.n){if(this.frame-p.used>900){this.root.remove(p.mesh);p.geo.dispose();this.pieces.delete(k);this.byDetail[+k.slice(-1)].delete(k.slice(0,-2));}continue;}
    p.attr.clearUpdateRanges();p.attr.addUpdateRange(0,p.n);p.attr.needsUpdate=true;draws++;tris+=p.n*p.tris;
   }
   if(this.dirtyPose){this.pose.needsUpdate=true;this.dirtyPose=false;}if(this.dirtyTint){this.tint.needsUpdate=true;this.dirtyTint=false;}

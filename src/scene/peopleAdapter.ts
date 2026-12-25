@@ -1,7 +1,7 @@
 /** Glue between the game and the shared character rig (src/scene only). world.ts calls four small methods; everything about
  * how a person is dressed and animated lives in characterRig / characterAnim / characterRigLayer.
  *
- * PEOPLE SETS: 'rig' is the new shared rig; 'legacy' is the archived original (the merged unitGeo body plus wornGarments and
+ * PEOPLE SETS: 'human' (default) is the jointed body of src/scene/human; 'rig' is the shared rigid rig before it; 'legacy' is the archived original (the merged unitGeo body plus wornGarments and
  * wornArmor), kept intact and selectable. Choose with ?people=legacy|rig or localStorage 'hearthwild.people'. If the rig ever
  * throws while drawing, the adapter switches itself to legacy for the rest of the session rather than leave people invisible.
  *
@@ -33,14 +33,15 @@ export const FINE_HEX={blueCloth:pigmentRow('woadBlue').hex,purpleCloth:pigmentR
 import {earnedHex} from '../game/palette/rules';
 import {earnSkin,earnLook} from './eraPalette';
 import {lookForSkin,roleOf,LOOKS} from './peopleLook';
+import {HumanLayer} from './human/humanLayer';
 import {CharacterRigLayer,type PeopleIdentity,type PeopleSet,type PeopleWorld} from './characterRigLayer';
 import type {ProjectLike,UnitLike} from './characterAnim';
 import {bodyClassFor,type RigGear} from './characterRig';
 
 export function readPeopleSet():PeopleSet{
- try{const q=typeof location!=='undefined'?new URLSearchParams(location.search).get('people'):null;if(q==='legacy'||q==='rig')return q;if(q==='rig1')return 'rig';}catch{/* fall through */}
- try{const s=typeof localStorage!=='undefined'?localStorage.getItem('hearthwild.people'):null;if(s==='legacy'||s==='rig')return s;if(s==='rig1')return 'rig';}catch{/* fall through */}
- return 'rig';
+ try{const q=typeof location!=='undefined'?new URLSearchParams(location.search).get('people'):null;if(q==='legacy'||q==='rig'||q==='human')return q;if(q==='rig1')return 'rig';}catch{/* fall through */}
+ try{const s=typeof localStorage!=='undefined'?localStorage.getItem('hearthwild.people'):null;if(s==='legacy'||s==='rig'||s==='human')return s;if(s==='rig1')return 'rig';}catch{/* fall through */}
+ return 'human';
 }
 /** ?people=rig1 (or localStorage 'hearthwild.people'='rig1') keeps the first rig's culture-colour look instead of the people-v2 identities. */
 export function readRigV1():boolean{
@@ -53,10 +54,10 @@ export const civForTeam=(seed:number,team:number):CivId=>CIV_IDS[(hashSeed(seed,
 /** A test field dresses each side in one plain strong colour. Villages never set this: they keep their own dress. */
 export const battleColours=new WeakMap<Game,Record<number,string>>();
 export class PeopleAdapter{
- v1=readRigV1();set:PeopleSet;layer:CharacterRigLayer|null=null;private failed=false;private scene:THREE.Scene;private game:Game|null=null;private projects=new Map<number,ProjectLike>();private alive=new Set<number>();
+ v1=readRigV1();set:PeopleSet;layer:CharacterRigLayer|HumanLayer|null=null;private failed=false;private scene:THREE.Scene;private game:Game|null=null;private projects=new Map<number,ProjectLike>();private alive=new Set<number>();
  private cultures=new Map<string,ReturnType<typeof cultureForCiv>>();private world:PeopleWorld|null=null;private errors=0;
- constructor(scene:THREE.Scene,set:PeopleSet=readPeopleSet()){this.scene=scene;this.set=set;if(set==='rig'){try{this.layer=new CharacterRigLayer(scene);}catch(e){this.fail(e);}}}
- get active(){return this.set==='rig'&&!!this.layer&&!this.failed;}
+ constructor(scene:THREE.Scene,set:PeopleSet=readPeopleSet()){this.scene=scene;this.set=set;if(set!=='legacy'){try{this.layer=set==='human'?new HumanLayer(scene):new CharacterRigLayer(scene);}catch(e){this.fail(e);}}}
+ get active(){return this.set!=='legacy'&&!!this.layer&&!this.failed;}
  private fail(e:unknown){this.failed=true;this.set='legacy';this.layer?.dispose();this.layer=null;if(this.errors++===0)console.error('people rig disabled, legacy people restored:',e);}
  private culture(game:Game,team:number){
   // a society dresses in its own CivSkin; a game without skins (or the neutral skin) keeps the old per-team civ
@@ -66,7 +67,7 @@ export class PeopleAdapter{
  }
  private build(game:Game):PeopleWorld{
   const g=game,identities=new Map<number,PeopleIdentity>();
-  return {time:g.state.time,timeScale:g.state.paused?1:Math.max(1,g.state.speed||1),season:SEASONS[calendar(g).phase]??'summer',era:g.state.age||1,
+  return {time:g.state.time,timeScale:g.state.paused?1:Math.max(1,g.state.speed||1),ageOf:team=>g.tribe(team)?.age??g.state.age??0,season:SEASONS[calendar(g).phase]??'summer',era:g.state.age||1,
    identity:team=>{let id=identities.get(team);if(id)return id;const earned=societyPaletteCached(g,team),uniform=battleColours.get(g)?.[team];id={culture:this.culture(g,team),teamColor:uniform??earnedHex((TEAM_STYLE[team]||TEAM_STYLE[0]).unit,'cloth',earned),affiliation:uniform??armorAffiliationColor(g,team),...(uniform?{uniform}:{}),...(this.v1?{}:{look:earnLook(lookOfPeople(earnSkin(skinOfTeam(g.state,team),earned),civForTeam(g.state.seed,team)),earned)})};identities.set(team,id);return id;},
    roleOf:u=>{const unit=u as unknown as Unit;const recipe=this.projects.get(u.id)?.recipe;
     return roleOf({type:unit.type,bodyClass:bodyClassFor(u as unknown as UnitLike,g.state.time),farming:!!unit.farmTool,hunting:unit.searchJob==='hunt',recipe,scouting:!!unit.scoutProvisions,trading:unit.caravanRoute!==undefined||!!unit.tradeCargoPending});},
