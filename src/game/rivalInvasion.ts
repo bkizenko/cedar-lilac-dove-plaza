@@ -48,6 +48,7 @@ import {aimAgainst,goalFor,AIM_WORDS,WAR_AIMS,type WarAim} from './campaign/aims
 import {agreeSocietyTruce} from './societyRelations';
 import {countCampaign,lostTo,openAccount} from './campaign/account';
 import './campaign/terms';
+import './campaign/relief';
 import {learnPlan,PLANS,type SiegePlan} from './campaign/tactics';
 import {yearSecondsOf} from './calendarPacing';
 import {rulerOf} from './rulersRuntime';
@@ -387,7 +388,7 @@ export function tickRivalInvasion(g:Game){
  }
  if(!s)return;
  // nobody stays under the orders of a war that is over
- for(const u of g.state.units)if(u.host!==undefined&&!s.campaigns.some(c=>c.id===u.host&&LIVE.includes(c.phase)))leaveHost(u);
+ for(const u of g.state.units)if(u.host!==undefined&&!s.campaigns.some(c=>c.id===u.host&&LIVE.includes(c.phase))&&!g.state.reliefs?.some(r=>r.id===u.host))leaveHost(u);
  for(const c of [...s.campaigns]){
   if(!LIVE.includes(c.phase))continue;
   const hall=g.state.buildings.find(b=>b.id===c.hallId);

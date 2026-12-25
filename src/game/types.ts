@@ -759,6 +759,7 @@ export type GameState = {
   rivalInvasion?:import('./rivalInvasion').InvasionState;
   /** what each people learned of taking towns: tries and wins by plan (campaign/tactics.ts) */
   warLessons?:Record<string,import('./campaign/tactics').Lessons>;
+  reliefs?:import('./campaign/relief').Relief[];
   warAccounts?:import('./campaign/account').WarAccount[];
   towerPlacement?:import('./towerPlatforms').TowerPlatform;
   fibre?:import('./fibre').FibreState;
@@ -957,6 +958,7 @@ export type GameState = {
   event: "none" | "herd";
   eventT: number;
   weather: Weather;
+  /** snow lying at home, 0..1, and whether it is falling now (winterWeather.ts); absent = none */snow?: number;snowfall?: true;
   weatherT: number;
   birthT: number;
   marketT: number;

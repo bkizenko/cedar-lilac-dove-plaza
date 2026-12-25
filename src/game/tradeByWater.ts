@@ -11,6 +11,7 @@ import {SAILING_RULES} from './sailingRules';
 import {windNow,sailPolar,offWindAngle,strengthFactor} from './wind';
 import {seaExplorationOwnsBoat} from './seaExplorationReservations';
 import {observedCoastalLandings} from './coastalStrategy';
+import {knownStructures} from './structureKnowledge';
 import {observedSeaStorm} from './seaStorms';
 import {portBlockaded,vesselOf} from './navalPorts';
 import {requestWaterNavigation} from './waterTravel';
@@ -61,9 +62,13 @@ export function bankNear(g:Game,near:P,to:P):P|null{
   if([[-1,0],[1,0],[0,-1],[0,1]].every(([dx,dz])=>g.walkable(x+dx,z+dz)))return{x,z};}
  return null;
 }
-/** Landings by a hall that this people has itself seen. */
+/** Landings by a hall that this people has itself seen. Who knows where the hall stands but never saw its beach looks for one when the ship is there: any master follows a shore. */
 export type HallSite=Pick<Building,'team'|'x'|'z'>;
-export function knownLandings(g:Game,team:number,hall:HallSite){return observedCoastalLandings(g,team,hall,team===0?(x,z)=>g.exploredAt(x,z):undefined);}
+export function knownLandings(g:Game,team:number,hall:HallSite){
+ const seen=observedCoastalLandings(g,team,hall,team===0?(x,z)=>g.exploredAt(x,z):undefined);if(seen.length)return seen;
+ const heard=team===0?g.exploredAt(hall.x,hall.z):knownStructures(g,team,hall.team).some(f=>f.site.type==='townhall'&&Math.hypot(f.site.x-hall.x,f.site.z-hall.z)<4);
+ return heard?observedCoastalLandings(g,team,hall,()=>true):seen;
+}
 export type Course={homeSea:P;homeLand:P;farSea:P;farLand:P;points:P[]};
 const courses=new WeakMap<Game,{state:GameState;rows:Map<string,{until:number;course:Course|null}>}>();
 /** A course from water at `from` to the bank nearest that hall, or null when the two share no water we know of. */

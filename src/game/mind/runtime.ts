@@ -28,7 +28,7 @@ import {ownPrestigeView,prestigeCurve,usefulTradeCount,PRESTIGE_SCORE_RULES,type
 import {clamp01} from '../rulerCore';
 import {MIND_RULES,mindTemperament,standing,goalStates,scoreProjects,reviewAgenda,buildReport,satisfaction,type MindFacts,type Project,type Rival,type MindReport,type Scored,type Standing,type GoalState,type Commitment} from './core';
 import {ringCells,offsetHull,insideHull,pickGates,RING_CELL,type P} from './ring';
-import {WALL_TYPES,bendRound,cellKey,gateTraffic,groundJudge,insideLoop,naturalBarrier} from '../wallRing';
+import {WALL_TYPES,bendRound,cellKey,gateTraffic,groundJudge,insideLoop,naturalBarrier,openWay,throughway} from '../wallRing';
 import {ensureMindState,type MindTeam,type RingPlan,type TownWall} from './state';
 import {strategyOf} from '../strategy/state';
 import {reviewStrategy} from '../strategy/brain';
@@ -146,7 +146,8 @@ export function planRing(g:Game,team:number,hall:P,reach?:number):RingPlan|null{
  const loop=ringCells(core.points,R.ringMargin);if(loop.length<12)return null;
  const natural=loop.map(c=>naturalBarrier(g,c.x,c.z)),n=loop.length;
  const smooth=gateTraffic(g,team,loop,hall,{hull:offsetHull(core.points,R.ringMargin),reach:R.coreMetres*2.2});
- const count=n<28?2:n<52?3:4,gates=pickGates(smooth,natural.map(x=>!x),count,Math.max(4,Math.floor(n/(count+1))));
+ const count=n<28?2:n<52?3:4,apart=Math.max(4,Math.floor(n/(count+1))),pick=(ok:(k:number)=>boolean)=>pickGates(smooth,natural.map((x,k)=>!x&&ok(k)),count,apart);
+ let gates=pick(k=>throughway(g,loop,k));if(!gates.length)gates=pick(k=>throughway(g,loop,k,'line'));if(!gates.length)gates=pick(()=>true);
  return{cx:hall.x,cz:hall.z,plannedAt:g.state.time,...(reach?{core:reach}:{}),cells:loop.map((c,k)=>({x:c.x,z:c.z,k:natural[k]?'n' as const:gates.includes(k)?'g' as const:'w' as const}))};
 }
 export type RingStatus={total:number;natural:number;built:number;sites:number;open:number;gates:number;gatesBuilt:number;closed:number;/** share of adjacent pairs among built sections that share an edge with another built or natural cell */contiguous:number};
@@ -200,8 +201,8 @@ export function stepRing(g:Game,team:number,limit=1,town:TownWall|undefined=team
   if(cells[k].k!=='g'||has(k))continue;
   if(!canPay(g,team,'gate',plan))return false;
   // the planned cell, else the nearest wall cell along the line that takes a gate
-  for(let d=0;d<=Math.max(3,Math.floor(n/6));d++)for(const step of d?[d,-d]:[0]){
-   const j=(k+step+n)%n;if(step!==0&&(cells[j].k!=='w'||has(j)))continue;
+  for(const ask of ['ground','line',null] as const)for(let d=0;d<=Math.max(3,Math.floor(n/6));d++)for(const step of d?[d,-d]:[0]){
+   const j=(k+step+n)%n;if(step!==0&&(cells[j].k!=='w'||has(j))||ask&&!throughway(g,cells,j,ask))continue;
    const b=place(g,team,'gate',cells[j].x,cells[j].z);if(!b)continue;
    const a=cells[(j+1)%n],c=cells[(j+n-1)%n];b.gateFacing=Math.abs(a.x-c.x)>=Math.abs(a.z-c.z)?'north':'east';
    if(j!==k){cells[k].k='w';cells[j].k='g';}
@@ -252,7 +253,7 @@ function settleLine(g:Game,team:number,plan:RingPlan){
   const fellable=Array.from({length:len},(_,i)=>cells[(start+1+i)%n]).every(c=>[...g.state.trees,...g.state.forage].some(t=>t.amount>0&&Math.hypot(t.x-c.x,t.z-c.z)<2.4));
   if(!wide||fellable&&wide.next.length>n+4){for(let i=0;i<len;i++){const c=cells[(start+1+i)%n];given.add(cellKey(c.x,c.z));}continue;}
   const {next}=wide;
-  if(gate||!next.some(c=>c.k==='g')){const fresh=next.slice(n-wide.len).filter(c=>c.k==='w');const c=fresh[Math.floor(fresh.length/2)];if(c)c.k='g';}
+  if(gate||!next.some(c=>c.k==='g')){const fresh=next.slice(n-wide.len).filter(c=>c.k==='w');const mid=fresh.length>>1,c=fresh.map((c,i)=>({c,i})).sort((p,q)=>Number(throughway(g,next,next.indexOf(q.c)))-Number(throughway(g,next,next.indexOf(p.c)))||Math.abs(p.i-mid)-Math.abs(q.i-mid))[0]?.c;if(c)c.k='g';}
   plan.cells=next;
  }
 }
@@ -521,6 +522,7 @@ export function reviewMind(g:Game,team:number):Commitment[]{
  // A wall is raised by a people with bread in store and a reason to fear, and one in real danger does not weigh it against its other works.
  const review=(at:P,town:TownWall,danger:Danger,willing:boolean,facts:MindFacts)=>{
   const ring=town.ring;if(!ring)return;
+  if(ring.started&&openWay(g,team,ring.cells,at)!==null&&team===0)g.banner('The wall had shut people out: a way through was opened for a gate',6);
   if(ring.closedAt===undefined&&ringStatus(g,team,ring).closed>=1){ring.closedAt=g.state.time;if(team===0)g.banner('The wall round the town is closed: every way in is through a gate',6);}
   const fed=seasonSafe(g,team,450)?{...facts,foodSeconds:Math.max(facts.foodSeconds,450)}:facts; // raw food in the house is food (autoWorth.ts)
   // A wall once begun is finished, whatever else the council takes up next. Whether to begin one is asked of the years ahead (ahead.ts): it is one work among all, worth what it keeps safe.
