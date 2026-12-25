@@ -24,6 +24,7 @@ import {newAdvanceTactic} from './playerTactical';
 import {tuningOf} from './combatTuning';
 import {noticeMeters} from './ranks';
 import {placeOf} from './heldRanks';
+import {tickBreaking} from './company/breaking';
 import {dreadOf,pushFeeling,rideAgain} from './charge';
 import {tellTwice} from './looseBody';
 import {withdrawSocietyRaid} from './rivalActivity';
@@ -121,7 +122,7 @@ const DREAD_METERS=14,DREAD=.022;
 const causes=new WeakMap<Unit,Cause>(),WHY:Record<keyof Cause,string>={fell:'Too many fell',odds:'Outnumbered',behind:'Attacked from behind',hurt:'Badly hurt',ran:'Others ran',dread:'Terrified',charge:'They could not face the charge',driven:'Driven back'};
 const whyBroken=(c:Cause)=>WHY[(Object.keys(WHY) as (keyof Cause)[]).reduce((a,b)=>c[b]>c[a]?b:a)];
 /** People who plainly outnumber the enemy, friends coming up included, do not run: only the badly hurt do, or those hopelessly outmatched in arms. */
-function holdsTheField(g:Game,u:Unit){
+export function holdsTheField(g:Game,u:Unit){
  if(u.hp<u.maxHp*R.spentHp)return false;let n=1,m=0,us=strength(u),them=0;
  eachNear(g,u.x,u.z,R.sightMeters,o=>{if(o===u||!fighter(o)&&o.order!=='attack'||isLeaving(o))return;if(o.team===u.team){n++;us+=strength(o);}else if(g.isFoe(u.team,o.team)){m++;them+=Math.min(R.mostOne,strength(o));}}); // nobody runs from one man, however strong
  return n>m&&them<us*R.hopelessArms;
@@ -448,7 +449,7 @@ export function tickBattle(g:Game,dt:number){
  const first=!hot.has(g),warm=t-(hot.get(g)??-1e9)<R.hotSeconds;
  if(first)hot.set(g,g.state.units.some(u=>u.nerve!==undefined||u.rout)?t:-1e9);
  if(!warm&&!g.state.units.some(u=>u.nerve!==undefined||u.rout)){fallen.delete(g);return;}
- reviewNerve(g,acc);groupMorale(g);
+ reviewNerve(g,acc);tickBreaking(g);groupMorale(g);
 }
 /** Plain reading for the panels. */
 /** Turning away from someone who is striking at you: a few slow steps with your back half open. Friends still fighting them, or ranks that hold, make it easier. */

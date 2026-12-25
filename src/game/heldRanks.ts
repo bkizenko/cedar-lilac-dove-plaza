@@ -7,6 +7,7 @@ import {eachNear} from './strike';
 import {taskOf} from './fieldCommand';
 import {byHand} from './fighterHands';
 import {hurried} from './looseBody';
+import {stageOf} from './company/breaking';
 import {combatLevel} from './warfare';
 import {fighter,nerveOf,strength} from './battle';
 
@@ -17,7 +18,7 @@ export const HOLD_RULES={tickSeconds:.2,/** a company smaller than this is only 
  /** how well someone keeps rank: raw, drilled, for each step of experience */raw:.3,drill:.4,each:.07,
  /** how far from the own place someone goes for a foe: the practised and the raw; the ends of a line may close round a shorter one */leash:1.1,rawLeash:4,endLeash:3.5,
  /** nerve below which rank is lost, for the raw */unsteady:.5,/** someone who has left the ranks is his own man this long */looseSeconds:7,/** a raw man runs after those who flee, this often a second */chase:.35,
- /** the front has met the foe */contact:2.2,/** a foe this near and the front looks to them */near:15,/** metres a second a front gives or wins */push:.7,give:.35,
+ /** the front has met the foe */contact:2.2,/** a foe this near and the front looks to them */near:15,/** metres a second a front gives or wins */push:.7,give:.35,/** and one that gives ground on purpose */yield:1.3,
  /** radians a second a company turns: raw and drilled; and with the enemy upon it */turn:.45,drilledTurn:1.3,pressedTurn:.3,/** how strongly each is drawn to the own place */draw:1.1,catchUp:1.35,/** falling in before a march takes no longer than this */formSeconds:2.5,/** how strongly the body follows its guide */follow:.1,/** the guide waits when people are this far out of place */waitMeters:3.2,
  /** ranks behind that still help the front man */support:3,/** ranks that reach nobody for this long let their people go, for so long */stuckSeconds:7,freeSeconds:9} as const;
 const R=HOLD_RULES;
@@ -110,6 +111,8 @@ function lead(g:Game,b:Body,dt:number){
   if(ahead===Infinity||ahead>R.contact+.3&&!on)v=0;else if(ahead>R.contact+.3){const pace=Math.min(...front.map(u=>g.travelSpeed(u)),9);v=Math.min(pace*b.wait,(ahead-R.contact)/dt);}
   else if(front.length){let us=0;for(const u of front){const s=b.slots[b.place.get(u.id)!];us+=strength(u)*(.5+.5*nerveOf(u))*(s.oz>-R.support*2.2?1:.35);}
    const lean=clamp((us-them)/Math.max(.5,us+them)*2,-1,1);b.press+=(lean-b.press)*Math.min(1,dt);v=b.press>0?b.press*R.push*(ahead<1.2||!on?0:1):b.press*R.give;}
+  // Giving ground: step by step, with the face to the enemy.
+  if(ahead<9&&stageOf(b.members[0])==='yielding')v=-R.yield*(.6+.4*b.keep);
   b.vx=fx*v;b.vz=fz*v;const x=b.x+b.vx*dt,z=b.z+b.vz*dt;if(g.walkable(x,z)){b.x=x;b.z=z;}else b.vx=b.vz=0;return;
  }
  if(going.length*2>=b.members.length){
