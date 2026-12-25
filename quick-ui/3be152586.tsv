@@ -1,0 +1,45 @@
+typecheck	ok
+critical-notice.test.mjs	ok	# pass 4
+hearth-glance.test.mjs	ok	# pass 31
+moment-feed.test.mjs	ok	# pass 7
+soldier-controls.test.mjs	ok	# pass 7
+hud-docks-layout.test.mjs	ok	# pass 8
+quiet-hud.test.mjs	ok	# pass 4
+trade-ui-people.test.mjs	ok	# pass 3
+battle-field.test.mjs	ok	# pass 11
+compact-hud.test.mjs	ok	# pass 5
+hearth-glance-ui.test.mjs	ok	# pass 9
+quick-deals.test.mjs	FAILED
+quick-deals.test.mjs	not ok 1 - the people with the best deal stand first, those at war last and without deals
+quick-deals.test.mjs	  ---
+quick-deals.test.mjs	  duration_ms: 7.411835
+quick-deals.test.mjs	  type: 'test'
+quick-deals.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/quick-deals.test.mjs:6:1'
+quick-deals.test.mjs	  failureType: 'testCodeFailure'
+quick-deals.test.mjs	  error: "Cannot read properties of undefined (reading 'water')"
+quick-deals.test.mjs	  code: 'ERR_TEST_FAILURE'
+quick-deals.test.mjs	  name: 'TypeError'
+quick-deals.test.mjs	  stack: |-
+quick-deals.test.mjs	    DealCard (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/ui/deals/QuickDeals.tsx:14:100)
+quick-deals.test.mjs	    Object.react_stack_bottom_frame (/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/node_modules/react-dom/cjs/react-dom-server-legacy.node.development.js:9808:18)
+quick-deals.test.mjs	    renderWithHooks (/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/node_modules/react-dom/cjs/react-dom-server-legacy.node.development.js:5062:19)
+quick-deals.test.mjs	    renderElement (/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/node_modules/react-dom/cjs/react-dom-server-legacy.node.development.js:5497:23)
+quick-deals.test.mjs	    retryNode (/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/node_modules/react-dom/cjs/react-dom-server-legacy.node.development.js:6417:31)
+quick-deals.test.mjs	--
+quick-deals.test.mjs	not ok 2 - a card says what goes, what comes and who walks
+quick-deals.test.mjs	  ---
+quick-deals.test.mjs	  duration_ms: 0.281595
+quick-deals.test.mjs	  type: 'test'
+quick-deals.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/quick-deals.test.mjs:8:1'
+quick-deals.test.mjs	  failureType: 'testCodeFailure'
+quick-deals.test.mjs	  error: "Cannot read properties of undefined (reading 'water')"
+quick-deals.test.mjs	  code: 'ERR_TEST_FAILURE'
+quick-deals.test.mjs	  name: 'TypeError'
+quick-deals.test.mjs	  stack: |-
+quick-deals.test.mjs	    DealCard (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/ui/deals/QuickDeals.tsx:14:100)
+quick-deals.test.mjs	    Object.react_stack_bottom_frame (/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/node_modules/react-dom/cjs/react-dom-server-legacy.node.development.js:9808:18)
+quick-deals.test.mjs	    renderWithHooks (/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/node_modules/react-dom/cjs/react-dom-server-legacy.node.development.js:5062:19)
+quick-deals.test.mjs	    renderElement (/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/node_modules/react-dom/cjs/react-dom-server-legacy.node.development.js:5497:23)
+quick-deals.test.mjs	    retryNode (/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/node_modules/react-dom/cjs/react-dom-server-legacy.node.development.js:6417:31)
+troubles.test.mjs	ok	# pass 11
+engine-worker-lifecycle.test.mjs	ok	# pass 1
