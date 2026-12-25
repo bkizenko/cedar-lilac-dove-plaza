@@ -1,0 +1,50 @@
+typecheck	ok
+sea-war.test.mjs	FAILED
+boat-selection.test.mjs	FAILED
+boat-selection.test.mjs	not ok 1 - scripts/boat-selection.test.mjs
+boat-selection.test.mjs	  ---
+boat-selection.test.mjs	  duration_ms: 2721.809377
+boat-selection.test.mjs	  type: 'test'
+boat-selection.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/boat-selection.test.mjs:1:1'
+boat-selection.test.mjs	  failureType: 'testCodeFailure'
+boat-selection.test.mjs	  exitCode: 1
+boat-selection.test.mjs	  signal: ~
+boat-selection.test.mjs	  error: 'test failed'
+boat-selection.test.mjs	  code: 'ERR_TEST_FAILURE'
+boat-selection.test.mjs	  ...
+boat-selection.test.mjs	1..1
+boat-selection.test.mjs	# tests 1
+boat-selection.test.mjs	# suites 0
+boat-selection.test.mjs	# pass 0
+land-trade-carriers.test.mjs	FAILED
+land-trade-carriers.test.mjs	not ok 1 - a two-cart shipment can bypass the nearer foot carriers and save both legs
+land-trade-carriers.test.mjs	  ---
+land-trade-carriers.test.mjs	  duration_ms: 995.83534
+land-trade-carriers.test.mjs	  type: 'test'
+land-trade-carriers.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/land-trade-carriers.test.mjs:70:1'
+land-trade-carriers.test.mjs	  failureType: 'testCodeFailure'
+land-trade-carriers.test.mjs	  error: |-
+land-trade-carriers.test.mjs	    Expected values to be strictly deep-equal:
+land-trade-carriers.test.mjs	    + actual - expected
+land-trade-carriers.test.mjs	    
+land-trade-carriers.test.mjs	    + Set(6) {
+land-trade-carriers.test.mjs	    +   691,
+land-trade-carriers.test.mjs	    +   692,
+land-trade-carriers.test.mjs	    +   693,
+land-trade-carriers.test.mjs	    +   694,
+land-trade-carriers.test.mjs	--
+land-trade-carriers.test.mjs	not ok 2 - nearby workers keep small shipments, and carts committed elsewhere stay home
+land-trade-carriers.test.mjs	  ---
+land-trade-carriers.test.mjs	  duration_ms: 1382.937481
+land-trade-carriers.test.mjs	  type: 'test'
+land-trade-carriers.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/land-trade-carriers.test.mjs:98:1'
+land-trade-carriers.test.mjs	  failureType: 'testCodeFailure'
+land-trade-carriers.test.mjs	  error: |-
+land-trade-carriers.test.mjs	    Expected values to be strictly equal:
+land-trade-carriers.test.mjs	    
+land-trade-carriers.test.mjs	    '' !== 'too-heavy'
+land-trade-carriers.test.mjs	    
+land-trade-carriers.test.mjs	  code: 'ERR_ASSERTION'
+land-trade-carriers.test.mjs	  name: 'AssertionError'
+land-trade-carriers.test.mjs	  expected: 'too-heavy'
+land-trade-carriers.test.mjs	  actual: ''
