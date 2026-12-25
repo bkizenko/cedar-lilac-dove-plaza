@@ -12,7 +12,6 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-latest
-    continue-on-error: true # helper runs: the answer is in the results branch, never a failure mail to the owner
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -42,4 +41,4 @@ jobs:
         run: |
           D="look-${GITHUB_REF_NAME#claude/look-}/${GITHUB_SHA::9}"; mkdir -p "/tmp/r/$D"; cp out/*.jpg out/log.txt "/tmp/r/$D/" || true
           git config user.name Claude; git config user.email noreply@anthropic.com; git clean -fdq; git checkout -q -f .
-          for i in 1 2 3 4 5 6 7 8 9 10; do git fetch -q origin claude/check-results; git checkout -q -f -B claude/check-results origin/claude/check-results; cp -r /tmp/r/* .; git add "$D"; git commit -qm "$D"; git push -q origin HEAD:claude/check-results && exit 0; sleep $((i*3+RANDOM%5)); done; exit 0
+          for i in 1 2 3 4 5; do git fetch -q origin claude/check-results; git checkout -q -f -B claude/check-results origin/claude/check-results; cp -r /tmp/r/* .; git add "$D"; git commit -qm "$D"; git push -q origin HEAD:claude/check-results && exit 0; sleep $((i*3)); done; exit 1

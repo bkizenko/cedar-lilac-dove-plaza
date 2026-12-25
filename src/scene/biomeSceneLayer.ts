@@ -9,6 +9,7 @@ import {BiomeVegetation,BiomeDressing,resourceTreeForm,BIOME_VEGETATION_RULES,ty
 import type {DressingForm} from './vegetationKit';
 import {peekGeology} from './painterGeology';
 import {BotanicalForest} from './botanicalForest';
+import {setTreeCut} from './treeBotany';
 import {treeBudget,type TreeDetail} from '../game/graphicsSettings';
 import {FillerForest,type FillerTree,type FillerBlob} from './fillerForest';
 import {DRAW_DISTANCE_RULES,type DrawBands} from '../game/drawDistance';
@@ -237,13 +238,13 @@ export class BiomeSceneLayer {
  private lastDetail:TreeDetail|undefined;private filler:FillerForest|null=null;private fillerOut:{trees:FillerTree[];blobs:FillerBlob[]}={trees:[],blobs:[]};private buildingHash=new Map<number,{x:number;z:number;r:number}[]>();private buildingCount=-1;
  lastFiller:{detailEff:number;farEff:number;trees:number;blobs:number;deferred:number;treeCapped:boolean;blobCapped:boolean}|null=null;
  constructor(scene:THREE.Scene,game:BiomeSceneGame,grid:EcologicalProvinceGrid,style:VegetationStyle='classic',treeSet:TreeSet=loadTreeSet()){
-  this.grid=grid;this.style=style;this.treeSet=treeSet;const seed=game.state.seed,desert=(game.state.worldOptions?.region??game.world.mapgen?.preset)==='desert';
+  this.grid=grid;this.style=style;this.treeSet=treeSet;setTreeCut(treeSet==='facet');const seed=game.state.seed,desert=(game.state.worldOptions?.region??game.world.mapgen?.preset)==='desert';
   const profileAt=(x:number,z:number)=>{
    const p=provinceAt(grid,x,z);
    return desert?desertCanopy[p.kind]??p:p;
   };
-  if(style==='painterly'&&treeSet==='botanical'){const w=game.world.mapgen?.wind,wl=w?Math.hypot(w.x,w.z)||1:0;this.stands=standFieldFor(game,grid);
-   this.trees=new BotanicalForest(scene,{seed,desert,ecology:this.stands??undefined,siteAt:(x,z)=>treeSiteAt(game,grid,x,z),baseFormAt:(id,x,z)=>{const p=profileAt(x,z);return {base:toBaseForm(resourceTreeForm(id,p,seed)),kind:p.kind};},wind:w?[w.x/wl,w.z/wl]:undefined,
+  if(style==='painterly'&&treeSet!=='lobed'){const w=game.world.mapgen?.wind,wl=w?Math.hypot(w.x,w.z)||1:0;this.stands=standFieldFor(game,grid);
+   this.trees=new BotanicalForest(scene,{seed,desert,cut:treeSet==='facet',ecology:this.stands??undefined,siteAt:(x,z)=>treeSiteAt(game,grid,x,z),baseFormAt:(id,x,z)=>{const p=profileAt(x,z);return {base:toBaseForm(resourceTreeForm(id,p,seed)),kind:p.kind};},wind:w?[w.x/wl,w.z/wl]:undefined,
     nearMetres:DETAIL_RULES.treeNear,farMetres:BIOME_VEGETATION_RULES.farMetres,lowFarMetres:BIOME_VEGETATION_RULES.lowFarMetres,stumpHeightScale:BIOME_VEGETATION_RULES.stumpHeightScale});
    this.filler=new FillerForest({seed,size:game.world.size,height:(x,z)=>game.height(x,z),waterAt:(x,z)=>game.waterAt(x,z),
     provinceAt:(x,z)=>{const p=provinceAt(grid,x,z);return {kind:p.kind,treeDensityPerHectare:p.treeDensityPerHectare};},
@@ -279,7 +280,7 @@ export class BiomeSceneLayer {
      if(r.deferred>0)changedAgain=true;
     }else this.lastFiller=null;}
    this.logs.sync(game.state.trees,camera);treeReport=this.trees.sync(game.state.trees,context);this.treeIn=changedAgain?.0:quality==='high'?BIOME_SCENE_RULES.treeRefreshSeconds:BIOME_SCENE_RULES.treeRefreshSecondsLow;}
-  if(this.dressingIn<=0||changed){let floor:{cover:(x:number,z:number)=>number;stand?:(x:number,z:number)=>{species:string;open:number}}|undefined;if(this.style==='painterly'&&this.treeSet==='botanical'){this.canopy.update(game.state.trees);floor=this.stands?{cover:this.canopy.cover,stand:(x:number,z:number)=>({species:this.stands!.at(x,z).primary,open:openAt(game.state.seed,x,z)})}:this.canopy;}
+  if(this.dressingIn<=0||changed){let floor:{cover:(x:number,z:number)=>number;stand?:(x:number,z:number)=>{species:string;open:number}}|undefined;if(this.style==='painterly'&&this.treeSet!=='lobed'){this.canopy.update(game.state.trees);floor=this.stands?{cover:this.canopy.cover,stand:(x:number,z:number)=>({species:this.stands!.at(x,z).primary,open:openAt(game.state.seed,x,z)})}:this.canopy;}
    /* zoomed far out the ground dressing is a pixel or two tall: none is built */const all=(view?.lift??0)>BIOME_SCENE_RULES.dressingMaxEyeMetres?[]:biomeDressingCandidates(game,this.grid,camera,quality,this.style,floor),points=quality==='high'?all:all.filter(pt=>!DETAILED_GRASS_KINDS.has(pt.kind as string));dressingCount=this.dressing.sync(points,context,(x,z)=>dressingGroundAllowed(game,x,z));this.dressingIn=BIOME_SCENE_RULES.dressingRefreshSeconds;}
   return {treeReport,dressingCount};
  }

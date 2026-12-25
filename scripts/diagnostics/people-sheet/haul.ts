@@ -1,0 +1,30 @@
+/** The studio for carts, tack and riders. */
+import * as THREE from 'three';
+import {HaulLayer} from '../../../src/scene/haul/haulLayer';
+import {seatOf,type Cargo,type CartKind,type Gear} from '../../../src/scene/haul/models';
+import {BeastStage} from '../../../src/scene/beast/stage';
+import {BlockStage} from '../../../src/scene/block/stage';
+import {BlockDresser} from '../../../src/scene/block/dress';
+import {newPose} from '../../../src/scene/human/skeleton';
+import {gait} from '../../../src/scene/human/gait';
+import {rideOver} from '../../../src/scene/human/work';
+import {sample} from '../../../src/scene/human/motions';
+import {LOOKS} from '../../../src/scene/peopleLook';
+import {cultureForCiv} from '../../../src/scene/civPeople';
+import type {QuadId} from '../../../src/scene/animalSpecs';
+const W=window as unknown as Record<string,unknown>,r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.toneMapping=THREE.NeutralToneMapping;document.body.append(r.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color('#a9b39a');const sun=new THREE.DirectionalLight('#fff1d8',2.6);sun.position.set(3,5,4);scene.add(sun,new THREE.HemisphereLight('#cfe0f2','#7d7357',1.15));
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(400,400),new THREE.MeshStandardMaterial({color:'#8f9a6c',roughness:1}));ground.rotation.x=-Math.PI/2;scene.add(ground);
+const haul=new HaulLayer(),herd=new BeastStage(),stage=new BlockStage(),dresser=new BlockDresser(stage.blocks);scene.add(haul.root,herd.root,stage.root);const cam=new THREE.PerspectiveCamera(30,1,.05,300);
+type Cell={civ?:string;id?:number;cart?:CartKind;age?:number;load?:Cargo;share?:number;sp?:QuadId;gear?:Gear;walk?:boolean;rider?:string|null;motion?:string;phase?:number;plough?:boolean;yaw?:number;dist?:number;z?:number;type?:string;gait?:string;left?:string};
+W.sheet=(cells:Cell[],cols:number,w:number,h:number)=>{const rows=Math.ceil(cells.length/cols);r.setPixelRatio(1);r.setSize(cols*w,rows*h);r.setScissorTest(true);cam.aspect=w/h;cam.updateProjectionMatrix();
+ cells.forEach((c,i)=>{const civ=(c.civ??'aureline') as keyof typeof LOOKS,cu=cultureForCiv(civ,7),id=c.id??3,lead=c.cart||c.gear?.pack!==undefined||c.plough,y=c.yaw??1.1,d=c.dist??9,L=1;haul.begin();herd.begin();stage.begin();dresser.begin();
+  const wo={time:1,season:'summer',era:c.age??1,identity:()=>({culture:cu,teamColor:'#4a6a9a',affiliation:'#365a7e',look:LOOKS[civ]}),gearOf:()=>({garment:{item:'lightClothes',condition:.9}}),roleOf:()=>c.type?'soldier':'worker'} as never;
+  const D=dresser.dress({id,type:c.type??'worker',team:0} as never,'adult',wo,0),p=newPose();let py=0,pz=0;
+  if(c.sp){const bz=c.rider!==undefined?0:lead?-2.1:0,row=herd.beast({id:1,species:c.sp,sex:'m',horns:true,x:0,y:0,z:bz,yaw:0,size:1.15,age:1,q:2,gait:(c.gait??'walk') as never,phase:c.phase??.2,speed:c.gait==='gallop'?7:1.3,t:2,seed:5,tint:[1,1,1],winter:0,spots:0});haul.tack(1,c.sp,c.gear??{},herd.crowd.poseArray,herd.crowd.skinAt(row),0,0,bz,0,1.15);
+   if(c.rider!==undefined){const s=seatOf(c.sp);py=s.y*1.15;pz=s.z*1.15;}if(c.plough)haul.plough(1,new THREE.Matrix4().setPosition(0,0,bz));}
+  if(c.cart)haul.vehicle('a',c.cart,new THREE.Matrix4().setPosition(0,.04,c.cart==='ox'?-5.4:-2.1),c.age??1,c.load?{kind:c.load,share:c.share??1}:null);
+  if(c.rider!==undefined){if(c.motion)sample(p,c.motion,c.phase??0);else gait(p,{phase:0,speed:.1,weapon:'spear'});rideOver(p,c.phase??0);}else gait(p,{phase:c.phase??.1,speed:1.3,pull:!!c.cart&&c.cart!=='ox'});
+  const k=1.65,ride=c.rider!==undefined,held=(n?:string|null)=>n?{id:n,era:c.age??1,skin:civ,condition:.9}:null;stage.person({id,pieces:[],pose:p,build:D.stub.build,female:0,x:0,y:ride?py-.27*k:0,z:pz,yaw:0,scale:[k,k,k],q:1,phase:c.phase??0,blocks:[D.sets],cls:'adult',toolR:held(c.rider),toolL:held(c.left)});
+  haul.end(false);herd.end(false);stage.end(false);const cz=c.z??(c.cart==='ox'?-2.6:lead?-1.2:0);cam.position.set(Math.sin(y)*d,L+d*.22,cz+Math.cos(y)*d);cam.lookAt(0,L,cz);const X=(i%cols)*w,Y=(rows-1-Math.floor(i/cols))*h;r.setViewport(X,Y,w,h);r.setScissor(X,Y,w,h);r.render(scene,cam);});};
+W.counts=()=>[haul.crowd.stats];W.ready=true;

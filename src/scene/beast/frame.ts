@@ -9,6 +9,8 @@ const D=Math.PI/180;
 export type Anatomy={spec:QuadSpec;/** height of the trunk's own zero above the ground */y0:number;L:number;/** joint positions standing */at:V3[];/** standing angle about x of each joint's own frame (0 = world) */rest:number[];
  /** per leg: hip or shoulder joint, bone lengths, standing angles (forward +) and where the hoof stands */legs:{joint:number;fore:boolean;sd:1|-1;pivot:V3;len:readonly number[];abs:readonly number[];foot:V3}[];neckDir:number;headAbs:number;neckLen:number;graze:{neck:number;head:number;pitch:number;/** the neck stretches this much */reach:number};tailAbs:number};
 const cache=new Map<string,Anatomy>();
+/** Hair and wool make the belly hang lower than the measured ribs: a boar and a sheep look short in the leg. */
+const LOW:Record<string,number>={boar:1.24,sheep:1.3,mouflon:1.08};
 /** Some of the great beasts were cut from a smaller one's numbers with only the length changed: bring height and girth to the measured shoulder. */
 function trueSize(sp:QuadSpec):QuadSpec{
  const g=sp.fore,h=g.len.reduce((n,l,i)=>n+l*Math.cos(g.abs[i]*D),0)-g.pivot[1]+Math.max(...sp.T.map(t=>t[1])),k=sp.real.shoulder/h;if(k<1.12)return sp;const m=(a:readonly number[])=>a.map(v=>v*k) as never,leg=(l:typeof g)=>({...l,pivot:[l.pivot[0],l.pivot[1]*k] as never,z:l.z*k,len:m(l.len),r:m(l.r)});
@@ -16,7 +18,7 @@ function trueSize(sp:QuadSpec):QuadSpec{
 }
 const topAt=(sp:QuadSpec,f:number)=>{const T=sp.T;for(let i=0;i<T.length-1;i++)if(f<=T[i+1][0]){const t=(f-T[i][0])/(T[i+1][0]-T[i][0]);return T[i][1]+(T[i+1][1]-T[i][1])*t;}return T[T.length-1][1];};
 export function anatomy(sp0:QuadSpec):Anatomy{
- const hit=cache.get(sp0.id);if(hit)return hit;const sp=trueSize(sp0);const L=sp.real.trunk;
+ const hit=cache.get(sp0.id);if(hit)return hit;const full=trueSize(sp0),low=LOW[sp0.id],sp=low?{...full,T:full.T.map(t=>[t[0],t[1],t[2]*low,t[3]*1.06] as never)}:full;const L=sp.real.trunk;
  // lengths may leave fore and hind a little uneven: the ground is where the withers have their measured height
  const drop=(g:typeof sp.fore)=>g.len.reduce((n,l,i)=>n+l*Math.cos(g.abs[i]*D),0)-g.pivot[1],y0=(drop(sp.fore)+drop(sp.hind))/2;
  const at:V3[]=Array.from({length:BEAST_JOINTS},()=>[0,0,0]),rest=new Array(BEAST_JOINTS).fill(0);

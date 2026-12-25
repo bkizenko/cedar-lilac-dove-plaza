@@ -13,6 +13,8 @@ import {notifySocietyEvent} from '../extensions';
 import {noteMarriage} from '../societyRuntime';
 import {noteArrivals,noteDepartures} from '../societyCivicRuntime';
 import {isRivalTeam} from '../factions';
+import {mateOf,scarcerSex,sexOf} from '../couples';
+import {rememberSettlement,witnessOf} from '../settlementKnowledge';
 import {lifeEvent} from '../communities';
 
 export const MEETING={/** camps this close share a ground */near:62,every:4,swap:12,trust:.08,kin:.14,quarrel:.06,/** trust before families agree to a match */match:.18,/** grown people a band must keep */keep:4,/** trust and food at the fires at which two camps feast together, and the part of the food it takes */feast:{trust:.2,food:30,share:.2,gain:.1}} as const;
@@ -34,7 +36,7 @@ function match(g:Game,a:SeasonCamp,b:SeasonCamp):Unit|null{
  if(Math.min(societyRelation(g,a.team,b.team).trust,societyRelation(g,b.team,a.team).trust)<MEETING.match)return null;
  const free=(t:number)=>adults(g,t).length-MEETING.keep,[from,to]=free(a.team)>=free(b.team)?[a,b]:[b,a];
  if(free(from.team)<1||reserveSeconds(g,to.team)<60||g.popNow(to.team)>=g.popCap(to.team)+2)return null;
- const u=people(g,from).filter(u=>!tied(g,u)&&!u.selected).sort((p,q)=>(q.maturesAt??0)-(p.maturesAt??0)||q.id-p.id)[0];if(!u||people(g,from).length<2)return null;
+ const lacks=scarcerSex(g.state.units,to.team,0),byId=new Map(g.state.units.map(u=>[u.id,u])),u=people(g,from).filter(u=>!tied(g,u)&&!u.selected&&!mateOf(u,byId)).sort((p,q)=>Number(sexOf(q)===lacks)-Number(sexOf(p)===lacks)||(q.maturesAt??0)-(p.maturesAt??0)||q.id-p.id)[0];if(!u||people(g,from).length<2)return null;
  from.members=from.members.filter(id=>id!==u.id);u.team=to.team;u.seasonCampId=to.id;to.members.push(u.id);u.homeHall=undefined;u.homeCamp=undefined;u.job=null;u.jobLock=false;u.selected=false;u.node=null;u.target=null;g.invalidateRoute(u);
  noteArrivals(g,to.team,1,false);noteDepartures(g,from.team,1);noteMarriage(g,from.team,to.team);notifySocietyEvent(g,{kind:'joined',team:to.team,from:from.team,unitId:u.id,via:'migrant'});g.workBoard.reset();
  for(const [p,q] of [[a.team,b.team],[b.team,a.team]])nudgeSocietyRelation(g,p,q,{trust:MEETING.kin,grievance:-MEETING.kin});
@@ -70,7 +72,7 @@ function feast(g:Game,a:SeasonCamp,b:SeasonCamp,known:number){
 /** They say where they live: the ground around their home is known from now on, and their hall can be visited, traded with and helped. */
 export function news(g:Game,team:number,other:{team:number;members:readonly number[]}){
  const h=g.campOf(other.team),hall=g.state.buildings.find(b=>b.team===other.team&&b.type==='townhall'&&b.hp>0&&g.finished(b)&&b.x===h.x&&b.z===h.z);
- if(hall){const seen=(g.state.observedSettlements??=[]),i=seen.findIndex(m=>m.observer===team&&m.siteId===hall.id),fact={version:1 as const,observer:team,owner:other.team,siteId:hall.id,x:hall.x,z:hall.z,observedAt:g.state.time,witnessId:0,active:true};if(i>=0)seen[i]=fact;else seen.push(fact);}
+ const witnessId=witnessOf(g.state,team);if(hall&&witnessId!==undefined)rememberSettlement(g.state,{version:1,observer:team,owner:other.team,siteId:hall.id,x:hall.x,z:hall.z,observedAt:g.state.time,witnessId,active:true});
  if(team===0){const n=g.fowW,half=g.world.size/2,r=24;for(let z=h.z-r;z<=h.z+r;z+=g.world.size/n)for(let x=h.x-r;x<=h.x+r;x+=g.world.size/n){if(Math.hypot(x-h.x,z-h.z)>r)continue;const ix=Math.floor((x+half)/g.world.size*n),iz=Math.floor((z+half)/g.world.size*n);if(ix>=0&&iz>=0&&ix<n&&iz<n&&g.vision[iz*n+ix]<1)g.vision[iz*n+ix]=1;}return;}
  if(!isRivalTeam(team))return;const rows=(g.state.rivalKnowledge??=[]);let k=rows.find(q=>q.team===team);if(!k)rows.push(k={team,cells:[]});const half=g.world.size/2,cx=Math.floor((h.x+half)/g.world.size*32),cz=Math.floor((h.z+half)/g.world.size*32);
  for(const [dx,dz] of [[0,0],[1,0],[-1,0],[0,1],[0,-1]]){const x=cx+dx,z=cz+dz,c=z*32+x;if(x>=0&&z>=0&&x<32&&z<32&&!k.cells.includes(c))k.cells.push(c);}

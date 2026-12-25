@@ -18,13 +18,15 @@ import type {LodTier} from './buildingParts';
 import {individualFor,lodIndividual,roleOf,type Individual,type PeopleLook,type Role} from './peopleLook';
 import {carryStyleFor,quantizeChoice,type CarryChoice} from './carryStyles';
 import {carryLoadParts} from './carryLoads';
+import {sexOf} from '../game/couples';
+import {WORK_PROPS,type WorkProp} from './workMotions';
 
-export type PeopleSet='human'|'rig'|'legacy';
+export type PeopleSet='human'|'rig'|'rig0'|'legacy';
 export const PEOPLE_RULES={maxVariants:900,startCapacity:16,maxBodies:900,/** meshes unused for this many frames are kept; geometry is tiny */shadowTier:1,/** set true to switch off the people-v2 procedural life layer (breathing, sway, gestures) */noLife:false as boolean} as const;
 /** Who a team's people are: the culture that dresses them. The simulation has no civ per tribe yet, so the world adapter supplies this. */
 export type PeopleIdentity={culture:Culture;teamColor:string;affiliation?:string;/** one colour for the whole dress */uniform?:string;/** people v2: the society's PeopleLook; absent = the first rig's look */look?:PeopleLook};
 /** Everything the layer reads from the game, so the layer is testable without the simulation. */
-export type PeopleWorld={time:number;/** age of a people: 0 Stone, 1 Bronze, 2 Iron... */ageOf?(team:number):number;/** game speed multiplier (1, 2, 4, 8): animation cycles are paced in real seconds, not sim seconds */timeScale?:number;season:Season;era:number;identity(team:number):PeopleIdentity;
+export type PeopleWorld={time:number;/** age of a people: 0 Stone, 1 Bronze, 2 Iron... */ageOf?(team:number):number;/** in the saddle: seat above the ground and ahead of the unit's place, metres; the horse's step 0..1 */mountOf?(u:UnitLike):{y:number;z:number;phase:number}|null;/** a picture from close by: no help for the eye */closeUp?:boolean;/** game speed multiplier (1, 2, 4, 8): animation cycles are paced in real seconds, not sim seconds */timeScale?:number;season:Season;era:number;identity(team:number):PeopleIdentity;
  /** real gear: garment, armor asset, optional helmet/shield */gearOf(u:UnitLike):RigGear;
  projectFor(u:UnitLike):AnimContext['project'];workClipOf?(u:UnitLike):AnimContext['workClip'];farmFor(u:UnitLike):AnimContext['farm'];fireLitNear(u:UnitLike):boolean;loadOf(u:UnitLike):number;
  /** the real state of what this unit holds: the item era (0 flint .. 4 steel) and its condition 0..1 when the game knows them (farm tool wear, shield wear); absent = from the age */heldOf?(u:UnitLike,item:ItemId):{era?:number;condition?:number}|null;
@@ -48,6 +50,7 @@ function boneSignature(parts:readonly RigPart[],colors:Record<RigSlot,string>,ti
  const live=parts.filter(p=>p.lod>=tier&&(p.onlyFrom??0)<=tier);return hash(live.map(p=>[p.shape,p.size.join(','),p.pos.join(','),(p.rot??[]).join(','),p.sides??'',p.slot,p.col??colors[p.slot]].join(':')).join('|'));
 }
 type Pending={bone:RigBone|'far'|ItemId;tier:LodTier;key:string;build:()=>THREE.BufferGeometry};
+const NO_TURN=[0,0,0],WHITE=new THREE.Color(1,1,1);
 const _u=new Array(16).fill(0),_w=new Array(16).fill(0),_wn=new Array(16).fill(0);
 export class CharacterRigLayer{
  private scene:THREE.Scene;private root=new THREE.Group();private material:THREE.MeshStandardMaterial;private variants=new Map<string,Variant>();private outfits=new Map<string,RigOutfit>();
@@ -72,7 +75,7 @@ export class CharacterRigLayer{
  private inds=new Map<number,{key:string;ind:Individual}>();
  /** This person's Individual (pure function of society key, unit id and class; cached per unit). */
  private individual(u:UnitLike,cls:BodyClass,look:PeopleLook,ckey:string):Individual{
-  const key=ckey+'|'+cls;let e=this.inds.get(u.id);if(!e||e.key!==key){e={key,ind:individualFor(look,ckey,u.id,cls)};this.inds.set(u.id,e);if(this.inds.size>PEOPLE_RULES.maxBodies*3){for(const k of this.inds.keys()){if(!this.states.has(k))this.inds.delete(k);if(this.inds.size<=PEOPLE_RULES.maxBodies*2)break;}}}
+  const woman=sexOf(u as {id:number;sex?:'f'|'m'})==='f',key=ckey+'|'+cls+(woman?'|f':'');let e=this.inds.get(u.id);if(!e||e.key!==key){e={key,ind:woman?{...individualFor(look,ckey,u.id,cls),beard:'none'}:individualFor(look,ckey,u.id,cls)};this.inds.set(u.id,e);if(this.inds.size>PEOPLE_RULES.maxBodies*3){for(const k of this.inds.keys()){if(!this.states.has(k))this.inds.delete(k);if(this.inds.size<=PEOPLE_RULES.maxBodies*2)break;}}}
   return e.ind;
  }
  /** What each person wore when last looked at closely. Dress is described afresh several times a second, not every frame; a change of people, body, trade or distance shows at once. */
@@ -145,16 +148,17 @@ export class CharacterRigLayer{
   const dx=u.x-this.camera.x,dz=u.z-this.camera.z,dy=u.y-this.camera.y,dist3=Math.hypot(dx,dy,dz),raw=dist3>=this.midLimit?2:dist3<this.nearLimit?personTierAt(dist3):Math.max(1,personTierAt(dist3)),tier=(override&&raw>1?1:raw) as LodTier;
   const outfit=override?.outfit??this.outfitFor(u,cls,w,tier);
   if(!override)this.stats.tiers[tier]++;
-  let pose:Pose,itemR=outfit.itemR,itemL=outfit.itemL,carry:CarryChoice|null=null;
+  let pose:Pose,itemR=outfit.itemR,itemL=outfit.itemL,carry:CarryChoice|null=null,props:WorkProp[]|undefined;
   if(override){pose=override.pose;carry=override.carry??null;if(override.items){itemR=override.items.itemR;itemL=override.items.itemL;}}
   else{
    this.deaths.see(u,w.time,scale[0],outfit.key,cls,{outfit,scale:[scale[0],scale[1],scale[2]]});
    carry=this.carryOf(u,w,outfit.look?.id??w.identity(u.team).culture.key,!u.haulage&&!u.boat);
    if(tier<2){
     let st=this.states.get(u.id);if(!st){st=newAnimState(u,w.time);this.states.set(u.id,st);}
-    const f=stepAnimator(st,u,{time:w.time,timeScale:w.timeScale,project:w.projectFor(u),workClip:w.workClipOf?.(u),fireLit:w.fireLitNear(u),load:w.loadOf(u),farm:w.farmFor(u),carry:carry&&!u.plantingWork?{style:carry.style,mass:carry.mass}:null});
-    pose=f.pose;if(carry&&!CARRY_WORN.has(f.clip))carry=null;if(!itemR&&f.itemR)itemR=f.itemR;if(!itemR&&f.clip==='craft'&&outfit.role==='smith')itemR='hammer';
-    if(tier===1)pose=poseAtTier(pose,1);else if(outfit.look&&f.clip!=='row'&&!PEOPLE_RULES.noLife)pose=lifePose(pose,f.clip,w.time,u.id,this.inds.get(u.id)?.ind.age);
+    const f=stepAnimator(st,u,{time:w.time,cls,era:w.era,timeScale:w.timeScale,project:w.projectFor(u),workClip:w.workClipOf?.(u),fireLit:w.fireLitNear(u),load:w.loadOf(u),farm:w.farmFor(u),carry:carry&&!u.plantingWork?{style:carry.style,mass:carry.mass}:null});
+    pose=f.pose;props=f.props;if(carry&&!CARRY_WORN.has(f.clip))carry=null;if(!itemR&&f.itemR)itemR=f.itemR;if(!itemR&&!props&&f.clip==='craft'&&outfit.role==='smith')itemR='hammer';
+    if(props){if(!f.itemR)itemR=undefined;itemL=undefined;}
+    else if(tier===1)pose=poseAtTier(pose,1);else if(outfit.look&&f.clip!=='row'&&!PEOPLE_RULES.noLife)pose=lifePose(pose,f.clip,w.time,u.id,this.inds.get(u.id)?.ind.age);
    }else pose=NEUTRAL_POSE;
   }
   const y=u.y+bob-(override?.sink??0);
@@ -182,6 +186,10 @@ export class CharacterRigLayer{
    mul(_w,_u,this.matrices[b]);this.push(v,_w,col);
   }
   if(carry)this.drawLoad(carry,tier,outfit,col);
+  if(props)for(const p of props){ // shared shapes: one draw for each thing, however many people work with it
+   const v=this.variant(`work|${p.id}|t${tier}`,()=>toGeometry(WORK_PROPS[p.id](),[0,0,0],outfit.colors,tier),true);if(!v)continue;
+   composeEuler(_wn,p.at,p.rot??NO_TURN,1);mul(_w,_u,_wn);this.push(v,_w,WHITE);
+  }
   for(const [sock,item] of [['itemR',itemR],['itemL',itemL]] as const){
    if(!item)continue;const id=w.identity(u.team),held=w.heldOf?.(u,item)??null,hEra=held?.era??itemEraForAge(w.era),hBucket=conditionBucket(held?.condition??(item==='shield'?outfit.rendered.shieldCondition:undefined));
    const v=this.variant(`t${tier}|${item}|c${hBucket}|${heldKey(item,outfit.look?.id,hEra,outfit.rendered.shield)}|${item==='standard'||item==='shield'?hash(outfit.colors.flag+outfit.colors.flag2+outfit.colors.charge+(outfit.look?.shield??'')+(outfit.rendered.shield??'')+id.culture.flag.division):item==='staff'?hash((outfit.look?.id??'')+outfit.colors.trim):''}`,()=>heldItemGeometry(item,outfit,hEra,tier,CONDITION_BUCKET_MID[hBucket])??toGeometry(itemParts(item,id.culture,outfit.look,{shield:outfit.rendered.shield as never,shieldCondition:outfit.rendered.shieldCondition}),[0,0,0],outfit.colors,tier));

@@ -5,9 +5,11 @@ import {humanMaterials,rowOf as layout,ROW,TINTS,type HumanUniforms} from './mat
 import {pieceOf} from './pieces';
 
 type Piece={mesh:THREE.Mesh;geo:THREE.InstancedBufferGeometry;rows:Float32Array;attr:THREE.InstancedBufferAttribute;n:number;tris:number;used:number};
+/** What lies over what. The shader lifts each layer a little towards the eye, so that cloth never shows what is under it. */
+const layerOf=(id:string)=>id.startsWith('mantle:')||id==='on:hood'||id==='quiver'?4:id.startsWith('belt:')||id.startsWith('apron')||id.startsWith('jewel:')?3:/^(armour:|bodice|vest|coat:open|drape|hide:drape|on:|helm:)/.test(id)?2:/^(trunk|neck|arms|forearms|wrists|legs|shins|calves|hands|feet|head|hair|beard|prop|load)/.test(id)?0:1;
 const GEO=new Map<string,MeshData>();
 /** A piece at one detail, built once for the page. */
-export function pieceMesh(id:string,q:Q):MeshData{const k=id+q;let m=GEO.get(k);if(!m){const s=new Surface(q),f=pieceOf(id);if(!f)throw new Error('no piece '+id);f(s);m=s.build();GEO.set(k,m);}return m;}
+export function pieceMesh(id:string,q:Q):MeshData{const k=id+q;let m=GEO.get(k);if(!m){const s=new Surface(q),f=pieceOf(id);if(!f)throw new Error('no piece '+id);s.layer=layerOf(id);f(s);m=s.build();GEO.set(k,m);}return m;}
 /** What a crowd is made of: people by default; animals bring their own joints, shapes and coat (../beast). */
 export type CrowdKind={joints:number;mesh(id:string,q:Q):MeshData&{color?:Uint8Array};materials(u:HumanUniforms):{main:THREE.Material;lite:THREE.Material;depth:THREE.Material};tints:number;name:string};
 export class HumanCrowd{
@@ -15,9 +17,9 @@ export class HumanCrowd{
  private pieces=new Map<string,Piece>();private byDetail:Map<string,Piece>[]=[new Map(),new Map(),new Map(),new Map()];private rowOf=new Map<number,number>();private seen=new Map<number,number>();private free:number[]=[];private top=0;private frame=0;private uniforms:HumanUniforms;private mats:ReturnType<typeof humanMaterials>;
  private building=0;private dirtyPose=false;private dirtyTint=false;stats={draws:0,triangles:0,pieces:0,rows:0};
  private kind:CrowdKind;private lay:typeof ROW|ReturnType<typeof layout>;
- constructor(cap=64,kind?:CrowdKind){
+ constructor(cap=64,kind?:CrowdKind,cut=false){
   this.kind=kind??{joints:17,mesh:pieceMesh,materials:humanMaterials,tints:TINTS,name:'people'};this.lay=layout(this.kind.joints);
-  this.pose=this.tint=null as never;this.uniforms={uPose:{value:null as never},uTint:{value:null as never},uFine:{value:1}};this.grow(cap);this.mats=this.kind.materials(this.uniforms) as ReturnType<typeof humanMaterials>;this.root.name=this.kind.name+'-v3';
+  this.pose=this.tint=null as never;this.uniforms={uPose:{value:null as never},uTint:{value:null as never},uFine:{value:1}};this.grow(cap);this.mats=this.kind.materials(this.uniforms) as ReturnType<typeof humanMaterials>;if(cut){this.mats.main.flatShading=true;(this.mats.lite as THREE.MeshLambertMaterial).flatShading=true;}this.root.name=this.kind.name+'-v3';
  }
  set fine(v:boolean){this.uniforms.uFine.value=v?1:0;}
  private grow(n:number){
@@ -37,6 +39,8 @@ export class HumanCrowd{
  place(row:number,x:number,y:number,z:number,yaw:number,sx:number,sy:number,sz:number,female:number){const o=(row*this.lay.width+this.lay.place)*4,P=this.P;P[o]=x;P[o+1]=y;P[o+2]=z;P[o+3]=yaw;P[o+4]=sx;P[o+5]=sy;P[o+6]=sz;P[o+7]=female;this.dirtyPose=true;}
  /** The same joints for a second row (a load in its own colours). */
  copyRow(from:number,to:number){const w=this.lay.width*4;this.P.copyWithin(to*w,from*w,from*w+w);this.dirtyPose=true;}
+ /** Where the eyes look (parts of an eye, left and up) and how far they are shut. */
+ gaze(row:number,x:number,y:number,shut:number){const o=(row*this.lay.width+this.lay.size+1)*4,P=this.P;P[o]=x;P[o+1]=y;P[o+2]=shut;}
  tints(row:number,c:Uint8Array){this.C.set(c,row*this.kind.tints*4);this.dirtyTint=true;}
  wear(row:number,id:string,q:Q){
   let p=this.byDetail[q].get(id);if(!p){
