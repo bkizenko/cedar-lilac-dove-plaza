@@ -1,0 +1,5 @@
+scripts/build3d.test.mjs
+scripts/civ-skin.test.mjs
+scripts/carved-lines.test.mjs
+scripts/gate-geometry.test.mjs
+scripts/town-walls.test.mjs
