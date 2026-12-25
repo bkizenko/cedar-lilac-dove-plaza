@@ -30,7 +30,7 @@ export type RigSocket='itemR'|'itemL';
 export type BodyClass='adult'|'child'|'elder'|'leader'|'soldier';
 export type RigSlot=Slot|'skin'|'body'|'cloak'|'flag'|'flag2'|'charge'|'team'|'boot';
 export type RigPart=Part&{slot:RigSlot;/** direct hex colour (people v2); wins over the slot colour */col?:string};
-export type ItemId='spear'|'bow'|'blade'|'axe'|'pick'|'mallet'|'hoe'|'rod'|'standard'|'shield'|'hammer'|'staff';
+export type ItemId='spear'|'bow'|'blade'|'axe'|'pick'|'mallet'|'hoe'|'rod'|'standard'|'shield'|'hammer'|'staff'|'sickle'|'flail';
 /** Optional equipment the simulation does not produce yet (helmets and shields arrive with W4/W6); drawn only when owned. */
 export type RigGear=OwnedGear&{helmet?:{kind:'leatherCap'|'bronzeHelm'|'ironHelm';condition:number};shield?:{kind:'woodShield'|'hideShield'|'bronzeShield';condition:number}};
 
@@ -114,7 +114,7 @@ export function rigMeshData(parts:readonly RigPart[],pivot:readonly number[],col
 }
 
 // ---- Outfit: the per-person set of parts, split per bone.
-export type RigInput={/** one colour for the whole dress */uniform?:string;type:UnitKind;bodyClass:BodyClass;seed:number;gear:RigGear;culture:Culture;season:Season;era?:number;/** people v2: the society's PeopleLook, this person's Individual and role. Absent = the first rig's culture-colour look (kept as ?people=rig1). */look?:PeopleLook;individual?:Individual;role?:Role;unitId?:number;/** TEAM_STYLE[team].unit: the readable team marker on bare bodies */teamColor:string;/** armorAffiliationColor(g,team) for the armor stitching */affiliation?:string};
+export type RigInput={/** one colour for the whole dress */uniform?:string;type:UnitKind;bodyClass:BodyClass;seed:number;gear:RigGear;culture:Culture;season:Season;era?:number;/** people v2: the society's PeopleLook, this person's Individual and role. Absent = the first rig's culture-colour look (kept as ?people=rig1). */look?:PeopleLook;individual?:Individual;role?:Role;unitId?:number;/** a woman: no beard, longer hair and hem */woman?:boolean;/** TEAM_STYLE[team].unit: the readable team marker on bare bodies */teamColor:string;/** armorAffiliationColor(g,team) for the armor stitching */affiliation?:string};
 export type RigOutfit={key:string;bones:Record<RigBone,RigPart[]>;colors:Record<RigSlot,string>;itemR?:ItemId;itemL?:ItemId;bodyClass:BodyClass;
  /** people v2 only */look?:PeopleLook;role?:Role;ind?:Individual;frame?:{height:number;build:number;dirt:number};
  rendered:{garment?:GarmentId;cut?:Dress['cut'];headwear?:Dress['headwear'];insignia?:UnitKind;armor?:'paddedTorso';helmet?:string;shield?:string;shieldCondition?:number;weapon?:'spear'|'bow'|'blade';standard?:boolean};ignored:string[];fit:BodyClass};
@@ -200,6 +200,8 @@ export function itemParts(item:ItemId,culture?:Culture,look?:PeopleLook,opts?:{s
   case 'pick':return [R('wood','cylinder',[.04,.78,.035],[0,-.18,0],2,undefined,5),R('metal','box',[.045,.07,.4],[0,.56,0],2)];
   case 'mallet':return [R('wood','cylinder',[.04,.55,.035],[0,-.15,0],2,undefined,5),R('wood','box',[.13,.13,.17],[0,.36,0],2)];
   case 'hoe':return [R('wood','cylinder',[.04,.95,.035],[0,-.25,0],2,undefined,5),R('wood','box',[.04,.2,.14],[0,.62,.05],2,[-.5,0,0])];
+  case 'sickle':return [R('wood','cylinder',[.035,.2,.035],[0,-.12,0],2,undefined,5),R('metal','box',[.02,.03,.24],[0,.09,.1],2),R('metal','box',[.02,.16,.03],[0,.11,.21],2)];
+  case 'flail':return [R('wood','cylinder',[.035,.82,.035],[0,-.2,0],2,undefined,5),R('wood','cylinder',[.05,.5,.05],[0,.64,.02],2,[1.2,0,0],6)];
   case 'rod':return [L('wood',[0,-.25,0],[0,1.1,.28],.03,2),L('trim',[0,1.1,.28],[0,.55,.62],.012,0)];
   case 'bow':return [L('wood',[0,-.55,-.02],[0,-.27,.09],.04,1),L('wood',[0,-.27,.09],[0,0,.11],.04,1),L('wood',[0,0,.11],[0,.27,.09],.04,1),L('wood',[0,.27,.09],[0,.55,-.02],.04,1),L('trim',[0,-.55,-.02],[0,.55,-.02],.012,0),R('wood','box',[.045,.14,.045],[0,-.07,.09],2)];
   case 'shield':{if(look&&culture)return shieldParts(look.shield,{fields:culture.flag.fields,chargeColor:culture.flag.chargeColor,division:culture.flag.division},opts?.shield??'woodShield',undefined,opts?.shieldCondition);const f=(culture?.flag.fields[0]??'#c0a060') as string;void f;return [R('flag','cylinder',[.5,.05,.5],[-.12,.1,.1],2,[Math.PI/2,0,0],9),R('metal','sphere',[.12,.12,.08],[-.12,.0,.14],1,[Math.PI/2,0,0]),R('trim','cylinder',[.52,.02,.52],[-.12,.1,.095],1,[Math.PI/2,0,0],9)];}

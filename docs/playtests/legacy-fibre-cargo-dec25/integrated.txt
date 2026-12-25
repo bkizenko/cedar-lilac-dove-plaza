@@ -1,0 +1,19 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> test:one
+> node --import ./scripts/game-loader.mjs --test --test-concurrency=1 --test-name-pattern=older save without the fibre|missing fibre history|empty orphan fibre job scripts/fibre-production.test.mjs
+
+[hearthwild save] rejected: validFibreState
+[hearthwild save] rejected: validFibreState
+[hearthwild save] rejected: validFibreState
+✔ an older save without the fibre ledger returns the exact load without recreating or refunding a source (7743.722259ms)
+✔ missing fibre history preserves an explicit Move and malformed present history remains rejected (5024.108681ms)
+✔ an empty orphan fibre job releases its internal Hold without opening a source (3602.959632ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 21552.901705

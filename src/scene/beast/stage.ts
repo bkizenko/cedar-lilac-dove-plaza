@@ -15,7 +15,7 @@ export class BeastStage{
  readonly crowd=new HumanCrowd(64,{joints:BEAST_JOINTS,mesh:beastMesh,materials:beastMaterials as never,tints:BEAST_TINTS,name:'beasts'});private mem=new Map<number,Mem>();private frame=0;
  get root(){return this.crowd.root;}
  begin(){this.frame++;this.crowd.begin();if(this.frame%600===0)for(const [k,m] of this.mem)if(this.frame-m.seen>500)this.mem.delete(k);}
- beast(b:Beast,seconds=0){
+ beast(b:Beast,seconds=0):number{
   const c=this.crowd,{row,fresh}=c.row(b.id),A=anatomy(QUADS[b.species]);let m=this.mem.get(b.id);if(!m){m={gait:b.gait,from:newBeastPose(),now:newBeastPose(),blend:1,key:'',seen:0,last:0};this.mem.set(b.id,m);}m.seen=this.frame;
   if(!b.hold||fresh){
    if(m.gait!==b.gait){m.gait=b.gait;mixBeast(m.from,m.now,m.now,0);m.blend=0;}
@@ -26,7 +26,7 @@ export class BeastStage{
    if(b.pitch)m.now.pitch+=b.pitch;if(b.roll)m.now.roll+=b.roll;solveBeast(A,m.now,b.age,c.poseArray,c.skinAt(row));if(b.pitch)m.now.pitch-=b.pitch;if(b.roll)m.now.roll-=b.roll;
   }
   const key=b.tint.join()+b.winter.toFixed(2)+b.spots.toFixed(1)+(b.patch?.join()??'');if(m.key!==key||fresh){m.key=key;const t=new Uint8Array(BEAST_TINTS*4),s=(v:number)=>Math.max(0,Math.min(255,Math.round(255*Math.pow(Math.max(0,v)/2,1/2.2)))),n=b.patch?parseInt(b.patch[0].slice(1),16):0;t.set([s(b.tint[0]),s(b.tint[1]),s(b.tint[2]),Math.round(b.winter*255),n>>16,n>>8&255,n&255,Math.round((b.patch?.[1]??0)*255),0,(b.seed*37)%256,0,Math.round((b.spots*.5+.5)*255)]);c.tints(row,t);}
-  c.place(row,b.x,b.y,b.z,b.yaw,b.size,b.size,b.size,0);c.wear(row,`${b.species}|${b.sex}|${b.horns?'h':'n'}`,b.q);
+  c.place(row,b.x,b.y,b.z,b.yaw,b.size,b.size,b.size,0);c.wear(row,`${b.species}|${b.sex}|${b.horns?'h':'n'}`,b.q);return row;
  }
  end(shadows:boolean){this.crowd.end(shadows);return this.crowd.stats;}
  dispose(){this.crowd.dispose();}

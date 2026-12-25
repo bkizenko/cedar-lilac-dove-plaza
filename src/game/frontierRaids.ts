@@ -144,7 +144,7 @@ export function landParty(g:Game,p:Party):Unit[]{
   if(p.band!==undefined)u.raiderBand=p.band;
   if(!p.errand&&!p.ambush&&(profile.style==='scouting'||profile.style==='plunder'||profile.style==='war')){const plan=createRaidPlan(g,id,count,s.raidWave,u.id);plan.selectedIntent=plan.intent=profile.style==='scouting'?'scout':profile.style==='plunder'&&u.type!=='cavalry'&&(i%3!==2||p.adults<SMALL_VILLAGE)?(p.intent&&i%3===0?p.intent:'loot'):'destructive';u.seaRaid.plan=plan;}
   if(profile.style==='trade'&&!p.errand){u.carry=4;u.carryType='wood';}
-  if(sea){u.x=origin.x+Math.cos(a)*1.5;u.z=origin.z+Math.sin(a)*1.5;u.y=g.waterAt(u.x,u.z)+.16;u.haulage='canoe';}
+  if(sea){const own=besideTurn(g,u,origin);u.x=own.x+Math.cos(a)*1.5;u.z=own.z+Math.sin(a)*1.5;u.y=g.waterAt(u.x,u.z)+.16;u.haulage='canoe';}
   if(!sea){u.x=shore.x;u.z=shore.z;u.y=g.height(u.x,u.z);}
   u.tx=sea?shore.x:objective.x;u.tz=sea?shore.z:objective.z;u.order=sea||talk||profile.style==='scouting'||profile.style==='plunder'?'move':'attackmove';u.workReason=p.errand?'Coming to talk':profile.style==='trade'?'Visiting to exchange timber for food':sea?'Sailing toward the shore':'Approaching from beyond the frontier';
   out.push(u);

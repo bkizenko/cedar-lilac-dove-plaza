@@ -284,7 +284,7 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   workCheckAt?: number;
   blockedTask?: number;
   retryWorkAt?: number;
-  emergency?: { until: number; job: ResKind | null; jobLock: boolean; autoArmed: boolean; defending?: boolean; rallyHall?: number; rush?: boolean; /** answering the horn: where the enemy was last seen, or where to keep watch */horn?:{x:number;z:number;fetch?:true};
+  emergency?: { /** snatched up to fight with, dropped when the alarm is over */grab?:'stick'|'stone'; until: number; job: ResKind | null; jobLock: boolean; autoArmed: boolean; defending?: boolean; rallyHall?: number; rush?: boolean; /** answering the horn: where the enemy was last seen, or where to keep watch */horn?:{x:number;z:number;fetch?:true};
     resume?: { order: "move" | "hold" | "explore" | "trade"; tx: number; tz: number; station: boolean } };
   attackDestination?: { x: number; z: number } | null;
   playerTactical?:import("./playerTactical").PlayerTacticalOrder;
@@ -385,6 +385,7 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   /** One physically carried raw material shipment between owned halls. */
   townResourceDelivery?:import('./townResourceDelivery').TownResourceDelivery|null;
   parents?: number[];
+  /** woman or man, and the one they are married to (couples.ts) */sex?: 'f'|'m';mate?: number;
   /** household it belongs to, and dyed cloth it wears (src/game/wealth) */
   house?:number;fine?:import('./wealth/state').FineDress;
   /** carrying food out and goods back between two towns of one people */
@@ -417,6 +418,8 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   huntOnly: boolean;
   /** Temporary hunting assignment owned by auto defense, persisted through a raid. */
   autoDefenseHunt?: boolean;
+  /** Return borrowed gear once this injured automatic hunter is clear of its retreat. */
+  wildlifeStandDown?: true;
   huntTrail?:{animal:number;x:number;z:number;seenAt:number;expiresAt:number;searchStartedAt?:number};
   stuckT: number;
   pillage: number;
@@ -480,7 +483,7 @@ export type Building = {
   /** Graded slope model: the foundation this site needs and the extra goods/labour it was charged (optional; absent on level sites and old saves). */
   site?:import('./slopeTiers').SiteRecord;
   /** Forces layer only (F3): structure state when not Sound, storeys when raised, bracing, and a pending raise/brace job. Absent elsewhere. */
-  stress?:import('./forces/buildings').BuildingStress;/** aisledVersion worlds: rows of interior posts a wide hall stands on (see buildingTraits AISLE_RULES); absent = clear span */aisled?:number;storeys?:number;braced?:true;frameJob?:'raise'|'brace';
+  stress?:import('./forces/buildings').BuildingStress;/** aisledVersion worlds: rows of interior posts a wide hall stands on (see buildingTraits AISLE_RULES); absent = clear span */aisled?:number;storeys?:number;/** upper floors over a workplace that people live on (townDensity.ts) */lodging?:number;braced?:true;frameJob?:'raise'|'brace';
   id: number;
   kind: "building";
   type: BldType;

@@ -1,6 +1,6 @@
 import {townDuty} from './townWar';
 import {warUnderWay} from './warLead';
-import {peacefulFrontierVisitor} from './frontierRaids';
+import {passiveRaidScout,peacefulVisit} from './defenseVisitors';
 import {returnArmedWeapon} from './armingCall';
 import {supplyDrops,supplyApproach,supplyReached,reachedSupplyDrop} from './campAnchor';
 import type {Game} from './sim';
@@ -26,7 +26,7 @@ function standDownStore(g:Game,u:Unit){
 // supply drop. Recheck ownership and the route in case another site falls.
 const barracksReturnReason='Standing down — returning weapons to the barracks';
 export function approachFallbackBarracks(g:Game,u:Unit,dt:number){
- if(!u.demobilizing||!u.militia||u.carry>0||(u.waterWork?.liters??0)>0||u.expedition||threatened(g,u))return false;
+ if(!u.demobilizing||!u.militia||u.carry>0||(u.waterWork?.liters??0)>0||u.expedition||u.emergency||nearbyThreat(g,u))return false;
  let best:{x:number;z:number}|null=null,distance=Infinity;
  for(const b of g.state.buildings){
   if(!weaponStore(g,u,b))continue;
@@ -55,9 +55,9 @@ function isCivilianBystander(g:Game,u:Unit){
   !u.emergency?.defending&&!u.assault&&!u.standingGuard&&!onGuardDuty(g,u)&&
   u.pillage<0&&u.massRaidTarget===undefined&&!u.conflictIntent&&u.societyMissionId===undefined;
 }
-function threatened(g:Game,u:Unit){
- return !!u.emergency||g.state.units.some(e=>e.hp>0&&!e.prisoner&&!e.shelterId&&!e.hullRecovery&&e.boat?.phase!=='aboard'&&!peacefulFrontierVisitor(e)&&!withdrawingRaider(e)&&g.isFoe(u.team,e.team)&&
-  Math.hypot(e.x-u.x,e.z-u.z)<25&&!isCivilianBystander(g,e));
+function nearbyThreat(g:Game,u:Unit){
+ return g.state.units.find(e=>e.hp>0&&!e.prisoner&&!e.shelterId&&!e.hullRecovery&&e.boat?.phase!=='aboard'&&e.team!==u.team&&
+  Math.hypot(e.x-u.x,e.z-u.z)<25&&g.isFoe(u.team,e.team)&&!withdrawingRaider(e)&&!passiveRaidScout(e)&&!peacefulVisit(g,e,u.team)&&!isCivilianBystander(g,e));
 }
 /** In early ages a paid spear recruit retains the worker type, unlike a
  * civilian temporarily armed from stock. Neither paid troops nor explicit
@@ -90,10 +90,22 @@ function returnKit(g:Game,u:Unit){
 }
 export const finishStandDown=(g:Game,u:Unit)=>finish(g,u);
 function finish(g:Game,u:Unit){
- if(!u.militia||u.carry>0||(u.waterWork?.liters??0)>0||u.expedition)return false;
+ if(!u.militia)return false;
+ if(u.carry>0||(u.waterWork?.liters??0)>0||u.expedition){
+  g.observeDefenseWait?.(u,'cargo');return false;
+ }
  const store=standDownStore(g,u);
- if(!store||threatened(g,u))return false;
+ if(!store){g.observeDefenseWait?.(u,'approach');return false;}
+ if(u.emergency){g.observeDefenseWait?.(u,'alarm',store);return false;}
+ const foe=nearbyThreat(g,u);
+ if(foe){g.observeDefenseWait?.(u,'danger',store,foe);return false;}
  const observed=g.observeDefenseKit?.('return',u,store);
+ // A barracks accepts the spear, but the finished parcel still belongs to
+ // the maker until they can physically reach a supply cache.
+ if(store.kind==='building'&&store.type==='barracks'&&u.productionProjectId!==undefined){
+  const batch=g.state.production?.projects.find(p=>p.id===u.productionProjectId&&p.actorId===u.id&&p.team===u.team);
+  if(batch&&(batch.phase==='returning'||batch.phase==='paused'&&batch.resumePhase==='returning'))batch.requiresSupplyDelivery=true;
+ }
  returnKit(g,u);
  const loaded=Object.values(u.itemCargo??{}).some(amount=>(amount??0)>0),d=UNITS.worker;
  Object.assign(u,{type:'worker',militia:false,range:d.range,dmg:d.dmg,rof:d.rof,order:loaded?'return':'idle',target:null,node:null,pillage:-1});
@@ -148,6 +160,12 @@ export function demobilizationAI(g:Game,u:Unit,dt:number){
   if(foe){u.target=foe;u.tx=foe.x;u.tz=foe.z;u.order='attack';u.workReason='Raiding — fighting on until the village is beaten or you call us back';return false;}
  }
  if(u.returnAfterCombat&&!u.emergency&&!serving&&(u.pillage<0||!g.nextPillage(u)))queueStandDown(g,u);
+ // Finish the escape leg first. A renewed village alarm or another active
+ // wildlife charge can still keep this hunter from heading back to the store.
+ if(u.wildlifeStandDown&&!u.emergency&&(u.order!=='move'||u.stuckT>15)&&canReturnAfterDefense(g,u)&&
+  !Object.values(g.state.megafauna?.charges??{}).some(char=>char.t===u.id&&char.until>g.state.time)){
+  queueStandDown(g,u,true);
+ }
  if(!u.demobilizing)return false;
  if(protectedStandingService(g,u)){u.demobilizing=undefined;u.recalled=undefined;u.stationOnArrival=undefined;u.order='idle';return false;}
  if(!u.militia){u.demobilizing=undefined;u.stationOnArrival=false;return false;}

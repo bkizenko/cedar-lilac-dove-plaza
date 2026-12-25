@@ -1,5 +1,5 @@
 import{writeFileSync}from'node:fs';
-import test from'node:test';import assert from'node:assert/strict';import{Game}from'../src/game/sim.ts';import{surveyFibre,fibreReport,beginFibreGather,fibreGatherIssue,returnFibreLoad,equipBasket,tickFibre,FIBRE_RULES}from'../src/game/fibre.ts';import{beginProduction,productionIssue,pauseProductionProject,resumeProduction,PRODUCTION_RECIPES}from'../src/game/production.ts';import{carryingCapacity}from'../src/game/haulage.ts';import{workRuntime}from'../src/game/workRuntime.ts';import{reserveTreeWorker}from'../src/game/workAllocation.ts';import{encodeGame,decodeGame}from'../src/game/persistence.ts';import{campAnchor}from'../src/game/campAnchor.ts';import{measureVillageWorkload}from'../src/game/villageWorkload.ts';
+import test from'node:test';import assert from'node:assert/strict';import{Game}from'../src/game/sim.ts';import{surveyFibre,fibreReport,beginFibreGather,fibreGatherIssue,returnFibreLoad,equipBasket,tickFibre,FIBRE_RULES}from'../src/game/fibre.ts';import{beginProduction,productionIssue,pauseProductionProject,resumeProduction,PRODUCTION_RECIPES}from'../src/game/production.ts';import{carryingCapacity}from'../src/game/haulage.ts';import{workRuntime}from'../src/game/workRuntime.ts';import{reserveTreeWorker}from'../src/game/workAllocation.ts';import{encodeGame,decodeGame,validateGameSnapshotForWrite}from'../src/game/persistence.ts';import{campAnchor}from'../src/game/campAnchor.ts';import{measureVillageWorkload}from'../src/game/villageWorkload.ts';
 function fixture(){const g=new Game();g.reset(1,14,{size:1040,layout:'pangaea'});g.enterIsland();g.state.autoWorkEnabled=false;g.state.weather='clear';g.state.weatherT=10000;g.state.raidT=10000;g.state.visitorTimer=900;for(const t of g.state.tribes)t.thinkT=10000;Object.assign(g.tribe(0),{wood:120,stone:70,food:1000,foodLots:{provisions:1000},items:{}});g.tribe(0).survival.waterLiters=1000;for(const u of g.state.units.filter(u=>u.team===0)){u.order='hold';u.jobLock=true;}return{g,u:g.state.units.find(u=>u.team===0)};}
 function drive(g,seconds,until=()=>false){const end=g.state.time+seconds;while(g.state.time<end&&!until()){g.state.paused=false;g.step(.2);}assert.deepEqual(g.simulationErrors,[]);}
 function site(g,type){const home=campAnchor(g,0);for(let radius=10;radius<=40;radius+=5)for(let i=0;i<24;i++){const x=home.x+Math.cos(i*Math.PI/12)*radius,z=home.z+Math.sin(i*Math.PI/12)*radius;if(g.placementIssue(type,x,z))continue;assert.equal(g.placeBuilding(type,x,z),true,g.state.banner);const b=g.state.buildings.at(-1),u=g.state.units.find(u=>u.team===0&&!u.fibreWork&&!u.productionProjectId);g.clearSelect();g.selectEntity(u);g.orderConstruction(b);drive(g,150,()=>g.finished(b));assert.ok(g.finished(b));g.clearSelect();return b;}throw Error('No natural legal site for '+type);}
@@ -13,3 +13,69 @@ test('manual hearth fallback is paid, slower and resumable; real fibre work is r
 test('strict fibre saves reject fabricated source position, negative yield, oversized loads, impossible basket condition and duplicate stock provenance',()=>{const{g,u}=fixture();surveyFibre(g,u.id);const original=encodeGame(g);for(const mutate of [s=>{s.fibre.patches[0].x+=10;},s=>{s.fibre.patches[0].remaining=-1;},s=>{s.fibre.metrics.harvested=100;},s=>{s.units.find(a=>a.id===u.id).basket={version:1,condition:2};},s=>{s.tribes[0].basketOrigins=[{origin:{version:1,team:0,site:1,style:'test'},count:2}];}]){const raw=JSON.parse(JSON.stringify(original));mutate(raw.state);assert.throws(()=>decodeGame(raw));}assert.equal(g.tribe(0).items.plantFibre,undefined);});
 
 test('a fibre carrier dying inside the actual survival tick accounts for load/equipment before body cleanup and saves strictly',()=>{const{g,u}=fixture();surveyFibre(g,u.id);const source=g.state.fibre.patches.find(p=>p.remaining>=4);assert.equal(beginFibreGather(g,u.id,source.id),true);drive(g,100,()=>u.fibreWork?.phase==='returning');assert.equal(u.itemCargo.plantFibre,4);g.clearSelect();g.selectEntity(u);g.issueMove(u.x+8,u.z+8);g.tribe(0).survival.waterLiters=0;u.hp=.000001;u.thirstSeconds=181;u.basket={version:1,condition:.5};const id=u.id;drive(g,.2);assert.ok(u.hp<=0);assert.equal(g.state.units.some(a=>a.id===id),false);assert.equal(g.state.fibre.metrics.lost,4);assert.equal(g.state.fibre.metrics.basketsLost,1);assert.equal(g.state.fibre.metrics.delivered,0);assert.equal(workRuntime(g).activeJob(id),undefined);assert.doesNotThrow(()=>decodeGame(encodeGame(g)));});
+
+
+test('an older save without the fibre ledger returns the exact load without recreating or refunding a source',()=>{
+ let {g,u}=fixture();
+ assert.equal(surveyFibre(g,u.id),true);
+ const patch=g.state.fibre.patches.find(p=>p.remaining>=4);
+ const tree=g.state.trees.find(t=>t.id===patch.treeId);
+ const originalWood=tree.amount;
+ assert.equal(beginFibreGather(g,u.id,patch.id),true);
+ drive(g,100,()=>u.fibreWork?.phase==='returning');
+ assert.equal(tree.amount,originalWood-1);
+ assert.equal(u.itemCargo.plantFibre,4);
+ u.basket={version:1,condition:.5};
+ const id=u.id,snapshot=encodeGame(g),raw=structuredClone(snapshot);
+ delete raw.state.fibre;
+ assert.throws(()=>validateGameSnapshotForWrite(raw),/validFibreState/);
+ g=decodeGame(raw);
+ u=g.state.units.find(a=>a.id===id);
+ assert.equal(u.fibreWork,undefined);
+ assert.equal(u.itemCargo.plantFibre,4);
+ assert.equal(u.basket.condition,.5);
+ assert.equal(u.order,'return');
+ assert.equal(g.state.trees.find(t=>t.id===tree.id).amount,originalWood-1);
+ assert.equal(raw.state.units.find(a=>a.id===id).fibreWork.patchId,patch.id);
+ validateGameSnapshotForWrite(encodeGame(g));
+ drive(g,100,()=>!u.itemCargo?.plantFibre);
+ assert.equal(g.tribe(0).items.plantFibre,4);
+ assert.equal(g.state.fibre?.patches.length??0,0);
+ validateGameSnapshotForWrite(encodeGame(g));
+});
+
+test('missing fibre history preserves an explicit Move and malformed present history remains rejected',()=>{
+ const {g,u}=fixture();
+ assert.equal(surveyFibre(g,u.id),true);
+ const patch=g.state.fibre.patches.find(p=>p.remaining>=4);
+ assert.equal(beginFibreGather(g,u.id,patch.id),true);
+ drive(g,100,()=>u.fibreWork?.phase==='returning');
+ g.clearSelect();g.selectEntity(u);g.issueMove(u.x+3,u.z+2);
+ assert.equal(u.order,'move');assert.equal(u.fibreWork?.paused,true);
+ const raw=encodeGame(g);
+ const corrupt=structuredClone(raw);corrupt.state.fibre.patches[0].remaining=-1;
+ assert.throws(()=>decodeGame(corrupt),/validFibreState/);
+ delete raw.state.fibre;
+ const restored=decodeGame(raw),worker=restored.state.units.find(a=>a.id===u.id);
+ assert.equal(worker.order,'move');
+ assert.equal(worker.tx,u.tx);assert.equal(worker.tz,u.tz);
+ assert.equal(worker.itemCargo.plantFibre,4);
+ validateGameSnapshotForWrite(encodeGame(restored));
+});
+
+test('an empty orphan fibre job releases its internal Hold without opening a source',()=>{
+ const {g,u}=fixture();
+ assert.equal(surveyFibre(g,u.id),true);
+ const patch=g.state.fibre.patches.find(p=>p.remaining>=4);
+ assert.equal(beginFibreGather(g,u.id,patch.id),true);
+ assert.equal(u.order,'hold');assert.equal(u.fibreWork.loaded,0);
+ const raw=encodeGame(g);
+ delete raw.state.fibre;
+ const bad=structuredClone(raw);
+ bad.state.units.find(a=>a.id===u.id).fibreWork.loaded=4;
+ assert.throws(()=>decodeGame(bad),/validFibreState/);
+ const restored=decodeGame(raw),worker=restored.state.units.find(a=>a.id===u.id);
+ assert.equal(worker.order,'idle');assert.equal(worker.fibreWork,undefined);
+ assert.equal(worker.itemCargo,undefined);assert.equal(restored.state.fibre,undefined);
+ validateGameSnapshotForWrite(encodeGame(restored));
+});

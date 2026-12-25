@@ -6,6 +6,7 @@
  * the same placement pieces as the old sea landing (findDryFoundation, placementValid); on a pangaea map it walks
  * in from the map edge on that side. Seeded: every choice is hash32/makeRng over (seed, arrival id).
  */
+import {whileLanding} from '../autoScope';
 import type {Game} from '../sim';
 import type {ResKind,Tribe} from '../types';
 import type {ArrivalKind,Rumour,RumourSide} from './schema';
@@ -139,7 +140,7 @@ function anchors(g:Game,side:RumourSide,kind:ArrivalKind,seed:number):{x:number;
 }
  /** A free and viable frontier, ranked by separation, resources and room
   * before settling. No diplomatic arrival is an automatic land grant. */
-export const findArrivalSite=(g:Game,team:number,side:RumourSide,kind:ArrivalKind,seed:number):Point|null=>makingLandfall(g,()=>arrivalSite(g,team,side,kind,seed));
+export const findArrivalSite=(g:Game,team:number,side:RumourSide,kind:ArrivalKind,seed:number):Point|null=>whileLanding(g,()=>makingLandfall(g,()=>arrivalSite(g,team,side,kind,seed)));
 function arrivalSite(g:Game,team:number,side:RumourSide,kind:ArrivalKind,seed:number):Point|null{
  const L=LANDING_RULES,f=landingFrame(g),unclaimed=arrivalGround(g),resources=resourceSurvey(g),points=anchors(g,side,kind,seed);
  // Distant coasts/rivers are useful survey anchors even after world expansion.
@@ -189,7 +190,8 @@ function uniqueName(g:Game,base:string,seed:number){
  */
 export const strengths=['Weak','Medium','Strong','Powerful','Dominating','Random'] as const;
 export type Strength=typeof strengths[number];
-export function landArrival(g:Game,rumour:Rumour,strength?:Strength,peerSize=0,nearPlayerShore=false,cap?:number):LandingResult|null{
+export const landArrival=(g:Game,rumour:Rumour,strength?:Strength,peerSize=0,nearPlayerShore=false,cap?:number):LandingResult|null=>whileLanding(g,()=>comeAshore(g,rumour,strength,peerSize,nearPlayerShore,cap));
+function comeAshore(g:Game,rumour:Rumour,strength?:Strength,peerSize=0,nearPlayerShore=false,cap?:number):LandingResult|null{
  const c=g.state.civs;if(!c)return null;
  const kind=rumour.kind,seed=hash32(g.state.seed,'civs:landing',rumour.id),base=ARRIVAL_BEHAVIOURS[kind];
  const rank=strength==='Random'?hash32(seed,'strength')%5:strength?strengths.indexOf(strength):-1;

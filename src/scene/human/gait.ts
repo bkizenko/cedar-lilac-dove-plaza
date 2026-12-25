@@ -12,7 +12,7 @@ const DUTY=[[.4,.68],[1.2,.62],[2,.57],[3,.42],[4,.36],[5,.32],[7,.26]] as const
 export const strideAt=(v:number,load=0)=>pick(v,STRIDE)*(1-.2*load);
 export const dutyAt=(v:number)=>pick(v,DUTY);
 const smooth=(a:number,b:number,x:number)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
-export type GaitInput={/** 0..1, left foot lands at 0 */phase:number;/** metres a second of the body's own size */speed:number;/** 0..1 */load?:number;/** rise over run ahead, and to the left */up?:number;side?:number;carry?:CarryStyleId|null;/** person's own way: 0..1 each */sway?:number;swing?:number;/** arms hold something */weapon?:'spear'|'blade'|'bow'|'shield'|null;shield?:boolean;woman?:number;old?:number;child?:boolean;/** pulls a sledge or cart */pull?:boolean};
+export type GaitInput={/** 0..1, left foot lands at 0 */phase:number;/** metres a second of the body's own size */speed:number;/** 0..1 */load?:number;/** rise over run ahead, and to the left */up?:number;side?:number;carry?:CarryStyleId|null;/** person's own way: 0..1 each */sway?:number;swing?:number;/** arms hold something */weapon?:'spear'|'blade'|'bow'|'shield'|null;shield?:boolean;woman?:number;old?:number;child?:boolean;/** pulls a sledge or cart */pull?:boolean;/** under a poncho or a load of cloth the hands stay down */wrapped?:boolean};
 export function gait(o:Pose,g:GaitInput):Pose{
  const v=Math.max(0,g.speed),load=g.load??0,up=Math.max(-.6,Math.min(.6,g.up??0)),side=g.side??0,p=g.phase-Math.floor(g.phase),run=smooth(2.1,3.4,v),duty=dutyAt(v),L=strideAt(v,load),sw=g.swing??.5,old=g.old??0;rest(o);
  const travel=duty*L,front=travel*(.43-.05*run),back=travel-front,wide=(.075-.035*run+.02*load+(g.child?.012:0)+old*.02)*(1-.25*(g.woman??0));
@@ -71,7 +71,7 @@ export function stand(o:Pose,t:number,r:number,g:Partial<GaitInput>={}):Pose{
  const L=(n:number)=>Math.sin(t*n+r*31),look=Math.max(-1,Math.min(1,L(.31)*1.6+L(.13)*.8));o[13]=look*26*D;o[12]=(2+L(.23)*5)*D;o[14]=L(.19)*3*D;o[10]=look*6*D;
  if(up||side)for(const f of [P.footL,P.footR]){o[f+1]+=up*o[f+2]+side*o[f];o[f+3]+=Math.atan(up)*.9;}
  chestFrame(o);const e=(8+breath)*D;hang(o,1,3*D+k*2*D,7*D,e+6*D);hang(o,-1,4*D-k*2*D,7*D,e+8*D);
- if(!g.carry&&!g.weapon&&!g.shield){const slot=Math.floor(t/(13+r*17)+r*5),h=Math.abs(Math.sin(slot*127.1+r*311.7))%1,u=(t/(13+r*17)+r*5)%1,w=smooth(0,.06,u)*smooth(1,.94,u);const mix=(sd:1|-1,x:number,y:number,z:number,s:number)=>{const q=onChest(x,y,z),H=sd>0?P.handL:P.handR;for(let i=0;i<3;i++)o[H+i]+=(q[i]-o[H+i])*w;o[H+3]=s*D*w;};
+ if(!g.carry&&!g.weapon&&!g.shield&&!g.wrapped){const slot=Math.floor(t/(13+r*17)+r*5),h=Math.abs(Math.sin(slot*127.1+r*311.7))%1,u=(t/(13+r*17)+r*5)%1,w=smooth(0,.06,u)*smooth(1,.94,u);const mix=(sd:1|-1,x:number,y:number,z:number,s:number)=>{const q=onChest(x,y,z),H=sd>0?P.handL:P.handR;for(let i=0;i<3;i++)o[H+i]+=(q[i]-o[H+i])*w;o[H+3]=s*D*w;};
   if(h<.2){mix(1,.03,-.22,.2,8);mix(-1,-.03,-.23,.215,8);}else if(h<.36){mix(1,-.1,-.02,.19,24);mix(-1,.1,.015,.2,24);}else if(h<.5)mix(-1,-.215,-.2,.035,56);else if(h<.6)mix(-1,-.03,.27,.17,20);}
  hold(o,{phase:0,speed:0,...g});o[P.cape]=(2+Math.sin(t*1.1+r*5)*2)*D;return o;
 }

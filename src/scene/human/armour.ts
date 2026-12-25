@@ -27,6 +27,12 @@ export function helmet(s:Surface,id:HelmId){
  if(crest){const n=s.n([12,8,5,4]),P=Array.from({length:n+1},(_,i)=>{const a=lerp(-.95,2.25,i/n);return [a,Math.cos(a),-Math.sin(a)] as const;});s.grid([0,1].map(j=>P.map(([a,c,z])=>({p:[0,1.648+c*(.125+j*(.075+.03*Math.sin(a+1))),z*(.125+j*.06)*1.05-.01] as V3,w:a>1.7?[J.head,.7,J.cape,.3] as W:HW,slot:SLOT.accent as Slot,pat:PAT.hair as Pat,shade:.85+.25*j,u:a*.1,v:j*.09}))),{both:true});}
  if(id==='plumed'&&s.q<3)s.tube([[0,1.84,-.014],[0,1.92,-.03],[0,1.96,-.08],[0,1.92,-.14]],[.008,.02,.026,.008],HW,{n:s.n([7,5,4,3]),slot:SLOT.accent,pat:PAT.feather});
 }
+/** Arrows on the back, the strap across the chest. */
+export function quiver(s:Surface){
+ const C:W=[J.chest,1];s.tube([[.1,1.05,-.17],[.02,1.24,-.185],[-.07,1.44,-.175]],[.036,.045,.05],C,{n:s.n([10,7,5,4]),slot:SLOT.leather,pat:PAT.hide});
+ if(s.q<3)for(let i=0;i<[7,5,3,0][s.q];i++){const a=i*2.4,x=-.075+Math.sin(a)*.026,z=-.175+Math.cos(a)*.024;s.tube([[x+.01,1.42,z],[x-.03,1.53+.012*(i%3),z]],s.q<2?.0085:.012,C,{n:3,slot:SLOT.under,pat:PAT.feather});}
+ if(s.q<3)s.tube([[-.06,1.4,-.145],[-.105,1.462,-.06],[-.095,1.455,.03],[-.02,1.33,.128],[.075,1.2,.128],[.15,1.12,.05],[.12,1.1,-.1]],.011,C,{n:4,slot:SLOT.leather,pat:PAT.hide,flat:.4});
+}
 export type JewelId='beads'|'collar'|'torc'|'earring'|'bangles'|'armlet'|'brooch'|'amulet'|'anklet'|'shells';
 /** Small things: only drawn close by, but a broad collar and a torc also at a distance. */
 export function jewel(s:Surface,id:JewelId){

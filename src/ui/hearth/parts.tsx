@@ -349,7 +349,7 @@ function TrainingCard({engine}:{engine:Engine}){
   <span className="hw-chip">Training now {r.now}/{r.people}</span>
   <span className="hw-chip" title="They form up faster, lose heart later, rally sooner and cover one another">Keep rank {r.keepRank}/{r.people} · {disciplineWord(r.discipline)}</span>
   <span className="hw-chip" title="How well the people as a whole handle a spear">Spear {pct(r.spear)}</span>
-  <button type="button" className={cx('hw-btn-wide',r.on&&'is-on')} aria-pressed={r.on} title="A group at a time, while the others keep the place going. Costs their work and some food." onClick={()=>void engine.dispatch({kind:'winter-training',on:!r.on}).then(()=>engine.pushHud())}>{r.on?'Everybody trains in winter':'Let everybody train in winter'}</button>
+  <button type="button" className={cx('hw-btn-wide',r.on&&'is-on')} aria-pressed={r.on} title="A group at a time, while the others keep the place going. Costs their work and some food." onClick={()=>void engine.dispatch({kind:'winter-training',on:!r.on}).then(()=>engine.pushHud())}>{r.on?'✓ Everybody trains in winter':'Let everybody train in winter'}</button>
   <small className="hw-info">Soldiers: pick them and press Drill. They come here and go on until you stop them.</small></div>;
 }
 function OutpostOrders({engine,id}:{engine:Engine;id:number}){

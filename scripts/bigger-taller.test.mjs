@@ -2,7 +2,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {ageFixture,run,saved} from './helpers/age-buildings.mjs';
 import {growOption,orderGrowth,growKinds,dropGrowth} from '../src/game/biggerTaller.ts';
-import {BUILDINGS} from '../src/game/constants.ts';import {watchWorkplaces,growBusyWorkplace,workplaceLoad} from '../src/game/facilityScale.ts';import {planHomeFloor} from '../src/game/autoGrowth.ts';import {TALL_TYPES,TALL} from '../src/game/tallBuildings.ts';import {buildingHousingPlaces} from '../src/game/buildingFabric.ts';import {tierEfficiency} from '../src/game/buildingTraits.ts';import {reviewStructure,assessStructure} from '../src/game/forces/buildings.ts';
+import {BUILDINGS} from '../src/game/constants.ts';import {watchWorkplaces,growBusyWorkplace,workplaceLoad} from '../src/game/facilityScale.ts';import {planHomeFloor} from '../src/game/autoGrowth.ts';import {facingOnSite} from '../src/game/masonry.ts';import {TALL_TYPES,TALL} from '../src/game/tallBuildings.ts';import {buildingHousingPlaces} from '../src/game/buildingFabric.ts';import {tierEfficiency} from '../src/game/buildingTraits.ts';import {reviewStructure,assessStructure} from '../src/game/forces/buildings.ts';
 import {homeStoreys} from '../src/game/buildingFabric.ts';import {storeysOf} from '../src/game/forces/buildings.ts';import {ensureForcesState} from '../src/game/forces/index.ts';
 import {productionSlots} from '../src/game/production.ts';import {enlargeStore} from '../src/game/storePlanning.ts';
 function town(team=0,age=2){const f=ageFixture(team,age,12),{g}=f;ensureForcesState(g.state);const put=(type,x,z)=>{const b=g.makeBld(type,x,z,team);b.build=1;b.hp=b.maxHp;g.state.buildings.push(b);g.rebuildWalk();return b;};return{...f,put};}
@@ -78,7 +78,7 @@ for(const team of [0,1])test(`${team?'a rival':'Auto'} adds a wing to a home who
 });
 test('height comes from the walls: timber three, dressed stone six, a tower house only in a crowded walled town, and few of them',()=>{
  const {g,t,put}=town(0,4),b=put('house',0,70);rich(t);assert.ok(TALL_TYPES.includes('inn')&&!TALL_TYPES.includes('kiln')&&!TALL_TYPES.includes('forge')&&!TALL_TYPES.includes('pen')&&!TALL_TYPES.includes('farm'));
- b.storeys=3;assert.match(growOption(g,b,'taller').why,/stone/);b.faced=true;assert.equal(growOption(g,b,'taller').why,null);b.storeys=6;assert.match(growOption(g,b,'taller').why,/crowded town behind walls/);
+ b.storeys=3;const face=growOption(g,b,'taller');assert.equal(face.why,null);assert.match(face.gain,/faced in stone first/);t.age=1;assert.match(growOption(g,b,'taller').why,/Iron Age.*stone/);t.age=4;assert.equal(b.faced,undefined,'asking changes nothing');b.faced=true;assert.equal(growOption(g,b,'taller').why,null);b.storeys=6;assert.match(growOption(g,b,'taller').why,/crowded town behind walls/);
  for(let i=0;i<14;i++)put('stonewall',-60+i*4,140);const more=[];for(let i=0;i<8;i++)more.push(put('house',-50+i*12,100));
  const o=growOption(g,b,'taller');assert.equal(o.why,null);reviewStructure(g,b);assert.ok(o.cost.stone>=20,'thick walls take much stone');const beds=buildingHousingPlaces(b);b.storeys=7;assert.ok(buildingHousingPlaces(b)>beds&&buildingHousingPlaces(b)<beds*7/6);
  more[0].faced=true;more[0].storeys=6;assert.match(growOption(g,more[0],'taller').why,/enough/);b.storeys=TALL.towerFloors;assert.notEqual(assessStructure(g,b).kind,'height','thick stone bears it');assert.match(growOption(g,b,'taller').why,/at most/);
@@ -87,4 +87,12 @@ test('height comes from the walls: timber three, dressed stone six, a tower hous
 });
 test('a building of a later age grows as well: an inn goes up, a great barn holds more',{timeout:200000},()=>{
  const {g,t,put}=town(0,4),inn=put('inn',0,70);rich(t);assert.deepEqual(growKinds(g,inn),['wider','deeper','taller']);assert.ok(orderGrowth(g,inn.id,'taller').accepted);run(g,600,()=>storeysOf(inn)>1);assert.equal(storeysOf(inn),2);assert.equal(productionSlots(inn),2);
+});
+for(const team of [0,1])test(`${team?'a rival':'the player'}: with plain stone in store a full timber house is faced and goes up a floor; a wall being mended does not refuse it`,{timeout:200000},()=>{
+ const {g,t,put}=town(team,2),b=put('house',0,70);b.storeys=3;Object.assign(t,{wood:300,stone:200,items:{}});const o=growOption(g,b,'taller',team),face=facingOnSite(g,team);assert.equal(o.why,null);assert.ok(face.stone>0&&face.dressed===0);
+ assert.ok(o.cost.stone>=face.stone&&o.cost.wood>=face.wood);const s0=t.stone;const r=orderGrowth(g,b.id,'taller',team);assert.ok(r.accepted,r.reason);assert.equal(b.faced,true);run(g,400,()=>homeStoreys(b)===4);assert.ok(s0-t.stone>=face.stone&&s0-t.stone<=o.cost.stone,`${s0-t.stone} of ${o.cost.stone}`);
+ b.repair={actorId:null,phase:'queued',progress:0,duration:10,materials:{}};assert.equal(growOption(g,b,'taller',team).why,null);const q=orderGrowth(g,b.id,'taller',team);assert.ok(q.accepted);assert.match(q.reason,/mended first/);b.repair=undefined;assert.ok(b.growWish);
+});
+test('a hut says why it cannot go up, and from the Bronze Age gets a loft',{timeout:200000},()=>{
+ const {g,t,put}=town(0,0),b=put('hut',0,70);assert.match(growOption(g,b,'taller').why,/Bronze Age/);t.age=1;b.fabric=undefined;const o=growOption(g,b,'taller');assert.ok(o.why===null||/already|next age/.test(o.why),o.why);
 });

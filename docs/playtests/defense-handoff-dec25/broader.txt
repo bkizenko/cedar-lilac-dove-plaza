@@ -1,0 +1,1063 @@
+TAP version 13
+# (node:50940) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: ten raiders on a village of eighty call about twenty, and the rest work on (ours)
+not ok 1 - ten raiders on a village of eighty call about twenty, and the rest work on (ours)
+  ---
+  duration_ms: 2428.147542
+  type: 'test'
+  location: '<repo>/scripts/alarm-proportion.test.mjs:17:25'
+  failureType: 'testCodeFailure'
+  error: '54 at the worst'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/alarm-proportion.test.mjs:21:57)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: ten raiders on a village of eighty call about twenty, and the rest work on (a rival)
+not ok 2 - ten raiders on a village of eighty call about twenty, and the rest work on (a rival)
+  ---
+  duration_ms: 2691.377875
+  type: 'test'
+  location: '<repo>/scripts/alarm-proportion.test.mjs:17:25'
+  failureType: 'testCodeFailure'
+  error: '53 at the worst'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/alarm-proportion.test.mjs:21:57)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: trained and armed defenders answer first; enough of them, and nobody leaves work
+ok 3 - trained and armed defenders answer first; enough of them, and nobody leaves work
+  ---
+  duration_ms: 1696.409
+  type: 'test'
+  ...
+# Subtest: more join when the first ones are beaten back
+ok 4 - more join when the first ones are beaten back
+  ---
+  duration_ms: 987.414042
+  type: 'test'
+  ...
+# Subtest: the horn still calls everybody
+ok 5 - the horn still calls everybody
+  ---
+  duration_ms: 760.201584
+  type: 'test'
+  ...
+# (node:50941) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: save version unchanged
+ok 6 - save version unchanged
+  ---
+  duration_ms: 0.461958
+  type: 'test'
+  ...
+# Subtest: a trader of a society at war is not an automatic target; one attacking the village is
+ok 7 - a trader of a society at war is not an automatic target; one attacking the village is
+  ---
+  duration_ms: 2449.381541
+  type: 'test'
+  ...
+# Subtest: frontier grace: trespass grievance tops out under the war threshold in years 0-1, can start a war afterwards
+ok 8 - frontier grace: trespass grievance tops out under the war threshold in years 0-1, can start a war afterwards
+  ---
+  duration_ms: 608.442042
+  type: 'test'
+  ...
+# Subtest: gathering on ground where our own claim is stronger is not trespass
+ok 9 - gathering on ground where our own claim is stronger is not trespass
+  ---
+  duration_ms: 542.768708
+  type: 'test'
+  ...
+# Subtest: tour seed, Full Hearthwild, Auto work, hall only: no war with Agaenna and nobody lost to it by t700
+not ok 10 - tour seed, Full Hearthwild, Auto work, hall only: no war with Agaenna and nobody lost to it by t700
+  ---
+  duration_ms: 2148.097584
+  type: 'test'
+  location: '<repo>/scripts/bf3-trader-war.test.mjs:95:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+
+      assert.ok(placed)
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    start (file://<repo>/scripts/bf3-trader-war.test.mjs:23:10)
+    file://<repo>/scripts/bf3-trader-war.test.mjs:96:13
+    seeded (file://<repo>/scripts/bf3-trader-war.test.mjs:16:166)
+    TestContext.<anonymous> (file://<repo>/scripts/bf3-trader-war.test.mjs:95:134)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: Hard-and-up opportunism follows the chosen difficulty, not a seeded military-strong neighbour
+ok 11 - Hard-and-up opportunism follows the chosen difficulty, not a seeded military-strong neighbour
+  ---
+  duration_ms: 2345.339
+  type: 'test'
+  ...
+# Subtest: frontier grace: a neighbour's frontier tension alone cannot send a raid or an invasion at the player in years 0-1
+ok 12 - frontier grace: a neighbour's frontier tension alone cannot send a raid or an invasion at the player in years 0-1
+  ---
+  duration_ms: 435.703167
+  type: 'test'
+  ...
+# Subtest: recording a real act does not freeze the frontier tension into a permanent player grievance
+ok 13 - recording a real act does not freeze the frontier tension into a permanent player grievance
+  ---
+  duration_ms: 475.449375
+  type: 'test'
+  ...
+# (node:50958) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: integrating a held village releases its garrison: militia stand down instead of holding forever
+ok 14 - integrating a held village releases its garrison: militia stand down instead of holding forever
+  ---
+  duration_ms: 1696.479583
+  type: 'test'
+  ...
+# Subtest: a prisoner guard stands down once the last person in their custody is released; ongoing custody keeps its guard
+ok 15 - a prisoner guard stands down once the last person in their custody is released; ongoing custody keeps its guard
+  ---
+  duration_ms: 1749.222542
+  type: 'test'
+  ...
+# Subtest: orphaned occupation or garrison marks are swept so soldiers return to useful work
+ok 16 - orphaned occupation or garrison marks are swept so soldiers return to useful work
+  ---
+  duration_ms: 1686.701125
+  type: 'test'
+  ...
+# (node:50959) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: an unarmed camp water carrier leaves a recall alone, an attack or a rearmed guard raises the alarm
+ok 17 - an unarmed camp water carrier leaves a recall alone, an attack or a rearmed guard raises the alarm
+  ---
+  duration_ms: 7004.716708
+  type: 'test'
+  ...
+# Subtest: automatic handoff at a hall beside a visitor · carrier
+ok 18 - automatic handoff at a hall beside a visitor · carrier
+  ---
+  duration_ms: 765.172666
+  type: 'test'
+  ...
+# Subtest: an attack blocks weapon return until it stops · carrier
+ok 19 - an attack blocks weapon return until it stops · carrier
+  ---
+  duration_ms: 728.971042
+  type: 'test'
+  ...
+# Subtest: automatic handoff at a hall beside a visitor · scout
+ok 20 - automatic handoff at a hall beside a visitor · scout
+  ---
+  duration_ms: 501.054167
+  type: 'test'
+  ...
+# Subtest: an attack blocks weapon return until it stops · scout
+ok 21 - an attack blocks weapon return until it stops · scout
+  ---
+  duration_ms: 476.949459
+  type: 'test'
+  ...
+# Subtest: automatic handoff at a hall beside a visitor · trader
+ok 22 - automatic handoff at a hall beside a visitor · trader
+  ---
+  duration_ms: 472.2255
+  type: 'test'
+  ...
+# Subtest: an attack blocks weapon return until it stops · trader
+ok 23 - an attack blocks weapon return until it stops · trader
+  ---
+  duration_ms: 478.510959
+  type: 'test'
+  ...
+# Subtest: automatic handoff at a hall beside a visitor · envoy
+ok 24 - automatic handoff at a hall beside a visitor · envoy
+  ---
+  duration_ms: 472.200292
+  type: 'test'
+  ...
+# Subtest: an attack blocks weapon return until it stops · envoy
+ok 25 - an attack blocks weapon return until it stops · envoy
+  ---
+  duration_ms: 446.666459
+  type: 'test'
+  ...
+# Subtest: automatic handoff at a hall beside a visitor · yielding
+ok 26 - automatic handoff at a hall beside a visitor · yielding
+  ---
+  duration_ms: 443.283166
+  type: 'test'
+  ...
+# Subtest: an attack blocks weapon return until it stops · yielding
+ok 27 - an attack blocks weapon return until it stops · yielding
+  ---
+  duration_ms: 449.083125
+  type: 'test'
+  ...
+# Subtest: automatic handoff at a hall beside a visitor · messenger
+ok 28 - automatic handoff at a hall beside a visitor · messenger
+  ---
+  duration_ms: 462.760959
+  type: 'test'
+  ...
+# Subtest: an attack blocks weapon return until it stops · messenger
+ok 29 - an attack blocks weapon return until it stops · messenger
+  ---
+  duration_ms: 458.941625
+  type: 'test'
+  ...
+# Subtest: safe conduct is specific to its recipient, and a second hostile still blocks return
+ok 30 - safe conduct is specific to its recipient, and a second hostile still blocks return
+  ---
+  duration_ms: 486.5355
+  type: 'test'
+  ...
+# Subtest: a rival defender can return its spear while a scout passes
+ok 31 - a rival defender can return its spear while a scout passes
+  ---
+  duration_ms: 451.238584
+  type: 'test'
+  ...
+# (node:50981) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: arm empire sends an already armed resident from another village to reachable raiders and preserves rally through save
+ok 32 - arm empire sends an already armed resident from another village to reachable raiders and preserves rally through save
+  ---
+  duration_ms: 2220.697416
+  type: 'test'
+  ...
+# Subtest: local horn answers only its own village and a passing worker reacts to raiders outside the halls
+ok 33 - local horn answers only its own village and a passing worker reacts to raiders outside the halls
+  ---
+  duration_ms: 931.298
+  type: 'test'
+  ...
+# (node:51000) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: local presence requires a living resident near their own hall
+ok 34 - local presence requires a living resident near their own hall
+  ---
+  duration_ms: 1.766459
+  type: 'test'
+  ...
+# Subtest: an empty hall, old receipts and repeated loads do not inflate active town work
+ok 35 - an empty hall, old receipts and repeated loads do not inflate active town work
+  ---
+  duration_ms: 0.630833
+  type: 'test'
+  ...
+# Subtest: partial checkpoint keeps the campaign and journal cursor but needs fresh receipts
+ok 36 - partial checkpoint keeps the campaign and journal cursor but needs fresh receipts
+  ---
+  duration_ms: 11517.139125
+  type: 'test'
+  ...
+# Subtest: a carrier on the home side of a border cannot count the neighboring warehouse as local work
+ok 37 - a carrier on the home side of a border cannot count the neighboring warehouse as local work
+  ---
+  duration_ms: 0.514458
+  type: 'test'
+  ...
+# Subtest: study distinguishes exile from expansion and records actual eligibility without starting a food review
+ok 38 - study distinguishes exile from expansion and records actual eligibility without starting a food review
+  ---
+  duration_ms: 4064.589291
+  type: 'test'
+  ...
+# Subtest: crew observations explain each resident once, including paused work and paid assignments
+ok 39 - crew observations explain each resident once, including paused work and paid assignments
+  ---
+  duration_ms: 1100.240875
+  type: 'test'
+  ...
+# Subtest: sampling observes brief eligibility and closes and reopens each hall independently
+ok 40 - sampling observes brief eligibility and closes and reopens each hall independently
+  ---
+  duration_ms: 1204.005042
+  type: 'test'
+  ...
+# Subtest: return diagnostics distinguish real store, cargo, alarm and attacker decisions without transferring a second kit
+ok 41 - return diagnostics distinguish real store, cargo, alarm and attacker decisions without transferring a second kit
+  ---
+  duration_ms: 987.779583
+  type: 'test'
+  ...
+# { alive: 18, armed: 4, defending: 10, raiders: 5, retreat: 5 }
+# (node:51011) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: dedicated horn mobilizes within70m and adults physically fetch finite weapons while children/injured shelter
+ok 42 - dedicated horn mobilizes within70m and adults physically fetch finite weapons while children/injured shelter
+  ---
+  duration_ms: 1564.67
+  type: 'test'
+  ...
+# Subtest: visible village intruders trigger all nearby healthy adults, tool defense after stock runs out, and eventual standdown
+ok 43 - visible village intruders trigger all nearby healthy adults, tool defense after stock runs out, and eventual standdown
+  ---
+  duration_ms: 1178.6305
+  type: 'test'
+  ...
+# Subtest: horn preserves distant expeditions and local ongoing guard duties until actual intruders threaten the village
+ok 44 - horn preserves distant expeditions and local ongoing guard duties until actual intruders threaten the village
+  ---
+  duration_ms: 957.602125
+  type: 'test'
+  ...
+# Subtest: a saved rally continues physical arming after reload and reusing Game resets alarm timing and metrics
+ok 45 - a saved rally continues physical arming after reload and reusing Game resets alarm timing and metrics
+  ---
+  duration_ms: 2340.837541
+  type: 'test'
+  ...
+# Subtest: temporary defense returns borrowed weapons before resuming an existing queued loaded Explore order
+ok 46 - temporary defense returns borrowed weapons before resuming an existing queued loaded Explore order
+  ---
+  duration_ms: 785.147584
+  type: 'test'
+  ...
+# Subtest: manual villages sound the alarm before visible raiders reach homes, ignoring prisoners and fog
+ok 47 - manual villages sound the alarm before visible raiders reach homes, ignoring prisoners and fog
+  ---
+  duration_ms: 762.150833
+  type: 'test'
+  ...
+# Subtest: automatic alarm sends the far side of the village to intercept without recalling distant workers
+ok 48 - automatic alarm sends the far side of the village to intercept without recalling distant workers
+  ---
+  duration_ms: 837.863958
+  type: 'test'
+  ...
+# Subtest: incoming raiders advance and exchange blows with automatically mobilized residents
+ok 49 - incoming raiders advance and exchange blows with automatically mobilized residents
+  ---
+  duration_ms: 1346.980375
+  type: 'test'
+  ...
+# Subtest: a 24-person band closes with the village at 32x and both sides fight without player input
+ok 50 - a 24-person band closes with the village at 32x and both sides fight without player input
+  ---
+  duration_ms: 1237.820333
+  type: 'test'
+  ...
+# Subtest: 18 healthy adults against five spearmen at a flat camp
+ok 51 - 18 healthy adults against five spearmen at a flat camp
+  ---
+  duration_ms: 1518.9295
+  type: 'test'
+  ...
+# Subtest: armed adults on local posts join a raid without a horn
+ok 52 - armed adults on local posts join a raid without a horn
+  ---
+  duration_ms: 1114.7415
+  type: 'test'
+  ...
+# (node:51049) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: native terrain horn advances an existing armed resident to visible intruder and physically attacks, then finite automatic standdown
+not ok 53 - native terrain horn advances an existing armed resident to visible intruder and physically attacks, then finite automatic standdown
+  ---
+  duration_ms: 4696.949334
+  type: 'test'
+  location: '<repo>/scripts/defense-native-orders.test.mjs:2:28'
+  failureType: 'testCodeFailure'
+  error: '{"time":40.80000000000031,"paused":false,"ended":null,"u":{"id":4861,"x":-46.18436594654484,"z":236.80543779972686,"hp":48,"type":"spearman","order":"idle","tx":-48.33704175437357,"tz":242.86524758424986,"reason":"Returning to village work"},"enemy":{"id":5143,"x":-44.977279152486496,"z":159.78086924445972,"hp":48,"order":"hold"},"errors":[]}'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    file://<repo>/scripts/defense-native-orders.test.mjs:8:360
+    TestContext.<anonymous> (file://<repo>/scripts/defense-native-orders.test.mjs:2:174)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: new direct Move and Attack remain authoritative after a native horn and through ordinary periodic reviews
+ok 54 - new direct Move and Attack remain authoritative after a native horn and through ordinary periodic reviews
+  ---
+  duration_ms: 2656.747083
+  type: 'test'
+  ...
+# Subtest: actual sea-raid completion must not cancel a newer healthy armed Move order
+not ok 55 - actual sea-raid completion must not cancel a newer healthy armed Move order
+  ---
+  duration_ms: 5753.012792
+  type: 'test'
+  location: '<repo>/scripts/defense-native-orders.test.mjs:2:28'
+  failureType: 'testCodeFailure'
+  error: '{"time":61.3000000000006,"paused":false,"ended":null,"u":{"id":4861,"x":15.852026228844194,"z":234.1010357940877,"hp":48,"type":"spearman","order":"hold","tx":15.887401229922233,"tz":234.0467807963563,"reason":"At your destination — waiting for orders"},"enemy":{"id":5143,"x":-33.55764706992609,"z":107.00071680732384,"hp":48,"order":"hold"},"errors":[]}'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    file://<repo>/scripts/defense-native-orders.test.mjs:11:879
+    TestContext.<anonymous> (file://<repo>/scripts/defense-native-orders.test.mjs:2:174)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: armed Move arrival holds its real commanded station instead of becoming an idle auto-assigned fighter
+ok 56 - armed Move arrival holds its real commanded station instead of becoming an idle auto-assigned fighter
+  ---
+  duration_ms: 2914.379375
+  type: 'test'
+  ...
+# Subtest: actual native raid responders with no new direct order still physically stand down and return the finite weapon once
+not ok 57 - actual native raid responders with no new direct order still physically stand down and return the finite weapon once
+  ---
+  duration_ms: 3729.526917
+  type: 'test'
+  location: '<repo>/scripts/defense-native-orders.test.mjs:2:28'
+  failureType: 'testCodeFailure'
+  error: '{"time":90.89999999999911,"paused":false,"ended":null,"u":{"id":4861,"x":-46.09804247703783,"z":236.69651562487613,"hp":48,"type":"spearman","order":"idle","tx":-48.33704175437357,"tz":242.86524758424986,"reason":"Returning to village work"},"enemy":{"id":5143,"x":-12.666057628928945,"z":78.66605763003577,"hp":48,"order":"hold"},"errors":[]}'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    file://<repo>/scripts/defense-native-orders.test.mjs:14:408
+    TestContext.<anonymous> (file://<repo>/scripts/defense-native-orders.test.mjs:2:174)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# (node:51051) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a wounded defender who breaks during the return still deposits the spear and delivers timber
+ok 58 - a wounded defender who breaks during the return still deposits the spear and delivers timber
+  ---
+  duration_ms: 2114.418458
+  type: 'test'
+  ...
+# Subtest: an automatic fallback keeps the original emergency loan and locked work
+ok 59 - an automatic fallback keeps the original emergency loan and locked work
+  ---
+  duration_ms: 1104.547667
+  type: 'test'
+  ...
+# Subtest: an explicit retreat can still replace a stand-down without duplicating the weapon
+ok 60 - an explicit retreat can still replace a stand-down without duplicating the weapon
+  ---
+  duration_ms: 708.141708
+  type: 'test'
+  ...
+# {"actor":690,"name":"Ksamrahaur","home":688,"wave":0,"saved":{"job":"wood","locked":true},"loan":{"time":0,"store":{"type":"townhall","id":688},"delta":{"spears":-1}},"returned":{"time":16.499999999999964,"store":{"type":"townhall","id":688},"delta":{"spears":1},"job":"wood","locked":true},"gather":{"time":32.50000000000019,"source":689,"resource":"wood","amount":28,"job":"wood","locked":true},"unloading":{"job":"wood","locked":true,"time":103.89999999999837,"storeId":688,"amount":28,"resource":"wood"},"receipt":{"hall":688,"storeId":688,"storeType":"townhall","actor":690,"at":103.89999999999837,"resource":"wood","amount":28},"afterDelivery":{"job":"wood","locked":true},"stop":"local delivery"}
+# (node:51063) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: an actual defender returns the spear, fells timber and delivers it with and without observation
+ok 61 - an actual defender returns the spear, fells timber and delivers it with and without observation
+  ---
+  duration_ms: 3754.651
+  type: 'test'
+  ...
+# Subtest: an old load, missing return, different actor, different store, changed load or renewed call earns no result
+ok 62 - an old load, missing return, different actor, different store, changed load or renewed call earns no result
+  ---
+  duration_ms: 0.926583
+  type: 'test'
+  ...
+# Subtest: work assigned after unloading is distinct from the job that produced the receipt
+ok 63 - work assigned after unloading is distinct from the job that produced the receipt
+  ---
+  duration_ms: 0.1635
+  type: 'test'
+  ...
+# Subtest: resuming at a prior journal cursor still detects missed events
+ok 64 - resuming at a prior journal cursor still detects missed events
+  ---
+  duration_ms: 0.854
+  type: 'test'
+  ...
+# Subtest: only the interrupted batch and original maker qualify after a weapon return
+ok 65 - only the interrupted batch and original maker qualify after a weapon return
+  ---
+  duration_ms: 0.255708
+  type: 'test'
+  ...
+# (node:51081) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a reached safe cache returns the same weapon once even when manufactured cargo has no storage room
+ok 66 - a reached safe cache returns the same weapon once even when manufactured cargo has no storage room
+  ---
+  duration_ms: 1744.414875
+  type: 'test'
+  ...
+# Subtest: the former20metre neighborhood cannot remotely return a weapon; the same body must reach cache frontage
+ok 67 - the former20metre neighborhood cannot remotely return a weapon; the same body must reach cache frontage
+  ---
+  duration_ms: 1774.739792
+  type: 'test'
+  ...
+# Subtest: nearby active danger and prisoner-escort duty keep weapons and finite cargo with the actual militia
+ok 68 - nearby active danger and prisoner-escort duty keep weapons and finite cargo with the actual militia
+  ---
+  duration_ms: 1676.424
+  type: 'test'
+  ...
+# Subtest: an unarmed attacker still blocks the handoff until its attack ends
+ok 69 - an unarmed attacker still blocks the handoff until its attack ends
+  ---
+  duration_ms: 1570.602041
+  type: 'test'
+  ...
+# Returned defender {"actor":707,"returnedSpears":1,"food":36,"store":704,"elapsed":56.700000000000536}
+# (node:51110) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a new field can recruit a spare hand without taking the food gatherer during famine · the player on Auto
+ok 70 - a new field can recruit a spare hand without taking the food gatherer during famine · the player on Auto
+  ---
+  duration_ms: 834.15825
+  type: 'test'
+  ...
+# Subtest: a new field can recruit a spare hand without taking the food gatherer during famine · another people
+ok 71 - a new field can recruit a spare hand without taking the food gatherer during famine · another people
+  ---
+  duration_ms: 624.040166
+  type: 'test'
+  ...
+# Subtest: a thin reserve protects the food crew until stores recover · the player on Auto
+ok 72 - a thin reserve protects the food crew until stores recover · the player on Auto
+  ---
+  duration_ms: 545.608583
+  type: 'test'
+  ...
+# Subtest: a thin reserve protects the food crew until stores recover · another people
+ok 73 - a thin reserve protects the food crew until stores recover · another people
+  ---
+  duration_ms: 569.539542
+  type: 'test'
+  ...
+# Subtest: manual play and an explicitly queued builder keep existing clearing orders
+ok 74 - manual play and an explicitly queued builder keep existing clearing orders
+  ---
+  duration_ms: 1001.125542
+  type: 'test'
+  ...
+# Subtest: an autonomous daughter town follows its own hunger alarm
+ok 75 - an autonomous daughter town follows its own hunger alarm
+  ---
+  duration_ms: 972.730333
+  type: 'test'
+  ...
+# Subtest: switching off the starvation alarm leaves automatic clearing unchanged
+ok 76 - switching off the starvation alarm leaves automatic clearing unchanged
+  ---
+  duration_ms: 484.106375
+  type: 'test'
+  ...
+# Subtest: a recently reassigned gatherer is protected even before the next food crew review
+ok 77 - a recently reassigned gatherer is protected even before the next food crew review
+  ---
+  duration_ms: 500.267209
+  type: 'test'
+  ...
+# Subtest: a returned spear is followed by a real food receipt while another worker clears the field
+ok 78 - a returned spear is followed by a real food receipt while another worker clears the field
+  ---
+  duration_ms: 2467.413166
+  type: 'test'
+  ...
+# [hearthwild save] rejected: b.gateMode!==undefined&&![auto,open,closed].includes(b.gateMode)
+# (node:51111) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: food wealth increases attraction and danger monotonically without unbounded raid pressure
+ok 79 - food wealth increases attraction and danger monotonically without unbounded raid pressure
+  ---
+  duration_ms: 802.225625
+  type: 'test'
+  ...
+# Subtest: gates admit routes in peace, shut against enemies and never close on occupants
+ok 80 - gates admit routes in peace, shut against enemies and never close on occupants
+  ---
+  duration_ms: 620.30975
+  type: 'test'
+  ...
+# Subtest: built walls obstruct and earthworks slow everyone; plans do neither
+ok 81 - built walls obstruct and earthworks slow everyone; plans do neither
+  ---
+  duration_ms: 474.12525
+  type: 'test'
+  ...
+# Subtest: workshop shares three benches across weapons and tools; paid extra projects wait and then finish
+ok 82 - workshop shares three benches across weapons and tools; paid extra projects wait and then finish
+  ---
+  duration_ms: 495.281458
+  type: 'test'
+  ...
+# Subtest: raiders favor accessible exposed supplies and retreat from overwhelming defense
+ok 83 - raiders favor accessible exposed supplies and retreat from overwhelming defense
+  ---
+  duration_ms: 519.382458
+  type: 'test'
+  ...
+# Subtest: raiders breach a reachable wall when stores are enclosed
+ok 84 - raiders breach a reachable wall when stores are enclosed
+  ---
+  duration_ms: 464.991917
+  type: 'test'
+  ...
+# Subtest: raiders retain finite ruined supplies at their landing; walls yield no pantry loot
+ok 85 - raiders retain finite ruined supplies at their landing; walls yield no pantry loot
+  ---
+  duration_ms: 469.658542
+  type: 'test'
+  ...
+# Subtest: forts, gate state, crafting experience and raid journeys survive saves; malformed values fail
+ok 86 - forts, gate state, crafting experience and raid journeys survive saves; malformed values fail
+  ---
+  duration_ms: 902.948333
+  type: 'test'
+  ...
+# Subtest: an actual raider advances to a wall and breaches it
+ok 87 - an actual raider advances to a wall and breaches it
+  ---
+  duration_ms: 562.697459
+  type: 'test'
+  ...
+# Subtest: surplus shortens migration intervals while arrivals still respect housing capacity
+ok 88 - surplus shortens migration intervals while arrivals still respect housing capacity
+  ---
+  duration_ms: 1502.301542
+  type: 'test'
+  ...
+# Subtest: unspecified workplace assignments spread crafting over spare benches
+ok 89 - unspecified workplace assignments spread crafting over spare benches
+  ---
+  duration_ms: 627.843333
+  type: 'test'
+  ...
+# Subtest: a loaded worker crosses an automatic gate and delivers to enclosed storage
+ok 90 - a loaded worker crosses an automatic gate and delivers to enclosed storage
+  ---
+  duration_ms: 646.284167
+  type: 'test'
+  ...
+# Subtest: all defense geometry has finite, compact coordinates
+ok 91 - all defense geometry has finite, compact coordinates
+  ---
+  duration_ms: 210.026792
+  type: 'test'
+  ...
+# Subtest: camp patrols avoid escorted cargo, then steal finite unguarded goods
+ok 92 - camp patrols avoid escorted cargo, then steal finite unguarded goods
+  ---
+  duration_ms: 610.41525
+  type: 'test'
+  ...
+# Subtest: changing village priorities releases queued crafters without losing their paid project
+ok 93 - changing village priorities releases queued crafters without losing their paid project
+  ---
+  duration_ms: 655.278083
+  type: 'test'
+  ...
+# Subtest: large Stone Age towns face substantial sea parties while small first villages retain scouts
+ok 94 - large Stone Age towns face substantial sea parties while small first villages retain scouts
+  ---
+  duration_ms: 0.178375
+  type: 'test'
+  ...
+# Subtest: retreat landing preserves the living raider and cargo without inventing an unseen departure
+ok 95 - retreat landing preserves the living raider and cargo without inventing an unseen departure
+  ---
+  duration_ms: 646.108
+  type: 'test'
+  ...
+# Subtest: an attacker against the leaves cannot open a gate, but an occupant can clear it
+ok 96 - an attacker against the leaves cannot open a gate, but an occupant can clear it
+  ---
+  duration_ms: 636.559375
+  type: 'test'
+  ...
+# Subtest: a priority change releases only available waiting hands and preserves paid tools after reload
+ok 97 - a priority change releases only available waiting hands and preserves paid tools after reload
+  ---
+  duration_ms: 1397.344459
+  type: 'test'
+  ...
+# Subtest: a waiting maker delivers timber and resumes the paid spear at no extra cost
+ok 98 - a waiting maker delivers timber and resumes the paid spear at no extra cost
+  ---
+  duration_ms: 793.511625
+  type: 'test'
+  ...
+# {"auto":false,"wave":1,"outcome":[{"id":2830,"hp":15.434389772591029,"initial":92,"withdrawing":true},{"id":2831,"hp":1.5868860402536988,"initial":92,"withdrawing":true}],"raidEndedAt":2.400000000000001,"stoodDownAt":12.499999999999972,"armed":12,"spears":12,"deliveries":[{"hall":2792,"storeId":2792,"storeType":"townhall","actor":2823,"at":61.600000000000605,"resource":"food","amount":40},{"hall":2778,"storeId":2778,"storeType":"townhall","actor":2808,"at":68.70000000000037,"resource":"food","amount":38}]}
+# {"auto":false,"wave":2,"outcome":[{"id":2833,"hp":2.099041775298959,"initial":92,"withdrawing":true},{"id":2834,"hp":2.952473035992999,"initial":92,"withdrawing":true}],"raidEndedAt":75.3,"stoodDownAt":86.09999999999938,"armed":12,"spears":12,"deliveries":[{"hall":2792,"storeId":2792,"storeType":"townhall","actor":2825,"at":146.69999999999595,"resource":"food","amount":40},{"hall":2778,"storeId":2779,"storeType":"warehouse","actor":2815,"at":155.09999999999548,"resource":"food","amount":40}]}
+# {"auto":true,"wave":1,"outcome":[{"id":2830,"hp":15.434389772591029,"initial":92,"withdrawing":true},{"id":2831,"hp":1.5868860402536988,"initial":92,"withdrawing":true}],"raidEndedAt":2.400000000000001,"stoodDownAt":12.499999999999972,"armed":12,"spears":12,"deliveries":[{"hall":2792,"storeId":2792,"storeType":"townhall","actor":2823,"at":61.600000000000605,"resource":"food","amount":40},{"hall":2778,"storeId":2778,"storeType":"townhall","actor":2808,"at":68.70000000000037,"resource":"food","amount":38}]}
+# {"auto":true,"wave":2,"outcome":[{"id":2833,"hp":2.099041775298959,"initial":92,"withdrawing":true},{"id":2834,"hp":2.952473035992999,"initial":92,"withdrawing":true}],"raidEndedAt":75.3,"stoodDownAt":86.09999999999938,"armed":12,"spears":12,"deliveries":[{"hall":2792,"storeId":2792,"storeType":"townhall","actor":2825,"at":146.69999999999595,"resource":"food","amount":40},{"hall":2778,"storeId":2779,"storeType":"warehouse","actor":2815,"at":155.09999999999548,"resource":"food","amount":40}]}
+# (node:51141) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: the alarm waits for the last attacking raider, even after another band withdraws alive
+ok 99 - the alarm waits for the last attacking raider, even after another band withdraws alive
+  ---
+  duration_ms: 1754.284791
+  type: 'test'
+  ...
+# Subtest: two Iron Age towns resume food deliveries after successive raids with Auto off
+ok 100 - two Iron Age towns resume food deliveries after successive raids with Auto off
+  ---
+  duration_ms: 5932.117666
+  type: 'test'
+  ...
+# Subtest: two Iron Age towns resume food deliveries after successive raids with Auto on
+ok 101 - two Iron Age towns resume food deliveries after successive raids with Auto on
+  ---
+  duration_ms: 4398.632542
+  type: 'test'
+  ...
+# quiet local {"t":160.59999999999516,"type":"worker","militia":false,"hunt":false,"job":"wood","lock":true,"order":"gather","x":6.176731849338676,"z":35.64835567214194,"hp":48,"carry":0,"wood":28,"spears":1,"reason":"Working: wood"}
+# hunter wave 1 {"t":10.599999999999978,"type":"worker","militia":false,"hunt":true,"job":"food","lock":true,"order":"idle","x":3.7367245203581385,"z":35.97103305703756,"hp":48,"carry":0,"wood":0,"spears":1,"reason":"No available work for the assigned job"}
+# hunter wave 2 {"t":15.499999999999961,"type":"worker","militia":false,"hunt":true,"job":"food","lock":true,"order":"idle","x":5.023774122271982,"z":35.97698551634254,"hp":30.466162449827014,"carry":0,"wood":0,"spears":1,"reason":"No available work for the assigned job"}
+# two hall quiet muster {"t":43.200000000000344,"type":"worker","militia":false,"hunt":false,"job":"wood","lock":false,"order":"hold","x":-4.663569245422252,"z":35.971112422559735,"hp":48,"carry":0,"wood":0,"spears":2,"reason":"Testing grain cultivation · 0%"} {"t":43.200000000000344,"type":"worker","militia":false,"hunt":false,"job":null,"lock":false,"order":"idle","x":154.61157871691967,"z":35.89394869473235,"hp":48,"carry":0,"wood":0,"spears":2,"reason":"Stood down — returning to village work"}
+# barracks return and timber delivery {"t":164.09999999999496,"type":"worker","militia":false,"hunt":false,"job":"wood","lock":true,"order":"gather","x":4.791743718439519,"z":16.789166943131004,"hp":48,"carry":0,"wood":28,"spears":1,"reason":"Working: wood"}
+# second attack {"t":148.29999999999586,"type":"worker","militia":false,"hunt":false,"job":"wood","lock":true,"order":"gather","x":6.16732420249089,"z":35.590977613762135,"hp":31.13780576697192,"carry":0,"wood":28,"spears":1,"reason":"Working: wood"}
+# changed job {"t":78.49999999999982,"type":"worker","militia":false,"hunt":false,"job":"food","lock":true,"order":"gather","x":5.635883929911378,"z":35.96381153010169,"hp":34.156204787041325,"carry":0,"wood":0,"spears":1,"reason":"Working: food"} berries delivered 39.99772682259472
+# after village focus {"t":16.499999999999964,"type":"worker","militia":false,"hunt":false,"job":"wood","lock":true,"order":"idle","x":5.491540069175883,"z":35.81285208211742,"hp":34.32259582963305,"carry":0,"wood":0,"spears":1,"reason":"Stood down — returning to village work"}
+# delivered after village focus {"t":98.0999999999987,"type":"worker","militia":false,"hunt":false,"job":"wood","lock":true,"order":"gather","x":6.290217721098618,"z":35.62755632767548,"hp":38.97091582963299,"carry":0,"wood":28,"spears":1,"reason":"Working: wood"}
+# delivered after Auto release {"t":137.59999999999647,"type":"worker","militia":false,"hunt":false,"job":"food","lock":false,"order":"gather","x":5.626090009793652,"z":35.92876757845616,"hp":41.32099582963287,"carry":0,"wood":0,"spears":1,"reason":"Working: food"} 39.997321446113396
+# (node:51153) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: quiet hall Arm locals is an actual temporary muster and returns the manual wood worker to delivered timber
+ok 102 - quiet hall Arm locals is an actual temporary muster and returns the manual wood worker to delivered timber
+  ---
+  duration_ms: 2908.057917
+  type: 'test'
+  ...
+# Subtest: temporary worker hunter actually fights a raiding actor, returns weapon, and restores hunting through repeated alarms
+ok 103 - temporary worker hunter actually fights a raiding actor, returns weapon, and restores hunting through repeated alarms
+  ---
+  duration_ms: 1200.524917
+  type: 'test'
+  ...
+# Subtest: designated patrol remains armed after actual sea campaign ends
+ok 104 - designated patrol remains armed after actual sea campaign ends
+  ---
+  duration_ms: 1037.471041
+  type: 'test'
+  ...
+# Subtest: quiet Arm empire temporarily musters two inhabited halls without staying armed in Auto
+ok 105 - quiet Arm empire temporarily musters two inhabited halls without staying armed in Auto
+  ---
+  duration_ms: 1050.729041
+  type: 'test'
+  ...
+# Subtest: after the local store falls, a stranded defender walks to a friendly barracks to return the spear
+ok 106 - after the local store falls, a stranded defender walks to a friendly barracks to return the spear
+  ---
+  duration_ms: 2016.788375
+  type: 'test'
+  ...
+# Subtest: the barracks cannot receive timber and a blocked carrier recovers when a new store opens
+ok 107 - the barracks cannot receive timber and a blocked carrier recovers when a new store opens
+  ---
+  duration_ms: 1003.899917
+  type: 'test'
+  ...
+# Subtest: a barracks captured on the walk back never receives the spear
+ok 108 - a barracks captured on the walk back never receives the spear
+  ---
+  duration_ms: 1076.083125
+  type: 'test'
+  ...
+# Subtest: a second attack during weapon return keeps one spear in use and the original timber job in Auto
+ok 109 - a second attack during weapon return keeps one spear in use and the original timber job in Auto
+  ---
+  duration_ms: 1708.121166
+  type: 'test'
+  ...
+# Subtest: changing work on the way home keeps the spear until arrival, then actually delivers food
+ok 110 - changing work on the way home keeps the spear until arrival, then actually delivers food
+  ---
+  duration_ms: 1108.940125
+  type: 'test'
+  ...
+# Subtest: during an alarm the newest civilian job survives a renewed attack and a rejected iron order
+ok 111 - during an alarm the newest civilian job survives a renewed attack and a rejected iron order
+  ---
+  duration_ms: 738.951
+  type: 'test'
+  ...
+# Subtest: mixed Auto order releases only civilian locks and does not divert standing patrols
+ok 112 - mixed Auto order releases only civilian locks and does not divert standing patrols
+  ---
+  duration_ms: 710.236125
+  type: 'test'
+  ...
+# Subtest: changing a temporary hunter to logging keeps the Work tab through a second alarm
+ok 113 - changing a temporary hunter to logging keeps the Work tab through a second alarm
+  ---
+  duration_ms: 1438.044667
+  type: 'test'
+  ...
+# Subtest: a village priority change during combat preserves the woodcutter’s individual job through weapon return
+ok 114 - a village priority change during combat preserves the woodcutter’s individual job through weapon return
+  ---
+  duration_ms: 1107.35475
+  type: 'test'
+  ...
+# Subtest: a defender released to Auto follows the new village priority after returning the spear
+ok 115 - a defender released to Auto follows the new village priority after returning the spear
+  ---
+  duration_ms: 1266.474458
+  type: 'test'
+  ...
+# (node:51187) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: native highland patrol scouts the village in person before a provisioned raid on an unarmed settlement
+not ok 116 - native highland patrol scouts the village in person before a provisioned raid on an unarmed settlement
+  ---
+  duration_ms: 3946.13225
+  type: 'test'
+  location: '<repo>/scripts/raid-scouting.test.mjs:26:1'
+  failureType: 'testCodeFailure'
+  error: 'the visible patrol triggers the Horn warning'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/raid-scouting.test.mjs:41:11)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: opening grace, quiet worlds and the absence of a returning patrol still protect a village
+ok 117 - opening grace, quiet worlds and the absence of a returning patrol still protect a village
+  ---
+  duration_ms: 888.308959
+  type: 'test'
+  ...
+# [hearthwild save] rejected: validContactState
+# (node:51203) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: trader kinds are recognised from the errand they are on, not from a flag
+ok 118 - trader kinds are recognised from the errand they are on, not from a flag
+  ---
+  duration_ms: 3110.460709
+  type: 'test'
+  ...
+# Subtest: attack kills a need-based caravan carrier; cargo becomes finite parcels, war and a witnessed incident follow
+not ok 119 - attack kills a need-based caravan carrier; cargo becomes finite parcels, war and a witnessed incident follow
+  ---
+  duration_ms: 1132.526583
+  type: 'test'
+  location: '<repo>/scripts/trader-interaction.test.mjs:37:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+    + 8.651520000000028
+    - 0
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 8.651520000000028
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/trader-interaction.test.mjs:40:38)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: attack kills a visiting trader; cargo becomes finite parcels, war and a witnessed incident follow
+ok 120 - attack kills a visiting trader; cargo becomes finite parcels, war and a witnessed incident follow
+  ---
+  duration_ms: 861.056458
+  type: 'test'
+  ...
+# Subtest: attack kills a rival envoy carrier; cargo becomes finite parcels, war and a witnessed incident follow
+not ok 121 - attack kills a rival envoy carrier; cargo becomes finite parcels, war and a witnessed incident follow
+  ---
+  duration_ms: 897.434417
+  type: 'test'
+  location: '<repo>/scripts/trader-interaction.test.mjs:37:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+    + 8.651520000000028
+    - 0
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 8.651520000000028
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/trader-interaction.test.mjs:40:38)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: rob takes the exact carried resource and bulk items, marks them stolen, and a robber walks them to a real cache
+ok 122 - rob takes the exact carried resource and bulk items, marks them stolen, and a robber walks them to a real cache
+  ---
+  duration_ms: 607.79325
+  type: 'test'
+  ...
+# Subtest: robbing refuses an empty-handed person, a protected child and a switched-off world, with the reason shown
+ok 123 - robbing refuses an empty-handed person, a protected child and a switched-off world, with the reason shown
+  ---
+  duration_ms: 1307.856167
+  type: 'test'
+  ...
+# Subtest: owner pursuit also follows a robber carrying only bulk items, and a broken walk home resumes
+ok 124 - owner pursuit also follows a robber carrying only bulk items, and a broken walk home resumes
+  ---
+  duration_ms: 469.192166
+  type: 'test'
+  ...
+# Subtest: capture takes an unarmed trader into custody with the knowledge snapshot they carried; interrogation yields only that
+ok 125 - capture takes an unarmed trader into custody with the knowledge snapshot they carried; interrogation yields only that
+  ---
+  duration_ms: 1191.483459
+  type: 'test'
+  ...
+# Subtest: an armed adult who is not a caravan escort cannot be captured; a healthy escort fights on; a beaten one can yield
+ok 126 - an armed adult who is not a caravan escort cannot be captured; a healthy escort fights on; a beaten one can yield
+  ---
+  duration_ms: 454.939208
+  type: 'test'
+  ...
+# Subtest: a witness carries the news home on foot; only then does the victim society change attitude
+not ok 127 - a witness carries the news home on foot; only then does the victim society change attitude
+  ---
+  duration_ms: 833.180625
+  type: 'test'
+  location: '<repo>/scripts/trader-interaction.test.mjs:102:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+    + 2.9345619339744706
+    - 0
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 2.9345619339744706
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/trader-interaction.test.mjs:106:38)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: an unwitnessed killing is noticed late and weakly
+not ok 128 - an unwitnessed killing is noticed late and weakly
+  ---
+  duration_ms: 625.698625
+  type: 'test'
+  location: '<repo>/scripts/trader-interaction.test.mjs:112:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    0 !== 1
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/trader-interaction.test.mjs:115:9)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: consequences can be switched off: no incident, older Demand still works
+ok 129 - consequences can be switched off: no incident, older Demand still works
+  ---
+  duration_ms: 741.778917
+  type: 'test'
+  ...
+# Subtest: incidents and trade knowledge survive a save round trip; corrupt ones are rejected; old saves without them load
+ok 130 - incidents and trade knowledge survive a save round trip; corrupt ones are rejected; old saves without them load
+  ---
+  duration_ms: 1996.584
+  type: 'test'
+  ...
+# Subtest: a beaten caravan escort is captured with the weapon it carried: the weapon goes into a guard's hands, the stores are untouched
+ok 131 - a beaten caravan escort is captured with the weapon it carried: the weapon goes into a guard's hands, the stores are untouched
+  ---
+  duration_ms: 566.076
+  type: 'test'
+  ...
+# Subtest: rob takes the gear a trader carries: weapon bundles, armor, a farm tool and the led animal move exactly once to the robber
+ok 132 - rob takes the gear a trader carries: weapon bundles, armor, a farm tool and the led animal move exactly once to the robber
+  ---
+  duration_ms: 883.154333
+  type: 'test'
+  ...
+# Subtest: a robber without room takes what fits and leaves the rest on the trader; a farmer's own tool is not fair game
+ok 133 - a robber without room takes what fits and leaves the rest on the trader; a farmer's own tool is not fair game
+  ---
+  duration_ms: 1055.143958
+  type: 'test'
+  ...
+1..133
+# tests 133
+# suites 0
+# pass 122
+# fail 11
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 116306.165917

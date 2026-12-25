@@ -1,0 +1,12 @@
+
+> typecheck
+> tsc --noEmit
+
+  main realm: 8 chunk(s) evaluated, 0 failure(s)
+  worker simulation.worker-CNa2Pq2D.js: ok
+  worker autosave.worker-CTgVfYF-.js: ok
+bundle-smoke OK: 10 chunk(s) evaluated without a load-time exception.
+  main realm: 18 chunk(s) evaluated, 0 failure(s)
+  worker simulation.worker-CNa2Pq2D.js: ok
+  worker autosave.worker-CTgVfYF-.js: ok
+bundle-smoke OK: 20 chunk(s) evaluated without a load-time exception.

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {FramePacer,stepPieces,FRAME_SIMULATION_RULES} from '../src/game/frameSimulation.ts';
+import {FramePacer,pictureShare,stepLength,FRAME_PACE_RULES} from '../src/game/frameSimulation.ts';
 import {encodeGame} from '../src/game/persistence.ts';
 import {speedWorld,run} from './speed-world.mjs';
 test('a step taken in pieces makes the same world as a step taken whole',()=>{
@@ -16,22 +16,31 @@ test('an open step is finished before the next begins',()=>{
  const g=speedWorld(1040,6),t=g.state.time;g.beginStep(1/30);g.moreOfStep(()=>true);assert.equal(g.stepOpen,true);g.step(1/30);assert.equal(g.stepOpen,false);const one=g.state.time-t;
  g.beginStep(1/30);g.moreOfStep(()=>true);g.finishStep();assert.equal(g.stepOpen,false);assert.ok(Math.abs(g.state.time-t-one*1.5)<.2);
 });
-/** A 60 Hz screen: a picture that is late waits for the next beat. */
-function screen(stepMs,restMs,old=false,seconds=20){
- const beat=1000/60,pacer=new FramePacer();let clock=0,last=0,left=0,steps=0,frames=0,pending=0;
- const sim={get open(){return left>0;},begin(){left=stepMs;},more(stop){while(left>0){const d=Math.min(.25,left);left-=d;clock+=d;if(left>0&&stop())return false;}steps++;return true;}};
- while(clock<seconds*1000){const elapsed=Math.min(.1,(clock-last)/1000);last=clock;
-  if(old){pending+=elapsed;let n=0;const from=clock;while(pending+1e-12>=1/30&&n<3){if(n>0&&clock-from>=10)break;clock+=stepMs;pending-=1/30;n++;steps++;}pending=Math.min(pending,1/30);}
-  else pacer.advance(elapsed,sim,()=>clock);
-  const from=clock;clock+=restMs;if(!old)pacer.noteRest(clock-from);frames++;clock=Math.max(Math.ceil(clock/beat-1e-9)*beat,last+beat);}
- return{fps:frames/seconds,steps:steps/seconds};
+/** A 60 Hz screen: a picture that is late waits for the next beat. `lumps`: how finely the step can be cut; every tenth picture is dearer, every thirtieth renews the panels. */
+function screen(stepMs,restMs,{speed=1,seconds=30,lump=.25,panels=0,old=false}={}){
+ const beat=1000/60,pacer=new FramePacer();let clock=0,last=0,left=0,world=0,frames=0,pending=0,n=0,q=1/30,widest=0,shown=[];
+ const sim={get open(){return left>0;},begin(d){left=stepMs;q=d;widest=Math.max(widest,d);},more(stop){while(left>0){const d=Math.min(lump,left);left-=d;clock+=d;if(left>0&&stop())return false;}world+=q;return true;}};
+ while(clock<seconds*1000){const from0=clock,elapsed=Math.min(.1,(clock-last)/1000);last=clock;n++;const extra=n%30===0&&panels>0;
+  if(old){pending+=elapsed;let k=0;const from=clock;while(pending+1e-12>=1/30&&k<3){if(k>0&&clock-from>=10)break;clock+=stepMs;pending-=1/30;k++;world+=1/30;}pending=Math.min(pending,1/30);}
+  else pacer.advance(elapsed,sim,()=>clock,speed,extra);
+  const rest=restMs*(n%10?1:1.3);clock+=rest;if(!old)pacer.noteRest(rest);if(extra){clock+=panels;if(!old)pacer.noteExtra(panels);}
+  frames++;clock=Math.max(Math.ceil(clock/beat-1e-9)*beat,from0+beat);if(clock>5000)shown.push(clock-from0);}
+ return{fps:shown.length/(seconds-5),pace:world/seconds,widest,late:shown.filter(x=>x>beat*1.5).length/shown.length};
 }
-test('a village that was locked at 30 pictures a second gets 60, and the world runs as fast',()=>{
- const before=screen(10,8,true),now=screen(10,8);assert.ok(before.fps<32,`before ${before.fps}`);assert.ok(now.fps>55,`now ${now.fps}`);assert.ok(now.steps>29,`steps ${now.steps}`);
+test('sixty pictures a second wherever the world can keep its speed beside them',()=>{
+ for(const [step,rest,speed] of [[3,5,1],[10,8,1],[27,7,1],[27,8,1],[10,7,16]]){const r=screen(step,rest,{speed,panels:3});assert.ok(r.fps>=57,`${step}/${rest} at ${speed}x: ${JSON.stringify(r)}`);}
 });
-test('a heavier world never shows fewer pictures than before and keeps most of its speed',()=>{
- for(const [s,r] of [[40,8],[22,9],[3,5],[120,12],[25,10],[15,7],[60,14],[12,12]]){const before=screen(s,r,true),now=screen(s,r);
-  assert.ok(now.steps>=before.steps*.68,`${s}/${r}: ${now.steps} steps, was ${before.steps}`);assert.ok(now.fps>=before.fps*.97,`${s}/${r}: ${now.fps} pictures, was ${before.fps}`);}
- const town=[screen(25,10,true),screen(25,10)];assert.ok(town[1].fps>=town[0].fps*1.4,JSON.stringify(town));
- assert.equal(stepPieces(3,5),1);assert.equal(stepPieces(10,8),2);assert.equal(FRAME_SIMULATION_RULES.maximumSteps,3);
+test('a town too heavy for 16x keeps the pace it had, and never shows fewer pictures',()=>{
+ for(const [step,rest] of [[45,9.5],[50,9],[35,9],[70,10],[120,8],[25,10]]){const was=1000/(step+rest+FRAME_PACE_RULES.wholeStepMs),now=screen(step,rest,{speed:16,lump:1});
+  assert.ok(now.pace>=Math.min(1,was/30)*.93,`${step}/${rest}: pace ${now.pace}, was ${was/30}`);assert.ok(now.fps>=was*.97,`${step}/${rest}: ${now.fps} pictures, was ${was}`);console.log('pass '+JSON.stringify({step,rest,pictures:[+was.toFixed(1),+now.fps.toFixed(1)],pace:[+Math.min(16,was/30*16).toFixed(1),+(now.pace*16).toFixed(1)]}));}
 });
+test('at 1x a town keeps the full speed of the world: steps get longer before the world gets slower',()=>{
+ assert.ok(screen(27,8,{old:true}).pace<.9,'as it was');
+ for(const [step,rest] of [[10,8],[20,8],[27,7],[27,8]]){const r=screen(step,rest);assert.ok(r.pace>.97,`${step}/${rest}: ${JSON.stringify(r)}`);assert.ok(r.widest<=.1+1e-9);}
+ assert.equal(screen(4,6).widest,1/30,'a village that has the time takes the finest steps');
+});
+test('no step covers more of the world than one at 16x does',()=>{
+ for(const speed of [1,2,4,8,16,64])for(const ms of [1,30,500])assert.ok(stepLength(ms,pictureShare(8),speed)*Math.min(16,speed)<=FRAME_PACE_RULES.worldSeconds+1e-9);
+ assert.equal(stepLength(500,pictureShare(8),16),1/30);assert.equal(stepLength(500,pictureShare(8),1),1/10);
+});
+test('coarse pieces and dear panels do not make pictures late',()=>{const r=screen(27,7,{lump:1.5,panels:4});assert.ok(r.fps>54,JSON.stringify(r));});
