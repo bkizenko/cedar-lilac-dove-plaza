@@ -102,6 +102,17 @@
  .hw-moment h3{font:600 25px/1.12 var(--serif)}.hw-moment-main>div>small:first-child{color:var(--hw-dim);text-transform:none;letter-spacing:0;font-size:15px}
  .hw-moment :is(.hw-ctl-s,.hw-btn){color:var(--hw-text);background:rgba(var(--hw-tint),.06);border-color:var(--hw-line)}
  .hw-moment .hw-follow{background:var(--btn);color:var(--btn-ink)}
+ /* a tall card gives its height to the free row, so the line above the bar stays above the bar */
+ .hw-bottom:has(>.hw-sel){grid-template-rows:1fr auto auto}
+ /* what is in the larder: one row for each food */
+ .food-stores{display:grid;gap:8px;margin-bottom:16px;max-width:520px;font-size:16px}
+ .food-stores p{margin:0;color:var(--hw-dim)}
+ .food-stores>p:first-child{font-size:20px;color:var(--hw-text)}
+ .food-stores dl{margin:0;display:grid;gap:0}
+ .food-stores dl>div{display:flex;justify-content:space-between;gap:16px;padding:7px 0;border-bottom:1px solid var(--hw-line)}
+ .food-stores dt{text-transform:none}.food-stores dt::first-letter,.hw-w-name::first-letter{text-transform:uppercase}
+ .food-stores dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums}
+ .hw-w-name{display:inline-block}
  /* every age in sight, and later ages readable: quiet, not faded */
  .hw-age-steps{flex-wrap:wrap;overflow:visible}
  .hw-card.is-later{opacity:1;background:none}

@@ -376,7 +376,7 @@ export function SelectionCard({hud,engine,hallId=null,onOffer,onTownStores}:{hud
   {sel.kind==='unit'&&sel.skills&&<SkillStrip card={sel.skills}/>}
   {own&&sel.kind==='building'&&sel.completed&&engine&&sel.buildingId&&!fire&&<GrowStrip key={sel.buildingId} engine={engine} buildingId={sel.buildingId}/>}
   {own&&sel.kind==='building'&&sel.type==='farm'&&sel.completed&&engine&&fireB&&!fire&&<SelectedFieldOrders key={fireB.id} engine={engine} field={fireB}/>}
-  {info&&selectedTown===null&&!(own&&(sel.type==='pen'||sel.type==='farm')&&sel.completed)&&<p className="hw-info">{sel.info}</p>}
+  {info&&selectedTown===null&&!(own&&(sel.type==='pen'||sel.type==='farm'||sel.type==='house')&&sel.completed)&&<p className="hw-info">{sel.info}</p>}
   {!direct&&!more&&own&&sel.kind==='building'&&sel.completed&&engine?.game.state.selBld&&(n=>n&&<p className="hw-info" role="status">{n}</p>)(eraNotes(engine.game,engine.game.state.selBld))}
   {tabs.length>1&&<div className="hw-ctx" role="tablist" aria-label="Orders">{tabs.map(t=><GameTooltip key={t.id} title={t.label}><button type="button" role="tab" aria-selected={ctx===t.id} aria-label={t.label} className={cx('hw-ctx-tab',ctx===t.id&&'is-on')} onClick={()=>setTab(t.id)}>{t.icon}<span>{t.label}</span></button></GameTooltip>)}</div>}
   {ctx==='work'&&engine&&engine.game.selectedUnits().some(u=>u.reserve)&&<button type="button" className="hw-btn-wide" title="Take up the arms they keep at home" onClick={()=>engine.soldierOrder('call-up')}><Swords size={24}/>Call up</button>}

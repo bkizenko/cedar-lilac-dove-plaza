@@ -22,7 +22,7 @@ export function GrowStrip({engine,buildingId}:{engine:Engine;buildingId:number})
  useEffect(()=>setSaid(''),[buildingId]);
  if(!b||!g.finished(b)||b.type==='farm')return null;
  const wish=(b as {growWish?:GrowWish}).growWish,share=b.renovation?b.renovation.progress/Math.max(1,b.renovation.duration):b.frameJob?(b.repair?.progress??0)/Math.max(1,b.repair?.duration??1):null;
- const at=b.expansion?expansionStatus(g,b):b.renovation?housingStatus(g,b):b.frameJob?(b.repair?.blockedReason||'Adding a floor'):wish?growStatus(g,b):'';
+ const r=b.renovation,at=b.expansion?expansionStatus(g,b):r?(r.paid&&!r.blockedReason&&!b.planPaused?(r.phase==='working'?(r.mode==='rebuild'?'Building':'New timber home'):'Goods on the way'):housingStatus(g,b)):b.frameJob?(b.repair?.blockedReason||'Adding a floor'):wish?growStatus(g,b):'';
  if(at)return <div className="gr" role="status"><p className="gr-now">{at}{share!==null&&<b>{Math.floor(share*100)}%</b>}</p>{share!==null&&<div className="hw-bar"><i style={{width:Math.floor(share*100)+'%'}}/></div>}
   {(wish||b.expansion&&!b.expansion.paid)&&<button type="button" className="hw-btn-wide" onClick={()=>void engine.dispatch({kind:'drop-growth',buildingId}).then(()=>engine.pushHud())}>Stop</button>}</div>;
  const list=growChoices(g,b);if(!list.length)return null;
