@@ -1,0 +1,682 @@
+TAP version 13
+# (node:43683) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: AGE6: shipped defaults: flint chain on and Auto on (measured no worse than AGE6_OFF on two seeds, see age6.ts), rival stock off
+ok 1 - AGE6: shipped defaults: flint chain on and Auto on (measured no worse than AGE6_OFF on two seeds, see age6.ts), rival stock off
+  ---
+  duration_ms: 0.530666
+  type: 'test'
+  ...
+# Subtest: AGE6: flint tools are faster than the stone ones and wear slower; flint sits between stone and copper
+ok 2 - AGE6: flint tools are faster than the stone ones and wear slower; flint sits between stone and copper
+  ---
+  duration_ms: 0.08975
+  type: 'test'
+  ...
+# Subtest: AGE6: knapping needs a finished crafting shelter and quarried stone, and only exists in shared-routes worlds
+ok 3 - AGE6: knapping needs a finished crafting shelter and quarried stone, and only exists in shared-routes worlds
+  ---
+  duration_ms: 733.403916
+  type: 'test'
+  ...
+# Subtest: AGE6 (disabled case): with the AGE6_RULES switches off nothing about flint exists
+ok 4 - AGE6 (disabled case): with the AGE6_RULES switches off nothing about flint exists
+  ---
+  duration_ms: 991.055958
+  type: 'test'
+  ...
+# Subtest: AGE6: default worlds (flowFieldVersion 0) see no flint trade good and Auto wants no shelter
+ok 5 - AGE6: default worlds (flowFieldVersion 0) see no flint trade good and Auto wants no shelter
+  ---
+  duration_ms: 553.656
+  type: 'test'
+  ...
+# Subtest: AGE6: Auto lays out a crafting shelter once the larder is rich, and knaps flint then makes flint tools; stone is paid
+not ok 6 - AGE6: Auto lays out a crafting shelter once the larder is rich, and knaps flint then makes flint tools; stone is paid
+  ---
+  duration_ms: 518.379708
+  type: 'test'
+  location: '<repo>/scripts/age6-flint.test.mjs:48:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+    + null
+    - 'knapFlint'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'knapFlint'
+  actual: ~
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/age6-flint.test.mjs:53:9)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: AGE6: the flint axe is consumed (drawn and worn) by a woodcutter: a worker takes it in preference to the stone axe
+ok 7 - AGE6: the flint axe is consumed (drawn and worn) by a woodcutter: a worker takes it in preference to the stone axe
+  ---
+  duration_ms: 444.984916
+  type: 'test'
+  ...
+# Subtest: AGE6: flint is a trade good: rivals hold stock, the player can sell the surplus, nobody needs it in a default world
+ok 8 - AGE6: flint is a trade good: rivals hold stock, the player can sell the surplus, nobody needs it in a default world
+  ---
+  duration_ms: 524.726459
+  type: 'test'
+  ...
+# Subtest: AGE6: flint tools are made only for hands that lack a flint-or-better tool
+ok 9 - AGE6: flint tools are made only for hands that lack a flint-or-better tool
+  ---
+  duration_ms: 604.726459
+  type: 'test'
+  ...
+# Subtest: AGE6: knapping holds off while an unpaid plan needs the stone, and needs a ready reserve of 450 s to start
+not ok 10 - AGE6: knapping holds off while an unpaid plan needs the stone, and needs a ready reserve of 450 s to start
+  ---
+  duration_ms: 658.426625
+  type: 'test'
+  location: '<repo>/scripts/age6-flint.test.mjs:79:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+    + null
+    - 'knapFlint'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'knapFlint'
+  actual: ~
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/age6-flint.test.mjs:81:9)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# (node:43684) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: AGE6C: shipped default switch
+ok 11 - AGE6C: shipped default switch
+  ---
+  duration_ms: 0.56825
+  type: 'test'
+  ...
+# Subtest: AGE6C (inert at age 0): nothing is wanted, built, made or fetched, and Auto never takes the age-up
+ok 12 - AGE6C (inert at age 0): nothing is wanted, built, made or fetched, and Auto never takes the age-up
+  ---
+  duration_ms: 2229.341291
+  type: 'test'
+  ...
+# Subtest: AGE6C (disabled case): with the switch off a village at age 1 does nothing
+ok 13 - AGE6C (disabled case): with the switch off a village at age 1 does nothing
+  ---
+  duration_ms: 926.495083
+  type: 'test'
+  ...
+# Subtest: AGE6C (default worlds): flowFieldVersion 0 stays untouched at age 1
+ok 14 - AGE6C (default worlds): flowFieldVersion 0 stays untouched at age 1
+  ---
+  duration_ms: 462.406416
+  type: 'test'
+  ...
+# Subtest: AGE6C: at age 1 with ore in reach and tool-less cutters Auto asks for a kiln, and for a forge once there is metal
+ok 15 - AGE6C: at age 1 with ore in reach and tool-less cutters Auto asks for a kiln, and for a forge once there is metal
+  ---
+  duration_ms: 538.660042
+  type: 'test'
+  ...
+# Subtest: AGE6C (no ore): no live node in reach means nothing is built or made
+ok 16 - AGE6C (no ore): no live node in reach means nothing is built or made
+  ---
+  duration_ms: 675.520125
+  type: 'test'
+  ...
+# Subtest: AGE6C: the step order is charcoal and ore, then smelting, then copper tools for the hands that lack a better tool
+ok 17 - AGE6C: the step order is charcoal and ore, then smelting, then copper tools for the hands that lack a better tool
+  ---
+  duration_ms: 549.58675
+  type: 'test'
+  ...
+# Subtest: AGE6C: the chain runs: ore and charcoal become copper, the forge casts a copper axe, a cutter wears it
+ok 18 - AGE6C: the chain runs: ore and charcoal become copper, the forge casts a copper axe, a cutter wears it
+  ---
+  duration_ms: 1474.332584
+  type: 'test'
+  ...
+# Subtest: AGE6C: a copper axe in the stores is drawn by a woodcutter in preference to a flint axe
+ok 19 - AGE6C: a copper axe in the stores is drawn by a woodcutter in preference to a flint axe
+  ---
+  duration_ms: 500.980209
+  type: 'test'
+  ...
+# Subtest: AGE6C (methods game): the chain waits until the human has learned Forge hearth; Auto never researches it
+not ok 20 - AGE6C (methods game): the chain waits until the human has learned Forge hearth; Auto never researches it
+  ---
+  duration_ms: 668.321125
+  type: 'test'
+  location: '<repo>/scripts/age6c-bronze.test.mjs:77:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    1 !== 0
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/age6c-bronze.test.mjs:81:128)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: AGE6C UI: stores rows list only copper-chain goods the village holds
+ok 21 - AGE6C UI: stores rows list only copper-chain goods the village holds
+  ---
+  duration_ms: 0.350125
+  type: 'test'
+  ...
+# (node:43718) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: the field page cannot reach the real village: every store is swapped for paper, and the page stays shut when that fails
+ok 22 - the field page cannot reach the real village: every store is swapped for paper, and the page stays shut when that fails
+  ---
+  duration_ms: 1.294666
+  type: 'test'
+  ...
+# Subtest: the swap comes before every other import of the page, the page is the game itself and checks it, and the engine it starts never saves
+ok 23 - the swap comes before every other import of the page, the page is the game itself and checks it, and the engine it starts never saves
+  ---
+  duration_ms: 0.826333
+  type: 'test'
+  ...
+# Subtest: every place sets out two armies that can reach each other, his picked and ready, and nobody moves until he does
+ok 24 - every place sets out two armies that can reach each other, his picked and ready, and nobody moves until he does
+  ---
+  duration_ms: 5493.697333
+  type: 'test'
+  ...
+# Subtest: they fight under the game's own orders, and nothing of village life happens
+not ok 25 - they fight under the game's own orders, and nothing of village life happens
+  ---
+  duration_ms: 1585.947291
+  type: 'test'
+  location: '<repo>/scripts/battle-field.test.mjs:38:1'
+  failureType: 'testCodeFailure'
+  error: 'it ends: [{"up":0,"ran":6,"fell":6,"power":0,"kinds":[{"type":"spearman","up":0,"of":8},{"type":"archer","up":0,"of":4}]},{"up":0,"ran":10,"fell":2,"power":0,"kinds":[{"type":"spearman","up":0,"of":8},{"type":"archer","up":0,"of":4}]}]'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: ~
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/battle-field.test.mjs:42:31)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: a village keeps its own clock: the field step is only for a field
+ok 26 - a village keeps its own clock: the field step is only for a field
+  ---
+  duration_ms: 637.097583
+  type: 'test'
+  ...
+# Subtest: more people can join either side where he points, never past the limit
+ok 27 - more people can join either side where he points, never past the limit
+  ---
+  duration_ms: 704.708375
+  type: 'test'
+  ...
+# Subtest: a dial bends the numbers from the same start every time and back to the game exactly
+ok 28 - a dial bends the numbers from the same start every time and back to the game exactly
+  ---
+  duration_ms: 577.855625
+  type: 'test'
+  ...
+# Subtest: 200 a side stand in companies side by side with their bows behind them
+ok 29 - 200 a side stand in companies side by side with their bows behind them
+  ---
+  duration_ms: 628.596584
+  type: 'test'
+  ...
+# Subtest: his first move is the signal: a step off the place or an attack begins it, picking and looking do not
+ok 30 - his first move is the signal: a step off the place or an attack begins it, picking and looking do not
+  ---
+  duration_ms: 1196.256292
+  type: 'test'
+  ...
+# Subtest: the other side does what he sets, at any moment: stands still, holds its ground, attacks
+ok 31 - the other side does what he sets, at any moment: stands still, holds its ground, attacks
+  ---
+  duration_ms: 674.048625
+  type: 'test'
+  ...
+# Subtest: it ends only when every fighter of one side is dead, taken or gone from the field; a runner who finds heart is still in it
+ok 32 - it ends only when every fighter of one side is dead, taken or gone from the field; a runner who finds heart is still in it
+  ---
+  duration_ms: 1571.968875
+  type: 'test'
+  ...
+# (node:43719) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: every work tool is a craftable recipe producing exactly one tool, with a name and tier ladder
+ok 33 - every work tool is a craftable recipe producing exactly one tool, with a name and tier ladder
+  ---
+  duration_ms: 2.159084
+  type: 'test'
+  ...
+# Subtest: mining by hand is slow and a pickaxe is faster; tools are issued from stores, wear out and break
+ok 34 - mining by hand is slow and a pickaxe is faster; tools are issued from stores, wear out and break
+  ---
+  duration_ms: 4328.48025
+  type: 'test'
+  ...
+# Subtest: clay cannot be dug in frozen winter ground and says why
+ok 35 - clay cannot be dug in frozen winter ground and says why
+  ---
+  duration_ms: 2234.094416
+  type: 'test'
+  ...
+# Subtest: every huntable species yields hides by body size
+ok 36 - every huntable species yields hides by body size
+  ---
+  duration_ms: 0.130916
+  type: 'test'
+  ...
+# Subtest: tool hits are timed to the swing phase and the sounds are tonal, not noise bursts
+ok 37 - tool hits are timed to the swing phase and the sounds are tonal, not noise bursts
+  ---
+  duration_ms: 0.457917
+  type: 'test'
+  ...
+# Subtest: new worlds put useful stone near the starting camp
+ok 38 - new worlds put useful stone near the starting camp
+  ---
+  duration_ms: 1112.232125
+  type: 'test'
+  ...
+# [hearthwild save] rejected: !validWorkToolsUnit(u)
+# (node:43775) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: old axes keep their wear fraction on load only, without replacing other tools or modifying the input
+ok 39 - old axes keep their wear fraction on load only, without replacing other tools or modifying the input
+  ---
+  duration_ms: 8810.840375
+  type: 'test'
+  ...
+# Subtest: current wear stays exact, and invalid tools outside the historical range still fail
+ok 40 - current wear stays exact, and invalid tools outside the historical range still fail
+  ---
+  duration_ms: 0.390959
+  type: 'test'
+  ...
+# (node:43777) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: oversize slots keep the village open at update
+ok 41 - oversize slots keep the village open at update
+  ---
+  duration_ms: 0.647458
+  type: 'test'
+  ...
+# Subtest: structural bands stay earth toned across cultures
+ok 42 - structural bands stay earth toned across cultures
+  ---
+  duration_ms: 96.4975
+  type: 'test'
+  ...
+# {"kind":"copper","team":0,"pick":{"id":"stonePick","left":419.00000000000006},"oreRemoved":2,"cargo":0,"stock":2}
+# {"kind":"iron","team":1,"pick":{"id":"stonePick","left":419.40000000000003},"oreRemoved":2,"cargo":0,"stock":2}
+# (node:43778) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: team 0 copper: native ore miner physically draws and wears one pick from own stock, with finite ore and strict reload
+ok 43 - team 0 copper: native ore miner physically draws and wears one pick from own stock, with finite ore and strict reload
+  ---
+  duration_ms: 12814.80325
+  type: 'test'
+  ...
+# Subtest: team 1 iron: native ore miner physically draws and wears one pick from own stock, with finite ore and strict reload
+ok 44 - team 1 iron: native ore miner physically draws and wears one pick from own stock, with finite ore and strict reload
+  ---
+  duration_ms: 9597.239083
+  type: 'test'
+  ...
+# Subtest: only actual hard mineral nodes qualify; the stone hand-mining penalty is unchanged and other gathering unaffected
+ok 45 - only actual hard mineral nodes qualify; the stone hand-mining penalty is unchanged and other gathering unaffected
+  ---
+  duration_ms: 0.20125
+  type: 'test'
+  ...
+# Subtest: publishing preserves old hashed assets for an open village and never overwrites new ones
+ok 46 - publishing preserves old hashed assets for an open village and never overwrites new ones
+  ---
+  duration_ms: 541.439042
+  type: 'test'
+  ...
+# Subtest: static assets stay inside a release, even with encoded traversal or malformed URLs
+ok 47 - static assets stay inside a release, even with encoded traversal or malformed URLs
+  ---
+  duration_ms: 0.51375
+  type: 'test'
+  ...
+# Subtest: the production adapter serves real asset types, rejects missing bundles and forwards SSR methods/body
+ok 48 - the production adapter serves real asset types, rejects missing bundles and forwards SSR methods/body
+  ---
+  duration_ms: 14.78275
+  type: 'test'
+  ...
+# Subtest: score streams support Safari byte probes, suffix ranges, HEAD and invalid ranges
+ok 49 - score streams support Safari byte probes, suffix ranges, HEAD and invalid ranges
+  ---
+  duration_ms: 7.097833
+  type: 'test'
+  ...
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# (node:43795) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: an occupied village slot is never mistaken for an empty profile when its contents cannot load
+ok 50 - an occupied village slot is never mistaken for an empty profile when its contents cannot load
+  ---
+  duration_ms: 9.6775
+  type: 'test'
+  ...
+# Subtest: a genuinely empty profile and an isolated Test Lab save do not count as a real village
+ok 51 - a genuinely empty profile and an isolated Test Lab save do not count as a real village
+  ---
+  duration_ms: 0.122125
+  type: 'test'
+  ...
+# Subtest: the real startup guard refuses to reset or replace an unreadable held village
+ok 52 - the real startup guard refuses to reset or replace an unreadable held village
+  ---
+  duration_ms: 1.513959
+  type: 'test'
+  ...
+# [hearthwild save] rejected: validProductionState
+# [hearthwild save] rejected: validFibreState
+# [hearthwild save] rejected: missing state field seed
+# [hearthwild save] rejected: missing state field time
+# [hearthwild save] rejected: missing state field age
+# [hearthwild save] rejected: missing state field tribes
+# [hearthwild save] rejected: missing state field units
+# [hearthwild save] rejected: missing state field buildings
+# [hearthwild save] rejected: missing state field trees
+# [hearthwild save] rejected: missing state field stones
+# [hearthwild save] rejected: missing state field forage
+# [hearthwild save] rejected: missing state field fish
+# [hearthwild save] rejected: missing state field copper
+# [hearthwild save] rejected: missing state field iron
+# [hearthwild save] rejected: missing state field projectiles
+# [hearthwild save] rejected: missing state field floaters
+# [hearthwild save] rejected: missing state field particles
+# [hearthwild save] rejected: missing state field selBld
+# [hearthwild save] rejected: missing state field paused
+# [hearthwild save] rejected: missing state field speed
+# [hearthwild save] rejected: missing state field ended
+# [hearthwild save] rejected: missing state field endReason
+# [hearthwild save] rejected: missing state field banner
+# [hearthwild save] rejected: missing state field bannerT
+# [hearthwild save] rejected: missing state field placing
+# [hearthwild save] rejected: missing state field placeIssue
+# [hearthwild save] rejected: missing state field nextId
+# [hearthwild save] rejected: missing state field walkDirty
+# [hearthwild save] rejected: missing state field agePicks
+# [hearthwild save] rejected: missing state field pendingAge
+# [hearthwild save] rejected: missing state field event
+# [hearthwild save] rejected: missing state field eventT
+# [hearthwild save] rejected: missing state field weather
+# [hearthwild save] rejected: missing state field weatherT
+# [hearthwild save] rejected: missing state field birthT
+# [hearthwild save] rejected: missing state field marketT
+# [hearthwild save] rejected: missing state field deals
+# [hearthwild save] rejected: missing state field raidT
+# [hearthwild save] rejected: missing state field wildlife
+# [hearthwild save] rejected: missing state field routes
+# [hearthwild save] rejected: missing state field routeOffer
+# [hearthwild save] rejected: missing state field routeOfferT
+# [hearthwild save] rejected: missing state field routePopups
+# [hearthwild save] rejected: missing state field yearOffset
+# [hearthwild save] rejected: missing state field raidWave
+# [hearthwild save] rejected: missing state field regions
+# [hearthwild save] rejected: missing state field richRes
+# [hearthwild save] rejected: missing state field harvestDay
+# [hearthwild save] rejected: missing state field yieldT
+# [hearthwild save] rejected: validProductionState
+# [hearthwild save] repaired non-finite state.eventT
+# [hearthwild save] rejected: non-finite state.time
+# [hearthwild save] rejected: non-finite number field hp
+# (node:43809) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: the saved sample itself loads (precondition)
+ok 53 - the saved sample itself loads (precondition)
+  ---
+  duration_ms: 3159.076291
+  type: 'test'
+  ...
+# Subtest: every blank() state field outside the frozen required list loads from an older save that lacks it
+not ok 54 - every blank() state field outside the frozen required list loads from an older save that lacks it
+  ---
+  duration_ms: 3231.854291
+  type: 'test'
+  location: '<repo>/scripts/save-roundtrip-defaults.test.mjs:32:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    optional top-level state fields must load when absent:
+    production: Save is damaged or incompatible (validProductionState). The current village was not changed.
+    fibre: Save is damaged or incompatible (validFibreState). The current village was not changed.
+    + actual - expected
+
+    + [
+    +   'production: Save is damaged or incompatible (validProductionState). The current village was not changed.',
+    +   'fibre: Save is damaged or incompatible (validFibreState). The current village was not changed.'
+    + ]
+    - []
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0: 'production: Save is damaged or incompatible (validProductionState). The current village was not changed.'
+    1: 'fibre: Save is damaged or incompatible (validFibreState). The current village was not changed.'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/save-roundtrip-defaults.test.mjs:39:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: every blank() default field is recorded in REQUIRED_STATE_FIELDS or fills in on load
+ok 55 - every blank() default field is recorded in REQUIRED_STATE_FIELDS or fills in on load
+  ---
+  duration_ms: 2237.4835
+  type: 'test'
+  ...
+# Subtest: units: every optional per-entity field loads when absent (new fields need a default)
+not ok 56 - units: every optional per-entity field loads when absent (new fields need a default)
+  ---
+  duration_ms: 2479.442917
+  type: 'test'
+  location: '<repo>/scripts/save-roundtrip-defaults.test.mjs:50:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    fields rejected when absent (add a default in persistence.ts):
+    units.productionProjectId: Save is damaged or incompatible (validProductionState). The current village was not changed.
+    + actual - expected
+
+    + [
+    +   'units.productionProjectId: Save is damaged or incompatible (validProductionState). The current village was not changed.'
+    + ]
+    - []
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0: 'units.productionProjectId: Save is damaged or incompatible (validProductionState). The current village was not changed.'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/save-roundtrip-defaults.test.mjs:58:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: buildings: every optional per-entity field loads when absent (new fields need a default)
+ok 57 - buildings: every optional per-entity field loads when absent (new fields need a default)
+  ---
+  duration_ms: 732.220375
+  type: 'test'
+  ...
+# Subtest: trees: every optional per-entity field loads when absent (new fields need a default)
+ok 58 - trees: every optional per-entity field loads when absent (new fields need a default)
+  ---
+  duration_ms: 116.813584
+  type: 'test'
+  ...
+# Subtest: tribes: every optional per-entity field loads when absent (new fields need a default)
+ok 59 - tribes: every optional per-entity field loads when absent (new fields need a default)
+  ---
+  duration_ms: 1304.658667
+  type: 'test'
+  ...
+# Subtest: wildlife: every optional per-entity field loads when absent (new fields need a default)
+ok 60 - wildlife: every optional per-entity field loads when absent (new fields need a default)
+  ---
+  duration_ms: 199.81975
+  type: 'test'
+  ...
+# Subtest: a non-finite top-level timer is repaired, a non-finite clock is a specific named rejection
+ok 61 - a non-finite top-level timer is repaired, a non-finite clock is a specific named rejection
+  ---
+  duration_ms: 123.717459
+  type: 'test'
+  ...
+# Subtest: a rejection names the check and never a person: reason text is specific
+ok 62 - a rejection names the check and never a person: reason text is specific
+  ---
+  duration_ms: 60.260333
+  type: 'test'
+  ...
+# (node:43836) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: legacy save housing-paid-blocked-v2.json validates, loads, steps and saves again
+ok 63 - legacy save housing-paid-blocked-v2.json validates, loads, steps and saves again
+  ---
+  duration_ms: 1784.778917
+  type: 'test'
+  ...
+# Subtest: legacy save housing-unreachable-initial-v2.json validates, loads, steps and saves again
+ok 64 - legacy save housing-unreachable-initial-v2.json validates, loads, steps and saves again
+  ---
+  duration_ms: 1354.059709
+  type: 'test'
+  ...
+# Subtest: legacy save legacy-held-armed-trade-920952a.json validates, loads, steps and saves again
+ok 65 - legacy save legacy-held-armed-trade-920952a.json validates, loads, steps and saves again
+  ---
+  duration_ms: 701.086875
+  type: 'test'
+  ...
+# Subtest: legacy save legacy-held-trade-920952a.json validates, loads, steps and saves again
+ok 66 - legacy save legacy-held-trade-920952a.json validates, loads, steps and saves again
+  ---
+  duration_ms: 627.16425
+  type: 'test'
+  ...
+# Subtest: legacy save oct13-0b82d6f8-wg1.json validates, loads, steps and saves again
+ok 67 - legacy save oct13-0b82d6f8-wg1.json validates, loads, steps and saves again
+  ---
+  duration_ms: 1387.959459
+  type: 'test'
+  ...
+# Subtest: legacy save oct31-048d953a-wg10.json validates, loads, steps and saves again
+ok 68 - legacy save oct31-048d953a-wg10.json validates, loads, steps and saves again
+  ---
+  duration_ms: 3026.454125
+  type: 'test'
+  ...
+# Subtest: legacy save sep27-f791e044-no-growth-policy.json validates, loads, steps and saves again
+ok 69 - legacy save sep27-f791e044-no-growth-policy.json validates, loads, steps and saves again
+  ---
+  duration_ms: 1433.624167
+  type: 'test'
+  ...
+# Subtest: at least one legacy save fixture was exercised
+ok 70 - at least one legacy save fixture was exercised
+  ---
+  duration_ms: 8.536459
+  type: 'test'
+  ...
+# (node:43897) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: wear rows show fraction and worn state; broken tools vanish
+ok 71 - wear rows show fraction and worn state; broken tools vanish
+  ---
+  duration_ms: 0.693542
+  type: 'test'
+  ...
+# Subtest: stock groups by class and tier, skipping zeros
+ok 72 - stock groups by class and tier, skipping zeros
+  ---
+  duration_ms: 0.726084
+  type: 'test'
+  ...
+# Subtest: replacement picks the best craftable recipe at a bench and explains a blocked class
+ok 73 - replacement picks the best craftable recipe at a bench and explains a blocked class
+  ---
+  duration_ms: 0.42725
+  type: 'test'
+  ...
+# Subtest: alert only when workers on the task hold nothing and stores have none
+ok 74 - alert only when workers on the task hold nothing and stores have none
+  ---
+  duration_ms: 0.432334
+  type: 'test'
+  ...
+1..74
+# tests 74
+# suites 0
+# pass 68
+# fail 6
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 63001.425208

@@ -104,6 +104,7 @@ export function digStone(g:Game,u:Unit,b:Building){
   if(!d||d.remaining<=0){u.node=null;u.order=u.carry>0?'return':'idle';u.workReason='This stone seam is exhausted — prospect another slope';g.workBoard.reset();return;}
   const count=Math.min(d.remaining,d.quality>1.2?2:1);d.remaining-=count;d.dug+=count;prospectQuarry(g,b);
   u.carry+=count;u.carryType='stone';u.workReason=`Excavating the mountainside · ${(d.dug/40).toFixed(1)} m into the seam`;
+  g.observeGatheredLoad?.(u,'stone',count,b.id);
   if(u.carry>=carryingCapacity(u,"stone")||d.remaining<=0)u.order='return';
   if(u.team===0)g.onSfx('chop');
 }

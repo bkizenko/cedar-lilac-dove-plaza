@@ -1,0 +1,51 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> test:one
+> node --import ./scripts/game-loader.mjs --test --test-concurrency=1 --test-name-pattern=older save without the fibre|missing fibre history scripts/fibre-production.test.mjs
+
+[hearthwild save] rejected: validFibreState
+[hearthwild save] rejected: validFibreState
+[hearthwild save] rejected: validFibreState
+[hearthwild save] rejected: validFibreState
+✖ an older save without the fibre ledger returns the exact load without recreating or refunding a source (5272.388056ms)
+✖ missing fibre history preserves an explicit Move and malformed present history remains rejected (3359.769958ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 13286.615651
+
+✖ failing tests:
+
+test at scripts/fibre-production.test.mjs:18:1
+✖ an older save without the fibre ledger returns the exact load without recreating or refunding a source (5272.388056ms)
+  SaveRejection: Save is damaged or incompatible (validFibreState). The current village was not changed.
+      at fail (file:///workspace/scratch/2c4b5a1ff1cb/traffic.538l5o/src/game/persistence.ts:271:9)
+      at validateGamePayload (file:///workspace/scratch/2c4b5a1ff1cb/traffic.538l5o/src/game/persistence.ts:540:26)
+      at decodeGame (file:///workspace/scratch/2c4b5a1ff1cb/traffic.538l5o/src/game/persistence.ts:1287:61)
+      at TestContext.<anonymous> (file:///workspace/scratch/2c4b5a1ff1cb/traffic.538l5o/scripts/fibre-production.test.mjs:32:4)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.start (node:internal/test_runner/test:1292:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    reason: 'validFibreState'
+  }
+
+test at scripts/fibre-production.test.mjs:47:1
+✖ missing fibre history preserves an explicit Move and malformed present history remains rejected (3359.769958ms)
+  SaveRejection: Save is damaged or incompatible (validFibreState). The current village was not changed.
+      at fail (file:///workspace/scratch/2c4b5a1ff1cb/traffic.538l5o/src/game/persistence.ts:271:9)
+      at validateGamePayload (file:///workspace/scratch/2c4b5a1ff1cb/traffic.538l5o/src/game/persistence.ts:540:26)
+      at decodeGame (file:///workspace/scratch/2c4b5a1ff1cb/traffic.538l5o/src/game/persistence.ts:1287:61)
+      at TestContext.<anonymous> (file:///workspace/scratch/2c4b5a1ff1cb/traffic.538l5o/scripts/fibre-production.test.mjs:59:17)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    reason: 'validFibreState'
+  }

@@ -1,13 +1,16 @@
 // FAUNA1: era/zone fauna table, placement, aggressive and defensive tempers, courage gate, yields, injuries cause, flag gating, save round trip.
 import test from 'node:test';import assert from 'node:assert/strict';
 import {Game} from '../src/game/sim.ts';
-import {encodeGame,decodeGame} from '../src/game/persistence.ts';
+import {encodeGame,decodeGame,validateGameSnapshotForWrite} from '../src/game/persistence.ts';
 import {FAUNA,FAUNA_IDS,VULNERABLE_FAUNA_IDS,FAUNA_SPECIES_IDS,faunaAvailableAt,faunaForZone,zonesAt,faunaSpec} from '../src/game/fauna.ts';
 import {tickMegafauna,megafaunaEnabled,faunaCensus,worldAge,courageOf,braveEnough,provokeFauna,MEGAFAUNA_RULES} from '../src/game/megafauna.ts';
 import {strikeAnimal,CARCASS_MEAT,CARCASS_HIDES,carcassBones,carcassIvory,carcassStateIssue} from '../src/game/hunting.ts';
 import {newWorldArgs,DEFAULT_START_OPTIONS,FULL_HEARTHWILD_FLAGS} from '../src/game/startOptions.ts';
 import {registeredExtensions} from '../src/game/extensions.ts';
 import {tickInjuries} from '../src/game/injuries.ts';
+import {armFromStock} from '../src/game/armingCall.ts';
+import {assignPrisonerGuard} from '../src/game/captivity.ts';
+import {preciseSegmentClear} from '../src/game/routeProgress.ts';
 import {QUADS,TYPICAL_SCALE} from '../src/scene/animalSpecs.ts';
 import {speciesFor,lookFor} from '../src/scene/animalLife.ts';
 import {ANIMAL_TRAITS} from '../src/game/animalTraits.ts';
@@ -140,4 +143,203 @@ test('save round trip keeps the state; old saves without it load clean', () => {
  const g2=decodeGame(encodeGame(g));assert.ok(g2.state.megafauna);assert.equal(g2.state.megafauna.placed,true);
  assert.deepEqual(faunaCensus(g2),faunaCensus(g));
  const off=fresh(4242,'continents',{});const o2=decodeGame(encodeGame(off));assert.equal(o2.state.megafauna,undefined);
+});
+
+function automaticHerdEncounter(){
+ const g=fresh(4242),p=spot(g);
+ const hunters=adults(g).slice(0,3),stock=g.tribe(0);
+ assert.equal(hunters.length,3);
+ Object.assign(stock,{spears:hunters.length,bows:0,blades:0});
+ for(const u of hunters)assert.ok(armFromStock(g,u));
+ assert.equal(stock.spears,0);
+ for(const u of g.state.units)if(Math.hypot(u.x-p.x,u.z-p.z)<70)u.x+=400;
+ for(const [i,u] of hunters.entries()){
+  Object.assign(u,{type:'spearman',militia:true,hp:92,maxHp:92,x:p.x-i*7,z:p.z,y:g.height(p.x-i*7,p.z)});
+ }
+ const hunter=hunters[0],herd=put(g,'mammoth',p.x+2,p.z,6);
+ Object.assign(hunter,{autoDefenseHunt:true,job:'food',jobLock:true,huntOnly:true,order:'gather',node:herd[0]});
+ return {g,hunter,herd,neighbour:hunters[1]};
+}
+
+test('automatic militia leave a larger defensive herd alone even when a direct hunt would be brave enough',()=>{
+ const {g,hunter,herd}=automaticHerdEncounter();
+ assert.ok(courageOf(g,hunter,3)>=MEGAFAUNA_RULES.courage.needed[2]);
+ assert.equal(braveEnough(g,hunter,herd[0]),false);
+ delete hunter.autoDefenseHunt;
+ assert.equal(braveEnough(g,hunter,herd[0]),true,'the direct hunt retains its existing courage requirement');
+ hunter.autoDefenseHunt=true;
+ for(const animal of herd.slice(1))animal.x+=MEGAFAUNA_RULES.herdMetres+1;
+ assert.equal(braveEnough(g,hunter,herd[0]),true,'a fit, brave automatic hunter can still take on a lone animal');
+});
+
+test('a critically wounded automatic hunter withdraws instead of striking a charging herd again',()=>{
+ const {g,hunter,herd}=automaticHerdEncounter();
+ const target=herd[0],health=target.hp;
+ hunter.hp=4;
+ provokeFauna(g,target,hunter.id);
+ assert.equal(herd.filter(c=>g.state.megafauna.charges[c.id]?.t===hunter.id).length,6);
+ tickMegafauna(g,.5);
+ assert.equal(hunter.order,'move');
+ assert.equal(hunter.node,null);
+ assert.equal(hunter.job,'food');assert.equal(hunter.jobLock,true);assert.equal(hunter.militia,true);
+ assert.match(hunter.workReason,/Fleeing/);
+ assert.equal(target.hp,health,'the withdrawing hunter does not strike the herd again');
+ assert.equal(hunter.hp,4);
+ const saved=encodeGame(g);
+ validateGameSnapshotForWrite(saved);
+ const restored=decodeGame(saved).state.units.find(u=>u.id===hunter.id);
+ assert.equal(restored.order,'move');assert.equal(restored.node,null);
+ assert.equal(restored.hp,4);assert.equal(restored.militia,true);
+ assert.equal(restored.autoDefenseHunt,true);assert.equal(restored.job,'food');assert.equal(restored.jobLock,true);
+});
+
+test('a critically wounded explicitly ordered spearman still fights back under the existing rules',()=>{
+ const {g,hunter,herd}=automaticHerdEncounter();
+ delete hunter.autoDefenseHunt;
+ hunter.hp=4;
+ const target=herd[0],health=target.hp;
+ provokeFauna(g,target,hunter.id);
+ tickMegafauna(g,.5);
+ assert.ok(target.hp<health);
+ assert.equal(hunter.order,'gather');
+});
+
+function overlappingCharges(g,hunter,neighbour,near,own,neighbourFirst){
+ const [first,second]=neighbourFirst?[[near,neighbour],[own,hunter]]:[[own,hunter],[near,neighbour]];
+ g.state.wildlife=[first[0]];
+ provokeFauna(g,first[0],first[1].id);
+ g.state.wildlife.push(second[0]);
+ provokeFauna(g,second[0],second[1].id);
+ assert.equal(g.state.megafauna.charges[near.id]?.t,neighbour.id);
+ assert.equal(g.state.megafauna.charges[own.id]?.t,hunter.id);
+}
+
+test('a wounded militia hunter escapes before being enlisted as a neighbour in either charge order',()=>{
+ const {g,hunter,herd,neighbour}=automaticHerdEncounter();
+ const [near,own]=herd;
+ hunter.hp=4;
+ hunter.carry=5;hunter.carryType='food';hunter.carryFood='meat';
+ const save=encodeGame(g);
+ validateGameSnapshotForWrite(save);
+ for(const neighbourFirst of [true,false]){
+  const world=decodeGame(save);
+  const [person,other]=[hunter,neighbour].map(source=>world.state.units.find(u=>u.id===source.id));
+  const [first,second]=[near,own].map(source=>world.state.wildlife.find(c=>c.id===source.id));
+  // JavaScript orders numeric charge keys by ID, regardless of insertion.
+  if(!neighbourFirst)[first.id,second.id]=[second.id,first.id];
+  const start=[first.hp,second.hp];
+  overlappingCharges(world,person,other,first,second,neighbourFirst);
+  tickMegafauna(world,.5);
+  assert.equal(person.order,'move');
+  assert.ok(world.workBoard.connected(world,person.x,person.z,person.tx,person.tz));
+  assert.deepEqual([first.hp,second.hp],start,`no strikes en route to safety, neighbour first: ${neighbourFirst}`);
+  assert.deepEqual([person.hp,person.carry,person.carryFood,person.job,person.jobLock,person.militia,world.tribe(0).spears],
+   [4,5,'meat','food',true,true,0]);
+ }
+});
+
+function opposingHerdEncounter(distance){
+ const {g,hunter,herd}=automaticHerdEncounter();
+ // A level crossing with a connected exit on either flank. Retain the native
+ // movement checks so a destination across water cannot count as an escape.
+ g.world.heights.fill(4);g.world.rivers=[];g.world.features=[];g.rebuildWalk();
+ hunter.y=g.height(hunter.x,hunter.z);hunter.hp=4;
+ hunter.carry=5;hunter.carryType='food';hunter.carryFood='meat';
+ for(const u of g.state.units)if(u!==hunter&&Math.hypot(u.x-hunter.x,u.z-hunter.z)<30)u.x+=70;
+ const [left,right]=herd;
+ for(const [animal,side] of [[left,-1],[right,1]]){
+  animal.x=hunter.x+side*distance;animal.z=hunter.z;animal.y=g.height(animal.x,animal.z);
+ }
+ g.state.wildlife=[left,right];
+ return {g,hunter,left,right};
+}
+
+test('a wounded hunter takes a connected flank clear of both opposing charges after Continue',()=>{
+ const {g,hunter,left,right}=opposingHerdEncounter(9);
+ const snapshot=encodeGame(g);
+ validateGameSnapshotForWrite(snapshot);
+ for(const leftFirst of [true,false]){
+  const world=decodeGame(snapshot),person=world.state.units.find(u=>u.id===hunter.id);
+  const animals=[left,right].map(original=>world.state.wildlife.find(c=>c.id===original.id));
+  if(!leftFirst)[animals[0].id,animals[1].id]=[animals[1].id,animals[0].id];
+  provokeFauna(world,animals[0],person.id);
+  assert.deepEqual(Object.values(world.state.megafauna.charges).map(c=>c.t),[person.id,person.id]);
+  tickMegafauna(world,.5);
+  assert.equal(person.order,'move');
+  assert.ok(world.workBoard.connected(world,person.x,person.z,person.tx,person.tz));
+  assert.ok(preciseSegmentClear(world,person,person.tx,person.tz));
+  const distances=[];
+  for(const animal of animals){
+   const dx=person.tx-person.x,dz=person.tz-person.z;
+   const nearest=Math.max(0,Math.min(1,((animal.x-person.x)*dx+(animal.z-person.z)*dz)/(dx*dx+dz*dz)));
+   const clearance=Math.hypot(person.x+dx*nearest-animal.x,person.z+dz*nearest-animal.z);
+   const reach=FAUNA.mammoth.reach*(.6+animal.scale*.4);
+   assert.ok(clearance>reach,`crosses a charging mammoth: clearance ${clearance}, reach ${reach}, left first ${leftFirst}`);
+   distances.push(Number(clearance.toFixed(2)));
+  }
+  console.log(JSON.stringify({leftFirst,clearance:distances}));
+  assert.deepEqual([person.hp,person.carry,person.job,person.jobLock,person.militia,world.tribe(0).spears],[4,5,'food',true,true,0]);
+ }
+});
+
+test('a wounded hunter already within reach of both animals can slip sideways on open ground',()=>{
+ const {g,hunter,left,right}=opposingHerdEncounter(2);
+ provokeFauna(g,left,hunter.id);
+ tickMegafauna(g,.5);
+ assert.equal(hunter.order,'move');
+ assert.ok(Math.abs(hunter.tx-hunter.x)<1e-8);
+ assert.ok(Math.abs(hunter.tz-hunter.z)>10);
+ assert.equal(left.hp,left.maxHp);assert.equal(right.hp,right.maxHp);
+});
+
+test('a connected crossing still has no safe retreat when both exits cross charging animals',t=>{
+ const {g,hunter,left,right}=opposingHerdEncounter(2);
+ const canStep=g.canStep.bind(g);
+ t.mock.method(g,'canStep',(u,x,z)=>Math.abs(z-hunter.z)<=1&&canStep(u,x,z));
+ provokeFauna(g,left,hunter.id);
+ assert.ok(g.workBoard.connected(g,hunter.x,hunter.z,hunter.x+14,hunter.z));
+ tickMegafauna(g,.5);
+ assert.equal(hunter.order,'gather');
+ assert.ok(left.hp<left.maxHp||right.hp<right.maxHp,'the trapped hunter still fights back');
+ assert.deepEqual([hunter.hp,hunter.carry,hunter.job,hunter.jobLock,hunter.militia,g.tribe(0).spears],[4,5,'food',true,true,0]);
+});
+
+test('a wounded hunter with no connected escape defends itself without losing its load or borrowed spear',t=>{
+ const original=automaticHerdEncounter();
+ Object.assign(original.hunter,{hp:4,carry:5,carryType:'food',carryFood:'meat'});
+ const save=encodeGame(original.g);
+ validateGameSnapshotForWrite(save);
+ const g=decodeGame(save),hunter=g.state.units.find(u=>u.id===original.hunter.id);
+ const animal=g.state.wildlife.find(c=>c.id===original.herd[0].id),health=animal.hp;
+ const connected=g.workBoard.connected.bind(g.workBoard);
+ t.mock.method(g.workBoard,'connected',(world,x,z,tx,tz)=>x===hunter.x&&z===hunter.z?false:connected(world,x,z,tx,tz));
+ g.state.wildlife=[animal];
+ provokeFauna(g,animal,hunter.id);
+ tickMegafauna(g,.5);
+ assert.ok(animal.hp<health,'the cornered hunter can defend itself');
+ assert.equal(hunter.order,'gather');
+ assert.deepEqual([hunter.hp,hunter.carry,hunter.carryFood,hunter.job,hunter.jobLock,hunter.militia,g.tribe(0).spears],
+  [4,5,'meat','food',true,true,0]);
+});
+
+test('a wounded militia member keeps an explicit prisoner escort through Continue and a wildlife attack',()=>{
+ const {g,hunter,herd}=automaticHerdEncounter();
+ hunter.hp=4;hunter.order='hold';
+ const prisoner=g.spawnUnit('worker',hunter.x,hunter.z,0);
+ prisoner.prisoner={originTeam:1,captorTeam:0,phase:'escorting',food:0,waterLiters:0,unguardedSeconds:0};
+ const assigned=assignPrisonerGuard(g,prisoner.id,hunter.id);
+ assert.equal(assigned.accepted,true,assigned.reason);
+ const saved=encodeGame(g);
+ validateGameSnapshotForWrite(saved);
+ const world=decodeGame(saved),guard=world.state.units.find(u=>u.id===hunter.id);
+ const held=world.state.units.find(u=>u.id===prisoner.id);
+ const animal=world.state.wildlife.find(c=>c.id===herd[0].id),health=animal.hp;
+ world.state.wildlife=[animal];
+ const destination=[guard.tx,guard.tz];
+ provokeFauna(world,animal,guard.id);
+ tickMegafauna(world,.5);
+ assert.ok(animal.hp<health,'the escort still defends itself');
+ assert.deepEqual([guard.tx,guard.tz],destination);
+ assert.equal(guard.escortId,held.id);assert.equal(held.prisoner.guardId,guard.id);
+ assert.equal(guard.autoDefenseHunt,undefined);assert.equal(world.tribe(0).spears,0);
 });

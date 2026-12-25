@@ -1,0 +1,58 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> test:one
+> node --import ./scripts/game-loader.mjs --test --test-concurrency=1 --test-name-pattern=larger defensive herd|critically wounded scripts/fauna.test.mjs
+
+✖ automatic militia leave a larger defensive herd alone even when a direct hunt would be brave enough (3630.955201ms)
+✖ a critically wounded automatic hunter withdraws instead of striking a charging herd again (917.193774ms)
+✔ a critically wounded explicitly ordered spearman still fights back under the existing rules (1033.032988ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 1
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7727.631148
+
+✖ failing tests:
+
+test at scripts/fauna.test.mjs:158:1
+✖ automatic militia leave a larger defensive herd alone even when a direct hunt would be brave enough (3630.955201ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+  true !== false
+
+      at TestContext.<anonymous> (file:///workspace/scratch/2c4b5a1ff1cb/hearthwild/scripts/fauna.test.mjs:161:9)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.start (node:internal/test_runner/test:1292:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at scripts/fauna.test.mjs:166:1
+✖ a critically wounded automatic hunter withdraws instead of striking a charging herd again (917.193774ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+  'gather' !== 'move'
+
+      at TestContext.<anonymous> (file:///workspace/scratch/2c4b5a1ff1cb/hearthwild/scripts/fauna.test.mjs:173:9)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'gather',
+    expected: 'move',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

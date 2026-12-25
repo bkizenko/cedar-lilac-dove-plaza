@@ -1,0 +1,172 @@
+{
+  "mode": "rig",
+  "n": 200,
+  "setup": {
+    "teams": [
+      200,
+      200
+    ],
+    "speed": 1,
+    "mode": "rig"
+  },
+  "version": "159.0.8154.113",
+  "errors": [],
+  "warnings": [
+    "Failed to load resource: net::ERR_FAILED"
+  ],
+  "ready": {
+    "phase": "ready",
+    "elapsed": 6.00039999999851,
+    "drawnFps": 59.99600026666379,
+    "mainMs": {
+      "n": 360,
+      "mean": 4.589444444442375,
+      "median": 4.699999999254942,
+      "p95": 5.600000001490116
+    },
+    "submitMs": {
+      "n": 360,
+      "mean": 1.8572222222677535,
+      "median": 1.800000000745058,
+      "p95": 2
+    },
+    "gapsMs": {
+      "n": 359,
+      "mean": 16.660724233991587,
+      "median": 16.600000001490116,
+      "p95": 18.400000002235174
+    },
+    "initial": [
+      -75,
+      3.762014402017087,
+      48,
+      138,
+      0.86,
+      0
+    ],
+    "final": [
+      -75,
+      3.762014402017087,
+      48,
+      138,
+      0.86,
+      0
+    ],
+    "simSeconds": 6.000000000004775,
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)",
+    "timer": true,
+    "graphics": "med",
+    "report": {
+      "calls": 351,
+      "triangles": 364267,
+      "pixelRatio": 1,
+      "renderScale": 1,
+      "groundDrawn": 524288,
+      "groundTotal": 524288
+    },
+    "people": "rig",
+    "stats": {
+      "people": 400,
+      "corpses": 0,
+      "variants": 507,
+      "draws": 302,
+      "triangles": 237518,
+      "tiers": [
+        0,
+        210,
+        190
+      ],
+      "fallbacks": 0
+    },
+    "alive": [
+      200,
+      200
+    ],
+    "simErrors": 0,
+    "gpuMs": {
+      "n": 360,
+      "mean": 15.943234944444445,
+      "median": 14.947,
+      "p95": 22.1085
+    },
+    "disjoint": 0
+  },
+  "notice": "raiders",
+  "fight": {
+    "phase": "fight",
+    "elapsed": 10.00110000000149,
+    "drawnFps": 59.993400725911215,
+    "mainMs": {
+      "n": 600,
+      "mean": 7.603499999803802,
+      "median": 7.399999998509884,
+      "p95": 12.5
+    },
+    "submitMs": {
+      "n": 600,
+      "mean": 2.0211666665785013,
+      "median": 2,
+      "p95": 2.5
+    },
+    "gapsMs": {
+      "n": 599,
+      "mean": 16.666277128550067,
+      "median": 16.600000001490116,
+      "p95": 19.600000001490116
+    },
+    "initial": [
+      -75,
+      3.762014402017087,
+      48,
+      138,
+      0.86,
+      0
+    ],
+    "final": [
+      -75,
+      3.762014402017087,
+      48,
+      138,
+      0.86,
+      0
+    ],
+    "simSeconds": 10.000000000007958,
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)",
+    "timer": true,
+    "graphics": "med",
+    "report": {
+      "calls": 427,
+      "triangles": 377563,
+      "pixelRatio": 1,
+      "renderScale": 1,
+      "groundDrawn": 524288,
+      "groundTotal": 524288
+    },
+    "people": "rig",
+    "stats": {
+      "people": 384,
+      "corpses": 16,
+      "variants": 423,
+      "draws": 377,
+      "triangles": 250310,
+      "tiers": [
+        0,
+        210,
+        174
+      ],
+      "fallbacks": 0
+    },
+    "alive": [
+      198,
+      186
+    ],
+    "simErrors": 0,
+    "gpuMs": {
+      "n": 600,
+      "mean": 15.497497408333315,
+      "median": 14.95875,
+      "p95": 21.084499
+    },
+    "disjoint": 0
+  }
+}
