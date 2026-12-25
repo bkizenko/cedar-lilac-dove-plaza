@@ -1,0 +1,15 @@
+scripts/companies.test.mjs
+scripts/commanders.test.mjs
+scripts/commander-controls.test.mjs
+scripts/archery-drill.test.mjs
+scripts/arrows-shields.test.mjs
+scripts/arrow-hits.test.mjs
+scripts/salt-uses.test.mjs
+scripts/soldier-controls.test.mjs
+scripts/soldier-orders.test.mjs
+scripts/battle.test.mjs
+scripts/battle-field.test.mjs
+scripts/battle-sandbox.test.mjs
+scripts/raider-bands.test.mjs
+scripts/frontier-defense.test.mjs
+scripts/main-smoke.test.mjs
