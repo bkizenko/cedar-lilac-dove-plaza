@@ -2,7 +2,10 @@
 import type {Game} from './sim';
 import {unitSightRadius,buildingSightRadius} from './sightRadii';
 import {rivalKnowsFn} from './rivalDevelopment';
-export const knownTo=(g:Game,team:number):(x:number,z:number)=>boolean=>{if(team===0)return (x,z)=>g.exploredAt(x,z);const walked=rivalKnowsFn(g,team);return (x,z)=>walked(x,z)||seenNow(g,team,x,z);};
+const landfall=new WeakSet<Game>();
+/** People coming from abroad follow the shore and walk the ground before they choose it: while they look for a place to settle nothing there is unknown to them. */
+export function makingLandfall<T>(g:Game,look:()=>T):T{const inner=landfall.has(g);landfall.add(g);try{return look();}finally{if(!inner)landfall.delete(g);}}
+export const knownTo=(g:Game,team:number):(x:number,z:number)=>boolean=>{if(landfall.has(g))return ()=>true;if(team===0)return (x,z)=>g.exploredAt(x,z);const walked=rivalKnowsFn(g,team);return (x,z)=>walked(x,z)||seenNow(g,team,x,z);};
 type Eyes={at:number;cells:Set<number>};
 const eyes=new WeakMap<object,Map<number,Eyes>>();
 const CELL=5,key=(x:number,z:number)=>Math.round(x/CELL)*8192+Math.round(z/CELL);

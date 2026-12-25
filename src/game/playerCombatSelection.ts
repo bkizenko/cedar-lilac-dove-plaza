@@ -22,8 +22,10 @@ export function boxPlayerCombatants(units:readonly Unit[],box:RaiderScreenBox,pr
  return fighters.filter(u=>boxed.has(u.id)||additive&&u.selected).map(u=>u.id);
 }
 
+/** All spearmen are spearmen, called up yesterday or serving for years. Of villagers, those under arms and those at work are two kinds. */
+const sameKind=(a:Unit,b:Unit)=>a.type===b.type&&(a.type!=='worker'||!!a.militia===!!b.militia);
 export function sameKindOnScreen(units:readonly Unit[],clicked:Unit,box:RaiderScreenBox,project:Projection):number[]{
  const selectable=(u:Unit)=>u.team===0&&u.hp>0&&!u.prisoner&&!u.shelterId&&u.boat?.phase!=='aboard';
  if(!selectable(clicked)||!inBox(clicked,box,project))return [];
- return units.filter(u=>selectable(u)&&u.type===clicked.type&&u.militia===clicked.militia&&inBox(u,box,project)).map(u=>u.id);
+ return units.filter(u=>selectable(u)&&sameKind(u,clicked)&&inBox(u,box,project)).map(u=>u.id);
 }

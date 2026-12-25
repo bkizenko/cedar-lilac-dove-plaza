@@ -20,6 +20,7 @@ export const RECURRING_NEEDS:readonly FirstNeedKind[]=['food'];
 const done=(b:{build:number;hp:number;team:number})=>b.team===0&&b.hp>0&&b.build>=1;
 /** All four needs in fixed order, met ones included (callers filter). Old saves with no survival fields read water by litres. */
 export function firstNeeds(g:Game):FirstNeed[]{
+ if(g.fieldOnly)return [];
  const camp=isStoneCamp(g.state);
  const mine=g.state.buildings.filter(b=>b.team===0&&b.hp>0);
  const home=g.campOf(0),homeAt={x:home.x,y:g.height(home.x,home.z),z:home.z};

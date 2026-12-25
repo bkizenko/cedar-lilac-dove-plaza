@@ -7,7 +7,7 @@ export function useOwnerReadModels(engine:Engine,queries:EngineReadQuery[]){
  const signature=JSON.stringify(queries),epoch=engine.dispatchEpoch;
  const [cache,setCache]=useState<{epoch:number;signature:string;entries:Map<string,Entry>}>(()=>({epoch,signature:'',entries:new Map()}));
  useEffect(()=>{
-  let active=true,inFlight=false;
+  let active=true,inFlight=false,last='';
   const requested=JSON.parse(signature) as EngineReadQuery[];
   const current=()=>active&&!engine.disposed&&engine.dispatchEpoch===epoch;
   const refresh=async()=>{
@@ -18,7 +18,9 @@ export function useOwnerReadModels(engine:Engine,queries:EngineReadQuery[]){
      try{const reply=await engine.readModel(query);return [key,reply.epoch===epoch&&reply.model.kind===query.kind?{model:reply.model}:{error:'Availability belongs to an older session'}] as const;}
      catch(error){return [key,{error:error instanceof Error?error.message:'Actual availability is unavailable'}] as const;}
     }));
-    if(current())setCache({epoch,signature,entries:new Map(entries)});
+    // The same answer again is no news: nothing is drawn for it.
+    const text=JSON.stringify(entries);
+    if(current()&&text!==last){last=text;setCache({epoch,signature,entries:new Map(entries)});}
    }finally{inFlight=false;}
   };
   void refresh();const timer=requested.length?globalThis.setInterval(()=>void refresh(),500):undefined;

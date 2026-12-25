@@ -10,13 +10,14 @@ import {finishStandDown,queueStandDown} from './demobilization';
 import {warUnderWay,governsItself} from './warLead';
 import {buildingQuarterTurns} from './footprints';
 import {armsLevel,armsSkillOf,learnArms} from './armsSkill';
-import {SHIELD_BEARERS} from './combatCounters';
+import {hasShield} from './arms/shields';
+import {takeUpBow} from './arms/quiver';
 import {buildingCost} from './construction';
 
 /** A soldier's life between battles, the same for every people: drill, home with the weapon on the wall, or out of the army for good. */
 export const SOLDIER_RULES={/** after the player sends soldiers home, Auto arms nobody for this long unless there is danger */restSeconds:900,
  drillMinimum:2,phaseSeconds:14,marchMetres:12,/** on a training ground they stop short of the marks */groundMarch:5,marchXp:.1,sparXp:.2,/** practice alone makes no veteran */drillCap:60,foodPerSecond:.03,foodReserve:120,
- /** practice at arms a second of sparring or shooting is worth, and how far practice alone carries: the rest is learned in earnest */armsPerSecond:2.4,armsCap:.5,
+ /** practice at arms a second of sparring or shooting is worth, and how far practice alone carries: the rest is learned in earnest */armsPerSecond:2.4,armsCap:.5,/** a villager's turn in winter makes no soldier */levyCap:.3,
  /** on a proper training ground everything is learned this much faster */ground:2,groundMeters:140,
  /** seconds of close drill to most of what drill can teach, and how slowly it is lost */disciplineSeconds:700,forgetSeconds:7200,
  /** soldiers a people keeps before it lays out a training ground of its own, and the food that must be in hand */groundSoldiers:6,groundFood:480,
@@ -25,7 +26,7 @@ const R=SOLDIER_RULES;
 type Kit=Pick<Unit,'type'|'militia'|'range'|'dmg'|'rof'|'speed'|'r'|'maxHp'>&{bladeMaterial?:Unit['bladeMaterial'];fullWeaponKit?:Unit['fullWeaponKit']};
 /** Arms kept at home: who this person is as a soldier. */
 export type Reserve=Kit;
-export type Drilling={x:number;z:number;facing:number;slot:number;of:number;since:number;until?:number;/** the training ground they use */ground?:number};
+export type Drilling={x:number;z:number;facing:number;slot:number;of:number;since:number;until?:number;/** the training ground they use */ground?:number;/** a villager taking a turn, and the work to go back to */levy?:true;job?:string;kept?:true};
 const soldier=(u:Unit)=>u.hp>0&&!u.prisoner&&!u.boat&&u.type!=='leader'&&(u.militia||u.type!=='worker');
 type S={squads?:{list:{memberIds:number[];leaderId?:number}[]};armyRestUntil?:number};
 function leaveDuties(g:Game,u:Unit){
@@ -41,7 +42,7 @@ export function standDownKeepArms(g:Game,units:readonly Unit[],quiet=false){
  let n=0;
  for(const u of units){
   if(!soldier(u))continue;if(!quiet){leaveDuties(g,u);g.interruptMission(u);}
-  u.reserve={type:u.type,militia:u.militia,range:u.range,dmg:u.dmg,rof:u.rof,speed:u.speed,r:u.r,maxHp:u.maxHp,...(u.bladeMaterial?{bladeMaterial:u.bladeMaterial}:{}),...(u.fullWeaponKit?{fullWeaponKit:u.fullWeaponKit}:{})};
+  takeUpBow(u);u.reserve={type:u.type,militia:u.militia,range:u.range,dmg:u.dmg,rof:u.rof,speed:u.speed,r:u.r,maxHp:u.maxHp,...(u.bladeMaterial?{bladeMaterial:u.bladeMaterial}:{}),...(u.fullWeaponKit?{fullWeaponKit:u.fullWeaponKit}:{})};
   const d=UNITS.worker;Object.assign(u,{type:'worker',militia:false,range:d.range,dmg:d.dmg,rof:d.rof});delete u.bladeMaterial;delete u.fullWeaponKit;
   u.order=u.carry>0?'return':'idle';u.job=null;u.jobLock=false;u.huntOnly=false;u.stationOnArrival=undefined;u.pillage=-1;u.target=null;u.node=null;u.workCheckAt=0;u.workReason='Home from the army, arms kept ready';n++;
  }
@@ -64,8 +65,8 @@ export function disbandSoldiers(g:Game,units:readonly Unit[]){
 // -- drill ------------------------------------------------------------------------------------------------------------------
 const PHASES:readonly ('line'|'march'|'back'|'spar'|FormationKind)[]=['line','spar','march','wedge','shieldWall','back','loose','spar']; // arms are practised at home, where the marks stand
 /** Take a group to the nearest training ground, or to open ground, and practise by day until told to stop. */
-export function startDrill(g:Game,units:readonly Unit[],seconds?:number):{started:number;reason:string}{
- const list=units.filter(u=>soldier(u)&&!isDependent(g,u)&&!isLeaving(u)&&!u.emergency&&u.carry===0).slice(0,FORMATION_RULES.maximumMembers);
+export function startDrill(g:Game,units:readonly Unit[],seconds?:number,levy=false):{started:number;reason:string}{
+ const list=units.filter(u=>(soldier(u)||levy&&u.hp>0&&!u.prisoner&&!u.boat&&u.type==='worker')&&!isDependent(g,u)&&!isLeaving(u)&&!u.emergency&&u.carry===0).slice(0,FORMATION_RULES.maximumMembers);
  if(list.length<R.drillMinimum)return{started:0,reason:'Drill needs at least two soldiers'};
  const team=list[0].team;if(reserveSeconds(g,team)<R.foodReserve)return{started:0,reason:'Too little food to spare for drill'};
  let x=0,z=0;for(const u of list){x+=u.x;z+=u.z;}x/=list.length;z/=list.length;
@@ -81,11 +82,11 @@ export function startDrill(g:Game,units:readonly Unit[],seconds?:number):{starte
   for(const r of [0,12,18,26])for(let i=0;i<(r?12:1);i++){const a=i*Math.PI/6,cx=from.x+Math.cos(a)*r,cz=from.z+Math.sin(a)*r;if(crowded(cx,cz))continue;
    for(const facing of [0,Math.PI/2]){let free=0;for(const [f,s] of [[0,0],[R.marchMetres,0],[R.marchMetres/2,0],[0,6],[0,-6],[R.marchMetres,6],[R.marchMetres,-6]]){const px=cx+Math.sin(facing)*f+Math.cos(facing)*s,pz=cz+Math.cos(facing)*f-Math.sin(facing)*s;if(g.walkable(px,pz)&&g.workBoard.connected(g,list[0].x,list[0].z,px,pz))free++;}
     if(free-r*.02>room){room=free-r*.02;best={x:cx,z:cz,facing};}}}}
- list.sort((a,b)=>Number(a.range>=8)-Number(b.range>=8)||a.id-b.id).forEach((u,i)=>{delete u.standingGuard;releaseGuardDuty(g,u.id);g.interruptMission(u);
-  u.drilling={...best,slot:i,of:list.length,since:g.state.time,...(seconds?{until:g.state.time+seconds}:{})};u.order='hold';u.job=null;u.node=null;u.target=null;u.jobLock=false;u.workReason='Walking to drill';});
+ list.sort((a,b)=>Number(a.range>=8)-Number(b.range>=8)||a.id-b.id).forEach((u,i)=>{delete u.standingGuard;releaseGuardDuty(g,u.id);const turn=!soldier(u),job=u.job,kept=u.jobLock;g.interruptMission(u);
+  u.drilling={...best,...(turn?{levy:true as const,...(job?{job}:{}),...(kept?{kept:true as const}:{})}:{}),slot:i,of:list.length,since:g.state.time,...(seconds?{until:g.state.time+seconds}:{})};u.order='hold';u.job=null;u.node=null;u.target=null;u.jobLock=false;u.workReason='Walking to drill';});
  return{started:list.length,reason:best.ground===undefined?`${list.length} drilling in the open. A training ground teaches twice as fast.`:`${list.length} drilling until you stop them`};
 }
-export function stopDrill(units:readonly Unit[]){let n=0;for(const u of units)if(u.drilling){delete u.drilling;n++;if(u.order==='hold'){u.stationOnArrival=u.team===0?true:undefined;u.workReason='Drill finished';}}return n;}
+export function stopDrill(units:readonly Unit[]){let n=0;for(const u of units)if(u.drilling){const d=u.drilling;delete u.drilling;n++;if(d.levy){if(u.order==='hold'){u.order='idle';u.job=(d.job??null) as Unit['job'];u.jobLock=!!d.kept;u.workCheckAt=0;u.workReason='Back to work after training';}continue;}if(u.order==='hold'){u.stationOnArrival=u.team===0?true:undefined;u.workReason='Drill finished';}}return n;}
 export const disciplineWord=(v:number)=>v>=.75?'like one body':v>=.45?'well drilled':v>=.15?'some drill':'none yet';
 export const drillPhase=(d:Drilling,time:number)=>PHASES[Math.floor(Math.max(0,time-d.since)/R.phaseSeconds)%PHASES.length];
 /** True while this person drills. A fight, hunger or night only breaks it off for a while; an order from the player, or its own end, ends it. */
@@ -115,8 +116,8 @@ export function drillGroundAI(g:Game,u:Unit,dt:number):boolean{
   const pace=ground?R.ground:1,spar=phase==='spar'&&off<1.2;
   if(spar){u.stride+=dt*8;const due=u.cd<=0;u.cd=due?u.rof*(bow?2:1):Math.max(0,u.cd-dt);if(due&&bow&&u.type==='archer')practiceArrow(g,u,d,ground);}
   u.combatXP=Math.min(150,Math.max(u.combatXP||0,Math.min(R.drillCap,(u.combatXP||0)+(spar?R.sparXp:R.marchXp)*pace*dt)));
-  const arm=spar?armsSkillOf(u):phase==='shieldWall'&&SHIELD_BEARERS.has(u.type)?'shield':undefined;
-  if(arm&&armsLevel(u,arm)<R.armsCap)learnArms(g,u,arm,R.armsPerSecond*pace*dt);
+  const arm=spar?d.levy?'spear':armsSkillOf(u):phase==='shieldWall'&&hasShield(u)?'shield':undefined;
+  if(arm&&armsLevel(u,arm)<(d.levy?R.levyCap:R.armsCap))learnArms(g,u,arm,R.armsPerSecond*pace*dt);
   if(!spar)u.discipline=Math.min(1,(u.discipline??0)+(1-(u.discipline??0))*pace*dt/R.disciplineSeconds);
   const t=g.tribe(u.team);t.food=Math.max(0,t.food-R.foodPerSecond*dt);
   u.workReason=spar?bow?'Shooting at the butts':'Sparring':phase==='march'||phase==='back'?'Marching in step':'Forming up';
@@ -126,7 +127,7 @@ export function drillGroundAI(g:Game,u:Unit,dt:number):boolean{
 /** An arrow at a straw mark: seen in the air, hurting nobody. */
 function practiceArrow(g:Game,u:Unit,d:Drilling,ground?:Building){
  if(g.state.projectiles.length>200)return;const fx=Math.sin(d.facing),fz=Math.cos(d.facing),from=ground??d,far=ground?5.7:16,col=((u.id*7)%3-1)*(ground?3.2:1.5),x=from.x+fx*far+fz*col,z=from.z+fz*far-fx*col;
- g.state.projectiles.push({x:u.x,y:u.y+1.4,z:u.z,tx:x,ty:g.height(x,z)+1,tz:z,target:null,stray:true,attackerId:u.id,speed:26,life:2,dmg:0,team:u.team});
+ g.state.projectiles.push({x:u.x,y:u.y+1.4,z:u.z,tx:x,ty:g.height(x,z)+1,tz:z,target:null,stray:true,attackerId:u.id,speed:26,life:Math.hypot(x-u.x,z-u.z)/23,dmg:0,team:u.team});
 }
 /** Peoples that lead themselves lay out a ground once they keep real soldiers and have food and hands to spare. */
 function layOutGround(g:Game,team:number,soldiers:number){
@@ -152,7 +153,7 @@ export function tickSelfDrill(g:Game){
 export function validSoldierLife(u:Pick<Unit,'reserve'|'drilling'|'onCall'|'discipline'>,half:number):boolean{
  const fin=(...v:unknown[])=>v.every(n=>typeof n==='number'&&Number.isFinite(n)),r=u.reserve,d=u.drilling;
  if(r!==undefined&&(!r||typeof r!=='object'||!Object.hasOwn(UNITS,r.type)||!fin(r.range,r.dmg,r.rof,r.speed,r.r,r.maxHp)||r.range<=0||r.maxHp<=0||r.rof<=0||r.speed<=0||r.dmg<0||typeof r.militia!=='boolean'))return false;
- if(d!==undefined&&(!d||typeof d!=='object'||!fin(d.x,d.z,d.facing,d.since)||Math.abs(d.x)>half||Math.abs(d.z)>half||!Number.isInteger(d.slot)||d.slot<0||!Number.isInteger(d.of)||d.of<1||d.of>FORMATION_RULES.maximumMembers||d.until!==undefined&&!fin(d.until)||d.ground!==undefined&&(!Number.isSafeInteger(d.ground)||d.ground<1)))return false;
+ if(d!==undefined&&(!d||typeof d!=='object'||!fin(d.x,d.z,d.facing,d.since)||Math.abs(d.x)>half||Math.abs(d.z)>half||!Number.isInteger(d.slot)||d.slot<0||!Number.isInteger(d.of)||d.of<1||d.of>FORMATION_RULES.maximumMembers||d.until!==undefined&&!fin(d.until)||d.ground!==undefined&&(!Number.isSafeInteger(d.ground)||d.ground<1)||d.job!==undefined&&(typeof d.job!=='string'||d.job.length>24)))return false;
  if(u.discipline!==undefined&&(!fin(u.discipline)||u.discipline<0||u.discipline>1))return false;
  return u.onCall===undefined||u.onCall===true;
 }

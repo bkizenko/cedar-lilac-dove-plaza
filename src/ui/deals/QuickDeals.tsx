@@ -11,7 +11,7 @@ import './quickDeals.css';
 export const wayText=(seconds:number)=>{const d=seconds/simulationDaySeconds;return d<1?'under a day':d<1.75?'a day':`${Math.round(d)} days`;};
 const good=(kind:keyof typeof names,name?:string)=>{const w=name??names[kind]??kind;return w[0].toUpperCase()+w.slice(1);};
 export function DealCard({o,busy,onTake}:{o:BestOffer;busy:boolean;onTake:()=>void}){
- const give=good(o.give.kind,o.giveName),get=good(o.get.kind,o.getName),who=o.carrier==='us'?`${o.carriers} ${o.carriers===1?'carrier goes':'carriers go'}`:'They bring it';
+ const give=good(o.give.kind,o.giveName),get=good(o.get.kind,o.getName),who=o.bargain.water?o.carrier==='us'?'Our ship goes':'Their ship brings it':o.carrier==='us'?`${o.carriers} ${o.carriers===1?'carrier goes':'carriers go'}`:'They bring it';
  return <button type="button" className="qd-deal" data-deal={o.key} disabled={busy} title={o.carrier==='us'?`Home again in ${wayText(o.seconds)}`:undefined} aria-label={`Give ${o.give.amount} ${give} for ${o.get.amount} ${get}. ${who}, ${wayText(o.seconds)}.`} onClick={onTake}>
   <span className="qd-side"><GoodPicture kind={o.give.kind} dish={o.give.dish}/><b>{o.give.amount}</b><small>{give}</small></span>
   <ArrowLeftRight size={24} className="qd-swap" aria-hidden="true"/>

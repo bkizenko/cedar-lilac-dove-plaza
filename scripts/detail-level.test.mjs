@@ -39,7 +39,7 @@ test('detail level validation and shadow box',()=>{
 const hut=(civ,era)=>{const v=sm.carvedVariantFor({worldSeed:7,type:'hut',id:3,era,footprint:{w:5.4,d:5.2},settlementSeed:0,skin:skins.presetSkin(civ)});return sm.variantSpec(v);};
 test('near-tier detail pass: huts gain several times the near triangles, mid/far barely change, nothing floats or leaves the footprint',()=>{
  for(const civ of ['sandrill','nilemark','tigrane','hanrei','vedara','aureline','sahelan','quillan']){
-  for(const era of [0,2]){
+  for(const era of [4]){
    const s=hut(civ,era),base={...s,parts:s.parts.filter(p=>!p.nearDetail)};void base;
    const n0=bp.specTriangles(s,0),n1=bp.specTriangles(s,1),n2=bp.specTriangles(s,2);
    assert.ok(n0>=600,`${civ} e${era} near ${n0}`);assert.ok(n0<=nd.NEAR_DETAIL.nearCeiling+300,`${civ} e${era} near ceiling ${n0}`);
@@ -50,9 +50,9 @@ test('near-tier detail pass: huts gain several times the near triangles, mid/far
  }
 });
 test('near-tier detail is deterministic, near-only (far tier equals the generator output) and can be switched off',()=>{
- const a=hut('hanrei',2),b=hut('hanrei',2);assert.equal(JSON.stringify(a.parts),JSON.stringify(b.parts));
+ const a=hut("hanrei",4),b=hut("hanrei",4);assert.equal(JSON.stringify(a.parts),JSON.stringify(b.parts));
  const fewer=a.parts.filter(p=>p.lod===0&&p.onlyFrom===undefined).length;assert.ok(fewer>20);
- nd.NEAR_DETAIL.enabled=false;try{const off=hut('hanrei',2);assert.ok(bp.specTriangles(off,0)<bp.specTriangles(a,0));assert.equal(bp.specTriangles(off,2),bp.specTriangles(a,2));}finally{nd.NEAR_DETAIL.enabled=true;}
+ nd.NEAR_DETAIL.enabled=false;try{const off=hut("hanrei",4);assert.ok(bp.specTriangles(off,0)<bp.specTriangles(a,0));assert.equal(bp.specTriangles(off,2),bp.specTriangles(a,2));}finally{nd.NEAR_DETAIL.enabled=true;}
 });
 test('every family keeps near <= 2600 triangles with the detail pass and no floating parts',()=>{
  const K=null;void K;

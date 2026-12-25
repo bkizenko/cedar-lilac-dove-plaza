@@ -364,7 +364,8 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   hullRecovery?:import('./hullLossRecovery').HullLossRecovery;
   boat?: {id:number;phase:'boarding'|'aboard'|'landing';x?:number;z?:number};
   plantingWork?: {treeId:number;progress:number};
-  weaponWork?: {kind: "spear" | "bow" | "blade"; progress:number; duration:number; workplace:number; paused?:boolean};
+  /** arrows in the quiver; not counted yet = full */arrows?:number;/** the bow put by while a knife is out */bowAside?:import('./arms/quiver').BowAside;shield?:import('./arms/shields').Shield;
+  weaponWork?: {kind: "spear" | "bow" | "blade" | "arrows" | "shield"; material?:import('./arms/goods').ShieldKind; progress:number; duration:number; workplace:number; paused?:boolean};
   combatXP?: number;
   target: Unit | Building | null;
   wanderT: number;
@@ -592,7 +593,7 @@ export type Projectile = {
   ty: number;
   tz: number;
   target: Unit | Building | null;
-  /** gone wide: it falls at tx, tz */stray?:true;
+  /** only for practice, or loosed under older rules */stray?:true;/** metres a second, turned down by the earth's pull and by nothing else */vx?:number;vy?:number;vz?:number;/** how well this arrow suited the one it was meant for */meant?:number;
   speed: number;
   life: number;
   dmg: number;
@@ -941,6 +942,7 @@ export type GameState = {
   /** Set only while the player is on another world: the town there, and where the old world is kept (src/game/eras/solar/world.ts). */
   away?: import('./eras/solar/world').Away;
   projectiles: Projectile[];
+  /** arrows lying where they fell */fallenArrows?:import('./arms/quiver').FallenArrows[];armsGoods?:1;/** everybody trains in winter, as the player wishes */winterTraining?:boolean;
   floaters: Floater[];
   particles: Particle[];
   selBld: Building | null;

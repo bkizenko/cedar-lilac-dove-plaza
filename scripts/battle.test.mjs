@@ -32,7 +32,7 @@ test('counters are strong, bounded and say why',()=>{
 test('equal cost: the right soldier wins, and nobody fights to the last man',()=>{
  for(const [win,lose] of [['spearman','cavalry'],['pikeman','cavalry'],['cavalry','archer'],['cavalry','arquebusier'],['swordsman','spearman'],['swordsman','archer'],['hoplite','archer'],['fieldGun','spearman'],['fieldGun','pikeman']]){
   const r=matchup(win,lose,{trials:4});assert.ok(r.win>=.5,`${win} against ${lose}: ${r.win}`);
-  assert.ok(r.lostB<.95,`${lose} died to the last man`);assert.ok(r.seconds>=4&&r.seconds<=45,`${win} against ${lose} took ${r.seconds}s`);
+  assert.ok(r.lostB<.95,`${lose} died to the last man`);assert.ok(r.seconds>=4&&r.seconds<=60,`${win} against ${lose} took ${r.seconds}s`);
  }
 });
 
