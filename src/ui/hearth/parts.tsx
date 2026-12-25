@@ -19,6 +19,8 @@ import {isStoneCamp,stoneProgress} from '../../game/stoneStages';
 import type {FirstBuild} from '../firstHourGoals';
 import {useEffect,useLayoutEffect,useMemo,useRef,useState,type ReactNode} from 'react';
 import {Still} from '../still';
+import {QuietRow} from '../QuietRow';
+import {TipsToggle} from './StartupHint';
 import {SkillStrip} from './skillsCard';
 import {GrowStrip} from '../growth/GrowStrip';
 import {PeaceActions,ConquestActions,type WarCommand} from './warActions';
@@ -84,16 +86,18 @@ export function TimeCard({hud,engine,onAges,onMenu,tools,below}:{hud:HudSnapshot
   <Still sig={[engine?.sessionEpoch,!!engine,hud.paused,!!hud.ended,speed,f.showPanel,f.showHandle,f.cls,tools?.busy,!!tools].join("|")}><div className="hw-clock-row">
   <div className="hw-speed" role="group" aria-label="Game speed">
    {f.showPanel&&<span className={cx('hw-speed-set',f.cls)} role="group" aria-label="Speed">
-    <IconBtn label={hud.paused?'Resume':'Pause'} tip="Space" active={hud.paused} onClick={()=>engine?.setPaused(!hud.paused)}><Pause size={24}/></IconBtn>
-    <IconBtn label="Normal speed" active={!hud.paused&&speed===1} onClick={()=>engine?.setSpeed(1)}><Play size={24}/></IconBtn>
-    <IconBtn label="Four times speed" active={!hud.paused&&speed===4} onClick={()=>engine?.setSpeed(4)}><span className="hw-x4">4×</span></IconBtn>
-    <IconBtn label="Eight times speed" active={!hud.paused&&speed===8} onClick={()=>engine?.setSpeed(8)}><span className="hw-x4">8×</span></IconBtn>
-    <IconBtn label="Sixteen times speed" tip="Fast simulation · reduced animation" active={!hud.paused&&speed===16} onClick={()=>engine?.setSpeed(16)}><span className="hw-x4">16×</span></IconBtn>
-    <IconBtn label="Thirty-two times speed" tip="Fast simulation · reduced animation" active={!hud.paused&&speed===32} onClick={()=>engine?.setSpeed(32)}><span className="hw-x4">32×</span></IconBtn>
-    <select aria-label="Fast forward" title="Fast forward · simulation speed depends on village size" style={{width:70,fontWeight:700,color:speed>32?'#ffd28c':'#fff1db',background:'#392a1c',borderRadius:8,padding:'6px 2px',cursor:'pointer'}} value={speed>32?speed:0} onChange={e=>engine?.setSpeed(Number(e.target.value))}>
+    <QuietRow place="speed" items={[
+     {id:'pause',live:true,item:<IconBtn label={hud.paused?'Resume':'Pause'} tip="Space" active={hud.paused} onClick={()=>engine?.setPaused(!hud.paused)}><Pause size={24}/></IconBtn>},
+     {id:'x1',live:true,item:<IconBtn label="Normal speed" active={!hud.paused&&speed===1} onClick={()=>engine?.setSpeed(1)}><Play size={24}/></IconBtn>},
+     {id:'x4',live:speed===4,item:<IconBtn label="Four times speed" active={!hud.paused&&speed===4} onClick={()=>engine?.setSpeed(4)}><span className="hw-x4">4×</span></IconBtn>},
+     {id:'x8',live:speed===8,item:<IconBtn label="Eight times speed" active={!hud.paused&&speed===8} onClick={()=>engine?.setSpeed(8)}><span className="hw-x4">8×</span></IconBtn>},
+     {id:'x16',live:speed===16,item:<IconBtn label="Sixteen times speed" tip="Fast simulation · reduced animation" active={!hud.paused&&speed===16} onClick={()=>engine?.setSpeed(16)}><span className="hw-x4">16×</span></IconBtn>},
+     {id:'x32',live:speed===32,item:<IconBtn label="Thirty-two times speed" tip="Fast simulation · reduced animation" active={!hud.paused&&speed===32} onClick={()=>engine?.setSpeed(32)}><span className="hw-x4">32×</span></IconBtn>},
+     {id:'more',live:speed>32,item:<select aria-label="Fast forward" title="Fast forward · simulation speed depends on village size" style={{width:70,fontWeight:700,color:speed>32?'#ffd28c':'#fff1db',background:'#392a1c',borderRadius:8,padding:'6px 2px',cursor:'pointer'}} value={speed>32?speed:0} onChange={e=>engine?.setSpeed(Number(e.target.value))}>
       <option value={0} disabled>More</option>
       {FAST_FORWARD_SPEEDS.map(n=><option key={n} value={n}>{n}×</option>)}
-    </select>
+    </select>},
+    ]}/>
     <FoldMin f={f}/>
    </span>}
    <FoldHandle f={f} icon={hud.paused?<Pause size={24}/>:<Clock size={24}/>} badge={undefined}/>
@@ -119,17 +123,19 @@ export function Rail({hud,engine,hallId=null,workOpen,onWork}:{hud:HudSnapshot;e
  if(!f.showPanel)return <FoldHandle f={f} icon={<Wrench size={24}/>}/>;
  return <nav className={cx('hw-rail',f.cls)} aria-label="Village commands">
   <FoldMin f={f}/>
-  <IconBtn label={selfGoverning?'Local work self-governing':town?(auto?'Local auto work on':'Local auto work off'):council?'Council in charge · Take back control':auto?'Auto work on':'Auto work off'}
+  <QuietRow place="rail" items={[
+   {id:'auto',live:true,item:<IconBtn label={selfGoverning?'Local work self-governing':town?(auto?'Local auto work on':'Local auto work off'):council?'Council in charge · Take back control':auto?'Auto work on':'Auto work off'}
    tip={selfGoverning?'This town has its own work policy.':town?'Let this town assign its own workers.':council?'Stop new council orders. Current projects can finish.':'Assign available workers. Open Village → Work for full autonomy, including construction.'}
    active={!selfGoverning&&auto} disabled={selfGoverning} onClick={()=>{if(engine&&!selfGoverning)void engine.dispatch(town?{kind:'town-auto',hall:hallId!,enabled:!auto}:{kind:'set-auto-work',enabled:!auto});}}>
     {council?<Landmark size={24}/>:<Repeat size={24}/>}
-  </IconBtn>
-  <IconBtn label={load===null?"Workload":`Workload ${load}%`} tip={load===null?"Planned work, capacity, blocked tasks":`Work planned is ${load}% of what residents can do. Over 100% means a backlog.`} active={workOpen} onClick={onWork}><span className={cx('hw-rail-load',load!==null&&load>100?'t-bad':load!==null&&load>80?'t-warn':'')}><ClipboardList size={24}/>{load!==null&&<b>{load}%</b>}</span></IconBtn>
-  <IconBtn label="Mark trees" tip="Drag over trees to mark them for felling (N)" active={!!engine?.loggingMode} onClick={()=>engine?.toggleLogging()}><Axe size={24}/></IconBtn>
-  <IconBtn label={hallId===null?"Empire recall":"Recall settlement"} tip="Call residents home" onClick={()=>{if(engine)void engine.dispatch({kind:"recall",...(hallId!==null?{hall:hallId}:{})});}}><Home size={24}/></IconBtn>
-  <IconBtn label="Defense horn" tip={hallId===null?'Defend every village: all fight, then go back to work':'Defend the village: all fight, then go back to work'} onClick={()=>{if(engine)void engine.dispatch({kind:"defense-horn",...(hallId!==null?{hall:hallId}:{empire:true})});}}><Bell size={24}/></IconBtn>
-  <IconBtn label="Walk" tip="Walk the village at eye level (Y). Esc returns." active={!!engine?.firstPerson.active} onClick={()=>engine?.toggleFirstPerson()}><Eye size={24}/></IconBtn>
-  <IconBtn label="Explore" tip="Press X to send up to two idle scouts, or select your own. See finds in Journeys → Journal." onClick={()=>engine?.explore()}><Compass size={24}/></IconBtn>
+  </IconBtn>},
+   {id:'load',live:workOpen||load!==null&&load>100,item:<IconBtn label={load===null?"Workload":`Workload ${load}%`} tip={load===null?"Planned work, capacity, blocked tasks":`Work planned is ${load}% of what residents can do. Over 100% means a backlog.`} active={workOpen} onClick={onWork}><span className={cx('hw-rail-load',load!==null&&load>100?'t-bad':load!==null&&load>80?'t-warn':'')}><ClipboardList size={24}/>{load!==null&&<b>{load}%</b>}</span></IconBtn>},
+   {id:'trees',live:!!engine?.loggingMode,item:<IconBtn label="Mark trees" tip="Drag over trees to mark them for felling (N)" active={!!engine?.loggingMode} onClick={()=>engine?.toggleLogging()}><Axe size={24}/></IconBtn>},
+   {id:'recall',item:<IconBtn label={hallId===null?"Empire recall":"Recall settlement"} tip="Call residents home" onClick={()=>{if(engine)void engine.dispatch({kind:"recall",...(hallId!==null?{hall:hallId}:{})});}}><Home size={24}/></IconBtn>},
+   {id:'horn',item:<IconBtn label="Defense horn" tip={hallId===null?'Defend every village: all fight, then go back to work':'Defend the village: all fight, then go back to work'} onClick={()=>{if(engine)void engine.dispatch({kind:"defense-horn",...(hallId!==null?{hall:hallId}:{empire:true})});}}><Bell size={24}/></IconBtn>},
+   {id:'walk',live:!!engine?.firstPerson.active,item:<IconBtn label="Walk" tip="Walk the village at eye level (Y). Esc returns." active={!!engine?.firstPerson.active} onClick={()=>engine?.toggleFirstPerson()}><Eye size={24}/></IconBtn>},
+   {id:'explore',item:<IconBtn label="Explore" tip="Press X to send up to two idle scouts, or select your own. See finds in Journeys → Journal." onClick={()=>engine?.explore()}><Compass size={24}/></IconBtn>},
+  ]}/>
  </nav>;
 }
 
@@ -151,10 +157,13 @@ export function Dock({active,onPick,hasMap,alerts,realm,small}:{active:DockKey|n
  if(!f.showPanel)return <FoldHandle f={f} icon={<LayoutGrid size={24}/>}/>;
  const realmOn=!!realm&&(realm.menu||realm.open);
  return <nav className={cx('hw-dock',f.cls)} aria-label="Main menu">
-  {items.map(i=><GameTooltip key={i.k} title={i.label} description={i.tip}><button type="button" className={cx('hw-dock-btn',active===i.k&&'is-on')} aria-pressed={active===i.k} aria-label={i.label} onClick={()=>onPick(i.k)}>{i.icon}<span>{i.label}</span>{!!alerts[i.k]&&<i className="hw-badge">{alerts[i.k]}</i>}</button></GameTooltip>)}
-  {realm&&realm.count>0&&<GameTooltip title="Realm" description="Realm, quests, neighbours, halls, peoples, legacy, forces, riding and siege"><button type="button" data-dock-entry="realm" className={cx('hw-dock-btn',realmOn&&'is-on')} aria-haspopup="true" aria-expanded={realm.menu} aria-label={realm.badge>0?`Realm, ${realm.badge} waiting`:'Realm'} onClick={realm.onToggle}><Carved name="castle"/><span>Realm</span>{realm.badge>0&&<i className="hw-badge">{realm.badge}</i>}</button></GameTooltip>}
-  {hasMap&&<button type="button" className={cx('hw-dock-btn hw-dock-map',active==='map'&&'is-on')} aria-pressed={active==='map'} aria-label="Map" onClick={()=>onPick('map')}><Carved name="map"/><span>Map</span></button>}
-  <span className="hw-dock-sep" aria-hidden="true"/>
+  <QuietRow place="dock" items={[
+   ...items.map(i=>({id:i.k,live:active===i.k||!!alerts[i.k],item:<GameTooltip key={i.k} title={i.label} description={i.tip}><button type="button" className={cx('hw-dock-btn',active===i.k&&'is-on')} aria-pressed={active===i.k} aria-label={i.label} onClick={()=>onPick(i.k)}>{i.icon}<span>{i.label}</span>{!!alerts[i.k]&&<i className="hw-badge">{alerts[i.k]}</i>}</button></GameTooltip>})),
+   ...(realm&&realm.count>0?[{id:'realm',live:realmOn||realm.badge>0,item:<GameTooltip title="Realm" description="Realm, quests, neighbours, halls, peoples, legacy, forces, riding and siege"><button type="button" data-dock-entry="realm" className={cx('hw-dock-btn',realmOn&&'is-on')} aria-haspopup="true" aria-expanded={realm.menu} aria-label={realm.badge>0?`Realm, ${realm.badge} waiting`:'Realm'} onClick={realm.onToggle}><Carved name="castle"/><span>Realm</span>{realm.badge>0&&<i className="hw-badge">{realm.badge}</i>}</button></GameTooltip>}]:[]),
+   {id:'map',item:hasMap&&<button type="button" className={cx('hw-dock-btn hw-dock-map',active==='map'&&'is-on')} aria-pressed={active==='map'} aria-label="Map" onClick={()=>onPick('map')}><Carved name="map"/><span>Map</span></button>},
+   {id:'sep',item:<span className="hw-dock-sep" aria-hidden="true"/>},
+   {id:'tips',item:<TipsToggle/>},
+  ]}/>
   {small}
   <FoldMin f={f}/>
  </nav>;

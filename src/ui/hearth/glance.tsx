@@ -2,6 +2,7 @@ import {populationLossTip} from '@/game/losses';
 import {SupplyIcon} from './carved';
 import {ResourceFunnel} from '../ResourceFunnel';
 import {Still} from '../still';
+import {QuietRow} from '../QuietRow';
 import {useEffect,useMemo,useReducer,useRef,useState,type ReactNode} from 'react';
 import {unrestOf} from '@/game/rulersRuntime';
 import type {Game} from '@/game/sim';
@@ -337,7 +338,7 @@ const OVERLAY_META:Record<OverlayKey,{label:string;tip:string;icon:ReactNode}>={
 export function OverlayToggles({engine}:{engine:Engine|null}){
  const active=useOverlays(),influence=engine?hasInfluenceGradient(engine.game):false;
  return <><div className="hw-overlays" role="group" aria-label="Map layers">
-  {OVERLAY_KEYS.filter(k=>k!=='influence'||influence).map(k=><IconBtn key={k} label={OVERLAY_META[k].label} tip={OVERLAY_META[k].tip} active={active.has(k)} small onClick={()=>toggleOverlay(k)}>{OVERLAY_META[k].icon}</IconBtn>)}
+  <QuietRow place="layers" small items={OVERLAY_KEYS.filter(k=>k!=='influence'||influence).map(k=>({id:k,live:active.has(k),item:<IconBtn key={k} label={OVERLAY_META[k].label} tip={OVERLAY_META[k].tip} active={active.has(k)} small onClick={()=>toggleOverlay(k)}>{OVERLAY_META[k].icon}</IconBtn>}))}/>
  </div>
  {active.has('resources')&&<div className="hw-map-resource-key" role="group" aria-label="Resource key. Select one to see it alone. Select it again to see all.">
   {(Object.keys(RESOURCE_KEY) as ResourceKind[]).map(kind=>{

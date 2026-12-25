@@ -30,7 +30,7 @@ import {RotateButtons} from './RotateButtons';
 
 import {UiThemeBoot,GlassLook} from '../uiTheme';
 import {openNewGameScreen} from '../openStart';
-import {StartupHint,TipsToggle} from './StartupHint';
+import {StartupHint} from './StartupHint';
 import {PreviouslyCard} from './PreviouslyCard';
 import {WhileAwayDigest} from '../WhileAwayDigest';
 import {LoadedSaveCard} from '../LoadedSaveCard';
@@ -178,7 +178,7 @@ export function HudHearth({hud:globalHud,engine}:{hud:HudSnapshot;engine:Engine|
     <SelectionCard hud={hud} engine={engine} hallId={hallId} onOffer={t=>setTrade(t)} onTownStores={id=>{chooseScope(id);setScreen({k:'village',tab:'stores'});}}/>
     <Still sig={[epoch,screen?.k,tray,map,realm.count,realm.badge,realm.open,realmMenu,slow].join('|')}><Dock active={screen?.k==='village'?'village':screen?.k==='ages'?'ages':screen?.k==='council'?'council':screen?.k==='wonders'?'wonders':tray?'build':map?'map':null} onPick={open} hasMap alerts={{}}
      realm={{...realm,menu:realmMenu,onToggle:()=>{setTray(false);setMap(false);setRealmMenu(v=>!v);}}}
-     small={<><TipsToggle/>{engine&&<TutorialChip engine={engine}/>}</>}/></Still>
+     small={engine&&<TutorialChip engine={engine}/>}/></Still>
    </>}
   </div>
   {/* Dock 4, bottom right: Map, Journeys (Explorers + Expeditions), Trader, Home. */}
