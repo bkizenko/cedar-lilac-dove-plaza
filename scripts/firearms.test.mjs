@@ -36,7 +36,7 @@ test('a battle with guns on both sides runs to blows in every age that has them'
   assert.deepEqual(g.simulationErrors,[]);const hurt=l=>l.filter(u=>u.hp<u.maxHp).length;assert.ok(hurt(r.mine)+hurt(r.theirs)>5,`${age}: ${hurt(r.mine)} ${hurt(r.theirs)}`);}
 });
 test('the bang shakes horses and raw people more than seasoned foot',()=>{
- const after=(type,xp)=>{const g=field(),u=man(g,'arquebusier',0,0,0,'matchlock'),t=man(g,type,0,18,3);g.tribe(3).hostile=true;t.hp=t.maxHp=1e6;t.combatXP=xp;for(let i=0;i<6;i++){g.state.time+=6;u.cd=0;u.arrows=24;shoot(g,u,t);}return t.nerve??1;};
+ const after=(type,xp)=>{const g=field(),u=man(g,'rifleman',0,0,0,'rifledMusket'),t=man(g,type,0,18,3);g.tribe(3).hostile=true;t.hp=t.maxHp=1e6;t.combatXP=xp;for(let i=0;i<6;i++){g.state.time+=6;u.cd=0;u.arrows=24;shoot(g,u,t);}return t.nerve??1;};
  const horse=after('cavalry',0),raw=after('spearman',0),old=after('spearman',150);assert.ok(horse<raw&&raw<old&&old>.9,`${horse} ${raw} ${old}`);
 });
 test('gunners who hold their ground fire like everyone else: loads spent, smoke made, first gun named',()=>{

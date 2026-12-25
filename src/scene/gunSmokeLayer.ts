@@ -17,7 +17,7 @@ export class GunSmokeLayer{
   this.smoke=new THREE.Mesh(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{uLight:this.light},
    vertexShader:'attribute vec4 iAt;attribute vec2 iLook;varying vec2 vAt;varying vec2 vLook;void main(){vAt=position.xy;vLook=iLook;vec4 c=viewMatrix*vec4(iAt.xyz,1.);c.xy+=position.xy*iAt.w*vec2(1.15,.8);gl_Position=projectionMatrix*c;}',
    // iLook: how thick, and a number of its own that makes the edge ragged
-   fragmentShader:'uniform float uLight;varying vec2 vAt;varying vec2 vLook;void main(){float a=atan(vAt.y,vAt.x),r=length(vAt)*(1.+.09*sin(a*3.+vLook.y*6.)+.06*sin(a*5.-vLook.y*11.));float k=smoothstep(1.,.15,r)*vLook.x;if(k<.01)discard;gl_FragColor=vec4(mix(vec3(.62,.61,.58),vec3(.9,.89,.85),.5+.5*vAt.y)*uLight,k);}'}));
+   fragmentShader:'uniform float uLight;varying vec2 vAt;varying vec2 vLook;void main(){float a=atan(vAt.y+.0001,vAt.x),r=length(vAt)*(1.+.09*sin(a*3.+vLook.y*6.)+.06*sin(a*5.-vLook.y*11.));float k=(1.-smoothstep(.15,1.,r))*vLook.x;if(k<.01)discard;gl_FragColor=vec4(mix(vec3(.62,.61,.58),vec3(.9,.89,.85),.5+.5*vAt.y)*uLight,k);}'}));
   this.smoke.frustumCulled=false;this.smoke.renderOrder=3;this.smoke.raycast=()=>{};this.smoke.visible=false;this.smoke.name='gun-smoke';scene.add(this.smoke);
   this.flash=new THREE.InstancedMesh(new THREE.OctahedronGeometry(1,0),new THREE.MeshBasicMaterial({color:'#ffd27a'}),FLASHES);
   this.flash.count=0;this.flash.frustumCulled=false;this.flash.raycast=()=>{};this.flash.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(this.flash);
