@@ -74,8 +74,10 @@ export function shouldLookAgain(g:Game,u:Unit){
 /** Nobody chases runners across the country: bands that lead themselves let them go, and so does a company told to attack. Riders keep on longer.
  * A man clicked by the player is still followed. Those who stop to breathe near a company are taken. */
 export function tooFarToChase(g:Game,u:Unit,t:Unit|Building):boolean{
- if(t.kind!=='unit'||!isRouted(t)||u.team===0&&(!u.assault||t.order!=='move'))return false;
- const d=dist(u,t);
+ if(t.kind!=='unit')return false;const d=dist(u,t);
+ // People on foot do not catch people on foot who go back in order: a few steps, and they let them go.
+ if(t.withdraw&&!t.rout&&unitCombatRole(u)!=='mounted'&&u.range<8&&d>u.range+1.2&&g.state.time-t.withdraw.since>4)return true;
+ if(!isRouted(t)||u.team===0&&(!u.assault||t.order!=='move'))return false;
  return d>(unitCombatRole(u)==='mounted'?R.rideDownMeters:R.pursuitOfRouted)*Math.max(1,tuningOf(g,u.team).chase)||d>u.range+1.5&&g.state.time-(t.rout?.since??g.state.time)>(unitCombatRole(u)==='mounted'?R.rideDownSeconds:R.chaseSeconds)*tuningOf(g,u.team).chase;
 }
 /** A free place beside the foe when a friend already stands in the straight way. */
@@ -160,6 +162,7 @@ function reviewNerve(g:Game,dt:number){
   const group=formationOf(g,u),aura=auraOver(g,u);
   fear/=1+R.veteranStep*combatLevel(u);if(u.discipline)fear*=1-.4*u.discipline;if(group)fear*=1-.3*group.cohesion;if(group?.commanderId!==undefined||aura){fear*=.85;heart+=.015*dt;}if(aura)fear*=1-Math.min(.5,aura.morale+(contact&&u.order!=='move'?aura.steady:0));
   if(u.frontierArrival)fear/=1+R.raiderHeart*frontierClan(u).courage; // some clans are far harder to shake than others
+  if(u.withdraw?.by==='order')fear*=.4; // called back, not beaten
   if(leads(g,u))fear*=R.leader;else if(u.type==='worker')fear*=R.levy;
   if(!homes.has(u.team))homes.set(u.team,ownHomes(g,u.team));
   if(homes.get(u.team)!.some(h=>dist(h,u)<45))fear*=R.homeGround;
@@ -462,6 +465,7 @@ export function tickBattle(g:Game,dt:number){
 /** Turning away from someone who is striking at you: a few slow steps with your back half open. Friends still fighting them, or ranks that hold, make it easier. */
 export function breakingAway(g:Game,u:Unit):number{
  if(u.order!=='move'||u.rout||u.range>=8&&!u.withdraw||!fighter(u))return 1;
+ if(u.withdraw&&g.state.time-u.withdraw.since>R.breakSeconds)return 1; // the first steps are the hard ones; being struck again does not hold them there
  const m=moments.get(u);if(!m||g.state.time-Math.max(m.hurtAt,m.blowAt)>R.breakSeconds)return 1;
  let foe=false,cover=false;
  eachNear(g,u.x,u.z,R.breakMeters,o=>{

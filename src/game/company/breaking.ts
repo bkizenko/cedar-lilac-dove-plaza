@@ -35,6 +35,8 @@ export function tickBreaking(g:Game){
 function judge(g:Game,c:Cohort,now:number){
  const up=c.units.filter(u=>!gone(u)&&g.state.units.includes(u));if(!up.length)return;
  const firm=up.filter(u=>!isRouted(u)),ran=1-firm.length/up.length;let keep=0,low=0;for(const u of firm){keep+=keeps(u);low+=1-nerveOf(u);if(nerveOf(u)<1)c.hotAt=now;}const n=Math.max(1,firm.length);keep/=n;low/=n;
+ // Told to fall back they go in order, and are not judged by going.
+ if(firm.filter(u=>u.withdraw?.by==='order').length*2>firm.length){c.stage='steady';c.since=now;return;}
  const led=up.some(u=>commanderOf(g,u.id)?.kind==='army');if(c.led&&!led)c.headlessAt=now;c.led=led;
  if(now-c.hotAt>BREAK.quietSeconds&&!ran){c.units=up;c.start=up.length;c.broken=0;}
  const limit=(BREAK.raw+BREAK.tried*keep)*(c.broken?BREAK.again:1),lost=1-up.length/Math.max(1,c.start);

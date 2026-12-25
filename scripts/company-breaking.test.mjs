@@ -12,3 +12,10 @@ test('a company gives way in steps, together, long before it is half dead, and t
  for(const q of runs){assert.ok(q.end,'it ends');assert.ok(q.share!==null&&q.share>=.02&&q.share<=.25,`broke at ${q.share}`);assert.ok(q.steps[q.side].has('wavering')||q.steps[q.side].has('yielding'),[...q.steps[q.side]].join());}
 });
 test('raw people give way to tried ones',()=>{let n=0;for(let i=0;i<4;i++)if(fight([5,0]).side===1)n++;assert.ok(n>=3,`${n} of 4`);});
+test('forty who are called back at contact get away: they live, stand behind their line in plain sight, and can be led back',()=>{
+ for(let k=0;k<2;k++){const s=plainField();s.enemy='attack';for(const a of s.armies)a.groups=[{type:'spearman',count:40}];const g=buildField(s);g.banner=()=>{};beginFight(g,s);const r=rosterOf(g);g.clearSelect();for(const u of r.mine)g.selectEntity(u,true);g.issueAssault();
+  let i=0;while(i++<400&&r.mine.filter(u=>u.hp<u.maxHp).length<6)g.step(.1);g.issueRetreat();for(let i=0;i<250;i++)g.step(.1);
+  const live=r.mine.filter(u=>u.hp>0&&!u.prisoner);assert.ok(live.length>=34,`${live.length} of 40 live`);assert.ok(live.every(u=>g.state.units.includes(u)),'nobody vanishes');
+  const well=live.filter(u=>!u.rout&&u.hp>u.maxHp*.35);assert.ok(well.length>=24,`${well.length} ready again`);
+  g.clearSelect();for(const u of well)g.selectEntity(u,true);assert.ok(g.issueAssault()>=well.length*.8,'they hear orders again');}
+});

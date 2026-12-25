@@ -28,12 +28,23 @@ export const leavingField=(u:Unit)=>!!u.rout||!!u.withdraw&&u.withdraw.by!=='ord
 /** Open country has no town to run to: so far behind the place where an army stood, its runners are gone. The same for both, wherever the shore is. */
 export const GONE_BEHIND=45;
 const farBehind=(g:Game,u:Unit)=>{const l=g.fieldLines,a=l?.[u.team===0?0:1],b=l?.[u.team===0?1:0];if(!a||!b||u.team===3)return false;const d=Math.hypot(a.x-b.x,a.z-b.z)||1;return((u.x-a.x)*(a.x-b.x)+(u.z-a.z)*(a.z-b.z))/d>=GONE_BEHIND;};
-/** Whoever is on the way out and comes to the edge of the field is gone. Nobody runs in circles along the shore. */
+/** Whoever gets away is safe, not gone: they sit down behind their own line where everybody can see them. Once they have caught their breath they may be led back,
+ * but nobody comes back who is badly hurt or has run a second time. While a whole side sits there, it has lost the field. */
+const runs=new WeakMap<Unit,number>();
+export const doneFighting=(u:Unit)=>(runs.get(u)??0)>=2||u.hp<=u.maxHp*.35;
 function letGo(g:Game){
- // A beaten man does not sit down between the armies: he keeps going until he is off the field.
- for(const u of g.state.units)if(u.team!==3&&u.hp>0&&!u.prisoner&&!u.rout&&!u.withdraw&&(u.order==='idle'||u.order==='hold')&&leavingField(u)){const c=g.campOf(u.team);u.stationOnArrival=undefined;u.target=null;u.order='move';u.tx=c.x;u.tz=c.z;u.workReason='Leaving the field';g.invalidateRoute(u);}
- const edge=(g.world.islandR??150)-12,out=g.state.units.filter(u=>u.hp>0&&!u.prisoner&&(Math.max(Math.abs(u.x),Math.abs(u.z))>=edge||farBehind(g,u))&&leavingField(u)&&u.frontierArrival?.phase!=='approach');
- if(!out.length)return;const all=fled.get(g)??new Set<Unit>();fled.set(g,all);for(const u of out)all.add(u);g.state.units=g.state.units.filter(u=>!all.has(u));
+ const all=fled.get(g)??new Set<Unit>();fled.set(g,all);
+ // A beaten man does not sit down between the armies: he keeps going until he is behind his own line.
+ for(const u of g.state.units)if(u.team!==3&&u.hp>0&&!u.prisoner&&!u.rout&&!u.withdraw&&!all.has(u)&&(u.order==='idle'||u.order==='hold')&&leavingField(u)){const c=g.campOf(u.team);u.stationOnArrival=undefined;u.target=null;u.order='move';u.tx=c.x;u.tz=c.z;u.workReason='Leaving the field';g.invalidateRoute(u);}
+ const edge=(g.world.islandR??150)-12;
+ for(const u of [...all])if(u.hp<=0||u.prisoner||!doneFighting(u)&&!leavingField(u))all.delete(u);
+ for(const u of g.state.units){
+  if(u.hp<=0||u.prisoner||all.has(u)||!leavingField(u)||u.frontierArrival?.phase==='approach')continue;
+  if(Math.max(Math.abs(u.x),Math.abs(u.z))>=edge||farBehind(g,u)){all.add(u);if(u.rout)runs.set(u,(runs.get(u)??0)+1);u.target=null;u.assault=undefined;}
+ }
+ // Over the edge of the land they are gone; and raiders are gone when they are gone.
+ const over=(u:Unit)=>all.has(u)&&(u.team===3||Math.max(Math.abs(u.x),Math.abs(u.z))>=edge);if(g.state.units.some(over)){const left=g.state.units.filter(over);for(const u of left)runs.set(u,9);g.state.units=g.state.units.filter(u=>!over(u));}
+ for(const u of all)if(u.team!==3&&!u.rout&&doneFighting(u)&&u.order!=='hold'&&!u.withdraw){u.order='hold';u.target=null;u.attackDestination=null;u.tx=u.x;u.tz=u.z;u.workReason='Safe behind the line';}
 }
 /** One tick of a field where only fighting happens. It calls the very rules a village uses, in the village's order (see stepSlice in sim.ts),
  * and leaves out everything that is not a fight: food, cold, thirst, age, work, trade, weather, families, saves and victory. */
