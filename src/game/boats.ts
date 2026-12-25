@@ -1,3 +1,4 @@
+import {stayedFor,openLine} from './strayPeople';
 import {beginHullLossRecovery,hullLossRecoveryAI} from './hullLossRecovery';
 import {seaExplorationOwnsBoat} from './seaExplorationReservations';
 import {SAILING_RULES} from './sailingRules';
@@ -163,12 +164,23 @@ export function landRiverboat(g:Game,id:number,preferred?:{x:number;z:number}){
 }
 /** Between ship and shore a steep bank stops ordinary walking. After a moment they climb it by hand, straight across. Returns true while they do. */
 const bank=new WeakMap<Unit,{x:number;z:number;at:number;phase:string}>();
-function scramble(g:Game,u:Unit,to:{x:number;z:number},dt:number,reach:number){
+export function scramble(g:Game,u:Unit,to:{x:number;z:number},dt:number,reach:number){
  const phase=u.boat?.phase??'',old=bank.get(u),now=g.state.time;
  if(!old||old.phase!==phase||Math.hypot(old.x-u.x,old.z-u.z)>.6&&now-old.at<4||now<old.at){bank.set(u,{x:u.x,z:u.z,at:now,phase});return false;}
  const d=Math.hypot(to.x-u.x,to.z-u.z);if(now-old.at<4||d>reach||d<.01)return false;
  const step=Math.min(d,1.3*dt);u.x+=(to.x-u.x)*step/d;u.z+=(to.z-u.z)*step/d;u.y=Math.max(g.travelHeight(u.x,u.z),g.waterAt(u.x,u.z)-.6);u.facing=Math.atan2(to.x-u.x,to.z-u.z);u.stuckT=0;return true;
 }
+/** People on foot who see their boat below a bank they cannot walk down: by hand, unless something built is in the way. */
+export const downTheBank=(g:Game,u:Unit,to:{x:number;z:number},dt:number)=>Math.hypot(to.x-u.x,to.z-u.z)<=14&&openLine(g,u,to)&&scramble(g,u,to,dt,14);
+/** A hull that has got no further for a while: thrown up on the shore it is shoved back to the nearest water, and the last lengths to a landing are poled. True when it is where it was going. */
+function workFree(g:Game,u:Unit,dt:number):boolean{
+ if(stayedFor(g,u)<R_FREE.after)return false;const depth=(x:number,z:number)=>g.waterAt(x,z)-g.height(x,z);let to:{x:number;z:number}|undefined;
+ if(depth(u.x,u.z)<.15){for(let r=1;r<=R_FREE.metres&&!to;r++)for(let i=0;i<24&&!to;i++){const x=u.x+Math.cos(i*Math.PI/12)*r,z=u.z+Math.sin(i*Math.PI/12)*r;if(depth(x,z)>=.5)to={x,z};}}
+ else if(Math.hypot(u.tx-u.x,u.tz-u.z)<=R_FREE.metres&&Array.from({length:14},(_,i)=>(i+1)/14).every(f=>depth(u.x+(u.tx-u.x)*f,u.z+(u.tz-u.z)*f)>=.15))to={x:u.tx,z:u.tz};
+ if(!to)return false;const d=Math.hypot(to.x-u.x,to.z-u.z),step=Math.min(d,dt);if(d>1e-3){u.x+=(to.x-u.x)*step/d;u.z+=(to.z-u.z)*step/d;u.y=g.waterAt(u.x,u.z);u.facing=Math.atan2(to.x-u.x,to.z-u.z);g.paths.delete(u.id);}
+ return Math.hypot(u.tx-u.x,u.tz-u.z)<.5;
+}
+const R_FREE={after:15,metres:14} as const;
 export function riverboatAI(g:Game,u:Unit,dt:number){
  if(hullLossRecoveryAI(g,u,dt))return true;
  const ride=u.boat;if(!ride)return false;
@@ -192,7 +204,7 @@ export function riverboatAI(g:Game,u:Unit,dt:number){
   if(!exploring)u.workReason=u.order==='move'?(b.sailRig?.raised?'Sailing and rowing':'Rowing riverboat'):'At the helm · click a water destination';
   // a blow taken in the fight can leave the helmsman reckoned at the sea floor; the ship would lie there for ever
   if(Math.abs(u.y-b.y)>.6)u.y=b.y;
-  if(u.order==='move'&&g.steer(u,dt)){u.order='hold';}
+  if(u.order==='move'&&(workFree(g,u,dt)||g.steer(u,dt))){u.order='hold';}
  }else u.workReason='Aboard riverboat';
  return true;
 }

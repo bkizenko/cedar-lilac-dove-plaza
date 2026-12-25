@@ -8,7 +8,7 @@ import type {Game} from './sim';
 import type {Unit} from './types';
 import {leaveCamp} from './foragers/camps';
 import {isHerding,stopHerding} from './commons';
-export const STRAY={/** seconds without getting two and a half metres away */climbAfter:8,letGoAfter:25,/** a herd that keeps to the far side of a cliff, or pasture nobody gets nearer to */chaseAfter:40,metres:2.5,/** cells: smaller is a pocket, and ground worth climbing to is at least this large */pocket:160,open:500,climbMetres:34,climbPace:.45,climbSeconds:40,squeezeAfter:25,squeezeMetres:7,rest:20,/** a place no path leads to is left alone this long */shunSeconds:240,shunCell:16,cliffSeconds:1500} as const;
+export const STRAY={/** seconds without getting two and a half metres away */climbAfter:8,letGoAfter:25,/** a herd that keeps to the far side of a cliff, or pasture nobody gets nearer to */chaseAfter:40,metres:2.5,/** cells: smaller is a pocket, and ground worth climbing to is at least this large */pocket:160,open:500,climbMetres:34,climbPace:.45,climbSeconds:40,squeezeAfter:25,squeezeMetres:7,/** still there a minute later: hands and feet, a little further */scrambleAfter:60,scrambleMetres:14,/** looking for a way home this long, then back to work here for a while */homeSeconds:90,homeRest:240,rest:20,/** a place no path leads to is left alone this long */shunSeconds:240,shunCell:16,cliffSeconds:1500} as const;
 const R=STRAY;
 type Way={x:number;z:number;until:number;squeeze?:true};
 type Stay={x:number;z:number;since:number;last:number;climb?:Way;nextClimb:number;dropped?:number};
@@ -33,16 +33,32 @@ export function noteStay(g:Game,u:Unit):number{
 export const stayedFor=(g:Game,u:Unit)=>{const s=stays.get(u);return s&&g.state.time-s.last<=3?s.last-s.since:0;};
 /** Way out of a pocket, or null when the walker is on open ground or nothing better can be reached. */
 function wayOut(g:Game,u:Unit,stayed:number):Way|null{
- const {labels,size}=regionSizes(g),n=Math.round(Math.sqrt(labels.length)),cell=g.world.size/n,half=g.world.size/2,here=cellOf(g,n,u.x,u.z),mine=labels[here];if(mine&&size[mine]>=R.pocket)return null;
+ const {labels,size}=regionSizes(g),n=Math.round(Math.sqrt(labels.length)),cell=g.world.size/n,half=g.world.size/2,here=cellOf(g,n,u.x,u.z),mine=labels[here];
+ // on a large piece of ground, but where they are going lies on another: only up or down to that one. Not for those who come to fight: a cliff is part of a town's wall.
+ let aim=0;if(mine&&size[mine]>=R.pocket){if(u.team===3||u.order==='attack'||u.order==='attackmove'||u.type!=='worker'&&!u.militia)return null;aim=regionBeside(labels,n,cellOf(g,n,u.tx,u.tz));if(!aim||aim===mine||size[aim]<R.open)return null;}
  const r=Math.ceil(R.climbMetres/cell),cx=here%n,cz=Math.floor(here/n),list:{x:number;z:number;d:number}[]=[];
- for(let k=-r;k<=r;k++)for(let i=-r;i<=r;i++){const x=cx+i,z=cz+k;if(x<0||z<0||x>=n||z>=n)continue;const l=labels[z*n+x];if(!l||size[l]<R.open)continue;const px=-half+(x+.5)*cell,pz=-half+(z+.5)*cell,d=Math.hypot(px-u.x,pz-u.z);if(d<=R.climbMetres)list.push({x:px,z:pz,d});}
+ for(let k=-r;k<=r;k++)for(let i=-r;i<=r;i++){const x=cx+i,z=cz+k;if(x<0||z<0||x>=n||z>=n)continue;const l=labels[z*n+x];if(!l||(aim?l!==aim:size[l]<R.open))continue;const px=-half+(x+.5)*cell,pz=-half+(z+.5)*cell,d=Math.hypot(px-u.x,pz-u.z);if(d<=R.climbMetres)list.push({x:px,z:pz,d});}
  list.sort((a,b)=>a.d-b.d);const tried=new Set<number>();
  for(const p of list){const turn=Math.round(Math.atan2(p.x-u.x,p.z-u.z)/(Math.PI/12));if(tried.has(turn))continue;tried.add(turn);
-  let probe:Unit=u,ok=true;const steps=Math.max(1,Math.ceil(p.d/.4));for(let i=1;i<=steps&&ok;i++){const x=u.x+(p.x-u.x)*i/steps,z=u.z+(p.z-u.z)*i/steps;if(!g.canStep(probe,x,z))ok=false;else probe={...u,x,z,y:g.travelHeight(x,z)};}
+  let probe:Unit=u,ok=true;const steps=Math.max(1,Math.ceil(p.d/.4));for(let i=1;i<=steps&&ok;i++){const x=u.x+(p.x-u.x)*i/steps,z=u.z+(p.z-u.z)*i/steps;if(!g.canStep(probe,x,z)||wallAt(g,u,x,z))ok=false;else probe={...u,x,z,y:g.travelHeight(x,z)};}
   if(ok)return{x:p.x,z:p.z,until:g.state.time+R.climbSeconds+p.d};if(tried.size>=24)break;}
  // wedged between two of our own houses: they squeeze out by the shortest way, never through a wall, a gate or somebody else's house
- if(stayed>=R.squeezeAfter)for(const p of list.slice(0,60)){if(p.d>R.squeezeMetres)break;let ok=true;const steps=Math.ceil(p.d/.4);for(let i=1;i<=steps&&ok;i++)ok=loose(g,u,u.x+(p.x-u.x)*i/steps,u.z+(p.z-u.z)*i/steps);if(ok)return{x:p.x,z:p.z,until:g.state.time+15,squeeze:true};}
+ if(stayed>=R.squeezeAfter)for(const p of list.slice(0,60)){if(p.d>(stayed>=R.scrambleAfter?R.scrambleMetres:R.squeezeMetres))break;let ok=true;const steps=Math.ceil(p.d/.4);for(let i=1;i<=steps&&ok;i++)ok=loose(g,u,u.x+(p.x-u.x)*i/steps,u.z+(p.z-u.z)*i/steps);if(ok)return{x:p.x,z:p.z,until:g.state.time+15,squeeze:true};}
  return null;
+}
+/** The piece of ground a place stands on, or lies beside; 0 for none. */
+function regionBeside(labels:Int32Array,n:number,cell:number):number{
+ const cx=cell%n,cz=Math.floor(cell/n);for(let r=0;r<=3;r++)for(let k=-r;k<=r;k++)for(let i=-r;i<=r;i++){if(Math.max(Math.abs(i),Math.abs(k))!==r)continue;const x=cx+i,z=cz+k;if(x>=0&&z>=0&&x<n&&z<n&&labels[z*n+x])return labels[z*n+x];}return 0;
+}
+/** Sections of a wall stand shoulder to shoulder: nobody slips between them. */
+const wallAt=(g:Game,u:Unit,x:number,z:number)=>g.state.buildings.some(b=>(b.type==='palisade'||b.type==='stonewall'||b.type==='gate')&&b.hp>0&&Math.abs(b.x-x)<b.w*.5+u.r&&Math.abs(b.z-z)<b.d*.5+u.r&&g.solidBuilding(b));
+/** Nothing built stands on the straight way to a place, and no wall. */
+export function openLine(g:Game,u:Unit,p:{x:number;z:number}):boolean{const d=Math.hypot(p.x-u.x,p.z-u.z),n=Math.max(1,Math.ceil(d/.5));for(let i=1;i<=n;i++){const x=u.x+(p.x-u.x)*i/n,z=u.z+(p.z-u.z)*i/n;if(wallAt(g,u,x,z)||g.state.buildings.some(b=>b.hp>0&&Math.abs(b.x-x)<b.w*.4+u.r&&Math.abs(b.z-z)<b.d*.4+u.r&&g.solidBuilding(b)))return false;}return true;}
+const homing=new WeakMap<Unit,number>();
+/** Cut off from every home of their people: they climb back if a way can be found, and otherwise get on with their work here and try again later. True while they look. */
+export function seekWayHome(g:Game,u:Unit,dt:number,home:{x:number;z:number}):boolean{
+ const now=g.state.time;let from=homing.get(u);if(from===undefined||now-from>R.homeSeconds+R.homeRest||now<from-R.homeRest)homing.set(u,from=now);if(now-from>R.homeSeconds)return false;
+ u.tx=home.x;u.tz=home.z;u.workReason='Cut off here. Looking for a way home';climbOut(g,u,dt,noteStay(g,u));return true;
 }
 function loose(g:Game,u:Unit,x:number,z:number):boolean{
  if(!g.withinWorld(x,z,1)||g.travelHeight(x,z)<g.waterAt(x,z)+.12)return false;
