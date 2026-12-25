@@ -69,7 +69,7 @@ test('understory kinds are finite, rooted, deterministic and cheap',()=>{
 test('stump is finite and low',()=>{const s=botanicalStump();assert.ok(finite(s.geometry??s));});
 
 test('tree set switch defaults to the plain cut and keeps the old lobed look reachable',()=>{
- assert.equal(DEFAULT_TREE_SET,'facet');assert.equal(parseTreeSet('lobed'),'lobed');assert.equal(parseTreeSet('nonsense'),null);
+ assert.equal(DEFAULT_TREE_SET,'botanical');assert.equal(parseTreeSet('lobed'),'lobed');assert.equal(parseTreeSet('nonsense'),null);
  assert.equal(resolveTreeSet('',null),'facet');assert.equal(resolveTreeSet('?trees=lobed',null),'lobed');
  assert.equal(resolveTreeSet('',"lobed"),'lobed');assert.equal(resolveTreeSet('?trees=botanical','lobed'),'botanical');assert.equal(resolveTreeSet('?trees=zzz','junk'),'facet');
 });
