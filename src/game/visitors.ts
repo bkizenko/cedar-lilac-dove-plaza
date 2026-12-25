@@ -53,7 +53,7 @@ export function visitorAI(g:Game,u:Unit,dt:number) {
     u.tx=home.spot.x;u.tz=home.spot.z;
     if(!supplyReached(g,u,home.drop,home.spot)){g.steer(u,dt);return true;}
     reportRivalRefusal(g,u);deliverTradeIntel(g,u);
-    if(u.carryType&&u.carry>0){if(u.carryType==='food')receiveCarriedFood(g,u.team,u);else g.tribe(u.team)[u.carryType]+=u.carry;}
+    if(u.carryType&&u.carry>0){if(u.carryType==='food')receiveCarriedFood(g,u.team,u,home.drop);else g.tribe(u.team)[u.carryType]+=u.carry;}
     u.carry=0;u.carryType=null;u.carryFood=undefined;u.visit=undefined;u.order='idle';u.node=null;return true;
   }
   const partner=m.team??0,local=localSettlementHall(g,u,partner);

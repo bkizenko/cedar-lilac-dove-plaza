@@ -247,7 +247,7 @@ function deposit(g:Game,u:Unit,trip:CargoTrip,drop:SupplyDrop){
  const kind=u.carryType,amount=u.carry;if(!kind||!(amount>0)){endTrip(g,trip);return;}
  recordCargoDelivery(g,u,drop);
  const provenance=markOf(g,u.id);noteRaidDefenseRecovery(g,provenance?.raidBandId,trip.owner,u.team,amount);
- if(kind==='food')receiveCarriedFood(g,u.team,u);else g.tribe(u.team)[kind]+=amount;
+ if(kind==='food')receiveCarriedFood(g,u.team,u,drop);else g.tribe(u.team)[kind]+=amount;
  u.carry=0;u.carryType=null;u.carryFood=undefined;s.ledger.deposited+=amount;
  if(trip.finder)s.ledger.depositedByFinder+=amount;else s.ledger.depositedByOwner+=amount;
  if(holds(u))return;// a robbed load can hold a resource and bulk items: finish the rest at the same cache

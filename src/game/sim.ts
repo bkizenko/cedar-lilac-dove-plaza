@@ -5434,7 +5434,7 @@ export class Game {
       deliverWaterCargo(this,u);
       if(u.methodRecordCargoId!==undefined&&u.productionProjectId===undefined&&!depositMethodRecord(this,u))return;
       if(!deliverProductionCargo(this,u))return;
-      if(u.carryType&&u.carry>0){if(!deliverSamples(this,u))return;recordCargoDelivery(this,u,home);if(u.carryType==="food")receiveCarriedFood(this,u.team,u);else this.tribe(u.team)[u.carryType]+=u.carry;recordHaulDelivery(this,u);u.carry=0;u.carryType=null;u.carryFood=undefined;}
+      if(u.carryType&&u.carry>0){if(!deliverSamples(this,u))return;recordCargoDelivery(this,u,home);if(u.carryType==="food")receiveCarriedFood(this,u.team,u,home);else this.tribe(u.team)[u.carryType]+=u.carry;recordHaulDelivery(this,u);u.carry=0;u.carryType=null;u.carryFood=undefined;}
       if(u.expedition){returnPackJourneyCare(this,u);returnExpeditionProvisions(this,u);}
       finishRepatriation(this,u);
       const joinWork=u.stationOnArrival===false;u.recalled=undefined;u.stationOnArrival=undefined;u.order=joinWork?"idle":"hold";u.workReason=joinWork?"Arrived home — joining village work":"Home after the recall horn — awaiting orders";
@@ -5719,7 +5719,7 @@ export class Game {
         if(!deliverSamples(this,u))return;
         recordCaravanDelivery(this,u);
         recordCargoDelivery(this,u,drop);
-        if(u.carryType==="food")receiveCarriedFood(this,u.team,u);else tr[u.carryType] += u.carry;
+        if(u.carryType==="food")receiveCarriedFood(this,u.team,u,drop);else tr[u.carryType] += u.carry;
         if(drop.kind!=='camp')resourceHome=receiveTownResource(this,u,drop);else delete u.townResourceDelivery;
         if (u.team === 0) this.addFloater(drop.x, drop.y + 3, drop.z, "+" + u.carry, "#efe4b0");
         if (u.team === 0) this.onSfx("drop");
