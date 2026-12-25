@@ -1,13 +1,15 @@
 import {missionMayTargetCivilian} from './conflictIntent';
 import {hasShield} from './arms/shields';
 import {quiverAI} from './arms/quiver';
+import {pressedAI} from './arms/pressed';
+import {watchAim} from './arms/aim';
 import {tickWinterTraining} from './arms/winterTraining';
 import type {Game} from './sim';
 import type {Building,Unit} from './types';
 import {counterMatchup,roleOfType,type CombatFacts} from './combatCounters';
 import {BATTLE_RULES,eachNear,fallen,noteFallen,hot,inReach,moment,moments} from './strike';
 import {assignFormation,formationOf,suitedFormation,unitCombatRole} from './combatDoctrine';
-import {commanderAuraFor,commanderByUnit,commandersState} from './commanders';
+import {auraOver,commanderAuraFor,commanderByUnit,commandersState} from './commanders';
 import {combatLevel} from './warfare';
 import {barred} from './breakIn';
 import {isDependent} from './settlement';
@@ -110,8 +112,10 @@ function ownHomes(g:Game,team:number):Point[]{
 }
 const setNerve=(u:Unit,n:number)=>{if(n>=1)delete u.nerve;else u.nerve=Math.max(0,Math.round(n*1e4)/1e4);};
 /** What wore a fighter's nerve down, so that the reason given is the real one. */
-type Cause={fell:number;odds:number;behind:number;hurt:number;ran:number};
-const causes=new WeakMap<Unit,Cause>(),WHY:Record<keyof Cause,string>={fell:'Too many fell',odds:'Outnumbered',behind:'Attacked from behind',hurt:'Badly hurt',ran:'Others ran'};
+type Cause={fell:number;odds:number;behind:number;hurt:number;ran:number;dread:number};
+/** a company known for its terror, this near, and what it does to a heart each second */
+const DREAD_METERS=14,DREAD=.022;
+const causes=new WeakMap<Unit,Cause>(),WHY:Record<keyof Cause,string>={fell:'Too many fell',odds:'Outnumbered',behind:'Attacked from behind',hurt:'Badly hurt',ran:'Others ran',dread:'Terrified'};
 const whyBroken=(c:Cause)=>WHY[(Object.keys(WHY) as (keyof Cause)[]).reduce((a,b)=>c[b]>c[a]?b:a)];
 /** People who plainly outnumber the enemy, friends coming up included, do not run: only the badly hurt do, or those hopelessly outmatched in arms. */
 function holdsTheField(g:Game,u:Unit){
@@ -124,16 +128,17 @@ function reviewNerve(g:Game,dt:number){
  const all=g.state.units.filter(fighter),lost=(fallen.get(g)??[]).map(u=>({x:u.x,z:u.z,team:u.prisoner?.originTeam??u.team,s:strength({...u,hp:u.maxHp})+.15,lead:u.type==='leader'||u.type==='warden'||commanderOnce(g,u.id)}));fallen.delete(g);
  const homes=new Map<number,Point[]>();
  for(const u of all){
-  let friends=0,foes=0,running=0,mates=0,contact=false,beside=0;const front=formationOf(g,u)?.facing,fx=front===undefined?0:Math.sin(front),fz=front===undefined?0:Math.cos(front);
+  let friends=0,foes=0,running=0,mates=0,contact=false,beside=0,dread=false;const front=formationOf(g,u)?.facing,fx=front===undefined?0:Math.sin(front),fz=front===undefined?0:Math.cos(front);
   eachNear(g,u.x,u.z,R.senseMeters,(o,d)=>{
    if(o===u||!fighter(o)&&o.order!=='attack')return;
    if(o.team===u.team){mates++;if(isRouted(o))running++;else friends+=strength(o);}
    else if(!isRouted(o)&&!o.withdraw&&g.isFoe(u.team,o.team)){foes+=strength(o);if(d<8||o.target===u)contact=true;
+    if(d<DREAD_METERS&&!dread&&(auraOver(g,o)?.dread??0)>0)dread=true;
     if(front!==undefined&&d<R.flankMeters&&((o.x-u.x)*fx+(o.z-u.z)*fz)/(d||1)<-.05)beside++;}
   });
   const m=moments.get(u),old=nerveOf(u);if(!foes&&old>=1&&!u.rout&&!m?.sideHits&&!m?.rearHits&&!lost.length)continue;
   const self=strength(u),mine=friends+self,ratio=foes/Math.max(.2,mine);
-  let fear=0,heart=0;const cause=causes.get(u)??{fell:0,odds:0,behind:0,hurt:0,ran:0},was=(k:keyof Cause)=>{cause[k]+=fear-felt;felt=fear;};let felt=0;
+  let fear=0,heart=0;const cause=causes.get(u)??{fell:0,odds:0,behind:0,hurt:0,ran:0,dread:0},was=(k:keyof Cause)=>{cause[k]+=fear-felt;felt=fear;};let felt=0;
   for(const f of lost){if(Math.hypot(f.x-u.x,f.z-u.z)>R.senseMeters)continue;
    if(f.team===u.team){fear+=R.friendFell*f.s/(mine+f.s);if(f.lead)fear+=R.leaderFell;was('fell');}
    else if(g.isFoe(u.team,f.team))heart+=R.foeFell*f.s/(foes+mine+f.s);}
@@ -142,10 +147,11 @@ function reviewNerve(g:Game,dt:number){
    if(mates)fear+=R.panic*running/mates*dt;was('ran');
    if(contact&&beside)fear+=R.flanked*Math.min(1,beside/3)*dt;was('behind'); // the enemy stands beside or behind our front
    if(contact&&u.hp<u.maxHp*.4)fear+=R.wounded*dt;was('hurt');
+   if(dread)fear+=DREAD*dt;was('dread');
   }else heart+=R.calm*dt;
   if(m){fear+=Math.min(4,m.sideHits)*R.sideHit+Math.min(4,m.rearHits)*R.rearHit+Math.min(2,m.chargeHits)*R.chargeHit*(m.chargeWeight??1);m.sideHits=m.rearHits=m.chargeHits=0;was('behind');}
-  const group=formationOf(g,u),aura=commanderAuraFor(g,u);
-  fear/=1+R.veteranStep*combatLevel(u);if(u.discipline)fear*=1-.4*u.discipline;if(group)fear*=1-.3*group.cohesion;if(group?.commanderId!==undefined||aura){fear*=.85;heart+=.015*dt;}if(aura)fear*=1-aura.morale;
+  const group=formationOf(g,u),aura=auraOver(g,u);
+  fear/=1+R.veteranStep*combatLevel(u);if(u.discipline)fear*=1-.4*u.discipline;if(group)fear*=1-.3*group.cohesion;if(group?.commanderId!==undefined||aura){fear*=.85;heart+=.015*dt;}if(aura)fear*=1-Math.min(.5,aura.morale+(contact&&u.order!=='move'?aura.steady:0));
   if(u.frontierArrival)fear/=1+R.raiderHeart*frontierClan(u).courage; // some clans are far harder to shake than others
   if(leads(g,u))fear*=R.leader;else if(u.type==='worker')fear*=R.levy;
   if(!homes.has(u.team))homes.set(u.team,ownHomes(g,u.team));
@@ -410,6 +416,8 @@ export function battleAI(g:Game,u:Unit,dt:number):boolean{
  if(u.rout){routAI(g,u,dt);return true;}
  if(u.withdraw)return withdrawAI(g,u,dt);
  if(u.drilling&&drillGroundAI(g,u,dt))return true;
+ if(u.range>=8)watchAim(g,u);
+ if(pressedAI(g,u,dt))return true;
  if(quiverAI(g,u,dt))return true;
  if(u.assault)assaultAI(g,u);
  if(commandedAI(g,u,dt))return true;

@@ -12,7 +12,7 @@ import {siegeRamAI,reconcileSiegeRams} from './siegeRam';
 import {captureIntentAI} from './conflictIntent';
 import {massRaidAI} from './massRaid';
 import {guardDutyAI,tickGuardDuties} from './guardDuty';
-import {tickCommanders} from './commanders';
+import {tickCompanies} from './company/life';
 import {tickGates} from './fortifications';
 import {tickSquads} from './squads';
 
@@ -50,7 +50,7 @@ export function stepField(g:Game,dt:number){
   if(u.team!==0&&u.type!=='worker')g.barbarianAI(u,dt);else g.combatAI(u,dt);
  });
  g.separate(dt);tickFormations(g,dt);tickBattle(g,dt);tickFightCues(g);
- tickGuardDuties(g);tickSquads(g);tickCommanders(g,dt);
+ tickGuardDuties(g);tickSquads(g);tickCompanies(g,dt);
  g.updateProjectiles(dt);g.updateTowers(dt);removeDepartedFrontierRaiders(g);
  g.defendHome(0);if((s.time|0)%2===0)for(const t of s.tribes)if(t.id!==0&&t.id!==3&&t.alive)g.defendHome(t.id);
  letGo(g);

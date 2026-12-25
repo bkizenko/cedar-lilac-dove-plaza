@@ -7,6 +7,7 @@ import type {Game} from './sim';
 import type {Building,Unit} from './types';
 import {AGE_STAT,UNITS} from './constants';
 import {onGuardDuty} from './guardDuty';
+import {hasPrisonerGuardDuty} from './prisonerGuardQueries';
 import {dismountRider} from './siege/riding';
 
 export function militiaStoresReached(g:Game,u:Unit){
@@ -71,7 +72,7 @@ export function protectedStandingService(g:Game,u:Unit){
 export function canReturnAfterDefense(g:Game,u:Unit){
  return u.host===undefined&&u.hp>0&&u.militia&&!u.prisoner&&!protectedStandingService(g,u)&&!u.conflictIntent&&u.pillage<0&&u.massRaidTarget===undefined&&
   !u.visit&&!u.trade&&!u.envoy&&!u.scout&&!u.expedition&&!u.foundingJourney&&!u.tributeJourney&&!u.boat&&u.escortId===undefined&&
-  (!u.huntOnly||!!u.demobilizing||!!u.emergency?.autoArmed||!!u.autoDefenseHunt);
+  (!u.huntOnly||!!u.demobilizing||!!u.emergency?.autoArmed||!!u.autoDefenseHunt)&&!hasPrisonerGuardDuty(g,u.id);
 }
 // The weapon changes a civilian's unit type until the physical handoff.
 // Only an active return or an actual emergency loan grants work controls.
@@ -100,9 +101,9 @@ function finish(g:Game,u:Unit){
  const foe=nearbyThreat(g,u);
  if(foe){g.observeDefenseWait?.(u,'danger',store,foe);return false;}
  const observed=g.observeDefenseKit?.('return',u,store);
- // A barracks accepts the spear, but the finished parcel still belongs to
- // the maker until they can physically reach a supply cache.
- if(store.kind==='building'&&store.type==='barracks'&&u.productionProjectId!==undefined){
+ // Weapon return leaves workshop goods with the maker. The cache can
+ // change hands or become unreachable before the next production update.
+ if(u.productionProjectId!==undefined){
   const batch=g.state.production?.projects.find(p=>p.id===u.productionProjectId&&p.actorId===u.id&&p.team===u.team);
   if(batch&&(batch.phase==='returning'||batch.phase==='paused'&&batch.resumePhase==='returning'))batch.requiresSupplyDelivery=true;
  }
@@ -118,7 +119,7 @@ export function standDownMilitia(g:Game,team=0){
  let ready=0,returning=0,guarding=0;
  for(const u of g.state.units){
   if(u.team!==team||!u.militia||u.hp<=0)continue;
-  if(u.prisoner||protectedStandingService(g,u)||u.conflictIntent==='occupy'||u.conflictIntent==='capture'||u.escortId!==undefined){guarding++;continue;}
+  if(u.prisoner||protectedStandingService(g,u)||u.conflictIntent==='occupy'||u.conflictIntent==='capture'||u.escortId!==undefined||hasPrisonerGuardDuty(g,u.id)){guarding++;continue;}
   // Cancel explicit missions once, retaining carried cargo and paid projects.
   queueStandDown(g,u);
   if(finish(g,u))ready++;else returning++;
@@ -167,6 +168,8 @@ export function demobilizationAI(g:Game,u:Unit,dt:number){
   queueStandDown(g,u,true);
  }
  if(!u.demobilizing)return false;
+ // An alarm may have expired after the custody update was skipped this tick.
+ if(hasPrisonerGuardDuty(g,u.id))return true;
  if(protectedStandingService(g,u)){u.demobilizing=undefined;u.recalled=undefined;u.stationOnArrival=undefined;u.order='idle';return false;}
  if(!u.militia){u.demobilizing=undefined;u.stationOnArrival=false;return false;}
  if(finish(g,u))return false;

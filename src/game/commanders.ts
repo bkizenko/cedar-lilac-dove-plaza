@@ -17,26 +17,35 @@ import type {Matchup} from './combatCounters';
  */
 export type CommanderKind='army'|'fleet';
 export type CommanderStatus='serving'|'captured'|'fallen'|'retired';
-export type AuraEffects={attack?:number;defense?:number;pace?:number;morale?:number;siege?:number;ram?:number;boarding?:number;navalSpeed?:number;supply?:number;radius?:number;capacity?:number};
+export type AuraEffects={attack?:number;defense?:number;pace?:number;morale?:number;siege?:number;ram?:number;boarding?:number;navalSpeed?:number;supply?:number;radius?:number;capacity?:number;
+ /** truer shots */volley?:number;/** harder blows out of a run */charge?:number;/** fear in those who face them */dread?:number;/** heart while they stand and are struck */steady?:number};
+/** What a company has really done; its promotions come from this. */
+export type Deed='held'|'marched'|'shot'|'charged'|'breached'|'roamed'|'broke'|'drilled';
+export const DEEDS:readonly Deed[]=['held','marched','shot','charged','breached','roamed','broke','drilled'];
 export type TraitDef={id:string;name:string;kinds:readonly CommanderKind[];effects:AuraEffects};
-export type PromotionDef={id:string;name:string;tree:'martial'|'logistics'|'naval';kinds:readonly CommanderKind[];minLevel:number;requires?:string;effects:AuraEffects};
+export type PromotionDef={id:string;name:string;tree:'martial'|'logistics'|'naval';kinds:readonly CommanderKind[];minLevel:number;requires?:string;effects:AuraEffects;/** offered to companies, to those who did this most */deed?:Deed;/** one line for the player */says?:string};
 export const COMMANDER_TRAITS:readonly TraitDef[]=[
  {id:'bold',name:'Bold',kinds:['army','fleet'],effects:{attack:.05}},
  {id:'steadfast',name:'Steadfast',kinds:['army','fleet'],effects:{defense:.05}},
  {id:'swift',name:'Swift marcher',kinds:['army'],effects:{pace:.06}},
  {id:'inspiring',name:'Inspiring',kinds:['army','fleet'],effects:{radius:6,morale:.04}},
- {id:'disciplined',name:'Disciplined',kinds:['army','fleet'],effects:{capacity:3}},
+ {id:'disciplined',name:'Disciplined',kinds:['army','fleet'],effects:{steady:.06}},
  {id:'quartermaster',name:'Quartermaster',kinds:['army','fleet'],effects:{supply:.1}},
  {id:'engineer',name:'Siege engineer',kinds:['army'],effects:{siege:.15}},
  {id:'seawolf',name:'Sea wolf',kinds:['fleet'],effects:{ram:.08,boarding:.08}},
  {id:'navigator',name:'Born navigator',kinds:['fleet'],effects:{navalSpeed:.08}},
 ];
 export const COMMANDER_PROMOTIONS:readonly PromotionDef[]=[
- {id:'drill',name:'Drillmaster',tree:'martial',kinds:['army'],minLevel:2,effects:{attack:.04}},
- {id:'shieldwall',name:'Shield-wall doctrine',tree:'martial',kinds:['army'],minLevel:2,effects:{defense:.05}},
+ {id:'drill',name:'Well drilled',tree:'martial',kinds:['army'],minLevel:2,effects:{attack:.04,steady:.05},deed:'drilled',says:'Quicker into ranks, better blows'},
+ {id:'shieldwall',name:'Hold the line',tree:'martial',kinds:['army'],minLevel:2,effects:{defense:.06,steady:.25},deed:'held',says:'They stand longer and take less'},
+ {id:'swift',name:'Swift march',tree:'logistics',kinds:['army'],minLevel:2,effects:{pace:.12},deed:'marched',says:'Faster on the march'},
+ {id:'volley',name:'Sure volley',tree:'martial',kinds:['army'],minLevel:2,effects:{volley:.18},deed:'shot',says:'More of their shots hit'},
+ {id:'shock',name:'Shock',tree:'martial',kinds:['army'],minLevel:2,effects:{charge:.25},deed:'charged',says:'Hit harder out of a run'},
+ {id:'sappers',name:'Siege craft',tree:'martial',kinds:['army'],minLevel:2,effects:{siege:.35},deed:'breached',says:'Bring walls down sooner'},
+ {id:'terror',name:'Terror',tree:'martial',kinds:['army'],minLevel:2,effects:{dread:1},deed:'broke',says:'Enemies lose heart before them'},
  {id:'forcedmarch',name:'Forced march',tree:'martial',kinds:['army'],minLevel:3,requires:'drill',effects:{pace:.06,radius:4}},
  {id:'warcry',name:'War cry',tree:'martial',kinds:['army','fleet'],minLevel:4,effects:{attack:.05,morale:.05,capacity:2}},
- {id:'foragers',name:'Foraging parties',tree:'logistics',kinds:['army','fleet'],minLevel:2,effects:{supply:.15}},
+ {id:'foragers',name:'Foragers',tree:'logistics',kinds:['army','fleet'],minLevel:2,effects:{supply:.35},deed:'roamed',says:'Their packed food lasts longer'},
  {id:'siegetrain',name:'Siege train',tree:'logistics',kinds:['army'],minLevel:3,requires:'foragers',effects:{siege:.2,capacity:2}},
  {id:'ramdrill',name:'Ramming drill',tree:'naval',kinds:['fleet'],minLevel:2,effects:{ram:.15}},
  {id:'boarders',name:'Boarding parties',tree:'naval',kinds:['fleet'],minLevel:2,effects:{boarding:.15}},
@@ -44,11 +53,13 @@ export const COMMANDER_PROMOTIONS:readonly PromotionDef[]=[
  {id:'flagship',name:'Flagship signals',tree:'naval',kinds:['fleet'],minLevel:4,requires:'pilotage',effects:{defense:.05,capacity:1,radius:10}},
 ];
 export const COMMANDER_RULES=Object.freeze({
- version:1,maximumRoster:32,maximumPerTeam:4,standardWood:6,
+ version:1,maximumRoster:64,maximumPerTeam:8,standardWood:6,
  /** XP needed to REACH level index+1; level 1 needs none. */
  levelXp:[0,40,120,260,480] as readonly number[],maximumLevel:5,
  baseRadiusMeters:14,radiusPerLevel:4,maximumRadiusMeters:48,
- baseCapacity:6,capacityPerLevel:2,maximumCapacity:24,
+ /** one full company, its leader beside them */baseCapacity:47,capacityPerLevel:0,maximumCapacity:47,
+ /** what any leader gives those near: heart, step, and quickness into ranks */nearHeart:.12,nearPace:.05,
+ /** a company this large or smaller learns at full speed; in a larger one each deed counts for less */fullLearning:8,
  fleetBaseRadiusMeters:36,fleetBaseCapacity:2,fleetCapacityPerTwoLevels:1,maximumFleetCapacity:8,
  /** Final bounds on any combined aura, per term. */
  maximumBonus:.25,maximumMoraleBonus:.2,
@@ -61,6 +72,7 @@ export type Commander={
  traits:string[];promotions:string[];xp:number;level:number;promotionPoints:number;
  status:CommanderStatus;memberIds:number[];boatIds:number[];
  appointedAt:number;lastSeen?:{x:number;z:number};capturedBy?:number;capturedAt?:number;fellAt?:number;/** Rival commanders only: the player saw the loss (captor, or a player unit/building within sight of where the commander was last seen). Only then may it be reported. */seenByPlayer?:boolean;replacedBy?:number;replaces?:number;
+ /** what they did, counted slowly */deeds?:Partial<Record<Deed,number>>;/** those left without a head, until one of them takes it up */orphans?:number[];/** marching as one column since */packed?:number;
  /** Last observed sum of member + own combat experience, so XP follows only new experience. */xpMark:number;
 };
 export type CommandersState={version:1;roster:Commander[];rivals:boolean;lastRivalReview?:number};
@@ -75,7 +87,7 @@ const clamp=(n:number,lo:number,hi:number)=>Math.max(lo,Math.min(hi,n));
 
 /** Sum of an effect over traits and promotions. */
 export function commanderEffects(c:Pick<Commander,'traits'|'promotions'>):Required<AuraEffects>{
- const out:Required<AuraEffects>={attack:0,defense:0,pace:0,morale:0,siege:0,ram:0,boarding:0,navalSpeed:0,supply:0,radius:0,capacity:0};
+ const out:Required<AuraEffects>={attack:0,defense:0,pace:0,morale:0,siege:0,ram:0,boarding:0,navalSpeed:0,supply:0,radius:0,capacity:0,volley:0,charge:0,dread:0,steady:0};
  for(const id of c.traits){const t=traitDef(id);if(t)for(const [k,v] of Object.entries(t.effects))out[k as keyof AuraEffects]+=v as number;}
  for(const id of c.promotions){const p=promotionDef(id);if(p)for(const [k,v] of Object.entries(p.effects))out[k as keyof AuraEffects]+=v as number;}
  return out;
@@ -108,7 +120,7 @@ function pickTraits(g:Game,unitId:number,kind:CommanderKind,team:number){
 export type CommanderOutcome={accepted:boolean;reason:string;commanderId?:number};
 const no=(reason:string):CommanderOutcome=>({accepted:false,reason});
 /** Appoint a named commander from a real person. Costs a finite standard of timber; the person stays a physical unit. */
-export type CommanderAppointmentOptions={team?:number;replaces?:number;free?:boolean};
+export type CommanderAppointmentOptions={team?:number;replaces?:number;free?:boolean;/** heads a company that stands ready: needs no post of its own */company?:boolean};
 /** Exact pure admission shared by owner controls and the authoritative command. */
 export function commanderAppointmentIssue(g:Game,unitId:number,kind:CommanderKind,opts:CommanderAppointmentOptions={}):string|null{
  const u=unitById(g,unitId);if(!u)return 'That person is not here';const team=opts.team??u.team,s=st(g).commanders,roster=s?.roster??[];
@@ -120,7 +132,8 @@ export function commanderAppointmentIssue(g:Game,unitId:number,kind:CommanderKin
  if(opts.replaces!==undefined&&(!replacing||replacing.status==='serving'||replacing.status==='retired'))return 'Only a fallen or captured commander can be replaced';
  if(replacing&&replacing.kind!==kind)return 'Replace a field commander with field command, or a fleet commander with fleet command';
  if(kind==='fleet'&&u.boat?.phase!=='aboard')return 'A fleet commander must be aboard one of the hulls';
- const slots=commandSlots(g,team);if(live.length-(replacing&&isLive(replacing)?1:0)>=slots)return `This society can field ${slots} commander${slots===1?'':'s'}; build barracks or a keep for more`;
+ const slots=commandSlots(g,team);if(opts.company){if(live.length-(replacing&&isLive(replacing)?1:0)>=R.maximumPerTeam)return 'Too many leaders already';}
+ else if(live.length-(replacing&&isLive(replacing)?1:0)>=slots)return `This society can field ${slots} commander${slots===1?'':'s'}; build barracks or a keep for more`;
  if(roster.length>=R.maximumRoster&&!roster.some(c=>!isLive(c)))return 'Too many standing commanders';
  if(!opts.free&&g.tribe(team).wood<R.standardWood)return `A commander's standard needs ${R.standardWood} timber`;
  return null;
@@ -158,6 +171,15 @@ export function releaseFromCommander(g:Game,commanderId:number,ids:readonly numb
 export function availablePromotions(c:Commander):PromotionDef[]{
  return COMMANDER_PROMOTIONS.filter(p=>p.kinds.includes(c.kind)&&!c.promotions.includes(p.id)&&c.level>=p.minLevel&&(!p.requires||c.promotions.includes(p.requires)));
 }
+/** What this company has earned: at most three, those that fit what it did most. A fleet chooses among all it may learn. */
+export function promotionChoices(c:Commander):PromotionDef[]{
+ const may=availablePromotions(c);if(c.kind==='fleet')return may;
+ const done=(p:PromotionDef)=>c.deeds?.[p.deed!]??0,all=may.filter(p=>p.deed);
+ const earned=all.filter(p=>done(p)>=1).sort((a,b)=>done(b)-done(a)).slice(0,3);
+ // Somebody always learns something: with fewer than two deeds the plain soldier's lessons stand open.
+ for(const id of ['drill','shieldwall','swift'])if(earned.length<2){const p=all.find(p=>p.id===id);if(p&&!earned.includes(p))earned.push(p);}
+ return earned;
+}
 export function commanderPromotionIssue(g:Game,commanderId:number,promotionId:string){const c=st(g).commanders?.roster.find(c=>c.id===commanderId),p=promotionDef(promotionId);if(!c||!isLive(c))return 'No such commander';if(!p)return 'Unknown promotion';if(c.promotionPoints<1)return 'No promotion earned yet';if(!availablePromotions(c).some(a=>a.id===p.id))return 'That promotion is not available at this rank';return null;}
 export function promoteCommander(g:Game,commanderId:number,promotionId:string):CommanderOutcome{
  const issue=commanderPromotionIssue(g,commanderId,promotionId);if(issue)return no(issue);const c=st(g).commanders!.roster.find(c=>c.id===commanderId)!,p=promotionDef(promotionId)!;c.promotions.push(p.id);c.promotionPoints--;bump(g);return{accepted:true,reason:`${c.name}: ${p.name}`,commanderId:c.id};
@@ -169,21 +191,21 @@ export function awardCommanderXp(g:Game,commanderId:number,amount:number){
 }
 
 // -- effects on combat ---------------------------------------------------------------------------------------------
-type Index={time:number;revision:number;byMember:Map<number,Commander>;byBoat:Map<number,Commander>;pos:Map<number,{x:number;z:number}>};
+type Index={time:number;revision:number;byMember:Map<number,Commander>;byBoat:Map<number,Commander>;byLeader:Map<number,Commander>;pos:Map<number,{x:number;z:number}>};
 const indexes=new WeakMap<Game,Index>(),revisions=new WeakMap<Game,number>();
 const bump=(g:Game)=>{revisions.set(g,(revisions.get(g)||0)+1);indexes.delete(g);};
 function index(g:Game):Index{
  const rev=revisions.get(g)||0;let ix=indexes.get(g);
  if(ix&&ix.revision===rev&&ix.time===g.state.time)return ix;
- ix={time:g.state.time,revision:rev,byMember:new Map(),byBoat:new Map(),pos:new Map()};
+ ix={time:g.state.time,revision:rev,byMember:new Map(),byBoat:new Map(),byLeader:new Map(),pos:new Map()};
  for(const c of st(g).commanders?.roster??[]){
   if(c.status!=='serving')continue;const u=unitById(g,c.unitId);if(!u)continue;
-  ix.pos.set(c.id,{x:u.x,z:u.z});for(const id of c.memberIds)ix.byMember.set(id,c);for(const id of c.boatIds)ix.byBoat.set(id,c);
+  ix.pos.set(c.id,{x:u.x,z:u.z});ix.byLeader.set(c.unitId,c);for(const id of c.memberIds)ix.byMember.set(id,c);for(const id of c.boatIds)ix.byBoat.set(id,c);
  }
  indexes.set(g,ix);return ix;
 }
-export type Aura=Required<Pick<AuraEffects,'attack'|'defense'|'pace'|'morale'|'siege'|'ram'|'boarding'|'navalSpeed'|'supply'>>&{commanderId:number;name:string};
-const noAura=(c:Commander,e:Required<AuraEffects>):Aura=>({commanderId:c.id,name:c.name,attack:Math.min(R.maximumBonus,e.attack),defense:Math.min(R.maximumBonus,e.defense),pace:Math.min(R.maximumBonus,e.pace),morale:Math.min(R.maximumMoraleBonus,e.morale),siege:Math.min(R.maximumBonus*2,e.siege),ram:Math.min(R.maximumBonus*2,e.ram),boarding:Math.min(R.maximumBonus*2,e.boarding),navalSpeed:Math.min(R.maximumBonus,e.navalSpeed),supply:Math.min(R.maximumBonus*2,e.supply)});
+export type Aura=Required<Pick<AuraEffects,'attack'|'defense'|'pace'|'morale'|'siege'|'ram'|'boarding'|'navalSpeed'|'supply'|'volley'|'charge'|'dread'|'steady'>>&{commanderId:number;name:string};
+const noAura=(c:Commander,e:Required<AuraEffects>):Aura=>({commanderId:c.id,name:c.name,attack:Math.min(R.maximumBonus,e.attack),defense:Math.min(R.maximumBonus,e.defense),volley:Math.min(R.maximumBonus,e.volley),charge:Math.min(R.maximumBonus*2,e.charge),dread:Math.min(1,e.dread),steady:Math.min(.4,e.steady),pace:Math.min(R.maximumBonus,e.pace+(c.kind==='army'?R.nearPace:0)),morale:Math.min(R.maximumMoraleBonus,e.morale),siege:Math.min(R.maximumBonus*2,e.siege),ram:Math.min(R.maximumBonus*2,e.ram),boarding:Math.min(R.maximumBonus*2,e.boarding),navalSpeed:Math.min(R.maximumBonus,e.navalSpeed),supply:Math.min(R.maximumBonus*2,e.supply)});
 /** Aura for an assigned person who stands inside their commander's radius, else null. Cheap: indexed per time step. */
 export function commanderAuraFor(g:Game,u:{id:number;x:number;z:number}):Aura|null{
  if(!st(g).commanders?.roster.length)return null;
@@ -191,6 +213,13 @@ export function commanderAuraFor(g:Game,u:{id:number;x:number;z:number}):Aura|nu
  const p=ix.pos.get(c.id);if(!p||Math.hypot(u.x-p.x,u.z-p.z)>commanderRadius(c))return null;
  return noAura(c,commanderEffects(c));
 }
+/** The living leader this person marches under, themselves included; near or far. */
+export function commanderOf(g:Game,unitId:number):Commander|undefined{
+ if(!st(g).commanders?.roster.length)return undefined;const ix=index(g);return ix.byMember.get(unitId)??ix.byLeader.get(unitId);
+}
+/** The same gifts for the leader as for those beside them. */
+export function auraOver(g:Game,u:{id:number;x:number;z:number}):Aura|null{const c=st(g).commanders?.roster.length?index(g).byLeader.get(u.id):undefined;return c?.kind==='army'?noAura(c,commanderEffects(c)):commanderAuraFor(g,u);}
+export const commandersChanged=(g:Game)=>bump(g);
 /** Same for a hull in a fleet; the fleet commander must be aboard some hull and within radius of it. */
 export function fleetAuraFor(g:Game,b:Pick<Boat,'id'|'x'|'z'>):Aura|null{
  if(!st(g).commanders?.roster.length)return null;
@@ -199,16 +228,17 @@ export function fleetAuraFor(g:Game,b:Pick<Boat,'id'|'x'|'z'>):Aura|null{
  return noAura(c,commanderEffects(c));
 }
 /** Applies attacker and defender auras to a matchup as one bounded factor with a readable reason. */
-export function commanderMatchup(g:Game,attacker:Unit,target:Unit,base:Matchup):Matchup{
+export function commanderMatchup(g:Game,attacker:Unit,target:Unit,base:Matchup,/** the blow comes out of a run */running=false):Matchup{
  if(!st(g).commanders?.roster.length)return base;
- const a=commanderAuraFor(g,attacker),d=commanderAuraFor(g,target);if(!a&&!d)return base;
+ const a=auraOver(g,attacker),d=auraOver(g,target);if(!a&&!d)return base;
  const reasons=[...base.reasons];let m=base.multiplier;
  if(a&&a.attack>0){m*=1+a.attack;reasons.push(`${a.name} leads the attack ×${(1+a.attack).toFixed(2)}`);}
+ if(a&&running&&a.charge>0&&attacker.range<8){m*=1+a.charge;reasons.push(`Shock ×${(1+a.charge).toFixed(2)}`);}
  if(d&&d.defense>0){const f=1/(1+d.defense);m*=f;reasons.push(`${d.name} steadies the defence ×${f.toFixed(2)}`);}
  return {multiplier:m,reasons};
 }
 /** Pace multiplier for an assigned person inside the radius (1 otherwise). */
-export function commanderPace(g:Game,u:Unit){const a=commanderAuraFor(g,u);return a?1+a.pace:1;}
+export function commanderPace(g:Game,u:Unit){const a=auraOver(g,u);return a?1+a.pace:1;}
 /** Siege/ram/boarding/supply helper for other modules: strongest relevant bonus from an assigned member. */
 export function commanderBonus(g:Game,u:{id:number;x:number;z:number},key:'siege'|'supply'|'boarding'|'ram'|'navalSpeed'):number{
  const a=commanderAuraFor(g,u)??fleetAuraFor(g,u);return a?a[key]:0;
@@ -223,7 +253,7 @@ export function tickCommanders(g:Game,dt:number){
  for(const c of s.roster){
   if(!isLive(c))continue;
   const u=byId.get(c.unitId);
-  if(!u||u.hp<=0){c.seenByPlayer=playerSaw(g,c,undefined);c.status='fallen';c.fellAt=g.state.time;c.memberIds=[];c.boatIds=[];changed=true;continue;}
+  if(!u||u.hp<=0){c.seenByPlayer=playerSaw(g,c,undefined);c.status='fallen';c.fellAt=g.state.time;if(c.kind==='army'&&c.memberIds.length)c.orphans=c.memberIds;delete c.packed;c.memberIds=[];c.boatIds=[];changed=true;continue;}
   c.lastSeen={x:u.x,z:u.z};
   const held=!!u.prisoner&&u.prisoner.phase!=='released';
   if(held&&c.status==='serving'){c.status='captured';c.capturedBy=u.prisoner!.captorTeam;c.capturedAt=g.state.time;c.seenByPlayer=playerSaw(g,c,c.capturedBy);changed=true;}
@@ -234,7 +264,7 @@ export function tickCommanders(g:Game,dt:number){
   if(before!==c.memberIds.length||boatsBefore!==c.boatIds.length)changed=true;
   let mark=u.combatXP||0;for(const id of c.memberIds)mark+=byId.get(id)?.combatXP||0;
   const delta=mark-c.xpMark;
-  if(delta>0){const award=Math.min(R.maximumXpPerTick,delta*R.xpPerMemberExperience);c.xpMark+=award/R.xpPerMemberExperience;awardCommanderXp(g,c.id,award);}else c.xpMark=mark;
+  if(delta>0){const each=R.xpPerMemberExperience*Math.min(1,R.fullLearning/Math.max(1,c.memberIds.length)),award=Math.min(R.maximumXpPerTick,delta*each);c.xpMark+=award/each;awardCommanderXp(g,c.id,award);}else c.xpMark=mark;
  }
  if(changed)bump(g);
  if(s.rivals)reviewRivalCommanders(g,s);
@@ -271,7 +301,7 @@ export function commanderViews(g:Game,team=0):CommanderView[]{
   const a=noAura(c,commanderEffects(c));
   return {id:c.id,unitId:c.unitId,name:c.name,kind:c.kind,status:c.status,level:c.level,xp:Math.round(c.xp*10)/10,nextLevelXp:nextLevelXp(c),promotionPoints:c.promotionPoints,
    traits:c.traits.map(id=>({id,name:traitDef(id)?.name??id})),promotions:c.promotions.map(id=>({id,name:promotionDef(id)?.name??id})),
-   options:!isLive(c)||c.promotionPoints<1?[]:availablePromotions(c).map(p=>({id:p.id,name:p.name,tree:p.tree})),
+   options:!isLive(c)||c.promotionPoints<1?[]:promotionChoices(c).map(p=>({id:p.id,name:p.name,tree:p.tree})),
    radiusMeters:commanderRadius(c),capacity:commanderCapacity(c),members:count,inRadius,position:pos,...(c.capturedBy!==undefined?{capturedBy:c.capturedBy}:{}),
    aura:{attack:a.attack,defense:a.defense,pace:a.pace,morale:a.morale,siege:a.siege,ram:a.ram,boarding:a.boarding,navalSpeed:a.navalSpeed,supply:a.supply}};
  });
@@ -294,6 +324,9 @@ export function validCommanders(s:any){
   if(!Array.isArray(c.memberIds)||!Array.isArray(c.boatIds)||c.memberIds.length>R.maximumCapacity||c.boatIds.length>R.maximumFleetCapacity||c.memberIds.some((m:any)=>!id(m))||c.boatIds.some((m:any)=>!id(m))||!isLive(c)&&(c.memberIds.length||c.boatIds.length))return false;
   if(c.kind==='army'&&c.boatIds.length||c.kind==='fleet'&&c.memberIds.length)return false;
   if(isLive(c)){if(units.has(c.unitId))return false;units.add(c.unitId);perTeam.set(c.team,(perTeam.get(c.team)||0)+1);}
+  if(c.deeds!==undefined&&(!c.deeds||typeof c.deeds!=='object'||Object.entries(c.deeds).some(([k,n]:any)=>!DEEDS.includes(k)||!Number.isFinite(n)||n<0)))return false;
+  if(c.orphans!==undefined&&(!Array.isArray(c.orphans)||c.orphans.length>R.maximumCapacity||c.orphans.some((m:any)=>!id(m))))return false;
+  if(c.packed!==undefined&&!Number.isFinite(c.packed))return false;
   if(c.seenByPlayer!==undefined&&typeof c.seenByPlayer!=='boolean')return false;
   for(const k of ['capturedBy','capturedAt','fellAt','replacedBy','replaces'] as const)if(c[k]!==undefined&&!Number.isFinite(c[k]))return false;
   if(c.lastSeen!==undefined&&(!c.lastSeen||!Number.isFinite(c.lastSeen.x)||!Number.isFinite(c.lastSeen.z)))return false;

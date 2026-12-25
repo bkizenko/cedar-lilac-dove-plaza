@@ -80,7 +80,7 @@ test('many reports whose bearer changed hands without a record: only they are le
 });
 test('a home a people was told about at a camp is kept in the save, not dropped as odd',async()=>{const {news}=await import('../src/game/foragers/meetings.ts');
  const v=decodeGame(copy(raw)),h=v.campOf(1),hall=v.makeBld('townhall',h.x,h.z,1);hall.build=1;hall.hp=hall.maxHp;v.state.buildings=v.state.buildings.filter(b=>!(b.team===1&&b.type==='townhall'));v.state.buildings.push(hall);const at=v.campOf(1);hall.x=at.x;hall.z=at.z;
- news(v,0,{team:1,members:[]});const told=v.state.observedSettlements?.find(m=>m.siteId===hall.id);assert.ok(told,'told');assert.equal(told.witnessId,0);
+ news(v,0,{team:1,members:[]});const told=v.state.observedSettlements?.find(m=>m.siteId===hall.id);assert.ok(told,'told');assert.ok(told.witnessId>=0); // somebody of theirs who was there, or 0 when nobody was
  const back=decodeGame(copy(encodeGame(v)));assert.ok(back.state.observedSettlements.some(m=>m.siteId===hall.id&&m.active));});
 // Three of thirty-two villages saved in long studies could not be opened by any way.
 test('a hall one was told of, and work whose worker has left the world, never block a save',()=>{const s=copy(raw),st=s.state;

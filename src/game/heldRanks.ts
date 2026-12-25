@@ -22,6 +22,8 @@ export const HOLD_RULES={tickSeconds:.2,/** a company smaller than this is only 
  /** ranks behind that still help the front man */support:3,/** ranks that reach nobody for this long let their people go, for so long */stuckSeconds:7,freeSeconds:9} as const;
 const R=HOLD_RULES;
 type P={x:number;z:number};
+/** Open order has no places to keep, and a column on the road winds with it. */
+const holds=(gr:FormationGroup)=>gr.kind!=='loose'&&gr.kind!=='column';
 type Body={group:FormationGroup;kind:string;at:number;x:number;z:number;facing:number;vx:number;vz:number;slots:Slot[];place:Map<number,number>;fore:number;members:Unit[];phase:'form'|'march'|'fight'|'rest';/** the way they were told to look, and when */final:number;since:number;guide?:number;/** nobody is bound to a place until then */free:number;touched:number;metAt:number;wait:number;off:number;keep:number;press:number;/** lowest and highest side place of each rank */ends:Set<number>};
 const bodies=new WeakMap<FormationGroup,Body>(),clocks=new WeakMap<Game,number>(),away=new WeakMap<Unit,number>();
 const clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v)),turnTo=(from:number,to:number,most:number)=>{const d=Math.atan2(Math.sin(to-from),Math.cos(to-from));return from+clamp(d,-most,most);};
@@ -31,7 +33,7 @@ export const keeps=(u:Unit)=>clamp(R.raw+R.drill*(u.discipline??0)+R.each*combat
 const loose=(g:Game,u:Unit)=>(away.get(u)??-1)>g.state.time&&(away.get(u)??-1)<=g.state.time+R.looseSeconds;
 const belongs=(g:Game,u:Unit)=>fighter(u)&&!isRouted(u)&&!isLeaving(u)&&!u.withdraw&&!byHand(g,u)&&!taskOf(u)&&!u.boat&&['move','attackmove','attack','hold'].includes(u.order);
 const spot=(b:Body,i:number):P=>{const o=rotateSlot(b.slots[i],b.facing);return{x:b.x+o.ox,z:b.z+o.oz};};
-const bodyOf=(g:Game,u:Unit):Body|undefined=>{const gr=formationOf(g,u),b=gr&&bodies.get(gr);return b&&b.group.kind!=='loose'&&g.state.time>=b.at&&g.state.time-b.at<1&&g.state.time>=b.free&&b.place.has(u.id)&&!loose(g,u)?b:undefined;};
+const bodyOf=(g:Game,u:Unit):Body|undefined=>{const gr=formationOf(g,u),b=gr&&bodies.get(gr);return b&&holds(b.group)&&g.state.time>=b.at&&g.state.time-b.at<1&&g.state.time>=b.free&&b.place.has(u.id)&&!loose(g,u)?b:undefined;};
 /** The place of this one in the ranks just now, for panels, tests and pictures. */
 export function placeOf(g:Game,u:Unit):P|undefined{const b=bodyOf(g,u);return b&&spot(b,b.place.get(u.id)!);}
 /** How well the company of this one stands, 0..1: the mean distance from the own place. */
@@ -63,7 +65,7 @@ export function tickRanks(g:Game,dt:number){
  const acc=(clocks.get(g)??0)+dt;if(acc<R.tickSeconds){clocks.set(g,acc);return;}clocks.set(g,0);
  const byId=new Map<number,Unit>();for(const u of g.state.units)if(fighter(u))byId.set(u.id,u);
  for(const gr of groups){
-  if(gr.kind==='loose'){bodies.delete(gr);continue;}
+  if(!holds(gr)){bodies.delete(gr);continue;}
   const members:Unit[]=[];for(const id of gr.memberIds){const u=byId.get(id);if(u&&u.team===gr.team&&belongs(g,u)&&!loose(g,u))members.push(u);}
   if(members.length<R.least){bodies.delete(gr);continue;}
   let b=bodies.get(gr);const now=g.state.time;
@@ -75,7 +77,7 @@ export function tickRanks(g:Game,dt:number){
   }else{
    const same=b.members.length===members.length&&b.members.every((u,i)=>u===members[i]);b.members=members;if(!same||b.kind!==gr.kind){b.kind=gr.kind;dress(b);}
   }
-  b.at=now;let off=0,keep=0,n=0;for(const u of members){const p=spot(b,b.place.get(u.id)!);keep+=keeps(u);if(b.phase==='fight'&&behind(u)&&b.fore)continue;n++;off+=Math.min(9,Math.hypot(u.x-p.x,u.z-p.z));}
+  if(gr.front!==undefined)b.final=gr.front;b.at=now;let off=0,keep=0,n=0;for(const u of members){const p=spot(b,b.place.get(u.id)!);keep+=keeps(u);if(b.phase==='fight'&&behind(u)&&b.fore)continue;n++;off+=Math.min(9,Math.hypot(u.x-p.x,u.z-p.z));}
   b.off=off/Math.max(1,n);b.keep=keep/members.length;b.wait=clamp(1.25-b.off/R.waitMeters,.12,1);
   lead(g,b,acc);
  }

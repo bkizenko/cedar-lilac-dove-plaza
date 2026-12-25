@@ -86,7 +86,8 @@ import {beginTradeLoading,tradeLoadingAI} from './tradeLoading';
 import {rivalSiteClearance,buildingBlocksTreeRegrowth} from './rivalConstruction';
 import {combatMusicMood} from './combatMusic';
 import {enableTerrainInfluence} from './terrainInfluenceRuntime';
-import {enableCommanders,tickCommanders} from './commanders';
+import {auraOver,enableCommanders} from './commanders';
+import {tickCompanies} from './company/life';
 import {tickNaval,navalIndependentFood} from './navalFleet';
 import {tickSea} from './sea/index';
 import {pirateAI} from './sea/pirates';
@@ -338,6 +339,8 @@ import {coverOf} from './siege/devices';
 import {mobAim,mobPace} from './raiderMob';
 import {inBand,noticeMeters,strikesPast,waitsBehind,RANK_RULES} from './ranks';
 import {strayPoint,launch,flyOn,setWay} from './archery';
+import {AIM_RULES,noteShot,wearyArms} from './arms/aim';
+import {strikeFriend} from './arms/friendly';
 import {spendArrow,layArrow,dropQuiver,towerArrow,tickFallenArrows} from './arms/quiver';
 import {shieldOfAge,takeShield} from './arms/shields';
 import {tickArmsSupply} from './arms/supply';
@@ -6026,7 +6029,7 @@ export class Game {
       this.applyCombatDamage(attacker.team,by,dmg*matchup.multiplier*BATTLE_RULES.splashShare,attacker.id,attacker.conflictIntent);
     const sent=attacker.kind==='unit'&&target.kind==='building'?townBlow(this,attacker,target):undefined; // what the party was sent to do decides about torches
     const torch=sent!==undefined?sent:attacker.kind==='unit'&&target.kind==='building'&&this.state.raidWar===1?raidWarStrike(this,attacker,target):1; // RAIDWAR: a torch lights what it strikes; the blow only chips
-    this.applyCombatDamage(attacker.team,target,dmg*tool*matchup.multiplier*torch*(attacker.kind==='unit'&&target.kind==='building'?wallBite(attacker,target):1),attacker.id,attacker.kind==='unit'?attacker.conflictIntent:undefined);
+    this.applyCombatDamage(attacker.team,target,dmg*tool*matchup.multiplier*torch*(attacker.kind==='unit'&&target.kind==='building'?wallBite(attacker,target)*(1+(auraOver(this,attacker)?.siege??0)):1),attacker.id,attacker.kind==='unit'?attacker.conflictIntent:undefined);
   }
 
   applyCombatDamage(attackerTeam:number,target:Unit|Building,dmg:number,sourceId?:number,sourceIntent?:import('./conflictIntent').ConflictIntent) {
@@ -6045,7 +6048,7 @@ export class Game {
     if(target.kind==='unit')dmg=armorCombatDamage(this,target,dmg);
     if(target.kind==='unit'&&target.team!==3){dmg/=combatDefence(target);}
     if(target.kind==='unit'&&source&&target.team===0)dmg*=guardTurns(this,target,source);
-    if(target.kind==='unit'&&source)dmg*=shieldTurns(this,target,strikeSide(target,source)==='front',source.range>=8,unitCombatRole(source)==='warden'||unitCombatRole(source)==='mounted'||toolBite(source)>0)*(source.range<8?ranksCover(this,target):1);
+    if(target.kind==='unit'&&source&&!(source.range>=8&&['gun','artillery'].includes(unitCombatRole(source))))dmg*=shieldTurns(this,target,strikeSide(target,source)==='front',source.range>=8,unitCombatRole(source)==='warden'||unitCombatRole(source)==='mounted'||toolBite(source)>0)*(source.range<8?ranksCover(this,target):1);
     if(target.kind==='unit'&&attackerTeam===0&&isRivalTeam(target.team)&&source?.contactAttackTargetId!==target.id&&dmg>=target.hp&&acceptPrisonerSurrender(this,target,attackerTeam).accepted)return;
     // A runner who is caught gives up rather than die, whoever caught them.
     if(target.kind==='unit'&&isRouted(target)&&source&&attackerTeam!==3&&target.team!==3&&(dmg>=target.hp||target.hp<target.maxHp*.35)&&Math.hypot(source.x-target.x,source.z-target.z)<4&&acceptPrisonerSurrender(this,target,attackerTeam).accepted)return;
@@ -6112,7 +6115,7 @@ export class Game {
     if(from.kind==='unit'&&(from.type==='archer'||from.type==='ranger')&&!spendArrow(from))return;
     const stones=from.kind==='building'&&!towerArrow(this,from);
     const releaseY=(from.kind==='building'?towerProjectileBase(this,from):from.y)+(from.kind==='building'?towerProjectileHeight(from):1.4);
-    const {blocks,...flight}=launch(this,from,to,releaseY);
+    const {blocks,ox,oz,risk,...flight}=launch(this,from,to,releaseY);
     const arrowMatchup=combatMatchup(this,from,to);noteMatchup(this,arrowMatchup,from.kind==='unit'?from.team:undefined);
     const p: Projectile = {
       x: from.x,
@@ -6126,8 +6129,8 @@ export class Game {
       dmg: ("dmg" in from ? from.dmg * predisposition(from).fighting * predisposition(from).strength * combatPractice(from) * armsBlow(from) : stones?4:8) * this.dmgMul(from.team, from.x, from.z) * arrowMatchup.multiplier,
       team: from.team,
     };
-    if(from.kind==="unit"){from.combatXP=Math.min(150,(from.combatXP||0)+.2);learnArms(this,from,'bow',ARMS_RULES.arrow);}
-    this.state.projectiles.push(p);setWay(p,{blocks});
+    if(from.kind==="unit"){from.combatXP=Math.min(150,(from.combatXP||0)+.2);learnArms(this,from,'bow',ARMS_RULES.arrow);from.cd*=1+AIM_RULES.slower*wearyArms(this,from);noteShot(this,from);}
+    this.state.projectiles.push(p);setWay(p,{blocks,ox,oz,risk});
     if (from.kind==="building"&&(from.team === 0 || to.team === 0)) this.onSfx("bow",from); // a bowman is heard as he looses
     // Room for the volleys of two large companies: dropping older arrows made half a volley vanish.
     if (this.state.projectiles.length > 480)
@@ -6436,7 +6439,7 @@ export class Game {
       if(huntingOnly)continue;
       const met=flyOn(this,p,dt);if(!met.done)continue;
       ps.splice(i,1);if(!(p.dmg>0))continue;
-      const t=met.hit;layArrow(this,p.x,p.z,!!t);if(!t||t.team===p.team)continue;
+      const t=met.hit;layArrow(this,p.x,p.z,!!t);if(t?.kind==='unit'&&t.team===p.team){strikeFriend(this,t,p.dmg);continue;}if(!t||t.team===p.team)continue;
       if(t.kind==='building'){if(t===p.target)this.applyCombatDamage(p.team,t,p.dmg*(WALL_TYPES.has(t.type)?wallBite(this.state.units.find(u=>u.id===p.attackerId)??{type:'archer',range:20} as Unit,t):1),p.attackerId,p.conflictIntent);continue;}
       // Meant for one and met by another: what counts is who it met.
       const by=t===p.target?undefined:this.state.units.find(u=>u.id===p.attackerId),fit=by&&p.meant?combatMatchup(this,by,t).multiplier/p.meant:1;
@@ -7388,7 +7391,7 @@ export class Game {
         tickPower(this,sdt);
         tickRaidReports(this,sdt);
         tickTransit(this,sdt);
-        tickCommanders(this,sdt);
+        tickCompanies(this,sdt);
         tickNaval(this,sdt);tickSea(this,sdt);
         this.updateProjectiles(sdt);
         this.updateTraining(sdt);

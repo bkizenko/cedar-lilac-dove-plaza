@@ -2,6 +2,7 @@
  *  Fish, meat and cheese: recipes in salt.ts. Here: hides that wait for the tanner, herds with a lick, salted bread and porridge,
  *  packs of kept food for the road, how much salt a people wants, and how many hands may go for it. Sources: docs/DESIGN-SALT.md.
  *  Imports that touch the rest of the game are read inside functions only, so the recipe files can load first. */
+import {auraOver} from '../commanders';
 import type {Game} from '../sim';
 import type {FoodKind,GameState,Tribe,Unit} from '../types';
 import {registerStateSanitizer,registerTickHook} from '../extensions';
@@ -92,7 +93,7 @@ function rations(g:Game,dt:number){
   const r=u.ration;
   if(r){
    if(u.hp<=0||u.prisoner){delete u.ration;continue;}
-   const ate=Math.min(r.units,dt*FOOD_PER_PERSON_SECOND*predisposition(u).appetite);r.units-=ate;recordSimulationEvent(g,'food_consumed',u.team,'food',ate);u.fatigue=Math.max(0,(u.fatigue??0)-dt/480);
+   const ate=Math.min(r.units,dt*FOOD_PER_PERSON_SECOND*predisposition(u).appetite*(1-(auraOver(g,u)?.supply??0)))/* foragers find some of it on the way */;r.units-=ate;recordSimulationEvent(g,'food_consumed',u.team,'food',ate);u.fatigue=Math.max(0,(u.fatigue??0)-dt/480);
    if(r.units<=1e-6)delete u.ration;
    else if(near(u.team,u.x,u.z)<R.packFrom&&near(u.team,u.tx,u.tz)<R.packFrom){receiveFood(g,u.team,r.units,r.kind);delete u.ration;}
    continue;

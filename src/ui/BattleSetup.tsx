@@ -1,9 +1,10 @@
 import {useEffect,useRef,useState} from 'react';
 import {Copy,Plus,RotateCcw,Swords} from 'lucide-react';
 import type {Engine} from '../game/engine';
-import {AGES,UNITS} from '../game/constants';
+import {UNITS} from '../game/constants';
+import {AGE_NAMES} from '../game/ladder/industry';
 import {COMBAT_RANKS} from '../game/warfare';
-import {applyTune,armySize,ENEMY,enemyTeam,fairArmies,FIELD,fieldText,kindsAt,PLACES,plainTune,reinforce,setEnemy,TUNES,usualEnemy,type Army,type Enemy,type FieldKind,type FieldSettings,type Place} from '../game/battleField';
+import {FIELD_AGES,applyTune,armySize,ENEMY,enemyTeam,fairArmies,FIELD,fieldText,kindsAt,PLACES,plainTune,reinforce,setEnemy,TUNES,usualEnemy,type Army,type Enemy,type FieldKind,type FieldSettings,type Place} from '../game/battleField';
 import {fieldSettings,openField,reopen,watchField} from '../game/battleOpen';
 import './BattleSetup.css';
 
@@ -30,11 +31,14 @@ export default function BattleSetup({engine}:{engine:Engine}){
  const raiders=enemyTeam(set.place)===FIELD.raiders,theirs=raiders?'Raiders':'Theirs';
  return <div className="hw hw-battle" data-hw="hearth">
   <button type="button" className="hw-btn-wide hw-battle-open" aria-expanded={open} onClick={()=>setOpen(!open)}><Swords size={20}/>Battle</button>
+  <div className="hw-battle-quick">
+   <button type="button" className="hw-btn-wide" onClick={()=>lay(set)}><RotateCcw size={18}/>Again</button>
+   {([['field','Field'],['land','Raid on us'],['attack','Storm a town']] as const).map(([k,n])=><button key={k} type="button" className="hw-btn-wide" aria-pressed={set.place===k} onClick={()=>place(k)}>{n}</button>)}
+  </div>
   {open&&<aside className="hw-battle-set" aria-label="Battle">
-   <button type="button" className="hw-primary" onClick={()=>lay(set)}><RotateCcw size={18}/>Start again</button>
    {!raiders&&<label>Enemy<select value={set.enemy} onChange={e=>enemy(e.target.value as Enemy)}>{ENEMY.map(([k,n])=><option key={k} value={k}>{n}</option>)}</select></label>}
    <label>Ground<select value={set.place} onChange={e=>place(e.target.value as Place)}>{PLACES.map(([k,n])=><option key={k} value={k}>{n}</option>)}</select></label>
-   <label>Age<select value={set.age} onChange={e=>age(Number(e.target.value))}>{AGES.map((a,i)=><option key={a} value={i}>{a}</option>)}</select></label>
+   <label>Age<select value={set.age} onChange={e=>age(Number(e.target.value))}>{AGE_NAMES.slice(0,FIELD_AGES).map((a,i)=><option key={a} value={i}>{a}</option>)}</select></label>
    <Troops name="Yours" side="own" army={set.armies[0]} age={set.age} change={a=>army(0,a)}/>
    <Troops name={theirs} side="foe" army={set.armies[1]} age={set.age} change={a=>army(1,a)}/>
    <button type="button" className="hw-btn-wide" aria-pressed={!!adding} onClick={()=>setAdding(adding?null:{side:0,type:'spearman',n:10})}><Plus size={18}/>Add troops</button>
@@ -59,6 +63,6 @@ function Troops({name,side,army,age,change}:{name:string;side:'own'|'foe';army:A
  return <fieldset className={side}><legend>{name} <b>{size}</b></legend>
   {kindsAt(age).map(k=><div key={k}><span>{UNITS[k].name}</span><button type="button" aria-label={`Fewer ${UNITS[k].name}`} disabled={!of(k)} onClick={()=>put(k,of(k)-5)}>−</button>
    <input type="number" aria-label={`${name} ${UNITS[k].name}`} min={0} max={FIELD.most} value={of(k)} onChange={e=>put(k,Number(e.target.value)||0)}/><button type="button" aria-label={`More ${UNITS[k].name}`} disabled={size>=FIELD.most} onClick={()=>put(k,of(k)+5)}>+</button></div>)}
-  <label>Skill<select value={army.skill} onChange={e=>change({...army,skill:Number(e.target.value)})}>{COMBAT_RANKS.map((r,i)=><option key={r} value={i}>{r}</option>)}</select></label>
+  <label>Experience<select value={army.skill} onChange={e=>change({...army,skill:Number(e.target.value)})}>{COMBAT_RANKS.map((r,i)=><option key={r} value={i}>{r}</option>)}</select></label>
  </fieldset>;
 }
