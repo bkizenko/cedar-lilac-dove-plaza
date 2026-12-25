@@ -1,0 +1,15 @@
+scripts/company-breaking.test.mjs
+scripts/horse-and-charge.test.mjs
+scripts/held-ranks.test.mjs
+scripts/battle-field.test.mjs
+scripts/battle-sandbox.test.mjs
+scripts/loose-body.test.mjs
+scripts/fighter-hands.test.mjs
+scripts/companies.test.mjs
+scripts/commanders.test.mjs
+scripts/captivity.test.mjs
+scripts/player-combat-controls.test.mjs
+scripts/soldier-controls.test.mjs
+scripts/firearms.test.mjs
+scripts/guns.test.mjs
+scripts/rival-invasion.test.mjs
