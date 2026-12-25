@@ -30,6 +30,11 @@ test('an envoy walks there, they sign, and people carry the tribute to the other
  for(let i=0;i<3000&&g.isFoe(1,2);i++)g.step(.1);assert.ok(!g.isFoe(1,2),'signed');const t=g.tribe(2).tribute;assert.equal(t.to,1);decodeGame(encodeGame(g));
  for(let i=0;i<3000&&!t.paid;i++)g.step(.1);assert.ok(t.paid>=20,'brought by hand');
 });
+test('an envoy brings home a town: terms with a town in them really hand it over',{timeout:200000},()=>{
+ const {g,H}=world(),w=accountOf(g,1,2);w.beaten=[0,3];w.fallen=[1,12];w.taken=[[999],[]];const id=H[2][1].id,r=sendPeace(g,{from:2,to:1,town:id,townFrom:2},1);assert.ok(r.ok,r.reason);let last='';
+ for(let i=0;i<3000&&g.isFoe(1,2);i++){g.state.encounter=undefined;g.state.paused=false;g.step(.1);const v=g.state.units.find(u=>u.envoy)?.envoy;if(v)last=JSON.stringify([v.phase,v.reply,v.reason]);}
+ assert.equal(g.state.buildings.find(b=>b.id===id).team,1,last);assert.ok(!g.isFoe(1,2));decodeGame(encodeGame(g));
+});
 test('the player sees how it stands, sends terms, and answers their envoy',{timeout:200000},()=>{
  const {g}=world(0,1);let k=peaceTalk(g,1);assert.ok(k.options.some(o=>o.id==='white')&&k.options.length>=4&&k.tale.length);assert.ok(applyEngineCommand(g,{kind:'peace-terms',team:1,option:'white'}).accepted);assert.ok(peaceTalk(g,1).sent);
  const {g:h}=world(0,1),w=accountOf(h,0,1);w.beaten=[3,0];w.fallen=[9,1];const r=sendPeace(h,{from:0,to:1,tribute:4},1);assert.ok(r.ok,r.reason);for(let i=0;i<3000&&!envoyHere(h);i++)h.step(.1);const e=envoyHere(h);assert.ok(e,'the envoy waits');assert.match(peaceTalk(h,1).waiting.words,/We pay/);
