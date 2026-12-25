@@ -37,8 +37,8 @@ function grid(g:Game):Grid{
  grids.set(g,ix);return ix;
 }
 export function eachNear(g:Game,x:number,z:number,r:number,f:(u:Unit,d:number)=>void){
- const cells=grid(g).cells,x0=Math.floor((x-r)/CELL),x1=Math.floor((x+r)/CELL),z0=Math.floor((z-r)/CELL),z1=Math.floor((z+r)/CELL);
- for(let i=x0;i<=x1;i++)for(let j=z0;j<=z1;j++){const c=cells.get((i+4096)*8192+j+4096);if(c)for(const u of c){if(u.hp<=0)continue;const d=Math.hypot(u.x-x,u.z-z);if(d<=r)f(u,d);}}
+ const cells=grid(g).cells,far=r*r*1.000001,x0=Math.floor((x-r)/CELL),x1=Math.floor((x+r)/CELL),z0=Math.floor((z-r)/CELL),z1=Math.floor((z+r)/CELL);
+ for(let i=x0;i<=x1;i++)for(let j=z0;j<=z1;j++){const c=cells.get((i+4096)*8192+j+4096);if(c)for(const u of c){if(u.hp<=0)continue;const dx=u.x-x,dz=u.z-z;if(dx*dx+dz*dz>far)continue;const d=Math.hypot(dx,dz);if(d<=r)f(u,d);}}
 }
 
 // -- the moment of a blow -------------------------------------------------------------------------------------------

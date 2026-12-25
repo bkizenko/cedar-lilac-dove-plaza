@@ -16,4 +16,4 @@ Rulers of other peoples use the same bargains by themselves, with each other and
 
 Fighting, walls and morale belong to the war lane; hulls and fights on water to the sea lane.
 
-Not built: animals driven off by thieves (only by those who came to burn), raiders taking ships, a band beyond the map growing into a people of its own (camps can).
+Not built: raiders taking ships (sea lane), a band beyond the map growing into a people of its own (camps can).

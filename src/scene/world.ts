@@ -119,7 +119,7 @@ import {WalkerContacts} from './walkerContacts';
 import {ContactShadowMap} from './painterContact';
 import {ExploredPool} from './exploredPool';
 import {MistSheet} from './mistSheet';
-import {RenderScaleGovernor} from '../game/renderScale';
+import {RENDER_SCALE_RULES,RenderScaleGovernor} from '../game/renderScale';
 const REVEAL_SECONDS=1.6;
 /** The graphics tier's pixel ratio times the adaptive render scale (src/game/renderScale.ts). */
 function scaledPixelRatio(scale:number,q:Parameters<typeof graphicsPixelRatio>[0],w:number,h:number,device=1){return scale>=1?graphicsPixelRatio(q,w,h,device):Math.max(.5,graphicsPixelRatio(q,w,h,device)*scale);}
@@ -155,9 +155,7 @@ import {arrowShape} from './arrowShape';
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
-import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
-import { FilmPass } from "three/addons/postprocessing/FilmPass.js";
-import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+import { FinishPass, GlowPass } from "./finishPass";
 import { BUILDINGS, FOW, LUMBER_R, MAP, QUARRY_R, TEAM_STYLE } from "@/game/constants";
 import type { Game } from "@/game/sim";
 import type { BldType, UnitType, ResKind } from "@/game/types";
@@ -369,7 +367,7 @@ export class WorldView {
   mapStyle:MapStyle=loadMapStyle();
   private classicSky:THREE.Material|null=null;
   private painterSky:THREE.ShaderMaterial|null=null;
-  private gradePass:ShaderPass|null=null;
+  private gradePass:FinishPass|null=null;
   setMapStyle(style:MapStyle,remember=true){if(style!==this.mapStyle){this.mapStyle=style;if(remember)rememberMapStyle(style);this.applyMapStyleScene();this.setupComposer();}}
   getMapStyle(){return this.mapStyle;}
   /** Force the next sync to repaint the season-dependent ground and plant colours (used by render tools and style switches). */
@@ -881,6 +879,10 @@ export class WorldView {
   private shadowSunAt=new THREE.Vector3(1e9,0,0);private shadowDrawnAt=0;
   /** Adaptive resolution (src/game/renderScale.ts): the pixel ratio the graphics tier allows, times the governor's scale. */
   private renderScale=new RenderScaleGovernor();private lastFrameAt=0;
+  /** How long the page itself worked on the last picture (told by the engine). */
+  frameWorkMs:number|undefined;
+  /** The resolution cannot be lowered further. */
+  get scaleSpent(){return this.renderScale.scale===RENDER_SCALE_RULES.steps[RENDER_SCALE_RULES.steps.length-1];}
   private applyRenderScale(){
     const el=this.renderer.domElement,ratio=scaledPixelRatio(this.renderScale?.scale??1,this.quality,el?.clientWidth||800,el?.clientHeight||600,window.devicePixelRatio||1);
     this.renderer.setPixelRatio(ratio);this.composer?.setPixelRatio(ratio);
@@ -3094,7 +3096,7 @@ export class WorldView {
     this.latestRenderMetrics=undefined;
     if (this.lost || this.disposed) return;
     // no automatic draw-distance easing here: the settings controller (src/game/graphicsSettings.ts) is the only thing that may ease, and only knobs on Auto
-    {const now=performance.now(),gap=this.lastFrameAt?now-this.lastFrameAt:0;this.lastFrameAt=now;if(observeFrameGap&&this.renderScale&&this.renderScale.observe(gap,!document.hidden)!==null)this.applyRenderScale();}
+    {const now=performance.now(),gap=this.lastFrameAt?now-this.lastFrameAt:0;this.lastFrameAt=now;if(observeFrameGap&&this.renderScale&&this.renderScale.observe(gap,!document.hidden,this.frameWorkMs)!==null)this.applyRenderScale();}
     this.updateGroundViews();
     beginRendererFrame(this.renderer.info);
     try {
@@ -3263,29 +3265,13 @@ export class WorldView {
       // the composer's own target is what the scene is drawn into, so the canvas antialias flag never applied on this path: MSAA must be asked for here
       this.composer = new EffectComposer(this.renderer, new THREE.WebGLRenderTarget(Math.max(1, Math.floor(w * pr)), Math.max(1, Math.floor(h * pr)), { type: THREE.HalfFloatType, samples }));
       this.composer.addPass(new RenderPass(this.scene, this.camera));
-      this.bloom = new UnrealBloomPass(new THREE.Vector2(w, h), 0.14, 0.28, 0.92);
-      this.composer.addPass(this.bloom);
-      this.gradePass=null;
-      const vig = this.mapStyle==='painterly'?(this.gradePass=new ShaderPass({uniforms:THREE.UniformsUtils.clone(PAINTER_GRADE_SHADER.uniforms),vertexShader:PAINTER_GRADE_SHADER.vertexShader,fragmentShader:PAINTER_GRADE_SHADER.fragmentShader})):new ShaderPass({
-        uniforms: {
-          tDiffuse: { value: null },
-          offset: { value: 0.85 },
-          darkness: { value: 0.12 },
-        },
-        vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
-        fragmentShader: `
-          uniform sampler2D tDiffuse; uniform float offset; uniform float darkness; varying vec2 vUv;
-          void main(){
-            vec4 c = texture2D(tDiffuse, vUv);
-            vec2 uv = (vUv - 0.5) * vec2(offset);
-            float vig = clamp(1.0 - dot(uv, uv) * darkness, 0.35, 1.0);
-            gl_FragColor = vec4(c.rgb * vig, c.a);
-          }`,
-      });
-      this.composer.addPass(vig);
-      this.composer.addPass(new FilmPass(this.mapStyle==='painterly'?0.012:0.025, false));
-      // Match the direct renderer's display color conversion at every quality.
-      this.composer.addPass(new OutputPass());
+      const glow = new GlowPass(new THREE.Vector2(w, h), 0.14, 0.28, 0.92), painterly = this.mapStyle === 'painterly';
+      this.bloom = glow;
+      glow.needsSwap = false;
+      this.composer.addPass(glow);
+      // Glow, grade, grain and the same display colour conversion as the direct renderer, in one pass straight to the screen.
+      this.gradePass = new FinishPass(glow, painterly, painterly ? 0.012 : 0.025);
+      this.composer.addPass(this.gradePass);
       this.composer.setSize(w, h);
     } catch {
       this.composer?.dispose();

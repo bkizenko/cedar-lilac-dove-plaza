@@ -13,7 +13,8 @@ import {rulerOf} from '../rulersRuntime';
 import {WALL_TYPES} from '../approach';
 import type {TownGoal} from '../townGoal';
 import type {InvasionCampaign} from '../rivalInvasion';
-import {crewEngines,crewIds} from '../siege/means';
+import {crewEngines,crewIds,studyTown} from '../siege/means';
+import {TACTICS,PLAN_WORDS,choosePlan,sightOf,wingOf,wingPlace,type SiegePlan} from './tactics';
 
 export const HOST={/** the first meeting place, out of its own town */outside:34,/** metres of one stage of the march */stage:46,/** how close is together */together:20,/** share that must be up before the head goes on */up:.75,
  gatherSeconds:80,waitSeconds:30,/** halts this far from an open town's hall, or from the wall */halt:52,fromWall:24,haltSeconds:25,
@@ -37,9 +38,11 @@ function wayOf(g:Game,c:InvasionCampaign,from:P,to:P):P[]{
  pts.push({x:to.x,z:to.z});for(const id of m.keys())if(!g.state.rivalInvasion?.campaigns.some(x=>x.id===id&&(x.phase==='marching'||x.phase==='siege')))m.delete(id);m.set(c.id,{key,pts});return pts;
 }
 const busyFighting=(u:Unit)=>u.order==='attack'&&!!u.target&&u.target.hp>0;
+/** Really at blows: a foe behind a shut wall, or the wall itself, does not hold a man who is wanted elsewhere. */
+const atBlows=(g:Game,u:Unit)=>busyFighting(u)&&u.target!.kind==='unit'&&(dist(u,u.target!)<4||g.workBoard.connected(g,u.x,u.z,u.target!.x,u.target!.z)&&dist(u,u.target!)<HOST.sight);
 /** Everyone to a place of their own round one spot. Those trading blows finish first. */
 function sendAll(g:Game,men:readonly Unit[],to:P,order:'move'|'attackmove',why:string){
- const list=men.filter(u=>!busyFighting(u)&&u.carry<=0);if(!list.length)return;const slots=g.slotOffsets([...list],to.x,to.z);
+ const list=men.filter(u=>!atBlows(g,u)&&u.carry<=0);if(!list.length)return;const slots=g.slotOffsets([...list],to.x,to.z);
  list.forEach((u,i)=>{const p=g.nearestWalk(u,to.x+(slots[i]?.ox??0),to.z+(slots[i]?.oz??0))??to;if(dist(u,p)<2.5&&(u.order==='hold'||u.order==='idle'))return;
   if((u.order===order)&&Math.hypot(u.tx-p.x,u.tz-p.z)<3)return;
   u.target=null;u.node=null;u.job=null;u.pillage=-1;u.jobLock=true;u.stationOnArrival=true;u.order=order;u.tx=p.x;u.tz=p.z;u.attackDestination=order==='attackmove'?{x:p.x,z:p.z}:null;u.workReason=why;g.invalidateRoute(u);});
@@ -76,6 +79,32 @@ function crossing(g:Game,c:InvasionCampaign,men:readonly Unit[]):'sea'|P|null{
 }
 export type HostNews='marching'|'arrived'|'broken'|'tooStrong';
 export type HostHelp={/** at the halt: true while the host should wait before the walls for its means */waits?:(men:Unit[],camp:P)=>boolean;goal:TownGoal};
+/** The ring: everybody at a post of their own round the town, close enough to stop whoever comes out. */
+function ring(g:Game,men:readonly Unit[],hall:Building,r:number){
+ men.forEach((u,i)=>{if(atBlows(g,u))return;const a=i/men.length*Math.PI*2,x=hall.x+Math.sin(a)*r,z=hall.z+Math.cos(a)*r;if(dist(u,{x,z})<9){if(u.order!=='hold')u.order='hold';return;}const p=g.nearestWalk(u,x,z);if(!p||u.order==='move'&&Math.hypot(u.tx-p.x,u.tz-p.z)<4)return;
+  u.target=null;u.node=null;u.pillage=-1;u.jobLock=true;u.stationOnArrival=true;u.order='move';u.tx=p.x;u.tz=p.z;u.attackDestination=null;u.workReason='Shutting the town in';g.invalidateRoute(u);});
+}
+const wings=new WeakMap<Game,Map<number,{at:number;ids:Set<number>;side:number}>>();
+/** Carry out the general's plan before the town. True while the host should not storm yet. */
+function carryPlan(g:Game,c:InvasionCampaign,hall:Building,free:readonly Unit[],there:readonly Unit[],goal:TownGoal,r:number):boolean{
+ const now=g.state.time,since=now-(c.planAt??now),camp=c.camp!;
+ switch(c.plan){
+  case 'night':return !g.isNight()&&since<TACTICS.dark+20;
+  case 'ring':{ring(g,free,hall,r);const out=there.filter(o=>dist(o,hall)>r-14);if(out.length>=4){const at=heartOfHost(out);sendAll(g,free.filter(u=>dist(u,at)<60),at,'attackmove','Throwing them back');}return since<TACTICS.ringSeconds;}
+  case 'lure':{
+   const a=Math.atan2(camp.x-hall.x,camp.z-hall.z),back={x:camp.x+Math.sin(a)*TACTICS.lureBack,z:camp.z+Math.cos(a)*TACTICS.lureBack},after=there.filter(o=>dist(o,hall)>r*.8&&dist(o,heartOfHost(free))<55);
+   if(after.length>=Math.max(3,there.length*.3)){const at=heartOfHost(after);sendAll(g,free,at,'attackmove','Turning on those who came out');return true;}
+   sendAll(g,free,back,'move','Drawing back');return since<TACTICS.lureSeconds;}
+  case 'feint':{
+   if(!c.feint){const n=Math.max(4,Math.floor(free.length*TACTICS.share));c.feint=[...free].sort((a,b)=>Number(b.range>=8)-Number(a.range>=8)||a.id-b.id).slice(0,n).map(u=>u.id);}
+   const ids=new Set(c.feint),a=Math.atan2(camp.x-hall.x,camp.z-hall.z)+2.3,far=g.nearestWalk(free[0],hall.x+Math.sin(a)*(r-10),hall.z+Math.cos(a)*(r-10)),party=free.filter(u=>ids.has(u.id));
+   // round the town in an arc, out of bowshot, not along the foot of the wall
+   const at=party.length?heartOfHost(party):camp,turn=Math.atan2(Math.sin(a-Math.atan2(at.x-hall.x,at.z-hall.z)),Math.cos(a-Math.atan2(at.x-hall.x,at.z-hall.z))),b=a-turn+Math.sign(turn)*.7,step=Math.abs(turn)<=.7?far:{x:hall.x+Math.sin(b)*(r+12),z:hall.z+Math.cos(b)*(r+12)};
+   sendAll(g,party,g.walkable(step.x,step.z)?step:far,'move','Going round to the far side');
+   const arrived=free.filter(u=>ids.has(u.id)&&dist(u,far)<16).length>=ids.size*.75;if(!arrived)return since<150;c.feintAt??=now;return now-c.feintAt<TACTICS.feintLead;}
+  default:return false;
+ }
+}
 /** One second of a host on its way or before a town. */
 export function leadHost(g:Game,c:InvasionCampaign,hall:Building,help:HostHelp):HostNews{
  const now=g.state.time,all=ofHost(g,c),men=all.filter(u=>!isLeaving(u)&&u.hp>u.maxHp*.2),home=c.shore??g.campOf(c.team);if(!men.length)return 'broken';
@@ -92,9 +121,11 @@ export function leadHost(g:Game,c:InvasionCampaign,hall:Building,help:HostHelp):
  const line=HOST.breakOff*(1.4-.8*bold(g,c.team));
  if(foes.length>=2&&odds<line){c.badSince??=now;if(now-c.badSince>=HOST.breakSeconds){withdrawFighters(g,men,'judged');return 'broken';}}else c.badSince=undefined;
  const up=(p:P)=>free.length?free.filter(u=>dist(u,p)<=HOST.together).length/free.length:1,since=now-(c.stageAt??now),next=(s:HostStage)=>{c.stage=s;c.stageAt=now;};
- const enemyNear=foes.filter(o=>dist(o,heart)<30);
+ const enemyNear=foes.filter(o=>dist(o,heart)<30&&g.workBoard.connected(g,heart.x,heart.z,o.x,o.z)); // men behind a shut wall are not met in the field
  if(c.stage!=='storm'&&enemyNear.length&&enemyNear.reduce((n,o)=>n+strength(o),0)>.12*mine.reduce((n,u)=>n+strength(u),0)){ // met on the way: the host turns on them together
-  const at=heartOfHost(enemyNear);sendAll(g,mine.filter(u=>!atEngines.has(u.id)),at,'attackmove','Meeting the enemy in the field');return 'marching';
+  // the line meets them in front; if the general has men for it, a wing goes round
+  const at=heartOfHost(enemyNear),able=mine.filter(u=>!atEngines.has(u.id));let m=wings.get(g);if(!m)wings.set(g,m=new Map());let w=m.get(c.id);if(!w||now-w.at>40)m.set(c.id,w={at:now,ids:new Set(wingOf(g,c.team,able,enemyNear).map(u=>u.id)),side:c.id%2?1:-1});
+  const round=wingPlace(heart,at,w.side),wing=able.filter(u=>w.ids.has(u.id)),there=now-w.at<14&&g.walkable(round.x,round.z)&&!wing.some(u=>dist(u,round)<9);sendAll(g,able.filter(u=>!w.ids.has(u.id)||!there),at,'attackmove','Meeting the enemy in the field');if(there&&wing.length)sendAll(g,wing,round,'move','Going round their side');return 'marching';
  }
  if(c.stage==='gather'){
   sendAll(g,free,c.camp!,'move','Gathering for the war');
@@ -109,12 +140,17 @@ export function leadHost(g:Game,c:InvasionCampaign,hall:Building,help:HostHelp):
   c.leg=leg;sendAll(g,free,pts[leg],'attackmove','On the march');return 'marching';
  }
  if(c.stage==='halt'){
-  sendAll(g,free,c.camp!,'move','Before the town');
-  if(up(c.camp!)<.8&&since<HOST.haltSeconds)return 'arrived';
+  if(!c.plan||c.plan==='storm'||c.plan==='night')sendAll(g,free,c.camp!,'move','Before the town');
+  if(!c.plan&&up(c.camp!)<.8&&since<HOST.haltSeconds)return 'arrived';
   // now the town itself is in sight: is it still what the scout said?
   const there=against(g,c.team,hall,60),us=men.reduce((n,u)=>n+strength(u),0),them=there.reduce((n,u)=>n+strength(u),0);
   if(!c.stormAt&&them>0&&us/them<HOST.begin*(1.3-.6*bold(g,c.team))){withdrawFighters(g,men,'judged');return 'tooStrong';}
-  if(help.waits?.(men,c.camp!))return 'arrived';
+  if(!c.plan&&free.length){const look=studyTown(g,c.team,hall,men,c.camp!),pick=choosePlan(g,c,men,sightOf(g,hall,men,there,Math.min(700,look.byHand),wallsRound(g,hall).length>=6));c.plan=pick.plan;c.planAt=now;
+   if(c.target===0||c.team===0||g.visibleAt(heart.x,heart.z))g.banner(`${c.team===0?'Our host':`${g.tribe(c.team)?.name??'The'}'s host`} ${PLAN_WORDS[c.plan]}.`,8);}
+  const hold=free.length>0&&carryPlan(g,c,hall,free,there,help.goal,Math.max(HOST.halt,dist(c.camp!,hall)));
+  // a ring does not idle: engines are made meanwhile, and once the wall is open they go in
+  if(hold&&c.plan!=='ring')return 'arrived';const wait=!!help.waits?.(men,c.camp!);if(wait)return 'arrived';
+  if(hold){const door=g.interactionSpot(free[0],hall);if(!door||!g.workBoard.connected(g,c.camp!.x,c.camp!.z,door.x,door.z))return 'arrived';}
   next('storm');storm(g,c,free.length?free:men,hall,help.goal);return 'arrived';
  }
  // storm: whoever stands about goes back in
