@@ -1,0 +1,7 @@
+console 1440x900 overlaps: none · troops under the card 0 of 48
+console 1100x650 overlaps: none · troops under the card 0 of 48
+console 1280x720 overlaps: none · troops under the card 0 of 48
+console LESSON field-look "Press an arrow and look over the field." -
+console LESSON field-pick "Pick your soldiers. Press the swords, or draw a box round them." 657,690
+console LESSON field-send "Click the ground. They march there." 709,459
+console LESSON field-shape "Press a shape. A line is always good." 157,834
