@@ -6242,6 +6242,7 @@ export class Game {
         u.cd = strikeRecovery(this,u,t);
         u.facing = Math.atan2(t.x - u.x, t.z - u.z);
         if ((u.type === "archer" || u.type === "ranger")&&u.range>=8) this.fireArrow(u, t);
+        else if(unitCombatRole(u)==='gun'&&u.range>=8){shoot(this,u,t);return;}
         else this.dealDamage(u, t);
         noteSwing(this,u);swingCue(this,u);
       }
