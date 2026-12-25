@@ -3,6 +3,8 @@ import type {BldType,Building} from './types';
 import {BUILDINGS} from './constants';
 import {grainExpansionPracticeIssue} from './plotExpansion';
 import {storeRoomWanted,enlargeStore} from './storePlanning';
+import {LODGING_BEDS,lodgings} from './tallBuildings';
+import {useFloor} from './townDensity';
 import {plotArea} from './plots';
 import {growKinds,growOption,orderGrowth,type GrowKind} from './biggerTaller';
 import {productionSlots} from './production';
@@ -32,6 +34,8 @@ export function growBusyWorkplace(g:Game,team:number):boolean{
  for(const b of own.filter(b=>workplaceLoad(b)>=GROW_WHEN.load&&growKinds(g,b).length>0).sort((a,c)=>workplaceLoad(c)-workplaceLoad(a)||a.id-c.id)){
   const town=townOf(b),home=halls.find(h=>h.id===town)??g.campOf(team),walled=(pieces.get(town)??0)>=GROW_WHEN.wallPieces;
   if(atWork.has(town)||team===0&&!workerAuto(g,town<0?undefined:town))continue;
+  // beds to spare: the family upstairs finds another home and the room is a workroom again, before anything is built
+  if(lodgings(b)&&g.popCap(team)-g.popNow(team)>=LODGING_BEDS+2&&useFloor(g,b.id,false,team).accepted)return true;
   const up:GrowKind[]=['taller','wider','deeper'],out:GrowKind[]=['wider','deeper','taller'];
   for(const kind of walled||Math.hypot(b.x-home.x,b.z-home.z)>GROW_WHEN.longWalk?up:out){
    const o=growOption(g,b,kind,team);if(o.why!==null||kind==='taller'&&!floorSafe(g,b)||t.wood<o.cost.wood+GROW_WHEN.keepWood||t.stone<o.cost.stone+GROW_WHEN.keepStone)continue;

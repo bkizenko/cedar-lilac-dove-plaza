@@ -24,7 +24,8 @@ vec3 bCoat(vec3 c,bool near){
 const body=(v:string,shadow:boolean)=>v.replace('#include <common>','#include <common>\n'+HEAD).replace('#include <beginnormal_vertex>',shadow?'':'vec3 hwP;vec3 hwNn;hwPerson(hwP,hwNn);vec3 objectNormal=hwNn;').replace('#include <defaultnormal_vertex>',shadow?'':'#include <defaultnormal_vertex>')
  .replace('#include <begin_vertex>',(shadow?'vec3 hwP;vec3 hwNn;hwPerson(hwP,hwNn);':'')+`vec3 transformed=hwP;vec4 t0=hwC(0),t1=hwC(1),t2=hwC(2);vec3 lc=pow(aColor,vec3(2.2));vTint=lc*t0.rgb*2.;vTintB=t1.rgb;vTintC=vec3(t1.a);vUvM=aUv;vBind=position;vShade=1.;vKind=vec4(floor(aSurf.y+.5),t2.a*2.-1.,t0.a,t2.g);`);
 export function beastMaterials(u:HumanUniforms){
- const mk=(near:boolean)=>{const m=near?new THREE.MeshStandardMaterial({roughness:.92,metalness:0}):new THREE.MeshLambertMaterial();m.onBeforeCompile=s=>{Object.assign(s.uniforms,u);s.vertexShader=body(s.vertexShader,false);
+ const mk=(near:boolean)=>{// plain cut faces, like the block people beside them
+  const m=near?new THREE.MeshStandardMaterial({roughness:.92,metalness:0,flatShading:true}):new THREE.MeshLambertMaterial({flatShading:true});m.onBeforeCompile=s=>{Object.assign(s.uniforms,u);s.vertexShader=body(s.vertexShader,false);
   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\n'+FRAG).replace('#include <color_fragment>',`diffuseColor.rgb=bCoat(vTint,${near});`);if(near)s.fragmentShader=s.fragmentShader.replace('#include <roughnessmap_fragment>','float roughnessFactor=vKind.x==5.?.12:vKind.x==4.?.5:.92;');};m.customProgramCacheKey=()=>'hw-beast-'+near;return m;};
  const depth=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});depth.onBeforeCompile=s=>{Object.assign(s.uniforms,u);s.vertexShader=body(s.vertexShader,true);};depth.customProgramCacheKey=()=>'hw-beast-depth';
  return {main:mk(true),lite:mk(false),depth};

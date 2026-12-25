@@ -136,9 +136,9 @@ export class BiomeDressing {
   if(style==='painterly'){
    this.sway=painterSway();const grass=makePainterGrass(this.sway),still=makePainterGrass(this.sway,false),prop=makePainterProp();this.materials.push(grass,still,prop);
    const kinds:[string,THREE.BufferGeometry,THREE.Material][]=[['grass',painterDressing('grass'),grass],['tallgrass',painterDressing('tallgrass'),grass],['flowers',painterDressing('flowers'),grass],['bloom',painterDressing('bloom'),grass],['fern',painterDressing('fern'),grass],['reeds',painterDressing('reeds'),grass],['scrub',painterDressing('scrub'),still],['shrub',painterDressing('shrub'),still],['pebbles',painterDressing('pebbles'),prop],['rocks',painterDressing('rocks'),prop],['log',painterDressing('log'),prop],['cattail',painterDressing('cattail'),grass],['agave',painterDressing('agave'),still],['drygrass',painterDressing('drygrass'),grass],['cushion',painterDressing('cushion'),still]];
-   if(treeSet==='botanical'){
+   if(treeSet!=='lobed'){const cut=treeSet==='facet';
     // species-true understory: leaf-card grass and ferns, bushes grown from hawthorn skeletons, mushrooms, logs, stumps, deadwood, moss
-    const ground=makeBotanicalMaterial(this.sway,{ground:true}),still=makeBotanicalMaterial(this.sway,{ground:true,still:true});this.materials.push(ground,still);this.botanical=new Set();
+    const ground=makeBotanicalMaterial(this.sway,{ground:true,cut}),still=makeBotanicalMaterial(this.sway,{ground:true,still:true,cut});this.materials.push(ground,still);this.botanical=new Set();
     const map:Record<string,[string,THREE.Material]>={flowers:['flowers',ground],grass:['grass',ground],tallgrass:['tallgrass',ground],drygrass:['drygrass',ground],fern:['fern',ground],bracken:['bracken',ground],reeds:['reeds',ground],bush:['bush',still],mushroom:['mushroom',still],log:['log',still],stump:['stump',still],deadwood:['deadwood',still],moss:['moss',still],sapling:['sapling',ground],pinelet:['pinelet',ground]};
     // grasses, tall grass, reeds and flower stems keep the solid-blade painter tufts (thin alpha-cut blades turn to noise at game distances); leaf-card kinds are botanical
     const CARD=new Set(['fern','bracken','bush','mushroom','log','stump','deadwood','moss','sapling','pinelet']);

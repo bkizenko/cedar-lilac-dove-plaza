@@ -8,6 +8,7 @@ import {eyeColourOf,fibreOf,warmthOf,type Cut,type Individual,type PeopleLook,ty
 import type {BodyClass,RigGear} from '../characterRig';
 import {mix} from '../unitAppearance';
 import {BUILD,type Build} from './skeleton';
+import {FACES,MEN_FACES} from './body';
 import {SLOT,type Q} from './mesh';
 
 export type Sex='man'|'woman';
@@ -45,6 +46,7 @@ function cutPieces(c:Cut,woman:boolean,child:boolean,loose:boolean,plain:boolean
   default:if(!full)w.lower.push(woman?'skirt:mid':'loincloth');}
  if(woman&&full&&(w.trunk[0]==='shift'||w.trunk[0]==='gown'||w.trunk[0]==='tunic:long'||w.trunk[0]==='robe')){w.lower=[];w.legs='shins';}
  else if(full&&w.legs==='legs')w.legs=c.hem<.2?'shins':'legs';
+ if(w.trunk[0]==='shirt'&&!w.lower.length){w.lower=['kilt'];w.legs='legs';}
  if(full&&(w.trunk[0]==='robe'||w.trunk[0]==='coat')){w.lower=[];w.legs='shins';}
  return w;
 }
@@ -84,22 +86,26 @@ export function dress(i:DressInput):Outfit{
  if(a){const id=a==='padded'?look.armor.padded:a;w={trunk:['neck2','armour:'+id,...(w.arms===null||w.arms==='forearms'?[w.trunk.find(t=>t.startsWith('sleeve:'))??'sleeve:short']:[])],arms:w.arms,lower:[...(w.lower.length?w.lower:[]),...(w.lower.some(l=>l.startsWith('trousers')||l==='hose'||l==='leggings')?[]:['kilt'])],legs:w.legs};belt=null;if(mantle!=='cape'&&mantle!=='fur')mantle=undefined;}
  const helm:string|null=gear.helmet&&gear.helmet.condition>0?gear.helmet.kind==='leatherCap'?'leather':i.age>=4?(i.age>=5?'kettle':look.helm==='rounded'||look.helm==='feltcap'?'nasal':look.helm):look.helm==='feltcap'?'rounded':look.helm:null;if(helm)hat='none';
  // assemble
- const face=woman||child?3+ind.variant%2:ind.variant%3,hs=HAIR[ind.hair]??HAIR.crop;let hair:string=hs[woman?1:0];if(!woman&&!child&&ind.age>.62&&n%4===0)hair='bald';if(child&&hair==='bald')hair='crop';const covered=!!helm||COVERS.has(hat);
+ const fr=hashSeed(i.id,'face'),face=woman||child?MEN_FACES+fr%(FACES.length-MEN_FACES):fr%MEN_FACES,hs=HAIR[ind.hair]??HAIR.crop;let hair:string=hs[woman?1:0];if(!woman&&!child&&ind.age>.62&&n%4===0)hair='bald';if(child&&hair==='bald')hair='crop';const covered=!!helm||COVERS.has(hat);
  const head=['head'+face];if(helm==='great'){/* nothing shows */}else if(!covered)head.push('hair:'+hair);else{const h=under(hair,woman);if(!(hat==='headcloth'||hat==='veilwrap'||hat==='hood'||hat==='flapcap'||hat==='coif'))head.push('hair:'+h);}
  const beard=woman||child?null:({none:null,stubble:'stubble',short:'short',full:'full',braided:'long',moustache:'moustache'} as Record<string,string|null>)[ind.beard];if(beard&&hat!=='veilwrap'&&helm!=='great')head.push('beard:'+beard);
  if(helm)head.push('helm:'+helm);else if(hat!=='none')head.push('on:'+hat);
  if(woman&&w.trunk[0]==='trunk'&&!w.trunk.includes('chestwrap'))w.trunk.push('chestwrap');const bare=w.trunk[0]==='trunk';const body=[...(bare?[]:['neck']),...w.trunk.filter(t=>t!=='neck2'),...w.lower,...(w.arms?[w.arms]:[]),'hands'];
  let legs:string|null=w.legs;if(shoes==='tallboot'||shoes==='wraps')legs=legs==='calves'?null:legs;else if(shoes==='boot'&&legs==='calves')legs=null;if(legs)body.push(legs);
  P.push(...body,...head,shoes==='bare'?'feet':'shoes:'+shoes);if(belt&&!bare)P.push('belt:'+belt);else if(belt&&bare&&w.lower.length)P.push('belt:'+(belt==='wide'?'wide':'cord'));if(mantle&&mantle!=='poncho'&&!P.includes('mantle:poncho'))P.push('mantle:'+mantle);
+ if(i.type==='archer'||i.type==='ranger')P.push('quiver');
  if(role==='smith')P.push('apron:bib');else if(woman&&g&&!a&&i.age>0&&(role==='farmer'||role==='worker')&&n%3===0&&!bare)P.push('apron');
  const near=[...P];if(!child&&g)for(const j of ind.jewel){const k:string=j==='earspool'?'earring':j;if(k!=='browband'&&!(a&&(k==='collar'||k==='beads'||k==='amulet'||k==='shells'||k==='brooch'))&&(rich||i.age>0||k==='beads'||k==='shells'||k==='amulet'||k==='anklet'))near.push('jewel:'+k);}
  if(role==='ruler'&&!near.some(p=>p==='jewel:torc'||p==='jewel:collar'))near.push(i.age<1?'jewel:shells':'jewel:torc');
- const mid=near.filter(p=>!p.startsWith('jewel:')||p==='jewel:collar'||p==='jewel:torc'),far=mid.filter(p=>!p.startsWith('jewel:')&&!p.startsWith('belt:')&&!p.startsWith('beard:stubble')&&p!=='hands').map(p=>p.startsWith('hair:')?(['hair:long','hair:bun','hair:shaved','hair:bald'].includes(p)?p:p==='hair:braids'||p==='hair:plait'||p==='hair:locks'?'hair:long':p==='hair:topknot'?'hair:bun':'hair:crop'):p);
+ const mid=near.filter(p=>!p.startsWith('jewel:')||p==='jewel:collar'||p==='jewel:torc').map(p=>/^head\d$/.test(p)?(woman||child?'head5':'head0'):p),far=mid.filter(p=>!p.startsWith('jewel:')&&!p.startsWith('belt:')&&!p.startsWith('beard:stubble')&&p!=='hands').map(p=>p.startsWith('hair:')?(['hair:long','hair:bun','hair:shaved','hair:bald'].includes(p)?p:p==='hair:braids'||p==='hair:plait'||p==='hair:locks'?'hair:long':p==='hair:topknot'?'hair:bun':'hair:crop'):p);
  // colours
  const dyed=dressFor(i.culture,i.season,item),pal=paletteFor(look,ind,cls,fibre,look.dyes.cloth[0]||dyed.body,dyed.trim||look.dyes.trim,role);
  if(gear.fine){pal.cloth=gear.fine;pal.trim=mix(gear.fine,'#e8d8a8',.55);pal.sleeve=mix(gear.fine,pal.under,.25);}
  if(i.uniform){pal.cloth=i.uniform;pal.cloth2=mix(i.uniform,'#000000',.25);pal.trim=mix(i.uniform,'#ffffff',.35);pal.under=mix(i.uniform,'#efe6d0',.55);}
  const soldier=role==='soldier'||i.type==='archer'||role==='ruler',team=i.uniform??earthy(i.teamColor,.62,1,.2,.62);
+ // grey hair is cool, undyed linen is warm: head and headcloth must not run together
+ if(cls==='elder'||ind.age>.62)pal.hair=mix(pal.hair,'#8f9298',.55);pal.under=mix(pal.under,'#f3e7c6',.45);const gap=(a:string,b:string)=>[1,3,5].reduce((n,k)=>n+Math.abs(parseInt(a.slice(k,k+2),16)-parseInt(b.slice(k,k+2),16)),0);if(gap(pal.cloth2,pal.hair)<150||gap(pal.cloth2,'#c9c4b8')<110)pal.cloth2=mix(pal.cloth2,gap(look.dyes.accent,pal.cloth)>90?look.dyes.accent:look.dyes.trim,.62);pal.apron=role==='smith'?pal.leather:n%2?'#d8c69c':mix(pal.leather,'#b98f5e',.35);if(gap(pal.apron,pal.cloth)<120)pal.apron=mix(pal.cloth,'#2f261d',.55);
+ if(fighter&&!i.uniform&&!gear.fine)pal.cloth=mix(team,pal.cloth,.32);
  // whose person this is: the sash or cord, a soldier's mantle and crest
  const accent=i.uniform?mix(team,'#ffffff',.2):mix(team,pal.accent,soldier?.0:.35),t=new Uint8Array(17*4),lift=(h:string,k:number)=>shade(h,k);
  if(!g)pal.cloth=mix(pal.leather,pal.skin,.2);
@@ -109,6 +115,6 @@ export function dress(i:DressInput):Outfit{
  hex(t,16,pal.paint,!child&&ind.mark?MARK[ind.mark.pattern]??0:0);
  const b0=child?BUILD.child:cls==='elder'?(woman?BUILD.oldWoman:BUILD.oldMan):woman?BUILD.woman:BUILD.man,L=look.body,k=ind.build,girth=1+(rich?.08*r():0)-(cls==='elder'?.02:0);
  const build:Build={...b0,shoulder:b0.shoulder*(.5+.5*L.shoulder)*(cls==='soldier'?1.03:1),chest:b0.chest*(.5+.5*L.chest)*k*girth,waist:b0.waist*(.5+.5*L.waist)*k*girth*girth,hip:b0.hip*(.6+.4*L.hip),limb:b0.limb*(.5+.5*L.limb)*(.5+.5*k),torso:b0.torso*(1+L.torso*.6),leg:b0.leg*(1-L.torso*.5),head:b0.head*(.6+.4*L.head),stoop:b0.stoop*(.7+.6*r())};
- return {pieces:[near,mid,mid,far],tints:t,build,female:woman?1:child?.1:0,hat:covered||hat!=='none'};
+ return {pieces:[near,near.filter(p=>!p.startsWith('jewel:')||p==='jewel:collar'||p==='jewel:torc'),mid,far],tints:t,build,female:woman?1:child?.1:0,hat:covered||hat!=='none'};
 }
 export type {Q};

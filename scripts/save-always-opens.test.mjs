@@ -76,3 +76,7 @@ test('many reports whose bearer changed hands without a record: only they are le
  assert.throws(()=>decodeGame(copy(s)),/validStructureKnowledge/);const t=Date.now(),v=openGame(copy(s));
  assert.equal(v.state.structureReports.length,2);assert.equal(v.state.units.length,people);assert.ok(Date.now()-t<15000,'slow: '+(Date.now()-t));
 });
+test('a home a people was told about at a camp is kept in the save, not dropped as odd',async()=>{const {news}=await import('../src/game/foragers/meetings.ts');
+ const v=decodeGame(copy(raw)),h=v.campOf(1),hall=v.makeBld('townhall',h.x,h.z,1);hall.build=1;hall.hp=hall.maxHp;v.state.buildings=v.state.buildings.filter(b=>!(b.team===1&&b.type==='townhall'));v.state.buildings.push(hall);const at=v.campOf(1);hall.x=at.x;hall.z=at.z;
+ news(v,0,{team:1,members:[]});const told=v.state.observedSettlements?.find(m=>m.siteId===hall.id);assert.ok(told,'told');assert.equal(told.witnessId,0);
+ const back=decodeGame(copy(encodeGame(v)));assert.ok(back.state.observedSettlements.some(m=>m.siteId===hall.id&&m.active));});
