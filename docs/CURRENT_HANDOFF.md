@@ -1,5 +1,7 @@
 # Continue Hearthwild here
 
+**Dec 25 · Temporary defense followed by prisoner duty.** [Strict Continue and timber delivery](playtests/defense-custody-dec25/README.md). Captive duty preserves the pending weapon return. Mass stand-down respects every remaining prisoner assignment after partial release. A read-only specialist traced both paths. Resume the original mature cooking replay first when the Mac fixture is available. Otherwise trace weapon return during a renewed raid at a custody site, then check reassignment away from a standing guard. C00 open, 37/98.
+
 **Dec 25 · Second alarm during weapon return.** [Hearth trace and two-alarm paid meal](playtests/defense-hearth-relief-dec25/README.md). A returning defender kept the loan as personal reserve gear after strict reload and a second alarm. On expiry the renewed alarm now preserves the physical return. The earlier hearth survived reload and was destroyed by the wounded raider when it rallied, which is with Claude’s war lane. C00 open, 37/98.
 
 **Dec 25 · Post-raid food work was already delivering.** [Native replay and raw-food receipt](playtests/defense-raw-food-dec25/README.md). The former defender delivered 32 raw meat at second 53.7 after strict Continue and spear return. The journal now records physical raw-meat deliveries, with ready food counted by its existing separate receipt. Next trace the missing hearth and the original cooking replay. C00 open, 37/98.
