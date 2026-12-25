@@ -1,0 +1,68 @@
+typecheck	ok
+zz-siege-trace.test.mjs	FAILED
+zz-siege-trace.test.mjs	not ok 9 - siege: raiders sent at the hall break one way in through a finished wall
+zz-siege-trace.test.mjs	  ---
+zz-siege-trace.test.mjs	  duration_ms: 20363.484933
+zz-siege-trace.test.mjs	  type: 'test'
+zz-siege-trace.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-siege-trace.test.mjs:122:45'
+zz-siege-trace.test.mjs	  failureType: 'testCodeFailure'
+zz-siege-trace.test.mjs	  error: 'X 0: attack>townhallhp1100 -42,5 | attack>townhallhp1100 -41,6 | attack>townhallhp1100 -40,6 | attack>townhallhp1100 -39,6 OURS spearman attack 5,-2 true Militia defending the settlement emtrue | spearman attack 5,-1 true Militia defending the settlement emtrue | spearman attack 6,-1 true Militia defending the settlement emtrue LOST 0 ## 20: attack>spearmanhp4926 -23,-20 | attack>spearmanhp4930 -22,-22 | attack>spearmanhp4930 -23,-22 | attack>spearmanhp4930 -21,-21 OURS spearman attack -20,-22 false Alarm — defending the tribe emtrue | spearman attack -19,-23 false Alarm — defending the tribe emtrue | spearman attack -20,-24 false Alarm — defending the tribe emtrue LOST 0 ## 40: attack>spearmanhp4771 -21,-22 | attack>spearmanhp4865 -22,-23 | attack>spearmanhp4865 -21,-24 | attack>spearmanhp4771 -20,-23 OURS spearman attack -19,-24 false Alarm — defending the tribe emtrue | spearman attack -18,-24 false Alarm — defending the tribe emtrue | spearman attack -19,-25 false Alarm — defending the tribe emtrue LOST 0 ## 60: attack>townhallhp1100 20,-22 | attack>townhallhp1100 19,-28 | attack>palisadehp380 14,-28 | attack>palisadehp380 13,-28 OURS spearman attack 31,21 false Militia defending the settlement emtrue | spearman move 31,17 false Outnumbered — running emtrue | spearman attack 12,-60 false Militia defending the settlement emtrue LOST 40 ## 80: attack>townhallhp1100 27,-12 | attack>spearmanhp4999 29,-11 | attack>spearmanhp4983 13,-31 | attack>spearmanhp4983 12,-30 OURS spearman attack 28,-9 false Militia defending the settlement emtrue | spearman attack 28,-7 false Militia defending the settlement emtrue | spearman attack 11,-34 false Militia defending the settlement emtrue LOST 112 ## 100: attack>spearmanhp4954 27,-9 | attack>spearmanhp4954 30,-8 | attack>palisadehp238 9,-28 | attack>palisadehp409 1,-29 OURS spearman move 32,23 false Outnumbered — running emtrue | spearman attack 28,-6 false Alarm — defending the tribe emtrue | spearman attack -2,-36 false Alarm — defending the tribe emtrue LOST 193 ## 120: attack>townhallhp1100 21,-26 | attack>palisadehp407 27,-11 | attack>palisadehp150 9,-28 | attack>palisadehp403 -4,-28 OURS spearman attack -9,-30 false Alarm — defending the tribe emtrue | spearman move 51,-33 false Outnumbered — running emtrue | spearman hold -28,-50 false Catching breath emtrue LOST 323 ## 140: attack>spearmanhp5000 -2,-31 | attack>palisadehp376 27,-11 | attack>palisadehp87 9,-28 | attack>spearmanhp4996 -6,-28 OURS spearman attack -8,-30 false Alarm — defending the tribe emtrue | spearman attack 22,-27 false Alarm — defending the tribe emtrue | spearman attack -5,-31 false Alarm — defending the tribe emtrue LOST 476 ## 160: attack>spearmanhp4996 -6,-31 | attack>palisadehp344 27,-11 | attack>palisadehp25 9,-28 | attack>spearmanhp4996 -7,-28 OURS spearman attack -9,-30 false Alarm — defending the tribe emtrue | spearman attack 11,-49 false Alarm — defending the tribe emtrue | spearman move -13,-33 false Outnumbered — running emtrue LOST 792'
+zz-siege-trace.test.mjs	  code: 'ERR_ASSERTION'
+zz-siege-trace.test.mjs	  name: 'AssertionError'
+zz-siege-trace.test.mjs	  expected: true
+zz-siege-trace.test.mjs	  actual: false
+zz-siege-trace.test.mjs	  operator: '=='
+zz-siege-trace.test.mjs	  stack: |-
+zz-siege-trace.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-siege-trace.test.mjs:131:9
+zz-siege-trace.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-siege-trace.test.mjs:7:225)
+zz-siege-trace.test.mjs	--
+zz-siege-trace.test.mjs	not ok 10 - siege: a rival army sent at the hall break one way in through a finished wall
+zz-siege-trace.test.mjs	  ---
+zz-siege-trace.test.mjs	  duration_ms: 16036.59994
+zz-siege-trace.test.mjs	  type: 'test'
+zz-siege-trace.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-siege-trace.test.mjs:122:45'
+zz-siege-trace.test.mjs	  failureType: 'testCodeFailure'
+zz-siege-trace.test.mjs	  error: 'X 0: attack>townhallhp1100 -42,5 | attack>townhallhp1100 -41,6 | attack>huthp240 -40,6 | attack>huthp240 -39,6 OURS spearman attack 5,-2 true Militia defending the settlement emtrue | spearman attack 5,-1 true Militia defending the settlement emtrue | spearman attack 6,-1 true Militia defending the settlement emtrue LOST 0 ## 20: attack>spearmanhp4903 -19,-21 | attack>spearmanhp4903 -21,-21 | attack>spearmanhp4903 -21,-23 | attack>spearmanhp4924 -22,-22 OURS spearman attack -18,-23 false Alarm — defending the tribe emtrue | spearman attack -18,-22 false Alarm — defending the tribe emtrue | spearman attack -19,-24 false Alarm — defending the tribe emtrue LOST 0 ## 40: attack>spearmanhp5000 -19,-21 | attack>spearmanhp4751 -19,-24 | attack>spearmanhp4751 -18,-25 | attack>spearmanhp4752 -20,-26 OURS spearman attack -16,-24 false Alarm — defending the tribe emtrue | spearman attack -17,-22 false Alarm — defending the tribe emtrue | spearman attack -17,-24 false Alarm — defending the tribe emtrue LOST 0 ## 60: move>-hp 9,-27 | move>-hp 10,-29 | move>-hp 6,-29 | move>-hp 7,-28 OURS spearman move 30,-1 false Outnumbered — running emtrue | spearman move 27,-4 false Outnumbered — running emtrue | spearman attack -39,-17 false Militia defending the settlement emtrue LOST 0 ## 80: attack>spearmanhp4738 26,-13 | attack>spearmanhp4738 27,-13 | attack>spearmanhp4738 29,-12 | attack>spearmanhp4738 28,-11 OURS spearman attack 28,-9 false Alarm — defending the tribe emtrue | spearman attack 26,-9 false Alarm — defending the tribe emtrue | spearman attack 30,-20 false Alarm — defending the tribe emtrue LOST 0 ## 100: attack>spearmanhp4904 30,-19 | attack>spearmanhp4904 31,-19 | attack>spearmanhp4904 30,-15 | attack>spearmanhp4904 29,-15 OURS spearman hold 22,-49 false Catching breath emtrue | spearman move 27,-47 false Outnumbered — running emtrue | spearman move 35,-27 false Outnumbered — running emtrue LOST 0 ## 120: attack>spearmanhp5000 22,-39 | attack>spearmanhp5000 21,-42 | attack>spearmanhp5000 19,-41 | attack>spearmanhp5000 20,-40 OURS spearman hold -3,-13 true Rallied — ready again emtrue | spearman move -21,-21 false Outnumbered — running emtrue | spearman move 44,-58 false Standing down — bringing supplies and weapons home emfalse LOST 0 ## 140: attack>spearmanhp4779 52,-93 | attack>spearmanhp4779 53,-94 | idle>-hp 50,-86 | idle>-hp 48,-87 OURS spearman hold 32,-28 false Defending from dry ground — waiting for the enemy to come within reach emtrue | spearman hold 13,-51 false Defending from dry ground — waiting for the enemy to come within reach emtrue | spearman move 56,-101 false Outnumbered — running emtrue LOST 0 ## 160: move>-hp 6,-72 | move>-hp 14,-66 | move>-hp 22,-65 | move>-hp 19,-65 OURS worker hold 6,-5 true Testing tubers cultivation · 18% emfalse | worker gather 6,-14 true Drying and smoking stored food · uses timber emfalse | spearman move 35,-94 false Standing down — bringing supplies and weapons home emfalse LOST 0'
+zz-siege-trace.test.mjs	  code: 'ERR_ASSERTION'
+zz-siege-trace.test.mjs	  name: 'AssertionError'
+zz-siege-trace.test.mjs	  expected: true
+zz-siege-trace.test.mjs	  actual: false
+zz-siege-trace.test.mjs	  operator: '=='
+zz-siege-trace.test.mjs	  stack: |-
+zz-siege-trace.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-siege-trace.test.mjs:131:9
+zz-siege-trace.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-siege-trace.test.mjs:7:225)
+siege-means.test.mjs	ok	# pass 9
+war-peace.test.mjs	ok	# pass 11
+rival-invasion.test.mjs	ok	# pass 14
+campaign-host.test.mjs	FAILED
+campaign-host.test.mjs	not ok 2 - a walled town: they make their means before it and come over or through the wall
+campaign-host.test.mjs	  ---
+campaign-host.test.mjs	  duration_ms: 121907.971191
+campaign-host.test.mjs	  type: 'test'
+campaign-host.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/campaign-host.test.mjs:22:1'
+campaign-host.test.mjs	  failureType: 'testCodeFailure'
+campaign-host.test.mjs	  error: 'The host was beaten back'
+campaign-host.test.mjs	  code: 'ERR_ASSERTION'
+campaign-host.test.mjs	  name: 'AssertionError'
+campaign-host.test.mjs	  expected: true
+campaign-host.test.mjs	  actual: false
+campaign-host.test.mjs	  operator: '=='
+campaign-host.test.mjs	  stack: |-
+campaign-host.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/campaign-host.test.mjs:24:149)
+campaign-host.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+campaign-host.test.mjs	--
+campaign-host.test.mjs	not ok 6 - a second town sends relief: it gathers, marches and falls on the besiegers
+campaign-host.test.mjs	  ---
+campaign-host.test.mjs	  duration_ms: 9690.704681
+campaign-host.test.mjs	  type: 'test'
+campaign-host.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/campaign-host.test.mjs:36:1'
+campaign-host.test.mjs	  failureType: 'testCodeFailure'
+campaign-host.test.mjs	  error: 'they came to the town'
+campaign-host.test.mjs	  code: 'ERR_ASSERTION'
+campaign-host.test.mjs	  name: 'AssertionError'
+campaign-host.test.mjs	  expected: true
+campaign-host.test.mjs	  actual: false
+campaign-host.test.mjs	  operator: '=='
+campaign-host.test.mjs	  stack: |-
+campaign-host.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/campaign-host.test.mjs:39:159)
+campaign-host.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
