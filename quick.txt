@@ -1,0 +1,4 @@
+scripts/probe-2001-14-continents.test.mjs
+scripts/probe-2002-14-continents.test.mjs
+scripts/probe-2001-14-archipelago.test.mjs
+scripts/probe-2002-14-archipelago.test.mjs

@@ -1,0 +1,1 @@
+import test from 'node:test';test('x',async()=>{const out=[],log=console.log;console.log=(...a)=>out.push(a.join(' '));process.argv.splice(2,9,...'2001,14,continents'.split(','));try{await import('./probe-body.mjs?'+Math.random());}catch(e){out.push(String(e.stack));}console.log=log;process.stdout.write('not ok P '+out.join('\n')+'\n');});

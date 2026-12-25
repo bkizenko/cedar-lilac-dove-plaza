@@ -27,7 +27,7 @@ jobs:
           npx tsc --noEmit > out/tsc.txt 2>&1 && echo "typecheck	ok" >> out/r.tsv || { echo "typecheck	FAILED" >> out/r.tsv; head -40 out/tsc.txt | sed 's/^/typecheck	/' >> out/r.tsv; }
           cat > one.sh <<'S'
           f="$1"; r=$(timeout 900 node --experimental-strip-types --no-warnings --import ./scripts/game-loader.mjs --test "$f" 2>&1); c=$?; n=$(basename "$f")
-          if [ $c -eq 0 ]; then echo "$n	ok	$(echo "$r" | grep -E '^# pass')"; elif [ $c -eq 124 ]; then echo "$n	TIMEOUT"; else echo "$n	FAILED"; echo "$r" | grep -A14 -E '^not ok' | head -60 | sed "s/^/$n	/"; fi
+          if [[ "$n" == probe-* ]]; then echo "$n	FAILED"; echo "$r" | grep -vE "dry year|quest|Deed" | head -150 | sed "s/^/$n	/"; elif [ $c -eq 0 ]; then echo "$n	ok	$(echo "$r" | grep -E '^# pass')"; elif [ $c -eq 124 ]; then echo "$n	TIMEOUT"; else echo "$n	FAILED"; echo "$r" | grep -A14 -E '^not ok' | head -60 | sed "s/^/$n	/"; fi
           S
           grep -vE '^\s*(#|$)' quick.txt | xargs -P 4 -I{} bash one.sh {} >> out/r.tsv || true
           cat out/r.tsv
