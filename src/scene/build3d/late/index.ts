@@ -4,9 +4,12 @@ import {fitToFootprint,hashSeed,seededRandom,specBounds,type BuildingSpec} from 
 import type {CivSkin} from '../../civSkin';
 import type {CivId} from '../../civStyles';
 import type {PaletteAllowance} from '../../../game/palette/rules';
-import {Kit} from './kit';
+import {AGE_BUILDINGS} from '../../../game/ages/table';
+import {Kit,thin} from './kit';
 import {lateHome,type Made} from './homes';
 import {lateMaterials} from './materials';
+import * as V from './civic';
+import * as I from './industry';
 import {LATE_STYLES,STYLE_OF_LAND,lookOfAge,type LateLook,type LateStyle} from './styles';
 export type LateInput={type:string;era:number;worldSeed:number;id:number;footprint:{w:number;d:number};skin?:CivSkin|null;habitat?:string;storeys?:number;communal?:boolean;prosperity?:number;condition?:number;lit?:boolean;earned?:PaletteAllowance;settlementSeed?:number};
 export type LateContext={k:Kit;s:LateStyle;look:LateLook;age:number;civ:CivId;w:number;d:number;floors:number;wealth:number;wear:number;lit:boolean};
@@ -18,13 +21,40 @@ const HOMES=5,OTHERS=2;
 const MAKERS:Record<string,{from:number;make:Maker;count?:number}>={
  hut:{from:4,count:HOMES,make:c=>lateHome(c.k,c.s,{...c,small:!isLarge(c),communal:isLarge(c),floors:isLarge(c)?Math.max(2,c.floors):c.floors})},
  house:{from:4,count:HOMES,make:c=>lateHome(c.k,c.s,c)},
+
+ // halls, faith, learning, care
+ townhall:{from:4,make:V.townhall},temple:{from:4,make:V.temple},university:{from:4,make:c=>V.college(c)},library:{from:0,make:c=>V.college(c,{books:true})},
+ guildHall:{from:0,make:V.guildHall},inn:{from:0,make:V.inn},schoolhouse:{from:4,make:V.schoolhouse},hospital:{from:4,make:V.hospital},countingHouse:{from:0,make:V.countingHouse},lazaret:{from:0,make:V.lazaret},
+ workersHall:{from:0,make:V.workersHall},newsroom:{from:0,make:V.newsroom},theatre:{from:4,make:V.theatre},monastery:{from:0,make:V.monastery},bathhouse:{from:4,make:V.bathhouse},mootHall:{from:4,make:V.guildHall},
+ market:{from:4,make:V.market},barracks:{from:4,make:V.barracks},stables:{from:4,make:V.stables},watchtower:{from:4,make:c=>V.watchtower(c)},keep:{from:4,make:V.keep},
+ bellTower:{from:0,make:c=>V.watchtower(c,{bell:true})},lighthouse:{from:4,make:c=>V.watchtower(c,{light:true})},observatory:{from:0,make:c=>V.pavilion(c,'observatory')},
+ telegraphOffice:{from:0,make:c=>V.pavilion(c,'telegraph')},cableHouse:{from:0,make:c=>V.pavilion(c,'cable')},hotline:{from:0,make:c=>V.pavilion(c,'hotline')},substation:{from:0,make:c=>V.pavilion(c,'substation')},
+ // stores
+ warehouse:{from:4,make:c=>V.store(c)},titheBarn:{from:0,make:c=>V.store(c,{barn:true})},raisedGranary:{from:4,make:c=>V.store(c,{raised:true})},coldStore:{from:0,make:c=>V.store(c,{cold:true})},arsenal:{from:0,make:c=>V.store(c,{arms:true})},
+ // shops
+ ...Object.fromEntries((Object.entries({workshop:'bench',tabletHouse:'scribe',smithy:'smith',wheelwright:'wheel',weavingHall:'loom',dyeHouse:'dye',masonYard:'mason',saltworks:'salt',potter:'pots',kiln:'kiln',tailor:'tailor',tanner:'tan',fibreWorkshop:'loom',butcher:'meat',dryrack:'rack',smokehouse:'smoke',oven:'oven',press:'press'}) as [string,I.Trade][]).map(([t,trade])=>[t,{from:4,make:(c:LateContext)=>I.craft(c,trade)}])),
+ fullingMill:{from:0,make:c=>I.craft(c,'fuller')},armoury:{from:0,make:c=>I.craft(c,'arms')},printShop:{from:0,make:c=>I.craft(c,'print')},powderMill:{from:0,make:c=>I.craft(c,'powder')},saltpetreWorks:{from:0,make:c=>I.craft(c,'salt')},mercuryWorks:{from:0,make:c=>I.craft(c,'kiln')},
+ // heat and iron
+ forge:{from:4,make:c=>I.forge(c,'forge')},bloomery:{from:4,make:c=>I.forge(c,'forge')},blastForge:{from:0,make:c=>I.forge(c,'blast')},steelworks:{from:0,make:c=>I.forge(c,'steel')},mint:{from:4,make:c=>I.forge(c,'mint')},silverYard:{from:0,make:c=>I.forge(c,'silver')},pumpHouse:{from:0,make:c=>I.forge(c,'pump')},
+ ironworks:{from:0,make:I.ironworks},brickworks:{from:0,make:I.brickworks},colliery:{from:0,make:c=>I.pit(c,'colliery')},coalPit:{from:0,make:c=>I.pit(c,'coal')},uraniumMine:{from:0,make:c=>I.pit(c,'uranium')},cottonMill:{from:0,make:I.mill},cottonGround:{from:0,make:I.cottonGround},guanoDiggings:{from:0,make:I.diggings},
+ // water below and above ground
+ fountainHouse:{from:4,make:c=>I.basins(c,'fountain')},drainWorks:{from:0,make:c=>I.basins(c,'drain')},waterworks:{from:0,make:c=>I.basins(c,'water')},sewageWorks:{from:0,make:c=>I.basins(c,'sewage')},wasteVault:{from:0,make:c=>I.basins(c,'waste')},iceWorks:{from:0,make:c=>I.basins(c,'ice')},
+ // wire, oil, air
+ powerStation:{from:0,make:I.powerStation},machineShop:{from:0,make:I.machineShop},oilWell:{from:0,make:I.oilWell},refinery:{from:0,make:I.refinery},nitrogenWorks:{from:0,make:I.nitrogen},radioStation:{from:0,make:I.radio},armourWorks:{from:0,make:c=>I.hangar(c,'tank')},airfield:{from:0,make:c=>I.hangar(c,'air')},golfCourse:{from:0,make:I.golf},
+ // the split atom
+ reactor:{from:0,make:I.reactor},enrichmentWorks:{from:0,make:I.enrichment},weaponsLab:{from:0,make:c=>I.lab(c,'weapons')},rocketBase:{from:0,make:I.silo},radarStation:{from:0,make:I.radar},
+ // chips, sums and daylight
+ chipWorks:{from:0,make:I.chips},dataHall:{from:0,make:I.dataHall},robotWorks:{from:0,make:c=>I.lab(c,'robots')},windFarm:{from:0,make:I.windFarm},soilWorks:{from:0,make:I.soil},spaceport:{from:0,make:c=>I.hangar(c,'space')},solarField:{from:0,make:I.solarField},batteryHouse:{from:0,make:I.battery},panelWorks:{from:0,make:I.panelWorks},
+ dome:{from:0,make:c=>I.dome(c,'home')},closedGarden:{from:0,make:c=>I.dome(c,'garden')},airWorks:{from:0,make:I.airWorks},growHouse:{from:0,make:I.growHouse},
 };
+/** A people may hold such a building before it is counted into the age (a craft found early): it is still built the way that age builds. */
+const OWN_AGE:Record<string,number>=Object.fromEntries([...Object.entries(AGE_BUILDINGS).map(([t,b])=>[t,b.age] as const),['ironworks',6],['brickworks',5],['colliery',6],['powerStation',7],['machineShop',7],['telegraphOffice',7]]);
 const isLarge=(c:{w:number})=>c.w>6.4;
 export const LATE_TYPES=()=>Object.keys(MAKERS);
 export const hasLateModel=(type:string,era:number)=>{const m=MAKERS[type];return !!m&&era>=m.from;};
 export function lateVariant(i:LateInput):LateVariant|null{
  const m=MAKERS[i.type];if(!m||i.era<m.from)return null;
- const age=Math.max(4,Math.min(10,Math.floor(i.era))),look=lookOfAge(age),civ:CivId=i.skin?.grammar??STYLE_OF_LAND[i.habitat??'plains']??'brythen',s=LATE_STYLES[civ][look];
+ const age=Math.max(4,OWN_AGE[i.type]??0,Math.min(10,Math.floor(i.era))),look=lookOfAge(age),civ:CivId=i.skin?.grammar??STYLE_OF_LAND[i.habitat??'plains']??'brythen',s=LATE_STYLES[civ][look];
  const count=m.count??OTHERS,index=hashSeed(i.worldSeed,'late',i.id)%count,wealth=i.prosperity===undefined?.35+.5*(index/Math.max(1,count-1)):i.prosperity<.34?.15:i.prosperity<.67?.5:.9;
  const wear=i.condition===undefined||i.condition>=.7?.1:i.condition>=.4?.4:.75,floors=Math.max(1,Math.min(10,Math.round(i.storeys??1))),w=Math.round(i.footprint.w*100)/100,d=Math.round(i.footprint.d*100)/100;
  const lookKey=look+(m===MAKERS.house||m===MAKERS.hut?'':age),skinKey=i.skin?.palette?i.skin.id+(i.skin.mode==='preset'?'':i.skin.palette.wall.hex+i.skin.palette.roof.hex+i.skin.palette.accent.hex+i.skin.palette.cloth.hex):'-';
@@ -35,7 +65,7 @@ export function lateVariant(i:LateInput):LateVariant|null{
   // Eaves and balconies may reach past the plot: then the whole house is drawn a little smaller, never squeezed, so roofs keep their pitch.
   let sw=1,sd=1,b=build(1,1);
   for(let n=0;n<4;n++){const q=specBounds({parts:b.k.parts} as BuildingSpec),fx=(w/2-.05)/Math.max(-q.minX,q.maxX),fz=(d/2-.05)/Math.max(-q.minZ,q.maxZ);if(fx>=1&&fz>=1)break;sw*=Math.min(1,fx*.995);sd*=Math.min(1,fz*.995);b=build(sw,sd);}
-  const {k,made}=b,spec:BuildingSpec={family:'late',variantKey:key,footprint:{w,d},parts:k.parts,entry:made.entry,notes:{reference:'docs/research/late-buildings.md'},
+  const {k,made}=b,spec:BuildingSpec={family:'late',variantKey:key,footprint:{w,d},parts:thin(k.parts),entry:made.entry,notes:{reference:'docs/research/late-buildings.md'},
    materials:lateMaterials(s,look,i.skin,i.earned,seededRandom(seed^0x5bd1),wear),tex:{era:Math.min(5,age),wear}};
   return fitToFootprint(spec,.05);
  }};

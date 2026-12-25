@@ -1,7 +1,7 @@
 /** Building parts of the later ages: bodies with real fronts, roofs with thickness, chimneys, balconies, tanks, masts. Pure: helpers push Parts.
  *  Metres, Y up, entrance +Z, `y` is the bottom of a part. Distance levels: 2 = always, 1 = near and middle, 0 = near only.
  *  Fronts are panes (../panes.ts), so a whole storey of windows costs two triangles at every distance. */
-import {beam,part,type LodTier,type Part,type PartAnim,type Rng} from '../../buildingParts';
+import {beam,floatingParts,part,partTriangles,type BuildingSpec,type LodTier,type Part,type PartAnim,type Rng} from '../../buildingParts';
 import type {CarvedMaterialId as M} from '../../carvedPalette';
 import type {PaneFrame,PaneKind} from '../panes';
 import {Shell,meshPart,type P2} from '../shell';
@@ -13,6 +13,18 @@ export type Front={k:PaneKind;bay?:number;n?:number;ny?:number;frame?:PaneFrame;
 const YAW:Record<Face,number>={f:0,b:Math.PI,l:-Math.PI/2,r:Math.PI/2};
 /** Panes stand this far in front of the wall: enough to win at a distance, too little to see. */
 export const PROUD=.03;
+/** What a building may cost at the middle and far distance, in triangles. Small parts are the first to stay behind; nothing may float. */
+export const LATE_CAPS={mid:360,far:130} as const;
+export function thin(parts:Part[]):Part[]{
+ const out=parts.slice(),size=(p:Part)=>p.shape==='pane'?p.size[0]*p.size[1]:Math.max(p.size[0]*p.size[1],p.size[1]*p.size[2],p.size[0]*p.size[2]);
+ for(const [tier,cap] of [[2,LATE_CAPS.far],[1,LATE_CAPS.mid]] as const){
+  const at=()=>out.map((p,i)=>({p,i})).filter(q=>q.p.lod>=tier&&(q.p.onlyFrom??0)<=tier),drop=(i:number)=>{const p=out[i];out[i]=p.onlyFrom&&p.onlyFrom>=tier?{...p,lod:tier,onlyFrom:3 as LodTier}:{...p,lod:(tier-1) as LodTier};};
+  let n=at().reduce((s,q)=>s+partTriangles(q.p),0);
+  if(n>cap)for(const {p,i} of at().filter(q=>!q.p.anim).sort((a,b)=>size(a.p)/partTriangles(a.p)-size(b.p)/partTriangles(b.p)||a.i-b.i)){if(n<=cap)break;if(p.size[1]>3.5&&p.shape!=='pane')continue;drop(i);n-=partTriangles(p);}
+  for(let k=0;k<6;k++){const live=at(),f=floatingParts({parts:live.map(q=>q.p)} as BuildingSpec);if(!f.length)break;for(const j of f)drop(live[j].i);}
+ }
+ return out.filter(p=>(p.onlyFrom??0)<=2);
+}
 export class Kit{
  parts:Part[]=[];
  /** mouths of chimneys and stacks, for smoke: x, top, z, and how much */
@@ -23,7 +35,10 @@ export class Kit{
  pick<T>(a:readonly T[]):T{return a[Math.min(a.length-1,Math.floor(this.r()*a.length))];}
  chance(p:number){return this.r()<p;}
  box(m:Mat,w:number,h:number,d:number,x:number,y:number,z:number,lod:LodTier=2,rot?:V,taper?:[number,number]){const p=part('box',m,[w,h,d],[x,y,z],lod,rot);this.parts.push(taper?{...p,taper}:p);}
- cyl(m:Mat,dia:number,h:number,x:number,y:number,z:number,lod:LodTier=2,sides=8,top=dia,rot?:V){this.parts.push(part('cylinder',m,[dia,h,top],[x,y,z],lod,rot,sides));}
+ cyl(m:Mat,dia:number,h:number,x:number,y:number,z:number,lod:LodTier=2,sides=8,top=dia,rot?:V){
+  const p=(l:LodTier,n:number)=>part('cylinder',m,[dia,h,top],[x,y,z],l,rot,n);
+  if(lod===0||sides<=6)this.parts.push(p(lod,sides));else this.parts.push(p(0,sides),{...p(lod,Math.max(5,Math.round(sides*.6))),onlyFrom:1}); // rounder near the camera only
+ }
  shape(s:Part['shape'],m:Mat,w:number,h:number,d:number,x:number,y:number,z:number,lod:LodTier=2,rot?:V,sides?:number){this.parts.push(part(s,m,[w,h,d],[x,y,z],lod,rot,sides));}
  beam(m:Mat,a:V,b:V,t=.1,lod:LodTier=1){this.parts.push(beam(m,a,b,t,lod));}
  post(m:Mat,x:number,z:number,y:number,h:number,t=.14,lod:LodTier=1){this.box(m,t,h,t,x,y,z,lod);}
@@ -46,7 +61,10 @@ export class Kit{
  }
  /** Turned smooth shape from a profile of [radius, height], bottom to top. `at` turns it into a leaf-soft clump or a glass dome alike. */
  lathe(m:Mat,prof:P2[],x:number,y:number,z:number,sides=10,lod:LodTier=2,squash=1){
-  const s=new Shell();s.lathe(x,0,z,prof,sides,{squash});const {onlyFrom:_,...p}=meshPart(m,s,lod);void _;this.parts.push({...p,pos:[p.pos[0],p.pos[1]+y,p.pos[2]]});
+  const put=(l:LodTier,n:number,from:LodTier|undefined,pr:P2[])=>{const s=new Shell();s.lathe(x,0,z,pr,n,{squash});const {onlyFrom:_,...p}=meshPart(m,s,l);void _;this.parts.push({...p,pos:[p.pos[0],p.pos[1]+y,p.pos[2]],...(from!==undefined?{onlyFrom:from}:{})});};
+  if(lod===0){put(0,sides,undefined,prof);return;}
+  // further away: fewer sides, and profile points that hardly bend the outline left out
+  const few=prof.length<5?prof:prof.filter((_,i)=>i===0||i===prof.length-1||i%2===0);put(0,sides,undefined,prof);put(lod,Math.max(5,Math.round(sides*.6)),1,few);
  }
  // ---------------------------------------------------------------- roofs. (x,z) middle, y = eave
  /** Gable roof with real thickness: a wall triangle under two slabs. axis = direction of the ridge. */
@@ -57,7 +75,8 @@ export class Kit{
   for(const s of [-1,1]){// slab: width L along the slope, its lower edge at the eave
    const mx=s*(half+over)/2,my=y+(rise-cut)/2-.02,roll=-s*a;
    const p:V=axis==='z'?[x+mx,my,z]:[x,my,z-mx];
-   this.parts.push(part('box',roof,[L,th,len+2*ends],p,lod,axis==='z'?[0,0,roll]:[0,Math.PI/2,roll]));}
+   this.parts.push(part('box',roof,[L,th,len+2*ends],p,Math.min(lod,1) as LodTier,axis==='z'?[0,0,roll]:[0,Math.PI/2,roll]));
+   if(lod===2){const n=this.parts.length,yaw=axis==='x'?(s<0?0:Math.PI):s*Math.PI/2,e=half+over;this.sheet({k:'plain',n:1},len+2*ends,L,axis==='z'?x+s*e:x,y-cut+.03,axis==='z'?z:z-s*e,a,yaw,roof);this.parts[n]={...this.parts[n],onlyFrom:2};}}
   const rl=len+2*ends-.04;this.box(roof,axis==='x'?rl:.2,.12,axis==='x'?.2:rl,x,y+rise+th*.55,z,1);
   return y+rise;
  }
@@ -87,9 +106,10 @@ export class Kit{
  }
  /** Round vault, axis along x or z; a drum lying half inside the walls. */
  vault(roof:Mat,w:number,d:number,x:number,y:number,z:number,axis:'x'|'z',flatness=0,lod:LodTier=2,sides=10,over=.12){
-  const span=(axis==='x'?d:w)+2*over,len=(axis==='x'?w:d)+2*over,sink=flatness*span/2;
-  this.parts.push(part('cylinder',roof,[span,len,span],axis==='z'?[x,y-sink,z-len/2]:[x-len/2,y-sink,z],lod,axis==='z'?[Math.PI/2,0,0]:[Math.PI/2,Math.PI/2,0],sides));
-  return y+span/2-sink;
+  const span=(axis==='x'?d:w)+2*over,len=(axis==='x'?w:d)+2*over,R=span/2,k=Math.max(.2,Math.min(1-flatness,y/R*.97)),n0=this.parts.length;
+  this.cyl(roof,span,len,axis==='z'?x:x-len/2,y,axis==='z'?z-len/2:z,lod,sides,span,axis==='z'?[Math.PI/2,0,0]:[Math.PI/2,Math.PI/2,0]);
+  for(let i=n0;i<this.parts.length;i++)this.parts[i]={...this.parts[i],oval:k}; // a low vault is an oval drum; its lower half stays inside the walls
+  return y+R*k;
  }
  /** Half a ball on y; k stretches its height. `point` > 0 draws it to a tip. */
  dome(m:Mat,dia:number,x:number,y:number,z:number,k=1,lod:LodTier=2,point=0,sides=12){const R=dia/2,h=R*k,n=4,p:P2[]=[];for(let i=0;i<=n;i++){const a=i/n*Math.PI/2;p.push([Math.max(i===n?0:.02,R*Math.cos(a)*(1+point*.5*Math.sin(2*a))),h*Math.sin(a)*(1+point*(i/n)*(i/n))]);}this.lathe(m,p,x,y,z,sides,lod);return y+h*(1+point);}

@@ -56,6 +56,7 @@ export const PANE_KINDS={
  bands:K(9,1,1,0,0,1,1,.0,.0,0,.0,.0),
  cushion:K(10,1,1,0,0,1,1,.07,.0,0,.8,.45),
  porthole:K(13,.5,.5,.3,1,1,1,.06,.04,0,.7,.5),
+ /** no windows: just the wall or roof itself, in two triangles */plain:K(14,1,1,0,0,1,1,0,0,0,0,0),
  vents:K(6,.7,.5,.3,0,1,6,.05,.05,0,.0,.0),
 } as const satisfies Record<string,Row>;
 export const PANE_KIND_IDS=Object.keys(PANE_KINDS) as PaneKind[];
@@ -96,6 +97,7 @@ export function samplePane(code:number,u:number,v:number,seed:number,base:readon
  const d=paneDecode(code),[t,w,h,y,a,mx,my,f,s,sh,lit,tone]=ROWS[d.kind],bw=d.bw,bh=d.bh,cx=Math.floor(u),cy=Math.floor(v),X=fr(u)*bw,Y=fr(v)*bh,id=hash2(cx+seed*57,cy+seed*131);
  const on=hash2(cx*3.7+seed*91+1.3,cy*5.1+seed*17)<lit?1:0,F=FRAMES[d.frame],out:PaneSample={r:base[0],g:base[1],b:base[2],gloss:0,glow:0,tone};
  const paint=(c:readonly number[],k:number)=>{out.r=mix(out.r,c[0],k);out.g=mix(out.g,c[1],k);out.b=mix(out.b,c[2],k);};
+ if(t===14)return out;
  if(t===3){const k=.78+.22*Math.sin(u*bw*21);paint([base[0]*k,base[1]*k,base[2]*k],Math.min(1,.12/Math.max(px,1e-4)*.8));out.gloss=.25;return out;}
  if(t===9){const k=fr(v*bh/.62)<.5?1:.62;paint([base[0]*k,base[1]*k*(k<1?.86:1),base[2]*k*(k<1?.74:1)],1);return out;}
  if(t===12){const k=1-.38*line(Math.abs(fr(u*bw/.24)-.5)*.24,.016,px);paint([base[0]*k,base[1]*k,base[2]*k],1);return out;}
@@ -163,6 +165,7 @@ void paneDraw(inout vec3 col,vec2 uv,float code,float seed){
  int kind=int(floor(b1/8.0));vec3 F=PANE_F[int(mod(b1,8.0))],base=col;vec4 A=PANE_A[kind],B=PANE_B[kind],C=PANE_C[kind];
  float t=A.x,w=A.y,h=A.z,y=A.w,a=B.x,mx=B.y,my=B.z,f=B.w,s=C.x,sh=C.y,lit=C.z;paneTone=C.w;
  vec2 cell=floor(uv),fw=fwidth(uv)*vec2(bw,bh);float px=max(max(fw.x,fw.y),0.002),X=fract(uv.x)*bw,Y=fract(uv.y)*bh,id=pHash(cell.x+seed*57.0,cell.y+seed*131.0),on=pHash(cell.x*3.7+seed*91.0+1.3,cell.y*5.1+seed*17.0)<lit?1.0:0.0;
+ if(t==14.0)return;
  if(t==3.0){float k=0.78+0.22*sin(uv.x*bw*21.0);col=mix(col,base*k,min(1.0,0.096/px));paneGloss=0.25;return;}
  if(t==9.0){if(fract(uv.y*bh/0.62)>=0.5)col=base*vec3(0.62,0.533,0.459);return;}
  if(t==12.0){col=base*(1.0-0.38*pLine(abs(fract(uv.x*bw/0.24)-0.5)*0.24,0.016,px));return;}

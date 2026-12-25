@@ -16,7 +16,7 @@ export function roofOn(k:Kit,s:LateStyle,kind:RoofKind,w:number,d:number,x:numbe
   case 'gableFront':case 'step':case 'curl':{const rise=w/2*steep*k.rnd(1,1.25),top=k.gable(M.roof,wall,w,d,x,y,z,'z',rise,.24,2,thatch?.24:.13,kind==='gableFront'?.22:-.06);
    k.pane({...win,n:1},'f',Math.min(1.1,w*.3),rise*.46,x,y+rise*.1,z+d/2,wall,2);
    if(kind==='step')for(const f of [1,-1]){const n=4;for(let i=0;i<n;i++)k.box(wall,(w+.3)*(1-i/n),rise/n+.12,.2,x,y+rise*i/n,z+f*(d/2-.02),f>0?2:1);k.box(M.trim,.34,.3,.24,x,top+.1,z+f*(d/2-.02),1);if(f>0)k.pane({...win,n:1},'f',Math.min(1.1,w*.3),rise*.42,x,y+rise*.08,z+d/2+.08,wall,2);}
-   if(kind==='curl'){k.box(wall,w+.1,rise*.42,.2,x,y,z+d/2-.02,2,undefined,[.74,1]);k.box(wall,w*.6,rise*.5,.2,x,y+rise*.42,z+d/2-.02,2,undefined,[.62,1]);k.cyl(M.trim,w*.36,.24,x,y+rise*.98,z+d/2-.14,1,10,w*.36,[Math.PI/2,0,0]);k.pane({...win,n:1},'f',Math.min(1.1,w*.3),rise*.42,x,y+rise*.06,z+d/2+.09,wall,2);
+   if(kind==='curl'){k.box(wall,w+.1,rise*.42,.2,x,y,z+d/2-.02,2,undefined,[.74,1]);k.box(wall,w*.6,rise*.5,.2,x,y+rise*.42,z+d/2-.02,2,undefined,[.62,1]);k.cyl(wall,Math.min(1.5,w*.36),.24,x,y+rise*.98,z+d/2-.14,1,10,Math.min(1.5,w*.36),[Math.PI/2,0,0]);k.pane({...win,n:1},'f',Math.min(1.1,w*.3),rise*.42,x,y+rise*.06,z+d/2+.09,wall,2);
     for(const sx of [-1,1])k.box(M.trim,.2,.42,.26,x+sx*w*.46,y+.02,z+d/2,1);}
    return {y,top,w,d,rise,flat:false};}
   case 'gableSide':{const rise=d/2*steep*k.rnd(.95,1.2),top=k.gable(M.roof,wall,w,d,x,y,z,'x',rise,.26,2,thatch?.24:.13,.16);return {y,top,w,d,rise,flat:false};}
