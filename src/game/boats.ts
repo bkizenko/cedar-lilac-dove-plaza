@@ -16,6 +16,7 @@ import type {Game} from './sim';
 import type {Unit,Building} from './types';
 import {HAULAGE,beginHaulageWork,resumeHaulageProject} from './haulage';
 import {waterNavigation} from './waterTravel';
+import {waterChart} from './waterNavigation';
 import {driftAt} from './riverCurrents';
 import {navalSpeedFactor} from './navalFleet';
 import {hullLimit} from './sea/harbour';
@@ -109,7 +110,7 @@ export function boatWaterLabel(nav:{width:number;labels:ArrayLike<number>},cell:
  return best;
 }
 export function riverboatDestination(g:Game,b:Pick<Riverboat,'x'|'z'>,x:number,z:number,closestWhenUnexplored=false){
- const nav=waterNavigation(g,true),cell=g.world.size/nav.width;
+ const nav=waterChart(g),cell=g.world.size/nav.width;
  const idx=(px:number,pz:number)=>Math.floor((pz+(g.world.size/2))/cell)*nav.width+Math.floor((px+(g.world.size/2))/cell);
  const label=boatWaterLabel(nav,cell,g.world.size,b.x,b.z);if(!label)return null;
  let best:{x:number;z:number}|null=null,score=Infinity;
