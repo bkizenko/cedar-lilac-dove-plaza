@@ -1,0 +1,4 @@
+scripts/foragers.test.mjs
+scripts/wild-craft-food-priority.test.mjs
+scripts/sea-war.test.mjs
+scripts/sea-harbour.test.mjs
