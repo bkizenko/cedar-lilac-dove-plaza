@@ -1,0 +1,10 @@
+typecheck	ok
+naval-fleet.test.mjs	ok	# pass 11
+commerce.test.mjs	ok	# pass 7
+sea-harbour.test.mjs	ok	# pass 5
+sea-raiders.test.mjs	ok	# pass 3
+sea-war.test.mjs	ok	# pass 14
+deals.test.mjs	ok	# pass 12
+own-shores.test.mjs	ok	# pass 2
+save-always-opens.test.mjs	ok	# pass 15
+rival-invasion.test.mjs	ok	# pass 13
