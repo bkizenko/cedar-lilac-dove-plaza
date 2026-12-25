@@ -1,0 +1,69 @@
+typecheck	ok
+stray-people.test.mjs	ok	# pass 11
+tall-town.test.mjs	ok	# pass 4
+wall-gang.test.mjs	ok	# pass 7
+foragers.test.mjs	ok	# pass 16
+commons.test.mjs	ok	# pass 5
+tree-approach.test.mjs	ok	# pass 2
+bigger-taller.test.mjs	ok	# pass 29
+local-corridor.test.mjs	ok	# pass 6
+traffic-bottlenecks.test.mjs	ok	# pass 6
+stalled-detour.test.mjs	ok	# pass 3
+solo-recall.test.mjs	ok	# pass 2
+battle.test.mjs	ok	# pass 12
+mind-town.test.mjs	ok	# pass 6
+soldier-orders.test.mjs	ok	# pass 8
+town-auto.test.mjs	FAILED
+town-auto.test.mjs	not ok 4 - a live settlement decision from Reports dispatches a party once
+town-auto.test.mjs	  ---
+town-auto.test.mjs	  duration_ms: 3322.656197
+town-auto.test.mjs	  type: 'test'
+town-auto.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-auto.test.mjs:41:1'
+town-auto.test.mjs	  failureType: 'testCodeFailure'
+town-auto.test.mjs	  error: |-
+town-auto.test.mjs	    Expected values to be strictly equal:
+town-auto.test.mjs	    
+town-auto.test.mjs	    2 !== 3
+town-auto.test.mjs	    
+town-auto.test.mjs	  code: 'ERR_ASSERTION'
+town-auto.test.mjs	  name: 'AssertionError'
+town-auto.test.mjs	  expected: 3
+town-auto.test.mjs	  actual: 2
+town-purpose.test.mjs	ok	# pass 8
+outpost-towns.test.mjs	ok	# pass 7
+save-always-opens.test.mjs	ok	# pass 15
+sea-raiders.test.mjs	ok	# pass 3
+raider-settlement.test.mjs	ok	# pass 3
+town-production.test.mjs	ok	# pass 4
+raider-bands.test.mjs	FAILED
+raider-bands.test.mjs	not ok 3 - a band sails to the second town, robs it, and what it learns goes home with it
+raider-bands.test.mjs	  ---
+raider-bands.test.mjs	  duration_ms: 12452.18732
+raider-bands.test.mjs	  type: 'test'
+raider-bands.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/raider-bands.test.mjs:37:1'
+raider-bands.test.mjs	  failureType: 'testCodeFailure'
+raider-bands.test.mjs	  error: 'a file of boats, 0.1 m wide'
+raider-bands.test.mjs	  code: 'ERR_ASSERTION'
+raider-bands.test.mjs	  name: 'AssertionError'
+raider-bands.test.mjs	  expected: true
+raider-bands.test.mjs	  actual: false
+raider-bands.test.mjs	  operator: '=='
+raider-bands.test.mjs	  stack: |-
+raider-bands.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/raider-bands.test.mjs:41:54
+raider-bands.test.mjs	    seeded (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/raider-bands.test.mjs:13:140)
+town-walls.test.mjs	FAILED
+town-walls.test.mjs	not ok 10 - siege: a rival army sent at the hall break one way in through a finished wall
+town-walls.test.mjs	  ---
+town-walls.test.mjs	  duration_ms: 8677.309035
+town-walls.test.mjs	  type: 'test'
+town-walls.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:122:45'
+town-walls.test.mjs	  failureType: 'testCodeFailure'
+town-walls.test.mjs	  error: 'they break in'
+town-walls.test.mjs	  code: 'ERR_ASSERTION'
+town-walls.test.mjs	  name: 'AssertionError'
+town-walls.test.mjs	  expected: true
+town-walls.test.mjs	  actual: false
+town-walls.test.mjs	  operator: '=='
+town-walls.test.mjs	  stack: |-
+town-walls.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:131:9
+town-walls.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:7:225)
