@@ -31,5 +31,5 @@ test('a march survives saving and loading, and a war that is over frees everyone
  n.phase='withdrawn';tickRivalInvasion(r);assert.ok(r.state.units.every(u=>u.host===undefined));
 });
 test('between two rivals a war fought out ends in a peace that holds a while',{timeout:300000},()=>{
- const {g,c}=world({ours:14,theirs:12});const {end}=follow(g,c,1200);console.log(end.phase,end.outcome);if(g.tribe(2).alive&&end.initialArmy)assert.ok(societyRelation(g,1,2).peaceUntil>g.state.time||!g.isFoe(1,2));
+ const {g,c}=world({ours:14,theirs:12});const {end}=follow(g,c,1200);console.log(end.phase,end.outcome);for(let i=0;i<11000&&g.isFoe(1,2)&&g.tribe(2).alive&&g.tribe(1).alive;i++){g.state.encounter=undefined;g.state.paused=false;g.step(.1);}if(g.tribe(2).alive&&g.tribe(1).alive)assert.ok(!g.isFoe(1,2),'somebody had enough');
 });

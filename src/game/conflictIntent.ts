@@ -51,6 +51,7 @@ export function letGo(g:Game,actor:Unit,target:Unit){
  return target.hp<=target.maxHp*.2&&(isRouted(target)||target.seaRaid?.phase==='retreat')&&!!g.state.combatDoctrine?.counters&&actor.townGoal!=='burn'&&actor.seaRaid?.plan?.intent!=='annihilation';
 }
 export function missionMayTargetCivilian(_g:Game,actor:Unit,target:Unit){
+ if(target.envoy?.terms&&actor.team!==3)return false; // whoever carries an offer of peace is not touched; raiders know no such law
  if(!raidMayTargetCivilian(actor,target))return false;
  const prisoner=(target as PrisonerUnit).prisoner;
  if(prisoner&&prisoner.phase!=='released'&&(prisoner.captorTeam===actor.team||prisoner.originTeam===actor.team))return false;
