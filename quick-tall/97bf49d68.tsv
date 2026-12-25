@@ -1,0 +1,49 @@
+typecheck	ok
+diagt-c.test.mjs	FAILED
+diagt-c.test.mjs	not ok 1 - tall 77 age 2
+diagt-c.test.mjs	  ---
+diagt-c.test.mjs	  duration_ms: 285606.679136
+diagt-c.test.mjs	  type: 'test'
+diagt-c.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/diagt-c.test.mjs:1:67'
+diagt-c.test.mjs	  failureType: 'testCodeFailure'
+diagt-c.test.mjs	  error: |-
+diagt-c.test.mjs	    Y5.0 age 0 people 12 wood 68 stone 0
+diagt-c.test.mjs	    hearth wattle 1fl: This kind of building stays low (new 4w 4s) | hut wattle 1fl: This kind of building stays low (new 40w 0s) | quarry timberFrame 1fl: This kind of building stays low (new 18w 0s) | warehouse timberFrame 1fl: 42w 0s (new 60w 0s) | workshop timberFrame 1fl: 7w 2s (new 18w 2s) | tailor wattle 1fl: 4w 0s (new 8w 0s) | smokehouse wattle 1fl: This kind of building stays low (new 12w 6s)
+diagt-c.test.mjs	    warehouse: done in 104s | workshop: done in 49s | tailor: done in 41s
+diagt-c.test.mjs	  code: 'ERR_ASSERTION'
+diagt-c.test.mjs	  name: 'AssertionError'
+diagt-c.test.mjs	  operator: 'fail'
+diagt-c.test.mjs	  stack: |-
+diagt-c.test.mjs	    tall (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/diag-tall.mjs:15:35)
+diagt-a.test.mjs	FAILED
+diagt-a.test.mjs	not ok 1 - tall 21 age undefined
+diagt-a.test.mjs	  ---
+diagt-a.test.mjs	  duration_ms: 294420.817897
+diagt-a.test.mjs	  type: 'test'
+diagt-a.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/diagt-a.test.mjs:1:67'
+diagt-a.test.mjs	  failureType: 'testCodeFailure'
+diagt-a.test.mjs	  error: |-
+diagt-a.test.mjs	    Y5.0 age 0 people 28 wood 34 stone 3
+diagt-a.test.mjs	    hearth wattle 1fl: This kind of building stays low (new 4w 4s) | hut wattle 1fl: This kind of building stays low (new 40w 0s) | quarry timberFrame 1fl: This kind of building stays low (new 18w 0s) | townhall timberFrame 1fl: 7w 0s (new 60w 0s) | workshop timberFrame 1fl: 7w 2s (new 18w 2s) | threshingFloor timberFrame 1fl: This kind of building stays low (new 6w 2s) | grindingStone rubbleStone 1fl: This kind of building stays low (new 2w 6s) | oven timberFrame 1fl: This kind of building stays low (new 8w 8s) | tailor wattle 1fl: 3w 0s (new 8w 0s) | henhouse timberFrame 1fl: This kind of building stays low (new 12w 0s)
+diagt-a.test.mjs	    townhall: done in 53s | workshop: done in 118s | tailor: done in 39s
+diagt-a.test.mjs	  code: 'ERR_ASSERTION'
+diagt-a.test.mjs	  name: 'AssertionError'
+diagt-a.test.mjs	  operator: 'fail'
+diagt-a.test.mjs	  stack: |-
+diagt-a.test.mjs	    tall (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/diag-tall.mjs:15:35)
+diagt-b.test.mjs	FAILED
+diagt-b.test.mjs	not ok 1 - tall 345 age 1
+diagt-b.test.mjs	  ---
+diagt-b.test.mjs	  duration_ms: 316799.726848
+diagt-b.test.mjs	  type: 'test'
+diagt-b.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/diagt-b.test.mjs:1:67'
+diagt-b.test.mjs	  failureType: 'testCodeFailure'
+diagt-b.test.mjs	  error: |-
+diagt-b.test.mjs	    Y5.0 age 0 people 24 wood 111 stone 11
+diagt-b.test.mjs	    hearth wattle 1fl: This kind of building stays low (new 4w 4s) | hut wattle 1fl: This kind of building stays low (new 40w 0s) | workshop timberFrame 1fl: 7w 2s (new 18w 2s) | quarry timberFrame 1fl: This kind of building stays low (new 18w 0s) | kiln timberFrame 1fl: This kind of building stays low (new 8w 8s) | townhall timberFrame 1fl: 7w 0s (new 40w 0s) | dryrack wattle 1fl: This kind of building stays low (new 4w 0s) | potter wattle 1fl: This kind of building stays low (new 8w 2s) | warehouse timberFrame 1fl: 27w 0s (new 60w 0s) | tailor wattle 1fl: 3w 0s (new 8w 0s)
+diagt-b.test.mjs	    workshop: done in 48s | townhall: done in 47s | warehouse: done in 64s | tailor: done in 38s
+diagt-b.test.mjs	  code: 'ERR_ASSERTION'
+diagt-b.test.mjs	  name: 'AssertionError'
+diagt-b.test.mjs	  operator: 'fail'
+diagt-b.test.mjs	  stack: |-
+diagt-b.test.mjs	    tall (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/diag-tall.mjs:15:35)
