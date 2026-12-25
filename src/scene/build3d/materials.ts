@@ -37,10 +37,10 @@ export function matTable(ground:Ground,skin:CivMaterials|undefined,seed:number,e
   'b.cloth':{hex:cloth,roughness:.95,course:'earth'},'b.cloth2':{hex:blend(cloth,'#d8ccb0',.65),roughness:.95,course:'earth'},'b.pale':{hex:'#cbbd9c',roughness:.95,course:'earth'},
   'b.paint':{hex:paint,roughness:.85,course:'stucco'},'b.trim':{hex:trim,roughness:.8,course:'log'},'b.door':{hex:j(blend(L.timber,paint,era<2?.08:.12+.25*wealth)),roughness:.85,course:'plank'},
   'b.clay':{hex:calm(j(L.clay??'#a8704f')),roughness:.88,course:'earth'},'b.oven':{hex:calm(j(blend(L.mud,'#a8704f',.3))),roughness:.95,course:'daub'},'b.earth':{hex:j(light(L.mud,.9)),roughness:1,course:'earth'},'b.ash':{hex:'#77726a',roughness:1,course:'earth'},'b.char':{hex:'#2c2723',roughness:1},
-  'b.herb':{hex:'#6f8646',roughness:.9},'b.liquor':{hex:'#4a3220',roughness:.35},'b.fruit':{hex:'#a4552f',roughness:.8},'b.meat':{hex:'#7d3f31',roughness:.8},'b.bone':{hex:'#d8cdb2',roughness:.85},'b.metal':{hex:era>=2?'#5b5c60':'#a8743c',roughness:.45},'b.slag':{hex:'#3b3430',roughness:.7,course:'polygonal'},
+  'b.herb':{hex:'#6f8646',roughness:.9},'b.liquor':{hex:'#4a3220',roughness:.35},'b.salt':{hex:'#e4e2da',roughness:.8,course:'earth'},'b.ore':{hex:'#7f4a34',roughness:.95,course:'polygonal'},'b.coin':{hex:'#c39a4a',roughness:.4},'b.fruit':{hex:'#a4552f',roughness:.8},'b.meat':{hex:'#7d3f31',roughness:.8},'b.bone':{hex:'#d8cdb2',roughness:.85},'b.metal':{hex:era>=2?'#5b5c60':'#a8743c',roughness:.45},'b.slag':{hex:'#3b3430',roughness:.7,course:'polygonal'},
  };
  // the textures take a good third of the light away; dark things stay dark
  for(const k in t)if(!DARK.has(k))t[k]={...t[k],hex:light(t[k].hex,1.22)};
  return t;
 }
-const DARK=new Set(['b.char','b.liquor','b.slag','b.ash','b.meat','b.lime','b.bone','b.metal']);
+const DARK=new Set(['b.char','b.liquor','b.slag','b.ash','b.meat','b.lime','b.bone','b.metal','b.salt']);
