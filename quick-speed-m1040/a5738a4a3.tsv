@@ -1,0 +1,51 @@
+typecheck	ok
+world-feed.test.mjs	ok	# pass {"kb":"378","ms":"5.6","whole":"588"}
+# pass 1
+world-away.test.mjs	FAILED
+world-away.test.mjs	not ok 1 - the world runs elsewhere, the page follows, and what the player does happens in both
+world-away.test.mjs	  ---
+world-away.test.mjs	  duration_ms: 27095.812825
+world-away.test.mjs	  type: 'test'
+world-away.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/world-away.test.mjs:20:1'
+world-away.test.mjs	  failureType: 'testCodeFailure'
+world-away.test.mjs	  error: |-
+world-away.test.mjs	    Expected values to be strictly equal:
+world-away.test.mjs	    
+world-away.test.mjs	    false !== true
+world-away.test.mjs	    
+world-away.test.mjs	  code: 'ERR_ASSERTION'
+world-away.test.mjs	  name: 'AssertionError'
+world-away.test.mjs	  expected: true
+world-away.test.mjs	  actual: false
+world-away.test.mjs	--
+world-away.test.mjs	not ok 2 - an old message does not undo a new order, and goods that came in meanwhile are not lost
+world-away.test.mjs	  ---
+world-away.test.mjs	  duration_ms: 21962.936917
+world-away.test.mjs	  type: 'test'
+world-away.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/world-away.test.mjs:32:1'
+world-away.test.mjs	  failureType: 'testCodeFailure'
+world-away.test.mjs	  error: "Cannot read properties of null (reading 'tribe')"
+world-away.test.mjs	  code: 'ERR_TEST_FAILURE'
+world-away.test.mjs	  name: 'TypeError'
+world-away.test.mjs	  stack: |-
+world-away.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/world-away.test.mjs:34:4)
+world-away.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+world-away.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+world-away.test.mjs	    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+world-away.test.mjs	    Test.postRun (node:internal/test_runner/test:1173:19)
+world-away.test.mjs	--
+world-away.test.mjs	not ok 3 - when the worker fails the page has a whole world and goes on by itself
+world-away.test.mjs	  ---
+world-away.test.mjs	  duration_ms: 22081.390182
+world-away.test.mjs	  type: 'test'
+world-away.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/world-away.test.mjs:38:1'
+world-away.test.mjs	  failureType: 'testCodeFailure'
+world-away.test.mjs	  error: "Cannot set properties of null (setting 'step')"
+world-away.test.mjs	  code: 'ERR_TEST_FAILURE'
+world-away.test.mjs	  name: 'TypeError'
+world-away.test.mjs	  stack: |-
+world-away.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/world-away.test.mjs:39:61)
+world-away.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+world-away.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+world-away.test.mjs	    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+world-away.test.mjs	    Test.postRun (node:internal/test_runner/test:1173:19)
