@@ -1,0 +1,58 @@
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console BUILD tachments
+claude
+desktop
+docs
+eslint.config.mjs
+local-play.html
+look-run.mjs
+look.mjs
+look.txt
+migrations
+node_modules
+out
+package-lock.json
+package.json
+public
+run_loop.sh
+scripts
+server
+src
+startup.sh
+tools
+tsconfig.check.json
+tsconfig.json
+vite.config.ts
+vite.local.config.mjs
+
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console PERF 16x s=12.0 fps=47.2 commits/s=4.2 react ms/s=0.0 dom changes/s=41 style ms/s=7.3 layout ms/s=1.3 script ms/s=839 
+console   16x Campaign 24x NaN | DragBox 24x NaN | HudRoot 24x NaN | HudHearth 24x NaN | UiThemeBoot 24x NaN | GlassLook 24x NaN | AlertPins 24x NaN | OldSaveNoteCard 24x NaN
+console   16x SavedCue 24x NaN | DeedPopup 26x NaN | DeedNote 17x NaN | Carved 188x NaN | QuietSeasonCue 24x NaN | PreviouslyCard 32x NaN | WhileAwayDigest 24x NaN | LoadedSaveCard 24x NaN
+console   16x YearEndReview 24x NaN | DisputeChip 32x NaN | CriticalNotice 24x NaN | PeaceSheet 24x NaN | TownWarCard 24x NaN | WarPopup 32x NaN | ResourceBar 24x NaN | SupplyBar 24x NaN
+console   16x FoldMin 105x NaN | fwd 1122x NaN | SocietyFlag 24x NaN | Still 294x NaN | GameTooltip 420x NaN | SupplyIcon 87x NaN | TimeCard 24x NaN | WindReadout 24x NaN
+console   16x WindArrow 24x NaN | NotesStack 24x NaN | PriorityStack 24x NaN | FirstNeedsStrip 24x NaN | InfoCard 24x NaN | RaidNote 24x NaN | RulerEventToast 24x NaN | WorkDeliveryCue 26x NaN
+console Failed to load resource: the server responded with a status of 404 ()
+console PROF react 9.1 ms/s
+console   PROF 7.3 workLoopSync index-Dh-u2g1N.js:7286 | 7.3 renderRootSync index-Dh-u2g1N.js:7238 | 6.5 beginWork index-Dh-u2g1N.js:5337 | 5.8 renderWithHooks index-Dh-u2g1N.js:3594
+console   PROF 5.4 updateFunctionComponent index-Dh-u2g1N.js:4978 | 1.9 updateMemo index-Dh-u2g1N.js:4195 | 1.9 exports.useMemo index-Dh-u2g1N.js:385 | 1.9 HudHearth routes-BfTN0GzR.js:133326
+console   PROF 1.6 useGlanceAlerts routes-BfTN0GzR.js:118407 | 1.6 commitRoot index-Dh-u2g1N.js:7472 | 1.6 commitRootWhenReady index-Dh-u2g1N.js:7106 | 1.4 commitMutationEffectsOnFiber index-Dh-u2g1N.js:6366
+console   PROF 1.4 recursivelyTraverseMutationEffects index-Dh-u2g1N.js:6330 | 1.4 flushMutationEffects index-Dh-u2g1N.js:7514 | 1.1 measureVillageWorkload armor-DXKuQRcz.js:78940 | 1.1 workloadOf routes-BfTN0GzR.js:114667
+console   PROF 1.1 anon routes-BfTN0GzR.js:118409 | 1.0 PeaceSheet routes-BfTN0GzR.js:114220 | 1.0 commitHostUpdate index-Dh-u2g1N.js:5947 | 1.0 stepSlice armor-DXKuQRcz.js:143943
+console   PROF 1.0 stepParts armor-DXKuQRcz.js:143893 | 1.0 moreOfStep armor-DXKuQRcz.js:143870 | 1.0 finishStep armor-DXKuQRcz.js:143886 | 1.0 get game engine-DoJsEbHO.js:56648
+console   PROF 0.7 SupplyBar routes-BfTN0GzR.js:118028 | 0.6 updateProperties index-Dh-u2g1N.js:8683 | 0.5 detectAlerts routes-BfTN0GzR.js:114486 | 0.5 anon routes-BfTN0GzR.js:118414
+console   PROF 0.5 updateForwardRef index-Dh-u2g1N.js:4807 | 0.5 completeWork index-Dh-u2g1N.js:5514 | 0.5 anon armor-DXKuQRcz.js:79628 | 0.4 PriorityStack routes-BfTN0GzR.js:118483
+console   PROF 0.4 setProp index-Dh-u2g1N.js:8302 | 0.4 collectedWaterDemand armor-DXKuQRcz.js:150952 | 0.4 tickAnimals armor-DXKuQRcz.js:75906 | 0.4 tickWildlife armor-DXKuQRcz.js:139576
+console   PROF 0.3 anon index-Dh-u2g1N.js:3311 | 0.3 reconcileChildrenArray index-Dh-u2g1N.js:3187 | 0.3 reconcileChildFibersImpl index-Dh-u2g1N.js:3242 | 0.3 anon index-Dh-u2g1N.js:18817
+console   PROF 0.3 FirstNeedsStrip routes-BfTN0GzR.js:118703 | 0.3 waterDays routes-BfTN0GzR.js:114406 | 0.2 reconcileChildren index-Dh-u2g1N.js:4804 | 0.2 attemptEarlyBailoutIfNoScheduledUpdate index-Dh-u2g1N.js:5288
+console   PROF 0.2 lossRates armor-DXKuQRcz.js:182106 | 0.2 consumeAndSpoilFood armor-DXKuQRcz.js:182198 | 0.2 tickPeople armor-DXKuQRcz.js:140968 | 0.2 buildCtx armor-DXKuQRcz.js:75277
+console   PROF 0.2 setAttribute :-1 | 0.2 firstNeeds routes-BfTN0GzR.js:117599 | 0.2 anon routes-BfTN0GzR.js:118705 | 0.2 MapDock routes-BfTN0GzR.js:122038
+console   PROF 0.2 anon index-Dh-u2g1N.js:18827 | 0.2 resourcePeriod armor-DXKuQRcz.js:79030 | 0.2 anon index-Dh-u2g1N.js:18837 | 0.2 anon routes-BfTN0GzR.js:118230
+console   PROF 0.2 sample armor-DXKuQRcz.js:1352 | 0.2 build$1 armor-DXKuQRcz.js:1336 | 0.2 tickWaterNavigationPreparation armor-DXKuQRcz.js:1554 | 0.2 tickCoastalTrade armor-DXKuQRcz.js:150353
