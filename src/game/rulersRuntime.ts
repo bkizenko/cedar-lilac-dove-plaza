@@ -307,7 +307,8 @@ export function expansionParty(g:Game,team:number,raw=false):PartyPlan|null{
  const resolved=doing(g.state,team,'settle'),allow=(sends||resolved)&&(council?council.allow:true);
  // Standing provisioning exists only where the polity is organised: the leader carries 3 provisions per head, taken from the home pantry, never conjured.
  return {allow,mode:d.mode,crew,cooldown,rations:gate.organised||resolved?crew*3:0,
-  minReserve:(d.mode==='migrate'?300:600)*yearScaleOf(g.state),why:allow?[...d.why,...(gate.crew<4?[gate.note]:[])]:sends&&council?[council.why,...d.why]:['the society stays at home',...d.why]};
+  // hunger at home is a reason to go, not to stay: those who leave eat elsewhere. Only the very hungry have nothing to give them for the way
+  minReserve:(d.mode==='migrate'?90:240)*yearScaleOf(g.state),why:allow?[...d.why,...(gate.crew<4?[gate.note]:[])]:sends&&council?[council.why,...d.why]:['the society stays at home',...d.why]};
 }
 
 /** Ambush risk on a founding journey (CAT-97): hostile people near the road from the home hall to the site. Pure read. Escorts are real
