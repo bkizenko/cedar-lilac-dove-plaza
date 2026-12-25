@@ -92,7 +92,7 @@ export function stepAnimator(st:AnimState,u:UnitLike,ctx:AnimContext):AnimFrame{
  }
  if(sel.clip==='chop'||sel.clip==='quarry'){const was=st.lastPhase;st.lastPhase=phase;if(was!==undefined&&dt>0&&crossedImpact(was,phase))queueWorkImpact(sel.clip==='chop'?'axe':'pick',u.x,u.z,u.id);}else st.lastPhase=undefined;
  // Work with the hands on the tool and the tool on the work. A fighter with a work tool, or somebody still walking up, keeps the clip.
- const motion=!swing&&(st.actual??0)<.35?motionFor(sel.clip,{recipe:act.productionPhase==='working'?act.recipe:undefined,era:ctx.era,field:act.fieldAction}):null;
+ const motion=!swing&&(act.productionPhase==='working'||(st.actual??0)<.35)?motionFor(sel.clip,{recipe:act.productionPhase==='working'?act.recipe:undefined,era:ctx.era,field:act.fieldAction}):null;
  const work3=motion?motionFrame(motion,phase,ctx.cls):null;
  pose=work3?work3.pose:plantLegs(stancePose(pose,sel.clip,WEAPON[u.type]),sel.clip,st.actual??0);
  if(st.hp!==undefined&&u.hp>0&&st.hp-u.hp>=FLINCH.smallestLoss)st.hitAt=ctx.time;st.hp=u.hp;

@@ -340,11 +340,11 @@ export function husbandryAI(g:Game,u:Unit,dt:number) {
   for(const a of animals){const n=herdRules(a.species).milkPerSecond>0?Math.min(a.milk,room-milk):0;milk+=n;a.milk-=n;}
   if(milk>=1){u.carry=milk;u.carryType='food';u.carryFood='milk';w.phase='deliver';}
  }
- // A stay at pasture can last a minute. Keep the dam near the gate when
- // birth is close, and unload available milk before starting another round.
+ // Take in a load of milk first when one stands ready; then out to grass. Young are born wherever the dam is: until 2026-12-24 one dam near her time,
+ // or one litre of milk, kept the whole herd in, and a herd of six dams always has one, so nobody ever saw animals graze.
  if(w.phase==='pen'&&w.progress>=3&&pasture.care>.2){
   const needed=(g.state.livestock??[]).some(a=>a.pen===pen.id&&a.hp>0&&a.ledBy===undefined&&
-    ((a.pregnancy>0&&a.pregnancy>=herdGestation(a.species,g.state)-80)||pen.penPolicy!=='keep'&&a.milk>=1));
+    pen.penPolicy!=='keep'&&herdRules(a.species).milkCapacity>0&&a.milk>=herdRules(a.species).milkCapacity*.5);
   if(!needed)startGrazing(g,pen,u);
  }
  return true;
@@ -442,10 +442,11 @@ function tickHusbandryInner(g:Game,dt:number,escaped:Set<number>,frozen:Set<numb
       slaughter(g,target);culled.add(target.id);occupied--;
      }
     }
-    if(arrived&&a.pregnancy>=herdGestation(a.species,g.state)&&occupied+reserved+herdRules(a.species).places<=r.eligibleCapacity&&!herdsFull(g,pen.team)){
+    if(a.pregnancy>=herdGestation(a.species,g.state)&&occupied+reserved+herdRules(a.species).places<=r.eligibleCapacity&&!herdsFull(g,pen.team)){
      a.pregnancy=0;a.lactatingUntil=g.state.time+HERD.lactation*yearScaleOf(g.state);
      // Birth inherits biology, not the dam's paid equipment, consumption or task state.
-     const id=g.id();livestock.push({id,species:a.species,team:a.team,pen:pen.id,
+     const id=g.id();if(!arrived)pen.grazing?.animals.push(id); // born at grass, and stays with the herd
+     livestock.push({id,species:a.species,team:a.team,pen:pen.id,
       x:a.x,y:a.y,z:a.z,facing:a.facing,vx:0,vz:0,wanderT:0,fly:0,
       sex:id%2?'female':'male',born:g.state.time,tamedAt:g.state.time,
       milk:0,pregnancy:0,lactatingUntil:0,hp:a.maxHp,maxHp:a.maxHp,hunger:5,thirstSeconds:0,

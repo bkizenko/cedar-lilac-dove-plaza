@@ -4,7 +4,7 @@ import {knownTo} from './autoKnown';
 import {carryingCapacity} from './haulage';
 import {newBeh,noteAttack} from './animalBehaviour';
 import {CARCASS_MEAT} from './hunting';
-import {herdRules,herdGestation} from './animalSpecies';
+import {herdRules} from './animalSpecies';
 import {soilQuality,climateAt,cropWater} from './ecology';
 import {PEN_RULES,insidePen,penFeedCapacity} from './penGeometry';
 import {PEN_WATER_RULES} from './penWater';
@@ -188,7 +188,6 @@ export function tickGrazing(g:Game,b:Building,herd:Livestock[],handlers:Set<numb
  const keeper=g.state.units.find(u=>u.id===r.keeper&&isKeeper(u,b)),opening=gate(b);
  if(r.phase!=='returning'){
   if(!keeper||!daylight(g)||r.since!==undefined&&t-r.since>=RANGE_RULES.stay||t-r.departed>RANGE_RULES.stay+RANGE_RULES.home||r.condition<=.05||
-     flock.some(a=>a.pregnancy>0&&a.pregnancy>=herdGestation(a.species,g.state)-10)||
      flock.some(a=>handlers.has(a.id)||(a.thirstSeconds??0)>55))returning(g,r);
   else if(t-r.checked>=4){
    r.checked=t;
