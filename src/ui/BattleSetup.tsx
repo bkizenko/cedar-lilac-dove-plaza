@@ -11,8 +11,8 @@ import './BattleSetup.css';
 
 /** A few troops to choose from in each time, so that the choice fits on one screen. */
 const TIMES:{name:string;kinds:FieldKind[];ready:number[]}[]=[
- {name:'Ancient',kinds:['spearman','swordsman','archer','cavalry','stoneThrower'],ready:[40,20,20,12,2]},
- {name:'Medieval',kinds:['pikeman','swordsman','archer','cavalry','trebuchet'],ready:[30,20,25,20,1]},
+ {name:'Ancient',kinds:['spearman','swordsman','archer','lightHorse','stoneThrower'],ready:[40,20,20,12,2]},
+ {name:'Medieval',kinds:['pikeman','swordsman','archer','lancer','trebuchet'],ready:[30,20,25,20,1]},
  {name:'Gunpowder',kinds:['pikeman','swordsman','matchlock','cavalry','cannon'],ready:[25,10,40,15,3]},
  {name:'Modern',kinds:['rifledMusket','boltRifle','machineGun','cavalry','quickGun'],ready:[20,40,4,10,3]}];
 const GROUNDS:[Place,string,typeof Trees][]=[['field','Field',Trees],['ford','River',Waves],['hill','Hill',Mountain],['attack','Storm',Castle],['defend','Defend',Shield],['land','Raid',Tent],['boat','Ships',Sailboat]];
