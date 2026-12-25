@@ -16,6 +16,7 @@ import {capMidTier,hashSeed,type BuildingSpec,type Part} from './buildingParts';
 import {getBuildingMute} from './buildingDetail';
 import {generateCivBuilding,type CivContext,type CivRole} from './civBuildings';
 import {heraldryKey,BANNER_ORDER,type Heraldry} from './villageIdentity';
+import {lateVariant,type LateVariant} from './build3d/late/index';
 import {earnSkin,restrictSpec} from './eraPalette';
 import {earlySpec,isLine,isEarly,type EarlyInput} from './build3d/index';
 import type {PaletteAllowance} from '../game/palette/rules';
@@ -113,6 +114,11 @@ export function familyForType(type:string,era:number,climate:Climate,waterSide?:
 }
 export const CARVED_TYPES=['hut','house','townhall','barracks','warehouse','grindingStone','workshop','forge','kiln','potter','fibreWorkshop','tailor','tanner','butcher','dryrack','lumber','smokehouse','oven','palisade','gate','watchtower','temple','market','hearth','farm','pen','dock','bridge','keep','stables','university','quarry','cairn','grove','cornerstone','threshingFloor','snare','vineyard','press','stonewall','trench','moat','well','cistern','greatCistern','watermill','windmill','aqueduct','canal',...AGE_TYPES] as const;
 
+/** Industrial and electrical sites: drawn only by the later ages' models (build3d/late), at every age. */
+export const LATE_ONLY_TYPES=['ironworks','brickworks','colliery','powerStation','machineShop','telegraphOffice'] as const;
+const CARVED=new Set<string>([...CARVED_TYPES,...LATE_ONLY_TYPES]);
+/** Does the carved layer draw this type? */
+export const carvedType=(type:string)=>CARVED.has(type);
 export function climateFor(habitat:Habitat='plains'):Climate{
  return habitat==='hills'||habitat==='tundra'?'cold':habitat==='forest'||habitat==='wetland'?'wet':habitat==='desert'?'arid':'temperate';
 }
@@ -143,12 +149,14 @@ export function skinKeyPart(b:Pick<CarvedBuildingInput,'skin'|'mourning'|'condit
  const k=b.skin&&b.skin.grammar?skinSignature(b.skin):'',e=b.earned?'~e:'+b.earned.key:'';
  return k?`${k}:${b.mourning?'m':''}:${b.condition===undefined||b.condition>=.7?0:b.condition>=.4?1:2}${heraldryKey(b.heraldry)}${e}`:e;
 }
-export type CarvedVariantKey={/** Rebuilt buildings (build3d), drawn on demand. */early?:EarlyInput;warehouseBays?:{w:number;d:number;nx:number;nz:number};storeys?:number;faced?:boolean;campShelter?:boolean;key:string;family:FamilyId;ctx:FamilyContext;
+export type CarvedVariantKey={/** Ages 4 and up: the later ages' own model (build3d/late). */late?:LateVariant;/** Rebuilt buildings (build3d), drawn on demand. */early?:EarlyInput;warehouseBays?:{w:number;d:number;nx:number;nz:number};storeys?:number;faced?:boolean;campShelter?:boolean;key:string;family:FamilyId;ctx:FamilyContext;
  /** Skin grammar variant: drawn by generateCivBuilding instead of the Village family. */civ?:{grammar:CivId;role:CivRole;ctx:CivContext};
  /** Skin repaint of the Village family's materials. */tint?:ReturnType<typeof villageRetint>;
  /** ERA-TRUE LOOK: what the society has earned, and its village mark for undyed banner bands. */earned?:PaletteAllowance;mark?:number};
 /** Resolve a building to its shared variant key and generation context. */
 export function carvedVariantFor(asked:CarvedBuildingInput):CarvedVariantKey|null{
+ const late=asked.campShelter?null:lateVariant(asked);
+ if(late)return {key:late.key,late,family:familyForType(asked.type,eraBucket(asked.era),climateFor(asked.habitat))?.family??'cottage',ctx:{seed:hashSeed(asked.worldSeed,late.key),era:eraBucket(asked.era),material:'stone',climate:climateFor(asked.habitat),wealth:.5,footprint:asked.footprint}};
  const look=buildingLook(asked.type),input0=look===asked.type?asked:{...asked,type:look}; // later ages borrow a whole drawing, seeds and all
  const early=earlyVariantFor(asked);if(early)return early;
  // A large storage compound has one architectural design and one LOD rank,
@@ -204,6 +212,7 @@ function rawVariantFor(input:CarvedBuildingInput):CarvedVariantKey|null{
 }
 /** The spec for a resolved variant: the skin's civ grammar, or the Village family (repainted from the skin when one is worn). */
 export function variantSpec(v:CarvedVariantKey):BuildingSpec{
+ if(v.late)return v.late.make();
  if(v.early)return earlySpec(v.early,v.key);
  const tall=addResidentialStoreys(rawVariantSpec(v),v.storeys??1),raw=v.faced?addStoneFacing(tall):tall,spec=v.warehouseBays?groupStorageBays(raw,v.warehouseBays):raw;
  return restrictSpec(spec,v.earned,v.mark);

@@ -70,7 +70,7 @@ import {CarvedBuildingLayer,BUILDING_DETAIL_BUDGET,carvedGeometry,createCarvedMa
 import {carvedDaylightGrade,CARVED_LIGHT_RIG} from './carvedPalette';
 import {habitatForProvince,habitatForBaseKind} from './carvedHabitat';
 import {provinceAt} from '../game/ecologicalProvinces';
-import {CARVED_TYPES} from './buildingStyleMap';
+import {carvedType} from './buildingStyleMap';
 import {villageHeraldry} from './villageIdentity';
 import {facesPlaza,nearestAnchor,plazaQuarterTurns} from './placementFacing';
 import {lineIndex,joinMaskFor,LINE_CELL,LINE_OF_TYPE,waterSideFor} from './carvedLines';
@@ -153,6 +153,7 @@ import {siteRecord} from "@/game/slopeTiers";
 import {foundationBoxes} from "@/game/siteFoundation";
 import {hillFieldLines,HILL_RULES} from "@/game/hillFarming";
 import {carvedVariantFor,variantSpec,carvedBuildingSpec} from './buildingStyleMap';
+import {buildingNight} from './buildingTextures';
 import {buildCarvedMesh} from './carvedMesh';
 import {buildingGroundSupports} from './buildingGrounding';
 import * as THREE from "three";
@@ -862,7 +863,7 @@ export class WorldView {
   getDetailLevel(): DetailLevel { return getDetailLevel(); }
   setDetailLevel(level: DetailLevel) {
     setDetailLevel(level);
-    this.applyQuality(this.quality);
+    this.applyQuality(this.wantedQuality);
     this.carvedLayer?.setBump(DETAIL_RULES.bump[getDetailLevel()]);
     this.setupComposer();
     this.lastRenderAt = 0;
@@ -915,8 +916,19 @@ export class WorldView {
     return { bands: this.drawBandsNow, minFar: 800 + this.dist * 2, inView, key, prime, detail: TREE_DETAIL[this.treeStep], lift: this.eyePose ? 0 : Math.round(p.distanceTo(this.look) / 4) * 4, reveal: this.revealScale };
   }
 
+  private nextQuality: "low" | "med" | "high" | null = null;
+  /** The level in force, or the one on its way. */
+  get wantedQuality() { return this.nextQuality ?? this.quality; }
+  /** Change the graphics level of a running game without a stop: Low draws straight to the screen and the others through the finishing pass, and every shader differs between the two. The new ones are built first. */
+  changeQuality(q: "low" | "med" | "high") {
+    if (!this.warmth.running || this.lost || (q === "low") === !this.composer) { this.applyQuality(q); return; }
+    this.nextQuality = q;
+    this.warmth.prepare(this.scene, q === "low" ? null : new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }));
+  }
+
   applyQuality(q: "low" | "med" | "high") {
-    this.warmth.whole();
+    this.nextQuality = null;
+    this.warmth?.again();
     this.quality = q;
     // Wind sway of grass and trees is the costly, busy part: still on Low, gentle on Medium, full only on High.
     painterSway().uWind.value = q === "low" ? 0 : q === "med" ? 0.35 : 0.8;
@@ -1773,6 +1785,7 @@ export class WorldView {
     const dawn = Math.max(0, 1 - Math.abs(hour - (rise+.35)) * 0.55);
     const dusk = Math.max(0, 1 - Math.abs(hour - (set-.35)) * 0.5);
     const night = game.isNight();
+    buildingNight.value+=((night?1:0)-buildingNight.value)*.04; // lamps are lit and put out one after the other
     const wx = game.state.weather;
     const sn = game.seasonMix();
     const art=daylightArt(wx,night,sn.winter,elev);
@@ -2212,7 +2225,7 @@ export class WorldView {
         const ys=b.plannedCost?.08:b.build>=1?1:.22+.78*Math.max(0,b.build);
         const fort=["palisade","gate","stonewall","trench","moat"].includes(type);
         const modular=type==="warehouse"||expandedGrainWorkplace(b);
-        if(this.renderStyle==='carved'&&!b.bridge&&(CARVED_TYPES as readonly string[]).includes(type)&&!CARVED_KEEP_CURRENT.has(type)&&(!modular||type==='warehouse')&&(fort||type==='warehouse'||['dock','aqueduct','quarry','cornerstone','cairn','grove'].includes(type))){
+        if(this.renderStyle==='carved'&&!b.bridge&&carvedType(type)&&!CARVED_KEEP_CURRENT.has(type)&&(!modular||type==='warehouse')&&(fort||type==='warehouse'||['dock','aqueduct','quarry','cornerstone','cairn','grove'].includes(type))){
           const lineSkin=this.skinsOn&&this.styleId==='village'?skinOfTeam(game.state,b.team):null,lineEra=fabricContext(b)?.built.era??(game.tribe(b.team)?.age||0);
           if(type==='warehouse'){
             carvedList.push({...this.carvedInputFor(game,b,type,ys),yaw:0,b});
@@ -2225,7 +2238,7 @@ export class WorldView {
             ...(inLine?{join:at?JOIN.px|JOIN.nx:join}:{}),...(at&&type!=='gate'?{stretch:at.length/LINE_CELL}:{}),...(type==='gate'&&b.gateOpen?{gateOpen:true}:{}),...(side?{waterSide:side}:{}),earned:this.earnedOf(game,b.team),...(lineSkin?{skin:lineSkin,heraldry:villageHeraldry(game.state.seed,b.team)}:{}),yaw:at?.yaw??gYaw,progress:ys,b});
           continue;
         }
-        if(this.renderStyle==='carved'&&!modular&&!b.bridge&&!fort&&((CARVED_TYPES as readonly string[]).includes(type)&&!CARVED_KEEP_CURRENT.has(type)||this.earlyLand(game,b,type))){
+        if(this.renderStyle==='carved'&&!modular&&!b.bridge&&!fort&&(carvedType(type)&&!CARVED_KEEP_CURRENT.has(type)||this.earlyLand(game,b,type))){
           carvedList.push({...this.carvedInputFor(game,b,type,ys),...(b.stress&&game.state.forces!==undefined?{lean:buildingLean(b)}:{}),b});
           continue;
         }
@@ -2376,7 +2389,7 @@ export class WorldView {
   private carvedPlanFor(game:Game,b:import("@/game/types").Building):DrawnGroundPlan|null{
     const hit=this.planCache.get(b);if(hit&&hit.t===game.state.time)return hit.plan;
     const type=b.type;let plan:DrawnGroundPlan|null=null;
-    const noPlan=this.renderStyle!=='carved'||b.bridge||!(CARVED_TYPES as readonly string[]).includes(type)||CARVED_KEEP_CURRENT.has(type)||terrainLaidWorkplace(type)||['palisade','gate','stonewall','trench','moat','dock','aqueduct','quarry','cornerstone','cairn','grove','canal','farm','pen','bridge','lumber'].includes(type)||type==='watchtower'&&!!b.towerPlatform||type!=='warehouse'&&expandedGrainWorkplace(b);
+    const noPlan=this.renderStyle!=='carved'||b.bridge||!carvedType(type)||CARVED_KEEP_CURRENT.has(type)||terrainLaidWorkplace(type)||['palisade','gate','stonewall','trench','moat','dock','aqueduct','quarry','cornerstone','cairn','grove','canal','farm','pen','bridge','lumber'].includes(type)||type==='watchtower'&&!!b.towerPlatform||type!=='warehouse'&&expandedGrainWorkplace(b);
     if(!noPlan){
       const keep=(key:string,make:()=>DrawnGroundPlan)=>{let p=this.planByKey.get(key);if(!p){if(this.planByKey.size>600)this.planByKey.clear();p=make();this.planByKey.set(key,p);}return p;};
       const input=this.carvedInputBase(game,b,type,1),v=carvedVariantFor(input),yaw=type==='warehouse'?0:input.yaw;
@@ -2413,7 +2426,7 @@ export class WorldView {
       const n=(perType.get(b.type)||0)+1;perType.set(b.type,n);
       if(n>80||b.team!==0&&!game.exploredAt(b.x,b.z)||
         ['warehouse','farm','pen','dock','bridge','lumber','quarry','cornerstone','palisade','gate','stonewall','trench','moat','cairn','grove'].includes(b.type))continue;
-      if(!['forge','stables','keep'].includes(b.type)||this.renderStyle==='carved'&&(CARVED_TYPES as readonly string[]).includes(b.type)&&!CARVED_KEEP_CURRENT.has(b.type))continue;
+      if(!['forge','stables','keep'].includes(b.type)||this.renderStyle==='carved'&&carvedType(b.type)&&!CARVED_KEEP_CURRENT.has(b.type))continue;
       const identity=this.villageStyle(game,b.team,b),era=identity.era;if(era===0)continue;
       const st=TEAM_STYLE[b.team]||TEAM_STYLE[0],yaw=st.yaw,co=Math.cos(yaw),si=Math.sin(yaw);
       const width=Math.max(2,b.w*.85),depth=Math.max(2,b.d*.85);
@@ -2928,7 +2941,7 @@ export class WorldView {
   private ghostIdentity=new GhostIdentity();
   private carvedGhostInput(type:BldType,x:number,z:number,quarterTurn:boolean,size?:{w:number;d:number},bridge?:unknown,tower?:unknown,turns=0,tier?:SizeTierId){
     const game=this.ghostGame;
-    if(!game||this.renderStyle!=='carved'||size&&type!=='warehouse'||bridge||tower||!(CARVED_TYPES as readonly string[]).includes(type)||CARVED_KEEP_CURRENT.has(type))return null;
+    if(!game||this.renderStyle!=='carved'||size&&type!=='warehouse'||bridge||tower||!carvedType(type)||CARVED_KEEP_CURRENT.has(type))return null;
     if(['palisade','gate','stonewall','trench','moat','dock','aqueduct','quarry','cornerstone','cairn','grove','watchtower','canal'].includes(type))return null;
     const t=type==='warehouse'&&size?size:tier?placementFootprint(type,{tier,quarterTurn}):quarterTurn?turnedFootprint(type):BUILDINGS[type];
     const fake={id:this.ghostIdentity.idFor(type,game.state.nextId),kind:'building',type,team:0,x,y:game.height(x,z),z,w:t.w,d:t.d,hp:1,maxHp:1,build:1,...(turns>0?{turn:turns}:{})} as unknown as import("@/game/types").Building;
@@ -3122,7 +3135,8 @@ export class WorldView {
     {const now=performance.now(),gap=this.lastFrameAt?now-this.lastFrameAt:0;this.lastFrameAt=now;if(observeFrameGap&&this.renderScale&&this.renderScale.observe(gap,!document.hidden,this.frameWorkMs)!==null)this.applyRenderScale();}
     this.updateGroundViews();
     beginRendererFrame(this.renderer.info);
-    this.warmth.begin();
+    if (this.nextQuality && this.warmth.prepared(this.scene, this.camera)) this.applyQuality(this.nextQuality);
+    this.warmth?.begin();
     try {
     try {
       if (this.composer && this.quality !== "low") this.composer.render();
@@ -3138,7 +3152,7 @@ export class WorldView {
         this.lost = true;
       }
     }
-    if (!this.lost) this.warmth.end(this.scene, this.camera, this.composer && this.quality !== "low" ? this.composer.renderTarget1 : null);
+    if (!this.lost) this.warmth?.end(this.scene, this.camera, this.composer && this.quality !== "low" ? this.composer.renderTarget1 : null);
     } finally { this.latestRenderMetrics=rendererFrameMetrics(this.renderer.info); }
   }
 
@@ -3153,6 +3167,7 @@ export class WorldView {
   private onGlRestored = () => {
     this.lost = false;
     this.warmth.whole();
+    this.routeField?.sendWhole();
     this.resize();
     this.setupComposer();
     this.onContextRestored?.();
@@ -3749,7 +3764,7 @@ export class WorldView {
     el.removeEventListener("webglcontextlost", this.onGlLost);
     el.removeEventListener("webglcontextrestored", this.onGlRestored);
     this.disposeWorld();
-    this.warmth.dispose();
+    this.warmth?.dispose();
     this.renderer.setAnimationLoop(null);
     try {
       this.composer?.dispose();
