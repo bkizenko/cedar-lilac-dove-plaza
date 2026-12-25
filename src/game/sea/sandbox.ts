@@ -6,7 +6,7 @@ import {planTemplate} from '../ships/sections';
 import {weaponDamage} from '../weaponGrades';
 import {UNITS} from '../constants';
 import {ensureNaval} from '../navalPorts';
-import type {Riverboat} from '../boats';
+import {syncRiverboats,type Riverboat} from '../boats';
 export type Fleet={team:number;/** ship plans, one for each ship: longCanoe, longship, warGalley, cog, gunShip … */ships:readonly string[];/** share of each crew with bows, 0 to 1 */archers?:number;/** middle of the line */at:{x:number;z:number};/** the way the bows point, radians */facing:number};
 export const SEA_SHIPS=['longCanoe','longship','warGalley','cog','oceanShip','gunShip'] as const;
 /** Places both fleets and mans them. Water must be there already. */
@@ -28,5 +28,6 @@ export function manFleet(g:Game,team:number,units:readonly Unit[],age:number,at:
  const left=ships.map(b=>b.capacity);let k=0;
  for(const u of [...units].sort((a,b)=>b.range-a.range)){let n=0;while(left[k%ships.length]<=0&&n++<ships.length)k++;const i=k++%ships.length,b=ships[i];if(left[i]--<=0)continue;
   u.boat={id:b.id,phase:'aboard'};u.haulage='canoe';u.order='hold';u.x=b.x;u.z=b.z;u.y=b.y;u.tx=b.x;u.tz=b.z;u.facing=facing;b.captain=u.id;} // the last one aboard takes the helm: a spear, not a bow
+ syncRiverboats(g); // everybody to a place on deck
  return ships;
 }
