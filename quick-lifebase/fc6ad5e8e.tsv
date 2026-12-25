@@ -1,0 +1,20 @@
+typecheck	ok
+sea-harbour.test.mjs	ok	# pass 6
+wild-craft-food-priority.test.mjs	FAILED
+wild-craft-food-priority.test.mjs	not ok 1 - ordinary automatic meals keep the last free adult and kitchen ahead of discretionary sinew work when ready food is low
+wild-craft-food-priority.test.mjs	  ---
+wild-craft-food-priority.test.mjs	  duration_ms: 22912.321208
+wild-craft-food-priority.test.mjs	  type: 'test'
+wild-craft-food-priority.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/wild-craft-food-priority.test.mjs:5:1'
+wild-craft-food-priority.test.mjs	  failureType: 'testCodeFailure'
+wild-craft-food-priority.test.mjs	  error: |-
+wild-craft-food-priority.test.mjs	    Last cook must not be reserved for discretionary cordage
+wild-craft-food-priority.test.mjs	    
+wild-craft-food-priority.test.mjs	    1 !== undefined
+wild-craft-food-priority.test.mjs	    
+wild-craft-food-priority.test.mjs	  code: 'ERR_ASSERTION'
+wild-craft-food-priority.test.mjs	  name: 'AssertionError'
+wild-craft-food-priority.test.mjs	  actual: 1
+wild-craft-food-priority.test.mjs	  operator: 'strictEqual'
+sea-war.test.mjs	ok	# pass 14
+foragers.test.mjs	ok	# pass 16
