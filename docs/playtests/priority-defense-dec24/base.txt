@@ -1,0 +1,148 @@
+TAP version 13
+# (node:21157) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: priority switches release all old reservations before reassigning and work continues unselected
+not ok 1 - priority switches release all old reservations before reassigning and work continues unselected
+  ---
+  duration_ms: 559.161625
+  type: 'test'
+  location: '<repo>/scripts/priority-defense.test.mjs:31:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+
+      assert.ok(people.every(u=>u.job==='food'&&u.order==='gather'))
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    file://<repo>/scripts/priority-defense.test.mjs:34:36
+    TestContext.<anonymous> (file://<repo>/scripts/priority-defense.test.mjs:14:19)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: paused crafting and recalled residents rejoin priorities without losing paid work or cargo
+ok 2 - paused crafting and recalled residents rejoin priorities without losing paid work or cargo
+  ---
+  duration_ms: 1257.901417
+  type: 'test'
+  ...
+# Subtest: idle armed civilians answer visible sea attacks on nearby buildings and actually fight
+not ok 3 - idle armed civilians answer visible sea attacks on nearby buildings and actually fight
+  ---
+  duration_ms: 605.755958
+  type: 'test'
+  location: '<repo>/scripts/priority-defense.test.mjs:54:1'
+  failureType: 'testCodeFailure'
+  error: '{"enemyHP":3.4559894734394856,"unitHP":42.668835996406855,"order":"hold","x":6.1572651032608725,"z":43.00000062504365,"enemyX":56.73924551063578,"enemyZ":50.99521636919384,"reason":"Testing grain cultivation · 57%","paused":false,"ended":null}'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    file://<repo>/scripts/priority-defense.test.mjs:60:19
+    TestContext.<anonymous> (file://<repo>/scripts/priority-defense.test.mjs:14:19)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: loaded civilians defend before delivery then return cargo and emergency equipment exactly once
+not ok 4 - loaded civilians defend before delivery then return cargo and emergency equipment exactly once
+  ---
+  duration_ms: 371.34575
+  type: 'test'
+  location: '<repo>/scripts/priority-defense.test.mjs:64:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+
+      assert.ok(enemy.hp<=0)
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    file://<repo>/scripts/priority-defense.test.mjs:67:48
+    TestContext.<anonymous> (file://<repo>/scripts/priority-defense.test.mjs:14:19)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: alarm does not reveal unseen invaders or recall a distant armed expedition
+ok 5 - alarm does not reveal unseen invaders or recall a distant armed expedition
+  ---
+  duration_ms: 350.641916
+  type: 'test'
+  ...
+# Subtest: a hidden camp guard cannot keep militia on alarm after contact breaks
+ok 6 - a hidden camp guard cannot keep militia on alarm after contact breaks
+  ---
+  duration_ms: 367.520542
+  type: 'test'
+  ...
+# Subtest: an unseen nearby guard does not mask a visible raider
+ok 7 - an unseen nearby guard does not mask a visible raider
+  ---
+  duration_ms: 393.866792
+  type: 'test'
+  ...
+# Subtest: raiders remain combat targets even when a legacy faction hostile flag is false
+ok 8 - raiders remain combat targets even when a legacy faction hostile flag is false
+  ---
+  duration_ms: 360.166584
+  type: 'test'
+  ...
+# Subtest: new villages have five spears and two bows; cheaper recipes still spend real materials
+ok 9 - new villages have five spears and two bows; cheaper recipes still spend real materials
+  ---
+  duration_ms: 679.161458
+  type: 'test'
+  ...
+# Subtest: first sight of hostile raiders warns without pausing combat or opening a trade greeting
+ok 10 - first sight of hostile raiders warns without pausing combat or opening a trade greeting
+  ---
+  duration_ms: 351.441208
+  type: 'test'
+  ...
+# Subtest: new village civilians repel a finite camp raid in the real simulation on two landscapes
+ok 11 - new village civilians repel a finite camp raid in the real simulation on two landscapes
+  ---
+  duration_ms: 9464.597333
+  type: 'test'
+  ...
+# Subtest: timber focus reaches known distant forests without crowding or revealing hidden trees
+ok 12 - timber focus reaches known distant forests without crowding or revealing hidden trees
+  ---
+  duration_ms: 1493.779458
+  type: 'test'
+  ...
+# Subtest: a distant finite camp dispatch sends no banner or horn
+ok 13 - a distant finite camp dispatch sends no banner or horn
+  ---
+  duration_ms: 326.512583
+  type: 'test'
+  ...
+1..13
+# tests 13
+# suites 0
+# pass 10
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 18265.99325
+exit 1

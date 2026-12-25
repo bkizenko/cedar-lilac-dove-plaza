@@ -1,3 +1,5 @@
+import {repairStructureReports} from './structureKnowledge';
+
 // SAVE3: last-resort write-side repair. Every subsystem validator in persistence.ts is all-or-nothing: one stale optional record (a voyage whose boat was lost, a
 // unit back-reference to a record that expired, a late-founded society missing one per-tribe record) rejected the WHOLE snapshot, so autosave refused every minute
 // while the last good save went stale. When the full validator rejects a snapshot with a NAMED subsystem validator V, this module finds the smallest set of
@@ -56,6 +58,24 @@ export function repairSnapshotState(s:Any,name:string,fn:(st:Any)=>boolean,blank
   const emptyRoot=(k:string)=>blank[k]!==undefined?structuredClone(blank[k]):undefined;
   const plan:Plan={roots:new Map(),unit:new Map(),building:new Map(),tribe:new Map()};
   if((()=>{try{return fn(base);}catch{return false;}})())return null;       // the named validator accepts this state as it stands: the rejection came from elsewhere
+  // The generic repair works per unit field. A scout's field holds many independent reports.
+  if (name === 'validStructureKnowledge' && maxCalls > 0 && Date.now()-start <= maxMs) {
+    const repair = repairStructureReports(base);
+    if (repair) {
+      const {reports, units, droppedShared, droppedCarried} = repair;
+      if (!fn({...base, structureReports:reports, units})) return null;
+      const targets: SaveRepairTarget[] = [];
+      if (droppedShared) {
+        s.structureReports = reports;
+        targets.push({kind:'root', field:'structureReports', dropped:droppedShared});
+      }
+      if (droppedCarried) {
+        s.units = units;
+        targets.push({kind:'unit', field:'structureReportCargo', dropped:droppedCarried});
+      }
+      return {validator:name, time:s.time, targets, calls:1, ms:Date.now()-start, ok:true};
+    }
+  }
   // Universe of optional targets present in the state.
   const rootKeys=Object.keys(base).filter(k=>!protectedWriteRepairField(k)&&s[k]!==undefined);
   const fieldsOf=(list:Any[],prot:Set<string>)=>{const f=new Set<string>();for(const e of list)if(isObj(e))for(const k of Object.keys(e))if(!prot.has(k)&&e[k]!==undefined)f.add(k);return [...f];};

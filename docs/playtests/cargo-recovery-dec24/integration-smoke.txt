@@ -1,0 +1,6 @@
+bundle-smoke: /workspace/scratch/2ee451f4f146/hearthwild/.vercel/output
+  entries: index-D4luWKuW.js, routes-BsyxXYjv.js, constants-BYe1yU9C.js, table-BIlMvJft.js, villageActivity-vy_RpbD3.js, civPeople-C2Xzx52l.js
+  main realm: 11 chunk(s) evaluated, 0 failure(s)
+  worker simulation.worker-9Xcc55RJ.js: ok
+  worker autosave.worker-b3rKGgio.js: ok
+bundle-smoke OK: 13 chunk(s) evaluated without a load-time exception.

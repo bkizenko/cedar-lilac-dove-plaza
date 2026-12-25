@@ -1,3 +1,4 @@
+import {createRaidPlan} from '../src/game/raidIntent.ts';
 import {syncHaulageProjects,validHaulageProjects} from '../src/game/haulage.ts';
 import {encodeGame,decodeGame} from '../src/game/persistence.ts';
 import test from 'node:test';import assert from 'node:assert/strict';
@@ -89,6 +90,13 @@ test('a new explicit guard order releases custody assignment instead of being st
 test('custody protection prevents the parties attacking their own surrendered person without global invulnerability',()=>{
  const {g}=fixture(),guard=g.spawnUnit('spearman',72,50,0),target=g.spawnUnit('worker',74,52,1),rescuer=g.spawnUnit('spearman',90,52,1),thirdParty=g.spawnUnit('spearman',100,52,3);
  rescuer.x=200;assert.equal(acceptPrisonerSurrender(g,target).accepted,true);
+ // Ordinary parties leave unarmed civilians alone. Even an explicit order
+ // cannot override custody for either the captor or the home society.
+ for(const actor of [guard,rescuer,thirdParty])assert.equal(missionMayTargetCivilian(g,actor,target),false);
+ for(const actor of [guard,rescuer])actor.contactAttackTargetId=target.id;
+ const plan=createRaidPlan(g,g.id(),1,2,thirdParty.id);
+ plan.selectedIntent=plan.intent='annihilation';
+ thirdParty.seaRaid={x:thirdParty.x,z:thirdParty.z,goalX:target.x,goalZ:target.z,phase:'raid',thinkAt:0,departAt:480,plan};
  assert.equal(missionMayTargetCivilian(g,guard,target),false);assert.equal(missionMayTargetCivilian(g,rescuer,target),false);assert.equal(missionMayTargetCivilian(g,thirdParty,target),true);
 });
 test('Auto work toggles and labor proposals preserve occupying militia and custody guards',()=>{

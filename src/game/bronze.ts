@@ -27,11 +27,11 @@ export function bronzeAgeIssue(g:Game,team:number,recipe:string='smeltTin'):stri
  {const m=resolveGate(g,team,`recipe:${recipe}`);if(m!==undefined)return m;} // methods games (P1): the recipe's method decides
  return t.age<BRONZE_RULES.minimumAge?'Smelting tin and casting bronze needs the Bronze Age':null;
 }
-const reviewed=new WeakMap<object,number>();
 /** Societies on a lode cut and wash tin ore with their own food-fed labour, up to a small stock they can trade away. */
 export function tickTinLodes(g:Game){
  const at=Math.floor(g.state.time/BRONZE_RULES.lodeReviewSeconds);
- if(reviewed.get(g)===at)return;reviewed.set(g,at);
+ if(g.state.tinReviewPeriod===at)return;
+ g.state.tinReviewPeriod=at;
  for(const t of g.state.tribes){
   if(!t.alive||!holdsTinLode(g,t.id)||t.age<BRONZE_RULES.minimumAge)continue;
   const items=t.items??={},have=items.tinOre||0;

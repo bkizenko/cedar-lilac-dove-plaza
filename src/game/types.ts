@@ -893,6 +893,12 @@ export type GameState = {
   iron: ResourceNode[];
   /** Ladder A lodes (tin, brine springs, silver-lead): src/game/ladder. Absent on older saves = none on the map. */
   lodes?: ResourceNode[];
+  /** Last automatic stock reviews. Continue must not spend the same period's labour twice. */
+  tinReviewPeriod?: number;
+  pressReviewPeriod?: number;
+  goodsReviewPeriod?: number;
+  flintReviewPeriod?: number;
+  steelReviewPeriod?: number;
   /** 1 = this world has the ladder B resources (pitch pine, hemp, sulphur) and real gunpowder replaces the stand-in recipe. Absent on older saves. */
   ladderB?: 1;
   /** 1 = this world also has the ladder C resources (woad, murex, marble) and the dyeing and marble recipes (opt-in world option ladderCVersion). Absent = none. */

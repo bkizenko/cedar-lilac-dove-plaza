@@ -1,4 +1,5 @@
 import type {Game} from './sim';
+import type {SupplyDrop} from './campAnchor';
 import type {Unit,FoodKind,ResKind} from './types';
 import {FOOD_KINDS,foodInventory,takeFoodLot,receiveFood} from './pantry';
 /** Refines the existing carry facade, exactly like pantry foodLots. Never extra goods. */
@@ -48,8 +49,10 @@ export function withdrawCarriedFood(u:Unit,amount:number,kind?:FoodKind):Carried
  return taken;
 }
 /** Normal full delivery seam keeps the scalar until the caller records delivery/clears it. */
-export function receiveCarriedFood(g:Game,team:number,u:Unit){
- for(const [kind,amount] of Object.entries(carriedFoodLots(u)))if(amount)receiveFood(g,team,amount,kind as FoodKind,'receipt',team===u.team&&!u.trade&&!u.tributeJourney&&!u.expedition&&!u.caravanRoute&&!u.coastalVoyageId?u:undefined);
+export function receiveCarriedFood(g:Game,team:number,u:Unit,drop?:SupplyDrop){
+ // The carrier can reach the store from the neighboring town's side of a boundary.
+ const local=team===u.team&&!u.trade&&!u.tributeJourney&&!u.expedition&&!u.caravanRoute&&!u.coastalVoyageId;
+ for(const [kind,amount] of Object.entries(carriedFoodLots(u)))if(amount)receiveFood(g,team,amount,kind as FoodKind,'receipt',local?(drop??u):undefined);
  delete u.carryFoodLots;
 }
 

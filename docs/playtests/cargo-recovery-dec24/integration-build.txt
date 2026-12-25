@@ -1,0 +1,111 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> build:dev
+> node scripts/with-app-env.mjs vite build --mode development && node scripts/complete-static-styles.mjs
+
+[nitro:vercel] ℹ Using nodejs24.x runtime.
+[nitro:vercel] ℹ Using web entry format.
+vite v8.2.2 building client environment for development...
+transforming...
+✓ 3435 modules transformed.
+rendering chunks...
+computing gzip size...
+.vercel/output/static/assets/autosave.worker-b3rKGgio.js    4,020.10 kB
+.vercel/output/static/assets/simulation.worker-9Xcc55RJ.js  4,371.10 kB
+.vercel/output/static/assets/BuildSandbox-CdYk-ZG8.css          2.57 kB │ gzip:     0.92 kB
+.vercel/output/static/assets/BattleSandbox-CGrQNsYO.css         4.66 kB │ gzip:     1.42 kB
+.vercel/output/static/assets/HudSandbox-DZhCmour.css            6.75 kB │ gzip:     2.08 kB
+.vercel/output/static/assets/styles-CjIXwwFd.css               75.42 kB │ gzip:    14.29 kB
+.vercel/output/static/assets/routes-B2mCstQt.css              237.78 kB │ gzip:    45.73 kB
+.vercel/output/static/assets/saveStore-C9v8urWS.js              0.07 kB │ gzip:     0.08 kB
+.vercel/output/static/assets/HudSandbox-DRd0Krwt.js             7.50 kB │ gzip:     2.82 kB
+.vercel/output/static/assets/BuildSandbox-CvhUqrUC.js          11.89 kB │ gzip:     5.29 kB
+.vercel/output/static/assets/constants-BYe1yU9C.js             19.01 kB │ gzip:     7.33 kB
+.vercel/output/static/assets/BattleSandbox-hTlwnUom.js         26.20 kB │ gzip:    10.81 kB
+.vercel/output/static/assets/table-BIlMvJft.js                 30.44 kB │ gzip:    10.14 kB
+.vercel/output/static/assets/civPeople-C2Xzx52l.js            168.61 kB │ gzip:    57.86 kB
+.vercel/output/static/assets/engine-COW3k-z5.js               313.19 kB │ gzip:    99.50 kB
+.vercel/output/static/assets/index-D4luWKuW.js                401.94 kB │ gzip:   125.67 kB
+.vercel/output/static/assets/world-D0P21XyN.js                817.61 kB │ gzip:   282.63 kB
+.vercel/output/static/assets/routes-BsyxXYjv.js             1,854.90 kB │ gzip:   588.42 kB
+.vercel/output/static/assets/villageActivity-vy_RpbD3.js    4,912.56 kB │ gzip: 1,601.31 kB
+
+[INEFFECTIVE_DYNAMIC_IMPORT] src/game/saveStore.ts is dynamically imported by src/ui/GameApp.tsx but also statically imported by src/game/autosave.ts, src/game/engine.ts, src/game/save.ts, src/game/savedWorlds.ts, src/game/simulationCheckpointSave.ts, ..., dynamic import will not move module into another chunk.
+
+[plugin builtin:vite-reporter]
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 7.96s
+vite v8.2.2 building ssr environment for development...
+transforming...
+✓ 1648 modules transformed.
+rendering chunks...
+computing gzip size...
+node_modules/.nitro/vite/services/ssr/assets/autosave.worker-b3rKGgio.js             4,020.10 kB
+node_modules/.nitro/vite/services/ssr/assets/simulation.worker-9Xcc55RJ.js           4,371.10 kB
+node_modules/.nitro/vite/services/ssr/assets/BuildSandbox-CdYk-ZG8.css                   2.57 kB │ gzip:     0.92 kB
+node_modules/.nitro/vite/services/ssr/assets/BattleSandbox-CGrQNsYO.css                  4.66 kB │ gzip:     1.42 kB
+node_modules/.nitro/vite/services/ssr/assets/HudSandbox-DZhCmour.css                     6.75 kB │ gzip:     2.08 kB
+node_modules/.nitro/vite/services/ssr/assets/styles-CjIXwwFd.css                        75.42 kB │ gzip:    14.29 kB
+node_modules/.nitro/vite/services/ssr/assets/routes-B2mCstQt.css                       237.78 kB │ gzip:    45.73 kB
+node_modules/.nitro/vite/services/ssr/assets/saveStore-T7CEhwUH.js                       0.09 kB │ gzip:     0.09 kB
+node_modules/.nitro/vite/services/ssr/assets/start-DCxFHhLj.js                           0.18 kB │ gzip:     0.16 kB
+node_modules/.nitro/vite/services/ssr/assets/empty-plugin-adapters-DVitwL06.js           0.26 kB │ gzip:     0.19 kB
+node_modules/.nitro/vite/services/ssr/assets/_tanstack-start-manifest_v-3-Uvw-cf.js      0.73 kB │ gzip:     0.40 kB
+node_modules/.nitro/vite/services/ssr/assets/HudSandbox-BtRRHNb8.js                     11.82 kB │ gzip:     3.69 kB
+node_modules/.nitro/vite/services/ssr/assets/router-BSfv3QCB.js                         13.07 kB │ gzip:     4.53 kB
+node_modules/.nitro/vite/services/ssr/assets/BuildSandbox-Dg1IkaRs.js                   19.34 kB │ gzip:     7.12 kB
+node_modules/.nitro/vite/services/ssr/assets/constants-DbAS7TdU.js                      24.78 kB │ gzip:     8.07 kB
+node_modules/.nitro/vite/services/ssr/assets/table-DRKTjLJN.js                          43.37 kB │ gzip:    12.21 kB
+node_modules/.nitro/vite/services/ssr/assets/BattleSandbox-AcjyPWLK.js                  44.47 kB │ gzip:    14.58 kB
+node_modules/.nitro/vite/services/ssr/index.js                                          63.37 kB │ gzip:    15.96 kB
+node_modules/.nitro/vite/services/ssr/assets/civPeople-BLU5Edwo.js                     303.67 kB │ gzip:    85.94 kB
+node_modules/.nitro/vite/services/ssr/assets/engine-BPz-_78Z.js                        495.02 kB │ gzip:   140.52 kB
+node_modules/.nitro/vite/services/ssr/assets/world-Bnp2qEzK.js                       1,383.94 kB │ gzip:   406.73 kB
+node_modules/.nitro/vite/services/ssr/assets/routes-Bhbj0SpC.js                      2,992.62 kB │ gzip:   801.83 kB
+node_modules/.nitro/vite/services/ssr/assets/villageActivity-CHX4BonF.js             7,369.88 kB │ gzip: 2,133.64 kB
+
+[INEFFECTIVE_DYNAMIC_IMPORT] src/game/saveStore.ts is dynamically imported by src/ui/GameApp.tsx but also statically imported by src/game/autosave.ts, src/game/engine.ts, src/game/save.ts, src/game/savedWorlds.ts, src/game/simulationCheckpointSave.ts, ..., dynamic import will not move module into another chunk.
+
+✓ built in 3.03s
+
+[nitro] ◐ Building [Nitro] (preset: vercel, compatibility: 2026-12-19)
+[nitro] ✔ Generated public .vercel/output/static
+vite v8.2.2 building nitro environment for development...
+transforming...
+✓ 1898 modules transformed.
+rendering chunks...
+computing gzip size...
+.vercel/output/functions/__server.func/_ssr/saveStore-T7CEhwUH.mjs                   0.09 kB │ gzip:     0.09 kB
+.vercel/output/functions/__server.func/_ssr/start-DCxFHhLj.mjs                       0.17 kB │ gzip:     0.16 kB
+.vercel/output/functions/__server.func/_ssr/empty-plugin-adapters-DVitwL06.mjs       0.26 kB │ gzip:     0.19 kB
+.vercel/output/functions/__server.func/_tanstack-start-manifest_v-3-Uvw-cf.mjs       0.82 kB │ gzip:     0.46 kB
+.vercel/output/functions/__server.func/_chunks/ssr-renderer.mjs                      1.04 kB │ gzip:     0.52 kB
+.vercel/output/functions/__server.func/_runtime.mjs                                  1.58 kB │ gzip:     0.74 kB
+.vercel/output/functions/__server.func/_libs/h3-v2+rou3.mjs                          9.90 kB │ gzip:     3.09 kB
+.vercel/output/functions/__server.func/_libs/tanstack__history.mjs                  12.09 kB │ gzip:     3.49 kB
+.vercel/output/functions/__server.func/_ssr/router-BSfv3QCB.mjs                     13.49 kB │ gzip:     4.67 kB
+.vercel/output/functions/__server.func/_ssr/HudSandbox-BtRRHNb8.mjs                 13.89 kB │ gzip:     3.83 kB
+.vercel/output/functions/__server.func/_libs/noble__hashes.mjs                      17.89 kB │ gzip:     6.53 kB
+.vercel/output/functions/__server.func/_ssr/BuildSandbox-Dg1IkaRs.mjs               20.47 kB │ gzip:     7.23 kB
+.vercel/output/functions/__server.func/_libs/h3+rou3+srvx.mjs                       22.72 kB │ gzip:     6.15 kB
+.vercel/output/functions/__server.func/index.mjs                                    33.27 kB │ gzip:    10.30 kB
+.vercel/output/functions/__server.func/_ssr/BattleSandbox-AcjyPWLK.mjs              47.12 kB │ gzip:    14.72 kB
+.vercel/output/functions/__server.func/_ssr/ssr.mjs                                 60.86 kB │ gzip:    15.86 kB
+.vercel/output/functions/__server.func/_libs/lucide-react.mjs                       81.22 kB │ gzip:    15.99 kB
+.vercel/output/functions/__server.func/_libs/@tanstack/router-core+[...].mjs       123.36 kB │ gzip:    25.96 kB
+.vercel/output/functions/__server.func/_libs/zod.mjs                               160.26 kB │ gzip:    34.97 kB
+.vercel/output/functions/__server.func/_ssr/engine-BPz-_78Z.mjs                    492.95 kB │ gzip:   139.86 kB
+.vercel/output/functions/__server.func/_libs/@tanstack/react-router+[...].mjs      679.51 kB │ gzip:   142.77 kB
+.vercel/output/functions/__server.func/_ssr/world-Bnp2qEzK.mjs                   1,367.35 kB │ gzip:   404.93 kB
+.vercel/output/functions/__server.func/_libs/three.mjs                           1,464.16 kB │ gzip:   295.60 kB
+.vercel/output/functions/__server.func/_ssr/routes-Bhbj0SpC.mjs                 10,821.59 kB │ gzip: 3,016.18 kB
+
+✓ built in 3.15s
+ℹ Generated .vercel/output/nitro.json
+
+[nitro] ✔ You can preview this build using npx vite preview
+[nitro] ✔ You can deploy this build using npx nitro deploy --prebuilt
+Stylesheets verified: 2; restored exact emitted assets: 0

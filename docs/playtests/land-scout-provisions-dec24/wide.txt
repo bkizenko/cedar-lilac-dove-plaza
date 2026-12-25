@@ -1,0 +1,300 @@
+TAP version 13
+# [hearthwild save] rejected: validTradeIntelState
+# (node:20060) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: dated carried trade and structure accounts keep original observers through handover and share only after actual home receipt
+ok 1 - dated carried trade and structure accounts keep original observers through handover and share only after actual home receipt
+  ---
+  duration_ms: 4264.332917
+  type: 'test'
+  ...
+# Subtest: a real loaded scout pack remains finite through annexation and returns at a friendly cache, not as a remote refund
+ok 2 - a real loaded scout pack remains finite through annexation and returns at a friendly cache, not as a remote refund
+  ---
+  duration_ms: 2478.339167
+  type: 'test'
+  ...
+# Subtest: existing citizen prisoner of origin0 rejoins in place with a real physical release route
+ok 3 - existing citizen prisoner of origin0 rejoins in place with a real physical release route
+  ---
+  duration_ms: 2411.727333
+  type: 'test'
+  ...
+# Subtest: existing citizen prisoner of origin1 rejoins in place with a real physical release route
+ok 4 - existing citizen prisoner of origin1 rejoins in place with a real physical release route
+  ---
+  duration_ms: 2253.635833
+  type: 'test'
+  ...
+# (node:20061) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a rival dispatches from its unbuilt camp and physically returns through save/load without a completed hall
+ok 5 - a rival dispatches from its unbuilt camp and physically returns through save/load without a completed hall
+  ---
+  duration_ms: 1681.176166
+  type: 'test'
+  ...
+# Subtest: scouting return preserves loaded existing supplies for one normal camp delivery
+ok 6 - scouting return preserves loaded existing supplies for one normal camp delivery
+  ---
+  duration_ms: 743.408416
+  type: 'test'
+  ...
+# [hearthwild save] rejected: validCoastalTradeState
+# (node:20077) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: no hull: the rival pays a real hull, crews it with healthy adults, explores, returns and reports only what it saw
+ok 7 - no hull: the rival pays a real hull, crews it with healthy adults, explores, returns and reports only what it saw
+  ---
+  duration_ms: 6379.049
+  type: 'test'
+  ...
+# Subtest: the finished commission is reviewed promptly, waits for home reserves and survives Continue without a second payment
+ok 8 - the finished commission is reviewed promptly, waits for home reserves and survives Continue without a second payment
+  ---
+  duration_ms: 1580.855792
+  type: 'test'
+  ...
+# Subtest: home water is protected before mustering and a smaller supplied crew can still sail
+ok 9 - home water is protected before mustering and a smaller supplied crew can still sail
+  ---
+  duration_ms: 476.01275
+  type: 'test'
+  ...
+# Subtest: an existing idle hull is reused; a dead crewmate’s pack stays aboard, total crew loss loses the report but not the hull
+ok 10 - an existing idle hull is reused; a dead crewmate’s pack stays aboard, total crew loss loses the report but not the hull
+  ---
+  duration_ms: 1270.570709
+  type: 'test'
+  ...
+# Subtest: provision exhaustion turns the voyage home early and leftover food returns to the cache
+ok 11 - provision exhaustion turns the voyage home early and leftover food returns to the cache
+  ---
+  duration_ms: 531.1435
+  type: 'test'
+  ...
+# Subtest: per-society rejection reasons: partner known, no crew, no hull materials; cancel before departure refunds packs
+ok 12 - per-society rejection reasons: partner known, no crew, no hull materials; cancel before departure refunds packs
+  ---
+  duration_ms: 2399.13125
+  type: 'test'
+  ...
+# Subtest: old saves without sea exploration load as no voyages; dangling crew references are scrubbed
+ok 13 - old saves without sea exploration load as no voyages; dangling crew references are scrubbed
+  ---
+  duration_ms: 1446.692584
+  type: 'test'
+  ...
+# Subtest: the old personal-canoe equipment path stays blocked by the injured owner, yet the hull voyage departs
+ok 14 - the old personal-canoe equipment path stays blocked by the injured owner, yet the hull voyage departs
+  ---
+  duration_ms: 488.476625
+  type: 'test'
+  ...
+# Subtest: hull loss in open water: bounded wait, survivors released with their packs, report unconfirmed, no free hull
+ok 15 - hull loss in open water: bounded wait, survivors released with their packs, report unconfirmed, no free hull
+  ---
+  duration_ms: 1306.681375
+  type: 'test'
+  ...
+# Subtest: paid sail fitting excludes idle, ready and commissioning hull admission without extra payment
+ok 16 - paid sail fitting excludes idle, ready and commissioning hull admission without extra payment
+  ---
+  duration_ms: 1167.921292
+  type: 'test'
+  ...
+# Subtest: idle-hull admission rejects a hull under paid service OR paid sail fitting; nothing is mustered or loaded
+ok 17 - idle-hull admission rejects a hull under paid service OR paid sail fitting; nothing is mustered or loaded
+  ---
+  duration_ms: 787.347917
+  type: 'test'
+  ...
+# Subtest: a ready voyage is not mustered once paid service or a sail fitting takes the hull; it waits ready without pack loads
+ok 18 - a ready voyage is not mustered once paid service or a sail fitting takes the hull; it waits ready without pack loads
+  ---
+  duration_ms: 853.746667
+  type: 'test'
+  ...
+# Subtest: reserved mustering hull rejects new service; pre-existing paid work defensively returns loaded packs
+ok 19 - reserved mustering hull rejects new service; pre-existing paid work defensively returns loaded packs
+  ---
+  duration_ms: 812.674166
+  type: 'test'
+  ...
+# Subtest: a crew member captured mid-voyage: leaves the voyage, pack follows the existing captivity rule, rest of the crew finishes with exact ledgers
+ok 20 - a crew member captured mid-voyage: leaves the voyage, pack follows the existing captivity rule, rest of the crew finishes with exact ledgers
+  ---
+  duration_ms: 1262.958458
+  type: 'test'
+  ...
+# Subtest: recall of a boat already at sea (recallRiverboat): the voyage returns, everyone lands and unloads, ledgers exact, hull and crew retained
+ok 21 - recall of a boat already at sea (recallRiverboat): the voyage returns, everyone lands and unloads, ledgers exact, hull and crew retained
+  ---
+  duration_ms: 929.984083
+  type: 'test'
+  ...
+# Subtest: direct order to a crew member ashore mid-muster: releases only that person, pack booked, rest of crew conserved and the voyage never boards a short crew
+ok 22 - direct order to a crew member ashore mid-muster: releases only that person, pack booked, rest of crew conserved and the voyage never boards a short crew
+  ---
+  duration_ms: 1690.82525
+  type: 'test'
+  ...
+# (node:20098) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: era-gated scout legs: band < chiefdom < state, only a cap; old/off worlds keep the old 5; nothing minted
+ok 23 - era-gated scout legs: band < chiefdom < state, only a cap; old/off worlds keep the old 5; nothing minted
+  ---
+  duration_ms: 2854.427834
+  type: 'test'
+  ...
+# Subtest: era-gated scout provisioning: a band turns back earlier and needs more in store; a state provisions the leg; cap only
+ok 24 - era-gated scout provisioning: a band turns back earlier and needs more in store; a state provisions the leg; cap only
+  ---
+  duration_ms: 2668.335541
+  type: 'test'
+  ...
+# [hearthwild save] rejected: u.scoutProvisions!==undefined&&(!rivalTeam(u.team)&&!handedOver(s,u,'residentIds…
+# outbound {"elapsed":1.999999999999993,"home":0.06400000000013506,"scout":0.016000000000000004}
+# home {"water":99.57519999999941,"consumed":0.42480000000000034}
+# (node:20101) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a scout physically loads finite food and water; packed consumption excludes duplicate communal demand and survives save
+ok 25 - a scout physically loads finite food and water; packed consumption excludes duplicate communal demand and survives save
+  ---
+  duration_ms: 1076.796667
+  type: 'test'
+  ...
+# Subtest: interruption retains the actual pack until physical return, then refunds only unused provisions once
+ok 26 - interruption retains the actual pack until physical return, then refunds only unused provisions once
+  ---
+  duration_ms: 439.172
+  type: 'test'
+  ...
+# Subtest: low actual return budget triggers retreat and death loses remaining water instead of refunding remote stock
+ok 27 - low actual return budget triggers retreat and death loses remaining water instead of refunding remote stock
+  ---
+  duration_ms: 381.556375
+  type: 'test'
+  ...
+# Subtest: actual Game.step consumes the scout’s carried water without charging the home water again
+ok 28 - actual Game.step consumes the scout’s carried water without charging the home water again
+  ---
+  duration_ms: 454.039167
+  type: 'test'
+  ...
+# Subtest: Game.step reconciles a packed body lost during the late people phase before removing it
+ok 29 - Game.step reconciles a packed body lost during the late people phase before removing it
+  ---
+  duration_ms: 522.286584
+  type: 'test'
+  ...
+# Subtest: idle at the cache cancels the trip, refunds once and resumes communal consumption
+ok 30 - idle at the cache cancels the trip, refunds once and resumes communal consumption
+  ---
+  duration_ms: 515.591417
+  type: 'test'
+  ...
+# Subtest: a dispatched scout walks to load, leaves the cache and drinks separately from four residents
+ok 31 - a dispatched scout walks to load, leaves the cache and drinks separately from four residents
+  ---
+  duration_ms: 607.459625
+  type: 'test'
+  ...
+# (node:20103) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: returning scouts use a reachable actual hall entrance and rejoin work
+ok 32 - returning scouts use a reachable actual hall entrance and rejoin work
+  ---
+  duration_ms: 591.259875
+  type: 'test'
+  ...
+# Subtest: an inaccessible nearest hall does not strand a scout when another hall is reachable
+ok 33 - an inaccessible nearest hall does not strand a scout when another hall is reachable
+  ---
+  duration_ms: 471.202584
+  type: 'test'
+  ...
+# Subtest: no reachable hearth preserves a saved recall rather than falsely completing the journey
+ok 34 - no reachable hearth preserves a saved recall rather than falsely completing the journey
+  ---
+  duration_ms: 726.317042
+  type: 'test'
+  ...
+# Subtest: automatic rival scouting leaves recalled residents, envoys and trainees on their existing duties
+ok 35 - automatic rival scouting leaves recalled residents, envoys and trainees on their existing duties
+  ---
+  duration_ms: 429.621167
+  type: 'test'
+  ...
+# Subtest: rival exploration can select a canoe owner after pedestrians exhaust their reachable land
+ok 36 - rival exploration can select a canoe owner after pedestrians exhaust their reachable land
+  ---
+  duration_ms: 565.626709
+  type: 'test'
+  ...
+# Subtest: outbound scouts cache a real river detour beyond the routine search budget
+ok 37 - outbound scouts cache a real river detour beyond the routine search budget
+  ---
+  duration_ms: 554.528625
+  type: 'test'
+  ...
+# (node:20105) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: finite drinking water is consumed once; legacy rules stay untouched
+ok 38 - finite drinking water is consumed once; legacy rules stay untouched
+  ---
+  duration_ms: 781.68425
+  type: 'test'
+  ...
+# Subtest: water collection validates a reachable bank and delivers physical cargo once, including interruption
+ok 39 - water collection validates a reachable bank and delivers physical cargo once, including interruption
+  ---
+  duration_ms: 804.038708
+  type: 'test'
+  ...
+# Subtest: fire consumes actual timber; shelter and fuel reduce measured cold; warnings precede harm
+ok 40 - fire consumes actual timber; shelter and fuel reduce measured cold; warnings precede harm
+  ---
+  duration_ms: 674.114542
+  type: 'test'
+  ...
+# Subtest: neglect causes gradual explained exposure and strict saves reject malformed needs
+ok 41 - neglect causes gradual explained exposure and strict saves reject malformed needs
+  ---
+  duration_ms: 597.778041
+  type: 'test'
+  ...
+# Subtest: dead carriers account for lost water exactly once; invalid cargo coordinates and progress are rejected
+ok 42 - dead carriers account for lost water exactly once; invalid cargo coordinates and progress are rejected
+  ---
+  duration_ms: 754.749834
+  type: 'test'
+  ...
+# Subtest: needs death reconciles loaded water in the same tick before cleanup
+ok 43 - needs death reconciles loaded water in the same tick before cleanup
+  ---
+  duration_ms: 597.723958
+  type: 'test'
+  ...
+# Subtest: cold idle residents walk to a fuelled hearth and release the visit when the fire goes out
+ok 44 - cold idle residents walk to a fuelled hearth and release the visit when the fire goes out
+  ---
+  duration_ms: 625.932209
+  type: 'test'
+  ...
+# Subtest: a finished well is a drinking-water source when no river bank is in reach
+ok 45 - a finished well is a drinking-water source when no river bank is in reach
+  ---
+  duration_ms: 642.464042
+  type: 'test'
+  ...
+1..45
+# tests 45
+# suites 0
+# pass 45
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 36130.841458
+exit 0

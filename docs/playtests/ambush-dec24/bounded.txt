@@ -1,0 +1,114 @@
+TAP version 13
+# [hearthwild save] rejected: validCoastalTradeState
+# [hearthwild save] rejected: validDroppedCargoState
+# [hearthwild save] rejected: validCoastalTradeState
+# [hearthwild save] rejected: validDroppedCargoState
+# [hearthwild save] rejected: validCoastalTradeState
+# [hearthwild save] rejected: validDroppedCargoState
+# [hearthwild save] rejected: validCoastalTradeState
+# [hearthwild save] rejected: validDroppedCargoState
+# (node:13501) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: raider killed carrying stolen goods: a finite parcel with the exact amount, owner remembered, nothing created or destroyed
+ok 1 - raider killed carrying stolen goods: a finite parcel with the exact amount, owner remembered, nothing created or destroyed
+  ---
+  duration_ms: 5078.698125
+  type: 'test'
+  ...
+# Subtest: the owner’s nearest free adult walks there, picks up, returns to the real cache and deposits: stock restored exactly
+ok 2 - the owner’s nearest free adult walks there, picks up, returns to the real cache and deposits: stock restored exactly
+  ---
+  duration_ms: 1778.044291
+  type: 'test'
+  ...
+# Subtest: a parcel larger than one carry capacity takes several real trips and conserves every unit
+ok 3 - a parcel larger than one carry capacity takes several real trips and conserves every unit
+  ---
+  duration_ms: 1530.368583
+  type: 'test'
+  ...
+# Subtest: bounded pursuit: owner adults chase a fleeing raider within a time cap, then stand down to prior work
+ok 4 - bounded pursuit: owner adults chase a fleeing raider within a time cap, then stand down to prior work
+  ---
+  duration_ms: 1485.46725
+  type: 'test'
+  ...
+# Subtest: save and reload in the middle of retrieval: claim, walk, carry and deposit survive; strict validation passes
+ok 5 - save and reload in the middle of retrieval: claim, walk, carry and deposit survive; strict validation passes
+  ---
+  duration_ms: 4800.725334
+  type: 'test'
+  ...
+# Subtest: old saves load: no field means no parcels; malformed state is rejected
+ok 6 - old saves load: no field means no parcels; malformed state is rejected
+  ---
+  duration_ms: 5194.236667
+  type: 'test'
+  ...
+# Subtest: two units claiming one parcel never duplicate goods; unreachable and ineligible claims record reasons
+ok 7 - two units claiming one parcel never duplicate goods; unreachable and ineligible claims record reasons
+  ---
+  duration_ms: 1879.90625
+  type: 'test'
+  ...
+# Subtest: finders keepers: another team takes an unclaimed parcel only after the owner grace period; owner-first
+not ok 8 - finders keepers: another team takes an unclaimed parcel only after the owner grace period; owner-first
+  ---
+  duration_ms: 741.613041
+  type: 'test'
+  location: '<repo>/.play/amb25/bounded.mjs:137:1'
+  failureType: 'testCodeFailure'
+  error: 'Clock stopped at 0.1 ended lose'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    drive (file://<repo>/.play/amb25/bounded.mjs:19:188)
+    TestContext.<anonymous> (file://<repo>/.play/amb25/bounded.mjs:140:2)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: end to end: owners chase a nearby thief, kill it, and bring the stolen load home
+not ok 9 - end to end: owners chase a nearby thief, kill it, and bring the stolen load home
+  ---
+  duration_ms: 9222.662791
+  type: 'test'
+  location: '<repo>/.play/amb25/bounded.mjs:145:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    thief died
+
+    true !== false
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: false
+  actual: true
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/.play/amb25/bounded.mjs:148:9)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: simultaneous parcels reserve distinct adults in stable order and respect unavailable hands
+ok 10 - simultaneous parcels reserve distinct adults in stable order and respect unavailable hands
+  ---
+  duration_ms: 1495.386
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 8
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 37357.349875
+exit 1

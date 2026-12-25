@@ -1,0 +1,6 @@
+(node:6440) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+Continue { campaign: true, carried: false, shared: true, errors: 0 } []
+Manual save { saved: true, message: 'Village saved' }
+Reopen { campaign: true, carried: false, shared: true, errors: 0 } []
+exit 0

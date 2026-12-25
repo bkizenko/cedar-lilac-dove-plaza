@@ -1,0 +1,8 @@
+
+/workspace/scratch/2ee451f4f146/hearthwild/scripts/stolen-cargo.test.mjs
+  10:24  warning  'size' is assigned a value but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/workspace/scratch/2ee451f4f146/hearthwild/src/game/stolenCargo.ts
+  12:9  warning  'receiveFood' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+✖ 2 problems (0 errors, 2 warnings)

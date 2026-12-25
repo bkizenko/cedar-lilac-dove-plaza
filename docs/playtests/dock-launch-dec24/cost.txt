@@ -1,0 +1,8 @@
+# Cost 20 at 0 at beginHaulageWork at beginRiverboat at TestContext.<anonymous> at Test.runInAsyncScope
+# Cost 20 at 0 at beginRiverboat at TestContext.<anonymous> at Test.runInAsyncScope at Test.run
+# Cost 40 at 72.40000000000016 at Game.spend at Game.placeBuilding at tickHomes at Game.stepSlice
+# Cost 8 at 138.7999999999964 at Game.spend at Game.placeBuilding at TestContext.<anonymous> at Test.runInAsyncScope
+# Cost 12 at 139.59999999999636 at Game.spend at commitTradeResource at dispatchCoastalTrade at reviewCoastalTrade
+# Cost 40 at 0.1 at Game.spend at Game.placeBuilding at tickHomes at Game.stepSlice
+# Cost 40 at 96.69999999999878 at Game.spend at Game.placeBuilding at tickHomes at Game.stepSlice
+# Cost 40 at 157.49999999999534 at Game.spend at Game.placeBuilding at developRivalCoast at reviewCoastalCommissioning

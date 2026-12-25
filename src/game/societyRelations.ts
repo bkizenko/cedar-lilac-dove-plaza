@@ -83,6 +83,13 @@ export function agreeSocietyTruce(g:Game,a:number,b:number,duration:number=SOCIE
  if(!validPair(g,a,b)||!Number.isFinite(duration)||duration<=0)return false;
  for(const [from,to]of [[a,b],[b,a]]){const r=edit(g,from,to);r.hostile=false;r.peaceUntil=g.state.time+duration;r.trust=Math.max(r.trust,SOCIETY_RELATION_RULES.peaceTrustFloor);r.grievance=Math.max(0,r.grievance-SOCIETY_RELATION_RULES.peaceGrievanceRecovery);}
  if(a===0||b===0){const t=g.tribe(a===0?b:a);t.hostile=false;t.ally=false;t.compactUntil=g.state.time+duration;t.trust=Math.max(t.trust||0,SOCIETY_RELATION_RULES.peaceTrustFloor);}
+ // End both parties' occupation orders at signature, even while paused.
+ // Otherwise a held hall can still be annexed, or its guards reopen the war
+ // on the next tick. Completed transfers and treaty garrisons keep their terms.
+ for(const c of g.state.occupations??[]){
+  if(c.phase==='withdrawn'||c.phase==='integrated'||c.phase==='dominated')continue;
+  if((c.controllerTeam===a&&c.formerTeam===b)||(c.controllerTeam===b&&c.formerTeam===a))g.withdrawVillage(c.id);
+ }
  // Clear only combat commitments against this signatory. A cached target or
  // legacy pillage order must not immediately restart a witnessed truce.
  if(a===0||b===0)recordDiplomaticLegal(g,a===0?b:a,false);

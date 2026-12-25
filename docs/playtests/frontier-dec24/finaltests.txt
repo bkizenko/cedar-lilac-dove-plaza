@@ -1,0 +1,463 @@
+TAP version 13
+# (node:11795) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: default is off and nothing changes; old saves load
+ok 1 - default is off and nothing changes; old saves load
+  ---
+  duration_ms: 2458.403
+  type: 'test'
+  ...
+# Subtest: war footing makes weapons and drills free adults but never touches locked or selected ones
+ok 2 - war footing makes weapons and drills free adults but never touches locked or selected ones
+  ---
+  duration_ms: 1647.291
+  type: 'test'
+  ...
+# Subtest: crafting focus makes weapons but does not drill; thin food reserve stops it
+ok 3 - crafting focus makes weapons but does not drill; thin food reserve stops it
+  ---
+  duration_ms: 1590.971958
+  type: 'test'
+  ...
+# [hearthwild save] rejected: b.gateMode!==undefined&&![auto,open,closed].includes(b.gateMode)
+# (node:11796) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: food wealth increases attraction and danger monotonically without unbounded raid pressure
+ok 4 - food wealth increases attraction and danger monotonically without unbounded raid pressure
+  ---
+  duration_ms: 1190.794209
+  type: 'test'
+  ...
+# Subtest: gates admit routes in peace, shut against enemies and never close on occupants
+ok 5 - gates admit routes in peace, shut against enemies and never close on occupants
+  ---
+  duration_ms: 1024.788167
+  type: 'test'
+  ...
+# Subtest: built walls obstruct and earthworks slow everyone; plans do neither
+ok 6 - built walls obstruct and earthworks slow everyone; plans do neither
+  ---
+  duration_ms: 788.041834
+  type: 'test'
+  ...
+# Subtest: workshop shares three benches across weapons and tools; paid extra projects wait and then finish
+ok 7 - workshop shares three benches across weapons and tools; paid extra projects wait and then finish
+  ---
+  duration_ms: 802.024959
+  type: 'test'
+  ...
+# Subtest: raiders favor accessible exposed supplies and retreat from overwhelming defense
+ok 8 - raiders favor accessible exposed supplies and retreat from overwhelming defense
+  ---
+  duration_ms: 822.68525
+  type: 'test'
+  ...
+# Subtest: raiders breach a reachable wall when stores are enclosed
+ok 9 - raiders breach a reachable wall when stores are enclosed
+  ---
+  duration_ms: 777.663958
+  type: 'test'
+  ...
+# Subtest: raiders retain finite ruined supplies at their landing; walls yield no pantry loot
+ok 10 - raiders retain finite ruined supplies at their landing; walls yield no pantry loot
+  ---
+  duration_ms: 839.675833
+  type: 'test'
+  ...
+# Subtest: forts, gate state, crafting experience and raid journeys survive saves; malformed values fail
+ok 11 - forts, gate state, crafting experience and raid journeys survive saves; malformed values fail
+  ---
+  duration_ms: 1623.568167
+  type: 'test'
+  ...
+# Subtest: an actual raider advances to a wall and breaches it
+ok 12 - an actual raider advances to a wall and breaches it
+  ---
+  duration_ms: 921.2305
+  type: 'test'
+  ...
+# Subtest: surplus shortens migration intervals while arrivals still respect housing capacity
+ok 13 - surplus shortens migration intervals while arrivals still respect housing capacity
+  ---
+  duration_ms: 1860.863333
+  type: 'test'
+  ...
+# Subtest: unspecified workplace assignments spread crafting over spare benches
+ok 14 - unspecified workplace assignments spread crafting over spare benches
+  ---
+  duration_ms: 844.374125
+  type: 'test'
+  ...
+# Subtest: a loaded worker crosses an automatic gate and delivers to enclosed storage
+ok 15 - a loaded worker crosses an automatic gate and delivers to enclosed storage
+  ---
+  duration_ms: 891.384667
+  type: 'test'
+  ...
+# Subtest: all defense geometry has finite, compact coordinates
+ok 16 - all defense geometry has finite, compact coordinates
+  ---
+  duration_ms: 268.939333
+  type: 'test'
+  ...
+# Subtest: camp patrols avoid escorted cargo, then steal finite unguarded goods
+ok 17 - camp patrols avoid escorted cargo, then steal finite unguarded goods
+  ---
+  duration_ms: 828.186459
+  type: 'test'
+  ...
+# Subtest: changing village priorities releases queued crafters without losing their paid project
+ok 18 - changing village priorities releases queued crafters without losing their paid project
+  ---
+  duration_ms: 872.381083
+  type: 'test'
+  ...
+# Subtest: large Stone Age towns face substantial sea parties while small first villages retain scouts
+ok 19 - large Stone Age towns face substantial sea parties while small first villages retain scouts
+  ---
+  duration_ms: 0.303166
+  type: 'test'
+  ...
+# Subtest: retreat landing preserves the living raider and cargo without inventing an unseen departure
+ok 20 - retreat landing preserves the living raider and cargo without inventing an unseen departure
+  ---
+  duration_ms: 1023.450333
+  type: 'test'
+  ...
+# Subtest: an attacker against the leaves cannot open a gate, but an occupant can clear it
+ok 21 - an attacker against the leaves cannot open a gate, but an occupant can clear it
+  ---
+  duration_ms: 939.212125
+  type: 'test'
+  ...
+# Subtest: a priority change releases only available waiting hands and preserves paid tools after reload
+ok 22 - a priority change releases only available waiting hands and preserves paid tools after reload
+  ---
+  duration_ms: 1887.60675
+  type: 'test'
+  ...
+# Subtest: a waiting maker delivers timber and resumes the paid spear at no extra cost
+ok 23 - a waiting maker delivers timber and resumes the paid spear at no extra cost
+  ---
+  duration_ms: 1120.402166
+  type: 'test'
+  ...
+# (node:11830) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: all four facings rotate the actual passage vector, preserve the4m footprint and legacy north
+ok 24 - all four facings rotate the actual passage vector, preserve the4m footprint and legacy north
+  ---
+  duration_ms: 1.852209
+  type: 'test'
+  ...
+# Subtest: timber, stone and mixed wall gaps snap correctly on both axes without replacing paid structures
+ok 25 - timber, stone and mixed wall gaps snap correctly on both axes without replacing paid structures
+  ---
+  duration_ms: 2.2675
+  type: 'test'
+  ...
+# Subtest: snapping respects team, real endpoints and player-facing choice; no invented wall connector
+ok 26 - snapping respects team, real endpoints and player-facing choice; no invented wall connector
+  ---
+  duration_ms: 0.303459
+  type: 'test'
+  ...
+# Subtest: wall lines attach to the correct gate ports in all facings and remain edge joined through turns
+ok 27 - wall lines attach to the correct gate ports in all facings and remain edge joined through turns
+  ---
+  duration_ms: 0.814625
+  type: 'test'
+  ...
+# Subtest: gate leaf has a visible front brace/latch in every rotated kit, within the original footprint
+ok 28 - gate leaf has a visible front brace/latch in every rotated kit, within the original footprint
+  ---
+  duration_ms: 11.686292
+  type: 'test'
+  ...
+# [hearthwild save] rejected: b.gateFacing!==undefined&&![north,east,south,west].includes(b.gateFacing…
+# (node:11831) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: real gate projects pay once, save all four facings and keep a plan direction without rotating older gates
+ok 29 - real gate projects pay once, save all four facings and keep a plan direction without rotating older gates
+  ---
+  duration_ms: 6367.695291
+  type: 'test'
+  ...
+# Subtest: all rendered frame/leaf parts use saved yaw; cached ghost rotation stays in parity and open leaf hides
+ok 30 - all rendered frame/leaf parts use saved yaw; cached ghost rotation stays in parity and open leaf hides
+  ---
+  duration_ms: 2077.110542
+  type: 'test'
+  ...
+# Subtest: Engine preview and commit share exact snapped gate and wall positions
+ok 31 - Engine preview and commit share exact snapped gate and wall positions
+  ---
+  duration_ms: 2075.946084
+  type: 'test'
+  ...
+# 40 steps, changes 1 reopened after threat expired
+# (node:11860) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: automatic gates ignore civilians and envoys and hold through a pacing attacker
+ok 32 - automatic gates ignore civilians and envoys and hold through a pacing attacker
+  ---
+  duration_ms: 3235.5285
+  type: 'test'
+  ...
+# Subtest: closing a gate invalidates crossing routes and retains unrelated paths
+ok 33 - closing a gate invalidates crossing routes and retains unrelated paths
+  ---
+  duration_ms: 3983.849334
+  type: 'test'
+  ...
+# Subtest: surplus maker notes repair on save and on old village load without minting goods
+ok 34 - surplus maker notes repair on save and on old village load without minting goods
+  ---
+  duration_ms: 6452.4985
+  type: 'test'
+  ...
+# Simulation world: Cannot read properties of undefined (reading 'match')
+# Simulation world: Cannot read properties of undefined (reading 'match')
+# (node:11861) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: open gate: a unit inside the ring walks out through the gate with no teleport
+ok 35 - open gate: a unit inside the ring walks out through the gate with no teleport
+  ---
+  duration_ms: 5026.742458
+  type: 'test'
+  ...
+# Subtest: closed gate: a unit inside stays enclosed; no wall is crossed and nothing teleports
+ok 36 - closed gate: a unit inside stays enclosed; no wall is crossed and nothing teleports
+  ---
+  duration_ms: 3785.311625
+  type: 'test'
+  ...
+# [hearthwild save] rejected: validHaulageProjects
+# (node:11884) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: direct reassignment releases former resident; replacement walks and completes paid project after JSON save
+ok 37 - direct reassignment releases former resident; replacement walks and completes paid project after JSON save
+  ---
+  duration_ms: 3026.013667
+  type: 'test'
+  ...
+# Subtest: death in the real simulation preserves work independently of removed resident
+ok 38 - death in the real simulation preserves work independently of removed resident
+  ---
+  duration_ms: 1343.192416
+  type: 'test'
+  ...
+# Subtest: interrupted handcart upgrade transfers its one real sled input without duplication or repayment
+ok 39 - interrupted handcart upgrade transfers its one real sled input without duplication or repayment
+  ---
+  duration_ms: 3409.854583
+  type: 'test'
+  ...
+# Subtest: bench admission is atomic and failed requests do not consume materials
+ok 40 - bench admission is atomic and failed requests do not consume materials
+  ---
+  duration_ms: 1058.179917
+  type: 'test'
+  ...
+# Subtest: save rejects corrupt progress, detached facades and duplicate actor/project claims; legacy work adopts once
+ok 41 - save rejects corrupt progress, detached facades and duplicate actor/project claims; legacy work adopts once
+  ---
+  duration_ms: 1843.717292
+  type: 'test'
+  ...
+# Subtest: resume click gives a fresh concrete adult, route or bench reason without charging
+ok 42 - resume click gives a fresh concrete adult, route or bench reason without charging
+  ---
+  duration_ms: 1048.146042
+  type: 'test'
+  ...
+# Subtest: legacy resident resume adapter remembers the former actor after JSON and refuses ambiguous projects
+ok 43 - legacy resident resume adapter remembers the former actor after JSON and refuses ambiguous projects
+  ---
+  duration_ms: 1860.903792
+  type: 'test'
+  ...
+# (node:11897) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: turning Auto work off still sends harvested sheaves to storage
+ok 44 - turning Auto work off still sends harvested sheaves to storage
+  ---
+  duration_ms: 3890.612125
+  type: 'test'
+  ...
+# Subtest: work assignment delivers material cargo before selecting another task, including manual mode
+ok 45 - work assignment delivers material cargo before selecting another task, including manual mode
+  ---
+  duration_ms: 7267.7245
+  type: 'test'
+  ...
+# Subtest: Secure food focus preserves and delivers the already harvested sheaf load
+ok 46 - Secure food focus preserves and delivers the already harvested sheaf load
+  ---
+  duration_ms: 3226.345791
+  type: 'test'
+  ...
+# [hearthwild save] rejected: validCopperStudies
+# (node:11902) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a small camp can establish copper tools through finite materials and physical workshop labor
+ok 47 - a small camp can establish copper tools through finite materials and physical workshop labor
+  ---
+  duration_ms: 1625.034667
+  type: 'test'
+  ...
+# Subtest: discovered copper technique enables repeatable early workshop tools
+ok 48 - discovered copper technique enables repeatable early workshop tools
+  ---
+  duration_ms: 1257.275541
+  type: 'test'
+  ...
+# Subtest: interrupted experiments preserve paid effort across saves and resume without double spending
+ok 49 - interrupted experiments preserve paid effort across saves and resume without double spending
+  ---
+  duration_ms: 1861.6235
+  type: 'test'
+  ...
+# Subtest: legacy Stone Age residents can still gather discovered usable copper and physically bring it home
+ok 50 - legacy Stone Age residents can still gather discovered usable copper and physically bring it home
+  ---
+  duration_ms: 1384.178708
+  type: 'test'
+  ...
+# Subtest: prosperous rivals fund and complete the same physical copper prototype
+ok 51 - prosperous rivals fund and complete the same physical copper prototype
+  ---
+  duration_ms: 1134.739792
+  type: 'test'
+  ...
+# Subtest: rival copper sampling respects knowledge and hunger
+ok 52 - rival copper sampling respects knowledge and hunger
+  ---
+  duration_ms: 999.0235
+  type: 'test'
+  ...
+# Subtest: workshop recipes expose the copper technique at the same sites that actually craft it
+ok 53 - workshop recipes expose the copper technique at the same sites that actually craft it
+  ---
+  duration_ms: 1044.010208
+  type: 'test'
+  ...
+# Subtest: new priorities keep an active copper trial and its paid effort
+ok 54 - new priorities keep an active copper trial and its paid effort
+  ---
+  duration_ms: 1107.874667
+  type: 'test'
+  ...
+# Subtest: queued copper experiments yield to a new focus and can resume without new materials
+ok 55 - queued copper experiments yield to a new focus and can resume without new materials
+  ---
+  duration_ms: 1200.790459
+  type: 'test'
+  ...
+# {
+#   copperTrialCompletionSeconds: [ 79.29999999999977, 51.000000000000455, 44.000000000000355 ],
+#   helperWorkContributed: [ 0, 27.96987916666665, 36.97116666666661 ]
+# }
+# [hearthwild save] rejected: validPracticalHelpers
+# [hearthwild save] rejected: validPracticalHelpers
+# [hearthwild save] rejected: validPracticalHelpers
+# (node:11925) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: actual one and two physically present copper helpers complete the same paid trial faster with diminishing returns
+ok 56 - actual one and two physically present copper helpers complete the same paid trial faster with diminishing returns
+  ---
+  duration_ms: 14321.601375
+  type: 'test'
+  ...
+# Subtest: helpers must reach the same workplace, reserve real benches and reject an extra or paid worker
+ok 57 - helpers must reach the same workplace, reserve real benches and reject an extra or paid worker
+  ---
+  duration_ms: 2639.052084
+  type: 'test'
+  ...
+# Subtest: saved helper ownership reconstructs; direct movement pauses assistance and the same paid trial resumes
+ok 58 - saved helper ownership reconstructs; direct movement pauses assistance and the same paid trial resumes
+  ---
+  duration_ms: 7961.533834
+  type: 'test'
+  ...
+# Subtest: maker pause or death stops assistance and rejects forged helper ownership or excessive slots
+ok 59 - maker pause or death stops assistance and rejects forged helper ownership or excessive slots
+  ---
+  duration_ms: 4640.376625
+  type: 'test'
+  ...
+# Subtest: a full research shelter does not prevent a different paid task at another shelter
+ok 60 - a full research shelter does not prevent a different paid task at another shelter
+  ---
+  duration_ms: 5347.463209
+  type: 'test'
+  ...
+# Subtest: prosperous rivals assign an actually idle helper to the same paid prototype, without stealing food work
+ok 61 - prosperous rivals assign an actually idle helper to the same paid prototype, without stealing food work
+  ---
+  duration_ms: 4537.177834
+  type: 'test'
+  ...
+# Subtest: workload and local queues include every helper, preserve active research through priorities, and remain read-only
+ok 62 - workload and local queues include every helper, preserve active research through priorities, and remain read-only
+  ---
+  duration_ms: 4765.341125
+  type: 'test'
+  ...
+# (node:11935) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: transport retry leaves a blocked maker free and retains paid progress through strict reload
+ok 63 - transport retry leaves a blocked maker free and retains paid progress through strict reload
+  ---
+  duration_ms: 2566.406
+  type: 'test'
+  ...
+# Subtest: transport retry after a direct order clears stale routing only when a maker can resume
+ok 64 - transport retry after a direct order clears stale routing only when a maker can resume
+  ---
+  duration_ms: 1071.281167
+  type: 'test'
+  ...
+# Subtest: transport retry automatically skips stuck, stationed and locked people for a free replacement
+ok 65 - transport retry automatically skips stuck, stationed and locked people for a free replacement
+  ---
+  duration_ms: 742.795375
+  type: 'test'
+  ...
+# Subtest: transport retry at the craft site accepts a manual Resume and finishes once
+ok 66 - transport retry at the craft site accepts a manual Resume and finishes once
+  ---
+  duration_ms: 818.329583
+  type: 'test'
+  ...
+# Subtest: transport retry for a ship bypasses a stalled maker without a second purchase
+ok 67 - transport retry for a ship bypasses a stalled maker without a second purchase
+  ---
+  duration_ms: 1091.3645
+  type: 'test'
+  ...
+# (node:11958) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: one row per weapon, cancellation follows the original order across bench changes
+ok 68 - one row per weapon, cancellation follows the original order across bench changes
+  ---
+  duration_ms: 2261.886917
+  type: 'test'
+  ...
+# Subtest: a bow goes through paid work to actual inventory
+ok 69 - a bow goes through paid work to actual inventory
+  ---
+  duration_ms: 1444.6035
+  type: 'test'
+  ...
+1..69
+# tests 69
+# suites 0
+# pass 69
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 106661.864375
+exit 0

@@ -2,6 +2,7 @@ import type {Game} from './sim';
 import {beginFarmToolRepair,farmToolRepairIssue,farmToolCondition,resumeFarmToolWork} from './farmTools';
 import {directedBlocker} from './directedWork';
 import {hasTaskCommitment} from './workCommitments';
+import {canAutoResumeCraft} from './crafting';
 import {resumeWeaponWork} from './warfare';
 import {resumeHaulageWork} from './haulage';
 /** A worker whose farming tool has worn to (almost) nothing walks to a crafting
@@ -16,11 +17,17 @@ export function reviewPlayerToolUpkeep(g:Game){
  if(g.state.time<c.at)return false;c.at=g.state.time+PLAYER_TOOL_UPKEEP_RULES.reviewSeconds;
  const people=g.state.units.filter(u=>u.team===0&&u.hp>0&&(u.farmTool||u.farmToolWork)&&u.type==='worker'&&!u.militia);
  // Already-paid repairs that were interrupted come first and cost nothing more.
- for(const u of people)if(u.farmToolWork?.paused&&!directedBlocker(g,u)&&u.buildOrder===undefined&&['idle','hold','gather'].includes(u.order)&&!u.jobLock&&!u.stationOnArrival&&g.state.buildings.some(b=>b.id===u.farmToolWork!.workplace&&g.finished(b)&&g.interactionSpot(u,b))&&resumeFarmToolWork(g,u))return true;
+ for(const u of people){
+  const job=u.farmToolWork;
+  if(!job?.paused||u.jobLock||u.stationOnArrival||u.buildOrder!==undefined||
+    !['idle','hold','gather'].includes(u.order)||directedBlocker(g,u))continue;
+  if(job.mode!=='repair'&&!canAutoResumeCraft(g,u,job.workplace))continue;
+  if(g.state.buildings.some(b=>b.id===job.workplace&&g.finished(b)&&g.interactionSpot(u,b))&&resumeFarmToolWork(g,u))return true;
+ }
  for(const u of g.state.units){
   if(u.team!==0||u.hp<=0||u.jobLock||u.stationOnArrival||u.buildOrder!==undefined||!['idle','hold','gather'].includes(u.order)||directedBlocker(g,u))continue;
-  if(u.weaponWork?.paused&&resumeWeaponWork(g,u))return true;
-  if(u.haulageWork?.paused&&resumeHaulageWork(g,u))return true;
+  if(u.weaponWork?.paused&&canAutoResumeCraft(g,u,u.weaponWork.workplace)&&resumeWeaponWork(g,u))return true;
+  if(u.haulageWork?.paused&&canAutoResumeCraft(g,u,u.haulageWork.workplace)&&resumeHaulageWork(g,u))return true;
  }
 
  for(const u of people.filter(u=>!u.farmToolWork&&farmToolCondition(u)<=PLAYER_TOOL_UPKEEP_RULES.repairAtCondition&&u.buildOrder===undefined&&!hasTaskCommitment(u)&&!directedBlocker(g,u)).sort((a,b)=>farmToolCondition(a)-farmToolCondition(b)||a.id-b.id)){

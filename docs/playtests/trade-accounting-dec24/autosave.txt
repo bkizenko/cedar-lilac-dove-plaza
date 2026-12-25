@@ -1,0 +1,115 @@
+TAP version 13
+# (node:15634) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: packed autosave transport rebuilds the exact snapshot and identical stored bytes; live state and fog untouched
+ok 1 - packed autosave transport rebuilds the exact snapshot and identical stored bytes; live state and fog untouched
+  ---
+  duration_ms: 9374.691333
+  type: 'test'
+  ...
+# Subtest: record packing is exact for mixed shapes, key order, missing keys, undefined, -0, NaN, nullable numbers and nested values
+ok 2 - record packing is exact for mixed shapes, key order, missing keys, undefined, -0, NaN, nullable numbers and nested values
+  ---
+  duration_ms: 3.42775
+  type: 'test'
+  ...
+# Subtest: small, non-plain or unpackable lists travel unchanged; old messages without a pack pass through; a bad pack throws
+ok 3 - small, non-plain or unpackable lists travel unchanged; old messages without a pack pass through; a bad pack throws
+  ---
+  duration_ms: 0.98025
+  type: 'test'
+  ...
+# Subtest: saves written before packing (plain encodeGame JSON) still validate and load
+ok 4 - saves written before packing (plain encodeGame JSON) still validate and load
+  ---
+  duration_ms: 3843.76875
+  type: 'test'
+  ...
+# [hearthwild save] rejected: non-finite state.speed
+# [hearthwild save] rejected: non-finite state.speed
+# [hearthwild save] rejected: missing state field raidT
+# [hearthwild save] rejected: missing state field raidT
+# [hearthwild save] rejected: refs.has(k)
+# [hearthwild save] rejected: refs.has(k)
+# [hearthwild save] rejected: refs.has(k)
+# [hearthwild save] rejected: non-finite number field pillage
+# [hearthwild save] rejected: non-finite number field stuckT
+# [hearthwild save] rejected: non-finite number field tradeTeam
+# [hearthwild save] rejected: non-finite number field stride
+# [hearthwild save] rejected: non-finite number field aggroT
+# [hearthwild save] rejected: non-finite number field wanderT
+# [hearthwild save] rejected: non-finite number field gatherT
+# [hearthwild save] rejected: refs.has(k)
+# [hearthwild save] rejected: non-finite number field pillage
+# [hearthwild save] rejected: non-finite number field stuckT
+# [hearthwild save] rejected: non-finite number field tradeTeam
+# [hearthwild save] rejected: non-finite number field stride
+# [hearthwild save] rejected: non-finite number field aggroT
+# [hearthwild save] rejected: non-finite number field wanderT
+# [hearthwild save] rejected: non-finite number field gatherT
+# [hearthwild save] rejected: refs.has(k)
+# (node:15635) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: strict Worker preparation preserves snapshot bytes, primary/backup classification and zero validation randomness
+ok 5 - strict Worker preparation preserves snapshot bytes, primary/backup classification and zero validation randomness
+  ---
+  duration_ms: 660.817583
+  type: 'test'
+  ...
+# Subtest: newer primary skips stale autosave while deliberately older restores are not blocked by their protected checkpoint
+ok 6 - newer primary skips stale autosave while deliberately older restores are not blocked by their protected checkpoint
+  ---
+  duration_ms: 340.235417
+  type: 'test'
+  ...
+# Subtest: strict invalid current snapshots never produce bytes to commit
+ok 7 - strict invalid current snapshots never produce bytes to commit
+  ---
+  duration_ms: 1178.716833
+  type: 'test'
+  ...
+# (node:15635) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# Subtest: actual off-main-thread module processes its immutable clone without DOM, terrain reconstruction or random draws
+ok 8 - actual off-main-thread module processes its immutable clone without DOM, terrain reconstruction or random draws
+  ---
+  duration_ms: 4016.429708
+  type: 'test'
+  ...
+# Subtest: all invalid previous candidates remain unusable while the current valid snapshot is independently validated
+ok 9 - all invalid previous candidates remain unusable while the current valid snapshot is independently validated
+  ---
+  duration_ms: 320.919625
+  type: 'test'
+  ...
+# Subtest: preflight preserves the strict newer-primary guard without a current snapshot or gameplay random draws
+ok 10 - preflight preserves the strict newer-primary guard without a current snapshot or gameplay random draws
+  ---
+  duration_ms: 66.857041
+  type: 'test'
+  ...
+# (node:15635) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# [hearthwild save] rejected: non-finite number field hp
+# [hearthwild save] rejected: non-finite number field hp
+# [hearthwild save] rejected: u.homeHall!==undefined&&(!Number.isSafeInteger(u.homeHall)||u.homeHall<1)
+# [hearthwild save] rejected: u.homeHall!==undefined&&(!Number.isSafeInteger(u.homeHall)||u.homeHall<1)
+# [hearthwild save repair] u.homeHall!==undefined&&(!Number.isSafeInteger(u.homeHall)||u.homeHall<1): first offending root field "Fyrnidira: homeHall" id ? u.homeHall!==undefined&&(!Number.isSafeInteger(u.homeHall)||u.homeHall<1) (1 target(s), 1 probes, 131 ms)
+# Subtest: a corrupt resident cannot replace any durable slot, and optional-field repair can still commit
+ok 11 - a corrupt resident cannot replace any durable slot, and optional-field repair can still commit
+  ---
+  duration_ms: 4113.7605
+  type: 'test'
+  ...
+1..11
+# tests 11
+# suites 0
+# pass 11
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 16471.489
+exit 0

@@ -1,0 +1,513 @@
+TAP version 13
+# [hearthwild save] rejected: t.seeds!==undefined&&(!num(t.seeds)||t.seeds<0||t.seeds>1e12)
+# [hearthwild save] rejected: t.seeds!==undefined&&(!num(t.seeds)||t.seeds<0||t.seeds>1e12)
+# (node:9761) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: late strict-preflight numeric overflow leaves paid live state and coordinator unchanged
+ok 1 - late strict-preflight numeric overflow leaves paid live state and coordinator unchanged
+  ---
+  duration_ms: 2584.443041
+  type: 'test'
+  ...
+# (node:9762) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: presence alone never yields surrender; measured losses with present superior force do — no departure intent needed
+ok 2 - presence alone never yields surrender; measured losses with present superior force do — no departure intent needed
+  ---
+  duration_ms: 2064.397625
+  type: 'test'
+  ...
+# Subtest: relief and withdrawal: a relieving force prevents the unrelieved term; leaving voids the offer; old saves validate
+ok 3 - relief and withdrawal: a relieving force prevents the unrelieved term; leaving voids the offer; old saves validate
+  ---
+  duration_ms: 2243.30325
+  type: 'test'
+  ...
+# Subtest: accepting surrender as occupation preserves every building and resident; yielded people do not contest control
+ok 4 - accepting surrender as occupation preserves every building and resident; yielded people do not contest control
+  ---
+  duration_ms: 4412.886041
+  type: 'test'
+  ...
+# Subtest: annexation transfers the surrendered community intact
+ok 5 - annexation transfers the surrendered community intact
+  ---
+  duration_ms: 2379.901917
+  type: 'test'
+  ...
+# Subtest: looting moves exactly the carried goods out of the defender store and keeps their ownership on the road
+ok 6 - looting moves exactly the carried goods out of the defender store and keeps their ownership on the road
+  ---
+  duration_ms: 2344.64125
+  type: 'test'
+  ...
+# Subtest: deliberate capture takes surrendering adults into real escorted custody with what they knew
+ok 7 - deliberate capture takes surrendering adults into real escorted custody with what they knew
+  ---
+  duration_ms: 2573.976916
+  type: 'test'
+  ...
+# Subtest: an NPC attacker decides terms in the field from its own state and keeps buildings; save/reload at each phase
+ok 8 - an NPC attacker decides terms in the field from its own state and keeps buildings; save/reload at each phase
+  ---
+  duration_ms: 6270.5745
+  type: 'test'
+  ...
+# Subtest: refusal raises the bar; terms need the force still present; corrupted fronts are rejected
+ok 9 - refusal raises the bar; terms need the force still present; corrupted fronts are rejected
+  ---
+  duration_ms: 2031.693416
+  type: 'test'
+  ...
+# (node:9777) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: contextual capture physically approaches a living adult and preserves identity, wounds and belongings without forced labor
+ok 10 - contextual capture physically approaches a living adult and preserves identity, wounds and belongings without forced labor
+  ---
+  duration_ms: 2345.754292
+  type: 'test'
+  ...
+# Subtest: surrender requires nearby force and finite guard capacity, not a lethal hit or global army ratio
+ok 11 - surrender requires nearby force and finite guard capacity, not a lethal hit or global army ratio
+  ---
+  duration_ms: 2418.746541
+  type: 'test'
+  ...
+# Subtest: only physically carried food and water provision escort; release retains remaining supplies for the walk home
+ok 12 - only physically carried food and water provision escort; release retains remaining supplies for the walk home
+  ---
+  duration_ms: 2336.741125
+  type: 'test'
+  ...
+# Subtest: secure-village control requires real arrival and hold while preserving local and distant assets, residents and stocks
+ok 13 - secure-village control requires real arrival and hold while preserving local and distant assets, residents and stocks
+  ---
+  duration_ms: 2507.805333
+  type: 'test'
+  ...
+# Subtest: local defenders contest control and a departed garrison loses its held status
+ok 14 - local defenders contest control and a departed garrison loses its held status
+  ---
+  duration_ms: 2660.034292
+  type: 'test'
+  ...
+# Subtest: accepting held local surrender transfers only that village intact and preserves paid work, people and distant stores
+ok 15 - accepting held local surrender transfers only that village intact and preserves paid work, people and distant stores
+  ---
+  duration_ms: 4079.561833
+  type: 'test'
+  ...
+# Subtest: occupying troops can defend against an actively attacking worker while protecting uninvolved civilians
+ok 16 - occupying troops can defend against an actively attacking worker while protecting uninvolved civilians
+  ---
+  duration_ms: 2163.706541
+  type: 'test'
+  ...
+# Subtest: custody, contextual intent and local control survive JSON with separate corruption validation
+ok 17 - custody, contextual intent and local control survive JSON with separate corruption validation
+  ---
+  duration_ms: 4192.705542
+  type: 'test'
+  ...
+# Subtest: a new explicit guard order releases custody assignment instead of being stolen back; replacement guard joins physically
+ok 18 - a new explicit guard order releases custody assignment instead of being stolen back; replacement guard joins physically
+  ---
+  duration_ms: 2360.516292
+  type: 'test'
+  ...
+# Subtest: custody protection prevents the parties attacking their own surrendered person without global invulnerability
+not ok 19 - custody protection prevents the parties attacking their own surrendered person without global invulnerability
+  ---
+  duration_ms: 2248.431
+  type: 'test'
+  location: '<repo>/scripts/conflict-intent.test.mjs:89:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    false !== true
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/conflict-intent.test.mjs:92:133)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: Auto work toggles and labor proposals preserve occupying militia and custody guards
+ok 20 - Auto work toggles and labor proposals preserve occupying militia and custody guards
+  ---
+  duration_ms: 2305.483292
+  type: 'test'
+  ...
+# Subtest: concealed wounded non-defenders cannot indefinitely project hall control; healthy shelter defenders still contest
+ok 21 - concealed wounded non-defenders cannot indefinitely project hall control; healthy shelter defenders still contest
+  ---
+  duration_ms: 2220.178209
+  type: 'test'
+  ...
+# (node:9835) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: integrating a held village releases its garrison: militia stand down instead of holding forever
+ok 22 - integrating a held village releases its garrison: militia stand down instead of holding forever
+  ---
+  duration_ms: 2662.910042
+  type: 'test'
+  ...
+# Subtest: a prisoner guard stands down once the last person in their custody is released; ongoing custody keeps its guard
+ok 23 - a prisoner guard stands down once the last person in their custody is released; ongoing custody keeps its guard
+  ---
+  duration_ms: 2680.409
+  type: 'test'
+  ...
+# Subtest: orphaned occupation or garrison marks are swept so soldiers return to useful work
+ok 24 - orphaned occupation or garrison marks are swept so soldiers return to useful work
+  ---
+  duration_ms: 2504.442916
+  type: 'test'
+  ...
+# [hearthwild save] rejected: Invalid treaty envoy
+# [hearthwild save] rejected: Invalid treaty envoy
+# [hearthwild save] rejected: Invalid treaty envoy
+# [hearthwild save] rejected: Invalid treaty envoy
+# [hearthwild save] rejected: Invalid treaty envoy
+# [hearthwild save] rejected: Invalid treaty envoy
+# [hearthwild save] rejected: Invalid treaty envoy
+# [hearthwild save] rejected: Invalid treaty envoy
+# (node:9867) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: peace travels 0 to 1 with strict saves at both ends
+ok 25 - peace travels 0 to 1 with strict saves at both ends
+  ---
+  duration_ms: 3581.313791
+  type: 'test'
+  ...
+# Subtest: truce travels 0 to 1 with strict saves at both ends
+ok 26 - truce travels 0 to 1 with strict saves at both ends
+  ---
+  duration_ms: 2780.302292
+  type: 'test'
+  ...
+# Subtest: peace travels 1 to 2 with strict saves at both ends
+ok 27 - peace travels 1 to 2 with strict saves at both ends
+  ---
+  duration_ms: 2801.837625
+  type: 'test'
+  ...
+# Subtest: truce travels 1 to 2 with strict saves at both ends
+ok 28 - truce travels 1 to 2 with strict saves at both ends
+  ---
+  duration_ms: 2630.387417
+  type: 'test'
+  ...
+# Subtest: peace travels 1 to 0 with strict saves at both ends
+ok 29 - peace travels 1 to 0 with strict saves at both ends
+  ---
+  duration_ms: 3211.8635
+  type: 'test'
+  ...
+# Subtest: truce travels 1 to 0 with strict saves at both ends
+ok 30 - truce travels 1 to 0 with strict saves at both ends
+  ---
+  duration_ms: 3189.390959
+  type: 'test'
+  ...
+# Subtest: forged missions and mixed clauses cannot become real terms
+ok 31 - forged missions and mixed clauses cannot become real terms
+  ---
+  duration_ms: 699.988542
+  type: 'test'
+  ...
+# Subtest: no agreement on refused
+ok 32 - no agreement on refused
+  ---
+  duration_ms: 648.787875
+  type: 'test'
+  ...
+# Subtest: no agreement on timeout
+ok 33 - no agreement on timeout
+  ---
+  duration_ms: 711.64725
+  type: 'test'
+  ...
+# Subtest: no agreement on missing hall
+ok 34 - no agreement on missing hall
+  ---
+  duration_ms: 735.94
+  type: 'test'
+  ...
+# Subtest: no agreement on captured
+ok 35 - no agreement on captured
+  ---
+  duration_ms: 699.357708
+  type: 'test'
+  ...
+# Subtest: a pact stops only the fighting between its signatories and news returns with the envoy
+ok 36 - a pact stops only the fighting between its signatories and news returns with the envoy
+  ---
+  duration_ms: 687.525792
+  type: 'test'
+  ...
+# Subtest: the ruler can refuse a truce with no gain, and a stale offer cannot replace another agreement
+ok 37 - the ruler can refuse a truce with no gain, and a stale offer cannot replace another agreement
+  ---
+  duration_ms: 931.102125
+  type: 'test'
+  ...
+# Subtest: the forecast blocks attacks in both directions for only the promised half-years
+ok 38 - the forecast blocks attacks in both directions for only the promised half-years
+  ---
+  duration_ms: 0.382583
+  type: 'test'
+  ...
+# (node:9869) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: holding a village as a tributary keeps its buildings, residents and ownership; guards become its garrison
+ok 39 - holding a village as a tributary keeps its buildings, residents and ownership; guards become its garrison
+  ---
+  duration_ms: 2937.015916
+  type: 'test'
+  ...
+# Subtest: obligations accrue and a subject resident carries real wood to the overlord; conserved through save/reload
+ok 40 - obligations accrue and a subject resident carries real wood to the overlord; conserved through save/reload
+  ---
+  duration_ms: 5699.554292
+  type: 'test'
+  ...
+# Subtest: tribute lapses without leverage: obligations forgiven, garrison stands down, village untouched
+ok 41 - tribute lapses without leverage: obligations forgiven, garrison stands down, village untouched
+  ---
+  duration_ms: 2556.029792
+  type: 'test'
+  ...
+# Subtest: reinforcing restores leverage before the lapse
+ok 42 - reinforcing restores leverage before the lapse
+  ---
+  duration_ms: 2258.826791
+  type: 'test'
+  ...
+# Subtest: unanswered threats and defaults with an absent overlord end in rebellion; a wiped-out society refounds from it
+ok 43 - unanswered threats and defaults with an absent overlord end in rebellion; a wiped-out society refounds from it
+  ---
+  duration_ms: 2340.135292
+  type: 'test'
+  ...
+# Subtest: autonomy needs no garrison; release ends obligations; corrupted or old saves handled
+ok 44 - autonomy needs no garrison; release ends obligations; corrupted or old saves handled
+  ---
+  duration_ms: 2293.568958
+  type: 'test'
+  ...
+# Subtest: G5: no living rivals does not end the game; a society only refounds from real surviving members
+ok 45 - G5: no living rivals does not end the game; a society only refounds from real surviving members
+  ---
+  duration_ms: 2565.871625
+  type: 'test'
+  ...
+# (node:9902) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: unseen remote military births, injuries and deaths cannot create a peace proposal or annexation leverage
+ok 46 - unseen remote military births, injuries and deaths cannot create a peace proposal or annexation leverage
+  ---
+  duration_ms: 4596.88375
+  type: 'test'
+  ...
+# Subtest: a locally witnessed armed force creates dated terms without remotely broadcasting them; strict saves preserve it
+ok 47 - a locally witnessed armed force creates dated terms without remotely broadcasting them; strict saves preserve it
+  ---
+  duration_ms: 10581.086833
+  type: 'test'
+  ...
+# Subtest: actual direct movement away removes current coercion without deleting already queued diplomatic history
+ok 48 - actual direct movement away removes current coercion without deleting already queued diplomatic history
+  ---
+  duration_ms: 5653.720125
+  type: 'test'
+  ...
+# Subtest: unarmed civilians and high remote cliffs do not count as an observed military threat
+ok 49 - unarmed civilians and high remote cliffs do not count as an observed military threat
+  ---
+  duration_ms: 5190.384125
+  type: 'test'
+  ...
+# Subtest: field encounters away from all communities and remote reinforcements do not change local leverage
+ok 50 - field encounters away from all communities and remote reinforcements do not change local leverage
+  ---
+  duration_ms: 5433.363542
+  type: 'test'
+  ...
+# Subtest: reading local pressure is a pure measured view, without simulation writes or random draws
+ok 51 - reading local pressure is a pure measured view, without simulation writes or random draws
+  ---
+  duration_ms: 3417.885
+  type: 'test'
+  ...
+# [hearthwild save] rejected: !obj(c)||!['tribute','puppet'].includes(t.peaceTerm)||!num(c.amount)||c.amount<=…
+# [hearthwild save] rejected: !obj(m)||!rivalTeam(u.team)||!['pickup','deliver','return'].includes(m.phase)||!…
+# (node:9904) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: weaker tribes queue dated peace requests privately; pending policy survives save without broadcasting an offer
+ok 52 - weaker tribes queue dated peace requests privately; pending policy survives save without broadcasting an offer
+  ---
+  duration_ms: 2780.03625
+  type: 'test'
+  ...
+# Subtest: tribute moves in finite cargo, retains arrears, saves mid-journey and ends after six deliveries
+ok 53 - tribute moves in finite cargo, retains arrears, saves mid-journey and ends after six deliveries
+  ---
+  duration_ms: 2474.451042
+  type: 'test'
+  ...
+# Subtest: puppet independence cancels a loaded payment without magically refunding cargo
+ok 54 - puppet independence cancels a loaded payment without magically refunding cargo
+  ---
+  duration_ms: 1206.663208
+  type: 'test'
+  ...
+# Subtest: an intercepted tribute shipment never counts as delivered
+ok 55 - an intercepted tribute shipment never counts as delivered
+  ---
+  duration_ms: 1157.745041
+  type: 'test'
+  ...
+# Subtest: annexation transfers existing assets and population without destroying or duplicating them
+ok 56 - annexation transfers existing assets and population without destroying or duplicating them
+  ---
+  duration_ms: 2153.550333
+  type: 'test'
+  ...
+# Subtest: slavery terms transfer two adults in place, preserve identity, and allow emancipation
+ok 57 - slavery terms transfer two adults in place, preserve identity, and allow emancipation
+  ---
+  duration_ms: 2206.567166
+  type: 'test'
+  ...
+# Subtest: unearned annexation and malformed treaty saves are rejected
+ok 58 - unearned annexation and malformed treaty saves are rejected
+  ---
+  duration_ms: 1140.375791
+  type: 'test'
+  ...
+# Subtest: no route means no departure or phantom resource transfer
+ok 59 - no route means no departure or phantom resource transfer
+  ---
+  duration_ms: 1156.620292
+  type: 'test'
+  ...
+# Subtest: direct orders cancel a courier mission and preserve carried resources and debt
+ok 60 - direct orders cancel a courier mission and preserve carried resources and debt
+  ---
+  duration_ms: 1285.037084
+  type: 'test'
+  ...
+# Subtest: a forged tribute mission cannot claim more cargo than its carrier holds
+ok 61 - a forged tribute mission cannot claim more cargo than its carrier holds
+  ---
+  duration_ms: 1205.229125
+  type: 'test'
+  ...
+# (node:9934) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: conquest band must hold unopposed, then local assets transfer without global stock or civilian annexation
+ok 62 - conquest band must hold unopposed, then local assets transfer without global stock or civilian annexation
+  ---
+  duration_ms: 2953.72225
+  type: 'test'
+  ...
+# Subtest: fewer than three living raiders withdraw and cannot annex
+ok 63 - fewer than three living raiders withdraw and cannot annex
+  ---
+  duration_ms: 2721.426334
+  type: 'test'
+  ...
+# (node:9947) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: directed firsthand grievances create pair conflict, and a witnessed truce leaves unrelated pairs unchanged
+ok 64 - directed firsthand grievances create pair conflict, and a witnessed truce leaves unrelated pairs unchanged
+  ---
+  duration_ms: 1410.812125
+  type: 'test'
+  ...
+# Subtest: pair raid utility requires own observations, can target another rival, and never inspects its remote treasury or armies
+ok 65 - pair raid utility requires own observations, can target another rival, and never inspects its remote treasury or armies
+  ---
+  duration_ms: 1164.565167
+  type: 'test'
+  ...
+# Subtest: actual pair dispatch, physical contact and bounded withdrawal count separately with real existing actors
+ok 66 - actual pair dispatch, physical contact and bounded withdrawal count separately with real existing actors
+  ---
+  duration_ms: 687.567709
+  type: 'test'
+  ...
+# Subtest: peace courier pays for a physical round trip; agreement and return occur only on arrival
+ok 67 - peace courier pays for a physical round trip; agreement and return occur only on arrival
+  ---
+  duration_ms: 789.971041
+  type: 'test'
+  ...
+# Subtest: interrupted courier retains paid supplies, yields to explicit orders and resumes without repurchase; death is counted once
+ok 68 - interrupted courier retains paid supplies, yields to explicit orders and resumes without repurchase; death is counted once
+  ---
+  duration_ms: 926.530958
+  type: 'test'
+  ...
+# Subtest: messenger drinking water is paid locally, consumed from the real pack, and returned without duplication
+ok 69 - messenger drinking water is paid locally, consumed from the real pack, and returned without duplication
+  ---
+  duration_ms: 686.849542
+  type: 'test'
+  ...
+# Subtest: pair assessments explain scarcity and guard failures, and save validation rejects duplicate actor ownership
+ok 70 - pair assessments explain scarcity and guard failures, and save validation rejects duplicate actor ownership
+  ---
+  duration_ms: 570.51225
+  type: 'test'
+  ...
+# Subtest: capturing the actual peace courier preserves paid pack supplies on that same body, without refund
+ok 71 - capturing the actual peace courier preserves paid pack supplies on that same body, without refund
+  ---
+  duration_ms: 555.731417
+  type: 'test'
+  ...
+# Subtest: activity ratios count missions separately from actors and keep unexecuted plans out of contact totals
+ok 72 - activity ratios count missions separately from actors and keep unexecuted plans out of contact totals
+  ---
+  duration_ms: 645.151209
+  type: 'test'
+  ...
+# Subtest: witnessed pair truce clears cached attacks and orders actual mission withdrawal while third-party combat survives
+ok 73 - witnessed pair truce clears cached attacks and orders actual mission withdrawal while third-party combat survives
+  ---
+  duration_ms: 536.480333
+  type: 'test'
+  ...
+# Subtest: known rivals can negotiate before a war, with a paid courier and no automatic agreement
+ok 74 - known rivals can negotiate before a war, with a paid courier and no automatic agreement
+  ---
+  duration_ms: 585.928417
+  type: 'test'
+  ...
+# Subtest: a declared rival war on Normal can target a known enemy hall without opening player halls
+ok 75 - a declared rival war on Normal can target a known enemy hall without opening player halls
+  ---
+  duration_ms: 526.562416
+  type: 'test'
+  ...
+1..75
+# tests 75
+# suites 0
+# pass 74
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 107036.218
+exit 1

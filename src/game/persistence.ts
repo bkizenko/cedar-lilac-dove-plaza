@@ -613,7 +613,8 @@ function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[
       new Set(m.cells).size!==m.cells.length||m.cells.some((c:unknown)=>!Number.isSafeInteger(c)||Number(c)<0||Number(c)>=1024))fail("!obj(m)||!rivalTeam(m.team)||teams.has(m.team)||!Array.isArray(m.cells)||m.cells…");teams.add(m.team);}
   }
   if(s.boats!==undefined){
-    if(!Array.isArray(s.boats)||s.boats.length>96)fail("!Array.isArray(s.boats)||s.boats.length>96");const ids=new Set();
+    // This list retains lost hulls. The production limit applies only to living hulls per people.
+    if(!Array.isArray(s.boats)||s.boats.length>MAX_STATE_ARRAY)fail("Invalid boat record list");const ids=new Set();
     for(const b of s.boats){if(!obj(b)||!Number.isSafeInteger(b.id)||b.id<1||b.id>=s.nextId||ids.has(b.id)||!Number.isSafeInteger(b.team)||b.team<0||b.team>=s.tribes.length||!Number.isSafeInteger(b.dock)||b.dock<1||!num(b.x)||!num(b.z)||Math.abs(b.x)>HALF||Math.abs(b.z)>HALF||!num(b.y)||!num(b.facing)||!num(b.hp)||b.hp<0||!validBoatClassState(b)||b.captain!==undefined&&(!Number.isSafeInteger(b.captain)||b.captain<1))fail("!obj(b)||!Number.isSafeInteger(b.id)||b.id<1||b.id>=s.nextId||ids.has(b.id)||!Nu…");if(b.exploration!==undefined){const e=b.exploration;if(!obj(e)||!num(e.originX)||!num(e.originZ)||Math.abs(e.originX)>HALF||Math.abs(e.originZ)>HALF||!num(e.nextReviewAt)||e.nextReviewAt<0||typeof e.returning!=='boolean'||e.reason!==undefined&&!['surveyed','blocked','hungry','danger','recall'].includes(e.reason)||e.landOnReturn!==undefined&&e.landOnReturn!==true)fail("!obj(e)||!num(e.originX)||!num(e.originZ)||Math.abs(e.originX)>HALF||Math.abs(e.…");}ids.add(b.id);}
   }
   if(s.visitorTimer!==undefined&&(!num(s.visitorTimer)||s.visitorTimer<0||s.visitorTimer>1000))fail("s.visitorTimer!==undefined&&(!num(s.visitorTimer)||s.visitorTimer<0||s.visitorTi…");
@@ -1034,6 +1035,11 @@ function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[
       if (!obj(b.rally)) fail("!obj(b.rally)");
       numbers(b.rally, ["x", "z"]);
     }
+  }
+  // These optional counters are independent. Old villages review once on their next tick.
+  for(const key of ['tinReviewPeriod','pressReviewPeriod','goodsReviewPeriod','flintReviewPeriod','steelReviewPeriod'] as const){
+    const period=s[key];
+    if(period!==undefined&&(!Number.isSafeInteger(period)||period<0||period>Math.floor(s.time/300)))delete s[key];
   }
   // Ladder A lodes are optional: an older save has none; a malformed list is a damaged save like any other node list.
   if(s.flint!==undefined&&s.flint!==1)delete s.flint;

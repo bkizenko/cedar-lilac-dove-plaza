@@ -1,0 +1,47 @@
+✔ production-first death preserves trade items in real parcels, including a full-table retry through ordinary corpse cleanup and reload (14820.813853ms)
+✔ real parcel recovery reserves its worker without self-interruption, direct orders release it, and legacy saves migrate only existing trips (13425.817956ms)
+[hearthwild save] rejected: validCoastalTradeState
+✔ no hull: the rival pays a real hull, crews it with healthy adults, explores, returns and reports only what it saw (14175.93294ms)
+✔ the finished commission is reviewed promptly, waits for home reserves and survives Continue without a second payment (2907.130425ms)
+✔ home water is protected before mustering and a smaller supplied crew can still sail (918.834854ms)
+✔ an existing idle hull is reused; a dead crewmate’s pack stays aboard, total crew loss loses the report but not the hull (2221.969991ms)
+✔ provision exhaustion turns the voyage home early and leftover food returns to the cache (906.54877ms)
+✔ per-society rejection reasons: partner known, no crew, no hull materials; cancel before departure refunds packs (4796.604554ms)
+✔ old saves without sea exploration load as no voyages; dangling crew references are scrubbed (2856.75641ms)
+✔ the old personal-canoe equipment path stays blocked by the injured owner, yet the hull voyage departs (1180.000031ms)
+✔ hull loss in open water: bounded wait, survivors released with their packs, report unconfirmed, no free hull (2660.186325ms)
+✔ paid sail fitting excludes idle, ready and commissioning hull admission without extra payment (2017.694207ms)
+✔ idle-hull admission rejects a hull under paid service OR paid sail fitting; nothing is mustered or loaded (1261.065134ms)
+✔ a ready voyage is not mustered once paid service or a sail fitting takes the hull; it waits ready without pack loads (1489.811154ms)
+✔ reserved mustering hull rejects new service; pre-existing paid work defensively returns loaded packs (1341.948547ms)
+✔ a crew member captured mid-voyage: leaves the voyage, pack follows the existing captivity rule, rest of the crew finishes with exact ledgers (2429.95419ms)
+✔ recall of a boat already at sea (recallRiverboat): the voyage returns, everyone lands and unloads, ledgers exact, hull and crew retained (1638.202525ms)
+✔ direct order to a crew member ashore mid-muster: releases only that person, pack booked, rest of crew conserved and the voyage never boards a short crew (2850.859949ms)
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validDroppedCargoState
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validDroppedCargoState
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validDroppedCargoState
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validDroppedCargoState
+✔ raider killed carrying stolen goods: a finite parcel with the exact amount, owner remembered, nothing created or destroyed (3075.125812ms)
+✔ the owner’s nearest free adult walks there, picks up, returns to the real cache and deposits: stock restored exactly (1112.382495ms)
+✔ a parcel larger than one carry capacity takes several real trips and conserves every unit (1229.588183ms)
+✔ bounded pursuit: owner adults chase a fleeing raider within a time cap, then stand down to prior work (893.426353ms)
+✔ save and reload in the middle of retrieval: claim, walk, carry and deposit survive; strict validation passes (3272.86041ms)
+✔ old saves load: no field means no parcels; malformed state is rejected (2359.596772ms)
+✔ two units claiming one parcel never duplicate goods; unreachable and ineligible claims record reasons (1607.439143ms)
+✔ finders keepers: another team takes an unclaimed parcel only after the owner grace period; owner-first (944.118333ms)
+✔ end to end: owners chase an armed raider, defeat it, and bring the stolen load home (1716.862142ms)
+✔ simultaneous parcels reserve distinct adults in stable order and respect unavailable hands (536.694014ms)
+✔ a recovered bulk item carrier killed on its return drops exactly the same goods, even after strict reload (1288.381836ms)
+✔ a returning robber with a full parcel table retains all marked bulk goods on the body until a local parcel slot opens (976.057232ms)
+ℹ tests 30
+ℹ suites 0
+ℹ pass 30
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 53490.592096

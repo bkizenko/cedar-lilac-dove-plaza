@@ -194,7 +194,7 @@ import {prisonerAI,prisonerIndependentNeeds,acceptPrisonerSurrender,provisionPri
 import {initializeSurvival,tickSurvival,waterCollectionAI,fireWarmingAI,pauseWaterCollection,deliverWaterCargo,waterDropFor} from './survivalNeeds';
 import {gatherToolStep,miningTimeFactor,workToolExtraCatch} from './workTools';
 import {updateSeasonReports} from './seasonReports';
-import {recordSimulationEvent} from './simulationEvents';
+import {recordCargoDelivery} from './simulationEvents';
 import {reserveTreeWorker,releaseTreeWorker} from './workAllocation';
 import {campAnchor,CAMP_RULES,supplyDrops,supplyApproach,supplyReached,type SupplyDrop} from './campAnchor';
 import {prepareRivalDefense} from './rivalOperations';
@@ -209,7 +209,7 @@ import {tickCaravanRoutes,recordCaravanDelivery,waitForCaravan} from './caravanR
 import {availableToPlanner,hasTaskCommitment} from './workCommitments';
 import {acceptWorkerCommand,resetCommandDiagnostics} from './commandGateway';
 import {BOAT_STRIDE} from './boatClasses';
-import {commandRiverboat,riverboatAI,syncRiverboats,riverboatLoadSpeed,recallRiverboat} from './boats';
+import {commandRiverboat,riverboatWaterPoint,riverboatAI,syncRiverboats,riverboatLoadSpeed,recallRiverboat} from './boats';
 import {copperStudyAI,developRivalCopper,pauseCopperStudy,tickCopperStudies} from './materialStudy';
 import {recordCampaign} from './campaignHistory';
 import {reportDeaths} from './deathCause';
@@ -501,6 +501,10 @@ export class Game {
   workBoard = new WorkBoard();
   /** Measurement hook only (STAB3): called when a walking worker is dropped from its task as route-blocked. Never set by the game. */
   onRouteBlocked?:(u:Unit)=>void;
+  /** Optional playtest observations. The returned callback reads stock after the transfer. */
+  observeDefenseKit?:(action:'borrow'|'return',u:Unit,store:SupplyDrop)=>()=>void;
+  observeUnloading?:(u:Unit,store:SupplyDrop)=>void;
+  observeGatheredLoad?:(u:Unit,resource:ResKind,gained:number,source:number)=>void;
   tradeTeam = 1;
   onSfx: (name: string, at?:{x:number;z:number},detail?:import('./fightCues').FightDetail) => void = () => {};
   onProductionDelivery:(delivery:ProductionDelivery)=>void=()=>{};
@@ -1746,9 +1750,8 @@ export class Game {
     if (type === "dock") {
       if (this.height(x, z) < this.waterAt(x,z) - 0.12) return "The dock would sink";
       const nearSite = (this.world.dockSites || []).some((s) => Math.hypot(s.x - x, s.z - z) < 7);
-      if (nearSite) return null;
-      let shore = false;
-      for (let i = 0; i < 10; i++) {
+      let shore = nearSite;
+      for (let i = 0; !shore && i < 10; i++) {
         const a = (i / 10) * Math.PI * 2;
         const h = this.height(x + Math.cos(a) * 7, z + Math.sin(a) * 7);
         if (h < this.waterAt(x+Math.cos(a)*7,z+Math.sin(a)*7) + 0.38) {
@@ -1757,6 +1760,9 @@ export class Game {
         }
       }
       if (!shore) return "Put the dock on the white posts by the water";
+      // A shore marker or a single wet sample can be a narrow inlet.
+      // Use the same clearance as the boatwright before committing timber.
+      if (!riverboatWaterPoint(this,x,z)) return "Move the dock closer to open water to launch boats";
     }
     if(isWaterWorksType(type))return waterWorksPlacementIssue(this,type,x,z,_team);
     return null;
@@ -5435,7 +5441,7 @@ export class Game {
       deliverWaterCargo(this,u);
       if(u.methodRecordCargoId!==undefined&&u.productionProjectId===undefined&&!depositMethodRecord(this,u))return;
       if(!deliverProductionCargo(this,u))return;
-      if(u.carryType&&u.carry>0){if(!deliverSamples(this,u))return;recordSimulationEvent(this,'cargo_delivered',u.team,u.carryType,u.carry,u.id);if(u.carryType==="food")receiveCarriedFood(this,u.team,u);else this.tribe(u.team)[u.carryType]+=u.carry;recordHaulDelivery(this,u);u.carry=0;u.carryType=null;u.carryFood=undefined;}
+      if(u.carryType&&u.carry>0){if(!deliverSamples(this,u))return;recordCargoDelivery(this,u,home);if(u.carryType==="food")receiveCarriedFood(this,u.team,u,home);else this.tribe(u.team)[u.carryType]+=u.carry;recordHaulDelivery(this,u);u.carry=0;u.carryType=null;u.carryFood=undefined;}
       if(u.expedition){returnPackJourneyCare(this,u);returnExpeditionProvisions(this,u);}
       finishRepatriation(this,u);
       const joinWork=u.stationOnArrival===false;u.recalled=undefined;u.stationOnArrival=undefined;u.order=joinWork?"idle":"hold";u.workReason=joinWork?"Arrived home — joining village work":"Home after the recall horn — awaiting orders";
@@ -5632,7 +5638,10 @@ export class Game {
         if (gained <= 0) {
           if (u.team === 0) this.addFloater(u.x, u.y + 1.8, u.z, "thin", "#b8a888");
         } else {
-          if(lode){u.itemCargo??={};const item=LODE_ITEM[lode];u.itemCargo[item]=(u.itemCargo[item]||0)+gained;}else if(t==="copper"&&copperOreEnabled(this,u.team)){u.itemCargo??={};u.itemCargo.copperOre=(u.itemCargo.copperOre||0)+gained;}else if(t==="iron"&&ironOreEnabled(this,u.team)){u.itemCargo??={};u.itemCargo.ironOre=(u.itemCargo.ironOre||0)+gained;}else{u.carry += gained;u.carryType = t;}
+          if(lode){u.itemCargo??={};const item=LODE_ITEM[lode];u.itemCargo[item]=(u.itemCargo[item]||0)+gained;}else if(t==="copper"&&copperOreEnabled(this,u.team)){u.itemCargo??={};u.itemCargo.copperOre=(u.itemCargo.copperOre||0)+gained;}else if(t==="iron"&&ironOreEnabled(this,u.team)){u.itemCargo??={};u.itemCargo.ironOre=(u.itemCargo.ironOre||0)+gained;}else{
+            u.carry += gained;u.carryType = t;
+            this.observeGatheredLoad?.(u,t,gained,node.id);
+          }
           u.carryFood=t==="food"?("type" in node&&node.type==="dock"||"kind" in node&&node.kind==="fish"?"fish":"berries"):undefined;
           if("kind" in node&&node.kind==="forage"){
             if(node.cropCandidate)u.carryFood=node.cropCandidate;
@@ -5719,8 +5728,8 @@ export class Game {
         const tr = this.tribe(u.team);
         if(!deliverSamples(this,u))return;
         recordCaravanDelivery(this,u);
-        recordSimulationEvent(this,'cargo_delivered',u.team,u.carryType,u.carry,u.id);
-        if(u.carryType==="food")receiveCarriedFood(this,u.team,u);else tr[u.carryType] += u.carry;
+        recordCargoDelivery(this,u,drop);
+        if(u.carryType==="food")receiveCarriedFood(this,u.team,u,drop);else tr[u.carryType] += u.carry;
         if(drop.kind!=='camp')resourceHome=receiveTownResource(this,u,drop);else delete u.townResourceDelivery;
         if (u.team === 0) this.addFloater(drop.x, drop.y + 3, drop.z, "+" + u.carry, "#efe4b0");
         if (u.team === 0) this.onSfx("drop");
