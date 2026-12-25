@@ -1,0 +1,33 @@
+typecheck	ok
+integrated-contour-food.test.mjs	FAILED
+integrated-contour-food.test.mjs	not ok 1 - legacy pre-marker fields: M1-13 integrated finite-seed contour fields, seasonal harvest, paid milling/bread, preservation and fallow
+integrated-contour-food.test.mjs	  ---
+integrated-contour-food.test.mjs	  duration_ms: 14027.493611
+integrated-contour-food.test.mjs	  type: 'test'
+integrated-contour-food.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/integrated-contour-food.test.mjs:215:1'
+integrated-contour-food.test.mjs	  failureType: 'testCodeFailure'
+integrated-contour-food.test.mjs	  error: '[object Object]'
+integrated-contour-food.test.mjs	  code: 'ERR_ASSERTION'
+integrated-contour-food.test.mjs	  name: 'AssertionError'
+integrated-contour-food.test.mjs	  expected: true
+integrated-contour-food.test.mjs	  actual: false
+integrated-contour-food.test.mjs	  operator: '=='
+integrated-contour-food.test.mjs	  stack: |-
+integrated-contour-food.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/integrated-contour-food.test.mjs:285:10)
+integrated-contour-food.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+cereal-contour-cycle.test.mjs	FAILED
+cereal-contour-cycle.test.mjs	not ok 1 - a three-adult grain/pulse holding completes marked cereal harvest, paid processing/bread and a second contour crop cycle
+cereal-contour-cycle.test.mjs	  ---
+cereal-contour-cycle.test.mjs	  duration_ms: 14144.161416
+cereal-contour-cycle.test.mjs	  type: 'test'
+cereal-contour-cycle.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/cereal-contour-cycle.test.mjs:224:1'
+cereal-contour-cycle.test.mjs	  failureType: 'testCodeFailure'
+cereal-contour-cycle.test.mjs	  error: '{"yield0":0,"grainYield0":0,"pulseYield0":0}'
+cereal-contour-cycle.test.mjs	  code: 'ERR_ASSERTION'
+cereal-contour-cycle.test.mjs	  name: 'AssertionError'
+cereal-contour-cycle.test.mjs	  expected: true
+cereal-contour-cycle.test.mjs	  actual: false
+cereal-contour-cycle.test.mjs	  operator: '=='
+cereal-contour-cycle.test.mjs	  stack: |-
+cereal-contour-cycle.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/cereal-contour-cycle.test.mjs:287:10)
+cereal-contour-cycle.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
