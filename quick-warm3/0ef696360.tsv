@@ -1,0 +1,17 @@
+typecheck	ok
+zz-m1.test.mjs	FAILED
+zz-m1.test.mjs	not ok 1 - m
+zz-m1.test.mjs	  ---
+zz-m1.test.mjs	  duration_ms: 33584.401287
+zz-m1.test.mjs	  type: 'test'
+zz-m1.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m1.test.mjs:2:1'
+zz-m1.test.mjs	  failureType: 'testCodeFailure'
+zz-m1.test.mjs	  error: "  failureType: 'testCodeFailure' ##   error: 'a garrison stays' ##   code: 'ERR_ASSERTION' ##   name: 'AssertionError' ##   expected: true ##   actual: false ##   operator: '==' ##   stack: |- ##     check (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/war-path.test.mjs:14:9) ##     file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/war-path.test.mjs:20:19 ##     seeded (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/war-path.test.mjs:8:78) ##     TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/war-path.test.mjs:19:95) ##     Test.runInAsyncScope (node:async_hooks:214:14) ##     Test.run (node:internal/test_runner/test:1047:25) ##     Test.processPendingSubtests (node:internal/test_runner/test:744:18) ##     Test.postRun (node:internal/test_runner/test:1173:19) ##     Test.run (node:internal/test_runner/test:1101:12) ##     async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3) ##   ... ## # Subtest: the player can call the war off, and without full autonomy nobody goes to war for them ## ok 3 - the player can call the war off, and without full autonomy nobody goes to war for them ##   --- ##   duration_ms: 4190.449332 ##   type: 'test' ##   ... ## # Subtest: left to itself, the player's own ruler thinks and makes plans only under full autonomy ## ok 4 - left to itself, the player's own ruler thinks and makes plans only under full autonomy ##   --- ##   duration_ms: 6932.271081 ##   type: 'test' ##   ... ## 1..4 ## # tests 4 ## # suites 0 ## # pass 3 ## # fail 1 ## # cancelled 0 ## # skipped 0 ## # todo 0 ## # duration_ms 33547.453138"
+zz-m1.test.mjs	  code: 'ERR_TEST_FAILURE'
+zz-m1.test.mjs	  stack: |-
+zz-m1.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m1.test.mjs:3:7)
+zz-m1.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+zz-m1.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+zz-m1.test.mjs	    Test.start (node:internal/test_runner/test:944:17)
+zz-m1.test.mjs	    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+zz-m1.test.mjs	  ...
