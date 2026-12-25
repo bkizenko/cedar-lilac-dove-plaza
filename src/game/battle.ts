@@ -425,6 +425,7 @@ export function battleAI(g:Game,u:Unit,dt:number):boolean{
  else if(roleOfType(u.type)==='mounted')moment(u);
  if(u.prisoner||u.hp<=0||u.boat){if(u.rout)delete u.rout;if(u.withdraw)delete u.withdraw;return false;}
  if(u.wallStand&&(u.rout||u.withdraw)){u.order='move';if(wallAI(g,u,dt)&&u.wallStand)return true;}
+ if(u.floored){if(g.state.time<u.floored.until){u.vx=u.vz=0;return true;}delete u.floored;}
  if(u.rout){routAI(g,u,dt);return true;}
  if(u.withdraw)return withdrawAI(g,u,dt);
  if(u.gunId!==undefined&&crewAI(g,u,dt))return true;

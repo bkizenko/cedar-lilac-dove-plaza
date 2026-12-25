@@ -20,7 +20,7 @@ import {mountOf} from '@/game/siege/riding';
 import type {Cargo} from './haul/models';
 import {SiegeRamLayer} from './siegeRams';
 import {SiegeEngineLayer} from './siegeEngines';
-import {GunLayer} from './gunLayer';
+import {GunLayer,gunTeam} from './gunLayer';
 import {SailRigs} from './sailRigs';
 import {InstanceCameraCull} from './instanceCameraCull';
 import {HousingPacketLayer} from './housingPackets';
@@ -1511,6 +1511,8 @@ export class WorldView {
       const plough=!mount&&spring&&u.farmTool==='woodenArd'&&farmToolRate(u,0)>1&&u.order==='gather'&&!!u.node&&'type' in u.node&&u.node.type==='farm'&&draftTractionReady(u),kind=u.carryType as Cargo|undefined,cloth=(TEAM_STYLE[u.team]||TEAM_STYLE[0]).unit;
       rows.push({c,domestic:true,season:cal.phase,within,shore:false,plough,...(mount?{rider:u.id}:{}),gear:mount?{ride:u.type==='cavalry'||mountOf(game.state.siege,u.id)?.saddle?'saddle':'cloth',cloth}:plough?{plough:true}:u.draftCart?{yoke:true}:{pack:u.carry>0&&kind?{kind,fill:fillOf(u.carry/Math.max(1,carryingCapacity(u,kind)))}:null}});
     }}
+    // the teams of the guns are horses like all others
+    if(this.gunLayer)this.gunLayer.realHorses=true;for(const q of game.state.guns?.list??[]){if(q.team!==0&&!game.visibleAt(q.x,q.z))continue;for(const h of gunTeam(q)){const v=h.moving?3.4:0,c={id:-900000-q.id*8-h.i,species:'horse',x:h.x,y:game.travelHeight(h.x,h.z),z:h.z,facing:q.facing,scale:1.175,adultScale:1.175,hp:1,fly:0,vx:Math.sin(q.facing)*v,vz:Math.cos(q.facing)*v};if(admitted(c))rows.push({c,domestic:true,season:cal.phase,within,shore:false,gear:{yoke:true}});}}
     ad.frame(rows,this.camera.position,game.state.time,performance.now()/1000,this.walkerContacts);
   }
 

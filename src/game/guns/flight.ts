@@ -47,9 +47,21 @@ function wallAt(g:Game,x:number,y:number,z:number,from:{team:number;x:number;z:n
 }
 function mark(g:Game,x:number,z:number,r:number,kind:Burst['kind'],y=g.height(x,z)){const b=ensureGuns(g).bursts;b.push({x,y,z,at:g.state.time,r,kind});while(b.length>R.maxBursts)b.shift();}
 function breakWall(g:Game,s:Shot,b:Building,share=1){const w=GUNS[s.by].wall,m=matterOfWall(b);strike(g,s,b,share*(m==='wood'?w[0]:m==='stone'?w[1]:w[2]));}
+/** Off their feet, away from the blow. Horses only start aside; those on a wall keep their hold. */
+function floor(g:Game,u:Unit,x:number,z:number,k:number){
+ const F=R.floor;if(u.hp<=0||u.wallStand||k<1-F.near)return;const d=Math.hypot(u.x-x,u.z-z)||1,far=F.throw*k,px=u.x+(u.x-x)/d*far,pz=u.z+(u.z-z)/d*far;if(g.canStep(u,px,pz)){u.x=px;u.z=pz;u.y=g.travelHeight(px,pz);}
+ if(u.type==='cavalry')return;const now=g.state.time;u.floored={at:now,until:now+F.seconds[0]+(F.seconds[1]-F.seconds[0])*roll(g)};u.vx=u.vz=0;u.cd=Math.max(u.cd,.6);
+}
+/** Clods, stones and splinters where a ball strikes the ground. */
+function spray(g:Game,s:Shot,x:number,z:number){
+ const r=(GUNS[s.by].spray??0)*(.6+.4*s.force);if(!r)return;const near:[Unit,number][]=[];eachNear(g,x,z,r,(u,d)=>{if(!u.boat&&!u.shelterId&&!s.hit.includes(u.id))near.push([u,d]);});
+ for(const [u,d] of near){const k=1-d/r;strike(g,s,u,u.maxHp*R.sprayHit*k*(.5+roll(g))*s.force);floor(g,u,x,z,k*(.6+.5*s.force));}
+}
 /** A shell goes off, or a great stone comes down: worst in the middle, by luck farther out. */
 function burst(g:Game,s:Shot,x:number,y:number,z:number){
- const def=GUNS[s.by],r=def.burst;eachNear(g,x,z,r,(u,d)=>{if(u.boat)return;const near=1-d/r;if(s.kind==='stone'?d<r*.6||roll(g)<near:roll(g)<.25+near)strike(g,s,u,u.maxHp*def.hit*(s.kind==='stone'?(d<r*.5?1:.45):.25+near*.9));});
+ const def=GUNS[s.by],r=def.burst,near:[Unit,number][]=[];eachNear(g,x,z,r,(u,d)=>{if(!u.boat&&!u.shelterId)near.push([u,d]);});
+ // everybody round it, friend or foe: crushed in the middle, torn, then only bruised and thrown over
+ for(const [u,d] of near){const k=1-d/r;strike(g,s,u,u.maxHp*def.hit*(s.kind==='stone'?(d<r*.36?1:.42*k):(roll(g)<.3+k*.8?.2+k*.95:.06+.1*k)));floor(g,u,x,z,k);}
  for(const b of g.state.buildings)if(b.hp>0&&Math.hypot(Math.max(0,Math.abs(b.x-x)-b.w/2),Math.max(0,Math.abs(b.z-z)-b.d/2))<r*(s.kind==='shell'?.4:.3))breakWall(g,s,b,s.kind==='shell'?.7:.8);
  for(const q of ensureGuns(g).list)if(q.hp>0&&q.team!==s.team&&Math.hypot(q.x-x,q.z-z)<r*.7)hurtGun(g,q,q.maxHp*(s.kind==='stone'?.5:.3)*Math.min(1.4,def.hit/1.5));
  mark(g,x,z,s.kind==='shell'?r:Math.max(1.4,r*.8),s.kind==='shell'?'shell':'earth',y);frighten(g,x,z,s.kind,Math.max(1,r/4.5));g.onSfx(s.kind==='shell'?'shellburst':'stonefall',{x,z});
@@ -75,7 +87,7 @@ export function flyShots(g:Game,dt:number){
    if(b.kind==='bolt')return false;
    // a ball that comes in flat over firm ground skips on, lower and slower each time
    const flat=Math.hypot(b.vx,b.vz)||1,dx=b.vx/flat,dz=b.vz/flat,rise=(g.height(b.x+dx,b.z+dz)-ground),fall=Math.atan2(-b.vy,flat)/rad+Math.atan(rise)/rad,soft=(g.state.forces?.wet??0)>.45;
-   mark(g,b.x,b.z,.8,'earth');b.force-=R.bounce;if(b.force<R.spent||fall>R.skip*(soft?.55:1)||flat<14){frighten(g,b.x,b.z,'ball',.6);return false;}
+   mark(g,b.x,b.z,GUNS[b.by].spray??.8,'earth');spray(g,b,b.x,b.z);b.force-=R.bounce;if(b.force<R.spent||fall>R.skip*(soft?.55:1)||flat<14){frighten(g,b.x,b.z,'ball',.6);return false;}
    b.y=ground+.05;b.vy=Math.abs(b.vy)*R.lift+Math.max(0,rise)*flat*.5+1.1;b.vx*=.74;b.vz*=.74;
   }
   return g.state.time-b.at<14;
