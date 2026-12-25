@@ -1,0 +1,54 @@
+typecheck	ok
+settlement-production-ui.test.mjs	ok	# pass 7
+work-allocation.test.mjs	ok	# pass 4
+outpost-towns.test.mjs	ok	# pass 7
+settlements-view.test.mjs	FAILED
+settlements-view.test.mjs	not ok 2 - pure helpers: bands, bearings, standings, terms sorted with levers
+settlements-view.test.mjs	  ---
+settlements-view.test.mjs	  duration_ms: 3.048467
+settlements-view.test.mjs	  type: 'test'
+settlements-view.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-view.test.mjs:16:1'
+settlements-view.test.mjs	  failureType: 'testCodeFailure'
+settlements-view.test.mjs	  error: |-
+settlements-view.test.mjs	    Expected values to be strictly equal:
+settlements-view.test.mjs	    + actual - expected
+settlements-view.test.mjs	    
+settlements-view.test.mjs	    + 'secure'
+settlements-view.test.mjs	    - 'wavering'
+settlements-view.test.mjs	    
+settlements-view.test.mjs	  code: 'ERR_ASSERTION'
+settlements-view.test.mjs	  name: 'AssertionError'
+settlements-view.test.mjs	--
+settlements-view.test.mjs	not ok 3 - hall rows: capital first without allegiance, crowded line, tracked hall bar, stage line, speciality options
+settlements-view.test.mjs	  ---
+settlements-view.test.mjs	  duration_ms: 7390.959889
+settlements-view.test.mjs	  type: 'test'
+settlements-view.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-view.test.mjs:25:1'
+settlements-view.test.mjs	  failureType: 'testCodeFailure'
+settlements-view.test.mjs	  error: |-
+settlements-view.test.mjs	    Expected values to be strictly equal:
+settlements-view.test.mjs	    + actual - expected
+settlements-view.test.mjs	    
+settlements-view.test.mjs	    + 'wavering'
+settlements-view.test.mjs	    - 'strained'
+settlements-view.test.mjs	    
+settlements-view.test.mjs	  code: 'ERR_ASSERTION'
+settlements-view.test.mjs	  name: 'AssertionError'
+settlements-view.test.mjs	--
+settlements-view.test.mjs	not ok 5 - hall decision: shown for autonomous and breakaway with the report options, not for loyal or expired
+settlements-view.test.mjs	  ---
+settlements-view.test.mjs	  duration_ms: 1640.270724
+settlements-view.test.mjs	  type: 'test'
+settlements-view.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-view.test.mjs:46:1'
+settlements-view.test.mjs	  failureType: 'testCodeFailure'
+settlements-view.test.mjs	  error: |-
+settlements-view.test.mjs	    The expression evaluated to a falsy value:
+settlements-view.test.mjs	    
+settlements-view.test.mjs	      assert.ok(d)
+settlements-view.test.mjs	    
+settlements-view.test.mjs	  code: 'ERR_ASSERTION'
+settlements-view.test.mjs	  name: 'AssertionError'
+settlements-view.test.mjs	  expected: true
+settlements-view.test.mjs	  actual: ~
+town-purpose.test.mjs	ok	# pass 8
+save-always-opens.test.mjs	ok	# pass 15
