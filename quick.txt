@@ -1,0 +1,6 @@
+scripts/save-always-opens.test.mjs
+scripts/wild-craft-control.test.mjs
+scripts/wild-craft-consumers.test.mjs
+scripts/wild-craft-glance.test.mjs
+scripts/saves.test.mjs
+scripts/persistence.test.mjs
