@@ -1,0 +1,81 @@
+typecheck	ok
+zz-vio4.test.mjs	FAILED
+zz-vio4.test.mjs	not ok 1 - v
+zz-vio4.test.mjs	  ---
+zz-vio4.test.mjs	  duration_ms: 27980.121705
+zz-vio4.test.mjs	  type: 'test'
+zz-vio4.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-vio4.test.mjs:2:1'
+zz-vio4.test.mjs	  failureType: 'testCodeFailure'
+zz-vio4.test.mjs	  error: 'host 60 40 2 runs 2 died 5 down 21 taken 0 foeDied 6 foeDown 23 loot 0 fires 0 halls 2 ours 2'
+zz-vio4.test.mjs	  code: 'ERR_TEST_FAILURE'
+zz-vio4.test.mjs	  stack: |-
+zz-vio4.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-vio4.test.mjs:4:7)
+zz-vio4.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+zz-vio4.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+zz-vio4.test.mjs	    Test.start (node:internal/test_runner/test:944:17)
+zz-vio4.test.mjs	    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+zz-vio4.test.mjs	  ...
+zz-vio3.test.mjs	FAILED
+zz-vio3.test.mjs	not ok 1 - v
+zz-vio3.test.mjs	  ---
+zz-vio3.test.mjs	  duration_ms: 39060.953892
+zz-vio3.test.mjs	  type: 'test'
+zz-vio3.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-vio3.test.mjs:2:1'
+zz-vio3.test.mjs	  failureType: 'testCodeFailure'
+zz-vio3.test.mjs	  error: 'host 20 40 2 runs 2 died 6 down 19 taken 1 foeDied 0 foeDown 2 loot 0 fires 0 halls 2 ours 2'
+zz-vio3.test.mjs	  code: 'ERR_TEST_FAILURE'
+zz-vio3.test.mjs	  stack: |-
+zz-vio3.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-vio3.test.mjs:4:7)
+zz-vio3.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+zz-vio3.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+zz-vio3.test.mjs	    Test.start (node:internal/test_runner/test:944:17)
+zz-vio3.test.mjs	    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+zz-vio3.test.mjs	  ...
+zz-vio1.test.mjs	FAILED
+zz-vio1.test.mjs	not ok 1 - v
+zz-vio1.test.mjs	  ---
+zz-vio1.test.mjs	  duration_ms: 40910.772965
+zz-vio1.test.mjs	  type: 'test'
+zz-vio1.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-vio1.test.mjs:2:1'
+zz-vio1.test.mjs	  failureType: 'testCodeFailure'
+zz-vio1.test.mjs	  error: 'raid 20 0 3 runs 9 died 1 down 12 taken 0 foeDied 5 foeDown 55 loot 71.99604666522724 fires 31 halls 9 ours 0'
+zz-vio1.test.mjs	  code: 'ERR_TEST_FAILURE'
+zz-vio1.test.mjs	  stack: |-
+zz-vio1.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-vio1.test.mjs:4:7)
+zz-vio1.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+zz-vio1.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+zz-vio1.test.mjs	    Test.start (node:internal/test_runner/test:944:17)
+zz-vio1.test.mjs	    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+zz-vio1.test.mjs	  ...
+zz-vio2.test.mjs	FAILED
+zz-vio2.test.mjs	not ok 1 - v
+zz-vio2.test.mjs	  ---
+zz-vio2.test.mjs	  duration_ms: 45691.891123
+zz-vio2.test.mjs	  type: 'test'
+zz-vio2.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-vio2.test.mjs:2:1'
+zz-vio2.test.mjs	  failureType: 'testCodeFailure'
+zz-vio2.test.mjs	  error: 'raid 60 0 2 runs 6 died 6 down 33 taken 0 foeDied 20 foeDown 97 loot 0 fires 39 halls 6 ours 0'
+zz-vio2.test.mjs	  code: 'ERR_TEST_FAILURE'
+zz-vio2.test.mjs	  stack: |-
+zz-vio2.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-vio2.test.mjs:4:7)
+zz-vio2.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+zz-vio2.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+zz-vio2.test.mjs	    Test.start (node:internal/test_runner/test:944:17)
+zz-vio2.test.mjs	    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+zz-vio2.test.mjs	  ...
+zz-vio5.test.mjs	FAILED
+zz-vio5.test.mjs	not ok 1 - v
+zz-vio5.test.mjs	  ---
+zz-vio5.test.mjs	  duration_ms: 25679.676884
+zz-vio5.test.mjs	  type: 'test'
+zz-vio5.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-vio5.test.mjs:2:1'
+zz-vio5.test.mjs	  failureType: 'testCodeFailure'
+zz-vio5.test.mjs	  error: 'raid 150 0 1 runs 3 died 3 down 13 taken 0 foeDied 8 foeDown 52 loot 24 fires 15 halls 3 ours 0'
+zz-vio5.test.mjs	  code: 'ERR_TEST_FAILURE'
+zz-vio5.test.mjs	  stack: |-
+zz-vio5.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-vio5.test.mjs:4:7)
+zz-vio5.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+zz-vio5.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+zz-vio5.test.mjs	    Test.start (node:internal/test_runner/test:944:17)
+zz-vio5.test.mjs	    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+zz-vio5.test.mjs	  ...
