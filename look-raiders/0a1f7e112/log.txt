@@ -1,0 +1,29 @@
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console walls 34 town true out true keys yaw,pitch,dist,requestedZoomDistance,onDrawDistanceEased,millYaw
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console boats 12 approach 276,255 | approach 215,255 | approach 164,235 | approach 158,177 hall 196,124 banner Hostile party sighted — armed villagers defend nearby homes and workplaces
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console wall Badly wounded — running> | Badly wounded — running> | Cold Hearth · attacking settlement>palisade | Badly wounded — running> | Withdrawing from the raid> | Badly wounded — running> | Badly wounded — running> | Badly wounded — running> | Badly wounded — running> | Too many fell — running> | Badl
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console fire warehouse,palisade,palisade,palisade
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console folk weapon,weapon,weapon,weapon,weapon,weapon,weapon
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
