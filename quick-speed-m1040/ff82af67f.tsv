@@ -1,0 +1,28 @@
+typecheck	ok
+speed-panel.test.mjs	ok	# pass "Hearthwild speed, village, 0 s\\n6393.1 pictures a second\\nWorld 1002.8 of 16x\\nBetween pictures: usual 20, late 20, worst 120 ms\\n\\nFor each picture, ms:\\n    8.8  World steps\\n    2.9  People, buildings, trees\\n    1.8  Panels\\n   12.0  all our work on the page\\n\\nLongest waits:\\n    120 ms  Panels 90 ms\\n\\nPeople 1 (mine 1), buildings 0, map 1040 m\\nGraphics med, sharpness 1.00, 1280x720, window 1280x720 at 2\\nDrawings 700, triangles 1000000, shaders 2 (0 new)\\nPacing: step 45.0 ms, rest 9.0 ms, panels 8.0 ms, a step covers 33 ms\\nChip: unknown\\nBrowser: (Test)\\n\\nEach second: 6393"
+# pass 1
+glide.test.mjs	ok	# pass 3
+speed-split-step.test.mjs	ok	# pass {"step":45,"rest":9.5,"pictures":[16.7,19.4],"pace":[8.9,8.6]}
+# pass {"step":50,"rest":9,"pictures":[15.5,20],"pace":[8.3,8.1]}
+# pass {"step":35,"rest":9,"pictures":[20.2,20],"pace":[10.8,11.5]}
+# pass {"step":70,"rest":10,"pictures":[11.7,14.7],"pace":[6.2,5.9]}
+# pass {"step":120,"rest":8,"pictures":[7.5,11.8],"pace":[4,3.8]}
+# pass {"step":25,"rest":10,"pictures":[24.8,29],"pace":[13.2,12.4]}
+# pass 7
+world-feed.test.mjs	ok	# pass {"kb":"377","ms":"21.1","whole":"586"}
+# pass 1
+battle.test.mjs	ok	# pass 12
+engine-frame-clock.test.mjs	ok	# pass 2
+world-away.test.mjs	ok	# pass 5
+battle-field.test.mjs	ok	# pass 11
+captivity.test.mjs	ok	# pass 13
+engine-worker-lifecycle.test.mjs	ok	# pass 1
+world-away-browser.test.mjs	ok	# pass {"time goes on":true}
+# pass {"walked where the mouse said":true}
+# pass {"the hut has its number":true}
+# pass {"somebody builds it":true}
+# pass {"pause":true}
+# pass {"in person and back":true}
+# pass {"fast":{"ready":true,"failed":null,"stepMs":22.982179091433157,"findMs":9.700000000011642,"steps":70,"errors":[],"time":40.900000000000006}}
+# pass {"saved":104150}
+# pass 1
