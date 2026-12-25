@@ -168,25 +168,36 @@ function acquire(g:Game,st:MegafaunaState){
   for(const u of people){const d=Math.hypot(u.x-c.x,u.z-c.z);if(d<bd){bd=d;best=u;}}
   if(best)startCharge(g,st,c,best,spec);
  }
- // people answer every active charge
- const seen=new Set<number>();
+ // Resolve escapes before neighbours answer a charge. Otherwise an automatic
+ // hunter can strike for someone else just before its own charge makes it flee.
+ const fleeing=new Set<number>();
+ const responses:{animal:Critter;defender:Unit;spec:FaunaSpec;brave:boolean}[]=[];
  for(const [key,ch] of Object.entries(st.charges)){
   const c=g.state.wildlife.find(a=>a.id===Number(key)),u=g.state.units.find(p=>p.id===ch.t);if(!c||!u||c.hp<=0||!inScope(u))continue;
   const spec=faunaSpec(c.species)!,d=Math.hypot(u.x-c.x,u.z-c.z);
   const brave=courageOf(g,u,partyAround(g,u,c.x,c.z))>=R.courage.needed[Math.max(1,spec.danger)]-.1;
   const woundedHunter=automaticMilitiaHunter(u)&&tooHurtToHunt(u,spec);
   const stands=armed(u)&&brave||standsWithTool(g,u,c,spec);
-  if((woundedHunter||!stands&&!MILITARY.has(u.type))&&!seen.has(u.id)&&d<R.fleeMetres&&!u.envoy&&!u.expedition&&u.order!=='trade'){
+  if((woundedHunter||!stands&&!MILITARY.has(u.type))&&!fleeing.has(u.id)&&d<R.fleeMetres&&!u.envoy&&!u.expedition&&u.order!=='trade'){
    const spot=fleeSpot(g,u,c,!!woundedHunter);
    if(spot){
-    seen.add(u.id);
+    fleeing.add(u.id);
     if(woundedHunter){delete u.huntTrail;g.invalidateRoute(u);}
     u.order='move';u.node=null;u.target=null;u.tx=spot.x;u.tz=spot.z;u.workReason=`Fleeing a charging ${spec.label.toLowerCase()}`;u.blockedTask=c.id;u.retryWorkAt=t+30;st.stats.fled++;
    }
   }
-  if(stands&&!(woundedHunter&&seen.has(u.id))){st.stats.stood++;u.workReason=`Standing against a charging ${spec.label.toLowerCase()}`;}
-  // Armed neighbours can still defend the hunter. A hunter with an escape route never strikes on the way out.
-  for(const h of people){if(h.team!==u.team||seen.has(h.id)&&automaticMilitiaHunter(h)||Math.hypot(h.x-c.x,h.z-c.z)>R.helpMetres)continue;if(!armed(h)){if(standsWithTool(g,h,c,spec))fightBack(g,st,c,h);continue;}if(h!==u&&!brave&&courageOf(g,h,1)<R.courage.needed[1])continue;fightBack(g,st,c,h);}
+  if(stands&&!(woundedHunter&&fleeing.has(u.id))){st.stats.stood++;u.workReason=`Standing against a charging ${spec.label.toLowerCase()}`;}
+  responses.push({animal:c,defender:u,spec,brave});
+ }
+ for(const {animal,defender,spec,brave} of responses){
+  for(const helper of people){
+   if(animal.hp<=0)break;
+   if(helper.team!==defender.team||fleeing.has(helper.id)&&automaticMilitiaHunter(helper)||Math.hypot(helper.x-animal.x,helper.z-animal.z)>R.helpMetres)continue;
+   if(armed(helper)){
+    if(helper!==defender&&!brave&&courageOf(g,helper,1)<R.courage.needed[1])continue;
+   }else if(!standsWithTool(g,helper,animal,spec))continue;
+   fightBack(g,st,animal,helper);
+  }
  }
 }
 /** A grown person with an axe, a pick or a hoe in hand is not helpless. Most stand against a boar or a lone bull, which outruns them anyway;

@@ -1,5 +1,7 @@
 # Continue Hearthwild here
 
+**Dec 25 · Retreat wins over neighbouring counterattacks.** [Wildlife order comparison](playtests/defense-hunt-orders-dec25/README.md). A wounded automatic hunter struck on behalf of a neighbour before fleeing. Retreat now takes precedence in both charge orders. Cornered hunters and explicit escorts still defend themselves, with finite weapon custody through Continue. One read-only specialist isolated the ordering case. The original cooking replay still needs its disposable Mac fixture. Next check opposing charges at a crossing if the fixture remains inaccessible. C00 open, 37/98.
+
 **Dec 25 · Seeded C00 checkpoints.** [Replay and regression](playtests/defense-replay-seed-dec25/README.md). A historical reconstruction diverged before its first hall because the growth harness seeded randomness after game construction. New runs can reproduce checkpoint bytes under the same Node, seed and game clock. One read-only specialist located the initial random timer. Next recover the original Mac fixture for the cooking replay or run the blocked-escape regression independently. C00 open, 37/98. No local or browser release in this run.
 
 **Dec 25 · Automatic militia hunting.** [Herd and injury checks](playtests/auto-hunt-safety-dec25/README.md) cover the cause observed in 2940’s pre-alarm hunt. Automatic militia now leave larger defensive herds alone and a badly wounded hunter takes a reachable escape. Next rerun the exact cooking and renewed-alarm sequence. C00 stays open.

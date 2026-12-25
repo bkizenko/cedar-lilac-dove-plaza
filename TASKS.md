@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+**Dec 25 · Overlapping wildlife charges.** [Order and custody witness](docs/playtests/defense-hunt-orders-dec25/README.md). An available retreat now prevents a 4-HP hunter from joining a nearby fight on that same update. Blocked retreat and escort controls remain covered. C00 still needs the original renewed-alarm cooking replay. The next independent wildlife case is escape geometry under opposing charges at a crossing.
+
 **Dec 25 · Repeatable C00 fixtures.** [Seeded checkpoint witness](docs/playtests/defense-replay-seed-dec25/README.md). The original two-town snapshot could not be regenerated from the recorded seed and clock. New snapshots include a logged fingerprint. Keep C00 open for the original renewed alarm during cooking, and prioritize the wounded hunter with a blocked escape if the Mac fixture remains inaccessible.
 
 **Dec 25 · Post-raid food and stone.** [Load records, two replays and checks](docs/playtests/defense-cargo-dec25/README.md). The observer missed farm and quarry work. 3374 delivered 80 food and 5529 delivered 12 stone. A second raid during cooking showed two original makers delivering 48 cooked fish. Neither full run passes. Original timing interrupted flour and clothing only. In the cooking run 2940 died with a mammoth injury. Next trace 2940's encounter and distinguish automatic hunting from a new alarm. C00 open. No live change, keep 8126 on 73021bda.
