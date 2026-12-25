@@ -1,0 +1,37 @@
+typecheck	ok
+battle.test.mjs	ok	# pass 12
+ways-in.test.mjs	ok	# pass 6
+guns.test.mjs	FAILED
+guns.test.mjs	not ok 2 - a cannon ball runs through a file and bounces on; the crew loads faster when it is whole; nothing fires without hands
+guns.test.mjs	  ---
+guns.test.mjs	  duration_ms: 4694.902155
+guns.test.mjs	  type: 'test'
+guns.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/guns.test.mjs:14:1'
+guns.test.mjs	  failureType: 'testCodeFailure'
+guns.test.mjs	  error: 'fired 1 Nothing in reach'
+guns.test.mjs	  code: 'ERR_ASSERTION'
+guns.test.mjs	  name: 'AssertionError'
+guns.test.mjs	  expected: true
+guns.test.mjs	  actual: false
+guns.test.mjs	  operator: '=='
+guns.test.mjs	  stack: |-
+guns.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/guns.test.mjs:17:207)
+guns.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+battle-field.test.mjs	ok	# pass 11
+late2-fieldgun.test.mjs	FAILED
+late2-fieldgun.test.mjs	not ok 1 - default worlds: no field gun, no recipe use, digest unchanged; SAVE_VERSION stays 17
+late2-fieldgun.test.mjs	  ---
+late2-fieldgun.test.mjs	  duration_ms: 2303.008212
+late2-fieldgun.test.mjs	  type: 'test'
+late2-fieldgun.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/late2-fieldgun.test.mjs:33:1'
+late2-fieldgun.test.mjs	  failureType: 'testCodeFailure'
+late2-fieldgun.test.mjs	  error: |-
+late2-fieldgun.test.mjs	    Expected values to be strictly equal:
+late2-fieldgun.test.mjs	    + actual - expected
+late2-fieldgun.test.mjs	    
+late2-fieldgun.test.mjs	    + 'be7558c7d7bd09b2'
+late2-fieldgun.test.mjs	    - '824abd608d1931e7'
+late2-fieldgun.test.mjs	    
+late2-fieldgun.test.mjs	  code: 'ERR_ASSERTION'
+late2-fieldgun.test.mjs	  name: 'AssertionError'
+save-roundtrip-fuzz.test.mjs	ok	# pass 14
