@@ -499,6 +499,10 @@ export class Game {
   workBoard = new WorkBoard();
   /** Measurement hook only (STAB3): called when a walking worker is dropped from its task as route-blocked. Never set by the game. */
   onRouteBlocked?:(u:Unit)=>void;
+  /** Optional playtest observations. The returned callback reads stock after the transfer. */
+  observeDefenseKit?:(action:'borrow'|'return',u:Unit,store:SupplyDrop)=>()=>void;
+  observeUnloading?:(u:Unit,store:SupplyDrop)=>void;
+  observeGatheredLoad?:(u:Unit,resource:ResKind,gained:number,source:number)=>void;
   tradeTeam = 1;
   onSfx: (name: string, at?:{x:number;z:number},detail?:import('./fightCues').FightDetail) => void = () => {};
   onProductionDelivery:(delivery:ProductionDelivery)=>void=()=>{};
@@ -5631,7 +5635,10 @@ export class Game {
         if (gained <= 0) {
           if (u.team === 0) this.addFloater(u.x, u.y + 1.8, u.z, "thin", "#b8a888");
         } else {
-          if(lode){u.itemCargo??={};const item=LODE_ITEM[lode];u.itemCargo[item]=(u.itemCargo[item]||0)+gained;}else if(t==="copper"&&copperOreEnabled(this,u.team)){u.itemCargo??={};u.itemCargo.copperOre=(u.itemCargo.copperOre||0)+gained;}else if(t==="iron"&&ironOreEnabled(this,u.team)){u.itemCargo??={};u.itemCargo.ironOre=(u.itemCargo.ironOre||0)+gained;}else{u.carry += gained;u.carryType = t;}
+          if(lode){u.itemCargo??={};const item=LODE_ITEM[lode];u.itemCargo[item]=(u.itemCargo[item]||0)+gained;}else if(t==="copper"&&copperOreEnabled(this,u.team)){u.itemCargo??={};u.itemCargo.copperOre=(u.itemCargo.copperOre||0)+gained;}else if(t==="iron"&&ironOreEnabled(this,u.team)){u.itemCargo??={};u.itemCargo.ironOre=(u.itemCargo.ironOre||0)+gained;}else{
+            u.carry += gained;u.carryType = t;
+            this.observeGatheredLoad?.(u,t,gained,node.id);
+          }
           u.carryFood=t==="food"?("type" in node&&node.type==="dock"||"kind" in node&&node.kind==="fish"?"fish":"berries"):undefined;
           if("kind" in node&&node.kind==="forage"){
             if(node.cropCandidate)u.carryFood=node.cropCandidate;

@@ -14,6 +14,7 @@ const continuous=new WeakMap<SimulationEventLog,Map<string,SimulationEvent>>();
  * building ID, and past receipts remain valid after a store disappears. */
 export function recordCargoDelivery(g:Game,u:Unit,drop:SupplyDrop){
  if(!u.carryType||u.carry<=0)return;
+ g.observeUnloading?.(u,drop);
  recordSimulationEvent(g,'cargo_delivered',u.team,u.carryType,u.carry,u.id,drop.kind==='camp'?undefined:drop.id);
 }
 export function recordSimulationEvent(g:Game,kind:SimulationEventKind,team:number,resource:SimulationEvent['resource'],amount:number,actorId?:number,storeId?:number){

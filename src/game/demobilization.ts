@@ -2,7 +2,7 @@ import {townDuty} from './townWar';
 import {warUnderWay} from './warLead';
 import {peacefulFrontierVisitor} from './frontierRaids';
 import {returnArmedWeapon} from './armingCall';
-import {supplyDrops,supplyApproach,supplyReached,atSupplyDrop} from './campAnchor';
+import {supplyDrops,supplyApproach,supplyReached,reachedSupplyDrop} from './campAnchor';
 import type {Game} from './sim';
 import type {Building,Unit} from './types';
 import {AGE_STAT,UNITS} from './constants';
@@ -19,8 +19,8 @@ function weaponStore(g:Game,u:Unit,b:Building){
 }
 /** Returning borrowed weapons needs the same physical cache frontage as cargo,
  * rather than the wider neighborhood used to answer an arming call. */
-function standDownStoresReached(g:Game,u:Unit){
- return atSupplyDrop(g,u,u.team)||g.state.buildings.some(b=>weaponStore(g,u,b)&&!!g.interactionSpot(u,b)&&g.buildingWorkReached(u,b));
+function standDownStore(g:Game,u:Unit){
+ return reachedSupplyDrop(g,u,u.team)??g.state.buildings.find(b=>weaponStore(g,u,b)&&!!g.interactionSpot(u,b)&&g.buildingWorkReached(u,b));
 }
 // A barracks takes weapons only. Ordinary recall and cargo still require a
 // supply drop. Recheck ownership and the route in case another site falls.
@@ -90,12 +90,16 @@ function returnKit(g:Game,u:Unit){
 }
 export const finishStandDown=(g:Game,u:Unit)=>finish(g,u);
 function finish(g:Game,u:Unit){
- if(!u.militia||u.carry>0||(u.waterWork?.liters??0)>0||u.expedition||!standDownStoresReached(g,u)||threatened(g,u))return false;
+ if(!u.militia||u.carry>0||(u.waterWork?.liters??0)>0||u.expedition)return false;
+ const store=standDownStore(g,u);
+ if(!store||threatened(g,u))return false;
+ const observed=g.observeDefenseKit?.('return',u,store);
  returnKit(g,u);
  const loaded=Object.values(u.itemCargo??{}).some(amount=>(amount??0)>0),d=UNITS.worker;
  Object.assign(u,{type:'worker',militia:false,range:d.range,dmg:d.dmg,rof:d.rof,order:loaded?'return':'idle',target:null,node:null,pillage:-1});
  u.demobilizing=undefined;u.recalled=undefined;u.stationOnArrival=undefined;u.caravanArmed=undefined;u.escortId=undefined;u.attackDestination=null;
  u.workCheckAt=0;u.workReason=loaded?'Stood down — keeping carried materials for delivery':'Stood down — returning to village work';g.workBoard.reset();
+ observed?.();
  return true;
 }
 export function standDownMilitia(g:Game,team=0){

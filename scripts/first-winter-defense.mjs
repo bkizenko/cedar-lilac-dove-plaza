@@ -9,6 +9,7 @@ import {isDependent,reserveSeconds} from '../src/game/settlement.ts';
 import {onGuardDuty} from '../src/game/guardDuty.ts';
 import {yearSecondsOf} from '../src/game/calendarPacing.ts';
 import {MIND_RUNTIME,hallOf,townCore,ringStatus} from '../src/game/mind/runtime.ts';
+import {traceDefenseWork} from './defense-work-trace.mjs';
 import {seededRandom} from './year100-witness.mjs';
 
 const round=n=>Math.round(n*10)/10;
@@ -98,7 +99,7 @@ export function study(seed,difficulty,horizon,emit){
   assert.ok(applyEngineCommand(g,{kind:'set-full-autonomy',enabled:true}).accepted);
   const s=g.state;assert.ok(s.fullAutonomy&&s.autoWorkEnabled&&s.mind);
   s.speed=16;s.paused=false;
-  const tracker=defenseTracker(),year=yearSecondsOf(s);
+  const tracker=defenseTracker(),work=traceDefenseWork(g,emit),year=yearSecondsOf(s);
   emit({start:{seed,difficulty,year,horizon,minPeople:MIND_RUNTIME.minPeople,minCore:MIND_RUNTIME.minCoreBuildings}});
   let next=0;
   const sample=()=>emit({samples:s.tribes.filter(t=>t?.alive&&t.id!==3).map(t=>defenseSnapshot(g,t.id))});
@@ -108,9 +109,10 @@ export function study(seed,difficulty,horizon,emit){
    g.step(1/30);
    assert.deepEqual(g.simulationErrors,[]);
    assert.ok(s.time>before||s.paused||s.ended,'Simulation stalled');
-   tracker.observe(g);
+   tracker.observe(g);work.observe();
   }
   sample();
+  work.finish();
   const unresolved=tracker.episodes.filter(e=>e.borrowed&&e.civilian===undefined&&e.lost===undefined&&e.lostAfter===undefined&&e.nextCall===undefined).map(e=>{
    const u=s.units.find(u=>u.id===e.id);
    return {id:e.id,start:e.start,type:u?.type,order:u?.order,reason:u?.workReason,armed:!!u?.militia,guard:!!u?.standingGuard||!!u&&onGuardDuty(g,u)};

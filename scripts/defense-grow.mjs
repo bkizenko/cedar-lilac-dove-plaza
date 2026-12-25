@@ -17,32 +17,14 @@ import {readyNourishment} from '../src/game/pantry.ts';
 import {dutyOf} from '../src/game/guardDuty.ts';
 import {localFoodBalance} from '../src/game/settlements/economy.ts';
 import {stoneProgress} from '../src/game/stoneStages.ts';
-import {closestHall,SCOPE_RADIUS} from '../src/game/realm/hallGeometry.ts';
-import {buildingsIn} from '../src/game/realm/regions.ts';
+import {localDeliveryHall,localDeliveryReceipt} from './helpers/local-delivery.mjs';
+import {traceDefenseWork} from './defense-work-trace.mjs';
+export {localDeliveryHall,localDeliveryReceipt};
 import {seededRandom} from './year100-witness.mjs';
 
 const workWindow=180;
 const minimumPopulation=24;
 const checkpointFormat='hearthwild-defense-growth-1';
-
-export function localDeliveryHall(halls,actor){
- if(!actor||actor.hp<=0||actor.team!==0||actor.prisoner)return;
- const nearest=closestHall(halls,actor);
- if(nearest&&nearest.id===actor.homeHall&&Math.hypot(actor.x-nearest.x,actor.z-nearest.z)<=SCOPE_RADIUS)return nearest.id;
-}
-
-// Call once when the event arrives, before actors move or stores change hands.
-// A load carried across town boundaries is still real cargo, but it cannot
-// demonstrate that its carrier has resumed work for their own village.
-export function localDeliveryReceipt(g,halls,actor,e){
- if(e.kind!=='cargo_delivered'||e.team!==0||!(e.amount>0)||!e.storeId||!actor||actor.id!==e.actorId)return;
- if(actor.type!=='worker'||actor.militia||actor.emergency||actor.demobilizing||isDependent(g,actor))return;
- const hall=localDeliveryHall(halls,actor);
- if(hall===undefined)return;
- const store=buildingsIn(g,{kind:'village',hallId:hall}).find(b=>b.id===e.storeId);
- if(!store||!g.finished(store)||!['townhall','warehouse','cornerstone'].includes(store.type))return;
- return {hall,storeId:store.id,storeType:store.type,actor:actor.id,at:e.timeSeconds,resource:e.resource,amount:e.amount};
-}
 
 export function productiveTowns(halls,adults,deliveries,now){
  return halls.map(h=>{
@@ -121,6 +103,7 @@ export function runDefenseGrowth({seed,out,wallSeconds,simSeconds,partial,resume
   const segmentStart=g.state.time;
   let nextSample=segmentStart,sequence=(g.state.simulationEvents?.nextSequence??1)-1,raidWave=g.state.raidWave,saved=false;
   const deliveries=[];
+  const workTrace=traceDefenseWork(g,row=>console.log(JSON.stringify(row)));
   const started=performance.now();
   const halls=()=>g.state.buildings.filter(b=>b.type==='townhall'&&b.team===0&&b.hp>0&&g.finished(b));
   const adults=()=>g.state.units.filter(u=>u.team===0&&u.hp>0&&!u.prisoner&&u.type!=='leader'&&!isDependent(g,u));
@@ -148,6 +131,7 @@ export function runDefenseGrowth({seed,out,wallSeconds,simSeconds,partial,resume
    g.step(1/30);
    assert.deepEqual(g.simulationErrors,[]);
    if(g.state.time<=before)break;
+   workTrace.observe();
    const log=g.state.simulationEvents;
    if(log&&log.nextSequence>sequence+1){
     let expected=sequence+1;
@@ -178,6 +162,7 @@ export function runDefenseGrowth({seed,out,wallSeconds,simSeconds,partial,resume
    saved=true;
    break;
   }
+  workTrace.finish();
   const stop=saved?'two-occupied-working-towns':g.state.ended?'campaign-ended':g.state.paused?'paused':g.state.time>=simSeconds?'simulation-limit':performance.now()-started>=wallSeconds*1000?'wall-limit':'no-advance';
   if(!saved&&partial&&!g.state.ended&&!g.state.paused&&g.state.time>segmentStart){
    const serialized=verifiedSnapshot(g,rng);
