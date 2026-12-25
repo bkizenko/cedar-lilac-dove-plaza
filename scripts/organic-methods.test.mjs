@@ -33,6 +33,8 @@ function live(g,teams,days,{fed=()=>true,work=true}={}){
     const pp=g.tribe(t).productionPractice??={},h=pp[r]??={batches:0,failedBatches:0,usefulOutputs:0,firstAt:0,lastAt:0,makers:[]};h.batches++;const maker=M.bestHand(g,t,def).u;recordPractice(g,maker,def.skill,PRODUCTION_RECIPES[r].workSeconds);
     M.onProductionPractice(g,{team:t,recipe:r,makerId:maker.id,outputs:{},useful:1,success:true,project:{}});
    }}
+  // the tries too: whoever was sent has done the work by the end of the day (scripts/discovery.test.mjs walks it step by step)
+  for(const t of teams){for(const m of Object.values(g.state.methods.teams[String(t)]))if(m.pending?.need)m.pending.work=m.pending.need;for(const u of g.state.units)if(u.team===t&&u.tryWork?.left!==undefined)M.dropTry(g,u);}
   M.methodsTick(g,DAY);
  }
 }

@@ -12,6 +12,7 @@ import {isDependent,reserveSeconds} from '../settlement';
 import {canLend,giveBack,lend,selfRun} from '../lend';
 import {lifeEvent} from '../communities';
 import {personName} from '../people';
+import {buildingCost} from '../construction';
 import {setCarriedFood} from '../tradeFood';
 import {faunaSpec} from '../fauna';
 import {societiesAreFoes} from '../societyRelations';
@@ -176,8 +177,13 @@ export function plotWorkAI(g:Game,u:Unit,dt:number):boolean{
  if(p.dug<1){p.dug=Math.min(1,done);if(p.dug<1)return true;p.at=g.state.time;p.care=1;progress.delete(u);release(g,u,p);g.workBoard.reset();return true;}
  progress.set(u,done);if(done<1)return true;progress.delete(u);
  if(p.grow<1&&!p.dead){p.care=1;release(g,u,p);return true;}
- reaped(g,p,u);const f=g.state.foragers!;release(g,u,p);if(p.spill){p.grow=0;p.health=1;p.loss={};p.at=g.state.time;p.dug=1;delete p.ripeAt;p.care=0;/* some of it always falls */if(season(g)>.3)p.grow=-.2;}else f.plots=f.plots!.filter(q=>q!==p);
+ reaped(g,p,u);const f=g.state.foragers!;release(g,u,p);if(p.spill){p.grow=0;p.health=1;p.loss={};p.at=g.state.time;p.dug=1;delete p.ripeAt;p.care=0;/* some of it always falls */if(season(g)>.3)p.grow=-.2;}else{f.plots=f.plots!.filter(q=>q!==p);firstField(g,p);}
  if(u.carry>0){u.order='return';u.node=null;const h=g.campOf(u.team);u.tx=h.x;u.tz=h.z;u.workReason=`Bringing home the ${name}`;}g.workBoard.reset();return true;
+}
+/** Where it worked, there the first field is laid out: by a people that runs itself. The player is offered it. */
+function firstField(g:Game,p:Plot){
+ const t=g.tribe(p.team);if(!selfRun(g,p.team)||t.cultivated?.length!==1||t.cultivated[0]!==p.kind||(t.seeds||0)<4||g.state.buildings.some(b=>b.team===p.team&&b.type==='farm'&&b.hp>0))return;
+ const c=buildingCost('farm',g,p.team);if(g.canAfford(p.team,c)&&!g.placementIssue('farm',p.x,p.z,p.team))g.placeBuilding('farm',p.x,p.z,p.team);
 }
 /** How far the present visit is. Short work, so it is not saved. */
 const progress=new WeakMap<Unit,number>();
