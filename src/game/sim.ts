@@ -26,6 +26,7 @@ import {treeApproach} from "./treeApproach";
 import {siteReachable} from "./settlements/siteReach";
 import {startManualHall,cancelManualHall} from "./settlements/manualHall";
 import {dispatchHarvest,returnHallCarrier} from "./settlements/levy";
+import {keepAtTown,eatAtTowns,townRunAI,cancelTownRun} from "./settlements/townRuns";
 import {settleAtWorkface} from './workFace';
 import {loadProgress} from './loadProgress';
 import {ageHas,ageSlotFor,ageChoiceFor,rollAgeBenefits} from './ageBenefits';
@@ -214,6 +215,7 @@ import {tickCaravanRoutes,recordCaravanDelivery,waitForCaravan} from './caravanR
 import {availableToPlanner,hasTaskCommitment} from './workCommitments';
 import {acceptWorkerCommand,resetCommandDiagnostics} from './commandGateway';
 import {BOAT_STRIDE} from './boatClasses';
+import {chosenShips,sailShips,shipsAssault,shipsHome} from './sea/orders';
 import {commandRiverboat,riverboatWaterPoint,riverboatAI,syncRiverboats,riverboatLoadSpeed,recallRiverboat} from './boats';
 import {copperStudyAI,developRivalCopper,pauseCopperStudy,tickCopperStudies} from './materialStudy';
 import {recordCampaign} from './campaignHistory';
@@ -307,7 +309,7 @@ import {tickTradeParties} from "./tradeParties";
 import {tickPlayerSeaVoyages,voyageFeeding} from './playerSeaVoyages';
 import {tickExplorationParties} from "./explorationParties";
 import {tickBoatFishing} from "./boatFishing";
-import { personName, citizenName, prehistoricName, predisposition } from "./people";
+import { personName, citizenName, prehistoricName, predisposition, endurance } from "./people";
 import { sendDelegation, delegationAI } from "./delegations";
 import {settlePeace, tickPeace, tributeJourneyAI} from './peace';
 import {seaRaiderReturnAI,finishRaidEscortAtCamp} from "./seaRaiderReturn";
@@ -351,7 +353,7 @@ import {wallBite,WALL_TYPES} from "./approach";
 import {FOOD_ROOM,buildingFoodRoom} from "./storeRoom";
 import {tickAutoDefence} from "./autoDefence";
 import {tickAutoClothing} from "./autoClothing";
-import {tickAutoWool} from "./autoWool";
+import {tickAutoWool} from "./autoWool";import {localAirTemperature as airAt} from "./survivalNeeds";import {tickSnow,spellTemperature,winterWeights,WINTER_RULES} from "./winterWeather";import {snowing} from "./snow";
 import {tickAutoFlint} from "./autoFlint";
 import {tickAutoBronze} from "./autoBronze";
 import {tickAge6Goods} from "./age6Rivals";
@@ -2448,6 +2450,7 @@ export class Game {
     pauseNavalWork(this,u);
     leaveShipBuild(this,u);
     leaveRoadWork(u);
+    cancelTownRun(u);
     cancelPackPasture(this,u);
     interruptSiegeRam(this,u);
     if(u.sitePreparationId!==undefined)releaseSitePreparationWorker(this,u);
@@ -2502,12 +2505,12 @@ export class Game {
     if (this.selectedBoat !== null) {
       const b = this.state.boats?.find(b => b.id === this.selectedBoat && b.hp > 0 && b.team === 0);
       if (!b) this.selectedBoat = null;
-      else { if (!b.captain) this.banner('Board residents before sailing', 3); else commandRiverboat(this, b.id, x, z); return; }
+      else { sailShips(this,chosenShips(this),{x,z},attackMove); return; }
     }
     const selected=this.selectedUnits().filter(u=>!u.prisoner);
     for(const u of selected)delete u.nextManualJob;
     if(!selected.length&&this.selectedUnits().some(u=>u.prisoner)){this.banner('Use prisoner escort or release actions for a person in custody',4);return;}
-    for(const id of new Set(selected.filter(u=>u.boat?.phase==='aboard').map(u=>u.boat!.id)))commandRiverboat(this,id,x,z);
+    const ships=chosenShips(this);if(ships.length)sailShips(this,ships,{x,z},attackMove);
     const units = selected.filter(u=>u.boat?.phase!=='aboard');
     if(selected.length&&!units.length)return;
     if (!units.length) {
@@ -2567,6 +2570,7 @@ export class Game {
 
   /** Attack: a named target, a place, or whoever is nearest in sight. Returns how many went. */
   issueAssault(target?:Unit|Building|{x:number;z:number}){
+    const ships=chosenShips(this);if(ships.length){const n=shipsAssault(this,ships,target);if(n)return n;}
     const units=this.selectedUnits().filter(u=>!u.prisoner&&!u.shelterId&&!u.boat&&!isDependent(this,u)&&fighter(u)&&!isRouted(u));if(!units.length)return 0;
     let at=target??nearestEnemy(this,units);if(!at)return 0;
     const owner=(at as Partial<Unit|Building>).team;if(owner!==undefined&&owner!==0&&owner!==3)this.makeHostile(owner);
@@ -2577,6 +2581,7 @@ export class Game {
   }
   /** Break off and go home together: the player's own order, by the same rule every people uses. */
   issueRetreat(){
+    const ships=chosenShips(this);if(ships.length)return shipsHome(this,ships);
     const units=this.selectedUnits().filter(u=>!u.prisoner&&!u.shelterId&&!u.boat&&!isDependent(this,u)&&fighter(u));
     if(!units.length)return 0;
     for(const u of units){delete u.standingGuard;releaseGuardDuty(this,u.id);}
@@ -4098,6 +4103,9 @@ export class Game {
   }
 
   tickWeather(dt: number) {
+    this.turnWeather(dt);tickSnow(this);
+  }
+  private turnWeather(dt: number) {
     if ((this.state.worldOptions?.region??this.state.worldOptions?.preset) === 'desert') {
       const s=this.state;
       s.weatherT-=dt;
@@ -4117,6 +4125,7 @@ export class Game {
     if(!frostSeason&&this.state.weather==="frost"){this.state.weather="clear";this.state.weatherT=60;}
     // Severe storms are brief work interruptions, not months of enforced idleness.
     if(this.state.weather==="storm")this.state.weatherT=Math.min(50,this.state.weatherT);
+    if((this.state.weather==="drought"||this.state.weather==="golden")&&this.seasonMix().winter>.5)this.state.weatherT=Math.min(15,this.state.weatherT);
     this.state.weatherT -= dt;
     if (this.state.weatherT > 0) return;
     const prev = this.state.weather;
@@ -4141,6 +4150,7 @@ export class Game {
       0.06 + sn.spring * 0.08,
       0.04 + sn.summer * 0.12,
     ];
+    for(let i=0;i<weights.length;i++)weights[i]+=(winterWeights(cycle[i])-weights[i])*sn.winter;
     const sum = weights.reduce((a, b) => a + b, 0);
     let roll = Math.random() * sum;
     let next: Weather = "clear";
@@ -4171,7 +4181,7 @@ export class Game {
       flood: "The river bursts its banks",
       drought: "The wells run low. Yields falter.",
     };
-    this.banner(line[next], 2.2);
+    this.banner(next==="rain"&&sn.winter>.5?airAt(this,this.campOf(0)?.x??0,this.campOf(0)?.z??0)<=WINTER_RULES.snowAt?"Snow begins to fall":"Rain and thaw":line[next], 2.2);
     if (next === "storm") this.onSfx("thunder");
     if (next === "rain") this.onSfx("splash");
   }
@@ -4507,12 +4517,13 @@ export class Game {
       if (b.type === "warehouse" && b.storeCare) b.storeCare = Math.max(0, b.storeCare - dt / 900);
     }
     const counts = this.state.tribes.map((tr) => this.popNow(tr.id));
-    const mealDeficits = new Map<number,number>();
+    const mealDeficits = new Map<number,number>(), townFed = new Set<number>();
     for (const tr of this.state.tribes) {
       if (!tr.alive && this.popNow(tr.id) === 0) continue;
       const pop = counts[tr.id];
       const upkeep = foodDemand(this, tr.id);
-      mealDeficits.set(tr.id,consumeAndSpoilFood(this,tr.id,upkeep,dt));
+      const towns=eatAtTowns(this,tr.id,upkeep,pop,dt);if(towns)for(const id of towns.fed)townFed.add(id);
+      mealDeficits.set(tr.id,consumeAndSpoilFood(this,tr.id,towns?Math.max(0,upkeep-towns.less):upkeep,dt));
       if (tr.id === 0 && reserveSeconds(this,0) < 35 && this.state.bannerT <= 0 && this.state.time >= this.thinStoresNoticeAt) {
         this.thinStoresNoticeAt = this.state.time + 300; // once per five game-minutes, not every couple of seconds
         this.banner("The stores run thin", 2);
@@ -4536,12 +4547,12 @@ export class Game {
       // Everyone needs food; a grace period avoids deaths from a momentary empty store.
       // A Classic game year is 1800 seconds (one month 150 s); longer years scale via state.yearLength. Ageing uses LIFE_YEAR_SECONDS.
       if(!voyageFeeding(this,u)&&!navalIndependentFood(this,u)&&!scoutIndependentNeeds(u)&&!prisonerIndependentNeeds(u)&&!societyMissionIndependentNeeds(this,u)&&!coastalIndependentNeeds(this,u)&&!campMoveIndependentNeeds(this,u)){
-      const deficit = u.expedition ? Number(u.expedition.food < 0.01) : fieldFed(u) ? 0 : mealDeficits.get(tr.id)??0;
+      const deficit = u.expedition ? Number(u.expedition.food < 0.01) : fieldFed(u) || townFed.size>0&&u.homeHall!==undefined&&townFed.has(u.homeHall) ? 0 : mealDeficits.get(tr.id)??0;
       const hungry = deficit > 0.001, previousHunger = u.hunger || 0;
       u.hunger = hungry ? Math.min(1200, previousHunger + dt * deficit) : Math.max(0, previousHunger - dt * 3);
       if (hungry) {
         const exposure = Math.max(0, previousHunger + dt * deficit - 60) - Math.max(0, previousHunger - 60);
-        u.hp -= exposure * u.maxHp * predisposition(u).appetite / 160;
+        u.hp -= exposure * u.maxHp * predisposition(u).appetite / (160 * endurance(u));
         if(exposure>0)markFatal(u,'hunger');
       }
       // Regular meals gradually repair hunger damage instead of leaving a death spiral.
@@ -5494,6 +5505,7 @@ export class Game {
     if(tributeJourneyAI(this,u,dt))return;
     if(directedConstruction(this,u,dt))return;
     if(foundingJourneyAI(this,u,dt))return;
+    if(townRunAI(this,u,dt))return;
     if(scoutAI(this,u,dt))return;
     if(visitorAI(this,u,dt))return;
     if(delegationAI(this,u,dt))return;
@@ -5753,6 +5765,7 @@ export class Game {
       const reviewFood=isCerealPickup(u)||(u.itemCargo?.grainSheaves||0)>0||u.team===0&&(!!u.rawHuntMeat||['grain','fish','berries'].includes(u.carryFood||'')||(!u.carry&&!u.itemCargo));
       if(u.packJourneySupplies&&!returnPackJourneyCare(this,u)){this.steer(u,dt);u.workReason='Bringing animal supplies to the actual cache frontage';return;}
       const goldSource=u.node&&"kind" in u.node&&(u.node.kind==="gold"||u.node.kind==="flint")?u.node as ResourceNode:undefined;
+      keepAtTown(this,u,drop);
       if(!deliverProductionCargo(this,u))return;
       let resourceHome:Building|undefined;
       if (u.carry > 0 && u.carryType) {
@@ -6933,10 +6946,8 @@ export class Game {
     autumn /= s;
     winter /= s;
     const name = calendar(this).name as SeasonMix["name"];
-    const snow = (this.state.worldOptions?.region??this.state.worldOptions?.preset)==='desert'?0:Math.min(
-      1,
-      Math.max(0, winter * 1.2 - 0.08) + (this.state.weather === "frost" ? 0.12 : 0),
-    );
+    // Snow lies where it fell and as long as it is cold (winterWeather.ts); heights stay white through the winter.
+    const snow = (this.state.worldOptions?.region??this.state.worldOptions?.preset)==='desert'?0:Math.max(this.state.snow??0,winter*WINTER_RULES.heights);
     return { name, spring, summer, autumn, winter, snow, yearFrac };
   }
 
@@ -6977,7 +6988,7 @@ export class Game {
     };
     const base = sn.spring * 12 + sn.summer * 21 + sn.autumn * 10 + sn.winter * 0;
     const yc = yearClimate(this.state.seed, Math.floor(this.state.time / yearSecondsOf(this.state)));
-    let temp = Math.round(base + yc.offset + yc.amplitude * 10.5 * (sn.summer - sn.winter) + (temps[this.state.weather] ?? 0));
+    let temp = Math.round(base + yc.offset + yc.amplitude * 10.5 * (sn.summer - sn.winter) + spellTemperature(this.state,sn.winter) + (temps[this.state.weather] ?? 0));
     if (h < 6 || h > 21) temp -= 3;
     if((this.state.worldOptions?.region??this.state.worldOptions?.preset)==='desert'){
       temp=desertTemperature(this.state.seed,this.state.time,yearSecondsOf(this.state),this.state.weather,this.world.mapgen?.seaTemperatureC,hour);
@@ -6985,15 +6996,9 @@ export class Game {
     }
     temp=Math.round(difficultyTemperature(this,temp));
     let weather = names[this.state.weather] || "Clear";
-    if (sn.snow > 0.55) {
-      if (this.state.weather === "storm") weather = "Blizzard";
-      else if (
-        this.state.weather === "clear" ||
-        this.state.weather === "mist" ||
-        this.state.weather === "frost"
-      )
-        weather = "Snow";
-    }
+    if(snowing(this))weather=this.state.weather==="storm"?"Blizzard":"Snow";
+    else if(sn.winter>.5&&this.state.weather==="mist")weather="Grey";
+    else if(sn.winter>.5&&this.state.weather==="rain")weather="Rain, thaw";
     return {
       day,
       time: hh + ":" + mm,
@@ -7864,7 +7869,7 @@ export class Game {
           : this.state.weather === "frost"
             ? "Frost — foraging slow"
             : this.state.weather === "rain"
-              ? "Rain — berries swell, wood is wet"
+              ? snowing(this)?"Snow is falling":"Rain — berries swell, wood is wet"
               : this.state.weather === "mist"
                 ? "Mist on the island"
                 : this.state.weather === "golden"

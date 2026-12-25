@@ -10,6 +10,8 @@ import {MomentCard} from './MomentCard';
 import {CriticalNotice} from './CriticalNotice';
 import {SizeTierButtons} from './SizeTierButtons';
 import {FirstPersonOverlay} from './FirstPersonOverlay';
+import {expeditionPicker} from '../expeditionPicker';
+import {Still,beat} from '../still';
 import {useCallback,useEffect,useMemo,useState} from 'react';
 import {Landmark,TriangleAlert,Handshake} from 'lucide-react';
 import type {Engine} from '@/game/engine';
@@ -28,7 +30,7 @@ import {RotateButtons} from './RotateButtons';
 
 import {UiThemeBoot,GlassLook} from '../uiTheme';
 import {openNewGameScreen} from '../openStart';
-import {StartupHint,TipsToggle} from './StartupHint';
+import {StartupHint} from './StartupHint';
 import {PreviouslyCard} from './PreviouslyCard';
 import {WhileAwayDigest} from '../WhileAwayDigest';
 import {LoadedSaveCard} from '../LoadedSaveCard';
@@ -98,7 +100,9 @@ export function HudHearth({hud:globalHud,engine}:{hud:HudSnapshot;engine:Engine|
  const [showTestLab,setShowTestLab]=useTestLabButton();
  // The Realm entry in the main bar owns the menu of panel handles; the HandleDock draws that menu into the slot above the bar.
  const [realmMenu,setRealmMenu]=useState(false),[realmHost,setRealmHost]=useState<HTMLElement|null>(null),[realm,setRealm]=useState<RealmSummary>({count:0,badge:0,open:false});
- const [request,requestPanel]=useState<{id:'realm'|'halls'}>();
+ // Panels that read the village by themselves look again once a second, four times a second while somebody is pressing things.
+ const slow=beat(engine?.lively?250:1000);
+ const [request,requestPanel]=useState<{id:'realm'|'halls';n:number}>();
  const founding=hud.founding;
  const alerts=useGlanceAlerts(hud.started&&!hud.awaitingStart?engine:null);
  useEffect(()=>{if(hud.placing){setTray(false);setRealmMenu(false);}},[hud.placing]);
@@ -125,12 +129,12 @@ export function HudHearth({hud:globalHud,engine}:{hud:HudSnapshot;engine:Engine|
   <UiThemeBoot/><GlassLook skin={engine?skinOfTeam(engine.game.state,0):null}/>
   {!founding&&!screen&&<AlertPins engine={engine} alerts={alerts}/>}
   {!founding&&!screen&&engine&&<OldSaveNoteCard engine={engine}/>}
-  {!founding&&!screen&&!sel&&engine&&<FirstHourGoals engine={engine} onChoose={action=>{
+  {!founding&&!screen&&!sel&&engine&&<Still sig={`${epoch}|${world?.state.seed}|${slow}`}><FirstHourGoals engine={engine} onChoose={action=>{
    if(action==='explore'){engine.explore();return;}
    setMap(false);setRealmMenu(false);
    if(action==='work'||action==='camp'){setTray(false);setScreen({k:'village',tab:action});return;}
    setTab('Village');setTray(action==='family'?true:action);
-  }}/>}
+  }}/></Still>}
   {!founding&&<SavedCue/>}
   {!founding&&!screen&&<DeedPopup/>}
   {!founding&&!screen&&engine&&<QuietSeasonCue engine={engine} season={hud.season}/>}
@@ -148,9 +152,9 @@ export function HudHearth({hud:globalHud,engine}:{hud:HudSnapshot;engine:Engine|
    tools={!founding&&showTestLab?{busy:lifecycle.busy,open:()=>setTest(true)}:undefined}
    below={<NotesStack hud={hud} engine={engine} onOpen={open} hidden={false} alerts={alerts}/>}/></header>
   {engine?.firstPerson.active&&<FirstPersonOverlay engine={engine}/>}
-  {!founding&&<Rail hud={hud} engine={engine} hallId={hallId} workOpen={screen?.k==='village'&&screen.tab==='work'} onWork={()=>setScreen({k:'village',tab:'work'})}/>}
+  {!founding&&<Still sig={[epoch,hallId,screen?.k==='village'&&screen.tab==='work',!!engine?.loggingMode,!!engine?.firstPerson.active,world?.state.autoWorkEnabled,world?.state.fullAutonomy,slow].join('|')}><Rail hud={hud} engine={engine} hallId={hallId} workOpen={screen?.k==='village'&&screen.tab==='work'} onWork={()=>setScreen({k:'village',tab:'work'})}/></Still>}
   {/* Left column under the stores dock: the tutorial card, then the one open Realm panel. Its handles are the Realm menu above the main bar. */}
-  {!founding&&!screen&&<HandleDock request={request} onPanelOpen={closeTray} yieldTo={tray} menu={realmMenu} onMenu={setRealmMenu} menuHost={realmHost} onSummary={setRealm}>{engine&&<TutorialCard engine={engine} season={hud.season}/>}<RealmCard engine={engine}/><QuestCard engine={engine}/><AchievementsCard engine={engine}/><NeighboursCard engine={engine}/><SettlementsHud engine={engine}/>{!hud.ended&&<VictoryCard engine={engine}/>}<ForcesCard engine={engine}/><SiegeCard engine={engine}/><YearDockCard/><RecapDockCards/></HandleDock>}
+  {!founding&&!screen&&<Still sig={[epoch,world?.state.seed,request?.n,tray,realmMenu,!!realmHost,hud.ended,hud.season,slow].join('|')}><HandleDock request={request} onPanelOpen={closeTray} yieldTo={tray} menu={realmMenu} onMenu={setRealmMenu} menuHost={realmHost} onSummary={setRealm}>{engine&&<TutorialCard engine={engine} season={hud.season}/>}<RealmCard engine={engine}/><QuestCard engine={engine}/><AchievementsCard engine={engine}/><NeighboursCard engine={engine}/><SettlementsHud engine={engine}/>{!hud.ended&&<VictoryCard engine={engine}/>}<ForcesCard engine={engine}/><SiegeCard engine={engine}/><YearDockCard/><RecapDockCards/></HandleDock></Still>}
 
   <div className="hw-bottom">
    {!founding&&!screen&&!hud.placing&&!tray&&trade===null&&!test&&!hud.ended&&!hud.pendingAge&&!realm.open&&!realmMenu&&!criticalVisible&&!warVisible&&engine&&!engine.firstPerson.active&&
@@ -167,18 +171,18 @@ export function HudHearth({hud:globalHud,engine}:{hud:HudSnapshot;engine:Engine|
      :tray&&<BuildTray hud={hud} engine={engine} tab={tab} focusBuild={typeof trayRequest==='string'?trayRequest:undefined} setTab={t=>{setTray(true);setTab(t);}} onPick={()=>setTray(false)} onClose={()=>setTray(false)}/>}
     {engine&&<MomentCard key={engine.sessionEpoch+'-'+engine.game.state.seed} engine={engine}
       blocked={!!(criticalVisible||warVisible||screen||test||trade!==null||hud.placing||tray||realmMenu||realm.open||hud.ended||hud.pendingAge||engine.firstPerson.active)}
-      openPanel={id=>id==='food'?setScreen({k:'village',tab:'food'}):requestPanel({id})} craft={()=>setScreen({k:'village',tab:'craft'})}/>}
+      openPanel={id=>id==='food'?setScreen({k:'village',tab:'food'}):requestPanel({id,n:Date.now()})} craft={()=>setScreen({k:'village',tab:'craft'})}/>}
     {!hud.placing&&!tray&&<div ref={setRealmHost} className="hw-realm-host"/>}
     {/* The reserved status line above the bar: the undo chip, and one line (first-run tip, else the idle village line). Nothing else sits here. */}
     <div className="hw-status">{!screen&&<PlacementUndoChip engine={engine} docked/>}{!screen&&!engine?.game.fieldOnly&&<StartupHint onOpenMenu={()=>setScreen({k:'menu'})} onOpenHelp={()=>setScreen({k:'help'})}/>}{!screen&&<HearthIdleStory engine={engine} season={hud.season} docked/>}</div>
     <SelectionCard hud={hud} engine={engine} hallId={hallId} onOffer={t=>setTrade(t)} onTownStores={id=>{chooseScope(id);setScreen({k:'village',tab:'stores'});}}/>
-    <Dock active={screen?.k==='village'?'village':screen?.k==='ages'?'ages':screen?.k==='council'?'council':screen?.k==='wonders'?'wonders':tray?'build':map?'map':null} onPick={open} hasMap alerts={{}}
+    <Still sig={[epoch,screen?.k,tray,map,realm.count,realm.badge,realm.open,realmMenu,slow].join('|')}><Dock active={screen?.k==='village'?'village':screen?.k==='ages'?'ages':screen?.k==='council'?'council':screen?.k==='wonders'?'wonders':tray?'build':map?'map':null} onPick={open} hasMap alerts={{}}
      realm={{...realm,menu:realmMenu,onToggle:()=>{setTray(false);setMap(false);setRealmMenu(v=>!v);}}}
-     small={<><TipsToggle/>{engine&&<TutorialChip engine={engine}/>}</>}/>
+     small={engine&&<TutorialChip engine={engine}/>}/></Still>
    </>}
   </div>
   {/* Dock 4, bottom right: Map, Journeys (Explorers + Expeditions), Trader, Home. */}
-  <MapDock hud={hud} engine={engine} hallId={hallId} collapsed={mapCollapsed} setCollapsed={setMapCollapsed} phoneMap={map} onPhoneMapClose={()=>setMap(false)} onNeighbours={()=>{setMap(false);setScreen({k:'council',tab:'neighbours'});}}/>
+  <Still sig={[epoch,world?.state.seed,hallId,mapCollapsed,map,founding,expeditionPicker.armed,expeditionPicker.target?.x,slow].join('|')}><MapDock hud={hud} engine={engine} hallId={hallId} collapsed={mapCollapsed} setCollapsed={setMapCollapsed} phoneMap={map} onPhoneMapClose={()=>setMap(false)} onNeighbours={()=>{setMap(false);setScreen({k:'council',tab:'neighbours'});}}/></Still>
 
   {test&&engine&&<TestPanel engine={engine} close={()=>setTest(false)}/>}
   {screen?.k==='village'&&engine&&<VillageScreen key={hallId??'realm'} hud={hud} engine={engine} hallId={hallId} hallName={selectedHall?.name} initial={screen.tab} onClose={close} onKnowledge={()=>setScreen({k:'ages'})}/>}

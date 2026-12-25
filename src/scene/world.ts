@@ -1,3 +1,5 @@
+import {chosenShips} from '../game/sea/orders';
+import {boatClass} from '../game/boatClasses';
 import {AGE_TYPES} from "../game/ages/table";
 import {isEquine,isBovine} from '@/game/animalSpecies';
 import {SceneResidency} from './sceneResidency';
@@ -26,8 +28,10 @@ import {KnownBanks} from './knownBanks';
 import {beginRendererFrame,rendererFrameMetrics,type RendererFrameMetrics} from './renderMetrics';
 import{HullFleet}from'./hullFleet';
 import{HarbourParts}from'./harbourParts';
+import{SeaFight}from'./seaFight';
 import{BoatOars,liveHullMatrix,visibleBoats}from'./boatOars';
 import type {Riverboat} from '../game/boats';
+import {snowing} from '../game/snow';
 import {bindSnowCap,carvedSnowUniform} from './roofSnow';
 import {hasBuildingCraftsmanship,buildingCraftsmanship,makeCraftsmanshipAttribute,bindCraftsmanship} from './buildingCraftsmanship';
 import {disposeBuildingSurfaceTextures} from './buildingSurfaces';
@@ -118,6 +122,8 @@ import {WalkerContacts} from './walkerContacts';
 import {ContactShadowMap} from './painterContact';
 import {ExploredPool} from './exploredPool';
 import {MistSheet} from './mistSheet';
+import {installLampLight} from './lampLight';
+import {ShaderWarmth} from './shaderWarmth';
 import {RENDER_SCALE_RULES,RenderScaleGovernor} from '../game/renderScale';
 const REVEAL_SECONDS=1.6;
 /** The graphics tier's pixel ratio times the adaptive render scale (src/game/renderScale.ts). */
@@ -427,7 +433,7 @@ export class WorldView {
   canoePaddles: THREE.InstancedMesh | null = null;
   riverboats: THREE.InstancedMesh | null = null;
   hullFleet:HullFleet|null=null;
-  private harbourParts:HarbourParts|null=null;
+  private harbourParts:HarbourParts|null=null;private seaFight:SeaFight|null=null;
   private sailRigs:SailRigs|null=null;
   private boatOars:BoatOars|null=null;
   farmToolMesh: THREE.InstancedMesh | null = null;
@@ -502,6 +508,8 @@ export class WorldView {
   private dockPosts: THREE.InstancedMesh | null = null;
   private megaliths: THREE.InstancedMesh | null = null;
   composer: EffectComposer | null = null;
+  /** builds the shaders of things never drawn before beside the game */
+  readonly warmth: ShaderWarmth;
   bloom: UnrealBloomPass | null = null;
   timeU = { value: 0 };
   godrays: THREE.Mesh[] = [];
@@ -603,6 +611,8 @@ export class WorldView {
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color("#d8c4a0");
     installPainterFog();
+    installLampLight();
+    this.warmth = new ShaderWarmth(this.renderer, this.scene);
     this.scene.fog = new THREE.FogExp2("#d8c4a0", 0.0034);
 
     this.camera = new THREE.PerspectiveCamera(38, 1, 0.5, this.drawBandsNow.cameraFar);
@@ -905,6 +915,7 @@ export class WorldView {
   }
 
   applyQuality(q: "low" | "med" | "high") {
+    this.warmth.whole();
     this.quality = q;
     // Wind sway of grass and trees is the costly, busy part: still on Low, gentle on Medium, full only on High.
     painterSway().uWind.value = q === "low" ? 0 : q === "med" ? 0.35 : 0.8;
@@ -1361,7 +1372,7 @@ export class WorldView {
       this.haulageMeshes.set(kind, mesh); this.scene.add(mesh);
     }
     this.sailRigs=new SailRigs(this.scene,this.mats.timber);
-    this.hullFleet=new HullFleet(this.scene,this.mats.timber);this.harbourParts=new HarbourParts(this.scene);
+    this.hullFleet=new HullFleet(this.scene,this.mats.timber);this.harbourParts=new HarbourParts(this.scene);this.seaFight=new SeaFight(this.scene);
     try{this.boatOars=new BoatOars(this.scene,this.mats.timber);}catch(e){console.error('boat oars disabled:',e);this.boatOars=null;}
     this.riverboats=new THREE.InstancedMesh(riverboatGeo(),this.mats.timber,96);
     this.riverboats.count=0;this.riverboats.frustumCulled=false;this.scene.add(this.riverboats);
@@ -1448,7 +1459,7 @@ export class WorldView {
     this.packCattle = mkHerd(cattleGeo(true), cattleMat, 24);
     this.birds = mkHerd(birdGeo(), birdMat, 16);
     this.animals?.dispose();this.animals=null;
-    if(this.animalSet==='rig'){try{this.animals=new AnimalAdapter(this.scene);this.hideLegacyAnimals();}catch(e){console.error('animal rig disabled, legacy animals restored:',e);this.animals=null;this.animalSet='legacy';}}
+    if(this.animalSet!=='legacy'){try{this.animals=new AnimalAdapter(this.scene,this.animalSet);this.hideLegacyAnimals();}catch(e){console.error('animal rig disabled, legacy animals restored:',e);this.animals=null;this.animalSet='legacy';}}
   }
 
   private hideLegacyAnimals(){
@@ -2539,7 +2550,7 @@ export class WorldView {
   private riverboatOwners:Riverboat[]=[];
   private syncRiverboatMeshes(game:Game){
     const boats=visibleBoats(game,this.drawnBoats??=[],this.residency);
-    this.hullFleet?.sync(game,this.shadowsEnabled,boats);this.harbourParts?.sync(game,this.shadowsEnabled);
+    this.hullFleet?.sync(game,this.shadowsEnabled,boats);this.harbourParts?.sync(game,this.shadowsEnabled);this.seaFight?.sync(game,boats,this.shadowsEnabled);
     this.sailRigs?.sync(game,this.shadowsEnabled,boats);
     const mesh=this.riverboats;if(!mesh)return;
     const owners=this.riverboatOwners??=[];owners.length=0;
@@ -2589,8 +2600,8 @@ export class WorldView {
     let feedback=0,toolCount=0;
     const raidRings=new Set<number>();
     for(const list of grouped.values())for(const u of list)if(!u.shelterId){if(u.team!==0&&u.team!==3&&(u.selected||this.previewUnitIds?.has(u.id))&&activeRaider(game,u))raidRings.add(u.id);if(feedback<MAX_SELECTION_RINGS&&unitFeedbackVisible(u,this.hoveredUnitId,true,this.previewUnitIds,raidRings.has(u.id)))feedback++;if(u.type==='worker'&&!u.militia&&(u as FarmToolUnit).farmTool&&(u as FarmToolUnit).farmTool!=='woodenArd')toolCount++;}
-    const selectedBoat=game.state.boats?.find(b=>b.id===game.selectedBoat&&b.hp>0&&b.team===0);
-    this.rings=ensureInstanceCapacity(this.scene,this.rings,feedback+(selectedBoat?1:0)+Math.max(game.selectedCritter?1:0,game.selectedCritters.length));
+    const pickedShips=chosenShips(game);
+    this.rings=ensureInstanceCapacity(this.scene,this.rings,feedback+pickedShips.length+Math.max(game.selectedCritter?1:0,game.selectedCritters.length));
     if(this.farmToolMesh)this.farmToolMesh=ensureInstanceCapacity(this.scene,this.farmToolMesh,toolCount);
     let ri = 0, tools = 0;
     for (const t of UNIT_TYPES) {
@@ -2655,7 +2666,7 @@ export class WorldView {
           _c.offsetHSL(((u.tint || 0) - 0.5) * 0.12, 0.04, ((u.stature || 1) - 1) * 0.12);
           mesh.setColorAt(i, _c);
         }
-        if (ri < MAX_SELECTION_RINGS && unitFeedbackVisible(u,this.hoveredUnitId,true,this.previewUnitIds,raidRings.has(u.id)) && ri < instCap(this.rings)) {
+        if (ri < MAX_SELECTION_RINGS && !(u.boat?.phase==='aboard'&&u.id!==this.hoveredUnitId) && unitFeedbackVisible(u,this.hoveredUnitId,true,this.previewUnitIds,raidRings.has(u.id)) && ri < instCap(this.rings)) {
           const bright=u.id===this.hoveredUnitId||!!this.previewUnitIds?.has(u.id),pulse=1+.05*Math.sin(game.state.time*5+u.id);
           _c.set(u.team===3||raidRings.has(u.id)?(bright?'#ffb1a0':'#ee665d'):(bright?'#fff6d0':'#e8c878'));this.rings.setColorAt(ri,_c);
           _p.set(u.x, u.y + 0.05, u.z);
@@ -2691,9 +2702,8 @@ export class WorldView {
       }
       outline.needsUpdate=true;
     }
-    const boat=selectedBoat;
-    if(boat&&ri<instCap(this.rings)){
-      _p.set(boat.x,game.world.waterY+.08,boat.z);_e.set(-Math.PI/2,0,0);_q.setFromEuler(_e);_s.set(4,4,1);_m.compose(_p,_q,_s);
+    for(const boat of pickedShips){if(ri>=instCap(this.rings))break;
+      _p.set(boat.x,game.world.waterY+.08,boat.z);_e.set(-Math.PI/2,0,0);_q.setFromEuler(_e);{const l=Math.max(4,boatClass(boat).length*.62);_s.set(l,l,1);}_m.compose(_p,_q,_s);
       this.rings.setMatrixAt(ri++,_m);
     }
     // Selection circle under every selected animal (one wild animal, or a drag-boxed group of wild and penned ones), sized to the beast.
@@ -3109,6 +3119,7 @@ export class WorldView {
     {const now=performance.now(),gap=this.lastFrameAt?now-this.lastFrameAt:0;this.lastFrameAt=now;if(observeFrameGap&&this.renderScale&&this.renderScale.observe(gap,!document.hidden,this.frameWorkMs)!==null)this.applyRenderScale();}
     this.updateGroundViews();
     beginRendererFrame(this.renderer.info);
+    this.warmth.begin();
     try {
     try {
       if (this.composer && this.quality !== "low") this.composer.render();
@@ -3124,6 +3135,7 @@ export class WorldView {
         this.lost = true;
       }
     }
+    if (!this.lost) this.warmth.end(this.scene, this.camera, this.composer && this.quality !== "low" ? this.composer.renderTarget1 : null);
     } finally { this.latestRenderMetrics=rendererFrameMetrics(this.renderer.info); }
   }
 
@@ -3137,6 +3149,7 @@ export class WorldView {
 
   private onGlRestored = () => {
     this.lost = false;
+    this.warmth.whole();
     this.resize();
     this.setupComposer();
     this.onContextRestored?.();
@@ -3372,11 +3385,11 @@ export class WorldView {
     if (!this.rain || !this.rainGeo) return;
     const sn = game.seasonMix();
     const mountain=game.height(this.look.x,this.look.z)>8;
-    const flake=(game.state.worldOptions?.region??game.world.mapgen?.preset)!=='desert'&&sn.winter>0.3&&(mountain||sn.snow>0.35);
+    const flake=(game.state.worldOptions?.region??game.world.mapgen?.preset)!=='desert'&&(snowing(game)||mountain&&sn.winter>.5&&game.state.weather==="rain");
     const wet =
       game.state.weather === "rain" ||
       game.state.weather === "storm" ||
-      game.state.weather === "flood" || (flake&&Math.sin(game.state.time/24)> (mountain?-0.15:0.5));
+      game.state.weather === "flood";
     this.rain.visible = wet;
     this.rainGeo.setDrawRange(0,this.quality==="low"?96:this.rainPos.length/3);
     if (!wet) return;
@@ -3638,7 +3651,7 @@ export class WorldView {
     this.landContinuation?.dispose();this.landContinuation=null;this.horizon?.dispose();this.horizon=null;this.horizonGame=null;
     this.knownGround=null;this.groundJob=null;this.bankLayer?.dispose();this.bankLayer=null;this.exploredTerrain?.dispose();this.exploredTerrain=null;
     this.excavationLayer?.dispose();this.excavationLayer=null;
-    this.hullFleet?.dispose();this.hullFleet=null;this.harbourParts?.dispose();this.harbourParts=null;
+    this.hullFleet?.dispose();this.hullFleet=null;this.harbourParts?.dispose();this.harbourParts=null;this.seaFight?.dispose();this.seaFight=null;
     this.sailRigs?.dispose();this.sailRigs=null;
     this.boatOars?.dispose();this.boatOars=null;
     this.towerPlatforms?.dispose();this.towerPlatforms=null;
@@ -3733,6 +3746,7 @@ export class WorldView {
     el.removeEventListener("webglcontextlost", this.onGlLost);
     el.removeEventListener("webglcontextrestored", this.onGlRestored);
     this.disposeWorld();
+    this.warmth.dispose();
     this.renderer.setAnimationLoop(null);
     try {
       this.composer?.dispose();

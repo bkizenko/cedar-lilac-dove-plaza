@@ -8,7 +8,7 @@ import {riparianSoilBonus,RIPARIAN_SOIL_RULES} from '../src/game/ecology.ts';
 import {fieldStage} from '../src/game/fieldLook.ts';
 import {SIM_CALENDAR_RULES} from '../src/game/calendarPacing.ts';
 import {findPath} from '../src/game/navigation.ts';
-import {WALK_SLOPE_COST,walkSlopeClass,climbPace,loadedClimb,climbFatigueRate} from '../src/game/slopeTiers.ts';
+import {WALK_SLOPE_COST,walkSlopeClass,climbPace,loadedClimb,onPath,climbFatigueRate} from '../src/game/slopeTiers.ts';
 import {foundationLevel,foundationBoxes} from '../src/game/siteFoundation.ts';
 import {insideField,fieldClearingTest} from '../src/game/fieldClearing.ts';
 
@@ -69,6 +69,7 @@ test('climbing: uphill is slower and tires; level ground is exactly 1 with no fa
  assert.ok(climbFatigueRate(.6)>climbFatigueRate(.3)&&climbFatigueRate(.3)>0);
  assert.ok(climbPace(-.05)>1.15&&climbPace(-.05)<1.25,'a gentle descent is the quickest walking');assert.ok(Math.abs(climbPace(-.1)-1)<1e-9);assert.ok(climbPace(-.3)<.6&&climbPace(-1)<climbPace(-.3)+1e-9);
  assert.ok(Math.abs(climbPace(.1)-Math.exp(-.35))<1e-9,'Tobler against level ground');assert.ok(loadedClimb(.2,1)<1&&loadedClimb(.2,1)<loadedClimb(.05,1)&&loadedClimb(-.2,1)===1&&loadedClimb(.2,0)===1);
+ assert.ok(onPath(.5,1)>.6&&onPath(.5,1)<1&&onPath(.5,0)===.5&&onPath(1.1,1)===1.1,'a trodden path eases a climb and never makes it level');
 });
 
 test('foundations: a building raised on its own legs stands on its highest contact so its legs reach the lower ground',()=>{

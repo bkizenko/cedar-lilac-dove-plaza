@@ -142,7 +142,9 @@ export function detectAlerts(g:Game,workloadPercent:number|null=null):Alert[]{
  const wild=wildAlert(g);if(wild)out.push({kind:'wild',severity:'warning',count:wild.count,tip:wild.tip,at:{x:wild.x,y:g.height(wild.x,wild.z),z:wild.z}});
  return out;
 }
-export const workloadOf=(g:Game)=>measureVillageWorkload(g).workloadPercent;
+const workloads=new WeakMap<object,{at:number;percent:number|null}>();
+/** Weighing everybody's work is the dearest thing the panels ask for: once in four seconds, and one answer for all of them. */
+export const workloadOf=(g:Game)=>{const now=performance.now(),had=workloads.get(g.state);if(had&&now-had.at<4000)return had.percent;const percent=measureVillageWorkload(g).workloadPercent;workloads.set(g.state,{at:now,percent});return percent;};
 
 export type WinterOutlook={phase:'autumn'|'winter';thawDays:number;winterStartDays:number;foodDays:number;shortfallDays:number;level:'critical'|'low'};
 /**
