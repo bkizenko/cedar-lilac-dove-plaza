@@ -5433,6 +5433,11 @@ export class Game {
                 pushB=Math.min(push,towardB*dt*.4);
               }
             }
+            // Someone quicker comes up behind someone slow: they go round, and the slow one is not shoved along.
+            else if(ya&&yb&&a.vx*b.vx+a.vz*b.vz>0){
+              const va=Math.hypot(a.vx,a.vz),vb=Math.hypot(b.vx,b.vz),rear=va>vb?a:b,lead=rear===a?b:a,v=Math.max(va,vb),lx=lead.x-rear.x,lz=lead.z-rear.z;
+              if(!rear.haulage&&!rear.boat&&v>Math.min(va,vb)*1.08&&(rear.vx*lx+rear.vz*lz)>.5*v*Math.hypot(lx,lz)){const side=rear.vx*lz-rear.vz*lx>=0?-1:1,slip=Math.min(.12,v*dt*.6);sidestep(rear,-rear.vz/v*side,rear.vx/v*side,slip);if(rear===a)pushB=0;else pushA=0;}
+            }
             if (ya && this.canStep(a, a.x + nx * pushA, a.z + nz * pushA)) {
               a.x += nx * pushA;
               a.z += nz * pushA;

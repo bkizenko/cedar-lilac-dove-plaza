@@ -32,7 +32,7 @@ export function bendRound(g:Game,team:number,cells:LoopCell[],start:number,len:n
  const n=cells.length;let best:{next:LoopCell[];len:number}|null=null,cost=Infinity;
  for(let slack=0;slack<=5&&len+2*slack<=n-6;slack++){const next=bend(g,team,cells,(start-slack+n)%n,len+2*slack,held,judge);
   // a gate let go is a gate walled up: only when no bend keeps it
-  if(next){const lost=Array.from({length:2*slack},(_,i)=>cells[(start-slack+1+(i<slack?i:i+len)+n)%n]).filter(c=>c.k==='g').length,c=next.length+lost*1000;if(c<cost){cost=c;best={next,len:len+2*slack};}}
+  if(next){const lost=Array.from({length:2*slack},(_,i)=>cells[(start-slack+1+(i<slack?i:i+len)+n)%n]).filter(c=>c.k==='g').length,shut=next.filter((c,k)=>c.k==='g'&&!throughway(g,next,k,'line')).length/* on a corner it opens on to the wall itself: worse than none */,c=next.length+lost*1000+shut*2000;if(c<cost){cost=c;best={next,len:len+2*slack};}}
   if(cost<=n+2)break;}
  return best;
 }

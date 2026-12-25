@@ -3,7 +3,7 @@
  * Who comes, why and where they land is decided elsewhere (frontierRaids.ts, approach.ts); this is only the voyage. */
 import type {Game} from '../sim';
 import type {Unit} from '../types';
-import {boardRiverboat,boatCrew,boatWaterLabel,commandRiverboat,landRiverboat,riverboatAI,riverboatDestination,type Riverboat} from '../boats';
+import {boardRiverboat,boatCrew,boatWaterLabel,commandRiverboat,landRiverboat,riverboatAI,riverboatDestination,type Riverboat,downTheBank} from '../boats';
 import {boatClass} from '../boatClasses';
 import {planTemplate} from '../ships/sections';
 import {waterNavigation} from '../waterNavigation';

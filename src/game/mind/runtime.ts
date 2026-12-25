@@ -275,11 +275,15 @@ export function rerouteRing(g:Game,team:number,hall:P,ts:TownWall):boolean{
  for(let start=0;start<n;start++){ // every blocked stretch is tried: one that cannot be bent must not hold up the others
   if(!good(start)||good((start+1)%n))continue;
   let len=1;while(len<n-2&&!good((start+1+len)%n))len++;
-  const wide=bendWide(g,team,cells,start,len,judge);if(!wide||!wide.next.some(c=>c.k==='g'))continue;
+  const wide=bendWide(g,team,cells,start,len,judge);if(!wide)continue;
   // a gate that had to be let go stands inside the new line with a solid wall before it: it comes down, and another is marked where people can pass
-  const next=wide.next,line=new Set(next.map(c=>cellKey(c.x,c.z)));
-  for(const c of cells){if(c.k!=='g'||line.has(cellKey(c.x,c.z)))continue;const old=g.state.buildings.find(b=>b.team===team&&b.hp>0&&b.type==='gate'&&cellKey(b.x,b.z)===cellKey(c.x,c.z));if(old){old.hp=0;old.dismantled=true;g.state.walkDirty=true;}
-   const spots=next.map((c,k)=>({c,k})).filter(s=>s.c.k==='w'&&!standing.has(cellKey(s.c.x,s.c.z))&&throughway(g,next,s.k)).sort((a,b)=>Math.hypot(a.c.x-c.x,a.c.z-c.z)-Math.hypot(b.c.x-c.x,b.c.z-c.z));if(spots[0])spots[0].c.k='g';}
+  const next=wide.next;
+  for(const c of cells){if(c.k!=='g')continue;const at=next.findIndex(o=>cellKey(o.x,o.z)===cellKey(c.x,c.z));
+   if(at>=0&&throughway(g,next,at,'line')){next[at].k='g';continue;}
+   const near=(ask:'ground'|'line')=>next.filter((o,k)=>o.k==='w'&&!standing.has(cellKey(o.x,o.z))&&throughway(g,next,k,ask)).sort((p,q)=>Math.hypot(p.x-c.x,p.z-c.z)-Math.hypot(q.x-c.x,q.z-c.z))[0],spot=near('ground')??near('line');
+   if(!spot&&(at>=0||!next.some(o=>o.k==='g')))continue; // a poor gate is better than none
+   if(at>=0)next[at].k='w';if(spot)spot.k='g';
+   const old=g.state.buildings.find(b=>b.team===team&&b.hp>0&&b.type==='gate'&&cellKey(b.x,b.z)===cellKey(c.x,c.z));if(old){old.hp=0;old.dismantled=true;standing.delete(cellKey(c.x,c.z));g.state.walkDirty=true;}}
   plan.cells=next;if(team===0)g.banner('Auto work bent the wall line round a building that stood in its way',5);
   return true;
  }
