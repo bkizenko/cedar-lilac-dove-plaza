@@ -1,0 +1,17 @@
+typecheck	ok
+town-walls1x.test.mjs	FAILED
+town-walls1x.test.mjs	not ok 1 - player: a raided town closes its wall on natural ground; its people pass the gates, raiders do not
+town-walls1x.test.mjs	  ---
+town-walls1x.test.mjs	  duration_ms: 20846.250787
+town-walls1x.test.mjs	  type: 'test'
+town-walls1x.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls1x.test.mjs:39:31'
+town-walls1x.test.mjs	  failureType: 'testCodeFailure'
+town-walls1x.test.mjs	  error: |-
+town-walls1x.test.mjs	    WHERE out -44,0 home 5.543277195067716,2.296100594190534
+town-walls1x.test.mjs	    HEIGHTS 0:0.0 1:-0.0 2:-0.1ok 3:-0.1ok 4:-0.1ok 5:-0.1ok 6:-0.1ok 7:-0.1ok 8:-0.0ok 9:0.0ok 10:0.1ok 11:0.1ok 12:0.1ok 13:0.1ok 14:0.1ok 15:0.1
+town-walls1x.test.mjs	    NEAR [["gate",7,8.2,4,4,1,null],["palisade",3,8.2,4,4,1,null],["palisade",3,4.2,4,4,1,null],["palisade",3,0.2,4,4,1,null],["palisade",3,-3.8,4,4,1,null],["palisade",3,-7.8,4,4,1,null]]
+town-walls1x.test.mjs	    T 0/5.5/2.3/4.9/0////true/true
+town-walls1x.test.mjs	    T 5/12.4/-3/5.9/0/false/70/13,-3/true/true
+town-walls1x.test.mjs	    T 10/17.4/-5.5/6.8/0/false/67/19,-7/true/true
+town-walls1x.test.mjs	    T 15/19.9/-6.8/7.4/0/false/66/21,-7/true/true
+town-walls1x.test.mjs	    T 20/22.7/-7.2/8.2/0/false/64/25,-9/true/true
