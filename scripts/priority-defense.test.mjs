@@ -63,12 +63,12 @@ test('paused crafting and recalled residents rejoin priorities without losing pa
 
 function attackingRaider(g,x){
  const e=g.spawnUnit('spearman',x,48,3);
- e.hp=e.maxHp/3;
+ e.hp=e.maxHp*.5;
  e.order='move';
  e.seaRaid={x:96,z:48,goalX:0,goalZ:38,phase:'raid',thinkAt:0,departAt:g.state.time+480};
  return e;
 }
-const beaten=e=>e.hp<e.maxHp/3&&(e.hp<=0||withdrawingRaider(e)&&!e.carry);
+const beaten=e=>e.hp<e.maxHp*.42&&(e.hp<=0||withdrawingRaider(e)&&!e.carry);
 
 test('idle armed civilians answer visible sea attacks on nearby buildings and actually fight',seededScenario(()=>{
  const g=fixture(),u=worker(g,10);u.selected=true;assert.equal(g.callToArms(),1);g.clearSelect();

@@ -115,7 +115,7 @@ test('an actual raider interrupts construction through combat and the entire wal
  }
  assert.ok(target);
  const enemy=g.spawnUnit('spearman',target.x,target.z,3);
- const initial=enemy.maxHp/3;
+ const initial=enemy.maxHp*.5; // raiders with less than .42 go home without a fight
  Object.assign(enemy,{hp:initial,order:'attack',target:u,
   seaRaid:{x:target.x,z:target.z,goalX:home.x,goalZ:home.z,phase:'raid',thinkAt:0,departAt:g.state.time+480}});
  assert.equal(missionMayTargetCivilian(g,u,enemy),true);

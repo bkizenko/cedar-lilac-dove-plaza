@@ -1,3 +1,4 @@
+import {gunNear,gunOf} from './guns';
 import {isPacked,wholeCompanies} from './company/pack';
 import {chosenShips,sendAboard,shipsAttack,shipsBatter} from './sea/orders';
 import type {UnitType} from './types';
@@ -54,8 +55,10 @@ import {campBuildingIssue} from './stoneStages';
 import {beginHousingUpgrade,beginHomeUse,setHousingPaused,housingAdoptionIssue} from './housing';
 import {AutosaveController} from './autosave';
 import {fibreWorkshopPlacementLevel} from '../scene/fibreWorkshop';
+import {clickCompany} from './company/pick';
 import {advanceFrameSimulation,FramePacer} from './frameSimulation';
 import {Glide} from '../scene/glide';
+import {WorldAway,type FromWorld} from './worldAway';
 import {towerBuildConfiguration} from './towerPlatforms';
 import {rememberRenderStyle,type RenderStyle} from './graphics';
 import type {DrawDistance} from './drawDistance';
@@ -249,7 +252,7 @@ export class Engine {
     if(!this.commandReady)throw new Error('No authoritative session is ready');
     if(this.workerHost){const result=await this.workerHost.dispatch(command,captured);this.readModelCache.clear();if(result.accepted&&(command.kind==='defense-horn'||command.kind==='arm-town'||command.kind==='repel-raider'||command.kind==='repel-raiders')&&epoch===this.dispatchEpoch){try{this.audio?.play('horn');}catch{/* optional cue */}}return{...result,epoch};}
     const sequence=++this.dispatchSequence;
-    const outcome=applyEngineCommand(this.game,command,captured);
+    const outcome=applyEngineCommand(this.game,command,captured);this.awayActed();
     this.readModelCache.clear();
     const result={...outcome,sequence,stateRevision:++this.dispatchRevision,epoch};
     this.pushHud();return result;
@@ -286,6 +289,7 @@ export class Engine {
   }
   async authoritativeCheckpoint():Promise<AuthoritativeCheckpoint>{
     if(!this.ownerReady)throw new Error('No authoritative session is ready');
+    await this.away?.world.settle();
     const sessionEpoch=this.dispatchEpoch;
     if(this.workerHost){const result=await this.workerHost.checkpoint();return{source:'worker',sessionEpoch,serialized:result.serialized,clock:result.clock,rng:result.rng,context:result.context};}
     const g=this.game,context={started:g.started,awaitingStart:g.awaitingStart,testMode:g.testMode,revealMap:g.revealMap};
@@ -347,6 +351,29 @@ export class Engine {
   /** Set while the picture is made: that part of the frame reads the world and never changes it. */
   private looking=false;
   private pacer=new FramePacer();private glide=new Glide();
+  /** The world in a worker (worldAway.ts). For now only with ?world=away in the address. */
+  private away:{world:WorldAway;worker:Worker}|null=null;private awayTouched=0;private awayWanted=(()=>{try{return new URLSearchParams(location.search).get('world')==='away';}catch{return false;}})();
+  get paceReport(){const p=this.pacer;return{step:p.stepMs,rest:p.restMs,panels:p.extraMs,length:p.quantum};}
+  /** F8, or ?fps=1: how fast it runs here (src/ui/speedPanel.ts, loaded only then). */
+  private speedKey=(e:KeyboardEvent)=>{if(e.key!=='F8'||e.repeat)return;e.preventDefault();this.showSpeed();};
+  showSpeed(stay=false){void import('../ui/speedPanel').then(m=>{if(!this.disposed)(stay?m.openSpeedPanel:m.toggleSpeedPanel)(this);}).catch(console.error);}
+  get awayReport(){const a=this.away?.world;return a?{ready:a.ready,failed:a.failed,stepMs:a.stepMs,findMs:a.findMs,steps:a.steps,act:a.lastAct}:null;}
+  /** In person the hands on the page move the walker in every picture, and a battle page has its own clock, dials and signal: there the world stays here. */
+  private get awayFits(){const g=this.world;return this.awayWanted&&!this.workerHost&&!this.workerBridgeTransition&&!this.lifecycleBusy&&!this.sceneBuilding&&!this.closing&&!this.firstPerson.active&&!g.fieldOnly&&!g.testMode&&g.started&&!g.awaitingStart&&this.commandReady;}
+  private tendAway(){
+    if(this.away&&(this.away.world.game!==this.world||!this.awayFits))this.bringHome();
+    if(!this.away&&this.awayFits){
+      const g=this.world;g.finishStep();let worker:Worker;try{worker=new Worker(new URL('./away.worker.ts',import.meta.url),{type:'module'});}catch(error){console.error(error);this.awayWanted=false;return;}
+      const world=new WorldAway(g,m=>worker.postMessage(m),{steps:()=>this.glide.note(g.state,performance.now()),heard:h=>{for(const [name,at,detail] of h.sfx)g.onSfx(name,at,detail as never);for(const d of h.deliveries)g.onProductionDelivery(d as never);},
+        failed:message=>{console.error('The world came home:',message);this.awayWanted=false;worker.terminate();if(this.away?.world===world)this.away=null;}});
+      worker.onmessage=(e:MessageEvent<FromWorld>)=>{if(this.away?.world===world)world.receive(e.data);};worker.onerror=e=>{e.preventDefault();world.receive({t:'failed',message:e.message||'worker error'});};
+      this.away={world,worker};
+    }
+  }
+  /** The page's copy goes on as the world itself. It is at most a third of a second old. */
+  private bringHome(){const a=this.away;if(!a)return;this.away=null;a.world.release();a.worker.terminate();this.simAccumulator=0;}
+  /** Whatever is pressed or chosen may change the world. Looked at now, and once more for what follows a moment later. */
+  private awayActed=(e?:Event)=>{if(!this.away||(e as KeyboardEvent|undefined)?.repeat)return;this.away.world.touch();const at=this.awayTouched=performance.now();setTimeout(()=>{if(this.awayTouched===at)this.away?.world.touch();},250);};
   /** The village. A step still open from the last picture is finished before anybody reads, orders or saves; only the picture itself looks at `world` as it stands. */
   get game():Game{const g=this.world;if(!this.looking&&g?.stepOpen)g.finishStep();return g;}
   set game(g:Game){this.world=g;}
@@ -1143,6 +1170,8 @@ export class Engine {
     window.addEventListener("beforeunload",this.onPageHide);
     c.addEventListener("pointerdown", this.onPointerDown);
     c.addEventListener("pointermove", this.onPointerMove);
+    for(const kind of ['pointerdown','pointerup','click','keydown','change','input'])window.addEventListener(kind,this.awayActed);
+    window.addEventListener('keydown',this.speedKey);try{if(new URLSearchParams(location.search).get('fps')==='1')this.showSpeed(true);}catch{/* no address here */}
     c.addEventListener("pointerleave",this.onPointerLeave);
     c.addEventListener("pointerup", this.onPointerUp);
     c.addEventListener("pointercancel", this.onPointerUp);
@@ -1476,10 +1505,12 @@ export class Engine {
     if(this.sandbox&&this.fieldClick){const p=this.view.groundAt(cx,cy);if(p&&this.fieldClick(p)){this.pushHud();return;}}
     if(this.attackMoveArmed&&(this.game.state.placing||this.loggingMode||this.firebreakMode||this.waterDraft||this.moveMode))this.attackMoveArmed=false;
     if(this.attackMoveClick(cx,cy))return;
+    if(!additive&&!this.roadMode&&!this.moveMode&&!this.loggingMode&&this.ontoWall(cx,cy))return;
     if(this.workerHost){
       const entity=this.view.pickEntity(cx,cy,this.game);
       if(entity?.kind==='building'){this.workerHost.select({selectedUnitIds:[],selectedBuildingId:entity.id});return;}
       if(entity&&entity.kind==='unit'){
+        const mates=clickCompany(this.game,entity,additive);if(mates){this.workerHost.select({selectedUnitIds:mates});return;}
         const ids=additive?(entity.team===0?this.game.selectedUnits().map(u=>u.id):activeRaider(this.game,entity)?this.game.state.units.filter(u=>u.selected&&activeRaider(this.game,u)&&this.game.visibleAt(u.x,u.z)).map(u=>u.id):[]):[];
         this.workerHost.select({selectedUnitIds:ids.includes(entity.id)?ids.filter(id=>id!==entity.id):[...ids,entity.id]});return;
       }
@@ -1541,7 +1572,12 @@ export class Engine {
     if(boat&&boat.team===0){this.game.selectBoat(boat.id);this.pushHud();return;}
     if(boat&&boat.team!==0){this.game.selectForeignBoat(boat.id);this.pushHud();return;}
     const entity = this.view.pickEntity(cx, cy, this.game);
-    if(entity?.kind==="building"&&entity.team===0&&!this.game.finished(entity)&&!additive&&this.game.selectedUnits().length)this.game.orderConstruction(entity);
+    // A gun is chosen with everybody who serves it.
+    const piece=entity?.kind==='unit'&&entity.team===0?gunOf(this.game,entity):!entity&&this.game.state.guns?gunNear(this.game,g):undefined;
+    if(piece?.team===0&&piece.crew.length){if(!additive)this.game.clearSelect();for(const u of this.game.state.units)if(u.gunId===piece.id)this.game.selectEntity(u,true);this.pushHud();return;}
+    const mates=entity?.kind==='unit'?clickCompany(this.game,entity,additive):null;
+    if(mates){this.game.clearSelect();if(mates.length)this.selectPlayerGroup(mates);}
+    else if(entity?.kind==="building"&&entity.team===0&&!this.game.finished(entity)&&!additive&&this.game.selectedUnits().length)this.game.orderConstruction(entity);
     else if (entity) {const crew=entity.kind==="building"&&entity.team===0&&!additive?this.game.selectedUnits().filter(u=>u.type==="worker").map(u=>u.id):[];this.game.selectEntity(entity, additive, true);if(entity.kind==='unit'&&entity.team===0)this.pickCompanies();if(entity.kind==="building"&&entity.team===0&&!additive)this.fightFire(entity.id,crew);}
     else {
       const animal=this.view.pickWildlife(cx,cy,this.game);
@@ -1566,7 +1602,14 @@ export class Engine {
   rightClick(cx: number, cy: number,queue=false) {
     this.orderAt(cx,cy,queue);if(this.runOrders)this.tellRun();
   }
+  /** Soldiers sent to a wall of ours go up on it. */
+  private ontoWall(cx:number,cy:number):boolean{
+    const ids=this.game.selectedUnits().filter(playerCombatant).map(u=>u.id).slice(0,ORDER_LIMIT);if(!ids.length||this.game.state.placing)return false;const b=this.view.pickEntity(cx,cy,this.game);
+    if(b?.kind!=='building'||b.team!==0||!['palisade','stonewall','gate'].includes(b.type)||!this.game.finished(b))return false;
+    void this.dispatch({kind:'man-wall',unitIds:ids,wallId:b.id}).then(r=>{this.presentationNotice(r.reason,3);this.pushHud();}).catch(error=>this.presentationNotice(String(error),4));return true;
+  }
   private orderAt(cx: number, cy: number,queue=false) {
+    if(!this.roadMode&&this.ontoWall(cx,cy))return;
     if(this.roadMode){if(this.roadStops.length)this.dropRoadStop();else this.setRoadMode(false);return;}
     this.attackMoveArmed=false;this.lastPlayerClick=null;
     if(this.workerHost){
@@ -2406,7 +2449,10 @@ export class Engine {
         return;
       }
 
-      if(this.workerHost){if(!document.hidden&&!this.lifecycleBusy&&!this.closing)this.workerHost.advanceWallTime(workerWallDt);}
+      this.tendAway();
+      if(this.away&&!this.away.world.opening){if(performance.now()-this.awayTouched>1500)this.awayActed(); // and what no key or click has told of
+        this.away.world.beat(document.hidden||this.lifecycleBusy||this.closing?0:dt);this.simAccumulator=0;}
+      else if(this.workerHost){if(!document.hidden&&!this.lifecycleBusy&&!this.closing)this.workerHost.advanceWallTime(workerWallDt);}
       else if(this.workerBridgeTransition||this.lifecycleBusy||this.closing){/* Sole authority is transferring; main never steps. */}
       else if (document.hidden) {
         this.simAccumulator = 0;
@@ -2484,7 +2530,7 @@ export class Engine {
       if (this.saveAcc > 18 && between) {
         this.saveAcc = 0;
         // Nothing to save while paused or before the clock moved: skip the full snapshot (about 1 MB of state) instead of rebuilding it every 18 s.
-        if(world.state.time!==this.lastAutosaveTime){this.lastAutosaveTime=this.game.state.time;this.profile.measure('save',()=>this.autosave.request());}
+        if(world.state.time!==this.lastAutosaveTime){this.lastAutosaveTime=this.game.state.time;const save=()=>this.profile.measure('save',()=>this.autosave.request()),a=this.away?.world;if(a)void a.settle().then(()=>{if(this.away?.world===a)save();});else save();}
       }
       this.failFrames = 0;
     } catch (err) {
@@ -2562,6 +2608,9 @@ export class Engine {
     document.removeEventListener("visibilitychange", this.onVis);
     this.canvas.removeEventListener("pointerdown", this.onPointerDown);
     this.canvas.removeEventListener("pointermove", this.onPointerMove);
+    for(const kind of ['pointerdown','pointerup','click','keydown','change','input'])window.removeEventListener(kind,this.awayActed);
+    window.removeEventListener('keydown',this.speedKey);void import('../ui/speedPanel').then(m=>m.closeSpeedPanel()).catch(()=>{});
+    this.bringHome();
     this.canvas.removeEventListener("pointerleave",this.onPointerLeave);
     this.canvas.removeEventListener("pointerup", this.onPointerUp);
     this.canvas.removeEventListener("pointercancel", this.onPointerUp);

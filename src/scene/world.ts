@@ -1,3 +1,4 @@
+import {GunSmokeLayer} from './gunSmokeLayer';
 import {HealthBars,inFight} from './healthBars';
 import {chosenShips} from '../game/sea/orders';
 import {boatClass} from '../game/boatClasses';
@@ -19,6 +20,7 @@ import {mountOf} from '@/game/siege/riding';
 import type {Cargo} from './haul/models';
 import {SiegeRamLayer} from './siegeRams';
 import {SiegeEngineLayer} from './siegeEngines';
+import {GunLayer} from './gunLayer';
 import {SailRigs} from './sailRigs';
 import {InstanceCameraCull} from './instanceCameraCull';
 import {HousingPacketLayer} from './housingPackets';
@@ -224,6 +226,7 @@ const UNIT_TYPES: UnitType[] = [
   "rifleman",
   "fieldGun",
   "tank",
+  "gunner",
 ];
 export const BLD_TYPES: BldType[] = [
   "trainingGround","threshingFloor","fibreWorkshop","potter","kiln","smokehouse","grindingStone","oven","hearth","butcher","dryrack","tanner","tailor","snare","henhouse","vineyard","press",
@@ -454,7 +457,7 @@ export class WorldView {
   people:PeopleAdapter|null=null;
   private walkerContacts:WalkerContacts|null=null;
   private siegeRamLayer:SiegeRamLayer|null=null;
-  private siegeEngines:SiegeEngineLayer|null=null;
+  private siegeEngines:SiegeEngineLayer|null=null;private gunLayer:GunLayer|null=null;
   private waterVessels:WaterVesselLayer|null=null;
   private baskets:BasketLayer|null=null;
   private housingPackets:HousingPacketLayer|null=null;
@@ -489,6 +492,7 @@ export class WorldView {
   huntingStones: THREE.InstancedMesh;
   smoke: THREE.Points;
   smokeGeo: THREE.BufferGeometry;
+  gunSmoke: GunSmokeLayer;
   smokePos: Float32Array;
   smokeTexture: THREE.DataTexture;
   flames!: THREE.InstancedMesh;
@@ -757,6 +761,7 @@ export class WorldView {
     );
     this.smoke.frustumCulled=false;
     this.scene.add(this.smoke);
+    this.gunSmoke=new GunSmokeLayer(this.scene);
 
     this.rainPos = new Float32Array(520 * 3);
     this.rainGeo = new THREE.BufferGeometry();
@@ -1359,7 +1364,7 @@ export class WorldView {
     this.wornArmor=new WornArmorLayer(this.scene);
     this.people=new PeopleAdapter(this.scene);
     this.walkerContacts=new WalkerContacts(this.scene);
-    this.siegeRamLayer=new SiegeRamLayer(this.scene);this.siegeEngines=new SiegeEngineLayer(this.scene);
+    this.siegeRamLayer=new SiegeRamLayer(this.scene);this.siegeEngines=new SiegeEngineLayer(this.scene);this.gunLayer=new GunLayer(this.scene);
     this.waterVessels=new WaterVesselLayer(this.scene);
     this.baskets=new BasketLayer(this.scene);
     this.housingPackets=new HousingPacketLayer(this.scene);
@@ -1777,13 +1782,14 @@ export class WorldView {
     this.carvedLayer?.animate(game.state.paused?0:dt);
     this.syncUnits(game);
     this.walkerContacts?.end();
-    this.siegeRamLayer?.sync(game,this.camera,this.quality,this.shadowsEnabled);this.siegeEngines?.sync(game,this.camera,this.quality,this.shadowsEnabled);
+    this.siegeRamLayer?.sync(game,this.camera,this.quality,this.shadowsEnabled);this.siegeEngines?.sync(game,this.camera,this.quality,this.shadowsEnabled);this.gunLayer?.sync(game,this.camera,this.quality,this.shadowsEnabled);
     this.syncTrails(game);
     this.syncCargo(game);
     this.syncRiverboatMeshes(game);
     this.syncGhost(game);
     this.syncArrows(game);
     this.syncSmoke(game, dt);
+    this.gunSmoke.sync(game,this.look);
     this.timeU.value = game.state.time;
     this.syncFow(game);
     this.syncRain(game, dt);
@@ -3669,7 +3675,7 @@ export class WorldView {
     this.people?.dispose();this.people=null;this.haul?.dispose();this.haul=null;this.walkerHands?.dispose();this.walkerHands=null;
     this.walkerContacts?.dispose();this.walkerContacts=null;
     this.animals?.dispose();this.animals=null;this.fishAdapter?.dispose();this.fishAdapter=null;
-    this.siegeRamLayer?.dispose();this.siegeRamLayer=null;this.siegeEngines?.dispose();this.siegeEngines=null;
+    this.siegeRamLayer?.dispose();this.siegeRamLayer=null;this.siegeEngines?.dispose();this.siegeEngines=null;this.gunLayer?.dispose();this.gunLayer=null;
     this.housingPackets?.dispose();this.housingPackets=null;
     this.bridgePiers?.dispose();this.bridgePiers=null;this.forcesScene?.dispose();this.forcesScene=null;
     this.draftCarts?.dispose();this.draftCarts=null;
@@ -3705,6 +3711,7 @@ export class WorldView {
       this.arrows,
       this.huntingStones,
       this.smoke,
+      ...this.gunSmoke.meshes,
       this.floaters,
       this.rings,
       this.healthBars.mesh,
@@ -3795,7 +3802,7 @@ export class WorldView {
       /* already torn down */
     }
     this.buildingSelection.geometry.dispose();this.buildingSelection.material.dispose();
-    this.smokeTexture.dispose();
+    this.smokeTexture.dispose();this.gunSmoke.dispose();
     (this.smoke.material as THREE.PointsMaterial).dispose();
     this.smokeGeo.dispose();
     disposeBuildingSurfaceTextures(Object.values(this.mats));

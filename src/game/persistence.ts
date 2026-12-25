@@ -4,6 +4,7 @@ import {releaseShortLoad,validQuotedJourney,validTreatyJourney} from './deals/va
 import {validSoldierLife} from './soldierLife';
 import {validShield} from './arms/shields';
 import {validQuiver,validQuivers} from './arms/quiver';
+import {validFirearm} from './arms/firearms';
 import {isTownGoal} from './townGoal';
 import {validPlayerTactical} from './playerTactical';
 import {validBattleState} from './battleState';
@@ -995,7 +996,7 @@ function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[
     if(u.playerTactical!==undefined&&!validPlayerTactical(u.playerTactical,HALF,s.nextId))fail("invalid player tactical order");
     if(!validBattleState(u,HALF))fail("invalid battle nerve or retreat");
     if(!validCalledUp(u))fail("invalid call to arms");
-    if(!validShield(u.shield)||!validQuiver(u))fail("invalid shield or quiver");
+    if(!validShield(u.shield)||!validQuiver(u)||!validFirearm(u.firearm))fail("invalid shield or quiver");
     if(!validSoldierLife(u,HALF))fail("invalid kept arms or drill");
     if(u.townGoal!==undefined&&!isTownGoal(u.townGoal))fail("invalid war goal");
     if (u.attackDestination != null) {

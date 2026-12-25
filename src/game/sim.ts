@@ -107,7 +107,7 @@ import {FLINT_WORDS,flintGround,flintOpen,placeFlint,tickFlint} from './flint';i
 import {serveBatchOrders} from './batchOrders';
 import {enableSkillModel,advanceSkillDay,gatherSkillStep,personSkillCard,villageSkillCard,recordPractice} from './skillRuntime';
 import {bracedFront,mountedApproach,skirmishStep,strikeRecovery} from './combatSpacing';
-import {ranksCover,enableCombatDoctrine,assignCompanies,combatMatchup,noteMatchup,tickFormations,formationPace,formingPoint} from './combatDoctrine';
+import {ranksCover,leaveRanks,enableCombatDoctrine,assignCompanies,combatMatchup,noteMatchup,tickFormations,formationPace,formingPoint} from './combatDoctrine';
 import {gamePrestigeView,gamePrestigeRivals,tickPrestigeEvidence} from './prestigeGame';
 import type {WaterReach} from './waterReach';
 import { tickGoatSearchOrders, searchSpecies, goatSearchTarget, captureGoatFromSearch, finishGoatSearch, goatSearchPen, visibleGoatsForPen } from './animalOrders';
@@ -331,20 +331,25 @@ import {fieldFed} from "./ladder/saltUses";
 import {unitCombatRole} from './combatDoctrine';
 import {runningPace} from './combatTuning';
 import {runPace,windedBlow} from './running';
+import {fightInRanks,guidePace,marchInRanks,standInRanks} from './heldRanks';
 import {crowdSlots,keepLanes,ownWay,tellTwice} from './looseBody';
 import {blowCue,downCue,swingCue,tickFightCues} from './fightCues';
-import {strikeSide} from './strike';
+import {strikeSide,noteShotAt} from './strike';
 import {coverOf} from './siege/devices';
 import {mobAim,mobPace} from './raiderMob';
 import {inBand,noticeMeters,strikesPast,waitsBehind,RANK_RULES} from './ranks';
 import {strayPoint,launch,freeFlight,flyOn,setWay} from './archery';
 import {AIM_RULES,noteShot,wearyArms} from './arms/aim';
 import {strikeFriend} from './arms/friendly';
+import {shoot} from './arms/gunfire';
 import {spendArrow,layArrow,dropQuiver,towerArrow,tickFallenArrows} from './arms/quiver';
 import {shieldOfAge,takeShield} from './arms/shields';
 import {tickArmsSupply} from './arms/supply';
 import {SHIELD_BEARERS} from './combatCounters';
 import {reachOf,armsBlow,learnArms,armsSkillOf,shieldTurns,ARMS_RULES} from './armsSkill';
+import {gunNear,gunOrder,join} from './guns';
+import {roofed} from './guns/ram';
+import {hacking,onTop,outOfHand,wallCover} from './wallTop';
 import {breakingAway,strickenNotKilled,fallWounded,battleAI,tickBattle,noteBlow,noteSwing,cannonSplash,bestTarget,shouldLookAgain,tooFarToChase,openPlace,answerFromPost,withdrawFighters,orderAssault,nearestEnemy,fighter,isRouted,battlePace,BATTLE_RULES} from './battle';
 import {wearFarmTool} from './farmTools';
 import {campFallen} from "./raiderCampAttack";
@@ -2396,7 +2401,7 @@ export class Game {
   }
 
   slotOffsets(units: Unit[], x: number, z: number, raiding = false) {
-    const slots=this.placesOf(units,x,z,raiding);keepLanes(units,slots,x,z);return slots;
+    const slots=this.placesOf(units,x,z,raiding);if(units.length<4)leaveRanks(this,units);keepLanes(units,slots,x,z);return slots;
   }
   private placesOf(units: Unit[], x: number, z: number, raiding: boolean) {
     const formed = assignCompanies(this, units, x, z, undefined, false, raiding);
@@ -2520,6 +2525,12 @@ export class Game {
     this.paths.delete(u.id);u.stuckT=0;
   }
 
+  /** Gun crews stay with their piece: it gets the order. Others sent to a piece of ours without hands serve it. Returns who is left for the order itself. */
+  private toGuns(units:Unit[],x:number,z:number,attackMove:boolean){
+    if(!this.state.guns)return units;
+    const piece=gunNear(this,{x,z}),rest=piece?.team===0&&!units.some(u=>u.gunId===piece.id)?units.filter(u=>!(u.gunId===undefined&&u.type!=='leader'&&u.type!=='cavalry'&&join(this,piece,u))):units;
+    const left=gunOrder(this,rest,attackMove&&this.state.units.some(u=>u.hp>0&&this.isFoe(0,u.team)&&Math.hypot(u.x-x,u.z-z)<9)?{ground:{x,z}}:{move:{x,z}});if(left.length<units.length)this.onSfx('move');return left;
+  }
   issueMove(x: number, z: number, attackMove = false) {
     if (this.selectedBoat !== null) {
       const b = this.state.boats?.find(b => b.id === this.selectedBoat && b.hp > 0 && b.team === 0);
@@ -2530,7 +2541,7 @@ export class Game {
     for(const u of selected)delete u.nextManualJob;
     if(!selected.length&&this.selectedUnits().some(u=>u.prisoner)){this.banner('Use prisoner escort or release actions for a person in custody',4);return;}
     const ships=chosenShips(this);if(ships.length)sailShips(this,ships,{x,z},attackMove);
-    const units = selected.filter(u=>u.boat?.phase!=='aboard');
+    const units = this.toGuns(selected.filter(u=>u.boat?.phase!=='aboard'),x,z,attackMove);
     if(selected.length&&!units.length)return;
     if (!units.length) {
       if (this.state.selBld && this.state.selBld.team === 0) {
@@ -2571,6 +2582,7 @@ export class Game {
     if(target.team===0||target.hp<=0||!this.visibleAt(target.x,target.z))return false;
     const units=this.selectedUnits().filter(u=>!u.prisoner&&!u.shelterId&&u.boat?.phase!=='aboard'&&!isDependent(this,u)&&!isRouted(u));
     if(!units.length)return false;
+    if(this.state.guns){const left=gunOrder(this,units,{at:target});if(left.length<units.length){this.onSfx('move');if(!left.length)return true;units.splice(0,units.length,...left);}}
     if(target.kind==='unit'){target.contactSurrender=undefined;if(target.repatriating)target.repatriating=undefined;}
     // Pointed at one man of a fighting band, foot and horse go for the band; bows keep the mark. A whole company never crowds round one man.
     const band=inBand(this,target)?units.filter(u=>u.range<8&&fighter(u)):[];
@@ -2590,7 +2602,7 @@ export class Game {
   /** Attack: a named target, a place, or whoever is nearest in sight. Returns how many went. */
   issueAssault(target?:Unit|Building|{x:number;z:number}){
     const ships=chosenShips(this);if(ships.length){const n=shipsAssault(this,ships,target);if(n)return n;}
-    const units=this.selectedUnits().filter(u=>!u.prisoner&&!u.shelterId&&!u.boat&&!isDependent(this,u)&&fighter(u)&&!isRouted(u));if(!units.length)return 0;
+    const all=this.selectedUnits().filter(u=>!u.prisoner&&!u.shelterId&&!u.boat&&!isDependent(this,u)&&fighter(u)&&!isRouted(u)),units=this.state.guns?gunOrder(this,all,!target?{free:true}:'kind' in target?{at:target as Unit|Building}:{ground:target}):all;if(!units.length)return all.length;
     let at=target??nearestEnemy(this,units);if(!at)return 0;
     const owner=(at as Partial<Unit|Building>).team;if(owner!==undefined&&owner!==0&&owner!==3)this.makeHostile(owner);
     for(const u of units)releaseGuardDuty(this,u.id);
@@ -2603,6 +2615,7 @@ export class Game {
     const ships=chosenShips(this);if(ships.length)return shipsHome(this,ships);
     const units=this.selectedUnits().filter(u=>!u.prisoner&&!u.shelterId&&!u.boat&&!isDependent(this,u)&&fighter(u));
     if(!units.length)return 0;
+    if(this.state.guns){const home=this.campOf(0),a=units[0],d=Math.hypot(home.x-a.x,home.z-a.z)||1,k=Math.min(1,45/d),left=gunOrder(this,units,{back:{x:a.x+(home.x-a.x)*k,z:a.z+(home.z-a.z)*k}});if(!left.length)return units.length;units.splice(0,units.length,...left);}
     for(const u of units){delete u.standingGuard;releaseGuardDuty(this,u.id);}
     const n=withdrawFighters(this,units,'order');
     if(n)this.onSfx("move");return n;
@@ -3991,7 +4004,7 @@ export class Game {
   }
 
   haltSelected() {
-    const units = this.selectedUnits();
+    const units = this.state.guns?gunOrder(this,this.selectedUnits(),{stop:true}):this.selectedUnits();
     if (!units.length) return;
     for (const u of units) {
       this.interruptMission(u);
@@ -5049,6 +5062,7 @@ export class Game {
     const WALK = this.walkW;
     if (this.state.walkDirty) this.rebuildWalk();
     if(u.hullRecovery)return steerHullRecovery(this,u,dt);
+    const inRanks=marchInRanks(this,u,dt);if(inRanks!==undefined)return inRanks;pace*=guidePace(this,u);
     // Nobody stands for good in a pocket or before a place no path leads to (strayPeople.ts).
     const stayed=noteStay(this,u);if(climbOut(this,u,dt,stayed)||letGo(this,u,stayed))return false;
     // Coarse navigation can mark a citizen's cell blocked after construction.
@@ -5397,7 +5411,7 @@ export class Game {
     const buckets = new Map<number, number[]>();
     for (let i = 0; i < us.length; i++) {
       const u = us[i];
-      if (u.hp <= 0||u.boat?.phase==='aboard') continue;
+      if (u.hp <= 0||u.boat?.phase==='aboard'||u.wallStand&&(onTop(u)||u.wallStand.climb!==undefined||u.wallStand.down!==undefined)) continue;
       const key = cellKey(Math.floor(u.x / cell), Math.floor(u.z / cell));
       const bucket = buckets.get(key) || [];
       bucket.push(i);
@@ -5405,7 +5419,7 @@ export class Game {
     }
     for (let i = 0; i < us.length; i++) {
       const a = us[i];
-      if (a.hp <= 0||a.boat?.phase==='aboard') continue;
+      if (a.hp <= 0||a.boat?.phase==='aboard'||a.wallStand&&(onTop(a)||a.wallStand.climb!==undefined||a.wallStand.down!==undefined)) continue;
       const cx = Math.floor(a.x / cell),
         cz = Math.floor(a.z / cell);
       for (let z = cz - 1; z <= cz + 1; z++)
@@ -5981,7 +5995,7 @@ export class Game {
         (u.team === 0 && !this.visibleAt(o.x, o.z))
       )
         continue;
-      if(tooFarToChase(this,u,o))continue;
+      if(tooFarToChase(this,u,o)||outOfHand(u,o))continue;
       if(pick)found.push({unit:o,d:Math.sqrt(d)});
       else { bd = d; best = o; }
     }
@@ -6011,11 +6025,12 @@ export class Game {
     return Math.hypot(Math.max(0,Math.abs(u.x-t.x)-t.w*.4),Math.max(0,Math.abs(u.z-t.z)-t.d*.4));
   }
 
-  dealDamage(attacker: Unit | Building, target: Unit | Building) {
+  /** `sure`: the aim was already judged (arms/gunfire.ts). */
+  dealDamage(attacker: Unit | Building, target: Unit | Building, sure=false) {
     if(!target||target.hp<=0||target.team===attacker.team)return;
     if(attacker.kind==='unit'&&!(target.kind==='building'?missionMayTargetBuilding(this,attacker,target):missionMayTargetCivilian(this,attacker,target)))return;
     // A ball that goes wide is still fired: the eye is trained, nobody is hurt. A cannon is laid on the whole crowd.
-    if(attacker.kind==='unit'&&attacker.range>=8){learnArms(this,attacker,'bow',ARMS_RULES.arrow);if(unitCombatRole(attacker)!=='artillery'&&strayPoint(this,attacker,target))return;}
+    if(!sure&&attacker.kind==='unit'&&attacker.range>=8){learnArms(this,attacker,'bow',ARMS_RULES.arrow);if(unitCombatRole(attacker)!=='artillery'&&strayPoint(this,attacker,target))return;}
     const skill=attacker.kind==="unit"?combatPractice(attacker)*armsBlow(attacker):1;
     const dmg = ("dmg" in attacker ? attacker.dmg * predisposition(attacker).fighting * predisposition(attacker).strength * skill : 8) * this.dmgMul(attacker.team,attacker.x,attacker.z);
     // Without a weapon, the tool in the hand decides the blow, and pays for it.
@@ -6037,12 +6052,14 @@ export class Game {
     const intent=source?.conflictIntent||sourceIntent;
     if(target.kind==='building'&&(intent==='capture'||(intent==='occupy'||intent==='loot')&&!['palisade','stonewall','gate','watchtower','keep'].includes(target.type)))return;
     if(source&&target.kind==='unit'&&!missionMayTargetCivilian(this,source,target))return;
+    if(source&&target.kind==='unit'){if(target.wallStand?.climb===undefined&&source.id!==target.id&&outOfHand(source,target))return;dmg*=wallCover(source,target)*roofed(this,source,target);}
     // Sent for prisoners: unarmed people are seized, never cut down.
     if(source?.townGoal==='prisoners'&&target.kind==='unit'&&target.type==='worker'&&!target.militia){acceptPrisonerSurrender(this,target,attackerTeam,true);return;}
     if(target.team===0&&attackerTeam!==0)dmg*=difficulty(this).damage;
     if(this.state.wonders?.length)dmg*=wonderDefenceFactor(this.state,target.team,target.x,target.z);
+    dmg*=hacking(this,source,target);
     if(source&&source.range<8)dmg*=windedBlow(this,source)*handForce(source);
-    if(target.kind==='unit'&&source&&this.state.combatDoctrine?.counters)dmg*=source.range<8?BATTLE_RULES.fightPace:['gun','artillery'].includes(unitCombatRole(source))?BATTLE_RULES.shotPace:Math.hypot(source.x-target.x,source.z-target.z)>BATTLE_RULES.armsLength?BATTLE_RULES.arrowPace:BATTLE_RULES.fightPace;
+    if(target.kind==='unit'&&source&&this.state.combatDoctrine?.counters)dmg*=source.range<8?(target.rout&&!target.prisoner?BATTLE_RULES.chasePace:BATTLE_RULES.fightPace):['gun','artillery'].includes(unitCombatRole(source))?BATTLE_RULES.shotPace:Math.hypot(source.x-target.x,source.z-target.z)>BATTLE_RULES.armsLength?BATTLE_RULES.arrowPace:BATTLE_RULES.fightPace;
     if(target.kind==='unit'&&source&&source.range>=8&&this.state.siege?.devices.length)dmg*=1-coverOf(this,target);
     if(target.kind==='unit')dmg=armorCombatDamage(this,target,dmg);
     if(target.kind==='unit'&&target.team!==3){dmg/=combatDefence(target);}
@@ -6213,7 +6230,7 @@ export class Game {
     }
 
     u.cd = Math.max(0, u.cd - dt);
-    if(u.order==="hold"&&answerFromPost(this,u))return;
+    if(u.order==="hold"&&(standInRanks(this,u,dt)||answerFromPost(this,u)))return;
     if (u.order === "hold") {
       const t = this.acquireTarget(u, u.fullWeaponKit?UNITS.archer.range+1:reachOf(u)+1);
       if(t&&u.fullWeaponKit)readyWeapon(this,u,this.attackDistance(u,t));
@@ -6225,6 +6242,7 @@ export class Game {
         u.cd = strikeRecovery(this,u,t);
         u.facing = Math.atan2(t.x - u.x, t.z - u.z);
         if ((u.type === "archer" || u.type === "ranger")&&u.range>=8) this.fireArrow(u, t);
+        else if(unitCombatRole(u)==='gun'&&u.range>=8){shoot(this,u,t);return;}
         else this.dealDamage(u, t);
         noteSwing(this,u);swingCue(this,u);
       }
@@ -6310,6 +6328,7 @@ export class Game {
         if(other?.kind==='unit'&&other!==t&&this.attackDistance(u,other)<d-RANK_RULES.betterBy){u.target=other;this.invalidateRoute(u);return;}
       }
       if(u.fullWeaponKit)readyWeapon(this,u,d);
+      if(tactic?.mode!=='focus'&&fightInRanks(this,u,t,d,dt)){if(t.kind==='unit'&&u.cd<=0&&strikesPast(this,u,t,d)){u.cd=strikeRecovery(this,u,t);this.dealDamage(u,t);noteSwing(this,u);swingCue(this,u);}return;}
       const p=tactic?tacticalApproach(this,u,t,tactic):t;
       u.tx = p.x;u.tz = p.z;
       if(t.kind==='unit'&&tactic?.mode!=='focus'&&d>u.range+t.r+.35&&waitsBehind(this,u,t,d)){
@@ -6340,6 +6359,7 @@ export class Game {
         if (u.cd <= 0) {
           u.cd = strikeRecovery(this,u,t);
           if ((u.type === "archer" || u.type === "ranger")&&u.range>=8) this.fireArrow(u, t);
+          else if(unitCombatRole(u)==='gun'&&u.range>=8){shoot(this,u,t);return;}
           else this.dealDamage(u, t);
           noteSwing(this,u);swingCue(this,u);
         }
@@ -6438,7 +6458,7 @@ export class Game {
       if(huntingOnly)continue;
       const met=flyOn(this,p,dt);if(!met.done)continue;
       ps.splice(i,1);if(!(p.dmg>0))continue;
-      const t=met.hit;layArrow(this,p.x,p.z,!!t);if(t?.kind==='unit'&&t.team===p.team){strikeFriend(this,t,p.dmg);continue;}if(!t||t.team===p.team)continue;
+      const t=met.hit;layArrow(this,p.x,p.z,!!t);if(t!==p.target)noteShotAt(this,p.target,p.attackerId);if(t?.kind==='unit'&&t.team===p.team){strikeFriend(this,t,p.dmg);continue;}if(!t||t.team===p.team)continue;
       if(t.kind==='building'){if(t===p.target)this.applyCombatDamage(p.team,t,p.dmg*(WALL_TYPES.has(t.type)?wallBite(this.state.units.find(u=>u.id===p.attackerId)??{type:'archer',range:20} as Unit,t):1),p.attackerId,p.conflictIntent);continue;}
       // Meant for one and met by another: what counts is who it met.
       const by=t===p.target?undefined:this.state.units.find(u=>u.id===p.attackerId),fit=by&&p.meant?combatMatchup(this,by,t).multiplier/p.meant:1;

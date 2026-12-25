@@ -9,7 +9,8 @@ export function inFight(u:Unit){
 /** One small bar over each head, turned to the eye. All in one draw. */
 export class HealthBars{
  readonly mesh:THREE.InstancedMesh;private data:THREE.InstancedBufferAttribute;private n=0;private q=new THREE.Quaternion();private m=new THREE.Matrix4();private p=new THREE.Vector3();private s=new THREE.Vector3();private eye=new THREE.Vector3();
- constructor(private scene:THREE.Scene,private room=1024){
+ private scene:THREE.Scene;private room:number;
+ constructor(scene:THREE.Scene,room=1024){this.scene=scene;this.room=room;
   const geo=new THREE.PlaneGeometry(1,1);this.data=new THREE.InstancedBufferAttribute(new Float32Array(room*3),3);this.data.setUsage(THREE.DynamicDrawUsage);geo.setAttribute('iBar',this.data);
   const mat=new THREE.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,
    vertexShader:'attribute vec3 iBar;varying vec3 vBar;varying vec2 vAt;void main(){vBar=iBar;vAt=uv;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}',
@@ -20,8 +21,8 @@ export class HealthBars{
  begin(camera:THREE.Camera){this.n=0;this.q.copy(camera.quaternion);this.eye.copy(camera.position);}
  put(u:Unit,chosen:boolean,hovered:boolean){
   if(this.n>=this.room)return;const d=Math.hypot(u.x-this.eye.x,u.y-this.eye.y,u.z-this.eye.z);if(d>170)return;
-  const size=Math.min(1.9,Math.max(.9,d*.0155))*(hovered?1.2:1);
-  this.p.set(u.x,u.y+2.35*(u.stature||1),u.z);this.s.set(size,size*.2,1);this.m.compose(this.p,this.q,this.s);this.mesh.setMatrixAt(this.n,this.m);
+  const size=Math.min(1.05,Math.max(.8,d*.0125))*(hovered?1.2:1);
+  this.p.set(u.x,u.y+2.35*(u.stature||1),u.z);this.s.set(size,size*.24,1);this.m.compose(this.p,this.q,this.s);this.mesh.setMatrixAt(this.n,this.m);
   this.data.setXYZ(this.n++,Math.max(0,Math.min(1,u.hp/Math.max(1,u.maxHp))),u.team===0?0:1,chosen?1:0);
  }
  end(){this.mesh.count=this.n;this.mesh.visible=this.n>0;if(this.n){this.mesh.instanceMatrix.needsUpdate=true;this.data.needsUpdate=true;}}
