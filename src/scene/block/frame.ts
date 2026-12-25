@@ -67,7 +67,7 @@ export function solveBlock(p:Pose,cls:BodyClass,out:Float32Array,o0=0,female=0):
   return at(ch,across(lx)*W,SIZE.shoulder-SIZE.hip+ly*ARM,lz*ARM*.98+front,o);};
  const R=hand(-1,[0,0,0]),L=hand(1,[0,0,0]);
  {// both fists on one shaft: the second goes where the shaft is
-  const a=s.toolR,b=s.toolL,dx=b[9]-a[9],dy=b[10]-a[10],dz=b[11]-a[11],t=dx*a[3]+dy*a[4]+dz*a[5],off=Math.hypot(dx-t*a[3],dy-t*a[4],dz-t*a[5]),w=p[P.axisR+3]*Math.max(0,1-Math.max(0,off-.035)/.04);if(w>0&&Math.abs(t)<.95&&Math.hypot(dx,dy,dz)>.03){const k=t*ARM;for(let i=0;i<3;i++)L[i]+=(R[i]+a[3+i]*k-L[i])*w;}}
+  const a=s.toolR,b=s.toolL,dx=b[9]-a[9],dy=b[10]-a[10],dz=b[11]-a[11],t=dx*a[3]+dy*a[4]+dz*a[5],off=Math.hypot(dx-t*a[3],dy-t*a[4],dz-t*a[5]),w=p[P.axisR+3]*Math.max(0,1-Math.max(0,off-.035)/.04);if(w>0&&(p[P.axisL+3]<.05||Math.abs(a[3]*b[3]+a[4]*b[4]+a[5]*b[5])>.9)&&Math.abs(t)<.95&&Math.hypot(dx,dy,dz)>.03){const k=t*ARM;for(let i=0;i<3;i++)L[i]+=(R[i]+a[3+i]*k-L[i])*w;}}
  for(const sd of [1,-1] as const){
   const j=sd>0?K.armL:K.armR,h=sd>0?J.armL:J.armR,c=sd>0?L:R,ha=H[h],he=H[h+1],hw=H[h+2];at(ch,SIZE.shoulderX*sd*W,SIZE.shoulder-SIZE.hip,0,_a);
   let ex=he[9]-(ha[9]+hw[9])/2-ch[6]*.02,ey=he[10]-(ha[10]+hw[10])/2,ez=he[11]-(ha[11]+hw[11])/2-ch[8]*.02;if(Math.hypot(ex,ey,ez)<.004){ex=-ch[6];ey=-.2;ez=-ch[8];}
