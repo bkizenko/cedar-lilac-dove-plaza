@@ -1,0 +1,170 @@
+typecheck	FAILED
+typecheck	src/scene/build3d/early/plans.ts(287,11): error TS2367: This comparison appears to be unintentional because the types '"lean" | "ridge"' and '"crown"' have no overlap.
+late-buildings.test.mjs	ok	# pass 6
+civ-architecture.test.mjs	ok	# pass 15
+building-textures.test.mjs	FAILED
+building-textures.test.mjs	not ok 9 - works props: every workshop/civic/defence type gets its kit, per-building variation, in the footprint, above ground, inside caps, for neutral and all 14 civ skins
+building-textures.test.mjs	  ---
+building-textures.test.mjs	  duration_ms: 4636.234964
+building-textures.test.mjs	  type: 'test'
+building-textures.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/building-textures.test.mjs:68:1'
+building-textures.test.mjs	  failureType: 'testCodeFailure'
+building-textures.test.mjs	  error: 'null forge not varied per building'
+building-textures.test.mjs	  code: 'ERR_ASSERTION'
+building-textures.test.mjs	  name: 'AssertionError'
+building-textures.test.mjs	  expected: true
+building-textures.test.mjs	  actual: false
+building-textures.test.mjs	  operator: '=='
+building-textures.test.mjs	  stack: |-
+building-textures.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/building-textures.test.mjs:74:79)
+building-textures.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+building-behaviour-wealth-tiers.test.mjs	ok	# pass 3
+late-city-render-budget.test.mjs	ok	# pass 2
+carved-lines.test.mjs	ok	# pass 5
+building-grounding.test.mjs	ok	# pass 11
+carved-layer-eviction.test.mjs	ok	# pass 2
+civ-skin.test.mjs	FAILED
+civ-skin.test.mjs	not ok 2 - adding a skin is one data object: registerSkin(spec) draws houses, halls and markets with no code change
+civ-skin.test.mjs	  ---
+civ-skin.test.mjs	  duration_ms: 97.191492
+civ-skin.test.mjs	  type: 'test'
+civ-skin.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/civ-skin.test.mjs:34:1'
+civ-skin.test.mjs	  failureType: 'testCodeFailure'
+civ-skin.test.mjs	  error: 'house'
+civ-skin.test.mjs	  code: 'ERR_ASSERTION'
+civ-skin.test.mjs	  name: 'AssertionError'
+civ-skin.test.mjs	  expected: true
+civ-skin.test.mjs	  actual: false
+civ-skin.test.mjs	  operator: '=='
+civ-skin.test.mjs	  stack: |-
+civ-skin.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/civ-skin.test.mjs:38:63)
+civ-skin.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+civ-skin.test.mjs	--
+civ-skin.test.mjs	not ok 9 - live path: skin grammars draw homes, halls and markets inside their footprint and budgets; every other family stays in the Village grammar and is repainted
+civ-skin.test.mjs	  ---
+civ-skin.test.mjs	  duration_ms: 650.600288
+civ-skin.test.mjs	  type: 'test'
+civ-skin.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/civ-skin.test.mjs:94:1'
+civ-skin.test.mjs	  failureType: 'testCodeFailure'
+civ-skin.test.mjs	  error: 'civ:aureline monastery late'
+civ-skin.test.mjs	  code: 'ERR_ASSERTION'
+civ-skin.test.mjs	  name: 'AssertionError'
+civ-skin.test.mjs	  expected: true
+civ-skin.test.mjs	  actual: false
+civ-skin.test.mjs	  operator: '=='
+civ-skin.test.mjs	  stack: |-
+civ-skin.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/civ-skin.test.mjs:101:39)
+civ-skin.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+civ-skin.test.mjs	--
+civ-skin.test.mjs	not ok 10 - no skin = the plain Village grammar, untouched
+civ-skin.test.mjs	  ---
+civ-skin.test.mjs	  duration_ms: 115.706847
+civ-skin.test.mjs	  type: 'test'
+civ-skin.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/civ-skin.test.mjs:108:1'
+civ-skin.test.mjs	  failureType: 'testCodeFailure'
+civ-skin.test.mjs	  error: |-
+civ-skin.test.mjs	    Expected values to be strictly equal:
+civ-skin.test.mjs	    + actual - expected
+civ-skin.test.mjs	    
+civ-skin.test.mjs	    + {
+civ-skin.test.mjs	    +   cloth: {
+civ-skin.test.mjs	    +     course: 'cloth',
+civ-skin.test.mjs	    +     grain: 0,
+civ-skin.test.mjs	    +     hex: '#8c3a2a',
+civ-skin.test.mjs	--
+civ-skin.test.mjs	not ok 12 - era marks and banners reach the live path: a late-era skin hall carries plinth, gate posts and pennants; era 5 adds more than era 2
+civ-skin.test.mjs	  ---
+civ-skin.test.mjs	  duration_ms: 14.470986
+civ-skin.test.mjs	  type: 'test'
+civ-skin.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/civ-skin.test.mjs:117:1'
+civ-skin.test.mjs	  failureType: 'testCodeFailure'
+civ-skin.test.mjs	  error: 'banner cloth'
+civ-skin.test.mjs	  code: 'ERR_ASSERTION'
+civ-skin.test.mjs	  name: 'AssertionError'
+civ-skin.test.mjs	  expected: true
+civ-skin.test.mjs	  actual: false
+civ-skin.test.mjs	  operator: '=='
+building-render-registry.test.mjs	ok	# pass 1
+building-character.test.mjs	ok	# pass 4
+renderer-observability.test.mjs	FAILED
+renderer-observability.test.mjs	not ok 6 - actual WorldView render wraps all passes once and publishes a fresh complete frame
+renderer-observability.test.mjs	  ---
+renderer-observability.test.mjs	  duration_ms: 0.947219
+renderer-observability.test.mjs	  type: 'test'
+renderer-observability.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/renderer-observability.test.mjs:13:1'
+renderer-observability.test.mjs	  failureType: 'testCodeFailure'
+renderer-observability.test.mjs	  error: 'this.updateGroundViews is not a function'
+renderer-observability.test.mjs	  code: 'ERR_TEST_FAILURE'
+renderer-observability.test.mjs	  name: 'TypeError'
+renderer-observability.test.mjs	  stack: |-
+renderer-observability.test.mjs	    Object.render (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/scene/world.ts:3102:10)
+renderer-observability.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/renderer-observability.test.mjs:13:300)
+renderer-observability.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+renderer-observability.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+renderer-observability.test.mjs	    Test.start (node:internal/test_runner/test:944:17)
+renderer-observability.test.mjs	--
+renderer-observability.test.mjs	not ok 7 - actual WorldView fallback includes earlier submissions and retains original fallback behavior
+renderer-observability.test.mjs	  ---
+renderer-observability.test.mjs	  duration_ms: 0.341648
+renderer-observability.test.mjs	  type: 'test'
+renderer-observability.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/renderer-observability.test.mjs:14:1'
+renderer-observability.test.mjs	  failureType: 'testCodeFailure'
+renderer-observability.test.mjs	  error: 'this.updateGroundViews is not a function'
+renderer-observability.test.mjs	  code: 'ERR_TEST_FAILURE'
+renderer-observability.test.mjs	  name: 'TypeError'
+renderer-observability.test.mjs	  stack: |-
+renderer-observability.test.mjs	    Object.render (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/scene/world.ts:3102:10)
+renderer-observability.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/renderer-observability.test.mjs:14:368)
+renderer-observability.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+renderer-observability.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+renderer-observability.test.mjs	    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+renderer-observability.test.mjs	--
+renderer-observability.test.mjs	not ok 8 - unavailable rendering clears stale counters and a failed fallback still records submitted work
+renderer-observability.test.mjs	  ---
+renderer-observability.test.mjs	  duration_ms: 0.526904
+renderer-observability.test.mjs	  type: 'test'
+renderer-observability.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/renderer-observability.test.mjs:15:1'
+renderer-observability.test.mjs	  failureType: 'testCodeFailure'
+renderer-observability.test.mjs	  error: 'this.updateGroundViews is not a function'
+renderer-observability.test.mjs	  code: 'ERR_TEST_FAILURE'
+renderer-observability.test.mjs	  name: 'TypeError'
+renderer-observability.test.mjs	  stack: |-
+renderer-observability.test.mjs	    Object.render (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/scene/world.ts:3102:10)
+renderer-observability.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/renderer-observability.test.mjs:15:259)
+renderer-observability.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+renderer-observability.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+renderer-observability.test.mjs	    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+age-classical-buildings.test.mjs	ok	# pass 12
+age-medieval-buildings.test.mjs	ok	# pass 12
+carved-buildings.test.mjs	FAILED
+carved-buildings.test.mjs	not ok 1 - every carved type maps to a known family and real building ID with its unchanged footprint
+carved-buildings.test.mjs	  ---
+carved-buildings.test.mjs	  duration_ms: 385.178537
+carved-buildings.test.mjs	  type: 'test'
+carved-buildings.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/carved-buildings.test.mjs:27:1'
+carved-buildings.test.mjs	  failureType: 'testCodeFailure'
+carved-buildings.test.mjs	  error: |-
+carved-buildings.test.mjs	    Expected values to be strictly deep-equal:
+carved-buildings.test.mjs	    + actual - expected
+carved-buildings.test.mjs	    
+carved-buildings.test.mjs	      [
+carved-buildings.test.mjs	        'brickworks',
+carved-buildings.test.mjs	        'colliery',
+carved-buildings.test.mjs	    +   'henhouse',
+carved-buildings.test.mjs	    +   'inkhouse',
+carved-buildings.test.mjs	--
+carved-buildings.test.mjs	not ok 5 - built triangle meshes match the declared parts, stay in the footprint and above ground
+carved-buildings.test.mjs	  ---
+carved-buildings.test.mjs	  duration_ms: 1395.637635
+carved-buildings.test.mjs	  type: 'test'
+carved-buildings.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/carved-buildings.test.mjs:70:1'
+carved-buildings.test.mjs	  failureType: 'testCodeFailure'
+carved-buildings.test.mjs	  error: |-
+carved-buildings.test.mjs	    late|townhall|nilemark|renaissance5|-|1|1|10|10|0.85|0.1|1|lit|@0
+carved-buildings.test.mjs	    
+carved-buildings.test.mjs	    10482 !== 10899
+carved-buildings.test.mjs	    
+carved-buildings.test.mjs	  code: 'ERR_ASSERTION'
+carved-buildings.test.mjs	  name: 'AssertionError'
+carved-buildings.test.mjs	  expected: 10899
+carved-buildings.test.mjs	  actual: 10482
