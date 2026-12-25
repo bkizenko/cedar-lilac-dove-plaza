@@ -19,7 +19,7 @@ test('a cutter can walk a gradual climb to a fixed trunk without taking a cliff 
     Object.assign(u,{order:'gather',job:'wood',node:tree,y:g.height(u.x),jobLock:team===0});
     const before=tree.amount;
     assert.equal(g.canStep(u,tree.x,tree.z),false);
-    assert.notEqual(g.nearestWalk(u,tree.x,tree.z).x,tree.x);
+    assert.equal(g.nearestWalk(u,tree.x,tree.z).x,tree.x,'seen from afar the ground beside the trunk is judged where it lies');
     for(let i=0;i<200&&tree.amount===before;i++){
       const dist=Math.hypot(u.x-tree.x,u.z-tree.z),x=u.x,z=u.z;
       g.state.time+=.1;g.navBudget=30;

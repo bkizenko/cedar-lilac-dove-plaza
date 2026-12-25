@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {BOTANICAL_PRIMS as P,botanicalStump,botanicalTree,type V3} from './treeBotany';
+import {BOTANICAL_PRIMS as P,botanicalStump,botanicalTree,treeCut,type V3} from './treeBotany';
 import {TILE,tileUV} from './botanicalMaterial';
 import {SPECIES_BY_ID} from './botanicalSpecies';
 import {rngFrom} from './painterTrees';
@@ -79,7 +79,7 @@ const cache=new Map<string,THREE.BufferGeometry>();
 function finish(a:InstanceType<typeof Acc>,scale=1){const g=a.geometry();if(scale!==1)g.scale(scale,scale,scale);const p=g.attributes.position;for(let i=0;i<p.count;i++)if(p.getY(i)<0)p.setY(i,0);g.computeBoundingBox();g.computeBoundingSphere();return g;}
 /** Deterministic: the same kind always gives the same geometry (shared; callers must not dispose it). */
 export function understoryGeometry(kind:UnderstoryKind):THREE.BufferGeometry{
- let g=cache.get(kind);if(g)return g;
+ const name=kind+(treeCut()?'|cut':'');let g=cache.get(name);if(g)return g;
  switch(kind){
   case 'grass':g=finish(tuft(9,.34,[.55,1.0],[.85,1.25],401));break;
   case 'flowers':{const a=tuft(7,.4,[.22,.5],[.4,.6],404),r=rngFrom(403);for(let i=0;i<6;i++){const an=r()*6.28,d=Math.sqrt(r())*.38,h=.32+r()*.34,x=Math.cos(an)*d,z=Math.sin(an)*d;tube(a,[[x,0,z],[x+.03,h*.55,z],[x+.05,h,z]],[.012,.01,.008],3,()=>[.2,.4,.12],1,1);}g=finish(a);break;}
@@ -97,7 +97,7 @@ export function understoryGeometry(kind:UnderstoryKind):THREE.BufferGeometry{
   case 'deadwood':g=finish(deadwoodPile());break;
   case 'moss':g=finish(mossMound());break;
  }
- cache.set(kind,g);return g;
+ cache.set(name,g);return g;
 }
 export function clearUnderstoryCache(){for(const g of cache.values())g.dispose();cache.clear();}
 

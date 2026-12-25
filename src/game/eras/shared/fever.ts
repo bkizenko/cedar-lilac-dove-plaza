@@ -8,6 +8,7 @@ import {registerStateSanitizer} from '../../extensions';
 import {markFatal} from '../../losses';
 import {serviceOn} from '../../ages/serving';
 import {buildingHousingPlaces} from '../../buildingFabric';
+import {DENSITY,stackedShare} from '../../townDensity';
 import {waterQuality} from '../../waterQuality';
 import {yearScaleOf,yearSecondsOf} from '../../calendarPacing';
 import {ensureWays,fairNow,waysOf,type FeverRecord} from './state';
@@ -46,7 +47,7 @@ export function spreadIn(g:Game,hall:Building,seconds:number){
  let beds=0;for(const b of g.state.buildings)if(b.team===hall.team&&b.hp>0&&near(b,hall,F.reach*1.5)&&g.finished(b))beds+=buildingHousingPlaces(b);
  const crowd=Math.max(0,Math.min(1,(n/Math.max(1,beds)-.85)/.5)),team=hall.team,rec=waysOf(g,team)?.fever,shut=rec?.shut===true;
  const foul=waterQuality(g,team).contamination*(drained(g,team)?.35:1),baths=serviceOn(g,team,'fillBaths'),fair=fairNow(g,team);
- const packed=Math.min(1.2,n/F.full)*(.6+.8*crowd);
+ const packed=Math.min(1.2,n/F.full)*(.6+.8*crowd)*(1+DENSITY.fever*stackedShare(g,team,b=>near(b,hall,F.reach*1.5))*(drained(g,team)?DENSITY.drained:1));
  // where it begins
  const y=seconds/yearSecondsOf(g.state),B=F.born,luck=draw(now,hall.id,29);
  const start:Illness|null=n>=B.plaguePeople&&crowd>=B.plagueCrowd&&g.tribe(team).food>=B.plagueFood&&luck<B.plague*y?'plague':n>=B.feverPeople&&crowd>=B.feverCrowd&&luck<B.fever*crowd*y?'fever':n>=B.fluxPeople&&foul>=B.fluxFoul&&luck<B.flux*foul*y?'flux':null;

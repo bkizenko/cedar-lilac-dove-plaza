@@ -18,7 +18,7 @@ test('people adapter: legacy set draws nothing and civForTeam is stable and dist
 });
 
 test('people adapter: actual bounded geometry exhaustion restores the legacy set rather than losing people',{skip},()=>{
- const g=new Game();g.reset(42);g.enterIsland();const scene=new THREE.Scene(),ad=new A.PeopleAdapter(scene,'rig');
+ const g=new Game();g.reset(42);g.enterIsland();const scene=new THREE.Scene(),ad=new A.PeopleAdapter(scene,'rig0');
  // Fill the real allocator with actual tiny geometry, then present an unseen outfit.
  // This is renderer resource admission, never an invented simulation person or item.
  const living=g.state.units.filter(u=>u.hp>0);ad.begin(g,new THREE.Vector3(0,300,400),'low',false,living);

@@ -169,7 +169,7 @@ export function validObservedSettlements(s: GameState) {
       m.siteId < 1 ||
       m.siteId >= s.nextId ||
       !Number.isSafeInteger(m.witnessId) ||
-      m.witnessId < 1 ||
+      m.witnessId < 0 || // 0: told of it at a camp or by explorers on the road, no one person saw it
       m.witnessId >= s.nextId ||
       m.witnessId === m.siteId ||
       ![m.x, m.z].every((n) => Number.isFinite(n) && Math.abs(n) <= half) ||

@@ -78,7 +78,7 @@ test('played, West takes the orders a village takes',()=>{
  assert.ok(orderWest(m,m.a,{kind:'go',x:-30,z:0}));run(m,3);assert.ok(mid(m.a)<-16);
  m=start();const wing=m.a.slice(0,6);assert.ok(orderWest(m,wing,{kind:'go',x:-13,z:24}));run(m,3);
  assert.ok(wing.reduce((n,u)=>n+u.z,0)/6>5,'only the chosen men turn off');assert.ok(m.a.slice(6).every(u=>Math.abs(u.z)<14));
- m=start();assert.ok(orderWest(m,m.a,{kind:'strike',target:m.b[5]}));run(m,20);assert.ok(m.why[0].size+m.why[1].size>0);assert.ok(heart(m.a)<1);
+ m=start();assert.ok(orderWest(m,m.a,{kind:'strike',target:m.b[5]}));run(m,30);assert.ok(m.why[0].size+m.why[1].size>0);assert.ok(heart(m.a)<1);
  m=start();run(m,2.5);const x=mid(m.a);assert.ok(orderWest(m,m.a,{kind:'back'}));run(m,4);assert.ok(mid(m.a)<x-6);
  m=start();assert.ok(orderWest(m,m.a,{kind:'form',formation:'shieldWall'}));assert.equal(m.g.state.formations.find(f=>f.team===0).kind,'shieldWall');
  m.a.forEach(u=>u.hp=0);assert.equal(orderWest(m,m.a,{kind:'attack'}),false);

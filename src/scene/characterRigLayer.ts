@@ -19,12 +19,12 @@ import {individualFor,lodIndividual,roleOf,type Individual,type PeopleLook,type 
 import {carryStyleFor,quantizeChoice,type CarryChoice} from './carryStyles';
 import {carryLoadParts} from './carryLoads';
 
-export type PeopleSet='rig'|'legacy';
+export type PeopleSet='human'|'rig'|'rig0'|'legacy';
 export const PEOPLE_RULES={maxVariants:900,startCapacity:16,maxBodies:900,/** meshes unused for this many frames are kept; geometry is tiny */shadowTier:1,/** set true to switch off the people-v2 procedural life layer (breathing, sway, gestures) */noLife:false as boolean} as const;
 /** Who a team's people are: the culture that dresses them. The simulation has no civ per tribe yet, so the world adapter supplies this. */
 export type PeopleIdentity={culture:Culture;teamColor:string;affiliation?:string;/** one colour for the whole dress */uniform?:string;/** people v2: the society's PeopleLook; absent = the first rig's look */look?:PeopleLook};
 /** Everything the layer reads from the game, so the layer is testable without the simulation. */
-export type PeopleWorld={time:number;/** game speed multiplier (1, 2, 4, 8): animation cycles are paced in real seconds, not sim seconds */timeScale?:number;season:Season;era:number;identity(team:number):PeopleIdentity;
+export type PeopleWorld={time:number;/** age of a people: 0 Stone, 1 Bronze, 2 Iron... */ageOf?(team:number):number;/** in the saddle: seat above the ground and ahead of the unit's place, metres; the horse's step 0..1 */mountOf?(u:UnitLike):{y:number;z:number;phase:number}|null;/** a picture from close by: no help for the eye */closeUp?:boolean;/** game speed multiplier (1, 2, 4, 8): animation cycles are paced in real seconds, not sim seconds */timeScale?:number;season:Season;era:number;identity(team:number):PeopleIdentity;
  /** real gear: garment, armor asset, optional helmet/shield */gearOf(u:UnitLike):RigGear;
  projectFor(u:UnitLike):AnimContext['project'];workClipOf?(u:UnitLike):AnimContext['workClip'];farmFor(u:UnitLike):AnimContext['farm'];fireLitNear(u:UnitLike):boolean;loadOf(u:UnitLike):number;
  /** the real state of what this unit holds: the item era (0 flint .. 4 steel) and its condition 0..1 when the game knows them (farm tool wear, shield wear); absent = from the age */heldOf?(u:UnitLike,item:ItemId):{era?:number;condition?:number}|null;

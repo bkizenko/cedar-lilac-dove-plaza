@@ -176,7 +176,7 @@ export function autoDefenceBuildWants(g:Game,team=0):BldType[]{
 }
 
 // No planner may exchange a meal in progress, a player's post or paid work for a spear.
-const spareHand=(g:Game,u:Unit)=>u.type==='worker'&&!u.militia&&!isDependent(g,u)&&!u.haulage&&u.enslavedFrom===undefined&&
+export const spareHand=(g:Game,u:Unit)=>u.type==='worker'&&!u.militia&&!isDependent(g,u)&&!u.haulage&&u.enslavedFrom===undefined&&
  u.hp>=u.maxHp*DEFENSE_RULES.healthyFraction&&u.job!=='food'&&!u.foodRole&&!u.target&&freeDefender(u)&&availableToPlanner(u);
 function craftWeapons(g:Game,team:number,want:number,urgent:boolean){
  const c=clock(g,team);if(g.state.time<(c.craft.get(team)??-Infinity))return;

@@ -3,7 +3,7 @@ import type {Engine} from '../../game/engine';
 
 import {scoutedAlternatives,suggestSite,type ScoutedSite} from '../../game/settlements/volunteers';
 import {hallRequirements} from '../../game/settlements/foundingCard';
-import {SPECIALITY_IDS,SPECIALITY_LABELS,type SpecialityId} from '../../game/settlements/speciality';
+import type {Good} from '../../game/settlements/purpose';
 import {foundingView,FOUNDING_VIEW_RULES,type FoundingView} from '../../game/settlements/view';
 import type {Charter} from '../../game/settlements/schema';
 
@@ -30,7 +30,7 @@ export function SiteAlternatives({engine,hall,current,manual,onChoose}:{engine:E
  </>;
 }
 export function FoundingCard({engine,onDone}:{engine:Engine;onDone:()=>void}){
- const [view,setView]=useState<FoundingView|null>(null),[spec,setSpec]=useState<SpecialityId|''>(''),[msg,setMsg]=useState('');
+ const [view,setView]=useState<FoundingView|null>(null),[purpose,setPurpose]=useState<Good|'all'|''>(''),[msg,setMsg]=useState('');
  const [chosen,setChosen]=useState<ScoutedSite>(),[site,setSite]=useState<ScoutedSite>();
  const g=engine.game;
  const cap=g.state.buildings.find(b=>b.id===g.state.settlements?.capital)??g.state.buildings.find(b=>b.team===0&&b.type==='townhall');
@@ -48,12 +48,14 @@ export function FoundingCard({engine,onDone}:{engine:Engine;onDone:()=>void}){
  if(!view||!site)return <section className="hw-hl-found" aria-label="Found a hearth"><small>No suitable site yet. Explore or send scouts.</small>
   {alternatives}<button type="button" onClick={onDone}>Close</button></section>;
  const found=async(c:Charter)=>{
-  const r=await engine.dispatch({kind:'found-town',x:view.spot.x,z:view.spot.z,charter:c,speciality:c==='daughter'?undefined:spec||undefined});
+  const r=await engine.dispatch({kind:'found-town',x:view.spot.x,z:view.spot.z,charter:c,purpose:c==='daughter'?undefined:purpose||undefined});
   setMsg(r.reason);if(r.accepted){engine.pushHud();onDone();}else engine.pushHud();
  };
  return <section className="hw-hl-found" aria-label="Found a hearth">
   <h4>{site.name}</h4>
   <small>{site.where} · {hallRequirements(g,site).bill}</small>
+  <label className="hw-hl-row">Work <select aria-label="Work of the new town" value={view.purposes.some(p=>p.id===purpose)?purpose:''} onChange={e=>setPurpose(e.target.value as Good|'all'|'')}>
+   <option value="">Auto</option>{view.purposes.map(p=><option key={p.id} value={p.id}>{p.label}</option>)}</select></label>
   <div className="hw-hl-charters">{view.charters.map(c=><button key={c.charter} type="button"
    className={c.recommended?'hw-primary':''} disabled={!!view.issue||view.party.people===0} title={c.warn??view.issue??c.control}
    onClick={()=>found(c.charter)}>
@@ -66,8 +68,6 @@ export function FoundingCard({engine,onDone}:{engine:Engine;onDone:()=>void}){
    {view.stakes.map(t=><small key={t}>{t}</small>)}
    {view.charters.map(c=><p key={c.charter} className="hw-hl-line"><b>{c.label}</b> · {c.allegiance===null?'Independent':c.allegiance+' allegiance'}<small>{c.summary}</small>{c.warn&&<small className="hw-hl-warn">{c.warn}</small>}</p>)}
    <small>{view.party.note}</small>
-   <label className="hw-hl-row">Speciality <select aria-label="Speciality for the new hall" value={spec} onChange={e=>setSpec(e.target.value as SpecialityId)}>
-   <option value="">General</option>{SPECIALITY_IDS.map(id=><option key={id} value={id}>{SPECIALITY_LABELS[id]}{id===view.speciality.id?' (suggested)':''}</option>)}</select></label>
   </details>
   {alternatives}
   {view.issue&&<small className="hw-hl-warn">{view.issue}</small>}

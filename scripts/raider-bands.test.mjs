@@ -37,7 +37,7 @@ test('they come over the edge of the map: by sea where there is open water, on f
 test('a band sails to the second town, robs it, and what it learns goes home with it',()=>seeded(()=>{
  const {g,s,second}=land(),b=band(g),c=bandTargets(g,b,homeBeyond(g,b),16).find(x=>x.town.hall===second);assert.ok(c);c.aim='food';
  assert.ok(setOut(g,b,c));const crew=bandAbroad(g,b);assert.equal(b.people+crew.length,16);assert.ok(crew.every(u=>u.haulage==='canoe'&&u.x>second.x+80));
- let near=1e9;run(g,900,()=>{for(const u of crew)if(u.hp>0)near=Math.min(near,Math.hypot(u.x-second.x,u.z-second.z));return !b.raid;});
+ let near=1e9;const ships=new Set(crew.map(u=>u.boat?.id));assert.ok(crew.every(u=>u.boat)&&ships.size<=Math.ceil(crew.length/4),'they share real ships');run(g,900,()=>{for(const u of crew)if(u.hp>0)near=Math.min(near,Math.hypot(u.x-second.x,u.z-second.z));return !b.raid;});
  assert.ok(near<35,`came within ${near|0} m`);assert.ok(!b.raid,'everybody is home or dead: '+JSON.stringify(bandAbroad(g,b).map(u=>[u.x|0,u.z|0,u.workReason,u.frontierArrival?.phase])));
  const m=b.known.find(k=>k.hall===second.id);assert.ok(m&&m.team===0);assert.ok(m.got+m.lost>0,JSON.stringify(m));assert.deepEqual(g.simulationErrors,[]);
 }));
@@ -159,4 +159,10 @@ test('a town shut in by stakes on every side is still come at, and the stakes ar
  s.walkDirty=true;g.rebuildWalk();const b=band(g,{people:26,bearing:Math.PI/2});b.chief.bold=1;assert.ok(setOut(g,b,{town:townsOf(g).find(t=>t.hall===second),aim:'burn',count:12,score:1,guard:4,why:''}));
  let struck=false,burnt=false;run(g,700,()=>{const c=bandAbroad(g,b);struck||=c.some(u=>ring.includes(u.target));burnt||=s.fires.burning.some(f=>ring.some(w=>w.id===f.bid));return ring.some(w=>w.hp<=0)||!b.raid;});
  console.log('struck',struck,'burnt',burnt,'down',ring.filter(w=>w.hp<=0).length);assert.ok(struck);assert.ok(ring.some(w=>w.hp<=0),'nothing gave way');assert.deepEqual(g.simulationErrors,[]);
+}));
+test('a large band comes in several ships side by side, not one behind the other',()=>seeded(()=>{
+ const {g,s,second}=land(),b=band(g,{people:44});assert.ok(setOut(g,b,{town:townsOf(g).find(t=>t.hall===second),aim:'burn',count:30,score:1,guard:9,why:''}));
+ const ships=()=>[...new Set(bandAbroad(g,b).map(u=>u.boat?.id))].map(id=>s.boats.find(x=>x.id===id)).filter(Boolean);assert.ok(ships().length>=2,`${ships().length} ships`);let across=0,n=0;
+ run(g,60,()=>{const l=ships(),f=l[0]?.facing??0;if(l.length<2||n++<20)return false;const side=l.map(x=>x.x*Math.cos(f)-x.z*Math.sin(f)),far=l.map(x=>x.x*Math.sin(f)+x.z*Math.cos(f)),w=Math.max(...side)-Math.min(...side),d=Math.max(...far)-Math.min(...far);if(w>d)across++;return false;});
+ assert.ok(across>n*.5,`abreast in ${across} of ${n} looks`);
 }));

@@ -1,3 +1,4 @@
+import {nodeShunned} from './strayPeople';
 import {roomForMore} from './mind/outlook';
 import {facePlaces} from './rockFace';
 import {beginCrewCount,endCrewCount,onceAStep,peopleByTeam,crewRoll,searchesFromRoll} from './practiceBuilderRegistry';
@@ -62,6 +63,7 @@ import {COOK_WOOD_SLOTS} from './foodSafeguards';
 import {plentyOf,resourceFull} from "./storageCaps";
 import {foodPlenty} from "./storePlanning";
 import {lodeOf} from "./ladder/tinLode";
+import {purposeCall,purposeSeams} from "./settlements/purpose";
 import {terrainInfluenceActive,terrainInfluenceBuild,terrainInfluenceReader} from "./terrainInfluenceRuntime";
 import {scanIndicesIn} from "./resourceGrid";
 
@@ -853,6 +855,7 @@ export class WorkBoard {
       if (t.age >= 2)
         for (const n of g.state.iron) if (n.amount > 0) add(n, "iron", rockSlots(n,"iron"), 40 - t.iron * 0.25);
       }
+      for(const n of purposeSeams(g,t.id))add(n,"copper",Math.max(2,rockSlots(n,"copper")),45); // tin, salt springs, silver: only for the town that came for them
       const tamedBy=new Set<number|undefined>(g.state.units.filter(u=>u.hp>0&&u.team===t.id&&u.tamingWork).map(u=>u.tamingWork!.animal)); // PERF2: once per rebuild instead of a scan of every resident per animal
       const hideBoost=reserve>=240?hideHuntBoost(g,t.id):0;
       const protection=new Map<Critter['species'],boolean>();
@@ -1010,6 +1013,7 @@ export class WorkBoard {
       const record=u.skills,weight=(u.profession===skill?100:0)+(record?Math.round(entryMastery(record,skill)*55+(skillAptitude(record,skill)-.7)*20):0);professionWeights.set(skill,weight);return weight;
     };
     const foodRange=urgent?200:100;
+    const call=u.jobLock||urgent?null:purposeCall(g,u,()=>reserve()>=240&&!heldToFood),TOWN_WORK=220; // what the town is there for goes before the other work of a fed town, for at most half its hands
     let detour:ReturnType<typeof timberDetour>|undefined;
     let distant=null as Task|null,distantScore=-Infinity;
     const consider = (task: Task, districtChecked = false): void => {
@@ -1024,7 +1028,7 @@ export class WorkBoard {
         const dist0=Math.hypot(task.node.x - u.x, task.node.z - u.z);
         const bonus0=u.team === 0 && ((g.state.laborPolicy === "wood" && task.kind === "wood") || (g.state.laborPolicy === "stone" && task.kind === "stone") || (g.state.laborPolicy === "hunt" && "species" in task.node))
           ? (reserve()<90?80:240) : 0;
-        const ub=task.priority + professionBonus(task) + bonus0 + (labour?labour[task.kind]:0) + sowingCeiling + (materialPriorities?.[task.kind]||0) + (task.kind==='wood'?35:0) - dist0 * 0.8;
+        const ub=task.priority + professionBonus(task) + bonus0 + (labour?labour[task.kind]:0) + sowingCeiling + (materialPriorities?.[task.kind]||0) + (task.kind==='wood'?35:0) + (call?TOWN_WORK:0) - dist0 * 0.8;
         if (ub <= score) return;
       }
       if (u.team === 0 && !("type" in task.node) &&
@@ -1046,9 +1050,11 @@ export class WorkBoard {
       if(u.team===0&&task.kind!=="food"&&!(u.jobLock&&u.job===task.kind)&&(guardTouched=true,foodGuardHolds(g,u)))return;
       if(heldToFood&&task.kind!=="food"&&!(u.jobLock&&u.job===task.kind))return;
       if (u.jobLock && u.job && task.kind !== u.job) return;
-      if(materialTargets&&!u.jobLock&&RIVAL_MATERIALS.includes(task.kind)&&materialStocks[task.kind as RivalMaterialKind]>=materialTargets[task.kind as RivalMaterialKind])return;
+      const called=!!call&&task.kind!=='build'&&call(task.kind,task.node),seam=task.kind==='copper'&&lodeOf(task.node as ResourceNode)!==null;
+      if(seam&&!called&&!u.jobLock)return;
+      if(materialTargets&&!u.jobLock&&!seam&&RIVAL_MATERIALS.includes(task.kind)&&materialStocks[task.kind as RivalMaterialKind]>=materialTargets[task.kind as RivalMaterialKind]*(called?3:1))return; // a town that digs for a living digs for trade too
       if (u.huntOnly && !urgent && reserve()>=90 && !("species" in task.node)) return;
-      if (u.blockedTask === task.node.id && (u.retryWorkAt || 0) > g.state.time) return;
+      if (u.blockedTask === task.node.id && (u.retryWorkAt || 0) > g.state.time || nodeShunned(g,u.team,task.node.id)) return;
       if ("hp" in task.node && task.node.hp <= 0 && !("species" in task.node&&huntable(g,task.node,u.team))) return;
       if ("amount" in task.node && task.node.amount <= 0) return;
       if(task.kind==='build'){const b=task.node as Building;if(sharedWorkRoutes&&b.sitePreparation&&b.sitePreparation.completedAt===undefined&&b.sitePreparation.cancelledAt===undefined&&(u as {sitePreparationId?:number}).sitePreparationId!==b.id)return; // START1: a site still being cleared takes its clearing crew (capped) from the site review, not idle builders from the board
@@ -1063,7 +1069,7 @@ export class WorkBoard {
       // Routine labor must not chase a herd or successive trees across the world.
       // New settlements have their own hall; scouts and traders travel separately.
       if (u.team !== 0 && !("type" in task.node) &&
-          !workRange!(task.node.x,task.node.z,task.kind as ResKind)) return;
+          !called&&!workRange!(task.node.x,task.node.z,task.kind as ResKind)) return;
       const lumberWork = task.kind === "wood" && lumberSites().some(b=>Math.hypot(b.x-task.node.x,b.z-task.node.z)<=LUMBER_R);
       // An explicit timber focus may use discovered forests beyond routine range.
       // Connectivity, danger checks and the two-cutter reservation still apply.
@@ -1123,7 +1129,7 @@ export class WorkBoard {
       const directMeal=task.kind==='food'&&(('kind' in task.node&&task.node.kind==='forage')||
         (harvestingField&&!rawCerealField(task.node as Building)));
       const quickMeal=urgent&&directMeal&&!fuel?1200-distance*2-count*20:0;
-      const value = quickMeal + priority + professionBonus(task) + immediate + bonus + (localFood&&task.kind==="food"?200:0) + (labour&&(task.kind==='wood'||task.kind==='stone'||task.kind==='build')?labour[task.kind]:0) + sowing + (materialPriorities?.[task.kind]||0) + (lumberWork ? 35 : 0) - distance * 0.8 - count * 15;
+      const value = quickMeal + priority + professionBonus(task) + immediate + bonus + (localFood&&task.kind==="food"?200:0) + (labour&&(task.kind==='wood'||task.kind==='stone'||task.kind==='build')?labour[task.kind]:0) + sowing + (seam?0:materialPriorities?.[task.kind]||0) + (called?TOWN_WORK:0) + (lumberWork ? 35 : 0) - distance * 0.8 - count * 15;
       if(value>score&&sharedWorkRoutes&&task.kind==='wood'&&distance<=LOCAL_TIMBER_RANGE&&
          !u.jobLock&&!u.haulage&&!u.boat&&!u.hullRecovery&&!(u.team===0&&g.chopMarks.has(task.node.id))){
         detour??=timberDetour(g,u);
@@ -1178,7 +1184,7 @@ export class WorkBoard {
         (u.jobLock&&u.job&&u.job!=='wood'&&(u.team!==0||foodGuardFresh(g)))||
         (u.team===0&&g.state.laborPolicy==='food'&&!fuel&&!(u.jobLock&&u.job==='wood'))||
         heldToFood&&!(u.jobLock&&u.job==='wood')||
-        (materialTargets&&!u.jobLock&&materialStocks.wood>=materialTargets.wood)||
+        (materialTargets&&!u.jobLock&&materialStocks.wood>=materialTargets.wood*(call?3:1))||
         (u.team===0&&guardTouched&&foodGuardFresh(g)&&!(u.jobLock&&u.job==='wood')&&foodGuardHolds(g,u));
       // Reject other towns' trees before materialising tasks. A live mark
       // overrides the boundary, and urgent or directed crews have no limit.

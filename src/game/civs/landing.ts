@@ -35,6 +35,8 @@ import {CITY_LEADERS,BUILDINGS} from '../constants';
 import {resetSocietySlot,slotBlocker} from './slotReset';
 import {SURVIVAL_RULES} from '../survivalNeeds';
 import {nearestFreshWater} from '../waterWorks';
+import {makingLandfall} from '../autoKnown';
+import {insidePreparationFootprint} from '../sitePreparation';
 import {generateRivalProfiles,COMPETENCE_AXES} from '../rivalCompetence';
 
 export const LANDING_RULES={version:1,cap:ARRIVAL_RULES.slotCap,
@@ -138,8 +140,8 @@ function anchors(g:Game,side:RumourSide,kind:ArrivalKind,seed:number):{x:number;
 }
  /** A free and viable frontier, ranked by separation, resources and room
   * before settling. No diplomatic arrival is an automatic land grant. */
-export const findArrivalSite=(g:Game,team:number,side:RumourSide,kind:ArrivalKind,seed:number):Point|null=>whileLanding(g,()=>searchArrivalSite(g,team,side,kind,seed));
-function searchArrivalSite(g:Game,team:number,side:RumourSide,kind:ArrivalKind,seed:number):Point|null{
+export const findArrivalSite=(g:Game,team:number,side:RumourSide,kind:ArrivalKind,seed:number):Point|null=>whileLanding(g,()=>makingLandfall(g,()=>arrivalSite(g,team,side,kind,seed)));
+function arrivalSite(g:Game,team:number,side:RumourSide,kind:ArrivalKind,seed:number):Point|null{
  const L=LANDING_RULES,f=landingFrame(g),unclaimed=arrivalGround(g),resources=resourceSurvey(g),points=anchors(g,side,kind,seed);
  // Distant coasts/rivers are useful survey anchors even after world expansion.
  const home=g.campOf(0);
@@ -268,6 +270,8 @@ function comeAshore(g:Game,rumour:Rumour,strength?:Strength,peerSize=0,nearPlaye
  else if(settlers)for(const [i,type] of [...Array.from({length:Math.max(2,Math.ceil(band/3))},()=>'farm' as const),'hearth' as const].entries()){
   const a=i*2.39996,spot=g.findDryFoundation(type,site.x+Math.cos(a)*24,site.z+Math.sin(a)*24,60,(x,z)=>g.placementValid(type,x,z,team));if(spot)g.state.buildings.push(g.makeBld(type,spot.x,spot.z,team));
  }
+ // what stood where they built was felled and picked up for it
+ for(const b of g.state.buildings)if(b.team===team)for(const [list,into] of [[g.state.trees,'wood'],[g.state.stones,'stone'],[g.state.forage,null]] as const)for(const n of list)if(n.amount>0&&(n.kind==='tree'||n.kind==='stone'||n.kind==='forage')&&insidePreparationFootprint(b,n)){if(into)t[into]+=n.amount;n.amount=0;}
  g.state.walkDirty=true;
  const byFoot=f.pangaea,people:number[]=[];
  const from=byFoot?{x:site.x+d.x*LANDING_RULES.walkInMetres,z:site.z+d.z*LANDING_RULES.walkInMetres}:site;

@@ -1,7 +1,9 @@
 import {beginHullLossRecovery,hullLossRecoveryAI} from './hullLossRecovery';
 import {seaExplorationOwnsBoat} from './seaExplorationReservations';
 import {SAILING_RULES} from './sailingRules';
-import {sailForce,sailRigProject} from './boatSailing';
+import {sailForce,sailRigProject,sailingWind} from './boatSailing';
+import {offWindAngle,sailPolar,strengthFactor} from './wind';
+import {planTemplate,sectionDef} from './ships/sections';
 import{BOAT_CLASSES,BOAT_PRACTICE_RULES,boatClass,boatClassIssue,boatServiceProject,type NewBoatClass,type HullOrder}from'./boatClasses';
 import{recordHullBuilt}from'./boatPractice';
 import{planBoatProfile}from'./ships/profile';
@@ -14,17 +16,28 @@ import type {Game} from './sim';
 import type {Unit,Building} from './types';
 import {HAULAGE,beginHaulageWork,resumeHaulageProject} from './haulage';
 import {waterNavigation} from './waterTravel';
+import {waterChart} from './waterNavigation';
 import {driftAt} from './riverCurrents';
 import {navalSpeedFactor} from './navalFleet';
 import {hullLimit} from './sea/harbour';
 import {freightLoads,tradeOfHull} from './shipHold';
-export type Riverboat={id:number;team:number;dock:number;x:number;y:number;z:number;facing:number;captain?:number;hp:number;capacity:number;hullClass?:NewBoatClass;exploration?:BoatExploration;sailRig?:import('./sailingRules').SailRig;/** Sectional hull plan id (src/game/ships, P5). Absent = the boat keeps its hullClass and behaves as before. */planId?:string;/** what she is out to do (sea/war.ts) */war?:import('./sea/war').WarOrder;/** how fiercely she burns */burning?:number;/** goods taken from other ships, landed at her next harbour */prize?:import('./tradeByWater').HoldLot[]};
+export type Riverboat={id:number;team:number;dock:number;x:number;y:number;z:number;facing:number;captain?:number;hp:number;capacity:number;hullClass?:NewBoatClass;exploration?:BoatExploration;sailRig?:import('./sailingRules').SailRig;/** Sectional hull plan id (src/game/ships, P5). Absent = the boat keeps its hullClass and behaves as before. */planId?:string;/** what she is out to do (sea/war.ts) */war?:import('./sea/war').WarOrder;/** how fiercely she burns */burning?:number;/** share of her oars still whole (absent = all) */oars?:number;/** goods taken from other ships, landed at her next harbour */prize?:import('./tradeByWater').HoldLot[]};
 export const BOAT_COST={wood:BOAT_CLASSES.riverboat.wood,stone:BOAT_CLASSES.riverboat.stone,seconds:BOAT_CLASSES.riverboat.seconds,seats:BOAT_CLASSES.riverboat.seats};
 // Gameplay tuning for more thrust with diminishing gains as resistance rises.
 export const ROWING_CREW_EXPONENT = 0.12;
 export function canRowRiverboat(g:Game,u:Unit){return u.hp>0&&(!u.prisoner||u.prisoner.phase==='released')&&!isDependent(g,u);}
 export function riverboatRowers(g: Game, crew: Unit[]) {
  return crew.filter(u => u.boat?.phase === 'aboard' && canRowRiverboat(g,u)).length;
+}
+const rigs=new Map<string,{rig:number;oars:boolean;steam:boolean}>();
+/** What drives a ship built by plan: how much her rig adds, and whether she has oars. */
+export function driveOf(planId?:string){if(!planId)return null;let d=rigs.get(planId);if(!d){const p=planTemplate(planId);if(!p)return null;let rig=1;for(const id of p.sections){const s=sectionDef(id);if(s?.slot==='rig')rig*=s.speed;}
+ rigs.set(planId,d={rig,oars:p.sections.some(id=>id==='propulsion.benches'||id==='propulsion.oars'||id==='keel.longDugout'||id==='keel.dugoutPair'||id==='keel.logs'),steam:p.sections.some(id=>id==='propulsion.steam'||id==='propulsion.screw')});}return d;}
+/** Oars go in any wind, for as long as they are whole; a sail draws well with the wind behind or beside her and not at all against it. Set against the rig's own figure, which is an ordinary wind. */
+export function windDrive(g:Game,b:Riverboat,heading:number):number{
+ const d=driveOf(b.planId);if(!d||d.steam)return 1;const whole=.3+.7*(b.oars??1);if(d.rig<=1)return d.oars?whole:1;
+ const w=sailingWind(g,b),sail=sailPolar(offWindAngle(heading,{toward:w.directionRadians}))*strengthFactor(w.strength);
+ return d.oars?Math.max(whole/d.rig,Math.min(1.15,sail)):Math.max(.42,Math.min(1.2,sail));
 }
 export function riverboatLoadSpeed(g: Game, id: number) {
  const boat = g.state.boats?.find(b => b.id === id && b.hp > 0);
@@ -37,7 +50,7 @@ export function riverboatLoadSpeed(g: Game, id: number) {
     (1-BOAT_PRACTICE_RULES.minimumConditionSpeed)*Math.min(1,boat.hp/hull.maxHp))
   : 1;
  const force=sailForce(g,boat,g.state.units.find(u=>u.id===boat.captain)?.facing??boat.facing);
- return vesselLoad(boat,crew,freightLoads(g,id)).pace * Math.max(rowing*SAILING_RULES.minimumRaisedRowingFraction,rowing+force.bonus-force.drag) * hullPace * navalSpeedFactor(g,boat);
+ return vesselLoad(boat,crew,freightLoads(g,id)).pace * Math.max(rowing*SAILING_RULES.minimumRaisedRowingFraction,rowing+force.bonus-force.drag) * hullPace * navalSpeedFactor(g,boat) * windDrive(g,boat,g.state.units.find(u=>u.id===boat.captain)?.facing??boat.facing);
 }
 const crewCache=new WeakMap<Game,{time:number;units:Unit[];count:number;boats:Map<number,Unit[]>}>();
 export function boatCrew(g:Game,id:number){
@@ -97,7 +110,7 @@ export function boatWaterLabel(nav:{width:number;labels:ArrayLike<number>},cell:
  return best;
 }
 export function riverboatDestination(g:Game,b:Pick<Riverboat,'x'|'z'>,x:number,z:number,closestWhenUnexplored=false){
- const nav=waterNavigation(g,true),cell=g.world.size/nav.width;
+ const nav=waterChart(g),cell=g.world.size/nav.width;
  const idx=(px:number,pz:number)=>Math.floor((pz+(g.world.size/2))/cell)*nav.width+Math.floor((px+(g.world.size/2))/cell);
  const label=boatWaterLabel(nav,cell,g.world.size,b.x,b.z);if(!label)return null;
  let best:{x:number;z:number}|null=null,score=Infinity;
@@ -177,6 +190,8 @@ export function riverboatAI(g:Game,u:Unit,dt:number){
  if(b.captain===u.id){
   const exploring=boatExplorationAI(g,b,u);
   if(!exploring)u.workReason=u.order==='move'?(b.sailRig?.raised?'Sailing and rowing':'Rowing riverboat'):'At the helm · click a water destination';
+  // a blow taken in the fight can leave the helmsman reckoned at the sea floor; the ship would lie there for ever
+  if(Math.abs(u.y-b.y)>.6)u.y=b.y;
   if(u.order==='move'&&g.steer(u,dt)){u.order='hold';}
  }else u.workReason='Aboard riverboat';
  return true;
@@ -210,8 +225,10 @@ export function syncRiverboats(g:Game,dt=0){
   applyBoatDrift(g,b,dt,captain);
   if(captain){captain.x=b.x;captain.z=b.z;}
   b.y=g.waterAt(b.x,b.z)+.16;
-  let seat=0;for(let i=0;i<aboard.length;i++){
+  let seat=0;const plan=b.planId?boatClass(b):undefined,across=plan&&plan.beam>=4?3:2,rows=Math.max(1,Math.ceil((aboard.length-1)/across)),step=plan?Math.min(1.2,plan.length*.7/rows):0;
+  for(let i=0;i<aboard.length;i++){
    const u=aboard[i];if(u===captain)continue;
+   if(plan){const k=seat++,row=Math.floor(k/across),side=(k%across-(across-1)/2)*Math.min(1.1,plan.beam*.55/(across-1)),z=(row-(rows-1)/2)*step;u.x=b.x+Math.cos(b.facing)*side+Math.sin(b.facing)*z;u.z=b.z-Math.sin(b.facing)*side+Math.cos(b.facing)*z;u.y=b.y;u.facing=b.facing;u.vx=0;u.vz=0;continue;}
    const offset=(i-2)*.8;if(b.hullClass){const k=seat++,side=b.hullClass==='scoutCanoe'?0:(k%2?1:-1)*.8,z=b.hullClass==='scoutCanoe'?-1.2:(Math.floor(k/2)-1.5)*1.2;u.x=b.x+Math.cos(b.facing)*side+Math.sin(b.facing)*z;u.z=b.z-Math.sin(b.facing)*side+Math.cos(b.facing)*z;}else{u.x=b.x+Math.sin(b.facing)*offset;u.z=b.z+Math.cos(b.facing)*offset;}u.y=b.y;u.facing=b.facing;u.vx=0;u.vz=0;
   }
  }

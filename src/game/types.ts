@@ -284,7 +284,7 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   workCheckAt?: number;
   blockedTask?: number;
   retryWorkAt?: number;
-  emergency?: { until: number; job: ResKind | null; jobLock: boolean; autoArmed: boolean; defending?: boolean; rallyHall?: number; rush?: boolean; /** answering the horn: where the enemy was last seen, or where to keep watch */horn?:{x:number;z:number;fetch?:true};
+  emergency?: { /** snatched up to fight with, dropped when the alarm is over */grab?:'stick'|'stone'; until: number; job: ResKind | null; jobLock: boolean; autoArmed: boolean; defending?: boolean; rallyHall?: number; rush?: boolean; /** answering the horn: where the enemy was last seen, or where to keep watch */horn?:{x:number;z:number;fetch?:true};
     resume?: { order: "move" | "hold" | "explore" | "trade"; tx: number; tz: number; station: boolean } };
   attackDestination?: { x: number; z: number } | null;
   playerTactical?:import("./playerTactical").PlayerTacticalOrder;
@@ -364,7 +364,8 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   hullRecovery?:import('./hullLossRecovery').HullLossRecovery;
   boat?: {id:number;phase:'boarding'|'aboard'|'landing';x?:number;z?:number};
   plantingWork?: {treeId:number;progress:number};
-  weaponWork?: {kind: "spear" | "bow" | "blade"; progress:number; duration:number; workplace:number; paused?:boolean};
+  /** arrows in the quiver; not counted yet = full */arrows?:number;/** the bow put by while a knife is out */bowAside?:import('./arms/quiver').BowAside;shield?:import('./arms/shields').Shield;
+  weaponWork?: {kind: "spear" | "bow" | "blade" | "arrows" | "shield"; material?:import('./arms/goods').ShieldKind; progress:number; duration:number; workplace:number; paused?:boolean};
   combatXP?: number;
   target: Unit | Building | null;
   wanderT: number;
@@ -385,6 +386,8 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   parents?: number[];
   /** household it belongs to, and dyed cloth it wears (src/game/wealth) */
   house?:number;fine?:import('./wealth/state').FineDress;
+  /** carrying food out and goods back between two towns of one people */
+  townRun?:import('./settlements/townRuns').TownRun;
   foundingJourney?: {x:number;z:number;leader:boolean;timber?:number;rations?:number;reclaimId?:number};
   /** hunger refugee of another society walking to the player's hall (src/game/refugees.ts); rides the foundingJourney slot */
   refugee?: {home:number;phase:'walking'|'waiting'|'home';year:number};
@@ -447,6 +450,9 @@ export type Building = {
   equipmentPractice?:import('./equipmentCraft').EquipmentPractice;
   /** Bounded delivered-food history, not an independent inventory. */
   localFoodFlow?:import('./settlements/economy').HallFoodFlow;
+  /** what a town is there for, and what lies in it (settlements/purpose.ts, townRuns.ts) */
+  townPurpose?:import('./settlements/purpose').TownPurpose;
+  townHold?:import('./settlements/townRuns').TownHold;
   /** Cumulative actual inter-town raw material receipts, never stock. */
   townResourceFlow?:import('./townResourceDelivery').TownResourceFlow;
   /** Stone building hardened once with dressed stone and lime (masonry.ts); absent on old saves. */
@@ -475,7 +481,7 @@ export type Building = {
   /** Graded slope model: the foundation this site needs and the extra goods/labour it was charged (optional; absent on level sites and old saves). */
   site?:import('./slopeTiers').SiteRecord;
   /** Forces layer only (F3): structure state when not Sound, storeys when raised, bracing, and a pending raise/brace job. Absent elsewhere. */
-  stress?:import('./forces/buildings').BuildingStress;/** aisledVersion worlds: rows of interior posts a wide hall stands on (see buildingTraits AISLE_RULES); absent = clear span */aisled?:number;storeys?:number;braced?:true;frameJob?:'raise'|'brace';
+  stress?:import('./forces/buildings').BuildingStress;/** aisledVersion worlds: rows of interior posts a wide hall stands on (see buildingTraits AISLE_RULES); absent = clear span */aisled?:number;storeys?:number;/** upper floors over a workplace that people live on (townDensity.ts) */lodging?:number;braced?:true;frameJob?:'raise'|'brace';
   id: number;
   kind: "building";
   type: BldType;
@@ -588,7 +594,7 @@ export type Projectile = {
   ty: number;
   tz: number;
   target: Unit | Building | null;
-  /** gone wide: it falls at tx, tz */stray?:true;
+  /** only for practice, or loosed under older rules */stray?:true;/** metres a second, turned down by the earth's pull and by nothing else */vx?:number;vy?:number;vz?:number;/** how well this arrow suited the one it was meant for */meant?:number;
   speed: number;
   life: number;
   dmg: number;
@@ -761,6 +767,7 @@ export type GameState = {
   rivalInvasion?:import('./rivalInvasion').InvasionState;
   /** what each people learned of taking towns: tries and wins by plan (campaign/tactics.ts) */
   warLessons?:Record<string,import('./campaign/tactics').Lessons>;
+  reliefs?:import('./campaign/relief').Relief[];
   warAccounts?:import('./campaign/account').WarAccount[];
   towerPlacement?:import('./towerPlatforms').TowerPlatform;
   fibre?:import('./fibre').FibreState;
@@ -936,6 +943,7 @@ export type GameState = {
   /** Set only while the player is on another world: the town there, and where the old world is kept (src/game/eras/solar/world.ts). */
   away?: import('./eras/solar/world').Away;
   projectiles: Projectile[];
+  /** arrows lying where they fell */fallenArrows?:import('./arms/quiver').FallenArrows[];armsGoods?:1;/** everybody trains in winter, as the player wishes */winterTraining?:boolean;
   floaters: Floater[];
   particles: Particle[];
   selBld: Building | null;
@@ -959,6 +967,7 @@ export type GameState = {
   event: "none" | "herd";
   eventT: number;
   weather: Weather;
+  /** snow lying at home, 0..1, and whether it is falling now (winterWeather.ts); absent = none */snow?: number;snowfall?: true;
   weatherT: number;
   birthT: number;
   marketT: number;

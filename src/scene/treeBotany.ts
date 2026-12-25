@@ -11,6 +11,10 @@ import {heroPass,type Seg} from './treeHero';
 export type V3=[number,number,number];
 /** 0 full, 1 mid, 2 hero (the full tree plus the near-detail pass of treeHero.ts: same skeleton, more twigs, leaves, bark relief, fruit); the hero tier is built from the lod 0 skeleton with a separate generator */
 type Lod=0|1|2;
+/** PLAIN CUT: every mass of leaves is one lump with flat faces, every bough a flat blade: the same species on the same skeletons, of one make with the block
+ *  people and houses. No see-through cards, so the graphics card draws each spot of the screen once instead of ten times. */
+let CUT=false;
+export const setTreeCut=(v:boolean)=>{CUT=v;};export const treeCut=()=>CUT;
 const add=(a:V3,b:V3):V3=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],sub=(a:V3,b:V3):V3=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],mul=(a:V3,k:number):V3=>[a[0]*k,a[1]*k,a[2]*k],len=(a:V3)=>Math.hypot(a[0],a[1],a[2]);
 const norm=(a:V3):V3=>{const l=len(a)||1;return [a[0]/l,a[1]/l,a[2]/l];},cross=(a:V3,b:V3):V3=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dot=(a:V3,b:V3)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 const lerp=(a:number,b:number,t:number)=>a+(b-a)*t,clamp=(v:number,a=0,b=1)=>v<a?a:v>b?b:v,mix=(a:Rgb,b:Rgb,t:number):Rgb=>[lerp(a[0],b[0],t),lerp(a[1],b[1],t),lerp(a[2],b[2],t)];
@@ -84,6 +88,7 @@ const bez=(p0:V3,p1:V3,p2:V3,t:number):V3=>{const u=1-t;return [u*u*p0[0]+2*u*t*
 function curve(p0:V3,p1:V3,p2:V3,n:number){return Array.from({length:n},(_,i)=>bez(p0,p1,p2,i/(n-1)));}
 /** One leaf card (two triangles): centre-anchored, tangent to the crown shell, normals blended with the crown proxy. */
 function card(a:Acc,cr:Crown,p:V3,right:V3,up:V3,hw:number,hh:number,tile:number,shed:number,leafAmt=1,shadeK=1,nBias=.7,anchorBase=false,loc?:{c:V3;r:V3}){
+ if(CUT){const o=anchorBase?0:hh,P=[add(p,mul(up,-o)),add(add(p,mul(right,hw*.8)),mul(up,hh*.9-o)),add(p,mul(up,2*hh-o)),add(add(p,mul(right,-hw*.8)),mul(up,hh*.9-o))],n=cross(right,up),id=P.map(q=>{const c=shade(cr,q);return a.v(q,n[1]<0?mul(n,-1):n,SOLID_UV,[c[0]*shadeK,c[1]*shadeK,c[2]*shadeK],leafAmt,shed);});a.tri(id[0],id[1],id[2]);a.tri(id[0],id[2],id[3]);return;}
  const own=cross(right,up),[u0,v0,u1,v1]=tileUV(tile),o=anchorBase?0:hh;
  const corners:[V3,[number,number]][]=[[add(add(p,mul(right,-hw)),mul(up,-o)),[u0,v0]],[add(add(p,mul(right,hw)),mul(up,-o)),[u1,v0]],[add(add(p,mul(right,hw)),mul(up,2*hh-o)),[u1,v1]],[add(add(p,mul(right,-hw)),mul(up,2*hh-o)),[u0,v1]]];
  const ids=corners.map(([q,uv])=>{const c=shade(cr,q);let k=shadeK,wr=1;if(loc){const dy=clamp((q[1]-loc.c[1])/loc.r[1],-1,1);k*=.66+.4*(dy*.5+.5);wr=1+.1*dy;}return a.v(q,proxyNormal(cr,q,own,nBias),uv,[c[0]*k*wr,c[1]*k,c[2]*k/wr],leafAmt,shed);});
@@ -100,9 +105,18 @@ function core(a:Acc,cr:Crown,c:V3,r:V3,detail:number,rnd:()=>number,dark=.8,shed
  }
  for(let i=0;i<ids.length;i+=3)a.tri(ids[i],ids[i+1],ids[i+2]);ico.dispose();
 }
+/** One cut lump of leaves: corners pushed in and out, flat beneath; falls as a whole in its own week of autumn. */
+function lump(a:Acc,cr:Crown,c:V3,r:V3,detail:number,rnd:()=>number,lum=1){
+ const ico=new THREE.IcosahedronGeometry(1,detail),pos=ico.attributes.position,map=new Map<string,number>(),ids:number[]=[],shed=.05+.9*rnd(),yaw=rnd()*6.28,ca=Math.cos(yaw),sa=Math.sin(yaw);
+ for(let i=0;i<pos.count;i++){const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i),key=`${Math.round(x*1e3)},${Math.round(y*1e3)},${Math.round(z*1e3)}`;let id=map.get(key);
+  if(id===undefined){const l=Math.hypot(x,y,z),d=.86+.28*rnd(),ux=(x*ca-z*sa)/l,uy=y/l,uz=(x*sa+z*ca)/l,p:V3=[c[0]+ux*r[0]*d,c[1]+uy*r[1]*d*(uy<0?.72:1),c[2]+uz*r[2]*d],q=shade(cr,p),k=lum*(.78+.26*(uy*.5+.5));id=a.v(p,norm([ux/r[0],uy/r[1],uz/r[2]]),SOLID_UV,[q[0]*k,q[1]*k,q[2]*k],1,shed);map.set(key,id);}
+  ids.push(id);}
+ for(let i=0;i<ids.length;i+=3)a.tri(ids[i],ids[i+1],ids[i+2]);ico.dispose();
+}
 type ClumpOpt={c:V3;r:V3;n:number;tile:number;size:[number,number];flat?:number;droop?:number;rnd:()=>number;coreDetail?:number;coreDark?:number;lum?:number;sizeBoost?:number};
 /** Clump of leaf cards over a shell, plus an inner core. `flat` lays cards toward horizontal (pads); `droop` hangs them (willow, eucalypt). */
 function clump(a:Acc,cr:Crown,o:ClumpOpt){
+ if(CUT){const R=o.r[0],up=1+.42*(1-(o.flat??0));lump(a,cr,o.c,[R*.96,o.r[1]*up,o.r[2]*.96],R>1.45?1:0,o.rnd,o.lum??1);const n=R>1.45?2:0;for(let i=0;i<n;i++){const th=(i+o.rnd()*.6)/n*Math.PI*2,k=.46+.16*o.rnd();lump(a,cr,[o.c[0]+Math.cos(th)*R*.72,o.c[1]+(o.rnd()-.3)*o.r[1]*.8,o.c[2]+Math.sin(th)*o.r[2]*.72],[R*k,o.r[1]*k*up,o.r[2]*k],0,o.rnd,o.lum??1);}return;}
  const {c,r,rnd}=o,boost=o.sizeBoost??1,mid=boost>1;
  // mid LOD: the core is the visible lump (displaced, baked light), a few cards only break its outline; near LOD: a small dark core hides behind many cards
  if(o.coreDetail!==undefined&&o.coreDetail>=0)core(a,cr,c,mul(r,mid?.62:.3),mid?0:o.coreDetail,rnd,mid?.8:(o.coreDark??.78)*.5);
@@ -123,7 +137,12 @@ function clump(a:Acc,cr:Crown,o:ClumpOpt){
 }
 /** Strip along a curve for needle boughs, fronds and strands. Width taper per point; `across` fixes the strip's orientation. */
 function strip(a:Acc,cr:Crown,pts:V3[],widths:number[],tile:number,across:V3,shed:number,leafAmt=1,lum=1,tintFn?:(t:number)=>Rgb,nBias=.55){
- const n=pts.length,[u0,v0,u1,v1]=tileUV(tile),base=a.n;
+ const n=pts.length,[u0,v0,u1,v1]=CUT?[SOLID_UV[0],SOLID_UV[1],SOLID_UV[0],SOLID_UV[1]]:tileUV(tile),base=a.n;
+ if(CUT){ // a blade with a fold along its middle, pointed at the end
+  for(let i=0;i<n;i++){const tan=norm(sub(pts[Math.min(n-1,i+1)],pts[Math.max(0,i-1)]));let side=norm(sub(across,mul(tan,dot(across,tan))));if(len(side)<.2)side=norm(cross(tan,UP));const own=norm(cross(side,tan)),up=own[1]<0?mul(own,-1):own,t=i/(n-1),w=widths[i]*(i===n-1?.12:tile===TILE.narrow?1.25:.72);
+   for(const s of [-1,0,1]){const q=add(add(pts[i],mul(side,s*w*.5)),mul(up,s?-w*.16:w*.06)),c=tintFn?tintFn(t):shade(cr,q),k=lum*(s?1:.86);a.v(q,up,SOLID_UV,[c[0]*k,c[1]*k,c[2]*k],leafAmt,shed);}}
+  for(let i=0;i<n-1;i++)for(const s of [0,1]){const p=base+i*3+s;a.tri(p,p+1,p+3);a.tri(p+1,p+4,p+3);}return;
+ }
  for(let i=0;i<n;i++){
   const tan=norm(sub(pts[Math.min(n-1,i+1)],pts[Math.max(0,i-1)]));let side=norm(sub(across,mul(tan,dot(across,tan))));if(len(side)<.2)side=norm(cross(tan,UP));
   const own=norm(cross(side,tan)),t=i/(n-1),v=lerp(v0,v1,t);
@@ -139,7 +158,7 @@ function trunkPath(c:Ctx,height:number,lean:[number,number],n:number,wob:number)
  return out;
 }
 function twigs(c:Ctx,tip:V3,dir:V3,count:number,length:number,rad:number){
- if(c.lod>0)return;
+ if(CUT){count=Math.min(2,count);rad*=1.5;}else if(c.lod>0)return;
  for(let i=0;i<count;i++){
   const a=c.rd()*Math.PI*2,sp=.5+c.rd()*.7,d=norm([dir[0]+Math.cos(a)*sp,dir[1]*.8+c.rd()*.5,dir[2]+Math.sin(a)*sp]),l=length*(.7+c.rd()*.6);
   tube(c.a,[tip,add(tip,mul(d,l*.55)),add(add(tip,mul(d,l)),[0,-.06*l,0])],[rad,rad*.6,rad*.2],3,c.bark,.9);
@@ -187,6 +206,7 @@ function skirt(a:Acc,cr:Crown,at:V3,R:number,h:number,k:number,droop:number,rnd:
  for(let i=0;i<k;i++){const an=i/k*Math.PI*2+rnd()*.3,jr=.78+rnd()*.44,ca=Math.cos(an),sa=Math.sin(an);
   A.push(col([at[0]+ca*R*.52*jr,at[1]+h*.45,at[2]+sa*R*.52*jr],[ca*.6,.7,sa*.6],1.02));B.push(col([at[0]+ca*R*jr,at[1]-h*droop*(.25+.9*rnd()),at[2]+sa*R*jr],[ca,.15,sa],.86));}
  for(let i=0;i<k;i++){const j=(i+1)%k;a.tri(apex,A[i],A[j]);a.tri(A[i],B[i],B[j]);a.tri(A[i],B[j],A[j]);a.tri(under,B[j],B[i]);}
+ if(CUT)return;
  // needle fringe: a drooping needle card on every hem point breaks the outline
  for(let i=0;i<k;i++){const p=[a.pos[B[i]*3],a.pos[B[i]*3+1],a.pos[B[i]*3+2]] as V3,out=norm([p[0]-at[0],0,p[2]-at[2]]),across=cross(out,UP),w2=Math.max(.5,R*.34);
   strip(a,cr,[add(p,mul(out,-R*.22)),add(add(p,mul(out,R*.04)),[0,-.05*h,0]),add(add(p,mul(out,R*.12)),[0,-h*.55,0])],[w2*.7,w2,w2*.5],TILE.needle,across,-1,1,.96,undefined,.5);}
@@ -315,7 +335,7 @@ const cache=new Map<string,TreeGeometry>();
 /** Deterministic: the same (species, variant, lod) always gives the same geometry. */
 /** `cardScale` multiplies every leaf-card count of the species (tree detail steps); 1 is the original tree. Only one non-1 scale is kept cached at a time. */
 export function botanicalTree(speciesId:string,variant:number,lod:Lod=0,cardScale:number=1):TreeGeometry{
- const v=((variant%VARIANTS_PER_SPECIES)+VARIANTS_PER_SPECIES)%VARIANTS_PER_SPECIES,ck=cardScale===1?'':`|c${Math.round(cardScale*100)}`,key=`${speciesId}|${v}|${lod}${ck}`,hit=cache.get(key);if(hit)return hit;
+ const v=((variant%VARIANTS_PER_SPECIES)+VARIANTS_PER_SPECIES)%VARIANTS_PER_SPECIES,ck=cardScale===1?'':`|c${Math.round(cardScale*100)}`,key=CUT?`${speciesId}|${v}|cut`:`${speciesId}|${v}|${lod}${ck}`,hit=cache.get(key);if(hit)return hit;if(CUT){lod=1;cardScale=1;}
  if(ck)for(const k of [...cache.keys()])if(k.includes('|c')&&!k.endsWith(ck))cache.delete(k);
  const sp0=SPECIES_BY_ID[speciesId];if(!sp0)throw new Error('unknown tree species '+speciesId);
  const sp=cardScale===1?sp0:{...sp0,cards:[Math.max(sp0.cards[0]?3:0,Math.round(sp0.cards[0]*cardScale)),Math.max(sp0.cards[1]?2:0,Math.round(sp0.cards[1]*cardScale))] as [number,number]};

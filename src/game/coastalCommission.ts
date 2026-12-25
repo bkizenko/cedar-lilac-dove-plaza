@@ -1,8 +1,10 @@
+import {lashRaft} from './sea/firstBoat';
 import {COASTAL_BOOTSTRAP_RULES} from './coastalRules';
 import{handedOver}from'./communityHandoverValidation';
 import{chooseBoatClass,BOAT_CLASSES}from'./boatClasses';
 import {knownSettlementSite} from './barter';
-import {recordCoastalReview,observedCoastalLandings,coastalPartnerScore} from './coastalStrategy';
+import {knownLandings} from './tradeByWater';
+import {recordCoastalReview,coastalPartnerScore} from './coastalStrategy';
 import type {Game} from './sim';import type {GameState,Unit} from './types';
 import {beginRiverboat,BOAT_COST,riverboatWaterPoint,riverboatDestination} from './boats';import {developRivalCoast,rivalKnows} from './rivalDevelopment';import {hasTaskCommitment} from './workCommitments';import {isDependent,reserveSeconds} from './settlement';import {isRivalTeam} from './factions';import {supplyDrops,supplyApproach,supplyReached} from './campAnchor';import {resumeHaulageProject} from './haulage';import {buildingCost} from './construction';import {seaExplorationCommissioning} from './seaExploration';import {shipUse} from './shipwright';
 export const COASTAL_COMMISSION_RULES={version:1,minimumAdults:COASTAL_BOOTSTRAP_RULES.minimumWorkingAdults,homeMealSeconds:COASTAL_BOOTSTRAP_RULES.homeMealSeconds,maximumRecords:32} as const;
@@ -20,7 +22,7 @@ export function reviewCoastalCommissioning(g:Game){
   const home=g.campOf(t.id),adults=g.state.units.filter(u=>u.team===t.id&&u.type==='worker'&&u.hp>=u.maxHp*.6&&!isDependent(g,u)&&!u.prisoner&&!u.militia&&!u.boat&&!u.expedition&&!u.scout&&!u.visit&&!u.envoy&&!u.societyMissionId&&!u.coastalVoyageId&&!u.seaExplorationId&&Math.hypot(u.x-home.x,u.z-home.z)<=70);if(adults.length<COASTAL_COMMISSION_RULES.minimumAdults){block(c,'Too few hands: three must stay at work ashore while one builds or crews a boat');continue;}
   if(reserveSeconds(g,t.id)<COASTAL_COMMISSION_RULES.homeMealSeconds){block(c,'Food for home comes first');continue;}
   const ownDocks=g.state.buildings.filter(b=>b.team===t.id&&b.type==='dock'&&b.hp>0),launches=ownDocks.map(d=>({dock:d,point:riverboatWaterPoint(g,d.x,d.z)}));
-  const routes=knownHalls.map(hall=>{const landings=observedCoastalLandings(g,t.id,hall),docks=launches.filter(({point})=>point&&landings.some(p=>{const sea=riverboatDestination(g,point,p.x,p.z);return!!sea&&Math.hypot(sea.x-p.x,sea.z-p.z)<=8;})).map(row=>row.dock.id);return{hall,landings,docks};}).sort((a,b)=>Number(!a.docks.length)-Number(!b.docks.length)||coastalPartnerScore(g,t.id,a.hall)-coastalPartnerScore(g,t.id,b.hall));
+  const routes=knownHalls.map(hall=>{const landings=knownLandings(g,t.id,hall),docks=launches.filter(({point})=>point&&landings.some(p=>{const sea=riverboatDestination(g,point,p.x,p.z);return!!sea&&Math.hypot(sea.x-p.x,sea.z-p.z)<=8;})).map(row=>row.dock.id);return{hall,landings,docks};}).sort((a,b)=>Number(!a.docks.length)-Number(!b.docks.length)||coastalPartnerScore(g,t.id,a.hall)-coastalPartnerScore(g,t.id,b.hall));
   let route=routes.find(r=>r.hall.team===c!.partner);
   // A blocked planning preference owns no foreign resources. Reconsider it
   // before hull payment; actual paid sites and projects remain the same objects.
@@ -32,7 +34,7 @@ export function reviewCoastalCommissioning(g:Game){
   if(paidDock&&!compatible(paidDock)&&(!g.finished(paidDock)||c.projectId!==undefined)){block(c,'Preserve the paid dock or hull project while its observed route is unavailable');continue;}
   let dock=ownDocks.find(b=>b.id===c!.dockId&&compatible(b))||ownDocks.find(compatible);
   if(!dock)c.dockId=undefined;
-  if(!dock){const cost=buildingCost('dock',g,t.id);if(t.wood<(cost.wood||0)+BOAT_COST.wood+12||t.stone<BOAT_COST.stone+(cost.stone||0)){block(c,'Collect dock and hull materials while preserving working reserves and trade cargo');continue;}
+  if(!dock){const cost=buildingCost('dock',g,t.id);if(t.wood<(cost.wood||0)+(t.stone>=BOAT_COST.stone+(cost.stone||0)?BOAT_COST.wood:26)+12||t.stone<(cost.stone||0)){block(c,'Collect dock and hull materials while preserving working reserves and trade cargo');continue;}
    const builder=g.state.units.find(u=>free(g,u,t.id));if(!builder){block(c,'Need an available adult builder with empty hands');continue;}
    if(!developRivalCoast(g,t.id,{...landings[0],team:c.partner,alternatives:landings})){block(c,'No known reachable local coast can support a paid dock');continue;}
    dock=g.state.buildings.find(b=>b.team===t.id&&b.type==='dock'&&b.hp>0&&!ownDocks.some(old=>old.id===b.id));if(!dock){block(c,'The dock construction command did not create a site');continue;}c.metrics.dockPayments++;
@@ -47,6 +49,8 @@ export function reviewCoastalCommissioning(g:Game){
   if(project){c.projectId=project.id;c.phase='hull';if(project.actorId!==null&&!project.work.paused){c.actorId=project.actorId;c.reason='Paid hull: a real adult is shaping the boat at the dock';continue;}const replacement=g.state.units.find(u=>free(g,u,t.id));if(replacement&&resumeHaulageProject(g,project.id,replacement.id,dock.id)){c.actorId=replacement.id;c.reason='Replacement adult resumes the same paid hull and saved progress';}else block(c,project.blockedReason||'Paid hull needs an available replacement adult and dock bench');continue;}
   const builder=g.state.units.find(u=>free(g,u,t.id)&&!!g.interactionSpot(u,dock!));if(!builder){block(c,'Need one free adult with a physical route to the dock bench');continue;}
   const hullClass=chooseBoatClass(g,t.id),hullCost=BOAT_CLASSES[hullClass??'riverboat'];
+  // No stone to spare, as so often on a small island: a raft of lashed logs wants none, and brings some home.
+  if(t.stone<hullCost.stone&&lashRaft(g,dock,builder,t.id)){block(c,'A raft is being lashed together: no stone could be spared for a boat');continue;}
   if(t.wood-hullCost.wood<12||t.stone-hullCost.stone<0){block(c,'Not enough timber or stone laid in for the hull');continue;}
   if(!beginRiverboat(g,dock.id,t.id,builder.id,hullClass)){block(c,'Paid boat construction is waiting for an available dock bench');continue;}
   c.projectId=builder.haulageWork?.projectId;c.actorId=builder.id;c.phase='hull';c.metrics.hullPayments++;c.reason=`Hull inputs paid once; the builder must travel and complete ${hullCost.seconds} seconds of bench labor`;

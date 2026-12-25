@@ -2,6 +2,7 @@
  * Ask, and the best hull these people know how to build and can pay for is begun; if it cannot be, one plain reason comes back.
  * Nobody builds for the sake of it: a people wants a ship when somebody it could deal with is only reachable, or better reached, by water,
  * when its boats are all out and goods are waiting, or when its cargoes keep filling the hull it has. */
+import {openWater} from './waterNavigation';
 import type {Game} from './sim';
 import type {Building} from './types';
 import {beginBoatService,beginRiverboat,riverboatWaterPoint} from './boats';
@@ -13,7 +14,7 @@ import {knownCoastalLaunchSites} from './coastalStrategy';
 import {rivalKnowsFn} from './rivalDevelopment';
 import {knownSettlementSite} from './barter';
 import {navalBuilderAvailable} from './navalPorts';
-import {planWork,voyageDemand} from './sea/shipChoice';
+import {planWork,shipPromise,voyageDemand} from './sea/shipChoice';
 import {hullLimit} from './sea/harbour';
 import {beginSectionalBuild,resumeSectionalBuild,sectionalBuildIssue,PLAN_TEMPLATES,planTemplate,sectionDef,shipsOn} from './ships/index';
 import {sectionGoodsIssue} from './ships/yard';
@@ -58,7 +59,7 @@ export function askForShip(g:Game,team:number,dockId?:number,/** only a hull wit
   if(own.length)return raise(g,team,own[0]);
   const why=buildingEraIssue(g,'dock',team);if(why)return no(why);
   const cost=buildingCost('dock',g,team);if(!g.canAfford(team,cost))return no(`A dock comes first: needs ${Object.entries(cost).filter(([,n])=>n).map(([k,n])=>`${n} ${k}`).join(', ')}`);
-  const site=knownCoastalLaunchSites(g,team,team===0?(x,z)=>g.exploredAt(x,z):rivalKnowsFn(g,team))[0];if(!site)return no('We know no shore where a dock could stand');
+  const site=knownCoastalLaunchSites(g,team,team===0?(x,z)=>g.exploredAt(x,z):rivalKnowsFn(g,team)).sort((a,b)=>Number(openWater(g,b.launch))-Number(openWater(g,a.launch)))[0];if(!site)return no('We know no shore where a dock could stand');
   if(!g.placeBuilding('dock',site.x,site.z,team))return no('The dock could not be placed');
   const b=g.state.buildings.at(-1)!;return b.type==='dock'&&b.team===team?raise(g,team,b):no('The dock could not be placed');
  }
@@ -79,7 +80,7 @@ export type ShipUse={why:'reach'|'cheaper'|'more'|'bigger';partner:number;over:n
 const recent=(g:Game,team:number,other?:number)=>(g.state.tradeNeeds?.offers??[]).filter(o=>(o.from===team||o.to===team)&&(other===undefined||o.from===other||o.to===other)&&!['declined','failed'].includes(o.phase)&&g.state.time-o.createdAt<yearSecondsOf(g.state));
 /** Water these people could set out from: their boats, their docks, or a shore where a dock could go. */
 function launches(g:Game,team:number){const own=g.state.buildings.filter(b=>b.team===team&&b.type==='dock'&&b.hp>0).map(d=>launchWater(g,d)).filter(p=>!!p);
- return own.length?own:knownCoastalLaunchSites(g,team,team===0?(x,z)=>g.exploredAt(x,z):rivalKnowsFn(g,team)).slice(0,3).map(s=>s.launch);}
+ return own.length?own:knownCoastalLaunchSites(g,team,team===0?(x,z)=>g.exploredAt(x,z):rivalKnowsFn(g,team)).filter((s,i)=>i<1||openWater(g,s.launch)).slice(0,4).map(s=>s.launch);}
 /** Why this people wants a ship it does not have, or null when it has no use for one. */
 export function shipUse(g:Game,team:number):ShipUse|null{
  const mine=hulls(g,team),offers=(g.state.tradeNeeds?.offers??[]).filter(o=>o.from===team);
@@ -88,6 +89,7 @@ export function shipUse(g:Game,team:number):ShipUse|null{
   if(waiting&&!idleHulls(g,team).length&&mine.length<Math.floor(adults/R.adultsPerHull))return{why:'more',partner:waiting.to,over:0};
   const room=Math.max(...mine.map(holdLoads)),full=offers.filter(o=>o.phase==='complete'&&filled(o)>=.85);
   if(full.length>=2&&mine.length<Math.max(2,Math.floor(adults/R.adultsPerHull)))return{why:'bigger',partner:full.at(-1)!.to,over:room};
+  const p=mine.length<Math.max(2,Math.floor(adults/R.adultsPerHull))?shipPromise(g,team,launches(g,team)[0]):null;if(p&&p.loads>room)return{why:'bigger',partner:p.partner,over:room};
   return null;
  }
  const sites=g.state.tribes.filter(p=>p.id!==team&&p.id!==3&&p.alive&&!g.isFoe(team,p.id)).map(p=>knownSettlementSite(g,p.id,team)).filter((s):s is NonNullable<typeof s>=>!!s);if(!sites.length)return null;
@@ -95,6 +97,7 @@ export function shipUse(g:Game,team:number):ShipUse|null{
  for(const s of sites.filter(s=>!joinedByLand(g,team,s)))if((from??=launches(g,team)).some(p=>courseTo(g,team,p,s)))return{why:'reach',partner:s.team,over:0};
  for(const s of sites){const trips=recent(g,team,s.team).length;if(trips<2||!joinedByLand(g,team,s))continue;
   for(const p of from??=launches(g,team)){const saved=savedByWater(g,team,p,s);if(saved*trips*R.paybackYears>BOAT_CLASSES.riverboat.seconds+(BOAT_CLASSES.riverboat.wood+BOAT_CLASSES.riverboat.stone)*2)return{why:'cheaper',partner:s.team,over:0};}}
+ const p=shipPromise(g,team,(from??=launches(g,team))[0]);if(p)return{why:'cheaper',partner:p.partner,over:0};
  return null;
 }
 const filled=(o:TradeOffer)=>o.water?o.water.room>0?Math.max((o.quoted?.giveAmount??0)/capOf(o,'give'),(o.quoted?.getAmount??0)/capOf(o,'get')):0:0;
@@ -123,7 +126,7 @@ export function reviewShips(g:Game){
  for(const t of g.state.tribes){if(t.id===3||!t.alive||t.id===0&&g.state.autoWorkEnabled!==true||g.state.time<(due.get(t.id)??90+t.id*7))continue;due.set(t.id,g.state.time+R.reviewSeconds);
   if(reserveSeconds(g,t.id)<R.homeMealSeconds)continue;
   if(t.id!==0&&!hulls(g,t.id).length)continue; // its first boat is coastalCommission.ts's business, which asks shipUse too
-  if(t.id===0&&!g.state.buildings.some(b=>b.team===0&&b.type==='dock'&&b.hp>0)&&!autoMayStartBuilding(g,0))continue; // Auto raises new buildings only with full charge of the village
+  if(t.id===0&&!g.state.buildings.some(b=>b.team===0&&b.type==='dock'&&b.hp>0)&&!autoMayStartBuilding(g,0)&&!(g.state.fullAutonomy&&!g.state.placing&&!g.state.founding))continue; // Auto raises new buildings only with full charge of the village; there is always some roof half built, and the way to other peoples does not wait for the last of them
   const use=shipUse(g,t.id);if(!use){tendHulls(g,t.id);continue;}
   news.set(t.id,{...askForShip(g,t.id,undefined,use.over,true),why:use.why});}
 }

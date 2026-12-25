@@ -1,3 +1,4 @@
+import {chosenShips,sendAboard,shipsAttack,shipsBatter} from './sea/orders';
 import type {UnitType} from './types';
 import {goReady} from './battle';
 import {layDrawnRoad,planDrawnRoad,roadsPossible,DRAWN_ROAD,type DrawnRoad} from './drawnRoad';
@@ -53,6 +54,7 @@ import {beginHousingUpgrade,beginHomeUse,setHousingPaused,housingAdoptionIssue} 
 import {AutosaveController} from './autosave';
 import {fibreWorkshopPlacementLevel} from '../scene/fibreWorkshop';
 import {advanceFrameSimulation,FramePacer} from './frameSimulation';
+import {Glide} from '../scene/glide';
 import {towerBuildConfiguration} from './towerPlatforms';
 import {rememberRenderStyle,type RenderStyle} from './graphics';
 import type {DrawDistance} from './drawDistance';
@@ -342,7 +344,7 @@ export class Engine {
   private world!:Game;
   /** Set while the picture is made: that part of the frame reads the world and never changes it. */
   private looking=false;
-  private pacer=new FramePacer();
+  private pacer=new FramePacer();private glide=new Glide();
   /** The village. A step still open from the last picture is finished before anybody reads, orders or saves; only the picture itself looks at `world` as it stands. */
   get game():Game{const g=this.world;if(!this.looking&&g?.stepOpen)g.finishStep();return g;}
   set game(g:Game){this.world=g;}
@@ -403,6 +405,9 @@ export class Engine {
   hudAcc = 0;
   saveAcc = 0;
   private readonly observeInput=(e:Event)=>{this.profile.presentation.input(e.timeStamp);};
+  /** When a person last pressed something. Looking round with the map keys does not count: nothing on the panels changes by it. */
+  private touchedAt=0;
+  private readonly noteTouch=(e:Event)=>{if(e.type==='keydown'&&/^(Key[WASDQE]|Arrow|Shift)/.test((e as KeyboardEvent).code))return;this.touchedAt=performance.now();};
 
   private frontierCheckAt=0;
   private frontierRetryAt=0;
@@ -459,10 +464,34 @@ export class Engine {
   lookAt(x:number,z:number){this.view.look.set(x,this.game.height(x,z)+.5,z);this.canvas.focus();this.pushHud();}
   toggleAttackMove(){
     if(this.attackMoveArmed){this.attackMoveArmed=false;this.pushHud();return;}
-    if(!this.game.selectedUnits().some(playerCombatant)||this.game.state.placing||this.loggingMode||this.firebreakMode||this.waterDraft)return;
+    if(!this.game.selectedUnits().some(playerCombatant)&&!chosenShips(this.game).length||this.game.state.placing||this.loggingMode||this.firebreakMode||this.waterDraft)return;
     this.moveMode=false;this.lastPlayerClick=null;this.attackMoveArmed=true;
     this.canvas.focus();this.presentationNotice('Attack-move: click a destination. Esc cancels.',4);
   }
+  /** Run: whoever is picked runs, and so does everybody he sends off next, until it is pressed again. */
+  runOrders=false;
+  toggleRun(){this.runOrders=!this.runOrders;this.tellRun();this.pushHud();}
+  /** After an order to go: at the pace asked for. */
+  private tellRun(){const ids=this.fighterIds();if(ids.length)void this.dispatch({kind:'pace',unitIds:ids,run:this.runOrders},undefined,{notice:false}).catch(()=>{});}
+  /** Groups he makes himself. Everybody is in one group at most; the fallen drop out; an empty group is gone. */
+  soldierGroups():{n:number;ids:number[]}[]{
+    const alive=new Set(this.game.state.units.filter(playerCombatant).map(u=>u.id)),out:{n:number;ids:number[]}[]=[];
+    for(const [n,ids] of [...this.keyboard.groups].sort((a,b)=>a[0]-b[0])){const up=ids.filter(i=>alive.has(i));if(up.length)out.push({n,ids:up});}
+    return out;
+  }
+  saveGroup(){
+    const ids=this.fighterIds();if(!ids.length)return;const mine=new Set(ids),groups=this.keyboard.groups;
+    for(const [n,old] of [...groups]){const left=old.filter(i=>!mine.has(i));if(left.length)groups.set(n,left);else groups.delete(n);}
+    let n=1;while(groups.has(n)&&n<9)n++;groups.set(n,ids);this.pushHud();
+  }
+  dropGroup(n:number){this.keyboard.groups.delete(n);this.pushHud();}
+  /** Pick these; pressed again while they are picked, go to them. */
+  pickSoldiers(ids:number[]){
+    const now=this.game.selectedUnits().map(u=>u.id);
+    if(now.length===ids.length&&now.every(i=>ids.includes(i))){const us=this.game.selectedUnits();this.lookAt(us.reduce((v,u)=>v+u.x,0)/us.length,us.reduce((v,u)=>v+u.z,0)/us.length);return;}
+    if(ids.length)this.selectPlayerGroup(ids);
+  }
+  army(){return this.game.state.units.filter(playerCombatant).map(u=>u.id);}
   private fighterIds(){return this.game.selectedUnits().filter(playerCombatant).map(u=>u.id).slice(0,ORDER_LIMIT);}
   /** One Attack button: at once at the nearest enemy in sight; the next click may name another enemy, a building or a place. */
   attack(){
@@ -498,9 +527,19 @@ export class Engine {
     else void this.dispatch({kind:'fall-back',unitIds:ids.slice(0,ORDER_LIMIT)}).catch(error=>this.presentationNotice(String(error),4));
     this.pushHud();
   }
+  /** Ships under our hand obey like soldiers: an enemy ship is attacked, a town battered by guns, anywhere else is where they go. */
+  private shipOrder(cx:number,cy:number,fight=false):boolean{
+    const g=this.game,ships=chosenShips(g);if(!ships.length)return false;
+    const hit=this.view.pickEntity?.(cx,cy,g),foe=this.view.pickBoat?.(cx,cy,g)??(hit?.kind==='unit'&&hit.team!==0&&hit.boat?.phase==='aboard'?g.state.boats?.find(b=>b.id===hit.boat!.id):undefined);
+    if(foe&&foe.team!==0){this.presentationNotice(shipsAttack(g,ships,foe.id).reason,2);this.pushHud();return true;}
+    if(hit?.kind==='building'&&hit.team!==0&&g.visibleAt(hit.x,hit.z)){const r=shipsBatter(g,ships,hit);if(r.accepted||g.isFoe(0,hit.team)||hit.team===3){this.presentationNotice(r.reason,3);this.pushHud();return true;}}
+    const at=this.view.groundAt(cx,cy),land=at&&Math.abs(at.x)<g.world.size/2&&Math.abs(at.z)<g.world.size/2?at:null,sea=this.view.waterAt(cx,cy,seaSurfaceY(g.world)),p=land&&g.height(land.x,land.z)>g.waterAt(land.x,land.z)+.3?land:sea??land;
+    if(p)g.issueMove(p.x,p.z,fight);this.pushHud();return true;
+  }
   private attackMoveClick(cx:number,cy:number){
     if(!this.attackMoveArmed)return false;
     this.attackMoveArmed=false;
+    if(!this.workerHost&&chosenShips(this.game).length)return this.shipOrder(cx,cy,true);
     const ids=this.game.selectedUnits().filter(playerCombatant).map(u=>u.id);
     const named=this.view.pickEntity?.(cx,cy,this.game);
     if(this.askTownGoal(named&&named.kind==='building'&&this.game.visibleAt(named.x,named.z)?named:null,ids))return true;
@@ -524,6 +563,12 @@ export class Engine {
     const ids=sameKindOnScreen(this.game.state.units,hit,{minx:0,miny:0,maxx:this.canvas.clientWidth,maxy:this.canvas.clientHeight},(x,y,z)=>this.view.project(x,y,z));
     if(!ids.length)return false;
     this.selectPlayerGroup(ids);return true;
+  }
+  /** The pointer says what a click would do: a sword over an enemy while fighters are picked. */
+  private showAim(x:number,y:number){
+    const fighters=this.game.selectedUnits().some(playerCombatant),hit=fighters?this.view.pickEntity?.(x,y,this.game):null;
+    const aim=fighters&&(this.attackMoveArmed||!!hit&&hit.team!==0&&this.game.isFoe(0,hit.team)&&this.game.visibleAt(hit.x,hit.z))?'attack':'';
+    if(this.canvas.dataset.aim!==aim)this.canvas.dataset.aim=aim;
   }
   private updateDragPreview(alt=false,additive=false){const d=this.drag;if(!d||Math.hypot(d.x-d.sx,d.y-d.sy)<=8){this.view.previewUnitIds=null;return;}const x0=Math.min(d.sx,d.x),x1=Math.max(d.sx,d.x),y0=Math.min(d.sy,d.y),y1=Math.max(d.sy,d.y),ids=new Set<number>();const bounds={minx:x0,maxx:x1,miny:y0,maxy:y1};const combatIds=this.loggingMode||alt?null:boxPlayerCombatants(this.game.state.units,bounds,(x,y,z)=>this.view.project(x,y,z),additive);if(combatIds){this.view.previewUnitIds=new Set(combatIds);return;}const raidIds=this.loggingMode||alt?[]:boxRaiderIds(this.game,bounds,(x,y,z)=>this.view.project(x,y,z),additive);if(raidIds.length){this.view.previewUnitIds=new Set(raidIds);return;}for(const u of this.game.state.units){if(u.team!==0||u.hp<=0||u.shelterId)continue;const q=this.view.project(u.x,u.y+.6,u.z);if(!q.behind&&q.x>=x0&&q.x<=x1&&q.y>=y0&&q.y<=y1)ids.add(u.id);}this.view.previewUnitIds=ids;}
   private onPointerLeave=()=>{this.view.hoveredUnitId=null;this.canvas.title="";};
@@ -775,7 +820,7 @@ export class Engine {
     const storedVillage=restoredVillage;
     try {
       if(saved){loadProgress.reach('save');this.game=saved;this.profile.personMethods.attach(this.game);this.game.quality=this.view.quality;this.bindNativeCallbacks(this.game);}
-      else {loadProgress.reach('terrain');this.game.reset(undefined,FIRST_BOOT_GENERATION,{difficulty:'normal',outerIslesVersion:1});this.game.awaitingStart = true;}
+      else {loadProgress.reach('terrain');this.game.reset(undefined,FIRST_BOOT_GENERATION,{difficulty:'normal',outerIslesVersion:1,ownShoresVersion:1});this.game.awaitingStart = true;}
       if(this.game.awaitingStart)this.game.enterIsland();
       this.game.state.paused = false; // the village starts running; pausing is the player's choice
       // GameAudio owns the one-shot gesture listeners and removes them on disposal.
@@ -788,7 +833,7 @@ export class Engine {
       if(storedVillage)throw err;
       this.safetyLower('the scene could not be built');
       try {
-        this.game.reset(undefined,FIRST_BOOT_GENERATION,{difficulty:'normal',outerIslesVersion:1});
+        this.game.reset(undefined,FIRST_BOOT_GENERATION,{difficulty:'normal',outerIslesVersion:1,ownShoresVersion:1});
         this.game.enterIsland();
         this.game.state.paused = false;
         this.gfx?.hold();this.view.rebuild(this.game);
@@ -820,7 +865,7 @@ export class Engine {
   async configureNewWorld(request:WorldRequest,previewRiverbanks=false,wildCraft=false,seed?:number,anyway=false):Promise<boolean>{
     if(this.originalGame&&!this.game.testMode)return false;
     this.lastWorldArgs={request:{...request},previewRiverbanks,wildCraft};
-    return this.restart({...request,geologyVersion:1,forestEcologyVersion:1,mountainVersion:1,outerIslesVersion:1},previewRiverbanks&&this.game.testMode?19:21,wildCraft,seed,anyway); // fresh worlds carry the geology layer; saved v21 worlds without the flag regenerate unchanged
+    return this.restart({...request,geologyVersion:1,forestEcologyVersion:1,mountainVersion:1,outerIslesVersion:1,ownShoresVersion:1},previewRiverbanks&&this.game.testMode?19:21,wildCraft,seed,anyway); // fresh worlds carry the geology layer; saved v21 worlds without the flag regenerate unchanged
   }
 
   enterIsland() {
@@ -1069,6 +1114,7 @@ export class Engine {
     c.style.touchAction = "none";
     window.addEventListener("resize", this.onResize);
     for(const kind of ['pointerdown','keydown','wheel'])window.addEventListener(kind,this.observeInput,{capture:true,passive:true});
+    for(const kind of ['pointerdown','pointerup','keydown','change'])window.addEventListener(kind,this.noteTouch,{capture:true,passive:true});
     window.addEventListener("keydown", this.onKeyDown);
     window.addEventListener("keyup", this.onKeyUp);
     window.addEventListener("blur", this.onBlur);
@@ -1195,13 +1241,18 @@ export class Engine {
       if(document.pointerLockElement===this.canvas||e.buttons&3)this.firstPersonLook(e.movementX,e.movementY);
       return;
     }
+    // Moving the pointer only looks. It must not make a picture wait for the rest of an open step.
+    const looked=this.looking;this.looking=!this.workerHost;
+    try{this.pointerMoved(e);}finally{this.looking=looked;}
+  };
+  private pointerMoved(e: PointerEvent){
     const p = this.canvasXY(e);
     this.pointer.x = p.x;
     this.pointer.y = p.y;
     const now=performance.now();
     if(!this.drag&&this.view.previewUnitIds)this.view.previewUnitIds=null;
     if(this.game.state.placing||this.roadMode||this.loggingMode||this.drag||this.panDrag||this.rotDrag)this.view.hoveredUnitId=null;
-    else if(now>=this.nextHoverAt){this.nextHoverAt=now+(this.fps<30?350:160);this.view.hoveredUnitId=this.view.hoverPerson(p.x,p.y,this.game);const animal=this.view.hoveredUnitId===null?this.view.pickWildlife(p.x,p.y,this.game):null;this.canvas.title=animal?(animal.hp>0?`Wild ${animal.species} · click with hunters selected to hunt`:`${animal.species} carcass · ${Math.ceil(animal.carcass?.meat||0)} raw meat remains`):(this.view.hoveredUnitId===null?this.hoverBuildingTitle(p.x,p.y):"");}
+    else if(now>=this.nextHoverAt){this.nextHoverAt=now+(this.fps<30?350:160);this.view.hoveredUnitId=this.view.hoverPerson(p.x,p.y,this.game);this.showAim(p.x,p.y);const animal=this.view.hoveredUnitId===null?this.view.pickWildlife(p.x,p.y,this.game):null;this.canvas.title=animal?(animal.hp>0?`Wild ${animal.species} · click with hunters selected to hunt`:`${animal.species} carcass · ${Math.ceil(animal.carcass?.meat||0)} raw meat remains`):(this.view.hoveredUnitId===null?this.hoverBuildingTitle(p.x,p.y):"");}
     if (this.panDrag) {
       const dx = e.clientX - this.panDrag.x;
       const dy = e.clientY - this.panDrag.y;
@@ -1230,9 +1281,9 @@ export class Engine {
       this.drag.y = p.y;
       this.updateDragPreview(e.altKey,e.shiftKey);
     }
-    if(this.paintMode&&this.paintStroking){const g=this.view.groundAt(p.x,p.y);if(g)this.stampPaint(g);return;}
+    if(this.paintMode&&this.paintStroking){this.looking=false;const g=this.view.groundAt(p.x,p.y);if(g)this.stampPaint(g);return;}
     this.updateGhost();
-  };
+  }
 
   private onPointerUp = (e: PointerEvent) => {
     if(this.band){if(e.button===0)this.bandStrike=false;else if(e.button===2)this.bandGuard=false;}
@@ -1467,7 +1518,7 @@ export class Engine {
       else if(resource){if(!additive)this.game.clearSelect();this.game.selectedResource=resource;}
       else if(!additive&&(this.game.selectedUnits().length||this.game.selectedBoat!==null)){
         const target = boatOrder ? g : this.residentMovePoint(cx,cy,g);
-        this.game.issueMove(target.x,target.z,goReady(this.game,this.game.selectedUnits()));
+        this.game.issueMove(target.x,target.z,!chosenShips(this.game).length&&goReady(this.game,this.game.selectedUnits()));if(this.runOrders)this.tellRun();
       }
       else {
         const surface=this.view.waterAt(cx,cy,seaSurfaceY(this.game.world));
@@ -1481,6 +1532,9 @@ export class Engine {
   }
 
   rightClick(cx: number, cy: number,queue=false) {
+    this.orderAt(cx,cy,queue);if(this.runOrders)this.tellRun();
+  }
+  private orderAt(cx: number, cy: number,queue=false) {
     if(this.roadMode){if(this.roadStops.length)this.dropRoadStop();else this.setRoadMode(false);return;}
     this.attackMoveArmed=false;this.lastPlayerClick=null;
     if(this.workerHost){
@@ -1503,8 +1557,10 @@ export class Engine {
       // right-click on a visible foreign hull names it as the target; anywhere else on water it is a sailing order
       const target=this.view.pickBoat(cx,cy,this.game),own=this.game.selectedBoat;
       if(target&&target.team!==0){const original=this.game;void this.dispatch({kind:'naval-order',action:'attack',boatId:own,targetBoatId:target.id}).then(r=>{if(this.game===original)if(r.accepted)this.presentationNotice(r.reason,2);}).catch(er=>this.presentationNotice(er instanceof Error?er.message:String(er),4));this.pushHud();return;}
-      this.game.issueMove(g.x,g.z);this.pushHud();return;
+      if(this.shipOrder(cx,cy))return;this.game.issueMove(g.x,g.z);this.pushHud();return;
     }
+    if(this.shipOrder(cx,cy))return;
+    {const own=this.game.selectedUnits().length?this.view.pickBoat?.(cx,cy,this.game):null;if(own&&own.team===0){this.presentationNotice(sendAboard(this.game,own.id).reason,2);this.pushHud();return;}}
     const record=this.view.pickMethodRecord?.(cx,cy,this.game);
     if(record){
       const actor=this.game.selectedUnits().find(u=>u.team===0&&u.hp>0);
@@ -2049,7 +2105,7 @@ export class Engine {
   private applyEffective(e: Effective, changed: readonly Knob[]) {
     if (changed.includes('draw')) this.view.setEffectiveDrawDistance(e.draw);
     if (changed.includes('trees')) this.view.setTreeDetail(e.trees);
-    if (changed.includes('graphics') && e.graphics !== this.view.quality) this.setQuality(e.graphics);
+    if (changed.includes('graphics') && e.graphics !== this.view.wantedQuality) this.setQuality(e.graphics);
   }
   /** Apply a graphics tier to the renderer (no persistence; also re-applies the current tier after a shadow toggle). */
 
@@ -2061,7 +2117,7 @@ export class Engine {
 
   setQuality(q: "low" | "med" | "high") {
     if(this.workerHost)this.workerHost.projection.setDisplaySettings(q,this.fps);else this.game.quality = q;
-    this.view.applyQuality(q);
+    this.view.changeQuality(q);
   }
 
   focusMinimap(nx: number, nz: number) {
@@ -2341,7 +2397,8 @@ export class Engine {
         // Someone reading the timers wants whole steps, timed as such.
         const scheduling=profiled?advanceFrameSimulation(this.simAccumulator,dt,
           step=>this.profile.measure('simulation',()=>this.game.step(step,this.profile.simulationPhases))):
-          (pacer.pending=this.simAccumulator,pacer.advance(dt,{get open(){return world.stepOpen;},begin:step=>world.beginStep(step),more:stop=>this.profile.measure('simulation',()=>world.moreOfStep(stop))}));
+          (pacer.pending=this.simAccumulator,pacer.advance(dt,{get open(){return world.stepOpen;},begin:step=>world.beginStep(step),more:stop=>this.profile.measure('simulation',()=>world.moreOfStep(stop))},undefined,simulationSpeed(world.state.speed),this.hudAcc+dt>this.hudPeriod(world)));
+        if(scheduling.steps>0)this.glide.note(world.state,performance.now());
         this.simAccumulator=scheduling.pendingSeconds;
         this.profile.recordScheduling(scheduling);
       }
@@ -2364,7 +2421,7 @@ export class Engine {
       const fast=speed>=4&&!this.game.state.paused&&!this.firstPerson.active;
       // Present every visible frame. Camera motion has no authority over time.
       if(!document.hidden){
-        this.profile.measure('scene',()=>this.view.sync(this.game, dt));
+        this.profile.measure('scene',()=>this.workerHost||this.firstPerson.active?this.view.sync(this.game,dt):this.glide.show(this.world.state,performance.now(),()=>this.view.sync(this.game,dt)));
         this.profile.measure('draw',()=>this.view.render());
         this.profile.presentation.submitted(performance.now(),this.game.state.time,this.game.state.paused?0:speed);
         this.profile.recordRenderer(this.view.latestRenderMetrics);
@@ -2373,20 +2430,23 @@ export class Engine {
 
       {const n=this.gfx.observe(frameGap,!document.hidden,this.view.frameWorkMs,this.view.scaleSpent);if(n)this.presentationNotice(n.text,5);}
 
+      this.pacer.noteRest(performance.now()-afterStep);
       this.hudAcc += dt;
-      if (this.hudAcc > (fast||this.game.state.units.length+this.game.state.buildings.length>=400?0.35:0.18)) {
+      // The panels read a finished step. They wait for its end instead of forcing the rest of it into this picture.
+      const between=!this.world.stepOpen;
+      if (this.hudAcc > this.hudPeriod() && (between || this.hudAcc > this.hudPeriod() + 1)) {
         this.hudAcc = 0;
-        this.looking=false;
+        this.looking=false;const from=performance.now();
         this.profile.measure('interface',()=>this.pushHud());
+        if(between)this.pacer.noteExtra(performance.now()-from);
         this.looking=!this.workerHost&&!this.firstPerson.active;
       }
-      this.pacer.noteRest(performance.now()-afterStep);
       {const sname=this.game.seasonMix().name;if(this.lastSeasonName&&sname!==this.lastSeasonName&&this.saveAcc>3)this.saveAcc=19;this.lastSeasonName=sname;}
       // Only real explorers approaching an edge can grow the world. The normal
       // checkpoint lifecycle protects the occupied map before loading its outer ring.
       this.looking=false;const world=this.world;
       const now=performance.now();
-      if(now>=this.frontierCheckAt&&this.commandReady&&!this.game.testMode&&this.game.started&&!this.game.state.paused){
+      if(between&&now>=this.frontierCheckAt&&this.commandReady&&!this.game.testMode&&this.game.started&&!this.game.state.paused){
         this.frontierCheckAt=now+3000;
         const state=this.game.state,size=this.game.world.size;
         if(now>=this.frontierRetryAt&&nextFrontierSize(state)>0&&state.units.some(u=>u.team===0&&u.hp>0&&(u.order==='explore'||u.boat&&state.boats?.some(b=>b.id===u.boat!.id&&b.exploration))&&Math.max(Math.abs(u.x),Math.abs(u.z))>size/2-45)){
@@ -2394,7 +2454,7 @@ export class Engine {
           void this.expandMap().then(async message=>{if(message.startsWith('Map expanded')){this.view.look.copy(look);await this.dispatch({kind:'speed',speed,resume:!wasPaused});this.presentationNotice('Explorers charted a wider frontier.',5);}else this.presentationNotice(message,4);}).catch(()=>{});
         }
       }
-      if(!isolatedProfile&&now>=this.liveReportAt&&this.game.started&&!this.game.testMode){
+      if(between&&!isolatedProfile&&now>=this.liveReportAt&&this.game.started&&!this.game.testMode){
         this.liveReportAt=now+15000;
         try{
           const {frames,drawn,stages,renderer,heap,scheduling}=this.profile.report();
@@ -2402,7 +2462,7 @@ export class Engine {
         }catch{/* Diagnostics must never change gameplay. */}
       }
       this.saveAcc += dt;
-      if (this.saveAcc > 18) {
+      if (this.saveAcc > 18 && between) {
         this.saveAcc = 0;
         // Nothing to save while paused or before the clock moved: skip the full snapshot (about 1 MB of state) instead of rebuilding it every 18 s.
         if(world.state.time!==this.lastAutosaveTime){this.lastAutosaveTime=this.game.state.time;this.profile.measure('save',()=>this.autosave.request());}
@@ -2418,6 +2478,15 @@ export class Engine {
     } finally {this.looking=false;if(this.view)this.view.frameWorkMs=performance.now()-frameStart;}
   };
 
+  /** Seconds between two readings of the panels. Reading and drawing them costs the picture, so they follow closely only while the person is doing something;
+   *  every order and every click shows its result at once anyway (pushHud). Numbers on their own are read twice a second at any speed, once a second when time stands still. */
+  /** Somebody pressed something within the last moment. */
+  get lively(){return performance.now()-this.touchedAt<1200;}
+  private hudPeriod(g:Game=this.game){
+    const s=g.state;
+    if(this.lively)return s.units.length+s.buildings.length>=400?.35:.18;
+    return s.placing?.25:s.paused?1:.5;
+  }
   pushHud() {
     if(this.workerHost){if(this.workerHost.ready){const notice=this.presentationFeedback&&this.presentationFeedback.expires>performance.now()?this.presentationFeedback.message:this.workerHost.hud.banner;const hud=this.workerHost.hud;
       const plotSummary=hud.placing==='pen'?[penPlacementSummary(this.game,this.ghostPos,this.forcesPlacementDims('pen')),hud.plotSummary].filter(Boolean).join(' · '):hud.plotSummary;
@@ -2464,6 +2533,7 @@ export class Engine {
     this.ro?.disconnect();
     window.removeEventListener("resize", this.onResize);
     for(const kind of ['pointerdown','keydown','wheel'])window.removeEventListener(kind,this.observeInput,true);
+    for(const kind of ['pointerdown','pointerup','keydown','change'])window.removeEventListener(kind,this.noteTouch,true);
     window.removeEventListener("keydown", this.onKeyDown);
     window.removeEventListener("keyup", this.onKeyUp);
     window.removeEventListener("blur", this.onBlur);

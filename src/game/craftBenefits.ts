@@ -9,6 +9,8 @@ export function equipmentBenefit(k:Equipment){
  switch(k){
   case 'spear':return 'Hunt · defend';
   case 'bow':return 'Hunt at range';
+  case 'arrows':return 'For bowmen and towers';
+  case 'shield':return 'Stops arrows and blows';
   case 'blade':return 'Close combat';
   case 'cart':case 'sled':return HAULAGE[k].capacity+'× carrying capacity';
   case 'canoe':return 'Cross water';

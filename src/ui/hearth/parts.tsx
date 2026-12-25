@@ -14,16 +14,23 @@ import {canReclaimSite} from '@/game/settlements/reclaim';
 import {townPlan} from '@/game/settlements/outpost';
 import {squadsOf,SQUAD_SIZES} from '../../game/squads';
 import {combatRank} from '../../game/warfare';
+import type {Unit} from '../../game/types';
 import {disciplineWord} from '../../game/soldierLife';
+import {arrowsOf,QUIVER_RULES} from '../../game/arms/quiver';
+import {trainingReport} from '../../game/arms/winterTraining';
+import {hasShield,mayCarryShield} from '../../game/arms/shields';
 import {isStoneCamp,stoneProgress} from '../../game/stoneStages';
 import type {FirstBuild} from '../firstHourGoals';
 import {useEffect,useLayoutEffect,useMemo,useRef,useState,type ReactNode} from 'react';
+import {Still} from '../still';
+import {QuietRow} from '../QuietRow';
+import {TipsToggle} from './StartupHint';
 import {SkillStrip} from './skillsCard';
 import {GrowStrip} from '../growth/GrowStrip';
 import {PeaceActions,ConquestActions,type WarCommand} from './warActions';
 import {nerveOf} from '../../game/battle';
 import './fightPanel.css';
-import {FlaskConical,Minimize2,Landmark,Anchor,Flag,X,Pause,Play,Sun,Moon,Menu as MenuIcon,Hammer,Repeat,BookOpen,Crown,Home,Users,Heart,Swords,Package,Droplets,Snowflake,ClipboardList,Compass,Hand,Sword,Skull,Flame,Shield,Check,Info,Wheat,Axe,Pickaxe,Recycle,ChevronLeft,ChevronRight,Map as MapIcon,Bell,TriangleAlert,Footprints,Clock,Wrench,LayoutGrid,UserRound,Eye} from 'lucide-react';
+import {ChevronsRight,FlaskConical,Minimize2,Landmark,Anchor,Flag,X,Pause,Play,Sun,Moon,Menu as MenuIcon,Hammer,Repeat,BookOpen,Crown,Home,Users,Heart,Swords,Package,Droplets,Snowflake,ClipboardList,Compass,Hand,Sword,Skull,Flame,Shield,Check,Info,Wheat,Axe,Pickaxe,Recycle,ChevronLeft,ChevronRight,Map as MapIcon,Bell,TriangleAlert,Footprints,Clock,Wrench,LayoutGrid,UserRound,Eye} from 'lucide-react';
 import type {Engine} from '@/game/engine';
 import {MusicChip} from './MusicControls';
 import {FoldHandle,FoldMin,useFold} from './fold';
@@ -34,7 +41,7 @@ import {SURVIVAL_RULES} from '@/game/survivalNeeds';
 import {exposedHarvestUnits} from '@/game/production';
 import {foodAlerts} from '@/game/foodGuard';
 import {harvestBacklogAlert} from '@/game/cerealProcessing';
-import {measureVillageWorkload} from '@/game/villageWorkload';
+import {workloadOf} from './glanceReads';
 import {readyFoodStock} from '../FoodStoreReadout';
 import {GameTooltip} from '../GameTooltip';
 import {GameDisclosure} from '../GameDisclosure';
@@ -80,19 +87,21 @@ export function TimeCard({hud,engine,onAges,onMenu,tools,below}:{hud:HudSnapshot
    <GameTooltip title={hud.ages[hud.age]+' Age'} description={hud.canAge&&hud.nextAge?`Ready for ${hud.nextAge}`:undefined}><button type="button" className={cx('hw-era',hud.canAge&&'is-ready')} aria-label={`${hud.ages[hud.age]} Age. Open ages`} onClick={onAges}><BookOpen size={20}/><span>{hud.ages[hud.age]}</span></button></GameTooltip>
   </div>}
   {/* The bar always exists: the clock and speed buttons fold into a "Clock" handle, the sound chip folds on its own, and Menu never hides. */}
-  <div className="hw-clock-row">
+  <Still sig={[engine?.sessionEpoch,!!engine,hud.paused,!!hud.ended,speed,f.showPanel,f.showHandle,f.cls,tools?.busy,!!tools].join("|")}><div className="hw-clock-row">
   <div className="hw-speed" role="group" aria-label="Game speed">
    {f.showPanel&&<span className={cx('hw-speed-set',f.cls)} role="group" aria-label="Speed">
-    <IconBtn label={hud.paused?'Resume':'Pause'} tip="Space" active={hud.paused} onClick={()=>engine?.setPaused(!hud.paused)}><Pause size={24}/></IconBtn>
-    <IconBtn label="Normal speed" active={!hud.paused&&speed===1} onClick={()=>engine?.setSpeed(1)}><Play size={24}/></IconBtn>
-    <IconBtn label="Four times speed" active={!hud.paused&&speed===4} onClick={()=>engine?.setSpeed(4)}><span className="hw-x4">4×</span></IconBtn>
-    <IconBtn label="Eight times speed" active={!hud.paused&&speed===8} onClick={()=>engine?.setSpeed(8)}><span className="hw-x4">8×</span></IconBtn>
-    <IconBtn label="Sixteen times speed" tip="Fast simulation · reduced animation" active={!hud.paused&&speed===16} onClick={()=>engine?.setSpeed(16)}><span className="hw-x4">16×</span></IconBtn>
-    <IconBtn label="Thirty-two times speed" tip="Fast simulation · reduced animation" active={!hud.paused&&speed===32} onClick={()=>engine?.setSpeed(32)}><span className="hw-x4">32×</span></IconBtn>
-    <select aria-label="Fast forward" title="Fast forward · simulation speed depends on village size" style={{width:70,fontWeight:700,color:speed>32?'#ffd28c':'#fff1db',background:'#392a1c',borderRadius:8,padding:'6px 2px',cursor:'pointer'}} value={speed>32?speed:0} onChange={e=>engine?.setSpeed(Number(e.target.value))}>
+    <QuietRow place="speed" items={[
+     {id:'pause',live:true,item:<IconBtn label={hud.paused?'Resume':'Pause'} tip="Space" active={hud.paused} onClick={()=>engine?.setPaused(!hud.paused)}><Pause size={24}/></IconBtn>},
+     {id:'x1',live:true,item:<IconBtn label="Normal speed" active={!hud.paused&&speed===1} onClick={()=>engine?.setSpeed(1)}><Play size={24}/></IconBtn>},
+     {id:'x4',live:speed===4,item:<IconBtn label="Four times speed" active={!hud.paused&&speed===4} onClick={()=>engine?.setSpeed(4)}><span className="hw-x4">4×</span></IconBtn>},
+     {id:'x8',live:speed===8,item:<IconBtn label="Eight times speed" active={!hud.paused&&speed===8} onClick={()=>engine?.setSpeed(8)}><span className="hw-x4">8×</span></IconBtn>},
+     {id:'x16',live:speed===16,item:<IconBtn label="Sixteen times speed" tip="Fast simulation · reduced animation" active={!hud.paused&&speed===16} onClick={()=>engine?.setSpeed(16)}><span className="hw-x4">16×</span></IconBtn>},
+     {id:'x32',live:speed===32,item:<IconBtn label="Thirty-two times speed" tip="Fast simulation · reduced animation" active={!hud.paused&&speed===32} onClick={()=>engine?.setSpeed(32)}><span className="hw-x4">32×</span></IconBtn>},
+     {id:'more',live:speed>32,item:<select aria-label="Fast forward" title="Fast forward · simulation speed depends on village size" style={{width:70,fontWeight:700,color:speed>32?'#ffd28c':'#fff1db',background:'#392a1c',borderRadius:8,padding:'6px 2px',cursor:'pointer'}} value={speed>32?speed:0} onChange={e=>engine?.setSpeed(Number(e.target.value))}>
       <option value={0} disabled>More</option>
       {FAST_FORWARD_SPEEDS.map(n=><option key={n} value={n}>{n}×</option>)}
-    </select>
+    </select>},
+    ]}/>
     <FoldMin f={f}/>
    </span>}
    <FoldHandle f={f} icon={hud.paused?<Pause size={24}/>:<Clock size={24}/>} badge={undefined}/>
@@ -101,7 +110,7 @@ export function TimeCard({hud,engine,onAges,onMenu,tools,below}:{hud:HudSnapshot
    <IconBtn label="Menu" onClick={onMenu}><MenuIcon size={24}/></IconBtn>
   </div>
   {hud.paused&&!hud.ended&&<div className="hw-paused" role="status"><Pause size={24}/>Paused</div>}
-  </div>
+  </div></Still>
   {below}
  </div>;
 }
@@ -114,21 +123,23 @@ export function Rail({hud,engine,hallId=null,workOpen,onWork}:{hud:HudSnapshot;e
  const auto=town&&engine?workerAuto(engine.game,hallId!):engine?.game.state.autoWorkEnabled!==false;
  const council=!!engine?.game.state.fullAutonomy;
  const f=useFold('rail'),game=engine?.game,win=Math.floor(performance.now()/2000);
- const load=useMemo(()=>game&&hallId===null?Math.round(measureVillageWorkload(game).workloadPercent??0):null,[game,game?.state,win,hallId]);
+ const load=useMemo(()=>game&&hallId===null?Math.round(workloadOf(game)??0):null,[game,game?.state,win,hallId]);
  if(!f.showPanel)return <FoldHandle f={f} icon={<Wrench size={24}/>}/>;
  return <nav className={cx('hw-rail',f.cls)} aria-label="Village commands">
   <FoldMin f={f}/>
-  <IconBtn label={selfGoverning?'Local work self-governing':town?(auto?'Local auto work on':'Local auto work off'):council?'Council in charge · Take back control':auto?'Auto work on':'Auto work off'}
+  <QuietRow place="rail" items={[
+   {id:'auto',live:true,item:<IconBtn label={selfGoverning?'Local work self-governing':town?(auto?'Local auto work on':'Local auto work off'):council?'Council in charge · Take back control':auto?'Auto work on':'Auto work off'}
    tip={selfGoverning?'This town has its own work policy.':town?'Let this town assign its own workers.':council?'Stop new council orders. Current projects can finish.':'Assign available workers. Open Village → Work for full autonomy, including construction.'}
    active={!selfGoverning&&auto} disabled={selfGoverning} onClick={()=>{if(engine&&!selfGoverning)void engine.dispatch(town?{kind:'town-auto',hall:hallId!,enabled:!auto}:{kind:'set-auto-work',enabled:!auto});}}>
     {council?<Landmark size={24}/>:<Repeat size={24}/>}
-  </IconBtn>
-  <IconBtn label={load===null?"Workload":`Workload ${load}%`} tip={load===null?"Planned work, capacity, blocked tasks":`Work planned is ${load}% of what residents can do. Over 100% means a backlog.`} active={workOpen} onClick={onWork}><span className={cx('hw-rail-load',load!==null&&load>100?'t-bad':load!==null&&load>80?'t-warn':'')}><ClipboardList size={24}/>{load!==null&&<b>{load}%</b>}</span></IconBtn>
-  <IconBtn label="Mark trees" tip="Drag over trees to mark them for felling (N)" active={!!engine?.loggingMode} onClick={()=>engine?.toggleLogging()}><Axe size={24}/></IconBtn>
-  <IconBtn label={hallId===null?"Empire recall":"Recall settlement"} tip="Call residents home" onClick={()=>{if(engine)void engine.dispatch({kind:"recall",...(hallId!==null?{hall:hallId}:{})});}}><Home size={24}/></IconBtn>
-  <IconBtn label="Defense horn" tip={hallId===null?'Defend every village: all fight, then go back to work':'Defend the village: all fight, then go back to work'} onClick={()=>{if(engine)void engine.dispatch({kind:"defense-horn",...(hallId!==null?{hall:hallId}:{empire:true})});}}><Bell size={24}/></IconBtn>
-  <IconBtn label="Walk" tip="Walk the village at eye level (Y). Esc returns." active={!!engine?.firstPerson.active} onClick={()=>engine?.toggleFirstPerson()}><Eye size={24}/></IconBtn>
-  <IconBtn label="Explore" tip="Press X to send up to two idle scouts, or select your own. See finds in Journeys → Journal." onClick={()=>engine?.explore()}><Compass size={24}/></IconBtn>
+  </IconBtn>},
+   {id:'load',live:workOpen||load!==null&&load>100,item:<IconBtn label={load===null?"Workload":`Workload ${load}%`} tip={load===null?"Planned work, capacity, blocked tasks":`Work planned is ${load}% of what residents can do. Over 100% means a backlog.`} active={workOpen} onClick={onWork}><span className={cx('hw-rail-load',load!==null&&load>100?'t-bad':load!==null&&load>80?'t-warn':'')}><ClipboardList size={24}/>{load!==null&&<b>{load}%</b>}</span></IconBtn>},
+   {id:'trees',live:!!engine?.loggingMode,item:<IconBtn label="Mark trees" tip="Drag over trees to mark them for felling (N)" active={!!engine?.loggingMode} onClick={()=>engine?.toggleLogging()}><Axe size={24}/></IconBtn>},
+   {id:'recall',item:<IconBtn label={hallId===null?"Empire recall":"Recall settlement"} tip="Call residents home" onClick={()=>{if(engine)void engine.dispatch({kind:"recall",...(hallId!==null?{hall:hallId}:{})});}}><Home size={24}/></IconBtn>},
+   {id:'horn',item:<IconBtn label="Defense horn" tip={hallId===null?'Defend every village: all fight, then go back to work':'Defend the village: all fight, then go back to work'} onClick={()=>{if(engine)void engine.dispatch({kind:"defense-horn",...(hallId!==null?{hall:hallId}:{empire:true})});}}><Bell size={24}/></IconBtn>},
+   {id:'walk',live:!!engine?.firstPerson.active,item:<IconBtn label="Walk" tip="Walk the village at eye level (Y). Esc returns." active={!!engine?.firstPerson.active} onClick={()=>engine?.toggleFirstPerson()}><Eye size={24}/></IconBtn>},
+   {id:'explore',item:<IconBtn label="Explore" tip="Press X to send up to two idle scouts, or select your own. See finds in Journeys → Journal." onClick={()=>engine?.explore()}><Compass size={24}/></IconBtn>},
+  ]}/>
  </nav>;
 }
 
@@ -150,10 +161,13 @@ export function Dock({active,onPick,hasMap,alerts,realm,small}:{active:DockKey|n
  if(!f.showPanel)return <FoldHandle f={f} icon={<LayoutGrid size={24}/>}/>;
  const realmOn=!!realm&&(realm.menu||realm.open);
  return <nav className={cx('hw-dock',f.cls)} aria-label="Main menu">
-  {items.map(i=><GameTooltip key={i.k} title={i.label} description={i.tip}><button type="button" className={cx('hw-dock-btn',active===i.k&&'is-on')} aria-pressed={active===i.k} aria-label={i.label} onClick={()=>onPick(i.k)}>{i.icon}<span>{i.label}</span>{!!alerts[i.k]&&<i className="hw-badge">{alerts[i.k]}</i>}</button></GameTooltip>)}
-  {realm&&realm.count>0&&<GameTooltip title="Realm" description="Realm, quests, neighbours, halls, peoples, legacy, forces, riding and siege"><button type="button" data-dock-entry="realm" className={cx('hw-dock-btn',realmOn&&'is-on')} aria-haspopup="true" aria-expanded={realm.menu} aria-label={realm.badge>0?`Realm, ${realm.badge} waiting`:'Realm'} onClick={realm.onToggle}><Carved name="castle"/><span>Realm</span>{realm.badge>0&&<i className="hw-badge">{realm.badge}</i>}</button></GameTooltip>}
-  {hasMap&&<button type="button" className={cx('hw-dock-btn hw-dock-map',active==='map'&&'is-on')} aria-pressed={active==='map'} aria-label="Map" onClick={()=>onPick('map')}><Carved name="map"/><span>Map</span></button>}
-  <span className="hw-dock-sep" aria-hidden="true"/>
+  <QuietRow place="dock" items={[
+   ...items.map(i=>({id:i.k,live:active===i.k||!!alerts[i.k],item:<GameTooltip key={i.k} title={i.label} description={i.tip}><button type="button" className={cx('hw-dock-btn',active===i.k&&'is-on')} aria-pressed={active===i.k} aria-label={i.label} onClick={()=>onPick(i.k)}>{i.icon}<span>{i.label}</span>{!!alerts[i.k]&&<i className="hw-badge">{alerts[i.k]}</i>}</button></GameTooltip>})),
+   ...(realm&&realm.count>0?[{id:'realm',live:realmOn||realm.badge>0,item:<GameTooltip title="Realm" description="Realm, quests, neighbours, halls, peoples, legacy, forces, riding and siege"><button type="button" data-dock-entry="realm" className={cx('hw-dock-btn',realmOn&&'is-on')} aria-haspopup="true" aria-expanded={realm.menu} aria-label={realm.badge>0?`Realm, ${realm.badge} waiting`:'Realm'} onClick={realm.onToggle}><Carved name="castle"/><span>Realm</span>{realm.badge>0&&<i className="hw-badge">{realm.badge}</i>}</button></GameTooltip>}]:[]),
+   {id:'map',item:hasMap&&<button type="button" className={cx('hw-dock-btn hw-dock-map',active==='map'&&'is-on')} aria-pressed={active==='map'} aria-label="Map" onClick={()=>onPick('map')}><Carved name="map"/><span>Map</span></button>},
+   {id:'sep',item:<span className="hw-dock-sep" aria-hidden="true"/>},
+   {id:'tips',item:<TipsToggle/>},
+  ]}/>
   {small}
   <FoldMin f={f}/>
  </nav>;
@@ -263,6 +277,12 @@ function SquadRow({engine,send}:{engine:Engine;send:(c:Parameters<Engine['dispat
 const FORMATION_TIP:Record<string,string>={line:'Wide front. Good all round.',wedge:'Hits hardest. Open to blows in return.',shieldWall:'Slow and tight. Turns arrows.',loose:'Spread out. Quick, safe from cannon.'};
 /** Kept outside the panel: made inside it, every refresh would replace the button and swallow a click under way. */
 const Order=({label,tip,icon,on,onClick,className}:{label:string;tip:string;icon:ReactNode;on?:boolean;onClick:()=>void;className?:string})=><button type="button" className={cx('hw-order',on&&'is-on',className)} aria-pressed={!!on} title={tip} onClick={onClick}>{icon}<span>{label}</span></button>;
+/** What the picked fighters carry: arrows left, shields on arms. */
+function KitChips({units}:{units:readonly Unit[]}){
+ const bows=units.filter(u=>u.type==='archer'||u.type==='ranger'),foot=units.filter(mayCarryShield),left=bows.reduce((n,u)=>n+arrowsOf(u),0),shields=foot.filter(hasShield).length,full=bows.length*QUIVER_RULES.full;
+ return <>{bows.length>0&&<span className={cx('hw-chip',left<full*.25&&'t-bad')} title="Arrows left. Bowmen gather fallen ones and fetch more from the stores.">Arrows {left}/{full}</span>}
+ {foot.length>0&&<span className="hw-chip" title="Shields stop arrows and blows from the front, and wear out. Make them at a crafting shelter.">Shields {shields}/{foot.length}</span>}</>;
+}
 /** Plain orders for whoever is selected and armed: seven labelled buttons, four formations, the rest folded away. */
 function MilitaryPanel({hud,engine}:{hud:HudSnapshot;engine:Engine}){
  const Q={kind:'combat-doctrine'} as const,read=useOwnerReadModels(engine,[Q]),c=read(Q).model?.combat;
@@ -273,20 +293,24 @@ function MilitaryPanel({hud,engine}:{hud:HudSnapshot;engine:Engine}){
  return <div className="hw-mil">
   <div className="hw-orders" role="group" aria-label="Soldier orders">
    <Order label="Attack" className="is-attack" tip="Attack the nearest enemy, or click the one you want" icon={<Swords size={26}/>} on={engine.attackMoveArmed||units.length>0&&units.every(u=>u.assault)} onClick={()=>engine.attack()}/>
+   <Order label="Run" tip="They run wherever you send them. Running tires them." icon={<ChevronsRight size={26}/>} on={engine.runOrders} onClick={()=>engine.toggleRun()}/>
+   <Order label="Stop" tip="Stop where they are" icon={<Hand size={26}/>} onClick={()=>engine.halt()}/>
    <Order label="Guard" tip="Hold this spot and fight whoever comes near" icon={<Shield size={26}/>} on={all('post')} onClick={()=>engine.soldierOrder('guard')}/>
    <Order label="Patrol" tip="Walk a loop round this spot" icon={<Footprints size={26}/>} on={all('patrol')} onClick={()=>engine.soldierOrder('patrol')}/>
-   <Order label={units.length>0&&units.every(u=>u.drilling)?'Stop drill':'Drill'} tip="March, hold rank, shoot and spar, every day until you stop it. Best on a training ground. Costs food." icon={<Sword size={26}/>} on={units.length>0&&units.every(u=>u.drilling)} onClick={()=>engine.soldierOrder('drill')}/>
-   <Order label="Fall back" tip="Break off and go home together" icon={<Flag size={26}/>} on={units.length>0&&units.every(u=>u.withdraw)} onClick={()=>engine.fallBack()}/>
-   <Order label="Stand down" tip="Keep arms at home, work until called" icon={<Home size={26}/>} onClick={()=>engine.soldierOrder('stand-down')}/>
-   <Order label={sure?`Sure? ${units.length}`:'Disband'} className={sure?'is-sure':undefined} tip="Hand weapons in at the stores and become villagers again" icon={<X size={26}/>} onClick={()=>{if(!sure){setSure(true);return;}setSure(false);engine.soldierOrder('disband');}}/>
+   <Order label="Retreat" tip="Break off and go home together" icon={<Flag size={26}/>} on={units.length>0&&units.every(u=>u.withdraw)} onClick={()=>engine.fallBack()}/>
   </div>
   {c?.enabled&&c.flags.formations&&<div className="hw-forms" role="radiogroup" aria-label="Formation">
    {c.formations.map(f=>{const I=FORMATION_ICON[f.kind];return <button key={f.kind} type="button" role="radio" aria-checked={c.preferred===f.kind} className={cx('hw-form',c.preferred===f.kind&&'is-on')} title={FORMATION_TIP[f.kind]} onClick={()=>engine.formUp(f.kind)}>{I({size:20})}<span>{f.name}</span></button>;})}</div>}
-  <div className="hw-row"><NerveChip engine={engine}/><MatchupChip engine={engine} hud={hud}/></div>
-  <details className="hw-mil-more"><summary>Squads and more</summary>
+  <div className="hw-row"><KitChips units={units}/><NerveChip engine={engine}/><MatchupChip engine={engine} hud={hud}/></div>
+  <p className="hw-mil-hint">Click the ground to send them, an enemy to attack.</p>
+  <details className="hw-mil-more"><summary>Drill, squads and more</summary>
+   {!engine.game.fieldOnly&&<div className="hw-orders" role="group" aria-label="Army life">
+   <Order label={units.length>0&&units.every(u=>u.drilling)?'Stop drill':'Drill'} tip="March, hold rank, shoot and spar, every day until you stop it. Best on a training ground. Costs food." icon={<Sword size={26}/>} on={units.length>0&&units.every(u=>u.drilling)} onClick={()=>engine.soldierOrder('drill')}/>
+   <Order label="Stand down" tip="Keep arms at home, work until called" icon={<Home size={26}/>} onClick={()=>engine.soldierOrder('stand-down')}/>
+   <Order label={sure?`Sure? ${units.length}`:'Disband'} className={sure?'is-sure':undefined} tip="Hand weapons in at the stores and become villagers again" icon={<X size={26}/>} onClick={()=>{if(!sure){setSure(true);return;}setSure(false);engine.soldierOrder('disband');}}/>
+   </div>}
    <div className="hw-row">
     <button type="button" className="hw-btn-wide" onClick={()=>engine.raidRival()}>{hud.raidName?`Attack ${hud.raidName}`:'Raid a camp'}</button>
-    <button type="button" className="hw-btn-wide" onClick={()=>engine.halt()}>Halt</button>
     <button type="button" className="hw-btn-wide" title={`They arm, meet and wait for your order · ${hud.spears+hud.bows+hud.blades} weapons ready`} onClick={()=>engine.callToArms()}>Gather army</button></div>
    {units.length>0&&<span className="hw-chip" title="Fighting practice grows with use and drill: up to +25% damage dealt and 15% less taken">Best: {combatRank(units.reduce((b,u)=>(u.combatXP||0)>(b.combatXP||0)?u:b,units[0]))}</span>}
    {units.length>0&&<span className="hw-chip" title="Drill teaches people to keep rank: they form up faster, lose heart later and rally sooner">Discipline: {disciplineWord(units.reduce((n,u)=>n+(u.discipline||0),0)/units.length)}</span>}
@@ -317,6 +341,16 @@ export function selectionStats(sel:HudSnapshot['selection'],hud:HudSnapshot,coun
 }
 /** A selected foreign person or held prisoner shows its hostile verbs on the card itself, not behind More orders. */
 /** An outpost can be guarded, or become a town where it stands. */
+/** The training ground says in a few words who trains, what they have learned, and lets everybody train in winter. */
+function TrainingCard({engine}:{engine:Engine}){
+ const r=trainingReport(engine.game),pct=(n:number)=>`${Math.round(n*100)}%`;
+ return <div className="hw-row" role="group" aria-label="Training">
+  <span className="hw-chip">Training now {r.now}/{r.people}</span>
+  <span className="hw-chip" title="They form up faster, lose heart later, rally sooner and cover one another">Keep rank {r.keepRank}/{r.people} · {disciplineWord(r.discipline)}</span>
+  <span className="hw-chip" title="How well the people as a whole handle a spear">Spear {pct(r.spear)}</span>
+  <button type="button" className={cx('hw-btn-wide',r.on&&'is-on')} aria-pressed={r.on} title="A group at a time, while the others keep the place going. Costs their work and some food." onClick={()=>void engine.dispatch({kind:'winter-training',on:!r.on}).then(()=>engine.pushHud())}>{r.on?'✓ Everybody trains in winter':'Let everybody train in winter'}</button>
+  <small className="hw-info">Soldiers: pick them and press Drill. They come here and go on until you stop them.</small></div>;
+}
 function OutpostOrders({engine,id}:{engine:Engine;id:number}){
  const post=engine.game.state.buildings.find(b=>b.id===id);if(!post)return null;
  const plan=townPlan(engine.game,post),pay=Object.entries(plan.pay).map(([k,n])=>`${n} ${k}`).join(', '),run=(kind:'raise-outpost'|'guard-outpost')=>()=>void engine.dispatch({kind,buildingId:id}).then(()=>engine.pushHud());
@@ -389,6 +423,7 @@ export function SelectionCard({hud,engine,hallId=null,onOffer,onTownStores}:{hud
    {sel.kind==='building'&&own&&sel.completed&&engine&&sel.buildingId&&['townhall','barracks'].includes(sel.type||'')&&<button type="button" className="hw-primary" onClick={()=>void engine.dispatch({kind:'defense-horn',hall:sel.buildingId!}).then(()=>engine.pushHud())}><Bell size={26}/>Sound defense horn</button>}
    {sel.kind==='building'&&!own&&engine&&engine.game.state.selBld&&canReclaimSite(engine.game,engine.game.state.selBld)&&<button type='button' className='hw-primary' onClick={()=>void engine.dispatch({kind:'reclaim-site',buildingId:sel.buildingId!}).then(()=>engine.pushHud())}>Reclaim settlement</button>}
    {sel.kind==='building'&&own&&sel.completed&&sel.type==='cornerstone'&&engine&&sel.buildingId&&<OutpostOrders engine={engine} id={sel.buildingId}/>}
+   {sel.kind==='building'&&own&&sel.completed&&sel.type==='trainingGround'&&engine&&<TrainingCard engine={engine}/>}
    {sel.kind==='building'&&own&&!sel.completed&&engine?.game.state.selBld&&<button type="button" className="hw-primary" onClick={()=>{engine.game.orderConstruction(engine.game.state.selBld!);engine.pushHud();}}><Hammer size={26}/>Build</button>}
    {fire&&engine&&fireB&&<><p className="hw-info" role="alert" aria-label="Fire">{fire.status}</p><GameTooltip title="Fight the fire" description="Send a bucket chain from the nearest well, cistern, river, pond or sea. Soaked roofs resist the fire; rain helps."><button type="button" className="hw-primary" onClick={()=>engine.fightFire(fireB.id,engine.game.selectedUnits().filter(u=>u.type==='worker').map(u=>u.id))}><Droplets size={26}/>Fight fire</button></GameTooltip><GameTooltip title="Clear a firebreak" description="Pull down the neighbouring building the fire is likeliest to take, thatch first, so it has nothing to cross to. Salvage comes back."><button type="button" className="hw-btn-wide" onClick={()=>engine.clearFirebreakFrom(fireB.id)}><Axe size={26}/>Clear a firebreak</button></GameTooltip></>}
    {sel.kind==='building'&&own&&sel.completed&&sel.type==='quarry'&&engine&&sel.buildingId&&<>{(['stone','copper','iron'] as const).map(ore=><button key={ore} type="button" className="hw-btn-wide" onClick={()=>void engine.dispatch({kind:'staff-quarry',buildingId:sel.buildingId!,ore}).then(()=>engine.pushHud())}><Pickaxe size={22}/>Assign {ore} miners</button>)}</>}
@@ -397,10 +432,10 @@ export function SelectionCard({hud,engine,hallId=null,onOffer,onTownStores}:{hud
    {hud.idleWorkers>0&&sel.kind!=='boat'&&<GameTooltip title={`${hud.idleWorkers} idle`} description="Jump to the next idle resident"><button type="button" className="hw-btn-wide" aria-label={`${hud.idleWorkers} idle`} onClick={focusIdle}><Users size={26}/>{hud.idleWorkers}</button></GameTooltip>}
    {sel.canRecycle&&<IconBtn label={!sel.completed?'Cancel construction':'Recycle'} onClick={()=>engine?.recycle()}><Recycle size={26}/></IconBtn>}
    {sel.kind==='building'&&engine&&engine.game.state.selBld&&(hallId===null?engine.game.state.buildings:scopeBuildings(engine.game,hallId)).some(b=>b.id!==engine.game.state.selBld?.id&&b.type===engine.game.state.selBld?.type&&b.team===engine.game.state.selBld?.team&&b.hp>0)&&<><IconBtn label='Previous building of this type' onClick={()=>cycleSite(-1)}><ChevronLeft size={26}/></IconBtn><IconBtn label='Next building of this type' onClick={()=>cycleSite(1)}><ChevronRight size={26}/></IconBtn></>}
-   {person&&<><IconBtn label="Previous person" tip="Shift+," onClick={()=>cyclePerson(-1)}><ChevronLeft size={26}/></IconBtn><IconBtn label="Next person" tip="," onClick={()=>cyclePerson(1)}><ChevronRight size={26}/></IconBtn></>}
+   {person&&!(mil&&sel.kind==='units')&&<><IconBtn label="Previous person" tip="Shift+," onClick={()=>cyclePerson(-1)}><ChevronLeft size={26}/></IconBtn><IconBtn label="Next person" tip="," onClick={()=>cyclePerson(1)}><ChevronRight size={26}/></IconBtn></>}
    {!direct&&<span className="hw-more"><IconBtn label={more?'Fewer orders':'More orders'} tip="Contact, equipment, storage and everything else" active={more} onClick={()=>setMore(v=>!v)}><ClipboardList size={26}/></IconBtn></span>}
   </div>
-  {(more||direct)&&<div className="hw-legacy hw-sel-more">{selectedTown!==null?<GameDisclosure key={selectedTown} label="Hall details & orders"><SelectionDetails hud={hud} engine={engine} selMin={false} onOffer={onOffer} hideJobs hideCommand={cmdOk} hideGrow/></GameDisclosure>:<SelectionDetails hud={hud} engine={engine} selMin={false} onOffer={onOffer} hideJobs hideCommand={cmdOk} hideGrow/>}</div>}
+  {(more||direct)&&!engine?.game.fieldOnly&&<div className="hw-legacy hw-sel-more">{selectedTown!==null?<GameDisclosure key={selectedTown} label="Hall details & orders"><SelectionDetails hud={hud} engine={engine} selMin={false} onOffer={onOffer} hideJobs hideCommand={cmdOk} hideGrow lean fighters={mil}/></GameDisclosure>:<SelectionDetails hud={hud} engine={engine} selMin={false} onOffer={onOffer} hideJobs hideCommand={cmdOk} hideGrow lean fighters={mil}/>}</div>}
  </section>;
 }
 
@@ -416,7 +451,7 @@ export function NoteCard({n}:{n:Note}){
 }
 export function useAlerts(engine:Engine|null){
  const game=engine?.game,win=Math.floor(performance.now()/2000);
- const workload=useMemo(()=>game?measureVillageWorkload(game).workloadPercent:null,[game,game?.state,win]);
+ const workload=useMemo(()=>game?workloadOf(game):null,[game,game?.state,win]);
  if(!game)return [];
  let starving=0,thirsty=0,freezing=0,full=0;
  for(const r of game.state.units){if(r.team!==0||r.hp<=0)continue;if(r.workReason?.includes('cache full'))full++;if((r.hunger??0)>=60)starving++;if((r.thirstSeconds??0)>=SURVIVAL_RULES.thirstGraceSeconds)thirsty++;if((r.coldSeconds??0)>=SURVIVAL_RULES.coldGraceSeconds)freezing++;}

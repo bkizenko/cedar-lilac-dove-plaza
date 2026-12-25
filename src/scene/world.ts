@@ -1,3 +1,5 @@
+import {chosenShips} from '../game/sea/orders';
+import {boatClass} from '../game/boatClasses';
 import {AGE_TYPES} from "../game/ages/table";
 import {isEquine,isBovine} from '@/game/animalSpecies';
 import {SceneResidency} from './sceneResidency';
@@ -9,7 +11,11 @@ import {GroundItemLayer} from './groundItemLayer';
 import {hiddenIndoors,indexWorkplaces} from '@/game/workPose';
 import {WorkCueLayer} from './workCueLayer';
 import {TradeVisualLayer} from './tradeVisualLayer';
-import {DraftCartLayer,DRAFT_CART_RENDER} from './draftCartLayer';
+import {DraftCartLayer,DRAFT_CART_RENDER,draftCartMatrix} from './draftCartLayer';
+import {HaulLayer,fillOf} from './haul/haulLayer';
+import {packAnimalPosition} from '@/game/packAnimalState';
+import {mountOf} from '@/game/siege/riding';
+import type {Cargo} from './haul/models';
 import {SiegeRamLayer} from './siegeRams';
 import {SiegeEngineLayer} from './siegeEngines';
 import {SailRigs} from './sailRigs';
@@ -26,8 +32,10 @@ import {KnownBanks} from './knownBanks';
 import {beginRendererFrame,rendererFrameMetrics,type RendererFrameMetrics} from './renderMetrics';
 import{HullFleet}from'./hullFleet';
 import{HarbourParts}from'./harbourParts';
+import{SeaFight}from'./seaFight';
 import{BoatOars,liveHullMatrix,visibleBoats}from'./boatOars';
 import type {Riverboat} from '../game/boats';
+import {snowing} from '../game/snow';
 import {bindSnowCap,carvedSnowUniform} from './roofSnow';
 import {hasBuildingCraftsmanship,buildingCraftsmanship,makeCraftsmanshipAttribute,bindCraftsmanship} from './buildingCraftsmanship';
 import {disposeBuildingSurfaceTextures} from './buildingSurfaces';
@@ -53,6 +61,7 @@ import {admitVisibleUnits} from './unitRenderAdmission';
 import {ensureInstanceCapacity} from './instanceCapacity';
 import {ExcavationLayer} from './excavationLayer';
 import {FireLayer} from './fireLayer';
+import {flameClock,flameMaterial,hearthFlameGeometry} from './flame';
 import {excavationTerrain} from '../game/excavation';
 import {WildPlantLayer} from './wildPlants';
 import {isStoneCamp} from '../game/stoneStages';
@@ -66,7 +75,7 @@ import {CarvedBuildingLayer,BUILDING_DETAIL_BUDGET,carvedGeometry,createCarvedMa
 import {carvedDaylightGrade,CARVED_LIGHT_RIG} from './carvedPalette';
 import {habitatForProvince,habitatForBaseKind} from './carvedHabitat';
 import {provinceAt} from '../game/ecologicalProvinces';
-import {CARVED_TYPES} from './buildingStyleMap';
+import {carvedType} from './buildingStyleMap';
 import {villageHeraldry} from './villageIdentity';
 import {facesPlaza,nearestAnchor,plazaQuarterTurns} from './placementFacing';
 import {lineIndex,joinMaskFor,LINE_CELL,LINE_OF_TYPE,waterSideFor} from './carvedLines';
@@ -118,6 +127,8 @@ import {WalkerContacts} from './walkerContacts';
 import {ContactShadowMap} from './painterContact';
 import {ExploredPool} from './exploredPool';
 import {MistSheet} from './mistSheet';
+import {installLampLight} from './lampLight';
+import {ShaderWarmth} from './shaderWarmth';
 import {RENDER_SCALE_RULES,RenderScaleGovernor} from '../game/renderScale';
 const REVEAL_SECONDS=1.6;
 /** The graphics tier's pixel ratio times the adaptive render scale (src/game/renderScale.ts). */
@@ -147,6 +158,7 @@ import {siteRecord} from "@/game/slopeTiers";
 import {foundationBoxes} from "@/game/siteFoundation";
 import {hillFieldLines,HILL_RULES} from "@/game/hillFarming";
 import {carvedVariantFor,variantSpec,carvedBuildingSpec} from './buildingStyleMap';
+import {buildingNight} from './buildingTextures';
 import {buildCarvedMesh} from './carvedMesh';
 import {buildingGroundSupports} from './buildingGrounding';
 import * as THREE from "three";
@@ -171,7 +183,6 @@ import {
   buildingGeos,
   bushGeo,
   firepitGeo,
-  flameGeo,
   goatGeo,
   horseGeo,
   cattleGeo,
@@ -427,7 +438,7 @@ export class WorldView {
   canoePaddles: THREE.InstancedMesh | null = null;
   riverboats: THREE.InstancedMesh | null = null;
   hullFleet:HullFleet|null=null;
-  private harbourParts:HarbourParts|null=null;
+  private harbourParts:HarbourParts|null=null;private seaFight:SeaFight|null=null;
   private sailRigs:SailRigs|null=null;
   private boatOars:BoatOars|null=null;
   farmToolMesh: THREE.InstancedMesh | null = null;
@@ -496,12 +507,14 @@ export class WorldView {
   domesticGoats: THREE.InstancedMesh | null = null;
   birds: THREE.InstancedMesh | null = null;
   /** ?animals=legacy keeps the old merged animal meshes; otherwise the jointed rig layer draws animals and the old meshes stay as invisible picking proxies. */
-  private animalSet=readAnimalSet();private animals:AnimalAdapter|null=null;private fishAdapter:FishAdapter|null=null;
+  private animalSet=readAnimalSet();private animals:AnimalAdapter|null=null;/** carts, packs, saddles as blocks; the older shapes then only serve to be clicked on */private haul:HaulLayer|null=null;private fishAdapter:FishAdapter|null=null;
   private tmpCam = new THREE.Vector3();
   private disposed = false;
   private dockPosts: THREE.InstancedMesh | null = null;
   private megaliths: THREE.InstancedMesh | null = null;
   composer: EffectComposer | null = null;
+  /** builds the shaders of things never drawn before beside the game */
+  readonly warmth: ShaderWarmth;
   bloom: UnrealBloomPass | null = null;
   timeU = { value: 0 };
   godrays: THREE.Mesh[] = [];
@@ -603,6 +616,8 @@ export class WorldView {
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color("#d8c4a0");
     installPainterFog();
+    installLampLight();
+    this.warmth = new ShaderWarmth(this.renderer, this.scene);
     this.scene.fog = new THREE.FogExp2("#d8c4a0", 0.0034);
 
     this.camera = new THREE.PerspectiveCamera(38, 1, 0.5, this.drawBandsNow.cameraFar);
@@ -701,7 +716,7 @@ export class WorldView {
     this.arrows = new THREE.InstancedMesh(
       arrowGeo,
       new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide }),
-      240,
+      640,
     );
     this.arrows.count = 0;
     this.arrows.frustumCulled = false;
@@ -851,7 +866,7 @@ export class WorldView {
   getDetailLevel(): DetailLevel { return getDetailLevel(); }
   setDetailLevel(level: DetailLevel) {
     setDetailLevel(level);
-    this.applyQuality(this.quality);
+    this.applyQuality(this.wantedQuality);
     this.carvedLayer?.setBump(DETAIL_RULES.bump[getDetailLevel()]);
     this.setupComposer();
     this.lastRenderAt = 0;
@@ -904,7 +919,19 @@ export class WorldView {
     return { bands: this.drawBandsNow, minFar: 800 + this.dist * 2, inView, key, prime, detail: TREE_DETAIL[this.treeStep], lift: this.eyePose ? 0 : Math.round(p.distanceTo(this.look) / 4) * 4, reveal: this.revealScale };
   }
 
+  private nextQuality: "low" | "med" | "high" | null = null;
+  /** The level in force, or the one on its way. */
+  get wantedQuality() { return this.nextQuality ?? this.quality; }
+  /** Change the graphics level of a running game without a stop: Low draws straight to the screen and the others through the finishing pass, and every shader differs between the two. The new ones are built first. */
+  changeQuality(q: "low" | "med" | "high") {
+    if (!this.warmth.running || this.lost || (q === "low") === !this.composer) { this.applyQuality(q); return; }
+    this.nextQuality = q;
+    this.warmth.prepare(this.scene, q === "low" ? null : new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }));
+  }
+
   applyQuality(q: "low" | "med" | "high") {
+    this.nextQuality = null;
+    this.warmth?.again();
     this.quality = q;
     // Wind sway of grass and trees is the costly, busy part: still on Low, gentle on Medium, full only on High.
     painterSway().uWind.value = q === "low" ? 0 : q === "med" ? 0.35 : 0.8;
@@ -1349,19 +1376,21 @@ export class WorldView {
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);mesh.count=0;mesh.frustumCulled=false;
       this.scene.add(mesh);this.cargoMeshes.set(kind,mesh);
     }
-    this.draftCarts=new DraftCartLayer(this.scene,this.mats.timber);
+    this.haul?.dispose();this.haul=null;if(this.animalSet==='beast'&&(this.people?.set==='rig'||this.people?.set==='human')){this.haul=new HaulLayer();this.scene.add(this.haul.root);}
+    const unseen=this.haul?new THREE.MeshBasicMaterial({visible:false}):null;
+    this.draftCarts=new DraftCartLayer(this.scene,unseen??this.mats.timber);
     try{this.tradeVisuals=new TradeVisualLayer(this.scene);}catch(e){console.error('trade visuals disabled:',e);this.tradeVisuals=null;}
     this.methodRecordMarkers=new MethodRecordLayer(this.scene,this.mats.stone);
     try{this.groundItems=new GroundItemLayer(this.scene);}catch(e){console.error('ground item models disabled:',e);this.groundItems=null;}
     for (const kind of ['sled', 'cart', 'canoe', 'pack'] as const) {
-      const mesh = new THREE.InstancedMesh(haulageGeo(kind), kind==='pack'?this.mats.hide:this.mats.timber, 140);
+      const mesh = new THREE.InstancedMesh(haulageGeo(kind), unseen&&kind!=='canoe'?unseen:kind==='pack'?this.mats.hide:this.mats.timber, 140);
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       mesh.count = 0; mesh.frustumCulled = false;
       mesh.castShadow = this.quality !== 'low'; mesh.receiveShadow = true;
       this.haulageMeshes.set(kind, mesh); this.scene.add(mesh);
     }
     this.sailRigs=new SailRigs(this.scene,this.mats.timber);
-    this.hullFleet=new HullFleet(this.scene,this.mats.timber);this.harbourParts=new HarbourParts(this.scene);
+    this.hullFleet=new HullFleet(this.scene,this.mats.timber);this.harbourParts=new HarbourParts(this.scene);this.seaFight=new SeaFight(this.scene);
     try{this.boatOars=new BoatOars(this.scene,this.mats.timber);}catch(e){console.error('boat oars disabled:',e);this.boatOars=null;}
     this.riverboats=new THREE.InstancedMesh(riverboatGeo(),this.mats.timber,96);
     this.riverboats.count=0;this.riverboats.frustumCulled=false;this.scene.add(this.riverboats);
@@ -1375,7 +1404,7 @@ export class WorldView {
     this.farmToolMesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(140 * 3), 3);
     this.farmToolMesh.count = 0; this.farmToolMesh.frustumCulled = false;
     this.scene.add(this.farmToolMesh);
-    this.woodenArds = new THREE.InstancedMesh(woodenArdGeo(), this.mats.timber, 32);
+    this.woodenArds = new THREE.InstancedMesh(woodenArdGeo(), unseen??this.mats.timber, 32);
     this.woodenArds.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.woodenArds.count=0;this.woodenArds.frustumCulled=false;
     this.woodenArds.castShadow=this.quality!=='low';this.woodenArds.receiveShadow=true;
@@ -1388,13 +1417,8 @@ export class WorldView {
     this.pits.castShadow = true;
     this.pits.receiveShadow = true;
     this.flames = new THREE.InstancedMesh(
-      flameGeo(),
-      new THREE.MeshBasicMaterial({
-        color: "#ffb040",
-        transparent: true,
-        opacity: 0.88,
-        depthWrite: false,
-      }),
+      hearthFlameGeometry(),
+      flameMaterial(),
       64,
     );
     this.flames.frustumCulled = false;
@@ -1448,7 +1472,7 @@ export class WorldView {
     this.packCattle = mkHerd(cattleGeo(true), cattleMat, 24);
     this.birds = mkHerd(birdGeo(), birdMat, 16);
     this.animals?.dispose();this.animals=null;
-    if(this.animalSet==='rig'){try{this.animals=new AnimalAdapter(this.scene);this.hideLegacyAnimals();}catch(e){console.error('animal rig disabled, legacy animals restored:',e);this.animals=null;this.animalSet='legacy';}}
+    if(this.animalSet!=='legacy'){try{this.animals=new AnimalAdapter(this.scene,this.animalSet);this.animals.haul=this.haul;if(this.haul)for(const m of [this.packHorses,this.packCattle])if(m)m.material=new THREE.MeshBasicMaterial({visible:false});this.hideLegacyAnimals();}catch(e){console.error('animal rig disabled, legacy animals restored:',e);this.animals=null;this.animalSet='legacy';}}
   }
 
   private hideLegacyAnimals(){
@@ -1468,6 +1492,13 @@ export class WorldView {
       if(!isEquine(a.species)&&!isBovine(a.species)&&a.species!=='goat'&&a.species!=='sheep'&&a.species!=='pig')continue;
       rows.push({c:a,domestic:true,season:cal.phase,within,shore:shore(a)});
     }
+    // working animals: behind the one who leads them, or under the one who rides them
+    if(this.haul){this.haul.begin();const spring=cal.phase===0;for(const u of game.state.units){
+      const a=u.packAnimal&&u.packAnimal.hp>0?u.packAnimal:null,mount=u.type==='cavalry'||!!mountOf(game.state.siege,u.id);if(u.hp<=0||u.shelterId||u.boat||!mount&&!(a&&(u.haulage==='pack'||u.draftCart))||u.team!==0&&!game.visibleAt(u.x,u.z))continue;
+      const at=mount?{x:u.x,z:u.z}:packAnimalPosition(u),c={id:a?.id??-700000-u.id,species:mount?'horse':a?.species??'goat',x:at.x,y:mount?u.y:game.travelHeight(at.x,at.z),z:at.z,facing:u.facing,scale:a?.scale??1.175,adultScale:a?.adultScale??a?.scale??1.175,hp:1,fly:0,vx:u.vx,vz:u.vz,...(a?.sex?{sex:a.sex}:{})};if(!admitted(c))continue;
+      const plough=!mount&&spring&&u.farmTool==='woodenArd'&&farmToolRate(u,0)>1&&u.order==='gather'&&!!u.node&&'type' in u.node&&u.node.type==='farm'&&draftTractionReady(u),kind=u.carryType as Cargo|undefined,cloth=(TEAM_STYLE[u.team]||TEAM_STYLE[0]).unit;
+      rows.push({c,domestic:true,season:cal.phase,within,shore:false,plough,...(mount?{rider:u.id}:{}),gear:mount?{ride:u.type==='cavalry'||mountOf(game.state.siege,u.id)?.saddle?'saddle':'cloth',cloth}:plough?{plough:true}:u.draftCart?{yoke:true}:{pack:u.carry>0&&kind?{kind,fill:fillOf(u.carry/Math.max(1,carryingCapacity(u,kind)))}:null}});
+    }}
     ad.frame(rows,this.camera.position,game.state.time,performance.now()/1000,this.walkerContacts);
   }
 
@@ -1724,7 +1755,7 @@ export class WorldView {
     this.updateDay(game, dt);
     this.biomeScene?.sync(game,this.vegetationFocus(),this.quality,dt,this.treeView(false));this.biomeScene?.setTime(game.state.time);this.biomeScene?.setWind?.(game.state.weather==='storm'?.8:game.state.weather==='rain'||game.state.weather==='flood'?.25:.04);
     this.wildPlantLayer?.sync(game);
-    if(game.state.fires){this.fireLayer??=new FireLayer(this.scene);this.fireLayer.sync(game,performance.now()/1000,this.camera,this.quality);}else if(this.fireLayer){this.fireLayer.dispose();this.fireLayer=null;}
+    if(game.state.fires){this.fireLayer??=new FireLayer(this.scene);this.fireLayer.sync(game,performance.now()/1000,this.camera,this.quality,(id,n)=>this.carvedLayer?.surfaceOf(id,n)??null);}else if(this.fireLayer){this.fireLayer.dispose();this.fireLayer=null;}
     this.syncNature(game);
     this.syncWildlife(game);
     this.buildingSyncIn-=dt;
@@ -1761,6 +1792,7 @@ export class WorldView {
     const dawn = Math.max(0, 1 - Math.abs(hour - (rise+.35)) * 0.55);
     const dusk = Math.max(0, 1 - Math.abs(hour - (set-.35)) * 0.5);
     const night = game.isNight();
+    buildingNight.value+=((night?1:0)-buildingNight.value)*.04; // lamps are lit and put out one after the other
     const wx = game.state.weather;
     const sn = game.seasonMix();
     const art=daylightArt(wx,night,sn.winter,elev);
@@ -2200,7 +2232,7 @@ export class WorldView {
         const ys=b.plannedCost?.08:b.build>=1?1:.22+.78*Math.max(0,b.build);
         const fort=["palisade","gate","stonewall","trench","moat"].includes(type);
         const modular=type==="warehouse"||expandedGrainWorkplace(b);
-        if(this.renderStyle==='carved'&&!b.bridge&&(CARVED_TYPES as readonly string[]).includes(type)&&!CARVED_KEEP_CURRENT.has(type)&&(!modular||type==='warehouse')&&(fort||type==='warehouse'||['dock','aqueduct','quarry','cornerstone','cairn','grove'].includes(type))){
+        if(this.renderStyle==='carved'&&!b.bridge&&carvedType(type)&&!CARVED_KEEP_CURRENT.has(type)&&(!modular||type==='warehouse')&&(fort||type==='warehouse'||['dock','aqueduct','quarry','cornerstone','cairn','grove'].includes(type))){
           const lineSkin=this.skinsOn&&this.styleId==='village'?skinOfTeam(game.state,b.team):null,lineEra=fabricContext(b)?.built.era??(game.tribe(b.team)?.age||0);
           if(type==='warehouse'){
             carvedList.push({...this.carvedInputFor(game,b,type,ys),yaw:0,b});
@@ -2213,7 +2245,7 @@ export class WorldView {
             ...(inLine?{join:at?JOIN.px|JOIN.nx:join}:{}),...(at&&type!=='gate'?{stretch:at.length/LINE_CELL}:{}),...(type==='gate'&&b.gateOpen?{gateOpen:true}:{}),...(side?{waterSide:side}:{}),earned:this.earnedOf(game,b.team),...(lineSkin?{skin:lineSkin,heraldry:villageHeraldry(game.state.seed,b.team)}:{}),yaw:at?.yaw??gYaw,progress:ys,b});
           continue;
         }
-        if(this.renderStyle==='carved'&&!modular&&!b.bridge&&!fort&&(CARVED_TYPES as readonly string[]).includes(type)&&!CARVED_KEEP_CURRENT.has(type)){
+        if(this.renderStyle==='carved'&&!modular&&!b.bridge&&!fort&&carvedType(type)&&!CARVED_KEEP_CURRENT.has(type)){
           carvedList.push({...this.carvedInputFor(game,b,type,ys),...(b.stress&&game.state.forces!==undefined?{lean:buildingLean(b)}:{}),b});
           continue;
         }
@@ -2362,7 +2394,7 @@ export class WorldView {
   private carvedPlanFor(game:Game,b:import("@/game/types").Building):DrawnGroundPlan|null{
     const hit=this.planCache.get(b);if(hit&&hit.t===game.state.time)return hit.plan;
     const type=b.type;let plan:DrawnGroundPlan|null=null;
-    const noPlan=this.renderStyle!=='carved'||b.bridge||!(CARVED_TYPES as readonly string[]).includes(type)||CARVED_KEEP_CURRENT.has(type)||terrainLaidWorkplace(type)||['palisade','gate','stonewall','trench','moat','dock','aqueduct','quarry','cornerstone','cairn','grove','canal','farm','pen','bridge','lumber'].includes(type)||type==='watchtower'&&!!b.towerPlatform||type!=='warehouse'&&expandedGrainWorkplace(b);
+    const noPlan=this.renderStyle!=='carved'||b.bridge||!carvedType(type)||CARVED_KEEP_CURRENT.has(type)||terrainLaidWorkplace(type)||['palisade','gate','stonewall','trench','moat','dock','aqueduct','quarry','cornerstone','cairn','grove','canal','farm','pen','bridge','lumber'].includes(type)||type==='watchtower'&&!!b.towerPlatform||type!=='warehouse'&&expandedGrainWorkplace(b);
     if(!noPlan){
       const keep=(key:string,make:()=>DrawnGroundPlan)=>{let p=this.planByKey.get(key);if(!p){if(this.planByKey.size>600)this.planByKey.clear();p=make();this.planByKey.set(key,p);}return p;};
       const input=this.carvedInputBase(game,b,type,1),v=carvedVariantFor(input),yaw=type==='warehouse'?0:input.yaw;
@@ -2399,7 +2431,7 @@ export class WorldView {
       const n=(perType.get(b.type)||0)+1;perType.set(b.type,n);
       if(n>80||b.team!==0&&!game.exploredAt(b.x,b.z)||
         ['warehouse','farm','pen','dock','bridge','lumber','quarry','cornerstone','palisade','gate','stonewall','trench','moat','cairn','grove'].includes(b.type))continue;
-      if(!['forge','stables','keep'].includes(b.type)||this.renderStyle==='carved'&&(CARVED_TYPES as readonly string[]).includes(b.type)&&!CARVED_KEEP_CURRENT.has(b.type))continue;
+      if(!['forge','stables','keep'].includes(b.type)||this.renderStyle==='carved'&&carvedType(b.type)&&!CARVED_KEEP_CURRENT.has(b.type))continue;
       const identity=this.villageStyle(game,b.team,b),era=identity.era;if(era===0)continue;
       const st=TEAM_STYLE[b.team]||TEAM_STYLE[0],yaw=st.yaw,co=Math.cos(yaw),si=Math.sin(yaw);
       const width=Math.max(2,b.w*.85),depth=Math.max(2,b.d*.85);
@@ -2482,6 +2514,7 @@ export class WorldView {
             this.woodenArds.setMatrixAt(ards++,_haulMatrix);this.woodenArdOwners.push(u);
           }
         }else vehicles[kind!]++;
+        if(this.haul&&(kind==='cart'||kind==='sled'))this.haul.vehicle('u'+u.id,kind,_haulMatrix,game.tribe(u.team)?.age??0,u.carry>0&&u.carryType&&!u.plantingWork?{kind:u.carryType as Cargo,share:u.carry/Math.max(1,carryingCapacity(u,u.carryType))}:null);
         if(kind==='canoe'&&this.canoePaddles&&paddles<instCap(this.canoePaddles)){
           const moving=afloat&&Math.hypot(u.vx,u.vz)>.1;
           if(moving)this.fishAdapter?.wake(x,water,z,u.facing);
@@ -2498,6 +2531,7 @@ export class WorldView {
       const mesh=this.cargoMeshes.get(carryType),i=counts[carryType];
       if(!mesh||i>=instCap(mesh))continue;
       const cartMatrix=this.draftCarts?.matrixFor(u);
+      if(this.haul&&!u.plantingWork&&(cartMatrix||mounted&&kind!=='canoe'))continue; // lies on the cart or the pack already
       if(cartMatrix&&!u.plantingWork){
         const fullness=Math.min(1,carried/carryingCapacity(u,carryType)),height=.35+fullness*.55;
         _p.set(0,DRAFT_CART_RENDER.deckHeight+height*.5,0).applyMatrix4(cartMatrix);_q.setFromRotationMatrix(cartMatrix);_s.set(1.25,height/.55,1.65);_m.compose(_p,_q,_s);
@@ -2513,6 +2547,8 @@ export class WorldView {
       }
       mesh.setMatrixAt(i,_m);_c.set(CARGO_COLORS[carryType]);mesh.setColorAt(i,_c);counts[carryType]++;
     }
+    if(this.haul){for(const u of visible){const m=this.draftCarts?.matrixFor(u);if(m)this.haul.vehicle('o'+u.id,'ox',m,game.tribe(u.team)?.age??0,u.carry>0&&u.carryType?{kind:u.carryType as Cargo,share:u.carry/Math.max(1,carryingCapacity(u,u.carryType))}:null);}
+      for(const k of game.state.looseDraftCarts||[])if(game.visibleAt(k.x,k.z))this.haul.vehicle('l'+k.cart.id,'ox',draftCartMatrix(game,k.x,k.z,0,_m),game.state.age??0);this.haul.end(this.shadowsEnabled&&this.quality!=='low');}
     // Reuse cargo batches for visible finite ruin supplies, after residents so
     // decorative piles can never displace their carried loads from the pool.
     for(const b of game.state.buildings||[]){
@@ -2539,7 +2575,7 @@ export class WorldView {
   private riverboatOwners:Riverboat[]=[];
   private syncRiverboatMeshes(game:Game){
     const boats=visibleBoats(game,this.drawnBoats??=[],this.residency);
-    this.hullFleet?.sync(game,this.shadowsEnabled,boats);this.harbourParts?.sync(game,this.shadowsEnabled);
+    this.hullFleet?.sync(game,this.shadowsEnabled,boats);this.harbourParts?.sync(game,this.shadowsEnabled);this.seaFight?.sync(game,boats,this.shadowsEnabled);
     this.sailRigs?.sync(game,this.shadowsEnabled,boats);
     const mesh=this.riverboats;if(!mesh)return;
     const owners=this.riverboatOwners??=[];owners.length=0;
@@ -2577,7 +2613,7 @@ export class WorldView {
       if(!hiddenIndoors(game,u,workplaces)) grouped.get(u.type)?.push(u);
     }
     const rigPeople=this.people;
-    if(rigPeople){const drawn:typeof game.state.units=[];for(const list of grouped.values())for(const u of list)drawn.push(u);rigPeople.begin(game,this.camera.position,this.quality,this.shadowsEnabled,livingIds,drawn);
+    if(rigPeople){const drawn:typeof game.state.units=[];for(const list of grouped.values())for(const u of list)drawn.push(u);rigPeople.seats=this.animals?.seats??null;rigPeople.begin(game,this.camera.position,this.quality,this.shadowsEnabled,livingIds,drawn);
      for(const m of this.unitMeshes.values())(m.material as THREE.Material).visible=!rigPeople.active;}
     const foodWork = new Map<number,{recipe:string;siteId:number}>();
     for(const project of game.state.production?.projects||[]){
@@ -2589,8 +2625,8 @@ export class WorldView {
     let feedback=0,toolCount=0;
     const raidRings=new Set<number>();
     for(const list of grouped.values())for(const u of list)if(!u.shelterId){if(u.team!==0&&u.team!==3&&(u.selected||this.previewUnitIds?.has(u.id))&&activeRaider(game,u))raidRings.add(u.id);if(feedback<MAX_SELECTION_RINGS&&unitFeedbackVisible(u,this.hoveredUnitId,true,this.previewUnitIds,raidRings.has(u.id)))feedback++;if(u.type==='worker'&&!u.militia&&(u as FarmToolUnit).farmTool&&(u as FarmToolUnit).farmTool!=='woodenArd')toolCount++;}
-    const selectedBoat=game.state.boats?.find(b=>b.id===game.selectedBoat&&b.hp>0&&b.team===0);
-    this.rings=ensureInstanceCapacity(this.scene,this.rings,feedback+(selectedBoat?1:0)+Math.max(game.selectedCritter?1:0,game.selectedCritters.length));
+    const pickedShips=chosenShips(game);
+    this.rings=ensureInstanceCapacity(this.scene,this.rings,feedback+pickedShips.length+Math.max(game.selectedCritter?1:0,game.selectedCritters.length));
     if(this.farmToolMesh)this.farmToolMesh=ensureInstanceCapacity(this.scene,this.farmToolMesh,toolCount);
     let ri = 0, tools = 0;
     for (const t of UNIT_TYPES) {
@@ -2655,7 +2691,7 @@ export class WorldView {
           _c.offsetHSL(((u.tint || 0) - 0.5) * 0.12, 0.04, ((u.stature || 1) - 1) * 0.12);
           mesh.setColorAt(i, _c);
         }
-        if (ri < MAX_SELECTION_RINGS && unitFeedbackVisible(u,this.hoveredUnitId,true,this.previewUnitIds,raidRings.has(u.id)) && ri < instCap(this.rings)) {
+        if (ri < MAX_SELECTION_RINGS && !(u.boat?.phase==='aboard'&&u.id!==this.hoveredUnitId) && unitFeedbackVisible(u,this.hoveredUnitId,true,this.previewUnitIds,raidRings.has(u.id)) && ri < instCap(this.rings)) {
           const bright=u.id===this.hoveredUnitId||!!this.previewUnitIds?.has(u.id),pulse=1+.05*Math.sin(game.state.time*5+u.id);
           _c.set(u.team===3||raidRings.has(u.id)?(bright?'#ffb1a0':'#ee665d'):(bright?'#fff6d0':'#e8c878'));this.rings.setColorAt(ri,_c);
           _p.set(u.x, u.y + 0.05, u.z);
@@ -2691,9 +2727,8 @@ export class WorldView {
       }
       outline.needsUpdate=true;
     }
-    const boat=selectedBoat;
-    if(boat&&ri<instCap(this.rings)){
-      _p.set(boat.x,game.world.waterY+.08,boat.z);_e.set(-Math.PI/2,0,0);_q.setFromEuler(_e);_s.set(4,4,1);_m.compose(_p,_q,_s);
+    for(const boat of pickedShips){if(ri>=instCap(this.rings))break;
+      _p.set(boat.x,game.world.waterY+.08,boat.z);_e.set(-Math.PI/2,0,0);_q.setFromEuler(_e);{const l=Math.max(4,boatClass(boat).length*.62);_s.set(l,l,1);}_m.compose(_p,_q,_s);
       this.rings.setMatrixAt(ri++,_m);
     }
     // Selection circle under every selected animal (one wild animal, or a drag-boxed group of wild and penned ones), sized to the beast.
@@ -2915,7 +2950,7 @@ export class WorldView {
   private ghostIdentity=new GhostIdentity();
   private carvedGhostInput(type:BldType,x:number,z:number,quarterTurn:boolean,size?:{w:number;d:number},bridge?:unknown,tower?:unknown,turns=0,tier?:SizeTierId){
     const game=this.ghostGame;
-    if(!game||this.renderStyle!=='carved'||size&&type!=='warehouse'||bridge||tower||!(CARVED_TYPES as readonly string[]).includes(type)||CARVED_KEEP_CURRENT.has(type))return null;
+    if(!game||this.renderStyle!=='carved'||size&&type!=='warehouse'||bridge||tower||!carvedType(type)||CARVED_KEEP_CURRENT.has(type))return null;
     if(['palisade','gate','stonewall','trench','moat','dock','aqueduct','quarry','cornerstone','cairn','grove','watchtower','canal'].includes(type))return null;
     const t=type==='warehouse'&&size?size:tier?placementFootprint(type,{tier,quarterTurn}):quarterTurn?turnedFootprint(type):BUILDINGS[type];
     const fake={id:this.ghostIdentity.idFor(type,game.state.nextId),kind:'building',type,team:0,x,y:game.height(x,z),z,w:t.w,d:t.d,hp:1,maxHp:1,build:1,...(turns>0?{turn:turns}:{})} as unknown as import("@/game/types").Building;
@@ -2950,23 +2985,34 @@ export class WorldView {
     this.ghost.userData.key = "";
   }
 
+  private arrowClock={sim:0,real:0,rate:1,step:0};
   private syncArrows(game: Game) {
     const ps = game.state.projectiles;
     let arrows=0,stones=0;
+    // The world moves in steps; between two of them an arrow goes on along its line, or it would hop.
+    const k=this.arrowClock,real=performance.now()/1000,now=game.state.time;
+    if(now!==k.sim){const step=now-k.sim,took=real-k.real;if(step>0&&step<1&&took>0&&took<1)k.rate+=(Math.min(40,step/took)-k.rate)*.3;k.step=Math.max(0,Math.min(.25,step));k.sim=now;k.real=real;}
+    const on=game.state.paused?0:Math.min(k.step,(real-k.real)*k.rate);
     ps.forEach((p) => {
       if(this.residency&&!this.residency.effect(p.x,p.y,p.z))return;
       if(p.huntingWeapon==='stone'){if(stones<40){_p.set(p.x,p.y,p.z);_q.identity();_s.set(1,1,1);_m.compose(_p,_q,_s);this.huntingStones.setMatrixAt(stones++,_m);}return;}
-      if (arrows >= 240) return;
-      _p.set(p.x, p.y, p.z);
-      const dx = p.huntingVelocity?.x ?? p.tx - p.x,
-        dy = p.huntingVelocity?.y ?? p.ty - p.y,
-        dz = p.huntingVelocity?.z ?? p.tz - p.z;
-      _e.set(0, Math.atan2(dx, dz), -Math.atan2(dy, Math.hypot(dx, dz)));
-      _q.setFromEuler(_e);
+      if (arrows >= 480) return;
+      if(p.vx!==undefined)_p.set(p.x+p.vx*on,p.y+p.vy!*on-4.9*on*on,p.z+p.vz!*on);else _p.set(p.x, p.y, p.z);
+      const dx = p.huntingVelocity?.x ?? p.vx ?? p.tx - p.x,
+        dy = p.huntingVelocity?.y ?? p.vy ?? p.ty - p.y,
+        dz = p.huntingVelocity?.z ?? p.vz ?? p.tz - p.z;
+      _e.set(-Math.atan2(dy, Math.hypot(dx, dz)), Math.atan2(dx, dz), 0, 'YXZ'); // the point leads, up and then down
+      _q.setFromEuler(_e);_e.order='XYZ';
       _s.set(1, 1, 1);
       _m.compose(_p, _q, _s);
       this.arrows.setMatrixAt(arrows++, _m);
     });
+    // Those that fell stand in the ground until somebody gathers them up.
+    for(const f of game.state.fallenArrows??[]){
+      if(arrows>=636||Math.hypot(f.x-this.look.x,f.z-this.look.z)>110||!game.visibleAt(f.x,f.z))continue;
+      for(let k=0,n=Math.min(4,Math.ceil(f.n/3));k<n&&arrows<640;k++){const a=(f.x*7.3+f.z*3.1+k*2.4)%6.283,x=f.x+Math.sin(a*3+k)*.55*Math.min(1,k),z=f.z+Math.cos(a*5+k)*.55*Math.min(1,k);
+        _p.set(x,game.height(x,z)+.3,z);_e.set(.75+(a%.5),a,0,'YXZ');_q.setFromEuler(_e);_e.order='XYZ';_s.set(1,1,1);_m.compose(_p,_q,_s);this.arrows.setMatrixAt(arrows++,_m);}
+    }
     this.arrows.count = arrows;
     this.huntingStones.count=stones;this.huntingStones.instanceMatrix.needsUpdate=true;
     this.arrows.instanceMatrix.needsUpdate = true;
@@ -2992,6 +3038,7 @@ export class WorldView {
       this.smokePos[i*3+2]=source.z+Math.cos(t*.7)*(.1+height*.35);
     }
     if(count){const attr=this.smokeGeo.attributes.position as THREE.BufferAttribute;attr.clearUpdateRanges();attr.addUpdateRange(0,count*3);attr.needsUpdate=true;}
+    flameClock.value=performance.now()/1000%4096;
     if (this.flames) {
       let fi = 0;
       const torchBlds=[...halls,...torches];
@@ -3098,6 +3145,8 @@ export class WorldView {
     {const now=performance.now(),gap=this.lastFrameAt?now-this.lastFrameAt:0;this.lastFrameAt=now;if(observeFrameGap&&this.renderScale&&this.renderScale.observe(gap,!document.hidden,this.frameWorkMs)!==null)this.applyRenderScale();}
     this.updateGroundViews();
     beginRendererFrame(this.renderer.info);
+    if (this.nextQuality && this.warmth.prepared(this.scene, this.camera)) this.applyQuality(this.nextQuality);
+    this.warmth?.begin();
     try {
     try {
       if (this.composer && this.quality !== "low") this.composer.render();
@@ -3113,6 +3162,7 @@ export class WorldView {
         this.lost = true;
       }
     }
+    if (!this.lost) this.warmth?.end(this.scene, this.camera, this.composer && this.quality !== "low" ? this.composer.renderTarget1 : null);
     } finally { this.latestRenderMetrics=rendererFrameMetrics(this.renderer.info); }
   }
 
@@ -3126,6 +3176,8 @@ export class WorldView {
 
   private onGlRestored = () => {
     this.lost = false;
+    this.warmth.whole();
+    this.routeField?.sendWhole();
     this.resize();
     this.setupComposer();
     this.onContextRestored?.();
@@ -3361,11 +3413,11 @@ export class WorldView {
     if (!this.rain || !this.rainGeo) return;
     const sn = game.seasonMix();
     const mountain=game.height(this.look.x,this.look.z)>8;
-    const flake=(game.state.worldOptions?.region??game.world.mapgen?.preset)!=='desert'&&sn.winter>0.3&&(mountain||sn.snow>0.35);
+    const flake=(game.state.worldOptions?.region??game.world.mapgen?.preset)!=='desert'&&(snowing(game)||mountain&&sn.winter>.5&&game.state.weather==="rain");
     const wet =
       game.state.weather === "rain" ||
       game.state.weather === "storm" ||
-      game.state.weather === "flood" || (flake&&Math.sin(game.state.time/24)> (mountain?-0.15:0.5));
+      game.state.weather === "flood";
     this.rain.visible = wet;
     this.rainGeo.setDrawRange(0,this.quality==="low"?96:this.rainPos.length/3);
     if (!wet) return;
@@ -3609,7 +3661,7 @@ export class WorldView {
     this.penFences?.dispose();this.penFences=null;this.hens?.dispose();this.hens=null;
     this.wornGarments?.dispose();this.wornGarments=null;
     this.wornArmor?.dispose();this.wornArmor=null;
-    this.people?.dispose();this.people=null;
+    this.people?.dispose();this.people=null;this.haul?.dispose();this.haul=null;
     this.walkerContacts?.dispose();this.walkerContacts=null;
     this.animals?.dispose();this.animals=null;this.fishAdapter?.dispose();this.fishAdapter=null;
     this.siegeRamLayer?.dispose();this.siegeRamLayer=null;this.siegeEngines?.dispose();this.siegeEngines=null;
@@ -3627,7 +3679,7 @@ export class WorldView {
     this.landContinuation?.dispose();this.landContinuation=null;this.horizon?.dispose();this.horizon=null;this.horizonGame=null;
     this.knownGround=null;this.groundJob=null;this.bankLayer?.dispose();this.bankLayer=null;this.exploredTerrain?.dispose();this.exploredTerrain=null;
     this.excavationLayer?.dispose();this.excavationLayer=null;
-    this.hullFleet?.dispose();this.hullFleet=null;this.harbourParts?.dispose();this.harbourParts=null;
+    this.hullFleet?.dispose();this.hullFleet=null;this.harbourParts?.dispose();this.harbourParts=null;this.seaFight?.dispose();this.seaFight=null;
     this.sailRigs?.dispose();this.sailRigs=null;
     this.boatOars?.dispose();this.boatOars=null;
     this.towerPlatforms?.dispose();this.towerPlatforms=null;
@@ -3722,6 +3774,7 @@ export class WorldView {
     el.removeEventListener("webglcontextlost", this.onGlLost);
     el.removeEventListener("webglcontextrestored", this.onGlRestored);
     this.disposeWorld();
+    this.warmth?.dispose();
     this.renderer.setAnimationLoop(null);
     try {
       this.composer?.dispose();

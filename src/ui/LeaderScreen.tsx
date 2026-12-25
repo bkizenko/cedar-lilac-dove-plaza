@@ -19,6 +19,7 @@ import {TradedTeachingActions} from './ContactActions';
 import {CaptiveSaleActions} from './CaptiveSaleActions';
 import {TradeProposal} from './TradeProposal';
 import {useEscapeClose} from './hearth/escapeStack';
+import {landOptions} from '@/game/campaign/land';
 import {gateLeaderActions} from '@/game/languages/gates';
 import {speechLineWrap} from '@/game/languages/speech';
 import {SpeechLine} from './languages/SpeechLine';
@@ -86,6 +87,7 @@ export function courtModel(engine:Engine,n:CourtNeighbour):LeaderScreenModel{
   actions.push({id:'decline-peace',available:true});handlers['decline-peace']=()=>dispatchText(engine,{kind:'decline-peace',team});}
  if(hostile){actions.push({id:'peace',available:!!n.peace?.canOffer,reason:n.peace?.sent?'A messenger is already on the way':'They must be known to you first',hint:'What it would cost, and whom'});handlers.peace=()=>{engine.openPeace(team);return {ok:true,close:true};};}
  else if(t?.alive&&ceasefireEligible(g,team)){actions.push({id:'peace',available:!envoy('peace'),reason:'A messenger is already on the way',label:'Offer a ceasefire',hint:'No raids either way for ten minutes'});handlers.peace=()=>dispatchText(engine,{kind:'propose-peace',team});}
+ if(!hostile&&known&&landOptions(g,team).length){actions.push({id:'land',available:!envoy('peace'),reason:'A messenger is already on the way',label:'Buy or sell a town',hint:'The price is paid in logs'});handlers.land=()=>{engine.openPeace(team);return {ok:true,close:true};};}
  if(!hostile){actions.push({id:'trade',available:known,reason:'Find their settlement first'});handlers.trade=()=>({ok:true,panel:'trade'});}
  actions.push({id:'gift',available:known&&food>=30,reason:!known?'Find their settlement first':'Needs 30 food',label:'Send a gift · 30 food'});handlers.gift=delegate('gift','A carrier sets out with the gift.');
  if(!hostile){const active=(rel.compactUntil||0)>g.state.time;actions.push({id:'ally',available:known&&!active&&!envoy('compact')&&food>=COMPACT_RULES.food,reason:!known?'Find their settlement first':active?'A compact already holds':envoy('compact')?'An envoy is already on the way':`Needs ${COMPACT_RULES.food} food`,label:`Propose a grazing compact · ${COMPACT_RULES.food} food`,hint:'Shared grass and calmer borders while it lasts'});handlers.ally=delegate('compact','An envoy carries the compact.');}
