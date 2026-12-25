@@ -68,11 +68,19 @@ export function haltPlace(g:Game,hall:Building,from:P):P{
 export function townInReach(g:Game,from:P,hall:Building,door:P|null|undefined):boolean{
  if(door&&g.workBoard.connected(g,from.x,from.z,door.x,door.z))return true;const h=haltPlace(g,hall,from);return g.walkable(h.x,h.z)&&g.workBoard.connected(g,from.x,from.z,h.x,h.z);
 }
+/** A host that goes by ship is led by its captains until it has landed: 'sea' while any of its ships is still under way with people aboard, then the beach; null for a host on foot. */
+function crossing(g:Game,c:InvasionCampaign,men:readonly Unit[]):'sea'|P|null{
+ const ids=new Set(men.map(u=>u.cameBy).filter((n):n is number=>n!==undefined));if(!ids.size)return null;
+ if((g.state.boats??[]).some(b=>ids.has(b.id)&&b.hp>0&&b.war?.kind==='land'&&men.some(u=>u.boat?.id===b.id)))return 'sea';
+ const ashore=men.filter(u=>!u.boat&&u.cameBy!==undefined);return ashore.length?heartOfHost(ashore):'sea';
+}
 export type HostNews='marching'|'arrived'|'broken'|'tooStrong';
 export type HostHelp={/** at the halt: true while the host should wait before the walls for its means */waits?:(men:Unit[],camp:P)=>boolean;goal:TownGoal};
 /** One second of a host on its way or before a town. */
 export function leadHost(g:Game,c:InvasionCampaign,hall:Building,help:HostHelp):HostNews{
- const now=g.state.time,all=ofHost(g,c),men=all.filter(u=>!isLeaving(u)&&u.hp>u.maxHp*.2),home=g.campOf(c.team);if(!men.length)return 'broken';
+ const now=g.state.time,all=ofHost(g,c),men=all.filter(u=>!isLeaving(u)&&u.hp>u.maxHp*.2),home=c.shore??g.campOf(c.team);if(!men.length)return 'broken';
+ if(!c.stage||c.stage==='gather'){const at=crossing(g,c,all);if(at==='sea')return 'marching';if(at&&!c.shore){ // ashore: the beach is now their meeting place, and they go on from there as one
+   for(const u of all){u.host=c.id;u.massRaidTarget=undefined;const f=formationOf(g,u);if(f)disbandFormation(g,f.id);}c.shore=at;c.camp={x:at.x,z:at.z};c.stage='gather';c.stageAt=now;c.leg=0;}}
  const atEngines=crewIds(g,c.team),free=men.filter(u=>!atEngines.has(u.id));
  if(!c.stage){ // the order to march was just given: first they come together
   c.stage='gather';c.stageAt=now;for(const u of all){u.host=c.id;u.massRaidTarget=undefined;const f=formationOf(g,u);if(f)disbandFormation(g,f.id);}

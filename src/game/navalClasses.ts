@@ -9,7 +9,7 @@
  */
 export type BaseHull='riverboat'|'scoutCanoe'|'freightPunt';
 export type NavalRole='raider'|'boarder'|'rammer'|'hauler'|'patrol';
-export type PortWork='breakwater'|'slipway'|'lighthouse'|'drydock'|'navalStores';
+export type PortWork='breakwater'|'slipway'|'lighthouse'|'drydock'|'navalStores'|'jetty'|'berths'|'warehouse'|'crane'|'deepQuay'|'dredge';
 export type ShipDesign={
  id:string;name:string;role:NavalRole;baseHull:BaseHull;
  /** Advisory overall envelope in metres for art; does not change navigation. */length:number;beam:number;
@@ -33,12 +33,19 @@ export const SHIP_DESIGNS:Readonly<Record<string,ShipDesign>>=Object.freeze({
 export const designNeedsWords=(d:ShipDesign,have:readonly string[]=[])=>d.requires.filter(w=>!have.includes(w)).map(w=>PORT_WORK_SPECS[w].name);
 export const DESIGN_IDS=Object.freeze(Object.keys(SHIP_DESIGNS));
 export const shipDesign=(id:string)=>Object.hasOwn(SHIP_DESIGNS,id)?SHIP_DESIGNS[id]:undefined;
-export type PortWorkSpec={id:PortWork;name:string;wood:number;stone:number;cordage:number;workSeconds:number;requires:readonly PortWork[];note:string};
+export type PortWorkSpec={id:PortWork;name:string;wood:number;stone:number;cordage:number;workSeconds:number;requires:readonly PortWork[];note:string;
+ /** first age whose people build it (absent = any) */age?:number;/** may be built again: how often at most */repeat?:number};
 export const PORT_WORK_SPECS:Readonly<Record<PortWork,PortWorkSpec>>=Object.freeze({
  breakwater:{id:'breakwater',name:'Breakwater and quay',wood:40,stone:36,cordage:0,workSeconds:240,requires:[],note:'Calm moorage for more hulls, shelter from storms, firmer defence against a blockade'},
  slipway:{id:'slipway',name:'Slipway',wood:60,stone:8,cordage:6,workSeconds:180,requires:[],note:'Lets this port build and haul out hulls'},
  lighthouse:{id:'lighthouse',name:'Beacon tower',wood:24,stone:64,cordage:0,workSeconds:300,requires:['breakwater'],note:'Longer sight over the water and a longer reach for ships sailing from here'},
  drydock:{id:'drydock',name:'Drydock',wood:90,stone:56,cordage:10,workSeconds:360,requires:['breakwater','slipway'],note:'Builds ram galleys and overhauls any hull'},
+ jetty:{id:'jetty',name:'Jetty',wood:44,stone:4,cordage:2,workSeconds:130,requires:[],note:'Boats lie alongside in deeper water, so goods go straight aboard'},
+ berths:{id:'berths',name:'More berths',wood:36,stone:10,cordage:2,workSeconds:110,requires:['jetty'],repeat:8,note:'Room for three more boats'},
+ warehouse:{id:'warehouse',name:'Quay warehouse',wood:60,stone:20,cordage:0,workSeconds:170,requires:['jetty'],note:'Cargo and fish are stored at the water, not carried up to the hall'},
+ crane:{id:'crane',name:'Crane',wood:46,stone:10,cordage:10,workSeconds:160,requires:['jetty'],age:2,note:'Lifts heavy loads: ships load twice as fast'},
+ deepQuay:{id:'deepQuay',name:'Deep quay',wood:50,stone:110,cordage:4,workSeconds:320,requires:['jetty','breakwater'],age:3,note:'Stone quay in deep water, for ships of deep draught'},
+ dredge:{id:'dredge',name:'Dredge the harbour',wood:12,stone:0,cordage:4,workSeconds:150,requires:['jetty'],repeat:99,note:'Digs out the mud that rivers and waves bring in, and a little deeper'},
  navalStores:{id:'navalStores',name:'Naval storehouse',wood:34,stone:12,cordage:0,workSeconds:150,requires:['breakwater'],note:'Provisions and missiles for fleets, held in this port'},
 });
 export const PORT_WORK_IDS=Object.freeze(Object.keys(PORT_WORK_SPECS) as PortWork[]);
