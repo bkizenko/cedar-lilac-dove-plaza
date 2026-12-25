@@ -3,7 +3,8 @@ import {Castle,Mountain,PersonStanding,Play,RotateCcw,Sailboat,Shield,SlidersHor
 import type {Engine} from '../game/engine';
 import {COMBAT_RANKS} from '../game/warfare';
 import {GUNS,isGunKind} from '../game/guns';
-import {armySize,beginFight,enemyTeam,FIELD,kindName,kindStep,mostGuns,plainTune,reinforce,rosterOf,sendAway,usualEnemy,type FieldKind,type FieldSettings,type Place} from '../game/battleField';
+import {isAirKind} from '../game/air/rules';
+import {armySize,beginFight,enemyTeam,FIELD,kindName,kindStep,mostCraft,mostGuns,plainTune,reinforce,rosterOf,sendAway,usualEnemy,type FieldKind,type FieldSettings,type Place} from '../game/battleField';
 import {ageOfArmies,armyOf,readyOf,TIMES} from '../game/battleTimes';
 import {fieldSettings,openField,reopen,watchField} from '../game/battleOpen';
 import {armyNow,FightBar,Troops,useNow} from './soldiers/FightBar';
@@ -46,14 +47,14 @@ export default function BattleSetup({engine}:{engine:Engine}){
  const change=(i:0|1)=>(kind:FieldKind,by:1|-1)=>{
   const p=now.current,step=kindStep(kind)*by;
   if(rosterOf(engine.game)?.startedAt!=null){if(by>0){reinforce(engine.game,fieldSettings(),i,kind,step,behind(engine,i));reopen(engine);}else sendAway(engine.game,i,kind,-step);redraw(engine);engine.pushHud();return;}
-  const s=p.sides[i],old=s.n[kind]??0,crew=isGunKind(kind)?GUNS[kind].crew:1,room=Math.floor((FIELD.most-armySize(armyOf(s.n,s.skill)))/crew),to=Math.max(0,Math.min(old+Math.min(step,room),isGunKind(kind)?mostGuns:FIELD.most)),n={...s.n,[kind]:to};
+  const s=p.sides[i],old=s.n[kind]??0,crew=isGunKind(kind)?GUNS[kind].crew:isAirKind(kind)?.001:1,room=Math.floor((FIELD.most-armySize(armyOf(s.n,s.skill)))/crew),to=Math.max(0,Math.min(old+Math.min(step,room),isAirKind(kind)?mostCraft:isGunKind(kind)?mostGuns:FIELD.most)),n={...s.n,[kind]:to};
   if(!Object.values(n).some(v=>v!>0)||to===old)return;const next=sideOf(p,i,{n});keep(next);lay(next,false);
  };
  /** The whole army a quarter bigger or smaller. */
  const resize=(i:0|1)=>(by:1|-1)=>{
   const p=now.current;
   if(rosterOf(engine.game)?.startedAt!=null){for(const t of armyNow(engine,i,[]).tiles){const c=Math.max(1,Math.round(t.n/4));if(by>0)reinforce(engine.game,fieldSettings(),i,t.kind,c,behind(engine,i));else if(t.n>c)sendAway(engine.game,i,t.kind,c);}reopen(engine);redraw(engine);engine.pushHud();return;}
-  const s=p.sides[i],n=Object.fromEntries((Object.keys(s.n) as FieldKind[]).filter(k=>s.n[k]!>0).map(k=>{const v=s.n[k]!,to=by>0?v+Math.max(1,Math.round(v/4)):Math.max(1,v-Math.max(1,Math.round(v/5)));return[k,isGunKind(k)?Math.min(to,mostGuns):to];})) as Count;
+  const s=p.sides[i],n=Object.fromEntries((Object.keys(s.n) as FieldKind[]).filter(k=>s.n[k]!>0).map(k=>{const v=s.n[k]!,to=by>0?v+Math.max(1,Math.round(v/4)):Math.max(1,v-Math.max(1,Math.round(v/5)));return[k,isGunKind(k)?Math.min(to,mostGuns):isAirKind(k)?Math.min(to,mostCraft):to];})) as Count;
   if(armySize(armyOf(n,s.skill))>FIELD.most)return;const next=sideOf(p,i,{n});keep(next);lay(next,false);
  };
  const anew=(p:Pick,look=true)=>{keep(p);lay(p,look);};

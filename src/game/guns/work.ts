@@ -11,6 +11,7 @@ import {walkSlopeGrid} from '../walkSlope';
 import {GUNS,GUN_RULES as R,type GunKind,type ShotKind} from './rules';
 import {alive,ensureGuns,gunOf,gunsOf,type Gun,type P} from './state';
 import {serveRam} from './ram';
+import {skyGun} from '../air/below';
 import {flyShots,hurtGun,lay,masked,muzzleOf,shoot} from './flight';
 const dist=(a:P,b:P)=>Math.hypot(a.x-b.x,a.z-b.z),turnTo=(a:number,b:number)=>Math.atan2(Math.sin(b-a),Math.cos(b-a)),rad=Math.PI/180;
 const fighter=(u:Unit)=>u.hp>0&&!u.prisoner&&!u.shelterId&&u.boat?.phase!=='aboard'&&(u.militia===true||u.type!=='worker');
@@ -100,7 +101,7 @@ function serve(g:Game,q:Gun,crew:readonly Unit[],hands:number,dt:number){
  if(q.phase==='setting'){q.set=Math.min(1,q.set+quick*dt/def.setUp);if(q.set>=1)q.phase='ready';return;}
  if(!able){q.why=crew.length?'Too few hands':'Nobody serves it';return;}
  if(def.touch){serveRam(g,q,crew,quick,dt);return;}
- q.load=Math.min(1,q.load+quick*dt/def.load);
+ q.load=Math.min(1,q.load+quick*dt/def.load);if(q.kind==='airGun'&&skyGun(g,q,dt))return;
  if(q.quiet){q.why='Told to hold fire';return;}
  let a=q.mark?aimAt(g,q,q.mark):null;if(q.mark&&!a)q.mark=undefined;
  const spot=(m:Aim)=>m.d>def.range?'Out of reach':m.d<def.near&&!(def.canister&&m.d<=def.canister)?'Too near':null;

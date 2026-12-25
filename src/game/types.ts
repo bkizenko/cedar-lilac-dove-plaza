@@ -779,6 +779,8 @@ export type GameState = {
   ladders?:import('./wallTop').Ladders;
   /** artillery (guns/) */
   guns?:import('./guns/state').Guns;
+  /** balloons and planes (air/) */
+  air?:import('./air/state').Air;
   warAccounts?:import('./campaign/account').WarAccount[];
   towerPlacement?:import('./towerPlatforms').TowerPlatform;
   fibre?:import('./fibre').FibreState;
