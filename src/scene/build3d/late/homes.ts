@@ -1,7 +1,7 @@
 /** Homes from the medieval age to the age of daylight. One grammar for every people: a stack of storeys, a roof, and a few of the things its
  *  people puts on a house. The same house keeps its walls, door side and colours when a floor is added, because the seed does not hold the floors. */
 import {Kit,type Front,type Mat} from './kit';
-import type {Feature,LateLook,LateStyle,RoofKind} from './styles';
+import {glazing,type Feature,type LateLook,type LateStyle,type RoofKind} from './styles';
 export type HomeInput={w:number;d:number;floors:number;wealth:number;wear:number;look:LateLook;/** a hut or cottage: lower, simpler */small?:boolean;/** a big common house of rooms */communal?:boolean};
 export type Made={entry:{x:number;z:number;width:number}};
 /** Wall, upper wall, base, roof, trim, timber, accent: slot ids of the shared palette, repainted by the style (materials.ts). */
@@ -45,15 +45,34 @@ export function roofOn(k:Kit,s:LateStyle,kind:RoofKind,w:number,d:number,x:numbe
 }
 const hasDoorBelow=(g:string)=>g==='shop'||g==='openBay'||g==='openArch'||g==='pointedArch'||g==='tradeCounter'||g==='bigDoors';
 
-export function lateHome(k:Kit,s:LateStyle,o:HomeInput):Made{
+/** A flat roof is a room: mats, jars, washing, food drying in the sun, a shade of reeds. */
+function roofLife(k:Kit,x:number,y:number,z:number,w:number,d:number,n:number){
+ const spots=[[-.26,.24],[.24,.2],[-.22,-.24],[.25,-.2]] as const,first=Math.floor(k.r()*4),kinds=['mat','jars','wash','dry','shade','bed'] as const,from=Math.floor(k.r()*6);
+ for(let i=0;i<n;i++){const [u,v]=spots[(first+i)%4],cx=x+u*w,cz=z+v*d,r=Math.min(w,d);
+  switch(kinds[(from+i*(1+i%2))%6]){
+   case 'mat':k.box(M.accent,r*.34,.04,r*.24,cx,y,cz,1);k.box(M.trim,r*.26,.05,r*.05,cx,y,cz,0);break;
+   case 'jars':for(let j=0;j<3;j++)k.lathe(M.roof,[[.1,0],[.2,.2],[.17,.36],[.09,.44],[.11,.5]],cx-.36+j*.36,y,cz+(j%2)*.2,6,j?0:1);break;
+   case 'wash':for(const s of [-1,1])k.post(M.timber,cx+s*r*.17,cz,y,1.5,.06,1);k.box(M.timber,r*.34,.03,.03,cx,y+1.42,cz,1);for(let j=0;j<3;j++)k.box(j%2?M.accent:j?M.pale:M.cloth,r*.09,.62-.1*j,.03,cx+(j-1)*r*.105,y+.82+.1*j,cz,1);break;
+   case 'dry':k.box(M.trim,r*.32,.03,r*.26,cx,y,cz,1);for(let j=0;j<4;j++)k.box(j%2?M.accent:M.brick,r*.06,.07,r*.2,cx+(j-1.5)*r*.075,y+.02,cz,0);break;
+   case 'shade':for(const s of [-1,1])for(const q of [-1,1])k.post(M.timber,cx+s*r*.16,cz+q*r*.13,y,1.75,.07,1);k.box(M.board,r*.4,.06,r*.34,cx,y+1.75,cz,1);break;
+   case 'bed':k.box(M.board,.8,.26,1.4,cx,y,cz,1);k.box(M.cloth,.74,.1,1.1,cx,y+.25,cz+.1,1);k.box(M.pale,.6,.1,.24,cx,y+.25,cz-.54,0);break;}}
+}
+type Plan='one'|'row'|'split'|'set'|'wing'|'yard'|'joined';
+export function lateHome(k:Kit,s0:LateStyle,o:HomeInput):Made{
+ const s:LateStyle={...s0,win:glazing(s0.win,o.look,o.wealth),ground:glazing(s0.ground,o.look,o.wealth),...(s0.side?{side:glazing(s0.side,o.look,o.wealth)}:{})};
  const {r}=k,rich=(s.rich??.6)*(.45+.75*o.wealth),want=new Set<Feature>();for(const f of s.has)if(k.chance(rich))want.add(f);
  const has=(f:Feature)=>want.has(f),floors=Math.max(1,Math.round(o.floors));
  const stilts=has('stilts')||s.has.includes('stilts')&&o.look==='medieval',jetty=has('jetty')&&floors>1;
  const kx=o.communal?.92:o.small?k.rnd(.66,.8):k.rnd(.78,.88),kz=o.communal?.84:o.small?k.rnd(.62,.72):k.rnd(.70,.78);
  let W=o.w*kx,D=o.d*kz;if(jetty){W-=.2;D-=.2;}
- const x=k.rnd(-.06,.06),z=-(o.d-D)/2+.22,gh=s.gh??(o.small?2.35:2.6),fh=s.fh??2.35,front=z+D/2;
+ // The plan: one block, a house that fills its plot wall to wall, two blocks of different height, a top floor set back, or a low wing behind.
+ const plan:Plan=o.small||o.communal||stilts?'one':k.pick((floors<=3?['one','joined','split','split','yard','yard','wing','joined']:['row','joined','split','split','set','joined','wing','set']) as Plan[]),hand=k.pick([-1,1]),share=k.rnd(.52,.64),lower=k.chance(.4),barn=k.chance(.45),deep=k.rnd(.74,1),rise1=k.rnd(.94,1.1);
+ let shift=0,sideW=0;if(plan==='row')W=o.w*.95;else if(plan==='split'||plan==='joined'){const all=o.w*k.rnd(.88,.95);W=all*share;sideW=all-W;shift=-hand*sideW/2;}
+ if(plan==='yard'){W=o.w*.9;D=o.d*.42;}
+ const backD=plan==='wing'?D*.34:0;if(plan==='wing')D*=.72;
+ const x=shift+(plan==='one'?k.rnd(-.06,.06):0),z=-(o.d-D)/2+.22+backD,gh=(s.gh??(o.small?2.35:2.6))*rise1,fh=(s.fh??2.35)*(2-rise1),front=z+D/2;
  const garden=o.look==='daylight'&&floors>=2;
- const roofKind:RoofKind=k.pick(s.roofKind),bay=s.bay*k.rnd(.92,1.12),win:Front={k:s.win,bay},side:Front={k:s.side??s.win,bay:bay*k.rnd(1.15,1.6),ww:.86};
+ const roofKind:RoofKind=k.pick(s.roofKind),bay=s.bay*k.rnd(.92,1.12),win:Front={k:s.win,bay},side:Front|null=plan==='row'?null:{k:s.side??s.win,bay:bay*k.rnd(1.15,1.6),ww:.86},attic:Front=k.pick([{k:s.win,bay:bay*.8},{k:o.look==='medieval'||o.look==='renaissance'?'smallShuttered':s.win,bay:bay*1.2,ww:.9},{k:s.win,bay:bay*1.5},{k:s.win,bay}] as Front[]);
  const groundFront:Front={k:o.small&&hasDoorBelow(s.ground)?s.win:s.ground,bay:hasDoorBelow(s.ground)?1.7:bay};
  const doorX=x+k.pick([-1,1])*W*k.rnd(.16,.3),mid=k.chance(.35)?x:doorX;
  let y=0;
@@ -75,12 +94,15 @@ export function lateHome(k:Kit,s:LateStyle,o:HomeInput):Made{
   else if(garden&&roofKind==='garden'&&up>=2){// stepped back twice, a garden on every step
    const a=Math.ceil(up*.5),b=up-a;k.body(upMat,uw,fh*a,ud,x,y,uz,{f:win,b:win,sides:side},a);y+=fh*a;steps.push({y,w:uw,d:ud,z:uz});
    uw*=.80;ud*=.74;uz-=D*.10;k.body(upMat,uw,fh*b,ud,x,y,uz,{f:win,b:win,sides:side},b);y+=fh*b;}
-  else{k.body(upMat,uw,fh*up,ud,x,y,uz,{f:win,b:win,sides:side},up);
-   if(has('bands')||s.upper)for(let i=0;i<up;i++)k.box(M.trim,uw+.1,i===0?.18:.12,ud+.1,x,y+i*fh-.06,uz,i===0?2:1);
+  else{const back=plan==='set'&&up>=2&&['flat','crenel','pinnacle','domes','canopy','garden','butterfly'].includes(roofKind),n=back?up-1:up;
+   if(n>=2){k.body(upMat,uw,fh*n,ud,x,y,uz,{sides:side},n);for(const [face,q] of [['f',uz+ud/2],['b',uz-ud/2]] as const){k.pane(win,face,uw,fh*(n-1),x,y,q,upMat,2,n-1);k.pane(attic,face,uw,fh,x,y+fh*(n-1),q,upMat,2);}}
+   else k.body(upMat,uw,fh*n,ud,x,y,uz,{f:win,b:win,sides:side},n);
+   if(back){const yy=y+fh*n,W0=uw,D0=ud,Z0=uz;k.flat(M.trim,M.concrete,W0,D0,x,yy,Z0,.4);uw*=.72;ud*=.66;uz-=(D0-ud)/2-.08;k.body(upMat,uw,fh,ud,x,yy,uz,{f:attic,b:attic,sides:attic},1);if(o.look!=='daylight')roofLife(k,x,yy+.2,Z0+D0*.33,W0*.9,D0*.3,2);}
+   if(has('bands')||s.upper)for(let i=0;i<(uw<W*.9?up-1:up);i++)k.box(M.trim,(uw<W*.9?W:uw)+.1,i===0?.18:.12,(uw<W*.9?D:ud)+.1,x,y+i*fh-.06,uw<W*.9?z:uz,i===0?2:1);
    y+=fh*up;}
  }
  for(const st of steps){k.box(M.trim,st.w+.12,.34,st.d+.12,x,st.y-.02,st.z,2);k.box(M.leaf2,st.w-.12,.3,.45,x,st.y+.3,st.z+st.d/2-.26,2);k.box(M.leaf,.4,.28,st.d-.5,x+st.w/2-.24,st.y+.3,st.z,1);k.plant(x-st.w*.3,st.z+st.d/2-.3,st.y+.42,.7);k.plant(x+st.w*.22,st.z+st.d/2-.3,st.y+.42,.55,M.leaf2);}
- const uf=uz+ud/2,firstUp=setGround?gh:y0+gh-.2;
+ const setBack=plan==='set'&&uw<W*.9&&!steps.length,uf=setBack?z+D/2:uz+ud/2,firstUp=setGround?gh:y0+gh-.2;
  // things on the front, while the top is still flat
  if(has('quoins'))for(const sx of [-1,1])for(let i=0,n=Math.floor((y-.3)/.55);i<n;i++)k.box(M.trim,i%2?.26:.4,.3,.1,x+sx*(W/2-(i%2?.12:.19)),.3+i*.55,front+.02,0);
  if(has('pilasters'))for(let i=0;i<=3;i++)k.box(M.trim,.2,y-(up?gh:.2),.09,x-W/2+.1+(W-.2)*i/3,up?gh:.2,uf+.03,1);
@@ -112,6 +134,34 @@ export function lateHome(k:Kit,s:LateStyle,o:HomeInput):Made{
  // roof
  const kind:RoofKind=garden&&roofKind==='garden'?'flat':roofKind==='garden'?'flat':roofKind,t=roofOn(k,s,kind,uw,ud,x,y,uz,o.look,upMat);
  const flat=t.flat;
+ // the lower block beside or behind, with a roof of its own height
+ if(plan==='split'||plan==='wing'){
+  const pitched=!t.flat&&t.rise>.5,n=Math.max(1,floors-1-(lower&&floors>3?1:0)),bw=plan==='split'?sideW+.06:W*.62,bd=plan==='split'?D*deep:backD+.3,bx=plan==='split'?x+hand*(W/2+sideW/2-.03):x+hand*W*.17,bz=plan==='split'?z-(D-bd)*.5*(deep<.86?1:-1)*.6:z-D/2-backD/2+.12,h=n===1&&floors===1?gh*.82:gh+fh*(n-1);
+  const outer:'l'|'r'=hand>0?'r':'l',g:Front=barn&&plan==='split'?{k:'bigDoors',n:1,ww:.86,frame:s.frame}:{k:hasDoorBelow(s.ground)?s.win:s.ground,bay:bay*1.1};
+  k.box(M.base,bw+.12,.32,bd+.12,bx,0,bz,2);k.box(M.wall,bw,h,bd,bx,0,bz,2);
+  const zf=bz+bd/2;if(plan==='split'){k.pane(g,'f',bw,Math.min(h,gh),bx,0,zf,M.wall,2);if(n>1)k.pane(attic,'f',bw,h-gh,bx,gh,zf,M.wall,2,n-1);}
+  k.pane(win,'b',bw,h,bx,0,bz-bd/2,M.wall,2,n);if(plan==='split')k.pane({...attic,ww:.8},outer,bd,h,bx+hand*bw/2,0,bz,M.wall,2,n);
+  if(pitched){if(plan==='split')k.shape('wedge',M.roof,bd+.3,Math.min(bw*.62,1.5),bw+.16,bx+hand*.06,h,bz,2,[0,hand*Math.PI/2,0]);else k.shape('wedge',M.roof,bw+.2,Math.min(bd*.6,1.3),bd+.2,bx,h,bz-.04,2,[0,Math.PI,0]);}
+  else{const ty=k.flat(M.trim,s.roofCourse==='bare'||s.roofCourse==='tile'?M.concrete:M.roof,bw,bd,bx,h,bz,.4);if(o.look==='daylight'){k.box(M.leaf2,bw*.8,.26,.32,bx,ty,bz+bd*.32,1);k.plant(bx,bz,ty,.6);}else roofLife(k,bx,ty,bz,bw,bd,plan==='split'?2:1);}
+ }
+ // joined: a neighbour front in another colour, its own height and roof, wall to wall
+ if(plan==='joined'){
+  const pitched=!t.flat&&t.rise>.5,up2=k.pick(floors>1?[-1,0,0]:[0,0]),n=Math.max(1,floors+up2),off=up2===0?k.pick([-.55,.5]):.25,bw=sideW+.04,bd=D*k.rnd(.86,1),bx=x+hand*(W/2+sideW/2-.02),bz=z-(D-bd)/2,h=Math.max(2.1,gh+fh*(n-1)+off),wall:Mat=M.upper,outer:'l'|'r'=hand>0?'r':'l',zf=bz+bd/2,g:Front={k:barn?(o.look==='medieval'?'openBay':'tradeCounter'):hasDoorBelow(s.ground)?s.win:s.ground,n:1};
+  k.box(M.base,bw+.1,.32,bd+.12,bx,0,bz,2);k.box(wall,bw,h,bd,bx,0,bz,2);k.pane(n>1?g:{...attic,n:1},'f',bw,Math.min(h,gh),bx,0,zf,wall,2);if(n>1)k.pane({...attic,n:Math.max(1,Math.round(bw/bay))},'f',bw,h-gh,bx,gh,zf,wall,2,n-1);
+  k.pane({...win,bay:bay*1.3},'b',bw,h,bx,0,bz-bd/2,wall,2,n);k.pane({...attic,bay:bay*1.7},outer,bd,h,bx+hand*bw/2,0,bz,wall,2,n);
+  if(pitched)k.gable(M.roof,wall,bw,bd,bx,h,bz,kind==='gableSide'?'z':k.pick(['z','x'] as const),(kind==='gableSide'?bw:Math.min(bw,bd))/2*(s.roofCourse==='thatch'?1.05:.9),.14,2,s.roofCourse==='thatch'?.22:.12,.12);
+  else{const ty=k.flat(M.trim,s.roofCourse==='bare'||s.roofCourse==='tile'?M.concrete:M.roof,bw,bd,bx,h,bz,.4);if(o.look==='daylight'){k.box(M.leaf2,bw*.8,.26,.32,bx,ty,bz+bd*.32,1);k.plant(bx,bz,ty,.6);}else roofLife(k,bx,ty,bz,bw,bd,2);}
+ }
+ // yard: low wings reach forward to the street round an open court, a gate or a low wall between them
+ if(plan==='yard'){
+  const pitched=!t.flat&&t.rise>.5,zf=o.d/2-.26,len=zf-front,ww=o.w*.29,h=gh*k.rnd(.78,.9),both=o.wealth>.4&&k.chance(.65);
+  for(const sx of both?[-1,1]:[doorX>x?-1:1]){const bx=x+sx*(W/2-ww/2),bz=front+len/2-.05,use:Front=barn===(sx>0)?{k:'bigDoors',n:1,ww:.8,frame:s.frame}:{...win,n:1};
+   k.box(M.base,ww+.1,.28,len+.12,bx,0,bz,2);k.box(M.wall,ww,h,len+.1,bx,0,bz,2);k.pane(use,'f',ww,h,bx,0,bz+len/2+.05,M.wall,2);k.pane({...win,bay:bay*1.4},sx>0?'l':'r',len+.1,h,bx-sx*ww/2,0,bz,M.wall,1);k.pane({...attic,bay:bay*1.6},sx>0?'r':'l',len+.1,h,bx+sx*ww/2,0,bz,M.wall,2);
+   if(pitched)k.gable(M.roof,M.wall,ww,len+.1,bx,h,bz,'z',ww/2*(s.roofCourse==='thatch'?.95:.72),.14,2,s.roofCourse==='thatch'?.2:.12,.1);
+   else{const ty=k.flat(M.trim,s.roofCourse==='bare'||s.roofCourse==='tile'?M.concrete:M.roof,ww,len+.1,bx,h,bz,.34);if(o.look==='daylight')k.box(M.leaf2,ww*.7,.26,len*.7,bx,ty,bz,1);else roofLife(k,bx,ty,bz,ww,len,1);}}
+  if(!has('courtWall')&&o.wealth>.25){const a=x-W/2+(both||doorX>x?ww:0),b=x+W/2-(both||doorX<=x?ww:0),g=Math.max(a+.7,Math.min(b-.7,mid));for(const [p,q] of [[a,g-.6],[g+.6,b]])if(q-p>.15)k.box(M.wall,q-p,1.1,.16,(p+q)/2,0,zf-.08,1);for(const sx of [-1,1])k.box(M.trim,.18,1.75,.22,g+sx*.58,0,zf-.08,1);if(o.wealth>.4)k.box(M.roof,1.5,.16,.42,g,1.75,zf-.08,1);}
+  else if(!has('courtWall'))k.box(M.timber,1.1,.5,.5,x+(doorX>x?1:-1)*W*.3,0,zf-.4,1);
+ }
  if(has('dormer')&&!flat&&t.rise>1&&kind==='gableSide')for(const sx of uw>3.8?[-1,1]:[0]){const dx=x+sx*uw*.24,dz=uz+ud*.26,dy=y+t.rise*.2;k.box(upMat,.85,.95,.9,dx,dy,dz,1);k.pane({k:s.win,n:1},'f',.85,.95,dx,dy,dz+.45,upMat,1);k.gable(M.roof,upMat,.85,.95,dx,dy+.95,dz,'z',.42,.1,1,.07,.06);}
  const stackTop=flat?t.y+.95:t.top+.45;
  if(has('twinChimney'))for(const sx of [-1,1])k.chimney(M.wall,x+sx*(uw/2-.24),uz-(kind==='gableFront'||kind==='curl'||kind==='step'?ud*.2:0),y-.4,stackTop+.15,.42,s.course==='brick'?2:1,M.trim,.62);
@@ -123,6 +173,7 @@ export function lateHome(k:Kit,s:LateStyle,o:HomeInput):Made{
    else if(has('topRoom')&&s.roofCourse!=='earth'&&o.look!=='medieval')k.gable(M.roof,M.upper,tw,td,tx,t.y+1.95,tz,'x',.75,.2,2,.1);else k.box(M.trim,tw+.18,.18,td+.18,tx,t.y+1.95,tz,2);}
   if(has('windTower')){const wx=x+t.w*.28,wz=uz-t.d*.24,wh=o.look==='daylight'?3.4:2.5;k.box(upMat,1,wh,1,wx,t.y,wz,2);for(const f of ['f','r','l','b'] as const)k.pane({k:'slats',n:1,ny:1},f,.8,1.05,wx+(f==='r'?.5:f==='l'?-.5:0),t.y+wh-1.25,wz+(f==='f'?.5:f==='b'?-.5:0),upMat,1);k.box(M.trim,1.16,.16,1.16,wx,t.y+wh,wz,1);}
   if(has('pergola')){const pw=t.w*.56,pd=t.d*.5,px=x+t.w*.14,pz=uz+t.d*.16;for(const sx of [-1,1])for(const f of [1,-1])k.post(M.timber,px+sx*pw/2,pz+f*pd/2,t.y,1.9,.1,1);for(const sx of [-1,1])k.box(M.timber,.09,.09,pd+.2,px+sx*pw/2,t.y+1.83,pz,1);for(let i=0;i<5;i++)k.box(M.timber,pw+.3,.07,.09,px,t.y+1.9,pz-pd/2+pd*i/4,i%2?0:1);k.box(M.leaf,pw*.8,.16,pd*.7,px,t.y+1.95,pz,1);}
+  if(o.look!=='daylight'&&!has('planters')&&t.d>1.6&&!has('topRoom'))roofLife(k,x,t.y,uz+t.d*.1,t.w*.92,t.d*.8,o.look==='electric'?2:3);
   if(has('tankRoof'))k.row(k.pick([1,2]),-t.w*.28,t.w*.28,cx=>k.tank(M.pale,.75,.85,x+cx,t.y,uz-t.d*.3,1,8));
   if(has('planters')){k.box(M.leaf2,t.w*.8,.28,.34,x,t.y+.12,uz+t.d/2-.3,1);k.plant(x-t.w*.3,uz+t.d*.34,t.y+.25,.62);k.plant(x+t.w*.26,uz+t.d*.36,t.y+.25,.5,M.leaf2);if(o.look==='daylight')k.tree(x+t.w*.3,uz+t.d*.1,t.y,1.9);}
   if(has('solarRoof')){const n=2;for(let i=0;i<n;i++)k.sheet({k:'solar',bay:1},t.w*.42,.9,x-t.w*.2,t.y+.02,uz-t.d*.3+i*.95+.45,.42,0,M.solar,2);}

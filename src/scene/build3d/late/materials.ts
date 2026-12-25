@@ -9,12 +9,12 @@ const COURSE:Record<string,string>={bands:'ashlar',turf:'stucco'};
 /** Fired bricks and machine-made tiles are smaller than mud bricks and hand-made ones. */
 const FINE:Record<string,number>={brick:2,ashlar:1.35};
 export function lateMaterials(s:LateStyle,look:LateLook,skin:CivSkin|null|undefined,earned:PaletteAllowance|undefined,r:Rng,wear:number):Table{
- const p=skin?.palette,own=!!p&&skin!.mode!=='preset',pull=(hex:string,to:string|undefined,k:number)=>to&&own?mixHex(hex,to,k):hex;
+ const p=skin?.palette,own=!!p&&!skin!.id.startsWith('civ:'),pull=(hex:string,to:string|undefined,k:number)=>to&&own?mixHex(hex,to,k):hex;
  const paint=(hex:string,use:'paint'|'cloth')=>earned?earnedHex(hex,use,earned):hex;
  const jitter=(hex:string)=>mixHex(hex,r()<.5?'#3a3026':'#fff4e0',r()*.10),dull=(hex:string)=>mixHex(hex,'#6f675a',wear*.22);
  const w=(hex:string,course:string,roughness=.92)=>({hex:dull(hex),roughness,grain:0,course:COURSE[course]??course,...(FINE[course]?{fine:FINE[course]}:{})});
  const painted=s.course==='stucco'||s.course==='smooth'&&look!=='medieval'||s.course==='plank'&&look!=='daylight';
- const wall0=pull(jitter(one(s.walls,r)),p?.wall.hex,.35),wall=painted?paint(wall0,'paint'):wall0,upper0=s.upper?jitter(one(s.upper,r)):wall;
+ const wall0=pull(jitter(one(s.walls,r)),p?.wall.hex,.35),wall=painted?paint(wall0,'paint'):wall0,next0=jitter(one(s.walls,r)),/* a second wall colour of the same people: the neighbour's front, the room on the roof */upper0=s.upper?jitter(one(s.upper,r)):painted?paint(next0,'paint'):next0;
  const roof=pull(jitter(one(s.roof,r)),p?.roof.hex,.3),accent=paint(p?mixHex(s.accent,p.accent.hex,own?.7:.25):s.accent,'paint'),cloth=paint(p?p.cloth.hex:s.accent,'cloth');
  return {plaster:w(wall,s.course),stone:w(pull(upper0,p?.wall2.hex,.25),s.upperCourse??s.course),stoneDark:w(s.base,s.baseCourse??'ashlar'),
   tile:w(roof,s.roofCourse,s.roofCourse==='bare'?.6:.9),woodLight:w(mixHex(s.trim,'#8a7f6c',.12),'bare'),woodDark:w(s.timber,'beam'),woodMid:w(mixHex(s.timber,'#c9a06a',.32),'plank'),

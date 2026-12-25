@@ -1,6 +1,6 @@
 /** The one door from the building layer to the models of the later ages (medieval, 4, to the last age, solar, 10). `lateVariant` answers null for
  *  anything it does not draw, and then the older drawing is used. Pure: same building, same answer. */
-import {fitToFootprint,hashSeed,seededRandom,specBounds,type BuildingSpec} from '../../buildingParts';
+import {fitToFootprint,hashSeed,seededRandom,specBounds,type BuildingSpec,type Part} from '../../buildingParts';
 import type {CivSkin} from '../../civSkin';
 import type {CivId} from '../../civStyles';
 import type {PaletteAllowance} from '../../../game/palette/rules';
@@ -13,11 +13,12 @@ import * as I from './industry';
 import {LATE_STYLES,STYLE_OF_LAND,lookOfAge,type LateLook,type LateStyle} from './styles';
 export type LateInput={type:string;era:number;worldSeed:number;id:number;footprint:{w:number;d:number};skin?:CivSkin|null;habitat?:string;storeys?:number;communal?:boolean;prosperity?:number;condition?:number;lit?:boolean;earned?:PaletteAllowance;settlementSeed?:number};
 export type LateContext={k:Kit;s:LateStyle;look:LateLook;age:number;civ:CivId;w:number;d:number;floors:number;wealth:number;wear:number;lit:boolean};
+const mirror=(p:Part):Part=>({...p,pos:[-p.pos[0],p.pos[1],p.pos[2]],...(p.rot?{rot:[p.rot[0],-p.rot[1],-p.rot[2]]}:{}),...(p.ends?{ends:p.ends.map(e=>[-e[0],e[1],e[2]]) as unknown as Part['ends']}:{}),...(p.anim?{anim:{...p.anim,pivot:[-p.anim.pivot[0],p.anim.pivot[1],p.anim.pivot[2]]}}:{})});
 export type LateVariant={key:string;make:()=>BuildingSpec};
 type Maker=(c:LateContext)=>Made;
 /** Different models one people keeps for a type at each level of wealth: enough that a street does not repeat side by side, few enough to share
  *  meshes. Every model on screen is one more draw call, and draw calls are what a small Mac runs out of first. */
-const HOMES=5,OTHERS=2;
+const HOMES=5,OTHERS=4;
 const MAKERS:Record<string,{from:number;make:Maker;count?:number}>={
  hut:{from:4,count:HOMES,make:c=>lateHome(c.k,c.s,{...c,small:!isLarge(c),communal:isLarge(c),floors:isLarge(c)?Math.max(2,c.floors):c.floors})},
  house:{from:4,count:HOMES,make:c=>lateHome(c.k,c.s,c)},
@@ -65,8 +66,10 @@ export function lateVariant(i:LateInput):LateVariant|null{
   // the seed leaves out floors, wealth and wear: a house that grows or ages stays the same house
   const seed=hashSeed(i.worldSeed,base),build=(sw:number,sd:number)=>{const k=new Kit(seededRandom(seed),s.frame);return {k,made:m.make({k,s,look,age,civ,w:w*sw,d:d*sd,floors,wealth,wear,lit:i.lit!==false})};};
   // Eaves and balconies may reach past the plot: then the whole house is drawn a little smaller, never squeezed, so roofs keep their pitch.
-  let sw=1,sd=1,b=build(1,1);
+  let sw=1,sd=1;if(count===OTHERS&&index>1){sw=.93;sd=.96;}let b=build(sw,sd);
   for(let n=0;n<4;n++){const q=specBounds({parts:b.k.parts} as BuildingSpec),fx=(w/2-.05)/Math.max(-q.minX,q.maxX),fz=(d/2-.05)/Math.max(-q.minZ,q.maxZ);if(fx>=1&&fz>=1)break;sw*=Math.min(1,fx*.995);sd*=Math.min(1,fz*.995);b=build(sw,sd);}
+  // works, halls and shops: every other one is laid out the other way round
+  if(count===OTHERS&&index%2){b.k.parts=b.k.parts.map(mirror);b.k.vents=b.k.vents.map(v=>({...v,x:-v.x}));b.made={entry:{...b.made.entry,x:-b.made.entry.x}};}
   const {k,made}=b,spec:BuildingSpec={family:'late',variantKey:key,footprint:{w,d},parts:thin(k.parts),entry:made.entry,...(k.top?{card:{...k.top,...(SOON.has(i.type)?{soon:true}:{})}}:{}),...(k.vents.length?{vents:k.vents}:{}),notes:{reference:'docs/research/late-buildings.md'},
    materials:lateMaterials(s,look,i.skin,i.earned,seededRandom(seed^0x5bd1),wear),tex:{era:Math.min(5,age),wear}};
   return fitToFootprint(spec,.05);
