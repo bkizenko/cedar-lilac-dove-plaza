@@ -66,6 +66,7 @@ import {beginMethodRecordTrade,cancelMethodRecordTrade} from './methodRecordTrad
 import {requestTownEquipment,townEquipmentKind,type TownEquipmentKind} from './townEquipment';
 import {beginDraftCartOrder,recoverDraftCart,setDraftCartPaused,cancelDraftCartOrder} from './draftCart';
 import {gunsWith} from './guns';
+import {manWall} from './wallTop';
 import {peaceOptions,sendPeace} from './campaign/terms';
 import {landOptions} from './campaign/land';
 import {answerEnvoy} from './deals/treaties';
@@ -159,6 +160,7 @@ export type EngineDispatchCommand=
  |{kind:'soldier-life';unitIds:number[];order:'guard'|'patrol'|'drill'|'stand-down'|'disband'|'call-up'}
  |{kind:'form-up';unitIds:number[];formation:FormationKind}
  |{kind:'column';unitIds:number[];action:'pack'|'unfold';x?:number;z?:number;facing?:number}
+ |{kind:'man-wall';unitIds:number[];wallId:number}
  |{kind:'pace';unitIds:number[];run:boolean}
  |{kind:'attack-town';unitIds:number[];hallId:number;goal:TownGoal}
  |{kind:'answer-defeat';frontId:number;answer:'yield'|'pay'|'fight'}
@@ -341,6 +343,8 @@ export function applyEngineCommand(g:Game,command:EngineDispatchCommand,selectio
      for(const u of units){if(watch.has(u.id)||u.type==='leader'||!u.militia&&u.type==='worker')continue;g.interruptMission(u);delete u.standingGuard;const r=assignGuardDuty(g,u.id,command.order==='guard'?'post':'patrol',u.x,u.z);if(r.accepted){u.order='hold';u.pillage=-1;u.target=null;n++;}else why=r.reason;}}
     return n?{accepted:true,reason:{guard:`${n} standing guard here`,patrol:`${n} on patrol round here`,drill:`${n} drilling`,'stand-down':`${n} back at work, arms kept ready`,disband:`${n} leaving the army`,'call-up':`${n} back under arms`}[command.order]}:no(why);
    }
+   case 'man-wall':{const units=command.unitIds.map(id=>g.state.units.find(u=>u.id===id&&u.team===0&&u.hp>0)).filter((u):u is NonNullable<typeof u>=>!!u),wall=g.state.buildings.find(b=>b.id===command.wallId&&b.team===0),n=wall?manWall(g,units,wall):0;
+    return n?{accepted:true,reason:n<units.length?`${n} go up on the wall. There is no more room`:'Up on the wall'}:no('Nobody can go up there');}
    case 'pace':{
     const units=command.unitIds.map(id=>g.state.units.find(u=>u.id===id&&u.team===0&&u.hp>0)).filter((u):u is NonNullable<typeof u>=>!!u);if(!units.length)return no('Select people first');
     tellPace(g,units,command.run);return{accepted:true,reason:command.run?'They run':'They walk'};
@@ -715,7 +719,7 @@ export function isEngineDispatchCommand(value:unknown):value is EngineDispatchCo
   pause:{paused:bool},speed:{speed:validSimulationSpeed,resume:v=>v===undefined||bool(v)},
   move:{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=256&&Array.from(v).every(id)&&new Set(v).size===v.length,x:v=>typeof v==='number'&&Number.isFinite(v),z:v=>typeof v==='number'&&Number.isFinite(v),attackMove:v=>v===undefined||bool(v),sent:v=>v===undefined||v===true},
   attack:{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=256&&Array.from(v).every(id)&&new Set(v).size===v.length,targetId:id,targetKind:v=>v==='unit'||v==='building'},
-  'guns':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=256&&Array.from(v).every(id)&&new Set(v).size===v.length,order:v=>v==='hold'||v==='free'},'assault':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=256&&Array.from(v).every(id)&&new Set(v).size===v.length,targetId:optionalId,targetKind:v=>v===undefined||v==='unit'||v==='building'},'soldier-life':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=256&&Array.from(v).every(id)&&new Set(v).size===v.length,order:v=>['guard','patrol','drill','stand-down','disband','call-up'].includes(v as string)},'pace':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=256&&Array.from(v).every(id)&&new Set(v).size===v.length,run:v=>typeof v==='boolean'},'column':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=256&&Array.from(v).every(id)&&new Set(v).size===v.length,action:v=>v==='pack'||v==='unfold',x:v=>v===undefined||typeof v==='number'&&Number.isFinite(v),z:v=>v===undefined||typeof v==='number'&&Number.isFinite(v),facing:v=>v===undefined||typeof v==='number'&&Number.isFinite(v)},'form-up':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=256&&Array.from(v).every(id)&&new Set(v).size===v.length,formation:v=>validFormationKind(v)},
+  'guns':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=256&&Array.from(v).every(id)&&new Set(v).size===v.length,order:v=>v==='hold'||v==='free'},'assault':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=256&&Array.from(v).every(id)&&new Set(v).size===v.length,targetId:optionalId,targetKind:v=>v===undefined||v==='unit'||v==='building'},'soldier-life':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=256&&Array.from(v).every(id)&&new Set(v).size===v.length,order:v=>['guard','patrol','drill','stand-down','disband','call-up'].includes(v as string)},'man-wall':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=256&&Array.from(v).every(id)&&new Set(v).size===v.length,wallId:id},'pace':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=256&&Array.from(v).every(id)&&new Set(v).size===v.length,run:v=>typeof v==='boolean'},'column':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=256&&Array.from(v).every(id)&&new Set(v).size===v.length,action:v=>v==='pack'||v==='unfold',x:v=>v===undefined||typeof v==='number'&&Number.isFinite(v),z:v=>v===undefined||typeof v==='number'&&Number.isFinite(v),facing:v=>v===undefined||typeof v==='number'&&Number.isFinite(v)},'form-up':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=256&&Array.from(v).every(id)&&new Set(v).size===v.length,formation:v=>validFormationKind(v)},
   'attack-town':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=256&&Array.from(v).every(id)&&new Set(v).size===v.length,hallId:id,goal:isTownGoal},'answer-defeat':{frontId:id,answer:v=>v==='yield'||v==='pay'||v==='fight'},
   'band-word':{band:id,deal:v=>typeof v==='string'&&['stay','hire','land','ransom','rival'].includes(v),pay:v=>v==='food'||v==='coins',against:optionalId,foe:optionalId},'band-answer':{band:id,yes:bool},
   'clear-camp':{campId:id,count:v=>Number.isSafeInteger(v)&&Number(v)>0&&Number(v)<=64},

@@ -1,3 +1,4 @@
+/** Numbers of a fight. In a file of its own: strike, ranks and battle all read it, and import each other. */
 /** How groups fight, for every people alike: whom to strike, where to stand, when nerve fails, how to get away,
  * and when a band's own leader judges the fight worth having. Everything is read from what stands in sight. */
 export const BATTLE_RULES={

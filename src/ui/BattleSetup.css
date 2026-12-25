@@ -27,6 +27,9 @@
 .is-foe .bs-troop.has{background:#b03a26}
 .bs-more{display:grid;place-items:center;gap:5px;width:100%;padding:13px 0 7px!important}
 .bs-more b{font-size:24px;font-weight:750;font-variant-numeric:tabular-nums}
+.bs-more small{font-size:12px;font-weight:600;line-height:1.1;text-align:center;opacity:.85;padding:0 4px}
+.bs-who{display:grid}
+.bs-who small{font-size:13px;color:rgba(255,255,255,.65)}
 .bs-troop span{display:grid;grid-template-columns:1fr 1fr;background:rgba(0,0,0,.17)}
 .bs-troop span button{height:42px;display:grid;place-items:center}
 .bs-troop button:hover:not(:disabled){background:rgba(255,255,255,.14)}

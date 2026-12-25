@@ -9,11 +9,13 @@ const ART={
  machine:<><path d="M6 14h22" strokeWidth="4"/><path d="M6 11v7M14 16l-6 11M14 16l7 11M19 17v5h4v-5"/></>,
  horse:<path d="M9 28c0-7 1-10 4-12l-5 2c-2 1-4-1-3-3l5-7c1-2 3-3 6-3l1-3 3 3c6 2 8 8 8 14v9z" fill="currentColor" stroke="none"/>,
  siege:<><path d="M5 26h22M8 26l7-14 7 14"/><path d="M4 20 26 5"/><circle cx="27" cy="5" r="2.6" fill="currentColor"/></>,
+ ram:<><path d="M4 13 16 6l12 7M7 12v13M25 12v13"/><path d="M3 19h22" strokeWidth="3.6"/><path d="M24 16h5v6h-5z" fill="currentColor"/></>,
  cannon:<><path d="M8 17 28 9" strokeWidth="6"/><circle cx="11" cy="22" r="6"/><circle cx="11" cy="22" r="1.4" fill="currentColor"/><path d="M15 25l-0 0M6 24l-4 4"/></>,
 } satisfies Record<string,ReactNode>;
 export type TroopArt=keyof typeof ART;
 export const TroopIcon=({art,size=30}:{art:TroopArt;size?:number})=><svg viewBox="0 0 32 32" width={size} height={size} fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ART[art]}</svg>;
 export function artOf(type:string):TroopArt{
+ if(type==='ram')return'ram';
  if(/cavalry|lancer|horse|rider/i.test(type))return'horse';if(/pike|hoplite/i.test(type))return'pike';if(/archer|ranger/.test(type))return'bow';if(/machine/i.test(type))return'machine';
- if(/arqueb|rifle|musket|matchlock|flintlock|handCannon|repeater/i.test(type))return'gun';if(/gunner|cannon|mortar|bombard|howitzer|quickGun/i.test(type))return'cannon';if(/thrower|trebuchet/i.test(type))return'siege';if(/sword|blade/i.test(type))return'sword';return'spear';
+ if(/arqueb|rifle|musket|matchlock|flintlock|handCannon|repeater/i.test(type))return'gun';if(/gunner|cannon|mortar|bombard|howitzer|quickGun/i.test(type))return'cannon';if(/thrower|trebuchet|^ram$/i.test(type))return'siege';if(/sword|blade/i.test(type))return'sword';return'spear';
 }

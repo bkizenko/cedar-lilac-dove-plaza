@@ -2,13 +2,13 @@ import {missionMayTargetCivilian} from './conflictIntent';
 import {hasShield} from './arms/shields';
 import {quiverAI} from './arms/quiver';
 import {crewAI} from './guns/work';
+import {wallAI} from './wallTop';
 import {pressedAI} from './arms/pressed';
 import {watchAim} from './arms/aim';
 import {tickWinterTraining} from './arms/winterTraining';
 import type {Game} from './sim';
 import type {Building,Unit} from './types';
 import {counterMatchup,roleOfType,type CombatFacts} from './combatCounters';
-import {BATTLE_RULES} from './battleRules';
 import {eachNear,fallen,noteFallen,hot,inReach,moment,moments,pastHelp} from './strike';
 import {assignFormation,formationOf,suitedFormation,unitCombatRole} from './combatDoctrine';
 import {auraOver,commanderAuraFor,commanderByUnit,commandersState} from './commanders';
@@ -33,7 +33,9 @@ import {withdrawSocietyRaid} from './rivalActivity';
 import {BY_HAND,byHand,handAI,handOf} from './fighterHands';
 import {COMMAND_RULES,commandedAI,commandHost} from './fieldCommand';
 export {isLeaving,isRouted,battlePace} from './battleState';
-export {BATTLE_RULES,cannonSplash,noteBlow,noteSwing,strikeFacts,strikeSide} from './strike';
+import {BATTLE_RULES} from './battleRules';
+export {BATTLE_RULES} from './battleRules';
+export {cannonSplash,noteBlow,noteSwing,strikeFacts,strikeSide} from './strike';
 
 const R=BATTLE_RULES;
 type Point={x:number;z:number};
@@ -432,9 +434,11 @@ export function battleAI(g:Game,u:Unit,dt:number):boolean{
  if(m){const step=Math.hypot(u.x-m.px,u.z-m.pz);if(step>u.speed*dt*.5)m.run=Math.min(60,m.run+step);else if(step<u.speed*dt*.15)m.run=0;m.px=u.x;m.pz=u.z;}
  else if(roleOfType(u.type)==='mounted')moment(u);
  if(u.prisoner||u.hp<=0||u.boat){if(u.rout)delete u.rout;if(u.withdraw)delete u.withdraw;return false;}
+ if(u.wallStand&&(u.rout||u.withdraw)){u.order='move';if(wallAI(g,u,dt)&&u.wallStand)return true;}
  if(u.rout){routAI(g,u,dt);return true;}
  if(u.withdraw)return withdrawAI(g,u,dt);
  if(u.gunId!==undefined&&crewAI(g,u,dt))return true;
+ if((u.wallStand||g.state.ladders)&&wallAI(g,u,dt))return true;
  if(u.drilling&&drillGroundAI(g,u,dt))return true;
  if(u.range>=8)watchAim(g,u);
  if(pressedAI(g,u,dt))return true;

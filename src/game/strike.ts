@@ -6,8 +6,8 @@ import {isLeaving} from './battleState';
 import {tuningOf} from './combatTuning';
 import {atTip,backing,braced,covered as covering} from './heldRanks';
 import {horseWeight} from './horseKinds';
+export {BATTLE_RULES} from './battleRules';
 
-export {BATTLE_RULES};
 const R=BATTLE_RULES;
 type Point={x:number;z:number};
 const dist=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z);

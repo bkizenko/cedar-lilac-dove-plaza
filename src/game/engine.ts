@@ -1505,6 +1505,7 @@ export class Engine {
     if(this.sandbox&&this.fieldClick){const p=this.view.groundAt(cx,cy);if(p&&this.fieldClick(p)){this.pushHud();return;}}
     if(this.attackMoveArmed&&(this.game.state.placing||this.loggingMode||this.firebreakMode||this.waterDraft||this.moveMode))this.attackMoveArmed=false;
     if(this.attackMoveClick(cx,cy))return;
+    if(!additive&&!this.roadMode&&!this.moveMode&&!this.loggingMode&&this.ontoWall(cx,cy))return;
     if(this.workerHost){
       const entity=this.view.pickEntity(cx,cy,this.game);
       if(entity?.kind==='building'){this.workerHost.select({selectedUnitIds:[],selectedBuildingId:entity.id});return;}
@@ -1601,7 +1602,14 @@ export class Engine {
   rightClick(cx: number, cy: number,queue=false) {
     this.orderAt(cx,cy,queue);if(this.runOrders)this.tellRun();
   }
+  /** Soldiers sent to a wall of ours go up on it. */
+  private ontoWall(cx:number,cy:number):boolean{
+    const ids=this.game.selectedUnits().filter(playerCombatant).map(u=>u.id).slice(0,ORDER_LIMIT);if(!ids.length||this.game.state.placing)return false;const b=this.view.pickEntity(cx,cy,this.game);
+    if(b?.kind!=='building'||b.team!==0||!['palisade','stonewall','gate'].includes(b.type)||!this.game.finished(b))return false;
+    void this.dispatch({kind:'man-wall',unitIds:ids,wallId:b.id}).then(r=>{this.presentationNotice(r.reason,3);this.pushHud();}).catch(error=>this.presentationNotice(String(error),4));return true;
+  }
   private orderAt(cx: number, cy: number,queue=false) {
+    if(!this.roadMode&&this.ontoWall(cx,cy))return;
     if(this.roadMode){if(this.roadStops.length)this.dropRoadStop();else this.setRoadMode(false);return;}
     this.attackMoveArmed=false;this.lastPlayerClick=null;
     if(this.workerHost){

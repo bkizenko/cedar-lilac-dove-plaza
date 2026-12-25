@@ -16,7 +16,7 @@ const CLUB:SideArm={range:1.8,dmg:7,rof:1.3},SWORD:SideArm={range:1.9,dmg:9,rof:
 export const FIREARMS:Readonly<Record<FirearmKind,Firearm>>={
  handCannon:{name:'Hand cannon',age:4,body:'arquebusier',reach:15,dmg:140,load:8.5,half:4,skill:2.5,fails:.2,wet:.9,smoke:1.5,turns:true,hand:CLUB,says:'A tube on a stick. Loud, slow, wild beyond a few steps'},
  matchlock:{name:'Matchlock',age:5,body:'arquebusier',reach:22,dmg:132,load:5,half:7,skill:4.5,fails:.12,wet:.8,smoke:1.2,turns:true,hand:SWORD,says:'Ranks fire in turn. Needs pikes close by, and dry weather'},
- flintlock:{name:'Flintlock and bayonet',age:5,body:'arquebusier',reach:24,dmg:128,load:3.2,half:8,skill:5,fails:.15,wet:.6,smoke:1.2,hand:BAYONET,says:'Loads faster, fires by volley, and is a spear when empty'},
+ flintlock:{name:'Flintlock and bayonet',age:5,body:'arquebusier',reach:22,dmg:128,load:3.2,half:8,skill:5,fails:.15,wet:.6,smoke:1.2,hand:BAYONET,says:'Loads faster, fires by volley, and is a spear when empty'},
  rifledMusket:{name:'Rifled musket',age:6,body:'rifleman',reach:36,dmg:132,load:3.6,half:16,skill:12,fails:.006,wet:.05,smoke:1,hand:BAYONET,says:'Far and true, still loaded from the front'},
  repeater:{name:'Repeating rifle',age:6,body:'rifleman',reach:29,dmg:92,load:.95,held:7,fill:4.5,half:13,skill:9,fails:.01,wet:.03,smoke:.6,perLoad:3,hand:CLUB,says:'Seven quick shots, then a long load'},
  machineGun:{name:'Machine gun',age:7,body:'rifleman',reach:40,dmg:84,load:.42,held:28,fill:5,balls:3,half:11,skill:6,fails:.004,wet:.01,smoke:.12,perLoad:14,setUp:2.6,pace:.6,hand:CLUB,says:'Stops a crowd in the open. Slow to move, takes time to set up'},
