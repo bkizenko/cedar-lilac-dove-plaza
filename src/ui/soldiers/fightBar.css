@@ -1,0 +1,15 @@
+.fb{position:absolute;z-index:14;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:10px;align-items:flex-end;pointer-events:none}
+.fb-row{display:flex;gap:4px;padding:5px;border-radius:18px;background:rgba(22,24,21,.74);backdrop-filter:blur(14px);pointer-events:auto}
+.fb button{position:relative;display:grid;place-items:center;height:52px;min-width:52px;padding:0;border:0;border-radius:13px;background:none;color:#f8f4ea;cursor:pointer}
+.fb button:hover{background:rgba(255,255,255,.14)}
+.fb button:active{transform:scale(.94)}
+.fb button[aria-pressed=true]{background:#f8f4ea;color:#1c1d1a}
+.fb button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.fb .fb-troop{grid-template-columns:auto auto;gap:6px;padding:0 12px 5px 9px}
+.fb .fb-troop svg{width:28px;height:28px}
+.fb b{font:700 18px/1 var(--font-sans,system-ui);font-variant-numeric:tabular-nums}
+.fb i{position:absolute;left:10px;right:10px;bottom:6px;height:4px;border-radius:2px;background:#6cc24a;transform-origin:left}
+.fb .is-shaken i{background:#e2553b}
+.fb .is-attack{color:#ff8d6b}.fb .is-attack[aria-pressed=true]{background:#d9492a;color:#fff}
+.fb-gap{width:1px;margin:8px 4px;background:rgba(255,255,255,.22)}
+@media(max-width:900px){.fb{flex-direction:column-reverse;align-items:center;gap:6px}}

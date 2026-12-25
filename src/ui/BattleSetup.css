@@ -1,62 +1,45 @@
-.hw.hw-battle{position:absolute;inset:0;pointer-events:none;z-index:30}
-.hw-battle.is-setup{z-index:80;pointer-events:auto;background:rgba(12,13,12,.62);backdrop-filter:blur(3px);overflow:auto}
-.hw-battle button,.hw-battle select,.hw-battle input,.hw-battle textarea{font:600 15px/1.2 var(--font-sans,system-ui);color:#f7f1e3;border:0;border-radius:999px;background:rgba(255,248,230,.09)}
-.hw-battle button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:38px;padding:0 15px;cursor:pointer}
-.hw-battle button:hover:not(:disabled){background:rgba(255,248,230,.2)}
-.hw-battle button:disabled{opacity:.3;cursor:default}
-.hw-battle button:focus-visible,.hw-battle input:focus-visible,.hw-battle select:focus-visible{outline:2px solid #f0c979;outline-offset:2px}
-.hw-battle button[aria-checked=true],.hw-battle button[aria-pressed=true]{background:#f0c979;color:#241a0c}
-.hw-battle option{color:#222;background:#fff}
-.bs-bar{position:absolute;top:12px;left:12px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;pointer-events:auto}
-.bs-bar>button{background:rgba(16,17,15,.72)}
-.bs-add{display:flex;gap:6px;align-items:center;padding:4px 12px 4px 6px;border-radius:999px;background:rgba(16,17,15,.72);color:#f7f1e3;font-size:14px}
-.bs-add select,.bs-add input{min-height:32px;padding:0 10px}.bs-add input{width:64px}
-.bs{max-width:1180px;min-height:100%;margin:0 auto;padding:18px 22px;display:grid;grid-template-columns:minmax(0,1fr) 250px minmax(0,1fr);gap:26px;align-items:start;color:#f7f1e3;box-sizing:border-box}
-.bs h1,.bs h2,.bs h3{margin:0;font-family:var(--font-sans,system-ui);letter-spacing:0}
-.bs-mid{display:grid;gap:12px;text-align:center}
-.bs h1{font-size:30px;font-weight:750}
-.bs-places{display:grid;gap:5px}
-.bs-row{display:flex;flex-wrap:wrap;gap:5px;justify-content:center}
-.bs-row button{min-height:32px;padding:0 11px;font-size:14px}
-.hw-battle .bs-start{min-height:62px;font-size:23px;font-weight:750;background:#d9562f;color:#fff}
-.hw-battle .bs-start:hover:not(:disabled){background:#ec6a41}
-.hw-battle .bs-quiet{background:none;color:#e6dcc6;font-size:14px;min-height:32px}
-.bs-side header{display:flex;align-items:baseline;justify-content:space-between;padding-bottom:5px;border-bottom:3px solid #4d8fd6;margin-bottom:9px}
-.bs-side.is-foe header{border-color:#d9462f}
-.bs-side h2{font-size:22px}.bs-side header b{font-size:24px;font-variant-numeric:tabular-nums}
-.bs-ready{justify-content:flex-start}
-.bs-skill{display:grid;grid-template-columns:auto 1fr 92px;gap:10px;align-items:center;margin:10px 0 4px;font-size:15px}
-.hw-battle input[type=range]{accent-color:#f0c979;background:none;padding:0;width:100%;min-width:0}
-.bs-kinds h3{font-size:13px;font-weight:650;color:#d7c9a8;margin:9px 0 2px}
-.bs-kind{display:grid;grid-template-columns:minmax(0,1fr) 32px 46px 32px;gap:4px;align-items:center;font-size:15px;color:#d9d0bd;min-height:33px}
-.bs-kind.has{color:#fff;font-weight:700}
-.hw-battle .bs-kind button{min-height:30px;padding:0}
-.hw-battle .bs-kind input{border:0!important;box-shadow:none;width:100%;min-height:30px;padding:0;text-align:center;background:none;color:inherit;appearance:textfield;-moz-appearance:textfield;font-size:17px;font-variant-numeric:tabular-nums}
-.bs-kind input::-webkit-inner-spin-button{display:none}
-.bs-kind.has input{color:#f0c979}
-.bs details{text-align:left;font-size:14px}.bs summary{cursor:pointer;text-align:center;min-height:30px}
-.bs details label{display:grid;grid-template-columns:1fr auto;margin-top:6px}.bs details input{grid-column:1/-1}
-.hw-battle textarea{width:100%;min-height:90px;border-radius:10px;padding:8px;font:13px monospace;user-select:text;box-sizing:border-box}
-/* Only troops here: everything that belongs to a village is out of sight. */
-body:has(.hw-battle) :is(.hw-top-left,.hw-rail,.hw-dock,.hw-time,.hw-music,.hw-mapdock-strip,.hw-overlays,.hw-mil-hint,.hw-moment,.hw-sel-meta,.hw-handles,.hw-deedpop,.hw-notes){display:none!important}
-body:has(.is-setup) :is(.sb,.hw-bottom,.hw-top,.hw-mapdock){visibility:hidden}
+/* This part stands outside the game's own .hw layer, whose rule switches the mouse off. */
+.hw-battle{position:absolute;inset:0;z-index:14;pointer-events:none;color:#fff;font:600 15px/1.2 var(--font-sans,system-ui)}
+.hw-battle.is-setup{z-index:80;pointer-events:auto;display:grid;place-items:center;padding:16px;box-sizing:border-box;overflow:auto;background:rgba(10,14,8,.34)}
+.hw-battle button{font:inherit;color:inherit;border:0;background:none;padding:0;margin:0;cursor:pointer;pointer-events:auto}
+.hw-battle button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.hw-battle button:disabled{opacity:.28;cursor:default}
+.bs-bar{position:absolute;top:12px;left:12px;display:flex;gap:2px;padding:4px;border-radius:16px;background:rgba(22,24,21,.74);backdrop-filter:blur(14px);pointer-events:auto}
+.bs-bar button{display:grid;place-items:center;width:46px;height:44px;border-radius:12px}
+.bs-bar button:hover{background:rgba(255,255,255,.14)}
+.bs{position:relative;width:min(1080px,100%);box-sizing:border-box;padding:22px 26px 24px;border-radius:30px;display:grid;gap:20px;justify-items:center;background:rgba(28,31,27,.86);backdrop-filter:blur(26px);box-shadow:0 24px 70px rgba(0,0,0,.4)}
+.bs-x{position:absolute;right:16px;top:16px;width:44px;height:44px;border-radius:50%!important;display:grid;place-items:center;background:rgba(255,255,255,.1)!important}
+.bs-seg{display:flex;padding:3px;border-radius:13px;background:rgba(255,255,255,.1)}
+.bs-seg button{min-height:38px;padding:0 20px;border-radius:10px;font-size:16px}
+.bs-seg button[aria-checked=true]{background:#fff;color:#1b1d1a}
+.bs-armies{width:100%;display:grid;grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr);gap:12px;align-items:center}
+.bs-same{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.1)!important}
+.bs-side header{display:flex;align-items:center;justify-content:space-between;margin:0 6px 8px}
+.bs-side header b{font-size:34px;font-weight:750;font-variant-numeric:tabular-nums;color:#7db7f5}
+.bs-side.is-foe header b{color:#ff8a70}
+.bs-side header span{display:flex}
+.bs-side header button{width:26px;height:44px;display:grid;place-items:center}
+.bs-side header i{width:16px;height:16px;border-radius:50%;background:rgba(255,255,255,.2)}
+.bs-side header .is-lit i{background:#f5c65d}
+.bs-troops{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+.bs-troop{border-radius:17px;background:rgba(255,255,255,.07);overflow:hidden;color:rgba(255,255,255,.55)}
+.bs-troop.has{color:#fff;background:#2f6fb8}
+.is-foe .bs-troop.has{background:#b03a26}
+.bs-more{display:grid;place-items:center;gap:5px;width:100%;padding:13px 0 7px!important}
+.bs-more b{font-size:24px;font-weight:750;font-variant-numeric:tabular-nums}
+.bs-troop span{display:grid;grid-template-columns:1fr 1fr;background:rgba(0,0,0,.17)}
+.bs-troop span button{height:42px;display:grid;place-items:center}
+.bs-troop button:hover:not(:disabled){background:rgba(255,255,255,.14)}
+.bs-grounds{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.bs-grounds button{display:grid;place-items:center;gap:5px;width:88px;padding:10px 0 9px!important;border-radius:16px;font-size:14px;color:rgba(255,255,255,.72)}
+.bs-grounds button:hover{background:rgba(255,255,255,.1)}
+.bs-grounds button[aria-checked=true]{background:#fff;color:#1b1d1a}
+.bs-start{display:flex;align-items:center;justify-content:center;gap:10px;width:260px;height:62px;border-radius:31px;font-size:23px!important;font-weight:750!important;background:#e0522c!important}
+.bs-start:hover{background:#f0653d!important}
+.bs-start:active,.bs-more:active svg{transform:scale(.95)}
+/* Only the fight is on this page: nothing of a village, and one row of orders in place of the card. */
+body:has(.hw-battle) :is(.hw-top-left,.hw-rail,.hw-dock,.hw-time,.hw-music,.hw-mapdock,.hw-moment,.hw-sel,.hw-handles,.hw-deedpop,.hw-notes,.hw-status,.sb){display:none!important}
+body:has(.is-setup) .hw-top{visibility:hidden}
 body:has(.hw-battle) .hw-top-right{margin-left:auto}
-/* The dark edges are there to carry the village's writing; here they only hid the armies. */
 body:has(.hw-battle) .hw::before,body:has(.hw-battle) .hw::after{display:none!important}
-body:has(.hw-battle) .hw-bottom{align-items:end}
-body:has(.hw-battle) .hw-bottom>.hw-sel{align-self:end;width:290px;height:auto;max-height:56vh;padding:8px;gap:6px}
-body:has(.hw-battle) .hw-sel :is(.hw-ctx,.hw-mil>.hw-row,.hw-mil-more){display:none}
-body:has(.hw-battle) .hw-sel-head{min-height:0}
-body:has(.hw-battle) .hw-sel-head .hw-medal{width:34px;height:34px}
-body:has(.hw-battle) .hw-sel :is(.hw-order,.hw-form){min-height:46px;padding:3px}
-body:has(.hw-battle) .hw-map-frame{width:170px;height:170px}
-body:has(.hw-battle) .hw-map{width:auto}
-/* The companies sit at the very bottom, where the village's own bar would be. */
-body:has(.hw-battle) .sb{flex-wrap:nowrap;bottom:8px!important}
-body:has(.hw-battle) .sb button{min-height:36px;padding:2px 9px;font-size:14px}
-@media(max-width:860px){.bs{grid-template-columns:1fr 1fr;gap:18px}.bs-mid{grid-column:1/-1;grid-row:1}}
-@media(max-width:560px){.bs{grid-template-columns:1fr}}
-body:has(.hw-battle) .hw-sel .cc-pick small,body:has(.hw-battle) .hw-sel .cc-pick~p{display:none}
-body:has(.hw-battle) .hw-sel .cc-pick button{padding:4px 2px;min-height:0}
-body:has(.hw-battle) .hw-sel .cc-pick svg{width:22px;height:22px}
-body:has(.hw-battle) .hw-bottom>.hw-sel{max-height:72vh;margin-bottom:52px}
+@media(max-width:820px){.bs-armies{grid-template-columns:1fr;justify-items:center}.bs-side{width:100%}.bs{padding:16px 12px;border-radius:22px}.bs-grounds button{width:70px}}
