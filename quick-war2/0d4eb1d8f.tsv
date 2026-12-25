@@ -1,0 +1,30 @@
+typecheck	ok
+battle.test.mjs	ok	# pass 12
+air.test.mjs	ok	# pass 6
+firearms.test.mjs	ok	# pass 9
+arrows-shields.test.mjs	ok	# pass 8
+battle-field.test.mjs	ok	# pass 11
+battle-sandbox.test.mjs	ok	# pass 10
+people-human.test.mjs	ok	# pass 5
+battle-craft.test.mjs	ok	# pass 3
+archery-drill.test.mjs	ok	# pass 8
+people-blocks.test.mjs	FAILED
+people-blocks.test.mjs	not ok 4 - block people: a thousand in mixed dress take a dozen shapes, nobody falls back
+people-blocks.test.mjs	  ---
+people-blocks.test.mjs	  duration_ms: 7082.31509
+people-blocks.test.mjs	  type: 'test'
+people-blocks.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/people-blocks.test.mjs:19:1'
+people-blocks.test.mjs	  failureType: 'testCodeFailure'
+people-blocks.test.mjs	  error: |-
+people-blocks.test.mjs	    The expression evaluated to a falsy value:
+people-blocks.test.mjs	    
+people-blocks.test.mjs	      assert.ok(b.draws<=18)
+people-blocks.test.mjs	    
+people-blocks.test.mjs	  code: 'ERR_ASSERTION'
+people-blocks.test.mjs	  name: 'AssertionError'
+people-blocks.test.mjs	  expected: true
+people-blocks.test.mjs	  actual: false
+guns.test.mjs	ok	# pass 8
+formation-gating.test.mjs	ok	# pass 3
+priority-defense.test.mjs	ok	# pass 13
+post-defense-work.test.mjs	ok	# pass 18
