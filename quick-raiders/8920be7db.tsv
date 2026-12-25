@@ -1,0 +1,5 @@
+typecheck	ok
+fire-look.test.mjs	ok	# pass 3
+snatch.test.mjs	ok	# pass 3
+raider-bands.test.mjs	ok	# pass 18
+main-smoke.test.mjs	ok	# pass 2
