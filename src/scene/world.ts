@@ -122,6 +122,8 @@ import {WalkerContacts} from './walkerContacts';
 import {ContactShadowMap} from './painterContact';
 import {ExploredPool} from './exploredPool';
 import {MistSheet} from './mistSheet';
+import {installLampLight} from './lampLight';
+import {ShaderWarmth} from './shaderWarmth';
 import {RENDER_SCALE_RULES,RenderScaleGovernor} from '../game/renderScale';
 const REVEAL_SECONDS=1.6;
 /** The graphics tier's pixel ratio times the adaptive render scale (src/game/renderScale.ts). */
@@ -506,6 +508,8 @@ export class WorldView {
   private dockPosts: THREE.InstancedMesh | null = null;
   private megaliths: THREE.InstancedMesh | null = null;
   composer: EffectComposer | null = null;
+  /** builds the shaders of things never drawn before beside the game */
+  readonly warmth: ShaderWarmth;
   bloom: UnrealBloomPass | null = null;
   timeU = { value: 0 };
   godrays: THREE.Mesh[] = [];
@@ -607,6 +611,8 @@ export class WorldView {
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color("#d8c4a0");
     installPainterFog();
+    installLampLight();
+    this.warmth = new ShaderWarmth(this.renderer, this.scene);
     this.scene.fog = new THREE.FogExp2("#d8c4a0", 0.0034);
 
     this.camera = new THREE.PerspectiveCamera(38, 1, 0.5, this.drawBandsNow.cameraFar);
@@ -909,6 +915,7 @@ export class WorldView {
   }
 
   applyQuality(q: "low" | "med" | "high") {
+    this.warmth.whole();
     this.quality = q;
     // Wind sway of grass and trees is the costly, busy part: still on Low, gentle on Medium, full only on High.
     painterSway().uWind.value = q === "low" ? 0 : q === "med" ? 0.35 : 0.8;
@@ -3112,6 +3119,7 @@ export class WorldView {
     {const now=performance.now(),gap=this.lastFrameAt?now-this.lastFrameAt:0;this.lastFrameAt=now;if(observeFrameGap&&this.renderScale&&this.renderScale.observe(gap,!document.hidden,this.frameWorkMs)!==null)this.applyRenderScale();}
     this.updateGroundViews();
     beginRendererFrame(this.renderer.info);
+    this.warmth.begin();
     try {
     try {
       if (this.composer && this.quality !== "low") this.composer.render();
@@ -3127,6 +3135,7 @@ export class WorldView {
         this.lost = true;
       }
     }
+    if (!this.lost) this.warmth.end(this.scene, this.camera, this.composer && this.quality !== "low" ? this.composer.renderTarget1 : null);
     } finally { this.latestRenderMetrics=rendererFrameMetrics(this.renderer.info); }
   }
 
@@ -3140,6 +3149,7 @@ export class WorldView {
 
   private onGlRestored = () => {
     this.lost = false;
+    this.warmth.whole();
     this.resize();
     this.setupComposer();
     this.onContextRestored?.();
@@ -3736,6 +3746,7 @@ export class WorldView {
     el.removeEventListener("webglcontextlost", this.onGlLost);
     el.removeEventListener("webglcontextrestored", this.onGlRestored);
     this.disposeWorld();
+    this.warmth.dispose();
     this.renderer.setAnimationLoop(null);
     try {
       this.composer?.dispose();
