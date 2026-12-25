@@ -80,7 +80,7 @@ export type HostHelp={/** at the halt: true while the host should wait before th
 export function leadHost(g:Game,c:InvasionCampaign,hall:Building,help:HostHelp):HostNews{
  const now=g.state.time,all=ofHost(g,c),men=all.filter(u=>!isLeaving(u)&&u.hp>u.maxHp*.2),home=c.shore??g.campOf(c.team);if(!men.length)return 'broken';
  if(!c.stage||c.stage==='gather'){const at=crossing(g,c,all);if(at==='sea')return 'marching';if(at&&!c.shore){ // ashore: the beach is now their meeting place, and they go on from there as one
-   for(const u of all)u.host=c.id;c.shore=at;c.camp={x:at.x,z:at.z};c.stage='gather';c.stageAt=now;c.leg=0;}}
+   for(const u of all){u.host=c.id;u.massRaidTarget=undefined;const f=formationOf(g,u);if(f)disbandFormation(g,f.id);}c.shore=at;c.camp={x:at.x,z:at.z};c.stage='gather';c.stageAt=now;c.leg=0;}}
  const atEngines=crewIds(g,c.team),free=men.filter(u=>!atEngines.has(u.id));
  if(!c.stage){ // the order to march was just given: first they come together
   c.stage='gather';c.stageAt=now;for(const u of all){u.host=c.id;u.massRaidTarget=undefined;const f=formationOf(g,u);if(f)disbandFormation(g,f.id);}
