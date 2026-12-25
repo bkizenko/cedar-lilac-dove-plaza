@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+**Dec 25 · Practice battles in source.** [M1 comparison and checks](docs/playtests/battle-m1-dec25/README.md) on 751a4ce1 and ee6fe503. Both character versions held about 60 FPS in the 200 vs 200 test. All 200 friendly centers clear of the interface at setup on main, Attack reaches combat without a village warning and escorts no longer starve on the field. 96 checks passed. Next, check the replacement release for saves and 1× timing, then recheck camera framing after the UI and character merges. Keep 8126 on 73021bda.
+
 **Dec 25 · Legacy axe wear fixed in source, release held.** [Release checks and M1 measurements](docs/playtests/release-check-69abac2c/README.md) on 69abac2c and c164787c. The proposed release could not read an older Lab autosave. All five copied slots now pass two strict round trips on c164787c. Keep 8126 at 73021bda. Next, retest the replacement release, including 1× simulation pacing and a confirmed safe handoff. Track the intermittent battle deadline and missing production references separately. Then resume the fresh expansion study above the household threshold.
 
 **Dec 24 · Exile no longer delays expansion in source.** [Study, 33 checks and isolated Chrome](docs/playtests/expansion-diagnosis-dec24/README.md) on d46cd7c4 and 4c081382. An exile started a false four-hour land wait. The study also found zero free adults at 20 and 21 residents before housing raised the target to 27.
