@@ -1,0 +1,113 @@
+✔ production-first death preserves trade items in real parcels, including a full-table retry through ordinary corpse cleanup and reload (13727.961ms)
+✔ real parcel recovery reserves its worker without self-interruption, direct orders release it, and legacy saves migrate only existing trips (15039.975913ms)
+✔ a two-cart shipment can bypass the nearer foot carriers and save both legs (2213.567304ms)
+✔ nearby workers keep small shipments, and carts committed elsewhere stay home (1358.537066ms)
+✔ even the capable carts cannot take the last three adults away from home (639.301657ms)
+✔ every town of every people is weighed, and a small second town is no safer than the capital (1120.548005ms)
+✔ they come over the edge of the map: by sea where there is open water, on foot where there is none (1667.487876ms)
+✔ a band sails to the second town, robs it, and what it learns goes home with it (15100.559912ms)
+✔ pay buys a year: goods change hands at the hall, and a chief who keeps a bargain looks elsewhere (15546.489249ms)
+✔ hired against a people they go there, and the victim may learn who paid; the same for the player and for others (14579.012303ms)
+✔ other rulers buy raiders off and send them at an enemy, the player among them, by themselves (678.119457ms)
+✔ a band asks for pay before it strikes; the answer is ours (9553.705447ms)
+✔ land given to a beaten band makes neighbours of them; the living group survives a save (11806.500839ms)
+✔ where carriers walk between two peoples, raiders lie in wait and rob them, whoever they are (12911.488371ms)
+✔ the road party walks in quietly and runs only for exposed cargo, including after a reload (1265.321878ms)
+✔ a guard in reach interrupts a robbery and an expired ambush goes home empty (696.419489ms)
+✔ two road raiders split between nearby loads without attacking their carriers (664.463373ms)
+✔ contact on a final stride counts before the carrier steps away (613.982265ms)
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validDroppedCargoState
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validDroppedCargoState
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validDroppedCargoState
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validDroppedCargoState
+✔ raider killed carrying stolen goods: a finite parcel with the exact amount, owner remembered, nothing created or destroyed (3424.080393ms)
+✔ the owner’s nearest free adult walks there, picks up, returns to the real cache and deposits: stock restored exactly (1452.159167ms)
+✔ a parcel larger than one carry capacity takes several real trips and conserves every unit (1690.072628ms)
+✔ bounded pursuit: owner adults chase a fleeing raider within a time cap, then stand down to prior work (1291.268699ms)
+✔ save and reload in the middle of retrieval: claim, walk, carry and deposit survive; strict validation passes (3355.522003ms)
+✔ old saves load: no field means no parcels; malformed state is rejected (2297.305486ms)
+✔ two units claiming one parcel never duplicate goods; unreachable and ineligible claims record reasons (1776.601248ms)
+✔ finders keepers: another team takes an unclaimed parcel only after the owner grace period; owner-first (1120.079302ms)
+✔ end to end: owners chase a nearby thief, kill it, and bring the stolen load home (1854.929382ms)
+✔ simultaneous parcels reserve distinct adults in stable order and respect unavailable hands (665.858375ms)
+✖ a recovered bulk item carrier killed on its return drops exactly the same goods, even after strict reload (1238.089934ms)
+✔ a returning robber with a full parcel table retains all marked bulk goods on the body until a local parcel slot opens (1322.902592ms)
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validCoastalTradeState
+{"legacyFractionalQuote":{"giveAmount":20.670208790925358,"getAmount":12},"phases":["loading","outbound","returning","complete"],"foodDelivered":20.670208790925358,"woodDelivered":12}
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validCoastalTradeState
+✔ need vs surplus: a society proposes only goods it actually holds beyond reserve, for goods it actually lacks; nothing moves on proposal (1162.928103ms)
+✔ acceptance reserves both sides; carriers physically load, walk, are paid, carry home; receipts for load/pay/deliver; exact conservation with save/reload at every phase (4342.929587ms)
+✔ declined offers cool down, are not re-proposed meanwhile, and change afterwards; partner that cannot pay refuses (1904.559367ms)
+✔ no offering what cannot be delivered: proposer that lost its goods before acceptance cancels with nothing created or destroyed; carrier shortage and overweight are refused (1268.335586ms)
+✔ goods without a physical journey holder (weapons, armor assets, animals) are not offered until holders exist; resources and bulk items trade (1268.611899ms)
+✔ armed caravans: escort count and arming scale with observed risk and trust; unarmable escorts are not counted (2316.359619ms)
+✔ a carrier killed on the road: its cargo drops as a recoverable parcel, the partner payment is refunded, the offer fails, and the sums still balance (1455.10382ms)
+✔ NPC to player: the proposal waits for the player; accepting reserves the player’s goods; refusing cools down; expiry counts as refusal (1887.586742ms)
+✔ markets measurably change trade frequency and price spread (read from market buildings only) (2362.044009ms)
+✔ old saves without trade needs load; strict writes reject stale references and reads repair uncommitted records; diagnostics report per-society mix (2980.713839ms)
+✔ end to end through Game.step: two societies with complementary needs trade on their own review cycle, NPC to NPC, with conservation and receipts (1869.150662ms)
+✔ G11 personalities: seeded per society, deterministic, and they measurably change proposal rate and escort wish (1266.104678ms)
+✔ needs-based caravan keeps exact offered food through escrow, physical loading, payment and saved mirrors (2676.3741ms)
+✔ needs-based caravan brings exact reserved food home and counts no food twice (1790.398476ms)
+✔ interrupted unpaid loading refunds identical food; interrupted paid travel keeps exact food on its original carrier (1742.03728ms)
+✔ dead food caravan drops the exact physical kinds and refunds only the uncollected partner escrow (1231.239655ms)
+✔ fractional rival food reserve leaves a whole surplus quote that survives save and reload (1306.733299ms)
+✔ old fractional rival proposals expire on load without moving goods or rewriting the original save (1891.489502ms)
+✔ committed legacy fractional rival food survives exact loading, outbound, paid return and completed saves (3277.689737ms)
+✔ legacy fractional food cancellation refunds actual escrow; malformed price or carried mirror stays rejected (1886.699193ms)
+✔ legacy fractional food in transit can turn back on hostility and reload with its refund intact (1762.244981ms)
+✔ legacy fractional food carrier death retains its dropped lots and partner refund on reload (928.170422ms)
+✔ reassigning one unpaid land carrier returns remaining cargo and refunds payment once across strict reload (1231.076468ms)
+✔ reassigning one land carrier before loading refunds both full reservations (488.364047ms)
+✔ land escrow above 200 preserves mixed food across two handcarts and strict reloads (3065.036729ms)
+✔ land escrow above 200 refunds exact mixed food once before a cart loads (1187.371978ms)
+✔ an ambush interrupts a paid caravan once and keeps every food lot through reload (1074.207713ms)
+ℹ tests 57
+ℹ suites 0
+ℹ pass 56
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 109747.39901
+
+✖ failing tests:
+
+test at scripts/stolen-cargo.test.mjs:163:1
+✖ a recovered bulk item carrier killed on its return drops exactly the same goods, even after strict reload (1238.089934ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+  0 !== 1
+
+      at TestContext.<anonymous> (file:///workspace/scratch/2ee451f4f146/hearthwild/scripts/stolen-cargo.test.mjs:179:9)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

@@ -4,7 +4,7 @@ import {BUILDINGS,TEAM_STYLE} from '../game/constants';
  * terrain shader as extra ambient occlusion, so the shadow hugs the real terrain on slopes and never adds geometry or draw calls.
  * Render-only: it never touches heights, footprints or collision. Hearths, fields, pens, fences and other ground work are skipped. */
 export const CONTACT_RULES={metresPerTexel:2,fadeMetres:2.4,strength:.9} as const;
-const SKIP=new Set(['farm','pen','dock','bridge','grove','cairn','cornerstone','palisade','gate','stonewall','trench','moat','hearth','threshingFloor','lumber','quarry']);
+const SKIP=new Set(['farm','pen','dock','bridge','grove','cairn','cornerstone','palisade','gate','stonewall','trench','moat','hearth','threshingFloor','trainingGround','lumber','quarry']);
 export type ContactBuilding={id?:number;type:string;x:number;z:number;w:number;d:number;hp:number;build:number;team:number};
 export class ContactShadowMap{
  readonly texture:THREE.DataTexture;readonly res:number;readonly size:number;private data:Uint8Array;private key=NaN;

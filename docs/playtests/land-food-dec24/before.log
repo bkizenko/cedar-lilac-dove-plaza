@@ -1,0 +1,63 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> test:one
+> node --import ./scripts/game-loader.mjs --test --test-concurrency=1 --test-name-pattern=land escrow above 200 scripts/trade-needs.test.mjs
+
+✖ land escrow above 200 preserves mixed food across two handcarts and strict reloads (960.782036ms)
+✖ land escrow above 200 refunds exact mixed food once before a cart loads (800.94135ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4487.40787
+
+✖ failing tests:
+
+test at scripts/trade-needs.test.mjs:393:1
+✖ land escrow above 200 preserves mixed food across two handcarts and strict reloads (960.782036ms)
+  AssertionError [ERR_ASSERTION]: proposer-short
+  + actual - expected
+
+  + 'declined'
+  - 'loading'
+
+      at inheritedBulkFoodOffer (file:///workspace/scratch/2c4b5a1ff1cb/traffic.538l5o/scripts/trade-needs.test.mjs:387:9)
+      at TestContext.<anonymous> (file:///workspace/scratch/2c4b5a1ff1cb/traffic.538l5o/scripts/trade-needs.test.mjs:394:12)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.start (node:internal/test_runner/test:1292:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'declined',
+    expected: 'loading',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at scripts/trade-needs.test.mjs:426:1
+✖ land escrow above 200 refunds exact mixed food once before a cart loads (800.94135ms)
+  AssertionError [ERR_ASSERTION]: proposer-short
+  + actual - expected
+
+  + 'declined'
+  - 'loading'
+
+      at inheritedBulkFoodOffer (file:///workspace/scratch/2c4b5a1ff1cb/traffic.538l5o/scripts/trade-needs.test.mjs:387:9)
+      at TestContext.<anonymous> (file:///workspace/scratch/2c4b5a1ff1cb/traffic.538l5o/scripts/trade-needs.test.mjs:427:12)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'declined',
+    expected: 'loading',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

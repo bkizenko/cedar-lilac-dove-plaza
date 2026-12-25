@@ -1,0 +1,518 @@
+TAP version 13
+# [hearthwild save] rejected: b.gateMode!==undefined&&![auto,open,closed].includes(b.gateMode)
+# (node:7816) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: food wealth increases attraction and danger monotonically without unbounded raid pressure
+ok 1 - food wealth increases attraction and danger monotonically without unbounded raid pressure
+  ---
+  duration_ms: 1000.087208
+  type: 'test'
+  ...
+# Subtest: gates admit routes in peace, shut against enemies and never close on occupants
+not ok 2 - gates admit routes in peace, shut against enemies and never close on occupants
+  ---
+  duration_ms: 854.692583
+  type: 'test'
+  location: '<repo>/scripts/frontier-defense.test.mjs:50:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    false !== true
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/frontier-defense.test.mjs:62:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: built walls obstruct and earthworks slow everyone; plans do neither
+ok 3 - built walls obstruct and earthworks slow everyone; plans do neither
+  ---
+  duration_ms: 627.455083
+  type: 'test'
+  ...
+# Subtest: workshop shares three benches across weapons and tools; paid extra projects wait and then finish
+ok 4 - workshop shares three benches across weapons and tools; paid extra projects wait and then finish
+  ---
+  duration_ms: 697.1865
+  type: 'test'
+  ...
+# Subtest: raiders favor accessible exposed supplies and retreat from overwhelming defense
+ok 5 - raiders favor accessible exposed supplies and retreat from overwhelming defense
+  ---
+  duration_ms: 741.673458
+  type: 'test'
+  ...
+# Subtest: raiders breach a reachable wall when stores are enclosed
+ok 6 - raiders breach a reachable wall when stores are enclosed
+  ---
+  duration_ms: 706.977209
+  type: 'test'
+  ...
+# Subtest: raiders retain finite ruined supplies at their landing; walls yield no pantry loot
+ok 7 - raiders retain finite ruined supplies at their landing; walls yield no pantry loot
+  ---
+  duration_ms: 713.384416
+  type: 'test'
+  ...
+# Subtest: forts, gate state, crafting experience and raid journeys survive saves; malformed values fail
+ok 8 - forts, gate state, crafting experience and raid journeys survive saves; malformed values fail
+  ---
+  duration_ms: 1329.408917
+  type: 'test'
+  ...
+# Subtest: an actual raider advances to a wall and breaches it
+ok 9 - an actual raider advances to a wall and breaches it
+  ---
+  duration_ms: 792.687667
+  type: 'test'
+  ...
+# Subtest: surplus shortens migration intervals while arrivals still respect housing capacity
+ok 10 - surplus shortens migration intervals while arrivals still respect housing capacity
+  ---
+  duration_ms: 1697.988291
+  type: 'test'
+  ...
+# Subtest: unspecified workplace assignments spread crafting over spare benches
+ok 11 - unspecified workplace assignments spread crafting over spare benches
+  ---
+  duration_ms: 1307.742125
+  type: 'test'
+  ...
+# Subtest: a loaded worker crosses an automatic gate and delivers to enclosed storage
+ok 12 - a loaded worker crosses an automatic gate and delivers to enclosed storage
+  ---
+  duration_ms: 1966.069209
+  type: 'test'
+  ...
+# Subtest: all defense geometry has finite, compact coordinates
+ok 13 - all defense geometry has finite, compact coordinates
+  ---
+  duration_ms: 243.712709
+  type: 'test'
+  ...
+# Subtest: camp patrols avoid escorted cargo, then steal finite unguarded goods
+ok 14 - camp patrols avoid escorted cargo, then steal finite unguarded goods
+  ---
+  duration_ms: 874.227917
+  type: 'test'
+  ...
+# Subtest: changing village priorities releases queued crafters without losing their paid project
+not ok 15 - changing village priorities releases queued crafters without losing their paid project
+  ---
+  duration_ms: 999.575917
+  type: 'test'
+  location: '<repo>/scripts/frontier-defense.test.mjs:279:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+    + undefined
+    - true
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/frontier-defense.test.mjs:283:9)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: large Stone Age towns face substantial sea parties while small first villages retain scouts
+ok 16 - large Stone Age towns face substantial sea parties while small first villages retain scouts
+  ---
+  duration_ms: 0.448834
+  type: 'test'
+  ...
+# Subtest: retreat landing preserves the living raider and cargo without inventing an unseen departure
+ok 17 - retreat landing preserves the living raider and cargo without inventing an unseen departure
+  ---
+  duration_ms: 975.879792
+  type: 'test'
+  ...
+# (node:7817) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: every town of every people is weighed, and a small second town is no safer than the capital
+ok 18 - every town of every people is weighed, and a small second town is no safer than the capital
+  ---
+  duration_ms: 1156.755584
+  type: 'test'
+  ...
+# Subtest: they come over the edge of the map: by sea where there is open water, on foot where there is none
+ok 19 - they come over the edge of the map: by sea where there is open water, on foot where there is none
+  ---
+  duration_ms: 1970.20125
+  type: 'test'
+  ...
+# Subtest: a band sails to the second town, robs it, and what it learns goes home with it
+ok 20 - a band sails to the second town, robs it, and what it learns goes home with it
+  ---
+  duration_ms: 15319.783666
+  type: 'test'
+  ...
+# Subtest: pay buys a year: goods change hands at the hall, and a chief who keeps a bargain looks elsewhere
+ok 21 - pay buys a year: goods change hands at the hall, and a chief who keeps a bargain looks elsewhere
+  ---
+  duration_ms: 13045.693708
+  type: 'test'
+  ...
+# Subtest: hired against a people they go there, and the victim may learn who paid; the same for the player and for others
+ok 22 - hired against a people they go there, and the victim may learn who paid; the same for the player and for others
+  ---
+  duration_ms: 20705.423292
+  type: 'test'
+  ...
+# Subtest: other rulers buy raiders off and send them at an enemy, the player among them, by themselves
+ok 23 - other rulers buy raiders off and send them at an enemy, the player among them, by themselves
+  ---
+  duration_ms: 1467.65675
+  type: 'test'
+  ...
+# Subtest: a band asks for pay before it strikes; the answer is ours
+ok 24 - a band asks for pay before it strikes; the answer is ours
+  ---
+  duration_ms: 10832.3655
+  type: 'test'
+  ...
+# Subtest: land given to a beaten band makes neighbours of them; the living group survives a save
+ok 25 - land given to a beaten band makes neighbours of them; the living group survives a save
+  ---
+  duration_ms: 15989.649458
+  type: 'test'
+  ...
+# Subtest: where carriers walk between two peoples, raiders lie in wait and rob them, whoever they are
+not ok 26 - where carriers walk between two peoples, raiders lie in wait and rob them, whoever they are
+  ---
+  duration_ms: 8347.016125
+  type: 'test'
+  location: '<repo>/scripts/raider-bands.test.mjs:72:1'
+  failureType: 'testCodeFailure'
+  error: 'robbed'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    file://<repo>/scripts/raider-bands.test.mjs:76:205
+    seeded (file://<repo>/scripts/raider-bands.test.mjs:8:140)
+    TestContext.<anonymous> (file://<repo>/scripts/raider-bands.test.mjs:72:104)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# [hearthwild save] rejected: !obj(b)||!Number.isSafeInteger(b.id)||b.id<1||b.id>=s.nextId||ids.has(b.id)||!Nu…
+# [hearthwild save] rejected: !obj(b)||!Number.isSafeInteger(b.id)||b.id<1||b.id>=s.nextId||ids.has(b.id)||!Nu…
+# [hearthwild save] rejected: !obj(b)||!Number.isSafeInteger(b.id)||b.id<1||b.id>=s.nextId||ids.has(b.id)||!Nu…
+# (node:7855) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: boarding and landing crews cannot coerce a land community until actual disembarkation
+ok 27 - boarding and landing crews cannot coerce a land community until actual disembarkation
+  ---
+  duration_ms: 1969.564958
+  type: 'test'
+  ...
+# Subtest: a dock boat consumes finite materials and actual bench labor and exists apart from its builder
+ok 28 - a dock boat consumes finite materials and actual bench labor and exists apart from its builder
+  ---
+  duration_ms: 1715.77975
+  type: 'test'
+  ...
+# Subtest: several residents board, physically cross water, disembark, and leave the same reusable boat
+ok 29 - several residents board, physically cross water, disembark, and leave the same reusable boat
+  ---
+  duration_ms: 1021.562125
+  type: 'test'
+  ...
+# Subtest: boat, paid construction and crew save together; invalid crew and capacity are rejected
+ok 30 - boat, paid construction and crew save together; invalid crew and capacity are rejected
+  ---
+  duration_ms: 1328.358167
+  type: 'test'
+  ...
+# Subtest: boats cannot sail across dry land; a surviving passenger can take a lost captain’s helm
+ok 31 - boats cannot sail across dry land; a surviving passenger can take a lost captain’s helm
+  ---
+  duration_ms: 723.423291
+  type: 'test'
+  ...
+# Subtest: ferry preview changes only an explicit test copy and exposes a real dock boat
+ok 32 - ferry preview changes only an explicit test copy and exposes a real dock boat
+  ---
+  duration_ms: 876.2725
+  type: 'test'
+  ...
+# Subtest: paid hull construction resumes at its original duration and captain death saves without a broken owner reference
+ok 33 - paid hull construction resumes at its original duration and captain death saves without a broken owner reference
+  ---
+  duration_ms: 1998.564083
+  type: 'test'
+  ...
+# Subtest: paid replacement boats preserve a long hull history across strict save and reload
+ok 34 - paid replacement boats preserve a long hull history across strict save and reload
+  ---
+  duration_ms: 1625.082917
+  type: 'test'
+  ...
+# Save storage idb-missing-value (k): pointer present but the IndexedDB value is not loaded or does not match its length
+# Save storage idb-write-failed (k): write boom
+# Save storage idb-unavailable (k): quota
+# Save storage idb-read-failed (k): read boom
+# Save storage idb-missing-value (k): pointer present but the IndexedDB value is not loaded or does not match its length
+# Save storage idb-write-failed (K:kept:5000-r0nrad): write boom
+# Save storage idb-missing-value (K): pointer present but the IndexedDB value is not loaded or does not match its length
+# (node:7899) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: small values stay in localStorage byte for byte, no IndexedDB use
+ok 35 - small values stay in localStorage byte for byte, no IndexedDB use
+  ---
+  duration_ms: 1.937333
+  type: 'test'
+  ...
+# Subtest: old plain saves load unchanged
+ok 36 - old plain saves load unchanged
+  ---
+  duration_ms: 0.212917
+  type: 'test'
+  ...
+# Subtest: oversized value goes to IndexedDB, pointer written after commit, reads see newest
+ok 37 - oversized value goes to IndexedDB, pointer written after commit, reads see newest
+  ---
+  duration_ms: 0.318416
+  type: 'test'
+  ...
+# Subtest: quota error on a small write overflows to IndexedDB instead of failing
+ok 38 - quota error on a small write overflows to IndexedDB instead of failing
+  ---
+  duration_ms: 0.453292
+  type: 'test'
+  ...
+# Subtest: reload: hydrate restores pointed-to value; before hydrate the pointer text is returned (never null)
+ok 39 - reload: hydrate restores pointed-to value; before hydrate the pointer text is returned (never null)
+  ---
+  duration_ms: 1.596166
+  type: 'test'
+  ...
+# Subtest: idb-write-failed: value readable this session, localStorage keeps previous durable value
+ok 40 - idb-write-failed: value readable this session, localStorage keeps previous durable value
+  ---
+  duration_ms: 0.355625
+  type: 'test'
+  ...
+# Subtest: idb-unavailable: quota error is rethrown, never swallowed
+ok 41 - idb-unavailable: quota error is rethrown, never swallowed
+  ---
+  duration_ms: 1.196667
+  type: 'test'
+  ...
+# Subtest: idb-read-failed on hydrate is named and the pointer is kept
+ok 42 - idb-read-failed on hydrate is named and the pointer is kept
+  ---
+  duration_ms: 0.518083
+  type: 'test'
+  ...
+# Subtest: shrinking back to a small value returns the key to localStorage and clears IndexedDB
+ok 43 - shrinking back to a small value returns the key to localStorage and clears IndexedDB
+  ---
+  duration_ms: 1.402417
+  type: 'test'
+  ...
+# Subtest: update confirmation reads actual durable tier rather than session mirror and rejects missing or changed bytes
+ok 44 - update confirmation reads actual durable tier rather than session mirror and rejects missing or changed bytes
+  ---
+  duration_ms: 1.341542
+  type: 'test'
+  ...
+# Subtest: boot reads the active slots and catalogue but leaves large archived campaigns on disk until chosen
+ok 45 - boot reads the active slots and catalogue but leaves large archived campaigns on disk until chosen
+  ---
+  duration_ms: 3.307625
+  type: 'test'
+  ...
+# Subtest: failed IndexedDB recovery copy leaves the original available after restart
+ok 46 - failed IndexedDB recovery copy leaves the original available after restart
+  ---
+  duration_ms: 3.153542
+  type: 'test'
+  ...
+# Subtest: unhydrated storage pointer cannot be copied or detached during recovery
+ok 47 - unhydrated storage pointer cannot be copied or detached during recovery
+  ---
+  duration_ms: 0.70725
+  type: 'test'
+  ...
+# Subtest: a page closed between the two writes still finds the newer village
+ok 48 - a page closed between the two writes still finds the newer village
+  ---
+  duration_ms: 0.337834
+  type: 'test'
+  ...
+# [hearthwild save] rejected: validStructureKnowledge
+# [hearthwild save] rejected: validStructureKnowledge
+# [hearthwild save] rejected: validStructureKnowledge
+# [hearthwild save] left out structure reports because validStructureKnowledge
+# [hearthwild save] left out structure reports because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] rejected: validStructureKnowledge
+# [hearthwild save] left out structure reports because validStructureKnowledge
+# [hearthwild save] left out structure reports because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] rejected: validStructureKnowledge
+# [hearthwild save] left out structure reports because validStructureKnowledge
+# [hearthwild save] left out structure reports because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] rejected: validStructureKnowledge
+# [hearthwild save repair] validStructureKnowledge: first offending root field "structureReports" id ? (2 target(s), 1 probes, 0 ms)
+# [hearthwild save] rejected: validStructureKnowledge
+# [hearthwild save] left out structure reports because validStructureKnowledge
+# [hearthwild save] left out structure reports because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] left out structure report cargo because validStructureKnowledge
+# [hearthwild save] rejected: validStructureKnowledge
+# [hearthwild save repair] validStructureKnowledge: first offending root field "structureReports" id ? (2 target(s), 1 probes, 0 ms)
+# (node:7908) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Continue keeps the latest village, sound reports and residents without changing the stored bytes
+ok 49 - Continue keeps the latest village, sound reports and residents without changing the stored bytes
+  ---
+  duration_ms: 16855.386
+  type: 'test'
+  ...
+# Subtest: autosave repairs a snapshot without mutating shared unit objects or losing good reports
+ok 50 - autosave repairs a snapshot without mutating shared unit objects or losing good reports
+  ---
+  duration_ms: 2442.426875
+  type: 'test'
+  ...
+# Subtest: rival scouts keep distinct reports in order across repeated saves, without sharing them early
+ok 51 - rival scouts keep distinct reports in order across repeated saves, without sharing them early
+  ---
+  duration_ms: 5280.889584
+  type: 'test'
+  ...
+# [hearthwild save] rejected: validSeaRaiderReturns
+# [hearthwild save] rejected: validSeaRaiderReturns
+# (node:7942) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a shore party with no owned hull or reachable camp stays alive with its cargo across reload
+ok 52 - a shore party with no owned hull or reachable camp stays alive with its cargo across reload
+  ---
+  duration_ms: 2968.957666
+  type: 'test'
+  ...
+# Subtest: a legacy party physically returns overland to an existing camp and credits cargo once
+ok 53 - a legacy party physically returns overland to an existing camp and credits cargo once
+  ---
+  duration_ms: 1408.420666
+  type: 'test'
+  ...
+# Subtest: the same crew and cargo return in a real paid hull, save midvoyage, disembark and walk into native camp
+ok 54 - the same crew and cargo return in a real paid hull, save midvoyage, disembark and walk into native camp
+  ---
+  duration_ms: 4196.8505
+  type: 'test'
+  ...
+# Subtest: strict saves reject malformed return manifests and out-of-world native landing coordinates
+ok 55 - strict saves reject malformed return manifests and out-of-world native landing coordinates
+  ---
+  duration_ms: 1566.004916
+  type: 'test'
+  ...
+1..55
+# tests 55
+# suites 0
+# pass 52
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 91418.771791
+exit 1

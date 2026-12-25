@@ -1,0 +1,18 @@
+initial screen A HOME ON OPEN GROUND
+
+Hearthwild
+
+Preparing the valley…
+
+Winter is long. Put food by before th
+New game { seed: -429247417, pop: 5, simErrors: 0, campaign: true }
+Save { saved: true, message: 'Village saved' }
+Continue { seed: -429247417, pop: 5, simErrors: 0, campaign: true } page errors []
+Production placement, player and rival {
+  small: [
+    'Move the dock closer to open water to launch boats',
+    'Move the dock closer to open water to launch boats'
+  ],
+  open: [ null, null ]
+}
+exit 0

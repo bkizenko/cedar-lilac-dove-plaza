@@ -1646,9 +1646,16 @@ test("a custom offer needs no remote report and is negotiated only after travel"
   assert.equal(r.tribe(1).wood+ru.carry,theirWood);
 });
 
-test("village priorities clear manual work locks and redirect existing workers",()=>{
-  const g=fixture();g.vision.fill(2);const u=g.state.units.find(u=>u.team===0);u.job="wood";u.jobLock=true;u.order="hold";u.huntOnly=true;
-  g.setLaborPriority("food");assert.equal(u.jobLock,false);assert.equal(u.huntOnly,false);assert.notEqual(u.order,"hold");assert.equal(g.state.laborPolicy,"food");
+test("village priorities redirect an individual hunter after the player releases the job to Auto",()=>{
+  const g=fixture();g.vision.fill(2);g.clearSelect();
+  const u=g.state.units.find(u=>u.team===0&&u.type==="worker");
+  g.selectEntity(u);g.assignJob("hunt");
+  assert.equal(u.jobLock,true);assert.equal(u.huntOnly,true);
+  g.setLaborPriority("food");
+  assert.equal(g.state.laborPolicy,"food");
+  assert.equal(u.jobLock,true);assert.equal(u.huntOnly,true);
+  g.assignJob("auto");
+  assert.equal(u.jobLock,false);assert.equal(u.huntOnly,false);assert.notEqual(u.order,"hold");
 });
 test("villager cycling wraps and includes dependents without changing their work",()=>{
   const g=fixture();g.clearSelect();const people=g.state.units.filter(u=>u.team===0&&u.hp>0).sort((a,b)=>a.id-b.id);

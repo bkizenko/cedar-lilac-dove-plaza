@@ -12,7 +12,7 @@ import {hasTaskCommitment} from './workCommitments';
 import {joinedConstructionLine} from './linearConstruction';
 import {RING_CELL,centroid,pickGates,ringCells,type P} from './mind/ring';
 import {wallPieces} from './wallCurve';
-import {fortPieces,layFortPiece} from './fortStyle';
+import {fortPieces,fortStyle,layFortPiece} from './fortStyle';
 import {WALL_TYPES,bendRound,cellKey,gateTraffic,insideLoop,naturalBarrier,type LoopCell} from './wallRing';
 export type WallShape='line'|'box'|'circle'|'around';
 export type DrawnWallType='palisade'|'stonewall';
@@ -154,7 +154,7 @@ function crewFor(g:Game,sites:Building[]){
 /** The ditch and towers this people adds to a closed line (fortStyle.ts), as plans that wait for goods. The keep is a building of its own and is asked for by itself. */
 export function layWallWorks(g:Game,plan:DrawnWall,team=0,each?:(b:Building)=>void):{laid:Building[];text:string}{
  if(plan.shape==='line'||plan.issue)return{laid:[],text:''};const said=g.state.banner,saidFor=g.state.bannerT,sfx=g.onSfx,laid:Building[]=[];g.onSfx=()=>{};
- try{for(const p of fortPieces(g,team,plan.cells.map(c=>({x:c.x,z:c.z,k:c.k==='g'?'g' as const:c.k==='n'||c.k==='gap'?'n' as const:'w' as const})))){if(p.why==='keep')continue;const b=layFortPiece(g,team,p,true);if(b){laid.push(b);each?.(b);}}}finally{g.onSfx=sfx;g.state.banner=said;g.state.bannerT=saidFor;}
+ try{for(const p of fortPieces(g,team,plan.cells.map(c=>({x:c.x,z:c.z,k:c.k==='g'?'g' as const:c.k==='n'||c.k==='gap'?'n' as const:'w' as const})),{...fortStyle(g,team),/* asked for by hand */ditch:true})){if(p.why==='keep')continue;const b=layFortPiece(g,team,p,true);if(b){laid.push(b);each?.(b);}}}finally{g.onSfx=sfx;g.state.banner=said;g.state.bannerT=saidFor;}
  const n=(t:string)=>laid.filter(b=>b.type===t).length,ditch=(n('trench')+n('moat'))*RING_CELL;
  return{laid,text:[n('watchtower')?`${n('watchtower')} tower${n('watchtower')===1?'':'s'}`:'',ditch?`${ditch} m of ditch`:''].filter(Boolean).join(' and ')};
 }

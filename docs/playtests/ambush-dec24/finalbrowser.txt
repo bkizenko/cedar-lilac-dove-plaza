@@ -1,0 +1,19 @@
+initial screen A HOME ON OPEN GROUND
+
+Hearthwild
+
+Preparing the valley…
+
+Winter is long. Put food by before th
+New game { seed: 936834066, pop: 5, simErrors: 0, campaign: true }
+Save { saved: true, message: 'Village saved' }
+Continue { seed: 936834066, pop: 5, simErrors: 0, campaign: true } page errors []
+Independent road scenario {
+  waiting: 'Lying in wait by the road',
+  remaining: 0,
+  stolen: 8,
+  kind: 'wood',
+  phase: 'retreat',
+  owner: 1,
+  errors: 0
+}

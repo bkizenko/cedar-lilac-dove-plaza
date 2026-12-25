@@ -1,0 +1,720 @@
+TAP version 13
+# (node:14401) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: paid NPC hull and same captain physically barter across disconnected shores, save at sea and bring finite goods home
+not ok 1 - paid NPC hull and same captain physically barter across disconnected shores, save at sea and bring finite goods home
+  ---
+  duration_ms: 2106.399333
+  type: 'test'
+  location: '<repo>/scripts/coastal-trade.test.mjs:17:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    80 !== 120
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 120
+  actual: 80
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/coastal-trade.test.mjs:22:9)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: ordinary NPC opportunity review pays and builds its own local dock and hull, then loads and completes a physical voyage
+not ok 2 - ordinary NPC opportunity review pays and builds its own local dock and hull, then loads and completes a physical voyage
+  ---
+  duration_ms: 1940.34925
+  type: 'test'
+  location: '<repo>/scripts/coastal-trade.test.mjs:27:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    100 !== 180
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 180
+  actual: 100
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/coastal-trade.test.mjs:29:412)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# paid once {
+#   food: 1936,
+#   wood: 197,
+#   iron: 36,
+#   items: { wine: 2, tinOre: 6, heavyRope: 2, gold: 1, steel: 3 },
+#   ground: [ 99, 94 ]
+# }
+# (node:14402) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: reopening a trading village cannot produce or charge another batch in the same period
+not ok 3 - reopening a trading village cannot produce or charge another batch in the same period
+  ---
+  duration_ms: 1343.950167
+  type: 'test'
+  location: '<repo>/scripts/production-reload.test.mjs:29:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+
+      {
+    +   food: 1878,
+    -   food: 1936,
+        ground: [
+    +     98,
+    +     88
+    -     99,
+    -     94
+        ],
+    +   iron: 32,
+    -   iron: 36,
+        items: {
+    +     gold: 2,
+    +     heavyRope: 4,
+    +     steel: 6,
+    +     tinOre: 12,
+    -     gold: 1,
+    -     heavyRope: 2,
+    -     steel: 3,
+    -     tinOre: 6,
+          wine: 2
+        },
+        wood: 197
+      }
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    food: 1936
+    wood: 197
+    iron: 36
+    items:
+      wine: 2
+      tinOre: 6
+      heavyRope: 2
+      gold: 1
+      steel: 3
+    ground:
+      0: 99
+      1: 94
+  actual:
+    food: 1878
+    wood: 197
+    iron: 32
+    items:
+      wine: 2
+      tinOre: 12
+      heavyRope: 4
+      gold: 2
+      steel: 6
+    ground:
+      0: 98
+      1: 88
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/production-reload.test.mjs:36:37)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# (node:14405) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: acceptance reserves both sides; carriers physically load, walk, are paid, carry home; receipts for load/pay/deliver; exact conservation with save/reload at every phase
+not ok 4 - acceptance reserves both sides; carriers physically load, walk, are paid, carry home; receipts for load/pay/deliver; exact conservation with save/reload at every phase
+  ---
+  duration_ms: 1477.7105
+  type: 'test'
+  location: '<repo>/scripts/trade-needs.test.mjs:42:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    conserved at outbound
+    + actual - expected
+    ... Skipped lines
+
+      {
+        antlerPick: 0,
+        arcLamp: 0,
+        basket: 0,
+        battery: 0,
+    ...
+        goat: 0,
+    +   gold: 2,
+    -   gold: 0,
+        guano: 0,
+        heavyRope: 0,
+        hideCoat: 0,
+        ink: 0,
+        iron: 0,
+    ...
+        wine: 0,
+    +   wood: 280,
+    -   wood: 320,
+        woolCloth: 0,
+        woolCoat: 0
+      }
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    wood: 320
+    stone: 220
+    copper: 0
+    iron: 0
+    spears: 0
+    bows: 0
+    blades: 0
+    paddedArmor: 0
+    cordage: 0
+    basket: 0
+    pottery: 0
+    cloth: 0
+    leather: 0
+    skinClothes: 0
+    hideCoat: 0
+    woolCloth: 0
+    woolCoat: 0
+    coins: 0
+    wine: 0
+    goat: 0
+    tin: 0
+    bronze: 0
+    saltLoaf: 0
+    lead: 0
+    silver: 0
+    gold: 0
+    pitch: 0
+    heavyRope: 0
+    sailcloth: 0
+    saltpetre: 0
+    sulphur: 0
+    blueCloth: 0
+    purpleCloth: 0
+    marbleSlab: 0
+    broadcloth: 0
+    glassPane: 0
+    ink: 0
+    coal: 0
+    coke: 0
+    pigIron: 0
+    copperWire: 0
+    dynamo: 0
+    arcLamp: 0
+    telegraphSet: 0
+    flint: 0
+    mercury: 0
+    cotton: 0
+    guano: 0
+    stoneAxe: 0
+    flintAxe: 0
+    copperAxe: 0
+    bronzeAxe: 0
+    ironAxe: 0
+    antlerPick: 0
+    stonePick: 0
+    flintPick: 0
+    copperPick: 0
+    bronzePick: 0
+    ironPick: 0
+    fishingSpear: 0
+    boneHook: 0
+    copperHook: 0
+    bronzeHook: 0
+    fishingNet: 0
+    crudeOil: 0
+    motorFuel: 0
+    fertiliser: 0
+    shell: 0
+    uraniumOre: 0
+    fuelRod: 0
+    microchip: 0
+    solarPanel: 0
+    battery: 0
+  actual:
+    wood: 280
+    stone: 220
+    copper: 0
+    iron: 0
+    spears: 0
+    bows: 0
+    blades: 0
+    paddedArmor: 0
+    cordage: 0
+    basket: 0
+    pottery: 0
+    cloth: 0
+    leather: 0
+    skinClothes: 0
+    hideCoat: 0
+    woolCloth: 0
+    woolCoat: 0
+    coins: 0
+    wine: 0
+    goat: 0
+    tin: 0
+    bronze: 0
+    saltLoaf: 0
+    lead: 0
+    silver: 0
+    gold: 2
+    pitch: 0
+    heavyRope: 0
+    sailcloth: 0
+    saltpetre: 0
+    sulphur: 0
+    blueCloth: 0
+    purpleCloth: 0
+    marbleSlab: 0
+    broadcloth: 0
+    glassPane: 0
+    ink: 0
+    coal: 0
+    coke: 0
+    pigIron: 0
+    copperWire: 0
+    dynamo: 0
+    arcLamp: 0
+    telegraphSet: 0
+    flint: 0
+    mercury: 0
+    cotton: 0
+    guano: 0
+    stoneAxe: 0
+    flintAxe: 0
+    copperAxe: 0
+    bronzeAxe: 0
+    ironAxe: 0
+    antlerPick: 0
+    stonePick: 0
+    flintPick: 0
+    copperPick: 0
+    bronzePick: 0
+    ironPick: 0
+    fishingSpear: 0
+    boneHook: 0
+    copperHook: 0
+    bronzeHook: 0
+    fishingNet: 0
+    crudeOil: 0
+    motorFuel: 0
+    fertiliser: 0
+    shell: 0
+    uraniumOre: 0
+    fuelRod: 0
+    microchip: 0
+    solarPanel: 0
+    battery: 0
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/trade-needs.test.mjs:48:363)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: a carrier killed on the road: its cargo drops as a recoverable parcel, the partner payment is refunded, the offer fails, and the sums still balance
+not ok 5 - a carrier killed on the road: its cargo drops as a recoverable parcel, the partner payment is refunded, the offer fails, and the sums still balance
+  ---
+  duration_ms: 567.882208
+  type: 'test'
+  location: '<repo>/scripts/trade-needs.test.mjs:98:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    stocks + parcels + refunds account for every unit
+    + actual - expected
+    ... Skipped lines
+
+      {
+        antlerPick: 0,
+        arcLamp: 0,
+        basket: 0,
+        battery: 0,
+    ...
+        goat: 0,
+    +   gold: 2,
+    -   gold: 0,
+        guano: 0,
+        heavyRope: 0,
+        hideCoat: 0,
+        ink: 0,
+        iron: 0,
+    ...
+        wine: 0,
+    +   wood: 280,
+    -   wood: 320,
+        woolCloth: 0,
+        woolCoat: 0
+      }
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    wood: 320
+    stone: 220
+    copper: 0
+    iron: 0
+    spears: 0
+    bows: 0
+    blades: 0
+    paddedArmor: 0
+    cordage: 0
+    basket: 0
+    pottery: 0
+    cloth: 0
+    leather: 0
+    skinClothes: 0
+    hideCoat: 0
+    woolCloth: 0
+    woolCoat: 0
+    coins: 0
+    wine: 0
+    goat: 0
+    tin: 0
+    bronze: 0
+    saltLoaf: 0
+    lead: 0
+    silver: 0
+    gold: 0
+    pitch: 0
+    heavyRope: 0
+    sailcloth: 0
+    saltpetre: 0
+    sulphur: 0
+    blueCloth: 0
+    purpleCloth: 0
+    marbleSlab: 0
+    broadcloth: 0
+    glassPane: 0
+    ink: 0
+    coal: 0
+    coke: 0
+    pigIron: 0
+    copperWire: 0
+    dynamo: 0
+    arcLamp: 0
+    telegraphSet: 0
+    flint: 0
+    mercury: 0
+    cotton: 0
+    guano: 0
+    stoneAxe: 0
+    flintAxe: 0
+    copperAxe: 0
+    bronzeAxe: 0
+    ironAxe: 0
+    antlerPick: 0
+    stonePick: 0
+    flintPick: 0
+    copperPick: 0
+    bronzePick: 0
+    ironPick: 0
+    fishingSpear: 0
+    boneHook: 0
+    copperHook: 0
+    bronzeHook: 0
+    fishingNet: 0
+    crudeOil: 0
+    motorFuel: 0
+    fertiliser: 0
+    shell: 0
+    uraniumOre: 0
+    fuelRod: 0
+    microchip: 0
+    solarPanel: 0
+    battery: 0
+  actual:
+    wood: 280
+    stone: 220
+    copper: 0
+    iron: 0
+    spears: 0
+    bows: 0
+    blades: 0
+    paddedArmor: 0
+    cordage: 0
+    basket: 0
+    pottery: 0
+    cloth: 0
+    leather: 0
+    skinClothes: 0
+    hideCoat: 0
+    woolCloth: 0
+    woolCoat: 0
+    coins: 0
+    wine: 0
+    goat: 0
+    tin: 0
+    bronze: 0
+    saltLoaf: 0
+    lead: 0
+    silver: 0
+    gold: 2
+    pitch: 0
+    heavyRope: 0
+    sailcloth: 0
+    saltpetre: 0
+    sulphur: 0
+    blueCloth: 0
+    purpleCloth: 0
+    marbleSlab: 0
+    broadcloth: 0
+    glassPane: 0
+    ink: 0
+    coal: 0
+    coke: 0
+    pigIron: 0
+    copperWire: 0
+    dynamo: 0
+    arcLamp: 0
+    telegraphSet: 0
+    flint: 0
+    mercury: 0
+    cotton: 0
+    guano: 0
+    stoneAxe: 0
+    flintAxe: 0
+    copperAxe: 0
+    bronzeAxe: 0
+    ironAxe: 0
+    antlerPick: 0
+    stonePick: 0
+    flintPick: 0
+    copperPick: 0
+    bronzePick: 0
+    ironPick: 0
+    fishingSpear: 0
+    boneHook: 0
+    copperHook: 0
+    bronzeHook: 0
+    fishingNet: 0
+    crudeOil: 0
+    motorFuel: 0
+    fertiliser: 0
+    shell: 0
+    uraniumOre: 0
+    fuelRod: 0
+    microchip: 0
+    solarPanel: 0
+    battery: 0
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/trade-needs.test.mjs:105:9)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+  ...
+# Subtest: end to end through Game.step: two societies with complementary needs trade on their own review cycle, NPC to NPC, with conservation and receipts
+not ok 6 - end to end through Game.step: two societies with complementary needs trade on their own review cycle, NPC to NPC, with conservation and receipts
+  ---
+  duration_ms: 1041.108375
+  type: 'test'
+  location: '<repo>/scripts/trade-needs.test.mjs:140:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    ... Skipped lines
+
+      {
+        antlerPick: 0,
+        arcLamp: 0,
+        basket: 0,
+        battery: 0,
+    ...
+        goat: 0,
+    +   gold: 2,
+    -   gold: 0,
+        guano: 0,
+        heavyRope: 0,
+        hideCoat: 0,
+        ink: 0,
+        iron: 0,
+    ...
+        wine: 0,
+    +   wood: 260,
+    -   wood: 340,
+        woolCloth: 0,
+        woolCoat: 0
+      }
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    wood: 340
+    stone: 240
+    copper: 0
+    iron: 0
+    spears: 0
+    bows: 0
+    blades: 0
+    paddedArmor: 0
+    cordage: 0
+    basket: 0
+    pottery: 0
+    cloth: 0
+    leather: 0
+    skinClothes: 0
+    hideCoat: 0
+    woolCloth: 0
+    woolCoat: 0
+    coins: 0
+    wine: 0
+    goat: 0
+    tin: 0
+    bronze: 0
+    saltLoaf: 0
+    lead: 0
+    silver: 0
+    gold: 0
+    pitch: 0
+    heavyRope: 0
+    sailcloth: 0
+    saltpetre: 0
+    sulphur: 0
+    blueCloth: 0
+    purpleCloth: 0
+    marbleSlab: 0
+    broadcloth: 0
+    glassPane: 0
+    ink: 0
+    coal: 0
+    coke: 0
+    pigIron: 0
+    copperWire: 0
+    dynamo: 0
+    arcLamp: 0
+    telegraphSet: 0
+    flint: 0
+    mercury: 0
+    cotton: 0
+    guano: 0
+    stoneAxe: 0
+    flintAxe: 0
+    copperAxe: 0
+    bronzeAxe: 0
+    ironAxe: 0
+    antlerPick: 0
+    stonePick: 0
+    flintPick: 0
+    copperPick: 0
+    bronzePick: 0
+    ironPick: 0
+    fishingSpear: 0
+    boneHook: 0
+    copperHook: 0
+    bronzeHook: 0
+    fishingNet: 0
+    crudeOil: 0
+    motorFuel: 0
+    fertiliser: 0
+    shell: 0
+    uraniumOre: 0
+    fuelRod: 0
+    microchip: 0
+    solarPanel: 0
+    battery: 0
+  actual:
+    wood: 260
+    stone: 240
+    copper: 0
+    iron: 0
+    spears: 0
+    bows: 0
+    blades: 0
+    paddedArmor: 0
+    cordage: 0
+    basket: 0
+    pottery: 0
+    cloth: 0
+    leather: 0
+    skinClothes: 0
+    hideCoat: 0
+    woolCloth: 0
+    woolCoat: 0
+    coins: 0
+    wine: 0
+    goat: 0
+    tin: 0
+    bronze: 0
+    saltLoaf: 0
+    lead: 0
+    silver: 0
+    gold: 2
+    pitch: 0
+    heavyRope: 0
+    sailcloth: 0
+    saltpetre: 0
+    sulphur: 0
+    blueCloth: 0
+    purpleCloth: 0
+    marbleSlab: 0
+    broadcloth: 0
+    glassPane: 0
+    ink: 0
+    coal: 0
+    coke: 0
+    pigIron: 0
+    copperWire: 0
+    dynamo: 0
+    arcLamp: 0
+    telegraphSet: 0
+    flint: 0
+    mercury: 0
+    cotton: 0
+    guano: 0
+    stoneAxe: 0
+    flintAxe: 0
+    copperAxe: 0
+    bronzeAxe: 0
+    ironAxe: 0
+    antlerPick: 0
+    stonePick: 0
+    flintPick: 0
+    copperPick: 0
+    bronzePick: 0
+    ironPick: 0
+    fishingSpear: 0
+    boneHook: 0
+    copperHook: 0
+    bronzeHook: 0
+    fishingNet: 0
+    crudeOil: 0
+    motorFuel: 0
+    fertiliser: 0
+    shell: 0
+    uraniumOre: 0
+    fuelRod: 0
+    microchip: 0
+    solarPanel: 0
+    battery: 0
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/trade-needs.test.mjs:148:85)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 0
+# fail 6
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 8275.206792
+exit 1

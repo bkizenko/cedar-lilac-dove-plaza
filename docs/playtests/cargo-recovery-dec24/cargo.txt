@@ -1,0 +1,28 @@
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validDroppedCargoState
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validDroppedCargoState
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validDroppedCargoState
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validDroppedCargoState
+✔ raider killed carrying stolen goods: a finite parcel with the exact amount, owner remembered, nothing created or destroyed (2357.317127ms)
+✔ the owner’s nearest free adult walks there, picks up, returns to the real cache and deposits: stock restored exactly (1114.775146ms)
+✔ a parcel larger than one carry capacity takes several real trips and conserves every unit (907.399782ms)
+✔ bounded pursuit: owner adults chase a fleeing raider within a time cap, then stand down to prior work (771.883667ms)
+✔ save and reload in the middle of retrieval: claim, walk, carry and deposit survive; strict validation passes (2914.858817ms)
+✔ old saves load: no field means no parcels; malformed state is rejected (1940.884766ms)
+✔ two units claiming one parcel never duplicate goods; unreachable and ineligible claims record reasons (1595.586434ms)
+✔ finders keepers: another team takes an unclaimed parcel only after the owner grace period; owner-first (1045.312124ms)
+✔ end to end: owners chase an armed raider, defeat it, and bring the stolen load home (1836.090745ms)
+✔ simultaneous parcels reserve distinct adults in stable order and respect unavailable hands (525.891367ms)
+✔ a recovered bulk item carrier killed on its return drops exactly the same goods, even after strict reload (1109.295773ms)
+✔ a returning robber with a full parcel table retains all marked bulk goods on the body until a local parcel slot opens (1076.926383ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 20337.970151

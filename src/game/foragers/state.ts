@@ -4,10 +4,12 @@ import {yearSecondsOf} from '../calendarPacing';
 
 /** Food brought in during one year, by where it came from, and how much of it was made to keep. */
 export type FoodYear={year:number;plants:number;fish:number;game:number;field:number;herd:number;kept:number;/** wild seed picked, so a field's share of the same grain can be told apart */seed:number};
-export type PeopleWay={now:FoodYear;last?:FoodYear;/** the hut and the hearth stand: from here the ordinary village rules apply, whatever the period is called */home?:1;/** turns away marriages */keepsOwn?:1;/** year of the last meeting with each people */met?:Record<string,number>;/** time of the last look at the land */looked?:number;gifts?:Gift[];/** feasts held with other peoples */feasts?:number;/** has sent a camp out */camped?:1};
+/** What going out for one kind of food has really brought: food for each person and second away, and when that was learnt. */
+export type Trip={rate:number;year:number};
+export type PeopleWay={now:FoodYear;last?:FoodYear;trips?:Partial<Record<CampKind,Trip>>;/** the hut and the hearth stand: from here the ordinary village rules apply, whatever the period is called */home?:1;/** turns away marriages */keepsOwn?:1;/** year of the last meeting with each people */met?:Record<string,number>;/** time of the last look at the land */looked?:number;gifts?:Gift[];/** feasts held with other peoples */feasts?:number;/** has sent a camp out */camped?:1};
 export type CampKind='run'|'drive'|'stand';
 export type CampStore=Partial<Record<FoodKind,number>>;
-export type SeasonCamp={id:number;team:number;kind:CampKind;/** the food ground */x:number;z:number;/** where the fire and the racks are */cx:number;cz:number;species?:string;herd?:number[];members:number[];phase:'going'|'working';since:number;fresh:CampStore;dried:CampStore;hides:number;taken:number;/** logs for the camp fire */wood:number;/** peoples who share this ground now */with?:number[]};
+export type SeasonCamp={/** when they left home, and how many */left?:number;party?:number;id:number;team:number;kind:CampKind;/** the food ground */x:number;z:number;/** where the fire and the racks are */cx:number;cz:number;species?:string;herd?:number[];members:number[];phase:'going'|'working';since:number;fresh:CampStore;dried:CampStore;hides:number;taken:number;/** logs for the camp fire */wood:number;/** peoples who share this ground now */with?:number[]};
 /** The autumn run in one stretch of river: how strong it was, and how much of it is still to come past. */
 export type FishRun={year:number;strength:number;size:number;left:number};
 export type GiftKind='shell'|'obsidian'|'amber'|'ochre';
@@ -60,7 +62,7 @@ export function sanitizeForagers(s:GameState){
  if(raw===undefined){free(new Set());return;}
  if(!obj(raw)||raw.v!==1){delete s.foragers;free(new Set());return;}
  const out=emptyForagersState(),team=(v:unknown)=>num(v,1e4)&&Number.isInteger(v)&&!!s.tribes?.[v as number];
- for(const [k,p] of Object.entries(obj(raw.peoples)?raw.peoples:{}))if(team(+k)&&obj(p)&&okYear(p.now))out.peoples[k]={now:p.now,...(okYear(p.last)?{last:p.last}:{}),...(p.home===1?{home:1 as const}:{}),...(p.camped===1?{camped:1 as const}:{}),...(p.keepsOwn===1?{keepsOwn:1 as const}:{}),...(num(p.looked)?{looked:p.looked}:{}),...(num(p.feasts,1e6)?{feasts:p.feasts}:{}),
+ for(const [k,p] of Object.entries(obj(raw.peoples)?raw.peoples:{}))if(team(+k)&&obj(p)&&okYear(p.now))out.peoples[k]={now:p.now,...(okYear(p.last)?{last:p.last}:{}),...(p.home===1?{home:1 as const}:{}),...(obj(p.trips)?{trips:Object.fromEntries(Object.entries(p.trips).filter(([k,t])=>['run','drive','stand'].includes(k)&&obj(t)&&num(t.rate,1e4)&&num(t.year))) as PeopleWay['trips']}:{}),...(p.camped===1?{camped:1 as const}:{}),...(p.keepsOwn===1?{keepsOwn:1 as const}:{}),...(num(p.looked)?{looked:p.looked}:{}),...(num(p.feasts,1e6)?{feasts:p.feasts}:{}),
   ...(Array.isArray(p.gifts)?{gifts:(p.gifts as unknown[]).filter((q):q is Gift=>obj(q)&&['shell','obsidian','amber','ochre'].includes(q.kind as string)&&team(q.from)&&team(q.maker)&&num(q.year)).slice(-12).map(q=>({kind:q.kind,from:q.from,maker:q.maker,year:q.year}))}:{}),
   ...(obj(p.met)?{met:Object.fromEntries(Object.entries(p.met).filter(([,y])=>num(y))) as Record<string,number>}:{})};
  const busy=new Set<number>();
@@ -68,7 +70,7 @@ export function sanitizeForagers(s:GameState){
   if(!obj(c)||!num(c.id)||!team(c.team)||!['run','drive','stand'].includes(c.kind as string)||![c.x,c.z,c.cx,c.cz].every(v=>typeof v==='number'&&Number.isFinite(v))||!Array.isArray(c.members)||!['going','working'].includes(c.phase as string)||!num(c.since,s.time)||!num(c.hides,1e4)||!num(c.taken)||!num(c.wood,1e4))continue;
   const members=(c.members as unknown[]).filter((id):id is number=>!busy.has(id as number)&&(s.units??[]).some(u=>u.id===id&&u.team===c.team&&u.seasonCampId===c.id));if(!members.length)continue;for(const id of members)busy.add(id);
   out.camps.push({id:c.id as number,team:c.team as number,kind:c.kind as CampKind,x:c.x as number,z:c.z as number,cx:c.cx as number,cz:c.cz as number,members,phase:c.phase as 'going',since:c.since as number,fresh:store(c.fresh),dried:store(c.dried),hides:c.hides as number,taken:c.taken as number,wood:c.wood as number,
-   ...(typeof c.species==='string'?{species:c.species}:{}),...(Array.isArray(c.herd)?{herd:(c.herd as unknown[]).filter((n):n is number=>num(n)).slice(0,64)}:{}),...(Array.isArray(c.with)?{with:(c.with as unknown[]).filter((n):n is number=>team(n))}:{})});
+   ...(num(c.left,s.time)&&num(c.party,64)?{left:c.left,party:c.party}:{}),...(typeof c.species==='string'?{species:c.species}:{}),...(Array.isArray(c.herd)?{herd:(c.herd as unknown[]).filter((n):n is number=>num(n)).slice(0,64)}:{}),...(Array.isArray(c.with)?{with:(c.with as unknown[]).filter((n):n is number=>team(n))}:{})});
  }
  for(const [k,r] of Object.entries(obj(raw.runs)?raw.runs:{}))if(num(+k)&&obj(r)&&num(r.year)&&num(r.strength,2)&&num(r.size,1e5)&&num(r.left,r.size as number))out.runs[k]={year:r.year,strength:r.strength,size:r.size,left:r.left};
  for(const [k,r] of Object.entries(obj(raw.stands)?raw.stands:{}))if(num(+k)&&obj(r)&&team(r.team)&&num(r.year)&&num(r.care,1)&&num(r.took))out.stands[k]={team:r.team as number,year:r.year,care:r.care,took:r.took,...(num(r.bare)?{bare:r.bare}:{})};

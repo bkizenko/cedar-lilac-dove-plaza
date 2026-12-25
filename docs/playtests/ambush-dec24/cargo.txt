@@ -1,0 +1,99 @@
+TAP version 13
+# (node:13654) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: raider killed carrying stolen goods: a finite parcel with the exact amount, owner remembered, nothing created or destroyed
+ok 1 - raider killed carrying stolen goods: a finite parcel with the exact amount, owner remembered, nothing created or destroyed
+  ---
+  duration_ms: 7461.247959
+  type: 'test'
+  ...
+# Subtest: the owner’s nearest free adult walks there, picks up, returns to the real cache and deposits: stock restored exactly
+ok 2 - the owner’s nearest free adult walks there, picks up, returns to the real cache and deposits: stock restored exactly
+  ---
+  duration_ms: 3206.130875
+  type: 'test'
+  ...
+# Subtest: a parcel larger than one carry capacity takes several real trips and conserves every unit
+ok 3 - a parcel larger than one carry capacity takes several real trips and conserves every unit
+  ---
+  duration_ms: 2036.232875
+  type: 'test'
+  ...
+# Subtest: bounded pursuit: owner adults chase a fleeing raider within a time cap, then stand down to prior work
+ok 4 - bounded pursuit: owner adults chase a fleeing raider within a time cap, then stand down to prior work
+  ---
+  duration_ms: 1500.544833
+  type: 'test'
+  ...
+# Subtest: save and reload in the middle of retrieval: claim, walk, carry and deposit survive; strict validation passes
+ok 5 - save and reload in the middle of retrieval: claim, walk, carry and deposit survive; strict validation passes
+  ---
+  duration_ms: 8187.175334
+  type: 'test'
+  ...
+# Subtest: two units claiming one parcel never duplicate goods; unreachable and ineligible claims record reasons
+ok 6 - two units claiming one parcel never duplicate goods; unreachable and ineligible claims record reasons
+  ---
+  duration_ms: 2934.811792
+  type: 'test'
+  ...
+# Subtest: simultaneous parcels reserve distinct adults in stable order and respect unavailable hands
+ok 7 - simultaneous parcels reserve distinct adults in stable order and respect unavailable hands
+  ---
+  duration_ms: 1341.417417
+  type: 'test'
+  ...
+# (node:13655) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: interrupted unpaid loading refunds identical food; interrupted paid travel keeps exact food on its original carrier
+ok 8 - interrupted unpaid loading refunds identical food; interrupted paid travel keeps exact food on its original carrier
+  ---
+  duration_ms: 7775.044792
+  type: 'test'
+  ...
+# Subtest: dead food caravan drops the exact physical kinds and refunds only the uncollected partner escrow
+ok 9 - dead food caravan drops the exact physical kinds and refunds only the uncollected partner escrow
+  ---
+  duration_ms: 3772.287459
+  type: 'test'
+  ...
+# Subtest: reassigning one unpaid land carrier returns remaining cargo and refunds payment once across strict reload
+ok 10 - reassigning one unpaid land carrier returns remaining cargo and refunds payment once across strict reload
+  ---
+  duration_ms: 2527.336125
+  type: 'test'
+  ...
+# Subtest: reassigning one land carrier before loading refunds both full reservations
+ok 11 - reassigning one land carrier before loading refunds both full reservations
+  ---
+  duration_ms: 1316.727125
+  type: 'test'
+  ...
+# Subtest: land escrow above 200 preserves mixed food across two handcarts and strict reloads
+ok 12 - land escrow above 200 preserves mixed food across two handcarts and strict reloads
+  ---
+  duration_ms: 8095.843625
+  type: 'test'
+  ...
+# Subtest: land escrow above 200 refunds exact mixed food once before a cart loads
+ok 13 - land escrow above 200 refunds exact mixed food once before a cart loads
+  ---
+  duration_ms: 2520.537459
+  type: 'test'
+  ...
+# Subtest: an ambush interrupts a paid caravan once and keeps every food lot through reload
+ok 14 - an ambush interrupts a paid caravan once and keeps every food lot through reload
+  ---
+  duration_ms: 2273.279875
+  type: 'test'
+  ...
+1..14
+# tests 14
+# suites 0
+# pass 14
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 33161.111208
+exit 0

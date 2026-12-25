@@ -9,7 +9,7 @@ import {mountIssue,mountRider} from './siege/riding';
 import {equipArmor,wornArmor,armorEquipIssue} from './armor';
 import {beginProduction,productionIssue} from './production';
 import {unrestOf} from './rulersRuntime';
-import {assignGuardDuty,dutyOf,assignTowerGuard,releaseGuardDuty,guardThreat} from './guardDuty';
+import {assignGuardDuty,dutyOf,assignTowerGuard,gatePosts,releaseGuardDuty,guardThreat} from './guardDuty';
 // AUTO3 (BT6-3): Auto work defends the village. BT6's unattended Auto run reached year 3 with a hall, huts and fields and no armed person at all: two rivals
 // declared war "for weakness" (rivalInvasion.ts scores a target with <=5 armed adults as an opportunity) and an 8-man army marched on a village that had never
 // made a weapon. This planner is the defence counterpart of autoGrowth.ts: with Auto work on it measures the threat (live campaigns against the village, hostile
@@ -500,6 +500,9 @@ export function reviewStandingGuard(g:Game){
     if(dutyOf(g,u))continue;
     const tower=towers.find(b=>!s.guardDuties?.some(d=>d.kind==='tower'&&d.buildingId===b.id)&&!!g.interactionSpot(u,b));
     if(tower&&liveGuards.filter(p=>dutyOf(g,p)?.kind==='tower').length<Math.max(1,liveGuards.length-2)&&assignTowerGuard(g,u.id,tower.id).accepted)continue;
+    // Then the gates, one each, while enough are left to walk the rounds.
+    const post=liveGuards.filter(p=>dutyOf(g,p)?.kind==='post').length<Math.max(1,liveGuards.length-2)?gatePosts(g,team,hall,90).find(p=>g.workBoard.connected(g,u.x,u.z,p.x,p.z)):undefined;
+    if(post&&assignGuardDuty(g,u.id,'post',post.x,post.z).accepted){dutyOf(g,u)!.gate=post.gate;u.workReason='Watching the gate';continue;}
     const yard=barracks.find(b=>!!g.interactionSpot(u,b));
     if(!danger.length&&ready>=180&&yard&&training<2){u.drill=0;u.drillHall=yard.id;u.order='hold';u.jobLock=true;u.workReason='District guard · training';training++;continue;}
     localPatrol(g,u,hall,blockers);

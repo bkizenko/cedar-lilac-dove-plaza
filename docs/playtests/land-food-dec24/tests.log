@@ -1,0 +1,101 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> test:one
+> node --import ./scripts/game-loader.mjs --test --test-concurrency=1 --test-name-pattern=land escrow above 200|reassigning one|fractional|dead food caravan|interrupted unpaid|needs-based caravan|armed caravans|dry-run blocker|player-facing dialog|observed partner stock|stale active voyage|dangling unit|exact|mixed scripts/trade-needs.test.mjs scripts/trade-answer-blocker.test.mjs scripts/trade-food.test.mjs scripts/save2-trade-scrub.test.mjs
+
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validCoastalTradeState
+✔ stale active voyage (no actor, no boat) is dropped from the save, not the whole save (11069.002783ms)
+✔ a valid voyage list and a dangling unit reference are repaired without losing good records; a malformed root is still rejected (1652.868385ms)
+✔ dry-run blocker equals the accept path verdict and moves nothing (3362.427123ms)
+✔ player-facing dialog: blocker for an offer to the player matches answerTradeOffer acceptance (581.862759ms)
+✔ observed partner stock is last-observed knowledge from carriers at the hall, never live state; persists and validates (2299.888259ms)
+[hearthwild save] rejected: !validCarriedFood(u)
+[hearthwild save] rejected: !validCarriedFood(u)
+[hearthwild save] rejected: !validCarriedFood(u)
+✔ exact loaded food survives strict reload, partial use and return without relabelling or a second debit (2290.496115ms)
+✔ food escrow returns the same seller lots exactly once and failed withdrawal changes nothing (447.465299ms)
+✔ dead mixed-food carrier drops exact kinds with original owner and raid provenance only once (409.113076ms)
+✔ strict saves reject forged mixed cargo totals and unknown food kinds; legacy single food remains valid (845.467968ms)
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validCoastalTradeState
+{"legacyFractionalQuote":{"giveAmount":20.768963099319308,"getAmount":12},"phases":["loading","outbound","returning","complete"],"foodDelivered":20.768963099319308,"woodDelivered":12}
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validCoastalTradeState
+✖ acceptance reserves both sides; carriers physically load, walk, are paid, carry home; receipts for load/pay/deliver; exact conservation with save/reload at every phase (2098.786217ms)
+✔ armed caravans: escort count and arming scale with observed risk and trust; unarmable escorts are not counted (2370.894047ms)
+✔ needs-based caravan keeps exact offered food through escrow, physical loading, payment and saved mirrors (2072.511315ms)
+✔ needs-based caravan brings exact reserved food home and counts no food twice (1548.81982ms)
+✔ interrupted unpaid loading refunds identical food; interrupted paid travel keeps exact food on its original carrier (2005.782907ms)
+✔ dead food caravan drops the exact physical kinds and refunds only the uncollected partner escrow (1068.168726ms)
+✔ fractional rival food reserve leaves a whole surplus quote that survives save and reload (1041.618974ms)
+✔ old fractional rival proposals expire on load without moving goods or rewriting the original save (1640.562683ms)
+✔ committed legacy fractional rival food survives exact loading, outbound, paid return and completed saves (3184.997731ms)
+✔ legacy fractional food cancellation refunds actual escrow; malformed price or carried mirror stays rejected (1595.905737ms)
+✔ legacy fractional food in transit can turn back on hostility and reload with its refund intact (1404.678379ms)
+✔ legacy fractional food carrier death retains its dropped lots and partner refund on reload (981.520321ms)
+✔ reassigning one unpaid land carrier returns remaining cargo and refunds payment once across strict reload (942.706632ms)
+✔ reassigning one land carrier before loading refunds both full reservations (523.436311ms)
+✔ land escrow above 200 preserves mixed food across two handcarts and strict reloads (2766.320552ms)
+✔ land escrow above 200 refunds exact mixed food once before a cart loads (1121.133145ms)
+ℹ tests 25
+ℹ suites 0
+ℹ pass 24
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 61537.073146
+
+✖ failing tests:
+
+test at scripts/trade-needs.test.mjs:42:1
+✖ acceptance reserves both sides; carriers physically load, walk, are paid, carry home; receipts for load/pay/deliver; exact conservation with save/reload at every phase (2098.786217ms)
+  AssertionError [ERR_ASSERTION]: conserved at outbound
+  + actual - expected
+  ... Skipped lines
+
+    {
+      antlerPick: 0,
+      arcLamp: 0,
+      basket: 0,
+      battery: 0,
+  ...
+      goat: 0,
+  +   gold: 2,
+  -   gold: 0,
+      guano: 0,
+      heavyRope: 0,
+      hideCoat: 0,
+      ink: 0,
+      iron: 0,
+  ...
+      wine: 0,
+  +   wood: 280,
+  -   wood: 320,
+      woolCloth: 0,
+      woolCoat: 0
+    }
+
+      at TestContext.<anonymous> (file:///workspace/scratch/2c4b5a1ff1cb/traffic.538l5o/scripts/trade-needs.test.mjs:48:363)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.start (node:internal/test_runner/test:1292:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { wood: 280, stone: 220, copper: 0, iron: 0, spears: 0, bows: 0, blades: 0, paddedArmor: 0, cordage: 0, basket: 0, pottery: 0, cloth: 0, leather: 0, skinClothes: 0, hideCoat: 0, woolCloth: 0, woolCoat: 0, coins: 0, wine: 0, goat: 0, tin: 0, bronze: 0, saltLoaf: 0, lead: 0, silver: 0, gold: 2, pitch: 0, heavyRope: 0, sailcloth: 0, saltpetre: 0, sulphur: 0, blueCloth: 0, purpleCloth: 0, marbleSlab: 0, broadcloth: 0, glassPane: 0, ink: 0, coal: 0, coke: 0, pigIron: 0, copperWire: 0, dynamo: 0, arcLamp: 0, telegraphSet: 0, flint: 0, mercury: 0, cotton: 0, guano: 0, stoneAxe: 0, flintAxe: 0, copperAxe: 0, bronzeAxe: 0, ironAxe: 0, antlerPick: 0, stonePick: 0, flintPick: 0, copperPick: 0, bronzePick: 0, ironPick: 0, fishingSpear: 0, boneHook: 0, copperHook: 0, bronzeHook: 0, fishingNet: 0, crudeOil: 0, motorFuel: 0, fertiliser: 0, shell: 0, uraniumOre: 0, fuelRod: 0, microchip: 0, solarPanel: 0, battery: 0 },
+    expected: { wood: 320, stone: 220, copper: 0, iron: 0, spears: 0, bows: 0, blades: 0, paddedArmor: 0, cordage: 0, basket: 0, pottery: 0, cloth: 0, leather: 0, skinClothes: 0, hideCoat: 0, woolCloth: 0, woolCoat: 0, coins: 0, wine: 0, goat: 0, tin: 0, bronze: 0, saltLoaf: 0, lead: 0, silver: 0, gold: 0, pitch: 0, heavyRope: 0, sailcloth: 0, saltpetre: 0, sulphur: 0, blueCloth: 0, purpleCloth: 0, marbleSlab: 0, broadcloth: 0, glassPane: 0, ink: 0, coal: 0, coke: 0, pigIron: 0, copperWire: 0, dynamo: 0, arcLamp: 0, telegraphSet: 0, flint: 0, mercury: 0, cotton: 0, guano: 0, stoneAxe: 0, flintAxe: 0, copperAxe: 0, bronzeAxe: 0, ironAxe: 0, antlerPick: 0, stonePick: 0, flintPick: 0, copperPick: 0, bronzePick: 0, ironPick: 0, fishingSpear: 0, boneHook: 0, copperHook: 0, bronzeHook: 0, fishingNet: 0, crudeOil: 0, motorFuel: 0, fertiliser: 0, shell: 0, uraniumOre: 0, fuelRod: 0, microchip: 0, solarPanel: 0, battery: 0 },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

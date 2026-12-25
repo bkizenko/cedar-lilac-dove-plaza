@@ -1,0 +1,151 @@
+[
+  {
+    "actor": 2984,
+    "name": "Stogareg",
+    "home": 3152,
+    "wave": 2,
+    "saved": {
+      "job": "wood",
+      "locked": true
+    },
+    "loan": {
+      "time": 1730.8666666666024,
+      "store": {
+        "type": "townhall",
+        "id": 3152
+      },
+      "delta": {
+        "spears": -1
+      }
+    },
+    "project": {
+      "id": 3421,
+      "recipe": "cookMeat",
+      "phase": "returning",
+      "progress": 20
+    },
+    "returned": {
+      "time": 1776.7333333332665,
+      "store": {
+        "type": "townhall",
+        "id": 3152
+      },
+      "delta": {
+        "spears": 1
+      },
+      "job": "wood",
+      "locked": true
+    },
+    "batch": {
+      "projectId": 3421,
+      "recipe": "cookMeat",
+      "team": 0,
+      "carrierId": 2984,
+      "workplaceId": 3050,
+      "deliveredAt": 1777.2666666665998,
+      "kind": "meal",
+      "items": {},
+      "foods": {
+        "meat": 4
+      },
+      "readyFood": {
+        "meat": 4
+      }
+    },
+    "firstJobChange": {
+      "time": 1777.2666666665998,
+      "job": null,
+      "locked": false,
+      "reason": "Processed batch delivered; ready for village work"
+    },
+    "gather": {
+      "time": 1828.9999999999302,
+      "source": 961,
+      "resource": "wood",
+      "amount": 1,
+      "job": "wood",
+      "locked": false
+    },
+    "unloading": {
+      "job": "wood",
+      "locked": false,
+      "time": 1838.0666666665963,
+      "storeId": 3152,
+      "amount": 1,
+      "resource": "wood"
+    },
+    "receipt": {
+      "hall": 3152,
+      "storeId": 3152,
+      "storeType": "townhall",
+      "actor": 2984,
+      "at": 1838.0666666665963,
+      "resource": "wood",
+      "amount": 1
+    },
+    "afterDelivery": {
+      "job": "food",
+      "locked": false
+    },
+    "stop": "local delivery"
+  },
+  {
+    "actor": 2972,
+    "name": "Duthur",
+    "home": 3152,
+    "wave": 2,
+    "saved": {
+      "job": "stone",
+      "locked": true
+    },
+    "loan": {
+      "time": 1731.933333333269,
+      "store": {
+        "type": "townhall",
+        "id": 3152
+      },
+      "delta": {
+        "spears": -1
+      }
+    },
+    "project": {
+      "id": 3429,
+      "recipe": "sewHideClothes",
+      "phase": "working",
+      "progress": 5.108569159709132
+    },
+    "returned": {
+      "time": 1773.5333333332667,
+      "store": {
+        "type": "townhall",
+        "id": 3152
+      },
+      "delta": {
+        "spears": 1
+      },
+      "job": "stone",
+      "locked": true
+    },
+    "batch": {
+      "projectId": 3429,
+      "recipe": "sewHideClothes",
+      "team": 0,
+      "carrierId": 2972,
+      "workplaceId": 3419,
+      "deliveredAt": 1831.6666666665967,
+      "kind": "material",
+      "items": {
+        "skinClothes": 1
+      },
+      "foods": {},
+      "readyFood": {}
+    },
+    "firstJobChange": {
+      "time": 1831.6666666665967,
+      "job": null,
+      "locked": false,
+      "reason": "Processed batch delivered; ready for village work"
+    },
+    "stop": "new call"
+  }
+]

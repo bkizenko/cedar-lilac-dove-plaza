@@ -63,3 +63,16 @@ test('autosave repair retains healthy bridge and stock across strict reopen',()=
  const restored=decodeGame(save);
  assert.deepEqual(restored.state.buildings.find(b=>b.id===bridge.id)?.bridge,bridge.bridge);
 });
+test('a broken raider camp with a great deal of plunder is saved and opened as it is',()=>{const s=copy(raw),b=copy(s.state.buildings[0]);
+ s.state.buildings.push({...b,id:s.state.nextId++,type:'hut',team:3,hp:0,raidLoot:{food:1840,wood:350},lootTeam:0,lootClaimed:true});validateGameSave(copy(s));assert.equal(openGame(copy(s)).state.buildings.at(-1).raidLoot.food,1840);});
+test('information that cannot be placed any more is dropped, the village and everybody in it stay',()=>{const s=copy(raw);s.state.structureReports=[{version:1,observer:0,witnessId:1,nonsense:true}];
+ const v=openGame(s);assert.equal(v.state.units.length,people);assert.equal(v.state.buildings.length,houses);});
+
+test('many reports whose bearer changed hands without a record: only they are left out, and quickly',()=>{
+ const s=copy(raw),st=s.state,u=st.units.find(u=>u.team===0),foe={...st.buildings[0],type:'hut',team:1,x:0,z:0,w:4,d:4},observer=st.tribes.findIndex((t,i)=>i!==3&&i!==foe.team);
+ const rep=(n,extra={})=>({version:1,observer,witnessId:u.id,observedAt:0,receivedAt:n/1e3,active:true,site:{id:n+1,type:foe.type,team:foe.team,x:foe.x,y:0,z:foe.z,w:foe.w,d:foe.d,hp:1,maxHp:2},defenders:0,defensePower:0,...extra});
+ st.nextId=Math.max(st.nextId,60);st.structureReports=[rep(1),rep(2)];validateGameSave(copy(s));
+ for(let n=3;n<40;n++)st.structureReports.push(rep(n,{holderTeam:0,handoverId:99999}));
+ assert.throws(()=>decodeGame(copy(s)),/validStructureKnowledge/);const t=Date.now(),v=openGame(copy(s));
+ assert.equal(v.state.structureReports.length,2);assert.equal(v.state.units.length,people);assert.ok(Date.now()-t<15000,'slow: '+(Date.now()-t));
+});

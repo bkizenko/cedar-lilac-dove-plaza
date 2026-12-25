@@ -10,7 +10,7 @@ export type UnitType =
   "worker" | "spearman" | "archer" | "swordsman" | "cavalry" | "leader" | "warden" | "ranger" | "hoplite" | "pikeman" | "arquebusier" | "rifleman" | "fieldGun" | "tank";
 
 export type BldType =
-  | "threshingFloor" | "fibreWorkshop" | "potter" | "kiln" | "smokehouse" | "grindingStone" | "oven" | "hearth" | "butcher" | "dryrack" | "tanner" | "tailor" | "snare" | "henhouse" | "vineyard" | "press"
+  | "trainingGround" | "threshingFloor" | "fibreWorkshop" | "potter" | "kiln" | "smokehouse" | "grindingStone" | "oven" | "hearth" | "butcher" | "dryrack" | "tanner" | "tailor" | "snare" | "henhouse" | "vineyard" | "press"
   | "townhall"
   | "cornerstone"
   | "hut"
@@ -302,6 +302,7 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   called?:import("./calledUp").CalledUp;
   /** Practising on open ground with others. */
   drilling?:import("./soldierLife").Drilling;
+  /** 0..1: how well this person keeps rank and answers an order, won by drill and slowly lost */discipline?:number;
   /** What this fighter was sent at a town to do. */
   townGoal?:import("./townGoal").TownGoal;
   /** Falling back in good order. */
@@ -346,7 +347,9 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   haulageWork?: HaulageWork;
   seaRaidReturn?: import("./seaRaiderReturn").SeaRaiderReturn;
   frontierArrival?: import('./frontierRaids').FrontierArrival;
-  seaRaid?: {plan?:import('./raidIntent').RaidPlan;x:number;z:number;goalX:number;goalZ:number;phase:"raid"|"retreat";thinkAt:number;departAt:number};
+  seaRaid?: {plan?:import('./raidIntent').RaidPlan;x:number;z:number;goalX:number;goalZ:number;/** the people this raid is against */team?:number;phase:"raid"|"retreat";thinkAt:number;departAt:number};
+  /** The raider band this person belongs to (src/game/bands). */
+  raiderBand?: number;
   siegeRamId?:number;
   craftingXP?: number;
   /** Per-person skill record (skills.ts); present only when state.skillModel is on. */
@@ -569,6 +572,7 @@ export type Projectile = {
   ty: number;
   tz: number;
   target: Unit | Building | null;
+  /** gone wide: it falls at tx, tz */stray?:true;
   speed: number;
   life: number;
   dmg: number;
@@ -883,6 +887,12 @@ export type GameState = {
   iron: ResourceNode[];
   /** Ladder A lodes (tin, brine springs, silver-lead): src/game/ladder. Absent on older saves = none on the map. */
   lodes?: ResourceNode[];
+  /** Last automatic stock reviews. Continue must not spend the same period's labour twice. */
+  tinReviewPeriod?: number;
+  pressReviewPeriod?: number;
+  goodsReviewPeriod?: number;
+  flintReviewPeriod?: number;
+  steelReviewPeriod?: number;
   /** 1 = this world has the ladder B resources (pitch pine, hemp, sulphur) and real gunpowder replaces the stand-in recipe. Absent on older saves. */
   ladderB?: 1;
   /** 1 = this world also has the ladder C resources (woad, murex, marble) and the dyeing and marble recipes (opt-in world option ladderCVersion). Absent = none. */
@@ -951,6 +961,8 @@ export type GameState = {
   routePopups: number;
   yearOffset: number;
   raidWave: number;
+  /** Raider bands as living groups (src/game/bands/state.ts); made on first use, repaired on load. */
+  raiderBands?: import('./bands/state').BandState;
   raidCampaign?: {active:boolean; adults:number; buildings:number; loss:number; people?:number[]; sites?:number[]};
   regions: Region[];
   richRes: ResKind;
