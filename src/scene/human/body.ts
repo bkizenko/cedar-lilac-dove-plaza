@@ -165,5 +165,5 @@ export type BeardId='stubble'|'short'|'full'|'long'|'moustache';
 export function beard(s:Surface,id:BeardId){
  const q=s.q,n=[16,10,6,4][q],m=[7,4,2,2][q],th={stubble:.0016,short:.009,full:.02,long:.024,moustache:0}[id],down={stubble:0,short:.008,full:.032,long:.13,moustache:0}[id];
  if(id!=='moustache')s.grid(Array.from({length:m+1},(_,j)=>Array.from({length:n+1},(_,i)=>{const a=(i/n*2-1)*1.5,x=Math.abs(a),t=j/m,hi=lerp(1.5535,1.648,smooth(.26,1.15,x)),lo=lerp(1.516,1.592,smooth(.7,1.5,x)),y=lerp(hi,lo,t),e=Math.sin(Math.min(1,t*1.6)*Math.PI/2),p=headPoint(a,y,j===0?-.001:th*e*(1-.55*smooth(.7,1.5,x))),d=down*t*t*(1-smooth(.15,1,x));return {p:[p[0]*(1-.35*d/.13),p[1]-d,p[2]+(j===0?0:.002)-d*.12] as V3,w:HW,slot:hair,pat:(id==='stubble'?PAT.skin:PAT.hair) as Pat,shade:(id==='stubble'?.95:.95)*(j===0?.85:1),u:a*.08,v:y};})),{both:q<=1&&id!=='stubble'});
- if(q<=1&&id!=='stubble')for(const sd of [1,-1])s.tube([[sd*.001,1.5805,.1075],[sd*.013,1.579,.104],[sd*.026,1.571,.095],[sd*.034,id==='moustache'?1.548:1.557,.0855]],[.0055,.0062,.005,.0028],HW,{n:q===0?6:4,slot:hair,pat:PAT.hair,shade:.95});
+ if(q<=1&&id!=='stubble')for(const sd of [1,-1])s.tube([[sd*.001,1.5805,.1075],[sd*.013,1.579,.104],[sd*.026,1.5735,.095],[sd*.035,id==='moustache'?1.562:1.568,.0855]],[.0055,.0062,.005,.0028],HW,{n:q===0?6:4,slot:hair,pat:PAT.hair,shade:.95});
 }

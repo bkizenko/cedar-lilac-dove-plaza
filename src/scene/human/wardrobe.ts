@@ -61,9 +61,12 @@ const ARMOUR:Record<string,string>={paddedTorso:'padded',hideCuirass:'hide',scal
 export function dress(i:DressInput):Outfit{
  const {look,ind,cls,role,gear}=i,woman=i.sex==='woman',child=cls==='child',r=seededRandom(hashSeed(i.id,'dress')),n=Math.floor(r()*12),g=gear.garment&&gear.garment.condition>0?gear.garment:undefined,item=g?.item,warmth=item?warmthOf(item):'light',fibre=item?fibreOf(look,item):null,seasonCold=i.season==='winter'||i.season==='autumn',cold=warmth==='cold'||(warmth==='mild'&&i.season==='winter');
  const rich=role==='ruler'||gear.fine?2:role==='merchant'||role==='priest'?1:i.rich??0,plain=i.age<1&&!rich,later=i.age>=4&&!!g&&!child;
+ // whoever fights is girded for it, man or woman
+ const fighter=role==='soldier'||i.type==='archer'||i.type==='ranger'||i.type==='warden';
  const P:string[]=[];let w:Wear,shoes:string=cold?look.foot.cold:look.foot.warm,belt:string|null,mantle:string|undefined,hat:string=cold?look.head.cold:look.head.light;
  const cut:Cut={...look.cuts[warmth]};
  if(role==='smith'){cut.sleeve='none';cut.mantle='none';}if((role==='farmer'||role==='worker')&&cut.sleeve==='wide')cut.sleeve='long';if((role==='farmer'||role==='worker')&&warmth!=='cold'&&cut.sleeve==='long'&&n%3)cut.sleeve='short';
+ if(fighter&&(cut.torso==='robe'||cut.torso==='deel'&&warmth!=='cold')){cut.torso='tunic';cut.hem=.26;if(cut.sleeve==='wide')cut.sleeve='short';if(cut.lower==='skirt')cut.lower='trousers';}
  if(role==='priest'){cut.torso='robe';cut.sleeve='wide';}
  belt=cut.belt==='none'?null:cut.belt;mantle=cut.mantle==='none'||cut.mantle==='hood'?undefined:cut.mantle;
  if(!g){w={trunk:['trunk',...(woman?['chestwrap']:[])],arms:'arms',lower:[woman?'skirt:hide':'loincloth:hide'],legs:'legs'};belt=null;mantle=undefined;shoes='bare';hat='none';}
@@ -71,8 +74,8 @@ export function dress(i:DressInput):Outfit{
   w={trunk:[woman?'hide:dress':'hide:shirt',...(item==='leatherClothes'||seasonCold?['sleeve:hide']:[])],arms:item==='leatherClothes'||seasonCold?null:'arms',lower:woman?[]:['leggings'],legs:woman?'legs':'calves'};if(woman&&seasonCold){w.lower=['leggings'];w.legs='calves';}
   if(!seasonCold&&n%3===0&&!woman){w={trunk:['trunk','hide:drape'],arms:'arms',lower:['skirt:hide'],legs:'legs'};}mantle=seasonCold&&n%2?'fur':undefined;belt='cord';if(shoes==='sandal'||shoes==='clog')shoes='moccasin';}
  else if(item==='hideCoat'){w={trunk:['fur:coat','sleeve:fur'],arms:null,lower:[i.age<2?'leggings':'trousers'],legs:'calves'};mantle=undefined;belt='wide';shoes=shoes==='tallboot'?'tallboot':'boot';}
- else if(later){const l=laterWear(i.age,woman,role,cold,rich,n);w=l.w;hat=l.hat;shoes=cold&&l.shoes==='shoe'?'boot':l.shoes;belt=l.belt;mantle=l.mantle;}
- else w=cutPieces(cut,woman,child,hashSeed(look.id,'cut')%3===0||look.body.waist>1,plain);
+ else if(later){const l=laterWear(i.age,woman&&!fighter,role,cold,rich,n);w=l.w;hat=l.hat;shoes=cold&&l.shoes==='shoe'?'boot':l.shoes;belt=l.belt;mantle=l.mantle;}
+ else w=cutPieces(cut,woman&&!fighter,child,hashSeed(look.id,'cut')%3===0||look.body.waist>1,plain);
  if(!later){if(role!=='ruler'&&mantle&&!cold&&!seasonCold&&mantle!=='feather')mantle=undefined;if(role==='ruler')mantle=mantle&&mantle!=='shawl'?mantle:i.age<1?'fur':'cape';if(role==='ruler'||role==='priest')hat=look.head.rank;else if(role==='farmer'&&!cold)hat=look.head.light==='none'?(woman?'kerchief':'widebrim'):look.head.light;else if(role==='smith')hat='none';else if(g&&cut.mantle==='hood'&&cold)hat='hood';else if(!cold&&hat!=='none'&&n%3===0)hat='none';else if(hat==='none'&&woman&&g&&i.age>0&&n%4===1)hat='kerchief';}
  if(child){mantle=cold?mantle&&'shawl':undefined;if(!cold)hat='none';if(belt==='wide')belt='cord';if(!cold&&shoes!=='boot')shoes='bare';}
  if(i.age<1&&hat==='circlet')hat='plume';
@@ -85,7 +88,7 @@ export function dress(i:DressInput):Outfit{
  const head=['head'+face];if(helm==='great'){/* nothing shows */}else if(!covered)head.push('hair:'+hair);else{const h=under(hair,woman);if(!(hat==='headcloth'||hat==='veilwrap'||hat==='hood'||hat==='flapcap'||hat==='coif'))head.push('hair:'+h);}
  const beard=woman||child?null:({none:null,stubble:'stubble',short:'short',full:'full',braided:'long',moustache:'moustache'} as Record<string,string|null>)[ind.beard];if(beard&&hat!=='veilwrap'&&helm!=='great')head.push('beard:'+beard);
  if(helm)head.push('helm:'+helm);else if(hat!=='none')head.push('on:'+hat);
- const bare=w.trunk[0]==='trunk';const body=[...(bare?[]:['neck']),...w.trunk.filter(t=>t!=='neck2'),...w.lower,...(w.arms?[w.arms]:[]),'hands'];
+ if(woman&&w.trunk[0]==='trunk'&&!w.trunk.includes('chestwrap'))w.trunk.push('chestwrap');const bare=w.trunk[0]==='trunk';const body=[...(bare?[]:['neck']),...w.trunk.filter(t=>t!=='neck2'),...w.lower,...(w.arms?[w.arms]:[]),'hands'];
  let legs:string|null=w.legs;if(shoes==='tallboot'||shoes==='wraps')legs=legs==='calves'?null:legs;else if(shoes==='boot'&&legs==='calves')legs=null;if(legs)body.push(legs);
  P.push(...body,...head,shoes==='bare'?'feet':'shoes:'+shoes);if(belt&&!bare)P.push('belt:'+belt);else if(belt&&bare&&w.lower.length)P.push('belt:'+(belt==='wide'?'wide':'cord'));if(mantle&&mantle!=='poncho'&&!P.includes('mantle:poncho'))P.push('mantle:'+mantle);
  if(role==='smith')P.push('apron:bib');else if(woman&&g&&!a&&i.age>0&&(role==='farmer'||role==='worker')&&n%3===0&&!bare)P.push('apron');
