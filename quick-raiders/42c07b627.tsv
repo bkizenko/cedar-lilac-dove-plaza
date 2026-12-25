@@ -1,0 +1,9 @@
+typecheck	ok
+sea-raids.test.mjs	FAILED
+sea-pirates.test.mjs	FAILED
+snatch.test.mjs	ok	# pass 3
+ways-in.test.mjs	ok	# pass 6
+raid-fight.test.mjs	ok	# pass 7
+save-always-opens.test.mjs	ok	# pass 15
+raider-bands.test.mjs	ok	# pass 18
+main-smoke.test.mjs	ok	# pass 2
