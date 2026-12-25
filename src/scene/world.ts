@@ -117,7 +117,7 @@ import {WalkerContacts} from './walkerContacts';
 import {ContactShadowMap} from './painterContact';
 import {ExploredPool} from './exploredPool';
 import {MistSheet} from './mistSheet';
-import {RenderScaleGovernor} from '../game/renderScale';
+import {RENDER_SCALE_RULES,RenderScaleGovernor} from '../game/renderScale';
 const REVEAL_SECONDS=1.6;
 /** The graphics tier's pixel ratio times the adaptive render scale (src/game/renderScale.ts). */
 function scaledPixelRatio(scale:number,q:Parameters<typeof graphicsPixelRatio>[0],w:number,h:number,device=1){return scale>=1?graphicsPixelRatio(q,w,h,device):Math.max(.5,graphicsPixelRatio(q,w,h,device)*scale);}
@@ -878,6 +878,8 @@ export class WorldView {
   private renderScale=new RenderScaleGovernor();private lastFrameAt=0;
   /** How long the page itself worked on the last picture (told by the engine). */
   frameWorkMs:number|undefined;
+  /** The resolution cannot be lowered further. */
+  get scaleSpent(){return this.renderScale.scale===RENDER_SCALE_RULES.steps[RENDER_SCALE_RULES.steps.length-1];}
   private applyRenderScale(){
     const el=this.renderer.domElement,ratio=scaledPixelRatio(this.renderScale?.scale??1,this.quality,el?.clientWidth||800,el?.clientHeight||600,window.devicePixelRatio||1);
     this.renderer.setPixelRatio(ratio);this.composer?.setPixelRatio(ratio);

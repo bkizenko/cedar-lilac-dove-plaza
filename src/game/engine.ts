@@ -2366,7 +2366,7 @@ export class Engine {
       }
       if(loadProgress.isLoading())loadProgress.finish(); // first drawn frame ends the loading screen
 
-      {const n=this.gfx.observe(frameGap,!document.hidden);if(n)this.presentationNotice(n.text,5);}
+      {const n=this.gfx.observe(frameGap,!document.hidden,this.view.frameWorkMs,this.view.scaleSpent);if(n)this.presentationNotice(n.text,5);}
 
       this.hudAcc += dt;
       if (this.hudAcc > (fast||this.game.state.units.length+this.game.state.buildings.length>=400?0.35:0.18)) {
