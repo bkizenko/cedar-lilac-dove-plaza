@@ -7,8 +7,9 @@ import type {Game} from './sim';
 import type {Unit} from './types';
 import {calendar,isDependent,reserveSeconds,foodDemand} from './settlement';
 import {sharedAuto} from './autoScope';
+import {handsToSpare} from './mind/outlook';
 import {rivalMaterialReserves,type RivalMaterialTargets} from './rivalDevelopment';
-import {practiceBuilder,crewRoll,crewFromRoll,type CrewCount} from './practiceBuilderRegistry';
+import {onceAStep,practiceBuilder,crewRoll,crewFromRoll,type CrewCount} from './practiceBuilderRegistry';
 
 export const AUTO_LABOUR_RULES={woodBase:40,woodPerPerson:4,/** extra logs per head from autumn: winter heating draws on the same stock */coldSeasonPerPerson:4,stoneBase:30,stonePerPerson:1.5,
  /** priority added to the board's score for a task of an under-floor kind; routine food work scores ~80-210, a food emergency 180-320 and still wins */boost:130,
@@ -78,7 +79,7 @@ export function labourPriorities(g:Game,u:Unit,readReserve?:()=>number,needStone
  if(!needStoneStatus&&reserve<Math.min(SITE_LABOUR_RULES.minReserve,R.minReserve)&&
     !enoughStockForFuelCrew(g,t.food||0,team)&&!spares(g,team,1,60))return null;
  const {needs,waits}=plannedMaterials(g,team);
- const floors=stockFloors(g,crewRoll(g,team)?.pop??g.popNow(team),needs,team===0?undefined:wanted??rivalMaterialReserves(g,team));
+ const floors=stockFloors(g,crewRoll(g,team)?.pop??g.popNow(team),needs,team===0?undefined:wanted??onceAStep(g,'reserves',team,()=>rivalMaterialReserves(g,team)));
  const short=(t.stone||0)<floors.stone;
  const boost=u.jobLock?null:crewBoosts(g,u,reserve,waits,floors.wood,short);
  // a ruler's own aims (`wanted`) never fall below what the village itself needs in store
@@ -111,7 +112,9 @@ function crewBoosts(g:Game,u:Unit,reserve:number,waits:{wood:boolean;stone:boole
   countMaterialWorker(crew,p);
  }
  const {adults,wood,stone}=crew;
- const S=SITE_LABOUR_RULES,woodCap=Math.max(waits.wood?S.minCrew:1,Math.ceil(adults*(waits.wood?S.woodShare:R.woodShare))),stoneCap=Math.max(waits.stone?S.minCrew:1,Math.ceil(adults*(waits.stone?S.stoneShare:R.stoneShare)));
+ // hands the years ahead have no better use for go to timber and rock when a work of the plan lacks them
+ const spare=savingFor(g,team)?Math.min(.7,handsToSpare(g,team)*.8):0;
+ const S=SITE_LABOUR_RULES,woodCap=Math.max(waits.wood?S.minCrew:1,Math.ceil(adults*Math.max(waits.wood?spare:0,waits.wood?S.woodShare:R.woodShare))),stoneCap=Math.max(waits.stone?S.minCrew:1,Math.ceil(adults*Math.max(waits.stone?spare*.7:0,waits.stone?S.stoneShare:R.stoneShare)));
  return {wood:wantWood&&wood<woodCap?R.boost:0,stone:wantStone&&stone<stoneCap?R.boost:0,build};
 }
 /** Auto work on a shared-routes world with the stone stock under its floor: the trigger for an anchor miner and a quarry plan when no outcrop is worked. */

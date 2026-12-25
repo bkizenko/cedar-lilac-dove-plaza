@@ -155,7 +155,7 @@ export function reviewAgenda(prior:readonly Commitment[],scored:readonly Scored[
 }
 
 /* ---------- 4. explain ---------- */
-export type MindReport={team:number;temperament:string;aim:string;standing:string;goals:{goal:Goal;name:string;satisfaction:number;urgency:number;why:string}[];
+export type MindReport={team:number;/** the work in hand and why now, in one line (ahead.ts) */now?:string;temperament:string;aim:string;standing:string;goals:{goal:Goal;name:string;satisfaction:number;urgency:number;why:string}[];
  projects:{id:string;title:string;progress:number;progressText:string;reason:string;acts:boolean}[];waiting:{title:string;blocked:string}[]};
 export function standingLine(s:Standing,nameOf:(id:number)=>string):string{
  if(!s.known)return 'No other people is known yet: explore to learn where we stand';

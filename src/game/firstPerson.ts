@@ -21,7 +21,7 @@ export const FIRST_PERSON_RULES={
  easeBelowFps:36,easeTwiceBelowFps:22,
 } as const;
 
-export type FirstPersonInput={forward:number;strafe:number;turn:number;run:boolean};
+export type FirstPersonInput={forward:number;strafe:number;turn:number;run:boolean;/** metres a second, when the body walks at someone's own pace */speed?:number};
 export type Circle={x:number;z:number;r:number};
 export type SolidRect={x:number;z:number;w:number;d:number};
 /** Everything the movement step reads from the world. height/water are metres; solids are axis-aligned footprints (the sim's own solidBuilding test uses 0.4 of w/d). */
@@ -100,7 +100,7 @@ export function stepBody(body:FirstPersonBody,input:FirstPersonInput,dt:number,w
  const r=FIRST_PERSON_RULES,t=clamp(dt,0,.25);
  const yaw=wrapAngle(body.yaw-input.turn*r.turnRate*t);
  let ix=input.forward,iz=input.strafe;const len=Math.hypot(ix,iz);if(len>1){ix/=len;iz/=len;}
- const speed=(input.run?r.runSpeed:r.walkSpeed)*(len>0?1:0);
+ const speed=(input.speed??(input.run?r.runSpeed:r.walkSpeed))*(len>0?1:0);
  const f=forwardOf(yaw),rt=rightOf(yaw);
  let dx=(f.x*ix+rt.x*iz)*speed*t,dz=(f.z*ix+rt.z*iz)*speed*t;
  // A long step is cut into pieces no longer than a body radius.

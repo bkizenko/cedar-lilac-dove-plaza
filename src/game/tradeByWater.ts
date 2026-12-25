@@ -4,7 +4,7 @@
 import type {Game} from './sim';
 import type {Building,GameState,Unit} from './types';
 import type {Riverboat} from './boats';
-import {boardRiverboat,boatCrew,commandRiverboat,landRiverboat,riverboatDestination} from './boats';
+import {windDrive,boardRiverboat,boatCrew,commandRiverboat,landRiverboat,riverboatDestination} from './boats';
 import {BOAT_STRIDE,boatClass,boatServiceProject} from './boatClasses';
 import {sailRigProject,toggleSail} from './boatSailing';
 import {SAILING_RULES} from './sailingRules';
@@ -44,8 +44,8 @@ export function hullPace(b:Riverboat,rowers:number){return UNITS.worker.speed*BO
 export function courseSeconds(g:Game,points:readonly P[],b:Riverboat,rowers:number,back=false){
  const line=back?[...points].reverse():points,pace=hullPace(b,rowers),wind=b.sailRig&&b.sailRig.condition>0?windNow(g.state):undefined;let t=0;
  for(let i=1;i<line.length;i++){const a=line[i-1],c=line[i],len=dist(a,c);if(len<.01)continue;
-  const ux=(c.x-a.x)/len,uz=(c.z-a.z)/len,sail=wind?SAILING_RULES.forceScale*strengthFactor(wind.strength)*sailPolar(offWindAngle(Math.atan2(ux,uz),wind)):0,n=Math.max(1,Math.ceil(len/24));
-  for(let k=0;k<n;k++){const f=(k+.5)/n,d=driftAt(g,a.x+(c.x-a.x)*f,a.z+(c.z-a.z)*f),v=pace*(1+sail)+d.x*ux+d.z*uz;if(v<R.minimumMakingWay)return Infinity;t+=len/n/v;}}
+  const ux=(c.x-a.x)/len,uz=(c.z-a.z)/len,drive=windDrive(g,{...b,x:a.x,z:a.z},Math.atan2(ux,uz)),sail=wind?SAILING_RULES.forceScale*strengthFactor(wind.strength)*sailPolar(offWindAngle(Math.atan2(ux,uz),wind)):0,n=Math.max(1,Math.ceil(len/24));
+  for(let k=0;k<n;k++){const f=(k+.5)/n,d=driftAt(g,a.x+(c.x-a.x)*f,a.z+(c.z-a.z)*f),v=pace*drive*(1+sail)+d.x*ux+d.z*uz;if(v<R.minimumMakingWay)return Infinity;t+=len/n/v;}}
  return t;
 }
 /** Hulls of this people lying idle at their own dock. */

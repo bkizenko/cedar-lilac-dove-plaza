@@ -40,3 +40,6 @@ export function autoMayStartBuilding(g:{state:import('./types').GameState},team:
 
 /** Steady state never means starving: below this many seconds of ready food, Auto work may still lay the food chain (cooking hearth, field) it needs. */
 export const STEADY_STATE_FOOD_FLOOR=300;
+
+/** Land, clearing and foundations cost every people the same: the player, and the others wherever the shared Auto runs. */
+export const buildsAlike=(g:{state:GameState},team:number)=>team===0||sharedAuto(g,team);

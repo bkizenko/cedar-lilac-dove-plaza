@@ -25,6 +25,7 @@ export const SOCIETY_ID_KEYS=['team','owner','observer','subject','partner','hea
 export const CONTEXT_KEYS:readonly [RegExp,readonly string[]][]=[
  [/^state\.societyRelations\[\]$/,['from','to']],
  [/^state\.tradeNeeds\.offers\[\]$/,['from','to']],
+ [/^state\.commerce\.pairs\[\]$/,['a','b']],
  [/^state\.rivalCompetence\.pressure\[\]$/,['from','to']],
  [/^state\.rulers\.decisions\.agreements\[\]$/,['a','b']],
  [/\.prehistory\.ties\[\]$/,['a','b']],

@@ -1,4 +1,5 @@
 import {inBounds} from './worldgen';
+import {climbPace} from './slopeTiers';
 import type {Building,Critter} from './types';
 export const WILDLIFE_MOVEMENT_RULES={bodyRadiusMeters:.38,obstacleCellMeters:16,groundProbeMeters:.5} as const;
 type Point={x:number;z:number};type Solid=Pick<Building,'x'|'z'|'w'|'d'>;
@@ -18,9 +19,12 @@ export function wildlifeBodyRadius(c:Pick<Critter,'scale'>){return Math.max(.18,
 function safeSegment(g:Ground,c:Critter,p:Point,obstacles:WildlifeObstacles){if(!obstacles.segmentClear(c,p,wildlifeBodyRadius(c)))return false;const n=Math.max(1,Math.ceil(Math.hypot(p.x-c.x,p.z-c.z)/WILDLIFE_MOVEMENT_RULES.groundProbeMeters)),
   // animals standing on walkable ground never step onto unwalkable ground (rock, cliff, built blockers); one already off it may walk out
   walk=g.walkable&&g.walkable(c.x,c.z)?g.walkable.bind(g):null;for(let i=1;i<=n;i++){const x=c.x+(p.x-c.x)*i/n,z=c.z+(p.z-c.z)*i/n;if(g.height(x,z)<=g.waterAt(x,z)+.2||walk&&!walk(x,z)||!inBounds(x,z,4,g.world.size)||!g.world.options&&Math.hypot(x,z)>=(g.world.islandR||140)-6)return false;}return true;}
+/** Beasts feel a slope too, each its own way: hill goats and sheep hardly, the heavy ones as much as people do. */
+const SURE=/goat|ibex|chamois|sheep|mouflon|markhor|llama|argali/i,HEAVY=/mammoth|rhino|elephant|cattle|aurochs|bison|hippo/i,footing=new Map<string,number>();
+function climbs(c:Critter,grade:number){let e=footing.get(c.species);if(e===undefined)footing.set(c.species,e=SURE.test(c.species)?.3:HEAVY.test(c.species)?1.1:.7);const p=climbPace(grade);return p>1?1:p**e;}
 /** Turns preserve the current step budget. No path teleport, stock adjustment,
  * animal cloning or corpse relocation; blocked animals may physically stop. */
-export function moveGroundWildlife(g:Ground,c:Critter,dt:number,obstacles:WildlifeObstacles){if(dt<=0)return;const dx=c.vx*dt,dz=c.vz*dt,target={x:c.x+dx,z:c.z+dz},direct=safeSegment(g,c,target,obstacles);let chosen:Point|null=direct?target:null;
+export function moveGroundWildlife(g:Ground,c:Critter,dt:number,obstacles:WildlifeObstacles){if(dt<=0)return;const run=Math.hypot(c.vx,c.vz)*dt,k=run>1e-6&&g.world.options?climbs(c,(g.height(c.x+c.vx*dt/run*1.5,c.z+c.vz*dt/run*1.5)-g.height(c.x,c.z))/1.5):1,dx=c.vx*dt*k,dz=c.vz*dt*k,target={x:c.x+dx,z:c.z+dz},direct=safeSegment(g,c,target,obstacles);let chosen:Point|null=direct?target:null;
  if(!chosen){const side=c.id%2?1:-1;for(const angle of[Math.PI/3,-Math.PI/3,Math.PI/2,-Math.PI/2,Math.PI*.75,-Math.PI*.75,Math.PI]){const a=angle*side,cos=Math.cos(a),sin=Math.sin(a),p={x:c.x+dx*cos-dz*sin,z:c.z+dx*sin+dz*cos};if(safeSegment(g,c,p,obstacles)){chosen=p;break;}}}
  if(chosen){if(!direct){c.vx=(chosen.x-c.x)/dt;c.vz=(chosen.z-c.z)/dt;}c.x=chosen.x;c.z=chosen.z;c.y=g.height(c.x,c.z);}else{c.vx*= -.4;c.vz*= -.4;c.wanderT=.4;}
 }

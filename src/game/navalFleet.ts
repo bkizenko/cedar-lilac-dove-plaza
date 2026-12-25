@@ -1,7 +1,8 @@
 import {hullCondition,hullRotSpeed,caulkPitchCost,hullRotActive,hullConditionLabel} from './ladder/hullCondition';
 import {SHIP_ITEM_COSTS,shipItemShortfall} from './ladder/navalStores';
 import type {Game} from './sim';
-import type {Unit} from './types';
+import type {GameState,Unit} from './types';
+import {planTemplate} from './ships/sections';
 import {isDependent} from './settlement';
 import {FOOD_PER_PERSON_SECOND} from './settlement';
 import {FOOD_KINDS} from './pantry';
@@ -13,7 +14,7 @@ import {onRobbed} from './sea/pirates';
 import {combatPractice} from './warfare';
 import {boatClass,boatClassIssue} from './boatClasses';
 import {planShipDesign} from './ships/profile';
-import {launchRiverboat,commandRiverboat} from './boats';
+import {launchRiverboat,commandRiverboat,driveOf} from './boats';
 import {isTraderUnit,noteTraderIncident} from './traderInteraction';
 import {awardCommanderXp,commandersOf,fleetAuraFor} from './commanders';
 import {SHIP_DESIGNS,shipDesign,designStrength,navalMatchup,PORT_TIERS,PORT_WORK_SPECS,type ShipDesign,type NavalMode} from './navalClasses';
@@ -29,6 +30,9 @@ import {NAVAL_RULES,ensureNaval,navalState,dockOf,portRecord,portTier,hasWork,no
  */
 export const NAVAL_COMBAT_RULES=Object.freeze({
  tickSeconds:.5,ramReachMeters:3.6,ramMinimumSpeed:1.4,ramAlignmentRadians:.7,ramCooldownSeconds:12,ramBaseDamage:70,ramSpeedCap:1.6,ramRecoil:.1,
+ /** a blow in the side against one between them; bow to bow is far less, and hurts the striker as well */ramSide:.7,ramBow:.35,bowRecoil:3,
+ /** running close along her side breaks her oars */shearMetres:2.6,shear:.4,shearOwn:.1,
+ /** a bridge reaches farther than a grapnel, and what it holds cannot pull away */bridgeReach:4,
  boardingRangeMeters:6.5,boardingBreakMeters:10,boardingSeconds:75,boardingDamagePerSecond:.16,minimumBoarders:2,
 });
 const C=NAVAL_COMBAT_RULES;
@@ -116,13 +120,15 @@ function motion(g:Game){
  return m;
 }
 /** Wake effect of a ram on a hostile hull. Exposed for tests and for AI that wants to preview a blow. */
-export function ramBlow(g:Game,attackerId:number,defenderId:number,speed:number){
+export function ramBlow(g:Game,attackerId:number,defenderId:number,speed:number,/** how the two lie to each other; left out, a blow of no special angle */angle?:number){
  const a=boatById(g,attackerId),d=boatById(g,defenderId);if(!a||!d)return null;
  const ad=designOfBoat(g,attackerId),dd=designOfBoat(g,defenderId),crew=aboard(g,attackerId).length;
  const m=navalMatchup(ad,dd,'ram'),aura=fleetAuraFor(g,a)?.ram??0,strength=designStrength(ad,'ram',crew);
  if(strength<=0)return null;
- const damage=C.ramBaseDamage*strength*m.multiplier*Math.min(C.ramSpeedCap,speed/C.ramMinimumSpeed)*(1+aura)*dd.armour;
- return {damage,recoil:damage*C.ramRecoil/Math.max(.5,ad.armour+.5),matchup:m};
+ const damage=C.ramBaseDamage*strength*m.multiplier*Math.min(C.ramSpeedCap,speed/C.ramMinimumSpeed)*(1+aura)*dd.armour*(angle===undefined?1:1+C.ramSide*(Math.abs(Math.sin(angle))-.5)-C.ramBow*Math.max(0,-Math.cos(angle)));
+ // bow to bow both suffer, the lighter one more, and one that carries a ram herself gives back what she gets
+ const meet=angle===undefined?0:Math.max(0,-Math.cos(angle));
+ return {damage,recoil:damage*C.ramRecoil/Math.max(.5,ad.armour+.5)*(1+C.bowRecoil*meet*(dd.ram>0?2:1)),matchup:m};
 }
 function tickRams(g:Game,dt:number){
  const s=navalState(g),rams=(g.state.boats??[]).filter(b=>b.hp>0&&b.captain!==undefined&&designOfBoat(g,b.id).ram>0);if(!s||!rams.length)return;
@@ -141,13 +147,25 @@ function tickRams(g:Game,dt:number){
    const bearing=Math.atan2(o.x-a.x,o.z-a.z),off=Math.abs(Math.atan2(Math.sin(bearing-a.facing),Math.cos(bearing-a.facing)));if(off>C.ramAlignmentRadians)continue;
    target=o;best=r;
   }
-  if(!target)continue;
-  const blow=ramBlow(g,a.id,target.id,speed);if(!blow)continue;
+  if(!target){shearOars(g,a,m,now);continue;}
+  const blow=ramBlow(g,a.id,target.id,speed,target.facing-a.facing);if(!blow)continue;
   target.hp=Math.max(0,target.hp-blow.damage);a.hp=Math.max(1,a.hp-blow.recoil);m.cool.set(a.id,now+C.ramCooldownSeconds);if(v)v.rams++;
   noteEvent(g,{kind:target.hp<=0?'sunk':'ram',team:a.team,other:target.team,text:`${d.name} rams a hull (${Math.round(blow.damage)} damage${blow.matchup.reasons.length?`; ${blow.matchup.reasons[0]}`:''})`});
   const cmd=commandersOf(g,a.team).find(c=>c.kind==='fleet'&&c.boatIds.includes(a.id));if(cmd)awardCommanderXp(g,cmd.id,target.hp<=0?8:3);
  }
 }
+
+/** She runs close along an enemy's side: a crew that is ready draws in its own oars and snaps off hers. */
+function shearOars(g:Game,a:NonNullable<GameState['boats']>[number],m:{cool:Map<number,number>},now:number){
+ if(aboard(g,a.id).length<4)return;const ad=designOfBoat(g,a.id);
+ for(const o of g.state.boats??[]){if(o.hp<=0||o.team===a.team||!driveOf(o.planId)?.oars||(o.oars??1)<=.3||!(g.isFoe(a.team,o.team)||g.isFoe(o.team,a.team)))continue;
+  const dx=o.x-a.x,dz=o.z-a.z,ahead=dx*Math.sin(a.facing)+dz*Math.cos(a.facing),aside=Math.abs(dx*Math.cos(a.facing)-dz*Math.sin(a.facing)),od=designOfBoat(g,o.id);
+  if(Math.abs(Math.sin(o.facing-a.facing))>.45||Math.abs(ahead)>od.length*.6||aside>(ad.beam+od.beam)/2+C.shearMetres)continue;
+  o.oars=Math.max(.2,(o.oars??1)-C.shear);if(driveOf(a.planId)?.oars)a.oars=Math.max(.2,(a.oars??1)-C.shearOwn);m.cool.set(a.id,now+C.ramCooldownSeconds);const v=vesselOf(g,a.id);if(v)v.rams++;
+  noteEvent(g,{kind:'ram',team:a.team,other:o.team,text:`${ad.name} breaks a ship’s oars`});return;}
+}
+/** A bridge with a spike under its end (Polybius 1.22), or grapnels thrown by engines (Appian 5.118): both hold a ship fast from a little way off. */
+export const holdsFast=(b:{planId?:string}|undefined)=>{const s=planTemplate(b?.planId??'')?.sections;return !!s&&(s.includes('fighting.plank')||s.includes('fighting.engines'));};
 
 // -- boarding ----------------------------------------------------------------------------------------------------------------
 export function boardingIssue(g:Game,attackerId:number,targetId:number,team=0):string|null{
@@ -156,7 +174,7 @@ export function boardingIssue(g:Game,attackerId:number,targetId:number,team=0):s
  if(!(g.isFoe(a.team,t.team)||g.isFoe(t.team,a.team)))return 'You are not at war with that society';
  const d=designOfBoat(g,a.id);if(d.boarding<=0)return 'This hull carries no boarders';
  if(aboard(g,a.id).length<C.minimumBoarders)return `Needs at least ${C.minimumBoarders} fighters aboard`;
- if(dist(a,t)>C.boardingRangeMeters+designOfBoat(g,t.id).length/2)return 'Close to grapnel range first';
+ if(dist(a,t)>C.boardingRangeMeters+designOfBoat(g,t.id).length/2+(holdsFast(a)?C.bridgeReach:0))return 'Close to grapnel range first';
  const s=navalState(g);if(s?.boardings.some(b=>b.attackerBoat===a.id||b.targetBoat===t.id))return 'A boarding is already under way';
  if((s?.boardings.length??0)>=NAVAL_RULES.maximumBoardings)return 'Too many boardings at once';
  return null;
@@ -182,7 +200,8 @@ function tickBoardings(g:Game,dt:number){
   if(!a||!t){end();continue;}
   b.seconds+=dt;
   const ad=designOfBoat(g,a.id),td=designOfBoat(g,t.id),att=aboard(g,a.id),def=aboard(g,t.id);
-  if(dist(a,t)>C.boardingBreakMeters+td.length/2||att.length<1||b.seconds>C.boardingSeconds){noteEvent(g,{kind:'boarding',team:t.team,other:a.team,text:'The boarding is beaten off'});end();continue;}
+  if(holdsFast(a)&&dist(a,t)<=C.boardingBreakMeters+C.bridgeReach*2+td.length/2)for(const x of [a,t]){const c=g.state.units.find(u=>u.id===x.captain);if(c&&c.order==='move'){c.order='hold';g.invalidateRoute(c);}} // neither can row away
+  if(dist(a,t)>C.boardingBreakMeters+(holdsFast(a)?C.bridgeReach*2:0)+td.length/2||att.length<1||b.seconds>C.boardingSeconds){noteEvent(g,{kind:'boarding',team:t.team,other:a.team,text:'The boarding is beaten off'});end();continue;}
   if(yields(g,a,t,att,def)){
    // Too few to fight: they give up the cargo. Pirates and raiders want goods, not a hull they cannot sail home; a people at war keeps the ship.
    plunder(g,a,t);noteEvent(g,{kind:'capture',team:a.team,other:t.team,text:`${ad.name} takes the cargo of a ${td.name.toLowerCase()}`});onRobbed(g,a,t);
@@ -195,6 +214,7 @@ function tickBoardings(g:Game,dt:number){
    if(!dock||!prize){t.hp=0;noteEvent(g,{kind:'sunk',team:a.team,other:t.team,text:'The prize is scuttled; there is no harbour to take her to'});end();continue;}
    if(prize.id===a.captain)delete a.captain;
    const oldTeam=t.team;t.team=a.team;t.dock=dock.id;t.captain=prize.id;prize.boat={id:t.id,phase:'aboard'};prize.x=t.x;prize.z=t.z;
+   t.war={v:1,kind:'home',until:g.state.time+1200}; // the prize is sailed to our harbour
    const rec=vesselOf(g,t.id);if(rec){rec.team=a.team;rec.atSeaSeconds=0;}
    const mine=vesselOf(g,a.id);if(mine)mine.captures++;
    noteEvent(g,{kind:'capture',team:a.team,other:oldTeam,text:`${ad.name} takes a ${td.name} as a prize`});

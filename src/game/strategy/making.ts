@@ -8,11 +8,12 @@ import type {Game} from '../sim';
 import type {Building,Unit,BldType} from '../types';
 import {isRivalTeam} from '../factions';
 import {PRODUCTION_RECIPES,productionIssue,beginProduction,equipClothing,type ProductionRecipe,type ItemKind} from '../production';
-import {TRADE_GOODS,TRADE_SELECTABLE_KINDS,tradeKindsFor,tradeNeed,tradeSurplus,observedPartnerStock,proposeTradeOffer,type GoodKind} from '../tradeNeeds';
+import {TRADE_GOODS,TRADE_SELECTABLE_KINDS,tradeKindsFor,tradeNeed,tradeSurplus,observedPartnerStock,proposeTradeOffer,proposeBargain,type GoodKind} from '../tradeNeeds';
 import {knownSettlementSite} from '../barter';
 import {holdsTinLode} from '../bronze';
 import {craftReputation,mastersEdge} from '../craftReputation';
 import {adoptCopperMetallurgy,copperOreEnabled} from '../copperMetallurgy';
+import {bargains} from '../commerce/worth';
 import {setSought,type Sought} from './sought';
 import {surveyFibre,beginFibreGather,fibreGatherIssue,equipBasket,FIBRE_RULES} from '../fibre';
 import {surveyClayForTeam,beginClayGatherForTeam,clayIssueForTeam,clayGroundFrozen,POTTERY_RULES} from '../pottery';
@@ -111,6 +112,8 @@ export function wayTo(g:Game,team:number,good:string,deep:number=MAKING.deep,see
 const free=(g:Game,u:Unit)=>u.hp>u.maxHp*.5&&u.type==='worker'&&!u.militia&&!u.prisoner&&!isDependent(g,u)&&!u.jobLock&&!u.buildOrder&&!u.recalled&&!u.emergency&&!u.resting&&!u.shelterId&&!u.expedition&&!u.envoy&&!u.visit&&!u.scout&&!u.foundingJourney&&!u.tributeJourney&&!u.trade&&!u.boat&&u.drill==null&&!hasTaskCommitment(u)&&!u.carry&&!Object.values(u.itemCargo??{}).some(Boolean)&&!u.studyCrop&&['idle','gather','hold'].includes(u.order)&&u.job!=='food';
 /** Go and bargain for it, with what the seller is likeliest to want: what they once asked us for, then what they had little of. */
 function buy(g:Game,team:number,s:Extract<Step,{do:'buy'}>):boolean{
+ // a full load that pays both sides comes first; a small errand only if it is sorely needed
+ for(const to of s.from.slice(0,3)){const b=bargains(g,team,to,{get:s.good,want:s.amount,firm:true})[0];if(b&&proposeBargain(g,b,true).ok)return true;}
  for(const to of s.from.slice(0,3)){const seen=observedPartnerStock(g,team,to)?.stock,asked=new Set((g.state.tradeNeeds?.offers??[]).filter(o=>o.from===to&&o.to===team).map(o=>o.get.kind));
   const gives=tradeKindsFor(g,TRADE_SELECTABLE_KINDS).filter(k=>k!==s.good&&tradeSurplus(g,team,k)>=TRADE_GOODS[k].lot).map(k=>({k,x:(asked.has(k)?3:0)+(seen&&!(seen[k]??0)?1:0)+Math.min(1,tradeSurplus(g,team,k)*TRADE_GOODS[k].worth/40)})).sort((a,b)=>b.x-a.x);
   for(const {k} of gives.slice(0,8)){const r=proposeTradeOffer(g,team,to,k,s.good,s.amount);if(r.ok){r.offer.firm=true;return true;}if(r.reason==='already-trading'||r.reason==='no-land-route'||r.reason==='partner-unknown')break;}}

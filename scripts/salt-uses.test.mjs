@@ -9,7 +9,7 @@ import {foodDemand} from '../src/game/settlement.ts';
 import {reviewRivalFoodProcessing} from '../src/game/rivalFoodProcessing.ts';
 import {reviewLocalCraft} from '../src/game/settlements/localWork.ts';
 import {tradeNeed,tradeStock,tradeSurplus,tradeReserve,chooseTradeOffer,proposeTradeOffer} from '../src/game/tradeNeeds.ts';
-import {villageWants} from '../src/game/autoTrade.ts';
+import {sheetOf,forgetSheet} from '../src/game/commerce/worth.ts';
 import {loadScoutProvisions} from '../src/game/scoutProvisions.ts';
 import {loadExpeditionProvisions} from '../src/game/expeditionProvisions.ts';
 import {enableWildCraft,tickWildCraft,wildStock} from '../src/game/wildCraft.ts';
@@ -96,7 +96,7 @@ test('a people with salt to spare sells it to one that needs it, by the ordinary
  assert.ok(chooseTradeOffer(g,1,2).some(o=>o.get==='saltLoaf'&&o.give==='cloth'));assert.equal(chooseTradeOffer(g,2,1).some(o=>o.get==='saltLoaf'),false);
  (g.state.observedSettlements??=[]).push({observer:1,owner:2,hallId:g.state.buildings.at(-1).id,x:120,z:40,observedAt:g.state.time,active:true});
  const r=proposeTradeOffer(g,1,2,'cloth','saltLoaf');assert.equal(r.ok,true,r.reason);assert.ok(r.offer.get.amount>=2);
- const p=ageFixture(0,2);food(p,{bread:1200,fish:48});p.t.items={};assert.ok(villageWants(p.g).includes('saltLoaf'));p.t.items={saltLoaf:20};assert.equal(villageWants(p.g).includes('saltLoaf'),false);
+ const p=ageFixture(0,2);food(p,{bread:1200,fish:48});p.t.items={};assert.ok(sheetOf(p.g,0).rows.get('saltLoaf').need>0);p.t.items={saltLoaf:20};forgetSheet(p.g,0);assert.equal(sheetOf(p.g,0).rows.get('saltLoaf').need,0);
  assert.equal(tradeReserve(g,0,'saltLoaf'),0,'the player decides what to keep');
 });
 test('crude salt from a pan and loaves are one stock: sold, spent and counted once',()=>{

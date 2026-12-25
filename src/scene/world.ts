@@ -1,3 +1,5 @@
+import {chosenShips} from '../game/sea/orders';
+import {boatClass} from '../game/boatClasses';
 import {AGE_TYPES} from "../game/ages/table";
 import {isEquine,isBovine} from '@/game/animalSpecies';
 import {SceneResidency} from './sceneResidency';
@@ -11,6 +13,7 @@ import {WorkCueLayer} from './workCueLayer';
 import {TradeVisualLayer} from './tradeVisualLayer';
 import {DraftCartLayer,DRAFT_CART_RENDER} from './draftCartLayer';
 import {SiegeRamLayer} from './siegeRams';
+import {SiegeEngineLayer} from './siegeEngines';
 import {SailRigs} from './sailRigs';
 import {InstanceCameraCull} from './instanceCameraCull';
 import {HousingPacketLayer} from './housingPackets';
@@ -440,6 +443,7 @@ export class WorldView {
   people:PeopleAdapter|null=null;
   private walkerContacts:WalkerContacts|null=null;
   private siegeRamLayer:SiegeRamLayer|null=null;
+  private siegeEngines:SiegeEngineLayer|null=null;
   private waterVessels:WaterVesselLayer|null=null;
   private baskets:BasketLayer|null=null;
   private housingPackets:HousingPacketLayer|null=null;
@@ -1321,7 +1325,7 @@ export class WorldView {
     this.wornArmor=new WornArmorLayer(this.scene);
     this.people=new PeopleAdapter(this.scene);
     this.walkerContacts=new WalkerContacts(this.scene);
-    this.siegeRamLayer=new SiegeRamLayer(this.scene);
+    this.siegeRamLayer=new SiegeRamLayer(this.scene);this.siegeEngines=new SiegeEngineLayer(this.scene);
     this.waterVessels=new WaterVesselLayer(this.scene);
     this.baskets=new BasketLayer(this.scene);
     this.housingPackets=new HousingPacketLayer(this.scene);
@@ -1728,7 +1732,7 @@ export class WorldView {
     this.carvedLayer?.animate(game.state.paused?0:dt);
     this.syncUnits(game);
     this.walkerContacts?.end();
-    this.siegeRamLayer?.sync(game,this.camera,this.quality,this.shadowsEnabled);
+    this.siegeRamLayer?.sync(game,this.camera,this.quality,this.shadowsEnabled);this.siegeEngines?.sync(game,this.camera,this.quality,this.shadowsEnabled);
     this.syncTrails(game);
     this.syncCargo(game);
     this.syncRiverboatMeshes(game);
@@ -2585,8 +2589,8 @@ export class WorldView {
     let feedback=0,toolCount=0;
     const raidRings=new Set<number>();
     for(const list of grouped.values())for(const u of list)if(!u.shelterId){if(u.team!==0&&u.team!==3&&(u.selected||this.previewUnitIds?.has(u.id))&&activeRaider(game,u))raidRings.add(u.id);if(feedback<MAX_SELECTION_RINGS&&unitFeedbackVisible(u,this.hoveredUnitId,true,this.previewUnitIds,raidRings.has(u.id)))feedback++;if(u.type==='worker'&&!u.militia&&(u as FarmToolUnit).farmTool&&(u as FarmToolUnit).farmTool!=='woodenArd')toolCount++;}
-    const selectedBoat=game.state.boats?.find(b=>b.id===game.selectedBoat&&b.hp>0&&b.team===0);
-    this.rings=ensureInstanceCapacity(this.scene,this.rings,feedback+(selectedBoat?1:0)+Math.max(game.selectedCritter?1:0,game.selectedCritters.length));
+    const pickedShips=chosenShips(game);
+    this.rings=ensureInstanceCapacity(this.scene,this.rings,feedback+pickedShips.length+Math.max(game.selectedCritter?1:0,game.selectedCritters.length));
     if(this.farmToolMesh)this.farmToolMesh=ensureInstanceCapacity(this.scene,this.farmToolMesh,toolCount);
     let ri = 0, tools = 0;
     for (const t of UNIT_TYPES) {
@@ -2687,9 +2691,8 @@ export class WorldView {
       }
       outline.needsUpdate=true;
     }
-    const boat=selectedBoat;
-    if(boat&&ri<instCap(this.rings)){
-      _p.set(boat.x,game.world.waterY+.08,boat.z);_e.set(-Math.PI/2,0,0);_q.setFromEuler(_e);_s.set(4,4,1);_m.compose(_p,_q,_s);
+    for(const boat of pickedShips){if(ri>=instCap(this.rings))break;
+      _p.set(boat.x,game.world.waterY+.08,boat.z);_e.set(-Math.PI/2,0,0);_q.setFromEuler(_e);{const l=Math.max(4,boatClass(boat).length*.62);_s.set(l,l,1);}_m.compose(_p,_q,_s);
       this.rings.setMatrixAt(ri++,_m);
     }
     // Selection circle under every selected animal (one wild animal, or a drag-boxed group of wild and penned ones), sized to the beast.
@@ -3624,7 +3627,7 @@ export class WorldView {
     this.people?.dispose();this.people=null;
     this.walkerContacts?.dispose();this.walkerContacts=null;
     this.animals?.dispose();this.animals=null;this.fishAdapter?.dispose();this.fishAdapter=null;
-    this.siegeRamLayer?.dispose();this.siegeRamLayer=null;
+    this.siegeRamLayer?.dispose();this.siegeRamLayer=null;this.siegeEngines?.dispose();this.siegeEngines=null;
     this.housingPackets?.dispose();this.housingPackets=null;
     this.bridgePiers?.dispose();this.bridgePiers=null;this.forcesScene?.dispose();this.forcesScene=null;
     this.draftCarts?.dispose();this.draftCarts=null;

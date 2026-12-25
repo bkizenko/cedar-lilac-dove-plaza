@@ -258,6 +258,8 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   demobilizing?: boolean;
   returnAfterCombat?: boolean;
   massRaidTarget?: number;
+  /** Marches in the host of this campaign (campaign/host.ts): under its commander's orders until the campaign ends. */
+  host?: number;
   enslavedFrom?: number;
   /** A person from a conquered society: the tribe's name shows after theirs for one more generation (gen 0 = the captured, 1 = their children). `rebel` marks people spared after conquest who may rise later. */
   originTribe?: { name: string; gen: 0 | 1; rebel?: boolean };
@@ -447,6 +449,10 @@ export type Building = {
   townResourceFlow?:import('./townResourceDelivery').TownResourceFlow;
   /** Stone building hardened once with dressed stone and lime (masonry.ts); absent on old saves. */
   faced?:boolean;
+  /** Earth piled behind and before a wall, 0..1: it swallows cannon balls (siege/banks.ts). */
+  banked?:number;
+  /** A way over this wall stands here now: anyone can cross (siege/defence.ts). */
+  crossing?:'ladder'|'tower'|'ramp';
   fabric?:import('./buildingFabric').BuildingFabric;
   sitePreparation?:import('./sitePreparation').SitePreparation;
   renovation?:import('./housingTypes').HousingRenovation;

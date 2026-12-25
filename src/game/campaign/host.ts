@@ -1,0 +1,126 @@
+/** A host goes as one body under one mind. It gathers outside its own town, marches by stages with the head waiting for the tail, halts in sight of the mark, looks at what stands
+ *  against it, and storms together. Whoever leads it weighs the whole host against all that stands there; no handful of men sends the rest home.
+ *  One rule for every people. Called once a second for a live campaign (rivalInvasion.ts); the orders themselves are the ordinary ones. */
+import type {Game} from '../sim';
+import type {Building,Unit} from '../types';
+import {fighter,isLeaving,oddsInSight,strength,withdrawFighters,orderAssault} from '../battle';
+import {assignFormation,disbandFormation,formationOf} from '../combatDoctrine';
+import {findPath} from '../navigation';
+import {walkSlopeGrid} from '../walkSlope';
+import {isDependent} from '../settlement';
+import {commandsInField,governsItself} from '../warLead';
+import {rulerOf} from '../rulersRuntime';
+import {WALL_TYPES} from '../approach';
+import type {TownGoal} from '../townGoal';
+import type {InvasionCampaign} from '../rivalInvasion';
+import {crewEngines,crewIds} from '../siege/means';
+
+export const HOST={/** the first meeting place, out of its own town */outside:34,/** metres of one stage of the march */stage:46,/** how close is together */together:20,/** share that must be up before the head goes on */up:.75,
+ gatherSeconds:80,waitSeconds:30,/** halts this far from an open town's hall, or from the wall */halt:52,fromWall:24,haltSeconds:25,
+ /** sees a fight coming at */sight:42,/** the whole host against all in sight: below this it breaks off (a bold ruler later, a careful one sooner) */breakOff:.38,breakSeconds:8,/** and it does not even begin */begin:.5,
+ /** a defender goes out to meet a host when this much stronger */sally:1.3,sallyMetres:150,seenMetres:230,sallyLeast:5,/** those who stray are called back this often */call:4} as const;
+type P={x:number;z:number};
+export type HostStage='gather'|'march'|'halt'|'storm';
+const dist=(a:P,b:P)=>Math.hypot(a.x-b.x,a.z-b.z),mid=(l:number[])=>l.sort((a,b)=>a-b)[l.length>>1]??0;
+/** Where the host stands: the middle man, so that a straggler does not pull it about. */
+export const heartOfHost=(l:readonly Unit[]):P=>({x:mid(l.map(u=>u.x)),z:mid(l.map(u=>u.z))});
+export const ofHost=(g:Game,c:InvasionCampaign)=>{const ids=new Set(c.armyIds);return g.state.units.filter(u=>ids.has(u.id)&&u.hp>0&&u.team===c.team&&!u.prisoner);};
+type Way={key:string;pts:P[]};
+const ways=new WeakMap<Game,Map<number,Way>>();
+/** The way there in stages, over the ground people really walk. Worked out once, again after a reload or when it is lost. */
+function wayOf(g:Game,c:InvasionCampaign,from:P,to:P):P[]{
+ let m=ways.get(g);if(!m)ways.set(g,m=new Map());const key=`${Math.round(to.x)}|${Math.round(to.z)}`,old=m.get(c.id);if(old?.key===key)return old.pts;
+ const W=g.walkW,half=g.world.size/2,cell=g.world.size/W,cl=(n:number)=>Math.max(0,Math.min(W-1,n)),at=(p:P)=>{const x=cl(Math.floor((p.x+half)/cell)),z=cl(Math.floor((p.z+half)/cell));if(g.walk[z*W+x])return z*W+x;
+  for(let r=1;r<=8;r++)for(let dz=-r;dz<=r;dz++)for(let dx=-r;dx<=r;dx++){const i=cl(z+dz)*W+cl(x+dx);if(g.walk[i])return i;}return -1;};
+ const a=at(from),b=at(to),path=a<0||b<0?null:findPath(g.walk,W,a,b,140000,walkSlopeGrid(g,W)),pts:P[]=[];
+ if(path){let run=0,was=from;for(const i of path){const p={x:-half+((i%W)+.5)*cell,z:-half+(Math.floor(i/W)+.5)*cell};run+=dist(was,p);was=p;if(run>=HOST.stage){pts.push(p);run=0;}}}
+ pts.push({x:to.x,z:to.z});for(const id of m.keys())if(!g.state.rivalInvasion?.campaigns.some(x=>x.id===id&&(x.phase==='marching'||x.phase==='siege')))m.delete(id);m.set(c.id,{key,pts});return pts;
+}
+const busyFighting=(u:Unit)=>u.order==='attack'&&!!u.target&&u.target.hp>0;
+/** Everyone to a place of their own round one spot. Those trading blows finish first. */
+function sendAll(g:Game,men:readonly Unit[],to:P,order:'move'|'attackmove',why:string){
+ const list=men.filter(u=>!busyFighting(u)&&u.carry<=0);if(!list.length)return;const slots=g.slotOffsets([...list],to.x,to.z);
+ list.forEach((u,i)=>{const p=g.nearestWalk(u,to.x+(slots[i]?.ox??0),to.z+(slots[i]?.oz??0))??to;if(dist(u,p)<2.5&&(u.order==='hold'||u.order==='idle'))return;
+  if((u.order===order)&&Math.hypot(u.tx-p.x,u.tz-p.z)<3)return;
+  u.target=null;u.node=null;u.job=null;u.pillage=-1;u.jobLock=true;u.stationOnArrival=true;u.order=order;u.tx=p.x;u.tz=p.z;u.attackDestination=order==='attackmove'?{x:p.x,z:p.z}:null;u.workReason=why;g.invalidateRoute(u);});
+}
+/** Who stands against them near this place, armed or striking. */
+export const against=(g:Game,team:number,at:P,r:number)=>g.state.units.filter(o=>o.team!==team&&(fighter(o)||o.type==='worker'&&o.order==='attack'&&!o.prisoner&&o.hp>0)&&!isLeaving(o)&&g.isFoe(team,o.team)&&dist(o,at)<=r);
+const bold=(g:Game,team:number)=>(rulerOf(g,team)?.ruler?.traits.boldness??50)/100;
+/** All go in at once. The trained keep ranks, bows behind; the levy goes with them. */
+function storm(g:Game,c:InvasionCampaign,men:readonly Unit[],hall:Building,goal:TownGoal){
+ const regulars=men.filter(u=>u.type!=='worker'||(u.combatXP||0)>=10),far=regulars.filter(u=>u.range>5).length,slots=regulars.length>=4?assignFormation(g,[...regulars],hall.x,hall.z,false,far*3>=regulars.length?'line':'shieldWall'):undefined;
+ for(const u of men){const s=slots?.[regulars.indexOf(u)],p=s?{x:hall.x+s.ox,z:hall.z+s.oz}:hall;goIn(g,u,hall,goal,p);}
+ c.stormAt=g.state.time;
+}
+function goIn(g:Game,u:Unit,hall:Building,goal:TownGoal,p:P){
+ u.townGoal=goal;u.pillage=hall.team;u.returnAfterCombat=true;u.jobLock=true;u.stationOnArrival=undefined;u.node=null;if(busyFighting(u))return;
+ u.target=null;u.order='attackmove';u.tx=p.x;u.tz=p.z;u.attackDestination={x:p.x,z:p.z};u.workReason='Storming the town';g.invalidateRoute(u);
+}
+export const wallsRound=(g:Game,hall:Building,r=90)=>g.state.buildings.filter(b=>b.team===hall.team&&b.hp>0&&!b.plannedCost&&WALL_TYPES.has(b.type)&&dist(b,hall)<=r);
+/** Where the host halts: on its own side of the town, out of bowshot of the wall, or a short run from an open hall. */
+export function haltPlace(g:Game,hall:Building,from:P):P{
+ const a=Math.atan2(from.x-hall.x,from.z-hall.z),out=(w:P)=>(w.x-hall.x)*Math.sin(a)+(w.z-hall.z)*Math.cos(a),walls=wallsRound(g,hall),r=Math.max(HOST.halt,walls.length?Math.max(...walls.map(out))+HOST.fromWall:0);
+ for(const turn of [0,.35,-.35,.7,-.7,1.1,-1.1])for(const k of [r,r+8,r-8]){const x=hall.x+Math.sin(a+turn)*k,z=hall.z+Math.cos(a+turn)*k;if(g.walkable(x,z)&&g.workBoard.connected(g,from.x,from.z,x,z))return{x,z};}
+ return{x:hall.x+Math.sin(a)*r,z:hall.z+Math.cos(a)*r};
+}
+/** Can people walk to this town at all? Shut gates and walls are no sea: it is enough to reach the ground before them. */
+export function townInReach(g:Game,from:P,hall:Building,door:P|null|undefined):boolean{
+ if(door&&g.workBoard.connected(g,from.x,from.z,door.x,door.z))return true;const h=haltPlace(g,hall,from);return g.walkable(h.x,h.z)&&g.workBoard.connected(g,from.x,from.z,h.x,h.z);
+}
+export type HostNews='marching'|'arrived'|'broken'|'tooStrong';
+export type HostHelp={/** at the halt: true while the host should wait before the walls for its means */waits?:(men:Unit[],camp:P)=>boolean;goal:TownGoal};
+/** One second of a host on its way or before a town. */
+export function leadHost(g:Game,c:InvasionCampaign,hall:Building,help:HostHelp):HostNews{
+ const now=g.state.time,all=ofHost(g,c),men=all.filter(u=>!isLeaving(u)&&u.hp>u.maxHp*.2),home=g.campOf(c.team);if(!men.length)return 'broken';
+ const atEngines=crewIds(g,c.team),free=men.filter(u=>!atEngines.has(u.id));
+ if(!c.stage){ // the order to march was just given: first they come together
+  c.stage='gather';c.stageAt=now;for(const u of all){u.host=c.id;u.massRaidTarget=undefined;const f=formationOf(g,u);if(f)disbandFormation(g,f.id);}
+  const far=heartOfHost(men);if(dist(far,home)>HOST.outside*2.5){c.stage='march';c.camp=far;c.leg=0;return 'marching';} // an older village, its host already on the road
+  const pts=wayOf(g,c,home,haltPlace(g,hall,home)),first=pts.find(p=>dist(p,home)>=HOST.outside)??pts[0];c.camp={x:first.x,z:first.z};
+ }
+ const heart=heartOfHost(men),foes=against(g,c.team,heart,HOST.sight),mine=men.filter(u=>dist(u,heart)<=HOST.sight+12),odds=foes.length?oddsInSight(g,mine,heart.x,heart.z,HOST.sight).odds:9;
+ // the leader looks at the whole field, not at the corner of it one man stands in
+ const line=HOST.breakOff*(1.4-.8*bold(g,c.team));
+ if(foes.length>=2&&odds<line){c.badSince??=now;if(now-c.badSince>=HOST.breakSeconds){withdrawFighters(g,men,'judged');return 'broken';}}else c.badSince=undefined;
+ const up=(p:P)=>free.length?free.filter(u=>dist(u,p)<=HOST.together).length/free.length:1,since=now-(c.stageAt??now),next=(s:HostStage)=>{c.stage=s;c.stageAt=now;};
+ const enemyNear=foes.filter(o=>dist(o,heart)<30);
+ if(c.stage!=='storm'&&enemyNear.length&&enemyNear.reduce((n,o)=>n+strength(o),0)>.12*mine.reduce((n,u)=>n+strength(u),0)){ // met on the way: the host turns on them together
+  const at=heartOfHost(enemyNear);sendAll(g,mine.filter(u=>!atEngines.has(u.id)),at,'attackmove','Meeting the enemy in the field');return 'marching';
+ }
+ if(c.stage==='gather'){
+  sendAll(g,free,c.camp!,'move','Gathering for the war');
+  if(up(c.camp!)>=.9||since>HOST.gatherSeconds&&up(c.camp!)>=.4||since>HOST.gatherSeconds*2){next('march');c.leg=0;crewEngines(g,c,hall,men,c.camp!);}return 'marching';
+ }
+ if(c.stage==='march'){
+  const pts=wayOf(g,c,c.camp??heart,haltPlace(g,hall,home));let leg=Math.min(c.leg??0,pts.length-1);
+  // after a reload the way is new: take it up where the host stands
+  if(dist(heart,pts[leg])>HOST.stage*2.5){leg=pts.reduce((b,p,i)=>dist(p,heart)<dist(pts[b],heart)?i:b,0);}
+  const p=pts[leg],here=up(p);
+  if(here>=HOST.up||since>HOST.waitSeconds&&here>=.4||since>HOST.waitSeconds*3){if(leg>=pts.length-1){next('halt');c.camp={x:p.x,z:p.z};c.leg=leg;return 'arrived';}leg++;c.stageAt=now;}
+  c.leg=leg;sendAll(g,free,pts[leg],'attackmove','On the march');return 'marching';
+ }
+ if(c.stage==='halt'){
+  sendAll(g,free,c.camp!,'move','Before the town');
+  if(up(c.camp!)<.8&&since<HOST.haltSeconds)return 'arrived';
+  // now the town itself is in sight: is it still what the scout said?
+  const there=against(g,c.team,hall,60),us=men.reduce((n,u)=>n+strength(u),0),them=there.reduce((n,u)=>n+strength(u),0);
+  if(!c.stormAt&&them>0&&us/them<HOST.begin*(1.3-.6*bold(g,c.team))){withdrawFighters(g,men,'judged');return 'tooStrong';}
+  if(help.waits?.(men,c.camp!))return 'arrived';
+  next('storm');storm(g,c,free.length?free:men,hall,help.goal);return 'arrived';
+ }
+ // storm: whoever stands about goes back in
+ if(Math.floor(now)%HOST.call===0)for(const u of free)if(!busyFighting(u)&&!u.conflictIntent&&u.carry<=0&&u.order!=='attack'&&u.order!=='attackmove'&&u.order!=='return'&&dist(u,hall)>12)goIn(g,u,hall,help.goal,hall);
+ return 'arrived';
+}
+/** What the threatened people do when a host comes near: the stronger goes out to meet it, the weaker stays behind its walls. The player's own fighters wait for the player. */
+export function meetHost(g:Game,c:InvasionCampaign,hall:Building){
+ if(!(c.target===0?governsItself(g.state,0):commandsInField(g.state,c.target))||c.stage!=='march'&&c.stage!=='halt')return false;const men=ofHost(g,c).filter(u=>!isLeaving(u));if(men.length<3)return false;
+ const heart=heartOfHost(men),d=dist(heart,hall);if(d>HOST.seenMetres)return false;if(c.sallied!==undefined&&g.state.time-c.sallied<20)return false;
+ const ours=g.state.units.filter(u=>u.team===c.target&&fighter(u)&&!isLeaving(u)&&!isDependent(g,u)&&!u.boat&&u.hp>u.maxHp*.5&&u.host===undefined&&!u.standingGuard&&u.escortId===undefined&&!u.societyMissionId&&dist(u,hall)<=90);
+ const us=ours.reduce((n,u)=>n+strength(u),0),them=men.reduce((n,u)=>n+strength(u),0);
+ if(ours.length<HOST.sallyLeast||us<them*HOST.sally||d>HOST.sallyMetres)return false;
+ c.sallied=g.state.time;orderAssault(g,ours,heart);if(g.visibleAt(heart.x,heart.z)||c.target===0)g.banner(`${g.tribe(c.target)?.name??'The town'} goes out to meet the host in the field.`,6);return true;
+}
+/** Told off from the host: free for their own lives again. */
+export function leaveHost(u:Unit){delete u.host;u.jobLock=false;u.stationOnArrival=undefined;}
