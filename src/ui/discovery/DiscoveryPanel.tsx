@@ -10,6 +10,8 @@ import {portrait} from '../hearth/carved';
 import {cx} from '../hearth/kit';
 import {GoodArt,LeadArt} from './art';
 import './discovery.css';
+/** What can be done now stands first. */
+const RANK:Record<Lead['stage'],number>={trying:0,ready:1,idea:2,work:2,lost:3,known:4};
 type Send=(c:Parameters<Engine['dispatch']>[0])=>void;
 const cap=(s:string)=>s[0].toUpperCase()+s.slice(1);
 /** Stuff and work, as pictures with a count; a tick when there is enough. */
@@ -51,7 +53,7 @@ export function DiscoveryPanel({engine}:{engine:Engine}){
   <Plants engine={engine}/>
   {r.leads.length>0&&r.spare<=0&&<p className="dc-note"><TriangleAlert size={18}/>{r.setting===0?'Nobody is spared for it':'First more food in store, then hands can be spared'}</p>}
   {said&&<p role="status" className="hw-feedback">{said}</p>}
-  <div className="dc-leads">{r.leads.map(l=><LeadCard key={l.id} lead={l} send={send} look={look}/>)}</div>
+  <div className="dc-leads">{[...r.leads].sort((a,b)=>RANK[a.stage]-RANK[b.stage]).map(l=><LeadCard key={l.id} lead={l} send={send} look={look}/>)}</div>
   {!r.leads.length&&<p className="hw-empty">Nothing yet. New ways come from work, from strangers and from accidents.</p>}
   {r.known.length>0&&<><h3>What we know</h3><ul className="dc-known">{known.map(k=><li key={k.id}><GameTooltip title={k.name} description={`${k.gives}. Learnt ${k.how}.`}><span className={cx(k.holders<=1&&'is-thin')} tabIndex={0}><LeadArt art={k.art} size={26}/><b>{k.name}</b><small>{k.holders<=1?k.holders?'Only one knows it':'Nobody left':`${k.holders} know it`}</small></span></GameTooltip></li>)}</ul>{r.known.length>known.length&&<button type="button" className="hw-ctl-s" onClick={()=>setAll(true)}>All {r.known.length}</button>}</>}
  </section>;
