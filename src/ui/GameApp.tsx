@@ -1,4 +1,6 @@
 import {fieldStoreSafe} from '@/game/fieldStore'; // first: on the battle field page the browser's real stores are swapped out before anything can read them
+import {DragBox} from './DragBox';
+import {Still,beat} from './still';
 import {exportGame} from '@/game/save';
 import {isolatedProfile} from '@/game/saveStore';
 import {LocalTrial} from './LocalTrial';
@@ -118,7 +120,6 @@ function Campaign({field=false}:{/** a prepared field with two armies: never a s
   const engineRef = useRef<Engine | null>(null);
   const [hud, setHud] = useState<HudSnapshot>(EMPTY);
   const [fail, setFail] = useState<string | null>(null);
-  const [drag, setDrag] = useState<{ sx: number; sy: number; x: number; y: number } | null>(null);
   const [boot, setBoot] = useState(0);
   const lifecycle=useLifecycleAction(engineRef.current);
   // Start screen: Continue / New game / Tutorial over the booted village. Opens once per page load (skip with ?quick).
@@ -158,7 +159,6 @@ function Campaign({field=false}:{/** a prepared field with two armies: never a s
     if (!canvas) return;
     let cancelled = false;
     let engine: Engine | null = null;
-    let dragTimer: number | null = null;
 
     loadProgress.start("boot");
     const bootEngine = async () => {
@@ -174,7 +174,7 @@ function Campaign({field=false}:{/** a prepared field with two armies: never a s
           if (!cancelled) setHud(snap);
         });
         engineRef.current = engine;
-        if(field){const {openField}=await import('@/game/battleOpen');if(cancelled)return;openField(engine);dragTimer=window.setInterval(()=>setDrag(engine?.getDragRect()??null),50);return;}
+        if(field){const {openField}=await import('@/game/battleOpen');if(cancelled)return;openField(engine);return;}
         setHadSave(engine.hasSavedGame());
         const skipRestore = skipRestoreRef.current; skipRestoreRef.current = false;
         engine.audio.setTitleOpen(startOpenRef.current);
@@ -216,9 +216,6 @@ function Campaign({field=false}:{/** a prepared field with two armies: never a s
         }
         if (rf) { setHadSave(false); setRestoreFailed(true); setStartError(restoreFailedLine(rf.reason)); setStartMode(null); setStartVisit((n) => n + 1); startOpenRef.current = true; setStartOpen(true); }
         if (startOpenRef.current) { engine.setTitleVisible(true,refused||!!rf||!engine.hasSavedGame()); engine.audio.setTitleOpen(true); engine.game.state.paused = true; engine.pushHud(); } // the valley waits behind the start screen (no save write)
-        dragTimer = window.setInterval(() => {
-          setDrag(engine?.getDragRect() ?? null);
-        }, 50);
       } catch (err) {
         if (cancelled) return;
         const msg = err instanceof Error ? err.message : String(err);
@@ -231,7 +228,6 @@ function Campaign({field=false}:{/** a prepared field with two armies: never a s
 
     return () => {
       cancelled = true;
-      if (dragTimer) window.clearInterval(dragTimer);
       loadProgress.finish();
       engine?.dispose();
       engineRef.current = null;
@@ -258,21 +254,11 @@ function Campaign({field=false}:{/** a prepared field with two armies: never a s
           cursor: hud.placing ? "crosshair" : "default",
         }}
       />
-      {drag && (
-        <div
-          className="pointer-events-none absolute z-20 border border-bronze-bright/80 bg-bronze/10"
-          style={{
-            left: Math.min(drag.sx, drag.x),
-            top: Math.min(drag.sy, drag.y),
-            width: Math.abs(drag.x - drag.sx),
-            height: Math.abs(drag.y - drag.sy),
-          }}
-        />
-      )}
+      <DragBox engine={engineRef.current}/>
       <HudRoot hud={hud} engine={engineRef.current} />
       <PickedKinds engine={engineRef.current} />
       {field&&hud.started&&engineRef.current&&<Suspense fallback={null}><BattleSetup engine={engineRef.current}/></Suspense>}
-      <PlayTools engine={engineRef.current} />
+      <Still sig={(e=>e?`${e.keyboard.help}|${e.keyboard.mode}|${hud.placing}|${e.loggingMode}|${hud.awaitingStart}|${e.keyboard.help?beat(500):0}|${e.sessionEpoch}`:'')(engineRef.current)}><PlayTools engine={engineRef.current} /></Still>
       <SettlementLedger engine={engineRef.current} hud={hud} />
       <EncounterDialog engine={engineRef.current} />
       <UltimatumDialog engine={engineRef.current} tick={hud} />

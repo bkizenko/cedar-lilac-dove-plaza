@@ -403,6 +403,9 @@ export class Engine {
   hudAcc = 0;
   saveAcc = 0;
   private readonly observeInput=(e:Event)=>{this.profile.presentation.input(e.timeStamp);};
+  /** When a person last pressed something. Looking round with the map keys does not count: nothing on the panels changes by it. */
+  private touchedAt=0;
+  private readonly noteTouch=(e:Event)=>{if(e.type==='keydown'&&/^(Key[WASDQE]|Arrow|Shift)/.test((e as KeyboardEvent).code))return;this.touchedAt=performance.now();};
 
   private frontierCheckAt=0;
   private frontierRetryAt=0;
@@ -1065,6 +1068,7 @@ export class Engine {
     c.style.touchAction = "none";
     window.addEventListener("resize", this.onResize);
     for(const kind of ['pointerdown','keydown','wheel'])window.addEventListener(kind,this.observeInput,{capture:true,passive:true});
+    for(const kind of ['pointerdown','pointerup','keydown','change'])window.addEventListener(kind,this.noteTouch,{capture:true,passive:true});
     window.addEventListener("keydown", this.onKeyDown);
     window.addEventListener("keyup", this.onKeyUp);
     window.addEventListener("blur", this.onBlur);
@@ -2370,7 +2374,7 @@ export class Engine {
       {const n=this.gfx.observe(frameGap,!document.hidden,this.view.frameWorkMs,this.view.scaleSpent);if(n)this.presentationNotice(n.text,5);}
 
       this.hudAcc += dt;
-      if (this.hudAcc > (fast||this.game.state.units.length+this.game.state.buildings.length>=400?0.35:0.18)) {
+      if (this.hudAcc > this.hudPeriod()) {
         this.hudAcc = 0;
         this.looking=false;
         this.profile.measure('interface',()=>this.pushHud());
@@ -2414,6 +2418,15 @@ export class Engine {
     } finally {this.looking=false;if(this.view)this.view.frameWorkMs=performance.now()-frameStart;}
   };
 
+  /** Seconds between two readings of the panels. Reading and drawing them costs the picture, so they follow closely only while the person is doing something;
+   *  every order and every click shows its result at once anyway (pushHud). Numbers on their own are read twice a second at any speed, once a second when time stands still. */
+  /** Somebody pressed something within the last moment. */
+  get lively(){return performance.now()-this.touchedAt<1200;}
+  private hudPeriod(){
+    const s=this.game.state;
+    if(this.lively)return s.units.length+s.buildings.length>=400?.35:.18;
+    return s.placing?.25:s.paused?1:.5;
+  }
   pushHud() {
     if(this.workerHost){if(this.workerHost.ready){const notice=this.presentationFeedback&&this.presentationFeedback.expires>performance.now()?this.presentationFeedback.message:this.workerHost.hud.banner;const hud=this.workerHost.hud;
       const plotSummary=hud.placing==='pen'?[penPlacementSummary(this.game,this.ghostPos,this.forcesPlacementDims('pen')),hud.plotSummary].filter(Boolean).join(' · '):hud.plotSummary;
@@ -2460,6 +2473,7 @@ export class Engine {
     this.ro?.disconnect();
     window.removeEventListener("resize", this.onResize);
     for(const kind of ['pointerdown','keydown','wheel'])window.removeEventListener(kind,this.observeInput,true);
+    for(const kind of ['pointerdown','pointerup','keydown','change'])window.removeEventListener(kind,this.noteTouch,true);
     window.removeEventListener("keydown", this.onKeyDown);
     window.removeEventListener("keyup", this.onKeyUp);
     window.removeEventListener("blur", this.onBlur);

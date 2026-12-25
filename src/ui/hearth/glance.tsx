@@ -1,6 +1,7 @@
 import {populationLossTip} from '@/game/losses';
 import {SupplyIcon} from './carved';
 import {ResourceFunnel} from '../ResourceFunnel';
+import {Still} from '../still';
 import {useEffect,useMemo,useReducer,useRef,useState,type ReactNode} from 'react';
 import {unrestOf} from '@/game/rulersRuntime';
 import type {Game} from '@/game/sim';
@@ -86,11 +87,11 @@ export function SupplyBar({hud,engine,hallId=null,halls:givenHalls,onScope,onOpe
     const tip=`${localText?localText+". ":""}${local&&c.k!=='people'&&c.k!=='stability'?'Shared empire stores. ':''}${c.tip}${trend?` ${TREND_WORD[trend][0].toUpperCase()+TREND_WORD[trend].slice(1)} over the last day.`:''}`;
     const meter=c.k==='people'||c.k==='stability',sf=meter?null:storageFill(c.k==='food'?hud.food:c.stock,c.cap),fillPct=sf?Math.round(sf.fill*100):meter?Math.round((c.fill??0)*100):0,hasBar=meter?c.fill!==null:!!sf;
     const label=`${RES_NAME[c.k]} ${c.k==='food'?meals.text:c.value}${c.days!==null?`, ${daysText(c.days)} in-game days`:''}${trend?`, ${TREND_WORD[trend]}`:''}${sf?`, storage ${sf.full?'full':sf.percent+'% full'}`:''}`;
-    return <li key={(sec?'p-':'')+c.k} data-resource={c.k} className={cx(secondary(c)&&!sec&&'is-sec')}><GameTooltip title={RES_NAME[c.k]} description={tip}><button type="button" className={cx('hw-res-cell hw-supply-cell',`s-${c.level}`,c.warn&&'is-warn',T&&'has-trend')} aria-label={c.k==='stability'||c.k==='people'&&halls.length?label+'. '+tip:label} onClick={()=>{if(sec)setMore(false);if(c.k==='food'||c.k==='wood'||c.k==='stone'||c.k==='copper'||c.k==='iron'||c.k==='water'){const k=c.k;setFunnel(v=>v===k?null:k);}else onOpen(c.k==='stability'?'troubles':'work');}}>
+    return <li key={(sec?'p-':'')+c.k} data-resource={c.k} className={cx(secondary(c)&&!sec&&'is-sec')}><Still sig={[c.value,c.level,c.warn,trend,fillPct,hasBar,sf?.tone,sf?.full,label,tip,engine?.sessionEpoch].join('|')}><GameTooltip title={RES_NAME[c.k]} description={tip}><button type="button" className={cx('hw-res-cell hw-supply-cell',`s-${c.level}`,c.warn&&'is-warn',T&&'has-trend')} aria-label={c.k==='stability'||c.k==='people'&&halls.length?label+'. '+tip:label} onClick={()=>{if(sec)setMore(false);if(c.k==='food'||c.k==='wood'||c.k==='stone'||c.k==='copper'||c.k==='iron'||c.k==='water'){const k=c.k;setFunnel(v=>v===k?null:k);}else onOpen(c.k==='stability'?'troubles':'work');}}>
      <span className="hw-supply-row"><SupplyIcon kind={c.k} size={30}/><b className={c.k==='food'?'leading-none':undefined}>{c.value}{c.k==='water'?' L':null}</b>{T&&<i className={cx('hw-trend','tr-'+trend)} aria-hidden="true"><T size={24}/></i>}</span>
      <span className={cx('hw-meter-s',!hasBar&&'is-none',sf&&'st-'+sf.tone,sf?.full&&'is-full')} role={hasBar?'meter':undefined} aria-label={hasBar?`${RES_NAME[c.k]} ${c.k==='people'?(halls.length?'hall capacity':'housing'):c.k==='stability'?'cohesion':'storage'}`:undefined} aria-valuemin={0} aria-valuemax={100} aria-valuenow={hasBar?fillPct:undefined} title={sf?.full?'Full':undefined}><i style={{width:`${fillPct}%`}}/>{sf?.full&&<em className="hw-meter-full">Full</em>}</span>
 
-    </button></GameTooltip></li>;};
+    </button></GameTooltip></Still></li>;};
    const sec=visible.filter(secondary),bad=sec.some(c=>c.level==='critical');
    return <>
     <ul className="hw-res hw-supply" aria-label={local?"Shared stores and local residents":"Empire stores"}>{visible.map(c=>cell(c,false))}
