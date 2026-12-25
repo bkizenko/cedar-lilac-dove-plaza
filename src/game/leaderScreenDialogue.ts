@@ -133,11 +133,11 @@ export function gestureFor(mood:LeaderMood,manner:LeaderManner,last?:LeaderReact
 /** Option order: what a player most plausibly wants first, by mood. Leave is always last and always present. */
 const ORDER:Record<LeaderMood,readonly LeaderActionId[]>={
  hostile:['accept-peace','peace','tribute','decline-peace','talk','more'],
- wary:['accept-peace','greet','talk','peace','gift','trade','ally','marry','tribute','decline-peace','more'],
- unknown:['greet','talk','trade','peace','gift','ally','marry','tribute','more'],
- neutral:['accept-peace','talk','trade','gift','ally','marry','greet','peace','tribute','decline-peace','more'],
- friendly:['accept-peace','trade','ally','marry','talk','gift','greet','peace','tribute','decline-peace','more'],
- allied:['trade','marry','talk','gift','greet','ally','tribute','more'],
+ wary:['accept-peace','greet','talk','peace','gift','trade','land','ally','marry','tribute','decline-peace','more'],
+ unknown:['greet','talk','trade','land','peace','gift','ally','marry','tribute','more'],
+ neutral:['accept-peace','talk','trade','gift','land','ally','marry','greet','peace','tribute','decline-peace','more'],
+ friendly:['accept-peace','trade','ally','marry','talk','gift','land','greet','peace','tribute','decline-peace','more'],
+ allied:['trade','marry','talk','gift','land','greet','ally','tribute','more'],
 };
 const LABEL:Record<LeaderActionId,string>={greet:'Greet them',talk:'Ask about their people',trade:'Propose a trade',gift:'Offer a gift',peace:'Ask for peace',land:'Buy or sell a town','accept-peace':'Accept their peace','decline-peace':'Refuse their offer',tribute:'Demand tribute',ally:'Propose an alliance',marry:'Arrange a marriage',more:'More options…',leave:'Leave'};
 const TONE:Record<LeaderActionId,LeaderTone>={greet:'friendly',talk:'neutral',trade:'neutral',gift:'friendly',peace:'friendly',land:'neutral','accept-peace':'friendly','decline-peace':'firm',tribute:'hostile',ally:'friendly',marry:'friendly',more:'neutral',leave:'neutral'};
