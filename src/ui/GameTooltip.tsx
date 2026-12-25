@@ -29,7 +29,7 @@ export function GameTooltip({title,description,children}:{title:string;descripti
    const size=el.getBoundingClientRect();
    let next:TipPlace|null;
    if(row){
-    const occupied=document.querySelectorAll('.hw-notes,.hw-moment,.hw-rail,.hw-dispute,.hw-goals,.hw-res-pop,.hw-map-wrap,.hw-sel,.hw-dock,.hw-hint,.hw-camp-guide,.hw-ult-strip,.hw-dock-panel');
+    const occupied=document.querySelectorAll('.hw-notes,.hw-moment,.hw-rail,.hw-dispute,.hw-goals,.hw-res-pop,.hw-map-wrap,.hw-sel,.hw-dock,.hw-hint,.hw-camp-guide,.hw-ult-strip,.hw-dock-panel,.hw-war-declaration,.hw-deedpop,.hw-camp-orders');
     const boxes=Array.from(occupied,e=>e.getBoundingClientRect()).filter(r=>r.width&&r.height);
     next=placeClockTip(a,row.getBoundingClientRect(),size,view,boxes);
     if(!next){setPosition(null);return;}
