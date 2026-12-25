@@ -41,7 +41,7 @@ export class ShaderWarmth{
  /** Before the whole world is drawn in another way (straight to the screen, or through the finishing pass) every shader is needed anew. They are built while the old way goes on; `prepared` says when to change over. */
  prepare(scene:THREE.Scene,target:THREE.WebGLRenderTarget|null){
   const seen=new Set<string>(),todo:THREE.Object3D[]=[];
-  scene.traverseVisible(o=>{const m=(o as THREE.Mesh).material;if(!m||!(o as THREE.Mesh).geometry)return;const key=(Array.isArray(m)?m:[m]).map(x=>x.id).join()+((o as THREE.InstancedMesh).isInstancedMesh?'i':'')+((o as THREE.SkinnedMesh).isSkinnedMesh?'s':'')+(o.receiveShadow?'r':'');if(!seen.has(key)){seen.add(key);todo.push(o);}});
+  scene.traverseVisible(o=>{const m=(o as THREE.Mesh).material;if(!m||!(o as THREE.Mesh).geometry)return;const key=(Array.isArray(m)?m:[m]).map(x=>x.uuid).join()+((o as THREE.InstancedMesh).isInstancedMesh?'i':'')+((o as THREE.SkinnedMesh).isSkinnedMesh?'s':'')+(o.receiveShadow?'r':'');if(!seen.has(key)){seen.add(key);todo.push(o);}});
   this.plan={todo,built:[],target,since:this.picture};
  }
  /** Once a picture: a few more shaders are started. True when they are all there, or have taken too long. */
