@@ -54,7 +54,9 @@ const topOf=(sp:QuadId,f:number)=>{const A=anatomy(QUADS[sp]),T=A.spec.T;let i=0
 /** Where a rider sits, in the animal's standing frame. */
 export function seatOf(sp:QuadId){const b=topOf(sp,.06);return {y:b.top,z:b.z,half:b.half};}
 /** A band round the trunk at one place. */
-const band=(m:Model,sp:QuadId,f:number,col:string,w:number,over=.018)=>{const b=topOf(sp,f),h=b.top-b.low,x=b.half+over;for(const s of [-1,1])put(m,0,Q(col,'box',[.022,h*.62,w],[s*x,b.low+h*.19,b.z]),Q(col,'box',[.022,h*.3,w],[s*x,b.low+h*.8,b.z],[0,0,s*.75]),Q(col,'box',[.022,h*.27,w],[s*x*.62,b.low-.015,b.z],[0,0,-s*.95]));};
+const band=(m:Model,sp:QuadId,f:number,col:string,w:number,over=.018)=>{
+ const b=topOf(sp,f),H=(b.top-b.low)/2,y=(b.top+b.low)/2,N=8,at=(i:number):[number,number]=>{const a=(i+.5)/N*Math.PI*2,c=Math.cos(a),s=Math.sin(a),e=2/2.3;return [Math.sign(c)*Math.abs(c)**e*(b.half+over),y+Math.sign(s)*Math.abs(s)**e*(H+over)];};
+ for(let i=0;i<N;i++){const p=at(i),q=at(i+1),d=[q[0]-p[0],q[1]-p[1]],l=Math.hypot(d[0],d[1]);put(m,0,Q(col,'box',[.02,l*1.04,w],[p[0],p[1],b.z],[0,0,Math.atan2(-d[0],d[1])]));}};
 function bridle(m:Model,sp:QuadId,reins:boolean){
  const A=anatomy(QUADS[sp]),H=A.at[4],a=A.headAbs,S=A.spec.head,n=S.sec[Math.min(3,S.sec.length-2)],c=S.sec[1],p=(d:number,u:number,x:number):V=>[x,H[1]+Math.sin(a)*d+Math.cos(a)*u,H[2]+Math.cos(a)*d-Math.sin(a)*u];
  const e=.012,N:V[]=[p(n[0],n[1]+n[2]+e,-n[3]-e),p(n[0],n[1]+n[2]+e,n[3]+e),p(n[0],n[1]-n[2]-e,n[3]+e),p(n[0],n[1]-n[2]-e,-n[3]-e)];for(let i=0;i<4;i++)put(m,1,pole(HIDE,N[i],N[(i+1)%4],.022,3));

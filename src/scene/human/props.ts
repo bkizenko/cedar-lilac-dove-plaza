@@ -3,7 +3,7 @@
 import type {V3} from './skeleton';
 import {PAT,SLOT,Surface,bump,lerp,type Pat,type Ring,type Slot,type W} from './mesh';
 
-export type PropId='handgonne'|'musket'|'bayonetMusket'|'rifle'|'heavyGun'|'seedCloth'|'handful'|'armBasket'|'sheaves'|'tray'|'quern'|'handstone'|'quernLower'|'quernUpper'|'mortar'|'pestle'|'beam'|'twoHandScraper'|'tub'|'spindle'|'distaff'|'loom'|'shuttle'|'lapCloth'|'basketWork'|'board'|'dough'|'stoneSeat'|'core'|'hammerstone'|'anvil'|'hotBar'|'block'|'pot'|'hanging'|'shears'|'pail'|'rope'|'bowl'|'infant'|'digstick'|'paddle'|'stick'|'peel'|'sling'|'club'|'javelin'|'arrow'|'warbow';
+export type PropId='handgonne'|'musket'|'bayonetMusket'|'rifle'|'heavyGun'|'seedCloth'|'handful'|'armBasket'|'sheaves'|'tray'|'quern'|'handstone'|'quernLower'|'quernUpper'|'mortar'|'pestle'|'beam'|'twoHandScraper'|'tub'|'spindle'|'distaff'|'loom'|'shuttle'|'lapCloth'|'basketWork'|'board'|'dough'|'stoneSeat'|'core'|'hammerstone'|'anvil'|'hotBar'|'block'|'pot'|'hanging'|'shears'|'pail'|'rope'|'bowl'|'infant'|'digstick'|'paddle'|'stick'|'peel'|'sling'|'club'|'javelin'|'lance'|'arrow'|'warbow';
 const W0:W=[0,1];
 /** Colours of things, by slot. */
 export const PROP_TINTS:Record<number,string>={0:'#d3a277',1:'#3b2a1e',2:'#c9b78f',3:'#8f8a7d',4:'#efe7d2',5:'#a98d5c',6:'#a34d32',7:'#7a5638',8:'#6e7277',9:'#b89a76',10:'#a39d8f',11:'#6d675c',12:'#96703f',13:'#d6b45c',14:'#ef8a3c',15:'#a9684a',16:'#c9b78f'};
@@ -63,6 +63,7 @@ export const PROPS:Record<PropId,(s:Surface)=>void>={
  peel:s=>{rod(s,[0,-.5,0],[0,.72,0],.015,.014,S.wood);s.box([0,.7,0],[.28,.34,.014],W0,{slot:S.wood,pat:PAT.wood,top:[.86,.6]});s.ball([0,.88,.03],[.1,.1,.035],W0,{n:s.n([12,8,6,4]),slot:S.wool,pat:PAT.plain});},
  sling:s=>{for(const x of [-1,1])s.tube([[x*.004,0,0],[x*.02,.3,-.03],[x*.012,.56,0]],.0035,W0,{n:3,slot:S.hide});s.ball([0,.59,0],[.03,.034,.03],W0,{n:s.n([8,6,4,4]),slot:S.stone});},
  club:s=>{s.loft([[-.16,.014],[-.05,.016],[.2,.019],[.42,.034],[.56,.043],[.62,.028]].map(([y,r],i)=>({c:[0,y,0] as V3,x:r,f:r,w:W0,k:(a:number)=>1+(i>2?.1:.03)*Math.sin(a*3+i*2)})),{n:s.n([10,7,5,4]),slot:S.wood,pat:PAT.wood,capA:true,capB:true});},
+ lance:s=>{rod(s,[0,-1.15,0],[0,-.16,0],.02,.026,S.wood);rod(s,[0,.12,0],[0,2.3,0],.024,.013,S.wood);turned(s,[0,0,0],[[-.17,.026],[-.13,.03],[.08,.04],[.13,.026]],S.hide,PAT.hide);s.loft([[2.27,.024,.016],[2.36,.012,.034],[2.6,.002,.002]].map(([y,x,f])=>({c:[0,y,0] as V3,x,f,w:W0})),{n:6,slot:S.metal,pat:PAT.metal,capB:true});s.grid([[2.2,.02],[2.12,-.2],[2.05,-.42]].map(([y,z],i)=>[1,-1].map(k=>({p:[0,y+k*(i===2?.02:.09),z] as V3,w:W0,slot:S.red,pat:PAT.weave}))),{both:true});},
  javelin:s=>{rod(s,[0,-.62,0],[0,.74,0],.009,.011,S.wood);s.loft([[.72,.014,.012],[.78,.006,.022],[.9,.002,.002]].map(([y,x,f])=>({c:[0,y,0] as V3,x,f,w:W0})),{n:6,slot:S.metal,pat:PAT.metal,capB:true});},
  // Guns: the fist is at the wrist of the stock, the muzzle up +Y, the sights on +Z. Plain blocks, each a clear outline of its own.
  handgonne:s=>{rod(s,[0,-.42,0],[0,.4,0],.017,.02,S.wood);turned(s,[0,.36,0],[[0,.03],[.03,.036],[.32,.036],[.33,.044],[.38,.044]],S.deep,PAT.metal,{n:[8,6,6,4]});for(const y of [.4,.52])turned(s,[0,y,0],[[0,.041],[.03,.041]],S.dark,PAT.metal,{n:[8,6,6,4]});},

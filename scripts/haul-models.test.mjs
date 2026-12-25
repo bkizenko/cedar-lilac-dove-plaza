@@ -11,3 +11,10 @@ test('a wheel turns as far as the cart moves, and ten carts cost no more draws t
  for(const n of [1,10]){for(let f=0;f<3;f++){L.begin();for(let i=0;i<n;i++)L.vehicle('u'+i,'cart',new T.Matrix4().setPosition(i*3,0,f*r*Math.PI/4),3,{kind:'wood',share:1});L.end(false);}if(n===1)first=L.crowd.stats.draws;else assert.equal(L.crowd.stats.draws,first);}
  const o=L.crowd.skinAt(0),P=L.crowd.rows,at=(p)=>[0,1,2].map(i=>P[o+12+i*4]*p[0]+P[o+12+i*4+1]*p[1]+P[o+12+i*4+2]*p[2]+P[o+12+i*4+3]),hub=at([0,r,M.CART.cart.axleZ]);assert.ok(Math.abs(hub[1]-r)<1e-6);L.dispose();
 });
+test('riders: legs outside the horse, shafts and shield clear of its neck and body',async()=>{
+ const S=await import('../src/scene/human/skeleton.ts'),{sample}=await import('../src/scene/human/motions.ts'),{rideOver}=await import('../src/scene/human/work.ts'),F=await import('../src/scene/block/frame.ts'),{stand}=await import('../src/scene/human/gait.ts');
+ const seat=M.seatOf('horse'),size=1.29,k=1.65,half=seat.half*size,out=new Float32Array(F.BLOCK_FLOATS),p=S.newPose();
+ for(const mo of [null,'rideThrust','rideCouch','rideSlash'])for(const shield of [false,true])for(let i=0;i<12;i++){if(mo)sample(p,mo,i/12);else stand(p,i,.4,{});rideOver(p,i/12,!mo,shield);const s=F.solveBlock(p,'adult',out),J=F.blockJoints;
+  for(const j of [F.K.shinL,F.K.shinR,F.K.footL,F.K.footR])assert.ok(Math.abs(J[j][9])*k>half+.03,`${mo} leg ${j} ${(J[j][9]*k).toFixed(2)} ${half.toFixed(2)}`);
+  const R=s.toolR;for(let t=-.7;t<2;t+=.1){const x=(R[9]+R[3]*t)*k;if(mo!=='rideSlash')assert.ok(x<-.2,`${mo} ${i} shaft ${x.toFixed(2)} at ${t.toFixed(1)}`);}if(shield)assert.ok(s.toolL[9]*k>half+.15,`${mo} shield`);}
+});
