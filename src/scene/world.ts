@@ -146,6 +146,7 @@ import {siteRecord} from "@/game/slopeTiers";
 import {foundationBoxes} from "@/game/siteFoundation";
 import {hillFieldLines,HILL_RULES} from "@/game/hillFarming";
 import {carvedVariantFor,variantSpec,carvedBuildingSpec} from './buildingStyleMap';
+import {buildingNight} from './buildingTextures';
 import {buildCarvedMesh} from './carvedMesh';
 import {buildingGroundSupports} from './buildingGrounding';
 import * as THREE from "three";
@@ -1757,6 +1758,7 @@ export class WorldView {
     const dawn = Math.max(0, 1 - Math.abs(hour - (rise+.35)) * 0.55);
     const dusk = Math.max(0, 1 - Math.abs(hour - (set-.35)) * 0.5);
     const night = game.isNight();
+    buildingNight.value+=((night?1:0)-buildingNight.value)*.04; // lamps are lit and put out one after the other
     const wx = game.state.weather;
     const sn = game.seasonMix();
     const art=daylightArt(wx,night,sn.winter,elev);

@@ -10,6 +10,7 @@
  * render the identical shader. Weathering (moss on north faces and bases, soot near the roof ridge, rain streaks under eaves, sun bleach, wet
  * darkening) is computed in the shader from the world normal, the height above the building base and three season uniforms; nothing here
  * touches the simulation. Legacy switch: setBuildingTextureMode('legacy') returns to the single shared 256 px grain map. */
+import {PANE_BASE,paneGLSL} from './build3d/panes';
 export const MATERIAL_LAYERS=['thatch','reed','timber','plank','wattle','mudbrick','plaster','ashlar','rubble','slate','tile','hide','turf'] as const;
 export type MaterialLayer=typeof MATERIAL_LAYERS[number];
 export const LAYER_COUNT=MATERIAL_LAYERS.length;
@@ -105,6 +106,7 @@ const ID_LAYER:Record<string,MaterialLayer|null>={woodLight:'plank',woodMid:'tim
 /** The layer a part material draws with, or NO_LAYER. `course` is the civ swatch's construction course, `era` the building's age (stone is rubble before era 2, ashlar after). */
 export function layerForMat(mat:string,course?:string,era=2):number{
  let l:MaterialLayer|null|undefined;
+ if(course==='bare')return NO_LAYER; // sheet metal, glass, cast concrete: no hand-laid pattern
  if(course&&COURSE_LAYER[course])l=COURSE_LAYER[course];
  else if(mat in ID_LAYER)l=ID_LAYER[mat];
  else{const slot=mat.replace(/^.*[.:]/,'').replace(/\d+$/,'');l=slot.startsWith('wall')?(era>=3?'ashlar':era>=1?'plaster':'mudbrick'):slot.startsWith('roof')?(era>=2?'tile':'thatch'):slot==='trim'||slot==='accent'?'timber':slot==='cloth'?'hide':slot==='ground'?'mudbrick':slot==='dark'?null:null;}
@@ -119,13 +121,19 @@ export const LAYER_IS_ROOF=[1,1,0,0,0,0,0,0,0,1,1,1,1] as const;
 export type TextureUniforms={a:{value:unknown};b:{value:unknown};set:{value:number};bump:{value:number};wet:{value:number};sun:{value:number};moss:{value:number}};
 type ShaderLike={uniforms:Record<string,{value:unknown}>;vertexShader:string;fragmentShader:string};
 const arr=(a:readonly number[])=>a.map(v=>v.toFixed(2)).join(',');
-export const BUILDING_SHADER_KEY='bld-tex-v1';
+export const BUILDING_SHADER_KEY='bld-tex-v2-panes';
+/** How much lamplight shows in windows: 0 by day, 1 at night. One value for every building of every age; world.ts sets it. */
+export const buildingNight={value:0};
 /** Patch a MeshStandardMaterial shader (instanced, vertex coloured, flat shaded) to use the packed set. Call BEFORE patchSnowShader. */
 export function patchBuildingShader(shader:ShaderLike,u:TextureUniforms){
- shader.uniforms.uBldA=u.a;shader.uniforms.uBldB=u.b;shader.uniforms.uBldSet=u.set;shader.uniforms.uBldBump=u.bump;shader.uniforms.uBldWet=u.wet;shader.uniforms.uBldSun=u.sun;shader.uniforms.uBldMoss=u.moss;
- shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 bm;\nvarying vec4 vBm;\nvarying vec3 vBldN;\nvarying float vBldY;\nvarying vec3 vBldInst;')
+ shader.uniforms.uBldNight=buildingNight;shader.uniforms.uBldA=u.a;shader.uniforms.uBldB=u.b;shader.uniforms.uBldSet=u.set;shader.uniforms.uBldBump=u.bump;shader.uniforms.uBldWet=u.wet;shader.uniforms.uBldSun=u.sun;shader.uniforms.uBldMoss=u.moss;
+ shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 bm;\nvarying vec4 vBm;\nvarying vec3 vBldN;\nvarying float vBldY;\nvarying vec3 vBldInst;\nflat varying float vPane;\nflat varying float vPaneSeed;\nvarying float vBuilt;')
   .replace('#include <begin_vertex>',`#include <begin_vertex>
- vBm=bm;vBldY=position.y;
+ vBm=bm;vBldY=position.y;vPane=grain;vBuilt=1.0;vPaneSeed=bm.w;
+ #ifdef USE_INSTANCING
+  vBuilt=smoothstep(0.97,0.995,length(instanceMatrix[1].xyz)); // no lamps in a house still going up
+  vPaneSeed=fract(bm.w+fract(sin(dot(instanceMatrix[3].xz,vec2(12.9898,78.233)))*43758.5453));
+ #endif
  {vec3 bn=normal;vBldInst=vec3(0.0);
  #ifdef USE_INSTANCING
   bn=mat3(instanceMatrix)*bn;vBldInst=vec3(instanceMatrix[3].x,instanceMatrix[3].y,instanceMatrix[3].z);
@@ -135,6 +143,7 @@ export function patchBuildingShader(shader:ShaderLike,u:TextureUniforms){
 precision highp sampler2DArray;
 uniform sampler2DArray uBldA;uniform sampler2DArray uBldB;uniform float uBldSet;uniform float uBldBump;uniform float uBldWet;uniform float uBldSun;uniform float uBldMoss;
 varying vec4 vBm;varying vec3 vBldN;varying float vBldY;varying vec3 vBldInst;
+${paneGLSL}
 const float BLD_MOSS[13]=float[13](${arr(LAYER_MOSS)});
 const float BLD_ROOF[13]=float[13](${arr(LAYER_IS_ROOF)});
 vec2 bldHash2(vec2 p){p=vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3)));return fract(sin(p)*43758.5453);}
@@ -147,7 +156,7 @@ vec3 bldPerturb(vec3 pos,vec3 N,vec2 dH,float fd){vec3 sx=normalize(dFdx(pos)),s
  if(uBldSet>0.5&&vBm.x>0.002){
   bldOn=1.0;float lay=floor(vBm.x*255.0+0.5)-1.0,wear=vBm.y,hF=vBm.z,sd=vBm.w;
   vec2 off=bldHash2(vBldInst.xz*0.173+vBldInst.y)+sd*vec2(0.37,0.71);
-  vec2 uvT=vMapUv+off;vec4 A=texture(uBldA,vec3(uvT,lay));vec4 B=texture(uBldB,vec3(uvT,lay));
+  vec2 uvM=vMapUv;if(vPane>${(PANE_BASE-.5).toFixed(1)}){float pv=vPane-${PANE_BASE.toFixed(1)};uvM*=vec2(mod(floor(pv/128.0),128.0)*0.1,floor(mod(pv,128.0)/2.0)*0.2)/1.8*(mod(pv,2.0)>0.5?2.0:1.0);}vec2 uvT=uvM+off;vec4 A=texture(uBldA,vec3(uvT,lay));vec4 B=texture(uBldB,vec3(uvT,lay));
   float nz=texture(uBldA,vec3(uvT*0.23+off,lay)).g;
   diffuseColor.rgb*=A.rgb*1.14*mix(1.0,B.g,0.85);bldH=A.a;bldRough=clamp(B.r/0.9,0.5,1.15);
   vec3 N=normalize(vBldN);float up=N.y,side=1.0-abs(up);int li=int(lay);
@@ -160,12 +169,14 @@ vec3 bldPerturb(vec3 pos,vec3 N,vec2 dH,float fd){vec3 sx=normalize(dFdx(pos)),s
   bldTint=vec3(1.0)*(1.0-soot*0.55-streak*0.4-splash*0.5)*(1.0-0.22*uBldWet*(0.5+0.5*B.b));
   bldBleach=uBldSun*(0.5*smoothstep(0.3,0.9,up)+0.5*smoothstep(0.2,0.8,N.z))*(0.3+wear)*0.3;
   bldRough*=1.0-0.4*uBldWet;
- }else{diffuseColor.rgb*=mix(vec3(1.0),sampledDiffuseColor.rgb,vGrain);}
+ }else if(vPane<${(PANE_BASE-.5).toFixed(1)}){diffuseColor.rgb*=mix(vec3(1.0),sampledDiffuseColor.rgb,vGrain);}
+ if(vPane>${(PANE_BASE-.5).toFixed(1)}){paneDraw(diffuseColor.rgb,vMapUv,vPane,vPaneSeed);}
 #endif`)
   .replace('#include <alphamap_fragment>',`#include <alphamap_fragment>
  if(bldOn>0.5){diffuseColor.rgb*=bldTint;float bl=dot(diffuseColor.rgb,vec3(0.3,0.59,0.11));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(bl*1.1+0.02,bl*1.06+0.015,bl*0.98),bldBleach);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.17,0.21,0.09)*(0.7+0.6*bl),bldMoss);}`)
-  .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n roughnessFactor=clamp(roughnessFactor*bldRough,0.05,1.0);')
-  .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n if(bldOn>0.5&&uBldBump>0.0){normal=bldPerturb(-vViewPosition,normal,vec2(dFdx(bldH),dFdy(bldH))*uBldBump,faceDirection);}');
+  .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n roughnessFactor=clamp(roughnessFactor*bldRough,0.05,1.0);roughnessFactor=mix(roughnessFactor,0.16,paneGloss);')
+  .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n if(paneGloss>0.01){float fr=1.0-clamp(dot(normal,normalize(vViewPosition)),0.0,1.0);totalEmissiveRadiance+=paneGloss*(1.0-0.94*uBldNight)*(0.05+0.42*fr*fr*fr)*vec3(0.52,0.66,0.80);} // the sky in the glass\n totalEmissiveRadiance+=paneGlow*uBldNight*vBuilt*mix(vec3(1.0,0.52,0.17),vec3(0.95,0.86,0.70),paneTone)*1.25;')
+  .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n if(bldOn>0.5&&uBldBump>0.0){float bf=uBldBump*(1.0-smoothstep(0.012,0.05,fwidth(vMapUv.x)+fwidth(vMapUv.y)))*(1.0-paneGloss);if(bf>0.01)normal=bldPerturb(-vViewPosition,normal,vec2(dFdx(bldH),dFdy(bldH))*bf,faceDirection);} // relief fades out where it would only sparkle');
 }
 /** Per-vertex packing: bm = (layer, wear, height fraction within the part, per-part seed), all 0..255. */
 export const packBm=(layerPlus1:number,wear:number,hFrac:number,seed:number)=>[layerPlus1&255,Math.round(cl(wear)*255),Math.round(cl(hFrac)*255),Math.round(cl(seed)*255)] as const;

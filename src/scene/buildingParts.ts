@@ -6,6 +6,7 @@
  * base centre, entrance faces +Z. `pos` is the centre of the part's base
  * (y = bottom of the part before rotation about that base point). */
 import type {CarvedMaterialId} from './carvedPalette';
+import type {PaneSpec} from './build3d/panes';
 
 /** box: w × h × d. cylinder: size[0] = bottom diameter, size[2] = top diameter
  * (taper), size[1] = height. cone: size[0] = base diameter, size[1] = height.
@@ -15,8 +16,9 @@ import type {CarvedMaterialId} from './carvedPalette';
  * pyramid: square/rectangular base w × d (axis-aligned in the part frame),
  *   apex at height h; used for tower and gate caps so the cap really covers
  *   the masonry below (a 4-sided cone would be inset by 1/sqrt2).
- * hip: hipped roof, base w × d, ridge along Z shortened by `inset` at each end. */
-export type PartShape='box'|'cylinder'|'cone'|'prism'|'wedge'|'sphere'|'pyramid'|'hip';
+ * hip: hipped roof, base w × d, ridge along Z shortened by `inset` at each end.
+ * pane: one flat front w × h (d = 0) facing +Z before `rot`; its windows are drawn by the shader (build3d/panes.ts, field `pane`). */
+export type PartShape='box'|'cylinder'|'cone'|'prism'|'wedge'|'sphere'|'pyramid'|'hip'|'pane';
 /** Coarsest LOD tier at which a part is still drawn: 2 = core massing
  * (near, mid and far), 1 = near and mid, 0 = near-only detail. */
 export type LodTier=0|1|2;
@@ -36,12 +38,13 @@ export type Part={shape:PartShape;size:readonly [number,number,number];pos:reado
  ends?:readonly [readonly [number,number,number],readonly [number,number,number]];
  /** Present when this part belongs to a rotor that the layer turns (water wheel, sails). */
  anim?:PartAnim;
+ /** Shape 'pane' only: which front, how many windows. */pane?:PaneSpec;
  /** Cylinder only: depth (Z) multiplier on both rings, so a round wall can be an oval or a D-shaped end. Same triangles as the round cylinder. */
  oval?:number};
 export type BuildingSpec={family:string;variantKey:string;footprint:{w:number;d:number};parts:Part[];
  entry?:{x:number;z:number;width:number};notes:{reference:string};
  /** Optional per-spec swatch table (a CivSkin look): a part's `mat` is looked up here first, then in the carved palette. Absent for the neutral Village grammar. */
- materials?:Record<string,{hex:string;roughness:number;grain?:number;course?:string}>;
+ materials?:Record<string,{hex:string;roughness:number;grain?:number;course?:string;/** pattern scale: 2 = bricks half as big */fine?:number}>;
  /** Texture hints for the per-material set (buildingTextures.ts): building age (era) and wear 0 new .. 1 ruined; absent = era 2, wear .3 */
  tex?:{era:number;wear:number}};
 
@@ -145,7 +148,7 @@ export function floatingParts(spec:BuildingSpec,tolerance=.06){
 export const SPHERE_SEGMENTS={lon:8,lat:6} as const;
 export function partTriangles(p:Part){
  const n=p.sides??8;
- switch(p.shape){case 'box':return 12;case 'prism':return 8;case 'wedge':return 8;case 'hip':return 8;case 'pyramid':return 6;case 'cone':return n*2;case 'cylinder':return n*4;case 'sphere':return SPHERE_SEGMENTS.lon*2+SPHERE_SEGMENTS.lon*(SPHERE_SEGMENTS.lat-2)*2;}
+ switch(p.shape){case 'box':return 12;case 'prism':return 8;case 'wedge':return 8;case 'hip':return 8;case 'pyramid':return 6;case 'pane':return 2;case 'cone':return n*2;case 'cylinder':return n*4;case 'sphere':return SPHERE_SEGMENTS.lon*2+SPHERE_SEGMENTS.lon*(SPHERE_SEGMENTS.lat-2)*2;}
 }
 export function specTriangles(spec:BuildingSpec,tier:LodTier){return partsAtLod(spec,tier).reduce((sum,p)=>sum+partTriangles(p),0);}
 
