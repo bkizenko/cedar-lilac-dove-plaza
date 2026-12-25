@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+**Dec 25 · Prisoner death in transit.** [Native raid, casualty and Continue replay](docs/playtests/defense-custody-transit-dec25/README.md). The last captive’s death no longer leaves a temporary guard armed on hold. The former guard returned one spear and delivered 28 timber from the saved job. The original mature cooking replay and Mac verification remain open.
+
 **Dec 25 · Prisoner guard replacement.** [Direct handoff and strict Continue replay](docs/playtests/defense-custody-replacement-dec25/README.md). A former guard no longer carries an escort marker for a prisoner assigned to a replacement. Each live assignment still protects custody. The original mature cooking replay and Mac verification remain open.
 
 **Dec 25 · Prisoner escape after a second raid.** [Native raid and strict Continue replay](docs/playtests/defense-custody-renewal-dec25/README.md). If the final prisoner escapes on the custody sweep, the guard now continues the existing weapon return and saved job. The original mature cooking replay and Mac verification remain open.
