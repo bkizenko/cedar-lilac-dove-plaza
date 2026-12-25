@@ -8,3 +8,4 @@ node_modules
 
 .play/
 graphify-out/
+dist-static
