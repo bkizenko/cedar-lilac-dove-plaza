@@ -1,0 +1,65 @@
+typecheck	ok
+diagj-a.test.mjs	FAILED
+diagj-a.test.mjs	not ok 1 - jams a 21 {}
+diagj-a.test.mjs	  ---
+diagj-a.test.mjs	  duration_ms: 786251.088817
+diagj-a.test.mjs	  type: 'test'
+diagj-a.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/diagj-a.test.mjs:1:70'
+diagj-a.test.mjs	  failureType: 'testCodeFailure'
+diagj-a.test.mjs	  error: |-
+diagj-a.test.mjs	    so far Y2.0 people 57 {"walkHours":5.22,"still":2.36,"slow":6.78,"replansPerHour":42,"giveUps":4,"jam":0,"worst":3,"worstAt":[220,96,"steep ground"],"both":{"store front: someone standing":0.52,"steep ground: queue":0.46,"between houses: no route":0.32,"slope: someone standing":0.28,"steep ground: blocked ground":0.26,"steep ground: someone coming":0.24,"open ground: someone standing":0.1,"slope: queue":0.04,"between houses: blocked ground":0.03},"place":{"steep ground":0.99,"store front":0.56,"between houses":0.35,"slope":0.34,"open ground":0.12},"cause":{"someone standing":0.92,"queue":0.52,"blocked ground":0.34,"no route":0.33,"someone coming":0.26},"spots":[["222,96",126],["216,-192",64],["288,6",44],["6,-252",40]]}
+diagj-a.test.mjs	    so far Y4.0 people 73 {"walkHours":15.23,"still":5.5,"slow":5.98,"replansPerHour":45,"giveUps":131,"jam":0,"worst":3,"worstAt":[220,96,"steep ground"],"both":{"between houses: no route":1.88,"steep ground: blocked ground":0.63,"slope: no route":0.57,"store front: someone standing":0.48,"steep ground: queue":0.34,"store front: no route":0.23,"slope: queue":0.15,"store front: queue":0.13,"slope: someone standing":0.13},"place":{"between houses":1.91,"steep ground":1.13,"slope":0.96,"store front":0.95,"gate":0.32,"open ground":0.2,"field":0.02},"cause":{"no route":2.92,"blocked ground":0.88,"queue":0.78,"someone standing":0.78,"someone coming":0.15},"spots":[["210,-186",734],["174,-42",232],["210,-180",218],["42,-66",180]]}
+diagj-a.test.mjs	    so far Y6.0 people 86 {"walkHours":25.49,"still":11.82,"slow":5.16,"replansPerHour":68,"giveUps":332,"jam":0.04,"worst":6,"worstAt":[12,-256,"open ground"],"both":{"between houses: no route":3.33,"slope: no route":2.8,"store front: no route":1.67,"open ground: no route":1.08,"store front: someone standing":0.82,"steep ground: blocked ground":0.47,"gate: no route":0.27,"steep ground: queue":0.23,"steep ground: no route":0.14},"place":{"between houses":3.39,"slope":3.05,"store front":2.73,"open ground":1.2,"steep ground":0.93,"gate":0.45,"field":0.06,"bridge":0},"cause":{"no route":9.3,"someone standing":1.13,"blocked ground":0.67,"queue":0.57,"someone coming":0.15},"spots":[["210,-186",1452],["174,-42",1346],["210,-180",1074],["150,-144",678]]}
+diagj-a.test.mjs	    END Y6.4 people 95 {"walkHours":26.94,"still":11.7,"slow":5.14,"replansPerHour":70,"giveUps":334,"jam":0.04,"worst":6,"worstAt":[12,-256,"open ground"],"both":{"between houses: no route":3.16,"slope: no route":3.05,"store front: no route":1.58,"open ground: no route":1.04,"store front: someone standing":0.84,"steep ground: blocked ground":0.44,"gate: no route":0.26,"steep ground: queue":0.22,"steep ground: no route":0.13},"place":{"slope":3.29,"between houses":3.21,"store front":2.65,"open ground":1.15,"steep ground":0.89,"gate":0.43,"field":0.07,"bridge":0},"cause":{"no route":9.21,"someone standing":1.15,"blocked ground":0.64,"queue":0.55,"someone coming":0.14},"spots":[["174,-42",1538],["210,-186",1452],["210,-180",1074],["150,-144",870]]}
+diagj-a.test.mjs	  code: 'ERR_ASSERTION'
+diagj-a.test.mjs	  name: 'AssertionError'
+diagj-a.test.mjs	  operator: 'fail'
+diagj-a.test.mjs	  stack: |-
+diagj-b.test.mjs	FAILED
+diagj-b.test.mjs	not ok 1 - jams b 345 {}
+diagj-b.test.mjs	  ---
+diagj-b.test.mjs	  duration_ms: 787311.135809
+diagj-b.test.mjs	  type: 'test'
+diagj-b.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/diagj-b.test.mjs:1:70'
+diagj-b.test.mjs	  failureType: 'testCodeFailure'
+diagj-b.test.mjs	  error: |-
+diagj-b.test.mjs	    so far Y2.0 people 68 {"walkHours":5.17,"still":1.71,"slow":4.09,"replansPerHour":60,"giveUps":2,"jam":0,"worst":2,"worstAt":[254,186,"store front"],"both":{"store front: someone standing":0.56,"steep ground: blocked ground":0.53,"open ground: someone standing":0.33,"store front: someone coming":0.08,"open ground: blocked ground":0.04,"between houses: someone standing":0.04,"store front: blocked ground":0.03,"slope: blocked ground":0.03,"slope: someone standing":0.02},"place":{"store front":0.68,"steep ground":0.54,"open ground":0.39,"slope":0.05,"between houses":0.05},"cause":{"someone standing":0.96,"blocked ground":0.64,"someone coming":0.08,"queue":0.03},"spots":[["42,318",96],["60,330",40],["252,186",32],["54,330",24]]}
+diagj-b.test.mjs	    so far Y4.0 people 146 {"walkHours":20.15,"still":2.93,"slow":4.21,"replansPerHour":60,"giveUps":5,"jam":0.04,"worst":6,"worstAt":[270,178,"open ground"],"both":{"steep ground: blocked ground":1.32,"store front: someone standing":0.27,"slope: no route":0.24,"open ground: blocked ground":0.23,"open ground: someone standing":0.15,"gate: someone standing":0.12,"open ground: no route":0.12,"steep ground: no route":0.08,"slope: someone standing":0.06},"place":{"steep ground":1.41,"open ground":0.52,"store front":0.37,"slope":0.36,"gate":0.14,"between houses":0.1,"field":0.03},"cause":{"blocked ground":1.62,"someone standing":0.68,"no route":0.45,"queue":0.1,"someone coming":0.07,"waits for a route":0.01},"spots":[["42,318",920],["72,-120",116],["216,174",98],["252,186",68]]}
+diagj-b.test.mjs	    END Y4.8 people 165 {"walkHours":29.52,"still":3.33,"slow":4.51,"replansPerHour":52,"giveUps":21,"jam":0.03,"worst":6,"worstAt":[270,178,"open ground"],"both":{"steep ground: blocked ground":1.21,"slope: no route":0.48,"open ground: blocked ground":0.24,"store front: someone standing":0.22,"gate: someone standing":0.17,"slope: someone standing":0.14,"slope: blocked ground":0.14,"open ground: someone standing":0.12,"open ground: no route":0.11},"place":{"steep ground":1.28,"slope":0.81,"open ground":0.51,"store front":0.36,"gate":0.21,"between houses":0.13,"field":0.02},"cause":{"blocked ground":1.64,"no route":0.75,"someone standing":0.72,"queue":0.15,"someone coming":0.06,"waits for a route":0.01},"spots":[["42,318",1238],["12,306",160],["216,174",122],["72,-120",116]]}
+diagj-b.test.mjs	  code: 'ERR_ASSERTION'
+diagj-b.test.mjs	  name: 'AssertionError'
+diagj-b.test.mjs	  operator: 'fail'
+diagj-b.test.mjs	  stack: |-
+diagj-b.test.mjs	    natural (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/diag-jams.mjs:10:23)
+diagj-d.test.mjs	FAILED
+diagj-d.test.mjs	not ok 1 - jams d 345 x
+diagj-d.test.mjs	  ---
+diagj-d.test.mjs	  duration_ms: 788157.788702
+diagj-d.test.mjs	  type: 'test'
+diagj-d.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/diagj-d.test.mjs:1:70'
+diagj-d.test.mjs	  failureType: 'testCodeFailure'
+diagj-d.test.mjs	  error: |-
+diagj-d.test.mjs	    so far Y2.0 people 68 {"walkHours":5.19,"still":8.68,"slow":4.94,"replansPerHour":47,"giveUps":12,"jam":0,"worst":3,"worstAt":[288,144,"steep ground"],"both":{"steep ground: no route":3.69,"store front: no route":1.87,"steep ground: blocked ground":0.9,"between houses: no route":0.57,"store front: someone standing":0.31,"open ground: no route":0.3,"open ground: blocked ground":0.25,"slope: blocked ground":0.22,"between houses: someone standing":0.18},"place":{"steep ground":4.65,"store front":2.23,"between houses":0.83,"open ground":0.59,"slope":0.36,"field":0.01},"cause":{"no route":6.46,"blocked ground":1.4,"someone standing":0.61,"queue":0.19,"someone coming":0.01},"spots":[["288,144",306],["288,150",304],["288,192",158],["126,288",136]]}
+diagj-d.test.mjs	    so far Y4.0 people 87 {"walkHours":15.71,"still":7.42,"slow":4.59,"replansPerHour":69,"giveUps":21,"jam":0.27,"worst":4,"worstAt":[284,190,"store front"],"both":{"between houses: no route":2.18,"steep ground: no route":1.7,"store front: no route":1.11,"store front: someone standing":0.68,"steep ground: blocked ground":0.39,"store front: queue":0.36,"slope: blocked ground":0.17,"open ground: no route":0.15,"open ground: blocked ground":0.12},"place":{"between houses":2.33,"store front":2.21,"steep ground":2.17,"open ground":0.35,"slope":0.28,"field":0.06,"gate":0.01},"cause":{"no route":5.22,"someone standing":0.98,"blocked ground":0.72,"queue":0.44,"someone coming":0.06},"spots":[["-120,-276",1196],["282,192",350],["288,144",312],["288,150",306]]}
+diagj-d.test.mjs	    END Y5.2 people 75 {"walkHours":22.69,"still":6.61,"slow":4,"replansPerHour":57,"giveUps":38,"jam":0.19,"worst":4,"worstAt":[284,190,"store front"],"both":{"between houses: no route":2.3,"steep ground: no route":1.21,"store front: no route":1.18,"store front: someone standing":0.57,"store front: queue":0.28,"steep ground: blocked ground":0.27,"slope: blocked ground":0.12,"open ground: no route":0.1,"open ground: blocked ground":0.08},"place":{"between houses":2.42,"store front":2.1,"steep ground":1.54,"open ground":0.25,"slope":0.24,"field":0.05,"gate":0.02},"cause":{"no route":4.9,"someone standing":0.8,"blocked ground":0.51,"queue":0.35,"someone coming":0.05},"spots":[["-120,-276",1836],["282,192",358],["288,144",320],["288,150",308]]}
+diagj-d.test.mjs	  code: 'ERR_ASSERTION'
+diagj-d.test.mjs	  name: 'AssertionError'
+diagj-d.test.mjs	  operator: 'fail'
+diagj-d.test.mjs	  stack: |-
+diagj-d.test.mjs	    natural (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/diag-jams.mjs:10:23)
+diagj-c.test.mjs	FAILED
+diagj-c.test.mjs	not ok 1 - jams c 77 x
+diagj-c.test.mjs	  ---
+diagj-c.test.mjs	  duration_ms: 798036.50933
+diagj-c.test.mjs	  type: 'test'
+diagj-c.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/diagj-c.test.mjs:1:70'
+diagj-c.test.mjs	  failureType: 'testCodeFailure'
+diagj-c.test.mjs	  error: |-
+diagj-c.test.mjs	    so far Y2.0 people 57 {"walkHours":4.04,"still":3.52,"slow":3.09,"replansPerHour":43,"giveUps":4,"jam":0,"worst":2,"worstAt":[-173,-261,"store front"],"both":{"slope: no route":1.47,"store front: blocked ground":0.82,"store front: someone standing":0.33,"store front: no route":0.33,"open ground: someone standing":0.12,"steep ground: blocked ground":0.11,"slope: blocked ground":0.08,"between houses: someone standing":0.07,"store front: queue":0.05},"place":{"slope":1.55,"store front":1.54,"open ground":0.14,"between houses":0.14,"steep ground":0.12,"field":0.03},"cause":{"no route":1.8,"blocked ground":1.09,"someone standing":0.54,"queue":0.1},"spots":[["-72,-120",160],["318,114",108],["-78,-126",54],["-174,-258",42]]}
+diagj-c.test.mjs	    so far Y4.0 people 83 {"walkHours":14.39,"still":3.71,"slow":4.91,"replansPerHour":33,"giveUps":24,"jam":0.02,"worst":4,"worstAt":[-135,3,"slope"],"both":{"store front: no route":0.46,"steep ground: no route":0.45,"slope: no route":0.44,"steep ground: queue":0.43,"between houses: no route":0.43,"steep ground: blocked ground":0.28,"store front: blocked ground":0.25,"store front: someone standing":0.2,"slope: blocked ground":0.19},"place":{"steep ground":1.18,"store front":0.97,"slope":0.68,"between houses":0.5,"open ground":0.36,"field":0.02,"gate":0.01},"cause":{"no route":1.85,"blocked ground":0.84,"queue":0.56,"someone standing":0.37,"someone coming":0.08},"spots":[["-372,-78",234],["-372,-42",176],["-348,-66",170],["-72,-120",160]]}
+diagj-c.test.mjs	    END Y5.3 people 106 {"walkHours":22.6,"still":5.04,"slow":5.42,"replansPerHour":30,"giveUps":167,"jam":0.08,"worst":4,"worstAt":[-135,3,"slope"],"both":{"steep ground: blocked ground":0.85,"open ground: no route":0.64,"store front: no route":0.63,"steep ground: queue":0.55,"steep ground: no route":0.42,"gate: no route":0.41,"slope: no route":0.31,"between houses: no route":0.28,"store front: someone standing":0.23},"place":{"steep ground":1.83,"store front":1.07,"open ground":0.85,"slope":0.51,"gate":0.42,"between houses":0.34,"field":0.02},"cause":{"no route":2.69,"blocked ground":1.24,"queue":0.66,"someone standing":0.39,"someone coming":0.05},"spots":[["-138,-42",586],["186,-72",416],["-132,0",342],["-372,-42",318]]}
+diagj-c.test.mjs	  code: 'ERR_ASSERTION'
+diagj-c.test.mjs	  name: 'AssertionError'
+diagj-c.test.mjs	  operator: 'fail'
+diagj-c.test.mjs	  stack: |-
+diagj-c.test.mjs	    natural (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/diag-jams.mjs:10:23)
