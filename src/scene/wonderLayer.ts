@@ -11,6 +11,7 @@ import {stageOfLabour,STAGE_COUNT} from '../game/wonderDefs';
 import {skinSignature,type CivSkin} from './civSkin';
 import type {CivId} from './civStyles';
 import {hashSeed} from './buildingParts';
+import {lateWonder} from './build3d/late/wonders';
 import type {WonderRecord} from '../game/wonderRecords';
 export type {WonderRecord};
 
@@ -23,6 +24,7 @@ export const WONDER_SCALE:Record<string,{xz:number;y:number}>={
  citadel:{xz:1.15,y:1.6},starFort:{xz:1.2,y:1.5},exhibitionHall:{xz:1.25,y:1.5},electricTower:{xz:1.05,y:2.2},greatDam:{xz:1.2,y:2},openArchive:{xz:1.2,y:1.6},longClock:{xz:1.05,y:2.2},pilgrimShrine:{xz:1.1,y:1.8},university:{xz:1.15,y:1.6},library:{xz:1.15,y:1.6},terraceGarden:{xz:1.2,y:1.3},
  stoneCircle:{xz:1.15,y:1.7},amphitheatre:{xz:1.2,y:1.3},greatWall:{xz:1.2,y:1.5},aqueduct:{xz:1.2,y:1.6},stepwell:{xz:1.1,y:1.5},
 };
+const TRUE_SIZE={xz:1,y:1};
 export const wonderScaleOf=(family:string)=>WONDER_SCALE[family]??{xz:1.15,y:1.45};
 export class WonderLayer{
  private scene:THREE.Scene;private material=createCarvedMaterial();private entries=new Map<string,Entry>();private frame=0;
@@ -31,6 +33,7 @@ export class WonderLayer{
  static levelOf(r:WonderRecord){return r.project?Math.min(STAGE_COUNT-1,stageOfLabour(r.progress,1)):STAGE_COUNT;}
  /** The kit spec for a record under a skin at a construction level (pure; exported for tests and the harness). Level 4 is the finished wonder. */
  static specFor(r:WonderRecord,skin:CivSkin|null,level=WonderLayer.levelOf(r)):BuildingSpec{
+  if(!r.look||!Object.keys(r.look).length){const late=lateWonder(r.family,{skin,era:r.era??4,wealth:r.wealth??.6,seed:hashSeed(r.seed,'wonder',r.id),w:r.w,d:r.d,level,key:`wonder.${r.id}.${level}.${skin?skinSignature(skin):'-'}`});if(late)return late;}
   const civ:CivId=skin?.grammar??'aureline',options:WonderOptions={footprint:{w:r.w,d:r.d},era:r.era??3,wealth:r.wealth??.6,...((r.look??{}) as WonderOptions),...(skin?.palette?{palette:skin.palette,signature:skin.wonder.signature}:{}),...(level<STAGE_COUNT?{stage:level}:{})};
   const plan=generateWonderKit({v:1,seed:hashSeed(r.seed,'wonder',r.id),civ,family:r.family,options});
   return {...plan.spec,variantKey:`wonder.${r.id}.${level}.${skin?skinSignature(skin):'-'}`,materials:plan.materials};
@@ -48,7 +51,7 @@ export class WonderLayer{
    let mesh=e.meshes.get(tier);
    if(!mesh){mesh=new THREE.InstancedMesh(carvedGeometry(buildCarvedMesh(e.spec,tier)),this.material,1);mesh.name=`wonder-${key}#${tier}`;mesh.frustumCulled=false;mesh.castShadow=tier<2;mesh.receiveShadow=true;this.scene.add(mesh);e.meshes.set(tier,mesh);}
    const hw=r.w/2,hd=r.d/2,y=Math.min(groundAt(r.x,r.z),groundAt(r.x-hw,r.z-hd),groundAt(r.x+hw,r.z-hd),groundAt(r.x-hw,r.z+hd),groundAt(r.x+hw,r.z+hd));
-   q4.setFromAxisAngle(up,r.yaw);p3.set(r.x,y,r.z);{const k=wonderScaleOf(r.family);s3.set(k.xz,k.y,k.xz);}m4.compose(p3,q4,s3);
+   q4.setFromAxisAngle(up,r.yaw);p3.set(r.x,y,r.z);{const k=e.spec.family==='late-wonder'?TRUE_SIZE:wonderScaleOf(r.family);s3.set(k.xz,k.y,k.xz);}m4.compose(p3,q4,s3);
    mesh.setMatrixAt(0,m4);mesh.count=1;mesh.instanceMatrix.needsUpdate=true;mesh.visible=true;
   }
   // drop stale stages and tiers that were not used for a while

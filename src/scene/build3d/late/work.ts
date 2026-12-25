@@ -25,7 +25,7 @@ function below(parts:readonly Part[],cut:number):Part[]{
  return out;
 }
 /** Nothing hangs in the air, at any distance: what loses its support goes, or is left out of the coarser versions. */
-const settle=(parts:Part[],spec:BuildingSpec)=>{for(let n=0;n<5;n++){const f=new Set(floatingParts({...spec,parts}));if(!f.size)break;parts=parts.filter((_,i)=>!f.has(i));}
+export const settle=(parts:Part[],spec:BuildingSpec)=>{for(let n=0;n<5;n++){const f=new Set(floatingParts({...spec,parts}));if(!f.size)break;parts=parts.filter((_,i)=>!f.has(i));}
  for(const t of [2,1,0] as const)for(let n=0;n<5;n++){const seen=partsAtLod({...spec,parts},t),f=new Set(floatingParts({...spec,parts:seen}).map(i=>seen[i]));if(!f.size)break;parts=parts.flatMap(p=>!f.has(p)?[p]:p.onlyFrom!==undefined&&p.onlyFrom>=t?[]:t===0?[]:[{...p,lod:(t-1) as Part['lod']}]);}
  return parts;};
 export function underWork(spec:BuildingSpec,stage:number,look:LateLook,r:Rng):BuildingSpec{

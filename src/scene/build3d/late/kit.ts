@@ -15,12 +15,12 @@ const YAW:Record<Face,number>={f:0,b:Math.PI,l:-Math.PI/2,r:Math.PI/2};
 export const PROUD=.03;
 /** What a building may cost at the middle and far distance, in triangles. Small parts are the first to stay behind; nothing may float. */
 export const LATE_CAPS={mid:360,far:130} as const;
-export function thin(parts:Part[]):Part[]{
+export function thin(parts:Part[],caps:{mid:number;far:number}=LATE_CAPS):Part[]{
  const out=parts.slice(),box=parts.map(partBounds),near=(a:Bounds,b:Bounds)=>a.minX<=b.maxX+.06&&a.maxX>=b.minX-.06&&a.minY<=b.maxY+.06&&a.maxY>=b.minY-.06&&a.minZ<=b.maxZ+.06&&a.maxZ>=b.minZ-.06,
  // same rule as floatingParts, with the boxes worked out once
  floats=(live:{i:number}[])=>{const todo:number[]=[],left=new Set<number>();live.forEach((q,j)=>box[q.i].minY<=.06?todo.push(j):left.add(j));while(todo.length&&left.size){const b=box[live[todo.pop()!].i];for(const j of left)if(near(box[live[j].i],b)){left.delete(j);todo.push(j);}}return [...left];},
  size=(p:Part)=>p.shape==='pane'?p.size[0]*p.size[1]:Math.max(p.size[0]*p.size[1],p.size[1]*p.size[2],p.size[0]*p.size[2]);
- for(const [tier,cap] of [[2,LATE_CAPS.far],[1,LATE_CAPS.mid]] as const){
+ for(const [tier,cap] of [[2,caps.far],[1,caps.mid]] as const){
   const at=()=>out.map((p,i)=>({p,i})).filter(q=>q.p.lod>=tier&&(q.p.onlyFrom??0)<=tier),drop=(i:number)=>{const p=out[i];out[i]=p.onlyFrom&&p.onlyFrom>=tier?{...p,lod:tier,onlyFrom:3 as LodTier}:{...p,lod:(tier-1) as LodTier};};
 const keep=new Set<number>(out.flatMap((p,i)=>p.shape==='box'&&p.lod===2&&p.size[1]>=1.2&&Math.max(p.size[0],p.size[2])<=.24?[i]:[])); // posts that carry something
   for(let round=0;round<5;round++){

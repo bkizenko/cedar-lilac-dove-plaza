@@ -8,6 +8,7 @@ import {carvedBuildingSpec} from '../../src/scene/buildingStyleMap.ts';
 import {buildCarvedMesh} from '../../src/scene/carvedMesh.ts';
 import {generateMaterialSet} from '../../src/scene/buildingTextures.ts';
 import {samplePane,PANE_BASE,paneDecode} from '../../src/scene/build3d/panes.ts';
+import {WonderLayer,wonderScaleOf} from '../../src/scene/wonderLayer.ts';
 import {specTriangles} from '../../src/scene/buildingParts.ts';
 
 const plan=JSON.parse(readFileSync(process.argv[2],'utf8')),out=process.argv[3];
@@ -24,6 +25,8 @@ const person=buildCarvedMesh(personSpec,2),labels=[],stats=[];
 plan.items.forEach((it,i)=>{const cx=(i%cols-(cols-1)/2)*cell,cz=(Math.floor(i/cols))*cellZ;
  if(it.blank)return;
  const base=BUILDINGS[it.type]??{w:it.w,d:it.d},fw=it.w??base.w,fd=it.d??base.d;let spec=null,err='';
+ if(it.wonder){const k=wonderScaleOf(it.wonder);try{spec=WonderLayer.specFor({id:it.id??i+1,team:0,family:it.wonder,x:0,z:0,w:fw,d:fd,yaw:0,seed:it.seed??7,progress:1,era:it.era??6,wealth:.7},it.civ?presetSkin(it.civ):null,it.level??4);const m=buildCarvedMesh(spec,it.tier??tier);if(spec.family!=='late-wonder'){m.positions=m.positions.map((v,j)=>v*(j%3===1?k.y:k.xz));}push(m,cx,cz,it.yaw??plan.turn??.5);stats.push([it.label??it.wonder,...[0,1,2].map(t=>specTriangles(spec,t)),'-']);}catch(e){err=String(e.message);}
+  labels.push({x:cx,z:cz+cellZ*.46,text:(it.label??it.wonder)+(err?' ERR '+err:'')});return;}
  try{spec=carvedBuildingSpec({worldSeed:it.seed??11,id:it.id??i+1,type:it.type,era:it.era??4,...(it.civ?{skin:presetSkin(it.civ)}:{}),...(it.habitat?{habitat:it.habitat}:{}),settlementSeed:it.town??1,footprint:{w:fw,d:fd},prosperity:it.prosperity??.7,...(it.storeys?{storeys:it.storeys}:{}),...(it.extra??{})});}catch(e){err=String(e.message);}
  if(spec){push(buildCarvedMesh(spec,it.tier??tier),cx,cz,it.yaw??plan.turn??.5);stats.push([it.label??it.type,specTriangles(spec,0),specTriangles(spec,1),specTriangles(spec,2),Math.max(...spec.parts.map(p=>p.pos[1]+p.size[1])).toFixed(1)]);}
  if(plan.people!==false)push(person,cx+fw/2+.5,cz+fd/2+.3,0);
