@@ -16,3 +16,4 @@
 .hw-fighter-orders>b{min-width:34px;font-size:22px;text-align:right}
 .hw-fighter p{position:absolute;left:50%;top:60%;transform:translateX(-50%);padding:4px 10px;border-radius:8px;background:#181410cc}
 @media(max-width:1280px){.hw-fighter-orders{bottom:64px}}
+body:has(.hw-fighter) .hw-sel,body:has(.hw-fighter) .hw-dock,body:has(.hw-fighter) .hw-tray{display:none}

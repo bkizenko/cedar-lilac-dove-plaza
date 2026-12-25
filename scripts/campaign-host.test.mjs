@@ -2,7 +2,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {Game} from '../src/game/sim.ts';import {encodeGame,decodeGame} from '../src/game/persistence.ts';import {mulberry32} from '../src/game/rng.ts';
 import {tickRivalInvasion} from '../src/game/rivalInvasion.ts';import {heartOfHost,ofHost} from '../src/game/campaign/host.ts';import {societyRelation} from '../src/game/societyRelations.ts';
-import {enableCombatDoctrine} from '../src/game/combatDoctrine.ts';
+import {musterRelief} from '../src/game/campaign/relief.ts';import {enableCombatDoctrine} from '../src/game/combatDoctrine.ts';
 function world({wall=false,ours=26,theirs=8,age=1,attacker=1,target=2}={}){
  Math.random=mulberry32(5);const g=new Game();g.reset(123456,10,{siegeVersion:1});g.enterIsland();g.checkVictory=()=>{};g.world.heights.fill(4);g.vision.fill(2);Object.assign(g.state,{units:[],trees:[],wildlife:[],conflict:'quiet',time:4000,encounter:undefined});enableCombatDoctrine(g);
  const put=(type,x,z,team)=>{const b=g.makeBld(type,x,z,team);b.build=1;b.hp=b.maxHp;g.state.buildings.push(b);return b;};g.state.buildings=[];
@@ -32,4 +32,17 @@ test('a march survives saving and loading, and a war that is over frees everyone
 });
 test('between two rivals a war fought out ends in a peace that holds a while',{timeout:300000},()=>{
  const {g,c}=world({ours:14,theirs:12});const {end}=follow(g,c,1200);console.log(end.phase,end.outcome);for(let i=0;i<11000&&g.isFoe(1,2)&&g.tribe(2).alive&&g.tribe(1).alive;i++){g.state.encounter=undefined;g.state.paused=false;g.step(.1);}if(g.tribe(2).alive&&g.tribe(1).alive)assert.ok(!g.isFoe(1,2),'somebody had enough');
+});
+test('a second town sends relief: it gathers, marches and falls on the besiegers',{timeout:300000},()=>{
+ const {g,c}=world({wall:true,ours:30,theirs:10,age:2});const b=g.makeBld('townhall',150,300,2);b.build=1;b.hp=b.maxHp;g.state.buildings.push(b);g.rebuildWalk();for(let i=0;i<24;i++){const u=g.spawnUnit(i%3===2?'archer':'spearman',146+i%6,306+Math.floor(i/6),2);u.militia=true;u.maturesAt=0;u.homeHall=b.id;}
+ const seen=new Set();let men=0,close=1e9;const {end}=follow(g,c,1300,()=>{for(const r of g.state.reliefs??[]){seen.add(r.stage);men=Math.max(men,r.first);const l=g.state.units.filter(u=>u.host===r.id&&u.hp>0);for(const u of l)close=Math.min(close,Math.hypot(u.x-110,u.z));}});
+ console.log([...seen],men,Math.round(close),end.phase,end.outcome);assert.ok(seen.has('march')&&seen.has('fight'),[...seen].join());assert.ok(men>=5);assert.ok(close<90,'they came to the town');
+ for(let i=0;i<100;i++)g.step(.1);assert.equal(g.state.units.filter(u=>u.host!==undefined&&!g.state.rivalInvasion.campaigns.some(c=>c.id===u.host&&['marching','siege'].includes(c.phase))).length,0,'they go home after');
+});
+test('an ally sends a host only when it has a chance, and is then at war with the besieger; one word sends them home',()=>{
+ const {g,c,hall}=world({ours:14,theirs:6});const b=g.makeBld('townhall',150,300,0);b.build=1;b.hp=b.maxHp;g.state.buildings.push(b);g.rebuildWalk();for(let i=0;i<18;i++){const u=g.spawnUnit('spearman',146+i%6,306+Math.floor(i/6),0);u.militia=true;u.maturesAt=0;}
+ const foes=g.state.units.filter(u=>u.team===1&&u.type!=='worker');c.phase='siege';c.armyIds=foes.map(u=>u.id);c.initialArmy=foes.length;foes.forEach((u,i)=>{u.x=70+i%5;u.z=Math.floor(i/5);});assert.equal(g.isFoe(0,1),false);
+ const save=foes.map(u=>u.dmg);for(const u of foes)u.dmg=900;assert.equal(musterRelief(g,0,c,hall),null,'not against such odds');foes.forEach((u,i)=>u.dmg=save[i]);
+ const r=musterRelief(g,0,c,hall);assert.ok(r&&r.ids.length>=5&&r.ids.length<=12,JSON.stringify(r));assert.ok(g.isFoe(0,1));assert.equal(decodeGame(encodeGame(g)).state.reliefs.length,1);
+ c.phase='withdrawn';for(let i=0;i<30;i++)g.step(.1);assert.equal(g.state.reliefs.length,0);assert.ok(g.state.units.every(u=>u.host!==r.id));
 });

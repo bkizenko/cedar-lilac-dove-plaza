@@ -1,4 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
+import {Game} from '../src/game/sim.ts';import {coreStartOptions,defaultStartOptions,newWorldArgs} from '../src/game/startOptions.ts';
 import {seeded,world,rivals,run,extraHall} from './civs-fixture.mjs';
 import {newAbroad,seasonAbroad,repairAbroad} from '../src/game/civs/abroad.ts';
 import {peoplesRoom,roomFor} from '../src/game/civs/room.ts';
@@ -30,9 +31,16 @@ test('the last of a starving people walk to a neighbour who has room, and an hei
  const g=world(6),s=g.state,[a,b]=rivals(g).filter(id=>g.tribe(id).alive);assert.ok(a!==undefined&&b!==undefined);if(!s.buildings.some(x=>x.team===b&&x.type==='townhall'&&x.hp>0))assert.ok(extraHall(g,b,20));
  let left=0;for(const u of s.units)if(u.team===a&&u.hp>0&&u.type!=='leader'&&++left>4)u.hp=0;run(g,1);
  const t=g.tribe(a);t.food=0;t.foodLots={};for(const id of [0,b]){g.tribe(id).food=9000;g.tribe(id).foodLots={provisions:9000};}
- const walls=s.buildings.length;const n=lastLeave(g,a);if(n){assert.ok(n<=4);assert.ok(s.units.filter(u=>u.team===a&&u.hp>0&&u.type!=='leader').length<=1,'only one still bound to a task may follow later');assert.equal(s.buildings.length,walls,'the village is left standing');}
+ const walls=s.buildings.length;const n=lastLeave(g,a);if(n){assert.ok(n<=4);for(const u of s.units.filter(u=>u.team===a&&u.hp>0&&u.type!=='leader'))assert.ok(u.scout||u.expedition||u.trade||/^Fetching our goods/.test(u.workReason),`only those out on a task may follow later: ${u.workReason}`);assert.equal(s.buildings.length,walls,'the village is left standing');}
  else assert.ok(![0,b].some(id=>{const h=s.buildings.find(x=>x.team===id&&x.type==='townhall'&&x.hp>0),c=g.campOf(a);return h&&g.finished(h)&&!g.isFoe(a,id)&&g.popNow(id)<g.popCap(id)&&g.workBoard.connected(g,c.x,c.z,h.x,h.z);}),'nobody could take them');
  const was=t.name;ensureDecisions(g).breakaways.push({hall:1,parent:a,since:0,stage:'breakaway',pressure:1,distance:100,reasons:[],newTeam:b,resolution:'recognised'});t.alive=false;
  while(g.popNow(b)<8){const c=g.campOf(b);g.spawnUnit('worker',c.x+3,c.z+3,b);}
  assert.equal(heirsTakeName(g,a),b);assert.equal(g.tribe(b).name,was);assert.equal(t.name,'Old '+was);
+});});
+// For a day nobody ever arrived in a new game: a newer building rule asked newcomers to have explored the shore before they landed, and the test world of this file did not have that rule.
+test('in a world as the new game page starts it, people from abroad find a shore, quickly, and build on cleared ground',()=>{seeded(73,()=>{
+ const g=new Game();g.reset(2000,21,{...newWorldArgs(coreStartOptions(defaultStartOptions())).request});g.enterIsland();const s=g.state,t0=performance.now();
+ const r=landArrival(g,{id:900,at:0,lands:0,side:'n',kind:'landSeekers',people:16},undefined,16);assert.ok(r,'landed');assert.ok(performance.now()-t0<6000,`took ${performance.now()-t0} ms`);
+ const own=s.buildings.filter(b=>b.team===r.team);assert.ok(own.length>=4);
+ for(const b of own)assert.equal(s.trees.some(n=>n.amount>0&&Math.abs(n.x-b.x)<b.w/2&&Math.abs(n.z-b.z)<b.d/2),false,`a tree stands in the ${b.type}`);
 });});

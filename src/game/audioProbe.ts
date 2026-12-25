@@ -1,6 +1,7 @@
 /** Reads real game state into a WorldAudio snapshot for ProceduralAudio. Read-only: never mutates the game, never touches
  *  rendering or simulation rules. Throttled by the caller (about 2 Hz is plenty). */
 import type {Game} from './sim';
+import {snowLies} from './snow';
 import type {WorldAudio,Emitter} from './proceduralAudio';
 import {toolFor,footstepFor,type SfxKind} from '../scene/audioMix';
 import {collectGatherings,type GatherBuilding,type GatherPerson} from '../scene/gatheringMusic';
@@ -39,7 +40,7 @@ export function probeWorld(game:Game,cam:Cam,seed:number,paused:boolean,mood:'pe
   if(d<90)people++;if(d<14)crowd++;
   const moving=Math.abs(u.vx)+Math.abs(u.vz)>.15;
   if((u.order==='attack'||u.order==='attackmove')&&u.cd>0&&d<140)continue; // blows are heard when they land (fightSounds.ts), never at random
-  if(moving){if(d<30)add(wet(u.x,u.z)?'step_water':footstepFor(season==='Winter'?'snow':'grass'),u.x,u.z);continue;}
+  if(moving){if(d<30)add(wet(u.x,u.z)?'step_water':footstepFor(snowLies(game)?'snow':'grass'),u.x,u.z);continue;}
   const tool=toolFor(u.order,u.job); // Mining and recorded chopping are timed to the visible strike. Building remains silent.
   if(tool&&tool!=='axe'&&tool!=='hammer'&&tool!=='pick'&&d<70)add(tool,u.x,u.z);
  }

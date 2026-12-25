@@ -12,6 +12,8 @@ import {materialTable,CIV_IDS,CIVS} from '../src/scene/civStyles.ts';
 import {carvedBuildingSpec,carvedVariantFor,CARVED_TYPES} from '../src/scene/buildingStyleMap.ts';
 import {specTriangles,partsAtLod,specBounds,renderTierForDistance} from '../src/scene/buildingParts.ts';
 import {carvedSwatch,CARVED_MATERIAL_IDS} from '../src/scene/carvedPalette.ts';
+import {isEarly} from '../src/scene/build3d/index.ts';
+import {IMPOSTOR_TRIANGLES} from '../src/scene/carvedMesh.ts';
 import {CarvedBuildingLayer} from '../src/scene/carvedBuildingLayer.ts';
 import {buildSkins,ensureSkins,skinOfTeam,validSkinsState} from '../src/game/skinState.ts';
 import {cultureForCiv,cultureForSkin} from '../src/scene/civPeople.ts';
@@ -32,7 +34,8 @@ test('registry: every civ bible is a preset skin, the ten approved are marked, e
 test('adding a skin is one data object: registerSkin(spec) draws houses, halls and markets with no code change',()=>{
  const s=registerSkin({id:'test-plum',name:'Plum Court',base:'hanrei',palette:{roof:'#5a2a6a',wall:'#efe0c0'},banner:'swallow',emblem:'crescentStar'});
  assert.equal(skinById('test-plum'),s);assert.equal(s.palette.roof.hex,'#5a2a6a');assert.equal(s.grammar,'hanrei');assert.equal(s.palette.wall2.hex,presetSkin('hanrei').palette.wall2.hex,'omitted fields inherit');
- for(const type of ['house','townhall','market']){const spec=carvedBuildingSpec(input(type,s));assert.ok(spec.family.startsWith('civ.hanrei.'),type);assert.ok(resolvable(spec));assert.equal(spec.materials['hanrei.roof'].hex,'#5a2a6a');}
+ for(const type of ['house','townhall','market']){const early=carvedBuildingSpec(input(type,s)),kin=carvedBuildingSpec(input(type,presetSkin('hanrei')));assert.equal(early.family,'early:'+type);assert.ok(resolvable(early));assert.notEqual(early.materials['b.tile'].hex,kin.materials['b.tile'].hex,'its own roof colour');assert.deepEqual(early.ground,kin.ground,'the same way of building');
+  const spec=carvedBuildingSpec(input(type,s,{era:5}));assert.ok(spec.family.startsWith('civ.hanrei.'),type);assert.ok(resolvable(spec));assert.equal(spec.materials['hanrei.roof'].hex,'#5a2a6a');}
 });
 test('approved presets look exactly as approved: the skin path emits the same parts and materials as the civ bible, for every role, era and seed',()=>{
  for(const civ of APPROVED_CIVS)for(const role of ROLE_LIST)for(const era of [1,3,5])for(const seed of [3,11]){
@@ -94,7 +97,8 @@ test('live path: skin grammars draw homes, halls and markets inside their footpr
   for(const type of CARVED_TYPES){
    const plain=carvedBuildingSpec(input(type,null)),spec=carvedBuildingSpec(input(type,skin));assert.ok(spec,type);
    assert.ok(resolvable(spec),`${sid} ${type} materials`);
-   if(ROLE_OF_TYPE[type]){assert.ok(spec.family.startsWith('civ.'+skin.grammar+'.'),`${sid} ${type} ${spec.family}`);}
+   if(isEarly(type,3)){assert.equal(spec.family,'early:'+type);assert.ok(spec.materials['b.timber']&&spec.materials['b.cloth'],'its own stuffs');}
+   else if(ROLE_OF_TYPE[type]){assert.ok(spec.family.startsWith('civ.'+skin.grammar+'.'),`${sid} ${type} ${spec.family}`);}
    else{assert.equal(spec.family,plain.family,`${type} keeps its family`);assert.ok(spec.materials?.plaster&&spec.materials.tile,'repainted');}
    const b=specBounds(spec),f=fp(type);assert.ok(b.maxX-b.minX<=f.w+.01&&b.maxZ-b.minZ<=f.d+.01,`${sid} ${type} footprint`);
    const t=[0,1,2].map(i=>specTriangles(spec,i));assert.ok(t[0]<=CAPS.near&&t[1]<=CAPS.mid&&t[2]<=CAPS.far,`${sid} ${type} budget ${t}`);assert.ok(t[2]>0);
@@ -129,7 +133,7 @@ test('layer: four societies in one view, each in its own skin, stay instanced an
 test('layer: a skin building far away is one impostor card, painted from its own palette',()=>{
  const scene=new THREE.Scene(),layer=new CarvedBuildingLayer(scene);
  layer.sync([{worldSeed:2,type:'townhall',id:1,era:3,footprint:fp('townhall'),settlementSeed:0,skin:skinById('civ:sandrill'),x:900,y:0,z:0,yaw:0}],new THREE.Vector3(0,40,0));
- assert.equal(layer.stats().triangles,4);layer.dispose();
+ assert.equal(layer.stats().triangles,IMPOSTOR_TRIANGLES);assert.equal(layer.stats().drawCalls,1);layer.dispose();
 });
 
 test('wonders wear their owner\'s skin: unique per record, signature landmark and palette from the skin, within the wonder budget',()=>{

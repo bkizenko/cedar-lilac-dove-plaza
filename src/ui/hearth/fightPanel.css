@@ -12,3 +12,4 @@
 .hw-camp-row>button:not(.hw-order){height:44px;font:700 22px/1 inherit;color:inherit;background:rgba(var(--hw-tint,255,236,190),.07);border:1px solid var(--hw-line);border-radius:var(--hw-r-m);cursor:pointer}.hw-camp-row button:disabled{opacity:.4;cursor:default}.hw-camp-row .is-attack{grid-column:auto;min-height:44px;display:flex;justify-content:center;align-items:center}
 
 .hw-band-deals{display:grid;gap:6px}.hw-band-deals .hw-row{align-items:stretch}.hw-band-deals .hw-btn-wide b{margin-left:auto}.hw-band-deals select{min-height:44px;flex:1 1 150px}.hw-band-here{display:grid;gap:6px}.hw-band-here p{margin:0;font-size:14px;line-height:1.35}.hw-bands-title{margin:4px 0 8px}
+.hw-mil-hint{margin:0;font-size:14px;color:var(--hw-dim)}
