@@ -1,0 +1,36 @@
+typecheck	ok
+siege-means.test.mjs	ok	# pass 9
+war-peace.test.mjs	FAILED
+war-peace.test.mjs	not ok 7 - in peace a town is bought: the seat is never for sale, a low price is refused, the logs are carried over
+war-peace.test.mjs	  ---
+war-peace.test.mjs	  duration_ms: 26022.939805
+war-peace.test.mjs	  type: 'test'
+war-peace.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/war-peace.test.mjs:42:1'
+war-peace.test.mjs	  failureType: 'testCodeFailure'
+war-peace.test.mjs	  error: |-
+war-peace.test.mjs	    the town is theirs
+war-peace.test.mjs	    
+war-peace.test.mjs	    2 !== 1
+war-peace.test.mjs	    
+war-peace.test.mjs	  code: 'ERR_ASSERTION'
+war-peace.test.mjs	  name: 'AssertionError'
+war-peace.test.mjs	  expected: 1
+war-peace.test.mjs	  actual: 2
+war-peace.test.mjs	--
+war-peace.test.mjs	not ok 9 - the player buys a town, and answers an envoy who wants his
+war-peace.test.mjs	  ---
+war-peace.test.mjs	  duration_ms: 5508.052448
+war-peace.test.mjs	  type: 'test'
+war-peace.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/war-peace.test.mjs:51:1'
+war-peace.test.mjs	  failureType: 'testCodeFailure'
+war-peace.test.mjs	  error: |-
+war-peace.test.mjs	    The expression evaluated to a falsy value:
+war-peace.test.mjs	    
+war-peace.test.mjs	      assert.ok(e)
+war-peace.test.mjs	    
+war-peace.test.mjs	  code: 'ERR_ASSERTION'
+war-peace.test.mjs	  name: 'AssertionError'
+war-peace.test.mjs	  expected: true
+war-peace.test.mjs	  operator: '=='
+campaign-host.test.mjs	ok	# pass 7
+rival-invasion.test.mjs	ok	# pass 13
