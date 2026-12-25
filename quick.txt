@@ -1,0 +1,15 @@
+scripts/late-buildings.test.mjs
+scripts/carved-buildings.test.mjs
+scripts/building-textures.test.mjs
+scripts/civ-skin.test.mjs
+scripts/civ-architecture.test.mjs
+scripts/building-behaviour-wealth-tiers.test.mjs
+scripts/late-city-render-budget.test.mjs
+scripts/carved-lines.test.mjs
+scripts/carved-layer-eviction.test.mjs
+scripts/building-grounding.test.mjs
+scripts/age-medieval-buildings.test.mjs
+scripts/age-classical-buildings.test.mjs
+scripts/building-render-registry.test.mjs
+scripts/building-character.test.mjs
+scripts/renderer-observability.test.mjs
