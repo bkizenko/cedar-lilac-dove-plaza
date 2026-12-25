@@ -1,0 +1,17 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> test:one
+> node --import ./scripts/game-loader.mjs --test --test-concurrency=1 --test-name-pattern=daughter: scripts/town-walls.test.mjs
+
+player pieces raised in 240 s 10 then closed {"total":56,"natural":1,"built":55,"sites":0,"open":0,"gates":4,"gatesBuilt":4,"closed":1,"contiguous":1} hands fetched from the main town 0
+rival pieces raised in 240 s 29 then closed {"total":58,"natural":0,"built":58,"sites":0,"open":0,"gates":4,"gatesBuilt":4,"closed":1,"contiguous":1} hands fetched from the main town 0
+✔ daughter: a raided second town of the player walls itself with its own people, the quiet main town does not (33843.774351ms)
+✔ daughter: a raided second town of the rival walls itself with its own people, the quiet main town does not (23258.577148ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 59593.069405

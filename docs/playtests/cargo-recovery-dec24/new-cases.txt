@@ -1,0 +1,10 @@
+✔ a recovered bulk item carrier killed on its return drops exactly the same goods, even after strict reload (1981.911565ms)
+✔ a returning robber with a full parcel table retains all marked bulk goods on the body until a local parcel slot opens (1363.898291ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6621.630842

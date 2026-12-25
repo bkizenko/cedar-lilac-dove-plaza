@@ -1,25 +1,35 @@
 import type {Game} from './sim';
+import type {SupplyDrop} from './campAnchor';
 import type {Unit,FoodKind,ResKind} from './types';
 import {FOOD_KINDS,foodInventory,takeFoodLot,receiveFood} from './pantry';
 /** Refines the existing carry facade, exactly like pantry foodLots. Never extra goods. */
 export type CarriedFoodLots=Partial<Record<FoodKind,number>>;
 export const TRADE_FOOD_RULES={maximumUnits:200,tolerance:1e-7} as const;
+// Escrow is a stock ledger. Its aggregate follows the persisted trade quantity bound,
+// while a physical carrier or boat hold still validates against maximumUnits.
+export const LAND_FOOD_ESCROW_LIMIT=1e9;
 const sum=(v:CarriedFoodLots)=>FOOD_KINDS.reduce((n,k)=>n+(v[k]||0),0);
-export function validFoodLots(v:unknown,amount:number){
- if(!v||typeof v!=='object'||Array.isArray(v)||!Number.isFinite(amount)||amount<0||amount>TRADE_FOOD_RULES.maximumUnits)return false;
+export function validFoodLots(v:unknown,amount:number,maximum:number=TRADE_FOOD_RULES.maximumUnits){
+ if(!v||typeof v!=='object'||Array.isArray(v)||!Number.isFinite(amount)||amount<0||amount>maximum)return false;
  const lots=v as CarriedFoodLots;if(Object.keys(lots).some(k=>!FOOD_KINDS.includes(k as FoodKind)||typeof lots[k as FoodKind]!=='number'||!Number.isFinite(lots[k as FoodKind])||lots[k as FoodKind]!<=0))return false;
  return Math.abs(sum(lots)-amount)<=TRADE_FOOD_RULES.tolerance;
 }
 export function validCarriedFood(u:Unit){return u.carryFoodLots===undefined||u.carryType==='food'&&u.carry>0&&validFoodLots(u.carryFoodLots,u.carry)&&(u.carryFood===undefined||Object.keys(u.carryFoodLots).length===1&&(u.carryFoodLots[u.carryFood]||0)>0);}
 export function planFoodWithdrawal(g:Game,team:number,amount:number):CarriedFoodLots|null{
- if(!Number.isFinite(amount)||amount<=0||amount>TRADE_FOOD_RULES.maximumUnits)return null;
+ return planFoodLots(g,team,amount,TRADE_FOOD_RULES.maximumUnits);
+}
+export function planLandFoodEscrow(g:Game,team:number,amount:number):CarriedFoodLots|null{
+ return planFoodLots(g,team,amount,LAND_FOOD_ESCROW_LIMIT);
+}
+function planFoodLots(g:Game,team:number,amount:number,maximum:number):CarriedFoodLots|null{
+ if(!Number.isFinite(amount)||amount<=0||amount>maximum)return null;
  const stock=foodInventory(g.tribe(team)),lots:CarriedFoodLots={};let need=amount;
  for(const k of FOOD_KINDS){const n=Math.min(stock[k],need);if(n>0){lots[k]=n;need-=n;}if(need<1e-9)break;}
  return need<=1e-9?lots:null;
 }
 /** Preflight every kind before making one synchronous exact withdrawal. */
-export function commitFoodWithdrawal(g:Game,team:number,lots:CarriedFoodLots){
- const amount=sum(lots);if(!validFoodLots(lots,amount))return false;const stock=foodInventory(g.tribe(team));
+export function commitFoodWithdrawal(g:Game,team:number,lots:CarriedFoodLots,maximum:number=TRADE_FOOD_RULES.maximumUnits){
+ const amount=sum(lots);if(!validFoodLots(lots,amount,maximum))return false;const stock=foodInventory(g.tribe(team));
  if(FOOD_KINDS.some(k=>(lots[k]||0)>stock[k]+1e-9))return false;
  for(const k of FOOD_KINDS)if(lots[k])takeFoodLot(g,team,k,lots[k]!);return true;
 }
@@ -39,8 +49,10 @@ export function withdrawCarriedFood(u:Unit,amount:number,kind?:FoodKind):Carried
  return taken;
 }
 /** Normal full delivery seam keeps the scalar until the caller records delivery/clears it. */
-export function receiveCarriedFood(g:Game,team:number,u:Unit){
- for(const [kind,amount] of Object.entries(carriedFoodLots(u)))if(amount)receiveFood(g,team,amount,kind as FoodKind,'receipt',team===u.team&&!u.trade&&!u.tributeJourney&&!u.expedition&&!u.caravanRoute&&!u.coastalVoyageId?u:undefined);
+export function receiveCarriedFood(g:Game,team:number,u:Unit,drop?:SupplyDrop){
+ // The carrier can reach the store from the neighboring town's side of a boundary.
+ const local=team===u.team&&!u.trade&&!u.tributeJourney&&!u.expedition&&!u.caravanRoute&&!u.coastalVoyageId;
+ for(const [kind,amount] of Object.entries(carriedFoodLots(u)))if(amount)receiveFood(g,team,amount,kind as FoodKind,'receipt',local?(drop??u):undefined);
  delete u.carryFoodLots;
 }
 

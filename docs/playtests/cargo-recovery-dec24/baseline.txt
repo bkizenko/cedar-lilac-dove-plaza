@@ -1,0 +1,49 @@
+✖ a recovered bulk item carrier killed on its return drops exactly the same goods, even after strict reload (2139.567233ms)
+✖ a returning robber with a full parcel table retains all marked bulk goods on the body until a local parcel slot opens (831.770818ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6298.507694
+
+✖ failing tests:
+
+test at scripts/stolen-cargo.test.mjs:164:1
+✖ a recovered bulk item carrier killed on its return drops exactly the same goods, even after strict reload (2139.567233ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+  0 !== 1
+
+      at TestContext.<anonymous> (file:///workspace/scratch/2ee451f4f146/hearthwild/scripts/stolen-cargo.test.mjs:180:9)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.start (node:internal/test_runner/test:1292:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at scripts/stolen-cargo.test.mjs:186:1
+✖ a returning robber with a full parcel table retains all marked bulk goods on the body until a local parcel slot opens (831.770818ms)
+  AssertionError [ERR_ASSERTION]: a full table must retain the body
+      at TestContext.<anonymous> (file:///workspace/scratch/2ee451f4f146/hearthwild/scripts/stolen-cargo.test.mjs:194:9)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

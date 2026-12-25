@@ -1,6 +1,7 @@
 import {prepareFiniteRaid} from './finite-raid-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {withdrawingRaider} from '../src/game/demobilization.ts';
 import {Game} from '../src/game/sim.ts';
 import {emergencyResponse} from '../src/game/settlement.ts';
 import {WEAPONS,beginWeaponWork} from '../src/game/warfare.ts';
@@ -28,15 +29,24 @@ function fixture(){
 function worker(g,x=10){return g.spawnUnit('worker',x,48,0);}
 function run(g,seconds){for(let i=0;i<seconds*10;i++)g.step(.1);}
 
-test('priority switches release all old reservations before reassigning and work continues unselected',seededScenario(()=>{
+test('village priorities respect direct jobs until released and reassign free workers without crowding',seededScenario(()=>{
  const g=fixture(),people=[worker(g),worker(g,11),worker(g,12),worker(g,13)];
  for(const [i,u] of people.entries())Object.assign(u,{order:'gather',node:g.state.trees[i%2],job:'wood',jobLock:true,workCheckAt:9999,stuckT:10,blockedTask:g.state.forage[0].id,retryWorkAt:9999});
- g.setLaborPriority('food');assert.ok(people.every(u=>u.job==='food'&&u.order==='gather'));
+ g.setLaborPriority('food');
+ assert.ok(people.every((u,i)=>u.jobLock&&u.job==='wood'&&u.node===g.state.trees[i%2]));
+ for(const u of people)u.selected=true;
+ g.assignJob('auto');
+ g.clearSelect();
+ g.setLaborPriority('food');
+ assert.ok(people.every(u=>u.job==='food'&&u.order==='gather'));
  assert.ok(people.every(u=>!u.jobLock&&u.stuckT===0&&!u.selected));
- g.setLaborPriority('wood');assert.ok(people.every(u=>u.job==='wood'&&u.order==='gather'));
- assert.equal(people.filter(u=>u.node===g.state.trees[0]).length,2);
- assert.equal(people.filter(u=>u.node===g.state.trees[1]).length,2);
- // Logging now takes four times the former labor; allow a full load and its real return trip.
+ for(const node of g.state.forage)assert.equal(people.filter(u=>u.node===node).length,2);
+ // Non-emergency timber focus keeps some gatherers on their current trip.
+ g.setLaborPriority('wood');
+ const cutters=people.filter(u=>u.job==='wood'&&u.order==='gather');
+ assert.ok(cutters.length>0&&cutters.length<people.length);
+ assert.ok(people.every(u=>u.order==='gather'&&(u.job==='wood'?g.state.trees:g.state.forage).includes(u.node)));
+ for(const node of [...g.state.trees,...g.state.forage])assert.ok(people.filter(u=>u.node===node).length<=2);
  run(g,180);assert.ok(g.tribe(0).wood>0,'one priority change produces delivered timber');
  g.setLaborPriority('food');const before=g.state.forage.reduce((n,p)=>n+p.amount,0);run(g,90);
  assert.ok(g.state.forage.reduce((n,p)=>n+p.amount,0)<before,'workers deliver old cargo then gather the new resource');
@@ -51,21 +61,43 @@ test('paused crafting and recalled residents rejoin priorities without losing pa
  const restored=decodeGame(encodeGame(g));assert.equal(restored.state.units.find(p=>p.id===u.id).weaponWork.progress,9);
 }));
 
+function attackingRaider(g,x){
+ const e=g.spawnUnit('spearman',x,48,3);
+ e.hp=e.maxHp/3;
+ e.order='move';
+ e.seaRaid={x:96,z:48,goalX:0,goalZ:38,phase:'raid',thinkAt:0,departAt:g.state.time+480};
+ return e;
+}
+const beaten=e=>e.hp<e.maxHp/3&&(e.hp<=0||withdrawingRaider(e)&&!e.carry);
+
 test('idle armed civilians answer visible sea attacks on nearby buildings and actually fight',seededScenario(()=>{
  const g=fixture(),u=worker(g,10);u.selected=true;assert.equal(g.callToArms(),1);g.clearSelect();
  const hut=g.makeBld('hut',30,48,0);g.state.buildings.push(hut);g.rebuildWalk();
- const enemy=g.spawnUnit('spearman',36,48,3);enemy.hp=20;enemy.order='hold';
+ const enemy=attackingRaider(g,36);
  const stock=g.tribe(0).spears;assert.equal(u.order,'hold');
  assert.equal(emergencyResponse(g,u,.1),true);assert.equal(u.target,enemy);
- run(g,35);assert.ok(enemy.hp<=0,JSON.stringify({enemyHP:enemy.hp,unitHP:u.hp,order:u.order,x:u.x,z:u.z,enemyX:enemy.x,enemyZ:enemy.z,reason:u.workReason,emergency:u.emergency,paused:g.state.paused,ended:g.state.ended}));assert.ok(u.hp>0);
+ run(g,35);assert.ok(beaten(enemy),JSON.stringify({hp:enemy.hp,phase:enemy.seaRaid?.phase,order:enemy.order}));assert.ok(u.hp>0);
  assert.equal(u.militia,false,'the defender automatically resumes civilian work after the raid');assert.equal(g.tribe(0).spears,stock+1,'the real weapon returns to storage once');
 }));
 
 test('loaded civilians defend before delivery then return cargo and emergency equipment exactly once',seededScenario(()=>{
- const g=fixture(),u=worker(g);Object.assign(u,{order:'return',carry:5,carryType:'wood'});
- const enemy=g.spawnUnit('spearman',13,48,3);enemy.hp=1;enemy.order='hold';
- const stock=g.tribe(0).spears;run(g,1);assert.ok(enemy.hp<=0);assert.equal(u.carry,5);
- run(g,40);assert.equal(u.emergency,undefined);assert.equal(u.type,'worker');assert.ok(g.tribe(0).wood>=5,'original cargo delivered before taking another load');assert.equal(g.tribe(0).spears,stock);assert.ok(g.tribe(0).wood>=5);
+ const g=fixture(),u=worker(g),hall=g.state.buildings[0];
+ g.state.autoWorkEnabled=false;
+ const p=g.interactionSpot(u,hall);
+ Object.assign(u,{x:p.x,z:p.z,order:'return',carry:5,carryType:'wood'});
+ const enemy=attackingRaider(g,13);
+ const stock=g.tribe(0).spears;
+ run(g,1);
+ assert.equal(u.emergency?.autoArmed,true);
+ assert.equal(u.target,enemy);
+ assert.equal(u.carry,5);assert.equal(g.tribe(0).wood,0);
+ assert.equal(g.tribe(0).spears,stock-1);
+ run(g,40);
+ assert.ok(beaten(enemy),JSON.stringify({hp:enemy.hp,phase:enemy.seaRaid?.phase,order:enemy.order}));
+ assert.equal(u.emergency,undefined);assert.equal(u.type,'worker');assert.equal(u.carry,0);
+ assert.equal(g.tribe(0).wood,5);assert.equal(g.tribe(0).spears,stock);
+ run(g,10);
+ assert.equal(g.tribe(0).wood,5);assert.equal(g.tribe(0).spears,stock);
 }));
 
 test('alarm does not reveal unseen invaders or recall a distant armed expedition',seededScenario(()=>{

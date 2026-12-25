@@ -8,7 +8,8 @@ function fixture() {
   g.enterIsland();
   g.world.heights.fill(4);
   Object.assign(g.state, { buildings: [], units: [], trees: [], stones: [], forage: [], weather: "clear" });
-  g.clockState = () => ({ period: "Afternoon" });
+  const clock = g.clockState.bind(g);
+  g.clockState = () => ({ ...clock(), period: "Afternoon" });
   g.vision.fill(2);
   return g;
 }
@@ -34,6 +35,7 @@ function walk(g, mode) {
     g.step(1 / 30); tickGates(g);
     const d = Math.hypot(u.x - px, u.z - pz); maxStep = Math.max(maxStep, d); px = u.x; pz = u.z;
   }
+  assert.deepEqual(g.simulationErrors, []);
   return { u, gate, maxStep };
 }
 test("open gate: a unit inside the ring walks out through the gate with no teleport", () => {

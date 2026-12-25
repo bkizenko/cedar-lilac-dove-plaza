@@ -1,0 +1,484 @@
+TAP version 13
+# [hearthwild save] rejected: validHaulageProjects
+# [hearthwild save] rejected: validHaulageProjects
+# [hearthwild save] rejected: validHaulageProjects
+# [hearthwild save] rejected: !obj(b)||!Number.isSafeInteger(b.id)||b.id<1||b.id>=s.nextId||ids.has(b.id)||!Nu…
+# [hearthwild save] rejected: validBoatPractice
+# (node:16251) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: native water use and finite delivery earn a paid scout prototype; replacement builder/save, real sailing/service and demonstrated adoption conserve inputs
+ok 1 - native water use and finite delivery earn a paid scout prototype; replacement builder/save, real sailing/service and demonstrated adoption conserve inputs
+  ---
+  duration_ms: 18798.677917
+  type: 'test'
+  ...
+# [hearthwild save] rejected: !obj(e)||!num(e.originX)||!num(e.originZ)||Math.abs(e.originX)>HALF||Math.abs(e.…
+# [hearthwild save] rejected: !obj(e)||!num(e.originX)||!num(e.originZ)||Math.abs(e.originX)>HALF||Math.abs(e.…
+# [hearthwild save] rejected: !obj(e)||!num(e.originX)||!num(e.originZ)||Math.abs(e.originX)>HALF||Math.abs(e.…
+# [hearthwild save] rejected: !obj(e)||!num(e.originX)||!num(e.originZ)||Math.abs(e.originX)>HALF||Math.abs(e.…
+# [hearthwild save] rejected: !obj(e)||!num(e.originX)||!num(e.originZ)||Math.abs(e.originX)>HALF||Math.abs(e.…
+# (node:16287) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a loaded crew explores real connected water and reveals fog without losing or remotely crediting goods
+ok 2 - a loaded crew explores real connected water and reveals fog without losing or remotely crediting goods
+  ---
+  duration_ms: 1231.843208
+  type: 'test'
+  ...
+# Subtest: Explore works for a selected vessel or an embarked passenger, without empty hands
+ok 3 - Explore works for a selected vessel or an embarked passenger, without empty hands
+  ---
+  duration_ms: 952.980167
+  type: 'test'
+  ...
+# Subtest: normal simulation dispatch advances survey boats and their live vision
+ok 4 - normal simulation dispatch advances survey boats and their live vision
+  ---
+  duration_ms: 1075.626292
+  type: 'test'
+  ...
+# Subtest: survey completion returns to the original mooring; boat and crew persist until a landing order
+ok 5 - survey completion returns to the original mooring; boat and crew persist until a landing order
+  ---
+  duration_ms: 1255.134
+  type: 'test'
+  ...
+# Subtest: a hungry crew returns, while hidden enemies do not cancel exploration
+ok 6 - a hungry crew returns, while hidden enemies do not cancel exploration
+  ---
+  duration_ms: 695.569375
+  type: 'test'
+  ...
+# Subtest: manual sailing stops the survey and keeps cargo; an empty uncrewed hull does not inherit an active survey
+ok 7 - manual sailing stops the survey and keeps cargo; an empty uncrewed hull does not inherit an active survey
+  ---
+  duration_ms: 957.506958
+  type: 'test'
+  ...
+# Subtest: boat exploration intent survives strict save/load and restores physical movement on the authored test terrain
+ok 8 - boat exploration intent survives strict save/load and restores physical movement on the authored test terrain
+  ---
+  duration_ms: 1533.039625
+  type: 'test'
+  ...
+# Subtest: real goods, item batches, water and provisions all slow residents progressively, including armed people
+ok 9 - real goods, item batches, water and provisions all slow residents progressively, including armed people
+  ---
+  duration_ms: 829.863833
+  type: 'test'
+  ...
+# Subtest: vessel slowing uses everyone’s goods; moving cargo between passengers cannot improve helm speed
+ok 10 - vessel slowing uses everyone’s goods; moving cargo between passengers cannot improve helm speed
+  ---
+  duration_ms: 669.561042
+  type: 'test'
+  ...
+# Subtest: the recall horn cancels boat scouting, sails to a real dock and disembarks the same loaded crew
+ok 11 - the recall horn cancels boat scouting, sails to a real dock and disembarks the same loaded crew
+  ---
+  duration_ms: 1184.636458
+  type: 'test'
+  ...
+# Subtest: cold water preparation queues the survey; candidate searches stay within their per-review budget
+ok 12 - cold water preparation queues the survey; candidate searches stay within their per-review budget
+  ---
+  duration_ms: 789.375334
+  type: 'test'
+  ...
+# Subtest: able boarded rowers increase pace with diminishing gains while waiting and cargo do not help
+ok 13 - able boarded rowers increase pace with diminishing gains while waiting and cargo do not help
+  ---
+  duration_ms: 771.218792
+  type: 'test'
+  ...
+# {"scenario":"paid NPC coastal round trip","team":1,"partner":2,"boatId":709,"actorId":690,"elapsed":160.89999999999515,"metrics":{"boardings":2,"landings":2,"sailMeters":10.803424979379562,"walkMeters":19.30345118700873,"foodUsed":0.6468135943551225,"waterUsed":0.15359999999999951,"offered":12,"received":7,"delivered":7,"returned":1},"automaticDispatch":true,"paidHull":{"wood":40,"stone":4,"workSeconds":150},"saveAtSea":true,"legacyPaidVoyageWithoutNewMemoryResumed":true,"saveWithForeignCargoBeforeHomeCredit":true,"interruptionResumed":true,"paidNeed":{"type":"fibreWorkshop","wood":8,"stone":2},"scope":"Controlled disconnected-shore fixture with fixed existing docks and observed partner; not autonomous dock/fleet commissioning or natural-map frequency"}
+# (node:16321) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: paid NPC hull and same captain physically barter across disconnected shores, save at sea and bring finite goods home
+ok 14 - paid NPC hull and same captain physically barter across disconnected shores, save at sea and bring finite goods home
+  ---
+  duration_ms: 7550.83675
+  type: 'test'
+  ...
+# Subtest: a growing port pays for both homes and the dock from its original stores
+ok 15 - a growing port pays for both homes and the dock from its original stores
+  ---
+  duration_ms: 3414.383875
+  type: 'test'
+  ...
+# Subtest: ordinary NPC opportunity review pays and builds its own local dock and hull, then loads and completes a physical voyage
+not ok 16 - ordinary NPC opportunity review pays and builds its own local dock and hull, then loads and completes a physical voyage
+  ---
+  duration_ms: 4986.621
+  type: 'test'
+  location: '<repo>/scripts/coastal-trade.test.mjs:54:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Need one free adult with a physical route to the dock bench
+
+    0 !== 1
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/coastal-trade.test.mjs:57:53)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: a loaded captain physically walks from a distant home cache and saves before boarding without losing cargo
+ok 17 - a loaded captain physically walks from a distant home cache and saves before boarding without losing cargo
+  ---
+  duration_ms: 5292.916417
+  type: 'test'
+  ...
+# Subtest: two rival crews pay for separate hulls, physically exchange opposite surplus and return useful finite cargo
+ok 18 - two rival crews pay for separate hulls, physically exchange opposite surplus and return useful finite cargo
+  ---
+  duration_ms: 5379.137458
+  type: 'test'
+  ...
+# Subtest: a small paid boat can use an actually observed beach without requiring a foreign formal dock
+ok 19 - a small paid boat can use an actually observed beach without requiring a foreign formal dock
+  ---
+  duration_ms: 4210.382042
+  type: 'test'
+  ...
+# Subtest: an unpaid blocked player-port preference reconsiders an observed reachable rival without replacing the paid own dock
+ok 20 - an unpaid blocked player-port preference reconsiders an observed reachable rival without replacing the paid own dock
+  ---
+  duration_ms: 4083.913334
+  type: 'test'
+  ...
+# Subtest: cache arrival releases the builder with no cargo when housing left no exportable surplus or a hull is promised
+ok 21 - cache arrival releases the builder with no cargo when housing left no exportable surplus or a hull is promised
+  ---
+  duration_ms: 2341.6785
+  type: 'test'
+  ...
+# native C6 qualification {"time":87.4999999999993,"ended":null,"playerSurvivors":1,"sawRecovery":true,"reloaded":true,"finished":true,"travelled":108.8231466742318,"body":[{"id":5145,"x":434.5062754100538,"y":2.62199658058367,"z":-285.052270584362,"hp":48,"carry":0,"reason":"Coastal trade completed — crew, boat and cargo physically home"}],"voyage":"complete"}
+# (node:16369) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: loss of a real hull preserves body position, cargo and stock and creates no substitute canoe
+ok 22 - loss of a real hull preserves body position, cargo and stock and creates no substitute canoe
+  ---
+  duration_ms: 1.977625
+  type: 'test'
+  ...
+# Subtest: actual canStep grants water mobility only to recovery marker and preserves radius/solids/bounds
+ok 23 - actual canStep grants water mobility only to recovery marker and preserves radius/solids/bounds
+  ---
+  duration_ms: 0.452666
+  type: 'test'
+  ...
+# Subtest: actual steer recovery advances by bounded physical steps to actual dry shore
+ok 24 - actual steer recovery advances by bounded physical steps to actual dry shore
+  ---
+  duration_ms: 2.142833
+  type: 'test'
+  ...
+# Subtest: dynamic obstacle retains survivor and cargo and no 120-second release occurs
+ok 25 - dynamic obstacle retains survivor and cargo and no 120-second release occurs
+  ---
+  duration_ms: 0.177917
+  type: 'test'
+  ...
+# Subtest: sea exploration retains its actual pack/report beyond old deadline instead of freeing an offshore body
+ok 26 - sea exploration retains its actual pack/report beyond old deadline instead of freeing an offshore body
+  ---
+  duration_ms: 0.338333
+  type: 'test'
+  ...
+# Subtest: recovery validation rejects malformed path/clock/phantom canoe; capture returns to prisoner executor
+ok 27 - recovery validation rejects malformed path/clock/phantom canoe; capture returns to prisoner executor
+  ---
+  duration_ms: 0.49025
+  type: 'test'
+  ...
+# Subtest: native hull-loss coastal survivor swims ashore under normal Game.step, reloads midwater and returns finite cargo only at cache
+ok 28 - native hull-loss coastal survivor swims ashore under normal Game.step, reloads midwater and returns finite cargo only at cache
+  ---
+  duration_ms: 12706.087875
+  type: 'test'
+  ...
+# [hearthwild save] rejected: validCoastalTradeState
+# (node:16413) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: no hull: the rival pays a real hull, crews it with healthy adults, explores, returns and reports only what it saw
+ok 29 - no hull: the rival pays a real hull, crews it with healthy adults, explores, returns and reports only what it saw
+  ---
+  duration_ms: 19802.637292
+  type: 'test'
+  ...
+# Subtest: the finished commission is reviewed promptly, waits for home reserves and survives Continue without a second payment
+ok 30 - the finished commission is reviewed promptly, waits for home reserves and survives Continue without a second payment
+  ---
+  duration_ms: 6366.841
+  type: 'test'
+  ...
+# Subtest: home water is protected before mustering and a smaller supplied crew can still sail
+ok 31 - home water is protected before mustering and a smaller supplied crew can still sail
+  ---
+  duration_ms: 1977.375833
+  type: 'test'
+  ...
+# Subtest: an existing idle hull is reused; a dead crewmate’s pack stays aboard, total crew loss loses the report but not the hull
+ok 32 - an existing idle hull is reused; a dead crewmate’s pack stays aboard, total crew loss loses the report but not the hull
+  ---
+  duration_ms: 4504.693541
+  type: 'test'
+  ...
+# Subtest: provision exhaustion turns the voyage home early and leftover food returns to the cache
+ok 33 - provision exhaustion turns the voyage home early and leftover food returns to the cache
+  ---
+  duration_ms: 1854.829708
+  type: 'test'
+  ...
+# Subtest: per-society rejection reasons: partner known, no crew, no hull materials; cancel before departure refunds packs
+ok 34 - per-society rejection reasons: partner known, no crew, no hull materials; cancel before departure refunds packs
+  ---
+  duration_ms: 7402.850542
+  type: 'test'
+  ...
+# Subtest: old saves without sea exploration load as no voyages; dangling crew references are scrubbed
+ok 35 - old saves without sea exploration load as no voyages; dangling crew references are scrubbed
+  ---
+  duration_ms: 2965.981041
+  type: 'test'
+  ...
+# Subtest: the old personal-canoe equipment path stays blocked by the injured owner, yet the hull voyage departs
+ok 36 - the old personal-canoe equipment path stays blocked by the injured owner, yet the hull voyage departs
+  ---
+  duration_ms: 1093.670541
+  type: 'test'
+  ...
+# Subtest: hull loss in open water: bounded wait, survivors released with their packs, report unconfirmed, no free hull
+ok 37 - hull loss in open water: bounded wait, survivors released with their packs, report unconfirmed, no free hull
+  ---
+  duration_ms: 3064.220709
+  type: 'test'
+  ...
+# Subtest: paid sail fitting excludes idle, ready and commissioning hull admission without extra payment
+ok 38 - paid sail fitting excludes idle, ready and commissioning hull admission without extra payment
+  ---
+  duration_ms: 2277.818708
+  type: 'test'
+  ...
+# Subtest: idle-hull admission rejects a hull under paid service OR paid sail fitting; nothing is mustered or loaded
+ok 39 - idle-hull admission rejects a hull under paid service OR paid sail fitting; nothing is mustered or loaded
+  ---
+  duration_ms: 1602.556708
+  type: 'test'
+  ...
+# Subtest: a ready voyage is not mustered once paid service or a sail fitting takes the hull; it waits ready without pack loads
+ok 40 - a ready voyage is not mustered once paid service or a sail fitting takes the hull; it waits ready without pack loads
+  ---
+  duration_ms: 1672.797125
+  type: 'test'
+  ...
+# Subtest: reserved mustering hull rejects new service; pre-existing paid work defensively returns loaded packs
+ok 41 - reserved mustering hull rejects new service; pre-existing paid work defensively returns loaded packs
+  ---
+  duration_ms: 1577.287792
+  type: 'test'
+  ...
+# Subtest: a crew member captured mid-voyage: leaves the voyage, pack follows the existing captivity rule, rest of the crew finishes with exact ledgers
+ok 42 - a crew member captured mid-voyage: leaves the voyage, pack follows the existing captivity rule, rest of the crew finishes with exact ledgers
+  ---
+  duration_ms: 2800.122458
+  type: 'test'
+  ...
+# Subtest: recall of a boat already at sea (recallRiverboat): the voyage returns, everyone lands and unloads, ledgers exact, hull and crew retained
+ok 43 - recall of a boat already at sea (recallRiverboat): the voyage returns, everyone lands and unloads, ledgers exact, hull and crew retained
+  ---
+  duration_ms: 1820.429541
+  type: 'test'
+  ...
+# Subtest: direct order to a crew member ashore mid-muster: releases only that person, pack booked, rest of crew conserved and the voyage never boards a short crew
+ok 44 - direct order to a crew member ashore mid-muster: releases only that person, pack booked, rest of crew conserved and the voyage never boards a short crew
+  ---
+  duration_ms: 2810.865125
+  type: 'test'
+  ...
+# [hearthwild save] rejected: !obj(b)||!Number.isSafeInteger(b.id)||b.id<1||b.id>=s.nextId||ids.has(b.id)||!Nu…
+# [hearthwild save] rejected: !obj(b)||!Number.isSafeInteger(b.id)||b.id<1||b.id>=s.nextId||ids.has(b.id)||!Nu…
+# [hearthwild save] rejected: !obj(b)||!Number.isSafeInteger(b.id)||b.id<1||b.id>=s.nextId||ids.has(b.id)||!Nu…
+# (node:16555) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: boarding and landing crews cannot coerce a land community until actual disembarkation
+ok 45 - boarding and landing crews cannot coerce a land community until actual disembarkation
+  ---
+  duration_ms: 1232.312208
+  type: 'test'
+  ...
+# Subtest: a dock boat consumes finite materials and actual bench labor and exists apart from its builder
+ok 46 - a dock boat consumes finite materials and actual bench labor and exists apart from its builder
+  ---
+  duration_ms: 1281.475458
+  type: 'test'
+  ...
+# Subtest: several residents board, physically cross water, disembark, and leave the same reusable boat
+ok 47 - several residents board, physically cross water, disembark, and leave the same reusable boat
+  ---
+  duration_ms: 900.80225
+  type: 'test'
+  ...
+# Subtest: boat, paid construction and crew save together; invalid crew and capacity are rejected
+ok 48 - boat, paid construction and crew save together; invalid crew and capacity are rejected
+  ---
+  duration_ms: 1336.913625
+  type: 'test'
+  ...
+# Subtest: boats cannot sail across dry land; a surviving passenger can take a lost captain’s helm
+ok 49 - boats cannot sail across dry land; a surviving passenger can take a lost captain’s helm
+  ---
+  duration_ms: 750.984917
+  type: 'test'
+  ...
+# Subtest: ferry preview changes only an explicit test copy and exposes a real dock boat
+ok 50 - ferry preview changes only an explicit test copy and exposes a real dock boat
+  ---
+  duration_ms: 837.325875
+  type: 'test'
+  ...
+# Subtest: paid hull construction resumes at its original duration and captain death saves without a broken owner reference
+ok 51 - paid hull construction resumes at its original duration and captain death saves without a broken owner reference
+  ---
+  duration_ms: 1597.7425
+  type: 'test'
+  ...
+# Subtest: paid replacement boats preserve a long hull history across strict save and reload
+ok 52 - paid replacement boats preserve a long hull history across strict save and reload
+  ---
+  duration_ms: 1358.716375
+  type: 'test'
+  ...
+# [hearthwild save] rejected: u.scoutProvisions!==undefined&&(!rivalTeam(u.team)&&!handedOver(s,u,'residentIds…
+# (node:16564) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a scout physically loads finite food and water; packed consumption excludes duplicate communal demand and survives save
+ok 53 - a scout physically loads finite food and water; packed consumption excludes duplicate communal demand and survives save
+  ---
+  duration_ms: 2632.395042
+  type: 'test'
+  ...
+# Subtest: interruption retains the actual pack until physical return, then refunds only unused provisions once
+ok 54 - interruption retains the actual pack until physical return, then refunds only unused provisions once
+  ---
+  duration_ms: 1341.320833
+  type: 'test'
+  ...
+# Subtest: low actual return budget triggers retreat and death loses remaining water instead of refunding remote stock
+ok 55 - low actual return budget triggers retreat and death loses remaining water instead of refunding remote stock
+  ---
+  duration_ms: 996.022292
+  type: 'test'
+  ...
+# Subtest: actual Game.step consumes the scouts carried water without charging the home water again
+not ok 56 - actual Game.step consumes the scouts carried water without charging the home water again
+  ---
+  duration_ms: 1279.940167
+  type: 'test'
+  location: '<repo>/scripts/scout-provisions.test.mjs:7:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+
+      assert.ok(p.foodUsed>0&&p.waterUsed>0)
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/scout-provisions.test.mjs:7:452)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: Game.step reconciles a packed body lost during the late people phase before removing it
+not ok 57 - Game.step reconciles a packed body lost during the late people phase before removing it
+  ---
+  duration_ms: 1348.53475
+  type: 'test'
+  location: '<repo>/scripts/scout-provisions.test.mjs:8:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+
+      assert.ok(stock.waterLostLiters>0)
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/scout-provisions.test.mjs:8:382)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# (node:16580) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: walking sea crews reserve their actual hull against both paid service and rig admission
+ok 58 - walking sea crews reserve their actual hull against both paid service and rig admission
+  ---
+  duration_ms: 1.767125
+  type: 'test'
+  ...
+# Subtest: one shared active-phase predicate releases terminal and nonreserved hulls
+ok 59 - one shared active-phase predicate releases terminal and nonreserved hulls
+  ---
+  duration_ms: 0.515583
+  type: 'test'
+  ...
+# Subtest: the reserved mission can still physically board its own nearby hull
+ok 60 - the reserved mission can still physically board its own nearby hull
+  ---
+  duration_ms: 1.225417
+  type: 'test'
+  ...
+# (node:16582) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a real finished own dock witnesses its hull across the dry/water knowledge-cell boundary
+ok 61 - a real finished own dock witnesses its hull across the dry/water knowledge-cell boundary
+  ---
+  duration_ms: 1.698333
+  type: 'test'
+  ...
+# Subtest: own hull ownership alone,foreign witnesses and unfinished docks grant no remote water knowledge
+ok 62 - own hull ownership alone,foreign witnesses and unfinished docks grant no remote water knowledge
+  ---
+  duration_ms: 0.297333
+  type: 'test'
+  ...
+# Subtest: a nearby living own observer can witness an afloat hull without a dock;dry or lost hulls grant nothing extra
+ok 63 - a nearby living own observer can witness an afloat hull without a dock;dry or lost hulls grant nothing extra
+  ---
+  duration_ms: 0.543708
+  type: 'test'
+  ...
+1..63
+# tests 63
+# suites 0
+# pass 60
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 190525.825084
+exit 1

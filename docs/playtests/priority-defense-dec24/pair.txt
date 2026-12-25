@@ -1,0 +1,28 @@
+TAP version 13
+# after village focus {"t":16.499999999999964,"type":"worker","militia":false,"hunt":false,"job":"wood","lock":true,"order":"idle","x":5.491540069175883,"z":35.81285208211742,"hp":34.32259582963305,"carry":0,"wood":0,"spears":1,"reason":"Stood down — returning to village work"}
+# delivered after village focus {"t":98.0999999999987,"type":"worker","militia":false,"hunt":false,"job":"wood","lock":true,"order":"gather","x":6.290217721098618,"z":35.62755632767548,"hp":38.97091582963299,"carry":0,"wood":28,"spears":1,"reason":"Working: wood"}
+# delivered after Auto release {"t":137.59999999999647,"type":"worker","militia":false,"hunt":false,"job":"food","lock":false,"order":"gather","x":5.626090009793652,"z":35.92876757845616,"hp":41.32099582963287,"carry":0,"wood":0,"spears":1,"reason":"Working: food"} 39.997321446113396
+# (node:21570) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a village priority change during combat preserves the woodcutter’s individual job through weapon return
+ok 1 - a village priority change during combat preserves the woodcutter’s individual job through weapon return
+  ---
+  duration_ms: 1123.4375
+  type: 'test'
+  ...
+# Subtest: a defender released to Auto follows the new village priority after returning the spear
+ok 2 - a defender released to Auto follows the new village priority after returning the spear
+  ---
+  duration_ms: 1087.457
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3860.745625
+exit 0

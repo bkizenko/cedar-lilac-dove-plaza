@@ -2,7 +2,7 @@ import test from 'node:test';import assert from 'node:assert/strict';
 import {Game} from '../src/game/sim.ts';import {SEGS} from '../src/game/constants.ts';
 import {initializeSurvival} from '../src/game/survivalNeeds.ts';
 import {encodeGame,decodeGame,validateGameSnapshotForWrite} from '../src/game/persistence.ts';
-import {markStolenLoad,claimParcel,cargoOwner,droppedParcels,STOLEN_CARGO_RULES} from '../src/game/stolenCargo.ts';
+import {markStolenLoad,claimParcel,cargoOwner,droppedParcels,beginLootReturn,tickStolenCargo,stolenCargoAI,STOLEN_CARGO_RULES} from '../src/game/stolenCargo.ts';
 
 // Controlled fixture: flat dry world, team 0 (the owner) with a finished hall and
 // four idle adults; team 1 has its own hall far away; a team-3 raider holds
@@ -16,7 +16,7 @@ function fixture({adults=4}={}){const g=new Game();g.reset(123456,3);g.enterIsla
  const raider=g.spawnUnit('spearman',60,-30,3);raider.order='hold';raider.jobLock=true;raider.militia=true;
  flat(g);initializeSurvival(g);g.state.scoutTimer=1000;g.state.coastalTradeReviewAt=1e8;
  return {g,hall,people,raider,far};}
-function drive(g,seconds,until=()=>false){const end=g.state.time+seconds;while(g.state.time<end&&!until()){g.state.paused=false;g.step(.1);}assert.deepEqual(g.simulationErrors,[]);}
+function drive(g,seconds,until=()=>false){const end=g.state.time+seconds;while(g.state.time<end&&!until()){g.state.paused=false;const t=g.state.time;g.step(.1);assert.ok(g.state.time>t, "simulation clock stopped: "+g.state.ended);}assert.deepEqual(g.simulationErrors,[]);}
 function reload(g){const copy=decodeGame(JSON.parse(JSON.stringify(encodeGame(g))));flat(copy);copy.seaT=1e9;copy.calamityT=1e9;return copy;}
 /** Raider steals goods from team 0 (the same marking call the raid AI makes). */
 function steal(g,raider,kind='wood',amount=20){raider.carry=amount;raider.carryType=kind;raider.carryFood=kind==='food'?'provisions':undefined;markStolenLoad(g,raider,0);}
@@ -135,15 +135,16 @@ test('two units claiming one parcel never duplicate goods; unreachable and ineli
 });
 
 test('finders keepers: another team takes an unclaimed parcel only after the owner grace period; owner-first',()=>{
- const {g,raider,far}=fixture({adults:0});g.tribe(0).wood-=0;steal(g,raider,'wood',20);raider.x=290;raider.z=300;kill(g,raider);const p=droppedParcels(g)[0];
+ // A living but committed adult keeps the owner society in play without providing a recovery worker.
+ const {g,raider,far,people}=fixture({adults:1});people[0].jobLock=true;steal(g,raider,'wood',20);raider.x=290;raider.z=300;kill(g,raider);const p=droppedParcels(g)[0];
  far.jobLock=false;far.x=295;far.z=300;far.order='hold';const stock=g.tribe(1).wood;
  drive(g,30);assert.equal(p.claimedBy,undefined,'no finder before grace');assert.equal(g.state.droppedCargo.reasons['no-owner-adult']>0,true);
  g.state.time+=STOLEN_CARGO_RULES.finderGraceSeconds;drive(g,200,()=>g.state.droppedCargo.trips.length===0&&droppedParcels(g).length===0&&far.carry===0&&g.state.droppedCargo.ledger.deposited>0);
  assert.equal(g.tribe(1).wood,stock+20,'finder deposits into its own cache');assert.equal(g.state.droppedCargo.ledger.depositedByFinder,20);assert.equal(g.tribe(0).wood,100,'owner stock not invented');
 });
 
-test('end to end: owners chase a nearby thief, kill it, and bring the stolen load home',()=>{
- const {g,raider}=fixture();raider.team=1;raider.hp=3;raider.dmg=0;g.tribe(0).wood-=20;const before=total(g,'wood')+20;steal(g,raider,'wood',20);raider.x=10;raider.z=-50;
+test('end to end: owners chase an armed raider, defeat it, and bring the stolen load home',()=>{
+ const {g,raider}=fixture();raider.hp=3;raider.dmg=0;g.tribe(0).wood-=20;const before=total(g,'wood')+20;steal(g,raider,'wood',20);raider.x=10;raider.z=-50;
  drive(g,300,()=>g.state.droppedCargo.ledger.deposited>=20);
  assert.equal(g.state.units.some(u=>u.id===raider.id),false,'thief died');assert.equal(g.state.droppedCargo.ledger.deposited,20);assert.equal(total(g,'wood'),before,'every stolen unit returned, none duplicated');
  assert.equal(droppedParcels(g).length,0);assert.equal(g.state.droppedCargo.trips.length,0);
@@ -158,4 +159,51 @@ test('simultaneous parcels reserve distinct adults in stable order and respect u
  const parcels=droppedParcels(g).slice().sort((a,b)=>a.id-b.id);
  assert.deepEqual(parcels.map(p=>p.claimedBy),[people[1].id,people[2].id]);
  assert.equal(new Set(g.state.droppedCargo.trips.map(t=>t.unitId)).size,2);
+});
+
+test('a recovered bulk item carrier killed on its return drops exactly the same goods, even after strict reload',()=>{
+ let {g,people,raider}=fixture();
+ const runnerId=people[0].id;
+ // A prior trade carrier died with four finite items; its original owner retrieves the parcel.
+ raider.team=1;raider.itemCargo={cordage:4};raider.tradeNeedsId=g.id();
+ markStolenLoad(g,raider,0);
+ raider.x=people[0].x+1;raider.z=people[0].z;raider.hp=0;
+ tickStolenCargo(g,0);
+ const p=droppedParcels(g)[0];assert.equal(p.amount,4);
+ assert.equal(claimParcel(g,people[0],p.id),true);
+ assert.equal(stolenCargoAI(g,people[0],.1),true);
+ assert.equal(people[0].itemCargo?.cordage,4);
+ assert.equal(g.state.droppedCargo.trips[0].phase,'return');
+ g=reload(g);const runner=g.state.units.find(u=>u.id===runnerId);
+ runner.hp=0;g.state.paused=false;g.step(.1);
+ const parcels=droppedParcels(g).filter(p=>p.kind==='cordage');
+ assert.equal(parcels.length,1);assert.equal(parcels[0].amount,4);
+ assert.equal(parcels[0].originalOwnerTeam,0);
+ assert.equal(g.state.droppedCargo.ledger.dropped,8);
+ validateGameSnapshotForWrite(encodeGame(g));
+});
+
+test('a returning robber with a full parcel table retains all marked bulk goods on the body until a local parcel slot opens',()=>{
+ let {g,people}=fixture();let robber=people[0];const id=robber.id;
+ const raidBandId=g.id(),otherRaidBandId=g.id();
+ robber.itemCargo={pottery:3};markStolenLoad(g,robber,1,raidBandId);
+ assert.equal(beginLootReturn(g,robber,1),true);
+ const r=g.state.droppedCargo;
+ const other={id:g.id(),kind:'pottery',amount:5,x:robber.x,z:robber.z,originalOwnerTeam:1,fromTeam:0,droppedAt:g.state.time,raidBandId:otherRaidBandId};
+ r.parcels.push(other);
+ for(let i=1;i<STOLEN_CARGO_RULES.maximumParcels;i++)
+  r.parcels.push({id:g.id(),kind:'stone',amount:1,x:180,z:180,originalOwnerTeam:1,fromTeam:1,droppedAt:g.state.time});
+ robber.hp=0;g.step(.1);
+ assert.ok(g.state.units.includes(robber),'a full table must retain the body');
+ assert.equal(robber.itemCargo?.pottery,3);assert.equal(cargoOwner(g,robber),1);
+ assert.equal(other.amount,5,'another raid band cannot absorb the load');
+ validateGameSnapshotForWrite(encodeGame(g));g=reload(g);
+ robber=g.state.units.find(u=>u.id===id);
+ g.state.droppedCargo.parcels.pop();g.tribe(1).stone+=1;
+ tickStolenCargo(g,0);
+ const p=droppedParcels(g).find(p=>p.kind==='pottery'&&p.raidBandId===raidBandId);assert.ok(p);
+ assert.equal(droppedParcels(g).find(p=>p.id===other.id)?.amount,5);
+ assert.equal(p.amount,3);assert.equal(p.originalOwnerTeam,1);assert.equal(robber.itemCargo,undefined);
+ tickStolenCargo(g,0);assert.equal(g.state.droppedCargo.ledger.dropped,3,'retry never duplicates the goods');
+ validateGameSnapshotForWrite(encodeGame(g));
 });
