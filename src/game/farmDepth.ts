@@ -38,7 +38,7 @@ import {draftTractionReady,farmToolRate} from './farmTools';
 import {irrigationYield} from './irrigation';
 
 export const FARM_DEPTH_RULES=Object.freeze({
- version:1,maxFields:512,maxHeap:240,maxTeams:8,checkSeconds:10,maxLog:6,
+ version:1,maxFields:512,maxHeap:240,maxTeams:32,checkSeconds:10,maxLog:6,
  /** manure units per animal per game year; compost units per plot per ripened harvest */manurePerAnimalYear:.5,compostPerHarvest:.2,
  /** same crop again adds this much pest (halved once rotation is known); a different crop or a rest year removes pestRelief */pestStep:.25,pestStepKnown:.12,pestRelief:.6,pestYield:.2,
  /** extra yield after a pulse crop or a rest year, once rotation is known */nitrogen:.08,

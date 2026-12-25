@@ -37,6 +37,7 @@ const cache=new WeakMap<BuildingSpec,GroundPlan>();
 /** The ground plan of a spec. Cached per spec object. */
 export function groundPlanOf(spec:BuildingSpec):GroundPlan{
  const old=cache.get(spec);if(old)return old;
+ if(spec.ground){const g=spec.ground,plan:GroundPlan={polys:g.polys,lifts:g.polys.map(()=>0),piers:g.piers,...(spec.entry?{entry:spec.entry}:{}),raised:g.raised,round:g.round};cache.set(spec,plan);return plan;}
  const polys:PlanPoint[][]=[],lifts:number[]=[],piers:{x:number;z:number;r:number}[]=[];let round=false;
  // a body that starts above the ground with nothing big touching the ground: the generator lifted it on legs
  let liftedBody=false,groundBody=false;

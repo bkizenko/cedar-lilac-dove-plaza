@@ -1,6 +1,7 @@
+import {quietSplit,type Place} from '../quietHud';
 import {CampaignHistory} from '../CampaignHistory';
 import {VillageCare} from './VillageCare';
-import {Shirt,PawPrint} from 'lucide-react';
+import {Ellipsis,Shirt,PawPrint} from 'lucide-react';
 import {isStoneCamp,stoneProgress,stonePeriods} from '../../game/stoneStages';
 import {NeedsTradeControls} from '../NeedsTradeControls';
 import {SeedCard} from './seedCard';
@@ -82,8 +83,9 @@ import {isLadderEBuilding} from '../../game/ladder/industry';
 import {isLadderFBuilding} from '../../game/ladder/electric';
 
 /** Full-height screen: one title, tabs, one close. Esc closes; focus moves in and returns. */
-export function Screen({title,icon,onClose,tabs,tab,setTab,children,wide}:{title:string;icon:ReactNode;onClose:()=>void;tabs?:{id:string;label:string;icon?:ReactNode;badge?:number}[];tab?:string;setTab?:(t:string)=>void;children:ReactNode;wide?:boolean}){
- const ref=useRef<HTMLDivElement>(null);
+export function Screen({title,icon,onClose,tabs,tab,setTab,children,wide,place}:{/** its tabs may step back (quietHud.ts) */place?:Place;title:string;icon:ReactNode;onClose:()=>void;tabs?:{id:string;label:string;icon?:ReactNode;badge?:number}[];tab?:string;setTab?:(t:string)=>void;children:ReactNode;wide?:boolean}){
+ const ref=useRef<HTMLDivElement>(null),[allTabs,setAllTabs]=useState(false);
+ const row=tabs&&place?quietSplit(place,tabs.map(t=>({id:t.id,live:t.id===tab||!!t.badge,item:t}))):null,seen=row&&!allTabs?row.shown.map(i=>i.item):tabs;
  useEffect(()=>{
   const prev=document.activeElement as HTMLElement|null;ref.current?.querySelector<HTMLElement>('[data-autofocus]')?.focus();
   const key=(e:KeyboardEvent)=>{
@@ -95,7 +97,7 @@ export function Screen({title,icon,onClose,tabs,tab,setTab,children,wide}:{title
  return <div className="hw-scrim" onPointerDown={e=>{if(e.target===e.currentTarget)onClose();}}>
   <div ref={ref} className={cx('hw-screen',wide&&'is-wide')} role="dialog" aria-modal="true" aria-label={title}>
    <header className="hw-screen-head"><span className="hw-medal">{icon}</span><h1>{title}</h1><IconBtn label="Close" tip="Esc" onClick={onClose} className="hw-close"><X size={26}/></IconBtn></header>
-   {tabs&&<div className={cx('hw-tabs hw-screen-tabs',title==='Village'&&'hw-village-tabs')} role="tablist" >{tabs.map(t=><button key={t.id} role="tab" type="button" aria-selected={tab===t.id} data-autofocus={tab===t.id?'':undefined} onClick={()=>setTab?.(t.id)}>{t.icon}<span>{t.label}</span>{!!t.badge&&<i className="hw-badge">{t.badge}</i>}</button>)}</div>}
+   {tabs&&<div className={cx('hw-tabs hw-screen-tabs',title==='Village'&&'hw-village-tabs')} role="tablist" >{seen!.map(t=><button key={t.id} role="tab" type="button" aria-selected={tab===t.id} data-autofocus={tab===t.id?'':undefined} onClick={()=>setTab?.(t.id)}>{t.icon}<span>{t.label}</span>{!!t.badge&&<i className="hw-badge">{t.badge}</i>}</button>)}{!!row?.back.length&&!allTabs&&<button type="button" role="tab" aria-selected={false} aria-label="More" title={row.back.map(i=>i.item.label).join(', ')} onClick={()=>setAllTabs(true)}><Ellipsis size={20}/></button>}</div>}
    <div className="hw-screen-body">{children}</div>
   </div></div>;
 }
@@ -164,7 +166,7 @@ export function CouncilScreen({engine,onClose,initial}:{engine:Engine;onClose:()
  if(!c.enabled)return <CouncilWithoutHouse onClose={onClose} terms={<HearthCapitulationTerms engine={engine}/>} captives={<HearthCaptiveCard engine={engine}/>} advisors={<AdvisorControls engine={engine}/>}/>;
  const tabs=[{id:'advisors',label:'Advisors',icon:<Users size={20}/>},{id:'ruler',label:'Ruler',icon:<Crown size={20}/>},{id:'realm',label:'Realm',icon:<Scale size={20}/>},{id:'neighbours',label:'Neighbours',icon:<Handshake size={20}/>,badge:c.neighbours.length||undefined},...(civic?.enabled?[{id:'society',label:'Society',icon:<Landmark size={20}/>,badge:civic.warnings.length||undefined}]:[]),{id:'chronicle',label:'Chronicle',icon:<Scroll size={20}/>},...(termsTab?[termsTab]:[])];
  const active=tabs.some(t=>t.id===tab)?tab:'advisors';/* a tab that vanished (terms settled, captive freed) must not leave a blank panel */
- return <Screen title={c.house?`House ${c.house.name}`:'Council'} icon={<Crown size={32}/>} onClose={onClose} tabs={tabs} tab={active} setTab={setTab} wide>
+ return <Screen title={c.house?`House ${c.house.name}`:'Council'} icon={<Crown size={32}/>} onClose={onClose} place="council" tabs={tabs} tab={active} setTab={setTab} wide>
   {active==='advisors'&&<AdvisorControls engine={engine}/>}
   {active==='ruler'&&<div className="hw-grid-2">
    {c.ruler&&<section className="hw-card hw-ruler"><div className="hw-card-head"><RulerPortrait engine={engine} name={c.ruler.name} fallback={<span className="hw-medal hw-medal-l"><Crown size={40}/></span>}/><div><h2>{c.ruler.name}</h2><p className="hw-sub">Age {c.ruler.age}{c.house?` · generation ${c.house.generation+1}`:''}{c.polity?` · ${FORM_NAME[c.polity.form]??nice(c.polity.form)}`:''}</p></div></div>
@@ -200,7 +202,7 @@ export function VillageScreen({hud,engine,hallId=null,hallName,onClose,initial,o
  const tabs=[{id:'stores',label:'Stores',icon:<Package size={20}/>},{id:'clothing',label:'Clothing',icon:<Shirt size={20}/>},{id:'animals',label:'Animals',icon:<PawPrint size={20}/>},{id:'work',label:'Work',icon:<Hammer size={20}/>},{id:'food',label:'Food',icon:<Wheat size={20}/>},{id:'craft',label:'Craft',icon:<Hammer size={20}/>},{id:'camp',label:'Camp',icon:<Home size={20}/>},{id:'trade',label:'Trade',icon:<Handshake size={20}/>,badge:hud.routeOffer?1:0},{id:'history',label:'History',icon:<Scroll size={20}/>}];
  const visibleTabs=hallId===null?tabs:tabs.filter(t=>t.id!=='history');
  const history=villageChronicle(engine.game.state.lifeHistory,engine.game.state.rulers?.societies?.['0']?.dynasty?.log);
- return <Screen title={hallName??(engine.game.state.buildings.filter(b=>b.team===0&&b.type==='townhall'&&b.hp>0).length>1?"Empire":"Village")} icon={<Users size={32}/>} onClose={onClose} tabs={visibleTabs} tab={tab} setTab={setTab} wide>
+ return <Screen title={hallName??(engine.game.state.buildings.filter(b=>b.team===0&&b.type==='townhall'&&b.hp>0).length>1?"Empire":"Village")} icon={<Users size={32}/>} onClose={onClose} place="village" tabs={visibleTabs} tab={tab} setTab={setTab} wide>
   <div className={tab==='trade'&&hallId===null?'bt-directory':'hw-legacy'}>
    {tab==='stores'&&hallId!==null&&<LocalVillage engine={engine} hallId={hallId} page='stores' onClose={onClose}/>}
    {tab==='stores'&&hallId===null&&<>{foodDiagnosis(engine.game)&&<p role="status">{foodDiagnosis(engine.game)}</p>}<FoodStoreReadout stock={hud} items={engine.game.tribe(0).items} experience={foodExperienceReport(engine.game.tribe(0),engine.game.state.time)}/>{(hud.age>=1||hud.copper>0||hud.iron>0)&&<p>Copper {hud.copper} · Iron {hud.iron}</p>}<NeedsPanel engine={engine} expanded/></>}

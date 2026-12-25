@@ -1,3 +1,5 @@
+import {arrowsOf,bowman,emptyQuiver,fillQuiver} from './arms/quiver';
+import {returnShield,takeShield} from './arms/shields';
 import {weaponDamage,gradeName,materialBladeDamage} from './weaponGrades';
 import type {Game} from './sim';
 import type {Unit,UnitType} from './types';
@@ -30,6 +32,7 @@ export function armFromStock(g:Game,u:Unit,team=u.team){
  if(!kind)return false;
  interruptCampRelocation(g,u);const d=UNITS[kind];
  u.type=kind;u.militia=true;u.range=d.range;u.bladeMaterial=material;u.dmg=material?materialBladeDamage(t.age,material):weaponDamage(kind as 'spearman'|'archer'|'swordsman',t.age);u.rof=d.rof;
+ if(kind==='archer'){u.arrows=0;fillQuiver(g,u);}else takeShield(t.items,u);
  completeWeaponKit(g,u);
  u.order='hold';u.stationOnArrival=undefined;u.job=null;u.node=null;u.target=null;u.emergency=undefined;u.workReason='Armed civilian — ready to defend or raid';
  return true;
@@ -89,7 +92,7 @@ export function completeWeaponKit(g:Game,u:Unit){
 }
 export function readyWeapon(g:Game,u:Unit,distance:number){
  if(!u.fullWeaponKit||!u.militia)return;
- const kind=distance<=UNITS.swordsman.range?'swordsman':distance<=UNITS.spearman.range+.5?'spearman':'archer';
+ const near=distance<=UNITS.spearman.range+.5||arrowsOf(u)>0,kind=!near?'spearman':distance<=UNITS.swordsman.range?'swordsman':distance<=UNITS.spearman.range+.5?'spearman':'archer';
  if(kind===u.type)return;
  const d=UNITS[kind],age=g.tribe(u.team).age;
  u.type=kind;u.range=d.range;u.rof=d.rof;
@@ -97,7 +100,7 @@ export function readyWeapon(g:Game,u:Unit,distance:number){
 }
 
 /** Return the same physical blade that was borrowed; legacy blade counters are unchanged. */
-export function returnArmedWeapon(g:Game,u:Unit){const t=g.tribe(u.team);
+export function returnArmedWeapon(g:Game,u:Unit){const t=g.tribe(u.team);returnShield(t.items??={},u);if(bowman(u))emptyQuiver(g,u);
  if(u.fullWeaponKit){
   delete u.fullWeaponKit;t.spears++;t.bows++;
   if(!u.bladeMaterial){t.blades++;return;}

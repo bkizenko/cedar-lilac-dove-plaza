@@ -37,8 +37,8 @@ test('they come over the edge of the map: by sea where there is open water, on f
 test('a band sails to the second town, robs it, and what it learns goes home with it',()=>seeded(()=>{
  const {g,s,second}=land(),b=band(g),c=bandTargets(g,b,homeBeyond(g,b),16).find(x=>x.town.hall===second);assert.ok(c);c.aim='food';
  assert.ok(setOut(g,b,c));const crew=bandAbroad(g,b);assert.equal(b.people+crew.length,16);assert.ok(crew.every(u=>u.haulage==='canoe'&&u.x>second.x+80));
- let near=1e9;run(g,900,()=>{for(const u of crew)if(u.hp>0)near=Math.min(near,Math.hypot(u.x-second.x,u.z-second.z));return !b.raid;});
- assert.ok(near<35,`came within ${near|0} m`);assert.ok(!b.raid,'everybody is home or dead: '+JSON.stringify(bandAbroad(g,b).map(u=>[u.x|0,u.z|0,u.workReason,u.frontierArrival?.phase])));
+ let near=1e9,widest=0;run(g,900,()=>{const at=crew.filter(u=>u.hp>0&&u.haulage==='canoe'&&u.x>second.x+110&&u.x<second.x+420);if(at.length>=2)widest=Math.max(widest,Math.max(...at.map(u=>u.z))-Math.min(...at.map(u=>u.z)));for(const u of crew)if(u.hp>0)near=Math.min(near,Math.hypot(u.x-second.x,u.z-second.z));return !b.raid;});
+ assert.ok(near<35,`came within ${near|0} m`);assert.ok(widest>5,`a file of boats, ${widest.toFixed(1)} m wide`);assert.ok(!b.raid,'everybody is home or dead: '+JSON.stringify(bandAbroad(g,b).map(u=>[u.x|0,u.z|0,u.workReason,u.frontierArrival?.phase])));
  const m=b.known.find(k=>k.hall===second.id);assert.ok(m&&m.team===0);assert.ok(m.got+m.lost>0,JSON.stringify(m));assert.deepEqual(g.simulationErrors,[]);
 }));
 test('pay buys a year: goods change hands at the hall, and a chief who keeps a bargain looks elsewhere',()=>seeded(()=>{

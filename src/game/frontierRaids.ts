@@ -172,6 +172,8 @@ function stepAshore(g:Game,u:Unit,a:FrontierArrival,r:NonNullable<Unit['seaRaid'
 }
 function arrivalWords(u:Unit,ships:number,n:number){const sail=ships===1?'a ship':`${ships} ships`;return peacefulFrontierVisitor(u)?`${arrivalName(u)}: ${sail} in sight, coming in peace`:`${arrivalName(u)}: ${sail} with ${n} raiders in sight`;}
 const SAIL=3;
+/** A flotilla, not a file: each keeps their own water beside the common way, where there is water. */
+function besideTurn(g:Game,u:Unit,p:Point):Point{const t=(u.id*2.399963)%(Math.PI*2),r=3+(u.id*7%11)*.8;for(const k of [1,.5]){const x=p.x+Math.sin(t)*r*k,z=p.z+Math.cos(t)*r*k;if(g.withinWorld(x,z,6)&&g.height(x,z)<g.waterAt(x,z)-.05)return{x,z};}return p;}
 /** Those they lead away sit in the same boat. */
 function carryCaptive(g:Game,u:Unit){const c=u.escortId===undefined?undefined:g.state.units.find(p=>p.id===u.escortId&&p.hp>0&&p.prisoner?.guardId===u.id);if(!c)return;c.x=u.x+.7;c.z=u.z+.7;c.y=u.y;c.vx=c.vz=0;c.order='hold';c.target=null;c.workReason='Carried off by raiders';}
 export const captiveBehind=(g:Game,u:Unit)=>u.escortId!==undefined&&g.state.units.some(p=>p.id===u.escortId&&p.hp>0&&p.prisoner?.guardId===u.id&&p.prisoner.phase==='escorting'&&dist(p,u)>7&&dist(p,u)<40);
@@ -200,7 +202,7 @@ export function frontierArrivalAI(g:Game,u:Unit,dt:number){
   r.phase='retreat';u.workReason='Trading visit finished';return true;
  }
  if(a.phase==='gone')return true;
- const leg=a.leg??0,turns=a.route?.length??0,onWay=a.phase==='approach'?leg<turns:leg>0,target=onWay?a.route![a.phase==='approach'?leg:leg-1]:a.phase==='approach'?a.landing:a.origin;
+ const leg=a.leg??0,turns=a.route?.length??0,onWay=a.phase==='approach'?leg<turns:leg>0,target=onWay?besideTurn(g,u,a.route![a.phase==='approach'?leg:leg-1]):a.phase==='approach'?a.landing:a.origin;
  u.order='move';u.target=null;u.tx=target.x;u.tz=target.z;
  if(onWay&&dist(u,target)<=4){a.leg=a.phase==='approach'?leg+1:leg-1;return true;}
  if(dist(u,target)<=3){
@@ -210,7 +212,7 @@ export function frontierArrivalAI(g:Game,u:Unit,dt:number){
  }
  // Coastal transit is a small boat flotilla, moving on the water surface.
  // Last meters may be walked ashore. Never spawn the force inside the village.
- if(a.sea){const d=dist(u,target),step=Math.min(d,(a.route?SAIL:2.2)*dt);u.x+=(target.x-u.x)*step/d;u.z+=(target.z-u.z)*step/d;u.y=Math.max(g.travelHeight(u.x,u.z),g.waterAt(u.x,u.z)+.16);u.facing=Math.atan2(target.x-u.x,target.z-u.z);if(a.phase==='depart')carryCaptive(g,u);}
+ if(a.sea){const d=dist(u,target),step=Math.min(d,(a.route?SAIL*(.88+(u.id%7)*.04):2.2)*dt);u.x+=(target.x-u.x)*step/d;u.z+=(target.z-u.z)*step/d;u.y=Math.max(g.travelHeight(u.x,u.z),g.waterAt(u.x,u.z)+.16);u.facing=Math.atan2(target.x-u.x,target.z-u.z);if(a.phase==='depart')carryCaptive(g,u);}
  else g.steer(u,dt);
  return true;
 }

@@ -2,6 +2,8 @@ import {validCalledUp} from './calledUp';
 import {ARRIVAL_RULES} from './civs/arrivals';
 import {releaseShortLoad,validQuotedJourney,validTreatyJourney} from './deals/validation';
 import {validSoldierLife} from './soldierLife';
+import {validShield} from './arms/shields';
+import {validQuiver,validQuivers} from './arms/quiver';
 import {isTownGoal} from './townGoal';
 import {validPlayerTactical} from './playerTactical';
 import {validBattleState} from './battleState';
@@ -503,6 +505,7 @@ function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[
   if(s.worldOptions?.chunkTerrainVersion!==undefined&&(s.worldgenVersion<21||s.worldOptions.chunkTerrainVersion!==1||(s.worldOptions.chunkTerrainScale!==undefined&&!(typeof s.worldOptions.chunkTerrainScale==='number'&&s.worldOptions.chunkTerrainScale>=1&&s.worldOptions.chunkTerrainScale<=64))))fail("s.worldOptions?.chunkTerrainVersion!==undefined&&(s.worldgenVersion<21||s.worldO…");
   if(s.worldOptions?.geologyVersion!==undefined&&(s.worldgenVersion<21||s.worldOptions.geologyVersion!==1))fail("s.worldOptions?.geologyVersion!==undefined&&(s.worldgenVersion<21||s.worldOption…");
   if(s.worldOptions?.mountainVersion!==undefined&&(s.worldgenVersion<21||s.worldOptions.mountainVersion!==1))fail("mountainVersion");
+  if(s.worldOptions?.ownShoresVersion!==undefined&&(s.worldgenVersion<21||s.worldOptions.ownShoresVersion!==1))fail("ownShoresVersion");
   if(s.worldOptions?.outerIslesVersion!==undefined&&(s.worldgenVersion<21||s.worldOptions.outerIslesVersion!==1))fail("outerIslesVersion");
   if(s.worldOptions?.airless!==undefined&&(s.worldgenVersion<21||s.worldOptions.airless!==1))fail("airless");
   if(s.worldOptions?.startSiteVersion!==undefined&&(s.worldgenVersion<21||s.worldOptions.startSiteVersion!==1))fail("startSiteVersion");
@@ -572,6 +575,7 @@ function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[
   if(!validCapturedKnowledgeState(s,key=>Object.hasOwn(PRODUCTION_RECIPES,key)))fail("validCapturedKnowledgeState");
   if(!validCampMoveState(s))fail("validCampMoveState");
   if(!validCultivationEvidence(s))fail("validCultivationEvidence");
+  if(!validQuivers(s,s.world?.size?s.world.size/2:4096)||s.armsGoods!==undefined&&s.armsGoods!==1||s.winterTraining!==undefined&&typeof s.winterTraining!=='boolean')fail("validQuivers");
   if(!validOrders(s.batchOrders,s.equipmentOrders)||!validSkillModel(s))fail("validSkillModel");
   if(!validObservedMethods(s))fail("validObservedMethods");
   if(!validStructureKnowledge(s))fail("validStructureKnowledge");
@@ -934,7 +938,7 @@ function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[
     if(u.packAnimal!==undefined){const a=u.packAnimal;if(u.haulage!=="pack"||!validPackAnimal(a,s.time,s)||a.id>=s.nextId||a.id===u.id||s.wildlife.some((c:any)=>c.id===a.id)||s.livestock?.some((c:any)=>c.id===a.id)||s.units.some((p:any)=>p!==u&&(p.id===a.id||p.packAnimal?.id===a.id))||s.buildings.some((b:any)=>b.id===a.id))fail("u.haulage!==pack||!validPackAnimal(a,s.time,s)||a.id>=s.nextId||a.id===u.id||s.w…");}
     if(u.copperStudy!==undefined){const p=u.copperStudy;if(!obj(p)||!Number.isSafeInteger(p.workplace)||p.workplace<1||!num(p.progress)||p.progress<0||p.progress>90||(p.paused!==undefined&&typeof p.paused!=="boolean"))fail("!obj(p)||!Number.isSafeInteger(p.workplace)||p.workplace<1||!num(p.progress)||p.…");}
     if(u.plantingWork!==undefined){const p=u.plantingWork;if(!obj(p)||!Number.isSafeInteger(p.treeId)||p.treeId<1||!num(p.progress)||p.progress<0||p.progress>12)fail("!obj(p)||!Number.isSafeInteger(p.treeId)||p.treeId<1||!num(p.progress)||p.progre…");}
-    if(u.weaponWork!==undefined){const w=u.weaponWork;if(!obj(w)||!["spear","bow","blade"].includes(w.kind)||!num(w.progress)||!num(w.duration)||w.duration<1||w.duration>180||w.progress<0||w.progress>w.duration||!Number.isSafeInteger(w.workplace)||w.workplace<1||(w.paused!==undefined&&typeof w.paused!=="boolean"))fail("!obj(w)||![spear,bow,blade].includes(w.kind)||!num(w.progress)||!num(w.dur…");}
+    if(u.weaponWork!==undefined){const w=u.weaponWork;if(!obj(w)||!["spear","bow","blade","arrows","shield"].includes(w.kind)||w.material!==undefined&&!["hideShield","woodShield","bronzeShield"].includes(w.material)||!num(w.progress)||!num(w.duration)||w.duration<1||w.duration>180||w.progress<0||w.progress>w.duration||!Number.isSafeInteger(w.workplace)||w.workplace<1||(w.paused!==undefined&&typeof w.paused!=="boolean"))fail("!obj(w)||![spear,bow,blade].includes(w.kind)||!num(w.progress)||!num(w.dur…");}
     if(u.studyCrop!==undefined&&!CROPS.includes(u.studyCrop))fail("u.studyCrop!==undefined&&!CROPS.includes(u.studyCrop)");
     if(u.expedition!==undefined&&!validExpeditionProvisions(u.expedition,{time:s.time,worldHalf:HALF,teamCount:s.tribes.length,nextId:s.nextId}))fail("u.expedition!==undefined&&!validExpeditionProvisions(u.expedition,{time:s.time,w…");
     if(u.scout!==undefined&&(!obj(u.scout)||!rivalTeam(u.team)&&!handedOver(s,u,'residentIds')||!Number.isSafeInteger(u.scout.legs)||u.scout.legs<0||u.scout.legs>1000||typeof u.scout.returning!=="boolean"||u.scout.preparing!==undefined&&u.scout.preparing!==true))fail("u.scout!==undefined&&(!obj(u.scout)||!rivalTeam(u.team)&&!handedOver(s,u,'reside…");
@@ -991,6 +995,7 @@ function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[
     if(u.playerTactical!==undefined&&!validPlayerTactical(u.playerTactical,HALF,s.nextId))fail("invalid player tactical order");
     if(!validBattleState(u,HALF))fail("invalid battle nerve or retreat");
     if(!validCalledUp(u))fail("invalid call to arms");
+    if(!validShield(u.shield)||!validQuiver(u))fail("invalid shield or quiver");
     if(!validSoldierLife(u,HALF))fail("invalid kept arms or drill");
     if(u.townGoal!==undefined&&!isTownGoal(u.townGoal))fail("invalid war goal");
     if (u.attackDestination != null) {
@@ -1231,6 +1236,7 @@ function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[
     numbers(p, ["x", "y", "z", "tx", "ty", "tz", "speed", "life", "dmg", "team"]);
     if(p.attackerId!==undefined&&(!Number.isSafeInteger(p.attackerId)||p.attackerId<1||p.attackerId>=s.nextId))fail("p.attackerId!==undefined&&(!Number.isSafeInteger(p.attackerId)||p.attackerId<1||…");
     if(p.conflictIntent!==undefined&&!['loot','capture','occupy','dominate'].includes(p.conflictIntent))fail("p.conflictIntent!==undefined&&!['loot','capture','occupy','dominate'].includes(p…");
+    for(const k of ['vx','vy','vz','meant'] as const)if(p[k]!==undefined&&!(typeof p[k]==='number'&&Number.isFinite(p[k])&&Math.abs(p[k]!)<1e3))fail('arrow flight');
     if(p.stray!==undefined&&p.stray!==true)fail("p.stray!==undefined&&p.stray!==true");
     if(p.wildlifeTargetId!==undefined&&(!Number.isSafeInteger(p.wildlifeTargetId)||p.wildlifeTargetId<1||p.wildlifeTargetId>=s.nextId||!['stone','bow'].includes(p.huntingWeapon)||p.target!==null||p.conflictIntent!==undefined||p.attackerId===undefined||p.speed!==HUNTING_WEAPONS[p.huntingWeapon as 'bow'|'stone'].speed||p.dmg!==HUNTING_WEAPONS[p.huntingWeapon as 'bow'|'stone'].damage))fail("p.wildlifeTargetId!==undefined&&(!Number.isSafeInteger(p.wildlifeTargetId)||p.wi…");
     if(p.wildlifeTargetId!==undefined){const v=p.huntingVelocity;if(!obj(v)||![v.x,v.y,v.z].every(num)||Math.abs(Math.hypot(v.x,v.y,v.z)-p.speed)>.001||p.life<0||p.life>HUNTING_FLIGHT_RULES.maxFlightSeconds)fail("!obj(v)||![v.x,v.y,v.z].every(num)||Math.abs(Math.hypot(v.x,v.y,v.z)-p.speed)>.0…");}

@@ -38,13 +38,14 @@ import {setHallCharter} from './daughter';
 import {claimStakes} from './frontierClaim';
 import {suggestSpeciality,SPECIALITY_LABELS,type SpecialityId} from './speciality';
 import {isCharter} from './incentivesState';
+import {offeredPurposes,setTownPurpose,type Good} from './purpose';
 import {siteConnected} from './siteReach';
 
 export const FOUNDING_RULES={partyAdults:3,guardMeters:32,noReason:'No pressing reason to settle here.'} as const;
 type Spot={x:number;z:number};
 export type CardMotive={id:MotiveId;code:string;name:string;score:number;cause:string};
 export type FoundingCard={spot:Spot;why:CardMotive[];none?:string;frontier:FoundingReason[];stakes:string[];projections:Projection[];
- party:number[];routeMetres:number;speciality:{id:SpecialityId;label:string}};
+ party:number[];routeMetres:number;speciality:{id:SpecialityId;label:string};/** what the ground offers a town, richest first */purposes:Good[]};
 const dist=(a:Spot,b:Spot)=>Math.hypot(a.x-b.x,a.z-b.z);
 const armed=(u:Unit)=>u.militia||!['worker','leader'].includes(u.type);
 const free=(g:Game,u:Unit)=>u.team===0&&u.hp>0&&!u.prisoner&&u.type==='worker'&&!isDependent(g,u)&&!u.expedition&&!u.envoy&&!u.visit&&!u.scout&&!u.trade&&!u.foundingJourney&&!u.tributeJourney&&!u.emergency;
@@ -99,7 +100,7 @@ export function foundingCard(g:Game,spot:Spot,opts:{party?:number[]}={}):Foundin
  const hv=hypotheticalView(g,spot,party),sp=suggestSpeciality(g,spot);
  const rival=fp.reasons[0]?.rival??null;
  return{spot,why,...(why.length||fp.reasons.length?{}:{none:FOUNDING_RULES.noReason}),frontier:fp.reasons,stakes:claimStakes(g,rival),
-  projections:projectAllCharters(hv.view,hv.realm),party,routeMetres:hv.routeMetres,speciality:{id:sp,label:SPECIALITY_LABELS[sp]}};
+  projections:projectAllCharters(hv.view,hv.realm),party,routeMetres:hv.routeMetres,speciality:{id:sp,label:SPECIALITY_LABELS[sp]},purposes:offeredPurposes(g,spot)};
 }
 /** The projection the card shows for one charter. */
 export const cardProjection=(c:FoundingCard,charter:Charter)=>c.projections.find(p=>p.charter===charter)!;
@@ -129,7 +130,7 @@ export function hallRequirements(g:Game,site?:Spot){
 }
 export type FoundResult={ok:boolean;reason:string;hall?:number;allegiance?:number;stage?:Stage};
 /** Found a hearth at a spot as a chosen charter, sending `party` (default: defaultParty). */
-export function foundHearth(g:Game,spot:Spot,charter:Charter,opts:{party?:number[];motive?:MotiveId;speciality?:SpecialityId;originHall?:number;expeditionOrigin?:Spot;direct?:true}={}):FoundResult{
+export function foundHearth(g:Game,spot:Spot,charter:Charter,opts:{party?:number[];motive?:MotiveId;speciality?:SpecialityId;purpose?:Good|'all';originHall?:number;expeditionOrigin?:Spot;direct?:true}={}):FoundResult{
  const st=g.state.settlements;if(!st)return{ok:false,reason:'Settlement records are off in this game'};
  if(!isCharter(charter)||!(CHARTERS as readonly string[]).includes(charter))return{ok:false,reason:'Unknown charter'};
  if(g.state.ended)return{ok:false,reason:'The game has ended.'};
@@ -153,6 +154,7 @@ export function foundHearth(g:Game,spot:Spot,charter:Charter,opts:{party?:number
  const r=setHallCharter(g,hall.id,charter);if(!r.ok)return{ok:false,reason:r.reason};
  const rec=st.halls.find(h=>h.hall===hall.id);
  if(rec){rec.motive=opts.motive??card.why[0]?.id??'land';rec.foundedAt=g.state.time;if(charter!=='daughter'&&opts.speciality)rec.speciality=opts.speciality;}
+ if(opts.purpose&&charter!=='daughter')setTownPurpose(g,hall.id,opts.purpose);
  dispatchFounders(g,hall,party,builders,!!opts.direct);
  const p=cardProjection(card,charter);
  return{ok:true,reason:`${party.length} set out to found a hearth as ${charter==='town'?'a chartered town':charter==='daughter'?'a daughter city':'a'+(charter==='outpost'?'n outpost':' colony')} · ${planStatus(g,hall)}`,hall:hall.id,allegiance:p.allegiance,stage:p.stage};
