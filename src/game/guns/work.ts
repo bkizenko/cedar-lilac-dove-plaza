@@ -3,6 +3,7 @@ import type {Game} from '../sim';
 import type {Building,Unit} from '../types';
 import {registerTickHook} from '../extensions';
 import {combatLevel} from '../warfare';
+import {onTop} from '../wallTop';
 import {eachNear} from '../strike';
 import {isLeaving} from '../battleState';
 import {findPath} from '../navigation';
@@ -10,6 +11,7 @@ import {walkSlopeGrid} from '../walkSlope';
 import {GUNS,GUN_RULES as R,type GunKind,type ShotKind} from './rules';
 import {alive,ensureGuns,gunOf,gunsOf,type Gun,type P} from './state';
 import {serveRam} from './ram';
+import {skyGun} from '../air/below';
 import {flyShots,hurtGun,lay,masked,muzzleOf,shoot} from './flight';
 const dist=(a:P,b:P)=>Math.hypot(a.x-b.x,a.z-b.z),turnTo=(a:number,b:number)=>Math.atan2(Math.sin(b-a),Math.cos(b-a)),rad=Math.PI/180;
 const fighter=(u:Unit)=>u.hp>0&&!u.prisoner&&!u.shelterId&&u.boat?.phase!=='aboard'&&(u.militia===true||u.type!=='worker');
@@ -45,7 +47,7 @@ export function postOf(q:Gun,u:Unit):P{
 export function crewAI(g:Game,u:Unit,dt:number):boolean{
  const q=gunOf(g,u);if(!q||!q.crew.includes(u.id)){delete u.gunId;return false;}
  // with steel at their throats they let the piece be and defend themselves, badly
- let foe:Unit|undefined,best=R.melee as number;eachNear(g,u.x,u.z,R.melee,(o,d)=>{if(d<best&&enemy(g,u.team,o)){best=d;foe=o;}});
+ const care=GUNS[q.kind].touch?R.atRam:R.melee;let foe:Unit|undefined,best=care as number;eachNear(g,u.x,u.z,care,(o,d)=>{if(d<best&&!onTop(o)&&enemy(g,u.team,o)){best=d;foe=o;}});
  if(foe){if(u.target!==foe||u.order!=='attack'){u.target=foe;u.order='attack';u.workReason='Defending the gun';g.invalidateRoute(u);}return false;}
  if(u.order!=='hold'){u.order='hold';u.target=null;u.attackDestination=null;u.assault=undefined;}
  const p=postOf(q,u),d=dist(u,p);
@@ -99,7 +101,7 @@ function serve(g:Game,q:Gun,crew:readonly Unit[],hands:number,dt:number){
  if(q.phase==='setting'){q.set=Math.min(1,q.set+quick*dt/def.setUp);if(q.set>=1)q.phase='ready';return;}
  if(!able){q.why=crew.length?'Too few hands':'Nobody serves it';return;}
  if(def.touch){serveRam(g,q,crew,quick,dt);return;}
- q.load=Math.min(1,q.load+quick*dt/def.load);
+ q.load=Math.min(1,q.load+quick*dt/def.load);if(q.kind==='airGun'&&skyGun(g,q,dt))return;
  if(q.quiet){q.why='Told to hold fire';return;}
  let a=q.mark?aimAt(g,q,q.mark):null;if(q.mark&&!a)q.mark=undefined;
  const spot=(m:Aim)=>m.d>def.range?'Out of reach':m.d<def.near&&!(def.canister&&m.d<=def.canister)?'Too near':null;

@@ -5,6 +5,7 @@ import {FIREARMS,FIREARM_KINDS,gunOf,gunOfAge,takeGun} from '../src/game/arms/fi
 import {cloudsOf,gunHit,shoot,throughSmoke} from '../src/game/arms/gunfire.ts';
 import {arrowsOf,fillQuiver} from '../src/game/arms/quiver.ts';
 import {beginFight,bodyOf,buildField,kindName,kindsAt,plainField,rosterOf} from '../src/game/battleField.ts';
+import {worthOf} from '../src/game/arms/quality.ts';
 import {gameSnapshot,validateGameSave} from '../src/game/persistence.ts';
 function field(){const g=new Game();g.reset(42,2);g.enterIsland();g.world.heights.fill(4);for(const k of ['units','buildings','trees','forage','stones','copper','iron','fish','wildlife'])g.state[k]=[];g.world.rivers=[];g.world.features=[];g.world.ecology=undefined;g.state.paused=false;g.state.weather='clear';enableCombatDoctrine(g);g.rebuildWalk();return g;}
 const man=(g,type,x,z,team=0,gun)=>{const u=g.spawnUnit(type,x,z,team);u.militia=true;u.maturesAt=0;u.order='hold';u.ageT=1800*25;if(gun)takeGun(u,gun,0);return u;};
@@ -42,4 +43,13 @@ test('the bang shakes horses and raw people more than seasoned foot',()=>{
 test('gunners who hold their ground fire like everyone else: loads spent, smoke made, first gun named',()=>{
  const g=field();g.tribe(0).age=5;g.tribe(3).hostile=true;const u=man(g,'arquebusier',0,0),t=man(g,'spearman',0,15,3);t.speed=0;t.hp=t.maxHp=1e6;u.stationOnArrival=true;g.vision.fill(2);
  for(let i=0;i<200;i++){g.state.time+=.1;g.combatAI(u,.1);}assert.equal(u.firearm,'matchlock');assert.ok(arrowsOf(u)<24&&arrowsOf(u)>=19,`${arrowsOf(u)} left after 20 s`);assert.ok(cloudsOf(g).length>0);
+});
+test('matchlocks in the open put many of the pikemen out of it before they are reached',{timeout:120000},()=>{
+ const old=Math.random;let s0=97;Math.random=()=>(s0=(s0*16807)%2147483647)/2147483647;try{const s=plainField();s.age=5;s.enemy='attack';s.armies[0].groups=[{type:'matchlock',count:40}];s.armies[1].groups=[{type:'pikeman',count:40}];const g=buildField(s),r=rosterOf(g);beginFight(g,s);
+ const out=()=>r.theirs.filter(u=>u.hp<=u.maxHp*.2||u.rout||u.prisoner).length;for(let i=0;i<400;i++){g.state.paused=false;g.step(.1);if(r.mine.some(u=>r.theirs.some(o=>o.hp>0&&!o.rout&&Math.hypot(u.x-o.x,u.z-o.z)<3)))break;}assert.ok(out()>=8,`${out()} of 40`);}finally{Math.random=old;}
+});
+test('who has shot everything away walks to the cart behind the line and comes back with more; arms differ from man to man',{timeout:60000},()=>{
+ const s=plainField();s.age=3;s.enemy='still';s.armies[0].groups=[{type:'archer',count:8}];s.armies[1].groups=[{type:'spearman',count:4}];const g=buildField(s),r=rosterOf(g),p=g.state.piles.find(p=>p.team===0);assert.equal(p.arrows,192);const u=r.mine[3],at=[u.x,u.z];u.arrows=0;for(let i=0;i<500&&(arrowsOf(u)<24||Math.hypot(u.x-at[0],u.z-at[1])>3);i++){g.state.paused=false;g.step(.1);}
+ assert.ok(arrowsOf(u)>=20&&p.arrows<=168,`${arrowsOf(u)} ${p.arrows}`);assert.ok(Math.hypot(u.x-at[0],u.z-at[1])<4,'back in place');
+ const w=r.mine.map(u=>worthOf(u,'weapon'));assert.ok(Math.max(...w)-Math.min(...w)>.05&&w.every(n=>n>.7&&n<1.25));
 });

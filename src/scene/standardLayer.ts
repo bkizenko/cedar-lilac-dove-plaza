@@ -5,7 +5,9 @@ import {commandersState} from '../game/commanders';
 import {markOf} from '../game/company/marks';
 /** The leader of a company carries its standard: a tall pole, a cloth in the colour of the people, and on it a picture for each thing the company has learned.
  * Plain cloth is a young company. Seen from afar, it tells who leads and what to expect of them. */
+/** how much larger a leader stands */export const CHIEF=1.32;
 /** how high a rider sits */const RIDE=.75;
+/** the plain device of a young company */const STAR='M12 2.5l2.9 6.2 6.8.8-5 4.7 1.3 6.7-6-3.4-6 3.4 1.3-6.7-5-4.7 6.8-.8z';
 const POLE=3.5,W=1.25,H=.95,UP=2.92;
 type Flag={group:T.Group;cloth:T.Mesh;dress:T.Group;cape:T.Mesh;crest:T.Mesh;key:string;fell?:number};
 /** What a leader wears, for a body one metre tall that looks along +z. */
@@ -50,10 +52,10 @@ export class StandardLayer{
    const wanted=new Map(s.roster.filter(c=>c.status==='serving'&&c.kind==='army'&&(c.memberIds.length||c.packed!==undefined)).map(c=>[c.unitId,c]));
    if(wanted.size)for(const u of g.state.units as Unit[]){
     const c=wanted.get(u.id);if(!c||u.hp<=0||u.shelterId||u.boat||u.drill===undefined&&u.job&&u.type==='worker'&&!u.militia||u.team!==0&&!g.visibleAt(u.x,u.z))continue;
-    live.add(c.id);this.chiefs.add(u.id);const marks=c.promotions.map(markOf).filter((m):m is string=>!!m),color=colour(c.team),key=`${color}|${c.level}|${c.promotions.join()}`;let f=this.flags.get(c.id);
+    live.add(c.id);this.chiefs.add(u.id);const marks=(c.promotions.length?c.promotions:['']).map(m=>m?markOf(m):STAR).filter((m):m is string=>!!m),color=colour(c.team),key=`${color}|${c.level}|${c.promotions.join()}`;let f=this.flags.get(c.id);
     if(!f){const group=new T.Group();group.add(new T.Mesh(this.pole,this.wood),new T.Mesh(this.bar,this.wood),new T.Mesh(this.tip,this.metal));const cloth=new T.Mesh(this.sheet);group.add(cloth);const dress=new T.Group(),cape=new T.Mesh(this.cape),crest=new T.Mesh(this.crest);dress.add(cape,crest,new T.Mesh(this.helm,this.metal),new T.Mesh(this.hem,this.metal));f={group,cloth,dress,cape,crest,key:''};this.flags.set(c.id,f);this.root.add(group,dress);}
-    if(f.key!==key){f.key=key;f.cloth.material=this.material(key,color,marks,c.level);f.cape.material=f.crest.material=this.cloth(color);}
-    const tall=1.65*1.17*(u.stature||1),rides=u.type==='cavalry';f.dress.visible=true;f.dress.scale.setScalar(tall);f.dress.position.set(u.x,u.y+(rides?RIDE:0),u.z);f.dress.rotation.y=u.facing;f.fell=undefined;
+    if(f.key!==key){f.key=key;f.cloth.material=this.material(key,color,marks,c.level);f.cape.material=this.cloth('#f3ead2');f.crest.material=this.cloth(color);}
+    const tall=1.65*CHIEF*(u.stature||1),rides=u.type==='cavalry';f.dress.visible=true;f.dress.scale.setScalar(tall);f.dress.position.set(u.x,u.y+(rides?RIDE:0),u.z);f.dress.rotation.y=u.facing;f.fell=undefined;
     // From high up the standard grows with the distance, so that it can always be found.
     const far=Math.hypot(camera.position.x-u.x,camera.position.y-u.y,camera.position.z-u.z);f.group.scale.setScalar(Math.max(1,Math.min(3.4,far/26)));
     // Beside the bearer, and always turned so that the cloth can be read.

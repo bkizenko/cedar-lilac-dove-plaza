@@ -265,6 +265,8 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   /** the piece this person serves (guns/) */
   gunId?: number;
   /** on a wall, or on the way up (wallTop.ts) */
+  /** thrown off their feet: since when, and when they are up again (guns/flight.ts) */
+  floored?: {at:number;until:number};
   wallStand?: import('./wallTop').WallStand;
   enslavedFrom?: number;
   /** A person from a conquered society: the tribe's name shows after theirs for one more generation (gen 0 = the captured, 1 = their children). `rebel` marks people spared after conquest who may rise later. */
@@ -779,6 +781,10 @@ export type GameState = {
   ladders?:import('./wallTop').Ladders;
   /** artillery (guns/) */
   guns?:import('./guns/state').Guns;
+  /** arrows and powder brought behind the line */
+  piles?:import('./arms/piles').Pile[];
+  /** balloons and planes (air/) */
+  air?:import('./air/state').Air;
   warAccounts?:import('./campaign/account').WarAccount[];
   towerPlacement?:import('./towerPlatforms').TowerPlatform;
   fibre?:import('./fibre').FibreState;

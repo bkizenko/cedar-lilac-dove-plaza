@@ -1,4 +1,5 @@
 import {gunNear,gunOf} from './guns';
+import {AIRCRAFT,airOrder,craftOf,pickedCraft,type Craft} from './air';
 import {isPacked,wholeCompanies} from './company/pack';
 import {chosenShips,sendAboard,shipsAttack,shipsBatter} from './sea/orders';
 import type {UnitType} from './types';
@@ -1387,7 +1388,7 @@ export class Engine {
         // Own fighters win a plain combat box, then hostile inspection retains
         // priority over civilians. Alt retains the existing animal gesture.
         const combatIds=this.loggingMode||e.altKey?null:boxPlayerCombatants(this.game.state.units,raidBox,(x,y,z)=>this.view.project(x,y,z),e.shiftKey);
-        if(combatIds){this.selectPlayerGroup(combatIds);this.pickCompanies();this.drag=null;return;}
+        if(combatIds){this.selectPlayerGroup(combatIds);this.drag=null;return;} // a box takes those inside it, no more
         const raidIds=this.loggingMode||e.altKey?[]:boxRaiderIds(this.game,raidBox,(x,y,z)=>this.view.project(x,y,z),e.shiftKey);
         if(raidIds.length){
           if(this.workerHost)this.workerHost.select({selectedUnitIds:raidIds});
@@ -1428,6 +1429,7 @@ export class Engine {
           }
         }
         if(picked>0&&boxedAnimals.length)addAnimalsToSelection(this.game,boxedAnimals);
+        for(const c of craftOf(this.game,0))if(!this.loggingMode&&this.boxHas({minx,maxx,miny,maxy},c.x,c.y,c.z)){c.picked=true;picked++;}
         if (picked === 0) {
           const ids: number[] = [];
           for (const tree of this.game.state.trees) {
@@ -1501,8 +1503,25 @@ export class Engine {
 
   /** On a sandbox page: takes the next clicks on the ground, true when the click was used. */
   fieldClick:((p:{x:number;z:number})=>boolean)|null=null;
+  /** The craft under the pointer. */
+  private craftAt(cx:number,cy:number){
+    let best:Craft|undefined,near=Infinity;for(const c of craftOf(this.game)){if(c.team!==0&&!this.game.visibleAt(c.x,c.z))continue;const lift=c.kind==='balloon'?5.5:0,p=this.view.project(c.x,c.y+lift,c.z),low=this.view.project(c.x,c.y,c.z),q=this.view.project(c.x,c.y+lift+AIRCRAFT[c.kind].span,c.z);if(p.behind)continue;const d=Math.min(Math.hypot(p.x-cx,p.y-cy),Math.hypot(low.x-cx,low.y-cy)),r=Math.max(22,Math.hypot(q.x-p.x,q.y-p.y));if(d<r&&d<near){near=d;best=c;}}
+    return best;
+  }
+  /** Click a plane: it is picked. Click anything else then: it goes there and attacks. False when the click is for somebody else. */
+  private airClick(cx:number,cy:number,additive:boolean,order=false):boolean{
+    if(!this.game.state.air||this.game.state.placing||this.workerHost)return false;const mine=pickedCraft(this.game),c=this.craftAt(cx,cy);
+    if(c?.team===0&&!order){if(additive)c.picked=!c.picked;else{this.game.clearSelect();c.picked=true;}this.game.onSfx('move');this.pushHud();return true;}
+    if(!mine.length)return false;const others=this.game.selectedUnits().length>0;
+    if(c&&c.team!==0){airOrder(this.game,mine,{craft:c});this.game.onSfx('move');this.pushHud();return true;}
+    const e=this.view.pickEntity(cx,cy,this.game);if(e?.team===0&&!order)return false;
+    const at=e&&this.game.isFoe(0,e.team)?e:undefined,p=at??this.view.groundAt(cx,cy);if(!p)return false;airOrder(this.game,mine,at?{at}:{ground:{x:p.x,z:p.z}});this.game.onSfx('move');this.pushHud();return !others;
+  }
+  pickCraft(kind:string){const l=craftOf(this.game,0).filter(c=>c.kind===kind),all=l.length>0&&l.every(c=>c.picked);if(all){this.lookAt(l[0].x,l[0].z);return;}this.game.clearSelect();for(const c of l)c.picked=true;this.pushHud();}
+  tellCraft(o:'free'|'stop'){airOrder(this.game,pickedCraft(this.game),o==='free'?{free:true}:{stop:true});this.pushHud();}
   leftClick(cx: number, cy: number, additive: boolean) {
     if(this.sandbox&&this.fieldClick){const p=this.view.groundAt(cx,cy);if(p&&this.fieldClick(p)){this.pushHud();return;}}
+    if(this.airClick(cx,cy,additive))return;
     if(this.attackMoveArmed&&(this.game.state.placing||this.loggingMode||this.firebreakMode||this.waterDraft||this.moveMode))this.attackMoveArmed=false;
     if(this.attackMoveClick(cx,cy))return;
     if(!additive&&!this.roadMode&&!this.moveMode&&!this.loggingMode&&this.ontoWall(cx,cy))return;
@@ -1600,13 +1619,14 @@ export class Engine {
   }
 
   rightClick(cx: number, cy: number,queue=false) {
+    if(this.airClick(cx,cy,false,true))return;
     this.orderAt(cx,cy,queue);if(this.runOrders)this.tellRun();
   }
-  /** Soldiers sent to a wall of ours go up on it. */
+  /** Soldiers sent to a wall of ours go up on it; in a battle, to a wall of theirs with ladders. */
   private ontoWall(cx:number,cy:number):boolean{
     const ids=this.game.selectedUnits().filter(playerCombatant).map(u=>u.id).slice(0,ORDER_LIMIT);if(!ids.length||this.game.state.placing)return false;const b=this.view.pickEntity(cx,cy,this.game);
-    if(b?.kind!=='building'||b.team!==0||!['palisade','stonewall','gate'].includes(b.type)||!this.game.finished(b))return false;
-    void this.dispatch({kind:'man-wall',unitIds:ids,wallId:b.id}).then(r=>{this.presentationNotice(r.reason,3);this.pushHud();}).catch(error=>this.presentationNotice(String(error),4));return true;
+    if(b?.kind!=='building'||b.team!==0&&(!this.game.fieldOnly||!this.game.isFoe(0,b.team))||!['palisade','stonewall','gate'].includes(b.type)||!this.game.finished(b))return false;
+    void this.dispatch({kind:'man-wall',unitIds:ids,wallId:b.id}).then(r=>{if(r.reason)this.presentationNotice(r.reason,3);this.pushHud();}).catch(error=>this.presentationNotice(String(error),4));return true;
   }
   private orderAt(cx: number, cy: number,queue=false) {
     if(!this.roadMode&&this.ontoWall(cx,cy))return;
