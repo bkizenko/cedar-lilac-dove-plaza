@@ -1,0 +1,65 @@
+typecheck	ok
+bf2-bt3-fixes.test.mjs	FAILED
+bf2-bt3-fixes.test.mjs	not ok 4 - BT3 survival: Auto work raises food urgency from summer while the winter outlook is short; Auto work off changes nothing
+bf2-bt3-fixes.test.mjs	  ---
+bf2-bt3-fixes.test.mjs	  duration_ms: 646.885247
+bf2-bt3-fixes.test.mjs	  type: 'test'
+bf2-bt3-fixes.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/bf2-bt3-fixes.test.mjs:60:1'
+bf2-bt3-fixes.test.mjs	  failureType: 'testCodeFailure'
+bf2-bt3-fixes.test.mjs	  error: |-
+bf2-bt3-fixes.test.mjs	    Expected values to be strictly equal:
+bf2-bt3-fixes.test.mjs	    
+bf2-bt3-fixes.test.mjs	    true !== false
+bf2-bt3-fixes.test.mjs	    
+bf2-bt3-fixes.test.mjs	  code: 'ERR_ASSERTION'
+bf2-bt3-fixes.test.mjs	  name: 'AssertionError'
+bf2-bt3-fixes.test.mjs	  expected: false
+bf2-bt3-fixes.test.mjs	  actual: true
+bf2-bt3-fixes.test.mjs	--
+bf2-bt3-fixes.test.mjs	not ok 7 - BT3 survival: a Full Hearthwild world (gen 21, Auto work, hall only) gets through its first winter without hunger
+bf2-bt3-fixes.test.mjs	  ---
+bf2-bt3-fixes.test.mjs	  duration_ms: 2781.886365
+bf2-bt3-fixes.test.mjs	  type: 'test'
+bf2-bt3-fixes.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/bf2-bt3-fixes.test.mjs:113:1'
+bf2-bt3-fixes.test.mjs	  failureType: 'testCodeFailure'
+bf2-bt3-fixes.test.mjs	  error: 'hall placed by the band'
+bf2-bt3-fixes.test.mjs	  code: 'ERR_ASSERTION'
+bf2-bt3-fixes.test.mjs	  name: 'AssertionError'
+bf2-bt3-fixes.test.mjs	  expected: true
+bf2-bt3-fixes.test.mjs	  actual: false
+bf2-bt3-fixes.test.mjs	  operator: '=='
+bf2-bt3-fixes.test.mjs	  stack: |-
+bf2-bt3-fixes.test.mjs	    start (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/bf2-bt3-fixes.test.mjs:30:10)
+bf2-bt3-fixes.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/bf2-bt3-fixes.test.mjs:87:15
+bf2-bt3-fixes.test.mjs	--
+bf2-bt3-fixes.test.mjs	not ok 8 - BT3-10: a site blocked on stone with no worked outcrop says to build a quarry; Auto work sends miners and plans one
+bf2-bt3-fixes.test.mjs	  ---
+bf2-bt3-fixes.test.mjs	  duration_ms: 512.889883
+bf2-bt3-fixes.test.mjs	  type: 'test'
+bf2-bt3-fixes.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/bf2-bt3-fixes.test.mjs:139:1'
+bf2-bt3-fixes.test.mjs	  failureType: 'testCodeFailure'
+bf2-bt3-fixes.test.mjs	  error: 'Auto work off: unchanged board'
+bf2-bt3-fixes.test.mjs	  code: 'ERR_ASSERTION'
+bf2-bt3-fixes.test.mjs	  name: 'AssertionError'
+bf2-bt3-fixes.test.mjs	  expected: true
+bf2-bt3-fixes.test.mjs	  actual: false
+bf2-bt3-fixes.test.mjs	  operator: '=='
+bf2-bt3-fixes.test.mjs	  stack: |-
+bf2-bt3-fixes.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/bf2-bt3-fixes.test.mjs:147:10)
+bf2-bt3-fixes.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+bf1-playtest-fixes.test.mjs	FAILED
+bf1-playtest-fixes.test.mjs	not ok 5 - bug 3: the 8x speed command sets speed 8, and the war popup (the backdrop that ate the tour's clicks) closes on Escape
+bf1-playtest-fixes.test.mjs	  ---
+bf1-playtest-fixes.test.mjs	  duration_ms: 3123.460341
+bf1-playtest-fixes.test.mjs	  type: 'test'
+bf1-playtest-fixes.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/bf1-playtest-fixes.test.mjs:99:1'
+bf1-playtest-fixes.test.mjs	  failureType: 'testCodeFailure'
+bf1-playtest-fixes.test.mjs	  error: |-
+bf1-playtest-fixes.test.mjs	    The input did not match the regular expression /setSpeed\(s: number\)[\s\S]{0,300}state\.speed = s >= 8 \? 8/. Input:
+bf1-playtest-fixes.test.mjs	    
+bf1-playtest-fixes.test.mjs	    "import {chosenShips,sendAboard,shipsAttack,shipsBatter} from './sea/orders';\n" +
+bf1-playtest-fixes.test.mjs	      "import type {UnitType} from './types';\n" +
+bf1-playtest-fixes.test.mjs	      "import {goReady} from './battle';\n" +
+bf1-playtest-fixes.test.mjs	      "import {layDrawnRoad,planDrawnRoad,roadsPossible,DRAWN_ROAD,type DrawnRoad} from './drawnRoad';\n" +
+bf1-playtest-fixes.test.mjs	      "import {reservedPlot} from './plots';\n" +
+bf1-playtest-fixes.test.mjs	      "import {wallPieces} from './wallCurve';\n" +
