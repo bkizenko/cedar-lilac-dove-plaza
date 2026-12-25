@@ -450,6 +450,8 @@ export class Game {
   testMode = false;
   /** A field with only soldiers on it (/?sandbox=battle): the fighting rules run, village life does not. Never saved, never set in a village. */
   fieldOnly = false;
+  /** Which ground lies under a field, so that starting again need not make it anew. */
+  fieldPlace = '';
   private fieldTurn = 0;
   revealMap = false;
   state: GameState;
