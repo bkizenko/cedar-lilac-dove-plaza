@@ -1,0 +1,43 @@
+typecheck	ok
+battle-field.test.mjs	FAILED
+battle-field.test.mjs	not ok 4 - they fight under the game's own orders, and nothing of village life happens
+battle-field.test.mjs	  ---
+battle-field.test.mjs	  duration_ms: 3398.52295
+battle-field.test.mjs	  type: 'test'
+battle-field.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/battle-field.test.mjs:38:1'
+battle-field.test.mjs	  failureType: 'testCodeFailure'
+battle-field.test.mjs	  error: 'it ends: [{"up":0,"ran":11,"fell":1,"power":0,"kinds":[{"type":"spearman","up":0,"of":8},{"type":"archer","up":0,"of":4}]},{"up":0,"ran":9,"fell":3,"power":0,"kinds":[{"type":"spearman","up":0,"of":7},{"type":"worker","up":0,"of":1},{"type":"archer","up":0,"of":4}]}]'
+battle-field.test.mjs	  code: 'ERR_ASSERTION'
+battle-field.test.mjs	  name: 'AssertionError'
+battle-field.test.mjs	  expected: true
+battle-field.test.mjs	  actual: ~
+battle-field.test.mjs	  operator: '=='
+battle-field.test.mjs	  stack: |-
+battle-field.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/battle-field.test.mjs:42:31)
+battle-field.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+war-peace.test.mjs	ok	# pass 6
+save-always-opens.test.mjs	ok	# pass 15
+mind-core.test.mjs	ok	# pass 6
+trade-needs.test.mjs	ok	# pass 27
+town-opens-its-wall.test.mjs	ok	# pass 3
+bundle-smoke.test.mjs	ok	# pass 6
+campaign-host.test.mjs	ok	# pass 6
+raider-bands.test.mjs	FAILED
+raider-bands.test.mjs	not ok 3 - a band sails to the second town, robs it, and what it learns goes home with it
+raider-bands.test.mjs	  ---
+raider-bands.test.mjs	  duration_ms: 8262.701392
+raider-bands.test.mjs	  type: 'test'
+raider-bands.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/raider-bands.test.mjs:37:1'
+raider-bands.test.mjs	  failureType: 'testCodeFailure'
+raider-bands.test.mjs	  error: 'a file of boats, 0.1 m wide'
+raider-bands.test.mjs	  code: 'ERR_ASSERTION'
+raider-bands.test.mjs	  name: 'AssertionError'
+raider-bands.test.mjs	  expected: true
+raider-bands.test.mjs	  actual: false
+raider-bands.test.mjs	  operator: '=='
+raider-bands.test.mjs	  stack: |-
+raider-bands.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/raider-bands.test.mjs:41:54
+raider-bands.test.mjs	    seeded (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/raider-bands.test.mjs:13:140)
+commerce.test.mjs	ok	# pass 7
+town-purpose.test.mjs	ok	# pass 8
+mind-town.test.mjs	ok	# pass 6
