@@ -6,6 +6,7 @@ import {workshopSalvageUnits} from './ruinsWorld';
 import {attackCamp} from './raiderCampAttack';
 import {answerDemand,sendWord} from './bands/deals';
 import type {OfferKind} from './bands/state';
+import {setWinterTraining} from './arms/winterTraining';
 import {callUp,disbandSoldiers,standDownKeepArms,startDrill,stopDrill} from './soldierLife';
 import {formUp} from './formUp';
 import {sendAtTown,isTownGoal,type TownGoal} from './townWar';
@@ -184,7 +185,7 @@ export type EngineDispatchCommand=
  |{kind:'build-household';building:HouseholdBuilding}
  |{kind:'advisor-mode';advisor:Advisor;mode:AdvisorMode}
  |{kind:'set-full-autonomy';enabled:boolean}
- |{kind:'set-auto-work';enabled:boolean}|{kind:'set-route-switches';routes?:boolean;waystations?:boolean;raiders?:boolean}|{kind:'collect-water'}|{kind:'defense-horn';hall?:number;empire?:boolean}|{kind:'repel-raider';targetId:number}|{kind:'repel-raiders';targetIds:number[]}|{kind:'foreign-person-order';targetId:number;action:'attack'|'capture'|'rob'|'interrogate'|'ransom'|'release-prisoner';personId?:number}|{kind:'recall';hall?:number}
+ |{kind:'winter-training';on:boolean}|{kind:'set-auto-work';enabled:boolean}|{kind:'set-route-switches';routes?:boolean;waystations?:boolean;raiders?:boolean}|{kind:'collect-water'}|{kind:'defense-horn';hall?:number;empire?:boolean}|{kind:'repel-raider';targetId:number}|{kind:'repel-raiders';targetIds:number[]}|{kind:'foreign-person-order';targetId:number;action:'attack'|'capture'|'rob'|'interrogate'|'ransom'|'release-prisoner';personId?:number}|{kind:'recall';hall?:number}
  |{kind:'production-control';projectId:number;action:'pause'|'resume'|'unload';unitId?:number}
  |{kind:'dairy-clean';projectId:number;unitId?:number}|{kind:'dairy-discard';projectId:number}
  |{kind:'visit-find';id:string}
@@ -445,6 +446,7 @@ export function applyEngineCommand(g:Game,command:EngineDispatchCommand,selectio
    case 'foreign-person-order':return performContactAction(g,command.action,command.targetId,command.personId);
    case 'repel-raider':{const r=repelRaider(g,command.targetId);return r?{accepted:true,reason:g.state.banner||'Defenders rallied'}:no('Select a visible hostile raider on land');}
    case 'collect-water':return g.state.ended?no('The village has ended'):beginWaterCollections(g);
+   case 'winter-training':setWinterTraining(g,command.on);return{accepted:true,reason:command.on?'Everybody trains in winter, in turns':'No more winter training'};
    case 'defense-horn':if(command.hall!==undefined&&!g.state.buildings.some(b=>b.id===command.hall&&b.team===0&&b.hp>0&&['townhall','barracks'].includes(b.type)&&g.finished(b)))return no('Choose a completed hall or barracks');if(command.empire)soundHorn(g,villageCenters(g,0),true);else g.soundDefenseHorn(command.hall);return{accepted:true,reason:g.state.banner||'Defense horn sounded'};
    case 'recall':if(command.hall!==undefined&&!g.state.buildings.some(b=>b.id===command.hall&&b.team===0&&b.hp>0&&['townhall','barracks'].includes(b.type)&&g.finished(b)))return no('Choose a completed hall or barracks');g.soundRecall(command.hall);return{accepted:true,reason:g.state.banner||'Recall issued'};
    case 'production-control':{
@@ -723,7 +725,7 @@ export function isEngineDispatchCommand(value:unknown):value is EngineDispatchCo
   'build-household':{building:v=>v==='pen'||v==='tailor'},
   'advisor-mode':{advisor:v=>ADVISORS.includes(v as Advisor),mode:v=>['off','advise','auto'].includes(v as string)},
   'set-full-autonomy':{enabled:bool},
-  'set-auto-work':{enabled:bool},'set-route-switches':{routes:v=>v===undefined||bool(v),waystations:v=>v===undefined||bool(v),raiders:v=>v===undefined||bool(v)},'collect-water':{},'defense-horn':{hall:optionalId,empire:v=>v===undefined||bool(v)},'repel-raider':{targetId:id},'repel-raiders':{targetIds:v=>Array.isArray(v)&&v.length>0&&v.length<=128&&v.every(id)&&new Set(v).size===v.length},'foreign-person-order':{targetId:id,action:v=>['attack','capture','rob','interrogate','ransom','release-prisoner'].includes(v as string),personId:optionalId},recall:{hall:optionalId},
+  'winter-training':{on:bool},'set-auto-work':{enabled:bool},'set-route-switches':{routes:v=>v===undefined||bool(v),waystations:v=>v===undefined||bool(v),raiders:v=>v===undefined||bool(v)},'collect-water':{},'defense-horn':{hall:optionalId,empire:v=>v===undefined||bool(v)},'repel-raider':{targetId:id},'repel-raiders':{targetIds:v=>Array.isArray(v)&&v.length>0&&v.length<=128&&v.every(id)&&new Set(v).size===v.length},'foreign-person-order':{targetId:id,action:v=>['attack','capture','rob','interrogate','ransom','release-prisoner'].includes(v as string),personId:optionalId},recall:{hall:optionalId},
   'production-control':{projectId:id,action,unitId:optionalId},'dairy-clean':{projectId:id,unitId:optionalId},'dairy-discard':{projectId:id},
   'assign-job':{job:v=>['food','wood','stone','copper','iron','hold','hunt','drill','rest','auto'].includes(v as string)},
   'mine-node':{ore:v=>v==='copper'||v==='iron'||v==='gold',nodeId:id},

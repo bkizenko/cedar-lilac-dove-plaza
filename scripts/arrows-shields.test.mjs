@@ -45,3 +45,13 @@ test('a village on its own keeps its bowmen in arrows and its spearmen in shield
  const g=field(true),t=g.tribe(0);for(let i=0;i<14;i++)man(g,'worker',26+i%7*3,8+Math.floor(i/7)*3);const a=man(g,'archer',40,8),s=man(g,'spearman',42,8);a.arrows=0;t.age=1;
  run(g,300,()=>arrowsOf(a)>=12&&hasShield(s));assert.ok(arrowsOf(a)>=12&&hasShield(s),JSON.stringify([arrowsOf(a),s.shield,t.items.arrows,g.state.units.filter(u=>u.weaponWork).map(u=>u.weaponWork.kind)]));
 });
+test('in winter everybody takes a turn at the training ground, and goes back to the same work',async()=>{
+ const {applyEngineCommand}=await import('../src/game/engineDispatch.ts'),{trainingReport}=await import('../src/game/arms/winterTraining.ts');
+ const g=field(),s=g.state,b=g.makeBld('trainingGround',60,20,0);b.build=1;b.hp=b.maxHp;s.buildings.push(b);g.rebuildWalk();
+ const people=Array.from({length:20},(_,i)=>{const u=man(g,'worker',34+i%7*3,10+Math.floor(i/7)*3);u.job=i<6?'food':'wood';return u;});
+ run(g,20);assert.ok(people.every(u=>!u.drilling),'not in spring');
+ for(let i=0;i<4000&&g.clockState().season!=='Winter';i++)s.time+=5;while(g.isNight())s.time+=2;run(g,20);assert.ok(people.every(u=>!u.drilling),'not unless told');
+ assert.equal(applyEngineCommand(g,{kind:'winter-training',on:true}).accepted,true);let most=0;run(g,40,()=>{const n=people.filter(u=>u.drilling);most=Math.max(most,n.length);assert.ok(n.every(u=>u.drilling.job!=='food'));});
+ assert.ok(most>=4&&most<=7,`${most} at once`);validateGameSave(gameSnapshot(g));run(g,130);
+ const r=trainingReport(g);assert.ok(r.discipline>.02,JSON.stringify(r));const done=people.filter(u=>!u.drilling&&(u.discipline??0)>.05);assert.ok(done.length>0&&done.every(u=>u.type==='worker'&&!u.militia&&u.job==='wood'),done.map(u=>`${u.job} ${u.workReason}`).join());
+});

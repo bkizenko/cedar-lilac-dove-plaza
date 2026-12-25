@@ -524,7 +524,7 @@ function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[
   if(!validCapturedKnowledgeState(s,key=>Object.hasOwn(PRODUCTION_RECIPES,key)))fail("validCapturedKnowledgeState");
   if(!validCampMoveState(s))fail("validCampMoveState");
   if(!validCultivationEvidence(s))fail("validCultivationEvidence");
-  if(!validQuivers(s,s.world?.size?s.world.size/2:4096)||s.armsGoods!==undefined&&s.armsGoods!==1)fail("validQuivers");
+  if(!validQuivers(s,s.world?.size?s.world.size/2:4096)||s.armsGoods!==undefined&&s.armsGoods!==1||s.winterTraining!==undefined&&typeof s.winterTraining!=='boolean')fail("validQuivers");
   if(!validOrders(s.batchOrders,s.equipmentOrders)||!validSkillModel(s))fail("validSkillModel");
   if(!validObservedMethods(s))fail("validObservedMethods");
   if(!validStructureKnowledge(s))fail("validStructureKnowledge");

@@ -1,6 +1,7 @@
 import {missionMayTargetCivilian} from './conflictIntent';
 import {hasShield} from './arms/shields';
 import {quiverAI} from './arms/quiver';
+import {tickWinterTraining} from './arms/winterTraining';
 import type {Game} from './sim';
 import type {Building,Unit} from './types';
 import {counterMatchup,roleOfType,type CombatFacts} from './combatCounters';
@@ -345,6 +346,7 @@ function fallBack(g:Game,band:Band,why='The odds are bad — falling back'){
 // -- hooks --------------------------------------------------------------------------------------------------------------
 /** Before any other thinking: people who have broken or are falling back do only that. */
 export function battleAI(g:Game,u:Unit,dt:number):boolean{
+ if(u.drilling?.levy&&!u.emergency)return drillGroundAI(g,u,dt);
  if(u.team===0&&!u.militia&&u.type==='worker'&&!u.rout&&!u.withdraw)return false;
  const m=moments.get(u);
  if(m){const step=Math.hypot(u.x-m.px,u.z-m.pz);if(step>u.speed*dt*.5)m.run=Math.min(60,m.run+step);else if(step<u.speed*dt*.15)m.run=0;m.px=u.x;m.pz=u.z;}
@@ -366,7 +368,7 @@ const judged=new WeakMap<Game,number>();
 /** Once per tick; costs nothing while nobody fights. */
 export function tickBattle(g:Game,dt:number){
  if(!(dt>0))return;
- const t=g.state.time;tickSelfDrill(g);tickCampClearing(g);
+ const t=g.state.time;tickSelfDrill(g);tickWinterTraining(g);tickCampClearing(g);
  if(t-(judged.get(g)??-1e9)>=R.judgeSeconds||t<(judged.get(g)??0)){judged.set(g,t);judgeBands(g);}
  const acc=(clocks.get(g)??0)+dt;if(acc<R.reviewSeconds){clocks.set(g,acc);return;}clocks.set(g,0);
  const first=!hot.has(g),warm=t-(hot.get(g)??-1e9)<R.hotSeconds;

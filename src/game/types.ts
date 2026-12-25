@@ -917,7 +917,7 @@ export type GameState = {
   /** Set only while the player is on another world: the town there, and where the old world is kept (src/game/eras/solar/world.ts). */
   away?: import('./eras/solar/world').Away;
   projectiles: Projectile[];
-  /** arrows lying where they fell */fallenArrows?:import('./arms/quiver').FallenArrows[];armsGoods?:1;
+  /** arrows lying where they fell */fallenArrows?:import('./arms/quiver').FallenArrows[];armsGoods?:1;/** everybody trains in winter, as the player wishes */winterTraining?:boolean;
   floaters: Floater[];
   particles: Particle[];
   selBld: Building | null;
