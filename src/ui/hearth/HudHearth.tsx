@@ -174,7 +174,7 @@ export function HudHearth({hud:globalHud,engine}:{hud:HudSnapshot;engine:Engine|
       openPanel={id=>id==='food'?setScreen({k:'village',tab:'food'}):requestPanel({id,n:Date.now()})} craft={()=>setScreen({k:'village',tab:'craft'})}/>}
     {!hud.placing&&!tray&&<div ref={setRealmHost} className="hw-realm-host"/>}
     {/* The reserved status line above the bar: the undo chip, and one line (first-run tip, else the idle village line). Nothing else sits here. */}
-    <div className="hw-status">{!screen&&<PlacementUndoChip engine={engine} docked/>}{!screen&&<StartupHint onOpenMenu={()=>setScreen({k:'menu'})} onOpenHelp={()=>setScreen({k:'help'})}/>}{!screen&&<HearthIdleStory engine={engine} season={hud.season} docked/>}</div>
+    <div className="hw-status">{!screen&&<PlacementUndoChip engine={engine} docked/>}{!screen&&!engine?.game.fieldOnly&&<StartupHint onOpenMenu={()=>setScreen({k:'menu'})} onOpenHelp={()=>setScreen({k:'help'})}/>}{!screen&&<HearthIdleStory engine={engine} season={hud.season} docked/>}</div>
     <SelectionCard hud={hud} engine={engine} hallId={hallId} onOffer={t=>setTrade(t)} onTownStores={id=>{chooseScope(id);setScreen({k:'village',tab:'stores'});}}/>
     <Still sig={[epoch,screen?.k,tray,map,realm.count,realm.badge,realm.open,realmMenu,slow].join('|')}><Dock active={screen?.k==='village'?'village':screen?.k==='ages'?'ages':screen?.k==='council'?'council':screen?.k==='wonders'?'wonders':tray?'build':map?'map':null} onPick={open} hasMap alerts={{}}
      realm={{...realm,menu:realmMenu,onToggle:()=>{setTray(false);setMap(false);setRealmMenu(v=>!v);}}}

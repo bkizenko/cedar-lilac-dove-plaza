@@ -13,7 +13,8 @@ export function openField(e:Engine,set:FieldSettings=settings){
  // Open ground takes no harm, so there only the people are set out again. Walls are built anew.
  if(g.fieldOnly&&!g.state.buildings.length&&g.fieldPlace===set.place+set.age){deployArmies(g,set);g.state.paused=false;e.view.rebuild(g);}
  else{const field=buildField(set);field.fieldPlace=set.place+set.age;battleColours.set(field,{0:'#2f6fb8',[enemyTeam(set.place)]:'#b03a26'});e.mapZoom=3.2;e.beginSandbox(field);}
- const v=e.view;v.look.set(at.look.x,e.game.height(at.look.x,at.look.z)+.5,at.look.z);v.dist=at.dist;v.pitch=.86;v.yaw=Math.atan2(-(at.theirs.x-at.mine.x),-(at.theirs.z-at.mine.z));
+ const far=Math.hypot(at.theirs.x-at.mine.x,at.theirs.z-at.mine.z),k=Math.min(.5,16/far),look={x:at.mine.x+(at.theirs.x-at.mine.x)*k,z:at.mine.z+(at.theirs.z-at.mine.z)*k},v=e.view;v.look.set(look.x,e.game.height(look.x,look.z)+.5,look.z); // his own people stand in the middle, the way to the enemy above them
+ v.dist=at.dist;v.pitch=.86;v.yaw=Math.atan2(-(at.theirs.x-at.mine.x),-(at.theirs.z-at.mine.z));
  e.canvas.focus();e.pushHud();
 }
 const told=new WeakMap<object,true>();

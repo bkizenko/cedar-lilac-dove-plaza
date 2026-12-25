@@ -326,6 +326,7 @@ import {fieldFed} from "./ladder/saltUses";
 import {unitCombatRole} from './combatDoctrine';
 import {runningPace} from './combatTuning';
 import {runPace,windedBlow} from './running';
+import {crowdSlots,keepLanes,ownWay,tellTwice} from './looseBody';
 import {blowCue,downCue,swingCue,tickFightCues} from './fightCues';
 import {strikeSide} from './strike';
 import {coverOf} from './siege/devices';
@@ -2369,11 +2370,15 @@ export class Game {
   }
 
   slotOffsets(units: Unit[], x: number, z: number, raiding = false) {
+    const slots=this.placesOf(units,x,z,raiding);keepLanes(units,slots,x,z);return slots;
+  }
+  private placesOf(units: Unit[], x: number, z: number, raiding: boolean) {
     const formed = assignCompanies(this, units, x, z, undefined, false, raiding);
     if (formed) return formed;
     const line =
       units.length >= 4 && units.every((u) => u.type !== "worker" && u.type !== "leader");
     if (!line) {
+      if(units.length>=4)return crowdSlots(units,x,z);
       const ring = Math.max(1, Math.ceil(Math.sqrt(units.length)));
       return units.map((_, i) => ({
         ox: ((i % ring) - (ring - 1) / 2) * 1.35,
@@ -2507,6 +2512,7 @@ export class Game {
     }
     // People who have broken do not hear orders until they rally.
     if(units.every(u=>isRouted(u))){this.banner('They have broken and will not listen until they rally',4);return;}
+    tellTwice(this,units,x,z);
     const slots = this.slotOffsets(units, x, z);
     units.forEach((u, i) => {
       if(isRouted(u))return;
@@ -5211,6 +5217,7 @@ export class Game {
             z: -(this.world.size/2) + (Math.floor(n / WALK) + 0.5) * cell,
           }));
           if(end===goal&&(u.haulage==="canoe"||this.walkable(tx,tz)))points.push({ x: tx, z: tz });
+          if(grid===this.walk)points=ownWay(this,u,points,cell);
           // Cache against the requested destination even when the route ends on
           // nearby dry ground. Re-keying to that fallback replanned every frame.
         } else {
