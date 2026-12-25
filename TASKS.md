@@ -4,7 +4,9 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
-**Dec 24 · Wounded defenders in source.** [First winter, return trace and open checks](docs/playtests/first-winter-defense-dec24/README.md) on cdd6fb96. Automatic retreat erased a weapon return after a sea raid. In the replay the same person became a worker and delivered timber. Normal and Apocalypse rivals finished gated walls. Next, isolate two Iron Age raid-end timeouts, four older work failures and two gate fixture warnings. Cloud's cargo candidate e96c06a8 remains unpublished pending authorization. Keep 8126 pinned to 73021bda.
+**Dec 24 · Two-town defense verified in controlled games.** [60 checks](docs/playtests/defense-raid-end-dec24/README.md) passed on f2c73e57. The old cases waited for fleeing opponents to die. In both Auto and manual games, all 12 spears returned and former defenders from each town deposited 40 food after each attack. Tests only. Next, land scout pack consumption and loss, then the intermittent dock builder. Cloud is replaying cargo recovery. Keep 8126 pinned to 73021bda.
+
+**Dec 24 · Wounded defenders in source.** [First winter, return trace and open checks](docs/playtests/first-winter-defense-dec24/README.md) on cdd6fb96. Automatic retreat erased a weapon return after a sea raid. In the replay the same person became a worker and delivered timber. Normal and Apocalypse rivals finished gated walls.
 
 **Dec 24 · Rival sea exploration in source.** [Replays and open checks](docs/playtests/sea-exploration-dec24/README.md) on e0b1a8b9. Crews can use a newly launched boat promptly, leave home drinking water and sail with two if three would take too much. A canceled departure files no report. All 16 exploration checks passed. Follow up on the two existing overland scout failures and variable dock builder timing. Keep 8126 pinned to 73021bda.
 
