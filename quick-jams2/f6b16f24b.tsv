@@ -1,0 +1,47 @@
+typecheck	ok
+steer-target-bounds.test.mjs	ok	# pass 3
+stuck-job-groups.test.mjs	ok	# pass 2
+traffic-bottlenecks.test.mjs	ok	# pass 6
+navigation-open.test.mjs	ok	# pass 2
+stray-people.test.mjs	ok	# pass 8
+fam16-stuck-store.test.mjs	FAILED
+fam16-stuck-store.test.mjs	not ok 1 - FAM16: stone-starved storehouse plan is withdrawn after the wait
+fam16-stuck-store.test.mjs	  ---
+fam16-stuck-store.test.mjs	  duration_ms: 9042.790648
+fam16-stuck-store.test.mjs	  type: 'test'
+fam16-stuck-store.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/fam16-stuck-store.test.mjs:14:1'
+fam16-stuck-store.test.mjs	  failureType: 'testCodeFailure'
+fam16-stuck-store.test.mjs	  error: |-
+fam16-stuck-store.test.mjs	    withdrawn
+fam16-stuck-store.test.mjs	    
+fam16-stuck-store.test.mjs	    300 !== 0
+fam16-stuck-store.test.mjs	    
+fam16-stuck-store.test.mjs	  code: 'ERR_ASSERTION'
+fam16-stuck-store.test.mjs	  name: 'AssertionError'
+fam16-stuck-store.test.mjs	  expected: 0
+fam16-stuck-store.test.mjs	  actual: 300
+yield-steps.test.mjs	ok	# pass 5
+tall-town.test.mjs	ok	# pass 4
+road-and-shipwright.test.mjs	ok	# pass 10
+wall-gang.test.mjs	ok	# pass 6
+fires.test.mjs	FAILED
+trade-needs.test.mjs	ok	# pass 27
+health-risk.test.mjs	ok	# pass 5
+bigger-taller.test.mjs	ok	# pass 29
+forces-fire.test.mjs	FAILED
+forces-fire.test.mjs	not ok 7 - ignition: dry wind lights a fire workplace, a worker cuts it, rain stops it; lightning needs a storm
+forces-fire.test.mjs	  ---
+forces-fire.test.mjs	  duration_ms: 3937.116359
+forces-fire.test.mjs	  type: 'test'
+forces-fire.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/forces-fire.test.mjs:80:1'
+forces-fire.test.mjs	  failureType: 'testCodeFailure'
+forces-fire.test.mjs	  error: 'a named cause'
+forces-fire.test.mjs	  code: 'ERR_ASSERTION'
+forces-fire.test.mjs	  name: 'AssertionError'
+forces-fire.test.mjs	  expected: true
+forces-fire.test.mjs	  actual: false
+forces-fire.test.mjs	  operator: '=='
+forces-fire.test.mjs	  stack: |-
+forces-fire.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/forces-fire.test.mjs:85:9)
+forces-fire.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+town-walls.test.mjs	ok	# pass 11
