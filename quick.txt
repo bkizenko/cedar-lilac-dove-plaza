@@ -1,0 +1,12 @@
+scripts/foragers.test.mjs
+scripts/wild-craft-food-priority.test.mjs
+scripts/commerce.test.mjs
+scripts/trade-needs.test.mjs
+scripts/coastal-trade.test.mjs
+scripts/sea-war.test.mjs
+scripts/sea-harbour.test.mjs
+scripts/save-always-opens.test.mjs
+scripts/peoples-rise-fall.test.mjs
+scripts/trade-haggle.test.mjs
+scripts/deals.test.mjs
+scripts/land-trade-carriers.test.mjs
