@@ -2,11 +2,11 @@ import type {Unit} from '../types';
 import {SHIELD_KINDS,type ShieldKind} from './goods';
 
 /** What each shield stops beyond what any shield stops, and how fast it is hacked to pieces. A hide shield is light and quick to make, wood stands longer, metal longest.
- *  cover: share of a frontal blow taken off by the shield itself, against hand weapons and against arrows. wear: share of its life one ordinary blow costs. */
-export const SHIELD_RULES:Record<ShieldKind,{name:string;melee:number;arrows:number;wear:number}>={
- hideShield:{name:'Hide shield',melee:0,arrows:.05,wear:.02},
- woodShield:{name:'Wooden shield',melee:.05,arrows:.1,wear:.011},
- bronzeShield:{name:'Metal-faced shield',melee:.1,arrows:.15,wear:.006},
+ *  melee: share of a frontal blow taken off by the shield itself. stops: share of the arrows from the front that stick in it and do no harm. wear: share of its life one ordinary blow costs. */
+export const SHIELD_RULES:Record<ShieldKind,{name:string;melee:number;stops:number;wear:number}>={
+ hideShield:{name:'Hide shield',melee:0,stops:.45,wear:.02},
+ woodShield:{name:'Wooden shield',melee:.05,stops:.55,wear:.011},
+ bronzeShield:{name:'Metal-faced shield',melee:.1,stops:.62,wear:.006},
 };
 export type Shield={kind:ShieldKind;condition:number};
 /** These need both hands for their weapon, or the reins. */
@@ -30,6 +30,6 @@ export function returnShield(items:Stock|undefined,u:Unit){if(u.shield&&items&&u
 export function meetShield(u:Unit,arrow:boolean,heavy:boolean):{past:number;broke:boolean}{
  const s=u.shield;if(!s)return{past:1,broke:false};const r=SHIELD_RULES[s.kind];
  s.condition=Math.max(0,s.condition-r.wear*(arrow?.4:heavy?2:1));const broke=s.condition<=0;if(broke)delete u.shield;
- return{past:1-(arrow?r.arrows:r.melee),broke};
+ return{past:arrow?1:1-r.melee,broke};
 }
 export const validShield=(v:unknown)=>{const s=v as Shield|undefined;return s===undefined||!!s&&typeof s==='object'&&Object.hasOwn(SHIELD_RULES,s.kind)&&Number.isFinite(s.condition)&&s.condition>0&&s.condition<=1;};

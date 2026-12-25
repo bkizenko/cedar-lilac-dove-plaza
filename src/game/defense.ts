@@ -208,7 +208,8 @@ export function raiseAttackAlarm(g:Game,victim:Unit|Building,attackerTeam:number
  * "seek shelter" is for people defending home, not for a party that marched out on the player's command. */
 export function onOffensiveOrder(u:Unit){return u.hp>0&&(!!u.assault||!!u.townGoal&&u.pillage>=0)||u.hp>0&&u.team===0&&u.pillage>=0&&(u.order==='attack'||u.order==='attackmove')&&(u.militia||!['worker','leader'].includes(u.type));}
 /** An armed adult with a foe in melee-ish reach keeps fighting however hurt; only the player's order withdraws them. */
-export function engagedFighter(u:Unit,foes:readonly Unit[]){return (u.militia||!['worker','leader'].includes(u.type))&&foes.some(e=>e.hp>0&&Math.hypot(e.x-u.x,e.z-u.z)<20);}
+/** Someone already in the fight goes on with it, hurt or not; but whoever was struck down and got up again gets away. */
+export function engagedFighter(u:Unit,foes:readonly Unit[]){return u.hp>u.maxHp*.2&&(u.militia||!['worker','leader'].includes(u.type))&&foes.some(e=>e.hp>0&&Math.hypot(e.x-u.x,e.z-u.z)<20);}
 export function explicitArmedOrder(g:Game,u:Unit){return onOffensiveOrder(u)||u.hp>0&&!isDependent(g,u)&&u.hp>=u.maxHp*DEFENSE_RULES.healthyFraction&&(u.militia||!['worker','leader'].includes(u.type))&&(((u.order==='move'||u.order==='hold')&&u.stationOnArrival)||(u.order==='attack'&&!!u.target)||u.order==='attackmove');}
 function villageAlarmTarget(g:Game,u:Unit,e:Unit){if(!u.emergency?.defending||u.target!==e)return false;const rally=u.emergency.rallyHall;if(rally!==undefined&&g.state.buildings.some(b=>b.id===rally&&b.team===u.team&&b.hp>0&&g.finished(b)&&Math.hypot(e.x-b.x,e.z-b.z)<=DEFENSE_RULES.localMobilizationMetres))return true;return villageCenters(g,u.team).some(c=>Math.hypot(u.x-c.x,u.z-c.z)<=DEFENSE_RULES.localMobilizationMetres&&Math.hypot(e.x-c.x,e.z-c.z)<=(u.emergency?.rush?DEFENSE_RULES.localMobilizationMetres:DEFENSE_RULES.intrusionMetres));}
 
