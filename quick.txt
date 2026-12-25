@@ -1,0 +1,6 @@
+scripts/battle.test.mjs
+scripts/battle-field.test.mjs
+scripts/campaign-host.test.mjs
+scripts/priority-defense.test.mjs
+scripts/formation-gating.test.mjs
+scripts/people-human.test.mjs
