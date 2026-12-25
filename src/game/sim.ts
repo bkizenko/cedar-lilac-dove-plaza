@@ -25,6 +25,7 @@ import {treeApproach} from "./treeApproach";
 import {siteReachable} from "./settlements/siteReach";
 import {startManualHall,cancelManualHall} from "./settlements/manualHall";
 import {dispatchHarvest,returnHallCarrier} from "./settlements/levy";
+import {keepAtTown,eatAtTowns,townRunAI,cancelTownRun} from "./settlements/townRuns";
 import {settleAtWorkface} from './workFace';
 import {loadProgress} from './loadProgress';
 import {ageHas,ageSlotFor,ageChoiceFor,rollAgeBenefits} from './ageBenefits';
@@ -2416,6 +2417,7 @@ export class Game {
     pauseNavalWork(this,u);
     leaveShipBuild(this,u);
     leaveRoadWork(u);
+    cancelTownRun(u);
     cancelPackPasture(this,u);
     interruptSiegeRam(this,u);
     if(u.sitePreparationId!==undefined)releaseSitePreparationWorker(this,u);
@@ -4474,12 +4476,13 @@ export class Game {
       if (b.type === "warehouse" && b.storeCare) b.storeCare = Math.max(0, b.storeCare - dt / 900);
     }
     const counts = this.state.tribes.map((tr) => this.popNow(tr.id));
-    const mealDeficits = new Map<number,number>();
+    const mealDeficits = new Map<number,number>(), townFed = new Set<number>();
     for (const tr of this.state.tribes) {
       if (!tr.alive && this.popNow(tr.id) === 0) continue;
       const pop = counts[tr.id];
       const upkeep = foodDemand(this, tr.id);
-      mealDeficits.set(tr.id,consumeAndSpoilFood(this,tr.id,upkeep,dt));
+      const towns=eatAtTowns(this,tr.id,upkeep,pop,dt);if(towns)for(const id of towns.fed)townFed.add(id);
+      mealDeficits.set(tr.id,consumeAndSpoilFood(this,tr.id,towns?Math.max(0,upkeep-towns.less):upkeep,dt));
       if (tr.id === 0 && reserveSeconds(this,0) < 35 && this.state.bannerT <= 0 && this.state.time >= this.thinStoresNoticeAt) {
         this.thinStoresNoticeAt = this.state.time + 300; // once per five game-minutes, not every couple of seconds
         this.banner("The stores run thin", 2);
@@ -4503,7 +4506,7 @@ export class Game {
       // Everyone needs food; a grace period avoids deaths from a momentary empty store.
       // A Classic game year is 1800 seconds (one month 150 s); longer years scale via state.yearLength. Ageing uses LIFE_YEAR_SECONDS.
       if(!voyageFeeding(this,u)&&!navalIndependentFood(this,u)&&!scoutIndependentNeeds(u)&&!prisonerIndependentNeeds(u)&&!societyMissionIndependentNeeds(this,u)&&!coastalIndependentNeeds(this,u)&&!campMoveIndependentNeeds(this,u)){
-      const deficit = u.expedition ? Number(u.expedition.food < 0.01) : fieldFed(u) ? 0 : mealDeficits.get(tr.id)??0;
+      const deficit = u.expedition ? Number(u.expedition.food < 0.01) : fieldFed(u) || townFed.size>0&&u.homeHall!==undefined&&townFed.has(u.homeHall) ? 0 : mealDeficits.get(tr.id)??0;
       const hungry = deficit > 0.001, previousHunger = u.hunger || 0;
       u.hunger = hungry ? Math.min(1200, previousHunger + dt * deficit) : Math.max(0, previousHunger - dt * 3);
       if (hungry) {
@@ -5460,6 +5463,7 @@ export class Game {
     if(tributeJourneyAI(this,u,dt))return;
     if(directedConstruction(this,u,dt))return;
     if(foundingJourneyAI(this,u,dt))return;
+    if(townRunAI(this,u,dt))return;
     if(scoutAI(this,u,dt))return;
     if(visitorAI(this,u,dt))return;
     if(delegationAI(this,u,dt))return;
@@ -5719,6 +5723,7 @@ export class Game {
       const reviewFood=isCerealPickup(u)||(u.itemCargo?.grainSheaves||0)>0||u.team===0&&(!!u.rawHuntMeat||['grain','fish','berries'].includes(u.carryFood||'')||(!u.carry&&!u.itemCargo));
       if(u.packJourneySupplies&&!returnPackJourneyCare(this,u)){this.steer(u,dt);u.workReason='Bringing animal supplies to the actual cache frontage';return;}
       const goldSource=u.node&&"kind" in u.node&&(u.node.kind==="gold"||u.node.kind==="flint")?u.node as ResourceNode:undefined;
+      keepAtTown(this,u,drop);
       if(!deliverProductionCargo(this,u))return;
       let resourceHome:Building|undefined;
       if (u.carry > 0 && u.carryType) {

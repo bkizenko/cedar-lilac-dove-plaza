@@ -9,7 +9,7 @@ import {policyFor} from '../../game/realm/policy';
 import {buildingsIn} from '../../game/realm/regions';
 import {BUILDINGS} from '../../game/constants';
 import {hallOrders} from '../../game/settlements/hallOrders';
-import {type SpecialityId} from '../../game/settlements/speciality';
+import type {Good} from '../../game/settlements/purpose';
 import {answerArrival} from '../../game/civs/behaviour';
 import {SendSettlers} from './SendSettlers';
 import {FoundingCard,SiteAlternatives} from './FoundingCard';
@@ -156,9 +156,9 @@ function HallCard({h,engine,open,onToggle,refresh}:{h:HallRow;engine:Engine;open
    {h.terms.length>0&&<ul className="hw-hl-terms">{h.terms.map(t=><li key={t.id} className={t.kind}><b>{t.text}</b><small>{t.lever}</small></li>)}</ul>}
    {!orders&&h.levy&&<small>{h.levy}</small>}
    <small>Public institutions support {h.ceiling}. {h.room>0?`Room for ${h.room} more.`:'No room.'}</small>
-   {h.speciality&&<label className="hw-hl-row">Speciality <select aria-label={`Speciality of ${h.name}`} value={h.speciality.id??''} onChange={e=>void send({kind:'town-speciality',hall:h.hall,speciality:(e.target.value||undefined) as SpecialityId|undefined})}>
-    <option value="">None: a general hall</option>{h.speciality.options.map(o=><option key={o.id} value={o.id}>{o.label}</option>)}</select></label>}
-   {h.specialityLine&&<small>{h.specialityLine}</small>}
+   {h.purpose&&<label className="hw-hl-row">Work <select aria-label={`Work of ${h.name}`} value={h.purpose.id??''} onChange={e=>void send({kind:'town-purpose',hall:h.hall,purpose:(e.target.value||undefined) as Good|'all'|undefined})}>
+    <option value="">{h.purpose.now&&!h.purpose.id?`Auto · ${h.purpose.now}`:'Auto'}</option>{h.purpose.options.map(o=><option key={o.id} value={o.id}>{o.label}</option>)}</select></label>}
+   {h.purpose?.road&&<small>{h.purpose.road}</small>}
    <Where w={h.where} engine={engine}/>
   </div>}
  </div>;

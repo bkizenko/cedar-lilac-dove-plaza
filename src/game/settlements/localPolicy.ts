@@ -1,6 +1,6 @@
 import type {Game} from '../sim';
 import type {Unit} from '../types';
-import {specialityFamily} from './speciality';
+import {townFamily} from './purpose';
 import {localFoodBalance,settlementHalls} from './economy';
 export function localAuto(g:Game,id?:number){
  const st=g.state.settlements;
@@ -48,7 +48,7 @@ export function localFoodCrew(g:Game,u:Unit){
   const halls=settlementHalls(g,0);
   for(const [hall,people] of groups){
    const r=g.state.settlements.halls.find(h=>h.hall===hall&&!h.intent);if(!r||!localAuto(g,hall))continue;
-   const family=specialityFamily(r.speciality)??specialityFamily(g.state.realm?.policies.find(p=>p.scope.kind==='village'&&p.scope.hallId===hall)?.speciality);
+   const family=townFamily(g,hall,g.state.realm?.policies.find(p=>p.scope.kind==='village'&&p.scope.hallId===hall)?.speciality);
    const selfSustaining=!family||['fields','wilds','hearth'].includes(family);
    const h=halls.find(b=>b.id===hall),balance=h?localFoodBalance(g,h):undefined;
    const coverage=balance?.hasFoodHistory?balance.localFood/Math.max(.1,balance.demandPerMinute):undefined;
