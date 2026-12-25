@@ -1,5 +1,7 @@
 # Continue Hearthwild here
 
+**Dec 25 · Mixed workshop cargo during stand-down.** [Paid batch and custody replay](playtests/defense-mixed-cache-dec25/README.md). A defender deposited water and a spear at a barracks, then four cordage entered stock without delivery. The finished batch now stays with its maker until a real supply cache is reached. A read-only specialist traced the legacy grace path. Original cooking replay and post-handoff cache capture remain open. C00 open, 37/98.
+
 **Dec 25 · Water and spear return after loss of the hall.** [Native cache-loss evidence](playtests/defense-water-cache-dec25/README.md). A returning defender stalled with five litres despite a reachable barracks. The normal water fallback now runs before physical stand-down. A separate wounded hunter starts delivering timber under Auto after losing its hall and using an alternate store. One read-only specialist identified the blocked water path. Original cooking replay and mixed-load cache recovery remain open. C00 open, 37/98.
 
 **Dec 25 · Loaded hunters can finish standing down.** [Native recovery witness](playtests/defense-loaded-hunter-dec25/README.md). After an animal charge a wounded hunter delivered raw meat and then stayed armed with a temporary hunting lock. The completed escape now enters the normal physical weapon return. One read-only review located the gap between movement and work dispatch. The original cooking replay still needs the disposable Mac checkpoint. Keep C00 open, 37/98.

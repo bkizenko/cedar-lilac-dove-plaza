@@ -100,6 +100,12 @@ function finish(g:Game,u:Unit){
  const foe=nearbyThreat(g,u);
  if(foe){g.observeDefenseWait?.(u,'danger',store,foe);return false;}
  const observed=g.observeDefenseKit?.('return',u,store);
+ // A barracks accepts the spear, but the finished parcel still belongs to
+ // the maker until they can physically reach a supply cache.
+ if(store.kind==='building'&&store.type==='barracks'&&u.productionProjectId!==undefined){
+  const batch=g.state.production?.projects.find(p=>p.id===u.productionProjectId&&p.actorId===u.id&&p.team===u.team);
+  if(batch&&(batch.phase==='returning'||batch.phase==='paused'&&batch.resumePhase==='returning'))batch.requiresSupplyDelivery=true;
+ }
  returnKit(g,u);
  const loaded=Object.values(u.itemCargo??{}).some(amount=>(amount??0)>0),d=UNITS.worker;
  Object.assign(u,{type:'worker',militia:false,range:d.range,dmg:d.dmg,rof:d.rof,order:loaded?'return':'idle',target:null,node:null,pillage:-1});
