@@ -1,0 +1,9 @@
+scripts/battle-field.test.mjs
+scripts/save-always-opens.test.mjs
+scripts/bundle-smoke.test.mjs
+scripts/trade-needs.test.mjs
+scripts/sea-war.test.mjs
+scripts/sea-harbour.test.mjs
+scripts/build3d.test.mjs
+scripts/speed-split-step.test.mjs
+scripts/battle.test.mjs
