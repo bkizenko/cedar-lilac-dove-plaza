@@ -66,7 +66,7 @@ export function lateHome(k:Kit,s0:LateStyle,o:HomeInput):Made{
  const kx=o.communal?.92:o.small?k.rnd(.66,.8):k.rnd(.78,.88),kz=o.communal?.84:o.small?k.rnd(.62,.72):k.rnd(.70,.78);
  let W=o.w*kx,D=o.d*kz;if(jetty){W-=.2;D-=.2;}
  // The plan: one block, a house that fills its plot wall to wall, two blocks of different height, a top floor set back, or a low wing behind.
- const plan:Plan=o.small||o.communal||stilts?'one':k.pick((floors<=3?['one','joined','split','split','yard','yard','wing','joined']:['row','joined','split','split','set','joined','wing','set']) as Plan[]),hand=k.pick([-1,1]),share=k.rnd(.52,.64),lower=k.chance(.4),barn=k.chance(.45),deep=k.rnd(.74,1),rise1=k.rnd(.94,1.1);
+ const plan:Plan=o.small||o.communal||stilts?'one':k.pick(['one','joined','joined','split','split','yard','yard','wing','set','row'] as Plan[]),hand=k.pick([-1,1]),share=k.rnd(.52,.64),lower=k.chance(.4),barn=k.chance(.45),deep=k.rnd(.74,1),rise1=k.rnd(.94,1.1);
  let shift=0,sideW=0;if(plan==='row')W=o.w*.95;else if(plan==='split'||plan==='joined'){const all=o.w*k.rnd(.88,.95);W=all*share;sideW=all-W;shift=-hand*sideW/2;}
  if(plan==='yard'){W=o.w*.9;D=o.d*.42;}
  const backD=plan==='wing'?D*.34:0;if(plan==='wing')D*=.72;
@@ -146,7 +146,7 @@ export function lateHome(k:Kit,s0:LateStyle,o:HomeInput):Made{
  }
  // joined: a neighbour front in another colour, its own height and roof, wall to wall
  if(plan==='joined'){
-  const pitched=!t.flat&&t.rise>.5,up2=k.pick(floors>1?[-1,0,0]:[0,0]),n=Math.max(1,floors+up2),off=up2===0?k.pick([-.55,.5]):.25,bw=sideW+.04,bd=D*k.rnd(.86,1),bx=x+hand*(W/2+sideW/2-.02),bz=z-(D-bd)/2,h=Math.max(2.1,gh+fh*(n-1)+off),wall:Mat=M.upper,outer:'l'|'r'=hand>0?'r':'l',zf=bz+bd/2,g:Front={k:barn?(o.look==='medieval'?'openBay':'tradeCounter'):hasDoorBelow(s.ground)?s.win:s.ground,n:1};
+  const pitched=!t.flat&&t.rise>.5,lowNext=k.pick([-1,0,0]),up2=floors>1?lowNext:0,n=Math.max(1,floors+up2),off=up2===0?k.pick([-.55,.5]):.25,bw=sideW+.04,bd=D*k.rnd(.86,1),bx=x+hand*(W/2+sideW/2-.02),bz=z-(D-bd)/2,h=Math.max(2.1,gh+fh*(n-1)+off),wall:Mat=M.upper,outer:'l'|'r'=hand>0?'r':'l',zf=bz+bd/2,g:Front={k:barn?(o.look==='medieval'?'openBay':'tradeCounter'):hasDoorBelow(s.ground)?s.win:s.ground,n:1};
   k.box(M.base,bw+.1,.32,bd+.12,bx,0,bz,2);k.box(wall,bw,h,bd,bx,0,bz,2);k.pane(n>1?g:{...attic,n:1},'f',bw,Math.min(h,gh),bx,0,zf,wall,2);if(n>1)k.pane({...attic,n:Math.max(1,Math.round(bw/bay))},'f',bw,h-gh,bx,gh,zf,wall,2,n-1);
   k.pane({...win,bay:bay*1.3},'b',bw,h,bx,0,bz-bd/2,wall,2,n);k.pane({...attic,bay:bay*1.7},outer,bd,h,bx+hand*bw/2,0,bz,wall,2,n);
   if(pitched)k.gable(M.roof,wall,bw,bd,bx,h,bz,kind==='gableSide'?'z':k.pick(['z','x'] as const),(kind==='gableSide'?bw:Math.min(bw,bd))/2*(s.roofCourse==='thatch'?1.05:.9),.14,2,s.roofCourse==='thatch'?.22:.12,.12);
