@@ -68,7 +68,7 @@ export const PEACE_LOG:{made?:(q:PeaceTerms,stood:number)=>void}={};
 export function concludePeace(g:Game,q:PeaceTerms):{ok:boolean;reason:string}{
  if(q.sale)return concludeSale(g,q);const why=termsIssue(g,q);if(why)return{ok:false,reason:why};const {from,to}=q,harm=Math.max(0,-gain(q,from)),harmTo=Math.max(0,-gain(q,to));
  const stood=standing(g,to,from);
- if(q.town!==undefined&&!handTown(g,q.town,q.townFrom===from?to:from))return{ok:false,reason:'The town could not be handed over now'};
+ if(q.town!==undefined){const no=handTownIssue(g,q.town,q.townFrom===from?to:from);if(no)return{ok:false,reason:no};}
  const year=yearSecondsOf(g.state),long=year*P.years;agreeSocietyTruce(g,from,to,long);if(from===0||to===0){const r=from===0?to:from;g.agreeTruce(r);const t=g.tribe(r);t.compactUntil=g.state.time+long;t.recoveryUntil=g.state.time+long;t.peaceOffer=undefined;t.peaceTerm='whitePeace';agreeSocietyTruce(g,from,to,long);}
  for(const u of [...g.state.units]){const p=u.prisoner;if(p&&p.phase!=='released'&&(p.originTeam===from&&p.captorTeam===to||p.originTeam===to&&p.captorTeam===from))releasePrisoner(g,u.id);}
  if(q.pay||q.tribute){const t=g.tribe(from),n=q.pay??q.tribute!;t.tribute={amount:P.log,remaining:n,next:g.state.time,owed:0,paid:0,to,every:q.pay?20:year/2};if(from!==0)t.peaceTerm='tribute';}
@@ -79,11 +79,13 @@ export function concludePeace(g:Game,q:PeaceTerms):{ok:boolean;reason:string}{
  return{ok:true,reason:'Peace'};
 }
 /** A town goes over with its houses and the people who live there. */
-export function handTown(g:Game,hallId:number,to:number):boolean{
- const h=g.state.buildings.find(b=>b.id===hallId&&b.hp>0&&b.type==='townhall');if(!h||h.team===to)return false;const from=h.team,own=halls(g,from),near=(b:{x:number;z:number})=>own.reduce((m,o)=>Math.hypot(o.x-b.x,o.z-b.z)<Math.hypot(m.x-b.x,m.z-b.z)?o:m,h)===h;
+export const handTown=(g:Game,hallId:number,to:number):boolean=>handTownIssue(g,hallId,to)===null;
+/** Hands it over and says nothing, or says why it could not. */
+export function handTownIssue(g:Game,hallId:number,to:number):string|null{
+ const h=g.state.buildings.find(b=>b.id===hallId&&b.hp>0&&b.type==='townhall');if(!h||h.team===to)return 'That town has changed hands';const from=h.team,own=halls(g,from),near=(b:{x:number;z:number})=>own.reduce((m,o)=>Math.hypot(o.x-b.x,o.z-b.z)<Math.hypot(m.x-b.x,m.z-b.z)?o:m,h)===h;
  const siteIds=g.state.buildings.filter(b=>b.team===from&&b.hp>0&&Math.hypot(b.x-h.x,b.z-h.z)<=75&&near(b)).map(b=>b.id),sites=new Set(siteIds);
  const residentIds=g.state.units.filter(u=>u.team===from&&u.hp>0&&!u.prisoner&&u.type!=='leader'&&!u.boat&&(u.homeHall===h.id||u.homeHall===undefined&&near(u)&&Math.hypot(u.x-h.x,u.z-h.z)<60)&&!(u.envoy||u.trade||u.visit||u.host!==undefined)).map(u=>u.id);
- const plan=prepareOwnedHandover(g,from,to,{siteIds:sites.has(h.id)?siteIds:[h.id,...siteIds],residentIds,boatIds:[],occupationId:0});if(!plan.accepted)return false;g.commitCommunityState(plan.state);return true;
+ const plan=prepareOwnedHandover(g,from,to,{siteIds:sites.has(h.id)?siteIds:[h.id,...siteIds],residentIds,boatIds:[],occupationId:0});if(!plan.accepted)return plan.reason;g.commitCommunityState(plan.state);return null;
 }
 /** Send someone with terms. The envoy walks there, is heard, and brings the answer home (deals/treaties.ts). */
 export function sendPeace(g:Game,q:PeaceTerms,by:number):{ok:boolean;reason:string}{

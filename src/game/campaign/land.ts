@@ -10,7 +10,7 @@ import {remember} from '../societyRuntime';
 import {rulerOf} from '../rulersRuntime';
 import {governsItself} from '../warLead';
 import {yearSecondsOf} from '../calendarPacing';
-import {handTown,placeOf,sendPeace,PEACE,type PeaceOption,type PeaceTerms} from './terms';
+import {handTownIssue,placeOf,sendPeace,PEACE,type PeaceOption,type PeaceTerms} from './terms';
 export const LAND={look:45,/** loads of 20 logs: ground, each house, each person */ground:4,house:.4,person:.5,most:30,/** share of the price that must lie in the store */ready:.6,/** years before the same two talk of land again */again:.75,near:900} as const;
 const L=LAND,dist=(a:{x:number;z:number},b:{x:number;z:number})=>Math.hypot(a.x-b.x,a.z-b.z),clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v));
 const halls=(g:Game,t:number)=>g.state.buildings.filter(b=>b.team===t&&b.type==='townhall'&&b.hp>0&&g.finished(b)),trait=(g:Game,t:number,k:'pride'|'boldness')=>(rulerOf(g,t)?.ruler?.traits?.[k]??50)/100;
@@ -45,7 +45,7 @@ export function landOptions(g:Game,other:number):PeaceOption[]{
 /** The bargain is struck: the town goes over, the logs follow on people's backs. */
 export function concludeSale(g:Game,q:PeaceTerms):{ok:boolean;reason:string}{
  const why=saleIssue(g,q);if(why)return{ok:false,reason:why};const {from:buyer,to:seller}=q,h=g.state.buildings.find(b=>b.id===q.town)!,where=placeOf(g,h);
- if(!handTown(g,h.id,buyer))return{ok:false,reason:'The town could not be handed over now'};g.tribe(buyer).tribute={amount:PEACE.log,remaining:q.pay!,next:g.state.time,owed:0,paid:0,to:seller,every:20};
+ const no=handTownIssue(g,h.id,buyer);if(no)return{ok:false,reason:no};g.tribe(buyer).tribute={amount:PEACE.log,remaining:q.pay!,next:g.state.time,owed:0,paid:0,to:seller,every:20};
  for(const [a,b] of [[buyer,seller],[seller,buyer]])nudgeSocietyRelation(g,a,b,{trust:.1});for(const t of [buyer,seller])remember(g,t,'peace',`${t===buyer?'We bought':'We sold'} the town ${where} for ${q.pay!*PEACE.log} logs.`,t===buyer?seller:buyer);
  const n=(t:number)=>g.tribe(t).name;if(buyer===0||seller===0)g.banner(buyer===0?`The town ${where} is ours. We owe ${n(seller)} ${q.pay!*PEACE.log} logs.`:`${n(buyer)} has our town ${where} and will bring ${q.pay!*PEACE.log} logs.`,9);
  else if(societyRelation(g,0,buyer).known||societyRelation(g,0,seller).known)g.banner(`${n(buyer)} buys a town from ${n(seller)}.`,7);return{ok:true,reason:'Sold'};
