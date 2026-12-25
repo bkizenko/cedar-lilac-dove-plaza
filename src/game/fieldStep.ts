@@ -43,7 +43,7 @@ export function stepField(g:Game,dt:number){
  if(s.walkDirty)g.rebuildWalk();
  g.beginFieldRoutes(dt);s.time+=dt;
  reconcileSiegeRams(g);if(s.buildings.length){tickVillageDefense(g);tickGates(g);}if(s.walkDirty)g.rebuildWalk();
- const town=s.buildings.length>0; // the alarm of a town: nothing to raise it for in open country
+ const town=s.buildings.some(b=>b.type==='townhall'); // the alarm of a town: nothing to raise it for in open country
  if(!town)for(const u of s.units)if(u.emergency)delete u.emergency;
  tickAir(g,dt);tickGuns(g,dt);tickLadders(g,dt);if(s.fires)tickFire(g,dt);
  g.eachFieldActor((u:Unit)=>{
@@ -58,7 +58,7 @@ export function stepField(g:Game,dt:number){
  tickGuardDuties(g);tickSquads(g);tickCompanies(g,dt);
  g.updateProjectiles(dt);g.updateTowers(dt);removeDepartedFrontierRaiders(g);
  g.defendHome(0);if((s.time|0)%2===0)for(const t of s.tribes)if(t.id!==0&&t.id!==3&&t.alive)g.defendHome(t.id);
- letGo(g);
+ letGo(g);g.fieldRule?.(g,dt);
  if(s.units.some(u=>u.hp<=0))s.units=s.units.filter(u=>u.hp>0);
  g.updateVision(dt);
 }

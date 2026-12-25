@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
-import {AlignJustify,ChevronsRight,Flame,Grip,Hand,Minus,Plus,Shield,Swords,Triangle,Undo2,Users,X} from 'lucide-react';
+import {AlignJustify,ChevronsRight,Flame,Grip,Hand,Plus,Shield,Swords,Triangle,Undo2,Users,X} from 'lucide-react';
 import type {Engine} from '@/game/engine';
 import type {Unit} from '@/game/types';
 import {nerveOf} from '@/game/battle';
@@ -23,19 +23,21 @@ export function armyNow(engine:Pick<Engine,'game'>,side:0|1,shown:readonly Field
  return{men,all:men>0&&sel===men,tiles:[...by].map(([kind,v])=>({kind,n:v.ids.size||v.n,on:v.n>0&&v.sel===v.n,health:v.max?Math.round(v.hp/v.max*20)/20:0,nerve:v.n?Math.round(v.nerve/v.n*10)/10:1}))};
 }
 /** Held down, it goes on counting. */
-function Step({label,go,children}:{label:string;go:()=>void;children:React.ReactNode}){
+export function Step({label,go,children}:{label:string;go:()=>void;children:React.ReactNode}){
  const t=useRef<ReturnType<typeof setTimeout>>(undefined),act=useRef(go);act.current=go;const stop=()=>clearTimeout(t.current);useEffect(()=>stop,[]);
  const again=(ms:number)=>{t.current=setTimeout(()=>{act.current();again(110);},ms);};
  return <button type="button" className="fb-step" aria-label={label} onPointerDown={e=>{if(e.button)return;act.current();again(420);}} onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();act.current();}}}>{children}</button>;
 }
+/** The number itself: click it and type. */
+export function Count({label,n,set}:{label:string;n:number;set:(n:number)=>void}){
+ const [text,setText]=useState<string|null>(null),done=()=>{if(text!==null&&text!==''&&Number(text)!==n)set(Number(text));setText(null);};
+ return <input className="fb-count" aria-label={label} inputMode="numeric" value={text??String(n)} onFocus={e=>{setText(String(n));const el=e.target;requestAnimationFrame(()=>el.select());}} onChange={e=>setText(e.target.value.replace(/\D/g,'').slice(0,3))} onBlur={done} onKeyDown={e=>{e.stopPropagation();if(e.key==='Enter')e.currentTarget.blur();}} onKeyUp={e=>e.stopPropagation()}/>;
+}
 /** The troops of one side. With `change` each has its own plus and minus, and the whole army too. */
-export function Troops({army,side,pick,change,resize}:{army:Army;side:0|1;pick?:(kind?:FieldKind)=>void;change?:(kind:FieldKind,by:1|-1)=>void;resize?:(by:1|-1)=>void}){
- const whose=side?'Theirs':'Yours';
- return <div className={`fb-row fb-army ${side?'is-foe':'is-own'}${change?' is-edit':''}`} role="group" aria-label={whose}>
-  <div className="fb-cell"><button type="button" className="fb-troop" aria-pressed={!side&&army.all} aria-label={`${whose}, everyone, ${army.men}`} title="Everyone" onClick={()=>pick?.()}><Users size={26}/><b>{army.men}</b></button>
-   {change&&<><small>{whose}</small><span><Step label={`${whose}: smaller army`} go={()=>resize?.(-1)}><Minus size={18}/></Step><Step label={`${whose}: bigger army`} go={()=>resize?.(1)}><Plus size={18}/></Step></span></>}</div>
-  {army.tiles.map(k=><div key={k.kind} className={'fb-cell'+(k.n?'':' is-none')}><button type="button" className={'fb-troop'+(k.nerve<.35?' is-shaken':'')} disabled={!k.n} aria-pressed={!side&&k.on} aria-label={`${kindName(k.kind)}, ${k.n}`} title={kindName(k.kind)} onClick={()=>pick?.(k.kind)}><TroopIcon art={artOf(k.kind)}/><b>{k.n}</b><i style={{transform:`scaleX(${k.health})`}}/></button>
-   {change&&<><small>{kindName(k.kind)}</small><span><Step label={`Fewer: ${kindName(k.kind)}`} go={()=>change(k.kind,-1)}><Minus size={18}/></Step><Step label={`More: ${kindName(k.kind)}`} go={()=>change(k.kind,1)}><Plus size={18}/></Step></span></>}</div>)}
+export function Troops({army,pick}:{army:Army;pick:(kind?:FieldKind)=>void}){
+ return <div className="fb-row" role="group" aria-label="Yours">
+  <button type="button" className="fb-troop" aria-pressed={army.all} aria-label={`Everyone, ${army.men}`} title="Everyone" onClick={()=>pick()}><Users size={26}/><b>{army.men}</b></button>
+  {army.tiles.map(k=><button key={k.kind} type="button" className={'fb-troop'+(k.nerve<.35?' is-shaken':'')} aria-pressed={k.on} aria-label={`${kindName(k.kind)}, ${k.n}`} title={kindName(k.kind)} onClick={()=>pick(k.kind)}><TroopIcon art={artOf(k.kind)}/><b>{k.n}</b><i style={{transform:`scaleX(${k.health})`}}/></button>)}
  </div>;
 }
 type Orders={flying:number;picked:number;run:boolean;attack:boolean;back:boolean;shape:string;/** guns among the picked: may they shoot */fire:boolean|null;groups:{n:number;count:number;on:boolean}[];saved:boolean};
@@ -53,13 +55,13 @@ export function useNow<T>(look:()=>T,ms=150):T|null{
  return v;
 }
 /** The army and its orders in one row at the foot of the screen. A troop is picked by its picture, by a box or by a click; what is picked can be told what to do and kept as a group. */
-export function FightBar({engine,shown=[],change,resize}:{engine:Engine;shown?:readonly FieldKind[];change?:(kind:FieldKind,by:1|-1)=>void;resize?:(by:1|-1)=>void}){
- const v=useNow(()=>({army:armyNow(engine,0,change?shown:[]),orders:ordersNow(engine),fp:!!engine.firstPerson?.active}));
- if(!v||v.fp||!v.army.men&&!change)return null;const {army,orders:o}=v,g=engine.game;
+export function FightBar({engine}:{engine:Engine}){
+ const v=useNow(()=>({army:armyNow(engine,0,[]),orders:ordersNow(engine),fp:!!engine.firstPerson?.active}));
+ if(!v||v.fp||!v.army.men)return null;const {army,orders:o}=v,g=engine.game;
  const pick=(kind?:FieldKind)=>isAirKind(kind)?engine.pickCraft(kind):engine.pickSoldiers(g.state.units.filter((u:Unit)=>playerCombatant(u)&&(!kind||kindOfUnit(g,u)===kind)).map(u=>u.id));
  const say=(word:string,label:string,on:boolean,Icon:typeof Shield,go:()=>void,cls?:string)=><button key={label} type="button" className={'fb-do'+(cls?' '+cls:'')} aria-pressed={on} aria-label={label} title={label} onClick={go}><Icon size={24}/><small>{word}</small></button>;
  return <div className="fb" role="toolbar" aria-label="Army">
-  <Troops army={army} side={0} pick={pick} change={change} resize={resize}/>
+  <Troops army={army} pick={pick}/>
   {(o.picked>0||o.flying>0||o.groups.length>0)&&<div className="fb-row">
    {o.groups.map(q=><span key={q.n} className="fb-group"><button type="button" className="fb-do" aria-pressed={q.on} aria-label={`Group ${q.n}, ${q.count}`} title={`Group ${q.n} · key ${q.n}`} onClick={()=>engine.pickSoldiers(engine.soldierGroups().find(k=>k.n===q.n)?.ids??[])}><b>{q.n}</b><small>{q.count}</small></button>{q.on&&<button type="button" className="fb-drop" aria-label={`Dissolve group ${q.n}`} onClick={()=>engine.dropGroup(q.n)}><X size={13}/></button>}</span>)}
    {o.picked>0&&!o.saved&&o.groups.length<9&&say('Group','Keep these as a group',false,Plus,()=>engine.saveGroup())}

@@ -63,7 +63,8 @@ import {WorldAway,type FromWorld} from './worldAway';
 import {towerBuildConfiguration} from './towerPlatforms';
 import {rememberRenderStyle,type RenderStyle} from './graphics';
 import type {DrawDistance} from './drawDistance';
-import {GraphicsSettings,type Effective,type GraphicsChoice,type DrawChoice,type TreeChoice,type Knob} from './graphicsSettings';
+import {isFieldPage} from './fieldStore';
+import {GraphicsSettings,loadChoices,type Effective,type GraphicsChoice,type DrawChoice,type TreeChoice,type Knob} from './graphicsSettings';
 import {rememberDetailLevel,type DetailLevel} from './detailLevel';
 import {gateFacing as normalizeGateFacing,rotateGateFacing,snapGate,suggestGateSnap,placeFacingGate,type GateFacing} from './gateGeometry';
 import {RuntimeProfile,RUNTIME_PROFILE_RULES} from './runtimeProfile';
@@ -788,7 +789,9 @@ export class Engine {
     this.profile.setAutosaveReporter(()=>this.autosave.report(),()=>this.autosave.resetMeasurements());
     this.game.quality = this.view.quality;
     this.bindNativeCallbacks(this.game);
-    this.gfx = new GraphicsSettings((e, changed) => this.applyEffective(e, changed));
+    const own=loadChoices(),fight=isFieldPage((window as unknown as {__hwSearch?:string}).__hwSearch??location.search);
+    // two armies need every picture the machine can make: the battle page starts plain, and he can turn it up
+    this.gfx = new GraphicsSettings((e, changed) => this.applyEffective(e, changed),undefined,fight?{...own,graphics:own.graphics==='auto'?'low':own.graphics,trees:own.trees==='auto'?1:own.trees}:own);
     this.gfx.start();
     this.view.onContextLost = () => { this.safetyLower('the graphics context was lost'); };
     this.view.onContextRestored = () => {

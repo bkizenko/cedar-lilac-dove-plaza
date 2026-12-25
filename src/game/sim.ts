@@ -479,6 +479,8 @@ export class Game {
   fieldPlace = '';
   fieldMusic?: 'peace'|'raid'|'pillage';
   /** Where the two armies of an open field stand at first, ours and theirs. */
+  /** what else a ground of the battle page asks for, every step (battleField.ts) */
+  fieldRule?:(g:Game,dt:number)=>void;
   fieldLines?: readonly [{x:number;z:number},{x:number;z:number}];
   private fieldTurn = 0;
   revealMap = false;
