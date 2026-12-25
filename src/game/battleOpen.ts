@@ -1,6 +1,6 @@
 import type {Engine} from './engine';
 import {battleColours} from '../scene/peopleAdapter';
-import {buildField,deployArmies,enemyTeam,plainField,resultOf,rosterOf,setEnemy,STANDS,stirred,type FieldSettings} from './battleField';
+import {buildField,deployArmies,enemyTeam,plainField,resultOf,rosterOf,setEnemy,standEasy,STANDS,stirred,type FieldSettings} from './battleField';
 
 /** What the field was opened with, for the setup button and Start again. */
 let settings:FieldSettings=plainField();
@@ -43,8 +43,8 @@ export function watchField(e:Engine){
  const g=e.game,r=g.fieldOnly?rosterOf(g):undefined;if(!r)return;
  if(!opened.has(r))opened.set(r,g.state.time);
  if(r.startedAt===null&&(stirred(g)||g.state.time-opened.get(r)!>4))setEnemy(g,settings);
- const end=resultOf(g);if(!end||told.has(r))return;told.set(r,true);
- g.banner(`${end.won===null?'Nobody is left on the field.':end.won?'The field is yours.':'The field is lost.'} Yours: ${end.mine.fell} fell, ${end.mine.ran} fled. Theirs: ${end.theirs.fell} fell, ${end.theirs.ran} fled.${end.why?` What told most: ${end.why.toLowerCase()}.`:''}`,25);e.pushHud();
+ const end=resultOf(g);if(!end||told.has(r))return;told.set(r,true);if(end.won&&settings.place==='attack')standEasy(g);
+ g.banner(`${end.story} Yours: ${end.mine.fell} fell, ${end.mine.ran} fled. Theirs: ${end.theirs.fell} fell, ${end.theirs.ran} fled.${end.why?` What told most: ${end.why.toLowerCase()}.`:''}`,25);e.pushHud();
 }
 /** After more people have come in: a later end is told again. */
 export const reopen=(e:Engine)=>{told.delete(rosterOf(e.game));};
