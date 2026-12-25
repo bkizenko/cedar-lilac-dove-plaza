@@ -1,0 +1,19 @@
+typecheck	ok
+graphics-quality.test.mjs	ok	# pass 5
+route-field-upload.test.mjs	ok	# pass {"whole":4326400,"part":28892,"seen":28}
+# pass 2
+lamp-light.test.mjs	ok	# pass [{"lamps":"out","most":0,"light":151.32178047839506,"before":34.25,"now":48.63333333333139,"error":0},{"lamps":"lit","most":0,"light":155.11666280864196,"before":59.71666666666473,"now":28.383333333331393,"error":0}]
+# pass 2
+finish-pass.test.mjs	ok	# pass 2
+shader-warmth.test.mjs	ok	# pass {"old":{"parallel":false,"waits":0,"firstShown":0,"kept":true,"sum":36156,"longest":34.29999999998836,"pending":0,"error":0},"now":{"parallel":false,"waits":0,"firstShown":1,"kept":true,"sum":36156,"longest":6.399999999994179,"pending":0,"error":0}}
+# pass {"sudden":{"inUse":10,"atChange":10,"pictures":0,"sum":23505,"error":0},"ahead":{"inUse":10,"atChange":0,"pictures":1,"sum":23505,"error":0}}
+# pass 2
+renderer-observability.test.mjs	ok	# pass 8
+speed-crew-count.test.mjs	ok	# pass 4
+speed-near.test.mjs	ok	# pass 2
+graphics-settings.test.mjs	ok	# pass 12
+speed-split-step.test.mjs	ok	# pass 4
+captivity.test.mjs	ok	# pass 13
+battle.test.mjs	ok	# pass 12
+battle-field.test.mjs	ok	# pass 11
+routes-waystations.test.mjs	ok	# pass 17
