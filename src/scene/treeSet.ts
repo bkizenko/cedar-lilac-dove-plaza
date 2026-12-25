@@ -3,7 +3,7 @@
 export type TreeSet='facet'|'botanical'|'lobed';
 export const TREE_SETS:readonly TreeSet[]=['facet','botanical','lobed'];
 export const TREE_SET_KEY='hearthwild:tree-set';
-export const DEFAULT_TREE_SET:TreeSet='facet';
+export const DEFAULT_TREE_SET:TreeSet='botanical';
 export const isTreeSet=(v:unknown):v is TreeSet=>v==='facet'||v==='botanical'||v==='lobed';
 export function parseTreeSet(value:string|null|undefined):TreeSet|null{
  const v=(value??'').trim().toLowerCase();if(isTreeSet(v))return v;

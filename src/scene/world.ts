@@ -61,6 +61,7 @@ import {admitVisibleUnits} from './unitRenderAdmission';
 import {ensureInstanceCapacity} from './instanceCapacity';
 import {ExcavationLayer} from './excavationLayer';
 import {FireLayer} from './fireLayer';
+import {flameClock,flameMaterial,hearthFlameGeometry} from './flame';
 import {excavationTerrain} from '../game/excavation';
 import {WildPlantLayer} from './wildPlants';
 import {isStoneCamp} from '../game/stoneStages';
@@ -182,7 +183,6 @@ import {
   buildingGeos,
   bushGeo,
   firepitGeo,
-  flameGeo,
   goatGeo,
   horseGeo,
   cattleGeo,
@@ -1417,13 +1417,8 @@ export class WorldView {
     this.pits.castShadow = true;
     this.pits.receiveShadow = true;
     this.flames = new THREE.InstancedMesh(
-      flameGeo(),
-      new THREE.MeshBasicMaterial({
-        color: "#ffb040",
-        transparent: true,
-        opacity: 0.88,
-        depthWrite: false,
-      }),
+      hearthFlameGeometry(),
+      flameMaterial(),
       64,
     );
     this.flames.frustumCulled = false;
@@ -1760,7 +1755,7 @@ export class WorldView {
     this.updateDay(game, dt);
     this.biomeScene?.sync(game,this.vegetationFocus(),this.quality,dt,this.treeView(false));this.biomeScene?.setTime(game.state.time);this.biomeScene?.setWind?.(game.state.weather==='storm'?.8:game.state.weather==='rain'||game.state.weather==='flood'?.25:.04);
     this.wildPlantLayer?.sync(game);
-    if(game.state.fires){this.fireLayer??=new FireLayer(this.scene);this.fireLayer.sync(game,performance.now()/1000,this.camera,this.quality);}else if(this.fireLayer){this.fireLayer.dispose();this.fireLayer=null;}
+    if(game.state.fires){this.fireLayer??=new FireLayer(this.scene);this.fireLayer.sync(game,performance.now()/1000,this.camera,this.quality,(id,n)=>this.carvedLayer?.surfaceOf(id,n)??null);}else if(this.fireLayer){this.fireLayer.dispose();this.fireLayer=null;}
     this.syncNature(game);
     this.syncWildlife(game);
     this.buildingSyncIn-=dt;
@@ -3043,6 +3038,7 @@ export class WorldView {
       this.smokePos[i*3+2]=source.z+Math.cos(t*.7)*(.1+height*.35);
     }
     if(count){const attr=this.smokeGeo.attributes.position as THREE.BufferAttribute;attr.clearUpdateRanges();attr.addUpdateRange(0,count*3);attr.needsUpdate=true;}
+    flameClock.value=performance.now()/1000%4096;
     if (this.flames) {
       let fi = 0;
       const torchBlds=[...halls,...torches];

@@ -7,13 +7,13 @@ import {skillAgeYears,skillPerformance,type SkillId,type SkillRecord} from './sk
 /** Anyone who has to fight without a weapon fights with what is in their hands. A work tool is worse than a real weapon of the
  * same metal, better than fists, better still in practised hands, and it wears with every blow. Nothing is conjured: the axe,
  * pick, hoe or fishing spear is the one this person really holds; the working knife goes with the trade that uses one daily. */
-export type ToolArm={name:string;kind:'axe'|'pick'|'hoe'|'sickle'|'spear'|'knife'|'mallet'|'hands';/** blow before strength, age and practice; a trained spearman is 12, a copper blade 16 */damage:number;/** metres added to an arm's length */reach:number;/** share of a shield's cover it ignores */bite:number;skill?:SkillId;cls?:WorkToolClass;farm?:true};
+export type ToolArm={name:string;kind:'axe'|'pick'|'hoe'|'sickle'|'spear'|'knife'|'mallet'|'stick'|'stone'|'hands';/** blow before strength, age and practice; a trained spearman is 12, a copper blade 16 */damage:number;/** metres added to an arm's length */reach:number;/** share of a shield's cover it ignores */bite:number;skill?:SkillId;cls?:WorkToolClass;farm?:true};
 export const BARE_HANDS:ToolArm={name:'Bare hands',kind:'hands',damage:UNITS.worker.dmg,reach:0,bite:0};
 /** Edge and weight of the material, against a stone tool. */
 export const TOOL_MATERIAL:Record<WorkToolTier|'steel',number>={bone:.88,stone:1,flint:1.08,copper:1.14,bronze:1.38,iron:1.46,steel:1.58};
-export const TOOL_ARM_RULES={axe:7.2,pick:6.6,hoe:5.6,sickle:5.8,fishingSpear:7.4,huntingSpear:8,knife:5.2,mallet:5.4,
+export const TOOL_ARM_RULES={axe:7.2,pick:6.6,hoe:5.6,sickle:5.8,fishingSpear:7.4,huntingSpear:8,knife:5.2,mallet:5.4,/** whatever lay about */stick:5,stone:4.8,stickReach:.35,
  spearReach:.6,longHaft:.15,pickBite:.35,axeBite:.15,/** most a master of the matching trade adds */practice:.25,/** seconds of ordinary work one blow costs the tool */wearPerBlow:4} as const;
-type Holder=Pick<Unit,'type'|'range'|'farmTool'|'farmToolCondition'>&{workTools?:UnitWorkTools;huntOnly?:boolean;profession?:SkillId;militia?:boolean};
+type Holder=Pick<Unit,'type'|'range'|'farmTool'|'farmToolCondition'>&{workTools?:UnitWorkTools;huntOnly?:boolean;profession?:SkillId;militia?:boolean;emergency?:Unit['emergency']};
 const farmToolCondition=(u:Holder)=>u.farmTool?u.farmToolCondition??1:0;
 /** Someone issued a real weapon does not swing a tool. A paid early spearman keeps the worker's name but has a spear's reach. */
 const unarmed=(u:Holder)=>u.type==='worker'&&u.range<=UNITS.worker.range+.01;
@@ -33,6 +33,7 @@ export function toolArm(u:Holder,age=0):ToolArm|null{
  if(u.huntOnly)out.push({name:'Hunting spear',kind:'spear',damage:R.huntingSpear*M[age>=3?'iron':age>=2?'bronze':age>=1?'copper':'flint'],reach:R.spearReach,bite:0,skill:'hunting'});
  if(u.profession&&KNIFE_TRADES.has(u.profession))out.push({name:'Working knife',kind:'knife',damage:R.knife*M[knifeMetal(age)],reach:0,bite:0,skill:u.profession});
  if(u.profession==='building')out.push({name:'Builder\'s mallet',kind:'mallet',damage:R.mallet,reach:0,bite:.1,skill:'building'});
+ const grab=u.emergency?.grab;if(grab==='stick')out.push({name:'Stick',kind:'stick',damage:R.stick,reach:R.stickReach,bite:0});else if(grab==='stone')out.push({name:'Stone',kind:'stone',damage:R.stone,reach:0,bite:0});
  return out.sort((a,b)=>b.damage-a.damage)[0];
 }
 const armOf=(g:Game,u:Unit)=>toolArm(u as Holder,g.tribe(u.team)?.age??0);
@@ -57,6 +58,6 @@ export function wearToolArm(g:Game,u:Unit,wearFarm:(u:Unit,seconds:number)=>unkn
 }
 /** What to show in the hand, and how it is swung. */
 export function toolSwing(u:unknown):{item:'axe'|'pick'|'hoe'|'spear'|'hammer';weapon:'blade'|'spear'}|null{
- const a=toolArm(u as Holder);if(!a||a.kind==='hands'||a.kind==='knife')return null;
- return a.kind==='spear'?{item:'spear',weapon:'spear'}:{item:a.kind==='axe'?'axe':a.kind==='pick'?'pick':a.kind==='mallet'?'hammer':'hoe',weapon:'blade'};
+ const a=toolArm(u as Holder);if(!a||a.kind==='hands'||a.kind==='knife'||a.kind==='stone')return null;
+ return a.kind==='stick'?{item:'spear',weapon:'blade'}:a.kind==='spear'?{item:'spear',weapon:'spear'}:{item:a.kind==='axe'?'axe':a.kind==='pick'?'pick':a.kind==='mallet'?'hammer':'hoe',weapon:'blade'};
 }
