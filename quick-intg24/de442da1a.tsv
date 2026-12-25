@@ -1,0 +1,57 @@
+typecheck	ok
+battle.test.mjs	FAILED
+battle.test.mjs	not ok 8 - forty people step off together and a posted fighter answers a blow
+battle.test.mjs	  ---
+battle.test.mjs	  duration_ms: 138.008695
+battle.test.mjs	  type: 'test'
+battle.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/battle.test.mjs:84:1'
+battle.test.mjs	  failureType: 'testCodeFailure'
+battle.test.mjs	  error: 'went for the archer'
+battle.test.mjs	  code: 'ERR_ASSERTION'
+battle.test.mjs	  name: 'AssertionError'
+battle.test.mjs	  expected: true
+battle.test.mjs	  actual: false
+battle.test.mjs	  operator: '=='
+battle.test.mjs	  stack: |-
+battle.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/battle.test.mjs:87:75)
+battle.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+held-ranks.test.mjs	ok	# pass 4
+battle-field.test.mjs	ok	# pass 11
+unit-feedback.test.mjs	ok	# pass 2
+companies.test.mjs	FAILED
+companies.test.mjs	not ok 6 - packed up it is one column that one order moves; unfolded it is a line that looks where it was told
+companies.test.mjs	  ---
+companies.test.mjs	  duration_ms: 3939.426437
+companies.test.mjs	  type: 'test'
+companies.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/companies.test.mjs:57:1'
+companies.test.mjs	  failureType: 'testCodeFailure'
+companies.test.mjs	  error: '11 of 96 look the way they were told'
+companies.test.mjs	  code: 'ERR_ASSERTION'
+companies.test.mjs	  name: 'AssertionError'
+companies.test.mjs	  expected: true
+companies.test.mjs	  actual: false
+companies.test.mjs	  operator: '=='
+companies.test.mjs	  stack: |-
+companies.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/companies.test.mjs:66:123)
+companies.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+guns.test.mjs	ok	# pass 8
+bundle-smoke.test.mjs	ok	# pass 6
+archery-drill.test.mjs	ok	# pass 8
+road-and-shipwright.test.mjs	FAILED
+road-and-shipwright.test.mjs	not ok 3 - road-worth: the same rule for every people: a road goes from a hall to a quarry people walk to; none without traffic, a place to go to, or the goods; the player's people wait for Auto
+road-and-shipwright.test.mjs	  ---
+road-and-shipwright.test.mjs	  duration_ms: 1121.217537
+road-and-shipwright.test.mjs	  type: 'test'
+road-and-shipwright.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/road-and-shipwright.test.mjs:33:1'
+road-and-shipwright.test.mjs	  failureType: 'testCodeFailure'
+road-and-shipwright.test.mjs	  error: |-
+road-and-shipwright.test.mjs	    The input did not match the regular expression /stone/. Input:
+road-and-shipwright.test.mjs	    
+road-and-shipwright.test.mjs	    'nobody travels between two places often enough yet'
+road-and-shipwright.test.mjs	    
+road-and-shipwright.test.mjs	  code: 'ERR_ASSERTION'
+road-and-shipwright.test.mjs	  name: 'AssertionError'
+road-and-shipwright.test.mjs	  expected:
+road-and-shipwright.test.mjs	  actual: 'nobody travels between two places often enough yet'
+save-always-opens.test.mjs	ok	# pass 18
+raider-bands.test.mjs	ok	# pass 19
