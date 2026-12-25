@@ -1,0 +1,33 @@
+typecheck	ok
+trade-player.test.mjs	FAILED
+trade-player.test.mjs	not ok 1 - the player offers a chosen amount of what it holds to a located village; partner answers from its own need; goods move physically and are conserved
+trade-player.test.mjs	  ---
+trade-player.test.mjs	  duration_ms: 1319.557845
+trade-player.test.mjs	  type: 'test'
+trade-player.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/trade-player.test.mjs:36:1'
+trade-player.test.mjs	  failureType: 'testCodeFailure'
+trade-player.test.mjs	  error: |-
+trade-player.test.mjs	    conserved end to end
+trade-player.test.mjs	    + actual - expected
+trade-player.test.mjs	    ... Skipped lines
+trade-player.test.mjs	    
+trade-player.test.mjs	      {
+trade-player.test.mjs	        antlerPick: 0,
+trade-player.test.mjs	        arcLamp: 0,
+trade-player.test.mjs	        basket: 0,
+trade-loading.test.mjs	FAILED
+trade-loading.test.mjs	not ok 7 - physical food payment reaches the seller as the same mixed lots and the purchased goods return home
+trade-loading.test.mjs	  ---
+trade-loading.test.mjs	  duration_ms: 633.141159
+trade-loading.test.mjs	  type: 'test'
+trade-loading.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/trade-loading.test.mjs:27:1'
+trade-loading.test.mjs	  failureType: 'testCodeFailure'
+trade-loading.test.mjs	  error: |-
+trade-loading.test.mjs	    Expected values to be strictly equal:
+trade-loading.test.mjs	    
+trade-loading.test.mjs	    undefined !== 15
+trade-loading.test.mjs	    
+trade-loading.test.mjs	  code: 'ERR_ASSERTION'
+trade-loading.test.mjs	  name: 'AssertionError'
+trade-loading.test.mjs	  expected: 15
+trade-loading.test.mjs	  operator: 'strictEqual'
