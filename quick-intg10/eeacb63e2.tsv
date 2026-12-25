@@ -1,0 +1,155 @@
+typecheck	ok
+siege-means.test.mjs	ok	# pass 9
+campaign-host.test.mjs	ok	# pass 5
+trade-needs.test.mjs	ok	# pass 27
+save-always-opens.test.mjs	ok	# pass 15
+battle-field.test.mjs	FAILED
+battle-field.test.mjs	not ok 4 - they fight under the game's own orders, and nothing of village life happens
+battle-field.test.mjs	  ---
+battle-field.test.mjs	  duration_ms: 4757.856094
+battle-field.test.mjs	  type: 'test'
+battle-field.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/battle-field.test.mjs:38:1'
+battle-field.test.mjs	  failureType: 'testCodeFailure'
+battle-field.test.mjs	  error: |-
+battle-field.test.mjs	    Expected values to be strictly deep-equal:
+battle-field.test.mjs	    + actual - expected
+battle-field.test.mjs	    
+battle-field.test.mjs	    + [
+battle-field.test.mjs	    +   [
+battle-field.test.mjs	    +     1,
+battle-field.test.mjs	    +     44.40000000000036,
+battle-field.test.mjs	    +     null,
+mind-core.test.mjs	ok	# pass 6
+fighter-hands.test.mjs	ok	# pass 6
+save3-repair.test.mjs	ok	# pass 6
+glass-look.test.mjs	FAILED
+speed-crew-count.test.mjs	ok	# pass 2
+land-trade-carriers.test.mjs	FAILED
+land-trade-carriers.test.mjs	not ok 1 - a two-cart shipment can bypass the nearer foot carriers and save both legs
+land-trade-carriers.test.mjs	  ---
+land-trade-carriers.test.mjs	  duration_ms: 1729.550395
+land-trade-carriers.test.mjs	  type: 'test'
+land-trade-carriers.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/land-trade-carriers.test.mjs:70:1'
+land-trade-carriers.test.mjs	  failureType: 'testCodeFailure'
+land-trade-carriers.test.mjs	  error: |-
+land-trade-carriers.test.mjs	    Expected values to be strictly deep-equal:
+land-trade-carriers.test.mjs	    + actual - expected
+land-trade-carriers.test.mjs	    
+land-trade-carriers.test.mjs	    + Set(6) {
+land-trade-carriers.test.mjs	    +   691,
+land-trade-carriers.test.mjs	    +   692,
+land-trade-carriers.test.mjs	    +   693,
+land-trade-carriers.test.mjs	    +   694,
+land-trade-carriers.test.mjs	--
+land-trade-carriers.test.mjs	not ok 2 - nearby workers keep small shipments, and carts committed elsewhere stay home
+land-trade-carriers.test.mjs	  ---
+land-trade-carriers.test.mjs	  duration_ms: 2221.548487
+land-trade-carriers.test.mjs	  type: 'test'
+land-trade-carriers.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/land-trade-carriers.test.mjs:98:1'
+land-trade-carriers.test.mjs	  failureType: 'testCodeFailure'
+land-trade-carriers.test.mjs	  error: |-
+land-trade-carriers.test.mjs	    Expected values to be strictly equal:
+land-trade-carriers.test.mjs	    
+land-trade-carriers.test.mjs	    '' !== 'too-heavy'
+land-trade-carriers.test.mjs	    
+land-trade-carriers.test.mjs	  code: 'ERR_ASSERTION'
+land-trade-carriers.test.mjs	  name: 'AssertionError'
+land-trade-carriers.test.mjs	  expected: 'too-heavy'
+land-trade-carriers.test.mjs	  actual: ''
+alarm-proportion.test.mjs	FAILED
+alarm-proportion.test.mjs	not ok 1 - ten raiders on a village of eighty call about twenty, and the rest work on (ours)
+alarm-proportion.test.mjs	  ---
+alarm-proportion.test.mjs	  duration_ms: 7273.694718
+alarm-proportion.test.mjs	  type: 'test'
+alarm-proportion.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/alarm-proportion.test.mjs:17:25'
+alarm-proportion.test.mjs	  failureType: 'testCodeFailure'
+alarm-proportion.test.mjs	  error: '54 at the worst'
+alarm-proportion.test.mjs	  code: 'ERR_ASSERTION'
+alarm-proportion.test.mjs	  name: 'AssertionError'
+alarm-proportion.test.mjs	  expected: true
+alarm-proportion.test.mjs	  actual: false
+alarm-proportion.test.mjs	  operator: '=='
+alarm-proportion.test.mjs	  stack: |-
+alarm-proportion.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/alarm-proportion.test.mjs:21:57)
+alarm-proportion.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+alarm-proportion.test.mjs	--
+alarm-proportion.test.mjs	not ok 2 - ten raiders on a village of eighty call about twenty, and the rest work on (a rival)
+alarm-proportion.test.mjs	  ---
+alarm-proportion.test.mjs	  duration_ms: 8865.154436
+alarm-proportion.test.mjs	  type: 'test'
+alarm-proportion.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/alarm-proportion.test.mjs:17:25'
+alarm-proportion.test.mjs	  failureType: 'testCodeFailure'
+alarm-proportion.test.mjs	  error: '53 at the worst'
+alarm-proportion.test.mjs	  code: 'ERR_ASSERTION'
+alarm-proportion.test.mjs	  name: 'AssertionError'
+alarm-proportion.test.mjs	  expected: true
+alarm-proportion.test.mjs	  actual: false
+alarm-proportion.test.mjs	  operator: '=='
+alarm-proportion.test.mjs	  stack: |-
+alarm-proportion.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/alarm-proportion.test.mjs:21:57)
+alarm-proportion.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+foragers.test.mjs	ok	# pass 16
+raider-bands.test.mjs	FAILED
+raider-bands.test.mjs	not ok 5 - hired against a people they go there, and the victim may learn who paid; the same for the player and for others
+raider-bands.test.mjs	  ---
+raider-bands.test.mjs	  duration_ms: 6424.842195
+raider-bands.test.mjs	  type: 'test'
+raider-bands.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/raider-bands.test.mjs:52:1'
+raider-bands.test.mjs	  failureType: 'testCodeFailure'
+raider-bands.test.mjs	  error: |-
+raider-bands.test.mjs	    Expected values to be strictly equal:
+raider-bands.test.mjs	    
+raider-bands.test.mjs	    2 !== 1
+raider-bands.test.mjs	    
+raider-bands.test.mjs	  code: 'ERR_ASSERTION'
+raider-bands.test.mjs	  name: 'AssertionError'
+raider-bands.test.mjs	  expected: 1
+raider-bands.test.mjs	  actual: 2
+raider-bands.test.mjs	--
+raider-bands.test.mjs	not ok 9 - where carriers walk between two peoples, raiders lie in wait and rob them, whoever they are
+raider-bands.test.mjs	  ---
+raider-bands.test.mjs	  duration_ms: 27000.514382
+raider-bands.test.mjs	  type: 'test'
+raider-bands.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/raider-bands.test.mjs:77:1'
+raider-bands.test.mjs	  failureType: 'testCodeFailure'
+raider-bands.test.mjs	  error: '11 home'
+raider-bands.test.mjs	  code: 'ERR_ASSERTION'
+raider-bands.test.mjs	  name: 'AssertionError'
+raider-bands.test.mjs	  expected: true
+raider-bands.test.mjs	  actual: false
+raider-bands.test.mjs	  operator: '=='
+raider-bands.test.mjs	  stack: |-
+raider-bands.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/raider-bands.test.mjs:85:32
+raider-bands.test.mjs	    seeded (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/raider-bands.test.mjs:13:140)
+mind-town.test.mjs	FAILED
+mind-town.test.mjs	not ok 2 - player Auto: the wall ring closes to 1, sections join edge to edge, gates come first, and the hall still reaches the outside
+mind-town.test.mjs	  ---
+mind-town.test.mjs	  duration_ms: 80301.302939
+mind-town.test.mjs	  type: 'test'
+mind-town.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/mind-town.test.mjs:37:1'
+mind-town.test.mjs	  failureType: 'testCodeFailure'
+mind-town.test.mjs	  error: 'people can still walk out through a gate'
+mind-town.test.mjs	  code: 'ERR_ASSERTION'
+mind-town.test.mjs	  name: 'AssertionError'
+mind-town.test.mjs	  expected: true
+mind-town.test.mjs	  actual: false
+mind-town.test.mjs	  operator: '=='
+mind-town.test.mjs	  stack: |-
+mind-town.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/mind-town.test.mjs:49:25)
+mind-town.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+town-walls.test.mjs	FAILED
+town-walls.test.mjs	not ok 9 - siege: raiders sent at the hall break one way in through a finished wall
+town-walls.test.mjs	  ---
+town-walls.test.mjs	  duration_ms: 4164.012992
+town-walls.test.mjs	  type: 'test'
+town-walls.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:119:45'
+town-walls.test.mjs	  failureType: 'testCodeFailure'
+town-walls.test.mjs	  error: 'they break in'
+town-walls.test.mjs	  code: 'ERR_ASSERTION'
+town-walls.test.mjs	  name: 'AssertionError'
+town-walls.test.mjs	  expected: true
+town-walls.test.mjs	  actual: false
+town-walls.test.mjs	  operator: '=='
+town-walls.test.mjs	  stack: |-
+town-walls.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:128:9
+town-walls.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:7:225)
