@@ -1,0 +1,45 @@
+TAP version 13
+# {
+#   spot: { x: -171.3165354742742, z: -131.32665023314507 },
+#   home: { x: -168, z: -148, team: 0 },
+#   sites: [],
+#   water: 0.42,
+#   height: 13.141037646002625,
+#   mooring: { x: -119.31653547427419, z: -131.32665023314507 }
+# }
+# (node:8322) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: on a real new-game world a boat launched from a dock rows and explores
+not ok 1 - on a real new-game world a boat launched from a dock rows and explores
+  ---
+  duration_ms: 2144.154166
+  type: 'test'
+  location: '<repo>/.play/dock25/diag.mjs:7:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+
+      assert.ok(launchRiverboat(g,dock))
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/.play/dock25/diag.mjs:15:170)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3769.928542
+exit 1

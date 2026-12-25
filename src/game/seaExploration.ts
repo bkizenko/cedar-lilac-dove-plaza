@@ -11,7 +11,7 @@ import {requestWaterNavigation} from './waterTravel';
 import {knownSettlementSite} from './barter';
 import {developRivalCoast,rivalKnowsFn} from './rivalDevelopment';
 import {knownCoastalLaunchSites,recordCoastalReview,observedCoastalLandings} from './coastalStrategy';
-import {loadScoutProvisions,returnScoutPackAtCache} from './scoutProvisions';
+import {loadScoutProvisions,returnScoutPackAtCache,SCOUT_PROVISION_RULES,scoutIndependentNeeds} from './scoutProvisions';
 import {supplyDrops,supplyApproach,supplyReached} from './campAnchor';
 import {isDependent,reserveSeconds,foodDemand,FOOD_PER_PERSON_SECOND} from './settlement';
 import {predisposition} from './people';
@@ -105,7 +105,7 @@ function healthyFree(g:Game,u:CrewUnit,team:number){return u.team===team&&u.hp>0
 function homeAdults(g:Game,team:number){const home=g.campOf(team);return g.state.units.filter(u=>u.team===team&&u.hp>0&&u.type==='worker'&&!isDependent(g,u)&&!u.prisoner&&!u.militia&&!u.boat&&!(u as CrewUnit).seaExplorationId&&!u.coastalVoyageId&&!u.societyMissionId&&!u.expedition&&!u.scout&&!u.visit&&!u.envoy&&Math.hypot(u.x-home.x,u.z-home.z)<=70);}
 /** Paid service and sail fitting hold the same physical hull at its dock. */
 function paidHullWork(g:Game,id:number){return !!(boatServiceProject(g,id)||sailRigProject(g,id));}
-function idleHull(g:Game,team:number){return(g.state.boats||[]).filter(b=>b.team===team&&b.hp>0&&!paidHullWork(g,b.id)&&!boatCrew(g,b.id).length&&!g.state.coastalVoyages?.some(v=>v.boatId===b.id&&v.phase!=='complete'&&v.phase!=='lost')&&!seaExplorationOwnsBoat(g,b.id)).map(b=>({b,dock:g.state.buildings.find(d=>d.id===b.dock&&d.team===team&&d.type==='dock'&&g.finished(d))})).filter(r=>r.dock&&distance(r.b,r.dock)<=R.boardingMeters+8).sort((a,c)=>a.b.id-c.b.id)[0];}
+function idleHull(g:Game,team:number,dockId?:number,boatId?:number){return(g.state.boats||[]).filter(b=>b.team===team&&(dockId===undefined||b.dock===dockId)&&(boatId===undefined||b.id===boatId)&&b.hp>0&&!paidHullWork(g,b.id)&&!boatCrew(g,b.id).length&&!g.state.coastalVoyages?.some(v=>v.boatId===b.id&&v.phase!=='complete'&&v.phase!=='lost')&&!seaExplorationOwnsBoat(g,b.id)).map(b=>({b,dock:g.state.buildings.find(d=>d.id===b.dock&&d.team===team&&d.type==='dock'&&d.hp>0&&g.finished(d))})).filter(r=>r.dock&&distance(r.b,r.dock)<=R.boardingMeters+8).sort((a,c)=>a.b.id-c.b.id)[0];}
 function knowsPartner(g:Game,team:number){return g.state.tribes.some(t=>t.id!==team&&t.id!==3&&t.alive&&!g.isFoe(team,t.id)&&reachable(g,t.id,team));}
 /** Knowing that somebody lives over there is not enough: until there is a dry way or a known landing by their hall, the water is still worth searching. */
 function reachable(g:Game,partner:number,team:number){const s=knownSettlementSite(g,partner,team);if(!s)return false;const h=g.campOf(team);return g.workBoard.connected(g,h.x,h.z,s.x,s.z)||observedCoastalLandings(g,team,s).length>0;}
@@ -124,7 +124,7 @@ function reviewTeam(g:Game,team:number){
  if(knowsPartner(g,team)){if(open?.phase==='ready'){open.phase='complete';open.reason='A partner hall is known; the idle hull is left for trade';}return reject(g,team,'partner-known');}
  if(open?.phase==='commission')return advanceCommission(g,open);
  if(open?.phase==='ready'&&open.boatId!==undefined&&paidHullWork(g,open.boatId)){open.reason='The paid hull waits for its existing service or sail fitting';return reject(g,team,'hull-pending',open.reason);}
- const hull=open?.boatId!==undefined?(()=>{const b=g.state.boats?.find(b=>b.id===open.boatId&&b.team===team&&b.hp>0);const dock=b&&g.state.buildings.find(d=>d.id===b.dock&&d.team===team&&g.finished(d));return b&&dock&&!paidHullWork(g,b.id)&&!boatCrew(g,b.id).length&&!g.state.coastalVoyages?.some(v=>v.boatId===b.id&&v.phase!=='complete'&&v.phase!=='lost')?{b,dock}:undefined;})():idleHull(g,team);
+ const hull=idleHull(g,team,open?.dockId,open?.boatId);
  if(open?.phase==='ready'&&!hull){open.phase='failed';open.failure='hull-reassigned';open.reason='The commissioned hull is no longer idle at its dock';}
  if(hull){const launch=riverboatWaterPoint(g,hull.b.x,hull.b.z)||hull.b;const frontier=frontierFrom(g,team,launch,open?.phase==='ready'?open:undefined);if(frontier===undefined){teamRow(g,team).nextReviewAt=g.state.time+1;return reject(g,team,'water-preparing');}if(!frontier.length)return reject(g,team,'no-frontier','No unknown water adjoins this society’s known coast');return muster(g,team,hull.b,hull.dock!.id,open?.phase==='ready'?open:undefined);}
  if(g.state.boats?.some(b=>b.team===team&&b.hp>0&&paidHullWork(g,b.id)))return reject(g,team,'hull-pending','An owned hull is already held by paid service or sail fitting');
@@ -152,6 +152,16 @@ function commission(g:Game,team:number){
 }
 function create(g:Game,team:number,phase:SeaExplorationPhase){const s=root(g);while(s.voyages.length>=R.maximumRecords){const i=s.voyages.findIndex(v=>!OPEN.includes(v.phase));if(i<0)break;s.voyages.splice(i,1);}const v:SeaExploration={version:1,id:g.id(),team,phase,createdAt:g.state.time,crew:[],home:[],left:[],reason:'',reportCommitted:false,report:{cells:[],coastCells:[],landings:[],halls:[],probed:[]},metrics:emptyMetrics()};s.voyages.push(v);return v;}
 function fail(g:Game,v:SeaExploration,reason:SeaExplorationReason,detail:string){v.failure=reason;v.reason=detail;reject(g,v.team,reason,detail);}
+// Completion can arrive between planning reviews. Only claim an idle boat
+// at this dock here. Funding and replacement orders stay on the review clock.
+function claimLaunchedHull(g:Game,v:SeaExploration){
+ if(v.dockId===undefined)return false;
+ const launched=idleHull(g,v.team,v.dockId);
+ if(!launched)return false;
+ v.boatId=launched.b.id;v.phase='ready';v.reason='Paid hull launched; awaiting a healthy crew and provisions';
+ teamRow(g,v.team).nextReviewAt=g.state.time;
+ return true;
+}
 /** Builds an actual dock, then pays one hull into the haulage executor. */
 function advanceCommission(g:Game,v:SeaExploration){
  const t=g.tribe(v.team),dock=g.state.buildings.find(b=>b.id===v.dockId&&b.team===v.team&&b.type==='dock'&&b.hp>0);
@@ -159,10 +169,9 @@ function advanceCommission(g:Game,v:SeaExploration){
  if(!g.finished(dock)){const assigned=g.state.units.find(u=>u.team===v.team&&u.hp>0&&(u.buildOrder===dock.id||u.order==='build'&&u.node?.id===dock.id));if(assigned){v.builderId=assigned.id;v.reason='Paid dock: builder working at the foundation';return true;}
   const builder=g.state.units.find(u=>healthyFree(g,u,v.team)&&!!g.interactionSpot(u,dock));if(!builder){fail(g,v,'no-builder','Paid dock waits for an available adult with a route');return false;}
   g.interruptMission(builder);builder.order='build';builder.node=dock;builder.tx=dock.x;builder.tz=dock.z;builder.workReason='Building the paid exploration dock';v.builderId=builder.id;v.reason=builder.workReason;return true;}
- const launched=g.state.boats?.find(b=>b.team===v.team&&b.dock===dock.id&&b.hp>0&&!paidHullWork(g,b.id)&&!seaExplorationOwnsBoat(g,b.id)&&!g.state.coastalVoyages?.some(c=>c.boatId===b.id&&c.phase!=='complete'&&c.phase!=='lost'));
  const project=g.state.haulageProjects?.find(p=>p.team===v.team&&p.work.vessel&&!p.work.sailRigOrder&&p.work.hullOrder?.mode!=='service'&&(p.id===v.projectId||p.work.workplace===dock.id));
  if(project){v.projectId=project.id;if(project.actorId!==null&&!project.work.paused){v.builderId=project.actorId;v.reason='Paid hull: an adult is shaping it at the dock';return true;}const next=g.state.units.find(u=>healthyFree(g,u,v.team));if(next&&resumeHaulageProject(g,project.id,next.id,dock.id)){v.builderId=next.id;v.reason='A replacement adult resumes the same paid hull';return true;}fail(g,v,'no-builder',project.blockedReason||'Paid hull waits for an adult');return false;}
- if(launched&&(v.projectId!==undefined||!boatCrew(g,launched.id).length)){v.boatId=launched.id;v.phase='ready';v.reason='Paid hull launched; awaiting a healthy crew and provisions';teamRow(g,v.team).nextReviewAt=g.state.time;return true;}
+ if(claimLaunchedHull(g,v))return true;
  if(g.state.boats?.some(b=>b.team===v.team&&b.dock===dock.id&&b.hp>0&&paidHullWork(g,b.id))){fail(g,v,'hull-pending','The dock hull waits for its existing paid service or sail fitting');return false;}
  const {kind,spec}=hullSpec(g,v.team);
  if(t.wood<spec.wood+R.hullReserveWood||t.stone<spec.stone||(t.items?.cordage??0)<spec.cordage){fail(g,v,'no-hull-materials',`Need ${spec.wood} logs and ${spec.stone} stone in actual stores for a hull`);return false;}
@@ -176,8 +185,16 @@ function muster(g:Game,team:number,b:Riverboat,dockId:number,existing?:SeaExplor
  const drops=supplyDrops(g,team);if(!drops.length)return reject(g,team,'no-provisions','No reachable home cache');
  const home=g.campOf(team),eligible=adults.filter(u=>healthyFree(g,u,team)).sort((a,c)=>distance(a,home)-distance(c,home)||a.id-c.id).slice(0,Math.max(0,cap));
  if(eligible.length<R.minimumCrew)return reject(g,team,'no-crew',`Need ${R.minimumCrew} healthy free adults while ${R.retainedAdults} stay home`);
- const food=eligible.reduce((n,u)=>n+rate(u)*R.provisionSeconds,0),water=g.state.survivalVersion===1?eligible.length*.008*R.provisionSeconds:0,t=g.tribe(team);
- if(t.food-food<foodDemand(g,team)*R.homeMealSeconds||(g.state.survivalVersion===1&&(t.survival?.waterLiters||0)<water))return reject(g,team,'no-provisions','Collect real food and water for the crew while keeping home meals');
+ // Match the home reserve enforced at the cache as each pack is loaded.
+ const t=g.tribe(team),homeMeals=foodDemand(g,team)*R.homeMealSeconds;
+ const residents=g.state.units.filter(p=>p.team===team&&p.hp>0&&!p.expedition&&!p.visit&&!scoutIndependentNeeds(p)).length;
+ while(eligible.length>=R.minimumCrew){
+  const food=eligible.reduce((n,u)=>n+rate(u)*R.provisionSeconds,0);
+  const water=(eligible.length*R.provisionSeconds+(residents-eligible.length)*R.homeWaterSeconds)*SCOUT_PROVISION_RULES.waterLitersPerSecond;
+  if(t.food-food>=homeMeals&&(g.state.survivalVersion!==1||(t.survival?.waterLiters??0)>=water))break;
+  eligible.pop();
+ }
+ if(eligible.length<R.minimumCrew)return reject(g,team,'no-provisions','Collect food and water for the crew while keeping home meals and water');
  const homeLand=dryLanding(g,b,team);if(!homeLand)return reject(g,team,'no-reachable-water','No dry boarding shore connected to the home cache');
  const v=existing||create(g,team,'mustering');if(!existing)v.metrics.hullReused++;
  v.phase='mustering';v.boatId=b.id;v.dockId=dockId;v.homeSea={x:b.x,z:b.z};v.homeLand=homeLand;v.lastBoat={x:b.x,z:b.z};v.musterAt=g.state.time;v.crew=eligible.map(u=>u.id);v.home=[];v.left=[];v.failure=undefined;v.reason='Crew walking to the home cache to load finite provisions';
@@ -216,10 +233,14 @@ function reconcileCrew(g:Game,v:SeaExploration){
   if(u&&u.hp>0&&u.scoutProvisions)handOverPack(v,u);if(u&&u.seaExplorationId===v.id)u.seaExplorationId=undefined;v.left.push(id);if(u&&u.hp>0&&!u.prisoner&&u.team===v.team)v.metrics.crewReleased++;else v.metrics.crewLost++;
  }
 }
-function finish(g:Game,v:SeaExploration){v.phase=v.home.length?'complete':v.boatId!==undefined&&v.departedAt!==undefined?'lost':'failed';if(v.phase==='complete')v.reason=v.failure==='hull-lost'?'Survivors walked home with their report after losing the hull':'Crew, hull and report physically home';else if(!v.failure)fail(g,v,'crew-lost','No crew member brought the report home');teamRow(g,v.team).nextReviewAt=g.state.time+R.retrySeconds;}
+function finish(g:Game,v:SeaExploration){v.phase=v.departedAt===undefined?'failed':v.home.length?'complete':'lost';if(v.phase==='complete')v.reason=v.failure==='hull-lost'?'Survivors walked home with their report after losing the hull':'Crew, hull and report physically home';else if(!v.failure)fail(g,v,'crew-lost','No crew member brought the report home');teamRow(g,v.team).nextReviewAt=g.state.time+R.retrySeconds;}
 export function tickSeaExploration(g:Game,_dt:number){
  const s=g.state.seaExploration;if(!s)return;
- for(const v of s.voyages){if(!ACTIVE.includes(v.phase))continue;
+ for(const v of s.voyages){
+  if(v.phase==='commission'&&v.projectId!==undefined&&!g.state.haulageProjects?.some(p=>p.id===v.projectId)){
+   claimLaunchedHull(g,v);
+  }
+  if(!ACTIVE.includes(v.phase))continue;
   reconcileCrew(g,v);const crew=activeCrew(v).map(id=>g.state.units.find(u=>u.id===id)!) as CrewUnit[];
   const b=g.state.boats?.find(b=>b.id===v.boatId&&b.team===v.team&&b.hp>0);
   if(b&&v.lastBoat){v.metrics.sailMeters+=distance(b,v.lastBoat);v.lastBoat={x:b.x,z:b.z};}
@@ -273,7 +294,7 @@ function nearestCache(g:Game,u:Unit){return supplyDrops(g,u.team).map(d=>({d,p:s
  * it only at an actual owned cache. */
 function handOverPack(v:SeaExploration,u:Unit){const p=u.scoutProvisions;if(!p)return;v.metrics.foodUsed+=p.foodUsed;v.metrics.waterUsed+=p.waterUsed;v.metrics.foodWithPeople+=p.food;v.metrics.waterWithPeople+=p.water;p.foodUsed=0;p.waterUsed=0;}
 function release(g:Game,v:SeaExploration,u:CrewUnit,stranded=false){handOverPack(v,u);u.seaExplorationId=undefined;if(!v.left.includes(u.id))v.left.push(u.id);v.metrics.crewReleased++;if(stranded){u.recalled=true;u.stationOnArrival=false;u.order='return';u.workReason='Sea exploration crew needs a reachable cache';}else u.order='idle';if(!activeCrew(v).length)finish(g,v);}
-function commitReport(g:Game,v:SeaExploration){if(v.reportCommitted)return;v.reportCommitted=true;const list=g.state.rivalKnowledge??=[];let m=list.find(m=>m.team===v.team);if(!m){m={team:v.team,cells:[]};list.push(m);}const known=new Set(m.cells);for(const c of v.report.cells)if(!known.has(c)){m.cells.push(c);known.add(c);v.metrics.cellsCommitted++;}recordCoastalReview(g,v.team,'sea-explore-report');}
+function commitReport(g:Game,v:SeaExploration){if(v.departedAt===undefined||v.reportCommitted)return;v.reportCommitted=true;const list=g.state.rivalKnowledge??=[];let m=list.find(m=>m.team===v.team);if(!m){m={team:v.team,cells:[]};list.push(m);}const known=new Set(m.cells);for(const c of v.report.cells)if(!known.has(c)){m.cells.push(c);known.add(c);v.metrics.cellsCommitted++;}recordCoastalReview(g,v.team,'sea-explore-report');}
 /** Direct interruption releases an ashore member before departure; people
  * already aboard cannot step off at sea and stay with the hull. */
 export function pauseSeaExploration(g:Game,u:Unit){const c=u as CrewUnit,v=unitVoyage(g,c);if(!v||u.boat)return false;if(v.phase==='unloading')return false;release(g,v,c);return true;}

@@ -1,0 +1,14 @@
+985b22c8
+# phase 240 ready undefined Paid hull launched; awaiting a healthy crew and provisions packs 0 0 stock 60 440.0675442646692 15.953599999999449 needed meals 159.1956371007987 population 12 rejections {} crew []
+# phase 240 mustering undefined Crew walking to the home cache to load finite provisions packs 0 0 stock 60 440.0269859491842 15.943999999999448 needed meals 159.1956371007987 population 12 rejections {"no-provisions":1}
+# phase 241 unloading no-crew Departure cancelled; crew return packs to the cache packs 0 0 stock 60 439.78364696664096 15.886399999999444 needed meals 159.1956371007987 population 12 rejections {"no-provisions":2,"no-crew":1}
+# phase 241 complete no-crew Crew, hull and report physically home packs 0 0 stock 60 439.6619682588 15.857599999999442 needed meals 159.1956371007987 population 12 rejections {"no-provisions":2,"no-crew":1}
+
+e0b1a8b9 runtime
+# phase 140 ready undefined Paid hull launched; awaiting a healthy crew and provisions packs 0 0 stock 60 494.9664657070351 24.78319999999916 needed meals 136.06960494279895 population 10 rejections {} crew []
+# phase 140 mustering undefined Crew walking to the home cache to load finite provisions packs 0 0 stock 60 494.92878344070874 24.77519999999916 needed meals 136.06960494279895 population 10 rejections {}
+# phase 148 outbound undefined Sailing toward unobserved water packs 45.408035528259724 10.08 stock 60 447.4772882445587 14.225599999999208 needed meals 87.41813830537781 population 10 rejections {}
+# phase 181 returning undefined Returning to the home dock · legs packs 45.408035528259724 10.08 stock 60 423.52907471964187 12.314399999999418 needed meals 95.11699548229473 population 11 rejections {}
+# phase 214 landing undefined Crew landing at the home dock packs 45.408035528259724 10.08 stock 60 525.3104615709623 10.02479999999967 needed meals 109.79118883149428 population 12 rejections {}
+# phase 215 unloading undefined Crew carrying leftover provisions and the report to the cache packs 45.408035528259724 10.08 stock 60 524.780094375424 9.93119999999968 needed meals 109.79118883149428 population 12 rejections {}
+# phase 233 complete undefined Crew, hull and report physically home packs 45.408035528259724 10.08 stock 60 552.8468847259328 16.55279999999982 needed meals 158.44265546891543 population 12 rejections {}

@@ -1,0 +1,7 @@
+bundle-smoke: <repo>/.play/host25/local
+  entries: local-play-ZCMWpuEe.js
+  main realm: 5 chunk(s) evaluated, 0 failure(s)
+  worker simulation.worker-DWBdFg0T.js: ok
+  worker autosave.worker-Cj_tOAQA.js: ok
+bundle-smoke OK: 7 chunk(s) evaluated without a load-time exception.
+exit 0

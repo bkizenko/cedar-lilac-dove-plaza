@@ -1,0 +1,51 @@
+THIEF {"id":695,"kind":"unit","type":"spearman","team":1,"x":297.4280229941939,"y":4,"z":295.01891085221513,"vx":3.766538109006774,"vz":-0.04531137877904712,"facing":1.5828257266921666,"hp":29.162257445463464,"maxHp":92,"speed":4.8,"range":2.6,"dmg":0,"rof":1.05,"cd":0,"r":0.6,"selected":false,"order":"move","tx":308.393557044473,"tz":292.60204484134135,"job":null,"node":null,"gatherT":0,"carry":20,"carryType":"wood","target":null,"wanderT":3.404668412319228,"aggroT":-16.748743294183527,"stride":3520.038768020761,"trade":null,"tradeTeam":0,"ageT":66791.47559004292,"jobLock":true,"huntOnly":false,"stuckT":0,"pillage":-1,"stature":0.9606253581495549,"tint":0.8546410309770405,"militia":true,"name":"Graubroog","hunger":0,"thirstSeconds":116.3166666666637,"coldSeconds":0,"workReason":"Back home","combatXP":0.4,"skills":{"v":1,"g":1489777178,"x":{"spear":[27.14625390074099,1,27.14625390074099,0,0],"fighting":[205.57732643164542,5,205.57732643164542,0,0]},"inj":[0.5265201370717543,0]},"attackDestination":null,"homeHall":689,"diplomaticAccount":{"version":1,"team":1,"observedAt":299.79999999999967,"hostile":true,"ally":false,"trust":0,"tension":0,"compactUntil":0}} CARGO {"version":1,"parcels":[],"marks":[{"unitId":695,"owner":0}],"trips":[],"rest":[],"reasons":{"busy":2},"ledger":{"dropped":0,"pickedUp":0,"deposited":0,"depositedByOwner":0,"depositedByFinder":0},"nextScanAt":300.6999999999992}
+✖ finders keepers: another team takes an unclaimed parcel only after the owner grace period; owner-first (1039.650171ms)
+✖ end to end: owners chase a nearby thief, kill it, and bring the stolen load home (6202.927024ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10032.504912
+
+✖ failing tests:
+
+test at scripts/.cargo-baseline.test.mjs:137:1
+✖ finders keepers: another team takes an unclaimed parcel only after the owner grace period; owner-first (1039.650171ms)
+  AssertionError [ERR_ASSERTION]: clock stopped: lose
+      at drive (file:///workspace/scratch/2ee451f4f146/hearthwild/scripts/.cargo-baseline.test.mjs:19:168)
+      at TestContext.<anonymous> (file:///workspace/scratch/2ee451f4f146/hearthwild/scripts/.cargo-baseline.test.mjs:140:2)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.start (node:internal/test_runner/test:1292:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at scripts/.cargo-baseline.test.mjs:145:1
+✖ end to end: owners chase a nearby thief, kill it, and bring the stolen load home (6202.927024ms)
+  AssertionError [ERR_ASSERTION]: thief died
+
+  true !== false
+
+      at TestContext.<anonymous> (file:///workspace/scratch/2ee451f4f146/hearthwild/scripts/.cargo-baseline.test.mjs:148:131)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

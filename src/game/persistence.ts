@@ -612,7 +612,8 @@ function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[
       new Set(m.cells).size!==m.cells.length||m.cells.some((c:unknown)=>!Number.isSafeInteger(c)||Number(c)<0||Number(c)>=1024))fail("!obj(m)||!rivalTeam(m.team)||teams.has(m.team)||!Array.isArray(m.cells)||m.cells…");teams.add(m.team);}
   }
   if(s.boats!==undefined){
-    if(!Array.isArray(s.boats)||s.boats.length>96)fail("!Array.isArray(s.boats)||s.boats.length>96");const ids=new Set();
+    // This list retains lost hulls. The production limit applies only to living hulls per people.
+    if(!Array.isArray(s.boats)||s.boats.length>MAX_STATE_ARRAY)fail("Invalid boat record list");const ids=new Set();
     for(const b of s.boats){if(!obj(b)||!Number.isSafeInteger(b.id)||b.id<1||b.id>=s.nextId||ids.has(b.id)||!Number.isSafeInteger(b.team)||b.team<0||b.team>=s.tribes.length||!Number.isSafeInteger(b.dock)||b.dock<1||!num(b.x)||!num(b.z)||Math.abs(b.x)>HALF||Math.abs(b.z)>HALF||!num(b.y)||!num(b.facing)||!num(b.hp)||b.hp<0||!validBoatClassState(b)||b.captain!==undefined&&(!Number.isSafeInteger(b.captain)||b.captain<1))fail("!obj(b)||!Number.isSafeInteger(b.id)||b.id<1||b.id>=s.nextId||ids.has(b.id)||!Nu…");if(b.exploration!==undefined){const e=b.exploration;if(!obj(e)||!num(e.originX)||!num(e.originZ)||Math.abs(e.originX)>HALF||Math.abs(e.originZ)>HALF||!num(e.nextReviewAt)||e.nextReviewAt<0||typeof e.returning!=='boolean'||e.reason!==undefined&&!['surveyed','blocked','hungry','danger','recall'].includes(e.reason)||e.landOnReturn!==undefined&&e.landOnReturn!==true)fail("!obj(e)||!num(e.originX)||!num(e.originZ)||Math.abs(e.originX)>HALF||Math.abs(e.…");}ids.add(b.id);}
   }
   if(s.visitorTimer!==undefined&&(!num(s.visitorTimer)||s.visitorTimer<0||s.visitorTimer>1000))fail("s.visitorTimer!==undefined&&(!num(s.visitorTimer)||s.visitorTimer<0||s.visitorTi…");
@@ -1034,6 +1035,11 @@ function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[
       numbers(b.rally, ["x", "z"]);
     }
   }
+  // These optional counters are independent. Old villages review once on their next tick.
+  for(const key of ['tinReviewPeriod','pressReviewPeriod','goodsReviewPeriod','flintReviewPeriod','steelReviewPeriod'] as const){
+    const period=s[key];
+    if(period!==undefined&&(!Number.isSafeInteger(period)||period<0||period>Math.floor(s.time/300)))delete s[key];
+  }
   // Ladder A lodes are optional: an older save has none; a malformed list is a damaged save like any other node list.
   if(s.flint!==undefined&&s.flint!==1)delete s.flint;
   if(s.lodes!==undefined&&(!Array.isArray(s.lodes)||s.lodes.length>512||s.lodes.some((n:any)=>!obj(n)||!["tin","brine","silverLead","resinPine","hemp","sulphur","woad","murex","marble","alum","sand","gall","coal","gold","oil","uranium","flint"].includes(n.kind))))fail("lodes invalid");
@@ -1235,8 +1241,15 @@ function readPayload(raw:unknown){
   try{return validateGamePayload(raw);}catch(e){
     const r=raw as {version?:unknown;state?:any};
     if(!obj(r)||r.version!==SAVE_VERSION||!obj(r.state)||!Array.isArray(r.state.units)||!Array.isArray(r.state.buildings))throw e;
-    const m=mendState(r.state,Game.prototype.blank(0),(state,trail)=>{validateGamePayload({...r,state},false,trail);});
-    if(!m)throw e;
+    // First the quick way: when a named part of the check refuses, only the records that part refuses are left out, together.
+    const named:Mend[]=[],blank=Game.prototype.blank(0) as any;let state=structuredClone(r.state),again:unknown=e;
+    for(let i=0;i<12&&again;i++){const reason=again instanceof SaveRejection?again.reason:'',fn=STATE_VALIDATORS.get(reason);
+      let entry:SaveRepairEntry|null=null;if(fn)try{entry=repairSnapshotState(state,reason,fn,blank);}catch{entry=null;}
+      if(!entry)break;for(const t of entry.targets)for(let n=0;n<t.dropped;n++)named.push({what:t.field.replace(/([A-Z])/g,' $1').toLowerCase(),reason});
+      try{validateGamePayload({...r,state});again=null;}catch(next){again=next;}
+    }
+    const m=again?mendState(state,blank,(state,trail)=>{validateGamePayload({...r,state},false,trail);}):{state,mends:[] as Mend[]};
+    if(!m)throw e;m.mends=[...named,...m.mends];
     lastMends.list=m.mends;for(const x of m.mends)console.warn('[hearthwild save] left out',x.what,'because',x.reason);
     return validateGamePayload({...r,state:m.state});
   }

@@ -1,0 +1,361 @@
+TAP version 13
+# (node:18487) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: counters are strong, bounded and say why
+ok 1 - counters are strong, bounded and say why
+  ---
+  duration_ms: 1.644334
+  type: 'test'
+  ...
+# Subtest: equal cost: the right soldier wins, and nobody fights to the last man
+ok 2 - equal cost: the right soldier wins, and nobody fights to the last man
+  ---
+  duration_ms: 2889.859958
+  type: 'test'
+  ...
+# Subtest: a beaten group breaks, runs for home and rallies there
+ok 3 - a beaten group breaks, runs for home and rallies there
+  ---
+  duration_ms: 60.242083
+  type: 'test'
+  ...
+# Subtest: nerve falls to losses and a dead leader, and holds better at home
+ok 4 - nerve falls to losses and a dead leader, and holds better at home
+  ---
+  duration_ms: 11.204792
+  type: 'test'
+  ...
+# Subtest: the player falls back on order: at once, out of the fight, home, and then waits
+ok 5 - the player falls back on order: at once, out of the fight, home, and then waits
+  ---
+  duration_ms: 50.55475
+  type: 'test'
+  ...
+# Subtest: a rival band turns back from bad odds before contact and commits when they are good
+ok 6 - a rival band turns back from bad odds before contact and commits when they are good
+  ---
+  duration_ms: 89.39675
+  type: 'test'
+  ...
+# Subtest: one rule for every people: swapping sides mirrors the result
+ok 7 - one rule for every people: swapping sides mirrors the result
+  ---
+  duration_ms: 62.053625
+  type: 'test'
+  ...
+# Subtest: forty people step off together and a posted fighter answers a blow
+ok 8 - forty people step off together and a posted fighter answers a blow
+  ---
+  duration_ms: 87.433958
+  type: 'test'
+  ...
+# Subtest: a caught runner may surrender; a steady soldier may not; saved battle facts are checked
+ok 9 - a caught runner may surrender; a steady soldier may not; saved battle facts are checked
+  ---
+  duration_ms: 2.263166
+  type: 'test'
+  ...
+# Subtest: a work tool is a poor weapon: better than fists, by tool, metal and practice, and it wears
+ok 10 - a work tool is a poor weapon: better than fists, by tool, metal and practice, and it wears
+  ---
+  duration_ms: 3.40975
+  type: 'test'
+  ...
+# Subtest: a mixed company marches in its formation and arrives in it
+ok 11 - a mixed company marches in its formation and arrives in it
+  ---
+  duration_ms: 159.845458
+  type: 'test'
+  ...
+# Subtest: a rival host changes to the ranks that suit the enemy it meets
+ok 12 - a rival host changes to the ranks that suit the enemy it meets
+  ---
+  duration_ms: 19.208541
+  type: 'test'
+  ...
+# (node:18490) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a wounded defender who breaks during the return still deposits the spear and delivers timber
+ok 13 - a wounded defender who breaks during the return still deposits the spear and delivers timber
+  ---
+  duration_ms: 1962.734125
+  type: 'test'
+  ...
+# Subtest: an automatic fallback keeps the original emergency loan and locked work
+ok 14 - an automatic fallback keeps the original emergency loan and locked work
+  ---
+  duration_ms: 1157.666542
+  type: 'test'
+  ...
+# Subtest: an explicit retreat can still replace a stand-down without duplicating the weapon
+ok 15 - an explicit retreat can still replace a stand-down without duplicating the weapon
+  ---
+  duration_ms: 570.455166
+  type: 'test'
+  ...
+# (node:18503) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a campaign sample distinguishes built gates, unfinished work, natural barriers and civilian holds
+ok 16 - a campaign sample distinguishes built gates, unfinished work, natural barriers and civilian holds
+  ---
+  duration_ms: 1012.685542
+  type: 'test'
+  ...
+# Subtest: physical returns and the same adult’s deposit are separate milestones for player and rivals
+ok 17 - physical returns and the same adult’s deposit are separate milestones for player and rivals
+  ---
+  duration_ms: 0.933792
+  type: 'test'
+  ...
+# Subtest: renewed calls, capture and guard duty cannot be credited as a civilian delivery
+ok 18 - renewed calls, capture and guard duty cannot be credited as a civilian delivery
+  ---
+  duration_ms: 0.163208
+  type: 'test'
+  ...
+# Subtest: a missing cargo journal entry invalidates the observation
+ok 19 - a missing cargo journal entry invalidates the observation
+  ---
+  duration_ms: 0.837709
+  type: 'test'
+  ...
+# [hearthwild save] rejected: b.gateFacing!==undefined&&![north,east,south,west].includes(b.gateFacing…
+# (node:18508) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: real gate projects pay once, save all four facings and keep a plan direction without rotating older gates
+ok 20 - real gate projects pay once, save all four facings and keep a plan direction without rotating older gates
+  ---
+  duration_ms: 3562.428708
+  type: 'test'
+  ...
+# Subtest: all rendered frame/leaf parts use saved yaw; cached ghost rotation stays in parity and open leaf hides
+ok 21 - all rendered frame/leaf parts use saved yaw; cached ghost rotation stays in parity and open leaf hides
+  ---
+  duration_ms: 1186.574709
+  type: 'test'
+  ...
+# Subtest: Engine preview and commit share exact snapped gate and wall positions
+ok 22 - Engine preview and commit share exact snapped gate and wall positions
+  ---
+  duration_ms: 1129.732084
+  type: 'test'
+  ...
+# Simulation world: Cannot read properties of undefined (reading 'match')
+# Simulation world: Cannot read properties of undefined (reading 'match')
+# (node:18533) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: open gate: a unit inside the ring walks out through the gate with no teleport
+ok 23 - open gate: a unit inside the ring walks out through the gate with no teleport
+  ---
+  duration_ms: 2526.555584
+  type: 'test'
+  ...
+# Subtest: closed gate: a unit inside stays enclosed; no wall is crossed and nothing teleports
+ok 24 - closed gate: a unit inside stays enclosed; no wall is crossed and nothing teleports
+  ---
+  duration_ms: 1919.061208
+  type: 'test'
+  ...
+# (node:18535) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: two Iron Age towns resume food deliveries after successive raids with Auto off
+not ok 25 - two Iron Age towns resume food deliveries after successive raids with Auto off
+  ---
+  duration_ms: 2590.428083
+  type: 'test'
+  location: '<repo>/scripts/post-defense-towns.test.mjs:37:32'
+  failureType: 'testCodeFailure'
+  error: '[]'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    until (file://<repo>/scripts/post-defense-towns.test.mjs:49:11)
+    TestContext.<anonymous> (file://<repo>/scripts/post-defense-towns.test.mjs:65:4)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: two Iron Age towns resume food deliveries after successive raids with Auto on
+not ok 26 - two Iron Age towns resume food deliveries after successive raids with Auto on
+  ---
+  duration_ms: 2402.450875
+  type: 'test'
+  location: '<repo>/scripts/post-defense-towns.test.mjs:37:32'
+  failureType: 'testCodeFailure'
+  error: '[]'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    until (file://<repo>/scripts/post-defense-towns.test.mjs:49:11)
+    TestContext.<anonymous> (file://<repo>/scripts/post-defense-towns.test.mjs:65:4)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# quiet local {"t":160.59999999999516,"type":"worker","militia":false,"hunt":false,"job":"wood","lock":true,"order":"gather","x":6.176731849338676,"z":35.64835567214194,"hp":48,"carry":0,"wood":28,"spears":1,"reason":"Working: wood"}
+# hunter wave 1 {"t":13.199999999999969,"type":"worker","militia":false,"hunt":true,"job":"food","lock":true,"order":"idle","x":6.121238972995543,"z":35.73229632898616,"hp":37.66850687222479,"carry":0,"wood":0,"spears":1,"reason":"Stood down — returning to village work"}
+# two hall quiet muster {"t":43.200000000000344,"type":"worker","militia":false,"hunt":false,"job":"wood","lock":false,"order":"hold","x":-4.663569245422251,"z":35.971112422559735,"hp":48,"carry":0,"wood":0,"spears":2,"reason":"Testing grain cultivation · 0%"} {"t":43.200000000000344,"type":"worker","militia":false,"hunt":false,"job":null,"lock":false,"order":"idle","x":154.61157871691967,"z":35.89394869473235,"hp":48,"carry":0,"wood":0,"spears":2,"reason":"Stood down — returning to village work"}
+# barracks return and timber delivery {"t":164.09999999999496,"type":"worker","militia":false,"hunt":false,"job":"wood","lock":true,"order":"gather","x":4.791743718439519,"z":16.789166943131004,"hp":48,"carry":0,"wood":28,"spears":1,"reason":"Working: wood"}
+# changed job {"t":54.1000000000005,"type":"worker","militia":false,"hunt":false,"job":"food","lock":true,"order":"gather","x":5.743719264650067,"z":36.15219240381768,"hp":39.978266872224815,"carry":0,"wood":0,"spears":1,"reason":"Working: food"} berries delivered 39.99787282976951
+# (node:18538) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: quiet hall Arm locals is an actual temporary muster and returns the manual wood worker to delivered timber
+ok 27 - quiet hall Arm locals is an actual temporary muster and returns the manual wood worker to delivered timber
+  ---
+  duration_ms: 1974.913042
+  type: 'test'
+  ...
+# Subtest: temporary worker hunter actually fights a raiding actor, returns weapon, and restores hunting through repeated alarms
+not ok 28 - temporary worker hunter actually fights a raiding actor, returns weapon, and restores hunting through repeated alarms
+  ---
+  duration_ms: 1011.081334
+  type: 'test'
+  location: '<repo>/scripts/post-defense-work.test.mjs:10:28'
+  failureType: 'testCodeFailure'
+  error: '{"t":43.200000000000344,"type":"spearman","militia":true,"hunt":true,"job":"food","lock":true,"order":"hold","emergency":{"until":51.70000000000032,"job":"food","jobLock":true,"autoArmed":true,"defending":true,"rush":true},"x":10.160596989970035,"z":37.58618238006702,"hp":25.140188832086427,"carry":0,"wood":0,"spears":0,"reason":"Defending from dry ground — waiting for the enemy to come within reach"}'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    file://<repo>/scripts/post-defense-work.test.mjs:39:161
+    TestContext.<anonymous> (file://<repo>/scripts/post-defense-work.test.mjs:10:172)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: designated patrol remains armed after actual sea campaign ends
+not ok 29 - designated patrol remains armed after actual sea campaign ends
+  ---
+  duration_ms: 815.034166
+  type: 'test'
+  location: '<repo>/scripts/post-defense-work.test.mjs:10:28'
+  failureType: 'testCodeFailure'
+  error: '{"t":40.0000000000003,"type":"spearman","militia":true,"hunt":false,"job":null,"lock":false,"order":"attackmove","x":0.8253108494099481,"z":43.33634287480136,"hp":27.451738537703818,"carry":0,"wood":0,"spears":0,"reason":"On patrol"}'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    file://<repo>/scripts/post-defense-work.test.mjs:48:9
+    TestContext.<anonymous> (file://<repo>/scripts/post-defense-work.test.mjs:10:172)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: quiet Arm empire temporarily musters two inhabited halls without staying armed in Auto
+ok 30 - quiet Arm empire temporarily musters two inhabited halls without staying armed in Auto
+  ---
+  duration_ms: 775.028292
+  type: 'test'
+  ...
+# Subtest: after the local store falls, a stranded defender walks to a friendly barracks to return the spear
+ok 31 - after the local store falls, a stranded defender walks to a friendly barracks to return the spear
+  ---
+  duration_ms: 1817.387791
+  type: 'test'
+  ...
+# Subtest: the barracks cannot receive timber and a blocked carrier recovers when a new store opens
+ok 32 - the barracks cannot receive timber and a blocked carrier recovers when a new store opens
+  ---
+  duration_ms: 1026.506
+  type: 'test'
+  ...
+# Subtest: a barracks captured on the walk back never receives the spear
+ok 33 - a barracks captured on the walk back never receives the spear
+  ---
+  duration_ms: 870.062416
+  type: 'test'
+  ...
+# Subtest: a second attack during weapon return keeps one spear in use and the original timber job in Auto
+not ok 34 - a second attack during weapon return keeps one spear in use and the original timber job in Auto
+  ---
+  duration_ms: 790.143292
+  type: 'test'
+  location: '<repo>/scripts/post-defense-work.test.mjs:10:28'
+  failureType: 'testCodeFailure'
+  error: '{"t":43.200000000000344,"type":"worker","militia":false,"hunt":false,"job":"wood","lock":true,"order":"hold","emergency":{"until":53.200000000000344,"job":"wood","jobLock":true,"autoArmed":false,"defending":false,"rush":true},"x":5.776669586340993,"z":35.64600956877016,"hp":21.646669322051835,"carry":4,"wood":0,"spears":1,"reason":"Sheltering inside from invaders"}'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    file://<repo>/scripts/post-defense-work.test.mjs:141:9
+    TestContext.<anonymous> (file://<repo>/scripts/post-defense-work.test.mjs:10:172)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: changing work on the way home keeps the spear until arrival, then actually delivers food
+ok 35 - changing work on the way home keeps the spear until arrival, then actually delivers food
+  ---
+  duration_ms: 870.954917
+  type: 'test'
+  ...
+# Subtest: during an alarm the newest civilian job survives a renewed attack and a rejected iron order
+ok 36 - during an alarm the newest civilian job survives a renewed attack and a rejected iron order
+  ---
+  duration_ms: 634.904541
+  type: 'test'
+  ...
+# Subtest: mixed Auto order releases only civilian locks and does not divert standing patrols
+ok 37 - mixed Auto order releases only civilian locks and does not divert standing patrols
+  ---
+  duration_ms: 514.131416
+  type: 'test'
+  ...
+# Subtest: changing a temporary hunter to logging keeps the Work tab through a second alarm
+not ok 38 - changing a temporary hunter to logging keeps the Work tab through a second alarm
+  ---
+  duration_ms: 1535.82575
+  type: 'test'
+  location: '<repo>/scripts/post-defense-work.test.mjs:10:28'
+  failureType: 'testCodeFailure'
+  error: '{"t":183.29999999999387,"type":"worker","militia":false,"hunt":false,"job":"wood","lock":true,"order":"gather","x":12.826691005921674,"z":36.4650071828253,"hp":23.488852666991235,"carry":5,"wood":6,"spears":1,"reason":"Cutting up the fallen tree"}'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    file://<repo>/scripts/post-defense-work.test.mjs:212:9
+    TestContext.<anonymous> (file://<repo>/scripts/post-defense-work.test.mjs:10:172)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..38
+# tests 38
+# suites 0
+# pass 32
+# fail 6
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 52161.777709
+exit 1
