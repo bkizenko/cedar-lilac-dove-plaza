@@ -1,0 +1,4 @@
+console Failed to load resource: the server responded with a status of 404 ()
+FAILED TimeoutError: page.waitForSelector: Timeout 300000ms exceeded.
+Call log:
+  - waiting for locator('.hw-sel') to be visible
