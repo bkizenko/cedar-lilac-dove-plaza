@@ -17,7 +17,7 @@ const R=COMMAND_RULES;
 const armsOf=(l:readonly Unit[]):HostArms=>{const a={foot:0,bows:0,riders:0,guns:0};for(const u of l){const r=unitCombatRole(u);if(r==='mounted')a.riders++;else if(r==='gun'||r==='artillery')a.guns++;else if(u.range>=8)a.bows++;else a.foot++;}return a;};
 type Point={x:number;z:number};
 type Task={kind:'round'|'back'|'wait';x:number;z:number};
-type Plan={host:string;phase:'close'|'shoot'|'all';since:number;wing:Set<number>;reserve:Set<number>;side:1|-1;goal:Point|null;wingAt:number;met:number;started:number;at:number};
+type Plan={host:string;phase:'close'|'shoot'|'all';since:number;wing:Set<number>;reserve:Set<number>;side:1|-1;goal:Point|null;wingAt:number;met:number;started:number;at:number;/** has looked at their whole host and decided whom to keep back */sorted?:boolean};
 const plans=new WeakMap<Game,Map<string,Plan>>(),tasks=new WeakMap<Unit,Task&{at:number}>();
 const mean=(l:readonly Point[]):Point=>{let x=0,z=0;for(const p of l){x+=p.x;z+=p.z;}return{x:x/(l.length||1),z:z/(l.length||1)};};
 const power=(l:readonly Unit[])=>l.reduce((n,u)=>n+strength(u),0);
@@ -39,6 +39,7 @@ export function commandHost(g:Game,host:string,here:readonly Unit[],odds:number,
  let p=all.get(host);
  if(!p){p={host,phase:'close',since:now,wing:new Set(),reserve:new Set(),side:1,goal:null,wingAt:now,met:Infinity,started:now,at:now};all.set(host,p);if(near>10)divide();}
  p.at=now;if(near<4&&p.met===Infinity)p.met=now;
+ if(!p.sorted&&near<42){p.sorted=true;if(near>10)keepBack();}
 
  // The front: shoot while it pays, pin until the wing is round, then go in together.
  const wing=here.filter(u=>p!.wing.has(u.id)),front=foot.filter(u=>!p!.wing.has(u.id)&&!p!.reserve.has(u.id)),reach=Math.max(12,...bows.map(u=>u.range));
@@ -91,6 +92,12 @@ export function commandHost(g:Game,host:string,here:readonly Unit[],odds:number,
    if(g.walkable(x,z)&&g.workBoard.connected(g,here[0].x,here[0].z,x,z))return{x,z};}
   return null;
  }
+ /** Only once the whole of them is in sight, or half an army looks like an easy prey. */
+ function keepBack(){
+  const plan=p!;
+  if(foot.length>=C.reserveFoot&&C.reserveShare>0){const depth=(u:Unit)=>(u.x-us.x)*fx+(u.z-us.z)*fz;
+   for(const u of foot.filter(u=>!plan.wing.has(u.id)).sort((a,b)=>depth(a)-depth(b)).slice(0,Math.floor(foot.length*C.reserveShare)))plan.reserve.add(u.id);}
+ }
  function divide(){
   const plan=p!,enough=foot.length>=C.wingFoot&&odds>=R.wingOdds;
   if(riders.length>=3||enough){
@@ -99,8 +106,6 @@ export function commandHost(g:Game,host:string,here:readonly Unit[],odds:number,
    if(pick){plan.side=pick;plan.goal=way(pick);plan.wingAt=now;for(const u of riders)plan.wing.add(u.id);
     if(enough){const by=foot.slice().sort((a,b)=>(across(b)-across(a))*pick);for(const u of by.slice(0,Math.floor(foot.length*C.wingShare)))plan.wing.add(u.id);}}
   }
-  if(foot.length>=C.reserveFoot&&C.reserveShare>0){const depth=(u:Unit)=>(u.x-us.x)*fx+(u.z-us.z)*fz;
-   for(const u of foot.filter(u=>!plan.wing.has(u.id)).sort((a,b)=>depth(a)-depth(b)).slice(0,Math.floor(foot.length*C.reserveShare)))plan.reserve.add(u.id);}
  }
 }
 function goAt(g:Game,u:Unit,at:Point){if(u.assault||u.order==='attack'||u.order!=='attackmove'&&u.order!=='idle')return;u.assault={x:at.x,z:at.z};u.order='attackmove';u.tx=at.x;u.tz=at.z;u.attackDestination={x:at.x,z:at.z};g.invalidateRoute(u);}
