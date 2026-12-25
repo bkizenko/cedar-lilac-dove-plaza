@@ -1,0 +1,28 @@
+typecheck	ok
+haul-models.test.mjs	ok	# pass 3
+people-look.test.mjs	ok	# pass 7
+character-rig.test.mjs	ok	# pass 12
+people-human.test.mjs	ok	# pass 5
+people-adapter.test.mjs	ok	# pass 3
+character-rig-layer.test.mjs	ok	# pass 5
+people-blocks.test.mjs	ok	# pass 5
+people-carry.test.mjs	ok	# pass 10
+beasts.test.mjs	ok	# pass 4
+character-anim.test.mjs	FAILED
+character-anim.test.mjs	not ok 3 - fight clips follow the weapon the unit really has, in reach only
+character-anim.test.mjs	  ---
+character-anim.test.mjs	  duration_ms: 2.562521
+character-anim.test.mjs	  type: 'test'
+character-anim.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/character-anim.test.mjs:35:1'
+character-anim.test.mjs	  failureType: 'testCodeFailure'
+character-anim.test.mjs	  error: |-
+character-anim.test.mjs	    Expected values to be strictly equal:
+character-anim.test.mjs	    + actual - expected
+character-anim.test.mjs	    
+character-anim.test.mjs	    + 'spear'
+character-anim.test.mjs	    - undefined
+character-anim.test.mjs	    
+character-anim.test.mjs	  code: 'ERR_ASSERTION'
+character-anim.test.mjs	  name: 'AssertionError'
+people-choice.test.mjs	ok	# pass 7
+battle-field.test.mjs	ok	# pass 11
