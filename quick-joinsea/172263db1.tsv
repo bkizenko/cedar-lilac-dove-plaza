@@ -1,0 +1,144 @@
+typecheck	ok
+land-trade-carriers.test.mjs	FAILED
+land-trade-carriers.test.mjs	not ok 1 - a two-cart shipment can bypass the nearer foot carriers and save both legs
+land-trade-carriers.test.mjs	  ---
+land-trade-carriers.test.mjs	  duration_ms: 2287.183447
+land-trade-carriers.test.mjs	  type: 'test'
+land-trade-carriers.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/land-trade-carriers.test.mjs:70:1'
+land-trade-carriers.test.mjs	  failureType: 'testCodeFailure'
+land-trade-carriers.test.mjs	  error: |-
+land-trade-carriers.test.mjs	    Expected values to be strictly deep-equal:
+land-trade-carriers.test.mjs	    + actual - expected
+land-trade-carriers.test.mjs	    
+land-trade-carriers.test.mjs	    + Set(6) {
+land-trade-carriers.test.mjs	    +   691,
+land-trade-carriers.test.mjs	    +   692,
+land-trade-carriers.test.mjs	    +   693,
+land-trade-carriers.test.mjs	    +   694,
+land-trade-carriers.test.mjs	--
+land-trade-carriers.test.mjs	not ok 2 - nearby workers keep small shipments, and carts committed elsewhere stay home
+land-trade-carriers.test.mjs	  ---
+land-trade-carriers.test.mjs	  duration_ms: 2863.426158
+land-trade-carriers.test.mjs	  type: 'test'
+land-trade-carriers.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/land-trade-carriers.test.mjs:98:1'
+land-trade-carriers.test.mjs	  failureType: 'testCodeFailure'
+land-trade-carriers.test.mjs	  error: |-
+land-trade-carriers.test.mjs	    Expected values to be strictly equal:
+land-trade-carriers.test.mjs	    
+land-trade-carriers.test.mjs	    '' !== 'too-heavy'
+land-trade-carriers.test.mjs	    
+land-trade-carriers.test.mjs	  code: 'ERR_ASSERTION'
+land-trade-carriers.test.mjs	  name: 'AssertionError'
+land-trade-carriers.test.mjs	  expected: 'too-heavy'
+land-trade-carriers.test.mjs	  actual: ''
+sea-harbour.test.mjs	FAILED
+sea-harbour.test.mjs	not ok 2 - harbour-size: a cargo larger than the ship goes over in several voyages and nothing is lost
+sea-harbour.test.mjs	  ---
+sea-harbour.test.mjs	  duration_ms: 1942.454796
+sea-harbour.test.mjs	  type: 'test'
+sea-harbour.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/sea-harbour.test.mjs:31:1'
+sea-harbour.test.mjs	  failureType: 'testCodeFailure'
+sea-harbour.test.mjs	  error: '36'
+sea-harbour.test.mjs	  code: 'ERR_ASSERTION'
+sea-harbour.test.mjs	  name: 'AssertionError'
+sea-harbour.test.mjs	  expected: true
+sea-harbour.test.mjs	  actual: false
+sea-harbour.test.mjs	  operator: '=='
+sea-harbour.test.mjs	  stack: |-
+sea-harbour.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/sea-harbour.test.mjs:33:67)
+sea-harbour.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+sea-harbour.test.mjs	--
+sea-harbour.test.mjs	not ok 4 - harbour-convoy: more than one hold and more than one ship: they share the cargo and sail together
+sea-harbour.test.mjs	  ---
+sea-harbour.test.mjs	  duration_ms: 1168.425556
+sea-harbour.test.mjs	  type: 'test'
+sea-harbour.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/sea-harbour.test.mjs:40:1'
+sea-harbour.test.mjs	  failureType: 'testCodeFailure'
+sea-harbour.test.mjs	  error: |-
+sea-harbour.test.mjs	    Expected values to be strictly equal:
+sea-harbour.test.mjs	    
+sea-harbour.test.mjs	    1 !== 2
+sea-harbour.test.mjs	    
+sea-harbour.test.mjs	  code: 'ERR_ASSERTION'
+sea-harbour.test.mjs	  name: 'AssertionError'
+sea-harbour.test.mjs	  expected: 2
+sea-harbour.test.mjs	  actual: 1
+sea-hull-reservation.test.mjs	ok	# pass 3
+sea-observed-hull-cell.test.mjs	ok	# pass 3
+deals.test.mjs	ok	# pass 12
+sea-ponds.test.mjs	ok	# pass 2
+sea-raider-return.test.mjs	ok	# pass 4
+sea-raiders.test.mjs	ok	# pass 3
+sea-storms.test.mjs	FAILED
+sea-storms.test.mjs	not ok 4 - a hull destroyed by a storm follows the existing hull-loss path: survivors keep their packs, nothing is refunded or duplicated, ledgers exact
+sea-storms.test.mjs	  ---
+sea-storms.test.mjs	  duration_ms: 1833.048077
+sea-storms.test.mjs	  type: 'test'
+sea-storms.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/sea-storms.test.mjs:65:1'
+sea-storms.test.mjs	  failureType: 'testCodeFailure'
+sea-storms.test.mjs	  error: |-
+sea-storms.test.mjs	    {"version":1,"id":706,"team":1,"phase":"unloading","createdAt":0,"crew":[690,691,692],"home":[],"left":[],"reason":"Crew carrying leftover provisions and the report to the cache","reportCommitted":false,"report":{"cells":[463,464,494,495,496,497,526,527,528,529,559,560],"coastCells":[495,496,527,528,529],"landings":[],"halls":[],"probed":[]},"metrics":{"dockPayments":0,"hullPayments":0,"hullReused":1,"foodLoaded":45.360717859820895,"waterLoaded":10.08,"foodReturned":0,"waterReturned":0,"foodLost":0,"waterLost":0,"foodUsed":0,"waterUsed":0,"foodWithPeople":0,"waterWithPeople":0,"foodTransferred":0,"sailMeters":30.02261128434892,"legs":0,"crewLost":0,"crewReleased":0,"cellsCommitted":0},"boatId":705,"dockId":689,"homeSea":{"x":5.000000000168087,"z":-3.9166746495500377},"homeLand":{"x":4,"z":-7.071796769724491},"lastBoat":{"x":3.63843975682071,"z":-3.7098017281891926},"musterAt":0,"departedAt":7.29999999999999,"returnReason":"storm","landingAt":10.399999999999979}
+sea-storms.test.mjs	    + actual - expected
+sea-storms.test.mjs	    
+sea-storms.test.mjs	    + undefined
+sea-storms.test.mjs	    - 'hull-lost'
+sea-storms.test.mjs	    
+sea-storms.test.mjs	  code: 'ERR_ASSERTION'
+sea-storms.test.mjs	  name: 'AssertionError'
+coastal-trade.test.mjs	ok	# pass 9
+sea-war.test.mjs	ok	# pass 7
+trade-needs.test.mjs	ok	# pass 27
+sea-perf.test.mjs	ok	# pass 4
+water-highway.test.mjs	FAILED
+water-highway.test.mjs	not ok 1 - water-hold: a bigger hull holds more at once; the bargain itself may be larger than any hold
+water-highway.test.mjs	  ---
+water-highway.test.mjs	  duration_ms: 6415.499511
+water-highway.test.mjs	  type: 'test'
+water-highway.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/water-highway.test.mjs:21:1'
+water-highway.test.mjs	  failureType: 'testCodeFailure'
+water-highway.test.mjs	  error: '95,95,95'
+water-highway.test.mjs	  code: 'ERR_ASSERTION'
+water-highway.test.mjs	  name: 'AssertionError'
+water-highway.test.mjs	  expected: true
+water-highway.test.mjs	  actual: false
+water-highway.test.mjs	  operator: '=='
+water-highway.test.mjs	  stack: |-
+water-highway.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/water-highway.test.mjs:25:90)
+water-highway.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+campaign-host.test.mjs	ok	# pass 5
+save-always-opens.test.mjs	ok	# pass 15
+man-walls.test.mjs	FAILED
+commerce.test.mjs	ok	# pass 7
+raider-bands.test.mjs	FAILED
+raider-bands.test.mjs	not ok 5 - hired against a people they go there, and the victim may learn who paid; the same for the player and for others
+raider-bands.test.mjs	  ---
+raider-bands.test.mjs	  duration_ms: 5555.877547
+raider-bands.test.mjs	  type: 'test'
+raider-bands.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/raider-bands.test.mjs:52:1'
+raider-bands.test.mjs	  failureType: 'testCodeFailure'
+raider-bands.test.mjs	  error: |-
+raider-bands.test.mjs	    Expected values to be strictly equal:
+raider-bands.test.mjs	    
+raider-bands.test.mjs	    2 !== 1
+raider-bands.test.mjs	    
+raider-bands.test.mjs	  code: 'ERR_ASSERTION'
+raider-bands.test.mjs	  name: 'AssertionError'
+raider-bands.test.mjs	  expected: 1
+raider-bands.test.mjs	  actual: 2
+raider-bands.test.mjs	--
+raider-bands.test.mjs	not ok 9 - where carriers walk between two peoples, raiders lie in wait and rob them, whoever they are
+raider-bands.test.mjs	  ---
+raider-bands.test.mjs	  duration_ms: 40530.593071
+raider-bands.test.mjs	  type: 'test'
+raider-bands.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/raider-bands.test.mjs:77:1'
+raider-bands.test.mjs	  failureType: 'testCodeFailure'
+raider-bands.test.mjs	  error: '12 home'
+raider-bands.test.mjs	  code: 'ERR_ASSERTION'
+raider-bands.test.mjs	  name: 'AssertionError'
+raider-bands.test.mjs	  expected: true
+raider-bands.test.mjs	  actual: false
+raider-bands.test.mjs	  operator: '=='
+raider-bands.test.mjs	  stack: |-
+raider-bands.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/raider-bands.test.mjs:85:32
+raider-bands.test.mjs	    seeded (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/raider-bands.test.mjs:13:140)
+rival-invasion.test.mjs	ok	# pass 13
