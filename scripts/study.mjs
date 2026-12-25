@@ -24,7 +24,7 @@ import {foresightOf,witOf} from '../src/game/mind/ahead.ts';
 const [a0,a1,arm='think',out='/dev/stdout',a4='600',a5='600',level='normal']=process.argv.slice(2),seed=+a0,years=+a1,wall=+a4*6e4,Y=+a5;
 const own=mulberry32(seed^0x5bd1e995);if(arm==='random')STUDY.choose=w=>{const l=acts(w,0);return Array.from({length:4},()=>l[Math.floor(own()*l.length)]);};if(arm==='idle')STUDY.choose=()=>[{v:'rest',to:-1}];
 Math.random=mulberry32(seed);const g=new Game();
-g.reset(seed,21,{...newWorldArgs(coreStartOptions({...defaultStartOptions(),difficulty:level,yearLength:Y})).request,geologyVersion:1,forestEcologyVersion:1,mountainVersion:1,outerIslesVersion:1});
+g.reset(seed,21,{...newWorldArgs(coreStartOptions({...defaultStartOptions(),difficulty:level,yearLength:Y})).request,geologyVersion:1,forestEcologyVersion:1,mountainVersion:1,outerIslesVersion:1,ownShoresVersion:1});
 g.enterIsland();enableWildCraft(g);applyEngineCommand(g,{kind:'set-full-autonomy',enabled:true});g.checkVictory=()=>{};Object.assign(g.state,{speed:512,paused:false});
 if(out!=='/dev/stdout')writeFileSync(out,'');let buf='';const put=o=>{buf+=JSON.stringify({seed,arm,...o})+'\n';},flush=()=>{if(buf)appendFileSync(out,buf);buf='';},at=()=>+(g.state.time/Y).toFixed(2),nm=t=>g.tribe(t)?.name??String(t),t0=performance.now();
 // the herds as they are: head by kind, how many were seen out at grass this year, their keepers, and who still lies wounded

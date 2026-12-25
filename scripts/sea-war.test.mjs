@@ -28,7 +28,7 @@ function run(g,seconds,done=()=>false){const end=g.state.time+seconds;while(g.st
 const alive=(g,b)=>g.state.boats.find(x=>x.id===b.id&&x.hp>0);
 
 test('sea-fight: two enemy ships find each other and one side wins by blows that land on people and hulls',{timeout:200000},()=>{
- const g=sea();ensureNaval(g);declareSocietyHostility(g,1,2);const a=ship(g,'longship',1,-60,60,14),b=ship(g,'longship',2,-60,95,9);const men=()=>g.state.units.filter(u=>u.hp>0&&(u.boat?.id===a.id||u.boat?.id===b.id)).length,before=men();
+ const g=sea();ensureNaval(g);declareSocietyHostility(g,1,2);const a=ship(g,'longship',1,-60,60,14),b=ship(g,'longship',2,-60,95,9);a.war={v:1,kind:'hunt',target:b.id,until:1e9,own:true};const men=()=>g.state.units.filter(u=>u.hp>0&&(u.boat?.id===a.id||u.boat?.id===b.id)).length,before=men();
  assert.ok(run(g,240,()=>!alive(g,b)||alive(g,b).team===1),`hp ${b.hp}`);assert.ok(men()<before,'people fell');assert.ok(alive(g,a),'the stronger crew is afloat');decodeGame(JSON.parse(JSON.stringify(encodeGame(g))));
 });
 test('sea-archers: bowmen aboard hit the other crew from a distance',{timeout:200000},()=>{

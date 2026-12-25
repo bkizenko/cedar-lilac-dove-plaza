@@ -33,7 +33,7 @@ export const NAVAL_COMBAT_RULES=Object.freeze({
  /** a blow in the side against one between them; bow to bow is far less, and hurts the striker as well */ramSide:.7,ramBow:.35,bowRecoil:3,
  /** running close along her side breaks her oars */shearMetres:2.6,shear:.4,shearOwn:.1,
  /** a bridge reaches farther than a grapnel, and what it holds cannot pull away */bridgeReach:4,
- boardingRangeMeters:6.5,boardingBreakMeters:10,boardingSeconds:75,boardingDamagePerSecond:.34,minimumBoarders:2,
+ boardingRangeMeters:6.5,boardingBreakMeters:10,boardingSeconds:75,boardingDamagePerSecond:.34,boardingFront:3,minimumBoarders:2,
 });
 const C=NAVAL_COMBAT_RULES;
 const dist=(a:{x:number;z:number},b:{x:number;z:number})=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -222,8 +222,9 @@ function tickBoardings(g:Game,dt:number){
    end();continue;
   }
   const attackPower=power(g,a.id,true,td),defendPower=power(g,t.id,false,ad);
-  const lowest=(l:Unit[])=>l.slice().sort((p,q)=>p.hp-q.hp||p.id-q.id)[0];
-  const hurt=(from:Unit[],to:Unit[],amount:number,team:number)=>{const victim=lowest(to),src=from[0];if(victim&&src&&amount>0)g.applyCombatDamage(team,victim,amount*C.boardingDamagePerSecond*dt,src.id);};
+  // a plank is narrow: a few on each side come to blows at a time
+  const rail=(l:Unit[])=>l.slice().sort((p,q)=>p.hp-q.hp||p.id-q.id).slice(0,C.boardingFront);
+  const hurt=(from:Unit[],to:Unit[],amount:number,team:number)=>{const met=rail(to),src=from[0];if(src&&amount>0)for(const u of met)g.applyCombatDamage(team,u,amount*C.boardingDamagePerSecond*dt/met.length,src.id);};
   hurt(att,def,attackPower,a.team);hurt(def,att,defendPower,t.team);
  }
 }
