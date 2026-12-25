@@ -33,9 +33,12 @@ export function autoMayStartBuilding(g:{state:import('./types').GameState},team:
  if(team!==0)return true;
  const s=g.state;
  if(!s.fullAutonomy)return autoScope.startsNewBuildings||s.worldOptions?.flowFieldVersion!==1;
- // Never spend another site's materials while the player is choosing a site or while a job is outstanding.
- return !!s.autoWorkEnabled&&!s.placing&&!s.founding&&!capitalWorksites(s,team).some(b=>!wallSite(b)&&!b.planPaused&&!b.sitePreparation?.paused&&
-  (b.build<1||b.plannedCost||b.expansion||b.renovation));
+ if(!s.autoWorkEnabled||s.placing||s.founding)return false;
+ // Every six grown people can keep one building going besides the last. A field takes only seed and is cleared by those who will sow it, so it holds up nobody's roof:
+ // with two thousand meals in store and ten beds for thirteen, one uncleared field used to keep every hut waiting for half a year.
+ let open=0,grown=0;for(const b of capitalWorksites(s,team))if(b.type!=='farm'&&!wallSite(b)&&!b.planPaused&&!b.sitePreparation?.paused&&(b.build<1||b.plannedCost||b.expansion||b.renovation))open++;
+ if(!open)return true;for(const u of s.units)if(u.team===team&&u.hp>0&&!u.prisoner&&u.type!=='leader'&&!(u.maturesAt!==undefined&&u.maturesAt>s.time))grown++;
+ return open<Math.floor(grown/6);
 }
 
 /** Steady state never means starving: below this many seconds of ready food, Auto work may still lay the food chain (cooking hearth, field) it needs. */

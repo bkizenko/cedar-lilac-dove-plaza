@@ -63,7 +63,7 @@ export function sketchOf(g:Game,team:number,hall:{x:number;z:number},ring:RingLe
 export function worksOf(g:Game,team:number,v:Village,ring:RingLeft|null):Work[]{
  const s=g.state,t=g.tribe(team),out:Work[]=[],own=s.buildings.filter(b=>b.team===team&&b.hp>0),has=(k:BldType)=>own.some(b=>b.type===k),meal=Math.max(.055,foodDemand(g,team))/v.mouths*v.season;
  // two sites of a kind are never open at once, so an open one is the work in hand: its goods may be paid already and only the rest of the building is asked for
- const add=(type:BldType,kind:Kind,size:number,shut?:string)=>{const c=buildingCost(type,g,team),site=own.find(b=>b.type===type&&!g.finished(b)),paid=!!site&&!site.plannedCost,era=buildingEraIssue(g,type,team);
+ const add=(type:BldType,kind:Kind,size:number,shut?:string)=>{const c=buildingCost(type,g,team,type==='pen'?{w:14,d:14}:undefined),site=own.find(b=>b.type===type&&!g.finished(b)),paid=!!site&&!site.plannedCost,era=buildingEraIssue(g,type,team);
   out.push({kind,size,wood:paid?0:c.wood||0,stone:paid?0:c.stone||0,toil:((BUILD_TIME[type]||12)*2+20)*(site?Math.max(.05,1-(site.build||0)):1),as:type,...(site?{begun:true}:{}),...(era?{shut:era}:shut?{shut}:{})});};
  const home:BldType=!buildingEraIssue(g,'house',team)&&has('house')?'house':'hut';
  add(home,'home',BUILDINGS[home].pop||5);
@@ -146,7 +146,7 @@ const LOOK_DAY=.62;
 export function byForesight(g:Game,team:number,wants:readonly BldType[]):BldType[]{
  const f=foresightOf(g,team);if(!f)return [...wants];
  const gain=(t:BldType)=>{const k=KIND_OF[t];if(!k)return undefined;const row=f.worth.find(w=>w.work.kind===k);return row?.gain;},rank=(t:BldType)=>{const k=KIND_OF[t],i=k?f.plan.findIndex(p=>p.work.kind===k):-1;return i<0?undefined:i;};
- const called:BldType[]=f.plan.flatMap(p=>{const t=p.work.as as BldType;return ['home','store','smoke','fire','tower'].includes(p.work.kind)&&BUILDINGS[t]&&!p.work.begun&&!wants.some(w=>KIND_OF[w]===p.work.kind)?[t]:[];});
+ const called:BldType[]=f.plan.flatMap(p=>{const t=p.work.as as BldType;return ['home','store','smoke','fire','tower','pasture'].includes(p.work.kind)&&BUILDINGS[t]&&!p.work.begun&&!wants.some(w=>KIND_OF[w]===p.work.kind)?[t]:[];});
  return [...wants,...called].map((t,i)=>({t,i,r:rank(t),v:gain(t)})).filter(x=>x.r!==undefined||x.v===undefined||x.v>-.05).sort((a,b)=>(a.r??50+(a.v===undefined?0:-Math.min(20,a.v)))-(b.r??50+(b.v===undefined?0:-Math.min(20,b.v)))||a.i-b.i).map(x=>x.t);
 }
 export const judged=(g:Game,team:number,k:Kind):Judged|null=>{const f=foresightOf(g,team);return f?.plan.find(p=>p.work.kind===k)??f?.worth.find(p=>p.work.kind===k)??null;};
