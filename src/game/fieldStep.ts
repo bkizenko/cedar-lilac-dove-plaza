@@ -1,6 +1,6 @@
 import type {Game} from './sim';
 import type {Unit} from './types';
-import {battleAI,tickBattle} from './battle';
+import {battleAI,hostBroken,tickBattle} from './battle';
 import {tickFormations} from './combatDoctrine';
 import {tickFightCues} from './fightCues';
 import {emergencyResponse,tickVillageDefense} from './defense';
@@ -16,6 +16,19 @@ import {tickCommanders} from './commanders';
 import {tickGates} from './fortifications';
 import {tickSquads} from './squads';
 
+const fled=new WeakMap<Game,Set<Unit>>();
+/** Those who have left this field for good, by their own legs. */
+export const fledFrom=(g:Game):ReadonlySet<Unit>=>fled.get(g)??new Set<Unit>();
+export const clearFled=(g:Game)=>{fled.delete(g);};
+/** On the way out and not on the player's order: broken, beaten, or too hurt to fight on. */
+export const leavingField=(u:Unit)=>!!u.rout||!!u.withdraw&&u.withdraw.by!=='order'||hostBroken(u)||u.team!==0&&u.hp<=u.maxHp*.2||u.frontierArrival?.phase==='depart'||u.frontierArrival?.phase==='gone';
+/** Whoever is on the way out and comes to the edge of the field is gone. Nobody runs in circles along the shore. */
+function letGo(g:Game){
+ // A beaten man does not sit down between the armies: he keeps going until he is off the field.
+ for(const u of g.state.units)if(u.team!==0&&u.team!==3&&u.hp>0&&!u.prisoner&&!u.rout&&!u.withdraw&&(u.order==='idle'||u.order==='hold')&&leavingField(u)){const c=g.campOf(u.team);u.stationOnArrival=undefined;u.target=null;u.order='move';u.tx=c.x;u.tz=c.z;u.workReason='Leaving the field';g.invalidateRoute(u);}
+ const edge=(g.world.islandR??150)-12,out=g.state.units.filter(u=>u.hp>0&&!u.prisoner&&Math.max(Math.abs(u.x),Math.abs(u.z))>=edge&&leavingField(u)&&u.frontierArrival?.phase!=='approach');
+ if(!out.length)return;const all=fled.get(g)??new Set<Unit>();fled.set(g,all);for(const u of out)all.add(u);g.state.units=g.state.units.filter(u=>!all.has(u));
+}
 /** One tick of a field where only fighting happens. It calls the very rules a village uses, in the village's order (see stepSlice in sim.ts),
  * and leaves out everything that is not a fight: food, cold, thirst, age, work, trade, weather, families, saves and victory. */
 export function stepField(g:Game,dt:number){
@@ -24,6 +37,7 @@ export function stepField(g:Game,dt:number){
  g.beginFieldRoutes(dt);s.time+=dt;
  reconcileSiegeRams(g);if(s.buildings.length){tickVillageDefense(g);tickGates(g);}if(s.walkDirty)g.rebuildWalk();
  const town=s.buildings.length>0; // the alarm of a town: nothing to raise it for in open country
+ if(!town)for(const u of s.units)if(u.emergency)delete u.emergency;
  g.eachFieldActor((u:Unit)=>{
   if(raiderRetaliationAI(g,u,dt))return;
   if(u.frontierArrival&&u.seaRaid&&!u.prisoner&&(frontierArrivalAI(g,u,dt)||seaRaidAI(g,u,dt)))return;
@@ -36,6 +50,7 @@ export function stepField(g:Game,dt:number){
  tickGuardDuties(g);tickSquads(g);tickCommanders(g,dt);
  g.updateProjectiles(dt);g.updateTowers(dt);removeDepartedFrontierRaiders(g);
  g.defendHome(0);if((s.time|0)%2===0)for(const t of s.tribes)if(t.id!==0&&t.id!==3&&t.alive)g.defendHome(t.id);
+ letGo(g);
  if(s.units.some(u=>u.hp<=0))s.units=s.units.filter(u=>u.hp>0);
  g.updateVision(dt);
 }

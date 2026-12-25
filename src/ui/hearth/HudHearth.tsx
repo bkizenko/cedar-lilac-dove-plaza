@@ -167,7 +167,7 @@ export function HudHearth({hud:globalHud,engine}:{hud:HudSnapshot;engine:Engine|
      :tray&&<BuildTray hud={hud} engine={engine} tab={tab} focusBuild={typeof trayRequest==='string'?trayRequest:undefined} setTab={t=>{setTray(true);setTab(t);}} onPick={()=>setTray(false)} onClose={()=>setTray(false)}/>}
     {engine&&<MomentCard key={engine.sessionEpoch+'-'+engine.game.state.seed} engine={engine}
       blocked={!!(criticalVisible||warVisible||screen||test||trade!==null||hud.placing||tray||realmMenu||realm.open||hud.ended||hud.pendingAge||engine.firstPerson.active)}
-      openPanel={id=>requestPanel({id})} craft={()=>setScreen({k:'village',tab:'craft'})}/>}
+      openPanel={id=>id==='food'?setScreen({k:'village',tab:'food'}):requestPanel({id})} craft={()=>setScreen({k:'village',tab:'craft'})}/>}
     {!hud.placing&&!tray&&<div ref={setRealmHost} className="hw-realm-host"/>}
     {/* The reserved status line above the bar: the undo chip, and one line (first-run tip, else the idle village line). Nothing else sits here. */}
     <div className="hw-status">{!screen&&<PlacementUndoChip engine={engine} docked/>}{!screen&&<StartupHint onOpenMenu={()=>setScreen({k:'menu'})} onOpenHelp={()=>setScreen({k:'help'})}/>}{!screen&&<HearthIdleStory engine={engine} season={hud.season} docked/>}</div>

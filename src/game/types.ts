@@ -348,6 +348,8 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   haulage?: HaulageKind;
   haulageWork?: HaulageWork;
   seaRaidReturn?: import("./seaRaiderReturn").SeaRaiderReturn;
+  /** the ship this person came ashore from in a war (sea/landings.ts) */
+  cameBy?: number;
   frontierArrival?: import('./frontierRaids').FrontierArrival;
   seaRaid?: {plan?:import('./raidIntent').RaidPlan;x:number;z:number;goalX:number;goalZ:number;/** the people this raid is against */team?:number;phase:"raid"|"retreat";thinkAt:number;departAt:number};
   /** The raider band this person belongs to (src/game/bands). */
@@ -509,6 +511,8 @@ export type Building = {
   /** Size tier (buildingTraits.ts). Absent = small. */
   tier?: "medium" | "large";
   raiderCamp?: boolean;
+  /** a fish pond's stock (sea/ponds.ts) */
+  pond?: import('./sea/ponds').Pond;
   /** How many raiders the player's people last counted here, and when. */
   campSeen?: {count:number;at:number};
   nextRecruitAt?:number;
@@ -538,6 +542,8 @@ export type Building = {
 };
 
 export type ResourceNode = {
+  /** fish kept in a pond: the building that owns them (sea/ponds.ts) */
+  pond?: number;
   planted?: boolean;
   id: number;
   kind: "tree" | "stone" | "forage" | "farm" | "fish" | "copper" | "iron" | "tin" | "brine" | "silverLead" | "resinPine" | "hemp" | "sulphur" | "woad" | "murex" | "marble" | "alum" | "sand" | "gall" | "coal" | "gold" | "oil" | "uranium" | "flint";
@@ -729,6 +735,7 @@ export type GameState = {
   terrainInfluence?:import('./terrainInfluenceRuntime').TerrainInfluenceState;
   commanders?:import('./commanders').CommandersState;
   naval?:import('./navalPorts').NavalState;
+  /** pirates and losses at sea (sea/pirates.ts) */sea?:import('./sea/pirates').SeaState;
   rivalMissions?:import('./rivalActivity').RivalMission[];
   coastalVoyages?:import('./coastalTrade').CoastalVoyage[];
   coastalTradeReviewAt?:number;

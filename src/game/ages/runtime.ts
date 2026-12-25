@@ -102,6 +102,7 @@ const look=(g:Game,team:number):Look=>{const own=g.state.buildings.filter(b=>b.t
 const haulers=(c:Look)=>c.g.state.units.filter(u=>u.team===c.team&&u.hp>0&&(u.haulage==='cart'||u.haulage==='sled')).length;
 /** Is the building worth having, going by what lies in the stores and who lives here? */
 export const AGE_NEEDS:Record<Exclude<AgeBldType,FutureBld>,Need>={
+ fishpond:()=>false, // laid out by sea/ponds.ts, in any age
  tabletHouse:c=>canRead(c.g,c.team)&&memoryLoad(c.g,c.team)>=WRITING.tallies*.7,
  pumpHouse:c=>{const w=wetPits(c.g,c.team)[0];return !!w&&!!seamBy(c.g,w);},
  bloomery:c=>c.done('forge')&&ironOreEnabled(c.g,c.team)&&(c.it.ironOre??0)>=16,
@@ -181,6 +182,7 @@ const bare=(c:Look,...tools:string[])=>tools.reduce((n,k)=>n+(c.it[k]??0),0);
 const coalFree=(c:Look)=>!(c.has('armoury')&&swords(c)<soldiersWanted(c))||(c.it.charcoal??0)>=5;
 /** Per building, the batches it may start, the most useful first. */
 export const AGE_WORK:Record<Exclude<AgeBldType,FutureBld>,Batch[]>={
+ fishpond:[],
  tabletHouse:[{recipe:'keepAccounts',want:c=>termLeft(c.g.state,'accounts:'+c.team)<20&&memoryLoad(c.g,c.team)>WRITING.seals},{recipe:'writeLetters',want:c=>termLeft(c.g.state,'letters:'+c.team)<20&&c.has('townhall')>1},{recipe:'copyTablet',want:c=>(c.it.tablet??0)<1&&(c.it.book??0)<1}],
  pumpHouse:[{recipe:'pumpMine',want:c=>c.g.state.buildings.some(b=>b.team===c.team&&b.type==='pumpHouse'&&termLeft(c.g.state,'pump:'+b.id)<20)}],
  bloomery:[{recipe:'forgeBlooms',want:c=>c.iron<60+c.pop*2},{recipe:'smeltBlooms',want:c=>!(c.has('blastForge')>0&&(c.it.ironOre??0)>=40)&&(c.it.ironBloom??0)<24&&c.iron<60+c.pop*2}],
