@@ -1,6 +1,10 @@
 .hw.hw-battle{position:absolute;inset:0;pointer-events:none;z-index:8}
-.hw-battle-open{position:absolute;top:50%;left:var(--hw-s3);transform:translateY(-50%);min-height:44px;padding:0 14px;pointer-events:auto}
-.hw-battle-set{position:absolute;left:calc(var(--hw-s3) + 118px);top:50%;transform:translateY(-50%);width:240px;max-height:calc(100dvh - 200px);overflow-y:auto;display:grid;gap:6px;padding:var(--hw-s3);background:var(--hw-panel);border:1px solid var(--hw-line);border-radius:var(--hw-r-l);pointer-events:auto}
+/* The field has no village stores. Give Battle their place in the top dock. */
+body:has(.hw-battle) .hw-top-left{display:none}
+body:has(.hw-battle) .hw-top-right{margin-left:auto}
+.hw-battle-open{position:absolute;top:var(--hw-s3);left:var(--hw-s3);min-height:44px;padding:0 14px;pointer-events:auto}
+.hw-battle-set{position:absolute;left:50%;top:60px;transform:translateX(-50%);width:260px;max-height:calc(100dvh - 190px);overflow-y:auto;display:grid;gap:6px;padding:var(--hw-s3);background:var(--hw-wood-900,#1d1712);border:1px solid var(--hw-line-strong);border-radius:12px;pointer-events:auto}
+body:has(.hw-battle-set) .hw-battle{z-index:60}
 .hw-battle-set button{min-height:36px}
 .hw-battle-set button[aria-pressed=true]{outline:2px solid var(--hw-gold-2)}
 .hw-battle-set label{display:grid;grid-template-columns:70px 1fr;align-items:center;font-size:var(--hw-fs-s);color:var(--hw-dim)}

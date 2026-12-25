@@ -1,0 +1,393 @@
+TAP version 13
+# (node:47163) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a 200 vs 200 practice battle can see its opponents without a village emergency blocking Attack
+ok 1 - a 200 vs 200 practice battle can see its opponents without a village emergency blocking Attack
+  ---
+  duration_ms: 742.365375
+  type: 'test'
+  ...
+# Subtest: the same visible threat in a village still interrupts manual play, even in Test Lab
+ok 2 - the same visible threat in a village still interrupts manual play, even in Test Lab
+  ---
+  duration_ms: 713.185291
+  type: 'test'
+  ...
+# Subtest: escort and release use travel provisions only when village life is running
+ok 3 - escort and release use travel provisions only when village life is running
+  ---
+  duration_ms: 1057.753333
+  type: 'test'
+  ...
+# (node:47164) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a stale queued frame after slow world setup cannot delay the simulation for seconds
+ok 4 - a stale queued frame after slow world setup cannot delay the simulation for seconds
+  ---
+  duration_ms: 0.548042
+  type: 'test'
+  ...
+# Subtest: ordinary frame time is retained while long suspension and invalid samples stay bounded
+ok 5 - ordinary frame time is retained while long suspension and invalid samples stay bounded
+  ---
+  duration_ms: 0.111
+  type: 'test'
+  ...
+# (node:47176) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: FPS comes from uncapped animation gaps even when a frame takes longer than the simulation cap
+ok 6 - FPS comes from uncapped animation gaps even when a frame takes longer than the simulation cap
+  ---
+  duration_ms: 3.978833
+  type: 'test'
+  ...
+# Subtest: short display-rate window includes a full slow interval without clipping it
+ok 7 - short display-rate window includes a full slow interval without clipping it
+  ---
+  duration_ms: 0.828333
+  type: 'test'
+  ...
+# Subtest: reset clears all diagnostic samples, scheduling and the prior frame boundary without changing external state
+ok 8 - reset clears all diagnostic samples, scheduling and the prior frame boundary without changing external state
+  ---
+  duration_ms: 1.957791
+  type: 'test'
+  ...
+# Subtest: measurement history stays bounded and p95 retains real periodic costs
+ok 9 - measurement history stays bounded and p95 retains real periodic costs
+  ---
+  duration_ms: 0.57025
+  type: 'test'
+  ...
+# Subtest: reading reports is detached and invalid timestamps never poison later raw FPS
+ok 10 - reading reports is detached and invalid timestamps never poison later raw FPS
+  ---
+  duration_ms: 0.235042
+  type: 'test'
+  ...
+# Subtest: an operation that throws is measured and resetting does not suppress subsequent measurements
+ok 11 - an operation that throws is measured and resetting does not suppress subsequent measurements
+  ---
+  duration_ms: 0.290792
+  type: 'test'
+  ...
+# Subtest: async autosave work is correlated to adjacent raw animation callbacks, not capped deltas
+ok 12 - async autosave work is correlated to adjacent raw animation callbacks, not capped deltas
+  ---
+  duration_ms: 0.219958
+  type: 'test'
+  ...
+# Subtest: async task retention is bounded, reset removes pending correlations and invalid intervals are rejected
+ok 13 - async task retention is bounded, reset removes pending correlations and invalid intervals are rejected
+  ---
+  duration_ms: 1.387542
+  type: 'test'
+  ...
+# Subtest: a task before the first animation callback is retained without inventing a preceding frame gap
+ok 14 - a task before the first animation callback is retained without inventing a preceding frame gap
+  ---
+  duration_ms: 0.480959
+  type: 'test'
+  ...
+# (node:47177) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: ordinary frames preserve fixed steps and elapsed time without dropped debt
+ok 15 - ordinary frames preserve fixed steps and elapsed time without dropped debt
+  ---
+  duration_ms: 0.847583
+  type: 'test'
+  ...
+# Subtest: slow steps yield a drawing opportunity after one update and retain bounded debt
+ok 16 - slow steps yield a drawing opportunity after one update and retain bounded debt
+  ---
+  duration_ms: 0.570834
+  type: 'test'
+  ...
+# Subtest: a fast recovery performs only bounded fixed quanta; a no-update frame cannot invent time
+ok 17 - a fast recovery performs only bounded fixed quanta; a no-update frame cannot invent time
+  ---
+  duration_ms: 0.076917
+  type: 'test'
+  ...
+# [hearthwild save] rejected: !validWorkToolsUnit(u)
+# (node:47178) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: old axes keep their wear fraction on load only, without replacing other tools or modifying the input
+ok 18 - old axes keep their wear fraction on load only, without replacing other tools or modifying the input
+  ---
+  duration_ms: 6542.119
+  type: 'test'
+  ...
+# Subtest: current wear stays exact, and invalid tools outside the historical range still fail
+ok 19 - current wear stays exact, and invalid tools outside the historical range still fail
+  ---
+  duration_ms: 0.21425
+  type: 'test'
+  ...
+# [hearthwild save] rejected: validProductionState
+# [hearthwild save] rejected: validProductionState
+# [hearthwild save] rejected: validProductionState
+# (node:47179) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Continue restores an omitted job link and finishes the same paid batch once
+ok 20 - Continue restores an omitted job link and finishes the same paid batch once
+  ---
+  duration_ms: 7873.006417
+  type: 'test'
+  ...
+# Subtest: a missing ledger releases the orphan job without refunding paid supplies or deleting carried goods
+ok 21 - a missing ledger releases the orphan job without refunding paid supplies or deleting carried goods
+  ---
+  duration_ms: 7061.828208
+  type: 'test'
+  ...
+# Subtest: Continue rejects conflicting ownership rather than guessing which paid job to assign
+ok 22 - Continue rejects conflicting ownership rather than guessing which paid job to assign
+  ---
+  duration_ms: 5051.3785
+  type: 'test'
+  ...
+# (node:47198) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: oversize slots keep the village open at update
+ok 23 - oversize slots keep the village open at update
+  ---
+  duration_ms: 1.291625
+  type: 'test'
+  ...
+# Subtest: structural bands stay earth toned across cultures
+ok 24 - structural bands stay earth toned across cultures
+  ---
+  duration_ms: 84.670791
+  type: 'test'
+  ...
+# Subtest: publishing preserves old hashed assets for an open village and never overwrites new ones
+ok 25 - publishing preserves old hashed assets for an open village and never overwrites new ones
+  ---
+  duration_ms: 515.364334
+  type: 'test'
+  ...
+# Subtest: static assets stay inside a release, even with encoded traversal or malformed URLs
+ok 26 - static assets stay inside a release, even with encoded traversal or malformed URLs
+  ---
+  duration_ms: 0.562125
+  type: 'test'
+  ...
+# Subtest: the production adapter serves real asset types, rejects missing bundles and forwards SSR methods/body
+ok 27 - the production adapter serves real asset types, rejects missing bundles and forwards SSR methods/body
+  ---
+  duration_ms: 10.080458
+  type: 'test'
+  ...
+# Subtest: score streams support Safari byte probes, suffix ranges, HEAD and invalid ranges
+ok 28 - score streams support Safari byte probes, suffix ranges, HEAD and invalid ranges
+  ---
+  duration_ms: 4.704042
+  type: 'test'
+  ...
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# (node:47204) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: an occupied village slot is never mistaken for an empty profile when its contents cannot load
+ok 29 - an occupied village slot is never mistaken for an empty profile when its contents cannot load
+  ---
+  duration_ms: 4.620292
+  type: 'test'
+  ...
+# Subtest: a genuinely empty profile and an isolated Test Lab save do not count as a real village
+ok 30 - a genuinely empty profile and an isolated Test Lab save do not count as a real village
+  ---
+  duration_ms: 0.089125
+  type: 'test'
+  ...
+# Subtest: the real startup guard refuses to reset or replace an unreadable held village
+ok 31 - the real startup guard refuses to reset or replace an unreadable held village
+  ---
+  duration_ms: 2.913666
+  type: 'test'
+  ...
+# [hearthwild save] rejected: missing state field seed
+# [hearthwild save] rejected: missing state field time
+# [hearthwild save] rejected: missing state field age
+# [hearthwild save] rejected: missing state field tribes
+# [hearthwild save] rejected: missing state field units
+# [hearthwild save] rejected: missing state field buildings
+# [hearthwild save] rejected: missing state field trees
+# [hearthwild save] rejected: missing state field stones
+# [hearthwild save] rejected: missing state field forage
+# [hearthwild save] rejected: missing state field fish
+# [hearthwild save] rejected: missing state field copper
+# [hearthwild save] rejected: missing state field iron
+# [hearthwild save] rejected: missing state field projectiles
+# [hearthwild save] rejected: missing state field floaters
+# [hearthwild save] rejected: missing state field particles
+# [hearthwild save] rejected: missing state field selBld
+# [hearthwild save] rejected: missing state field paused
+# [hearthwild save] rejected: missing state field speed
+# [hearthwild save] rejected: missing state field ended
+# [hearthwild save] rejected: missing state field endReason
+# [hearthwild save] rejected: missing state field banner
+# [hearthwild save] rejected: missing state field bannerT
+# [hearthwild save] rejected: missing state field placing
+# [hearthwild save] rejected: missing state field placeIssue
+# [hearthwild save] rejected: missing state field nextId
+# [hearthwild save] rejected: missing state field walkDirty
+# [hearthwild save] rejected: missing state field agePicks
+# [hearthwild save] rejected: missing state field pendingAge
+# [hearthwild save] rejected: missing state field event
+# [hearthwild save] rejected: missing state field eventT
+# [hearthwild save] rejected: missing state field weather
+# [hearthwild save] rejected: missing state field weatherT
+# [hearthwild save] rejected: missing state field birthT
+# [hearthwild save] rejected: missing state field marketT
+# [hearthwild save] rejected: missing state field deals
+# [hearthwild save] rejected: missing state field raidT
+# [hearthwild save] rejected: missing state field wildlife
+# [hearthwild save] rejected: missing state field routes
+# [hearthwild save] rejected: missing state field routeOffer
+# [hearthwild save] rejected: missing state field routeOfferT
+# [hearthwild save] rejected: missing state field routePopups
+# [hearthwild save] rejected: missing state field yearOffset
+# [hearthwild save] rejected: missing state field raidWave
+# [hearthwild save] rejected: missing state field regions
+# [hearthwild save] rejected: missing state field richRes
+# [hearthwild save] rejected: missing state field harvestDay
+# [hearthwild save] rejected: missing state field yieldT
+# [hearthwild save] repaired non-finite state.eventT
+# [hearthwild save] rejected: non-finite state.time
+# [hearthwild save] rejected: non-finite number field hp
+# (node:47221) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: the saved sample itself loads (precondition)
+ok 32 - the saved sample itself loads (precondition)
+  ---
+  duration_ms: 2874.055042
+  type: 'test'
+  ...
+# Subtest: every blank() state field outside the frozen required list loads from an older save that lacks it
+ok 33 - every blank() state field outside the frozen required list loads from an older save that lacks it
+  ---
+  duration_ms: 3044.1725
+  type: 'test'
+  ...
+# Subtest: every blank() default field is recorded in REQUIRED_STATE_FIELDS or fills in on load
+ok 34 - every blank() default field is recorded in REQUIRED_STATE_FIELDS or fills in on load
+  ---
+  duration_ms: 2070.774541
+  type: 'test'
+  ...
+# Subtest: units: every optional per-entity field loads when absent (new fields need a default)
+ok 35 - units: every optional per-entity field loads when absent (new fields need a default)
+  ---
+  duration_ms: 1951.661125
+  type: 'test'
+  ...
+# Subtest: buildings: every optional per-entity field loads when absent (new fields need a default)
+ok 36 - buildings: every optional per-entity field loads when absent (new fields need a default)
+  ---
+  duration_ms: 774.92625
+  type: 'test'
+  ...
+# Subtest: trees: every optional per-entity field loads when absent (new fields need a default)
+ok 37 - trees: every optional per-entity field loads when absent (new fields need a default)
+  ---
+  duration_ms: 114.9555
+  type: 'test'
+  ...
+# Subtest: tribes: every optional per-entity field loads when absent (new fields need a default)
+ok 38 - tribes: every optional per-entity field loads when absent (new fields need a default)
+  ---
+  duration_ms: 1453.702084
+  type: 'test'
+  ...
+# Subtest: wildlife: every optional per-entity field loads when absent (new fields need a default)
+ok 39 - wildlife: every optional per-entity field loads when absent (new fields need a default)
+  ---
+  duration_ms: 166.135917
+  type: 'test'
+  ...
+# Subtest: a non-finite top-level timer is repaired, a non-finite clock is a specific named rejection
+ok 40 - a non-finite top-level timer is repaired, a non-finite clock is a specific named rejection
+  ---
+  duration_ms: 121.6335
+  type: 'test'
+  ...
+# Subtest: a rejection names the check and never a person: reason text is specific
+ok 41 - a rejection names the check and never a person: reason text is specific
+  ---
+  duration_ms: 51.204333
+  type: 'test'
+  ...
+# (node:47234) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: legacy save housing-paid-blocked-v2.json validates, loads, steps and saves again
+ok 42 - legacy save housing-paid-blocked-v2.json validates, loads, steps and saves again
+  ---
+  duration_ms: 1604.531958
+  type: 'test'
+  ...
+# Subtest: legacy save housing-unreachable-initial-v2.json validates, loads, steps and saves again
+ok 43 - legacy save housing-unreachable-initial-v2.json validates, loads, steps and saves again
+  ---
+  duration_ms: 1269.138583
+  type: 'test'
+  ...
+# Subtest: legacy save legacy-held-armed-trade-920952a.json validates, loads, steps and saves again
+ok 44 - legacy save legacy-held-armed-trade-920952a.json validates, loads, steps and saves again
+  ---
+  duration_ms: 585.076291
+  type: 'test'
+  ...
+# Subtest: legacy save legacy-held-trade-920952a.json validates, loads, steps and saves again
+ok 45 - legacy save legacy-held-trade-920952a.json validates, loads, steps and saves again
+  ---
+  duration_ms: 551.567375
+  type: 'test'
+  ...
+# Subtest: legacy save oct13-0b82d6f8-wg1.json validates, loads, steps and saves again
+ok 46 - legacy save oct13-0b82d6f8-wg1.json validates, loads, steps and saves again
+  ---
+  duration_ms: 1193.437584
+  type: 'test'
+  ...
+# Subtest: legacy save oct31-048d953a-wg10.json validates, loads, steps and saves again
+ok 47 - legacy save oct31-048d953a-wg10.json validates, loads, steps and saves again
+  ---
+  duration_ms: 2947.1175
+  type: 'test'
+  ...
+# Subtest: legacy save sep27-f791e044-no-growth-policy.json validates, loads, steps and saves again
+ok 48 - legacy save sep27-f791e044-no-growth-policy.json validates, loads, steps and saves again
+  ---
+  duration_ms: 1397.406792
+  type: 'test'
+  ...
+# Subtest: at least one legacy save fixture was exercised
+ok 49 - at least one legacy save fixture was exercised
+  ---
+  duration_ms: 0.213875
+  type: 'test'
+  ...
+1..49
+# tests 49
+# suites 0
+# pass 49
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 38628.307

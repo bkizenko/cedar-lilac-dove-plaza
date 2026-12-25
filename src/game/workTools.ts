@@ -100,6 +100,16 @@ export function miningTimeFactor(t:string,node:{kind?:string;type?:string}):numb
   return t==='stone'&&(node.type==='quarry'||node.kind==='stone')?MINING_RULES.bareHandTimeFactor:1;
 }
 const rec=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
+/** Only the cloned read payload. Before b05a5540 copper and iron axes lasted
+ * longer. Preserve remaining life as a fraction only for unmistakably old
+ * values. Values in today's range may be current and must never wear twice. */
+export function migrateLegacyAxeWear(v:unknown):void {
+  if(!rec(v)||!rec(v.workTools)||!rec(v.workTools.axe))return;
+  const axe=v.workTools.axe;
+  if((axe.id!=='copperAxe'&&axe.id!=='ironAxe')||typeof axe.left!=='number')return;
+  const oldLife=axe.id==='copperAxe'?640:1300,life=WORK_TOOLS[axe.id].lifeSeconds;
+  if(axe.left>life&&axe.left<=oldLife)axe.left=axe.left/oldLife*life;
+}
 export function validWorkToolsUnit(v:unknown):boolean{
   if(!rec(v)||v.workTools===undefined)return true;const w=v.workTools;if(!rec(w))return false;
   return Object.entries(w).every(([cls,t])=>['axe','pickaxe','fishing'].includes(cls)&&rec(t)&&isWorkToolId(t.id)&&WORK_TOOLS[t.id].cls===cls&&typeof t.left==='number'&&Number.isFinite(t.left)&&t.left>=0&&t.left<=WORK_TOOLS[t.id].lifeSeconds);

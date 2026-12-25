@@ -876,7 +876,7 @@ export function Hud({ hud, engine }: { hud: HudSnapshot; engine: Engine | null }
 }
 
 /** Everything the selection can be ordered to do. Shared by the archived HUD and the Hearth "More orders" sheet; `hideJobs` lets Hearth show the job grid itself. */
-export function SelectionDetails({ hud, engine, selMin, onOffer, hideJobs, hideCommand, hideGrow }: { hideGrow?: boolean; hud: HudSnapshot; engine: Engine | null; selMin: boolean; onOffer: (team: number) => void; hideJobs?: boolean; hideCommand?: boolean }) {
+export function SelectionDetails({ hud, engine, selMin, onOffer, hideJobs, hideCommand, hideGrow, lean, fighters }: { hideGrow?: boolean; /** the card above already shows condition, next person and idle people */ lean?: boolean; /** soldiers are picked: their gear is one press away, not in the way */ fighters?: boolean; hud: HudSnapshot; engine: Engine | null; selMin: boolean; onOffer: (team: number) => void; hideJobs?: boolean; hideCommand?: boolean }) {
   const setTradeOpen = onOffer;
   const sel = hud.selection;
   const hpPct = sel.maxHp > 0 ? Math.round((100 * sel.hp) / sel.maxHp) : 0;
@@ -888,8 +888,8 @@ export function SelectionDetails({ hud, engine, selMin, onOffer, hideJobs, hideC
           <button type="button" className="min-h-11 w-full rounded-md border border-bronze/40 px-3 py-2 text-left" onClick={()=>{if(engine){massRaid(engine.game,sel.buildingId!);engine.pushHud();}}}>Mass raid · send all armed residents</button>
           {!selMin&&<p className="text-xs text-parchment-dim">Carriers unload first. Unarmed workers stay home. Civilian militia return to work when their raid ends.</p>}
         </div>}
-        {!selMin&&engine&&sel.kind!=='none'&&sel.kind!=='boat'&&sel.type!=='waterReach'&&<GameDisclosure label="Contact & orders" defaultOpen><ConflictControls engine={engine}/>{sel.kind==="resource"&&(engine.game.selectedCritter||engine.game.selectedCritters.length>1)&&<WildAnimalCapture engine={engine}/>}<SelectionClear engine={engine}/></GameDisclosure>}
-        {!selMin&&engine&&sel.kind!=='none'&&sel.kind!=='boat'&&sel.type!=='waterReach'&&(sel.kind==='building'?<ProductionControls engine={engine}/>:<GameDisclosure label="Equipment & gathering" defaultOpen><ProductionControls engine={engine}/></GameDisclosure>)}
+        {!selMin&&engine&&sel.kind!=='none'&&sel.kind!=='boat'&&sel.type!=='waterReach'&&<GameDisclosure key={fighters?"cf":"cw"} label="Contact & orders" defaultOpen={!fighters}><ConflictControls engine={engine}/>{sel.kind==="resource"&&(engine.game.selectedCritter||engine.game.selectedCritters.length>1)&&<WildAnimalCapture engine={engine}/>}<SelectionClear engine={engine}/></GameDisclosure>}
+        {!selMin&&engine&&sel.kind!=='none'&&sel.kind!=='boat'&&sel.type!=='waterReach'&&(sel.kind==='building'?<ProductionControls engine={engine}/>:<GameDisclosure key={fighters?"f":"w"} label="Equipment & gathering" defaultOpen={!fighters}><ProductionControls engine={engine}/></GameDisclosure>)}
         {!selMin&&engine&&sel.kind!=='none'&&<SiegeRamControls engine={engine}/>}
         {!hideCommand&&!selMin&&engine&&((sel.kind==='unit'||sel.kind==='units')&&engine.game.selectedUnits().some(u=>u.team===0)||sel.kind==='boat'&&sel.team===0)&&<GameDisclosure label="Command" defaultOpen><CommanderControls engine={engine}/></GameDisclosure>}
         {!selMin && engine && sel.kind==='unit' && sel.team===0 &&
@@ -905,7 +905,7 @@ export function SelectionDetails({ hud, engine, selMin, onOffer, hideJobs, hideC
         ) : (
           <>
             {sel.carry ? <div className="text-[11px] text-dawn mt-1">{sel.carry}</div> : null}
-            {sel.kind !== "none" ? (
+            {lean&&sel.kind!=="none"&&sel.kind!=="resource"?null:sel.kind !== "none" ? (
               <>
                 <div className="mt-1.5 text-[11px] text-parchment-dim">{sel.kind==="resource"&&sel.type==="fish"?`${sel.hp} / ${sel.maxHp} fish`:`Condition ${hpPct}%`}</div>
                 <div className="mt-1 h-1.5 rounded-full bg-ink overflow-hidden border border-parchment/10">
@@ -996,11 +996,11 @@ export function SelectionDetails({ hud, engine, selMin, onOffer, hideJobs, hideC
                 </span>
               </button>
             ) : null}
-            {(sel.kind === "unit" || hud.workerSelected > 0 || hud.militarySelected > 0) && <div className="mt-1.5 flex gap-1">
+            {!lean&&(sel.kind === "unit" || hud.workerSelected > 0 || hud.militarySelected > 0) && <div className="mt-1.5 flex gap-1">
               <button className="min-h-11 flex-1" aria-label="Previous villager" title="Previous villager (Shift+,)" onClick={()=>engine?.cycleVillager(-1)}>←</button>
               <button className="min-h-11 flex-1" aria-label="Next villager" title="Next villager (,)" onClick={()=>engine?.cycleVillager(1)}>→</button>
             </div>}
-            {hud.idleWorkers > 0&&sel.kind!=='boat' ? (
+            {!lean&&hud.idleWorkers > 0&&sel.kind!=='boat' ? (
               <button
                 type="button"
                 onClick={() => engine?.focusIdle()}
@@ -1082,7 +1082,7 @@ export function SelectionDetails({ hud, engine, selMin, onOffer, hideJobs, hideC
               className="mt-2 min-h-12 w-full rounded-md border border-bronze/30 bg-ink-soft px-2 text-sm"
               title="Armed villagers hunt with their spears or bows, butcher the catch and carry meat home"
               onClick={()=>engine?.assignJob("hunt")}>Hunt with weapons</button>}
-            {sel.kind!=='boat'&&(hud.workerSelected > 0 || hud.idleWorkers > 0 || sel.kind === "none") ? (
+            {sel.kind!=='boat'&&!(lean&&sel.kind==='building')&&(hud.workerSelected > 0 || hud.idleWorkers > 0&&!(lean&&fighters) || sel.kind === "none") ? (
               <button
                 type="button"
                 title="Keep scouting unknown ground until stopped, blocked or threatened. Select scouts and press period to stop. (X)"
@@ -1094,7 +1094,7 @@ export function SelectionDetails({ hud, engine, selMin, onOffer, hideJobs, hideC
               </button>
             ) : null}
             {showFight && hud.workerSelected>0 ? <button className="mt-2 min-h-12 w-full rounded-md border border-bronze/30 bg-ink-soft px-2 text-sm" onClick={()=>engine?.callToArms()}>Gather army from these · {hud.spears+hud.bows+hud.blades} weapons</button> : null}
-            {showFight ? (
+            {showFight&&!(lean&&fighters) ? (
               <div className="mt-1.5 flex gap-1">
                 <button
                   type="button"

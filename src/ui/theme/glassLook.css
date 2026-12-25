@@ -118,6 +118,8 @@
  .hw-card.is-later{opacity:1;background:none}
  .hw-card.is-later button:disabled{opacity:1;color:var(--hw-dim);background:none;border-color:transparent!important;cursor:default}
 
+ .hw-battle:is(.hw)::before,.hw-battle:is(.hw)::after{display:none}
+
  /* titles */
  :is(h1,h2){font-family:var(--serif);font-weight:600;color:var(--hw-gold-2);font-size:1.28em;letter-spacing:.02em}
  :is(.hw-card h3,.hw-legacy h3,.hw-legacy h4,.hw-goals h3,.hw-prev h3,.hw-camp-guide strong,.hw-moment h3,.hw-war-declaration h3,.hw-critical h3,.hw-journeys h3){font-family:var(--serif);font-weight:600;font-size:23px;line-height:1.15;color:var(--hw-gold-2);letter-spacing:.01em}

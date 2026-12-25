@@ -9,14 +9,25 @@ import {predisposition} from './people';
 import {noteRaidCarried} from './raidReports';
 import {directedBlocker,freeForDirectedWork,directedRank,directedFail} from './directedWork';
 import {hasTaskCommitment} from './workCommitments';
+import type {ItemKind} from './production';
+import type {ShieldKind} from './arms/goods';
+import {QUIVER_RULES} from './arms/quiver';
 export const WEAPONS={
   spear:{name:'Stone spear',wood:2,stone:1,copper:0,iron:0,age:0,seconds:16},
   bow:{name:'Hunting bow',wood:3,stone:1,copper:0,iron:0,age:0,seconds:24},
+  arrows:{name:'Dozen arrows',wood:1,stone:1,copper:0,iron:0,age:0,seconds:12},
+  shield:{name:'Shield',wood:4,stone:0,copper:0,iron:0,age:0,seconds:26},
   blade:{name:'Metal blade',wood:4,stone:0,copper:6,iron:0,age:1,seconds:48},
 } as const;
 /** Weapon bench speed: the barracks and forge are the dedicated benches; the town hall and hearth are slow fallbacks. */
-export function weaponBenchFactor(kind:'spear'|'bow'|'blade',type:string):number{return type==='forge'&&kind==='blade'?.5:type==='barracks'?.75:['townhall','hearth'].includes(type)?2:1;}
+export function weaponBenchFactor(kind:WeaponKind,type:string):number{return type==='forge'&&kind==='blade'?.5:type==='barracks'?.75:['townhall','hearth'].includes(type)?2:1;}
 export type WeaponKind=keyof typeof WEAPONS;
+/** What a shield is faced with: the best to hand, by the age of the people. */
+function shieldFace(stock:Partial<Record<ItemKind,number>>,age:number):{kind:ShieldKind;pay?:ItemKind}{
+ if(age>=2)for(const k of ['ironMetal','bronze'] as const)if((stock[k]??0)>=2)return{kind:'bronzeShield',pay:k};
+ for(const k of ['rawHide','cleanHide','driedSkin'] as const)if((stock[k]??0)>=1)return{kind:'hideShield',pay:k};
+ return{kind:'woodShield'};
+}
 /** Paid work can move to a replacement bench without repurchasing its inputs. */
 export function resumeWeaponWork(g:Game,u:Unit,workplaceId?:number){
  const job=u.weaponWork;
@@ -54,11 +65,13 @@ export function beginWeaponWork(g:Game,kind:WeaponKind,team=0,workplaceId?:numbe
    // A rival never double-books a resident already holding a production batch or other reserved task: that task's release would reset its order and strand the weapon job unpaused, which blocks all later weapon work.
    :g.state.units.find(u=>u.team===team&&u.hp>0&&!hasTaskCommitment(u)&&!u.prisoner&&!u.societyMissionId&&!u.coastalVoyageId&&!u.coastalCommissionId&&u.type==='worker'&&!isDependent(g,u)&&u.carry===0&&!u.plantingWork&&!u.tamingWork&&!u.husbandryWork&&!u.recalled&&!u.tributeJourney&&!u.waterWork&&!u.weaponWork&&!u.haulageWork&&!u.farmToolWork&&!u.copperStudy&&!u.studyCrop&&!u.drill&&!u.expedition&&!u.envoy&&!u.scout&&!u.visit&&!u.emergency&&!u.foundingJourney&&['idle','gather','hold'].includes(u.order)&&work.some(b=>!!g.interactionSpot(u,b)));
   if(!u)return reject(team===0?'Nobody who can reach a weapon workplace is free of carried goods or an away mission; deliver goods first or build a crafting shelter nearby':'An available adult with empty hands and a reachable workplace is needed');
-  if(t.wood<spec.wood||t.stone<spec.stone||t.copper<spec.copper)return reject(`Need ${spec.wood} logs${spec.stone?' and '+spec.stone+' stone':''}${spec.copper?' and '+spec.copper+' copper':''}`);
+  // Flint serves for heads as well as any stone; a hide or a sheet of metal over fewer boards makes a shield.
+  const stock=t.items??={},flint=kind==='arrows'&&(stock.flint??0)>=1,face=kind==='shield'?shieldFace(stock,t.age):undefined,wood=face?.pay?spec.wood/2:spec.wood,stone=flint?0:spec.stone;
+  if(t.wood<wood||t.stone<stone||t.copper<spec.copper)return reject(`Need ${spec.wood} logs${spec.stone?' and '+spec.stone+' stone':''}${spec.copper?' and '+spec.copper+' copper':''}`);
   const workplace=work.filter(b=>!!g.interactionSpot(u,b)).sort((a,b)=>(craftingQueue(g,a).length/craftingBenches(a)-craftingQueue(g,b).length/craftingBenches(b))*100+Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z))[0];
   if(team===0&&!freeForDirectedWork(g,u,{militia:true}))return reject('That person cannot leave their current duty');
-  t.wood-=spec.wood;t.stone-=spec.stone;t.copper-=spec.copper;
-  u.weaponWork={kind,progress:0,duration:spec.seconds*weaponBenchFactor(kind,workplace.type),workplace:workplace.id};
+  t.wood-=wood;t.stone-=stone;t.copper-=spec.copper;if(flint)stock.flint!--;if(face?.pay)stock[face.pay]!--;
+  u.weaponWork={kind,...(face?{material:face.kind}:{}),progress:0,duration:spec.seconds*weaponBenchFactor(kind,workplace.type),workplace:workplace.id};
   u.order='hold';u.node=null;u.target=null;u.workReason=`Making ${spec.name.toLowerCase()} — walking to the workplace`;
   if(team===0)g.banner(`${spec.name}: materials reserved; one adult leaves other work to craft it`,3);
   return true;
@@ -77,10 +90,12 @@ export function weaponWorkAI(g:Game,u:Unit,dt:number){
   u.stride+=dt*5;u.facing=Math.atan2(b.x-u.x,b.z-u.z);
   u.workReason=`Making ${WEAPONS[job.kind].name.toLowerCase()} · ${Math.floor(100*job.progress/job.duration)}%`;
   if(job.progress>=job.duration){
-    const key=job.kind==='spear'?'spears':job.kind==='bow'?'bows':'blades';g.tribe(u.team)[key]++;
+    const t=g.tribe(u.team),bag=t.items??={};
+    if(job.kind==='arrows')bag.arrows=(bag.arrows??0)+QUIVER_RULES.batch;else if(job.kind==='shield'){const k=job.material??'woodShield';bag[k]=(bag[k]??0)+1;}
+    else{t[job.kind==='spear'?'spears':job.kind==='bow'?'bows':'blades']++;if(job.kind==='bow')bag.arrows=(bag.arrows??0)+QUIVER_RULES.batch;} // a bow comes with its first dozen
     recordSeasonWeapon(g,u.team);
     u.weaponWork=undefined;u.order='idle';u.workReason='Weapon ready in village stores';g.workBoard.reset();
-    if(u.team===0){g.banner(`${WEAPONS[job.kind].name} ready — select adults and arm them`,3);g.onSfx('place');}
+    if(u.team===0){g.banner(job.kind==='arrows'?'A dozen arrows ready':job.kind==='shield'?'A shield is ready':`${WEAPONS[job.kind].name} ready — select adults and arm them`,3);g.onSfx('place');}
   }
   return true;
 }

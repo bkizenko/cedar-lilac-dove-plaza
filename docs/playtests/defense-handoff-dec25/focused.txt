@@ -1,0 +1,363 @@
+TAP version 13
+# (node:51646) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: an unarmed camp water carrier leaves a recall alone, an attack or a rearmed guard raises the alarm
+ok 1 - an unarmed camp water carrier leaves a recall alone, an attack or a rearmed guard raises the alarm
+  ---
+  duration_ms: 7465.616541
+  type: 'test'
+  ...
+# Subtest: automatic handoff at a hall beside a visitor · carrier
+ok 2 - automatic handoff at a hall beside a visitor · carrier
+  ---
+  duration_ms: 813.35225
+  type: 'test'
+  ...
+# Subtest: an attack blocks weapon return until it stops · carrier
+ok 3 - an attack blocks weapon return until it stops · carrier
+  ---
+  duration_ms: 641.990708
+  type: 'test'
+  ...
+# Subtest: automatic handoff at a hall beside a visitor · scout
+ok 4 - automatic handoff at a hall beside a visitor · scout
+  ---
+  duration_ms: 490.754125
+  type: 'test'
+  ...
+# Subtest: an attack blocks weapon return until it stops · scout
+ok 5 - an attack blocks weapon return until it stops · scout
+  ---
+  duration_ms: 470.800667
+  type: 'test'
+  ...
+# Subtest: automatic handoff at a hall beside a visitor · trader
+ok 6 - automatic handoff at a hall beside a visitor · trader
+  ---
+  duration_ms: 474.766667
+  type: 'test'
+  ...
+# Subtest: an attack blocks weapon return until it stops · trader
+ok 7 - an attack blocks weapon return until it stops · trader
+  ---
+  duration_ms: 491.329084
+  type: 'test'
+  ...
+# Subtest: automatic handoff at a hall beside a visitor · envoy
+ok 8 - automatic handoff at a hall beside a visitor · envoy
+  ---
+  duration_ms: 467.067083
+  type: 'test'
+  ...
+# Subtest: an attack blocks weapon return until it stops · envoy
+ok 9 - an attack blocks weapon return until it stops · envoy
+  ---
+  duration_ms: 467.195375
+  type: 'test'
+  ...
+# Subtest: automatic handoff at a hall beside a visitor · yielding
+ok 10 - automatic handoff at a hall beside a visitor · yielding
+  ---
+  duration_ms: 471.335625
+  type: 'test'
+  ...
+# Subtest: an attack blocks weapon return until it stops · yielding
+ok 11 - an attack blocks weapon return until it stops · yielding
+  ---
+  duration_ms: 498.715666
+  type: 'test'
+  ...
+# Subtest: automatic handoff at a hall beside a visitor · messenger
+ok 12 - automatic handoff at a hall beside a visitor · messenger
+  ---
+  duration_ms: 464.131583
+  type: 'test'
+  ...
+# Subtest: an attack blocks weapon return until it stops · messenger
+ok 13 - an attack blocks weapon return until it stops · messenger
+  ---
+  duration_ms: 475.861042
+  type: 'test'
+  ...
+# Subtest: safe conduct is specific to its recipient, and a second hostile still blocks return
+ok 14 - safe conduct is specific to its recipient, and a second hostile still blocks return
+  ---
+  duration_ms: 473.707
+  type: 'test'
+  ...
+# Subtest: a rival defender can return its spear while a scout passes
+ok 15 - a rival defender can return its spear while a scout passes
+  ---
+  duration_ms: 459.945084
+  type: 'test'
+  ...
+# (node:51647) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: local presence requires a living resident near their own hall
+ok 16 - local presence requires a living resident near their own hall
+  ---
+  duration_ms: 0.659583
+  type: 'test'
+  ...
+# Subtest: an empty hall, old receipts and repeated loads do not inflate active town work
+ok 17 - an empty hall, old receipts and repeated loads do not inflate active town work
+  ---
+  duration_ms: 0.606042
+  type: 'test'
+  ...
+# Subtest: partial checkpoint keeps the campaign and journal cursor but needs fresh receipts
+ok 18 - partial checkpoint keeps the campaign and journal cursor but needs fresh receipts
+  ---
+  duration_ms: 11474.683542
+  type: 'test'
+  ...
+# Subtest: a carrier on the home side of a border cannot count the neighboring warehouse as local work
+ok 19 - a carrier on the home side of a border cannot count the neighboring warehouse as local work
+  ---
+  duration_ms: 0.429667
+  type: 'test'
+  ...
+# Subtest: study distinguishes exile from expansion and records actual eligibility without starting a food review
+ok 20 - study distinguishes exile from expansion and records actual eligibility without starting a food review
+  ---
+  duration_ms: 3280.472084
+  type: 'test'
+  ...
+# Subtest: crew observations explain each resident once, including paused work and paid assignments
+ok 21 - crew observations explain each resident once, including paused work and paid assignments
+  ---
+  duration_ms: 815.8255
+  type: 'test'
+  ...
+# Subtest: sampling observes brief eligibility and closes and reopens each hall independently
+ok 22 - sampling observes brief eligibility and closes and reopens each hall independently
+  ---
+  duration_ms: 853.16625
+  type: 'test'
+  ...
+# Subtest: return diagnostics distinguish real store, cargo, alarm and attacker decisions without transferring a second kit
+ok 23 - return diagnostics distinguish real store, cargo, alarm and attacker decisions without transferring a second kit
+  ---
+  duration_ms: 628.188958
+  type: 'test'
+  ...
+# Subtest: a working pair qualifies between reports only with current residents and fresh receipts in both towns
+ok 24 - a working pair qualifies between reports only with current residents and fresh receipts in both towns
+  ---
+  duration_ms: 0.592
+  type: 'test'
+  ...
+# { alive: 18, armed: 4, defending: 18, raiders: 5, retreat: 5 }
+# (node:51690) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: dedicated horn mobilizes within70m and adults physically fetch finite weapons while children/injured shelter
+ok 25 - dedicated horn mobilizes within70m and adults physically fetch finite weapons while children/injured shelter
+  ---
+  duration_ms: 1467.493292
+  type: 'test'
+  ...
+# Subtest: visible village intruders trigger all nearby healthy adults, tool defense after stock runs out, and eventual standdown
+ok 26 - visible village intruders trigger all nearby healthy adults, tool defense after stock runs out, and eventual standdown
+  ---
+  duration_ms: 1130.056917
+  type: 'test'
+  ...
+# Subtest: horn preserves distant expeditions and local ongoing guard duties until actual intruders threaten the village
+ok 27 - horn preserves distant expeditions and local ongoing guard duties until actual intruders threaten the village
+  ---
+  duration_ms: 972.047167
+  type: 'test'
+  ...
+# Subtest: a saved rally continues physical arming after reload and reusing Game resets alarm timing and metrics
+ok 28 - a saved rally continues physical arming after reload and reusing Game resets alarm timing and metrics
+  ---
+  duration_ms: 2338.771458
+  type: 'test'
+  ...
+# Subtest: temporary defense returns borrowed weapons before resuming an existing queued loaded Explore order
+ok 29 - temporary defense returns borrowed weapons before resuming an existing queued loaded Explore order
+  ---
+  duration_ms: 744.6985
+  type: 'test'
+  ...
+# Subtest: manual villages sound the alarm before visible raiders reach homes, ignoring prisoners and fog
+ok 30 - manual villages sound the alarm before visible raiders reach homes, ignoring prisoners and fog
+  ---
+  duration_ms: 744.656875
+  type: 'test'
+  ...
+# Subtest: automatic alarm sends the far side of the village to intercept without recalling distant workers
+ok 31 - automatic alarm sends the far side of the village to intercept without recalling distant workers
+  ---
+  duration_ms: 816.083834
+  type: 'test'
+  ...
+# Subtest: incoming raiders advance and exchange blows with automatically mobilized residents
+ok 32 - incoming raiders advance and exchange blows with automatically mobilized residents
+  ---
+  duration_ms: 959.279542
+  type: 'test'
+  ...
+# Subtest: a 24-person band closes with the village at 32x and both sides fight without player input
+ok 33 - a 24-person band closes with the village at 32x and both sides fight without player input
+  ---
+  duration_ms: 930.399917
+  type: 'test'
+  ...
+# Subtest: 18 healthy adults against five spearmen at a flat camp
+ok 34 - 18 healthy adults against five spearmen at a flat camp
+  ---
+  duration_ms: 1029.827625
+  type: 'test'
+  ...
+# Subtest: armed adults on local posts join a raid without a horn
+ok 35 - armed adults on local posts join a raid without a horn
+  ---
+  duration_ms: 783.287916
+  type: 'test'
+  ...
+# (node:51712) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a wounded defender who breaks during the return still deposits the spear and delivers timber
+ok 36 - a wounded defender who breaks during the return still deposits the spear and delivers timber
+  ---
+  duration_ms: 1376.028958
+  type: 'test'
+  ...
+# Subtest: an automatic fallback keeps the original emergency loan and locked work
+ok 37 - an automatic fallback keeps the original emergency loan and locked work
+  ---
+  duration_ms: 769.003875
+  type: 'test'
+  ...
+# Subtest: an explicit retreat can still replace a stand-down without duplicating the weapon
+ok 38 - an explicit retreat can still replace a stand-down without duplicating the weapon
+  ---
+  duration_ms: 470.902959
+  type: 'test'
+  ...
+# {"actor":690,"name":"Ksamrahaur","home":688,"wave":0,"saved":{"job":"wood","locked":true},"loan":{"time":0,"store":{"type":"townhall","id":688},"delta":{"spears":-1}},"returned":{"time":16.499999999999964,"store":{"type":"townhall","id":688},"delta":{"spears":1},"job":"wood","locked":true},"gather":{"time":32.50000000000019,"source":689,"resource":"wood","amount":28,"job":"wood","locked":true},"unloading":{"job":"wood","locked":true,"time":103.89999999999837,"storeId":688,"amount":28,"resource":"wood"},"receipt":{"hall":688,"storeId":688,"storeType":"townhall","actor":690,"at":103.89999999999837,"resource":"wood","amount":28},"afterDelivery":{"job":"wood","locked":true},"stop":"local delivery"}
+# (node:51728) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: an actual defender returns the spear, fells timber and delivers it with and without observation
+ok 39 - an actual defender returns the spear, fells timber and delivers it with and without observation
+  ---
+  duration_ms: 2603.008167
+  type: 'test'
+  ...
+# Subtest: an old load, missing return, different actor, different store, changed load or renewed call earns no result
+ok 40 - an old load, missing return, different actor, different store, changed load or renewed call earns no result
+  ---
+  duration_ms: 0.906292
+  type: 'test'
+  ...
+# Subtest: work assigned after unloading is distinct from the job that produced the receipt
+ok 41 - work assigned after unloading is distinct from the job that produced the receipt
+  ---
+  duration_ms: 0.145458
+  type: 'test'
+  ...
+# Subtest: resuming at a prior journal cursor still detects missed events
+ok 42 - resuming at a prior journal cursor still detects missed events
+  ---
+  duration_ms: 0.776875
+  type: 'test'
+  ...
+# Subtest: only the interrupted batch and original maker qualify after a weapon return
+ok 43 - only the interrupted batch and original maker qualify after a weapon return
+  ---
+  duration_ms: 0.166666
+  type: 'test'
+  ...
+# (node:51730) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a reached safe cache returns the same weapon once even when manufactured cargo has no storage room
+ok 44 - a reached safe cache returns the same weapon once even when manufactured cargo has no storage room
+  ---
+  duration_ms: 1611.42675
+  type: 'test'
+  ...
+# Subtest: the former20metre neighborhood cannot remotely return a weapon; the same body must reach cache frontage
+ok 45 - the former20metre neighborhood cannot remotely return a weapon; the same body must reach cache frontage
+  ---
+  duration_ms: 1667.545209
+  type: 'test'
+  ...
+# Subtest: nearby active danger and prisoner-escort duty keep weapons and finite cargo with the actual militia
+ok 46 - nearby active danger and prisoner-escort duty keep weapons and finite cargo with the actual militia
+  ---
+  duration_ms: 1535.923209
+  type: 'test'
+  ...
+# Subtest: an unarmed attacker still blocks the handoff until its attack ends
+ok 47 - an unarmed attacker still blocks the handoff until its attack ends
+  ---
+  duration_ms: 1349.631792
+  type: 'test'
+  ...
+# Returned defender {"actor":707,"returnedSpears":1,"food":34,"store":704,"elapsed":54.80000000000051}
+# (node:51731) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a new field can recruit a spare hand without taking the food gatherer during famine · the player on Auto
+ok 48 - a new field can recruit a spare hand without taking the food gatherer during famine · the player on Auto
+  ---
+  duration_ms: 749.876167
+  type: 'test'
+  ...
+# Subtest: a new field can recruit a spare hand without taking the food gatherer during famine · another people
+ok 49 - a new field can recruit a spare hand without taking the food gatherer during famine · another people
+  ---
+  duration_ms: 568.664958
+  type: 'test'
+  ...
+# Subtest: a thin reserve protects the food crew until stores recover · the player on Auto
+ok 50 - a thin reserve protects the food crew until stores recover · the player on Auto
+  ---
+  duration_ms: 497.116209
+  type: 'test'
+  ...
+# Subtest: a thin reserve protects the food crew until stores recover · another people
+ok 51 - a thin reserve protects the food crew until stores recover · another people
+  ---
+  duration_ms: 453.366375
+  type: 'test'
+  ...
+# Subtest: manual play and an explicitly queued builder keep existing clearing orders
+ok 52 - manual play and an explicitly queued builder keep existing clearing orders
+  ---
+  duration_ms: 914.3605
+  type: 'test'
+  ...
+# Subtest: an autonomous daughter town follows its own hunger alarm
+ok 53 - an autonomous daughter town follows its own hunger alarm
+  ---
+  duration_ms: 855.77175
+  type: 'test'
+  ...
+# Subtest: switching off the starvation alarm leaves automatic clearing unchanged
+ok 54 - switching off the starvation alarm leaves automatic clearing unchanged
+  ---
+  duration_ms: 389.364459
+  type: 'test'
+  ...
+# Subtest: a recently reassigned gatherer is protected even before the next food crew review
+ok 55 - a recently reassigned gatherer is protected even before the next food crew review
+  ---
+  duration_ms: 384.40575
+  type: 'test'
+  ...
+# Subtest: a returned spear is followed by a real food receipt while another worker clears the field
+ok 56 - a returned spear is followed by a real food receipt while another worker clears the field
+  ---
+  duration_ms: 1307.590834
+  type: 'test'
+  ...
+1..56
+# tests 56
+# suites 0
+# pass 56
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 38294.903958

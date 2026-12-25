@@ -1,0 +1,47 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> test:one
+> node --import ./scripts/game-loader.mjs --test --test-concurrency=1 scripts/stolen-cargo.test.mjs scripts/cargo-custody.test.mjs scripts/loose-material-storage.test.mjs scripts/defense-retreat.test.mjs
+
+✔ production-first death preserves trade items in real parcels, including a full-table retry through ordinary corpse cleanup and reload (15697.115953ms)
+✔ real parcel recovery reserves its worker without self-interruption, direct orders release it, and legacy saves migrate only existing trips (11824.525387ms)
+✔ a wounded defender who breaks during the return still deposits the spear and delivers timber (3896.59685ms)
+✔ an automatic fallback keeps the original emergency loan and locked work (2065.180325ms)
+✔ an explicit retreat can still replace a stand-down without duplicating the weapon (923.583075ms)
+✔ three finite fibre loads unload beside an overfull real cache exactly once, preserving position and save conservation (5979.022547ms)
+✔ volume-nonincreasing physical crafting can process loose fibre without expanding protected capacity or bypassing paid slots (5433.15962ms)
+✔ workload storage blockers use the same actual output and paid-parking rules as execution without mutating jobs (2224.848043ms)
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validDroppedCargoState
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validDroppedCargoState
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validDroppedCargoState
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validDroppedCargoState
+✔ raider killed carrying stolen goods: a finite parcel with the exact amount, owner remembered, nothing created or destroyed (4861.875306ms)
+✔ the owner’s nearest free adult walks there, picks up, returns to the real cache and deposits: stock restored exactly (1655.64741ms)
+✔ a parcel larger than one carry capacity takes several real trips and conserves every unit (1801.315663ms)
+✔ bounded pursuit: owner adults chase a fleeing raider within a time cap, then stand down to prior work (1586.648601ms)
+✔ save and reload in the middle of retrieval: claim, walk, carry and deposit survive; strict validation passes (4977.819442ms)
+✔ old saves load: no field means no parcels; malformed state is rejected (2990.595368ms)
+✔ two units claiming one parcel never duplicate goods; unreachable and ineligible claims record reasons (2117.990533ms)
+✔ finders keepers: another team takes an unclaimed parcel only after the owner grace period; owner-first (1428.996302ms)
+✔ end to end: owners chase an armed raider, defeat it, and bring the stolen load home (2612.431911ms)
+✔ simultaneous parcels reserve distinct adults in stable order and respect unavailable hands (559.686349ms)
+✔ a recovered bulk item carrier killed on its return drops exactly the same goods, even after strict reload (1584.420648ms)
+✔ a returning robber with a full parcel table retains all marked bulk goods on the body until a local parcel slot opens (1162.45818ms)
+✔ a move order preserves owned cordage through death and Continue (current pickup) (1116.172286ms)
+✔ a move order preserves owned cordage through death and Continue (legacy return) (1921.473114ms)
+✔ a move order preserves owned cordage through death and Continue (legacy return with full marks) (2318.414221ms)
+✔ a foreign finder leaves unbanded pottery on the ground until there is a mark slot (1531.2821ms)
+✔ ordinary unloading retires raid provenance before unrelated ore is picked up and saved (1655.409319ms)
+✔ a blocked unload and a partial unload keep custody of the goods still in hand (809.455301ms)
+ℹ tests 26
+ℹ suites 0
+ℹ pass 26
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 103636.744883

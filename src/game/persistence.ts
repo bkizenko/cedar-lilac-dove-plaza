@@ -2,6 +2,8 @@ import {validCalledUp} from './calledUp';
 import {ARRIVAL_RULES} from './civs/arrivals';
 import {releaseShortLoad,validQuotedJourney,validTreatyJourney} from './deals/validation';
 import {validSoldierLife} from './soldierLife';
+import {validShield} from './arms/shields';
+import {validQuiver,validQuivers} from './arms/quiver';
 import {isTownGoal} from './townGoal';
 import {validPlayerTactical} from './playerTactical';
 import {validBattleState} from './battleState';
@@ -68,7 +70,8 @@ import{validObservedClaims}from'./frontiers';
 import{dropStaleJourneys,validObservedSettlements}from'./settlementKnowledge';
 import{validPracticalHelpers}from'./practicalHelpers';
 import{validTradeIntelState}from'./tradeIntel';
-import{validFibreState}from'./fibre';
+import{FIBRE_RULES,validFibreState}from'./fibre';
+import{hasTaskCommitment}from'./workCommitments';
 import {validScoutProvisions} from './scoutProvisions';
 import {validProductionPractice} from './productionPractice';
 import {validOrders} from './batchOrders';
@@ -121,7 +124,7 @@ import {validRivalCompetence} from './rivalCompetence';
 import {validRivalInvasion} from './rivalInvasion';
 import {validWildPlantState,repairWildPlantSnapshot} from "./ecology";
 import {validTowerPlatformState} from './towerPlatforms';
-import {validProductionState,PRODUCTION_RECIPES} from './production';
+import {validProductionState,PRODUCTION_RECIPES,type ProductionProject} from './production';
 import {validBuildingStores} from './buildingStores';
 import {validWildCraftState} from './wildCraft';
 import {discountQuarryPlans} from "./mining";
@@ -156,7 +159,7 @@ import {weatherWaterLevel} from "./hydrology";
 import {reconcileTradeReservations} from "./tradeReservations";
 import {carcassStateIssue,HUNTING_FLIGHT_RULES,HUNTING_WEAPONS,HUNTING_TRACKING_RULES,HUNTING_HAZARD_RULES} from "./hunting";
 import {validFarmToolUnit} from "./farmTools";
-import {validWorkToolsUnit} from "./workTools";
+import {migrateLegacyAxeWear,validWorkToolsUnit} from "./workTools";
 import {validHaulageUnit,validHaulageTribe} from "./haulage";
 import { DISCOVERIES, TRADITIONS, TRADITION_COST } from "./discovery";
 import { Game } from "./sim";
@@ -415,6 +418,52 @@ function validExpansionPosts(b:Building,e:NonNullable<Building['expansion']>){
   });
 }
 
+/** Older saves sometimes stored only one side of the worker / paid-batch link. */
+function restoreProductionLinks(s:GameState){
+  const issued=(id:unknown)=>typeof id==='number'&&Number.isSafeInteger(id)&&id>0&&id<s.nextId;
+  if(s.production===undefined){
+    for(const worker of s.units){
+      if(issued(worker.productionProjectId))delete worker.productionProjectId;
+      if(issued(worker.productionApprentice?.projectId))delete worker.productionApprentice;
+    }
+    return;
+  }
+  if(!Array.isArray(s.production?.projects))return;
+  const assignments=new Map<number,ProductionProject|null>();
+  for(const project of s.production.projects){
+    if(!project||project.actorId===null||!issued(project.actorId)||project.phase==='complete'||project.phase==='lost')continue;
+    assignments.set(project.actorId,assignments.has(project.actorId)?null:project);
+  }
+  for(const worker of s.units){
+    const project=assignments.get(worker.id);
+    if(worker.productionProjectId===undefined&&project?.team===worker.team&&issued(project.id))
+      worker.productionProjectId=project.id;
+  }
+}
+
+/** Recover the worker's physical load when an older snapshot omitted the optional fibre ledger. */
+function restoreOrphanFibreWork(s:GameState){
+  if(s.fibre!==undefined)return;
+  for(const worker of s.units){
+    const work=worker.fibreWork;
+    if(!work||!Number.isSafeInteger(work.patchId)||work.patchId<=0||work.patchId>=s.nextId||
+       !['outbound','harvesting','returning'].includes(work.phase)||!num(work.progress)||
+       work.progress<0||work.progress>FIBRE_RULES.harvestSeconds||
+       (work.target!==FIBRE_RULES.fibreTripBase&&work.target!==FIBRE_RULES.fibreTripWithBasket)||
+       ![0,FIBRE_RULES.batch,FIBRE_RULES.fibreTripWithBasket].includes(work.loaded)||
+       work.loaded>work.target||work.loaded!==(worker.itemCargo?.plantFibre??0)||
+       work.phase==='returning'&&work.loaded===0||work.paused!==undefined&&typeof work.paused!=='boolean')continue;
+    delete worker.fibreWork;
+    // Fibre uses Hold internally while carrying. Preserve explicit and higher-priority duties.
+    if(!work.paused&&worker.hp>0&&worker.type==='worker'&&worker.order==='hold'&&
+       !worker.stationOnArrival&&!worker.standingGuard&&!worker.emergency&&!worker.demobilizing&&
+       !worker.recalled&&!worker.escortId&&!worker.buildOrder&&!hasTaskCommitment(worker)){
+      worker.order=work.loaded>0?'return':'idle';
+      worker.workReason=work.loaded>0?'Bringing carried fibre to storage':'Fibre source record unavailable';
+    }
+  }
+}
+
 function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[][]) {
   if (!obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)) fail("!obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)");
   if(raw.cargoVersion!==undefined&&raw.cargoVersion!==1)fail("raw.cargoVersion!==undefined&&raw.cargoVersion!==1");
@@ -456,6 +505,7 @@ function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[
   if(s.worldOptions?.chunkTerrainVersion!==undefined&&(s.worldgenVersion<21||s.worldOptions.chunkTerrainVersion!==1||(s.worldOptions.chunkTerrainScale!==undefined&&!(typeof s.worldOptions.chunkTerrainScale==='number'&&s.worldOptions.chunkTerrainScale>=1&&s.worldOptions.chunkTerrainScale<=64))))fail("s.worldOptions?.chunkTerrainVersion!==undefined&&(s.worldgenVersion<21||s.worldO…");
   if(s.worldOptions?.geologyVersion!==undefined&&(s.worldgenVersion<21||s.worldOptions.geologyVersion!==1))fail("s.worldOptions?.geologyVersion!==undefined&&(s.worldgenVersion<21||s.worldOption…");
   if(s.worldOptions?.mountainVersion!==undefined&&(s.worldgenVersion<21||s.worldOptions.mountainVersion!==1))fail("mountainVersion");
+  if(s.worldOptions?.ownShoresVersion!==undefined&&(s.worldgenVersion<21||s.worldOptions.ownShoresVersion!==1))fail("ownShoresVersion");
   if(s.worldOptions?.outerIslesVersion!==undefined&&(s.worldgenVersion<21||s.worldOptions.outerIslesVersion!==1))fail("outerIslesVersion");
   if(s.worldOptions?.airless!==undefined&&(s.worldgenVersion<21||s.worldOptions.airless!==1))fail("airless");
   if(s.worldOptions?.startSiteVersion!==undefined&&(s.worldgenVersion<21||s.worldOptions.startSiteVersion!==1))fail("startSiteVersion");
@@ -514,7 +564,9 @@ function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[
   if(!validTradeIntelState(s))fail("validTradeIntelState");
   if(Array.isArray(s.tribes))trimOrigins(s.tribes);
   if(Array.isArray(s.units))dropStaleJourneys(s.units,s);
+  if(!strict)restoreOrphanFibreWork(s);
   if(!validFibreState(s))fail("validFibreState");
+  if(!strict)restoreProductionLinks(s);
   if(!validProductionState(s))fail("validProductionState");
   if(!validBuildingStores(s))fail("validBuildingStores");
   if(!validWildCraftState(s))fail("validWildCraftState");
@@ -523,6 +575,7 @@ function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[
   if(!validCapturedKnowledgeState(s,key=>Object.hasOwn(PRODUCTION_RECIPES,key)))fail("validCapturedKnowledgeState");
   if(!validCampMoveState(s))fail("validCampMoveState");
   if(!validCultivationEvidence(s))fail("validCultivationEvidence");
+  if(!validQuivers(s,s.world?.size?s.world.size/2:4096)||s.armsGoods!==undefined&&s.armsGoods!==1||s.winterTraining!==undefined&&typeof s.winterTraining!=='boolean')fail("validQuivers");
   if(!validOrders(s.batchOrders,s.equipmentOrders)||!validSkillModel(s))fail("validSkillModel");
   if(!validObservedMethods(s))fail("validObservedMethods");
   if(!validStructureKnowledge(s))fail("validStructureKnowledge");
@@ -796,6 +849,7 @@ function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[
     if(u.constructionQueue!==undefined&&u.team!==0)delete u.constructionQueue; // someone who changed sides leaves the player's building list behind; it refused whole villages
     if(u.constructionQueue!==undefined){const q=u.constructionQueue;if(!obj(q)||u.team!==0||!Array.isArray(q.sites)||q.sites.length<1||q.sites.length>64||new Set(q.sites).size!==q.sites.length||q.sites.some((id:unknown)=>!Number.isSafeInteger(id)||Number(id)<1)||q.paused!==undefined&&q.paused!==true||Object.keys(q).some(k=>!['sites','paused'].includes(k)))fail("!obj(q)||u.team!==0||!Array.isArray(q.sites)||q.sites.length<1||q.sites.length>6…");}
     if(u.standingGuard!==undefined&&u.standingGuard!==true)delete u.standingGuard;
+    if(u.wildlifeStandDown!==true||!u.autoDefenseHunt||!u.militia)delete u.wildlifeStandDown;
     if(u.profession!==undefined&&!['farming','herding','hunting','fishing','foraging','woodcutting','mining','building','hauling','pottery','weaving','smithing','tanning','toolmaking','cooking','healing','sailing','trading','leading','fighting','shipwright','riding'].includes(u.profession))fail('Unknown profession');
     if (u.workCheckAt !== undefined && !num(u.workCheckAt)) fail("u.workCheckAt !== undefined && !num(u.workCheckAt)");
     if (u.retryWorkAt !== undefined && !num(u.retryWorkAt)) fail("u.retryWorkAt !== undefined && !num(u.retryWorkAt)");
@@ -871,6 +925,7 @@ function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[
       if(!obj(ride)||!b||b.team!==u.team||u.haulage!=='canoe'||!['boarding','aboard','landing'].includes(ride.phase)||ride.phase==='landing'&&(!num(ride.x)||!num(ride.z)||Math.abs(ride.x)>HALF||Math.abs(ride.z)>HALF))fail("!obj(ride)||!b||b.team!==u.team||u.haulage!=='canoe'||!['boarding','aboard','lan…");
     }
     if(!validHaulageUnit(u)||!validFarmToolUnit(u))fail("!validHaulageUnit(u)||!validFarmToolUnit(u)");
+    if(!strict)migrateLegacyAxeWear(u);
     if(!validWorkToolsUnit(u))fail("!validWorkToolsUnit(u)");
     if(u.fullWeaponKit!==undefined&&(u.fullWeaponKit!==true||!u.militia||!['spearman','swordsman','archer'].includes(u.type)))fail('Invalid personal weapons');
     if(u.bladeMaterial!==undefined&&!['bronzeBlade','ironBlade','steelBlade'].includes(u.bladeMaterial))fail('Invalid equipped blade material');
@@ -883,7 +938,7 @@ function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[
     if(u.packAnimal!==undefined){const a=u.packAnimal;if(u.haulage!=="pack"||!validPackAnimal(a,s.time,s)||a.id>=s.nextId||a.id===u.id||s.wildlife.some((c:any)=>c.id===a.id)||s.livestock?.some((c:any)=>c.id===a.id)||s.units.some((p:any)=>p!==u&&(p.id===a.id||p.packAnimal?.id===a.id))||s.buildings.some((b:any)=>b.id===a.id))fail("u.haulage!==pack||!validPackAnimal(a,s.time,s)||a.id>=s.nextId||a.id===u.id||s.w…");}
     if(u.copperStudy!==undefined){const p=u.copperStudy;if(!obj(p)||!Number.isSafeInteger(p.workplace)||p.workplace<1||!num(p.progress)||p.progress<0||p.progress>90||(p.paused!==undefined&&typeof p.paused!=="boolean"))fail("!obj(p)||!Number.isSafeInteger(p.workplace)||p.workplace<1||!num(p.progress)||p.…");}
     if(u.plantingWork!==undefined){const p=u.plantingWork;if(!obj(p)||!Number.isSafeInteger(p.treeId)||p.treeId<1||!num(p.progress)||p.progress<0||p.progress>12)fail("!obj(p)||!Number.isSafeInteger(p.treeId)||p.treeId<1||!num(p.progress)||p.progre…");}
-    if(u.weaponWork!==undefined){const w=u.weaponWork;if(!obj(w)||!["spear","bow","blade"].includes(w.kind)||!num(w.progress)||!num(w.duration)||w.duration<1||w.duration>180||w.progress<0||w.progress>w.duration||!Number.isSafeInteger(w.workplace)||w.workplace<1||(w.paused!==undefined&&typeof w.paused!=="boolean"))fail("!obj(w)||![spear,bow,blade].includes(w.kind)||!num(w.progress)||!num(w.dur…");}
+    if(u.weaponWork!==undefined){const w=u.weaponWork;if(!obj(w)||!["spear","bow","blade","arrows","shield"].includes(w.kind)||w.material!==undefined&&!["hideShield","woodShield","bronzeShield"].includes(w.material)||!num(w.progress)||!num(w.duration)||w.duration<1||w.duration>180||w.progress<0||w.progress>w.duration||!Number.isSafeInteger(w.workplace)||w.workplace<1||(w.paused!==undefined&&typeof w.paused!=="boolean"))fail("!obj(w)||![spear,bow,blade].includes(w.kind)||!num(w.progress)||!num(w.dur…");}
     if(u.studyCrop!==undefined&&!CROPS.includes(u.studyCrop))fail("u.studyCrop!==undefined&&!CROPS.includes(u.studyCrop)");
     if(u.expedition!==undefined&&!validExpeditionProvisions(u.expedition,{time:s.time,worldHalf:HALF,teamCount:s.tribes.length,nextId:s.nextId}))fail("u.expedition!==undefined&&!validExpeditionProvisions(u.expedition,{time:s.time,w…");
     if(u.scout!==undefined&&(!obj(u.scout)||!rivalTeam(u.team)&&!handedOver(s,u,'residentIds')||!Number.isSafeInteger(u.scout.legs)||u.scout.legs<0||u.scout.legs>1000||typeof u.scout.returning!=="boolean"||u.scout.preparing!==undefined&&u.scout.preparing!==true))fail("u.scout!==undefined&&(!obj(u.scout)||!rivalTeam(u.team)&&!handedOver(s,u,'reside…");
@@ -940,6 +995,7 @@ function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[
     if(u.playerTactical!==undefined&&!validPlayerTactical(u.playerTactical,HALF,s.nextId))fail("invalid player tactical order");
     if(!validBattleState(u,HALF))fail("invalid battle nerve or retreat");
     if(!validCalledUp(u))fail("invalid call to arms");
+    if(!validShield(u.shield)||!validQuiver(u))fail("invalid shield or quiver");
     if(!validSoldierLife(u,HALF))fail("invalid kept arms or drill");
     if(u.townGoal!==undefined&&!isTownGoal(u.townGoal))fail("invalid war goal");
     if (u.attackDestination != null) {
@@ -1180,6 +1236,7 @@ function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[
     numbers(p, ["x", "y", "z", "tx", "ty", "tz", "speed", "life", "dmg", "team"]);
     if(p.attackerId!==undefined&&(!Number.isSafeInteger(p.attackerId)||p.attackerId<1||p.attackerId>=s.nextId))fail("p.attackerId!==undefined&&(!Number.isSafeInteger(p.attackerId)||p.attackerId<1||…");
     if(p.conflictIntent!==undefined&&!['loot','capture','occupy','dominate'].includes(p.conflictIntent))fail("p.conflictIntent!==undefined&&!['loot','capture','occupy','dominate'].includes(p…");
+    for(const k of ['vx','vy','vz','meant'] as const)if(p[k]!==undefined&&!(typeof p[k]==='number'&&Number.isFinite(p[k])&&Math.abs(p[k]!)<1e3))fail('arrow flight');
     if(p.stray!==undefined&&p.stray!==true)fail("p.stray!==undefined&&p.stray!==true");
     if(p.wildlifeTargetId!==undefined&&(!Number.isSafeInteger(p.wildlifeTargetId)||p.wildlifeTargetId<1||p.wildlifeTargetId>=s.nextId||!['stone','bow'].includes(p.huntingWeapon)||p.target!==null||p.conflictIntent!==undefined||p.attackerId===undefined||p.speed!==HUNTING_WEAPONS[p.huntingWeapon as 'bow'|'stone'].speed||p.dmg!==HUNTING_WEAPONS[p.huntingWeapon as 'bow'|'stone'].damage))fail("p.wildlifeTargetId!==undefined&&(!Number.isSafeInteger(p.wildlifeTargetId)||p.wi…");
     if(p.wildlifeTargetId!==undefined){const v=p.huntingVelocity;if(!obj(v)||![v.x,v.y,v.z].every(num)||Math.abs(Math.hypot(v.x,v.y,v.z)-p.speed)>.001||p.life<0||p.life>HUNTING_FLIGHT_RULES.maxFlightSeconds)fail("!obj(v)||![v.x,v.y,v.z].every(num)||Math.abs(Math.hypot(v.x,v.y,v.z)-p.speed)>.0…");}
@@ -1243,7 +1300,8 @@ function readPayload(raw:unknown){
     const r=raw as {version?:unknown;state?:any};
     if(!obj(r)||r.version!==SAVE_VERSION||!obj(r.state)||!Array.isArray(r.state.units)||!Array.isArray(r.state.buildings))throw e;
     // First the quick way: when a named part of the check refuses, only the records that part refuses are left out, together.
-    const named:Mend[]=[],blank=Game.prototype.blank(0) as any;let state=structuredClone(r.state),again:unknown=e;
+    const named:Mend[]=[],blank=Game.prototype.blank(0) as any,state=structuredClone(r.state);
+    let again:unknown=e;
     for(let i=0;i<12&&again;i++){const reason=again instanceof SaveRejection?again.reason:'',fn=STATE_VALIDATORS.get(reason);
       let entry:SaveRepairEntry|null=null;if(fn)try{entry=repairSnapshotState(state,reason,fn,blank);}catch{entry=null;}
       if(!entry)break;for(const t of entry.targets)for(let n=0;n<t.dropped;n++)named.push({what:t.field.replace(/([A-Z])/g,' $1').toLowerCase(),reason});

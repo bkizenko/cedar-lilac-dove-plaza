@@ -1,0 +1,38 @@
+> typecheck
+> tsc --noEmit
+
+
+local
+bundle-smoke: <repo>/.play/clearing25/local
+  entries: local-play-D1vmMM6Q.js
+  main realm: 8 chunk(s) evaluated, 0 failure(s)
+  worker simulation.worker-DFbWk0sv.js: ok
+  worker autosave.worker-CoAr2-SG.js: ok
+bundle-smoke OK: 10 chunk(s) evaluated without a load-time exception.
+
+hosted
+Stylesheets verified: 2; restored exact emitted assets: 1
+bundle-smoke: <repo>/.play/clearing25/hosted/.vercel/output
+  entries: index-JDFkQerH.js, routes-Cp3XD2rm.js, itemGeometry-DwxCDFV0.js, table-BkQQCJQ0.js, armor-CSGyhgi8.js, constants-BpHLxiyk.js, civPeople-CYLpMJLa.js, speech-L5vppttW.js, civGenerator-BR5BtUBG.js, peopleLook-DOK1sxup.js
+  main realm: 18 chunk(s) evaluated, 0 failure(s)
+  worker simulation.worker-DFbWk0sv.js: ok
+  worker autosave.worker-CoAr2-SG.js: ok
+bundle-smoke OK: 20 chunk(s) evaluated without a load-time exception.
+
+Isolated local Chrome 1280 x 720
+New game {
+  seed: -1699506992,
+  pop: 5,
+  periods: [ 0, 0, 0, 0 ],
+  simErrors: 0,
+  campaign: true
+}
+Expansion Raise the first town hall to expand. { x: 118, y: 541.5625, width: 1044, height: 22.390625 }
+Save { saved: true, message: 'Village saved' }
+Continue {
+  seed: -1699506992,
+  pop: 5,
+  periods: [ 0, 0, 0, 0 ],
+  simErrors: 0,
+  campaign: true
+} page errors []
