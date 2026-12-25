@@ -1,0 +1,6 @@
+typecheck	ok
+hud-docks-layout.test.mjs	ok	# pass 8
+civ-theme.test.mjs	ok	# pass 7
+moment-feed.test.mjs	ok	# pass 7
+grow-strip.test.mjs	ok	# pass 6
+compact-hud.test.mjs	ok	# pass 5
