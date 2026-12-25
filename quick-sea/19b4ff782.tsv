@@ -1,0 +1,128 @@
+typecheck	ok
+sea-ponds.test.mjs	ok	# pass 2
+sea-harbour.test.mjs	FAILED
+sea-harbour.test.mjs	not ok 2 - harbour-size: a cargo larger than the ship goes over in several voyages and nothing is lost
+sea-harbour.test.mjs	  ---
+sea-harbour.test.mjs	  duration_ms: 2010.294317
+sea-harbour.test.mjs	  type: 'test'
+sea-harbour.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/sea-harbour.test.mjs:31:1'
+sea-harbour.test.mjs	  failureType: 'testCodeFailure'
+sea-harbour.test.mjs	  error: '36'
+sea-harbour.test.mjs	  code: 'ERR_ASSERTION'
+sea-harbour.test.mjs	  name: 'AssertionError'
+sea-harbour.test.mjs	  expected: true
+sea-harbour.test.mjs	  actual: false
+sea-harbour.test.mjs	  operator: '=='
+sea-harbour.test.mjs	  stack: |-
+sea-harbour.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/sea-harbour.test.mjs:33:67)
+sea-harbour.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+sea-harbour.test.mjs	--
+sea-harbour.test.mjs	not ok 4 - harbour-convoy: more than one hold and more than one ship: they share the cargo and sail together
+sea-harbour.test.mjs	  ---
+sea-harbour.test.mjs	  duration_ms: 1092.267135
+sea-harbour.test.mjs	  type: 'test'
+sea-harbour.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/sea-harbour.test.mjs:40:1'
+sea-harbour.test.mjs	  failureType: 'testCodeFailure'
+sea-harbour.test.mjs	  error: |-
+sea-harbour.test.mjs	    Expected values to be strictly equal:
+sea-harbour.test.mjs	    
+sea-harbour.test.mjs	    1 !== 2
+sea-harbour.test.mjs	    
+sea-harbour.test.mjs	  code: 'ERR_ASSERTION'
+sea-harbour.test.mjs	  name: 'AssertionError'
+sea-harbour.test.mjs	  expected: 2
+sea-harbour.test.mjs	  actual: 1
+sea-raiders.test.mjs	ok	# pass 3
+boat-selection.test.mjs	FAILED
+boat-selection.test.mjs	not ok 1 - scripts/boat-selection.test.mjs
+boat-selection.test.mjs	  ---
+boat-selection.test.mjs	  duration_ms: 4158.435597
+boat-selection.test.mjs	  type: 'test'
+boat-selection.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/boat-selection.test.mjs:1:1'
+boat-selection.test.mjs	  failureType: 'testCodeFailure'
+boat-selection.test.mjs	  exitCode: 1
+boat-selection.test.mjs	  signal: ~
+boat-selection.test.mjs	  error: 'test failed'
+boat-selection.test.mjs	  code: 'ERR_TEST_FAILURE'
+boat-selection.test.mjs	  ...
+boat-selection.test.mjs	1..1
+boat-selection.test.mjs	# tests 1
+boat-selection.test.mjs	# suites 0
+boat-selection.test.mjs	# pass 0
+naval-fleet.test.mjs	ok	# pass 11
+riverboats.test.mjs	ok	# pass 8
+sea-war.test.mjs	FAILED
+sea-war.test.mjs	not ok 7 - sea-landing: a host with no dry way goes in the ships, fights ashore, and the ships bring the living home
+sea-war.test.mjs	  ---
+sea-war.test.mjs	  duration_ms: 15093.484935
+sea-war.test.mjs	  type: 'test'
+sea-war.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/sea-war.test.mjs:54:1'
+sea-war.test.mjs	  failureType: 'testCodeFailure'
+sea-war.test.mjs	  error: '17 land Recall: no reachable hearth or store — a crossing or clear route is needed,20 land Recall: no reachable hearth or store — a crossing or clear route is needed,17 land Recall: no reachable hearth or store — a crossing or clear route is needed,11 land Recall: no reachable hearth or store — a crossing or clear route is needed,18 land Recall: no reachable hearth or store — a crossing or clear route is needed,18 land Recall: no reachable hearth or store — a crossing or clear route is needed,18 land Recall: no reachable hearth or store — a crossing or clear route is needed,14 land Recall: no reachable hearth or store — a crossing or clear route is needed,9 land Recall: no reachable hearth or store — a crossing or clear route is needed,12 land Recall: no reachable hearth or store — a crossing or clear route is needed,10 land Recall: no reachable hearth or store — a crossing or clear route is needed,16 land Recall: no reachable hearth or store — a crossing or clear route is neededundefined'
+sea-war.test.mjs	  code: 'ERR_ASSERTION'
+sea-war.test.mjs	  name: 'AssertionError'
+sea-war.test.mjs	  expected: true
+sea-war.test.mjs	  actual: false
+sea-war.test.mjs	  operator: '=='
+sea-war.test.mjs	  stack: |-
+sea-war.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/sea-war.test.mjs:59:9)
+sea-war.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+water-highway.test.mjs	FAILED
+water-highway.test.mjs	not ok 1 - water-hold: a bigger hull holds more at once; the bargain itself may be larger than any hold
+water-highway.test.mjs	  ---
+water-highway.test.mjs	  duration_ms: 6082.871495
+water-highway.test.mjs	  type: 'test'
+water-highway.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/water-highway.test.mjs:21:1'
+water-highway.test.mjs	  failureType: 'testCodeFailure'
+water-highway.test.mjs	  error: '95,95,95'
+water-highway.test.mjs	  code: 'ERR_ASSERTION'
+water-highway.test.mjs	  name: 'AssertionError'
+water-highway.test.mjs	  expected: true
+water-highway.test.mjs	  actual: false
+water-highway.test.mjs	  operator: '=='
+water-highway.test.mjs	  stack: |-
+water-highway.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/water-highway.test.mjs:25:90)
+water-highway.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+commerce.test.mjs	ok	# pass 7
+deals.test.mjs	ok	# pass 12
+land-trade-carriers.test.mjs	FAILED
+land-trade-carriers.test.mjs	not ok 1 - a two-cart shipment can bypass the nearer foot carriers and save both legs
+land-trade-carriers.test.mjs	  ---
+land-trade-carriers.test.mjs	  duration_ms: 1948.387858
+land-trade-carriers.test.mjs	  type: 'test'
+land-trade-carriers.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/land-trade-carriers.test.mjs:70:1'
+land-trade-carriers.test.mjs	  failureType: 'testCodeFailure'
+land-trade-carriers.test.mjs	  error: |-
+land-trade-carriers.test.mjs	    Expected values to be strictly deep-equal:
+land-trade-carriers.test.mjs	    + actual - expected
+land-trade-carriers.test.mjs	    
+land-trade-carriers.test.mjs	    + Set(6) {
+land-trade-carriers.test.mjs	    +   691,
+land-trade-carriers.test.mjs	    +   692,
+land-trade-carriers.test.mjs	    +   693,
+land-trade-carriers.test.mjs	    +   694,
+land-trade-carriers.test.mjs	--
+land-trade-carriers.test.mjs	not ok 2 - nearby workers keep small shipments, and carts committed elsewhere stay home
+land-trade-carriers.test.mjs	  ---
+land-trade-carriers.test.mjs	  duration_ms: 2515.792729
+land-trade-carriers.test.mjs	  type: 'test'
+land-trade-carriers.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/land-trade-carriers.test.mjs:98:1'
+land-trade-carriers.test.mjs	  failureType: 'testCodeFailure'
+land-trade-carriers.test.mjs	  error: |-
+land-trade-carriers.test.mjs	    Expected values to be strictly equal:
+land-trade-carriers.test.mjs	    
+land-trade-carriers.test.mjs	    '' !== 'too-heavy'
+land-trade-carriers.test.mjs	    
+land-trade-carriers.test.mjs	  code: 'ERR_ASSERTION'
+land-trade-carriers.test.mjs	  name: 'AssertionError'
+land-trade-carriers.test.mjs	  expected: 'too-heavy'
+land-trade-carriers.test.mjs	  actual: ''
+coastal-trade.test.mjs	ok	# pass 9
+foreign-boat-attack.test.mjs	ok	# pass 5
+trade-needs.test.mjs	ok	# pass 27
+intact-boat-handover.test.mjs	ok	# pass 5
+road-and-shipwright.test.mjs	ok	# pass 10
+save-always-opens.test.mjs	ok	# pass 15
+ships-sections.test.mjs	ok	# pass 6
+naval-owner-controls.test.mjs	ok	# pass 4
+rival-invasion.test.mjs	ok	# pass 13
