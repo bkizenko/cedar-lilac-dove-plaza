@@ -337,7 +337,7 @@ import {wallBite,WALL_TYPES} from "./approach";
 import {FOOD_ROOM,buildingFoodRoom} from "./storeRoom";
 import {tickAutoDefence} from "./autoDefence";
 import {tickAutoClothing} from "./autoClothing";
-import {tickAutoWool} from "./autoWool";import {localAirTemperature as airAt} from "./survivalNeeds";import {tickSnow,spellTemperature,winterWeights,WINTER_RULES} from "./winterWeather";import {snowing} from "./snow";
+import {tickAutoWool} from "./autoWool";import {nextParents,scarcerSex,childSex} from "./couples";import {localAirTemperature as airAt} from "./survivalNeeds";import {tickSnow,spellTemperature,winterWeights,WINTER_RULES} from "./winterWeather";import {snowing} from "./snow";
 import {tickAutoFlint} from "./autoFlint";
 import {tickAutoBronze} from "./autoBronze";
 import {tickAge6Goods} from "./age6Rivals";
@@ -1258,6 +1258,7 @@ export class Game {
     }
     if(team!==3)u.homeHall=residentHall(this,u);
     u.name=citizenName(this.state.seed,u.id,team);
+    u.sex=scarcerSex(this.state.units,team,u.id); // whoever comes is of the sex their people has fewer of
     this.state.units.push(u);
     return u;
   }
@@ -4419,6 +4420,7 @@ export class Game {
           (b) => b.team === tr.id && b.type === "townhall" && b.hp > 0,
         ) ?? (tr.id===0?this.state.buildings.find(b=>b.team===0&&b.type==="hearth"&&b.hp>0&&this.finished(b)):undefined);
         if (!hall) return false;
+        const parents=household?.parents??nextParents(this,tr.id);if(!parents)return false; // a woman and a man who are married and near (couples.ts)
         tr.food -= 16;
         const a = Math.random() * Math.PI * 2;
         const u = this.spawnUnit(
@@ -4429,7 +4431,7 @@ export class Game {
         );
         u.ageT = 0;
         u.maturesAt = this.state.time + 360;
-        u.homeHall=hall.id;{const local=household?.parents??family.filter(p=>!isDependent(this,p)&&(p.homeHall===undefined||p.homeHall===hall.id)&&Math.hypot(p.x-hall.x,p.z-hall.z)<=90);const mother=local.find(p=>p.pregnantUntil!==undefined);if(mother)mother.pregnantUntil=undefined;u.parents=local.filter(p=>p.id!==mother?.id).slice(0,mother?1:2).map(p=>p.id);if(mother)u.parents.unshift(mother.id);}
+        u.homeHall=hall.id;u.sex=childSex(u.id);parents.mother.pregnantUntil=undefined;u.parents=[parents.mother.id,parents.father.id];
         {const heir=family.find(p=>p.originTribe?.gen===0&&u.parents?.includes(p.id));if(heir)u.originTribe={name:heir.originTribe!.name,gen:1};}
         recordSettlementBirth(this,u);
         lifeEvent(this,tr.id,personName(u)+" was born",hall.x,hall.z);

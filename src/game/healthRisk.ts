@@ -3,6 +3,7 @@
  *  residents and a marshy low site; a dry, slightly raised site near (not in) water lowers it. */
 import {lamePace,lameWork} from './injuries';
 import {eraIllness} from './eras/hooks';
+import {nextParents} from './couples';
 import {bathHealth} from './ages/serving';
 import type {Game} from './sim';
 import type {Unit} from './types';
@@ -77,7 +78,7 @@ export function beginPregnancy(g:Game,team:number,secondsToBirth:number){
  // AUTO4 (BT7-5): a birth round that failed its food gate never reached takeMother, so the flag stayed on its woman for good (4 workers carried terms 240-900 s in the past).
  // With Auto work on, an expired term is cleared before the next mother is picked; the unit already counts as not pregnant (isPregnant reads the clock).
  if(g.state.autoWorkEnabled===true)for(const u of g.state.units)if(u.team===team&&u.pregnantUntil!==undefined&&u.pregnantUntil<=g.state.time)u.pregnantUntil=undefined;
- const mother=g.state.units.find(u=>u.team===team&&u.hp>0&&u.type==='worker'&&!u.prisoner&&!isDependent(g,u)&&!u.sickUntil&&!isPregnant(g,u)&&u.maturesAt===undefined);
+ const mother=nextParents(g,team)?.mother;if(mother&&isPregnant(g,mother))return;
  if(mother)mother.pregnantUntil=g.state.time+Math.max(30,Math.min(HEALTH_RULES.pregnancySeconds,secondsToBirth));
 }
 export function takeMother(g:Game,team:number){const m=g.state.units.find(u=>u.team===team&&u.hp>0&&u.pregnantUntil!==undefined);if(m)m.pregnantUntil=undefined;return m;}

@@ -13,6 +13,7 @@ import {notifySocietyEvent} from '../extensions';
 import {noteMarriage} from '../societyRuntime';
 import {noteArrivals,noteDepartures} from '../societyCivicRuntime';
 import {isRivalTeam} from '../factions';
+import {mateOf,scarcerSex,sexOf} from '../couples';
 import {lifeEvent} from '../communities';
 
 export const MEETING={/** camps this close share a ground */near:62,every:4,swap:12,trust:.08,kin:.14,quarrel:.06,/** trust before families agree to a match */match:.18,/** grown people a band must keep */keep:4,/** trust and food at the fires at which two camps feast together, and the part of the food it takes */feast:{trust:.2,food:30,share:.2,gain:.1}} as const;
@@ -34,7 +35,7 @@ function match(g:Game,a:SeasonCamp,b:SeasonCamp):Unit|null{
  if(Math.min(societyRelation(g,a.team,b.team).trust,societyRelation(g,b.team,a.team).trust)<MEETING.match)return null;
  const free=(t:number)=>adults(g,t).length-MEETING.keep,[from,to]=free(a.team)>=free(b.team)?[a,b]:[b,a];
  if(free(from.team)<1||reserveSeconds(g,to.team)<60||g.popNow(to.team)>=g.popCap(to.team)+2)return null;
- const u=people(g,from).filter(u=>!tied(g,u)&&!u.selected).sort((p,q)=>(q.maturesAt??0)-(p.maturesAt??0)||q.id-p.id)[0];if(!u||people(g,from).length<2)return null;
+ const lacks=scarcerSex(g.state.units,to.team,0),byId=new Map(g.state.units.map(u=>[u.id,u])),u=people(g,from).filter(u=>!tied(g,u)&&!u.selected&&!mateOf(u,byId)).sort((p,q)=>Number(sexOf(q)===lacks)-Number(sexOf(p)===lacks)||(q.maturesAt??0)-(p.maturesAt??0)||q.id-p.id)[0];if(!u||people(g,from).length<2)return null;
  from.members=from.members.filter(id=>id!==u.id);u.team=to.team;u.seasonCampId=to.id;to.members.push(u.id);u.homeHall=undefined;u.homeCamp=undefined;u.job=null;u.jobLock=false;u.selected=false;u.node=null;u.target=null;g.invalidateRoute(u);
  noteArrivals(g,to.team,1,false);noteDepartures(g,from.team,1);noteMarriage(g,from.team,to.team);notifySocietyEvent(g,{kind:'joined',team:to.team,from:from.team,unitId:u.id,via:'migrant'});g.workBoard.reset();
  for(const [p,q] of [[a.team,b.team],[b.team,a.team]])nudgeSocietyRelation(g,p,q,{trust:MEETING.kin,grievance:-MEETING.kin});

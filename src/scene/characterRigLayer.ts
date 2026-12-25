@@ -18,6 +18,7 @@ import type {LodTier} from './buildingParts';
 import {individualFor,lodIndividual,roleOf,type Individual,type PeopleLook,type Role} from './peopleLook';
 import {carryStyleFor,quantizeChoice,type CarryChoice} from './carryStyles';
 import {carryLoadParts} from './carryLoads';
+import {sexOf} from '../game/couples';
 import {WORK_PROPS,type WorkProp} from './workMotions';
 
 export type PeopleSet='rig'|'legacy';
@@ -73,7 +74,7 @@ export class CharacterRigLayer{
  private inds=new Map<number,{key:string;ind:Individual}>();
  /** This person's Individual (pure function of society key, unit id and class; cached per unit). */
  private individual(u:UnitLike,cls:BodyClass,look:PeopleLook,ckey:string):Individual{
-  const key=ckey+'|'+cls;let e=this.inds.get(u.id);if(!e||e.key!==key){e={key,ind:individualFor(look,ckey,u.id,cls)};this.inds.set(u.id,e);if(this.inds.size>PEOPLE_RULES.maxBodies*3){for(const k of this.inds.keys()){if(!this.states.has(k))this.inds.delete(k);if(this.inds.size<=PEOPLE_RULES.maxBodies*2)break;}}}
+  const woman=sexOf(u as {id:number;sex?:'f'|'m'})==='f',key=ckey+'|'+cls+(woman?'|f':'');let e=this.inds.get(u.id);if(!e||e.key!==key){e={key,ind:woman?{...individualFor(look,ckey,u.id,cls),beard:'none'}:individualFor(look,ckey,u.id,cls)};this.inds.set(u.id,e);if(this.inds.size>PEOPLE_RULES.maxBodies*3){for(const k of this.inds.keys()){if(!this.states.has(k))this.inds.delete(k);if(this.inds.size<=PEOPLE_RULES.maxBodies*2)break;}}}
   return e.ind;
  }
  private outfitFor(u:UnitLike,cls:BodyClass,w:PeopleWorld,tier:LodTier=0):RigOutfit{
