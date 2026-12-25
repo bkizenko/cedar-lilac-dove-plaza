@@ -17,7 +17,7 @@ import {squadsOf,SQUAD_SIZES} from '../../game/squads';
 import {combatRank} from '../../game/warfare';
 import type {Unit} from '../../game/types';
 import {disciplineWord} from '../../game/soldierLife';
-import {arrowsOf,QUIVER_RULES} from '../../game/arms/quiver';
+import {arrowsOf,gunner,QUIVER_RULES} from '../../game/arms/quiver';
 import {trainingReport} from '../../game/arms/winterTraining';
 import {hasShield,mayCarryShield} from '../../game/arms/shields';
 import {isStoneCamp,stoneProgress} from '../../game/stoneStages';
@@ -282,8 +282,9 @@ const FORMATION_TIP:Record<string,string>={line:'Wide front. Good all round.',we
 const Order=({label,tip,icon,on,onClick,className}:{label:string;tip:string;icon:ReactNode;on?:boolean;onClick:()=>void;className?:string})=><button type="button" className={cx('hw-order',on&&'is-on',className)} aria-pressed={!!on} title={tip} onClick={onClick}>{icon}<span>{label}</span></button>;
 /** What the picked fighters carry: arrows left, shields on arms. */
 function KitChips({units}:{units:readonly Unit[]}){
- const bows=units.filter(u=>u.type==='archer'||u.type==='ranger'),foot=units.filter(mayCarryShield),left=bows.reduce((n,u)=>n+arrowsOf(u),0),shields=foot.filter(hasShield).length,full=bows.length*QUIVER_RULES.full;
+ const bows=units.filter(u=>u.type==='archer'||u.type==='ranger'),guns=units.filter(gunner),shots=guns.reduce((n,u)=>n+arrowsOf(u),0),foot=units.filter(mayCarryShield),left=bows.reduce((n,u)=>n+arrowsOf(u),0),shields=foot.filter(hasShield).length,full=bows.length*QUIVER_RULES.full;
  return <>{bows.length>0&&<span className={cx('hw-chip',left<full*.25&&'t-bad')} title="Arrows left. Bowmen gather fallen ones and fetch more from the stores.">Arrows {left}/{full}</span>}
+ {guns.length>0&&<span className={cx('hw-chip',shots<guns.length*QUIVER_RULES.full*.25&&'t-bad')} title="Shots left. More come from the powder in the stores.">Shots {shots}/{guns.length*QUIVER_RULES.full}</span>}
  {foot.length>0&&<span className="hw-chip" title="Shields stop arrows and blows from the front, and wear out. Make them at a crafting shelter.">Shields {shields}/{foot.length}</span>}</>;
 }
 /** Plain orders for whoever is selected and armed: seven labelled buttons, four formations, the rest folded away. */

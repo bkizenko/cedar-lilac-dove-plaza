@@ -91,6 +91,7 @@ export function answerFromPost(g:Game,u:Unit):boolean{
  if(u.team!==0||!u.stationOnArrival||u.standingGuard||u.conflictIntent==='capture'||u.conflictIntent==='occupy'||u.escortId!==undefined||!fighter(u))return false;
  const m=moments.get(u);let foe:Unit|undefined;
  if(m?.hurtBy!==undefined&&g.state.time-m.hurtAt<=1.5)foe=g.state.units.find(e=>e.id===m.hurtBy);
+ if(!foe&&m?.shotBy!==undefined&&g.state.time-(m.shotAt??-1e9)<=1.5)foe=g.state.units.find(e=>e.id===m.shotBy);
  else if(u.range<8&&g.state.time-(hot.get(g)??-1e9)<1.5){ // the fight has reached the comrades beside us
   let near:number=R.stepUpMeters;eachNear(g,u.x,u.z,near,(e,d)=>{if(d<near&&e.team!==u.team&&e.order==='attack'&&fighter(e)&&!isLeaving(e)&&g.isFoe(u.team,e.team)){near=d;foe=e;}});
  }
@@ -111,7 +112,7 @@ function ownHomes(g:Game,team:number):Point[]{
  const halls=g.state.buildings.filter(b=>b.team===team&&b.hp>0&&!b.plannedCost&&b.build>=1&&(b.type==='townhall'||b.type==='keep'));
  if(halls.length)return halls;const c=team===3?null:g.campOf(team);return c?[c]:[];
 }
-const setNerve=(u:Unit,n:number)=>{if(n>=1)delete u.nerve;else u.nerve=Math.max(0,Math.round(n*1e4)/1e4);};
+export const setNerve=(u:Unit,n:number)=>{if(n>=1)delete u.nerve;else u.nerve=Math.max(0,Math.round(n*1e4)/1e4);};
 /** What wore a fighter's nerve down, so that the reason given is the real one. */
 type Cause={fell:number;odds:number;behind:number;hurt:number;ran:number;dread:number};
 /** a company known for its terror, this near, and what it does to a heart each second */

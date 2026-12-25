@@ -4,19 +4,19 @@ import type {Engine} from '../game/engine';
 import {UNITS} from '../game/constants';
 import {COMBAT_RANKS} from '../game/warfare';
 import {GUNS,GUN_KINDS,isGunKind} from '../game/guns';
-import {applyTune,armySize,ENEMY,enemyTeam,FIELD,FIELD_KINDS,fieldText,kindName,kindStep,mostGuns,PLACES,plainTune,reinforce,setEnemy,TUNES,usualEnemy,type Army,type Enemy,type FieldKind,type FieldSettings,type Place} from '../game/battleField';
+import {ageOfKind,applyTune,armySize,bodyOf,ENEMY,enemyTeam,FIELD,FIELD_KINDS,fieldText,kindName,kindSays,kindStep,mostGuns,PLACES,plainTune,reinforce,setEnemy,TUNES,usualEnemy,type Army,type Enemy,type FieldKind,type FieldSettings,type Place} from '../game/battleField';
 import {fieldSettings,openField,reopen,watchField} from '../game/battleOpen';
 import './BattleSetup.css';
 
-const KINDS:FieldKind[]=[...FIELD_KINDS,...GUN_KINDS];
-const isHorse=(k:FieldKind)=>!isGunKind(k)&&/caval|lancer|horse|chariot|rider|knight|hussar|dragoon|scout/i.test(k+UNITS[k].name);
+const KINDS:FieldKind[]=[...FIELD_KINDS.filter(k=>k!=='arquebusier'&&k!=='rifleman'),...GUN_KINDS];
+const isHorse=(k:FieldKind)=>!isGunKind(k)&&/caval|lancer|horse|chariot|rider|knight|hussar|dragoon|scout/i.test(k+UNITS[bodyOf(k)].name);
 const SORTS:[string,(k:FieldKind)=>boolean][]=[
- ['Foot',k=>!isGunKind(k)&&!isHorse(k)&&UNITS[k].range<8],['Bows and guns',k=>!isGunKind(k)&&!isHorse(k)&&UNITS[k].range>=8],['Horse',isHorse],['Artillery',isGunKind]];
+ ['Foot',k=>!isGunKind(k)&&!isHorse(k)&&UNITS[bodyOf(k)].range<8],['Bows and guns',k=>!isGunKind(k)&&!isHorse(k)&&UNITS[bodyOf(k)].range>=8],['Horse',isHorse],['Artillery',isGunKind]];
 /** Any troops of any time may meet; the field takes the age of the latest of them. */
-const ageOf=(armies:readonly Army[])=>Math.max(3,...armies.flatMap(a=>a.groups.map(g=>isGunKind(g.type)?GUNS[g.type].age:UNITS[g.type].age)));
+const ageOf=(armies:readonly Army[])=>Math.max(3,...armies.flatMap(a=>a.groups.map(g=>ageOfKind(g.type))));
 const READY:[string,Partial<Record<FieldKind,number>>][]=[
  ['Ancient',{spearman:40,archer:20,swordsman:20,cavalry:12,stoneThrower:2}],['Horse',{cavalry:40,archer:15,spearman:15}],
- ['Pike and shot',{pikeman:35,arquebusier:30,cavalry:12,cannon:3}],['Rifles',{rifleman:60,cavalry:10,howitzer:3}]];
+ ['Pike and shot',{pikeman:35,matchlock:30,cavalry:12,cannon:3}],['Rifles',{boltRifle:60,machineGun:4,cavalry:10,howitzer:3}]];
 const made=(of:Partial<Record<FieldKind,number>>,skill:number):Army=>({skill,groups:KINDS.filter(k=>of[k]).map(type=>({type,count:of[type]!}))});
 const KEEP='hearthwild:battle-setup';
 function last():FieldSettings{
@@ -81,7 +81,7 @@ function Side({name,side,army,change}:{name:string;side:'own'|'foe';army:Army;ch
   <div className="bs-row bs-ready" aria-label={`${name}: ready armies`}>{READY.map(([n,of])=><button key={n} type="button" onClick={()=>change(made(of,army.skill))}>{n}</button>)}</div>
   <label className="bs-skill"><span>Skill</span><input type="range" min={0} max={COMBAT_RANKS.length-1} step={1} value={army.skill} aria-valuetext={COMBAT_RANKS[army.skill]} onChange={e=>change({...army,skill:Number(e.target.value)})}/><b>{COMBAT_RANKS[army.skill]}</b></label>
   <div className="bs-kinds">{SORTS.map(([title,has])=>{const list=KINDS.filter(has);return !list.length?null:<div key={title}><h3>{title}</h3>{list.map(k=>{const n=of(k),step=kindStep(k);return <div key={k} className={'bs-kind'+(n?' has':'')}>
-   <span title={isGunKind(k)?GUNS[k].line:undefined}>{kindName(k)}</span>
+   <span title={kindSays(k)||undefined}>{kindName(k)}</span>
    <button type="button" aria-label={`Fewer ${kindName(k)}`} disabled={!n} onClick={()=>put(k,n-step)}><Minus size={16}/></button>
    <input type="number" aria-label={`${name} ${kindName(k)}`} min={0} max={FIELD.most} value={n} onFocus={e=>e.target.select()} onChange={e=>put(k,Number(e.target.value)||0)}/>
    <button type="button" aria-label={`More ${kindName(k)}`} disabled={size>=FIELD.most} onClick={()=>put(k,n+step)}><Plus size={16}/></button></div>;})}</div>;})}</div>
