@@ -44,7 +44,7 @@ test('party offers: named people, reason, expiry, every answer; "elsewhere" disa
 });
 
 test('hall decision: shown for autonomous and breakaway with the report options, not for loyal or expired',()=>{
- const {g,far,rec}=crowded();rec().stage='breakaway';rec().decision={reportId:99,expiresAt:g.state.time+200};
+ const {g,far,rec}=crowded();rec().stage='breakaway';rec().allegiance=0;rec().decision={reportId:99,expiresAt:g.state.time+200};
  let d=hallRows(g).find(x=>x.hall===far.id).decision;assert.ok(d);assert.equal(d.stage,'breakaway');assert.equal(d.expiresIn,200);
  assert.deepEqual(d.options.map(o=>o.choice),['recognise','tribute','coerce','concede']);assert.ok(d.options.every(o=>o.id===`settlements:${far.id}:${o.choice}`));
  assert.equal(settlementsView(g).decisions.length,1);assert.equal(settlementsBadge(g).pending,1);

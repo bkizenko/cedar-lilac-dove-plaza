@@ -2,16 +2,17 @@
 // until it can stand it is not tracked and adds no overstretch.
 import test from 'node:test';import assert from 'node:assert/strict';
 import {setHallCharter,foundDaughterCity} from '../src/game/settlements/daughter.ts';
-import {reviewHall,realmContext,residentCounts} from '../src/game/settlements/runtime.ts';
+import {reviewHall} from '../src/game/settlements/runtime.ts';
+import {realmOf} from '../src/game/settlements/bonds.ts';
 import {levyStep} from '../src/game/settlements/effects.ts';
 import {teamGenome} from '../src/game/languages/drift.ts';
 import {realmFixture,totals} from './settlements-runtime-fixture.mjs';
 
 test('a hall chartered as a daughter city leaves at its review as a friendly society that speaks the same tongue and trades',()=>{
  const{g,far,rec}=realmFixture({request:{languagesVersion:1}});
- const load=realmContext(g,g.state.settlements,residentCounts(g)).load;assert.equal(load,1);
+ const load=realmOf(g,0).load;assert.equal(load,1);
  assert.equal(setHallCharter(g,far.id,'daughter').ok,true);assert.equal(rec().intent,'daughter');assert.equal(levyStep(rec()),0);
- assert.equal(realmContext(g,g.state.settlements,residentCounts(g)).load,0,'a daughter-to-be adds no overstretch');
+ assert.equal(realmOf(g,0).load,0,'a daughter-to-be adds no overstretch');
  const n=g.state.tribes.length,before=totals(g,[0]);g.state.time+=10;
  const out=reviewHall(g,rec());assert.equal(out.left,true);
  const t=g.tribe(n);assert.equal(g.state.buildings.find(b=>b.id===far.id).team,n);
