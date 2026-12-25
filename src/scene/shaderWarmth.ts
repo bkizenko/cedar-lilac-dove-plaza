@@ -4,14 +4,15 @@ import * as THREE from 'three';
 export const WARMTH_RULES={/** After this many pictures it is drawn, ready or not. */longestWaitPictures:90,/** New looks started in one picture; the rest follow in the next. */startsPerPicture:6};
 interface Program{isReady():boolean}
 type Direct=(camera:THREE.Camera,scene:THREE.Scene|null,geometry:THREE.BufferGeometry,material:THREE.Material,object:THREE.Object3D,group:unknown)=>void;
-type Inside=THREE.WebGLRenderer&{renderBufferDirect:Direct;properties:{get(m:THREE.Material):{currentProgram?:Program}}};
+type Inside=Omit<THREE.WebGLRenderer,'renderBufferDirect'|'properties'>&{renderBufferDirect:Direct;properties:{get(m:THREE.Material):{currentProgram?:Program}}};
 export class ShaderWarmth{
+ /** Has a picture been drawn yet? */get running(){return this.on;}
  private known=new WeakSet<THREE.Material>();
  private waiting=new Map<THREE.Material,{object:THREE.Object3D;since:number;started:boolean}>();
  private picture=0;private on=false;private draw:Direct;private own:Direct;private r:Inside;
  /** Only the world itself waits; the passes that finish the picture, and small pictures of other scenes, are always drawn. */
  constructor(renderer:THREE.WebGLRenderer,world:THREE.Scene){
-  this.r=renderer as Inside;this.draw=this.r.renderBufferDirect;
+  this.r=renderer as unknown as Inside;this.draw=this.r.renderBufferDirect;
   this.own=(camera,scene,geometry,material,object,group)=>{if(scene!==world||this.mayDraw(material,object))this.draw.call(this.r,camera,scene,geometry,material,object,group);};
   this.r.renderBufferDirect=this.own;
  }
@@ -33,10 +34,30 @@ export class ShaderWarmth{
   this.on=true;if(!this.waiting.size)return;let left=WARMTH_RULES.startsPerPicture;const before=this.r.getRenderTarget();
   try{for(const [material,w] of this.waiting){
    if(w.started){if(this.picture-w.since>WARMTH_RULES.longestWaitPictures*4)this.waiting.delete(material);continue;}
-   if(left--<=0)break;this.r.setRenderTarget(target);this.r.compile(w.object,camera,scene);w.started=true;
+   if(left--<=0)break;this.r.setRenderTarget(target);this.compileOne(w.object,camera,scene);w.started=true;
   }}finally{this.r.setRenderTarget(before);}
  }
- /** The next picture is drawn whole again: after the drawing surface was lost, or when the way of drawing changed. */
- whole(){this.on=false;this.waiting.clear();}
- dispose(){this.waiting.clear();if(this.r.renderBufferDirect===this.own)this.r.renderBufferDirect=this.draw;}
+ private plan:{todo:THREE.Object3D[];built:Program[];target:THREE.WebGLRenderTarget|null;since:number}|null=null;
+ /** Before the whole world is drawn in another way (straight to the screen, or through the finishing pass) every shader is needed anew. They are built while the old way goes on; `prepared` says when to change over. */
+ prepare(scene:THREE.Scene,target:THREE.WebGLRenderTarget|null){
+  const seen=new Set<string>(),todo:THREE.Object3D[]=[];
+  scene.traverseVisible(o=>{const m=(o as THREE.Mesh).material;if(!m||!(o as THREE.Mesh).geometry)return;const key=(Array.isArray(m)?m:[m]).map(x=>x.uuid).join()+((o as THREE.InstancedMesh).isInstancedMesh?'i':'')+((o as THREE.SkinnedMesh).isSkinnedMesh?'s':'')+(o.receiveShadow?'r':'');if(!seen.has(key)){seen.add(key);todo.push(o);}});
+  this.plan={todo,built:[],target,since:this.picture};
+ }
+ /** Once a picture: a few more shaders are started. True when they are all there, or have taken too long. */
+ prepared(scene:THREE.Scene,camera:THREE.Camera):boolean{
+  const p=this.plan;if(!p)return true;const before=this.r.getRenderTarget();
+  try{if(p.todo.length)this.r.setRenderTarget(p.target);for(let left=WARMTH_RULES.startsPerPicture;left>0&&p.todo.length;left--){const o=p.todo.pop()!;for(const m of this.compileOne(o,camera,scene)){const x=this.r.properties.get(m).currentProgram;if(x)p.built.push(x);}}}
+  finally{this.r.setRenderTarget(before);}
+  if(p.todo.length)return false;
+  if(this.picture-p.since<WARMTH_RULES.longestWaitPictures*2&&!p.built.every(x=>x.isReady()))return false;
+  p.target?.dispose();this.plan=null;return true;
+ }
+ /** three.js prepares a thing and everything under it; here only the thing itself is wanted. */
+ private compileOne(o:THREE.Object3D,camera:THREE.Camera,scene:THREE.Scene):Iterable<THREE.Material>{const under=o.children;o.children=[];try{return this.r.compile(o,camera,scene);}finally{o.children=under;}}
+ /** The next picture is drawn whole again: after the drawing surface was lost. */
+ whole(){this.on=false;this.waiting.clear();this.plan=null;}
+ /** The way of drawing changed: looks still being built are started again for the new way. */
+ again(){for(const w of this.waiting.values())w.started=false;}
+ dispose(){this.waiting.clear();this.plan=null;if(this.r.renderBufferDirect===this.own)this.r.renderBufferDirect=this.draw;}
 }

@@ -1,0 +1,558 @@
+[
+  {
+    "id": "old-1",
+    "choice": "Auto",
+    "which": "old",
+    "scheduling": {
+      "frames": 258,
+      "limitedFrames": 114,
+      "discardedWallSeconds": 1.4496666666666713,
+      "maximumSteps": 1
+    },
+    "speed": 1,
+    "setting": 1,
+    "elapsed": 10.06089999999851,
+    "actualSpeed": 0.8547943027075885,
+    "errors": 0,
+    "paused": false,
+    "worker": false,
+    "steady": true,
+    "fps": 25.544434394541053,
+    "drawn": 25.656384146950185,
+    "median": 33.39999999999782,
+    "p95": 66.70000000000073,
+    "calls": 747,
+    "triangles": 1206340,
+    "ratio": 0.6,
+    "scale": 0.6,
+    "canvas": [
+      768,
+      432
+    ],
+    "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)",
+    "stages": {
+      "simulation": {
+        "samples": 240,
+        "meanMs": 26.724583333187425,
+        "p99Ms": 45.80000000074506,
+        "p95Ms": 33.5,
+        "maxMs": 46.899999998509884
+      },
+      "scene": {
+        "samples": 240,
+        "meanMs": 6.584166666353122,
+        "p99Ms": 51.69999999925494,
+        "p95Ms": 22.099999997764826,
+        "maxMs": 59.19999999925494
+      },
+      "draw": {
+        "samples": 240,
+        "meanMs": 2.9375000001086544,
+        "p99Ms": 3.800000000745058,
+        "p95Ms": 3.5,
+        "maxMs": 4.600000001490116
+      },
+      "interface": {
+        "samples": 27,
+        "meanMs": 4.533333333002196,
+        "p99Ms": 5,
+        "p95Ms": 4.800000000745058,
+        "maxMs": 5
+      },
+      "map": {
+        "samples": 20,
+        "meanMs": 0.9150000002235175,
+        "p99Ms": 1.6000000014901161,
+        "p95Ms": 1.5,
+        "maxMs": 1.6000000014901161
+      },
+      "save": {
+        "samples": 1,
+        "meanMs": 1.1000000014901161,
+        "p99Ms": 1.1000000014901161,
+        "p95Ms": 1.1000000014901161,
+        "maxMs": 1.1000000014901161
+      }
+    },
+    "pacer": null
+  },
+  {
+    "id": "new-1",
+    "choice": "Auto",
+    "which": "new",
+    "scheduling": {
+      "frames": 392,
+      "limitedFrames": 158,
+      "discardedWallSeconds": 2.3995666666666686,
+      "maximumSteps": 1
+    },
+    "speed": 1,
+    "setting": 1,
+    "elapsed": 10.0365,
+    "actualSpeed": 0.7638785101145106,
+    "errors": 0,
+    "paused": false,
+    "worker": false,
+    "steady": true,
+    "fps": 38.957804015343996,
+    "drawn": 39.041437843235144,
+    "median": 16.700000000004366,
+    "p95": 50,
+    "calls": 741,
+    "triangles": 1104916,
+    "ratio": 1,
+    "scale": 1,
+    "canvas": [
+      1280,
+      720
+    ],
+    "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)",
+    "stages": {
+      "simulation": {
+        "samples": 240,
+        "meanMs": 13.292499999965852,
+        "p99Ms": 20.300000000745058,
+        "p95Ms": 16,
+        "maxMs": 24.700000002980232
+      },
+      "scene": {
+        "samples": 240,
+        "meanMs": 4.131666666657353,
+        "p99Ms": 23.400000002235174,
+        "p95Ms": 12.599999997764826,
+        "maxMs": 25.899999998509884
+      },
+      "draw": {
+        "samples": 240,
+        "meanMs": 3.0574999999565384,
+        "p99Ms": 3.7000000029802322,
+        "p95Ms": 3.5,
+        "maxMs": 3.800000000745058
+      },
+      "interface": {
+        "samples": 27,
+        "meanMs": 12.233333333636876,
+        "p99Ms": 24.300000000745058,
+        "p95Ms": 20.100000001490116,
+        "maxMs": 24.300000000745058
+      },
+      "map": {
+        "samples": 20,
+        "meanMs": 2.1850000003352763,
+        "p99Ms": 10.199999999254942,
+        "p95Ms": 7.400000002235174,
+        "maxMs": 10.199999999254942
+      },
+      "save": {
+        "samples": 1,
+        "meanMs": 0.9000000022351742,
+        "p99Ms": 0.9000000022351742,
+        "p95Ms": 0.9000000022351742,
+        "maxMs": 0.9000000022351742
+      }
+    },
+    "pacer": {
+      "step": 26.832701244133293,
+      "rest": 7.047553485712233
+    }
+  },
+  {
+    "id": "new-2",
+    "choice": "Auto",
+    "which": "new",
+    "scheduling": {
+      "frames": 352,
+      "limitedFrames": 155,
+      "discardedWallSeconds": 2.9828666666666614,
+      "maximumSteps": 1
+    },
+    "speed": 1,
+    "setting": 1,
+    "elapsed": 10.051199999999255,
+    "actualSpeed": 0.7030669638209537,
+    "errors": 0,
+    "paused": false,
+    "worker": false,
+    "steady": true,
+    "fps": 34.921203438398,
+    "drawn": 34.9950149551346,
+    "median": 33.29999999999927,
+    "p95": 50,
+    "calls": 747,
+    "triangles": 1107080,
+    "ratio": 1,
+    "scale": 1,
+    "canvas": [
+      1280,
+      720
+    ],
+    "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)",
+    "stages": {
+      "simulation": {
+        "samples": 240,
+        "meanMs": 15.55375000005588,
+        "p99Ms": 27.800000000745058,
+        "p95Ms": 19.900000002235174,
+        "maxMs": 59.100000001490116
+      },
+      "scene": {
+        "samples": 240,
+        "meanMs": 4.568333333233992,
+        "p99Ms": 24.5,
+        "p95Ms": 13.199999999254942,
+        "maxMs": 26.300000000745058
+      },
+      "draw": {
+        "samples": 240,
+        "meanMs": 3.232916666738068,
+        "p99Ms": 4.300000000745058,
+        "p95Ms": 3.900000002235174,
+        "maxMs": 4.899999998509884
+      },
+      "interface": {
+        "samples": 27,
+        "meanMs": 11.744444444637608,
+        "p99Ms": 21.899999998509884,
+        "p95Ms": 21.099999997764826,
+        "maxMs": 21.899999998509884
+      },
+      "map": {
+        "samples": 20,
+        "meanMs": 2.9149999994784594,
+        "p99Ms": 15.799999997019768,
+        "p95Ms": 13.300000000745058,
+        "maxMs": 15.799999997019768
+      },
+      "save": {
+        "samples": 1,
+        "meanMs": 1.300000000745058,
+        "p99Ms": 1.300000000745058,
+        "p95Ms": 1.300000000745058,
+        "maxMs": 1.300000000745058
+      }
+    },
+    "pacer": {
+      "step": 33.143928251177925,
+      "rest": 10.2295804184274
+    }
+  },
+  {
+    "id": "old-2",
+    "choice": "Auto",
+    "which": "old",
+    "scheduling": {
+      "frames": 255,
+      "limitedFrames": 113,
+      "discardedWallSeconds": 1.5495000000000005,
+      "maximumSteps": 1
+    },
+    "speed": 1,
+    "setting": 1,
+    "elapsed": 10.04670000000298,
+    "actualSpeed": 0.8460489514074978,
+    "errors": 0,
+    "paused": false,
+    "worker": false,
+    "steady": true,
+    "fps": 25.281933371149197,
+    "drawn": 25.49023543343055,
+    "median": 33.30000000000291,
+    "p95": 66.70000000000073,
+    "calls": 747,
+    "triangles": 986836,
+    "ratio": 0.6,
+    "scale": 0.6,
+    "canvas": [
+      768,
+      432
+    ],
+    "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)",
+    "stages": {
+      "simulation": {
+        "samples": 240,
+        "meanMs": 26.668333333032205,
+        "p99Ms": 45,
+        "p95Ms": 36.5,
+        "maxMs": 53.30000000074506
+      },
+      "scene": {
+        "samples": 240,
+        "meanMs": 6.911250000090027,
+        "p99Ms": 48.599999997764826,
+        "p95Ms": 24.200000002980232,
+        "maxMs": 50.899999998509884
+      },
+      "draw": {
+        "samples": 240,
+        "meanMs": 2.9087499998820325,
+        "p99Ms": 3.800000000745058,
+        "p95Ms": 3.5,
+        "maxMs": 3.900000002235174
+      },
+      "interface": {
+        "samples": 27,
+        "meanMs": 4.570370370177208,
+        "p99Ms": 5.099999997764826,
+        "p95Ms": 5,
+        "maxMs": 5.099999997764826
+      },
+      "map": {
+        "samples": 20,
+        "meanMs": 1.0050000000745059,
+        "p99Ms": 1.5,
+        "p95Ms": 1.4000000022351742,
+        "maxMs": 1.5
+      },
+      "save": {
+        "samples": 1,
+        "meanMs": 0.8000000007450581,
+        "p99Ms": 0.8000000007450581,
+        "p95Ms": 0.8000000007450581,
+        "maxMs": 0.8000000007450581
+      }
+    },
+    "pacer": null
+  },
+  {
+    "id": "low-1",
+    "choice": "Low",
+    "which": "new",
+    "quality": "low",
+    "scheduling": {
+      "frames": 484,
+      "limitedFrames": 221,
+      "discardedWallSeconds": 3.066333333333328,
+      "maximumSteps": 1
+    },
+    "speed": 1,
+    "setting": 1,
+    "elapsed": 10.0265,
+    "actualSpeed": 0.694825379420074,
+    "errors": 0,
+    "paused": false,
+    "worker": false,
+    "steady": true,
+    "fps": 48.17234329028076,
+    "drawn": 48.23680977920003,
+    "median": 16.700000000000728,
+    "p95": 33.400000000001455,
+    "calls": 689,
+    "triangles": 761991,
+    "ratio": 0.9316949906249123,
+    "scale": 1,
+    "canvas": [
+      1192,
+      670
+    ],
+    "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)",
+    "stages": {
+      "simulation": {
+        "samples": 240,
+        "meanMs": 9.95958333342957,
+        "p99Ms": 19,
+        "p95Ms": 15.800000000745058,
+        "maxMs": 48.30000000074506
+      },
+      "scene": {
+        "samples": 240,
+        "meanMs": 3.2612499999348072,
+        "p99Ms": 21,
+        "p95Ms": 4.300000000745058,
+        "maxMs": 22.099999997764826
+      },
+      "draw": {
+        "samples": 240,
+        "meanMs": 2.8129166667039196,
+        "p99Ms": 3.7999999970197678,
+        "p95Ms": 3.300000000745058,
+        "maxMs": 4.100000001490116
+      },
+      "interface": {
+        "samples": 28,
+        "meanMs": 14.785714285714286,
+        "p99Ms": 23.600000001490116,
+        "p95Ms": 23.5,
+        "maxMs": 23.600000001490116
+      },
+      "map": {
+        "samples": 20,
+        "meanMs": 4.690000000037253,
+        "p99Ms": 24.200000002980232,
+        "p95Ms": 16.599999997764826,
+        "maxMs": 24.200000002980232
+      },
+      "save": {
+        "samples": 1,
+        "meanMs": 0.8999999985098839,
+        "p99Ms": 0.8999999985098839,
+        "p95Ms": 0.8999999985098839,
+        "maxMs": 0.8999999985098839
+      }
+    },
+    "pacer": {
+      "step": 26.596028332817745,
+      "rest": 6.768549407481795
+    }
+  },
+  {
+    "id": "low-16",
+    "choice": "Low",
+    "which": "new",
+    "quality": "low",
+    "scheduling": {
+      "frames": 168,
+      "limitedFrames": 162,
+      "discardedWallSeconds": 4.5662333333333365,
+      "maximumSteps": 1
+    },
+    "speed": 16,
+    "setting": 16,
+    "elapsed": 10.09389999999851,
+    "actualSpeed": 8.665299504329267,
+    "errors": 0,
+    "paused": false,
+    "worker": false,
+    "steady": true,
+    "fps": 16.544645776164284,
+    "drawn": 16.627835195248903,
+    "median": 50.099999999998545,
+    "p95": 83.40000000000146,
+    "calls": 564,
+    "triangles": 632133,
+    "ratio": 0.9316949906249123,
+    "scale": 1,
+    "canvas": [
+      1192,
+      670
+    ],
+    "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)",
+    "stages": {
+      "map": {
+        "samples": 21,
+        "meanMs": 2.9952380951671373,
+        "p99Ms": 7.300000000745058,
+        "p95Ms": 6.699999999254942,
+        "maxMs": 7.300000000745058
+      },
+      "simulation": {
+        "samples": 168,
+        "meanMs": 44.514880952403125,
+        "p99Ms": 110.09999999776483,
+        "p95Ms": 60.29999999701977,
+        "maxMs": 110.89999999850988
+      },
+      "scene": {
+        "samples": 168,
+        "meanMs": 5.360714285656632,
+        "p99Ms": 27.399999998509884,
+        "p95Ms": 9.800000000745058,
+        "maxMs": 30.399999998509884
+      },
+      "draw": {
+        "samples": 168,
+        "meanMs": 2.8607142857231556,
+        "p99Ms": 4,
+        "p95Ms": 3.5,
+        "maxMs": 4.099999997764826
+      },
+      "interface": {
+        "samples": 26,
+        "meanMs": 8.511538461567117,
+        "p99Ms": 64.80000000074506,
+        "p95Ms": 29.599999997764826,
+        "maxMs": 64.80000000074506
+      },
+      "save": {
+        "samples": 2,
+        "meanMs": 0.6999999992549419,
+        "p99Ms": 0.8999999985098839,
+        "p95Ms": 0.8999999985098839,
+        "maxMs": 0.8999999985098839
+      }
+    },
+    "pacer": {
+      "step": 49.989077157715826,
+      "rest": 15.062920231658534
+    }
+  },
+  {
+    "id": "repl16",
+    "choice": "Auto",
+    "which": "new",
+    "scheduling": {
+      "frames": 177,
+      "limitedFrames": 158,
+      "discardedWallSeconds": 4.999433333333333,
+      "maximumSteps": 2
+    },
+    "speed": 16,
+    "setting": 16,
+    "elapsed": 10.07689999999851,
+    "actualSpeed": 8.044802138231319,
+    "errors": 0,
+    "paused": false,
+    "worker": false,
+    "steady": true,
+    "fps": 17.465688852725147,
+    "drawn": 17.534770653165,
+    "median": 50.099999999998545,
+    "p95": 99.90000000000146,
+    "calls": 597,
+    "triangles": 830314,
+    "ratio": 1,
+    "scale": 1,
+    "canvas": [
+      1280,
+      720
+    ],
+    "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)",
+    "stages": {
+      "simulation": {
+        "samples": 178,
+        "meanMs": 38.54325842694118,
+        "p99Ms": 75,
+        "p95Ms": 59.5,
+        "maxMs": 84.39999999850988
+      },
+      "scene": {
+        "samples": 177,
+        "meanMs": 6.177966101737009,
+        "p99Ms": 26,
+        "p95Ms": 17.800000000745058,
+        "maxMs": 26.600000001490116
+      },
+      "draw": {
+        "samples": 177,
+        "meanMs": 3.077401129981387,
+        "p99Ms": 4.099999997764826,
+        "p95Ms": 3.699999999254942,
+        "maxMs": 4.100000001490116
+      },
+      "interface": {
+        "samples": 26,
+        "meanMs": 10.365384615671177,
+        "p99Ms": 76.89999999850988,
+        "p95Ms": 32.19999999925494,
+        "maxMs": 76.89999999850988
+      },
+      "map": {
+        "samples": 20,
+        "meanMs": 2.450000000372529,
+        "p99Ms": 6.900000002235174,
+        "p95Ms": 6.600000001490116,
+        "maxMs": 6.900000002235174
+      },
+      "save": {
+        "samples": 1,
+        "meanMs": 1.199999999254942,
+        "p99Ms": 1.199999999254942,
+        "p95Ms": 1.199999999254942,
+        "maxMs": 1.199999999254942
+      }
+    },
+    "pacer": {
+      "step": 48.43224442897852,
+      "rest": 11.2965754652108
+    }
+  }
+]

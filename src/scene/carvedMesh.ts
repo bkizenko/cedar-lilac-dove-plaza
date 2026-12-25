@@ -9,6 +9,7 @@
  * orienting each triangle away from the part centroid. Triangle counts equal
  * partTriangles() exactly (tested). */
 import {hashSeed,partsAtLod,partTriangles,rotatePoint,seededRandom,SPHERE_SEGMENTS,type BuildingSpec,type LodTier,type Part} from './buildingParts';
+import {paneCode} from './build3d/panes';
 import {layerForMat,NO_LAYER} from './buildingTextures';
 import {CARVED_GRAIN,carvedSwatch,getCarvedPalette,hexToRgb,specSwatch,type CarvedMaterialId} from './carvedPalette';
 
@@ -45,6 +46,7 @@ export function shapeTriangles(p:Part):V3[][]{
   case 'pyramid':{
    const A:V3=[-hw,0,-hd],B:V3=[hw,0,-hd],C:V3=[hw,0,hd],D:V3=[-hw,0,hd],T:V3=[0,h,0];
    out.push([A,B,T],[B,C,T],[C,D,T],[D,A,T]);quad(out,A,B,C,D);break;}
+  case 'pane':quad(out,[-hw,0,0],[hw,0,0],[hw,h,0],[-hw,h,0]);break;
   case 'sphere':{
    const {lon,lat}=SPHERE_SEGMENTS,ry=h/2,pt=(i:number,j:number):V3=>{const th=j/lat*Math.PI,ph=i/lon*Math.PI*2;return [Math.sin(th)*Math.cos(ph)*hw,ry-Math.cos(th)*ry,Math.sin(th)*Math.sin(ph)*hd];};
    for(let i=0;i<lon;i++){const k=(i+1)%lon;out.push([pt(0,0),pt(i,1),pt(k,1)],[pt(0,lat),pt(i,lat-1),pt(k,lat-1)]);for(let j=1;j<lat-1;j++)quad(out,pt(i,j),pt(k,j),pt(k,j+1),pt(i,j+1));}
@@ -55,7 +57,7 @@ export function shapeTriangles(p:Part):V3[][]{
 
 function centroidOf(p:Part):V3{
  const [,h]=p.size;
- switch(p.shape){case 'cone':case 'pyramid':return [0,h/4,0];case 'prism':case 'hip':return [0,h/3,0];case 'wedge':return [0,h/3,-p.size[2]/6];default:return [0,h/2,0];}
+ switch(p.shape){case 'cone':case 'pyramid':return [0,h/4,0];case 'pane':return [0,h/2,-1];case 'prism':case 'hip':return [0,h/3,0];case 'wedge':return [0,h/3,-p.size[2]/6];default:return [0,h/2,0];}
 }
 const sub=(a:V3,b:V3):V3=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
 const cross=(a:V3,b:V3):V3=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
@@ -76,8 +78,8 @@ export function buildCarvedMesh(spec:BuildingSpec,tier:LodTier,opt:MeshSelect={}
  const bounds={minX:Infinity,maxX:-Infinity,minY:Infinity,maxY:-Infinity,minZ:Infinity,maxZ:-Infinity};
  const r=seededRandom(hashSeed(spec.variantKey,tier));let v=0;
  for(const p of parts){
-  if(p.mesh){v=meshPart(p,v);continue;}
-  const tris=shapeTriangles(p),c=centroidOf(p),[w,h,d]=p.size,own=spec.materials?.[p.mat],base=own?hexRgb(own.hex):swatchRgb(p.mat),tone=1+(r()-.5)*.08,offU=r(),offV=r(),gs=own?specSwatch(spec.materials,p.mat).grain:carvedSwatch(p.mat).grain,layer=p.mat.startsWith('shared.')?NO_LAYER:layerForMat(p.mat,own?.course,texEra),pw=Math.max(0,Math.min(1,texWear*(.75+rb()*.5))),pseed=rb();
+ if(p.mesh){v=meshPart(p,v);continue;}
+  const tris=shapeTriangles(p),c=centroidOf(p),[w,h,d]=p.size,own=spec.materials?.[p.mat],base=own?hexRgb(own.hex):swatchRgb(p.mat),tone=1+(r()-.5)*.08,offU=r(),offV=r(),gs=own?specSwatch(spec.materials,p.mat).grain:carvedSwatch(p.mat).grain,layer=p.mat.startsWith('shared.')?NO_LAYER:layerForMat(p.mat,own?.course,texEra),pw=Math.max(0,Math.min(1,texWear*(.75+rb()*.5))),pseed=rb(),front=p.shape==='pane'&&p.pane?p.pane:null,code=front?paneCode(front,w,h,(own?.fine??1)>1.5):0,tile=CARVED_GRAIN.tileMetres/(own?.fine??1);
   for(const tri of tris){
    let [a,b,e]=tri;let nrm=cross(sub(b,a),sub(e,a));
    const mid:V3=[(a[0]+b[0]+e[0])/3,(a[1]+b[1]+e[1])/3,(a[2]+b[2]+e[2])/3];
@@ -95,11 +97,12 @@ export function buildCarvedMesh(spec:BuildingSpec,tier:LodTier,opt:MeshSelect={}
     const wp=p.rot?rotatePoint(q,p.rot):q,x=wp[0]+p.pos[0]-o[0],y=wp[1]+p.pos[1]-o[1],z=wp[2]+p.pos[2]-o[2];
     positions[v*3]=x;positions[v*3+1]=y;positions[v*3+2]=z;
     normals[v*3]=wn[0];normals[v*3+1]=wn[1];normals[v*3+2]=wn[2];
-    uvs[v*2]=u/CARVED_GRAIN.tileMetres+offU;uvs[v*2+1]=vv/CARVED_GRAIN.tileMetres+offV;
+    if(front){uvs[v*2]=(q[0]/w+.5)*front.nx;uvs[v*2+1]=q[1]/h*front.ny;} // counted in windows
+    else{uvs[v*2]=u/tile+offU;uvs[v*2+1]=vv/tile+offV;}
     // Soft baked contact darkening near the ground (no extra pass, no texture).
     const ao=NO_AO.has(p.mat)||p.mat.startsWith('shared.')?1:.8+.2*Math.min(1,Math.max(0,y/1.1));
     colors[v*3]=Math.min(1,base[0]*tone*ao);colors[v*3+1]=Math.min(1,base[1]*tone*ao);colors[v*3+2]=Math.min(1,base[2]*tone*ao);
-    grain[v]=gs;
+    grain[v]=front?code:gs;
     bm[v*4]=layer===NO_LAYER?0:layer+1;bm[v*4+1]=Math.round(pw*255);bm[v*4+2]=Math.round(Math.max(0,Math.min(1,h>0?q[1]/h:0))*255);bm[v*4+3]=Math.round(pseed*255);
     bounds.minX=Math.min(bounds.minX,x);bounds.maxX=Math.max(bounds.maxX,x);bounds.minY=Math.min(bounds.minY,y);bounds.maxY=Math.max(bounds.maxY,y);bounds.minZ=Math.min(bounds.minZ,z);bounds.maxZ=Math.max(bounds.maxZ,z);
     v++;
@@ -125,8 +128,9 @@ export function buildCarvedMesh(spec:BuildingSpec,tier:LodTier,opt:MeshSelect={}
 
 /** Far-distance solid proxy: scaled to the building silhouette. All proxies
  * remain in one instanced draw, even when geometry-budget pressure demotes them. */
-export type ImpostorCard={width:number;depth:number;eave:number;height:number;wall:CarvedMaterialId;roof:CarvedMaterialId;/** 0 gabled (default), 1 round, 2 flat */form?:0|1|2};
+export type ImpostorCard={width:number;depth:number;eave:number;height:number;wall:CarvedMaterialId;roof:CarvedMaterialId;/** 0 gabled (default), 1 round, 2 flat */form?:0|1|2;/** rows of windows are drawn on it */windows?:boolean;/** ridge runs front to back */turn?:boolean;/** a plain house: the stand-in takes over from the far level */soon?:boolean};
 export function impostorCard(spec:BuildingSpec):ImpostorCard{
+ if(spec.card)return {...spec.card,windows:true};
  if(spec.tier)return meshCard(spec);
  let minX=Infinity,maxX=-Infinity,minZ=Infinity,maxZ=-Infinity,maxY=0,eave=0;const area=new Map<CarvedMaterialId,number>();let roof:CarvedMaterialId='thatch';let roofArea=-1;
  for(const p of partsAtLod(spec,2)){

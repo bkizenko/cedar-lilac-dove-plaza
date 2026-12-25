@@ -417,6 +417,8 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   huntOnly: boolean;
   /** Temporary hunting assignment owned by auto defense, persisted through a raid. */
   autoDefenseHunt?: boolean;
+  /** Return borrowed gear once this injured automatic hunter is clear of its retreat. */
+  wildlifeStandDown?: true;
   huntTrail?:{animal:number;x:number;z:number;seenAt:number;expiresAt:number;searchStartedAt?:number};
   stuckT: number;
   pillage: number;
@@ -480,7 +482,7 @@ export type Building = {
   /** Graded slope model: the foundation this site needs and the extra goods/labour it was charged (optional; absent on level sites and old saves). */
   site?:import('./slopeTiers').SiteRecord;
   /** Forces layer only (F3): structure state when not Sound, storeys when raised, bracing, and a pending raise/brace job. Absent elsewhere. */
-  stress?:import('./forces/buildings').BuildingStress;/** aisledVersion worlds: rows of interior posts a wide hall stands on (see buildingTraits AISLE_RULES); absent = clear span */aisled?:number;storeys?:number;braced?:true;frameJob?:'raise'|'brace';
+  stress?:import('./forces/buildings').BuildingStress;/** aisledVersion worlds: rows of interior posts a wide hall stands on (see buildingTraits AISLE_RULES); absent = clear span */aisled?:number;storeys?:number;/** upper floors over a workplace that people live on (townDensity.ts) */lodging?:number;braced?:true;frameJob?:'raise'|'brace';
   id: number;
   kind: "building";
   type: BldType;

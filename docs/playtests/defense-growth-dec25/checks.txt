@@ -1,0 +1,175 @@
+TAP version 13
+# (node:48966) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: local presence requires a living resident near their own hall
+ok 1 - local presence requires a living resident near their own hall
+  ---
+  duration_ms: 0.509333
+  type: 'test'
+  ...
+# Subtest: an empty hall, old receipts and repeated loads do not inflate active town work
+ok 2 - an empty hall, old receipts and repeated loads do not inflate active town work
+  ---
+  duration_ms: 0.587833
+  type: 'test'
+  ...
+# Subtest: partial checkpoint keeps the campaign and journal cursor but needs fresh receipts
+ok 3 - partial checkpoint keeps the campaign and journal cursor but needs fresh receipts
+  ---
+  duration_ms: 12368.565667
+  type: 'test'
+  ...
+# Subtest: a carrier on the home side of a border cannot count the neighboring warehouse as local work
+ok 4 - a carrier on the home side of a border cannot count the neighboring warehouse as local work
+  ---
+  duration_ms: 0.541916
+  type: 'test'
+  ...
+# Subtest: study distinguishes exile from expansion and records actual eligibility without starting a food review
+ok 5 - study distinguishes exile from expansion and records actual eligibility without starting a food review
+  ---
+  duration_ms: 4247.14675
+  type: 'test'
+  ...
+# Subtest: crew observations explain each resident once, including paused work and paid assignments
+ok 6 - crew observations explain each resident once, including paused work and paid assignments
+  ---
+  duration_ms: 1039.057292
+  type: 'test'
+  ...
+# Subtest: sampling observes brief eligibility and closes and reopens each hall independently
+ok 7 - sampling observes brief eligibility and closes and reopens each hall independently
+  ---
+  duration_ms: 986.478709
+  type: 'test'
+  ...
+# {"actor":690,"name":"Ksamrahaur","home":688,"wave":0,"saved":{"job":"wood","locked":true},"loan":{"time":0,"store":{"type":"townhall","id":688},"delta":{"spears":-1}},"returned":{"time":16.499999999999964,"store":{"type":"townhall","id":688},"delta":{"spears":1},"job":"wood","locked":true},"gather":{"time":32.50000000000019,"source":689,"resource":"wood","amount":28,"job":"wood","locked":true},"unloading":{"job":"wood","locked":true,"time":103.89999999999837,"storeId":688,"amount":28,"resource":"wood"},"receipt":{"hall":688,"storeId":688,"storeType":"townhall","actor":690,"at":103.89999999999837,"resource":"wood","amount":28},"afterDelivery":{"job":"wood","locked":true},"stop":"local delivery"}
+# (node:48967) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: an actual defender returns the spear, fells timber and delivers it with and without observation
+ok 8 - an actual defender returns the spear, fells timber and delivers it with and without observation
+  ---
+  duration_ms: 2553.397125
+  type: 'test'
+  ...
+# Subtest: an old load, missing return, different actor, different store, changed load or renewed call earns no result
+ok 9 - an old load, missing return, different actor, different store, changed load or renewed call earns no result
+  ---
+  duration_ms: 0.85275
+  type: 'test'
+  ...
+# Subtest: work assigned after unloading is distinct from the job that produced the receipt
+ok 10 - work assigned after unloading is distinct from the job that produced the receipt
+  ---
+  duration_ms: 0.147125
+  type: 'test'
+  ...
+# Subtest: resuming at a prior journal cursor still detects missed events
+ok 11 - resuming at a prior journal cursor still detects missed events
+  ---
+  duration_ms: 0.789583
+  type: 'test'
+  ...
+# Subtest: only the interrupted batch and original maker qualify after a weapon return
+ok 12 - only the interrupted batch and original maker qualify after a weapon return
+  ---
+  duration_ms: 0.16625
+  type: 'test'
+  ...
+# (node:48970) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: eager starts, explicit arrival policy persists independently of focus
+ok 13 - eager starts, explicit arrival policy persists independently of focus
+  ---
+  duration_ms: 4202.917917
+  type: 'test'
+  ...
+# Subtest: expansion charters a single real site before a full hall, protects ordered workers and old growth choice
+ok 14 - expansion charters a single real site before a full hall, protects ordered workers and old growth choice
+  ---
+  duration_ms: 4329.8575
+  type: 'test'
+  ...
+# Subtest: an outstanding land request is answered without a camera target, a food emergency delays approval
+ok 15 - an outstanding land request is answered without a camera target, a food emergency delays approval
+  ---
+  duration_ms: 1283.461958
+  type: 'test'
+  ...
+# Subtest: Expansion explains the remaining wait, then counts only free adults without issuing orders
+ok 16 - Expansion explains the remaining wait, then counts only free adults without issuing orders
+  ---
+  duration_ms: 1219.794917
+  type: 'test'
+  ...
+# Subtest: an eligible second town takes precedence over a busier capital
+ok 17 - an eligible second town takes precedence over a busier capital
+  ---
+  duration_ms: 985.738833
+  type: 'test'
+  ...
+# Subtest: housing beyond 125 places never raises the Expansion trigger above 100
+ok 18 - housing beyond 125 places never raises the Expansion trigger above 100
+  ---
+  duration_ms: 977.478125
+  type: 'test'
+  ...
+# Subtest: a waterless clearing leaves one approved survey and spends no hall materials
+ok 19 - a waterless clearing leaves one approved survey and spends no hall materials
+  ---
+  duration_ms: 1005.943292
+  type: 'test'
+  ...
+# Subtest: exile neither invents a land request nor restarts an existing land wait
+ok 20 - exile neither invents a land request nor restarts an existing land wait
+  ---
+  duration_ms: 4084.580209
+  type: 'test'
+  ...
+# (node:48999) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: unrest.ts: the exile counter from agitation, relief by the faction share, fading shifts
+ok 21 - unrest.ts: the exile counter from agitation, relief by the faction share, fading shifts
+  ---
+  duration_ms: 1.166083
+  type: 'test'
+  ...
+# Subtest: a crowded hall offers a named party with a reason; refusing raises unrest by the stated amount
+ok 22 - a crowded hall offers a named party with a reason; refusing raises unrest by the stated amount
+  ---
+  duration_ms: 4148.582041
+  type: 'test'
+  ...
+# Subtest: an expired offer counts as a refusal
+ok 23 - an expired offer counts as a refusal
+  ---
+  duration_ms: 3570.883917
+  type: 'test'
+  ...
+# Subtest: sending the party founds a hall as the chosen charter and they make it their home
+ok 24 - sending the party founds a hall as the chosen charter and they make it their home
+  ---
+  duration_ms: 1084.541209
+  type: 'test'
+  ...
+# Subtest: house elsewhere is offered for land parties and moves them to a hall with room
+ok 25 - house elsewhere is offered for land parties and moves them to a hall with room
+  ---
+  duration_ms: 1026.352
+  type: 'test'
+  ...
+# Subtest: prestige: each thriving chartered town adds a row with the duplicate falloff; none without settlements
+ok 26 - prestige: each thriving chartered town adds a row with the duplicate falloff; none without settlements
+  ---
+  duration_ms: 1769.242167
+  type: 'test'
+  ...
+1..26
+# tests 26
+# suites 0
+# pass 26
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 34772.51825

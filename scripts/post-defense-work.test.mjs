@@ -7,6 +7,8 @@ import {soundDefenseHorn} from '../src/game/defense.ts';
 import {enableCombatDoctrine} from '../src/game/combatDoctrine.ts';
 import {assignGuardDuty,dutyOf} from '../src/game/guardDuty.ts';
 import {applyEngineCommand} from '../src/game/engineDispatch.ts';
+import {initializeSurvival,waterDropFor} from '../src/game/survivalNeeds.ts';
+import {decodeGame,encodeGame,validateGameSnapshotForWrite} from '../src/game/persistence.ts';
 
 function scenario(name,fn){test(name,()=>{const old=Math.random;let seed=74451;Math.random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};try{fn();}finally{Math.random=old;}});}
 function fixture(auto=false){
@@ -112,6 +114,34 @@ scenario('the barracks cannot receive timber and a blocked carrier recovers when
  assert.ok(g.buildingWorkReached(u,store));
  assert.equal(u.carry,0);assert.equal(g.tribe(0).wood,7);
  assert.equal(g.tribe(0).spears,1);assert.equal(u.job,'wood');assert.equal(u.jobLock,true);
+});
+
+scenario('a stranded defender carries water to the reachable barracks and returns the same spear after Continue',()=>{
+ const {g:opening,u:resident,barracks}=strandedDefender();
+ initializeSurvival(opening);opening.tribe(0).survival.waterLiters=100;
+ delete opening.state.fullAutonomy;
+ resident.waterWork={sourceX:-30,sourceZ:30,bankX:-18,bankZ:30,phase:'returning',progressSeconds:0,liters:5,paused:true};
+ const snapshot=encodeGame(opening);validateGameSnapshotForWrite(snapshot);
+ const g=decodeGame(snapshot);g.state.paused=false;
+ // Continue regenerates the seeded map. Reapply the fixture's authored channel
+ // while leaving the restored defender, cargo, buildings and stock intact.
+ g.height=opening.height;g.world.rivers=[];g.world.features=[];g.rebuildWalk();
+ const u=g.state.units.find(person=>person.id===resident.id),store=g.state.buildings.find(site=>site.id===barracks.id);
+ assert.ok(!g.workBoard.connected(g,u.x,u.z,-70,42));
+ assert.equal(waterDropFor(g,u)?.drop.id,store.id);
+ const delivered=()=>g.tribe(0).survival.waterDeliveredLiters;
+ const state=()=>JSON.stringify({unit:JSON.parse(info(g,u)),carriedWater:u.waterWork?.liters,waterDelivered:delivered()});
+ assert.ok(step(g,45,()=>!u.militia),state());
+ assert.ok(g.buildingWorkReached(u,store),state());
+ assert.equal(u.waterWork,undefined);assert.equal(delivered(),5);
+ assert.equal(u.job,'wood');assert.equal(u.jobLock,true);assert.equal(g.tribe(0).spears,1);
+ const arrivedAt=g.state.time;
+ const rebuilt=g.makeBld('warehouse',0,12,0);g.state.buildings.push(rebuilt);g.rebuildWalk();
+ const receipt=()=>g.state.simulationEvents?.recent.find(row=>row.kind==='cargo_delivered'&&row.actorId===u.id&&row.resource==='wood');
+ assert.ok(step(g,165,()=>!!receipt()),state());
+ assert.equal(receipt().storeId,rebuilt.id);
+ assert.equal(delivered(),5);assert.equal(g.tribe(0).spears,1);
+ console.log(JSON.stringify({arrivedAt,water:delivered(),spears:g.tribe(0).spears,wood:receipt().amount,woodAt:receipt().timeSeconds}));
 });
 
 scenario('a barracks captured on the walk back never receives the spear',()=>{

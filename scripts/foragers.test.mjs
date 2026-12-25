@@ -69,7 +69,7 @@ test('people walk to the fish run, dry the catch there and carry it home; a riva
   if(!saved&&sent[0].taken>5&&campsOf(g,0).length){saved=true;const d=decodeGame(encodeGame(g)),st=d.state??d;const c=st.foragers.camps.find(c=>c.team===0);assert.ok(c);assert.deepEqual(c.members,campsOf(g,0)[0].members);assert.equal(st.units.filter(u=>u.seasonCampId===c.id).length,c.members.length);}
  }
  assert.ok(saved);
- for(const t of [0,1]){const s=sent[t];assert.ok(s.reached,'camp '+t+' was reached');assert.ok(s.done,'dried fish came home to '+t);{const w=peopleWay(g,t);assert.ok(w.now.fish+(w.last?.fish??0)>0);/* the new year may have begun on the way home */}assert.ok(nodesOf(g,s.c).reduce((n,f)=>n+(runAt(g,f)?.left||0),0)<s.run,'the run is smaller');}
+ for(const t of [0,1]){const s=sent[t];assert.ok(s.reached,'camp '+t+' was reached');assert.ok(s.done,'dried fish came home to '+t);{const w=peopleWay(g,t);assert.ok(w.now.fish+(w.last?.fish??0)>0,'counted, this year or the one just over');};assert.ok(nodesOf(g,s.c).reduce((n,f)=>n+(runAt(g,f)?.left||0),0)<s.run,'the run is smaller');}
 });
 test('a run that was fished out comes back weak; one that got past comes back strong',()=>{
  const g=world();const fish=g.state.fish.filter(n=>runAt(g,n));assert.ok(fish.length>1);const [a,b]=fish,first=runAt(g,a).size,other=runAt(g,b).size;

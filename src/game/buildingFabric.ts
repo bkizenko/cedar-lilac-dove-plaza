@@ -4,7 +4,7 @@ import type {Game} from './sim';
 import type {Building,GameState,BldType} from './types';
 import type {HousingMaterials,HousingRenovation} from './housingTypes';
 import {isAgeBuilding} from './ages/table';
-import {TALL,floorPrice} from './tallBuildings';
+import {LODGING_BEDS,TALL,floorPrice,lodgings} from './tallBuildings';
 import {BUILDINGS} from './constants';
 import {reservedPlot} from './plots';
 import {extensionFootprint,extensionTerrainCheck,type ExtensionSide} from './extensionFootprints';
@@ -153,9 +153,9 @@ export function validEraRenovation(p:HousingRenovation,s:GameState){
 
 /** A paid multi-storey home adds beds without consuming more land.
  * Each completed horizontal extension also adds places. No pending work counts. */
-export function buildingHousingPlaces(b:Pick<Building,'type'|'fabric'|'tier'|'storeys'>){
+export function buildingHousingPlaces(b:Pick<Building,'type'|'fabric'|'tier'|'storeys'|'lodging'>){
  const base=(BUILDINGS[b.type]?.pop||0)*(b.type==='hut'?(b.tier==='large'?3:b.tier==='medium'?2:1):1);
- if(b.type!=='house'&&b.type!=='hut')return base;
+ if(b.type!=='house'&&b.type!=='hut')return base+lodgings(b)*LODGING_BEDS;
  // a hut rebuilt with a proper frame has a sleeping loft
  return Math.floor((base+Math.floor(base/2)*(fabricatedWings(b)+(b.type==='hut'?rebuiltTimes(b):0)))*(Math.min(TALL.houseFloors,homeStoreys(b))+TALL.towerBeds*Math.max(0,homeStoreys(b)-TALL.houseFloors)));
 }
