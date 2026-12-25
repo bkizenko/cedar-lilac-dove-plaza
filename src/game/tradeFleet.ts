@@ -1,3 +1,4 @@
+import {waterChart} from './waterNavigation';
 import {innVolume} from './ages/serving';
 import type {Game} from './sim';
 import {waterNavigation} from './waterNavigation';
@@ -79,7 +80,7 @@ export type SeaRoute={points:P[];length:number};
 /** A smoothed path over connected navigable water, or null when the two places share no water. Pure and exact. */
 const routeCache=new WeakMap<object,Map<string,SeaRoute|null>>();
 export function waterRoute(g:Game,from:P,to:P):SeaRoute|null{
- const nav=waterNavigation(g,true);let cache=routeCache.get(nav);if(!cache)routeCache.set(nav,cache=new Map());
+ const nav=waterChart(g);let cache=routeCache.get(nav);if(!cache)routeCache.set(nav,cache=new Map());
  const key=`${Math.round(from.x)},${Math.round(from.z)},${Math.round(to.x)},${Math.round(to.z)}`;if(cache.has(key))return cache.get(key)!;
  const r=computeRoute(g,nav,from,to);if(cache.size>64)cache.clear();cache.set(key,r);return r;
 }

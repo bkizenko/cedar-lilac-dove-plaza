@@ -1,0 +1,234 @@
+TAP version 13
+# (node:44437) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: every work tool is a craftable recipe producing exactly one tool, with a name and tier ladder
+ok 1 - every work tool is a craftable recipe producing exactly one tool, with a name and tier ladder
+  ---
+  duration_ms: 1.125791
+  type: 'test'
+  ...
+# Subtest: mining by hand is slow and a pickaxe is faster; tools are issued from stores, wear out and break
+ok 2 - mining by hand is slow and a pickaxe is faster; tools are issued from stores, wear out and break
+  ---
+  duration_ms: 3749.637584
+  type: 'test'
+  ...
+# Subtest: clay cannot be dug in frozen winter ground and says why
+ok 3 - clay cannot be dug in frozen winter ground and says why
+  ---
+  duration_ms: 2204.937709
+  type: 'test'
+  ...
+# Subtest: every huntable species yields hides by body size
+ok 4 - every huntable species yields hides by body size
+  ---
+  duration_ms: 0.140166
+  type: 'test'
+  ...
+# Subtest: tool hits are timed to the swing phase and the sounds are tonal, not noise bursts
+ok 5 - tool hits are timed to the swing phase and the sounds are tonal, not noise bursts
+  ---
+  duration_ms: 0.711792
+  type: 'test'
+  ...
+# Subtest: new worlds put useful stone near the starting camp
+ok 6 - new worlds put useful stone near the starting camp
+  ---
+  duration_ms: 1161.674291
+  type: 'test'
+  ...
+# [hearthwild save] rejected: !validWorkToolsUnit(u)
+# (node:44438) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: old axes keep their wear fraction on load only, without replacing other tools or modifying the input
+ok 7 - old axes keep their wear fraction on load only, without replacing other tools or modifying the input
+  ---
+  duration_ms: 8955.270292
+  type: 'test'
+  ...
+# Subtest: current wear stays exact, and invalid tools outside the historical range still fail
+ok 8 - current wear stays exact, and invalid tools outside the historical range still fail
+  ---
+  duration_ms: 0.549625
+  type: 'test'
+  ...
+# (node:44477) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: oversize slots keep the village open at update
+ok 9 - oversize slots keep the village open at update
+  ---
+  duration_ms: 0.646125
+  type: 'test'
+  ...
+# Subtest: structural bands stay earth toned across cultures
+ok 10 - structural bands stay earth toned across cultures
+  ---
+  duration_ms: 90.020125
+  type: 'test'
+  ...
+# {"kind":"copper","team":0,"pick":{"id":"stonePick","left":419.00000000000006},"oreRemoved":2,"cargo":0,"stock":2}
+# {"kind":"iron","team":1,"pick":{"id":"stonePick","left":419.40000000000003},"oreRemoved":2,"cargo":0,"stock":2}
+# (node:44478) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: team 0 copper: native ore miner physically draws and wears one pick from own stock, with finite ore and strict reload
+ok 11 - team 0 copper: native ore miner physically draws and wears one pick from own stock, with finite ore and strict reload
+  ---
+  duration_ms: 16159.341541
+  type: 'test'
+  ...
+# Subtest: team 1 iron: native ore miner physically draws and wears one pick from own stock, with finite ore and strict reload
+ok 12 - team 1 iron: native ore miner physically draws and wears one pick from own stock, with finite ore and strict reload
+  ---
+  duration_ms: 8506.567042
+  type: 'test'
+  ...
+# Subtest: only actual hard mineral nodes qualify; the stone hand-mining penalty is unchanged and other gathering unaffected
+ok 13 - only actual hard mineral nodes qualify; the stone hand-mining penalty is unchanged and other gathering unaffected
+  ---
+  duration_ms: 0.137166
+  type: 'test'
+  ...
+# Subtest: publishing preserves old hashed assets for an open village and never overwrites new ones
+ok 14 - publishing preserves old hashed assets for an open village and never overwrites new ones
+  ---
+  duration_ms: 557.087166
+  type: 'test'
+  ...
+# Subtest: static assets stay inside a release, even with encoded traversal or malformed URLs
+ok 15 - static assets stay inside a release, even with encoded traversal or malformed URLs
+  ---
+  duration_ms: 0.575
+  type: 'test'
+  ...
+# Subtest: the production adapter serves real asset types, rejects missing bundles and forwards SSR methods/body
+ok 16 - the production adapter serves real asset types, rejects missing bundles and forwards SSR methods/body
+  ---
+  duration_ms: 10.168167
+  type: 'test'
+  ...
+# Subtest: score streams support Safari byte probes, suffix ranges, HEAD and invalid ranges
+ok 17 - score streams support Safari byte probes, suffix ranges, HEAD and invalid ranges
+  ---
+  duration_ms: 6.1795
+  type: 'test'
+  ...
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# (node:44485) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: an occupied village slot is never mistaken for an empty profile when its contents cannot load
+ok 18 - an occupied village slot is never mistaken for an empty profile when its contents cannot load
+  ---
+  duration_ms: 9.029791
+  type: 'test'
+  ...
+# Subtest: a genuinely empty profile and an isolated Test Lab save do not count as a real village
+ok 19 - a genuinely empty profile and an isolated Test Lab save do not count as a real village
+  ---
+  duration_ms: 0.136292
+  type: 'test'
+  ...
+# Subtest: the real startup guard refuses to reset or replace an unreadable held village
+ok 20 - the real startup guard refuses to reset or replace an unreadable held village
+  ---
+  duration_ms: 2.219875
+  type: 'test'
+  ...
+# (node:44502) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: legacy save housing-paid-blocked-v2.json validates, loads, steps and saves again
+ok 21 - legacy save housing-paid-blocked-v2.json validates, loads, steps and saves again
+  ---
+  duration_ms: 2511.407458
+  type: 'test'
+  ...
+# Subtest: legacy save housing-unreachable-initial-v2.json validates, loads, steps and saves again
+ok 22 - legacy save housing-unreachable-initial-v2.json validates, loads, steps and saves again
+  ---
+  duration_ms: 2098.0525
+  type: 'test'
+  ...
+# Subtest: legacy save legacy-held-armed-trade-920952a.json validates, loads, steps and saves again
+ok 23 - legacy save legacy-held-armed-trade-920952a.json validates, loads, steps and saves again
+  ---
+  duration_ms: 1218.929958
+  type: 'test'
+  ...
+# Subtest: legacy save legacy-held-trade-920952a.json validates, loads, steps and saves again
+ok 24 - legacy save legacy-held-trade-920952a.json validates, loads, steps and saves again
+  ---
+  duration_ms: 1109.417167
+  type: 'test'
+  ...
+# Subtest: legacy save oct13-0b82d6f8-wg1.json validates, loads, steps and saves again
+ok 25 - legacy save oct13-0b82d6f8-wg1.json validates, loads, steps and saves again
+  ---
+  duration_ms: 1841.556709
+  type: 'test'
+  ...
+# Subtest: legacy save oct31-048d953a-wg10.json validates, loads, steps and saves again
+ok 26 - legacy save oct31-048d953a-wg10.json validates, loads, steps and saves again
+  ---
+  duration_ms: 3383.401125
+  type: 'test'
+  ...
+# Subtest: legacy save sep27-f791e044-no-growth-policy.json validates, loads, steps and saves again
+ok 27 - legacy save sep27-f791e044-no-growth-policy.json validates, loads, steps and saves again
+  ---
+  duration_ms: 1293.0825
+  type: 'test'
+  ...
+# Subtest: at least one legacy save fixture was exercised
+ok 28 - at least one legacy save fixture was exercised
+  ---
+  duration_ms: 0.176167
+  type: 'test'
+  ...
+# (node:44533) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: wear rows show fraction and worn state; broken tools vanish
+ok 29 - wear rows show fraction and worn state; broken tools vanish
+  ---
+  duration_ms: 0.655625
+  type: 'test'
+  ...
+# Subtest: stock groups by class and tier, skipping zeros
+ok 30 - stock groups by class and tier, skipping zeros
+  ---
+  duration_ms: 0.685917
+  type: 'test'
+  ...
+# Subtest: replacement picks the best craftable recipe at a bench and explains a blocked class
+ok 31 - replacement picks the best craftable recipe at a bench and explains a blocked class
+  ---
+  duration_ms: 0.402334
+  type: 'test'
+  ...
+# Subtest: alert only when workers on the task hold nothing and stores have none
+ok 32 - alert only when workers on the task hold nothing and stores have none
+  ---
+  duration_ms: 0.409917
+  type: 'test'
+  ...
+1..32
+# tests 32
+# suites 0
+# pass 32
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 36953.399791

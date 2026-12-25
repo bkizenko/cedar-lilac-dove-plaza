@@ -1,8 +1,8 @@
 # NOW: the one Hearthwild list
 
-**BLUF:** Starvation is better but not solved: in the newest study, 7 of 32 player villages still lost most of their people to hunger. That is the next job. Iron, Classical and Medieval each got 8 working buildings. After hunger: speed at 1,000 people, then art revamp concepts.
+**BLUF:** Most of the list is built and merged and waits for one release to his Mac. Next: 60 pictures a second in the village and at 16x, farming found and new ways learned, hard levels, wars and trade that happen often enough. Growth on normal is healthy: 56 people at year 10.
 
-Last updated 2026-12-24, 22:55 ET. Boris never has to remind anyone: anything he asks for is added here, and leaves only when he has seen it in the running game.
+Last updated 2026-12-25, 10:15 ET. Boris never has to remind anyone: anything he asks for is added here, and leaves only when he has seen it in the running game.
 
 ## What the night showed
 
@@ -27,65 +27,65 @@ Auto reached the Iron Age by itself for the first time, in one test town that st
 Every ask from Boris since 2026-12-24 morning, ordered by how much it changes the game. New asks are added here, not chased. Marks: `live` he can see it on 8126, `main` waiting for a release, `now` being built, `next`, `later`.
 
 ### A. The world plays well
-1. `now` One brain for every people; today about fifteen Auto modules serve only his village (team-brain)
+1. `main` One brain for every people; today about fifteen Auto modules serve only his village (team-brain)
 2. `now` Villages do not starve for stupid reasons (study of 09:53 to read; Codex cloud on two seeds)
 3. `now` People do not get stuck: gaps between buildings, mountain paths (Codex cloud; right of way is on main)
 4. `now` Combat like Age of Empires and Halo Wars, with a playable battle sandbox he can adjust (team-war)
-5. `now` Expansion of buildings works; every building can be bigger and taller, with real gains (team-build)
+5. `main` Expansion of buildings works; every building can be bigger and taller, with real gains (team-build)
 6. (dropped by Boris 11:32 as a separate system; the shared brain weighs surplus like anything else)
-4b. `now` People run: to a fight, in flight, in a hurry, with stamina; raiders come in as a roaring mob, not single file; people under attack fight back by default with the tool in hand or a weapon from the store; fighting sounds redone (team-war)
+4b. `main` People run: to a fight, in flight, in a hurry, with stamina; raiders come in as a roaring mob, not single file; people under attack fight back by default with the tool in hand or a weapon from the store; fighting sounds redone (team-war)
 6a. `main` A new world always starts, or says why and offers the file
 6b. `now` The mind on hard settings: it must build, quarry and house its way out of hunger, and outlast year 10 on Apocalypse; with thousands of food it must cut wood, quarry, arm and fortify by itself (team-brain)
 6c. `now` Winter is not always snow; a farming sandbox he can play with (Codex cloud)
-6d. `now` Speed on larger maps with few people; nothing unexplored is drawn or worked out (team-speed)
-6e. `now` More than two miners at one place, by how much rock face there is (team-build)
-6f. `now` Walls that hug the buildings, round the fields, in one stroke (team-build)
+6d. `now` **60 pictures a second in the village, at 1x and 16x, and on the battle page** (measured on his Mac 25 Dec: 37 to 44, 16, 60). Speed on larger maps with few people; nothing unexplored is drawn or worked out (team-speed)
+6e. `main` More than two miners at one place, by how much rock face there is (team-build)
+6f. `main` Walls that hug the buildings, round the fields, in one stroke (team-build)
 6g. `now` Trades of any size, really carried; beasts and carts carry more; roads between peoples warm relations (Codex)
 7. `live` Clothes by default on Auto; newcomers dressed for the season; cold hurts more with difficulty
 8. `live` No limit on peoples landed by hand; revealing the map introduces everyone
 
 ### B. The world has depth
-9. `now` The hunter-gatherer age long and full (team-forager)
-10. `now` All ages at once, in full: Iron, writing, early steam (team-eras); Classical, Medieval (team-middle); Renaissance, Industrial (team-powder); Electric to Solar (team-future)
-11. `now` Who owns what: richer families, inheritance, dyes and fine clothes, showing wealth and becoming a target, towns that specialise, private economy or commune by size and government (team-wealth)
+9. `main` The hunter-gatherer age long and full (team-forager)
+10. `main` All ages at once, in full: Iron, writing, early steam (team-eras); Classical, Medieval (team-middle); Renaissance, Industrial (team-powder); Electric to Solar (team-future)
+11. `main` Who owns what: richer families, inheritance, dyes and fine clothes, showing wealth and becoming a target, towns that specialise, private economy or commune by size and government (team-wealth)
 12. `main` Salt matters (team-salt)
 13. `now` Travelling deals (Codex; goods work on a test page)
-14. `next` Quick deals: one screen with every good deal
+14. `main` Quick deals: one screen with every good deal
 15. `next` Civs shaped by their land; random civs mix real styles
 
 ### C. It looks and feels right
-16. `now` Home screen in the new style (Claude)
-17. `next` The new HUD in the real game, dark and pale by people (look approved; test page live)
-18. `next` Leaders on the trade screen who move and react
+16. `later` Home screen in the new style (Claude)
+17. `live` The new HUD in the real game, dark and pale by people (look approved; test page live)
+18. `main` Leaders on the trade screen who move and react
 19. `main` Town and people names in each language; your own name, colours, emblem (team-names)
 20. `live` Road tool: stone roads you choose to lay (team-build)
-21. `next` Achievements with a pop-up, and 100% completion
+21. `main` Achievements with a pop-up, and 100% completion
 22. `live` Hold the Wall and Night Watch out of the music; The Long River less often
-23. `now` Music: no shrill high parts, the sound of real instruments as in the raiders' piece; new pieces for defence and night; better fight sounds (team-sound)
-23b. `now` Flint found by rivers and in chalk (team-forager)
-23c. `now` Walls: four gates by default (one a side, one each 90 degrees on a circle), gates turned across the wall, smooth curves, a ring around the buildings only (team-build)
-23d. `next` Gates open in peace and shut for enemies; in guard mode, guards stand at gates and towers. Breaking a wall depends on the weapon: sticks and spears barely mark it, fire is slow on stone and brick (team-war)
-23e. `next` Raiders think: with a boat and open water into the village they sail in, and they look for the gap before the wall (team-war)
-23f. `next` Roads join places people really travel between, look better, and pay: realistic speed on foot, much more for carts and pack animals, trade and closeness between towns. No racing-game boost (team-build, then Codex)
-23g. `next` The trouble screen (stability and biggest problems) as pictures instead of text
-23i. `now` Horn and call to arms confused: people left standing armed in a field go back to work by themselves (team-war, first)
-23j. `now` The horn means everybody rushes to fight; a side that outnumbers the enemy does not run (claude/fix-horn)
+23. `main` Music: no shrill high parts, the sound of real instruments as in the raiders' piece; new pieces for defence and night; better fight sounds (team-sound)
+23b. `main` Flint found by rivers and in chalk (team-forager)
+23c. `main` Walls: four gates by default (one a side, one each 90 degrees on a circle), gates turned across the wall, smooth curves, a ring around the buildings only (team-build)
+23d. `now` Gates open in peace and shut for enemies; in guard mode, guards stand at gates and towers. Breaking a wall depends on the weapon: sticks and spears barely mark it, fire is slow on stone and brick (team-war)
+23e. `main` Raiders think: with a boat and open water into the village they sail in, and they look for the gap before the wall (team-war)
+23f. `main` Roads join places people really travel between, look better, and pay: realistic speed on foot, much more for carts and pack animals, trade and closeness between towns. No racing-game boost (team-build, then Codex)
+23g. `main` The trouble screen (stability and biggest problems) as pictures instead of text
+23i. `main` Horn and call to arms confused: people left standing armed in a field go back to work by themselves (team-war, first)
+23j. `main` The horn means everybody rushes to fight; a side that outnumbers the enemy does not run (claude/fix-horn)
 23k. `now` **First priority:** on main, being proved with real mouse and keys, then released; ends only when one side is dead or fled. The battle sandbox is the real game with only troops: the same controls, camera, formations and enemy, to fight and enjoy, not a film of a fight
-23l. `next` Fighting skills in detail: bow, blade, spear, shield; hunters start as better archers and spearmen, not one to one. Archers reach further
-23m. `next` Training grounds, and drilling that goes on until told to stop, with a clear gain
-23n. `now` The answer to raiders fits the threat: about two to one by strength and skill, the rest keep working (claude/fix-horn)
+23l. `main` Fighting skills in detail: bow, blade, spear, shield; hunters start as better archers and spearmen, not one to one. Archers reach further
+23m. `main` Training grounds, and drilling that goes on until told to stop, with a clear gain
+23n. `main` The answer to raiders fits the threat: about two to one by strength and skill, the rest keep working (claude/fix-horn)
 23o. `now` Peoples trade with each other, and with Auto on trades are offered: loads worth the walk (worth, weight, distance, risk), worked foods and goods first, standing trade routes, better terms for both the longer you trade (Codex + team-trade)
-23p. `now` Every people has the same mind as the player's village: a bit above average by default, with outliers both ways; they wall and fortify when it pays, deal with raiders, hire them, and keep relations with everybody (team-brain, team-raiders)
+23p. `main` Every people has the same mind as the player's village: a bit above average by default, with outliers both ways; they wall and fortify when it pays, deal with raiders, hire them, and keep relations with everybody (team-brain, team-raiders)
 23q. `now` War means war: a declared war brings marching hosts, battles, sieges; siege weapons for every age, also in the battle page (team-siege)
-23r. `now` Peoples rise and fall: newcomers land, colonies, collapse, successors; every map has smaller islands around it (team-worldlife)
-23s. `next` Walking and hauling slow down by the steepness of the slope, realistically (team-worldlife)
-23t. `next` First person inside the battle page: walk among your troops, fight, give orders (team-battle)
-23u. `now` **3D revamp of everything**, started now because it is the biggest job: buildings to classical (team-build3d), buildings to Solar (team-build3d-late), people, animals, plants, ships (team-life3d)
+23r. `main` Peoples rise and fall: newcomers land, colonies, collapse, successors; every map has smaller islands around it (team-worldlife)
+23s. `main` Walking and hauling slow down by the steepness of the slope, realistically (team-worldlife)
+23t. `main` First person inside the battle page: walk among your troops, fight, give orders (team-battle)
+23u. `now` (25 Dec: the blocky Indie people stay, only their motions and cost get better) **3D revamp of everything**, started now because it is the biggest job: buildings to classical (team-build3d), buildings to Solar (team-build3d-late), people, animals, plants, ships (team-life3d)
 23v. `now` Farming is found as it really was: wild stands seen, spilled seed sprouts, trials, coming back over the seasons, neighbours copy (team-discovery)
 23w. `now` "Trying things" to learn new ways: complete redo, one clear and fun way for all ages (team-discovery)
 23x. `now` Children only from a woman and a man (team-herds)
 23y. `now` Allegiance: towns with a purpose (mining, farming, harbour), breakaways alone or in groups, leagues, colonies that part as friends; peace with tribute or land by who is winning, grievances (team-allegiance, team-siege)
-23z. `now` Arrows as a real good, shields seen and used, whole village trains in winter, discipline as a skill (team-war); sea fights by age: ramming, boarding, bows and engines on deck, oars or sails (team-sea)
+23z. `main` Arrows as a real good, shields seen and used, whole village trains in winter, discipline as a skill (team-war); sea fights by age: ramming, boarding, bows and engines on deck, oars or sails (team-sea)
 23za. `now` The leaders get further ahead, yet peoples rise and fall by rulers, climate, harvest, sickness, war (team-worldlife)
 23zb. `later` Houses of nobles in later ages
 23h. `now` Deals of any size, carried by real people, carts and animals; roads between peoples (Codex)
@@ -94,7 +94,6 @@ Every ask from Boris since 2026-12-24 morning, ordered by how much it changes th
 24. `later` Speed at 1,000 people
 25. `later` First-person page
 26. `later` Huge wonders
-27. `later` 3D revamp: standard and rare building types of the world
 28. `later` Contest maps: basics on your own island, the riches on one in the middle; Earth-like maps and parts of Earth (lowest priority)
 29. `later` Multiplayer (bottom of the list)
 

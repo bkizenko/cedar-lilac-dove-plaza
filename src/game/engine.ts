@@ -2099,7 +2099,7 @@ export class Engine {
   private applyEffective(e: Effective, changed: readonly Knob[]) {
     if (changed.includes('draw')) this.view.setEffectiveDrawDistance(e.draw);
     if (changed.includes('trees')) this.view.setTreeDetail(e.trees);
-    if (changed.includes('graphics') && e.graphics !== this.view.quality) this.setQuality(e.graphics);
+    if (changed.includes('graphics') && e.graphics !== this.view.wantedQuality) this.setQuality(e.graphics);
   }
   /** Apply a graphics tier to the renderer (no persistence; also re-applies the current tier after a shadow toggle). */
 
@@ -2111,7 +2111,7 @@ export class Engine {
 
   setQuality(q: "low" | "med" | "high") {
     if(this.workerHost)this.workerHost.projection.setDisplaySettings(q,this.fps);else this.game.quality = q;
-    this.view.applyQuality(q);
+    this.view.changeQuality(q);
   }
 
   focusMinimap(nx: number, nz: number) {
