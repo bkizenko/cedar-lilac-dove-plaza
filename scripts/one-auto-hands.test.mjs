@@ -17,3 +17,9 @@ test('whom Auto sent out goes back to work; whom the player posted stays',()=>{
  g.state.autoWorkEnabled=false;Object.assign(sent,{order:'hold',stationOnArrival:true});for(let i=0;i<40;i++){g.state.time+=2.1;releaseWaiting(g);}assert.equal(sent.order,'hold','with Auto off nothing moves by itself');
 });
 test('whoever stood at a post when the game was opened keeps it',()=>{const {g,crew}=village(0,{people:3});Object.assign(crew[0],{order:'hold',stationOnArrival:true});for(let i=0;i<40;i++){g.state.time+=2.1;releaseWaiting(g);}assert.equal(crew[0].order,'hold');});
+import {autoMayStartBuilding} from '../src/game/autoScope.ts';
+test('a field being cleared holds up nobody\'s roof, and many hands keep more than one building going',()=>{
+ const v=village(0,{people:13}),{g}=v;assert.equal(autoMayStartBuilding(g,0),true);v.put('farm',-60,64,0);assert.equal(autoMayStartBuilding(g,0),true,'fields do not count');
+ v.put('hut',-30,64,.2);assert.equal(autoMayStartBuilding(g,0),true,'thirteen hands can start a second');v.put('hut',-30,80,.2);assert.equal(autoMayStartBuilding(g,0),false,'not a third');
+ const few=village(0,{people:7});few.put('hut',-30,64,.2);assert.equal(autoMayStartBuilding(few.g,0),false,'a small band finishes what it has begun');
+});

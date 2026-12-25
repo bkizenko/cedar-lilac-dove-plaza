@@ -166,3 +166,8 @@ test('a large band comes in several ships side by side, not one behind the other
  run(g,60,()=>{const l=ships(),f=l[0]?.facing??0;if(l.length<2||n++<20)return false;const side=l.map(x=>x.x*Math.cos(f)-x.z*Math.sin(f)),far=l.map(x=>x.x*Math.sin(f)+x.z*Math.cos(f)),w=Math.max(...side)-Math.min(...side),d=Math.max(...far)-Math.min(...far);if(w>d)across++;return false;});
  assert.ok(across>n*.5,`abreast in ${across} of ${n} looks`);
 }));
+test('a town deep inland is no safer: they beach on the nearest shore and walk',()=>{
+ const {g,west}=land(),half=g.world.size/2,h=g.world.heights,n=Math.round(Math.sqrt(h.length));
+ for(let j=0;j<n;j++)for(let i=0;i<n;i++){const x=(i/(n-1)-.5)*g.world.size,z=(j/(n-1)-.5)*g.world.size;h[j*n+i]=Math.hypot(x-west.x,z-west.z)>320?g.world.waterY-1.6:4;}
+ g.state.walkDirty=true;g.rebuildWalk();const w=passageTo(g,west,1,8);assert.ok(w?.sea,JSON.stringify(w));const far=Math.hypot(w.landing.x-west.x,w.landing.z-west.z);assert.ok(far>280&&far<330,`${far}`);assert.ok(Math.max(Math.abs(w.origin.x),Math.abs(w.origin.z))>half-20);
+});

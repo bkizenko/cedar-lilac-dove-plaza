@@ -1,3 +1,4 @@
+import {GunCard} from './GunCard';
 import {wallHint} from '../WallShapeControls';
 import {Route} from 'lucide-react';
 import {roadsPossible} from '../../game/drawnRoad';
@@ -16,7 +17,7 @@ import {squadsOf,SQUAD_SIZES} from '../../game/squads';
 import {combatRank} from '../../game/warfare';
 import type {Unit} from '../../game/types';
 import {disciplineWord} from '../../game/soldierLife';
-import {arrowsOf,QUIVER_RULES} from '../../game/arms/quiver';
+import {arrowsOf,gunner,QUIVER_RULES} from '../../game/arms/quiver';
 import {trainingReport} from '../../game/arms/winterTraining';
 import {hasShield,mayCarryShield} from '../../game/arms/shields';
 import {isStoneCamp,stoneProgress} from '../../game/stoneStages';
@@ -30,7 +31,9 @@ import {GrowStrip} from '../growth/GrowStrip';
 import {PeaceActions,ConquestActions,type WarCommand} from './warActions';
 import {nerveOf} from '../../game/battle';
 import './fightPanel.css';
-import {ChevronsRight,FlaskConical,Minimize2,Landmark,Anchor,Flag,X,Pause,Play,Sun,Moon,Menu as MenuIcon,Hammer,Repeat,BookOpen,Crown,Home,Users,Heart,Swords,Package,Droplets,Snowflake,ClipboardList,Compass,Hand,Sword,Skull,Flame,Shield,Check,Info,Wheat,Axe,Pickaxe,Recycle,ChevronLeft,ChevronRight,Map as MapIcon,Bell,TriangleAlert,Footprints,Clock,Wrench,LayoutGrid,UserRound,Eye} from 'lucide-react';
+import {allPacked} from '../../game/company/pack';
+import {CompanyCard} from '../soldiers/CompanyCard';
+import {MoveHorizontal,MoveVertical,ChevronsRight,FlaskConical,Minimize2,Landmark,Anchor,Flag,X,Pause,Play,Sun,Moon,Menu as MenuIcon,Hammer,Repeat,BookOpen,Crown,Home,Users,Heart,Swords,Package,Droplets,Snowflake,ClipboardList,Compass,Hand,Sword,Skull,Flame,Shield,Check,Info,Wheat,Axe,Pickaxe,Recycle,ChevronLeft,ChevronRight,Map as MapIcon,Bell,TriangleAlert,Footprints,Clock,Wrench,LayoutGrid,UserRound,Eye} from 'lucide-react';
 import type {Engine} from '@/game/engine';
 import {MusicChip} from './MusicControls';
 import {FoldHandle,FoldMin,useFold} from './fold';
@@ -72,6 +75,7 @@ import {TraderVerbs} from '../TraderVerbs';
 import {SupplyBar,PriorityStack,useGlanceAlerts,OverlayCanvas,OverlayToggles} from './glance';
 import type {Alert} from './glanceModel';
 import {peaceOfferIssue} from '@/game/peace';
+import {paceWord} from '../../game/formations';
 export {cx,IconBtn,Stat};
 
 /* ---------- top bar ---------- */
@@ -279,18 +283,21 @@ const FORMATION_TIP:Record<string,string>={line:'Wide front. Good all round.',we
 const Order=({label,tip,icon,on,onClick,className}:{label:string;tip:string;icon:ReactNode;on?:boolean;onClick:()=>void;className?:string})=><button type="button" className={cx('hw-order',on&&'is-on',className)} aria-pressed={!!on} title={tip} onClick={onClick}>{icon}<span>{label}</span></button>;
 /** What the picked fighters carry: arrows left, shields on arms. */
 function KitChips({units}:{units:readonly Unit[]}){
- const bows=units.filter(u=>u.type==='archer'||u.type==='ranger'),foot=units.filter(mayCarryShield),left=bows.reduce((n,u)=>n+arrowsOf(u),0),shields=foot.filter(hasShield).length,full=bows.length*QUIVER_RULES.full;
+ const bows=units.filter(u=>u.type==='archer'||u.type==='ranger'),guns=units.filter(gunner),shots=guns.reduce((n,u)=>n+arrowsOf(u),0),foot=units.filter(mayCarryShield),left=bows.reduce((n,u)=>n+arrowsOf(u),0),shields=foot.filter(hasShield).length,full=bows.length*QUIVER_RULES.full;
  return <>{bows.length>0&&<span className={cx('hw-chip',left<full*.25&&'t-bad')} title="Arrows left. Bowmen gather fallen ones and fetch more from the stores.">Arrows {left}/{full}</span>}
+ {guns.length>0&&<span className={cx('hw-chip',shots<guns.length*QUIVER_RULES.full*.25&&'t-bad')} title="Shots left. More come from the powder in the stores.">Shots {shots}/{guns.length*QUIVER_RULES.full}</span>}
  {foot.length>0&&<span className="hw-chip" title="Shields stop arrows and blows from the front, and wear out. Make them at a crafting shelter.">Shields {shields}/{foot.length}</span>}</>;
 }
 /** Plain orders for whoever is selected and armed: seven labelled buttons, four formations, the rest folded away. */
+/* guns: GunCard.tsx */
 function MilitaryPanel({hud,engine}:{hud:HudSnapshot;engine:Engine}){
  const Q={kind:'combat-doctrine'} as const,read=useOwnerReadModels(engine,[Q]),c=read(Q).model?.combat;
- const [sure,setSure]=useState(false),units=engine.game.selectedUnits().filter(playerCombatant),key=units.map(u=>u.id).join();
+ const [sure,setSure]=useState(false),units=engine.game.selectedUnits().filter(playerCombatant),key=units.map(u=>u.id).join(),packed=allPacked(engine.game,units);
  useEffect(()=>{setSure(false);},[key]);
  const send=(command:Parameters<Engine['dispatch']>[0])=>{void engine.dispatch(command).then(()=>engine.pushHud());};
  const all=(k:GuardDutyKindName)=>units.length>0&&units.every(u=>c?.duties.find(d=>d.unitId===u.id)?.kind===k);
  return <div className="hw-mil">
+  <GunCard engine={engine}/>
   <div className="hw-orders" role="group" aria-label="Soldier orders">
    <Order label="Attack" className="is-attack" tip="Attack the nearest enemy, or click the one you want" icon={<Swords size={26}/>} on={engine.attackMoveArmed||units.length>0&&units.every(u=>u.assault)} onClick={()=>engine.attack()}/>
    <Order label="Run" tip="They run wherever you send them. Running tires them." icon={<ChevronsRight size={26}/>} on={engine.runOrders} onClick={()=>engine.toggleRun()}/>
@@ -298,9 +305,12 @@ function MilitaryPanel({hud,engine}:{hud:HudSnapshot;engine:Engine}){
    <Order label="Guard" tip="Hold this spot and fight whoever comes near" icon={<Shield size={26}/>} on={all('post')} onClick={()=>engine.soldierOrder('guard')}/>
    <Order label="Patrol" tip="Walk a loop round this spot" icon={<Footprints size={26}/>} on={all('patrol')} onClick={()=>engine.soldierOrder('patrol')}/>
    <Order label="Retreat" tip="Break off and go home together" icon={<Flag size={26}/>} on={units.length>0&&units.every(u=>u.withdraw)} onClick={()=>engine.fallBack()}/>
+   {packed?<Order label="Unfold" tip="Press where the line shall stand and drag the way it shall look" icon={<MoveHorizontal size={26}/>} on={engine.lineArmed} onClick={()=>engine.toggleUnfold()}/>
+   :<Order label="Pack up" tip="Fall in as one marching column. Faster on the way, weak in a fight." icon={<MoveVertical size={26}/>} onClick={()=>engine.packUp()}/>}
   </div>
+  <CompanyCard engine={engine}/>
   {c?.enabled&&c.flags.formations&&<div className="hw-forms" role="radiogroup" aria-label="Formation">
-   {c.formations.map(f=>{const I=FORMATION_ICON[f.kind];return <button key={f.kind} type="button" role="radio" aria-checked={c.preferred===f.kind} className={cx('hw-form',c.preferred===f.kind&&'is-on')} title={FORMATION_TIP[f.kind]} onClick={()=>engine.formUp(f.kind)}>{I({size:20})}<span>{f.name}</span></button>;})}</div>}
+   {c.formations.map(f=>{const I=FORMATION_ICON[f.kind];return <button key={f.kind} type="button" role="radio" aria-checked={c.preferred===f.kind} className={cx('hw-form',c.preferred===f.kind&&'is-on')} title={FORMATION_TIP[f.kind]} onClick={()=>engine.formUp(f.kind)}>{I({size:20})}<span>{f.name}</span><small style={{opacity:.75,fontSize:12}}>{paceWord(f.pace)}</small></button>;})}</div>}
   <div className="hw-row"><KitChips units={units}/><NerveChip engine={engine}/><MatchupChip engine={engine} hud={hud}/></div>
   <p className="hw-mil-hint">Click the ground to send them, an enemy to attack.</p>
   <details className="hw-mil-more"><summary>Drill, squads and more</summary>

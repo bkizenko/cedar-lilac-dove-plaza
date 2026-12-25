@@ -69,7 +69,7 @@ export function* generateMapWorldSteps(seed: number, request: WorldRequest = {})
   for (let attempt = 0; attempt < 9; attempt++) {
     const terrainSeed = attempt === 0 ? seed : (Math.imul(seed ^ 0x9e3779b1, attempt * 0x85ebca6b + 1) >>> 0);
     try {
-      const world = yield* buildOnceSteps(terrainSeed, seed, size, segs, n, half, attempt < 6 || request.region || spec.id === 'desert' ? spec : PRESETS['river-valley'], random, request);
+      const world = yield* buildOnceSteps(terrainSeed, seed, size, segs, n, half, attempt < 6 || request.region || spec.id === 'desert' || spec.id === 'rich-heart' ? spec : PRESETS['river-valley'], random, request);
       world.generation = { requestedSeed: seed, terrainSeed, attempt, rejectedReasons: rejected };
       return world;
     } catch (error) {

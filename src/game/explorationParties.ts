@@ -23,7 +23,7 @@ import {distantTownSite} from './settlements/volunteers';
 import type {Game} from './sim';
 import type {GameState,Unit} from './types';
 import type {WeaponKind} from './tradeParties';
-import type {ObservedSettlement} from './settlementKnowledge';
+import {rememberSettlement,type ObservedSettlement} from './settlementKnowledge';
 
 /** Exploration parties: named residents leave the village with packed food, then STAY OUT. They never turn home just
  * because they carry supplies. They survive on their own (eat packed food first, then berries, game and fish, drink at
@@ -213,9 +213,9 @@ function reveal(g:Game,p:ExplorationParty){
  }
  for(const hall of g.state.buildings){
   if(hall.type!=='townhall'||!isRivalTeam(hall.team)||hall.hp<=0||!g.finished(hall)||dist(hall,p)>R.discoverRadius)continue;
-  const memories=(g.state.observedSettlements??=[]);if(memories.some(m=>m.observer===0&&m.siteId===hall.id&&m.active))continue;
-  const fact:ObservedSettlement={version:1,observer:0,owner:hall.team,siteId:hall.id,x:hall.x,z:hall.z,observedAt:g.state.time,witnessId:0,active:true};
-  const at=memories.findIndex(m=>m.observer===0&&m.siteId===hall.id);if(at>=0)memories[at]=fact;else memories.push(fact);
+  const witnessId=p.members[0]?.id;if(witnessId===undefined||g.state.observedSettlements?.some(m=>m.observer===0&&m.siteId===hall.id&&m.active))continue;
+  const fact:ObservedSettlement={version:1,observer:0,owner:hall.team,siteId:hall.id,x:hall.x,z:hall.z,observedAt:g.state.time,witnessId,active:true};
+  rememberSettlement(g.state,fact);
   if(!p.found.includes(hall.team)){p.found.push(hall.team);note(g,p,`Your explorers found ${g.tribe(hall.team).name}.`,hall);}
  }
 }
