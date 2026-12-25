@@ -1,0 +1,20 @@
+typecheck	ok
+crop-cut.test.mjs	ok	# pass 2
+contour-fields.test.mjs	ok	# pass 4
+field-boundaries.test.mjs	ok	# pass 5
+painter-map.test.mjs	ok	# pass 7
+botanical-trees.test.mjs	ok	# pass 9
+character-rig.test.mjs	ok	# pass 12
+people-look.test.mjs	ok	# pass 7
+leader-stance.test.mjs	ok	# pass 4
+large-contour-fields.test.mjs	ok	# pass 8
+leader-screen-dialogue.test.mjs	ok	# pass 8
+people-adapter.test.mjs	ok	# pass 3
+ship-hull-recipes.test.mjs	ok	# pass 2
+people-blocks.test.mjs	ok	# pass 5
+resource-residency.test.mjs	ok	# pass 4
+haul-models.test.mjs	ok	# pass 2
+beasts.test.mjs	ok	# pass 4
+boat-class-components.test.mjs	ok	# pass 6
+sailing-rig.test.mjs	ok	# pass 9
+ships-sections.test.mjs	ok	# pass 6
