@@ -11,7 +11,8 @@ import {LocateFixed} from 'lucide-react';
 import {GameDisclosure} from '../GameDisclosure';
 import {looseDraftCartOwner} from '@/game/draftCart';
 import type {TownEquipmentKind} from '@/game/townEquipment';
-import {SPECIALITY_IDS,SPECIALITY_LABELS,specialityFamily} from '@/game/settlements/speciality';
+import type {Good} from '@/game/settlements/purpose';
+import {townPurposeRow} from '@/game/settlements/view';
 
 const fmt=(n:number)=>Number.isFinite(n)?Math.round(n).toLocaleString():'—';
 const rate=(n:number)=>Number.isFinite(n)?n.toFixed(1):'—';
@@ -61,10 +62,11 @@ export function LocalVillage({engine,hallId,page,onClose}:{engine:Engine;hallId:
  </section>;
  if(page==='camp')return <section className="hw-card"><h3>Buildings · {buildings.length}</h3><div className="hw-local-residents">{buildings.map(b=><button type="button" key={b.id} onClick={()=>{engine.focusMinimap(b.x,b.z);engine.pushHud();onClose();}}>{BUILDINGS[b.type].name}<small>{!g.finished(b)?'Building':'Locate'}</small></button>)}</div></section>;
  const record=g.state.settlements?.halls.find(h=>h.hall===hallId);
+ const purpose=record?townPurposeRow(g,hallId):null;
  const idleIds=new Set(scopeIdle(g,hallId).map(u=>u.id));
  const garments=clothedPeople(g).filter(u=>people.some(p=>p.id===u.id));
  const warm=garments.filter(u=>usableSet(u.garment,false)||usableSet(u.spareGarment,false)).length;
- return <section className="hw-card"><h3>Residents · {people.length}</h3>{record&&record.hall!==g.state.settlements?.capital&&<label className="hw-row">Focus <select aria-label="Village focus" value={specialityFamily(record.speciality)??''} onChange={e=>{const choice=SPECIALITY_IDS.find(v=>v===e.target.value);void engine.dispatch({kind:'town-speciality',hall:hallId,speciality:choice});}}><option value="">Self-sufficient</option>{SPECIALITY_IDS.map(v=><option key={v} value={v}>{SPECIALITY_LABELS[v]}</option>)}</select></label>}<p>{people.filter(p=>idleIds.has(p.id)).length} idle · {town.foodWorkers} gathering food · {warm}/{garments.length} warm outfits</p>
+ return <section className="hw-card"><h3>Residents · {people.length}</h3>{record&&record.hall!==g.state.settlements?.capital&&<label className="hw-row">Work <select aria-label="Work of the town" value={purpose?.id??''} onChange={e=>void engine.dispatch({kind:'town-purpose',hall:hallId,purpose:(e.target.value||undefined) as Good|'all'|undefined})}><option value="">{purpose?.now&&!purpose.id?'Auto · '+purpose.now:'Auto'}</option>{purpose?.options.map(o=><option key={o.id} value={o.id}>{o.label}</option>)}</select></label>}<p>{people.filter(p=>idleIds.has(p.id)).length} idle · {town.foodWorkers} gathering food · {warm}/{garments.length} warm outfits</p>
   <div className="hw-local-residents">{people.map(u=><button key={u.id} type="button" onClick={()=>{focusResident(engine,u);onClose();}}>{personName(u)}<small>{JOB_LABEL[u.order]??u.order}{u.job?' · '+u.job:''}</small></button>)}</div>
  </section>;
 }

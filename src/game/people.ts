@@ -43,3 +43,9 @@ export function prehistoricName(seed:number,identity:number) {
   const [starts,ends]=languages[(seed>>>0)%languages.length];
   return starts[h%starts.length]+ends[(h>>>8)%ends.length];
 }
+const grit=new WeakMap<Unit,number>();
+/** How long this body lasts without food, against the common run. Hunger takes the frail first and leaves the tough to eat what little still comes in, so a famine thins a people instead of ending it in an hour.
+ *  Drawn once from who they are, like the other gifts. */
+export function endurance(u:Unit):number{
+  let v=grit.get(u);if(v===undefined){let n=Math.imul(u.id^911,0x45d9f3b);n=Math.imul(n^(n>>>16),0x45d9f3b);const s=((n^(n>>>16))>>>0)/4294967295;grit.set(u,v=.75+2.6*s*s);}return v;
+}

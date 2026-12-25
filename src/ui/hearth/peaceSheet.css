@@ -1,0 +1,7 @@
+.hw-peace .hw-townwar-back{z-index:90}
+.hw-peace-scale{position:relative;display:flex;justify-content:space-between;align-items:center;gap:12px;width:min(560px,100%);padding:9px 14px;font-size:15px;border-radius:9px;background:linear-gradient(90deg,#8d3b2c,#4a3a2a 50%,#4d7a3c)}
+.hw-peace-scale b{font-size:17px}
+.hw-peace-scale span,.hw-peace-scale b{position:relative;z-index:1}
+.hw-peace-scale i{opacity:.85;position:absolute;top:-5px;bottom:-5px;width:5px;margin-left:-2px;border-radius:3px;background:#f7dfae}
+.hw-peace-tale{font-size:14px;color:#dccbb0}
+.hw-peace .hw-townwar-choices{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}

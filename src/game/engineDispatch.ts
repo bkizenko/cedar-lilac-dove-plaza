@@ -61,6 +61,8 @@ import {beginMethodRecordPickup} from './methodRecordPickup';
 import {beginMethodRecordTrade,cancelMethodRecordTrade} from './methodRecordTrade';
 import {requestTownEquipment,townEquipmentKind,type TownEquipmentKind} from './townEquipment';
 import {beginDraftCartOrder,recoverDraftCart,setDraftCartPaused,cancelDraftCartOrder} from './draftCart';
+import {peaceOptions,sendPeace} from './campaign/terms';
+import {answerEnvoy} from './deals/treaties';
 import {freePeople,rejectPeace,peaceOfferIssue} from './peace';
 import {acceptConquest,type ConquestChoice,type ConquestPeople} from './conquest';
 import {repatriateCaptive,releasePrisoner,assignPrisonerGuard} from './captivity';
@@ -76,6 +78,7 @@ import {delegateTown,setPolicyPaused} from './realm/policy';
 import {answerParty,PARTY_CHOICES,type PartyChoice} from './settlements/volunteers';
 import {foundHearth} from './settlements/foundingCard';
 import {CHARTERS,type Charter} from './settlements/schema';
+import {setTownPurpose,isGood,type Good} from './settlements/purpose';
 import {setHallSpeciality,SPECIALITY_IDS,type SpecialityId} from './settlements/speciality';
 import {orderGrowth,dropGrowth} from './biggerTaller';
 import {cancelExpansion} from './plotExpansion';
@@ -203,7 +206,7 @@ export type EngineDispatchCommand=
  |{kind:'answer-proposal';proposalId:number;accept:boolean}|{kind:'found-wonder';family:string;x?:number;z?:number;look?:WonderLook}|{kind:'pay-blood-price';team:number}|{kind:'governance';action:'adopt'|'policy-on'|'policy-off'|'appoint'|'dismiss'|'stores-auto'|'stores-common'|'stores-families'|'cancel-debts';id?:string;hallId?:number;unitId?:number}|{kind:'marry-houses';team:number}|{kind:'foster-houses';team:number}|{kind:'exchange-hostages';team:number}|{kind:'take-in-refugees';team:number}|{kind:'turn-away-refugees';team:number}
  |{kind:'set-formation';formation:FormationKind}|{kind:'guard-duty';unitId:number;duty:GuardDutyKind}|{kind:'release-guard';unitId:number}|{kind:'tower-guard';unitId:number;buildingId:number}|{kind:'form-squads';size:number}|{kind:'disband-squads'}|{kind:'man-walls';unitIds:number[]}|{kind:'squad-order';squadId:number;order:'none'|'post'|'patrol';x:number;z:number;rotate?:boolean}
  |{kind:'accept-capitulation';frontId:number;outcome:CapitulationOutcome}|{kind:'refuse-capitulation';frontId:number}
- |{kind:'accept-conquest';frontId:number;choice:ConquestChoice;people:ConquestPeople}|{kind:'declare-war';team:number}|{kind:'propose-peace';team:number;term?:PeaceTerm}|{kind:'accept-peace';team:number}|{kind:'decline-peace';team:number}
+ |{kind:'accept-conquest';frontId:number;choice:ConquestChoice;people:ConquestPeople}|{kind:'declare-war';team:number}|{kind:'propose-peace';team:number;term?:PeaceTerm}|{kind:'peace-terms';team:number;option:string}|{kind:'answer-terms';envoyId:number;accept:boolean}|{kind:'accept-peace';team:number}|{kind:'decline-peace';team:number}
  |{kind:'commander-order';action:'appoint'|'replace'|'assign'|'release'|'promote';unitId?:number;commanderId?:number;commandKind?:'army'|'fleet';ids?:number[];promotionId?:string;replacesId?:number}
  |{kind:'naval-order';action:'port-work'|'resume-port-work'|'resume-commission'|'commission'|'board'|'attack'|'resupply'|'caulk'|'improve';dockId?:number;work?:PortWork;design?:string;builderId?:number;projectId?:number;boatId?:number;targetBoatId?:number;food?:number;missileLoads?:number}
  |{kind:'free-captives';team:number}|{kind:'repatriate-captive';unitId:number}|{kind:'escort-captive';unitId:number}
@@ -221,9 +224,10 @@ export type EngineDispatchCommand=
  |{kind:'town-troops';hall:number;count:number}
  |{kind:'town-aid';hall:number}|{kind:'empire-muster'}|{kind:'empire-labor'}|{kind:'empire-tribute';rate:number;good:'wood'|'stone'}
  |{kind:'town-speciality';hall:number;speciality?:SpecialityId}
+ |{kind:'town-purpose';hall:number;purpose?:Good|'all'}
  |{kind:'town-auto';hall:number;enabled:boolean}|{kind:'arm-town';hall:number;empire?:boolean}
  |{kind:'answer-party';partyId:number;choice:PartyChoice;x?:number;z?:number}
- |{kind:'found-town';x:number;z:number;charter:Charter;speciality?:SpecialityId}
+ |{kind:'found-town';x:number;z:number;charter:Charter;speciality?:SpecialityId;purpose?:Good|'all'}
  |{kind:'raise-floor';buildingId:number}
  |{kind:'era-choice';buildingId:number;choice:string}
  |{kind:'grow-building';buildingId:number;way:'wider'|'deeper'|'taller'}
@@ -534,6 +538,8 @@ export function applyEngineCommand(g:Game,command:EngineDispatchCommand,selectio
    case 'accept-capitulation':return acceptCapitulation(g,command.frontId,command.outcome,0);
    case 'accept-conquest':return acceptConquest(g,command.frontId,command.choice,command.people);
    case 'declare-war':{const t=g.state.tribes.find(t=>t?.id===command.team);if(!t?.alive||t.id===0||t.id===3)return no('Nobody there to declare war on');if(societyRelation(g,0,t.id).hostile||t.hostile)return no(`Already at war with ${t.name}`);t.compactUntil=0;if(!declareSocietyHostility(g,0,t.id))return no('War cannot be declared on them');lifeEvent(g,0,`War was declared on ${t.name}.`);return{accepted:true,reason:`War is declared on ${t.name}`};}
+   case 'peace-terms':{const o=peaceOptions(g,0,command.team).find(o=>o.id===command.option);if(!o)return no('That can no longer be offered');const r=sendPeace(g,o.terms,0);return r.ok?{accepted:true,reason:r.reason}:no(r.reason);}
+   case 'answer-terms':return answerEnvoy(g,command.envoyId,command.accept)?{accepted:true,reason:command.accept?'Peace is made':'Their envoy goes home'}:no('Nobody waits for an answer');
    case 'propose-peace':{const term=command.term??'whitePeace';return g.proposePeace(command.team,term)?{accepted:true,reason:'A messenger carries your offer of peace'}:no(peaceOfferIssue(g,command.team)??'Peace or a ceasefire can be offered to a known tribe you are at war with, at odds with, or have only just met');}
    case 'accept-peace':{const o=g.tribe(command.team)?.peaceOffer;if(!o||o.expires<=g.state.time)return no('There is no peace offer from them now');return g.resolvePeaceTerm(command.team,o.term)?{accepted:true,reason:'Peace accepted'}:no('They cannot agree to these terms right now');}
    case 'decline-peace':{if(!g.tribe(command.team)?.peaceOffer)return no('There is no peace offer from them now');rejectPeace(g,command.team);return{accepted:true,reason:'Peace offer declined'};}
@@ -596,6 +602,7 @@ export function applyEngineCommand(g:Game,command:EngineDispatchCommand,selectio
    case 'empire-muster':return callEmpireTroops(g);
    case 'empire-labor':return levyEmpireLabor(g);
    case 'empire-tribute':return setEmpireTribute(g,command.rate,command.good);
+   case 'town-purpose':{const r=setTownPurpose(g,command.hall,command.purpose);return {accepted:r.ok,reason:r.reason};}
    case 'town-speciality':{const r=setHallSpeciality(g,command.hall,command.speciality??null);return {accepted:r.ok,reason:r.reason};}
    case 'arm-town':{
     const hall=g.state.buildings.find(b=>b.id===command.hall&&b.team===0&&b.type==='townhall'&&b.hp>0&&g.finished(b));if(!hall)return no('Choose a completed town hall');
@@ -616,7 +623,7 @@ export function applyEngineCommand(g:Game,command:EngineDispatchCommand,selectio
     const {x,z}=command;
     if((x===undefined)!==(z===undefined)||x!==undefined&&(!Number.isFinite(x)||!Number.isFinite(z)))return no('Choose a site on the map');
     const result=command.kind==='answer-party'?answerParty(g,command.partyId,command.choice,x===undefined?undefined:{x,z:z!}):
-      foundHearth(g,{x:command.x,z:command.z},command.charter,{speciality:command.speciality});
+      foundHearth(g,{x:command.x,z:command.z},command.charter,{speciality:command.speciality,purpose:command.purpose});
     g.banner(result.reason,6);
     return {accepted:result.ok,reason:result.reason};
    }
@@ -742,7 +749,7 @@ export function isEngineDispatchCommand(value:unknown):value is EngineDispatchCo
   'visit-find':{id:v=>typeof v==='string'&&v.length>0&&v.length<=128},
   'answer-proposal':{proposalId:id,accept:bool},'found-wonder':{family:v=>(WONDER_FAMILIES as readonly string[]).includes(v as string),x:v=>v===undefined||typeof v==='number'&&Number.isFinite(v),z:v=>v===undefined||typeof v==='number'&&Number.isFinite(v),look:v=>validLook(v)},
   'set-formation':{formation:v=>validFormationKind(v)},'guard-duty':{unitId:id,duty:v=>v==='post'||v==='patrol'},'release-guard':{unitId:id},'tower-guard':{unitId:id,buildingId:id},'form-squads':{size:v=>(SQUAD_SIZES as readonly number[]).includes(v as number)},'disband-squads':{},'man-walls':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=256&&Array.from(v).every(id)&&new Set(v).size===v.length},'squad-order':{squadId:id,order:v=>v==='none'||v==='post'||v==='patrol',x:v=>typeof v==='number'&&Number.isFinite(v),z:v=>typeof v==='number'&&Number.isFinite(v),rotate:v=>v===undefined||bool(v)},
-  'accept-capitulation':{frontId:id,outcome:v=>['occupy','annex','tribute','puppet','autonomy','loot','captives','raze'].includes(v as string)},'refuse-capitulation':{frontId:id},'accept-conquest':{frontId:id,choice:v=>['annex','puppet','pillage'].includes(v as string),people:v=>['integrate','execute','spare'].includes(v as string)},'declare-war':{team:id},'propose-peace':{team:id,term:v=>v===undefined||['whitePeace','tribute','forcedLabor','puppet','annexation'].includes(v as string)},'accept-peace':{team:id},'decline-peace':{team:id},'boat-stop':{boatId:id},'free-captives':{team:v=>typeof v==='number'&&Number.isSafeInteger(v)&&v>0},'repatriate-captive':{unitId:id},'escort-captive':{unitId:id},'marry-houses':{team:id},'governance':{action:v=>['adopt','policy-on','policy-off','appoint','dismiss','stores-auto','stores-common','stores-families','cancel-debts'].includes(v as string),id:v=>v===undefined||typeof v==='string'&&v.length<=32,hallId:optionalId,unitId:optionalId},'foster-houses':{team:id},'exchange-hostages':{team:id},'pay-blood-price':{team:id},'take-in-refugees':{team:id},'turn-away-refugees':{team:id},'construction-priority':{buildingId:id,priority:v=>v===0||v===1||v===2},'naval-order':{action:v=>['port-work','resume-port-work','resume-commission','commission','board','attack','resupply','caulk','improve'].includes(v as string),dockId:optionalId,work:v=>v===undefined||PORT_WORK_IDS.includes(v as PortWork),design:v=>v===undefined||DESIGN_IDS.includes(v as string),builderId:optionalId,projectId:optionalId,boatId:optionalId,targetBoatId:optionalId,food:v=>v===undefined||typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=1000,missileLoads:v=>v===undefined||typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=100},'commander-order':{action:v=>['appoint','replace','assign','release','promote'].includes(v as string),unitId:optionalId,commanderId:optionalId,commandKind:v=>v===undefined||v==='army'||v==='fleet',ids:v=>v===undefined||Array.isArray(v)&&v.length<=32&&v.every(id)&&new Set(v).size===v.length,promotionId:v=>v===undefined||typeof v==='string'&&v.length<=32,replacesId:optionalId},
+  'accept-capitulation':{frontId:id,outcome:v=>['occupy','annex','tribute','puppet','autonomy','loot','captives','raze'].includes(v as string)},'refuse-capitulation':{frontId:id},'accept-conquest':{frontId:id,choice:v=>['annex','puppet','pillage'].includes(v as string),people:v=>['integrate','execute','spare'].includes(v as string)},'declare-war':{team:id},'peace-terms':{team:id,option:v=>typeof v==='string'&&v.length<20},'answer-terms':{envoyId:id,accept:v=>typeof v==='boolean'},'propose-peace':{team:id,term:v=>v===undefined||['whitePeace','tribute','forcedLabor','puppet','annexation'].includes(v as string)},'accept-peace':{team:id},'decline-peace':{team:id},'boat-stop':{boatId:id},'free-captives':{team:v=>typeof v==='number'&&Number.isSafeInteger(v)&&v>0},'repatriate-captive':{unitId:id},'escort-captive':{unitId:id},'marry-houses':{team:id},'governance':{action:v=>['adopt','policy-on','policy-off','appoint','dismiss','stores-auto','stores-common','stores-families','cancel-debts'].includes(v as string),id:v=>v===undefined||typeof v==='string'&&v.length<=32,hallId:optionalId,unitId:optionalId},'foster-houses':{team:id},'exchange-hostages':{team:id},'pay-blood-price':{team:id},'take-in-refugees':{team:id},'turn-away-refugees':{team:id},'construction-priority':{buildingId:id,priority:v=>v===0||v===1||v===2},'naval-order':{action:v=>['port-work','resume-port-work','resume-commission','commission','board','attack','resupply','caulk','improve'].includes(v as string),dockId:optionalId,work:v=>v===undefined||PORT_WORK_IDS.includes(v as PortWork),design:v=>v===undefined||DESIGN_IDS.includes(v as string),builderId:optionalId,projectId:optionalId,boatId:optionalId,targetBoatId:optionalId,food:v=>v===undefined||typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=1000,missileLoads:v=>v===undefined||typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=100},'commander-order':{action:v=>['appoint','replace','assign','release','promote'].includes(v as string),unitId:optionalId,commanderId:optionalId,commandKind:v=>v===undefined||v==='army'||v==='fleet',ids:v=>v===undefined||Array.isArray(v)&&v.length<=32&&v.every(id)&&new Set(v).size===v.length,promotionId:v=>v===undefined||typeof v==='string'&&v.length<=32,replacesId:optionalId},
   'site-preparation-pause':{buildingId:id,paused:bool},'paused-plan':{buildingId:id,paused:bool},
   'queue-construction':{buildingId:id},'order-construction':{buildingId:id},
   'gather-targets':{stoneIds:v=>Array.isArray(v)&&v.length<=512&&v.every(integer),animalIds:v=>Array.isArray(v)&&v.length<=512&&v.every(integer)},
@@ -760,10 +767,11 @@ export function isEngineDispatchCommand(value:unknown):value is EngineDispatchCo
   'town-tax':{hall:id,rate:v=>Number.isInteger(v)&&Number(v)>=0&&Number(v)<=3,good:v=>v==='wood'||v==='stone'},
   'town-troops':{hall:id,count:v=>Number.isInteger(v)&&Number(v)>=1&&Number(v)<=3},
   'town-aid':{hall:id},'empire-muster':{},'empire-labor':{},'empire-tribute':{rate:v=>Number.isInteger(v)&&Number(v)>=0&&Number(v)<=3,good:v=>v==='wood'||v==='stone'},
+  'town-purpose':{hall:id,purpose:v=>v===undefined||v==='all'||isGood(v)},
   'town-speciality':{hall:id,speciality:v=>v===undefined||SPECIALITY_IDS.some(s=>s===v)},
   'town-auto':{hall:id,enabled:bool},'arm-town':{hall:id,empire:v=>v===undefined||bool(v)},
   'answer-party':{partyId:id,choice:v=>PARTY_CHOICES.some(c=>c===v),x:v=>v===undefined||Number.isFinite(v),z:v=>v===undefined||Number.isFinite(v)},
-  'found-town':{charter:v=>CHARTERS.some(c=>c===v),speciality:v=>v===undefined||SPECIALITY_IDS.some(s=>s===v),x:v=>Number.isFinite(v),z:v=>Number.isFinite(v)},
+  'found-town':{charter:v=>CHARTERS.some(c=>c===v),speciality:v=>v===undefined||SPECIALITY_IDS.some(s=>s===v),purpose:v=>v===undefined||v==='all'||isGood(v),x:v=>Number.isFinite(v),z:v=>Number.isFinite(v)},
   'raise-floor':{buildingId:id},'era-choice':{buildingId:id,choice:v=>typeof v==='string'&&/^[a-z]+:[a-z]+$/.test(v)&&v.length<40},'grow-building':{buildingId:id,way:v=>v==='wider'||v==='deeper'||v==='taller'},'drop-growth':{buildingId:id},'clear-debris':{buildingId:id,ruinId:id},
   'craft-site-control':{buildingId:id,jobKind:v=>['production','haulage','weapon','tool','copper','helper'].includes(v as string),projectId:optionalId,actorId:v=>v===null||id(v),action},
  };

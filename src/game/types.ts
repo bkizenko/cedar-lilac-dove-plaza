@@ -269,7 +269,7 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   settlementJourney?: {version:1;owner:number;siteId?:number;x:number;z:number;recordedAt:number};
   diplomaticAccount?:import('./diplomaticKnowledge').DiplomaticAccount;
   envoy?: {team:number; kind:"peace"|"trade"|"gift"|"compact"; term?:PeaceTerm;
-    treaty?:'peace'|'truce'; reply?:'accepted'|'refused'|'counter'|'expired'|'missed'; reason?:string;
+    treaty?:'peace'|'truce'; reply?:'accepted'|'refused'|'counter'|'expired'|'missed'; reason?:string;/** what the peace costs whom (campaign/terms.ts) */terms?:import('./campaign/terms').PeaceTerms;
     phase:"outbound"|"return"; talk:number; report?: {time:number; offers:TradeDeal[]}};
   sickUntil?: number;
   /** a lasting injury: walks with a limp, or lost the use of a hand */lame?: 'leg'|'hand';
@@ -386,6 +386,8 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   /** woman or man, and the one they are married to (couples.ts) */sex?: 'f'|'m';mate?: number;
   /** household it belongs to, and dyed cloth it wears (src/game/wealth) */
   house?:number;fine?:import('./wealth/state').FineDress;
+  /** carrying food out and goods back between two towns of one people */
+  townRun?:import('./settlements/townRuns').TownRun;
   foundingJourney?: {x:number;z:number;leader:boolean;timber?:number;rations?:number;reclaimId?:number};
   /** hunger refugee of another society walking to the player's hall (src/game/refugees.ts); rides the foundingJourney slot */
   refugee?: {home:number;phase:'walking'|'waiting'|'home';year:number};
@@ -446,10 +448,15 @@ export type Building = {
   equipmentPractice?:import('./equipmentCraft').EquipmentPractice;
   /** Bounded delivered-food history, not an independent inventory. */
   localFoodFlow?:import('./settlements/economy').HallFoodFlow;
+  /** what a town is there for, and what lies in it (settlements/purpose.ts, townRuns.ts) */
+  townPurpose?:import('./settlements/purpose').TownPurpose;
+  townHold?:import('./settlements/townRuns').TownHold;
   /** Cumulative actual inter-town raw material receipts, never stock. */
   townResourceFlow?:import('./townResourceDelivery').TownResourceFlow;
   /** Stone building hardened once with dressed stone and lime (masonry.ts); absent on old saves. */
   faced?:boolean;
+  /** Halls only: the peoples it belonged to before, the last one last. */
+  pastTeams?:number[];
   /** Earth piled behind and before a wall, 0..1: it swallows cannon balls (siege/banks.ts). */
   banked?:number;
   /** A way over this wall stands here now: anyone can cross (siege/defence.ts). */
@@ -660,7 +667,7 @@ export type Tribe = {
   peaceOffer?: { from: number; term: PeaceTerm; expires: number };
   peaceTerm?: PeaceTerm;
   tributeUntil?: number;
-  tribute?: {amount:number; remaining:number; next:number; owed:number; paid:number};
+  tribute?: {amount:number; remaining:number; next:number; owed:number; paid:number;/** whom it is brought to; absent = the player's people */to?:number;/** seconds between two loads */every?:number};
   nextPeaceOffer?: number;
 };
 
@@ -756,6 +763,10 @@ export type GameState = {
   commons?:import('./commons').CommonsState;
   /** Rival invasion campaigns (rivalInvasion.ts). Optional; absent = none yet. */
   rivalInvasion?:import('./rivalInvasion').InvasionState;
+  /** what each people learned of taking towns: tries and wins by plan (campaign/tactics.ts) */
+  warLessons?:Record<string,import('./campaign/tactics').Lessons>;
+  reliefs?:import('./campaign/relief').Relief[];
+  warAccounts?:import('./campaign/account').WarAccount[];
   towerPlacement?:import('./towerPlatforms').TowerPlatform;
   fibre?:import('./fibre').FibreState;
   clay?:import('./pottery').ClayState;

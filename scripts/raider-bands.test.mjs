@@ -1,11 +1,11 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {arenaField} from '../src/game/combatArena.ts';import {encodeGame,decodeGame} from '../src/game/persistence.ts';
-import {homeBeyond,setOut,tickBands} from '../src/game/bands/life.ts';import {bandAbroad,bandById,bandsOf,dealingWith,meet,newBand,paidOff,remember} from '../src/game/bands/state.ts';
+import {createRaidPlan,limitedRaidAI} from '../src/game/raidIntent.ts';import {homeBeyond,setOut,takeToTheRoad,tickBands} from '../src/game/bands/life.ts';import {bandAbroad,bandById,bandsOf,dealingWith,meet,newBand,paidOff,remember} from '../src/game/bands/state.ts';
 import {bandTargets,townsOf} from '../src/game/bands/targets.ts';import {answerDemand,askingPrice,demandPay,mayBeTold,reviewDealings,sendWord,standingDemand} from '../src/game/bands/deals.ts';
 import {passageTo} from '../src/game/bands/passage.ts';import {declareSocietyHostility,nudgeSocietyRelation,societyRelation} from '../src/game/societyRelations.ts';
 import {removeDepartedFrontierRaiders} from '../src/game/frontierRaids.ts';import {answerEncounter} from '../src/game/encounters.ts';
 
-import {ambushAI} from '../src/game/bands/road.ts';
+import {ensureFireState} from '../src/game/forces/fire.ts';import {ambushAI} from '../src/game/bands/road.ts';
 import {mobAim,rollicking} from '../src/game/raiderMob.ts';
 import {seaRaidAI} from '../src/game/raiders.ts';
 import {cargoOwner} from '../src/game/stolenCargo.ts';
@@ -37,8 +37,8 @@ test('they come over the edge of the map: by sea where there is open water, on f
 test('a band sails to the second town, robs it, and what it learns goes home with it',()=>seeded(()=>{
  const {g,s,second}=land(),b=band(g),c=bandTargets(g,b,homeBeyond(g,b),16).find(x=>x.town.hall===second);assert.ok(c);c.aim='food';
  assert.ok(setOut(g,b,c));const crew=bandAbroad(g,b);assert.equal(b.people+crew.length,16);assert.ok(crew.every(u=>u.haulage==='canoe'&&u.x>second.x+80));
- let near=1e9;run(g,900,()=>{for(const u of crew)if(u.hp>0)near=Math.min(near,Math.hypot(u.x-second.x,u.z-second.z));return !b.raid;});
- assert.ok(near<35,`came within ${near|0} m`);assert.ok(!b.raid,'everybody is home or dead: '+JSON.stringify(bandAbroad(g,b).map(u=>[u.x|0,u.z|0,u.workReason,u.frontierArrival?.phase])));
+ let near=1e9,widest=0;run(g,900,()=>{const at=crew.filter(u=>u.hp>0&&u.haulage==='canoe'&&u.x>second.x+110&&u.x<second.x+420);if(at.length>=2)widest=Math.max(widest,Math.max(...at.map(u=>u.z))-Math.min(...at.map(u=>u.z)));for(const u of crew)if(u.hp>0)near=Math.min(near,Math.hypot(u.x-second.x,u.z-second.z));return !b.raid;});
+ assert.ok(near<35,`came within ${near|0} m`);assert.ok(widest>5,`a file of boats, ${widest.toFixed(1)} m wide`);assert.ok(!b.raid,'everybody is home or dead: '+JSON.stringify(bandAbroad(g,b).map(u=>[u.x|0,u.z|0,u.workReason,u.frontierArrival?.phase])));
  const m=b.known.find(k=>k.hall===second.id);assert.ok(m&&m.team===0);assert.ok(m.got+m.lost>0,JSON.stringify(m));assert.deepEqual(g.simulationErrors,[]);
 }));
 test('pay buys a year: goods change hands at the hall, and a chief who keeps a bargain looks elsewhere',()=>seeded(()=>{
@@ -83,6 +83,17 @@ test('where carriers walk between two peoples, raiders lie in wait and rob them,
  assert.ok(thief);assert.equal(thief.seaRaid.phase,'retreat');
  assert.equal(porter.carry+crew.reduce((n,u)=>n+(u.carryType==='wood'?u.carry:0),0),8);
  run(g,900,()=>!b.raid);assert.ok(!b.raid&&b.people>=12,`${b.people} home`);assert.deepEqual(g.simulationErrors,[]);
+}));
+test('fighters nobody paid walk off the map and come to live by robbery',()=>seeded(()=>{
+ const {g,s,east}=land(),folk=s.units.filter(u=>u.team===1).slice(0,4),b=takeToTheRoad(g,folk,'unpaid',1);assert.ok(b);assert.ok(decodeGame(encodeGame(g)));assert.ok(folk.every(u=>u.team===3));
+ run(g,700,()=>!b.raid);assert.equal(b.people,4,JSON.stringify(folk.map(u=>[u.x|0,u.z|0,u.hp,u.frontierArrival?.phase])));assert.ok(folk.every(u=>!s.units.includes(u)));assert.deepEqual(g.simulationErrors,[]);
+}));
+test('a thief with a pen before the store drives off a beast',()=>seeded(()=>{
+ const {g,s,second}=land(),pen=g.makeBld('pen',second.x+26,second.z-6,0);pen.build=1;pen.hp=pen.maxHp;s.buildings.push(pen);s.walkDirty=true;g.rebuildWalk();
+ s.livestock=[1,2].map(i=>({id:g.id(),species:'goat',x:pen.x+i-1,y:4,z:pen.z,hp:20,maxHp:20,scale:1,pen:pen.id,facing:0}));
+ const b=band(g),u=g.spawnUnit('spearman',pen.x+12,pen.z,3);let t=u;while(t.id%3!==1)t=g.spawnUnit('spearman',pen.x+12,pen.z,3);t.raiderBand=b.id;
+ const herd=s.livestock.length;t.frontierArrival={origin:{x:pen.x+12,z:pen.z},landing:{x:pen.x+12,z:pen.z},sea:false,phase:'raid',clan:0};t.seaRaid={x:pen.x+12,z:pen.z,goalX:second.x,goalZ:second.z,team:0,phase:'raid',thinkAt:s.time,departAt:s.time+500,plan:createRaidPlan(g,g.id(),1,2,t.id)};t.seaRaid.plan.intent=t.seaRaid.plan.selectedIntent='loot';
+ for(let i=0;i<150&&!t.carry;i++){s.time+=.2;g.navBudget=9;limitedRaidAI(g,t,.2);}assert.equal(s.livestock.filter(a=>a.hp>0).length,herd-1,t.workReason);assert.ok(t.carry>0);assert.equal(t.seaRaid.phase,'retreat');
 }));
 
 function waitingParty(g,b){
@@ -133,4 +144,19 @@ test('contact on a final stride counts before the carrier steps away',()=>seeded
  ambushAI(g,u,.2);
  assert.ok(Math.hypot(u.x-v.x,u.z-v.z)<=2.2);
  assert.equal(u.carry,8);assert.equal(v.carry,0);assert.equal(u.seaRaid.phase,'retreat');
+}));
+test('they carry somebody off over the edge of the map, and that same person can be bought back',()=>seeded(()=>{
+ const {g,s,second}=land(),b=band(g,{people:16,food:900}),folk=s.units.filter(u=>u.homeHall===second.id);const c={town:townsOf(g).find(t=>t.hall===second),aim:'people',count:6,score:1,guard:2,why:'to carry off people'};
+ for(const u of folk.slice(2)){u.x=-100;u.z=20;u.homeHall=undefined;}// two alone at the outlying town
+ assert.ok(setOut(g,b,c));run(g,900,()=>{for(const u of folk.slice(0,2))if(u.hp>0&&!u.prisoner){u.order='hold';u.target=null;u.emergency=undefined;}return !b.raid;});
+ assert.ok(b.captives?.length>=1,`nobody taken: ${folk.slice(0,2).map(u=>u.hp+':'+u.workReason+':'+!!u.prisoner)}`);const who=b.captives[0].id;assert.ok(!s.units.some(u=>u.id===who));assert.ok(decodeGame(encodeGame(g)).state.raiderBands.bands[0].captives.length);
+ g.tribe(0).food=900;g.tribe(0).foodLots={provisions:900};const r=sendWord(g,0,b.id,'ransom');assert.ok(r.accepted,r.reason);run(g,700,()=>s.units.some(u=>u.id===who));
+ const back=s.units.find(u=>u.id===who);assert.ok(back&&back.team===0&&!back.prisoner);run(g,20);assert.deepEqual(g.simulationErrors,[]);
+}));
+test('a town shut in by stakes on every side is still come at, and the stakes are cut or burnt',()=>seeded(()=>{
+ const {g,s,second}=land();ensureFireState(s);s.raidWar=1;s.weather='clear';s.weatherT=1e5;const ring=[];
+ for(let v=-24;v<=24;v+=4)for(const [x,z] of [[-24,v],[24,v],[v,-24],[v,24]]){const X=second.x+x,Z=second.z+z;if(s.buildings.some(b=>b.x===X&&b.z===Z))continue;const w=g.makeBld('palisade',X,Z,0);w.build=1;w.hp=w.maxHp;s.buildings.push(w);ring.push(w);}
+ s.walkDirty=true;g.rebuildWalk();const b=band(g,{people:26,bearing:Math.PI/2});b.chief.bold=1;assert.ok(setOut(g,b,{town:townsOf(g).find(t=>t.hall===second),aim:'burn',count:12,score:1,guard:4,why:''}));
+ let struck=false,burnt=false;run(g,700,()=>{const c=bandAbroad(g,b);struck||=c.some(u=>ring.includes(u.target));burnt||=s.fires.burning.some(f=>ring.some(w=>w.id===f.bid));return ring.some(w=>w.hp<=0)||!b.raid;});
+ console.log('struck',struck,'burnt',burnt,'down',ring.filter(w=>w.hp<=0).length);assert.ok(struck);assert.ok(ring.some(w=>w.hp<=0),'nothing gave way');assert.deepEqual(g.simulationErrors,[]);
 }));

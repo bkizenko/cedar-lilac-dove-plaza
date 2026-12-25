@@ -54,13 +54,13 @@ export function bandTargets(g:Game,b:RaiderBand,from:{x:number;z:number},people:
  for(const t of townsOf(g))size.set(t.team,(size.get(t.team)??0)+t.adults);
  for(const t of townsOf(g)){
   const hired=job?.against===t.team;
-  if(t.adults<R.least||(size.get(t.team)??0)<R.leastPeople||bandsOf(g).some(o=>o!==b&&o.raid?.hall===t.hall.id&&o.raid.aim!=='talk'))continue;
+  if(t.adults<R.least||(size.get(t.team)??0)<R.leastPeople||!hired&&bandsOf(g).some(o=>o!==b&&o.raid?.hall===t.hall.id&&o.raid.aim!=='talk'))continue; // another band's work does not free them from what they were paid for
   const paid=paidOff(g,b,t.team),deal=dealingWith(b,t.team);
   // A faithless chief weighs a fat town against his word; one who keeps it does not look that way at all.
   if(paid&&(b.chief.faith>.3||hired&&b.chief.faith>.2))continue;
   const cap=partyCap(g,t,b),able=Math.floor(people*.8),guard=expectedGuard(g,b,t),memory=b.known.find(k=>k.hall===t.hall.id),since=(g.state.time-lastHit(g,t.hall.id))/year;
   const count=Math.min(able,cap,Math.max(3,Math.ceil(guard*1.1)+1));if(count<3)continue;
-  const slavers=b.chief.greed>.55,takers=slavers?Math.min(count/3,t.adults/4):0,stores=Math.min(t.food+t.goods,(count-takers)*R.load),folk=takers*R.captive,herd=Math.min(2,t.beasts)*R.beast,full=Math.min(1,Math.max(0,since)/R.refill);
+  const slavers=b.chief.greed>.55&&luck(g,b.id,t.hall.id,b.wins+b.losses,9)<.3+.4*b.chief.greed,takers=slavers?Math.min(count/3,t.adults/4):0,stores=Math.min(t.food+t.goods,(count-takers)*R.load),folk=takers*R.captive,herd=Math.min(2,t.beasts)*R.beast,full=Math.min(1,Math.max(0,since)/R.refill);
   const odds=guard/Math.max(1,count),danger=count*Math.min(1.2,odds*odds*.35)*R.life*(1.2-b.chief.bold*.7)*(hungry?.6:1);
   let score=(stores*(.2+.8*full)+folk+herd)-danger-dist(from,t.hall)*R.perMetre;
   if(memory){score*=memory.lost>memory.got/R.load?.55:1.15;}
@@ -81,5 +81,6 @@ export function bandTargets(g:Game,b:RaiderBand,from:{x:number;z:number},people:
   const count=Math.min(Math.floor(people*.6),Math.max(4,r.guards+3),8);if(count<3)continue;const tried=roadsTried(g,b,r.from);
   const score=Math.min(count,r.carriers+1)*R.load*Math.min(1.4,.7+r.trips*.15)-r.guards*3-dist(from,r.at)*R.perMetre*.6-tried*25;if(score>0)out.push({town:t,at:r.at,aim:'road',count,score,guard:r.guards,why:'for what the carriers bring'});
  }
- return out.sort((a,c)=>c.score-a.score||a.town.hall.id-c.town.hall.id);
+ // Whoever took pay goes there first; the rest of the world can wait.
+ return out.sort((a,c)=>Number(c.by!==undefined)-Number(a.by!==undefined)||c.score-a.score||a.town.hall.id-c.town.hall.id);
 }

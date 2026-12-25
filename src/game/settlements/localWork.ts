@@ -21,7 +21,7 @@ import {ERA_UPGRADE_RULES} from '../buildingFabric';
 import {hearthOf,householdMembers,readyToMoveHousehold} from './hearthCap';
 import {settlerCrew} from './volunteers';
 import {dispatchFounders} from './foundingCard';
-import {specialityFamily} from './speciality';
+import {townFamily} from './purpose';
 import {siteReachable} from './siteReach';
 import {fileReport} from '../realm/reports';
 import {beginProduction,productionIssue,PRODUCTION_RECIPES,productionSlots,occupiedProductionSlots,type ProductionRecipe} from '../production';
@@ -46,8 +46,7 @@ const ready=(g:Game,u:Unit)=>u.team===0&&u.hp>0&&u.type==='worker'&&!isDependent
  * reason to keep building huts, and a full hearth ceiling needs amenities. */
 export function townNeeds(g:Game,h:Building,local:Building[],policy?:StewardPolicy):Need[]{
  const row=hearthOf(g,h.id);if(!row||!row.residents)return[];
- const rec=g.state.settlements?.halls.find(r=>r.hall===h.id);
- const family=specialityFamily(rec?.speciality)??specialityFamily(policy?.speciality);
+ const family=townFamily(g,h.id,policy?.speciality);
  const s=g.state,t=g.tribe(0),phase=calendar(g).phase,n=row.residents;
  const count=(k:BldType)=>local.filter(b=>matchesWorkplace(b.type,k)).length;
  const nearby=(p:Point)=>distance(h,p)<74&&g.exploredAt(p.x,p.z);

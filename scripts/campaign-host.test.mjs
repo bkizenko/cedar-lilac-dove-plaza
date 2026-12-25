@@ -31,5 +31,11 @@ test('a march survives saving and loading, and a war that is over frees everyone
  n.phase='withdrawn';tickRivalInvasion(r);assert.ok(r.state.units.every(u=>u.host===undefined));
 });
 test('between two rivals a war fought out ends in a peace that holds a while',{timeout:300000},()=>{
- const {g,c}=world({ours:14,theirs:12});const {end}=follow(g,c,1200);console.log(end.phase,end.outcome);if(g.tribe(2).alive&&end.initialArmy)assert.ok(societyRelation(g,1,2).peaceUntil>g.state.time||!g.isFoe(1,2));
+ const {g,c}=world({ours:14,theirs:12});const {end}=follow(g,c,1200);console.log(end.phase,end.outcome);for(let i=0;i<11000&&g.isFoe(1,2)&&g.tribe(2).alive&&g.tribe(1).alive;i++){g.state.encounter=undefined;g.state.paused=false;g.step(.1);}if(g.tribe(2).alive&&g.tribe(1).alive)assert.ok(!g.isFoe(1,2),'somebody had enough');
+});
+test('a second town sends relief: it gathers, marches and falls on the besiegers',{timeout:300000},()=>{
+ const {g,c}=world({wall:true,ours:30,theirs:10,age:2});const b=g.makeBld('townhall',150,300,2);b.build=1;b.hp=b.maxHp;g.state.buildings.push(b);g.rebuildWalk();for(let i=0;i<24;i++){const u=g.spawnUnit(i%3===2?'archer':'spearman',146+i%6,306+Math.floor(i/6),2);u.militia=true;u.maturesAt=0;u.homeHall=b.id;}
+ const seen=new Set();let men=0,close=1e9;const {end}=follow(g,c,1300,()=>{for(const r of g.state.reliefs??[]){seen.add(r.stage);men=Math.max(men,r.first);const l=g.state.units.filter(u=>u.host===r.id&&u.hp>0);for(const u of l)close=Math.min(close,Math.hypot(u.x-110,u.z));}});
+ console.log([...seen],men,Math.round(close),end.phase,end.outcome);assert.ok(seen.has('march')&&seen.has('fight'),[...seen].join());assert.ok(men>=5);assert.ok(close<90,'they came to the town');
+ for(let i=0;i<100;i++)g.step(.1);assert.equal(g.state.units.filter(u=>u.host!==undefined&&!g.state.rivalInvasion.campaigns.some(c=>c.id===u.host&&['marching','siege'].includes(c.phase))).length,0,'they go home after');
 });

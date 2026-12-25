@@ -130,7 +130,6 @@ test('owner rule: people who see a fire fight it unasked, with Auto work off too
 });
 test('snow douses a fire like rain and is wet fuel: winter fires go out, hearths do not light',()=>{
  const g=fresh(83);calm(g);const h=standing(g,'hut',0,0);unseen(g);igniteBuilding(g,h,'raid');
- g.state.snow=.8; // owner 2026-12-24: snow is what lies on the ground, not the name of the season
-for(let i=0;i<40&&isBurning(g,h.id);i++)step(g);
+ g.state.snow=1;/* owner 2026-12-24: snow is what lies on the ground, not the name of the season */g.state.snowfall=true;for(let i=0;i<40&&isBurning(g,h.id);i++)step(g);
  assert.ok(!isBurning(g,h.id),'the snow put it out');assert.ok(['saved','doused'].includes(g.state.fires.log.at(-1).outcome));
 });

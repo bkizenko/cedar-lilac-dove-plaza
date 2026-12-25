@@ -16,6 +16,7 @@ import {fibreOrderIssue,returnFibreLoad} from './fibre';
 import {unloadProductionProject} from './production';
 import {constructionAuthority} from './settlements/civicLife';
 import {tickBands} from './bands/life';
+import {bandById} from './bands/state';
 import {frontierArrivalAI,removeDepartedFrontierRaiders} from './frontierRaids';
 import {surveyFor,surveyTarget} from './settlements/scoutRoute';
 import {recallExplorer as returnSurveyor} from './journeys';
@@ -25,6 +26,7 @@ import {treeApproach} from "./treeApproach";
 import {siteReachable} from "./settlements/siteReach";
 import {startManualHall,cancelManualHall} from "./settlements/manualHall";
 import {dispatchHarvest,returnHallCarrier} from "./settlements/levy";
+import {keepAtTown,eatAtTowns,townRunAI,cancelTownRun} from "./settlements/townRuns";
 import {settleAtWorkface} from './workFace';
 import {loadProgress} from './loadProgress';
 import {ageHas,ageSlotFor,ageChoiceFor,rollAgeBenefits} from './ageBenefits';
@@ -160,6 +162,7 @@ import{fibreAI,tickFibre,pauseFibreWork,reconcileFibreDeaths}from'./fibre';
 import {scoutIndependentNeeds,tickScoutProvisions} from './scoutProvisions';
 import {tickObservedMethods} from './observedKnowledge';
 import {productionApprenticeAI,pauseProductionLesson,tickProductionLessons} from './productionPractice';
+import {anyNear,firstNear} from './buildingsNear';
 import {beginDefenseNeighbors,updateDefenseNeighbors,endDefenseNeighbors} from './defenseNeighbors';
 import {noteRaiderAttacked,raiderRetaliationAI} from './raiderRetaliation';
 import {clayAI,tickClay} from './pottery';
@@ -305,7 +308,7 @@ import {tickTradeParties} from "./tradeParties";
 import {tickPlayerSeaVoyages,voyageFeeding} from './playerSeaVoyages';
 import {tickExplorationParties} from "./explorationParties";
 import {tickBoatFishing} from "./boatFishing";
-import { personName, citizenName, prehistoricName, predisposition } from "./people";
+import { personName, citizenName, prehistoricName, predisposition, endurance } from "./people";
 import { sendDelegation, delegationAI } from "./delegations";
 import {settlePeace, tickPeace, tributeJourneyAI} from './peace';
 import {seaRaiderReturnAI,finishRaidEscortAtCamp} from "./seaRaiderReturn";
@@ -1683,7 +1686,8 @@ export class Game {
     if(tier&&(size||!validSizeTier(type,tier)))return "That building does not come in that size";
     if(size?.shape)return paintedFieldIssue(this,{x,z,w:size.w,d:size.d,shape:size.shape},_team,ignoreId); // painted field: every cultivated cell is judged by the rectangle rules, the box is not
     const d = size??(tier?placementFootprint(type,{tier,quarterTurn}):quarterTurn?turnedFootprint(type):BUILDINGS[type]);
-    if(this.state.buildings.some(b=>b.id!==ignoreId&&b.hp>0&&b.renovation?.mode==='extend'&&rectanglesOverlap({x,z,w:d.w,d:d.d},reservedBuildingFootprint(b),.5)))return 'A paid building wing reserves that full footprint';
+    const touch=Math.max(d.w,d.d)/2+2;
+    if(anyNear(this,x,z,touch,b=>b.id!==ignoreId&&b.hp>0&&b.renovation?.mode==='extend'&&rectanglesOverlap({x,z,w:d.w,d:d.d},reservedBuildingFootprint(b),.5)))return 'A paid building wing reserves that full footprint';
     const alike=buildsAlike(this,_team),knows=alike&&_team!==0?knownTo(this,_team):(px:number,pz:number)=>this.exploredAt(px,pz);
     const prep=alike&&ignoreId===undefined&&!['bridge','quarry','trench','moat','snare','vineyard'].includes(type)?sitePreparationSurvey(this,{x,z,w:d.w,d:d.d,team:_team} as Building):undefined;
     if(prep?.issue)return prep.issue;
@@ -1713,7 +1717,7 @@ export class Game {
       {const hw=d.w/2+clearance,hd=d.d/2+clearance; // PERF1: no spread array per probe
       const blocks=(list:readonly {amount:number;x:number;z:number}[])=>scanNodesIn(list,x-hw,x+hw,z-hd,z+hd,n=>n.amount>0&&Math.abs(n.x-x)<hw&&Math.abs(n.z-z)<hd&&!prep?.clearable.includes(n as never));
       if(blocks(this.state.trees)||blocks(this.state.stones)||blocks(this.state.forage))return "Clear resources from the plot first";}
-      if(this.state.buildings.some(b=>{if(b.id===ignoreId||b.hp<=0)return false;const gap=type==='farm'&&b.team===_team?(b.type==='farm'?-1e-6:0):clearance;const o=reservedPlot(b);return Math.abs(o.x-x)<(o.w+d.w)/2+gap&&Math.abs(o.z-z)<(o.d+d.d)/2+gap;}))return "Too close to another building";
+      if(anyNear(this,x,z,touch,b=>{if(b.id===ignoreId||b.hp<=0)return false;const gap=type==='farm'&&b.team===_team?(b.type==='farm'?-1e-6:0):clearance;const o=reservedPlot(b);return Math.abs(o.x-x)<(o.w+d.w)/2+gap&&Math.abs(o.z-z)<(o.d+d.d)/2+gap;}))return "Too close to another building";
       if(type==="farm")return fieldTopographyIssue(this,{x,z,w:d.w,d:d.d},terrainV2(this)&&(!terrainV3(this)||alike)?TERRACE_CLIFF_GRADE:undefined);
       if(compactGrainSite)return null;
     }
@@ -1731,11 +1735,14 @@ export class Game {
     if (type !== "quarry") {
       if(scanNodesIn(this.state.forage,x-1.85,x+1.85,z-1.85,z+1.85,n=>n.amount>0&&!goes(n)&&Math.hypot(n.x - x, n.z - z) < 1.85))return "That's a berry thicket";
     }
-    for (const b of this.state.buildings) {
+    if (type !== "warehouse") {
       // Physical footprints exist for every society, independently of player fog.
-      if (b.hp <= 0 || b.id===ignoreId || type === "warehouse") continue;
-      const factor=b.expansion?.5:.42,apron=b.expansion?1:0,o=reservedPlot(b);
-      if (Math.abs(o.x - x) < (o.w + d.w) * factor+apron && Math.abs(o.z - z) < (o.d + d.d) * factor+apron) {
+      const b=firstNear(this,x,z,touch,b=>{
+        if (b.hp <= 0 || b.id===ignoreId) return false;
+        const factor=b.expansion?.5:.42,apron=b.expansion?1:0,o=reservedPlot(b);
+        return Math.abs(o.x - x) < (o.w + d.w) * factor+apron && Math.abs(o.z - z) < (o.d + d.d) * factor+apron;
+      });
+      if (b) {
         if(type==='townhall'&&b.team!==_team)return canReclaimSite(this,b,_team)?'An empty town stands here. Select one of its buildings and choose Reclaim':`${this.tribe(b.team)?.name??'Another people'}'s ${BUILDINGS[b.type].name.toLowerCase()} stands here`;
         return type==='townhall'||type==='cornerstone'?`Too close to your ${BUILDINGS[b.type].name.toLowerCase()}`:"Too close to another building";
       }
@@ -1789,14 +1796,15 @@ export class Game {
     const fence = ["palisade", "stonewall"];
     if (open.includes(type)) return null;
     if (type === "hearth" && this.state.buildings.some(o => o.type === "hearth" && o.team === team && o.hp > 0 && o.id !== ignoreId && Math.hypot(o.x - x, o.z - z) < HEARTH_SPACING)) return "Too close to another hearth: cooks need room, keep hearths 8 m apart";
-    for (const b of this.state.buildings) {
-      if (b.hp <= 0 || b.id === ignoreId || open.includes(b.type)) continue;
-      if (fence.includes(type) && fence.includes(b.type)) continue;
+    const b = firstNear(this, x, z, Math.max(d.w, d.d) / 2 + WALKWAY_METERS, b => {
+      if (b.hp <= 0 || b.id === ignoreId || open.includes(b.type)) return false;
+      if (fence.includes(type) && fence.includes(b.type)) return false;
       const o = reservedPlot(b), gx = Math.abs(o.x - x) - (o.w + d.w) * 0.4, gz = Math.abs(o.z - z) - (o.d + d.d) * 0.4;
       // a wall may pass close to one of our own houses, as long as people can still get in at its door; else a town that built up to the line could never close it
-      if (gx < WALKWAY_METERS && gz < WALKWAY_METERS && fence.includes(type) && b.team === team && entranceOpen(this, b, { x, z, w: d.w, d: d.d })) continue;
-      if (gx < WALKWAY_METERS && gz < WALKWAY_METERS) return `Leave a ${WALKWAY_METERS} m walkway so people can reach the doorways of this and the neighbouring ${BUILDINGS[b.type]?.name?.toLowerCase() ?? "building"}`;
-    }
+      if (gx < WALKWAY_METERS && gz < WALKWAY_METERS && fence.includes(type) && b.team === team && entranceOpen(this, b, { x, z, w: d.w, d: d.d })) return false;
+      return gx < WALKWAY_METERS && gz < WALKWAY_METERS;
+    });
+    if (b) return `Leave a ${WALKWAY_METERS} m walkway so people can reach the doorways of this and the neighbouring ${BUILDINGS[b.type]?.name?.toLowerCase() ?? "building"}`;
     return null;
   }
 
@@ -2431,6 +2439,7 @@ export class Game {
     pauseNavalWork(this,u);
     leaveShipBuild(this,u);
     leaveRoadWork(u);
+    cancelTownRun(u);
     cancelPackPasture(this,u);
     interruptSiegeRam(this,u);
     if(u.sitePreparationId!==undefined)releaseSitePreparationWorker(this,u);
@@ -4495,12 +4504,13 @@ export class Game {
       if (b.type === "warehouse" && b.storeCare) b.storeCare = Math.max(0, b.storeCare - dt / 900);
     }
     const counts = this.state.tribes.map((tr) => this.popNow(tr.id));
-    const mealDeficits = new Map<number,number>();
+    const mealDeficits = new Map<number,number>(), townFed = new Set<number>();
     for (const tr of this.state.tribes) {
       if (!tr.alive && this.popNow(tr.id) === 0) continue;
       const pop = counts[tr.id];
       const upkeep = foodDemand(this, tr.id);
-      mealDeficits.set(tr.id,consumeAndSpoilFood(this,tr.id,upkeep,dt));
+      const towns=eatAtTowns(this,tr.id,upkeep,pop,dt);if(towns)for(const id of towns.fed)townFed.add(id);
+      mealDeficits.set(tr.id,consumeAndSpoilFood(this,tr.id,towns?Math.max(0,upkeep-towns.less):upkeep,dt));
       if (tr.id === 0 && reserveSeconds(this,0) < 35 && this.state.bannerT <= 0 && this.state.time >= this.thinStoresNoticeAt) {
         this.thinStoresNoticeAt = this.state.time + 300; // once per five game-minutes, not every couple of seconds
         this.banner("The stores run thin", 2);
@@ -4524,12 +4534,12 @@ export class Game {
       // Everyone needs food; a grace period avoids deaths from a momentary empty store.
       // A Classic game year is 1800 seconds (one month 150 s); longer years scale via state.yearLength. Ageing uses LIFE_YEAR_SECONDS.
       if(!voyageFeeding(this,u)&&!navalIndependentFood(this,u)&&!scoutIndependentNeeds(u)&&!prisonerIndependentNeeds(u)&&!societyMissionIndependentNeeds(this,u)&&!coastalIndependentNeeds(this,u)&&!campMoveIndependentNeeds(this,u)){
-      const deficit = u.expedition ? Number(u.expedition.food < 0.01) : fieldFed(u) ? 0 : mealDeficits.get(tr.id)??0;
+      const deficit = u.expedition ? Number(u.expedition.food < 0.01) : fieldFed(u) || townFed.size>0&&u.homeHall!==undefined&&townFed.has(u.homeHall) ? 0 : mealDeficits.get(tr.id)??0;
       const hungry = deficit > 0.001, previousHunger = u.hunger || 0;
       u.hunger = hungry ? Math.min(1200, previousHunger + dt * deficit) : Math.max(0, previousHunger - dt * 3);
       if (hungry) {
         const exposure = Math.max(0, previousHunger + dt * deficit - 60) - Math.max(0, previousHunger - 60);
-        u.hp -= exposure * u.maxHp * predisposition(u).appetite / 160;
+        u.hp -= exposure * u.maxHp * predisposition(u).appetite / (160 * endurance(u));
         if(exposure>0)markFatal(u,'hunger');
       }
       // Regular meals gradually repair hunger damage instead of leaving a death spiral.
@@ -5481,6 +5491,7 @@ export class Game {
     if(tributeJourneyAI(this,u,dt))return;
     if(directedConstruction(this,u,dt))return;
     if(foundingJourneyAI(this,u,dt))return;
+    if(townRunAI(this,u,dt))return;
     if(scoutAI(this,u,dt))return;
     if(visitorAI(this,u,dt))return;
     if(delegationAI(this,u,dt))return;
@@ -5552,7 +5563,7 @@ export class Game {
     }
     if (u.wildWorkId!==undefined&&wildCraftAI(this,u,dt))return;
     if (u.order === "idle") {
-      this.workBoard.assign(this, u);
+      this.workBoard.assignIdle(this, u);
       return;
     }
     if (u.order === "build") {
@@ -5740,6 +5751,7 @@ export class Game {
       const reviewFood=isCerealPickup(u)||(u.itemCargo?.grainSheaves||0)>0||u.team===0&&(!!u.rawHuntMeat||['grain','fish','berries'].includes(u.carryFood||'')||(!u.carry&&!u.itemCargo));
       if(u.packJourneySupplies&&!returnPackJourneyCare(this,u)){this.steer(u,dt);u.workReason='Bringing animal supplies to the actual cache frontage';return;}
       const goldSource=u.node&&"kind" in u.node&&(u.node.kind==="gold"||u.node.kind==="flint")?u.node as ResourceNode:undefined;
+      keepAtTown(this,u,drop);
       if(!deliverProductionCargo(this,u))return;
       let resourceHome:Building|undefined;
       if (u.carry > 0 && u.carryType) {
@@ -7062,12 +7074,29 @@ export class Game {
     }
   }
 
+  /** A step begun and not yet finished: the live game may spread one over two pictures (frameSimulation.ts). Whoever asks for the next, or for the world through the engine, gets it finished first. */
+  private openStep:Generator<void,void>|null=null;
+  private stepBusy=false;
+  get stepOpen(){return !!this.openStep&&!this.stepBusy;}
+  beginStep(dt:number){this.finishStep();this.openStep=this.stepParts(dt);}
+  /** Work on the open step until told to stop. True when it is finished. */
+  moreOfStep(stop:()=>boolean):boolean{
+    const step=this.openStep;if(!step||this.stepBusy)return true;
+    this.stepBusy=true;let done=false;
+    try{while(!(done=!!step.next().done))if(stop())break;}catch(error){done=true;throw error;}finally{this.stepBusy=false;if(done)this.openStep=null;}
+    return done;
+  }
+  finishStep(){this.moreOfStep(()=>false);}
   step(dt: number, phaseProfile?:SimulationPhaseProfile) {
+    this.finishStep();
+    for(const part of this.stepParts(dt,phaseProfile))void part;
+  }
+  private *stepParts(dt: number, phaseProfile?:SimulationPhaseProfile):Generator<void,void> {
     if (!this.started) return;
     // Preserve 16x movement and combat limits even when fast-forwarding.
     const slices=Math.max(1,simulationSpeed(this.state.speed)/16);
     for(let i=0;i<slices;i++){
-      this.stepSlice(dt/slices,phaseProfile);
+      yield* this.stepSlice(dt/slices,phaseProfile);
       if(this.state.paused||this.state.ended)break;
     }
   }
@@ -7090,7 +7119,8 @@ export class Game {
     }}finally{this.workBoard.endResidentTurns();endPrisonerGuardQueries(this);endBuildingQueries(this);endDefenseNeighbors(this);endSharedRoutes(this);}
   }
 
-  private stepSlice(dt:number,phaseProfile?:SimulationPhaseProfile){
+  /** One slice of the world. It may be left at any `yield` and taken up again in the next picture; nothing may change the world in between. */
+  private *stepSlice(dt:number,phaseProfile?:SimulationPhaseProfile):Generator<void,void>{
     const phases=phaseProfile?.begin();
     beginFoodDemandTick(this);
     try {
@@ -7115,6 +7145,7 @@ export class Game {
         reconcileSiegeRams(this);
         updateSeasonReports(this);
         phases?.mark('production');
+        yield;
         tickFibre(this);
         tickClay(this);
         tickCopperStudies(this);
@@ -7133,7 +7164,7 @@ export class Game {
         tickObservedMethods(this);
         tickPracticalHelpers(this);
         tickVillageDefense(this);
-        phases?.mark('missions');
+        yield;phases?.mark('missions');
         tickSocietyMissionNeeds(this,sdt);
         tickCoastalTrade(this,sdt);
         tickRegionalPressing(this);tickTinLodes(this);tickLadderGoods(this);tickAge6Goods(this);tickRivalSteel(this);
@@ -7146,7 +7177,7 @@ export class Game {
         tickCampRelocation(this,sdt);
         tickRivalActivity(this);
         reconcileTradeReservations(this);
-        phases?.mark('construction');
+        yield;phases?.mark('construction');
         updateConstructionQueues(this);
         reconcileConstructionWorkers(this);
         reconcileFarmToolOwnership(this);
@@ -7175,9 +7206,9 @@ export class Game {
         for (const tr of this.state.tribes) {
           if (tr.tradeCd > 0) tr.tradeCd = Math.max(0, tr.tradeCd - sdt);
         }
-        phases?.mark('people');
+        yield;phases?.mark('people');
         beginPrisonerGuardQueries(this);beginBuildingQueries(this);beginDefenseNeighbors(this);beginSharedRoutes(this);
-        this.workBoard.beginResidentTurns();
+        this.workBoard.beginResidentTurns();let turns=0;
         for (const u of this.state.units) {
           if(u.draftCartOrder||u.draftCartPartner)draftCartAI(this,u,0);
           if(u.packPastureOrder)packPastureAI(this,u,0);
@@ -7267,10 +7298,11 @@ export class Game {
             endCommandActor(this,u,sdt);
             updateDefenseNeighbors(this,u);
           }
+          if((++turns&3)===0)yield;
         }
         this.workBoard.endResidentTurns();
         endPrisonerGuardQueries(this);endBuildingQueries(this);endDefenseNeighbors(this);endSharedRoutes(this);
-        phases?.mark('combat');
+        yield;phases?.mark('combat');
         tickRivalActivity(this);
         tickOccupation(this,sdt);
         syncRiverboats(this,sdt);tickBoatFishing(this,sdt);
@@ -7300,7 +7332,7 @@ export class Game {
         if ((this.state.time | 0) % 2 === 0) {
           for(const tr of this.state.tribes)if(isRivalTeam(tr.id)&&tr.alive)this.defendHome(tr.id);
         }
-        phases?.mark('ecology');
+        yield;phases?.mark('ecology');
         const huntingObstacles=this.tickWildlife(sdt);
         this.updateProjectiles(sdt,true,huntingObstacles);
         tickHousing(this,sdt);
@@ -7313,7 +7345,7 @@ export class Game {
         tickRouteWear(this,sdt);tickWaystations(this,sdt);tickWonders(this,sdt);
         tickVisitors(this,sdt);
         tickTradeParties(this,sdt);tickExplorationParties(this,sdt);tickPlayerSeaVoyages(this,sdt);tickDockStaffing(this);
-        phases?.mark('economy');
+        yield;phases?.mark('economy');
         this.tickRoutes(sdt);
         tickTradeFocus(this);
         tickBackToWork(this);familiesMove(this,0);tickAutoTrade(this);tickHallPlans(this);tickFamineAid(this);tickAutoFarmTools(this);tickHomes(this);tickAutoWorks(this);
@@ -7338,24 +7370,24 @@ export class Game {
           if (b.type === "townhall" && this.state.buildingMaintenanceVersion===undefined && !b.maintenance && b.hp > 0 && b.hp < b.maxHp)
             b.hp = Math.min(b.maxHp, b.hp + 8 * sdt);
         }
-        phases?.mark('society');
+        yield;phases?.mark('society');
         this.tickInfluence(sdt);
         tickFrontiers(this);
         this.tickRegen(sdt);
         this.tickPeople(sdt);
         tickSurvival(this,sdt);
         tickCaptivity(this,sdt);
-        phases?.mark('observation');
+        yield;phases?.mark('observation');
         this.updateVision(sdt);
         tickPrestigeEvidence(this,geographicInfluenceDiagnostics(this,0).paintReady);
         tickEncounters(this);
         if (Math.floor(this.state.time) !== Math.floor(this.state.time-sdt)) tickPeace(this);
         if (Math.floor(this.state.time) !== Math.floor(this.state.time - sdt)) recordDiscoveries(this);
-        phases?.mark('rivals');
-        for (let i = 1; i < this.state.tribes.length; i++) this.rivalTick(i, sdt);
+        yield;phases?.mark('rivals');
+        for (let i = 1; i < this.state.tribes.length; i++) {this.rivalTick(i, sdt);yield;}
         tickRivalConquest(this); // may swap this.state (whole-society handover), so it runs after every rival has had its turn
 
-        phases?.mark('reconciliation');
+        yield;phases?.mark('reconciliation');
         reconcileTradeReservations(this);
         reconcileHaulageProjects(this);
         for (const u of this.state.units) if (u.hp <= 0) {recordSettlementDeath(this,u);finishCampTrip(this,u);finishRaidPlan(this,u,'lost');recordPrisonerDeath(this,u);cancelMethodRecordPickup(this,u);releaseDraftCart(this,u);releasePackAnimal(this,u);this.paths.delete(u.id);}
@@ -7573,12 +7605,12 @@ export class Game {
       else if (enemy) {
         const tr = this.tribe(enemy.team);
         selection = {
-          name: enemy.type === "leader" && tr ? tr.leader : tr?.name || "Rival",
+          name: enemy.type === "leader" && tr ? tr.leader : bandById(this,enemy.raiderBand)?.name || tr?.name || "Rival",
           info:
             (enemy.type === "leader" && tr
               ? tr.leaderTitle + " of " + tr.name + " · " + tr.csType + " city-state"
               : enemy.team === 3
-                ? "Sea raiders"
+                ? "Raiders"
                 : tr?.hostile
                   ? "Warring"
                   : tr?.ally

@@ -15,6 +15,7 @@ import { receiveFood, takeFoodLot } from "./pantry";
 import { soilQuality } from "./ecology";
 import { settlementGround,settlementWater } from "./settlements/siteQuality";
 import { rivalKnowsFn } from "./rivalDevelopment";
+import { FAMILY_OF, giftsAt } from "./settlements/purpose";
 import { expansionParty, partyRisk } from './rulersRuntime';
 import { strategyOf } from './strategy/state';
 import { noteSettlement } from './societyRuntime';
@@ -45,12 +46,18 @@ export function communityResidency(g:Game,team:number){
   const unassigned=residents.length-rows.reduce((total,row)=>total+row.residents,0);
   return {rows,unassigned};
 }
+/** How much ore and the like lies in a day's work of a spot: 1 keeps a town busy for years. */
+function oreNear(g: Game, spot: { x: number; z: number }, team: number, known: (x: number, z: number) => boolean) {
+  let best = 0;
+  for (const [good, n] of giftsAt(g, team, spot, known)) if (FAMILY_OF[good] === 'metal' || good === 'brine') best = Math.max(best, n);
+  return best;
+}
 function settlementSite(g: Game, u: Unit, expanding: boolean, from: { x: number; z: number } = u) {
   const place = expanding ? strategyOf(g.state, u.team)?.place : undefined; // the country the ruler has in mind
-  if (place) { const found = siteAround(g, u, place, 0, true); if (found) return found; }
+  if (place) { const found = siteAround(g, u, place, 0, true, true); if (found) return found; }
   return siteAround(g, u, from, expanding ? 90 : 25, expanding);
 }
-function siteAround(g: Game, u: Unit, about: { x: number; z: number }, inner: number, expanding: boolean) {
+function siteAround(g: Game, u: Unit, about: { x: number; z: number }, inner: number, expanding: boolean, place = false) {
   const known = rivalKnowsFn(g,u.team);
   let best: { x: number; z: number } | null = null,
     score = -Infinity;
@@ -80,7 +87,8 @@ function siteAround(g: Game, u: Unit, about: { x: number; z: number }, inner: nu
           (!expanding||known(n.x,n.z)&&g.workBoard.connected(g,spot.x,spot.z,n.x,n.z)),
       ).length;
       const fish = expanding ? g.state.fish.filter((n) => n.amount > 0 && Math.hypot(n.x - spot.x, n.z - spot.z) < 60 && known(n.x, n.z)).length : 0;
-      if (!food && !fish || wood < 2) continue;
+      const ore=expanding&&place?oreNear(g,spot,u.team,known):0; // a mining town is fed from home
+      if (!food && !fish && ore < .5 || wood < 2) continue;
       // Rebuilding refugees can fall back to local survival ground; planned
       // expansion waits for a surveyed, inhabitable catchment.
       const ground=settlementGround(g,spot,expanding?known:()=>true);
@@ -89,7 +97,7 @@ function siteAround(g: Game, u: Unit, about: { x: number; z: number }, inner: nu
       if(expanding&&g.state.survivalVersion===1&&!fresh)continue;
       const value = Math.min(6,food+2*fish)*2 + Math.min(8,wood) + soilQuality(g,spot.x,spot.z)*3
         + Math.min(8,ground.open)*.7 + Math.min(6,ground.fertile)*1.3
-        + (fresh?8-fresh.distance/15:0) - ring;
+        + (fresh?8-fresh.distance/15:0) + 14*ore - ring;
       if (value > score) {
         score = value;
         best = spot;

@@ -14,6 +14,8 @@ import {CHARTER_DEFS,isTracked,effectiveLevy,OUTPOST_POLITICS_RESIDENTS} from '.
 import {TERM_DEFS} from './terms';
 import {TERM_RANGES,CHARTERS,type Charter,type HallRecord,type TermId} from './schema';
 import {SPECIALITY_IDS,SPECIALITY_LABELS,SPECIALITY_RULES,specialityFamily,type SpecialityId} from './speciality';
+import {offeredPurposes,purposeOf,GOOD_NAME,type Good} from './purpose';
+import {townRoadLine} from './townRuns';
 import {hallAnswerPending,choiceLabels,optionId as hallOptionId,type HallChoice} from './decisions';
 import {distantTownSite,waitingParties,partyOptionId,PARTY_CHOICES,VOLUNTEER_RULES,type PartyChoice} from './volunteers';
 import {gapViews,usedRouteGaps,GAP_RULES} from './routeGap';
@@ -61,6 +63,7 @@ export type HallRow={hall:number;name:string;capital:boolean;charter:Charter|nul
  /** null for the capital, an untracked outpost and a daughter */allegiance:number|null;band:AllegianceBand|null;stage:Stage|null;stageLabel:string;stageLine:string;
  politics:boolean;terms:TermLine[];levy:string;
  speciality:{id:SpecialityId|null;label:string;options:{id:SpecialityId;label:string}[]}|null;specialityLine:string;
+ /** what the town is there for; null for the capital */purpose:{id:Good|'all'|null;now:string;options:{id:Good|'all';label:string}[];road:string}|null;
  decision:HallDecision|null;where:Where;resolution:string|null};
 
 function decisionOf(g:Game,rec:HallRecord):HallDecision|null{
@@ -69,6 +72,11 @@ function decisionOf(g:Game,rec:HallRecord):HallDecision|null{
  const expiresIn=rec.stage==='breakaway'?Math.ceil(rec.decision!.expiresAt-g.state.time):null;
  return{hall:rec.hall,stage:rec.stage,expiresIn,
   options:choiceLabels(g,rec.stage).filter(o=>o.id!=='wait').map(o=>({id:hallOptionId(rec.hall,o.id),choice:o.id,label:o.label}))};
+}
+export const purposeOptions=(goods:readonly Good[]):{id:Good|'all';label:string}[]=>[...goods.map(id=>({id,label:GOOD_NAME[id]})),{id:'all' as const,label:GOOD_NAME.all}];
+export function townPurposeRow(g:Game,hall:number):HallRow['purpose']{
+ const b=g.state.buildings.find(x=>x.id===hall);if(!b)return null;const now=purposeOf(b),set=b.townPurpose?.by==='ruler'?b.townPurpose.good:null,offer=offeredPurposes(g,b);
+ if(set&&set!=='all'&&!offer.includes(set))offer.push(set);return{id:set,now:now?GOOD_NAME[now]:'',options:purposeOptions(offer),road:townRoadLine(g,b)};
 }
 /** One row per finished player hall, the capital first. Pure read. Empty when settlements are off. */
 export function hallRows(g:Game,origin?:P):HallRow[]{
@@ -84,6 +92,7 @@ export function hallRows(g:Game,origin?:P):HallRow[]{
    stageLabel:stage?STAGE_LABEL[stage]:'',stageLine:stage?STAGE_LINE[stage]:h.capital?'':rec&&!tracked&&rec.charter==='outpost'?`An outpost under ${OUTPOST_POLITICS_RESIDENTS} people has no politics yet.`:'',
    politics:tracked,terms:rec&&tracked?termLines(rec):[],levy:rec&&tracked?LEVY_LABEL[effectiveLevy(rec.charter,rec.levy)]:'',
    speciality:h.capital||!rec?null:{id:fam??null,label:fam?SPECIALITY_LABELS[fam]:'General · self-sufficient',options:SPECIALITY_IDS.map(id=>({id,label:SPECIALITY_LABELS[id]}))},
+   purpose:h.capital||!rec?null:townPurposeRow(g,h.hall),
    specialityLine:fam?`Work of this kind near the hall goes ${Math.round((SPECIALITY_RULES.timeMultiplier-1)*100)}% faster.`:'Prioritizes local farms, gathering, fishing and hunting.',
    decision:rec?decisionOf(g,rec):null,where:whereOf(from,h),resolution:rec?.resolution==='tributary'?'Governs itself and pays you a light levy':null});
  }
@@ -207,7 +216,7 @@ export function settlementsBadge(g:Game):{pending:number;alarms:number}|null{
 export type CharterOption={charter:Charter;label:string;model:string;control:string;tracked:boolean;allegiance:number|null;band:AllegianceBand|null;stage:Stage|null;stageLabel:string;
  summary:string;bonus:number;othersLose:number;beyondCapacity:boolean;recommended:boolean;warn:string};
 export type FoundingView={spot:P;where:Where;why:{code:string;name:string;percent:number;cause:string}[];none:string|null;frontier:string[];stakes:string[];
- party:{people:number;adults:string;note:string};routeMetres:number;routeLine:string;speciality:{id:SpecialityId;label:string};
+ party:{people:number;adults:string;note:string};routeMetres:number;routeLine:string;speciality:{id:SpecialityId;label:string};purposes:{id:Good|'all';label:string}[];
  charters:CharterOption[];issue:string|null};
 /** The "recommended" charter: the best projected allegiance among the tracked ones, ties to the plainer charter (colony, town, outpost). */
 export function recommendedCharter(projections:readonly Projection[]):Charter|null{
@@ -224,7 +233,7 @@ export function foundingView(g:Game,spot:P,opts:{party?:number[];origin?:P}={}):
   why:card.why.map(m=>({code:m.code,name:m.name,percent:Math.round(m.score*100),cause:m.cause})),none:card.none??null,
   frontier:card.frontier.map(f=>f.text),stakes:card.stakes,
   party:{people:card.party.length,adults:adults.join(', '),note:card.party.length?bill.line+' '+`${card.party.length} people set out${adults.length?`, led by ${adults[0]}`:''}.`:'Nobody is free to go.'},
-  routeMetres:Math.round(card.routeMetres),routeLine:card.routeMetres>0?`About ${Math.round(card.routeMetres)} m of walking from your capital.`:'',speciality:card.speciality,
+  routeMetres:Math.round(card.routeMetres),routeLine:card.routeMetres>0?`About ${Math.round(card.routeMetres)} m of walking from your capital.`:'',speciality:card.speciality,purposes:purposeOptions(card.purposes),
   charters:CHARTERS.map(c=>charterOption(c,cardProjection(card,c),c===rec)),issue};
 }
 function charterOption(c:Charter,p:Projection,recommended:boolean):CharterOption{
