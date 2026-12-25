@@ -1,0 +1,36 @@
+typecheck	ok
+deals-peace.test.mjs	ok	# pass 14
+peace.test.mjs	ok	# pass 10
+war-peace.test.mjs	FAILED
+war-peace.test.mjs	not ok 11 - a people bound for war signs no truce with its mark, and a host that can win is not sent home for a few logs
+war-peace.test.mjs	  ---
+war-peace.test.mjs	  duration_ms: 1533.567123
+war-peace.test.mjs	  type: 'test'
+war-peace.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/war-peace.test.mjs:63:1'
+war-peace.test.mjs	  failureType: 'testCodeFailure'
+war-peace.test.mjs	  error: |-
+war-peace.test.mjs	    Expected values to be strictly equal:
+war-peace.test.mjs	    + actual - expected
+war-peace.test.mjs	    
+war-peace.test.mjs	    + 'Peace is offered to a known tribe you are at war with, or at odds with, or have only just met. This tribe has no quarrel with you right now.'
+war-peace.test.mjs	    - null
+war-peace.test.mjs	    
+war-peace.test.mjs	  code: 'ERR_ASSERTION'
+war-peace.test.mjs	  name: 'AssertionError'
+rival-invasion.test.mjs	ok	# pass 14
+campaign-host.test.mjs	FAILED
+campaign-host.test.mjs	not ok 2 - a walled town: they make their means before it and come over or through the wall
+campaign-host.test.mjs	  ---
+campaign-host.test.mjs	  duration_ms: 92221.030488
+campaign-host.test.mjs	  type: 'test'
+campaign-host.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/campaign-host.test.mjs:22:1'
+campaign-host.test.mjs	  failureType: 'testCodeFailure'
+campaign-host.test.mjs	  error: 'The siege ran out of time'
+campaign-host.test.mjs	  code: 'ERR_ASSERTION'
+campaign-host.test.mjs	  name: 'AssertionError'
+campaign-host.test.mjs	  expected: true
+campaign-host.test.mjs	  actual: false
+campaign-host.test.mjs	  operator: '=='
+campaign-host.test.mjs	  stack: |-
+campaign-host.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/campaign-host.test.mjs:24:149)
+campaign-host.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
