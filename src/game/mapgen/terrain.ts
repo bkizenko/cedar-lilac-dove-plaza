@@ -4,6 +4,7 @@ import { drainSteps, type Steps } from '../steps';
 import { Noise, clamp, smoothstep, distanceTransform } from './noise';
 import { priorityFlood, accumulate, DX, DZ } from './flow';
 import type { PresetSpec } from './presets';
+import { drawOuterIsles, type Isle } from './outerIsles';
 import { planGeology, applyFaults, stratigraphicRelief, inselbergs, volcanoes, riftFeatures, erodibilityAt, type GeoState } from './geology/structure';
 export type Range = { spine: { x: number; z: number }[]; width: number; height: number; length: number };
 export type Terrain = {
@@ -24,6 +25,8 @@ export type Terrain = {
   landFraction: number;
   /** Structural geology plan (rock provinces, strata, faults, volcanoes); only present when the geology layer is on. */
   geo?: GeoState;
+  /** outerIslesVersion 1: the smaller islands */
+  isles?: Isle[];
 };
 const idx = (n: number) => (x: number, z: number) => z * n + x;
 function quantile(values: Float32Array, q: number) {
@@ -146,7 +149,7 @@ export function components(mask: Uint8Array, n: number, want = 1) {
   }
   return { labels, areas };
 }
-export type TerrainOptions = { erosionIterations?: number; geology?: boolean };
+export type TerrainOptions = { erosionIterations?: number; geology?: boolean; /** smaller islands round the main land (outerIsles.ts) */ isles?: boolean };
 export function buildTerrain(seed: number, size: number, n: number, preset: PresetSpec, rand: () => number, opts: TerrainOptions = {}): Terrain { return drainSteps(buildTerrainSteps(seed, size, n, preset, rand, opts)); }
 /** buildTerrain, interruptible: yields a 0..1 fraction between layout attempts, rows of the relief grids and each erosion pass. Same terrain and random draws. */
 export function* buildTerrainSteps(seed: number, size: number, n: number, preset: PresetSpec, rand: () => number, opts: TerrainOptions = {}): Steps<Terrain> {
@@ -210,6 +213,7 @@ export function* buildTerrainSteps(seed: number, size: number, n: number, preset
   }
   C = best!.C as typeof C;
   sea = best!.sea as typeof sea;
+  const isles = opts.isles ? drawOuterIsles(C, sea, n, size, seed, preset.id === 'archipelago') : undefined;
   let landCells = 0;
   for (let i = 0; i < total; i++) landCells += sea[i] ? 0 : 1;
   const landFraction = landCells / total;
@@ -369,6 +373,6 @@ export function* buildTerrainSteps(seed: number, size: number, n: number, preset
       h[i] = sea[i] ? Math.min(-0.04, v) : Math.max(0.04, v);
     }
   }
-  return { n, size, cell, h, sea, signed, ranges, uplift, axis, landFraction, geo };
+  return { n, size, cell, h, sea, signed, ranges, uplift, axis, landFraction, geo, ...(isles ? { isles } : {}) };
 }
 export { DX, DZ };

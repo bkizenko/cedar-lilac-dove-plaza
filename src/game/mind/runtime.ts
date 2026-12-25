@@ -36,6 +36,8 @@ import {fortStyle,fortPieces,layFortPiece} from '../fortStyle';
 import {dangerOf,noteAlarm,DANGER_RULES,type Danger} from './danger';
 import {availableToPlanner} from '../workCommitments';
 import {ageCostFor} from '../ladder/ladderE';
+import {lookAhead,foresightOf,judged,placeInPlan,whyNow} from './ahead';
+import {mayLeave} from '../autoWorth';
 import {societyMaySpend} from '../societyRuntime';
 
 export const MIND_RUNTIME={/** buildings this near the hall are the town core the wall goes round */coreMetres:34,/** a new, wider ring takes in this much more ground */growMetres:22,/** seconds between looks at a wall being built */wallSeconds:5,/** room left between the outermost footprint and the wall, so the town can still add a row of homes inside it */ringMargin:9,/** a wall is planned round a settled town, not round a camp: this many core buildings and people */minCoreBuildings:5,minPeople:10,/** grown people a lesser town needs of its own before it can wall itself */townHands:6,woodSlack:12,/** from this share closed the rest of the line comes before new homes and savings */finishFrom:.5,
@@ -70,6 +72,8 @@ const armed=(u:{militia?:boolean;type:string})=>!!u.militia||!['worker','leader'
 /* ---------- fields: measured area and need ---------- */
 export const fieldsOf=(g:Game,team:number)=>g.state.buildings.filter(b=>b.team===team&&b.type==='farm'&&b.hp>0);
 export const fieldArea=(g:Game,team:number,list=fieldsOf(g,team))=>list.reduce((n,b)=>n+plotArea(b),0);
+/** Share of the sown ground that bears grain (the rest is eaten without a fire). */
+const grainShare=(l:readonly Building[])=>{let a=0,n=0;for(const b of l){const p=plotArea(b);a+=p;if((b.crop?.kind??b.cropType??'grain')==='grain')n+=p;}return a>0?n/a:1;};
 /** How many more mouths than today's the grand strategy wants fed, times its learned margin against a bad year. 1 before the first strategy review. */
 export function harvestFactor(g:Game,team:number):number{const s=strategyOf(g.state,team);return s?Math.max(1,s.prepare/Math.max(1,g.popNow(team)))*(1+s.margin):1;}
 /** Plots of field a year's eating asks for, at what this society's own fields yield per plot, capped by the hands it has. */
@@ -171,10 +175,12 @@ function wallType(g:Game,team:number):BldType{
  * never raised a section); a council's committed reserve is still respected until the danger is at hand. */
 const canPay=(g:Game,team:number,type:BldType,/** the line this is for: a wall half up is worth nothing until it is closed, so it is finished before the timber goes to anything new */plan?:RingPlan)=>{const c=buildingCost(type,g,team),t=g.tribe(team),half=!!plan?.started&&ringStatus(g,team,plan).closed>=R.finishFrom,aim=half?null:savingFor(g,team);
  // a village in want that is saving for a store or a roof builds its wall from what is left over, unless raiders have been at the door or a host is coming
- if(aim&&dangerOf(g,team,hallOf(g,team),teamState(g,team)).level<DANGER_RULES.urgent&&((t.wood||0)-(c.wood||0)<aim.wood||(t.stone||0)-(c.stone||0)<aim.stone))return false;
+ if(aim&&!WALL_TYPES.has(aim.type)&&!alarmed(g,team)&&((t.wood||0)-(c.wood||0)<aim.wood||(t.stone||0)-(c.stone||0)<aim.stone))return false;
  return g.canAfford(team,c)&&(t.wood||0)>=(c.wood||0)+(half?0:R.woodSlack)&&(team===0||!!plan?.started||dangerOf(g,team,null,teamState(g,team)).level>=DANGER_RULES.urgent||societyMaySpend(g,team,type));};
+/** A host on the way, or raiders lately at the doors of any of its towns. */
+const alarmed=(g:Game,team:number)=>{const ts=teamState(g,team);return dangerOf(g,team,hallOf(g,team),ts).level>=DANGER_RULES.urgent||Object.values(ts?.towns??{}).some(w=>w.alarmAt!==undefined&&g.state.time-w.alarmAt<yearSecondsOf(g.state)/6);};
 /** Sections worked on at once: more hands on the wall when the danger is near, never so many that the fields stand empty. */
-const siteLimit=(g:Game,team:number,level:number,hall:P)=>{const A=handsOf(g,team,hall).length;return level>=.4?Math.max(1,Math.min(4,Math.floor(A/6))):Math.max(1,Math.min(3,Math.floor(A/8)));};
+const siteLimit=(g:Game,team:number,level:number,hall:P)=>{const A=handsOf(g,team,hall).length;if(placeInPlan(g,team,'wall')===0)return Math.max(1,Math.min(6,Math.floor(A/4)));return level>=.4?Math.max(1,Math.min(4,Math.floor(A/6))):Math.max(1,Math.min(3,Math.floor(A/8)));};
 function place(g:Game,team:number,type:BldType,x:number,z:number):Building|null{
  const before=g.state.buildings.length;
  if(!g.placementValid(type,x,z,team)||!g.placeBuilding(type,x,z,team,undefined,undefined,false,0,undefined,team===0&&townsOf(g,team).length>1)||g.state.buildings.length===before)return null; // with several towns the caller sends hands of this one (manSite)
@@ -189,7 +195,7 @@ export function stepRing(g:Game,team:number,limit=1,town:TownWall|undefined=team
  const cells=plan.cells,n=cells.length,has=(k:number)=>at.get(cellKey(cells[k].x,cells[k].z));
  const open=cells.map((_,k)=>has(k)).filter((b):b is Building=>!!b&&!g.finished(b));
  if(open.length>=limit)return false;
- const started=()=>{if(!plan.started){plan.started=true;if(team===0)g.banner(`Auto work began a wall round the town: ${cells.filter(c=>c.k==='w').length} sections and ${cells.filter(c=>c.k==='g').length} gates`,5);}};
+ const started=()=>{if(!plan.started){plan.started=true;if(team===0)g.banner(`${whyNow(g,0,'palisade')??'Auto work began a wall round the town'} · ${cells.filter(c=>c.k==='w').length} sections and ${cells.filter(c=>c.k==='g').length} gates`,5);}};
  for(let k=0;k<n;k++){
   if(cells[k].k!=='g'||has(k))continue;
   if(!canPay(g,team,'gate',plan))return false;
@@ -505,13 +511,19 @@ export function reviewMind(g:Game,team:number):Commitment[]{
  if(!mindActs(g,team))return agenda;
  reviewStrategy(g,team,a.facts);
  if(!hall)return agenda;
+ // the years ahead: what every work would bring this people, and in what order (ahead.ts). The planners read it until the next review.
+ {const plan=ts.ring,rs=plan?ringStatus(g,team,plan):null,need=fieldNeed(g,team);
+  lookAhead(g,team,ts,{hall,ring:plan&&rs?{plan,closed:rs.closed,total:rs.total,left:rs.open+rs.sites,gatesLeft:rs.gates-rs.gatesBuilt}:null,danger:a.facts.threat,field:{area:a.facts.fieldArea,perPlot:need.perPlot,grain:grainShare(fieldsOf(g,team))},temper:mindTemperament(g.state.seed,team)});}
  const on=(id:string)=>agenda.some(c=>c.id===id);
  // A wall is raised by a people with bread in store and a reason to fear, and one in real danger does not weigh it against its other works.
  const review=(at:P,town:TownWall,danger:Danger,willing:boolean,facts:MindFacts)=>{
   const ring=town.ring;if(!ring)return;
   if(ring.closedAt===undefined&&ringStatus(g,team,ring).closed>=1){ring.closedAt=g.state.time;if(team===0)g.banner('The wall round the town is closed: every way in is through a gate',6);}
   const fed=seasonSafe(g,team,450)?{...facts,foodSeconds:Math.max(facts.foodSeconds,450)}:facts; // raw food in the house is food (autoWorth.ts)
-  const go=(willing||!!ring.started||danger.level>=.4)&&wallsCanWait(fed,!!ring.started,ring.started?ringStatus(g,team,ring).closed:0)===null; // a wall once begun is finished, whatever else the council takes up next
+  // A wall once begun is finished, whatever else the council takes up next. Whether to begin one is asked of the years ahead (ahead.ts): it is one work among all, worth what it keeps safe.
+  const due=(willing||!!ring.started||danger.level>=.4)&&wallsCanWait(fed,!!ring.started,ring.started?ringStatus(g,team,ring).closed:0)===null;
+  const seen=at===hall?judged(g,team,'wall'):null,rank=seen?placeInPlan(g,team,'wall'):-1,called=rank>=0&&(rank<=1||!!ring.started)&&mayLeave(g,team,450,2,45);
+  const go=ring.started||!seen?due||called:called||danger.level>=DANGER_RULES.urgent&&due;
   wallPass(g).set(`${team}:${at.x},${at.z}`,{at:g.state.time+R.wallSeconds,danger,go,hall:at,town});
   if(go)wallWork(g,team,at,town,danger);
  };
@@ -559,7 +571,8 @@ export function tickMind(g:Game){
 export function mindReport(g:Game,team:number):MindReport|null{
  if(!g.tribe(team)?.alive)return null;
  const a=assess(g,team),saved=teamState(g,team)?.agenda,agenda=saved?.length?saved:reviewAgenda([],a.scored,g.state.time).agenda;
- return buildReport(team,mindTemperament(g.state.seed,team),a.standing,a.goals,a.scored,agenda,id=>g.tribe(id)?.name??'another people');
+ const report=buildReport(team,mindTemperament(g.state.seed,team),a.standing,a.goals,a.scored,agenda,id=>g.tribe(id)?.name??'another people'),seen=foresightOf(g,team);
+ return seen?{...report,now:seen.line}:report;
 }
 /** What `viewer` can tell of another society's aim, from the buildings it has reports of and nothing else. Null when nothing has been seen. */
 export function apparentAim(g:Game,viewer:number,subject:number):{aim:string;seen:number;observedAt:number}|null{

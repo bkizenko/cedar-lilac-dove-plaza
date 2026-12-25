@@ -1,0 +1,9 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+/workspace/scratch/2c4b5a1ff1cb/traffic.538l5o/scripts/stolen-cargo.test.mjs
+  10:24  warning  'size' is assigned a value but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+/workspace/scratch/2c4b5a1ff1cb/traffic.538l5o/src/game/stolenCargo.ts
+  12:9  warning  'receiveFood' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+✖ 2 problems (0 errors, 2 warnings)

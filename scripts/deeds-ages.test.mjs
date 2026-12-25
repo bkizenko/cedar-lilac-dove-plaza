@@ -1,0 +1,15 @@
+// Deeds of every age: earned by really doing it, by any people; services that leave no goods count; shame is told but never counted.
+import test from 'node:test';import assert from 'node:assert/strict';import React from 'react';import {renderToStaticMarkup} from 'react-dom/server';
+import {Game} from '../src/game/sim.ts';import {ACHIEVEMENT_FACTS,achievementsFor} from '../src/game/achievementFacts.ts';import {AGE_DEEDS} from '../src/game/achievementAges.ts';
+import {PRODUCTION_RECIPES} from '../src/game/production.ts';import {BUILDINGS} from '../src/game/constants.ts';import {reviewAchievements,ensureAchievementsState,sanitizeAchievementsState} from '../src/game/achievements.ts';
+import {DeedPage} from '../src/ui/achievements/AchievementsCard.tsx';import {deedSign} from '../src/ui/achievements/deedIcon.ts';
+const fresh=()=>{const g=new Game();g.reset(345,2);g.enterIsland();return g;};
+test('every deed names crafts and buildings that exist, and every age has some',()=>{for(const d of AGE_DEEDS){for(const r of [...(d.made??[]),...(d.held??[])])assert.ok(PRODUCTION_RECIPES[r],d.key+' '+r);for(const b of d.built??[])assert.ok(BUILDINGS[b],d.key+' '+b);}
+ for(let a=0;a<=10;a++)assert.ok(ACHIEVEMENT_FACTS.filter(f=>f.age===a&&f.kind==='deed').length>=3,'age '+a);assert.equal(new Set(ACHIEVEMENT_FACTS.map(f=>f.key)).size,ACHIEVEMENT_FACTS.length);for(const f of ACHIEVEMENT_FACTS)assert.ok(deedSign(f.key));});
+for(const team of [0,1])test(`team ${team}: a held play counts, a spoiled batch of goods does not`,()=>{const g=fresh(),t=g.tribe(team);
+ t.productionPractice={stagePlays:{batches:0,failedBatches:1,usefulOutputs:0},buildPlane:{batches:1,failedBatches:0,usefulOutputs:1},knapFlint:{batches:0,failedBatches:3,usefulOutputs:0}};const k=achievementsFor(g,team);assert.ok(k.includes('FIRST_PLAY')&&k.includes('FIRST_FLIGHT'));assert.ok(!k.includes('FIRST_FLINT'));assert.ok(!achievementsFor(g,1-team).includes('FIRST_PLAY'));});
+test('a year without hunger is a whole year, starts again when somebody misses meals, and survives a save',()=>{const g=fresh(),Y=g.state.yearLength||1800,a=ensureAchievementsState(g.state),mine=()=>g.state.units.filter(u=>u.team===0);for(const u of mine())u.hunger=0;
+ reviewAchievements(g);g.state.time+=Y*.6;mine()[0].hunger=60;reviewAchievements(g);mine()[0].hunger=0;g.state.time+=Y*.6;reviewAchievements(g);assert.equal(a.teams['0'].NO_HUNGER,undefined);
+ const s={achievements:JSON.parse(JSON.stringify(a))};sanitizeAchievementsState(s);assert.equal(s.achievements.fed['0'],a.fed['0']);g.state.time+=Y*.5;reviewAchievements(g);assert.ok(a.teams['0'].NO_HUNGER>0);});
+test('the page counts deeds, not shame, and shows shame only once it happened',()=>{const draw=k=>renderToStaticMarkup(React.createElement(DeedPage,{s:{here:new Set(k),years:{},past:new Set()}}));const all=ACHIEVEMENT_FACTS.filter(f=>f.kind==='deed').map(f=>f.key);
+ assert.match(draw(all),/100%/);assert.match(draw(['THE_BOMB']),new RegExp(`0 of ${all.length}`));assert.match(draw(['THE_BOMB']),/The Bomb/);assert.doesNotMatch(draw([]),/The Bomb/);});

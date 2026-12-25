@@ -151,12 +151,14 @@ function deliverReport(g,c){
  scout.x=back.x;scout.z=back.z;c.since=g.state.time-300;
  tickRivalInvasion(g);
 }
-test('killing a returning scout prevents a demand and publishes no estimate',()=>{
+test('killing a returning scout publishes no estimate; another goes, and after three the plan is dropped',()=>{
  const {g,rival}=stage('hard');tickRivalInvasion(g);
- const c=activeCampaign(g,rival),u=g.state.units.find(p=>p.id===c.scoutId);
- u.x=c.x+12;u.z=c.z;tickRivalInvasion(g);assert.ok(c.survey);
- u.hp=0;tickRivalInvasion(g);
- assert.equal(c.phase,'withdrawn');assert.equal(c.delivered,undefined);assert.equal(pendingDemand(g),undefined);
+ const c=activeCampaign(g,rival);
+ for(let i=1;i<=3;i++){
+  const u=g.state.units.find(p=>p.id===c.scoutId);u.x=c.x+12;u.z=c.z;tickRivalInvasion(g);assert.ok(c.survey);
+  u.hp=0;tickRivalInvasion(g);assert.equal(c.delivered,undefined);assert.equal(c.survey===undefined||c.phase==='withdrawn',true,'what he saw died with him');assert.equal(pendingDemand(g),undefined);
+  assert.equal(c.phase,i<3?'scouting':'withdrawn');if(i<3)assert.notEqual(c.scoutId,u.id);
+ }
 });
 
 test('trained invasion takes distinct positions and disbands at peace',async()=>{

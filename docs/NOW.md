@@ -2,7 +2,7 @@
 
 **BLUF:** Starvation is better but not solved: in the newest study, 7 of 32 player villages still lost most of their people to hunger. That is the next job. Iron, Classical and Medieval each got 8 working buildings. After hunger: speed at 1,000 people, then art revamp concepts.
 
-Last updated 2026-12-24, 07:05 ET. Boris never has to remind anyone: anything he asks for is added here, and leaves only when he has seen it in the running game.
+Last updated 2026-12-24, 22:55 ET. Boris never has to remind anyone: anything he asks for is added here, and leaves only when he has seen it in the running game.
 
 ## What the night showed
 
@@ -70,7 +70,7 @@ Every ask from Boris since 2026-12-24 morning, ordered by how much it changes th
 23g. `next` The trouble screen (stability and biggest problems) as pictures instead of text
 23i. `now` Horn and call to arms confused: people left standing armed in a field go back to work by themselves (team-war, first)
 23j. `now` The horn means everybody rushes to fight; a side that outnumbers the enemy does not run (claude/fix-horn)
-23k. `now` **Priority:** the battle sandbox is the real game with only troops: the same controls, camera, formations and enemy, to fight and enjoy, not a film of a fight
+23k. `now` **First priority:** on main, being proved with real mouse and keys, then released; ends only when one side is dead or fled. The battle sandbox is the real game with only troops: the same controls, camera, formations and enemy, to fight and enjoy, not a film of a fight
 23l. `next` Fighting skills in detail: bow, blade, spear, shield; hunters start as better archers and spearmen, not one to one. Archers reach further
 23m. `next` Training grounds, and drilling that goes on until told to stop, with a clear gain
 23n. `now` The answer to raiders fits the threat: about two to one by strength and skill, the rest keep working (claude/fix-horn)
@@ -80,6 +80,14 @@ Every ask from Boris since 2026-12-24 morning, ordered by how much it changes th
 23r. `now` Peoples rise and fall: newcomers land, colonies, collapse, successors; every map has smaller islands around it (team-worldlife)
 23s. `next` Walking and hauling slow down by the steepness of the slope, realistically (team-worldlife)
 23t. `next` First person inside the battle page: walk among your troops, fight, give orders (team-battle)
+23u. `now` **3D revamp of everything**, started now because it is the biggest job: buildings to classical (team-build3d), buildings to Solar (team-build3d-late), people, animals, plants, ships (team-life3d)
+23v. `now` Farming is found as it really was: wild stands seen, spilled seed sprouts, trials, coming back over the seasons, neighbours copy (team-discovery)
+23w. `now` "Trying things" to learn new ways: complete redo, one clear and fun way for all ages (team-discovery)
+23x. `now` Children only from a woman and a man (team-herds)
+23y. `now` Allegiance: towns with a purpose (mining, farming, harbour), breakaways alone or in groups, leagues, colonies that part as friends; peace with tribute or land by who is winning, grievances (team-allegiance, team-siege)
+23z. `now` Arrows as a real good, shields seen and used, whole village trains in winter, discipline as a skill (team-war); sea fights by age: ramming, boarding, bows and engines on deck, oars or sails (team-sea)
+23za. `now` The leaders get further ahead, yet peoples rise and fall by rulers, climate, harvest, sickness, war (team-worldlife)
+23zb. `later` Houses of nobles in later ages
 23h. `now` Deals of any size, carried by real people, carts and animals; roads between peoples (Codex)
 
 ### D. After that

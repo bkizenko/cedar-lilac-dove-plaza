@@ -99,6 +99,8 @@ import type { BldType, Building, HudSnapshot } from "./types";
 import { WorldView } from "@/scene/world";
 import { bindMapPinch, cameraFrameSeconds, cameraOwnsWheel, mapKeyMotion, wheelZoomFactor } from "./cameraInput";
 import {beginMeeting,meetableIssue,questHudLine} from "./firstPersonInteract";
+import {companyFor,companyOf,dropHand,guarding,handOf,HAND_RULES,markOf,nextLeader,orderCompany,takeHand,tickCompany,type Company,type CompanyOrder} from "./fighterHands";
+import {windOf} from "./running";
 import {newPossession,chooseVillager,liveUnit,followOrder,followSent,taskGiven,takeOver,eyeTowardUnit,handBack,isArmed,meleeTarget,heldLabel,crosshairVerb,type Possession} from "./firstPersonActions";
 import {FIRST_PERSON_RULES,FIRST_PERSON_PREF_KEY,parseFirstPersonPrefs,newMode as newFirstPerson,enter as enterFirstPersonMode,exit as exitFirstPersonMode,stepBody as stepFirstPersonBody,eyePose as firstPersonEye,lookDelta as firstPersonLook,forwardOf as firstPersonForward,walkingDrawLevel,type FirstPersonWorld,type FirstPersonMode} from "./firstPerson";
 
@@ -126,6 +128,8 @@ function identifyScore(audio:GameAudio,game:Game){
  const skins=game.state?.skins;
  audio.setScoreIdentity?.(game.state?.seed??0,skins?.people?.id??skins?.slots?.[0]?.id??'hearth');
 }
+/** Most people one order may name (engineDispatch.ts checks the same number). */
+const ORDER_LIMIT=256;
 /** What the cut-away part of a field is, in a word or two. */
 const groundWord=(why:string)=>/water|shore/i.test(why)?'wet ground':/steep|cliff|slope/i.test(why)?'steep ground':/Explore/i.test(why)?'unexplored ground':/building/i.test(why)?'built ground':/stone|rock/i.test(why)?'rock':'some ground';
 export class Engine {
@@ -459,7 +463,7 @@ export class Engine {
     this.moveMode=false;this.lastPlayerClick=null;this.attackMoveArmed=true;
     this.canvas.focus();this.presentationNotice('Attack-move: click a destination. Esc cancels.',4);
   }
-  private fighterIds(){return this.game.selectedUnits().filter(playerCombatant).map(u=>u.id).slice(0,128);}
+  private fighterIds(){return this.game.selectedUnits().filter(playerCombatant).map(u=>u.id).slice(0,ORDER_LIMIT);}
   /** One Attack button: at once at the nearest enemy in sight; the next click may name another enemy, a building or a place. */
   attack(){
     if(this.attackMoveArmed){this.attackMoveArmed=false;this.pushHud();return;}
@@ -469,7 +473,7 @@ export class Engine {
   }
   /** Guard, patrol, drill, stand down, disband or call up the selected soldiers. */
   soldierOrder(order:'guard'|'patrol'|'drill'|'stand-down'|'disband'|'call-up'){
-    const ids=order==='call-up'?this.game.selectedUnits().filter(u=>u.reserve).map(u=>u.id).slice(0,128):this.fighterIds();this.attackMoveArmed=false;if(!ids.length)return;
+    const ids=order==='call-up'?this.game.selectedUnits().filter(u=>u.reserve).map(u=>u.id).slice(0,ORDER_LIMIT):this.fighterIds();this.attackMoveArmed=false;if(!ids.length)return;
     void this.dispatch({kind:'soldier-life',unitIds:ids,order}).then(r=>{if(r.accepted)this.presentationNotice(r.reason,3);this.pushHud();}).catch(error=>this.presentationNotice(String(error),4));
   }
   formUp(formation:import('./formations').FormationKind){const ids=this.fighterIds();if(ids.length)void this.dispatch({kind:'form-up',unitIds:ids,formation}).catch(error=>this.presentationNotice(String(error),4));}
@@ -479,7 +483,7 @@ export class Engine {
   private askTownGoal(target:{kind:string;team?:number}|null|undefined,ids:number[]):boolean{
     if(!target||target.kind!=='building'||!target.team||target.team===3||!ids.length)return false;
     const hall=hallOfTown(this.game,target as import('./types').Building);if(!hall)return false;
-    this.townAttack={hallId:hall.id,town:this.game.tribe(hall.team)?.name??'the town',unitIds:ids.slice(0,128)};this.pushHud();return true;
+    this.townAttack={hallId:hall.id,town:this.game.tribe(hall.team)?.name??'the town',unitIds:ids.slice(0,ORDER_LIMIT)};this.pushHud();return true;
   }
   /** Break off and go home together; works on the fighters now selected. */
   fallBack(){
@@ -487,7 +491,7 @@ export class Engine {
     this.attackMoveArmed=false;
     if(!ids.length)return;
     if(!this.workerHost)this.game.issueRetreat();
-    else void this.dispatch({kind:'fall-back',unitIds:ids.slice(0,128)}).catch(error=>this.presentationNotice(String(error),4));
+    else void this.dispatch({kind:'fall-back',unitIds:ids.slice(0,ORDER_LIMIT)}).catch(error=>this.presentationNotice(String(error),4));
     this.pushHud();
   }
   private attackMoveClick(cx:number,cy:number){
@@ -497,11 +501,11 @@ export class Engine {
     const named=this.view.pickEntity?.(cx,cy,this.game);
     if(this.askTownGoal(named&&named.kind==='building'&&this.game.visibleAt(named.x,named.z)?named:null,ids))return true;
     if(ids.length&&named&&(named.kind==='unit'||named.kind==='building')&&named.team!==0&&this.game.visibleAt(named.x,named.z)){
-      void this.dispatch({kind:'assault',unitIds:ids.slice(0,128),targetId:named.id,targetKind:named.kind}).catch(error=>this.presentationNotice(String(error),4));this.pushHud();return true;
+      void this.dispatch({kind:'assault',unitIds:ids.slice(0,ORDER_LIMIT),targetId:named.id,targetKind:named.kind}).catch(error=>this.presentationNotice(String(error),4));this.pushHud();return true;
     }
     const point=this.view.groundAt(cx,cy);
     if(!ids.length||!point){this.presentationNotice('Select fighters and choose a reachable destination.',3);return true;}
-    if(!this.workerHost&&(ids.length>128||this.game.selectedUnits().length>128)){this.selectPlayerGroup(ids);this.game.issueMove(point.x,point.z,true);}
+    if(!this.workerHost&&(ids.length>ORDER_LIMIT||this.game.selectedUnits().length>ORDER_LIMIT)){this.selectPlayerGroup(ids);this.game.issueMove(point.x,point.z,true);}
     else void this.dispatch({kind:'move',unitIds:ids,x:point.x,z:point.z,attackMove:true}).catch(error=>this.presentationNotice(String(error),4));
     this.pushHud();return true;
   }
@@ -729,6 +733,8 @@ export class Engine {
   }
   /** True on a sandbox page: this engine never reads or writes a saved village. */
   private sandbox=false;
+  /** How far the small map is drawn in when it opens: a sandbox shows only its own ground. */
+  mapZoom=1;
   /** Show one ready-made game on a page of its own (/?sandbox=build). */
   beginSandbox(game:Game){
     this.sandbox=true;this.game=game;this.game.quality=this.view.quality;this.bindNativeCallbacks(game);
@@ -764,7 +770,7 @@ export class Engine {
     const storedVillage=restoredVillage;
     try {
       if(saved){loadProgress.reach('save');this.game=saved;this.profile.personMethods.attach(this.game);this.game.quality=this.view.quality;this.bindNativeCallbacks(this.game);}
-      else {loadProgress.reach('terrain');this.game.reset(undefined,FIRST_BOOT_GENERATION,{difficulty:'normal'});this.game.awaitingStart = true;}
+      else {loadProgress.reach('terrain');this.game.reset(undefined,FIRST_BOOT_GENERATION,{difficulty:'normal',outerIslesVersion:1});this.game.awaitingStart = true;}
       if(this.game.awaitingStart)this.game.enterIsland();
       this.game.state.paused = false; // the village starts running; pausing is the player's choice
       // GameAudio owns the one-shot gesture listeners and removes them on disposal.
@@ -777,7 +783,7 @@ export class Engine {
       if(storedVillage)throw err;
       this.safetyLower('the scene could not be built');
       try {
-        this.game.reset(undefined,FIRST_BOOT_GENERATION,{difficulty:'normal'});
+        this.game.reset(undefined,FIRST_BOOT_GENERATION,{difficulty:'normal',outerIslesVersion:1});
         this.game.enterIsland();
         this.game.state.paused = false;
         this.gfx?.hold();this.view.rebuild(this.game);
@@ -809,7 +815,7 @@ export class Engine {
   async configureNewWorld(request:WorldRequest,previewRiverbanks=false,wildCraft=false,seed?:number,anyway=false):Promise<boolean>{
     if(this.originalGame&&!this.game.testMode)return false;
     this.lastWorldArgs={request:{...request},previewRiverbanks,wildCraft};
-    return this.restart({...request,geologyVersion:1,forestEcologyVersion:1,mountainVersion:1},previewRiverbanks&&this.game.testMode?19:21,wildCraft,seed,anyway); // fresh worlds carry the geology layer; saved v21 worlds without the flag regenerate unchanged
+    return this.restart({...request,geologyVersion:1,forestEcologyVersion:1,mountainVersion:1,outerIslesVersion:1},previewRiverbanks&&this.game.testMode?19:21,wildCraft,seed,anyway); // fresh worlds carry the geology layer; saved v21 worlds without the flag regenerate unchanged
   }
 
   enterIsland() {
@@ -1077,6 +1083,7 @@ export class Engine {
 
   private onResize = () => this.view.resize();
   private onBlur = () => {
+    this.bandStrike=this.bandGuard=false;
     this.keys.clear();
     this.simAccumulator = 0;
   };
@@ -1109,6 +1116,7 @@ export class Engine {
 
   private onKeyDown = (e: KeyboardEvent) => {
     if(this.titleOpen)return;
+    if(!(e.target as HTMLElement|null)?.closest?.('input,textarea,select,dialog[open]')&&this.fighterKey(e,true)){e.preventDefault();return;}
     if(e.code==='Escape'&&this.waterDraft)this.cancelWaterEngineering();
     if(e.code==='Escape'&&this.roadMode){this.setRoadMode(false);return;}
     const target=e.target as HTMLElement|null;
@@ -1121,6 +1129,7 @@ export class Engine {
   };
 
   private onKeyUp = (e: KeyboardEvent) => {
+    this.fighterKey(e,false);
     this.keys.delete(e.code);
   };
 
@@ -1221,6 +1230,7 @@ export class Engine {
   };
 
   private onPointerUp = (e: PointerEvent) => {
+    if(this.band){if(e.button===0)this.bandStrike=false;else if(e.button===2)this.bandGuard=false;}
     if(this.firstPerson.active){try{this.canvas.releasePointerCapture(e.pointerId);}catch{/* already released */}return;}
     try {
       this.canvas.releasePointerCapture(e.pointerId);
@@ -1372,7 +1382,10 @@ export class Engine {
     this.game.markChop(ids,clear);
   }
 
+  /** On a sandbox page: takes the next clicks on the ground, true when the click was used. */
+  fieldClick:((p:{x:number;z:number})=>boolean)|null=null;
   leftClick(cx: number, cy: number, additive: boolean) {
+    if(this.sandbox&&this.fieldClick){const p=this.view.groundAt(cx,cy);if(p&&this.fieldClick(p)){this.pushHud();return;}}
     if(this.attackMoveArmed&&(this.game.state.placing||this.loggingMode||this.firebreakMode||this.waterDraft||this.moveMode))this.attackMoveArmed=false;
     if(this.attackMoveClick(cx,cy))return;
     if(this.workerHost){
@@ -2058,6 +2071,51 @@ export class Engine {
   setFirstPersonBob(on:boolean){this.firstPerson={...this.firstPerson,bobEnabled:on};try{localStorage.setItem(FIRST_PERSON_PREF_KEY,JSON.stringify({bob:on}));}catch{/* preference only */}this.pushHud();}
   get firstPersonBobEnabled(){return this.firstPerson.bobEnabled;}
   /** Keep the controlled villager the one selected, so the ordinary select/order paths act for it. Never throws: no selection, dead unit and worker mode are all quiet no-ops. */
+  /** Fighting in the first person: the one the player is, and those who go with them. Null for a villager at peace. */
+  private band:Company|null=null;private bandRun=false;private bandStrike=false;private bandGuard=false;
+  /** What the picture over the view needs while fighting as one of the people. */
+  get fighterView(){
+    const b=this.band;if(!b||!this.firstPerson.active)return null;const g=this.game,u=b.leader,h=handOf(u),t=g.state.time;
+    return{name:u.name||'Fighter',type:u.type,health:Math.max(0,u.hp/u.maxHp),breath:windOf(g,u),run:this.bandRun,guard:guarding(g,u),far:u.range>=8,ready:u.cd<=0,swing:h?t-h.swungAt:9,hit:h&&t-h.hitAt<.6?h.said:'',order:b.order,company:companyOf(g,b).length,mark:!!markOf(g,u,this.firstPerson.body.yaw)};
+  }
+  private startFighting(u:import('./types').Unit,picked:import('./types').Unit[]){
+    this.band=companyFor(this.game,u,picked);this.bandRun=this.bandStrike=this.bandGuard=false;takeHand(this.game,u);orderCompany(this.game,this.band,'follow',this.firstPerson.body.yaw);
+  }
+  private stopFighting(){
+    const b=this.band;if(!b)return;this.band=null;dropHand(this.game,b.leader);
+    // Back above the field the whole company is picked again, ready for the next order.
+    this.game.clearSelect();for(const u of [b.leader,...companyOf(this.game,b)])if(u.hp>0)this.game.selectEntity(u,true);
+  }
+  commandCompany(order:CompanyOrder){const b=this.band;if(!b)return;const n=orderCompany(this.game,b,order,this.firstPerson.body.yaw);this.audio.play(order==='charge'?'horn':'move');if(!n)this.presentationNotice('Nobody is left to hear you',2);this.pushHud();}
+  fighterStrike(on:boolean){this.bandStrike=on;}
+  fighterGuard(on:boolean){this.bandGuard=on;}
+  fighterRun(){this.bandRun=!this.bandRun;this.pushHud();}
+  /** Plain keys, none of them held together with another: F strike, C guard, R run, 1 to 5 the company. */
+  private fighterKey(e:KeyboardEvent,down:boolean):boolean{
+    if(!this.band||!this.firstPerson.active||e.metaKey||e.ctrlKey||e.altKey)return false;
+    if(e.code==='KeyF'){this.bandStrike=down;return true;}
+    if(e.code==='KeyC'){this.bandGuard=down;return true;}
+    if(!down)return false;
+    if(e.code==='KeyR'){if(!e.repeat)this.fighterRun();return true;}
+    const n=['Digit1','Digit2','Digit3','Digit4','Digit5'].indexOf(e.code);if(n<0)return false;
+    if(!e.repeat)this.commandCompany((['follow','hold','charge','back','line'] as const)[n]);return true;
+  }
+  /** One frame as a fighter: the body goes where the eye goes, at that person's own pace and breath; the crowd pushes back. */
+  private stepFighter(body:FirstPersonMode['body'],input:{forward:number;strafe:number;turn:number;run:boolean},dt:number):FirstPersonMode['body']{
+    const g=this.game,b=this.band!;let u=b.leader;
+    if(u.hp<=0||u.prisoner||u.rout||!g.state.units.includes(u)){
+      const next=nextLeader(g,b);
+      if(!next){this.exitFirstPerson();g.banner('You are down, and none of your company still stands',4);return body;}
+      const order=b.order;b.ids.delete(next.id);b.leader=u=next;b.slots=null;takeHand(g,u);if(order==='follow'||order==='line')orderCompany(g,b,'follow',body.yaw);
+      this.possession={...this.possession,unitId:u.id,working:false,lastTo:null};this.view.hiddenUnitId=u.id;g.banner(`You are struck down. You go on as ${u.name||'the next in line'}`,3);
+      body={...body,x:u.x,z:u.z,y:g.travelHeight(u.x,u.z)};
+    }
+    const h=handOf(u)??takeHand(g,u),paused=g.state.paused;h.at=g.state.time;h.guard=this.bandGuard;h.strike=this.bandStrike;h.run=(input.run||this.bandRun)&&input.forward>0&&!h.guard;
+    if(Math.hypot(u.x-body.x,u.z-body.z)>.02)body={...body,x:u.x,z:u.z}; // shoved by the crowd
+    const pace=(h.guard?HAND_RULES.guardPace:1)*(input.forward<0?.7:1),next=stepFirstPersonBody(body,{...input,run:false,speed:paused?0:g.travelSpeed(u)*pace},dt,this.firstPersonWorld(),this.firstPerson.bobEnabled);
+    if(!paused&&(next.x!==u.x||next.z!==u.z)&&g.canStep(u,next.x,next.z)){u.x=next.x;u.z=next.z;u.y=g.travelHeight(u.x,u.z);}
+    h.yaw=next.yaw;tickCompany(g,b,next.yaw);return{...next,x:u.x,z:u.z};
+  }
   private selectControlled(){
     try{
       const u=liveUnit(this.possession,this.game.state.units);if(!u)return;
@@ -2142,6 +2200,8 @@ export class Engine {
       this.firstPerson=next;
     }catch(error){console.error(error);return false;}
     this.possession={...newPossession(),unitId:unit?.id??null};this.fpSolids={at:-1,list:[],circles:[]};
+    const picked=g.selectedUnits(),real=unit&&g.state.units.find(q=>q.id===unit.id);
+    if(real&&!this.workerHost&&playerCombatant(real)&&!real.rout)this.startFighting(real,picked);
     this.view.hiddenUnitId=unit?.id??null;this.selectControlled();
     this.keyboard.mode=true;this.moveMode=false;this.drag=null;this.panDrag=null;this.rotDrag=null;
     this.view.dist=14;this.view.hoveredUnitId=null;this.fpLevelEased=false;this.firstPersonLabel="";this.firstPersonCursorFree=false;this.firstPersonQuest="";
@@ -2151,7 +2211,7 @@ export class Engine {
   }
   exitFirstPerson(){
     if(!this.firstPerson.active)return;
-    this.releaseControlled();
+    if(this.band){this.stopFighting();this.possession=newPossession();}else this.releaseControlled();
     const r=exitFirstPersonMode(this.firstPerson);this.firstPerson=r.mode;this.fpLockHeld=false;this.view.hiddenUnitId=null;this.firstPersonHeld="";
     try{if(document.pointerLockElement===this.canvas)document.exitPointerLock();}catch{/* already free */}
     const s=r.restore,v=this.view;
@@ -2178,6 +2238,7 @@ export class Engine {
     // With the cursor free, the first click in the view only takes the mouse back: it must not also select or order.
     if(this.firstPersonCursorFree){this.firstPersonCursorFree=false;this.requestFirstPersonLock();this.pushHud();return;}
     if(document.pointerLockElement!==this.canvas){this.requestFirstPersonLock();}
+    if(this.band){if(e.button===0)this.bandStrike=true;else if(e.button===2)this.bandGuard=true;return;}
     const cx=this.canvas.clientWidth/2,cy=this.canvas.clientHeight/2;
     this.pointer.x=cx;this.pointer.y=cy;
     if(e.button===0)this.firstPersonPrimary(cx,cy,e.shiftKey);
@@ -2193,11 +2254,12 @@ export class Engine {
     const meeting=!!this.game.state.encounter;
     if(meeting&&document.pointerLockElement===this.canvas){this.fpLockHeld=false;try{document.exitPointerLock();}catch{/* already free */}}
     const unit=liveUnit(this.possession,this.game.state.units);
-    if(this.possession.unitId!==null&&!unit){this.possession=newPossession();this.view.hiddenUnitId=null;this.firstPersonHeld="";this.game.banner("Your villager is gone. You walk on as a witness.",4);}
+    if(this.possession.unitId!==null&&!unit&&!this.band){this.possession=newPossession();this.view.hiddenUnitId=null;this.firstPersonHeld="";this.game.banner("Your villager is gone. You walk on as a witness.",4);}
     const moving=input.forward!==0||input.strafe!==0;
     if(meeting)input.forward=input.strafe=input.turn=0;
-    let body=stepFirstPersonBody(fp.body,meeting?{...input,run:false}:input,dt,this.firstPersonWorld(),fp.bobEnabled);
-    if(unit){
+    let body=this.band?this.stepFighter(fp.body,input,dt):stepFirstPersonBody(fp.body,meeting?{...input,run:false}:input,dt,this.firstPersonWorld(),fp.bobEnabled);
+    if(!this.firstPerson.active)return;
+    if(unit&&!this.band){
       this.possession=takeOver(this.possession,moving&&!meeting);
       if(this.possession.working){const e=eyeTowardUnit(body,unit,dt);body={...body,x:e.x,z:e.z};}
       else{

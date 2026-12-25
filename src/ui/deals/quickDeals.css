@@ -1,0 +1,23 @@
+/* Quick deals: a people a row, each deal one button. */
+.qd{display:grid;gap:0}
+.qd-row{display:grid;grid-template-columns:minmax(150px,200px) minmax(0,1fr);gap:14px;align-items:center;padding:12px 0;border-top:1px solid var(--hw-line)}
+.qd-row:first-child{border-top:0}
+.hw .qd-who{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;align-items:center;justify-content:start;text-align:left;min-height:52px;padding:6px 8px;border:0;background:none;color:var(--hw-text);border-radius:8px;cursor:pointer}
+.hw .qd-who:hover:enabled{background:rgba(var(--hw-tint,255,236,190),.12)}
+.qd-who svg{width:44px;height:32px;grid-row:span 2}
+.qd-who b{font:600 24px/1.1 'Cormorant Garamond',Georgia,serif;color:var(--hw-gold-2);overflow-wrap:anywhere}
+.qd-who small{font-size:15px;color:var(--hw-dim);grid-column:2}.qd-who b:last-child{grid-row:span 2}
+.qd-deals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.hw .qd-deal{display:grid;grid-template-columns:minmax(0,1fr) 24px minmax(0,1fr);align-items:center;gap:2px 4px;padding:8px 6px 7px;border:0;border-radius:8px;background:rgba(var(--hw-tint,255,236,190),.07);color:var(--hw-text);cursor:pointer;transition:background-color .15s}
+.hw .qd-deal:hover:enabled{background:rgba(var(--hw-tint,255,236,190),.18);box-shadow:inset 0 0 0 1.5px var(--metal,var(--hw-gold))}
+.hw .qd-deal:disabled{opacity:.55;cursor:default}
+.qd-side{display:grid;justify-items:center;gap:1px;min-width:0}
+.qd-side b{font-size:22px;line-height:1.05;font-variant-numeric:tabular-nums}
+.qd-side small{max-width:100%;font-size:15px;line-height:1.15;text-align:center;color:var(--hw-dim);overflow-wrap:anywhere}
+.qd-side.is-get b{color:var(--hw-good)}
+.qd-swap{color:var(--hw-gold-2)}
+.qd-way{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:6px;margin-top:5px;padding-top:5px;border-top:1px solid var(--hw-line);font-size:15px;color:var(--hw-dim)}
+.qd-none,.qd-away{display:flex;align-items:center;gap:8px;color:var(--hw-dim);font-size:17px}.qd-away{grid-column:1/-1;color:var(--hw-text)}
+.qd-none{grid-column:1/-1}
+@media(max-width:900px){.qd-deals{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}}
+@media(max-width:760px){.qd-row{grid-template-columns:minmax(0,1fr)}}

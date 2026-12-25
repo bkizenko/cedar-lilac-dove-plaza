@@ -17,6 +17,7 @@ export function MindCard({engine}:{engine:Engine}){
  useEffect(()=>{const id=setInterval(()=>setM(read(engine)),2000);return()=>clearInterval(id);},[engine]);
  const r=m?.report;if(!m||!r)return null;
  return <Card label="Aims" title={r.aim}>
+  {r.now&&<p className="text-parchment">{r.now}.</p>}
   <p className="text-parchment-dim">{r.standing}. Your people are {r.temperament}.</p>
   <p className="text-parchment-dim">{m.auto?'Auto work is on: the works marked "in hand" are being laid out for you.':'Auto work is off: this is counsel only, nothing is built for you.'}</p>
   <ul className="space-y-1.5 border-t border-parchment/10 pt-1.5">{r.projects.map(p=><li key={p.id}>

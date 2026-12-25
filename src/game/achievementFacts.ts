@@ -1,8 +1,10 @@
 import type {Game} from './sim';
 import type {Building} from './types';
+import {PRODUCTION_RECIPES} from './production';
 import {yearSecondsOf} from './calendarPacing';
 import {reserveSeconds} from './settlement';
 import {AGE_NAMES} from './ladder/industry';
+import {AGE_DEEDS,type AgeDeed,type AgeDeedKey} from './achievementAges';
 /** Read-only derivation of what a society has achieved, from state the sim already records. Pure: it never writes the sim, never
  * touches the RNG and allocates nothing the sim keeps. Every achievement is a measured fact about ONE society (`team`), so the same
  * table answers for the player, rival tribes, civs and breakaway halls (principle 1). The ten starter ones keep their Steam api names
@@ -15,13 +17,13 @@ export type AchievementKey=
  |'THREE_WINTERS'|'TEN_YEARS'|'POP_25'|'POP_50'|'POP_100'|'POP_200'|'YEAR_OF_FOOD'|'ARMED_BAND'
  |'AGE_BRONZE'|'AGE_IRON'|'AGE_CLASSICAL'|'AGE_MEDIEVAL'|'AGE_RENAISSANCE'|'AGE_INDUSTRIAL'|'AGE_ELECTRIC'
  |'FIRST_DYE'|'FIRST_GLASS'|'FIRST_BOOK'|'FIRST_STEEL'|'FIRST_STEAM'|'FIRST_CURRENT'
- |'LAST_OF_ITS_KIND';
+ |'LAST_OF_ITS_KIND'|'NO_HUNGER'|'AGE_ATOMIC'|'AGE_INFORMATION'|'AGE_SOLAR'|AgeDeedKey;
 export type AchievementKind='deed'|'shame';
 export type AchievementGroup='Hearth'|'Land and craft'|'Buildings'|'People and trade'|'Ages'|'Shame';
-export type AchievementFact={key:AchievementKey;/** Steam api name; absent = in-game only */apiName?:string;title:string;text:string;group:AchievementGroup;kind:AchievementKind;hidden:boolean;derive:(g:Game,team:number)=>boolean;/** same test on a prepared context (one pass for the whole table) */test:(c:Ctx)=>boolean};
+export type AchievementFact={key:AchievementKey;/** Steam api name; absent = in-game only */apiName?:string;title:string;text:string;group:AchievementGroup;kind:AchievementKind;hidden:boolean;/** the age it belongs to, 0 Stone .. 10 Solar */age:number;derive:(g:Game,team:number)=>boolean;/** same test on a prepared context (one pass for the whole table) */test:(c:Ctx)=>boolean};
 
 /** One society's facts, gathered once per review so forty conditions cost one pass over its buildings. */
-export type Ctx={g:Game;team:number;blds:Building[];done:Building[];practised:Set<string>};
+export type Ctx={g:Game;team:number;blds:Building[];done:Building[];practised:Set<string>;/** services held to the end: a play, a lesson, a moot leaves no goods */held:Set<string>};
 const doneOf=(c:Ctx,...types:string[])=>c.done.some(b=>types.includes(b.type));
 const countOf=(c:Ctx,...types:string[])=>c.done.reduce((n,b)=>n+(types.includes(b.type)?1:0),0);
 const made=(c:Ctx,...recipes:string[])=>recipes.some(r=>c.practised.has(r));
@@ -33,14 +35,18 @@ const yearsIn=(c:Ctx,y:number)=>c.g.state.time>=yearSecondsOf(c.g.state)*y&&aliv
 const partners=(c:Ctx)=>{const s=new Set<number>();for(const o of c.g.state.tradeNeeds?.offers??[])if(o.phase==='complete'){if(o.from===c.team)s.add(o.to);else if(o.to===c.team)s.add(o.from);}return s;};
 const wallSections=(c:Ctx)=>countOf(c,'palisade','stonewall');
 
-type Def=Omit<AchievementFact,'derive'|'test'|'hidden'|'kind'|'group'>&{group:AchievementGroup;kind?:AchievementKind;hidden?:boolean;derive:(c:Ctx)=>boolean};
-const def=(d:Def):AchievementFact=>({kind:'deed',hidden:false,...d,test:d.derive,derive:(g,team)=>d.derive(contextOf(g,team))});
-const ageDef=(key:AchievementKey,level:number,text:string):AchievementFact=>def({key,title:`The ${AGE_NAMES[level]} Age`,text,group:'Ages',derive:c=>age(c)>=level});
+type Def=Omit<AchievementFact,'derive'|'test'|'hidden'|'kind'|'group'|'age'>&{age?:number;group:AchievementGroup;kind?:AchievementKind;hidden?:boolean;derive:(c:Ctx)=>boolean};
+/** Which age the older deeds belong to; what is not named here is of the first years. */
+const AGE_OF:Partial<Record<string,number>>={FIRST_COPPER:1,FIRST_BRONZE:1,FIRST_WOOL_CLOTH:1,FIRST_COINS:1,FIRST_IRON:2,FIRST_STONE_WALL:2,FIRST_MILL:2,FIRST_DYE:2,FIRST_MARKET:3,FIRST_WATERWORK:3,FIRST_WONDER:1,WALLED:1,ARMED_BAND:1,SECOND_HALL:1,POP_50:1,POP_100:3,POP_200:4,TRADE_PARTNERS:1,FIRST_STEEL:4,FIRST_GLASS:5,FIRST_BOOK:5,FIRST_STEAM:6,FIRST_CURRENT:7};
+const def=(d:Def):AchievementFact=>({hidden:false,age:AGE_OF[d.key]??0,...d,kind:d.kind??'deed',test:d.derive,derive:(g,team)=>d.derive(contextOf(g,team))});
+const ageDef=(key:AchievementKey,level:number,text:string):AchievementFact=>def({key,title:`The ${AGE_NAMES[level]} Age`,text,group:'Ages',age:level,derive:c=>age(c)>=level});
 
+const leavesGoods=(id:string)=>{const r=(PRODUCTION_RECIPES as unknown as Record<string,{outputs?:object;foodOutputs?:object;food?:number}|undefined>)[id];return !!r&&(Object.keys(r.outputs??{}).length>0||Object.keys(r.foodOutputs??{}).length>0||(r.food??0)>0);};
+const ageDeed=(d:AgeDeed):AchievementFact=>def({key:d.key as AchievementKey,title:d.title,text:d.text,age:d.age,group:d.kind==='shame'?'Shame':d.built?'Buildings':d.made&&!d.held?'Land and craft':'People and trade',kind:d.kind,derive:c=>!!d.made&&made(c,...d.made)||!!d.held?.some(r=>c.held.has(r))||!!d.built&&doneOf(c,...d.built)});
 export function contextOf(g:Game,team:number):Ctx{
- const blds=g.state.buildings.filter(b=>b.team===team&&b.hp>0),practised=new Set<string>();
- for(const [id,p] of Object.entries(g.tribe(team)?.productionPractice??{}))if(p&&p.batches>0&&p.usefulOutputs>0)practised.add(id);
- return{g,team,blds,done:blds.filter(b=>g.finished(b)),practised};
+ const blds=g.state.buildings.filter(b=>b.team===team&&b.hp>0),practised=new Set<string>(),held=new Set<string>();
+ for(const [id,p] of Object.entries(g.tribe(team)?.productionPractice??{})){if(p&&p.batches>0&&p.usefulOutputs>0)practised.add(id);else if(p&&p.failedBatches>0&&!leavesGoods(id))held.add(id);}
+ return{g,team,blds,done:blds.filter(b=>g.finished(b)),practised,held};
 }
 export const ACHIEVEMENT_FACTS:readonly AchievementFact[]=Object.freeze([
  // ----- the starter ten (Steam) -----
@@ -68,6 +74,7 @@ export const ACHIEVEMENT_FACTS:readonly AchievementFact[]=Object.freeze([
  def({key:'POP_100',title:'A Hundred Hearths',text:'One hundred living people.',group:'Hearth',derive:c=>c.g.popNow(c.team)>=100}),
  def({key:'POP_200',title:'A Great People',text:'Two hundred living people.',group:'Hearth',derive:c=>c.g.popNow(c.team)>=200}),
  def({key:'YEAR_OF_FOOD',title:'A Full Granary',text:'Hold food enough for a year and a half of eating.',group:'Hearth',derive:c=>reserveSeconds(c.g,c.team)>=1.5*yearSecondsOf(c.g.state)}),
+ def({key:'NO_HUNGER',title:'A Year without Hunger',text:'Nobody misses a meal for a whole year.',group:'Hearth',derive:c=>{const f=c.g.state.achievements?.fed?.[String(c.team)];return f!==undefined&&c.g.state.time-f>=yearSecondsOf(c.g.state)&&alive(c);}}),
  def({key:'ARMED_BAND',title:'A Band in Arms',text:'Hold ten spears, bows or blades.',group:'Hearth',derive:c=>{const t=c.g.tribe(c.team);return !!t&&(t.spears||0)+(t.bows||0)+(t.blades||0)>=10;}}),
  // ----- land and craft -----
  def({key:'FIRST_FIELD',title:'The First Furrow',text:'Finish a field.',group:'Land and craft',derive:c=>doneOf(c,'farm')}),
@@ -102,6 +109,8 @@ export const ACHIEVEMENT_FACTS:readonly AchievementFact[]=Object.freeze([
  // ----- ages, by practice (the age flips only when the practice is there; see advancement.ts) -----
  ageDef('AGE_BRONZE',1,'Reach the Bronze Age.'),ageDef('AGE_IRON',2,'Reach the Iron Age.'),ageDef('AGE_CLASSICAL',3,'Reach the Classical Age.'),ageDef('AGE_MEDIEVAL',4,'Reach the Medieval Age.'),
  ageDef('AGE_RENAISSANCE',5,'Reach the Renaissance.'),ageDef('AGE_INDUSTRIAL',6,'Reach the Industrial Age.'),ageDef('AGE_ELECTRIC',7,'Reach the Electric Age.'),
+ ageDef('AGE_ATOMIC',8,'Reach the Atomic Age.'),ageDef('AGE_INFORMATION',9,'Reach the Information Age.'),ageDef('AGE_SOLAR',10,'Reach the Solar Age.'),
+ ...(AGE_DEEDS as readonly AgeDeed[]).map(ageDeed),
  // ----- shame -----
  def({key:'LAST_OF_ITS_KIND',title:'The Last of Its Kind',text:'Your hunters took the last wild animal of a species. It will not come back.',group:'Shame',kind:'shame',
   derive:c=>Object.values(c.g.state.fauna?.extinct??{}).some(e=>e.by===c.team)}),
