@@ -19,7 +19,8 @@ import {difficulty,exposureHarm} from '../difficulty';
 import {SURVIVAL_RULES} from '../survivalNeeds';
 import {scanNodesIn} from '../resourceGrid';
 import {weaponStockTotal} from '../armingCall';
-import {REAPING} from '../cerealProcessing';
+import {REAPING,hearthBacklog} from '../cerealProcessing';
+import {autoHearthCap} from '../cerealRules';
 import {wildSupply} from '../foragers/tending';
 import {rulerOf} from '../rulersRuntime';
 import {governanceOf} from '../governance';
@@ -31,7 +32,7 @@ import {KINDS,believe,done as finished,foresee,imagine,learn,type Foresight,type
 import type {Temperament} from './core';
 import type {AheadMemory,MindTeam,RingPlan} from './state';
 
-export const AHEAD={/** hand-seconds for a log and a stone brought in from about 30 m: felling, cutting up, the way home (measured over 32 watched worlds) */log:12,rock:9,/** hand-seconds of sowing and care for a plot of field in a year (measured likewise) */till:120,/** seconds between raids on an exposed town in an ordinary land */raidEvery:600,/** metres round the hall that count as near home */near:75,/** a season's meals a people counts on finding wild although it has seen none of it standing */wildUnseen:6,/** a work in hand this many times longer than thought is given up as a bad reckoning */patience:3,/** seasons after which what came of a work is weighed */weigh:2} as const;
+export const AHEAD={/** hand-seconds for a log and a stone brought in from about 30 m: felling, cutting up, the way home (measured over 32 watched worlds) */log:12,rock:9,/** hand-seconds of sowing and care for a plot of field in a year (measured likewise) */till:120,/** seconds between raids on an exposed town in an ordinary land */raidEvery:600,/** meals from one turn at the fire, small pots and big ones together */pot:8,/** metres round the hall that count as near home */near:75,/** a season's meals a people counts on finding wild although it has seen none of it standing */wildUnseen:6,/** a work in hand this many times longer than thought is given up as a bad reckoning */patience:3,/** seasons after which what came of a work is weighed */weigh:2} as const;
 /** Which kind of good each building does. A type that is not listed is left to the planner that asked for it. */
 export const KIND_OF:Partial<Record<BldType,Kind>>={hut:'home',house:'home',warehouse:'store',smokehouse:'smoke',hearth:'fire',grindingStone:'mill',oven:'mill',watermill:'mill',windmill:'mill',quarry:'quarry',tailor:'clothes',watchtower:'tower',pen:'pasture',henhouse:'pasture',workshop:'learn',palisade:'wall',stonewall:'wall',gate:'wall',well:'water'};
 type RingLeft={closed:number;wood:number;stone:number;sites:number;total:number;left:number};
@@ -50,7 +51,7 @@ export function sketchOf(g:Game,team:number,hall:{x:number;z:number},ring:RingLe
  const far=(sum:number,n:number)=>n>0?.55+.45*(sum/n)/30:2.2,food=Math.max(1,t.food),cap=g.stockCap(team),rate=foodSpoilage(g,team)*S/food,over=Math.max(0,food-cap)/food,rot=rate/(1+2*over);
  const wild=Math.max(WORTH.feedsLeast,Math.min(WORTH.feedsMost,L.feeds*mouths)),people=clothedPeople(g,team),bare=people.filter(clothingBare).length,pressure=s.conflict==='quiet'?0:difficulty(g).raid;
  const host=campaignsAgainst(g,team).reduce((n,c)=>Math.max(n,c.armyIds.length||6),0),water=t.survival;
- return{phase:cal.phase,left:Math.max(.05,1-(s.time%S)/S),season:S,mouths,hands:Math.max(1,hands),ready:L.reserve/S*mouths,raw:L.raw/S*mouths,fires:slots*S*.62*4/WORTH.mealWork/meal,
+ return{phase:cal.phase,left:Math.max(.05,1-(s.time%S)/S),season:S,mouths,hands:Math.max(1,hands),ready:L.reserve/S*mouths,raw:L.raw/S*mouths,fires:slots*S*.62*AHEAD.pot/WORTH.mealWork/meal,
   wood:t.wood||0,stone:t.stone||0,log:AHEAD.log*far(woodFar,wood),rock:AHEAD.rock*far(stoneFar,stone),woodNear:wood,stoneNear:stone,fuel:SURVIVAL_RULES.woodPerPersonColdSecond*S*.3,
   plots:field.area,yield:field.perPlot/meal,grain:field.grain??1,till:AHEAD.till,reap:REAPING.secondsPerFood*meal*.62,room:t.cultivated?.length?Math.min((t.seeds||0)/Math.max(1,buildingCost('farm',g,team).seeds||1),hands):0,wild,wildMost:Math.max(AHEAD.wildUnseen,berries/meal*.5+L.foodHands*wild*1.2,/* what the land round home gives in a season without being used up (foragers/tending.ts) */s.foragers?wildSupply(g,team)/4/meal:0),
   beds:g.popCap(team),dressed:s.survivalVersion===1?clamp01(1-Math.max(0,bare-readyGarments(g,team))/Math.max(1,people.length)):1,keep:cap/meal,rot:Math.min(.5,rot),open:Math.min(.8,rot*3+.05),
@@ -68,8 +69,8 @@ export function worksOf(g:Game,team:number,v:Village,ring:RingLeft|null):Work[]{
  add(home,'home',BUILDINGS[home].pop||5);
  add('warehouse','store',Math.max(1,v.keep/Math.max(1,own.filter(b=>b.type==='warehouse').length+1)));
  add('smokehouse','smoke',1,own.filter(b=>b.type==='smokehouse').length>=1+Math.floor(v.mouths/30)?'enough of them stand':undefined);
- add('hearth','fire',2*v.season*.62*4/WORTH.mealWork/meal);
- if(v.raw>v.mouths*.5||has('grindingStone'))add(has('grindingStone')?'oven':'grindingStone','mill',1.5*v.season*.62*4/WORTH.mealWork/meal,has('oven')&&own.filter(b=>b.type==='oven').length>=1+Math.floor(v.mouths/25)?'enough of them stand':undefined);
+ add('hearth','fire',2*v.season*.62*AHEAD.pot/WORTH.mealWork/meal,own.filter(b=>b.type==='hearth').length>=autoHearthCap(v.mouths,hearthBacklog(g,team),true)?'enough of them burn':undefined);
+ if(v.raw>v.mouths*.5||has('grindingStone'))add(has('grindingStone')?'oven':'grindingStone','mill',1.5*v.season*.62*AHEAD.pot/WORTH.mealWork/meal,has('oven')&&own.filter(b=>b.type==='oven').length>=1+Math.floor(v.mouths/25)?'enough of them stand':undefined);
  add('quarry','quarry',400,v.stoneNear<=0?undefined:own.filter(b=>b.type==='quarry').length>=1+Math.floor(v.mouths/70)?'enough of them stand':undefined);
  const bare=(1-v.dressed)*v.mouths;if(bare>=1){const hides=rawHideStock(g,team);
   if(!has('tailor'))add('tailor','clothes',Math.min(bare,Math.max(1,hides/2)),hides<2?'no hides yet':undefined);else out.push({kind:'clothes',size:Math.min(4,bare),wood:0,stone:0,toil:160,...(hides<2?{shut:'no hides yet'}:{})});}

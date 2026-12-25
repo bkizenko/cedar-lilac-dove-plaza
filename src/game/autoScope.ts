@@ -42,4 +42,7 @@ export function autoMayStartBuilding(g:{state:import('./types').GameState},team:
 export const STEADY_STATE_FOOD_FLOOR=300;
 
 /** Land, clearing and foundations cost every people the same: the player, and the others wherever the shared Auto runs. */
-export const buildsAlike=(g:{state:GameState},team:number)=>team===0||sharedAuto(g,team);
+export const buildsAlike=(g:{state:GameState},team:number)=>team===0||sharedAuto(g,team)&&!landing.has(g.state);
+/** A people that has just come ashore brings its first homes with it: they are set down before anybody of theirs has walked the ground. */
+const landing=new WeakSet<object>();
+export function whileLanding<T>(g:{state:GameState},put:()=>T):T{landing.add(g.state);try{return put();}finally{landing.delete(g.state);}}
