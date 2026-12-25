@@ -7,6 +7,7 @@ import { isDependent } from '../src/game/settlement.ts';
 import { raidReadiness } from '../src/game/raiders.ts';
 import { soundDefenseHorn } from '../src/game/defense.ts';
 import { withdrawingRaider } from '../src/game/demobilization.ts';
+import { traceInterruption } from './defense-interruption.mjs';
 import { traceDefenseWork } from './defense-work-trace.mjs';
 import { traceDefenseWait } from './defense-grow.mjs';
 import { seededRandom } from './year100-witness.mjs';
@@ -119,6 +120,7 @@ g.observeDefenseKit = (action, u, store) => {
 // Observe only the synthetic raiders. Include changes to targets and
 // damage so a move order cannot be confused with an actual breach.
 const attackers = new Map();
+const interruption = process.argv.includes('--interruption') ? traceInterruption(g, emit, 3873, 5608) : null;
 function observeRetreats() {
   for (const [u, previous] of attackers) {
     const raid = u.seaRaid;
@@ -158,6 +160,7 @@ function drive(seconds, done) {
     g.step(0.25);
     trace.observe();
     observeRetreats();
+    interruption?.observe();
     assert.deepEqual(g.simulationErrors, []);
     assert.ok(s.time > at && !s.ended, 'simulation stopped at ' + at);
   }
@@ -226,6 +229,7 @@ emit({
   spears: g.tribe(0).spears,
 });
 try {
+  interruption?.observe();
   for (let i = 0; i < 2; i++) {
     const start = trace.episodes.length;
     attack();
@@ -263,6 +267,7 @@ try {
     assert.equal(s.raidWave, wave, 'unexpected raid in follow-up');
   }
 } finally {
+  interruption?.finish();
   stopWait();
   trace.finish();
 }

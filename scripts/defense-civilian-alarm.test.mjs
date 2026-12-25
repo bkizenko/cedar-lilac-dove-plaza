@@ -4,7 +4,7 @@ import {armFromStock} from '../src/game/armingCall.ts';
 import {demobilizationAI,finishStandDown,queueStandDown} from '../src/game/demobilization.ts';
 import {village} from './one-auto-world.mjs';
 import {Game} from '../src/game/sim.ts';
-import {activeRaider, tickVillageDefense, visibleLandDefenseThreat, emergencyResponse} from '../src/game/defense.ts';
+import {callVillageDefense,raiseAttackAlarm,activeRaider, tickVillageDefense, visibleLandDefenseThreat, emergencyResponse} from '../src/game/defense.ts';
 
 test('an unarmed camp water carrier leaves a recall alone, an attack or a rearmed guard raises the alarm',()=>{
   const g=new Game();
@@ -131,4 +131,52 @@ test('a rival defender can return its spear while a scout passes',()=>{
  queueStandDown(g,u,true);
  assert.equal(finishStandDown(g,u),true);
  assert.equal(tribe.spears,1);
+});
+
+for(const phase of ['outbound','waiting','return']){
+ test('a visiting carrier keeps the peace with its host during a distant conflict · '+phase,()=>{
+  const {g,u:host}=handoff();
+  host.emergency=undefined;host.order='hold';host.target=null;
+  const trader=visitor(g,'trader');
+  trader.militia=true;
+  trader.visit={phase,wait:0};
+  trader.order=phase==='waiting'?'hold':'move';
+  const original=trader.order;
+  assert.equal(emergencyResponse(g,trader,.1),false);
+  assert.equal(trader.emergency,undefined);
+  assert.equal(trader.order,original);
+  assert.equal(trader.carry,2);
+  assert.equal(trader.visit.phase,phase);
+  host.order='attack';host.target=trader;
+  assert.ok(emergencyResponse(g,trader,.1));
+  assert.equal(trader.target?.id,host.id);
+ });
+}
+
+test('a visiting carrier can defend against a third party without attacking the host',()=>{
+ const {g,u:host}=handoff();
+ host.emergency=undefined;host.order='hold';host.target=null;
+ const trader=visitor(g,'trader');
+ trader.militia=true;
+ trader.visit={phase:'waiting',wait:0};
+ const raider=g.spawnUnit('spearman',15,36,3);
+ raider.order='attack';raider.target=trader;
+ assert.ok(emergencyResponse(g,trader,.1));
+ assert.equal(trader.target?.id,raider.id);
+ assert.equal(trader.carry,2);
+});
+
+test('another casualty and a village alarm do not conscript a returning visitor against the host',()=>{
+ const {g,u:host}=handoff();
+ const trader=visitor(g,'trader');
+ trader.visit={phase:'return',wait:0};
+ trader.militia=true;
+ const other=g.spawnUnit('worker',12,36,1);
+ host.emergency=undefined;host.order='attack';host.target=other;
+ callVillageDefense(g,trader,[host],false,1);
+ assert.equal(trader.emergency,undefined);
+ raiseAttackAlarm(g,other,0);
+ assert.equal(trader.emergency,undefined);
+ assert.equal(trader.order,'move');
+ assert.equal(trader.carry,2);
 });
