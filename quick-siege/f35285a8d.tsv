@@ -1,0 +1,96 @@
+typecheck	ok
+battle.test.mjs	ok	# pass 12
+guns.test.mjs	FAILED
+guns.test.mjs	not ok 2 - a cannon ball runs through a file and bounces on; the crew loads faster when it is whole; nothing fires without hands
+guns.test.mjs	  ---
+guns.test.mjs	  duration_ms: 2331.143594
+guns.test.mjs	  type: 'test'
+guns.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/guns.test.mjs:14:1'
+guns.test.mjs	  failureType: 'testCodeFailure'
+guns.test.mjs	  error: 'fired 0 undefined'
+guns.test.mjs	  code: 'ERR_ASSERTION'
+guns.test.mjs	  name: 'AssertionError'
+guns.test.mjs	  expected: true
+guns.test.mjs	  actual: false
+guns.test.mjs	  operator: '=='
+guns.test.mjs	  stack: |-
+guns.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/guns.test.mjs:16:144)
+guns.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+guns.test.mjs	--
+guns.test.mjs	not ok 3 - a gun will not shoot through its own line, a howitzer shoots over it
+guns.test.mjs	  ---
+guns.test.mjs	  duration_ms: 2057.194874
+guns.test.mjs	  type: 'test'
+guns.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/guns.test.mjs:19:1'
+guns.test.mjs	  failureType: 'testCodeFailure'
+guns.test.mjs	  error: |-
+guns.test.mjs	    The expression evaluated to a falsy value:
+guns.test.mjs	    
+guns.test.mjs	      assert.ok(high.fired>=1,high.why)
+guns.test.mjs	    
+guns.test.mjs	  code: 'ERR_ASSERTION'
+guns.test.mjs	  name: 'AssertionError'
+guns.test.mjs	  expected: true
+guns.test.mjs	  actual: false
+guns.test.mjs	--
+guns.test.mjs	not ok 4 - canister close up tears a crowd; steel among the crew stops the gun, and a piece without its people is taken and turned round
+guns.test.mjs	  ---
+guns.test.mjs	  duration_ms: 1010.870063
+guns.test.mjs	  type: 'test'
+guns.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/guns.test.mjs:23:1'
+guns.test.mjs	  failureType: 'testCodeFailure'
+guns.test.mjs	  error: 'canister'
+guns.test.mjs	  code: 'ERR_ASSERTION'
+guns.test.mjs	  name: 'AssertionError'
+guns.test.mjs	  expected: true
+guns.test.mjs	  actual: false
+guns.test.mjs	  operator: '=='
+guns.test.mjs	  stack: |-
+guns.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/guns.test.mjs:24:230)
+guns.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+guns.test.mjs	--
+guns.test.mjs	not ok 5 - shells burst among people behind a wall; a trebuchet brings the wall down
+guns.test.mjs	  ---
+guns.test.mjs	  duration_ms: 2518.843949
+guns.test.mjs	  type: 'test'
+guns.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/guns.test.mjs:28:1'
+guns.test.mjs	  failureType: 'testCodeFailure'
+guns.test.mjs	  error: ','
+guns.test.mjs	  code: 'ERR_ASSERTION'
+guns.test.mjs	  name: 'AssertionError'
+guns.test.mjs	  expected: true
+guns.test.mjs	  actual: false
+guns.test.mjs	  operator: '=='
+battle-field.test.mjs	ok	# pass 11
+save-always-opens.test.mjs	FAILED
+save-always-opens.test.mjs	not ok 16 - a home a people was told about at a camp is kept in the save, not dropped as odd
+save-always-opens.test.mjs	  ---
+save-always-opens.test.mjs	  duration_ms: 617.35431
+save-always-opens.test.mjs	  type: 'test'
+save-always-opens.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/save-always-opens.test.mjs:81:1'
+save-always-opens.test.mjs	  failureType: 'testCodeFailure'
+save-always-opens.test.mjs	  error: |-
+save-always-opens.test.mjs	    Expected values to be strictly equal:
+save-always-opens.test.mjs	    
+save-always-opens.test.mjs	    4154 !== 0
+save-always-opens.test.mjs	    
+save-always-opens.test.mjs	  code: 'ERR_ASSERTION'
+save-always-opens.test.mjs	  name: 'AssertionError'
+save-always-opens.test.mjs	  expected: 0
+save-always-opens.test.mjs	  actual: 4154
+save-always-opens.test.mjs	--
+save-always-opens.test.mjs	not ok 17 - a hall one was told of, and work whose worker has left the world, never block a save
+save-always-opens.test.mjs	  ---
+save-always-opens.test.mjs	  duration_ms: 623.555428
+save-always-opens.test.mjs	  type: 'test'
+save-always-opens.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/save-always-opens.test.mjs:86:1'
+save-always-opens.test.mjs	  failureType: 'testCodeFailure'
+save-always-opens.test.mjs	  error: |-
+save-always-opens.test.mjs	    The expression evaluated to a falsy value:
+save-always-opens.test.mjs	    
+save-always-opens.test.mjs	      assert.ok(v.state.observedSettlements.some(m=>m.witnessId===0))
+save-always-opens.test.mjs	    
+save-always-opens.test.mjs	  code: 'ERR_ASSERTION'
+save-always-opens.test.mjs	  name: 'AssertionError'
+save-always-opens.test.mjs	  expected: true
+save-always-opens.test.mjs	  actual: false
