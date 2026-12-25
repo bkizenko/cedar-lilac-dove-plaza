@@ -1,0 +1,113 @@
+typecheck	ok
+battle.test.mjs	FAILED
+battle.test.mjs	not ok 8 - forty people step off together and a posted fighter answers a blow
+battle.test.mjs	  ---
+battle.test.mjs	  duration_ms: 324.595721
+battle.test.mjs	  type: 'test'
+battle.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/battle.test.mjs:84:1'
+battle.test.mjs	  failureType: 'testCodeFailure'
+battle.test.mjs	  error: 'went for the archer'
+battle.test.mjs	  code: 'ERR_ASSERTION'
+battle.test.mjs	  name: 'AssertionError'
+battle.test.mjs	  expected: true
+battle.test.mjs	  actual: false
+battle.test.mjs	  operator: '=='
+battle.test.mjs	  stack: |-
+battle.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/battle.test.mjs:87:75)
+battle.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+wall-top.test.mjs	FAILED
+wall-top.test.mjs	not ok 3 - a ram is offered before cannon, goes to the gate it is shown and breaks it; its roof keeps arrows off
+wall-top.test.mjs	  ---
+wall-top.test.mjs	  duration_ms: 6695.767298
+wall-top.test.mjs	  type: 'test'
+wall-top.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/wall-top.test.mjs:15:1'
+wall-top.test.mjs	  failureType: 'testCodeFailure'
+wall-top.test.mjs	  error: |-
+wall-top.test.mjs	    The expression evaluated to a falsy value:
+wall-top.test.mjs	    
+wall-top.test.mjs	      assert.ok(q.fired>=2,q.why)
+wall-top.test.mjs	    
+wall-top.test.mjs	  code: 'ERR_ASSERTION'
+wall-top.test.mjs	  name: 'AssertionError'
+wall-top.test.mjs	  expected: true
+wall-top.test.mjs	  actual: false
+battle-field.test.mjs	FAILED
+battle-field.test.mjs	not ok 3 - every place sets out two armies that can reach each other, his picked and ready, and nobody moves until he does
+battle-field.test.mjs	  ---
+battle-field.test.mjs	  duration_ms: 7285.235259
+battle-field.test.mjs	  type: 'test'
+battle-field.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/battle-field.test.mjs:29:1'
+battle-field.test.mjs	  failureType: 'testCodeFailure'
+battle-field.test.mjs	  error: 'attack: both sides stand'
+battle-field.test.mjs	  code: 'ERR_ASSERTION'
+battle-field.test.mjs	  name: 'AssertionError'
+battle-field.test.mjs	  expected: true
+battle-field.test.mjs	  actual: false
+battle-field.test.mjs	  operator: '=='
+battle-field.test.mjs	  stack: |-
+battle-field.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/battle-field.test.mjs:35:182)
+battle-field.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+guns.test.mjs	FAILED
+guns.test.mjs	not ok 1 - every age from the Classical on has its pieces, each with a crew, shot and a way to reach its range
+guns.test.mjs	  ---
+guns.test.mjs	  duration_ms: 2.269939
+guns.test.mjs	  type: 'test'
+guns.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/guns.test.mjs:10:1'
+guns.test.mjs	  failureType: 'testCodeFailure'
+guns.test.mjs	  error: |-
+guns.test.mjs	    Expected values to be strictly equal:
+guns.test.mjs	    
+guns.test.mjs	    1 !== 0
+guns.test.mjs	    
+guns.test.mjs	  code: 'ERR_ASSERTION'
+guns.test.mjs	  name: 'AssertionError'
+guns.test.mjs	  expected: 0
+guns.test.mjs	  actual: 1
+guns.test.mjs	--
+guns.test.mjs	not ok 7 - the armies of the setup bring their guns and nobody shoots before it begins; a save keeps pieces, crews and shot
+guns.test.mjs	  ---
+guns.test.mjs	  duration_ms: 1670.489871
+guns.test.mjs	  type: 'test'
+guns.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/guns.test.mjs:39:1'
+guns.test.mjs	  failureType: 'testCodeFailure'
+guns.test.mjs	  error: |-
+guns.test.mjs	    The expression evaluated to a falsy value:
+guns.test.mjs	    
+guns.test.mjs	      assert.ok(kindsAt(5).includes('cannon')&&!kindsAt(2).some(k=>GUNS[k])&&kindIn('trebuchet',5)==='mortar'&&kindIn('cannon',1)==='spearman')
+guns.test.mjs	    
+guns.test.mjs	  code: 'ERR_ASSERTION'
+guns.test.mjs	  name: 'AssertionError'
+guns.test.mjs	  expected: true
+guns.test.mjs	  actual: false
+town-walls.test.mjs	FAILED
+town-walls.test.mjs	not ok 9 - siege: raiders sent at the hall break one way in through a finished wall
+town-walls.test.mjs	  ---
+town-walls.test.mjs	  duration_ms: 6201.741242
+town-walls.test.mjs	  type: 'test'
+town-walls.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:122:45'
+town-walls.test.mjs	  failureType: 'testCodeFailure'
+town-walls.test.mjs	  error: 'they break in'
+town-walls.test.mjs	  code: 'ERR_ASSERTION'
+town-walls.test.mjs	  name: 'AssertionError'
+town-walls.test.mjs	  expected: true
+town-walls.test.mjs	  actual: false
+town-walls.test.mjs	  operator: '=='
+town-walls.test.mjs	  stack: |-
+town-walls.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:131:9
+town-walls.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:7:225)
+town-walls.test.mjs	--
+town-walls.test.mjs	not ok 10 - siege: a rival army sent at the hall break one way in through a finished wall
+town-walls.test.mjs	  ---
+town-walls.test.mjs	  duration_ms: 7174.780739
+town-walls.test.mjs	  type: 'test'
+town-walls.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:122:45'
+town-walls.test.mjs	  failureType: 'testCodeFailure'
+town-walls.test.mjs	  error: 'they break in'
+town-walls.test.mjs	  code: 'ERR_ASSERTION'
+town-walls.test.mjs	  name: 'AssertionError'
+town-walls.test.mjs	  expected: true
+town-walls.test.mjs	  actual: false
+town-walls.test.mjs	  operator: '=='
+town-walls.test.mjs	  stack: |-
+town-walls.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:131:9
+town-walls.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:7:225)
