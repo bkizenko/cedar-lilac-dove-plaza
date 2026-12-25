@@ -1439,7 +1439,7 @@ export class Engine {
       this.pushHud();
       return;
     }
-    if(this.sowing){const crop=this.sowing;this.setSowing(null);void this.dispatch({kind:'sow-plot',crop,x:g.x,z:g.z,unitIds:this.game.selectedUnits().filter(u=>u.team===0).map(u=>u.id)}).then(r=>{if(r.accepted){this.presentationNotice(r.reason,3);const p=plotNear(this.game,g.x,g.z);if(p){this.game.clearSelect();this.game.selectedPlotId=p.id;}}this.pushHud();}).catch(console.error);return;}
+    if(this.sowing){const crop=this.sowing;void this.dispatch({kind:'sow-plot',crop,x:g.x,z:g.z,unitIds:this.game.selectedUnits().filter(u=>u.team===0).map(u=>u.id)}).then(r=>{if(r.accepted){this.setSowing(null);this.presentationNotice(r.reason,3);const p=plotNear(this.game,g.x,g.z);if(p){this.game.clearSelect();this.game.selectedPlotId=p.id;}}this.pushHud();}).catch(console.error);return;}
     if (this.moveMode) {
       const target = boatOrder ? g : this.residentMovePoint(cx,cy,g);
       this.game.issueMove(target.x,target.z);

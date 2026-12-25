@@ -17,12 +17,12 @@ function NeedArt({n}:{n:Need}){const ok=n.have>=n.need;return <GameTooltip title
 const BY={left:'Still to find out',skill:'A practised hand knows this',seen:'We saw how others do it',shown:'We were shown',found:'Found out the hard way'} as const;
 function Snags({lead}:{lead:Lead}){return <div className="dc-snags" role="img" aria-label={`${lead.snags.filter(s=>s.by!=='left').length} of ${lead.snags.length} snags known`}>{lead.snags.map((s,i)=><GameTooltip key={i} title={s.by==='found'?cap(s.text):BY[s.by]} description={s.by==='found'?BY.found:undefined}><span className={cx('dc-snag','is-'+s.by)}>{s.by==='left'?<HelpCircle size={20}/>:<Check size={20}/>}</span></GameTooltip>)}</div>;}
 function LeadCard({lead,send,look}:{lead:Lead;send:Send;look:(p:{x:number;z:number})=>void}){
- const [who,setWho]=useState(0),hand=lead.hands[Math.min(who,lead.hands.length-1)],work=lead.stage==='work',list=work?lead.needs:lead.goods,free=lead.hands.length>1&&lead.stage!=='trying';
+ const [who,setWho]=useState(0),hand=lead.hands[lead.stage==='trying'?0:Math.min(who,lead.hands.length-1)],work=lead.stage==='work',list=work?lead.needs:lead.goods,free=lead.hands.length>1&&lead.stage!=='trying';
  const pick=(by:number)=>{const n=(who+by+lead.hands.length)%lead.hands.length;setWho(n);};
  return <article className={cx('dc-lead','is-'+lead.stage,lead.asked&&'is-asked')} aria-label={lead.name}>
   <header><span className="hw-medal dc-art"><LeadArt art={lead.art} size={36}/></span><div><h3>{lead.name}</h3><p className="dc-cause">{lead.cause}</p></div></header>
   <p className="dc-gives">{lead.gives}</p>
-  {lead.fault&&lead.stage!=='trying'&&<p className="dc-fault">Last time {lead.fault}</p>}
+  {lead.fault&&lead.stage!=='trying'&&<p className="dc-fault">Last time: {lead.fault}</p>}
   {lead.stage==='trying'?<div className="dc-grow"><b>{hand?.name??'Somebody'} is at it</b><span className="dc-bar" role="progressbar" aria-label="The try" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((lead.doing??0)*100)}><i style={{width:`${Math.max(4,(lead.doing??.5)*100)}%`}}/></span></div>
   :<div className="dc-row">{list.map((n,i)=><NeedArt key={n.key+i} n={n}/>)}{!work&&<Snags lead={lead}/>}</div>}
   <footer>

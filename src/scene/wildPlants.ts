@@ -3,7 +3,7 @@ import type {Game} from '../game/sim';
 import {wildPlantsEnabled,wildPlantVisual,WILD_PLANT_SPECIES,type WildPlantSpecies} from '../game/ecology';
 import {tuftFood,tuftLeaves,type TuftKind} from './cropTufts';
 /** Plants people may one day sow stand as a real stand of many, in the same shapes as in a patch. */
-const TUFT:Partial<Record<WildPlantSpecies,{kind:TuftKind;clumps:number;spread:number;tall:number}>>={'wild-grain':{kind:'grain',clumps:12,spread:1.5,tall:1.25},'wild-pulses':{kind:'pulses',clumps:9,spread:1.25,tall:.8},'wild-tubers':{kind:'tubers',clumps:8,spread:1.2,tall:.85}};
+const TUFT:Partial<Record<WildPlantSpecies,{kind:TuftKind;clumps:number;spread:number;tall:number}>>={'wild-grain':{kind:'grain',clumps:17,spread:1.7,tall:1.3},'wild-pulses':{kind:'pulses',clumps:9,spread:1.25,tall:.8},'wild-tubers':{kind:'tubers',clumps:8,spread:1.2,tall:.85}};
 function foliage(species:WildPlantSpecies){
  const t=TUFT[species];if(t)return tuftLeaves(t.kind,t.clumps,t.spread,11).scale(1,t.tall,1);
  const g=new THREE.IcosahedronGeometry(species.includes('berries')?.8:.6,species.includes('berries')?1:0);
