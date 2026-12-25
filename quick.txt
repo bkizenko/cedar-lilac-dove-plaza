@@ -1,0 +1,4 @@
+scripts/diagj-a.test.mjs
+scripts/diagj-b.test.mjs
+scripts/diagj-c.test.mjs
+scripts/diagj-d.test.mjs
