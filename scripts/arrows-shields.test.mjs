@@ -27,7 +27,7 @@ test('who takes up a bow fills the quiver from the stores, who takes a spear a s
  returnArmedWeapon(g,a);returnArmedWeapon(g,b);assert.equal(t.items.arrows,30);assert.equal(t.items.woodShield,1);assert.equal(b.shield,undefined);
 });
 test('a quiver runs dry: knife in hand with the enemy near, then the fallen arrows, then the store',()=>{
- const g=field(),t=g.tribe(0),a=man(g,'archer',60,0);g.tribe(3).hostile=true;g.tribe(3).alive=true;a.arrows=2;a.stationOnArrival=true;a.standingGuard=true;const e=man(g,'spearman',60,14,3);e.hp=e.maxHp=1e5;e.speed=0;e.dmg=0;e.order='hold';
+ const g=field(),t=g.tribe(0),a=man(g,'archer',60,0);g.tribe(3).hostile=true;g.tribe(3).alive=true;a.arrows=2;a.stationOnArrival=true;a.militia=false;const e=man(g,'spearman',60,14,3);e.hp=e.maxHp=1e5;e.speed=0;e.dmg=0;e.order='hold';
  run(g,8);assert.equal(arrowsOf(a),0);assert.ok(a.bowAside&&a.range<3,'knife out');assert.ok(decodeGame(encodeGame(g)));
  e.hp=0;g.state.fallenArrows=[{x:66,z:3,n:7,at:g.state.time}];run(g,14,()=>arrowsOf(a)>=7);assert.ok(arrowsOf(a)>=7&&!a.bowAside&&a.range>=20,`${a.workReason} ${arrowsOf(a)}`);
  a.arrows=1;g.state.fallenArrows=[];t.items.arrows=40;run(g,40,()=>arrowsOf(a)>=24);assert.equal(arrowsOf(a),24);assert.equal(t.items.arrows,17);
