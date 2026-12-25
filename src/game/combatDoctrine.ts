@@ -1,5 +1,6 @@
 import type {Game} from './sim';
 import type {Unit} from './types';
+import {hasShield} from './arms/shields';
 import {UNITS} from './constants';
 import {wornArmor} from './armor';
 import {isRouted} from './battleState';
@@ -7,7 +8,7 @@ import {strikeFacts} from './strike';
 import {toolBite} from './toolWeapons';
 import {hurried} from './looseBody';
 import {companySize} from './combatTuning';
-import {combinedMatchup,roleOfType,SHIELD_BEARERS,type CombatFacts,type Matchup} from './combatCounters';
+import {combinedMatchup,roleOfType,type CombatFacts,type Matchup} from './combatCounters';
 import {commanderMatchup} from './commanders';
 import {FORMATION_PROFILES,FORMATION_RULES,companySlots,formationSlots,rotateSlot,validFormationKind,type FormationKind,type Slot} from './formations';
 /** Combat doctrine switch plus formation groups. Absent state means the legacy combat rules, so old saves are unchanged. */
@@ -204,7 +205,7 @@ function marchOf(g:Game,gr:FormationGroup):March|undefined{
 }
 export function factsFor(g:Game,u:Unit,ranged:boolean):CombatFacts{
  const gr=formationOf(g,u),a=wornArmor(g,u);
- return {role:unitCombatRole(u),speed:u.speed,armoured:!!a&&a.condition>0,ranged,formation:gr?.kind,cohesion:gr?.cohesion??0,morale:u.nerve??gr?.morale??1,advancing:u.order==='attackmove'||u.order==='attack',shield:SHIELD_BEARERS.has(u.type),longReach:u.range>=3.4&&u.range<8,routed:isRouted(u),bite:toolBite(u)};
+ return {role:unitCombatRole(u),speed:u.speed,armoured:!!a&&a.condition>0,ranged,formation:gr?.kind,cohesion:gr?.cohesion??0,morale:u.nerve??gr?.morale??1,advancing:u.order==='attackmove'||u.order==='attack',shield:hasShield(u),longReach:u.range>=3.4&&u.range<8,routed:isRouted(u),bite:toolBite(u)};
 }
 /** One call per hit. Returns 1 with no reasons when the doctrine switch is off or either side is not a person. */
 export function combatMatchup(g:Game,attacker:Unit|{kind:string},target:Unit|{kind:string}):Matchup{

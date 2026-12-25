@@ -701,7 +701,7 @@ export class WorldView {
     this.arrows = new THREE.InstancedMesh(
       arrowGeo,
       new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide }),
-      240,
+      640,
     );
     this.arrows.count = 0;
     this.arrows.frustumCulled = false;
@@ -2950,23 +2950,34 @@ export class WorldView {
     this.ghost.userData.key = "";
   }
 
+  private arrowClock={sim:0,real:0,rate:1,step:0};
   private syncArrows(game: Game) {
     const ps = game.state.projectiles;
     let arrows=0,stones=0;
+    // The world moves in steps; between two of them an arrow goes on along its line, or it would hop.
+    const k=this.arrowClock,real=performance.now()/1000,now=game.state.time;
+    if(now!==k.sim){const step=now-k.sim,took=real-k.real;if(step>0&&step<1&&took>0&&took<1)k.rate+=(Math.min(40,step/took)-k.rate)*.3;k.step=Math.max(0,Math.min(.25,step));k.sim=now;k.real=real;}
+    const on=game.state.paused?0:Math.min(k.step,(real-k.real)*k.rate);
     ps.forEach((p) => {
       if(this.residency&&!this.residency.effect(p.x,p.y,p.z))return;
       if(p.huntingWeapon==='stone'){if(stones<40){_p.set(p.x,p.y,p.z);_q.identity();_s.set(1,1,1);_m.compose(_p,_q,_s);this.huntingStones.setMatrixAt(stones++,_m);}return;}
-      if (arrows >= 240) return;
-      _p.set(p.x, p.y, p.z);
-      const dx = p.huntingVelocity?.x ?? p.tx - p.x,
-        dy = p.huntingVelocity?.y ?? p.ty - p.y,
-        dz = p.huntingVelocity?.z ?? p.tz - p.z;
-      _e.set(0, Math.atan2(dx, dz), -Math.atan2(dy, Math.hypot(dx, dz)));
-      _q.setFromEuler(_e);
+      if (arrows >= 480) return;
+      if(p.vx!==undefined)_p.set(p.x+p.vx*on,p.y+p.vy!*on-4.9*on*on,p.z+p.vz!*on);else _p.set(p.x, p.y, p.z);
+      const dx = p.huntingVelocity?.x ?? p.vx ?? p.tx - p.x,
+        dy = p.huntingVelocity?.y ?? p.vy ?? p.ty - p.y,
+        dz = p.huntingVelocity?.z ?? p.vz ?? p.tz - p.z;
+      _e.set(-Math.atan2(dy, Math.hypot(dx, dz)), Math.atan2(dx, dz), 0, 'YXZ'); // the point leads, up and then down
+      _q.setFromEuler(_e);_e.order='XYZ';
       _s.set(1, 1, 1);
       _m.compose(_p, _q, _s);
       this.arrows.setMatrixAt(arrows++, _m);
     });
+    // Those that fell stand in the ground until somebody gathers them up.
+    for(const f of game.state.fallenArrows??[]){
+      if(arrows>=636||Math.hypot(f.x-this.look.x,f.z-this.look.z)>110||!game.visibleAt(f.x,f.z))continue;
+      for(let k=0,n=Math.min(4,Math.ceil(f.n/3));k<n&&arrows<640;k++){const a=(f.x*7.3+f.z*3.1+k*2.4)%6.283,x=f.x+Math.sin(a*3+k)*.55*Math.min(1,k),z=f.z+Math.cos(a*5+k)*.55*Math.min(1,k);
+        _p.set(x,game.height(x,z)+.3,z);_e.set(.75+(a%.5),a,0,'YXZ');_q.setFromEuler(_e);_e.order='XYZ';_s.set(1,1,1);_m.compose(_p,_q,_s);this.arrows.setMatrixAt(arrows++,_m);}
+    }
     this.arrows.count = arrows;
     this.huntingStones.count=stones;this.huntingStones.instanceMatrix.needsUpdate=true;
     this.arrows.instanceMatrix.needsUpdate = true;

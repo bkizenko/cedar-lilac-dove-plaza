@@ -4,7 +4,7 @@ import {isRunning} from './running';
 import {unitCombatRole} from './combatDoctrine';
 import {wornArmor} from './armor';
 import {toolArm} from './toolWeapons';
-import {SHIELD_BEARERS} from './combatCounters';
+import {hasShield} from './arms/shields';
 
 /** When a fight should be heard. How it sounds is decided elsewhere (names agreed on issue #4). Only what the player can see is sounded. */
 export type FightDetail={weapon?:string;target?:string;team?:number;heavy?:boolean};
@@ -23,9 +23,9 @@ export function blowCue(g:Game,by:Unit|Building|undefined,t:Unit|Building,fronta
  if(!g.visibleAt(t.x,t.z))return;const weapon=by?armOf(by):'club',heavy=by?.kind==='unit'&&unitCombatRole(by)==='mounted';
  if(t.kind!=='unit'){cue(g,'fight:hit',t,{weapon,target:/stone|keep|castle/.test(t.type)?'stone':'wood',heavy});return;}
  const team=t.team;
- if(weapon==='arrow'){cue(g,'fight:arrow',t,{weapon,target:SHIELD_BEARERS.has(t.type)&&frontal?'shield':wornArmor(g,t)?'hide':'flesh',team});return;}
- const blocked=frontal&&!t.rout&&(SHIELD_BEARERS.has(t.type)||(t.id+Math.floor(g.state.time*3))%3===0);
- cue(g,blocked?'fight:block':'fight:hit',t,{weapon,target:blocked?SHIELD_BEARERS.has(t.type)?'shield':'wood':wornArmor(g,t)?'hide':'flesh',team,heavy});
+ if(weapon==='arrow'){cue(g,'fight:arrow',t,{weapon,target:hasShield(t)&&frontal?'shield':wornArmor(g,t)?'hide':'flesh',team});return;}
+ const blocked=frontal&&!t.rout&&(hasShield(t)||(t.id+Math.floor(g.state.time*3))%3===0);
+ cue(g,blocked?'fight:block':'fight:hit',t,{weapon,target:blocked?hasShield(t)?'shield':'wood':wornArmor(g,t)?'hide':'flesh',team,heavy});
 }
 export const swingCue=(g:Game,u:Unit)=>{if(u.range>=8){if(armOf(u)==='arrow')cue(g,'fight:bow',u);}else if(due(g,'swing'+u.team,.12))cue(g,'fight:swing',u,{weapon:armOf(u),team:u.team});};
 export const downCue=(g:Game,u:Unit,dead:boolean)=>cue(g,dead?'fight:fall':'fight:hurt',u,{team:u.team});
