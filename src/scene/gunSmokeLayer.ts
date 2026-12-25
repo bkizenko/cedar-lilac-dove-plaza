@@ -22,6 +22,8 @@ export class GunSmokeLayer{
   this.flash=new THREE.InstancedMesh(new THREE.OctahedronGeometry(1,0),new THREE.MeshBasicMaterial({color:'#ffd27a'}),FLASHES);
   this.flash.count=0;this.flash.frustumCulled=false;this.flash.raycast=()=>{};this.flash.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(this.flash);
  }
+ /** Kept when the world is built anew. */
+ get meshes():THREE.Object3D[]{return[this.smoke,this.flash];}
  /** Puffs drawn just now. */
  get drawn(){return this.geo.instanceCount;}
  sync(g:Game,look:{x:number;z:number}){

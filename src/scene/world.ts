@@ -3711,6 +3711,7 @@ export class WorldView {
       this.arrows,
       this.huntingStones,
       this.smoke,
+      ...this.gunSmoke.meshes,
       this.floaters,
       this.rings,
       this.healthBars.mesh,
