@@ -1,0 +1,15 @@
+OK   Y enters one of the people {"name":"Haurorn","type":"spearman","health":1,"breath":1,"run":false,"guard":false,"shield":false,"far":false,"ready":true,"drawn":0,"swing":1000000301.65,"heavy":false,"hit":"","order":"hold","compa
+OK   the mouse is held 
+fps 2.3078698361412453
+OK   entering orders nobody about {"hold":48}
+after nudge {"x":-59,"z":70,"y":3.309157403129925,"yaw":0,"pitch":0,"bob":0,"travelled":0}
+OK   mouse right turns right -0.31
+OK   W walks 5.17 m/s of the game
+OK   Shift runs and costs breath 7.23 m/s, breath 1.00 to 0.19
+OK   Space leaps 0.73
+OK   C goes low 1.08
+OK   right button guards 
+OK   F looks over the shoulder 2.92
+OK   Q wheel gives an order {"x":70,"y":-30,"pick":1} hold
+OK   R puts away 
+at the enemy undefined
