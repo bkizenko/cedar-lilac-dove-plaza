@@ -1,0 +1,39 @@
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console SPOT {"x0":433.19157452041753,"x1":1007.0121967352735,"y0":673.6568425675822,"y1":808.8408374728759}
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console BOX {"sel":48,"kinds":["spearman","archer","swordsman"],"orders":["hold"],"run":false,"groups":[],"paused":false,"speed":0}
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console GROUP {"sel":48,"kinds":["spearman","archer","swordsman"],"orders":["hold"],"run":false,"groups":[48],"paused":false,"speed":0}
+console ALL {"sel":48,"kinds":["spearman","archer","swordsman"],"orders":["hold"],"run":false,"groups":[48],"paused":false,"speed":0}
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console AFTERFIGHT {"sel":48,"kinds":["spearman","archer","swordsman"],"orders":["hold"],"run":false,"groups":[48],"paused":false,"speed":0}
+console Failed to load resource: the server responded with a status of 404 ()
+console RIGHT {"sel":48,"kinds":["spearman","archer","swordsman"],"orders":["attackmove"],"run":false,"groups":[48],"paused":false,"speed":4.64}
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console RUN {"sel":48,"kinds":["spearman","archer","swordsman"],"orders":["attackmove"],"run":true,"groups":[48],"paused":false,"speed":7.14}
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console PICK1 {"sel":48,"kinds":["spearman","archer","swordsman"],"orders":["hold","attackmove"],"run":true,"groups":[48],"paused":false,"speed":2.05}
+console STOP {"sel":48,"kinds":["spearman","archer","swordsman"],"orders":["idle"],"run":true,"groups":[48],"paused":false,"speed":0}
+console FOE null
+console Failed to load resource: the server responded with a status of 404 ()
+console ATTACK {"sel":48,"kinds":["spearman","archer","swordsman"],"orders":["attackmove"],"run":true,"groups":[48],"paused":false,"speed":4.35}
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console RETREAT {"sel":48,"kinds":["spearman","archer","swordsman"],"orders":["move"],"run":true,"groups":[48],"paused":false,"speed":6.83}
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console NOTES .hw-battle button:has-text("Fight") TimeoutError: locator.click: Timeout 9000ms exceeded.
+Call log:
+  - waiting for locator('.hw-battle button:has-text("Fig
