@@ -7,6 +7,7 @@ import type {Game} from './sim';
 import type {Unit} from './types';
 import {calendar,isDependent,reserveSeconds,foodDemand} from './settlement';
 import {sharedAuto} from './autoScope';
+import {handsToSpare} from './mind/outlook';
 import {rivalMaterialReserves,type RivalMaterialTargets} from './rivalDevelopment';
 import {practiceBuilder,crewRoll,crewFromRoll,type CrewCount} from './practiceBuilderRegistry';
 
@@ -111,7 +112,9 @@ function crewBoosts(g:Game,u:Unit,reserve:number,waits:{wood:boolean;stone:boole
   countMaterialWorker(crew,p);
  }
  const {adults,wood,stone}=crew;
- const S=SITE_LABOUR_RULES,woodCap=Math.max(waits.wood?S.minCrew:1,Math.ceil(adults*(waits.wood?S.woodShare:R.woodShare))),stoneCap=Math.max(waits.stone?S.minCrew:1,Math.ceil(adults*(waits.stone?S.stoneShare:R.stoneShare)));
+ // hands the years ahead have no better use for go to timber and rock when a work of the plan lacks them
+ const spare=savingFor(g,team)?Math.min(.7,handsToSpare(g,team)*.8):0;
+ const S=SITE_LABOUR_RULES,woodCap=Math.max(waits.wood?S.minCrew:1,Math.ceil(adults*Math.max(waits.wood?spare:0,waits.wood?S.woodShare:R.woodShare))),stoneCap=Math.max(waits.stone?S.minCrew:1,Math.ceil(adults*Math.max(waits.stone?spare*.7:0,waits.stone?S.stoneShare:R.stoneShare)));
  return {wood:wantWood&&wood<woodCap?R.boost:0,stone:wantStone&&stone<stoneCap?R.boost:0,build};
 }
 /** Auto work on a shared-routes world with the stone stock under its floor: the trigger for an anchor miner and a quarry plan when no outcrop is worked. */

@@ -124,7 +124,8 @@ import {tickFamineAid} from './famineAid';
 import {tickAutoFarmTools} from './autoFarmTools';
 import {tickHomes} from './homesForAll';
 import {tickAutoWorks} from './autoWorks';
-import {sharedAuto} from './autoScope';
+import {sharedAuto,buildsAlike} from './autoScope';
+import {knownTo} from './autoKnown';
 import {runPeopleAuto} from './autoPeoples';
 import {tickNewcomers} from './newcomers';
 import {tickHallPlans} from './hallPlans';
@@ -1668,9 +1669,10 @@ export class Game {
     if(size?.shape)return paintedFieldIssue(this,{x,z,w:size.w,d:size.d,shape:size.shape},_team,ignoreId); // painted field: every cultivated cell is judged by the rectangle rules, the box is not
     const d = size??(tier?placementFootprint(type,{tier,quarterTurn}):quarterTurn?turnedFootprint(type):BUILDINGS[type]);
     if(this.state.buildings.some(b=>b.id!==ignoreId&&b.hp>0&&b.renovation?.mode==='extend'&&rectanglesOverlap({x,z,w:d.w,d:d.d},reservedBuildingFootprint(b),.5)))return 'A paid building wing reserves that full footprint';
-    const prep=_team===0&&ignoreId===undefined&&!['bridge','quarry','trench','moat','snare','vineyard'].includes(type)?sitePreparationSurvey(this,{x,z,w:d.w,d:d.d} as Building):undefined;
+    const alike=buildsAlike(this,_team),knows=alike&&_team!==0?knownTo(this,_team):(px:number,pz:number)=>this.exploredAt(px,pz);
+    const prep=alike&&ignoreId===undefined&&!['bridge','quarry','trench','moat','snare','vineyard'].includes(type)?sitePreparationSurvey(this,{x,z,w:d.w,d:d.d,team:_team} as Building):undefined;
     if(prep?.issue)return prep.issue;
-    if(prep&&plotSurveyPoints({x,z,w:d.w,d:d.d}).some(p=>!this.exploredAt(p.x,p.z)))return 'Explore the whole site first';
+    if(prep&&plotSurveyPoints({x,z,w:d.w,d:d.d}).some(p=>!knows(p.x,p.z)))return 'Explore the whole site first';
     const excavation=type==='trench'?excavationIssue(this,{id:ignoreId??-1,team:_team,x,z,w:d.w,d:d.d}):excavationConstructionIssue(this,type,x,z,d.w,d.d);
     if(excavation)return excavation;
     if(type==='canal')return waterWorksPlacementIssue(this,type,x,z,_team);
@@ -1686,18 +1688,18 @@ export class Game {
     if (!this.world.options && type !== "dock" && Math.hypot(x, z) > this.world.islandR - 10)
       return "Too close to the shore";
     if (type !== "dock" && type !== "aqueduct" && !this.dryFoundation(type, x, z,0,size??(quarterTurn||tier?d:undefined))&&!(type==="trench"&&breachPlacementPermit(this,x,z,_team))) return "Can't raise that in the water"; // Grok W7: only a ready canal breach dig (canalBreach.ts). Aqueducts may finish on low delivery ground; the route query refuses a submerged target.
-    const slopeIssue=_team===0?(this.state.slopeModel==='graded'?this.siteAssessment(type,x,z,d.w,d.d).issue:siteSlopeIssue((px,pz)=>this.height(px,pz),type,x,z,d.w,d.d)):null;
+    const slopeIssue=alike?(this.state.slopeModel==='graded'?this.siteAssessment(type,x,z,d.w,d.d).issue:siteSlopeIssue((px,pz)=>this.height(px,pz),type,x,z,d.w,d.d)):null;
     if(slopeIssue)return slopeIssue;
     {const lane=this.walkwayIssue(type,x,z,d,_team,ignoreId);if(lane)return lane;}
     const compactGrainSite = compactGrainWorkplace(type);
     if(size||scalablePlot(type)||compactGrainSite){
       const clearance = type === "farm" || type === "warehouse" || compactGrainSite ? 0.25 : 1;
-      if(_team===0&&plotSurveyPoints({x,z,w:d.w,d:d.d}).some(p=>!this.exploredAt(p.x,p.z)))return "Explore the whole plot first";
+      if(alike&&plotSurveyPoints({x,z,w:d.w,d:d.d}).some(p=>!knows(p.x,p.z)))return "Explore the whole plot first";
       {const hw=d.w/2+clearance,hd=d.d/2+clearance; // PERF1: no spread array per probe
       const blocks=(list:readonly {amount:number;x:number;z:number}[])=>scanNodesIn(list,x-hw,x+hw,z-hd,z+hd,n=>n.amount>0&&Math.abs(n.x-x)<hw&&Math.abs(n.z-z)<hd&&!prep?.clearable.includes(n as never));
       if(blocks(this.state.trees)||blocks(this.state.stones)||blocks(this.state.forage))return "Clear resources from the plot first";}
       if(this.state.buildings.some(b=>{if(b.id===ignoreId||b.hp<=0)return false;const gap=type==='farm'&&b.team===_team?(b.type==='farm'?-1e-6:0):clearance;const o=reservedPlot(b);return Math.abs(o.x-x)<(o.w+d.w)/2+gap&&Math.abs(o.z-z)<(o.d+d.d)/2+gap;}))return "Too close to another building";
-      if(type==="farm")return fieldTopographyIssue(this,{x,z,w:d.w,d:d.d},terrainV2(this)&&(!terrainV3(this)||_team===0)?TERRACE_CLIFF_GRADE:undefined);
+      if(type==="farm")return fieldTopographyIssue(this,{x,z,w:d.w,d:d.d},terrainV2(this)&&(!terrainV3(this)||alike)?TERRACE_CLIFF_GRADE:undefined);
       if(compactGrainSite)return null;
     }
     // a tree or rock on the join of two wall sections is cleared once, by the section that claimed it, and stops neither
@@ -1994,7 +1996,7 @@ export class Game {
     if(crossing)span=crossing;
     const cost = founding ? {} : tierCost(buildingCost(type,this,team,size,crossing??undefined),tier&&validSizeTier(type,tier)?tier:'small');
     // Graded slope model: levelling, terraces or posts are real goods and labour added to this bill (never for the free founding hall).
-    const dims=size??(tier?placementFootprint(type,{tier,quarterTurn}):quarterTurn?turnedFootprint(type):d),siteInfo=team===0&&!founding&&!crossing&&!size?.shape&&this.state.slopeModel==='graded'?this.siteAssessment(type,x,z,dims.w,dims.d):null;
+    const dims=size??(tier?placementFootprint(type,{tier,quarterTurn}):quarterTurn?turnedFootprint(type):d),siteInfo=buildsAlike(this,team)&&!founding&&!crossing&&!size?.shape&&this.state.slopeModel==='graded'?this.siteAssessment(type,x,z,dims.w,dims.d):null;
     if(siteInfo?.ok&&(siteInfo.tier!=='level'||siteInfo.bearing)){const c=cost as Record<string,number>;c.wood=(c.wood||0)+siteInfo.extraWood;c.stone=(c.stone||0)+siteInfo.extraStone;}
     const aisle=!founding&&!crossing?aisleQuote(this,type,dims.w,dims.d,team):null; // wide hall: interior posts are real wood for every society
     if(aisle)(cost as Record<string,number>).wood=((cost as Record<string,number>).wood||0)+aisle.wood;
@@ -2028,7 +2030,7 @@ export class Game {
       b.build = 0;
       b.hp = Math.max(16, Math.floor(b.maxHp * 0.14));
     }
-    const clearing=team===0&&!['bridge','quarry','trench','moat'].includes(type)&&sitePreparationSurvey(this,b).clearable.length>0;
+    const clearing=buildsAlike(this,team)&&!['bridge','quarry','trench','moat'].includes(type)&&sitePreparationSurvey(this,b).clearable.length>0;
     if(clearing){if(!reserveSitePreparation(this,b,planned?'unpaid':'fresh',planned?{}:cost))return false;}else if(!planned){this.spend(team,cost);if(type==="townhall"&&team===0)b.hallPaidCost={...cost};}
     if(b.bridge)payBridgeItems(this,team,b.bridge); // cordage, dressed stone and lime leave the stores when the span is laid out
     this.state.buildings.push(b);
@@ -2136,7 +2138,7 @@ export class Game {
     // AUTO6: real construction is building practice (before, only a once-a-day sample counted, so the best builder sat at 11% for 3400 s and timber frame never unlocked)
     if(sharedAuto(this,u.team))recordPractice(this,u,'building',dt*(practiceBuilder(this,undefined,u.team)===u?PRACTICE_BUILDER_RULES.learnRate:1));
     const need = b.type==='trench'?excavationWorkNeed(this,b):waterWorksLabour(this,b)??(b.bridge?bridgeWorkSeconds(b.bridge):towerBuildWorkSeconds(b,BUILD_TIME[b.type] || 16)*plotArea(b))+(b.site?.extraWork||0)+aisleLabour(b);
-    b.build = Math.min(1, b.build + dt * predisposition(u).strength * (u.team>0?rivalMultipliers(this,u.team).econ:1) * nailPace(this,b) / need);
+    b.build = Math.min(1, b.build + dt * predisposition(u).strength * (u.team>0&&!sharedAuto(this,u.team)?rivalMultipliers(this,u.team).econ:1) * nailPace(this,b) / need);
     b.hp = Math.max(b.hp, Math.floor(b.maxHp * (0.14 + 0.86 * b.build)));
     if (u.team === 0 && Math.random() < 0.08) this.onSfx("hammer");
     if (b.build >= 1) {

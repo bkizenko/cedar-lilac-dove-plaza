@@ -1059,7 +1059,7 @@ function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[
   if(!validWildPlantState(s as GameState))fail("validWildPlantState");
   for(const list of ["trees","stones","fish","copper","iron"])if(s[list].some((n:any)=>n.wildPlant!==undefined))fail("s[list].some((n:any)=>n.wildPlant!==undefined)");
   if(s.livestock!==undefined){
-    if(!Array.isArray(s.livestock)||s.livestock.length>96)fail("!Array.isArray(s.livestock)||s.livestock.length>96");
+    if(!Array.isArray(s.livestock)||s.livestock.length>96&&s.tribes.some((t:any)=>s.livestock.filter((a:any)=>a?.team===t.id).length>96)||s.livestock.length>96*s.tribes.length)fail("!Array.isArray(s.livestock)||more than 96 animals of one people");
     const perPen=new Map<number,number>();
     for(const a of s.livestock){
       add(a);numbers(a,["team","pen","hp","maxHp","facing","vx","vz","wanderT","fly","scale","born","tamedAt","hunger","milk","pregnancy"]);
