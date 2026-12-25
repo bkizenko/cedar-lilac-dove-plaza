@@ -468,6 +468,8 @@ export class Game {
   fieldOnly = false;
   /** Which ground lies under a field, so that starting again need not make it anew. */
   fieldPlace = '';
+  /** Where the two armies of an open field stand at first, ours and theirs. */
+  fieldLines?: readonly [{x:number;z:number},{x:number;z:number}];
   private fieldTurn = 0;
   revealMap = false;
   state: GameState;
@@ -2323,7 +2325,8 @@ export class Game {
 
   selectEntity(entity: Unit | Building, additive = false, toggle = false) {
     if (entity.hp <= 0 || (entity.team !== 0 && !this.visibleAt(entity.x, entity.z))) return;
-    if(toggle&&entity.selected){
+    // One of a chosen crowd clicked: that one alone. Clicked again: nobody.
+    if(toggle&&entity.selected&&(additive||entity.kind==='building'||this.selectedUnits().length<2)){
       if(!additive)this.clearSelect();
       else {entity.selected=false;if(this.state.selBld===entity)this.state.selBld=null;}
       return;

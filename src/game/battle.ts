@@ -302,7 +302,7 @@ function assaultAI(g:Game,u:Unit){
 type Band={formed?:boolean;metAt?:number;barredAt?:number;shaped?:boolean;team:number;members:Unit[];x:number;z:number;odds:number;waitUntil:number;gather:boolean;judgedAt:number};
 const bands=new WeakMap<Game,Map<string,Band>>(),bandOf=new WeakMap<Unit,Band>();
 /** Those who marched out as one host stay one host in their leader's eyes, whatever each of them is doing just now. */
-type Host={key:string;team:number;raised:number;goal:Point;/** sent to keep this ground, not to go looking for a fight */keep?:boolean;/** gave the day up for good */broken?:boolean;restAt?:number};
+type Host={key:string;team:number;raised:number;goal:Point;/** sent to keep this ground, not to go looking for a fight */keep?:boolean;/** gave the day up for good */broken?:boolean;/** since when it has looked lost */badAt?:number;restAt?:number};
 const hosts=new WeakMap<Unit,Host>();
 const hostKeys={has:(u:Unit)=>hosts.has(u)&&!hosts.get(u)!.broken,get:(u:Unit)=>hosts.get(u)?.key};
 export function marchAsHost(g:Game,units:readonly Unit[],goal:Point,join?:Unit,keep=false){
@@ -356,6 +356,9 @@ function judgeBands(g:Game){
   const host=hosts.get(head);
   if(host&&!head.seaRaid){
    const up=[...ours];
+   if(seen.odds>=Math.max(turn,COMMAND_RULES.lost))host.badAt=undefined;else host.badAt??=g.state.time;
+   // One bad moment is not a lost day: runners rally, a wing comes in.
+   if(host.badAt!==undefined&&g.state.time-host.badAt<COMMAND_RULES.sureSeconds)continue;
    if(up.length<host.raised*COMMAND_RULES.again&&seen.odds<COMMAND_RULES.lost){host.broken=true;fallBack(g,band);continue;}
    if(seen.odds>=turn){commandHost(g,k,here,seen.odds,g.tribe(band.team)?.aggro??.5);pressOn(g,members,head);}
   }

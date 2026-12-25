@@ -26,4 +26,4 @@ export function useScratchStores(w:Win&object):boolean{
  }catch{return false;}
 }
 export const fieldStoreSafe=()=>typeof window!=='undefined'&&swapped.has(window);
-if(typeof window!=='undefined'&&typeof location!=='undefined'&&isFieldPage(location.search))useScratchStores(window as unknown as Win);
+if(typeof window!=='undefined'&&typeof location!=='undefined'&&isFieldPage((window as unknown as {__hwSearch?:string}).__hwSearch??location.search))useScratchStores(window as unknown as Win);
