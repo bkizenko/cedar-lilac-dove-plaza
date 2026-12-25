@@ -72,11 +72,13 @@ export class WorldFeed{
  private list(k:string,list:Thing[],out:WorldChange,slow:boolean){
   let shadow=this.shadow.get(k);if(!shadow)this.shadow.set(k,shadow=new Map());const change:ListChange={},posed=POSED[k],drift=FEED_RULES.drift[k],things:NonNullable<ListChange['things']>=[];
   const old=this.order.get(k);if(!old||old.length!==list.length||list.some((e,i)=>e.id!==old[i])){change.order=Float64Array.from(list,e=>e.id);this.order.set(k,change.order.slice());const here=new Set<number>();for(const e of list)here.add(e.id);for(const id of shadow.keys())if(!here.has(id))shadow.delete(id);}
-  for(const e of list){let s=shadow.get(e.id),d:Record<string,Sent>|null=null,gone:string[]|undefined;const fresh=!s;if(!s)shadow.set(e.id,s={});
+  for(const e of list){let s=shadow.get(e.id),d:Record<string,Sent>|null=null,gone:string[]|undefined,crept:string[]|undefined;const fresh=!s;if(!s)shadow.set(e.id,s={});
    for(const f in e){const v=e[f];if(this.leave.size&&this.leave.has(k+'.'+f))continue;if(v===s[f]&&(v!==undefined||f in s))continue;if(!fresh&&posed?.has(f)&&f in s)continue;
-    if(typeof v==='number'&&typeof s[f]==='number'&&!slow&&drift?.includes(f)&&Math.abs(v-(s[f] as number))<=Math.max(1e-6,Math.abs(s[f] as number)*FEED_RULES.driftJump))continue;
+    if(typeof v==='number'&&typeof s[f]==='number'&&!slow&&drift?.includes(f)&&Math.abs(v-(s[f] as number))<=Math.max(1e-6,Math.abs(s[f] as number)*FEED_RULES.driftJump)){(crept??=[]).push(f);continue;}
     if(f in s&&this.same(v,s[f]))continue;(d??={})[f]=s[f]=this.pack(v);}
    for(const f in s)if(!(f in e)){delete s[f];(gone??=[]).push(f);}
+   // What belongs together arrives together: a plant's amount with its bed.
+   if(crept&&d)for(const f of crept)d[f]=s[f]=e[f] as Sent;
    if(d||gone||fresh)things.push(gone?[e.id,d??{},gone]:[e.id,d??{}]);
   }
   if(things.length)change.things=things;if(change.order||change.things)out.lists[k]=change;
