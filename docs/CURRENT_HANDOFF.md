@@ -1,5 +1,7 @@
 # Continue Hearthwild here
 
+**Dec 25 · Escaped prisoner after a renewed raid.** [Two-raid replay and physical timber delivery](playtests/defense-custody-renewal-dec25/README.md). The custody sweep could erase a pending job on the same update as the last prisoner’s escape. It now lets the original weapon return finish. A read-only specialist traced the sweep and a separate stale escort marker on guard replacement. Resume the original mature cooking replay when available, then use direct guard replacement to check custody continuity and the former guard’s delivery. C00 open, 37/98.
+
 **Dec 25 · Temporary defense followed by prisoner duty.** [Strict Continue and timber delivery](playtests/defense-custody-dec25/README.md). Captive duty preserves the pending weapon return. Mass stand-down respects every remaining prisoner assignment after partial release. A read-only specialist traced both paths. Resume the original mature cooking replay first when the Mac fixture is available. Otherwise trace weapon return during a renewed raid at a custody site, then check reassignment away from a standing guard. C00 open, 37/98.
 
 **Dec 25 · Second alarm during weapon return.** [Hearth trace and two-alarm paid meal](playtests/defense-hearth-relief-dec25/README.md). A returning defender kept the loan as personal reserve gear after strict reload and a second alarm. On expiry the renewed alarm now preserves the physical return. The earlier hearth survived reload and was destroyed by the wounded raider when it rallied, which is with Claude’s war lane. C00 open, 37/98.

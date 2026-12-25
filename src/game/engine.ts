@@ -56,6 +56,7 @@ import {AutosaveController} from './autosave';
 import {fibreWorkshopPlacementLevel} from '../scene/fibreWorkshop';
 import {advanceFrameSimulation,FramePacer} from './frameSimulation';
 import {Glide} from '../scene/glide';
+import {WorldAway,type FromWorld} from './worldAway';
 import {towerBuildConfiguration} from './towerPlatforms';
 import {rememberRenderStyle,type RenderStyle} from './graphics';
 import type {DrawDistance} from './drawDistance';
@@ -102,7 +103,8 @@ import type { BldType, Building, HudSnapshot } from "./types";
 import { WorldView } from "@/scene/world";
 import { bindMapPinch, cameraFrameSeconds, cameraOwnsWheel, mapKeyMotion, wheelZoomFactor } from "./cameraInput";
 import {beginMeeting,meetableIssue,questHudLine} from "./firstPersonInteract";
-import {companyFor,companyOf,dropHand,guarding,handOf,HAND_RULES,markOf,nextLeader,orderCompany,takeHand,tickCompany,type Company,type CompanyOrder} from "./fighterHands";
+import {WalkMode} from "./walkMode";
+import type {CompanyOrder} from "./fighterHands";
 import {windOf} from "./running";
 import {newPossession,chooseVillager,liveUnit,followOrder,followSent,taskGiven,takeOver,eyeTowardUnit,handBack,isArmed,meleeTarget,heldLabel,crosshairVerb,type Possession} from "./firstPersonActions";
 import {FIRST_PERSON_RULES,FIRST_PERSON_PREF_KEY,parseFirstPersonPrefs,newMode as newFirstPerson,enter as enterFirstPersonMode,exit as exitFirstPersonMode,stepBody as stepFirstPersonBody,eyePose as firstPersonEye,lookDelta as firstPersonLook,forwardOf as firstPersonForward,walkingDrawLevel,type FirstPersonWorld,type FirstPersonMode} from "./firstPerson";
@@ -248,7 +250,7 @@ export class Engine {
     if(!this.commandReady)throw new Error('No authoritative session is ready');
     if(this.workerHost){const result=await this.workerHost.dispatch(command,captured);this.readModelCache.clear();if(result.accepted&&(command.kind==='defense-horn'||command.kind==='arm-town'||command.kind==='repel-raider'||command.kind==='repel-raiders')&&epoch===this.dispatchEpoch){try{this.audio?.play('horn');}catch{/* optional cue */}}return{...result,epoch};}
     const sequence=++this.dispatchSequence;
-    const outcome=applyEngineCommand(this.game,command,captured);
+    const outcome=applyEngineCommand(this.game,command,captured);this.awayActed();
     this.readModelCache.clear();
     const result={...outcome,sequence,stateRevision:++this.dispatchRevision,epoch};
     this.pushHud();return result;
@@ -285,6 +287,7 @@ export class Engine {
   }
   async authoritativeCheckpoint():Promise<AuthoritativeCheckpoint>{
     if(!this.ownerReady)throw new Error('No authoritative session is ready');
+    await this.away?.world.settle();
     const sessionEpoch=this.dispatchEpoch;
     if(this.workerHost){const result=await this.workerHost.checkpoint();return{source:'worker',sessionEpoch,serialized:result.serialized,clock:result.clock,rng:result.rng,context:result.context};}
     const g=this.game,context={started:g.started,awaitingStart:g.awaitingStart,testMode:g.testMode,revealMap:g.revealMap};
@@ -346,6 +349,29 @@ export class Engine {
   /** Set while the picture is made: that part of the frame reads the world and never changes it. */
   private looking=false;
   private pacer=new FramePacer();private glide=new Glide();
+  /** The world in a worker (worldAway.ts). For now only with ?world=away in the address. */
+  private away:{world:WorldAway;worker:Worker}|null=null;private awayTouched=0;private awayWanted=(()=>{try{return new URLSearchParams(location.search).get('world')==='away';}catch{return false;}})();
+  get paceReport(){const p=this.pacer;return{step:p.stepMs,rest:p.restMs,panels:p.extraMs,length:p.quantum};}
+  /** F8, or ?fps=1: how fast it runs here (src/ui/speedPanel.ts, loaded only then). */
+  private speedKey=(e:KeyboardEvent)=>{if(e.key!=='F8'||e.repeat)return;e.preventDefault();this.showSpeed();};
+  showSpeed(stay=false){void import('../ui/speedPanel').then(m=>{if(!this.disposed)(stay?m.openSpeedPanel:m.toggleSpeedPanel)(this);}).catch(console.error);}
+  get awayReport(){const a=this.away?.world;return a?{ready:a.ready,failed:a.failed,stepMs:a.stepMs,findMs:a.findMs,steps:a.steps,act:a.lastAct}:null;}
+  /** In person the hands on the page move the walker in every picture, and a battle page has its own clock, dials and signal: there the world stays here. */
+  private get awayFits(){const g=this.world;return this.awayWanted&&!this.workerHost&&!this.workerBridgeTransition&&!this.lifecycleBusy&&!this.sceneBuilding&&!this.closing&&!this.firstPerson.active&&!g.fieldOnly&&!g.testMode&&g.started&&!g.awaitingStart&&this.commandReady;}
+  private tendAway(){
+    if(this.away&&(this.away.world.game!==this.world||!this.awayFits))this.bringHome();
+    if(!this.away&&this.awayFits){
+      const g=this.world;g.finishStep();let worker:Worker;try{worker=new Worker(new URL('./away.worker.ts',import.meta.url),{type:'module'});}catch(error){console.error(error);this.awayWanted=false;return;}
+      const world=new WorldAway(g,m=>worker.postMessage(m),{steps:()=>this.glide.note(g.state,performance.now()),heard:h=>{for(const [name,at,detail] of h.sfx)g.onSfx(name,at,detail as never);for(const d of h.deliveries)g.onProductionDelivery(d as never);},
+        failed:message=>{console.error('The world came home:',message);this.awayWanted=false;worker.terminate();if(this.away?.world===world)this.away=null;}});
+      worker.onmessage=(e:MessageEvent<FromWorld>)=>{if(this.away?.world===world)world.receive(e.data);};worker.onerror=e=>{e.preventDefault();world.receive({t:'failed',message:e.message||'worker error'});};
+      this.away={world,worker};
+    }
+  }
+  /** The page's copy goes on as the world itself. It is at most a third of a second old. */
+  private bringHome(){const a=this.away;if(!a)return;this.away=null;a.world.release();a.worker.terminate();this.simAccumulator=0;}
+  /** Whatever is pressed or chosen may change the world. Looked at now, and once more for what follows a moment later. */
+  private awayActed=(e?:Event)=>{if(!this.away||(e as KeyboardEvent|undefined)?.repeat)return;this.away.world.touch();const at=this.awayTouched=performance.now();setTimeout(()=>{if(this.awayTouched===at)this.away?.world.touch();},250);};
   /** The village. A step still open from the last picture is finished before anybody reads, orders or saves; only the picture itself looks at `world` as it stands. */
   get game():Game{const g=this.world;if(!this.looking&&g?.stepOpen)g.finishStep();return g;}
   set game(g:Game){this.world=g;}
@@ -435,6 +461,9 @@ export class Engine {
   /** The nearest open quest by bearing from the eye ("" when none), refreshed with the crosshair label. */
   firstPersonQuest="";
   private fpLockHeld=false;
+  /** The page may not hold the mouse (a frame without leave): then moving or dragging it turns the head, and resting it at the edge goes on turning. */
+  private fpRefused=false;private fpEdge:{x:number;y:number}|null=null;
+  get mouseWanted(){return this.firstPerson.active&&!this.fpRefused&&document.pointerLockElement!==this.canvas;}
   private fpSolids:{at:number;list:{x:number;z:number;w:number;d:number}[];circles:{x:number;z:number;r:number}[]}={at:-1,list:[],circles:[]};
   private fpHoverAt=0;
   private fpFpsAt=0;
@@ -1139,10 +1168,13 @@ export class Engine {
     window.addEventListener("beforeunload",this.onPageHide);
     c.addEventListener("pointerdown", this.onPointerDown);
     c.addEventListener("pointermove", this.onPointerMove);
+    for(const kind of ['pointerdown','pointerup','click','keydown','change','input'])window.addEventListener(kind,this.awayActed);
+    window.addEventListener('keydown',this.speedKey);try{if(new URLSearchParams(location.search).get('fps')==='1')this.showSpeed(true);}catch{/* no address here */}
     c.addEventListener("pointerleave",this.onPointerLeave);
     c.addEventListener("pointerup", this.onPointerUp);
     c.addEventListener("pointercancel", this.onPointerUp);
     document.addEventListener("pointerlockchange", this.onLockChange);
+    document.addEventListener("pointerlockerror", this.lockRefused);
     window.addEventListener("wheel", this.onWheel, { passive: false });
     this.unbindMapPinch=bindMapPinch(c,factor=>this.zoomMap(factor));
     c.addEventListener("contextmenu", (e) => e.preventDefault());
@@ -1151,7 +1183,7 @@ export class Engine {
 
   private onResize = () => this.view.resize();
   private onBlur = () => {
-    this.bandStrike=this.bandGuard=false;
+    this.walk.loose();
     this.keys.clear();
     this.simAccumulator = 0;
   };
@@ -1184,7 +1216,7 @@ export class Engine {
 
   private onKeyDown = (e: KeyboardEvent) => {
     if(this.titleOpen)return;
-    if(!(e.target as HTMLElement|null)?.closest?.('input,textarea,select,dialog[open]')&&this.fighterKey(e,true)){e.preventDefault();return;}
+    if(!(e.target as HTMLElement|null)?.closest?.('input,textarea,select,dialog[open]')&&this.walk.key(e,true)){e.preventDefault();return;}
     if(e.code==='Escape'&&this.waterDraft)this.cancelWaterEngineering();
     if(e.code==='Escape'&&this.roadMode){this.setRoadMode(false);return;}
     const target=e.target as HTMLElement|null;
@@ -1197,15 +1229,17 @@ export class Engine {
   };
 
   private onKeyUp = (e: KeyboardEvent) => {
-    this.fighterKey(e,false);
+    this.walk.key(e,false);
     this.keys.delete(e.code);
   };
 
+  private scrolledAt=0;
   private onWheel = (e: WheelEvent) => {
     // UI scrolls itself: never preventDefault or zoom for events that start inside interface chrome.
     // Only the bare canvas (or empty page) owns the wheel: any other element, known HUD class or not, scrolls itself.
     if (!cameraOwnsWheel(e.target, this.canvas)) return;
     e.preventDefault();
+    if(this.walk.band){if(performance.now()-this.scrolledAt>90&&e.deltaY){this.scrolledAt=performance.now();this.walk.scroll(e.deltaY);}return;}
     this.zoomMap(wheelZoomFactor(e));
   };
 
@@ -1256,7 +1290,9 @@ export class Engine {
   private onPointerMove = (e: PointerEvent) => {
     if(this.sceneBuilding)return;
     if(this.firstPerson.active){
-      if(document.pointerLockElement===this.canvas||e.buttons&3)this.firstPersonLook(e.movementX,e.movementY);
+      const held=document.pointerLockElement===this.canvas;
+      if(held||e.buttons&3||this.fpRefused&&!this.firstPersonCursorFree)this.firstPersonLook(e.movementX,e.movementY);
+      const r=this.canvas.getBoundingClientRect();this.fpEdge=held||!r.width?null:{x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height};
       return;
     }
     // Moving the pointer only looks. It must not make a picture wait for the rest of an open step.
@@ -1305,8 +1341,7 @@ export class Engine {
   }
 
   private onPointerUp = (e: PointerEvent) => {
-    if(this.band){if(e.button===0)this.bandStrike=false;else if(e.button===2)this.bandGuard=false;}
-    if(this.firstPerson.active){try{this.canvas.releasePointerCapture(e.pointerId);}catch{/* already released */}return;}
+    if(this.firstPerson.active){this.walk.release(e.button);try{this.canvas.releasePointerCapture(e.pointerId);}catch{/* already released */}return;}
     try {
       this.canvas.releasePointerCapture(e.pointerId);
     } catch {
@@ -2157,51 +2192,15 @@ export class Engine {
   setFirstPersonBob(on:boolean){this.firstPerson={...this.firstPerson,bobEnabled:on};try{localStorage.setItem(FIRST_PERSON_PREF_KEY,JSON.stringify({bob:on}));}catch{/* preference only */}this.pushHud();}
   get firstPersonBobEnabled(){return this.firstPerson.bobEnabled;}
   /** Keep the controlled villager the one selected, so the ordinary select/order paths act for it. Never throws: no selection, dead unit and worker mode are all quiet no-ops. */
-  /** Fighting in the first person: the one the player is, and those who go with them. Null for a villager at peace. */
-  private band:Company|null=null;private bandRun=false;private bandStrike=false;private bandGuard=false;
-  /** What the picture over the view needs while fighting as one of the people. */
-  get fighterView(){
-    const b=this.band;if(!b||!this.firstPerson.active)return null;const g=this.game,u=b.leader,h=handOf(u),t=g.state.time;
-    return{name:u.name||'Fighter',type:u.type,health:Math.max(0,u.hp/u.maxHp),breath:windOf(g,u),run:this.bandRun,guard:guarding(g,u),far:u.range>=8,ready:u.cd<=0,swing:h?t-h.swungAt:9,hit:h&&t-h.hitAt<.6?h.said:'',order:b.order,company:companyOf(g,b).length,mark:!!markOf(g,u,this.firstPerson.body.yaw)};
-  }
-  private startFighting(u:import('./types').Unit,picked:import('./types').Unit[]){
-    this.band=companyFor(this.game,u,picked);this.bandRun=this.bandStrike=this.bandGuard=false;takeHand(this.game,u);orderCompany(this.game,this.band,'follow',this.firstPerson.body.yaw);
-  }
-  private stopFighting(){
-    const b=this.band;if(!b)return;this.band=null;dropHand(this.game,b.leader);
-    // Back above the field the whole company is picked again, ready for the next order.
-    this.game.clearSelect();for(const u of [b.leader,...companyOf(this.game,b)])if(u.hp>0)this.game.selectEntity(u,true);
-  }
-  commandCompany(order:CompanyOrder){const b=this.band;if(!b)return;const n=orderCompany(this.game,b,order,this.firstPerson.body.yaw);this.audio.play(order==='charge'?'horn':'move');if(!n)this.presentationNotice('Nobody is left to hear you',2);this.pushHud();}
-  fighterStrike(on:boolean){this.bandStrike=on;}
-  fighterGuard(on:boolean){this.bandGuard=on;}
-  fighterRun(){this.bandRun=!this.bandRun;this.pushHud();}
-  /** Plain keys, none of them held together with another: F strike, C guard, R run, 1 to 5 the company. */
-  private fighterKey(e:KeyboardEvent,down:boolean):boolean{
-    if(!this.band||!this.firstPerson.active||e.metaKey||e.ctrlKey||e.altKey)return false;
-    if(e.code==='KeyF'){this.bandStrike=down;return true;}
-    if(e.code==='KeyC'){this.bandGuard=down;return true;}
-    if(!down)return false;
-    if(e.code==='KeyR'){if(!e.repeat)this.fighterRun();return true;}
-    const n=['Digit1','Digit2','Digit3','Digit4','Digit5'].indexOf(e.code);if(n<0)return false;
-    if(!e.repeat)this.commandCompany((['follow','hold','charge','back','line'] as const)[n]);return true;
-  }
-  /** One frame as a fighter: the body goes where the eye goes, at that person's own pace and breath; the crowd pushes back. */
-  private stepFighter(body:FirstPersonMode['body'],input:{forward:number;strafe:number;turn:number;run:boolean},dt:number):FirstPersonMode['body']{
-    const g=this.game,b=this.band!;let u=b.leader;
-    if(u.hp<=0||u.prisoner||u.rout||!g.state.units.includes(u)){
-      const next=nextLeader(g,b);
-      if(!next){this.exitFirstPerson();g.banner('You are down, and none of your company still stands',4);return body;}
-      const order=b.order;b.ids.delete(next.id);b.leader=u=next;b.slots=null;takeHand(g,u);if(order==='follow'||order==='line')orderCompany(g,b,'follow',body.yaw);
-      this.possession={...this.possession,unitId:u.id,working:false,lastTo:null};this.view.hiddenUnitId=u.id;g.banner(`You are struck down. You go on as ${u.name||'the next in line'}`,3);
-      body={...body,x:u.x,z:u.z,y:g.travelHeight(u.x,u.z)};
-    }
-    const h=handOf(u)??takeHand(g,u),paused=g.state.paused;h.at=g.state.time;h.guard=this.bandGuard;h.strike=this.bandStrike;h.run=(input.run||this.bandRun)&&input.forward>0&&!h.guard;
-    if(Math.hypot(u.x-body.x,u.z-body.z)>.02)body={...body,x:u.x,z:u.z}; // shoved by the crowd
-    const pace=(h.guard?HAND_RULES.guardPace:1)*(input.forward<0?.7:1),next=stepFirstPersonBody(body,{...input,run:false,speed:paused?0:g.travelSpeed(u)*pace},dt,this.firstPersonWorld(),this.firstPerson.bobEnabled);
-    if(!paused&&(next.x!==u.x||next.z!==u.z)&&g.canStep(u,next.x,next.z)){u.x=next.x;u.z=next.z;u.y=g.travelHeight(u.x,u.z);}
-    h.yaw=next.yaw;tickCompany(g,b,next.yaw);return{...next,x:u.x,z:u.z};
-  }
+  /** The player in the body of one of the people (src/game/walkMode.ts). Its band is null above the village, and for a witness without a body. */
+  walk=new WalkMode(this,{world:()=>this.world,whole:()=>{const l=this.looking;this.looking=false;const g=this.game;this.looking=l;return g;},crossed:()=>this.pushHud()});
+  /** What the picture over the view needs while the player is one of the people. */
+  get fighterView(){return this.walk.view();}
+  commandCompany(order:CompanyOrder){this.walk.order(order);}
+  fighterStrike(on:boolean){const h=this.walk.hand;if(h&&!h.work){h.out=true;h.strike=on;}}
+  fighterRun(){this.walk.runs=!this.walk.runs;this.pushHud();}
+  /** Speak with this stranger. */
+  firstPersonTalk(id:number){const r=beginMeeting(this.game,id,this.firstPerson.body);this.presentationNotice(r.reason,3);this.pushHud();}
   private selectControlled(){
     try{
       const u=liveUnit(this.possession,this.game.state.units);if(!u)return;
@@ -2248,7 +2247,7 @@ export class Engine {
   toggleFirstPersonCursor(){
     if(!this.firstPerson.active)return;
     if(document.pointerLockElement===this.canvas||!this.firstPersonCursorFree){
-      this.fpLockHeld=false;this.firstPersonCursorFree=true;this.keys.clear();
+      this.fpLockHeld=false;this.firstPersonCursorFree=true;this.walk.loose();this.canvas.style.cursor='';this.keys.clear();
       try{if(document.pointerLockElement===this.canvas)document.exitPointerLock();}catch{/* already free */}
     }else{this.firstPersonCursorFree=false;this.requestFirstPersonLock();}
     this.pushHud();
@@ -2287,35 +2286,39 @@ export class Engine {
     }catch(error){console.error(error);return false;}
     this.possession={...newPossession(),unitId:unit?.id??null};this.fpSolids={at:-1,list:[],circles:[]};
     const picked=g.selectedUnits(),real=unit&&g.state.units.find(q=>q.id===unit.id);
-    if(real&&!this.workerHost&&playerCombatant(real)&&!real.rout)this.startFighting(real,picked);
-    this.view.hiddenUnitId=unit?.id??null;this.selectControlled();
-    this.keyboard.mode=true;this.moveMode=false;this.drag=null;this.panDrag=null;this.rotDrag=null;
+    if(real&&!this.workerHost&&!real.rout&&!real.boat&&!real.prisoner)this.walk.enter(real,picked);
+    this.view.hiddenUnitId=unit?.id??null;if(this.walk.band)g.clearSelect();else this.selectControlled();
+    this.keyboard.mode=!this.walk.band;this.moveMode=false;this.drag=null;this.fpEdge=null;this.panDrag=null;this.rotDrag=null;
     this.view.dist=14;this.view.hoveredUnitId=null;this.fpLevelEased=false;this.firstPersonLabel="";this.firstPersonCursorFree=false;this.firstPersonQuest="";
     this.requestFirstPersonLock();
-    if(!this.band)g.banner("Walking · WASD move · mouse look · Shift run · click select · right-click order · F talk or use · ` free cursor · Y or Esc return",5);
+    if(!this.walk.band)g.banner("Walking · WASD move · mouse look · Shift run · click select · right-click order · F talk or use · ` free cursor · Y or Esc return",5);
     return true;
   }
   exitFirstPerson(){
     if(!this.firstPerson.active)return;
-    if(this.band){this.stopFighting();this.possession=newPossession();}else this.releaseControlled();
-    const r=exitFirstPersonMode(this.firstPerson);this.firstPerson=r.mode;this.fpLockHeld=false;this.view.hiddenUnitId=null;this.firstPersonHeld="";
+    if(this.walk.band){this.walk.leave();this.possession=newPossession();}else this.releaseControlled();
+    const r=exitFirstPersonMode(this.firstPerson);this.firstPerson=r.mode;this.fpLockHeld=false;this.view.hiddenUnitId=null;this.view.walker=null;this.firstPersonHeld="";
     try{if(document.pointerLockElement===this.canvas)document.exitPointerLock();}catch{/* already free */}
+    this.canvas.style.cursor='';this.fpRefused=false;
     const s=r.restore,v=this.view;
     v.setEyePose(null);
     if(s){v.look.set(s.lookX,s.lookY,s.lookZ);v.yaw=s.yaw;v.pitch=s.pitch;v.dist=s.dist;if(s.drawLevel&&this.fpLevelEased)v.setEffectiveDrawDistance(s.drawLevel);}
     this.fpLevelEased=false;this.keyboard.mode=false;this.view.hoveredUnitId=null;this.firstPersonLabel="";this.canvas.title="";this.firstPersonCursorFree=false;this.firstPersonQuest="";
     this.keys.clear();
   }
+  private lockRefused=()=>{if(!this.firstPerson.active)return;this.fpLockHeld=false;this.fpRefused=true;this.canvas.style.cursor=this.walk.band&&!this.firstPersonCursorFree?'none':'';this.pushHud();};
   private requestFirstPersonLock(){
-    try{const r=this.canvas.requestPointerLock?.() as unknown;if(r&&typeof (r as Promise<void>).catch==="function")(r as Promise<void>).catch(()=>{this.fpLockHeld=false;});}catch{/* drag-look fallback */}
+    if(!this.canvas.requestPointerLock){this.lockRefused();return;}
+    try{const r=this.canvas.requestPointerLock?.() as unknown;if(r&&typeof (r as Promise<void>).catch==="function")(r as Promise<void>).catch(this.lockRefused);}catch{this.lockRefused();}
   }
   private onLockChange=()=>{
-    if(document.pointerLockElement===this.canvas){this.fpLockHeld=true;if(this.firstPersonCursorFree){this.firstPersonCursorFree=false;this.pushHud();}return;}
+    if(document.pointerLockElement===this.canvas){this.fpLockHeld=true;this.fpRefused=false;this.canvas.style.cursor='';if(this.firstPersonCursorFree){this.firstPersonCursorFree=false;this.pushHud();}return;}
     // Escape (or the browser) released the mouse: that is the way out.
     if(this.firstPerson.active&&this.fpLockHeld){this.fpLockHeld=false;this.exitFirstPerson();this.pushHud();}
   };
   private firstPersonLook(dx:number,dy:number){
     if(!Number.isFinite(dx)||!Number.isFinite(dy))return;
+    if(this.walk.look(dx,dy))return;
     const b=this.firstPerson.body,l=firstPersonLook(b,dx,dy);
     this.firstPerson={...this.firstPerson,body:{...b,yaw:l.yaw,pitch:l.pitch}};
   }
@@ -2323,8 +2326,13 @@ export class Engine {
     this.canvas.focus();
     // With the cursor free, the first click in the view only takes the mouse back: it must not also select or order.
     if(this.firstPersonCursorFree){this.firstPersonCursorFree=false;this.requestFirstPersonLock();this.pushHud();return;}
-    if(document.pointerLockElement!==this.canvas){this.requestFirstPersonLock();}
-    if(this.band){if(e.button===0)this.bandStrike=true;else if(e.button===2)this.bandGuard=true;return;}
+    if(document.pointerLockElement!==this.canvas){
+      const first=!this.fpRefused;this.requestFirstPersonLock();
+      // The click that takes the mouse is not a blow.
+      if(first&&this.walk.band)return;
+      if(this.walk.band)try{this.canvas.setPointerCapture(e.pointerId);}catch{/* the drag ends at the edge then */}
+    }
+    if(this.walk.band){this.walk.press(e.button);return;}
     const cx=this.canvas.clientWidth/2,cy=this.canvas.clientHeight/2;
     this.pointer.x=cx;this.pointer.y=cy;
     if(e.button===0)this.firstPersonPrimary(cx,cy,e.shiftKey);
@@ -2335,17 +2343,25 @@ export class Engine {
     const fp=this.firstPerson;
     if(!fp.active){if(this.view.inFirstPerson)this.view.setEyePose(null);return;}
     const k=this.keys,down=(a:string,b?:string)=>k.has(a)||(b?k.has(b):false);
-    const input={forward:(down("KeyW","ArrowUp")?1:0)-(down("KeyS","ArrowDown")?1:0),strafe:(down("KeyD","ArrowRight")?1:0)-(down("KeyA","ArrowLeft")?1:0),turn:(k.has("KeyE")?1:0)-(k.has("KeyQ")?1:0),run:k.has("ShiftLeft")||k.has("ShiftRight")};
+    const input={forward:(down("KeyW","ArrowUp")?1:0)-(down("KeyS","ArrowDown")?1:0),strafe:(down("KeyD","ArrowRight")?1:0)-(down("KeyA","ArrowLeft")?1:0),turn:this.walk.band?0:(k.has("KeyE")?1:0)-(k.has("KeyQ")?1:0),run:k.has("ShiftLeft")||k.has("ShiftRight")};
     // The mouse is handed to the meeting dialog; the walker stands still until it closes (a click re-captures the mouse).
-    const meeting=!!this.game.state.encounter;
+    const meeting=!!this.world.state.encounter;
     if(meeting&&document.pointerLockElement===this.canvas){this.fpLockHeld=false;try{document.exitPointerLock();}catch{/* already free */}}
+    if(this.walk.band){
+      const edge=this.fpRefused&&!this.firstPersonCursorFree&&!meeting?this.fpEdge:null;
+      if(edge){const push=(v:number)=>v<.08?v/.08-1:v>.92?(v-.92)/.08:0,l=firstPersonLook(fp.body,push(edge.x)*2.4*dt/FIRST_PERSON_RULES.mouseSensitivity,push(edge.y)*1.2*dt/FIRST_PERSON_RULES.mouseSensitivity);fp.body.yaw=l.yaw;fp.body.pitch=l.pitch;}
+      if(this.firstPersonCursorFree){input.forward=input.strafe=input.turn=0;}
+      const body=this.walk.frame({...fp.body,yaw:fp.body.yaw-input.turn*FIRST_PERSON_RULES.turnRate*dt},input,dt);
+      if(!body){this.exitFirstPerson();this.pushHud();return;}
+      this.firstPerson={...this.firstPerson,body};this.easeWalkingView();return;
+    }
     const unit=liveUnit(this.possession,this.game.state.units);
-    if(this.possession.unitId!==null&&!unit&&!this.band){this.possession=newPossession();this.view.hiddenUnitId=null;this.firstPersonHeld="";this.game.banner("Your villager is gone. You walk on as a witness.",4);}
+    if(this.possession.unitId!==null&&!unit){this.possession=newPossession();this.view.hiddenUnitId=null;this.firstPersonHeld="";this.game.banner("Your villager is gone. You walk on as a witness.",4);}
     const moving=input.forward!==0||input.strafe!==0;
     if(meeting)input.forward=input.strafe=input.turn=0;
-    let body=this.band?this.stepFighter(fp.body,input,dt):stepFirstPersonBody(fp.body,meeting?{...input,run:false}:input,dt,this.firstPersonWorld(),fp.bobEnabled);
+    let body=stepFirstPersonBody(fp.body,meeting?{...input,run:false}:input,dt,this.firstPersonWorld(),fp.bobEnabled);
     if(!this.firstPerson.active)return;
-    if(unit&&!this.band){
+    if(unit){
       this.possession=takeOver(this.possession,moving&&!meeting);
       if(this.possession.working){const e=eyeTowardUnit(body,unit,dt);body={...body,x:e.x,z:e.z};}
       else{
@@ -2373,6 +2389,11 @@ export class Engine {
       this.firstPersonHeld=heldLabel(unit);
       try{this.firstPersonQuest=questHudLine(this.game,this.firstPerson.body);}catch{this.firstPersonQuest="";}
     }
+    this.easeWalkingView();
+  }
+  /** Near the ground a slow picture draws less far. */
+  private easeWalkingView(){
+    const now=performance.now();
     if(now>=this.fpFpsAt){
       this.fpFpsAt=now+2000;
       const chosen=this.view.getDrawDistance(),want=walkingDrawLevel(chosen,this.fps);
@@ -2412,7 +2433,10 @@ export class Engine {
         return;
       }
 
-      if(this.workerHost){if(!document.hidden&&!this.lifecycleBusy&&!this.closing)this.workerHost.advanceWallTime(workerWallDt);}
+      this.tendAway();
+      if(this.away&&!this.away.world.opening){if(performance.now()-this.awayTouched>1500)this.awayActed(); // and what no key or click has told of
+        this.away.world.beat(document.hidden||this.lifecycleBusy||this.closing?0:dt);this.simAccumulator=0;}
+      else if(this.workerHost){if(!document.hidden&&!this.lifecycleBusy&&!this.closing)this.workerHost.advanceWallTime(workerWallDt);}
       else if(this.workerBridgeTransition||this.lifecycleBusy||this.closing){/* Sole authority is transferring; main never steps. */}
       else if (document.hidden) {
         this.simAccumulator = 0;
@@ -2428,7 +2452,7 @@ export class Engine {
         this.profile.recordScheduling(scheduling);
       }
       const afterStep=performance.now();
-      this.looking=!this.workerHost&&!this.firstPerson.active;
+      this.looking=!this.workerHost&&(!this.firstPerson.active||!!this.walk.band);
       this.updateScore(dt);
       this.updateProceduralAudio(dt);
       if(this.firstPerson.active||document.hidden){
@@ -2446,7 +2470,7 @@ export class Engine {
       const fast=speed>=4&&!this.game.state.paused&&!this.firstPerson.active;
       // Present every visible frame. Camera motion has no authority over time.
       if(!document.hidden){
-        this.profile.measure('scene',()=>this.workerHost||this.firstPerson.active?this.view.sync(this.game,dt):this.glide.show(this.world.state,performance.now(),()=>this.view.sync(this.game,dt)));
+        this.profile.measure('scene',()=>this.workerHost||this.firstPerson.active&&!this.walk.band?this.view.sync(this.game,dt):this.glide.show(this.world.state,performance.now(),()=>this.view.sync(this.game,dt),this.walk.band?.leader));
         this.profile.measure('draw',()=>this.view.render());
         this.profile.presentation.submitted(performance.now(),this.game.state.time,this.game.state.paused?0:speed);
         this.profile.recordRenderer(this.view.latestRenderMetrics);
@@ -2464,7 +2488,7 @@ export class Engine {
         this.looking=false;const from=performance.now();
         this.profile.measure('interface',()=>this.pushHud());
         if(between)this.pacer.noteExtra(performance.now()-from);
-        this.looking=!this.workerHost&&!this.firstPerson.active;
+        this.looking=!this.workerHost&&(!this.firstPerson.active||!!this.walk.band);
       }
       {const sname=this.game.seasonMix().name;if(this.lastSeasonName&&sname!==this.lastSeasonName&&this.saveAcc>3)this.saveAcc=19;this.lastSeasonName=sname;}
       // Only real explorers approaching an edge can grow the world. The normal
@@ -2490,7 +2514,7 @@ export class Engine {
       if (this.saveAcc > 18 && between) {
         this.saveAcc = 0;
         // Nothing to save while paused or before the clock moved: skip the full snapshot (about 1 MB of state) instead of rebuilding it every 18 s.
-        if(world.state.time!==this.lastAutosaveTime){this.lastAutosaveTime=this.game.state.time;this.profile.measure('save',()=>this.autosave.request());}
+        if(world.state.time!==this.lastAutosaveTime){this.lastAutosaveTime=this.game.state.time;const save=()=>this.profile.measure('save',()=>this.autosave.request()),a=this.away?.world;if(a)void a.settle().then(()=>{if(this.away?.world===a)save();});else save();}
       }
       this.failFrames = 0;
     } catch (err) {
@@ -2568,10 +2592,14 @@ export class Engine {
     document.removeEventListener("visibilitychange", this.onVis);
     this.canvas.removeEventListener("pointerdown", this.onPointerDown);
     this.canvas.removeEventListener("pointermove", this.onPointerMove);
+    for(const kind of ['pointerdown','pointerup','click','keydown','change','input'])window.removeEventListener(kind,this.awayActed);
+    window.removeEventListener('keydown',this.speedKey);void import('../ui/speedPanel').then(m=>m.closeSpeedPanel()).catch(()=>{});
+    this.bringHome();
     this.canvas.removeEventListener("pointerleave",this.onPointerLeave);
     this.canvas.removeEventListener("pointerup", this.onPointerUp);
     this.canvas.removeEventListener("pointercancel", this.onPointerUp);
     document.removeEventListener("pointerlockchange", this.onLockChange);
+    document.removeEventListener("pointerlockerror", this.lockRefused);
     if(this.firstPerson.active)this.exitFirstPerson();
     window.removeEventListener("wheel", this.onWheel);
     this.unbindMapPinch?.();

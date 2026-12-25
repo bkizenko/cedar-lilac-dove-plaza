@@ -34,6 +34,7 @@ export default function BattleSetup({engine}:{engine:Engine}){
   <div className="hw-battle-quick">
    <button type="button" className="hw-btn-wide" onClick={()=>lay(set)}><RotateCcw size={18}/>Again</button>
    {([['field','Field'],['land','Raid on us'],['attack','Storm a town']] as const).map(([k,n])=><button key={k} type="button" className="hw-btn-wide" aria-pressed={set.place===k} onClick={()=>place(k)}>{n}</button>)}
+   <button type="button" className="hw-btn-wide" title="Fight as one of them (Y)" onClick={()=>engine.toggleFirstPerson()}>First person</button>
   </div>
   {open&&<aside className="hw-battle-set" aria-label="Battle">
    {!raiders&&<label>Enemy<select value={set.enemy} onChange={e=>enemy(e.target.value as Enemy)}>{ENEMY.map(([k,n])=><option key={k} value={k}>{n}</option>)}</select></label>}
@@ -63,6 +64,6 @@ function Troops({name,side,army,age,change}:{name:string;side:'own'|'foe';army:A
  return <fieldset className={side}><legend>{name} <b>{size}</b></legend>
   {kindsAt(age).map(k=><div key={k}><span>{UNITS[k].name}</span><button type="button" aria-label={`Fewer ${UNITS[k].name}`} disabled={!of(k)} onClick={()=>put(k,of(k)-5)}>−</button>
    <input type="number" aria-label={`${name} ${UNITS[k].name}`} min={0} max={FIELD.most} value={of(k)} onChange={e=>put(k,Number(e.target.value)||0)}/><button type="button" aria-label={`More ${UNITS[k].name}`} disabled={size>=FIELD.most} onClick={()=>put(k,of(k)+5)}>+</button></div>)}
-  <label>Experience<select value={army.skill} onChange={e=>change({...army,skill:Number(e.target.value)})}>{COMBAT_RANKS.map((r,i)=><option key={r} value={i}>{r}</option>)}</select></label>
+  <label>Skill<select value={army.skill} onChange={e=>change({...army,skill:Number(e.target.value)})}>{COMBAT_RANKS.map((r,i)=><option key={r} value={i}>{r}</option>)}</select></label>
  </fieldset>;
 }
