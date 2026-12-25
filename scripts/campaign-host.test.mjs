@@ -1,7 +1,7 @@
 // A declared war is fought: the host gathers, marches as one body, halts, gets through the wall and settles the matter; rivals and the player's council alike.
 import test from 'node:test';import assert from 'node:assert/strict';
 import {Game} from '../src/game/sim.ts';import {encodeGame,decodeGame} from '../src/game/persistence.ts';import {mulberry32} from '../src/game/rng.ts';
-import {tickRivalInvasion} from '../src/game/rivalInvasion.ts';import {heartOfHost,ofHost} from '../src/game/campaign/host.ts';import {societyRelation} from '../src/game/societyRelations.ts';
+import {tickRivalInvasion} from '../src/game/rivalInvasion.ts';import {battleLine,heartOfHost,ofHost,ranks} from '../src/game/campaign/host.ts';import {societyRelation} from '../src/game/societyRelations.ts';
 import {musterRelief} from '../src/game/campaign/relief.ts';import {enableCombatDoctrine} from '../src/game/combatDoctrine.ts';
 function world({wall=false,ours=26,theirs=8,age=1,attacker=1,target=2}={}){
  Math.random=mulberry32(5);const g=new Game();g.reset(123456,10,{siegeVersion:1});g.enterIsland();g.checkVictory=()=>{};g.world.heights.fill(4);g.vision.fill(2);Object.assign(g.state,{units:[],trees:[],wildlife:[],conflict:'quiet',time:4000,encounter:undefined});enableCombatDoctrine(g);
@@ -38,6 +38,11 @@ test('a second town sends relief: it gathers, marches and falls on the besiegers
  const seen=new Set();let men=0,close=1e9;const {end}=follow(g,c,1300,()=>{for(const r of g.state.reliefs??[]){seen.add(r.stage);men=Math.max(men,r.first);const l=g.state.units.filter(u=>u.host===r.id&&u.hp>0);for(const u of l)close=Math.min(close,Math.hypot(u.x-110,u.z));}});
  console.log([...seen],men,Math.round(close),end.phase,end.outcome);assert.ok(seen.has('march')&&seen.has('fight'),[...seen].join());assert.ok(men>=5);assert.ok(close<90,'they came to the town');
  for(let i=0;i<100;i++)g.step(.1);assert.equal(g.state.units.filter(u=>u.host!==undefined&&!g.state.rivalInvasion.campaigns.some(c=>c.id===u.host&&['marching','siege'].includes(c.phase))).length,0,'they go home after');
+});
+test('ranks: spears in front, bows behind, a line wider than deep before a town and five abreast on the road',()=>{
+ const men=Array.from({length:22},(_,i)=>({id:i+1,range:i%3===2?20:1})),at={x:0,z:0},face={x:50,z:0},line=ranks(men,at,face,battleLine(22)),road=ranks(men,at,face,5);
+ const size=m=>{const v=[...m.values()],d=k=>Math.max(...v.map(p=>p[k]))-Math.min(...v.map(p=>p[k]));return{wide:d('z'),deep:d('x')};};assert.ok(size(line).wide>size(line).deep*4,JSON.stringify(size(line)));assert.ok(size(road).wide<8&&size(road).deep>size(road).wide);
+ const front=men.filter(u=>line.get(u.id).x>-.1);assert.equal(front.length,11);assert.ok(front.every(u=>u.range===1));assert.deepEqual([...ranks([...men].reverse(),at,face,5)].sort((a,b)=>a[0]-b[0]),[...road].sort((a,b)=>a[0]-b[0]),'places do not depend on the order they are named in');
 });
 test('an ally sends a host only when it has a chance, and is then at war with the besieger; one word sends them home',()=>{
  const {g,c,hall}=world({ours:14,theirs:6});const b=g.makeBld('townhall',150,300,0);b.build=1;b.hp=b.maxHp;g.state.buildings.push(b);g.rebuildWalk();for(let i=0;i<18;i++){const u=g.spawnUnit('spearman',146+i%6,306+Math.floor(i/6),0);u.militia=true;u.maturesAt=0;}

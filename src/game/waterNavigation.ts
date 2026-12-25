@@ -4,7 +4,9 @@ import {sameTypedValues} from './terrainWalkCache';
 
 export const WATER_NAVIGATION_RULES={sliceMilliseconds:2,sliceCadenceMilliseconds:16,operationsPerYield:128,
  /** Step-count budget for shared-routes worlds (flowFieldVersion 1): generator steps earned per second of simulated time, and the most one call may spend. Replaces the wall-clock slice so a given seed publishes its water navigation at the same simulated time on any machine. */
- stepsPerSimulatedSecond:1200,maximumStepsPerCall:48} as const;
+ stepsPerSimulatedSecond:1200,maximumStepsPerCall:48,
+ /** A busy town changes some wall or roof every few seconds, and an exact chart of the water was then never finished: nobody could plan a voyage. After this many seconds of waiting, plans may use the last chart drawn, as long as the shores are the same and the sea stands within this many metres of it. Whoever then sails is still steered by the exact one. */
+ recentAfterSeconds:12,recentTideMetres:.6} as const;
 export type WaterNavigation={revision:number;grid:Uint8Array;labels:Int32Array;width:number};
 export type WaterNavigationRequest={status:'pending'}|{status:'ready';navigation:WaterNavigation};
 type Key={world:Game['world'];banks:Game['world']['bankTerrain'];state:Game['state'];walk:Uint8Array;revision:number;size:number;waterY:number;seaTideY:number;baseWaterY:number;heights:Float32Array;water?:Float32Array;terrainRevision:number;height:Game['height'];waterAt:Game['waterAt'];customTime:number|undefined;bodyRevision:number};
@@ -13,9 +15,11 @@ type Snapshot={key:Key;walkCopy:Uint8Array;heightCopy:Float32Array;waterCopy?:Fl
 type Completed={key:Key;navigation:WaterNavigation;outputCopy:Uint8Array};
 type Built={navigation:WaterNavigation;snapshot:Snapshot;base:Base};
 type Job={waterOnly:boolean;key:Key;generator:Generator<void,Built>};
-type Runtime={world:Game['world'];state:Game['state'];completed:Map<boolean,Completed>;pending:Set<boolean>;job?:Job;lastSlice:number;stepClock?:{time:number;credit:number};base?:Base;metrics:{slices:number;maximumSliceMs:number;builds:number;baseReuses:number;labelReuses:number;restarts:number}};
+type Runtime={world:Game['world'];state:Game['state'];completed:Map<boolean,Completed>;/** the last whole chart of the water, exact or a little old */recent?:{key:Key;navigation:WaterNavigation};waitingSince?:number;pending:Set<boolean>;job?:Job;lastSlice:number;stepClock?:{time:number;credit:number};base?:Base;metrics:{slices:number;maximumSliceMs:number;builds:number;baseReuses:number;labelReuses:number;restarts:number}};
 const runtimes=new WeakMap<Game,Runtime>();
 function runtime(g:Game){let r=runtimes.get(g);if(!r||r.world!==g.world||r.state!==g.state){r={world:g.world,state:g.state,completed:new Map(),pending:new Set(),lastSlice:-Infinity,metrics:{slices:0,maximumSliceMs:0,builds:0,baseReuses:0,labelReuses:0,restarts:0}};runtimes.set(g,r);}return r;}
+/** The same land and nearly the same sea: only buildings have changed since. */
+function sameShores(g:Game,k:Key){return canonical(g)&&k.customTime===undefined&&k.bodyRevision===localWaterRevision(g.world)&&k.world===g.world&&k.banks===g.world.bankTerrain&&k.state===g.state&&k.size===g.world.size&&k.baseWaterY===g.world.baseWaterY&&Math.abs(k.waterY+k.seaTideY-g.world.waterY-(g.world.seaTideY??0))<=WATER_NAVIGATION_RULES.recentTideMetres&&k.heights===g.world.heights&&k.water===g.world.waterHeights&&k.terrainRevision===g.terrainRevision()&&k.height===g.height&&k.waterAt===g.waterAt;}
 function canonical(g:Game){const p=Object.getPrototypeOf(g);return g.height===p.height&&g.waterAt===p.waterAt;}
 function key(g:Game):Key{return{world:g.world,banks:g.world.bankTerrain,state:g.state,walk:g.walk,revision:g.navigationRevision(),size:g.world.size,waterY:g.world.waterY,seaTideY:g.world.seaTideY??0,baseWaterY:g.world.baseWaterY,heights:g.world.heights,water:g.world.waterHeights,terrainRevision:g.terrainRevision(),height:g.height,waterAt:g.waterAt,customTime:canonical(g)?undefined:g.state.time,bodyRevision:localWaterRevision(g.world)};}
 function current(g:Game,k:Key){return k.bodyRevision===localWaterRevision(g.world)&&!g.state.walkDirty&&k.world===g.world&&k.banks===g.world.bankTerrain&&k.state===g.state&&k.walk===g.walk&&k.revision===g.navigationRevision()&&k.size===g.world.size&&k.waterY===g.world.waterY&&k.seaTideY===(g.world.seaTideY??0)&&k.baseWaterY===g.world.baseWaterY&&k.heights===g.world.heights&&k.water===g.world.waterHeights&&k.terrainRevision===g.terrainRevision()&&k.height===g.height&&k.waterAt===g.waterAt&&(k.customTime===undefined||k.customTime===g.state.time);}
@@ -108,7 +112,7 @@ function* build(g:Game,r:Runtime,k:Key,waterOnly:boolean):Generator<void,Built>{
  }
  return{navigation:{revision:k.revision,grid,labels,width},snapshot:s,base};
 }
-function publish(g:Game,r:Runtime,waterOnly:boolean,b:Built){if(!snapshotCurrent(g,b.snapshot)){r.metrics.restarts++;return false;}r.base=b.base;r.completed.set(waterOnly,{key:b.snapshot.key,navigation:b.navigation,outputCopy:b.navigation.grid.slice()});r.pending.delete(waterOnly);r.metrics.builds++;return true;}
+function publish(g:Game,r:Runtime,waterOnly:boolean,b:Built){if(waterOnly&&sameShores(g,b.snapshot.key))r.recent={key:b.snapshot.key,navigation:b.navigation};if(!snapshotCurrent(g,b.snapshot)){r.metrics.restarts++;return false;}if(waterOnly)r.waitingSince=undefined;r.base=b.base;r.completed.set(waterOnly,{key:b.snapshot.key,navigation:b.navigation,outputCopy:b.navigation.grid.slice()});r.pending.delete(waterOnly);r.metrics.builds++;return true;}
 /** Compatibility contract: an explicit synchronous lookup remains exact. NPC
  * opportunity callers should request preparation first to avoid cold blocking. */
 export function waterNavigation(g:Game,waterOnly=false):WaterNavigation{
@@ -122,8 +126,12 @@ export function waterNavigation(g:Game,waterOnly=false):WaterNavigation{
 export function requestWaterNavigation(g:Game,waterOnly=true):WaterNavigationRequest{
  const r=runtime(g),old=r.completed.get(waterOnly);if(old&&current(g,old.key))return{status:'ready',navigation:old.navigation};
  r.pending.add(waterOnly);tickWaterNavigationPreparation(g);
- const ready=r.completed.get(waterOnly);return ready&&current(g,ready.key)?{status:'ready',navigation:ready.navigation}:{status:'pending'};
+ const ready=r.completed.get(waterOnly);if(ready&&current(g,ready.key))return{status:'ready',navigation:ready.navigation};
+ if(waterOnly){r.waitingSince=Math.min(r.waitingSince??g.state.time,g.state.time);if(r.recent&&g.state.time-r.waitingSince>=WATER_NAVIGATION_RULES.recentAfterSeconds&&sameShores(g,r.recent.key))return{status:'ready',navigation:r.recent.navigation};}
+ return{status:'pending'};
 }
+/** For choosing where a boat might go: the exact chart if it is there, else the last one drawn of the same shores, else an exact one now. Walls and roofs built since do not move the sea. */
+export function waterChart(g:Game):WaterNavigation{const r=runtimes.get(g),old=r?.completed.get(true);if(old&&current(g,old.key))return old.navigation;return r?.recent&&r.world===g.world&&r.state===g.state&&sameShores(g,r.recent.key)?r.recent.navigation:waterNavigation(g,true);}
 /** Shared budget across both navigation modes and every caller in a frame. */
 /** Generator steps this call may run. Wall-clock mode (older worlds): as many as fit in the 2 ms slice, at most one slice per 16 ms. Shared-routes worlds: a deterministic number earned from simulated time. */
 function stepAllowance(g:Game,r:Runtime,start:number):number{
@@ -139,10 +147,18 @@ export function tickWaterNavigationPreparation(g:Game){
  let spent=0;
  try{
   while(allowance<0?performance.now()-start<WATER_NAVIGATION_RULES.sliceMilliseconds:spent++<allowance){
-   if(r.job&&!current(g,r.job.key)){r.job=undefined;r.metrics.restarts++;}
+   if(r.job&&!current(g,r.job.key)&&!(r.job.waterOnly&&(r.waitingSince!==undefined&&g.state.time-r.waitingSince>=WATER_NAVIGATION_RULES.recentAfterSeconds)&&sameShores(g,r.job.key))){r.job=undefined;r.metrics.restarts++;}
    if(!r.job){const mode=r.pending.values().next();if(mode.done)break;const k=key(g);r.job={waterOnly:mode.value,key:k,generator:build(g,r,k,mode.value)};}
    const job=r.job,result=job.generator.next();if(result.done){r.job=undefined;publish(g,r,job.waterOnly,result.value);}
   }
  }finally{r.metrics.slices++;r.metrics.maximumSliceMs=Math.max(r.metrics.maximumSliceMs,performance.now()-start);}
 }
 export function waterNavigationPreparationStatus(g:Game){const entry=runtimes.get(g),r=entry?.world===g.world&&entry.state===g.state?entry:undefined;return{pending:r?.pending.size||0,...(r?.metrics||{slices:0,maximumSliceMs:0,builds:0,baseReuses:0,labelReuses:0,restarts:0})};}
+
+const sizes=new WeakMap<WaterNavigation,Map<number,number>>();
+/** Is this water a sea to sail on, and not a pond? More than about half a hectare in one piece. */
+export function openWater(g:Game,p:{x:number;z:number}):boolean{
+ const nav=waterChart(g),cell=g.world.size/nav.width,half=g.world.size/2,label=nav.labels[Math.floor((p.z+half)/cell)*nav.width+Math.floor((p.x+half)/cell)];if(!label)return false;
+ let m=sizes.get(nav);if(!m){m=new Map();for(const l of nav.labels)if(l)m.set(l,(m.get(l)??0)+1);sizes.set(nav,m);}
+ return(m.get(label)??0)*cell*cell>5000;
+}
