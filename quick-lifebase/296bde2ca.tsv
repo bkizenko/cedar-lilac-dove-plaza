@@ -1,0 +1,35 @@
+typecheck	ok
+food-reserve.test.mjs	FAILED
+peoples-rise-fall.test.mjs	FAILED
+peoples-rise-fall.test.mjs	not ok 4 - the last of a starving people walk to a neighbour who has room, and an heir takes up the name of the fallen
+peoples-rise-fall.test.mjs	  ---
+peoples-rise-fall.test.mjs	  duration_ms: 7100.530749
+peoples-rise-fall.test.mjs	  type: 'test'
+peoples-rise-fall.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/peoples-rise-fall.test.mjs:29:1'
+peoples-rise-fall.test.mjs	  failureType: 'testCodeFailure'
+peoples-rise-fall.test.mjs	  error: 'only one still bound to a task may follow later'
+peoples-rise-fall.test.mjs	  code: 'ERR_ASSERTION'
+peoples-rise-fall.test.mjs	  name: 'AssertionError'
+peoples-rise-fall.test.mjs	  expected: true
+peoples-rise-fall.test.mjs	  actual: false
+peoples-rise-fall.test.mjs	  operator: '=='
+peoples-rise-fall.test.mjs	  stack: |-
+peoples-rise-fall.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/peoples-rise-fall.test.mjs:33:85
+peoples-rise-fall.test.mjs	    seeded (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/civs-fixture.mjs:8:160)
+mind-town.test.mjs	ok	# pass 6
+town-walls.test.mjs	FAILED
+town-walls.test.mjs	not ok 9 - siege: raiders sent at the hall break one way in through a finished wall
+town-walls.test.mjs	  ---
+town-walls.test.mjs	  duration_ms: 4325.178201
+town-walls.test.mjs	  type: 'test'
+town-walls.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:119:45'
+town-walls.test.mjs	  failureType: 'testCodeFailure'
+town-walls.test.mjs	  error: 'they break in'
+town-walls.test.mjs	  code: 'ERR_ASSERTION'
+town-walls.test.mjs	  name: 'AssertionError'
+town-walls.test.mjs	  expected: true
+town-walls.test.mjs	  actual: false
+town-walls.test.mjs	  operator: '=='
+town-walls.test.mjs	  stack: |-
+town-walls.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:128:9
+town-walls.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:7:225)
