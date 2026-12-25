@@ -1,0 +1,46 @@
+typecheck	ok
+hearth-glance.test.mjs	ok	# pass 31
+hud-docks-layout.test.mjs	FAILED
+hud-docks-layout.test.mjs	not ok 7 - rule 13: every top-level HUD control has a dock; nothing floats
+hud-docks-layout.test.mjs	  ---
+hud-docks-layout.test.mjs	  duration_ms: 8.017118
+hud-docks-layout.test.mjs	  type: 'test'
+hud-docks-layout.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/hud-docks-layout.test.mjs:82:1'
+hud-docks-layout.test.mjs	  failureType: 'testCodeFailure'
+hud-docks-layout.test.mjs	  error: |-
+hud-docks-layout.test.mjs	    The input did not match the regular expression /<Dock [\s\S]*?realm=\{[\s\S]*?small=\{<><TipsToggle\/>\{engine&&<TutorialChip engine=\{engine\}\/>\}<\/>\}/. Input:
+hud-docks-layout.test.mjs	    
+hud-docks-layout.test.mjs	    "import {skinOfTeam} from '@/game/skinState';\n" +
+hud-docks-layout.test.mjs	      "import {WallShapeControls} from '../WallShapeControls';\n" +
+hud-docks-layout.test.mjs	      "import {RoadCard} from '../RoadControls';\n" +
+hud-docks-layout.test.mjs	      "import {TownWarCard} from './TownWarCard';\n" +
+hud-docks-layout.test.mjs	      "import {PeaceSheet} from './PeaceSheet';\n" +
+hud-docks-layout.test.mjs	      "import {CampaignHistory} from '../CampaignHistory';\n" +
+hud-minimise.test.mjs	ok	# pass 11
+hud-layout-lay1.test.mjs	FAILED
+hud-layout-lay1.test.mjs	not ok 6 - handle dock starts below the Road stops card
+hud-layout-lay1.test.mjs	  ---
+hud-layout-lay1.test.mjs	  duration_ms: 1.418496
+hud-layout-lay1.test.mjs	  type: 'test'
+hud-layout-lay1.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/hud-layout-lay1.test.mjs:32:1'
+hud-layout-lay1.test.mjs	  failureType: 'testCodeFailure'
+hud-layout-lay1.test.mjs	  error: |-
+hud-layout-lay1.test.mjs	    The input did not match the regular expression /--hw-roads-bottom/. Input:
+hud-layout-lay1.test.mjs	    
+hud-layout-lay1.test.mjs	    "import {Tent,Home,Hotel,Hammer,Flame} from 'lucide-react';\n" +
+hud-layout-lay1.test.mjs	      "import type {Engine} from '../../game/engine';\n" +
+hud-layout-lay1.test.mjs	      "import {stationViews,stationsOf,type StationView} from '../../game/waystations';\n" +
+hud-layout-lay1.test.mjs	      "import './roads.css';\n" +
+hud-layout-lay1.test.mjs	      '\n' +
+hud-layout-lay1.test.mjs	      '/** Road stops disclosure in Journeys → Expeditions: one short row per known stop. No paragraphs: what it is, what is in the store, who used it. */\n' +
+soldier-controls.test.mjs	ok	# pass 7
+civ-theme.test.mjs	ok	# pass 7
+quiet-hud.test.mjs	ok	# pass 4
+late2-polish.test.mjs	ok	# pass 2
+handle-dock-layout.test.mjs	ok	# pass 7
+moment-feed.test.mjs	ok	# pass 7
+loose-body.test.mjs	ok	# pass 4
+hearth-glance-ui.test.mjs	ok	# pass 9
+compact-hud.test.mjs	ok	# pass 5
+battle-field.test.mjs	ok	# pass 11
+raider-bands.test.mjs	ok	# pass 17
