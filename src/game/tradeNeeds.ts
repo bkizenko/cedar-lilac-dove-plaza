@@ -36,8 +36,9 @@ import {ELECTRIC_RULES} from './ladder/electric';
 import {FUTURE_GOODS,FUTURE_GOOD_KINDS,futureGoodUsable,futureReserve,isFutureGood,type FutureGood} from './eras/goods';
 import {shutOff} from './eras/electric/tap';
 
-import {chooseWay,closeWaterTrade,crewFor,joinedByLand,readyTrip,tickWaterTrade,validWaterTrip,waterTradeAI,type WaterTrip} from './tradeByWater';
-import {holdOf,loadOf} from './shipHold';
+import {shareAmongShips,takeBack,chooseWay,closeWaterTrade,crewFor,joinedByLand,readyTrip,tickWaterTrade,validWaterTrip,waterTradeAI,type WaterTrip} from './tradeByWater';
+import {VOYAGES_MOST,holdOf,loadOf} from './shipHold';
+import {portScale,portsEase} from './sea/harbour';
 import {bargains,forgetSheet,leavesUs,mayGive,type Bargain,type Side} from './commerce/worth';
 import {bondOf,dealKept,faithBroken,routesOf,tickTies} from './commerce/ties';
 
@@ -87,7 +88,7 @@ export const LADDER_E_GOODS:readonly GoodKind[]=['mercury','cotton','guano','coa
 export const LADDER_F_GOODS:readonly GoodKind[]=['copperWire','dynamo','arcLamp','telegraphSet'];
 export const tradeKindsFor=(g:Game,kinds:readonly GoodKind[]=TRADE_KINDS):GoodKind[]=>(g.state.ladderC===1&&g.state.ladderD===1&&g.state.ladderE===1&&g.state.ladderF===1&&g.state.ladderG===1?[...kinds]:kinds.filter(k=>g.state.ladderF===1||!LADDER_F_GOODS.includes(k)).filter(k=>g.state.ladderG===1||!isFutureGood(k)).filter(k=>(g.state.ladderC===1||!LADDER_C_GOODS.includes(k))&&(g.state.ladderD===1||!LADDER_D_GOODS.includes(k))&&(g.state.ladderE===1||!LADDER_E_GOODS.includes(k)))).filter(k=>(k!=='flint'&&(!isWorkToolId(k)||WORK_TOOLS[k].tier!=='flint'))||age6TradeOn(g));
 const WEAPONS=['spears','bows','blades'],ITEMS=['mercury','cotton','guano','coins','oliveOil','wine','tinOre','tin','bronze','saltLoaf','lead','silver','gold','pitch','heavyRope','sailcloth','saltpetre','sulphur','blueCloth','purpleCloth','marbleSlab','broadcloth','glassPane','ink','coal','coke','pigIron','copperWire','dynamo','arcLamp','telegraphSet','flint',...FUTURE_GOOD_KINDS,'paddedArmor','cordage','basket','pottery','cloth','leather','skinClothes','hideCoat','woolCloth','woolCoat',...WORK_TOOL_IDS];
-export const TRADE_NEEDS_RULES={version:1,reviewSeconds:240,firstReviewSeconds:60,maximumMarketsCounted:3,marketFrequencyGain:.6,baseSpread:.3,spreadPerMarket:.07,minimumSpread:.04,answerDelayBase:15,answerDelayPerMeter:.04,playerAnswerSeconds:600,cooldownSeconds:600,maximumCooldownSeconds:3600,declineScale:.6,loadingSeconds:240,journeySeconds:900,hallMeters:26,maximumOffers:96,maximumObservations:64,maximumCooldowns:128,maximumReceipts:256,minimumHomeAdults:3,maximumCarriers:12,maximumEscorts:3,penHallMeters:40} as const;
+export const TRADE_NEEDS_RULES={version:1,reviewSeconds:240,firstReviewSeconds:60,maximumMarketsCounted:3,marketFrequencyGain:.6,baseSpread:.3,spreadPerMarket:.07,minimumSpread:.04,answerDelayBase:15,answerDelayPerMeter:.04,playerAnswerSeconds:600,cooldownSeconds:600,maximumCooldownSeconds:3600,declineScale:.6,loadingSeconds:240,journeySeconds:900,hallMeters:26,maximumOffers:96,maximumObservations:64,maximumCooldowns:128,maximumReceipts:256,minimumHomeAdults:3,maximumCarriers:12,/** up to this many simply go; for more, carts and beasts further off are fetched first */smallParty:3,maximumEscorts:3,penHallMeters:40} as const;
 
 export type TradeOfferPhase='proposed'|'loading'|'outbound'|'returning'|'aborting'|'complete'|'declined'|'failed';
 export type TradeReceiptStage='loaded'|'paid'|'delivered'|'refunded'|'lost';
@@ -109,8 +110,8 @@ function root(g:Game){return g.state.tradeNeeds??={version:1,teams:[],offers:[],
 function row(g:Game,team:number){const s=root(g);let r=s.teams.find(t=>t.team===team);if(!r){r={team,nextReviewAt:TRADE_NEEDS_RULES.firstReviewSeconds+team*17,proposed:0,accepted:0,declined:0,completed:0,failed:0,mix:{},categories:{},reasons:{}};s.teams.push(r);}return r;}
 function note(g:Game,team:number,reason:string){const r=row(g,team);r.reasons[reason]=(r.reasons[reason]||0)+1;}
 export {receipt as tradeReceipt,abort as abortTrade};
-/** The most of one good a trade may move: a caravan's lot on foot, the hull's hold by water. */
-export const lotCap=(o:{water?:{room:number}},k:GoodKind)=>o.water?holdOf(o.water.room,k):Math.max(TRADE_GOODS[k].maxLot,loadOf(k)*TRADE_NEEDS_RULES.maximumCarriers);
+/** The most of one good a trade may move: on foot what a full caravan carries; by water as many holds as the hull can ferry over. */
+export const lotCap=(o:{water?:{room:number}},k:GoodKind)=>o.water?holdOf(o.water.room,k)*VOYAGES_MOST:Math.max(TRADE_GOODS[k].maxLot,loadOf(k)*TRADE_NEEDS_RULES.maximumCarriers);
 function receipt(g:Game,o:TradeOffer,stage:TradeReceiptStage,team:number,kind:GoodKind,amount:number,unitId?:number,fairAmount?:number){const s=root(g);s.receipts.push({id:g.id(),offerId:o.id,time:g.state.time,stage,team,kind,amount,unitId,fairAmount});if(s.receipts.length>TRADE_NEEDS_RULES.maximumReceipts)s.receipts.splice(0,s.receipts.length-TRADE_NEEDS_RULES.maximumReceipts);}
 
 /** Coin-aware trade: a rival with a market or town hall in the Bronze Age keeps a purse of coins (one per three adults, at least 12 per
@@ -175,8 +176,8 @@ function removeStock(g:Game,team:number,k:GoodKind,n:number,byLand:boolean,dish?
 
 // ---- Markets (read from building state; no economy file is edited).
 export function marketCount(g:Game,team:number){return Math.min(TRADE_NEEDS_RULES.maximumMarketsCounted,g.state.buildings.filter(b=>b.team===team&&b.type==='market'&&b.hp>0&&g.finished(b)).length);}
-export function tradeReviewSeconds(g:Game,team:number){return TRADE_NEEDS_RULES.reviewSeconds/(1+TRADE_NEEDS_RULES.marketFrequencyGain*marketCount(g,team))/villagePersonality(g,team).sociability/innOften(g,team)/(fairNow(g,team)?2:1)*(gatesShut(g,team)?1.6:1);}
-export function tradeSpread(g:Game,a:number,b:number){return Math.max(TRADE_NEEDS_RULES.minimumSpread,TRADE_NEEDS_RULES.baseSpread-.16*bondOf(g,a,b)-(roadJoins(g,g.campOf(a),g.campOf(b))?.12:0)-TRADE_NEEDS_RULES.spreadPerMarket*Math.min(TRADE_NEEDS_RULES.maximumMarketsCounted,marketCount(g,a)+marketCount(g,b))-mintedTrade(g,a)-mintedTrade(g,b)-(fairNow(g,a)||fairNow(g,b)?.06:0)+(gatesShut(g,a)||gatesShut(g,b)?.08:0));}
+export function tradeReviewSeconds(g:Game,team:number){return TRADE_NEEDS_RULES.reviewSeconds/(1+TRADE_NEEDS_RULES.marketFrequencyGain*marketCount(g,team))/villagePersonality(g,team).sociability/innOften(g,team)/(fairNow(g,team)?2:1)/(1+.6*portScale(g,team))*(gatesShut(g,team)?1.6:1);}
+export function tradeSpread(g:Game,a:number,b:number){return Math.max(TRADE_NEEDS_RULES.minimumSpread,TRADE_NEEDS_RULES.baseSpread-.16*bondOf(g,a,b)-(roadJoins(g,g.campOf(a),g.campOf(b))?.12:0)-TRADE_NEEDS_RULES.spreadPerMarket*Math.min(TRADE_NEEDS_RULES.maximumMarketsCounted,marketCount(g,a)+marketCount(g,b))-mintedTrade(g,a)-mintedTrade(g,b)-.14*portsEase(g,a,b)-(fairNow(g,a)||fairNow(g,b)?.06:0)+(gatesShut(g,a)||gatesShut(g,b)?.08:0));}
 
 // ---- Observed trust and risk.
 function pairHistory(g:Game,a:number,b:number){const offers=(g.state.tradeNeeds?.offers||[]).filter(o=>(o.from===a&&o.to===b)||(o.from===b&&o.to===a));return{done:offers.filter(o=>o.phase==='complete').length,lost:offers.filter(o=>o.carriersLost+o.escortsLost>0).reduce((n,o)=>n+o.carriersLost+o.escortsLost,0)};}
@@ -218,7 +219,7 @@ export function proposeTradeOffer(g:Game,from:number,to:number,give:GoodKind,get
  const outgoing=root(g).offers.filter(o=>OPEN.includes(o.phase)&&o.from===from);
  if(outgoing.some(o=>o.to===to)||(!player&&outgoing.length>=1+marketCount(g,from)+Math.min(3,routesOf(g,from).length)))return no('already-trading');
  const spread=tradeSpread(g,from,to),wg=tradeWorth(g,from,give),wt=tradeWorth(g,to,get),declines=declineRow(g,from,to,give,get)?.declines??0,scale=Math.pow(TRADE_NEEDS_RULES.declineScale,declines);
- const need=Math.max(1,Math.ceil(Math.min(wantAmount??tradeNeed(g,from,get,to),player?lotCap(way,get):Math.min(TRADE_GOODS[get].maxLot,lotCap(way,get)))*scale));
+ const need=Math.max(1,Math.ceil(Math.min(wantAmount??tradeNeed(g,from,get,to),player||way.water?lotCap(way,get):TRADE_GOODS[get].maxLot)*scale));
  let giveAmt=Math.ceil(need*wt/wg/(1-spread));const surplus=(player?tradeStock(g,from,give):tradeSurplus(g,from,give))-promisedStock(g,from,give);
  // The player names the amount it offers from what it actually holds; NPCs offer only beyond reserve.
  if(player){if(!Number.isFinite(playerGiveAmount)||playerGiveAmount!<1)return no('invalid');giveAmt=Math.floor(playerGiveAmount!);if(giveAmt>surplus)return no('no-surplus');if(giveAmt>lotCap(way,give))return no('too-large');}
@@ -272,7 +273,8 @@ export function reviewTradeOf(g:Game,team:number):boolean{
  if(partners.some(p=>roadJoins(g,g.campOf(team),g.campOf(p.id))))r.nextReviewAt-=tradeReviewSeconds(g,team)*.3; // a road brings the next caravan sooner
  if(routesOf(g,team).length)r.nextReviewAt-=tradeReviewSeconds(g,team)*.3; // an agreed route is walked regularly
  forgetSheet(g,team);
- const all=partners.flatMap(p=>bargains(g,team,p.id,{},4)).filter(b=>!cooling(g,b.from,b.to,b.give.kind,b.get.kind)&&!learnedBlock(g,b.from,b.to,b.give.kind,b.get.kind)).sort((x,y)=>Math.min(y.gainFrom,y.gainTo)*(y.standing?1.3:1)-Math.min(x.gainFrom,x.gainTo)*(x.standing?1.3:1));
+ const pull=(b:Bargain)=>Math.min(b.gainFrom,b.gainTo)*(b.standing?1.3:1)*(1+.3*portScale(g,b.to)); // a good harbour draws trade
+ const all=partners.flatMap(p=>bargains(g,team,p.id,{},4)).filter(b=>!cooling(g,b.from,b.to,b.give.kind,b.get.kind)&&!learnedBlock(g,b.from,b.to,b.give.kind,b.get.kind)).sort((x,y)=>pull(y)-pull(x));
  for(const b of all.slice(0,8))if(proposeBargain(g,b).ok)return true;
  note(g,team,'no-match');return false;}
 export function reviewTradeNeeds(g:Game){
@@ -359,7 +361,7 @@ function planLandCarriers(g:Game,o:TradeOffer,pool:Unit[],availableAdults:number
   return null;
  }
  const nearby=collect(nearbyLoads);
- if(nearby&&nearby.length<=availableAdults)return nearby;
+ if(nearby&&nearby.length<=Math.min(availableAdults,TRADE_NEEDS_RULES.smallParty))return nearby;
  // Keep ordinary trips in their existing order. A larger trip can use available
  // transport farther from the cache, including when the two legs have different limits.
  const loads=nearbyLoads.concat(pool.slice(limit).map(describe));
@@ -383,8 +385,19 @@ export function tradeAnswerBlocker(g:Game,offer:TradeOffer|number):string{
  if(!o||o.phase!=='proposed')return'not-open';
  return qualifies(g,o)||commitPlan(g,o,true).blocker;}
 function commit(g:Game,o:TradeOffer){
+ // A cargo bigger than one ship's hold sails in as many ships as are free, together.
+ const parts=o.water&&o.phase==='proposed'?shareAmongShips(g,o,knownSettlementSite(g,o.to,o.from)):[];
+ if(parts.length){const s=root(g),first=commitOne(g,o);if(first){for(const p of parts)takeBack(o,p);delete o.water?.convoy;return first;}
+  for(const p of parts){s.offers.push(p);if(commitOne(g,p)){s.offers.pop();
+    // no crew for this one: its share goes with the first ship on a further voyage
+    const a=removeStock(g,o.from,p.give.kind,p.give.amount,false,p.give.dish);if(!a.ok)continue;const b=removeStock(g,o.to,p.get.kind,p.get.amount,false,p.get.dish);if(!b.ok){addStock(g,o.from,p.give.kind,p.give.amount,undefined,undefined,a.foodLots);continue;}
+    takeBack(o,p);mergeLots(o.give,a.foodLots);mergeLots(o.get,b.foodLots);}}
+  return'';}
+ return commitOne(g,o);}
+function mergeLots(side:TradeSide,lots?:CarriedFoodLots){if(!lots)return;const all=side.foodLots??={};for(const k of FOOD_KINDS)if(lots[k])all[k]=(all[k]||0)+lots[k]!;}
+function commitOne(g:Game,o:TradeOffer){
  const t=g.tribe(o.from),plan=commitPlan(g,o);if(plan.blocker!=='')return plan.blocker;
- const {home,pool,carriers,pg,pt,trip}=plan as CommitReady;if(trip)o.water=trip;else delete o.water;
+ const {home,pool,carriers,pg,pt,trip}=plan as CommitReady;if(trip)o.water={...trip,...(o.water?.convoy!==undefined?{convoy:o.water.convoy}:{})};else delete o.water;
  const gs=removeStock(g,o.from,o.give.kind,o.give.amount,!trip,o.give.dish);if(!gs.ok)return'proposer-short';
  const ts=removeStock(g,o.to,o.get.kind,o.get.amount,!trip,o.get.dish);if(!ts.ok){addStock(g,o.from,o.give.kind,o.give.amount,gs.animals,undefined,gs.foodLots);return'partner-short';}
  forgetSheet(g,o.from);forgetSheet(g,o.to);o.give.animals=gs.animals;o.get.animals=ts.animals;o.give.foodLots=gs.foodLots;o.get.foodLots=ts.foodLots;o.give.penId=pt;o.get.penId=pg;o.reserved=true;
@@ -599,7 +612,7 @@ export function validTradeNeedsState(s:GameState){
   const members=[...(o.carriers||[]),...(o.escorts||[])];if(new Set(members).size!==members.length||new Set(o.ready||[]).size!==(o.ready||[]).length||(o.ready||[]).some((id:number)=>!members.includes(id)))return false;
   if(['outbound','returning','aborting'].includes(o.phase))for(const id of o.carriers||[]){const res=(o.lines||[]).filter((l:TradeLine)=>l.unitId===id&&TRADE_GOODS[l.kind]?.cat==='resource');const its=(o.lines||[]).filter((l:TradeLine)=>l.unitId===id&&TRADE_BULK_ITEMS.includes(l.kind));const u=s.units.find(u=>u.id===id);for(const l of its){const want=its.filter((x:TradeLine)=>x.kind===l.kind).reduce((n:number,x:TradeLine)=>n+x.amount,0);if(!u||Math.abs(((u.itemCargo as Record<string,number>|undefined)?.[l.kind]||0)-want)>1e-6)return false;}if(!res.length)continue;if(!u||res.length>1||u.carryType!==res[0].kind||Math.abs(u.carry-res[0].amount)>1e-6)return false;}
   if(!phases.includes(o.phase)||!Number.isInteger(o.from)||!Number.isInteger(o.to)||o.from<0||o.from>=teams||o.to<0||o.to>=teams||o.from===o.to||!TRADE_GOODS[o.give.kind]||!TRADE_GOODS[o.get.kind]||!fin(o.give.amount)||!fin(o.get.amount)||!fin(o.fairGet)||!fin(o.spread,1)||!fin(o.risk,1)||!fin(o.trust,1)||!fin(o.createdAt)||!fin(o.answerAt)||!o.hall||!Number.isFinite(o.hall.x)||!Number.isFinite(o.hall.z)||Math.abs(o.hall.x)>1e5||Math.abs(o.hall.z)>1e5)return false;
-  if(!Array.isArray(o.carriers)||!Array.isArray(o.escorts)||!Array.isArray(o.lines)||!Array.isArray(o.ready)||o.carriers.length>TRADE_NEEDS_RULES.maximumCarriers||o.escorts.length>TRADE_NEEDS_RULES.maximumEscorts)return false;
+  if(!Array.isArray(o.carriers)||!Array.isArray(o.escorts)||!Array.isArray(o.lines)||!Array.isArray(o.ready)||o.carriers.length>(o.water?20:TRADE_NEEDS_RULES.maximumCarriers)||o.escorts.length>TRADE_NEEDS_RULES.maximumEscorts)return false;
   const open=ACTIVE.includes(o.phase);if(!open&&(o.carriers.length||o.escorts.length||o.lines.length))return false;if(open&&!o.reserved)return false;
   if(!validWaterTrip(o.water,s)||!validTradeQuote(o))return false;
   for(const side of [o.give,o.get])if(side.foodLots!==undefined&&(side.kind!=='food'||!validFoodLots(side.foodLots,side.amount,o.water?TRADE_FOOD_RULES.maximumUnits:LAND_FOOD_ESCROW_LIMIT)))return false;

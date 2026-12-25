@@ -1,10 +1,13 @@
 import type {Game} from '@/game/sim';
+import {reserveSeconds} from '@/game/settlement';
 import {harvestNote} from '../firstHarvest';
 import {explorationFinds,type ExplorationFind} from '@/game/explorationFinds';
 import {achievementFact} from '@/game/achievementFacts';
+/** Seconds after which a food warning is old news, and the reserve (seconds of meals) at which it no longer holds. */
+export const FOOD_NEWS={stale:240,eased:420} as const;
 export type Moment={
  id:string;at:number;title:string;body:string;kind:'discovery'|'urgent'|'major'|'ordinary';
- find?:ExplorationFind;point?:{x:number;z:number};expires?:number;panel?:'halls'|'realm';craft?:boolean;silent?:boolean;
+ find?:ExplorationFind;point?:{x:number;z:number};expires?:number;panel?:'halls'|'realm'|'food';craft?:boolean;silent?:boolean;/** a warning about the larder: told with today's stores beside it */food?:boolean;
 };
 const memory:Record<string,string>={
  FIRST_FIRE:'Your people have built their first hearth. Keep a supply of wood nearby.',
@@ -44,12 +47,19 @@ export function readMoments(g:Game,journal=true):Moment[]{
   if(r.expiresAt!==undefined&&r.expiresAt<=s.time)continue;
   const halls=r.cause.startsWith('settlements:')||r.cause.startsWith('settlements-party');
   if(r.severity!=='alarm'&&!(r.severity==='decision'&&r.expiresAt!==undefined)&&r.cause!=='settlements:autonomous')continue;
+  if(r.cause==='food:outlook'){
+   // The card is for a warning that still holds. Once the larder is good again, or a season has gone, only the journal keeps it.
+   if(!journal&&(s.time-r.at>FOOD_NEWS.stale||reserveSeconds(g,0)>FOOD_NEWS.eased))continue;
+   rows.push({id:'report-'+r.id,at:r.at,title:/^Food crisis/.test(r.text)?'Food is running out':'Food will run short',body:journal?r.text:shortFood(r.text),kind:'urgent',point:r.jump,panel:'food',food:true});continue;
+  }
   rows.push({id:'report-'+r.id,at:r.at,title:r.severity==='alarm'?'Village report':halls?'A hall needs your answer':'A decision awaits',body:r.text,kind:'urgent',expires:r.expiresAt,point:r.jump,panel:halls?'halls':'realm'});
  }
  return rows.sort((a,b)=>b.at-a.at);
 }
-export const NEWS_TIMING={milestone:6,cooldown:90,urgent:12} as const;
-export type Feed={seen:Set<string>;queue:Moment[];remaining:number;cooldown:number;time:number};
+/** One plain sentence: what is wrong. The counts of the last days stay in the journal. */
+export const shortFood=(text:string)=>{const t=text.replace(/^Food (crisis|shortage ahead): /,'').replace(/ Recent: .*$/,''),one=t.match(/^.*?[.!?](?=\s|$)/)?.[0]??t;const said=one.length<=120?one:one.replace(/[:;(].*$/,'').trimEnd()+'.';return said.charAt(0).toUpperCase()+said.slice(1);};
+export const NEWS_TIMING={milestone:6,cooldown:90,urgent:12,hold:30} as const;
+export type Feed={seen:Set<string>;queue:Moment[];remaining:number;cooldown:number;time:number;/** seconds a resting pointer has kept the card */held?:number};
 export function startFeed(rows:Moment[],time:number):Feed{
  return {seen:new Set(rows.map(r=>r.id)),queue:[],remaining:0,cooldown:0,time};
 }
@@ -61,7 +71,7 @@ export function updateFeed(prev:Feed,rows:Moment[],time:number,elapsed:number,he
  if(time<prev.time)return next;
  next.cooldown=Math.max(0,prev.cooldown-elapsed);
  const current=prev.queue[0];
- const remaining=prev.remaining-(held||!visible?0:elapsed);
+ const kept=(prev.held??0)+(held&&visible?elapsed:0),remaining=prev.remaining-(held&&kept<NEWS_TIMING.hold||!visible?0:elapsed);
  let urgent:Moment|undefined,major:Moment|undefined;
  for(const row of rows){
   if(row.expires!==undefined&&row.expires<=time)continue;
@@ -77,7 +87,7 @@ export function updateFeed(prev:Feed,rows:Moment[],time:number,elapsed:number,he
  const top=urgent??major;
  if(!top)return next;
  next.queue=[top];
- if(top.id===current?.id)next.remaining=remaining;
+ if(top.id===current?.id){next.remaining=remaining;next.held=kept;}
  else{
   next.remaining=top.kind==='urgent'?NEWS_TIMING.urgent:NEWS_TIMING.milestone;
   next.cooldown=NEWS_TIMING.cooldown;

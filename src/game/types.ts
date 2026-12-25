@@ -269,7 +269,7 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   settlementJourney?: {version:1;owner:number;siteId?:number;x:number;z:number;recordedAt:number};
   diplomaticAccount?:import('./diplomaticKnowledge').DiplomaticAccount;
   envoy?: {team:number; kind:"peace"|"trade"|"gift"|"compact"; term?:PeaceTerm;
-    treaty?:'peace'|'truce'; reply?:'accepted'|'refused'|'counter'|'expired'|'missed'; reason?:string;
+    treaty?:'peace'|'truce'; reply?:'accepted'|'refused'|'counter'|'expired'|'missed'; reason?:string;/** what the peace costs whom (campaign/terms.ts) */terms?:import('./campaign/terms').PeaceTerms;
     phase:"outbound"|"return"; talk:number; report?: {time:number; offers:TradeDeal[]}};
   sickUntil?: number;
   /** a lasting injury: walks with a limp, or lost the use of a hand */lame?: 'leg'|'hand';
@@ -348,6 +348,8 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   haulage?: HaulageKind;
   haulageWork?: HaulageWork;
   seaRaidReturn?: import("./seaRaiderReturn").SeaRaiderReturn;
+  /** the ship this person came ashore from in a war (sea/landings.ts) */
+  cameBy?: number;
   frontierArrival?: import('./frontierRaids').FrontierArrival;
   seaRaid?: {plan?:import('./raidIntent').RaidPlan;x:number;z:number;goalX:number;goalZ:number;/** the people this raid is against */team?:number;phase:"raid"|"retreat";thinkAt:number;departAt:number};
   /** The raider band this person belongs to (src/game/bands). */
@@ -448,6 +450,8 @@ export type Building = {
   townResourceFlow?:import('./townResourceDelivery').TownResourceFlow;
   /** Stone building hardened once with dressed stone and lime (masonry.ts); absent on old saves. */
   faced?:boolean;
+  /** Halls only: the peoples it belonged to before, the last one last. */
+  pastTeams?:number[];
   /** Earth piled behind and before a wall, 0..1: it swallows cannon balls (siege/banks.ts). */
   banked?:number;
   /** A way over this wall stands here now: anyone can cross (siege/defence.ts). */
@@ -508,6 +512,8 @@ export type Building = {
   /** Size tier (buildingTraits.ts). Absent = small. */
   tier?: "medium" | "large";
   raiderCamp?: boolean;
+  /** a fish pond's stock (sea/ponds.ts) */
+  pond?: import('./sea/ponds').Pond;
   /** How many raiders the player's people last counted here, and when. */
   campSeen?: {count:number;at:number};
   nextRecruitAt?:number;
@@ -537,6 +543,8 @@ export type Building = {
 };
 
 export type ResourceNode = {
+  /** fish kept in a pond: the building that owns them (sea/ponds.ts) */
+  pond?: number;
   planted?: boolean;
   id: number;
   kind: "tree" | "stone" | "forage" | "farm" | "fish" | "copper" | "iron" | "tin" | "brine" | "silverLead" | "resinPine" | "hemp" | "sulphur" | "woad" | "murex" | "marble" | "alum" | "sand" | "gall" | "coal" | "gold" | "oil" | "uranium" | "flint";
@@ -654,7 +662,7 @@ export type Tribe = {
   peaceOffer?: { from: number; term: PeaceTerm; expires: number };
   peaceTerm?: PeaceTerm;
   tributeUntil?: number;
-  tribute?: {amount:number; remaining:number; next:number; owed:number; paid:number};
+  tribute?: {amount:number; remaining:number; next:number; owed:number; paid:number;/** whom it is brought to; absent = the player's people */to?:number;/** seconds between two loads */every?:number};
   nextPeaceOffer?: number;
 };
 
@@ -728,6 +736,7 @@ export type GameState = {
   terrainInfluence?:import('./terrainInfluenceRuntime').TerrainInfluenceState;
   commanders?:import('./commanders').CommandersState;
   naval?:import('./navalPorts').NavalState;
+  /** pirates and losses at sea (sea/pirates.ts) */sea?:import('./sea/pirates').SeaState;
   rivalMissions?:import('./rivalActivity').RivalMission[];
   coastalVoyages?:import('./coastalTrade').CoastalVoyage[];
   coastalTradeReviewAt?:number;
@@ -749,6 +758,9 @@ export type GameState = {
   commons?:import('./commons').CommonsState;
   /** Rival invasion campaigns (rivalInvasion.ts). Optional; absent = none yet. */
   rivalInvasion?:import('./rivalInvasion').InvasionState;
+  /** what each people learned of taking towns: tries and wins by plan (campaign/tactics.ts) */
+  warLessons?:Record<string,import('./campaign/tactics').Lessons>;
+  warAccounts?:import('./campaign/account').WarAccount[];
   towerPlacement?:import('./towerPlatforms').TowerPlatform;
   fibre?:import('./fibre').FibreState;
   clay?:import('./pottery').ClayState;

@@ -23,6 +23,7 @@ import {isStoneCamp,stoneProgress} from '../../game/stoneStages';
 import type {FirstBuild} from '../firstHourGoals';
 import {useEffect,useLayoutEffect,useMemo,useRef,useState,type ReactNode} from 'react';
 import {SkillStrip} from './skillsCard';
+import {GrowStrip} from '../growth/GrowStrip';
 import {PeaceActions,ConquestActions,type WarCommand} from './warActions';
 import {nerveOf} from '../../game/battle';
 import './fightPanel.css';
@@ -393,8 +394,9 @@ export function SelectionCard({hud,engine,hallId=null,onOffer,onTownStores}:{hud
   {engine&&person&&<SelectedForeignVerbs engine={engine}/>}
   {stats.length>0&&<div className="hw-sel-meta">{stats.map(s=><Stat key={s.k} icon={s.icon} value={s.value} label={s.label} tone={s.tone} className="hw-chip"/>)}</div>}
   {sel.kind==='unit'&&sel.skills&&<SkillStrip card={sel.skills}/>}
+  {own&&sel.kind==='building'&&sel.completed&&engine&&sel.buildingId&&!fire&&<GrowStrip key={sel.buildingId} engine={engine} buildingId={sel.buildingId}/>}
   {own&&sel.kind==='building'&&sel.type==='farm'&&sel.completed&&engine&&fireB&&!fire&&<SelectedFieldOrders key={fireB.id} engine={engine} field={fireB}/>}
-  {info&&selectedTown===null&&!(own&&(sel.type==='pen'||sel.type==='farm')&&sel.completed)&&<p className="hw-info">{sel.info}</p>}
+  {info&&selectedTown===null&&!(own&&(sel.type==='pen'||sel.type==='farm'||sel.type==='house')&&sel.completed)&&<p className="hw-info">{sel.info}</p>}
   {!direct&&!more&&own&&sel.kind==='building'&&sel.completed&&engine?.game.state.selBld&&(n=>n&&<p className="hw-info" role="status">{n}</p>)(eraNotes(engine.game,engine.game.state.selBld))}
   {tabs.length>1&&<div className="hw-ctx" role="tablist" aria-label="Orders">{tabs.map(t=><GameTooltip key={t.id} title={t.label}><button type="button" role="tab" aria-selected={ctx===t.id} aria-label={t.label} className={cx('hw-ctx-tab',ctx===t.id&&'is-on')} onClick={()=>setTab(t.id)}>{t.icon}<span>{t.label}</span></button></GameTooltip>)}</div>}
   {ctx==='work'&&engine&&engine.game.selectedUnits().some(u=>u.reserve)&&<button type="button" className="hw-btn-wide" title="Take up the arms they keep at home" onClick={()=>engine.soldierOrder('call-up')}><Swords size={24}/>Call up</button>}
@@ -419,7 +421,7 @@ export function SelectionCard({hud,engine,hallId=null,onOffer,onTownStores}:{hud
    {person&&<><IconBtn label="Previous person" tip="Shift+," onClick={()=>cyclePerson(-1)}><ChevronLeft size={26}/></IconBtn><IconBtn label="Next person" tip="," onClick={()=>cyclePerson(1)}><ChevronRight size={26}/></IconBtn></>}
    {!direct&&<span className="hw-more"><IconBtn label={more?'Fewer orders':'More orders'} tip="Contact, equipment, storage and everything else" active={more} onClick={()=>setMore(v=>!v)}><ClipboardList size={26}/></IconBtn></span>}
   </div>
-  {(more||direct)&&<div className="hw-legacy hw-sel-more">{selectedTown!==null?<GameDisclosure key={selectedTown} label="Hall details & orders"><SelectionDetails hud={hud} engine={engine} selMin={false} onOffer={onOffer} hideJobs hideCommand={cmdOk}/></GameDisclosure>:<SelectionDetails hud={hud} engine={engine} selMin={false} onOffer={onOffer} hideJobs hideCommand={cmdOk}/>}</div>}
+  {(more||direct)&&<div className="hw-legacy hw-sel-more">{selectedTown!==null?<GameDisclosure key={selectedTown} label="Hall details & orders"><SelectionDetails hud={hud} engine={engine} selMin={false} onOffer={onOffer} hideJobs hideCommand={cmdOk} hideGrow/></GameDisclosure>:<SelectionDetails hud={hud} engine={engine} selMin={false} onOffer={onOffer} hideJobs hideCommand={cmdOk} hideGrow/>}</div>}
  </section>;
 }
 
@@ -502,7 +504,7 @@ export function MinimapCard({hud,engine,onNeighbours,phone,onClose,onCollapse}:{
   <WorldMinimap hud={hud} engine={engine} collapse={!phone&&onCollapse&&<MinimapCollapseButton onClick={onCollapse}/>} overlay={viewport=><OverlayCanvas hud={hud} engine={engine} viewport={viewport}/>}/>
   <OverlayToggles engine={engine}/>
   {known.length>0&&<div className="hw-map-neigh" role="group" aria-label="Neighbours">{known.map(t=>{const w=!t.alive?'Fallen':t.hostile?'War':t.ally?'Pact':(t.tension||0)>.52?'Tense':'Peace';return <span key={t.id} className="hw-neigh" title={`${t.name}: ${w}${t.relationStale?' (last report)':''}`}><button type="button" aria-label={`${t.name}: ${w}. Open neighbours`} onClick={onNeighbours}><i style={{background:t.alive?t.color:'#6b6256'}}/><b>{t.name}</b><em className={cx(t.hostile&&'t-bad',t.ally&&'t-good')}>{w}</em></button>
-   {t.hostile&&t.alive&&engine&&peaceOfferIssue(engine.game,t.id)===null&&<button type="button" className="hw-neigh-peace" title="Send a messenger offering peace" onClick={()=>void engine.dispatch({kind:'propose-peace',team:t.id},undefined,{notice:true})}>Offer peace</button>}
+   {t.hostile&&t.alive&&engine&&peaceOfferIssue(engine.game,t.id)===null&&<button type="button" className="hw-neigh-peace" title="See what peace would cost" onClick={()=>engine.openPeace(t.id)}>Offer peace</button>}
    {!t.hostile&&!t.ally&&t.alive&&(t.tension||0)>=.2&&engine&&<button type="button" className="hw-neigh-peace" title="Bad feeling is building. Send a messenger offering a ceasefire: ten quiet minutes with no raiding either way, and the tension cleared." onClick={()=>void engine.dispatch({kind:'propose-peace',team:t.id},undefined,{notice:true})}>Offer ceasefire</button>}
    {!t.hostile&&t.alive&&engine&&<DeclareWar name={t.name} go={()=>void engine.dispatch({kind:'declare-war',team:t.id},undefined,{notice:true})}/>}</span>;})}</div>}
  </section>;

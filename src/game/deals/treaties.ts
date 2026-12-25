@@ -6,6 +6,8 @@ import {remember} from '../societyRuntime';
 import {agreeSocietyTruce,recordSocietyContact} from '../societyRelations';
 import {answer} from './planner';
 import {halfYears,treatyIssue,type Treaty} from './rules';
+import {concludePeace,termsIssue,wouldSign} from '../campaign/terms';
+import {governsItself} from '../warLead';
 import {TALK_SECONDS,WAIT_SECONDS} from './validation';
 
 type Mission=NonNullable<Unit['envoy']>;
@@ -34,6 +36,13 @@ function conclude(g:Game,u:Unit,hall:Building,accept?:boolean){
  if(!m.treaty||m.phase!=='outbound'||m.talk<TALK_SECONDS||m.talk>=WAIT_SECONDS||
     u.hp<=0||u.prisoner||hall.team!==to||!g.finished(hall)||!g.buildingWorkReached(u,hall)||
     !recordSocietyContact(g,u,hall))return false;
+
+ if(m.terms){ // peace with a price: the one who hears it weighs it, or the player says yes or no
+  const why=termsIssue(g,m.terms);if(why){headHome(u,'missed',why);return false;}
+  const yes=to===0&&!governsItself(g.state,0)?!!accept:wouldSign(g,to,m.terms);if(!yes)return headHome(u,'refused',to===0?'Our hall declined.':'They will not have it on these terms.');
+  const terms=m.terms,id=u.id,r=concludePeace(g,terms);const back=g.state.units.find(p=>p.id===id);if(!r.ok){if(back?.envoy)headHome(back,'missed',r.reason);return false;}
+  return back?.envoy?headHome(back,'accepted','They agreed.'):true;
+ }
  const q={kind:m.treaty},issue=treatyIssue(g,from,to,q);
  if(issue){headHome(u,'missed',issue);return false;}
  const decision=to===0?{kind:accept?'yes':'no',reason:accept?'Our hall agreed.':'Our hall declined.'}
@@ -87,7 +96,7 @@ export function treatyAI(g:Game,u:Unit,dt:number){
   m.talk=Math.min(WAIT_SECONDS,m.talk+dt);
   if(m.talk>=WAIT_SECONDS)return headHome(u,'expired','The talks ended without an answer.');
   if(m.talk<TALK_SECONDS){u.workReason='Meeting at the hall';return true;}
-  if(m.team===0){u.workReason='Waiting for your answer';return true;}
+  if(m.team===0&&!(m.terms&&governsItself(g.state,0))){u.workReason='Waiting for your answer';return true;}
   return conclude(g,u,local)||headHome(u,'missed','The talks broke off.');
  }
  const news=m.reply==='accepted'?label(m)+' agreed at their hall.':

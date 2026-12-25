@@ -124,3 +124,9 @@ test('the engine and the view take what the controller applies: effective draw d
  // the render path no longer eases by itself
  assert.ok(!/drawGovernor\.observe/.test(WorldView.prototype.render.toString()),'view must not run its own governor');
 });
+
+test('the graphics chip is helped below 45 pictures a second once resolution is spent; a busy village is not blamed on it',async()=>{
+ const {GraphicsSettings,SETTINGS_RULES}=await import('../src/game/graphicsSettings.ts');
+ const eased=(work,spent)=>{const s=new GraphicsSettings(()=>{},null,{graphics:'auto',draw:'auto',trees:'auto'});let n=null;for(let i=0;i<900&&!n;i++)n=s.observe(30,true,work,spent);return !!n;};
+ assert.equal(eased(5,true),true);assert.equal(eased(5,false),false,'fewer pixels are tried first');assert.equal(eased(22,true),false,'our own code was busy');assert.ok(SETTINGS_RULES.chipBudgetMs<30);
+});

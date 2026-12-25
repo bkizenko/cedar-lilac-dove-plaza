@@ -1,0 +1,42 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> test:one
+> node --import ./scripts/game-loader.mjs --test --test-concurrency=1 scripts/stolen-cargo.test.mjs scripts/cargo-custody.test.mjs scripts/defense-retreat.test.mjs
+
+✔ production-first death preserves trade items in real parcels, including a full-table retry through ordinary corpse cleanup and reload (13505.687237ms)
+✔ real parcel recovery reserves its worker without self-interruption, direct orders release it, and legacy saves migrate only existing trips (9323.084917ms)
+✔ a wounded defender who breaks during the return still deposits the spear and delivers timber (1964.142471ms)
+✔ an automatic fallback keeps the original emergency loan and locked work (1104.834365ms)
+✔ an explicit retreat can still replace a stand-down without duplicating the weapon (622.269225ms)
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validDroppedCargoState
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validDroppedCargoState
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validDroppedCargoState
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validDroppedCargoState
+✔ raider killed carrying stolen goods: a finite parcel with the exact amount, owner remembered, nothing created or destroyed (2597.222091ms)
+✔ the owner’s nearest free adult walks there, picks up, returns to the real cache and deposits: stock restored exactly (1130.195861ms)
+✔ a parcel larger than one carry capacity takes several real trips and conserves every unit (1058.371641ms)
+✔ bounded pursuit: owner adults chase a fleeing raider within a time cap, then stand down to prior work (948.659759ms)
+✔ save and reload in the middle of retrieval: claim, walk, carry and deposit survive; strict validation passes (3208.141685ms)
+✔ old saves load: no field means no parcels; malformed state is rejected (2515.447352ms)
+✔ two units claiming one parcel never duplicate goods; unreachable and ineligible claims record reasons (1722.570117ms)
+✔ finders keepers: another team takes an unclaimed parcel only after the owner grace period; owner-first (1202.40122ms)
+✔ end to end: owners chase an armed raider, defeat it, and bring the stolen load home (1841.357883ms)
+✔ simultaneous parcels reserve distinct adults in stable order and respect unavailable hands (564.219427ms)
+✔ a recovered bulk item carrier killed on its return drops exactly the same goods, even after strict reload (1063.702345ms)
+✔ a returning robber with a full parcel table retains all marked bulk goods on the body until a local parcel slot opens (989.152055ms)
+✔ a move order preserves owned cordage through death and Continue (current pickup) (1070.507813ms)
+✔ a move order preserves owned cordage through death and Continue (legacy return) (1480.409033ms)
+✔ a move order preserves owned cordage through death and Continue (legacy return with full marks) (1641.424099ms)
+✔ a foreign finder leaves unbanded pottery on the ground until there is a mark slot (1118.490852ms)
+ℹ tests 21
+ℹ suites 0
+ℹ pass 21
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 60341.11086

@@ -81,7 +81,8 @@ export class KeyboardCommands {
       e.keys.clear();
       return;
     }
-    if (ui && !camera && !(g.state.placing&&["BracketLeft","BracketRight"].includes(code))) return;
+    // A button just clicked keeps the focus. It owns the keys that press it, not the whole keyboard: orders and views go on working.
+    if (ui && ["Enter","Space","NumpadEnter"].includes(code) && !(g.state.placing&&["BracketLeft","BracketRight"].includes(code))) return;
     if (ui && camera) {
       event.preventDefault();
       e.canvas.focus();

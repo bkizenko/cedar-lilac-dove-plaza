@@ -36,11 +36,15 @@ export const fighter=(u:Unit)=>u.hp>0&&!u.prisoner&&!u.shelterId&&u.boat?.phase!
 // -- choosing whom to strike ----------------------------------------------------------------------------------------
 const plainFacts=(u:Unit):CombatFacts=>({role:unitCombatRole(u),speed:u.speed,armoured:false,ranged:u.range>=8,cohesion:0,morale:1,advancing:true,shield:hasShield(u),longReach:u.range>=3.4,routed:isRouted(u)});
 /** Lower is better: near, easy for this weapon, already hurt, already being fought, and not crowded out. */
-export function targetScore(g:Game,u:Unit,t:Unit,d:number){
+export function targetScore(g:Game,u:Unit,t:Unit,d:number){return crowded(g,u,t,plainScore(u,t,d));}
+function plainScore(u:Unit,t:Unit,d:number){
  const gain=counterMatchup(plainFacts(u),plainFacts(t)).multiplier;
  let score=Math.max(0,d-u.range)-clamp((gain-1)*6,-4,6)-(1-t.hp/Math.max(1,t.maxHp))*3;
  if(!fighter(t)&&t.order!=='attack')score+=6;
  if(isRouted(t))score+=5;
+ return score;
+}
+function crowded(g:Game,u:Unit,t:Unit,score:number){
  let on=0;eachNear(g,t.x,t.z,6,o=>{if(o!==u&&o.team===u.team&&o.target===t&&o.range<8)on++;});
  if(u.range<8){if(on>=R.crowdMelee)score+=4+(on-R.crowdMelee)*2;}else score-=Math.min(3,on)*.6;
  return score;
@@ -48,7 +52,10 @@ export function targetScore(g:Game,u:Unit,t:Unit,d:number){
 /** The best foe among those already admitted by the ordinary rules of who may be struck. */
 export function bestTarget(g:Game,u:Unit,found:readonly {unit:Unit;d:number}[]):Unit|null{
  let best:Unit|null=null,low=Infinity;
- for(const f of found){const s=targetScore(g,u,f.unit,f.d);if(s<low-1e-9||s===low&&best&&f.unit.id<best.id){low=s;best=f.unit;}}
+ // Counting who is already on a foe is the dear part: only those who could still win are counted. A crowd never makes a foe better for a hand weapon, and by at most 1.8 for a bow.
+ const plain=found.map(f=>plainScore(u,f.unit,f.d)),gift=u.range<8?0:1.8;let first=0;for(let i=1;i<plain.length;i++)if(plain[i]<plain[first])first=i;
+ const cap=found.length?crowded(g,u,found[first].unit,plain[first])+1e-6:0;
+ for(let i=0;i<found.length;i++){if(plain[i]-gift>cap)continue;const f=found[i],s=crowded(g,u,f.unit,plain[i]);if(s<low-1e-9||s===low&&best&&f.unit.id<best.id){low=s;best=f.unit;}}
  return best;
 }
 /** Every so often a fighter whose foe is out of reach looks for a better one close by. */

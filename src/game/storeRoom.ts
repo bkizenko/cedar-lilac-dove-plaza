@@ -8,7 +8,7 @@ import {plotArea} from './plots';
 import {AGE_RULES} from './ages/table';
 import {addedFloors} from './tallBuildings';
 import {rebuiltTimes,storeFloorFactor} from './homeFloors';
-export const FOOD_ROOM={/** pits and baskets of the camp itself */camp:140,townhall:120,/** jars, chests and the family's own pit */home:90,/** one storehouse plot; larger stores hold in proportion */warehouse:600} as const;
+export const FOOD_ROOM={/** pits and baskets of the camp itself */camp:140,townhall:120,/** jars, chests and the family's own pit */home:90,/** one storehouse plot; larger stores hold in proportion */warehouse:600,/** the store on a harbour quay */quay:300} as const;
 export const homeKeepsFood=(type:string)=>type==='hut'||type==='house';
 /** Floor area of a storehouse in plots, lofts included: the one number food, logs, stone and goods room all follow. */
 export const storeArea=(b:Pick<Building,'type'|'w'|'d'>&{storeys?:number})=>plotArea(b)*storeFloorFactor(b);

@@ -18,11 +18,11 @@ function drive(g,seconds,until=()=>false){const end=g.state.time+seconds;while(g
 /** Stone and wood move only by trade here, so any change in the sum is a leak. */
 const strike=g=>{const r=proposeTradeOffer(g,1,2,'wood','stone',120);assert.ok(r.ok,r.reason);r.offer.firm=true;assert.ok(answerTradeOffer(g,r.offer.id,true,false));assert.equal(r.offer.phase,'loading',r.offer.reason);return r.offer;};
 
-test('water-hold: a bigger hull holds more, and the hold, not a porter\'s back, is the limit of the bargain',()=>{
+test('water-hold: a bigger hull holds more at once; the bargain itself may be larger than any hold',()=>{
  const g=channel();assert.equal(proposeTradeOffer(g,1,2,'wood','stone').reason,'no-land-route');
- const seen=[];for(const kind of ['scoutCanoe',undefined,'freightPunt']){g.state.boats=[];hull(g,kind);const r=proposeTradeOffer(g,1,2,'wood','stone',400);assert.ok(r.ok,r.reason);seen.push(r.offer.give.amount);
-  assert.equal(r.offer.give.amount<=holdOf(holdLoads(g.state.boats[0]),'wood'),true);assert.doesNotThrow(()=>decodeGame(structuredClone(encodeGame(g))));g.state.tradeNeeds.offers=[];}
- assert.ok(seen[0]<seen[1]&&seen[1]<seen[2],seen.join());assert.ok(seen[2]>3*TRADE_GOODS.wood.maxLot);
+ const seen=[],crossings=[];for(const kind of ['scoutCanoe',undefined,'freightPunt']){g.state.boats=[];hull(g,kind);const r=proposeTradeOffer(g,1,2,'wood','stone',400);assert.ok(r.ok,r.reason);seen.push(r.offer.give.amount);
+  crossings.push(r.offer.give.amount/holdOf(holdLoads(g.state.boats[0]),'wood'));assert.doesNotThrow(()=>decodeGame(structuredClone(encodeGame(g))));g.state.tradeNeeds.offers=[];}
+ assert.ok(crossings[0]>crossings[1]&&crossings[1]>crossings[2],crossings.join());assert.ok(seen.every(n=>n>3*TRADE_GOODS.wood.maxLot),seen.join());
  assert.ok(holdLoads({hullClass:'freightPunt',planId:'sailTrader'})>holdLoads({hullClass:'freightPunt'}));
 });
 
