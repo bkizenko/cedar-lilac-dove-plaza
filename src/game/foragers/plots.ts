@@ -9,8 +9,7 @@ import {ecologicalConditionsAt,provinceAt} from '../ecologicalProvinces';
 import {riverDistance,soilQuality} from '../ecology';
 import {yearSecondsOf} from '../calendarPacing';
 import {isDependent,reserveSeconds} from '../settlement';
-import {hasTaskCommitment} from '../workCommitments';
-import {isRivalTeam} from '../factions';
+import {canLend,giveBack,lend,selfRun} from '../lend';
 import {lifeEvent} from '../communities';
 import {personName} from '../people';
 import {setCarriedFood} from '../tradeFood';
@@ -89,25 +88,16 @@ export function pickGround(g:Game,team:number,kind:CropKind):P|null{
 }
 
 /* ---------- hands ---------- */
-type Was={order:Unit['order'];job:Unit['job'];lock:boolean;node:Unit['node']};
-const was=new WeakMap<Unit,Was>();
-const selfRun=(g:Game,team:number)=>team===0?g.state.autoWorkEnabled!==false:isRivalTeam(team);
-function canWork(g:Game,u:Unit,team:number,picked=false):boolean{
- return u.team===team&&u.hp>u.maxHp*.35&&u.type==='worker'&&!u.militia&&!u.prisoner&&!isDependent(g,u)&&!u.emergency&&!u.recalled&&!u.resting&&!u.shelterId&&!u.boat&&!u.expedition&&!u.envoy&&!u.scout&&!u.visit&&!u.trade&&!u.foundingJourney&&!u.tributeJourney&&u.buildOrder===undefined&&!u.constructionQueue&&u.drill==null&&u.escortId===undefined&&!u.standingGuard
-  &&u.carry===0&&!Object.values(u.itemCargo??{}).some(n=>(n??0)>0)&&!hasTaskCommitment(u)&&(picked||!u.jobLock||u.job==='food'&&u.order==='gather')&&['idle','hold','gather'].includes(u.order)&&(picked||!u.stationOnArrival);
-}
 function hand(g:Game,team:number,p:P,picked?:number):Unit|undefined{
  const farmHand=(u:Unit)=>u.order==='gather'&&u.node&&'type'in u.node&&u.node.type==='farm'?1:0;
- return g.state.units.filter(u=>(picked===undefined||u.id===picked)&&canWork(g,u,team,picked!==undefined)&&g.workBoard.connected(g,u.x,u.z,p.x,p.z)).sort((a,b)=>farmHand(a)-farmHand(b)||Number(a.order==='gather')-Number(b.order==='gather')||dist(a,p)-dist(b,p)||a.id-b.id)[0];
+ return g.state.units.filter(u=>(picked===undefined||u.id===picked)&&canLend(g,u,team,picked!==undefined)&&g.workBoard.connected(g,u.x,u.z,p.x,p.z)).sort((a,b)=>farmHand(a)-farmHand(b)||Number(a.order==='gather')-Number(b.order==='gather')||dist(a,p)-dist(b,p)||a.id-b.id)[0];
 }
 function send(g:Game,u:Unit,p:Plot,why:string){
- const keep:Was={order:u.order,job:u.job,lock:u.jobLock,node:u.node};g.interruptMission(u);was.set(u,keep);p.who=u.id;p.by=personName(u);u.studyCrop=p.kind;u.node=null;u.target=null;u.order='hold';u.workReason=why;g.invalidateRoute(u);
+ lend(g,u);p.who=u.id;p.by=personName(u);u.studyCrop=p.kind;u.workReason=why;
 }
 /** Back to what they were doing. */
 function release(g:Game,u:Unit,p?:Plot){
- if(p&&p.who===u.id)delete p.who;u.studyCrop=undefined;const w=was.get(u);was.delete(u);u.workReason=undefined;
- if(w&&w.order==='gather'&&(w.lock||!selfRun(g,u.team))){u.order='gather';u.job=w.job;u.jobLock=w.lock;u.node=w.node&&(!('amount'in w.node)||w.node.amount>0)?w.node:null;if(!u.node)u.order='idle';}
- else u.order=w?.order==='hold'&&!selfRun(g,u.team)?'hold':'idle';
+ if(p&&p.who===u.id)delete p.who;u.studyCrop=undefined;giveBack(g,u);
 }
 export const plotOfUnit=(g:Game,u:Unit)=>u.studyCrop?plotsOf(g).find(p=>p.who===u.id&&p.team===u.team):undefined;
 

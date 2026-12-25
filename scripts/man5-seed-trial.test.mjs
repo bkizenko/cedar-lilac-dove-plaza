@@ -6,6 +6,7 @@ import {FULL_HEARTHWILD_FLAGS} from '../src/game/startOptions.ts';
 import {trialSamples} from '../src/game/cultivation.ts';
 import {runKnowledgeAction,knowledgeReport} from '../src/game/knowledge.ts';
 import {planPlayerCookingHearth} from '../src/game/cerealProcessing.ts';
+import {plotsOf} from '../src/game/foragers/plots.ts';
 import {farmingProgress} from '../src/game/farmingProgress.ts';
 const fresh=()=>{const g=new Game();g.reset(-1533393147,21,{preset:'random',size:1560,difficulty:'normal',yearLength:600,geologyVersion:1,forestEcologyVersion:1,mountainVersion:1,...FULL_HEARTHWILD_FLAGS});g.enterIsland();return g;};
 const mine=g=>g.state.units.filter(u=>u.team===0&&u.hp>0);
@@ -13,17 +14,17 @@ test('BT15-4: manual trial re-seats an idle experimenter after an encounter-styl
  const g=fresh();assert.equal(g.state.worldOptions?.flowFieldVersion,1);assert.equal(g.state.autoWorkEnabled,false);
  const t=g.tribe(0);t.cropSamples={...(t.cropSamples||{}),tubers:trialSamples(g,0)+1};
  const r=runKnowledgeAction(g,'trial:tubers');assert.ok(r.accepted,r.reason);
- for(let i=0;i<40;i++)g.step(.34);
- const exp=mine(g).find(u=>u.studyCrop==='tubers');assert.ok(exp,'experimenter seated');
- const p0=t.cropTrial.progress;assert.ok(p0>0,'trial progressed '+p0);
+ for(let i=0;i<4;i++)g.step(.34);
+ const plot=plotsOf(g,0).find(p=>!p.spill&&p.kind==='tubers'),exp=mine(g).find(u=>u.studyCrop==='tubers');assert.ok(plot,'a patch is marked');assert.ok(exp,'experimenter seated');assert.equal(plot.who,exp.id);
+ const p0=plot.dug;assert.ok(p0<1);
  // what encounters.ts does to a speaker: interruptMission (clears studyCrop) then an unrelated order
  g.interruptMission(exp);exp.order='idle';exp.node=null;exp.target=null;
  assert.ok(!mine(g).some(u=>u.studyCrop),'trial orphaned');
- assert.match(farmingProgress(g).detail,/Resume seed trial/);
+ assert.match(farmingProgress(g).detail,/in the ground/);
  let reseated=false;for(let i=0;i<300&&!reseated;i++){g.step(.34);reseated=mine(g).some(u=>u.studyCrop==='tubers');}
  assert.ok(reseated,'an adult was re-seated without the player pressing Resume');
- for(let i=0;i<300&&!t.cultivated?.includes('tubers');i++)g.step(.34);
- assert.ok(t.cultivated?.includes('tubers'),'the resumed trial completed (progress was '+p0+')');
+ for(let i=0;i<300&&plot.dug<1;i++)g.step(.34);
+ assert.equal(plot.dug,1,'the seed is in the ground (digging was at '+p0+')');
  assert.deepEqual(g.simulationErrors,[]);
 });
 test('BT15-5: an unknown crop with no samples, patches or trial does not offer to found a hall',()=>{

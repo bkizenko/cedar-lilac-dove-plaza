@@ -6,7 +6,7 @@ import {ensureMethodsState,knows,work} from './helpers/eras.mjs';
 import {muddle,memoryRoom,memoryNote,writtenHold,writtenRoom,writtenDeal,canRead,newsDelay,WRITING} from '../src/game/eras/writing/index.ts';
 import {termLeft} from '../src/game/eras/state.ts';
 import {storageLossFactor} from '../src/game/extensions.ts';
-import {readCounter,evidenceMissing,methodDef,methodStage,reviewMethodHolders,lapseGraceSeconds,topicsOf,tinkerDay,tinkerWork,resolveMethodTrials} from '../src/game/methods/index.ts';
+import {readCounter,evidenceMissing,methodDef,methodStage,reviewMethodHolders,lapseGraceSeconds,topicsOf,tinkerDay,tinkerWork,resolveMethodTrials,dropTry} from '../src/game/methods/index.ts';
 import {agePeace,planAgeBuilding,serviceLine,workAgeBuildings} from '../src/game/ages/runtime.ts';
 import {buildingEraIssue} from '../src/game/methodGates.ts';
 import {productionIssue} from '../src/game/production.ts';
@@ -69,6 +69,6 @@ test('small news from a far town comes late, alarms and letters do not; a save k
 for(const team of [0,1])test(`${team?'a rival':'the player on Auto'} comes to seals, tallies and lists by itself once there is too much to remember`,()=>{
  const f=ageFixture(team,1),{g,t}=f;g.state.autoWorkEnabled=true;knows(f,'metal.oreSmelting','metal.forgeHearth');for(const u of f.people){u.order='idle';recordPractice(g,u,'toolmaking',1);const x=unitRecord(u).x.toolmaking;x[0]=x[2]=3000;}
  const day=simulationDaySeconds,m=g.state.methods.teams[String(team)];let days=0;
- for(;days<400&&!methodWorks(m['record.lists']);days++){Object.assign(t,{food:6000,wood:3000,stone:1500,foodLots:{provisions:6000}});t.items.clay=20;g.state.time+=day;resolveMethodTrials(g);tinkerDay(g,team);tinkerWork(g,team);}
+ for(;days<400&&!methodWorks(m['record.lists']);days++){Object.assign(t,{food:6000,wood:3000,stone:1500,foodLots:{provisions:6000}});t.items.clay=20;g.state.time+=day;/* a day is long enough for the walk and the work of any try (scripts/discovery.test.mjs follows one step by step) */for(const r of Object.values(m))if(r.pending?.need)r.pending.work=r.pending.need;for(const u of g.state.units)if(u.tryWork?.left!==undefined)dropTry(g,u);resolveMethodTrials(g);tinkerDay(g,team);tinkerWork(g,team);}
  assert.ok(methodWorks(m['record.seals'])&&methodWorks(m['record.tallies']),`${days} days`);assert.ok(methodWorks(m['record.lists']),'and at last lists');
 });

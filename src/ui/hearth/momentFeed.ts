@@ -1,6 +1,11 @@
 import type {Game} from '@/game/sim';
 import {harvestNote} from '../firstHarvest';
 import type {CropKind} from '@/game/types';
+import {methodDef} from '@/game/methods/defs';
+import {stageWorks} from '@/game/methods/state';
+import {methodHow} from '@/game/methods/news';
+import {methodBenefit} from '@/game/methods/benefits';
+import {personName} from '@/game/people';
 import {cropName,FAILED,LEARNT,seedStory} from '@/game/foragers/plots';
 import {explorationFinds,type ExplorationFind} from '@/game/explorationFinds';
 import {achievementFact} from '@/game/achievementFacts';
@@ -40,7 +45,7 @@ export function readMoments(g:Game,journal=true):Moment[]{
   const silent=key==='FIRST_FIELD'||key==='FIRST_FIRE'||(a.group==='Buildings'&&key!=='FIRST_BOAT');
   rows.push({id:'deed-'+key,at,silent,kind:major?'major':'ordinary',title:a.title,body:memory[key]??("Achieved · "+a.text),craft:['FIRST_POT','FIRST_COAT','FIRST_LEATHER','FIRST_WOOL_CLOTH'].includes(key)});
  }
- rows.push(...seedMoments(g));
+ rows.push(...seedMoments(g),...methodMoments(g));
  for(const r of s.realm?.reports??[]){
   // Volunteer decisions have their own dedicated countdown and buttons.
   if(!journal&&r.cause==='settlements:volunteers')continue;
@@ -50,6 +55,13 @@ export function readMoments(g:Game,journal=true):Moment[]{
   rows.push({id:'report-'+r.id,at:r.at,title:r.severity==='alarm'?'Village report':halls?'A hall needs your answer':'A decision awaits',body:r.text,kind:'urgent',expires:r.expiresAt,point:r.jump,panel:halls?'halls':'realm'});
  }
  return rows.sort((a,b)=>b.at-a.at);
+}
+/** A new way that works, and a try that failed. */
+export function methodMoments(g:Game):Moment[]{
+ const out:Moment[]=[],now=g.state.time;for(const [id,m] of Object.entries(g.state.methods?.teams['0']??{})){const d=methodDef(id);if(!d)continue;const name=d.name.replace(/\s*\([^)]*\)/g,'');
+  if(m.workingAt!==undefined&&stageWorks(m.stage)&&now-m.workingAt<3600){const u=g.state.units.find(u=>u.id===m.holders[0]);out.push({id:`way-${id}-${Math.round(m.workingAt)}`,at:m.workingAt,kind:'major',title:`New: ${name.toLowerCase()}`,body:`${u?personName(u):'Somebody'} learnt it ${methodHow(d,m)}. We can now ${methodBenefit(d)}.`,...(u?{point:{x:u.x,z:u.z}}:{})});}
+  if(m.lastFault&&m.lastFailedAt!==undefined&&!stageWorks(m.stage))out.push({id:`try-${id}-${Math.round(m.lastFailedAt)}`,at:m.lastFailedAt,kind:'ordinary',title:`${name}: not yet`,body:`${m.lastFault[0].toUpperCase()+m.lastFault.slice(1)}. Now we know.`});}
+ return out;
 }
 /** What the people found out about plants, each told once: it grows by the heap, a try went wrong, the first harvest of their own. */
 export function seedMoments(g:Game):Moment[]{

@@ -15,7 +15,7 @@ import type {CarryStyleId} from './carryStyles';
 
 /** The Unit fields read (all optional so tests and the archive can build partial units). */
 export type UnitLike={id:number;type:string;team:number;x:number;y:number;z:number;vx:number;vz:number;facing:number;hp:number;order:string;r?:number;range?:number;cd?:number;rof?:number;carry?:number;/** Unit.carryType: the cargo kind (food, wood, stone, copper, iron) that sets how it is carried */carryType?:string;militia?:boolean;
- node?:unknown;target?:{x:number;z:number;r?:number}|null;plantingWork?:unknown;haulage?:string;boat?:{phase?:string};warming?:boolean;/** Unit.workReason: the sim's own 'Warming up by the lit hearth' marks a unit warming at a lit fire */workReason?:string;studyCrop?:string;stride?:number;maturesAt?:number;ageT?:number;
+ node?:unknown;target?:{x:number;z:number;r?:number}|null;plantingWork?:unknown;haulage?:string;boat?:{phase?:string};warming?:boolean;/** Unit.workReason: the sim's own 'Warming up by the lit hearth' marks a unit warming at a lit fire */workReason?:string;studyCrop?:string;tryWork?:{method:string};stride?:number;maturesAt?:number;ageT?:number;
  copperStudy?:{paused?:boolean}|null;husbandryWork?:unknown;weaponWork?:{paused?:boolean}|null;farmToolWork?:unknown;tamingWork?:unknown;haulageWork?:unknown;shelterId?:number};
 export type ProjectLike={phase:string;recipe:string;progress:number;blockedReason?:string};
 export type AnimContext={time:number;/** game speed multiplier; the stride cycle is paced in real seconds so fast-forward does not alias */timeScale?:number;project?:ProjectLike;fireLit?:boolean;/** carried amount over capacity, 0..1 */load:number;/** the farm building the unit works, from its real crop record */farm?:{ripened?:boolean;planted?:number;tended?:number}|null;/** how this person carries the load (carryStyles.carryStyleFor); absent = the generic carry posture */carry?:{style:CarryStyleId;mass:number}|null;/** the posed building's work clip (workCues.clipForWorkAnim), a fallback for recipes without their own clip */workClip?:ClipId};
@@ -43,6 +43,7 @@ export function activityFor(u:UnitLike,ctx:AnimContext):Activity{
  }
  // somebody at a patch of seed: digging it in, weeding, reaping
  if(u.studyCrop&&u.order==='hold'&&!moving){a.order='gather';a.fieldAction=/^Reaping/.test(u.workReason??'')?'harvest':/^Putting/.test(u.workReason??'')?'plant':'till';}
+ if(u.tryWork&&u.order==='hold'&&!moving){a.productionPhase='working';a.recipe=u.tryWork.method;}
  a.warming=(!!u.warming||u.workReason==='Warming up by the lit hearth')&&!moving;a.fireLit=ctx.fireLit;
  return a;
 }

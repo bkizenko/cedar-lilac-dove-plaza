@@ -73,7 +73,9 @@ export type MethodState={
  /** P1: when the last holder was lost with no record in store (lapse grace clock) */
  orphanedAt?:number;
  /** P1: a paid trial in progress: who makes it and when it resolves */
- pending?:{makerId:number;readyAt:number;startedAt:number};
+ pending?:{makerId:number;readyAt:number;startedAt:number;/** work-seconds it takes and those done so far; absent in older saves and with an army afield, where time alone decides */need?:number;work?:number};
+ /** the person the player named for it */by?:number;
+ /** what went wrong the last time, and when */lastFault?:string;lastFailedAt?:number;
 };
 export type Bounty={id:number;team:number;/** method id or family the prize is for */target:{methodId:string}|{family:MethodFamily};escrow:ItemStock&Partial<Record<ResKind,number>>;postedAt:number;expiresAt?:number};
 export type MethodsState={
@@ -86,6 +88,7 @@ export type MethodsState={
  bounties:Bounty[];
  /** team -> when its next age became due (ages.ts); absent = none due */
  agesDue?:Record<string,number>;
+ /** how many hands the player spares for trying things: 0 none, 1 some (the default), 2 many */spare?:0|1|2;
 };
 
 export function emptyMethodsState():MethodsState{return{version:1,teams:{},problems:[],bounties:[]};}
@@ -108,7 +111,9 @@ export function sanitizeMethodState(m:unknown,time:number,liveUnits:Set<number>)
  if(m.workingAt!==undefined&&fin(m.workingAt))out.workingAt=clamp(m.workingAt,firstAt,t);
  if(Number.isSafeInteger(m.uses)&&m.uses>0)out.uses=m.uses;
  if(fin(m.orphanedAt))out.orphanedAt=clamp(m.orphanedAt,0,t);
- const pd=m.pending;if(obj(pd)&&Number.isSafeInteger(pd.makerId)&&fin(pd.readyAt)&&fin(pd.startedAt)&&pd.readyAt>=0&&pd.readyAt<=t+1e7)out.pending={makerId:pd.makerId,readyAt:pd.readyAt,startedAt:clamp(pd.startedAt,0,t)};
+ const pd=m.pending;if(obj(pd)&&Number.isSafeInteger(pd.makerId)&&fin(pd.readyAt)&&fin(pd.startedAt)&&pd.readyAt>=0&&pd.readyAt<=t+1e7)out.pending={makerId:pd.makerId,readyAt:pd.readyAt,startedAt:clamp(pd.startedAt,0,t),...(fin(pd.need)&&pd.need>0&&pd.need<=1e5?{need:pd.need,work:fin(pd.work)?clamp(pd.work,0,pd.need):0}:{})};
+ if(Number.isSafeInteger(m.by)&&liveUnits.has(m.by))out.by=m.by;
+ if(typeof m.lastFault==='string'&&m.lastFault.length<=120&&fin(m.lastFailedAt)){out.lastFault=m.lastFault;out.lastFailedAt=clamp(m.lastFailedAt,0,t);}
  return out;
 }
 /** Repairs state.methods in place. A wholly malformed record is removed (feature off), never a load failure. */
@@ -132,6 +137,7 @@ export function sanitizeMethodsState(s:GameState){
   const out:Bounty={id:b.id,team:b.team,target,escrow,postedAt:clamp(b.postedAt,0,Math.max(0,s.time))};if(fin(b.expiresAt))out.expiresAt=b.expiresAt;
   ids.add(b.id);bounties.push(out);
  }
- s.methods={version:1,teams,problems,bounties};
+ s.methods={version:1,teams,problems,bounties,...(raw.spare===0||raw.spare===2?{spare:raw.spare}:{})};
+ for(const u of Array.isArray(s.units)?s.units:[]){const w=u?.tryWork as unknown;if(w!==undefined&&(!obj(w)||!validMethodId(w.method)||w.left!==undefined&&!(fin(w.left)&&w.left<=1e4)))delete u.tryWork;}
  if(obj(raw.agesDue)){const due:Record<string,number>={};for(const[k,v]of Object.entries(raw.agesDue))if(teams[k]&&fin(v)&&v>=0)due[k]=Math.min(v,s.time);if(Object.keys(due).length)s.methods.agesDue=due;}
 }

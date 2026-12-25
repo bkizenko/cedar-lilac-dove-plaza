@@ -38,7 +38,7 @@ export function rankMeans(g:Game,team:number,wall:Building,from:{x:number;z:numb
 const LESSONS:readonly string[]=['fort.ladders','fort.mantlet','fort.batteringRam','fort.ramp','fort.mining'];
 export function wallTeaches(g:Game,team:number,much=.5):void{
  if(!methodsOn(g)||!teamTracked(g,team))return;const id=LESSONS.find(m=>!methodWorking(g,team,m));if(!id)return;
- const r=ensureMethodRecord(g,team,id);if(!r)return;r.ceiling=1;r.insight=Math.min(1,r.insight+much);if(r.insight>=1&&!r.pending)beginMethodTrial(g,team,id);
+ const r=ensureMethodRecord(g,team,id);if(!r)return;r.ceiling=1;r.insight=Math.min(1,r.insight+much);if(r.insight>=1&&!r.pending)beginMethodTrial(g,team,id,{afield:true});
 }
 type Watch={at:number;study?:SiegeStudy;asked?:boolean};
 const watches=new WeakMap<Game,Map<number,Watch>>();

@@ -97,7 +97,7 @@ import {soldierHeart} from './eras/shared/state';
 import {governanceJobMul,governanceDmgMul,advanceGovernance} from './governance';
 import {practiceBuilder,PRACTICE_BUILDER_RULES} from './autoLabour';
 import {isStoneCamp,stoneProgress,updateStoneStage,updateStoneStages} from './stoneStages';
-import {FLINT_WORDS,flintGround,flintOpen,placeFlint,tickFlint} from './flint';import {ensureForagersState} from './foragers/index';import {foragersOn,notePicked} from './foragers/state';import {cropName,plantName,plotsOn} from './foragers/plots';import {leaveCamp,seasonCampAI} from './foragers/camps';import {reasonToSow,trialReserve,tendWhilePicking} from './foragers/tending';import {wayNext} from './foragers/ways';
+import {FLINT_WORDS,flintGround,flintOpen,placeFlint,tickFlint} from './flint';import {ensureForagersState} from './foragers/index';import {foragersOn,notePicked} from './foragers/state';import {cropName,plantName,plotsOn} from './foragers/plots';import {tryWorkAI} from './methods/tries';import {leaveCamp,seasonCampAI} from './foragers/camps';import {reasonToSow,trialReserve,tendWhilePicking} from './foragers/tending';import {wayNext} from './foragers/ways';
 import {serveBatchOrders} from './batchOrders';
 import {enableSkillModel,advanceSkillDay,gatherSkillStep,personSkillCard,villageSkillCard,recordPractice} from './skillRuntime';
 import {bracedFront,mountedApproach,skirmishStep,strikeRecovery} from './combatSpacing';
@@ -2464,7 +2464,7 @@ export class Game {
     u.tributeJourney=undefined;u.buildOrder=undefined;u.escortId=undefined;u.demobilizing=undefined;u.returnAfterCombat=undefined;u.massRaidTarget=undefined;
     releaseTradeReservation(this,u);
     u.resting=undefined;u.envoy=undefined;u.searchJob=undefined;u.recalled=undefined;u.scout=undefined;u.visit=undefined;
-    u.foundingJourney=undefined;u.drill=undefined;delete u.drillHall;delete u.drillField;u.studyCrop=undefined;u.emergency=undefined;
+    u.foundingJourney=undefined;u.drill=undefined;delete u.drillHall;delete u.drillField;u.studyCrop=undefined;delete u.tryWork;u.emergency=undefined;
     u.trade=null;u.tradeTeam=0;u.procurement=undefined;u.customOffer=undefined;u.shelterId=undefined;
     if(u.expedition)u.expedition.returning=false;
     if(u.weaponWork)u.weaponWork.paused=true;
@@ -5473,6 +5473,7 @@ export class Game {
     if(visitorAI(this,u,dt))return;
     if(delegationAI(this,u,dt))return;
     if(cropStudyAI(this,u,dt))return;
+    if(tryWorkAI(this,u,dt))return;
     if(copperStudyAI(this,u,dt))return;
     if(plantingAI(this,u,dt))return;
     if(weaponWorkAI(this,u,dt))return;

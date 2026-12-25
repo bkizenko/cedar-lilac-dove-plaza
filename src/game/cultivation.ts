@@ -99,8 +99,9 @@ export function secondCropHint(g:Game,team=0):string{
   const alt=sp.others[0];return `All ${sp.fields} fields grow ${sp.single} and ripen together: set some to ${alt} (field panel, Next spring) so a bad year or a rotting store does not take everything.`;
  }
  const need=trialSamples(g,team),ready=sp.samplesHome[0];
- if(ready)return `A second crop spreads the harvest: ${Math.floor(t?.cropSamples?.[ready]||need)} ${sampleNoun(ready)} samples are home (a trial uses ${need}), open Ages and press Test ${ready} cultivation.`;
- if(g.tribe(team).cropTrial)return '';
+ if(ready)return `A second crop spreads the harvest: ${Math.floor(t?.cropSamples?.[ready]||need)} ${sampleNoun(ready)} samples are home (a trial uses ${need}), ${plotsOn(g)?'try them in the ground':`open Ages and press Test ${ready} cultivation`}.`;
+ if(g.tribe(team).cropTrial||plotsOf(g,team).some(p=>!p.spill&&!p.dead))return '';
+ if(plotsOn(g))return 'A second crop spreads the harvest: bring home another wild food plant and try it in the ground.';
  return `A second crop spreads the harvest: press Find and gather crop seeds (Ages, Knowledge) for ${need*2} wild crop food, then Test it (${need} samples).`;
 }
 export function collectSamples(u:Unit,n:ResourceNode,food:number){
