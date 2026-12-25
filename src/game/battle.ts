@@ -180,7 +180,7 @@ export function breakAndRun(g:Game,u:Unit,why:string){
  const to=safetyFrom(g,u,foesAround(g,u,R.senseMeters));
  const back=u.withdraw;
  // A shared mission or campaign keeps its own books; everything private is dropped on the spot.
- if(!u.emergency&&!u.societyMissionId&&u.massRaidTarget===undefined&&!u.returnAfterCombat&&!u.seaRaid)g.interruptMission(u);
+ if(!u.emergency&&!u.demobilizing&&!u.societyMissionId&&u.massRaidTarget===undefined&&!u.returnAfterCombat&&!u.seaRaid)g.interruptMission(u);
  delete u.playerTactical;if(back)u.withdraw=back;u.rout={since:g.state.time,feltAt:g.state.time,x:to.x,z:to.z,why};
  u.target=null;u.attackDestination=null;u.order='move';u.tx=to.x;u.tz=to.z;u.nerve=0;u.workReason=why+' — running';
  if(u.seaRaid&&u.seaRaid.phase!=='retreat'){u.seaRaid.phase='retreat';if(u.seaRaid.plan)u.seaRaid.plan.reason='Withdrawing: the band has broken';}
@@ -225,8 +225,12 @@ export function withdrawFighters(g:Game,units:readonly Unit[],by:'order'|'judged
  const px=home.x+dx/d*stand,pz=home.z+dz/d*stand,cols=Math.max(3,Math.ceil(Math.sqrt(list.length)*1.4));
  list.forEach((u,i)=>{
   const slot=g.nearestWalk(u,px+((i%cols)-(cols-1)/2)*1.7*(dz/d)-Math.floor(i/cols)*1.7*(dx/d),pz-((i%cols)-(cols-1)/2)*1.7*(dx/d)-Math.floor(i/cols)*1.7*(dz/d))??{x:px,z:pz};
-  g.interruptMission(u);delete u.rout;
-  u.withdraw={x:slot.x,z:slot.z,since:g.state.time,by};u.pillage=-1;u.target=null;u.node=null;u.attackDestination=null;u.stationOnArrival=u.team===0?true:undefined;
+  // A wounded defender can rally after the raid has ended. Automatic
+  // fallback only takes over movement until the weapon return can resume.
+  const returning=by==='judged'&&(u.demobilizing||u.emergency?.autoArmed);
+  if(!returning)g.interruptMission(u);
+  delete u.rout;
+  u.withdraw={x:slot.x,z:slot.z,since:g.state.time,by};u.pillage=-1;u.target=null;u.node=null;u.attackDestination=null;u.stationOnArrival=u.team===0&&!returning?true:undefined;
   u.order='move';u.tx=slot.x;u.tz=slot.z;u.workReason='Falling back';
  });
  return list.length;

@@ -44,6 +44,12 @@ export function boatCrew(g:Game,id:number){
  let crew=cache.boats.get(id);if(!crew){crew=g.state.units.filter(u=>u.boat?.id===id);cache.boats.set(id,crew);}return crew.filter(u=>u.hp>0&&u.boat?.id===id);
 }
 export function beginRiverboat(g:Game,dock:number,team=0,unitId?:number,hullClass?:NewBoatClass){
+ // Existing docks may predate the placement check or have lost launch water.
+ const site=g.state.buildings.find(b=>b.id===dock&&b.team===team&&b.type==='dock'&&b.hp>0);
+ if(site&&!riverboatWaterPoint(g,site.x,site.z)){
+  if(team===0)g.banner('No clear launch water here. Choose another dock or wait for deeper water.',4);
+  return false;
+ }
  if(hullClass){if((g.state.boats??[]).filter(b=>b.team===team&&b.hp>0).length>=12)return false;const pending=g.state.haulageProjects?.find(p=>p.team===team&&p.work.hullOrder?.class===hullClass&&p.work.hullOrder.mode==='build');if(pending)return pending.work.paused?resumeHaulageProject(g,pending.id,unitId,dock):false;const issue=boatClassIssue(g,hullClass,team);if(issue){if(team===0)g.banner(issue,4);return false;}const s=BOAT_CLASSES[hullClass];return beginHaulageWork(g,'canoe',team,dock,unitId,{version:1,class:hullClass,mode:'build',paid:{wood:s.wood,stone:s.stone,cordage:s.cordage}});}
  const t=g.tribe(team);if(t.wood<BOAT_COST.wood||t.stone<BOAT_COST.stone){if(team===0)g.banner('Riverboat needs 40 logs and 4 stone',4);return false;}
  if((g.state.boats||[]).filter(b=>b.team===team&&b.hp>0).length>=12){if(team===0)g.banner('Twelve vessels already need crews',4);return false;}
@@ -54,10 +60,12 @@ export function beginRiverboat(g:Game,dock:number,team=0,unitId?:number,hullClas
  if(team===0)g.banner('Building a five-seat riverboat at the dock',4);return true;
 }
 export function riverboatWaterPoint(g:Game,x:number,z:number,radius=18){
- for(let r=0;r<=radius;r+=2)for(let i=0;i<24;i++){
+ for(let r=0;r<=radius;r+=2)for(let i=0;i<(r===0?1:24);i++){
   const a=i*Math.PI/12,px=x+Math.cos(a)*r,pz=z+Math.sin(a)*r;
   if(Math.abs(px)>(g.world.size/2)-5||Math.abs(pz)>(g.world.size/2)-5)continue;
-  if([[-1.5,0],[1.5,0],[0,-3],[0,3]].every(([dx,dz])=>g.height(px+dx,pz+dz)<g.waterAt(px+dx,pz+dz)+.1))return {x:px,z:pz};
+  if(g.height(px,pz)>=g.waterAt(px,pz)+.1)continue;
+  if(g.height(px-1.5,pz)<g.waterAt(px-1.5,pz)+.1&&g.height(px+1.5,pz)<g.waterAt(px+1.5,pz)+.1&&
+     g.height(px,pz-3)<g.waterAt(px,pz-3)+.1&&g.height(px,pz+3)<g.waterAt(px,pz+3)+.1)return {x:px,z:pz};
  }
  return null;
 }

@@ -44,6 +44,13 @@ test('actual source resident walks a finite wood load to another town, reloads m
  assert.ok(drive(g,240,()=>townMaterialMovement(g,cap).received.wood===10),JSON.stringify({reason:actor.workReason,order:actor.order,x:actor.x,z:actor.z,carry:actor.carry}));
  assert.equal(actor.carry,0);assert.equal(g.tribe(0).wood,10);assert.equal(townMaterialMovement(g,far).sent.wood,10);assert.equal(townMaterialMovement(g,cap).inTransit.wood,0);
  assert.equal(actor.order,'move');assert.equal(actor.workReason,'Returning to the source town after material delivery');
+ const receipts=g.state.simulationEvents.recent.filter(e=>e.kind==='cargo_delivered'&&e.actorId===id);
+ assert.equal(receipts.length,1);
+ assert.equal(receipts[0].storeId,destId);
+ assert.equal(receipts[0].amount,10);
+ assert.equal(receipts[0].resource,'wood');
+ assert.equal(actor.homeHall,sourceId);
+ console.log(JSON.stringify({shipment:receipts[0],homeHall:actor.homeHall}));
  assert.ok(Math.hypot(actor.x-start.x,actor.z-start.z)>TOWN_RESOURCE_RULES.maxRange*.5);save(g);
  const snapshot=JSON.stringify(encodeGame(g));for(let i=0;i<10;i++)townMaterialMovement(g,cap);assert.equal(JSON.stringify(encodeGame(g)),snapshot);
  console.log(JSON.stringify({physicalDistance:Math.hypot(actor.x-start.x,actor.z-start.z),arrivalTime:g.state.time,actor:id,source:sourceId,destination:destId,arrivedWood:townMaterialMovement(g,cap).received.wood}));

@@ -1,0 +1,56 @@
+TAP version 13
+# (node:13604) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: finders keepers: another team takes an unclaimed parcel only after the owner grace period; owner-first
+not ok 1 - finders keepers: another team takes an unclaimed parcel only after the owner grace period; owner-first
+  ---
+  duration_ms: 1367.359875
+  type: 'test'
+  location: '<repo>/.play/amb25/base/scripts/bounded.mjs:137:1'
+  failureType: 'testCodeFailure'
+  error: 'Clock stopped at 0.1 ended lose'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    drive (file://<repo>/.play/amb25/base/scripts/bounded.mjs:19:188)
+    TestContext.<anonymous> (file://<repo>/.play/amb25/base/scripts/bounded.mjs:140:2)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: end to end: owners chase a nearby thief, kill it, and bring the stolen load home
+not ok 2 - end to end: owners chase a nearby thief, kill it, and bring the stolen load home
+  ---
+  duration_ms: 8241.109125
+  type: 'test'
+  location: '<repo>/.play/amb25/base/scripts/bounded.mjs:145:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    thief died
+
+    true !== false
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: false
+  actual: true
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/.play/amb25/base/scripts/bounded.mjs:148:9)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 0
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 12932.98
+exit 1

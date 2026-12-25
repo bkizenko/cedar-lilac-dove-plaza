@@ -90,6 +90,7 @@ function takeLocalDefenseWeapon(g:Game,u:Unit){
  const t=g.tribe(u.team),material=(t.items?.steelBlade||0)>0&&t.age>=4?'steelBlade':(t.items?.ironBlade||0)>0?'ironBlade':(t.items?.bronzeBlade||0)>0?'bronzeBlade':undefined;
  const kind=material||t.blades>0?'swordsman':t.spears>0?'spearman':t.bows>0?'archer':null;
  if(!kind)return false;
+ const observed=g.observeDefenseKit?.('borrow',u,local.drop);
  if(material)t.items![material]!--; else if(kind==='swordsman')t.blades--; else if(kind==='spearman')t.spears--; else t.bows--;
  const d=UNITS[kind];
  deferConstructionForDefense(g,u);
@@ -102,6 +103,7 @@ function takeLocalDefenseWeapon(g:Game,u:Unit){
  u.emergency.autoArmed=true;
  completeWeaponKit(g,u);
  defenseMobilizationStatus(g).weaponsTaken++;
+ observed?.();
  return true;
 }
 function armForLocalDefense(g:Game,u:Unit,foes:Unit[],dt:number){if(u.type!=='worker'||isDependent(g,u)||u.hp<u.maxHp*DEFENSE_RULES.healthyFraction||!u.emergency?.defending||!weaponAvailable(g,u.team))return false;if(takeLocalDefenseWeapon(g,u))return false;if(u.escortId!==undefined||u.conflictIntent==='occupy'||u.conflictIntent==='capture'||foes.some(e=>Math.hypot(e.x-u.x,e.z-u.z)<DEFENSE_RULES.armingDangerMetres))return false;const target=armingTarget(g,u);if(!target)return false;if(!u.emergency.rush&&u.emergency.rallyHall===undefined)u.target=null;u.order='move';u.tx=target.spot.x;u.tz=target.spot.z;u.workReason='Defense horn — walking to the cache to take an available weapon';g.steer(u,dt);return true;}

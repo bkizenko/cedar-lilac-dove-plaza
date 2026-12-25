@@ -1,0 +1,37 @@
+{
+  "scope": "Controlled finite paid-hull/crew paused-save scenarios",
+  "cases": [
+    {
+      "case": "local complete moored crew",
+      "boatId": 799,
+      "captainId": 788,
+      "paidWood": 40,
+      "paidStone": 4,
+      "hullHealthRetained": 300,
+      "cargoRetained": 5,
+      "boatAndCrewTeam": 1,
+      "actualWaterEvidenceRetained": 70.00000000000001,
+      "elapsedSeconds": 155.19999999999973
+    },
+    {
+      "case": "distant sailing crew",
+      "boatId": 799,
+      "captainId": 788,
+      "retainedOriginalTeam": 0,
+      "cargoRetained": 5,
+      "actualWaterMeters": 71.07052256561401,
+      "elapsedSeconds": 154.79999999999976
+    },
+    {
+      "case": "mixed local crew",
+      "boatId": 799,
+      "crewIds": [
+        788,
+        790
+      ],
+      "retainedOriginalTeam": 0,
+      "cargoRetained": 5,
+      "elapsedSeconds": 154.39999999999978
+    }
+  ]
+}

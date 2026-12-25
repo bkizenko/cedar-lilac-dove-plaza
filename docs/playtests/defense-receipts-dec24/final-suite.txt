@@ -1,0 +1,403 @@
+TAP version 13
+# {"scenario":"paid NPC coastal round trip","team":1,"partner":2,"boatId":710,"actorId":690,"elapsed":160.59999999999516,"metrics":{"boardings":2,"landings":2,"sailMeters":13.735294419105987,"walkMeters":18.493355596435187,"foodUsed":0.6367071319433236,"waterUsed":0.15119999999999953,"offered":12,"received":7,"delivered":7,"returned":1},"automaticDispatch":true,"paidHull":{"wood":40,"stone":4,"workSeconds":150},"saveAtSea":true,"legacyPaidVoyageWithoutNewMemoryResumed":true,"saveWithForeignCargoBeforeHomeCredit":true,"interruptionResumed":true,"paidNeed":{"type":"fibreWorkshop","wood":8,"stone":2},"scope":"Controlled disconnected-shore fixture with fixed existing docks and observed partner; not autonomous dock/fleet commissioning or natural-map frequency"}
+# {"scenario":"visiting dock builder","actorId":690,"dockId":716,"dockPaidAt":220.09999999999178,"returnedAt":479.50000000004053,"hullPaidAt":490.10000000004294,"elapsed":580.1000000000633,"metrics":{"reviews":5,"blockedReviews":2,"dockPayments":1,"hullPayments":1,"hullsLaunched":0,"cacheArrivals":0},"before":[180,36],"after":[140,32]}
+# {"scenario":"ordinary NPC dock and hull commissioning through physical voyage","elapsed":388.10000000001975,"initialEndowment":{"wood":220,"stone":36,"food":800,"adults":8,"huts":2,"birthsDeferred":true},"commission":{"version":1,"id":714,"team":1,"partner":2,"phase":"ready","reason":"The builder loaded trade goods at the home cache for the new boat","metrics":{"reviews":2,"blockedReviews":0,"dockPayments":1,"hullPayments":1,"hullsLaunched":1,"cacheArrivals":1},"dockId":715,"actorId":690,"projectId":720,"boatId":722},"voyage":{"boardings":2,"landings":2,"sailMeters":89.88938412640755,"walkMeters":73.33570751599112,"foodUsed":1.1891937437883244,"waterUsed":0.2823999999999999,"offered":12,"received":7,"delivered":7,"returned":1},"saveDuringPaidHull":true,"scope":"Controlled observed coasts; no boats or source docks exist initially; unrelated development review waits; no supplies granted after start"}
+# (node:23276) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: paid NPC hull and same captain physically barter across disconnected shores, save at sea and bring finite goods home
+ok 1 - paid NPC hull and same captain physically barter across disconnected shores, save at sea and bring finite goods home
+  ---
+  duration_ms: 4789.864417
+  type: 'test'
+  ...
+# Subtest: a growing port pays for both homes and the dock from its original stores
+ok 2 - a growing port pays for both homes and the dock from its original stores
+  ---
+  duration_ms: 2305.072792
+  type: 'test'
+  ...
+# Subtest: a visiting builder keeps the trade load across Continue and funds one hull after returning
+ok 3 - a visiting builder keeps the trade load across Continue and funds one hull after returning
+  ---
+  duration_ms: 6187.794167
+  type: 'test'
+  ...
+# Subtest: ordinary NPC opportunity review pays and builds its own local dock and hull, then loads and completes a physical voyage
+ok 4 - ordinary NPC opportunity review pays and builds its own local dock and hull, then loads and completes a physical voyage
+  ---
+  duration_ms: 4032.19575
+  type: 'test'
+  ...
+# Subtest: a loaded captain physically walks from a distant home cache and saves before boarding without losing cargo
+ok 5 - a loaded captain physically walks from a distant home cache and saves before boarding without losing cargo
+  ---
+  duration_ms: 2733.978791
+  type: 'test'
+  ...
+# Subtest: two rival crews pay for separate hulls, physically exchange opposite surplus and return useful finite cargo
+ok 6 - two rival crews pay for separate hulls, physically exchange opposite surplus and return useful finite cargo
+  ---
+  duration_ms: 1893.325042
+  type: 'test'
+  ...
+# Subtest: a small paid boat can use an actually observed beach without requiring a foreign formal dock
+ok 7 - a small paid boat can use an actually observed beach without requiring a foreign formal dock
+  ---
+  duration_ms: 2361.812375
+  type: 'test'
+  ...
+# Subtest: an unpaid blocked player-port preference reconsiders an observed reachable rival without replacing the paid own dock
+ok 8 - an unpaid blocked player-port preference reconsiders an observed reachable rival without replacing the paid own dock
+  ---
+  duration_ms: 1934.8565
+  type: 'test'
+  ...
+# Subtest: cache arrival releases the builder with no cargo when housing left no exportable surplus or a hull is promised
+ok 9 - cache arrival releases the builder with no cargo when housing left no exportable surplus or a hull is promised
+  ---
+  duration_ms: 1079.849417
+  type: 'test'
+  ...
+# (node:23277) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: native issued move waits while paused, then measures physical travel and actual arrival separately from eligibility
+ok 10 - native issued move waits while paused, then measures physical travel and actual arrival separately from eligibility
+  ---
+  duration_ms: 7960.435833
+  type: 'test'
+  ...
+# Subtest: native gathering measures a real resource decrement and delivered first load; explicit override releases the actual owner
+ok 11 - native gathering measures a real resource decrement and delivered first load; explicit override releases the actual owner
+  ---
+  duration_ms: 6197.438666
+  type: 'test'
+  ...
+# Subtest: native paid construction measures actual work and completion without changing terrain or paying twice
+ok 12 - native paid construction measures actual work and completion without changing terrain or paying twice
+  ---
+  duration_ms: 4424.083292
+  type: 'test'
+  ...
+# Subtest: native paid work records real paused simulation seconds, resets explicitly on reload, then measures useful resumed work and actual delivery
+ok 13 - native paid work records real paused simulation seconds, resets explicitly on reload, then measures useful resumed work and actual delivery
+  ---
+  duration_ms: 5314.371208
+  type: 'test'
+  ...
+# Subtest: actual paid native site and actor contention reports rejected reservations and steal attempts while retaining both original owners and all paid goods
+ok 14 - actual paid native site and actor contention reports rejected reservations and steal attempts while retaining both original owners and all paid goods
+  ---
+  duration_ms: 4697.614125
+  type: 'test'
+  ...
+# Subtest: read model and eligibility refuse synthetic execution credit; retained history is bounded and defensive copies cannot alter authority
+ok 15 - read model and eligibility refuse synthetic execution credit; retained history is bounded and defensive copies cannot alter authority
+  ---
+  duration_ms: 2056.241459
+  type: 'test'
+  ...
+# Subtest: native chopping between yield ticks is actual useful work and never an awaiting-executor block
+ok 16 - native chopping between yield ticks is actual useful work and never an awaiting-executor block
+  ---
+  duration_ms: 2179.802625
+  type: 'test'
+  ...
+# Subtest: native passive maturation advances the real paid milk batch as normal waiting, without inflating blocked work
+ok 17 - native passive maturation advances the real paid milk batch as normal waiting, without inflating blocked work
+  ---
+  duration_ms: 5324.228625
+  type: 'test'
+  ...
+# (node:23332) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: local presence requires a living resident near their own hall
+ok 18 - local presence requires a living resident near their own hall
+  ---
+  duration_ms: 0.619417
+  type: 'test'
+  ...
+# Subtest: an empty hall, old receipts and repeated loads do not inflate active town work
+ok 19 - an empty hall, old receipts and repeated loads do not inflate active town work
+  ---
+  duration_ms: 1.747125
+  type: 'test'
+  ...
+# Subtest: partial checkpoint keeps the campaign and journal cursor but needs fresh receipts
+ok 20 - partial checkpoint keeps the campaign and journal cursor but needs fresh receipts
+  ---
+  duration_ms: 12699.250375
+  type: 'test'
+  ...
+# Subtest: a carrier on the home side of a border cannot count the neighboring warehouse as local work
+ok 21 - a carrier on the home side of a border cannot count the neighboring warehouse as local work
+  ---
+  duration_ms: 0.548833
+  type: 'test'
+  ...
+# strict replay delivery {"actor":4862,"resource":"wood","amount":28,"at":100.29999999999858,"spears":1}
+# strict replay delivery {"actor":4862,"resource":"food","amount":40,"at":198.799999999993,"spears":1}
+# strict replay delivery {"actor":4862,"resource":"wood","amount":11,"at":71.40000000000022,"spears":1}
+# (node:23337) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: on native terrain, an actual post-raid marcher keeps the civilian job and weapon custody across strict reload with Auto enabled
+ok 22 - on native terrain, an actual post-raid marcher keeps the civilian job and weapon custody across strict reload with Auto enabled
+  ---
+  duration_ms: 7798.626459
+  type: 'test'
+  ...
+# Subtest: manual stand-down does not strip a standing guard or an already trained early-age spear
+ok 23 - manual stand-down does not strip a standing guard or an already trained early-age spear
+  ---
+  duration_ms: 1985.527958
+  type: 'test'
+  ...
+# Subtest: a new job selected during a return survives a strict save and reload without a second spear
+ok 24 - a new job selected during a return survives a strict save and reload without a second spear
+  ---
+  duration_ms: 9240.843875
+  type: 'test'
+  ...
+# Subtest: an unarmed hostile neighbour cannot pin a post-raid weapon return after reload
+ok 25 - an unarmed hostile neighbour cannot pin a post-raid weapon return after reload
+  ---
+  duration_ms: 5928.040125
+  type: 'test'
+  ...
+# {"auto":false,"wave":1,"outcome":[{"id":2830,"hp":19.07728245706345,"initial":92,"withdrawing":true},{"id":2831,"hp":1.5868860402536988,"initial":92,"withdrawing":true}],"raidEndedAt":2.400000000000001,"stoodDownAt":13.999999999999966,"armed":12,"spears":12,"deliveries":[{"hall":2792,"storeId":2793,"storeType":"warehouse","actor":2818,"at":73.70000000000009,"resource":"food","amount":40},{"hall":2778,"storeId":2779,"storeType":"warehouse","actor":2811,"at":79.79999999999974,"resource":"food","amount":40}]}
+# {"auto":false,"wave":2,"outcome":[{"id":2833,"hp":17.969632552022915,"initial":92,"withdrawing":true},{"id":2834,"hp":7.44185680788184,"initial":92,"withdrawing":true}],"raidEndedAt":85.19999999999943,"stoodDownAt":96.2999999999988,"armed":12,"spears":12,"deliveries":[{"hall":2792,"storeId":2792,"storeType":"townhall","actor":2823,"at":144.0999999999961,"resource":"food","amount":40},{"hall":2778,"storeId":2778,"storeType":"townhall","actor":2815,"at":148.09999999999587,"resource":"food","amount":40}]}
+# {"auto":true,"wave":1,"outcome":[{"id":2830,"hp":19.07728245706345,"initial":92,"withdrawing":true},{"id":2831,"hp":1.5868860402536988,"initial":92,"withdrawing":true}],"raidEndedAt":2.400000000000001,"stoodDownAt":13.999999999999966,"armed":12,"spears":12,"deliveries":[{"hall":2792,"storeId":2793,"storeType":"warehouse","actor":2818,"at":73.70000000000009,"resource":"food","amount":40},{"hall":2778,"storeId":2779,"storeType":"warehouse","actor":2811,"at":79.79999999999974,"resource":"food","amount":40}]}
+# {"auto":true,"wave":2,"outcome":[{"id":2833,"hp":17.969632552022915,"initial":92,"withdrawing":true},{"id":2834,"hp":7.44185680788184,"initial":92,"withdrawing":true}],"raidEndedAt":85.19999999999943,"stoodDownAt":96.2999999999988,"armed":12,"spears":12,"deliveries":[{"hall":2792,"storeId":2792,"storeType":"townhall","actor":2823,"at":144.0999999999961,"resource":"food","amount":40},{"hall":2778,"storeId":2778,"storeType":"townhall","actor":2815,"at":148.09999999999587,"resource":"food","amount":40}]}
+# (node:23339) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: the alarm waits for the last attacking raider, even after another band withdraws alive
+ok 26 - the alarm waits for the last attacking raider, even after another band withdraws alive
+  ---
+  duration_ms: 1202.5855
+  type: 'test'
+  ...
+# Subtest: two Iron Age towns resume food deliveries after successive raids with Auto off
+ok 27 - two Iron Age towns resume food deliveries after successive raids with Auto off
+  ---
+  duration_ms: 3877.534792
+  type: 'test'
+  ...
+# Subtest: two Iron Age towns resume food deliveries after successive raids with Auto on
+ok 28 - two Iron Age towns resume food deliveries after successive raids with Auto on
+  ---
+  duration_ms: 3114.596042
+  type: 'test'
+  ...
+# (node:23345) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: raids require discovered targets and use local defense rather than distant global armies
+ok 29 - raids require discovered targets and use local defense rather than distant global armies
+  ---
+  duration_ms: 843.52475
+  type: 'test'
+  ...
+# Subtest: a real raid leaves armed guards and workers; neutral relations change only on arrival
+ok 30 - a real raid leaves armed guards and workers; neutral relations change only on arrival
+  ---
+  duration_ms: 665.975125
+  type: 'test'
+  ...
+# Subtest: peace, scarcity, committed jobs, and attacks at home prevent an outbound raid
+ok 31 - peace, scarcity, committed jobs, and attacks at home prevent an outbound raid
+  ---
+  duration_ms: 501.0875
+  type: 'test'
+  ...
+# Subtest: Stone Age defense consumes existing weapons and equips existing working adults
+ok 32 - Stone Age defense consumes existing weapons and equips existing working adults
+  ---
+  duration_ms: 464.698
+  type: 'test'
+  ...
+# Subtest: defense equipment readiness leaves wounded existing adults unarmed until recovery
+ok 33 - defense equipment readiness leaves wounded existing adults unarmed until recovery
+  ---
+  duration_ms: 475.065625
+  type: 'test'
+  ...
+# (node:23356) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: home identity and local food flow preserve physical pooled resources and survive reload
+ok 34 - home identity and local food flow preserve physical pooled resources and survive reload
+  ---
+  duration_ms: 3899.515292
+  type: 'test'
+  ...
+# Subtest: history is bounded and validates independently of main inventory
+ok 35 - history is bounded and validates independently of main inventory
+  ---
+  duration_ms: 0.175
+  type: 'test'
+  ...
+# [hearthwild save] rejected: validSimulationEvents
+# {"carrierX":-2.99,"storeX":1,"receipt":{"sequence":1,"timeSeconds":0,"kind":"cargo_delivered","team":0,"resource":"food","amount":10,"actorId":732,"storeId":731},"nourishmentByHall":[0,10]}
+# (node:23359) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: actual receipt, consumption and spoilage balance food stock with independent bounded events
+ok 36 - actual receipt, consumption and spoilage balance food stock with independent bounded events
+  ---
+  duration_ms: 3958.872792
+  type: 'test'
+  ...
+# Subtest: physical camp unloading records cargo once, including after recall and reload
+ok 37 - physical camp unloading records cargo once, including after recall and reload
+  ---
+  duration_ms: 3427.221167
+  type: 'test'
+  ...
+# Subtest: ordinary return credits the warehouse and recall waits for arrival at the home hall
+ok 38 - ordinary return credits the warehouse and recall waits for arrival at the home hall
+  ---
+  duration_ms: 1713.375583
+  type: 'test'
+  ...
+# Subtest: food handed over across a town boundary counts at the receiving store only
+ok 39 - food handed over across a town boundary counts at the receiving store only
+  ---
+  duration_ms: 502.478125
+  type: 'test'
+  ...
+# [hearthwild save] rejected: validCoastalTradeState
+# [hearthwild save] rejected: validDroppedCargoState
+# [hearthwild save] rejected: validCoastalTradeState
+# [hearthwild save] rejected: validDroppedCargoState
+# [hearthwild save] rejected: validCoastalTradeState
+# [hearthwild save] rejected: validDroppedCargoState
+# [hearthwild save] rejected: validCoastalTradeState
+# [hearthwild save] rejected: validDroppedCargoState
+# (node:23360) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: raider killed carrying stolen goods: a finite parcel with the exact amount, owner remembered, nothing created or destroyed
+ok 40 - raider killed carrying stolen goods: a finite parcel with the exact amount, owner remembered, nothing created or destroyed
+  ---
+  duration_ms: 2397.349
+  type: 'test'
+  ...
+# Subtest: the owner’s nearest free adult walks there, picks up, returns to the real cache and deposits: stock restored exactly
+ok 41 - the owner’s nearest free adult walks there, picks up, returns to the real cache and deposits: stock restored exactly
+  ---
+  duration_ms: 965.136042
+  type: 'test'
+  ...
+# Subtest: a parcel larger than one carry capacity takes several real trips and conserves every unit
+ok 42 - a parcel larger than one carry capacity takes several real trips and conserves every unit
+  ---
+  duration_ms: 771.783125
+  type: 'test'
+  ...
+# Subtest: bounded pursuit: owner adults chase a fleeing raider within a time cap, then stand down to prior work
+ok 43 - bounded pursuit: owner adults chase a fleeing raider within a time cap, then stand down to prior work
+  ---
+  duration_ms: 671.810792
+  type: 'test'
+  ...
+# Subtest: save and reload in the middle of retrieval: claim, walk, carry and deposit survive; strict validation passes
+ok 44 - save and reload in the middle of retrieval: claim, walk, carry and deposit survive; strict validation passes
+  ---
+  duration_ms: 2584.02725
+  type: 'test'
+  ...
+# Subtest: old saves load: no field means no parcels; malformed state is rejected
+ok 45 - old saves load: no field means no parcels; malformed state is rejected
+  ---
+  duration_ms: 2264.202041
+  type: 'test'
+  ...
+# Subtest: two units claiming one parcel never duplicate goods; unreachable and ineligible claims record reasons
+ok 46 - two units claiming one parcel never duplicate goods; unreachable and ineligible claims record reasons
+  ---
+  duration_ms: 1255.037125
+  type: 'test'
+  ...
+# Subtest: finders keepers: another team takes an unclaimed parcel only after the owner grace period; owner-first
+ok 47 - finders keepers: another team takes an unclaimed parcel only after the owner grace period; owner-first
+  ---
+  duration_ms: 791.951958
+  type: 'test'
+  ...
+# Subtest: end to end: owners chase an armed raider, defeat it, and bring the stolen load home
+ok 48 - end to end: owners chase an armed raider, defeat it, and bring the stolen load home
+  ---
+  duration_ms: 1187.983833
+  type: 'test'
+  ...
+# Subtest: simultaneous parcels reserve distinct adults in stable order and respect unavailable hands
+ok 49 - simultaneous parcels reserve distinct adults in stable order and respect unavailable hands
+  ---
+  duration_ms: 626.65
+  type: 'test'
+  ...
+# Subtest: a recovered bulk item carrier killed on its return drops exactly the same goods, even after strict reload
+ok 50 - a recovered bulk item carrier killed on its return drops exactly the same goods, even after strict reload
+  ---
+  duration_ms: 1061.576708
+  type: 'test'
+  ...
+# Subtest: a returning robber with a full parcel table retains all marked bulk goods on the body until a local parcel slot opens
+ok 51 - a returning robber with a full parcel table retains all marked bulk goods on the body until a local parcel slot opens
+  ---
+  duration_ms: 1065.406625
+  type: 'test'
+  ...
+# {"shipment":{"sequence":330,"timeSeconds":228.7999999999996,"kind":"cargo_delivered","team":0,"resource":"wood","amount":10,"actorId":4051,"storeId":4043},"homeHall":4044}
+# {"physicalDistance":524.5029711236181,"arrivalTime":228.7999999999996,"actor":4051,"source":4044,"destination":4043,"arrivedWood":10}
+# (node:23385) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: paper residents, active guards, local unpaid construction and famine cannot authorize a fresh optional material export
+ok 52 - paper residents, active guards, local unpaid construction and famine cannot authorize a fresh optional material export
+  ---
+  duration_ms: 3983.882958
+  type: 'test'
+  ...
+# Subtest: actual source resident walks a finite wood load to another town, reloads midjourney, credits receipt once and goes home
+ok 53 - actual source resident walks a finite wood load to another town, reloads midjourney, credits receipt once and goes home
+  ---
+  duration_ms: 5431.524375
+  type: 'test'
+  ...
+# (node:23393) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: an offered remote-cache purchase credits communal stores once, records exact destination and physically returns payment
+ok 54 - an offered remote-cache purchase credits communal stores once, records exact destination and physically returns payment
+  ---
+  duration_ms: 3813.352417
+  type: 'test'
+  ...
+# Subtest: offer and acceptance reject a non-cache meeting even inside the obsolete camp circle, without moving any goods
+ok 55 - offer and acceptance reject a non-cache meeting even inside the obsolete camp circle, without moving any goods
+  ---
+  duration_ms: 1796.461542
+  type: 'test'
+  ...
+# Subtest: changed funds and destroyed cache revalidate with a precise refusal rather than a fake completed trade
+ok 56 - changed funds and destroyed cache revalidate with a precise refusal rather than a fake completed trade
+  ---
+  duration_ms: 1682.609
+  type: 'test'
+  ...
+# Subtest: mineral receipts preserve the exact raw resource and age gate, without inventing tool inventory
+ok 57 - mineral receipts preserve the exact raw resource and age gate, without inventing tool inventory
+  ---
+  duration_ms: 1598.384792
+  type: 'test'
+  ...
+# Subtest: a field bundle exchange reports carried purchases and leaves communal inventory unchanged until actual return
+ok 58 - a field bundle exchange reports carried purchases and leaves communal inventory unchanged until actual return
+  ---
+  duration_ms: 1577.626084
+  type: 'test'
+  ...
+1..58
+# tests 58
+# suites 0
+# pass 58
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 97372.425625
+exit 0

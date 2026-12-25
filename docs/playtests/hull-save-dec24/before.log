@@ -1,0 +1,31 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> test:one
+> node --import ./scripts/game-loader.mjs --test --test-concurrency=1 --test-name-pattern=paid replacement boats scripts/riverboats.test.mjs
+
+[hearthwild save] rejected: !Array.isArray(s.boats)||s.boats.length>96
+✖ paid replacement boats preserve a long hull history across strict save and reload (1072.519827ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4363.974261
+
+✖ failing tests:
+
+test at scripts/riverboats.test.mjs:76:1
+✖ paid replacement boats preserve a long hull history across strict save and reload (1072.519827ms)
+  SaveRejection: Save is damaged or incompatible (!Array.isArray(s.boats)||s.boats.length>96). The current village was not changed.
+      at fail (file:///workspace/scratch/2c4b5a1ff1cb/traffic.538l5o/src/game/persistence.ts:271:9)
+      at validateGamePayload (file:///workspace/scratch/2c4b5a1ff1cb/traffic.538l5o/src/game/persistence.ts:615:51)
+      at validateGameSnapshotForWrite (file:///workspace/scratch/2c4b5a1ff1cb/traffic.538l5o/src/game/persistence.ts:1205:65)
+      at TestContext.<anonymous> (file:///workspace/scratch/2c4b5a1ff1cb/traffic.538l5o/scripts/riverboats.test.mjs:107:2)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.start (node:internal/test_runner/test:1292:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    reason: '!Array.isArray(s.boats)||s.boats.length>96'
+  }

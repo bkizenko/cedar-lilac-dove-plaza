@@ -1,0 +1,7 @@
+bundle-smoke: <repo>/.play/host25/after/.vercel/output
+  entries: index-s1tQSBII.js, routes-BjNVAIrh.js, constants-BYe1yU9C.js, table-BIlMvJft.js, villageActivity-CZ1O0OOP.js, civPeople-C2Xzx52l.js
+  main realm: 11 chunk(s) evaluated, 0 failure(s)
+  worker simulation.worker-DWBdFg0T.js: ok
+  worker autosave.worker-Cj_tOAQA.js: ok
+bundle-smoke OK: 13 chunk(s) evaluated without a load-time exception.
+exit 0

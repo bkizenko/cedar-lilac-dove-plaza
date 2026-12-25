@@ -1,3 +1,4 @@
+import {housingTimber,unminedGold} from './helpers/trade-accounting.mjs';
 import test from 'node:test';import assert from 'node:assert/strict';
 import {Game} from '../src/game/sim.ts';import {SEGS} from '../src/game/constants.ts';
 import {knownSettlementSite} from '../src/game/barter.ts';import {declareSocietyHostility} from '../src/game/societyRelations.ts';
@@ -22,7 +23,8 @@ function drive(g,seconds,until=()=>false){const end=g.state.time+seconds;while(g
 function reload(g){const copy=decodeGame(JSON.parse(JSON.stringify(encodeGame(g))));ground(copy);copy.seaT=1e9;copy.calamityT=1e9;return copy;}
 const KINDS=Object.keys(TRADE_GOODS);
 /** Everything of one kind anywhere: stocks, escrow, carried lines, dropped parcels, recorded loss of non-parcelled goods. */
-function total(g,k){let n=0;for(const t of g.state.tribes.map(t=>t.id))n+=tradeStock(g,t,k);for(const o of g.state.tradeNeeds?.offers||[]){if(o.reserved)for(const s of [o.give,o.get])if(s.kind===k)n+=s.amount;for(const l of o.lines)if(l.kind===k)n+=l.amount;n+=o.lostAmount&&o.give.kind===k||o.get.kind===k?o.lostAmount-o.lostToParcel:0;}
+// Paid roofs and finite gold deposits share the world with these caravans.
+function total(g,k){let n=k==='wood'?housingTimber(g):k==='gold'?unminedGold(g):0;for(const t of g.state.tribes.map(t=>t.id))n+=tradeStock(g,t,k);for(const o of g.state.tradeNeeds?.offers||[]){if(o.reserved)for(const s of [o.give,o.get])if(s.kind===k)n+=s.amount;for(const l of o.lines)if(l.kind===k)n+=l.amount;n+=o.lostAmount&&o.give.kind===k||o.get.kind===k?o.lostAmount-o.lostToParcel:0;}
  for(const p of g.state.droppedCargo?.parcels||[])if(p.kind===k)n+=p.amount;
  // Recovery runners carrying a recovered parcel home hold goods that are in neither stock nor parcel yet.
  for(const u of g.state.units)if(u.tradeNeedsId===undefined&&u.carry>0&&u.carryType===k)n+=u.carry;return n;}
@@ -440,4 +442,22 @@ test('land escrow above 200 refunds exact mixed food once before a cart loads',(
  assert.equal(refunds.length,2);
  assert.equal(refunds.find(r=>r.kind==='food').amount,225);
  validateGameSnapshotForWrite(encodeGame(g));
+});
+
+test('an ambush interrupts a paid caravan once and keeps every food lot through reload',async()=>{
+ const {robCarrier}=await import('../src/game/bands/road.ts'),{cargoOwner}=await import('../src/game/stolenCargo.ts');
+ const {g,o}=foodOffer();driveOffer(g,o,()=>o.phase==='outbound');
+ const v=g.state.units.find(u=>u.id===o.carriers[0]),u=g.spawnUnit('spearman',v.x+1,v.z,3);
+ const lots=structuredClone(v.carryFoodLots),qty=v.carry,stock=g.tribe(1).food;
+ assert.ok(qty>1);const n=Math.min(8,qty-1);
+ assert.equal(robCarrier(g,u,v,n),n);assert.equal(o.phase,'failed');
+ assert.equal(robCarrier(g,u,v,n),0,'cannot overwrite an existing load');
+ tickTradeNeeds(g,.1);
+ for(const world of [g,reload(g)]){
+  const porter=world.state.units.find(x=>x.id===v.id),thief=world.state.units.find(x=>x.id===u.id);
+  assert.equal(porter.carry,qty-n);assert.equal(thief.carry,n);assert.equal(cargoOwner(world,thief),1);
+  assert.equal(world.tribe(1).food,stock);
+  for(const [kind,amount] of Object.entries(lots))
+   assert.equal((porter.carryFoodLots[kind]??0)+(thief.carryFoodLots[kind]??0),amount);
+ }
 });

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {withdrawingRaider} from '../src/game/demobilization.ts';
 import {Game} from '../src/game/sim.ts';
 import {UNITS} from '../src/game/constants.ts';
 import {soundDefenseHorn} from '../src/game/defense.ts';
@@ -22,7 +23,14 @@ function fixture(auto=false){
 }
 function step(g,seconds,done=()=>false){const end=g.state.time+seconds;while(g.state.time<end&&!done()){g.step(.1);assert.deepEqual(g.simulationErrors,[]);if(g.state.ended||g.state.paused)break;}return done();}
 function info(g,u){return JSON.stringify({t:g.state.time,type:u.type,militia:u.militia,hunt:u.huntOnly,job:u.job,lock:u.jobLock,order:u.order,emergency:u.emergency,demob:u.demobilizing,x:u.x,z:u.z,hp:u.hp,carry:u.carry,wood:g.tribe(0).wood,spears:g.tribe(0).spears,reason:u.workReason});}
-function raider(g,x=10,z=36){const e=g.spawnUnit('spearman',x,z,3);e.y=4;e.hp=12;e.order='hold';g.updateVision();return e;}
+// A lone defender faces an already hurt raider who can still fight.
+// Require a fresh hit and a real withdrawal or death before testing work.
+function raider(g,x=10,z=36){
+ const e=g.spawnUnit('spearman',x,z,3);e.y=4;e.hp=e.maxHp/3;e.order='move';
+ e.seaRaid={x:96,z,goalX:0,goalZ:30,phase:'raid',thinkAt:0,departAt:g.state.time+480};
+ g.updateVision();return e;
+}
+const repelled=e=>e.hp<e.maxHp/3&&(e.hp<=0||withdrawingRaider(e));
 
 scenario('quiet hall Arm locals is an actual temporary muster and returns the manual wood worker to delivered timber',()=>{
  const {g,u,hall,tree}=fixture();g.assignJob('wood');assert.equal(u.job,'wood');assert.equal(u.jobLock,true);
@@ -36,8 +44,9 @@ scenario('quiet hall Arm locals is an actual temporary muster and returns the ma
 scenario('temporary worker hunter actually fights a raiding actor, returns weapon, and restores hunting through repeated alarms',()=>{
  const {g,u,hall}=fixture();g.assignJob('hunt');assert.equal(u.huntOnly,true);assert.equal(u.jobLock,true);
  for(let wave=0;wave<2;wave++){
-  const e=raider(g);if(wave===1)g.state.raidCampaign={active:true,adults:1,buildings:1,loss:0,people:[u.id],sites:[hall.id]};soundDefenseHorn(g,hall.id);assert.ok(step(g,30,()=>e.hp<=0),info(g,u));
+  const e=raider(g);if(wave===1)g.state.raidCampaign={active:true,adults:1,buildings:1,loss:0,people:[u.id],sites:[hall.id]};soundDefenseHorn(g,hall.id);assert.ok(step(g,30,()=>repelled(e)),info(g,u));
   assert.ok(step(g,95,()=>!u.militia&&!u.emergency&&!u.demobilizing),info(g,u));assert.equal(g.tribe(0).spears,1);
+  if(wave===1)assert.equal(g.state.raidCampaign.active,false);
   assert.equal(u.job,'food');assert.equal(u.jobLock,true);assert.equal(u.huntOnly,true);console.log('hunter wave',wave+1,info(g,u));
  }
 });
@@ -45,7 +54,7 @@ scenario('designated patrol remains armed after actual sea campaign ends',()=>{
  const {g,u,hall}=fixture();enableCombatDoctrine(g);g.callToArms();assert.equal(u.militia,true);
  assert.equal(assignGuardDuty(g,u.id,'patrol',u.x,u.z).accepted,true);const e=raider(g);
  g.state.raidCampaign={active:true,adults:1,buildings:1,loss:0,people:[u.id],sites:[hall.id]};soundDefenseHorn(g,hall.id);
- assert.ok(step(g,40,()=>e.hp<=0),info(g,u));assert.ok(step(g,90,()=>!g.state.raidCampaign.active&&!u.emergency),info(g,u));
+ assert.ok(step(g,40,()=>repelled(e)),info(g,u));assert.ok(step(g,90,()=>!g.state.raidCampaign.active&&!u.emergency),info(g,u));
  step(g,15);assert.equal(u.militia,true,info(g,u));assert.equal(dutyOf(g,u)?.kind,'patrol');assert.equal(g.tribe(0).spears,0);
 });
 
@@ -125,20 +134,22 @@ scenario('a barracks captured on the walk back never receives the spear',()=>{
 function returningWoodcutter(auto=false){
  const {g,u,hall}=fixture(auto);
  g.assignJob('wood');
- const first=raider(g,10);
+ // Intercept beyond the store so a second order can arrive on the walk back.
+ const first=raider(g,30);
  g.state.raidCampaign={active:true,adults:1,buildings:1,loss:0,people:[u.id],sites:[hall.id]}; soundDefenseHorn(g,hall.id);
- assert.ok(step(g,60,()=>first.hp<=0&&u.demobilizing),info(g,u));
+ assert.ok(step(g,60,()=>repelled(first)&&u.demobilizing),info(g,u));
  assert.equal(g.tribe(0).spears,0);
- assert.ok(!g.buildingWorkReached(u,hall));
+ assert.equal(g.state.raidCampaign.active,false);
+ assert.ok(!g.buildingWorkReached(u,hall),info(g,u));
  return {g,u,hall};
 }
 scenario('a second attack during weapon return keeps one spear in use and the original timber job in Auto',()=>{
  const {g,u}=returningWoodcutter(true);
  const second=raider(g,u.x+4,u.z);
- second.hp=3;second.order='attack';second.target=u;
+ second.order='attack';second.target=u;
  assert.ok(step(g,5,()=>u.emergency&&u.target===second),info(g,u));
  assert.equal(u.militia,true);assert.equal(g.tribe(0).spears,0);
- assert.ok(step(g,40,()=>second.hp<=0),info(g,u));
+ assert.ok(step(g,40,()=>repelled(second)),info(g,u));
  assert.ok(step(g,180,()=>g.tribe(0).wood>0),info(g,u));
  assert.equal(u.militia,false);assert.equal(u.job,'wood');assert.equal(u.jobLock,true);
  assert.equal(g.tribe(0).spears,1);
@@ -174,7 +185,7 @@ scenario('during an alarm the newest civilian job survives a renewed attack and 
  assert.equal(assign('food').accepted,true);
  assert.equal(u.emergency.job,'food');assert.equal(u.foodRole,true);
  const e=raider(g);
- assert.ok(step(g,40,()=>e.hp<=0),info(g,u));
+ assert.ok(step(g,40,()=>repelled(e)),info(g,u));
  assert.ok(step(g,60,()=>!u.militia&&!u.emergency),info(g,u));
  assert.equal(u.job,'food');assert.equal(u.jobLock,true);assert.equal(u.foodRole,true);
  assert.equal(g.tribe(0).spears,1);
@@ -204,11 +215,57 @@ scenario('changing a temporary hunter to logging keeps the Work tab through a se
  const assign=job=>applyEngineCommand(g,{kind:'assign-job',job},{selectedUnitIds:[u.id]});
  assert.equal(assign('hunt').accepted,true);
  assert.equal(g.snapshot().job,'hunt');
- const e=raider(g,u.x+4,u.z);e.hp=3;e.order='attack';e.target=u;
+ const e=raider(g,u.x+4,u.z);e.order='attack';e.target=u;
  assert.ok(step(g,5,()=>u.emergency&&u.target===e),info(g,u));
  assert.equal(g.snapshot().workerSelected,1);assert.equal(assign('wood').accepted,true);
  assert.equal(u.huntOnly,false);assert.equal(u.emergency.job,'wood');
  assert.equal(g.tribe(0).spears,0);
- assert.ok(step(g,180,()=>e.hp<=0&&g.tribe(0).wood>0),info(g,u));
+ assert.ok(step(g,180,()=>repelled(e)&&g.tribe(0).wood>0),info(g,u));
  assert.equal(u.militia,false);assert.equal(g.tribe(0).spears,1);
+});
+
+scenario('a village priority change during combat preserves the woodcutter’s individual job through weapon return',()=>{
+ const {g,u,hall,tree}=fixture();
+ g.assignJob('wood');
+ const before=tree.amount;
+ const e=raider(g,20);
+ soundDefenseHorn(g,hall.id);
+ assert.ok(step(g,20,()=>u.emergency?.autoArmed&&u.target===e),info(g,u));
+ assert.equal(u.emergency.jobLock,true);
+ assert.equal(g.tribe(0).spears,0);
+ g.setLaborPriority('food');
+ assert.equal(g.state.laborPolicy,'food');
+ assert.equal(u.target,e);
+ assert.ok(step(g,40,()=>repelled(e)),info(g,u));
+ assert.ok(step(g,60,()=>!u.militia&&!u.emergency&&!u.demobilizing),info(g,u));
+ assert.equal(g.tribe(0).spears,1);
+ console.log('after village focus',info(g,u));
+ assert.equal(u.job,'wood');
+ assert.equal(u.jobLock,true);
+ assert.ok(step(g,150,()=>g.tribe(0).wood>0),info(g,u));
+ assert.ok(tree.amount<before);
+ assert.equal(g.tribe(0).spears,1);
+ console.log('delivered after village focus',info(g,u));
+});
+
+scenario('a defender released to Auto follows the new village priority after returning the spear',()=>{
+ const {g,u,hall}=fixture();
+ g.assignJob('wood');
+ const e=raider(g,20);
+ soundDefenseHorn(g,hall.id);
+ assert.ok(step(g,20,()=>u.emergency?.autoArmed&&u.target===e),info(g,u));
+ const berries={id:g.id(),kind:'forage',x:9,z:43,y:4,amount:80,maxAmt:80,regenT:0,rich:1,scale:1};
+ g.state.forage=[berries];g.workBoard.reset();
+ assert.ok(applyEngineCommand(g,{kind:'assign-job',job:'auto'},{selectedUnitIds:[u.id]}).accepted);
+ g.setLaborPriority('food');
+ assert.equal(u.emergency.jobLock,false);
+ assert.equal(u.target,e);
+ assert.ok(step(g,40,()=>repelled(e)),info(g,u));
+ assert.ok(step(g,60,()=>!u.militia&&!u.emergency&&!u.demobilizing),info(g,u));
+ assert.equal(g.tribe(0).spears,1);
+ assert.ok(step(g,150,()=>g.tribe(0).foodLots.berries>0),info(g,u));
+ assert.ok(berries.amount<80);
+ assert.equal(u.jobLock,false);
+ assert.equal(g.tribe(0).wood,0);
+ console.log('delivered after Auto release',info(g,u),g.tribe(0).foodLots.berries);
 });

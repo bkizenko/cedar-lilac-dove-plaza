@@ -56,11 +56,11 @@ export function holdsLode(g:Game,team:number,kind:'brine'|'silverLead'|LodeKindB
  if(team===0||team===3)return false;
  return groundHolds(g,team,kind,()=>ladderHash(g.state.seed,team+31,kind==='brine'?11:23)%1000<(kind==='brine'?420:260));
 }
-const reviewed=new WeakMap<object,number>();
 /** Rival lode holders work a small stock of salt loaves / lead / silver with their own food-fed labour (same pattern as tin ore), and brine springs refill. */
 export function tickLadderGoods(g:Game){
  const at=Math.floor(g.state.time/300);
- if(reviewed.get(g)===at)return;reviewed.set(g,at);
+ if(g.state.goodsReviewPeriod===at)return;
+ g.state.goodsReviewPeriod=at;
  for(const n of g.state.lodes??[])if(n.kind==='brine'&&n.amount<n.maxAmt)n.amount=Math.min(n.maxAmt,n.amount+300*LADDER_A_RULES.brineRefillPerSecond);
  tickLadderBGoods(g);tickLadderCGoods(g);tickLadderDGoods(g);tickLadderEGoods(g);tickLadderFGoods(g);
  for(const t of g.state.tribes){

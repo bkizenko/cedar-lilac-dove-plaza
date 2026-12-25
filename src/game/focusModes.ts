@@ -4,6 +4,7 @@ import {urgentFoodResponse} from './foodGuard';
 import type {Game} from './sim';
 import type {Unit} from './types';
 import {availableToPlanner} from './workCommitments';
+import {canAutoResumeCraft} from './crafting';
 import {beginWeaponWork,resumeWeaponWork} from './warfare';
 import {reserveSeconds} from './settlement';
 import {isDependent} from './settlement';
@@ -36,7 +37,7 @@ export function tickFocusMode(g:Game){
  const t=g.tribe(0);if(!t)return;
  const adults=g.state.units.filter(u=>u.team===0&&u.hp>0&&!isDependent(g,u)&&!u.prisoner);
  // 1. finish paused weapon work
- for(const u of adults)if(u.weaponWork?.paused&&!u.selected&&availableToPlanner(u,'weaponWork'))resumeWeaponWork(g,u);
+ for(const u of adults)if(u.weaponWork?.paused&&!u.selected&&availableToPlanner(u,'weaponWork')&&canAutoResumeCraft(g,u,u.weaponWork.workplace))resumeWeaponWork(g,u);
  // 2. keep a weapon stock made (never starves the village: needs a food reserve)
  const stock=weaponStockTotal(g,0),target=mode==='war'?Math.ceil(adults.length*FOCUS_RULES.warStockPerAdult):FOCUS_RULES.craftStock;
  const jobs=adults.filter(u=>u.weaponWork&&!u.weaponWork.paused).length;
