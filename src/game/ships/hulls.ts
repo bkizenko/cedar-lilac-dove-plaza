@@ -8,7 +8,7 @@ const S=(d:Omit<SectionDef,'lengthM'|'beamM'|'draftM'|'hp'|'seats'|'crew'|'cargo
 const pay=(wood:number,cordage=0,more:Partial<SectionDef['cost']>={})=>({wood,stone:0,cordage,copper:0,...more});
 export const HULL_SECTIONS:Readonly<Record<string,SectionDef>>=Object.freeze({
  // Any age
- 'keel.logs':S({id:'keel.logs',slot:'keel',name:'Lashed logs',method:'hull.dugout',lengthM:5,beamM:2.4,draftM:.25,hp:120,seats:4,crew:1,cargo:24,speed:.62,wear:.004,cost:pay(26,4),workSeconds:70}),
+ 'keel.logs':S({id:'keel.logs',slot:'keel',name:'Lashed logs',method:'hull.dugout',lengthM:5,beamM:2.4,draftM:.25,hp:120,seats:4,crew:1,cargo:24,speed:.62,wear:.004,cost:pay(26,2),workSeconds:70}),
  'keel.dugoutPair':S({id:'keel.dugoutPair',slot:'keel',name:'Two dugout hulls',method:'hull.dugout',lengthM:9,beamM:3.4,draftM:.45,hp:240,seats:10,crew:2,cargo:34,speed:1.02,seaworthiness:1.15,wear:.003,cost:pay(58,12),workSeconds:170}),
  'rig.clawSail':S({id:'rig.clawSail',slot:'rig',name:'Mat sail',method:'navigate.coastPiloting',crew:1,speed:1.18,cost:pay(6,6),workSeconds:40}),
  'keel.longDugout':S({id:'keel.longDugout',slot:'keel',name:'Long dugout with raised sides',method:'hull.dugout',lengthM:8.5,beamM:1.9,draftM:.4,hp:210,seats:12,crew:3,cargo:10,speed:1.28,armour:1.2,boarding:1,missiles:.9,role:'raider',wear:.004,cost:pay(54,10),workSeconds:150}),

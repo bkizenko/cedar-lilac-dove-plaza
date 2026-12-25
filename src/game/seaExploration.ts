@@ -1,3 +1,4 @@
+import {lashRaft} from './sea/firstBoat';
 import {beginHullLossRecovery} from './hullLossRecovery';
 import {sailRigProject} from './boatSailing';
 import {SEA_EXPLORATION_ACTIVE_HULL_PHASES,seaExplorationOwnsBoat} from './seaExplorationReservations';
@@ -121,7 +122,8 @@ export function reviewSeaExploration(g:Game){
 }
 function reviewTeam(g:Game,team:number){
  const open=openVoyage(g,team);if(open&&ACTIVE.includes(open.phase))return true;
- if(knowsPartner(g,team)){if(open?.phase==='ready'){open.phase='complete';open.reason='A partner hall is known; the idle hull is left for trade';}return reject(g,team,'partner-known');}
+ if(knowsPartner(g,team)){if(open?.phase==='ready'||open?.phase==='commission'){open.phase='complete';open.reason='A partner hall is known; dock and hull are left for trade';} // left open, a commission nobody went on with kept the traders from building their boat
+  return reject(g,team,'partner-known');}
  if(open?.phase==='commission')return advanceCommission(g,open);
  if(open?.phase==='ready'&&open.boatId!==undefined&&paidHullWork(g,open.boatId)){open.reason='The paid hull waits for its existing service or sail fitting';return reject(g,team,'hull-pending',open.reason);}
  const hull=idleHull(g,team,open?.dockId,open?.boatId);
@@ -144,7 +146,7 @@ function commission(g:Game,team:number){
   let kept=awaited.get(g);if(!kept)awaited.set(g,kept=new Map());const held=kept.get(team);kept.delete(team);
   const site=held&&held.state===g.state&&held.revision===g.navigationRevision()?held.site:knownCoastalLaunchSites(g,team,rivalKnowsFn(g,team))[0];if(!site)return reject(g,team,'no-reachable-water','No observed reachable launch shore');
   const frontier=frontierFrom(g,team,site.launch);if(frontier===undefined){kept.set(team,{state:g.state,revision:g.navigationRevision(),site});teamRow(g,team).nextReviewAt=g.state.time+1;return reject(g,team,'water-preparing');}if(!frontier.length)return reject(g,team,'no-frontier');
-  const cost=buildingCost('dock',g,team);if(t.wood<(cost.wood||0)+spec.wood+R.hullReserveWood||t.stone<(cost.stone||0)+spec.stone||(t.items?.cordage??0)<spec.cordage)return reject(g,team,'no-hull-materials','Collect dock and hull materials from actual stores');
+  const cost=buildingCost('dock',g,team);if(t.wood<(cost.wood||0)+spec.wood+R.hullReserveWood||t.stone<(cost.stone||0)+(g.state.ships?0:spec.stone)||(t.items?.cordage??0)<spec.cordage)return reject(g,team,'no-hull-materials','Collect dock and hull materials from actual stores');
   if(reserveSeconds(g,team)<R.homeMealSeconds)return reject(g,team,'home-meals');
   if(!g.state.units.some(u=>healthyFree(g,u,team)))return reject(g,team,'no-builder');
   const before=new Set(docks.map(d=>d.id));if(!developRivalCoast(g,team))return reject(g,team,'no-reachable-water','The paid dock command found no valid known shore');
@@ -177,6 +179,7 @@ function advanceCommission(g:Game,v:SeaExploration){
  if(claimLaunchedHull(g,v))return true;
  if(g.state.boats?.some(b=>b.team===v.team&&b.dock===dock.id&&b.hp>0&&paidHullWork(g,b.id))){fail(g,v,'hull-pending','The dock hull waits for its existing paid service or sail fitting');return false;}
  const {kind,spec}=hullSpec(g,v.team);
+ if(t.stone<spec.stone&&lashRaft(g,dock,g.state.units.find(u=>healthyFree(g,u,v.team)&&!!g.interactionSpot(u,dock)),v.team)){v.reason='A raft is being lashed together: no stone could be spared for a boat';return true;}
  if(t.wood<spec.wood+R.hullReserveWood||t.stone<spec.stone||(t.items?.cordage??0)<spec.cordage){fail(g,v,'no-hull-materials',`Need ${spec.wood} logs and ${spec.stone} stone in actual stores for a hull`);return false;}
  const builder=g.state.units.find(u=>healthyFree(g,u,v.team)&&!!g.interactionSpot(u,dock));if(!builder){fail(g,v,'no-builder','Need a free adult with a route to the dock bench');return false;}
  const before=new Set((g.state.haulageProjects||[]).map(p=>p.id));if(!beginRiverboat(g,dock.id,v.team,builder.id,kind)){fail(g,v,'no-builder','The dock bench refused the paid hull');return false;}
