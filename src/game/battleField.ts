@@ -18,12 +18,13 @@ import {GUNS,GUN_KINDS,isGunKind,placeGun,type Gun,type GunKind} from './guns';
 import {manWall} from './wallTop';
 import {ensureFireState} from './forces/fire';
 import {FIREARMS,FIREARM_KINDS,gunOfAge,isFirearm,takeGun,type FirearmKind} from './arms/firearms';
+import {GROUNDS_MORE,groundOf,type Goal} from './battleGrounds';
 import type {BldType,ResourceNode,Unit,UnitType} from './types';
 
 /** The ground and the two armies behind /?sandbox=battle. Everything after that is the game itself: its engine, orders, rules and rival commanders.
  * North is -z. The player is team 0; the other side is a rival people, or raiders. */
 export const FIELD={size:1040,segs:512,land:150,water:.42,/** most on one side */most:200,rival:1,raiders:3} as const;
-export const PLACES=[['field','Open field'],['ford','River ford'],['hill','Take the hill'],['attack','Attack the walls'],['defend','Hold the walls'],['land','Raiders by land'],['boat','Raiders by boat']] as const;
+export const PLACES=[['field','Open field'],['ford','River ford'],['hill','Take the hill'],['attack','Attack the walls'],['defend','Hold the walls'],['land','Raiders by land'],['boat','Raiders by boat'],['forest','Forest ambush'],['pass','Mountain pass'],['bridge','The bridges']] as const;
 export type Place=typeof PLACES[number][0];
 export const FIELD_KINDS=['spearman','archer','swordsman',...HORSE_KINDS,'cavalry','hoplite','pikeman','arquebusier','rifleman',...FIREARM_KINDS] as const satisfies readonly (UnitType|FirearmKind|HorseFieldKind)[];
 /** People by the head, artillery by the piece: each comes with its whole crew. */
@@ -43,12 +44,12 @@ export type FieldSettings={place:Place;age:number;armies:[Army,Army];/** 0 caref
 export type Enemy='attack'|'hold'|'still';
 export const ENEMY:[Enemy,string][]=[['attack','Attacks'],['hold','Holds its ground'],['still','Stands still']];
 /** What fits the place until he says otherwise. */
-export const usualEnemy=(p:Place):Enemy=>p==='hill'||p==='attack'?'hold':'attack';
+export const usualEnemy=(p:Place):Enemy=>groundOf(p)?.enemy??(p==='hill'||p==='attack'?'hold':'attack');
 export const plainField=():FieldSettings=>({place:'field',age:2,bold:1,enemy:'attack',tune:plainTune(),armies:[
  {groups:[{type:'spearman',count:24},{type:'archer',count:14},{type:'swordsman',count:10},{type:'lightHorse',count:10}],skill:2},{groups:[{type:'spearman',count:24},{type:'archer',count:14},{type:'swordsman',count:10},{type:'lightHorse',count:10}],skill:2}]});
 /** Whoever has to climb a hill or break a wall needs more people than whoever stands there: a fair first try for each place. */
 export const fairArmies=(place:Place):[Army,Army]=>{
- const some=(k:number):Army=>({skill:2,groups:[{type:'spearman',count:Math.round(24*k)},{type:'archer',count:Math.round(14*k)},{type:'swordsman',count:Math.round(10*k)}]}),more:[number,number]=place==='hill'?[1.2,1]:place==='attack'?[1.8,1]:place==='defend'||place==='land'||place==='boat'?[1,1.6]:[1,1];
+ const some=(k:number):Army=>({skill:2,groups:[{type:'spearman',count:Math.round(24*k)},{type:'archer',count:Math.round(14*k)},{type:'swordsman',count:Math.round(10*k)}]}),more:[number,number]=groundOf(place)?.odds??(place==='hill'?[1.2,1]:place==='attack'?[1.8,1]:place==='defend'||place==='land'||place==='boat'?[1,1.6]:[1,1]);
  return[some(more[0]),some(more[1])];
 };
 /** Every hand gun is a kind of its own here. */
@@ -87,13 +88,14 @@ export const STANDS:Record<Place,{mine:Stand;theirs:Stand;walls?:0|1;look:Stand;
  defend:{mine:{x:100,z:-10},theirs:{x:100,z:40},walls:0,look:{x:100,z:12},dist:84},
  land:{mine:{x:100,z:-10},theirs:{x:94,z:50},walls:0,look:{x:98,z:10},dist:84},
  boat:{mine:{x:112,z:-24},theirs:{x:141,z:-26},walls:0,look:{x:126,z:-24},dist:84},
+ forest:GROUNDS_MORE.forest,pass:GROUNDS_MORE.pass,bridge:GROUNDS_MORE.bridge,
 };
 export const enemyTeam=(p:Place)=>p==='land'||p==='boat'?FIELD.raiders:FIELD.rival;
 
 export function buildField(set:FieldSettings):Game{
  const g=new Game();g.testMode=true;g.reset(777,3);g.enterIsland();
- const n=FIELD.segs+1,heights=new Float32Array(n*n);
- for(let j=0;j<n;j++)for(let i=0;i<n;i++)heights[j*n+i]=fieldHeight((i/FIELD.segs-.5)*FIELD.size,(j/FIELD.segs-.5)*FIELD.size);
+ const land=groundOf(set.place),high=land?.height??fieldHeight,n=FIELD.segs+1,heights=new Float32Array(n*n);
+ for(let j=0;j<n;j++)for(let i=0;i<n;i++)heights[j*n+i]=high((i/FIELD.segs-.5)*FIELD.size,(j/FIELD.segs-.5)*FIELD.size);
  const none={trees:[],stones:[],forage:[],fish:[],copper:[],iron:[],megaliths:[],dockSites:[],rivers:[],biomes:[]};
  const at=STANDS[set.place],back=(p:Stand,from:Stand,d:number)=>{const l=Math.hypot(p.x-from.x,p.z-from.z)||1,m=FIELD.land-8,c=(v:number)=>Math.max(-m,Math.min(m,v));return{x:c(p.x+(p.x-from.x)/l*d),z:c(p.z+(p.z-from.z)/l*d)};};
  const foe=enemyTeam(set.place),camps=[{...(at.walls===0?TOWN:back(at.mine,at.theirs,52)),team:0},{...(at.walls===1?TOWN:back(at.theirs,at.mine,52)),team:foe}].map(c=>({x:c.x,z:c.z,team:c.team}));
@@ -110,13 +112,16 @@ export function buildField(set:FieldSettings):Game{
  if(at.walls!==undefined){raiseTown(g,at.walls,set.age,foe===3);ensureFireState(s);s.raidWar=1;} // torches light what they strike, as in a village
  let seed=11;const rand=()=>(seed=(seed*16807)%2147483647)/2147483647;
  const tree=(x:number,z:number)=>{if(g.height(x,z)<FIELD.water+1.2)return;s.trees.push({kind:'tree',id:s.nextId++,x,z,y:g.height(x,z),amount:32,maxAmt:32,regenT:0,scale:.85+rand()*.4,rich:1} as ResourceNode);};
+ if(land){for(const p of land.woods(rand))tree(p.x,p.z);for(const p of land.rocks??[])s.stones.push({kind:'stone',id:s.nextId++,x:p.x,z:p.z,y:g.height(p.x,p.z),amount:200,maxAmt:200,regenT:0,scale:1.5,rich:1} as ResourceNode);
+  for(const span of land.bridges??[]){const b=g.makeBld('bridge',(span.ax+span.bx)/2,(span.az+span.bz)/2,0,undefined,{...span,kind:'beam'});b.build=1;b.hp=b.maxHp;s.buildings.push(b);}
+  if(land.snow)s.snow=land.snow;}
  // The wood on the right of the open field, and scattered trees well off the fighting ground.
- for(let i=0;i<120;i++){const a=rand()*Math.PI*2,r=Math.sqrt(rand());tree(-20+Math.cos(a)*r*17,18+Math.sin(a)*r*38);}
- for(let i=0;i<90;i++){const x=(rand()-.5)*290,z=(rand()-.5)*290;if(Object.values(STANDS).some(p=>[p.mine,p.theirs,p.look].some(q=>Math.hypot(q.x-x,q.z-z)<34))||Math.hypot(x-TOWN.x,z-TOWN.z)<52)continue;tree(x,z);}
+ else{for(let i=0;i<120;i++){const a=rand()*Math.PI*2,r=Math.sqrt(rand());tree(-20+Math.cos(a)*r*17,18+Math.sin(a)*r*38);}
+ for(let i=0;i<90;i++){const x=(rand()-.5)*290,z=(rand()-.5)*290;if(Object.values(STANDS).some(p=>[p.mine,p.theirs,p.look].some(q=>Math.hypot(q.x-x,q.z-z)<34))||Math.hypot(x-TOWN.x,z-TOWN.z)<52)continue;tree(x,z);}}
  s.walkDirty=true;g.rebuildWalk();
  if(foe!==3){declareSocietyHostility(g,0,foe);g.makeHostile(foe);g.tribe(foe).aggro=[.15,.5,.95][set.bold];}
  s.banner='';s.bannerT=0;
- deployArmies(g,set);g.updateVision(0);s.paused=false;
+ g.fieldRule=land?(g,dt)=>tickGoal(g,set,land.goal,dt):undefined;deployArmies(g,set);g.updateVision(0);s.paused=false;
  return g;
 }
 /** `open`: a village without a wall, with a store: what raiders come for. */
@@ -153,7 +158,7 @@ function raise(g:Game,kind:Exclude<FieldKind,GunKind>|'gunner',team:number,x:num
  bases.set(u,{speed:u.speed,range:u.range,dmg:u.dmg,rof:u.rof,maxHp:u.maxHp});return u;
 }
 /** Everyone who took the field on each side, the fallen too. Read by the result. */
-export type Roster={/** villagers who do not fight, and the houses that stood */folk:Unit[];houses:number;/** since when the storming side has held the town */heldAt?:number;mine:Unit[];theirs:Unit[];startedAt:number|null;/** where his people stood when the field was laid out */spots:Map<number,Stand>};
+export type Roster={/** villagers who do not fight, and the houses that stood */folk:Unit[];houses:number;/** since when the storming side has held the town */heldAt?:number;mine:Unit[];theirs:Unit[];startedAt:number|null;/** what this ground is fought for: how far it has come, 0..1, and how it ended */goal?:{share:number;clock:number;lostFor:number;at:number;help?:true;end?:'won'|'lost'};/** those who lay in wait have come out */sprung?:true;/** where his people stood when the field was laid out */spots:Map<number,Stand>};
 const rosters=new WeakMap<Game,Roster>();
 export const rosterOf=(g:Game)=>rosters.get(g)!;
 /** Put both armies in their places. Before the fight this can be done again and again on the same ground. */
@@ -165,6 +170,9 @@ export function deployArmies(g:Game,set:FieldSettings){
  const roster:Roster={folk:[],houses:s.buildings.filter(b=>['house','townhall','warehouse'].includes(b.type)).length,mine:[],theirs:[],startedAt:null,spots:new Map()};rosters.set(g,roster);clearFled(g);
  roster.mine=muster(g,set.armies[0],0,at.mine,at.theirs,set);
  roster.theirs=foe===3?band(g,set,at.theirs,at.mine):muster(g,set.armies[1],foe,at.theirs,at.mine,set);
+ const land=groundOf(set.place);if(land)roster.goal={share:0,clock:0,lostFor:0,at:0};
+ if(land?.blocks)for(const [l,a,b] of [[roster.mine,at.mine,at.theirs],[roster.theirs,at.theirs,at.mine]] as const){const foot=l.filter(u=>u.gunId===undefined),f=Math.atan2(b.x-a.x,b.z-a.z);for(let i=0;i<foot.length;i+=land.blocks)place(g,foot.slice(i,i+land.blocks),{x:a.x-Math.sin(f)*i/land.blocks*6.5,z:a.z-Math.cos(f)*i/land.blocks*6.5},f);}
+ if(land?.wings){const foot=roster.theirs.filter(u=>u.gunId===undefined);land.wings.forEach((w,k)=>{const part=foot.filter((_,i)=>i%land.wings!.length===k);if(part.length)place(g,part,w,w.facing);});}
  if(foe===3)roster.folk=settle(g);
  else if(at.walls!==undefined){ // bows onto the wall that will be struck, ladders for those who come
   const inside=at.walls?roster.theirs:roster.mine,front=g.state.buildings.filter(b=>b.team===(at.walls?foe:0)&&b.type==='gate').sort((a,b)=>b.z-a.z)[0];if(front){const bows=inside.filter(u=>u.range>=8),hands=inside.filter(u=>u.range<8&&u.type!=='leader');manWall(g,[...bows,...hands.slice(0,Math.ceil(hands.length*.3))],front,true);
@@ -261,6 +269,7 @@ function holdStill(units:readonly Unit[]){units=units.filter(u=>u.gunId===undefi
 function guardTown(units:readonly Unit[]){units=units.filter(u=>!u.wallStand);dismissHost(units);for(const u of units){u.order='idle';u.stationOnArrival=undefined;u.workReason='Guarding the town';}}
 /** Tell the other side what to do, before or in the middle of the fight. Raiders only ever come to raid. */
 export function setEnemy(g:Game,set:FieldSettings,to:Enemy=set.enemy){
+ if(groundOf(set.place)?.lurk&&to==='attack'&&!rosterOf(g).sprung)to='still';
  const r=rosterOf(g),up=r.theirs.filter(u=>u.hp>0&&!u.prisoner);if(r.startedAt===null){r.startedAt=g.state.time;for(const q of pieces(g,0))delete q.quiet;}tellGuns(g,set,pieces(g,enemyTeam(set.place)),to);const crews=up.filter(u=>u.gunId!==undefined);if(crews.length)up.splice(0,up.length,...up.filter(u=>u.gunId===undefined));if(!up.length||enemyTeam(set.place)===3)return;
  if(to==='still')holdStill(up);
  else if(to==='attack'){dismissHost(up);const mine=r.mine.filter(u=>u.hp>0),at=set.place==='defend'?TOWN:mine.length?{x:mine.reduce((n,u)=>n+u.x,0)/mine.length,z:mine.reduce((n,u)=>n+u.z,0)/mine.length}:STANDS[set.place].mine;sendHost(g,up.filter(u=>!u.rout),at);}
@@ -328,6 +337,20 @@ function fell(g:Game,r:Roster):boolean{
  const held=!r.theirs.some(u=>!outOfIt(g,u)&&!leavingField(u)&&near(u,F.town))&&r.mine.filter(u=>!outOfIt(g,u)&&!leavingField(u)&&near(u,hall&&hall.hp>0?F.hall:F.town)).length>=F.men;
  if(!held){r.heldAt=undefined;return false;}r.heldAt??=g.state.time;return g.state.time-r.heldAt>=F.seconds;
 }
+/** What the ground is fought for, step by step. */
+function tickGoal(g:Game,set:FieldSettings,goal:Goal,dt:number){
+ const r=rosters.get(g),q=r?.goal,land=groundOf(set.place)!;if(!r||!q||r.startedAt===null||q.end)return;q.at-=dt;if(q.at>0)return;const step=.25;q.at=step;
+ const up=(l:Unit[])=>l.filter(u=>!outOfIt(g,u)&&!leavingField(u)),mine=up(r.mine),near=(u:Unit)=>Math.hypot(u.x-goal.at.x,u.z-goal.at.z)<=goal.r,since=g.state.time-r.startedAt;
+ if(land.lurk&&!r.sprung){const l=up(r.theirs);if(since>50||r.theirs.some(u=>u.hp<u.maxHp)||l.some(o=>mine.some(u=>Math.hypot(u.x-o.x,u.z-o.z)<land.lurk!))){r.sprung=true;if(set.enemy==='attack'){setEnemy(g,set);g.banner('They were waiting in the trees!',4);}}}
+ if(goal.kind==='through'){const n=r.mine.filter(u=>!outOfIt(g,u)&&!u.rout&&u.z<=goal.at.z+goal.r*.35).length,need=Math.max(1,Math.ceil(r.mine.length*goal.share!));q.share=Math.min(1,n/need);if(n>=need)q.end='won';return;}
+ const foes=up(r.theirs).filter(near).length,ours=mine.filter(near).length;
+ if(goal.kind==='keep'){q.clock=ours>=4&&!foes?q.clock+step:Math.max(0,q.clock-step);q.share=Math.min(1,q.clock/goal.seconds);if(q.clock>=goal.seconds)q.end='won';return;}
+ q.share=Math.min(1,since/goal.seconds);q.lostFor=foes>=4&&!ours?q.lostFor+step:0;if(q.lostFor>=6){q.end='lost';return;}
+ if(!q.help&&since>=goal.seconds-14){q.help=true;const n=Math.max(8,Math.round(r.mine.length*.35)),back={x:goal.at.x,z:goal.at.z+44};reinforce(g,set,0,'swordsman',n,back);for(const u of r.mine.slice(-n)){u.order='attackmove';u.stationOnArrival=undefined;u.tx=goal.at.x;u.tz=goal.at.z-14;u.attackDestination={x:u.tx,z:u.tz};g.invalidateRoute(u);}g.banner('Help is coming up the road!',5);}
+ if(since>=goal.seconds)q.end='won';
+}
+/** For the page: what to do here in one sentence, and how far it has come. */
+export function goalOf(g:Game,set:FieldSettings):{text:string;share:number}|null{const l=groundOf(set.place),q=rosters.get(g)?.goal;return l&&q&&!q.end?{text:l.goal.text,share:q.share}:null;}
 /** How it ended, in one or two plain sentences. */
 function story(g:Game,won:boolean|null,town:boolean):string{
  const c=raidCost(g);if(town)return g.state.buildings.some(b=>b.type==='townhall'&&b.hp>0)?'The town is yours.':'The town has fallen, its hall is down.';
@@ -341,9 +364,9 @@ export const outOfIt=(g:Game,u:Unit):boolean=>u.hp<=0||!!u.prisoner||u.type==='w
 /** It ends only when every single fighter of one side is out of it. No clock, no early verdict. */
 export function resultOf(g:Game):Result|null{
  const r=rosterOf(g);if(r.startedAt===null)return null;
- const lost=r.mine.every(u=>outOfIt(g,u)),gone=r.theirs.every(u=>outOfIt(g,u));const town=!lost&&!gone&&fell(g,r);if(!lost&&!gone&&!town)return null;
- const won=lost&&gone?null:gone||town;
- return{story:story(g,won,town),won,mine:tally(g,r.mine),theirs:tally(g,r.theirs),seconds:Math.round(g.state.time-r.startedAt),why:lost&&gone?'':telling(g,won?0:1)};
+ const lost=r.mine.every(u=>outOfIt(g,u)),gone=r.theirs.every(u=>outOfIt(g,u));const town=!lost&&!gone&&fell(g,r),goal=!lost&&!gone?r.goal?.end:undefined;if(!lost&&!gone&&!town&&!goal)return null;
+ const won=lost&&gone?null:gone||town||goal==='won',land=goal&&groundOf((g.fieldPlace??'').replace(/\d+$/,''));
+ return{story:land?(goal==='won'?land.goal.won:land.goal.lost??'The field is lost.'):story(g,won,town),won,mine:tally(g,r.mine),theirs:tally(g,r.theirs),seconds:Math.round(g.state.time-r.startedAt),why:lost&&gone?'':telling(g,won?0:1)};
 }
 /** The town is won: they stop where they are instead of taking its walls apart. */
 export function standEasy(g:Game){for(const u of rosterOf(g).mine){if(u.hp<=0||u.prisoner||leavingField(u))continue;delete u.assault;delete u.playerTactical;delete u.townGoal;u.pillage=-1;u.target=null;u.attackDestination=null;u.massRaidTarget=undefined;u.order='hold';u.stationOnArrival=true;u.tx=u.x;u.tz=u.z;u.workReason='The town is won';g.invalidateRoute(u);}}
