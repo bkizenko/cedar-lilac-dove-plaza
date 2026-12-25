@@ -545,12 +545,13 @@ export class Engine {
   lineArmed=false;
   private lineDrag:{x:number;z:number}|null=null;
   packUp(){const ids=this.fighterIds();this.disarmLine();if(!ids.length)return;void this.dispatch({kind:'column',unitIds:ids,action:'pack'}).then(r=>{if(r.accepted)this.pickCompanies();this.pushHud();}).catch(error=>this.presentationNotice(String(error),4));}
-  toggleUnfold(){if(this.lineArmed){this.disarmLine();this.pushHud();return;}if(!this.fighterIds().length)return;this.attackMoveArmed=false;this.moveMode=false;this.lineArmed=true;this.canvas.focus();this.presentationNotice('Press where the line shall stand and drag the way it shall look.',4);this.pushHud();}
+  toggleUnfold(){if(this.lineArmed){this.disarmLine();this.pushHud();return;}if(!this.fighterIds().length)return;this.attackMoveArmed=false;this.moveMode=false;this.lineArmed=true;this.canvas.focus();this.presentationNotice('Drag a line on the ground: they form up along it, facing the enemy.',4);this.pushHud();}
   disarmLine(){this.lineArmed=false;if(this.lineDrag){this.lineDrag=null;this.view.setLinePreview([]);}}
-  /** The way the drawn line looks: along the drag, or onward from where they stand. */
-  private lineFacing(to:{x:number;z:number}|null){const a=this.lineDrag!,us=this.game.selectedUnits();if(to&&Math.hypot(to.x-a.x,to.z-a.z)>2)return Math.atan2(to.x-a.x,to.z-a.z);const x=us.reduce((n,u)=>n+u.x,0)/us.length,z=us.reduce((n,u)=>n+u.z,0)/us.length;return Math.atan2(a.x-x,a.z-z);}
+  /** The line is drawn from one end to the other; it looks away from where they stand now. */
+  private lineMiddle(to:{x:number;z:number}|null){const a=this.lineDrag!;return to&&Math.hypot(to.x-a.x,to.z-a.z)>2?{x:(a.x+to.x)/2,z:(a.z+to.z)/2}:a;}
+  private lineFacing(to:{x:number;z:number}|null){const a=this.lineMiddle(to),b=this.lineDrag!,us=this.game.selectedUnits(),x=us.reduce((n,u)=>n+u.x,0)/us.length,z=us.reduce((n,u)=>n+u.z,0)/us.length;if(a!==b){const nx=-(a.z-b.z),nz=a.x-b.x,foes=this.game.state.units.filter(u=>u.team!==0&&u.hp>0),fx=foes.length?foes.reduce((n,u)=>n+u.x,0)/foes.length:2*a.x-x,fz=foes.length?foes.reduce((n,u)=>n+u.z,0)/foes.length:2*a.z-z,k=nx*(fx-a.x)+nz*(fz-a.z)>=0?1:-1;return Math.atan2(nx*k,nz*k);}return Math.atan2(a.x-x,a.z-z);}
   private showLine(to:{x:number;z:number}|null){
-    const a=this.lineDrag!,f=this.lineFacing(to),n=Math.min(40,Math.max(3,Math.round(this.fighterIds().length*.36))),dot=(x:number,z:number)=>({x,z,y:this.game.height(x,z),ok:this.game.walkable(x,z),w:1.3,d:1.3}),out=[];
+    const a=this.lineMiddle(to),f=this.lineFacing(to),wide=to?Math.hypot(to.x-this.lineDrag!.x,to.z-this.lineDrag!.z):0,n=wide>2?Math.min(40,Math.max(3,Math.round(wide/2)+1)):Math.min(40,Math.max(3,Math.round(this.fighterIds().length*.36))),dot=(x:number,z:number)=>({x,z,y:this.game.height(x,z),ok:this.game.walkable(x,z),w:1.3,d:1.3}),out=[];
     for(let i=0;i<n;i++){const s=(i-(n-1)/2)*2;out.push(dot(a.x+Math.cos(f)*s,a.z-Math.sin(f)*s));}
     for(let i=1;i<=4;i++)out.push(dot(a.x+Math.sin(f)*i*1.8,a.z+Math.cos(f)*i*1.8));for(const k of [-1,1])out.push(dot(a.x+Math.sin(f)*5.6+Math.cos(f)*k*1.6,a.z+Math.cos(f)*5.6-Math.sin(f)*k*1.6));
     this.view.setLinePreview(out);
@@ -586,6 +587,14 @@ export class Engine {
     if(hit?.kind==='building'&&hit.team!==0&&g.visibleAt(hit.x,hit.z)){const r=shipsBatter(g,ships,hit);if(r.accepted||g.isFoe(0,hit.team)||hit.team===3){this.presentationNotice(r.reason,3);this.pushHud();return true;}}
     const at=this.view.groundAt(cx,cy),land=at&&Math.abs(at.x)<g.world.size/2&&Math.abs(at.z)<g.world.size/2?at:null,sea=this.view.waterAt(cx,cy,seaSurfaceY(g.world)),p=land&&g.height(land.x,land.z)>g.waterAt(land.x,land.z)+.3?land:sea??land;
     if(p)g.issueMove(p.x,p.z,fight);this.pushHud();return true;
+  }
+  /** On the battle page a click on or close by an enemy always means: attack them. */
+  private fieldAttackClick(cx:number,cy:number):boolean{
+    const g=this.game,ids=g.fieldOnly?this.fighterIds():[];if(!ids.length)return false;const hit=this.view.pickEntity?.(cx,cy,g);if(hit&&(hit.team===0||hit.kind!=='unit'))return false;
+    let foe=hit?.kind==='unit'?hit:undefined,near=34;
+    if(!foe)for(const u of g.state.units){if(u.team===0||u.hp<=0||u.prisoner||!g.visibleAt(u.x,u.z))continue;const p=this.view.project(u.x,u.y+.9,u.z),d=p.behind?1e9:Math.hypot(p.x-cx,p.y-cy);if(d<near){near=d;foe=u;}}
+    if(!foe)return false;
+    void this.dispatch({kind:'assault',unitIds:ids,targetId:foe.id,targetKind:'unit'}).then(()=>this.pushHud()).catch(error=>this.presentationNotice(String(error),4));g.onSfx('move');return true;
   }
   private attackMoveClick(cx:number,cy:number){
     if(!this.attackMoveArmed)return false;
@@ -1359,7 +1368,7 @@ export class Engine {
     this.pointer.x = p.x;
     this.pointer.y = p.y;
     if(e.button===0&&this.lineArmed){
-      const at=this.lineDrag,ids=this.fighterIds();if(!at){return;}const facing=this.lineFacing(this.view.groundAt(p.x,p.y));this.disarmLine();
+      const from=this.lineDrag,ids=this.fighterIds();if(!from){return;}const to=this.view.groundAt(p.x,p.y),facing=this.lineFacing(to),at=this.lineMiddle(to);this.disarmLine();
       if(ids.length)void this.dispatch({kind:'column',unitIds:ids,action:'unfold',x:at.x,z:at.z,facing}).then(()=>this.pushHud()).catch(error=>this.presentationNotice(String(error),4));
       this.pushHud();return;
     }
@@ -1529,6 +1538,7 @@ export class Engine {
     if(this.airClick(cx,cy,additive))return;
     if(this.attackMoveArmed&&(this.game.state.placing||this.loggingMode||this.firebreakMode||this.waterDraft||this.moveMode))this.attackMoveArmed=false;
     if(this.attackMoveClick(cx,cy))return;
+    if(this.fieldAttackClick(cx,cy))return;
     if(!additive&&!this.roadMode&&!this.moveMode&&!this.loggingMode&&this.ontoWall(cx,cy))return;
     if(this.workerHost){
       const entity=this.view.pickEntity(cx,cy,this.game);

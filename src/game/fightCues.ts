@@ -36,6 +36,10 @@ export const cryCue=(g:Game,u:Unit)=>{if(due(g,'cry'+u.team,.9))cue(g,'fight:cry
 /** Feet and hooves of whoever runs, twice a second for each side. */
 export function tickFightCues(g:Game){
  if(!due(g,'feet',.5))return;
+ // Two bodies that fight shout without end, and roar as they meet.
+ if(g.fieldOnly){let n=0,x=0,z=0;const on:Unit[]=[];for(const u of g.state.units)if(u.hp>0&&!u.rout&&!u.floored&&u.range<8&&u.target?.kind==='unit'&&Math.hypot(u.target.x-u.x,u.target.z-u.z)<4){n++;x+=u.x;z+=u.z;on.push(u);}
+  if(n>=6){const at={x:x/n,z:z/n},r=Math.abs(Math.sin(g.state.time*12.9898))%1;if(due(g,'din',n>30?3.2:5))cue(g,'fight:roar',at,{team:0,heavy:n>40});if(due(g,'yell',n>30?.5:1.1))cue(g,'fight:cry',on[Math.floor(r*on.length)%on.length],{team:on[0].team,heavy:r>.5});}
+ }
  if(due(g,'down',5)){const l=g.state.units.filter(u=>u.floored?.hurt&&u.hp>0),u=l[Math.floor(g.state.time*7)%(l.length||1)];if(u)cue(g,'fight:hurt',u,{team:u.team});}
  const sums=new Map<string,{n:number;x:number;z:number;team:number;horse:boolean}>();
  for(const u of g.state.units){

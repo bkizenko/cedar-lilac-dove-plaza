@@ -8,7 +8,7 @@ import {windOf} from './running';
 import {hasShield} from './arms/shields';
 import {isLeaving} from './battleState';
 import {
- COMPANY_ORDERS,EYE,handRange,holdsGun,HAND_RULES,companyFor,companyOf,dropHand,drawnOf,drawsBow,guarding,handOf,handToWork,heldThings,leap,markOf,nextLeader,orderCompany,pressStrike,relax,releaseStrike,sheathe,takeHand,takeThing,tickCompany,tickLeap,
+ COMPANY_ORDERS,FIELD_KEYS,EYE,handRange,holdsGun,HAND_RULES,companyFor,companyOf,dropHand,drawnOf,drawsBow,guarding,handOf,handToWork,heldThings,leap,markOf,nextLeader,orderCompany,pressStrike,relax,releaseStrike,sheathe,takeHand,takeThing,tickCompany,tickLeap,
  type Company,type CompanyOrder,type Hand,type Held,
 } from './fighterHands';
 import {BattleFeel} from './battleFeel';
@@ -41,6 +41,7 @@ export class WalkMode{
   this.was={speed:g.state.speed,paused:g.state.paused};if(g.state.speed!==1)this.e.setSpeed(1);if(g.state.paused)this.e.setPaused(false);
   this.feel.reset(g,u);
   this.vx=this.vz=this.kick=this.dip=this.back=0;this.eyeUp=EYE.stand;this.hp=u.hp;this.hurtAt=-9;this.runs=false;this.seen=this.deed=null;this.wheel=null;this.trunksAt=this.seenAt=this.placesAt=0;this.guardKey=false;
+  if(g.fieldOnly&&this.leads(u)&&companyOf(g,this.band).length)orderCompany(g,this.band,'follow',h.yaw); // they come with him from the first step
  }
  leave(){
   const b=this.band;if(!b)return;const g=this.host.whole();this.band=null;this.seen=this.deed=null;this.wheel=null;dropHand(g,b.leader);
@@ -51,7 +52,7 @@ export class WalkMode{
  }
  order(o:CompanyOrder){
   const b=this.band;if(!b)return;const g=this.host.whole(),n=orderCompany(g,b,o,this.e.firstPerson.body.yaw);
-  this.e.audio.play(o==='charge'?'horn':'move');if(!n)this.e.presentationNotice('Nobody is near to hear you',2);this.host.crossed();
+  this.e.audio.play(o==='charge'?'horn':'move');if(n)this.e.audio.play(o==='charge'?'fight:roar':'fight:cry',{x:b.leader.x,z:b.leader.z});if(!n)this.e.presentationNotice('Nobody is near to hear you',2);this.host.crossed();
  }
  /** Buttons of the mouse. */
  press(button:number){const u=this.band?.leader;if(!u)return;const g=this.host.whole();if(button===0){if(handOf(u)?.work)this.takeBack(g,u);if(pressStrike(g,u)==='drawn')this.host.crossed();}else if(button===2){if(handOf(u)?.work)this.takeBack(g,u);this.guardKey=true;const h=handOf(u);if(h)h.out=true;}}
@@ -73,6 +74,7 @@ export class WalkMode{
   if(WALKS.includes(c)){if(down)this.e.keys.add(c);return true;}
   if(c===K.orders){if(down){if(!ev.repeat&&this.leads(u))this.wheel={x:0,y:0,pick:-1};}else if(this.wheel){const p=this.wheel.pick;this.wheel=null;if(p>=0)this.order(COMPANY_ORDERS[p][0]);}return true;}
   if(!down||ev.repeat)return true;
+  if(this.host.world().fieldOnly&&this.leads(u)){const o=COMPANY_ORDERS.find(([k])=>'Key'+FIELD_KEYS[k]===c);if(o){this.order(o[0]);return true;}}
   const n=/^Digit([1-9])$/.exec(c);if(n){const i=+n[1]-1;if(this.wheel){if(COMPANY_ORDERS[i]){this.wheel=null;this.order(COMPANY_ORDERS[i][0]);}}else{takeThing(this.host.whole(),u,i);this.host.crossed();}return true;}
   if(c===K.shoulder){this.shoulder=!this.shoulder;try{localStorage.setItem(SHOULDER_KEY,this.shoulder?'1':'0');}catch{/* a preference only */}return true;}
   const g=this.host.whole(),h=handOf(u);if(!h)return true;
@@ -127,7 +129,7 @@ export class WalkMode{
   const eyeNow={x:u.x,y:body.y+this.eyeUp+h.lift,z:u.z},felt=still||t<=0?{pitch:0,yaw:0,roll:0}:this.feel.frame(g,u,eyeNow,body.yaw,h.said==='Blocked'?h.hitAt:-1e9,t,(name,at,heavy)=>this.e.audio.play(name,at,{heavy}));
   if(u.hp<this.hp-.5){this.hurtAt=now;this.kick=.035;}this.hp=u.hp;
   // the eye: over the ground without a stutter, down in a crouch, a little dip on landing
-  const ease=(rate:number)=>1-Math.exp(-rate*t);this.eyeUp+=((h.crouch?EYE.crouch:EYE.stand)-this.eyeUp)*ease(11);this.dip*=1-ease(9);this.kick*=1-ease(10);
+  const ease=(rate:number)=>1-Math.exp(-rate*t);this.eyeUp+=((h.crouch?EYE.crouch:EYE.stand)+(u.type==='cavalry'?1.3:0)-this.eyeUp)*ease(11);this.dip*=1-ease(9);this.kick*=1-ease(10);
   const ground=g.travelHeight(u.x,u.z),y=Math.abs(ground-body.y)>3?ground:body.y+(ground-body.y)*ease(18);body={...body,x:u.x,z:u.z,y};
   if(now-this.seenAt>80){this.seenAt=now;this.seen=h.work?null:lookedAt(g,u,this.eye(u,h),body.yaw,body.pitch);}
   if(now-this.placesAt>1500){this.placesAt=now;this.places=placesOf(g);}

@@ -25,7 +25,7 @@ import type {Critter} from './types';
  * the wounds and what a blow does are those of the village: only the deciding is the player's. Nothing here is saved. */
 export const HAND_RULES={/** a hand that has not moved for this long lets go */letGo:.8,/** half the width a blow sweeps, as a cosine */sweep:.55,/** how near the middle of the view a mark must be to be shot at */aim:.965,
  /** what a raised guard lets through from the front: with a shield, without */shield:.18,guard:.42,guardPace:.55,missRecovery:.65,
- /** a blow held this long is a heavy one: harder, slower to recover from, dear in breath, and it staggers */heavySeconds:.42,/** a blow of the player's own hand that lands is felt: a clean one fells an ordinary man, a heavy one nearly anybody */ownForce:3,heavyForce:5,heavyRest:1.5,heavyBreath:.13,blowBreath:.03,missBreath:.02,blockBreath:.05,staggerMeters:.9,staggerSeconds:.8,/** a click this shortly before the arm is ready still counts */early:.4,/** below this breath no heavy blow */spent:.12,
+ /** a blow held this long is a heavy one: harder, slower to recover from, dear in breath, and it staggers */heavySeconds:.42,/** a blow of the player's own hand that lands is felt: a clean one fells an ordinary man, a heavy one nearly anybody */ownForce:14,heavyForce:28,arrowForce:6,/** from the saddle: longer reach, a harder blow, harder still at a gallop */saddleReach:1,saddle:1.6,gallop:2,heavyRest:1.5,heavyBreath:.13,blowBreath:.03,missBreath:.02,blockBreath:.05,staggerMeters:.9,staggerSeconds:.8,/** a click this shortly before the arm is ready still counts */early:.4,/** below this breath no heavy blow */spent:.12,
  /** a bow: share of the pause between shots spent drawing, least draw that lets an arrow go, what a short draw is worth, how far the eye aims, how wide a beginner's hand wanders */drawShare:.5,drawLeast:.25,drawFloor:.4,aimMeters:55,wander:.02,/** an arrow of a full bow, metres a second; it is held just high enough for this many metres and falls short beyond */arrowSpeed:60,flatMeters:35,/** how much steadier with the eye along the weapon */steady:.4,
  /** a punch: reach, weight, pause, and how far a blow by hand sets the other back */fist:{range:1.6,dmg:15,rof:.85},shoveMeters:.28,friendCone:.97,
  /** metres a second upward, and what pulls down */jump:4.3,fall:12.5,jumpBreath:.06,/** crouched: pace, and at what share of the usual distance man and beast take notice */crouchPace:.5,unseen:.4,
@@ -70,9 +70,9 @@ export function markOf(g:Game,u:Unit,yaw:number):Unit|null{
  const fx=-Math.sin(yaw),fz=-Math.cos(yaw),far=u.range>=8;let best:Unit|null=null,low=Infinity;
  for(const f of g.state.units){
   if(f.hp<=0||f.team===u.team||f.prisoner||f.shelterId||!g.isFoe(u.team,f.team)||!g.visibleAt(f.x,f.z))continue;
-  const dx=f.x-u.x,dz=f.z-u.z,d=Math.hypot(dx,dz)||.01;if(d>u.range+f.r+(far?0:.5))continue;
+  const dx=f.x-u.x,dz=f.z-u.z,d=Math.hypot(dx,dz)||.01;if(d>u.range+f.r+(far?0:.5+(u.type==='cavalry'?R.saddleReach:0)))continue;
   const c=(dx*fx+dz*fz)/d;if(c<(far?d<4?.8:R.aim:R.sweep))continue;
-  const s=far?(1-c)*60+d*.05:d-(c-R.sweep);if(s<low){low=s;best=f;}
+  const s=(far?(1-c)*60+d*.05:d-(c-R.sweep))+(f.floored?20:0)/* whoever still stands comes first */;if(s<low){low=s;best=f;}
  }
  return best;
 }
@@ -120,7 +120,7 @@ function strike(g:Game,u:Unit,h:Hand,heavy:boolean,draw:number){
  const mate=far?null:friendBefore(g,u,h.yaw,t?Math.hypot(t.x-u.x,t.z-u.z):Infinity);
  if(mate){h.swungAt=now;u.cd=u.rof*(heavy?R.heavyRest:1);swingCue(g,u);noteSwing(g,u);tire(g,u,heavy?R.heavyBreath:R.blowBreath);strikeFriend(g,mate,u.dmg*(heavy?1.9:1));mark(g,u,mate);return;}
  if(t){
-  u.target=t;u.cd=strikeRecovery(g,u,t)*(heavy?R.heavyRest:1);const before=t.hp;h.force=heavy?R.heavyForce:R.ownForce;
+  u.target=t;u.cd=strikeRecovery(g,u,t)*(heavy?R.heavyRest:1);const before=t.hp;h.force=(heavy?R.heavyForce:R.ownForce)*(!far&&u.type==='cavalry'?R.saddle*(h.moved>7?R.gallop:1):1);
   try{if(shoots(u)&&far)g.fireArrow(u,t);else g.dealDamage(u,t);}finally{h.force=1;}
   noteSwing(g,u);swingCue(g,u);h.swungAt=now;if(!far)tire(g,u,heavy?R.heavyBreath:R.blowBreath);
   if(!far&&t.hp<before){h.hitAt=now;if(heavy&&t.hp>0)stagger(g,u,t);mark(g,u,t);}
@@ -184,7 +184,7 @@ function loose(g:Game,u:Unit,h:Hand,k:number):boolean{
  // The same luck for the same shot: no dice outside the seed.
  const luck=(n:number)=>{const v=Math.sin((u.id*12.9898+now*78.233+n*37.719+g.state.seed%997))*43758.5453;return(v-Math.floor(v))*2-1;};
  const ax=to.x+(-(to.z-u.z)/d0)*luck(1)*wide,az=to.z+((to.x-u.x)/d0)*luck(1)*wide,ay=to.y+luck(2)*wide*.6,pace=R.arrowSpeed,flat=Math.min(d0,R.flatMeters)/pace,T=Math.max(.1,Math.hypot(ax-u.x,az-u.z)/pace);
- const n=g.state.projectiles.length;u.cd=Math.max(.1,u.rof-drawTime(u));g.fireArrow(u,to.unit??null,{tx:ax,ty:ay,tz:az,vx:(ax-u.x)/T*power,vz:(az-u.z)/T*power,vy:((ay-y)/T+.5*F.gravity*flat)*power,life:T+4,y,share:power*R.ownForce});
+ const n=g.state.projectiles.length;u.cd=Math.max(.1,u.rof-drawTime(u));g.fireArrow(u,to.unit??null,{tx:ax,ty:ay,tz:az,vx:(ax-u.x)/T*power,vz:(az-u.z)/T*power,vy:((ay-y)/T+.5*F.gravity*flat)*power,life:T+4,y,share:power*R.arrowForce});
  if(g.state.projectiles.length<=n){h.said='No arrows';h.hitAt=now;return false;}
  noteSwing(g,u);swingCue(g,u);h.swungAt=now;return true;
 }
@@ -223,13 +223,15 @@ export function takeThing(g:Game,u:Unit,n:number):boolean{
 
 // -- the company ------------------------------------------------------------------------------------------------------------
 export type CompanyOrder='follow'|'hold'|'charge'|'back'|'line';
+/** On the battle page each order has a key of its own. */
+export const FIELD_KEYS:Readonly<Record<CompanyOrder,string>>={follow:'F',charge:'G',hold:'H',line:'L',back:'B'};
 export const COMPANY_ORDERS:readonly [CompanyOrder,string][]=[['follow','Follow me'],['hold','Hold'],['charge','Charge'],['back','Fall back'],['line','Form line']];
 export type Company={leader:Unit;ids:Set<number>;order:CompanyOrder;slots:Map<number,Point>|null;at:number};
 const able=(u:Unit)=>u.hp>0&&u.team===0&&fighter(u)&&!u.rout; // those falling back in order still listen
 /** Those who go with this fighter: the ones picked together with them, else their own company, else whoever stands near. */
 export function companyFor(g:Game,leader:Unit,picked:readonly Unit[]=[]):Company{
  const group=formationOf(g,leader)?.memberIds,near=(l:Unit[])=>l.sort((a,b)=>Math.hypot(a.x-leader.x,a.z-leader.z)-Math.hypot(b.x-leader.x,b.z-leader.z)).slice(0,FORMATION_RULES.maximumMembers-1);
- const all=g.state.units.filter(u=>u!==leader&&able(u)),chosen=picked.length>1?all.filter(u=>picked.includes(u)):group?all.filter(u=>group.includes(u.id)):all.filter(u=>Math.hypot(u.x-leader.x,u.z-leader.z)<R.companyMeters);
+ const all=g.state.units.filter(u=>u!==leader&&able(u)),chosen=picked.length>1?all.filter(u=>picked.includes(u)):group&&!g.fieldOnly?all.filter(u=>group.includes(u.id)):all.filter(u=>Math.hypot(u.x-leader.x,u.z-leader.z)<R.companyMeters*(g.fieldOnly?1.6:1));
  return{leader,ids:new Set(near(chosen).map(u=>u.id)),order:'hold',slots:null,at:-1e9};
 }
 export const companyOf=(g:Game,c:Company)=>g.state.units.filter(u=>c.ids.has(u.id)&&u!==c.leader&&able(u));

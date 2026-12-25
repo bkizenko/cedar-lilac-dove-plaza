@@ -28,7 +28,7 @@ import {noticeMeters} from './ranks';
 import {placeOf} from './heldRanks';
 import {opposite} from './lineOfBattle';
 import {tickBreaking} from './company/breaking';
-import {dreadOf,pushFeeling,rideAgain} from './charge';
+import {dreadOf,pushFeeling,rideAgain,trample} from './charge';
 import {tellTwice} from './looseBody';
 import {withdrawSocietyRaid} from './rivalActivity';
 import {runCue} from './fightCues';
@@ -172,6 +172,7 @@ function reviewNerve(g:Game,dt:number){
   if(!homes.has(u.team))homes.set(u.team,ownHomes(g,u.team));
   if(homes.get(u.team)!.some(h=>dist(h,u)<45))fear*=R.homeGround;
   fear/=tuningOf(g,u.team).nerve;
+  if(g.fieldOnly)fear*=1-.72*clamp(u.discipline??0,0,1); // what drill and old wars are for
   const next=clamp(old+heart-fear,0,1);setNerve(u,next);if(next>=1)causes.delete(u);else causes.set(u,cause);
   // People differ: the shaky go first, and their running shakes the rest.
   if(!u.rout&&!byHand(g,u)&&foes>0&&next<=(u.id*2654435761>>>0)%100/900&&!holdsTheField(g,u))breakAndRun(g,u,whyBroken(cause));
@@ -225,19 +226,24 @@ export function breakAndRun(g:Game,u:Unit,why:string){
 }
 /** Called back by a leader. */
 export const rallyNow=(g:Game,u:Unit)=>{if(u.rout)endRout(g,u);};
+/** How often each has run on the battle page: once may be mended, twice he is gone for the day. */
+const ran=new WeakMap<Unit,number>();
 function endRout(g:Game,u:Unit){
+ if(g.fieldOnly&&u.team!==0){const n=(ran.get(u)??0)+1;ran.set(u,n);}
  delete u.rout;u.pillage=-1;setNerve(u,Math.max(R.rallyNerve,nerveOf(u)));u.target=null;u.attackDestination=null;g.invalidateRoute(u);
  u.stationOnArrival=u.team===0&&fighter(u)?true:undefined;u.order=u.team===0?'hold':'idle';u.workReason='Rallied — ready again';
  if(u.withdraw){u.order='move';u.tx=u.withdraw.x;u.tz=u.withdraw.z;u.withdraw.since=g.state.time;u.workReason='Falling back';}
  else if(u.hp<u.maxHp*.2&&!u.seaRaid&&!u.societyMissionId){u.workReason=withdrawFighters(g,[u],'judged')?'Badly hurt — going home':'Badly hurt — resting';return;}
  // Whoever takes heart again goes back to the company, if it is still in the fight he ran from.
- const ids=u.team===0?formationOf(g,u)?.memberIds:undefined,mate=ids&&g.state.units.find(o=>o!==u&&ids.includes(o.id)&&o.assault&&!o.rout&&!o.withdraw);
+ const ids=u.team===0?formationOf(g,u)?.memberIds:undefined,up=(o:Unit)=>o!==u&&o.team===u.team&&!!o.assault&&!o.rout&&!o.withdraw&&o.hp>0,mate=ids&&g.state.units.find(o=>ids.includes(o.id)&&up(o))||(g.fieldOnly&&u.team===0?g.state.units.filter(up).sort((a,b)=>dist(a,u)-dist(b,u))[0]:undefined);
  if(mate?.assault){u.assault={...mate.assault};u.order='attackmove';u.tx=mate.assault.x;u.tz=mate.assault.z;u.attackDestination={x:u.tx,z:u.tz};u.workReason='Back into the fight';}
+ else if(g.fieldOnly&&u.team!==0&&!u.withdraw){const on=nearestEnemy(g,[u]);if(on){u.assault={x:on.x,z:on.z};u.order='attackmove';u.tx=on.x;u.tz=on.z;u.attackDestination={x:on.x,z:on.z};u.workReason='Back into the fight';}} // nobody rallies only to stand about
  if(u.team===0)tell(g,'Your fighters have rallied.');
 }
 function routAI(g:Game,u:Unit,dt:number){
  const r=u.rout!,close=foesAround(g,u,R.rallyMeters);
  if(close.length)r.feltAt=g.state.time;
+ if((ran.get(u)??0)>=1&&g.fieldOnly){if(dist(u,r)<3){const a=Math.atan2(u.x-(close[0]?.x??0),u.z-(close[0]?.z??0)),x=u.x+Math.sin(a)*R.fleeMeters,z=u.z+Math.cos(a)*R.fleeMeters;if(close.length&&g.walkable(x,z)){r.x=x;r.z=z;u.tx=x;u.tz=z;g.invalidateRoute(u);}else{u.vx=u.vz=0;return;}}u.order='move';u.tx=r.x;u.tz=r.z;g.steer(u,dt);return;}
  // Enough friends still standing around them, or quiet, and they turn again.
  let friends=0;eachNear(g,u.x,u.z,R.rallyMeters,o=>{if(o!==u&&o.team===u.team&&fighter(o)&&!isLeaving(o))friends+=strength(o);});
  const foes=close.reduce((n,o)=>n+strength(o),0),quiet=g.state.time-r.feltAt>=R.rallyQuiet*(1-.5*(u.discipline??0))||friends>foes*2&&g.state.time-r.since>6;
@@ -306,7 +312,7 @@ export function orderAssault(g:Game,units:readonly Unit[],target:Unit|Building|P
  const list=units.filter(u=>fighter(u)&&!isRouted(u)&&!isDependent(g,u)),thing='kind' in target?target as Unit|Building:null;tellTwice(g,list,target.x,target.z);
  // Horse and foot are bodies of their own; against people each body goes for whoever stands opposite, not all for one spot.
  const horse=list.filter(u=>unitCombatRole(u)==='mounted'),bodies=horse.length>=4&&horse.length<list.length?[...bodiesOf(g,list.filter(u=>unitCombatRole(u)!=='mounted')),...bodiesOf(g,horse)]:bodiesOf(g,list),
-  aims=thing?.kind==='building'?bodies.map(()=>target as Point):opposite(g,bodies,target),aim=new Map<Unit,Point>(),place=new Map<Unit,Point>();
+  aims=thing?.kind==='building'?bodies.map(()=>target as Point):g.fieldOnly&&list[0]?.team===0?abreast(bodies,target):opposite(g,bodies,target),aim=new Map<Unit,Point>(),place=new Map<Unit,Point>();
  bodies.forEach((b,k)=>{const at=aims[k];g.slotOffsets([...b],at.x,at.z).forEach((o,i)=>{aim.set(b[i],at);place.set(b[i],{x:at.x+o.ox,z:at.z+o.oz});});});
  list.forEach(u=>{
   g.interruptMission(u);delete u.standingGuard;
@@ -316,15 +322,35 @@ export function orderAssault(g:Game,units:readonly Unit[],target:Unit|Building|P
  });
  return list.length;
 }
+/** The player's own ranks go where he sent them side by side as they stand now: no company picks a foe of its own. */
+function abreast(bodies:readonly (readonly Unit[])[],to:Point):Point[]{
+ const foot=bodies.filter(b=>b.length&&unitCombatRole(b[0])!=='mounted'),all=(foot.length?foot:bodies).flat(),mid=(l:readonly Unit[])=>({x:l.reduce((n,u)=>n+u.x,0)/l.length,z:l.reduce((n,u)=>n+u.z,0)/l.length}),c=mid(all),d=Math.hypot(to.x-c.x,to.z-c.z)||1,fx=(to.x-c.x)/d,fz=(to.z-c.z)/d;
+ return bodies.map(b=>{const m=mid(b),s=(m.x-c.x)*fz-(m.z-c.z)*fx;return{x:to.x+fz*s,z:to.z-fx*s};});
+}
+/** When nobody is left before him, a man of the player's ranks goes on with his whole body, to the foes nearest to all of it, and keeps his place in it. */
+type Goal={at:number;foe:Unit|null;x:number;z:number;off:Map<Unit,Point>};
+const goals=new WeakMap<object,Goal>();
+function onTogether(g:Game,u:Unit,a:NonNullable<Unit['assault']>):boolean{
+ const f=formationOf(g,u);if(!f)return false;let q=goals.get(f);
+ if(!q||g.state.time-q.at>2.5||q.foe&&(q.foe.hp<=0||q.foe.floored||isLeaving(q.foe))){
+  const us=g.state.units.filter(o=>o.team===u.team&&o.hp>0&&!isLeaving(o)&&!o.floored&&formationOf(g,o)===f);if(!us.length)return false;
+  const x=us.reduce((n,o)=>n+o.x,0)/us.length,z=us.reduce((n,o)=>n+o.z,0)/us.length;let foe:Unit|null=null,low=Infinity;
+  for(const o of g.state.units){if(o.team===u.team||o.hp<=0||o.prisoner||o.floored||isLeaving(o)||!fighter(o)||!g.isFoe(u.team,o.team)||!g.visibleAt(o.x,o.z))continue;const d=Math.hypot(o.x-x,o.z-z);if(d<low){low=d;foe=o;}}
+  q={at:g.state.time,foe,x:foe?.x??x,z:foe?.z??z,off:new Map()};if(foe)g.slotOffsets(us,foe.x,foe.z).forEach((o,i)=>q!.off.set(us[i],{x:o.ox,z:o.oz}));goals.set(f,q);
+ }
+ const o=q.off.get(u);if(!q.foe||!o)return false;
+ a.x=q.x;a.z=q.z;const x=q.x+o.x,z=q.z+o.z;if(u.order!=='attackmove'||Math.hypot(u.tx-x,u.tz-z)>1.5){u.order='attackmove';u.target=null;u.tx=x;u.tz=z;u.attackDestination={x,z};g.invalidateRoute(u);}return true;
+}
 function assaultAI(g:Game,u:Unit){
  const a=u.assault!;if(u.order==='move'){delete u.assault;return;}
  if(u.order==='attack'&&u.target&&u.target.hp>0)return;
  const m=moment(u);if(g.state.time<m.retargetAt)return;m.retargetAt=g.state.time+.4;
- const keep=u.order;u.order='attack';const foe=g.acquireTarget(u,dist(u,a)>14&&keep==='attackmove'?noticeMeters(g,u,45):45);u.order=keep; // in ranks they come on together, and look about only once there
+ const keep=u.order;u.order='attack';const foe=g.acquireTarget(u,dist(u,a)>14&&keep==='attackmove'?noticeMeters(g,u,45):45);u.order=keep;const own=g.fieldOnly&&u.team===0&&a.town===undefined&&u.range<8&&unitCombatRole(u)!=='mounted';if(own&&(!foe||foe.kind!=='unit'||dist(u,foe)>R.ownGround)&&onTogether(g,u,a))return; // in ranks they come on together, and look about only once there
  const next=foe?.kind==='unit'?foe:a.town!==undefined?g.state.buildings.filter(b=>b.team===a.town&&b.hp>0&&!b.plannedCost&&dist(b,u)<70&&g.isFoe(u.team,b.team)&&(u.team!==0||g.exploredAt(b.x,b.z))).sort((p,q)=>dist(p,u)-dist(q,u))[0]??null:foe;
  if(next){a.x=next.x;a.z=next.z;u.target=next;u.tx=next.x;u.tz=next.z;u.attackDestination={x:next.x,z:next.z};u.order='attack';g.invalidateRoute(u);return;}
  if(dist(u,a)>14){if(u.order!=='attackmove'){u.order='attackmove';u.tx=a.x;u.tz=a.z;u.attackDestination={x:a.x,z:a.z};}return;}
  if(a.home){campWorkDone(g,u);return;}
+ if(g.fieldOnly&&u.team===0&&a.town===undefined){const on=nearestEnemy(g,[u]);if(on&&on.kind==='unit'){a.x=on.x;a.z=on.z;u.order='attackmove';u.tx=on.x;u.tz=on.z;u.attackDestination={x:on.x,z:on.z};g.invalidateRoute(u);return;}} // the day is not over while any of them stand
  delete u.assault;u.target=null;u.attackDestination=null;u.order=u.team===0?'hold':'idle';u.workReason='No enemy left in sight';
 }
 
@@ -433,13 +459,14 @@ function fallBack(g:Game,band:Band,why='The odds are bad — falling back'){
 export function battleAI(g:Game,u:Unit,dt:number):boolean{
  // The player's own person first, fighter or not.
  if((handOf(u)||u.workReason===BY_HAND)&&!u.boat){
-  const m=moment(u),step=Math.hypot(u.x-m.px,u.z-m.pz);if(step>u.speed*dt*.5)m.run=Math.min(60,m.run+step);else if(step<u.speed*dt*.15)m.run=0;m.px=u.x;m.pz=u.z;
+  const m=moment(u),step=Math.hypot(u.x-m.px,u.z-m.pz);if(step>u.speed*dt*.5)m.run=Math.min(60,m.run+step);else if(step<u.speed*dt*.15)m.run=0;const hx=(u.x-m.px)/Math.max(.01,dt),hz=(u.z-m.pz)/Math.max(.01,dt);m.px=u.x;m.pz=u.z;
+  if(roleOfType(u.type)==='mounted')trample(g,u,hx,hz);
   if(handAI(g,u,dt))return true;
  }
  if(u.drilling?.levy&&!u.emergency)return drillGroundAI(g,u,dt);
  if(u.team===0&&!u.militia&&u.type==='worker'&&!u.rout&&!u.withdraw)return false;
  const m=moments.get(u);
- if(m){const step=Math.hypot(u.x-m.px,u.z-m.pz);if(step>u.speed*dt*.5)m.run=Math.min(60,m.run+step);else if(step<u.speed*dt*.15)m.run=0;m.px=u.x;m.pz=u.z;}
+ if(m){const step=Math.hypot(u.x-m.px,u.z-m.pz);if(step>u.speed*dt*.5)m.run=Math.min(60,m.run+step);else if(step<u.speed*dt*.15)m.run=0;if(m.run>5&&step>0&&!u.rout&&roleOfType(u.type)==='mounted')trample(g,u,(u.x-m.px)/Math.max(.01,dt),(u.z-m.pz)/Math.max(.01,dt));m.px=u.x;m.pz=u.z;}
  else if(roleOfType(u.type)==='mounted')moment(u);
  if(u.prisoner||u.hp<=0||u.boat){if(u.rout)delete u.rout;if(u.withdraw)delete u.withdraw;return false;}
  if(u.wallStand&&(u.rout||u.withdraw)){u.order='move';if(wallAI(g,u,dt)&&u.wallStand)return true;}

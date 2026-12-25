@@ -462,7 +462,7 @@ export const UNITS: Record<
   cavalry: {
     name: "Rider",
     hp: 150,
-    speed: 7.2,
+    speed: 10.5,
     range: 2.3,
     dmg: 18,
     rof: 1.1,

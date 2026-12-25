@@ -11,6 +11,7 @@ export const BATTLE_RULES={
  homeGround:.6,levy:1.2,leader:.45,veteranStep:.09,
  rallyNerve:.45,rallyQuiet:4,rallyMeters:20,rallySeconds:90,
  homeSafeMeters:20,fleeMeters:34,
+ /** on the battle page a man of the player's ranks takes on only foes this near; for the rest the whole body moves */ownGround:5,
  retarget:.6,/** leaving a fight: how slow the first steps are, and slower still with nobody to cover them */breakSeconds:2.5,breakMeters:4.5,breakPace:.42,breakCovered:.7,/** shooters with their own foot this near, before them, are covered */coverMeters:9,crowdMelee:2,pursuitOfRouted:14,/** and nobody runs after one longer than this */chaseSeconds:9,rideDownSeconds:16,rideDownMeters:40,holdAnswerMeters:16,/** men on a post step up to a foe this near once blows fall */stepUpMeters:7,
  /** Band judgement for peoples that lead themselves. */
  judgeSeconds:1.5,bandMeters:32,/** companies this far apart are two bodies */bodyMeters:16,sightMeters:38,turnBackOdds:.55,breakOffOdds:.45,/** arms this much stronger than ours beat even greater numbers */hopelessArms:1.6,mostOne:4,waitOdds:1.1,waitSeconds:14,musterSeconds:40,/** a band turns back from a wall it cannot break after this long */barredSeconds:45,homeDutyMeters:55,/** a raiding band strikes for at least this long before it weighs the odds */raidTrySeconds:12,raiderHeart:.35,towerWeight:3,

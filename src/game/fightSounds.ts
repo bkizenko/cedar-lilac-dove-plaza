@@ -25,7 +25,7 @@ export function fightParts(e:FightEvent,d:FightDetail={}):FightPart[]{
   case 'fight:block':return w==='sword'&&t!=='wood'&&t!=='shield'?[part('metal',.8*big)]:[part(t==='wood'?'wood':'shield',big)];
   case 'fight:bow':return [part('bow'),part('arrowFly',.9,.04)];
   case 'fight:arrow':return [part(t==='wood'||t==='shield'||t==='bone'?'arrowWood':t==='flesh'||t==='hide'?'arrowFlesh':'arrowGround')];
-  case 'fight:cry':return []; // the recorded groans sounded like the dead walking
+  case 'fight:cry':return [part('roar',.55*big,0,d.heavy?1.12:1.3)]; // a shout out of the war cry; the recorded groans sounded like the dead walking
   case 'fight:roar':return [part('roar',big),part('run',.8,.3)];
   case 'fight:hurt':return [];
   case 'fight:fall':return [part('fall',1,.16)];
