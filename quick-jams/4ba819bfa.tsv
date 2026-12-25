@@ -1,0 +1,66 @@
+typecheck	FAILED
+typecheck	src/game/sea/raidFleet.ts(83,112): error TS2304: Cannot find name 'downTheBank'.
+diagd-a.test.mjs	FAILED
+diagd-a.test.mjs	not ok 1 - doors a 21
+diagd-a.test.mjs	  ---
+diagd-a.test.mjs	  duration_ms: 788247.531264
+diagd-a.test.mjs	  type: 'test'
+diagd-a.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/diagd-a.test.mjs:1:69'
+diagd-a.test.mjs	  failureType: 'testCodeFailure'
+diagd-a.test.mjs	  error: |-
+diagd-a.test.mjs	    END Y4.1 people 78 {"walkHours":17.54,"still":0.85,"slow":18.19,"replansPerHour":21,"giveUps":6,"gave":[["No way to that tree; looking",2],["Cannot reach the work surfac forage 2m team rival on 1 foot was Clearing the reserved site SITE",1],["No path leads there. Finding",1],["Cannot reach the work surfac fish 11m tea
+diagd-a.test.mjs	    DOORS 
+diagd-a.test.mjs	    EX 
+diagd-a.test.mjs	    BOATS 
+diagd-a.test.mjs	    ARMS 
+diagd-a.test.mjs	  code: 'ERR_ASSERTION'
+diagd-a.test.mjs	  name: 'AssertionError'
+diagd-a.test.mjs	  operator: 'fail'
+diagd-b.test.mjs	FAILED
+diagd-b.test.mjs	not ok 1 - doors b 345
+diagd-b.test.mjs	  ---
+diagd-b.test.mjs	  duration_ms: 789136.161811
+diagd-b.test.mjs	  type: 'test'
+diagd-b.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/diagd-b.test.mjs:1:69'
+diagd-b.test.mjs	  failureType: 'testCodeFailure'
+diagd-b.test.mjs	  error: |-
+diagd-b.test.mjs	    END Y3.6 people 66 {"walkHours":16.27,"still":0.44,"slow":21.55,"replansPerHour":15,"giveUps":1,"gave":[["No way to that tree; looking",1]],"jam":0,"worst":2,"worstAt":[199,137,"steep ground"],"both":{"store front: someone standing":0.16,"open ground: blocked ground":0.05,"slope: someone standing":0.04,"between houses
+diagd-b.test.mjs	    DOORS 
+diagd-b.test.mjs	    EX 
+diagd-b.test.mjs	    BOATS 
+diagd-b.test.mjs	    ARMS 
+diagd-b.test.mjs	  code: 'ERR_ASSERTION'
+diagd-b.test.mjs	  name: 'AssertionError'
+diagd-b.test.mjs	  operator: 'fail'
+diagd-d.test.mjs	FAILED
+diagd-d.test.mjs	not ok 1 - doors d 345
+diagd-d.test.mjs	  ---
+diagd-d.test.mjs	  duration_ms: 790842.625044
+diagd-d.test.mjs	  type: 'test'
+diagd-d.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/diagd-d.test.mjs:1:69'
+diagd-d.test.mjs	  failureType: 'testCodeFailure'
+diagd-d.test.mjs	  error: |-
+diagd-d.test.mjs	    END Y3.8 people 94 {"walkHours":14.03,"still":0.99,"slow":27.32,"replansPerHour":21,"giveUps":19,"gave":[["No path leads there. Finding",7],["No way through — finding oth",4],["No way to that tree; looking",2],["Getting no nearer. Finding o",2],["Cannot reach the work surfac tree 4m team rival on 0 foot was Felling tr
+diagd-d.test.mjs	    DOORS 
+diagd-d.test.mjs	    EX 
+diagd-d.test.mjs	    BOATS 
+diagd-d.test.mjs	    ARMS 
+diagd-d.test.mjs	  code: 'ERR_ASSERTION'
+diagd-d.test.mjs	  name: 'AssertionError'
+diagd-d.test.mjs	  operator: 'fail'
+diagd-c.test.mjs	FAILED
+diagd-c.test.mjs	not ok 1 - doors c 77
+diagd-c.test.mjs	  ---
+diagd-c.test.mjs	  duration_ms: 805165.578042
+diagd-c.test.mjs	  type: 'test'
+diagd-c.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/diagd-c.test.mjs:1:69'
+diagd-c.test.mjs	  failureType: 'testCodeFailure'
+diagd-c.test.mjs	  error: |-
+diagd-c.test.mjs	    END Y3.6 people 84 {"walkHours":15.12,"still":1.43,"slow":20.81,"replansPerHour":27,"giveUps":1357,"gave":[["Cut off here. No way home fo",1340],["Cannot reach the hunting cat",4],["Getting no nearer. Finding o",3],["Cannot reach the work surfac forage 2m team 0 on 1 foot was Working: food",3],["No path leads there. F
+diagd-c.test.mjs	    DOORS 
+diagd-c.test.mjs	    EX 
+diagd-c.test.mjs	    BOATS 
+diagd-c.test.mjs	    ARMS 
+diagd-c.test.mjs	  code: 'ERR_ASSERTION'
+diagd-c.test.mjs	  name: 'AssertionError'
+diagd-c.test.mjs	  operator: 'fail'
