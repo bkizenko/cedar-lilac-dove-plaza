@@ -1,0 +1,17 @@
+typecheck	ok
+sea-perf.test.mjs	FAILED
+sea-perf.test.mjs	not ok 1 - tide warm-up: the grid warmed for the next stage equals the grid rebuilt at that stage, and the change is a cache hit
+sea-perf.test.mjs	  ---
+sea-perf.test.mjs	  duration_ms: 2323.183937
+sea-perf.test.mjs	  type: 'test'
+sea-perf.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/sea-perf.test.mjs:11:1'
+sea-perf.test.mjs	  failureType: 'testCodeFailure'
+sea-perf.test.mjs	  error: |-
+sea-perf.test.mjs	    no terrain raster was built at the tide change
+sea-perf.test.mjs	    
+sea-perf.test.mjs	    3 !== 2
+sea-perf.test.mjs	    
+sea-perf.test.mjs	  code: 'ERR_ASSERTION'
+sea-perf.test.mjs	  name: 'AssertionError'
+sea-perf.test.mjs	  expected: 2
+sea-perf.test.mjs	  actual: 3
