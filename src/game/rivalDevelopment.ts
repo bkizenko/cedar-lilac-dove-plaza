@@ -45,6 +45,7 @@ import {activeCampaign} from './rivalInvasion';
 import {returnArmedWeapon} from './armingCall';
 import {UNITS} from './constants';
 
+import {onceAStep,peopleByTeam} from './practiceBuilderRegistry';
 export const RIVAL_RESOURCE_RANGE=320;
 /** Keep a full harvest cycle plus losses; half-year storage silently capped growth. */
 export function rivalStorageTarget(g:Game,team:number){
@@ -217,15 +218,17 @@ export function rivalMaterialPriority(g:Game,u:Unit,kind:ResKind,targets?:RivalM
    const crew=residents.filter(v=>v!==u&&v.order==='gather'&&v.job==='wood').length;
    return residents.length>=3&&crew<Math.min(2,Math.max(1,Math.floor(residents.length/8)))?500:0;
   }
-  const t=g.tribe(u.team),target=(targets||rivalMaterialTargets(g,u.team))[kind as RivalMaterialKind];
-  const supplied=kind==='copper'&&copperOreEnabled(g,u.team)?copperIndustrySupply(g,u.team).effectiveMetal:t[kind];
+  const t=g.tribe(u.team),target=(targets||onceAStep(g,'materials',u.team,()=>rivalMaterialTargets(g,u.team)))[kind as RivalMaterialKind];
+  const supplied=kind==='copper'&&copperOreEnabled(g,u.team)?onceAStep(g,'copper',u.team,()=>copperIndustrySupply(g,u.team)).effectiveMetal:t[kind];
   if(!target||supplied>=target||kind==='copper'&&t.age<1||kind==='iron'&&t.age<2)return 0;
   if(kind==='copper'&&copperOreEnabled(g,u.team)&&!g.state.buildings.some(b=>b.team===u.team&&b.type==='kiln'&&g.finished(b)))return 0;
-  const workers=g.state.units.filter(v=>v.team===u.team&&v.hp>0&&v.type==='worker'&&!isDependent(g,v));
-  const already=workers.filter(v=>v!==u&&v.order==='gather'&&v.job===kind).length;
+  let workers=0,already=0,materialCrew=0;
+  for(const v of peopleByTeam(g)?.get(u.team)??g.state.units){
+   if(v.team!==u.team||!(v.hp>0)||v.type!=='worker'||isDependent(g,v))continue;workers++;
+   if(v===u||v.order!=='gather'||!v.job)continue;if(v.job===kind)already++;if(v.job!=='food')materialCrew++;
+  }
   if(kind==='copper'&&copperOreEnabled(g,u.team)&&already>=1)return 0;
-  const materialCrew=workers.filter(v=>v!==u&&v.order==='gather'&&v.job&&v.job!=='food').length;
-  if(already>=Math.max(1,Math.floor(workers.length/4))||materialCrew>=Math.max(1,Math.floor(workers.length/3)))return 0;
+  if(already>=Math.max(1,Math.floor(workers/4))||materialCrew>=Math.max(1,Math.floor(workers/3)))return 0;
   return kind==='wood'?250:240;
 }
 

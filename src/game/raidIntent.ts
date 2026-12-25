@@ -152,8 +152,8 @@ function observe(g: Game, u: Unit, p: RaidPlan) {
   for (const b of g.state.buildings)
     if (
       b.hp > 0 &&
-      g.isFoe(u.team, b.team) &&
       Math.hypot(b.x - u.x, b.z - u.z) <= RAID_INTENT_RULES.localSightMeters &&
+      g.isFoe(u.team, b.team) &&
       !p.seenSites.includes(b.id) &&
       p.seenSites.length < RAID_INTENT_RULES.maximumObservations
     ) {
@@ -162,9 +162,9 @@ function observe(g: Game, u: Unit, p: RaidPlan) {
     }
   for (const v of g.state.units)
     if (
+      Math.hypot(v.x - u.x, v.z - u.z) <= RAID_INTENT_RULES.localSightMeters &&
       (liveArmed(v) || activeAttack(u, v)) &&
       g.isFoe(u.team, v.team) &&
-      Math.hypot(v.x - u.x, v.z - u.z) <= RAID_INTENT_RULES.localSightMeters &&
       !p.seenDefenders.includes(v.id) &&
       p.seenDefenders.length < RAID_INTENT_RULES.maximumObservations
     ) {
@@ -174,10 +174,10 @@ function observe(g: Game, u: Unit, p: RaidPlan) {
   for (const v of g.state.units)
     if (
       v.hp > 0 &&
+      Math.hypot(v.x - u.x, v.z - u.z) <= RAID_INTENT_RULES.localSightMeters &&
       !liveArmed(v) &&
       !activeAttack(u, v) &&
       g.isFoe(u.team, v.team) &&
-      Math.hypot(v.x - u.x, v.z - u.z) <= RAID_INTENT_RULES.localSightMeters &&
       !p.seenResidents.includes(v.id) &&
       p.seenResidents.length < RAID_INTENT_RULES.maximumObservations
     ) {
