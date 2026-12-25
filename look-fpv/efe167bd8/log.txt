@@ -1,0 +1,19 @@
+console Failed to load resource: the server responded with a status of 404 (Not Found)
+console Failed to load resource: the server responded with a status of 404 (Not Found)
+console Failed to load resource: the server responded with a status of 404 (Not Found)
+console Failed to load resource: the server responded with a status of 404 (Not Found)
+console {"awaiting":false,"founding":false,"units":5,"paused":false,"title":false}
+console OK   Y enters a villager {"name":"Shunishi","type":"worker","health":1,"breath":1,"run":false,"guard":false,"shield":false,"far":false,"ready":true,"drawn":0,"swing":1000000001.4666667,"heavy":false,"hit":"","order":"hold","company":0,"leads":false,"mark":false,"seen":null,"
+console Failed to load resource: the server responded with a status of 404 (Not Found)
+console Failed to load resource: the server responded with a status of 404 (Not Found)
+console Failed to load resource: the server responded with a status of 404 (Not Found)
+console FAIL the tree is named [null,null]
+console FAIL E begins to chop null
+console FAIL it ends with arms full 
+console no finished store in this world yet
+console Failed to load resource: the server responded with a status of 404 (Not Found)
+console Failed to load resource: the server responded with a status of 404 (Not Found)
+console FAIL left alone, back to their own life {"order":"hold","why":"Manual work — select this resident and give an order","job":null,"lock":false}
+console Failed to load resource: the server responded with a status of 404 (Not Found)
+console Failed to load resource: the server responded with a status of 404 (Not Found)
+console RESULT FAILED: the tree is named | E begins to chop | it ends with arms full | left alone, back to their own life
