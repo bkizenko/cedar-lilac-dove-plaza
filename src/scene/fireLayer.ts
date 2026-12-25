@@ -70,11 +70,12 @@ export class FireLayer{
    const [flameN,puffN]=density(quality,this.distanceSquared(b.x,top,b.z));
    for(let i=0;i<flameN;i++){
     // it takes hold in one place and runs along the eaves; tongues stand on roof and wall, not in the air
-    const a=seed+i*2.399,r=.2+((i*37)%10)/14,ph=a*5.3+i*1.9,tall=(wall?1.1:1.5)*(.55+((i*53)%7)/9)*(.45+grow*.9),low=i%3===2;
-    flame(b.x+Math.cos(a)*hw*r*1.25,low?foot+.1:top-(wall?.5:1)*r-.25,b.z+Math.sin(a)*hd*r*1.25,tall*(.62+((i*31)%5)*.05),tall*1.55,.25+grow*.5,Math.min(1,.55+grow*.5),t*1.7+ph);}
+    const a=seed+i*2.399,low=i%4===3,r=low?.86:.12+((i*37)%10)/14,ph=a*5.3+i*1.9,tall=(wall?1.5:2.1)*(.6+((i*53)%7)/11)*(.4+grow*.75),x=b.x+Math.cos(a)*hw*r,z=b.z+Math.sin(a)*hd*r;
+    // the foot of each is sunk into thatch or timber, so it grows out of what burns
+    flame(x,low?foot+.05:foot+high*(1.08-.62*r)-tall*.18,z,Math.max(1.1,(wall?1.7:reach*.85)*(.7+((i*31)%5)*.09)),tall,.2+grow*.5,Math.min(1,.6+grow*.5),t*1.7+ph);}
    // soot clings to the timbers, smoke rolls off above and thins as it drifts
-   puff(b.x,foot+high*.75,b.z,reach*1.9,.03,.3+b.progress*.42,seed);
-   for(let i=0;i<puffN*2;i++){const k=(t*.16+i/(puffN*2)+seed)%1;puff(b.x+Math.sin(seed+i*2.1)*hw*.5+k*k*4.5,top+.4+k*8.5,b.z+Math.cos(seed+i*1.7)*hd*.5,(1.2+k*4.2)*(.6+grow*.5),.05+k*.17,(1-k)*Math.min(1,k*7)*.62*(.5+grow*.5),i*.37+seed);}
+   puff(b.x,foot+high*.8,b.z,reach*2.1,.03,.35+b.progress*.45,seed);
+   for(let i=0;i<puffN*2;i++){const k=(t*.16+i/(puffN*2)+seed)%1;puff(b.x+Math.sin(seed+i*2.1)*hw*.5+k*k*4.5,top+.4+k*8.5,b.z+Math.cos(seed+i*1.7)*hd*.5,(1.8+k*5)*(.65+grow*.5),.04+k*.16,(1-k)*Math.min(1,k*7)*.8*(.55+grow*.45),i*.37+seed);}
    if(ng<this.glow.instanceMatrix.count)flat(this.glow,ng++,b.x,foot+.12,b.z,reach+3+grow*4,0,.34*grow);
   }
   // Fields, grass and woods on fire: low flames along the burning squares.
@@ -84,7 +85,7 @@ export class FireLayer{
     const id=g.cells[i],c=cellCentre(game,id),y=game.height(c.x,c.z);mark('g'+id,c.x,y+.09,c.z,cell*.72);
     if(!this.visible(c.x,y+2,c.z,cell+5))continue;shown++;
     const n=Math.min(3,density(quality,this.distanceSquared(c.x,y,c.z))[0]);
-    for(let k=0;k<n;k++){const a=id*2.399+k*2.1,x=c.x+Math.cos(a)*cell*.32,z=c.z+Math.sin(a)*cell*.32,tall=.75+((id+k*3)%5)*.16;flame(x,game.height(x,z)-.05,z,tall*1.25,tall*1.35,.3,.85,t*1.5+a);}
+    for(let k=0;k<n;k++){const a=id*2.399+k*2.1,x=c.x+Math.cos(a)*cell*.32,z=c.z+Math.sin(a)*cell*.32,tall=.75+((id+k*3)%5)*.16;flame(x,game.height(x,z)-.12,z,cell*.55,tall*1.5,.25,.9,t*1.5+a);}
     const k=(t*.13+id*.37)%1;puff(c.x+k*4,y+.8+k*6,c.z+Math.sin(id)*1.5,1.6+k*4,.16+k*.2,(1-k)*Math.min(1,k*6)*.42,id*.17);
     if(ng<this.glow.instanceMatrix.count)flat(this.glow,ng++,c.x,y+.14,c.z,cell*1.1,0,.24);
    }
