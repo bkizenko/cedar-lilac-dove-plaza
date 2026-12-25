@@ -4,7 +4,9 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
-**Dec 24 · Scout report repair in source.** [58 tests and isolated Chrome](docs/playtests/scout-reports-dec24/README.md) passed on 6798aff6. Continue and autosave keep valid observations alongside broken transfers. Next, play normal and apocalypse at 16× with full Auto in disposable Chrome and report growth, defenses, performance and interface problems. Keep 8126 pinned pending clearance.
+**Dec 24 · Full Auto first winters.** [Pictures and measurements](docs/playtests/auto-campaigns-dec24/README.md) on 9e7e83a7. Normal grew from 5 to 9 and Apocalypse from 5 to 11. Both resumed gathering without a click after raid news. Next, reproduce the raid marker hitting the display hint, date old food reports, and test defenses in longer runs with walls. Coordinate UI work with Claude. Keep 8126 pinned to 73021bda.
+
+**Dec 24 · Scout report repair in source.** [58 tests and isolated Chrome](docs/playtests/scout-reports-dec24/README.md) passed on 6798aff6. Continue and autosave keep valid observations alongside broken transfers.
 
 **Dec 24 · Continue recovery live on 8126.** [Release checks](docs/playtests/primary-recovery-dec24/README.md) for 73021bda, release 2026-12-24T23-55-18-439Z. Primary opens in isolated Chrome at a later clock than the backup. 55 tests passed.
 
