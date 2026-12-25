@@ -1,6 +1,6 @@
 import type {Engine} from './engine';
 import {battleColours} from '../scene/peopleAdapter';
-import {buildField,deployArmies,enemyTeam,goalOf,plainField,resultOf,rosterOf,setEnemy,standEasy,STANDS,stirred,type FieldSettings} from './battleField';
+import {buildField,deployArmies,enemyTeam,plainField,resultOf,rosterOf,setEnemy,standEasy,STANDS,stirred,type FieldSettings} from './battleField';
 
 /** What the field was opened with, for the setup button and Start again. */
 let settings:FieldSettings=plainField();
@@ -13,7 +13,6 @@ export function openField(e:Engine,set:FieldSettings=settings){
  // Open ground takes no harm, so there only the people are set out again. Walls are built anew.
  if(g.fieldOnly&&!g.state.buildings.length&&g.fieldPlace===set.place+set.age){deployArmies(g,set);g.state.paused=false;e.view.rebuild(g);}
  else{const field=buildField(set);field.fieldPlace=set.place+set.age;battleColours.set(field,{0:'#2f6fb8',[enemyTeam(set.place)]:'#b03a26'});e.mapZoom=3.2;e.beginSandbox(field);}
- const aim=goalOf(e.game,set);if(aim)e.game.banner(aim.text,8);
  e.game.clearSelect(); // the whole field first; a click picks a company
  const v=e.view,dx=at.theirs.x-at.mine.x,dz=at.theirs.z-at.mine.z;
  const far=Math.hypot(dx,dz),forwardX=dx/far,forwardZ=dz/far;

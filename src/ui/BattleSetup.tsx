@@ -1,11 +1,12 @@
 import {useEffect,useRef,useState} from 'react';
-import {Castle,Equal,Minus,Mountain,PersonStanding,Play,Plus,RotateCcw,Sailboat,Shield,Swords,Tent,Trees,Waves,X} from 'lucide-react';
+import {Castle,Equal,Landmark,Minus,Mountain,MountainSnow,PersonStanding,Play,Plus,RotateCcw,Sailboat,Shield,Swords,Tent,TreePine,Trees,Waves,X} from 'lucide-react';
 import type {Engine} from '../game/engine';
 import {COMBAT_RANKS} from '../game/warfare';
 import {GUNS,isGunKind} from '../game/guns';
 import {ageOfKind,armySize,FIELD,kindName,kindStep,mostGuns,plainTune,usualEnemy,type Army,type FieldKind,type FieldSettings,type Place} from '../game/battleField';
 import {fieldSettings,openField,watchField} from '../game/battleOpen';
 import {FightBar} from './soldiers/FightBar';
+import {GoalLine} from './soldiers/GoalLine';
 import {artOf,TroopIcon} from './soldiers/troopArt';
 import './BattleSetup.css';
 
@@ -15,7 +16,7 @@ const TIMES:{name:string;kinds:FieldKind[];ready:number[]}[]=[
  {name:'Medieval',kinds:['pikeman','swordsman','archer','lancer','trebuchet','ram'],ready:[30,20,25,20,1,1]},
  {name:'Gunpowder',kinds:['pikeman','swordsman','matchlock','cavalry','cannon'],ready:[25,10,40,15,3]},
  {name:'Modern',kinds:['rifledMusket','boltRifle','machineGun','cavalry','quickGun'],ready:[20,40,4,10,3]}];
-const GROUNDS:[Place,string,typeof Trees][]=[['field','Field',Trees],['ford','River',Waves],['hill','Hill',Mountain],['attack','Storm',Castle],['defend','Defend',Shield],['land','Raid',Tent],['boat','Ships',Sailboat]];
+const GROUNDS:[Place,string,typeof Trees][]=[['field','Field',Trees],['ford','River',Waves],['hill','Hill',Mountain],['attack','Storm',Castle],['defend','Defend',Shield],['land','Raid',Tent],['boat','Ships',Sailboat],['forest','Forest',TreePine],['pass','Pass',MountainSnow],['bridge','Bridge',Landmark]];
 const ageOf=(armies:readonly Army[])=>Math.max(3,...armies.flatMap(a=>a.groups.map(g=>ageOfKind(g.type))));
 const made=(t:number,counts:readonly number[],skill:number):Army=>({skill,groups:TIMES[t].kinds.map((type,i)=>({type,count:counts[i]})).filter(g=>g.count>0)});
 type Pick={time:number;place:Place;sides:[{n:number[];skill:number},{n:number[];skill:number}]};
@@ -36,7 +37,7 @@ export default function BattleSetup({engine}:{engine:Engine}){
    <button type="button" aria-label="Choose armies" title="Choose armies" onClick={()=>setOpen(true)}><Swords size={23}/></button>
    <button type="button" aria-label="Again" title="Again" onClick={start}><RotateCcw size={22}/></button>
    <button type="button" aria-label="Fight as one of them" title="Fight as one of them (Y)" onClick={()=>engine.toggleFirstPerson()}><PersonStanding size={25}/></button>
-  </div><FightBar engine={engine}/></div>;
+  </div><GoalLine engine={engine}/><FightBar engine={engine}/></div>;
  return <div className="hw-battle is-setup"><section className="bs" role="dialog" aria-label="Choose the battle">
   {laid.current&&<button type="button" className="bs-x" aria-label="Back to the fight" onClick={()=>{setOpen(false);engine.game.state.paused=false;}}><X size={22}/></button>}
   <div className="bs-seg" role="radiogroup" aria-label="Time">{TIMES.map((t,i)=><button key={t.name} type="button" role="radio" aria-checked={pick.time===i} onClick={()=>setPick(p=>({...p,time:i,sides:p.sides.map(s=>({...s,n:[...t.ready]})) as Pick['sides']}))}>{t.name}</button>)}</div>
