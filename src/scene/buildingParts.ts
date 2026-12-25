@@ -51,6 +51,10 @@ export type BuildingSpec={family:string;variantKey:string;footprint:{w:number;d:
  materials?:Record<string,{hex:string;roughness:number;grain?:number;course?:string;/** pattern scale: 2 = bricks half as big */fine?:number}>;
  /** Texture hints for the per-material set (buildingTextures.ts): building age (era) and wear 0 new .. 1 ruined; absent = era 2, wear .3 */
  tex?:{era:number;wear:number};
+ /** What stands in for the building far away, when the generator knows it: main wall and roof, eave and ridge height, size of the block. */
+ card?:{wall:CarvedMaterialId;roof:CarvedMaterialId;eave:number;height:number;width:number;depth:number;/** ridge runs along x */turn?:boolean;/** a plain house: the stand-in takes over from the middle level already */soon?:boolean};
+ /** Mouths of chimneys and stacks, for smoke and steam. */
+ vents?:readonly {x:number;y:number;z:number;k:number;steam?:boolean}[];
  /** Drawn on demand, one level of detail at a time (build3d): `parts` is then computed on each read and nothing is kept. */
  tier?:(q:LodTier)=>Part[];
  /** What stands on the ground, when the generator knows it better than the part list tells (groundPlan.ts). */

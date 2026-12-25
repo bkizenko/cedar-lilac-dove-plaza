@@ -24,6 +24,7 @@ import {BUILDINGS} from '../game/constants';
 import {warehouseModules} from './carvedLines';
 import {CARVED_GRAIN,CARVED_LIGHT_RIG,getCarvedPalette,specSwatch,woodGrainPixels} from './carvedPalette';
 import {ensureInstanceCapacity} from './instanceCapacity';
+import {CARD_ATTRIBUTE,cardRoofAttribute,createCardMaterial} from './build3d/cards';
 import {buildingWeather,generateMaterialSet,getBuildingTextureMode,patchBuildingShader,textureSizeFor,BUILDING_SHADER_KEY,LAYER_COUNT} from './buildingTextures';
 import {getDetailLevel} from '../game/detailLevel';
 
@@ -126,11 +127,12 @@ export function impostorGeometry():THREE.BufferGeometry{
 /** One turning assembly (water wheel, sail cross) of a variant: its own instanced mesh built about its pivot, driven per frame. */
 type Rotor={mesh:THREE.InstancedMesh;anim:PartAnim;bases:Float32Array;axis:THREE.Vector3;pivot:THREE.Vector3};
 type Bucket={mesh:THREE.InstancedMesh;count:number;owners:CarvedInstance[];used:number;rotors:Rotor[]};
+const QUARTER=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),Math.PI/2);
 const SNOW_CARD=new THREE.Color(.94,.96,.99);
 export class CarvedBuildingLayer{
  private scene:THREE.Scene;
  private material=createCarvedMaterial();
- private cardMaterial=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.9,metalness:0,side:THREE.FrontSide});
+ private cardMaterial=createCardMaterial();private r=new THREE.Color();private tq=new THREE.Quaternion();
  private specs=new Map<string,BuildingSpec>();
  private cardSpecs=new Map<string,ReturnType<typeof impostorCard>>();
  private liveRotors:Bucket[]=[];
@@ -143,7 +145,7 @@ export class CarvedBuildingLayer{
  constructor(scene:THREE.Scene){
   this.scene=scene;
   const mesh=new THREE.InstancedMesh(impostorGeometry(),this.cardMaterial,CARVED_LAYER_RULES.cardInitialInstances);
-  mesh.name='carved-h-impostors';mesh.count=0;mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  mesh.geometry.setAttribute(CARD_ATTRIBUTE,cardRoofAttribute(CARVED_LAYER_RULES.cardInitialInstances));mesh.name='carved-h-impostors';mesh.count=0;mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   mesh.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(CARVED_LAYER_RULES.cardInitialInstances*3),3);
   scene.add(mesh);this.card={mesh,count:0,owners:[]};
  }
@@ -191,7 +193,7 @@ export class CarvedBuildingLayer{
    const distance=Math.hypot(inst.x-camera.x,inst.z-camera.z);
    const tier=budgetBuildingTier(tierFor(distance),rank,budget);
    const grow=this.specs.get(key)?.tier?1:Math.max(.15,Math.min(1,inst.progress??1)); // rebuilt buildings rise part by part instead of being squashed
-   if(tier<3){const b=this.bucket(key,tier as LodTier);if(b){
+   if(tier<3&&!(tier===2&&this.specs.get(key)?.card?.soon)){const b=this.bucket(key,tier as LodTier);if(b){
      if(b.count>=b.mesh.instanceMatrix.count)b.mesh=ensureInstanceCapacity(this.scene,b.mesh,b.count+1);
      this.orient(inst);this.p.set(inst.x,inst.y,inst.z);const owner=(inst as CarvedInstance&{b?:{storeys?:number}}).b;
      const base=inst.type==='watchtower'||inst.type==='keep'?3:1;
@@ -213,11 +215,13 @@ export class CarvedBuildingLayer{
     card=impostorCard(bay?variantSpec(bay):spec);this.cardSpecs.set(key,card);
    }
    this.orient(inst);
-   this.c.set(specSwatch(spec.materials,card.wall).hex);if(this.snow>0)this.c.lerp(SNOW_CARD,this.snow*.35);
+   this.c.set(specSwatch(spec.materials,card.wall).hex);if(this.snow>0)this.c.lerp(SNOW_CARD,this.snow*.35);this.r.set(specSwatch(spec.materials,card.roof).hex);if(this.snow>0)this.r.lerp(SNOW_CARD,this.snow*.9);
    for(const m of modules){
     if(this.card.count>=this.card.mesh.instanceMatrix.count)this.card.mesh=ensureInstanceCapacity(this.scene,this.card.mesh,this.card.count+1);
+    let ca=this.card.mesh.geometry.getAttribute(CARD_ATTRIBUTE) as THREE.InstancedBufferAttribute;if(this.card.count>=ca.count){const n=cardRoofAttribute(this.card.mesh.instanceMatrix.count);(n.array as Float32Array).set(ca.array as Float32Array);this.card.mesh.geometry.setAttribute(CARD_ATTRIBUTE,n);ca=n;}
+    ca.setXYZW(this.card.count,this.r.r,this.r.g,this.r.b,Math.max(.05,Math.min(1,card.eave/card.height))*(card.windows?1:-1));
     this.p.set(m.x,0,m.z).applyQuaternion(this.q);this.p.x+=inst.x;this.p.y+=inst.y;this.p.z+=inst.z;
-    this.s.set(compound?Math.min(card.width,m.w*.94):card.width,card.height*grow,compound?Math.min(card.depth,m.d*.94):card.depth);this.m.compose(this.p,this.q,this.s);
+    this.s.set(compound?Math.min(card.width,m.w*.94):card.width,card.height*grow,compound?Math.min(card.depth,m.d*.94):card.depth);if(card.turn){this.s.set(this.s.z,this.s.y,this.s.x);this.m.compose(this.p,this.tq.copy(this.q).multiply(QUARTER),this.s);}else this.m.compose(this.p,this.q,this.s);
     this.card.mesh.setMatrixAt(this.card.count,this.m);this.card.mesh.setColorAt(this.card.count,this.c);this.card.count++;this.card.owners.push(inst);
    }
   }
@@ -231,7 +235,7 @@ export class CarvedBuildingLayer{
   // Specs remain procedural, so camera return reconstructs the same building.
   for(const [key,b] of this.buckets){if(b.count===0&&this.frame-b.used>180){this.disposeBucket(b);this.buckets.delete(key);break;}}
   this.animate(0);
-  const cm=this.card.mesh;cm.count=this.card.count;cm.visible=this.card.count>0;if(cm.count){cm.instanceMatrix.clearUpdateRanges();cm.instanceMatrix.addUpdateRange(0,cm.count*16);cm.instanceMatrix.needsUpdate=true;if(cm.instanceColor){cm.instanceColor.clearUpdateRanges();cm.instanceColor.addUpdateRange(0,cm.count*3);cm.instanceColor.needsUpdate=true;}}
+  const cm=this.card.mesh;cm.count=this.card.count;cm.visible=this.card.count>0;if(cm.count){cm.instanceMatrix.clearUpdateRanges();cm.instanceMatrix.addUpdateRange(0,cm.count*16);cm.instanceMatrix.needsUpdate=true;const ca=cm.geometry.getAttribute(CARD_ATTRIBUTE) as THREE.InstancedBufferAttribute;ca.clearUpdateRanges();ca.addUpdateRange(0,cm.count*4);ca.needsUpdate=true;if(cm.instanceColor){cm.instanceColor.clearUpdateRanges();cm.instanceColor.addUpdateRange(0,cm.count*3);cm.instanceColor.needsUpdate=true;}}
   // Long campaigns visit many seeds and building shapes; retain active specs but do not
   // accumulate inactive variant CPU data forever. Geometry buckets have their own residency.
   if(this.keys.size>CARVED_LAYER_RULES.keyCache)this.keys.clear();

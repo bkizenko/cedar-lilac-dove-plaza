@@ -49,6 +49,8 @@ const MAKERS:Record<string,{from:number;make:Maker;count?:number}>={
 };
 /** A people may hold such a building before it is counted into the age (a craft found early): it is still built the way that age builds. */
 const OWN_AGE:Record<string,number>=Object.fromEntries([...Object.entries(AGE_BUILDINGS).map(([t,b])=>[t,b.age] as const),['ironworks',6],['brickworks',5],['colliery',6],['powerStation',7],['machineShop',7],['telegraphOffice',7]]);
+/** Plain houses and shops, many of a kind: far away one shared stand-in draws them all. Halls, towers and works keep their outline. */
+const SOON=new Set(['hut','house','workshop','tailor','potter','tanner','butcher','fibreWorkshop','weavingHall','dyeHouse','printShop','armoury','tabletHouse','smithy','oven','smokehouse','inn','warehouse']);
 const isLarge=(c:{w:number})=>c.w>6.4;
 export const LATE_TYPES=()=>Object.keys(MAKERS);
 export const hasLateModel=(type:string,era:number)=>{const m=MAKERS[type];return !!m&&era>=m.from;};
@@ -65,7 +67,7 @@ export function lateVariant(i:LateInput):LateVariant|null{
   // Eaves and balconies may reach past the plot: then the whole house is drawn a little smaller, never squeezed, so roofs keep their pitch.
   let sw=1,sd=1,b=build(1,1);
   for(let n=0;n<4;n++){const q=specBounds({parts:b.k.parts} as BuildingSpec),fx=(w/2-.05)/Math.max(-q.minX,q.maxX),fz=(d/2-.05)/Math.max(-q.minZ,q.maxZ);if(fx>=1&&fz>=1)break;sw*=Math.min(1,fx*.995);sd*=Math.min(1,fz*.995);b=build(sw,sd);}
-  const {k,made}=b,spec:BuildingSpec={family:'late',variantKey:key,footprint:{w,d},parts:thin(k.parts),entry:made.entry,notes:{reference:'docs/research/late-buildings.md'},
+  const {k,made}=b,spec:BuildingSpec={family:'late',variantKey:key,footprint:{w,d},parts:thin(k.parts),entry:made.entry,...(k.top?{card:{...k.top,...(SOON.has(i.type)?{soon:true}:{})}}:{}),...(k.vents.length?{vents:k.vents}:{}),notes:{reference:'docs/research/late-buildings.md'},
    materials:lateMaterials(s,look,i.skin,i.earned,seededRandom(seed^0x5bd1),wear),tex:{era:Math.min(5,age),wear}};
   return fitToFootprint(spec,.05);
  }};

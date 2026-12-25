@@ -126,8 +126,9 @@ export function buildCarvedMesh(spec:BuildingSpec,tier:LodTier,opt:MeshSelect={}
 
 /** Far-distance solid proxy: scaled to the building silhouette. All proxies
  * remain in one instanced draw, even when geometry-budget pressure demotes them. */
-export type ImpostorCard={width:number;depth:number;eave:number;height:number;wall:CarvedMaterialId;roof:CarvedMaterialId};
+export type ImpostorCard={width:number;depth:number;eave:number;height:number;wall:CarvedMaterialId;roof:CarvedMaterialId;/** rows of windows are drawn on it */windows?:boolean;turn?:boolean;soon?:boolean};
 export function impostorCard(spec:BuildingSpec):ImpostorCard{
+ if(spec.card)return {...spec.card,windows:true};
  let minX=Infinity,maxX=-Infinity,minZ=Infinity,maxZ=-Infinity,maxY=0,eave=0;const area=new Map<CarvedMaterialId,number>();let roof:CarvedMaterialId='thatch';let roofArea=-1;
  for(const p of partsAtLod(spec,2)){
   const [w,h,d]=p.size,ext=Math.max(w,d)/2;minX=Math.min(minX,p.pos[0]-ext);maxX=Math.max(maxX,p.pos[0]+ext);minZ=Math.min(minZ,p.pos[2]-ext);maxZ=Math.max(maxZ,p.pos[2]+ext);maxY=Math.max(maxY,p.pos[1]+h);

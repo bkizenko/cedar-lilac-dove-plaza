@@ -1,7 +1,7 @@
 /** Building parts of the later ages: bodies with real fronts, roofs with thickness, chimneys, balconies, tanks, masts. Pure: helpers push Parts.
  *  Metres, Y up, entrance +Z, `y` is the bottom of a part. Distance levels: 2 = always, 1 = near and middle, 0 = near only.
  *  Fronts are panes (../panes.ts), so a whole storey of windows costs two triangles at every distance. */
-import {beam,floatingParts,part,partTriangles,type BuildingSpec,type LodTier,type Part,type PartAnim,type Rng} from '../../buildingParts';
+import {beam,part,partBounds,partTriangles,type Bounds,type LodTier,type Part,type PartAnim,type Rng} from '../../buildingParts';
 import type {CarvedMaterialId as M} from '../../carvedPalette';
 import type {PaneFrame,PaneKind} from '../panes';
 import {Shell,meshPart,type P2} from '../shell';
@@ -16,7 +16,10 @@ export const PROUD=.03;
 /** What a building may cost at the middle and far distance, in triangles. Small parts are the first to stay behind; nothing may float. */
 export const LATE_CAPS={mid:360,far:130} as const;
 export function thin(parts:Part[]):Part[]{
- const out=parts.slice(),size=(p:Part)=>p.shape==='pane'?p.size[0]*p.size[1]:Math.max(p.size[0]*p.size[1],p.size[1]*p.size[2],p.size[0]*p.size[2]);
+ const out=parts.slice(),box=parts.map(partBounds),near=(a:Bounds,b:Bounds)=>a.minX<=b.maxX+.06&&a.maxX>=b.minX-.06&&a.minY<=b.maxY+.06&&a.maxY>=b.minY-.06&&a.minZ<=b.maxZ+.06&&a.maxZ>=b.minZ-.06,
+ // same rule as floatingParts, with the boxes worked out once
+ floats=(live:{i:number}[])=>{const todo:number[]=[],left=new Set<number>();live.forEach((q,j)=>box[q.i].minY<=.06?todo.push(j):left.add(j));while(todo.length&&left.size){const b=box[live[todo.pop()!].i];for(const j of left)if(near(box[live[j].i],b)){left.delete(j);todo.push(j);}}return [...left];},
+ size=(p:Part)=>p.shape==='pane'?p.size[0]*p.size[1]:Math.max(p.size[0]*p.size[1],p.size[1]*p.size[2],p.size[0]*p.size[2]);
  for(const [tier,cap] of [[2,LATE_CAPS.far],[1,LATE_CAPS.mid]] as const){
   const at=()=>out.map((p,i)=>({p,i})).filter(q=>q.p.lod>=tier&&(q.p.onlyFrom??0)<=tier),drop=(i:number)=>{const p=out[i];out[i]=p.onlyFrom&&p.onlyFrom>=tier?{...p,lod:tier,onlyFrom:3 as LodTier}:{...p,lod:(tier-1) as LodTier};};
 const keep=new Set<number>(out.flatMap((p,i)=>p.shape==='box'&&p.lod===2&&p.size[1]>=1.2&&Math.max(p.size[0],p.size[2])<=.24?[i]:[])); // posts that carry something
@@ -24,7 +27,7 @@ const keep=new Set<number>(out.flatMap((p,i)=>p.shape==='box'&&p.lod===2&&p.size
    const was=new Map<number,Part>();let n=at().reduce((s,q)=>s+partTriangles(q.p),0);
    if(n>cap)for(const {p,i} of at().filter(q=>!q.p.anim&&!keep.has(q.i)).sort((a,b)=>size(a.p)/partTriangles(a.p)-size(b.p)/partTriangles(b.p)||a.i-b.i)){if(n<=cap)break;if(p.size[1]>3.5&&p.shape!=='pane')continue;was.set(i,out[i]);drop(i);n-=partTriangles(p);}
    // Posts that carry the building are small but come first: bring back what stood under it before giving up what stands on it, then save elsewhere.
-   const live=at(),f=floatingParts({parts:live.map(q=>q.p)} as BuildingSpec),low=[...was].filter(([,p])=>p.pos[1]<=.35);
+   const live=at(),f=floats(live),low=[...was].filter(([,p])=>p.pos[1]<=.35);
    if(low.length&&f.reduce((s,j)=>s+size(live[j].p),0)>.12*live.reduce((s,q)=>s+size(q.p),0)){for(const [i,p] of low){out[i]=p;keep.add(i);}continue;}
    if(!f.length&&n<=cap)break;if(!f.length&&!was.size)break;for(const j of f)drop(live[j].i);
   }
@@ -35,6 +38,9 @@ export class Kit{
  parts:Part[]=[];
  /** mouths of chimneys and stacks, for smoke: x, top, z, and how much */
  vents:{x:number;y:number;z:number;k:number;steam?:boolean}[]=[];
+ /** the largest roof put on so far, for the far stand-in */
+ top?:{wall:Mat;roof:Mat;eave:number;height:number;width:number;depth:number;turn?:boolean};
+ private crown(wall:Mat,roof:Mat,eave:number,height:number,width:number,depth:number,turn=false){if(!this.top||width*depth*(height+1)>this.top.width*this.top.depth*(this.top.height+1))this.top={wall,roof,eave,height,width,depth,turn};}
  readonly r:Rng;readonly frame:PaneFrame;
  constructor(r:Rng,frame:PaneFrame='white'){this.r=r;this.frame=frame;}
  rnd(a:number,b:number){return a+(b-a)*this.r();}
@@ -75,6 +81,7 @@ export class Kit{
  // ---------------------------------------------------------------- roofs. (x,z) middle, y = eave
  /** Gable roof with real thickness: a wall triangle under two slabs. axis = direction of the ridge. */
  gable(roof:Mat,wall:Mat,w:number,d:number,x:number,y:number,z:number,axis:'x'|'z',rise:number,over=.25,lod:LodTier=2,th=.13,ends=over){
+  this.crown(wall,roof,y,y+rise,w+.3,d+.3,axis==='x');
   const span=axis==='x'?d:w,len=axis==='x'?w:d,rot:V|undefined=axis==='x'?[0,Math.PI/2,0]:undefined;
   this.parts.push(part('prism',wall,[span,rise,len],[x,y,z],lod,rot));
   const half=span/2,a=Math.atan2(rise,half),L=(half+over)/Math.cos(a),cut=over*Math.tan(a);
@@ -87,12 +94,14 @@ export class Kit{
   return y+rise;
  }
  hip(roof:Mat,w:number,d:number,x:number,y:number,z:number,rise:number,over=.3,inset?:number,lod:LodTier=2,edge:Mat=roof){
+  this.crown('plaster',roof,y,y+rise*.9,w+.3,d+.3,w>d);
   const W=w+2*over,D=d+2*over,turn=W>D,span=turn?D:W,len=turn?W:D,i=Math.min(len/2,inset??span/2);
   this.box(edge,W,.12,D,x,y-.02,z,1);
   this.parts.push({...part('hip',roof,[span,rise,len],[x,y+.05,z],lod,turn?[0,Math.PI/2,0]:undefined),inset:i});return y+rise;
  }
  /** Two pitches, shallow at the eave and steep above: the flared roofs of the east. Horns lift the corners. */
  flare(roof:Mat,edge:Mat,w:number,d:number,x:number,y:number,z:number,rise:number,over=.55,horns=true,lod:LodTier=2){
+  this.crown('plaster',roof,y,y+rise*.9,w+.3,d+.3,w>d);
   const W=w+2*over,D=d+2*over,k=.70,low=rise*.32;
   this.box(edge,W-.1,.1,D-.1,x,y-.06,z,1);this.box(roof,W,low,D,x,y+.02,z,lod,undefined,[k,k]);
   const w2=W*k,d2=D*k,turn=w2>d2;this.parts.push({...part('hip',roof,[turn?d2:w2,rise-low,turn?w2:d2],[x,y+low,z],lod,turn?[0,Math.PI/2,0]:undefined),inset:Math.min(w2,d2)*.32});
@@ -102,16 +111,19 @@ export class Kit{
  }
  /** Flat roof: coping band, darker floor, and near the camera a real parapet. */
  flat(cope:Mat,floor:Mat,w:number,d:number,x:number,y:number,z:number,h=.4,out=.06,lod:LodTier=2){
+  this.crown('plaster',floor,y+h*.5,y+h*.5,w,d);
   this.box(cope,w+2*out,h*.5,d+2*out,x,y,z,lod);this.box(floor,w-.35,.03,d-.35,x,y+h*.5,z,lod);
   for(const s of [-1,1]){this.box(cope,w+2*out,h*.55,.16,x,y+h*.48,z+s*(d/2+out-.08),1);this.box(cope,.16,h*.55,d+2*out-.32,x+s*(w/2+out-.08),y+h*.48,z,1);}
   return y+h*.5;
  }
  mansard(roof:Mat,top:Mat,w:number,d:number,x:number,y:number,z:number,h:number,k=.78,over=.12,lod:LodTier=2){
+  this.crown('plaster',roof,y,y+h,w,d);
   this.box(top,w+2*over+.1,.12,d+2*over+.1,x,y-.02,z,1);this.box(roof,w+2*over,h,d+2*over,x,y+.06,z,lod,undefined,[k,k]);
   this.box(top,(w+2*over)*k-.05,.1,(d+2*over)*k-.05,x,y+h+.05,z,lod);return y+h+.1;
  }
  /** Round vault, axis along x or z; a drum lying half inside the walls. */
  vault(roof:Mat,w:number,d:number,x:number,y:number,z:number,axis:'x'|'z',flatness=0,lod:LodTier=2,sides=10,over=.12){
+  this.crown('plaster',roof,y,y+(axis==='x'?d:w)*.4,w,d);
   const span=(axis==='x'?d:w)+2*over,len=(axis==='x'?w:d)+2*over,R=span/2,k=Math.max(.2,Math.min(1-flatness,y/R*.97)),n0=this.parts.length;
   this.cyl(roof,span,len,axis==='z'?x:x-len/2,y,axis==='z'?z-len/2:z,lod,sides,span,axis==='z'?[Math.PI/2,0,0]:[Math.PI/2,Math.PI/2,0]);
   for(let i=n0;i<this.parts.length;i++)this.parts[i]={...this.parts[i],oval:k}; // a low vault is an oval drum; its lower half stays inside the walls
@@ -121,6 +133,7 @@ export class Kit{
  dome(m:Mat,dia:number,x:number,y:number,z:number,k=1,lod:LodTier=2,point=0,sides=12){const R=dia/2,h=R*k,n=4,p:P2[]=[];for(let i=0;i<=n;i++){const a=i/n*Math.PI/2;p.push([Math.max(i===n?0:.02,R*Math.cos(a)*(1+point*.5*Math.sin(2*a))),h*Math.sin(a)*(1+point*(i/n)*(i/n))]);}this.lathe(m,p,x,y,z,sides,lod);return y+h*(1+point);}
  /** Saw-tooth roof: glass to the shaded side. */
  saw(roof:Mat,wall:Mat,w:number,d:number,x:number,y:number,z:number,n:number,h:number,lod:LodTier=2){
+  this.crown(wall,roof,y,y+h,w,d);
   const t=w/n;for(let i=0;i<n;i++){const cx=x-w/2+t*(i+.5);this.shape('wedge',roof,d,h,t,cx,y,z,lod,[0,Math.PI/2,0]);
    this.pane({k:'glassWall',bay:.7,frame:'black'},'l',d*.94,h*.8,cx-t/2,y+h*.08,z,wall,lod);}
   return y+h;
