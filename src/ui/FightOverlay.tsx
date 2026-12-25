@@ -1,22 +1,7 @@
 import {useEffect,useState} from 'react';
 import type {Engine} from '@/game/engine';
-import type {UnitType} from '@/game/types';
-import {UNITS} from '@/game/constants';
-import {playerCombatant} from '@/game/playerCombatSelection';
 import './fightOverlay.css';
 const listen=(run:()=>void,ms:number)=>{const id=setInterval(run,ms);return ()=>clearInterval(id);};
-/** The kinds of soldier now picked, with counts, at the foot of the screen. Click one to keep just that kind. */
-export function PickedKinds({engine}:{engine:Engine|null}){
- const [kinds,setKinds]=useState<[UnitType,number][]>([]);
- useEffect(()=>engine?listen(()=>{
-  const n=new Map<UnitType,number>();for(const u of engine.game.selectedUnits())if(playerCombatant(u))n.set(u.type,(n.get(u.type)??0)+1);
-  const next=n.size>1?[...n].sort((a,b)=>b[1]-a[1]):[];
-  setKinds(old=>old.join()===next.join()?old:next);
- },200):undefined,[engine]);
- if(!engine||!kinds.length)return null;
- return <div className="hw-picked" role="group" aria-label="Picked soldiers">{kinds.map(([type,n])=>
-  <button key={type} type="button" title="Keep only these" onClick={()=>engine.keepKind(type)}><b>{n}</b>{UNITS[type].name}</button>)}</div>;
-}
 /** One red line by the map when our people or buildings are being struck somewhere out of sight. Click to go there. */
 export function UnderAttack({engine}:{engine:Engine|null}){
  const [spot,setSpot]=useState<{x:number;z:number}|null>(null);

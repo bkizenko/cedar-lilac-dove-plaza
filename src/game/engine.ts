@@ -404,6 +404,9 @@ export class Engine {
   hudAcc = 0;
   saveAcc = 0;
   private readonly observeInput=(e:Event)=>{this.profile.presentation.input(e.timeStamp);};
+  /** When a person last pressed something. Looking round with the map keys does not count: nothing on the panels changes by it. */
+  private touchedAt=0;
+  private readonly noteTouch=(e:Event)=>{if(e.type==='keydown'&&/^(Key[WASDQE]|Arrow|Shift)/.test((e as KeyboardEvent).code))return;this.touchedAt=performance.now();};
 
   private frontierCheckAt=0;
   private frontierRetryAt=0;
@@ -464,6 +467,30 @@ export class Engine {
     this.moveMode=false;this.lastPlayerClick=null;this.attackMoveArmed=true;
     this.canvas.focus();this.presentationNotice('Attack-move: click a destination. Esc cancels.',4);
   }
+  /** Run: whoever is picked runs, and so does everybody he sends off next, until it is pressed again. */
+  runOrders=false;
+  toggleRun(){this.runOrders=!this.runOrders;this.tellRun();this.pushHud();}
+  /** After an order to go: at the pace asked for. */
+  private tellRun(){const ids=this.fighterIds();if(ids.length)void this.dispatch({kind:'pace',unitIds:ids,run:this.runOrders},undefined,{notice:false}).catch(()=>{});}
+  /** Groups he makes himself. Everybody is in one group at most; the fallen drop out; an empty group is gone. */
+  soldierGroups():{n:number;ids:number[]}[]{
+    const alive=new Set(this.game.state.units.filter(playerCombatant).map(u=>u.id)),out:{n:number;ids:number[]}[]=[];
+    for(const [n,ids] of [...this.keyboard.groups].sort((a,b)=>a[0]-b[0])){const up=ids.filter(i=>alive.has(i));if(up.length)out.push({n,ids:up});}
+    return out;
+  }
+  saveGroup(){
+    const ids=this.fighterIds();if(!ids.length)return;const mine=new Set(ids),groups=this.keyboard.groups;
+    for(const [n,old] of [...groups]){const left=old.filter(i=>!mine.has(i));if(left.length)groups.set(n,left);else groups.delete(n);}
+    let n=1;while(groups.has(n)&&n<9)n++;groups.set(n,ids);this.pushHud();
+  }
+  dropGroup(n:number){this.keyboard.groups.delete(n);this.pushHud();}
+  /** Pick these; pressed again while they are picked, go to them. */
+  pickSoldiers(ids:number[]){
+    const now=this.game.selectedUnits().map(u=>u.id);
+    if(now.length===ids.length&&now.every(i=>ids.includes(i))){const us=this.game.selectedUnits();this.lookAt(us.reduce((v,u)=>v+u.x,0)/us.length,us.reduce((v,u)=>v+u.z,0)/us.length);return;}
+    if(ids.length)this.selectPlayerGroup(ids);
+  }
+  army(){return this.game.state.units.filter(playerCombatant).map(u=>u.id);}
   private fighterIds(){return this.game.selectedUnits().filter(playerCombatant).map(u=>u.id).slice(0,ORDER_LIMIT);}
   /** One Attack button: at once at the nearest enemy in sight; the next click may name another enemy, a building or a place. */
   attack(){
@@ -535,6 +562,12 @@ export class Engine {
     const ids=sameKindOnScreen(this.game.state.units,hit,{minx:0,miny:0,maxx:this.canvas.clientWidth,maxy:this.canvas.clientHeight},(x,y,z)=>this.view.project(x,y,z));
     if(!ids.length)return false;
     this.selectPlayerGroup(ids);return true;
+  }
+  /** The pointer says what a click would do: a sword over an enemy while fighters are picked. */
+  private showAim(x:number,y:number){
+    const fighters=this.game.selectedUnits().some(playerCombatant),hit=fighters?this.view.pickEntity?.(x,y,this.game):null;
+    const aim=fighters&&(this.attackMoveArmed||!!hit&&hit.team!==0&&this.game.isFoe(0,hit.team)&&this.game.visibleAt(hit.x,hit.z))?'attack':'';
+    if(this.canvas.dataset.aim!==aim)this.canvas.dataset.aim=aim;
   }
   private updateDragPreview(alt=false,additive=false){const d=this.drag;if(!d||Math.hypot(d.x-d.sx,d.y-d.sy)<=8){this.view.previewUnitIds=null;return;}const x0=Math.min(d.sx,d.x),x1=Math.max(d.sx,d.x),y0=Math.min(d.sy,d.y),y1=Math.max(d.sy,d.y),ids=new Set<number>();const bounds={minx:x0,maxx:x1,miny:y0,maxy:y1};const combatIds=this.loggingMode||alt?null:boxPlayerCombatants(this.game.state.units,bounds,(x,y,z)=>this.view.project(x,y,z),additive);if(combatIds){this.view.previewUnitIds=new Set(combatIds);return;}const raidIds=this.loggingMode||alt?[]:boxRaiderIds(this.game,bounds,(x,y,z)=>this.view.project(x,y,z),additive);if(raidIds.length){this.view.previewUnitIds=new Set(raidIds);return;}for(const u of this.game.state.units){if(u.team!==0||u.hp<=0||u.shelterId)continue;const q=this.view.project(u.x,u.y+.6,u.z);if(!q.behind&&q.x>=x0&&q.x<=x1&&q.y>=y0&&q.y<=y1)ids.add(u.id);}this.view.previewUnitIds=ids;}
   private onPointerLeave=()=>{this.view.hoveredUnitId=null;this.canvas.title="";};
@@ -1080,6 +1113,7 @@ export class Engine {
     c.style.touchAction = "none";
     window.addEventListener("resize", this.onResize);
     for(const kind of ['pointerdown','keydown','wheel'])window.addEventListener(kind,this.observeInput,{capture:true,passive:true});
+    for(const kind of ['pointerdown','pointerup','keydown','change'])window.addEventListener(kind,this.noteTouch,{capture:true,passive:true});
     window.addEventListener("keydown", this.onKeyDown);
     window.addEventListener("keyup", this.onKeyUp);
     window.addEventListener("blur", this.onBlur);
@@ -1212,7 +1246,7 @@ export class Engine {
     const now=performance.now();
     if(!this.drag&&this.view.previewUnitIds)this.view.previewUnitIds=null;
     if(this.game.state.placing||this.roadMode||this.loggingMode||this.drag||this.panDrag||this.rotDrag)this.view.hoveredUnitId=null;
-    else if(now>=this.nextHoverAt){this.nextHoverAt=now+(this.fps<30?350:160);this.view.hoveredUnitId=this.view.hoverPerson(p.x,p.y,this.game);const animal=this.view.hoveredUnitId===null?this.view.pickWildlife(p.x,p.y,this.game):null;this.canvas.title=animal?(animal.hp>0?`Wild ${animal.species} · click with hunters selected to hunt`:`${animal.species} carcass · ${Math.ceil(animal.carcass?.meat||0)} raw meat remains`):(this.view.hoveredUnitId===null?this.hoverBuildingTitle(p.x,p.y):"");}
+    else if(now>=this.nextHoverAt){this.nextHoverAt=now+(this.fps<30?350:160);this.view.hoveredUnitId=this.view.hoverPerson(p.x,p.y,this.game);this.showAim(p.x,p.y);const animal=this.view.hoveredUnitId===null?this.view.pickWildlife(p.x,p.y,this.game):null;this.canvas.title=animal?(animal.hp>0?`Wild ${animal.species} · click with hunters selected to hunt`:`${animal.species} carcass · ${Math.ceil(animal.carcass?.meat||0)} raw meat remains`):(this.view.hoveredUnitId===null?this.hoverBuildingTitle(p.x,p.y):"");}
     if (this.panDrag) {
       const dx = e.clientX - this.panDrag.x;
       const dy = e.clientY - this.panDrag.y;
@@ -1478,7 +1512,7 @@ export class Engine {
       else if(resource){if(!additive)this.game.clearSelect();this.game.selectedResource=resource;}
       else if(!additive&&(this.game.selectedUnits().length||this.game.selectedBoat!==null)){
         const target = boatOrder ? g : this.residentMovePoint(cx,cy,g);
-        this.game.issueMove(target.x,target.z,!chosenShips(this.game).length&&goReady(this.game,this.game.selectedUnits()));
+        this.game.issueMove(target.x,target.z,!chosenShips(this.game).length&&goReady(this.game,this.game.selectedUnits()));if(this.runOrders)this.tellRun();
       }
       else {
         const surface=this.view.waterAt(cx,cy,seaSurfaceY(this.game.world));
@@ -1492,6 +1526,9 @@ export class Engine {
   }
 
   rightClick(cx: number, cy: number,queue=false) {
+    this.orderAt(cx,cy,queue);if(this.runOrders)this.tellRun();
+  }
+  private orderAt(cx: number, cy: number,queue=false) {
     if(this.roadMode){if(this.roadStops.length)this.dropRoadStop();else this.setRoadMode(false);return;}
     this.attackMoveArmed=false;this.lastPlayerClick=null;
     if(this.workerHost){
@@ -2387,7 +2424,7 @@ export class Engine {
       {const n=this.gfx.observe(frameGap,!document.hidden,this.view.frameWorkMs,this.view.scaleSpent);if(n)this.presentationNotice(n.text,5);}
 
       this.hudAcc += dt;
-      if (this.hudAcc > (fast||this.game.state.units.length+this.game.state.buildings.length>=400?0.35:0.18)) {
+      if (this.hudAcc > this.hudPeriod()) {
         this.hudAcc = 0;
         this.looking=false;
         this.profile.measure('interface',()=>this.pushHud());
@@ -2431,6 +2468,15 @@ export class Engine {
     } finally {this.looking=false;if(this.view)this.view.frameWorkMs=performance.now()-frameStart;}
   };
 
+  /** Seconds between two readings of the panels. Reading and drawing them costs the picture, so they follow closely only while the person is doing something;
+   *  every order and every click shows its result at once anyway (pushHud). Numbers on their own are read twice a second at any speed, once a second when time stands still. */
+  /** Somebody pressed something within the last moment. */
+  get lively(){return performance.now()-this.touchedAt<1200;}
+  private hudPeriod(){
+    const s=this.game.state;
+    if(this.lively)return s.units.length+s.buildings.length>=400?.35:.18;
+    return s.placing?.25:s.paused?1:.5;
+  }
   pushHud() {
     if(this.workerHost){if(this.workerHost.ready){const notice=this.presentationFeedback&&this.presentationFeedback.expires>performance.now()?this.presentationFeedback.message:this.workerHost.hud.banner;const hud=this.workerHost.hud;
       const plotSummary=hud.placing==='pen'?[penPlacementSummary(this.game,this.ghostPos,this.forcesPlacementDims('pen')),hud.plotSummary].filter(Boolean).join(' · '):hud.plotSummary;
@@ -2477,6 +2523,7 @@ export class Engine {
     this.ro?.disconnect();
     window.removeEventListener("resize", this.onResize);
     for(const kind of ['pointerdown','keydown','wheel'])window.removeEventListener(kind,this.observeInput,true);
+    for(const kind of ['pointerdown','pointerup','keydown','change'])window.removeEventListener(kind,this.noteTouch,true);
     window.removeEventListener("keydown", this.onKeyDown);
     window.removeEventListener("keyup", this.onKeyUp);
     window.removeEventListener("blur", this.onBlur);
