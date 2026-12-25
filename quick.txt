@@ -1,0 +1,13 @@
+scripts/sea-field.test.mjs
+scripts/battle-field.test.mjs
+scripts/battle-sandbox.test.mjs
+scripts/sea-war.test.mjs
+scripts/naval-fleet.test.mjs
+scripts/ship-hull-recipes.test.mjs
+scripts/ships-sections.test.mjs
+scripts/boat-selection.test.mjs
+scripts/riverboats.test.mjs
+scripts/sea-raiders.test.mjs
+scripts/save-always-opens.test.mjs
+scripts/foreign-boat-attack.test.mjs
+scripts/naval-owner-controls.test.mjs
