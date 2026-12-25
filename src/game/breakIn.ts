@@ -43,10 +43,13 @@ function weakPlace(g:Game,u:Unit,t:Unit|Building):Building|undefined{
 export function noWayIn(g:Game,u:Unit,mark:Unit|Building):boolean{const way=chart(g,u,mark)(u);return !way||!!way.wall&&way.seconds>BREAK_IN.hopelessSeconds;}
 /** Standing before a wall these weapons will never break. */
 export const barred=(g:Game,u:Unit)=>{const p=plans.get(u);return !!p?.wall&&u.target===p.wall&&p.mark.hp>0&&noWayIn(g,u,p.mark);};
+/** Of a host that stands before a town and makes ready. */
+const waitsBefore=(g:Game,u:Unit)=>u.host!==undefined&&!!g.state.rivalInvasion?.campaigns.some(c=>c.id===u.host&&c.phase==='siege'&&c.stage==='halt');
 /** Called while attacking: may turn the attacker to the wall in the way, or back from it to the mark. */
 export function breakIn(g:Game,u:Unit){
  const p=plans.get(u),t=u.target;if(!t)return;
  if(p?.wall&&t===p.wall){
+  if(waitsBefore(g,u)){u.target=null;u.order='hold';plans.delete(u);return;}
   if(p.wall.hp>0&&g.state.time<p.at)return;
   const gone=p.mark.hp<=0,open=!gone&&canReach(g,u,p.mark);
   if(open||p.wall.hp<=0){plans.delete(u);if(!gone){u.target=p.mark;g.invalidateRoute(u);}if(open||gone)return;}
@@ -54,6 +57,7 @@ export function breakIn(g:Game,u:Unit){
  }
  const mark=u.target!;if(isWall(mark)||p&&p.mark===mark&&g.state.time<p.at)return;
  const d=g.attackDistance(u,mark);if(d<=u.range+1)return; // close enough to strike, over the wall or not
+ if(waitsBefore(g,u)&&!canReach(g,u,mark)){u.target=null;u.order='hold';plans.delete(u);return;} // the general has not given the word yet: nobody runs at the wall by himself
  const next:Plan={at:g.state.time+BREAK_IN.lookSeconds,mark};plans.set(u,next);
  if(canReach(g,u,mark))return;
  const wall=weakPlace(g,u,mark);if(!wall)return;
