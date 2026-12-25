@@ -63,8 +63,9 @@ export function rejectPeace(g:Game,team:number){const t=g.tribe(team);if(t){t.pe
 export function releasePuppet(g:Game,team:number){const t=g.tribe(team);if(t?.peaceTerm!=='puppet')return;t.peaceTerm='whitePeace';t.tribute=undefined;t.recoveryUntil=g.state.time+600;g.banner(`${t.name} is independent again; the alliance remains.`,5);}
 export function freePeople(g:Game,team:number){for(const u of g.state.units)if(u.team===0&&u.enslavedFrom===team){u.enslavedFrom=undefined;u.captivityUnrest=undefined;}g.banner('The enslaved adults are now free members of your tribe.',5);}
 export function tickPeace(g:Game){
+ for(const t of g.state.tribes)if(t.alive&&t.id!==3&&t.tribute?.to!==undefined){if(g.isFoe(t.id,t.tribute.to)||!g.tribe(t.tribute.to)?.alive){t.tribute=undefined;continue;}installments(g,t);}
  for(const t of g.state.tribes){
-  if(t.id===0||t.id===3||!t.alive)continue;
+  if(t.id===0||t.id===3||!t.alive||t.tribute?.to!==undefined&&!t.hostile)continue;
   if(t.hostile){
    t.tribute=undefined;
    if(t.peaceTerm==='puppet')t.peaceTerm=undefined;
@@ -76,18 +77,21 @@ export function tickPeace(g:Game){
      queueDiplomaticMessage(g,t.id,'peaceOffer',term);t.nextPeaceOffer=g.state.time+480;
     }
    }
-  }else if(t.tribute){
-   const c=t.tribute;
-   if(g.state.time>=c.next&&c.remaining!==0){c.owed+=c.amount;if(c.remaining>0)c.remaining--;c.next=g.state.time+120;}
+  }else if(t.tribute)installments(g,t);
+ }
+}
+function installments(g:Game,t:Game['state']['tribes'][number]){
+  {
+   const c=t.tribute!,to=c.to??0;
+   if(g.state.time>=c.next&&c.remaining!==0){c.owed+=c.amount;if(c.remaining>0)c.remaining--;c.next=g.state.time+(c.every??120);}
    // A single real resident carries the installment. Owed includes cargo in transit,
    // so an intercepted shipment never counts as payment or creates replacement goods.
    if(c.owed>0&&t.wood>0&&!g.state.units.some(u=>u.team===t.id&&u.hp>0&&u.tributeJourney)){
-    const u=candidates(g,t.id).find(u=>tributeHome(g,u,t.id)&&tributeHome(g,u,0));
+    const u=candidates(g,t.id).find(u=>tributeHome(g,u,t.id)&&tributeHome(g,u,to));
     if(u){u.tributeJourney={phase:'pickup',amount:0};u.node=null;u.order='move';u.job=null;u.stuckT=0;}
    }
    if(c.remaining===0&&c.owed===0)t.tribute=undefined;
   }
- }
 }
 
 
@@ -100,11 +104,11 @@ function tributeHome(g:Game,u:Unit,team:number){
 /** No teleporting payments: pickup, delivery and the carrier's return are physical. */
 export function tributeJourneyAI(g:Game,u:Unit,dt:number){
  const m=u.tributeJourney;if(!m)return false;
- const t=g.tribe(u.team),c=t?.tribute;
- if(m.phase!=='return'&&(!c||t.hostile||u.emergency||u.recalled)){
+ const t=g.tribe(u.team),c=t?.tribute,to=c?.to??0;
+ if(m.phase!=='return'&&(!c||g.isFoe(u.team,to)||u.emergency||u.recalled)){
   u.tributeJourney=undefined;u.order='return';u.workReason='Tribute cancelled — bringing cargo home';return false;
  }
- const home=tributeHome(g,u,m.phase==='deliver'?0:u.team);
+ const home=tributeHome(g,u,m.phase==='deliver'?to:u.team);
  if(!home){u.tributeJourney=undefined;u.order='return';u.workReason='Tribute route blocked — returning with cargo';return false;}
  const spot=g.interactionSpot(u,home)!;
  u.tx=spot.x;u.tz=spot.z;
@@ -116,8 +120,8 @@ export function tributeJourneyAI(g:Game,u:Unit,dt:number){
   t.wood-=amount;u.carry=amount;u.carryType='wood';m.amount=amount;m.phase='deliver';
  }else if(m.phase==='deliver'){
   const amount=Math.min(m.amount,u.carry,c!.owed);
-  if(u.carryType==='wood'&&amount>0){g.tribe(0).wood+=amount;c!.owed-=amount;c!.paid+=amount;u.carry-=amount;
-   g.banner(`${t.name}: ${amount} tribute logs delivered`,4);}
+  if(u.carryType==='wood'&&amount>0){g.tribe(to).wood+=amount;c!.owed-=amount;c!.paid+=amount;u.carry-=amount;
+   if(to===0)g.banner(`${t.name}: ${amount} tribute logs delivered`,4);}
   if(u.carry===0)u.carryType=null;
   m.phase='return';m.amount=0;
  }else{

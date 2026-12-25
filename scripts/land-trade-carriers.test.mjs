@@ -105,7 +105,7 @@ test('nearby workers keep small shipments, and carts committed elsewhere stay ho
 
  const busy=fixture();
  for(const unit of busy.carts)unit.jobLock=true;
- const large=inheritedOffer(busy.g,225,120);
+ const large=inheritedOffer(busy.g,400,120); // more than the eight on foot can carry
  assert.equal(tradeAnswerBlocker(busy.g,large.id),'too-heavy');
  assert.equal(answerTradeOffer(busy.g,large.id,true),true);
  assert.equal(large.phase,'declined');

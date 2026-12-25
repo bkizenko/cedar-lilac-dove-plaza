@@ -482,6 +482,10 @@ export class Engine {
   formUp(formation:import('./formations').FormationKind){const ids=this.fighterIds();if(ids.length)void this.dispatch({kind:'form-up',unitIds:ids,formation}).catch(error=>this.presentationNotice(String(error),4));}
   /** Warriors sent at a town: the player is asked once what they are to do there. */
   townAttack:{hallId:number;town:string;unitIds:number[]}|null=null;
+  /** The people whose peace terms are on the screen now. */
+  peaceWith:number|null=null;
+  openPeace(team:number){this.peaceWith=team;this.pushHud();}
+  closePeace(){this.peaceWith=null;this.pushHud();}
   closeTownAttack(){this.townAttack=null;this.pushHud();}
   private askTownGoal(target:{kind:string;team?:number}|null|undefined,ids:number[]):boolean{
     if(!target||target.kind!=='building'||!target.team||target.team===3||!ids.length)return false;

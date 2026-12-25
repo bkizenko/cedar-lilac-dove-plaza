@@ -15,7 +15,7 @@ export function DisputeChip({engine,onOpen}:{engine:Engine;onOpen:(tab:'neighbou
   {chip.war&&chip.team!==undefined&&(()=>{
    // BT3: the button only printed a refusal when no messenger could go. Offer it when one can; say 'Messenger sent' while one travels; otherwise hide it (the chip still opens Neighbours, which says why).
    const issue=peaceOfferIssue(engine.game,chip.team!);if(issue&&!/already on the way/.test(issue))return null;
-   return <button type="button" className="hw-dispute-act" disabled={!!issue} title={issue??'Send a messenger offering peace'} onClick={()=>{void engine.dispatch({kind:'propose-peace',team:chip.team!},undefined,{notice:true});bump(n=>n+1);}}>{issue?'Messenger sent':'Offer peace'}</button>;})()}
+   return <button type="button" className="hw-dispute-act" disabled={!!issue} title={issue??'Send a messenger offering peace'} onClick={()=>{engine.openPeace(chip.team!);bump(n=>n+1);}}>{issue?'Messenger sent':'Offer peace'}</button>;})()}
   <button type="button" className="hw-dispute-x" aria-label="Hide these disputes" onClick={()=>{chip.keys.forEach(k=>dismissed.add(k));bump(n=>n+1);}}>×</button>
  </div>;
 }
