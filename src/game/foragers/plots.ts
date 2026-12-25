@@ -14,6 +14,7 @@ import {lifeEvent} from '../communities';
 import {personName} from '../people';
 import {buildingCost} from '../construction';
 import {setCarriedFood} from '../tradeFood';
+import {carryingCapacity} from '../haulage';
 import {faunaSpec} from '../fauna';
 import {societiesAreFoes} from '../societyRelations';
 import {reasonToSow,trialReserve} from './tending';
@@ -23,13 +24,13 @@ import type {SocietyEvent} from '../extensions';
 export const LESSONS=['dry','soil','eaten','cold','weeds'] as const;
 export type Lesson=typeof LESSONS[number];
 export type IdeaHow='midden'|'saw'|'came'|'told';
-export type Plot={id:number;team:number;kind:CropKind;x:number;z:number;/** came up by itself where seed was dropped */spill?:1;/** seed that went in */seed:number;/** 0..1 of the digging */dug:number;at:number;grow:number;health:number;care:number;loss:Partial<Record<Lesson,number>>;/** brushwood round it */fence?:1;who?:number;/** who last worked it */by?:string;ripeAt?:number;/** nothing left: why */dead?:Lesson};
+export type Plot={id:number;team:number;kind:CropKind;x:number;z:number;/** came up by itself where seed was dropped */spill?:1;/** seed that went in */seed:number;/** 0..1 of the digging */dug:number;at:number;grow:number;health:number;care:number;loss:Partial<Record<Lesson,number>>;/** brushwood round it */fence?:1;who?:number;/** who last worked it */by?:string;ripeAt?:number;/** nothing left: why */dead?:Lesson;/** ripe food still standing, while it is carried home load by load */left?:number};
 export type Told={at:number;x:number;z:number;who?:string};
 /** What one people knows of one plant. */
 export type CropLine={idea?:Told&{how:IdeaHow;from?:number};works?:Told;/** the last sowing that failed */fail?:Told&{why:Lesson};tries:number;lessons:Lesson[];/** how far the seed has been bettered, 0..1 */tame:number;/** the wild plant it was */name?:string;saved?:number};
 
 export const PLOT={/** seed for one patch */seed:[2,4],spillSeed:1,/** a patch this wide */radius:1.7,/** share of a year from sowing to ripe on good ground */ripe:.33,/** work-seconds */dig:12,tend:7,reap:7,/** share of a year before weeds need pulling again */weeding:.07,
- /** food for each seed put in, on good ground with good care */gives:5.2,/** what must come back, against what went in, for it to have worked */worked:1.1,/** a patch this grown is plain to see */plain:.25,notice:9,watch:16,/** patches one people keeps at a time */most:4,hands:2,/** harvests at home that drop enough for a clump */spillFood:10,
+ /** food for each seed put in, in a year of ordinary length, on good ground with good care: a little over half of what the same seed gives in a field */gives:30,/** part of a good crop that must come up for it to have worked */worked:.42,/** patches of the first plant they sow while they find out: a garden, not a field */garden:3,/** a patch this grown is plain to see */plain:.25,notice:9,watch:16,/** patches one people keeps at a time */most:4,hands:2,/** harvests at home that drop enough for a clump */spillFood:10,
  /** what each trouble takes in a year of it */harm:{dry:2.4,weeds:1.3,eaten:26,birds:2.2},/** brushwood */fenceWood:2,reach:[7,30],/** seed kept each year */better:.08,/** field yield with wild and with bettered seed */field:[1,1.18],review:4} as const;
 /** How wet the ground must be. */
 export const THIRST:Record<CropKind,number>={grain:.3,pulses:.27,tubers:.48};
@@ -127,7 +128,7 @@ export function dropPlot(g:Game,id:number,team=0):boolean{
 const warmth=(s:number)=>s<.05?.5:s<.25?1:s<.5?1.15:s<.7?.7:s<.76?.25:0;
 const GRAZER=(species:string)=>{const q=faunaSpec(species as never) as {temper?:string}|undefined;return !['wolf','bear','lion','cat','bird','eagle','fox','hyena'].includes(species)&&q?.temper!=='aggressive';};
 const worst=(p:Plot):Lesson=>(Object.entries(p.loss) as [Lesson,number][]).sort((a,b)=>b[1]-a[1])[0]?.[0]??'weeds';
-function hurt(p:Plot,why:Lesson,n:number){if(n<=0)return;const real=Math.min(p.health,n);p.health-=real;p.loss[why]=(p.loss[why]||0)+real;}
+function hurt(p:Plot,why:Lesson,n:number){if(n<=0)return;const real=Math.min(p.health,n);if(p.left!==undefined)p.left*=(p.health-real)/Math.max(1e-6,p.health);p.health-=real;p.loss[why]=(p.loss[why]||0)+real;}
 export function growPlot(g:Game,p:Plot,dt:number){
  if(p.dug<1||p.dead)return;const dy=dt/yearSecondsOf(g.state),s=season(g),wet=wetness(g,p.x,p.z),need=THIRST[p.kind],soil=groundOf(g,p),up=p.grow>.06;
  if(p.grow<1){p.grow=Math.min(1,p.grow+dy/PLOT.ripe*warmth(s)*(.6+.4*Math.min(1,wet/need))*(.7+.4*soil));if(p.grow>=1)p.ripeAt=g.state.time;}
@@ -140,8 +141,12 @@ export function growPlot(g:Game,p:Plot,dt:number){
  if(s>.76&&p.grow<1&&p.kind!=='grain')hurt(p,'cold',9*dy);
  if(p.health<=.04){p.dead=worst(p);p.at=g.state.time;}
 }
+/** How good a crop it is, 0..1 and a little over. */
+export const plotCrop=(g:Game,p:Plot)=>p.dead?0:p.health*(.35+.75*groundOf(g,p));
+/** What a patch like this brings when all goes on as it does now: the people reckon with it (mind/ahead.ts). */
+export const plotPromise=(g:Game,p:Plot)=>p.spill||p.dead?0:p.left??p.seed*PLOT.gives*yearScaleOf(g.state)*plotCrop(g,p);
 /** What reaping it now would bring, in food. */
-export const plotFood=(g:Game,p:Plot)=>p.dead||p.grow<1?0:Math.max(0,Math.floor(p.seed*2*PLOT.gives*p.health*(.35+.75*groundOf(g,p))*(1+.25*(cropLine(g,p.team,p.kind)?.tame??0))/2));
+export const plotFood=(g:Game,p:Plot)=>p.dead||p.grow<1?0:Math.max(0,Math.floor(p.left??p.seed*(p.spill?8:PLOT.gives)*yearScaleOf(g.state)*plotCrop(g,p)*(1+.25*(cropLine(g,p.team,p.kind)?.tame??0))));
 
 function fail(g:Game,p:Plot,why:Lesson){
  const line=ensureLine(g,p.team,p.kind);line.fail={at:g.state.time,x:p.x,z:p.z,why,...(p.by?{who:p.by}:{})};if(!line.lessons.includes(why))line.lessons.push(why);
@@ -149,17 +154,18 @@ function fail(g:Game,p:Plot,why:Lesson){
 }
 export const FAILED:Record<Lesson,string>={dry:'dried up',soil:'stayed thin on poor ground',eaten:'was eaten',cold:'was caught by the cold',weeds:'was choked by weeds'};
 export const LEARNT:Record<Lesson,string>={dry:'Next time, nearer water',soil:'Next time, on darker earth',eaten:'Next time, a fence of thorn',cold:'Next time, sow in spring',weeds:'Next time, keep it weeded'};
-function reaped(g:Game,p:Plot,u:Unit){
- const food=plotFood(g,p),t=g.tribe(p.team),line=ensureLine(g,p.team,p.kind),worked=!p.spill&&food*.5>=p.seed*PLOT.worked;
+/** One load is taken. Returns true when nothing is left standing. */
+function reaped(g:Game,p:Plot,u:Unit):boolean{
+ const total=plotFood(g,p),t=g.tribe(p.team),line=ensureLine(g,p.team,p.kind),load=Math.min(total,Math.max(1,Math.floor(carryingCapacity(u,'food')))),begun=p.left!==undefined;
+ if(load>0){setCarriedFood(u,{[p.kind]:load});u.seedSamples={[p.kind]:load*.5};}
+ p.left=total-load;const over=p.left<1;if(begun||p.spill)return over;
  // what hurt it is seen even when enough came back
  for(const [k,n] of Object.entries(p.loss) as [Lesson,number][])if(n>.22&&!line.lessons.includes(k))line.lessons.push(k);
- if(food>0){setCarriedFood(u,{[p.kind]:food});u.seedSamples={[p.kind]:food*.5};}
- if(!p.spill){
-  if(worked){const first=!t.cultivated?.includes(p.kind);bettered(g,p.team,p.kind);
-   if(first){(t.cultivated??=[]).push(p.kind);(t.cultivationEvidence??={})[p.kind]??={demonstratedAt:g.state.time,actorIds:[u.id]};}
-   if(!line.works){line.works={at:g.state.time,x:p.x,z:p.z,who:personName(u)};lifeEvent(g,p.team,`${p.team===0?'':g.tribe(p.team).name+': '}${personName(u)} put in ${p.seed} handfuls of ${cropName(g,p.team,p.kind)} and reaped ${Math.round(food/2)}. We can grow it.`,p.x,p.z);}
-  }else fail(g,p,food>0&&groundOf(g,p)<.42&&p.health>.6?'soil':worst(p));
- }
+ if(plotCrop(g,p)<PLOT.worked||total<1){fail(g,p,total>0&&groundOf(g,p)<.42&&p.health>.6?'soil':worst(p));return over;}
+ const first=!t.cultivated?.includes(p.kind);bettered(g,p.team,p.kind);
+ if(first){(t.cultivated??=[]).push(p.kind);(t.cultivationEvidence??={})[p.kind]??={demonstratedAt:g.state.time,actorIds:[u.id]};}
+ if(!line.works){line.works={at:g.state.time,x:p.x,z:p.z,who:personName(u)};lifeEvent(g,p.team,`${p.team===0?'':g.tribe(p.team).name+': '}${personName(u)} put in ${p.seed} handfuls of ${cropName(g,p.team,p.kind)} and reaped ${Math.round(total/2)}. We can grow it.`,p.x,p.z);}
+ return over;
 }
 /** The fullest ears are kept for seed. Once a year for each plant. */
 export function bettered(g:Game,team:number,kind:CropKind){const line=ensureLine(g,team,kind),y=yearOf(g.state);if(line.saved===y)return;line.saved=y;line.tame=clamp(line.tame+PLOT.better*(1-line.tame*.5));}
@@ -177,7 +183,7 @@ export function plotWorkAI(g:Game,u:Unit,dt:number):boolean{
  if(p.dug<1){p.dug=Math.min(1,done);if(p.dug<1)return true;p.at=g.state.time;p.care=1;progress.delete(u);release(g,u,p);g.workBoard.reset();return true;}
  progress.set(u,done);if(done<1)return true;progress.delete(u);
  if(p.grow<1&&!p.dead){p.care=1;release(g,u,p);return true;}
- reaped(g,p,u);const f=g.state.foragers!;release(g,u,p);if(p.spill){p.grow=0;p.health=1;p.loss={};p.at=g.state.time;p.dug=1;delete p.ripeAt;p.care=0;/* some of it always falls */if(season(g)>.3)p.grow=-.2;}else{f.plots=f.plots!.filter(q=>q!==p);firstField(g,p);}
+ const over=reaped(g,p,u),f=g.state.foragers!;release(g,u,p);if(!over)p.care=1;else if(p.spill){delete p.left;p.grow=0;p.health=1;p.loss={};p.at=g.state.time;p.dug=1;delete p.ripeAt;p.care=0;/* some of it always falls */if(season(g)>.3)p.grow=-.2;}else{f.plots=f.plots!.filter(q=>q!==p);firstField(g,p);}
  if(u.carry>0){u.order='return';u.node=null;const h=g.campOf(u.team);u.tx=h.x;u.tz=h.z;u.workReason=`Bringing home the ${name}`;}g.workBoard.reset();return true;
 }
 /** Where it worked, there the first field is laid out: by a people that runs itself. The player is offered it. */
@@ -256,7 +262,7 @@ function firstHeap(g:Game,team:number){
 export function wantToSow(g:Game,team:number):CropKind|null{
  const t=g.tribe(team);if(!selfRun(g,team)||g.state.weather==='storm'||reserveSeconds(g,team)<trialReserve(g,team))return null;const know=lessonsOf(g,team);
  if(!reasonToSow(g,team))return null;if(season(g)>(know.has('cold')?.3:.5))return null;
- for(const k of KINDS){if(t.cultivated?.includes(k)||(t.cropSamples?.[k]||0)<PLOT.seed[0]||plotsOf(g,team).some(p=>p.kind===k&&!p.spill&&!p.dead))continue;
+ for(const k of KINDS){if(t.cultivated?.includes(k)||(t.cropSamples?.[k]||0)<PLOT.seed[0]||plotsOf(g,team).filter(p=>p.kind===k&&!p.spill&&!p.dead).length>=(t.cultivated?.length?1:Math.min(PLOT.garden,Math.floor(g.popNow(team)/2))))continue;
   // the first plant needs somebody to have seen that it can be done; after that people try others by themselves
   if(cropLine(g,team,k)?.idea||t.cultivated?.length)return k;}
  return null;
@@ -284,7 +290,7 @@ export function cleanPlots(raw:unknown,time:number,team:(v:unknown)=>boolean,per
  const out:Plot[]=[],seen=new Set<number>();for(const p of Array.isArray(raw)?raw.slice(0,1024):[]){
   if(!obj(p)||!num(p.id,1)||seen.has(p.id)||!team(p.team)||!KINDS.includes(p.kind as CropKind)||!num(p.x,-1e5)||!num(p.z,-1e5)||!num(p.seed,0,1e4)||!num(p.dug,0,1)||!num(p.at,0,time+1)||!num(p.grow,-1,1)||!num(p.health,0,1)||!num(p.care,0,1))continue;seen.add(p.id);
   const u=num(p.who,1)?person(p.who):undefined;
-  out.push({id:p.id,team:p.team as number,kind:p.kind as CropKind,x:p.x,z:p.z,seed:p.seed,dug:p.dug,at:Math.min(p.at,time),grow:p.grow,health:p.health,care:p.care,loss:obj(p.loss)?Object.fromEntries(Object.entries(p.loss).filter(([k,n])=>les(k)&&num(n,0,10))):{},...(p.spill===1?{spill:1 as const}:{}),...(p.fence===1?{fence:1 as const}:{}),...(u&&u.team===p.team&&u.studyCrop===p.kind?{who:p.who as number}:{}),...(text(p.by)?{by:p.by}:{}),...(num(p.ripeAt,0,time)?{ripeAt:p.ripeAt}:{}),...(les(p.dead)?{dead:p.dead}:{})});}
+  out.push({id:p.id,team:p.team as number,kind:p.kind as CropKind,x:p.x,z:p.z,seed:p.seed,dug:p.dug,at:Math.min(p.at,time),grow:p.grow,health:p.health,care:p.care,loss:obj(p.loss)?Object.fromEntries(Object.entries(p.loss).filter(([k,n])=>les(k)&&num(n,0,10))):{},...(p.spill===1?{spill:1 as const}:{}),...(p.fence===1?{fence:1 as const}:{}),...(u&&u.team===p.team&&u.studyCrop===p.kind?{who:p.who as number}:{}),...(text(p.by)?{by:p.by}:{}),...(num(p.ripeAt,0,time)?{ripeAt:p.ripeAt}:{}),...(les(p.dead)?{dead:p.dead}:{}),...(num(p.left,0,1e5)?{left:p.left}:{})});}
  return out;
 }
 export function cleanLines(raw:unknown,time:number,team:(v:unknown)=>boolean):Record<string,Partial<Record<CropKind,CropLine>>>{

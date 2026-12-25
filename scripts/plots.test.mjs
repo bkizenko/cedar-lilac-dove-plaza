@@ -2,7 +2,7 @@ import test from 'node:test';import assert from 'node:assert/strict';
 import {Game} from '../src/game/sim.ts';
 import {FULL_HEARTHWILD_FLAGS} from '../src/game/startOptions.ts';
 import {encodeGame,decodeGame} from '../src/game/persistence.ts';
-import {PLOT,cropLine,groundOf,growPlot,onSeedEvent,pickGround,plotFood,plotWorkAI,plotsOf,seedYield,sowPlot,spillSeed,tickPlots,wetness,THIRST} from '../src/game/foragers/plots.ts';
+import {PLOT,cropLine,groundOf,growPlot,onSeedEvent,pickGround,plotCrop,plotFood,plotWorkAI,plotsOf,seedYield,sowPlot,spillSeed,tickPlots,wetness,THIRST} from '../src/game/foragers/plots.ts';
 import {beginCropTrial} from '../src/game/cultivation.ts';
 const Y=600;
 function world(seed=2007){
@@ -25,8 +25,8 @@ test('every people begins with seed that fell by its first camp, finds it growin
 });
 test('a patch that is looked after ripens before the cold and teaches the plant, for any people',()=>{
  for(const team of [0,1]){const g=world(),before=g.tribe(team).cropSamples;const p=patch(g,team);assert.equal(g.tribe(team).cropSamples.grain,8-p.seed,'the seed is spent');void before;
-  pass(g,p,.7);assert.equal(p.grow,1);assert.ok(plotFood(g,p)*.5>=p.seed*PLOT.worked);const u=g.state.units.find(u=>u.team===team&&u.type==='worker'&&!u.studyCrop);p.who=u.id;u.studyCrop='grain';u.order='hold';work(g,p);
-  assert.deepEqual(g.tribe(team).cultivated,['grain']);assert.ok(cropLine(g,team,'grain').works.who);assert.equal(u.order,'return');assert.ok(u.carry>0,'the harvest is carried home');assert.ok(!plotsOf(g).includes(p));}
+  pass(g,p,.7);assert.equal(p.grow,1);assert.ok(plotCrop(g,p)>=PLOT.worked);const all=plotFood(g,p);assert.ok(all>p.seed*2);const u=g.state.units.find(u=>u.team===team&&u.type==='worker'&&!u.studyCrop);p.who=u.id;u.studyCrop='grain';u.order='hold';work(g,p);
+  assert.deepEqual(g.tribe(team).cultivated,['grain']);assert.ok(cropLine(g,team,'grain').works.who);assert.equal(u.order,'return');assert.ok(u.carry>0,'the harvest is carried home');let home=u.carry;for(let i=0;i<20&&plotsOf(g).includes(p);i++){u.carry=0;u.carryType=null;delete u.carryFoodLots;p.who=u.id;u.studyCrop='grain';u.order='hold';work(g,p);home+=u.carry;}assert.ok(!plotsOf(g).includes(p));assert.equal(home,all,'load by load, nothing more and nothing less');}
 });
 test('patches fail for reasons that can be read, and the reason is remembered',()=>{
  const g=world();const dry=patch(g,0);g.state.weather='drought';if(wetness(g,dry.x,dry.z)>=THIRST.grain){g.world={...g.world,ecology:undefined,rivers:[]};}pass(g,dry,.9);assert.ok((dry.loss.dry??0)>0,'thirst shows');

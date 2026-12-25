@@ -10,7 +10,7 @@ Status, 2026-12-24: in source on `claude/team-discovery`. Not yet seen by Boris 
 2. Two or three minutes later, green shoots stand on the heap. Somebody walks past and sees them: "Gorath found wild barley growing by our heap." One button: *Try some in the ground*.
 3. Click any wild stand for its card: the seasons it is ripe in, how much seed is home, *Gather*, *Try it in the ground*. Under the pointer you see whether the ground is moist, the soil good and the season early enough. Click, and somebody walks there and digs.
 4. The patch comes up. Click it: growth, water, soil, weeds, nibbled or fenced. Whoever planted it comes back to weed.
-5. In late summer it is reaped. "Put in 3 handfuls and reaped 7. We can grow it." Now it can be a field.
+5. In late summer it is reaped. "Put in 3 handfuls and reaped 40. We can grow it." Now it can be a field.
 
 If it fails, you read why in four words, and the next patch is laid out differently:
 
