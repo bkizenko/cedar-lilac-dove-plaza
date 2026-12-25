@@ -99,7 +99,7 @@ export function nearGarmentDetail(c:KitCtx,d:GarbD){
   for(const s of [-1,1])bones.hips.push(Q(seam,'box',[.008,d.skH*.9,.012],[s*d.bw*.48,d.hem+.04,0],L0));
  }
  if(covered){
-  for(const s of [-1,1])bones.spine.push(Q(seam,'box',[.007,d.tH*.9,.012],[s*(F.ww+.02)*.97,d.tb+.01,0],L0));
+  for(const s of [-1,1])bones.spine.push(Q(seam,'box',[.007,d.tH*.9,.012],[s*(F.ww/2+.012),d.tb+.01,0],L0));
   // gathers at the waist under the belt
   for(let i=0;i<5;i++)bones.spine.push(Q(shade(cl,.9),'box',[.012,.05,.012],[(i-2)*.05*b.waist,d.tb-.025,d.zT(d.tb)+.003],L0));
   // sleeve cuff seam on both arms (follows the arm-fix forearm tilt)

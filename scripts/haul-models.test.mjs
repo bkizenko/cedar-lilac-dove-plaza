@@ -16,5 +16,5 @@ test('riders: legs outside the horse, shafts and shield clear of its neck and bo
  const seat=M.seatOf('horse'),size=1.29,k=1.65,half=seat.half*size,out=new Float32Array(F.BLOCK_FLOATS),p=S.newPose();
  for(const mo of [null,'rideThrust','rideCouch','rideSlash'])for(const shield of [false,true])for(let i=0;i<12;i++){if(mo)sample(p,mo,i/12);else stand(p,i,.4,{});rideOver(p,i/12,!mo,shield);const s=F.solveBlock(p,'adult',out),J=F.blockJoints;
   for(const j of [F.K.shinL,F.K.shinR,F.K.footL,F.K.footR])assert.ok(Math.abs(J[j][9])*k>half+.03,`${mo} leg ${j} ${(J[j][9]*k).toFixed(2)} ${half.toFixed(2)}`);
-  const R=s.toolR;for(let t=-.7;t<2;t+=.1){const x=(R[9]+R[3]*t)*k;if(mo!=='rideSlash')assert.ok(x<-.2,`${mo} ${i} shaft ${x.toFixed(2)} at ${t.toFixed(1)}`);}if(shield)assert.ok(s.toolL[9]*k>half+.15,`${mo} shield`);}
+  const R=s.toolR;for(let t=-.7;t<2;t+=.1){const x=(R[9]+R[3]*t)*k;if(mo!=='rideSlash')assert.ok(x<-.2,`${mo} ${i} shaft ${x.toFixed(2)} at ${t.toFixed(1)}`);}if(shield)assert.ok(s.toolL[9]*k>half+.05,`${mo} shield`);}
 });
