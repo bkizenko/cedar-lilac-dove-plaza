@@ -1,0 +1,163 @@
+typecheck	ok
+held-ranks.test.mjs	ok	# pass 4
+battle-sandbox.test.mjs	FAILED
+battle-sandbox.test.mjs	not ok 4 - played, West takes the orders a village takes
+battle-sandbox.test.mjs	  ---
+battle-sandbox.test.mjs	  duration_ms: 1399.617193
+battle-sandbox.test.mjs	  type: 'test'
+battle-sandbox.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/battle-sandbox.test.mjs:74:1'
+battle-sandbox.test.mjs	  failureType: 'testCodeFailure'
+battle-sandbox.test.mjs	  error: 'only the chosen men turn off'
+battle-sandbox.test.mjs	  code: 'ERR_ASSERTION'
+battle-sandbox.test.mjs	  name: 'AssertionError'
+battle-sandbox.test.mjs	  expected: true
+battle-sandbox.test.mjs	  actual: false
+battle-sandbox.test.mjs	  operator: '=='
+battle-sandbox.test.mjs	  stack: |-
+battle-sandbox.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/battle-sandbox.test.mjs:80:9)
+battle-sandbox.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+battle-field.test.mjs	ok	# pass 11
+battle-craft.test.mjs	ok	# pass 3
+loose-body.test.mjs	ok	# pass 6
+horse-and-charge.test.mjs	FAILED
+horse-and-charge.test.mjs	not ok 6 - horse in its wedge rides, it does not crawl
+horse-and-charge.test.mjs	  ---
+horse-and-charge.test.mjs	  duration_ms: 777.167175
+horse-and-charge.test.mjs	  type: 'test'
+horse-and-charge.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/horse-and-charge.test.mjs:38:1'
+horse-and-charge.test.mjs	  failureType: 'testCodeFailure'
+horse-and-charge.test.mjs	  error: '4.1 m/s'
+horse-and-charge.test.mjs	  code: 'ERR_ASSERTION'
+horse-and-charge.test.mjs	  name: 'AssertionError'
+horse-and-charge.test.mjs	  expected: true
+horse-and-charge.test.mjs	  actual: false
+horse-and-charge.test.mjs	  operator: '=='
+horse-and-charge.test.mjs	  stack: |-
+horse-and-charge.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/horse-and-charge.test.mjs:39:170)
+horse-and-charge.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+player-combat-controls.test.mjs	FAILED
+player-combat-controls.test.mjs	not ok 1 - scripts/player-combat-controls.test.mjs
+player-combat-controls.test.mjs	  ---
+player-combat-controls.test.mjs	  duration_ms: 3199.06612
+player-combat-controls.test.mjs	  type: 'test'
+player-combat-controls.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/player-combat-controls.test.mjs:1:1'
+player-combat-controls.test.mjs	  failureType: 'testCodeFailure'
+player-combat-controls.test.mjs	  exitCode: 1
+player-combat-controls.test.mjs	  signal: ~
+player-combat-controls.test.mjs	  error: 'test failed'
+player-combat-controls.test.mjs	  code: 'ERR_TEST_FAILURE'
+player-combat-controls.test.mjs	  ...
+player-combat-controls.test.mjs	1..1
+player-combat-controls.test.mjs	# tests 1
+player-combat-controls.test.mjs	# suites 0
+player-combat-controls.test.mjs	# pass 0
+boat-selection.test.mjs	FAILED
+boat-selection.test.mjs	not ok 1 - scripts/boat-selection.test.mjs
+boat-selection.test.mjs	  ---
+boat-selection.test.mjs	  duration_ms: 3152.861063
+boat-selection.test.mjs	  type: 'test'
+boat-selection.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/boat-selection.test.mjs:1:1'
+boat-selection.test.mjs	  failureType: 'testCodeFailure'
+boat-selection.test.mjs	  exitCode: 1
+boat-selection.test.mjs	  signal: ~
+boat-selection.test.mjs	  error: 'test failed'
+boat-selection.test.mjs	  code: 'ERR_TEST_FAILURE'
+boat-selection.test.mjs	  ...
+boat-selection.test.mjs	1..1
+boat-selection.test.mjs	# tests 1
+boat-selection.test.mjs	# suites 0
+boat-selection.test.mjs	# pass 0
+fighter-hands.test.mjs	ok	# pass 6
+formation-gating.test.mjs	FAILED
+formation-gating.test.mjs	not ok 3 - engaged armed adults never flee when hurt; only an order withdraws them
+formation-gating.test.mjs	  ---
+formation-gating.test.mjs	  duration_ms: 1933.747907
+formation-gating.test.mjs	  type: 'test'
+formation-gating.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/formation-gating.test.mjs:22:1'
+formation-gating.test.mjs	  failureType: 'testCodeFailure'
+formation-gating.test.mjs	  error: |-
+formation-gating.test.mjs	    Expected values to be strictly equal:
+formation-gating.test.mjs	    
+formation-gating.test.mjs	    false !== true
+formation-gating.test.mjs	    
+formation-gating.test.mjs	  code: 'ERR_ASSERTION'
+formation-gating.test.mjs	  name: 'AssertionError'
+formation-gating.test.mjs	  expected: true
+formation-gating.test.mjs	  actual: false
+captivity.test.mjs	ok	# pass 13
+methods-gates-wired.test.mjs	FAILED
+methods-gates-wired.test.mjs	not ok 5 - absent state.methods: every age rule and its wording unchanged
+methods-gates-wired.test.mjs	  ---
+methods-gates-wired.test.mjs	  duration_ms: 1673.053606
+methods-gates-wired.test.mjs	  type: 'test'
+methods-gates-wired.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/methods-gates-wired.test.mjs:67:1'
+methods-gates-wired.test.mjs	  failureType: 'testCodeFailure'
+methods-gates-wired.test.mjs	  error: |-
+methods-gates-wired.test.mjs	    inkhouse
+methods-gates-wired.test.mjs	    + actual - expected
+methods-gates-wired.test.mjs	    
+methods-gates-wired.test.mjs	    + 'This world has no oak gall sources'
+methods-gates-wired.test.mjs	    - 'Requires Renaissance Age'
+methods-gates-wired.test.mjs	    
+methods-gates-wired.test.mjs	  code: 'ERR_ASSERTION'
+methods-gates-wired.test.mjs	  name: 'AssertionError'
+archery-drill.test.mjs	ok	# pass 8
+commanders.test.mjs	ok	# pass 10
+methods-core.test.mjs	FAILED
+methods-core.test.mjs	not ok 1 - method table: no cycles, every legacy age gate mapped, eraHint equals the old minimum age
+methods-core.test.mjs	  ---
+methods-core.test.mjs	  duration_ms: 2.556139
+methods-core.test.mjs	  type: 'test'
+methods-core.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/methods-core.test.mjs:22:1'
+methods-core.test.mjs	  failureType: 'testCodeFailure'
+methods-core.test.mjs	  error: 'gate building:aqueduct has a method'
+methods-core.test.mjs	  code: 'ERR_ASSERTION'
+methods-core.test.mjs	  name: 'AssertionError'
+methods-core.test.mjs	  expected: true
+methods-core.test.mjs	  operator: '=='
+methods-core.test.mjs	  stack: |-
+methods-core.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/methods-core.test.mjs:31:68)
+methods-core.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+methods-core.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+pack-journey-care-native.test.mjs	ok	# pass 0
+companies.test.mjs	FAILED
+companies.test.mjs	not ok 1 - every company of either side stands under one of its own, and companies stay together
+companies.test.mjs	  ---
+companies.test.mjs	  duration_ms: 1592.497834
+companies.test.mjs	  type: 'test'
+companies.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/companies.test.mjs:17:1'
+companies.test.mjs	  failureType: 'testCodeFailure'
+companies.test.mjs	  error: |-
+companies.test.mjs	    Expected values to be strictly equal:
+companies.test.mjs	    
+companies.test.mjs	    3 !== 2
+companies.test.mjs	    
+companies.test.mjs	  code: 'ERR_ASSERTION'
+companies.test.mjs	  name: 'AssertionError'
+companies.test.mjs	  expected: 2
+companies.test.mjs	  actual: 3
+companies.test.mjs	--
+companies.test.mjs	not ok 6 - packed up it is one column that one order moves; unfolded it is a line that looks where it was told
+companies.test.mjs	  ---
+companies.test.mjs	  duration_ms: 772.92904
+companies.test.mjs	  type: 'test'
+companies.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/companies.test.mjs:57:1'
+companies.test.mjs	  failureType: 'testCodeFailure'
+companies.test.mjs	  error: 'whole companies fall in, whoever was picked'
+companies.test.mjs	  code: 'ERR_ASSERTION'
+companies.test.mjs	  name: 'AssertionError'
+companies.test.mjs	  expected: true
+companies.test.mjs	  actual: false
+companies.test.mjs	  operator: '=='
+companies.test.mjs	  stack: |-
+companies.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/companies.test.mjs:59:48)
+companies.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+pack-pasture.test.mjs	ok	# pass 8
+pack-trade-care.test.mjs	ok	# pass 0
+pack-species-custody.test.mjs	ok	# pass 2
+pack-trade-native.test.mjs	ok	# pass 0
+commander-controls.test.mjs	ok	# pass 5
+packed-food-custody.test.mjs	ok	# pass 9
+pack-expedition-native.test.mjs	ok	# pass 2
+pack-trade-preflight.test.mjs	ok	# pass 4
+pack-welfare.test.mjs	ok	# pass 5
