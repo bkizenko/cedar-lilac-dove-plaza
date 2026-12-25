@@ -1,0 +1,119 @@
+typecheck	FAILED
+typecheck	src/scene/finishPass.ts(21,90): error TS2339: Property 'BlurDirectionX' does not exist on type 'typeof UnrealBloomPass'.
+typecheck	src/scene/finishPass.ts(22,117): error TS2339: Property 'BlurDirectionY' does not exist on type 'typeof UnrealBloomPass'.
+speed-crew-count.test.mjs	ok	# pass 4
+speed-near.test.mjs	ok	# pass 2
+render-scale.test.mjs	FAILED
+render-scale.test.mjs	not ok 1 - a machine inside the frame budget keeps full resolution; hitches and the settle period are ignored
+render-scale.test.mjs	  ---
+render-scale.test.mjs	  duration_ms: 21.492967
+render-scale.test.mjs	  type: 'test'
+render-scale.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/render-scale.test.mjs:5:1'
+render-scale.test.mjs	  failureType: 'testCodeFailure'
+render-scale.test.mjs	  error: |-
+render-scale.test.mjs	    Expected values to be strictly equal:
+render-scale.test.mjs	    
+render-scale.test.mjs	    0.85 !== null
+render-scale.test.mjs	    
+render-scale.test.mjs	  code: 'ERR_ASSERTION'
+render-scale.test.mjs	  name: 'AssertionError'
+render-scale.test.mjs	  expected: ~
+render-scale.test.mjs	  actual: 0.85
+graphics-quality.test.mjs	ok	# pass 5
+terrain-raster-equivalence.test.mjs	FAILED
+terrain-raster-equivalence.test.mjs	not ok 5 - synchronous weather and tide rebuilds match a fresh raster, including changed building overlays
+terrain-raster-equivalence.test.mjs	  ---
+terrain-raster-equivalence.test.mjs	  duration_ms: 1.819601
+terrain-raster-equivalence.test.mjs	  type: 'test'
+terrain-raster-equivalence.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/terrain-raster-equivalence.test.mjs:120:1'
+terrain-raster-equivalence.test.mjs	  failureType: 'testCodeFailure'
+terrain-raster-equivalence.test.mjs	  error: "Cannot read properties of undefined (reading 'size')"
+terrain-raster-equivalence.test.mjs	  code: 'ERR_TEST_FAILURE'
+terrain-raster-equivalence.test.mjs	  name: 'TypeError'
+terrain-raster-equivalence.test.mjs	  stack: |-
+terrain-raster-equivalence.test.mjs	    Game.rebuildWalk (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/game/sim.ts:1470:29)
+terrain-raster-equivalence.test.mjs	    check (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/terrain-raster-equivalence.test.mjs:131:13)
+terrain-raster-equivalence.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/terrain-raster-equivalence.test.mjs:144:2)
+terrain-raster-equivalence.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+terrain-raster-equivalence.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+renderer-observability.test.mjs	FAILED
+renderer-observability.test.mjs	not ok 6 - actual WorldView render wraps all passes once and publishes a fresh complete frame
+renderer-observability.test.mjs	  ---
+renderer-observability.test.mjs	  duration_ms: 0.530342
+renderer-observability.test.mjs	  type: 'test'
+renderer-observability.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/renderer-observability.test.mjs:13:1'
+renderer-observability.test.mjs	  failureType: 'testCodeFailure'
+renderer-observability.test.mjs	  error: 'this.updateGroundViews is not a function'
+renderer-observability.test.mjs	  code: 'ERR_TEST_FAILURE'
+renderer-observability.test.mjs	  name: 'TypeError'
+renderer-observability.test.mjs	  stack: |-
+renderer-observability.test.mjs	    Object.render (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/scene/world.ts:3095:10)
+renderer-observability.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/renderer-observability.test.mjs:13:300)
+renderer-observability.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+renderer-observability.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+renderer-observability.test.mjs	    Test.start (node:internal/test_runner/test:944:17)
+renderer-observability.test.mjs	--
+renderer-observability.test.mjs	not ok 7 - actual WorldView fallback includes earlier submissions and retains original fallback behavior
+renderer-observability.test.mjs	  ---
+renderer-observability.test.mjs	  duration_ms: 0.186185
+renderer-observability.test.mjs	  type: 'test'
+renderer-observability.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/renderer-observability.test.mjs:14:1'
+renderer-observability.test.mjs	  failureType: 'testCodeFailure'
+renderer-observability.test.mjs	  error: 'this.updateGroundViews is not a function'
+renderer-observability.test.mjs	  code: 'ERR_TEST_FAILURE'
+renderer-observability.test.mjs	  name: 'TypeError'
+renderer-observability.test.mjs	  stack: |-
+renderer-observability.test.mjs	    Object.render (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/scene/world.ts:3095:10)
+renderer-observability.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/renderer-observability.test.mjs:14:368)
+renderer-observability.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+renderer-observability.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+renderer-observability.test.mjs	    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+renderer-observability.test.mjs	--
+renderer-observability.test.mjs	not ok 8 - unavailable rendering clears stale counters and a failed fallback still records submitted work
+renderer-observability.test.mjs	  ---
+renderer-observability.test.mjs	  duration_ms: 0.315025
+renderer-observability.test.mjs	  type: 'test'
+renderer-observability.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/renderer-observability.test.mjs:15:1'
+renderer-observability.test.mjs	  failureType: 'testCodeFailure'
+renderer-observability.test.mjs	  error: 'this.updateGroundViews is not a function'
+renderer-observability.test.mjs	  code: 'ERR_TEST_FAILURE'
+renderer-observability.test.mjs	  name: 'TypeError'
+renderer-observability.test.mjs	  stack: |-
+renderer-observability.test.mjs	    Object.render (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/scene/world.ts:3095:10)
+renderer-observability.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/renderer-observability.test.mjs:15:259)
+renderer-observability.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+renderer-observability.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+renderer-observability.test.mjs	    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+defense-neighbors.test.mjs	ok	# pass 13
+finish-pass.test.mjs	ok	# pass 2
+battle.test.mjs	ok	# pass 12
+speed-split-step.test.mjs	ok	# pass 4
+one-auto-food.test.mjs	ok	# pass 15
+defense-horn.test.mjs	ok	# pass 11
+one-auto-worth.test.mjs	ok	# pass 20
+character-rig-layer.test.mjs	ok	# pass 5
+people-adapter.test.mjs	ok	# pass 3
+plot-rendering.test.mjs	ok	# pass 8
+world-edge.test.mjs	ok	# pass 4
+raid-intent.test.mjs	ok	# pass 17
+engine-load-preservation.test.mjs	ok	# pass 1
+playback-controls.test.mjs	FAILED
+playback-controls.test.mjs	not ok 1 - pause/resume immediately publishes state and pausing protects the actual village save
+playback-controls.test.mjs	  ---
+playback-controls.test.mjs	  duration_ms: 1579.225962
+playback-controls.test.mjs	  type: 'test'
+playback-controls.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/playback-controls.test.mjs:5:1'
+playback-controls.test.mjs	  failureType: 'testCodeFailure'
+playback-controls.test.mjs	  error: "Cannot read properties of undefined (reading 'request')"
+playback-controls.test.mjs	  code: 'ERR_TEST_FAILURE'
+playback-controls.test.mjs	  name: 'TypeError'
+playback-controls.test.mjs	  stack: |-
+playback-controls.test.mjs	    Object.setPaused (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/game/engine.ts:1967:24)
+playback-controls.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/playback-controls.test.mjs:5:387)
+playback-controls.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+playback-controls.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+playback-controls.test.mjs	    Test.start (node:internal/test_runner/test:944:17)
+map-camera-controls.test.mjs	ok	# pass 4
+engine-worker-lifecycle.test.mjs	ok	# pass 1
+forces-fire-response.test.mjs	ok	# pass 7
+mind-town.test.mjs	ok	# pass 6
