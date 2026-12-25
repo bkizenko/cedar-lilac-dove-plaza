@@ -2234,6 +2234,7 @@ export class Engine {
   private personLabel(id:number){const u=this.game.state.units.find(x=>x.id===id);return u?`${u.name||u.type}`:"";}
 
   private frame = (t: number) => {
+    const frameStart=performance.now();
     if (this.disposed) return;
     // The opaque dawn illustration owns the screen. Draw the first frame
     // for loading, then leave the hidden village and the save clock alone.
@@ -2297,7 +2298,7 @@ export class Engine {
       // Present every visible frame. Camera motion has no authority over time.
       if(!document.hidden){
         this.profile.measure('scene',()=>this.view.sync(this.game, dt));
-        this.profile.measure('draw',()=>this.view.render(!fast));
+        this.profile.measure('draw',()=>this.view.render());
         this.profile.presentation.submitted(performance.now(),this.game.state.time,this.game.state.paused?0:speed);
         this.profile.recordRenderer(this.view.latestRenderMetrics);
       }
@@ -2347,7 +2348,7 @@ export class Engine {
         this.failFrames = 0;
         this.safetyLower('the renderer reported errors');
       }
-    } finally {this.looking=false;}
+    } finally {this.looking=false;if(this.view)this.view.frameWorkMs=performance.now()-frameStart;}
   };
 
   pushHud() {
