@@ -1,0 +1,3 @@
+scripts/walk-mode.test.mjs
+scripts/fighter-hands.test.mjs
+scripts/first-person-actions.test.mjs
