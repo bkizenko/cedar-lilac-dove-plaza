@@ -1,0 +1,21 @@
+typecheck	FAILED
+typecheck	src/game/engine.ts(789,132): error TS2353: Object literal may only specify known properties, and 'ownShoresVersion' does not exist in type 'WorldRequest'.
+typecheck	src/game/engine.ts(802,98): error TS2353: Object literal may only specify known properties, and 'ownShoresVersion' does not exist in type 'WorldRequest'.
+typecheck	src/game/engine.ts(834,115): error TS2353: Object literal may only specify known properties, and 'ownShoresVersion' does not exist in type 'WorldRequest'.
+typecheck	src/game/mapgen/index.ts(181,349): error TS2339: Property 'ownShoresVersion' does not exist on type 'WorldRequest'.
+typecheck	src/game/mapgen/index.ts(210,17): error TS2339: Property 'ownShoresVersion' does not exist on type 'WorldRequest'.
+typecheck	src/game/worldOptions.ts(9,383): error TS2300: Duplicate identifier 'ownShoresVersion'.
+typecheck	src/game/worldOptions.ts(9,1160): error TS2300: Duplicate identifier 'ownShoresVersion'.
+naval-fleet.test.mjs	ok	# pass 11
+boat-selection.test.mjs	ok	# pass 9
+outer-isles.test.mjs	ok	# pass 2
+sea-war.test.mjs	ok	# pass 14
+own-shores.test.mjs	ok	# pass 2
+worldgen-saves.test.mjs	FAILED
+sea-harbour.test.mjs	ok	# pass 5
+commerce.test.mjs	ok	# pass 7
+riverboats.test.mjs	ok	# pass 8
+study.test.mjs	FAILED
+water-highway.test.mjs	ok	# pass 5
+favourite-seeds.test.mjs	ok	# pass 7
+start-site.test.mjs	ok	# pass 4
