@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+**Dec 25 · Recovery after cache loss.** [Alternate cache witness](docs/playtests/defense-water-cache-dec25/README.md). A defender with drinking water can now unload to a reachable owned building before returning a borrowed spear. A separate hunter switched back to actual Auto work after a warehouse delivery. The original renewed-alarm cooking replay and mixed workshop cargo case remain open.
+
 **Dec 25 · Wounded hunter recovery.** [Native delivery and weapon custody](docs/playtests/defense-loaded-hunter-dec25/README.md). A hunter who escaped while loaded now finishes standing down at a real store. The original cooking sequence remains open. Next check automatic work assignment in a naturally grown town, including a full or interrupted store return.
 
 **Dec 25 · Opposing wildlife charges.** [Crossing and custody witness](docs/playtests/defense-opposed-fauna-dec25/README.md). Short escape legs must clear overlapping charge reach and terrain. The original renewed-alarm cooking replay still needs its Mac fixture. If unavailable, trace a wounded hunter through physical retreat, delivery, any borrowed weapon return and resumed civilian work.

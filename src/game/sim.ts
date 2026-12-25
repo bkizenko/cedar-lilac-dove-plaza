@@ -5464,6 +5464,18 @@ export class Game {
       let home:SupplyDrop|undefined,spot:{x:number;z:number}|null=null;
       for(const h of homes){const p=supplyApproach(this,u,h);if(p){home=h;spot=p;break;}}
       if(!home||!spot){
+        // Water has an established fallback at reachable owned buildings.
+        // Unload it before asking the barracks to take back the borrowed kit.
+        if(u.demobilizing&&u.militia&&(u.waterWork?.liters??0)>0){
+          const water=waterDropFor(this,u);
+          if(water){
+            u.tx=water.spot.x;u.tz=water.spot.z;
+            if(!supplyReached(this,u,water.drop,water.spot))this.steer(u,dt);
+            else if(deliverWaterCargo(this,u)>0)this.workBoard.waterWorkChanged();
+            u.workReason="Standing down — bringing water to a reachable cache";
+            return;
+          }
+        }
         if(u.demobilizing&&approachFallbackBarracks(this,u,dt))return;
         // Connectivity cannot find an entrance while the resident occupies a
         // newly blocked coarse cell. Let steering physically leave that cell;

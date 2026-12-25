@@ -74,10 +74,14 @@ test('an explicit retreat can still replace a stand-down without duplicating the
  assert.equal(stock.spears,0);assert.ok(u.militia);
 });
 
-for(const [mode,description] of [['continue','after Continue'],['alarm','with a renewed alarm'],['live','without loading'],['order','with a newer Move order']])test(`a loaded hunter handles wildlife retreat ${description}`,t=>{
+for(const [mode,description] of [['continue','after Continue'],['alarm','with a renewed alarm'],['live','without loading'],['order','with a newer Move order'],['lost-store','with Auto after losing the home hall']])test(`a loaded hunter handles wildlife retreat ${description}`,t=>{
  const {g:opening,u:original,hall,stock}=fixture(t,false);
  assert.ok(armFromStock(opening,original));
  opening.clearSelect();
+ if(mode==='lost-store'){
+  opening.state.autoWorkEnabled=true;
+  opening.state.laborPolicy='wood';
+ }
  Object.assign(original,{x:0,z:57,y:4,hp:16,order:'gather',job:'food',jobLock:true,huntOnly:true,autoDefenseHunt:true,
   carry:5,carryType:'food',carryFood:'meat',rawHuntMeat:true});
  (stock.items??={}).rawMeat=0;
@@ -102,6 +106,15 @@ for(const [mode,description] of [['continue','after Continue'],['alarm','with a 
  }
  advance(8,()=>u.order==='move'&&Math.hypot(u.x,u.z-57)>2);
  const escapedAt=g.state.time;
+ let dropId=hall.id;
+ if(mode==='lost-store'){
+  hall.hp=0;
+  const alternate=opening.makeBld('warehouse',16,58,0);
+  opening.state.buildings.push(alternate);
+  dropId=alternate.id;
+  opening.rebuildWalk();
+  assert.ok(opening.workBoard.connected(opening,u.x,u.z,alternate.x,alternate.z));
+ }
  if(mode!=='live'){
   const saved=encodeGame(g);validateGameSnapshotForWrite(saved);
   g=decodeGame(saved);g.state.paused=false;u=g.state.units.find(v=>v.id===original.id);
@@ -121,15 +134,17 @@ for(const [mode,description] of [['continue','after Continue'],['alarm','with a 
   advance(2,()=>g.state.time>=escapedAt+1);
   assert.ok(u.emergency,state());assert.equal(g.tribe(0).spears,0);
  }
- const store=g.state.buildings.find(b=>b.id===hall.id);
+ const store=g.state.buildings.find(b=>b.id===dropId);
  advance(110,()=>g.tribe(0).items?.rawMeat===5);
  const foodAt=g.state.time;
  assert.equal(u.carry,0);assert.ok(g.buildingWorkReached(u,store),state());
  advance(90,()=>u.type==='worker'&&g.tribe(0).spears===1&&!u.militia&&!u.emergency);
  const stoodDownAt=g.state.time;
- g.clearSelect();g.selectEntity(u);g.assignJob('wood');
- const receipt=()=>g.state.simulationEvents?.recent.find(e=>e.kind==='cargo_delivered'&&e.actorId===u.id&&e.resource==='wood'&&e.storeId===hall.id);
+ if(mode!=='lost-store'){g.clearSelect();g.selectEntity(u);g.assignJob('wood');}
+ const receipt=()=>g.state.simulationEvents?.recent.find(e=>e.kind==='cargo_delivered'&&e.actorId===u.id&&e.resource==='wood'&&
+  (e.storeId===dropId||mode==='lost-store'&&e.storeId===undefined));
  advance(180,()=>!!receipt());
- assert.equal(u.job,'wood');assert.equal(u.jobLock,true);
- console.log(JSON.stringify({mode,escapedAt,foodAt,stoodDownAt,woodAt:receipt().timeSeconds,wood:receipt().amount}));
+ if(mode!=='lost-store')assert.equal(u.job,'wood');
+ assert.equal(u.jobLock,mode!=='lost-store');
+ console.log(JSON.stringify({mode,escapedAt,foodAt,stoodDownAt,woodAt:receipt().timeSeconds,wood:receipt().amount,foodStore:dropId,woodStore:receipt().storeId??'camp'}));
 });
