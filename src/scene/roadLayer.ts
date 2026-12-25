@@ -8,7 +8,7 @@ import {roadFromFarEnd} from '../game/forces/roadCrews';
 export const ROAD_LOOK={half:1.5,row:1.25,bedLift:.07,/** how far the edge fades out into the grass */verge:.75,previewLift:.2} as const;
 const L=ROAD_LOOK,GRAVEL=new THREE.Color('#a8946f'),CROWN=new THREE.Color('#b7a47e'),RUT=new THREE.Color('#7d6a4b'),VERGE=new THREE.Color('#7f7458'),STRING=new THREE.Color('#e9dfbd'),OK=new THREE.Color('#e8d9a0'),NO=new THREE.Color('#d9705c');
 /** The same road through the ages: trodden gravel, set stones, rolled chippings, tar with pale kerbs, pale paving between green verges. */
-const PAVING=[[GRAVEL,RUT,CROWN,VERGE],...([['#96907f','#7e796c','#a29c8c','#767260'],['#a49f94','#8a857b','#aca79c','#7d7a68'],['#b7b2a6','#56575a','#5f6063','#7f7a6a'],['#c2bba8','#a9a392','#c9c3b2','#5f7a45']] as const).map(r=>r.map(h=>new THREE.Color(h)))];
+const PAVING=[[GRAVEL,RUT,CROWN,VERGE],...([['#96907f','#7e796c','#a29c8c','#767260'],['#a49f94','#8a857b','#aca79c','#7d7a68'],['#b9b2a2','#5e5850','#69635a','#7f7a6a'],['#c2bba8','#a9a392','#c9c3b2','#5f7a45']] as const).map(r=>r.map(h=>new THREE.Color(h)))];
 export const pavingOf=(age:number)=>age<4?0:age<6?1:age===6?2:age<9?3:4;
 const noise=(a:number,b:number)=>{const v=Math.sin(a*12.9898+b*78.233)*43758.5453;return v-Math.floor(v);};
 type Row={x:number;z:number;nx:number;nz:number};

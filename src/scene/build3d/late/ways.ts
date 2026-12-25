@@ -77,6 +77,7 @@ export function wires(g:Game,o:WayGeo,all:readonly Building[]){
 export function bridgeWorks(g:Game,o:WayGeo){
  for(const b of g.state.buildings){const s=b.bridge as BridgeSpan|undefined;if(!s||b.hp<=0||b.build<1||!seen(g,b.team,b.x,b.z))continue;const kind=bridgeKindOf(s);if(kind!=='truss'&&kind!=='suspension'&&kind!=='arch')continue;
   const p=bridgeDeckPose(g,s),dx=s.bx-s.ax,dz=s.bz-s.az,L=Math.hypot(dx,dz)||1,ux=dx/L,uz=dz/L,y0=p.y-Math.tan(-p.pitch)*L/2,rise=Math.tan(-p.pitch)*L,at=(t:number,side:number,h:number)=>[s.ax+ux*t+uz*side,y0+rise*t/L+h,s.az+uz*t-ux*side],iron=age(g,b.team)>=6,W=BRIDGE_WIDTH/2-.08,beam=iron?IRON:TIMBER;
+  if(kind==='arch'||iron)for(const [w0,w1,col] of (kind==='arch'?[[-W,W,STONE]]:[[-W,W,BED]]) as [number,number,C][])for(let i=0,n=Math.max(2,Math.round(L/6));i<n;i++)o.quad(at(L*i/n,w0,.13),at(L*(i+1)/n,w0,.13),at(L*(i+1)/n,w1,.13),at(L*i/n,w1,.13),col,.94+.06*(i%2)); // paved over the planks
   for(const e of [-W,W]){
    if(kind==='arch'){const n=Math.max(1,Math.round(L/8));for(let i=0;i<n;i++)o.bar(at(L*i/n,e,.45),at(L*(i+1)/n,e,.45),.34,STONE,.9);continue;}
    if(kind==='truss'){const n=Math.max(2,Math.round(L/4.2)),H=2.7;o.bar(at(L/n*.5,e,H),at(L-L/n*.5,e,H),.24,beam);o.bar(at(0,e,.1),at(L,e,.1),.24,beam);for(let i=0;i<n;i++){const a=L*i/n,m=L*(i+.5)/n,c1=L*(i+1)/n;o.bar(at(a,e,.1),at(m,e,H),.17,beam,.17,false);o.bar(at(m,e,H),at(c1,e,.1),.17,beam,.17,false);if(i)o.bar(at(a,e,.1),at(a,e,H),.12,beam,.12,false);}continue;}

@@ -40,3 +40,4 @@ test('going up and knocked about: every type at every stage stays on its plot, h
    else{assert.notDeepEqual(spec.materials,whole.materials,l+' duller');if(o.condition<.3)assert.notDeepEqual(spec.parts,whole.parts,l);}}}
  assert.deepEqual([...new Set(wrong)].slice(0,12),[]);
 });
+test('a quay looks to the water on every side: its crane hangs over the edge that is wet',()=>{for(const era of AGES)for(const [side,k,s] of [['+x',0,1],['-x',0,-1],['+z',2,1],['-z',2,-1]]){const spec=make('dock','skoldar',era,2,{waterSide:side}).make(),load=spec.parts.filter(p=>p.shape==='box'&&p.size[0]<.06&&p.size[2]<.06&&p.size[1]>1);assert.ok(load.length,'a rope');assert.ok(load[0].pos[k]*s>1.4,`${era} ${side} ${load[0].pos}`);}});
