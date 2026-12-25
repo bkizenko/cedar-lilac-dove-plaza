@@ -1,0 +1,542 @@
+typecheck	ok
+building-behaviour-wealth-tiers.test.mjs	ok	# pass 3
+community-residency.test.mjs	ok	# pass 1
+autonomous-town-rival-economy.test.mjs	ok	# pass 2
+food-capacity-towns.test.mjs	ok	# pass 3
+labour-priorities.test.mjs	ok	# pass 4
+breakaway-ownership-safety.test.mjs	ok	# pass 3
+outpost-towns.test.mjs	ok	# pass 7
+rival-development.test.mjs	FAILED
+rival-development.test.mjs	not ok 22 - trained working militia physically defend with their own spear, then resume civilian jobs
+rival-development.test.mjs	  ---
+rival-development.test.mjs	  duration_ms: 628.471152
+rival-development.test.mjs	  type: 'test'
+rival-development.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/rival-development.test.mjs:258:1'
+rival-development.test.mjs	  failureType: 'testCodeFailure'
+rival-development.test.mjs	  error: |-
+rival-development.test.mjs	    Expected values to be strictly equal:
+rival-development.test.mjs	    
+rival-development.test.mjs	    false !== true
+rival-development.test.mjs	    
+rival-development.test.mjs	  code: 'ERR_ASSERTION'
+rival-development.test.mjs	  name: 'AssertionError'
+rival-development.test.mjs	  expected: true
+rival-development.test.mjs	  actual: false
+save-recovery-presence.test.mjs	ok	# pass 3
+rival-growth.test.mjs	FAILED
+rival-growth.test.mjs	not ok 8 - a short sowing crew pulls hands to unsown fields in spring, and stops once about half the adults are sowing
+rival-growth.test.mjs	  ---
+rival-growth.test.mjs	  duration_ms: 2068.28417
+rival-growth.test.mjs	  type: 'test'
+rival-growth.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/rival-growth.test.mjs:125:1'
+rival-growth.test.mjs	  failureType: 'testCodeFailure'
+rival-growth.test.mjs	  error: |-
+rival-growth.test.mjs	    half the adults are on it
+rival-growth.test.mjs	    
+rival-growth.test.mjs	    true !== false
+rival-growth.test.mjs	    
+rival-growth.test.mjs	  code: 'ERR_ASSERTION'
+rival-growth.test.mjs	  name: 'AssertionError'
+rival-growth.test.mjs	  expected: false
+rival-growth.test.mjs	  actual: true
+save-always-opens.test.mjs	ok	# pass 15
+save-roundtrip-defaults.test.mjs	ok	# pass 10
+save-status.test.mjs	ok	# pass 5
+save-store.test.mjs	ok	# pass 14
+save-roundtrip-legacy.test.mjs	ok	# pass 8
+send-settlers-ui.test.mjs	FAILED
+send-settlers-ui.test.mjs	not ok 1 - Work and Halls offer the same manual order in unexplored worlds, even with Auto off. Survey status and recall replace the order
+send-settlers-ui.test.mjs	  ---
+send-settlers-ui.test.mjs	  duration_ms: 5671.432672
+send-settlers-ui.test.mjs	  type: 'test'
+send-settlers-ui.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/send-settlers-ui.test.mjs:10:1'
+send-settlers-ui.test.mjs	  failureType: 'testCodeFailure'
+send-settlers-ui.test.mjs	  error: |-
+send-settlers-ui.test.mjs	    The input did not match the regular expression /self-governing/. Input:
+send-settlers-ui.test.mjs	    
+send-settlers-ui.test.mjs	    '<section class="hw-card" aria-label="Village government"><div class="hw-card-head"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-landmark" aria-hidden="true"><line x1="3" x2="21" y1="22" y2="22"></line><line x1="6" x2="6" y1="18" y2="11"></line><line x1="10" x2="10" y1="18" y2="11"></line><line x1="14" x2="14" y1="18" y2="11"></line><line x1="18" x2="18" y1="18" y2="11"></line><polygon points="12 2 20 7 4 7"></polygon></svg><h3>Full autonomy</h3><button type="button" class="hw-primary" aria-pressed="false">Enable full autonomy</button></div><p>The council can build, staff, trade and defend. Your orders come first.</p><div class="hw-government-policies"><label>Town focus<select><option value="none" selected="">Normal</option><option value="expansion">Expansion · New towns</option><option value="craft">Craft equipment</option><option value="war">War footing</option></select></label><label>Arriving settlers<select><option value="stable">Pause arrivals</option><option value="welcome">Welcome settlers</option><option value="eager" selected="">Enthusiastically welcome settlers</option><option value="open">Actively invite settlers</option></select></label></div><div class="hw-send-settlers" role="group" aria-label="Settle a new town"><div><button type="button" class="hw-primary"><svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-footprints" aria-hidden="true"><path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"></path><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"></path><path d="M16 17h4"></path><path d="M4 13h4"></path></svg>Send settlers</button><small>Base hall · 60 logs</small></div></div></section>'
+send-settlers-ui.test.mjs	    
+send-settlers-ui.test.mjs	  code: 'ERR_ASSERTION'
+send-settlers-ui.test.mjs	  name: 'AssertionError'
+send-settlers-ui.test.mjs	  expected:
+send-settlers-ui.test.mjs	  actual: '<section class="hw-card" aria-label="Village government"><div class="hw-card-head"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-landmark" aria-hidden="true"><line x1="3" x2="21" y1="22" y2="22"></line><line x1="6" x2="6" y1="18" y2="11"></line><line x1="10" x2="10" y1="18" y2="11"></line><line x1="14" x2="14" y1="18" y2="11"></line><line x1="18" x2="18" y1="18" y2="11"></line><polygon points="12 2 20 7 4 7"></polygon></svg><h3>Full autonomy</h3><button type="button" class="hw-primary" aria-pressed="false">Enable full autonomy</button></div><p>The council can build, staff, trade and defend. Your orders come first.</p><div class="hw-government-policies"><label>Town focus<select><option value="none" selected="">Normal</option><option value="expansion">Expansion · New towns</option><option value="craft">Craft equipment</option><option value="war">War footing</option></select></label><label>Arriving settlers<select><option value="stable">Pause arrivals</option><option value="welcome">Welcome settlers</option><option value="eager" selected="">Enthusiastically welcome settlers</option><option value="open">Actively invite settlers</option></select></label></div><div class="hw-send-settlers" role="group" aria-label="Settle a new town"><div><button type="button" class="hw-primary"><svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-footprints" aria-hidden="true"><path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"></path><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"></path><path d="M16 17h4"></path><path d="M4 13h4"></path></svg>Send settlers</button><small>Base hall · 60 logs</small></div></div></section>'
+save-structure-custody.test.mjs	ok	# pass 3
+settlement-demographics.test.mjs	ok	# pass 5
+settlement-economy.test.mjs	ok	# pass 2
+settlement-production-ui.test.mjs	ok	# pass 7
+mind-town.test.mjs	ok	# pass 6
+settlement-skills.test.mjs	ok	# pass 2
+settlements-budget.test.mjs	ok	# pass 1
+settlement-rankings.test.mjs	ok	# pass 7
+settlements-charters.test.mjs	ok	# pass 6
+settlements-charter-progress.test.mjs	FAILED
+settlements-charter-progress.test.mjs	not ok 1 - graded woodland charter includes real foundations, exact receipts, named workers and the normal unpaid plan
+settlements-charter-progress.test.mjs	  ---
+settlements-charter-progress.test.mjs	  duration_ms: 5932.009887
+settlements-charter-progress.test.mjs	  type: 'test'
+settlements-charter-progress.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-charter-progress.test.mjs:13:1'
+settlements-charter-progress.test.mjs	  failureType: 'testCodeFailure'
+settlements-charter-progress.test.mjs	  error: |-
+settlements-charter-progress.test.mjs	    Expected values to be strictly equal:
+settlements-charter-progress.test.mjs	    
+settlements-charter-progress.test.mjs	    'hut' !== 'townhall'
+settlements-charter-progress.test.mjs	    
+settlements-charter-progress.test.mjs	  code: 'ERR_ASSERTION'
+settlements-charter-progress.test.mjs	  name: 'AssertionError'
+settlements-charter-progress.test.mjs	  expected: 'townhall'
+settlements-charter-progress.test.mjs	  actual: 'hut'
+settlements-charter-progress.test.mjs	--
+settlements-charter-progress.test.mjs	not ok 2 - an approved charter survives unavailable terrain and retries without a camera move, unrest or a second request
+settlements-charter-progress.test.mjs	  ---
+settlements-charter-progress.test.mjs	  duration_ms: 5364.966059
+settlements-charter-progress.test.mjs	  type: 'test'
+settlements-charter-progress.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-charter-progress.test.mjs:48:1'
+settlements-charter-progress.test.mjs	  failureType: 'testCodeFailure'
+settlements-charter-progress.test.mjs	  error: |-
+settlements-charter-progress.test.mjs	    The input did not match the regular expression /Explore connected/. Input:
+settlements-charter-progress.test.mjs	    
+settlements-charter-progress.test.mjs	    'Survey connected ground with fresh water, timber, food and room for homes and fields. The party will check again.'
+settlements-charter-progress.test.mjs	    
+settlements-charter-progress.test.mjs	  code: 'ERR_ASSERTION'
+settlements-charter-progress.test.mjs	  name: 'AssertionError'
+settlements-charter-progress.test.mjs	  expected:
+settlements-charter-progress.test.mjs	  actual: 'Survey connected ground with fresh water, timber, food and room for homes and fields. The party will check again.'
+settlements-charter-progress.test.mjs	--
+settlements-charter-progress.test.mjs	not ok 3 - cooldown starts at resolution, and the council rehouses people or founds a charter without displaying an offer
+settlements-charter-progress.test.mjs	  ---
+settlements-charter-progress.test.mjs	  duration_ms: 1756.934405
+settlements-charter-progress.test.mjs	  type: 'test'
+settlements-charter-progress.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-charter-progress.test.mjs:64:1'
+settlements-charter-progress.test.mjs	  failureType: 'testCodeFailure'
+settlements-charter-progress.test.mjs	  error: |-
+settlements-charter-progress.test.mjs	    Expected values to be strictly equal:
+settlements-charter-progress.test.mjs	    
+settlements-charter-progress.test.mjs	    'colony' !== 'town'
+settlements-charter-progress.test.mjs	    
+settlements-charter-progress.test.mjs	  code: 'ERR_ASSERTION'
+settlements-charter-progress.test.mjs	  name: 'AssertionError'
+settlements-charter-progress.test.mjs	  expected: 'town'
+settlements-charter-progress.test.mjs	  actual: 'colony'
+settlements-charter-progress.test.mjs	--
+settlements-charter-progress.test.mjs	not ok 7 - surveys wait for distant ground and prefer a charted iron and copper district on a real road
+settlements-charter-progress.test.mjs	  ---
+settlements-charter-progress.test.mjs	  duration_ms: 1195.990225
+settlements-charter-progress.test.mjs	  type: 'test'
+settlements-charter-progress.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-charter-progress.test.mjs:148:1'
+settlements-charter-progress.test.mjs	  failureType: 'testCodeFailure'
+settlements-charter-progress.test.mjs	  error: |-
+settlements-charter-progress.test.mjs	    Expected values to be strictly equal:
+settlements-charter-progress.test.mjs	    
+settlements-charter-progress.test.mjs	    268 !== -260
+settlements-charter-progress.test.mjs	    
+settlements-charter-progress.test.mjs	  code: 'ERR_ASSERTION'
+settlements-daughter.test.mjs	ok	# pass 3
+settlements-choices.test.mjs	FAILED
+settlements-choices.test.mjs	not ok 2 - without the realm the decision is a banner and is answered the same way
+settlements-choices.test.mjs	  ---
+settlements-choices.test.mjs	  duration_ms: 5453.478537
+settlements-choices.test.mjs	  type: 'test'
+settlements-choices.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-choices.test.mjs:16:1'
+settlements-choices.test.mjs	  failureType: 'testCodeFailure'
+settlements-choices.test.mjs	  error: |-
+settlements-choices.test.mjs	    Expected values to be strictly equal:
+settlements-choices.test.mjs	    
+settlements-choices.test.mjs	    false !== true
+settlements-choices.test.mjs	    
+settlements-choices.test.mjs	  code: 'ERR_ASSERTION'
+settlements-choices.test.mjs	  name: 'AssertionError'
+settlements-choices.test.mjs	  expected: true
+settlements-choices.test.mjs	  actual: false
+settlements-choices.test.mjs	--
+settlements-choices.test.mjs	not ok 3 - concede costs exactly concedeFood food and concedeWood wood and calms the hall to restive
+settlements-choices.test.mjs	  ---
+settlements-choices.test.mjs	  duration_ms: 1645.765222
+settlements-choices.test.mjs	  type: 'test'
+settlements-choices.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-choices.test.mjs:20:1'
+settlements-choices.test.mjs	  failureType: 'testCodeFailure'
+settlements-choices.test.mjs	  error: |-
+settlements-choices.test.mjs	    Expected values to be strictly equal:
+settlements-choices.test.mjs	    
+settlements-choices.test.mjs	    false !== true
+settlements-choices.test.mjs	    
+settlements-choices.test.mjs	  code: 'ERR_ASSERTION'
+settlements-choices.test.mjs	  name: 'AssertionError'
+settlements-choices.test.mjs	  expected: true
+settlements-choices.test.mjs	  actual: false
+settlements-choices.test.mjs	--
+settlements-choices.test.mjs	not ok 5 - tribute costs nothing; the hall governs itself and pays a light levy
+settlements-choices.test.mjs	  ---
+settlements-choices.test.mjs	  duration_ms: 1394.069893
+settlements-choices.test.mjs	  type: 'test'
+settlements-choices.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-choices.test.mjs:31:1'
+settlements-choices.test.mjs	  failureType: 'testCodeFailure'
+settlements-choices.test.mjs	  error: |-
+settlements-choices.test.mjs	    Expected values to be strictly equal:
+settlements-choices.test.mjs	    
+settlements-choices.test.mjs	    false !== true
+settlements-choices.test.mjs	    
+settlements-choices.test.mjs	  code: 'ERR_ASSERTION'
+settlements-choices.test.mjs	  name: 'AssertionError'
+settlements-choices.test.mjs	  expected: true
+settlements-choices.test.mjs	  actual: false
+settlements-choices.test.mjs	--
+settlements-choices.test.mjs	not ok 6 - coerce needs coerceFighters ready fighters, costs no goods, and resolves by the seeded contest after conflictSeconds
+settlements-choices.test.mjs	  ---
+settlements-choices.test.mjs	  duration_ms: 1338.637584
+settlements-choices.test.mjs	  type: 'test'
+settlements-choices.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-choices.test.mjs:36:1'
+settlements-choices.test.mjs	  failureType: 'testCodeFailure'
+settlements-choices.test.mjs	  error: |-
+settlements-choices.test.mjs	    Expected values to be strictly equal:
+settlements-choices.test.mjs	    
+settlements-choices.test.mjs	    false !== true
+settlements-choices.test.mjs	    
+settlements-choices.test.mjs	  code: 'ERR_ASSERTION'
+settlements-determinism.test.mjs	FAILED
+settlements-determinism.test.mjs	not ok 1 - same seed, same records (through stages, decision, expiry and secession)
+settlements-determinism.test.mjs	  ---
+settlements-determinism.test.mjs	  duration_ms: 6853.40982
+settlements-determinism.test.mjs	  type: 'test'
+settlements-determinism.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-determinism.test.mjs:14:1'
+settlements-determinism.test.mjs	  failureType: 'testCodeFailure'
+settlements-determinism.test.mjs	  error: |-
+settlements-determinism.test.mjs	    The input did not match the regular expression /"departed"/. Input:
+settlements-determinism.test.mjs	    
+settlements-determinism.test.mjs	    '{"s":{"version":1,"capital":4043,"halls":[{"hall":4044,"charter":"colony","foundedAt":0,"motive":"land","levy":3,"allegiance":11.3,"stage":"autonomous","terms":[{"id":"distance","value":-16.7},{"id":"overstretch","value":0},{"id":"size","value":-12},{"id":"feedsItself","value":-8},{"id":"levy","value":-18},{"id":"neglect","value":0},{"id":"strangers","value":0},{"id":"ambitiousGovernor","value":0},{"id":"courted","value":0},{"id":"oldQuarrel","value":0},{"id":"governor","value":0},{"id":"garrison","value":0},{"id":"link","value":0},{"id":"kinSeat","value":0},{"id":"aid","value":0},{"id":"leaderCame","value":0},{"id":"sharedWorks","value":0},{"id":"commonThreat","value":0},{"id":"legitimacy","value":6},{"id":"charter","value":0},{"id":"frontier","value":0}],"routeMetres":520,"routeRev":1053615034,"reviewedAt":1000,"levyAt":1000}],"nextReviewIndex":0},"tribes":4,"teams":[[4043,0],[4044,0],[4045,0]]}'
+settlements-determinism.test.mjs	    
+settlements-determinism.test.mjs	  code: 'ERR_ASSERTION'
+settlements-determinism.test.mjs	  name: 'AssertionError'
+settlements-determinism.test.mjs	  expected:
+settlements-determinism.test.mjs	  actual: '{"s":{"version":1,"capital":4043,"halls":[{"hall":4044,"charter":"colony","foundedAt":0,"motive":"land","levy":3,"allegiance":11.3,"stage":"autonomous","terms":[{"id":"distance","value":-16.7},{"id":"overstretch","value":0},{"id":"size","value":-12},{"id":"feedsItself","value":-8},{"id":"levy","value":-18},{"id":"neglect","value":0},{"id":"strangers","value":0},{"id":"ambitiousGovernor","value":0},{"id":"courted","value":0},{"id":"oldQuarrel","value":0},{"id":"governor","value":0},{"id":"garrison","value":0},{"id":"link","value":0},{"id":"kinSeat","value":0},{"id":"aid","value":0},{"id":"leaderCame","value":0},{"id":"sharedWorks","value":0},{"id":"commonThreat","value":0},{"id":"legitimacy","value":6},{"id":"charter","value":0},{"id":"frontier","value":0}],"routeMetres":520,"routeRev":1053615034,"reviewedAt":1000,"levyAt":1000}],"nextReviewIndex":0},"tribes":4,"teams":[[4043,0],[4044,0],[4045,0]]}'
+settlements-determinism.test.mjs	--
+settlements-determinism.test.mjs	not ok 2 - a review uses neither Math.random nor the wall clock
+settlements-determinism.test.mjs	  ---
+settlements-determinism.test.mjs	  duration_ms: 1575.822464
+settlements-determinism.test.mjs	  type: 'test'
+settlements-determinism.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-determinism.test.mjs:15:1'
+settlements-determinism.test.mjs	  failureType: 'testCodeFailure'
+settlements-determinism.test.mjs	  error: |-
+settlements-determinism.test.mjs	    Expected values to be strictly equal:
+settlements-determinism.test.mjs	    + actual - expected
+settlements-determinism.test.mjs	    
+settlements-determinism.test.mjs	    + 'autonomous'
+settlements-determinism.test.mjs	    - 'breakaway'
+settlements-determinism.test.mjs	    
+settlements-determinism.test.mjs	  code: 'ERR_ASSERTION'
+settlements-determinism.test.mjs	  name: 'AssertionError'
+settlements-founding-card.test.mjs	ok	# pass 5
+settlements-frontier-claim.test.mjs	ok	# pass 6
+settlements-ledger-village.test.mjs	ok	# pass 3
+settlements-hearth-cap.test.mjs	FAILED
+settlements-hearth-cap.test.mjs	not ok 1 - the ledger counts housing in each hall territory and caps it at the ceiling
+settlements-hearth-cap.test.mjs	  ---
+settlements-hearth-cap.test.mjs	  duration_ms: 5630.521872
+settlements-hearth-cap.test.mjs	  type: 'test'
+settlements-hearth-cap.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-hearth-cap.test.mjs:11:1'
+settlements-hearth-cap.test.mjs	  failureType: 'testCodeFailure'
+settlements-hearth-cap.test.mjs	  error: |-
+settlements-hearth-cap.test.mjs	    housing beyond the ceiling does not count
+settlements-hearth-cap.test.mjs	    
+settlements-hearth-cap.test.mjs	    43 !== 24
+settlements-hearth-cap.test.mjs	    
+settlements-hearth-cap.test.mjs	  code: 'ERR_ASSERTION'
+settlements-hearth-cap.test.mjs	  name: 'AssertionError'
+settlements-hearth-cap.test.mjs	  expected: 24
+settlements-hearth-cap.test.mjs	  actual: 43
+settlements-hearth-cap.test.mjs	--
+settlements-hearth-cap.test.mjs	not ok 2 - births go to the hall with room; at the ceiling growth stops there, and with every hall crowded it stops altogether
+settlements-hearth-cap.test.mjs	  ---
+settlements-hearth-cap.test.mjs	  duration_ms: 1464.801278
+settlements-hearth-cap.test.mjs	  type: 'test'
+settlements-hearth-cap.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-hearth-cap.test.mjs:20:1'
+settlements-hearth-cap.test.mjs	  failureType: 'testCodeFailure'
+settlements-hearth-cap.test.mjs	  error: |-
+settlements-hearth-cap.test.mjs	    Expected values to be strictly equal:
+settlements-hearth-cap.test.mjs	    
+settlements-hearth-cap.test.mjs	    true !== false
+settlements-hearth-cap.test.mjs	    
+settlements-hearth-cap.test.mjs	  code: 'ERR_ASSERTION'
+settlements-hearth-cap.test.mjs	  name: 'AssertionError'
+settlements-hearth-cap.test.mjs	  expected: false
+settlements-hearth-cap.test.mjs	  actual: true
+settlements-levy-real-goods.test.mjs	ok	# pass 4
+settlements-overstretch.test.mjs	ok	# pass 6
+settlements-ownership-safety.test.mjs	FAILED
+settlements-ownership-safety.test.mjs	not ok 2 - a refused recognition stays attached at breakaway and leaves at the next review once the work is done
+settlements-ownership-safety.test.mjs	  ---
+settlements-ownership-safety.test.mjs	  duration_ms: 1494.11176
+settlements-ownership-safety.test.mjs	  type: 'test'
+settlements-ownership-safety.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-ownership-safety.test.mjs:23:1'
+settlements-ownership-safety.test.mjs	  failureType: 'testCodeFailure'
+settlements-ownership-safety.test.mjs	  error: |-
+settlements-ownership-safety.test.mjs	    Expected values to be strictly equal:
+settlements-ownership-safety.test.mjs	    
+settlements-ownership-safety.test.mjs	    false !== true
+settlements-ownership-safety.test.mjs	    
+settlements-ownership-safety.test.mjs	  code: 'ERR_ASSERTION'
+settlements-ownership-safety.test.mjs	  name: 'AssertionError'
+settlements-ownership-safety.test.mjs	  expected: true
+settlements-ownership-safety.test.mjs	  actual: false
+settlements-pioneer-site.test.mjs	ok	# pass 3
+settlements-manual-hall.test.mjs	FAILED
+settlements-manual-hall.test.mjs	not ok 4 - a distant surveyed site on native desert terrain is physically built by its new residents with Auto off
+settlements-manual-hall.test.mjs	  ---
+settlements-manual-hall.test.mjs	  duration_ms: 4940.205541
+settlements-manual-hall.test.mjs	  type: 'test'
+settlements-manual-hall.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-manual-hall.test.mjs:71:1'
+settlements-manual-hall.test.mjs	  failureType: 'testCodeFailure'
+settlements-manual-hall.test.mjs	  error: '[["gather","Working: food",340],["gather","Hunting horse",53],["gather","Hunting deer",354]]'
+settlements-manual-hall.test.mjs	  code: 'ERR_ASSERTION'
+settlements-manual-hall.test.mjs	  name: 'AssertionError'
+settlements-manual-hall.test.mjs	  expected: true
+settlements-manual-hall.test.mjs	  actual: false
+settlements-manual-hall.test.mjs	  operator: '=='
+settlements-manual-hall.test.mjs	  stack: |-
+settlements-manual-hall.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-manual-hall.test.mjs:90:9)
+settlements-manual-hall.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+settlements-manual-hall.test.mjs	--
+settlements-manual-hall.test.mjs	not ok 6 - interrupted idle founders resume their own uncleared hall without taking new residents
+settlements-manual-hall.test.mjs	  ---
+settlements-manual-hall.test.mjs	  duration_ms: 1309.686348
+settlements-manual-hall.test.mjs	  type: 'test'
+settlements-manual-hall.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-manual-hall.test.mjs:113:1'
+settlements-manual-hall.test.mjs	  failureType: 'testCodeFailure'
+settlements-manual-hall.test.mjs	  error: |-
+settlements-manual-hall.test.mjs	    The expression evaluated to a falsy value:
+settlements-manual-hall.test.mjs	    
+settlements-manual-hall.test.mjs	      assert.ok(crew.some(u=>u.buildOrder===hall.id||u.sitePreparationId===hall.id))
+settlements-manual-hall.test.mjs	    
+settlements-manual-hall.test.mjs	  code: 'ERR_ASSERTION'
+settlements-manual-hall.test.mjs	  name: 'AssertionError'
+settlements-manual-hall.test.mjs	  expected: true
+settlements-manual-hall.test.mjs	  actual: false
+settlements-project.test.mjs	ok	# pass 6
+settlements-route-gap.test.mjs	ok	# pass 3
+settlements-site-reach.test.mjs	ok	# pass 4
+settlements-player-secession.test.mjs	FAILED
+settlements-player-secession.test.mjs	not ok 6 - hallFounded: a finished player hall gets a record; with no capital it becomes the capital
+settlements-player-secession.test.mjs	  ---
+settlements-player-secession.test.mjs	  duration_ms: 1236.608018
+settlements-player-secession.test.mjs	  type: 'test'
+settlements-player-secession.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-player-secession.test.mjs:43:1'
+settlements-player-secession.test.mjs	  failureType: 'testCodeFailure'
+settlements-player-secession.test.mjs	  error: |-
+settlements-player-secession.test.mjs	    Expected values to be strictly equal:
+settlements-player-secession.test.mjs	    
+settlements-player-secession.test.mjs	    'town' !== 'colony'
+settlements-player-secession.test.mjs	    
+settlements-player-secession.test.mjs	  code: 'ERR_ASSERTION'
+settlements-player-secession.test.mjs	  name: 'AssertionError'
+settlements-player-secession.test.mjs	  expected: 'colony'
+settlements-player-secession.test.mjs	  actual: 'town'
+settlements-save.test.mjs	ok	# pass 4
+settlements-stages.test.mjs	FAILED
+settlements-stages.test.mjs	not ok 1 - stageFor is exactly stageStep on pressure 1 - allegiance/100
+settlements-stages.test.mjs	  ---
+settlements-stages.test.mjs	  duration_ms: 1.633193
+settlements-stages.test.mjs	  type: 'test'
+settlements-stages.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-stages.test.mjs:7:1'
+settlements-stages.test.mjs	  failureType: 'testCodeFailure'
+settlements-stages.test.mjs	  error: |-
+settlements-stages.test.mjs	    loyal 47.5
+settlements-stages.test.mjs	    
+settlements-stages.test.mjs	    'loyal' !== 'restive'
+settlements-stages.test.mjs	    
+settlements-stages.test.mjs	  code: 'ERR_ASSERTION'
+settlements-stages.test.mjs	  name: 'AssertionError'
+settlements-stages.test.mjs	  expected: 'restive'
+settlements-stages.test.mjs	  actual: 'loyal'
+settlements-stages.test.mjs	--
+settlements-stages.test.mjs	not ok 4 - hysteresis: Allegiance must recover past the stage threshold plus the down margin to step back
+settlements-stages.test.mjs	  ---
+settlements-stages.test.mjs	  duration_ms: 0.330178
+settlements-stages.test.mjs	  type: 'test'
+settlements-stages.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-stages.test.mjs:25:1'
+settlements-stages.test.mjs	  failureType: 'testCodeFailure'
+settlements-stages.test.mjs	  error: |-
+settlements-stages.test.mjs	    Expected values to be strictly equal:
+settlements-stages.test.mjs	    
+settlements-stages.test.mjs	    'loyal' !== 'restive'
+settlements-stages.test.mjs	    
+settlements-stages.test.mjs	  code: 'ERR_ASSERTION'
+settlements-stages.test.mjs	  name: 'AssertionError'
+settlements-stages.test.mjs	  expected: 'restive'
+settlements-stages.test.mjs	  actual: 'loyal'
+settlements-terms.test.mjs	ok	# pass 8
+settlements-speciality-no-goods.test.mjs	FAILED
+settlements-speciality-no-goods.test.mjs	not ok 3 - gathering with a speciality goes faster but every log taken from the tree is a log carried or stored
+settlements-speciality-no-goods.test.mjs	  ---
+settlements-speciality-no-goods.test.mjs	  duration_ms: 3681.022232
+settlements-speciality-no-goods.test.mjs	  type: 'test'
+settlements-speciality-no-goods.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-speciality-no-goods.test.mjs:33:1'
+settlements-speciality-no-goods.test.mjs	  failureType: 'testCodeFailure'
+settlements-speciality-no-goods.test.mjs	  error: 'conserved: {"taken":1,"carried":0,"stored":-7}'
+settlements-speciality-no-goods.test.mjs	  code: 'ERR_ASSERTION'
+settlements-speciality-no-goods.test.mjs	  name: 'AssertionError'
+settlements-speciality-no-goods.test.mjs	  expected: true
+settlements-speciality-no-goods.test.mjs	  actual: false
+settlements-speciality-no-goods.test.mjs	  operator: '=='
+settlements-speciality-no-goods.test.mjs	  stack: |-
+settlements-speciality-no-goods.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-speciality-no-goods.test.mjs:35:29)
+settlements-speciality-no-goods.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+settlements-tax-muster.test.mjs	FAILED
+settlements-tax-muster.test.mjs	not ok 1 - charter and payload checks, real local tax gathering, physical delivery and return
+settlements-tax-muster.test.mjs	  ---
+settlements-tax-muster.test.mjs	  duration_ms: 10273.626967
+settlements-tax-muster.test.mjs	  type: 'test'
+settlements-tax-muster.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-tax-muster.test.mjs:12:1'
+settlements-tax-muster.test.mjs	  failureType: 'testCodeFailure'
+settlements-tax-muster.test.mjs	  error: 'No known reachable work — explore for resources or build an outpost'
+settlements-tax-muster.test.mjs	  code: 'ERR_ASSERTION'
+settlements-tax-muster.test.mjs	  name: 'AssertionError'
+settlements-tax-muster.test.mjs	  expected: true
+settlements-tax-muster.test.mjs	  actual: false
+settlements-tax-muster.test.mjs	  operator: '=='
+settlements-tax-muster.test.mjs	  stack: |-
+settlements-tax-muster.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-tax-muster.test.mjs:38:9)
+settlements-tax-muster.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+settlements-view.test.mjs	FAILED
+settlements-view.test.mjs	not ok 2 - pure helpers: bands, bearings, standings, terms sorted with levers
+settlements-view.test.mjs	  ---
+settlements-view.test.mjs	  duration_ms: 1.045016
+settlements-view.test.mjs	  type: 'test'
+settlements-view.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-view.test.mjs:16:1'
+settlements-view.test.mjs	  failureType: 'testCodeFailure'
+settlements-view.test.mjs	  error: |-
+settlements-view.test.mjs	    Expected values to be strictly equal:
+settlements-view.test.mjs	    + actual - expected
+settlements-view.test.mjs	    
+settlements-view.test.mjs	    + 'secure'
+settlements-view.test.mjs	    - 'wavering'
+settlements-view.test.mjs	    
+settlements-view.test.mjs	  code: 'ERR_ASSERTION'
+settlements-view.test.mjs	  name: 'AssertionError'
+settlements-view.test.mjs	--
+settlements-view.test.mjs	not ok 3 - hall rows: capital first without allegiance, crowded line, tracked hall bar, stage line, speciality options
+settlements-view.test.mjs	  ---
+settlements-view.test.mjs	  duration_ms: 4907.748233
+settlements-view.test.mjs	  type: 'test'
+settlements-view.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-view.test.mjs:25:1'
+settlements-view.test.mjs	  failureType: 'testCodeFailure'
+settlements-view.test.mjs	  error: |-
+settlements-view.test.mjs	    Expected values to be strictly equal:
+settlements-view.test.mjs	    + actual - expected
+settlements-view.test.mjs	    
+settlements-view.test.mjs	    + 'wavering'
+settlements-view.test.mjs	    - 'strained'
+settlements-view.test.mjs	    
+settlements-view.test.mjs	  code: 'ERR_ASSERTION'
+settlements-view.test.mjs	  name: 'AssertionError'
+settlements-view.test.mjs	--
+settlements-view.test.mjs	not ok 5 - hall decision: shown for autonomous and breakaway with the report options, not for loyal or expired
+settlements-view.test.mjs	  ---
+settlements-view.test.mjs	  duration_ms: 1517.681042
+settlements-view.test.mjs	  type: 'test'
+settlements-view.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-view.test.mjs:46:1'
+settlements-view.test.mjs	  failureType: 'testCodeFailure'
+settlements-view.test.mjs	  error: |-
+settlements-view.test.mjs	    The expression evaluated to a falsy value:
+settlements-view.test.mjs	    
+settlements-view.test.mjs	      assert.ok(d)
+settlements-view.test.mjs	    
+settlements-view.test.mjs	  code: 'ERR_ASSERTION'
+settlements-view.test.mjs	  name: 'AssertionError'
+settlements-view.test.mjs	  expected: true
+settlements-view.test.mjs	  actual: ~
+town-auto.test.mjs	FAILED
+town-auto.test.mjs	not ok 1 - scripts/town-auto.test.mjs
+town-auto.test.mjs	  ---
+town-auto.test.mjs	  duration_ms: 2356.25939
+town-auto.test.mjs	  type: 'test'
+town-auto.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-auto.test.mjs:1:1'
+town-auto.test.mjs	  failureType: 'testCodeFailure'
+town-auto.test.mjs	  exitCode: 1
+town-auto.test.mjs	  signal: ~
+town-auto.test.mjs	  error: 'test failed'
+town-auto.test.mjs	  code: 'ERR_TEST_FAILURE'
+town-auto.test.mjs	  ...
+town-auto.test.mjs	1..1
+town-auto.test.mjs	# tests 1
+town-auto.test.mjs	# suites 0
+town-auto.test.mjs	# pass 0
+settlements-warned.test.mjs	FAILED
+settlements-warned.test.mjs	not ok 1 - one warned stage per review, a decision at breakaway, and the hall leaves only when the decision expires
+settlements-warned.test.mjs	  ---
+settlements-warned.test.mjs	  duration_ms: 5696.188964
+settlements-warned.test.mjs	  type: 'test'
+settlements-warned.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-warned.test.mjs:10:1'
+settlements-warned.test.mjs	  failureType: 'testCodeFailure'
+settlements-warned.test.mjs	  error: |-
+settlements-warned.test.mjs	    Expected values to be strictly deep-equal:
+settlements-warned.test.mjs	    + actual - expected
+settlements-warned.test.mjs	    
+settlements-warned.test.mjs	      [
+settlements-warned.test.mjs	        'loyal',
+settlements-warned.test.mjs	        'restive',
+settlements-warned.test.mjs	        'autonomous',
+settlements-warned.test.mjs	    +   'autonomous'
+settlements-volunteers.test.mjs	FAILED
+settlements-volunteers.test.mjs	not ok 2 - a crowded hall offers a named party with a reason; refusing raises unrest by the stated amount
+settlements-volunteers.test.mjs	  ---
+settlements-volunteers.test.mjs	  duration_ms: 5573.346648
+settlements-volunteers.test.mjs	  type: 'test'
+settlements-volunteers.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-volunteers.test.mjs:20:1'
+settlements-volunteers.test.mjs	  failureType: 'testCodeFailure'
+settlements-volunteers.test.mjs	  error: |-
+settlements-volunteers.test.mjs	    The input did not match the regular expression /crowded: 13 of 13/. Input:
+settlements-volunteers.test.mjs	    
+settlements-volunteers.test.mjs	    'Old Hearth: 13 residents. Crowded homes. Ahikhumou, Oiaktouam and Piseahoele (3 people) ask leave to found a hearth.'
+settlements-volunteers.test.mjs	    
+settlements-volunteers.test.mjs	  code: 'ERR_ASSERTION'
+settlements-volunteers.test.mjs	  name: 'AssertionError'
+settlements-volunteers.test.mjs	  expected:
+settlements-volunteers.test.mjs	  actual: 'Old Hearth: 13 residents. Crowded homes. Ahikhumou, Oiaktouam and Piseahoele (3 people) ask leave to found a hearth.'
+town-capacity.test.mjs	ok	# pass 4
+town-deadlines.test.mjs	FAILED
+town-deadlines.test.mjs	not ok 1 - autonomy notice is replaced at breakaway and late concessions are refused
+town-deadlines.test.mjs	  ---
+town-deadlines.test.mjs	  duration_ms: 5653.904771
+town-deadlines.test.mjs	  type: 'test'
+town-deadlines.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-deadlines.test.mjs:8:1'
+town-deadlines.test.mjs	  failureType: 'testCodeFailure'
+town-deadlines.test.mjs	  error: |-
+town-deadlines.test.mjs	    The expression evaluated to a falsy value:
+town-deadlines.test.mjs	    
+town-deadlines.test.mjs	      assert.ok(!g.state.realm.reports.some(r=>r.cause===DECISION_RULES.noticeCause))
+town-deadlines.test.mjs	    
+town-deadlines.test.mjs	  code: 'ERR_ASSERTION'
+town-deadlines.test.mjs	  name: 'AssertionError'
+town-deadlines.test.mjs	  expected: true
+town-deadlines.test.mjs	  actual: false
+town-equipment-transfer.test.mjs	ok	# pass 6
+town-food-exchange.test.mjs	ok	# pass 2
+town-exchange-delivery.test.mjs	ok	# pass 3
+town-production.test.mjs	ok	# pass 4
+town-material-presence.test.mjs	ok	# pass 2
+save-roundtrip-fuzz.test.mjs	ok	# pass 14
+town-purpose.test.mjs	ok	# pass 8
+town-war.test.mjs	ok	# pass 12
+town-names.test.mjs	ok	# pass 17
+work-allocation.test.mjs	ok	# pass 4
+work-cues.test.mjs	ok	# pass 4
+work-delivery-cue.test.mjs	ok	# pass 3
+town-winter-supply.test.mjs	ok	# pass 8
+work-tool-ui-model.test.mjs	ok	# pass 4
+work-pose.test.mjs	FAILED
+work-pose.test.mjs	not ok 1 - every enclosed or open workplace has a complete pose row and the town hall is a real room for crafting
+work-pose.test.mjs	  ---
+work-pose.test.mjs	  duration_ms: 1.67687
+work-pose.test.mjs	  type: 'test'
+work-pose.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/work-pose.test.mjs:8:1'
+work-pose.test.mjs	  failureType: 'testCodeFailure'
+work-pose.test.mjs	  error: 'production workplace without a pose: inkhouse'
+work-pose.test.mjs	  code: 'ERR_ASSERTION'
+work-pose.test.mjs	  name: 'AssertionError'
+work-pose.test.mjs	  expected: true
+work-pose.test.mjs	  operator: '=='
+work-pose.test.mjs	  stack: |-
+work-pose.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/work-pose.test.mjs:13:79)
+work-pose.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+work-pose.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+wealth.test.mjs	ok	# pass 21
+town-walls.test.mjs	ok	# pass 11
