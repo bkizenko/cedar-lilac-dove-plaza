@@ -34,8 +34,10 @@ export const RAID_WAR_RULES=Object.freeze({
 export const raidWarOn=(g:Game)=>g.state.raidWar===1&&g.state.fires!==undefined;
 const unit=(seed:number,a:number,b:number,c=0)=>{let h=(seed^Math.imul(a+1,0x9e3779b1)^Math.imul(b+7,0x85ebca6b)^Math.imul(c+31,0xc2b2ae35))>>>0;h=Math.imul(h^(h>>>15),0x2c1b3c6d)>>>0;h=Math.imul(h^(h>>>12),0x297a2d39)>>>0;return((h^(h>>>15))>>>0)/4294967296;};
 
+/** A wall in the way is no house to be left to the flames: burning stakes still bar the road, so those who lit them go on hacking at the same place. */
+const BARS:ReadonlySet<string>=new Set(['palisade','gate','stonewall']);
 /** A building that attackers should leave to the fire. */
-export const raidWarAblaze=(g:Game,t:unknown)=>{const b=t as Building|null|undefined;return !!b&&b.kind==='building'&&g.state.raidWar===1&&g.state.fires!==undefined&&isBurning(g,b.id);};
+export const raidWarAblaze=(g:Game,t:unknown)=>{const b=t as Building|null|undefined;return !!b&&b.kind==='building'&&!BARS.has(b.type)&&g.state.raidWar===1&&g.state.fires!==undefined&&isBurning(g,b.id);};
 
 /** Multiplier on the damage of one blow by `attacker` on `target`. 1 when raid war is off or the target is not a building. */
 export function raidWarStrike(g:Game,attacker:Unit,target:Building):number{
@@ -44,7 +46,7 @@ export function raidWarStrike(g:Game,attacker:Unit,target:Building):number{
  if(!torched&&takesTorch(target)&&g.finished(target)&&(g.state.forces?.wet??0)<FORCES.fireGrid.torchWetFrom)torched=!!igniteBuilding(g,target,'raid');
  if(target.type==='henhouse')robHens(g,attacker,target);
  if(target.type==='pen')rustle(g,attacker,target);
- return torched?RAID_WAR_RULES.chipShare:1;
+ return torched&&!BARS.has(target.type)?RAID_WAR_RULES.chipShare:1;
 }
 
 function release(g:Game,a:Livestock,fromX:number,fromZ:number){

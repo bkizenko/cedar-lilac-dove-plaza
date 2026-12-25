@@ -12,6 +12,7 @@ import type {Building,BldType,GameState,Unit} from '../types';
 import {BUILDINGS} from '../constants';
 import {isRivalTeam} from '../factions';
 import {buildingStore} from '../buildingStores';
+import {stairHurt} from '../townDensity';
 import {FIRE_RULES,igniteBuilding,firebreakIssue,queueFirebreak,spreadChance,flammability,suppression,type Burn,type FireState,type FireEnd} from './fire';
 import {fireHooks,setFireExtrasSanitizer} from './fireRegistry';
 import {tickDisasters} from './fireDisasters';
@@ -42,7 +43,7 @@ function onEnded(g:Game,burn:Burn,outcome:FireEnd['outcome'],b:Building|undefine
   const lost=loseStore(g,b.id,share);if(lost>0){entry.lost=lost;f.lostGoods=(f.lostGoods||0)+lost;}
   if(outcome==='ruin')for(const u of g.state.units){if(u.hp<=0||u.boat)continue;
    const near=Math.hypot(u.x-b.x,u.z-b.z)<=half(b)+R.ruinMetres,inside=u.shelterId===b.id;
-   if(!near&&!inside)continue;if(inside||unit(g.state.seed,u.id,burn.id,3)<R.ruinChance)if(hurt(g,f,u,(inside?R.sheltered:R.ruinShare)*(.6+.8*unit(g.state.seed,u.id,burn.id,4))))hurtN++;}}
+   if(!near&&!inside)continue;if(inside||unit(g.state.seed,u.id,burn.id,3)<R.ruinChance)if(hurt(g,f,u,(inside?R.sheltered*stairHurt(b):R.ruinShare)*(.6+.8*unit(g.state.seed,u.id,burn.id,4))))hurtN++;}}
  if(hurtN)entry.hurt=hurtN;
  if(burn.team!==0)return;const name=BUILDINGS[burn.type as BldType].name.toLowerCase();
  const bits=[entry.lost?`${entry.lost} stored goods lost`:'',entry.hurt?`${entry.hurt} hurt`:''].filter(Boolean).join(', ');
