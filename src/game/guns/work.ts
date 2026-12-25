@@ -73,7 +73,7 @@ type Aim=P&{y:number;foe:number;d:number;unit?:Unit;building?:Building};
 /** Where to lay: a little ahead of whoever walks. */
 function aimAt(g:Game,q:Gun,m:NonNullable<Gun['mark']>):Aim|null{
  const u=m.unit===undefined?undefined:g.state.units.find(u=>u.id===m.unit&&u.hp>0&&!u.prisoner&&g.isFoe(q.team,u.team)),b=m.building===undefined?undefined:g.state.buildings.find(b=>b.id===m.building&&b.hp>0&&g.isFoe(q.team,b.team));
- if(m.unit!==undefined&&!u||m.building!==undefined&&!b)return null;const def=GUNS[q.kind],shell=def.shots.shell!==undefined&&def.lay==='flat';let x=u?.x??b?.x??m.x,z=u?.z??b?.z??m.z;
+ if(m.unit!==undefined&&(!u||!m.given&&(isLeaving(u)||u.hp<u.maxHp*.2))||m.building!==undefined&&!b)return null;const def=GUNS[q.kind],shell=def.shots.shell!==undefined&&def.lay==='flat';let x=u?.x??b?.x??m.x,z=u?.z??b?.z??m.z;
  if(u){const t=def.lay==='flat'?dist(q,u)/def.speed:Math.min(6,Math.sqrt(dist(q,u)/6));x+=(u.vx||0)*t*.7;z+=(u.vz||0)*t*.7;}
  const ground=g.height(x,z);return{x,z,y:b?b.y+1.6:ground+(shell?.2:def.lay==='flat'?.95:0),foe:u?.team??b?.team??g.state.tribes.find(t=>t.alive&&g.isFoe(q.team,t.id))?.id??q.team,d:dist(q,{x,z}),unit:u,building:b};
 }
@@ -128,13 +128,15 @@ function change(g:Game,q:Gun,crew:readonly Unit[]){
  // whoever is free there lends a hand, gunners first
  if(crew.length<GUNS[q.kind].min&&Math.floor(g.state.time*2)%4===0){let near=false;eachNear(g,q.x,q.z,14,u=>{if(enemy(g,q.team,u))near=true;});if(near)return;const l:Unit[]=[];eachNear(g,q.x,q.z,R.hands,u=>{if(u.team===q.team&&fighter(u)&&!isLeaving(u)&&!u.prisoner&&u.gunId===undefined&&u.type!=='leader'&&u.type!=='cavalry'&&(u.type==='gunner'||u.order==='hold'||u.order==='idle'))l.push(u);});l.sort((a,b)=>Number(b.type==='gunner')-Number(a.type==='gunner')||dist(a,q)-dist(b,q));for(const u of l.slice(0,GUNS[q.kind].min-crew.length))join(g,q,u);}
 }
-registerTickHook('guns:work',(g,dt)=>{
+/** One step of all pieces and all that flies. A village runs it with its other rules, the battle field from fieldStep.ts. */
+export function tickGuns(g:Game,dt:number){
  const s=g.state.guns;if(!s||!(dt>0))return;flyShots(g,dt);
  for(const q of s.list){if(!alive(q))continue;const crew=crewOf(g,q);if(crew.length!==q.crew.length){for(const id of q.crew)if(!crew.some(u=>u.id===id)){const u=g.state.units.find(u=>u.id===id);if(u)delete u.gunId;}q.crew=crew.map(u=>u.id);}
   change(g,q,crew);const hands=atWork(q,crew).length;if(q.want&&q.phase!=='travel'){q.phase='travel';ran.delete(q);}
   if(q.phase==='travel'){if(!q.want){q.phase='setting';q.set=0;}else travel(g,q,crew,hands,dt);q.load=Math.min(q.load,1);}else{serve(g,q,crew,hands,dt);runUp(q,dt);}
  }
-});
+}
+registerTickHook('guns:work',tickGuns);
 // -- orders ------------------------------------------------------------------------------------------------------------
 export const gunsWith=(g:Game,units:readonly Unit[]):Gun[]=>{const ids=new Set(units.map(u=>u.gunId));return(gunsOf(g)?.list??[]).filter(q=>alive(q)&&ids.has(q.id));};
 /** Those of `units` who serve no gun; the guns of the others get the order. */

@@ -15,6 +15,7 @@ import {guardDutyAI,tickGuardDuties} from './guardDuty';
 import {tickCommanders} from './commanders';
 import {tickGates} from './fortifications';
 import {tickSquads} from './squads';
+import {tickGuns} from './guns/work';
 
 const fled=new WeakMap<Game,Set<Unit>>();
 /** Those who have left this field for good, by their own legs. */
@@ -38,6 +39,7 @@ export function stepField(g:Game,dt:number){
  reconcileSiegeRams(g);if(s.buildings.length){tickVillageDefense(g);tickGates(g);}if(s.walkDirty)g.rebuildWalk();
  const town=s.buildings.length>0; // the alarm of a town: nothing to raise it for in open country
  if(!town)for(const u of s.units)if(u.emergency)delete u.emergency;
+ tickGuns(g,dt);
  g.eachFieldActor((u:Unit)=>{
   if(raiderRetaliationAI(g,u,dt))return;
   if(u.frontierArrival&&u.seaRaid&&!u.prisoner&&(frontierArrivalAI(g,u,dt)||seaRaidAI(g,u,dt)))return;

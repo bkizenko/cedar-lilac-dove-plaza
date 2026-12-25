@@ -13,8 +13,9 @@ test('every age from the Classical on has its pieces, each with a crew, shot and
 });
 test('a cannon ball runs through a file and bounces on; the crew loads faster when it is whole; nothing fires without hands',()=>{
  const {g}=field();clear(g);const foes=men(g,40,-79,20,1,'spearman',4),crew=men(g,6,-77,95,0,'gunner'),q=placeGun(g,'cannon',0,{x:-77.5,z:90},Math.PI,crew);q.shots.canister=0;let bounced=0,most=0;
- run(g,40,()=>{for(const b of g.state.guns.air)if(b.kind==='ball'){most=Math.max(most,b.hit.length);if(b.force<.8&&b.vy>0)bounced++;}});assert.ok(q.fired>=3,'fired '+q.fired+' '+q.why);assert.ok(most>=2,'one ball struck '+most);assert.ok(bounced>0,'it bounced');assert.ok(foes.filter(u=>u.hp<=0).length>=3);
- const {g:h}=field();clear(h);men(h,30,-79,20,1);const few=placeGun(h,'cannon',0,{x:-77.5,z:90},Math.PI,men(h,2,-77,95,0,'gunner')),none=placeGun(h,'cannon',0,{x:-60,z:90},Math.PI,[]);run(h,40);assert.equal(none.fired,0);assert.ok(few.fired<q.fired,`${few.fired} < ${q.fired}`);
+ const stand=l=>{for(const u of l){delete u.rout;delete u.withdraw;delete u.nerve;if(u.order!=='hold'){u.order='hold';u.target=null;}}};
+ run(g,40,()=>{stand(foes)/* only the shot is judged here, not the running */;for(const b of g.state.guns.air)if(b.kind==='ball'){most=Math.max(most,b.hit.length);if(b.force<.8&&b.vy>0)bounced++;}});assert.ok(q.fired>=3,'fired '+q.fired+' '+q.why);assert.ok(most>=2,'one ball struck '+most);assert.ok(bounced>0,'it bounced');assert.ok(foes.filter(u=>u.hp<=0).length>=3);
+ const {g:h}=field();clear(h);const same=men(h,40,-79,20,1,'spearman',4),few=placeGun(h,'cannon',0,{x:-77.5,z:90},Math.PI,men(h,2,-77,95,0,'gunner')),none=placeGun(h,'cannon',0,{x:-60,z:90},Math.PI,[]);few.shots.canister=0;run(h,40,()=>{stand(same);});assert.equal(none.fired,0);assert.ok(few.fired<q.fired,`${few.fired} < ${q.fired}`);
 });
 test('a gun will not shoot through its own line, a howitzer shoots over it',()=>{
  const {g}=field({age:6});clear(g);men(g,30,-85,20,1,'spearman',15);men(g,30,-85,75,0,'spearman',15);const flat=placeGun(g,'cannon',0,{x:-78,z:92},Math.PI,men(g,6,-78,96,0,'gunner')),high=placeGun(g,'howitzer',0,{x:-74,z:100},Math.PI,men(g,6,-74,104,0,'gunner'));
@@ -27,7 +28,7 @@ test('canister close up tears a crowd; steel among the crew stops the gun, and a
 });
 test('shells burst among people behind a wall; a trebuchet brings the wall down',{timeout:200000},()=>{
  const {g}=field({place:'attack',age:4,armies:[army(10,[{kind:'trebuchet',count:2}]),army(10)]});assert.equal(g.state.guns.list.length,2);setEnemy(g,{...plainField(),place:'attack',age:4,enemy:'still'},'still');const walls=()=>g.state.buildings.filter(b=>b.team===1&&['stonewall','gate'].includes(b.type)),n=walls().length,hp=walls().reduce((s,b)=>s+b.hp,0);
- const w=walls().filter(b=>b.z>-10).sort((a,b)=>Math.abs(a.x-100)-Math.abs(b.x-100))[0];for(const q of g.state.guns.list){q.x=100+q.id%2*6;q.z=70;for(const u of crewOf(g,q)){u.x=q.x;u.z=q.z+3;}}gunOrder(g,g.state.units.filter(u=>u.team===0),{at:w});run(g,170,()=>w.hp>0);
+ const w=walls().filter(b=>b.z>-10).sort((a,b)=>Math.abs(a.x-100)-Math.abs(b.x-100))[0];for(const q of g.state.guns.list){q.x=100+q.id%2*6;q.z=70;for(const u of crewOf(g,q)){u.x=q.x;u.z=q.z+3;}}gunOrder(g,g.state.units.filter(u=>u.team===0),{at:w});run(g,170);
  assert.ok(g.state.guns.list.some(q=>q.fired>0),g.state.guns.list.map(q=>q.why).join());assert.ok(walls().reduce((s,b)=>s+b.hp,0)<hp-250||walls().length<n,'the wall suffers');
 });
 test('told to go it is hitched, travels, is set down and laid again; told to hold it is silent; orders leave the foot to themselves',()=>{

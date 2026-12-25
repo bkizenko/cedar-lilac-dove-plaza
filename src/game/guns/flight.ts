@@ -28,7 +28,7 @@ export function shoot(g:Game,q:Gun,crew:readonly Unit[],at:P&{y:number},foe:numb
  return true;
 }
 /** A blow from a piece. Shot does not ask whose side a man is on. */
-function strike(g:Game,s:{team:number;foe:number;gun:number},t:Unit|Building,dmg:number){g.applyCombatDamage(t.team===s.team?s.foe:s.team,t,dmg,s.gun);}
+function strike(g:Game,s:{team:number;foe:number;gun:number},t:Unit|Building,dmg:number){const by=t.team===s.team?s.foe:s.team;g.applyCombatDamage(by,t,dmg,s.gun);if(t.kind==='unit'&&t.hp>0&&dmg>t.maxHp&&roll(g)<R.mortal)g.applyCombatDamage(by,t,dmg*3,s.gun);}
 /** Near things shake those who live. */
 export function frighten(g:Game,x:number,z:number,kind:ShotKind,more=1){
  const [r,much]=R.fright[kind];eachNear(g,x,z,r*Math.sqrt(more),(u,d)=>{if(u.type==='worker'&&!u.militia)return;u.nerve=Math.max(0,Math.round(((u.nerve??1)-much*more*(1-.6*d/(r*Math.sqrt(more)))/(1+.12*combatLevel(u))/(1+.4*(u.discipline??0)))*1e4)/1e4);});hot.set(g,g.state.time);
@@ -50,7 +50,7 @@ function breakWall(g:Game,s:Shot,b:Building,share=1){const w=GUNS[s.by].wall,m=m
 /** A shell goes off, or a great stone comes down: worst in the middle, by luck farther out. */
 function burst(g:Game,s:Shot,x:number,y:number,z:number){
  const def=GUNS[s.by],r=def.burst;eachNear(g,x,z,r,(u,d)=>{if(u.boat)return;const near=1-d/r;if(s.kind==='stone'?d<r*.6||roll(g)<near:roll(g)<.25+near)strike(g,s,u,u.maxHp*def.hit*(s.kind==='stone'?(d<r*.5?1:.45):.25+near*.9));});
- if(s.kind==='shell')for(const b of g.state.buildings)if(b.hp>0&&Math.hypot(Math.max(0,Math.abs(b.x-x)-b.w/2),Math.max(0,Math.abs(b.z-z)-b.d/2))<r*.4)breakWall(g,s,b,.7);
+ for(const b of g.state.buildings)if(b.hp>0&&Math.hypot(Math.max(0,Math.abs(b.x-x)-b.w/2),Math.max(0,Math.abs(b.z-z)-b.d/2))<r*(s.kind==='shell'?.4:.3))breakWall(g,s,b,s.kind==='shell'?.7:.8);
  for(const q of ensureGuns(g).list)if(q.hp>0&&q.team!==s.team&&Math.hypot(q.x-x,q.z-z)<r*.7)hurtGun(g,q,q.maxHp*(s.kind==='stone'?.5:.3)*Math.min(1.4,def.hit/1.5));
  mark(g,x,z,s.kind==='shell'?r:Math.max(1.4,r*.8),s.kind==='shell'?'shell':'earth',y);frighten(g,x,z,s.kind,Math.max(1,r/4.5));g.onSfx(s.kind==='shell'?'shellburst':'stonefall',{x,z});
 }
@@ -63,7 +63,7 @@ export function flyShots(g:Game,dt:number){
   for(let i=0;i<n;i++){
    b.vy-=G*h;b.x+=b.vx*h;b.y+=b.vy*h;b.z+=b.vz*h;if(Math.abs(b.x)>half||Math.abs(b.z)>half)return false;const ground=g.height(b.x,b.z);
    if(b.y<ground+12){const w=wallAt(g,b.x,b.y,b.z,home??{team:-1,x:0,z:0});if(w){
-    if(b.kind==='shell'||b.kind==='stone')burst(g,b,b.x,b.y,b.z);else mark(g,b.x,b.z,.9,'earth',b.y);if(b.kind!=='shell')breakWall(g,b,w,b.force);if(w.hp>0||b.kind!=='ball')return false;b.force*=.45;b.vx*=.6;b.vz*=.6;}}
+    if(b.kind==='shell'||b.kind==='stone')burst(g,b,b.x,b.y,b.z);else{mark(g,b.x,b.z,.9,'earth',b.y);breakWall(g,b,w,b.force);}if(w.hp>0||b.kind!=='ball')return false;b.force*=.45;b.vx*=.6;b.vz*=.6;}}
    if((b.kind==='ball'||b.kind==='bolt')&&b.y<ground+2&&b.y>ground-.3){
     let on:Unit|undefined,best=b.by==='bombard'?.95:.72;eachNear(g,b.x,b.z,best,(u,d)=>{if(d<best&&!b.hit.includes(u.id)&&!(home?.crew.includes(u.id)&&g.state.time-b.at<.4)){best=d;on=u;}});
     if(on){b.hit.push(on.id);strike(g,b,on,on.maxHp*def.hit*(.35+.65*b.force));frighten(g,b.x,b.z,b.kind);b.force-=b.kind==='bolt'?.55:b.by==='bombard'?R.body*.6:R.body;b.vx*=.95;b.vz*=.95;if(b.force<R.spent)return false;}
