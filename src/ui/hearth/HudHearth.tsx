@@ -57,7 +57,7 @@ import {RecapDockCards} from './recapDock';
 import {ForcesCard} from '../forces/ForcesCard';
 import {SiegeCard} from '../siege/SiegeCard';
 import {PlacementForces} from '../forces/PlacementForces';
-import {TutorialCard,TutorialChip} from './TutorialCard';
+import {VillageLessons,LessonChip} from '../tutorial/Lessons';
 import {ResourceBar,TimeCard,Rail,Dock,BuildTray,PlacementCard,SelectionCard,NotesStack,type DockKey} from './parts';
 import {useMinimapCollapsed} from './minimapToggle';
 import {useHudHotkeys} from './fold';
@@ -152,10 +152,11 @@ export function HudHearth({hud:globalHud,engine}:{hud:HudSnapshot;engine:Engine|
   <header className="hw-top"><ResourceBar hud={hud} engine={engine} hallId={hallId} halls={halls} onScope={chooseScope} onOpen={k=>setScreen(k==='council'||k==='troubles'?{k}:{k:'village',tab:k})}/><TimeCard hud={hud} engine={engine} onAges={()=>setScreen({k:'ages'})} onMenu={()=>setScreen({k:'menu'})}
    tools={!founding&&showTestLab?{busy:lifecycle.busy,open:()=>setTest(true)}:undefined}
    below={<NotesStack hud={hud} engine={engine} onOpen={open} hidden={false} alerts={alerts}/>}/></header>
+  {engine&&!founding&&!engine.game.fieldOnly&&<VillageLessons engine={engine} season={hud.season}/>}
   {engine?.firstPerson.active&&<FirstPersonOverlay engine={engine}/>}
   {!founding&&<Still sig={[epoch,hallId,screen?.k==='village'&&screen.tab==='work',!!engine?.loggingMode,!!engine?.firstPerson.active,world?.state.autoWorkEnabled,world?.state.fullAutonomy,slow].join('|')}><Rail hud={hud} engine={engine} hallId={hallId} workOpen={screen?.k==='village'&&screen.tab==='work'} onWork={()=>setScreen({k:'village',tab:'work'})}/></Still>}
   {/* Left column under the stores dock: the tutorial card, then the one open Realm panel. Its handles are the Realm menu above the main bar. */}
-  {!founding&&!screen&&<Still sig={[epoch,world?.state.seed,request?.n,tray,realmMenu,!!realmHost,hud.ended,hud.season,slow].join('|')}><HandleDock request={request} onPanelOpen={closeTray} yieldTo={tray} menu={realmMenu} onMenu={setRealmMenu} menuHost={realmHost} onSummary={setRealm}>{engine&&<TutorialCard engine={engine} season={hud.season}/>}<RealmCard engine={engine}/><QuestCard engine={engine}/><AchievementsCard engine={engine}/><NeighboursCard engine={engine}/><SettlementsHud engine={engine}/>{!hud.ended&&<VictoryCard engine={engine}/>}<ForcesCard engine={engine}/><SiegeCard engine={engine}/><YearDockCard/><RecapDockCards/></HandleDock></Still>}
+  {!founding&&!screen&&<Still sig={[epoch,world?.state.seed,request?.n,tray,realmMenu,!!realmHost,hud.ended,hud.season,slow].join('|')}><HandleDock request={request} onPanelOpen={closeTray} yieldTo={tray} menu={realmMenu} onMenu={setRealmMenu} menuHost={realmHost} onSummary={setRealm}><RealmCard engine={engine}/><QuestCard engine={engine}/><AchievementsCard engine={engine}/><NeighboursCard engine={engine}/><SettlementsHud engine={engine}/>{!hud.ended&&<VictoryCard engine={engine}/>}<ForcesCard engine={engine}/><SiegeCard engine={engine}/><YearDockCard/><RecapDockCards/></HandleDock></Still>}
 
   <div className="hw-bottom">
    {!founding&&!screen&&!hud.placing&&!tray&&trade===null&&!test&&!hud.ended&&!hud.pendingAge&&!realm.open&&!realmMenu&&!criticalVisible&&!warVisible&&engine&&!engine.firstPerson.active&&
@@ -179,7 +180,7 @@ export function HudHearth({hud:globalHud,engine}:{hud:HudSnapshot;engine:Engine|
     <SelectionCard hud={hud} engine={engine} hallId={hallId} onOffer={t=>setTrade(t)} onTownStores={id=>{chooseScope(id);setScreen({k:'village',tab:'stores'});}}/>
     <Still sig={[epoch,screen?.k,tray,map,realm.count,realm.badge,realm.open,realmMenu,slow].join('|')}><Dock active={screen?.k==='village'?'village':screen?.k==='ages'?'ages':screen?.k==='council'?'council':screen?.k==='wonders'?'wonders':tray?'build':map?'map':null} onPick={open} hasMap alerts={{}}
      realm={{...realm,menu:realmMenu,onToggle:()=>{setTray(false);setMap(false);setRealmMenu(v=>!v);}}}
-     small={engine&&<TutorialChip engine={engine}/>}/></Still>
+     small={engine&&<LessonChip engine={engine}/>}/></Still>
    </>}
   </div>
   {/* Dock 4, bottom right: Map, Journeys (Explorers + Expeditions), Trader, Home. */}

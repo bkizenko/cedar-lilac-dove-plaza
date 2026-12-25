@@ -5,11 +5,12 @@ import {AGES,UNITS} from '../game/constants';
 import {COMBAT_RANKS} from '../game/warfare';
 import {applyTune,armySize,ENEMY,enemyTeam,fairArmies,FIELD,fieldText,kindsAt,PLACES,plainTune,reinforce,setEnemy,TUNES,usualEnemy,type Army,type Enemy,type FieldKind,type FieldSettings,type Place} from '../game/battleField';
 import {fieldSettings,openField,reopen,watchField} from '../game/battleOpen';
+import {FieldLessons} from './tutorial/Lessons';
 import './BattleSetup.css';
 
 /** The one thing the battle field adds to the game: a button that says who fights whom, where, and starts it over. */
 export default function BattleSetup({engine}:{engine:Engine}){
- const [set,setSet]=useState(fieldSettings),own=useRef(false),[open,setOpen]=useState(false),[copied,setCopied]=useState(''),[adding,setAdding]=useState<{side:0|1;type:FieldKind;n:number}|null>(null);
+ const [set,setSet]=useState(fieldSettings),own=useRef(false),[open,setOpen]=useState(false),[copied,setCopied]=useState(''),[lesson,setLesson]=useState(false),[adding,setAdding]=useState<{side:0|1;type:FieldKind;n:number}|null>(null);
  useEffect(()=>{const t=setInterval(()=>watchField(engine),300);return()=>clearInterval(t);},[engine]);
  useEffect(()=>{
   engine.fieldClick=open&&adding?p=>{const n=reinforce(engine.game,fieldSettings(),adding.side,adding.type,adding.n,p);if(n){reopen(engine);engine.view.rebuild(engine.game);}else engine.game.banner('Nobody can stand there, or that side is full',3);return true;}:null;
@@ -30,6 +31,8 @@ export default function BattleSetup({engine}:{engine:Engine}){
  const raiders=enemyTeam(set.place)===FIELD.raiders,theirs=raiders?'Raiders':'Theirs';
  return <div className="hw hw-battle" data-hw="hearth">
   <button type="button" className="hw-btn-wide hw-battle-open" aria-expanded={open} onClick={()=>setOpen(!open)}><Swords size={20}/>Battle</button>
+  {!open&&!lesson&&<button type="button" className="hw-btn-wide hw-battle-how" onClick={()=>setLesson(true)}>Show me how</button>}
+  {lesson&&<FieldLessons engine={engine} onEnd={()=>setLesson(false)}/>}
   {open&&<aside className="hw-battle-set" aria-label="Battle">
    <button type="button" className="hw-primary" onClick={()=>lay(set)}><RotateCcw size={18}/>Start again</button>
    {!raiders&&<label>Enemy<select value={set.enemy} onChange={e=>enemy(e.target.value as Enemy)}>{ENEMY.map(([k,n])=><option key={k} value={k}>{n}</option>)}</select></label>}

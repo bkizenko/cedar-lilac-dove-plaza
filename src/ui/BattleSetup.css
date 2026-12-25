@@ -2,6 +2,8 @@
 /* The field has no village stores. Give Battle their place in the top dock. */
 body:has(.hw-battle) .hw-top-left{display:none}
 body:has(.hw-battle) .hw-top-right{margin-left:auto}
+.hw-battle-how{position:absolute;top:var(--hw-s3);left:calc(var(--hw-s3) + 122px);min-height:44px;padding:0 14px;pointer-events:auto}
+:root[data-lesson] .hw-battle-open{display:none}
 .hw-battle-open{position:absolute;top:var(--hw-s3);left:var(--hw-s3);min-height:44px;padding:0 14px;pointer-events:auto}
 .hw-battle-set{position:absolute;left:50%;top:60px;transform:translateX(-50%);width:260px;max-height:calc(100dvh - 190px);overflow-y:auto;display:grid;gap:6px;padding:var(--hw-s3);background:var(--hw-wood-900,#1d1712);border:1px solid var(--hw-line-strong);border-radius:12px;pointer-events:auto}
 body:has(.hw-battle-set) .hw-battle{z-index:60}

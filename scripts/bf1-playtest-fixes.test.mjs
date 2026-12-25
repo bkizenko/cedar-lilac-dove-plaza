@@ -9,8 +9,8 @@ import {encodeGame, decodeGame, validateGameSave} from "../src/game/persistence.
 import {fleeceIssue, newFleece} from "../src/game/sheep.ts";
 import {PRODUCTION_RECIPES, productionSlots} from "../src/game/production.ts";
 import {BUILDINGS} from "../src/game/constants.ts";
-import {startTutorial, nextTutorialStep, TUTORIAL_STEPS} from "../src/game/tutorial.ts";
-import {TutorialCard} from "../src/ui/hearth/TutorialCard.tsx";
+import {startTutorial, nextTutorialStep} from "../src/game/tutorial.ts";
+import {VillageLessons} from "../src/ui/tutorial/Lessons.tsx";
 import {applyEngineCommand} from "../src/game/engineDispatch.ts";
 import {readFileSync} from "node:fs";
 
@@ -115,14 +115,16 @@ test("bug 5: a fresh first boot is worldgen 21 and the home anchor sits on the b
   assert.ok(Math.hypot(home.x - cx, home.z - cz) < 25, `home anchor ${home.x.toFixed(0)},${home.z.toFixed(0)} is ${Math.hypot(home.x - cx, home.z - cz).toFixed(0)} m from the band`);
 });
 
-test("bug 6: tutorial started from the game advances the hint card on Next", () => {
-  const g = new Game(); g.reset(1234, 21); g.enterIsland();
+test("bug 6: lessons started from the game move on when one is skipped", () => {
+  const g = new Game(); g.reset(1234, 21); g.enterIsland(); for (const u of g.state.units) u.selected = false;
   const engine = {game: g, view: {look: {x: 0, z: 0}, yaw: 1, dist: 58}, pushHud() {}};
+  globalThis.document ??= {querySelector: () => null, querySelectorAll: () => []};
   startTutorial(g.state);
-  const before = renderToStaticMarkup(React.createElement(TutorialCard, {engine, season: "Spring"}));
-  const m1 = /step (\d+) of (\d+)/i.exec(before);
-  assert.ok(m1, "card shows the step");
-  nextTutorialStep(g.state, "Spring", {season: "Spring", camera: {x: 0, z: 0, yaw: 1, dist: 58}});
+  const draw = () => /aria-label="(\d+) of (\d+)"/.exec(renderToStaticMarkup(React.createElement(VillageLessons, {engine, season: "Spring"})));
+  const m1 = draw(); assert.ok(m1, "card shows the place");
+  nextTutorialStep(g.state, {season: "Spring", camera: {x: 0, z: 0, yaw: 1, dist: 58}});
+  const m2 = draw(); assert.ok(m2 && Number(m2[1]) > Number(m1[1]) && Number(m2[2]) > 1);
+});
   const after = renderToStaticMarkup(React.createElement(TutorialCard, {engine, season: "Spring"}));
   const m2 = /step (\d+) of (\d+)/i.exec(after);
   assert.ok(m2 && Number(m2[1]) > Number(m1[1]), `Next moved the card on (${m1[1]} -> ${m2?.[1]})`);

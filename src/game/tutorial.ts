@@ -1,116 +1,64 @@
-// Tutorial mode: a small, pure state machine over the real game state. Steps complete from state changes
-// (or manually with Next). It never blocks play, is skippable at any time, and absent state = off (old saves).
-// Content (titles, goals, text, highlight targets) lives in tutorialSteps.ts; the checks it names live here.
+// The first lessons: a small state machine over the real game. A lesson ends when the thing has been done, never by a clock.
+// It can be left at any time and taken up again where it was; absent state = off (old saves).
 import {isStoneCamp} from './stoneStages';
 import type {GameState} from './types';
-import {TUTORIAL_STEP_DATA,type TutorialCheckId,type TutorialStepData,type TutorialTarget} from './tutorialSteps';
-export type {TutorialTarget,TutorialCheckId,TutorialStepData} from './tutorialSteps';
+import {LESSONS,type LessonId} from './tutorialSteps';
+export {LESSONS,type LessonId} from './tutorialSteps';
 
-export const TUTORIAL_VERSION=1;
-/** Camera pose the HUD reads from the view (not stored in game state). */
+export const TUTORIAL_VERSION=2;
 export type TutorialCamera={x:number;z:number;yaw:number;dist:number};
-/** What the HUD knows that game state does not: the season name and the camera. */
-export type TutorialContext={season:string;camera?:TutorialCamera};
-export type TutorialStep=TutorialStepData&{
-  /** Pure completion check; absent = the player presses Next. */
-  done?:(s:GameState,t:TutorialState,season:string,ctx?:TutorialContext)=>boolean;
-};
-export type TutorialState={
-  version:1;
-  /** index into TUTORIAL_STEPS; TUTORIAL_STEPS.length = finished */
-  step:number;
-  /** false once skipped or finished */
-  active:boolean;
-  /** card visible (Hide collapses it to a chip) */
-  hints:boolean;
-  /** counts at start so existing buildings do not count as the player's work */
-  base:{shelter:number;storage:number;farm:number;food:number;wood:number};
-  startedAt:number;
-  /** season name when the current step began (for "watch the season turn"); optional, absent in older saves */
-  stepSeason?:string;
-  /** camera pose when the current camera step began; optional */
-  cam?:TutorialCamera;
-};
-const mine=(s:GameState)=>s.buildings.filter(b=>b.team===0&&b.hp>0&&!b.raiderCamp);
-const count=(s:GameState,types:string[],built:boolean)=>mine(s).filter(b=>types.includes(b.type)&&(!built||b.build>=1)).length;
+/** What only the page knows: where the eye is, where home is, how full the store is for the winter (0 to 1), and which button was pressed last. */
+export type TutorialContext={season:string;camera?:TutorialCamera;home?:{x:number;z:number};stored?:number;pressed?:string};
+export type TutorialState={version:2;/** index into LESSONS; LESSONS.length = finished */step:number;/** false once left or finished */active:boolean;startedAt:number;/** where the eye was when this lesson began */cam?:TutorialCamera};
+const mine=(s:GameState,types:string[])=>s.buildings.some(b=>b.team===0&&b.hp>0&&!b.raiderCamp&&b.build>=1&&types.includes(b.type));
 const people=(s:GameState)=>s.units.filter(u=>u.team===0&&u.hp>0&&u.type==='worker');
-export const SHELTER_TYPES=['hut','house'],STORAGE_TYPES=['warehouse'],FARM_TYPES=['farm'];
-/** How far the camera moved from where a step began. Pure. */
+/** How far the eye moved from where a lesson began. */
 export function cameraChange(a:TutorialCamera|undefined,b:TutorialCamera|undefined):{moved:number;turned:number;zoomed:number}{
   if(!a||!b)return {moved:0,turned:0,zoomed:0};
   let dy=Math.abs(b.yaw-a.yaw)%(Math.PI*2);if(dy>Math.PI)dy=Math.PI*2-dy;
-  return {moved:Math.hypot(b.x-a.x,b.z-a.z),turned:dy,zoomed:Math.abs(b.dist-a.dist)};
+  return {moved:Math.hypot(b.x-a.x,b.z-a.z),turned:dy,zoomed:a.dist-b.dist};
 }
-export const CAMERA_MOVE_METRES=6,CAMERA_TURN_RADIANS=.35,CAMERA_ZOOM_METRES=6;
-type Check=NonNullable<TutorialStep['done']>;
-export const TUTORIAL_CHECKS:Record<TutorialCheckId,Check>={
-  cameraMove:(_s,t,_season,ctx)=>cameraChange(t.cam,ctx?.camera).moved>=CAMERA_MOVE_METRES,
-  cameraTurn:(_s,t,_season,ctx)=>{const c=cameraChange(t.cam,ctx?.camera);return c.turned>=CAMERA_TURN_RADIANS||c.zoomed>=CAMERA_ZOOM_METRES;},
-  select:s=>people(s).some(u=>u.selected),
-  gather:(s,t)=>people(s).some(u=>u.order==='gather'||u.carry>0)||(s.tribes[0]?.food??0)>t.base.food+2||(s.tribes[0]?.wood??0)>t.base.wood+2,
-  shelter:(s,t)=>!isStoneCamp(s)&&count(s,SHELTER_TYPES,true)>t.base.shelter,
-  storage:(s,t)=>count(s,STORAGE_TYPES,true)>t.base.storage,
-  field:(s,t)=>count(s,FARM_TYPES,false)>t.base.farm,
-  seasonTurn:(_s,t,season)=>!!season&&!!t.stepSeason&&season!==t.stepSeason,
-  winter:(_s,_t,season)=>season==='Winter',
-  hunt:s=>people(s).some(u=>u.huntOnly===true||(u.job as string|null)==='hunt'),
+export const LESSON_RULES={/** metres walked over */move:9,/** metres nearer */nearer:6,/** metres from home that still count as home */home:4} as const;
+type Check=(s:GameState,t:TutorialState,ctx:TutorialContext)=>boolean;
+/** Each looks at the village itself, so whoever has done a thing already is not taught it. */
+export const TUTORIAL_CHECKS:Record<LessonId,Check>={
+  look:(_s,t,c)=>cameraChange(t.cam,c.camera).moved>=LESSON_RULES.move,
+  closer:(_s,t,c)=>cameraChange(t.cam,c.camera).zoomed>=LESSON_RULES.nearer||(c.camera?.dist??99)<=26,
+  home:(_s,_t,c)=>!!c.camera&&!!c.home&&Math.hypot(c.camera.x-c.home.x,c.camera.z-c.home.z)<=LESSON_RULES.home,
+  pick:s=>people(s).some(u=>u.selected),
+  food:s=>people(s).some(u=>(u.job as string|null)==='food')||s.autoWorkEnabled===true,
+  wood:s=>people(s).some(u=>(u.job as string|null)==='wood')||s.autoWorkEnabled===true,
+  roof:s=>mine(s,['hut','house']),
+  fire:s=>!isStoneCamp(s)||mine(s,['hearth']),
+  store:s=>mine(s,['warehouse']),
+  alone:s=>s.autoWorkEnabled===true,
+  faster:s=>s.speed>=4,
+  winter:(_s,_t,c)=>c.season==='Winter'||(c.stored??0)>=1,
+  horn:(_s,_t,c)=>/horn/i.test(c.pressed??''),
+  end:()=>false,
 };
-export const TUTORIAL_STEPS:TutorialStep[]=TUTORIAL_STEP_DATA.map(d=>({...d,...(d.check?{done:TUTORIAL_CHECKS[d.check]}:{})}));
-export const TUTORIAL_CHAPTERS=[...new Set(TUTORIAL_STEP_DATA.map(d=>d.chapter))];
-/** Chapter progress for the card: which chapter the step is in and how far through the whole tutorial. */
-export function tutorialProgress(t:TutorialState|undefined){
-  const step=t?Math.min(t.step,TUTORIAL_STEPS.length):0,cur=TUTORIAL_STEPS[step];
-  return {step,total:TUTORIAL_STEPS.length,chapter:cur?.chapter??null,chapterIndex:cur?TUTORIAL_CHAPTERS.indexOf(cur.chapter):TUTORIAL_CHAPTERS.length,chapters:TUTORIAL_CHAPTERS.length,fraction:step/TUTORIAL_STEPS.length};
-}
-/** Record what the current step needs as its starting point (season, camera). Only fills what is missing. */
-function markStep(t:TutorialState,season:string,ctx?:TutorialContext){
-  if(t.stepSeason===undefined&&season)t.stepSeason=season;
-  if(t.cam===undefined&&ctx?.camera)t.cam={...ctx.camera};
-}
-function enterStep(t:TutorialState,season:string,ctx?:TutorialContext){t.stepSeason=season||undefined;t.cam=ctx?.camera?{...ctx.camera}:undefined;if(t.stepSeason===undefined)delete t.stepSeason;if(t.cam===undefined)delete t.cam;}
-
-export function startTutorial(s:GameState):TutorialState{
-  const t:TutorialState={version:1,step:0,active:true,hints:true,startedAt:s.time,
-    base:{shelter:count(s,SHELTER_TYPES,true),storage:count(s,STORAGE_TYPES,true),farm:count(s,FARM_TYPES,false),food:s.tribes[0]?.food??0,wood:s.tribes[0]?.wood??0}};
-  s.tutorial=t;return t;
-}
-/** Teach the camp within the existing shelter step. Saved tutorial indices stay stable. */
-export function currentStep(t:TutorialState|undefined,s?:GameState):TutorialStep|null{
-  const step=t?.active?TUTORIAL_STEPS[t.step]:null;
-  if(!step||!s||step.id!=='shelter'||!isStoneCamp(s))return step??null;
-  const roof=count(s,['hut'],true)>0;
-  return {...step,title:roof?'Build a cooking hearth':'Build a first shelter',goal:roof?'Finish a cooking hearth':'Finish a hut',
-   text:roof?'Open Build and choose Cooking hearth. Place it near the hut on dry ground. Finishing both gives you a home camp and unlocks storehouses.':'Open Build and choose Hut. Place it on dry ground near camp. Finish a hut and a cooking hearth to have a home camp.',
-   highlight:['.hw-dock-btn[aria-label="Build"]','.hw-tabs button[aria-label="Village"]',roof?'.hw-tile[aria-label="Cooking hearth"]':'.hw-tile[aria-label="Hut"]']};
-}
-/** Advance past every step already complete. Returns true if anything changed. Pure apart from mutating t. */
-/** `season` is the current season name (the HUD snapshot carries it; it is not stored in game state). */
-export function advanceTutorial(s:GameState,season='',ctx?:TutorialContext):boolean{
-  const t=s.tutorial;if(!t||!t.active)return false;
+export function startTutorial(s:GameState):TutorialState{return s.tutorial={version:2,step:0,active:true,startedAt:s.time};}
+export function currentLesson(t:TutorialState|undefined):LessonId|null{return t?.active?LESSONS[t.step]??null:null;}
+const enter=(t:TutorialState,c:TutorialContext)=>{if(c.camera)t.cam={...c.camera};else delete t.cam;};
+/** Past every lesson already done. True when something changed. */
+export function advanceTutorial(s:GameState,ctx:TutorialContext={season:''}):boolean{
+  const t=s.tutorial;if(!t?.active)return false;
+  if(!t.cam&&ctx.camera)t.cam={...ctx.camera};
   let changed=false;
-  for(;;){
-    const st:TutorialStep|undefined=TUTORIAL_STEPS[t.step];
-    if(!st){t.active=false;return true;}
-    markStep(t,season,ctx);
-    if(st.done&&st.done(s,t,season,ctx)){t.step++;enterStep(t,season,ctx);changed=true;continue;}
-    return changed;
-  }
+  for(let id=currentLesson(t);id&&TUTORIAL_CHECKS[id](s,t,ctx);id=currentLesson(t)){t.step++;enter(t,ctx);changed=true;if(id==='horn')ctx={...ctx,pressed:undefined};}
+  if(t.step>=LESSONS.length)t.active=false;
+  return changed;
 }
-/** Manual Next: always moves on, whether or not the check passed. */
-export function nextTutorialStep(s:GameState,season='',ctx?:TutorialContext){const t=s.tutorial;if(!t||!t.active)return;t.step++;enterStep(t,season,ctx);if(t.step>=TUTORIAL_STEPS.length)t.active=false;advanceTutorial(s,season,ctx);}
-/** Back one step (re-read a hint). Never below the first step. */
-export function previousTutorialStep(s:GameState,season='',ctx?:TutorialContext){const t=s.tutorial;if(!t||t.step<=0)return;t.step--;t.active=true;enterStep(t,season,ctx);}
+/** Leave this one out. */
+export function nextTutorialStep(s:GameState,ctx:TutorialContext={season:''}){const t=s.tutorial;if(!t?.active)return;t.step++;enter(t,ctx);if(t.step>=LESSONS.length)t.active=false;}
 export function skipTutorial(s:GameState){if(s.tutorial)s.tutorial.active=false;}
-export function resumeTutorial(s:GameState){const t=s.tutorial;if(t&&t.step<TUTORIAL_STEPS.length){t.active=true;t.hints=true;}}
-export function setTutorialHints(s:GameState,on:boolean){if(s.tutorial)s.tutorial.hints=on;}
+/** Where he left off; from the beginning when there is nothing left. */
+export function resumeTutorial(s:GameState){const t=s.tutorial;if(!t||t.step>=LESSONS.length-1){startTutorial(s);return;}t.active=true;delete t.cam;}
 
-const int=(v:unknown,lo:number,hi:number)=>typeof v==='number'&&Number.isInteger(v)&&v>=lo&&v<=hi;
 const fin=(v:unknown)=>typeof v==='number'&&Number.isFinite(v);
-/** Shape check for saved tutorial state. Callers drop the field when false: the tutorial is optional and must never make a save unreadable. */
+/** Callers drop the field when false: the lessons are optional and must never make a save unreadable. The lessons of before December 25 (version 1) are dropped. */
 export function validTutorial(v:unknown):v is TutorialState{
   const t=v as TutorialState;
-  return !!t&&typeof t==='object'&&t.version===1&&int(t.step,0,TUTORIAL_STEPS.length)&&typeof t.active==='boolean'&&typeof t.hints==='boolean'&&fin(t.startedAt)
-    &&!!t.base&&typeof t.base==='object'&&['shelter','storage','farm','food','wood'].every(k=>fin((t.base as Record<string,unknown>)[k]))
-    &&(t.stepSeason===undefined||typeof t.stepSeason==='string'&&t.stepSeason.length<=24)
+  return !!t&&typeof t==='object'&&t.version===2&&Number.isInteger(t.step)&&t.step>=0&&t.step<=LESSONS.length&&typeof t.active==='boolean'&&fin(t.startedAt)
     &&(t.cam===undefined||!!t.cam&&typeof t.cam==='object'&&['x','z','yaw','dist'].every(k=>fin((t.cam as Record<string,unknown>)[k])));
 }

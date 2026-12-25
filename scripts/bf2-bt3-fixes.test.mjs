@@ -8,7 +8,7 @@ import {foodOutlook, outlookFoodUrgency, planPlayerFoodField, FOOD_PLAN_RULES} f
 import {stoneSupplyHint, planPlayerQuarry, workedOutcropExists, STONE_SUPPLY_RULES} from "../src/game/settlement.ts";
 import {planStatus} from "../src/game/construction.ts";
 import {FULL_HEARTHWILD_FLAGS} from "../src/game/startOptions.ts";
-import {TUTORIAL_STEP_DATA} from "../src/game/tutorialSteps.ts";
+import {villageGuide} from "../src/ui/tutorial/guide.ts";
 import {nextOffer, questsView, reviewQuests, QUEST_RULES} from "../src/game/quests/index.ts";
 import {fileReport} from "../src/game/realm/reports.ts";
 import {realmView} from "../src/game/realm/index.ts";
@@ -50,11 +50,11 @@ test("BT3 survival: the Food first need is unmet without a field or winter store
   assert.ok(r.show.some((n) => n.kind === "food"), "food comes back when the outlook is short again");
 });
 
-test("BT3 survival: the tutorial teaches food (seed samples before a field, winter stores)", () => {
-  const by = (id) => TUTORIAL_STEP_DATA.find((s) => s.id === id).text;
-  assert.match(by("gather"), /Food chip|foraging, hunting or fishing/);
-  assert.match(by("field"), /seed samples/);
-  assert.match(by("winter"), /seconds/);
+test("BT3 survival: the lessons teach food (who fetches it, a store, enough for the winter with a bar)", () => {
+  assert.match(villageGuide("food", {picked: 1}).say, /Press Food/);
+  assert.match(villageGuide("store", {picked: 0}).say, /Food rots/);
+  const winter = villageGuide("winter", {picked: 0, stored: .4});
+  assert.match(winter.say, /winter nothing grows/); assert.equal(winter.bar, .4);
 });
 
 test("BT3 survival: Auto work raises food urgency from summer while the winter outlook is short; Auto work off changes nothing", () => {

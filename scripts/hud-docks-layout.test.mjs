@@ -74,7 +74,7 @@ test('one control language: two heights, one icon size, one radius, the same hov
  for(const [name,src] of [['mapDock',mapDock],['Dock',parts.slice(parts.indexOf('export function Dock('),parts.indexOf('/* ---------- build tray'))]])
   for(const m of src.matchAll(/size=\{(\d+)\}/g))assert.equal(+m[1],HUD.icon,`${name} icon ${m[0]}`);
  // no one-off inline styles or utility-class positioning in the dock files
- for(const [name,src] of [['mapDock',mapDock],['HudHearth',hud],['explorationParties',rd('../src/ui/hearth/explorationParties.tsx')],['tradeExpeditions',rd('../src/ui/hearth/tradeExpeditions.tsx')],['StartupHint',rd('../src/ui/hearth/StartupHint.tsx')],['TutorialCard',rd('../src/ui/hearth/TutorialCard.tsx')]]){
+ for(const [name,src] of [['mapDock',mapDock],['HudHearth',hud],['explorationParties',rd('../src/ui/hearth/explorationParties.tsx')],['tradeExpeditions',rd('../src/ui/hearth/tradeExpeditions.tsx')],['StartupHint',rd('../src/ui/hearth/StartupHint.tsx')],['Lessons',rd('../src/ui/tutorial/Lessons.tsx')]]){
   assert.doesNotMatch(src,/style=\{\{/,`${name} has an inline style`);
   assert.doesNotMatch(src,/className=["'`{][^>]*\b(absolute|fixed|bottom-\d+|right-\d+|min-h-11|rounded-xl|hud-panel)\b/,`${name} positions itself with one-off classes`);
  }
@@ -96,9 +96,9 @@ test('rule 13: every top-level HUD control has a dock; nothing floats',()=>{
  for(const gone of ['<Foldable','hw-testlab"','<ExplorationParties','<TradeExpeditions','<MinimapReopen','<VisitingTrader','className="hw-paused"'])assert.ok(!hud.includes(gone),`${gone} still mounted at the HUD root`);
  // and each has its dock: Alerts and News under the clock, Realm/Tips/tutorial in the main bar, status line above it, Journeys/Trader/Home in the map dock
  assert.match(hud,/<TimeCard[\s\S]*?tools=\{[\s\S]*?below=\{<NotesStack/);
- assert.match(hud,/<Dock [\s\S]*?realm=\{[\s\S]*?small=\{engine&&<TutorialChip engine=\{engine\}\/>\}/);assert.match(rd('../src/ui/hearth/parts.tsx'),/<QuietRow place=\"dock\" items=\{\[[\s\S]*?id:'tips',item:<TipsToggle\/>/);
+ assert.match(hud,/<Dock [\s\S]*?realm=\{[\s\S]*?small=\{engine&&<LessonChip engine=\{engine\}\/>\}/);assert.match(rd('../src/ui/hearth/parts.tsx'),/<QuietRow place=\"dock\" items=\{\[[\s\S]*?id:'tips',item:<TipsToggle\/>/);
  assert.match(hud,/<div className="hw-status">[\s\S]*?<PlacementUndoChip engine=\{engine\} docked\/>[\s\S]*?<StartupHint[\s\S]*?<HearthIdleStory engine=\{engine\} season=\{hud\.season\} docked\/>/);
- assert.match(hud,/<HandleDock [^>]*menu=\{realmMenu\}[^>]*menuHost=\{realmHost\}[^>]*>\{engine&&<TutorialCard/);
+ assert.match(hud,/<HandleDock [^>]*menu=\{realmMenu\}[^>]*menuHost=\{realmHost\}[^>]*><RealmCard/);assert.match(hud,/<VillageLessons engine=\{engine\}/);
  assert.match(hud,/<MapDock /);
  assert.match(mapDock,/data-tab="journeys"[\s\S]*?<JournalPanel engine=\{engine\}\/>:jr==='expeditions'\?<ExpeditionsPanel engine=\{engine\}\/>:<ExplorersPanel engine=\{engine\}\/>/); // Explorers, Expeditions and the Journal share the one Journeys control
  assert.match(mapDock,/label="Home"/);assert.match(mapDock,/<VisitingTrader engine=\{engine\}\/>/);

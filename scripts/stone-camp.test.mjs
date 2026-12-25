@@ -8,7 +8,7 @@ import {isStoneCamp,stoneProgress,updateStoneStages} from '../src/game/stoneStag
 import {housingPlanIssue} from '../src/game/housing.ts';
 import {tickCommunities} from '../src/game/communities.ts';
 import {developRivalCamp,rivalCanInvest} from '../src/game/rivalDevelopment.ts';
-import {advanceTutorial,currentStep,startTutorial,TUTORIAL_STEPS} from '../src/game/tutorial.ts';
+import {advanceTutorial,currentLesson,startTutorial,LESSONS} from '../src/game/tutorial.ts';
 import {firstHourGuide} from '../src/ui/firstHourGoals.ts';
 import {newBuildingFabric,validFabricState} from '../src/game/buildingFabric.ts';
 import {carvedBuildingSpec} from '../src/scene/buildingStyleMap.ts';
@@ -82,17 +82,17 @@ test('a legacy Stone settlement keeps the workshop goal and an older society kee
  assert.equal(buildingEraIssue(g,'forge',1),null);
 });
 
-test('first steps and the existing tutorial switch from hut to hearth, then storehouse',()=>{
+test('first steps and the lessons switch from hut to hearth, then storehouse',()=>{
  const g=camp(),s=g.state;
  const guide=()=>firstHourGuide({...s,tutorial:undefined},b=>g.finished(b),()=>false).map(x=>x.action);
  assert.deepEqual(guide().slice(0,2),['hut','hearth']);
- const t=startTutorial(s);t.step=TUTORIAL_STEPS.findIndex(x=>x.id==='shelter');
- assert.match(currentStep(t,s).goal,/hut/);
+ const t=startTutorial(s);t.step=LESSONS.indexOf('roof');
+ advanceTutorial(s);assert.equal(currentLesson(t),'roof');
  add(g,'hut');advanceTutorial(s);
- assert.match(currentStep(t,s).goal,/hearth/);
+ assert.equal(currentLesson(t),'fire');
  assert.equal(guide()[0],'hearth');
  add(g,'hearth');updateStoneStages(g);advanceTutorial(s);
- assert.equal(currentStep(t,s).id,'storage');
+ assert.equal(currentLesson(t),'store');
  assert.equal(guide()[0],'warehouse');
 });
 
