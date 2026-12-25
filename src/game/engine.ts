@@ -354,12 +354,12 @@ export class Engine {
   private speedKey=(e:KeyboardEvent)=>{if(e.key!=='F8'||e.repeat)return;e.preventDefault();this.showSpeed();};
   showSpeed(stay=false){void import('../ui/speedPanel').then(m=>{if(!this.disposed)(stay?m.openSpeedPanel:m.toggleSpeedPanel)(this);}).catch(console.error);}
   get awayReport(){const a=this.away?.world;return a?{ready:a.ready,failed:a.failed,stepMs:a.stepMs,findMs:a.findMs,steps:a.steps,act:a.lastAct}:null;}
-  /** In person the hands on the page move the walker in every picture, and a battle page has its own clock: there the world stays here. */
-  private get awayFits(){const g=this.world;return this.awayWanted&&!this.workerHost&&!this.workerBridgeTransition&&!this.lifecycleBusy&&!this.sceneBuilding&&!this.closing&&!this.firstPerson.active&&!g.fieldOnly&&!g.testMode&&g.started&&!g.awaitingStart&&this.commandReady;}
+  /** In person the hands on the page move the walker in every picture: there the world stays here. */
+  private get awayFits(){const g=this.world;return this.awayWanted&&!this.workerHost&&!this.workerBridgeTransition&&!this.lifecycleBusy&&!this.sceneBuilding&&!this.closing&&!this.firstPerson.active&&!g.testMode&&g.started&&!g.awaitingStart&&this.commandReady;}
   private tendAway(){
     if(this.away&&(this.away.world.game!==this.world||!this.awayFits))this.bringHome();
     if(!this.away&&this.awayFits){
-      const g=this.world;g.finishStep();const worker=new Worker(new URL('./away.worker.ts',import.meta.url),{type:'module'});
+      const g=this.world;g.finishStep();let worker:Worker;try{worker=new Worker(new URL('./away.worker.ts',import.meta.url),{type:'module'});}catch(error){console.error(error);this.awayWanted=false;return;}
       const world=new WorldAway(g,m=>worker.postMessage(m),{steps:()=>this.glide.note(g.state,performance.now()),heard:h=>{for(const [name,at,detail] of h.sfx)g.onSfx(name,at,detail as never);for(const d of h.deliveries)g.onProductionDelivery(d as never);},
         failed:message=>{console.error('The world came home:',message);this.awayWanted=false;worker.terminate();if(this.away?.world===world)this.away=null;}});
       worker.onmessage=(e:MessageEvent<FromWorld>)=>{if(this.away?.world===world)world.receive(e.data);};worker.onerror=e=>{e.preventDefault();world.receive({t:'failed',message:e.message||'worker error'});};
@@ -369,7 +369,7 @@ export class Engine {
   /** The page's copy goes on as the world itself. It is at most a third of a second old. */
   private bringHome(){const a=this.away;if(!a)return;this.away=null;a.world.release();a.worker.terminate();this.simAccumulator=0;}
   /** Whatever is pressed or chosen may change the world. Looked at now, and once more for what follows a moment later. */
-  private awayActed=()=>{if(!this.away)return;this.away.world.touch();const at=this.awayTouched=performance.now();setTimeout(()=>{if(this.awayTouched===at)this.away?.world.touch();},250);};
+  private awayActed=(e?:Event)=>{if(!this.away||(e as KeyboardEvent|undefined)?.repeat)return;this.away.world.touch();const at=this.awayTouched=performance.now();setTimeout(()=>{if(this.awayTouched===at)this.away?.world.touch();},250);};
   /** The village. A step still open from the last picture is finished before anybody reads, orders or saves; only the picture itself looks at `world` as it stands. */
   get game():Game{const g=this.world;if(!this.looking&&g?.stepOpen)g.finishStep();return g;}
   set game(g:Game){this.world=g;}
@@ -2415,7 +2415,8 @@ export class Engine {
       }
 
       this.tendAway();
-      if(this.away){this.away.world.beat(document.hidden||this.lifecycleBusy||this.closing?0:dt);this.simAccumulator=0;}
+      if(this.away){if(performance.now()-this.awayTouched>1500)this.awayActed(); // and what no key or click has told of
+        this.away.world.beat(document.hidden||this.lifecycleBusy||this.closing?0:dt);this.simAccumulator=0;}
       else if(this.workerHost){if(!document.hidden&&!this.lifecycleBusy&&!this.closing)this.workerHost.advanceWallTime(workerWallDt);}
       else if(this.workerBridgeTransition||this.lifecycleBusy||this.closing){/* Sole authority is transferring; main never steps. */}
       else if (document.hidden) {
