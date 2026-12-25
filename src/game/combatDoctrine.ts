@@ -4,16 +4,16 @@ import {hasShield} from './arms/shields';
 import {UNITS} from './constants';
 import {wornArmor} from './armor';
 import {isRouted} from './battleState';
-import {strikeFacts} from './strike';
+import {BATTLE_RULES,moments,strikeFacts} from './strike';
 import {toolBite} from './toolWeapons';
 import {hurried} from './looseBody';
 import {companySize} from './combatTuning';
 import {combinedMatchup,roleOfType,type CombatFacts,type Matchup} from './combatCounters';
-import {commanderMatchup} from './commanders';
+import {auraOver,commanderMatchup,commanderOf,commanderPace} from './commanders';
 import {FORMATION_PROFILES,FORMATION_RULES,companySlots,formationSlots,rotateSlot,validFormationKind,type FormationKind,type Slot} from './formations';
 /** Combat doctrine switch plus formation groups. Absent state means the legacy combat rules, so old saves are unchanged. */
 export type CombatDoctrine={version:1;counters:boolean;formations:boolean;guardDuty:boolean;raidReports:boolean;transit:boolean;preferred:FormationKind;/** reason -> hits, bounded, so the interface can say why fights went as they did */tally:Record<string,number>};
-export type FormationGroup={id:number;team:number;kind:FormationKind;memberIds:number[];commanderId?:number;facing:number;cohesion:number;morale:number;casualties:number;createdAt:number};
+export type FormationGroup={id:number;team:number;kind:FormationKind;memberIds:number[];commanderId?:number;facing:number;cohesion:number;morale:number;casualties:number;createdAt:number;/** told to look this way whatever the way there */front?:number};
 type DoctrineState={combatDoctrine?:CombatDoctrine;formations?:FormationGroup[]};
 const st=(g:Game)=>g.state as Game['state']&DoctrineState;
 export const DOCTRINE_RULES={version:1,tallyKeys:48,maximumGroups:FORMATION_RULES.maximumGroups} as const;
@@ -67,7 +67,7 @@ export function assignFormation(g:Game,units:Unit[],x:number,z:number,raiding=fa
  const team=units[0].team;if(units.some(u=>u.team!==team||u.hp<=0))return undefined;
  let cx=0,cz=0;for(const u of units){cx+=u.x;cz+=u.z;}cx/=units.length;cz/=units.length;
  if(!reform&&!mayFormUp(g,units,raiding,cx,cz))return undefined;
- const facing=front??Math.atan2(x-cx,z-cz),kind=tactic??d.preferred;
+ const facing=front??Math.atan2(x-cx,z-cz),kind=tactic??shapeOf(g,units);
  // Front rank first: heavy foot, spears, riders, then shooters and the commander at the back.
  const order=units.map((u,i)=>({u,i})).sort((a,b)=>(isCommander(a.u)?6:PRIORITY[unitCombatRole(a.u)]??5)-(isCommander(b.u)?6:PRIORITY[unitCombatRole(b.u)]??5)||a.u.id-b.u.id);
  const id=g.id(),slots=companySlots(kind,order.filter(o=>!standsBehind(o.u)).length,order.filter(o=>standsBehind(o.u)).length,id),out:Slot[]=new Array(units.length);
@@ -83,6 +83,7 @@ export function assignFormation(g:Game,units:Unit[],x:number,z:number,raiding=fa
   slotOrder.forEach((slot,i)=>{order[slot]=section[i];});
   start=end;
  }
+ if(kind==='column'){const head=leaderAmong(g,units),k=order.findIndex(o=>o.u===head);if(k>0)order.unshift(...order.splice(k,1));} // the leader walks at the head
  order.forEach((o,k)=>{out[o.i]=rotateSlot(slots[k],facing);});
  const taken=new Set(units.map(u=>u.id)),list=groups(g);
  for(const gr of list)gr.memberIds=gr.memberIds.filter(m=>!taken.has(m));
@@ -90,25 +91,40 @@ export function assignFormation(g:Game,units:Unit[],x:number,z:number,raiding=fa
  const next=st(g).formations!;
  if(next.length>=DOCTRINE_RULES.maximumGroups)next.shift();
  const commander=order.find(o=>isCommander(o.u))?.u;
- next.push({id,team,kind,memberIds:order.map(o=>o.u.id),...(commander?{commanderId:commander.id}:{}),facing,cohesion:.55+.3*drilled(units),morale:FORMATION_RULES.startMorale,casualties:0,createdAt:g.state.time});
+ next.push({id,team,kind,memberIds:order.map(o=>o.u.id),...(commander?{commanderId:commander.id}:{}),facing,cohesion:.55+.3*drilled(units),morale:FORMATION_RULES.startMorale,casualties:0,createdAt:g.state.time,...(front!==undefined&&!raiding?{front}:{})});
  reindex(g);return out;
+}
+/** Packed companies walk in column; all others in the shape their people were told. */
+export const shapeOf=(g:Game,units:readonly Unit[]):FormationKind=>{let packed=0,led=0;for(const u of units){const c=commanderOf(g,u.id);if(c){led++;if(c.packed!==undefined)packed++;}}return packed*2>units.length||packed>0&&packed===led?'column':doctrineOf(g)?.preferred??'line';};
+/** Companies stay together: each under its own leader, those without one filling up where there is room. */
+function byCompany(g:Game,units:readonly Unit[],size:number):Unit[][]|undefined{
+ const by=new Map<number,Unit[]>(),free:Unit[]=[];
+ for(const u of units){const c=commanderOf(g,u.id);if(!c){free.push(u);continue;}const l=by.get(c.id);if(l)l.push(u);else by.set(c.id,[u]);}
+ const parts:Unit[][]=[];for(const l of by.values())if(l.length>=8&&l.length<=size)parts.push(l);else free.push(...l);
+ if(!parts.length)return undefined;
+ for(const u of free){let to:Unit[]|undefined,d=Infinity;for(const p of parts){if(p.length>=size)continue;const q=dist(u,p[0])+p.length*.2;if(q<d){d=q;to=p;}}if(to)to.push(u);else parts.push([u]);}
+ return parts;
 }
 /** Any number of people in ranks. Up to one company this is a formation as before; a larger host stands as several side by side,
  * each with its own share of foot and its own shooters behind. */
-export function assignCompanies(g:Game,units:Unit[],x:number,z:number,tactic?:FormationKind,reform=false,raiding=false):Slot[]|undefined{
+export function assignCompanies(g:Game,units:Unit[],x:number,z:number,tactic?:FormationKind,reform=false,raiding=false,/** look this way; x and z are then the middle of the front */front?:number):Slot[]|undefined{
  const size=Math.min(FORMATION_RULES.maximumMembers,companySize(g,units[0]?.team??0));
- if(units.length<=size)return assignFormation(g,units,x,z,raiding,tactic,reform);
+ if(units.length<=size)return assignFormation(g,units,x,z,raiding,tactic,reform,front);
  if(!doctrineOf(g)?.formations||!reform&&!mayFormUp(g,units,raiding))return undefined;
  let cx=0,cz=0;for(const u of units){cx+=u.x;cz+=u.z;}cx/=units.length;cz/=units.length;
- const facing=Math.atan2(x-cx,z-cz),rx=Math.cos(facing),rz=-Math.sin(facing),side=(u:Unit)=>(u.x-cx)*rx+(u.z-cz)*rz;
- const n=Math.ceil(units.length/size),parts:Unit[][]=Array.from({length:n},()=>[]),roles=new Map<string,Unit[]>();
+ const facing=front??Math.atan2(x-cx,z-cz),rx=Math.cos(facing),rz=-Math.sin(facing),side=(u:Unit)=>(u.x-cx)*rx+(u.z-cz)*rz;
+ const kind=tactic??shapeOf(g,units),own=byCompany(g,units,size),n=own?.length??Math.ceil(units.length/size),parts:Unit[][]=own??Array.from({length:n},()=>[]),roles=new Map<string,Unit[]>(),middle=(l:readonly Unit[])=>l.reduce((m,u)=>m+side(u),0)/(l.length||1),ahead=(l:readonly Unit[])=>l.reduce((m,u)=>m+(u.x-cx)*Math.sin(facing)+(u.z-cz)*Math.cos(facing),0)/(l.length||1);
+ if(own)own.sort((a,b)=>kind==='column'?ahead(b)-ahead(a):middle(a)-middle(b));
+ else
  for(const u of units){const r=unitCombatRole(u);roles.set(r,[...(roles.get(r)??[]),u]);}
  // Every arm is shared out from left to right, so nobody crosses the front of a neighbour to reach a place.
- for(const list of roles.values()){list.sort((a,b)=>side(a)-side(b)||a.id-b.id);list.forEach((u,i)=>parts[Math.min(n-1,Math.floor(i*n/list.length))].push(u));}
- const kind=tactic??doctrineOf(g)!.preferred,wide=parts.map(p=>{const f=p.filter(u=>!standsBehind(u)).length,s=companySlots(kind,f,p.length-f);return s.length?Math.max(...s.map(o=>o.ox))-Math.min(...s.map(o=>o.ox))+FORMATION_PROFILES[kind].spacing*2:0;});
+ if(!own)for(const list of roles.values()){list.sort((a,b)=>side(a)-side(b)||a.id-b.id);list.forEach((u,i)=>parts[Math.min(n-1,Math.floor(i*n/list.length))].push(u));}
+ const wide=parts.map(p=>{const f=p.filter(u=>!standsBehind(u)).length,s=companySlots(kind,f,p.length-f);return s.length?Math.max(...s.map(o=>o.ox))-Math.min(...s.map(o=>o.ox))+FORMATION_PROFILES[kind].spacing*2:0;});
  const out=new Map<Unit,Slot>();let at=-wide.reduce((a,b)=>a+b,0)/2;
+ let back=0;
  parts.forEach((part,i)=>{
-  const mid=at+wide[i]/2,px=rx*mid,pz=rz*mid;at+=wide[i];if(!part.length)return;
+  // On the road one company follows the other; for a fight they stand side by side.
+  const mid=at+wide[i]/2,px=kind==='column'?-Math.sin(facing)*back:rx*mid,pz=kind==='column'?-Math.cos(facing)*back:rz*mid;at+=wide[i];back+=(Math.ceil(part.length/4)+3)*FORMATION_PROFILES.column.spacing;if(!part.length)return;
   // Same front for all: each company looks where the host looks, not where its own few people happen to stand.
   const slots=part.length>=FORMATION_RULES.minimumMembers?assignFormation(g,part,x+px,z+pz,raiding,kind,true,facing):undefined;
   part.forEach((u,k)=>{const o=slots?.[k]??rotateSlot({ox:(k-(part.length-1)/2)*2,oz:0},facing);out.set(u,{ox:o.ox+px,oz:o.oz+pz});});
@@ -121,6 +137,8 @@ const drilled=(units:readonly Unit[])=>units.reduce((n,u)=>n+(u.discipline??0),0
 /** Drilled people in unbroken ranks cover one another: a blow finds less of them. */
 export function ranksCover(g:Game,u:Unit){if(!u.discipline)return 1;const gr=formationOf(g,u);return !gr||gr.kind==='loose'||u.rout?1:1/(1+.2*u.discipline*gr.cohesion);}
 const accumulators=new WeakMap<Game,number>();
+/** A leader of companies among them, if there is one: the most tried first. */
+const leaderAmong=(g:Game,members:readonly Unit[])=>{let best:Unit|undefined,top=-1;for(const u of members){const c=commanderOf(g,u.id);if(c&&c.unitId===u.id&&c.xp>top){top=c.xp;best=u;}}return best;};
 function commanderFor(g:Game,gr:FormationGroup,members:Unit[],cx:number,cz:number){
  const member=members.find(isCommander);if(member)return member;
  let best:Unit|undefined,bd:number=FORMATION_RULES.commanderRadiusMeters;
@@ -139,20 +157,25 @@ export function tickFormations(g:Game,dt:number){
   if(lost>0){
    gr.casualties+=lost;gr.memberIds=alive.map(u=>u.id);changed=true;
    gr.morale=Math.max(0,gr.morale-lost*FORMATION_RULES.casualtyMorale*(1-.4*gr.cohesion));
-   if(gr.commanderId!==undefined&&!byId.get(gr.commanderId)?.hp){gr.commanderId=undefined;gr.morale=Math.max(0,gr.morale-.15);}
+   if(gr.commanderId!==undefined&&!byId.get(gr.commanderId)?.hp){gr.commanderId=undefined;gr.morale=Math.max(0,gr.morale-.2);gr.cohesion*=.6; // for a moment nobody says where to stand
+}
   }
   if(alive.length<2)continue;
+  // A place that a neighbour already fills is near enough: nobody goes on shoving.
+  for(const u of alive)if(u.order==='move'&&u.stationOnArrival&&u.stuckT>2&&Math.hypot(u.tx-u.x,u.tz-u.z)<3.2){u.order='hold';u.tx=u.x;u.tz=u.z;u.workReason='In rank';}
   let cx=0,cz=0;for(const u of alive){cx+=u.x;cz+=u.z;}cx/=alive.length;cz/=alive.length;
   const p=FORMATION_PROFILES[gr.kind],back=alive.filter(standsBehind).length,mixed=back>0&&back<alive.length,slots=mixed?companySlots(gr.kind,alive.length-back,back,gr.id):formationSlots(gr.kind,alive.length+lost,gr.id);
-  if(mixed){let mx=0,mz=0;for(const o of slots){mx+=o.ox/slots.length;mz+=o.oz/slots.length;}for(const o of slots){o.ox-=mx;o.oz-=mz;}}
+  {let mx=0,mz=0;for(const o of slots){mx+=o.ox/slots.length;mz+=o.oz/slots.length;}for(const o of slots){o.ox-=mx;o.oz-=mz;}}
   // Stable slot index: a member keeps its place; slots that fell away collapse toward the rear.
   let sum=0;
   alive.forEach((u,i)=>{const w=rotateSlot(slots[Math.min(i,slots.length-1)],gr.facing);sum+=Math.min(1,Math.hypot(u.x-(cx+w.ox),u.z-(cz+w.oz))/(p.spacing*3));});
-  const raw=1-sum/alive.length,commander=commanderFor(g,gr,alive,cx,cz);
+  // On a winding road a column bends: what counts is that nobody lags behind his neighbours.
+  if(gr.kind==='column'){sum=0;for(const u of alive){let near=Infinity;for(const o of alive)if(o!==u)near=Math.min(near,dist(o,u));sum+=Math.max(0,Math.min(1,(near-2.5)/8));}}
+  const led=leaderAmong(g,alive),raw=1-sum/alive.length,commander=led??commanderFor(g,gr,alive,cx,cz);
   if(commander)gr.commanderId=commander.id;
-  const bonus=commander?(isCommander(commander)?FORMATION_RULES.commanderCohesion:FORMATION_RULES.veteranCohesion):0;
+  const bonus=commander?(led||isCommander(commander)?FORMATION_RULES.commanderCohesion:FORMATION_RULES.veteranCohesion):0;
   const target=Math.max(p.floor,Math.min(1,raw+bonus));
-  gr.cohesion=Math.max(0,Math.min(1,gr.cohesion+(target-gr.cohesion)*(.35+.3*drilled(alive))));
+  gr.cohesion=Math.max(0,Math.min(1,gr.cohesion+(target-gr.cohesion)*(.35+.3*drilled(alive)+(led?.15:0))));
   gr.morale=Math.max(0,Math.min(1,gr.morale+(.01+.03*gr.cohesion+(commander?.02:0))*FORMATION_RULES.tickSeconds));
   // A single flank fighter often attacks diagonally. Face the shared
   // direction of travel, not that fighter's destination from the centroid.
@@ -163,17 +186,22 @@ export function tickFormations(g:Game,dt:number){
    if(d<.5)continue;
    fx+=x/d;fz+=z/d;movers++;
   }
-  if(movers&&Math.hypot(fx,fz)>alive.length*.5)gr.facing=Math.atan2(fx,fz);
+  if(gr.front!==undefined){gr.facing=gr.front;for(const u of alive)if((u.order==='hold'||u.order==='idle')&&!u.target)u.facing=gr.front;}
+  else if(movers&&Math.hypot(fx,fz)>alive.length*.5)gr.facing=Math.atan2(fx,fz);
  }
  s.formations=s.formations.filter(gr=>gr.memberIds.length>=2);if(changed||s.formations.length)reindex(g);
 }
 /** Travel pace for a member of a formed group; 1 for everyone else. Collision radii are never changed. */
 export function formationPace(g:Game,u:Unit){
- const gr=formationOf(g,u);if(!gr)return 1;const p=FORMATION_PROFILES[gr.kind],pace=1+(p.pace-1)*Math.max(.35,gr.cohesion);
+ const gr=formationOf(g,u);if(!gr)return 1;const wait=stepsOff.get(u);if(wait!==undefined){if(g.state.time<wait&&wait-g.state.time<12)return .06;stepsOff.delete(u);}
+ const p=FORMATION_PROFILES[gr.kind],pace=(1+(p.pace-1)*Math.max(.35,gr.cohesion))*commanderPace(g,u);
  // On the march a group goes at its slowest member's pace, those ahead of their place ease off and those behind step out. In a fight everyone runs their own race.
  if(u.order!=='move'&&u.order!=='attackmove')return pace;const m=marchOf(g,gr);if(!m)return pace;
  return pace*Math.min(1.05,m.slow/u.speed)*(m.keep.get(u.id)??1);
 }
+const stepsOff=new WeakMap<Unit,number>();
+/** A new shape is called out. Drilled men know their place and go at once; the rest look about first. */
+export function callShape(g:Game,units:readonly Unit[]){for(const u of units){const led=!!auraOver(g,u),muddle=(1-(u.discipline??0))*(led?3.2:5)*((u.id*2654435761>>>0)%100)/100;if(muddle>.2)stepsOff.set(u,g.state.time+muddle);}}
 type Forming={done:boolean;at:Map<number,{x:number;z:number}>};
 const forming=new WeakMap<FormationGroup,Forming>();
 /** Before a long march a group takes its ranks where it stands, facing the way it will go; then everyone walks side by side. */
@@ -212,7 +240,7 @@ export function combatMatchup(g:Game,attacker:Unit|{kind:string},target:Unit|{ki
  const d=st(g).combatDoctrine;
  if(!d?.counters&&!d?.formations||attacker.kind!=='unit'||target.kind!=='unit')return {multiplier:1,reasons:[]};
  const a=attacker as Unit,t=target as Unit,ranged=a.range>=8;
- return commanderMatchup(g,a,t,combinedMatchup(factsFor(g,a,ranged),factsFor(g,t,false),{counters:d.counters,formations:d.formations},{...strikeFacts(g,a,t),flank:flanks(g,a,t)}));
+ return commanderMatchup(g,a,t,combinedMatchup(factsFor(g,a,ranged),factsFor(g,t,false),{counters:d.counters,formations:d.formations},{...strikeFacts(g,a,t),flank:flanks(g,a,t)}),(moments.get(a)?.run??0)>=BATTLE_RULES.chargeRun*.6);
 }
 /** The striker stands level with the company's front, or behind it. */
 function flanks(g:Game,a:Unit,t:Unit){

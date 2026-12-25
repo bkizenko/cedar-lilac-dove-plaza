@@ -86,7 +86,8 @@ import {beginTradeLoading,tradeLoadingAI} from './tradeLoading';
 import {rivalSiteClearance,buildingBlocksTreeRegrowth} from './rivalConstruction';
 import {combatMusicMood} from './combatMusic';
 import {enableTerrainInfluence} from './terrainInfluenceRuntime';
-import {enableCommanders,tickCommanders} from './commanders';
+import {auraOver,enableCommanders} from './commanders';
+import {tickCompanies} from './company/life';
 import {tickNaval,navalIndependentFood} from './navalFleet';
 import {tickSea} from './sea/index';
 import {pirateAI} from './sea/pirates';
@@ -6024,7 +6025,7 @@ export class Game {
       this.applyCombatDamage(attacker.team,by,dmg*matchup.multiplier*BATTLE_RULES.splashShare,attacker.id,attacker.conflictIntent);
     const sent=attacker.kind==='unit'&&target.kind==='building'?townBlow(this,attacker,target):undefined; // what the party was sent to do decides about torches
     const torch=sent!==undefined?sent:attacker.kind==='unit'&&target.kind==='building'&&this.state.raidWar===1?raidWarStrike(this,attacker,target):1; // RAIDWAR: a torch lights what it strikes; the blow only chips
-    this.applyCombatDamage(attacker.team,target,dmg*tool*matchup.multiplier*torch*(attacker.kind==='unit'&&target.kind==='building'?wallBite(attacker,target):1),attacker.id,attacker.kind==='unit'?attacker.conflictIntent:undefined);
+    this.applyCombatDamage(attacker.team,target,dmg*tool*matchup.multiplier*torch*(attacker.kind==='unit'&&target.kind==='building'?wallBite(attacker,target)*(1+(auraOver(this,attacker)?.siege??0)):1),attacker.id,attacker.kind==='unit'?attacker.conflictIntent:undefined);
   }
 
   applyCombatDamage(attackerTeam:number,target:Unit|Building,dmg:number,sourceId?:number,sourceIntent?:import('./conflictIntent').ConflictIntent) {
@@ -7385,7 +7386,7 @@ export class Game {
         tickPower(this,sdt);
         tickRaidReports(this,sdt);
         tickTransit(this,sdt);
-        tickCommanders(this,sdt);
+        tickCompanies(this,sdt);
         tickNaval(this,sdt);tickSea(this,sdt);
         this.updateProjectiles(sdt);
         this.updateTraining(sdt);

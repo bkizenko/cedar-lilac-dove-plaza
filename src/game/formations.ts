@@ -1,6 +1,7 @@
 import {mulberry32} from './rng';
 /** Pure formation geometry. Slots are spacing only: unit collision radii are never touched here. */
-export type FormationKind='line'|'wedge'|'shieldWall'|'loose';
+export type FormationKind='line'|'wedge'|'shieldWall'|'loose'|'column';
+/** The shapes to fight in. A column is only for the road. */
 export const FORMATION_KINDS:readonly FormationKind[]=['line','wedge','shieldWall','loose'];
 export type FormationProfile={name:string;spacing:number;ranks:number;/** offense multiplier at full cohesion */offense:number;/** damage taken from each attacker class at full cohesion */takenMelee:number;takenRanged:number;takenMounted:number;/** travel pace at full cohesion */pace:number;/** cohesion a ragged group still keeps */floor:number};
 /** Spacing is centre to centre in metres; the widest unit radius is 0.9 (cavalry), so 1.6 never overlaps two foot soldiers. */
@@ -9,6 +10,7 @@ export const FORMATION_PROFILES:Record<FormationKind,FormationProfile>={
  wedge:{name:'Wedge',spacing:2.2,ranks:6,offense:1.25,takenMelee:1,takenRanged:1.1,takenMounted:1,pace:1,floor:.2},
  shieldWall:{name:'Shield wall',spacing:1.6,ranks:3,offense:1,takenMelee:.72,takenRanged:.5,takenMounted:.75,pace:.8,floor:.3},
  loose:{name:'Open order',spacing:3.6,ranks:3,offense:.85,takenMelee:1.35,takenRanged:.7,takenMounted:1.2,pace:1.08,floor:.45},
+ column:{name:'Column',spacing:1.7,ranks:12,offense:.75,takenMelee:1.3,takenRanged:1.25,takenMounted:1.45,pace:1.14,floor:.3},
 };
 export const FORMATION_RULES={version:1,maximumGroups:24,maximumMembers:48,minimumMembers:4,tickSeconds:1,commanderRadiusMeters:14,commanderCohesion:.18,veteranXp:60,veteranCohesion:.08,startMorale:.8,casualtyMorale:.07,wavering:.25,minimumSpacingMeters:1.45,shooterGapMeters:4} as const;
 export type Slot={ox:number;oz:number};
@@ -18,6 +20,8 @@ export function formationSlots(kind:FormationKind,count:number,seed=0):Slot[]{
  if(!n)return out;
  if(kind==='wedge'){
   for(let row=0;out.length<n;row++)for(let i=0;i<=row&&out.length<n;i++)out.push({ox:(i-row/2)*s,oz:-row*s*.9});
+ }else if(kind==='column'){
+  const cols=n<8?2:4;for(let i=0;i<n;i++)out.push({ox:(i%cols-(cols-1)/2)*s,oz:-Math.floor(i/cols)*s});
  }else if(kind==='loose'){
   const rand=mulberry32((seed>>>0)^0x9e3779b9),cols=Math.max(2,Math.ceil(Math.sqrt(n*1.6)));
   for(let i=0;i<n;i++){const c=i%cols,r=Math.floor(i/cols);out.push({ox:(c-(cols-1)/2)*s+(rand()-.5)*s*.28,oz:-r*s*.9+(rand()-.5)*s*.28});}
@@ -30,8 +34,8 @@ export function formationSlots(kind:FormationKind,count:number,seed=0):Slot[]{
 /** A company of foot and shooters keeps two bodies with clear ground between them: foot in front in the chosen shape, shooters in a line behind. */
 export function companySlots(kind:FormationKind,foot:number,shooters:number,seed=0):Slot[]{
  if(!foot||!shooters)return formationSlots(kind,foot+shooters,seed);
- const front=formationSlots(kind,foot,seed),deep=Math.min(...front.map(s=>s.oz))-FORMATION_RULES.shooterGapMeters;
- return [...front,...formationSlots(kind==='loose'?'loose':'line',shooters,seed+1).map(s=>({ox:s.ox,oz:s.oz+deep}))];
+ const front=formationSlots(kind,foot,seed),deep=Math.min(...front.map(s=>s.oz))-(kind==='column'?FORMATION_PROFILES.column.spacing:FORMATION_RULES.shooterGapMeters);
+ return [...front,...formationSlots(kind==='loose'||kind==='column'?kind:'line',shooters,seed+1).map(s=>({ox:s.ox,oz:s.oz+deep}))];
 }
 /** Local slot to world offset for a group facing `facing` (radians, atan2(dx,dz) like Unit.facing). */
 export function rotateSlot(slot:Slot,facing:number):Slot{
@@ -44,4 +48,4 @@ export function minimumSlotGap(slots:readonly Slot[]){
 }
 /** Per-kind effect, eased by cohesion so a broken group gets only part of the benefit or penalty. */
 export const eased=(value:number,cohesion:number)=>1+(value-1)*Math.max(0,Math.min(1,cohesion));
-export function validFormationKind(k:unknown):k is FormationKind{return typeof k==='string'&&(FORMATION_KINDS as readonly string[]).includes(k);}
+export function validFormationKind(k:unknown):k is FormationKind{return typeof k==='string'&&((FORMATION_KINDS as readonly string[]).includes(k)||k==='column');}
