@@ -9,8 +9,9 @@ export function FirstPersonOverlay({engine}:{engine:Engine}){
  const label=engine.firstPersonLabel;
  return <div className="hw-fighter">
   <i className="hw-fighter-aim" aria-hidden="true"/>
-  {label&&<p role="status">{label}</p>}
-  {engine.firstPersonCursorFree&&<p role="status">Click the view to walk on</p>}
+  {label&&<p className="hw-walk-label" role="status">{label}</p>}
+  {engine.firstPersonQuest&&<p className="hw-walk-quest" role="status" aria-label="Quest bearing">{engine.firstPersonQuest}</p>}
+  {engine.firstPersonCursorFree&&<p className="hw-walk-free" role="status">Click the view to walk on</p>}
   <button type="button" className="hw-btn-wide hw-fighter-out" onClick={()=>engine.toggleFirstPerson()}><kbd>Esc</kbd>Back</button>
  </div>;
 }

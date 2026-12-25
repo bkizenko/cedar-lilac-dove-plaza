@@ -12,13 +12,14 @@ import {
  type Company,type CompanyOrder,type Hand,type Held,
 } from './fighterHands';
 import {shoulderEye,stride,trunksNear,type Trunk} from './walkMove';
+import {questsView} from './quests/index';
 import {doDeed,lookedAt,type Seen} from './walkTarget';
 
 /** The player in the body of one of the people: keys, mouse, eye and what the picture over the view shows. The rules are elsewhere: blows in fighterHands, walking in walkMove, deeds in walkTarget.
  * The same in a village and on a battle field, for fighters and for everybody else. Nothing here is saved. */
 export const WALK_KEYS={jump:'Space',crouch:'KeyC',shoulder:'KeyF',deed:'KeyE',sheathe:'KeyR',orders:'KeyQ',leave:['KeyY','Escape'],/** still for the game itself */free:['KeyP','KeyM','KeyO','KeyU','Backquote','Tab','Equal','Minus','NumpadAdd','NumpadSubtract'] as readonly string[]} as const;
 const WALKS=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight'];
-export type Place={x:number;z:number;name:string;kind:'home'|'town'|'foe'|'friend'};
+export type Place={x:number;z:number;name:string;kind:'home'|'town'|'foe'|'quest'};
 export type WalkView={name:string;type:Unit['type'];health:number;breath:number;run:boolean;guard:boolean;shield:boolean;far:boolean;ready:boolean;/** how far the bow is drawn or the heavy blow is wound up */drawn:number;swing:number;heavy:boolean;hit:string;order:CompanyOrder;company:number;leads:boolean;mark:boolean;
  seen:Seen|null;working:boolean;out:boolean;things:Held[];arrows:number|null;crouch:boolean;shoulder:boolean;hurt:number;yaw:number;x:number;z:number;places:readonly Place[];wheel:{x:number;y:number;pick:number}|null;paused:boolean;load:string;moved:number};
 type Host={/** the world as it stands, for looking and walking */world():Game;/** the same with no step left open, for orders */whole():Game;crossed:()=>void};
@@ -143,6 +144,7 @@ function placesOf(g:Game):Place[]{
  for(const b of g.state.buildings)if(b.type==='townhall'&&b.hp>0&&(b.team===0||g.exploredAt(b.x,b.z)))out.push({x:b.x,z:b.z,name:b.team===0?'Home':g.tribe(b.team)?.name??'Town',kind:b.team===0?'home':g.isFoe(0,b.team)?'foe':'town'});
  let x=0,z=0,n=0;for(const u of g.state.units)if(u.team!==0&&u.hp>0&&!u.prisoner&&!isLeaving(u)&&(u.militia||u.type!=='worker')&&g.isFoe(0,u.team)&&g.visibleAt(u.x,u.z)){x+=u.x;z+=u.z;n++;}
  if(n)out.push({x:x/n,z:z/n,name:'Enemy',kind:'foe'});
+ try{for(const q of questsView(g)?.open??[])if(q.where)out.push({x:q.where.x,z:q.where.z,name:q.title,kind:'quest'});}catch{/* the compass does without */}
  return out.slice(0,12);
 }
 /** Mouse look with the button held on a bow is steadier. */

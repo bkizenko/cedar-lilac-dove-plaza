@@ -2183,7 +2183,7 @@ export class Engine {
   toggleFirstPersonCursor(){
     if(!this.firstPerson.active)return;
     if(document.pointerLockElement===this.canvas||!this.firstPersonCursorFree){
-      this.fpLockHeld=false;this.firstPersonCursorFree=true;this.keys.clear();
+      this.fpLockHeld=false;this.firstPersonCursorFree=true;this.walk.loose();this.keys.clear();
       try{if(document.pointerLockElement===this.canvas)document.exitPointerLock();}catch{/* already free */}
     }else{this.firstPersonCursorFree=false;this.requestFirstPersonLock();}
     this.pushHud();

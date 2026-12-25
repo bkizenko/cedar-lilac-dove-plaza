@@ -11,7 +11,9 @@
 .hw-walk-draw{position:absolute;left:50%;top:calc(50% + 14px);width:64px;height:3px;margin-left:-32px;transform:scaleX(var(--draw,0));background:var(--metal-hi,#f0d79a);border-radius:2px;box-shadow:0 0 3px #000}
 .hw-walk .hw-walk-word{top:calc(50% + 30px);font-size:18px;font-weight:600}
 .hw-walk .hw-walk-word.is-name{font-weight:500;opacity:.85;font-size:16px}
-.hw-walk .hw-walk-free{top:calc(50% + 74px);font-size:18px}
+.hw-fighter .hw-walk-free{top:calc(50% + 74px);font-size:18px}
+.hw-fighter .hw-walk-label{top:calc(50% + 26px)}
+.hw-fighter .hw-walk-quest{top:64px;font-size:15px}
 .hw-walk-hurt{position:absolute;inset:0;opacity:var(--hurt,0);background:radial-gradient(ellipse at center,transparent 52%,rgba(150,20,10,.75))}
 .hw-walk-compass{position:absolute;left:50%;top:18px;width:min(46vw,560px);height:52px;transform:translateX(-50%);border-bottom:1px solid rgba(251,244,226,.42)}
 .hw-walk-compass::after{content:'';position:absolute;left:50%;bottom:-1px;width:2px;height:9px;margin-left:-1px;background:var(--metal-hi,#f0d79a)}
@@ -20,7 +22,7 @@
 .hw-walk-compass .is-half{font-size:14px;opacity:.7}
 .hw-walk-compass b{top:58px;font-weight:600;font-size:14px;display:grid;justify-items:center;line-height:1.15}
 .hw-walk-compass b i{width:8px;height:8px;margin-bottom:3px;rotate:45deg;background:#f3e6c4;box-shadow:0 0 3px #000}
-.hw-walk-compass b.is-foe i{background:#ff6a50}.hw-walk-compass b.is-home i{background:#a9d58c}
+.hw-walk-compass b.is-foe i{background:#ff6a50}.hw-walk-compass b.is-home i{background:#a9d58c}.hw-walk-compass b.is-quest i{background:var(--metal-hi,#f0d79a)}
 .hw-walk-compass small{font-weight:500;font-size:13px;opacity:.8}
 .hw-walk-self{position:absolute;left:22px;bottom:20px;width:230px;display:grid;gap:6px}
 .hw-walk-self b{font:600 20px/1 var(--serif,Georgia,serif);color:var(--metal-hi,#f0d79a)}
