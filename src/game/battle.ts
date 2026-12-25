@@ -4,6 +4,7 @@ import {quiverAI} from './arms/quiver';
 import {crewAI} from './guns/work';
 import {wallAI} from './wallTop';
 import {pressedAI} from './arms/pressed';
+import {belowAI} from './air/below';
 import {watchAim} from './arms/aim';
 import {tickWinterTraining} from './arms/winterTraining';
 import type {Game} from './sim';
@@ -431,6 +432,7 @@ export function battleAI(g:Game,u:Unit,dt:number):boolean{
  if((u.wallStand||g.state.ladders)&&wallAI(g,u,dt))return true;
  if(u.drilling&&drillGroundAI(g,u,dt))return true;
  if(u.range>=8)watchAim(g,u);
+ if(g.state.air&&belowAI(g,u,dt))return true;
  if(pressedAI(g,u,dt))return true;
  if(quiverAI(g,u,dt))return true;
  if(rideAgain(g,u,dt))return true;

@@ -4,6 +4,8 @@ import type {Building,Unit} from '../types';
 import {eachNear,hot,pastHelp} from '../strike';
 import {combatLevel} from '../warfare';
 import {matterOfWall} from '../siege/rules';
+import {spotted} from '../air/state';
+import {AIR_RULES} from '../air/rules';
 import {GUNS,GUN_RULES as R,type GunKind,type ShotKind} from './rules';
 import {ensureGuns,roll,spread,type Burst,type Gun,type P,type Shot} from './state';
 const G=R.gravity,rad=Math.PI/180;
@@ -21,7 +23,7 @@ export function steadiness(q:Gun,crew:readonly Unit[],at:P):number{
 }
 export function shoot(g:Game,q:Gun,crew:readonly Unit[],at:P&{y:number},foe:number,kind:ShotKind){
  const s=ensureGuns(g),def=GUNS[q.kind],m=muzzleOf(g,q),d=Math.hypot(at.x-m.x,at.z-m.z),aim=lay(q.kind,d,at.y-m.y,kind==='canister');if(!aim)return false;
- const off=steadiness(q,crew,at),yaw=Math.atan2(at.x-m.x,at.z-m.z)+spread(g)*def.yaw*rad*off,v=aim.speed*(1+spread(g)*def.reach*off*(def.lay==='high'?.5:1)),angle=aim.angle+(def.lay==='flat'?spread(g)*def.yaw*.35*rad*off:0);
+ const off=steadiness(q,crew,at)*(spotted(g,q.team,at)?AIR_RULES.spotted:1),yaw=Math.atan2(at.x-m.x,at.z-m.z)+spread(g)*def.yaw*rad*off,v=aim.speed*(1+spread(g)*def.reach*off*(def.lay==='high'?.5:1)),angle=aim.angle+(def.lay==='flat'?spread(g)*def.yaw*.35*rad*off:0);
  if(kind==='canister')canister(g,q,m,yaw,foe);
  else if(s.air.length<R.maxShots)s.air.push({id:++s.n,gun:q.id,team:q.team,foe,kind,by:q.kind,x:m.x,y:m.y,z:m.z,vx:Math.sin(yaw)*Math.cos(angle)*v,vy:Math.sin(angle)*v,vz:Math.cos(yaw)*Math.cos(angle)*v,force:1,hit:[],at:g.state.time});
  q.shots[kind]=Math.max(0,(q.shots[kind]??0)-1);q.laid=q.laid&&Math.hypot(q.laid.x-at.x,q.laid.z-at.z)<R.sameMark?{x:at.x,z:at.z,n:Math.min(20,q.laid.n+1)}:{x:at.x,z:at.z,n:1};q.firedAt=g.state.time;q.fired++;

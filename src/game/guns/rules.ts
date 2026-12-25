@@ -1,6 +1,6 @@
 /** Artillery: pieces that people serve. Pure data. Ranges and times are squeezed like the rest of the field (a bow carries 22 m here), but the order between the pieces, the crews, the way
  *  they shoot and what stops them follow the sources in docs/ARTILLERY.md. */
-export const GUN_KINDS=['boltThrower','stoneThrower','trebuchet','bombard','mortar','cannon','howitzer','quickGun','heavyHowitzer','modernHowitzer','ram'] as const;
+export const GUN_KINDS=['boltThrower','stoneThrower','trebuchet','bombard','mortar','cannon','howitzer','quickGun','heavyHowitzer','modernHowitzer','airGun','ram'] as const;
 export type GunKind=typeof GUN_KINDS[number];
 /** bolt: through one man or two. stone: falls and crushes. ball: runs on through the ranks and bounces. canister: a cone of small balls. shell: bursts. */
 export const SHOTS=['bolt','stone','ball','canister','shell'] as const;
@@ -21,6 +21,7 @@ export const GUNS:Readonly<Record<GunKind,GunDef>>=Object.freeze({
  quickGun:d({name:'Quick-firing gun',line:'The barrel slides back, the gun stays: a shell every few seconds',age:7,until:7,crew:5,min:2,range:190,near:2,lay:'flat',speed:135,yaw:.5,reach:.025,load:3.6,setUp:7,hand:1,team:4.8,horses:6,turn:30,recoil:0,hp:170,shots:{shell:72,canister:8},canister:36,hit:1.3,burst:4.2,wall:[70,60,26],powder:true,muzzle:[2.4,1.2]}),
  heavyHowitzer:d({name:'Heavy howitzer',line:'Big shells from out of sight',age:7,until:7,crew:7,min:3,range:250,near:50,lay:'high',speed:0,yaw:1,reach:.035,load:15,setUp:18,hand:.4,team:3.4,horses:6,turn:12,recoil:.2,hp:260,shots:{shell:30},hit:2.4,burst:9,wall:[320,300,150],powder:true,muzzle:[3,2]}),
  modernHowitzer:d({name:'Gun-howitzer',line:'Far, exact and quick to load',age:8,until:10,crew:6,min:3,range:280,near:40,lay:'high',speed:0,yaw:.45,reach:.018,load:8,setUp:10,hand:.4,team:6.5,horses:0,turn:18,recoil:.1,hp:240,shots:{shell:44},hit:2.4,burst:9.5,wall:[340,320,170],powder:true,muzzle:[3.6,2]}),
+ airGun:d({name:'Anti-aircraft gun',line:'Looks up first: shells that burst among planes. Hits people too',age:7,until:10,crew:4,min:2,range:120,near:4,lay:'flat',speed:150,yaw:.7,reach:.03,load:1.5,setUp:6,hand:.9,team:5,horses:0,turn:110,recoil:0,hp:160,shots:{shell:140},hit:.9,burst:2.6,wall:[30,16,6],powder:true,muzzle:[2.2,2.4]}),
  ram:d({name:'Ram',line:'Pushed up to a gate and swung until it breaks. A roof keeps arrows off its people',age:2,until:5,crew:6,min:3,range:5,near:0,lay:'flat',speed:0,yaw:0,reach:0,load:3.4,setUp:1.5,hand:2,team:0,horses:0,turn:40,recoil:0,hp:240,shots:{},hit:0,burst:0,wall:[62,20,6],powder:false,touch:true,muzzle:[3.1,1.3]}),
 });
 export const isGunKind=(k:unknown):k is GunKind=>typeof k==='string'&&Object.hasOwn(GUNS,k);

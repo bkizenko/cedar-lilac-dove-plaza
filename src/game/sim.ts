@@ -348,6 +348,7 @@ import {tickArmsSupply} from './arms/supply';
 import {SHIELD_BEARERS} from './combatCounters';
 import {reachOf,armsBlow,learnArms,armsSkillOf,shieldTurns,ARMS_RULES} from './armsSkill';
 import {gunNear,gunOrder,join} from './guns';
+import {craftOf} from './air';
 import {roofed} from './guns/ram';
 import {hacking,onTop,outOfHand,wallCover} from './wallTop';
 import {breakingAway,strickenNotKilled,fallWounded,battleAI,tickBattle,noteBlow,noteSwing,cannonSplash,bestTarget,shouldLookAgain,tooFarToChase,openPlace,answerFromPost,withdrawFighters,orderAssault,nearestEnemy,fighter,isRouted,battlePace,BATTLE_RULES} from './battle';
@@ -2245,6 +2246,7 @@ export class Game {
     this.selectedWaterReach = null;
     this.selectedCritter = null;this.selectedCritters = [];
     for (const u of this.state.units) u.selected = false;
+    for (const c of this.state.air?.list??[]) c.picked = false;
     for (const b of this.state.buildings) b.selected = false;
     this.state.selBld = null;
   }
@@ -4647,6 +4649,7 @@ export class Game {
       if (b.team !== 0 || b.hp <= 0 || b.plannedCost) continue;
       this.stampVision(b.x, b.z, buildingSightRadius(b, this.finished(b), ageHas(this.state,2,'army')), 2);
     }
+    for(const c of craftOf(this,0))this.stampVision(c.x,c.z,c.kind==='balloon'?62:34,2);
     for (const p of eyesAloft(this)) this.stampVision(p.x, p.z, p.r, 2);
     for (let i = 0; i < vis.length; i++) {
       if (vis[i] === 2) age[i] = 0;
