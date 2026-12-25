@@ -11,6 +11,7 @@ import {arrowsOf,bowman,drawKnife,takeUpBow} from './arms/quiver';
 import {FORMATION_RULES} from './formations';
 import {armsLevel} from './armsSkill';
 import {FLIGHT} from './archery';
+import {aimNow} from './arms/aim';
 import {tire,windOf} from './running';
 import {HUNTING_WEAPONS,fireHuntingProjectile,huntable,huntingWeapon,strikeAnimal} from './hunting';
 import {BARE_HANDS,chooseTool,heldTool,toolArms,toolBlow} from './toolWeapons';
@@ -103,7 +104,7 @@ function blow(g:Game,u:Unit,h:Hand,heavy:boolean,draw:number){
   if(!far&&t.hp<before){h.hitAt=now;h.said=t.hp<=0||t.rout?'Down':heavy?'Heavy hit':'Hit';if(heavy&&t.hp>0)stagger(g,u,t);}
   return;
  }
- if(far)return;
+ if(far){if(!shoots(u)){u.cd=u.rof;swingCue(g,u);noteSwing(g,u);h.swungAt=now;h.said='';}return;} // a gun goes off whether or not anybody stands before it
  const c=preyOf(g,u,h.yaw,u.range);h.swungAt=now;swingCue(g,u);noteSwing(g,u);
  if(c){const w=huntingWeapon(u),spec=HUNTING_WEAPONS[w];u.cd=u.rof*(heavy?R.heavyRest:1);const before=c.hp;strikeAnimal(g,c,spec.damage*(u.type==='worker'?Math.min(2,toolBlow(g,u)):1)*(heavy?R.heavyForce:1),u);tire(g,u,heavy?R.heavyBreath:R.blowBreath);if(c.hp<before){h.hitAt=now;h.said=c.hp<=0?'Down':heavy?'Heavy hit':'Hit';}return;}
  u.cd=u.rof*R.missRecovery*(heavy?R.heavyRest:1);tire(g,u,heavy?R.heavyBreath*.7:R.missBreath);h.said='';
@@ -152,12 +153,12 @@ export const eyeOf=(u:Unit,h:Hand):P3=>({x:u.x,y:u.y+(h.crouch?EYE.crouch:EYE.st
 function loose(g:Game,u:Unit,h:Hand,k:number):boolean{
  const eye=eyeOf(u,h),to=aimPoint(g,u,eye,h.yaw,h.pitch),now=g.state.time;
  if(to.prey){u.cd=u.rof-drawTime(u);const ok=(u.arrows??1)>0&&fireHuntingProjectile(g,u,to.prey);h.swungAt=now;return ok;}
- const F=FLIGHT,power=R.drawFloor+(1-R.drawFloor)*k,y=eye.y-.25,skill=armsLevel(u,'bow'),d0=Math.hypot(to.x-u.x,to.z-u.z)||.01,wide=R.wander*(1.15-skill)*(h.moved>1?1.8:1)*(h.crouch?.7:1)*d0;
+ const F=FLIGHT,power=R.drawFloor+(1-R.drawFloor)*k,y=eye.y-.25,skill=armsLevel(u,'bow'),d0=Math.hypot(to.x-u.x,to.z-u.z)||.01,wide=R.wander*(1.15-skill)/Math.max(.3,aimNow(g,u))*(h.crouch?.7:1)*d0;
  // The same luck for the same shot: no dice outside the seed.
  const luck=(n:number)=>{const v=Math.sin((u.id*12.9898+now*78.233+n*37.719+g.state.seed%997))*43758.5453;return(v-Math.floor(v))*2-1;};
  const ax=to.x+(-(to.z-u.z)/d0)*luck(1)*wide,az=to.z+((to.x-u.x)/d0)*luck(1)*wide,ay=to.y+luck(2)*wide*.6,pace=(d0>13?F.far:F.near)*1.15,T=Math.max(.1,Math.hypot(ax-u.x,az-u.z)/pace);
- const n=g.state.projectiles.length;g.fireArrow(u,to.unit??null,{tx:ax,ty:ay,tz:az,vx:(ax-u.x)/T*power,vz:(az-u.z)/T*power,vy:((ay-y)/T+.5*F.gravity*T)*power,life:T+4,y,share:power});
- u.cd=Math.max(.1,u.rof-drawTime(u));if(g.state.projectiles.length<=n){h.said='No arrows';h.hitAt=now;return false;}
+ const n=g.state.projectiles.length;u.cd=Math.max(.1,u.rof-drawTime(u));g.fireArrow(u,to.unit??null,{tx:ax,ty:ay,tz:az,vx:(ax-u.x)/T*power,vz:(az-u.z)/T*power,vy:((ay-y)/T+.5*F.gravity*T)*power,life:T+4,y,share:power});
+ if(g.state.projectiles.length<=n){h.said='No arrows';h.hitAt=now;return false;}
  noteSwing(g,u);swingCue(g,u);h.swungAt=now;return true;
 }
 /** Weapon in the hand, or put away. */
