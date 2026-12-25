@@ -1,0 +1,15 @@
+scripts/field-hud.test.mjs
+scripts/battle-field.test.mjs
+scripts/tutorial.test.mjs
+scripts/soldier-controls.test.mjs
+scripts/quiet-hud.test.mjs
+scripts/civ-theme.test.mjs
+scripts/hud-docks-layout.test.mjs
+scripts/hearth-glance.test.mjs
+scripts/compact-hud.test.mjs
+scripts/late2-polish.test.mjs
+scripts/bf1-playtest-fixes.test.mjs
+scripts/newcomer-first.test.mjs
+scripts/discovery.test.mjs
+scripts/moment-feed.test.mjs
+scripts/battle.test.mjs
