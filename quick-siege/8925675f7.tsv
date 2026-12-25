@@ -1,0 +1,21 @@
+typecheck	ok
+battle-grounds.test.mjs	ok	# pass 4
+battle-field.test.mjs	FAILED
+battle-field.test.mjs	not ok 4 - they fight under the game's own orders, and nothing of village life happens
+battle-field.test.mjs	  ---
+battle-field.test.mjs	  duration_ms: 3244.390475
+battle-field.test.mjs	  type: 'test'
+battle-field.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/battle-field.test.mjs:38:1'
+battle-field.test.mjs	  failureType: 'testCodeFailure'
+battle-field.test.mjs	  error: 'it ends: [{"up":3,"ran":3,"fell":6,"power":2.0438386028666504,"kinds":[{"type":"spearman","up":0,"of":8},{"type":"archer","up":3,"of":4}]},{"up":5,"ran":5,"fell":2,"power":3.8061500387740383,"kinds":[{"type":"spearman","up":1,"of":8},{"type":"archer","up":4,"of":4}]}]'
+battle-field.test.mjs	  code: 'ERR_ASSERTION'
+battle-field.test.mjs	  name: 'AssertionError'
+battle-field.test.mjs	  expected: true
+battle-field.test.mjs	  actual: ~
+battle-field.test.mjs	  operator: '=='
+battle-field.test.mjs	  stack: |-
+battle-field.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/battle-field.test.mjs:42:31)
+battle-field.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+battle.test.mjs	ok	# pass 12
+wall-top.test.mjs	ok	# pass 6
+guns.test.mjs	ok	# pass 9
