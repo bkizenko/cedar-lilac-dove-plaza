@@ -7,7 +7,7 @@ import type {ConflictJournal} from './conflictMetrics';
 import type {FarmToolKind,FarmToolWork} from "./farmTools";
 import type {HaulageKind,HaulageWork} from "./haulage";
 export type UnitType =
-  "worker" | "spearman" | "archer" | "swordsman" | "cavalry" | "leader" | "warden" | "ranger" | "hoplite" | "pikeman" | "arquebusier" | "rifleman" | "fieldGun" | "tank";
+  "worker" | "spearman" | "archer" | "swordsman" | "cavalry" | "leader" | "warden" | "ranger" | "hoplite" | "pikeman" | "arquebusier" | "rifleman" | "fieldGun" | "tank" | "gunner";
 
 export type BldType =
   | "trainingGround" | "threshingFloor" | "fibreWorkshop" | "potter" | "kiln" | "smokehouse" | "grindingStone" | "oven" | "hearth" | "butcher" | "dryrack" | "tanner" | "tailor" | "snare" | "henhouse" | "vineyard" | "press"
@@ -260,6 +260,8 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   massRaidTarget?: number;
   /** Marches in the host of this campaign (campaign/host.ts): under its commander's orders until the campaign ends. */
   host?: number;
+  /** the piece this person serves (guns/) */
+  gunId?: number;
   enslavedFrom?: number;
   /** A person from a conquered society: the tribe's name shows after theirs for one more generation (gen 0 = the captured, 1 = their children). `rebel` marks people spared after conquest who may rise later. */
   originTribe?: { name: string; gen: 0 | 1; rebel?: boolean };
@@ -769,6 +771,8 @@ export type GameState = {
   /** what each people learned of taking towns: tries and wins by plan (campaign/tactics.ts) */
   warLessons?:Record<string,import('./campaign/tactics').Lessons>;
   reliefs?:import('./campaign/relief').Relief[];
+  /** artillery (guns/) */
+  guns?:import('./guns/state').Guns;
   warAccounts?:import('./campaign/account').WarAccount[];
   towerPlacement?:import('./towerPlatforms').TowerPlatform;
   fibre?:import('./fibre').FibreState;

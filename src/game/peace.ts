@@ -6,6 +6,7 @@ import {knownSettlement} from './barter';
 import {isDependent} from './settlement';
 import {warPeaceBonus} from './rulersRuntime';
 import {localPeacePressure} from './localPeacePressure';
+import {bentOnWar} from './invasionModifiers';
 
 export const PEACE_TERMS: Record<PeaceTerm,string> = {whitePeace:'White peace',tribute:'Tribute',forcedLabor:'Slavery',puppet:'Puppet state',annexation:'Annexation'};
 export const peaceTerms=Object.keys(PEACE_TERMS) as PeaceTerm[];
@@ -30,6 +31,7 @@ export function peaceOfferIssue(g:Game,team:number):string|null{
 }
 export function peaceIssue(g:Game,team:number,term:PeaceTerm):string|null{
  const t=g.tribe(team);
+ if(t&&!t.hostile&&term==='whitePeace'&&bentOnWar(g,team,0))return `${t.name} will promise nothing now.`;
  if(term==='whitePeace'&&t&&!t.hostile&&ceasefireEligible(g,team))return null;
  if(!peaceTerms.includes(term)||!t||team===0||team===3||!t.alive||!t.hostile||!knownSettlement(g,team)&&!diplomaticSpeakerPresent(g,team))return 'Peace is offered to a known tribe you are at war with, or at odds with, or have only just met. This tribe has no quarrel with you right now.';
  const required={whitePeace:0,tribute:1.25,forcedLabor:1.75,puppet:2.5,annexation:4}[term];

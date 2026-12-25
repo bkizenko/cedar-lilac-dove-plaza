@@ -64,6 +64,8 @@ export function strikeFacts(g:Game,a:Unit,t:Unit):StrikeFacts{
  return {covered,side:strikeSide(t,a),height:a.y-t.y,distance,packed,around,charge:cavalry&&moment(a).run>=R.chargeRun,weight:tuningOf(g,a.team).charge};
 }
 export const hot=new WeakMap<Game,number>();
+/** Struck so that no surgeon helps: set round one blow by whatever deals it (a cannon ball). */
+export const pastHelp=new WeakSet<Unit>();
 /** Who fell since nerve was last weighed; those near feel it. */
 export const fallen=new WeakMap<Game,Unit[]>();
 export function noteFallen(g:Game,u:Unit){const l=fallen.get(g);if(l)l.push(u);else fallen.set(g,[u]);hot.set(g,g.state.time);}

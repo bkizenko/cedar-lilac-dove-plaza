@@ -93,8 +93,8 @@ export function assignFormation(g:Game,units:Unit[],x:number,z:number,raiding=fa
   slotOrder.forEach((slot,i)=>{order[slot]=section[i];});
   start=end;
  }
- if(kind==='column'){const head=leaderAmong(g,units),k=order.findIndex(o=>o.u===head);if(k>0)order.unshift(...order.splice(k,1));} // the leader walks at the head
  if(kind==='wedge')nearestPlaces(order,slots,facing,cx,cz);
+ if(kind==='column'){const head=leaderAmong(g,units),k=order.findIndex(o=>o.u===head);if(k>0)order.unshift(...order.splice(k,1));} // the leader walks at the head
  order.forEach((o,k)=>{out[o.i]=rotateSlot(slots[k],facing);});
  const taken=new Set(units.map(u=>u.id)),list=groups(g);
  for(const gr of list)gr.memberIds=gr.memberIds.filter(m=>!taken.has(m));
@@ -142,6 +142,8 @@ export function assignCompanies(g:Game,units:Unit[],x:number,z:number,tactic?:Fo
  });
  return units.map(u=>out.get(u)!);
 }
+/** Sent off on their own, a few people are no longer of their company. */
+export function leaveRanks(g:Game,units:readonly Unit[]){const l=st(g).formations;if(!l?.length)return;const ids=new Set(units.map(u=>u.id));for(const gr of l)if(gr.memberIds.some(id=>ids.has(id)))gr.memberIds=gr.memberIds.filter(id=>!ids.has(id));reindex(g);}
 export function disbandFormation(g:Game,id:number){const s=st(g);const n=s.formations?.length||0;s.formations=s.formations?.filter(f=>f.id!==id);reindex(g);return (s.formations?.length||0)<n;}
 /** how well a group keeps rank from drill, 0..1 */
 const drilled=(units:readonly Unit[])=>units.reduce((n,u)=>n+(u.discipline??0),0)/Math.max(1,units.length);
@@ -182,7 +184,7 @@ export function tickFormations(g:Game,dt:number){
   alive.forEach((u,i)=>{const w=rotateSlot(slots[Math.min(i,slots.length-1)],gr.facing);sum+=Math.min(1,Math.hypot(u.x-(cx+w.ox),u.z-(cz+w.oz))/(p.spacing*3));});
   // On a winding road a column bends: what counts is that nobody lags behind his neighbours.
   if(gr.kind==='column'){sum=0;for(const u of alive){let near=Infinity;for(const o of alive)if(o!==u)near=Math.min(near,dist(o,u));sum+=Math.max(0,Math.min(1,(near-2.5)/8));}}
-  const led=leaderAmong(g,alive),raw=(gr.kind==='column'?undefined:dressing(gr))??1-sum/alive.length,commander=led??commanderFor(g,gr,alive,cx,cz);
+  const led=leaderAmong(g,alive),raw=dressing(gr)??1-sum/alive.length,commander=led??commanderFor(g,gr,alive,cx,cz);
   if(commander)gr.commanderId=commander.id;
   const bonus=commander?(led||isCommander(commander)?FORMATION_RULES.commanderCohesion:FORMATION_RULES.veteranCohesion):0;
   const target=Math.max(p.floor,Math.min(1,raw+bonus));
@@ -197,8 +199,10 @@ export function tickFormations(g:Game,dt:number){
    if(d<.5)continue;
    fx+=x/d;fz+=z/d;movers++;
   }
-  if(gr.front!==undefined){gr.facing=gr.front;for(const u of alive)if((u.order==='hold'||u.order==='idle')&&!u.target)u.facing=gr.front;}
-  else{const held=facingOfRanks(gr);if(held!==undefined)gr.facing=held;else if(movers&&Math.hypot(fx,fz)>alive.length*.5)gr.facing=Math.atan2(fx,fz);}
+  const held=facingOfRanks(gr);
+  if(held!==undefined)gr.facing=held;
+  else if(gr.front!==undefined){gr.facing=gr.front;for(const u of alive)if((u.order==='hold'||u.order==='idle')&&!u.target)u.facing=gr.front;}
+  else if(movers&&Math.hypot(fx,fz)>alive.length*.5)gr.facing=Math.atan2(fx,fz);
  }
  s.formations=s.formations.filter(gr=>gr.memberIds.length>=2);if(changed||s.formations.length)reindex(g);
 }

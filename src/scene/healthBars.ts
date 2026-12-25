@@ -20,8 +20,8 @@ export class HealthBars{
  begin(camera:THREE.Camera){this.n=0;this.q.copy(camera.quaternion);this.eye.copy(camera.position);}
  put(u:Unit,chosen:boolean,hovered:boolean){
   if(this.n>=this.room)return;const d=Math.hypot(u.x-this.eye.x,u.y-this.eye.y,u.z-this.eye.z);if(d>170)return;
-  const size=Math.min(1.9,Math.max(.9,d*.0155))*(hovered?1.2:1);
-  this.p.set(u.x,u.y+2.35*(u.stature||1),u.z);this.s.set(size,size*.2,1);this.m.compose(this.p,this.q,this.s);this.mesh.setMatrixAt(this.n,this.m);
+  const size=Math.min(1.05,Math.max(.8,d*.0125))*(hovered?1.2:1);
+  this.p.set(u.x,u.y+2.35*(u.stature||1),u.z);this.s.set(size,size*.24,1);this.m.compose(this.p,this.q,this.s);this.mesh.setMatrixAt(this.n,this.m);
   this.data.setXYZ(this.n++,Math.max(0,Math.min(1,u.hp/Math.max(1,u.maxHp))),u.team===0?0:1,chosen?1:0);
  }
  end(){this.mesh.count=this.n;this.mesh.visible=this.n>0;if(this.n){this.mesh.instanceMatrix.needsUpdate=true;this.data.needsUpdate=true;}}

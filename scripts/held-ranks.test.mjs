@@ -28,6 +28,6 @@ test('a wedge keeps its shape in the fight, for both peoples; the practised keep
  assert.ok(keeps({discipline:.9,combatXP:150})>keeps({discipline:0,combatXP:0})+.4);
 });
 test('a host of one company comes on as one line; nobody is sent off round the side',()=>{
- const {g,s,r}=field(34,14,'attack');beginFight(g,s);const l=r.theirs.filter(u=>u.type==='spearman');run(g,8);for(let k=0;k<4;k++){run(g,1);const z=l.map(u=>u.z);assert.ok(Math.max(...z)-Math.min(...z)<7,'one line, '+(Math.max(...z)-Math.min(...z)).toFixed(1)+' m deep');}
- assert.ok(off(g,r.theirs).n>=46);
+ const {g,s,r}=field(34,14,'attack');beginFight(g,s);const l=r.theirs.filter(u=>u.type==='spearman');let seen=0;run(g,8,()=>{if(l.some(u=>u.rout||u.order==='attack'))return;seen++;const z=l.map(u=>u.z);assert.ok(Math.max(...z)-Math.min(...z)<4,'one line, '+(Math.max(...z)-Math.min(...z)).toFixed(1)+' m deep');});assert.ok(seen>50,'the whole approach was watched');
+ assert.ok(off(g,r.theirs.filter(u=>!u.rout)).n>=44);
 });

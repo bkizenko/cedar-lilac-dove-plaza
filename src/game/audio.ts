@@ -223,7 +223,7 @@ export class GameAudio {
       }
     }
     const now = this.ctx.currentTime;
-    const gap = name === "fish" || name === "rustle" ? 2.5 : name === "drop" ? .8 : name === "hit" ? .18 : .04;
+    const gap = name === "fish" || name === "rustle" ? 2.5 : name === "drop" ? .8 : name === "hit" ? .18 : name === "cannon" || name === "shellburst" ? .07 : .04;
     if (this.lastSfx[name] !== undefined && this.lastSfx[name] + gap > now) return;
     this.lastSfx[name] = now;
     const r = 0.94 + Math.random() * 0.12;
@@ -300,6 +300,14 @@ export class GameAudio {
         this.tone(330, 0.1, "sine", 0.03);
         this.tone(392, 0.16, "sine", 0.022);
         break;
+      case "cannon": case "shellburst": case "engine": case "stonefall": {
+        const L=this.listener,far=at&&L?Math.hypot(at.x-L.x,at.z-L.z,L.dist*.6):40,near=1/(1+(far/70)**2);
+        if(near<.03)break;
+        if(name==="engine"){this.tone(92*r,.16,"triangle",.05*near);this.noiseBurst(.12,.03*near,500);}
+        else if(name==="stonefall"){this.tone(58*r,.22,"sine",.07*near);this.noiseBurst(.2,.06*near,350);}
+        else{this.noiseBurst(name==="cannon"?.38:.6,.17*near,name==="cannon"?520:300);this.tone(44*r,name==="cannon"?.45:.6,"sine",.11*near);}
+        break;
+      }
       case "thunder":
         this.noiseBurst(0.45, 0.08, 280);
         this.tone(48, 0.5, "sine", 0.04);

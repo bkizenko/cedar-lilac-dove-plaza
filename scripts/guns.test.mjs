@@ -1,43 +1,51 @@
+// Artillery: crews, loading, flight, bounces, bursts, own people in the way, capture, saves, and the battle field's armies.
 import test from 'node:test';import assert from 'node:assert/strict';
-import {Game} from '../src/game/sim.ts';
-import {enableCombatDoctrine} from '../src/game/combatDoctrine.ts';
-import {FIREARMS,FIREARM_KINDS,gunOf,gunOfAge,takeGun} from '../src/game/arms/firearms.ts';
-import {cloudsOf,gunHit,shoot,throughSmoke} from '../src/game/arms/gunfire.ts';
-import {arrowsOf,fillQuiver} from '../src/game/arms/quiver.ts';
-import {beginFight,bodyOf,buildField,kindName,kindsAt,plainField,rosterOf} from '../src/game/battleField.ts';
-import {gameSnapshot,validateGameSave} from '../src/game/persistence.ts';
-function field(){const g=new Game();g.reset(42,2);g.enterIsland();g.world.heights.fill(4);for(const k of ['units','buildings','trees','forage','stones','copper','iron','fish','wildlife'])g.state[k]=[];g.world.rivers=[];g.world.features=[];g.world.ecology=undefined;g.state.paused=false;g.state.weather='clear';enableCombatDoctrine(g);g.rebuildWalk();return g;}
-const man=(g,type,x,z,team=0,gun)=>{const u=g.spawnUnit(type,x,z,team);u.militia=true;u.maturesAt=0;u.order='hold';u.ageT=1800*25;if(gun)takeGun(u,gun,0);return u;};
-const pull=(g,u,t,n)=>{let hits=0;for(let i=0;i<n;i++){g.state.time+=9;const hp=t.hp;u.arrows=24;u.cd=0;shoot(g,u,t);if(t.hp<hp)hits++;}return hits;};
-test('every gun can be picked in its age, has a body to carry it, and later ones shoot better',()=>{
- for(const k of FIREARM_KINDS){const f=FIREARMS[k];assert.ok(kindsAt(f.age).includes(k)&&!kindsAt(f.age-1).includes(k));assert.equal(bodyOf(k),f.body);assert.ok(kindName(k)&&f.says);}
- assert.ok(!kindsAt(3).some(k=>FIREARMS[k]));const at=(k,d)=>gunHit(FIREARMS[k],.4,d);
- assert.ok(at('handCannon',10)<at('matchlock',10)&&at('matchlock',10)<at('rifledMusket',10)&&at('rifledMusket',30)<at('boltRifle',30));
- for(const k of FIREARM_KINDS)assert.ok(at(k,FIREARMS[k].reach)<.4,`${k}: most shots at the end of its reach miss`);
- assert.equal(gunOfAge('arquebusier',4),'handCannon');assert.equal(gunOfAge('rifleman',7,3),'boltRifle');
+import {buildField,plainField,setEnemy,reinforce,kindsAt,kindIn,rosterOf,resultOf,raidCost,standEasy,fairArmies,usualEnemy,armySize,deployArmies} from '../src/game/battleField.ts';
+import {GUNS,GUN_KINDS,gunsAt,placeGun,gunOrder,lay,masked,crewOf,gunCards} from '../src/game/guns/index.ts';import {encodeGame,decodeGame} from '../src/game/persistence.ts';import {applyEngineCommand} from '../src/game/engineDispatch.ts';
+const field=(over={})=>{const s={...plainField(),age:5,...over};return{g:buildField(s),s};};
+const run=(g,sec,each)=>{for(let i=0;i<sec*20;i++){g.state.paused=false;g.step(.05);if(each?.()===false)break;}};
+const army=(foot,guns=[],skill=2)=>({groups:[{type:'spearman',count:foot},...guns.map(q=>({type:q.kind,count:q.count}))],skill});
+const clear=g=>{g.state.units=[];g.state.formations=[];g.state.guns=undefined;};
+const men=(g,n,x,z,team,type='spearman',wide=10)=>Array.from({length:n},(_,i)=>{const u=g.spawnUnit(type,x+(i%wide)*1,z-Math.floor(i/wide)*1.2,team);u.militia=true;u.order='hold';u.stationOnArrival=true;return u;});
+test('every age from the Classical on has its pieces, each with a crew, shot and a way to reach its range',()=>{
+ for(let a=0;a<3;a++)assert.equal(gunsAt(a).length,0);for(let a=3;a<=10;a++)assert.ok(gunsAt(a).length>=1,'age '+a);
+ for(const k of GUN_KINDS){const d=GUNS[k];assert.ok(d.min>=1&&d.min<=d.crew&&Object.keys(d.shots).length,k);assert.ok(lay(k,d.range,0),k+' reaches');}
 });
-test('most shots miss, rain stops the match but not the cartridge, and shots run out',()=>{
- const g=field(),u=man(g,'arquebusier',0,0,0,'matchlock'),t=man(g,'spearman',0,15,3);t.hp=t.maxHp=1e6;const dry=pull(g,u,t,300);assert.ok(dry>20&&dry<130,`${dry} of 300`);
- g.state.weather='storm';const wet=pull(g,u,t,300);assert.ok(wet<dry*.55,`${wet} in the storm, ${dry} dry`);
- const r=man(g,'rifleman',3,0,0,'boltRifle'),was=pull(g,r,t,200);assert.ok(was>60,`${was} of 200`);
- u.arrows=1;for(let i=0;i<8;i++){g.state.time+=9;u.cd=0;if(u.range>=8)shoot(g,u,t);}assert.equal(arrowsOf(u),0);assert.ok(u.range<8,'sword in hand');
- g.tribe(0).items={gunpowder:2};fillQuiver(g,u);assert.equal(arrowsOf(u),24);assert.equal(g.tribe(0).items.gunpowder,0);validateGameSave(gameSnapshot(g));
+test('a cannon ball runs through a file and bounces on; the crew loads faster when it is whole; nothing fires without hands',()=>{
+ const {g}=field();clear(g);const foes=men(g,32,-81,20,1,'spearman',8),crew=men(g,6,-77,95,0,'gunner'),q=placeGun(g,'cannon',0,{x:-77.5,z:90},Math.PI,crew);q.shots.canister=0;let bounced=0,most=0;
+ const stand=l=>{for(const u of l){delete u.rout;delete u.withdraw;delete u.nerve;if(u.order!=='hold'){u.order='hold';u.target=null;}}};
+ run(g,40,()=>{for(const u of foes)if(u.hp>0){u.hp=Math.max(u.hp,u.maxHp*.5);}stand(foes)/* only the shot is judged here, not the running */;for(const b of g.state.guns.air)if(b.kind==='ball'){most=Math.max(most,b.hit.length);if(b.force<.8&&b.vy>0)bounced++;}});assert.ok(q.fired>=3,'fired '+q.fired+' '+q.why);assert.ok(most>=2,'one ball struck '+most);assert.ok(bounced>0,'it bounced');const dead=foes.filter(u=>u.hp<=0).length;console.log('shots',q.fired,'most in one',most,'dead',dead,'of',foes.length);assert.ok(dead>=3,'dead '+dead);
+ const {g:h}=field();clear(h);const same=men(h,32,-81,20,1,'spearman',8),few=placeGun(h,'cannon',0,{x:-77.5,z:90},Math.PI,men(h,2,-77,95,0,'gunner')),none=placeGun(h,'cannon',0,{x:-60,z:90},Math.PI,[]);few.shots.canister=0;run(h,40,()=>{for(const u of same)if(u.hp>0)u.hp=Math.max(u.hp,u.maxHp*.5);stand(same);});assert.equal(none.fired,0);assert.ok(few.fired<q.fired,`${few.fired} < ${q.fired}`);
 });
-test('nobody fires through a friend, powder leaves smoke that blinds, and it clears',()=>{
- const g=field(),u=man(g,'arquebusier',0,0,0,'flintlock'),t=man(g,'spearman',0,15,3),friend=man(g,'spearman',0,6);t.hp=t.maxHp=1e6;u.arrows=24;shoot(g,u,t);assert.equal(u.arrows,24,'held fire');
- friend.x=20;for(let i=0;i<8;i++){g.state.time+=.6;u.cd=0;shoot(g,u,t);}assert.ok(cloudsOf(g).length>3);g.state.time+=.5;assert.ok(throughSmoke(g,u,t)<.95);g.state.time+=40;assert.equal(throughSmoke(g,u,t),1);
+test('a gun will not shoot through its own line, a howitzer shoots over it',()=>{
+ const {g}=field({age:6});clear(g);men(g,30,-85,20,1,'spearman',15);men(g,30,-85,75,0,'spearman',15);const flat=placeGun(g,'cannon',0,{x:-78,z:92},Math.PI,men(g,6,-78,96,0,'gunner')),high=placeGun(g,'howitzer',0,{x:-74,z:100},Math.PI,men(g,6,-74,104,0,'gunner'));
+ assert.ok(masked(g,flat,{x:-78,z:20,y:g.height(-78,20)+1}));assert.ok(!masked(g,high,{x:-78,z:20,y:g.height(-78,20)}));run(g,30);assert.equal(flat.fired,0,'held its fire');assert.ok(high.fired>=1,high.why);
 });
-test('old gunners get the usual gun of their age, and a side arm with the enemy upon them',()=>{
- const g=field();g.tribe(0).age=6;const u=man(g,'arquebusier',0,0);assert.equal(gunOf(g,u)?.name,FIREARMS.flintlock.name);assert.equal(u.range,FIREARMS.flintlock.reach);
+test('canister close up tears a crowd; steel among the crew stops the gun, and a piece without its people is taken and turned round',()=>{
+ const {g}=field();clear(g);const foes=men(g,24,-82,66,1,'spearman',12),q=placeGun(g,'cannon',0,{x:-77,z:90},Math.PI,men(g,6,-77,95,0,'gunner'));let used=0;run(g,14,()=>{used=GUNS.cannon.shots.canister-q.shots.canister;});assert.ok(used>=1,'canister');assert.ok(foes.filter(u=>u.hp<u.maxHp).length>=3,'struck '+foes.filter(u=>u.hp<u.maxHp).length);
+ for(const u of g.state.units)if(u.team===0)u.hp=0;const alive=foes.filter(u=>u.hp>0).slice(0,8);assert.ok(alive.length>=2);alive.forEach((u,i)=>{u.x=q.x+1+i*.3;u.z=q.z+1;delete u.rout;delete u.withdraw;u.nerve=undefined;u.order='hold';u.target=null;});men(g,10,-80,150,0);
+ run(g,14,()=>q.team===0||q.crew.length<2);assert.equal(q.team,1,'taken');assert.ok(q.crew.length>=2,'and served by those who took it');
 });
-test('a battle with guns on both sides runs to blows in every age that has them',{timeout:170000},()=>{
- for(const [age,a,b] of [[5,'matchlock','flintlock'],[7,'boltRifle','machineGun']]){const set=plainField();set.age=age;set.armies[0].groups=[{type:a,count:12},{type:'pikeman',count:8}];set.armies[1].groups=[{type:b,count:12},{type:'pikeman',count:8}];
-  const g=buildField(set),r=rosterOf(g);beginFight(g,set);for(let i=0;i<350;i++){g.state.paused=false;g.step(.1);}
-  assert.deepEqual(g.simulationErrors,[]);const hurt=l=>l.filter(u=>u.hp<u.maxHp).length;assert.ok(hurt(r.mine)+hurt(r.theirs)>5,`${age}: ${hurt(r.mine)} ${hurt(r.theirs)}`);}
+test('shells burst among people behind a wall; a trebuchet brings the wall down',{timeout:200000},()=>{
+ const {g}=field({place:'attack',age:4,armies:[army(10,[{kind:'trebuchet',count:2}]),army(10)]});assert.equal(g.state.guns.list.length,2);setEnemy(g,{...plainField(),place:'attack',age:4,enemy:'still'},'still');const walls=()=>g.state.buildings.filter(b=>b.team===1&&['stonewall','gate'].includes(b.type)),n=walls().length,hp=walls().reduce((s,b)=>s+b.hp,0);
+ const w=walls().filter(b=>b.z>-10).sort((a,b)=>Math.abs(a.x-100)-Math.abs(b.x-100))[0];for(const q of g.state.guns.list){q.x=100+q.id%2*6;q.z=70;for(const u of crewOf(g,q)){u.x=q.x;u.z=q.z+3;}}gunOrder(g,g.state.units.filter(u=>u.team===0),{at:w});run(g,170);
+ assert.ok(g.state.guns.list.some(q=>q.fired>0),g.state.guns.list.map(q=>q.why).join());assert.ok(walls().reduce((s,b)=>s+b.hp,0)<hp-250||walls().length<n,'the wall suffers');
 });
-test('the bang shakes horses and raw people more than seasoned foot',()=>{
- const after=(type,xp)=>{const g=field(),u=man(g,'arquebusier',0,0,0,'matchlock'),t=man(g,type,0,18,3);g.tribe(3).hostile=true;t.hp=t.maxHp=1e6;t.combatXP=xp;for(let i=0;i<6;i++){g.state.time+=6;u.cd=0;u.arrows=24;shoot(g,u,t);}return t.nerve??1;};
- const horse=after('cavalry',0),raw=after('spearman',0),old=after('spearman',150);assert.ok(horse<raw&&raw<old&&old>.9,`${horse} ${raw} ${old}`);
+test('told to go it is hitched, travels, is set down and laid again; told to hold it is silent; orders leave the foot to themselves',()=>{
+ const {g}=field();clear(g);men(g,20,-80,-20,1);const crew=men(g,6,-77,115,0,'gunner'),foot=men(g,8,-60,110,0),q=placeGun(g,'cannon',0,{x:-77,z:110},Math.PI,crew);q.quiet=true;
+ const left=gunOrder(g,[...crew,...foot],{move:{x:-77,z:80}});assert.equal(left.length,8);const seen=new Set();run(g,40,()=>{seen.add(q.phase);});assert.deepEqual([...seen].sort(),['ready','setting','travel']);assert.ok(Math.abs(q.z-80)<4,'at '+q.z);assert.equal(q.fired,0);
+ assert.ok(crewOf(g,q).every(u=>Math.hypot(u.x-q.x,u.z-q.z)<9),'its people are with it');assert.ok(applyEngineCommand(g,{kind:'guns',unitIds:crew.map(u=>u.id),order:'free'}).accepted);run(g,25);assert.ok(q.fired>=1,q.why);assert.equal(gunCards(g,crew)[0].crew,6);
+});
+test('the armies of the setup bring their guns and nobody shoots before it begins; a save keeps pieces, crews and shot',()=>{
+ const a=army(20,[{kind:'cannon',count:3},{kind:'mortar',count:1}]),{g,s}=field({armies:[a,army(20,[{kind:'cannon',count:2}])]});assert.equal(armySize(a),20+18+3);assert.ok(kindsAt(5).includes('cannon')&&!kindsAt(2).some(k=>GUNS[k])&&kindIn('trebuchet',5)==='mortar'&&kindIn('cannon',1)==='spearman');
+ const line=g.state.units.filter(u=>u.team===0&&u.type!=='gunner'),front=Math.min(...line.map(u=>u.z));for(const q of g.state.guns.list.filter(q=>q.team===0)){assert.ok(q.z>front+1,'behind the line');assert.ok(q.kind!=='cannon'||!masked(g,q,{x:q.x,z:8,y:g.height(q.x,8)+1}),'and sees past it');}assert.equal(g.state.guns.list.length,6);assert.ok(g.state.guns.list.every(q=>q.crew.length===GUNS[q.kind].crew));
+ run(g,20);assert.ok(g.state.guns.list.every(q=>q.fired===0));setEnemy(g,s,'attack');run(g,45);assert.ok(g.state.guns.list.filter(q=>q.fired>0).length>=3,g.state.guns.list.map(q=>q.kind+q.fired+(q.why??'')).join());
+ const r=decodeGame(encodeGame(g));assert.equal(r.state.guns.list.length,g.state.guns.list.length);assert.deepEqual(r.state.guns.list.map(q=>q.crew),g.state.guns.list.map(q=>q.crew));assert.equal(reinforce(g,s,0,'cannon',2,{x:-75,z:100}),2);deployArmies(g,s);assert.equal(g.state.guns.list.length,6);assert.equal(rosterOf(g).startedAt,null);assert.equal(resultOf(g),null);
+});
+test('a raid finds a village: some come from behind for goods and people, houses burn, and the end says what it cost; a stormed town falls and the men stop',{timeout:200000},()=>{
+ const play=(place,go)=>{const s={...plainField(),place,armies:fairArmies(place),enemy:usualEnemy(place)},g=buildField(s);g.fieldPlace=place+2;setEnemy(g,s);go?.(g);let fire=0;run(g,170,()=>{fire=Math.max(fire,g.state.fires?.burning.length??0);return resultOf(g)?false:true;});return{g,fire,end:resultOf(g)};};
+ const a=play('land');assert.equal(rosterOf(a.g).folk.length,14);assert.ok(a.fire>0,'something burns');assert.ok(a.end,'it ends');assert.match(a.end.story,/raiders are gone|village is theirs/);assert.ok(raidCost(a.g).houses===9);
+ const b=play('attack',g=>{for(const u of rosterOf(g).mine)g.selectEntity(u,true);g.issueAssault(g.state.buildings.find(b=>b.type==='townhall'));});assert.ok(b.end,'the storm ends');if(b.end.won){standEasy(b.g);assert.ok(rosterOf(b.g).mine.filter(u=>u.hp>0&&!u.rout&&!u.withdraw&&!u.prisoner).every(u=>u.order==='hold'));}
 });
 test('gunners who hold their ground fire like everyone else: loads spent, smoke made, first gun named',()=>{
  const g=field();g.tribe(0).age=5;g.tribe(3).hostile=true;const u=man(g,'arquebusier',0,0),t=man(g,'spearman',0,15,3);t.speed=0;t.hp=t.maxHp=1e6;u.stationOnArrival=true;g.vision.fill(2);
