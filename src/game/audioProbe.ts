@@ -40,7 +40,7 @@ export function probeWorld(game:Game,cam:Cam,seed:number,paused:boolean,mood:'pe
   if(d<90)people++;if(d<14)crowd++;
   const moving=Math.abs(u.vx)+Math.abs(u.vz)>.15;
   if((u.order==='attack'||u.order==='attackmove')&&u.cd>0&&d<140)continue; // blows are heard when they land (fightSounds.ts), never at random
-  if(moving){if(d<30)add(wet(u.x,u.z)?'step_water':footstepFor(snowLies(g)?'snow':'grass'),u.x,u.z);continue;}
+  if(moving){if(d<30)add(wet(u.x,u.z)?'step_water':footstepFor(snowLies(game)?'snow':'grass'),u.x,u.z);continue;}
   const tool=toolFor(u.order,u.job); // Mining and recorded chopping are timed to the visible strike. Building remains silent.
   if(tool&&tool!=='axe'&&tool!=='hammer'&&tool!=='pick'&&d<70)add(tool,u.x,u.z);
  }
