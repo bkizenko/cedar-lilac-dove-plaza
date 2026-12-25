@@ -1,4 +1,4 @@
-import {useState,type ReactNode} from 'react';
+import {useEffect,useState,type ReactNode} from 'react';
 import {Droplet,Hand,MapPin,PawPrint,Shovel,Snowflake,Sprout,Sun,Trash2,Wheat} from 'lucide-react';
 import type {Engine} from '@/game/engine';
 import type {CropKind} from '@/game/types';
@@ -15,6 +15,8 @@ const RIPE:Record<CropKind,number[]>={grain:[1,2],pulses:[1,2],tubers:[1,2]};
 function Seasons({now,ripe}:{now:number;ripe:number[]}){return <ol className="dc-seasons" aria-label={`Ripe in ${ripe.map(i=>['spring','summer','autumn','winter'][i]).join(' and ')}`}>{['Spring','Summer','Autumn','Winter'].map((s,i)=><li key={s} className={cx(ripe.includes(i)&&'is-ripe',i===now&&'is-now')} aria-current={i===now?'time':undefined}>{ripe.includes(i)?<Wheat size={16}/>:null}{s}</li>)}</ol>;}
 export function PlantCard({engine}:{engine:Engine}){
  const g=engine.game,[said,setSaid]=useState(''),[busy,setBusy]=useState(false),plot=g.selectedPlotId!==null?g.state.foragers?.plots?.find(p=>p.id===g.selectedPlotId):undefined,node=g.selectedResource,kind=plot?.kind??node?.cropCandidate;
+ // choosing a place ends with the card it belongs to
+ const shown=plot?`p${plot.id}`:node?`n${node.id}`:'';useEffect(()=>()=>{if(engine.sowing)engine.setSowing(null);},[engine,shown]);
  if(!kind||!g.state.foragers)return null;
  const send=(c:Parameters<Engine['dispatch']>[0])=>{if(busy)return;setBusy(true);void engine.dispatch(c,undefined,{notice:false}).then(r=>setSaid(r.reason)).catch(()=>setSaid('That did not reach the village')).finally(()=>{setBusy(false);engine.pushHud();});};
  const own=!plot||plot.team===0,known=!!g.tribe(0).cultivated?.includes(kind),have=Math.floor(g.tribe(0).cropSamples?.[kind]??0),story=own?seedStory(g,kind):`${g.tribe(plot!.team).name} grow this.`,trying=plotsOf(g,0).find(p=>p.kind===kind&&!p.spill&&!p.dead);
