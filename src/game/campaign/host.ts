@@ -38,9 +38,11 @@ function wayOf(g:Game,c:InvasionCampaign,from:P,to:P):P[]{
  pts.push({x:to.x,z:to.z});for(const id of m.keys())if(!g.state.rivalInvasion?.campaigns.some(x=>x.id===id&&(x.phase==='marching'||x.phase==='siege')))m.delete(id);m.set(c.id,{key,pts});return pts;
 }
 const busyFighting=(u:Unit)=>u.order==='attack'&&!!u.target&&u.target.hp>0;
+/** Really at blows: a foe behind a shut wall, or the wall itself, does not hold a man who is wanted elsewhere. */
+const atBlows=(g:Game,u:Unit)=>busyFighting(u)&&u.target!.kind==='unit'&&(dist(u,u.target!)<4||g.workBoard.connected(g,u.x,u.z,u.target!.x,u.target!.z)&&dist(u,u.target!)<HOST.sight);
 /** Everyone to a place of their own round one spot. Those trading blows finish first. */
 function sendAll(g:Game,men:readonly Unit[],to:P,order:'move'|'attackmove',why:string){
- const list=men.filter(u=>!busyFighting(u)&&u.carry<=0);if(!list.length)return;const slots=g.slotOffsets([...list],to.x,to.z);
+ const list=men.filter(u=>!atBlows(g,u)&&u.carry<=0);if(!list.length)return;const slots=g.slotOffsets([...list],to.x,to.z);
  list.forEach((u,i)=>{const p=g.nearestWalk(u,to.x+(slots[i]?.ox??0),to.z+(slots[i]?.oz??0))??to;if(dist(u,p)<2.5&&(u.order==='hold'||u.order==='idle'))return;
   if((u.order===order)&&Math.hypot(u.tx-p.x,u.tz-p.z)<3)return;
   u.target=null;u.node=null;u.job=null;u.pillage=-1;u.jobLock=true;u.stationOnArrival=true;u.order=order;u.tx=p.x;u.tz=p.z;u.attackDestination=order==='attackmove'?{x:p.x,z:p.z}:null;u.workReason=why;g.invalidateRoute(u);});
@@ -73,8 +75,8 @@ export type HostNews='marching'|'arrived'|'broken'|'tooStrong';
 export type HostHelp={/** at the halt: true while the host should wait before the walls for its means */waits?:(men:Unit[],camp:P)=>boolean;goal:TownGoal};
 /** The ring: everybody at a post of their own round the town, close enough to stop whoever comes out. */
 function ring(g:Game,men:readonly Unit[],hall:Building,r:number){
- men.forEach((u,i)=>{if(busyFighting(u))return;const a=i/men.length*Math.PI*2,x=hall.x+Math.sin(a)*r,z=hall.z+Math.cos(a)*r;if(dist(u,{x,z})<9){if(u.order!=='hold')u.order='hold';return;}const p=g.nearestWalk(u,x,z);if(!p||u.order==='attackmove'&&Math.hypot(u.tx-p.x,u.tz-p.z)<4)return;
-  u.target=null;u.node=null;u.pillage=-1;u.jobLock=true;u.stationOnArrival=true;u.order='attackmove';u.tx=p.x;u.tz=p.z;u.attackDestination={x:p.x,z:p.z};u.workReason='Shutting the town in';g.invalidateRoute(u);});
+ men.forEach((u,i)=>{if(atBlows(g,u))return;const a=i/men.length*Math.PI*2,x=hall.x+Math.sin(a)*r,z=hall.z+Math.cos(a)*r;if(dist(u,{x,z})<9){if(u.order!=='hold')u.order='hold';return;}const p=g.nearestWalk(u,x,z);if(!p||u.order==='move'&&Math.hypot(u.tx-p.x,u.tz-p.z)<4)return;
+  u.target=null;u.node=null;u.pillage=-1;u.jobLock=true;u.stationOnArrival=true;u.order='move';u.tx=p.x;u.tz=p.z;u.attackDestination=null;u.workReason='Shutting the town in';g.invalidateRoute(u);});
 }
 const wings=new WeakMap<Game,Map<number,{at:number;ids:Set<number>;side:number}>>();
 /** Carry out the general's plan before the town. True while the host should not storm yet. */
@@ -89,7 +91,7 @@ function carryPlan(g:Game,c:InvasionCampaign,hall:Building,free:readonly Unit[],
    sendAll(g,free,back,'move','Drawing back');return since<TACTICS.lureSeconds;}
   case 'feint':{
    if(!c.feint){const n=Math.max(4,Math.floor(free.length*TACTICS.share));c.feint=[...free].sort((a,b)=>Number(b.range>=8)-Number(a.range>=8)||a.id-b.id).slice(0,n).map(u=>u.id);}
-   const ids=new Set(c.feint),a=Math.atan2(camp.x-hall.x,camp.z-hall.z)+2.3,far=g.nearestWalk(free[0],hall.x+Math.sin(a)*(r-12),hall.z+Math.cos(a)*(r-12))??camp;sendAll(g,free.filter(u=>ids.has(u.id)),far,'attackmove','Making a noise on the far side');
+   const ids=new Set(c.feint),a=Math.atan2(camp.x-hall.x,camp.z-hall.z)+2.3,far=g.nearestWalk(free[0],hall.x+Math.sin(a)*(r-12),hall.z+Math.cos(a)*(r-12))??camp;sendAll(g,free.filter(u=>ids.has(u.id)),far,'move','Making a noise on the far side');
    const arrived=free.filter(u=>ids.has(u.id)&&dist(u,far)<16).length>=ids.size*.5;if(!arrived)return since<150;c.feintAt??=now;return now-c.feintAt<TACTICS.feintLead;}
   default:return false;
  }
