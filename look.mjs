@@ -1,0 +1,11 @@
+export default async(page,shot)=>{
+ await page.waitForFunction(()=>window.__engine?.game?.state?.units?.length>0&&window.__engine.view,null,{timeout:280000});await page.waitForTimeout(6000);
+ const ev=(f,a)=>page.evaluate(f,a).catch(e=>console.error('EV '+String(e).slice(0,400))),wait=ms=>page.waitForTimeout(ms),say=s=>page.evaluate(s=>console.error('SAY '+s),s);
+ await ev(()=>{const c=[...document.querySelectorAll('canvas')].sort((a,b)=>b.width*b.height-a.width*a.height)[0];for(let e=c;e&&e!==document.body;e=e.parentElement)for(const s of e.parentElement.children)if(s!==e&&!s.contains(c))s.style.visibility='hidden';
+  const e=window.__engine,g=e.game,v=e.view,s=g.state;s.encounter=undefined;s.raidT=1e9;s.weather='clear';s.weatherT=1e5;g.vision.fill(2);while(g.isNight())s.time+=3;s.time+=12;s.paused=true;const u=s.units.find(u=>u.team===0);window.__o={x:u.x,z:u.z};
+  window.__cam=(x,z,d,p,y,fov)=>{v.look.set(x,g.height(x,z)+.8,z);v.dist=d;v.pitch=p;v.yaw=y;window.__fov??=v.camera.fov;v.camera.fov=fov??window.__fov;v.camera.updateProjectionMatrix();v.updateCamera(0);};
+  const t=s.trees.filter(t=>t.hp>0||t.amount>0).sort((a,b)=>Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z))[12];window.__t=t;});
+ const cost=()=>ev(()=>{const v=window.__engine.view,ts=[],gl=v.renderer.getContext(),px=new Uint8Array(4);for(let i=0;i<4;i++){const t=performance.now();v.renderer.render(v.scene,v.camera);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);ts.push(performance.now()-t);}ts.sort((a,b)=>a-b);return JSON.stringify({ms:Math.round(ts[1]),calls:v.renderer.info.render.calls,tris:v.renderer.info.render.triangles});});
+ for(const [n,d,p,y,f] of [['usual58',58,.55,.4],['near22',22,.3,.4],['wood',16,.12,1.2],['far110',110,.6,.4]]){await ev(([d,p,y,w])=>{const o=w?window.__t:window.__o;window.__cam(o.x,o.z,d,p,y);},[d,p,y,n==='wood']);await wait(6000);await say(n+' '+await cost());await shot(n);}
+ for(const [n,k] of [['autumn',2],['winter',3]]){await ev(([k])=>{const g=window.__engine.game,s=g.state,b=window.__b??=window.__engine.view.biomeScene,t=b?.trees;if(t&&!t.__s){t.__s=t.sync.bind(t);t.sync=(n,c)=>t.__s(n,{...c,autumn:window.__k===2?.8:0,winter:window.__k===3?1:0,snow:window.__k===3?.8:0});}window.__k=k;window.__cam(window.__o.x+1,window.__o.z,40,.4,.4);},[k]);await wait(6000);await shot(n);}
+};
