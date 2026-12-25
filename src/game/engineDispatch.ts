@@ -1,5 +1,6 @@
 import {eraChoice} from './eras/shared/core';
 import {goReady} from './battle';
+import {tellPace} from './looseBody';
 import {ARRIVAL_RULES} from './civs/arrivals';
 import {introduceEveryone} from './societyRelations';
 import {workshopSalvageUnits} from './ruinsWorld';
@@ -63,6 +64,7 @@ import {beginMethodRecordTrade,cancelMethodRecordTrade} from './methodRecordTrad
 import {requestTownEquipment,townEquipmentKind,type TownEquipmentKind} from './townEquipment';
 import {beginDraftCartOrder,recoverDraftCart,setDraftCartPaused,cancelDraftCartOrder} from './draftCart';
 import {peaceOptions,sendPeace} from './campaign/terms';
+import {landOptions} from './campaign/land';
 import {answerEnvoy} from './deals/treaties';
 import {freePeople,rejectPeace,peaceOfferIssue} from './peace';
 import {acceptConquest,type ConquestChoice,type ConquestPeople} from './conquest';
@@ -152,6 +154,7 @@ export type EngineDispatchCommand=
  |{kind:'assault';unitIds:number[];targetId?:number;targetKind?:'unit'|'building'}
  |{kind:'soldier-life';unitIds:number[];order:'guard'|'patrol'|'drill'|'stand-down'|'disband'|'call-up'}
  |{kind:'form-up';unitIds:number[];formation:FormationKind}
+ |{kind:'pace';unitIds:number[];run:boolean}
  |{kind:'attack-town';unitIds:number[];hallId:number;goal:TownGoal}
  |{kind:'answer-defeat';frontId:number;answer:'yield'|'pay'|'fight'}
  |{kind:'begin-traded-teaching';learnerId:number;teacherId:number;siteId:number;methodId:ProductionRecipe;good:ResKind;qty:number}
@@ -330,6 +333,10 @@ export function applyEngineCommand(g:Game,command:EngineDispatchCommand,selectio
       if(fit.length){const x=fit.reduce((v,u)=>v+u.x,0)/fit.length,z=fit.reduce((v,u)=>v+u.z,0)/fit.length;for(const id of manGatesAndTowers(g,fit,x,z)){watch.add(id);n++;const u=fit.find(u=>u.id===id)!;u.order='hold';u.pillage=-1;u.target=null;}}}
      for(const u of units){if(watch.has(u.id)||u.type==='leader'||!u.militia&&u.type==='worker')continue;g.interruptMission(u);delete u.standingGuard;const r=assignGuardDuty(g,u.id,command.order==='guard'?'post':'patrol',u.x,u.z);if(r.accepted){u.order='hold';u.pillage=-1;u.target=null;n++;}else why=r.reason;}}
     return n?{accepted:true,reason:{guard:`${n} standing guard here`,patrol:`${n} on patrol round here`,drill:`${n} drilling`,'stand-down':`${n} back at work, arms kept ready`,disband:`${n} leaving the army`,'call-up':`${n} back under arms`}[command.order]}:no(why);
+   }
+   case 'pace':{
+    const units=command.unitIds.map(id=>g.state.units.find(u=>u.id===id&&u.team===0&&u.hp>0)).filter((u):u is NonNullable<typeof u>=>!!u);if(!units.length)return no('Select people first');
+    tellPace(g,units,command.run);return{accepted:true,reason:command.run?'They run':'They walk'};
    }
    case 'form-up':{
     const units=command.unitIds.map(id=>g.state.units.find(u=>u.id===id&&u.team===0&&u.hp>0)).filter((u):u is NonNullable<typeof u>=>!!u);
@@ -540,8 +547,8 @@ export function applyEngineCommand(g:Game,command:EngineDispatchCommand,selectio
    case 'accept-capitulation':return acceptCapitulation(g,command.frontId,command.outcome,0);
    case 'accept-conquest':return acceptConquest(g,command.frontId,command.choice,command.people);
    case 'declare-war':{const t=g.state.tribes.find(t=>t?.id===command.team);if(!t?.alive||t.id===0||t.id===3)return no('Nobody there to declare war on');if(societyRelation(g,0,t.id).hostile||t.hostile)return no(`Already at war with ${t.name}`);t.compactUntil=0;if(!declareSocietyHostility(g,0,t.id))return no('War cannot be declared on them');lifeEvent(g,0,`War was declared on ${t.name}.`);return{accepted:true,reason:`War is declared on ${t.name}`};}
-   case 'peace-terms':{const o=peaceOptions(g,0,command.team).find(o=>o.id===command.option);if(!o)return no('That can no longer be offered');const r=sendPeace(g,o.terms,0);return r.ok?{accepted:true,reason:r.reason}:no(r.reason);}
-   case 'answer-terms':return answerEnvoy(g,command.envoyId,command.accept)?{accepted:true,reason:command.accept?'Peace is made':'Their envoy goes home'}:no('Nobody waits for an answer');
+   case 'peace-terms':{const o=(g.isFoe(0,command.team)?peaceOptions(g,0,command.team):landOptions(g,command.team)).find(o=>o.id===command.option);if(!o)return no('That can no longer be offered');const r=sendPeace(g,o.terms,0);return r.ok?{accepted:true,reason:r.reason}:no(r.reason);}
+   case 'answer-terms':return answerEnvoy(g,command.envoyId,command.accept)?{accepted:true,reason:command.accept?'It is agreed':'Their envoy goes home'}:no('Nobody waits for an answer');
    case 'propose-peace':{const term=command.term??'whitePeace';return g.proposePeace(command.team,term)?{accepted:true,reason:'A messenger carries your offer of peace'}:no(peaceOfferIssue(g,command.team)??'Peace or a ceasefire can be offered to a known tribe you are at war with, at odds with, or have only just met');}
    case 'accept-peace':{const o=g.tribe(command.team)?.peaceOffer;if(!o||o.expires<=g.state.time)return no('There is no peace offer from them now');return g.resolvePeaceTerm(command.team,o.term)?{accepted:true,reason:'Peace accepted'}:no('They cannot agree to these terms right now');}
    case 'decline-peace':{if(!g.tribe(command.team)?.peaceOffer)return no('There is no peace offer from them now');rejectPeace(g,command.team);return{accepted:true,reason:'Peace offer declined'};}
@@ -694,7 +701,7 @@ export function isEngineDispatchCommand(value:unknown):value is EngineDispatchCo
   pause:{paused:bool},speed:{speed:validSimulationSpeed,resume:v=>v===undefined||bool(v)},
   move:{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=256&&Array.from(v).every(id)&&new Set(v).size===v.length,x:v=>typeof v==='number'&&Number.isFinite(v),z:v=>typeof v==='number'&&Number.isFinite(v),attackMove:v=>v===undefined||bool(v),sent:v=>v===undefined||v===true},
   attack:{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=256&&Array.from(v).every(id)&&new Set(v).size===v.length,targetId:id,targetKind:v=>v==='unit'||v==='building'},
-  'assault':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=256&&Array.from(v).every(id)&&new Set(v).size===v.length,targetId:optionalId,targetKind:v=>v===undefined||v==='unit'||v==='building'},'soldier-life':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=256&&Array.from(v).every(id)&&new Set(v).size===v.length,order:v=>['guard','patrol','drill','stand-down','disband','call-up'].includes(v as string)},'form-up':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=256&&Array.from(v).every(id)&&new Set(v).size===v.length,formation:v=>validFormationKind(v)},
+  'assault':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=256&&Array.from(v).every(id)&&new Set(v).size===v.length,targetId:optionalId,targetKind:v=>v===undefined||v==='unit'||v==='building'},'soldier-life':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=256&&Array.from(v).every(id)&&new Set(v).size===v.length,order:v=>['guard','patrol','drill','stand-down','disband','call-up'].includes(v as string)},'pace':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=256&&Array.from(v).every(id)&&new Set(v).size===v.length,run:v=>typeof v==='boolean'},'form-up':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=256&&Array.from(v).every(id)&&new Set(v).size===v.length,formation:v=>validFormationKind(v)},
   'attack-town':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=256&&Array.from(v).every(id)&&new Set(v).size===v.length,hallId:id,goal:isTownGoal},'answer-defeat':{frontId:id,answer:v=>v==='yield'||v==='pay'||v==='fight'},
   'band-word':{band:id,deal:v=>typeof v==='string'&&['stay','hire','land','ransom','rival'].includes(v),pay:v=>v==='food'||v==='coins',against:optionalId,foe:optionalId},'band-answer':{band:id,yes:bool},
   'clear-camp':{campId:id,count:v=>Number.isSafeInteger(v)&&Number(v)>0&&Number(v)<=64},

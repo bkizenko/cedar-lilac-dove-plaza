@@ -96,7 +96,7 @@ test('rule 13: every top-level HUD control has a dock; nothing floats',()=>{
  for(const gone of ['<Foldable','hw-testlab"','<ExplorationParties','<TradeExpeditions','<MinimapReopen','<VisitingTrader','className="hw-paused"'])assert.ok(!hud.includes(gone),`${gone} still mounted at the HUD root`);
  // and each has its dock: Alerts and News under the clock, Realm/Tips/tutorial in the main bar, status line above it, Journeys/Trader/Home in the map dock
  assert.match(hud,/<TimeCard[\s\S]*?tools=\{[\s\S]*?below=\{<NotesStack/);
- assert.match(hud,/<Dock [\s\S]*?realm=\{[\s\S]*?small=\{<><TipsToggle\/>\{engine&&<TutorialChip engine=\{engine\}\/>\}<\/>\}/);
+ assert.match(hud,/<Dock [\s\S]*?realm=\{[\s\S]*?small=\{engine&&<TutorialChip engine=\{engine\}\/>\}/);assert.match(rd('../src/ui/hearth/parts.tsx'),/<QuietRow place=\"dock\" items=\{\[[\s\S]*?id:'tips',item:<TipsToggle\/>/);
  assert.match(hud,/<div className="hw-status">[\s\S]*?<PlacementUndoChip engine=\{engine\} docked\/>[\s\S]*?<StartupHint[\s\S]*?<HearthIdleStory engine=\{engine\} season=\{hud\.season\} docked\/>/);
  assert.match(hud,/<HandleDock [^>]*menu=\{realmMenu\}[^>]*menuHost=\{realmHost\}[^>]*>\{engine&&<TutorialCard/);
  assert.match(hud,/<MapDock /);

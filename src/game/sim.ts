@@ -215,6 +215,7 @@ import {tickCaravanRoutes,recordCaravanDelivery,waitForCaravan} from './caravanR
 import {availableToPlanner,hasTaskCommitment} from './workCommitments';
 import {acceptWorkerCommand,resetCommandDiagnostics} from './commandGateway';
 import {BOAT_STRIDE} from './boatClasses';
+import {chosenShips,sailShips,shipsAssault,shipsHome} from './sea/orders';
 import {commandRiverboat,riverboatWaterPoint,riverboatAI,syncRiverboats,riverboatLoadSpeed,recallRiverboat} from './boats';
 import {copperStudyAI,developRivalCopper,pauseCopperStudy,tickCopperStudies} from './materialStudy';
 import {recordCampaign} from './campaignHistory';
@@ -327,6 +328,7 @@ import {fieldFed} from "./ladder/saltUses";
 import {unitCombatRole} from './combatDoctrine';
 import {runningPace} from './combatTuning';
 import {runPace,windedBlow} from './running';
+import {crowdSlots,keepLanes,ownWay,tellTwice} from './looseBody';
 import {blowCue,downCue,swingCue,tickFightCues} from './fightCues';
 import {strikeSide} from './strike';
 import {coverOf} from './siege/devices';
@@ -2375,11 +2377,15 @@ export class Game {
   }
 
   slotOffsets(units: Unit[], x: number, z: number, raiding = false) {
+    const slots=this.placesOf(units,x,z,raiding);keepLanes(units,slots,x,z);return slots;
+  }
+  private placesOf(units: Unit[], x: number, z: number, raiding: boolean) {
     const formed = assignCompanies(this, units, x, z, undefined, false, raiding);
     if (formed) return formed;
     const line =
       units.length >= 4 && units.every((u) => u.type !== "worker" && u.type !== "leader");
     if (!line) {
+      if(units.length>=4)return crowdSlots(units,x,z);
       const ring = Math.max(1, Math.ceil(Math.sqrt(units.length)));
       return units.map((_, i) => ({
         ox: ((i % ring) - (ring - 1) / 2) * 1.35,
@@ -2498,12 +2504,12 @@ export class Game {
     if (this.selectedBoat !== null) {
       const b = this.state.boats?.find(b => b.id === this.selectedBoat && b.hp > 0 && b.team === 0);
       if (!b) this.selectedBoat = null;
-      else { if (!b.captain) this.banner('Board residents before sailing', 3); else commandRiverboat(this, b.id, x, z); return; }
+      else { sailShips(this,chosenShips(this),{x,z},attackMove); return; }
     }
     const selected=this.selectedUnits().filter(u=>!u.prisoner);
     for(const u of selected)delete u.nextManualJob;
     if(!selected.length&&this.selectedUnits().some(u=>u.prisoner)){this.banner('Use prisoner escort or release actions for a person in custody',4);return;}
-    for(const id of new Set(selected.filter(u=>u.boat?.phase==='aboard').map(u=>u.boat!.id)))commandRiverboat(this,id,x,z);
+    const ships=chosenShips(this);if(ships.length)sailShips(this,ships,{x,z},attackMove);
     const units = selected.filter(u=>u.boat?.phase!=='aboard');
     if(selected.length&&!units.length)return;
     if (!units.length) {
@@ -2514,6 +2520,7 @@ export class Game {
     }
     // People who have broken do not hear orders until they rally.
     if(units.every(u=>isRouted(u))){this.banner('They have broken and will not listen until they rally',4);return;}
+    tellTwice(this,units,x,z);
     const slots = this.slotOffsets(units, x, z);
     units.forEach((u, i) => {
       if(isRouted(u))return;
@@ -2562,6 +2569,7 @@ export class Game {
 
   /** Attack: a named target, a place, or whoever is nearest in sight. Returns how many went. */
   issueAssault(target?:Unit|Building|{x:number;z:number}){
+    const ships=chosenShips(this);if(ships.length){const n=shipsAssault(this,ships,target);if(n)return n;}
     const units=this.selectedUnits().filter(u=>!u.prisoner&&!u.shelterId&&!u.boat&&!isDependent(this,u)&&fighter(u)&&!isRouted(u));if(!units.length)return 0;
     let at=target??nearestEnemy(this,units);if(!at)return 0;
     const owner=(at as Partial<Unit|Building>).team;if(owner!==undefined&&owner!==0&&owner!==3)this.makeHostile(owner);
@@ -2572,6 +2580,7 @@ export class Game {
   }
   /** Break off and go home together: the player's own order, by the same rule every people uses. */
   issueRetreat(){
+    const ships=chosenShips(this);if(ships.length)return shipsHome(this,ships);
     const units=this.selectedUnits().filter(u=>!u.prisoner&&!u.shelterId&&!u.boat&&!isDependent(this,u)&&fighter(u));
     if(!units.length)return 0;
     for(const u of units){delete u.standingGuard;releaseGuardDuty(this,u.id);}
@@ -5224,6 +5233,7 @@ export class Game {
             z: -(this.world.size/2) + (Math.floor(n / WALK) + 0.5) * cell,
           }));
           if(end===goal&&(u.haulage==="canoe"||this.walkable(tx,tz)))points.push({ x: tx, z: tz });
+          if(grid===this.walk)points=ownWay(this,u,points,cell);
           // Cache against the requested destination even when the route ends on
           // nearby dry ground. Re-keying to that fallback replanned every frame.
         } else {
