@@ -88,6 +88,12 @@ test('a hall one was told of, and work whose worker has left the world, never bl
  enableWildCraft(g);st.wildCraft=copy(g.state.wildCraft);delete g.state.wildCraft;const n=st.wildCraft.projects.length,gone=st.nextId++;
  st.wildCraft.projects.push({id:st.wildCraft.nextId++,team:0,recipe:'dressParts',actorId:gone,phase:'go',progress:0,startedAt:st.time,critterId:gone,held:{items:{},goods:{},food:{},wood:0,water:0},carried:{goods:{},items:{},food:{}},paused:true});
  const v=openGame(s);assert.equal(lastMends.list.length,0,JSON.stringify(lastMends.list));assert.equal(v.state.wildCraft.projects.length,n);assert.ok(v.state.observedSettlements.some(m=>m.witnessId===0));});
+test('unfinished work of someone who has changed sides, and a scout with nothing to tell, never block a save',()=>{const s=copy(raw),st=s.state,u=st.units.find(u=>u.team===0);
+ enableWildCraft(g);st.wildCraft=copy(g.state.wildCraft);delete g.state.wildCraft;const n=st.wildCraft.projects.length,id=st.wildCraft.nextId++;
+ st.wildCraft.stock={0:{salt:3}};u.team=1;u.wildWorkId=id;u.wildWorkPaused=true;u.structureReportCargo=[];
+ st.wildCraft.projects.push({id,team:0,recipe:'gatherSalt',actorId:u.id,phase:'go',progress:0,startedAt:st.time,x:1,z:1,held:{items:{},goods:{},food:{},wood:0,water:0},carried:{goods:{},items:{},food:{}},paused:true});
+ validateGameSave(copy(s));const v=openGame(s);assert.equal(lastMends.list.length,0,JSON.stringify(lastMends.list));assert.equal(v.state.wildCraft.projects.length,n);assert.equal(v.state.wildCraft.stock[0].salt,3,'what the village had in store stays');
+ const who=v.state.units.find(x=>x.id===u.id);assert.equal(who.wildWorkId,undefined);assert.equal(who.structureReportCargo,undefined);});
 test('ground with five things to say about it is still ground a house can stand on',()=>{
  const site={v:1,tier:'moderate',foundation:'pad',slope:7,fall:.63,extraWork:1.7,wood:2,stone:3,tags:['Slip risk','Natural shelf','Hollow: frost','Broken ground','Sun slope']};
  assert.ok(validSiteRecord(site));assert.ok(!validSiteRecord({...site,tags:['Slip risk','Slip risk']}));assert.ok(!validSiteRecord({...site,tags:['nonsense']}));

@@ -563,7 +563,7 @@ function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[
   if(!validPracticalHelpers(s))fail("validPracticalHelpers");
   if(!validTradeIntelState(s))fail("validTradeIntelState");
   if(Array.isArray(s.tribes))trimOrigins(s.tribes);
-  if(Array.isArray(s.units)){dropStaleJourneys(s.units,s);dropLostWildWork(s);}
+  if(Array.isArray(s.units)){dropStaleJourneys(s.units,s);dropLostWildWork(s);for(const u of s.units)if(Array.isArray(u?.structureReportCargo)&&!u.structureReportCargo.length)delete u.structureReportCargo;/* nothing to tell */}
   if(!strict)restoreOrphanFibreWork(s);
   if(!validFibreState(s))fail("validFibreState");
   if(!strict)restoreProductionLinks(s);
