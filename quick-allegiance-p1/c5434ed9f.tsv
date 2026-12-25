@@ -1,0 +1,129 @@
+typecheck	ok
+probe-2002-800.test.mjs	FAILED
+probe-2002-800.test.mjs	TAP version 13
+probe-2002-800.test.mjs	# not ok P 1.0 Skoldar:7/10 res 303 stage 2 | Kruthur:8/18 res 538 stage undefined | Darurith:9/23 res 195 stage undefined
+probe-2002-800.test.mjs	# 1.5 Skoldar:10/10 res 280 stage 2 | Kruthur:11/28 res 65 stage undefined | Darurith:8/23 res 236 stage undefined
+probe-2002-800.test.mjs	# 2.0 Skoldar:10/10 res 422 stage 2 | Kruthur:10/28 res 754 stage 2 | Darurith:10/23 res 268 stage 2
+probe-2002-800.test.mjs	# 2.5 Skoldar:11/10 res 200 stage 2 | Kruthur:16/28 res 195 stage 2 | Darurith:10/23 res 84 stage 2
+probe-2002-800.test.mjs	# 3.0 Skoldar:10/18 res 264 stage 2 | Kruthur:22/28 res 364 stage 2 | Darurith:12/23 res 368 stage 2
+probe-2002-800.test.mjs	# 3.5 Skoldar:10/18 res 132 stage 2 | Kruthur:24/28 res 170 stage 2 | Darurith:12/23 res 167 stage 2
+probe-2002-800.test.mjs	# 4.0 Skoldar:10/18 res 265 stage 2 | Kruthur:29/28 res 476 stage 2 | Darurith:15/23 res 210 stage 2
+probe-2002-800.test.mjs	# player y1 {"foresees hunger":2,"open":1,"BORN":1,"reserve":1}
+probe-2002-800.test.mjs	# rival y1 {"open":5,"BORN":5,"floor 60-100%":2,"foresees hunger":6}
+probe-2002-800.test.mjs	# rival y2 {"foresees hunger":2,"floor 60-100%":3,"reserve":12,"open":3,"BORN":3}
+probe-2002-800.test.mjs	# player y2 {"no bed":2}
+probe-2002-800.test.mjs	# player y3 {"no bed":3,"BORN":1}
+probe-2002-800.test.mjs	# rival y3 {"reserve":11,"open":6,"BORN":5,"foresees hunger":1}
+probe-2002-800.test.mjs	# rival y4 {"floor 60-100%":3,"reserve":13,"foresees hunger":1,"open":3,"BORN":4,"no bed":1}
+probe-2002-800.test.mjs	# player y4 {"reserve":3}
+probe-2002-800.test.mjs	# Subtest: x
+probe-2002-800.test.mjs	ok 1 - x
+probe-2002-800.test.mjs	  ---
+probe-2002-800.test.mjs	  duration_ms: 507787.348991
+probe-2002-800.test.mjs	  type: 'test'
+probe-2002-800.test.mjs	  ...
+probe-2002-800.test.mjs	1..1
+probe-2002-800.test.mjs	# tests 1
+probe-2002-800.test.mjs	# suites 0
+probe-2002-800.test.mjs	# pass 1
+probe-2002-800.test.mjs	# fail 0
+probe-2002-800.test.mjs	# cancelled 0
+probe-2002-800.test.mjs	# skipped 0
+probe-2002-800.test.mjs	# todo 0
+probe-2002-800.test.mjs	# duration_ms 508005.593208
+probe-2001-800.test.mjs	FAILED
+probe-2001-800.test.mjs	TAP version 13
+probe-2001-800.test.mjs	# not ok P 1.0 Skoldar:13/20 res 381 stage 2 | Brorurora:7/18 res 575 stage undefined | Vauruk:9/23 res 528 stage undefined
+probe-2001-800.test.mjs	# 1.5 Skoldar:17/20 res 350 stage 2 | Brorurora:8/18 res 181 stage 1 | Vauruk:9/23 res 372 stage undefined
+probe-2001-800.test.mjs	# 2.0 Skoldar:21/30 res 575 stage 2 | Brorurora:8/18 res 330 stage 2 | Vauruk:10/23 res 17 stage undefined
+probe-2001-800.test.mjs	# 2.5 Skoldar:31/30 res 312 stage 2 | Brorurora:8/18 res 77 stage 2 | Vauruk:7/23 res 18 stage undefined
+probe-2001-800.test.mjs	# 3.0 Skoldar:35/40 res 395 stage 2 | Brorurora:10/23 res 388 stage 2 | Vauruk:16/23 res 399 stage 2
+probe-2001-800.test.mjs	# 3.5 Skoldar:38/40 res 77 stage 2 | Brorurora:11/23 res 38 stage 2 | Vauruk:15/28 res 24 stage 2
+probe-2001-800.test.mjs	# 4.0 Skoldar:43/40 res 335 stage 2 | Brorurora:17/28 res 269 stage 2 | Vauruk:15/28 res 209 stage 2
+probe-2001-800.test.mjs	# player y1 {"floor 60-100%":3,"BORN":3,"reserve":1}
+probe-2001-800.test.mjs	# rival y1 {"open":8,"BORN":5,"floor 60-100%":3,"foresees hunger":4}
+probe-2001-800.test.mjs	# rival y2 {"foresees hunger":4,"floor 60-100%":9,"floor":3,"reserve":10,"open":1,"BORN":1}
+probe-2001-800.test.mjs	# player y2 {"reserve":1,"open":1,"BORN":1}
+probe-2001-800.test.mjs	# rival y3 {"foresees hunger":2,"reserve":9,"open":4,"BORN":4}
+probe-2001-800.test.mjs	# player y3 {"open":2,"BORN":5,"no bed":2,"floor 60-100%":2}
+probe-2001-800.test.mjs	# rival y4 {"open":3,"BORN":3,"floor 60-100%":1,"reserve":14,"foresees hunger":3}
+probe-2001-800.test.mjs	# player y4 {"reserve":2,"floor 60-100%":2,"BORN":4,"no bed":3}
+probe-2001-800.test.mjs	# Subtest: x
+probe-2001-800.test.mjs	ok 1 - x
+probe-2001-800.test.mjs	  ---
+probe-2001-800.test.mjs	  duration_ms: 539735.559447
+probe-2001-800.test.mjs	  type: 'test'
+probe-2001-800.test.mjs	  ...
+probe-2001-800.test.mjs	1..1
+probe-2001-800.test.mjs	# tests 1
+probe-2001-800.test.mjs	# suites 0
+probe-2001-800.test.mjs	# pass 1
+probe-2001-800.test.mjs	# fail 0
+probe-2001-800.test.mjs	# cancelled 0
+probe-2001-800.test.mjs	# skipped 0
+probe-2001-800.test.mjs	# todo 0
+probe-2001-800.test.mjs	# duration_ms 539896.931531
+probe-2004-800.test.mjs	FAILED
+probe-2004-800.test.mjs	TAP version 13
+probe-2004-800.test.mjs	# not ok P 1.0 Skoldar:12/23 res 361 stage 2 | Halur:12/23 res 79 stage undefined | Dorurath:12/23 res 377 stage 1
+probe-2004-800.test.mjs	# 1.5 Skoldar:14/23 res 312 stage 2 | Halur:12/23 res 47 stage undefined | Dorurath:12/23 res 204 stage 1
+probe-2004-800.test.mjs	# 2.0 Skoldar:18/28 res 1001 stage 2 | Halur:9/23 res 389 stage 2 | Dorurath:12/23 res 293 stage 2
+probe-2004-800.test.mjs	# 2.5 Skoldar:25/33 res 260 stage 2 | Halur:8/23 res 420 stage 2 | Dorurath:12/23 res 132 stage 2
+probe-2004-800.test.mjs	# 3.0 Skoldar:31/33 res 187 stage 2 | Halur:14/23 res 767 stage 2 | Dorurath:13/23 res 584 stage 2
+probe-2004-800.test.mjs	# 3.5 Skoldar:31/33 res 25 stage 2 | Halur:15/23 res 382 stage 2 | Dorurath:16/28 res 18 stage 2
+probe-2004-800.test.mjs	# 4.0 Skoldar:31/38 res 141 stage 2 | Halur:17/28 res 203 stage 2 | Dorurath:16/28 res 55 stage 2
+probe-2004-800.test.mjs	# player y1 {"foresees hunger":1,"open":1,"BORN":3,"floor 60-100%":2}
+probe-2004-800.test.mjs	# rival y1 {"open":6,"BORN":5,"foresees hunger":8}
+probe-2004-800.test.mjs	# rival y2 {"foresees hunger":10,"floor 60-100%":3,"reserve":14}
+probe-2004-800.test.mjs	# player y2 {"reserve":1,"open":1,"BORN":1}
+probe-2004-800.test.mjs	# player y3 {"open":3,"BORN":3,"foresees hunger":2}
+probe-2004-800.test.mjs	# rival y3 {"floor 60-100%":9,"reserve":7,"floor":4,"open":3,"BORN":2}
+probe-2004-800.test.mjs	# rival y4 {"open":1,"BORN":1,"floor 60-100%":5,"reserve":14,"foresees hunger":3}
+probe-2004-800.test.mjs	# player y4 {"reserve":6}
+probe-2004-800.test.mjs	# Subtest: x
+probe-2004-800.test.mjs	ok 1 - x
+probe-2004-800.test.mjs	  ---
+probe-2004-800.test.mjs	  duration_ms: 540414.171331
+probe-2004-800.test.mjs	  type: 'test'
+probe-2004-800.test.mjs	  ...
+probe-2004-800.test.mjs	1..1
+probe-2004-800.test.mjs	# tests 1
+probe-2004-800.test.mjs	# suites 0
+probe-2004-800.test.mjs	# pass 1
+probe-2004-800.test.mjs	# fail 0
+probe-2004-800.test.mjs	# cancelled 0
+probe-2004-800.test.mjs	# skipped 0
+probe-2004-800.test.mjs	# todo 0
+probe-2004-800.test.mjs	# duration_ms 540561.21617
+probe-2003-800.test.mjs	FAILED
+probe-2003-800.test.mjs	TAP version 13
+probe-2003-800.test.mjs	# not ok P 1.0 Skoldar:9/15 res 340 stage 2 | Yaeranith:8/18 res 391 stage undefined | Kraulith:13/23 res 92 stage undefined
+probe-2003-800.test.mjs	# 1.5 Skoldar:9/15 res 337 stage 2 | Yaeranith:13/23 res 136 stage undefined | Kraulith:13/23 res 0 stage undefined
+probe-2003-800.test.mjs	# 2.0 Skoldar:15/15 res 572 stage 2 | Yaeranith:12/23 res 243 stage undefined | Kraulith:12/23 res 103 stage 2
+probe-2003-800.test.mjs	# 2.5 Skoldar:16/15 res 200 stage 2 | Yaeranith:12/23 res 182 stage undefined | Kraulith:12/23 res 23 stage 2
+probe-2003-800.test.mjs	# 3.0 Skoldar:16/15 res 588 stage 2 | Yaeranith:11/23 res 233 stage 1 | Kraulith:12/23 res 120 stage 2
+probe-2003-800.test.mjs	# 3.5 Skoldar:20/20 res 315 stage 2 | Yaeranith:11/23 res 182 stage 1 | Kraulith:12/23 res 25 stage 2
+probe-2003-800.test.mjs	# 4.0 Skoldar:22/20 res 539 stage 2 | Yaeranith:11/25 res 201 stage 1 | Kraulith:13/23 res 368 stage 2
+probe-2003-800.test.mjs	# player y1 {"foresees hunger":1,"floor 60-100%":1,"BORN":2,"reserve":1,"open":1}
+probe-2003-800.test.mjs	# rival y1 {"open":7,"BORN":2,"floor 60-100%":3,"foresees hunger":7,"floor":1,"reserve":2}
+probe-2003-800.test.mjs	# rival y2 {"reserve":20,"floor 60-100%":1,"foresees hunger":2,"open":1,"BORN":1}
+probe-2003-800.test.mjs	# player y2 {"reserve":1,"open":1,"BORN":1}
+probe-2003-800.test.mjs	# rival y3 {"reserve":27}
+probe-2003-800.test.mjs	# player y3 {"no bed":3,"BORN":2}
+probe-2003-800.test.mjs	# rival y4 {"reserve":21,"foresees hunger":3,"floor 60-100%":2}
+probe-2003-800.test.mjs	# player y4 {"floor 60-100%":1,"BORN":3,"no bed":2}
+probe-2003-800.test.mjs	# Subtest: x
+probe-2003-800.test.mjs	ok 1 - x
+probe-2003-800.test.mjs	  ---
+probe-2003-800.test.mjs	  duration_ms: 541340.300534
+probe-2003-800.test.mjs	  type: 'test'
+probe-2003-800.test.mjs	  ...
+probe-2003-800.test.mjs	1..1
+probe-2003-800.test.mjs	# tests 1
+probe-2003-800.test.mjs	# suites 0
+probe-2003-800.test.mjs	# pass 1
+probe-2003-800.test.mjs	# fail 0
+probe-2003-800.test.mjs	# cancelled 0
+probe-2003-800.test.mjs	# skipped 0
+probe-2003-800.test.mjs	# todo 0
+probe-2003-800.test.mjs	# duration_ms 541470.076674
