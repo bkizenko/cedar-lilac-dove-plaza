@@ -1,0 +1,37 @@
+typecheck	ok
+sea-ponds.test.mjs	ok	# pass 2
+sea-raiders.test.mjs	ok	# pass 3
+naval-fleet.test.mjs	FAILED
+naval-fleet.test.mjs	not ok 5 - boarding: real crews hit real crews through the damage path; capture moves the hull and one boarder; a prize with no harbour is scuttled
+naval-fleet.test.mjs	  ---
+naval-fleet.test.mjs	  duration_ms: 1015.363769
+naval-fleet.test.mjs	  type: 'test'
+naval-fleet.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/naval-fleet.test.mjs:106:1'
+naval-fleet.test.mjs	  failureType: 'testCodeFailure'
+naval-fleet.test.mjs	  error: 'defenders were actually hurt'
+naval-fleet.test.mjs	  code: 'ERR_ASSERTION'
+naval-fleet.test.mjs	  name: 'AssertionError'
+naval-fleet.test.mjs	  expected: true
+naval-fleet.test.mjs	  actual: false
+naval-fleet.test.mjs	  operator: '=='
+naval-fleet.test.mjs	  stack: |-
+naval-fleet.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/naval-fleet.test.mjs:119:9)
+naval-fleet.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+riverboats.test.mjs	ok	# pass 8
+sea-harbour.test.mjs	ok	# pass 5
+sea-war.test.mjs	ok	# pass 14
+water-highway.test.mjs	ok	# pass 5
+commerce.test.mjs	ok	# pass 7
+deals.test.mjs	ok	# pass 12
+mass-raid.test.mjs	ok	# pass 7
+trade-needs.test.mjs	ok	# pass 27
+coastal-trade.test.mjs	ok	# pass 9
+boat-real-shore.test.mjs	ok	# pass 2
+foreign-boat-attack.test.mjs	ok	# pass 5
+save-always-opens.test.mjs	ok	# pass 15
+raider-bands.test.mjs	ok	# pass 17
+road-and-shipwright.test.mjs	ok	# pass 10
+ships-sections.test.mjs	ok	# pass 6
+land-trade-carriers.test.mjs	ok	# pass 3
+naval-owner-controls.test.mjs	ok	# pass 4
+rival-invasion.test.mjs	ok	# pass 13
