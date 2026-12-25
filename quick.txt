@@ -1,0 +1,14 @@
+scripts/air.test.mjs
+scripts/guns.test.mjs
+scripts/firearms.test.mjs
+scripts/battle.test.mjs
+scripts/battle-field.test.mjs
+scripts/battle-sandbox.test.mjs
+scripts/arrows-shields.test.mjs
+scripts/archery-drill.test.mjs
+scripts/people-human.test.mjs
+scripts/people-blocks.test.mjs
+scripts/battle-craft.test.mjs
+scripts/priority-defense.test.mjs
+scripts/post-defense-work.test.mjs
+scripts/formation-gating.test.mjs
