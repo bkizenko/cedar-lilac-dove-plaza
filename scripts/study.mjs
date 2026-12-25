@@ -41,8 +41,9 @@ for(const t of g.state.tribes)if(t&&t.id!==3&&t.alive){const c=g.campOf(t.id);pu
 // every war: who became whose enemy and what in the game did it; each campaign from its first scout to its end, with what it cost; and, twice a year, why each people is not at war.
 PEACE_LOG.made=(q,s)=>put({e:'treaty',y:at(),who:nm(q.to),from:nm(q.from),terms:Object.keys(q).filter(k=>['pay','tribute','town'].includes(k)).join('+')||'stop',stood:+s.toFixed(2)});
 HOSTILITY.seen=(a,b)=>put({e:'enemies',y:at(),t:a,who:nm(a),other:nm(b),by:(new Error().stack??'').split('\n').slice(2,9).map(l=>/at (?:Module\.|_?Game\.)?([\w.$]+) .*\/([\w-]+)\.ts/.exec(l)).filter(Boolean).map(m=>m[2]+'.'+m[1]).filter(x=>!/societyRelations/.test(x)).slice(0,4)});
-const campaigns=new Map();let asked=0;
+const campaigns=new Map();let asked=0,scoutLook=0;
 function wars2(s,before,now){
+ if(s.time>=scoutLook){scoutLook=s.time+60;for(const c of s.rivalInvasion?.campaigns??[])if(c.phase==='scouting'){const u=s.units.find(u=>u.id===c.scoutId),h=s.buildings.find(b=>b.id===c.hallId);put({e:'scout',y:at(),id:c.id,t:c.team,n:c.scouts??1,saw:!!c.survey,...(u?{hp:Math.round(u.hp),left:h?Math.round(Math.hypot(u.x-h.x,u.z-h.z)):undefined,home:Math.round(Math.hypot(u.x-g.campOf(c.team).x,u.z-g.campOf(c.team).z)),o:u.order,why:(u.workReason??'').slice(0,60),at:u.target&&(u.target.type??u.target.kind),stuck:Math.round(u.stuckT??0),em:u.emergency?.kind}:{gone:true})});}}
  for(const c of s.rivalInvasion?.campaigns??[]){let w=campaigns.get(c.id);if(!w)campaigns.set(c.id,w={phase:'',lost:0,killed:0,walls:0,hp:0});
   if(['marching','siege'].includes(c.phase))for(const [id,u] of before)if(!now.has(id)&&u.hp<=0){if(c.armyIds.includes(id))w.lost++;else if(u.team===c.target)w.killed++;}
   if(w.phase!==c.phase){w.phase=c.phase;const forts=s.buildings.filter(b=>b.team===c.target&&b.hp>0&&['palisade','stonewall','gate'].includes(b.type)&&Math.hypot(b.x-c.x,b.z-c.z)<90).length;
