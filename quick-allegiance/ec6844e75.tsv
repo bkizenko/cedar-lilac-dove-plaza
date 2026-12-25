@@ -1,0 +1,40 @@
+typecheck	ok
+communities.test.mjs	FAILED
+coastal-strategy.test.mjs	ok	# pass 2
+npc-sea-native.test.mjs	ok	# pass 1
+strategy-land.test.mjs	FAILED
+outpost-towns.test.mjs	ok	# pass 7
+settle-overseas.test.mjs	FAILED
+settle-overseas.test.mjs	not ok 2 - settlers go down to the ship, cross, and found a town with the timber they brought
+settle-overseas.test.mjs	  ---
+settle-overseas.test.mjs	  duration_ms: 20962.086051
+settle-overseas.test.mjs	  type: 'test'
+settle-overseas.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settle-overseas.test.mjs:29:1'
+settle-overseas.test.mjs	  failureType: 'testCodeFailure'
+settle-overseas.test.mjs	  error: 'a hall stands on the far shore'
+settle-overseas.test.mjs	  code: 'ERR_ASSERTION'
+settle-overseas.test.mjs	  name: 'AssertionError'
+settle-overseas.test.mjs	  expected: true
+settle-overseas.test.mjs	  operator: '=='
+settle-overseas.test.mjs	  stack: |-
+settle-overseas.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settle-overseas.test.mjs:34:86)
+settle-overseas.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+settle-overseas.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+settle-overseas.test.mjs	--
+settle-overseas.test.mjs	not ok 5 - a save made at sea opens at sea, and the voyage goes on
+settle-overseas.test.mjs	  ---
+settle-overseas.test.mjs	  duration_ms: 464.744598
+settle-overseas.test.mjs	  type: 'test'
+settle-overseas.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settle-overseas.test.mjs:47:1'
+settle-overseas.test.mjs	  failureType: 'testCodeFailure'
+settle-overseas.test.mjs	  error: "Cannot read properties of undefined (reading 'tribes')"
+settle-overseas.test.mjs	  code: 'ERR_TEST_FAILURE'
+settle-overseas.test.mjs	  name: 'TypeError'
+settle-overseas.test.mjs	  stack: |-
+settle-overseas.test.mjs	    reconcileForSave (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/game/persistence.ts:206:23)
+settle-overseas.test.mjs	    encodeGame (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/game/persistence.ts:180:3)
+settle-overseas.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settle-overseas.test.mjs:49:21)
+settle-overseas.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+settle-overseas.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+rival-sea-exploration.test.mjs	ok	# pass 16
+save-always-opens.test.mjs	ok	# pass 15
