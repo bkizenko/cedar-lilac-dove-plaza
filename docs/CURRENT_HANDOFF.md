@@ -1,5 +1,7 @@
 # Continue Hearthwild here
 
+**Dec 25 · Automatic militia hunting.** [Herd and injury checks](playtests/auto-hunt-safety-dec25/README.md) cover the cause observed in 2940’s pre-alarm hunt. Automatic militia now leave larger defensive herds alone and a badly wounded hunter takes a reachable escape. Next rerun the exact cooking and renewed-alarm sequence. C00 stays open.
+
 **Dec 25 · Post-raid food and stone.** [Load records, two replays and checks](playtests/defense-cargo-dec25/README.md). The observer missed farm and quarry work. 3374 delivered 80 food and 5529 delivered 12 stone. A second raid during cooking showed two original makers delivering 48 cooked fish. Neither full run passes. Original timing interrupted flour and clothing only. In the cooking run 2940 died with a mammoth injury. Next trace 2940's encounter and distinguish automatic hunting from a new alarm. C00 open. No live change, keep 8126 on 73021bda.
 
 **Dec 25 · Returning trader and the second alarm.** [Two-town replay, 74 checks and Chrome](playtests/defense-interruption-dec25/README.md). Host and visitor exchanged zero hits, down from 25. All six weapons returned. The interrupted clothing order finished 11.5 seconds earlier. The replay still fails fresh gathering and shows no ready food from the returning makers. Next trace 5529 through cargo delivery and 5631 through reassignment and the next call. C00 open. Keep 8126 on 73021bda.

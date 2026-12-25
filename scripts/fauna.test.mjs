@@ -1,7 +1,7 @@
 // FAUNA1: era/zone fauna table, placement, aggressive and defensive tempers, courage gate, yields, injuries cause, flag gating, save round trip.
 import test from 'node:test';import assert from 'node:assert/strict';
 import {Game} from '../src/game/sim.ts';
-import {encodeGame,decodeGame} from '../src/game/persistence.ts';
+import {encodeGame,decodeGame,validateGameSnapshotForWrite} from '../src/game/persistence.ts';
 import {FAUNA,FAUNA_IDS,VULNERABLE_FAUNA_IDS,FAUNA_SPECIES_IDS,faunaAvailableAt,faunaForZone,zonesAt,faunaSpec} from '../src/game/fauna.ts';
 import {tickMegafauna,megafaunaEnabled,faunaCensus,worldAge,courageOf,braveEnough,provokeFauna,MEGAFAUNA_RULES} from '../src/game/megafauna.ts';
 import {strikeAnimal,CARCASS_MEAT,CARCASS_HIDES,carcassBones,carcassIvory,carcassStateIssue} from '../src/game/hunting.ts';
@@ -140,4 +140,60 @@ test('save round trip keeps the state; old saves without it load clean', () => {
  const g2=decodeGame(encodeGame(g));assert.ok(g2.state.megafauna);assert.equal(g2.state.megafauna.placed,true);
  assert.deepEqual(faunaCensus(g2),faunaCensus(g));
  const off=fresh(4242,'continents',{});const o2=decodeGame(encodeGame(off));assert.equal(o2.state.megafauna,undefined);
+});
+
+function automaticHerdEncounter(){
+ const g=fresh(4242),p=spot(g);
+ const hunters=g.state.units.filter(u=>u.team===0&&u.hp>0).slice(0,3);
+ assert.equal(hunters.length,3);
+ for(const u of g.state.units)if(Math.hypot(u.x-p.x,u.z-p.z)<70)u.x+=400;
+ for(const [i,u] of hunters.entries()){
+  Object.assign(u,{type:'spearman',militia:true,hp:92,maxHp:92,x:p.x-i*7,z:p.z,y:g.height(p.x-i*7,p.z)});
+ }
+ const hunter=hunters[0],herd=put(g,'mammoth',p.x+2,p.z,6);
+ Object.assign(hunter,{autoDefenseHunt:true,job:'food',jobLock:true,huntOnly:true,order:'gather',node:herd[0]});
+ return {g,hunter,herd};
+}
+
+test('automatic militia leave a larger defensive herd alone even when a direct hunt would be brave enough',()=>{
+ const {g,hunter,herd}=automaticHerdEncounter();
+ assert.ok(courageOf(g,hunter,3)>=MEGAFAUNA_RULES.courage.needed[2]);
+ assert.equal(braveEnough(g,hunter,herd[0]),false);
+ delete hunter.autoDefenseHunt;
+ assert.equal(braveEnough(g,hunter,herd[0]),true,'the direct hunt retains its existing courage requirement');
+ hunter.autoDefenseHunt=true;
+ for(const animal of herd.slice(1))animal.x+=MEGAFAUNA_RULES.herdMetres+1;
+ assert.equal(braveEnough(g,hunter,herd[0]),true,'a fit, brave automatic hunter can still take on a lone animal');
+});
+
+test('a critically wounded automatic hunter withdraws instead of striking a charging herd again',()=>{
+ const {g,hunter,herd}=automaticHerdEncounter();
+ const target=herd[0],health=target.hp;
+ hunter.hp=4;
+ provokeFauna(g,target,hunter.id);
+ assert.equal(herd.filter(c=>g.state.megafauna.charges[c.id]?.t===hunter.id).length,6);
+ tickMegafauna(g,.5);
+ assert.equal(hunter.order,'move');
+ assert.equal(hunter.node,null);
+ assert.equal(hunter.job,'food');assert.equal(hunter.jobLock,true);assert.equal(hunter.militia,true);
+ assert.match(hunter.workReason,/Fleeing/);
+ assert.equal(target.hp,health,'the withdrawing hunter does not strike the herd again');
+ assert.equal(hunter.hp,4);
+ const saved=encodeGame(g);
+ validateGameSnapshotForWrite(saved);
+ const restored=decodeGame(saved).state.units.find(u=>u.id===hunter.id);
+ assert.equal(restored.order,'move');assert.equal(restored.node,null);
+ assert.equal(restored.hp,4);assert.equal(restored.militia,true);
+ assert.equal(restored.autoDefenseHunt,true);assert.equal(restored.job,'food');assert.equal(restored.jobLock,true);
+});
+
+test('a critically wounded explicitly ordered spearman still fights back under the existing rules',()=>{
+ const {g,hunter,herd}=automaticHerdEncounter();
+ delete hunter.autoDefenseHunt;
+ hunter.hp=4;
+ const target=herd[0],health=target.hp;
+ provokeFauna(g,target,hunter.id);
+ tickMegafauna(g,.5);
+ assert.ok(target.hp<health);
+ assert.equal(hunter.order,'gather');
 });

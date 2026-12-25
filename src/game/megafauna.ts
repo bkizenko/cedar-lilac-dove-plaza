@@ -31,7 +31,7 @@ import {isDependent} from './settlement';
 export const MEGAFAUNA_RULES=Object.freeze({
  version:1,acquireSeconds:.5,calmSeconds:20,/** a herd that has driven someone off leaves people alone this long */satisfiedSeconds:90,maxCharges:48,maxHits:48,hitRecentSeconds:8,
  /** metres from any camp: nothing aggressive is placed nearer, so a plain start is safe */campClearAggressive:120,campClear:85,
- spawnAttempts:420,herdSpread:6,/** herds scale with world size over this reference */sizeRef:1560,
+ spawnAttempts:420,herdSpread:6,hunterRetreatHealth:.4,helpMetres:10,/** herds scale with world size over this reference */sizeRef:1560,
  /** isolated landmass: at least this many walk cells, and no camp on it */islandMinCells:60,
  /** provoking a defensive herd: members within this many metres join the charge */herdMetres:32,
  /** courage 0..1: weight of body, weapon, hunting and fighting practice; thresholds per danger level; armed hunters in reach of one animal who make it a party */
@@ -106,9 +106,27 @@ export function courageOf(g:Game,u:Unit,party=1):number{
 export function partyAround(g:Game,u:Unit,x:number,z:number):number{
  let n=0;for(const p of g.state.units)if(p.hp>0&&p.team===u.team&&!p.boat&&!p.shelterId&&armed(p)&&Math.hypot(p.x-x,p.z-z)<=R.courage.partyMetres)n++;return n;
 }
+function automaticMilitiaHunter(u:Unit){
+ return u.autoDefenseHunt&&u.huntOnly&&u.militia&&!u.stationOnArrival&&!u.standingGuard&&!u.prisoner&&!u.escortId&&!u.emergency&&!u.demobilizing&&!u.recalled;
+}
+function tooHurtToHunt(u:Unit,spec:FaunaSpec){
+ return u.hp<u.maxHp*R.hunterRetreatHealth||u.hp<=spec.damage;
+}
+function hasHerdSupport(g:Game,u:Unit,c:Critter,spec:FaunaSpec){
+ let nearby=1;
+ for(const helper of g.state.units){
+  if(helper!==u&&helper.team===u.team&&inScope(helper)&&armed(helper)&&!tooHurtToHunt(helper,spec)&&
+    Math.hypot(helper.x-c.x,helper.z-c.z)<=R.helpMetres)nearby++;
+ }
+ for(const animal of g.state.wildlife){
+  if(animal.hp>0&&animal.species===c.species&&Math.hypot(animal.x-c.x,animal.z-c.z)<=R.herdMetres&&--nearby<0)return false;
+ }
+ return true;
+}
 /** May this person start hunting this living animal? Danger 0 always; others need courage for their level. */
 export function braveEnough(g:Game,u:Unit,c:Critter):boolean{
  if(!g.state.megafauna)return true;const spec=faunaSpec(c.species);if(!spec||spec.danger===0)return true;
+ if(automaticMilitiaHunter(u)&&(tooHurtToHunt(u,spec)||spec.danger>=2&&spec.temper==='defensive'&&!hasHerdSupport(g,u,c,spec)))return false;
  return courageOf(g,u,partyAround(g,u,c.x,c.z))>=R.courage.needed[spec.danger];
 }
 
@@ -131,6 +149,14 @@ function noteHit(g:Game,st:MegafaunaState,u:Unit,by:string){st.hits.push({u:u.id
 export function recentAnimalHit(g:Game,unitId:number):string|undefined{
  const st=g.state.megafauna;if(!st)return undefined;for(let i=st.hits.length-1;i>=0;i--){const h=st.hits[i];if(h.u===unitId&&g.state.time-h.at<=R.hitRecentSeconds)return h.by;}return undefined;
 }
+function fleeSpot(g:Game,u:Unit,c:Critter,requireEscape:boolean){
+ const a=Math.atan2(u.x-c.x,u.z-c.z),distance=Math.hypot(u.x-c.x,u.z-c.z);
+ for(const turn of [0,.7,-.7,1.3,-1.3]){
+  const p=g.nearestWalk(u,u.x+Math.sin(a+turn)*R.fleeMetres,u.z+Math.cos(a+turn)*R.fleeMetres);
+  if(p&&(!requireEscape||Math.hypot(p.x-c.x,p.z-c.z)>distance+1)&&g.workBoard.connected(g,u.x,u.z,p.x,p.z))return p;
+ }
+ return requireEscape?undefined:g.campOf(u.team);
+}
 /** Acquire pass (twice a second): hostile animals notice people in range; people choose to stand or flee. */
 function acquire(g:Game,st:MegafaunaState){
  const t=g.state.time;
@@ -148,13 +174,19 @@ function acquire(g:Game,st:MegafaunaState){
   const c=g.state.wildlife.find(a=>a.id===Number(key)),u=g.state.units.find(p=>p.id===ch.t);if(!c||!u||c.hp<=0||!inScope(u))continue;
   const spec=faunaSpec(c.species)!,d=Math.hypot(u.x-c.x,u.z-c.z);
   const brave=courageOf(g,u,partyAround(g,u,c.x,c.z))>=R.courage.needed[Math.max(1,spec.danger)]-.1;
-  if(armed(u)&&brave||standsWithTool(g,u,c,spec)){st.stats.stood++;u.workReason=`Standing against a charging ${spec.label.toLowerCase()}`;}
-  else if(!MILITARY.has(u.type)&&!seen.has(u.id)&&d<R.fleeMetres&&!u.envoy&&!u.expedition&&u.order!=='trade'){
-   seen.add(u.id);const a=Math.atan2(u.x-c.x,u.z-c.z),home=g.campOf(u.team);let spot:{x:number;z:number}=home;for(const turn of [0,.7,-.7,1.3,-1.3]){const p=g.nearestWalk(u,u.x+Math.sin(a+turn)*R.fleeMetres,u.z+Math.cos(a+turn)*R.fleeMetres);if(p&&g.workBoard.connected(g,u.x,u.z,p.x,p.z)){spot=p;break;}}
-   u.order='move';u.node=null;u.target=null;u.tx=spot.x;u.tz=spot.z;u.workReason=`Fleeing a charging ${spec.label.toLowerCase()}`;u.blockedTask=c.id;u.retryWorkAt=t+30;st.stats.fled++;
+  const woundedHunter=automaticMilitiaHunter(u)&&tooHurtToHunt(u,spec);
+  const stands=armed(u)&&brave||standsWithTool(g,u,c,spec);
+  if((woundedHunter||!stands&&!MILITARY.has(u.type))&&!seen.has(u.id)&&d<R.fleeMetres&&!u.envoy&&!u.expedition&&u.order!=='trade'){
+   const spot=fleeSpot(g,u,c,!!woundedHunter);
+   if(spot){
+    seen.add(u.id);
+    if(woundedHunter){delete u.huntTrail;g.invalidateRoute(u);}
+    u.order='move';u.node=null;u.target=null;u.tx=spot.x;u.tz=spot.z;u.workReason=`Fleeing a charging ${spec.label.toLowerCase()}`;u.blockedTask=c.id;u.retryWorkAt=t+30;st.stats.fled++;
+   }
   }
-  // armed people beside the target (same society) help fight it
-  for(const h of people){if(h.team!==u.team||Math.hypot(h.x-c.x,h.z-c.z)>10)continue;if(!armed(h)){if(standsWithTool(g,h,c,spec))fightBack(g,st,c,h);continue;}if(h!==u&&!brave&&courageOf(g,h,1)<R.courage.needed[1])continue;fightBack(g,st,c,h);}
+  if(stands&&!(woundedHunter&&seen.has(u.id))){st.stats.stood++;u.workReason=`Standing against a charging ${spec.label.toLowerCase()}`;}
+  // Armed neighbours can still defend the hunter. A hunter with an escape route never strikes on the way out.
+  for(const h of people){if(h.team!==u.team||seen.has(h.id)&&automaticMilitiaHunter(h)||Math.hypot(h.x-c.x,h.z-c.z)>R.helpMetres)continue;if(!armed(h)){if(standsWithTool(g,h,c,spec))fightBack(g,st,c,h);continue;}if(h!==u&&!brave&&courageOf(g,h,1)<R.courage.needed[1])continue;fightBack(g,st,c,h);}
  }
 }
 /** A grown person with an axe, a pick or a hoe in hand is not helpless. Most stand against a boar or a lone bull, which outruns them anyway;
