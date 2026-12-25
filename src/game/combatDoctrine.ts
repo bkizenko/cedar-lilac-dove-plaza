@@ -126,6 +126,8 @@ export function assignCompanies(g:Game,units:Unit[],x:number,z:number,tactic?:Fo
  });
  return units.map(u=>out.get(u)!);
 }
+/** Sent off on their own, a few people are no longer of their company. */
+export function leaveRanks(g:Game,units:readonly Unit[]){const l=st(g).formations;if(!l?.length)return;const ids=new Set(units.map(u=>u.id));for(const gr of l)if(gr.memberIds.some(id=>ids.has(id)))gr.memberIds=gr.memberIds.filter(id=>!ids.has(id));reindex(g);}
 export function disbandFormation(g:Game,id:number){const s=st(g);const n=s.formations?.length||0;s.formations=s.formations?.filter(f=>f.id!==id);reindex(g);return (s.formations?.length||0)<n;}
 /** how well a group keeps rank from drill, 0..1 */
 const drilled=(units:readonly Unit[])=>units.reduce((n,u)=>n+(u.discipline??0),0)/Math.max(1,units.length);
