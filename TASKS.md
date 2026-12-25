@@ -4,6 +4,14 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+**Dec 25 · Civilian work after prisoner duty.** [Controlled raid, custody and Continue replay](docs/playtests/defense-custody-dec25/README.md). A temporary defender keeps the borrowed spear until the last assigned prisoner leaves their care, then returns it and delivers timber from the saved job. C00 still needs the original mature cooking replay and Mac verification.
+
+**Dec 25 · Weapon return after a renewed alarm.** [Native hearth and paid meal evidence](docs/playtests/defense-hearth-relief-dec25/README.md). A temporary defender who reloads during a second alarm must finish returning the borrowed spear, even if the new alarm did not issue another weapon. The original mature cooking replay and the wounded raider rally remain open.
+
+**Dec 25 · Raw food delivery after strict Continue.** [Physical receipts and diagnosis](docs/playtests/defense-raw-food-dec25/README.md). The former defender delivered three raw loads before the deadline, but the journal missed them. The physical receipt now identifies the carrier and store without crediting edible food. The original renewed-alarm cooking replay remains open.
+
+**Dec 25 · Warehouse ownership changes after stand-down.** [Physical delivery after strict Continue](docs/playtests/defense-captured-cache-dec25/README.md). A returning maker keeps the original paid batch across capture, then delivers it once at friendly storage. C00 remains open for the original cooking replay and the broader work-recovery checks in the handoff.
+
 **Dec 25 · Mixed water and workshop cargo.** [Physical custody witness](docs/playtests/defense-mixed-cache-dec25/README.md). A barracks can accept the water and weapon while the maker keeps a paid finished batch for an actual supply cache. Next verify a second cache loss or occupation before delivery. The original renewed-alarm cooking replay still needs its Mac fixture.
 
 **Dec 25 · Recovery after cache loss.** [Alternate cache witness](docs/playtests/defense-water-cache-dec25/README.md). A defender with drinking water can now unload to a reachable owned building before returning a borrowed spear. A separate hunter switched back to actual Auto work after a warehouse delivery. The original renewed-alarm cooking replay and mixed workshop cargo case remain open.

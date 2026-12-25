@@ -6,8 +6,23 @@ import {beginProduction,pauseProductionProject,productionIssue} from '../src/gam
 import {seededRandom} from './year100-witness.mjs';
 import {initializeSurvival,waterDropFor} from '../src/game/survivalNeeds.ts';
 import {supplyApproach,supplyDrops} from '../src/game/campAnchor.ts';
-/** Most who are struck down in a fight now live, badly hurt, and run. That ends the attack as surely as a death. */
-const beaten=e=>e.hp<=0||e.hp<=e.maxHp*.2&&(e.rout||e.order!=='attack');
+import {prepareOwnedHandover} from '../src/game/communityHandover.ts';
+// A temporary rout can end with another attack. Require a real withdrawal order.
+const withdrawing=e=>e.hp<=0||e.seaRaid?.phase==='retreat'&&e.order!=='attack'&&e.order!=='attackmove';
+const startingRaiderHealth=12;
+
+function startRaid(g,u){
+ const attack=g.findDryFoundation('hut',u.x+13,u.z,22,(x,z)=>g.walkable(x,z)&&Math.hypot(x-u.x,z-u.z)>9&&g.workBoard.connected(g,u.x,u.z,x,z));
+ assert.ok(attack);
+ const retreat=g.findDryFoundation('hut',attack.x+46,attack.z,25,(x,z)=>g.walkable(x,z)&&Math.hypot(x-u.x,z-u.z)>30&&g.workBoard.connected(g,attack.x,attack.z,x,z));
+ assert.ok(retreat);
+ const enemy=g.spawnUnit('spearman',attack.x,attack.z,3);
+ Object.assign(enemy,{hp:startingRaiderHealth,maxHp:startingRaiderHealth,order:'attack',target:u,
+  seaRaid:{x:retreat.x,z:retreat.z,goalX:u.x,goalZ:u.z,phase:'raid',thinkAt:g.state.time+15,departAt:g.state.time+180}});
+ g.updateVision();
+ g.soundDefenseHorn();
+ return enemy;
+}
 
 function drive(g,u,p,seconds,done){
  const end=g.state.time+seconds;
@@ -19,13 +34,14 @@ function drive(g,u,p,seconds,done){
  assert.ok(done(),JSON.stringify({time:g.state.time,p,at:[u.x,u.z],reason:u.workReason,emergency:u.emergency,militia:u.militia}));
 }
 
-function workshop(t,phase,manual=false){
+function workshop(t,phase,{manual=false,recipe='twistCordageHand'}={}){
  const random=Math.random;
  Math.random=seededRandom(7097).next;
  t.after(()=>{Math.random=random;});
  const g=new Game();
  g.reset(345,21,{flowFieldVersion:1});g.enterIsland();
- Object.assign(g.state,{autoWorkEnabled:false,conflict:'quiet',weather:'clear',weatherT:10000,visitorTimer:900,raidT:10000,birthT:10000,calamityT:10000,paused:false});
+ Object.assign(g.state,{autoWorkEnabled:false,conflict:'quiet',weather:'clear',weatherT:10000,visitorTimer:900,raidT:10000,birthT:10000,paused:false});
+ g.calamityT=10000;
  for(const tr of g.state.tribes)tr.thinkT=10000;
  const home=g.campOf(0),u=g.state.units.find(a=>a.team===0&&a.type==='worker');
  g.state.units=g.state.units.filter(a=>a.team!==0||a===u);
@@ -35,7 +51,11 @@ function workshop(t,phase,manual=false){
  assert.ok(spot);
  const hearth=g.makeBld('hearth',spot.x,spot.z,0);
  g.state.buildings.push(hearth);g.rebuildWalk();
- const args=[g,'twistCordageHand',hearth.id,u.id];
+ if(recipe==='cookMeat'){
+  g.tribe(0).items.rawMeat=4;
+  g.tribe(0).wood=20;
+ }
+ const args=[g,recipe,hearth.id,u.id];
  assert.ok(beginProduction(...args),productionIssue(...args));
  const p=g.state.production.projects.at(-1);
  drive(g,u,p,170,()=>p.phase===phase&&(phase!=='working'||p.progress>0));
@@ -44,11 +64,10 @@ function workshop(t,phase,manual=false){
  g.soundDefenseHorn();
  drive(g,u,p,35,()=>u.militia);
  assert.equal(g.tribe(0).spears,0);
- const target=g.findDryFoundation('hut',u.x+13,u.z,22,(x,z)=>g.walkable(x,z)&&Math.hypot(x-u.x,z-u.z)>9);
- assert.ok(target);
- const enemy=g.spawnUnit('spearman',target.x,target.z,3);
- enemy.hp=9;enemy.order='hold';g.updateVision();g.soundDefenseHorn();
- drive(g,u,p,75,()=>beaten(enemy)&&!u.emergency);
+ const enemy=startRaid(g,u);
+ assert.ok(!withdrawing(enemy));
+ drive(g,u,p,75,()=>withdrawing(enemy)&&!u.emergency);
+ assert.ok(enemy.hp<startingRaiderHealth,'the raider must take an actual hit before the fixture counts withdrawal');
  assert.equal(p.progress,progress);
  return {g,u,p};
 }
@@ -59,7 +78,9 @@ for(const phase of ['carrying','working','returning'])test('after combat the sam
  assert.equal(p.actorId,u.id);
  if(phase==='working'){
    assert.ok(u.demobilizing);
-   g=decodeGame(encodeGame(g));
+   const checkpoint=encodeGame(g);
+   validateGameSnapshotForWrite(checkpoint);
+   g=decodeGame(checkpoint);
    u=g.state.units.find(a=>a.id===u.id);
    p=g.state.production.projects.find(a=>a.id===p.id);
    assert.ok(u.demobilizing);
@@ -91,7 +112,7 @@ test('a manual stop during the return still pauses the batch',t=>{
 });
 
 test('a batch paused by the player before the alarm stays paused',t=>{
- const {g,u,p}=workshop(t,'carrying',true);
+ const {g,u,p}=workshop(t,'carrying',{manual:true});
  drive(g,u,p,50,()=>!u.militia);
  assert.equal(p.phase,'paused');
  assert.equal(p.pauseCause,'manual');
@@ -99,7 +120,50 @@ test('a batch paused by the player before the alarm stays paused',t=>{
  assert.equal(g.tribe(0).spears,1);
 });
 
-test('a barracks receives water and a borrowed spear but the same maker still carries the paid output to a real store',t=>{
+test('a second alarm interrupts the same hot meal until the defender returns the spear and delivers after Continue',t=>{
+ let {g,u,p}=workshop(t,'returning',{recipe:'cookMeat'});
+ const actorId=u.id,batchId=p.id,progress=p.progress;
+ assert.ok(u.demobilizing&&u.militia);
+ assert.equal(g.tribe(0).spears,0);
+ const enemy=startRaid(g,u);
+ assert.ok(u.emergency);
+ const enemyId=enemy.id;
+ const checkpoint=encodeGame(g);
+ validateGameSnapshotForWrite(checkpoint);
+ g=decodeGame(checkpoint);
+ g.state.paused=false;
+ u=g.state.units.find(person=>person.id===actorId);
+ p=g.state.production.projects.find(project=>project.id===batchId);
+ const raider=g.state.units.find(person=>person.id===enemyId);
+ assert.equal(raider.hp,startingRaiderHealth);
+ assert.equal(raider.seaRaid.phase,'raid');
+ assert.ok(u.emergency&&u.militia);
+ const hotMeals=[];
+ g.onProductionDelivery=receipt=>hotMeals.push(receipt);
+ drive(g,u,p,75,()=>withdrawing(raider)&&!u.emergency);
+ assert.ok(raider.hp<startingRaiderHealth);
+ assert.ok(u.demobilizing&&u.militia,JSON.stringify({
+  time:g.state.time,demobilizing:u.demobilizing,militia:u.militia,reserve:u.reserve,
+  spears:g.tribe(0).spears,phase:p.phase,reason:u.workReason,
+ }));
+ assert.equal(p.progress,progress);
+ assert.equal(p.actorId,u.id);
+ assert.equal(g.tribe(0).spears,0);
+ assert.deepEqual(hotMeals,[]);
+ drive(g,u,p,50,()=>!u.militia);
+ assert.equal(u.reserve,undefined);
+ assert.equal(g.tribe(0).spears,1);
+ drive(g,u,p,50,()=>p.phase==='complete');
+ assert.deepEqual(hotMeals.map(r=>[r.projectId,r.carrierId,r.readyFood.meat]),[[batchId,actorId,4]]);
+ assert.equal(g.state.production.metrics.logsUsed,1);
+ assert.equal(g.state.production.metrics.consumed.rawMeat,4);
+ assert.equal(g.state.production.metrics.foodOutputsProduced.meat,4);
+ assert.equal(g.tribe(0).spears,1);
+ validateGameSnapshotForWrite(encodeGame(g));
+ console.log(JSON.stringify({actorId,batchId,raider:enemyId,raidPhase:raider.seaRaid?.phase,readyMeat:4,deliveredAt:p.finished,spears:1}));
+});
+
+function returningWorkshop(t,dropType='barracks'){
  let {g,u,p}=workshop(t,'returning');
  assert.ok(u.militia&&u.demobilizing);
  assert.equal(g.tribe(0).items.plantFibre,0);
@@ -112,9 +176,9 @@ test('a barracks receives water and a borrowed spear but the same maker still ca
   world.world.rivers=[];world.world.features=[];world.rebuildWalk();
  }
  bank(g);
- const barracks=g.makeBld('barracks',25,36,0),lastHall=g.makeBld('townhall',-70,36,0);
+ const weaponDrop=g.makeBld(dropType,25,36,0),lastHall=g.makeBld('townhall',-70,36,0);
  Object.assign(foundry,{x:-65,z:51,y:4});
- g.state.buildings=[foundry,barracks,lastHall];g.state.units=[u];
+ g.state.buildings=[foundry,weaponDrop,lastHall];g.state.units=[u];
  g.state.campSites=[{team:0,x:-70,z:36}];
  Object.assign(u,{x:0,z:36,y:4,shelterId:undefined});
  g.rebuildWalk();
@@ -125,18 +189,26 @@ test('a barracks receives water and a borrowed spear but the same maker still ca
   g=decodeGame(checkpoint);g.state.paused=false;bank(g);
   u=g.state.units.find(person=>person.id===actorId);
   p=g.state.production.projects.find(project=>project.id===batchId);
+  return {g,u,p};
  };
  load(); // The authored channel is reapplied to the disposable map after Continue.
- assert.ok(supplyDrops(g,0).every(drop=>!supplyApproach(g,u,drop)));
- assert.equal(waterDropFor(g,u)?.drop.id,barracks.id);
+ const reachable=supplyDrops(g,0).filter(drop=>supplyApproach(g,u,drop));
+ assert.deepEqual(reachable.map(drop=>drop.id),dropType==='warehouse'?[weaponDrop.id]:[]);
+ assert.equal(waterDropFor(g,u)?.drop.id,weaponDrop.id);
  drive(g,u,p,35,()=>!u.militia);
  assert.equal(g.tribe(0).survival.waterDeliveredLiters,5);
  assert.equal(g.tribe(0).spears,1);
  assert.equal(u.waterWork,undefined);
  assert.equal(p.phase,'returning');
  assert.equal(p.actorId,u.id);
+ return {g,u,p,load,weaponDropId:weaponDrop.id};
+}
+
+test('a barracks receives water and a borrowed spear but the same maker still carries the paid output to a real store',t=>{
+ let {g,u,p,load}=returningWorkshop(t);
+ const {id:actorId}=u,{id:batchId}=p;
  const standDownAt=g.state.time;
- load(); // The finished goods must retain custody even when saved after stand-down.
+ ({g,u,p}=load()); // The finished goods must retain custody even when saved after stand-down.
  const heldUntil=g.state.time+17;
  drive(g,u,p,20,()=>g.state.time>=heldUntil);
  const credit=()=> (g.tribe(0).items.cordage||0)+(g.state.buildingStores?.stores??[]).reduce((n,store)=>n+(store.outputs.cordage||0),0);
@@ -150,4 +222,63 @@ test('a barracks receives water and a borrowed spear but the same maker still ca
  assert.equal(g.tribe(0).items.plantFibre,0);assert.equal(g.tribe(0).spears,1);
  assert.equal(g.tribe(0).survival.waterDeliveredLiters,5);
  console.log(JSON.stringify({standDownAt,heldUntil,deliveredAt:g.state.time,water:5,spears:1,cordage:credit(),actorId}));
+});
+
+for(const dropType of ['warehouse','barracks'])test(`after ${dropType} stand-down, a captured delivery warehouse cannot credit the paid batch before a friendly delivery`,t=>{
+ let {g,u,p,load,weaponDropId}=returningWorkshop(t,dropType);
+ const actorId=u.id,batchId=p.id;
+ const store=dropType==='warehouse'?g.state.buildings.find(b=>b.id===weaponDropId):g.makeBld('warehouse',10,62,0);
+ if(dropType==='barracks'){
+  g.state.buildings.push(store);
+  g.rebuildWalk();
+  const route=supplyApproach(g,u,store);
+  assert.ok(route);
+  g.step(.1);
+  assert.equal(p.phase,'returning');
+  assert.deepEqual([u.tx,u.tz],[route.x,route.z]);
+ }else{
+  assert.ok(g.buildingWorkReached(u,store));
+ }
+ assert.equal(g.tribe(0).items.cordage??0,0);
+ g.tribe(1).alive=true;
+ const receivedBefore=g.tribe(1).items?.cordage??0;
+ const plan=prepareOwnedHandover(g,0,1,{siteIds:[store.id],residentIds:[],boatIds:[],occupationId:0});
+ assert.equal(plan.accepted,true,plan.reason);
+ assert.deepEqual(plan.record.siteIds,[store.id]);
+ assert.deepEqual(plan.record.productionIds,[]);
+ g.commitCommunityState(plan.state);
+ ({g,u,p}=load());
+ assert.equal(g.state.buildings.find(b=>b.id===store.id).team,1);
+ assert.ok(supplyDrops(g,0).every(drop=>!supplyApproach(g,u,drop)));
+
+ const deliveries=[];
+ g.onProductionDelivery=receipt=>deliveries.push(receipt);
+ const until=g.state.time+17;
+ drive(g,u,p,20,()=>g.state.time>=until);
+ console.log(JSON.stringify({dropType,at:g.state.time,phase:p.phase,credited:g.tribe(0).items.cordage??0,spears:g.tribe(0).spears}));
+ assert.equal(g.tribe(0).items.cordage??0,0);
+ assert.equal(g.tribe(1).items?.cordage??0,receivedBefore);
+ assert.equal(p.phase,'returning');
+ assert.equal(u.productionProjectId,batchId);
+ assert.equal(p.actorId,actorId);
+ assert.equal(g.tribe(0).spears,1);
+ assert.deepEqual(deliveries,[]);
+
+ const home=g.makeBld('warehouse',4,48,0);
+ g.state.buildings.push(home);
+ g.rebuildWalk();
+ drive(g,u,p,75,()=>p.phase==='complete');
+ assert.ok(g.buildingWorkReached(u,home));
+ assert.equal(u.productionProjectId,undefined);
+ assert.equal(g.tribe(0).items.plantFibre,0);
+ assert.equal(g.tribe(0).items.cordage,4);
+ assert.equal(g.tribe(1).items?.cordage??0,receivedBefore);
+ assert.equal(g.tribe(0).spears,1);
+ assert.equal(g.tribe(0).survival.waterDeliveredLiters,5);
+ assert.deepEqual(deliveries.map(r=>[r.projectId,r.carrierId,r.items.cordage]),[[batchId,actorId,4]]);
+ ({g,u,p}=load());
+ assert.equal(g.tribe(0).items.cordage,4);
+ assert.equal(g.state.production.metrics.completed,1);
+ assert.equal(p.phase,'complete');
+ console.log(JSON.stringify({dropType,captured:store.id,friendly:home.id,batchId,actorId,deliveredAt:p.finished,cordage:4}));
 });
