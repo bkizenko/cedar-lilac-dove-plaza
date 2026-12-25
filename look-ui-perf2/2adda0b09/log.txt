@@ -1,0 +1,38 @@
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console PERF 1x s=12.1 fps=55.2 commits/s=9.7 react ms/s=61.0 dom changes/s=24 style ms/s=7.3 layout ms/s=1.0 script ms/s=659 
+console   1x SupplyBar 25x 136 | HudHearth 25x 119 | fwd 649x 96 | PriorityStack 40x 54 | TimeCard 25x 35 | Rail 12x 23 | Campaign 25x 17 | GameTooltip 459x 15
+console   1x FirstNeedsStrip 40x 12 | Dock 12x 12 | PreviouslyCard 48x 11 | FoldMin 145x 11 | IconBtn 168x 10 | HandleDock 12x 9 | Minimize2 157x 9 | MapDock 12x 7
+console   1x DockSlot 48x 7 | FirstHourGoals 12x 6 | WorldMinimap 12x 6 | InfoCard 31x 6 | StartupHint 25x 6 | SettlementsHud 24x 6 | Carved 146x 5 | NotesStack 25x 5
+console   1x HudRoot 25x 5 | TownWarCard 48x 4 | RecapDockCards 12x 4 | MomentCard 48x 4 | SocietyFlag 25x 4 | DeedNote 20x 4 | Still 204x 3 | HearthIdleStory 26x 3
+console   1x Users 64x 3 | House 64x 3 | OverlayToggles 12x 3 | WindReadout 25x 3 | Droplets 40x 2 | SupplyIcon 42x 2 | Bell 43x 2 | AchievementsCard 12x 2
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console PERF 16x s=12.1 fps=14.4 commits/s=5.9 react ms/s=85.9 dom changes/s=42 style ms/s=9.9 layout ms/s=2.1 script ms/s=960 
+console   16x SupplyBar 26x 184 | HudHearth 26x 163 | fwd 706x 111 | PriorityStack 45x 89 | Campaign 26x 57 | SettlementsHud 24x 49 | TimeCard 26x 42 | PreviouslyCard 46x 33
+console   16x Rail 12x 32 | FirstNeedsStrip 45x 18 | GameTooltip 462x 15 | Dock 12x 14 | FoldMin 150x 12 | HandleDock 12x 9 | HudRoot 26x 9 | IconBtn 168x 9
+console   16x Minimize2 162x 8 | MapDock 12x 8 | DockSlot 48x 8 | Still 282x 8 | InfoCard 45x 8 | StartupHint 26x 8 | Carved 165x 6 | FirstHourGoals 12x 6
+console   16x WorldMinimap 12x 6 | NotesStack 26x 5 | SupplyIcon 81x 5 | WarPopup 46x 5 | Eye 12x 4 | TownWarCard 46x 4 | RecapDockCards 12x 4 | House 69x 3
+console   16x Bell 57x 3 | SocietyFlag 26x 3 | WindReadout 26x 3 | OverlayToggles 12x 2 | ArrowUp 48x 2 | X 57x 2 | OldSaveNoteCard 26x 2 | SettlementIndependenceDialog 26x 2
+console Failed to load resource: the server responded with a status of 404 ()
+console PERF 1x-selected s=12.1 fps=43.0 commits/s=9.9 react ms/s=110.4 dom changes/s=26 style ms/s=8.2 layout ms/s=1.5 script ms/s=894 
+console   1x-selected ArmorControls 50x 229 | SupplyBar 26x 170 | HudHearth 26x 146 | fwd 1026x 140 | SelectionCard 26x 67 | PriorityStack 41x 53 | TimeCard 26x 40 | Rail 11x 34
+console   1x-selected SiegeRamControls 26x 28 | GameDisclosure 206x 28 | SelectionDetails 26x 27 | GameTooltip 690x 23 | Campaign 26x 21 | FirstNeedsStrip 41x 18 | IconBtn 242x 18 | ProductionControls 26x 15
+console   1x-selected FoldMin 134x 13 | Dock 11x 11 | Minimize2 145x 9 | CommanderControlSheet 50x 9 | HandleDock 11x 8 | MomentCard 49x 8 | MapDock 11x 8 | DockSlot 45x 7
+console   1x-selected CommanderControls 50x 7 | InfoCard 32x 7 | WorldMinimap 11x 6 | NotesStack 26x 6 | HudRoot 26x 6 | ChevronRight 154x 5 | DraftCartControls 50x 5 | SelectionClear 26x 5
+console   1x-selected Users 76x 5 | Stat 52x 5 | SettlementsHud 23x 5 | StartupHint 26x 4 | TownWarCard 49x 4 | Shield 50x 4 | SocietyFlag 26x 4 | Carved 143x 3
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console PERF paused s=8.1 fps=59.2 commits/s=10.4 react ms/s=30.1 dom changes/s=1 style ms/s=4.5 layout ms/s=0.8 script ms/s=261 
+console   paused HudHearth 8x 47 | SupplyBar 8x 37 | fwd 224x 28 | Rail 8x 21 | TimeCard 8x 11 | Dock 8x 7 | IconBtn 112x 7 | HandleDock 8x 5
+console   paused MapDock 8x 5 | FirstNeedsStrip 8x 4 | DockSlot 32x 4 | GameTooltip 184x 4 | Campaign 8x 4 | FirstHourGoals 8x 4 | WorldMinimap 8x 3 | SettlementsHud 16x 3
+console   paused FoldMin 32x 2 | TownWarCard 24x 2 | RecapDockCards 8x 2 | NotesStack 8x 2 | OverlayToggles 8x 2 | PriorityStack 8x 2 | Minimize2 40x 2 | Carved 56x 2
+console   paused StartupHint 8x 1 | Users 16x 1 | SocietyFlag 8x 1 | HudRoot 8x 1 | House 24x 1 | Still 80x 1 | MinimapCard 8x 1 | SavedCue 11x 1
+console   paused WindReadout 8x 1 | PeaceSheet 16x 1 | AchievementsCard 8x 1 | MinimapCollapseButton 8x 1 | PreviouslyCard 24x 1 | MomentCard 24x 1 | TipsToggle 8x 1 | DisputeChip 24x 1
