@@ -1,0 +1,28 @@
+typecheck	ok
+first-person-actions.test.mjs	FAILED
+first-person-actions.test.mjs	not ok 11 - walk-mode wiring: F meets a stranger, right-click never attacks a peaceful one, free cursor never exits
+first-person-actions.test.mjs	  ---
+first-person-actions.test.mjs	  duration_ms: 3.106943
+first-person-actions.test.mjs	  type: 'test'
+first-person-actions.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/first-person-actions.test.mjs:102:1'
+first-person-actions.test.mjs	  failureType: 'testCodeFailure'
+first-person-actions.test.mjs	  error: |-
+first-person-actions.test.mjs	    The input did not match the regular expression /firstPersonQuest/. Input:
+first-person-actions.test.mjs	    
+first-person-actions.test.mjs	    "import {useEffect,useRef,useState} from 'react';\n" +
+first-person-actions.test.mjs	      "import type {Engine} from '@/game/engine';\n" +
+first-person-actions.test.mjs	      "import {COMPANY_ORDERS} from '@/game/fighterHands';\n" +
+first-person-actions.test.mjs	      "import type {WalkView} from '@/game/walkMode';\n" +
+first-person-actions.test.mjs	      "import './fighter.css';\n" +
+first-person-actions.test.mjs	      '/** Walk mode chrome. As one of the people: WalkOverlay. As a witness without a body: a crosshair, what it is on, and the way out. */\n' +
+first-person.test.mjs	ok	# pass 12
+battle.test.mjs	ok	# pass 12
+fighter-hands.test.mjs	ok	# pass 6
+first-person-interact.test.mjs	ok	# pass 3
+combat-skill.test.mjs	ok	# pass 2
+walk-mode.test.mjs	ok	# pass 11
+player-combat-controls.test.mjs	ok	# pass 5
+battle-field.test.mjs	ok	# pass 11
+map-camera-controls.test.mjs	ok	# pass 4
+battle-sandbox.test.mjs	ok	# pass 10
+engine-worker-lifecycle.test.mjs	ok	# pass 1
