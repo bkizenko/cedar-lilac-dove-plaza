@@ -137,6 +137,7 @@ function layOutGround(g:Game,team:number,soldiers:number){
 const reviewed=new WeakMap<Game,number>();
 /** Peoples that lead themselves drill their idle fighters while times are quiet and food allows. */
 export function tickSelfDrill(g:Game){
+ if(g.fieldOnly)return; // nobody practises in the middle of a battle
  if(g.state.time<(reviewed.get(g)??0))return;reviewed.set(g,g.state.time+R.selfReview);if(g.isNight())return;
  // What is never practised fades.
  for(const u of g.state.units)if(u.discipline&&!u.drilling){u.discipline*=1-R.selfReview/R.forgetSeconds;if(u.discipline<.01)delete u.discipline;}

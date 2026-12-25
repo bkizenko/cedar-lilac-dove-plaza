@@ -12,6 +12,7 @@ import type {SectionDef,Slot,HullMedium} from './schema';
 import type {NewBoatClass} from '../boatClasses';
 import type {NavalRole} from '../navalClasses';
 import {LEGACY_SECTION_DEFS} from './legacy';
+import {HULL_SECTIONS,SHIP_PLANS} from './hulls';
 
 export const SLOT_NAMES:Readonly<Record<Slot,string>>={keel:'Keel',shell:'Shell',propulsion:'Propulsion',rig:'Rig',steering:'Steering',deck:'Deck',hold:'Hold',fighting:'Fighting',fittings:'Fittings'};
 const S=(d:SectionDef)=>d;
@@ -23,13 +24,15 @@ export const SECTION_DEFS:Readonly<Record<string,SectionDef>>=Object.freeze({
  'propulsion.oars':S({id:'propulsion.oars',slot:'propulsion',name:'Oar benches',method:'hull.dugout',lengthM:0,beamM:0,draftM:0,hp:10,seats:4,crew:2,cargo:0,speed:1.1,seaworthiness:1,boarding:.2,cost:{wood:8,stone:0,cordage:2,copper:0},workSeconds:40,yard:[],maxPerHull:1}),
  'rig.squareSail':S({id:'rig.squareSail',slot:'rig',name:'Mast and square sail',method:'rig.sail',lengthM:0,beamM:0,draftM:0,hp:10,seats:0,crew:1,cargo:0,speed:1.25,seaworthiness:1,cost:{wood:10,stone:0,cordage:6,copper:0,items:{cloth:3}},workSeconds:50,yard:[],maxPerHull:1}),
  'steering.oar':S({id:'steering.oar',slot:'steering',name:'Steering oar',method:'hull.plankedHull',lengthM:0,beamM:0,draftM:0,hp:0,seats:0,crew:1,cargo:0,speed:1,seaworthiness:1.05,cost:{wood:4,stone:0,cordage:1,copper:0},workSeconds:20,yard:[],maxPerHull:1}),
+ ...HULL_SECTIONS,
  ...LEGACY_SECTION_DEFS,
 });
 export const sectionDef=(id:string)=>Object.hasOwn(SECTION_DEFS,id)?SECTION_DEFS[id]:undefined;
 
 /** Fixed plans the yard proposes (no free-form designer, design section 6). baseHull = the existing class it sails as in SHP1. */
-export type PlanTemplate={id:string;name:string;sections:readonly string[];medium:HullMedium;baseHull:NewBoatClass;note:string};
+export type PlanTemplate={id:string;name:string;sections:readonly string[];medium:HullMedium;baseHull:NewBoatClass;note:string;/** drawing it borrows, and how much larger */art?:string;scale?:number;/** built to fight */war?:true;/** coal for one voyage */fuel?:number};
 export const PLAN_TEMPLATES:Readonly<Record<string,PlanTemplate>>=Object.freeze({
+ ...SHIP_PLANS,
  plankBoat:{id:'plankBoat',name:'Planked rowing boat',sections:['keel.timber','shell.plank','propulsion.oars','steering.oar'],medium:'water',baseHull:'freightPunt',note:'Keel on the slipway, one run of strakes, oar benches and a steering oar'},
  sailTrader:{id:'sailTrader',name:'Decked sailing trader',sections:['keel.timber','shell.plank','shell.plank','deck.planked','hold.decked','rig.squareSail','steering.oar'],medium:'water',baseHull:'freightPunt',note:'Two runs of strakes, a deck over a closed hold, a mast and square sail'},
 });
@@ -38,17 +41,17 @@ export const planTemplate=(id:string)=>Object.hasOwn(PLAN_TEMPLATES,id)?PLAN_TEM
 /** Build phase of a section, from its slot: the keel is laid, the body is built, the gear is fitted. */
 export const slotPhase=(slot:Slot):'laying'|'building'|'fitting'=>slot==='keel'?'laying':slot==='propulsion'||slot==='rig'||slot==='steering'||slot==='fittings'?'fitting':'building';
 
-export type SectionCost={wood:number;stone:number;copper:number;items:Record<string,number>};
+export type SectionCost={wood:number;stone:number;copper:number;iron:number;items:Record<string,number>};
 /** Goods a section takes from the stores (cordage is an item). */
 export function sectionCost(d:SectionDef):SectionCost{
  const items:Record<string,number>={};if(d.cost.cordage)items.cordage=d.cost.cordage;
  for(const[k,n]of Object.entries(d.cost.items??{}))if(n)items[k]=(items[k]||0)+n;
- return{wood:d.cost.wood,stone:d.cost.stone,copper:d.cost.copper,items};
+ return{wood:d.cost.wood,stone:d.cost.stone,copper:d.cost.copper,iron:d.cost.iron??0,items};
 }
 /** Sum of every section's goods: what a finished hull of this plan has been paid. */
 export function planCost(p:Pick<PlanTemplate,'sections'>):SectionCost{
- const out:SectionCost={wood:0,stone:0,copper:0,items:{}};
- for(const id of p.sections){const d=sectionDef(id);if(!d)continue;const c=sectionCost(d);out.wood+=c.wood;out.stone+=c.stone;out.copper+=c.copper;for(const[k,n]of Object.entries(c.items))out.items[k]=(out.items[k]||0)+n;}
+ const out:SectionCost={wood:0,stone:0,copper:0,iron:0,items:{}};
+ for(const id of p.sections){const d=sectionDef(id);if(!d)continue;const c=sectionCost(d);out.wood+=c.wood;out.stone+=c.stone;out.copper+=c.copper;out.iron+=c.iron;for(const[k,n]of Object.entries(c.items))out.items[k]=(out.items[k]||0)+n;}
  return out;
 }
 export const planWorkSeconds=(p:Pick<PlanTemplate,'sections'>)=>p.sections.reduce((n,id)=>n+(sectionDef(id)?.workSeconds??0),0);

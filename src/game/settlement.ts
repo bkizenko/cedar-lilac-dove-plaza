@@ -1,6 +1,6 @@
 import {roomForMore} from './mind/outlook';
 import {facePlaces} from './rockFace';
-import {beginCrewCount,endCrewCount,onceAStep,peopleByTeam} from './practiceBuilderRegistry';
+import {beginCrewCount,endCrewCount,onceAStep,peopleByTeam,crewRoll,searchesFromRoll} from './practiceBuilderRegistry';
 import {mayLeave,spares} from './autoWorth';
 import {entryMastery,skillAptitude,type SkillId} from './skills';
 import {workerAuto,localFoodCrew} from './settlements/localPolicy';
@@ -437,6 +437,13 @@ export class WorkBoard {
         }
       }
     return best;
+  }
+  /** In a crowd with nothing on offer, everybody asking again every second is most of the work of the world. In a world of many hundreds a fed people asks a little less often: up to two seconds of village time later, a moment nobody can see at the speeds such a town is played. */
+  assignIdle(g:Game,u:Unit){
+    const before=u.workCheckAt;this.assign(g,u);
+    if(u.order!=='idle'||u.workCheckAt===before||u.workCheckAt===undefined||u.jobLock)return;
+    const world=g.state.units.length,pop=crewRoll(g,u.team)?.pop??0;if(world<=250||pop<=40||onceAStep(g,'fed',u.team,()=>reserveSeconds(g,u.team))<240)return;
+    u.workCheckAt+=Math.min(2,(world-250)/250);
   }
   /** FAM13: cells in the walk region holding (x,z) (0 when it holds none); counted once per navigation revision. */
   componentCells(g: Game, x: number, z: number) {
@@ -934,6 +941,7 @@ export class WorkBoard {
     let foeList:Unit[]|null=null,peopleCounted=false;
     let adults=0,foodScouts=0,cutters=0,miners=0,ownTimber=0;
     const scanPeople=(danger:boolean)=>{
+      if(!danger&&u.team===0){const s=searchesFromRoll(g,u);if(s){adults=s.adults;foodScouts=s.food;cutters=s.wood;miners=s.stone;ownTimber=u.hp>0&&u.order==='explore'&&u.searchJob==='wood'?1:0;return;}}
       let lastTeam=u.team,hostile=false;
       for(const p of g.state.units){
         if(p.team===u.team){

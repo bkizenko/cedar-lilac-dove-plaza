@@ -66,6 +66,11 @@ function rustle(g:Game,attacker:Unit,pen:Building){
  }
  release(g,a,attacker.x,attacker.z);noted(g,pen,`A ${a.species} bolted from the pen as raiders broke in`);
 }
+/** A thief who came for food leads one beast out of the pen and away. True when it has one. */
+export function driveOff(g:Game,u:Unit,pen:Building):boolean{
+ if(u.carry||!stolenMarkRoom(g,u))return false;const a=(g.state.livestock??[]).filter(x=>x.hp>0&&x.pen===pen.id&&x.ledBy===undefined).sort((p,q)=>Math.hypot(p.x-u.x,p.z-u.z)-Math.hypot(q.x-u.x,q.z-u.z)||p.id-q.id)[0];if(!a)return false;
+ setCarriedFood(u,{provisions:RAID_WAR_RULES.stolenFood});markStolenLoad(g,u,pen.team,u.seaRaid?.plan?.objectiveBandId??u.seaRaid?.plan?.bandId);a.hp=0;a.carcass=undefined;noted(g,pen,`Raiders are driving off a ${a.species} from the pen`);return true;
+}
 function noted(g:Game,pen:Building,text:string){if(pen.team===0)g.banner(text,5);}
 
 /** Husbandry hook: animals of a burning pen bolt, one by one, instead of vanishing when it falls. Returns the ids set loose. */

@@ -16,7 +16,7 @@ export type SectionDef={
  lengthM:number;beamM:number;draftM:number;
  hp:number;seats:number;crew:number;cargo:number;
  /** multipliers */speed:number;seaworthiness:number;
- cost:{wood:number;stone:number;cordage:number;copper:number;items?:ItemStock};
+ cost:{wood:number;stone:number;cordage:number;copper:number;iron?:number;items?:ItemStock};
  workSeconds:number;yard:PortWork[];
  maxPerHull:number;
  /** SHP2 optional terms (absent = neutral). armour multiplies (below 1 = tougher); ram, boarding, missiles and hold add;
