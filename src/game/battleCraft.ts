@@ -40,13 +40,14 @@ export function lessonsFor(age:number,mine:HostArms,theirs:HostArms):{id:string;
 }
 /** What a general of this age would do with these arms against those. `bold` runs from 0 (careful) to 1. */
 export function craftOf(age:number,mine:HostArms,theirs:HostArms,bold:number):Craft{
- const l=look(mine,theirs),out:Craft={...PLAIN_CRAFT};
+ const V=(globalThis as any).__v;if(V==='plain')return{...PLAIN_CRAFT,reserveShare:0};const l=look(mine,theirs),out:Craft={...PLAIN_CRAFT},T=V==='B'||V==='C'?ramp(l.theirShooters-l.shooters,2,10):0;
  for(const q of LESSONS){
-  if(!known(q,age))continue;const w=q.when(l);if(!(w>0))continue;
-  for(const key of Object.keys(q.does) as (keyof Craft)[]){const d=q.does[key]!,goal='to' in d?d.to:out[key]*d.by;out[key]+=(goal-out[key])*w;}
+  if(!known(q,age))continue;const w=q.when(l)*(q.id==='strongWing'?1-T:1);if(!(w>0))continue;
+  for(const key of Object.keys(q.does) as (keyof Craft)[]){if(T&&q.id==='throughTheArrows'&&key!=='shoot')continue;const d=q.does[key]!,goal='to' in d?d.to:out[key]*d.by;out[key]+=(goal-out[key])*w;}
  }
  // Whoever stands idle behind the line is missed in it: only a host with people to spare keeps some back. (Measured: in even fights of 48 a side a host without a reserve did better in 10 of 12, with one in 5 of 12.)
  out.reserveShare*=ramp(l.odds,1.1,1.45);
+ if(V==='C')out.wingShare*=1-T;
  // The careful shoot longer, keep more back and leave sooner; the bold go in.
  const b=Math.max(0,Math.min(1,Number.isFinite(bold)?bold:.5))-.5;out.shoot*=1-.9*b;out.reserveShare*=1-.8*b;out.lost*=1-.3*b;out.better*=1+.2*b;
  for(const key of Object.keys(out) as (keyof Craft)[])out[key]=Math.max(LIMITS[key][0],Math.min(LIMITS[key][1],out[key]));
