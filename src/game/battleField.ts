@@ -83,9 +83,9 @@ export const STANDS:Record<Place,{mine:Stand;theirs:Stand;walls?:0|1;look:Stand;
  field:{mine:{x:-75,z:58},theirs:{x:-75,z:6},look:{x:-75,z:32},dist:70},
  ford:{mine:{x:-12,z:75},theirs:{x:74,z:75},look:{x:22,z:75},dist:84},
  hill:{mine:{x:-78,z:-20},theirs:{x:-80,z:-84},look:{x:-79,z:-46},dist:80},
- attack:{mine:{x:100,z:50},theirs:{x:100,z:-10},walls:1,look:{x:100,z:26},dist:88},
- defend:{mine:{x:100,z:-10},theirs:{x:100,z:58},walls:0,look:{x:100,z:12},dist:84},
- land:{mine:{x:100,z:-10},theirs:{x:92,z:72},walls:0,look:{x:98,z:10},dist:84},
+ attack:{mine:{x:100,z:42},theirs:{x:100,z:-10},walls:1,look:{x:100,z:26},dist:88},
+ defend:{mine:{x:100,z:-10},theirs:{x:100,z:40},walls:0,look:{x:100,z:12},dist:84},
+ land:{mine:{x:100,z:-10},theirs:{x:94,z:50},walls:0,look:{x:98,z:10},dist:84},
  boat:{mine:{x:112,z:-24},theirs:{x:141,z:-26},walls:0,look:{x:126,z:-24},dist:84},
 };
 export const enemyTeam=(p:Place)=>p==='land'||p==='boat'?FIELD.raiders:FIELD.rival;

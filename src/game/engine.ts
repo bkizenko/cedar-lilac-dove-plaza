@@ -1602,11 +1602,11 @@ export class Engine {
   rightClick(cx: number, cy: number,queue=false) {
     this.orderAt(cx,cy,queue);if(this.runOrders)this.tellRun();
   }
-  /** Soldiers sent to a wall of ours go up on it. */
+  /** Soldiers sent to a wall of ours go up on it; in a battle, to a wall of theirs with ladders. */
   private ontoWall(cx:number,cy:number):boolean{
     const ids=this.game.selectedUnits().filter(playerCombatant).map(u=>u.id).slice(0,ORDER_LIMIT);if(!ids.length||this.game.state.placing)return false;const b=this.view.pickEntity(cx,cy,this.game);
-    if(b?.kind!=='building'||b.team!==0||!['palisade','stonewall','gate'].includes(b.type)||!this.game.finished(b))return false;
-    void this.dispatch({kind:'man-wall',unitIds:ids,wallId:b.id}).then(r=>{this.presentationNotice(r.reason,3);this.pushHud();}).catch(error=>this.presentationNotice(String(error),4));return true;
+    if(b?.kind!=='building'||b.team!==0&&(!this.game.fieldOnly||!this.game.isFoe(0,b.team))||!['palisade','stonewall','gate'].includes(b.type)||!this.game.finished(b))return false;
+    void this.dispatch({kind:'man-wall',unitIds:ids,wallId:b.id}).then(r=>{if(r.reason)this.presentationNotice(r.reason,3);this.pushHud();}).catch(error=>this.presentationNotice(String(error),4));return true;
   }
   private orderAt(cx: number, cy: number,queue=false) {
     if(!this.roadMode&&this.ontoWall(cx,cy))return;

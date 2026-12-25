@@ -21,3 +21,12 @@ test('a hundred with horse and guns: the bows are on the wall and everybody else
  const army={skill:2,groups:[{type:'spearman',count:40},{type:'swordsman',count:20},{type:'archer',count:20},{type:'cavalry',count:12},{type:'stoneThrower',count:2}]};
  for(const place of ['defend','attack']){const {g}=make(place,{age:3,armies:[army,army]}),r=rosterOf(g),l=place==='defend'?r.mine:r.theirs,out=l.filter(u=>!u.wallStand&&(Math.abs(u.x-100)>25||u.z>-3));assert.ok(l.filter(u=>u.type==='archer'&&onTop(u)).length>=18,place);assert.equal(out.length,0,place+': outside '+out.map(u=>u.type+u.x.toFixed()+','+u.z.toFixed()).join(' '));}
 });
+test('the enemy before our walls is near enough: arrows fly within ten seconds of the page opening',()=>{
+ const {g,s}=make('defend');let shot=0;run(g,4);setEnemy(g,s);run(g,6,()=>!(shot=g.state.projectiles.length));assert.ok(shot,'arrows in the air');
+});
+test('a click on their wall sends the foot over it on several ladders while the bows cover them; a click on ours leaves those up there in their place',{timeout:200000},()=>{
+ const a=make('attack',{enemy:'still'});setEnemy(a.g,a.s,'still');const mine=rosterOf(a.g).mine,wall=a.g.state.buildings.filter(b=>b.team!==0&&['palisade','stonewall'].includes(b.type)&&b.z>-6).sort((p,q)=>Math.abs(p.x-108)-Math.abs(q.x-108))[0];
+ const r=applyEngineCommand(a.g,{kind:'man-wall',unitIds:mine.slice(0,256).map(u=>u.id),wallId:wall.id});assert.ok(r.accepted,r.reason);let ladders=0;const climbed=new Set();run(a.g,60,()=>{ladders=Math.max(ladders,a.g.state.ladders.list.length);for(const u of a.g.state.units)if(u.wallStand?.climb!==undefined&&u.wallStand.foe)climbed.add(u.id);return climbed.size<8||ladders<2;});
+ assert.ok(ladders>=2,'ladders '+ladders);assert.ok(climbed.size>=8,'climbed '+climbed.size);assert.ok(mine.filter(u=>climbed.has(u.id)).every(u=>u.range<8&&u.type!=='cavalry'));
+ const d=make('defend').g,up=rosterOf(d).mine.filter(onTop),b=d.state.buildings.find(b=>b.id===up[0].wallStand.b),where=up.map(u=>[u.x,u.z].join());assert.ok(applyEngineCommand(d,{kind:'man-wall',unitIds:rosterOf(d).mine.map(u=>u.id),wallId:b.id}).accepted);run(d,1);assert.deepEqual(up.map(u=>[u.x,u.z].join()),where);
+});

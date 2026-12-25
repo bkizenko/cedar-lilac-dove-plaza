@@ -29,10 +29,21 @@ export function manWall(g:Game,units:readonly Unit[],at:Building,now=false):numb
  if(!TOPS.has(at.type)||at.hp<=0||!g.finished(at))return 0;const pieces=g.state.buildings.filter(b=>b.team===at.team&&b.hp>0&&TOPS.has(b.type)&&g.finished(b)).sort((a,b)=>dist(a,at)-dist(b,at));
  const taken=new Set(g.state.units.filter(u=>u.wallStand&&!units.includes(u)&&u.hp>0).map(u=>u.wallStand!.b+':'+u.wallStand!.side)),free:{b:Building;side:-1|1}[]=[];
  for(const b of pieces)for(const side of [-1,1] as const)if(!taken.has(b.id+':'+side)&&dist(b,at)<=60&&way(g,undefined,b,side))free.push({b,side});
- const go=units.filter(u=>u.hp>0&&u.team===at.team&&!u.prisoner&&!u.boat&&!u.rout&&u.type!=='cavalry'&&u.gunId===undefined).sort((a,b)=>Number(b.range>=8)-Number(a.range>=8)||a.id-b.id);let n=0;
- for(const u of go){const f=free[n];if(!f||dist(f.b,at)>60)break;n++;if(u.wallStand?.top&&u.wallStand.b===f.b.id){u.wallStand.side=f.side;continue;}if(u.wallStand?.top)leave(g,u,foot(wallOf(g,u.wallStand.b)??f.b,inward(g,f.b),0));
+ const go=units.filter(u=>u.hp>0&&u.team===at.team&&!u.prisoner&&!u.boat&&!u.rout&&u.type!=='cavalry'&&u.gunId===undefined).sort((a,b)=>Number(b.range>=8)-Number(a.range>=8)||a.id-b.id);let n=0,up=0;
+ const inPost=new Set(go.filter(u=>u.wallStand?.top));for(const u of inPost){const k=free.findIndex(f=>f.b.id===u.wallStand!.b&&f.side===u.wallStand!.side);if(k>=0)free.splice(k,1);}
+ for(const u of go){if(u.wallStand?.top&&!u.wallStand.foe&&u.order==='hold'&&(wallOf(g,u.wallStand.b)?dist(wallOf(g,u.wallStand.b)!,at):99)<=60){up++;continue;}const f=free[n];if(!f||dist(f.b,at)>60)break;n++;if(u.wallStand?.top&&u.wallStand.b===f.b.id){u.wallStand.side=f.side;continue;}if(u.wallStand?.top)leave(g,u,foot(wallOf(g,u.wallStand.b)??f.b,inward(g,f.b),0));
   u.wallStand={b:f.b.id,side:f.side};if(now){u.wallStand.top=true;set(g,u,stand(f.b,inward(g,f.b),f.side),topOf(f.b));}u.order='hold';u.stationOnArrival=true;u.target=null;u.node=null;u.assault=undefined;u.attackDestination=null;u.pillage=-1;delete u.playerTactical;delete u.withdraw;g.invalidateRoute(u);}
- return n;
+ return n+up;
+}
+/** Sent at a wall of theirs: the foot spreads over several pieces, each with its ladder; bows stand off and shoot at those on top; horse waits behind them. */
+export function stormWall(g:Game,units:readonly Unit[],at:Building):number{
+ if(!TOPS.has(at.type)||at.hp<=0)return 0;const go=units.filter(u=>u.hp>0&&g.isFoe(u.team,at.team)&&!u.prisoner&&!u.boat&&!u.rout&&u.gunId===undefined);if(!go.length)return 0;
+ const i=inward(g,at),hands=go.filter(melee),bows=go.filter(u=>u.range>=8),horse=go.filter(u=>!hands.includes(u)&&!bows.includes(u)),along=(p:P)=>p.x*i.z+p.z*i.x,left=g.state.ladders?.left[go[0].team]??0;
+ const pieces=g.state.buildings.filter(b=>b.team===at.team&&b.hp>0&&TOPS.has(b.type)&&(b.type!=='gate'||!left)&&Math.abs((b.x-at.x)*i.x+(b.z-at.z)*i.z)<1.5).sort((p,q)=>dist(p,at)-dist(q,at)||p.id-q.id).slice(0,Math.max(1,Math.min(left,Math.ceil(hands.length/8)))).sort((p,q)=>along(p)-along(q));
+ const free=(u:Unit)=>{if(u.wallStand)leave(g,u);u.target=null;u.node=null;u.assault=undefined;u.attackDestination=null;u.pillage=-1;u.stationOnArrival=undefined;delete u.playerTactical;delete u.withdraw;delete u.standingGuard;g.invalidateRoute(u);};
+ hands.sort((p,q)=>along(p)-along(q)||p.id-q.id).forEach((u,k)=>{free(u);const b=pieces[Math.min(pieces.length-1,Math.floor(k*pieces.length/hands.length))]??at,p=foot(b,i,0,true);u.order='attack';u.target=b;u.tx=p.x;u.tz=p.z;u.workReason='To the wall with ladders';});
+ const row=(l:Unit[],out:number,why:string)=>[...l].sort((p,q)=>along(p)-along(q)||p.id-q.id).forEach((u,k)=>{free(u);const wide=Math.min(l.length,16),side=(k%wide-(wide-1)/2)*1.8*(l.length>wide?1:1),p=place(at,i,side,-out-Math.floor(k/wide)*1.8);u.order='attackmove';u.tx=p.x;u.tz=p.z;u.attackDestination=p;u.workReason=why;});
+ row(bows,17,'Covering the climbers');row(horse,34,'Waiting for a way in');return go.length;
 }
 const canStrike=(g:Game,a:Unit,b:Unit)=>b.hp>0&&!b.prisoner&&!b.shelterId&&g.isFoe(a.team,b.team)&&!b.rout;
 const fights=(u:Unit)=>u.militia===true||u.type!=='worker';

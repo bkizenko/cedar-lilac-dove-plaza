@@ -3,6 +3,7 @@ import type {Game} from '../sim';
 import type {Building,Unit} from '../types';
 import {registerTickHook} from '../extensions';
 import {combatLevel} from '../warfare';
+import {onTop} from '../wallTop';
 import {eachNear} from '../strike';
 import {isLeaving} from '../battleState';
 import {findPath} from '../navigation';
@@ -45,7 +46,7 @@ export function postOf(q:Gun,u:Unit):P{
 export function crewAI(g:Game,u:Unit,dt:number):boolean{
  const q=gunOf(g,u);if(!q||!q.crew.includes(u.id)){delete u.gunId;return false;}
  // with steel at their throats they let the piece be and defend themselves, badly
- let foe:Unit|undefined,best=R.melee as number;eachNear(g,u.x,u.z,R.melee,(o,d)=>{if(d<best&&enemy(g,u.team,o)){best=d;foe=o;}});
+ const care=GUNS[q.kind].touch?R.atRam:R.melee;let foe:Unit|undefined,best=care as number;eachNear(g,u.x,u.z,care,(o,d)=>{if(d<best&&!onTop(o)&&enemy(g,u.team,o)){best=d;foe=o;}});
  if(foe){if(u.target!==foe||u.order!=='attack'){u.target=foe;u.order='attack';u.workReason='Defending the gun';g.invalidateRoute(u);}return false;}
  if(u.order!=='hold'){u.order='hold';u.target=null;u.attackDestination=null;u.assault=undefined;}
  const p=postOf(q,u),d=dist(u,p);
