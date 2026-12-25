@@ -1,0 +1,5 @@
+scripts/zz-m1.test.mjs
+scripts/zz-m2.test.mjs
+scripts/zz-m3.test.mjs
+scripts/zz-m4.test.mjs
+scripts/zz-m5.test.mjs
