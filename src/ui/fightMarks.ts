@@ -27,6 +27,7 @@ export class FightMarks{
    if(down){ // fallen, or hands up: out of it, but still seen
     c.globalAlpha=.55;c.fillStyle='#2b1d14';c.beginPath();c.ellipse(foot.x,foot.y,metre*.8,metre*.3,.4,0,7);c.fill();c.fillStyle=colour;c.fillRect(foot.x-metre*.3,foot.y-metre*.12,metre*.6,metre*.2);c.globalAlpha=1;continue;
    }
+   if(metre>55){c.globalAlpha=1;continue;} // eye to eye: the clothes tell, and rings would cover the view
    c.globalAlpha=u.rout?.35:1;c.strokeStyle=colour;c.lineWidth=Math.max(1.5,metre*.11)*(u.selected&&!u.rout?1.5:1);
    c.beginPath();c.ellipse(foot.x,foot.y,metre*(u.r+.35),metre*(u.r+.35)*.62,0,0,7);c.stroke();
    if(since>=0&&since<DUST){const p=since/DUST;c.globalAlpha=.5*(1-p);c.fillStyle='#d9c59a';c.beginPath();c.ellipse(foot.x,foot.y-metre*.3,metre*(.4+p*.8),metre*(.3+p*.5),0,0,7);c.fill();}

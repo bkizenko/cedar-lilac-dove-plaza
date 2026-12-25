@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {useScratchStores,isFieldPage} from '../src/game/fieldStore.ts';
-import {applyTune,beginFight,buildField,deployArmies,enemyTeam,FIELD,fieldText,PLACES,plainField,plainTune,reinforce,resultOf,rosterOf,STANDS,tally} from '../src/game/battleField.ts';
+import {applyTune,beginFight,buildField,deployArmies,enemyTeam,FIELD,fieldText,PLACES,plainField,plainTune,outOfIt,reinforce,resultOf,rosterOf,setEnemy,STANDS,stirred,tally} from '../src/game/battleField.ts';
 
 const small=(place='field',n=8)=>{const s=plainField();s.place=place;for(const a of s.armies)a.groups=[{type:'spearman',count:n},{type:'archer',count:Math.ceil(n/2)}];return s;};
 const run=(g,seconds)=>{for(let i=0;i<seconds*10&&!g.state.paused;i++)g.step(.1);};
@@ -26,20 +26,20 @@ test('the swap comes before every other import of the page, the page checks it, 
  assert.ok(page.indexOf('fieldStoreSafe()')<page.indexOf("import('../game/engine')")&&page.includes('if(!fieldStoreSafe())'));
  assert.match(page,/beginSandbox\(/);assert.match(engine,/allowed:\(\)=>!this\.disposed&&!this\.sandbox/);assert.match(engine,/if\(this\.titleOpen\|\|this\.sandbox\)return;/);
 });
-test('every place sets out two armies that can reach each other, his picked and ready, and nothing moves until Fight',()=>{
+test('every place sets out two armies that can reach each other, his picked and ready, and nobody moves until he does',()=>{
  for(const [place] of PLACES){
   const set=small(place),g=buildField(set),r=rosterOf(g);
   assert.equal(r.mine.length,12);assert.equal(r.theirs.length,12);assert.ok(r.mine.every(u=>u.selected&&u.team===0));assert.ok(r.theirs.every(u=>u.team===enemyTeam(place)&&g.isFoe(0,u.team)));
   for(const u of place==='boat'?r.mine:[...r.mine,...r.theirs])assert.ok(g.walkable(u.x,u.z),`${place}: ${u.type} stands at ${u.x},${u.z}`);
   if(!STANDS[place].walls&&STANDS[place].walls!==0)assert.ok(g.workBoard.connected(g,r.mine[0].x,r.mine[0].z,r.theirs[0].x,r.theirs[0].z),place+' has a way across');
-  const before=r.mine.map(u=>u.x);assert.equal(g.state.paused,true);g.step(.1);assert.deepEqual(r.mine.map(u=>u.x),before);
+  assert.equal(g.state.paused,false,'the field is live at once');if(enemyTeam(place)===FIELD.raiders)continue;const before=[...r.mine,...r.theirs].map(u=>[u.x,u.z]);run(g,3);assert.ok([...r.mine,...r.theirs].every((u,i)=>Math.hypot(u.x-before[i][0],u.z-before[i][1])<1.5),place+': both sides stand');assert.equal(stirred(g),false);
  }
 });
 test('they fight under the game\'s own orders, and nothing of village life happens',()=>{
  const set=small(),g=buildField(set),r=rosterOf(g);beginFight(g,set);const food=g.tribe(0).food;
  run(g,4);assert.ok(r.theirs.reduce((n,u)=>n+u.z,0)/12>STANDS.field.theirs.z+8,'the rival host comes on by itself');
  assert.ok(g.issueAssault()>0);run(g,170);
- const end=resultOf(g);assert.ok(end,'it ends: '+JSON.stringify([tally(r.mine),tally(r.theirs)]));
+ const end=resultOf(g);assert.ok(end,'it ends: '+JSON.stringify([tally(g,r.mine),tally(g,r.theirs)]));
  for(const t of [end.mine,end.theirs])assert.equal(t.up+t.ran+t.fell,12,'everyone is counted once');
  assert.equal(g.tribe(0).food,food);assert.deepEqual([...r.mine,...r.theirs].filter(u=>u.hunger||u.job).map(u=>[u.team,u.hunger,u.job,u.workReason]),[]);
 });
@@ -67,4 +67,24 @@ test('200 a side stand in companies side by side with their bows behind them',()
  for(const f of groups){assert.ok(f.memberIds.length<=48);const of=t=>r.mine.filter(u=>u.type===t&&f.memberIds.includes(u.id)),mid=l=>l.reduce((n,u)=>n+u.z,0)/l.length;assert.ok(mid(of('archer'))>mid(of('spearman'))+3,'bows behind (north is -z)');}
  const spots=r.mine.map(u=>[u.x,u.z]);let close=0;for(let i=0;i<spots.length;i++)for(let j=i+1;j<spots.length;j++)if(Math.hypot(spots[i][0]-spots[j][0],spots[i][1]-spots[j][1])<1)close++;assert.ok(close<4,'nobody stands in another: '+close);
  deployArmies(g,set);assert.equal(rosterOf(g).mine.length,200);
+});
+
+test('his first move is the signal: a step off the place or an attack begins it, picking and looking do not',()=>{
+ const set=small(),g=buildField(set),r=rosterOf(g);g.clearSelect();g.selectEntity(r.mine[0],true);run(g,1);assert.equal(stirred(g),false);
+ g.issueMove(-60,70);run(g,3);assert.equal(stirred(g),true);
+ const h=buildField(set);assert.ok(h.issueAssault()>0);assert.equal(stirred(h),true);
+});
+test('the other side does what he sets, at any moment: stands still, holds its ground, attacks',()=>{
+ const set=small(),g=buildField(set),r=rosterOf(g),mid=()=>r.theirs.reduce((n,u)=>n+u.z,0)/12,z=mid();
+ setEnemy(g,set,'still');run(g,6);assert.ok(Math.abs(mid()-z)<1);setEnemy(g,set,'hold');run(g,6);assert.ok(Math.abs(mid()-z)<4);
+ setEnemy(g,set,'attack');run(g,4);assert.ok(mid()>z+8);setEnemy(g,set,'still');const at=mid();run(g,4);assert.ok(Math.abs(mid()-at)<2,'and stops again');
+});
+test('it ends only when every fighter of one side is dead, taken or gone from the field; a runner who finds heart is still in it',()=>{
+ const set=small(),g=buildField(set),r=rosterOf(g);beginFight(g,set);setEnemy(g,set,'still');
+ for(const u of r.theirs.slice(1))u.hp=0;run(g,400);assert.equal(resultOf(g),null,'one man standing, and no clock');
+ const last=r.theirs[0],run_=(x,z)=>{last.x=x;last.z=z;last.y=g.height(x,z);last.rout={since:g.state.time,feltAt:g.state.time,x,z,why:'x'};last.nerve=0;};
+ run_(-75,40);run(g,1);assert.equal(resultOf(g),null,'running is not gone');delete last.rout;delete last.nerve;assert.equal(outOfIt(g,last),false,'he found heart');
+ run_(-75,-139);run(g,1);assert.ok(outOfIt(g,last)&&!g.state.units.includes(last),'over the edge of the field he is gone');
+ const end=resultOf(g);assert.equal(end.won,true);assert.deepEqual([end.theirs.up,end.theirs.ran,end.theirs.fell],[0,1,11]);
+ deployArmies(g,set);assert.equal(resultOf(g),null);const r2=rosterOf(g);beginFight(g,set);for(const u of r2.mine)u.hp=0;assert.equal(resultOf(g).won,false);
 });
