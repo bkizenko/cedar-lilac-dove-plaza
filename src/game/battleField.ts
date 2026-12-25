@@ -5,7 +5,7 @@ import {buildSkins} from './skinState';
 import {DEFAULT_PEOPLE_SKIN_ID} from './peoples';
 import {newBuildingFabric} from './buildingFabric';
 import {commanderOf,COMMANDER_RULES,promoteCommander} from './commanders';
-import {rulerChoice,tickCompanies} from './company/life';
+import {raiseLeader,rulerChoice,tickCompanies} from './company/life';
 import {assignCompanies,blowWatch,enableCombatDoctrine,suitedFormation} from './combatDoctrine';
 import {declareSocietyHostility} from './societyRelations';
 import {dismissHost,fighter,marchAsHost,strength} from './battle';
@@ -229,7 +229,8 @@ function band(g:Game,set:FieldSettings,at:Stand,toward:Stand):Unit[]{
   if(sea){u.x=origin.x+Math.cos(a)*r;u.z=origin.z+Math.sin(a)*r;u.y=g.waterAt(u.x,u.z)+.16;u.haulage='canoe';}else{u.x=spot.x;u.z=spot.z;u.y=g.height(u.x,u.z);}
   u.facing=Math.atan2(toward.x-u.x,toward.z-u.z);out.push(u);
  }
- return out;
+ for(let k=0;k<out.length;k+=48)raiseLeader(g,out.slice(k,k+48)); // a band has its chief, too
+ head(g,out,set.armies[1].skill);return out;
 }
 /** Send a rival host at the player as a war host marches: on the attack, led by its own commander from there on (battle.ts judgeBands). */
 function sendHost(g:Game,units:readonly Unit[],target:Stand){

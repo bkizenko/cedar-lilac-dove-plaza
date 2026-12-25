@@ -331,6 +331,7 @@ import {fieldFed} from "./ladder/saltUses";
 import {unitCombatRole} from './combatDoctrine';
 import {runningPace} from './combatTuning';
 import {runPace,windedBlow} from './running';
+import {fightInRanks,guidePace,marchInRanks,standInRanks} from './heldRanks';
 import {crowdSlots,keepLanes,ownWay,tellTwice} from './looseBody';
 import {blowCue,downCue,swingCue,tickFightCues} from './fightCues';
 import {strikeSide} from './strike';
@@ -5058,6 +5059,7 @@ export class Game {
     const WALK = this.walkW;
     if (this.state.walkDirty) this.rebuildWalk();
     if(u.hullRecovery)return steerHullRecovery(this,u,dt);
+    const inRanks=marchInRanks(this,u,dt);if(inRanks!==undefined)return inRanks;pace*=guidePace(this,u);
     // Nobody stands for good in a pocket or before a place no path leads to (strayPeople.ts).
     const stayed=noteStay(this,u);if(climbOut(this,u,dt,stayed)||letGo(this,u,stayed))return false;
     // Coarse navigation can mark a citizen's cell blocked after construction.
@@ -6222,7 +6224,7 @@ export class Game {
     }
 
     u.cd = Math.max(0, u.cd - dt);
-    if(u.order==="hold"&&answerFromPost(this,u))return;
+    if(u.order==="hold"&&(standInRanks(this,u,dt)||answerFromPost(this,u)))return;
     if (u.order === "hold") {
       const t = this.acquireTarget(u, u.fullWeaponKit?UNITS.archer.range+1:reachOf(u)+1);
       if(t&&u.fullWeaponKit)readyWeapon(this,u,this.attackDistance(u,t));
@@ -6319,6 +6321,7 @@ export class Game {
         if(other?.kind==='unit'&&other!==t&&this.attackDistance(u,other)<d-RANK_RULES.betterBy){u.target=other;this.invalidateRoute(u);return;}
       }
       if(u.fullWeaponKit)readyWeapon(this,u,d);
+      if(tactic?.mode!=='focus'&&fightInRanks(this,u,t,d,dt)){if(t.kind==='unit'&&u.cd<=0&&strikesPast(this,u,t,d)){u.cd=strikeRecovery(this,u,t);this.dealDamage(u,t);noteSwing(this,u);swingCue(this,u);}return;}
       const p=tactic?tacticalApproach(this,u,t,tactic):t;
       u.tx = p.x;u.tz = p.z;
       if(t.kind==='unit'&&tactic?.mode!=='focus'&&d>u.range+t.r+.35&&waitsBehind(this,u,t,d)){
