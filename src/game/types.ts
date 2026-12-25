@@ -385,6 +385,8 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   parents?: number[];
   /** household it belongs to, and dyed cloth it wears (src/game/wealth) */
   house?:number;fine?:import('./wealth/state').FineDress;
+  /** carrying food out and goods back between two towns of one people */
+  townRun?:import('./settlements/townRuns').TownRun;
   foundingJourney?: {x:number;z:number;leader:boolean;timber?:number;rations?:number;reclaimId?:number};
   /** hunger refugee of another society walking to the player's hall (src/game/refugees.ts); rides the foundingJourney slot */
   refugee?: {home:number;phase:'walking'|'waiting'|'home';year:number};
@@ -445,6 +447,9 @@ export type Building = {
   equipmentPractice?:import('./equipmentCraft').EquipmentPractice;
   /** Bounded delivered-food history, not an independent inventory. */
   localFoodFlow?:import('./settlements/economy').HallFoodFlow;
+  /** what a town is there for, and what lies in it (settlements/purpose.ts, townRuns.ts) */
+  townPurpose?:import('./settlements/purpose').TownPurpose;
+  townHold?:import('./settlements/townRuns').TownHold;
   /** Cumulative actual inter-town raw material receipts, never stock. */
   townResourceFlow?:import('./townResourceDelivery').TownResourceFlow;
   /** Stone building hardened once with dressed stone and lime (masonry.ts); absent on old saves. */
