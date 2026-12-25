@@ -2235,7 +2235,7 @@ export class Engine {
     this.possession={...newPossession(),unitId:unit?.id??null};this.fpSolids={at:-1,list:[],circles:[]};
     const picked=g.selectedUnits(),real=unit&&g.state.units.find(q=>q.id===unit.id);
     if(real&&!this.workerHost&&!real.rout&&!real.boat&&!real.prisoner)this.walk.enter(real,picked);
-    this.view.hiddenUnitId=unit?.id??null;this.selectControlled();
+    this.view.hiddenUnitId=unit?.id??null;if(this.walk.band)g.clearSelect();else this.selectControlled();
     this.keyboard.mode=!this.walk.band;this.moveMode=false;this.drag=null;this.fpEdge=null;this.panDrag=null;this.rotDrag=null;
     this.view.dist=14;this.view.hoveredUnitId=null;this.fpLevelEased=false;this.firstPersonLabel="";this.firstPersonCursorFree=false;this.firstPersonQuest="";
     this.requestFirstPersonLock();
