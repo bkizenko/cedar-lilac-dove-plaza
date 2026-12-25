@@ -1,0 +1,7 @@
+scripts/player-combat-controls.test.mjs
+scripts/boat-selection.test.mjs
+scripts/formation-gating.test.mjs
+scripts/methods-gates-wired.test.mjs
+scripts/methods-core.test.mjs
+scripts/companies.test.mjs
+scripts/battle-sandbox.test.mjs
