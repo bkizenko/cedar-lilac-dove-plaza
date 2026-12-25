@@ -22,7 +22,7 @@ import {mayLeave} from '../autoWorth';
 import {yearSecondsOf} from '../calendarPacing';
 import {soughtAmount} from '../strategy/sought';
 import {loadOf,holdLoads} from '../shipHold';
-import {idleHulls,joinedByLand} from '../tradeByWater';
+import {courseTo,handsFor,voyageSeconds,idleHulls,joinedByLand} from '../tradeByWater';
 import {roadJoins} from '../routeWear';
 import {tripSeconds} from '../forces/pace';
 import {UNITS} from '../constants';
@@ -99,11 +99,12 @@ export type Bargain={from:number;to:number;give:Side;get:Side;/** people who car
 /** The trip: hands away and how long. */
 export function tripOf(g:Game,from:number,to:number,site:{x:number;z:number}){
  const h=g.campOf(from),d=Math.hypot(h.x-site.x,h.z-site.z),bond=bondOf(g,from,to),land=joinedByLand(g,from,site);
- const hull=land?undefined:idleHulls(g,from)[0];if(!land&&!hull)return null;
+ const hulls=land?[]:idleHulls(g,from).slice(0,8),c=hulls.length?courseTo(g,from,hulls[0],{team:to,x:site.x,z:site.z}):null;if(!land&&!c)return null; // no water that we know leads there
+ const sail=c?voyageSeconds(g,from,hulls[0],c,{team:to,x:site.x,z:site.z},holdLoads(hulls[0])).total:0;if(!Number.isFinite(sail))return null;
  const speed=UNITS.worker.speed*(land&&roadJoins(g,h,site)?1/(1-COMMERCE.road):1);
  // over the hills as they are, loaded both ways
- const way=land?tripSeconds(g,'person',h.x,h.z,site.x,site.z,.8)+tripSeconds(g,'person',site.x,site.z,h.x,h.z,.8):2*d/COMMERCE.pace;
- return{bond,seconds:(way*COMMERCE.detour/speed+COMMERCE.handling)*(1-COMMERCE.known*bond),room:hull?holdLoads(hull):0};
+ const way=land?tripSeconds(g,'person',h.x,h.z,site.x,site.z,.8)+tripSeconds(g,'person',site.x,site.z,h.x,h.z,.8):0;
+ return{bond,seconds:(land?way*COMMERCE.detour/speed+COMMERCE.handling:sail+COMMERCE.handling)*(1-COMMERCE.known*bond),rooms:hulls.map(holdLoads),hands:hulls.map(handsFor)};
 }
 function crewCaps(g:Game,s:Sheet,k:GoodKind,n:number){let l=s.carriers.get(k);if(!l)s.carriers.set(k,l=carriersAtHand(g,s.team,k,COMMERCE.friends));let c=0;for(let i=0;i<Math.min(n,l.length);i++)c+=l[i];return c;}
 type Options={get?:GoodKind;give?:GoodKind;/** how many are asked for */want?:number;/** the buyer has set out for this one thing and will pay for it */firm?:boolean};
@@ -111,18 +112,20 @@ type Options={get?:GoodKind;give?:GoodKind;/** how many are asked for */want?:nu
 export function bargains(g:Game,from:number,to:number,o:Options={},most=1):Bargain[]{
  const site=knownSettlementSite(g,to,from);if(!site||from===to||g.isFoe(from,to))return[];const trip=tripOf(g,from,to,site);if(!trip)return[];
  const A=sheetOf(g,from),B=sheetOf(g,to),C=COMMERCE,route=standingRoute(g,from,to);
- const top=trip.room?3:Math.min(Math.round(C.strangers+(C.friends-C.strangers)*trip.bond),Math.max(1,Math.floor(A.adults*C.away)),A.adults-TRADE_NEEDS_RULES.minimumHomeAdults);if(top<1)return[];
- const all=(trip.room?[2]:[1,2,3,5,8,12]).filter(n=>n<=top),crews=all.filter(n=>mayLeave(g,from,240,n,trip.seconds)),hungry=all.filter(n=>n<=3);if(!all.length)return[]; // in want, a few may still go for food
- const risk=observedRisk(g,from,to,site,40).risk,guards=trip.room?0:escortsForRisk(risk/villagePersonality(g,from).boldness),talk=C.talk*(1-trip.bond*.7);
+ const sea=trip.rooms.length>0,fleet=(n:number)=>trip.hands.slice(0,n).reduce((a,b)=>a+b,0),spare=A.adults-TRADE_NEEDS_RULES.minimumHomeAdults;
+ const top=sea?spare:Math.min(Math.round(C.strangers+(C.friends-C.strangers)*trip.bond),Math.max(1,Math.floor(A.adults*C.away)),spare);if(top<1)return[];
+ // by water: as many ships as pay, each with her hands; one ship goes even short-handed
+ const all=(sea?trip.rooms.map((_,i)=>i===0?Math.min(fleet(1),top):fleet(i+1)):[1,2,3,5,8,12]).filter(n=>n<=top),crews=all.filter(n=>mayLeave(g,from,240,n,trip.seconds)),hungry=all.filter(n=>n<=3);if(!all.length)return[]; // in want, a few may still go for food
+ const risk=observedRisk(g,from,to,site,40).risk,guards=sea?0:escortsForRisk(risk/villagePersonality(g,from).boldness),talk=C.talk*(1-trip.bond*.7);
  type Ware={k:GoodKind;dish?:FoodKind;spare:number};
  const wares=(s:Sheet,d:Sheet):Ware[]=>{const out:Ware[]=[];for(const [k,r] of s.rows){const lot=TRADE_GOODS[k].lot;if(r.spare<lot)continue;const want=d.rows.get(k);if(!want||want.room<lot&&!(o.firm&&d===A&&k===o.get))continue;out.push({k,spare:r.spare});
   if(k==='food')for(const x of s.dishes)out.push({k,dish:x.kind,spare:Math.min(r.spare,x.n)});}return out;};
  const gives=wares(A,B).filter(w=>!o.give||w.k===o.give),gets=wares(B,A).filter(w=>!o.get||w.k===o.get),found:(Bargain&{score:number})[]=[];
  // a thing that is only bought because it was sent for is worth its price to the buyer even if the stores look full of nothing like it
  const sent=(k:GoodKind,q:number,dish?:FoodKind)=>o.firm&&k===o.get?Math.max(gainOf(A,k,q,dish),A.rows.get(k)!.unit*1.5*Math.min(q,o.want??q)):gainOf(A,k,q,dish);
- const cap=(k:GoodKind,n:number)=>trip.room?Math.floor(trip.room*loadOf(k)):crewCaps(g,A,k,n);
+ const cap=(k:GoodKind,n:number)=>sea?Math.floor(trip.rooms.slice(0,Math.max(1,trip.rooms.findIndex((_,i)=>fleet(i+1)>=n)+1)).reduce((a,b)=>a+b,0)*loadOf(k)):crewCaps(g,A,k,n);
  for(const x of gives)for(const y of gets){if(x.k===y.k)continue;let best:(Bargain&{score:number})|undefined;
-  const wantB=B.rows.get(x.k)!,wantA=A.rows.get(y.k)!,limB=Math.ceil(wantB.room),limA=Math.ceil(Math.max(wantA.room,o.firm?o.want??0:0)),foodCap=(k:GoodKind)=>k==='food'&&trip.room?200:Infinity;
+  const wantB=B.rows.get(x.k)!,wantA=A.rows.get(y.k)!,limB=Math.ceil(wantB.room),limA=Math.ceil(Math.max(wantA.room,o.firm?o.want??0:0)),foodCap=(k:GoodKind)=>k==='food'&&sea?200:Infinity;
   for(const n of y.k==='food'&&!crews.length?hungry:crews)for(const part of [1,.6,.35]){
    const maxGive=Math.floor(Math.min(x.spare,cap(x.k,n),limB,foodCap(x.k))*part),maxGet=Math.floor(Math.min(y.spare,cap(y.k,n),limA,foodCap(y.k))*part);
    if(maxGive<TRADE_GOODS[x.k].lot||maxGet<TRADE_GOODS[y.k].lot)continue;

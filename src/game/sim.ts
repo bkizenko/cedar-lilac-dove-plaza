@@ -86,6 +86,9 @@ import {combatMusicMood} from './combatMusic';
 import {enableTerrainInfluence} from './terrainInfluenceRuntime';
 import {enableCommanders,tickCommanders} from './commanders';
 import {tickNaval,navalIndependentFood} from './navalFleet';
+import {tickSea} from './sea/index';
+import {pirateAI} from './sea/pirates';
+import {pondSiteIssue} from './sea/ponds';
 import {pauseNavalWork,navalWorkerCommitted} from './navalPorts';
 import {reviewRivalGovernment} from './rivalGovernment';
 import {cancelHenTrip} from './henTrips';
@@ -1769,6 +1772,7 @@ export class Game {
       // Use the same clearance as the boatwright before committing timber.
       if (!riverboatWaterPoint(this,x,z)) return "Move the dock closer to open water to launch boats";
     }
+    if((type as string)==='fishpond'){const wet=pondSiteIssue(this,x,z);if(wet)return wet;}
     if(isWaterWorksType(type))return waterWorksPlacementIssue(this,type,x,z,_team);
     return null;
   }
@@ -7024,6 +7028,7 @@ export class Game {
     for (const b of this.state.buildings) {
       if (b.team !== team || b.hp<=0 || !this.finished(b)) continue;
       cap += buildingFoodRoom(b);
+      if(b.type==='dock'&&this.state.naval?.ports.some(p=>p.dockId===b.id&&p.works.warehouse))cap+=FOOD_ROOM.quay;
     }
     return cap * yearScaleOf(this.state); // a longer year needs proportionally more stored food, so storage protects proportionally more
   }
@@ -7183,6 +7188,7 @@ export class Game {
           try {
             if(finishRaidEscortAtCamp(this,u))continue;
             if(raiderRetaliationAI(this,u,sdt))continue;
+            if(u.boat&&u.homeCamp!==undefined&&pirateAI(this,u,sdt))continue;
             if(u.frontierArrival&&u.seaRaid&&!u.prisoner){
               delete u.hullRecovery;delete u.seaRaidReturn;
               if(frontierArrivalAI(this,u,sdt)||seaRaidAI(this,u,sdt))continue;
@@ -7281,7 +7287,7 @@ export class Game {
         tickRaidReports(this,sdt);
         tickTransit(this,sdt);
         tickCommanders(this,sdt);
-        tickNaval(this,sdt);
+        tickNaval(this,sdt);tickSea(this,sdt);
         this.updateProjectiles(sdt);
         this.updateTraining(sdt);
         this.updateTowers(sdt);

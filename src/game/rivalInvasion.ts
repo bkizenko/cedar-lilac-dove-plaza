@@ -1,3 +1,4 @@
+import {LANDING,embarkHost,seaWay} from './sea/landings';
 import {isLeaving} from './battleState';
 import {dismissHost,marchAsHost} from './battle';
 import {governsItself} from './warLead';
@@ -55,7 +56,7 @@ import type {ObservedSettlement} from './settlementKnowledge';
 export type InvasionPhase='scouting'|'demand'|'declared'|'marching'|'siege'|'won'|'appeased'|'withdrawn';
 export type InvasionCampaign={id:number;team:number;target:number;hallId:number;x:number;z:number;phase:InvasionPhase;since:number;createdAt:number;
  reason:string;/** what it is for (campaign/aims.ts) */aim?:WarAim;/** goods were carried off */loot?:boolean;survey?:{at:number;power:number;armed:number};delivered?:boolean;scoutId?:number;seen?:boolean;demand?:{food:number;wood:number;expires:number};prepareUntil?:number;armyIds:number[];initialArmy:number;
- /** where the host stands in its march (campaign/host.ts) */stage?:HostStage;stageAt?:number;leg?:number;camp?:{x:number;z:number};stormAt?:number;badSince?:number;/** when the town last went out to meet it */sallied?:number;/** scouts sent so far */scouts?:number;
+ /** where a host that came by ship set foot */shore?:{x:number;z:number};/** where the host stands in its march (campaign/host.ts) */stage?:HostStage;stageAt?:number;leg?:number;camp?:{x:number;z:number};stormAt?:number;badSince?:number;/** when the town last went out to meet it */sallied?:number;/** scouts sent so far */scouts?:number;
  arrivedAt?:number;absentSeconds?:number;endedAt?:number;outcome?:string;warned?:number};
 export type InvasionState={version:1;campaigns:InvasionCampaign[];nextReview?:Record<string,number>;cooldown?:Record<string,number>};
 
@@ -181,7 +182,8 @@ export function assessInvasion(g:Game,team:number):InvasionAssessment{
   if(ratio<need&&g.state.time-Math.max(old?.at??0,report?.observedAt??0)<600){considered.push({target,why:`Not strong enough (${ratio.toFixed(2)} < ${need.toFixed(2)})`,score,ratio});continue;}
   // The whole host must be able to walk there (bridges count, open water does not).
   const walker=adults[0],spot=walker&&g.interactionSpot(walker,hall);
-  if(!walker||!townInReach(g,walker,hall,spot)){considered.push({target,why:'No land route',score,ratio});continue;}
+  // … or be carried there: a people with ships enough for a host can land one.
+  if(!walker||!townInReach(g,walker,hall,spot)&&(seaWay(g,team,hall)?.seats??0)<R.minArmy){considered.push({target,why:'No land route',score,ratio});continue;}
   considered.push({target,why:'eligible',score,ratio});
   if(score>R.minimumScore&&(!best||score>best.score))best={target,hall,score,ratio,need,grievance,weak,distance:d,reason:grievance>=R.grievanceEarly?'grievance':weak>0?'weakness':'strength'};
  }
@@ -309,13 +311,14 @@ function march(g:Game,c:InvasionCampaign,hall:Building){
  const T=invasionTuning(g),adults=g.state.units.filter(u=>u.team===c.team&&u.hp>0&&!u.prisoner&&!isDependent(g,u));
  // The hall itself is solid ground nobody can stand in: what counts is whether its door can be reached.
  const reaches=(u:Unit)=>{const door=g.interactionSpot(u,hall);return townInReach(g,u,hall,door);};
- const home=g.campOf(c.team),pool=adults.filter(u=>freeAdult(g,u,c.team)&&u.carry===0&&reaches(u)&&
+ // who can walk there walks; only where no dry way leads do they take the ships
+ const home=g.campOf(c.team),dry=adults.filter(u=>freeAdult(g,u,c.team)&&reaches(u)).length>=R.minArmy,way=dry?null:seaWay(g,c.team,hall),pool=adults.filter(u=>freeAdult(g,u,c.team)&&u.carry===0&&(way?dist(u,way.ships[0])<=LANDING.reach&&!u.haulage:reaches(u))&&
   // people the player is leading by hand, and posted guards, are not the council's to send
   !(c.team===0&&(u.selected||u.standingGuard||u.playerTactical||isLeaving(u)||u.order==='move'&&u.stationOnArrival)));
  const guards=Math.max(1,Math.ceil(adults.length*T.guards)),
   // What the scout counted decides how many go: enough to win, never so many that the fields and the hall stand empty.
   each=Math.max(.3,pool.reduce((n,u)=>n+Math.max(.2,u.dmg/10)*(armed(u)?1:u.dmg<8?2:1),0)/Math.max(1,pool.length)),needed=c.survey?Math.ceil(c.survey.power*R.hostMargin/each):0,
-  want=Math.min(R.maxArmy,Math.max(R.minArmy,Math.ceil(adults.length*T.force),Math.min(needed,Math.floor(adults.length*R.hostShare)-guards)));
+  want=Math.min(R.maxArmy,way?way.seats:Infinity,Math.max(R.minArmy,Math.ceil(adults.length*T.force),Math.min(needed,Math.floor(adults.length*R.hostShare)-guards)));
  if(pool.length<R.minArmy)return false;
  const fighters=pool.filter(armed).sort((a,b)=>b.dmg-a.dmg||a.id-b.id);
  // Keep the nearest armed adults home as guards, send the rest; fill with levies of unarmed adults (carrying whatever stone spears exist).
@@ -340,6 +343,7 @@ function march(g:Game,c:InvasionCampaign,hall:Building){
   }
   g.invalidateRoute(u);
  }
+ if(way){const gone=embarkHost(g,army,way);if(gone.length<R.minArmy){for(const u of army){u.massRaidTarget=undefined;if(!u.boat)queueStandDown(g,u);}return false;}for(const u of army)if(!gone.includes(u)){u.massRaidTarget=undefined;u.pillage=-1;u.attackDestination=null;queueStandDown(g,u);}army.splice(0,army.length,...gone);}
  marchAsHost(g,army,hall); // one host under one leader, who plans the fight on sight of the enemy (fieldCommand.ts)
  c.armyIds=army.map(u=>u.id);c.initialArmy=army.length;c.phase='marching';c.since=g.state.time;
  if(c.target===0&&c.prepareUntil!==undefined)g.banner(`Lookouts report ${name(g,c.team)}'s host on the move: about ${army.length} fighters are marching on your village.`,9);
@@ -496,7 +500,7 @@ export function validRivalInvasion(value:unknown,tribeCount:number):boolean{
   if(c.survey!==undefined&&(!c.survey||!fin(c.survey.at)||c.survey.at<0||!fin(c.survey.power)||c.survey.power<0||!Number.isSafeInteger(c.survey.armed)||c.survey.armed<0))return false;
   if(c.outcome!==undefined&&(typeof c.outcome!=='string'||c.outcome.length>120)||c.seen!==undefined&&typeof c.seen!=='boolean')return false;
   if(c.aim!==undefined&&!WAR_AIMS.includes(c.aim)||c.loot!==undefined&&typeof c.loot!=='boolean')return false;
-  if(c.stage!==undefined&&!['gather','march','halt','storm'].includes(c.stage)||c.camp!==undefined&&(!c.camp||!fin(c.camp.x)||!fin(c.camp.z))||[c.stageAt,c.leg,c.stormAt,c.badSince,c.sallied,c.scouts].some(v=>v!==undefined&&!fin(v)))return false;
+  if(c.stage!==undefined&&!['gather','march','halt','storm'].includes(c.stage)||[c.camp,c.shore].some(p=>p!==undefined&&(!p||!fin(p.x)||!fin(p.z)))||[c.stageAt,c.leg,c.stormAt,c.badSince,c.sallied,c.scouts].some(v=>v!==undefined&&!fin(v)))return false;
   if(c.demand!==undefined&&(!c.demand||!fin(c.demand.food)||!fin(c.demand.wood)||!fin(c.demand.expires)||c.demand.food<0||c.demand.wood<0))return false;
  }
  for(const k of ['nextReview','cooldown'] as const){const m=s[k];if(m===undefined)continue;if(!m||typeof m!=='object'||Array.isArray(m)||Object.keys(m).length>tribeCount*tribeCount)return false;for(const v of Object.values(m))if(!fin(v))return false;}
