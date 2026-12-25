@@ -30,6 +30,7 @@ function draw(i:EarlyInput,q:LodTier):Build{
   const d:Drawn=b.choose('plan',list)(b,S2);
   yard(b,S,d,i.camp?['hide','wood','meat','basket','stones']:p.yard,p.ground,i.camp?2:2+Math.round(b.one('many')*1.4+i.wealth*1.2));
  }else b.frame(0,0,TURNED.has(i.type)?b.one('turn',-.07,.07):0,()=>WORKS[i.type]({b,S:i.type==='warehouse'?S:{...S,w:S.w*b.one('wide',.94,1),d:S.d*b.one('deep',.94,1)},civ:i.civ,people:p,lit:i.lit!==false,open:!!i.gateOpen,join:i.join,axis:i.axis,waterSide:i.waterSide,mourning:!!i.mourning} as WorkCtx));
+ if(!b.ground.polys.length&&!b.ground.piers.length){const x=S.w/2-.5,z=S.d/2-.5;b.ground.polys.push([{x:-x,z:-z},{x,z:-z},{x,z},{x:-x,z}]);}
  if(i.wear>.3&&i.progress===undefined)decay(b,S,i.wear);
  return b;
 }

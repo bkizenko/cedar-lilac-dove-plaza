@@ -88,14 +88,14 @@ export class Shell{
   this.quad(c(a,-1,0),c(a,1,0),c(a,1,1),c(a,-1,1),[-ax[0],-ax[1],-ax[2]],tone);this.quad(c(b,-1,0),c(b,1,0),c(b,1,1),c(b,-1,1),ax,tone);
  }
  /** Turned shape about the vertical through (x,z): profile of [radius, height] from bottom to top. */
- lathe(x:number,y:number,z:number,prof:P2[],sides=8,o:{tone?:number;smooth?:boolean;squash?:number;from?:number;to?:number}={}){
+ lathe(x:number,y:number,z:number,prof:P2[],sides=8,o:{tone?:number;smooth?:boolean;squash?:number;from?:number;to?:number;/** flat faces only: the grain runs up, as in a stake */grain?:boolean}={}){
   const f0=(o.from??0)*Math.PI*2,f1=(o.to??1)*Math.PI*2,closed=f1-f0>6.28,k=o.squash??1,m=prof.length,tone=o.tone??1,sm=o.smooth!==false;let rm=0;for(const q of prof)rm=Math.max(rm,q[0]);
   const C=new Float64Array(sides+1),S=new Float64Array(sides+1);for(let i=0;i<=sides;i++){const w=f0+(f1-f0)*i/sides;C[i]=Math.cos(w);S[i]=Math.sin(w);}
   // slope normals of the profile, averaged where it is smooth
   const sr:number[]=[],sy:number[]=[],vs:number[]=[0];for(let j=0;j<m-1;j++){const dr=prof[j][0]-prof[j+1][0],dh=prof[j+1][1]-prof[j][1],l=Math.hypot(dr,dh)||1;sr.push(dh/l);sy.push(dr/l);vs.push(vs[j]+l);}
   const per=rm*(f1-f0);
   if(sm){const w=sides+1,first=this.nv;for(let j=0;j<m;j++){const a=Math.max(0,j-1),b=Math.min(m-2,j),nr=sr[a]+sr[b],ny=sy[a]+sy[b];for(let i=0;i<w;i++)this.v(x+C[i]*prof[j][0],y+prof[j][1],z+S[i]*prof[j][0]*k,C[i]*nr*k,ny,S[i]*nr,i/sides*per,vs[j],tone);}for(let j=0;j<m-1;j++)for(let i=0;i<sides;i++){const a=first+j*w+i;this.face(a,a+1,a+w+1);this.face(a,a+w+1,a+w);}}
-  else for(let j=0;j<m-1;j++)for(let i=0;i<sides;i++){const w=f0+(f1-f0)*(i+.5)/sides,nx=Math.cos(w)*sr[j]*k,nz=Math.sin(w)*sr[j],ny=sy[j],q=(a:number,b:number)=>this.v(x+C[a]*prof[b][0],y+prof[b][1],z+S[a]*prof[b][0]*k,nx,ny,nz,a/sides*per,vs[b],tone),a=q(i,j),b=q(i+1,j),c=q(i+1,j+1),d=q(i,j+1);this.face(a,b,c);this.face(a,c,d);}
+  else for(let j=0;j<m-1;j++)for(let i=0;i<sides;i++){const w=f0+(f1-f0)*(i+.5)/sides,nx=Math.cos(w)*sr[j]*k,nz=Math.sin(w)*sr[j],ny=sy[j],q=(a:number,b:number)=>this.v(x+C[a]*prof[b][0],y+prof[b][1],z+S[a]*prof[b][0]*k,nx,ny,nz,o.grain?vs[b]:a/sides*per,o.grain?a/sides*per:vs[b],tone),a=q(i,j),b=q(i+1,j),c=q(i+1,j+1),d=q(i,j+1);this.face(a,b,c);this.face(a,c,d);}
   void closed;
  }
 }

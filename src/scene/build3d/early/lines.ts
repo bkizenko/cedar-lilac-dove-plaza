@@ -54,8 +54,8 @@ function coping(b:Build,mat:string,l:number,t:number,y:number,h:number){const s=
 function row(b:Build,mat:string,l:number,n:number,r:number,y0:number,h:number,o:{blunt?:boolean;tip?:number;z?:number}={}){
  const s=b.m(mat),tip=o.tip??r*2,z0=o.z??0,step=l/n;
  for(let i=0;i<n;i++){const x=-l/2+step*(i+.5),H=h+(o.blunt?.16:.1)*wob(i*3.1,n,5),t=.86+.24*((i*7)%5)/4,z=z0+(i%2?.04:-.04);
-  if(b.near){const w=step*.58;s.lathe(x,y0,z,o.blunt?[[w,0],[w*.94,H],[0,H+.02]]:[[w*1.04,0],[w,H-tip*.4],[0,H+tip*.6]],o.blunt?4:5,{tone:t,smooth:false});}
-  else{const w=step/2;for(const k of [-1,1]){s.quad([x-w,y0,z+k*r],[x+w,y0,z+k*r],[x+w,y0+H-tip*.4,z+k*r],[x-w,y0+H-tip*.4,z+k*r],[0,0,k],t);if(!o.blunt)s.tri([x-w,y0+H-tip*.4,z+k*r],[x+w,y0+H-tip*.4,z+k*r],[x,y0+H+tip*.6,z],[0,.3,k],[0,.3,k],[0,.3,k],[0,0],[step,0],[w,tip],t);}}}
+  if(b.near){const w=step*.58;s.lathe(x,y0,z,o.blunt?[[w,0],[w*.94,H],[0,H+.02]]:[[w*1.04,0],[w,H-tip*.4],[0,H+tip*.6]],o.blunt?4:5,{tone:t,smooth:false,grain:true});}
+  else{const w=step/2;for(const k of [-1,1]){s.quad([x-w,y0,z+k*r],[x+w,y0,z+k*r],[x+w,y0+H-tip*.4,z+k*r],[x-w,y0+H-tip*.4,z+k*r],[0,0,k],t,[0,0],true);if(!o.blunt)s.tri([x-w,y0+H-tip*.4,z+k*r],[x+w,y0+H-tip*.4,z+k*r],[x,y0+H+tip*.6,z],[0,.3,k],[0,.3,k],[0,.3,k],[0,0],[step,0],[w,tip],t);}}}
 }
 function fence(b:Build,f:Fence,l:number){
  if(f.kind==='stakes'){const n=Math.max(2,Math.round(f.n*l/CELL)),mat=f.mat??'b.logs',y=f.foot==='stone'?.4:0;
@@ -69,7 +69,7 @@ function fence(b:Build,f:Fence,l:number){
   b.step(.35,()=>{for(let i=0;i<n;i++)b.m('b.logs').log([-l/2,r+i*r*2,0],[l/2,r+i*r*2,0],r*1.04,r*1.04,b.n(7,4),{tone:.9+.2*((i*3)%4)/3,cap:b.near});});b.step(.85,()=>coping(b,'b.plank',l,.95,f.h+.02,.24));return;}
  if(f.kind==='thorn'){ // cut thorn heaped on stakes
   if(b.small)for(let i=0;i<b.n(5,3);i++)b.m('b.timber').log([-l/2+l*(i+.5)/b.n(5,3),0,0],[-l/2+l*(i+.5)/b.n(5,3)+.08,f.h+.35,.06],.06,.04,4);
-  b.step(.3,()=>{slab(b,'b.brush',l,.7,.3,0,f.h*.62);const n=b.n(9,5,2),s=b.m('b.brush');for(let i=0;i<n;i++){const x=-l/2+l*(i+.5)/n,w=l/n*.86,x1=Math.min(1,(l/2+.06-Math.abs(x))/(w*1.15)),h=f.h*(.82+.2*wob(i,2,3));s.lathe(x,0,(i%2?.1:-.1),[[w*.9*x1,0],[w*1.15*x1,h*.35],[w*.75*x1,h*.8],[0,h]],b.n(6,5,4),{smooth:false,tone:.8+.32*((i*5)%4)/3,squash:Math.min(1.9,.62/w/x1)});if(b.near)for(let k=0;k<3;k++){const a=i*2.3+k*2.1;b.m('b.timber').log([x,h*.55,0],[x+Math.cos(a)*w*1.2*x1,h*(.75+.2*k),Math.sin(a)*.7],.02,.008,3,{cap:false});}}});return;}
+  b.step(.3,()=>{slab(b,'b.brush',l,.8,b.far?.2:.3,0,f.h*(b.far?.92:.62));if(b.far)return;const n=b.n(9,5,2),s=b.m('b.brush');for(let i=0;i<n;i++){const x=-l/2+l*(i+.5)/n,w=l/n*.86,x1=Math.min(1,(l/2+.06-Math.abs(x))/(w*1.15)),h=f.h*(.82+.2*wob(i,2,3));s.lathe(x,0,(i%2?.1:-.1),[[w*.9*x1,0],[w*1.15*x1,h*.45],[0,h]],b.n(6,5,4),{smooth:false,tone:.8+.32*((i*5)%4)/3,squash:Math.min(1.9,.62/w/x1)});if(b.near)for(let k=0;k<2;k++){const a=i*2.3+k*2.1;b.m('b.timber').log([x,h*.55,0],[x+Math.cos(a)*w*1.2*x1,h*(.75+.2*k),Math.sin(a)*.7],.02,.008,3,{cap:false});}}});return;}
  const t=f.t,y=f.socle?.6:0;
  b.step(0,()=>{if(f.socle)slab(b,f.socle,l,t+.22,t+.12,0,y);});
  b.step(.3,()=>slab(b,'b.daub',l,t+.1,t-.08,y,f.h,{foot:.8,top:f.cope==='spikes'||f.cope==='round'}));
@@ -113,15 +113,15 @@ export function lineArms(c:WorkCtx,t:number,fn:(l:number)=>void){const y=layoutO
 
 function palisade(c:WorkCtx){const {b}=c,f=FENCE[c.civ][era(c)],mud=f.kind==='mud',lay=lineArms(c,.5,l=>fence(b,f,l)),H=f.h+(mud&&f.cope!=='round'?.5:.45);
  const post=(x:number,z:number)=>b.step(.15,()=>{if(mud){const r=f.t*.85;b.m(f.socle??'b.daub').box(x,0,z,r*2.1,.6,r*2.1);b.m('b.daub').box(x,.5,z,r*1.9,H-.4,r*1.9,{taper:.86});if(b.small)b.m(f.cope==='tile'?'b.tile':f.cope==='thatch'?'b.thatch':'b.daub').lathe(x,H+.08,z,[[r*1.45,0],[0,.5]],4,{smooth:false});}
-  else b.m('b.logs').lathe(x,0,z,[[.3,0],[.27,H],[.12,H+.32],[0,H+.34]],b.n(7,5,4),{smooth:false});});
+  else b.m('b.logs').lathe(x,0,z,[[.3,0],[.27,H],[.12,H+.32],[0,H+.34]],b.n(7,5,4),{smooth:false,grain:true});});
  if(lay.hub)post(0,0);if(lay.kind==='isolated')for(const s of [-1,1])post(s*1.55,0);}
 function stonewall(c:WorkCtx){const {b}=c,w=WALL[c.civ],lay=lineArms(c,w.t,l=>greatWall(b,w,l));
  const tower=(x:number,z:number,k:number,up:number)=>b.frame(x,z,0,()=>{const q:Wall={...w,t:k,crown:w.crown==='tile'||w.crown==='thatch'?'flat':w.crown,ribs:'none'};if(b.far){b.m(w.mat).box(0,0,0,k,w.h+up,k,{taper:.88});return;}greatWall(b,q,k*.94,0,up);if(w.crown==='tile'||w.crown==='thatch')b.step(.9,()=>b.m(w.crown==='tile'?'b.tile':'b.thatch').lathe(0,w.h+up+.45,0,[[k*.82,0],[k*.4,.5],[0,1.05]],4,{smooth:false}));});
  if(lay.hub)tower(0,0,2.5,1.1);if(lay.kind==='isolated')for(const s of [-1,1])tower(s*1.15,0,1.6,.45);}
 
 const IN=1.58; // half of the clear way through
-function leaves(b:Build,open:boolean,h:number,look:'withy'|'plank'|'stud',z:number){for(const s of [-1,1])b.local(s*IN,0,z,open?-s*1.75:0,()=>{ // hinge on the post; shut leaves meet in the middle
- const w=IN-.02,x=-s*w/2,m=look==='withy'?'b.weave':'b.door';b.m(m).box(x,.08,0,w,h,look==='withy'?.06:.1,{});if(b.far)return;const t=b.m('b.timber');for(const f of b.near?[1,-1]:[1]){for(const y of [.35,h-.35])t.box(x,y,f*.07,w,.16,.06);if(b.near)t.bar([-s*.08,.4,f*.08],[-s*(w-.08),h-.3,f*.08],.05,.14);}
+function leaves(b:Build,open:boolean,h:number,look:'withy'|'plank'|'stud',z:number){for(const s of [-1,1])b.local(s*(IN+.07),0,z,open?-s*1.75:0,()=>{ // hinge on the post; shut leaves meet in the middle
+ const w=IN+.05,x=-s*w/2,m=look==='withy'?'b.weave':'b.door';b.m(m).box(x,.08,0,w,h,look==='withy'?.06:.1,{});if(b.far)return;const t=b.m('b.timber');for(const f of b.near?[1,-1]:[1]){for(const y of [.35,h-.35])t.box(x,y,f*.07,w,.16,.06);if(b.near)t.bar([-s*.08,.4,f*.08],[-s*(w-.08),h-.3,f*.08],.05,.14);}
  if(b.near&&look==='stud')for(let i=0;i<4;i++)b.m('b.metal').box(-s*(.3+i*.32),.36,.11,.07,.12,.05);if(b.near&&s<0)t.box(-s*(w-.12),h*.5,.1,.1,.34,.08);});}
 type GateLook={roof?:RoofKind|'flat'|'none';masonry:boolean};
 function gate(c:WorkCtx){const {b}=c,e=era(c),k=MAKE[c.civ][e],w=WALL[c.civ],lay=layoutOf(c.join??3,CELL,CELL,.5),turn=(lay.pz||lay.nz)&&!lay.px&&!lay.nx,
@@ -141,14 +141,14 @@ function gate(c:WorkCtx){const {b}=c,e=era(c),k=MAKE[c.civ][e],w=WALL[c.civ],lay
   else{const post=(x:number,z:number,h:number,r=.2)=>b.m('b.logs').log([x,0,z],[x,h,z],r,r*.92,b.n(7,5,4),{cap:b.small,capTone:1.3});
    if(e<2){b.step(.1,()=>{for(const s of [-1,1])post(s*(IN+.21),0,e?4.1:3.5,.21);});
     b.step(.5,()=>{b.m('b.logs').log([-1.98,H,0],[1.98,H,0],.15,.14,b.n(6,4),{capTone:1.3});if(b.small){if(e===0){for(const s of [-1,1])b.m('b.pale').log([s*(IN+.21),H-.2,0],[s*(IN+.21),H+.2,0],.25,.25,b.n(7,5),{cap:false});for(const s of [-1,1])b.m('b.bone').log([s*.06,H+.18,.05],[s*.5,H+.62,.05],.05,.012,b.n(5,4));b.m('b.bone').box(0,H+.02,.14,.18,.34,.14,{taper:1.3});}
-      else for(const s of [-1,1])b.m('b.timber').bar([s*(IN+.1),H-.75,0],[s*(IN-.65),H-.06,0],.12,.14);}});
+      else for(const s of [-1,1])b.m('b.timber').bar([s*(IN+.1),H-.48,0],[s*(IN-.42),H-.06,0],.12,.14);}});
     if(e===1&&look.roof!=='none')b.step(.72,()=>{const rk=cover(look.roof==='flat'?'reed':look.roof as RoofKind,b);gable(b,{...rk,axis:'x',len:3.9,span:.9,y:H+.55,rise:.55,eave:.28,verge:.03,ridge:rk.ridge,seed:3});for(const s of [-1,1])if(b.small)b.m('b.timber').box(s*(IN+.21),H+.45,0,.14,.14,1.3);});}
    else{ // a fighting floor over the way through
     const F=3.2,br=F+1;b.step(.1,()=>{for(const s of [-1,1])for(const q of [-1,1])post(s*(IN+.21),q*(D/2-.15),br+(b.small?.95:0),.19);if(b.small)for(const s of [-1,1])for(let i=0;i<b.n(5,2);i++)b.m('b.plank').box(s*(IN+.21),i*F/b.n(5,2),0,.16,F/b.n(5,2)-.03,D-.5,{tone:.88+.2*((i*3)%4)/3});else for(const s of [-1,1])b.m('b.plank').box(s*(IN+.21),0,0,.3,F,D-.3);});
-    b.step(.45,()=>{b.m('b.plank').box(0,F,0,3.96,.18,D+.3,{bottom:true});for(const q of [-1,1])b.m('b.plank').box(0,F+.18,q*(D/2+.05),3.96,.85,.1);if(b.small)for(const s of [-1,1]){b.m('b.plank').box(s*1.93,F+.18,0,.1,.85,D);for(const q of [-1,1])b.m('b.timber').bar([s*(IN+.05),F-.8,q*(D/2-.15)],[s*(IN-.7),F-.02,q*(D/2-.15)],.12,.14);}
+    b.step(.45,()=>{b.m('b.plank').box(0,F,0,3.96,.18,D+.3,{bottom:true});for(const q of [-1,1])b.m('b.plank').box(0,F+.18,q*(D/2+.05),3.96,.85,.1);if(b.small)for(const s of [-1,1]){b.m('b.plank').box(s*1.93,F+.18,0,.1,.85,D);for(const q of [-1,1])b.m('b.timber').bar([s*(IN+.05),F-.5,q*(D/2-.15)],[s*(IN-.45),F-.02,q*(D/2-.15)],.12,.14);}
      if(b.near)for(const q of [-1,1])for(let i=0;i<4;i++){const x=-1.5+i;b.m(i%2?'b.paint':'b.cloth').log([x,F+.62,q*(D/2+.08)],[x,F+.62,q*(D/2+.16)],.31,.27,8);}});
     b.step(.72,()=>{const rk=cover(look.roof==='flat'?'reed':look.roof as RoofKind,b);const p=D/2*Math.max(.7,Math.min(1.1,k.pitch));const y=b.small?br+.9:br+.1,g=gable(b,{...rk,axis:'x',len:3.9,span:D,y,rise:p,eave:.35,verge:.05,ridge:rk.ridge,lift:k.lift??0,seed:3,lined:b.near});if(b.small)for(const s of [-1,1])gableEnd(b,'b.plank','x',s*1.88,y-.02,D/2,p,s,{prof:g.prof});});}
    lv();}
-  if(!c.mourning&&b.small)b.step(.95,()=>{for(const s of b.near?[-1,1]:[1])banner(b,[s*1.78,D/2+.12],e?3.6:3,undefined,.38,.9);});
+  if(!c.mourning&&b.small)b.step(.95,()=>{for(const s of b.near?[-1,1]:[1])banner(b,[s*1.78,D/2+.12,s<0?Math.PI:0],e?3.6:3,undefined,.38,.9);});
  });}
 export const LINES:Record<string,(c:WorkCtx)=>void>={palisade,stonewall,gate};

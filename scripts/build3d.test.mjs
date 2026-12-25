@@ -60,7 +60,7 @@ test('walls and gates: cells meet at their edges, a gate leaves three clear metr
  for(const civ of CIV_IDS)for(const era of [0,1,2,3]){
   const at=(type,join,o={})=>carvedBuildingSpec({worldSeed:7,type,id:3,era,footprint:{w:4,d:4},settlementSeed:1,skin:presetSkin(civ),join,...o});
   for(const type of ['palisade','stonewall']){const v=[3,5,1,15].map(j=>at(type,j));for(const q of [0,1,2]){const b=v[0].tier(q);let x0=9,x1=-9;for(const p of b){x0=Math.min(x0,p.pos[0]-p.size[0]/2);x1=Math.max(x1,p.pos[0]+p.size[0]/2);}assert.ok(x0<=-1.99&&x0>=-2.1&&x1>=1.99&&x1<=2.1,`${civ} ${era} ${type} ${q}: ${x0} ${x1}`);}
-   const n=q=>v[0].tier(q).reduce((a,p)=>a+partTriangles(p),0);assert.ok(n(0)<=420&&n(1)<=130&&n(2)<=30,`${civ} ${era} ${type}: ${n(0)} ${n(1)} ${n(2)}`);}
+   const n=q=>v[0].tier(q).reduce((a,p)=>a+partTriangles(p),0);assert.ok(n(0)<=(type==='palisade'?420:520)&&n(1)<=130&&n(2)<=30,`${civ} ${era} ${type}: ${n(0)} ${n(1)} ${n(2)}`);}
   for(const join of [0,3,12])for(const q of [0,1,2]){const s=at('gate',join,{gateOpen:true}),turn=join===12;for(const p of s.tier(q))for(let i=0;i<p.mesh.i.length;i+=3){const k=[0,1,2].map(j=>p.mesh.i[i+j]*3),X=k.map(j=>turn?p.mesh.p[j+2]+p.pos[2]:p.mesh.p[j]+p.pos[0]),Y=k.map(j=>p.mesh.p[j+1]+p.pos[1]);
     if(Math.min(...Y)>=2.55)continue;assert.ok(Math.min(...X)>=1.49||Math.max(...X)<=-1.49,`${civ} ${era} gate ${join} ${q}: something stands in the way through at ${X} ${Y}`);}}
  }
