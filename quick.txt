@@ -1,0 +1,9 @@
+scripts/town-walls.test.mjs
+scripts/mind-town.test.mjs
+scripts/wall-gang.test.mjs
+scripts/hill-road.test.mjs
+scripts/stray-people.test.mjs
+scripts/slope-tiers.test.mjs
+scripts/road-and-shipwright.test.mjs
+scripts/drawn-road.test.mjs
+scripts/traffic-bottlenecks.test.mjs
