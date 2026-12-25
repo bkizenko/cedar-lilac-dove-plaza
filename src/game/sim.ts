@@ -5249,14 +5249,12 @@ export class Game {
             x: -(this.world.size/2) + ((n % WALK) + 0.5) * cell,
             z: -(this.world.size/2) + (Math.floor(n / WALK) + 0.5) * cell,
           }));
-          if(end===goal&&(u.haulage==="canoe"||this.walkable(tx,tz)))points.push({ x: tx, z: tz });
-<<<<<<< HEAD
-          else if(own>=0){ // the map ends short of it, but a body may still climb the last steps
+          const whole=end===goal&&(u.haulage==="canoe"||this.walkable(tx,tz));
+          if(whole)points.push({ x: tx, z: tz });
+          if(grid===this.walk)points=ownWay(this,u,points,cell);
+          if(!whole&&own>=0){ // the map ends short of it, but a body may still climb the last steps
             const last=points[points.length-1]??{x:u.x,z:u.z};if(Math.hypot(last.x-tx,last.z-tz)<=14&&preciseSegmentClear(this,{...u,x:last.x,z:last.z,y:this.travelHeight(last.x,last.z)},tx,tz))points.push({x:tx,z:tz});
           }
-=======
-          if(grid===this.walk)points=ownWay(this,u,points,cell);
->>>>>>> origin/claude/grand-strategy
           // Cache against the requested destination even when the route ends on
           // nearby dry ground. Re-keying to that fallback replanned every frame.
         } else {
