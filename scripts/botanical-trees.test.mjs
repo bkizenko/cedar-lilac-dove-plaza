@@ -69,7 +69,12 @@ test('understory kinds are finite, rooted, deterministic and cheap',()=>{
 test('stump is finite and low',()=>{const s=botanicalStump();assert.ok(finite(s.geometry??s));});
 
 test('tree set switch defaults to botanical and keeps the old lobed look reachable',()=>{
- assert.equal(DEFAULT_TREE_SET,'botanical');assert.equal(parseTreeSet('lobed'),'lobed');assert.equal(parseTreeSet('nonsense'),null);
- assert.equal(resolveTreeSet('',null),'botanical');assert.equal(resolveTreeSet('?trees=lobed',null),'lobed');
+ assert.equal(DEFAULT_TREE_SET,'facet');assert.equal(parseTreeSet('lobed'),'lobed');assert.equal(parseTreeSet('nonsense'),null);
+ assert.equal(resolveTreeSet('',null),'facet');assert.equal(resolveTreeSet('?trees=lobed',null),'lobed');
  assert.equal(resolveTreeSet('',"lobed"),'lobed');assert.equal(resolveTreeSet('?trees=botanical','lobed'),'botanical');assert.equal(resolveTreeSet('?trees=zzz','junk'),'botanical');
+});
+test('plain cut trees: same species, rooted, lighter than the leaf-card tree, bare in winter, one model for all near distances',async()=>{
+ const B=await import('../src/scene/treeBotany.ts'),S=await import('../src/scene/botanicalSpecies.ts');
+ for(const s of S.BOTANICAL_SPECIES){const old=B.botanicalTree(s.id,0,0);B.setTreeCut(true);const a=B.botanicalTree(s.id,0,0),b=B.botanicalTree(s.id,0,1);B.setTreeCut(false);assert.equal(a,b,s.id);assert.ok(a.triangles<1700,`${s.id} ${a.triangles}`);assert.ok(a.triangles<old.triangles*1.1,`${s.id} ${a.triangles} ${old.triangles}`);
+  const p=a.geometry.attributes.position,shed=a.geometry.attributes.aShed;let low=9;for(let i=0;i<p.count;i++){assert.ok(Number.isFinite(p.getX(i)+p.getY(i)+p.getZ(i)));low=Math.min(low,p.getY(i));}assert.ok(low<.05&&low>=0,s.id);if(!s.evergreen&&s.arch!=='snag'){let n=0;for(let i=0;i<shed.count;i++)if(shed.getX(i)>=0)n++;assert.ok(n>20,s.id+' sheds');}}
 });

@@ -17,7 +17,7 @@ export type ForestContext={marked?:(id:number)=>boolean;quality:'low'|'med'|'hig
  /** draw-distance bands (src/game/drawDistance.ts): sim trees are culled beyond this (graphics Low scales it down as before); absent = the original 700/420 m */
  farMetres?:number;/** screen-door fade span ahead of the cut-offs (0/absent = hard edge) */fadeMetres?:number;/** conservative frustum test (x,z,radius) for far-tier trees; absent = draw all */inView?:(x:number,z:number,r:number)=>boolean;filler?:ForestFiller|null};
 export type ForestNode={id:number;x:number;y:number;z:number;amount:number;scale:number;regenT:number;planted?:boolean;/** cosmetic filler tree: never a resource, never picked */filler?:true};
-export type ForestOptions={seed:number;desert?:boolean;/** ecological stands (src/game/forestEcology.ts): species, age class and size come from the stand instead of a per-tree hash; absent = the original per-tree choice */ecology?:StandField;siteAt:(x:number,z:number)=>TreeSite;baseFormAt:(id:number,x:number,z:number)=>{base:BaseForm;kind:string};/** unit wind vector the trees lean along */wind?:[number,number];nearMetres:Record<'low'|'med'|'high',number>;farMetres:number;lowFarMetres:number;stumpHeightScale:number};
+export type ForestOptions={/** plain cut lumps instead of leaf cards: one model for every near distance */cut?:boolean;seed:number;desert?:boolean;/** ecological stands (src/game/forestEcology.ts): species, age class and size come from the stand instead of a per-tree hash; absent = the original per-tree choice */ecology?:StandField;siteAt:(x:number,z:number)=>TreeSite;baseFormAt:(id:number,x:number,z:number)=>{base:BaseForm;kind:string};/** unit wind vector the trees lean along */wind?:[number,number];nearMetres:Record<'low'|'med'|'high',number>;farMetres:number;lowFarMetres:number;stumpHeightScale:number};
 // The meadow here is a hot alluvial bank. Keep date palms and thirsty
 // broadleaf trees near groundwater, scrub on dry slopes, snags in thin soil.
 export function desertTree(base:BaseForm,site:TreeSite,u:number){
@@ -60,7 +60,7 @@ private stumps:Batch|null=null;private recs=new Map<number,Rec>();private info=n
  private matrix=new THREE.Matrix4();private pos=new THREE.Vector3();private scale=new THREE.Vector3();private quat=new THREE.Quaternion();private euler=new THREE.Euler(0,0,0,'XZY');private color=new THREE.Color();private hsl={h:0,s:0,l:0};private snowColor=new THREE.Color('#d4e0dd');
  private wind:[number,number];private simFade=makeFarFade();private tierFade:FarFade[]=[makeFarFade(),makeFarFade(),makeFarFade()];private tierMat:THREE.Material[]=[];private fill:FillerLayer;private cheapIds:number[][]=[[],[]];
  constructor(scene:THREE.Scene,o:ForestOptions){
-  this.scene=scene;this.o=o;this.wind=o.wind??[.7,.7];this.mat=makeBotanicalMaterial(this.sway);this.tierMat=this.tierFade.map(f=>makeBotanicalMaterial(this.sway,{tierFade:f}));this.farMat=makeBotanicalFarMaterial(this.simFade);this.fill=new FillerLayer(scene);
+  this.scene=scene;this.o=o;this.wind=o.wind??[.7,.7];this.mat=makeBotanicalMaterial(this.sway,{cut:o.cut});this.tierMat=o.cut?[this.mat,this.mat,this.mat]:this.tierFade.map(f=>makeBotanicalMaterial(this.sway,{tierFade:f}));this.farMat=makeBotanicalFarMaterial(this.simFade);this.fill=new FillerLayer(scene);
   const farGeo=new THREE.CylinderGeometry(1,1,1,5).translate(0,.5,0),a=new Float32Array(farGeo.attributes.position.count*3);for(let i=0;i<a.length;i+=3)a.set([.2,.12,.07],i);farGeo.setAttribute('color',new THREE.BufferAttribute(a,3));
   this.farTrunk=new THREE.InstancedMesh(farGeo,this.farMat,1);this.farTrunk.name='resource-far-rooted-trunk';this.farTrunk.count=0;this.farTrunk.frustumCulled=false;scene.add(this.farTrunk);
   const unit=(g:THREE.BufferGeometry)=>{g.computeBoundingBox();const b=g.boundingBox!,c=b.getCenter(new THREE.Vector3()),h=b.getSize(new THREE.Vector3()).multiplyScalar(.5);g.translate(-c.x,-c.y,-c.z);g.scale(1/h.x,1/h.y,1/h.z);g.computeBoundingBox();return g;};
@@ -139,6 +139,7 @@ private stumps:Batch|null=null;private recs=new Map<number,Rec>();private info=n
   let heroD=Math.min(d0,DETAIL_RULES.heroTreeMetres[getDetailLevel()]);
   {const cap=DETAIL_RULES.maxHeroTrees[getDetailLevel()],ds:number[]=[];for(const node of nodes){if(node.amount<=0&&!node.planted)continue;const q=Math.hypot(node.x-ctx.camera.x,node.z-ctx.camera.z,lift);if(q<=heroD&&ctx.known(node.x,node.z))ds.push(q);}
    if(ds.length>cap){ds.sort((x,y)=>x-y);heroD=ds[cap-1];}}
+  if(this.o.cut)d0=heroD=-100; // one model near and middle
   // tier hand-over ranges (dithered cross-fade): hero->full around heroD, full->mid around d0, mid->far crown around d1; the eye is the focus plus its lift, as the CPU measures
   TIER_EYE.value.set(ctx.camera.x,ctx.camera.z,lift);
   {const wh=tierHalfWidth(heroD),w0=tierHalfWidth(d0),w1=tierHalfWidth(d1);

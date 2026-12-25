@@ -97,10 +97,11 @@ export type BotanicalUniforms={uSnowTone:{value:THREE.Color}};
 export const TIER_EYE={value:new THREE.Vector3()};
 /** Screen-door Bayer threshold shared by the tier cross-fades (same matrix as the far fade, so out and in tile the screen exactly). */
 const BAYER='float tierBayer(vec2 p){int i=int(mod(p.x,4.0))+int(mod(p.y,4.0))*4;float m[16]=float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);return (m[i]+.5)/16.;}';
-export function makeBotanicalMaterial(sway:PainterSway,opts:{translucency?:number;ground?:boolean;still?:boolean;/** dithered hand-over to the next model tier: x,y fade out, z,w fade in (metres from the eye, as FarFade) */tierFade?:FarFade}={}){
- const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.92,metalness:0,vertexColors:true,side:THREE.DoubleSide,map:botanicalAtlas(),alphaTest:.42});
+export function makeBotanicalMaterial(sway:PainterSway,opts:{translucency?:number;ground?:boolean;still?:boolean;/** dithered hand-over to the next model tier: x,y fade out, z,w fade in (metres from the eye, as FarFade) */tierFade?:FarFade;/** plain cut lumps (treeBotany): flat faces, no leaf cards, nothing see-through */cut?:boolean}={}){
+ if(opts.cut)opts={...opts,tierFade:undefined};
+ const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.92,metalness:0,vertexColors:true,side:THREE.DoubleSide,...(opts.cut?{flatShading:true}:{map:botanicalAtlas(),alphaTest:.42})});
  const trans=(opts.translucency??1).toFixed(3);
- m.customProgramCacheKey=()=>opts.ground?(opts.still?'botanical-still-v1':'botanical-ground-v1'):opts.tierFade?'botanical-v2-tierfade':'botanical-v1';
+ m.customProgramCacheKey=()=>(opts.cut?'cut-':'')+(opts.ground?(opts.still?'botanical-still-v1':'botanical-ground-v1'):opts.tierFade?'botanical-v2-tierfade':'botanical-v1');
  m.onBeforeCompile=shader=>{
   shader.uniforms.uTime=sway.uTime;shader.uniforms.uWind=sway.uWind;
   shader.vertexShader=`uniform float uTime;uniform float uWind;attribute float aLeaf;attribute float aShed;attribute vec2 iState;varying float vLeaf;varying float vUp;varying float vLoad;\n`+shader.vertexShader
@@ -132,7 +133,7 @@ export function makeBotanicalMaterial(sway:PainterSway,opts:{translucency?:numbe
     }`);
   shader.fragmentShader=`varying float vLeaf;varying float vUp;varying float vLoad;\n`+shader.fragmentShader
    // Cards are shaded with the soft crown normals baked into them, whichever face the camera sees.
-   .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\n normal=normalize(vNormal);')
+   .replace('#include <normal_fragment_begin>',opts.cut?'#include <normal_fragment_begin>':'#include <normal_fragment_begin>\n normal=normalize(vNormal);')
    .replace('#include <color_fragment>',`#include <color_fragment>
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.93,.96,1.),clamp(vLoad,0.,1.)*smoothstep(.12,.7,vUp)*.9);`)
    .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
