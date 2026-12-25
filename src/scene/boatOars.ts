@@ -1,3 +1,4 @@
+import {driveOf} from '../game/boats';
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import type {Game} from '../game/sim';
@@ -63,7 +64,8 @@ export class BoatOars{
    const prev=this.last.get(b.id),dt=prev?t-prev.t:0,speed=prev&&dt>1e-3?Math.hypot(b.x-prev.x,b.z-prev.z)/dt:prev?.pace??0,pace=Math.min(1,speed/3);
    if(!prev||dt>1e-3)this.last.set(b.id,{x:b.x,z:b.z,t,pace});
    const crewed=b.captain!==undefined,pose=liveBoatPose(g,b),moving=crewed&&pace>.05&&!pose.draws,env=hullEnvelope(g,b);
-   if(env.pairs!==0)this.addOars(hull,env.length,env.beam,strokePhase(t,b.id,pace),moving,.45,env.pairs);}
+   const drive=driveOf(b.planId),pairs=drive&&!drive.oars?0:b.oars===undefined?env.pairs:Math.ceil((env.pairs??oarLayout(env.length,env.beam).pairs)*b.oars); // ships that only sail show none, broken ones are gone
+   if(pairs!==0)this.addOars(hull,env.length,env.beam,strokePhase(t,b.id,pace),moving,.45,pairs);}
   for(const id of this.last.keys())if(!seen.has(id))this.last.delete(id);}
  end(shadows=false){this.oars.count=this.nOars;this.rowers.count=this.nRowers;for(const m of[this.oars,this.rowers]){m.castShadow=shadows;m.instanceMatrix.needsUpdate=true;m.visible=m.count>0;}}
  dispose(){for(const m of[this.oars,this.rowers]){this.scene.remove(m);m.geometry.dispose();m.dispose();}this.last.clear();}

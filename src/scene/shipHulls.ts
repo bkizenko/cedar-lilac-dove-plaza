@@ -31,7 +31,7 @@ export const HULL_RECIPES:Readonly<Record<string,HullRecipe>>=Object.freeze({
   features:[{k:'row',n:6,z0:-1.2,z1:2.4,dx:-.04,dy:.3,w:.06,h:.55,d:.45,rz:0},{k:'box',z:-2.3,y:.7,w:1.5,h:.9,d:1.3},{k:'box',z:-2.3,y:1.2,w:1.7,h:.1,d:1.5},{k:'mast',z:.9,h:2.6,r:.06},{k:'box',z:2.75,y:.55,w:1.2,h:.6,d:.1,rz:0}]}),
  /** Longship: double-ended with strongly upswept stems, clinker strakes, shield rail and oars, one mast and yard. */
  longship:r({id:'longship',length:6.4,beam:2.4,freeboard:.55,sheerBow:.6,sheerStern:.55,tone:'#7d5a3a',bowLen:.5,bowPow:1.5,bowTip:.04,sternLen:.5,sternPow:1.5,sternTip:.04,fullness:1.3,floor:.2,strakes:5,lap:.045,deckDrop:.22,wall:.07,rocker:.2,oarOut:.42,stations:16,
-  features:[{k:'row',n:6,z0:-1.8,z1:1.8,dx:.02,dy:.1,w:.05,h:.3,d:.4},{k:'mast',z:.2,h:3.6,r:.07},{k:'yard',z:.2,y:3.3,len:2.2},{k:'box',z:3.0,y:1.15,w:.1,h:.35,d:.34},{k:'box',z:-2.95,y:1.0,w:.1,h:.3,d:.26}]}),
+  features:[{k:'row',n:6,z0:-1.8,z1:1.8,dx:.02,dy:.1,w:.05,h:.3,d:.4},{k:'mast',z:.2,h:3.6,r:.07},{k:'yard',z:.2,y:3.3,len:2.2},{k:'box',z:3.0,y:.98,w:.1,h:.7,d:.3},{k:'box',z:-2.95,y:.86,w:.1,h:.6,d:.24}]}),
  /** Ram galley: long and narrow, smooth planking, ram at the bow, outrigger oar frame, a lateen mast and a small foremast. */
  galley:r({id:'galley',length:7.4,beam:2.3,freeboard:.5,sheerBow:.12,sheerStern:.4,tone:'#6f5a44',bowLen:.34,bowPow:1.25,bowTip:.03,sternLen:.22,sternPow:1.8,sternTip:.35,fullness:1.1,floor:.2,strakes:3,lap:0,deckDrop:.06,wall:.06,rocker:.1,oarOut:.55,stations:14,
   features:[{k:'ram',len:.9,r:.16},{k:'row',n:2,z0:-2.4,z1:2.3,dx:0,dy:.12,w:.06,h:.1,d:4.4},{k:'box',z:-2.55,y:.55,w:1.0,h:.6,d:1.0},{k:'mast',z:.4,h:3.1,r:.06},{k:'yard',z:.4,y:2.9,len:3.6,pitch:.5},{k:'mast',z:2.3,h:2.0,r:.045}]}),
