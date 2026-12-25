@@ -1,0 +1,42 @@
+typecheck	ok
+haul-models.test.mjs	FAILED
+haul-models.test.mjs	not ok 3 - riders: legs outside the horse, shafts and shield clear of its neck and body
+haul-models.test.mjs	  ---
+haul-models.test.mjs	  duration_ms: 36.535809
+haul-models.test.mjs	  type: 'test'
+haul-models.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/haul-models.test.mjs:14:1'
+haul-models.test.mjs	  failureType: 'testCodeFailure'
+haul-models.test.mjs	  error: 'rideSlash shield'
+haul-models.test.mjs	  code: 'ERR_ASSERTION'
+haul-models.test.mjs	  name: 'AssertionError'
+haul-models.test.mjs	  expected: true
+haul-models.test.mjs	  actual: false
+haul-models.test.mjs	  operator: '=='
+haul-models.test.mjs	  stack: |-
+haul-models.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/haul-models.test.mjs:19:177)
+haul-models.test.mjs	    async Test.run (node:internal/test_runner/test:1054:7)
+character-rig.test.mjs	ok	# pass 12
+character-rig-layer.test.mjs	ok	# pass 5
+people-adapter.test.mjs	ok	# pass 3
+people-human.test.mjs	ok	# pass 5
+character-anim.test.mjs	FAILED
+character-anim.test.mjs	not ok 3 - fight clips follow the weapon the unit really has, in reach only
+character-anim.test.mjs	  ---
+character-anim.test.mjs	  duration_ms: 0.982307
+character-anim.test.mjs	  type: 'test'
+character-anim.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/character-anim.test.mjs:35:1'
+character-anim.test.mjs	  failureType: 'testCodeFailure'
+character-anim.test.mjs	  error: |-
+character-anim.test.mjs	    Expected values to be strictly equal:
+character-anim.test.mjs	    + actual - expected
+character-anim.test.mjs	    
+character-anim.test.mjs	    + 'spear'
+character-anim.test.mjs	    - undefined
+character-anim.test.mjs	    
+character-anim.test.mjs	  code: 'ERR_ASSERTION'
+character-anim.test.mjs	  name: 'AssertionError'
+people-carry.test.mjs	ok	# pass 10
+people-blocks.test.mjs	ok	# pass 5
+beasts.test.mjs	ok	# pass 4
+ship-hull-recipes.test.mjs	ok	# pass 3
+battle-field.test.mjs	ok	# pass 11
