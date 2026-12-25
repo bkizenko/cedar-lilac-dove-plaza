@@ -1,0 +1,23 @@
+typecheck	ok
+war-peace.test.mjs	ok	# pass 6
+siege-means.test.mjs	ok	# pass 9
+campaign-host.test.mjs	ok	# pass 5
+battle.test.mjs	ok	# pass 12
+town-war.test.mjs	ok	# pass 12
+rival-invasion.test.mjs	ok	# pass 13
+war-tactics.test.mjs	FAILED
+war-tactics.test.mjs	not ok 3 - feint: the host does it, then goes in or goes home, and nobody is left standing
+war-tactics.test.mjs	  ---
+war-tactics.test.mjs	  duration_ms: 79042.302003
+war-tactics.test.mjs	  type: 'test'
+war-tactics.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/war-tactics.test.mjs:19:51'
+war-tactics.test.mjs	  failureType: 'testCodeFailure'
+war-tactics.test.mjs	  error: 'a party on the far side'
+war-tactics.test.mjs	  code: 'ERR_ASSERTION'
+war-tactics.test.mjs	  name: 'AssertionError'
+war-tactics.test.mjs	  expected: true
+war-tactics.test.mjs	  actual: false
+war-tactics.test.mjs	  operator: '=='
+war-tactics.test.mjs	  stack: |-
+war-tactics.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/war-tactics.test.mjs:23:27)
+war-tactics.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
