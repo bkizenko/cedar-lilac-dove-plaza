@@ -1,3 +1,4 @@
+import {nodeShunned} from './strayPeople';
 import {roomForMore} from './mind/outlook';
 import {facePlaces} from './rockFace';
 import {beginCrewCount,endCrewCount,onceAStep,peopleByTeam,crewRoll,searchesFromRoll} from './practiceBuilderRegistry';
@@ -1054,7 +1055,7 @@ export class WorkBoard {
       if(seam&&!called&&!u.jobLock)return;
       if(materialTargets&&!u.jobLock&&!seam&&RIVAL_MATERIALS.includes(task.kind)&&materialStocks[task.kind as RivalMaterialKind]>=materialTargets[task.kind as RivalMaterialKind]*(called?3:1))return; // a town that digs for a living digs for trade too
       if (u.huntOnly && !urgent && reserve()>=90 && !("species" in task.node)) return;
-      if (u.blockedTask === task.node.id && (u.retryWorkAt || 0) > g.state.time) return;
+      if (u.blockedTask === task.node.id && (u.retryWorkAt || 0) > g.state.time || nodeShunned(g,u.team,task.node.id)) return;
       if ("hp" in task.node && task.node.hp <= 0 && !("species" in task.node&&huntable(g,task.node,u.team))) return;
       if ("amount" in task.node && task.node.amount <= 0) return;
       if(task.kind==='build'){const b=task.node as Building;if(sharedWorkRoutes&&b.sitePreparation&&b.sitePreparation.completedAt===undefined&&b.sitePreparation.cancelledAt===undefined&&(u as {sitePreparationId?:number}).sitePreparationId!==b.id)return; // START1: a site still being cleared takes its clearing crew (capped) from the site review, not idle builders from the board

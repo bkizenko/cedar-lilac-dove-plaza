@@ -1,6 +1,7 @@
 /** Season camps: a few people walk out to food that is far off and only there for a while, camp beside it, take it, dry it on the spot and carry home what they can.
  *  One rule for every people. The player says where, a people on Auto and every rival go when their kept food would not see them through the winter.
  *  Nothing is made up: fish, plants and animals come off the same stocks everyone uses, wet weather spoils what hangs on the racks, and what cannot be carried is left behind. */
+import {noPathThere,stayedFor} from '../strayPeople';
 import type {Game} from '../sim';
 import type {FoodKind,ResourceNode,Unit} from '../types';
 import type {CampStore,SeasonCamp} from './state';
@@ -137,7 +138,8 @@ export function tickCamps(g:Game,dt:number){
 export function seasonCampAI(g:Game,u:Unit,dt:number):boolean{
  if(u.seasonCampId===undefined)return false;const c=campOfUnit(g,u);if(!c||u.prisoner){leaveCamp(g,u);return false;}
  // people out in the wild give a dangerous beast room, and go round it
- {const b=beastNear(g,u,CAMP_RULES.shy);if(b){const away=Math.atan2(u.z-b.z,u.x-b.x),goal=Math.atan2(c.cz-u.z,c.cx-u.x),turn=Math.sin(goal-away)>=0?.7:-.7,p=[away+turn,away,away-turn].map(a=>g.nearestWalk(u,u.x+Math.cos(a)*12,u.z+Math.sin(a)*12)).find(p=>p&&dist(p,b)>dist(u,b));if(p){u.order='move';u.node=null;u.target=null;u.tx=p.x;u.tz=p.z;u.workReason='Keeping clear of a '+(faunaSpec(b.species)?.label.toLowerCase()??b.species);g.steer(u,dt,1.25);return true;}}}
+ // (cornered between houses and water they would dodge to and fro for minutes: then only a beast that is really close turns them)
+ {const b=beastNear(g,u,stayedFor(g,u)>=10?CAMP_RULES.shy*.35:CAMP_RULES.shy);if(b){const away=Math.atan2(u.z-b.z,u.x-b.x),goal=Math.atan2(c.cz-u.z,c.cx-u.x),turn=Math.sin(goal-away)>=0?.7:-.7,p=[away+turn,away,away-turn].map(a=>g.nearestWalk(u,u.x+Math.cos(a)*12,u.z+Math.sin(a)*12)).find(p=>p&&dist(p,b)>dist(u,b));if(p){u.order='move';u.node=null;u.target=null;u.tx=p.x;u.tz=p.z;u.workReason='Keeping clear of a '+(faunaSpec(b.species)?.label.toLowerCase()??b.species);g.steer(u,dt,1.25);return true;}}}
  // a load already in hand goes home first; the ordinary delivery does that
  if(c.phase==='going'&&(u.carry>0||Object.values(u.itemCargo||{}).some(n=>(n||0)>0))){u.order='return';return false;}
  u.node=null;u.target=null;const camp={x:c.cx,z:c.cz};
@@ -192,7 +194,7 @@ export function planCamp(g:Game,team:number):boolean{
  const fields=g.state.buildings.filter(b=>b.team===team&&b.type==='farm'&&b.hp>0&&g.finished(b)).length;if(fields>0&&(phase===2&&fields*1.5>people.length-3||phase===0&&fields>=people.length*.5))return false;
  // short of winter food, or short of what lets a people raise children
  const calm=seasonSecondsOf(g.state)*4*.6,gap=Math.max(winterGap(g,team),(1-reserveSeconds(g,team)/calm)*.6*yearNeed(g,team));if(gap<12||reserveSeconds(g,team)<40&&people.length<6)return false;
- for(const q of groundsFor(g,team)){if(!tripPays(g,team,q.kind))continue;if(Math.min(q.food,gap*2)<18+q.distance*.06)continue;if(sendCamp(g,team,q.x,q.z).accepted)return true;}
+ for(const q of groundsFor(g,team)){if(!tripPays(g,team,q.kind)||noPathThere(g,team,q))continue;if(Math.min(q.food,gap*2)<18+q.distance*.06)continue;if(sendCamp(g,team,q.x,q.z).accepted)return true;}
  return false;
 }
 /** A camp has a fire while its logs last. */

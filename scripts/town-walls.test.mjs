@@ -3,7 +3,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {Game} from '../src/game/sim.ts';import {FULL_HEARTHWILD_FLAGS} from '../src/game/startOptions.ts';import {BUILDINGS} from '../src/game/constants.ts';
 import {ringStatus,reviewMind,hallOf,assess} from '../src/game/mind/index.ts';import {wallsCanWait} from '../src/game/mind/runtime.ts';import {dangerOf} from '../src/game/mind/danger.ts';
-import {flammability} from '../src/game/forces/fire.ts';import {grazeHerd,pastureFor} from '../src/game/commons.ts';import {clearWildPlantStanding} from '../src/game/ecology.ts';import {tickGates} from '../src/game/fortifications.ts';import {encodeGame,decodeGame} from '../src/game/persistence.ts';import {capitalWorksites,autoMayStartBuilding} from '../src/game/autoScope.ts';
+import {flammability} from '../src/game/forces/fire.ts';import {grazeHerd,pastureFor} from '../src/game/commons.ts';import {clearWildPlantStanding} from '../src/game/ecology.ts';import {yearSecondsOf} from '../src/game/calendarPacing.ts';import {tickGates} from '../src/game/fortifications.ts';import {encodeGame,decodeGame} from '../src/game/persistence.ts';import {capitalWorksites,autoMayStartBuilding} from '../src/game/autoScope.ts';
 function seeded(seed,fn){return()=>{const real=Math.random;let a=seed;Math.random=()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};try{return fn();}finally{Math.random=real;}};}
 const WALLS=['palisade','stonewall','gate'];
 export function realTown(seed,which,{people=24,age=0}={}){
@@ -15,7 +15,8 @@ export function realTown(seed,which,{people=24,age=0}={}){
  stock(g,team);g.state.walkDirty=true;g.rebuildWalk();
  return{g,team,hall:hallOf(g,team)};
 }
-const stock=(g,team,wood=400,food=5000)=>{const t=g.tribe(team);t.wood=Math.max(t.wood,wood);t.stone=Math.max(t.stone,80);if(t.food<food){t.food=food;t.foodLots={provisions:food};}};
+// (a town that is kept fed: clearing stops when the food in store falls under a minute and a half, however large the town has grown)
+const stock=(g,team,wood=400,food=Math.max(5000,g.popNow(team)*250))=>{const t=g.tribe(team);t.wood=Math.max(t.wood,wood);t.stone=Math.max(t.stone,80);if(t.food<food){t.food=food;t.foodLots={provisions:food};}};
 const threaten=(g,team)=>{g.state.mind.teams[team]??={agenda:[],reviewAt:0};g.state.mind.teams[team].alarmAt=g.state.time;};
 const ringOf=(g,team)=>g.state.mind.teams[team]?.ring,closed=(g,team)=>{const r=ringOf(g,team);return !!r?.started&&ringStatus(g,team,r).closed>=1;};
 const walls=(g,team)=>g.state.buildings.filter(b=>b.team===team&&b.hp>0&&WALLS.includes(b.type));
@@ -93,6 +94,8 @@ for(const which of ['player','rival'])test(`later: ${which} adds towers by the g
  const huts=[];let added=0;
  for(let r=44;r<56&&added<14;r+=5)for(let i=0;i<16&&added<14;i++){const x=hall.x+Math.cos(i*Math.PI/8)*r,z=hall.z+Math.sin(i*Math.PI/8)*r;if(g.placementIssue('hut',x,z,team)!==null)continue;const b=g.makeBld('hut',x,z,team);b.build=1;b.hp=b.maxHp;g.state.buildings.push(b);huts.push(b);added++;}
  const before=within();
+ // a wall just closed is left closed for two years before a wider one is marked out
+ turn(4);assert.equal(within(),before,'not at once');ringOf(g,team).closedAt-=2*yearSecondsOf(g.state);
  g.state.mind.teams[team].alarmAt=g.state.time-600;turn(8);console.log(which,'towers',towers.length,'stone',walls(g,team).filter(b=>b.type==='stonewall').length,'huts outside',added,'of them walled in',before,'->',within());
  assert.ok(within()>=added*.8,`a wider ring takes the new homes in: ${within()} of ${added}`);
 }));

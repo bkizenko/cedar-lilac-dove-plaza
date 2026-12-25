@@ -80,7 +80,7 @@ import {faunaAvailableAt} from './fauna';
 import {arriveClothed,initializeStartingClothes} from './clothingGuide';
 import {initializeCattle} from './cattle';
 import {reconcileSiegeRams,siegeRamAI,interruptSiegeRam,siegeRamMovementMultiplier} from './siegeRam';
-import {siteBlocksRegrowth,sitePreparationSurvey,reserveSitePreparation,assignSitePreparation,pendingSitePreparation,sitePreparationAI,reviewSitePreparations,cancelSitePreparation,releaseSitePreparationWorker} from './sitePreparation';
+import {clearingApproach,siteBlocksRegrowth,sitePreparationSurvey,reserveSitePreparation,assignSitePreparation,pendingSitePreparation,sitePreparationAI,reviewSitePreparations,cancelSitePreparation,releaseSitePreparationWorker} from './sitePreparation';
 import {armorCombatDamage,armorMovementMultiplier,reconcileArmorHolders} from './armor';
 import {beginTradeLoading,tradeLoadingAI} from './tradeLoading';
 import {rivalSiteClearance,buildingBlocksTreeRegrowth} from './rivalConstruction';
@@ -299,6 +299,7 @@ import {canReclaimSite} from "./settlements/reclaim";
 import {traceStep,tickRouteWear} from "./routeWear";
 import {roadCrewAI,leaveRoadWork} from "./forces/roadCrews";
 import {roadPath} from "./forces/roadPath";
+import {noteStay,climbOut,letGo,reachableCellNear,shunNode,leftAlone} from "./strayPeople";
 import {tickWaystations} from "./waystations";
 import {tickWonders} from "./wonderFounding";
 import {wonderDefenceFactor} from "./wonderEffects";
@@ -451,6 +452,7 @@ const EMPTY_BUCKET: number[] = [];
 /** STAB2 / BT8-5: minimum centre distance between two of a society's hearths chosen by findOpenSpot (a hearth is 3 m square; cooks need a free entrance). */
 const HEARTH_SPACING = 8;
 const WALKWAY_METERS = 2.2;
+const EMPTY_UNITS: Unit[] = [];
 const DOOR_REACH = [.8, 1.2, 1.6], WALL_REACH = [.8, 1.2, 1.6, 2.8, 4];
 /** one new route per person every eight seconds of the world's time, at most so many in one tick; and how long someone stands before being served first */
 const NAV_PER_PERSON_SECOND = .125, NAV_LIMIT = 48, NAV_PATIENCE = 1.5;
@@ -506,8 +508,8 @@ export class Game {
   selectedBoat: number | null = null;
   /** A foreign hull the player is looking at (inspect and target only; never receives orders). */
   selectedForeignBoat: number | null = null;
-  private approachCache = new WeakMap<Unit,{building:Building;revision:number;time:number;canoe:boolean;attack:boolean;spot:{x:number;z:number}|null}>();
-  private approachHistory = new WeakMap<Unit,Map<Building,{building:Building;revision:number;time:number;canoe:boolean;attack:boolean;spot:{x:number;z:number}|null}>>();
+  private approachCache = new WeakMap<Unit,{building:Building;revision:number;time:number;canoe:boolean;attack:boolean;pressed?:boolean;spot:{x:number;z:number}|null}>();
+  private approachHistory = new WeakMap<Unit,Map<Building,{building:Building;revision:number;time:number;canoe:boolean;attack:boolean;pressed?:boolean;spot:{x:number;z:number}|null}>>();
   chopMarks = new Set<number>();
   private spotBlockers: Building[] = [];
   looted = new Set<number>();
@@ -534,7 +536,7 @@ export class Game {
   private navWaiting = new Map<number,number>();private navLate = 0;private navHeld = 0;
   /** Straight walks checked this tick for people under battle orders, so an army steps off together. */
   directBudget = 48;
-  private paths = new Map<
+  paths = new Map<
     number,
     {
       tx: number;
@@ -1278,7 +1280,7 @@ export class Game {
       if (type === "worker") u.speed *= 1.1;
       if (type === "archer") u.range += 2;
     }
-    if(SHIELD_BEARERS.has(type)||team===3&&type==='spearman'&&u.id%5<3)u.shield={kind:shieldOfAge(this.tribe(team)?.age??0),condition:1};
+    if(SHIELD_BEARERS.has(type)||team===3&&type==='spearman'&&u.id%5<2)u.shield={kind:shieldOfAge(this.tribe(team)?.age??0),condition:1};
     if(team!==3)u.homeHall=residentHall(this,u);
     u.name=citizenName(this.state.seed,u.id,team);
     this.state.units.push(u);
@@ -1585,17 +1587,23 @@ export class Game {
   }
 
   nearestWalk(u: Unit, x: number, z: number) {
-    if (this.canStep(u, x, z)) return { x, z };
+    // From afar the ground is judged where it lies. Measured against the height the walker stands at now, a tree up the slope had another
+    // nearest place at every step, and people went to and fro below it for twenty minutes.
+    const far=Math.hypot(x-u.x,z-u.z)>3.2,b=far?{...u,x,z,y:this.travelHeight(x,z)}:u,land=far&&u.haulage!=="canoe"&&!u.boat&&!u.hullRecovery;
+    const good=(px:number,pz:number)=>this.walkable(px,pz)&&this.workBoard.connected(this,u.x,u.z,px,pz);let spare:{x:number;z:number}|null=null;
+    if (this.canStep(b, x, z)) { if(!land||good(x,z))return { x, z }; spare={x,z}; }
     for (const dist of [1.6, 2.8, 4.2, 6]) {
       for (let i = 0; i < 10; i++) {
         const a = (i / 10) * Math.PI * 2;
         const tx = x + Math.sin(a) * dist;
         const tz = z + Math.cos(a) * dist;
-        if (this.canStep(u, tx, tz) && Math.abs(this.height(tx, tz) - u.y) < 2.2)
-          return { x: tx, z: tz };
+        if (this.canStep(b, tx, tz) && Math.abs(this.height(tx, tz) - b.y) < 2.2) {
+          if(!land||good(tx,tz))return { x: tx, z: tz };
+          spare??={x:tx,z:tz};
+        }
       }
     }
-    return { x, z };
+    return spare??{x,z};
   }
 
   settlementIssue(type: BldType, x: number, z: number, team = 0): string | null {
@@ -4761,7 +4769,7 @@ export class Game {
     if(b.type==="bridge")return bridgeApproach(this,u,b);
     const attack=u.order==='attack'&&u.target===b;
     let history=this.approachHistory.get(u);if(!history){history=new Map();this.approachHistory.set(u,history);}
-    const cached=history.get(b);if(cached&&cached.attack===attack&&cached.canoe===(u.haulage==='canoe')&&cached.revision===this.navRevision&&this.state.time-cached.time<2){this.approachCache.set(u,cached);return cached.spot;}
+    const pressed=(u.stuckT||0)>1.2;const cached=history.get(b);if(cached&&(!pressed||cached.pressed)&&cached.attack===attack&&cached.canoe===(u.haulage==='canoe')&&cached.revision===this.navRevision&&this.state.time-cached.time<2){this.approachCache.set(u,cached);return cached.spot;}
     let best:{x:number;z:number}|null=null,score=Infinity;
     // All entrance samples lie in this envelope. Read current footprints once
     // per call; each sample still checks the original exact collision predicate.
@@ -4772,6 +4780,8 @@ export class Game {
     for(const other of nearbyStepBuildings(this,b.x,b.z,Math.max(extentX,extentZ)+u.r+.150001,this.navRevision))if(
       Math.abs(other.x-b.x)<=extentX+other.w*.4+u.r+.150001&&
       Math.abs(other.z-b.z)<=extentZ+other.d*.4+u.r+.150001)blockers.push(other);
+    // Somebody stands on the spot one was walking to: take another place along the wall.
+    const standing=pressed&&!attack?this.state.units.filter(o=>o!==u&&o.hp>0&&Math.abs(o.x-b.x)<extentX+1&&Math.abs(o.z-b.z)<extentZ+1&&Math.hypot(o.vx||0,o.vz||0)<.2):EMPTY_UNITS;
     // A physically clear frontage can still fall in a coarse blocked cell.
     // Try the nearest ring first, then a little farther out when necessary.
     for(const margin of margins) {
@@ -4779,7 +4789,7 @@ export class Game {
     for(let i=0;i<32;i++) {
       const a=i*Math.PI/16,sx=Math.sin(a),sz=Math.cos(a),r=Math.min(w/(Math.abs(sx)||1e-6),d/(Math.abs(sz)||1e-6));
       const x=b.x+sx*r,z=b.z+sz*r;
-      const value=(x-u.x)**2+(z-u.z)**2;if(value>=score)continue;
+      const value=(x-u.x)**2+(z-u.z)**2+(standing.length&&standing.some(o=>Math.hypot(o.x-x,o.z-z)<o.r+u.r+.1)?64:0);if(value>=score)continue;
       if(!this.walkable(x,z)||!connectedForUnit(this,u,x,z))continue;
       // A walkable grid cell doesn't guarantee this sub-cell point is clear.
       // Reject neighboring huts/stores rather than redirecting to their doors.
@@ -4790,7 +4800,7 @@ export class Game {
     }
     if(best)break;
     }
-    const entry={building:b,revision:this.navRevision,time:this.state.time,canoe:u.haulage==='canoe',attack,spot:best};
+    const entry={pressed,building:b,revision:this.navRevision,time:this.state.time,canoe:u.haulage==='canoe',attack,spot:best};
     history.delete(b);history.set(b,entry);if(history.size>4)history.delete(history.keys().next().value!);
     this.approachCache.set(u,entry);
     return best;
@@ -4842,6 +4852,8 @@ export class Game {
       const d = (x - u.x) ** 2 + (z - u.z) ** 2 + extra;
       if (d < bd) {
         if("kind" in n&&n.kind==="fish"&&!fishingBank(this,u,n))return;
+        // Nobody could get at it a moment ago: another one, not the same one again.
+        if(leftAlone(this,u,n.id))return;
         bd = d;
         best = n;
       }
@@ -5026,6 +5038,8 @@ export class Game {
     const WALK = this.walkW;
     if (this.state.walkDirty) this.rebuildWalk();
     if(u.hullRecovery)return steerHullRecovery(this,u,dt);
+    // Nobody stands for good in a pocket or before a place no path leads to (strayPeople.ts).
+    const stayed=noteStay(this,u);if(climbOut(this,u,dt,stayed)||letGo(this,u,stayed))return false;
     // Coarse navigation can mark a citizen's cell blocked after construction.
     // Walk out through a physically clear segment before asking A* to route.
     let tx = u.tx,
@@ -5164,7 +5178,10 @@ export class Game {
           Math.max(0, Math.min(WALK - 1, Math.floor((x + (this.world.size/2)) / cell)));
         const goal = index(tx, tz);
         let end = goal;
-        if (!grid[end]) {
+        // The nearest open cell may lie in a yard nobody can enter: take the nearest one this walker's own ground reaches.
+        const own=grid===this.walk&&(!grid[goal]||this.workBoard.provablyApart(this,index(u.x,u.z),goal))?reachableCellNear(this,u,tx,tz,grid[goal]?3:7):-1;
+        if(own>=0)end=own;
+        else if (!grid[end]) {
           let best = Infinity;
           for (let dz = -3; dz <= 3; dz++)
             for (let dx = -3; dx <= 3; dx++) {
@@ -5202,7 +5219,7 @@ export class Game {
         const intentionalGroundRoute=u.haulage!=="canoe"&&u.boat?.phase!=="aboard"&&(
           u.team===0&&(u.order==="move"&&u.stationOnArrival===true||u.order==="attackmove"&&!!u.attackDestination)||
           (u.order==="build"||u.order==="gather")&&!!u.node||productionJourney);
-        if(!path && !corridor && (longJourney||intentionalGroundRoute) && connectedForUnit(this,u,
+        if(!path && !corridor && (longJourney||intentionalGroundRoute||!!route?.failed) && connectedForUnit(this,u,
           -(this.world.size/2)+(end%WALK+.5)*cell,-(this.world.size/2)+(Math.floor(end/WALK)+.5)*cell)){
           // A nearby destination can require a long, real river/cliff detour.
           // Charge added ground searches against this step's shared budget;
@@ -5234,8 +5251,12 @@ export class Game {
             x: -(this.world.size/2) + ((n % WALK) + 0.5) * cell,
             z: -(this.world.size/2) + (Math.floor(n / WALK) + 0.5) * cell,
           }));
-          if(end===goal&&(u.haulage==="canoe"||this.walkable(tx,tz)))points.push({ x: tx, z: tz });
+          const whole=end===goal&&(u.haulage==="canoe"||this.walkable(tx,tz));
+          if(whole)points.push({ x: tx, z: tz });
           if(grid===this.walk)points=ownWay(this,u,points,cell);
+          if(!whole&&own>=0){ // the map ends short of it, but a body may still climb the last steps
+            const last=points[points.length-1]??{x:u.x,z:u.z};if(Math.hypot(last.x-tx,last.z-tz)<=14&&preciseSegmentClear(this,{...u,x:last.x,z:last.z,y:this.travelHeight(last.x,last.z)},tx,tz))points.push({x:tx,z:tz});
+          }
           // Cache against the requested destination even when the route ends on
           // nearby dry ground. Re-keying to that fallback replanned every frame.
         } else {
@@ -5639,14 +5660,16 @@ export class Game {
       if("type" in node&&node.type==="farm"){fieldWorkStep(this,u,node as Building,dt*gatherSkillStep(this,u,"food",node,dt));return;}
       const atSurface=()=>"w" in node?this.buildingWorkReached(u,node):"kind" in node&&node.kind==="fish"?(u.haulage==="canoe"||this.height(u.x,u.z)>this.waterAt(u.x,u.z)+.12)&&Math.hypot(u.x-node.x,u.z-node.z)<=(u.haulage==="canoe"?2:7):Math.hypot(u.x-node.x,u.z-node.z)<=("species" in node?5:"kind" in node&&["tree","stone","copper","iron"].includes(node.kind)?3.2:1.22);
       if (!atSurface()) {
-        const spot="w" in node&&this.solidBuilding(node)?this.interactionSpot(u,node):"kind" in node&&node.kind==="fish"?fishingBank(this,u,node):
+        let spot="w" in node&&this.solidBuilding(node)?this.interactionSpot(u,node):"kind" in node&&node.kind==="fish"?fishingBank(this,u,node):
           "kind" in node&&node.kind==="tree"?treeApproach(this,u,node,MAX_STEP_HEIGHT):
           "kind" in node&&["stone","copper","iron"].includes(node.kind)&&this.walkable(node.x,node.z)?{x:node.x,z:node.z}/* a level spot metres short of the ore is no workplace: climb to it */:this.nearestWalk(u,node.x,node.z);
+        // Judged from where the walker stands the place can be metres short of a thing on other ground: judge it from the thing itself, as those who sent them did.
+        if("kind" in node&&node.kind!=="fish"&&!u.haulage&&(!spot||Math.hypot(spot.x-node.x,spot.z-node.z)>(["tree","stone"].includes(node.kind)?3.2:1.22)))spot=clearingApproach(this,u,node as ResourceNode)??spot;
         if(!spot){u.blockedTask=node.id;u.retryWorkAt=this.state.time+60;u.node=null;u.order=u.carry>0?"return":"idle";u.workReason="Workplace unreachable — finding another task";return;}
         u.tx = spot.x;
         u.tz = spot.z;
         if (this.steer(u, dt) && !atSurface()) {
-          u.blockedTask = node.id;
+          u.blockedTask = node.id;shunNode(this,u.team,node.id,u.id,!("w" in node)&&!("species" in node)&&!this.walkable(node.x,node.z));
           u.retryWorkAt = this.state.time + 60;
           u.node = null;
           u.order = u.carry>0?"return":"idle";
