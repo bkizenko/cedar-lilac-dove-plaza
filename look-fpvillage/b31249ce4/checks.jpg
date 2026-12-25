@@ -1,0 +1,8 @@
+{"awaiting":false,"founding":false,"units":5,"paused":false,"title":false}
+OK   Y enters a villager {"name":"Malukouam","type":"worker","health":1,"breath":1,"run":false,"guard":false,"shield":false,"far":false,"ready":true,"drawn":0,"swing":1000000000.2666667,"heavy":false,"hit":"","order":"hold","company":0,"leads":false,"mark":false,"seen":{"dee
+OK   the tree is named [{"yaw":0.0011014363166555463,"pitch":-0.04272796701053205,"d":1.1519455732607304},{"deed":"chop","word":"Chop","can":true}]
+OK   E begins to chop null
+OK   it ends with arms full 2 wood
+no finished store in this world yet
+OK   left alone, back to their own life {"order":"return","why":"","job":null,"lock":false}
+RESULT ALL OK
