@@ -63,7 +63,7 @@ test('paused crafting and recalled residents rejoin priorities without losing pa
 
 function attackingRaider(g,x){
  const e=g.spawnUnit('spearman',x,48,3);
- e.hp=e.maxHp/3;
+ e.hp=e.maxHp*.5;
  e.order='move';
  e.seaRaid={x:96,z:48,goalX:0,goalZ:38,phase:'raid',thinkAt:0,departAt:g.state.time+480};
  return e;
