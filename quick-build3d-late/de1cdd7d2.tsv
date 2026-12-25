@@ -1,0 +1,210 @@
+typecheck	FAILED
+typecheck	src/scene/build3d/early/plans.ts(284,11): error TS2367: This comparison appears to be unintentional because the types '"lean" | "ridge"' and '"crown"' have no overlap.
+typecheck	src/scene/build3d/late/civic.ts(119,206): error TS2339: Property 'straw' does not exist on type '{ readonly wall: "plaster"; readonly upper: "stone"; readonly base: "stoneDark"; readonly roof: "tile"; readonly trim: "woodLight"; readonly timber: "woodDark"; readonly board: "woodMid"; ... 12 more ...; readonly concrete: "shingle"; }'.
+building-textures.test.mjs	FAILED
+building-textures.test.mjs	not ok 1 - texture set is deterministic, tiling-sized and every layer has detail
+building-textures.test.mjs	  ---
+building-textures.test.mjs	  duration_ms: 584.277063
+building-textures.test.mjs	  type: 'test'
+building-textures.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/building-textures.test.mjs:11:1'
+building-textures.test.mjs	  failureType: 'testCodeFailure'
+building-textures.test.mjs	  error: |-
+building-textures.test.mjs	    Expected values to be strictly equal:
+building-textures.test.mjs	    
+building-textures.test.mjs	    18 !== 13
+building-textures.test.mjs	    
+building-textures.test.mjs	  code: 'ERR_ASSERTION'
+building-textures.test.mjs	  name: 'AssertionError'
+building-textures.test.mjs	  expected: 13
+building-textures.test.mjs	  actual: 18
+building-textures.test.mjs	--
+building-textures.test.mjs	not ok 3 - memory budget: Standard 128 px set stays under 2.5 MB, Ultra under 10 MB (both layered atlases, full mips)
+building-textures.test.mjs	  ---
+building-textures.test.mjs	  duration_ms: 7.350066
+building-textures.test.mjs	  type: 'test'
+building-textures.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/building-textures.test.mjs:24:1'
+building-textures.test.mjs	  failureType: 'testCodeFailure'
+building-textures.test.mjs	  error: |-
+building-textures.test.mjs	    The expression evaluated to a falsy value:
+building-textures.test.mjs	    
+building-textures.test.mjs	      assert.ok(textureMemory(TEXTURE_SIZES.standard).withMipsMB<2.5)
+building-textures.test.mjs	    
+building-textures.test.mjs	  code: 'ERR_ASSERTION'
+building-textures.test.mjs	  name: 'AssertionError'
+building-textures.test.mjs	  expected: true
+building-textures.test.mjs	  actual: false
+building-textures.test.mjs	--
+building-textures.test.mjs	not ok 7 - hut variety: 12 huts of one village differ, sit on the ground, stay in the mid and near caps
+building-textures.test.mjs	  ---
+building-textures.test.mjs	  duration_ms: 46.495607
+building-textures.test.mjs	  type: 'test'
+building-textures.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/building-textures.test.mjs:48:1'
+building-textures.test.mjs	  failureType: 'testCodeFailure'
+building-textures.test.mjs	  error: 'sandrill hut wall does not start at ground level (or on a low stilted platform)'
+building-textures.test.mjs	  code: 'ERR_ASSERTION'
+building-textures.test.mjs	  name: 'AssertionError'
+building-textures.test.mjs	  expected: true
+building-textures.test.mjs	  actual: false
+building-textures.test.mjs	  operator: '=='
+building-textures.test.mjs	  stack: |-
+building-textures.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/building-textures.test.mjs:54:109)
+building-textures.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+building-textures.test.mjs	--
+building-textures.test.mjs	not ok 8 - hut variety legacy switch restores the one-form-per-civ look
+building-textures.test.mjs	  ---
+building-textures.test.mjs	  duration_ms: 70.600237
+building-textures.test.mjs	  type: 'test'
+building-textures.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/building-textures.test.mjs:58:1'
+building-textures.test.mjs	  failureType: 'testCodeFailure'
+building-textures.test.mjs	  error: |-
+building-textures.test.mjs	    Expected "actual" to be strictly unequal to:
+building-textures.test.mjs	    
+building-textures.test.mjs	    '[{"shape":"mesh","mat":"b.stone","size":[4.4490087032318115,2.049999952316284,4.5563225746154785],"pos":[-0.17715895175933838,0,0.2618386745452881],"lod":0,"onlyFrom":0,"mesh":{"p":{"0":0.5148624181747437,"1":1.9700000286102295,"2":1.6508229970932007,"3":0.5948379635810852,"4":1.9700000286102295,"5":1.6303826570510864,"6":0.594472348690033,"7":2.049999952316284,"8":1.6287263631820679,"9":0.5148624181747437,"10":1.9700000286102295,"11":1.6508229970932007,"12":0.594472348690033,"13":2.049999952316284,"14":1.6287263631820679,"15":0.5146420001983643,"16":2.049999952316284,"17":1.6495745182037354,"18":0.5146420001983643,"19":2.049999952316284,"20":1.6495745182037354,"21":0.594472348690033,"22":2.049999952316284,"23":1.6287263631820679,"24":0.4914221465587616,"25":2.049999952316284,"26":1.1618754863739014,"27":0.5146420001983643,"28":2.049999952316284,"29":1.6495745182037354,"30":0.4914221465587616,"31":2.049999952316284,"32":1.1618754863739014,"33":0.43096861243247986,"34":2.049999952316284,"35":1.1756709814071655,"36":0.6164633631706238,"37":0,"38":1.7239934206008911,"39":1.2004274129867554,"40":0,"41":1.511447787284851,"42":1.175570011138916,"43":1.024999976158142,"44":1.468370795249939,"45":0.6164633631706238,"46":0,"47":1.7239934206008911,"48":1.175570011138916,"49":1.024999976158142,"50":1.468370795249939,"51":0.6082186698913574,"52":1.024999976158142,"53":1.6867239475250244,"54":0.6082186698913574,"55":1.024999976158142,"56":1.6867239475250244,"57":1.175570011138916,"58":1.024999976158142,"59":1.468370795249939,"60":1.1711044311523438,"61":1.649999976158142,"62":1.4606322050094604,"63":0.6082186698913574,"64":1.024999976158142,"65":1.6867239475250244,"66":1.1711044311523438,"67":1.649999976158142,"68":1.4606322050094604,"69":0.5975372195243835,"70":1.649999976158142,"71":1.638439416885376,"72":0.5975372195243835,"73":1.649999976158142,"74":1.638439416885376,"75":1.1711044311523438,"76":1.649999976158142,"77":1.4606322050094604,"78":1.1711835861206055,"79":2.049999952316284,"80":1.4607692956924438,"81":0.5975372195243835,"82":1.649999976158142,"83":1.638439416885376,"84":1.1711835861206055,"85":2.049999952316284,"86":1.4607692956924438,"87":0.5953395366668701,"88":2.049999952316284,"89":1.628504991531372,"90":0.5953395366668701,"91":2.049999952316284,"92":1.628504991531372,"93":1.1711835861206055,"94":2.049999952316284,"95":1.4607692956924438,"96":0.9306617975234985,"97":2.049999952316284,"98":1.0439540147781372,"99":0.5953395366668701,"100":2.049999952316284,"101":1.628504991531372,"102":0.9306617975234985,"103":2.049999952316284,"104":1.0439540147781372,"105":0.4920799136161804,"106":2.049999952316284,"107":1.161730170249939,"108":1.2012358903884888,"109":0,"110":1.5109810829162598,"111":1.7452166080474854,"112":0,"113":1.0545271635055542,"114":1.7039895057678223,"115":1.024999976158142,"116":1.0199174880981445,"117":1.2012358903884888,"118":0,"119":1.5109810829162598,"120":1.7039895057678223,"121":1.024999976158142,"122":1.0199174880981445,"123":1.1763523817062378,"124":1.024999976158142,"125":1.4679042100906372,"126":1.1763523817062378,"127":1.024999976158142,"128":1.4679042100906372,"129":1.7039895057678223,"130":1.024999976158142,"131":1.0199174880981445,"132":1.7084531784057617,"133":1.649999976158142,"134":1.0236647129058838,"135":1.1763523817062378,"136":1.024999976158142,"137":1.4679042100906372,"138":1.7084531784057617,"139":1.649999976158142,"140":1.0236647129058838,"141":1.1718900203704834,"142":1.649999976158142,"143":1.4601794481277466,"144":1.1718900203704834,"145":1.649999976158142,"146":1.4601794481277466,"147":1.7084531784057617,"148":1.649999976158142,"149":1.0236647129058838,"150":1.687204122543335,"151":2.049999952316284,"152":1.005826473236084,"153":1.1718900203704834,"154":1.649999976158142,"155":1.4601794481277466,"156":1.687204122543335,"157":2.049999952316284,"158":1.005826473236084,"159":1.1719675064086914,"160":2.049999952316284,"161":1.460313320159912,"162":1.1719675064086914,"163":2.049999952316284,"164":1.460313320159912,"165":1.687204122543335,"166":2.049999952316284,"167":1.005826473236084,"168":1.3186284303665161,"169":2.049999952316284,"170":0.6964113712310791,"171":1.1719675064086914,"172":2.049999952316284,"173":1.460313320159912,"174":1.3186284303665161,"175":2.049999952316284,"176":0.6964113712310791,"177":0.9312556385993958,"178":2.049999952316284,"179":1.0436077117919922,"180":1.7458165884017944,"181":0,"182":1.053812026977539,"183":2.100874900817871,"184":0,"185":0.4388332962989807,"186":2.018427848815918,"187":1.024999976158142,"188":0.40880388021469116,"189":1.7458165884017944,"190":0,"191":1.053812026977539,"192":2.018427848815918,"193":1.024999976158142,"194":0.40880388021469116,"195":1.7045423984527588,"196":1.024999976158142,"197":1.0191949605941772,"198":1.7045423984527588,"199":1.024999976158142,"200":1.0191949605941772,"201":2.018427848815918,"202":1.024999976158142,"203":0.40880388021469116,"204":2.0241141319274902,"205":1.649999976158142,"206":0.41087496280670166,"207":1.7045423984527588,"208":1.024999976158142,"209":1.0191949605941772,"210":2.0241141319274902,"211":1.649999976158142,"212":0.41087496280670166,"213":1.7090519666671753,"214":1.649999976158142,"215":1.0229771137237549,"216":1.7090519666671753,"217":1.649999976158142,"218":1.0229771137237549,"219":2.0241141319274902,"220":1.649999976158142,"221":0.41087496280670166,"222":2.0030736923217773,"223":2.049999952316284,"224":0.4032113552093506,"225":1.7090519666671753,"226":1.649999976158142,"227":1.0229771137237549,"228":2.0030736923217773,"229":2.049999952316284,"230":0.4032113552093506,"231":1.6877764463424683,"232":2.049999952316284,"233":1.0051331520080566,"234":1.6877764463424683,"235":2.049999952316284,"236":1.0051331520080566,"237":2.0030736923217773,"238":2.049999952316284,"239":0.4032113552093506,"240":1.5508995056152344,"241":2.049999952316284,"242":0.2385166883468628,"243":1.6877764463424683,"244":2.049999952316284,"245":1.0051331520080566,"246":1.5508995056152344,"247":2.049999952316284,"248":0.2385166883468628,"249":1.3190596103668213,"250":2.049999952316284,"251":0.6958863139152527,"252":2.101193904876709,"253":0,"254":0.4379560947418213,"255":2.2245044708251953,"256":0,"257":-0.2613719403743744,"258":2.184337615966797,"259":1.024999976158142,"260":-0.2613810896873474,"261":2.101193904876709,"262":0,"263":0.4379560947418213,"264":2.184337615966797,"265":1.024999976158142,"266":-0.2613810896873474,"267":2.018746852874756,"268":1.024999976158142,"269":0.4079691767692566,"270":2.018746852874756,"271":1.024999976158142,"272":0.4079691767692566,"273":2.184337615966797,"274":1.024999976158142,"275":-0.2613810896873474,"276":2.1380221843719482,"277":1.649999976158142,"278":-0.26139163970947266,"279":2.018746852874756,"280":1.024999976158142,"281":0.4079691767692566,"282":2.1380221843719482,"283":1.649999976158142,"284":-0.26139163970947266,"285":2.024348020553589,"286":1.649999976158142,"287":0.4100063443183899,"288":2.024348020553589,"289":1.649999976158142,"290":0.4100063443183899,"291":2.1380221843719482,"292":1.649999976158142,"293":-0.26139163970947266,"294":2.094467878341675,"295":2.049999952316284,"296":-0.26140156388282776,"297":2.024348020553589,"298":1.649999976158142,"299":0.4100063443183899,"300":2.094467878341675,"301":2.049999952316284,"302":-0.26140156388282776,"303":2.003297805786133,"304":2.049999952316284,"305":0.4023500680923462,"306":2.003297805786133,"307":2.049999952316284,"308":0.4023500680923462,"309":2.094467878341675,"310":2.049999952316284,"311":-0.26140156388282776,"312":1.6132344007492065,"313":2.049999952316284,"314":-0.26151129603385925,"315":2.003297805786133,"316":2.049999952316284,"317":0.4023500680923462,"318":1.6132344007492065,"319":2.049999952316284,"320":-0.26151129603385925,"321":1.5510486364364624,"322":2.049999952316284,"323":0.23786160349845886,"324":2.2245044708251953,"325":0,"326":-0.2623054087162018,"327":2.101193904876709,"328":0,"329":-0.9616334438323975,"330":2.078927993774414,"331":1.024999976158142,"332":-0.9535350799560547,"333":2.2245044708251953,"334":0,"335":-0.2623054087162018,"336":2.078927993774414,"337":1.024999976158142,"338":-0.9535350799560547,"339":2.184386730194092,"340":1.024999976158142,"341":-0.26229625940322876,"342":2.184386730194092,"343":1.024999976158142,"344":-0.26229625940322876,"345":2.078927993774414,"346":1.024999976158142,"347":-0.9535350799560547,"348":2.0317859649658203,"349":1.649999976158142,"350":-0.9363889694213867,"351":2.184386730194092,"352":1.024999976158142,"353":-0.26229625940322876,"354":2.0317859649658203,"355":1.649999976158142,"356":-0.9363889694213867,"357":2.1380720138549805,"358":1.649999976158142,"359":-0.2622857093811035,"360":2.1380720138549805,"361":1.649999976158142,"362":-0.2622857093811035,"363":2.0317859649658203,"364":1.649999976158142,"365":-0.9363889694213867,"366":2.0081064701080322,"367":2.049999952316284,"368":-0.9277764558792114,"369":2.1380720138549805,"370":1.649999976158142,"371":-0.2622857093811035,"372":2.0081064701080322,"373":2.049999952316284,"374":-0.9277764558792114,"375":2.0945143699645996,"376":2.049999952316284,"377":-0.2622757852077484,"378":2.0945143699645996,"379":2.049999952316284,"380":-0.2622757852077484,"381":2.0081064701080322,"382":2.049999952316284,"383":-0.9277764558792114,"384":1.5558574199676514,"385":2.049999952316284,"386":-0.7632879614830017,"387":2.0945143699645996,"388":2.049999952316284,"389":-0.2622757852077484,"390":1.5558574199676514,"391":2.049999952316284,"392":-0.7632879614830017,"393":1.613281011581421,"394":2.049999952316284,"395":-0.2621660828590393,"396":2.100874900817871,"397":0,"398":-0.9625106453895569,"399":1.7458165884017944,"400":0,"401":-1.5774893760681152,"402":1.7347370386123657,"403":1.024999976158142,"404":-1.5681968927383423,"405":2.100874900817871,"406":0,"407":-0.9625106453895569,"408":1.7347370386123657,"409":1.024999976158142,"410":-1.5681968927383423,"411":2.0786445140838623,"412":1.024999976158142,"413":-0.9544137716293335'... 727306 more characters
+building-textures.test.mjs	  code: 'ERR_ASSERTION'
+building-textures.test.mjs	  name: 'AssertionError'
+civ-architecture.test.mjs	ok	# pass 15
+building-behaviour-wealth-tiers.test.mjs	ok	# pass 3
+carved-lines.test.mjs	ok	# pass 5
+late-city-render-budget.test.mjs	ok	# pass 2
+building-grounding.test.mjs	ok	# pass 11
+civ-skin.test.mjs	FAILED
+civ-skin.test.mjs	not ok 2 - adding a skin is one data object: registerSkin(spec) draws houses, halls and markets with no code change
+civ-skin.test.mjs	  ---
+civ-skin.test.mjs	  duration_ms: 40.643019
+civ-skin.test.mjs	  type: 'test'
+civ-skin.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/civ-skin.test.mjs:32:1'
+civ-skin.test.mjs	  failureType: 'testCodeFailure'
+civ-skin.test.mjs	  error: 'house'
+civ-skin.test.mjs	  code: 'ERR_ASSERTION'
+civ-skin.test.mjs	  name: 'AssertionError'
+civ-skin.test.mjs	  expected: true
+civ-skin.test.mjs	  actual: false
+civ-skin.test.mjs	  operator: '=='
+civ-skin.test.mjs	  stack: |-
+civ-skin.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/civ-skin.test.mjs:35:103)
+civ-skin.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+civ-skin.test.mjs	--
+civ-skin.test.mjs	not ok 9 - live path: skin grammars draw homes, halls and markets inside their footprint and budgets; every other family stays in the Village grammar and is repainted
+civ-skin.test.mjs	  ---
+civ-skin.test.mjs	  duration_ms: 100.394093
+civ-skin.test.mjs	  type: 'test'
+civ-skin.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/civ-skin.test.mjs:91:1'
+civ-skin.test.mjs	  failureType: 'testCodeFailure'
+civ-skin.test.mjs	  error: 'civ:aureline hut early:hut'
+civ-skin.test.mjs	  code: 'ERR_ASSERTION'
+civ-skin.test.mjs	  name: 'AssertionError'
+civ-skin.test.mjs	  expected: true
+civ-skin.test.mjs	  actual: false
+civ-skin.test.mjs	  operator: '=='
+civ-skin.test.mjs	  stack: |-
+civ-skin.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/civ-skin.test.mjs:97:34)
+civ-skin.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+civ-skin.test.mjs	--
+civ-skin.test.mjs	not ok 10 - no skin = the plain Village grammar, untouched
+civ-skin.test.mjs	  ---
+civ-skin.test.mjs	  duration_ms: 189.262067
+civ-skin.test.mjs	  type: 'test'
+civ-skin.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/civ-skin.test.mjs:104:1'
+civ-skin.test.mjs	  failureType: 'testCodeFailure'
+civ-skin.test.mjs	  error: |-
+civ-skin.test.mjs	    Expected values to be strictly equal:
+civ-skin.test.mjs	    + actual - expected
+civ-skin.test.mjs	    
+civ-skin.test.mjs	    + {
+civ-skin.test.mjs	    +   cloth: {
+civ-skin.test.mjs	    +     course: 'cloth',
+civ-skin.test.mjs	    +     grain: 0,
+civ-skin.test.mjs	    +     hex: '#8c3a2a',
+civ-skin.test.mjs	--
+civ-skin.test.mjs	not ok 11 - mourning lowers the banners only for a skin grammar, and ruined buildings wear more
+civ-skin.test.mjs	  ---
+civ-skin.test.mjs	  duration_ms: 218.251622
+civ-skin.test.mjs	  type: 'test'
+civ-skin.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/civ-skin.test.mjs:107:1'
+civ-skin.test.mjs	  failureType: 'testCodeFailure'
+civ-skin.test.mjs	  error: |-
+civ-skin.test.mjs	    Expected "actual" not to be strictly deep-equal to:
+civ-skin.test.mjs	    
+civ-skin.test.mjs	    [
+civ-skin.test.mjs	      {
+civ-skin.test.mjs	        lod: 0,
+age-classical-buildings.test.mjs	ok	# pass 12
+age-medieval-buildings.test.mjs	ok	# pass 12
+building-render-registry.test.mjs	FAILED
+building-render-registry.test.mjs	not ok 1 - scripts/building-render-registry.test.mjs
+building-render-registry.test.mjs	  ---
+building-render-registry.test.mjs	  duration_ms: 4295.100616
+building-render-registry.test.mjs	  type: 'test'
+building-render-registry.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/building-render-registry.test.mjs:1:1'
+building-render-registry.test.mjs	  failureType: 'testCodeFailure'
+building-render-registry.test.mjs	  exitCode: 1
+building-render-registry.test.mjs	  signal: ~
+building-render-registry.test.mjs	  error: 'test failed'
+building-render-registry.test.mjs	  code: 'ERR_TEST_FAILURE'
+building-render-registry.test.mjs	  ...
+building-render-registry.test.mjs	1..1
+building-render-registry.test.mjs	# tests 1
+building-render-registry.test.mjs	# suites 0
+building-render-registry.test.mjs	# pass 0
+age-iron-buildings.test.mjs	ok	# pass 10
+carved-buildings.test.mjs	FAILED
+carved-buildings.test.mjs	not ok 1 - every carved type maps to a known family and real building ID with its unchanged footprint
+carved-buildings.test.mjs	  ---
+carved-buildings.test.mjs	  duration_ms: 389.152725
+carved-buildings.test.mjs	  type: 'test'
+carved-buildings.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/carved-buildings.test.mjs:27:1'
+carved-buildings.test.mjs	  failureType: 'testCodeFailure'
+carved-buildings.test.mjs	  error: |-
+carved-buildings.test.mjs	    Expected values to be strictly deep-equal:
+carved-buildings.test.mjs	    + actual - expected
+carved-buildings.test.mjs	    
+carved-buildings.test.mjs	      [
+carved-buildings.test.mjs	        'brickworks',
+carved-buildings.test.mjs	        'colliery',
+carved-buildings.test.mjs	    +   'henhouse',
+carved-buildings.test.mjs	    +   'inkhouse',
+carved-buildings.test.mjs	--
+carved-buildings.test.mjs	not ok 3 - every family stays inside its footprint, never below ground, with no floating parts
+carved-buildings.test.mjs	  ---
+carved-buildings.test.mjs	  duration_ms: 3608.034135
+carved-buildings.test.mjs	  type: 'test'
+carved-buildings.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/carved-buildings.test.mjs:48:1'
+carved-buildings.test.mjs	  failureType: 'testCodeFailure'
+carved-buildings.test.mjs	  error: |-
+carved-buildings.test.mjs	    warehouse/late/late|warehouse|mekhari|renaissance5|-|1|1|6.6|6|0.85|0.1|1|lit| floating [{"shape":"box","mat":"woodMid","size":[1,0.1,0.24],"pos":[0,0.2,2.71],"lod":0},{"shape":"box","mat":"woodMid","size":[1,0.1,0.24],"pos":[0,0.42000000000000004,2.51],"lod":0},{"shape":"box","mat":"woodMid","size":[1,0.1,0.24],"pos":[0,0.64,2.31],"lod":0}]
+carved-buildings.test.mjs	    + actual - expected
+carved-buildings.test.mjs	    
+carved-buildings.test.mjs	    + [
+carved-buildings.test.mjs	    +   22,
+carved-buildings.test.mjs	    +   23,
+carved-buildings.test.mjs	    +   24
+carved-buildings.test.mjs	    + ]
+carved-buildings.test.mjs	--
+carved-buildings.test.mjs	not ok 7 - no oversized universal platform: no ground slab wider than the walls it carries
+carved-buildings.test.mjs	  ---
+carved-buildings.test.mjs	  duration_ms: 895.3282
+carved-buildings.test.mjs	  type: 'test'
+carved-buildings.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/carved-buildings.test.mjs:92:1'
+carved-buildings.test.mjs	  failureType: 'testCodeFailure'
+carved-buildings.test.mjs	  error: 'late|temple|nilemark|renaissance5|-|1|1|8.4|8|0.85|0.1|1|lit| ground slab 7.728000000000001,0.34,7.2'
+carved-buildings.test.mjs	  code: 'ERR_ASSERTION'
+carved-buildings.test.mjs	  name: 'AssertionError'
+carved-buildings.test.mjs	  expected: true
+carved-buildings.test.mjs	  actual: false
+carved-buildings.test.mjs	  operator: '=='
+carved-buildings.test.mjs	  stack: |-
+carved-buildings.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/carved-buildings.test.mjs:95:38)
+carved-buildings.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+carved-buildings.test.mjs	--
+carved-buildings.test.mjs	not ok 19 - every retained LOD tier is a coherent supported silhouette (not just the full spec)
+carved-buildings.test.mjs	  ---
+carved-buildings.test.mjs	  duration_ms: 304.603391
+carved-buildings.test.mjs	  type: 'test'
+carved-buildings.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/carved-buildings.test.mjs:222:1'
+carved-buildings.test.mjs	  failureType: 'testCodeFailure'
+carved-buildings.test.mjs	  error: |-
+carved-buildings.test.mjs	    late|warehouse|mekhari|renaissance5|-|1|1|6.6|6|0.85|0.1|1|lit|@tier0 floating [{"shape":"box","mat":"woodMid","size":[1,0.1,0.24],"pos":[0,0.2,2.71],"lod":0},{"shape":"box","mat":"woodMid","size":[1,0.1,0.24],"pos":[0,0.42000000000000004,2.51],"lod":0}]
+carved-buildings.test.mjs	    + actual - expected
+carved-buildings.test.mjs	    
+carved-buildings.test.mjs	    + [
+carved-buildings.test.mjs	    +   20,
