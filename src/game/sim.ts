@@ -280,7 +280,7 @@ import {attachBridgeTechnique,planTeamBridge,bridgeSpanIssue,bridgeRefusal,bridg
 import {resourceCaps,isCappedResource,resourceFull,RESOURCE_CAP_RULES} from "./storageCaps";
 import {quarryAvailable,quarryReport,quarryPlacementIssue,digStone,reviewStandingQuarries} from "./mining";
 import {tickDockStaffing,fishingGrounds,fishingBank,fishingReport,catchDockFish,renewFish,fishRecoveryEstimateSeconds,consumeFishStock} from "./fishing";
-import {combatDefence,beginWeaponWork,weaponWorkAI,raidLootAI,campLootAI,lootableCamp,combatPractice,spoilRuinSupplies} from "./warfare";
+import {type WeaponKind,combatDefence,beginWeaponWork,weaponWorkAI,raidLootAI,campLootAI,lootableCamp,combatPractice,spoilRuinSupplies} from "./warfare";
 import {tickCommunities,foundingJourneyAI,lifeEvent} from "./communities";
 import {beginExpedition,expeditionAI,routineRest} from "./journeys";
 import {wearTrail,pathPace,fadeTrails} from "./trails";
@@ -1894,7 +1894,7 @@ export class Game {
     return beginHaulageWork(this,kind,0,workplaceId);
   }
 
-  craftWeapon(kind: "spear" | "bow" | "blade", workplaceId?:number) {
+  craftWeapon(kind: WeaponKind, workplaceId?:number) {
     return beginWeaponWork(this,kind,0,workplaceId);
   }
 
