@@ -52,7 +52,7 @@ import {learnPlan,PLANS,type SiegePlan} from './campaign/tactics';
 import {yearSecondsOf} from './calendarPacing';
 import {rulerOf} from './rulersRuntime';
 import {makeTrain,trainReady,waitsForMeans,MEANS} from './siege/means';
-import {townInReach,leadHost,leaveHost,meetHost,ofHost,type HostStage} from './campaign/host';
+import {heartOfHost,townInReach,leadHost,leaveHost,meetHost,ofHost,type HostStage} from './campaign/host';
 import type {ObservedSettlement} from './settlementKnowledge';
 
 export type InvasionPhase='scouting'|'demand'|'declared'|'marching'|'siege'|'won'|'appeased'|'withdrawn';
@@ -460,7 +460,7 @@ export function tickRivalInvasion(g:Game){
   const beaten=all.length<Math.max(1,Math.ceil(c.initialArmy*R.routedShare))||army.length<Math.max(1,Math.ceil(c.initialArmy*.3));
   const news=beaten?'broken' as const:leadHost(g,c,hall,{goal:goalFor(g,c.team,c.target,c.aim),waits:(men,camp)=>waitsForMeans(g,c,hall,men,camp,T.siegeMax*.6)});if(!beaten)meetHost(g,c,hall);
   // what the host met there is known at home now: the next plan reckons with it
-  if(news==='tooStrong'||news==='broken'){const met=g.state.units.filter(u=>u.team===c.target&&u.hp>0&&!u.prisoner&&!isDependent(g,u)&&dist(u,hall)<=70);if(met.length){const w=met.reduce((n,u)=>n+Math.max(.2,u.dmg/10)*Math.min(1,u.hp/Math.max(1,u.maxHp)),0);c.survey={at:g.state.time,power:Math.max(c.survey?.power??0,w),armed:met.filter(armed).length};c.delivered=true;}}
+  if(news==='tooStrong'||(news==='broken'&&all.length)){const at=heartOfHost(all),met=g.state.units.filter(u=>u.team===c.target&&u.hp>0&&!u.prisoner&&!isDependent(g,u)&&dist(u,at)<=60);if(met.length){const w=met.reduce((n,u)=>n+Math.max(.2,u.dmg/10)*Math.min(1,u.hp/Math.max(1,u.maxHp)),0);c.survey={at:g.state.time,power:Math.max(c.survey?.power??0,w),armed:met.filter(armed).length};c.delivered=true;}}
   if(news==='tooStrong'){end(g,c,'withdrawn','The town was stronger than reported');if(c.target===0)g.banner(`${name(g,c.team)}'s host looks at your defences and turns back.`,7);continue;}
   if(news==='broken'){end(g,c,'withdrawn','The host was beaten back');if(c.target===0)g.banner(`${name(g,c.team)}'s host is broken and falls back.`,7);continue;}
   const near=army.filter(u=>dist(u,c.camp??hall)<=R.arriveMeters||dist(u,hall)<=R.arriveMeters).length;
@@ -496,7 +496,7 @@ export function validRivalInvasion(value:unknown,tribeCount:number):boolean{
   if(c.outcome!==undefined&&(typeof c.outcome!=='string'||c.outcome.length>120)||c.seen!==undefined&&typeof c.seen!=='boolean')return false;
   if(c.plan!==undefined&&!PLANS.includes(c.plan)||c.feint!==undefined&&(!Array.isArray(c.feint)||c.feint.length>R.maxArmy||!c.feint.every(id))||[c.fallen,c.garrison,c.planAt,c.feintAt].some(v=>v!==undefined&&!fin(v)))return false;
   if(c.aim!==undefined&&!WAR_AIMS.includes(c.aim)||c.loot!==undefined&&typeof c.loot!=='boolean')return false;
-  if(c.stage!==undefined&&!['gather','march','halt','storm'].includes(c.stage)||c.camp!==undefined&&(!c.camp||!fin(c.camp.x)||!fin(c.camp.z))||[c.stageAt,c.leg,c.stormAt,c.badSince,c.sallied,c.scouts].some(v=>v!==undefined&&!fin(v)))return false;
+  if(c.stage!==undefined&&!['gather','march','halt','storm'].includes(c.stage)||c.camp!==undefined&&(!c.camp||!fin(c.camp.x)||!fin(c.camp.z))||[c.stageAt,c.leg,c.stormAt,c.badSince,c.sallied,c.scouts,c.scoutGone].some(v=>v!==undefined&&!fin(v)))return false;
   if(c.demand!==undefined&&(!c.demand||!fin(c.demand.food)||!fin(c.demand.wood)||!fin(c.demand.expires)||c.demand.food<0||c.demand.wood<0))return false;
  }
  for(const k of ['nextReview','cooldown'] as const){const m=s[k];if(m===undefined)continue;if(!m||typeof m!=='object'||Array.isArray(m)||Object.keys(m).length>tribeCount*tribeCount)return false;for(const v of Object.values(m))if(!fin(v))return false;}
