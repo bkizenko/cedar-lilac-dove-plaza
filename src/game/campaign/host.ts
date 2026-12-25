@@ -29,19 +29,20 @@ export const ofHost=(g:Game,c:InvasionCampaign)=>{const ids=new Set(c.armyIds);r
 type Way={key:string;pts:P[]};
 const ways=new WeakMap<Game,Map<number,Way>>();
 /** The way there in stages, over the ground people really walk. Worked out once, again after a reload or when it is lost. */
-function wayOf(g:Game,c:InvasionCampaign,from:P,to:P):P[]{
- let m=ways.get(g);if(!m)ways.set(g,m=new Map());const key=`${Math.round(to.x)}|${Math.round(to.z)}`,old=m.get(c.id);if(old?.key===key)return old.pts;
+const wayOf=(g:Game,c:InvasionCampaign,from:P,to:P)=>stagesOf(g,c.id,from,to);
+export function stagesOf(g:Game,who:number,from:P,to:P):P[]{
+ let m=ways.get(g);if(!m)ways.set(g,m=new Map());const key=`${Math.round(to.x/12)}|${Math.round(to.z/12)}`,old=m.get(who);if(old?.key===key)return old.pts;
  const W=g.walkW,half=g.world.size/2,cell=g.world.size/W,cl=(n:number)=>Math.max(0,Math.min(W-1,n)),at=(p:P)=>{const x=cl(Math.floor((p.x+half)/cell)),z=cl(Math.floor((p.z+half)/cell));if(g.walk[z*W+x])return z*W+x;
   for(let r=1;r<=8;r++)for(let dz=-r;dz<=r;dz++)for(let dx=-r;dx<=r;dx++){const i=cl(z+dz)*W+cl(x+dx);if(g.walk[i])return i;}return -1;};
  const a=at(from),b=at(to),path=a<0||b<0?null:findPath(g.walk,W,a,b,140000,walkSlopeGrid(g,W)),pts:P[]=[];
  if(path){let run=0,was=from;for(const i of path){const p={x:-half+((i%W)+.5)*cell,z:-half+(Math.floor(i/W)+.5)*cell};run+=dist(was,p);was=p;if(run>=HOST.stage){pts.push(p);run=0;}}}
- pts.push({x:to.x,z:to.z});for(const id of m.keys())if(!g.state.rivalInvasion?.campaigns.some(x=>x.id===id&&(x.phase==='marching'||x.phase==='siege')))m.delete(id);m.set(c.id,{key,pts});return pts;
+ pts.push({x:to.x,z:to.z});for(const id of m.keys())if(!g.state.rivalInvasion?.campaigns.some(x=>x.id===id&&(x.phase==='marching'||x.phase==='siege'))&&!g.state.reliefs?.some(r=>r.id===id))m.delete(id);m.set(who,{key,pts});return pts;
 }
 const busyFighting=(u:Unit)=>u.order==='attack'&&!!u.target&&u.target.hp>0;
 /** Really at blows: a foe behind a shut wall, or the wall itself, does not hold a man who is wanted elsewhere. */
 const atBlows=(g:Game,u:Unit)=>busyFighting(u)&&u.target!.kind==='unit'&&(dist(u,u.target!)<4||g.workBoard.connected(g,u.x,u.z,u.target!.x,u.target!.z)&&dist(u,u.target!)<HOST.sight);
 /** Everyone to a place of their own round one spot. Those trading blows finish first. */
-function sendAll(g:Game,men:readonly Unit[],to:P,order:'move'|'attackmove',why:string){
+export function sendAll(g:Game,men:readonly Unit[],to:P,order:'move'|'attackmove',why:string){
  const list=men.filter(u=>!atBlows(g,u)&&u.carry<=0);if(!list.length)return;const slots=g.slotOffsets([...list],to.x,to.z);
  list.forEach((u,i)=>{const p=g.nearestWalk(u,to.x+(slots[i]?.ox??0),to.z+(slots[i]?.oz??0))??to;if(dist(u,p)<2.5&&(u.order==='hold'||u.order==='idle'))return;
   if((u.order===order)&&Math.hypot(u.tx-p.x,u.tz-p.z)<3)return;
