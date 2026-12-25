@@ -13,6 +13,11 @@ export class Shape{
  rod(color:string,r0:number,r1:number,l:number,x=0,y=0,z=0,rx=0,n=8){const g=new T.CylinderGeometry(r1,r0,l,n);g.rotateX(Math.PI/2-rx);return this.add(g,color,x,y,z);}
  wheel(color:string,r:number,x:number,z:number,w=.14){const g=new T.CylinderGeometry(r,r,w,10);g.rotateZ(Math.PI/2);return this.add(g,color,x,r,z);}
  wheels(r:number,x:number,zs:readonly number[],color=DARK){for(const z of zs)this.wheel(color,r,x,z).wheel(color,r,-x,z);return this;}
+ /** a wheel with an iron tyre, a felloe, spokes and a nave */
+ spoked(r:number,x:number,z:number,color=WOOD,n=10){const ring=(c:string,q:number,t:number)=>{const g=new T.TorusGeometry(q,t,4,18);g.rotateY(Math.PI/2);this.add(g,c,x,r,z);};ring(IRON,r-.03,.035);ring(color,r-.1,.055);for(let i=0;i<n;i++){const a=i/n*Math.PI*2,l=r-.13;this.box(color,.055,l,.06,x,r+Math.cos(a)*l/2,z+Math.sin(a)*l/2,a);}const h=new T.CylinderGeometry(.11,.13,.26,8);h.rotateZ(Math.PI/2);return this.add(h,DARK,x,r,z);}
+ /** a rod across, along x */
+ axle(color:string,q:number,l:number,y:number,z:number,x=0){const g=new T.CylinderGeometry(q,q,l,7);g.rotateZ(Math.PI/2);return this.add(g,color,x,y,z);}
+ solid(g:T.BufferGeometry,color:string,x:number,y:number,z:number){return this.add(g,color,x,y,z);}
  ball(color:string,r:number,x:number,y:number,z:number){return this.add(new T.IcosahedronGeometry(r,0),color,x,y,z);}
  done(){const g=mergeGeometries(this.parts)!;for(const p of this.parts)p.dispose();g.computeBoundingSphere();return g;}
 }

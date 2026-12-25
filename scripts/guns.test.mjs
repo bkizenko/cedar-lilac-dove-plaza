@@ -47,3 +47,11 @@ test('a raid finds a village: some come from behind for goods and people, houses
  const a=play('land');assert.equal(rosterOf(a.g).folk.length,14);assert.ok(a.fire>0,'something burns');assert.ok(a.end,'it ends');assert.match(a.end.story,/raiders are gone|village is theirs/);assert.ok(raidCost(a.g).houses===9);
  const b=play('attack',g=>{for(const u of rosterOf(g).mine)g.selectEntity(u,true);g.issueAssault(g.state.buildings.find(b=>b.type==='townhall'));});assert.ok(b.end,'the storm ends');if(b.end.won){standEasy(b.g);assert.ok(rosterOf(b.g).mine.filter(u=>u.hp>0&&!u.rout&&!u.withdraw&&!u.prisoner).every(u=>u.order==='hold'));}
 });
+
+test('a stone, a ball and a shell hurt all who stand round where they land, friends too, less farther out, and throw them down for a moment',()=>{
+ const {g}=field();for(const [kind,shot] of [['stoneThrower','stone'],['cannon','ball'],['mortar','shell']]){let mid=0,out=0,friends=0,down=0;
+  for(let n=0;n<14;n++){clear(g);const q=placeGun(g,kind,0,{x:-77,z:120},Math.PI,men(g,6,-77,125,0,'gunner')),r=GUNS[kind].spray??GUNS[kind].burst,ring=(d,team)=>[0,1,2,3].map(i=>{const u=g.spawnUnit('spearman',-80+Math.cos(i*1.57+.8)*d,30+Math.sin(i*1.57+.8)*d,team);u.militia=true;u.order='hold';return u;});
+   const near=ring(r*.32,1),far=ring(r*.85,1),own=ring(r*.45,0),y=g.height(-80,30);g.state.guns.air.push({id:900+n,gun:q.id,team:0,foe:1,kind:shot,by:kind,x:-80,y:y+2.2,z:30,vx:0,vy:-14,vz:0,force:1,hit:[],at:g.state.time});
+   for(let i=0;i<8;i++){g.state.paused=false;g.step(.05);down+=[...near,...own].filter(u=>u.floored).length;}const loss=l=>l.reduce((s,u)=>s+1-Math.max(0,u.hp)/u.maxHp,0)/l.length;mid+=loss(near);out+=loss(far);friends+=loss(own);}
+  assert.ok(mid>out*1.3&&mid>.5,`${kind}: middle ${mid.toFixed(2)} edge ${out.toFixed(2)}`);assert.ok(friends>.3,kind+' friends '+friends.toFixed(2));assert.ok(down>0,kind+' throws them down');}
+});
