@@ -7,7 +7,7 @@ import {restoreReportedDeaths} from './deathCause';
 import {markFatal,collapseSummary} from './losses';
 import {simulationSpeed} from './simulationSpeed';
 import {residentHall} from './settlements/economy';
-import {autoGuardWanted,reviewStandingGuard} from './autoDefence';
+import {autoGuardWanted,reviewStandingGuard,spareHand} from './autoDefence';
 import {releaseGuardDuty} from './guardDuty';
 import {tickAdvisors} from './advisors';
 import {productionOwnershipIssue} from './productionOwnership';
@@ -323,14 +323,18 @@ import {strikeSide} from './strike';
 import {mobAim,mobPace} from './raiderMob';
 import {inBand,noticeMeters,strikesPast,waitsBehind,RANK_RULES} from './ranks';
 import {strayPoint,strayHits} from './archery';
-import {armsBlow,learnArms,armsSkillOf,shieldTurns,ARMS_RULES} from './armsSkill';
+import {spendArrow,layArrow,dropQuiver,towerArrow,tickFallenArrows} from './arms/quiver';
+import {shieldOfAge,takeShield} from './arms/shields';
+import {tickArmsSupply} from './arms/supply';
+import {SHIELD_BEARERS} from './combatCounters';
+import {reachOf,armsBlow,learnArms,armsSkillOf,shieldTurns,ARMS_RULES} from './armsSkill';
 import {breakingAway,strickenNotKilled,fallWounded,battleAI,tickBattle,noteBlow,noteSwing,cannonSplash,bestTarget,shouldLookAgain,tooFarToChase,openPlace,answerFromPost,withdrawFighters,orderAssault,nearestEnemy,fighter,isRouted,battlePace,BATTLE_RULES} from './battle';
 import {wearFarmTool} from './farmTools';
 import {campFallen} from "./raiderCampAttack";
 import {campaignsAgainst} from "./rivalInvasion";
 import {armyResting,callUp} from "./soldierLife";
 import {townBlow,leaveToFire,burnOrder} from "./townWar";
-import {toolBlow,toolReach,wearToolArm} from "./toolWeapons";
+import {toolBite,toolBlow,toolReach,wearToolArm} from "./toolWeapons";
 import {plannedFoodRoom,storeStep} from "./storePlanning";
 import {breakIn,heapBrush} from "./breakIn";
 import {wallBite,WALL_TYPES} from "./approach";
@@ -1256,6 +1260,7 @@ export class Game {
       if (type === "worker") u.speed *= 1.1;
       if (type === "archer") u.range += 2;
     }
+    if(SHIELD_BEARERS.has(type)||team===3&&type==='spearman'&&u.id%5<3)u.shield={kind:shieldOfAge(this.tribe(team)?.age??0),condition:1};
     if(team!==3)u.homeHall=residentHall(this,u);
     u.name=citizenName(this.state.seed,u.id,team);
     this.state.units.push(u);
@@ -5933,7 +5938,7 @@ export class Game {
     if(target.kind==='unit'&&source&&this.state.combatDoctrine?.counters)dmg*=source.range<8?BATTLE_RULES.fightPace:['gun','artillery'].includes(unitCombatRole(source))?BATTLE_RULES.shotPace:Math.hypot(source.x-target.x,source.z-target.z)>BATTLE_RULES.armsLength?BATTLE_RULES.arrowPace:BATTLE_RULES.fightPace;
     if(target.kind==='unit')dmg=armorCombatDamage(this,target,dmg);
     if(target.kind==='unit'&&target.team!==3){dmg/=combatDefence(target);}
-    if(target.kind==='unit'&&source)dmg*=shieldTurns(this,target,strikeSide(target,source)==='front')*(source.range<8?ranksCover(this,target):1);
+    if(target.kind==='unit'&&source)dmg*=shieldTurns(this,target,strikeSide(target,source)==='front',source.range>=8,unitCombatRole(source)==='warden'||unitCombatRole(source)==='mounted'||toolBite(source)>0)*(source.range<8?ranksCover(this,target):1);
     if(target.kind==='unit'&&attackerTeam===0&&isRivalTeam(target.team)&&source?.contactAttackTargetId!==target.id&&dmg>=target.hp&&acceptPrisonerSurrender(this,target,attackerTeam).accepted)return;
     // A runner who is caught gives up rather than die, whoever caught them.
     if(target.kind==='unit'&&isRouted(target)&&source&&attackerTeam!==3&&target.team!==3&&(dmg>=target.hp||target.hp<target.maxHp*.35)&&Math.hypot(source.x-target.x,source.z-target.z)<4&&acceptPrisonerSurrender(this,target,attackerTeam).accepted)return;
@@ -5961,7 +5966,7 @@ export class Game {
     raiseAttackAlarm(this,target,attackerTeam);
     if (target.hp <= 0) {
       target.hp = 0;
-      if(target.kind==='unit')markFatal(target,'combat');
+      if(target.kind==='unit'){markFatal(target,'combat');dropQuiver(this,target);}
       if(target.kind==='unit'&&attackerTeam===0)noteTraderIncident(this,target,'killed');
       if(target.kind==='unit')recordPrisonerDeath(this,target);
       if(attackerTeam===0&&isRivalTeam(target.team))this.state.conquestAt=this.state.time;
@@ -5997,6 +6002,8 @@ export class Game {
   fireArrow(from: Unit | Building, to: Unit | Building) {
     if(!to||to.hp<=0||to.team===from.team)return;
     if(from.kind==='unit'&&!(to.kind==='building'?missionMayTargetBuilding(this,from,to):missionMayTargetCivilian(this,from,to)))return;
+    if(from.kind==='unit'&&(from.type==='archer'||from.type==='ranger')&&!spendArrow(from))return;
+    const stones=from.kind==='building'&&!towerArrow(this,from);
     const wide=strayPoint(this,from,to),aimX=wide?.x??to.x,aimZ=wide?.z??to.z,aimY=wide?this.height(aimX,aimZ)+.1:to.y+1;
     const releaseY=(from.kind==='building'?towerProjectileBase(this,from):from.y)+(from.kind==='building'?towerProjectileHeight(from):1.4);
     const flightSeconds=Math.hypot(aimX-from.x,aimZ-from.z,aimY-releaseY)/ARROW_SPEED;
@@ -6012,7 +6019,7 @@ export class Game {
       attackerId:from.id,...(from.kind==='unit'?{conflictIntent:from.conflictIntent}:{}),
       speed: ARROW_SPEED,
       life: Math.max(1.1,flightSeconds+.15),
-      dmg: ("dmg" in from ? from.dmg * predisposition(from).fighting * predisposition(from).strength * combatPractice(from) * armsBlow(from) : 8) * this.dmgMul(from.team, from.x, from.z) * arrowMatchup.multiplier,
+      dmg: ("dmg" in from ? from.dmg * predisposition(from).fighting * predisposition(from).strength * combatPractice(from) * armsBlow(from) : stones?4:8) * this.dmgMul(from.team, from.x, from.z) * arrowMatchup.multiplier,
       team: from.team,
     };
     if(from.kind==="unit"){from.combatXP=Math.min(150,(from.combatXP||0)+.2);learnArms(this,from,'bow',ARMS_RULES.arrow);}
@@ -6101,16 +6108,16 @@ export class Game {
     u.cd = Math.max(0, u.cd - dt);
     if(u.order==="hold"&&answerFromPost(this,u))return;
     if (u.order === "hold") {
-      const t = this.acquireTarget(u, u.fullWeaponKit?UNITS.archer.range+1:u.range+1);
+      const t = this.acquireTarget(u, u.fullWeaponKit?UNITS.archer.range+1:reachOf(u)+1);
       if(t&&u.fullWeaponKit)readyWeapon(this,u,this.attackDistance(u,t));
       if (
         t &&
         u.cd <= 0 &&
-        this.attackDistance(u,t) <= u.range + (t.kind === "unit" ? t.r + 0.35 : 0.5)
+        this.attackDistance(u,t) <= reachOf(u) + (t.kind === "unit" ? t.r + 0.35 : 0.5)
       ) {
         u.cd = strikeRecovery(this,u,t);
         u.facing = Math.atan2(t.x - u.x, t.z - u.z);
-        if (u.type === "archer" || u.type === "ranger") this.fireArrow(u, t);
+        if ((u.type === "archer" || u.type === "ranger")&&u.range>=8) this.fireArrow(u, t);
         else this.dealDamage(u, t);
         noteSwing(this,u);swingCue(this,u);
       }
@@ -6141,7 +6148,7 @@ export class Game {
       }
     }
     if (u.order === "idle") {
-      const t = this.acquireTarget(u, Math.max(7,u.range+1));
+      const t = this.acquireTarget(u, Math.max(7,reachOf(u)+1));
       if (t) {
         u.target = t;
         u.order = "attack";
@@ -6207,7 +6214,7 @@ export class Game {
       const side=t.kind==='unit'&&!(tactic?.mode==='focus')?openPlace(this,u,t):null;
       if(side){u.tx=side.x;u.tz=side.z;}
       const seize=u.townGoal==='prisoners'&&t.kind==='unit'&&t.type==='worker'&&!t.militia;
-      const reach = (seize?Math.min(u.range,1.6):u.range) + toolReach(u) + (t.kind === "building" ? 0.5 : t.r + 0.35);
+      const reach = (seize?Math.min(u.range,1.6):reachOf(u)) + toolReach(u) + (t.kind === "building" ? 0.5 : t.r + 0.35);
       if(t.kind==='unit'&&d<=reach&&skirmishStep(this,u,t,d,dt))return;
       // Don't circle through a rider or run past bow range to reach a far-side slot.
       const keepRange=t.kind==='unit'&&this.state.combatDoctrine?.counters&&
@@ -6223,7 +6230,7 @@ export class Game {
         u.stride += dt * 10;
         if (u.cd <= 0) {
           u.cd = strikeRecovery(this,u,t);
-          if (u.type === "archer" || u.type === "ranger") this.fireArrow(u, t);
+          if ((u.type === "archer" || u.type === "ranger")&&u.range>=8) this.fireArrow(u, t);
           else this.dealDamage(u, t);
           noteSwing(this,u);swingCue(this,u);
         }
@@ -6325,7 +6332,7 @@ export class Game {
       const gz = t && t.hp > 0 ? t.z : p.tz;
       const d = Math.hypot(p.x - gx, p.y - gy, p.z - gz);
       if (d < 0.7 || p.life <= 0) {
-        const struck=p.stray?strayHits(this,p):undefined;if(struck)this.applyCombatDamage(p.team,struck,p.dmg,p.attackerId,p.conflictIntent);
+        const struck=p.stray?strayHits(this,p):undefined;if(p.dmg>0)layArrow(this,p.x,p.z,!!struck||!!t&&t.hp>0);if(struck)this.applyCombatDamage(p.team,struck,p.dmg,p.attackerId,p.conflictIntent);
         if(t && t.hp>0)this.applyCombatDamage(p.team,t,p.dmg*(t.kind==='building'&&WALL_TYPES.has(t.type)?wallBite(this.state.units.find(u=>u.id===p.attackerId)??{type:'archer',range:20} as Unit,t):1),p.attackerId,p.conflictIntent);
         ps.splice(i, 1);
         continue;
@@ -6380,6 +6387,7 @@ export class Game {
       adult.job = null;
       adult.node = null;
       adult.militia = q.unit==="spearman"&&tr.age<3;
+      if(SHIELD_BEARERS.has(q.unit))adult.shield={kind:shieldOfAge(tr.age),condition:1};else takeShield(tr.items,adult);
       if (b.team === 0) {
         this.onSfx("train");
         this.addFloater(adult.x, adult.y + 2, adult.z, d.name, "#c9e8a0");
@@ -7243,7 +7251,7 @@ export class Game {
         try {this.separate(sdt);} finally {endBuildingQueries(this);}
         tickFormations(this,sdt);tickBattle(this,sdt);tickFightCues(this);
         tickGuardDuties(this);
-        tickArmingCall(this);tickCalledUp(this,autoGuardWanted);
+        tickArmingCall(this);tickArmsSupply(this,spareHand);tickFallenArrows(this);tickCalledUp(this,autoGuardWanted);
         tickSquads(this);
         tickFocusMode(this);
         tickLighting(this,sdt);

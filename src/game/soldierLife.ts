@@ -10,7 +10,8 @@ import {finishStandDown,queueStandDown} from './demobilization';
 import {warUnderWay,governsItself} from './warLead';
 import {buildingQuarterTurns} from './footprints';
 import {armsLevel,armsSkillOf,learnArms} from './armsSkill';
-import {SHIELD_BEARERS} from './combatCounters';
+import {hasShield} from './arms/shields';
+import {takeUpBow} from './arms/quiver';
 import {buildingCost} from './construction';
 
 /** A soldier's life between battles, the same for every people: drill, home with the weapon on the wall, or out of the army for good. */
@@ -41,7 +42,7 @@ export function standDownKeepArms(g:Game,units:readonly Unit[],quiet=false){
  let n=0;
  for(const u of units){
   if(!soldier(u))continue;if(!quiet){leaveDuties(g,u);g.interruptMission(u);}
-  u.reserve={type:u.type,militia:u.militia,range:u.range,dmg:u.dmg,rof:u.rof,speed:u.speed,r:u.r,maxHp:u.maxHp,...(u.bladeMaterial?{bladeMaterial:u.bladeMaterial}:{}),...(u.fullWeaponKit?{fullWeaponKit:u.fullWeaponKit}:{})};
+  takeUpBow(u);u.reserve={type:u.type,militia:u.militia,range:u.range,dmg:u.dmg,rof:u.rof,speed:u.speed,r:u.r,maxHp:u.maxHp,...(u.bladeMaterial?{bladeMaterial:u.bladeMaterial}:{}),...(u.fullWeaponKit?{fullWeaponKit:u.fullWeaponKit}:{})};
   const d=UNITS.worker;Object.assign(u,{type:'worker',militia:false,range:d.range,dmg:d.dmg,rof:d.rof});delete u.bladeMaterial;delete u.fullWeaponKit;
   u.order=u.carry>0?'return':'idle';u.job=null;u.jobLock=false;u.huntOnly=false;u.stationOnArrival=undefined;u.pillage=-1;u.target=null;u.node=null;u.workCheckAt=0;u.workReason='Home from the army, arms kept ready';n++;
  }
@@ -115,7 +116,7 @@ export function drillGroundAI(g:Game,u:Unit,dt:number):boolean{
   const pace=ground?R.ground:1,spar=phase==='spar'&&off<1.2;
   if(spar){u.stride+=dt*8;const due=u.cd<=0;u.cd=due?u.rof*(bow?2:1):Math.max(0,u.cd-dt);if(due&&bow&&u.type==='archer')practiceArrow(g,u,d,ground);}
   u.combatXP=Math.min(150,Math.max(u.combatXP||0,Math.min(R.drillCap,(u.combatXP||0)+(spar?R.sparXp:R.marchXp)*pace*dt)));
-  const arm=spar?armsSkillOf(u):phase==='shieldWall'&&SHIELD_BEARERS.has(u.type)?'shield':undefined;
+  const arm=spar?armsSkillOf(u):phase==='shieldWall'&&hasShield(u)?'shield':undefined;
   if(arm&&armsLevel(u,arm)<R.armsCap)learnArms(g,u,arm,R.armsPerSecond*pace*dt);
   if(!spar)u.discipline=Math.min(1,(u.discipline??0)+(1-(u.discipline??0))*pace*dt/R.disciplineSeconds);
   const t=g.tribe(u.team);t.food=Math.max(0,t.food-R.foodPerSecond*dt);

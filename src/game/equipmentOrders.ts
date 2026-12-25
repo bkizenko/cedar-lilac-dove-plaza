@@ -58,7 +58,7 @@ export function equipmentAt(g:Game,b:Building){
   const f=HAULAGE[k];
   rows.push({...f,kind:k,copper:0,iron:0,seconds:f.seconds*(b.type==='townhall'?2:1),issue:haulageRequirement(g,k)});
  }
- for(const k of ['spear','bow','blade'] as const){
+ for(const k of ['spear','bow','arrows','shield','blade'] as const){
   if(k==='blade'?b.type!=='forge':!['townhall','barracks','workshop','hearth'].includes(b.type))continue;
   const f=WEAPONS[k];rows.push({...f,kind:k,seconds:f.seconds*weaponBenchFactor(k,b.type),issue:g.tribe(0).age<f.age?'Requires Bronze Age':null});
  }

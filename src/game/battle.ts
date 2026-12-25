@@ -1,7 +1,9 @@
 import {missionMayTargetCivilian} from './conflictIntent';
+import {hasShield} from './arms/shields';
+import {quiverAI} from './arms/quiver';
 import type {Game} from './sim';
 import type {Building,Unit} from './types';
-import {counterMatchup,roleOfType,SHIELD_BEARERS,type CombatFacts} from './combatCounters';
+import {counterMatchup,roleOfType,type CombatFacts} from './combatCounters';
 import {BATTLE_RULES,eachNear,fallen,noteFallen,hot,inReach,moment,moments} from './strike';
 import {assignFormation,formationOf,suitedFormation,unitCombatRole} from './combatDoctrine';
 import {commanderAuraFor,commanderByUnit,commandersState} from './commanders';
@@ -29,7 +31,7 @@ const clamp=(n:number,lo:number,hi:number)=>Math.max(lo,Math.min(hi,n));
 export const fighter=(u:Unit)=>u.hp>0&&!u.prisoner&&!u.shelterId&&u.boat?.phase!=='aboard'&&(u.militia===true||u.type!=='worker');
 
 // -- choosing whom to strike ----------------------------------------------------------------------------------------
-const plainFacts=(u:Unit):CombatFacts=>({role:unitCombatRole(u),speed:u.speed,armoured:false,ranged:u.range>=8,cohesion:0,morale:1,advancing:true,shield:SHIELD_BEARERS.has(u.type),longReach:u.range>=3.4,routed:isRouted(u)});
+const plainFacts=(u:Unit):CombatFacts=>({role:unitCombatRole(u),speed:u.speed,armoured:false,ranged:u.range>=8,cohesion:0,morale:1,advancing:true,shield:hasShield(u),longReach:u.range>=3.4,routed:isRouted(u)});
 /** Lower is better: near, easy for this weapon, already hurt, already being fought, and not crowded out. */
 export function targetScore(g:Game,u:Unit,t:Unit,d:number){
  const gain=counterMatchup(plainFacts(u),plainFacts(t)).multiplier;
@@ -351,6 +353,7 @@ export function battleAI(g:Game,u:Unit,dt:number):boolean{
  if(u.rout){routAI(g,u,dt);return true;}
  if(u.withdraw)return withdrawAI(g,u,dt);
  if(u.drilling&&drillGroundAI(g,u,dt))return true;
+ if(quiverAI(g,u,dt))return true;
  if(u.assault)assaultAI(g,u);
  const band=bandOf.get(u);
  if(band?.gather&&band.waitUntil>g.state.time&&g.state.time-band.judgedAt<3&&(u.order==='attack'||u.order==='attackmove')&&(!m||g.state.time-m.hurtAt>3)){

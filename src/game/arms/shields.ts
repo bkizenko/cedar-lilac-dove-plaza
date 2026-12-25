@@ -1,0 +1,35 @@
+import type {Unit} from '../types';
+import {SHIELD_KINDS,type ShieldKind} from './goods';
+
+/** What each shield stops beyond what any shield stops, and how fast it is hacked to pieces. A hide shield is light and quick to make, wood stands longer, metal longest.
+ *  cover: share of a frontal blow taken off by the shield itself, against hand weapons and against arrows. wear: share of its life one ordinary blow costs. */
+export const SHIELD_RULES:Record<ShieldKind,{name:string;melee:number;arrows:number;wear:number}>={
+ hideShield:{name:'Hide shield',melee:0,arrows:.05,wear:.02},
+ woodShield:{name:'Wooden shield',melee:.05,arrows:.1,wear:.011},
+ bronzeShield:{name:'Metal-faced shield',melee:.1,arrows:.15,wear:.006},
+};
+export type Shield={kind:ShieldKind;condition:number};
+/** These need both hands for their weapon, or the reins. */
+const BOTH_HANDS:ReadonlySet<string>=new Set(['archer','ranger','pikeman','arquebusier','rifleman','fieldGun','tank','cavalry','leader']);
+export const mayCarryShield=(u:Pick<Unit,'type'|'militia'>)=>!BOTH_HANDS.has(u.type)&&(!!u.militia||u.type!=='worker');
+type Holder=Pick<Unit,'type'|'militia'>&{shield?:Shield};
+/** On the arm and still whole enough to matter. */
+export const hasShield=(u:Holder)=>!!u.shield&&u.shield.condition>0&&mayCarryShield(u);
+/** What a soldier of this age is given with the weapon. */
+export const shieldOfAge=(age:number):ShieldKind=>age>=3?'bronzeShield':age>=1?'woodShield':'hideShield';
+type Stock=Partial<Record<ShieldKind,number>>;
+/** The best shield in the stores goes on the arm. */
+export function takeShield(items:Stock|undefined,u:Unit):boolean{
+ if(!items||!mayCarryShield(u)||hasShield(u))return false;
+ const kind=SHIELD_KINDS.find(k=>(items[k]??0)>=1);if(!kind)return false;
+ items[kind]!--;u.shield={kind,condition:1};return true;
+}
+/** Back on the pile; one hacked to pieces is firewood. */
+export function returnShield(items:Stock|undefined,u:Unit){if(u.shield&&items&&u.shield.condition>.3)items[u.shield.kind]=(items[u.shield.kind]??0)+1;delete u.shield;}
+/** A frontal blow meets the shield: how much gets past, and what it costs the shield. Returns whether it broke. */
+export function meetShield(u:Unit,arrow:boolean,heavy:boolean):{past:number;broke:boolean}{
+ const s=u.shield;if(!s)return{past:1,broke:false};const r=SHIELD_RULES[s.kind];
+ s.condition=Math.max(0,s.condition-r.wear*(arrow?.4:heavy?2:1));const broke=s.condition<=0;if(broke)delete u.shield;
+ return{past:1-(arrow?r.arrows:r.melee),broke};
+}
+export const validShield=(v:unknown)=>{const s=v as Shield|undefined;return s===undefined||!!s&&typeof s==='object'&&Object.hasOwn(SHIELD_RULES,s.kind)&&Number.isFinite(s.condition)&&s.condition>0&&s.condition<=1;};

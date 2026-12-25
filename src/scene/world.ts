@@ -1,3 +1,4 @@
+import {arrowModel} from './arrowModel';
 import {AGE_TYPES} from "../game/ages/table";
 import {isEquine,isBovine} from '@/game/animalSpecies';
 import {SceneResidency} from './sceneResidency';
@@ -694,12 +695,11 @@ export class WorldView {
     this.ghost = new THREE.Group();
     this.scene.add(this.ghost,this.ghostFoot);
 
-    const arrowGeo = new THREE.ConeGeometry(0.08, 0.55, 5);
-    arrowGeo.rotateX(Math.PI / 2);
+    const arrowGeo = arrowModel();
     this.arrows = new THREE.InstancedMesh(
       arrowGeo,
       new THREE.MeshStandardMaterial({ color: "#3a2a14", roughness: 0.6 }),
-      240,
+      640,
     );
     this.arrows.count = 0;
     this.arrows.frustumCulled = false;
@@ -2961,6 +2961,12 @@ export class WorldView {
       _m.compose(_p, _q, _s);
       this.arrows.setMatrixAt(arrows++, _m);
     });
+    // Those that fell stand in the ground until somebody gathers them up.
+    for(const f of game.state.fallenArrows??[]){
+      if(arrows>=636||Math.hypot(f.x-this.look.x,f.z-this.look.z)>110||!game.visibleAt(f.x,f.z))continue;
+      for(let k=0,n=Math.min(4,Math.ceil(f.n/3));k<n&&arrows<640;k++){const a=(f.x*7.3+f.z*3.1+k*2.4)%6.283,x=f.x+Math.sin(a*3+k)*.55*Math.min(1,k),z=f.z+Math.cos(a*5+k)*.55*Math.min(1,k);
+        _p.set(x,game.height(x,z)+.3,z);_e.set(.75+(a%.5),a,0,'YXZ');_q.setFromEuler(_e);_e.order='XYZ';_s.set(1,1,1);_m.compose(_p,_q,_s);this.arrows.setMatrixAt(arrows++,_m);}
+    }
     this.arrows.count = arrows;
     this.huntingStones.count=stones;this.huntingStones.instanceMatrix.needsUpdate=true;
     this.arrows.instanceMatrix.needsUpdate = true;

@@ -14,7 +14,10 @@ import {canReclaimSite} from '@/game/settlements/reclaim';
 import {townPlan} from '@/game/settlements/outpost';
 import {squadsOf,SQUAD_SIZES} from '../../game/squads';
 import {combatRank} from '../../game/warfare';
+import type {Unit} from '../../game/types';
 import {disciplineWord} from '../../game/soldierLife';
+import {arrowsOf,QUIVER_RULES} from '../../game/arms/quiver';
+import {hasShield,mayCarryShield} from '../../game/arms/shields';
 import {isStoneCamp,stoneProgress} from '../../game/stoneStages';
 import type {FirstBuild} from '../firstHourGoals';
 import {useEffect,useLayoutEffect,useMemo,useRef,useState,type ReactNode} from 'react';
@@ -262,6 +265,12 @@ function SquadRow({engine,send}:{engine:Engine;send:(c:Parameters<Engine['dispat
 const FORMATION_TIP:Record<string,string>={line:'Wide front. Good all round.',wedge:'Hits hardest. Open to blows in return.',shieldWall:'Slow and tight. Turns arrows.',loose:'Spread out. Quick, safe from cannon.'};
 /** Kept outside the panel: made inside it, every refresh would replace the button and swallow a click under way. */
 const Order=({label,tip,icon,on,onClick,className}:{label:string;tip:string;icon:ReactNode;on?:boolean;onClick:()=>void;className?:string})=><button type="button" className={cx('hw-order',on&&'is-on',className)} aria-pressed={!!on} title={tip} onClick={onClick}>{icon}<span>{label}</span></button>;
+/** What the picked fighters carry: arrows left, shields on arms. */
+function KitChips({units}:{units:readonly Unit[]}){
+ const bows=units.filter(u=>u.type==='archer'||u.type==='ranger'),foot=units.filter(mayCarryShield),left=bows.reduce((n,u)=>n+arrowsOf(u),0),shields=foot.filter(hasShield).length,full=bows.length*QUIVER_RULES.full;
+ return <>{bows.length>0&&<span className={cx('hw-chip',left<full*.25&&'t-bad')} title="Arrows left. Bowmen gather fallen ones and fetch more from the stores.">Arrows {left}/{full}</span>}
+ {foot.length>0&&<span className="hw-chip" title="Shields stop arrows and blows from the front, and wear out. Make them at a crafting shelter.">Shields {shields}/{foot.length}</span>}</>;
+}
 /** Plain orders for whoever is selected and armed: seven labelled buttons, four formations, the rest folded away. */
 function MilitaryPanel({hud,engine}:{hud:HudSnapshot;engine:Engine}){
  const Q={kind:'combat-doctrine'} as const,read=useOwnerReadModels(engine,[Q]),c=read(Q).model?.combat;
@@ -281,7 +290,7 @@ function MilitaryPanel({hud,engine}:{hud:HudSnapshot;engine:Engine}){
   </div>
   {c?.enabled&&c.flags.formations&&<div className="hw-forms" role="radiogroup" aria-label="Formation">
    {c.formations.map(f=>{const I=FORMATION_ICON[f.kind];return <button key={f.kind} type="button" role="radio" aria-checked={c.preferred===f.kind} className={cx('hw-form',c.preferred===f.kind&&'is-on')} title={FORMATION_TIP[f.kind]} onClick={()=>engine.formUp(f.kind)}>{I({size:20})}<span>{f.name}</span></button>;})}</div>}
-  <div className="hw-row"><NerveChip engine={engine}/><MatchupChip engine={engine} hud={hud}/></div>
+  <div className="hw-row"><KitChips units={units}/><NerveChip engine={engine}/><MatchupChip engine={engine} hud={hud}/></div>
   <details className="hw-mil-more"><summary>Squads and more</summary>
    <div className="hw-row">
     <button type="button" className="hw-btn-wide" onClick={()=>engine.raidRival()}>{hud.raidName?`Attack ${hud.raidName}`:'Raid a camp'}</button>
