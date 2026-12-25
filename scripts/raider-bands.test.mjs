@@ -126,3 +126,11 @@ test('two road raiders split between nearby loads without attacking their carrie
  assert.equal(first.tx,left.x);assert.equal(second.tx,right.x);
  assert.equal(left.carry+right.carry,8);
 }));
+
+test('contact on a final stride counts before the carrier steps away',()=>seeded(()=>{
+ const {g}=land(),u=waitingParty(g,band(g)),v=g.spawnUnit('worker',2.5,0,2);
+ v.carry=8;v.carryType='wood';
+ ambushAI(g,u,.2);
+ assert.ok(Math.hypot(u.x-v.x,u.z-v.z)<=2.2);
+ assert.equal(u.carry,8);assert.equal(v.carry,0);assert.equal(u.seaRaid.phase,'retreat');
+}));
