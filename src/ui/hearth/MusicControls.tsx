@@ -1,3 +1,4 @@
+import {QuietRow} from '../QuietRow';
 import {useState} from 'react';
 import {Music,Pause,Play,SkipForward,Volume2,VolumeX,Bird,Speaker,Music2} from 'lucide-react';
 import {IconBtn} from './kit';
@@ -22,9 +23,11 @@ export function MusicChip({engine}:{engine:EngineLike}){
  return <>
   <FoldHandle f={f} icon={st.muted?<VolumeX size={24}/>:<Volume2 size={24}/>} tone={st.muted?'warn':undefined}/>
   {f.showPanel&&<div className={cx('hw-music',f.cls)} role="group" aria-label="Sound">
-   <IconBtn label={paused?'Play music':'Pause music'} tip={paused?'Music is paused. Nature sounds keep playing.':'Pause the music; nature sounds keep playing'} active={paused||musicOff} onClick={()=>{engine.audio.toggleMusicPaused();bump(n=>n+1);engine.pushHud?.();}}>{paused?<Play size={24}/>:<Music size={24}/>}</IconBtn>
-   <IconBtn label="Skip track" tip="Next piece" onClick={()=>{engine.audio.skipTrack();bump(n=>n+1);engine.pushHud?.();}}><SkipForward size={24}/></IconBtn>
-   <IconBtn label={st.muted?'Unmute all sound':'Mute all sound'} tip={st.muted?'Restore sound (M). Your individual settings are kept.':'Mute music, nature and effects (M). For effects alone press O.'} active={st.muted} onClick={()=>{engine.toggleMute?.();bump(n=>n+1);}}>{st.muted?<VolumeX size={24}/>:<Volume2 size={24}/>}</IconBtn>
+   <QuietRow place="sound" items={[
+    {id:'music',item:<IconBtn label={paused?'Play music':'Pause music'} tip={paused?'Music is paused. Nature sounds keep playing.':'Pause the music; nature sounds keep playing'} active={paused||musicOff} onClick={()=>{engine.audio.toggleMusicPaused();bump(n=>n+1);engine.pushHud?.();}}>{paused?<Play size={24}/>:<Music size={24}/>}</IconBtn>},
+    {id:'skip',item:<IconBtn label="Skip track" tip="Next piece" onClick={()=>{engine.audio.skipTrack();bump(n=>n+1);engine.pushHud?.();}}><SkipForward size={24}/></IconBtn>},
+    {id:'mute',live:st.muted,item:<IconBtn label={st.muted?'Unmute all sound':'Mute all sound'} tip={st.muted?'Restore sound (M). Your individual settings are kept.':'Mute music, nature and effects (M). For effects alone press O.'} active={st.muted} onClick={()=>{engine.toggleMute?.();bump(n=>n+1);}}>{st.muted?<VolumeX size={24}/>:<Volume2 size={24}/>}</IconBtn>},
+   ]}/>
    <FoldMin f={f}/>
   </div>}
  </>;

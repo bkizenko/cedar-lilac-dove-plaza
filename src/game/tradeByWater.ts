@@ -11,7 +11,7 @@ import {SAILING_RULES} from './sailingRules';
 import {windNow,sailPolar,offWindAngle,strengthFactor} from './wind';
 import {seaExplorationOwnsBoat} from './seaExplorationReservations';
 import {observedCoastalLandings} from './coastalStrategy';
-import {knownStructures} from './structureKnowledge';
+import {knownSettlementSite} from './barter';
 import {observedSeaStorm} from './seaStorms';
 import {portBlockaded,vesselOf} from './navalPorts';
 import {requestWaterNavigation} from './waterTravel';
@@ -66,7 +66,7 @@ export function bankNear(g:Game,near:P,to:P):P|null{
 export type HallSite=Pick<Building,'team'|'x'|'z'>;
 export function knownLandings(g:Game,team:number,hall:HallSite){
  const seen=observedCoastalLandings(g,team,hall,team===0?(x,z)=>g.exploredAt(x,z):undefined);if(seen.length)return seen;
- const heard=team===0?g.exploredAt(hall.x,hall.z):knownStructures(g,team,hall.team).some(f=>f.site.type==='townhall'&&Math.hypot(f.site.x-hall.x,f.site.z-hall.z)<4);
+ const site=knownSettlementSite(g,hall.team,team),heard=!!site&&Math.hypot(site.x-hall.x,site.z-hall.z)<12;
  return heard?observedCoastalLandings(g,team,hall,()=>true):seen;
 }
 export type Course={homeSea:P;homeLand:P;farSea:P;farLand:P;points:P[]};

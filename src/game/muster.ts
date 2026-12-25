@@ -10,7 +10,7 @@ import {DEFENSE_RULES,protectedDefenseDuty,threatens,villageCenters} from './def
  * Trained and armed people come first, then the nearest hands that feed nobody. If the fight goes badly, more are called.
  * The player's horn does not pass through here: that calls everyone. */
 export const MUSTER_RULES={/** our strength against theirs */strength:2,/** and never more heads than this for each of theirs, while it goes well */heads:2,least:4,
- badly:1.6,desperate:2.6,bandMetres:40,callMetres:90,/** those not called still answer an enemy this near */reachMetres:10,reviewSeconds:.5,levelWorth:.1} as const;
+ badly:1.6,desperate:2.4,bandMetres:40,callMetres:90,/** those not called still answer an enemy this near */reachMetres:10,reviewSeconds:.5,levelWorth:.1} as const;
 const R=MUSTER_RULES;
 /** What a person counts for in a fight: body, weapon, health and practice. */
 export const fightingWorth=(u:Unit)=>strength(u.reserve?{...u,...u.reserve}:u)*(1+R.levelWorth*combatLevel(u));

@@ -1,4 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
+import {Game} from '../src/game/sim.ts';import {coreStartOptions,defaultStartOptions,newWorldArgs} from '../src/game/startOptions.ts';
 import {seeded,world,rivals,run,extraHall} from './civs-fixture.mjs';
 import {newAbroad,seasonAbroad,repairAbroad} from '../src/game/civs/abroad.ts';
 import {peoplesRoom,roomFor} from '../src/game/civs/room.ts';
@@ -35,4 +36,11 @@ test('the last of a starving people walk to a neighbour who has room, and an hei
  const was=t.name;ensureDecisions(g).breakaways.push({hall:1,parent:a,since:0,stage:'breakaway',pressure:1,distance:100,reasons:[],newTeam:b,resolution:'recognised'});t.alive=false;
  while(g.popNow(b)<8){const c=g.campOf(b);g.spawnUnit('worker',c.x+3,c.z+3,b);}
  assert.equal(heirsTakeName(g,a),b);assert.equal(g.tribe(b).name,was);assert.equal(t.name,'Old '+was);
+});});
+// For a day nobody ever arrived in a new game: a newer building rule asked newcomers to have explored the shore before they landed, and the test world of this file did not have that rule.
+test('in a world as the new game page starts it, people from abroad find a shore, quickly, and build on cleared ground',()=>{seeded(73,()=>{
+ const g=new Game();g.reset(2000,21,{...newWorldArgs(coreStartOptions(defaultStartOptions())).request});g.enterIsland();const s=g.state,t0=performance.now();
+ const r=landArrival(g,{id:900,at:0,lands:0,side:'n',kind:'landSeekers',people:16},undefined,16);assert.ok(r,'landed');assert.ok(performance.now()-t0<6000,`took ${performance.now()-t0} ms`);
+ const own=s.buildings.filter(b=>b.team===r.team);assert.ok(own.length>=4);
+ for(const b of own)assert.equal(s.trees.some(n=>n.amount>0&&Math.abs(n.x-b.x)<b.w/2&&Math.abs(n.z-b.z)<b.d/2),false,`a tree stands in the ${b.type}`);
 });});
