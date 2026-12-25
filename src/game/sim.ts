@@ -4428,7 +4428,7 @@ export class Game {
         // demand before another harvest. A brief summer surplus must not cause
         // a birth boom that consumes the player's entire winter food budget.
         // Welcome/eager still govern migration; neither removes this food floor.
-        if(tr.food<need()*(FAM6_RULES.births&&tr.id===0&&this.state.worldOptions?.flowFieldVersion===1&&this.state.autoWorkEnabled===true&&reserveSeconds(this,0)>=FAM6_BIRTH_RESERVE?FAM6_BIRTH_FLOOR:1))return false; // FAM6: with 300 s of ready food, 60% of the family floor
+        if(tr.food<need()*(FAM6_RULES.births&&sharedAuto(this,tr.id)&&reserveSeconds(this,tr.id)>=FAM6_BIRTH_RESERVE?FAM6_BIRTH_FLOOR:1))return false; // FAM6: with 300 s of ready food, 60% of the family floor
         {const cover=birthFoodCoverage(this,tr.id);if(cover<1&&Math.random()>=cover)return false;} // FAM5 (a): graded, not a stop
         const family = this.state.units.filter(u => u.team === tr.id && u.hp > 0 && !u.prisoner);
         if (family.filter(u => isDependent(this, u)).length >= Math.ceil(family.filter(u => !isDependent(this, u)).length / 2)) {

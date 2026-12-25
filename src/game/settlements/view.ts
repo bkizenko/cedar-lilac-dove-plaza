@@ -11,8 +11,8 @@ import {personName} from '../people';
 import {planStatus} from '../construction';
 import {hearthLedger,crowdedLabel,type HallHearth} from './hearthCap';
 import {CHARTER_DEFS,isTracked,effectiveLevy,OUTPOST_POLITICS_RESIDENTS} from './charters';
-import {TERM_DEFS} from './terms';
-import {TERM_RANGES,CHARTERS,type Charter,type HallRecord,type TermId} from './schema';
+import {TERM_DEFS,WRONG_TEXT} from './terms';
+import {CHARTERS,type Charter,type HallRecord,type TermId,type WrongId} from './schema';
 import {SPECIALITY_IDS,SPECIALITY_LABELS,SPECIALITY_RULES,specialityFamily,type SpecialityId} from './speciality';
 import {offeredPurposes,purposeOf,GOOD_NAME,type Good} from './purpose';
 import {townRoadLine} from './townRuns';
@@ -39,21 +39,20 @@ const hallName=(g:Game,hall:number)=>g.state.communities?.find(c=>c.hall===hall)
 const rivalName=(g:Game,team:number)=>g.tribe(team)?.name??`society ${team}`;
 
 /** What each stage of strain means for the player, in the player's terms. */
-export const STAGE_LABEL:Record<Stage,string>={loyal:'Loyal',restive:'Restive',autonomous:'Withholding levy',breakaway:'Breaking away'};
+export const STAGE_LABEL:Record<Stage,string>={loyal:'Loyal',restive:'Restive',autonomous:'Holding back',breakaway:'Breaking away'};
 export const STAGE_LINE:Record<Stage,string>={
- loyal:'Part of your realm; local work can govern itself.',restive:'People grumble. Orders are slower and it may refuse the levy.',
- autonomous:'Still part of your realm. It withholds tribute until its grievances ease.',breakaway:'Claims independence. Your decision is needed.'};
+ loyal:'Part of your realm; local work can govern itself.',restive:'People grumble.',
+ autonomous:'It keeps its goods and men, and asks for terms.',breakaway:'It wants to go its own way.'};
 export type AllegianceBand='secure'|'wavering'|'strained'|'failing';
 /** Match the actual unrest, autonomy and zero-allegiance thresholds. */
 export const allegianceBand=(a:number):AllegianceBand=>a>45?'secure':a>20?'wavering':a>0?'strained':'failing';
 export const LEVY_LABEL=['No levy','Light levy','Normal levy','Heavy levy'] as const;
 
-export type TermLine={id:TermId;label:string;kind:'pull'|'hold';value:number;text:string;lever:string;/** 0..1 of the term's own range */size:number};
-const termText=(label:string,v:number)=>`${label} ${v>0?'+':''}${v}`;
-/** The stored terms of a hall, largest first, each with the thing the player can do about it. */
-export function termLines(rec:Pick<HallRecord,'terms'>,limit=8):TermLine[]{
- return rec.terms.filter(t=>t.value!==0).map(t=>{const d=TERM_DEFS[t.id],[lo,hi]=TERM_RANGES[t.id],span=Math.max(Math.abs(lo),Math.abs(hi))||1;
-  return{id:t.id,label:d.label,kind:t.value<0?'pull' as const:'hold' as const,value:t.value,text:termText(d.label,t.value),lever:d.lever,size:Math.min(1,Math.abs(t.value)/span)};})
+export type TermLine={id:TermId;label:string;kind:'pull'|'hold';value:number;text:string;lever:string;/** 0..1, how much it weighs */size:number};
+/** What a town weighs, heaviest first, each with what the player can do about it. */
+export function termLines(rec:Pick<HallRecord,'terms'>&{hall?:number},limit=7,wrong?:WrongId):TermLine[]{
+ return rec.terms.filter(t=>Math.abs(t.value)>=1).map(t=>{const d=TERM_DEFS[t.id];
+  return{id:t.id,label:d.label,kind:t.value<0?'pull' as const:'hold' as const,value:t.value,text:t.id==='wrongs'&&wrong?WRONG_TEXT[wrong]:d.label,lever:t.value<0||t.id==='kin'?d.lever:'',size:Math.min(1,Math.abs(t.value)/100)};})
   .sort((a,b)=>Math.abs(b.value)-Math.abs(a.value)||a.id.localeCompare(b.id)).slice(0,limit);
 }
 
@@ -71,7 +70,7 @@ function decisionOf(g:Game,rec:HallRecord):HallDecision|null{
  if(!hallAnswerPending(g,rec))return null;
  const expiresIn=rec.stage==='breakaway'?Math.ceil(rec.decision!.expiresAt-g.state.time):null;
  return{hall:rec.hall,stage:rec.stage,expiresIn,
-  options:choiceLabels(g,rec.stage).filter(o=>o.id!=='wait').map(o=>({id:hallOptionId(rec.hall,o.id),choice:o.id,label:o.label}))};
+  options:choiceLabels(g,rec.stage,rec.hall).filter(o=>o.id!=='wait').map(o=>({id:hallOptionId(rec.hall,o.id),choice:o.id,label:o.label}))};
 }
 export const purposeOptions=(goods:readonly Good[]):{id:Good|'all';label:string}[]=>[...goods.map(id=>({id,label:GOOD_NAME[id]})),{id:'all' as const,label:GOOD_NAME.all}];
 export function townPurposeRow(g:Game,hall:number):HallRow['purpose']{
@@ -90,7 +89,7 @@ export function hallRows(g:Game,origin?:P):HallRow[]{
    civic:h.civic,residents:h.residents,capacity:h.capacity,ceiling:h.ceiling,crowded:h.crowded,crowdedLine:crowdedLine(h),room:h.room,
    allegiance:rec&&tracked?Math.round(rec.allegiance):null,band:rec&&tracked?allegianceBand(rec.allegiance):null,stage,
    stageLabel:stage?STAGE_LABEL[stage]:'',stageLine:stage?STAGE_LINE[stage]:h.capital?'':rec&&!tracked&&rec.charter==='outpost'?`An outpost under ${OUTPOST_POLITICS_RESIDENTS} people has no politics yet.`:'',
-   politics:tracked,terms:rec&&tracked?termLines(rec):[],levy:rec&&tracked?LEVY_LABEL[effectiveLevy(rec.charter,rec.levy)]:'',
+   politics:tracked,terms:rec&&tracked?termLines(rec,7,g.state.buildings.find(b=>b.id===h.hall)?.townBond?.wrong):[],levy:rec&&tracked?LEVY_LABEL[effectiveLevy(rec.charter,rec.levy)]:'',
    speciality:h.capital||!rec?null:{id:fam??null,label:fam?SPECIALITY_LABELS[fam]:'General · self-sufficient',options:SPECIALITY_IDS.map(id=>({id,label:SPECIALITY_LABELS[id]}))},
    purpose:h.capital||!rec?null:townPurposeRow(g,h.hall),
    specialityLine:fam?`Work of this kind near the hall goes ${Math.round((SPECIALITY_RULES.timeMultiplier-1)*100)}% faster.`:'Prioritizes local farms, gathering, fishing and hunting.',
@@ -106,7 +105,7 @@ export type PartyOffer={id:number;hall:number;hallName:string;motive:'land'|'exi
  expiresIn:number;site:Where|null;requirements:string;options:PartyOption[]};
 /** Label of each answer for a party, first person, with its cost where it has one. */
 export function partyOptionLabels():Record<PartyChoice,string>{
- return{'found-colony':'Found a colony: they build it, you give the orders','found-town':'Found a chartered town: +10 allegiance, it runs itself','found-daughter':'Found a daughter city: independent, same tongue',
+ return{'found-colony':'Found a colony: they build it, you give the orders','found-town':'Found a town: it runs itself','found-daughter':'Found a daughter city: independent, same tongue',
   elsewhere:'House them in another hall',refuse:`Refuse: unrest rises`};
 }
 /** Waiting volunteer parties with every answer the player has, and why one is unavailable. */
@@ -214,7 +213,7 @@ export function settlementsBadge(g:Game):{pending:number;alarms:number}|null{
 
 // ---- founding card ----
 export type CharterOption={charter:Charter;label:string;model:string;control:string;tracked:boolean;allegiance:number|null;band:AllegianceBand|null;stage:Stage|null;stageLabel:string;
- summary:string;bonus:number;othersLose:number;beyondCapacity:boolean;recommended:boolean;warn:string};
+ summary:string;othersLose:number;beyondCapacity:boolean;recommended:boolean;warn:string};
 export type FoundingView={spot:P;where:Where;why:{code:string;name:string;percent:number;cause:string}[];none:string|null;frontier:string[];stakes:string[];
  party:{people:number;adults:string;note:string};routeMetres:number;routeLine:string;speciality:{id:SpecialityId;label:string};purposes:{id:Good|'all';label:string}[];
  charters:CharterOption[];issue:string|null};
@@ -239,8 +238,8 @@ export function foundingView(g:Game,spot:P,opts:{party?:number[];origin?:P}={}):
 function charterOption(c:Charter,p:Projection,recommended:boolean):CharterOption{
  const d=CHARTER_DEFS[c];
  return{charter:c,label:d.label,model:d.model,control:d.control,tracked:p.tracked,allegiance:p.tracked?Math.round(p.allegiance):null,band:p.tracked?allegianceBand(p.allegiance):null,
-  stage:p.tracked?p.stage:null,stageLabel:p.tracked?STAGE_LABEL[p.stage]:'',summary:p.summary,bonus:d.bonus,othersLose:p.othersLose,beyondCapacity:p.wouldBeBeyondCapacity,recommended,
-  warn:p.tracked&&p.othersLose>0?`Your other halls each lose about ${p.othersLose} allegiance as you stretch past what you can govern.`:p.wouldBeBeyondCapacity?'You already govern more halls than you can seat governors for.':''};
+  stage:p.tracked?p.stage:null,stageLabel:p.tracked?STAGE_LABEL[p.stage]:'',summary:p.summary,othersLose:p.othersLose,beyondCapacity:p.wouldBeBeyondCapacity,recommended,
+  warn:p.wouldBeBeyondCapacity?'More towns than you have people to hear. All of them will feel farther away.':''};
 }
 /** The motive code line, "M3 Land hunger". */
 export const motiveName=(id:keyof typeof MOTIVE_DEFS)=>`${MOTIVE_DEFS[id].code} ${MOTIVE_DEFS[id].name}`;

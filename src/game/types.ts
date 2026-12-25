@@ -450,6 +450,9 @@ export type Building = {
   /** what a town is there for, and what lies in it (settlements/purpose.ts, townRuns.ts) */
   townPurpose?:import('./settlements/purpose').TownPurpose;
   townHold?:import('./settlements/townRuns').TownHold;
+  /** what it and the others of its people have given each other (settlements/bonds.ts), and that it chooses its own leader */
+  townBond?:import('./settlements/bonds').TownBond;
+  townFree?:true;
   /** Cumulative actual inter-town raw material receipts, never stock. */
   townResourceFlow?:import('./townResourceDelivery').TownResourceFlow;
   /** Stone building hardened once with dressed stone and lime (masonry.ts); absent on old saves. */
@@ -601,6 +604,8 @@ export type Projectile = {
 export type PeaceTerm = "whitePeace" | "tribute" | "forcedLabor" | "puppet" | "annexation";
 
 export type Tribe = {
+  /** the people it came from, and how they parted (settlements/parting.ts) */
+  mother?:import("./settlements/parting").Mother;
   domestication?:import("./domestication").DomesticationHistory;
   copperMetallurgyVersion?:1;
   ironMetallurgyVersion?:1;

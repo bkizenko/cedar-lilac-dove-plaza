@@ -28,13 +28,13 @@ export function SettlementIndependenceDialog({engine,tick:_tick}:{engine:Engine|
  const hall=s.buildings.find(b=>b.id===active.hall);
  return <dialog ref={ref} className="play-guide ultimatum-dialog" data-settlement-independence aria-labelledby="independence-title" onCancel={e=>{e.preventDefault();acknowledge();}}>
    <div style={{display:'flex',justifyContent:'center',margin:'0 0 12px',color:'#efb58a'}}>{pending?<ShieldAlert size={50}/>:<Flag size={50}/>}</div>
-   <h2 id="independence-title" style={{textAlign:'center',color:'#f1b0a0'}}>{name} {pending?'claims independence':'has left your realm'}</h2>
-   {pending?<><p style={{textAlign:'center'}}><b>0 loyalty</b> · {grievance?TERM_DEFS[grievance.id].label:'Political crisis'} · {Math.ceil((pending.decision!.expiresAt-now)/60)} min to answer</p>
-   <div style={{display:'grid',gap:8,margin:'16px 0'}}>{choiceLabels(g,'breakaway').map(o=><button key={o.id} type="button" onClick={async()=>{
+   <h2 id="independence-title" style={{textAlign:'center',color:'#f1b0a0'}}>{name} {pending?'wants to go its own way':'has left your realm'}</h2>
+   {pending?<><p style={{textAlign:'center'}}>{grievance?TERM_DEFS[grievance.id].label:'Nothing holds it'} · {Math.ceil((pending.decision!.expiresAt-now)/60)} min to answer</p>
+   <div style={{display:'grid',gap:8,margin:'16px 0'}}>{choiceLabels(g,'breakaway',pending.hall).map(o=><button key={o.id} type="button" onClick={async()=>{
     const r=await engine.dispatch({kind:'settlement-decision',option:optionId(pending.hall,o.id)});
     if(r.accepted)acknowledge();else setNote(r.reason);
    }}>{o.label}</button>)}</div>{note&&<p role="status">{note}</p>}
    <button type="button" onClick={acknowledge}>Decide later</button></>:
-   <><p style={{textAlign:'center'}}>It is now a separate society.</p><div style={{display:'flex',gap:8,justifyContent:'center'}}>{hall&&!engine.firstPerson?.active&&<button type="button" onClick={()=>{engine.focusMinimap(hall.x,hall.z);acknowledge();}}>View town</button>}<button type="button" onClick={acknowledge}>Continue</button></div></>}
+   <><p style={{textAlign:'center'}}>It is now a people of its own.</p><div style={{display:'flex',gap:8,justifyContent:'center'}}>{hall&&!engine.firstPerson?.active&&<button type="button" onClick={()=>{engine.focusMinimap(hall.x,hall.z);acknowledge();}}>View town</button>}<button type="button" onClick={acknowledge}>Continue</button></div></>}
  </dialog>;
 }

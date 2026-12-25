@@ -184,7 +184,7 @@ export function tickCommunities(g: Game, dt: number) {
       (halls.length >= (plan ? townsWanted(g, t.id) : 5) ||
         (plan ? !mother : g.popNow(t.id) < 12) ||
         reserveSeconds(g, t.id) < (plan?.minReserve ?? 600) ||
-        t.wood < 100 ||
+        t.wood < (plan ? (buildingCost("townhall", g, t.id).wood || 20) + 24 : 100) ||
         g.state.time - (t.lastSettlement || 0) < (plan ? plan.cooldown * (1.5 - spreadOf(g, t.id)) : 1800) ||
         (plan && !plan.allow))
     )

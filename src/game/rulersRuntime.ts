@@ -1,3 +1,4 @@
+import {yearScaleOf} from './calendarPacing';
 import {civicPressure,foodUnrestShare} from './settlements/civicLife';
 /** Runtime glue for the rulers lane. One call from Game.step. Off unless worldOptions.rulersVersion===1 (set for new games).
  * Old saves have no `rulers` field and no option: nothing happens. Pure state in/out lives in rulersState.ts. */
@@ -300,13 +301,13 @@ export function expansionParty(g:Game,team:number,raw=false):PartyPlan|null{
  const sends=d.mode==='settle'||d.mode==='migrate',tier=st(g).rulers?.societies[String(team)]?.civ.polity.tier??'band',gate=ERA_REACH[tier];
  const towns=Math.max(1,g.state.buildings.filter(b=>b.team===team&&b.type==='townhall'&&b.hp>0&&g.finished(b)).length);
  // several families go together when there are families to spare, and a people of many towns has more places to set out from
- const crew=Math.max(2,Math.min(gate.crew,2+Math.round((d.drive-.8)*2)),Math.min(9,Math.floor(g.popNow(team)*.12))),cooldown=Math.round(Math.max(900,Math.min(3600,gate.slow*1800/Math.max(.5,d.drive)))/(1+.4*(towns-1)));
+ const crew=Math.max(2,Math.min(gate.crew,2+Math.round((d.drive-.8)*2)),Math.min(9,Math.floor(g.popNow(team)*.12))),cooldown=Math.round(Math.max(900,Math.min(3600,gate.slow*1800/Math.max(.5,d.drive)))*yearScaleOf(g.state)/(1+.4*(towns-1))); // half a year to two, however long the year is
  const council=raw?null:settleGate(g,team); // society decision layer: a founding party leaves only under a settle plan
  // a ruler who has resolved to send families needs no further push
  const resolved=doing(g.state,team,'settle'),allow=(sends||resolved)&&(council?council.allow:true);
  // Standing provisioning exists only where the polity is organised: the leader carries 3 provisions per head, taken from the home pantry, never conjured.
  return {allow,mode:d.mode,crew,cooldown,rations:gate.organised||resolved?crew*3:0,
-  minReserve:d.mode==='migrate'?300:600,why:allow?[...d.why,...(gate.crew<4?[gate.note]:[])]:sends&&council?[council.why,...d.why]:['the society stays at home',...d.why]};
+  minReserve:(d.mode==='migrate'?300:600)*yearScaleOf(g.state),why:allow?[...d.why,...(gate.crew<4?[gate.note]:[])]:sends&&council?[council.why,...d.why]:['the society stays at home',...d.why]};
 }
 
 /** Ambush risk on a founding journey (CAT-97): hostile people near the road from the home hall to the site. Pure read. Escorts are real

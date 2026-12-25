@@ -21,8 +21,11 @@
 .hw-hl-bar i{position:absolute;inset:0 auto 0 0;background:var(--hw-good)}
 .hw-hl-bar.b-wavering i{background:var(--hw-gold-2)}.hw-hl-bar.b-strained i{background:var(--hw-warn)}.hw-hl-bar.b-failing i{background:var(--hw-bad)}
 .hw-hl-bar span{position:relative;display:block;padding:0 8px;line-height:22px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.8)}
-.hw-hl-terms,.hw-hl-list{margin:0;padding-left:16px;display:grid;gap:3px}
-.hw-hl-terms li.pull b{color:var(--hw-bad)}.hw-hl-terms li.hold b{color:var(--hw-good)}.hw-hl-terms small{display:block}
+.hw-hl-list{margin:0;padding-left:16px;display:grid;gap:3px}
+.hw-hl-causes{list-style:none;margin:4px 0;padding:0;display:grid;gap:4px}
+.hw-hl-causes li{display:grid;grid-template-columns:20px minmax(0,1fr) minmax(0,1.6fr);align-items:center;gap:8px}
+.hw-hl-causes i{height:6px;border-radius:3px;background:var(--hw-good)}.hw-hl-causes li.pull i{background:var(--hw-bad)}
+.hw-hl-causes svg{color:var(--hw-good)}.hw-hl-causes li.pull svg{color:var(--hw-bad)}
 .hw-hl-detail{display:grid;gap:4px}
 .hw-hl-charters{display:grid;gap:6px}
 .hw-hl-charter{display:grid;gap:3px;padding:6px 8px;border-radius:var(--hw-r-s);border:1px solid var(--hw-line)}

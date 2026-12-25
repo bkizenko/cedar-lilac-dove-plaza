@@ -2,7 +2,6 @@ import {tickCivicGatherings} from './civicLife';
 import {hearthLedger} from './hearthCap';
 import {fileReport} from '../realm/reports';
 import {localAuto} from './localPolicy';
-import {localFoodBalance} from './economy';
 /**
  * Settlement strain runtime, package S2 (DESIGN-languages-civs-settlements.md sections 5.4, 5.5, 6.3, 7, 9).
  *
@@ -16,31 +15,26 @@ import {localFoodBalance} from './economy';
  * moves one warned stage (stageStep), applies the stage's effects, files decisions and sends the levy.
  */
 import type {Game} from '../sim';
-import {ambitionOf} from '../eras/classical/officials';
-import type {Building,Unit} from '../types';
+import type {Building} from '../types';
 import {registerTickHook,registerSocietyEventHook} from '../extensions';
 import {registerInvasionModifier} from '../invasionModifiers';
 import {BREAKAWAY_RULES,type SettlementView,type Stage} from '../breakaways';
 import {clamp01} from '../rulerCore';
-import {frontierStatus} from '../frontiers';
-import {activeGovernors,governanceOf} from '../governance';
-import {legitimacyOf} from '../societyRuntime';
-import {rivalProfile} from '../rivalCompetence';
 import {lifeEvent} from '../communities';
 import {ensurePolicy} from '../realm/policy';
 import type {VillageLedger} from '../realm/schema';
-import {writtenHold} from '../eras/writing/index';
-import {adminCapacity,hallLoad,type HallCount} from './capacity';
-import {evaluateHall,stageFor,independenceReady,toTermValues,type HallEvaluation,type HallView,type RealmContext} from './terms';
-import {PROJECT_RULES} from './project';
+import {PLAYER_STAGE_RULES,evaluateHall,stageFor,independenceReady,toTermValues,type HallEvaluation,type HallView} from './terms';
+import {keepBond,realmOf,viewTown} from './bonds';
+import {unheard} from './answers';
+import {yearSecondsOf} from '../calendarPacing';
 import type {HallRecord,SettlementsState} from './schema';
-import {hallRouteMetres,linkScore,routeRevision} from './routes';
+import {hallRouteMetres} from './routes';
 import {dispatchLevy,tickJourneys} from './levy';
 import {clearDecision,fileAutonomousNotice,fileBreakawayDecision,resolvePending} from './decisions';
 import {daughterReady,foundDaughterCity,newHallRecord} from './daughter';
 
-export const RUNTIME_RULES={reviewSeconds:BREAKAWAY_RULES.reviewSeconds,presenceSeconds:1,leaderReachMeters:34*1.45,foreignPostMeters:60,
- hungerScale:100,sharedWorkFestivals:.5,sharedWorkTemple:.5,softTarget:{autonomous:.25,breakaway:.45}} as const;
+export const RUNTIME_RULES={reviewSeconds:BREAKAWAY_RULES.reviewSeconds,presenceSeconds:1,leaderReachMeters:34*1.45,
+ softTarget:{autonomous:.25,breakaway:.45}} as const;
 
 const finishedHall=(g:Game,id:number):Building|undefined=>g.state.buildings.find(b=>b.id===id&&b.type==='townhall'&&b.team===0&&b.hp>0&&g.finished(b));
 const dist=(a:{x:number;z:number},b:{x:number;z:number})=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -83,48 +77,10 @@ function onHallFounded(g:Game,hallId:number){
  }
 }
 
-/** Realm context for overstretch: the tracked halls (capital and daughters-to-be excluded) against administrative capacity. */
-export function realmContext(g:Game,st:SettlementsState,counts:Map<number,number>):RealmContext{
- const halls:HallCount[]=st.halls.filter(h=>!h.intent&&h.hall!==st.capital).map(h=>({charter:h.charter,residents:counts.get(h.hall)??0}));
- const gov=governanceOf(g,0);return{load:hallLoad(halls),capacity:adminCapacity(activeGovernors(g,0).length,gov.policies.includes('lawCode'))+writtenHold(g,0)};
-}
-const armedUnit=(u:Unit)=>u.militia||!['worker','leader'].includes(u.type);
-/** HallView from live state (the S1 ledger's input). Pure read apart from the route cache on the record. */
-export function buildHallView(g:Game,rec:HallRecord,hall:Building,capital:Building,counts=residentCounts(g)):HallView{
- const s=g.state,now=s.time,residents=counts.get(hall.id)??0,people=s.units.filter(u=>u.team===0&&u.hp>0&&!u.prisoner&&u.homeHall===hall.id);
- const comm=s.communities?.find(c=>c.hall===hall.id),status=comm?.status;
- const fs=frontierStatus(g,hall);
- const seen=(s.observedSettlements||[]).filter(o=>o.observer===0&&o.owner!==0&&o.active);
- let near:typeof seen[number]|undefined,nd=Infinity;for(const o of seen){const d=dist(o,hall);if(d<nd||(d===nd&&near&&o.owner<near.owner)){near=o;nd=d;}}
- const gov=activeGovernors(g,0).find(x=>x.hall===hall.id),gv=governanceOf(g,0);
- const foreign=people.filter(u=>(u.originTeam!==undefined&&u.originTeam!==0)||u.enslavedFrom!==undefined).length;
- const kin=rec.kinSeat!==undefined&&people.some(u=>u.id===rec.kinSeat);
- const civic=hearthLedger(g).find(h=>h.hall===hall.id)?.civic;
- const hostile=seen.some(o=>dist(o,hall)<PROJECT_RULES.mildFrontierMeters&&!!g.tribe(o.owner)?.hostile);
- const hunger=people.length?people.reduce((n,u)=>n+clamp01((u.hunger||0)/RUNTIME_RULES.hungerScale),0)/people.length:0;
- const armedHere=people.filter(armedUnit).length,foods=localFoodBalance(g,hall,people);
- return{charter:rec.charter,residents,capitalResidents:counts.get(capital.id)??0,routeMetres:hallRouteMetres(g,rec,hall,capital),
-  selfSufficiency:foods.hasFoodHistory?clamp01(foods.localFood/Math.max(.1,foods.demandPerMinute)):clamp01(residents/10)*(status==='thriving'?1:status==='struggling'?.3:.7),levy:rec.levy,
-  hunger,raidedUnrelieved:hall.hp<hall.maxHp*.7&&armedHere===0&&fs.guards===0,expiredRequests:0,
-  foreignShare:residents>0?foreign/residents:0,dialectDistance:0,governor:gov?{quality:gov.quality,ambition:ambitionOf(g,hall)}:null,
-  foreignInfluence:near?clamp01((PROJECT_RULES.mildFrontierMeters-nd)/PROJECT_RULES.mildFrontierMeters):0,
-  foreignPost:s.buildings.some(b=>b.team!==0&&b.team!==3&&b.type==='cornerstone'&&b.hp>0&&g.finished(b)&&dist(b,hall)<RUNTIME_RULES.foreignPostMeters),
-  rivalDiplomacy:near?rivalProfile(g,near.owner)?.diplomacy??.5:.5,
-  ...(rec.musterAt!==undefined?{musterAge:Math.max(0,now-rec.musterAt),musterCount:rec.musterCount}:{}),
-  ...(rec.coercedAt!==undefined?{coercedAge:Math.max(0,now-rec.coercedAt)}:{}),
-  armedResidents:fs.guards,armedNeeded:fs.needed,linkScore:linkScore(g,hall,capital),kinSeat:kin,
-  ...(rec.aidAt!==undefined?{aidAge:Math.max(0,now-rec.aidAt),aidGoods:rec.aidGoods??0}:{}),
-  ...(rec.visitAt!==undefined?{leaderAge:Math.max(0,now-rec.visitAt)}:{}),
-  sharedWorks:clamp01((civic?.cohesion??0)*1.3),
-  hostileNear:hostile?1:0,legitimacy:Math.max(0,Math.min(100,legitimacyOf(g,0))),
-  frontier:{rivalMeters:fs.nearRival<500?fs.nearRival:null,claimStrength:fs.strength}};
-}
-/** A hall held as a ledger village (realm P8): the same view with people, guards, strangers and kin read from the ledger's counts. */
-export function ledgerHallView(base:HallView,ledger:VillageLedger,rec:HallRecord):HallView{
- const residents=ledger.people.bands.reduce((n,b)=>n+(b||0),0),armed=ledger.people.roles.armed??ledger.people.roles.militia??0,foreign=ledger.people.roles.foreign??0;
- return{...base,residents,armedResidents:Math.min(base.armedNeeded,armed),foreignShare:residents>0?clamp01(foreign/residents):0,hunger:0,
-  kinSeat:rec.kinSeat!==undefined&&ledger.named.includes(rec.kinSeat),
-  selfSufficiency:base.residents>0?clamp01(base.selfSufficiency*clamp01(residents/10)/Math.max(1e-9,clamp01(base.residents/10))):clamp01(residents/10)*.7};
+/** A hall held as a ledger village (realm P8): the same view with people and strangers read from the ledger's counts. */
+export function ledgerHallView(base:HallView,ledger:VillageLedger):HallView{
+ const residents=ledger.people.bands.reduce((n,b)=>n+(b||0),0),foreign=ledger.people.roles.foreign??0;
+ return{...base,residents,own:residents>0?1-clamp01(foreign/residents):base.own,alone:clamp01(residents*.7/6)*(base.bread||.7)*(1-.6*base.threat)};
 }
 const STAGE_TEXT:Record<Stage,string>={loyal:'is loyal again',restive:'grows restive',autonomous:'acts on its own authority',breakaway:'has broken away'};
 export type ReviewOutcome={hall:number;evaluation?:HallEvaluation;from?:Stage;to?:Stage;left?:boolean;skipped?:string};
@@ -139,15 +95,16 @@ export function reviewHall(g:Game,rec:HallRecord,counts=residentCounts(g)):Revie
   if(daughterReady(g,rec.hall)){const r=foundDaughterCity(g,rec.hall);if(r.ok)return{hall:rec.hall,left:true};}
   return{hall:rec.hall,skipped:'daughter pending'};
  }
- let view=buildHallView(g,rec,hall,capital,counts);
- const ledger=g.state.realm?.ledgers.find(l=>l.hallId===rec.hall&&l.team===0);if(ledger)view=ledgerHallView(view,ledger,rec);
- const ev=evaluateHall(view,realmContext(g,st,counts));
+ keepBond(g,hall,capital);
+ let view=viewTown(g,hall,capital);rec.routeMetres=hallRouteMetres(g,rec,hall,capital);
+ const ledger=g.state.realm?.ledgers.find(l=>l.hallId===rec.hall&&l.team===0);if(ledger)view=ledgerHallView(view,ledger);
+ const ev=evaluateHall(view,realmOf(g,0,capital));
  rec.terms=toTermValues(ev.terms);rec.allegiance=ev.allegiance;
- const sv:SettlementView={hall:rec.hall,parent:0,distance:view.routeMetres,ageSeconds:Math.max(0,now-rec.foundedAt),residents:view.residents,selfSufficiency:view.selfSufficiency,localGrievance:0};
+ const sv:SettlementView={hall:rec.hall,parent:0,distance:rec.routeMetres,ageSeconds:Math.max(0,now-rec.foundedAt),residents:view.residents,selfSufficiency:view.bread,localGrievance:clamp01(view.wrongs)};
  // A legacy warning at positive allegiance or a recovered town must never expire into a split.
  // Preserve a consciously chosen recognition/coercion already under way.
  if(ev.allegiance===0){if(rec.zeroSince===undefined||rec.zeroSince>now)rec.zeroSince=now;}else delete rec.zeroSince;
- const ready=ev.tracked&&ev.allegiance===0&&independenceReady(view,sv.ageSeconds,now-(rec.zeroSince??now));
+ const ready=ev.tracked&&ev.allegiance===0&&independenceReady(view,now-(rec.zeroSince??now));
  if(!ready&&rec.stage==='breakaway'&&!rec.secede&&rec.conflictUntil===undefined){
   clearDecision(g,rec);rec.stage='autonomous';
  }
@@ -162,9 +119,13 @@ export function reviewHall(g:Game,rec:HallRecord,counts=residentCounts(g)):Revie
   lifeEvent(g,0,`${name} ${STAGE_TEXT[to]}`,hall.x,hall.z);
   if(from==='autonomous'||from==='breakaway')clearDecision(g,rec);
   if(to==='breakaway'&&rec.resolution==='tributary')delete rec.resolution;
-  if(up&&to==='autonomous'){fileAutonomousNotice(g,rec,hall);if(g.state.realm){const p=ensurePolicy(g.state.realm,{kind:'village',hallId:rec.hall});p.paused=false;p.allow={...p.allow,levy:false};}}
+  if(up&&to==='autonomous'){rec.askedAt=now;fileAutonomousNotice(g,rec,hall);if(g.state.realm){const p=ensurePolicy(g.state.realm,{kind:'village',hallId:rec.hall});p.paused=false;p.allow={...p.allow,levy:false};}}
  }
- if(rec.stage==='breakaway')fileBreakawayDecision(g,rec,hall);
+ // it asked, and a season went by without a word
+ if(rec.stage!=='autonomous')delete rec.askedAt;else if(rec.askedAt!==undefined&&now-rec.askedAt>yearSecondsOf(g.state)/4){unheard(g,hall);delete rec.askedAt;}
+ if(rec.stage==='breakaway'){fileBreakawayDecision(g,rec,hall);
+  // a town seldom goes alone: those beside it who feel the same take heart
+  for(const o of st.halls){const h=o!==rec&&o.stage==='autonomous'&&o.allegiance<10&&!o.decision?finishedHall(g,o.hall):undefined;if(h&&dist(h,hall)<=360){o.stage='breakaway';o.allegiance=0;o.zeroSince=now-PLAYER_STAGE_RULES.zeroSeconds;fileBreakawayDecision(g,o,h);}}}
  dispatchLevy(g,rec,hall,capital);
  return{hall:rec.hall,evaluation:ev,from,to};
 }

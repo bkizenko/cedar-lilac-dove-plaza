@@ -20,10 +20,16 @@ import {direct,type Director} from './strategicDirector';
 import {recordFromSightings,targetView,exposure,type IntelRecord,type Sighting} from './societyIntel';
 import {emptyDecisions,emptyOutcome,DECISION_LIMITS,HALL_EVENT_CAP,type DecisionState,type LastDecision,type HallEvent} from './societyState';
 import {STAGES,BREAKAWAY_RULES,pressureOf,stageStep,options as breakawayOptions,pickOption,coerceSucceeds,type Breakaway,type SettlementView} from './breakaways';
+import {yearSecondsOf} from './calendarPacing';
 import {foundSocietyFromBreakaway} from './societyBreakaway';
 import {rivalTrustFactor} from './languages/rivalTrust';
 import {writtenDeal} from './eras/writing/index';
-import {rivalPressure} from './settlements/rivals';
+import {independenceReady,rivalFeeling} from './settlements/rivals';
+import {stageFor,PLAYER_STAGE_RULES} from './settlements/terms';
+import {freeLeader,heard,makeGood,rulerAnswer,sendFoodTo,sendGuardsTo,unheard} from './settlements/answers';
+import {healTown,wrongTown} from './settlements/bonds';
+import {partWays} from './settlements/parting';
+import type {Parting} from './settlements/schema';
 import {noteDepartures,civicLegitimacy,politicsLoss,outpostGrievance,civicEffects} from './societyCivicRuntime';
 import {inherit,inheritGrievance,addHistory,boundTo,kinCloseness,type Agreement,type AgreementKind,type HistoryKind} from './succession';
 
@@ -116,7 +122,7 @@ export function measureNeeds(g:Game,team:number):Needs|null{
  let block:string|undefined;
  if(!raw)block='no expansion drivers';else if(!raw.allow)block='the drivers do not point to a new hearth';
  else if(halls>=5)block='the society already holds five hearths';else if(g.popNow(team)<12)block='too few people to spare a founding party';
- else if(fs<raw.minReserve)block='food reserve is below the founding minimum';else if(t.wood<100)block='not enough timber';
+ else if(fs<raw.minReserve)block='food reserve is below the founding minimum';else if(t.wood<44)block='not enough timber';
  else if(time-(t.lastSettlement||0)<raw.cooldown)block='the last founding party left too recently';
  const un=unrestOf(g,team);
  const targets:TargetView[]=[];
@@ -242,6 +248,41 @@ export function settlementsOf(g:Game,team:number):SettlementView[]{
  }
  return out;
 }
+/** One town of another people: the reckoning, the steps and the partings of the player's towns (settlements/runtime.ts), with its ruler giving the answers. */
+function reviewTown(g:Game,team:number,v:SettlementView,d:NonNullable<ReturnType<typeof ensureDecisions>>,n:Needs){
+ const feel=rivalFeeling(g,team,v.hall),hall=g.state.buildings.find(x=>x.id===v.hall),now=g.state.time;if(!feel||!hall)return;
+ let b=d.breakaways.find(x=>x.hall===v.hall&&x.parent===team);
+ if(!b){d.breakaways=d.breakaways.filter(x=>x.hall!==v.hall);if(d.breakaways.length>=DECISION_LIMITS.breakaways){const i=d.breakaways.findIndex(x=>x.resolution==='recognised');if(i<0)return;d.breakaways.splice(i,1);}b={hall:v.hall,parent:team,since:now,stage:'loyal',pressure:0,distance:v.distance,reasons:[]};d.breakaways.push(b);}
+ if(b.resolution==='recognised'&&b.newTeam!==undefined)return;
+ const name=(g.state.communities??[]).find(c=>c.hall===v.hall)?.name??'a hearth',before=b.stage;
+ b.pressure=Math.round(100-feel.allegiance)/100;b.distance=Math.round(v.distance);b.reasons=feel.reasons.slice(0,4);
+ const part=(how:Parting,text:string)=>{const nt=foundSocietyFromBreakaway(g,v.hall);if(nt===null){b!.leaving=how;return false;}partWays(g,team,nt,how);b!.newTeam=nt;b!.resolution='recognised';b!.stage='breakaway';b!.resolvedAt=now;delete b!.leaving;remember(g,team,'breakaway',`${name} ${text}`);lifeEvent(g,team,`${name} ${text}`,hall.x,hall.z);followNeighbours(g,team,hall,d,how);return true;};
+ if(b.leaving){part(b.leaving as Parting,'goes its own way');return;}
+ if(b.conflictUntil!==undefined){
+  if(now<b.conflictUntil)return;const res=coerceSucceeds(st(g).seed,v.hall,Math.floor(now/BREAKAWAY_RULES.reviewSeconds),Math.max(1,n.readyFighters*(.5+n.defence)),v);b.conflictUntil=undefined;b.resolvedAt=now;
+  if(res.ok){b.stage='restive';remember(g,team,'reintegration',`brought ${name} back by force`);lifeEvent(g,team,`${name} was brought back by force`,hall.x,hall.z);}else part('coerceFailed','fought its way free');return;
+ }
+ if(feel.allegiance<=0)b.zeroSince=Math.min(b.zeroSince??now,now);else delete b.zeroSince;
+ let to=stageFor(b.stage,feel.allegiance);if(to==='breakaway'&&!independenceReady(feel.view,now-(b.zeroSince??now)))to='autonomous';b.stage=to;
+ if(to!==before){const up=STAGES.indexOf(to)>STAGES.indexOf(before);
+  remember(g,team,'breakaway',`${name} ${up?to==='restive'?'grumbles':to==='autonomous'?'keeps its goods and men':'wants its freedom':'is calmer'}: ${feel.reasons[0]??'times changed'}`);
+  if(up&&to!=='restive')lifeEvent(g,team,to==='autonomous'?`${name} keeps its goods and men, and asks for terms`:`${name} wants its freedom`,hall.x,hall.z);
+  if(to==='autonomous'&&up)b.askedAt=now;}
+ if(to==='loyal'||to==='restive'){delete b.askedAt;return;}
+ if(to==='autonomous'){
+  if(b.askedAt===undefined)return;const a=rulerAnswer(g,hall,feel.view,false),r=a==='food'?sendFoodTo(g,hall):a==='guards'?sendGuardsTo(g,hall):a==='leader'?freeLeader(g,hall):a==='gifts'?makeGood(g,hall):{ok:false};
+  if(r.ok){heard(g,hall);b.choice=a==='gifts'?'concede':a==='leader'?'tribute':'wait';b.choiceAt=now;delete b.askedAt;}else if(now-b.askedAt>yearSecondsOf(g.state)/4){unheard(g,hall);delete b.askedAt;}
+  return;
+ }
+ const a=rulerAnswer(g,hall,feel.view,true);b.choiceAt=now;
+ if(a==='gifts'&&makeGood(g,hall).ok){b.choice='concede';b.stage='restive';delete b.zeroSince;}
+ else if(a==='force'){b.choice='coerce';b.conflictUntil=now+BREAKAWAY_RULES.conflictSeconds;wrongTown(g,hall,'force',.4);const t=g.tribe(team);t.recoveryUntil=Math.max(t.recoveryUntil||0,b.conflictUntil);const r=st(g).rulers;if(r)r.weary={...(r.weary??{}),[String(team)]:Math.min(100,(r.weary?.[String(team)]??0)+10)};remember(g,team,'breakaway',`marched on ${name}`);}
+ else{b.choice='recognise';const bitter=(feel.view.wrongs??0)>.6;part(bitter?'expired':'recognised',bitter?'left in bitterness':'goes its own way as a friend');}
+}
+/** A town seldom goes alone: those beside it who feel the same take heart. */
+function followNeighbours(g:Game,team:number,left:{x:number;z:number;id:number},d:NonNullable<ReturnType<typeof ensureDecisions>>,how:Parting){
+ for(const o of d.breakaways)if(o.parent===team&&o.stage==='autonomous'&&!o.resolution&&!o.leaving&&o.pressure>=.9){const h=g.state.buildings.find(b=>b.id===o.hall&&b.team===team&&b.hp>0);if(h&&dist(h,left)<=360)o.leaving=how;}
+}
 export function reviewBreakaways(g:Game,team:number,n:Needs){
  const d=ensureDecisions(g),bk='b'+team;if(!d||(d.reviewAt[bk]??0)>g.state.time)return;
  d.reviewAt[bk]=g.state.time+BREAKAWAY_RULES.reviewSeconds;
@@ -249,7 +290,8 @@ export function reviewBreakaways(g:Game,team:number,n:Needs){
  for(const v of views){
   if(v.residents<BREAKAWAY_RULES.minResidents&&!d.breakaways.some(b=>b.hall===v.hall))continue;
   let b=d.breakaways.find(x=>x.hall===v.hall);
-  const p=g.state.settlements?rivalPressure(g,team,v,views,legit):pressureOf(v,unrest,legit); // RP1: settlements games feel the term ledger
+  if(g.state.settlements){reviewTown(g,team,v,d,n);continue;} // the same reckoning as the player's towns
+  const p=pressureOf(v,unrest,legit);
   if(!b){if(d.breakaways.length>=DECISION_LIMITS.breakaways)continue;b={hall:v.hall,parent:team,since:g.state.time,stage:'loyal',pressure:p.value,distance:v.distance,reasons:p.reasons};d.breakaways.push(b);}
   if(b.resolution==='reintegrated'||b.resolution==='recognised')continue;
   const name=(g.state.communities??[]).find(c=>c.hall===v.hall)?.name??'a hearth',hall=g.state.buildings.find(x=>x.id===v.hall);
