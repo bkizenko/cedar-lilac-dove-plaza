@@ -1,0 +1,7 @@
+typecheck	ok
+ways-in.test.mjs	ok	# pass 6
+raid-fight.test.mjs	ok	# pass 7
+save-always-opens.test.mjs	ok	# pass 15
+raid-intent.test.mjs	ok	# pass 17
+finite-camp.test.mjs	ok	# pass 15
+raider-bands.test.mjs	ok	# pass 17
