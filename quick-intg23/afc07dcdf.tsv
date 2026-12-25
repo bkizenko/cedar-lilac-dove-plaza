@@ -1,0 +1,27 @@
+typecheck	ok
+unit-feedback.test.mjs	ok	# pass 2
+graphics-settings.test.mjs	ok	# pass 11
+road-and-shipwright.test.mjs	FAILED
+road-and-shipwright.test.mjs	not ok 3 - road-worth: the same rule for every people: a road goes from a hall to a quarry people walk to; none without traffic, a place to go to, or the goods; the player's people wait for Auto
+road-and-shipwright.test.mjs	  ---
+road-and-shipwright.test.mjs	  duration_ms: 1174.867489
+road-and-shipwright.test.mjs	  type: 'test'
+road-and-shipwright.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/road-and-shipwright.test.mjs:33:1'
+road-and-shipwright.test.mjs	  failureType: 'testCodeFailure'
+road-and-shipwright.test.mjs	  error: |-
+road-and-shipwright.test.mjs	    The input did not match the regular expression /stone/. Input:
+road-and-shipwright.test.mjs	    
+road-and-shipwright.test.mjs	    'nobody travels between two places often enough yet'
+road-and-shipwright.test.mjs	    
+road-and-shipwright.test.mjs	  code: 'ERR_ASSERTION'
+road-and-shipwright.test.mjs	  name: 'AssertionError'
+road-and-shipwright.test.mjs	  expected:
+road-and-shipwright.test.mjs	  actual: 'nobody travels between two places often enough yet'
+bundle-smoke.test.mjs	ok	# pass 6
+battle-field.test.mjs	ok	# pass 11
+artillery.test.mjs	FAILED
+archery-drill.test.mjs	ok	# pass 8
+commanders.test.mjs	ok	# pass 10
+save-always-opens.test.mjs	ok	# pass 18
+save-roundtrip-defaults.test.mjs	ok	# pass 10
+raider-bands.test.mjs	ok	# pass 19
