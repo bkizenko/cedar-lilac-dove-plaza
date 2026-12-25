@@ -1,0 +1,38 @@
+vite v8.2.2 building client environment for production...
+transforming...
+✓ 3228 modules transformed.
+rendering chunks...
+computing gzip size...
+.play/priority25/local/static/local-play.html                           1.87 kB │ gzip:     0.89 kB
+.play/priority25/local/static/assets/autosave.worker-s9Bm6s9R.js    4,020.18 kB
+.play/priority25/local/static/assets/simulation.worker-B8QXpeUZ.js  4,371.19 kB
+.play/priority25/local/static/assets/BuildSandbox-CdYk-ZG8.css          2.57 kB │ gzip:     0.92 kB
+.play/priority25/local/static/assets/BattleSandbox-CGrQNsYO.css         4.66 kB │ gzip:     1.42 kB
+.play/priority25/local/static/assets/HudSandbox-DZhCmour.css            6.75 kB │ gzip:     2.08 kB
+.play/priority25/local/static/assets/local-play-DsJK8k0Y.css          313.20 kB │ gzip:    59.27 kB
+.play/priority25/local/static/assets/HudSandbox-C9uFLBk2.js             7.51 kB │ gzip:     2.83 kB
+.play/priority25/local/static/assets/createLucideIcon-BzGT1qpS.js       9.19 kB │ gzip:     3.61 kB
+.play/priority25/local/static/assets/BuildSandbox-QvTqQP6R.js          11.91 kB │ gzip:     5.29 kB
+.play/priority25/local/static/assets/constants-BYe1yU9C.js             19.01 kB │ gzip:     7.33 kB
+.play/priority25/local/static/assets/BattleSandbox-Dq8nTjIl.js         26.19 kB │ gzip:    10.81 kB
+.play/priority25/local/static/assets/table-BIlMvJft.js                 30.44 kB │ gzip:    10.14 kB
+.play/priority25/local/static/assets/civPeople-C2Xzx52l.js            168.61 kB │ gzip:    57.86 kB
+.play/priority25/local/static/assets/engine-CmxKf4Wk.js               313.16 kB │ gzip:    99.51 kB
+.play/priority25/local/static/assets/world-CS3QBxtp.js                817.48 kB │ gzip:   282.60 kB
+.play/priority25/local/static/assets/local-play-t4g4sT9K.js         2,039.29 kB │ gzip:   647.45 kB
+.play/priority25/local/static/assets/villageActivity-CzZA5gt_.js    4,912.62 kB │ gzip: 1,598.60 kB
+
+[INEFFECTIVE_DYNAMIC_IMPORT] src/game/saveStore.ts is dynamically imported by src/ui/GameApp.tsx but also statically imported by src/game/autosave.ts, src/game/engine.ts, src/game/save.ts, src/game/savedWorlds.ts, src/game/simulationCheckpointSave.ts, ..., dynamic import will not move module into another chunk.
+
+[plugin builtin:vite-reporter]
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 3.80s
+bundle-smoke: <repo>/.play/priority25/local
+  entries: local-play-t4g4sT9K.js
+  main realm: 5 chunk(s) evaluated, 0 failure(s)
+  worker simulation.worker-B8QXpeUZ.js: ok
+  worker autosave.worker-s9Bm6s9R.js: ok
+bundle-smoke OK: 7 chunk(s) evaluated without a load-time exception.

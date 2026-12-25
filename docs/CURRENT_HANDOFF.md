@@ -1,6 +1,8 @@
 # Continue Hearthwild here
 
-**Dec 24 · Dock builder and overland trade.** [48 checks](playtests/coastal-builder-dec24/README.md) passed on 8553c3c1. The only builder carried 24 food on a visit across Continue. Two hull reviews waited. The first one after the worker returned paid once. Tests only. Next, revisit the six priority-defense failures for C00. Keep 8126 pinned to 73021bda.
+**Dec 24 · Individual jobs survive a priority change during combat in source.** [78 checks and isolated Chrome](playtests/priority-defense-dec24/README.md) passed on f6d48c1b. After returning the spear, the assigned worker delivered 28 wood. Releasing the worker to Auto produced about 40 berries instead. Next, verify which store receives each delivery in the two-town defense study. Keep 8126 pinned to 73021bda.
+
+**Dec 24 · Dock builder and overland trade.** [48 checks](playtests/coastal-builder-dec24/README.md) passed on 8553c3c1. The only builder carried 24 food on a visit across Continue. Two hull reviews waited. The first one after the worker returned paid once. Tests only.
 
 **Dec 24 · Scout pack accounting verified.** [45 checks](playtests/land-scout-provisions-dec24/README.md) passed on fa60f9ff. The idle scout unloaded before the two old tests could measure consumption or loss. Real dispatch, cancellation and death away from stores now have separate checks. Tests only. Cloud’s cargo recovery landed on 8ab5b098.
 
