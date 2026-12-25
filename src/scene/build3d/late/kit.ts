@@ -59,7 +59,7 @@ export class Kit{
  hip(roof:Mat,w:number,d:number,x:number,y:number,z:number,rise:number,over=.3,inset?:number,lod:LodTier=2,edge:Mat=roof){
   const W=w+2*over,D=d+2*over,turn=W>D,span=turn?D:W,len=turn?W:D,i=Math.min(len/2,inset??span/2);
   this.box(edge,W,.12,D,x,y-.02,z,1);
-  this.parts.push({...part('hip',roof,[span,rise,len],[x,y+.08,z],lod,turn?[0,Math.PI/2,0]:undefined),inset:i});return y+rise;
+  this.parts.push({...part('hip',roof,[span,rise,len],[x,y+.05,z],lod,turn?[0,Math.PI/2,0]:undefined),inset:i});return y+rise;
  }
  /** Two pitches, shallow at the eave and steep above: the flared roofs of the east. Horns lift the corners. */
  flare(roof:Mat,edge:Mat,w:number,d:number,x:number,y:number,z:number,rise:number,over=.55,horns=true,lod:LodTier=2){
