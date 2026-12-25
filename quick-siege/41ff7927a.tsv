@@ -1,0 +1,158 @@
+typecheck	FAILED
+typecheck	src/game/campaign/account.ts(38,39): error TS2339: Property 'capitulation' does not exist on type 'GameState'.
+typecheck	src/game/campaign/account.ts(38,67): error TS7006: Parameter 'f' implicitly has an 'any' type.
+typecheck	src/game/campaign/account.ts(38,149): error TS7006: Parameter 'n' implicitly has an 'any' type.
+typecheck	src/game/campaign/account.ts(38,151): error TS7006: Parameter 'f' implicitly has an 'any' type.
+typecheck	src/game/rivalInvasion.ts(167,21): error TS2345: Argument of type 'Building | undefined' is not assignable to parameter of type '{ x: number; z: number; }'.
+typecheck	  Type 'undefined' is not assignable to type '{ x: number; z: number; }'.
+typecheck	src/game/rivalInvasion.ts(174,86): error TS18048: 'hall' is possibly 'undefined'.
+typecheck	src/game/rivalInvasion.ts(175,67): error TS18048: 'hall' is possibly 'undefined'.
+typecheck	src/game/rivalInvasion.ts(184,64): error TS2345: Argument of type 'Building | undefined' is not assignable to parameter of type 'Building'.
+typecheck	  Type 'undefined' is not assignable to type 'Building'.
+typecheck	src/game/rivalInvasion.ts(185,37): error TS2345: Argument of type 'Building | undefined' is not assignable to parameter of type 'Building'.
+typecheck	  Type 'undefined' is not assignable to type 'Building'.
+typecheck	src/game/rivalInvasion.ts(187,67): error TS2322: Type 'Building | undefined' is not assignable to type 'Building'.
+typecheck	  Type 'undefined' is not assignable to type 'Building'.
+campaign-host.test.mjs	FAILED
+campaign-host.test.mjs	not ok 5 - between two rivals a war fought out ends in a peace that holds a while
+campaign-host.test.mjs	  ---
+campaign-host.test.mjs	  duration_ms: 6248.01606
+campaign-host.test.mjs	  type: 'test'
+campaign-host.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/campaign-host.test.mjs:33:1'
+campaign-host.test.mjs	  failureType: 'testCodeFailure'
+campaign-host.test.mjs	  error: |-
+campaign-host.test.mjs	    The expression evaluated to a falsy value:
+campaign-host.test.mjs	    
+campaign-host.test.mjs	      assert.ok(societyRelation(g,1,2).peaceUntil>g.state.time||!g.isFoe(1,2))
+campaign-host.test.mjs	    
+campaign-host.test.mjs	  code: 'ERR_ASSERTION'
+campaign-host.test.mjs	  name: 'AssertionError'
+campaign-host.test.mjs	  expected: true
+campaign-host.test.mjs	  actual: false
+war-peace.test.mjs	FAILED
+war-peace.test.mjs	not ok 1 - an even war ends in just stopping; a won war ends in tribute or a town, and the beaten would sign what the victor would not
+war-peace.test.mjs	  ---
+war-peace.test.mjs	  duration_ms: 2905.976584
+war-peace.test.mjs	  type: 'test'
+war-peace.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/war-peace.test.mjs:12:1'
+war-peace.test.mjs	  failureType: 'testCodeFailure'
+war-peace.test.mjs	  error: "Cannot read properties of null (reading 'from')"
+war-peace.test.mjs	  code: 'ERR_TEST_FAILURE'
+war-peace.test.mjs	  name: 'TypeError'
+war-peace.test.mjs	  stack: |-
+war-peace.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/war-peace.test.mjs:16:41)
+war-peace.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+war-peace.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+war-peace.test.mjs	    Test.start (node:internal/test_runner/test:944:17)
+war-peace.test.mjs	    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+war-peace.test.mjs	--
+war-peace.test.mjs	not ok 3 - an envoy walks there, they sign, and people carry the tribute to the other hall
+war-peace.test.mjs	  ---
+war-peace.test.mjs	  duration_ms: 28916.226406
+war-peace.test.mjs	  type: 'test'
+war-peace.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/war-peace.test.mjs:25:1'
+war-peace.test.mjs	  failureType: 'testCodeFailure'
+war-peace.test.mjs	  error: 'signed'
+war-peace.test.mjs	  code: 'ERR_ASSERTION'
+war-peace.test.mjs	  name: 'AssertionError'
+war-peace.test.mjs	  expected: true
+war-peace.test.mjs	  actual: false
+war-peace.test.mjs	  operator: '=='
+war-peace.test.mjs	  stack: |-
+war-peace.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/war-peace.test.mjs:28:57)
+war-peace.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+war-peace.test.mjs	--
+war-peace.test.mjs	not ok 4 - the player sees how it stands, sends terms, and answers their envoy
+war-peace.test.mjs	  ---
+war-peace.test.mjs	  duration_ms: 7978.552078
+war-peace.test.mjs	  type: 'test'
+war-peace.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/war-peace.test.mjs:31:1'
+war-peace.test.mjs	  failureType: 'testCodeFailure'
+war-peace.test.mjs	  error: |-
+war-peace.test.mjs	    The expression evaluated to a falsy value:
+war-peace.test.mjs	    
+war-peace.test.mjs	      assert.ok(applyEngineCommand(h,{kind:'answer-terms',unitId:e.id,accept:true}).accepted)
+war-peace.test.mjs	    
+war-peace.test.mjs	  code: 'ERR_ASSERTION'
+war-peace.test.mjs	  name: 'AssertionError'
+war-peace.test.mjs	  expected: true
+war-peace.test.mjs	  actual: false
+war-peace.test.mjs	--
+war-peace.test.mjs	not ok 5 - a lost town is the first mark of the next war
+war-peace.test.mjs	  ---
+war-peace.test.mjs	  duration_ms: 2402.654105
+war-peace.test.mjs	  type: 'test'
+war-peace.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/war-peace.test.mjs:36:1'
+war-peace.test.mjs	  failureType: 'testCodeFailure'
+war-peace.test.mjs	  error: "Cannot read properties of undefined (reading 'x')"
+war-peace.test.mjs	  code: 'ERR_TEST_FAILURE'
+war-peace.test.mjs	  name: 'TypeError'
+war-peace.test.mjs	  stack: |-
+war-peace.test.mjs	    dist (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/game/rivalInvasion.ts:87:76)
+war-peace.test.mjs	    assessInvasion (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/game/rivalInvasion.ts:167:11)
+siege-means.test.mjs	ok	# pass 9
+peace.test.mjs	ok	# pass 10
+ui-hearth.test.mjs	FAILED
+deals.test.mjs	ok	# pass 12
+captivity.test.mjs	ok	# pass 13
+rival-invasion.test.mjs	FAILED
+rival-invasion.test.mjs	not ok 1 - a strong rival that knows a weak player picks the player as its invasion target
+rival-invasion.test.mjs	  ---
+rival-invasion.test.mjs	  duration_ms: 12349.338895
+rival-invasion.test.mjs	  type: 'test'
+rival-invasion.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/rival-invasion.test.mjs:31:1'
+rival-invasion.test.mjs	  failureType: 'testCodeFailure'
+rival-invasion.test.mjs	  error: "Cannot read properties of undefined (reading 'x')"
+rival-invasion.test.mjs	  code: 'ERR_TEST_FAILURE'
+rival-invasion.test.mjs	  name: 'TypeError'
+rival-invasion.test.mjs	  stack: |-
+rival-invasion.test.mjs	    dist (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/game/rivalInvasion.ts:87:76)
+rival-invasion.test.mjs	    assessInvasion (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/game/rivalInvasion.ts:167:11)
+rival-invasion.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/rival-invasion.test.mjs:33:10)
+rival-invasion.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+rival-invasion.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+rival-invasion.test.mjs	--
+rival-invasion.test.mjs	not ok 2 - no invasion while allied, at signed peace, in a ceasefire window, as a puppet, or below Easy
+rival-invasion.test.mjs	  ---
+rival-invasion.test.mjs	  duration_ms: 7562.427458
+rival-invasion.test.mjs	  type: 'test'
+rival-invasion.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/rival-invasion.test.mjs:37:1'
+rival-invasion.test.mjs	  failureType: 'testCodeFailure'
+rival-invasion.test.mjs	  error: "Cannot read properties of undefined (reading 'x')"
+rival-invasion.test.mjs	  code: 'ERR_TEST_FAILURE'
+rival-invasion.test.mjs	  name: 'TypeError'
+rival-invasion.test.mjs	  stack: |-
+rival-invasion.test.mjs	    dist (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/game/rivalInvasion.ts:87:76)
+rival-invasion.test.mjs	    assessInvasion (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/game/rivalInvasion.ts:167:11)
+rival-invasion.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/rival-invasion.test.mjs:41:11)
+rival-invasion.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+rival-invasion.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+rival-invasion.test.mjs	--
+rival-invasion.test.mjs	not ok 3 - difficulty scales timing, force and the strength needed; war footing raises the army target
+rival-invasion.test.mjs	  ---
+rival-invasion.test.mjs	  duration_ms: 10175.582183
+rival-invasion.test.mjs	  type: 'test'
+rival-invasion.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/rival-invasion.test.mjs:46:1'
+rival-invasion.test.mjs	  failureType: 'testCodeFailure'
+rival-invasion.test.mjs	  error: "Cannot read properties of undefined (reading 'x')"
+rival-invasion.test.mjs	  code: 'ERR_TEST_FAILURE'
+rival-invasion.test.mjs	  name: 'TypeError'
+rival-invasion.test.mjs	  stack: |-
+rival-invasion.test.mjs	    dist (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/game/rivalInvasion.ts:87:76)
+rival-invasion.test.mjs	    assessInvasion (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/game/rivalInvasion.ts:167:11)
+rival-invasion.test.mjs	    tickRivalInvasion (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/game/rivalInvasion.ts:381:11)
+rival-invasion.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/rival-invasion.test.mjs:52:2)
+rival-invasion.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+rival-invasion.test.mjs	--
+rival-invasion.test.mjs	not ok 5 - peace made after the declaration sends the host home
+rival-invasion.test.mjs	  ---
+rival-invasion.test.mjs	  duration_ms: 3474.44029
+rival-invasion.test.mjs	  type: 'test'
+rival-invasion.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/rival-invasion.test.mjs:79:1'
+rival-invasion.test.mjs	  failureType: 'testCodeFailure'
+rival-invasion.test.mjs	  error: "Cannot read properties of undefined (reading 'x')"
+rival-invasion.test.mjs	  code: 'ERR_TEST_FAILURE'
+rival-invasion.test.mjs	  name: 'TypeError'
+rival-invasion.test.mjs	  stack: |-
+rival-invasion.test.mjs	    dist (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/game/rivalInvasion.ts:87:76)
+rival-invasion.test.mjs	    assessInvasion (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/game/rivalInvasion.ts:167:11)
