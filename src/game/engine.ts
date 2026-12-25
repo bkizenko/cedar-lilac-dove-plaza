@@ -55,6 +55,7 @@ import {AutosaveController} from './autosave';
 import {fibreWorkshopPlacementLevel} from '../scene/fibreWorkshop';
 import {advanceFrameSimulation,FramePacer} from './frameSimulation';
 import {Glide} from '../scene/glide';
+import {WorldAway,type FromWorld} from './worldAway';
 import {towerBuildConfiguration} from './towerPlatforms';
 import {rememberRenderStyle,type RenderStyle} from './graphics';
 import type {DrawDistance} from './drawDistance';
@@ -247,7 +248,7 @@ export class Engine {
     if(!this.commandReady)throw new Error('No authoritative session is ready');
     if(this.workerHost){const result=await this.workerHost.dispatch(command,captured);this.readModelCache.clear();if(result.accepted&&(command.kind==='defense-horn'||command.kind==='arm-town'||command.kind==='repel-raider'||command.kind==='repel-raiders')&&epoch===this.dispatchEpoch){try{this.audio?.play('horn');}catch{/* optional cue */}}return{...result,epoch};}
     const sequence=++this.dispatchSequence;
-    const outcome=applyEngineCommand(this.game,command,captured);
+    const outcome=applyEngineCommand(this.game,command,captured);this.awayActed();
     this.readModelCache.clear();
     const result={...outcome,sequence,stateRevision:++this.dispatchRevision,epoch};
     this.pushHud();return result;
@@ -284,6 +285,7 @@ export class Engine {
   }
   async authoritativeCheckpoint():Promise<AuthoritativeCheckpoint>{
     if(!this.ownerReady)throw new Error('No authoritative session is ready');
+    await this.away?.world.settle();
     const sessionEpoch=this.dispatchEpoch;
     if(this.workerHost){const result=await this.workerHost.checkpoint();return{source:'worker',sessionEpoch,serialized:result.serialized,clock:result.clock,rng:result.rng,context:result.context};}
     const g=this.game,context={started:g.started,awaitingStart:g.awaitingStart,testMode:g.testMode,revealMap:g.revealMap};
@@ -345,6 +347,25 @@ export class Engine {
   /** Set while the picture is made: that part of the frame reads the world and never changes it. */
   private looking=false;
   private pacer=new FramePacer();private glide=new Glide();
+  /** The world in a worker (worldAway.ts). For now only with ?world=away in the address. */
+  private away:{world:WorldAway;worker:Worker}|null=null;private awayTouched=0;private awayWanted=(()=>{try{return new URLSearchParams(location.search).get('world')==='away';}catch{return false;}})();
+  get awayReport(){const a=this.away?.world;return a?{ready:a.ready,failed:a.failed,stepMs:a.stepMs,findMs:a.findMs,steps:a.steps,act:a.lastAct}:null;}
+  /** In person the hands on the page move the walker in every picture, and a battle page has its own clock: there the world stays here. */
+  private get awayFits(){const g=this.world;return this.awayWanted&&!this.workerHost&&!this.workerBridgeTransition&&!this.lifecycleBusy&&!this.sceneBuilding&&!this.closing&&!this.firstPerson.active&&!g.fieldOnly&&!g.testMode&&g.started&&!g.awaitingStart&&this.commandReady;}
+  private tendAway(){
+    if(this.away&&(this.away.world.game!==this.world||!this.awayFits))this.bringHome();
+    if(!this.away&&this.awayFits){
+      const g=this.world;g.finishStep();const worker=new Worker(new URL('./away.worker.ts',import.meta.url),{type:'module'});
+      const world=new WorldAway(g,m=>worker.postMessage(m),{steps:()=>this.glide.note(g.state,performance.now()),heard:h=>{for(const [name,at,detail] of h.sfx)g.onSfx(name,at,detail as never);for(const d of h.deliveries)g.onProductionDelivery(d as never);},
+        failed:message=>{console.error('The world came home:',message);this.awayWanted=false;worker.terminate();if(this.away?.world===world)this.away=null;}});
+      worker.onmessage=(e:MessageEvent<FromWorld>)=>{if(this.away?.world===world)world.receive(e.data);};worker.onerror=e=>{e.preventDefault();world.receive({t:'failed',message:e.message||'worker error'});};
+      this.away={world,worker};
+    }
+  }
+  /** The page's copy goes on as the world itself. It is at most a third of a second old. */
+  private bringHome(){const a=this.away;if(!a)return;this.away=null;a.world.release();a.worker.terminate();this.simAccumulator=0;}
+  /** Whatever is pressed or chosen may change the world. Looked at now, and once more for what follows a moment later. */
+  private awayActed=()=>{if(!this.away)return;this.away.world.touch();const at=this.awayTouched=performance.now();setTimeout(()=>{if(this.awayTouched===at)this.away?.world.touch();},250);};
   /** The village. A step still open from the last picture is finished before anybody reads, orders or saves; only the picture itself looks at `world` as it stands. */
   get game():Game{const g=this.world;if(!this.looking&&g?.stepOpen)g.finishStep();return g;}
   set game(g:Game){this.world=g;}
@@ -1122,6 +1143,7 @@ export class Engine {
     window.addEventListener("beforeunload",this.onPageHide);
     c.addEventListener("pointerdown", this.onPointerDown);
     c.addEventListener("pointermove", this.onPointerMove);
+    for(const kind of ['pointerdown','pointerup','click','keydown','change','input'])window.addEventListener(kind,this.awayActed);
     c.addEventListener("pointerleave",this.onPointerLeave);
     c.addEventListener("pointerup", this.onPointerUp);
     c.addEventListener("pointercancel", this.onPointerUp);
@@ -2387,7 +2409,9 @@ export class Engine {
         return;
       }
 
-      if(this.workerHost){if(!document.hidden&&!this.lifecycleBusy&&!this.closing)this.workerHost.advanceWallTime(workerWallDt);}
+      this.tendAway();
+      if(this.away){this.away.world.beat(document.hidden||this.lifecycleBusy||this.closing?0:dt);this.simAccumulator=0;}
+      else if(this.workerHost){if(!document.hidden&&!this.lifecycleBusy&&!this.closing)this.workerHost.advanceWallTime(workerWallDt);}
       else if(this.workerBridgeTransition||this.lifecycleBusy||this.closing){/* Sole authority is transferring; main never steps. */}
       else if (document.hidden) {
         this.simAccumulator = 0;
@@ -2465,7 +2489,7 @@ export class Engine {
       if (this.saveAcc > 18 && between) {
         this.saveAcc = 0;
         // Nothing to save while paused or before the clock moved: skip the full snapshot (about 1 MB of state) instead of rebuilding it every 18 s.
-        if(world.state.time!==this.lastAutosaveTime){this.lastAutosaveTime=this.game.state.time;this.profile.measure('save',()=>this.autosave.request());}
+        if(world.state.time!==this.lastAutosaveTime){this.lastAutosaveTime=this.game.state.time;const save=()=>this.profile.measure('save',()=>this.autosave.request()),a=this.away?.world;if(a)void a.settle().then(()=>{if(this.away?.world===a)save();});else save();}
       }
       this.failFrames = 0;
     } catch (err) {
@@ -2543,6 +2567,8 @@ export class Engine {
     document.removeEventListener("visibilitychange", this.onVis);
     this.canvas.removeEventListener("pointerdown", this.onPointerDown);
     this.canvas.removeEventListener("pointermove", this.onPointerMove);
+    for(const kind of ['pointerdown','pointerup','click','keydown','change','input'])window.removeEventListener(kind,this.awayActed);
+    this.bringHome();
     this.canvas.removeEventListener("pointerleave",this.onPointerLeave);
     this.canvas.removeEventListener("pointerup", this.onPointerUp);
     this.canvas.removeEventListener("pointercancel", this.onPointerUp);

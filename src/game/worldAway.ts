@@ -2,6 +2,7 @@ import type {Game} from './sim';
 import {FRAME_SIMULATION_RULES} from './frameSimulation';
 import {TEMPORARY,WorldFeed,WorldMirror,type WorldAct,type WorldChange,type WorldPoses} from './worldFeed';
 import {encodeGame,openGame} from './persistence';
+import {touchRoutes} from './routeWear';
 /** The world runs in a worker, on a processor core of its own; the page keeps its Game as a copy that is told what changed and never steps. Everything on the page goes on reading and writing that Game as before: what the
  * player does shows at once, is found by comparing, and is done in the real world a moment later. If the worker fails, the page's copy is a whole world and simply runs on here. */
 export const AWAY_RULES=Object.freeze({/** real time between two looks at everything that is not a place */changesMs:320,/** places on their way that the page has not taken yet; more are not sent */ahead:2,/** the most the world may owe */oweSteps:2});
@@ -10,7 +11,7 @@ export const PAGE_KEEPS=['units.selected','wildlife.selected','selBld','placing'
 export type AwayContext={started:boolean;awaitingStart:boolean;testMode:boolean;revealMap:boolean;fieldOnly:boolean;/** a save opens paused; the living world goes on as it was */paused:boolean};
 export type ToWorld={t:'open';/** exactly what a save file holds */save:string;context:AwayContext}|{t:'time';seconds:number;taken:number}|{t:'act';n:number;act:WorldAct}|{t:'whole';n:number};
 export type Heard={sfx:[string,({x:number;z:number})?,unknown?][];deliveries:unknown[]};
-export type FromWorld={t:'open'}|{t:'poses';n:number;time:number;poses:WorldPoses;stepMs:number;steps:number}|{t:'changes';acted:number;names:[number,number][];change:WorldChange;heard:Heard;findMs:number}|{t:'whole';n:number}|{t:'failed';message:string};
+export type FromWorld={t:'open'}|{t:'poses';n:number;time:number;poses:WorldPoses;stepMs:number;steps:number}|{t:'changes';acted:number;names:[number,number][];change:WorldChange;heard:Heard;findMs:number;/** the ground people walk on, as often as it was laid anew */ground:number}|{t:'whole';n:number}|{t:'failed';message:string};
 type Port<Out>={post(m:Out,transfer?:Transferable[]):void};
 const CONTEXT=['started','awaitingStart','testMode','revealMap','fieldOnly'] as const;
 
@@ -41,7 +42,7 @@ export class AwayWorld{
    if(this.sent-this.taken<AWAY_RULES.ahead)this.places();if(this.now()-this.lookedAt>=AWAY_RULES.changesMs)this.look(false);this.later(run); // the player's acts come in between two steps
   }catch(error){this.running=false;this.fail(error);}};this.later(run);}
  private places(){const p=this.feed!.poses(),g=this.game!;this.port.post({t:'poses',n:++this.sent,time:g.state.time,poses:p,stepMs:this.stepMs,steps:this.steps},[p.people.buffer,p.peopleAt.buffer,p.peopleHas.buffer,p.animals.buffer,p.animalsAt.buffer,p.animalsHas.buffer] as Transferable[]);}
- private look(full:boolean){this.lookedAt=this.now();const from=this.now(),change=this.feed!.changes(full),heard=this.heard;this.heard={sfx:[],deliveries:[]};this.port.post({t:'changes',acted:this.acted,names:this.names,change,heard,findMs:this.now()-from});this.names=[];}
+ private look(full:boolean){this.lookedAt=this.now();const from=this.now(),change=this.feed!.changes(full),heard=this.heard;this.heard={sfx:[],deliveries:[]};this.port.post({t:'changes',acted:this.acted,names:this.names,change,heard,findMs:this.now()-from,ground:this.game!.navigationRevision()});this.names=[];}
 }
 /** Has the ground plan changed? */
 const buildingMark=(g:Game)=>{let n=0;for(const b of g.state.buildings)n=(n*31+b.id*7+Math.round(b.x*4)*13+Math.round(b.z*4)*17+(b.build>=1?3:0)+(b.hp>0?5:0))%2147483647;return n;};
@@ -49,7 +50,7 @@ const buildingMark=(g:Game)=>{let n=0;for(const b of g.state.buildings)n=(n*31+b
 /** On the page. */
 export class WorldAway{
  readonly game:Game;ready=false;failed:string|null=null;/** the pace and the cost over there */stepMs=0;steps=0;findMs=0;
- private feed:WorldFeed;private mirror:WorldMirror;private acts=0;private open:{n:number;keys:Set<string>}[]=[];private touched=false;private taken=0;private temporary=TEMPORARY;private wholes=new Map<number,()=>void>();private asks=0;
+ private feed:WorldFeed;private mirror:WorldMirror;private acts=0;private open:{n:number;keys:Set<string>}[]=[];private touched=false;private taken=0;private temporary=TEMPORARY;private wholes=new Map<number,()=>void>();private asks=0;private ground=-1;
  private post:(m:ToWorld)=>void;private on:{steps?:()=>void;changed?:(what:Set<string>)=>void;heard?:(h:Heard)=>void;failed?:(message:string)=>void};
  constructor(game:Game,post:(m:ToWorld)=>void,on:WorldAway['on']={}){
   this.game=game;this.post=post;this.on=on;this.feed=new WorldFeed(game,PAGE_KEEPS);this.mirror=new WorldMirror(game);
@@ -61,7 +62,7 @@ export class WorldAway{
  /** The player did something, or may have: compare before the next picture. */
  touch(){this.touched=true;}
  private send(){
-  if(!this.touched||!this.ready)return;this.touched=false;this.mirror.refresh();const keys=new Set<string>(),act=this.feed.act(keys);if(!act)return;const n=++this.acts;this.open.push({n,keys});this.post({t:'act',n,act});
+  if(!this.touched||!this.ready)return;this.touched=false;this.mirror.refresh();const keys=new Set<string>(),act=this.feed.act(keys);if(!act)return;const n=++this.acts;this.open.push({n,keys});this.lastAct=[...keys].slice(0,60);this.post({t:'act',n,act});
  }
  receive(m:FromWorld){
   if(this.failed)return;
@@ -70,13 +71,20 @@ export class WorldAway{
   if(m.t==='whole'){this.wholes.get(m.n)?.();this.wholes.delete(m.n);return;}
   // What the player has done meanwhile goes out first, or the news would wipe it away.
   this.send();this.open=this.open.filter(o=>o.n>m.acted);const skip=new Set<string>();for(const o of this.open)for(const k of o.keys)skip.add(k);
-  this.mirror.refresh();this.mirror.rename(m.names);this.feed.rename(m.names);const what=this.mirror.apply(m.change,skip);this.feed.absorb(m.change,skip);this.findMs=m.findMs;this.ready=true;this.tidy();this.on.changed?.(what);if(m.heard.sfx.length||m.heard.deliveries.length)this.on.heard?.(m.heard);
+  this.mirror.refresh();this.mirror.rename(m.names);this.feed.rename(m.names);const what=this.mirror.apply(m.change,skip);this.feed.absorb(m.change,skip);this.findMs=m.findMs;this.ready=true;this.tidy();
+  // What the page works out for itself from the world: where one can walk, and the worn paths.
+  if(m.ground!==this.ground||this.game.state.walkDirty){this.ground=m.ground;this.game.rebuildWalk();}if(what.has('routeWear'))touchRoutes(this.game);this.on.changed?.(what);if(m.heard.sfx.length||m.heard.deliveries.length)this.on.heard?.(m.heard);
  }
  /** What is picked must still be there. */
  private tidy(){const g=this.game,s=g.state;if(s.selBld&&(s.selBld.hp<=0||!s.buildings.includes(s.selBld)))s.selBld=null;}
  /** Everything, to the last number: before saving, and before the world comes back to the page. */
  settle():Promise<void>{if(!this.ready||this.failed)return Promise.resolve();this.touch();this.send();const n=++this.asks;return new Promise(done=>{this.wholes.set(n,done);this.post({t:'whole',n});});}
  private end(message:string){this.failed=message;this.release();this.on.failed?.(message);}
+ /** Places and paths the player's last acts touched; for the diagnosis. */
+ lastAct:string[]=[];
  /** The page's Game is an ordinary one again. */
- release(){this.ready=false;delete (this.game as unknown as {id?:unknown}).id;for(const done of this.wholes.values())done();this.wholes.clear();}
+ release(){this.ready=false;delete (this.game as unknown as {id?:unknown}).id;if(this.temporary>TEMPORARY)this.nameTheRest();for(const done of this.wholes.values())done();this.wholes.clear();}
+ /** Things made in the last moment, which the world has not named: they get their numbers here. */
+ private nameTheRest(){const names=new Map<number,number>(),seen=new Set<object>(),of=(n:number)=>{let r=names.get(n);if(r===undefined)names.set(n,r=this.game.id());return r;};
+  const walk=(v:object)=>{if(seen.has(v)||ArrayBuffer.isView(v))return;seen.add(v);const o=v as Record<string,unknown>;for(const k in o){const x=o[k];if(typeof x==='number'){if(x>=TEMPORARY&&Number.isInteger(x))o[k]=of(x);}else if(typeof x==='object'&&x!==null)walk(x);}};walk(this.game.state);}
 }

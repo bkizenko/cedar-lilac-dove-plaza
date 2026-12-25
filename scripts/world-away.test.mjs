@@ -35,6 +35,9 @@ test('an old message does not undo a new order, and goods that came in meanwhile
  u.workReason='as I said';p.g.tribe(0).stone+=7;const page=p.g.tribe(0).stone;p.page.touch();p.page1();assert.equal(u.workReason,'as I said');p.g.state.paused=true;p.page.touch();p.drain();p.picture(60);
  assert.equal(w.state.units.find(x=>x.id===u.id).workReason,'as I said');assert.ok(Math.abs(w.tribe(0).stone-(page+50))<5,`${w.tribe(0).stone} against ${page}+50`);assert.ok(Math.abs(p.g.tribe(0).stone-w.tribe(0).stone)<.01);
 });
+test('a world that comes home in the middle of an act names the new things itself',()=>{
+ const p=pair();p.picture(3);p.picture(20);const home=p.g.campOf(0),spot=p.g.findPlaceSpot('hut',home.x+14,home.z+10,0),b=p.g.makeBld('hut',spot.x,spot.z,0);p.g.state.buildings.push(b);p.page.touch();p.page.release();assert.ok(b.id<TEMPORARY);assert.equal(new Set(p.g.state.buildings.map(x=>x.id)).size,p.g.state.buildings.length);validateGameSave(JSON.parse(JSON.stringify(encodeGame(p.g))));
+});
 test('when the worker fails the page has a whole world and goes on by itself',()=>{
  const p=pair();p.picture(3);p.picture(40);p.world.game.step=()=>{throw Error('broken');};p.picture(5);assert.match(p.log.failed,/broken/);const t=p.g.state.time,id=p.g.id();assert.ok(id<TEMPORARY);for(let i=0;i<20;i++)p.g.step(1/30);assert.ok(p.g.state.time>t);assert.equal(p.g.simulationErrors.length,0);validateGameSave(JSON.parse(JSON.stringify(encodeGame(p.g))));
 });
