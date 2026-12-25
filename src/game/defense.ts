@@ -282,7 +282,7 @@ export function emergencyResponse(g: Game, u: Unit, dt: number): boolean {
   const candidates=assigned&&!nearby.includes(assigned)?[...nearby,assigned]:nearby;
   const foes = candidates.filter(e=>{
     // isFoe(a, a) is always false; own residents need no distance calculation.
-    if(!(e.hp>0)||e.prisoner||e.boat?.phase==='aboard'||e.shelterId||e.hullRecovery||e.team===u.team||withdrawingRaider(e)&&!localLootPursuit(g,u,e))return false;
+    if(!(e.hp>0)||e.prisoner||e.boat?.phase==='aboard'||e.shelterId||e.hullRecovery||e.team===u.team||!g.isFoe(u.team,e.team)||withdrawingRaider(e)&&!localLootPursuit(g,u,e))return false;
     if(passiveRaidScout(e)&&assigned!==e&&!u.emergency?.rush)return false;
     const distance=Math.hypot(e.x-u.x,e.z-u.z);
     // Ordinary reactions stay local. A horn-assigned target may be farther
@@ -290,7 +290,7 @@ export function emergencyResponse(g: Game, u: Unit, dt: number): boolean {
     const villageThreat=assigned===e&&(!!horn||distance<=DEFENSE_RULES.localMobilizationMetres)||villageAlarmTarget(g,u,e)||localLootPursuit(g,u,e);
     // Combat drops unseen targets immediately. Renewing the alarm for one
     // would pin the defender in place at the edge of sight.
-    if(distance>=65&&!villageThreat||!g.isFoe(u.team,e.team)||
+    if(distance>=65&&!villageThreat||
       (u.team===0&&!g.visibleAt(e.x,e.z))||contactYieldingTo(g,e,u.team)||isSocietyPeaceMessengerFor(g,e,u.team)||peacefulTraderFor(g,e,u.team)||occupationProtectsCivilian(g,u,e)||!missionMayTargetCivilian(g,u,e))return false;
     if(villageThreat||distance<(e.team===3?DEFENSE_RULES.raiderSightMetres:17)||(u.emergency&&u.target===e&&distance<65))return true;
     if(distance>=45)return false;
@@ -406,7 +406,7 @@ export function emergencyResponse(g: Game, u: Unit, dt: number): boolean {
 }
 
 export function villageCenters(g:Game,team:number){const halls=g.state.buildings.filter(b=>b.team===team&&b.type==='townhall'&&b.hp>0&&g.finished(b));return halls.length?halls:[g.campOf(team)];}
-export function protectedDefenseDuty(u:Unit){return !!u.contactDemand||u.contactAttackTargetId!==undefined||u.massRaidTarget!==undefined||u.pillage>=0&&!!u.attackDestination||u.escortId!==undefined||u.conflictIntent==='occupy'||u.conflictIntent==='capture'||!!(u.expedition||u.scout||u.visit||u.trade||u.envoy||u.foundingJourney||u.tributeJourney||u.boat);}
+export function protectedDefenseDuty(u:Unit){return !!u.contactDemand||u.contactAttackTargetId!==undefined||u.massRaidTarget!==undefined||u.host!==undefined||u.pillage>=0&&!!u.attackDestination||u.escortId!==undefined||u.conflictIntent==='occupy'||u.conflictIntent==='capture'||!!(u.expedition||u.scout||u.visit||u.trade||u.envoy||u.foundingJourney||u.tributeJourney||u.boat);}
 /** One bounded local call. It never interrupts a distant expedition or turns
  * a prisoner into labor; the existing emergency owns temporary defense only. */
 export function callVillageDefense(g:Game,center:{x:number;z:number},intruders:Unit[]=[],manual=true,team=0,centres:readonly {x:number;z:number}[]=[center]){if(!manual){intruders=intruders.filter(e=>threatens(g,e,team,center));if(!intruders.length)return {ready:0,vulnerable:0,protected:0};}const metrics=defenseMobilizationStatus(g);if(manual)metrics.hornCalls++;let ready=0,vulnerable=0,protectedCount=0,newlyAlerted=0;for(const u of g.state.units){if(u.team!==team||u.hp<=0||u.prisoner||u.boat||!centres.some(c=>Math.hypot(u.x-c.x,u.z-c.z)<=DEFENSE_RULES.localMobilizationMetres))continue;if(!manual&&(u.envoy?.kind==='peace'||g.state.rivalMissions?.some(m=>m.id===u.societyMissionId&&m.kind!=='raid'&&m.phase!=='completed'&&m.phase!=='lost'))){protectedCount++;continue;}if(!manual&&!u.emergency&&explicitArmedOrder(g,u)&&!(u.order==='hold'&&u.stationOnArrival&&!onOffensiveOrder(u)&&intruders.some(e=>activeRaider(g,e,team))))continue;const nearbyIntruder=intruders.some(e=>Math.hypot(e.x-u.x,e.z-u.z)<35);if(protectedDefenseDuty(u)&&!nearbyIntruder){protectedCount++;continue;}if(!manual&&(canKeepWorking(g,u,intruders)||able(g,u)&&u.emergency?.rallyHall===undefined&&!u.emergency?.horn&&!calledToFight(g,u,intruders))){protectedCount++;continue;}if(manual)byHorn.add(u);else{byHorn.delete(u);if(!u.emergency&&(calm.get(u)??0)>g.state.time&&(calm.get(u)??0)<=g.state.time+DEFENSE_RULES.calmSeconds&&!nearbyIntruder)continue;}const wasEmergency=!!u.emergency;mobilize(g,u);u.emergency!.until=Math.max(u.emergency!.until,g.state.time+(manual?DEFENSE_RULES.manualAlarmSeconds:10));if(u.emergency!.defending){const target=intruders.filter(e=>e.hp>0&&!e.shelterId&&(!withdrawingRaider(e)||localLootPursuit(g,u,e))&&g.isFoe(team,e.team)&&(team!==0||g.visibleAt(e.x,e.z))&&!contactYieldingTo(g,e,team)&&!isSocietyPeaceMessengerFor(g,e,team)).sort((a,b)=>Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z))[0];if(target&&(manual||u.emergency!.rallyHall===undefined)){

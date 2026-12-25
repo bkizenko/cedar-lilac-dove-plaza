@@ -145,7 +145,7 @@ export function tickSelfDrill(g:Game){
   if(!t?.alive||t.id===3||!governsItself(g.state,t.id)||warUnderWay(g.state,t.id))continue;
   const mine=g.state.units.filter(u=>u.team===t.id&&soldier(u));layOutGround(g,t.id,mine.length);if(mine.length<R.selfMinimum||mine.some(u=>u.drilling)||reserveSeconds(g,t.id)<R.selfFood)continue;
   const c=g.campOf(t.id);if(!c)continue;
-  const free=mine.filter(u=>['idle','hold','move'].includes(u.order)&&u.pillage<0&&!u.target&&!u.societyMissionId&&!u.standingGuard&&!u.jobLock&&!u.job&&!u.stationOnArrival&&!u.selected&&!u.conflictIntent&&!u.escortId&&!u.demobilizing&&!u.recalled&&!u.seaRaid&&u.massRaidTarget===undefined&&((u.combatXP||0)<R.drillCap*.95||(u.discipline??0)<.7)&&Math.hypot(u.x-c.x,u.z-c.z)<R.near).slice(0,Math.ceil(mine.length*.6));
+  const free=mine.filter(u=>['idle','hold','move'].includes(u.order)&&u.pillage<0&&!u.target&&!u.societyMissionId&&!u.standingGuard&&!u.jobLock&&!u.job&&!u.stationOnArrival&&!u.selected&&!u.conflictIntent&&!u.escortId&&!u.demobilizing&&!u.recalled&&!u.seaRaid&&u.massRaidTarget===undefined&&u.host===undefined&&((u.combatXP||0)<R.drillCap*.95||(u.discipline??0)<.7)&&Math.hypot(u.x-c.x,u.z-c.z)<R.near).slice(0,Math.ceil(mine.length*.6));
   if(free.length>=R.selfMinimum)startDrill(g,free,R.selfSeconds);
  }
 }

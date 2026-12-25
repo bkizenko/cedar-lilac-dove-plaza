@@ -6,17 +6,18 @@
 import {registerTickHook,registerStateSanitizer} from './extensions';
 import {ACHIEVEMENT_FACTS,achievementFact,achievementsFor} from './achievementFacts';
 import type {Game} from './sim';
-export type AchievementsState={version:1;nextReview:number;/** team id -> key -> game time earned */teams:Record<string,Record<string,number>>};
-export const ACHIEVEMENT_RULES={reviewSeconds:5} as const;
+export type AchievementsState={version:1;nextReview:number;/** team id -> key -> game time earned */teams:Record<string,Record<string,number>>;/** team id -> since when nobody has gone hungry */fed?:Record<string,number>};
+export const ACHIEVEMENT_RULES={reviewSeconds:5,/** hunger that counts as missed meals, as civic life has it */hungry:45} as const;
 export const emptyAchievementsState=():AchievementsState=>({version:1,nextReview:0,teams:{}});
 export function ensureAchievementsState(s:{achievements?:AchievementsState}):AchievementsState{s.achievements??=emptyAchievementsState();return s.achievements;}
 /** Review every living society once; returns the keys newly recorded for the player (for tests and the chronicle). */
 export function reviewAchievements(g:Game):string[]{
  const a=g.state.achievements;if(!a)return[];
- const fresh:string[]=[];
+ const fresh:string[]=[],fed=(a.fed??={}),hungry=new Set<number>();
+ for(const u of g.state.units)if(u.hp>0&&!u.prisoner&&(u.hunger??0)>=ACHIEVEMENT_RULES.hungry)hungry.add(u.team);
  for(const t of g.state.tribes){
   if(!t||t.id===3||t.alive===false)continue;
-  const row=(a.teams[String(t.id)]??={});
+  const row=(a.teams[String(t.id)]??={});if(hungry.has(t.id)||fed[t.id]===undefined)fed[t.id]=g.state.time;
   for(const key of achievementsFor(g,t.id)){
    if(row[key]!==undefined)continue;
    row[key]=g.state.time;
@@ -28,6 +29,7 @@ export function reviewAchievements(g:Game):string[]{
 registerTickHook('achievements:review',g=>{const a=g.state.achievements;if(!a||g.state.time<a.nextReview)return;a.nextReview=g.state.time+ACHIEVEMENT_RULES.reviewSeconds;reviewAchievements(g);});
 const known=new Set<string>(ACHIEVEMENT_FACTS.map(f=>f.key));
 const fin=(x:unknown):x is number=>typeof x==='number'&&Number.isFinite(x)&&x>=0;
+const fedIn=(raw:object)=>{const f=(raw as {fed?:unknown}).fed;if(!f||typeof f!=='object'||Array.isArray(f))return undefined;const o:Record<string,number>={};for(const [k,v] of Object.entries(f))if(/^\d{1,4}$/.test(k)&&fin(v))o[k]=v;return o;};
 /** Repairs or drops a decoded record in place; never rejects a save. Unknown keys (an older or newer build) are dropped. */
 export function sanitizeAchievementsState(s:{achievements?:unknown}){
  const raw=s.achievements;if(raw===undefined)return;
@@ -38,6 +40,6 @@ export function sanitizeAchievementsState(s:{achievements?:unknown}){
   const row:Record<string,number>={};for(const [key,at] of Object.entries(v as Record<string,unknown>))if(known.has(key)&&fin(at))row[key]=at;
   teams[k]=row;
  }
- s.achievements={version:1,nextReview:fin((raw as {nextReview?:unknown}).nextReview)?(raw as {nextReview:number}).nextReview:0,teams};
+ s.achievements={version:1,nextReview:fin((raw as {nextReview?:unknown}).nextReview)?(raw as {nextReview:number}).nextReview:0,teams,...(fedIn(raw)?{fed:fedIn(raw)}:{})};
 }
 registerStateSanitizer('achievements:schema',s=>sanitizeAchievementsState(s as {achievements?:unknown}));

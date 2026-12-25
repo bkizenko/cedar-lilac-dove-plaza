@@ -1,5 +1,6 @@
+import {roomForMore} from './mind/outlook';
 import {facePlaces} from './rockFace';
-import {beginCrewCount,endCrewCount,peopleByTeam} from './practiceBuilderRegistry';
+import {beginCrewCount,endCrewCount,onceAStep,peopleByTeam} from './practiceBuilderRegistry';
 import {mayLeave,spares} from './autoWorth';
 import {entryMastery,skillAptitude,type SkillId} from './skills';
 import {workerAuto,localFoodCrew} from './settlements/localPolicy';
@@ -48,7 +49,7 @@ import {carrierCutter} from './forces/bridges';
 import {quarryAvailable} from "./mining";
 import {fishingBank,hasFishingGrounds} from "./fishing";
 import { predisposition } from "./people";
-import { readyNourishment, preservationAvailable } from "./pantry";
+import { readyNourishment, cooksFirst, preservationAvailable } from "./pantry";
 import {fieldTerrain} from "./fieldTerrain";
 import {terraceYieldFor,applyYearErosion} from "./terraceRuntime";
 import { habitatAt } from "./ecology";
@@ -134,10 +135,11 @@ export function foodWorkTarget(g:Game,team=0,u?:Pick<Unit,'jobLock'>){
 /** Food reserve (seconds) below which the blocked-build wood anchor stands down and everyone feeds the village. */
 export const WOOD_ANCHOR_MIN_RESERVE=60;
 export function reserveSeconds(g: Game, team = 0) {
-  return readyNourishment(g.tribe(team), team) / Math.max(0.055, foodDemand(g, team));
+  return readyNourishment(g.tribe(team), team, cooksFirst(g,team)) / Math.max(0.055, foodDemand(g, team));
 }
 /** Could the stores keep this people, and so many more, through a third of a year? Growing children count for the adults they will be. */
 export function canFeedMore(g:Game,team:number,more:number,share=.4):boolean{
+ if(!roomForMore(g,team))return false;
   let mouths=0,young=0;for(const u of g.state.units)if(u.team===team&&u.hp>0&&!u.prisoner){mouths++;if(isDependent(g,u))young++;}
   return reserveSeconds(g,team)*mouths/Math.max(1,mouths+more+young*.5)>=yearSecondsOf(g.state)*share;
 }
@@ -642,9 +644,12 @@ export class WorkBoard {
   }
   /** Entries of a fixed map list that could lie in a people's working range (rivalWorkRangeContext): around its camp and its finished halls and cornerstones. Kept until one of those changes. */
   private inReach(g: Game, team: number, nodes: readonly Node[], food: boolean): number[] {
-    const home = g.campOf(team), forage = Math.max(70, rivalForageReach(g, team));
-    const sites = g.state.buildings.filter(b => b.team === team && (b.type === "townhall" || b.type === "cornerstone") && g.finished(b));
-    let key = `${home.x},${home.z},${forage}`; for (const b of sites) key += `|${b.x},${b.z}`;
+    const { home, forage, sites, key } = onceAStep(g, 'reach', team, () => {
+      const home = g.campOf(team), forage = Math.max(70, rivalForageReach(g, team));
+      const sites = g.state.buildings.filter(b => b.team === team && (b.type === "townhall" || b.type === "cornerstone") && g.finished(b));
+      let key = `${home.x},${home.z},${forage}`; for (const b of sites) key += `|${b.x},${b.z}`;
+      return { home, forage, sites, key };
+    });
     let reach = this.reaches.get(team);
     if (!reach || reach.key !== key) this.reaches.set(team, reach = { key, lists: new Map() });
     const known = reach.lists.get(nodes);
@@ -720,8 +725,8 @@ export class WorkBoard {
       // The player's residents can only eat fresh fish once it is cooked, smoked or dried; raw it is a 10% emergency
       // ration that makes people ill. Without such a site, or with more fish waiting than its cooks can keep up with,
       // fishing is a last resort, not the autumn food plan (BF1).
-      const cookSites=t.id===0?buildings.filter(b=>FISH_COOKING_SITES.includes(b.type)&&g.finished(b)).length:0;
-      const fishCookable=t.id!==0||cookSites>0&&(t.foodLots?.fish??0)<FISH_BACKLOG_PER_SITE*cookSites&&!(g.state.autoWorkEnabled===false&&reserve<240&&(t.foodLots?.fish??0)>=FISH_BACKLOG_THIN_PER_SITE*cookSites);
+      const cookSites=cooksFirst(g,t.id)?buildings.filter(b=>FISH_COOKING_SITES.includes(b.type)&&g.finished(b)).length:0;
+      const fishCookable=!cooksFirst(g,t.id)||cookSites>0&&(t.foodLots?.fish??0)<FISH_BACKLOG_PER_SITE*cookSites&&!(t.id===0&&g.state.autoWorkEnabled===false&&reserve<240&&(t.foodLots?.fish??0)>=FISH_BACKLOG_THIN_PER_SITE*cookSites);
       const needed=new Set((["wood","stone","copper","iron"] as ResKind[]).filter(k=>constructionDemand(g,t.id,k)));
       // Two a rock while it is only one job among many; as many as the face has room for when the rock is really wanted, or when people were told to mine it.
       const told=new Set(g.state.units.filter(u=>u.team===t.id&&u.hp>0&&u.jobLock&&u.job).map(u=>u.job)),stoneWanted=t.id===0&&(g.state.laborPolicy==="stone"||stoneShort(g));
@@ -912,7 +917,7 @@ export class WorkBoard {
       score = -Infinity;
     let occupied = false,
       unsafe = false;
-    const materialTargets=u.team===0?null:rivalMaterialTargets(g,u.team),materialStocks=g.tribe(u.team);
+    const materialTargets=u.team===0?null:{...onceAStep(g,'materials',u.team,()=>rivalMaterialTargets(g,u.team))},materialStocks=g.tribe(u.team);
     // One rule for logs and stone (autoLabour.ts) wherever Auto runs; the ruler's own aims enter it as floors. Ore stays with the ruler.
     const shared=u.team!==0&&sharedAuto(g,u.team);
     const materialPriorities = u.team===0 ? null : Object.fromEntries(
@@ -952,7 +957,7 @@ export class WorkBoard {
       }
       return foeList;
     };
-    const workRange=u.team===0?null:rivalWorkRangeContext(g,u.team);
+    const workRange=u.team===0?null:onceAStep(g,'range',u.team,()=>rivalWorkRangeContext(g,u.team));
     const forageReach=u.team===0?0:rivalForageReach(g,u.team);
     const sowPush=(u.team!==0||playerSowingRules(g))&&rivalSowingCrewShort(g,u.team);
     let lumberList:Building[]|null=null,quarryList:Building[]|null=null; // PERF2: built on first use
@@ -1217,7 +1222,7 @@ export class WorkBoard {
         excuse(g,u);u.workCheckAt=0;this.assign(g,u);return true;
       };
       let counted=peopleCounted;
-      const search=u.huntOnly||g.state.laborPolicy==="hunt"?"hunt":u.jobLock&&u.job?u.job:reserve()<240||outlookFoodUrgency(g,u.team)!==null||backfillUrgency(g,u.team)!==null?"food":g.state.laborPolicy;
+      const search=u.huntOnly||g.state.laborPolicy==="hunt"?"hunt":u.jobLock&&u.job?u.job:reserve()<240||onceAStep(g,'outlook',u.team,()=>outlookFoodUrgency(g,u.team))!==null||backfillUrgency(g,u.team)!==null?"food":g.state.laborPolicy;
       const coldStay=!!coldHs&&reserve()>=240; // COLD2: no searching unknown ground in the coldest weeks while the larder is safe
       if(u.team===0&&!coldStay&&["wood","food","hunt","stone"].includes(search||"")&&!(["food","hunt"].includes(search||"")&&g.tribe(u.team).food>=foodTarget())&&(!occupied||search==="wood"||search==="stone"||(["food","hunt"].includes(search||"")&&reserve()<240))&&!unsafe&&u.carry===0) {
         const foodSearch=["food","hunt"].includes(search||"");

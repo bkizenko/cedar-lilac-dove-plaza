@@ -62,9 +62,11 @@ export function recordSocietyContact(g:Game,a:Unit,b:Unit|Building){
  if(!validPair(g,a.team,b.team)||a.hp<=0||b.hp<=0||!g.state.units.includes(a)||!(b.kind==='unit'?g.state.units.includes(b):g.state.buildings.includes(b))||Math.hypot(a.x-b.x,a.z-b.z)>SOCIETY_RELATION_RULES.contactRadiusMeters+('w'in b?Math.max(b.w,b.d)*.5:0))return false;
  for(const [from,to]of [[a.team,b.team],[b.team,a.team]]){const r=edit(g,from,to);r.known=true;r.lastContactSeconds=g.state.time;}return true;
 }
+/** For studies only (scripts/study.mjs): told each time two peoples begin to be enemies. Never set in the game. */
+export const HOSTILITY:{seen?:(from:number,to:number)=>void}={};
 /** A dispatched threat may declare war on contact; a plan alone cannot do so. */
 export function declareSocietyHostility(g:Game,from:number,to:number){
- if(!validPair(g,from,to))return false;const r=edit(g,from,to);r.known=true;r.hostile=true;r.peaceUntil=0;r.trust=0;
+ if(!validPair(g,from,to))return false;const r=edit(g,from,to);if(!r.hostile)HOSTILITY.seen?.(from,to);r.known=true;r.hostile=true;r.peaceUntil=0;r.trust=0;
  const reverse=edit(g,to,from);reverse.peaceUntil=0;
  if(from===0||to===0){const rival=g.tribe(from===0?to:from);rival.hostile=true;rival.ally=false;rival.trust=0;if(from===0)recordDiplomaticLegal(g,to,true);}
  return true;

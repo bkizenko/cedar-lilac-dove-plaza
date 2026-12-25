@@ -26,7 +26,12 @@ import {TongueChip} from './languages/TongueChip';
 import {GestureChoices} from './languages/GestureChoices';
 import {FirstContactLine} from './languages/Warnings';
 import {tongueChip} from '@/game/languages/view';
+import {LeaderView} from './relations/LeaderView';
+import {bearing,moveFor,type Move,type Offer} from './relations/stance';
+import {dressedOf,feelingTowardsUs} from './relations/dressed';
 import './leaderScreen.css';
+import './relations/relations.css';
+const OFFER_OF:Partial<Record<LeaderActionId,Offer>>={gift:'gift',trade:'trade',peace:'peace','accept-peace':'peace','decline-peace':'threat',ally:'pact',marry:'pact',tribute:'threat'};
 
 /** Result of choosing an option: whether it went through, what the leader says, and an optional panel to open. */
 type Outcome={ok:boolean;text?:string;panel?:'talk'|'trade'|'more';close?:boolean};
@@ -117,9 +122,10 @@ export function LeaderScreen({engine,model,onClose,more,onDismiss}:{engine:Engin
  const encPerson=engine.game.state.encounter?engine.game.state.units.find(u=>u.id===engine.game.state.encounter!.person):undefined;
  const meetAt=encPerson?{x:encPerson.x,z:encPerson.z}:undefined,speech=speechLineWrap(engine.game,model.team,meetAt),chip=tongueChip(engine.game,model.team,meetAt);
  const view=leaderScreenView({name:model.name,society:model.society,mood:model.mood,manner:model.manner,culture:model.culture,actions:model.actions,last,seed:(model.speakerId??model.team)+engine.game.state.seed,setting:'meeting',...(speech?{wrapLine:speech.wrap}:{})});
+ const feeling=feelingTowardsUs(engine.game,model.team),[moves,setMoves]=useState<Move[]>([]);
  const choose=async(id:LeaderActionId)=>{
   const h=model.handlers[id];if(!h||busy)return;setBusy(true);
-  try{const r=await h();engine.pushHud();if(r.close){onClose();return;}if(r.panel)setPanel(r.panel);setLast({action:id,ok:r.ok,text:r.text});setBeat(b=>b+1);}
+  try{const r=await h();engine.pushHud();if(r.close){onClose();return;}if(r.panel)setPanel(r.panel);setLast({action:id,ok:r.ok,text:r.text});const o=OFFER_OF[id];setMoves(o?moveFor(feeling,o,r.ok):id==='greet'||id==='talk'?['nod']:[]);setBeat(b=>b+1);}
   finally{setBusy(false);}
  };
  const g=engine.game,enc=g.state.encounter;
@@ -139,7 +145,9 @@ export function LeaderScreen({engine,model,onClose,more,onDismiss}:{engine:Engin
  const endMeeting=()=>{answerEncounter(g,'greet');engine.pushHud();onClose();};
  return <div className="ls" data-culture={view.backdrop.culture} data-sky={view.backdrop.sky} data-mood={model.mood}>
   <div className="ls-stage" aria-hidden="true"><i className="ls-hills"/><i className="ls-fire"/></div>
-  <LeaderFigure engine={engine} speakerId={model.speakerId} name={model.name} expression={view.expression} gesture={view.gesture} beat={beat}/>
+  {/* the small card that stands beside a running game has no room for a figure */}
+  {!onDismiss&&<LeaderView key={model.speakerId??model.team} dressKey={`${model.speakerId}:${g.tribe(model.team)?.age}`} dressed={()=>dressedOf(g,model.team,model.speakerId)} bearing={bearing(feeling)} moves={moves} beat={beat} name={model.name}
+   fallback={<LeaderFigure engine={engine} speakerId={model.speakerId} name={model.name} expression={view.expression} gesture={view.gesture} beat={beat}/>}/>}
   <section className="ls-panel" aria-labelledby="ls-name">
    <header className="ls-head"><SocietyFlag game={g} team={model.team}/><div><h2 id="ls-name">{model.name}</h2><p>{model.role} of {model.society}</p></div>{onDismiss&&<button type="button" className="ls-dismiss" aria-label="Close this meeting (observe)" title="Close (Esc)" onClick={onDismiss}>×</button>}</header>
    <div className="ls-talk">

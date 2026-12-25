@@ -764,7 +764,7 @@ export class Engine {
     const storedVillage=restoredVillage;
     try {
       if(saved){loadProgress.reach('save');this.game=saved;this.profile.personMethods.attach(this.game);this.game.quality=this.view.quality;this.bindNativeCallbacks(this.game);}
-      else {loadProgress.reach('terrain');this.game.reset(undefined,FIRST_BOOT_GENERATION,{difficulty:'normal'});this.game.awaitingStart = true;}
+      else {loadProgress.reach('terrain');this.game.reset(undefined,FIRST_BOOT_GENERATION,{difficulty:'normal',outerIslesVersion:1});this.game.awaitingStart = true;}
       if(this.game.awaitingStart)this.game.enterIsland();
       this.game.state.paused = false; // the village starts running; pausing is the player's choice
       // GameAudio owns the one-shot gesture listeners and removes them on disposal.
@@ -777,7 +777,7 @@ export class Engine {
       if(storedVillage)throw err;
       this.safetyLower('the scene could not be built');
       try {
-        this.game.reset(undefined,FIRST_BOOT_GENERATION,{difficulty:'normal'});
+        this.game.reset(undefined,FIRST_BOOT_GENERATION,{difficulty:'normal',outerIslesVersion:1});
         this.game.enterIsland();
         this.game.state.paused = false;
         this.gfx?.hold();this.view.rebuild(this.game);
@@ -809,7 +809,7 @@ export class Engine {
   async configureNewWorld(request:WorldRequest,previewRiverbanks=false,wildCraft=false,seed?:number,anyway=false):Promise<boolean>{
     if(this.originalGame&&!this.game.testMode)return false;
     this.lastWorldArgs={request:{...request},previewRiverbanks,wildCraft};
-    return this.restart({...request,geologyVersion:1,forestEcologyVersion:1,mountainVersion:1},previewRiverbanks&&this.game.testMode?19:21,wildCraft,seed,anyway); // fresh worlds carry the geology layer; saved v21 worlds without the flag regenerate unchanged
+    return this.restart({...request,geologyVersion:1,forestEcologyVersion:1,mountainVersion:1,outerIslesVersion:1},previewRiverbanks&&this.game.testMode?19:21,wildCraft,seed,anyway); // fresh worlds carry the geology layer; saved v21 worlds without the flag regenerate unchanged
   }
 
   enterIsland() {

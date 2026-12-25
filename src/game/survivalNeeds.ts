@@ -385,6 +385,13 @@ export function deliverWaterCargo(g:Game,u:Unit):number{
  if(!found||!supplyReached(g,u,found.drop,found.spot))return 0;
  const liters=work.liters;stock.waterLiters+=liters;stock.waterDeliveredLiters+=liters;u.waterWork=undefined;wearWaterVessel(g,u);return liters;
 }
+/** On the way home the carrier keeps to the store chosen, for a few seconds or until the ways change: trying every door in the village at every step was dear. */
+const heldDrops=new WeakMap<Unit,{state:Game['state'];revision:number;until:number;from:number;found:ReturnType<typeof waterDropFor>}>();
+function heldDrop(g:Game,u:Unit){
+ const old=heldDrops.get(u),now=g.state.time,revision=g.navigationRevision();
+ if(old&&old.state===g.state&&old.revision===revision&&now<old.until&&now>=old.from&&(!old.found||!('hp' in old.found.drop)||(old.found.drop as Building).hp>0))return old.found;
+ const found=waterDropFor(g,u);heldDrops.set(u,{state:g.state,revision,from:now,until:now+(found?4:1),found});return found;
+}
 export function waterCollectionAI(g:Game,u:Unit,dt:number){
  const w=u.waterWork;
  if(!w||w.paused||u.emergency||g.state.survivalVersion!==1)return false;
@@ -400,7 +407,7 @@ export function waterCollectionAI(g:Game,u:Unit,dt:number){
  }
  if(u.order!=='hold')return false;
  if(w.phase==='returning'){
-  const found=waterDropFor(g,u),drop=found?.drop,spot=found?.spot;
+  const found=heldDrop(g,u),drop=found?.drop,spot=found?.spot;
   if(!drop||!spot){u.workReason='Water cargo waiting for a reachable camp or store';return true;}
   u.tx=spot.x;u.tz=spot.z;if(!supplyReached(g,u,drop,spot)){g.steer(u,dt);u.workReason=`Returning ${w.liters.toFixed(0)} L of drinking water`;return true;}
   deliverWaterCargo(g,u);u.order='idle';u.workReason='Drinking water delivered';g.invalidateRoute(u);g.workBoard.waterWorkChanged();return true;

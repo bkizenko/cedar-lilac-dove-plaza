@@ -13,6 +13,7 @@
  * - Economy ability scales the taming odds, how often an attempt is made, herd room and how quickly the herd increases. No ability adds goods.
  *
  * Worlds without a profile (and every non-rival team) return at once, so legacy behaviour is exact. Pure and seeded: no Math.random. */
+import {sharedAuto} from './autoScope';
 import {hash32,makeRng} from './rulerCore';
 import {isRivalTeam} from './factions';
 import {rivalProfile,type RivalHerdRecord} from './rivalCompetence';
@@ -96,7 +97,10 @@ export function tickRivalHerding(g:Game,team:number):boolean{
  if(!s||!p||!isRivalTeam(team)||!g.tribe(team)?.alive)return false;
  const R=RIVAL_HERD_RULES,now=g.state.time,key=String(team),reserve=reserveSeconds(g,team),hands=adults(g,team);
  let h=s.herds?.[key];
+ // One way of keeping animals for every people: fences, a keeper, fodder and water (husbandry.ts, autoWool.ts). A flock counted by head in an older save lives on and is eaten, but is not added to.
+ const fenced=sharedAuto(g,team);
  if(!h){
+  if(fenced)return false;
   if(hands<R.minAdults||reserve>=R.wantBelowSeconds)return false;
   h=(s.herds??={})[key]={goat:0,sheep:0,nextTame:now+R.firstTameSeconds,nextBreed:now,nextCull:now,last:now,milk:0,fodder:0,tamed:0,born:0,culled:0};
  }
@@ -134,7 +138,7 @@ export function tickRivalHerding(g:Game,team:number):boolean{
   if(h.milk>=1){const n=Math.floor(h.milk);h.milk-=n;receiveFood(g,team,n,'milk','production');changed=true;}
  }
  // Increase: one birth per interval, from a real pair of one species, with room and a fed larder.
- if(now>=h.nextBreed){
+ if(!fenced&&now>=h.nextBreed){
   const sp=breeder(h);
   if((h[sp]??0)>=2&&head()<room&&reserve>=R.breedNeedsSeconds){
    const n=Math.min(room-head(),Math.max(1,Math.floor((h[sp]??0)/2*R.raise)));h[sp]=(h[sp]??0)+n;h.born+=n;changed=true;
@@ -142,7 +146,7 @@ export function tickRivalHerding(g:Game,team:number):boolean{
   }else h.nextBreed=now+30;
  }
  // Taming: a wild animal from the real world, paid with real bait, odds and cadence by economy ability.
- if(now>=h.nextTame&&hands>=R.minAdults){
+ if(!fenced&&now>=h.nextTame&&hands>=R.minAdults){
   if(head()>=room||reserve>=R.wantBelowSeconds&&head()>0)h.nextTame=now+R.tameIntervalBase;
   else{
    const wild=wildSource(g,team);
