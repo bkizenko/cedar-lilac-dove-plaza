@@ -7,6 +7,7 @@ import {shipClassById,shipDrive} from '../game/tradeFleet';
 import {windNow,propulsion} from '../game/wind';
 import {BoatOars,hullMatrix} from './boatOars';
 import {hullFromRecipe,hullRecipe,type HullRecipe} from './shipHulls';
+import {FIRST_TRADE_SHIPS,loadShipSet,type ShipSet} from './shipSet';
 import {bob,rowerLean,sailTrim,strokePhase} from './boatMotion';
 function part(g:THREE.BufferGeometry,color:number,x=0,y=0,z=0){
  const n=g.index?g.toNonIndexed():g;if(n!==g)g.dispose();n.translate(x,y,z);const c=new THREE.Color(color),a=new Float32Array(n.attributes.position.count*3);
@@ -61,13 +62,13 @@ export class TradeVisualLayer{
  private parties:PartyPlacement[]=[];private pilePlacements:PilePlacement[]=[];private pileTime=-1e9;private nSpars=0;private pileCount=0;
  private sails:THREE.InstancedMesh;private spars:THREE.InstancedMesh;private sailMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.95,side:THREE.DoubleSide,flatShading:true});private oarMat=new THREE.MeshStandardMaterial({color:ROPE,roughness:.9});private crewMat=new THREE.MeshStandardMaterial({color:0x8d6b45,roughness:.95});private oars:BoatOars;private hull=new THREE.Matrix4();private local=new THREE.Matrix4();private e=new THREE.Euler(0,0,0,'YXZ');private c=new THREE.Color();
  private m=new THREE.Matrix4();private q=new THREE.Quaternion();private p=new THREE.Vector3();private s=new THREE.Vector3();private up=new THREE.Vector3(0,1,0);
- constructor(scene:THREE.Scene){
+ constructor(scene:THREE.Scene,set:ShipSet=loadShipSet()){
   this.scene=scene;this.root.name='trade-visuals';
   const mk=(geo:THREE.BufferGeometry,cap:number,name:string)=>{const im=new THREE.InstancedMesh(geo,this.mat,cap);im.name=name;im.count=0;im.visible=false;im.frustumCulled=false;im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);this.root.add(im);return im;};
-  this.walkers=mk(walkerGeo(),PILE_RULES.maxPartyInstances,'trade-party-walkers');for(const id of SHIP_IDS)this.boats.set(id,mk(SHIP_GEO[id](),PILE_RULES.maxPartyInstances,'trade-party-ship-'+id));
+  this.walkers=mk(walkerGeo(),PILE_RULES.maxPartyInstances,'trade-party-walkers');for(const id of SHIP_IDS)this.boats.set(id,mk((set==='old'?FIRST_TRADE_SHIPS:SHIP_GEO)[id](),PILE_RULES.maxPartyInstances,'trade-party-ship-'+id));
   for(const sh of SHAPES)this.piles.set(sh,mk(GEO[sh](),PILE_RULES.maxPileInstances,'stockpile-'+sh));
   this.spars=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),this.sailMat,PILE_RULES.maxPartyInstances*6);this.spars.name='trade-party-spars';this.spars.count=0;this.spars.visible=false;this.spars.frustumCulled=false;this.spars.instanceMatrix.setUsage(THREE.DynamicDrawUsage);this.root.add(this.spars);
-  this.sails=new THREE.InstancedMesh(bellied(),this.sailMat,PILE_RULES.maxPartyInstances*6);this.sails.name='trade-party-sails';this.sails.count=0;this.sails.visible=false;this.sails.frustumCulled=false;this.sails.instanceMatrix.setUsage(THREE.DynamicDrawUsage);this.root.add(this.sails);
+  this.sails=new THREE.InstancedMesh(set==='old'?new THREE.BoxGeometry(1,1,1):bellied(),this.sailMat,PILE_RULES.maxPartyInstances*6);this.sails.name='trade-party-sails';this.sails.count=0;this.sails.visible=false;this.sails.frustumCulled=false;this.sails.instanceMatrix.setUsage(THREE.DynamicDrawUsage);this.root.add(this.sails);
   this.oars=new BoatOars(this.root as unknown as THREE.Scene,this.oarMat,this.crewMat);
   scene.add(this.root);
  }

@@ -74,6 +74,7 @@ export class AnimalAdapter{
     const kind=look.species as QuadId,A=anatomy(QUADS[kind]);let g:BeastGait=corpse?'dead':mot.gait==='idle'?mot.idle as BeastGait:gaitAt(A,Math.max(.08,mot.speed/size)),q:0|1|2|3=dist<75?2:3,close=dist<28&&near++<60; // one plain cut for near and middle distance: animals of the same make as the block people
     // calm beasts lie down for a while and chew
     const rests=c.beh?.st==='rest'||c.beh?.st==='sleep'||c.beh?.st==='ruminate';if(!corpse&&mot.gait==='idle'&&(rests||(g==='idle'||g==='graze')&&e.herbivore&&!c.beh&&hashSeed(c.id,Math.floor(now/45+c.id*.37),'lie')%100<26))g='lie';
+    if(r.rider!==undefined&&(g==='graze'||g==='lie'||g==='drink'))g='idle'; // under a rider the head stays up
     const last=this.posed.get(c.id)??-9,hz=close?0:q===2?1/24:1/10,hold=wall-last<hz;if(!hold)this.posed.set(c.id,wall);
     const row=this.beasts.beast({id:c.id,species:kind,sex:look.sex,horns:look.horns,x:sm.x,y:sm.y,z:sm.z,yaw:sm.f,size,age,q,gait:g,phase,speed:mot.speed/size,t:now,seed:look.seed%1000,tint:look.coat.tint,winter:look.coat.winter,spots:look.coat.spots,patch:r.domestic?patchOf(kind,c.id):null,pitch:corpse?0:sm.pitch,roll:corpse?0:sm.roll,hold},Math.max(dtw,last>0?Math.min(.2,wall-last):0));
     if(r.gear&&this.haul){const at=this.beasts.crowd.skinAt(row),P=this.beasts.crowd.poseArray;this.haul.tack(c.id,kind,r.gear,P,at,sm.x,sm.y,sm.z,sm.f,size);if(r.plough)this.haul.plough(c.id,this._m.makeRotationY(sm.f).setPosition(sm.x,sm.y,sm.z));

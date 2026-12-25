@@ -239,7 +239,7 @@ export function prisonerAI(g:Game,person:Unit,dt:number){
   }
   u.tx=spot.x;u.tz=spot.z;u.order='move';g.steer(u,dt);u.workReason='Released — walking home with carried provisions';return true;
  }
- if(p.phase==='escorting')prisonerTravelNeeds(g,u,Math.max(0,dt));if(u.hp<=0){clearPrisonerGuard(g,u);return true;}
+ if(p.phase==='escorting')prisonerTravelNeeds(g,u,Math.max(0,dt));if(u.hp<=0)return true;
  const guard=presentPrisonerGuard(g,u);
  if(!guard){
   p.unguardedSeconds+=Math.max(0,dt);u.order='hold';u.node=null;u.target=null;u.workReason='Prisoner unguarded — escape risk rising';
@@ -288,4 +288,19 @@ export function assignPrisonerGuard(g:Game,id:number,guardId?:number){
  return {accepted:true,reason:'Guard is physically joining the prisoner escort',guardId:guard.id};
 }
 const recordedPrisonerDeaths=new WeakSet<Unit>();
-export function recordPrisonerDeath(g:Game,u:Unit){if(u.prisoner&&u.hp<=0&&!recordedPrisonerDeaths.has(u)){recordedPrisonerDeaths.add(u);recordConflict(g,'prisoner_death',u.prisoner.captorTeam,1,{actorId:u.id});}}
+export function recordPrisonerDeath(g:Game,u:Unit){
+ const custody=u.prisoner;
+ if(!custody||u.hp>0||recordedPrisonerDeaths.has(u))return;
+ recordedPrisonerDeaths.add(u);
+ if(custody.guardId!==undefined){
+  const guard=g.state.units.find(person=>person.id===custody.guardId);
+  if(guard?.escortId===u.id){
+   delete guard.escortId;
+   if(!guard.emergency&&guardLoad(g,guard.id)===0)guard.workReason='Prisoner escort finished';
+  }
+ }
+ // Continue can restore a body saved between the lethal hit and removal.
+ if(!g.state.conflictJournal?.recent.some(event=>event.kind==='prisoner_death'&&event.actorId===u.id)){
+  recordConflict(g,'prisoner_death',custody.captorTeam,1,{actorId:u.id});
+ }
+}

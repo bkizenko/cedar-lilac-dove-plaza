@@ -4,12 +4,23 @@ import {P,newPose,type Pose} from './skeleton';
 import type {ClipId,Activity} from '../animationClips';
 import type {UnitLike} from '../characterAnim';
 
-export type WorkChoice={/** null: walking or standing */motion:string|null;right?:string|null;left?:string|null;props?:readonly PropAt[];fight?:boolean;/** carried weapon while walking or standing */hold?:'spear'|'blade'|'bow'|null;pull?:boolean;going?:boolean};
+export type WorkChoice={/** null: walking or standing */motion:string|null;right?:string|null;left?:string|null;props?:readonly PropAt[];fight?:boolean;/** carried weapon while walking or standing */hold?:'spear'|'blade'|'bow'|'gun'|null;pull?:boolean;going?:boolean;/** the fist sits this much nearer the butt */slide?:number};
 /** On horseback: whatever the arms do, the seat and legs are the rider's. */
 const _ride=newPose();
-export function rideOver(o:Pose,phase:number){
+/** What a horseman has in hand: the lance of the heavy, the light spear of the fast; long guns and bows as on foot. */
+export function mounted(c:WorkChoice,u:UnitLike,fast:boolean):WorkChoice{
+ if(c.right!=='spear'&&c.right!==null||u.firearm||c.motion==='shoot')return c.motion==='slash'||c.motion==='slashShield'?{...c,motion:'rideSlash',props:undefined}:c;if(u.type!=='cavalry')return c;
+ const lance=u.horse==='lancer',right=lance?'lance':u.horse==='light'?'javelin':'spear';
+ if(lance&&(fast||c.fight))return {...c,motion:'rideCouch',right,props:undefined,slide:.3};
+ return c.fight?{...c,motion:'rideThrust',right,props:undefined,slide:0}:{...c,right,slide:right==='javelin'?.2:.42};
+}
+/** `grip`: a shaft carried upright beside the leg; `shield`: on the left arm, outside the knee; without one that hand has the reins. */
+export function rideOver(o:Pose,phase:number,grip=false,shield=false){
  sample(_ride,'ride',phase);const dy=_ride[P.pelvis+1]-o[P.pelvis+1],dx=-o[P.pelvis],dz=-o[P.pelvis+2];for(const h of [P.handL,P.handR]){o[h]+=dx;o[h+1]+=dy;o[h+2]+=dz;}
- const yaw=o[P.pelvisRot+1];for(let i=0;i<6;i++)o[i]=_ride[i];o[P.spine+1]+=yaw*.6;for(let i=P.footL;i<=P.kneeR;i++)o[i]=_ride[i];return o;
+ const yaw=o[P.pelvisRot+1];for(let i=0;i<6;i++)o[i]=_ride[i];o[P.spine+1]+=yaw*.6;for(let i=P.footL;i<=P.kneeR;i++)o[i]=_ride[i];
+ const b=o[P.pelvis+1];if(grip){const h=P.handR;o[h]=-.4;o[h+1]=b+.2;o[h+2]=.14;o[h+3]=.25;o[P.axisR]=-.05;o[P.axisR+1]=1;o[P.axisR+2]=.1;o[P.axisR+3]=1;}
+ const l=P.handL;if(shield){o[l]=.4;o[l+1]=b+.36;o[l+2]=.12;o[l+3]=.3;o[P.axisL]=0;o[P.axisL+1]=1;o[P.axisL+2]=.05;o[P.axisL+3]=1;o[P.faceL]=1;o[P.faceL+1]=0;o[P.faceL+2]=.42;}else{o[l]=.05;o[l+1]=b+.2;o[l+2]=.34;o[l+3]=.12;}
+ return o;
 }
 export type WorkInput={u:UnitLike;act:Activity;age:number;shield:boolean;swing?:string|null;r:number;child:boolean;woman:boolean;time:number;moving:boolean};
 const M=(id:string,o:Partial<WorkChoice>={}):WorkChoice=>({motion:id,right:MOTIONS[id].toolR,left:MOTIONS[id].toolL,props:MOTIONS[id].props,...o});
@@ -19,7 +30,7 @@ const SPEARS=new Set(['spearman','hoplite','pikeman','cavalry']),BOWS=new Set(['
 const GUN_LOOK:Record<string,{prop:string;motion:string}>={handCannon:{prop:'handgonne',motion:'fireLong'},matchlock:{prop:'musket',motion:'fireLong'},flintlock:{prop:'bayonetMusket',motion:'fireLong'},rifledMusket:{prop:'bayonetMusket',motion:'fireLong'},repeater:{prop:'rifle',motion:'fireQuick'},machineGun:{prop:'heavyGun',motion:'fireLow'},boltRifle:{prop:'rifle',motion:'fireQuick'},assaultRifle:{prop:'rifle',motion:'fireQuick'}};
 const gunLook=(u:UnitLike)=>GUN_LOOK[u.firearm??'']??(u.type==='rifleman'?GUN_LOOK.boltRifle:u.type==='arquebusier'?GUN_LOOK.matchlock:undefined);
 const sword=(u:UnitLike)=>u.firearm==='matchlock';
-function standing(i:WorkInput):WorkChoice{const t=i.u.type,gun=gunLook(i.u);if(gun)return i.u.bowAside&&sword(i.u)?{motion:null,right:'blade',hold:'blade'}:{motion:null,right:gun.prop,hold:'spear'};if(i.u.bowAside)return {motion:null,right:'knife',hold:'blade'};if(t==='leader')return {motion:null,right:'standard',hold:'spear'};if(SPEARS.has(t))return {motion:null,right:'spear',hold:'spear'};if(t==='swordsman')return {motion:null,right:'blade',hold:'blade'};if(t==='warden')return {motion:null,right:'axe',hold:'blade'};if(BOWS.has(t))return {motion:null,left:'bow',hold:'bow'};return {motion:null};}
+function standing(i:WorkInput):WorkChoice{const t=i.u.type,gun=gunLook(i.u);if(gun)return i.u.bowAside&&sword(i.u)?{motion:null,right:'blade',hold:'blade'}:{motion:null,right:gun.prop,hold:'gun'};if(i.u.bowAside)return {motion:null,right:'knife',hold:'blade'};if(t==='leader')return {motion:null,right:'standard',hold:'spear'};if(SPEARS.has(t))return {motion:null,right:'spear',hold:'spear'};if(t==='swordsman')return {motion:null,right:'blade',hold:'blade'};if(t==='warden')return {motion:null,right:'axe',hold:'blade'};if(BOWS.has(t))return {motion:null,left:'bow',hold:'bow'};return {motion:null};}
 export function workFor(clip:ClipId,i:WorkInput):WorkChoice{
  const rec=i.act.recipe??'',f=i.act.fieldAction,stand=standing(i);
  switch(clip){

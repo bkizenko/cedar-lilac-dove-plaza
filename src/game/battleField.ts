@@ -11,9 +11,12 @@ import {declareSocietyHostility} from './societyRelations';
 import {dismissHost,fighter,marchAsHost,strength} from './battle';
 import {clearFled,fledFrom,leavingField} from './fieldStep';
 import {createRaidPlan} from './raidIntent';
+import {QUIVER_RULES,bowman,gunner} from './arms/quiver';
+import {putPile} from './arms/piles';
 import {tuneCombat,type CombatTuning} from './combatTuning';
 import {FORMATION_RULES} from './formations';
 import {HORSES,HORSE_KINDS,isHorseKind,type HorseFieldKind} from './horseKinds';
+import {AIRCRAFT,AIR_KINDS,craftOf,isAirKind,launchCraft,type AirKind,type Craft} from './air';
 import {GUNS,GUN_KINDS,isGunKind,placeGun,type Gun,type GunKind} from './guns';
 import {manWall} from './wallTop';
 import {ensureFireState} from './forces/fire';
@@ -27,7 +30,7 @@ export const PLACES=[['field','Open field'],['ford','River ford'],['hill','Take 
 export type Place=typeof PLACES[number][0];
 export const FIELD_KINDS=['spearman','archer','swordsman',...HORSE_KINDS,'cavalry','hoplite','pikeman','arquebusier','rifleman',...FIREARM_KINDS] as const satisfies readonly (UnitType|FirearmKind|HorseFieldKind)[];
 /** People by the head, artillery by the piece: each comes with its whole crew. */
-export type FieldKind=typeof FIELD_KINDS[number]|GunKind;
+export type FieldKind=typeof FIELD_KINDS[number]|GunKind|AirKind;
 /** From stone to the age of rifles and tanks; later ones bring no new arms for people on foot. */
 export const FIELD_AGES=9;
 export type Group={type:FieldKind;count:number};
@@ -52,20 +55,22 @@ export const fairArmies=(place:Place):[Army,Army]=>{
  return[some(more[0]),some(more[1])];
 };
 /** Every hand gun is a kind of its own here. */
-export const bodyOf=(k:Exclude<FieldKind,GunKind>):UnitType=>isHorseKind(k)?'cavalry':isFirearm(k)?FIREARMS[k].body:k;
-export const kindSays=(k:FieldKind)=>isGunKind(k)?GUNS[k].line:isFirearm(k)?FIREARMS[k].says:isHorseKind(k)?HORSES[k].says:'';
+export const bodyOf=(k:Exclude<FieldKind,GunKind|AirKind>):UnitType=>isHorseKind(k)?'cavalry':isFirearm(k)?FIREARMS[k].body:k;
+export const kindSays=(k:FieldKind)=>isAirKind(k)?AIRCRAFT[k].line:isGunKind(k)?GUNS[k].line:isFirearm(k)?FIREARMS[k].says:isHorseKind(k)?HORSES[k].says:'';
 /** The first age that has it. The old names for gunners still open a shared battle, but are not offered: they mean the usual gun of the age. */
-export const ageOfKind=(k:FieldKind)=>isGunKind(k)?GUNS[k].age:isFirearm(k)?FIREARMS[k].age:isHorseKind(k)?HORSES[k].age:UNITS[k].age;
+export const ageOfKind=(k:FieldKind)=>isAirKind(k)?AIRCRAFT[k].age:isGunKind(k)?GUNS[k].age:isFirearm(k)?FIREARMS[k].age:isHorseKind(k)?HORSES[k].age:UNITS[k].age;
 /** How many people one of this kind brings. */
 const heads=(k:FieldKind)=>isGunKind(k)?GUNS[k].crew:1;
 /** Everybody, the gun crews too. */
-export const armySize=(a:Army)=>a.groups.reduce((n,g)=>n+g.count*heads(g.type),0);
+export const armySize=(a:Army)=>a.groups.reduce((n,g)=>n+(isAirKind(g.type)?0:g.count*heads(g.type)),0);
+/** Balloons and planes of one side; their people stay out of the count. */
+export const mostCraft=8;
 export const mostGuns=12;
-export const kindsAt=(age:number):FieldKind[]=>[...FIELD_KINDS.filter(k=>k!=='arquebusier'&&k!=='rifleman'&&ageOfKind(k)<=Math.max(1,age)),...GUN_KINDS.filter(k=>GUNS[k].age<=age&&age<=GUNS[k].until)];
+export const kindsAt=(age:number):FieldKind[]=>[...FIELD_KINDS.filter(k=>k!=='arquebusier'&&k!=='rifleman'&&ageOfKind(k)<=Math.max(1,age)),...GUN_KINDS.filter(k=>GUNS[k].age<=age&&age<=GUNS[k].until),...AIR_KINDS.filter(k=>AIRCRAFT[k].age<=age&&age<=AIRCRAFT[k].until)];
 /** For the setup: what it is called, by how many the buttons count, and what it becomes in another age. */
-export const kindName=(k:FieldKind)=>isGunKind(k)?GUNS[k].name:isFirearm(k)?FIREARMS[k].name:isHorseKind(k)?HORSES[k].name:UNITS[k].name;
-export const kindStep=(k:FieldKind)=>isGunKind(k)?1:5;
-export const kindIn=(k:FieldKind,age:number):FieldKind=>{const all=kindsAt(age);if(all.includes(k))return k;const guns=all.filter(isGunKind);return isGunKind(k)&&guns.length?guns.find(c=>GUNS[c].lay===GUNS[k].lay)??guns[0]:'spearman';};
+export const kindName=(k:FieldKind)=>isAirKind(k)?AIRCRAFT[k].name:isGunKind(k)?GUNS[k].name:isFirearm(k)?FIREARMS[k].name:isHorseKind(k)?HORSES[k].name:UNITS[k].name;
+export const kindStep=(k:FieldKind)=>isGunKind(k)||isAirKind(k)?1:5;
+export const kindIn=(k:FieldKind,age:number):FieldKind=>{const all=kindsAt(age);if(all.includes(k))return k;if(isAirKind(k)){const c=all.filter(isAirKind);if(c.length)return c.find(o=>!!AIRCRAFT[o].bombs===!!AIRCRAFT[k].bombs)??c[0];}const guns=all.filter(isGunKind);return isGunKind(k)&&guns.length?guns.find(c=>GUNS[c].lay===GUNS[k].lay)??guns[0]:'spearman';};
 
 const clamp=(v:number)=>Math.max(0,Math.min(1,v)),smooth=(v:number)=>{const t=clamp(v);return t*t*(3-2*t);},hill=(x:number,z:number,cx:number,cz:number,r:number,h:number)=>h*Math.exp(-((x-cx)**2+(z-cz)**2)/(r*r));
 const river=(z:number)=>30+6*Math.sin(z/25),FORDS=[75,-30];
@@ -144,7 +149,7 @@ export function applyTune(g:Game,tune:Tune){
   const top=Math.max(1,Math.round(b.maxHp*tune.health));if(top!==u.maxHp){u.maxHp=top;u.hp=Math.max(1,top*share);}
  }
 }
-function raise(g:Game,kind:Exclude<FieldKind,GunKind>|'gunner',team:number,x:number,z:number,skill:number,age:number){
+function raise(g:Game,kind:Exclude<FieldKind,GunKind|AirKind>|'gunner',team:number,x:number,z:number,skill:number,age:number){
  const type:UnitType=kind==='gunner'?kind:bodyOf(kind),u=g.spawnUnit(type,x,z,team),ride=isHorseKind(kind)?HORSES[kind]:undefined,d=ride??UNITS[type];if(ride)u.horse=ride.horse;
  // The peoples of a village game start with small gifts of their own. Here the same arms are worth the same on both sides.
  u.hp=u.maxHp=Math.round(d.hp*AGE_STAT[age]);u.dmg=d.dmg*AGE_STAT[age];u.range=d.range;u.speed=d.speed;u.rof=d.rof;
@@ -159,7 +164,7 @@ export const rosterOf=(g:Game)=>rosters.get(g)!;
 /** Put both armies in their places. Before the fight this can be done again and again on the same ground. */
 export function deployArmies(g:Game,set:FieldSettings){
  const s=g.state,at=STANDS[set.place],foe=enemyTeam(set.place);
- s.units=[];s.formations=[];s.commanders=undefined;s.guns=undefined;s.ladders=undefined;s.projectiles=[];s.particles=[];s.floaters=[];g.clearSelect();watchBlows(g);
+ s.units=[];s.formations=[];s.commanders=undefined;s.guns=undefined;s.piles=undefined;s.air=undefined;s.ladders=undefined;s.projectiles=[];s.particles=[];s.floaters=[];g.clearSelect();watchBlows(g);
  // Strength and nerve belong to the person (people.ts reads them from the number they were born with): new people every time, so no fight is a copy of the last.
  for(let i=Math.floor(Math.random()*97);i>0;i--)g.id();
  const roster:Roster={folk:[],houses:s.buildings.filter(b=>['house','townhall','warehouse'].includes(b.type)).length,mine:[],theirs:[],startedAt:null,spots:new Map()};rosters.set(g,roster);clearFled(g);
@@ -175,14 +180,26 @@ export function deployArmies(g:Game,set:FieldSettings){
   s.ladders={list:[],left:{[at.walls?0:foe]:set.age>=1?Math.max(2,Math.round(armySize(set.armies[at.walls?0:1])/12)):0}};}
  applyTune(g,set.tune);
  for(const u of roster.mine){if(u.gunId===undefined){u.stationOnArrival=true;u.workReason='Ready';}g.selectEntity(u,true);roster.spots.set(u.id,{x:u.x,z:u.z});}
+ for(const [team,list,p,to] of [[0,roster.mine,at.mine,at.theirs],[foe,roster.theirs,at.theirs,at.mine]] as const)bringPile(g,team,list,p,to);
  holdStill(roster.theirs);tellGuns(g,set,pieces(g,foe),'still');for(const q of pieces(g,0))q.quiet=true; // nobody shoots before it begins
  return roster;
 }
 function muster(g:Game,army:Army,team:number,at:Stand,toward:Stand,set:FieldSettings):Unit[]{
  const units:Unit[]=[];
- for(const gr of army.groups)if(!isGunKind(gr.type))for(let i=0;i<gr.count&&units.length<FIELD.most;i++)units.push(raise(g,gr.type,team,at.x,at.z,army.skill,set.age));
+ const flies=army.groups.flatMap(p=>{const k=p.type;return isAirKind(k)?Array.from({length:p.count},()=>k):[];}).slice(0,mostCraft);flies.forEach((k,i)=>bringCraft(g,k,team,at,toward,i));
+ for(const gr of army.groups)if(!isGunKind(gr.type)&&!isAirKind(gr.type))for(let i=0;i<gr.count&&units.length<FIELD.most;i++)units.push(raise(g,gr.type,team,at.x,at.z,army.skill,set.age));
  applyTune(g,set.tune);place(g,units,at,Math.atan2(toward.x-at.x,toward.z-at.z));head(g,units,army.skill);units.push(...bringGuns(g,army,units,team,at,toward,set));return units;
 }
+/** One more quiver for every bowman and gunner, on a cart behind the middle. */
+function bringPile(g:Game,team:number,list:readonly Unit[],at:Stand,toward:Stand){
+ const bows=list.filter(bowman).length,guns=list.filter(gunner).length;if(!bows&&!guns||team===3)return;const f=Math.atan2(toward.x-at.x,toward.z-at.z),rear=list.reduce((n,u)=>Math.max(n,-((u.x-at.x)*Math.sin(f)+(u.z-at.z)*Math.cos(f))),0)+7,p=g.nearestWalk(list[0],at.x-Math.sin(f)*rear,at.z-Math.cos(f)*rear)??at;
+ putPile(g,{team,x:p.x,z:p.z,arrows:bows*QUIVER_RULES.full,shots:guns*QUIVER_RULES.full});
+}
+/** Balloons stand behind the middle; planes come in from behind their own line. Nobody attacks before the fight begins. */
+function bringCraft(g:Game,k:AirKind,team:number,at:Stand,toward:Stand,i:number):Craft|null{
+ const f=Math.atan2(toward.x-at.x,toward.z-at.z),side=(i%2?1:-1)*(8+Math.floor(i/2)*13),back=k==='balloon'?20:30,p={x:at.x-Math.sin(f)*back+Math.cos(f)*side,z:at.z-Math.cos(f)*back-Math.sin(f)*side},c=launchCraft(g,k,team,p,f);if(c)c.quiet=true;return c;
+}
+function tellCraft(g:Game,team:number,to:Enemy){for(const c of craftOf(g,team)){delete c.quiet;if(to==='still')c.quiet=true;else if(team!==0)c.free=true;}}
 /** A leader for every company, as tried as the people behind them. The last thing they learned is left for the player to choose. */
 function head(g:Game,units:readonly Unit[],skill:number){
  tickCompanies(g,1);const seen=new Set<number>();
@@ -239,7 +256,7 @@ function raider(g:Game,u:Unit,id:number,count:number,clan:number,origin:Stand,sp
 function band(g:Game,set:FieldSettings,at:Stand,toward:Stand):Unit[]{
  const sea=set.place==='boat',count=armySize(set.armies[1]),id=g.id(),clan=set.bold===2?1:set.bold===1?3:0,origin=sea?{x:at.x+52,z:at.z+6}:at,out:Unit[]=[];
  let i=0;
- for(const gr of set.armies[1].groups)if(!isGunKind(gr.type))for(let k=0;k<gr.count&&out.length<FIELD.most;k++,i++){
+ for(const gr of set.armies[1].groups)if(!isGunKind(gr.type)&&!isAirKind(gr.type))for(let k=0;k<gr.count&&out.length<FIELD.most;k++,i++){
   const u=raise(g,gr.type,3,at.x,at.z,set.armies[1].skill,set.age),a=i*2.399963,r=Math.sqrt(i)*1.5;
   const from=!sea&&doesOf(u)!=='destructive'?BEHIND:at,spot=g.nearestWalk(u,from.x+Math.cos(a)*r*(sea?.4:1),from.z+Math.sin(a)*r)??from;raider(g,u,id,count,clan,sea?origin:from,spot,sea);
   if(sea){u.x=origin.x+Math.cos(a)*r;u.z=origin.z+Math.sin(a)*r;u.y=g.waterAt(u.x,u.z)+.16;u.haulage='canoe';}else{u.x=spot.x;u.z=spot.z;u.y=g.height(u.x,u.z);}
@@ -261,7 +278,7 @@ function holdStill(units:readonly Unit[]){units=units.filter(u=>u.gunId===undefi
 function guardTown(units:readonly Unit[]){units=units.filter(u=>!u.wallStand);dismissHost(units);for(const u of units){u.order='idle';u.stationOnArrival=undefined;u.workReason='Guarding the town';}}
 /** Tell the other side what to do, before or in the middle of the fight. Raiders only ever come to raid. */
 export function setEnemy(g:Game,set:FieldSettings,to:Enemy=set.enemy){
- const r=rosterOf(g),up=r.theirs.filter(u=>u.hp>0&&!u.prisoner);if(r.startedAt===null){r.startedAt=g.state.time;for(const q of pieces(g,0))delete q.quiet;}tellGuns(g,set,pieces(g,enemyTeam(set.place)),to);const crews=up.filter(u=>u.gunId!==undefined);if(crews.length)up.splice(0,up.length,...up.filter(u=>u.gunId===undefined));if(!up.length||enemyTeam(set.place)===3)return;
+ const r=rosterOf(g),up=r.theirs.filter(u=>u.hp>0&&!u.prisoner);if(r.startedAt===null){r.startedAt=g.state.time;for(const q of pieces(g,0))delete q.quiet;tellCraft(g,0,'hold');}tellCraft(g,enemyTeam(set.place),to);tellGuns(g,set,pieces(g,enemyTeam(set.place)),to);const crews=up.filter(u=>u.gunId!==undefined);if(crews.length)up.splice(0,up.length,...up.filter(u=>u.gunId===undefined));if(!up.length||enemyTeam(set.place)===3)return;
  if(to==='still')holdStill(up);
  else if(to==='attack'){dismissHost(up);const mine=r.mine.filter(u=>u.hp>0),at=set.place==='defend'?TOWN:mine.length?{x:mine.reduce((n,u)=>n+u.x,0)/mine.length,z:mine.reduce((n,u)=>n+u.z,0)/mine.length}:STANDS[set.place].mine;sendHost(g,up.filter(u=>!u.rout),at);}
  else if(set.place==='attack')guardTown(up);
@@ -270,11 +287,12 @@ export function setEnemy(g:Game,set:FieldSettings,to:Enemy=set.enemy){
 /** The two sides are one step from each other's throats until he moves: the first order that takes his people off their places, or a blow, begins it. */
 export function stirred(g:Game):boolean{
  const r=rosterOf(g);if(r.startedAt!==null)return true;
- return r.mine.some(u=>{const s=r.spots.get(u.id);return u.order==='attack'||!!u.assault||u.hp<u.maxHp||!!s&&Math.hypot(u.x-s.x,u.z-s.z)>6;})||r.theirs.some(u=>u.hp<u.maxHp)||pieces(g,0).some(q=>q.fired>0);
+ return r.mine.some(u=>{const s=r.spots.get(u.id);return u.order==='attack'||!!u.assault||u.hp<u.maxHp||!!s&&Math.hypot(u.x-s.x,u.z-s.z)>6;})||r.theirs.some(u=>u.hp<u.maxHp)||pieces(g,0).some(q=>q.fired>0)||craftOf(g,0).some(c=>!c.quiet);
 }
 export function beginFight(g:Game,set:FieldSettings){if(rosterOf(g).startedAt===null)setEnemy(g,set);g.state.paused=false;}
 /** More people for one side at a clicked place, before or in the middle of the fight. Returns how many came. */
 export function reinforce(g:Game,set:FieldSettings,side:0|1,type:FieldKind,count:number,at:Stand):number{
+ if(isAirKind(type)){const S=STANDS[set.place],team=side?enemyTeam(set.place):0;let n=0;for(let i=0;i<count&&craftOf(g,team).length<mostCraft;i++){const c=bringCraft(g,type,team,side?S.theirs:S.mine,side?S.mine:S.theirs,i);if(!c)break;n++;c.station={x:at.x,z:at.z};if(rosterOf(g).startedAt!==null){delete c.quiet;if(side)c.free=true;}}return n;}
  if(isGunKind(type)){let n=0;for(let i=0;i<Math.min(count,mostGuns);i++)if(bringGun(g,set,side,type,{x:at.x+(i-(Math.min(count,mostGuns)-1)/2)*7,z:at.z}))n++;return n;}
  const r=rosterOf(g),team=side?enemyTeam(set.place):0,list=side?r.theirs:r.mine,n=Math.min(count,FIELD.most-list.filter(u=>u.hp>0).length);
  if(n<=0||!g.walkable(at.x,at.z))return 0;
@@ -299,6 +317,7 @@ export function kindOfUnit(g:Game,u:Unit):FieldKind|undefined{
 /** Send some of a kind off the field, the worst hurt first. Returns how many went. */
 export function sendAway(g:Game,side:0|1,type:FieldKind,count:number):number{
  const r=rosterOf(g),key=side?'theirs':'mine',list=r[key];let gone:Unit[],n=0;
+ if(isAirKind(type)){const off=new Set(craftOf(g).filter(c=>(c.team===0)===!side&&c.kind===type).slice(0,count).map(c=>c.id));if(g.state.air)g.state.air.list=g.state.air.list.filter(c=>!off.has(c.id));return off.size;}
  if(isGunKind(type)){
   const team=side?list[0]?.team??FIELD.rival:0,pieces=(g.state.guns?.list??[]).filter(q=>q.team===team&&q.kind===type&&q.phase!=='wreck').slice(0,count),ids=new Set(pieces.map(q=>q.id));n=pieces.length;
   gone=list.filter(u=>u.gunId!==undefined&&ids.has(u.gunId));if(g.state.guns)g.state.guns.list=g.state.guns.list.filter(q=>!ids.has(q.id));
@@ -359,7 +378,8 @@ export const outOfIt=(g:Game,u:Unit):boolean=>u.hp<=0||!!u.prisoner||u.type==='w
 /** It ends only when every single fighter of one side is out of it. No clock, no early verdict. */
 export function resultOf(g:Game):Result|null{
  const r=rosterOf(g);if(r.startedAt===null)return null;
- const lost=r.mine.every(u=>outOfIt(g,u)),gone=r.theirs.every(u=>outOfIt(g,u));const town=!lost&&!gone&&fell(g,r);if(!lost&&!gone&&!town)return null;
+ // A side whose planes still fight is not beaten; balloons alone do not count.
+ const sky=(ours:boolean)=>craftOf(g).some(c=>c.kind!=='balloon'&&(c.team===0)===ours),lost=r.mine.every(u=>outOfIt(g,u))&&!sky(true),gone=r.theirs.every(u=>outOfIt(g,u))&&!sky(false);const town=!lost&&!gone&&fell(g,r);if(!lost&&!gone&&!town)return null;
  const won=lost&&gone?null:gone||town;
  return{story:story(g,won,town),won,mine:tally(g,r.mine),theirs:tally(g,r.theirs),seconds:Math.round(g.state.time-r.startedAt),why:lost&&gone?'':telling(g,won?0:1)};
 }

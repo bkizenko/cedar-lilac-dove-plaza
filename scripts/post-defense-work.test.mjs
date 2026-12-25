@@ -253,6 +253,38 @@ scenario('a replacement guard keeps custody while the former defender regains Wo
  for(const captive of captives){assert.equal(captive.prisoner.phase,'custody');assert.equal(presentPrisonerGuard(g,captive)?.id,guard.id);}
  console.log(JSON.stringify({reassignedAt,woodAt:receipt.timeSeconds,wood:receipt.amount,spears:g.tribe(0).spears,guarded:captives.length}));
 });
+scenario('a temporary escort returns the spear and delivers timber after the last prisoner dies in transit',()=>{
+ const {g:opening,u:resident,hall}=returningWoodcutter();
+ const troop=opening.spawnUnit('spearman',resident.x+1,resident.z+2,0);
+ const first=opening.spawnUnit('worker',troop.x+1,troop.z+1,1);
+ const last=opening.spawnUnit('worker',troop.x+2,troop.z+1,1);
+ troop.y=first.y=last.y=4;troop.order=first.order=last.order='hold';
+ for(const captive of [first,last])assert.equal(acceptPrisonerSurrender(opening,captive).accepted,true);
+ for(const captive of [first,last])assert.equal(opening.guardPrisoner(captive.id,resident.id).accepted,true);
+ assert.equal(releasePrisoner(opening,first.id),true);
+ assert.equal(last.prisoner.phase,'escorting');
+ assert.equal(presentPrisonerGuard(opening,last)?.id,resident.id);
+ assert.equal(resident.escortId,last.id);
+ assert.equal(opening.tribe(0).spears,0);
+ opening.applyCombatDamage(2,last,last.maxHp*3);
+ assert.equal(last.hp,0);
+ const deaths=g=>g.state.conflictJournal.recent.filter(row=>row.kind==='prisoner_death').map(row=>row.actorId);
+ assert.deepEqual(deaths(opening),[last.id]);
+
+ delete opening.state.fullAutonomy;
+ const snapshot=encodeGame(opening);validateGameSnapshotForWrite(snapshot);
+ const g=decodeGame(snapshot);g.state.paused=false;
+ g.world.heights.fill(4);g.world.rivers=[];g.world.features=[];g.dayPhase=()=>.5;g.rebuildWalk();
+ const u=g.state.units.find(person=>person.id===resident.id);
+ assert.equal(u.militia,true);assert.equal(g.tribe(0).spears,0);
+ const deathAt=g.state.time;
+ assert.ok(step(g,175,()=>g.tribe(0).wood>0),info(g,u));
+ const receipt=g.state.simulationEvents.recent.find(row=>row.kind==='cargo_delivered'&&row.actorId===u.id&&row.resource==='wood');
+ assert.ok(receipt);assert.equal(receipt.storeId,hall.id);
+ assert.equal(u.job,'wood');assert.equal(u.jobLock,true);assert.equal(u.militia,false);assert.equal(g.tribe(0).spears,1);
+ assert.deepEqual(deaths(g),[last.id]);
+ console.log(JSON.stringify({deathAt,woodAt:receipt.timeSeconds,wood:receipt.amount,spears:g.tribe(0).spears}));
+});
 scenario('after a renewed raid and Continue, a final prisoner escape preserves the temporary guard’s saved job',()=>{
  const {g:opening,u:resident,hall}=returningWoodcutter();
  const escort=opening.spawnUnit('spearman',resident.x+1,resident.z+2,0);

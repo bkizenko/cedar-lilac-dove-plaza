@@ -12,7 +12,7 @@ import {aimNow} from './arms/aim';
  * Sources and what is only a choice: docs/SHOOTING.md. What spoils an aim just now is in arms/aim.ts. */
 export const ARCHERY_RULES={
  /** share that hits with the foe right before you: a beginner, and what a master adds */close:.86,closeSkill:.1,
- /** metres at which half of those still hit: a beginner, and what a master adds */half:7,halfSkill:7.5,
+ /** metres at which half of those still hit: a beginner, and what a master adds */half:9.5,halfSkill:7.5,
  /** how much farther each weapon shoots straight */steady:{archer:1,ranger:1.15,arquebusier:.8,rifleman:2,fieldGun:2.4} as Record<string,number>,towerSteady:1.25,towerHand:.35,
  /** a foe at a run, or a rider at speed, is harder to hit */walking:.85,running:.6,riding:.4,/** share of the shots that can meet a friend in the way; the others ducked or it went by */friend:.5,friendAfter:3,/** and how hard such a one strikes */friendHurt:.7,
  /** how wide a miss falls, for each metre flown */spread:.09,/** a stray arrow strikes a foe standing this near where it falls */strayMeters:.75,

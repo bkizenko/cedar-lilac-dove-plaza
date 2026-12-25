@@ -1,0 +1,9 @@
+# Last prisoner dies in transit
+
+On `bebf1ea5`, a woodcutter fought off a raid and was already returning the village’s single borrowed spear when assigned two prisoners. The first was released and the same guard remained with the second. The controlled fixture applied lethal damage through the combat damage handler while the last prisoner was still in transit. After strict Continue, a stale escort marker caused the game to cancel the pending weapon return. The former guard reached home armed on hold, with zero spears returned and zero timber delivered over 175 game seconds.
+
+Death now clears the matching prisoner shortcut without setting a new combat or movement order. The current custody links for any surviving prisoners are kept. In the matched replay, a checkpoint taken immediately after the lethal hit restored only one casualty event. The former guard’s original locked job survived. After the death at game second 9.1, the same guard returned one spear and delivered 28 timber to the hall by second 102.2. This applies to all societies and uses the existing save fields.
+
+Run with Node 22 and `NODE_OPTIONS=--experimental-strip-types node --import ./scripts/game-loader.mjs --test --test-concurrency=1 scripts/post-defense-work.test.mjs scripts/post-defense-reload.test.mjs scripts/conflict-stand-down.test.mjs scripts/prisoner-guard-queries.test.mjs`.
+
+The original mature cooking replay remains first when the disposable Mac checkpoint is available. A read-only specialist ranked lawful integration next. The native executor requires 600 seconds of custody, available housing and no open ransom. Test partial integration and strict Continue before the final weapon return, using a valid custody timestamp. Then test a casualty during an active renewed alarm while another prisoner still needs the same guard. C00 remains open and the frozen count is 37/98.

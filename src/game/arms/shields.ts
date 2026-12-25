@@ -4,9 +4,9 @@ import {SHIELD_KINDS,type ShieldKind} from './goods';
 /** What each shield stops beyond what any shield stops, and how fast it is hacked to pieces. A hide shield is light and quick to make, wood stands longer, metal longest.
  *  melee: share of a frontal blow taken off by the shield itself. stops: share of the arrows from the front that stick in it and do no harm. wear: share of its life one ordinary blow costs. */
 export const SHIELD_RULES:Record<ShieldKind,{name:string;melee:number;stops:number;wear:number}>={
- hideShield:{name:'Hide shield',melee:0,stops:.45,wear:.02},
- woodShield:{name:'Wooden shield',melee:.05,stops:.55,wear:.011},
- bronzeShield:{name:'Metal-faced shield',melee:.1,stops:.62,wear:.006},
+ hideShield:{name:'Hide shield',melee:0,stops:.35,wear:.02},
+ woodShield:{name:'Wooden shield',melee:.05,stops:.45,wear:.011},
+ bronzeShield:{name:'Metal-faced shield',melee:.1,stops:.5,wear:.006},
 };
 export type Shield={kind:ShieldKind;condition:number};
 /** These need both hands for their weapon, or the reins. */

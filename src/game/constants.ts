@@ -433,7 +433,7 @@ export const UNITS: Record<
     hp: 58,
     speed: 5.0,
     range: 22,
-    dmg: 9,
+    dmg: 20,
     rof: 1.6,
     food: 26,
     wood: 10,

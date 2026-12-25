@@ -65,7 +65,7 @@ export class BlockCrowd{
  /** Number of a block in the table; equal blocks of different people are one. */
  part(p:RigPart,joint:number,colour:string,/** false: without its underside, for people seen from above and afar */sole=true):number{
   const r=p.rot??[0,0,0],cyl=p.shape==='cylinder',ov=p.oval??1,size=cyl?[p.size[0],p.size[1],p.size[0]*ov]:p.size,taper=cyl?[p.size[2]/(p.size[0]||1e-6),p.size[2]/(p.size[0]||1e-6)]:p.shape==='box'?p.taper??[1,1]:[1,1];
-  const prim=this.prim(p,sole||!!p.rot&&(Math.abs(p.rot[0])>.6||Math.abs(p.rot[2])>.6)),f=(x:number)=>Math.round(x*2e3)/2e3,v=[f(p.pos[0]),f(p.pos[1]),f(p.pos[2]),joint,f(size[0]),f(size[1]),f(size[2]),f(taper[0]),f(r[0]),f(r[1]),f(r[2]),0],key=prim+'|'+v.join()+'|'+f(taper[1])+colour;
+  const prim=this.prim(p,sole||p.shape!=='box'&&p.shape!=='cylinder'||cyl&&(p.sides??8)>6||!!p.rot&&(Math.abs(p.rot[0])>.6||Math.abs(p.rot[2])>.6)),f=(x:number)=>Math.round(x*2e3)/2e3,v=[f(p.pos[0]),f(p.pos[1]),f(p.pos[2]),joint,f(size[0]),f(size[1]),f(size[2]),f(taper[0]),f(r[0]),f(r[1]),f(r[2]),0],key=prim+'|'+v.join()+'|'+f(taper[1])+colour;
   let i=this.ids.get(key);if(i===undefined){i=this.ids.size;if(i>=this.partCap)this.growParts(i+1);this.ids.set(key,i);this.meta[i]=prim;const n=parseInt(colour.slice(1),16);this.T.set([...v,(n>>16&255)/255,(n>>8&255)/255,(n&255)/255,f(taper[1])],i*TEX*4);this.dirtyParts=true;}
   return i;
  }

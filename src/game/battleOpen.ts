@@ -8,12 +8,12 @@ export const fieldSettings=()=>settings;
 /** Open this field in the running game: the same engine, view and controls as a village, another world. */
 export function openField(e:Engine,set:FieldSettings=settings,look=true){
  settings=set;const at=STANDS[set.place];
- if(e.firstPerson.active)e.toggleFirstPerson();
+ if(e.firstPerson.active)e.toggleFirstPerson();const eye=e.view,was={look:eye.look.clone(),dist:eye.dist,pitch:eye.pitch,yaw:eye.yaw};
  const g=e.game;
  // Open ground takes no harm, so there only the people are set out again. Walls are built anew.
  if(g.fieldOnly&&!g.state.buildings.length&&g.fieldPlace===set.place+set.age){deployArmies(g,set);g.state.paused=false;e.view.rebuild(g);e.game.fieldMusic='pillage';}
  else{const field=buildField(set);field.fieldPlace=set.place+set.age;battleColours.set(field,{0:'#2f6fb8',[enemyTeam(set.place)]:'#b03a26'});e.mapZoom=3.2;e.beginSandbox(field);}
- e.game.clearSelect();if(!look){e.pushHud();return;} // the whole field first; a click picks a company
+ e.game.clearSelect();if(!look){eye.look.copy(was.look);eye.dist=was.dist;eye.pitch=was.pitch;eye.yaw=was.yaw;e.pushHud();return;} // the whole field first; a click picks a company
  const v=e.view,dx=at.theirs.x-at.mine.x,dz=at.theirs.z-at.mine.z;
  const far=Math.hypot(dx,dz),forwardX=dx/far,forwardZ=dz/far;
  // Look just ahead of our ranks. A wide line needs room between the orders
