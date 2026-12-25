@@ -19,7 +19,7 @@ import {individualFor,lodIndividual,roleOf,type Individual,type PeopleLook,type 
 import {carryStyleFor,quantizeChoice,type CarryChoice} from './carryStyles';
 import {carryLoadParts} from './carryLoads';
 
-export type PeopleSet='human'|'rig'|'legacy';
+export type PeopleSet='human'|'rig'|'rig0'|'legacy';
 export const PEOPLE_RULES={maxVariants:900,startCapacity:16,maxBodies:900,/** meshes unused for this many frames are kept; geometry is tiny */shadowTier:1,/** set true to switch off the people-v2 procedural life layer (breathing, sway, gestures) */noLife:false as boolean} as const;
 /** Who a team's people are: the culture that dresses them. The simulation has no civ per tribe yet, so the world adapter supplies this. */
 export type PeopleIdentity={culture:Culture;teamColor:string;affiliation?:string;/** one colour for the whole dress */uniform?:string;/** people v2: the society's PeopleLook; absent = the first rig's look */look?:PeopleLook};

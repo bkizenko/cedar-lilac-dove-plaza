@@ -11,6 +11,10 @@ import {MOTIONS,sample} from './motions';
 import {dress,sexOf,type Outfit} from './wardrobe';
 import {workFor,type WorkChoice} from './work';
 import {loadKey} from './loads';
+import {BlockStage} from '../block/stage';
+import {BlockDresser,BLOCK_STEP,type BlockDress} from '../block/dress';
+import {BODY_CLASSES} from '../characterRig';
+import {personTierAt} from '../../game/detailLevel';
 import type {Q} from './mesh';
 import {DeathTracker,activityFor,crossedImpact,queueWorkImpact,weaponOf,FLINCH,flinchWeight,type UnitLike} from '../characterAnim';
 import {clipForActivity,unitVariation,MAX_VISUAL_CYCLES_PER_SECOND,DEATH_SECONDS} from '../animationClips';
@@ -28,16 +32,17 @@ import {detailScale} from '../../game/detailLevel';
 export const HUMAN_LOD={face:8,near:22,mid:70,/** at most this many at each detail, nearest first */maxFace:7,maxNear:44,maxMid:220,/** poses a second beyond the near ring */midHz:30,farHz:12} as const;
 /** How long one action runs into the next, seconds. */
 const BLEND=.26;
-type Person={x:number;z:number;time:number;speed:number;gait:number;variation:ReturnType<typeof unitVariation>;r:number;act:string;since:number;work:number;last:number;phase:number;from:Pose;now:Pose;blend:number;posed:number;hp?:number;hitAt?:number;outfitKey:string;outfit:Outfit|null;ind:Individual|null;indKey:string;carryKey:string;carry:CarryChoice|null;load:string|null;dressed:number;show:Performer|null;up:number;side:number;slopeAt:number;seen:number;choice:WorkChoice|null};
+type Person={x:number;z:number;time:number;speed:number;gait:number;variation:ReturnType<typeof unitVariation>;r:number;act:string;since:number;work:number;last:number;phase:number;from:Pose;now:Pose;blend:number;posed:number;hp?:number;hitAt?:number;outfitKey:string;outfit:Outfit|null;ind:Individual|null;indKey:string;carryKey:string;carry:CarryChoice|null;load:string|null;dressed:number;show:Performer|null;up:number;side:number;slopeAt:number;seen:number;choice:WorkChoice|null;block:BlockDress|null;tier:number};
 const _a=newPose(),_b=newPose(),_c=newPose();
 export class HumanLayer{
- readonly stage=new HumanStage();private scene:THREE.Scene;private people=new Map<number,Person>();private world:PeopleWorld|null=null;private camera=new THREE.Vector3();private shadows=false;private frame=0;private real=0;private lastReal=0;private count=[0,0,0,0];private disposed=false;
+ readonly stage:HumanStage;private blocks:BlockDresser|null=null;private scene:THREE.Scene;private people=new Map<number,Person>();private world:PeopleWorld|null=null;private camera=new THREE.Vector3();private shadows=false;private frame=0;private real=0;private lastReal=0;private count=[0,0,0,0];private disposed=false;
  readonly deaths=new DeathTracker();nearLimit=Infinity;midLimit=Infinity;/** ground height, for feet on a slope */heightAt:((x:number,z:number)=>number)|null=null;
  stats={people:0,corpses:0,variants:0,draws:0,triangles:0,tiers:[0,0,0] as number[],fallbacks:0};
- constructor(scene:THREE.Scene){this.scene=scene;scene.add(this.stage.root);}
+ /** `blocks`: the block people of the shared rig, moved by the same motions */
+ constructor(scene:THREE.Scene,blocks=false){const st=blocks?new BlockStage():null;this.stage=st??new HumanStage();if(st)this.blocks=new BlockDresser(st.blocks);this.scene=scene;scene.add(this.stage.root);}
  get object(){return this.stage.root;}
  beginFrame(world:PeopleWorld,camera:THREE.Vector3,quality:'low'|'med'|'high',shadows:boolean){
-  this.world=world;this.camera.copy(camera);this.shadows=shadows&&quality!=='low';this.frame++;this.stage.begin();this.stage.crowd.fine=quality!=='low';const n=typeof performance!=='undefined'?performance.now()/1000:this.frame/60;this.real=Math.min(.25,n-(this.lastReal||n));this.lastReal=n;
+  this.world=world;this.camera.copy(camera);this.shadows=shadows&&quality!=='low';this.frame++;this.stage.begin();this.blocks?.begin();this.stage.crowd.fine=quality!=='low';const n=typeof performance!=='undefined'?performance.now()/1000:this.frame/60;this.real=Math.min(.25,n-(this.lastReal||n));this.lastReal=n;
   this.count=[0,0,0,0];this.stats={people:0,corpses:0,variants:0,draws:0,triangles:0,tiers:[0,0,0],fallbacks:0};this.deaths.sweep(world.aliveIds(),world.time);
   if(this.people.size>1800&&this.frame%240===0)for(const [id,p] of this.people)if(this.frame-p.seen>400)this.people.delete(id);
  }
@@ -46,10 +51,11 @@ export class HumanLayer{
   if(q===0&&c[0]>=HUMAN_LOD.maxFace*k)q=1;if(q===1&&(c[1]>=HUMAN_LOD.maxNear*k||d>=this.nearLimit&&c[1]>=40))q=2;if(q===2&&(c[2]>=HUMAN_LOD.maxMid*k))q=3;c[q]++;return q;
  }
  private person(u:UnitLike,w:PeopleWorld):Person{
-  let p=this.people.get(u.id);if(!p){const v=unitVariation(u.id);p={x:u.x,z:u.z,time:w.time,speed:Math.hypot(u.vx,u.vz),gait:v.phaseOffset,variation:v,r:(hashSeed(u.id,'way')%1000)/1000,act:'',since:0,work:0,last:0,phase:0,from:newPose(),now:newPose(),blend:1,posed:-9,outfitKey:'',outfit:null,ind:null,indKey:'',carryKey:'',carry:null,load:null,dressed:-9,show:null,up:0,side:0,slopeAt:-9,seen:0,choice:null};this.people.set(u.id,p);}
+  let p=this.people.get(u.id);if(!p){const v=unitVariation(u.id);p={x:u.x,z:u.z,time:w.time,speed:Math.hypot(u.vx,u.vz),gait:v.phaseOffset,variation:v,r:(hashSeed(u.id,'way')%1000)/1000,act:'',since:0,work:0,last:0,phase:0,from:newPose(),now:newPose(),blend:1,posed:-9,outfitKey:'',outfit:null,ind:null,indKey:'',carryKey:'',carry:null,load:null,dressed:-9,show:null,up:0,side:0,slopeAt:-9,seen:0,choice:null,block:null,tier:-1};this.people.set(u.id,p);}
   p.seen=this.frame;return p;
  }
  private wear(u:UnitLike,p:Person,cls:BodyClass,w:PeopleWorld):Outfit{
+  if(this.blocks){p.block=this.blocks.dress(u,cls,w,p.tier as 0|1|2,p.block);if(p.block.late){p.dressed=-9;p.block.late=false;}p.ind=p.block.outfit.ind??null;return p.outfit=p.block.stub;}
   const id=w.identity(u.team),look:PeopleLook=id.look??LOOKS.aureline,gear=w.gearOf(u),role:Role=w.roleOf?w.roleOf(u):roleOf({type:u.type,bodyClass:cls}),g=gear.garment,ik=id.culture.key+'|'+cls,age=w.ageOf?.(u.team)??Math.max(0,w.era);
   if(p.indKey!==ik){p.indKey=ik;p.ind=individualFor(look,id.culture.key,u.id,cls);}
   const key=ik+'|'+look.id+'|'+role+'|'+(g&&g.condition>0?g.item+Math.round(g.condition*4):'-')+'|'+(gear.fine??'')+(gear.armor&&gear.armor.condition>0?gear.armor.kind:'')+(gear.helmet?.kind??'')+'|'+w.season+age+id.teamColor+(id.uniform??'')+((u as {sex?:string}).sex??'');
@@ -64,11 +70,13 @@ export class HumanLayer{
  write(u:UnitLike,scale:readonly [number,number,number],bob:number,_brightness:number,_tint:number):boolean{
   const w=this.world;if(this.disposed||!w)return false;const cls=bodyClassFor(u,w.time),p=this.person(u,w),dist=Math.hypot(u.x-this.camera.x,u.y-this.camera.y,u.z-this.camera.z),q=this.detail(dist),now=this.lastReal,every=q<=1?0:q===2?1/HUMAN_LOD.midHz:1/HUMAN_LOD.farHz,due=!p.show||p.posed<0||now-p.posed>=every*(.85+.3*p.r)||p.show.q!==q;
   if(!due){const s=p.show!;s.x=u.x;s.y=u.y+bob;s.z=u.z;s.yaw=u.facing;s.hold=true;this.stage.person(s);this.stats.people++;this.stats.tiers[Math.min(2,Math.max(0,q-1))]++;return true;}
-  if(!p.outfit||now-p.dressed>.4){p.dressed=now;this.wear(u,p,cls,w);}
+  const tier=this.blocks?dist>=this.midLimit?2:dist<this.nearLimit?personTierAt(dist):Math.max(1,personTierAt(dist)):-1;
+  if(!p.outfit||now-p.dressed>.4||tier!==p.tier||p.block&&p.block.sets.epoch!==this.blocks!.epoch){p.tier=tier;p.dressed=now;this.wear(u,p,cls,w);}
   const o=p.outfit!,id=w.identity(u.team),look=id.look??LOOKS.aureline,gear=w.gearOf(u);
   // size: the simulation's stature with the people's and the person's own height
   const hk=look.body.height*(p.ind?.height??1)*(cls==='child'?.62:cls==='elder'?.965:o.female>.5?.945:1),// far off, a slight body is drawn broader, so that dress and work still read from the ordinary height
    far=Math.max(0,Math.min(1,(dist-22)/38))*(w.closeUp?0:1),sc:[number,number,number]=[scale[0]*hk*(1+.24*far),scale[1]*hk*(1+.08*far),scale[2]*hk*(1+.24*far)],body=scale[1]*hk*UNIT;
+  let bodyM=body;if(p.block){const k=look.body.height,h=k*(p.ind?.height??1)*(o.female>.5&&cls!=='child'?.955:1),b=(p.ind?.build??1)*k**.35;sc[0]=scale[0]*b;sc[1]=scale[1]*h;sc[2]=scale[2]*b;bodyM=sc[1]*BODY_CLASSES[cls].scale*BLOCK_STEP;}
   // ---- what the person does
   const dt=Math.max(0,Math.min(2,w.time-p.time)),moved=Math.min(6,Math.hypot(u.x-p.x,u.z-p.z)),speedUp=Math.max(1,w.timeScale??1);
   if(dt>1e-3){const v=moved/dt;p.speed+=(v-p.speed)*Math.min(1,dt/speedUp*9);}else if(this.real>0&&w.time===p.time)p.speed+=(0-p.speed)*0;
@@ -82,7 +90,7 @@ export class HumanLayer{
   if(p.blend<1)p.blend=Math.min(1,p.blend+Math.max(this.real||1/60,p.posed>0?now-p.posed:0)/BLEND);
   if(u.hp>0&&p.hp!==undefined&&p.hp-u.hp>=FLINCH.smallestLoss)p.hitAt=w.time;p.hp=u.hp;
   // phase: metres for steps, the work's own seconds for work, the reload for a blow
-  const mv=p.speed/Math.max(.2,body),stride=strideAt(mv,carry?.mass??0)*body;let phase=0;
+  const mv=p.speed/Math.max(.2,bodyM),stride=strideAt(mv,carry?.mass??0)*bodyM;let phase=0;
   if(key==='go'){const real=Math.max(dt/speedUp,1e-3);p.gait+=Math.min(moved/stride,MAX_VISUAL_CYCLES_PER_SECOND*real);phase=p.gait;}
   else if(choice.motion){const m=MOTIONS[choice.motion];if(choice.fight&&(u.rof??0)>0&&(u.cd??-1)>=0){const c=1-Math.min(1,Math.max(0,(u.cd??0)/(u.rof as number)));phase=((c+(m.hit??.5))%1+1)%1;}
    else{p.work+=dt/Math.max(1,speedUp*.5);phase=(act.productionPhase==='working'&&project?project.progress/Math.max(1,speedUp*.5):p.work)/m.period*p.variation.speed+p.variation.phaseOffset;}
@@ -99,15 +107,16 @@ export class HumanLayer{
   }
   const item=(h:string|undefined|null):Held|null=>{if(!h)return null;if(h==='standard'||h==='staff'||h==='shield')return this.emblem(h as ItemId,u,w,gear);const held=w.heldOf?.(u,h as ItemId)??null;return {id:h,skin:look.id,era:held?.era??itemEraForAge(w.era),condition:held?.condition};};
   const show=p.show={id:u.id,pieces:o.pieces[q],pose:p.now,build:o.build,female:o.female,x:u.x,y:u.y+bob,z:u.z,yaw:u.facing,scale:sc,q,toolR:carry?null:item(choice.right),toolL:carry||choice.left===null?null:item(choice.left??(shield?'shield':null)),props:q<=2&&p.blend>.5?choice.props:undefined,phase,load:choice.motion?null:p.load,hold:false,seconds:this.lastReal%10000} as Performer;
-  this.stage.person(show);this.deaths.see(u,w.time,scale[0],o.pieces[0].join(),cls,{o,sc,yaw:u.facing});this.stats.people++;this.stats.tiers[Math.min(2,Math.max(0,q-1))]++;return true;
+  if(p.block){show.blocks=carry&&!choice.motion?[p.block.sets,this.blocks!.load(quantizeChoice(carry),p.tier as 0|1|2)]:[p.block.sets];show.cls=cls;show.light=_brightness*(1-(p.ind?.dirt??0));}
+  this.stage.person(show);this.deaths.see(u,w.time,scale[0],o.pieces[0].join(),cls,{o,sc,yaw:u.facing,block:p.block,cls});this.stats.people++;this.stats.tiers[Math.min(2,Math.max(0,q-1))]++;return true;
  }
  writeCorpses(heightAt:(x:number,z:number)=>number,visible:(x:number,z:number)=>boolean){
   const w=this.world;if(!w)return;this.heightAt=heightAt;
-  for(const c of this.deaths.corpses){const s=c.snap as {o:Outfit;sc:[number,number,number]}|null;if(!s||!visible(c.x,c.z))continue;const f=this.deaths.pose(c,w.time),d=Math.hypot(c.x-this.camera.x,c.y-this.camera.y,c.z-this.camera.z),live=this.people.get(c.id),h=heightAt,a=Math.sin(c.facing),b=Math.cos(c.facing);
+  for(const c of this.deaths.corpses){const s=c.snap as {o:Outfit;sc:[number,number,number];block?:BlockDress|null;cls:BodyClass}|null;if(!s||!visible(c.x,c.z))continue;const f=this.deaths.pose(c,w.time),d=Math.hypot(c.x-this.camera.x,c.y-this.camera.y,c.z-this.camera.z),live=this.people.get(c.id),h=heightAt,a=Math.sin(c.facing),b=Math.cos(c.facing);
    const was=live?.now;sample(_c,c.clip,Math.min(1,f.age/DEATH_SECONDS));if(was&&f.age<.18)mixPose(_c,was,_c,f.age/.18);
    // a body lies along the ground
    if(f.age>.5){const e=.8,up=(h(c.x+a*e,c.z+b*e)-h(c.x-a*e,c.z-b*e))/(2*e);_c[P.bodyRot]-=Math.atan(Math.max(-.7,Math.min(.7,up)))*Math.min(1,(f.age-.5)*2);}
-   this.stage.person({id:c.id,pieces:s.o.pieces[Math.min(3,Math.max(1,d<32?1:d<78?2:3))],pose:_c,build:s.o.build,female:s.o.female,x:c.x,y:h(c.x,c.z)-f.sink,z:c.z,yaw:c.facing,scale:s.sc,q:(d<32?1:d<78?2:3) as Q,phase:0});this.stats.corpses++;}
+   this.stage.person({id:c.id,pieces:s.o.pieces[Math.min(3,Math.max(1,d<32?1:d<78?2:3))],pose:_c,build:s.o.build,female:s.o.female,x:c.x,y:h(c.x,c.z)-f.sink,z:c.z,yaw:c.facing,scale:s.sc,q:(d<32?1:d<78?2:3) as Q,phase:0,...(s.block&&this.blocks?{blocks:[this.blocks.again(s.block)],cls:s.cls,light:.9}:{})});this.stats.corpses++;}
  }
  endFrame(){const s=this.stage.end(this.shadows);this.stats.draws=s.draws;this.stats.triangles=s.triangles;this.stats.variants=s.pieces;}
  dispose(){if(this.disposed)return;this.disposed=true;this.stage.dispose();this.people.clear();}

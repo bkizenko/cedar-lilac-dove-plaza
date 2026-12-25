@@ -154,6 +154,7 @@ export function peopleOutfit(input:PeopleInput):RigOutfit{
  if(role==='child')cut={...cut,mantle:cold?cut.mantle:'none',belt:cut.belt==='wide'?'cord':cut.belt};
  if(!cold&&!seasonCold&&cut.mantle!=='none'&&role!=='ruler')cut={...cut,mantle:cut.mantle==='feather'?'feather':'none'};
  if(!g)cut={torso:'bare',hem:.3,sleeve:'none',lower:'kilt',mantle:'none',belt:'cord'};
+ if(input.woman&&bodyClass!=='child')cut={...cut,hem:Math.min(cut.hem,.13),lower:cut.lower==='kilt'?'none':cut.lower};
  const pal=paletteFor(look,ind,bodyClass,fibre,look.dyes.cloth[0]||dress.body,dress.trim||look.dyes.trim,role);
  if(!g){pal.cloth=mix(input.teamColor,pal.skin,.3);pal.cloth2=pal.cloth;}
  if(gear.fine){pal.cloth=gear.fine;pal.trim=mix(gear.fine,'#e8d8a8',.55);if(g)pal.sleeve=mix(gear.fine,pal.under,.25);} // a real bolt of dyed cloth, bought by the family

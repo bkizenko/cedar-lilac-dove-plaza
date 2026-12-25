@@ -17,9 +17,9 @@ export class HumanCrowd{
  private pieces=new Map<string,Piece>();private byDetail:Map<string,Piece>[]=[new Map(),new Map(),new Map(),new Map()];private rowOf=new Map<number,number>();private seen=new Map<number,number>();private free:number[]=[];private top=0;private frame=0;private uniforms:HumanUniforms;private mats:ReturnType<typeof humanMaterials>;
  private building=0;private dirtyPose=false;private dirtyTint=false;stats={draws:0,triangles:0,pieces:0,rows:0};
  private kind:CrowdKind;private lay:typeof ROW|ReturnType<typeof layout>;
- constructor(cap=64,kind?:CrowdKind){
+ constructor(cap=64,kind?:CrowdKind,cut=false){
   this.kind=kind??{joints:17,mesh:pieceMesh,materials:humanMaterials,tints:TINTS,name:'people'};this.lay=layout(this.kind.joints);
-  this.pose=this.tint=null as never;this.uniforms={uPose:{value:null as never},uTint:{value:null as never},uFine:{value:1}};this.grow(cap);this.mats=this.kind.materials(this.uniforms) as ReturnType<typeof humanMaterials>;this.root.name=this.kind.name+'-v3';
+  this.pose=this.tint=null as never;this.uniforms={uPose:{value:null as never},uTint:{value:null as never},uFine:{value:1}};this.grow(cap);this.mats=this.kind.materials(this.uniforms) as ReturnType<typeof humanMaterials>;if(cut){this.mats.main.flatShading=true;(this.mats.lite as THREE.MeshLambertMaterial).flatShading=true;}this.root.name=this.kind.name+'-v3';
  }
  set fine(v:boolean){this.uniforms.uFine.value=v?1:0;}
  private grow(n:number){

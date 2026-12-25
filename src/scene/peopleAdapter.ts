@@ -1,7 +1,7 @@
 /** Glue between the game and the shared character rig (src/scene only). world.ts calls four small methods; everything about
  * how a person is dressed and animated lives in characterRig / characterAnim / characterRigLayer.
  *
- * PEOPLE SETS: 'rig' (default, the Indie people the owner prefers) is the shared rigid rig; 'human' is the smooth jointed body of src/scene/human; 'legacy' is the archived original (the merged unitGeo body plus wornGarments and
+ * PEOPLE SETS: 'rig' (default) is the block people, drawn by src/scene/block and moved by the motions of src/scene/human; 'rig0' the same blocks as they were first drawn and moved; 'human' the smooth jointed body; 'legacy' is the archived original (the merged unitGeo body plus wornGarments and
  * wornArmor), kept intact and selectable. Choose with ?people=legacy|rig|human or localStorage 'hearthwild.people'. If the rig ever
  * throws while drawing, the adapter switches itself to legacy for the rest of the session rather than leave people invisible.
  *
@@ -40,8 +40,8 @@ import type {ProjectLike,UnitLike} from './characterAnim';
 import {bodyClassFor,type RigGear} from './characterRig';
 
 export function readPeopleSet():PeopleSet{
- try{const q=typeof location!=='undefined'?new URLSearchParams(location.search).get('people'):null;if(q==='legacy'||q==='rig'||q==='human')return q;if(q==='rig1')return 'rig';}catch{/* fall through */}
- try{const s=typeof localStorage!=='undefined'?localStorage.getItem('hearthwild.people'):null;if(s==='legacy'||s==='rig'||s==='human')return s;if(s==='rig1')return 'rig';}catch{/* fall through */}
+ try{const q=typeof location!=='undefined'?new URLSearchParams(location.search).get('people'):null;if(q==='legacy'||q==='rig'||q==='rig0'||q==='human')return q;if(q==='rig1')return 'rig';}catch{/* fall through */}
+ try{const s=typeof localStorage!=='undefined'?localStorage.getItem('hearthwild.people'):null;if(s==='legacy'||s==='rig'||s==='rig0'||s==='human')return s;if(s==='rig1')return 'rig';}catch{/* fall through */}
  return 'rig'; // the owner's choice, 25 December: the blocky Indie people suit this style best
 }
 /** ?people=rig1 (or localStorage 'hearthwild.people'='rig1') keeps the first rig's culture-colour look instead of the people-v2 identities. */
@@ -57,7 +57,7 @@ export const battleColours=new WeakMap<Game,Record<number,string>>();
 export class PeopleAdapter{
  v1=readRigV1();set:PeopleSet;layer:CharacterRigLayer|HumanLayer|null=null;private failed=false;private scene:THREE.Scene;private game:Game|null=null;private projects=new Map<number,ProjectLike>();private alive=new Set<number>();
  private cultures=new Map<string,ReturnType<typeof cultureForCiv>>();private world:PeopleWorld|null=null;private errors=0;
- constructor(scene:THREE.Scene,set:PeopleSet=readPeopleSet()){this.scene=scene;this.set=set;if(set!=='legacy'){try{this.layer=set==='human'?new HumanLayer(scene):new CharacterRigLayer(scene);}catch(e){this.fail(e);}}}
+ constructor(scene:THREE.Scene,set:PeopleSet=readPeopleSet()){this.scene=scene;this.set=set;if(set!=='legacy'){try{this.layer=set==='human'?new HumanLayer(scene):set==='rig'?new HumanLayer(scene,true):new CharacterRigLayer(scene);}catch(e){this.fail(e);}}}
  get active(){return this.set!=='legacy'&&!!this.layer&&!this.failed;}
  private fail(e:unknown){this.failed=true;this.set='legacy';this.layer?.dispose();this.layer=null;if(this.errors++===0)console.error('people rig disabled, legacy people restored:',e);}
  private culture(game:Game,team:number){
