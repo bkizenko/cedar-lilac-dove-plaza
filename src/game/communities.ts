@@ -1,3 +1,4 @@
+import {goTogether} from './couples';
 import {reclaimJourney} from './settlements/reclaim';
 import {reconcileResidence} from './settlements/economy';
 import {reconcileHouseholdHomes} from './settlements/householdHomes';
@@ -191,7 +192,7 @@ export function tickCommunities(g: Game, dt: number) {
       continue;
     const timber=buildingCost("townhall",g,t.id).wood||20;
     if (t.wood < timber) continue;
-    const crew = survivors
+    const crew = goTogether(survivors
       .filter(
         (u) =>
           (!mother || u.homeHall === mother.id) && // families leave the town that has outgrown itself
@@ -204,8 +205,7 @@ export function tickCommunities(g: Game, dt: number) {
           !u.expedition &&
           !u.recalled && !u.weaponWork && !u.haulageWork && !u.farmToolWork && !u.studyCrop &&
           !u.emergency,
-      )
-      .slice(0, plan?.crew ?? 3);
+      ), Math.max(2, plan?.crew ?? 3)); // husbands and wives go together (couples.ts)
     if (!crew.length) continue;
     const site = settlementSite(g, crew[0], expansion, mother);
     if (!site) continue;

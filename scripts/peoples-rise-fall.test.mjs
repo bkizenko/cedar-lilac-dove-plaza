@@ -4,7 +4,7 @@ import {seeded,world,rivals,run,extraHall} from './civs-fixture.mjs';
 import {newAbroad,seasonAbroad,repairAbroad} from '../src/game/civs/abroad.ts';
 import {peoplesRoom,roomFor} from '../src/game/civs/room.ts';
 import {landArrival} from '../src/game/civs/landing.ts';
-import {lastLeave,heirsTakeName} from '../src/game/civs/runtime.ts';
+import {lastLeave,heirsTakeName,heldBack} from '../src/game/civs/runtime.ts';
 import {rumourReport} from '../src/game/civs/rumours.ts';
 import {rulerOf} from '../src/game/rulersRuntime.ts';
 import {encodeGame,decodeGame} from '../src/game/persistence.ts';
@@ -31,7 +31,7 @@ test('the last of a starving people walk to a neighbour who has room, and an hei
  const g=world(6),s=g.state,[a,b]=rivals(g).filter(id=>g.tribe(id).alive);assert.ok(a!==undefined&&b!==undefined);if(!s.buildings.some(x=>x.team===b&&x.type==='townhall'&&x.hp>0))assert.ok(extraHall(g,b,20));
  let left=0;for(const u of s.units)if(u.team===a&&u.hp>0&&u.type!=='leader'&&++left>4)u.hp=0;run(g,1);
  const t=g.tribe(a);t.food=0;t.foodLots={};for(const id of [0,b]){g.tribe(id).food=9000;g.tribe(id).foodLots={provisions:9000};}
- const walls=s.buildings.length;const n=lastLeave(g,a);if(n){assert.ok(n<=4);for(const u of s.units.filter(u=>u.team===a&&u.hp>0&&u.type!=='leader'))assert.ok(u.scout||u.expedition||u.trade||/^Fetching our goods/.test(u.workReason),`only those out on a task may follow later: ${u.workReason}`);assert.equal(s.buildings.length,walls,'the village is left standing');}
+ const walls=s.buildings.length;const n=lastLeave(g,a);if(n){assert.ok(n<=4);for(const u of s.units.filter(u=>u.team===a&&u.hp>0&&u.type!=='leader'))assert.ok(heldBack(u),`only those bound to a task may follow later: ${u.workReason}`);assert.equal(s.buildings.length,walls,'the village is left standing');}
  else assert.ok(![0,b].some(id=>{const h=s.buildings.find(x=>x.team===id&&x.type==='townhall'&&x.hp>0),c=g.campOf(a);return h&&g.finished(h)&&!g.isFoe(a,id)&&g.popNow(id)<g.popCap(id)&&g.workBoard.connected(g,c.x,c.z,h.x,h.z);}),'nobody could take them');
  const was=t.name;ensureDecisions(g).breakaways.push({hall:1,parent:a,since:0,stage:'breakaway',pressure:1,distance:100,reasons:[],newTeam:b,resolution:'recognised'});t.alive=false;
  while(g.popNow(b)<8){const c=g.campOf(b);g.spawnUnit('worker',c.x+3,c.z+3,b);}

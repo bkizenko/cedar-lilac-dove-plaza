@@ -7,7 +7,7 @@ test('every answer is a sane number for any age, arms and temper',()=>{
 });
 test('an age does not know what was learned later',()=>{for(let age=0;age<7;age++)for(const l of lessonsFor(age,a(60,30,20,20),a(40,5,2,0))){const q=LESSONS.find(q=>q.id===l.id);assert.ok(q.from<=age&&(q.until===undefined||age<q.until));}});
 test('judgement follows the field',()=>{
- const stone=craftOf(0,a(20,8),a(20,8),.5),classic=craftOf(3,a(50,8,10),a(50,8,2),.5);assert.ok(stone.reserveShare<.02&&stone.lost>classic.lost,'a band goes home sooner and keeps nobody back');assert.ok(classic.reserveShare>.1&&classic.wingShare>stone.wingShare);
+ const stone=craftOf(0,a(20,8),a(20,8),.5),classic=craftOf(3,a(60,8,10),a(40,8,2),.5);assert.ok(stone.reserveShare<.02&&stone.lost>classic.lost,'a band goes home sooner and keeps nobody back');assert.ok(classic.reserveShare>.1&&classic.wingShare>stone.wingShare);assert.equal(craftOf(3,a(50),a(50),.5).reserveShare,0,'nobody idle in an even fight');
  const bowless=craftOf(2,a(40),a(20,20),.5),even=craftOf(2,a(40),a(40),.5);assert.ok(bowless.shoot<even.shoot&&bowless.close>even.close,'run through the arrows');
  const longbows=craftOf(4,a(15,40),a(50,4),.5);assert.ok(longbows.shoot>craftOf(4,a(50,4),a(50,4),.5).shoot*1.8,'archers hold their ground');
  const horse=craftOf(4,a(50,6),a(20,4,30),.5);assert.ok(horse.wingShare<craftOf(4,a(50,6),a(50,4),.5).wingShare,'nobody goes wide before much horse');
