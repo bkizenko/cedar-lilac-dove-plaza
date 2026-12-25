@@ -1,0 +1,8 @@
+typecheck	ok
+character-rig-layer.test.mjs	ok	# pass 5
+people-choice.test.mjs	ok	# pass 7
+people-planted-legs.test.mjs	ok	# pass 4
+people-adapter.test.mjs	ok	# pass 3
+people-human.test.mjs	ok	# pass 5
+character-anim.test.mjs	ok	# pass 9
+people-terrain-integration.test.mjs	ok	# pass 5
