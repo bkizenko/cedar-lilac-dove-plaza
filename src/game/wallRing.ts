@@ -76,3 +76,28 @@ export function gateTraffic(g:Game,team:number,loop:readonly P[],c:P,o:{hull?:re
  // the same use spread to the two neighbours, so a gate sits in the middle of a busy stretch rather than at its edge
  return traffic.map((v,k)=>v+.5*(traffic[(k+1)%n]+traffic[(k+n-1)%n]));
 }
+/** Can people walk through a gate on cell k? Only where the line runs straight past it (a gate on a corner has wall behind it) and there is ground to walk on both sides. */
+export function throughway(g:Game,cells:readonly P[],k:number,/** 'line': only ask that the line is straight */ask:'line'|'ground'='ground'):boolean{
+ const n=cells.length,a=cells[(k+n-1)%n],b=cells[k],c=cells[(k+1)%n],alongX=a.z===b.z&&c.z===b.z,alongZ=a.x===b.x&&c.x===b.x;if(!alongX&&!alongZ)return false;if(ask==='line')return true;
+ const [dx,dz]=alongX?[0,1]:[1,0];
+ for(const side of [-1,1]){const x=b.x+dx*side*RING_CELL,z=b.z+dz*side*RING_CELL;if(cells.some(o=>o!==b&&Math.abs(o.x-x)<1&&Math.abs(o.z-z)<1)||!g.walkable(b.x+dx*side*3,b.z+dz*side*3)||!g.walkable(x,z)||!g.walkable(b.x+dx*side*6,b.z+dz*side*6))return false;}
+ return true;
+}
+/** A town whose wall has shut its own people out, or in, opens it: the stretch between the hall and those cut off comes down and is marked for a gate. Null when nobody is cut off or no
+ *  stretch would help. Without this a village with bread on both sides of its wall starves. */
+export function openWay(g:Game,team:number,cells:LoopCell[],hall:P):number|null{
+ const door=[3,5,7,9].flatMap(r=>Array.from({length:12},(_,i)=>({x:hall.x+Math.cos(i*Math.PI/6)*r,z:hall.z+Math.sin(i*Math.PI/6)*r}))).find(p=>g.walkable(p.x,p.z)&&insideLoop(cells,p.x,p.z));if(!door)return null;
+ const joined=(x:number,z:number,p:P=door)=>g.workBoard.connected(g,p.x,p.z,x,z);
+ const away=g.state.units.filter(u=>u.team===team&&u.hp>0&&!u.prisoner&&g.walkable(u.x,u.z)&&Math.hypot(u.x-hall.x,u.z-hall.z)<160&&!insideLoop(cells,u.x,u.z)&&!joined(u.x,u.z));
+ if(away.length<2)return null;
+ let best=-1,most=0;
+ for(let k=0;k<cells.length;k++){
+  if(cells[k].k==='n'||!throughway(g,cells,k))continue;
+  const b=g.state.buildings.find(b=>b.team===team&&b.hp>0&&WALL_TYPES.has(b.type)&&cellKey(b.x,b.z)===cellKey(cells[k].x,cells[k].z));if(!b||b.type==='gate')continue;
+  const alongX=cells[(k+1)%cells.length].z===cells[k].z,[dx,dz]=alongX?[0,4]:[4,0],p={x:b.x+dx,z:b.z+dz},q={x:b.x-dx,z:b.z-dz},inP=joined(p.x,p.z),inQ=joined(q.x,q.z);if(inP===inQ)continue;
+  const out=inP?q:p,helped=away.filter(u=>joined(u.x,u.z,out)).length;if(helped>most){most=helped;best=k;}
+ }
+ if(best<0)return null;
+ const b=g.state.buildings.find(b=>b.team===team&&b.hp>0&&WALL_TYPES.has(b.type)&&cellKey(b.x,b.z)===cellKey(cells[best].x,cells[best].z))!;
+ b.hp=0;b.dismantled=true;cells[best].k='g';g.state.walkDirty=true;g.workBoard.reset();return most;
+}

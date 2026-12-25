@@ -1,0 +1,9 @@
+before · exit 1
+{"time":4937.100000000356,"wave":6,"borrowed":[3539,5528,3374],"returned":[3539,5528,3374],"batches":[5528],"pending":[],"delivered":[]}
+{"time":5071.600000000356,"wave":7,"borrowed":[5631,3539,5529],"returned":[5631,3539,5529],"batches":[],"pending":[],"delivered":[]}
+AssertionError [ERR_ASSERTION]: no production or gathering receipt for wave
+after · exit 1
+{"time":4937.100000000356,"wave":6,"borrowed":[3539,5528,3374],"returned":[3539,5528,3374],"batches":[5528],"pending":[],"delivered":[]}
+{"time":5071.600000000356,"wave":7,"borrowed":[5631,3539,5529],"returned":[5631,3539,5529],"batches":[3539],"pending":[],"delivered":[]}
+{"followWork":true,"start":5071.600000000356,"end":5251.690000000367,"delivered":false,"wave":7}
+AssertionError [ERR_ASSERTION]: no fresh local load

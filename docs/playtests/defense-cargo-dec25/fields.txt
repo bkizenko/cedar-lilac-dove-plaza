@@ -1,0 +1,25 @@
+Before farm observation
+not ok 3 - farm observations include only the food harvested this tick and exclude raw sheaves
+
+After farm observation
+ok 1 - quarry records each new increment after extraction, including a short final dig, never old stone
+ok 2 - cargo diagnostics follow borrowers after a new call and keep failed unloads separate from actual receipts
+ok 3 - farm observations include only the food harvested this tick and exclude raw sheaves
+ok 4 - an actual defender returns the spear, fells timber and delivers it with and without observation
+ok 5 - an old load, missing return, different actor, different store, changed load or renewed call earns no result
+ok 6 - work assigned after unloading is distinct from the job that produced the receipt
+ok 7 - resuming at a prior journal cursor still detects missed events
+ok 8 - only the interrupted batch and original maker qualify after a weapon return
+ok 9 - a completed interrupted batch releases only its own temporary lock before new gathering
+ok 10 - partial sheaves travel once, persist in transit and clear only on real delivery
+ok 11 - last row and a blocked route retain sheaves, report a real remedy and recover
+ok 12 - delivery distinguishes picked food from finished meals and does not send an empty worker
+ok 13 - busy workers, neighbouring fields, other halls, guards and cargo stay protected
+ok 14 - real Worker validates orders and saves a loading crew without granting stock
+ok 15 - the alarm waits for the last attacking raider, even after another band withdraws alive
+ok 16 - two Iron Age towns resume food deliveries after successive raids with Auto off
+ok 17 - two Iron Age towns resume food deliveries after successive raids with Auto on
+# tests 17
+# pass 17
+# fail 0
+# skipped 0

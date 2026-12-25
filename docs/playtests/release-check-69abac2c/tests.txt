@@ -1,0 +1,263 @@
+TAP version 13
+# (node:42417) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: the field page cannot reach the real village: every store is swapped for paper, and the page stays shut when that fails
+ok 1 - the field page cannot reach the real village: every store is swapped for paper, and the page stays shut when that fails
+  ---
+  duration_ms: 1.038208
+  type: 'test'
+  ...
+# Subtest: the swap comes before every other import of the page, the page is the game itself and checks it, and the engine it starts never saves
+ok 2 - the swap comes before every other import of the page, the page is the game itself and checks it, and the engine it starts never saves
+  ---
+  duration_ms: 7.6855
+  type: 'test'
+  ...
+# Subtest: every place sets out two armies that can reach each other, his picked and ready, and nobody moves until he does
+ok 3 - every place sets out two armies that can reach each other, his picked and ready, and nobody moves until he does
+  ---
+  duration_ms: 3586.7985
+  type: 'test'
+  ...
+# Subtest: they fight under the game's own orders, and nothing of village life happens
+ok 4 - they fight under the game's own orders, and nothing of village life happens
+  ---
+  duration_ms: 982.188417
+  type: 'test'
+  ...
+# Subtest: a village keeps its own clock: the field step is only for a field
+ok 5 - a village keeps its own clock: the field step is only for a field
+  ---
+  duration_ms: 391.541875
+  type: 'test'
+  ...
+# Subtest: more people can join either side where he points, never past the limit
+ok 6 - more people can join either side where he points, never past the limit
+  ---
+  duration_ms: 421.566334
+  type: 'test'
+  ...
+# Subtest: a dial bends the numbers from the same start every time and back to the game exactly
+ok 7 - a dial bends the numbers from the same start every time and back to the game exactly
+  ---
+  duration_ms: 414.384
+  type: 'test'
+  ...
+# Subtest: 200 a side stand in companies side by side with their bows behind them
+ok 8 - 200 a side stand in companies side by side with their bows behind them
+  ---
+  duration_ms: 402.316958
+  type: 'test'
+  ...
+# Subtest: his first move is the signal: a step off the place or an attack begins it, picking and looking do not
+ok 9 - his first move is the signal: a step off the place or an attack begins it, picking and looking do not
+  ---
+  duration_ms: 818.064459
+  type: 'test'
+  ...
+# Subtest: the other side does what he sets, at any moment: stands still, holds its ground, attacks
+ok 10 - the other side does what he sets, at any moment: stands still, holds its ground, attacks
+  ---
+  duration_ms: 536.058792
+  type: 'test'
+  ...
+# Subtest: it ends only when every fighter of one side is dead, taken or gone from the field; a runner who finds heart is still in it
+ok 11 - it ends only when every fighter of one side is dead, taken or gone from the field; a runner who finds heart is still in it
+  ---
+  duration_ms: 1093.445792
+  type: 'test'
+  ...
+# (node:42418) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: oversize slots keep the village open at update
+ok 12 - oversize slots keep the village open at update
+  ---
+  duration_ms: 0.496667
+  type: 'test'
+  ...
+# Subtest: structural bands stay earth toned across cultures
+ok 13 - structural bands stay earth toned across cultures
+  ---
+  duration_ms: 73.177708
+  type: 'test'
+  ...
+# Subtest: publishing preserves old hashed assets for an open village and never overwrites new ones
+ok 14 - publishing preserves old hashed assets for an open village and never overwrites new ones
+  ---
+  duration_ms: 514.386459
+  type: 'test'
+  ...
+# Subtest: static assets stay inside a release, even with encoded traversal or malformed URLs
+ok 15 - static assets stay inside a release, even with encoded traversal or malformed URLs
+  ---
+  duration_ms: 0.400667
+  type: 'test'
+  ...
+# Subtest: the production adapter serves real asset types, rejects missing bundles and forwards SSR methods/body
+ok 16 - the production adapter serves real asset types, rejects missing bundles and forwards SSR methods/body
+  ---
+  duration_ms: 9.074833
+  type: 'test'
+  ...
+# Subtest: score streams support Safari byte probes, suffix ranges, HEAD and invalid ranges
+ok 17 - score streams support Safari byte probes, suffix ranges, HEAD and invalid ranges
+  ---
+  duration_ms: 3.623834
+  type: 'test'
+  ...
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# (node:42436) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: an occupied village slot is never mistaken for an empty profile when its contents cannot load
+ok 18 - an occupied village slot is never mistaken for an empty profile when its contents cannot load
+  ---
+  duration_ms: 4.507375
+  type: 'test'
+  ...
+# Subtest: a genuinely empty profile and an isolated Test Lab save do not count as a real village
+ok 19 - a genuinely empty profile and an isolated Test Lab save do not count as a real village
+  ---
+  duration_ms: 0.099584
+  type: 'test'
+  ...
+# Subtest: the real startup guard refuses to reset or replace an unreadable held village
+ok 20 - the real startup guard refuses to reset or replace an unreadable held village
+  ---
+  duration_ms: 0.688
+  type: 'test'
+  ...
+# [hearthwild save] rejected: missing state field seed
+# [hearthwild save] rejected: missing state field time
+# [hearthwild save] rejected: missing state field age
+# [hearthwild save] rejected: missing state field tribes
+# [hearthwild save] rejected: missing state field units
+# [hearthwild save] rejected: missing state field buildings
+# [hearthwild save] rejected: missing state field trees
+# [hearthwild save] rejected: missing state field stones
+# [hearthwild save] rejected: missing state field forage
+# [hearthwild save] rejected: missing state field fish
+# [hearthwild save] rejected: missing state field copper
+# [hearthwild save] rejected: missing state field iron
+# [hearthwild save] rejected: missing state field projectiles
+# [hearthwild save] rejected: missing state field floaters
+# [hearthwild save] rejected: missing state field particles
+# [hearthwild save] rejected: missing state field selBld
+# [hearthwild save] rejected: missing state field paused
+# [hearthwild save] rejected: missing state field speed
+# [hearthwild save] rejected: missing state field ended
+# [hearthwild save] rejected: missing state field endReason
+# [hearthwild save] rejected: missing state field banner
+# [hearthwild save] rejected: missing state field bannerT
+# [hearthwild save] rejected: missing state field placing
+# [hearthwild save] rejected: missing state field placeIssue
+# [hearthwild save] rejected: missing state field nextId
+# [hearthwild save] rejected: missing state field walkDirty
+# [hearthwild save] rejected: missing state field agePicks
+# [hearthwild save] rejected: missing state field pendingAge
+# [hearthwild save] rejected: missing state field event
+# [hearthwild save] rejected: missing state field eventT
+# [hearthwild save] rejected: missing state field weather
+# [hearthwild save] rejected: missing state field weatherT
+# [hearthwild save] rejected: missing state field birthT
+# [hearthwild save] rejected: missing state field marketT
+# [hearthwild save] rejected: missing state field deals
+# [hearthwild save] rejected: missing state field raidT
+# [hearthwild save] rejected: missing state field wildlife
+# [hearthwild save] rejected: missing state field routes
+# [hearthwild save] rejected: missing state field routeOffer
+# [hearthwild save] rejected: missing state field routeOfferT
+# [hearthwild save] rejected: missing state field routePopups
+# [hearthwild save] rejected: missing state field yearOffset
+# [hearthwild save] rejected: missing state field raidWave
+# [hearthwild save] rejected: missing state field regions
+# [hearthwild save] rejected: missing state field richRes
+# [hearthwild save] rejected: missing state field harvestDay
+# [hearthwild save] rejected: missing state field yieldT
+# [hearthwild save] repaired non-finite state.eventT
+# [hearthwild save] rejected: non-finite state.time
+# [hearthwild save] rejected: non-finite number field hp
+# (node:42453) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: the saved sample itself loads (precondition)
+ok 21 - the saved sample itself loads (precondition)
+  ---
+  duration_ms: 2425.276583
+  type: 'test'
+  ...
+# Subtest: every blank() state field outside the frozen required list loads from an older save that lacks it
+ok 22 - every blank() state field outside the frozen required list loads from an older save that lacks it
+  ---
+  duration_ms: 2548.060625
+  type: 'test'
+  ...
+# Subtest: every blank() default field is recorded in REQUIRED_STATE_FIELDS or fills in on load
+ok 23 - every blank() default field is recorded in REQUIRED_STATE_FIELDS or fills in on load
+  ---
+  duration_ms: 1809.196292
+  type: 'test'
+  ...
+# Subtest: units: every optional per-entity field loads when absent (new fields need a default)
+ok 24 - units: every optional per-entity field loads when absent (new fields need a default)
+  ---
+  duration_ms: 1601.178375
+  type: 'test'
+  ...
+# Subtest: buildings: every optional per-entity field loads when absent (new fields need a default)
+ok 25 - buildings: every optional per-entity field loads when absent (new fields need a default)
+  ---
+  duration_ms: 504.025709
+  type: 'test'
+  ...
+# Subtest: trees: every optional per-entity field loads when absent (new fields need a default)
+ok 26 - trees: every optional per-entity field loads when absent (new fields need a default)
+  ---
+  duration_ms: 88.148208
+  type: 'test'
+  ...
+# Subtest: tribes: every optional per-entity field loads when absent (new fields need a default)
+ok 27 - tribes: every optional per-entity field loads when absent (new fields need a default)
+  ---
+  duration_ms: 925.719625
+  type: 'test'
+  ...
+# Subtest: wildlife: every optional per-entity field loads when absent (new fields need a default)
+ok 28 - wildlife: every optional per-entity field loads when absent (new fields need a default)
+  ---
+  duration_ms: 130.65075
+  type: 'test'
+  ...
+# Subtest: a non-finite top-level timer is repaired, a non-finite clock is a specific named rejection
+ok 29 - a non-finite top-level timer is repaired, a non-finite clock is a specific named rejection
+  ---
+  duration_ms: 86.085333
+  type: 'test'
+  ...
+# Subtest: a rejection names the check and never a person: reason text is specific
+ok 30 - a rejection names the check and never a person: reason text is specific
+  ---
+  duration_ms: 41.25975
+  type: 'test'
+  ...
+1..30
+# tests 30
+# suites 0
+# pass 30
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 24071.024458

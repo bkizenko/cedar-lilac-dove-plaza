@@ -21,8 +21,11 @@ import {villagePersonality} from '../villagePersonality';
 import {mayLeave} from '../autoWorth';
 import {yearSecondsOf} from '../calendarPacing';
 import {soughtAmount} from '../strategy/sought';
-import {loadOf,holdLoads} from '../shipHold';
-import {courseTo,handsFor,voyageSeconds,idleHulls,joinedByLand} from '../tradeByWater';
+import {VOYAGES_MOST,loadOf,holdLoads} from '../shipHold';
+import {courseTo,handsFor,idleHulls,joinedByLand,voyageSeconds} from '../tradeByWater';
+import {portBlockaded} from '../navalPorts';
+import {seaLosses} from '../sea/losses';
+import type {Riverboat} from '../boats';
 import {roadJoins} from '../routeWear';
 import {tripSeconds} from '../forces/pace';
 import {UNITS} from '../constants';
@@ -95,7 +98,7 @@ export function gainOf(s:Sheet,k:GoodKind,q:number,dish?:FoodKind):number{const 
 /** What giving `q` away costs them. */
 export function costOf(s:Sheet,k:GoodKind,q:number,dish?:FoodKind):number{const r=s.rows.get(k);return r?between(r,Math.max(0,r.stock-q),r.stock)*(k==='food'?dishWorth(dish):1):Infinity;}
 export type Side={kind:GoodKind;amount:number;dish?:FoodKind};
-export type Bargain={from:number;to:number;give:Side;get:Side;/** people who carry */carriers:number;/** seconds there and back */seconds:number;/** work saved, for each */gainFrom:number;gainTo:number;bond:number;standing?:true};
+export type Bargain={from:number;to:number;give:Side;get:Side;/** people who carry */carriers:number;/** seconds there and back */seconds:number;/** work saved, for each */gainFrom:number;gainTo:number;bond:number;standing?:true;/** goes by ship, in so many voyages */water?:true;voyages?:number};
 /** The trip: hands away and how long. */
 export function tripOf(g:Game,from:number,to:number,site:{x:number;z:number}){
  const h=g.campOf(from),d=Math.hypot(h.x-site.x,h.z-site.z),bond=bondOf(g,from,to),land=joinedByLand(g,from,site);
@@ -106,39 +109,52 @@ export function tripOf(g:Game,from:number,to:number,site:{x:number;z:number}){
  const way=land?tripSeconds(g,'person',h.x,h.z,site.x,site.z,.8)+tripSeconds(g,'person',site.x,site.z,h.x,h.z,.8):0;
  return{bond,seconds:(land?way*COMMERCE.detour/speed+COMMERCE.handling:sail+COMMERCE.handling)*(1-COMMERCE.known*bond),rooms:hulls.map(holdLoads),hands:hulls.map(handsFor)};
 }
+/** The same trade by ship: a few hands move a whole hold, there and back as often as the bargain asks. `hull` may be one that is only thought of yet. */
+type Sail={room:number;crew:number;once:number;risk:number};
+function sailOf(g:Game,from:number,to:number,site:{x:number;z:number},hull:Riverboat|undefined):Sail|null{
+ if(!hull||portBlockaded(g,from)||portBlockaded(g,to))return null;const place={team:to,x:site.x,z:site.z},c=courseTo(g,from,hull,place);if(!c)return null;
+ const room=holdLoads(hull),crew=Math.max(2,Math.min(handsFor(hull),Math.ceil(room/6))),once=voyageSeconds(g,from,hull,c,place,room,crew).total;
+ return Number.isFinite(once)?{room,crew,once,risk:seaLosses(g,from)>0?.35:.05}:null;
+}
 function crewCaps(g:Game,s:Sheet,k:GoodKind,n:number){let l=s.carriers.get(k);if(!l)s.carriers.set(k,l=carriersAtHand(g,s.team,k,COMMERCE.friends));let c=0;for(let i=0;i<Math.min(n,l.length);i++)c+=l[i];return c;}
-type Options={get?:GoodKind;give?:GoodKind;/** how many are asked for */want?:number;/** the buyer has set out for this one thing and will pay for it */firm?:boolean};
+type Options={get?:GoodKind;give?:GoodKind;/** how many are asked for */want?:number;/** the buyer has set out for this one thing and will pay for it */firm?:boolean;/** reckon with this ship, not with those lying at the quay */hull?:Riverboat};
 /** The best bargains `from` could carry to `to`, best first; empty when no load pays for the walk. */
 export function bargains(g:Game,from:number,to:number,o:Options={},most=1):Bargain[]{
- const site=knownSettlementSite(g,to,from);if(!site||from===to||g.isFoe(from,to))return[];const trip=tripOf(g,from,to,site);if(!trip)return[];
- const A=sheetOf(g,from),B=sheetOf(g,to),C=COMMERCE,route=standingRoute(g,from,to);
- const sea=trip.rooms.length>0,fleet=(n:number)=>trip.hands.slice(0,n).reduce((a,b)=>a+b,0),spare=A.adults-TRADE_NEEDS_RULES.minimumHomeAdults;
- const top=sea?spare:Math.min(Math.round(C.strangers+(C.friends-C.strangers)*trip.bond),Math.max(1,Math.floor(A.adults*C.away)),spare);if(top<1)return[];
- // by water: as many ships as pay, each with her hands; one ship goes even short-handed
- const all=(sea?trip.rooms.map((_,i)=>i===0?Math.min(fleet(1),top):fleet(i+1)):[1,2,3,5,8,12]).filter(n=>n<=top),crews=all.filter(n=>mayLeave(g,from,240,n,trip.seconds)),hungry=all.filter(n=>n<=3);if(!all.length)return[]; // in want, a few may still go for food
- const risk=observedRisk(g,from,to,site,40).risk,guards=sea?0:escortsForRisk(risk/villagePersonality(g,from).boldness),talk=C.talk*(1-trip.bond*.7);
+ const site=knownSettlementSite(g,to,from);if(!site||from===to||g.isFoe(from,to))return[];const trip=tripOf(g,from,to,site),foot=!!trip&&!trip.rooms.length&&!o.hull,ships=o.hull?[o.hull]:idleHulls(g,from).slice(0,8),sail=sailOf(g,from,to,site,ships[0]);if(!foot&&!sail)return[];
+ const A=sheetOf(g,from),B=sheetOf(g,to),C=COMMERCE,route=standingRoute(g,from,to),bond=bondOf(g,from,to);
+ const risk=observedRisk(g,from,to,site,40).risk,guards=escortsForRisk(risk/villagePersonality(g,from).boldness),talk=C.talk*(1-bond*.7);
+ /** The ways the goods could go: so many people on foot, or a ship in so many voyages. */
+ type Mode={n:number;seconds:number;work:number;risk:number;cap:(k:GoodKind)=>number;/** in want, a few may still go for food */hungry?:true;voyages?:number};
+ const modes:Mode[]=[],spareHands=A.adults-TRADE_NEEDS_RULES.minimumHomeAdults;
+ if(foot){const top=Math.min(Math.round(C.strangers+(C.friends-C.strangers)*bond),Math.max(1,Math.floor(A.adults*C.away)),spareHands),all=[1,2,3,5,8,12].filter(n=>n<=top),free=all.filter(n=>mayLeave(g,from,240,n,trip!.seconds));
+  for(const n of free.length?free:all.filter(n=>n<=3))modes.push({n,seconds:trip!.seconds,work:(n+guards)*trip!.seconds,risk,cap:k=>crewCaps(g,A,k,n),...(free.length?{}:{hungry:true as const})});}
+ // one ship may go short-handed; when there are several the cargo is shared among them and home the sooner
+ const crew=sail?Math.min(sail.crew,spareHands):0;
+ if(sail&&crew>0&&(o.hull||mayLeave(g,from,240,crew,sail.once)))for(const v of [1,2,4,8,VOYAGES_MOST]){const known=1-C.known*bond;modes.push({n:crew,seconds:(sail.once*Math.ceil(v/ships.length)+C.handling)*known,work:crew*(sail.once*v+C.handling)*known,risk:sail.risk,voyages:v,cap:k=>Math.floor(sail.room*v*loadOf(k))});}
+ if(!modes.length)return[];
  type Ware={k:GoodKind;dish?:FoodKind;spare:number};
  const wares=(s:Sheet,d:Sheet):Ware[]=>{const out:Ware[]=[];for(const [k,r] of s.rows){const lot=TRADE_GOODS[k].lot;if(r.spare<lot)continue;const want=d.rows.get(k);if(!want||want.room<lot&&!(o.firm&&d===A&&k===o.get))continue;out.push({k,spare:r.spare});
   if(k==='food')for(const x of s.dishes)out.push({k,dish:x.kind,spare:Math.min(r.spare,x.n)});}return out;};
  const gives=wares(A,B).filter(w=>!o.give||w.k===o.give),gets=wares(B,A).filter(w=>!o.get||w.k===o.get),found:(Bargain&{score:number})[]=[];
  // a thing that is only bought because it was sent for is worth its price to the buyer even if the stores look full of nothing like it
  const sent=(k:GoodKind,q:number,dish?:FoodKind)=>o.firm&&k===o.get?Math.max(gainOf(A,k,q,dish),A.rows.get(k)!.unit*1.5*Math.min(q,o.want??q)):gainOf(A,k,q,dish);
- const cap=(k:GoodKind,n:number)=>sea?Math.floor(trip.rooms.slice(0,Math.max(1,trip.rooms.findIndex((_,i)=>fleet(i+1)>=n)+1)).reduce((a,b)=>a+b,0)*loadOf(k)):crewCaps(g,A,k,n);
+ const foodCap=(k:GoodKind,m:Mode)=>k==='food'&&m.voyages?200:Infinity;
  for(const x of gives)for(const y of gets){if(x.k===y.k)continue;let best:(Bargain&{score:number})|undefined;
-  const wantB=B.rows.get(x.k)!,wantA=A.rows.get(y.k)!,limB=Math.ceil(wantB.room),limA=Math.ceil(Math.max(wantA.room,o.firm?o.want??0:0)),foodCap=(k:GoodKind)=>k==='food'&&sea?200:Infinity;
-  for(const n of y.k==='food'&&!crews.length?hungry:crews)for(const part of [1,.6,.35]){
-   const maxGive=Math.floor(Math.min(x.spare,cap(x.k,n),limB,foodCap(x.k))*part),maxGet=Math.floor(Math.min(y.spare,cap(y.k,n),limA,foodCap(y.k))*part);
+  const wantB=B.rows.get(x.k)!,wantA=A.rows.get(y.k)!,limB=Math.ceil(wantB.room),limA=Math.ceil(Math.max(wantA.room,o.firm?o.want??0:0));let full=false;
+  for(const m of modes){if(m.hungry&&y.k!=='food'||m.voyages&&m.voyages>1&&full)continue;if(m.voyages)full=m.cap(x.k)>=Math.min(x.spare,limB,foodCap(x.k,m))&&m.cap(y.k)>=Math.min(y.spare,limA,foodCap(y.k,m)); // one more voyage would carry nothing
+  for(const part of [1,.6,.35]){
+   const maxGive=Math.floor(Math.min(x.spare,m.cap(x.k),limB,foodCap(x.k,m))*part),maxGet=Math.floor(Math.min(y.spare,m.cap(y.k),limA,foodCap(y.k,m))*part);
    if(maxGive<TRADE_GOODS[x.k].lot||maxGet<TRADE_GOODS[y.k].lot)continue;
-   const net=(p:number,q:number)=>{const load=costOf(A,x.k,p,x.dish);return{a:sent(y.k,q,y.dish)-load-(n+guards)*trip.seconds-talk-risk*.2*(load+costOf(B,y.k,q,y.dish)),b:gainOf(B,x.k,p,x.dish)-costOf(B,y.k,q,y.dish)-talk};};
+   const net=(p:number,q:number)=>{const load=costOf(A,x.k,p,x.dish);return{a:sent(y.k,q,y.dish)-load-m.work-talk-m.risk*.2*(load+costOf(B,y.k,q,y.dish)),b:gainOf(B,x.k,p,x.dish)-costOf(B,y.k,q,y.dish)-talk};};
    let p=maxGive,q=maxGet,v=net(p,q);
    // share the gain: whoever comes off worse gives less, until both have about the same
    if(Math.abs(v.a-v.b)>1){const less=v.a<v.b,limit=less?TRADE_GOODS[x.k].lot:TRADE_GOODS[y.k].lot;let lo=limit,hi=less?p:q;
     for(let i=0;i<9&&hi-lo>.5;i++){const mid=(lo+hi)/2,w=less?net(mid,q):net(p,mid);if(less?w.a<w.b:w.b<w.a)hi=mid;else lo=mid;}
     const at=Math.max(limit,Math.round((lo+hi)/2));if(less)p=at;else q=at;v=net(p,q);}
-   const floor=Math.max(C.least,C.share*trip.seconds);if(v.a<(o.firm?0:floor)||v.b<C.least*.5)continue;
+   const floor=Math.max(C.least,C.share*(m.voyages?sail!.once:m.seconds));if(v.a<(o.firm?0:floor)||v.b<C.least*.5)continue;
    const same=route&&(route.from===from&&route.give===x.k&&route.get===y.k),score=(Math.min(v.a,v.b)+.15*(v.a+v.b))*(same?1.3:1);
-   if(!best||score>best.score)best={from,to,give:{kind:x.k,amount:p,...(x.dish?{dish:x.dish}:{})},get:{kind:y.k,amount:q,...(y.dish?{dish:y.dish}:{})},carriers:n,seconds:Math.round(trip.seconds),gainFrom:Math.round(v.a),gainTo:Math.round(v.b),bond:trip.bond,...(same?{standing:true as const}:{}),score};
-  }
+   if(!best||score>best.score)best={from,to,give:{kind:x.k,amount:p,...(x.dish?{dish:x.dish}:{})},get:{kind:y.k,amount:q,...(y.dish?{dish:y.dish}:{})},carriers:m.n,seconds:Math.round(m.seconds),gainFrom:Math.round(v.a),gainTo:Math.round(v.b),bond,...(m.voyages?{water:true as const,voyages:m.voyages}:{}),...(same?{standing:true as const}:{}),score};
+  }}
   if(best)found.push(best);}
  found.sort((a,b)=>b.score-a.score||TRADE_GOODS[b.give.kind].worth-TRADE_GOODS[a.give.kind].worth);
  return found.slice(0,most).map(({score:_s,...b})=>b);

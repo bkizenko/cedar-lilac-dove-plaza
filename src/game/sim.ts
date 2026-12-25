@@ -7,7 +7,7 @@ import {restoreReportedDeaths} from './deathCause';
 import {markFatal,collapseSummary} from './losses';
 import {simulationSpeed} from './simulationSpeed';
 import {residentHall} from './settlements/economy';
-import {autoGuardWanted,reviewStandingGuard} from './autoDefence';
+import {autoGuardWanted,reviewStandingGuard,spareHand} from './autoDefence';
 import {releaseGuardDuty} from './guardDuty';
 import {tickAdvisors} from './advisors';
 import {productionOwnershipIssue} from './productionOwnership';
@@ -26,6 +26,7 @@ import {treeApproach} from "./treeApproach";
 import {siteReachable} from "./settlements/siteReach";
 import {startManualHall,cancelManualHall} from "./settlements/manualHall";
 import {dispatchHarvest,returnHallCarrier} from "./settlements/levy";
+import {keepAtTown,eatAtTowns,townRunAI,cancelTownRun} from "./settlements/townRuns";
 import {settleAtWorkface} from './workFace';
 import {loadProgress} from './loadProgress';
 import {ageHas,ageSlotFor,ageChoiceFor,rollAgeBenefits} from './ageBenefits';
@@ -214,6 +215,7 @@ import {tickCaravanRoutes,recordCaravanDelivery,waitForCaravan} from './caravanR
 import {availableToPlanner,hasTaskCommitment} from './workCommitments';
 import {acceptWorkerCommand,resetCommandDiagnostics} from './commandGateway';
 import {BOAT_STRIDE} from './boatClasses';
+import {chosenShips,sailShips,shipsAssault,shipsHome} from './sea/orders';
 import {commandRiverboat,riverboatWaterPoint,riverboatAI,syncRiverboats,riverboatLoadSpeed,recallRiverboat} from './boats';
 import {copperStudyAI,developRivalCopper,pauseCopperStudy,tickCopperStudies} from './materialStudy';
 import {recordCampaign} from './campaignHistory';
@@ -288,7 +290,7 @@ import {attachBridgeTechnique,planTeamBridge,bridgeSpanIssue,bridgeRefusal,bridg
 import {resourceCaps,isCappedResource,resourceFull,RESOURCE_CAP_RULES} from "./storageCaps";
 import {quarryAvailable,quarryReport,quarryPlacementIssue,digStone,reviewStandingQuarries} from "./mining";
 import {tickDockStaffing,fishingGrounds,fishingBank,fishingReport,catchDockFish,renewFish,fishRecoveryEstimateSeconds,consumeFishStock} from "./fishing";
-import {combatDefence,beginWeaponWork,weaponWorkAI,raidLootAI,campLootAI,lootableCamp,combatPractice,spoilRuinSupplies} from "./warfare";
+import {type WeaponKind,combatDefence,beginWeaponWork,weaponWorkAI,raidLootAI,campLootAI,lootableCamp,combatPractice,spoilRuinSupplies} from "./warfare";
 import {tickCommunities,foundingJourneyAI,lifeEvent} from "./communities";
 import {beginExpedition,expeditionAI,routineRest} from "./journeys";
 import {wearTrail,pathPace,fadeTrails} from "./trails";
@@ -307,7 +309,7 @@ import {tickTradeParties} from "./tradeParties";
 import {tickPlayerSeaVoyages,voyageFeeding} from './playerSeaVoyages';
 import {tickExplorationParties} from "./explorationParties";
 import {tickBoatFishing} from "./boatFishing";
-import { personName, citizenName, prehistoricName, predisposition } from "./people";
+import { personName, citizenName, prehistoricName, predisposition, endurance } from "./people";
 import { sendDelegation, delegationAI } from "./delegations";
 import {settlePeace, tickPeace, tributeJourneyAI} from './peace';
 import {seaRaiderReturnAI,finishRaidEscortAtCamp} from "./seaRaiderReturn";
@@ -326,27 +328,32 @@ import {fieldFed} from "./ladder/saltUses";
 import {unitCombatRole} from './combatDoctrine';
 import {runningPace} from './combatTuning';
 import {runPace,windedBlow} from './running';
+import {crowdSlots,keepLanes,ownWay,tellTwice} from './looseBody';
 import {blowCue,downCue,swingCue,tickFightCues} from './fightCues';
 import {strikeSide} from './strike';
 import {coverOf} from './siege/devices';
 import {mobAim,mobPace} from './raiderMob';
 import {inBand,noticeMeters,strikesPast,waitsBehind,RANK_RULES} from './ranks';
-import {strayPoint,strayHits} from './archery';
-import {armsBlow,learnArms,armsSkillOf,shieldTurns,ARMS_RULES} from './armsSkill';
+import {strayPoint,launch,flyOn,setWay} from './archery';
+import {spendArrow,layArrow,dropQuiver,towerArrow,tickFallenArrows} from './arms/quiver';
+import {shieldOfAge,takeShield} from './arms/shields';
+import {tickArmsSupply} from './arms/supply';
+import {SHIELD_BEARERS} from './combatCounters';
+import {reachOf,armsBlow,learnArms,armsSkillOf,shieldTurns,ARMS_RULES} from './armsSkill';
 import {breakingAway,strickenNotKilled,fallWounded,battleAI,tickBattle,noteBlow,noteSwing,cannonSplash,bestTarget,shouldLookAgain,tooFarToChase,openPlace,answerFromPost,withdrawFighters,orderAssault,nearestEnemy,fighter,isRouted,battlePace,BATTLE_RULES} from './battle';
 import {wearFarmTool} from './farmTools';
 import {campFallen} from "./raiderCampAttack";
 import {campaignsAgainst} from "./rivalInvasion";
 import {armyResting,callUp} from "./soldierLife";
 import {townBlow,leaveToFire,burnOrder} from "./townWar";
-import {toolBlow,toolReach,wearToolArm} from "./toolWeapons";
+import {toolBite,toolBlow,toolReach,wearToolArm} from "./toolWeapons";
 import {plannedFoodRoom,storeStep} from "./storePlanning";
 import {breakIn,heapBrush} from "./breakIn";
 import {wallBite,WALL_TYPES} from "./approach";
 import {FOOD_ROOM,buildingFoodRoom} from "./storeRoom";
 import {tickAutoDefence} from "./autoDefence";
 import {tickAutoClothing} from "./autoClothing";
-import {tickAutoWool} from "./autoWool";
+import {tickAutoWool} from "./autoWool";import {localAirTemperature as airAt} from "./survivalNeeds";import {tickSnow,spellTemperature,winterWeights,WINTER_RULES} from "./winterWeather";import {snowing} from "./snow";
 import {tickAutoFlint} from "./autoFlint";
 import {tickAutoBronze} from "./autoBronze";
 import {tickAge6Goods} from "./age6Rivals";
@@ -515,6 +522,7 @@ export class Game {
   onRouteBlocked?:(u:Unit)=>void;
   /** Optional playtest observations. The returned callback reads stock after the transfer. */
   observeDefenseKit?:(action:'borrow'|'return',u:Unit,store:SupplyDrop)=>()=>void;
+  observeDefenseWait?:(u:Unit,reason:'cargo'|'approach'|'alarm'|'danger',store?:SupplyDrop,foe?:Unit)=>void;
   observeUnloading?:(u:Unit,store:SupplyDrop)=>void;
   observeGatheredLoad?:(u:Unit,resource:ResKind,gained:number,source:number)=>void;
   tradeTeam = 1;
@@ -1270,6 +1278,7 @@ export class Game {
       if (type === "worker") u.speed *= 1.1;
       if (type === "archer") u.range += 2;
     }
+    if(SHIELD_BEARERS.has(type)||team===3&&type==='spearman'&&u.id%5<3)u.shield={kind:shieldOfAge(this.tribe(team)?.age??0),condition:1};
     if(team!==3)u.homeHall=residentHall(this,u);
     u.name=citizenName(this.state.seed,u.id,team);
     this.state.units.push(u);
@@ -1910,7 +1919,7 @@ export class Game {
     return beginHaulageWork(this,kind,0,workplaceId);
   }
 
-  craftWeapon(kind: "spear" | "bow" | "blade", workplaceId?:number) {
+  craftWeapon(kind: WeaponKind, workplaceId?:number) {
     return beginWeaponWork(this,kind,0,workplaceId);
   }
 
@@ -2369,11 +2378,15 @@ export class Game {
   }
 
   slotOffsets(units: Unit[], x: number, z: number, raiding = false) {
+    const slots=this.placesOf(units,x,z,raiding);keepLanes(units,slots,x,z);return slots;
+  }
+  private placesOf(units: Unit[], x: number, z: number, raiding: boolean) {
     const formed = assignCompanies(this, units, x, z, undefined, false, raiding);
     if (formed) return formed;
     const line =
       units.length >= 4 && units.every((u) => u.type !== "worker" && u.type !== "leader");
     if (!line) {
+      if(units.length>=4)return crowdSlots(units,x,z);
       const ring = Math.max(1, Math.ceil(Math.sqrt(units.length)));
       return units.map((_, i) => ({
         ox: ((i % ring) - (ring - 1) / 2) * 1.35,
@@ -2424,6 +2437,7 @@ export class Game {
     if(u.recruitingAt!==undefined){delete u.recruitingAt;u.jobLock=false;}
     delete u.playerTactical;delete u.withdraw;delete u.townGoal;delete u.assault;delete u.disbanding;delete u.drilling;delete u.onCall;if(reason!=='defense-return')delete u.called;
     delete u.autoDefenseHunt;
+    delete u.wildlifeStandDown;
     // A newer order supersedes the walk to the armoury, including an automatic call.
     const call=this.state.armingCall;
     if(call?.ids.includes(u.id)){
@@ -2437,6 +2451,7 @@ export class Game {
     pauseNavalWork(this,u);
     leaveShipBuild(this,u);
     leaveRoadWork(u);
+    cancelTownRun(u);
     cancelPackPasture(this,u);
     interruptSiegeRam(this,u);
     if(u.sitePreparationId!==undefined)releaseSitePreparationWorker(this,u);
@@ -2491,12 +2506,12 @@ export class Game {
     if (this.selectedBoat !== null) {
       const b = this.state.boats?.find(b => b.id === this.selectedBoat && b.hp > 0 && b.team === 0);
       if (!b) this.selectedBoat = null;
-      else { if (!b.captain) this.banner('Board residents before sailing', 3); else commandRiverboat(this, b.id, x, z); return; }
+      else { sailShips(this,chosenShips(this),{x,z},attackMove); return; }
     }
     const selected=this.selectedUnits().filter(u=>!u.prisoner);
     for(const u of selected)delete u.nextManualJob;
     if(!selected.length&&this.selectedUnits().some(u=>u.prisoner)){this.banner('Use prisoner escort or release actions for a person in custody',4);return;}
-    for(const id of new Set(selected.filter(u=>u.boat?.phase==='aboard').map(u=>u.boat!.id)))commandRiverboat(this,id,x,z);
+    const ships=chosenShips(this);if(ships.length)sailShips(this,ships,{x,z},attackMove);
     const units = selected.filter(u=>u.boat?.phase!=='aboard');
     if(selected.length&&!units.length)return;
     if (!units.length) {
@@ -2507,6 +2522,7 @@ export class Game {
     }
     // People who have broken do not hear orders until they rally.
     if(units.every(u=>isRouted(u))){this.banner('They have broken and will not listen until they rally',4);return;}
+    tellTwice(this,units,x,z);
     const slots = this.slotOffsets(units, x, z);
     units.forEach((u, i) => {
       if(isRouted(u))return;
@@ -2555,6 +2571,7 @@ export class Game {
 
   /** Attack: a named target, a place, or whoever is nearest in sight. Returns how many went. */
   issueAssault(target?:Unit|Building|{x:number;z:number}){
+    const ships=chosenShips(this);if(ships.length){const n=shipsAssault(this,ships,target);if(n)return n;}
     const units=this.selectedUnits().filter(u=>!u.prisoner&&!u.shelterId&&!u.boat&&!isDependent(this,u)&&fighter(u)&&!isRouted(u));if(!units.length)return 0;
     let at=target??nearestEnemy(this,units);if(!at)return 0;
     const owner=(at as Partial<Unit|Building>).team;if(owner!==undefined&&owner!==0&&owner!==3)this.makeHostile(owner);
@@ -2565,6 +2582,7 @@ export class Game {
   }
   /** Break off and go home together: the player's own order, by the same rule every people uses. */
   issueRetreat(){
+    const ships=chosenShips(this);if(ships.length)return shipsHome(this,ships);
     const units=this.selectedUnits().filter(u=>!u.prisoner&&!u.shelterId&&!u.boat&&!isDependent(this,u)&&fighter(u));
     if(!units.length)return 0;
     for(const u of units){delete u.standingGuard;releaseGuardDuty(this,u.id);}
@@ -4086,6 +4104,9 @@ export class Game {
   }
 
   tickWeather(dt: number) {
+    this.turnWeather(dt);tickSnow(this);
+  }
+  private turnWeather(dt: number) {
     if ((this.state.worldOptions?.region??this.state.worldOptions?.preset) === 'desert') {
       const s=this.state;
       s.weatherT-=dt;
@@ -4105,6 +4126,7 @@ export class Game {
     if(!frostSeason&&this.state.weather==="frost"){this.state.weather="clear";this.state.weatherT=60;}
     // Severe storms are brief work interruptions, not months of enforced idleness.
     if(this.state.weather==="storm")this.state.weatherT=Math.min(50,this.state.weatherT);
+    if((this.state.weather==="drought"||this.state.weather==="golden")&&this.seasonMix().winter>.5)this.state.weatherT=Math.min(15,this.state.weatherT);
     this.state.weatherT -= dt;
     if (this.state.weatherT > 0) return;
     const prev = this.state.weather;
@@ -4129,6 +4151,7 @@ export class Game {
       0.06 + sn.spring * 0.08,
       0.04 + sn.summer * 0.12,
     ];
+    for(let i=0;i<weights.length;i++)weights[i]+=(winterWeights(cycle[i])-weights[i])*sn.winter;
     const sum = weights.reduce((a, b) => a + b, 0);
     let roll = Math.random() * sum;
     let next: Weather = "clear";
@@ -4159,7 +4182,7 @@ export class Game {
       flood: "The river bursts its banks",
       drought: "The wells run low. Yields falter.",
     };
-    this.banner(line[next], 2.2);
+    this.banner(next==="rain"&&sn.winter>.5?airAt(this,this.campOf(0)?.x??0,this.campOf(0)?.z??0)<=WINTER_RULES.snowAt?"Snow begins to fall":"Rain and thaw":line[next], 2.2);
     if (next === "storm") this.onSfx("thunder");
     if (next === "rain") this.onSfx("splash");
   }
@@ -4495,12 +4518,13 @@ export class Game {
       if (b.type === "warehouse" && b.storeCare) b.storeCare = Math.max(0, b.storeCare - dt / 900);
     }
     const counts = this.state.tribes.map((tr) => this.popNow(tr.id));
-    const mealDeficits = new Map<number,number>();
+    const mealDeficits = new Map<number,number>(), townFed = new Set<number>();
     for (const tr of this.state.tribes) {
       if (!tr.alive && this.popNow(tr.id) === 0) continue;
       const pop = counts[tr.id];
       const upkeep = foodDemand(this, tr.id);
-      mealDeficits.set(tr.id,consumeAndSpoilFood(this,tr.id,upkeep,dt));
+      const towns=eatAtTowns(this,tr.id,upkeep,pop,dt);if(towns)for(const id of towns.fed)townFed.add(id);
+      mealDeficits.set(tr.id,consumeAndSpoilFood(this,tr.id,towns?Math.max(0,upkeep-towns.less):upkeep,dt));
       if (tr.id === 0 && reserveSeconds(this,0) < 35 && this.state.bannerT <= 0 && this.state.time >= this.thinStoresNoticeAt) {
         this.thinStoresNoticeAt = this.state.time + 300; // once per five game-minutes, not every couple of seconds
         this.banner("The stores run thin", 2);
@@ -4524,12 +4548,12 @@ export class Game {
       // Everyone needs food; a grace period avoids deaths from a momentary empty store.
       // A Classic game year is 1800 seconds (one month 150 s); longer years scale via state.yearLength. Ageing uses LIFE_YEAR_SECONDS.
       if(!voyageFeeding(this,u)&&!navalIndependentFood(this,u)&&!scoutIndependentNeeds(u)&&!prisonerIndependentNeeds(u)&&!societyMissionIndependentNeeds(this,u)&&!coastalIndependentNeeds(this,u)&&!campMoveIndependentNeeds(this,u)){
-      const deficit = u.expedition ? Number(u.expedition.food < 0.01) : fieldFed(u) ? 0 : mealDeficits.get(tr.id)??0;
+      const deficit = u.expedition ? Number(u.expedition.food < 0.01) : fieldFed(u) || townFed.size>0&&u.homeHall!==undefined&&townFed.has(u.homeHall) ? 0 : mealDeficits.get(tr.id)??0;
       const hungry = deficit > 0.001, previousHunger = u.hunger || 0;
       u.hunger = hungry ? Math.min(1200, previousHunger + dt * deficit) : Math.max(0, previousHunger - dt * 3);
       if (hungry) {
         const exposure = Math.max(0, previousHunger + dt * deficit - 60) - Math.max(0, previousHunger - 60);
-        u.hp -= exposure * u.maxHp * predisposition(u).appetite / 160;
+        u.hp -= exposure * u.maxHp * predisposition(u).appetite / (160 * endurance(u));
         if(exposure>0)markFatal(u,'hunger');
       }
       // Regular meals gradually repair hunger damage instead of leaving a death spiral.
@@ -5211,6 +5235,7 @@ export class Game {
             z: -(this.world.size/2) + (Math.floor(n / WALK) + 0.5) * cell,
           }));
           if(end===goal&&(u.haulage==="canoe"||this.walkable(tx,tz)))points.push({ x: tx, z: tz });
+          if(grid===this.walk)points=ownWay(this,u,points,cell);
           // Cache against the requested destination even when the route ends on
           // nearby dry ground. Re-keying to that fallback replanned every frame.
         } else {
@@ -5441,10 +5466,39 @@ export class Game {
     // The horn overrides every mission, including foreign visits and settlement journeys.
     if(u.recalled) {
       if(u.enslavedFrom!==undefined&&waitForTradeEscort(this,u))return;
-      const homes=supplyDrops(this,u.team).sort((a,b)=>Number(b.kind==='building'&&b.id===u.homeHall)-Number(a.kind==='building'&&a.id===u.homeHall)||Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z));
+      // Any friendly supply entrance can take back the militia kit. Keep the
+      // assigned hall first for actual recalls, repatriation and deliveries.
+      // During the working phase the paid batch is at its workplace. Its
+      // maker can deposit a weapon locally without redirecting a shipment.
+      const kitOnly=u.demobilizing&&u.militia&&!u.repatriating&&!u.expedition&&!u.townResourceDelivery&&
+        !u.carry&&!u.waterWork?.liters&&u.methodRecordCargoId===undefined&&
+        (u.productionProjectId===undefined||this.state.production?.projects.some(p=>
+          p.id===u.productionProjectId&&p.actorId===u.id&&p.team===u.team&&p.phase==='working'))&&
+        !u.tradeCargoPending&&!u.housingCargo&&!u.packJourneySupplies&&!u.weaponCargo&&
+        u.armorCargoId===undefined&&u.farmToolCargoId===undefined&&
+        !Object.values(u.itemCargo??{}).some(n=>n>0);
+      const homes=supplyDrops(this,u.team).sort((a,b)=>{
+        if(!kitOnly){
+          const priority=Number(b.kind==='building'&&b.id===u.homeHall)-Number(a.kind==='building'&&a.id===u.homeHall);
+          if(priority)return priority;
+        }
+        return Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z);
+      });
       let home:SupplyDrop|undefined,spot:{x:number;z:number}|null=null;
       for(const h of homes){const p=supplyApproach(this,u,h);if(p){home=h;spot=p;break;}}
       if(!home||!spot){
+        // Water has an established fallback at reachable owned buildings.
+        // Unload it before asking the barracks to take back the borrowed kit.
+        if(u.demobilizing&&u.militia&&(u.waterWork?.liters??0)>0){
+          const water=waterDropFor(this,u);
+          if(water){
+            u.tx=water.spot.x;u.tz=water.spot.z;
+            if(!supplyReached(this,u,water.drop,water.spot))this.steer(u,dt);
+            else if(deliverWaterCargo(this,u)>0)this.workBoard.waterWorkChanged();
+            u.workReason="Standing down — bringing water to a reachable cache";
+            return;
+          }
+        }
         if(u.demobilizing&&approachFallbackBarracks(this,u,dt))return;
         // Connectivity cannot find an entrance while the resident occupies a
         // newly blocked coarse cell. Let steering physically leave that cell;
@@ -5481,6 +5535,7 @@ export class Game {
     if(tributeJourneyAI(this,u,dt))return;
     if(directedConstruction(this,u,dt))return;
     if(foundingJourneyAI(this,u,dt))return;
+    if(townRunAI(this,u,dt))return;
     if(scoutAI(this,u,dt))return;
     if(visitorAI(this,u,dt))return;
     if(delegationAI(this,u,dt))return;
@@ -5740,6 +5795,7 @@ export class Game {
       const reviewFood=isCerealPickup(u)||(u.itemCargo?.grainSheaves||0)>0||u.team===0&&(!!u.rawHuntMeat||['grain','fish','berries'].includes(u.carryFood||'')||(!u.carry&&!u.itemCargo));
       if(u.packJourneySupplies&&!returnPackJourneyCare(this,u)){this.steer(u,dt);u.workReason='Bringing animal supplies to the actual cache frontage';return;}
       const goldSource=u.node&&"kind" in u.node&&(u.node.kind==="gold"||u.node.kind==="flint")?u.node as ResourceNode:undefined;
+      keepAtTown(this,u,drop);
       if(!deliverProductionCargo(this,u))return;
       let resourceHome:Building|undefined;
       if (u.carry > 0 && u.carryType) {
@@ -5956,7 +6012,7 @@ export class Game {
     if(target.kind==='unit')dmg=armorCombatDamage(this,target,dmg);
     if(target.kind==='unit'&&target.team!==3){dmg/=combatDefence(target);}
     if(target.kind==='unit'&&source&&target.team===0)dmg*=guardTurns(this,target,source);
-    if(target.kind==='unit'&&source)dmg*=shieldTurns(this,target,strikeSide(target,source)==='front')*(source.range<8?ranksCover(this,target):1);
+    if(target.kind==='unit'&&source)dmg*=shieldTurns(this,target,strikeSide(target,source)==='front',source.range>=8,unitCombatRole(source)==='warden'||unitCombatRole(source)==='mounted'||toolBite(source)>0)*(source.range<8?ranksCover(this,target):1);
     if(target.kind==='unit'&&attackerTeam===0&&isRivalTeam(target.team)&&source?.contactAttackTargetId!==target.id&&dmg>=target.hp&&acceptPrisonerSurrender(this,target,attackerTeam).accepted)return;
     // A runner who is caught gives up rather than die, whoever caught them.
     if(target.kind==='unit'&&isRouted(target)&&source&&attackerTeam!==3&&target.team!==3&&(dmg>=target.hp||target.hp<target.maxHp*.35)&&Math.hypot(source.x-target.x,source.z-target.z)<4&&acceptPrisonerSurrender(this,target,attackerTeam).accepted)return;
@@ -5984,7 +6040,7 @@ export class Game {
     raiseAttackAlarm(this,target,attackerTeam);
     if (target.hp <= 0) {
       target.hp = 0;
-      if(target.kind==='unit')markFatal(target,'combat');
+      if(target.kind==='unit'){markFatal(target,'combat');dropQuiver(this,target);}
       if(target.kind==='unit'&&attackerTeam===0)noteTraderIncident(this,target,'killed');
       if(target.kind==='unit')recordPrisonerDeath(this,target);
       if(attackerTeam===0&&isRivalTeam(target.team))this.state.conquestAt=this.state.time;
@@ -6020,30 +6076,29 @@ export class Game {
   fireArrow(from: Unit | Building, to: Unit | Building) {
     if(!to||to.hp<=0||to.team===from.team)return;
     if(from.kind==='unit'&&!(to.kind==='building'?missionMayTargetBuilding(this,from,to):missionMayTargetCivilian(this,from,to)))return;
-    const wide=strayPoint(this,from,to),aimX=wide?.x??to.x,aimZ=wide?.z??to.z,aimY=wide?this.height(aimX,aimZ)+.1:to.y+1;
+    if(from.kind==='unit'&&(from.type==='archer'||from.type==='ranger')&&!spendArrow(from))return;
+    const stones=from.kind==='building'&&!towerArrow(this,from);
     const releaseY=(from.kind==='building'?towerProjectileBase(this,from):from.y)+(from.kind==='building'?towerProjectileHeight(from):1.4);
-    const flightSeconds=Math.hypot(aimX-from.x,aimZ-from.z,aimY-releaseY)/ARROW_SPEED;
+    const {blocks,...flight}=launch(this,from,to,releaseY);
     const arrowMatchup=combatMatchup(this,from,to);noteMatchup(this,arrowMatchup,from.kind==='unit'?from.team:undefined);
     const p: Projectile = {
       x: from.x,
       y: releaseY,
       z: from.z,
-      tx: aimX,
-      ty: aimY,
-      tz: aimZ,
-      target: wide?null:to,...(wide?{stray:true as const}:{}),
+      ...flight,
+      target: to, // whom it was meant for; it goes where it was sent
       attackerId:from.id,...(from.kind==='unit'?{conflictIntent:from.conflictIntent}:{}),
       speed: ARROW_SPEED,
-      life: Math.max(1.1,flightSeconds+.15),
-      dmg: ("dmg" in from ? from.dmg * predisposition(from).fighting * predisposition(from).strength * combatPractice(from) * armsBlow(from) : 8) * this.dmgMul(from.team, from.x, from.z) * arrowMatchup.multiplier,
+      meant: arrowMatchup.multiplier,
+      dmg: ("dmg" in from ? from.dmg * predisposition(from).fighting * predisposition(from).strength * combatPractice(from) * armsBlow(from) : stones?4:8) * this.dmgMul(from.team, from.x, from.z) * arrowMatchup.multiplier,
       team: from.team,
     };
     if(from.kind==="unit"){from.combatXP=Math.min(150,(from.combatXP||0)+.2);learnArms(this,from,'bow',ARMS_RULES.arrow);}
-    this.state.projectiles.push(p);
+    this.state.projectiles.push(p);setWay(p,{blocks});
     if (from.kind==="building"&&(from.team === 0 || to.team === 0)) this.onSfx("bow",from); // a bowman is heard as he looses
     // Room for the volleys of two large companies: dropping older arrows made half a volley vanish.
-    if (this.state.projectiles.length > 240)
-      this.state.projectiles.splice(0, this.state.projectiles.length - 240);
+    if (this.state.projectiles.length > 480)
+      this.state.projectiles.splice(0, this.state.projectiles.length - 480);
   }
 
   lootBuilding(attackerTeam: number, b: Building) {
@@ -6124,16 +6179,16 @@ export class Game {
     u.cd = Math.max(0, u.cd - dt);
     if(u.order==="hold"&&answerFromPost(this,u))return;
     if (u.order === "hold") {
-      const t = this.acquireTarget(u, u.fullWeaponKit?UNITS.archer.range+1:u.range+1);
+      const t = this.acquireTarget(u, u.fullWeaponKit?UNITS.archer.range+1:reachOf(u)+1);
       if(t&&u.fullWeaponKit)readyWeapon(this,u,this.attackDistance(u,t));
       if (
         t &&
         u.cd <= 0 &&
-        this.attackDistance(u,t) <= u.range + (t.kind === "unit" ? t.r + 0.35 : 0.5)
+        this.attackDistance(u,t) <= reachOf(u) + (t.kind === "unit" ? t.r + 0.35 : 0.5)
       ) {
         u.cd = strikeRecovery(this,u,t);
         u.facing = Math.atan2(t.x - u.x, t.z - u.z);
-        if (u.type === "archer" || u.type === "ranger") this.fireArrow(u, t);
+        if ((u.type === "archer" || u.type === "ranger")&&u.range>=8) this.fireArrow(u, t);
         else this.dealDamage(u, t);
         noteSwing(this,u);swingCue(this,u);
       }
@@ -6164,7 +6219,7 @@ export class Game {
       }
     }
     if (u.order === "idle") {
-      const t = this.acquireTarget(u, Math.max(7,u.range+1));
+      const t = this.acquireTarget(u, Math.max(7,reachOf(u)+1));
       if (t) {
         u.target = t;
         u.order = "attack";
@@ -6230,7 +6285,7 @@ export class Game {
       const side=t.kind==='unit'&&!(tactic?.mode==='focus')?openPlace(this,u,t):null;
       if(side){u.tx=side.x;u.tz=side.z;}
       const seize=u.townGoal==='prisoners'&&t.kind==='unit'&&t.type==='worker'&&!t.militia;
-      const reach = (seize?Math.min(u.range,1.6):u.range) + toolReach(u) + (t.kind === "building" ? 0.5 : t.r + 0.35);
+      const reach = (seize?Math.min(u.range,1.6):reachOf(u)) + toolReach(u) + (t.kind === "building" ? 0.5 : t.r + 0.35);
       if(t.kind==='unit'&&d<=reach&&skirmishStep(this,u,t,d,dt))return;
       // Don't circle through a rider or run past bow range to reach a far-side slot.
       const keepRange=t.kind==='unit'&&this.state.combatDoctrine?.counters&&
@@ -6248,7 +6303,7 @@ export class Game {
         if(u.cd<=0&&u.range>=8&&t.kind==='unit'&&unitCombatRole(u)!=='artillery'&&tactic?.mode!=='focus'&&u.contactAttackTargetId===undefined){const other=this.acquireTarget(u,reach-.6,tactic?.ignoredTarget);if(other?.kind==='unit'&&other!==t){u.target=other;this.invalidateRoute(u);return;}}
         if (u.cd <= 0) {
           u.cd = strikeRecovery(this,u,t);
-          if (u.type === "archer" || u.type === "ranger") this.fireArrow(u, t);
+          if ((u.type === "archer" || u.type === "ranger")&&u.range>=8) this.fireArrow(u, t);
           else this.dealDamage(u, t);
           noteSwing(this,u);swingCue(this,u);
         }
@@ -6345,22 +6400,13 @@ export class Game {
       const p = ps[i];
       if(p.wildlifeTargetId!==undefined){if(huntingOnly&&advanceHuntingProjectile(this,p,dt,obstacles))ps.splice(i,1);continue;}
       if(huntingOnly)continue;
-      p.life -= dt;
-      const t = p.target;
-      const gx = t && t.hp > 0 ? t.x : p.tx;
-      const gy = t && t.hp > 0 ? t.y + 1 : p.ty;
-      const gz = t && t.hp > 0 ? t.z : p.tz;
-      const d = Math.hypot(p.x - gx, p.y - gy, p.z - gz);
-      if (d < 0.7 || p.life <= 0) {
-        const struck=p.stray?strayHits(this,p):undefined;if(struck)this.applyCombatDamage(p.team,struck,p.dmg,p.attackerId,p.conflictIntent);
-        if(t && t.hp>0)this.applyCombatDamage(p.team,t,p.dmg*(t.kind==='building'&&WALL_TYPES.has(t.type)?wallBite(this.state.units.find(u=>u.id===p.attackerId)??{type:'archer',range:20} as Unit,t):1),p.attackerId,p.conflictIntent);
-        ps.splice(i, 1);
-        continue;
-      }
-      const sp = p.speed * dt;
-      p.x += ((gx - p.x) / d) * sp;
-      p.y += ((gy - p.y) / d) * sp;
-      p.z += ((gz - p.z) / d) * sp;
+      const met=flyOn(this,p,dt);if(!met.done)continue;
+      ps.splice(i,1);if(!(p.dmg>0))continue;
+      const t=met.hit;layArrow(this,p.x,p.z,!!t);if(!t||t.team===p.team)continue;
+      if(t.kind==='building'){if(t===p.target)this.applyCombatDamage(p.team,t,p.dmg*(WALL_TYPES.has(t.type)?wallBite(this.state.units.find(u=>u.id===p.attackerId)??{type:'archer',range:20} as Unit,t):1),p.attackerId,p.conflictIntent);continue;}
+      // Meant for one and met by another: what counts is who it met.
+      const by=t===p.target?undefined:this.state.units.find(u=>u.id===p.attackerId),fit=by&&p.meant?combatMatchup(this,by,t).multiplier/p.meant:1;
+      this.applyCombatDamage(p.team,t,p.dmg*fit,p.attackerId,p.conflictIntent);
     }
   }
 
@@ -6407,6 +6453,7 @@ export class Game {
       adult.job = null;
       adult.node = null;
       adult.militia = q.unit==="spearman"&&tr.age<3;
+      if(SHIELD_BEARERS.has(q.unit))adult.shield={kind:shieldOfAge(tr.age),condition:1};else takeShield(tr.items,adult);
       if (b.team === 0) {
         this.onSfx("train");
         this.addFloater(adult.x, adult.y + 2, adult.z, d.name, "#c9e8a0");
@@ -6929,10 +6976,8 @@ export class Game {
     autumn /= s;
     winter /= s;
     const name = calendar(this).name as SeasonMix["name"];
-    const snow = (this.state.worldOptions?.region??this.state.worldOptions?.preset)==='desert'?0:Math.min(
-      1,
-      Math.max(0, winter * 1.2 - 0.08) + (this.state.weather === "frost" ? 0.12 : 0),
-    );
+    // Snow lies where it fell and as long as it is cold (winterWeather.ts); heights stay white through the winter.
+    const snow = (this.state.worldOptions?.region??this.state.worldOptions?.preset)==='desert'?0:Math.max(this.state.snow??0,winter*WINTER_RULES.heights);
     return { name, spring, summer, autumn, winter, snow, yearFrac };
   }
 
@@ -6973,7 +7018,7 @@ export class Game {
     };
     const base = sn.spring * 12 + sn.summer * 21 + sn.autumn * 10 + sn.winter * 0;
     const yc = yearClimate(this.state.seed, Math.floor(this.state.time / yearSecondsOf(this.state)));
-    let temp = Math.round(base + yc.offset + yc.amplitude * 10.5 * (sn.summer - sn.winter) + (temps[this.state.weather] ?? 0));
+    let temp = Math.round(base + yc.offset + yc.amplitude * 10.5 * (sn.summer - sn.winter) + spellTemperature(this.state,sn.winter) + (temps[this.state.weather] ?? 0));
     if (h < 6 || h > 21) temp -= 3;
     if((this.state.worldOptions?.region??this.state.worldOptions?.preset)==='desert'){
       temp=desertTemperature(this.state.seed,this.state.time,yearSecondsOf(this.state),this.state.weather,this.world.mapgen?.seaTemperatureC,hour);
@@ -6981,15 +7026,9 @@ export class Game {
     }
     temp=Math.round(difficultyTemperature(this,temp));
     let weather = names[this.state.weather] || "Clear";
-    if (sn.snow > 0.55) {
-      if (this.state.weather === "storm") weather = "Blizzard";
-      else if (
-        this.state.weather === "clear" ||
-        this.state.weather === "mist" ||
-        this.state.weather === "frost"
-      )
-        weather = "Snow";
-    }
+    if(snowing(this))weather=this.state.weather==="storm"?"Blizzard":"Snow";
+    else if(sn.winter>.5&&this.state.weather==="mist")weather="Grey";
+    else if(sn.winter>.5&&this.state.weather==="rain")weather="Rain, thaw";
     return {
       day,
       time: hh + ":" + mm,
@@ -7308,7 +7347,7 @@ export class Game {
         try {this.separate(sdt);} finally {endBuildingQueries(this);}
         tickFormations(this,sdt);tickBattle(this,sdt);tickFightCues(this);
         tickGuardDuties(this);
-        tickArmingCall(this);tickCalledUp(this,autoGuardWanted);
+        tickArmingCall(this);tickArmsSupply(this,spareHand);tickFallenArrows(this);tickCalledUp(this,autoGuardWanted);
         tickSquads(this);
         tickFocusMode(this);
         tickLighting(this,sdt);
@@ -7860,7 +7899,7 @@ export class Game {
           : this.state.weather === "frost"
             ? "Frost — foraging slow"
             : this.state.weather === "rain"
-              ? "Rain — berries swell, wood is wet"
+              ? snowing(this)?"Snow is falling":"Rain — berries swell, wood is wet"
               : this.state.weather === "mist"
                 ? "Mist on the island"
                 : this.state.weather === "golden"
