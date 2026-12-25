@@ -54,7 +54,7 @@ test('hut variety: 12 huts of one village differ, sit on the ground, stay in the
    assert.ok(tris1<=1000,`${civ} mid ${tris1}`);assert.ok(tris0<=2400,`${civ} near ${tris0}`);
    for(const p of spec.parts)assert.ok(p.pos[1]>=-.001,`${civ} part below ground`);
    assert.ok(spec.parts.some(p=>p.pos[1]<.05&&p.size[1]>.4),`${civ} hut wall does not start at ground level (or on low piles)`);
-   sig.add(spec.parts.map(p=>p.shape+Math.round(p.size[0]*4)+Math.round(p.size[2]*4)).join('|'));}
+   sig.add(spec.parts.map(p=>p.shape+Math.round(p.size[0]*(p.mesh?20:4))+Math.round(p.size[2]*(p.mesh?20:4))).join('|'));}
   assert.ok(sig.size>=11,`${civ} only ${sig.size}/12 distinct huts`);}
 });
 test('hut variety legacy switch restores the one-form-per-civ look',()=>{

@@ -24,7 +24,7 @@ export function matTable(ground:Ground,skin:CivMaterials|undefined,seed:number,e
  const L={...LOCAL[ground],...own},r=seededRandom(hashSeed(seed,'mats')),j=(h:string,k=.07)=>light(h,1+(r()-.5)*2*k),s=skin;
  const paint=weathered(s?.accent.hex??'#a8482e',era<2?.35:.2),trim=weathered(s?.trim.hex??'#6b4a2d',.25),cloth=weathered(s?.cloth.hex??'#c9b88e',era<2?.3:.12);
  const calm=(h:string)=>weathered(h,.16),thatch=blend(j(L.thatch,.1),r()<.5?'#7d776a':'#7a6242',r()*.55); // fresh straw goes grey or brown with the years
- return {
+ const t:MatTable={
   'b.daub':{hex:bent(calm(j(L.mud)),'wall',.3),roughness:.97,course:'daub'},'b.mudbrick':{hex:calm(j(light(L.mud,.97))),roughness:.98,course:'brick'},
   'b.lime':{hex:bent(j(own.lime??blend(s?.wall.hex??'#e6dcc4','#e9e0cb',.45),.035),'wall',.6),roughness:.93,course:'stucco'},
   'b.brick':{hex:calm(j(own.brick??'#a8664a')),roughness:.93,course:'brick'},
@@ -39,4 +39,8 @@ export function matTable(ground:Ground,skin:CivMaterials|undefined,seed:number,e
   'b.clay':{hex:calm(j(L.clay??'#a8704f')),roughness:.88,course:'earth'},'b.oven':{hex:calm(j(blend(L.mud,'#a8704f',.3))),roughness:.95,course:'daub'},'b.earth':{hex:j(light(L.mud,.9)),roughness:1,course:'earth'},'b.ash':{hex:'#77726a',roughness:1,course:'earth'},'b.char':{hex:'#2c2723',roughness:1},
   'b.herb':{hex:'#6f8646',roughness:.9},'b.liquor':{hex:'#4a3220',roughness:.35},'b.fruit':{hex:'#a4552f',roughness:.8},'b.meat':{hex:'#7d3f31',roughness:.8},'b.bone':{hex:'#d8cdb2',roughness:.85},'b.metal':{hex:era>=2?'#5b5c60':'#a8743c',roughness:.45},'b.slag':{hex:'#3b3430',roughness:.7,course:'polygonal'},
  };
+ // the textures take a good third of the light away; dark things stay dark
+ for(const k in t)if(!DARK.has(k))t[k]={...t[k],hex:light(t[k].hex,1.22)};
+ return t;
 }
+const DARK=new Set(['b.char','b.liquor','b.slag','b.ash','b.meat','b.lime','b.bone','b.metal']);
