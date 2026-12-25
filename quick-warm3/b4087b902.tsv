@@ -1,0 +1,321 @@
+typecheck	ok
+zz-m3.test.mjs	FAILED
+zz-m3.test.mjs	not ok 1 - m
+zz-m3.test.mjs	  ---
+zz-m3.test.mjs	  duration_ms: 37691.989356
+zz-m3.test.mjs	  type: 'test'
+zz-m3.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m3.test.mjs:2:1'
+zz-m3.test.mjs	  failureType: 'testCodeFailure'
+zz-m3.test.mjs	  error: 'page default | shooting only | rival wins 0/12 loses 11 | standing: ours 25.8 rival 0.0 | 76 s'
+zz-m3.test.mjs	  code: 'ERR_TEST_FAILURE'
+zz-m3.test.mjs	  stack: |-
+zz-m3.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m3.test.mjs:3:7)
+zz-m3.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+zz-m3.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+zz-m3.test.mjs	    Test.start (node:internal/test_runner/test:944:17)
+zz-m3.test.mjs	    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+zz-m3.test.mjs	  ...
+zz-m2.test.mjs	FAILED
+zz-m2.test.mjs	not ok 1 - m
+zz-m2.test.mjs	  ---
+zz-m2.test.mjs	  duration_ms: 39009.50544
+zz-m2.test.mjs	  type: 'test'
+zz-m2.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m2.test.mjs:2:1'
+zz-m2.test.mjs	  failureType: 'testCodeFailure'
+zz-m2.test.mjs	  error: 'page default | no wing reserve shooting | rival wins 0/12 loses 11 | standing: ours 25.8 rival 0.0 | 76 s'
+zz-m2.test.mjs	  code: 'ERR_TEST_FAILURE'
+zz-m2.test.mjs	  stack: |-
+zz-m2.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m2.test.mjs:3:7)
+zz-m2.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+zz-m2.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+zz-m2.test.mjs	    Test.start (node:internal/test_runner/test:944:17)
+zz-m2.test.mjs	    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+zz-m2.test.mjs	  ...
+zz-m4.test.mjs	FAILED
+zz-m4.test.mjs	not ok 1 - m
+zz-m4.test.mjs	  ---
+zz-m4.test.mjs	  duration_ms: 40817.878202
+zz-m4.test.mjs	  type: 'test'
+zz-m4.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m4.test.mjs:2:1'
+zz-m4.test.mjs	  failureType: 'testCodeFailure'
+zz-m4.test.mjs	  error: 'page default | no wing | rival wins 0/12 loses 11 | standing: ours 26.2 rival 0.0 | 101 s'
+zz-m4.test.mjs	  code: 'ERR_TEST_FAILURE'
+zz-m4.test.mjs	  stack: |-
+zz-m4.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m4.test.mjs:3:7)
+zz-m4.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+zz-m4.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+zz-m4.test.mjs	    Test.start (node:internal/test_runner/test:944:17)
+zz-m4.test.mjs	    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+zz-m4.test.mjs	  ...
+zz-m1.test.mjs	FAILED
+zz-m1.test.mjs	not ok 1 - m
+zz-m1.test.mjs	  ---
+zz-m1.test.mjs	  duration_ms: 40859.157064
+zz-m1.test.mjs	  type: 'test'
+zz-m1.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m1.test.mjs:2:1'
+zz-m1.test.mjs	  failureType: 'testCodeFailure'
+zz-m1.test.mjs	  error: 'page default | just attack | rival wins 1/12 loses 10 | standing: ours 25.4 rival 1.5 | 96 s'
+zz-m1.test.mjs	  code: 'ERR_TEST_FAILURE'
+zz-m1.test.mjs	  stack: |-
+zz-m1.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m1.test.mjs:3:7)
+zz-m1.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+zz-m1.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+zz-m1.test.mjs	    Test.start (node:internal/test_runner/test:944:17)
+zz-m1.test.mjs	    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+zz-m1.test.mjs	  ...
+zz-m5.test.mjs	FAILED
+zz-m5.test.mjs	not ok 1 - m
+zz-m5.test.mjs	  ---
+zz-m5.test.mjs	  duration_ms: 41067.737464
+zz-m5.test.mjs	  type: 'test'
+zz-m5.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m5.test.mjs:2:1'
+zz-m5.test.mjs	  failureType: 'testCodeFailure'
+zz-m5.test.mjs	  error: 'page default | no reserve | rival wins 0/12 loses 12 | standing: ours 7.1 rival 0.0 | 122 s'
+zz-m5.test.mjs	  code: 'ERR_TEST_FAILURE'
+zz-m5.test.mjs	  stack: |-
+zz-m5.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m5.test.mjs:3:7)
+zz-m5.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+zz-m5.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+zz-m5.test.mjs	    Test.start (node:internal/test_runner/test:944:17)
+zz-m5.test.mjs	    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+zz-m5.test.mjs	  ...
+zz-m7.test.mjs	FAILED
+zz-m7.test.mjs	not ok 1 - m
+zz-m7.test.mjs	  ---
+zz-m7.test.mjs	  duration_ms: 38509.961083
+zz-m7.test.mjs	  type: 'test'
+zz-m7.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m7.test.mjs:2:1'
+zz-m7.test.mjs	  failureType: 'testCodeFailure'
+zz-m7.test.mjs	  error: 'classical foot | no wing reserve shooting | rival wins 1/12 loses 10 | standing: ours 24.8 rival 1.8 | 85 s'
+zz-m7.test.mjs	  code: 'ERR_TEST_FAILURE'
+zz-m7.test.mjs	  stack: |-
+zz-m7.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m7.test.mjs:3:7)
+zz-m7.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+zz-m7.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+zz-m7.test.mjs	    Test.start (node:internal/test_runner/test:944:17)
+zz-m7.test.mjs	    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+zz-m7.test.mjs	  ...
+zz-m8.test.mjs	FAILED
+zz-m8.test.mjs	not ok 1 - m
+zz-m8.test.mjs	  ---
+zz-m8.test.mjs	  duration_ms: 38940.453551
+zz-m8.test.mjs	  type: 'test'
+zz-m8.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m8.test.mjs:2:1'
+zz-m8.test.mjs	  failureType: 'testCodeFailure'
+zz-m8.test.mjs	  error: 'classical foot | shooting only | rival wins 1/12 loses 10 | standing: ours 24.8 rival 1.8 | 85 s'
+zz-m8.test.mjs	  code: 'ERR_TEST_FAILURE'
+zz-m8.test.mjs	  stack: |-
+zz-m8.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m8.test.mjs:3:7)
+zz-m8.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+zz-m8.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+zz-m8.test.mjs	    Test.start (node:internal/test_runner/test:944:17)
+zz-m8.test.mjs	    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+zz-m8.test.mjs	  ...
+zz-m6.test.mjs	FAILED
+zz-m6.test.mjs	not ok 1 - m
+zz-m6.test.mjs	  ---
+zz-m6.test.mjs	  duration_ms: 42705.389906
+zz-m6.test.mjs	  type: 'test'
+zz-m6.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m6.test.mjs:2:1'
+zz-m6.test.mjs	  failureType: 'testCodeFailure'
+zz-m6.test.mjs	  error: 'classical foot | just attack | rival wins 0/12 loses 11 | standing: ours 28.6 rival 0.0 | 108 s'
+zz-m6.test.mjs	  code: 'ERR_TEST_FAILURE'
+zz-m6.test.mjs	  stack: |-
+zz-m6.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m6.test.mjs:3:7)
+zz-m6.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+zz-m6.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+zz-m6.test.mjs	    Test.start (node:internal/test_runner/test:944:17)
+zz-m6.test.mjs	    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+zz-m6.test.mjs	  ...
+zz-m11.test.mjs	FAILED
+zz-m11.test.mjs	not ok 1 - m
+zz-m11.test.mjs	  ---
+zz-m11.test.mjs	  duration_ms: 37004.562532
+zz-m11.test.mjs	  type: 'test'
+zz-m11.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m11.test.mjs:2:1'
+zz-m11.test.mjs	  failureType: 'testCodeFailure'
+zz-m11.test.mjs	  error: 'pike and shot | just attack | rival wins 0/12 loses 12 | standing: ours 29.5 rival 0.0 | 85 s'
+zz-m11.test.mjs	  code: 'ERR_TEST_FAILURE'
+zz-m11.test.mjs	  stack: |-
+zz-m11.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m11.test.mjs:3:7)
+zz-m11.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+zz-m11.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+zz-m11.test.mjs	    Test.start (node:internal/test_runner/test:944:17)
+zz-m11.test.mjs	    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+zz-m11.test.mjs	  ...
+zz-m12.test.mjs	FAILED
+zz-m12.test.mjs	not ok 1 - m
+zz-m12.test.mjs	  ---
+zz-m12.test.mjs	  duration_ms: 37831.86047
+zz-m12.test.mjs	  type: 'test'
+zz-m12.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m12.test.mjs:2:1'
+zz-m12.test.mjs	  failureType: 'testCodeFailure'
+zz-m12.test.mjs	  error: 'pike and shot | no wing reserve shooting | rival wins 2/12 loses 10 | standing: ours 26.4 rival 4.1 | 98 s'
+zz-m12.test.mjs	  code: 'ERR_TEST_FAILURE'
+zz-m12.test.mjs	  stack: |-
+zz-m12.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m12.test.mjs:3:7)
+zz-m12.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+zz-m12.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+zz-m12.test.mjs	    Test.start (node:internal/test_runner/test:944:17)
+zz-m12.test.mjs	    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+zz-m12.test.mjs	  ...
+zz-m10.test.mjs	FAILED
+zz-m10.test.mjs	not ok 1 - m
+zz-m10.test.mjs	  ---
+zz-m10.test.mjs	  duration_ms: 42363.98634
+zz-m10.test.mjs	  type: 'test'
+zz-m10.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m10.test.mjs:2:1'
+zz-m10.test.mjs	  failureType: 'testCodeFailure'
+zz-m10.test.mjs	  error: 'classical foot | no reserve | rival wins 3/12 loses 8 | standing: ours 10.5 rival 6.0 | 115 s'
+zz-m10.test.mjs	  code: 'ERR_TEST_FAILURE'
+zz-m10.test.mjs	  stack: |-
+zz-m10.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m10.test.mjs:3:7)
+zz-m10.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+zz-m10.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+zz-m10.test.mjs	    Test.start (node:internal/test_runner/test:944:17)
+zz-m10.test.mjs	    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+zz-m10.test.mjs	  ...
+zz-m9.test.mjs	FAILED
+zz-m9.test.mjs	not ok 1 - m
+zz-m9.test.mjs	  ---
+zz-m9.test.mjs	  duration_ms: 44663.28772
+zz-m9.test.mjs	  type: 'test'
+zz-m9.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m9.test.mjs:2:1'
+zz-m9.test.mjs	  failureType: 'testCodeFailure'
+zz-m9.test.mjs	  error: 'classical foot | no wing | rival wins 0/12 loses 12 | standing: ours 35.5 rival 0.0 | 132 s'
+zz-m9.test.mjs	  code: 'ERR_TEST_FAILURE'
+zz-m9.test.mjs	  stack: |-
+zz-m9.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m9.test.mjs:3:7)
+zz-m9.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+zz-m9.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+zz-m9.test.mjs	    Test.start (node:internal/test_runner/test:944:17)
+zz-m9.test.mjs	    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+zz-m9.test.mjs	  ...
+zz-m13.test.mjs	FAILED
+zz-m13.test.mjs	not ok 1 - m
+zz-m13.test.mjs	  ---
+zz-m13.test.mjs	  duration_ms: 40617.955259
+zz-m13.test.mjs	  type: 'test'
+zz-m13.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m13.test.mjs:2:1'
+zz-m13.test.mjs	  failureType: 'testCodeFailure'
+zz-m13.test.mjs	  error: 'pike and shot | shooting only | rival wins 2/12 loses 10 | standing: ours 24.5 rival 4.1 | 102 s'
+zz-m13.test.mjs	  code: 'ERR_TEST_FAILURE'
+zz-m13.test.mjs	  stack: |-
+zz-m13.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m13.test.mjs:3:7)
+zz-m13.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+zz-m13.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+zz-m13.test.mjs	    Test.start (node:internal/test_runner/test:944:17)
+zz-m13.test.mjs	    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+zz-m13.test.mjs	  ...
+zz-m14.test.mjs	FAILED
+zz-m14.test.mjs	not ok 1 - m
+zz-m14.test.mjs	  ---
+zz-m14.test.mjs	  duration_ms: 40836.701533
+zz-m14.test.mjs	  type: 'test'
+zz-m14.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m14.test.mjs:2:1'
+zz-m14.test.mjs	  failureType: 'testCodeFailure'
+zz-m14.test.mjs	  error: 'pike and shot | no wing | rival wins 1/12 loses 11 | standing: ours 20.8 rival 1.6 | 117 s'
+zz-m14.test.mjs	  code: 'ERR_TEST_FAILURE'
+zz-m14.test.mjs	  stack: |-
+zz-m14.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m14.test.mjs:3:7)
+zz-m14.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+zz-m14.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+zz-m14.test.mjs	    Test.start (node:internal/test_runner/test:944:17)
+zz-m14.test.mjs	    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+zz-m14.test.mjs	  ...
+zz-m16.test.mjs	FAILED
+zz-m16.test.mjs	not ok 1 - m
+zz-m16.test.mjs	  ---
+zz-m16.test.mjs	  duration_ms: 38559.094166
+zz-m16.test.mjs	  type: 'test'
+zz-m16.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m16.test.mjs:2:1'
+zz-m16.test.mjs	  failureType: 'testCodeFailure'
+zz-m16.test.mjs	  error: 'medieval archers | just attack | rival wins 0/12 loses 11 | standing: ours 28.2 rival 0.0 | 122 s'
+zz-m16.test.mjs	  code: 'ERR_TEST_FAILURE'
+zz-m16.test.mjs	  stack: |-
+zz-m16.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m16.test.mjs:3:7)
+zz-m16.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+zz-m16.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+zz-m16.test.mjs	    Test.start (node:internal/test_runner/test:944:17)
+zz-m16.test.mjs	    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+zz-m16.test.mjs	  ...
+zz-m15.test.mjs	FAILED
+zz-m15.test.mjs	not ok 1 - m
+zz-m15.test.mjs	  ---
+zz-m15.test.mjs	  duration_ms: 42355.847659
+zz-m15.test.mjs	  type: 'test'
+zz-m15.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m15.test.mjs:2:1'
+zz-m15.test.mjs	  failureType: 'testCodeFailure'
+zz-m15.test.mjs	  error: 'pike and shot | no reserve | rival wins 0/12 loses 11 | standing: ours 20.3 rival 0.0 | 115 s'
+zz-m15.test.mjs	  code: 'ERR_TEST_FAILURE'
+zz-m15.test.mjs	  stack: |-
+zz-m15.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m15.test.mjs:3:7)
+zz-m15.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+zz-m15.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+zz-m15.test.mjs	    Test.start (node:internal/test_runner/test:944:17)
+zz-m15.test.mjs	    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+zz-m15.test.mjs	  ...
+zz-m17.test.mjs	FAILED
+zz-m17.test.mjs	not ok 1 - m
+zz-m17.test.mjs	  ---
+zz-m17.test.mjs	  duration_ms: 43475.7607
+zz-m17.test.mjs	  type: 'test'
+zz-m17.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m17.test.mjs:2:1'
+zz-m17.test.mjs	  failureType: 'testCodeFailure'
+zz-m17.test.mjs	  error: 'medieval archers | no wing reserve shooting | rival wins 0/12 loses 5 | standing: ours 11.5 rival 0.0 | 55 s'
+zz-m17.test.mjs	  code: 'ERR_TEST_FAILURE'
+zz-m17.test.mjs	  stack: |-
+zz-m17.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m17.test.mjs:3:7)
+zz-m17.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+zz-m17.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+zz-m17.test.mjs	    Test.start (node:internal/test_runner/test:944:17)
+zz-m17.test.mjs	    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+zz-m17.test.mjs	  ...
+zz-m18.test.mjs	FAILED
+zz-m18.test.mjs	not ok 1 - m
+zz-m18.test.mjs	  ---
+zz-m18.test.mjs	  duration_ms: 40955.293988
+zz-m18.test.mjs	  type: 'test'
+zz-m18.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m18.test.mjs:2:1'
+zz-m18.test.mjs	  failureType: 'testCodeFailure'
+zz-m18.test.mjs	  error: 'medieval archers | shooting only | rival wins 0/12 loses 7 | standing: ours 16.5 rival 0.0 | 73 s'
+zz-m18.test.mjs	  code: 'ERR_TEST_FAILURE'
+zz-m18.test.mjs	  stack: |-
+zz-m18.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m18.test.mjs:3:7)
+zz-m18.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+zz-m18.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+zz-m18.test.mjs	    Test.start (node:internal/test_runner/test:944:17)
+zz-m18.test.mjs	    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+zz-m18.test.mjs	  ...
+zz-m20.test.mjs	FAILED
+zz-m20.test.mjs	not ok 1 - m
+zz-m20.test.mjs	  ---
+zz-m20.test.mjs	  duration_ms: 39219.763712
+zz-m20.test.mjs	  type: 'test'
+zz-m20.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m20.test.mjs:2:1'
+zz-m20.test.mjs	  failureType: 'testCodeFailure'
+zz-m20.test.mjs	  error: 'medieval archers | no reserve | rival wins 0/12 loses 7 | standing: ours 16.5 rival 0.0 | 73 s'
+zz-m20.test.mjs	  code: 'ERR_TEST_FAILURE'
+zz-m20.test.mjs	  stack: |-
+zz-m20.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m20.test.mjs:3:7)
+zz-m20.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+zz-m20.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+zz-m20.test.mjs	    Test.start (node:internal/test_runner/test:944:17)
+zz-m20.test.mjs	    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+zz-m20.test.mjs	  ...
+zz-m19.test.mjs	FAILED
+zz-m19.test.mjs	not ok 1 - m
+zz-m19.test.mjs	  ---
+zz-m19.test.mjs	  duration_ms: 41343.648344
+zz-m19.test.mjs	  type: 'test'
+zz-m19.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m19.test.mjs:2:1'
+zz-m19.test.mjs	  failureType: 'testCodeFailure'
+zz-m19.test.mjs	  error: 'medieval archers | no wing | rival wins 0/12 loses 7 | standing: ours 16.5 rival 0.0 | 73 s'
+zz-m19.test.mjs	  code: 'ERR_TEST_FAILURE'
+zz-m19.test.mjs	  stack: |-
+zz-m19.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m19.test.mjs:3:7)
+zz-m19.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+zz-m19.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+zz-m19.test.mjs	    Test.start (node:internal/test_runner/test:944:17)
+zz-m19.test.mjs	    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+zz-m19.test.mjs	  ...
