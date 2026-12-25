@@ -27,6 +27,7 @@ import {isRivalTeam} from './factions';
 import {toolArm,toolSkill,wearToolArm} from './toolWeapons';
 import {wearFarmTool} from './farmTools';
 import {isDependent} from './settlement';
+import {preciseSegmentClear} from './routeProgress';
 
 export const MEGAFAUNA_RULES=Object.freeze({
  version:1,acquireSeconds:.5,calmSeconds:20,/** a herd that has driven someone off leaves people alone this long */satisfiedSeconds:90,maxCharges:48,maxHits:48,hitRecentSeconds:8,
@@ -149,11 +150,29 @@ function noteHit(g:Game,st:MegafaunaState,u:Unit,by:string){st.hits.push({u:u.id
 export function recentAnimalHit(g:Game,unitId:number):string|undefined{
  const st=g.state.megafauna;if(!st)return undefined;for(let i=st.hits.length-1;i>=0;i--){const h=st.hits[i];if(h.u===unitId&&g.state.time-h.at<=R.hitRecentSeconds)return h.by;}return undefined;
 }
-function fleeSpot(g:Game,u:Unit,c:Critter,requireEscape:boolean){
+type ActiveCharge={animal:Critter;defender:Unit;spec:FaunaSpec;distance:number};
+const chargeReach=(c:Critter,spec:FaunaSpec)=>spec.reach*(.6+c.scale*.4);
+const retreatTurns=[0,.7,-.7,1.3,-1.3];
+const herdRetreatTurns=[...retreatTurns,Math.PI/2,-Math.PI/2];
+function clearsCharge(u:Unit,p:{x:number;z:number},charge:ActiveCharge){
+ const {animal,spec,distance}=charge,reach=chargeReach(animal,spec);
+ const dx=p.x-u.x,dz=p.z-u.z,ax=animal.x-u.x,az=animal.z-u.z;
+ const dot=ax*dx+az*dz;
+ // Someone already within reach can leave if their first step is away or
+ // sideways. A route outside reach must stay outside along its whole segment.
+ if(distance<=reach)return dot<=1e-8&&Math.hypot(dx-ax,dz-az)>reach;
+ const nearest=clamp(dot/(dx*dx+dz*dz));
+ return Math.hypot(nearest*dx-ax,nearest*dz-az)>reach;
+}
+function fleeSpot(g:Game,u:Unit,c:Critter,requireEscape:boolean,threats:readonly ActiveCharge[]){
  const a=Math.atan2(u.x-c.x,u.z-c.z),distance=Math.hypot(u.x-c.x,u.z-c.z);
- for(const turn of [0,.7,-.7,1.3,-1.3]){
+ for(const turn of threats.length>1?herdRetreatTurns:retreatTurns){
   const p=g.nearestWalk(u,u.x+Math.sin(a+turn)*R.fleeMetres,u.z+Math.cos(a+turn)*R.fleeMetres);
-  if(p&&(!requireEscape||Math.hypot(p.x-c.x,p.z-c.z)>distance+1)&&g.workBoard.connected(g,u.x,u.z,p.x,p.z))return p;
+  if(!p||requireEscape&&Math.hypot(p.x-c.x,p.z-c.z)<=distance+1||!g.workBoard.connected(g,u.x,u.z,p.x,p.z))continue;
+  // Across overlapping charges, a connected destination can still run through
+  // an animal or require a detour. Pick a clear short leg the body can follow.
+  if(threats.length>1&&(!threats.every(charge=>clearsCharge(u,p,charge))||!preciseSegmentClear(g,u,p.x,p.z)))continue;
+  return p;
  }
  return requireEscape?undefined:g.campOf(u.team);
 }
@@ -170,16 +189,22 @@ function acquire(g:Game,st:MegafaunaState){
  }
  // Resolve escapes before neighbours answer a charge. Otherwise an automatic
  // hunter can strike for someone else just before its own charge makes it flee.
+ const active:ActiveCharge[]=[];
+ for(const [id,charge] of Object.entries(st.charges)){
+  const animal=g.state.wildlife.find(a=>a.id===Number(id)),defender=g.state.units.find(p=>p.id===charge.t);
+  if(!animal||animal.hp<=0||!defender||!inScope(defender)||t>=charge.until)continue;
+  const spec=faunaSpec(animal.species),distance=Math.hypot(defender.x-animal.x,defender.z-animal.z);
+  if(spec&&distance<=spec.pursuit)active.push({animal,defender,spec,distance});
+ }
  const fleeing=new Set<number>();
  const responses:{animal:Critter;defender:Unit;spec:FaunaSpec;brave:boolean}[]=[];
- for(const [key,ch] of Object.entries(st.charges)){
-  const c=g.state.wildlife.find(a=>a.id===Number(key)),u=g.state.units.find(p=>p.id===ch.t);if(!c||!u||c.hp<=0||!inScope(u))continue;
-  const spec=faunaSpec(c.species)!,d=Math.hypot(u.x-c.x,u.z-c.z);
+ for(const {animal:c,defender:u,spec,distance} of active){
   const brave=courageOf(g,u,partyAround(g,u,c.x,c.z))>=R.courage.needed[Math.max(1,spec.danger)]-.1;
   const woundedHunter=automaticMilitiaHunter(u)&&tooHurtToHunt(u,spec);
   const stands=armed(u)&&brave||standsWithTool(g,u,c,spec);
-  if((woundedHunter||!stands&&!MILITARY.has(u.type))&&!fleeing.has(u.id)&&d<R.fleeMetres&&!u.envoy&&!u.expedition&&u.order!=='trade'){
-   const spot=fleeSpot(g,u,c,!!woundedHunter);
+  if((woundedHunter||!stands&&!MILITARY.has(u.type))&&!fleeing.has(u.id)&&distance<R.fleeMetres&&!u.envoy&&!u.expedition&&u.order!=='trade'){
+   const threats=woundedHunter?active.filter(charge=>charge.defender===u):[];
+   const spot=fleeSpot(g,u,c,!!woundedHunter,threats);
    if(spot){
     fleeing.add(u.id);
     if(woundedHunter){delete u.huntTrail;g.invalidateRoute(u);}
@@ -224,7 +249,7 @@ export function tickFaunaCharge(g:Game,c:Critter,dt:number,obstacles:import('./w
  if(!spec||c.hp<=0||!u||!inScope(u)||g.state.time>=ch.until)return end();
  const d=Math.hypot(u.x-c.x,u.z-c.z);if(d>spec.pursuit)return end();
  ch.lx=u.x;ch.lz=u.z;
- const reach=spec.reach*(.6+c.scale*.4);
+ const reach=chargeReach(c,spec);
  if(d<=reach){
   c.vx=0;c.vz=0;c.facing=Math.atan2(u.x-c.x,u.z-c.z);
   if(g.state.time>=ch.next){

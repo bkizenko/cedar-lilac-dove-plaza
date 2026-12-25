@@ -10,6 +10,7 @@ import {registeredExtensions} from '../src/game/extensions.ts';
 import {tickInjuries} from '../src/game/injuries.ts';
 import {armFromStock} from '../src/game/armingCall.ts';
 import {assignPrisonerGuard} from '../src/game/captivity.ts';
+import {preciseSegmentClear} from '../src/game/routeProgress.ts';
 import {QUADS,TYPICAL_SCALE} from '../src/scene/animalSpecs.ts';
 import {speciesFor,lookFor} from '../src/scene/animalLife.ts';
 import {ANIMAL_TRAITS} from '../src/game/animalTraits.ts';
@@ -224,6 +225,8 @@ test('a wounded militia hunter escapes before being enlisted as a neighbour in e
   const world=decodeGame(save);
   const [person,other]=[hunter,neighbour].map(source=>world.state.units.find(u=>u.id===source.id));
   const [first,second]=[near,own].map(source=>world.state.wildlife.find(c=>c.id===source.id));
+  // JavaScript orders numeric charge keys by ID, regardless of insertion.
+  if(!neighbourFirst)[first.id,second.id]=[second.id,first.id];
   const start=[first.hp,second.hp];
   overlappingCharges(world,person,other,first,second,neighbourFirst);
   tickMegafauna(world,.5);
@@ -233,6 +236,72 @@ test('a wounded militia hunter escapes before being enlisted as a neighbour in e
   assert.deepEqual([person.hp,person.carry,person.carryFood,person.job,person.jobLock,person.militia,world.tribe(0).spears],
    [4,5,'meat','food',true,true,0]);
  }
+});
+
+function opposingHerdEncounter(distance){
+ const {g,hunter,herd}=automaticHerdEncounter();
+ // A level crossing with a connected exit on either flank. Retain the native
+ // movement checks so a destination across water cannot count as an escape.
+ g.world.heights.fill(4);g.world.rivers=[];g.world.features=[];g.rebuildWalk();
+ hunter.y=g.height(hunter.x,hunter.z);hunter.hp=4;
+ hunter.carry=5;hunter.carryType='food';hunter.carryFood='meat';
+ for(const u of g.state.units)if(u!==hunter&&Math.hypot(u.x-hunter.x,u.z-hunter.z)<30)u.x+=70;
+ const [left,right]=herd;
+ for(const [animal,side] of [[left,-1],[right,1]]){
+  animal.x=hunter.x+side*distance;animal.z=hunter.z;animal.y=g.height(animal.x,animal.z);
+ }
+ g.state.wildlife=[left,right];
+ return {g,hunter,left,right};
+}
+
+test('a wounded hunter takes a connected flank clear of both opposing charges after Continue',()=>{
+ const {g,hunter,left,right}=opposingHerdEncounter(9);
+ const snapshot=encodeGame(g);
+ validateGameSnapshotForWrite(snapshot);
+ for(const leftFirst of [true,false]){
+  const world=decodeGame(snapshot),person=world.state.units.find(u=>u.id===hunter.id);
+  const animals=[left,right].map(original=>world.state.wildlife.find(c=>c.id===original.id));
+  if(!leftFirst)[animals[0].id,animals[1].id]=[animals[1].id,animals[0].id];
+  provokeFauna(world,animals[0],person.id);
+  assert.deepEqual(Object.values(world.state.megafauna.charges).map(c=>c.t),[person.id,person.id]);
+  tickMegafauna(world,.5);
+  assert.equal(person.order,'move');
+  assert.ok(world.workBoard.connected(world,person.x,person.z,person.tx,person.tz));
+  assert.ok(preciseSegmentClear(world,person,person.tx,person.tz));
+  const distances=[];
+  for(const animal of animals){
+   const dx=person.tx-person.x,dz=person.tz-person.z;
+   const nearest=Math.max(0,Math.min(1,((animal.x-person.x)*dx+(animal.z-person.z)*dz)/(dx*dx+dz*dz)));
+   const clearance=Math.hypot(person.x+dx*nearest-animal.x,person.z+dz*nearest-animal.z);
+   const reach=FAUNA.mammoth.reach*(.6+animal.scale*.4);
+   assert.ok(clearance>reach,`crosses a charging mammoth: clearance ${clearance}, reach ${reach}, left first ${leftFirst}`);
+   distances.push(Number(clearance.toFixed(2)));
+  }
+  console.log(JSON.stringify({leftFirst,clearance:distances}));
+  assert.deepEqual([person.hp,person.carry,person.job,person.jobLock,person.militia,world.tribe(0).spears],[4,5,'food',true,true,0]);
+ }
+});
+
+test('a wounded hunter already within reach of both animals can slip sideways on open ground',()=>{
+ const {g,hunter,left,right}=opposingHerdEncounter(2);
+ provokeFauna(g,left,hunter.id);
+ tickMegafauna(g,.5);
+ assert.equal(hunter.order,'move');
+ assert.ok(Math.abs(hunter.tx-hunter.x)<1e-8);
+ assert.ok(Math.abs(hunter.tz-hunter.z)>10);
+ assert.equal(left.hp,left.maxHp);assert.equal(right.hp,right.maxHp);
+});
+
+test('a connected crossing still has no safe retreat when both exits cross charging animals',t=>{
+ const {g,hunter,left,right}=opposingHerdEncounter(2);
+ const canStep=g.canStep.bind(g);
+ t.mock.method(g,'canStep',(u,x,z)=>Math.abs(z-hunter.z)<=1&&canStep(u,x,z));
+ provokeFauna(g,left,hunter.id);
+ assert.ok(g.workBoard.connected(g,hunter.x,hunter.z,hunter.x+14,hunter.z));
+ tickMegafauna(g,.5);
+ assert.equal(hunter.order,'gather');
+ assert.ok(left.hp<left.maxHp||right.hp<right.maxHp,'the trapped hunter still fights back');
+ assert.deepEqual([hunter.hp,hunter.carry,hunter.job,hunter.jobLock,hunter.militia,g.tribe(0).spears],[4,5,'food',true,true,0]);
 });
 
 test('a wounded hunter with no connected escape defends itself without losing its load or borrowed spear',t=>{

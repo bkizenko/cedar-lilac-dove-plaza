@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+**Dec 25 · Opposing wildlife charges.** [Crossing and custody witness](docs/playtests/defense-opposed-fauna-dec25/README.md). Short escape legs must clear overlapping charge reach and terrain. The original renewed-alarm cooking replay still needs its Mac fixture. If unavailable, trace a wounded hunter through physical retreat, delivery, any borrowed weapon return and resumed civilian work.
+
 **Dec 25 · Overlapping wildlife charges.** [Order and custody witness](docs/playtests/defense-hunt-orders-dec25/README.md). An available retreat now prevents a 4-HP hunter from joining a nearby fight on that same update. Blocked retreat and escort controls remain covered. C00 still needs the original renewed-alarm cooking replay. The next independent wildlife case is escape geometry under opposing charges at a crossing.
 
 **Dec 25 · Repeatable C00 fixtures.** [Seeded checkpoint witness](docs/playtests/defense-replay-seed-dec25/README.md). The original two-town snapshot could not be regenerated from the recorded seed and clock. New snapshots include a logged fingerprint. Keep C00 open for the original renewed alarm during cooking, and prioritize the wounded hunter with a blocked escape if the Mac fixture remains inaccessible.
