@@ -1,0 +1,10 @@
+typecheck	ok
+bundle-smoke.test.mjs	ok	# pass 6
+battle-field.test.mjs	ok	# pass 11
+sea-harbour.test.mjs	ok	# pass 5
+sea-war.test.mjs	ok	# pass 14
+trade-needs.test.mjs	ok	# pass 27
+build3d.test.mjs	ok	# pass 7
+save-always-opens.test.mjs	ok	# pass 15
+battle.test.mjs	ok	# pass 12
+speed-split-step.test.mjs	ok	# pass 4
