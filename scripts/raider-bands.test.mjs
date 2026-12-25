@@ -5,6 +5,11 @@ import {bandTargets,townsOf} from '../src/game/bands/targets.ts';import {answerD
 import {passageTo} from '../src/game/bands/passage.ts';import {declareSocietyHostility,nudgeSocietyRelation,societyRelation} from '../src/game/societyRelations.ts';
 import {removeDepartedFrontierRaiders} from '../src/game/frontierRaids.ts';import {answerEncounter} from '../src/game/encounters.ts';
 
+import {ambushAI} from '../src/game/bands/road.ts';
+import {mobAim,rollicking} from '../src/game/raiderMob.ts';
+import {seaRaidAI} from '../src/game/raiders.ts';
+import {cargoOwner} from '../src/game/stolenCargo.ts';
+
 const seeded=(run)=>{let r=5;const o=Math.random;Math.random=()=>{r=(Math.imul(r,1664525)+1013904223)>>>0;return r/4294967296;};try{return run();}finally{Math.random=o;}};
 /** Level land, sea to the east. The player holds a capital and a small second town; two other peoples have a town each. */
 function land({sea=true}={}){
@@ -74,5 +79,58 @@ test('where carriers walk between two peoples, raiders lie in wait and rob them,
  g.state.campSites=[{team:1,x:east.x,z:east.z}];const c=bandTargets(g,b,homeBeyond(g,b),14).find(x=>x.aim==='road');assert.ok(c,'a road is a target');assert.ok(setOut(g,b,c));s.tradeNeeds.offers=[];
  const crew=bandAbroad(g,b);run(g,500,()=>crew.some(u=>/Lying in wait/.test(u.workReason)));assert.ok(crew.some(u=>/Lying in wait/.test(u.workReason)),crew.map(u=>u.workReason).join());
  const porter=g.spawnUnit('worker',c.at.x+20,c.at.z,1);delete porter.maturesAt;porter.carry=8;porter.carryType='wood';porter.order='hold';run(g,60,()=>{porter.order='hold';return porter.carry<8;});assert.ok(porter.carry<8,'robbed');
+ const thief=crew.find(u=>u.carryType==='wood'&&cargoOwner(g,u)===porter.team);
+ assert.ok(thief);assert.equal(thief.seaRaid.phase,'retreat');
+ assert.equal(porter.carry+crew.reduce((n,u)=>n+(u.carryType==='wood'?u.carry:0),0),8);
  run(g,900,()=>!b.raid);assert.ok(!b.raid&&b.people>=12,`${b.people} home`);assert.deepEqual(g.simulationErrors,[]);
+}));
+
+function waitingParty(g,b){
+ const u=g.spawnUnit('spearman',0,0,3),shore={x:140,z:0};
+ u.raiderBand=b.id;u.frontierArrival={origin:shore,landing:shore,sea:false,phase:'raid',clan:0,ambush:{until:g.state.time+200}};
+ u.seaRaid={...shore,goalX:0,goalZ:0,phase:'raid',thinkAt:g.state.time,departAt:g.state.time+260,team:1};
+ return u;
+}
+test('the road party walks in quietly and runs only for exposed cargo, including after a reload',()=>seeded(()=>{
+ const {g,capital}=land(),b=band(g),u=waitingParty(g,b);
+ u.x=-50;ambushAI(g,u,.1);
+ assert.equal(u.order,'move');assert.equal(rollicking(g,u),false);
+ assert.equal(mobAim(g,u,u.tx,u.tz),null);
+ u.x=0;
+ const v=g.spawnUnit('worker',1,0,0);delete v.maturesAt;v.carry=8;v.carryType='stone';
+ const d=meet(g,b,0);d.until=g.state.time+60;
+ ambushAI(g,u,.1);assert.equal(v.carry,8);assert.equal(u.order,'hold');
+ d.until=g.state.time;v.shelterId=capital.id;
+ ambushAI(g,u,.1);assert.equal(v.carry,8);assert.equal(u.order,'hold');
+ delete v.shelterId;v.x=30;ambushAI(g,u,.1);
+ assert.equal(rollicking(g,u),true);assert.equal(v.carry,8);
+ const copy=decodeGame(JSON.parse(JSON.stringify(encodeGame(g))));
+ const thief=copy.state.units.find(x=>x.id===u.id),carrier=copy.state.units.find(x=>x.id===v.id);
+ carrier.x=thief.x+1;carrier.z=thief.z;assert.ok(ambushAI(copy,thief,.1));
+ assert.equal(carrier.carry,0);assert.equal(thief.carry,8);assert.equal(cargoOwner(copy,thief),0);
+ assert.equal(thief.seaRaid.phase,'retreat');assert.equal(rollicking(copy,thief),false);
+}));
+test('a guard in reach interrupts a robbery and an expired ambush goes home empty',()=>seeded(()=>{
+ const {g}=land(),u=waitingParty(g,band(g)),v=g.spawnUnit('worker',1,0,2);
+ v.carry=8;v.carryType='wood';const guard=g.spawnUnit('spearman',2,0,2);
+ seaRaidAI(g,u,.1);assert.equal(v.carry,8);assert.equal(u.target,guard);
+ guard.x=60;u.frontierArrival.ambush.until=g.state.time-1;
+ seaRaidAI(g,u,.1);assert.equal(u.seaRaid.phase,'retreat');assert.equal(v.carry,8);assert.equal(u.target,null);
+}));
+
+test('two road raiders split between nearby loads without attacking their carriers',()=>seeded(()=>{
+ const {g}=land(),b=band(g),first=waitingParty(g,b),second=waitingParty(g,b);
+ const left=g.spawnUnit('worker',-12,0,1),right=g.spawnUnit('worker',15,0,2);
+ for(const v of [left,right]){v.carry=4;v.carryType='wood';}
+ for(const u of [first,second]){ambushAI(g,u,.1);assert.equal(u.target,null);assert.equal(u.order,'move');}
+ assert.equal(first.tx,left.x);assert.equal(second.tx,right.x);
+ assert.equal(left.carry+right.carry,8);
+}));
+
+test('contact on a final stride counts before the carrier steps away',()=>seeded(()=>{
+ const {g}=land(),u=waitingParty(g,band(g)),v=g.spawnUnit('worker',2.5,0,2);
+ v.carry=8;v.carryType='wood';
+ ambushAI(g,u,.2);
+ assert.ok(Math.hypot(u.x-v.x,u.z-v.z)<=2.2);
+ assert.equal(u.carry,8);assert.equal(v.carry,0);assert.equal(u.seaRaid.phase,'retreat');
 }));

@@ -1,0 +1,131 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> test:one
+> node --import ./scripts/game-loader.mjs --test --test-concurrency=1 scripts/riverboats.test.mjs scripts/boat-real-shore.test.mjs scripts/intact-boat-handover.test.mjs scripts/save-store.test.mjs
+
+✖ on a real new-game world a boat launched from a dock rows and explores (3999.537909ms)
+✖ local paid moored boat and complete resident crew surrender intact before immediate paused save (3789.276948ms)
+✖ a real crew sailing away stays with its original paid hull when its home village surrenders (1688.794024ms)
+✖ a local moored mixed surrender cohort retains the complete original hull and both attached people (1347.256357ms)
+[hearthwild save] rejected: !obj(b)||!Number.isSafeInteger(b.id)||b.id<1||b.id>=s.nextId||ids.has(b.id)||!Nu…
+[hearthwild save] rejected: !obj(b)||!Number.isSafeInteger(b.id)||b.id<1||b.id>=s.nextId||ids.has(b.id)||!Nu…
+[hearthwild save] rejected: !obj(b)||!Number.isSafeInteger(b.id)||b.id<1||b.id>=s.nextId||ids.has(b.id)||!Nu…
+✔ boarding and landing crews cannot coerce a land community until actual disembarkation (1631.190155ms)
+✔ a dock boat consumes finite materials and actual bench labor and exists apart from its builder (1067.12535ms)
+✔ several residents board, physically cross water, disembark, and leave the same reusable boat (640.356812ms)
+✔ boat, paid construction and crew save together; invalid crew and capacity are rejected (913.465834ms)
+✔ boats cannot sail across dry land; a surviving passenger can take a lost captain’s helm (503.365965ms)
+✔ ferry preview changes only an explicit test copy and exposes a real dock boat (648.944409ms)
+✔ paid hull construction resumes at its original duration and captain death saves without a broken owner reference (1343.330266ms)
+✔ paid replacement boats preserve a long hull history across strict save and reload (1485.928719ms)
+Save storage idb-missing-value (k): pointer present but the IndexedDB value is not loaded or does not match its length
+Save storage idb-write-failed (k): write boom
+Save storage idb-unavailable (k): quota
+Save storage idb-read-failed (k): read boom
+Save storage idb-missing-value (k): pointer present but the IndexedDB value is not loaded or does not match its length
+Save storage idb-write-failed (K:kept:5000-r0nrad): write boom
+Save storage idb-missing-value (K): pointer present but the IndexedDB value is not loaded or does not match its length
+✔ small values stay in localStorage byte for byte, no IndexedDB use (1.152105ms)
+✔ old plain saves load unchanged (0.127308ms)
+✔ oversized value goes to IndexedDB, pointer written after commit, reads see newest (0.193174ms)
+✔ quota error on a small write overflows to IndexedDB instead of failing (0.254474ms)
+✔ reload: hydrate restores pointed-to value; before hydrate the pointer text is returned (never null) (1.000532ms)
+✔ idb-write-failed: value readable this session, localStorage keeps previous durable value (0.213794ms)
+✔ idb-unavailable: quota error is rethrown, never swallowed (0.528337ms)
+✔ idb-read-failed on hydrate is named and the pointer is kept (0.567194ms)
+✔ shrinking back to a small value returns the key to localStorage and clears IndexedDB (0.222708ms)
+✔ update confirmation reads actual durable tier rather than session mirror and rejects missing or changed bytes (0.311147ms)
+✔ boot reads the active slots and catalogue but leaves large archived campaigns on disk until chosen (1.152314ms)
+✔ failed IndexedDB recovery copy leaves the original available after restart (1.218011ms)
+✔ unhydrated storage pointer cannot be copied or detached during recovery (0.228536ms)
+✔ a page closed between the two writes still finds the newer village (0.135919ms)
+ℹ tests 26
+ℹ suites 0
+ℹ pass 22
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 27218.067594
+
+✖ failing tests:
+
+test at scripts/boat-real-shore.test.mjs:7:1
+✖ on a real new-game world a boat launched from a dock rows and explores (3999.537909ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+
+    assert.ok(launchRiverboat(g,dock))
+
+      at TestContext.<anonymous> (file:///workspace/scratch/2c4b5a1ff1cb/traffic.538l5o/scripts/boat-real-shore.test.mjs:15:9)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.start (node:internal/test_runner/test:1292:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at scripts/intact-boat-handover.test.mjs:114:1
+✖ local paid moored boat and complete resident crew surrender intact before immediate paused save (3789.276948ms)
+  AssertionError [ERR_ASSERTION]: The occupying party withdrew
+
+  false !== true
+
+      at TestContext.<anonymous> (file:///workspace/scratch/2c4b5a1ff1cb/traffic.538l5o/scripts/intact-boat-handover.test.mjs:166:10)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.start (node:internal/test_runner/test:1292:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at scripts/intact-boat-handover.test.mjs:211:1
+✖ a real crew sailing away stays with its original paid hull when its home village surrenders (1688.794024ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+  false !== true
+
+      at TestContext.<anonymous> (file:///workspace/scratch/2c4b5a1ff1cb/traffic.538l5o/scripts/intact-boat-handover.test.mjs:226:10)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at scripts/intact-boat-handover.test.mjs:239:1
+✖ a local moored mixed surrender cohort retains the complete original hull and both attached people (1347.256357ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+  false !== true
+
+      at TestContext.<anonymous> (file:///workspace/scratch/2c4b5a1ff1cb/traffic.538l5o/scripts/intact-boat-handover.test.mjs:245:10)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

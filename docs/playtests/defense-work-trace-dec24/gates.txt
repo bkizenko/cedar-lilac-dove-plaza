@@ -1,0 +1,2 @@
+Typecheck, hosted, local and Chrome passed
+exit 0

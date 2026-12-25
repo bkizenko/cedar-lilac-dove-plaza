@@ -4,7 +4,8 @@ import { Game } from "../src/game/sim.ts";
 import { foodAttention, villageAppeal } from "../src/game/migration.ts";
 import { tickGates, setGateMode, earthworkPace } from "../src/game/fortifications.ts";
 import { beginWeaponWork, weaponWorkAI } from "../src/game/warfare.ts";
-import { beginFarmToolWork, farmToolWorkAI } from "../src/game/farmTools.ts";
+import { beginFarmToolWork, farmToolWorkAI, resumeFarmToolWork } from "../src/game/farmTools.ts";
+import { reviewPlayerToolUpkeep } from "../src/game/playerToolUpkeep.ts";
 import { craftingQueue, craftingBenches } from "../src/game/crafting.ts";
 import { raiderTarget, seaRaidAI, seaRaidStrength, seaRaidArrivalChance, campRaidAI } from "../src/game/raiders.ts";
 import { encodeGame, decodeGame } from "../src/game/persistence.ts";
@@ -295,4 +296,104 @@ test("retreat landing preserves the living raider and cargo without inventing an
  u.seaRaid={x:0,z:0,goalX:40,goalZ:0,phase:'retreat',thinkAt:0,departAt:480};u.carry=4;u.carryType='wood';seaRaidAI(g,u,.1);
  assert.ok(u.hp>0);assert.equal(u.carry,4);assert.match(u.workReason,/Stranded/);assert.doesNotMatch(g.state.banner,/escaped with stolen/);
  const v=g.spawnUnit('spearman',0,0,3);v.seaRaid={x:0,z:0,goalX:40,goalZ:0,phase:'retreat',thinkAt:0,departAt:480};g.vision.fill(0);g.state.banner='';seaRaidAI(g,v,.1);assert.equal(g.state.banner,'','unseen departures do not reveal remote positions');
+});
+
+
+test('an attacker against the leaves cannot open a gate, but an occupant can clear it', () => {
+  const g = fixture();
+  for (const team of [0, 1]) {
+    const gate = bld(g, 'gate', team * 50, 38, team);
+    const enemy = g.spawnUnit('spearman', gate.x + 10, gate.z, 3);
+    setGateMode(g, gate, 'open');
+    setGateMode(g, gate, 'closed');
+    enemy.x = gate.x + gate.w * .4 + enemy.r * .5;
+    tickGates(g);
+    assert.equal(gate.gateOpen, false, 'contact from outside cannot unlatch the gate');
+    assert.equal(g.canStep(enemy, gate.x, gate.z), false);
+    // Recreate a closed snapshot with a living occupant. Recruitment
+    // normally avoids solid gates, so the resident enters while it is open.
+    setGateMode(g, gate, 'open');
+    const ally = g.spawnUnit('worker', gate.x, gate.z, team);
+    assert.equal(ally.x, gate.x);
+    gate.gateOpen = false;
+    gate.gateMode = 'closed';
+    tickGates(g);
+    assert.equal(gate.gateOpen, true, 'a resident inside can leave under attack');
+    ally.z += 10;
+    enemy.x = gate.x + gate.w * .4 + enemy.r - .01;
+    tickGates(g);
+    assert.equal(gate.gateOpen, true, 'the leaves must clear the whole body');
+    enemy.x = gate.x + gate.w * .4 + enemy.r + .01;
+    tickGates(g);
+    assert.equal(gate.gateOpen, false);
+    assert.equal(g.solidBuilding(gate), true);
+    enemy.hp = 0;
+    enemy.x = gate.x;
+    tickGates(g);
+    assert.equal(gate.gateOpen, false, 'a fallen raider does not open the gate');
+  }
+});
+
+test('a priority change releases only available waiting hands and preserves paid tools after reload', () => {
+  let g = fixture();
+  const shop = bld(g, 'workshop');
+  bld(g, 'townhall', 0, 66);
+  Object.assign(g.tribe(0), {wood: 100, stone: 100});
+  const workers = Array.from({length: 5}, (_, i) => g.spawnUnit('worker', 8 + i, 38, 0));
+  g.rebuildWalk();
+  for (let i = 0; i < 4; i++) assert.ok(beginWeaponWork(g, 'spear', 0, shop.id));
+  const locked = workers[3], maker = workers[4];
+  locked.jobLock = true;
+  assert.ok(beginFarmToolWork(g, 'stoneHoe', 0, shop.id, maker.id));
+  const paid = [g.tribe(0).wood, g.tribe(0).stone];
+  assert.equal(craftingQueue(g, shop).length, 5);
+  g.setAutoWork(false);
+  g.setLaborPriority('wood');
+  assert.ok(!maker.farmToolWork.paused, 'manual orders stay put');
+  g.setAutoWork(true);
+  g.setLaborPriority('wood');
+  assert.ok(!maker.farmToolWork.paused, 'repeating the current policy changes nothing');
+  g.setLaborPriority('stone');
+  assert.equal(maker.farmToolWork.paused, true);
+  assert.equal(locked.jobLock, true);
+  assert.equal(craftingQueue(g, shop).length, 4);
+  assert.ok(workers.slice(0, 4).every(u => u.order === 'hold' && !u.weaponWork.paused));
+  g = decodeGame(JSON.parse(JSON.stringify(encodeGame(g))));
+  const saved = g.state.units.find(u => u.id === maker.id);
+  assert.equal(saved.farmToolWork.paused, true);
+  assert.ok(resumeFarmToolWork(g, saved, shop.id));
+  assert.deepEqual([g.tribe(0).wood, g.tribe(0).stone], paid);
+  assert.equal(saved.farmToolWork.paused, false);
+});
+
+test('a waiting maker delivers timber and resumes the paid spear at no extra cost', () => {
+  const g = fixture();
+  bld(g, 'townhall', 0, 64);
+  const shop = bld(g, 'workshop');
+  Object.assign(g.tribe(0), {food: 500, wood: 12, stone: 100});
+  g.state.trees = [{id:g.id(), kind:'tree', x:19, z:43, y:4, amount:200, maxAmt:200, regenT:0, rich:1, scale:1}];
+  for (let i = 0; i < 4; i++) g.spawnUnit('worker', 8 + i, 38, 0);
+  g.rebuildWalk();
+  for (let i = 0; i < 4; i++) assert.ok(beginWeaponWork(g, 'spear', 0, shop.id));
+  const maker = craftingQueue(g, shop)[3], t = g.tribe(0);
+  const before = t.wood, stone = t.stone, paid = maker.weaponWork;
+  g.setLaborPriority('wood');
+  assert.equal(maker.weaponWork.paused, true);
+  assert.equal(maker.node?.kind, 'tree', maker.workReason);
+  reviewPlayerToolUpkeep(g);
+  assert.equal(maker.weaponWork.paused, true, 'automatic upkeep respects the timber assignment');
+  for (let i = 0; i < 2400 && t.wood === before; i++) {
+    g.state.time += .1;
+    g.navBudget = 20;
+    g.workerAI(maker, .1);
+  }
+  assert.ok(t.wood > before, maker.workReason);
+  const delivered = t.wood;
+  assert.equal(maker.carry, 0);
+  reviewPlayerToolUpkeep(g);
+  assert.equal(paid.paused, true, 'a full workshop must not recall the gatherer');
+  assert.ok(beginWeaponWork(g,'spear',0,shop.id));
+  assert.equal(maker.weaponWork, paid);
+  assert.equal(paid.paused, false);
+  assert.deepEqual([t.wood, t.stone], [delivered, stone]);
 });

@@ -1,0 +1,1033 @@
+TAP version 13
+# (node:1785) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: bounded diagnostic worker-error preserves exact-once fallback
+ok 1 - bounded diagnostic worker-error preserves exact-once fallback
+  ---
+  duration_ms: 2.352166
+  type: 'test'
+  ...
+# Subtest: bounded diagnostic message-error preserves exact-once fallback
+ok 2 - bounded diagnostic message-error preserves exact-once fallback
+  ---
+  duration_ms: 0.202
+  type: 'test'
+  ...
+# Subtest: bounded diagnostic malformed-response preserves exact-once fallback
+ok 3 - bounded diagnostic malformed-response preserves exact-once fallback
+  ---
+  duration_ms: 0.359375
+  type: 'test'
+  ...
+# Subtest: timeout phase is recorded without weakening existing current-state fallback
+ok 4 - timeout phase is recorded without weakening existing current-state fallback
+  ---
+  duration_ms: 21.386167
+  type: 'test'
+  ...
+# Subtest: worker construction error retains bounded dispatch classification
+ok 5 - worker construction error retains bounded dispatch classification
+  ---
+  duration_ms: 0.255875
+  type: 'test'
+  ...
+# Subtest: preflight postMessage error retains exact-once fallback
+ok 6 - preflight postMessage error retains exact-once fallback
+  ---
+  duration_ms: 0.372125
+  type: 'test'
+  ...
+# Subtest: actual snapshot clone failure records serialize phase and preserves fallback
+ok 7 - actual snapshot clone failure records serialize phase and preserves fallback
+  ---
+  duration_ms: 0.453
+  type: 'test'
+  ...
+# Subtest: snapshot encoder throw records serialize rather than transport failure
+ok 8 - snapshot encoder throw records serialize rather than transport failure
+  ---
+  duration_ms: 0.211375
+  type: 'test'
+  ...
+# Subtest: storage read failure is reported without disabling worker permanently
+ok 9 - storage read failure is reported without disabling worker permanently
+  ---
+  duration_ms: 0.650917
+  type: 'test'
+  ...
+# Subtest: later transport error carries actual serialize phase
+ok 10 - later transport error carries actual serialize phase
+  ---
+  duration_ms: 0.769333
+  type: 'test'
+  ...
+# (node:1786) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: packed autosave transport rebuilds the exact snapshot and identical stored bytes; live state and fog untouched
+ok 11 - packed autosave transport rebuilds the exact snapshot and identical stored bytes; live state and fog untouched
+  ---
+  duration_ms: 5004.019875
+  type: 'test'
+  ...
+# Subtest: record packing is exact for mixed shapes, key order, missing keys, undefined, -0, NaN, nullable numbers and nested values
+ok 12 - record packing is exact for mixed shapes, key order, missing keys, undefined, -0, NaN, nullable numbers and nested values
+  ---
+  duration_ms: 0.882542
+  type: 'test'
+  ...
+# Subtest: small, non-plain or unpackable lists travel unchanged; old messages without a pack pass through; a bad pack throws
+ok 13 - small, non-plain or unpackable lists travel unchanged; old messages without a pack pass through; a bad pack throws
+  ---
+  duration_ms: 0.27925
+  type: 'test'
+  ...
+# Subtest: saves written before packing (plain encodeGame JSON) still validate and load
+ok 14 - saves written before packing (plain encodeGame JSON) still validate and load
+  ---
+  duration_ms: 2224.41925
+  type: 'test'
+  ...
+# [hearthwild] Autosave refused this village snapshot; the previous save is kept. Reason: unknown validation error
+# (node:1788) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: one immutable active clone and one latest pending marker bound the queue and preserve actual snapshot values
+ok 15 - one immutable active clone and one latest pending marker bound the queue and preserve actual snapshot values
+  ---
+  duration_ms: 1.912333
+  type: 'test'
+  ...
+# Subtest: manual generation, restart state, replacement game, seed/time reversal and disabled/test states supersede in-flight jobs
+ok 16 - manual generation, restart state, replacement game, seed/time reversal and disabled/test states supersede in-flight jobs
+  ---
+  duration_ms: 1.617916
+  type: 'test'
+  ...
+# Subtest: any changed storage slot rejects the stale result and leaves those exact bytes untouched
+ok 17 - any changed storage slot rejects the stale result and leaves those exact bytes untouched
+  ---
+  duration_ms: 0.233208
+  type: 'test'
+  ...
+# Subtest: valid primary is backed up exactly, protected bytes stay unchanged and corrupt primary never replaces a valid backup
+ok 18 - valid primary is backed up exactly, protected bytes stay unchanged and corrupt primary never replaces a valid backup
+  ---
+  duration_ms: 0.137958
+  type: 'test'
+  ...
+# Subtest: primary quota failure keeps all older copies, optional copy failures do not invalidate durable primary
+ok 19 - primary quota failure keeps all older copies, optional copy failures do not invalidate durable primary
+  ---
+  duration_ms: 0.664583
+  type: 'test'
+  ...
+# Subtest: strict invalid Worker snapshots keep prior storage and never weaken validation by synchronously saving them
+ok 20 - strict invalid Worker snapshots keep prior storage and never weaken validation by synchronously saving them
+  ---
+  duration_ms: 0.507625
+  type: 'test'
+  ...
+# Subtest: SAVE1: a refused snapshot is loud (console error, recorded reason, onFailed) and keeps the previous save
+ok 21 - SAVE1: a refused snapshot is loud (console error, recorded reason, onFailed) and keeps the previous save
+  ---
+  duration_ms: 0.263333
+  type: 'test'
+  ...
+# Subtest: unavailable Worker and cloning failures preserve synchronous fallback without repeated Worker creation
+ok 22 - unavailable Worker and cloning failures preserve synchronous fallback without repeated Worker creation
+  ---
+  duration_ms: 0.288625
+  type: 'test'
+  ...
+# Subtest: timeout falls back to latest current state once; late Worker replies cannot overwrite it
+ok 23 - timeout falls back to latest current state once; late Worker replies cannot overwrite it
+  ---
+  duration_ms: 21.4505
+  type: 'test'
+  ...
+# Subtest: dispose cancels pending work, TestLab never encodes/saves and measurement reset does not cancel durability
+ok 24 - dispose cancels pending work, TestLab never encodes/saves and measurement reset does not cancel durability
+  ---
+  duration_ms: 0.708
+  type: 'test'
+  ...
+# Subtest: cross-tab storage events invalidate pending commits and listener cleanup removes the owned callback
+ok 25 - cross-tab storage events invalidate pending commits and listener cleanup removes the owned callback
+  ---
+  duration_ms: 0.256459
+  type: 'test'
+  ...
+# Subtest: a malformed Worker response falls back safely rather than accepting unaudited bytes
+ok 26 - a malformed Worker response falls back safely rather than accepting unaudited bytes
+  ---
+  duration_ms: 0.120459
+  type: 'test'
+  ...
+# Subtest: Worker stale-primary preflight occurs before any live encode normalization
+ok 27 - Worker stale-primary preflight occurs before any live encode normalization
+  ---
+  duration_ms: 0.085709
+  type: 'test'
+  ...
+# Subtest: generation or storage changes before preflight completion prevent all live snapshot encoding
+ok 28 - generation or storage changes before preflight completion prevent all live snapshot encoding
+  ---
+  duration_ms: 0.110417
+  type: 'test'
+  ...
+# Subtest: the later serialization clock is guarded and duplicate preflight acknowledgments do not disrupt it
+ok 29 - the later serialization clock is guarded and duplicate preflight acknowledgments do not disrupt it
+  ---
+  duration_ms: 0.116417
+  type: 'test'
+  ...
+# Subtest: a serialization-phase DataCloneError falls back after preflight without losing the latest state
+ok 30 - a serialization-phase DataCloneError falls back after preflight without losing the latest state
+  ---
+  duration_ms: 0.128375
+  type: 'test'
+  ...
+# Subtest: a pending request preflights the latest dispatch clock rather than an older request already covered by the active snapshot
+ok 31 - a pending request preflights the latest dispatch clock rather than an older request already covered by the active snapshot
+  ---
+  duration_ms: 0.104542
+  type: 'test'
+  ...
+# Subtest: asynchronous worker replies separate snapshot, clone and durable commit intervals
+ok 32 - asynchronous worker replies separate snapshot, clone and durable commit intervals
+  ---
+  duration_ms: 0.22125
+  type: 'test'
+  ...
+# Subtest: diagnostic observer failure cannot trigger save fallback or alter committed bytes
+ok 33 - diagnostic observer failure cannot trigger save fallback or alter committed bytes
+  ---
+  duration_ms: 0.118375
+  type: 'test'
+  ...
+# Subtest: throwing clone and synchronous recovery retain independent elapsed segments
+ok 34 - throwing clone and synchronous recovery retain independent elapsed segments
+  ---
+  duration_ms: 0.21825
+  type: 'test'
+  ...
+# Subtest: measurement reset suppresses late timing events without cancelling save durability
+ok 35 - measurement reset suppresses late timing events without cancelling save durability
+  ---
+  duration_ms: 0.075583
+  type: 'test'
+  ...
+# [hearthwild save] rejected: non-finite state.speed
+# [hearthwild save] rejected: non-finite state.speed
+# [hearthwild save] rejected: missing state field raidT
+# [hearthwild save] rejected: missing state field raidT
+# [hearthwild save] rejected: refs.has(k)
+# [hearthwild save] rejected: refs.has(k)
+# [hearthwild save] rejected: refs.has(k)
+# [hearthwild save] rejected: non-finite number field pillage
+# [hearthwild save] rejected: non-finite number field stuckT
+# [hearthwild save] rejected: non-finite number field tradeTeam
+# [hearthwild save] rejected: non-finite number field stride
+# [hearthwild save] rejected: non-finite number field aggroT
+# [hearthwild save] rejected: non-finite number field wanderT
+# [hearthwild save] rejected: non-finite number field gatherT
+# [hearthwild save] rejected: refs.has(k)
+# [hearthwild save] rejected: non-finite number field pillage
+# [hearthwild save] rejected: non-finite number field stuckT
+# (node:1789) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: strict Worker preparation preserves snapshot bytes, primary/backup classification and zero validation randomness
+ok 36 - strict Worker preparation preserves snapshot bytes, primary/backup classification and zero validation randomness
+  ---
+  duration_ms: 336.837916
+  type: 'test'
+  ...
+# Subtest: newer primary skips stale autosave while deliberately older restores are not blocked by their protected checkpoint
+ok 37 - newer primary skips stale autosave while deliberately older restores are not blocked by their protected checkpoint
+  ---
+  duration_ms: 213.565
+  type: 'test'
+  ...
+# Subtest: strict invalid current snapshots never produce bytes to commit
+ok 38 - strict invalid current snapshots never produce bytes to commit
+  ---
+  duration_ms: 452.532
+  type: 'test'
+  ...
+# (node:1789) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# Subtest: actual off-main-thread module processes its immutable clone without DOM, terrain reconstruction or random draws
+ok 39 - actual off-main-thread module processes its immutable clone without DOM, terrain reconstruction or random draws
+  ---
+  duration_ms: 1974.257458
+  type: 'test'
+  ...
+# Subtest: all invalid previous candidates remain unusable while the current valid snapshot is independently validated
+ok 40 - all invalid previous candidates remain unusable while the current valid snapshot is independently validated
+  ---
+  duration_ms: 132.0905
+  type: 'test'
+  ...
+# Subtest: preflight preserves the strict newer-primary guard without a current snapshot or gameplay random draws
+ok 41 - preflight preserves the strict newer-primary guard without a current snapshot or gameplay random draws
+  ---
+  duration_ms: 39.532583
+  type: 'test'
+  ...
+# (node:1789) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# [hearthwild save] rejected: non-finite number field hp
+# [hearthwild save] rejected: non-finite number field hp
+# [hearthwild save] rejected: u.homeHall!==undefined&&(!Number.isSafeInteger(u.homeHall)||u.homeHall<1)
+# [hearthwild save] rejected: u.homeHall!==undefined&&(!Number.isSafeInteger(u.homeHall)||u.homeHall<1)
+# [hearthwild save repair] u.homeHall!==undefined&&(!Number.isSafeInteger(u.homeHall)||u.homeHall<1): first offending root field "Fyrnidira: homeHall" id ? u.homeHall!==undefined&&(!Number.isSafeInteger(u.homeHall)||u.homeHall<1) (1 target(s), 1 probes, 93 ms)
+# Subtest: a corrupt resident cannot replace any durable slot, and optional-field repair can still commit
+ok 42 - a corrupt resident cannot replace any durable slot, and optional-field repair can still commit
+  ---
+  duration_ms: 2018.566291
+  type: 'test'
+  ...
+# (node:1802) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: persistent blocking is rate-bounded, progresses to300s probes, and later recovers without reload
+ok 43 - persistent blocking is rate-bounded, progresses to300s probes, and later recovers without reload
+  ---
+  duration_ms: 4.469084
+  type: 'test'
+  ...
+# Subtest: a recovered but superseded worker result does not reset the failure streak
+ok 44 - a recovered but superseded worker result does not reset the failure streak
+  ---
+  duration_ms: 0.469916
+  type: 'test'
+  ...
+# Subtest: dispose during cooldown prevents replacement creation and all later writes
+ok 45 - dispose during cooldown prevents replacement creation and all later writes
+  ---
+  duration_ms: 0.105625
+  type: 'test'
+  ...
+# [hearthwild save] rejected: non-finite number field hp
+# [hearthwild save] rejected: non-finite number field hp
+# [hearthwild] Autosave refused this village snapshot; the previous save is kept. Reason: Save is damaged or incompatible (non-finite number field hp). The current village was not changed.
+# [hearthwild save] rejected: u.homeHall!==undefined&&(!Number.isSafeInteger(u.homeHall)||u.homeHall<1)
+# [hearthwild save] rejected: u.homeHall!==undefined&&(!Number.isSafeInteger(u.homeHall)||u.homeHall<1)
+# [hearthwild save repair] u.homeHall!==undefined&&(!Number.isSafeInteger(u.homeHall)||u.homeHall<1): first offending root field "Fyrnidira: homeHall" id ? u.homeHall!==undefined&&(!Number.isSafeInteger(u.homeHall)||u.homeHall<1) (1 target(s), 1 probes, 70 ms)
+# Subtest: native strict codec: timeout→current fallback→later worker replacement preserves newest village and rejects old replies
+ok 46 - native strict codec: timeout→current fallback→later worker replacement preserves newest village and rejects old replies
+  ---
+  duration_ms: 7236.096041
+  type: 'test'
+  ...
+# Subtest: worker startup failure keeps every durable slot when live resident health is corrupt
+ok 47 - worker startup failure keeps every durable slot when live resident health is corrupt
+  ---
+  duration_ms: 3380.071875
+  type: 'test'
+  ...
+# (node:1823) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: an export finishes without cancelling an earlier pending durable village save
+ok 48 - an export finishes without cancelling an earlier pending durable village save
+  ---
+  duration_ms: 4855.084167
+  type: 'test'
+  ...
+# Subtest: overlapping exports preserve a pending protected checkpoint and can complete in either order
+ok 49 - overlapping exports preserve a pending protected checkpoint and can complete in either order
+  ---
+  duration_ms: 278.947916
+  type: 'test'
+  ...
+# Subtest: session replacement still rejects both pending export and save without storage mutation
+ok 50 - session replacement still rejects both pending export and save without storage mutation
+  ---
+  duration_ms: 94.453334
+  type: 'test'
+  ...
+# (node:1831) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: oversize slots keep the village open at update
+ok 51 - oversize slots keep the village open at update
+  ---
+  duration_ms: 0.562333
+  type: 'test'
+  ...
+# Subtest: structural bands stay earth toned across cultures
+ok 52 - structural bands stay earth toned across cultures
+  ---
+  duration_ms: 55.822583
+  type: 'test'
+  ...
+# Subtest: publishing preserves old hashed assets for an open village and never overwrites new ones
+ok 53 - publishing preserves old hashed assets for an open village and never overwrites new ones
+  ---
+  duration_ms: 528.070458
+  type: 'test'
+  ...
+# Subtest: static assets stay inside a release, even with encoded traversal or malformed URLs
+ok 54 - static assets stay inside a release, even with encoded traversal or malformed URLs
+  ---
+  duration_ms: 0.403333
+  type: 'test'
+  ...
+# Subtest: the production adapter serves real asset types, rejects missing bundles and forwards SSR methods/body
+ok 55 - the production adapter serves real asset types, rejects missing bundles and forwards SSR methods/body
+  ---
+  duration_ms: 9.51425
+  type: 'test'
+  ...
+# Subtest: score streams support Safari byte probes, suffix ranges, HEAD and invalid ranges
+ok 56 - score streams support Safari byte probes, suffix ranges, HEAD and invalid ranges
+  ---
+  duration_ms: 3.792959
+  type: 'test'
+  ...
+# Subtest: retained nested graphics, music and license files share immutable release bytes without copying saves
+ok 57 - retained nested graphics, music and license files share immutable release bytes without copying saves
+  ---
+  duration_ms: 4.034291
+  type: 'test'
+  ...
+# Subtest: fresh files with the same name are preserved and a first release needs no predecessor
+ok 58 - fresh files with the same name are preserved and a first release needs no predecessor
+  ---
+  duration_ms: 2.053875
+  type: 'test'
+  ...
+# Subtest: actual publish command promotes a complete new build and retains old lazy assets without duplicating them
+ok 59 - actual publish command promotes a complete new build and retains old lazy assets without duplicating them
+  ---
+  duration_ms: 504.778208
+  type: 'test'
+  ...
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: b.raiderCamp !== undefined && (typeof b.raiderCamp !== boolean || b.team !== 3…
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: s.worldOptions!==undefined&&(!obj(s.worldOptions)||!wgAtLeast(s.worldgenVersion,…
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] left out a bridge because validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: s.worldOptions!==undefined&&(!obj(s.worldOptions)||!wgAtLeast(s.worldgenVersion,…
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: s.worldOptions!==undefined&&(!obj(s.worldOptions)||!wgAtLeast(s.worldgenVersion,…
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: b.raiderCamp !== undefined && (typeof b.raiderCamp !== boolean || b.team !== 3…
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: s.worldOptions!==undefined&&(!obj(s.worldOptions)||!wgAtLeast(s.worldgenVersion,…
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: b.raiderCamp !== undefined && (typeof b.raiderCamp !== boolean || b.team !== 3…
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+# [hearthwild save] rejected: non-finite number field y
+# [hearthwild save] rejected: !obj(b.rally)
+# [hearthwild save] rejected: !(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)
+# [hearthwild save] rejected: non-finite number field build
+# [hearthwild save] rejected: non-finite number field cd
+# [hearthwild save] rejected: non-finite number field y
+# [hearthwild save] rejected: !obj(b.rally)
+# [hearthwild save] rejected: !(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)
+# [hearthwild save] rejected: non-finite number field build
+# [hearthwild save] rejected: non-finite number field cd
+# [hearthwild save] rejected: non-finite number field y
+# [hearthwild save] rejected: !obj(b.rally)
+# [hearthwild save] rejected: !(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)
+# [hearthwild save] rejected: non-finite number field build
+# [hearthwild save] rejected: non-finite number field cd
+# [hearthwild save] rejected: non-finite number field y
+# [hearthwild save] rejected: !obj(b.rally)
+# [hearthwild save] rejected: !(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)
+# [hearthwild save] rejected: non-finite number field build
+# [hearthwild save] rejected: non-finite number field cd
+# [hearthwild save] rejected: b.raiderCamp !== undefined && (typeof b.raiderCamp !== boolean || b.team !== 3…
+# [hearthwild save] rejected: b.raiderCamp !== undefined && (typeof b.raiderCamp !== boolean || b.team !== 3…
+# [hearthwild save] rejected: b.raiderCamp !== undefined && (typeof b.raiderCamp !== boolean || b.team !== 3…
+# [hearthwild save] rejected: b.raiderCamp !== undefined && (typeof b.raiderCamp !== boolean || b.team !== 3…
+# [hearthwild save] rejected: b.raiderCamp !== undefined && (typeof b.raiderCamp !== boolean || b.team !== 3…
+# [hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+# [hearthwild save] rejected: non-finite number field y
+# [hearthwild save] rejected: !obj(b.rally)
+# [hearthwild save] rejected: !(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)
+# [hearthwild save] rejected: non-finite number field build
+# [hearthwild save] rejected: non-finite number field cd
+# [hearthwild save] rejected: non-finite number field y
+# [hearthwild save] rejected: !obj(b.rally)
+# [hearthwild save] rejected: !(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)
+# [hearthwild save] rejected: non-finite number field build
+# [hearthwild save] rejected: non-finite number field cd
+# [hearthwild save] rejected: non-finite number field y
+# [hearthwild save] rejected: !obj(b.rally)
+# [hearthwild save] rejected: !(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)
+# [hearthwild save] rejected: non-finite number field build
+# [hearthwild save] rejected: non-finite number field cd
+# [hearthwild save] rejected: b.raiderCamp !== undefined && (typeof b.raiderCamp !== boolean || b.team !== 3…
+# [hearthwild save] rejected: b.raiderCamp !== undefined && (typeof b.raiderCamp !== boolean || b.team !== 3…
+# [hearthwild save] rejected: b.raiderCamp !== undefined && (typeof b.raiderCamp !== boolean || b.team !== 3…
+# [hearthwild save] rejected: b.raiderCamp !== undefined && (typeof b.raiderCamp !== boolean || b.team !== 3…
+# [hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+# [hearthwild save] rejected: non-finite number field y
+# [hearthwild save] rejected: !obj(b.rally)
+# [hearthwild save] rejected: !(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)
+# [hearthwild save] rejected: non-finite number field build
+# [hearthwild save] rejected: non-finite number field cd
+# [hearthwild save] rejected: non-finite number field y
+# [hearthwild save] rejected: !obj(b.rally)
+# [hearthwild save] rejected: !(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)
+# [hearthwild save] rejected: non-finite number field build
+# [hearthwild save] rejected: non-finite number field cd
+# [hearthwild save] rejected: non-finite number field y
+# [hearthwild save] rejected: !obj(b.rally)
+# [hearthwild save] rejected: !(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)
+# [hearthwild save] rejected: non-finite number field build
+# [hearthwild save] rejected: non-finite number field cd
+# [hearthwild save] rejected: non-finite number field y
+# [hearthwild save] rejected: !obj(b.rally)
+# [hearthwild save] rejected: !(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)
+# [hearthwild save] rejected: non-finite number field build
+# [hearthwild save] rejected: non-finite number field cd
+# [hearthwild save] rejected: non-finite number field y
+# [hearthwild save] rejected: !obj(b.rally)
+# [hearthwild save] rejected: !(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)
+# [hearthwild save] left out a bridge: fabric because validHousingState
+# [hearthwild save] left out a bridge: fabric because validHousingState
+# [hearthwild save] left out a bridge: fabric because validHousingState
+# [hearthwild save] left out a bridge because b.raiderCamp !== undefined && (typeof b.raiderCamp !== boolean || b.team !== 3…
+# [hearthwild save] left out a bridge because b.raiderCamp !== undefined && (typeof b.raiderCamp !== boolean || b.team !== 3…
+# [hearthwild save] left out a bridge because b.raiderCamp !== undefined && (typeof b.raiderCamp !== boolean || b.team !== 3…
+# [hearthwild save] rejected: u.homeHall!==undefined&&(!Number.isSafeInteger(u.homeHall)||u.homeHall<1)
+# [hearthwild save] rejected: u.homeHall!==undefined&&(!Number.isSafeInteger(u.homeHall)||u.homeHall<1)
+# [hearthwild save] rejected: u.homeHall!==undefined&&(!Number.isSafeInteger(u.homeHall)||u.homeHall<1)
+# [hearthwild save] rejected: u.homeHall!==undefined&&(!Number.isSafeInteger(u.homeHall)||u.homeHall<1)
+# [hearthwild save] left out Syilrayiel: homeHall because u.homeHall!==undefined&&(!Number.isSafeInteger(u.homeHall)||u.homeHall<1)
+# [hearthwild save] rejected: !obj(e)||!validTeam(e.team)||typeof e.text!==string||e.text.length>300||!num(e…
+# [hearthwild save] rejected: !obj(e)||!validTeam(e.team)||typeof e.text!==string||e.text.length>300||!num(e…
+# [hearthwild save] rejected: !obj(e)||!validTeam(e.team)||typeof e.text!==string||e.text.length>300||!num(e…
+# [hearthwild save] rejected: !obj(e)||!validTeam(e.team)||typeof e.text!==string||e.text.length>300||!num(e…
+# [hearthwild save] rejected: !obj(e)||!validTeam(e.team)||typeof e.text!==string||e.text.length>300||!num(e…
+# [hearthwild save] rejected: !obj(e)||!validTeam(e.team)||typeof e.text!==string||e.text.length>300||!num(e…
+# [hearthwild save] rejected: !obj(e)||!validTeam(e.team)||typeof e.text!==string||e.text.length>300||!num(e…
+# [hearthwild save] rejected: !obj(e)||!validTeam(e.team)||typeof e.text!==string||e.text.length>300||!num(e…
+# [hearthwild save] rejected: !obj(e)||!validTeam(e.team)||typeof e.text!==string||e.text.length>300||!num(e…
+# [hearthwild save] rejected: !obj(e)||!validTeam(e.team)||typeof e.text!==string||e.text.length>300||!num(e…
+# [hearthwild save] rejected: !obj(e)||!validTeam(e.team)||typeof e.text!==string||e.text.length>300||!num(e…
+# [hearthwild save] rejected: !obj(e)||!validTeam(e.team)||typeof e.text!==string||e.text.length>300||!num(e…
+# [hearthwild save] rejected: !obj(e)||!validTeam(e.team)||typeof e.text!==string||e.text.length>300||!num(e…
+# [hearthwild save] rejected: !obj(e)||!validTeam(e.team)||typeof e.text!==string||e.text.length>300||!num(e…
+# [hearthwild save] rejected: !obj(e)||!validTeam(e.team)||typeof e.text!==string||e.text.length>300||!num(e…
+# [hearthwild save] rejected: !obj(e)||!validTeam(e.team)||typeof e.text!==string||e.text.length>300||!num(e…
+# [hearthwild save] rejected: !obj(e)||!validTeam(e.team)||typeof e.text!==string||e.text.length>300||!num(e…
+# [hearthwild save] rejected: !obj(e)||!validTeam(e.team)||typeof e.text!==string||e.text.length>300||!num(e…
+# [hearthwild save] rejected: !obj(e)||!validTeam(e.team)||typeof e.text!==string||e.text.length>300||!num(e…
+# [hearthwild save] rejected: !obj(e)||!validTeam(e.team)||typeof e.text!==string||e.text.length>300||!num(e…
+# [hearthwild save] rejected: !obj(e)||!validTeam(e.team)||typeof e.text!==string||e.text.length>300||!num(e…
+# [hearthwild save] rejected: !obj(e)||!validTeam(e.team)||typeof e.text!==string||e.text.length>300||!num(e…
+# [hearthwild save] rejected: !obj(e)||!validTeam(e.team)||typeof e.text!==string||e.text.length>300||!num(e…
+# [hearthwild save] rejected: !obj(e)||!validTeam(e.team)||typeof e.text!==string||e.text.length>300||!num(e…
+# [hearthwild save] rejected: !obj(e)||!validTeam(e.team)||typeof e.text!==string||e.text.length>300||!num(e…
+# [hearthwild save] rejected: !obj(e)||!validTeam(e.team)||typeof e.text!==string||e.text.length>300||!num(e…
+# [hearthwild save] rejected: !obj(e)||!validTeam(e.team)||typeof e.text!==string||e.text.length>300||!num(e…
+# [hearthwild save] rejected: !obj(e)||!validTeam(e.team)||typeof e.text!==string||e.text.length>300||!num(e…
+# [hearthwild save] left out life history because !obj(e)||!validTeam(e.team)||typeof e.text!==string||e.text.length>300||!num(e…
+# [hearthwild save] rejected: !obj(c)||!Number.isSafeInteger(c.hall)||c.hall<1||halls.has(c.hall)||(!validTeam…
+# [hearthwild save] rejected: !obj(c)||!Number.isSafeInteger(c.hall)||c.hall<1||halls.has(c.hall)||(!validTeam…
+# [hearthwild save] rejected: !obj(c)||!Number.isSafeInteger(c.hall)||c.hall<1||halls.has(c.hall)||(!validTeam…
+# [hearthwild save] rejected: !obj(c)||!Number.isSafeInteger(c.hall)||c.hall<1||halls.has(c.hall)||(!validTeam…
+# [hearthwild save] rejected: !obj(c)||!Number.isSafeInteger(c.hall)||c.hall<1||halls.has(c.hall)||(!validTeam…
+# [hearthwild save] rejected: !obj(c)||!Number.isSafeInteger(c.hall)||c.hall<1||halls.has(c.hall)||(!validTeam…
+# [hearthwild save] rejected: !obj(c)||!Number.isSafeInteger(c.hall)||c.hall<1||halls.has(c.hall)||(!validTeam…
+# [hearthwild save] rejected: !obj(c)||!Number.isSafeInteger(c.hall)||c.hall<1||halls.has(c.hall)||(!validTeam…
+# [hearthwild save] rejected: !obj(c)||!Number.isSafeInteger(c.hall)||c.hall<1||halls.has(c.hall)||(!validTeam…
+# [hearthwild save] rejected: !obj(c)||!Number.isSafeInteger(c.hall)||c.hall<1||halls.has(c.hall)||(!validTeam…
+# [hearthwild save] rejected: !obj(c)||!Number.isSafeInteger(c.hall)||c.hall<1||halls.has(c.hall)||(!validTeam…
+# [hearthwild save] rejected: !obj(c)||!Number.isSafeInteger(c.hall)||c.hall<1||halls.has(c.hall)||(!validTeam…
+# [hearthwild save] rejected: !obj(c)||!Number.isSafeInteger(c.hall)||c.hall<1||halls.has(c.hall)||(!validTeam…
+# [hearthwild save] rejected: !obj(c)||!Number.isSafeInteger(c.hall)||c.hall<1||halls.has(c.hall)||(!validTeam…
+# [hearthwild save] rejected: !obj(c)||!Number.isSafeInteger(c.hall)||c.hall<1||halls.has(c.hall)||(!validTeam…
+# [hearthwild save] rejected: !obj(c)||!Number.isSafeInteger(c.hall)||c.hall<1||halls.has(c.hall)||(!validTeam…
+# [hearthwild save] rejected: !obj(c)||!Number.isSafeInteger(c.hall)||c.hall<1||halls.has(c.hall)||(!validTeam…
+# [hearthwild save] rejected: !obj(c)||!Number.isSafeInteger(c.hall)||c.hall<1||halls.has(c.hall)||(!validTeam…
+# [hearthwild save] rejected: !obj(c)||!Number.isSafeInteger(c.hall)||c.hall<1||halls.has(c.hall)||(!validTeam…
+# [hearthwild save] rejected: !obj(c)||!Number.isSafeInteger(c.hall)||c.hall<1||halls.has(c.hall)||(!validTeam…
+# [hearthwild save] rejected: !obj(c)||!Number.isSafeInteger(c.hall)||c.hall<1||halls.has(c.hall)||(!validTeam…
+# [hearthwild save] rejected: !obj(c)||!Number.isSafeInteger(c.hall)||c.hall<1||halls.has(c.hall)||(!validTeam…
+# [hearthwild save] rejected: !obj(c)||!Number.isSafeInteger(c.hall)||c.hall<1||halls.has(c.hall)||(!validTeam…
+# [hearthwild save] rejected: !obj(c)||!Number.isSafeInteger(c.hall)||c.hall<1||halls.has(c.hall)||(!validTeam…
+# [hearthwild save] rejected: !obj(c)||!Number.isSafeInteger(c.hall)||c.hall<1||halls.has(c.hall)||(!validTeam…
+# [hearthwild save] rejected: !obj(c)||!Number.isSafeInteger(c.hall)||c.hall<1||halls.has(c.hall)||(!validTeam…
+# [hearthwild save] rejected: !obj(c)||!Number.isSafeInteger(c.hall)||c.hall<1||halls.has(c.hall)||(!validTeam…
+# [hearthwild save] rejected: !obj(c)||!Number.isSafeInteger(c.hall)||c.hall<1||halls.has(c.hall)||(!validTeam…
+# [hearthwild save] left out communities because !obj(c)||!Number.isSafeInteger(c.hall)||c.hall<1||halls.has(c.hall)||(!validTeam…
+# [hearthwild save] rejected: non-finite number field id
+# [hearthwild save] rejected: non-finite number field id
+# [hearthwild save] rejected: non-finite number field id
+# [hearthwild save] rejected: non-finite number field id
+# [hearthwild save] rejected: non-finite number field id
+# [hearthwild save] rejected: non-finite number field hp
+# [hearthwild save] rejected: wildlife 4419: unknown species undefined
+# [hearthwild save] rejected: non-finite number field id
+# [hearthwild save] rejected: non-finite number field scale
+# [hearthwild save] rejected: non-finite number field fly
+# [hearthwild save] rejected: non-finite number field wanderT
+# [hearthwild save] rejected: non-finite number field vz
+# [hearthwild save] rejected: non-finite number field vx
+# [hearthwild save] rejected: non-finite number field facing
+# [hearthwild save] rejected: non-finite number field maxHp
+# [hearthwild save] rejected: non-finite number field id
+# [hearthwild save] rejected: non-finite number field id
+# [hearthwild save] rejected: non-finite number field z
+# [hearthwild save] rejected: non-finite number field x
+# [hearthwild save] rejected: non-finite number field y
+# [hearthwild save] rejected: non-finite number field hp
+# [hearthwild save] rejected: wildlife 4418: unknown species undefined
+# [hearthwild save] rejected: non-finite number field id
+# [hearthwild save] rejected: non-finite number field scale
+# [hearthwild save] rejected: non-finite number field fly
+# [hearthwild save] left out routes because non-finite number field id
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save] rejected: validHousingState
+# [hearthwild save repair] validHousingState: first offending root field "a bridge" id ? validHousingState (1 target(s), 1 probes, 203 ms)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: missing state field seed
+# [hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+# [hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+# [hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+# [hearthwild save] rejected: non-finite number field y
+# [hearthwild save] rejected: !obj(b.rally)
+# [hearthwild save] rejected: !(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)
+# [hearthwild save] rejected: non-finite number field build
+# [hearthwild save] rejected: non-finite number field cd
+# [hearthwild save] rejected: non-finite number field bz
+# [hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+# [hearthwild save] rejected: non-finite number field bx
+# [hearthwild save] rejected: non-finite number field az
+# [hearthwild save] rejected: non-finite number field ax
+# [hearthwild save] rejected: non-finite number field y
+# [hearthwild save] rejected: !obj(b.rally)
+# [hearthwild save] rejected: !(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)
+# [hearthwild save] rejected: non-finite number field build
+# [hearthwild save] rejected: non-finite number field cd
+# [hearthwild save] rejected: non-finite number field y
+# [hearthwild save] rejected: !obj(b.rally)
+# [hearthwild save] rejected: !(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)
+# [hearthwild save] rejected: non-finite number field build
+# [hearthwild save] rejected: non-finite number field cd
+# [hearthwild save] rejected: non-finite number field y
+# [hearthwild save] rejected: !obj(b.rally)
+# [hearthwild save] rejected: !(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)
+# [hearthwild save] rejected: non-finite number field build
+# [hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+# [hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+# [hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+# [hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+# [hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+# [hearthwild save] rejected: non-finite number field y
+# [hearthwild save] rejected: !obj(b.rally)
+# [hearthwild save] rejected: !(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)
+# [hearthwild save] rejected: non-finite number field build
+# [hearthwild save] rejected: non-finite number field cd
+# [hearthwild save] rejected: non-finite number field bz
+# [hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+# [hearthwild save] rejected: non-finite number field bx
+# [hearthwild save] rejected: non-finite number field az
+# [hearthwild save] rejected: non-finite number field ax
+# [hearthwild save] rejected: non-finite number field y
+# [hearthwild save] rejected: !obj(b.rally)
+# [hearthwild save] rejected: !(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)
+# [hearthwild save] rejected: non-finite number field build
+# [hearthwild save] rejected: non-finite number field cd
+# [hearthwild save] rejected: non-finite number field y
+# [hearthwild save] rejected: !obj(b.rally)
+# [hearthwild save] rejected: !(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)
+# [hearthwild save] rejected: non-finite number field build
+# [hearthwild save] rejected: non-finite number field cd
+# [hearthwild save] rejected: non-finite number field y
+# [hearthwild save] rejected: !obj(b.rally)
+# [hearthwild save] rejected: !(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)
+# [hearthwild save] rejected: non-finite number field build
+# [hearthwild save] left out a bridge because b.type===bridge&&b.bridge===undefined
+# [hearthwild save] left out a bridge because b.type===bridge&&b.bridge===undefined
+# [hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+# [hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+# [hearthwild save] rejected: non-finite number field bz
+# [hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+# [hearthwild save] rejected: non-finite number field bx
+# [hearthwild save] rejected: non-finite number field az
+# [hearthwild save] rejected: non-finite number field ax
+# [hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+# [hearthwild save] rejected: non-finite number field bz
+# [hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+# [hearthwild save] rejected: non-finite number field bx
+# [hearthwild save] rejected: non-finite number field az
+# [hearthwild save] rejected: non-finite number field ax
+# [hearthwild save repair] b.type===bridge&&b.bridge===undefined: first offending root field "a bridge" id ? b.type===bridge&&b.bridge===undefined (2 target(s), 2 probes, 1736 ms)
+# (node:1842) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a sound save opens with nothing left out
+ok 60 - a sound save opens with nothing left out
+  ---
+  duration_ms: 3271.029375
+  type: 'test'
+  ...
+# Subtest: a bridge without its span: refused by the strict check, opened for the player
+ok 61 - a bridge without its span: refused by the strict check, opened for the player
+  ---
+  duration_ms: 1995.076417
+  type: 'test'
+  ...
+# Subtest: three such bridges: refused by the strict check, opened for the player
+ok 62 - three such bridges: refused by the strict check, opened for the player
+  ---
+  duration_ms: 11058.881708
+  type: 'test'
+  ...
+# Subtest: an odd optional field on a person: refused by the strict check, opened for the player
+ok 63 - an odd optional field on a person: refused by the strict check, opened for the player
+  ---
+  duration_ms: 2525.222167
+  type: 'test'
+  ...
+# Subtest: a broken history line: refused by the strict check, opened for the player
+ok 64 - a broken history line: refused by the strict check, opened for the player
+  ---
+  duration_ms: 3188.418917
+  type: 'test'
+  ...
+# Subtest: a town reason that is too long: refused by the strict check, opened for the player
+ok 65 - a town reason that is too long: refused by the strict check, opened for the player
+  ---
+  duration_ms: 3696.899167
+  type: 'test'
+  ...
+# Subtest: a route that leads nowhere: refused by the strict check, opened for the player
+ok 66 - a route that leads nowhere: refused by the strict check, opened for the player
+  ---
+  duration_ms: 4602.939
+  type: 'test'
+  ...
+# Subtest: autosave leaves the odd record out instead of never saving again
+ok 67 - autosave leaves the odd record out instead of never saving again
+  ---
+  duration_ms: 361.765333
+  type: 'test'
+  ...
+# Subtest: something that is no village is still refused
+ok 68 - something that is no village is still refused
+  ---
+  duration_ms: 30.857834
+  type: 'test'
+  ...
+# Subtest: someone or something that changed sides never blocks saving or opening
+ok 69 - someone or something that changed sides never blocks saving or opening
+  ---
+  duration_ms: 1469.1015
+  type: 'test'
+  ...
+# Subtest: opening a save leaves healthy bridges in place when several spans are damaged
+ok 70 - opening a save leaves healthy bridges in place when several spans are damaged
+  ---
+  duration_ms: 7449.171667
+  type: 'test'
+  ...
+# Subtest: autosave repair retains healthy bridge and stock across strict reopen
+ok 71 - autosave repair retains healthy bridge and stock across strict reopen
+  ---
+  duration_ms: 4876.387167
+  type: 'test'
+  ...
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# (node:1849) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: an occupied village slot is never mistaken for an empty profile when its contents cannot load
+ok 72 - an occupied village slot is never mistaken for an empty profile when its contents cannot load
+  ---
+  duration_ms: 7.86925
+  type: 'test'
+  ...
+# Subtest: a genuinely empty profile and an isolated Test Lab save do not count as a real village
+ok 73 - a genuinely empty profile and an isolated Test Lab save do not count as a real village
+  ---
+  duration_ms: 0.112125
+  type: 'test'
+  ...
+# Subtest: the real startup guard refuses to reset or replace an unreadable held village
+ok 74 - the real startup guard refuses to reset or replace an unreadable held village
+  ---
+  duration_ms: 0.766083
+  type: 'test'
+  ...
+# Save storage idb-missing-value (k): pointer present but the IndexedDB value is not loaded or does not match its length
+# Save storage idb-write-failed (k): write boom
+# Save storage idb-unavailable (k): quota
+# Save storage idb-read-failed (k): read boom
+# Save storage idb-missing-value (k): pointer present but the IndexedDB value is not loaded or does not match its length
+# Save storage idb-write-failed (K:kept:5000-r0nrad): write boom
+# Save storage idb-missing-value (K): pointer present but the IndexedDB value is not loaded or does not match its length
+# (node:1850) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: small values stay in localStorage byte for byte, no IndexedDB use
+ok 75 - small values stay in localStorage byte for byte, no IndexedDB use
+  ---
+  duration_ms: 2.076291
+  type: 'test'
+  ...
+# Subtest: old plain saves load unchanged
+ok 76 - old plain saves load unchanged
+  ---
+  duration_ms: 0.249083
+  type: 'test'
+  ...
+# Subtest: oversized value goes to IndexedDB, pointer written after commit, reads see newest
+ok 77 - oversized value goes to IndexedDB, pointer written after commit, reads see newest
+  ---
+  duration_ms: 0.243916
+  type: 'test'
+  ...
+# Subtest: quota error on a small write overflows to IndexedDB instead of failing
+ok 78 - quota error on a small write overflows to IndexedDB instead of failing
+  ---
+  duration_ms: 0.275625
+  type: 'test'
+  ...
+# Subtest: reload: hydrate restores pointed-to value; before hydrate the pointer text is returned (never null)
+ok 79 - reload: hydrate restores pointed-to value; before hydrate the pointer text is returned (never null)
+  ---
+  duration_ms: 0.803084
+  type: 'test'
+  ...
+# Subtest: idb-write-failed: value readable this session, localStorage keeps previous durable value
+ok 80 - idb-write-failed: value readable this session, localStorage keeps previous durable value
+  ---
+  duration_ms: 0.193125
+  type: 'test'
+  ...
+# Subtest: idb-unavailable: quota error is rethrown, never swallowed
+ok 81 - idb-unavailable: quota error is rethrown, never swallowed
+  ---
+  duration_ms: 0.6975
+  type: 'test'
+  ...
+# Subtest: idb-read-failed on hydrate is named and the pointer is kept
+ok 82 - idb-read-failed on hydrate is named and the pointer is kept
+  ---
+  duration_ms: 0.269708
+  type: 'test'
+  ...
+# Subtest: shrinking back to a small value returns the key to localStorage and clears IndexedDB
+ok 83 - shrinking back to a small value returns the key to localStorage and clears IndexedDB
+  ---
+  duration_ms: 0.507084
+  type: 'test'
+  ...
+# Subtest: update confirmation reads actual durable tier rather than session mirror and rejects missing or changed bytes
+ok 84 - update confirmation reads actual durable tier rather than session mirror and rejects missing or changed bytes
+  ---
+  duration_ms: 0.572416
+  type: 'test'
+  ...
+# Subtest: boot reads the active slots and catalogue but leaves large archived campaigns on disk until chosen
+ok 85 - boot reads the active slots and catalogue but leaves large archived campaigns on disk until chosen
+  ---
+  duration_ms: 1.6975
+  type: 'test'
+  ...
+# Subtest: failed IndexedDB recovery copy leaves the original available after restart
+ok 86 - failed IndexedDB recovery copy leaves the original available after restart
+  ---
+  duration_ms: 0.762583
+  type: 'test'
+  ...
+# Subtest: unhydrated storage pointer cannot be copied or detached during recovery
+ok 87 - unhydrated storage pointer cannot be copied or detached during recovery
+  ---
+  duration_ms: 0.246875
+  type: 'test'
+  ...
+# [hearthwild save] rejected: u.buildOrder!==undefined&&(!Number.isSafeInteger(u.buildOrder)||u.buildOrder<1)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# [hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+# (node:1851) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: SAVE1: real shared-routes Auto world, a rival is building: save validates and round-trips; a stale order never blocks the save
+ok 88 - SAVE1: real shared-routes Auto world, a rival is building: save validates and round-trips; a stale order never blocks the save
+  ---
+  duration_ms: 95799.452
+  type: 'test'
+  ...
+# (node:1951) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a world where another people joined a war against the player saves and opens
+ok 89 - a world where another people joined a war against the player saves and opens
+  ---
+  duration_ms: 2839.27725
+  type: 'test'
+  ...
+# Subtest: a broken journal is still refused
+ok 90 - a broken journal is still refused
+  ---
+  duration_ms: 0.236541
+  type: 'test'
+  ...
+1..90
+# tests 90
+# suites 0
+# pass 90
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 121197.387291
+exit 0

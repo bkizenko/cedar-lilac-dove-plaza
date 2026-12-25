@@ -9,6 +9,7 @@ import type {Unit,GameState} from './types';
 import {simulationDaySeconds} from './calendarPacing';
 import {lifeEvent} from './communities';
 import {isDependent} from './settlement';
+import {armsLine,ARMS_SKILLS} from './armsSkill';
 import {specialityMul} from './settlements/speciality';
 import {PRODUCTION_RECIPES,type ProductionRecipe} from './production';
 import {bodyNote} from './injuries';
@@ -142,9 +143,9 @@ export function advanceSkillDay(g:Game){
 }
 
 /* ---------- read models for the HUD ---------- */
-export type PersonSkillCard={profession?:string;natural?:{strong:string;weak:string};top:{id:SkillId;label:string;word:string;pct:number;rusty:boolean}[];suggest?:{label:string;job:string};/** wound or lasting injury, in words */body?:string;note?:string};
+export type PersonSkillCard={profession?:string;natural?:{strong:string;weak:string};top:{id:SkillId;label:string;word:string;pct:number;rusty:boolean}[];suggest?:{label:string;job:string};/** wound or lasting injury, in words */body?:string;note?:string;/** bow, spear, blade and shield, best first */arms?:string};
 export function personSkillCard(g:Game,u:Unit):PersonSkillCard|undefined{
- const r=unitRecord(u),top=topSkills(r,3).map(s=>({id:s.id,label:s.label,word:s.word,pct:Math.round(s.mastery*100),rusty:s.rusty}));
+ const r=unitRecord(u),top=topSkills(r,7).filter(s=>!(ARMS_SKILLS as readonly string[]).includes(s.id)).slice(0,3).map(s=>({id:s.id,label:s.label,word:s.word,pct:Math.round(s.mastery*100),rusty:s.rusty}));
  // Match ensureRecord without mutating the simulation during a HUD read.
  const genes=r??newRecord(skillGenome(g.state.seed,u.id),u.parents?.map(p=>skillGenome(g.state.seed,p)));
  const ranked=SKILL_IDS.map(id=>({id,fit:skillAptitude(genes,id)})).sort((a,b)=>b.fit-a.fit);
@@ -153,6 +154,7 @@ export function personSkillCard(g:Game,u:Unit):PersonSkillCard|undefined{
   weak:SKILL_SPECS[ranked[ranked.length-1].id].label
  }};
  if(best&&best.score>=.12)card.suggest={label:SKILL_SPECS[best.skill].label,job:best.job};
+ const arms=armsLine(u);if(arms)card.arms=arms;
  const body=bodyNote(g,u)??(g.state.injuries===undefined&&r?.inj&&r.inj[0]>.1?'Recovering from a wound':undefined);if(body)card.body=body;
  if(!top.length)card.note=isDependent(g,u)?'Learning by watching':'No settled skill yet';
  return card;

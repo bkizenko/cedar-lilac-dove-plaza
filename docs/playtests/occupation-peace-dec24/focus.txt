@@ -1,0 +1,57 @@
+TAP version 13
+# (node:9916) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: local paid moored boat and complete resident crew surrender intact before immediate paused save
+ok 1 - local paid moored boat and complete resident crew surrender intact before immediate paused save
+  ---
+  duration_ms: 9415.103625
+  type: 'test'
+  ...
+# Subtest: a real crew sailing away stays with its original paid hull when its home village surrenders
+ok 2 - a real crew sailing away stays with its original paid hull when its home village surrenders
+  ---
+  duration_ms: 4674.444834
+  type: 'test'
+  ...
+# Subtest: a local moored mixed surrender cohort retains the complete original hull and both attached people
+ok 3 - a local moored mixed surrender cohort retains the complete original hull and both attached people
+  ---
+  duration_ms: 3946.911084
+  type: 'test'
+  ...
+# Subtest: a paused truce immediately ends the rival claim without taking the moored crew or cargo
+ok 4 - a paused truce immediately ends the rival claim without taking the moored crew or cargo
+  ---
+  duration_ms: 3788.682833
+  type: 'test'
+  ...
+# Subtest: a treaty releases only the two signatories' occupation parties, including player militia
+ok 5 - a treaty releases only the two signatories' occupation parties, including player militia
+  ---
+  duration_ms: 1346.744625
+  type: 'test'
+  ...
+# (node:9917) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: accepted intact occupation preserves stored or carried herd water and animals across immediate paused save
+ok 6 - accepted intact occupation preserves stored or carried herd water and animals across immediate paused save
+  ---
+  duration_ms: 18933.164666
+  type: 'test'
+  ...
+# Subtest: public surrender settles loaded keeper and voyage evidence before an immediate paused save
+ok 7 - public surrender settles loaded keeper and voyage evidence before an immediate paused save
+  ---
+  duration_ms: 7710.41225
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 31426.754875
+exit 0

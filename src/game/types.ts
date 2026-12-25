@@ -10,7 +10,7 @@ export type UnitType =
   "worker" | "spearman" | "archer" | "swordsman" | "cavalry" | "leader" | "warden" | "ranger" | "hoplite" | "pikeman" | "arquebusier" | "rifleman" | "fieldGun" | "tank";
 
 export type BldType =
-  | "threshingFloor" | "fibreWorkshop" | "potter" | "kiln" | "smokehouse" | "grindingStone" | "oven" | "hearth" | "butcher" | "dryrack" | "tanner" | "tailor" | "snare" | "henhouse" | "vineyard" | "press"
+  | "trainingGround" | "threshingFloor" | "fibreWorkshop" | "potter" | "kiln" | "smokehouse" | "grindingStone" | "oven" | "hearth" | "butcher" | "dryrack" | "tanner" | "tailor" | "snare" | "henhouse" | "vineyard" | "press"
   | "townhall"
   | "cornerstone"
   | "hut"
@@ -302,6 +302,7 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   called?:import("./calledUp").CalledUp;
   /** Practising on open ground with others. */
   drilling?:import("./soldierLife").Drilling;
+  /** 0..1: how well this person keeps rank and answers an order, won by drill and slowly lost */discipline?:number;
   /** What this fighter was sent at a town to do. */
   townGoal?:import("./townGoal").TownGoal;
   /** Falling back in good order. */
@@ -577,6 +578,7 @@ export type Projectile = {
   ty: number;
   tz: number;
   target: Unit | Building | null;
+  /** gone wide: it falls at tx, tz */stray?:true;
   speed: number;
   life: number;
   dmg: number;
@@ -892,6 +894,12 @@ export type GameState = {
   iron: ResourceNode[];
   /** Ladder A lodes (tin, brine springs, silver-lead): src/game/ladder. Absent on older saves = none on the map. */
   lodes?: ResourceNode[];
+  /** Last automatic stock reviews. Continue must not spend the same period's labour twice. */
+  tinReviewPeriod?: number;
+  pressReviewPeriod?: number;
+  goodsReviewPeriod?: number;
+  flintReviewPeriod?: number;
+  steelReviewPeriod?: number;
   /** 1 = this world has the ladder B resources (pitch pine, hemp, sulphur) and real gunpowder replaces the stand-in recipe. Absent on older saves. */
   ladderB?: 1;
   /** 1 = this world also has the ladder C resources (woad, murex, marble) and the dyeing and marble recipes (opt-in world option ladderCVersion). Absent = none. */

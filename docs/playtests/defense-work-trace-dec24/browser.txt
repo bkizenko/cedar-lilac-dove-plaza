@@ -1,0 +1,22 @@
+initial screen A HOME ON OPEN GROUND
+
+Hearthwild
+
+Preparing the valley…
+
+Winter is long. Put food by before th
+New game {
+  seed: -1171983816,
+  pop: 5,
+  periods: [ 0, 0, 0, 0 ],
+  simErrors: 0,
+  campaign: true
+}
+Save { saved: true, message: 'Village saved' }
+Continue {
+  seed: -1171983816,
+  pop: 5,
+  periods: [ 0, 0, 0, 0 ],
+  simErrors: 0,
+  campaign: true
+} page errors []

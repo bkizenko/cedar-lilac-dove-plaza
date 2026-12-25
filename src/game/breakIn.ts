@@ -41,6 +41,8 @@ function weakPlace(g:Game,u:Unit,t:Unit|Building):Building|undefined{
 }
 /** Can people with these weapons get in at all, in any time worth spending? */
 export function noWayIn(g:Game,u:Unit,mark:Unit|Building):boolean{const way=chart(g,u,mark)(u);return !way||!!way.wall&&way.seconds>BREAK_IN.hopelessSeconds;}
+/** Standing before a wall these weapons will never break. */
+export const barred=(g:Game,u:Unit)=>{const p=plans.get(u);return !!p?.wall&&u.target===p.wall&&p.mark.hp>0&&noWayIn(g,u,p.mark);};
 /** Called while attacking: may turn the attacker to the wall in the way, or back from it to the mark. */
 export function breakIn(g:Game,u:Unit){
  const p=plans.get(u),t=u.target;if(!t)return;

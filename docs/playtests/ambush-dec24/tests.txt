@@ -1,0 +1,1346 @@
+TAP version 13
+# (node:12759) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: counters are strong, bounded and say why
+ok 1 - counters are strong, bounded and say why
+  ---
+  duration_ms: 1.312625
+  type: 'test'
+  ...
+# Subtest: equal cost: the right soldier wins, and nobody fights to the last man
+ok 2 - equal cost: the right soldier wins, and nobody fights to the last man
+  ---
+  duration_ms: 2135.487125
+  type: 'test'
+  ...
+# Subtest: a beaten group breaks, runs for home and rallies there
+ok 3 - a beaten group breaks, runs for home and rallies there
+  ---
+  duration_ms: 46.569208
+  type: 'test'
+  ...
+# Subtest: nerve falls to losses and a dead leader, and holds better at home
+ok 4 - nerve falls to losses and a dead leader, and holds better at home
+  ---
+  duration_ms: 9.15775
+  type: 'test'
+  ...
+# Subtest: the player falls back on order: at once, out of the fight, home, and then waits
+ok 5 - the player falls back on order: at once, out of the fight, home, and then waits
+  ---
+  duration_ms: 37.466958
+  type: 'test'
+  ...
+# Subtest: a rival band turns back from bad odds before contact and commits when they are good
+ok 6 - a rival band turns back from bad odds before contact and commits when they are good
+  ---
+  duration_ms: 65.830333
+  type: 'test'
+  ...
+# Subtest: one rule for every people: swapping sides mirrors the result
+ok 7 - one rule for every people: swapping sides mirrors the result
+  ---
+  duration_ms: 46.778875
+  type: 'test'
+  ...
+# Subtest: forty people step off together and a posted fighter answers a blow
+ok 8 - forty people step off together and a posted fighter answers a blow
+  ---
+  duration_ms: 61.574833
+  type: 'test'
+  ...
+# Subtest: a caught runner may surrender; a steady soldier may not; saved battle facts are checked
+ok 9 - a caught runner may surrender; a steady soldier may not; saved battle facts are checked
+  ---
+  duration_ms: 1.530208
+  type: 'test'
+  ...
+# Subtest: a work tool is a poor weapon: better than fists, by tool, metal and practice, and it wears
+ok 10 - a work tool is a poor weapon: better than fists, by tool, metal and practice, and it wears
+  ---
+  duration_ms: 2.581791
+  type: 'test'
+  ...
+# Subtest: a mixed company marches in its formation and arrives in it
+ok 11 - a mixed company marches in its formation and arrives in it
+  ---
+  duration_ms: 111.016209
+  type: 'test'
+  ...
+# Subtest: a rival host changes to the ranks that suit the enemy it meets
+ok 12 - a rival host changes to the ranks that suit the enemy it meets
+  ---
+  duration_ms: 13.162375
+  type: 'test'
+  ...
+# [hearthwild save] rejected: b.gateMode!==undefined&&![auto,open,closed].includes(b.gateMode)
+# (node:12760) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: food wealth increases attraction and danger monotonically without unbounded raid pressure
+ok 13 - food wealth increases attraction and danger monotonically without unbounded raid pressure
+  ---
+  duration_ms: 690.871792
+  type: 'test'
+  ...
+# Subtest: gates admit routes in peace, shut against enemies and never close on occupants
+ok 14 - gates admit routes in peace, shut against enemies and never close on occupants
+  ---
+  duration_ms: 566.636125
+  type: 'test'
+  ...
+# Subtest: built walls obstruct and earthworks slow everyone; plans do neither
+ok 15 - built walls obstruct and earthworks slow everyone; plans do neither
+  ---
+  duration_ms: 456.127584
+  type: 'test'
+  ...
+# Subtest: workshop shares three benches across weapons and tools; paid extra projects wait and then finish
+ok 16 - workshop shares three benches across weapons and tools; paid extra projects wait and then finish
+  ---
+  duration_ms: 466.667625
+  type: 'test'
+  ...
+# Subtest: raiders favor accessible exposed supplies and retreat from overwhelming defense
+ok 17 - raiders favor accessible exposed supplies and retreat from overwhelming defense
+  ---
+  duration_ms: 500.270833
+  type: 'test'
+  ...
+# Subtest: raiders breach a reachable wall when stores are enclosed
+ok 18 - raiders breach a reachable wall when stores are enclosed
+  ---
+  duration_ms: 478.845375
+  type: 'test'
+  ...
+# Subtest: raiders retain finite ruined supplies at their landing; walls yield no pantry loot
+ok 19 - raiders retain finite ruined supplies at their landing; walls yield no pantry loot
+  ---
+  duration_ms: 417.036708
+  type: 'test'
+  ...
+# Subtest: forts, gate state, crafting experience and raid journeys survive saves; malformed values fail
+ok 20 - forts, gate state, crafting experience and raid journeys survive saves; malformed values fail
+  ---
+  duration_ms: 845.619917
+  type: 'test'
+  ...
+# Subtest: an actual raider advances to a wall and breaches it
+ok 21 - an actual raider advances to a wall and breaches it
+  ---
+  duration_ms: 536.780334
+  type: 'test'
+  ...
+# Subtest: surplus shortens migration intervals while arrivals still respect housing capacity
+ok 22 - surplus shortens migration intervals while arrivals still respect housing capacity
+  ---
+  duration_ms: 1080.655875
+  type: 'test'
+  ...
+# Subtest: unspecified workplace assignments spread crafting over spare benches
+ok 23 - unspecified workplace assignments spread crafting over spare benches
+  ---
+  duration_ms: 492.700334
+  type: 'test'
+  ...
+# Subtest: a loaded worker crosses an automatic gate and delivers to enclosed storage
+ok 24 - a loaded worker crosses an automatic gate and delivers to enclosed storage
+  ---
+  duration_ms: 457.735666
+  type: 'test'
+  ...
+# Subtest: all defense geometry has finite, compact coordinates
+ok 25 - all defense geometry has finite, compact coordinates
+  ---
+  duration_ms: 162.737084
+  type: 'test'
+  ...
+# Subtest: camp patrols avoid escorted cargo, then steal finite unguarded goods
+ok 26 - camp patrols avoid escorted cargo, then steal finite unguarded goods
+  ---
+  duration_ms: 470.460042
+  type: 'test'
+  ...
+# Subtest: changing village priorities releases queued crafters without losing their paid project
+ok 27 - changing village priorities releases queued crafters without losing their paid project
+  ---
+  duration_ms: 495.4025
+  type: 'test'
+  ...
+# Subtest: large Stone Age towns face substantial sea parties while small first villages retain scouts
+ok 28 - large Stone Age towns face substantial sea parties while small first villages retain scouts
+  ---
+  duration_ms: 0.15925
+  type: 'test'
+  ...
+# Subtest: retreat landing preserves the living raider and cargo without inventing an unseen departure
+ok 29 - retreat landing preserves the living raider and cargo without inventing an unseen departure
+  ---
+  duration_ms: 468.941834
+  type: 'test'
+  ...
+# Subtest: an attacker against the leaves cannot open a gate, but an occupant can clear it
+ok 30 - an attacker against the leaves cannot open a gate, but an occupant can clear it
+  ---
+  duration_ms: 441.518333
+  type: 'test'
+  ...
+# Subtest: a priority change releases only available waiting hands and preserves paid tools after reload
+ok 31 - a priority change releases only available waiting hands and preserves paid tools after reload
+  ---
+  duration_ms: 868.189208
+  type: 'test'
+  ...
+# Subtest: a waiting maker delivers timber and resumes the paid spear at no extra cost
+ok 32 - a waiting maker delivers timber and resumes the paid spear at no extra cost
+  ---
+  duration_ms: 499.8425
+  type: 'test'
+  ...
+# [hearthwild save] rejected: !obj(r)||typeof r.active!=='boolean'||!Number.isSafeInteger(r.adults)||r.adults<…
+# [hearthwild save] rejected: u.demobilizing!==undefined&&typeof u.demobilizing!==boolean
+# (node:12775) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: raid waves increase gradually and plateau, with strict population and defense caps
+ok 33 - raid waves increase gradually and plateau, with strict population and defense caps
+  ---
+  duration_ms: 1.070083
+  type: 'test'
+  ...
+# Subtest: children, wounds and distant missions cannot inflate usable raid defenses
+ok 34 - children, wounds and distant missions cannot inflate usable raid defenses
+  ---
+  duration_ms: 740.234417
+  type: 'test'
+  ...
+# Subtest: retreating bands block overlapping raids and losses grant a saved recovery interval
+ok 35 - retreating bands block overlapping raids and losses grant a saved recovery interval
+  ---
+  duration_ms: 1021.744708
+  type: 'test'
+  ...
+# Subtest: remote militia physically return cargo, disarm once and resume actual food production after loading
+ok 36 - remote militia physically return cargo, disarm once and resume actual food production after loading
+  ---
+  duration_ms: 2079.443542
+  type: 'test'
+  ...
+# Subtest: a new Auto quarry leaves the only food gatherer at work and takes a spare builder
+ok 37 - a new Auto quarry leaves the only food gatherer at work and takes a spare builder
+  ---
+  duration_ms: 548.619667
+  type: 'test'
+  ...
+# Subtest: Auto waits through a meal shortage while a direct quarry order still works
+ok 38 - Auto waits through a meal shortage while a direct quarry order still works
+  ---
+  duration_ms: 450.073542
+  type: 'test'
+  ...
+# Subtest: standing down keeps weapons during immediate danger, then resumes after the alarm
+ok 39 - standing down keeps weapons during immediate danger, then resumes after the alarm
+  ---
+  duration_ms: 464.513125
+  type: 'test'
+  ...
+# Subtest: new orders cancel queued stand-down, and invalid saved campaign state is rejected
+ok 40 - new orders cancel queued stand-down, and invalid saved campaign state is rejected
+  ---
+  duration_ms: 459.005417
+  type: 'test'
+  ...
+# Subtest: new settlers cannot hide raid casualties from the recovery policy
+ok 41 - new settlers cannot hide raid casualties from the recovery policy
+  ---
+  duration_ms: 905.411
+  type: 'test'
+  ...
+# Subtest: prosperous established populations face larger finite bands while early scouts remain small
+ok 42 - prosperous established populations face larger finite bands while early scouts remain small
+  ---
+  duration_ms: 0.504292
+  type: 'test'
+  ...
+# Subtest: sea raiders fight a nearby armed defender instead of repeatedly selecting buildings
+ok 43 - sea raiders fight a nearby armed defender instead of repeatedly selecting buildings
+  ---
+  duration_ms: 440.1535
+  type: 'test'
+  ...
+# (node:12788) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a raiding band comes all the way in, strikes, and only then goes home
+ok 44 - a raiding band comes all the way in, strikes, and only then goes home
+  ---
+  duration_ms: 13854.924708
+  type: 'test'
+  ...
+# Subtest: a band on its way out is never taken away while it can be seen
+ok 45 - a band on its way out is never taken away while it can be seen
+  ---
+  duration_ms: 913.604833
+  type: 'test'
+  ...
+# Subtest: people stand by default; alone against a warband they run; children never fight
+ok 46 - people stand by default; alone against a warband they run; children never fight
+  ---
+  duration_ms: 906.264541
+  type: 'test'
+  ...
+# Subtest: in a real raid villagers without weapons fight with the tools they hold
+ok 47 - in a real raid villagers without weapons fight with the tools they hold
+  ---
+  duration_ms: 4288.078
+  type: 'test'
+  ...
+# Subtest: someone with an axe in hand stands against a boar; with empty hands they run; two peoples alike
+ok 48 - someone with an axe in hand stands against a boar; with empty hands they run; two peoples alike
+  ---
+  duration_ms: 6048.90625
+  type: 'test'
+  ...
+# Subtest: a war band inside the village splits up: torches on roofs, riders through and out, and others fight
+ok 49 - a war band inside the village splits up: torches on roofs, riders through and out, and others fight
+  ---
+  duration_ms: 5460.21975
+  type: 'test'
+  ...
+# Subtest: a small village is mostly visited by thieves, who take food and leave its people alive
+ok 50 - a small village is mostly visited by thieves, who take food and leave its people alive
+  ---
+  duration_ms: 4229.573208
+  type: 'test'
+  ...
+# [hearthwild save] rejected: validRaidIntents
+# [hearthwild save] rejected: validRaidIntents
+# [hearthwild save] rejected: validRaidIntents
+# [hearthwild save] rejected: validRaidIntents
+# [hearthwild save] rejected: validRaidIntents
+# [hearthwild save] rejected: validRaidIntents
+# (node:12789) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: first tiny bands scout while harder profiles produce a measured larger destructive share and rare annihilation
+ok 51 - first tiny bands scout while harder profiles produce a measured larger destructive share and rare annihilation
+  ---
+  duration_ms: 9.519084
+  type: 'test'
+  ...
+# Subtest: new scouting party physically observes and returns without harming homes or unarmed people
+ok 52 - new scouting party physically observes and returns without harming homes or unarmed people
+  ---
+  duration_ms: 3284.40125
+  type: 'test'
+  ...
+# Subtest: limited loot physically collects a finite pantry lot from a standing warehouse then carries it home once
+ok 53 - limited loot physically collects a finite pantry lot from a standing warehouse then carries it home once
+  ---
+  duration_ms: 1494.250541
+  type: 'test'
+  ...
+# Subtest: capture obtains real surrender with finite carried provisions and escorts the same person to an actual camp
+ok 54 - capture obtains real surrender with finite carried provisions and escorts the same person to an actual camp
+  ---
+  duration_ms: 2973.659042
+  type: 'test'
+  ...
+# Subtest: nonlethal target contracts protect ordinary civilians and homes while allowing actual armed interception
+ok 55 - nonlethal target contracts protect ordinary civilians and homes while allowing actual armed interception
+  ---
+  duration_ms: 1348.021209
+  type: 'test'
+  ...
+# Subtest: versioned raid plan saves remain strict and validation consumes no random draws
+ok 56 - versioned raid plan saves remain strict and validation consumes no random draws
+  ---
+  duration_ms: 1475.658625
+  type: 'test'
+  ...
+# Subtest: ordinary native scheduled dispatch assigns existing residents a shared versioned camp plan
+ok 57 - ordinary native scheduled dispatch assigns existing residents a shared versioned camp plan
+  ---
+  duration_ms: 7519.304666
+  type: 'test'
+  ...
+# Subtest: actual reached-store collection conserves one edible lot and repeated executor calls cannot mint a second load
+ok 58 - actual reached-store collection conserves one edible lot and repeated executor calls cannot mint a second load
+  ---
+  duration_ms: 1552.080458
+  type: 'test'
+  ...
+# Subtest: a new-plan stranded withdrawal preserves the visible body and property without permanently blocking later raids
+ok 59 - a new-plan stranded withdrawal preserves the visible body and property without permanently blocking later raids
+  ---
+  duration_ms: 2928.560292
+  type: 'test'
+  ...
+# Subtest: raid observation/history reports copy data without changing gameplay state or drawing random numbers
+ok 60 - raid observation/history reports copy data without changing gameplay state or drawing random numbers
+  ---
+  duration_ms: 1414.894666
+  type: 'test'
+  ...
+# Subtest: destructive intent can damage a reached settlement objective but returns its finite carried ruin loot
+ok 61 - destructive intent can damage a reached settlement objective but returns its finite carried ruin loot
+  ---
+  duration_ms: 1985.143042
+  type: 'test'
+  ...
+# Subtest: rare annihilation objective does not stop merely to collect ruin goods
+ok 62 - rare annihilation objective does not stop merely to collect ruin goods
+  ---
+  duration_ms: 1928.585167
+  type: 'test'
+  ...
+# Subtest: even severe new objectives withdraw when the real band member is badly wounded
+ok 63 - even severe new objectives withdraw when the real band member is badly wounded
+  ---
+  duration_ms: 1872.994125
+  type: 'test'
+  ...
+# Subtest: a loot band arriving at an empty objective searches separate reachable approaches and withdraws
+ok 64 - a loot band arriving at an empty objective searches separate reachable approaches and withdraws
+  ---
+  duration_ms: 1376.8355
+  type: 'test'
+  ...
+# Subtest: refused surrender releases a raider from hold and redirects to supplies
+ok 65 - refused surrender releases a raider from hold and redirects to supplies
+  ---
+  duration_ms: 1405.431167
+  type: 'test'
+  ...
+# Subtest: frontier scouts leave a sparse destination after observing it
+ok 66 - frontier scouts leave a sparse destination after observing it
+  ---
+  duration_ms: 1602.43525
+  type: 'test'
+  ...
+# Subtest: a blocked store approach does not trap the band at the same entrance
+ok 67 - a blocked store approach does not trap the band at the same entrance
+  ---
+  duration_ms: 1652.148708
+  type: 'test'
+  ...
+# (node:12880) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: every town of every people is weighed, and a small second town is no safer than the capital
+ok 68 - every town of every people is weighed, and a small second town is no safer than the capital
+  ---
+  duration_ms: 1525.293333
+  type: 'test'
+  ...
+# Subtest: they come over the edge of the map: by sea where there is open water, on foot where there is none
+ok 69 - they come over the edge of the map: by sea where there is open water, on foot where there is none
+  ---
+  duration_ms: 2813.995042
+  type: 'test'
+  ...
+# Subtest: a band sails to the second town, robs it, and what it learns goes home with it
+ok 70 - a band sails to the second town, robs it, and what it learns goes home with it
+  ---
+  duration_ms: 16845.822541
+  type: 'test'
+  ...
+# Subtest: pay buys a year: goods change hands at the hall, and a chief who keeps a bargain looks elsewhere
+ok 71 - pay buys a year: goods change hands at the hall, and a chief who keeps a bargain looks elsewhere
+  ---
+  duration_ms: 16275.342417
+  type: 'test'
+  ...
+# Subtest: hired against a people they go there, and the victim may learn who paid; the same for the player and for others
+ok 72 - hired against a people they go there, and the victim may learn who paid; the same for the player and for others
+  ---
+  duration_ms: 20612.178708
+  type: 'test'
+  ...
+# Subtest: other rulers buy raiders off and send them at an enemy, the player among them, by themselves
+ok 73 - other rulers buy raiders off and send them at an enemy, the player among them, by themselves
+  ---
+  duration_ms: 2648.271375
+  type: 'test'
+  ...
+# Subtest: a band asks for pay before it strikes; the answer is ours
+ok 74 - a band asks for pay before it strikes; the answer is ours
+  ---
+  duration_ms: 16411.296083
+  type: 'test'
+  ...
+# Subtest: land given to a beaten band makes neighbours of them; the living group survives a save
+ok 75 - land given to a beaten band makes neighbours of them; the living group survives a save
+  ---
+  duration_ms: 15193.538916
+  type: 'test'
+  ...
+# Subtest: where carriers walk between two peoples, raiders lie in wait and rob them, whoever they are
+not ok 76 - where carriers walk between two peoples, raiders lie in wait and rob them, whoever they are
+  ---
+  duration_ms: 15260.147291
+  type: 'test'
+  location: '<repo>/scripts/raider-bands.test.mjs:77:1'
+  failureType: 'testCodeFailure'
+  error: 'robbed'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    file://<repo>/scripts/raider-bands.test.mjs:81:205
+    seeded (file://<repo>/scripts/raider-bands.test.mjs:13:140)
+    TestContext.<anonymous> (file://<repo>/scripts/raider-bands.test.mjs:77:104)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: the road party walks in quietly and runs only for exposed cargo, including after a reload
+ok 77 - the road party walks in quietly and runs only for exposed cargo, including after a reload
+  ---
+  duration_ms: 2922.584584
+  type: 'test'
+  ...
+# Subtest: a guard in reach interrupts a robbery and an expired ambush goes home empty
+ok 78 - a guard in reach interrupts a robbery and an expired ambush goes home empty
+  ---
+  duration_ms: 1563.880959
+  type: 'test'
+  ...
+# Subtest: two road raiders split between nearby loads without attacking their carriers
+ok 79 - two road raiders split between nearby loads without attacking their carriers
+  ---
+  duration_ms: 1465.764875
+  type: 'test'
+  ...
+# [hearthwild save] rejected: validSeaRaiderReturns
+# [hearthwild save] rejected: validSeaRaiderReturns
+# (node:12881) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a shore party with no owned hull or reachable camp stays alive with its cargo across reload
+ok 80 - a shore party with no owned hull or reachable camp stays alive with its cargo across reload
+  ---
+  duration_ms: 2659.704917
+  type: 'test'
+  ...
+# Subtest: a legacy party physically returns overland to an existing camp and credits cargo once
+ok 81 - a legacy party physically returns overland to an existing camp and credits cargo once
+  ---
+  duration_ms: 1231.500125
+  type: 'test'
+  ...
+# Subtest: the same crew and cargo return in a real paid hull, save midvoyage, disembark and walk into native camp
+ok 82 - the same crew and cargo return in a real paid hull, save midvoyage, disembark and walk into native camp
+  ---
+  duration_ms: 3316.6725
+  type: 'test'
+  ...
+# Subtest: strict saves reject malformed return manifests and out-of-world native landing coordinates
+ok 83 - strict saves reject malformed return manifests and out-of-world native landing coordinates
+  ---
+  duration_ms: 1323.938542
+  type: 'test'
+  ...
+# [hearthwild save] rejected: validCoastalTradeState
+# [hearthwild save] rejected: validDroppedCargoState
+# [hearthwild save] rejected: validCoastalTradeState
+# [hearthwild save] rejected: validDroppedCargoState
+# [hearthwild save] rejected: validCoastalTradeState
+# [hearthwild save] rejected: validDroppedCargoState
+# [hearthwild save] rejected: validCoastalTradeState
+# [hearthwild save] rejected: validDroppedCargoState
+# Subtest: scripts/stolen-cargo.test.mjs
+not ok 8 - scripts/stolen-cargo.test.mjs
+  ---
+  duration_ms: 255189.716625
+  type: 'test'
+  location: '<repo>/scripts/stolen-cargo.test.mjs:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: ~
+  signal: 'SIGTERM'
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# [hearthwild save] rejected: !validCarriedFood(u)
+# [hearthwild save] rejected: !validCarriedFood(u)
+# [hearthwild save] rejected: !validCarriedFood(u)
+# (node:13058) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: exact loaded food survives strict reload, partial use and return without relabelling or a second debit
+ok 85 - exact loaded food survives strict reload, partial use and return without relabelling or a second debit
+  ---
+  duration_ms: 4940.252084
+  type: 'test'
+  ...
+# Subtest: food escrow returns the same seller lots exactly once and failed withdrawal changes nothing
+ok 86 - food escrow returns the same seller lots exactly once and failed withdrawal changes nothing
+  ---
+  duration_ms: 1733.0105
+  type: 'test'
+  ...
+# Subtest: dead mixed-food carrier drops exact kinds with original owner and raid provenance only once
+ok 87 - dead mixed-food carrier drops exact kinds with original owner and raid provenance only once
+  ---
+  duration_ms: 1352.847209
+  type: 'test'
+  ...
+# Subtest: strict saves reject forged mixed cargo totals and unknown food kinds; legacy single food remains valid
+ok 88 - strict saves reject forged mixed cargo totals and unknown food kinds; legacy single food remains valid
+  ---
+  duration_ms: 2305.484209
+  type: 'test'
+  ...
+# [hearthwild save] rejected: validCoastalTradeState
+# [hearthwild save] rejected: validCoastalTradeState
+# [hearthwild save] rejected: validCoastalTradeState
+# [hearthwild save] rejected: validCoastalTradeState
+# {"legacyFractionalQuote":{"giveAmount":20.670208790925358,"getAmount":12},"phases":["loading","outbound","returning","complete"],"foodDelivered":20.670208790925358,"woodDelivered":12}
+# [hearthwild save] rejected: validCoastalTradeState
+# [hearthwild save] rejected: validCoastalTradeState
+# [hearthwild save] rejected: validCoastalTradeState
+# [hearthwild save] rejected: validCoastalTradeState
+# [hearthwild save] rejected: validCoastalTradeState
+# [hearthwild save] rejected: validCoastalTradeState
+# [hearthwild save] rejected: validCoastalTradeState
+# [hearthwild save] rejected: validCoastalTradeState
+# [hearthwild save] rejected: validCoastalTradeState
+# [hearthwild save] rejected: validCoastalTradeState
+# [hearthwild save] rejected: validCoastalTradeState
+# [hearthwild save] rejected: validCoastalTradeState
+# (node:13091) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: need vs surplus: a society proposes only goods it actually holds beyond reserve, for goods it actually lacks; nothing moves on proposal
+ok 89 - need vs surplus: a society proposes only goods it actually holds beyond reserve, for goods it actually lacks; nothing moves on proposal
+  ---
+  duration_ms: 2909.569958
+  type: 'test'
+  ...
+# Subtest: acceptance reserves both sides; carriers physically load, walk, are paid, carry home; receipts for load/pay/deliver; exact conservation with save/reload at every phase
+not ok 90 - acceptance reserves both sides; carriers physically load, walk, are paid, carry home; receipts for load/pay/deliver; exact conservation with save/reload at every phase
+  ---
+  duration_ms: 5072.852458
+  type: 'test'
+  location: '<repo>/scripts/trade-needs.test.mjs:42:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    conserved at outbound
+    + actual - expected
+    ... Skipped lines
+
+      {
+        antlerPick: 0,
+        arcLamp: 0,
+        basket: 0,
+        battery: 0,
+    ...
+        goat: 0,
+    +   gold: 2,
+    -   gold: 0,
+        guano: 0,
+        heavyRope: 0,
+        hideCoat: 0,
+        ink: 0,
+        iron: 0,
+    ...
+        wine: 0,
+    +   wood: 280,
+    -   wood: 320,
+        woolCloth: 0,
+        woolCoat: 0
+      }
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    wood: 320
+    stone: 220
+    copper: 0
+    iron: 0
+    spears: 0
+    bows: 0
+    blades: 0
+    paddedArmor: 0
+    cordage: 0
+    basket: 0
+    pottery: 0
+    cloth: 0
+    leather: 0
+    skinClothes: 0
+    hideCoat: 0
+    woolCloth: 0
+    woolCoat: 0
+    coins: 0
+    wine: 0
+    goat: 0
+    tin: 0
+    bronze: 0
+    saltLoaf: 0
+    lead: 0
+    silver: 0
+    gold: 0
+    pitch: 0
+    heavyRope: 0
+    sailcloth: 0
+    saltpetre: 0
+    sulphur: 0
+    blueCloth: 0
+    purpleCloth: 0
+    marbleSlab: 0
+    broadcloth: 0
+    glassPane: 0
+    ink: 0
+    coal: 0
+    coke: 0
+    pigIron: 0
+    copperWire: 0
+    dynamo: 0
+    arcLamp: 0
+    telegraphSet: 0
+    flint: 0
+    mercury: 0
+    cotton: 0
+    guano: 0
+    stoneAxe: 0
+    flintAxe: 0
+    copperAxe: 0
+    bronzeAxe: 0
+    ironAxe: 0
+    antlerPick: 0
+    stonePick: 0
+    flintPick: 0
+    copperPick: 0
+    bronzePick: 0
+    ironPick: 0
+    fishingSpear: 0
+    boneHook: 0
+    copperHook: 0
+    bronzeHook: 0
+    fishingNet: 0
+    crudeOil: 0
+    motorFuel: 0
+    fertiliser: 0
+    shell: 0
+    uraniumOre: 0
+    fuelRod: 0
+    microchip: 0
+    solarPanel: 0
+    battery: 0
+  actual:
+    wood: 280
+    stone: 220
+    copper: 0
+    iron: 0
+    spears: 0
+    bows: 0
+    blades: 0
+    paddedArmor: 0
+    cordage: 0
+    basket: 0
+    pottery: 0
+    cloth: 0
+    leather: 0
+    skinClothes: 0
+    hideCoat: 0
+    woolCloth: 0
+    woolCoat: 0
+    coins: 0
+    wine: 0
+    goat: 0
+    tin: 0
+    bronze: 0
+    saltLoaf: 0
+    lead: 0
+    silver: 0
+    gold: 2
+    pitch: 0
+    heavyRope: 0
+    sailcloth: 0
+    saltpetre: 0
+    sulphur: 0
+    blueCloth: 0
+    purpleCloth: 0
+    marbleSlab: 0
+    broadcloth: 0
+    glassPane: 0
+    ink: 0
+    coal: 0
+    coke: 0
+    pigIron: 0
+    copperWire: 0
+    dynamo: 0
+    arcLamp: 0
+    telegraphSet: 0
+    flint: 0
+    mercury: 0
+    cotton: 0
+    guano: 0
+    stoneAxe: 0
+    flintAxe: 0
+    copperAxe: 0
+    bronzeAxe: 0
+    ironAxe: 0
+    antlerPick: 0
+    stonePick: 0
+    flintPick: 0
+    copperPick: 0
+    bronzePick: 0
+    ironPick: 0
+    fishingSpear: 0
+    boneHook: 0
+    copperHook: 0
+    bronzeHook: 0
+    fishingNet: 0
+    crudeOil: 0
+    motorFuel: 0
+    fertiliser: 0
+    shell: 0
+    uraniumOre: 0
+    fuelRod: 0
+    microchip: 0
+    solarPanel: 0
+    battery: 0
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/trade-needs.test.mjs:48:363)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: declined offers cool down, are not re-proposed meanwhile, and change afterwards; partner that cannot pay refuses
+ok 91 - declined offers cool down, are not re-proposed meanwhile, and change afterwards; partner that cannot pay refuses
+  ---
+  duration_ms: 5507.60025
+  type: 'test'
+  ...
+# Subtest: no offering what cannot be delivered: proposer that lost its goods before acceptance cancels with nothing created or destroyed; carrier shortage and overweight are refused
+ok 92 - no offering what cannot be delivered: proposer that lost its goods before acceptance cancels with nothing created or destroyed; carrier shortage and overweight are refused
+  ---
+  duration_ms: 3132.98175
+  type: 'test'
+  ...
+# Subtest: goods without a physical journey holder (weapons, armor assets, animals) are not offered until holders exist; resources and bulk items trade
+ok 93 - goods without a physical journey holder (weapons, armor assets, animals) are not offered until holders exist; resources and bulk items trade
+  ---
+  duration_ms: 3580.458875
+  type: 'test'
+  ...
+# Subtest: armed caravans: escort count and arming scale with observed risk and trust; unarmable escorts are not counted
+ok 94 - armed caravans: escort count and arming scale with observed risk and trust; unarmable escorts are not counted
+  ---
+  duration_ms: 4359.450875
+  type: 'test'
+  ...
+# Subtest: a carrier killed on the road: its cargo drops as a recoverable parcel, the partner payment is refunded, the offer fails, and the sums still balance
+not ok 95 - a carrier killed on the road: its cargo drops as a recoverable parcel, the partner payment is refunded, the offer fails, and the sums still balance
+  ---
+  duration_ms: 2162.152
+  type: 'test'
+  location: '<repo>/scripts/trade-needs.test.mjs:98:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    stocks + parcels + refunds account for every unit
+    + actual - expected
+    ... Skipped lines
+
+      {
+        antlerPick: 0,
+        arcLamp: 0,
+        basket: 0,
+        battery: 0,
+    ...
+        goat: 0,
+    +   gold: 2,
+    -   gold: 0,
+        guano: 0,
+        heavyRope: 0,
+        hideCoat: 0,
+        ink: 0,
+        iron: 0,
+    ...
+        wine: 0,
+    +   wood: 280,
+    -   wood: 320,
+        woolCloth: 0,
+        woolCoat: 0
+      }
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    wood: 320
+    stone: 220
+    copper: 0
+    iron: 0
+    spears: 0
+    bows: 0
+    blades: 0
+    paddedArmor: 0
+    cordage: 0
+    basket: 0
+    pottery: 0
+    cloth: 0
+    leather: 0
+    skinClothes: 0
+    hideCoat: 0
+    woolCloth: 0
+    woolCoat: 0
+    coins: 0
+    wine: 0
+    goat: 0
+    tin: 0
+    bronze: 0
+    saltLoaf: 0
+    lead: 0
+    silver: 0
+    gold: 0
+    pitch: 0
+    heavyRope: 0
+    sailcloth: 0
+    saltpetre: 0
+    sulphur: 0
+    blueCloth: 0
+    purpleCloth: 0
+    marbleSlab: 0
+    broadcloth: 0
+    glassPane: 0
+    ink: 0
+    coal: 0
+    coke: 0
+    pigIron: 0
+    copperWire: 0
+    dynamo: 0
+    arcLamp: 0
+    telegraphSet: 0
+    flint: 0
+    mercury: 0
+    cotton: 0
+    guano: 0
+    stoneAxe: 0
+    flintAxe: 0
+    copperAxe: 0
+    bronzeAxe: 0
+    ironAxe: 0
+    antlerPick: 0
+    stonePick: 0
+    flintPick: 0
+    copperPick: 0
+    bronzePick: 0
+    ironPick: 0
+    fishingSpear: 0
+    boneHook: 0
+    copperHook: 0
+    bronzeHook: 0
+    fishingNet: 0
+    crudeOil: 0
+    motorFuel: 0
+    fertiliser: 0
+    shell: 0
+    uraniumOre: 0
+    fuelRod: 0
+    microchip: 0
+    solarPanel: 0
+    battery: 0
+  actual:
+    wood: 280
+    stone: 220
+    copper: 0
+    iron: 0
+    spears: 0
+    bows: 0
+    blades: 0
+    paddedArmor: 0
+    cordage: 0
+    basket: 0
+    pottery: 0
+    cloth: 0
+    leather: 0
+    skinClothes: 0
+    hideCoat: 0
+    woolCloth: 0
+    woolCoat: 0
+    coins: 0
+    wine: 0
+    goat: 0
+    tin: 0
+    bronze: 0
+    saltLoaf: 0
+    lead: 0
+    silver: 0
+    gold: 2
+    pitch: 0
+    heavyRope: 0
+    sailcloth: 0
+    saltpetre: 0
+    sulphur: 0
+    blueCloth: 0
+    purpleCloth: 0
+    marbleSlab: 0
+    broadcloth: 0
+    glassPane: 0
+    ink: 0
+    coal: 0
+    coke: 0
+    pigIron: 0
+    copperWire: 0
+    dynamo: 0
+    arcLamp: 0
+    telegraphSet: 0
+    flint: 0
+    mercury: 0
+    cotton: 0
+    guano: 0
+    stoneAxe: 0
+    flintAxe: 0
+    copperAxe: 0
+    bronzeAxe: 0
+    ironAxe: 0
+    antlerPick: 0
+    stonePick: 0
+    flintPick: 0
+    copperPick: 0
+    bronzePick: 0
+    ironPick: 0
+    fishingSpear: 0
+    boneHook: 0
+    copperHook: 0
+    bronzeHook: 0
+    fishingNet: 0
+    crudeOil: 0
+    motorFuel: 0
+    fertiliser: 0
+    shell: 0
+    uraniumOre: 0
+    fuelRod: 0
+    microchip: 0
+    solarPanel: 0
+    battery: 0
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/trade-needs.test.mjs:105:9)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: NPC to player: the proposal waits for the player; accepting reserves the player’s goods; refusing cools down; expiry counts as refusal
+ok 96 - NPC to player: the proposal waits for the player; accepting reserves the player’s goods; refusing cools down; expiry counts as refusal
+  ---
+  duration_ms: 4593.131459
+  type: 'test'
+  ...
+# Subtest: markets measurably change trade frequency and price spread (read from market buildings only)
+ok 97 - markets measurably change trade frequency and price spread (read from market buildings only)
+  ---
+  duration_ms: 4499.39225
+  type: 'test'
+  ...
+# Subtest: old saves without trade needs load; strict writes reject stale references and reads repair uncommitted records; diagnostics report per-society mix
+ok 98 - old saves without trade needs load; strict writes reject stale references and reads repair uncommitted records; diagnostics report per-society mix
+  ---
+  duration_ms: 4565.52475
+  type: 'test'
+  ...
+# Subtest: end to end through Game.step: two societies with complementary needs trade on their own review cycle, NPC to NPC, with conservation and receipts
+not ok 99 - end to end through Game.step: two societies with complementary needs trade on their own review cycle, NPC to NPC, with conservation and receipts
+  ---
+  duration_ms: 2618.452542
+  type: 'test'
+  location: '<repo>/scripts/trade-needs.test.mjs:140:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    ... Skipped lines
+
+      {
+        antlerPick: 0,
+        arcLamp: 0,
+        basket: 0,
+        battery: 0,
+    ...
+        goat: 0,
+    +   gold: 2,
+    -   gold: 0,
+        guano: 0,
+        heavyRope: 0,
+        hideCoat: 0,
+        ink: 0,
+        iron: 0,
+    ...
+        wine: 0,
+    +   wood: 260,
+    -   wood: 340,
+        woolCloth: 0,
+        woolCoat: 0
+      }
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    wood: 340
+    stone: 240
+    copper: 0
+    iron: 0
+    spears: 0
+    bows: 0
+    blades: 0
+    paddedArmor: 0
+    cordage: 0
+    basket: 0
+    pottery: 0
+    cloth: 0
+    leather: 0
+    skinClothes: 0
+    hideCoat: 0
+    woolCloth: 0
+    woolCoat: 0
+    coins: 0
+    wine: 0
+    goat: 0
+    tin: 0
+    bronze: 0
+    saltLoaf: 0
+    lead: 0
+    silver: 0
+    gold: 0
+    pitch: 0
+    heavyRope: 0
+    sailcloth: 0
+    saltpetre: 0
+    sulphur: 0
+    blueCloth: 0
+    purpleCloth: 0
+    marbleSlab: 0
+    broadcloth: 0
+    glassPane: 0
+    ink: 0
+    coal: 0
+    coke: 0
+    pigIron: 0
+    copperWire: 0
+    dynamo: 0
+    arcLamp: 0
+    telegraphSet: 0
+    flint: 0
+    mercury: 0
+    cotton: 0
+    guano: 0
+    stoneAxe: 0
+    flintAxe: 0
+    copperAxe: 0
+    bronzeAxe: 0
+    ironAxe: 0
+    antlerPick: 0
+    stonePick: 0
+    flintPick: 0
+    copperPick: 0
+    bronzePick: 0
+    ironPick: 0
+    fishingSpear: 0
+    boneHook: 0
+    copperHook: 0
+    bronzeHook: 0
+    fishingNet: 0
+    crudeOil: 0
+    motorFuel: 0
+    fertiliser: 0
+    shell: 0
+    uraniumOre: 0
+    fuelRod: 0
+    microchip: 0
+    solarPanel: 0
+    battery: 0
+  actual:
+    wood: 260
+    stone: 240
+    copper: 0
+    iron: 0
+    spears: 0
+    bows: 0
+    blades: 0
+    paddedArmor: 0
+    cordage: 0
+    basket: 0
+    pottery: 0
+    cloth: 0
+    leather: 0
+    skinClothes: 0
+    hideCoat: 0
+    woolCloth: 0
+    woolCoat: 0
+    coins: 0
+    wine: 0
+    goat: 0
+    tin: 0
+    bronze: 0
+    saltLoaf: 0
+    lead: 0
+    silver: 0
+    gold: 2
+    pitch: 0
+    heavyRope: 0
+    sailcloth: 0
+    saltpetre: 0
+    sulphur: 0
+    blueCloth: 0
+    purpleCloth: 0
+    marbleSlab: 0
+    broadcloth: 0
+    glassPane: 0
+    ink: 0
+    coal: 0
+    coke: 0
+    pigIron: 0
+    copperWire: 0
+    dynamo: 0
+    arcLamp: 0
+    telegraphSet: 0
+    flint: 0
+    mercury: 0
+    cotton: 0
+    guano: 0
+    stoneAxe: 0
+    flintAxe: 0
+    copperAxe: 0
+    bronzeAxe: 0
+    ironAxe: 0
+    antlerPick: 0
+    stonePick: 0
+    flintPick: 0
+    copperPick: 0
+    bronzePick: 0
+    ironPick: 0
+    fishingSpear: 0
+    boneHook: 0
+    copperHook: 0
+    bronzeHook: 0
+    fishingNet: 0
+    crudeOil: 0
+    motorFuel: 0
+    fertiliser: 0
+    shell: 0
+    uraniumOre: 0
+    fuelRod: 0
+    microchip: 0
+    solarPanel: 0
+    battery: 0
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/trade-needs.test.mjs:148:85)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: G11 personalities: seeded per society, deterministic, and they measurably change proposal rate and escort wish
+ok 100 - G11 personalities: seeded per society, deterministic, and they measurably change proposal rate and escort wish
+  ---
+  duration_ms: 1993.769208
+  type: 'test'
+  ...
+# Subtest: needs-based caravan keeps exact offered food through escrow, physical loading, payment and saved mirrors
+ok 101 - needs-based caravan keeps exact offered food through escrow, physical loading, payment and saved mirrors
+  ---
+  duration_ms: 3899.475584
+  type: 'test'
+  ...
+# Subtest: needs-based caravan brings exact reserved food home and counts no food twice
+ok 102 - needs-based caravan brings exact reserved food home and counts no food twice
+  ---
+  duration_ms: 3517.20775
+  type: 'test'
+  ...
+# Subtest: interrupted unpaid loading refunds identical food; interrupted paid travel keeps exact food on its original carrier
+ok 103 - interrupted unpaid loading refunds identical food; interrupted paid travel keeps exact food on its original carrier
+  ---
+  duration_ms: 4067.462125
+  type: 'test'
+  ...
+# Subtest: dead food caravan drops the exact physical kinds and refunds only the uncollected partner escrow
+ok 104 - dead food caravan drops the exact physical kinds and refunds only the uncollected partner escrow
+  ---
+  duration_ms: 2612.465209
+  type: 'test'
+  ...
+# Subtest: fractional rival food reserve leaves a whole surplus quote that survives save and reload
+ok 105 - fractional rival food reserve leaves a whole surplus quote that survives save and reload
+  ---
+  duration_ms: 2761.156458
+  type: 'test'
+  ...
+# Subtest: old fractional rival proposals expire on load without moving goods or rewriting the original save
+ok 106 - old fractional rival proposals expire on load without moving goods or rewriting the original save
+  ---
+  duration_ms: 3946.94125
+  type: 'test'
+  ...
+# Subtest: committed legacy fractional rival food survives exact loading, outbound, paid return and completed saves
+ok 107 - committed legacy fractional rival food survives exact loading, outbound, paid return and completed saves
+  ---
+  duration_ms: 7080.095417
+  type: 'test'
+  ...
+# Subtest: legacy fractional food cancellation refunds actual escrow; malformed price or carried mirror stays rejected
+ok 108 - legacy fractional food cancellation refunds actual escrow; malformed price or carried mirror stays rejected
+  ---
+  duration_ms: 4217.578792
+  type: 'test'
+  ...
+# Subtest: legacy fractional food in transit can turn back on hostility and reload with its refund intact
+ok 109 - legacy fractional food in transit can turn back on hostility and reload with its refund intact
+  ---
+  duration_ms: 3876.241625
+  type: 'test'
+  ...
+# Subtest: legacy fractional food carrier death retains its dropped lots and partner refund on reload
+ok 110 - legacy fractional food carrier death retains its dropped lots and partner refund on reload
+  ---
+  duration_ms: 1972.881541
+  type: 'test'
+  ...
+# Subtest: reassigning one unpaid land carrier returns remaining cargo and refunds payment once across strict reload
+ok 111 - reassigning one unpaid land carrier returns remaining cargo and refunds payment once across strict reload
+  ---
+  duration_ms: 2115.527083
+  type: 'test'
+  ...
+# Subtest: reassigning one land carrier before loading refunds both full reservations
+ok 112 - reassigning one land carrier before loading refunds both full reservations
+  ---
+  duration_ms: 960.362417
+  type: 'test'
+  ...
+# Subtest: land escrow above 200 preserves mixed food across two handcarts and strict reloads
+ok 113 - land escrow above 200 preserves mixed food across two handcarts and strict reloads
+  ---
+  duration_ms: 5372.997667
+  type: 'test'
+  ...
+# Subtest: land escrow above 200 refunds exact mixed food once before a cart loads
+ok 114 - land escrow above 200 refunds exact mixed food once before a cart loads
+  ---
+  duration_ms: 2095.016209
+  type: 'test'
+  ...
+# Subtest: an ambush interrupts a paid caravan once and keeps every food lot through reload
+ok 115 - an ambush interrupts a paid caravan once and keeps every food lot through reload
+  ---
+  duration_ms: 1880.474167
+  type: 'test'
+  ...
+1..115
+# tests 115
+# suites 0
+# pass 110
+# fail 5
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 317989.81025
+exit 1

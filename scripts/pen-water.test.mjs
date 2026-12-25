@@ -32,15 +32,19 @@ test('actual compact pen controls render dry stock, carried litres and paid-work
 
 
 test('accepted intact occupation preserves stored or carried herd water and animals across immediate paused save',async()=>{
- const {integrateOccupiedVillage,CONFLICT_RULES}=await import('../src/game/conflictIntent.ts');
+ const {integrateOccupiedVillage,tickOccupation,CONFLICT_RULES}=await import('../src/game/conflictIntent.ts');
  for(const inTransit of[true,false]){
   const f=fixture(),{g,pen,keeper,home}=f;
-  // Declared controlled held-village opening: one actual hall and a foreign
-  // garrison. No midrun grant, movement correction or completed water job.
+  // Let the real keeper fetch water before hostilities. A neutral garrison
+  // would withdraw during the trip. Neither guard nor keeper is moved by the test.
   const hall=g.makeBld('townhall',home.x,home.z,0);hall.build=1;g.state.buildings.push(hall);
-  const guard=g.spawnUnit('spearman',home.x+4,home.z+4,1);guard.order='hold';guard.conflictIntent='occupy';
-  const control={id:g.id(),hallId:hall.id,formerTeam:0,controllerTeam:1,buildingIds:[hall.id,pen.id],residentIds:[keeper.id],guardIds:[guard.id],phase:'held',holdSeconds:CONFLICT_RULES.controlHoldSeconds,createdAt:g.state.time};g.state.occupations=[control];g.state.contacts=[1];g.state.walkDirty=true;
+  const guard=g.spawnUnit('spearman',home.x+4,home.z+4,1);guard.order='hold';guard.jobLock=true;g.state.contacts=[1];g.state.walkDirty=true;
+  const control={id:g.id(),hallId:hall.id,formerTeam:0,controllerTeam:1,buildingIds:[hall.id,pen.id],residentIds:[keeper.id],guardIds:[guard.id],phase:'approaching',holdSeconds:0,createdAt:g.state.time};
   const load=fetch(f);if(!inTransit)drive(g,120,()=>pen.penWater.deliveredLiters>0);
+  g.makeHostile(1);guard.jobLock=false;guard.conflictIntent='occupy';
+  control.createdAt=g.state.time;g.state.occupations=[control];
+  tickOccupation(g,CONFLICT_RULES.controlHoldSeconds);
+  assert.equal(control.phase,'held',control.blockedReason);
   const held=(pen.penWater?.liters??0)+(keeper.husbandryWork?.waterLiters??0),hp=pen.hp,herd=g.state.livestock.map(a=>({id:a.id,hp:a.hp}));
   g.state.paused=true;const result=integrateOccupiedVillage(g,control.id);assert.equal(result.accepted,true,result.reason);
   const currentPen=g.state.buildings.find(b=>b.id===pen.id),currentKeeper=g.state.units.find(u=>u.id===keeper.id);

@@ -1,9 +1,9 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {Game} from '../src/game/sim.ts';
 import {SEGS,MAP,HALF} from '../src/game/constants.ts';
-import {beginRiverboat,launchRiverboat,boardRiverboat,riverboatAI,syncRiverboats,commandRiverboat,landRiverboat} from '../src/game/boats.ts';
+import {BOAT_COST,beginRiverboat,launchRiverboat,boardRiverboat,riverboatAI,syncRiverboats,commandRiverboat,landRiverboat} from '../src/game/boats.ts';
 import {haulageWorkAI} from '../src/game/haulage.ts';
-import {encodeGame,decodeGame} from '../src/game/persistence.ts';
+import {encodeGame,decodeGame,validateGameSnapshotForWrite} from '../src/game/persistence.ts';
 import {localPeacePressure} from '../src/game/localPeacePressure.ts';
 function fixture(){
  const g=new Game();g.reset(123456);g.enterIsland();g.state.units=[];g.state.buildings=[];
@@ -71,4 +71,45 @@ test('paid hull construction resumes at its original duration and captain death 
  maker.haulageWork=undefined;maker.order='idle';launchRiverboat(g,dock);const b=g.state.boats[0];boardRiverboat(g,b.id,g.state.units);drive(g,60);
  g.state.units.find(u=>u.id===b.captain).hp=0;
  const copy=decodeGame(encodeGame(g));assert.ok(copy.state.boats[0].captain);assert.ok(copy.state.units.some(u=>u.id===copy.state.boats[0].captain&&u.hp>0));
+});
+
+test('paid replacement boats preserve a long hull history across strict save and reload',()=>{
+ const {g,dock}=fixture();
+ const owner=g.tribe(0);
+ const builds=97;
+ const {wood,stone}=BOAT_COST;
+ owner.wood=builds*wood;
+ owner.stone=builds*stone;
+ const clockState=g.clockState.bind(g);
+ g.clockState=()=>({...clockState(),period:'Day'});
+ for(let i=0;i<builds;i++){
+  assert.equal(beginRiverboat(g,dock.id),true,`pay for hull ${i+1}`);
+  const builder=g.state.units.find(u=>u.haulageWork);
+  assert.ok(builder);
+  for(let tick=0;tick<1200&&builder.haulageWork;tick++){
+   g.state.time+=.5;
+   g.navBudget=30;
+   haulageWorkAI(g,builder,.5);
+  }
+  assert.equal(builder.haulageWork,undefined,`finish bench work for hull ${i+1}`);
+  assert.equal(g.state.boats.length,i+1);
+  if(i<builds-1){
+   // Apply a controlled loss, then let the normal boat update retain its record.
+   g.state.boats.at(-1).hp=0;
+   syncRiverboats(g);
+  }
+ }
+ assert.equal(owner.wood,0);
+ assert.equal(owner.stone,0);
+ assert.equal(g.state.boats.filter(boat=>boat.hp>0).length,1);
+ const snapshot=encodeGame(g);
+ const original=JSON.stringify(snapshot);
+ validateGameSnapshotForWrite(snapshot);
+ const restored=decodeGame(snapshot);
+ assert.deepEqual(restored.state.boats.map(boat=>[boat.id,boat.team,boat.dock,boat.hp]),
+                 g.state.boats.map(boat=>[boat.id,boat.team,boat.dock,boat.hp]));
+ assert.equal(JSON.stringify(snapshot),original);
+ const duplicate=structuredClone(snapshot);
+ duplicate.state.boats.at(-1).id=duplicate.state.boats[0].id;
+ assert.throws(()=>validateGameSnapshotForWrite(duplicate));
 });

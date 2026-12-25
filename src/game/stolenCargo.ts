@@ -10,8 +10,8 @@ import {FOOD_KINDS} from './foodKinds';
 import {isDependent} from './settlement';
 import {hasTaskCommitment} from './workCommitments';
 import {receiveFood} from './pantry';
-import {recordSimulationEvent} from './simulationEvents';
-import {supplyDrops,supplyApproach,supplyReached} from './campAnchor';
+import {recordCargoDelivery} from './simulationEvents';
+import {type SupplyDrop,supplyDrops,supplyApproach,supplyReached} from './campAnchor';
 import {connectedForUnit} from './waterTravel';
 
 /** Dropped cargo: finite parcels left where a carrier died.
@@ -107,15 +107,19 @@ function dropFrom(g:Game,u:Unit){
  s.parcels.push({id:g.id(),kind,amount,...(food?{food}:{}),...(raidBandId===undefined?{}:{raidBandId}),x:u.x,z:u.z,originalOwnerTeam:owner,fromTeam:u.team,droppedAt:g.state.time});
 }
 
-/** Dead trade cargo and ordinary mined ore leave actual finite item parcels. */
+/** Dead trade, recovered or stolen bulk cargo and ordinary mined ore leave actual finite item parcels. */
 export function dropTradeCargoItems(g:Game,u:Unit){
- if(u.hp>0||u.tradeNeedsId===undefined&&!u.tradeCargoPending&&!(u.itemCargo?.copperOre||u.itemCargo?.copperMetal||u.itemCargo?.ironOre||u.itemCargo?.ironBloom||u.itemCargo?.ironMetal))return;// other itemCargo (fibre, sheaves…) keeps its owner's existing loss accounting
- const s=root(g),owner=cargoOwner(g,u);
+ if(u.hp>0)return;
+ const mark=markOf(g,u.id),returning=tripOf(g,u.id)?.phase==='return';
+ // A recovery runner is not a trade carrier. Its paid goods must nevertheless
+ // fall where the runner dies, including after an interrupted marked robbery.
+ if(u.tradeNeedsId===undefined&&!u.tradeCargoPending&&!mark&&!returning&&!(u.itemCargo?.copperOre||u.itemCargo?.copperMetal||u.itemCargo?.ironOre||u.itemCargo?.ironBloom||u.itemCargo?.ironMetal))return;
+ const s=root(g),owner=cargoOwner(g,u),raidBandId=mark?.raidBandId;
  for(const kind of heldItems(u)){const amount=u.itemCargo![kind]!;
-  const near=s.parcels.find(p=>p.claimedBy===undefined&&p.kind===kind&&p.originalOwnerTeam===owner&&distance(p,u)<=R.mergeMeters);
+  const near=s.parcels.find(p=>p.claimedBy===undefined&&p.kind===kind&&p.originalOwnerTeam===owner&&p.raidBandId===raidBandId&&distance(p,u)<=R.mergeMeters);
   if(!near&&s.parcels.length>=R.maximumParcels){note(g,'parcel-cap');continue;}
   delete u.itemCargo![kind];s.ledger.dropped+=amount;
-  if(near)near.amount+=amount;else s.parcels.push({id:g.id(),kind,amount,x:u.x,z:u.z,originalOwnerTeam:owner,fromTeam:u.team,droppedAt:g.state.time});}
+  if(near)near.amount+=amount;else s.parcels.push({id:g.id(),kind,amount,x:u.x,z:u.z,originalOwnerTeam:owner,fromTeam:u.team,droppedAt:g.state.time,...(raidBandId===undefined?{}:{raidBandId})});}
  if(!Object.values(u.itemCargo||{}).some(n=>(n||0)>0))u.itemCargo=undefined;
  if(heldItems(u).length)u.tradeCargoPending=true;else delete u.tradeCargoPending;
 }
@@ -237,13 +241,13 @@ function pickUp(g:Game,u:Unit,trip:CargoTrip){
  trip.phase='return';trip.parcelId=undefined;trip.deadline=g.state.time+R.returnSeconds;
  u.workReason=trip.finder?'Taking found goods to our cache':'Carrying our recovered goods home';
 }
-function deposit(g:Game,u:Unit,trip:CargoTrip){
+function deposit(g:Game,u:Unit,trip:CargoTrip,drop:SupplyDrop){
  const s=root(g),item=heldItems(u)[0];
  if(item&&!(u.carry>0)){const amount=u.itemCargo![item]!;const t=g.tribe(u.team),items=t.items??={};if(item==='copperMetal'||item==='ironMetal')t[item==='copperMetal'?'copper':'iron']+=amount;else items[item]=(items[item]||0)+amount;delete u.itemCargo![item];if(!Object.values(u.itemCargo||{}).some(n=>(n||0)>0))u.itemCargo=undefined;s.ledger.deposited+=amount;if(trip.finder)s.ledger.depositedByFinder+=amount;else s.ledger.depositedByOwner+=amount;if(holds(u))return;s.marks=s.marks.filter(m=>m.unitId!==u.id);endTrip(g,trip);return;}
  const kind=u.carryType,amount=u.carry;if(!kind||!(amount>0)){endTrip(g,trip);return;}
- recordSimulationEvent(g,'cargo_delivered',u.team,kind,amount,u.id);
+ recordCargoDelivery(g,u,drop);
  const provenance=markOf(g,u.id);noteRaidDefenseRecovery(g,provenance?.raidBandId,trip.owner,u.team,amount);
- if(kind==='food')receiveCarriedFood(g,u.team,u);else g.tribe(u.team)[kind]+=amount;
+ if(kind==='food')receiveCarriedFood(g,u.team,u,drop);else g.tribe(u.team)[kind]+=amount;
  u.carry=0;u.carryType=null;u.carryFood=undefined;s.ledger.deposited+=amount;
  if(trip.finder)s.ledger.depositedByFinder+=amount;else s.ledger.depositedByOwner+=amount;
  if(holds(u))return;// a robbed load can hold a resource and bulk items: finish the rest at the same cache
@@ -293,9 +297,9 @@ export function stolenCargoAI(g:Game,u:Unit,dt:number){
  let drop,spot:Point|null=null;
  for(const d of [...supplyDrops(g,u.team)].sort((a,b)=>distance(a,u)-distance(b,u))){const p=supplyApproach(g,u,d);if(p){drop=d;spot=p;break;}}
  if(!drop||!spot){endTrip(g,trip,'no-cache');return false;}
- if(supplyReached(g,u,drop,spot)){deposit(g,u,trip);return true;}
+ if(supplyReached(g,u,drop,spot)){deposit(g,u,trip,drop);return true;}
  u.tx=spot.x;u.tz=spot.z;u.order='move';
- if(g.steer(u,dt)&&supplyReached(g,u,drop,spot))deposit(g,u,trip);
+ if(g.steer(u,dt)&&supplyReached(g,u,drop,spot))deposit(g,u,trip,drop);
  return true;
 }
 

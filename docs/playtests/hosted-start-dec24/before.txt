@@ -1,0 +1,17 @@
+bundle-smoke: <repo>/.play/host25/before/.vercel/output
+  entries: index-4YMyU9g6.js, routes-mPJ6Ig5B.js, constants-BYe1yU9C.js, table-BIlMvJft.js, villageActivity-BVzglh1h.js, civPeople-C2Xzx52l.js
+  main realm: 4 chunk(s) evaluated, 7 failure(s)
+  worker simulation.worker-C53gYoI0.js: ok
+  worker autosave.worker-BWb_pbH_.js: ok
+
+bundle-smoke FAILED: 7 chunk(s) threw during module evaluation:
+  - routes-mPJ6Ig5B.js: TypeError: zFt is not a function |     at file://<repo>/.play/host25/before/.vercel/output/static/assets/villageActivity-BVzglh1h.js:1:2679715 |     at SourceTextModule.evaluate (node:internal/vm/module:227:23) |     at run (file://<repo>/.play/host25/before/scripts/bundle-smoke.mjs:105:48)
+  - villageActivity-BVzglh1h.js: TypeError: zFt is not a function |     at file://<repo>/.play/host25/before/.vercel/output/static/assets/villageActivity-BVzglh1h.js:1:2679715 |     at SourceTextModule.evaluate (node:internal/vm/module:227:23) |     at run (file://<repo>/.play/host25/before/scripts/bundle-smoke.mjs:105:48)
+  - BuildSandbox-Dc_WcciZ.js: Error [ERR_VM_MODULE_LINK_FAILURE]: request for './villageActivity-BVzglh1h.js' resolved to an errored module |     at node:internal/vm/module:329:19
+  - BattleSandbox-1BlAGmDL.js: Error [ERR_VM_MODULE_LINK_FAILURE]: request for './villageActivity-BVzglh1h.js' resolved to an errored module |     at node:internal/vm/module:329:19
+  - HudSandbox-BvDuuUd7.js: Error [ERR_VM_MODULE_LINK_FAILURE]: request for './routes-mPJ6Ig5B.js' resolved to an errored module |     at node:internal/vm/module:329:19
+  - saveStore-COeOyxrz.js: Error [ERR_VM_MODULE_LINK_FAILURE]: request for './routes-mPJ6Ig5B.js' resolved to an errored module |     at node:internal/vm/module:329:19
+  - engine-oWwcMBdk.js: Error [ERR_VM_MODULE_LINK_FAILURE]: request for './villageActivity-BVzglh1h.js' resolved to an errored module |     at node:internal/vm/module:329:19
+
+Typical cause: a module-top-level call (e.g. register*()) that needs a declaration the bundler evaluates later. Move the registry into a leaf module with no imports from the game (see practiceBuilderRegistry.ts).
+exit 1

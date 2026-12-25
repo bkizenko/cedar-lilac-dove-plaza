@@ -21,6 +21,7 @@ const SAYING:Record<SkillId,string>={
  cooking:'Eat the soft food first and cure the rest.',healing:'Rest and clean water mend more than any herb.',
  sailing:'Read the sky before you cast off, and never sail without a second paddle.',trading:'A fair bargain brings the trader back next season.',
  leading:'Listen to every elder before the hall decides.',fighting:'The best fight is the one a strong wall prevents.',
+ bow:'Draw to the same place every time, and loose between two breaths.',spear:'Keep the point low and your neighbour close.',blade:'Watch the shoulder, not the edge.',shield:'Your shield is for the one on your left.',
  shipwright:'Build the next hull a little longer than the last one that came home, and no more.',
  riding:'Ride the horse you trust, and walk it cool before you let it drink.',
 };

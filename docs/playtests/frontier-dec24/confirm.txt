@@ -1,0 +1,77 @@
+TAP version 13
+# (node:12020) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: crafting focus makes weapons but does not drill; thin food reserve stops it
+ok 1 - crafting focus makes weapons but does not drill; thin food reserve stops it
+  ---
+  duration_ms: 4935.0245
+  type: 'test'
+  ...
+# (node:12021) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: an attacker against the leaves cannot open a gate, but an occupant can clear it
+ok 2 - an attacker against the leaves cannot open a gate, but an occupant can clear it
+  ---
+  duration_ms: 1580.013625
+  type: 'test'
+  ...
+# Subtest: a priority change releases only available waiting hands and preserves paid tools after reload
+ok 3 - a priority change releases only available waiting hands and preserves paid tools after reload
+  ---
+  duration_ms: 4706.303834
+  type: 'test'
+  ...
+# Subtest: a waiting maker delivers timber and resumes the paid spear at no extra cost
+ok 4 - a waiting maker delivers timber and resumes the paid spear at no extra cost
+  ---
+  duration_ms: 2798.455625
+  type: 'test'
+  ...
+# (node:12061) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: queued copper experiments yield to a new focus and can resume without new materials
+ok 5 - queued copper experiments yield to a new focus and can resume without new materials
+  ---
+  duration_ms: 2408.70575
+  type: 'test'
+  ...
+# (node:12067) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Resume on a paused weapon job pulls a busy maker off gathering instead of silently failing
+ok 6 - Resume on a paused weapon job pulls a busy maker off gathering instead of silently failing
+  ---
+  duration_ms: 2329.03275
+  type: 'test'
+  ...
+# (node:12097) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: paused crafting and recalled residents rejoin priorities without losing paid work or cargo
+ok 7 - paused crafting and recalled residents rejoin priorities without losing paid work or cargo
+  ---
+  duration_ms: 5562.162542
+  type: 'test'
+  ...
+# Subtest: timber focus reaches known distant forests without crowding or revealing hidden trees
+ok 8 - timber focus reaches known distant forests without crowding or revealing hidden trees
+  ---
+  duration_ms: 8282.169334
+  type: 'test'
+  ...
+# (node:12108) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: gates stand open in peace and shut before a running raider is there
+ok 9 - gates stand open in peace and shut before a running raider is there
+  ---
+  duration_ms: 2592.90425
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 40224.364542
+exit 0

@@ -4,9 +4,9 @@ import { Game } from "../src/game/sim.ts";
 import { SEGS } from "../src/game/constants.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { nativeBoatVillage } from "./helpers/native-boat-village.mjs";
+import { declareSocietyHostility, agreeSocietyTruce } from "../src/game/societyRelations.ts";
 import { beginRiverboat, boardRiverboat, commandRiverboat } from "../src/game/boats.ts";
-import { integrateOccupiedVillage, CONFLICT_RULES } from "../src/game/conflictIntent.ts";
+import { integrateOccupiedVillage, tickOccupation, CONFLICT_RULES } from "../src/game/conflictIntent.ts";
 import { encodeGame, decodeGame } from "../src/game/persistence.ts";
 const reports = [];
 test.after(() => {
@@ -90,7 +90,7 @@ function setup(omitLast = false) {
   g.tribe(0).wood -= 5;
   const guard = g.spawnUnit("spearman", home.x + 5, home.z + 5, 1);
   guard.order = "hold";
-  guard.conflictIntent = "occupy";
+  guard.jobLock = true;
   g.tribe(1).hostile = false;
   g.tribe(1).ally = false;
   const control = {
@@ -101,15 +101,31 @@ function setup(omitLast = false) {
     buildingIds: [hall.id, dock.id],
     residentIds: people.filter((u, i) => !omitLast || i !== people.length - 1).map((u) => u.id),
     guardIds: [guard.id],
-    phase: "held",
-    holdSeconds: CONFLICT_RULES.controlHoldSeconds,
+    phase: "approaching",
+    holdSeconds: 0,
     createdAt: g.state.time,
   };
-  g.state.occupations = [control];
+  g.state.occupations = [];
   g.state.contacts = [1];
   g.rebuildWalk();
   g.vision.fill(2);
   return { g, home, hall, dock, people, control };
+}
+// Finish the paid voyage before war. A peaceful rival cannot be left in
+// control throughout construction. Exercise the real hold timer separately
+// from civilian work, with the original guard still present at the hall.
+function holdHall(g, control) {
+  const guard = g.state.units.find(u => u.id === control.guardIds[0]);
+  assert.ok(declareSocietyHostility(g, control.controllerTeam, control.formerTeam));
+  guard.jobLock = false;
+  guard.conflictIntent = "occupy";
+  control.createdAt = g.state.time;
+  g.state.occupations.push(control);
+  assert.equal(g.occupationStatus(control.id).accepted, false);
+  tickOccupation(g, CONFLICT_RULES.controlHoldSeconds);
+  const status = g.occupationStatus(control.id);
+  assert.equal(status.accepted, true, JSON.stringify({status,guard:[guard.x,guard.z,guard.order]}));
+  return guard;
 }
 test("local paid moored boat and complete resident crew surrender intact before immediate paused save", () => {
   const { g, dock, people, control } = setup(),
@@ -161,6 +177,7 @@ test("local paid moored boat and complete resident crew surrender intact before 
     },
     count: g.state.units.length,
   };
+  holdHall(g, control);
   g.state.paused = true;
   const result = integrateOccupiedVillage(g, control.id);
   assert.equal(result.accepted, true, result.reason);
@@ -222,8 +239,16 @@ test("a real crew sailing away stays with its original paid hull when its home v
     carry: captain.carry,
     meters: captain.waterCargoEvidence.waterMeters,
   };
+  holdHall(g, control);
   g.state.paused = true;
   assert.equal(integrateOccupiedVillage(g, control.id).accepted, true);
+  const liveBoat = g.state.boats.find(b => b.id === boat.id);
+  const liveCaptain = g.state.units.find(u => u.id === captain.id);
+  assert.equal(liveBoat.team, 0);
+  assert.equal(liveCaptain.team, 0);
+  assert.equal(liveCaptain.boat.id, liveBoat.id);
+  assert.deepEqual([liveBoat.x, liveBoat.z, liveBoat.hp, liveCaptain.carry, liveCaptain.waterCargoEvidence.waterMeters],
+    [before.x, before.z, before.hp, before.carry, before.meters]);
   assert.equal(boat.team, 0);
   assert.equal(captain.team, 0);
   assert.equal(captain.boat.id, boat.id);
@@ -241,9 +266,12 @@ test("a local moored mixed surrender cohort retains the complete original hull a
     { g, people, control } = f,
     boat = paidBoarding(f, [people[1], people[3]]),
     ids = [people[1].id, people[3].id];
+  holdHall(g, control);
   g.state.paused = true;
   assert.equal(integrateOccupiedVillage(g, control.id).accepted, true);
   assert.equal(boat.team, 0);
+  assert.equal(g.state.boats.find(b => b.id === boat.id).team, 0);
+  assert.equal(g.state.units.find(u => u.id === people[1].id).carry, 5);
   for (const id of ids) {
     const u = g.state.units.find((p) => p.id === id);
     assert.equal(u.team, 0);
@@ -260,4 +288,67 @@ test("a local moored mixed surrender cohort retains the complete original hull a
     elapsedSeconds: g.state.time,
   });
   assert.doesNotThrow(() => decodeGame(structuredClone(encodeGame(g))));
+});
+
+test("a paused truce immediately ends the rival claim without taking the moored crew or cargo", () => {
+  const f = setup(), {g, people, control, hall} = f;
+  const captain = people[1], boat = paidBoarding(f, [captain]);
+  const guard = holdHall(g, control);
+  g.state.paused = true;
+  g.agreeTruce(1);
+  assert.equal(g.occupationStatus(control.id).accepted, false);
+  assert.equal(control.phase, "withdrawn");
+  assert.equal(guard.conflictIntent, undefined);
+  assert.equal(integrateOccupiedVillage(g, control.id).accepted, false);
+  const copy = decodeGame(structuredClone(encodeGame(g)));
+  assert.equal(copy.occupationStatus(control.id).accepted, false);
+  assert.equal(copy.state.buildings.find(b => b.id === hall.id).team, 0);
+  const sailor = copy.state.units.find(u => u.id === captain.id);
+  assert.deepEqual([sailor.team, sailor.boat.id, sailor.carry, sailor.carryType], [0, boat.id, 5, "wood"]);
+  assert.equal(copy.state.boats.find(b => b.id === boat.id).team, 0);
+});
+
+test("a treaty releases only the two signatories' occupation parties, including player militia", () => {
+  const {g, control} = setup();
+  const foreignGuard = holdHall(g, control);
+  const post = (team, former, x) => {
+    const hall = g.makeBld("townhall", x, -24, former);
+    g.state.buildings.push(hall);
+    const guard = g.spawnUnit("worker", x + 6, -24, team);
+    guard.militia = true;
+    guard.conflictIntent = "occupy";
+    const order = {...control, id:g.id(), hallId:hall.id, buildingIds:[hall.id], residentIds:[],
+      controllerTeam:team, formerTeam:former, guardIds:[guard.id]};
+    g.state.occupations.push(order);
+    return {order,guard};
+  };
+  const player = post(0,1,60);
+  assert.ok(declareSocietyHostility(g,1,2));
+  const other = post(1,2,120);
+  const settled = post(0,1,180);
+  settled.order.phase = "dominated";
+  settled.guard.conflictIntent = "dominate";
+  const annexed = post(0,1,240);
+  annexed.order.phase = "integrated";
+  annexed.guard.conflictIntent = undefined;
+  assert.equal(agreeSocietyTruce(g,1,0,0),false);
+  assert.equal(control.phase,"held");
+  assert.ok(agreeSocietyTruce(g,1,0));
+  assert.equal(control.phase,"withdrawn");
+  assert.equal(foreignGuard.conflictIntent,undefined);
+  assert.equal(player.order.phase,"withdrawn");
+  assert.equal(player.guard.demobilizing,true);
+  assert.equal(settled.order.phase,"dominated");
+  assert.equal(settled.guard.conflictIntent,"dominate");
+  assert.equal(annexed.order.phase,"integrated");
+  assert.equal(player.guard.conflictIntent,undefined);
+  tickOccupation(g,.1);
+  assert.equal(g.isFoe(0,1),false);
+  assert.equal(other.order.phase,"held");
+  assert.equal(other.guard.conflictIntent,"occupy");
+  assert.ok(agreeSocietyTruce(g,2,1));
+  assert.equal(other.order.phase,"withdrawn");
+  assert.equal(other.guard.demobilizing,true);
+  assert.ok(agreeSocietyTruce(g,1,2));
+  assert.equal(g.state.conflictJournal.recent.filter(e=>e.kind==="occupation_withdrawn").length,3);
 });
