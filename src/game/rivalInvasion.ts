@@ -161,7 +161,7 @@ export function assessInvasion(g:Game,team:number):InvasionAssessment{
   const target=t.id;if(target===team||target===3||!t.alive)continue;
   if(busy.has(target)){considered.push({target,why:'Another society is already invading'});continue;}
   const veto=invasionVeto(g,team,target);if(veto){considered.push({target,why:veto});continue;}
-  const hall=lostTo(g,team,target).find(h=>knownSettlementSite(g,target,team))??targetHall(g,team,target); // a town that was ours comes firstif(!hall){considered.push({target,why:'Hall not known'});continue;}
+  const hall=lostTo(g,team,target).find(h=>knownSettlementSite(g,target,team))??targetHall(g,team,target)/* a town that was ours comes first */;if(!hall){considered.push({target,why:'Hall not known'});continue;}
   // The player's council goes to war only when its ruler has resolved on it, or, without such a ruler, to answer a deep wrong.
   if(team===0&&mind?.course[target]!=='take'&&(mind?.steps.length||!(g.isFoe(0,target)&&societyRelation(g,0,target).grievance>=R.grievanceEarly))){considered.push({target,why:'The council has not resolved on it'});continue;}
   const d=dist(home,hall);if(d>reach){considered.push({target,why:`Too far (${Math.round(d)} m > ${Math.round(reach)} m)`});continue;}

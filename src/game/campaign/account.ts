@@ -6,6 +6,7 @@ import {registerStateSanitizer,registerTickHook} from '../extensions';
 import {registerInvasionModifier} from '../invasionModifiers';
 import {hostPower,type InvasionCampaign} from '../rivalInvasion';
 import {societyPower} from '../rivalConquest';
+import type {CapitulationState} from '../capitulation';
 import {yearSecondsOf} from '../calendarPacing';
 export type WarAccount={/** the lower team number */a:number;b:number;since:number;/** last blow, march or change of a town */lastAt:number;/** dead of a, of b */fallen:[number,number];/** hosts of a, of b that were beaten or turned back */beaten:[number,number];/** halls a took, b took */taken:[number[],number[]];/** campaigns already counted */seen:number[];/** when somebody last sent word */asked?:number};
 export const ACCOUNT={look:5,most:64,town:.4,host:.18,fallen:.35,atGates:.15,power:.15,/** what a lost town adds to the wish to go back for it */claim:.45,past:6} as const;
@@ -35,7 +36,7 @@ export function warTale(g:Game,team:number,other:number):string[]{
 /** Called when a campaign ends: its dead and its fate go into the account. */
 export function countCampaign(g:Game,c:InvasionCampaign){
  if(!c.initialArmy)return;const w=openAccount(g,c.team,c.target);if(w.seen.includes(c.id))return;w.seen.push(c.id);if(w.seen.length>24)w.seen.shift();const me=w.a===c.team?0:1;
- const dead=c.fallen??0,front=g.state.capitulation?.fronts.filter(f=>f.hallId===c.hallId&&f.attackerTeam===c.team&&f.openedAt>=c.createdAt).reduce((n,f)=>n+f.casualties,0)??0;
+ const dead=c.fallen??0,front=(g.state as {capitulation?:CapitulationState}).capitulation?.fronts.filter(f=>f.hallId===c.hallId&&f.attackerTeam===c.team&&f.openedAt>=c.createdAt).reduce((n,f)=>n+f.casualties,0)??0;
  w.fallen[me]+=dead;w.fallen[1-me]+=front;if(c.phase==='withdrawn'&&c.outcome!=='Peace was made')w.beaten[me]++;w.lastAt=g.state.time;
 }
 /** Halls that changed hands: remembered on the hall and in the account. */

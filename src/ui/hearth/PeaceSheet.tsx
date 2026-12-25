@@ -17,6 +17,6 @@ export function PeaceSheet({engine,blocked}:{engine:Engine;blocked:boolean}){
  const choices:TownChoice[]=t.waiting?[{id:'yes',label:'Accept',line:t.waiting.words+'.',icon:<Check size={30}/>},{id:'no',label:'Refuse',line:'The war goes on.',icon:<X size={30}/>,harsh:true}]
   :t.sent?[]:t.options.map(o=>{const I=ICON[o.id]??Handshake;return{id:o.id,label:o.label,line:`${o.line} ${MOOD[o.mood]}.`,icon:<I size={30}/>,harsh:o.mood==='no'};});
  return <div className="hw-peace"><WarSheet icon={<Handshake size={50}/>} title={t.waiting?`${name} offers peace`:`Peace with ${name}`} line={t.sent&&!t.waiting?'Our envoy is on the way.':undefined} choices={choices} note={note} onClose={close} closeLabel="Not now"
-  onPick={id=>send(t.waiting?{kind:'answer-terms',unitId:t.waiting.unitId,accept:id==='yes'}:{kind:'peace-terms',team,option:id})}>
+  onPick={id=>send(t.waiting?{kind:'answer-terms',envoyId:t.waiting.unitId,accept:id==='yes'}:{kind:'peace-terms',team,option:id})}>
    <div className="hw-peace-scale" role="img" aria-label={word}><i style={{left:`${50+Math.max(-1,Math.min(1,s))*47}%`}}/><span>{name}</span><b>{word}</b><span>We</span></div><small className="hw-peace-tale">{t.tale.join(' · ')}</small></WarSheet></div>;
 }

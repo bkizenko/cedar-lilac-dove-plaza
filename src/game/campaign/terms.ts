@@ -25,8 +25,10 @@ export function gain(q:PeaceTerms,team:number):number{let v=0;const s=(giver:num
 const traits=(g:Game,team:number)=>rulerOf(g,team)?.ruler?.traits;
 /** How much a people longs for quiet, 0..1. */
 export function weariness(g:Game,team:number,other:number):number{const w=accountOf(g,team,other);if(!w)return 0;const me=w.a===team?0:1,folk=Math.max(1,g.popNow(team));return Math.min(1,warYears(g,w)/P.tiredYears*.6+Math.min(.5,w.fallen[me]/folk)+(reserveSeconds(g,team)<150?.25:0)+.1*w.beaten[me]);}
+/** A victor does not hold out for everything his victory might be worth. */
+const bar=(s:number)=>s>0?s*.65:s;
 /** Above 0: they would sign. */
-export function leaning(g:Game,team:number,q:PeaceTerms):number{const other=q.from===team?q.to:q.from,pride=(traits(g,team)?.pride??50)/100;return gain(q,team)-standing(g,team,other)+.12+.3*weariness(g,team,other)-.22*pride;}
+export function leaning(g:Game,team:number,q:PeaceTerms):number{const other=q.from===team?q.to:q.from,pride=(traits(g,team)?.pride??50)/100;return gain(q,team)-bar(standing(g,team,other))+.12+.3*weariness(g,team,other)-.22*pride;}
 export function termsIssue(g:Game,q:PeaceTerms):string|null{
  if(!g.tribe(q.from)?.alive||!g.tribe(q.to)?.alive)return 'One of the two peoples is gone';if(!g.isFoe(q.from,q.to))return 'There is no war to end';
  if((q.pay||q.tribute)&&g.tribe(q.from).tribute)return 'They already pay somebody';

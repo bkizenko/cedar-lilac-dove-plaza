@@ -5,7 +5,7 @@ import {answerEncounter,contactActions,performContactAction,contactApproachStatu
 import {leaderDialogue,chooseLeaderDialogue,voiceOf,leaderScreenView,moodFromRelation,faceForExpression,type LeaderAction,type LeaderActionId,type LeaderMood,type LeaderReaction,type LeaderTopic} from '@/game/leaderDialogue';
 import {societyRelation} from '@/game/societyRelations';
 import {knownDiplomaticRelation,COMPACT_RULES} from '@/game/diplomaticKnowledge';
-import {ceasefireEligible,peaceIssue,PEACE_TERMS} from '@/game/peace';
+import {ceasefireEligible} from '@/game/peace';
 import {knownSettlement} from '@/game/barter';
 import {diplomaticVoice} from '@/game/diplomaticVoice';
 import {rulersOf} from '@/game/rulersState';

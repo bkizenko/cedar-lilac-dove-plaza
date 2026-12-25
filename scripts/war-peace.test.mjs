@@ -31,7 +31,7 @@ test('an envoy walks there, they sign, and people carry the tribute to the other
 test('the player sees how it stands, sends terms, and answers their envoy',{timeout:200000},()=>{
  const {g}=world(0,1);let k=peaceTalk(g,1);assert.ok(k.options.some(o=>o.id==='white')&&k.options.length>=4&&k.tale.length);assert.ok(applyEngineCommand(g,{kind:'peace-terms',team:1,option:'white'}).accepted);assert.ok(peaceTalk(g,1).sent);
  const {g:h}=world(0,1),w=accountOf(h,0,1);w.beaten=[3,0];w.fallen=[9,1];const r=sendPeace(h,{from:0,to:1,tribute:4},1);assert.ok(r.ok,r.reason);for(let i=0;i<3000&&!envoyHere(h);i++)h.step(.1);const e=envoyHere(h);assert.ok(e,'the envoy waits');assert.match(peaceTalk(h,1).waiting.words,/We pay/);
- assert.ok(applyEngineCommand(h,{kind:'answer-terms',unitId:e.id,accept:true}).accepted);assert.ok(!h.isFoe(0,1));assert.equal(h.tribe(0).tribute.to,1);
+ assert.ok(applyEngineCommand(h,{kind:'answer-terms',envoyId:e.id,accept:true}).accepted);assert.ok(!h.isFoe(0,1));assert.equal(h.tribe(0).tribute.to,1);
 });
 test('a lost town is the first mark of the next war',()=>{
  const {g,H}=world();const far=H[1][1];far.pastTeams=[2];for(let i=0;i<20;i++){const u=g.spawnUnit('spearman',74+i%5,9+Math.floor(i/5),2);u.militia=true;u.maturesAt=0;}const a=assessInvasion(g,2);if(a.choice)assert.equal(a.choice.hall.id,far.id);else assert.fail(JSON.stringify(a));
