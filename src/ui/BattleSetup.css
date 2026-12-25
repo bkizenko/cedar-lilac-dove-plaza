@@ -46,3 +46,5 @@ body:has(.hw-battle) .hw-sel-head .hw-medal{width:36px;height:36px}
 body:has(.hw-battle) .hw-sel :is(.hw-order,.hw-form){min-height:48px;padding:3px}
 /* The companies sit at the very bottom, under the troops, where the village's own bar would be. */
 body:has(.hw-battle) .sb{bottom:10px!important}
+body:has(.hw-battle) .sb{flex-wrap:nowrap;bottom:8px!important}
+body:has(.hw-battle) .sb button{min-height:36px;padding:2px 9px;font-size:14px}

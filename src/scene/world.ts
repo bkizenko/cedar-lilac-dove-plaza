@@ -3698,6 +3698,7 @@ export class WorldView {
       this.smoke,
       this.floaters,
       this.rings,
+      this.healthBars.mesh,
       this.resourceRing,
       this.buildingSelection,
       this.trailMesh,
