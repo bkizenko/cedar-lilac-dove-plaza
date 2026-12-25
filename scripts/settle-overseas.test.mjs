@@ -46,5 +46,5 @@ test('a ship lost on the way takes the plan with it, and those who live go back 
 });
 test('a save made at sea opens at sea, and the voyage goes on',()=>{
  const g=world();settleOut(g);go(g,600,()=>g.state.units.some(u=>u.foundingJourney?.ship?.sailed!==undefined));
- const s=decodeGame(encodeGame(g.state));assert.ok(s.units.some(u=>u.foundingJourney?.ship?.sailed!==undefined&&u.boat));
+ const s=decodeGame(encodeGame(g));assert.ok(s.units.some(u=>u.foundingJourney?.ship?.sailed!==undefined&&u.boat));
 });

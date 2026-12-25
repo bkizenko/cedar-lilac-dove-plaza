@@ -24,8 +24,8 @@ import {motherTown,townsWanted} from './outpost';
 
 type P={x:number;z:number};
 /** One settler's place in a ship. Everybody in her carries the same record, so whoever lives can finish the voyage. */
-export type Passage={id:number;/** water off the new shore, and the beach */sea:P;land:P;/** where they go aboard */home:P;/** she waits for the late until then */by:number;sailed?:number};
-export const OVERSEAS={waitSeconds:240,boardReach:24,landReach:10,/** a town lies no farther from its beach */inland:190,nearSea:4,/** longest crossing before they turn for home */longest:900,sound:.4,harbourReach:170,harbourSeconds:60,stuck:12} as const;
+export type Passage={id:number;/** water off the new shore, and the beach */sea:P;land:P;/** where they go aboard */home:P;/** she waits for the late until then */by:number;sailed?:number;/** when they began to step ashore */ashore?:number};
+export const OVERSEAS={waitSeconds:240,boardReach:24,landReach:10,/** a town lies no farther from its beach */inland:190,nearSea:4,/** longest crossing before they turn for home */longest:900,sound:.4,harbourReach:170,harbourSeconds:60,stuck:12,/** as long as stepping ashore may take */stepAshore:20} as const;
 const R=OVERSEAS,dist=(a:P,b:P)=>Math.hypot(a.x-b.x,a.z-b.z);
 const passage=(u:Unit)=>u.foundingJourney?.ship;
 const knows=(g:Game,team:number)=>team===0?(x:number,z:number)=>g.exploredAt(x,z):rivalKnowsFn(g,team);
@@ -40,13 +40,14 @@ function launches(g:Game,team:number):P[]{
  const docks=g.state.buildings.filter(b=>b.team===team&&b.type==='dock'&&b.hp>0).map(d=>riverboatWaterPoint(g,d.x,d.z)).filter((p):p is P=>!!p);
  return docks.length?docks.slice(0,2):knownCoastalLaunchSites(g,team,knows(g,team)).slice(0,2).map(s=>s.launch);
 }
+/** Firm ground beside the water. */
 const dry=(g:Game,x:number,z:number)=>g.walkable(x,z)&&g.height(x,z)>g.waterAt(x,z)+.3;
 /** Beaches within a walk of a place, nearest first: out from it in every direction to the first water, then the last firm ground before it. */
 export function beachesBy(g:Game,p:P,seen:(x:number,z:number)=>boolean):P[]{
  const out:P[]=[];
  for(let i=0;i<32;i++){const cx=Math.cos(i*Math.PI/16),cz=Math.sin(i*Math.PI/16);
   for(let r=4;r<=R.inland;r+=4){const x=p.x+cx*r,z=p.z+cz*r;if(!g.withinWorld(x,z,8))break;if(g.height(x,z)>=g.waterAt(x,z)+.1)continue;
-   for(let k=0;k<=8;k++){const a=p.x+cx*(r-k),b=p.z+cz*(r-k);if(dry(g,a,b)){if(seen(a,b)&&riverboatWaterPoint(g,a,b,8)&&g.workBoard.connected(g,a,b,p.x,p.z))out.push({x:a,z:b});break;}}
+   for(let k=0;k<=8;k++){const a=p.x+cx*(r-k),b=p.z+cz*(r-k);if(dry(g,a,b)&&g.height(a,b)>g.waterAt(a,b)+.5){/* a tide must not take the beach while they step ashore */if(seen(a,b)&&riverboatWaterPoint(g,a,b,8)&&g.workBoard.connected(g,a,b,p.x,p.z))out.push({x:a,z:b});break;}}
    break;}}
  return out.sort((a,b)=>dist(a,p)-dist(b,p));
 }
@@ -119,6 +120,7 @@ function voyage(g:Game,id:number,folk:Unit[]){
   for(const u of folk)if(aboard.includes(u))u.foundingJourney!.ship!.sailed=now;else stay(g,u,'The ship left without them');
   lifeEvent(g,b.team,`${g.tribe(b.team).name}: ${aboard.length} people put to sea to settle another shore`,b.x,b.z);return;
  }
+ const wading=folk.filter(u=>u.boat?.phase==='landing');if(wading.length&&!aboard.length){const at=p.ashore??=now;if(now-at>R.stepAshore){p.ashore=now;landRiverboat(g,id);}return;} // the tide took the beach: another spot beside the ship
  if(!aboard.length||!captain)return;
  if(dist(b,p.sea)<=R.nearSea||dist(b,p.land)<=R.landReach){if(landRiverboat(g,id,p.land)||landRiverboat(g,id))return;}
  if(now-p.sailed>R.longest){ // no way in: home again while there is food
@@ -147,4 +149,4 @@ function raise(g:Game,dock:Building,hall:Building){
 }
 registerTickHook('settlements:overseas',g=>tickOverseas(g));
 const point=(p:unknown):p is P=>!!p&&Number.isFinite((p as P).x)&&Number.isFinite((p as P).z);
-registerStateSanitizer('settlements:overseas',s=>{for(const u of s.units??[]){const m=u?.foundingJourney;if(!m||m.ship===undefined)continue;const p=m.ship as Partial<Passage>;if(!p||!Number.isSafeInteger(p.id)||!point(p.sea)||!point(p.land)||!point(p.home)||!Number.isFinite(p.by)||p.sailed!==undefined&&!Number.isFinite(p.sailed)||!s.boats?.some(b=>b.id===p.id))delete m.ship;}});
+registerStateSanitizer('settlements:overseas',s=>{for(const u of s.units??[]){const m=u?.foundingJourney;if(!m||m.ship===undefined)continue;const p=m.ship as Partial<Passage>;if(!p||!Number.isSafeInteger(p.id)||!point(p.sea)||!point(p.land)||!point(p.home)||!Number.isFinite(p.by)||[p.sailed,p.ashore].some(n=>n!==undefined&&!Number.isFinite(n))||!s.boats?.some(b=>b.id===p.id))delete m.ship;}});
