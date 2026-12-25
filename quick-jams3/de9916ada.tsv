@@ -1,0 +1,17 @@
+typecheck	ok
+town-wallsx.test.mjs	FAILED
+town-wallsx.test.mjs	not ok 1 - rival: a raided town closes its wall on natural ground; its people pass the gates, raiders do not
+town-wallsx.test.mjs	  ---
+town-wallsx.test.mjs	  duration_ms: 102237.934815
+town-wallsx.test.mjs	  type: 'test'
+town-wallsx.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-wallsx.test.mjs:38:30'
+town-wallsx.test.mjs	  failureType: 'testCodeFailure'
+town-wallsx.test.mjs	  error: '1200 OPEN palisade 6 -32 0.00 0 1 on 1,build,,-51.9,45.9,0 near  food 5126 pop 80'
+town-wallsx.test.mjs	  code: 'ERR_ASSERTION'
+town-wallsx.test.mjs	  name: 'AssertionError'
+town-wallsx.test.mjs	  expected: true
+town-wallsx.test.mjs	  actual: false
+town-wallsx.test.mjs	  operator: '=='
+town-wallsx.test.mjs	  stack: |-
+town-wallsx.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-wallsx.test.mjs:42:613
+town-wallsx.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-wallsx.test.mjs:7:225)
