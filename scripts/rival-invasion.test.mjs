@@ -182,3 +182,9 @@ test('unreachable host stands down without spending its spears',()=>{
  assert.equal(c.phase,'withdrawn');assert.ok(!g.tribe(rival).hostile);
  assert.equal(g.tribe(rival).spears,spears);
 });
+
+test('a scout who gets no nearer is given up in two minutes, not in half a year',()=>{
+ const {g,rival}=stage('hard');tickRivalInvasion(g);const c=activeCampaign(g,rival),first=c.scoutId,u=g.state.units.find(p=>p.id===first);assert.ok(u);const x=u.x,z=u.z;
+ for(let i=0;i<150&&c.scoutId===first;i++){u.x=x;u.z=z;g.state.time+=1;tickRivalInvasion(g);}
+ assert.notEqual(c.scoutId,first);assert.equal(c.phase,'scouting');assert.equal(c.scouts,2);
+});

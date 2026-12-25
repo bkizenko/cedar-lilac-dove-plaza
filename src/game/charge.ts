@@ -6,6 +6,7 @@ import {eachNear,moments,strikeSide} from './strike';
 import {isRunning} from './running';
 import {backing,braced,pressOf} from './heldRanks';
 import {fighter,strength} from './battle';
+import {horseWeight} from './horseKinds';
 
 /** What it is to be run at, for every people. Many a charge is won before it lands: whoever stands and waits must have the nerve for it.
  * Set spears, men behind them and a run of their own steady them; a horse is worth several men on foot. */
@@ -14,8 +15,6 @@ export const CHARGE_RULES={/** those running at us are felt this near */sight:17
  /** from the side or the back it is worse */side:1.5,rear:2,/** a front that is being driven back loses heart by the second */driven:.05,driving:.03,
  /** riders who have spent their run ride out so far and come again */away:20,fightSeconds:2.4,rideSeconds:4.5} as const;
 const R=CHARGE_RULES;
-/** How heavy the horse and the rider's arms are: light horse skirmish, lancers go through. */
-export const horseWeight=(u:Unit)=>u.horse==='light'?.7:u.horse==='lancer'?1.35:1;
 /** How much of their nerve this second of a charge at them costs, before practice and character. */
 export function dreadOf(g:Game,u:Unit):number{
  let on=0,ours=strength(u),horse=0,worst=1;

@@ -16,7 +16,7 @@ import {herdMotion,motionFor,motionFrame,type WorkProp} from './workMotions';
 import type {BodyClass} from './characterRig';
 
 /** The Unit fields read (all optional so tests and the archive can build partial units). */
-export type UnitLike={id:number;type:string;team:number;x:number;y:number;z:number;vx:number;vz:number;facing:number;hp:number;order:string;r?:number;range?:number;cd?:number;rof?:number;carry?:number;/** Unit.carryType: the cargo kind (food, wood, stone, copper, iron) that sets how it is carried */carryType?:string;militia?:boolean;
+export type UnitLike={id:number;type:string;team:number;x:number;y:number;z:number;vx:number;vz:number;facing:number;hp:number;order:string;r?:number;range?:number;cd?:number;rof?:number;/** which hand gun, and whether a side arm is out instead */firearm?:string;bowAside?:unknown;carry?:number;/** Unit.carryType: the cargo kind (food, wood, stone, copper, iron) that sets how it is carried */carryType?:string;militia?:boolean;
  node?:unknown;target?:{x:number;z:number;r?:number}|null;plantingWork?:unknown;haulage?:string;boat?:{phase?:string};warming?:boolean;/** Unit.workReason: the sim's own 'Warming up by the lit hearth' marks a unit warming at a lit fire */workReason?:string;stride?:number;maturesAt?:number;ageT?:number;
  copperStudy?:{paused?:boolean}|null;husbandryWork?:unknown;weaponWork?:{paused?:boolean}|null;farmToolWork?:unknown;tamingWork?:unknown;haulageWork?:unknown;shelterId?:number};
 export type ProjectLike={phase:string;recipe:string;progress:number;blockedReason?:string};

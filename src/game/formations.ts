@@ -6,7 +6,7 @@ export const FORMATION_KINDS:readonly FormationKind[]=['line','wedge','shieldWal
 export type FormationProfile={name:string;spacing:number;ranks:number;/** offense multiplier at full cohesion */offense:number;/** damage taken from each attacker class at full cohesion */takenMelee:number;takenRanged:number;takenMounted:number;/** travel pace at full cohesion */pace:number;/** cohesion a ragged group still keeps */floor:number};
 /** Spacing is centre to centre in metres; the widest unit radius is 0.9 (cavalry), so 1.6 never overlaps two foot soldiers. */
 export const FORMATION_PROFILES:Record<FormationKind,FormationProfile>={
- line:{name:'Line',spacing:2,ranks:2,offense:1,takenMelee:1,takenRanged:1,takenMounted:.95,pace:.95,floor:.25},
+ line:{name:'Line',spacing:2,ranks:2,offense:1,takenMelee:1,takenRanged:1,takenMounted:.95,pace:1,floor:.25},
  wedge:{name:'Wedge',spacing:2.2,ranks:6,offense:1.25,takenMelee:1,takenRanged:1.1,takenMounted:1,pace:.9,floor:.2},
  shieldWall:{name:'Shield wall',spacing:1.6,ranks:3,offense:1,takenMelee:.72,takenRanged:.5,takenMounted:.75,pace:.68,floor:.3},
  loose:{name:'Open order',spacing:3.6,ranks:3,offense:.85,takenMelee:1.35,takenRanged:.7,takenMounted:1.2,pace:1.22,floor:.45},

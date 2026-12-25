@@ -80,7 +80,7 @@ export function tickRanks(g:Game,dt:number){
    const same=b.members.length===members.length&&b.members.every((u,i)=>u===members[i]);b.members=members;if(!same||b.kind!==gr.kind){b.kind=gr.kind;dress(b);}
   }
   if(gr.front!==undefined)b.final=gr.front;b.at=now;let off=0,keep=0,n=0;for(const u of members){const p=spot(b,b.place.get(u.id)!);keep+=keeps(u);if(b.phase==='fight'&&behind(u)&&b.fore)continue;n++;off+=Math.min(9,Math.hypot(u.x-p.x,u.z-p.z));}
-  b.off=off/Math.max(1,n);b.keep=keep/members.length;b.wait=clamp(1.25-b.off/R.waitMeters,.12,1);
+  b.off=off/Math.max(1,n);b.keep=keep/members.length;b.wait=clamp(1.25-b.off/R.waitMeters,.5,1);
   lead(g,b,acc);
  }
 }
@@ -125,21 +125,25 @@ function lead(g:Game,b:Body,dt:number){
   b.phase='march';let guide=b.members.find(u=>u.id===b.guide&&(u.order==='move'||u.order==='attackmove'));
   // Whoever stands best in the own place leads; a guide who is out of it goes back to it like anyone else.
   const out=(u:Unit)=>{const p=spot(b,b.place.get(u.id)!);return Math.hypot(p.x-u.x,p.z-u.z);};
-  if(!guide||out(guide)>1){let low=Infinity;for(const u of going){const q=out(u)+b.place.get(u.id)!*.05;if(q<low){low=q;guide=u;}}b.guide=guide!.id;}
+  let fresh=false;if(!guide||out(guide)>1.6){fresh=true;let low=Infinity;for(const u of going){const q=out(u)+b.place.get(u.id)!*.05;if(q<low){low=q;guide=u;}}b.guide=guide!.id;}
   const u=guide!,v=Math.hypot(u.vx,u.vz),d=Math.hypot(u.tx-u.x,u.tz-u.z);
   if(d>7&&v>.4)b.facing=turnTo(b.facing,Math.atan2(u.vx,u.vz),dt*(R.turn+(R.drilledTurn-R.turn)*b.keep));
   else if(d<=7)b.facing=turnTo(b.facing,b.final,dt*R.drilledTurn);
   const o=rotateSlot(b.slots[b.place.get(u.id)!],b.facing),keep=b.guide;
   // The body is where its people are, drawn a little toward the guide: one man out of his place must not hold back all the rest.
-  refound(b);b.guide=keep;b.x+=(u.x-o.ox-b.x)*R.follow;b.z+=(u.z-o.oz-b.z)*R.follow;b.vx=v>.2?u.vx:0;b.vz=v>.2?u.vz:0;return;
+  refound(b);b.guide=keep;b.x+=(u.x-o.ox-b.x)*R.follow;b.z+=(u.z-o.oz-b.z)*R.follow;
+  // A new guide has walked at the pace of the ranks until now; what counts is the pace he can go.
+  const pace=fresh&&v>.2?g.travelSpeed(u)*b.wait/v:1;b.vx=v>.2?u.vx*pace:0;b.vz=v>.2?u.vz*pace:0;return;
  }
  b.phase='rest';b.guide=undefined;b.vx=b.vz=0;
+ // At rest they turn to the way they were told to look.
+ b.facing=turnTo(b.facing,b.final,dt*R.drilledTurn);for(const u of b.members)if(u.order==='hold'&&!u.target)u.facing=turnTo(u.facing,b.facing,dt*3);
 }
 /** The front is where its people are. */
 function refound(b:Body){let x=0,z=0,ox=0,oz=0;for(const u of b.members){const o=rotateSlot(b.slots[b.place.get(u.id)!],b.facing);x+=u.x;z+=u.z;ox+=o.ox;oz+=o.oz;}const n=b.members.length;b.x=(x-ox)/n;b.z=(z-oz)/n;b.vx=b.vz=0;b.guide=undefined;}
 /** One step toward the own place: with the body, and across to where one belongs. False when the ground does not let them. */
 function toPlace(g:Game,u:Unit,b:Body,dt:number,face=true):boolean{
- const p=spot(b,b.place.get(u.id)!),dx=p.x-u.x,dz=p.z-u.z,d=Math.hypot(dx,dz);let vx=b.vx+dx*R.draw,vz=b.vz+dz*R.draw,v=Math.hypot(vx,vz);
+ const p=spot(b,b.place.get(u.id)!),since=b.phase==='march'?g.state.time-b.at:0,dx=p.x+b.vx*since-u.x,dz=p.z+b.vz*since-u.z,d=Math.hypot(dx,dz);let vx=b.vx+dx*R.draw,vz=b.vz+dz*R.draw,v=Math.hypot(vx,vz);
  if(d<.25&&Math.hypot(b.vx,b.vz)<.1){u.vx=u.vz=0;if(face)u.facing=turnTo(u.facing,b.facing,dt*3);return true;}
  const most=g.travelSpeed(u)*(b.phase==='fight'?1:R.catchUp);if(v>most){vx*=most/v;vz*=most/v;v=most;}
  const x=u.x+vx*dt,z=u.z+vz*dt;if(!g.walkable(x,z)&&g.walkable(u.x,u.z)||!g.canStep(u,x,z))return false;
