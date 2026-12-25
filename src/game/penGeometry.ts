@@ -8,5 +8,6 @@ export function penHousingCapacity(b:Pick<Building,'w'|'d'>){return Math.min(PEN
 export function penFeedCapacity(b:Pick<Building,'w'|'d'>){return PEN_RULES.feedCapacityPerBaseArea*b.w*b.d/PEN_RULES.baseAreaSquareMeters;}
 export function penInterior(b:Pick<Building,'w'|'d'>){return{halfWidth:Math.max(0,b.w/2-PEN_RULES.edgeClearanceMetres),halfDepth:Math.max(0,b.d/2-PEN_RULES.edgeClearanceMetres)};}
 export function insidePen(b:Pen,x:number,z:number,margin=0){const r=penInterior(b);return Math.abs(x-b.x)<=Math.max(0,r.halfWidth-margin)&&Math.abs(z-b.z)<=Math.max(0,r.halfDepth-margin);}
-/** A people keeps no more than this many animals in pens. Counted for each people: until 2026-12-24 one count held for the whole world, so another people's herds could stop yours. */
-export const herdsFull=(g:{state:{livestock?:readonly {team:number;hp:number}[]}},team:number)=>{let n=0;for(const a of g.state.livestock??[])if(a.team===team&&a.hp>0)n++;return n>=PEN_RULES.maximumAnimalsTotal;};
+
+/** Room for one more animal: every people has its own ceiling, so one people's herds never use up another's. */
+export const herdsHaveRoom=(s:{livestock?:readonly {team:number}[]},team:number)=>{let n=0;for(const a of s.livestock??[])if(a.team===team)n++;return n<PEN_RULES.maximumAnimalsTotal;};

@@ -9,14 +9,14 @@ import {matchesWorkplace} from './workplaceTypes';
 // Nothing is invented: every step is an existing command or recipe with its real cost. If no wild sheep are known and reachable, the chain never starts (nothing stalls).
 // Team 0, Auto work on, shared-routes (flowFieldVersion 1) worlds with survival only; default and hash worlds are untouched. No saved state: the scouting walks are a WeakMap.
 import type {Game} from './sim';
-import {knownTo} from './autoKnown';
+import {knownTo,seenNow} from './autoKnown';
 import type {Unit,Building,Critter,BldType} from './types';
 import {isDependent,reserveSeconds,calendar,stoneReach,STONE_SUPPLY_RULES} from './settlement';
 import {beginHerdTaming,assignHusbandry,penPlacesOccupied,penPlacesReserved,penAnimals,HERD} from './husbandry';
 import {surveyPenPasture} from './penPasture';
 import {domesticationReady} from './domestication';
 import {beginProduction,productionIssue} from './production';
-import {surveyFibre,beginFibreGather,fibreReport,FIBRE_RULES} from './fibre';
+import {surveyFibre,beginFibreGather,fibreReport,fibreGivenUp,FIBRE_RULES} from './fibre';
 import {supplyDrops,supplyApproach,atSupplyDrop} from './campAnchor';
 import {availableToPlanner,hasTaskCommitment} from './workCommitments';
 import {herdMaturity} from './animalSpecies';
@@ -112,11 +112,11 @@ function keep(g:Game,team=0){
   if(g.state.units.some(u=>u.hp>0&&u.tamingWork?.pen===pen.id))continue;
   if(reserveSeconds(g,team)<R.minReserve/2)continue;
   const have=g.state.units.filter(u=>u.hp>0&&u.team===team&&u.husbandryWork?.pen===pen.id&&u.husbandryWork.action==='care').length;
-  if(have<R.keepersMax)assignWorker(g,pen.id,'care');
+  if(have<R.keepersMax)assignWorker(g,pen.id,'care',team);
  }
 }
-function assignWorker(g:Game,penId:number,action:'care'|'shear'){
- return assignHusbandry(g,penId,action,undefined,u=>availableToPlanner(u,'husbandryWork'));
+function assignWorker(g:Game,penId:number,action:'care'|'shear',team=0){
+ return assignHusbandry(g,penId,action,undefined,u=>availableToPlanner(u,'husbandryWork'),undefined,team);
 }
 /** WOOL2: a hand sent to mine a little stone for the workshop and hearths. */
 function stoneSupply(g:Game,c:Clock,team=0){
@@ -141,7 +141,7 @@ function shear(g:Game,team=0){
   const ripe=penAnimals(g,pen.id).filter(a=>a.species==='sheep'&&a.fleece&&g.state.time-a.born>=herdMaturity('sheep',g.state)&&a.fleece.units>=R.shearAt&&insidePen(pen,a.x,a.z)&&!g.state.units.some(u=>u.hp>0&&u.husbandryWork?.animal===a.id)).sort((a,b)=>b.fleece!.units-a.fleece!.units);
   const cap=!WOOL3_RULES.speed?1:ripe.length+working>=WOOL3_RULES.shearTwo?WOOL3_RULES.shearers:1;
   if(!ripe.length||working>=cap||reserveSeconds(g,team)<R.minReserve)continue;
-  if(!assignWorker(g,pen.id,'shear'))continue;
+  if(!assignWorker(g,pen.id,'shear',team))continue;
   // the executor takes the first sheep with a unit of fleece; point the first job at the ripest one (later ones keep the unreserved sheep the executor chose)
   if(working===0){const u=g.state.units.find(u=>u.hp>0&&u.husbandryWork?.pen===pen.id&&u.husbandryWork.action==='shear'&&u.husbandryWork.phase==='pen'&&u.husbandryWork.progress===0);
    if(u)u.husbandryWork!.animal=ripe[0].id;}
@@ -213,7 +213,7 @@ function fibre(g:Game,c:Clock,team=0){
  const want=fibreHandsWanted(g,team);if(!want)return;
  if(reserveSeconds(g,team)<R.minReserve||g.state.units.filter(u=>u.hp>0&&u.team===team&&u.fibreWork).length>=want)return;
  const u=g.state.units.filter(u=>freeHand(g,u,team)&&(c.cool.get(u.id)??-Infinity)<=g.state.time).sort((a,b)=>rank(a)-rank(b))[0];if(!u)return;
- const ready=()=>fibreReport(g,team).patches.filter(p=>p.sourceAlive&&p.remaining>=FIBRE_RULES.batch&&!g.state.units.some(o=>o!==u&&o.hp>0&&o.fibreWork?.patchId===p.id)).sort((a,b)=>Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z))[0];
+ const ready=()=>fibreReport(g,team).patches.filter(p=>p.sourceAlive&&!fibreGivenUp(g,p.id)&&p.remaining>=FIBRE_RULES.batch&&!g.state.units.some(o=>o!==u&&o.hp>0&&o.fibreWork?.patchId===p.id)).sort((a,b)=>Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z))[0];
  let p=ready();if(!p){surveyFibre(g,u.id,team!==0,team,knownTo(g,team));p=ready();}
  if(!p){c.cool.set(u.id,g.state.time+R.scoutCooldown*3);return;}
  if(!beginFibreGather(g,u.id,p.id,team))c.cool.set(u.id,g.state.time+R.scoutCooldown);

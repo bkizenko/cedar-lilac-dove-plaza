@@ -12,7 +12,7 @@ import type {BldType} from './types';
 import {reserveSeconds,foodDemand,calendar,isDependent} from './settlement';
 import {penGain} from './herds/auto';
 import {yearSecondsOf,seasonSecondsOf,DEFAULT_YEAR_SECONDS} from './calendarPacing';
-import {foodSpoilage,foodInventory} from './pantry';
+import {foodSpoilage,foodInventory,cooksFirst} from './pantry';
 import {clothedPeople,clothingBare,readyGarments} from './clothingDemand';
 import {exposureHarm} from './difficulty';
 import {productionSlots} from './production';
@@ -37,8 +37,7 @@ export function larderOf(g:Game,team:number):Larder{
   if(u.job==='food'||u.foodRole||u.searchJob==='food'||u.searchJob==='hunt')foodHands++;}
  const Y=yearSecondsOf(s),phase=calendar(g).phase,feeds=Math.max(WORTH.feedsLeast,Math.min(WORTH.feedsMost,(1+trend)*people/Math.max(1,foodHands)));
  const t=g.tribe(team),lots=foodInventory(t),it=t.items??{},kitchens=s.buildings.reduce((n,b)=>n+(b.team===team&&b.hp>0&&(b.type==='hearth'||b.type==='oven')&&g.finished(b)?productionSlots(b):0),0);
- // another people's fish and grain already count as ready (pantry.ts), so for it nothing is waiting
- const raw=(team!==0||!kitchens?0:lots.fish+lots.grain+(it.rawMeat??0)+(it.flour??0)+(it.roughGrain??0)*.5+(it.grainSheaves??0)*.5)/demand,cooks=Math.min(Math.ceil(hands*.4),kitchens,Math.ceil(demand*WORTH.mealWork/4));
+ const raw=(!cooksFirst(g,team)||!kitchens?0:lots.fish+lots.grain+(it.rawMeat??0)+(it.flour??0)+(it.roughGrain??0)*.5+(it.grainSheaves??0)*.5)/demand,cooks=Math.min(Math.ceil(hands*.4),kitchens,Math.ceil(demand*WORTH.mealWork/4));
  w.at=now;w.lent=w.lent.filter(l=>now-l.t<WORTH.lent);
  return w.now={reserve,trend,foodHands,hands,feeds:feeds/Math.max(1,people),starving:starving/Math.max(1,people),phase,raw,cooks,until:phase<2?Math.max(0,Y/2-now%Y):Y-now%Y};
 }
@@ -90,6 +89,8 @@ export function saveFor(g:Game,team:number,type:BldType|null,slack=0){
  let m=aims.get(g.state);if(!m)aims.set(g.state,m=new Map());if(!type){m.delete(team);return;}
  const c=buildingCost(type,g,team);m.set(team,{type,wood:(c.wood||0)+slack,stone:c.stone||0,until:g.state.time+45});
 }
+/** The same, for goods named outright: what the first work of the plan still lacks (mind/ahead.ts). */
+export function putBy(g:Game,team:number,type:BldType,wood:number,stone:number){let m=aims.get(g.state);if(!m)aims.set(g.state,m=new Map());m.set(team,{type,wood,stone,until:g.state.time+45});}
 /** The two questions as every planner asks them. In older worlds only the fixed store counts, as before. */
 export const mayLeave=(g:Game,team:number,store:number,hands=1,seconds=60)=>reserveSeconds(g,team)>=store||sharedAuto(g,team)&&spares(g,team,hands,seconds);
 export const seasonSafe=(g:Game,team:number,store:number)=>reserveSeconds(g,team)>=store||sharedAuto(g,team)&&settled(g,team,store);

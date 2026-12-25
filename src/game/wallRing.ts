@@ -22,7 +22,13 @@ export function naturalBarrier(g:Game,x:number,z:number):boolean{
 /** Is the point inside the loop of cell centres? (ray casting) */
 export const insideLoop=(cells:readonly P[],x:number,z:number)=>{let hit=false;for(let i=0,j=cells.length-1;i<cells.length;j=i++){const p=cells[i],q=cells[j];if((p.z>z)!==(q.z>z)&&x<(q.x-p.x)*(z-p.z)/(q.z-p.z)+p.x)hit=!hit;}return hit;};
 /** Bend a blocked stretch by the shortest way: when its two ends are hemmed in themselves, letting go of a few sections either side can save a long detour. */
+/** What a free cell could carry, asked of the ground once: many ways round are tried over the same cells. Good only while nothing is built. */
+export function groundJudge(g:Game,team:number){
+ const seen=new Map<string,'w'|'n'|null>();
+ return (x:number,z:number)=>{const id=x+','+z;let v=seen.get(id);if(v===undefined)seen.set(id,v=naturalBarrier(g,x,z)?'n':g.placementIssue('palisade',x,z,team)===null?'w':null);return v;};
+}
 export function bendRound(g:Game,team:number,cells:LoopCell[],start:number,len:number,held:readonly P[]=[],/** what a free cell could carry; the default asks the ground for a palisade */judge?:(x:number,z:number)=>'w'|'n'|null){
+ judge??=groundJudge(g,team);
  const n=cells.length;let best:{next:LoopCell[];len:number}|null=null;
  for(let slack=0;slack<=5&&len+2*slack<=n-6;slack++){const next=bend(g,team,cells,(start-slack+n)%n,len+2*slack,held,judge);if(next&&(!best||next.length<best.next.length))best={next,len:len+2*slack};if(best&&best.next.length<=n+2)break;}
  return best;

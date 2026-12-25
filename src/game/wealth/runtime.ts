@@ -83,7 +83,7 @@ function passLand(a:House,b:House,part:number){
  a.land=a.land.filter(x=>x[1]>.001);
 }
 export const landOf=(h:House)=>h.land.reduce((n,x)=>n+x[1],0);
-export function headOf(g:Game,team:number){return (g.state.livestock??[]).filter(a=>a.team===team&&a.hp>0).length+(team===0?0:rivalHerdHead(rivalHerdOf(g,team)));}
+export function headOf(g:Game,team:number){let n=team===0?0:rivalHerdHead(rivalHerdOf(g,team));for(const a of g.state.livestock??[])if(a.team===team&&a.hp>0)n++;return n;}
 /** Does this people's ruler open the stores in hunger, or are they lent out? */
 export function opensStores(g:Game,team:number){
  const gv=governanceOf(g,team);if(gv.gov==='bandCouncil'||(gv.policies as string[]).includes('granaryDole'))return true;

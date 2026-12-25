@@ -12,7 +12,8 @@ import {agreementsOf,remember} from '../societyRuntime';
 import {dominations} from '../domination';
 import {activeCampaign,assessInvasion} from '../rivalInvasion';
 import {beginRivalVisit} from '../rivalTrade';
-import {observedPartnerStock,proposeTradeOffer,tradeSurplus,TRADE_GOODS,TRADE_SELECTABLE_KINDS,tradeKindsFor,type GoodKind} from '../tradeNeeds';
+import {bargains} from '../commerce/worth';
+import {observedPartnerStock,proposeTradeOffer,proposeBargain,tradeSurplus,TRADE_GOODS,TRADE_SELECTABLE_KINDS,tradeKindsFor,type GoodKind} from '../tradeNeeds';
 import {dispatchTeamScout} from '../scouting';
 import {FARM_TOOLS,beginFarmToolWork,farmToolRequirement} from '../farmTools';
 import {beginCopperStudy,copperStudyIssue} from '../materialStudy';
@@ -105,6 +106,7 @@ function bargain(c:Scene,p:Pursuit):string{
  const no=mine.filter(o=>o.phase==='declined'&&o.get.kind===good),last=no.at(-1);
  if(no.filter(o=>o.reason==='no-surplus').length>=2)p.by=Math.min(p.by,g.state.time); // told twice that there is none: stop asking
  let why=last?REFUSED[last.reason]??last.reason:'';
+ {const b=bargains(g,team,to,{get:good,want:Math.max(TRADE_GOODS[good].lot,p.amount-held(g,team,p.good)),firm:true})[0];if(b&&proposeBargain(g,b,true).ok)return why;}
  const gives=tradeKindsFor(g,TRADE_SELECTABLE_KINDS).filter(k=>k!==good&&tradeSurplus(g,team,k)>=TRADE_GOODS[k].lot).sort((a,b)=>tradeSurplus(g,team,b)*TRADE_GOODS[b].worth-tradeSurplus(g,team,a)*TRADE_GOODS[a].worth);
  for(const give of gives.slice(0,8)){const r=proposeTradeOffer(g,team,to,give,good,Math.max(TRADE_GOODS[good].lot,p.amount-held(g,team,p.good)));if(r.ok){r.offer.firm=true;return why;}why=REFUSED[r.reason]??why;}
  return why||(gives.length?'they would not deal':'we have nothing to spare for it');

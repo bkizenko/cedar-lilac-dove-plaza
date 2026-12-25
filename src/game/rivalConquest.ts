@@ -14,7 +14,7 @@ import type {Unit} from './types';
 import {isRivalTeam} from './factions';
 import {isDependent,reserveSeconds} from './settlement';
 import {knownSettlementSite} from './barter';
-import {societyRelation,declareSocietyHostility} from './societyRelations';
+import {societyRelation} from './societyRelations';
 import {prepareSocietyHandover} from './communityHandover';
 import {COMPETENCE_RULES,rivalProfile,type CompetenceState,type ConquestPressure} from './rivalCompetence';
 import type {ObservedSettlement} from './settlementKnowledge';
@@ -71,7 +71,7 @@ export function reviewRivalConquest(g:Game,team:number):number|undefined{
  if(!p){if(list.length>=COMPETENCE_RULES.pressureCap)return undefined;p={from:team,to:target.team,value:0,since:g.state.time};list.push(p);}
  // A bigger edge and a better soldier-state press faster (about 19 to 56 minutes from nothing).
  p.value+=R.reviewSeconds/campaignScale(g)*(.6+.8*prof.military+Math.min(1,(target.ratio-target.need)/target.need));
- if(p.value>=R.threshold*R.warShare&&!societyRelation(g,team,target.team).hostile)declareSocietyHostility(g,team,target.team);
+ // no war is declared from here: whoever cannot march does not declare (rivalInvasion.ts)
  if(p.value<R.threshold)return undefined;
  const people=g.state.units.filter(u=>u.team===target.team&&u.hp>0).length,buildings=g.state.buildings.filter(b=>b.team===target.team&&b.hp>0).length;
  const plan=prepareSocietyHandover(g,target.team,team);

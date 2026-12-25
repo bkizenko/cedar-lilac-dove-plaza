@@ -26,7 +26,7 @@ import {penAnimals,penPlacesOccupied,penPlacesReserved} from './husbandry';
 import {surveyPenPasture} from './penPasture';
 import {newFleece} from './sheep';
 import {sharedAuto} from './autoScope';
-import {PEN_RULES,herdsFull} from './penGeometry';
+import {PEN_RULES,herdsHaveRoom} from './penGeometry';
 import {CARCASS_MEAT} from './hunting';
 import {COMMONS,grazeHerd} from './commons';
 import {yearSecondsOf} from './calendarPacing';
@@ -104,7 +104,7 @@ function settleHerd(g:Game,team:number,h:RivalHerd):boolean{
    if(n<=0)break;if(pen.team!==team||pen.type!=='pen'||pen.hp<=0||!g.finished(pen))continue;
    const herd=penAnimals(g,pen.id);if(herd.some(a=>a.species!==kind)||penPlacesReserved(g,pen.id))continue;
    const rules=herdRules(kind),hp=kind==='pig'?4:2;let room=surveyPenPasture(g,pen).eligibleCapacity-penPlacesOccupied(g,pen.id);
-   while(n>0&&room>=rules.places&&!herdsFull(g,team)){
+   while(n>0&&room>=rules.places&&herdsHaveRoom(g.state,team)){
     const id=g.id(),x=pen.x+((id%5)-2)*pen.w*.15,z=pen.z+((id%7)-3)*pen.d*.1;
     (g.state.livestock??=[]).push({id,species:kind,x,y:g.height(x,z),z,facing:id%6,vx:0,vz:0,wanderT:id%4,fly:0,hp,maxHp:hp,scale:1,adultScale:1,team,pen:pen.id,sex:id%2?'female':'male',
      born:g.state.time-herdMaturity(kind,g.state),tamedAt:g.state.time,hunger:5,milk:0,pregnancy:0,...(kind==='sheep'?{fleece:newFleece(1)}:{})});
@@ -160,7 +160,7 @@ export function tickRivalHerding(g:Game,team:number):boolean{
   if(h.milk>=1){const n=Math.floor(h.milk);h.milk-=n;receiveFood(g,team,n,'milk','production');changed=true;}
  }
  // Increase: one birth per interval, from a real pair of one species, with room and a fed larder.
- if(now>=h.nextBreed){
+ if(!real&&now>=h.nextBreed){
   const sp=breeder(h);
   if((h[sp]??0)>=2&&head()<room&&reserve>=R.breedNeedsSeconds){
    const n=Math.min(room-head(),Math.max(1,Math.floor((h[sp]??0)/2*R.raise)));h[sp]=(h[sp]??0)+n;h.born+=n;changed=true;
@@ -169,7 +169,7 @@ export function tickRivalHerding(g:Game,team:number):boolean{
  }
  if(real)return changed;
  // Taming: a wild animal from the real world, paid with real bait, odds and cadence by economy ability.
- if(now>=h.nextTame&&hands>=R.minAdults){
+ if(!real&&now>=h.nextTame&&hands>=R.minAdults){
   if(head()>=room||reserve>=R.wantBelowSeconds&&head()>0)h.nextTame=now+R.tameIntervalBase;
   else{
    const wild=wildSource(g,team);

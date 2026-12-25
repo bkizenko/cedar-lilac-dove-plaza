@@ -43,7 +43,7 @@ export function tickRivalWarGoals(g:Game){
   const party=g.state.units.filter(u=>u.team===f.attackerTeam&&u.hp>0&&armed(u)&&!isDependent(g,u)&&!(u as PrisonerUnit).prisoner&&!u.boat&&dist(u,hall)<=55);
   if(party.length<R.minimumParty||f.ratio<R.minimumRatio)continue;
   // A party sent with a goal keeps it; one that merely found itself strong decides on the spot.
-  const sent=partyGoal(g,f.attackerTeam,hall);f.goal=sent?GOAL[sent]:chooseWarGoal(g,f.attackerTeam,f.defenderTeam);recordConflict(g,'context_order',f.attackerTeam,1,{targetId:hall.id,reason:'war-goal-'+f.goal});
+  const sent=partyGoal(g,f.attackerTeam,hall),aim=g.state.rivalInvasion?.campaigns.find(c=>c.team===f.attackerTeam&&c.hallId===hall.id&&c.phase==='siege')?.aim;f.goal=aim==='tribute'?'tribute':sent?GOAL[sent]:chooseWarGoal(g,f.attackerTeam,f.defenderTeam);recordConflict(g,'context_order',f.attackerTeam,1,{targetId:hall.id,reason:'war-goal-'+f.goal});
   if(f.goal==='hold')beginHold(g,f,hall,party);
  }
 }
