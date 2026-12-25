@@ -20,5 +20,7 @@ test('in a browser the game is not stopped for a new shader, and the picture end
  try{const run=async warm=>{const page=await browser.newPage();await page.setContent('<body></body>');await page.addScriptTag({content:readFileSync(file,'utf8')});return page.evaluate(x=>window.run(x),warm);};
   const old=await run(false),now=await run(true);console.log('pass '+JSON.stringify({old,now}));
   assert.equal(now.error,0);assert.equal(now.kept,true);assert.ok(now.firstShown>=1);assert.equal(now.pending,0);assert.equal(now.waits,0);assert.equal(now.sum,old.sum);
+  const change=async ahead=>{const page=await browser.newPage();await page.setContent('<body></body>');await page.addScriptTag({content:readFileSync(file,'utf8')});return page.evaluate(x=>window.change(x),ahead);},sudden=await change(false),ahead=await change(true);console.log('pass '+JSON.stringify({sudden,ahead}));
+  assert.equal(ahead.error,0);assert.ok(sudden.atChange>=6);assert.equal(ahead.atChange,0,'every shader was there when the way of drawing changed');assert.equal(ahead.sum,sudden.sum);
  }finally{await browser.close();}
 });

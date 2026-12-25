@@ -28,7 +28,7 @@ test('every carved type maps to a known family and real building ID with its unc
  for(const type of CARVED_TYPES){assert.ok(BUILDINGS[type],type);const m=familyForType(type,2,'temperate');assert.ok(m&&BUILDING_FAMILIES[m.family],type);}
  assert.equal(familyForType('notABuilding',2,'temperate'),null);
  // Industrial and electrical sites have dedicated geometry in the live renderer.
- const native=[...LADDER_E_BUILDINGS,...LADDER_F_BUILDINGS],kits=buildingGeos();
+ const native=[...LADDER_E_BUILDINGS,...LADDER_F_BUILDINGS,'henhouse','inkhouse','trainingGround'],kits=buildingGeos();
  assert.deepEqual(Object.keys(BUILDINGS).filter(t=>!CARVED_TYPES.includes(t)).sort(),native.sort());
  for(const type of native)for(const part of ['roof','timber']){
   assert.ok(kits[type][part].getAttribute('position').count>0,type+' missing '+part);
@@ -72,7 +72,8 @@ test('built triangle meshes match the declared parts, stay in the footprint and 
   const {w,d}=input.footprint;
   for(const t of[0,1,2]){
    const m=buildCarvedMesh(spec,t),label=`${spec.variantKey}@${t}`;
-   assert.equal(m.triangles,specTriangles(spec,t),label);assert.equal(m.positions.length,m.triangles*9,label);
+   assert.equal(m.triangles,specTriangles(spec,t),label);if(m.index){// free shapes share corners: every triangle is there, and points at a real corner
+    assert.equal(m.index.length,m.triangles*3,label);assert.ok(m.index.every(i=>i<m.positions.length/3),label+' corner number');}else assert.equal(m.positions.length,m.triangles*9,label);
    assert.ok(m.bounds.minY>=-1e-5,label+' below ground '+m.bounds.minY);
    assert.ok(m.bounds.minX>=-w/2-1e-5&&m.bounds.maxX<=w/2+1e-5&&m.bounds.minZ>=-d/2-1e-5&&m.bounds.maxZ<=d/2+1e-5,label+' outside footprint');
    for(let i=0;i<m.normals.length;i+=3){const l=Math.hypot(m.normals[i],m.normals[i+1],m.normals[i+2]);assert.ok(l===0||Math.abs(l-1)<1e-4,label+' normal');}
