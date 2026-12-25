@@ -504,7 +504,7 @@ export function developRivalCoast(g:Game,team:number,observedPartnerDock?:{x:num
  if(docks.length&&(!observedPartnerDock||docks.length>=COASTAL_BOOTSTRAP_RULES.maximumDocks))return false;
  if(observedPartnerDock&&(!rivalKnows(g,team,observedPartnerDock.x,observedPartnerDock.z)&&!knownSettlementSite(g,observedPartnerDock.team,team)||g.isFoe(team,observedPartnerDock.team)))return false;
  const t=g.tribe(team),cost=buildingCost('dock',g,team);
- if(t.wood<(cost.wood||0)+HAULAGE.canoe.wood+16||t.stone<HAULAGE.canoe.stone||!g.canAfford(team,cost)){recordCoastalReview(g,team,'coast','Collect the real dock and scout canoe costs while keeping working timber');return false;}
+ if(t.wood<(cost.wood||0)+HAULAGE.canoe.wood+16||!g.canAfford(team,cost)){recordCoastalReview(g,team,'coast','Collect the real dock and scout canoe costs while keeping working timber');return false;}
  if(g.state.buildings.filter(b=>b.team===team&&b.hp>0&&(!g.finished(b)||b.expansion||b.renovation)).length>=Math.max(2,Math.ceil(adults.length/5))){recordCoastalReview(g,team,'coast','Existing paid construction needs its builders first');return false;}
  const known=rivalWorkRangeContext(g,team),best=knownCoastalLaunchSites(g,team,(x,z)=>known(x,z,'wood'),observedPartnerDock)[0];
  if(!best){recordCoastalReview(g,team,'coast','No observed reachable gentle launch shore for this water route');return false;}

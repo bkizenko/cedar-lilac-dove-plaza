@@ -1,3 +1,4 @@
+import {beginSectionalBuild,resumeSectionalBuild,sectionalBuildIssue} from './ships/index';
 import {COASTAL_BOOTSTRAP_RULES} from './coastalRules';
 import{handedOver}from'./communityHandoverValidation';
 import{chooseBoatClass,BOAT_CLASSES}from'./boatClasses';
@@ -33,7 +34,7 @@ export function reviewCoastalCommissioning(g:Game){
   if(paidDock&&!compatible(paidDock)&&(!g.finished(paidDock)||c.projectId!==undefined)){block(c,'Preserve the paid dock or hull project while its observed route is unavailable');continue;}
   let dock=ownDocks.find(b=>b.id===c!.dockId&&compatible(b))||ownDocks.find(compatible);
   if(!dock)c.dockId=undefined;
-  if(!dock){const cost=buildingCost('dock',g,t.id);if(t.wood<(cost.wood||0)+BOAT_COST.wood+12||t.stone<BOAT_COST.stone+(cost.stone||0)){block(c,'Collect dock and hull materials while preserving working reserves and trade cargo');continue;}
+  if(!dock){const cost=buildingCost('dock',g,t.id);if(t.wood<(cost.wood||0)+(t.stone>=BOAT_COST.stone+(cost.stone||0)?BOAT_COST.wood:26)+12||t.stone<(cost.stone||0)){block(c,'Collect dock and hull materials while preserving working reserves and trade cargo');continue;}
    const builder=g.state.units.find(u=>free(g,u,t.id));if(!builder){block(c,'Need an available adult builder with empty hands');continue;}
    if(!developRivalCoast(g,t.id,{...landings[0],team:c.partner,alternatives:landings})){block(c,'No known reachable local coast can support a paid dock');continue;}
    dock=g.state.buildings.find(b=>b.team===t.id&&b.type==='dock'&&b.hp>0&&!ownDocks.some(old=>old.id===b.id));if(!dock){block(c,'The dock construction command did not create a site');continue;}c.metrics.dockPayments++;
@@ -48,6 +49,9 @@ export function reviewCoastalCommissioning(g:Game){
   if(project){c.projectId=project.id;c.phase='hull';if(project.actorId!==null&&!project.work.paused){c.actorId=project.actorId;c.reason='Paid hull: a real adult is shaping the boat at the dock';continue;}const replacement=g.state.units.find(u=>free(g,u,t.id));if(replacement&&resumeHaulageProject(g,project.id,replacement.id,dock.id)){c.actorId=replacement.id;c.reason='Replacement adult resumes the same paid hull and saved progress';}else block(c,project.blockedReason||'Paid hull needs an available replacement adult and dock bench');continue;}
   const builder=g.state.units.find(u=>free(g,u,t.id)&&!!g.interactionSpot(u,dock!));if(!builder){block(c,'Need one free adult with a physical route to the dock bench');continue;}
   const hullClass=chooseBoatClass(g,t.id),hullCost=BOAT_CLASSES[hullClass??'riverboat'];
+  // No stone to spare, as so often on a small island: a raft of lashed logs wants none, and brings some home.
+  if(t.stone<hullCost.stone){const half=g.state.ships?.builds.find(b=>b.team===t.id);if(half){if(half.phase==='paused')resumeSectionalBuild(g,half.id,[builder.id],t.id);block(c,'A raft is being lashed together: no stone could be spared for a boat');continue;}
+   if(t.wood>=38&&!sectionalBuildIssue(g,dock.id,'logRaft',[builder.id],t.id)&&beginSectionalBuild(g,dock.id,'logRaft',[builder.id],t.id).accepted){block(c,'A raft is being lashed together: no stone could be spared for a boat');continue;}}
   if(t.wood-hullCost.wood<12||t.stone-hullCost.stone<0){block(c,'Not enough timber or stone laid in for the hull');continue;}
   if(!beginRiverboat(g,dock.id,t.id,builder.id,hullClass)){block(c,'Paid boat construction is waiting for an available dock bench');continue;}
   c.projectId=builder.haulageWork?.projectId;c.actorId=builder.id;c.phase='hull';c.metrics.hullPayments++;c.reason=`Hull inputs paid once; the builder must travel and complete ${hullCost.seconds} seconds of bench labor`;

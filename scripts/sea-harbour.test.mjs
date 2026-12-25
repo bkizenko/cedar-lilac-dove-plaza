@@ -6,6 +6,8 @@ import {tradeCapacityMax} from '../src/game/tradeFleet.ts';
 import {proposeTradeOffer,answerTradeOffer,tradeStock,tradeSpread,tradeReviewSeconds} from '../src/game/tradeNeeds.ts';
 import {ensureNaval,beginPortWork,portWorkIssue} from '../src/game/navalPorts.ts';
 import {harbourOf,siteOf,berthsOf,hullLimit,quayHandling,handlingOf} from '../src/game/sea/harbour.ts';
+import {reviewCoastalCommissioning} from '../src/game/coastalCommission.ts';
+import {sectionalBuildIssue} from '../src/game/ships/index.ts';
 import {supplyDrops} from '../src/game/campAnchor.ts';
 import {channel} from './helpers/channel-villages.mjs';
 
@@ -46,4 +48,9 @@ test('harbour-convoy: more than one hold and more than one ship: they share the 
 test('harbour-pull: two good harbours trade on better terms and in larger amounts than two bare landings',()=>{
  const g=channel(),before={s:tradeSpread(g,1,2),c:tradeCapacityMax(g,2),r:tradeReviewSeconds(g,2)};parts(g,1,'jetty','warehouse','berths','breakwater');parts(g,2,'jetty','warehouse','berths','breakwater');g.state.time+=20;
  assert.ok(tradeSpread(g,1,2)<before.s-.05);assert.ok(tradeCapacityMax(g,2)>before.c+30);assert.ok(tradeReviewSeconds(g,2)<before.r*.85);
+});
+test('harbour-raft: a people without a stone to spare lashes a raft of logs for its first voyage',{timeout:200000},()=>{
+ const g=channel();g.state.ships={version:1,builds:[],hulls:[]};g.state.autoWorkEnabled=true;Object.assign(g.tribe(1),{wood:300,stone:0,items:{cordage:12}});for(let i=0;i<8;i++)g.spawnUnit('worker',12+i*2,-26,1).order='idle';for(const u of g.state.units)if(u.team===1)u.order='idle';
+ const end=g.state.time+600;let at=0;while(g.state.time<end&&!g.state.boats?.some(b=>b.team===1)){g.tribe(1).stone=0;if(g.state.time>at){at=g.state.time+5;reviewCoastalCommissioning(g);}g.state.paused=false;g.step(.1);}
+ assert.equal(g.state.boats?.find(b=>b.team===1)?.planId,'logRaft',JSON.stringify([g.state.coastalCommissions,g.state.ships?.builds,sectionalBuildIssue(g,dockOf(g,1).id,'logRaft',[-1],1)]));
 });
