@@ -1,0 +1,79 @@
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console BUILD tachments
+claude
+desktop
+docs
+eslint.config.mjs
+local-play.html
+look-run.mjs
+look.mjs
+look.txt
+migrations
+node_modules
+out
+package-lock.json
+package.json
+public
+run_loop.sh
+scripts
+server
+src
+startup.sh
+tools
+tsconfig.check.json
+tsconfig.json
+vite.config.ts
+vite.local.config.mjs
+
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console PERF 16x s=39.3 fps=0.0 commits/s=0.2 react ms/s=0.0 dom changes/s=1 style ms/s=0.1 layout ms/s=0.0 script ms/s=4 
+console   16x MomentCard 4x NaN | PriorityStack 3x NaN | FoldMin 9x NaN | fwd 88x NaN | FirstNeedsStrip 3x NaN | GameTooltip 36x NaN | InfoCard 2x NaN | PeaceSheet 2x NaN
+console Failed to load resource: the server responded with a status of 404 ()
+console   16x SettlementsHud 2x NaN | DockSlot 4x NaN | Campaign 1x NaN | DragBox 1x NaN | HudRoot 1x NaN | HudHearth 1x NaN | UiThemeBoot 1x NaN | GlassLook 1x NaN
+console   16x AlertPins 1x NaN | OldSaveNoteCard 1x NaN | Still 20x NaN | FirstHourGoals 1x NaN | SavedCue 1x NaN | DeedPopup 1x NaN | DeedNote 1x NaN | Carved 13x NaN
+console   16x QuietSeasonCue 1x NaN | PreviouslyCard 1x NaN | WhileAwayDigest 1x NaN | LoadedSaveCard 1x NaN | YearEndReview 1x NaN | DisputeChip 1x NaN | CriticalNotice 1x NaN | TownWarCard 1x NaN
+console   16x WarPopup 1x NaN | ResourceBar 1x NaN | SupplyBar 1x NaN | SocietyFlag 1x NaN | SupplyIcon 5x NaN | TimeCard 1x NaN | WindReadout 1x NaN | WindArrow 1x NaN
+console   ALL 3627 (root):-1 | 3362 (idle):-1 | 197 (program):-1 | 64 measure:59582 | 64 frame:60755 | 64 anon:57857
+console   ALL 64 onAnimationFrame:18750 | 64 onAnimationFrame:8842 | 40 anon:60801 | 40 more:60801 | 40 work:2757 | 40 advance:2753
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console   ALL 40 moreOfStep:143870 | 40 stepParts:143893 | 39 stepSlice:143943 | 18 workerAI:141956 | 10 sync:52631 | 10 anon:60825
+console   ALL 10 assign:177542 | 9 assignIdle:176961 | 8 anon:60843 | 8 exports.flushSync:734 | 8 restBeat:58660 | 6 render:54690
+console   ALL 6 anon:60826 | 5 render:49888 | 5 WebGLRenderer.render:18790 | 5 anon:58671 | 5 render:50076 | 5 tickWildlife:139576
+console   ALL 5 waterAt:136403 | 5 tickAnimals:75906 | 5 draw:110262 | 5 measuredDraw:110307 | 4 renderObject:19001 | 4 renderObjects:18991
+console   ALL 4 renderScene:18918 | 4 scanFood:177818 | 4 stepOne:75552 | 4 steer:141478 | 4 WebGLRenderer.renderBufferDirect:18590 | 4 tickPeople:140968
+console Failed to load resource: the server responded with a status of 404 ()
+console   ALL 4 sampleMinimapTerrain:110151 | 3 consumeAndSpoilFood:182198 | 3 refresh:177337 | 3 locomote:75837 | 3 lossRates:182106 | 3 setProgram:19114
+console   ALL 3 storageLossFactor:2196 | 3 anon:182145 | 3 rivalTick:143498 | 3 anon:60887 | 3 reignSkill:60874 | 3 safeSegment:74341
+console   ALL 3 wildlifeSegmentSafe:74405 | 3 (garbage collector):-1 | 3 consider:177719 | 3 performWorkOnRoot:7027 | 3 performSyncWorkOnRoot:7840 | 3 flushSyncWorkAcrossRoots_impl:7749
+console   ALL 3 flushSyncWork$1:7172 | 3 flushSyncWork:9116 | 3 validRulersState:116203 | 3 waterInCell:892 | 2 okAt:75840 | 2 exploreAI:140191
+console   ALL 2 workLoopSync:7286 | 2 renderRootSync:7238 | 2 beginWork:5337 | 2 bankHeightAt:7944 | 2 findOpenSpot:143401 | 2 findRivalFarmSpot:92971
+console PROF react 2.7 ms/s
+console   PROF 2.2 workLoopSync index-COUbzOTp.js:7286 | 2.2 renderRootSync index-COUbzOTp.js:7238 | 2.2 beginWork index-COUbzOTp.js:5337 | 1.7 renderWithHooks index-COUbzOTp.js:3594
+console   PROF 1.6 updateFunctionComponent index-COUbzOTp.js:4978 | 0.8 updateMemo index-COUbzOTp.js:4195 | 0.8 exports.useMemo index-COUbzOTp.js:385 | 0.7 useGlanceAlerts routes-04aW3ePv.js:118407
+console   PROF 0.7 HudHearth routes-04aW3ePv.js:133326 | 0.6 workloadOf routes-04aW3ePv.js:114667 | 0.6 anon routes-04aW3ePv.js:118409 | 0.6 measureVillageWorkload armor-DXKuQRcz.js:78940
+console   PROF 0.4 anon index-COUbzOTp.js:3311 | 0.4 commitMutationEffectsOnFiber index-COUbzOTp.js:6366 | 0.4 recursivelyTraverseMutationEffects index-COUbzOTp.js:6330 | 0.4 flushMutationEffects index-COUbzOTp.js:7514
+console   PROF 0.4 commitRoot index-COUbzOTp.js:7472 | 0.4 commitRootWhenReady index-COUbzOTp.js:7106 | 0.4 reconcileChildren index-COUbzOTp.js:4804 | 0.3 foodDemandForResidents armor-DXKuQRcz.js:176624
+console   PROF 0.3 foodDemandUncached armor-DXKuQRcz.js:176621 | 0.3 foodDemand armor-DXKuQRcz.js:176611 | 0.3 reconcileChildFibersImpl index-COUbzOTp.js:3242 | 0.3 resourcePeriod armor-DXKuQRcz.js:79030
+console   PROF 0.3 anon armor-DXKuQRcz.js:79704 | 0.3 reconcileChildrenArray index-COUbzOTp.js:3187 | 0.2 createFiberFromTypeAndProps index-COUbzOTp.js:2523 | 0.2 createChild index-COUbzOTp.js:3141
+console   PROF 0.2 get :-1 | 0.2 quietPreview routes-04aW3ePv.js:101620 | 0.2 stepsBack routes-04aW3ePv.js:101622 | 0.2 quietSplit routes-04aW3ePv.js:101626
+console   PROF 0.2 QuietRow routes-04aW3ePv.js:101637 | 0.2 updateForwardRef index-COUbzOTp.js:4807 | 0.2 querySelectorAll :-1 | 0.2 SettlementIndependenceDialog routes-04aW3ePv.js:88022
+console   PROF 0.2 anon index-COUbzOTp.js:18837 | 0.1 troublesOf routes-04aW3ePv.js:117450 | 0.1 look routes-04aW3ePv.js:117557 | 0.1 anon routes-04aW3ePv.js:118045
+console   PROF 0.1 commitHookEffectListMount index-COUbzOTp.js:5827 | 0.1 commitPassiveMountOnFiber index-COUbzOTp.js:6740 | 0.1 recursivelyTraversePassiveMountEffects index-COUbzOTp.js:6737 | 0.1 SupplyBar routes-04aW3ePv.js:118028
+console   PROF 0.1 detectAlerts routes-04aW3ePv.js:114486 | 0.1 anon routes-04aW3ePv.js:118414 | 0.1 anon armor-DXKuQRcz.js:150953 | 0.1 collectedWaterDemand armor-DXKuQRcz.js:150952
+console   PROF 0.1 speed armor-DXKuQRcz.js:78963 | 0.1 trip armor-DXKuQRcz.js:78968 | 0.1 setProp index-COUbzOTp.js:8302 | 0.1 updateProperties index-COUbzOTp.js:8683
+console   PROF 0.1 commitHostUpdate index-COUbzOTp.js:5947 | 0.1 seasonalStrength armor-DXKuQRcz.js:37436 | 0.1 windNow armor-DXKuQRcz.js:37441 | 0.1 windOf routes-04aW3ePv.js:91904
+console   PROF 0.1 WindReadout routes-04aW3ePv.js:91926 | 0.0 setAttribute :-1 | 0.0 setValueForKnownAttribute index-COUbzOTp.js:1517 | 0.0 setInitialProperties index-COUbzOTp.js:8525
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
