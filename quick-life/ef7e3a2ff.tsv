@@ -1,0 +1,56 @@
+typecheck	ok
+civs-slot-reset.test.mjs	ok	# pass 3
+commerce.test.mjs	ok	# pass 7
+peoples-rise-fall.test.mjs	ok	# pass 5
+wild-craft-consumers.test.mjs	ok	# pass 2
+save-always-opens.test.mjs	ok	# pass 16
+wild-craft-control.test.mjs	ok	# pass 5
+wild-craft-glance.test.mjs	ok	# pass 3
+foragers.test.mjs	FAILED
+foragers.test.mjs	not ok 3 - people walk to the fish run, dry the catch there and carry it home; a rival does the same
+foragers.test.mjs	  ---
+foragers.test.mjs	  duration_ms: 38876.677507
+foragers.test.mjs	  type: 'test'
+foragers.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/foragers.test.mjs:63:1'
+foragers.test.mjs	  failureType: 'testCodeFailure'
+foragers.test.mjs	  error: |-
+foragers.test.mjs	    The expression evaluated to a falsy value:
+foragers.test.mjs	    
+foragers.test.mjs	      assert.ok(peopleWay(g,t).now.fish>0)
+foragers.test.mjs	    
+foragers.test.mjs	  code: 'ERR_ASSERTION'
+foragers.test.mjs	  name: 'AssertionError'
+foragers.test.mjs	  expected: true
+foragers.test.mjs	  actual: false
+wild-craft-food-priority.test.mjs	FAILED
+wild-craft-food-priority.test.mjs	not ok 1 - ordinary automatic meals keep the last free adult and kitchen ahead of discretionary sinew work when ready food is low
+wild-craft-food-priority.test.mjs	  ---
+wild-craft-food-priority.test.mjs	  duration_ms: 14198.250788
+wild-craft-food-priority.test.mjs	  type: 'test'
+wild-craft-food-priority.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/wild-craft-food-priority.test.mjs:5:1'
+wild-craft-food-priority.test.mjs	  failureType: 'testCodeFailure'
+wild-craft-food-priority.test.mjs	  error: |-
+wild-craft-food-priority.test.mjs	    Last cook must not be reserved for discretionary cordage
+wild-craft-food-priority.test.mjs	    
+wild-craft-food-priority.test.mjs	    1 !== undefined
+wild-craft-food-priority.test.mjs	    
+wild-craft-food-priority.test.mjs	  code: 'ERR_ASSERTION'
+wild-craft-food-priority.test.mjs	  name: 'AssertionError'
+wild-craft-food-priority.test.mjs	  actual: 1
+wild-craft-food-priority.test.mjs	  operator: 'strictEqual'
+raider-bands.test.mjs	FAILED
+raider-bands.test.mjs	not ok 3 - a band sails to the second town, robs it, and what it learns goes home with it
+raider-bands.test.mjs	  ---
+raider-bands.test.mjs	  duration_ms: 8473.711136
+raider-bands.test.mjs	  type: 'test'
+raider-bands.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/raider-bands.test.mjs:37:1'
+raider-bands.test.mjs	  failureType: 'testCodeFailure'
+raider-bands.test.mjs	  error: 'a file of boats, 1.0 m wide'
+raider-bands.test.mjs	  code: 'ERR_ASSERTION'
+raider-bands.test.mjs	  name: 'AssertionError'
+raider-bands.test.mjs	  expected: true
+raider-bands.test.mjs	  actual: false
+raider-bands.test.mjs	  operator: '=='
+raider-bands.test.mjs	  stack: |-
+raider-bands.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/raider-bands.test.mjs:41:54
+raider-bands.test.mjs	    seeded (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/raider-bands.test.mjs:13:140)
