@@ -22,7 +22,8 @@
 .bs-side header i{width:16px;height:16px;border-radius:50%;background:rgba(255,255,255,.2)}
 .bs-side header .is-lit i{background:#f5c65d}
 .bs-troops{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
-.bs-troop{border-radius:17px;background:rgba(255,255,255,.07);overflow:hidden;color:rgba(255,255,255,.55)}
+
+.bs-troop{display:grid;grid-template-rows:1fr auto;border-radius:17px;background:rgba(255,255,255,.07);overflow:hidden;color:rgba(255,255,255,.55)}
 .bs-troop.has{color:#fff;background:#2f6fb8}
 .is-foe .bs-troop.has{background:#b03a26}
 .bs-more{display:grid;place-items:center;gap:5px;width:100%;padding:13px 0 7px!important}

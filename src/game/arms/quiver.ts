@@ -3,6 +3,7 @@ import type {Building,Unit} from '../types';
 import {hash32} from '../skills';
 import {supplyApproach,supplyDrops} from '../campAnchor';
 import {eachNear} from '../strike';
+import {pileFor,takeFrom} from './piles';
 
 /** A bowman carries a quiver, not an endless one. Arrows are made from a stone or flint and a stick of wood, lie where they fall, and are gathered up again;
  *  whoever has none left goes for more, or draws a knife when the enemy is upon them. The same for every people. */
@@ -59,7 +60,9 @@ export function quiverAI(g:Game,u:Unit,dt:number):boolean{
   const fighting=u.order==='attack'||u.order==='attackmove';if(fighting&&n>R.low)return false;
   let foe=false;eachNear(g,u.x,u.z,n>0&&!fighting?26:R.foeMeters,o=>{if(!foe&&o.team!==u.team&&(o.militia||o.type!=='worker')&&!o.rout&&!o.prisoner&&g.isFoe(u.team,o.team))foe=true;});if(foe)return false;
   let best:FallenArrows|undefined,bd:number=R.gatherMeters;if(!gun)for(const p of st(g).fallenArrows??[]){const d=Math.hypot(p.x-u.x,p.z-u.z)-Math.min(6,p.n);if(d<bd&&g.workBoard.connected(g,u.x,u.z,p.x,p.z)){bd=d;best=p;}}
+  const pile=!best&&n<=R.low?pileFor(g,u,gun,R.storeMeters):undefined;
   if(best)e={x:best.x,z:best.z,to:'ground',at:now,backX:u.x,backZ:u.z};
+  else if(pile)e={x:pile.x+(u.id%5-2)*.6,z:pile.z+(u.id%3-1)*.9,to:'store',at:now,backX:u.x,backZ:u.z};
   else if(supply(items(g,u.team),u)>=1&&(!gun||n<=R.full-LOADS)&&(n<=R.low||g.tribe(u.team)&&supplyDrops(g,u.team).some(d=>Math.hypot(d.x-u.x,d.z-u.z)<12))){
    for(const d of supplyDrops(g,u.team).filter(d=>Math.hypot(d.x-u.x,d.z-u.z)<R.storeMeters).sort((a,b)=>Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z))){const p=supplyApproach(g,u,d);if(p){e={x:p.x,z:p.z,to:'store',at:now,backX:u.x,backZ:u.z};break;}}
   }
@@ -71,7 +74,7 @@ export function quiverAI(g:Game,u:Unit,dt:number):boolean{
  const px=e.back?e.backX:e.x,pz=e.back?e.backZ:e.z;
  if(Math.hypot(u.x-px,u.z-pz)>1.3&&u.stuckT<4){const x=u.tx,z=u.tz;u.tx=px;u.tz=pz;const there=g.steer(u,dt);u.tx=x;u.tz=z;if(e.to==='store')u.workReason=gun?'Going for powder':'Going for arrows';else if(!e.back)u.workReason='Gathering arrows';if(!there)return true;}
  if(e.back){errands.delete(u);g.invalidateRoute(u);return false;}
- if(e.to==='store')fillQuiver(g,u);
+ if(e.to==='store'){fillQuiver(g,u);const pile=arrowsOf(u)<R.full?pileFor(g,u,gun,5):undefined;if(pile)giveArrows(u,takeFrom(pile,gun,R.full-arrowsOf(u)));if(u.order==='hold'){e.back=true;e.at=now;return true;}}
  else{const list=st(g).fallenArrows??[],i=list.findIndex(p=>Math.abs(p.x-e!.x)<.05&&Math.abs(p.z-e!.z)<.05);if(i>=0){const take=Math.min(list[i].n,R.full-arrowsOf(u));giveArrows(u,take);list[i].n-=take;if(list[i].n<=0)list.splice(i,1);}}
  // More lie about: go on gathering. A man with a post goes back to it.
  looked.set(u,now);if(u.order==='hold'&&Math.hypot(u.x-e.backX,u.z-e.backZ)>2){const more=!gun&&arrowsOf(u)<R.full&&(st(g).fallenArrows??[]).some(p=>Math.hypot(p.x-e!.backX,p.z-e!.backZ)<R.gatherMeters);if(!more){e.back=true;e.at=now;return true;}

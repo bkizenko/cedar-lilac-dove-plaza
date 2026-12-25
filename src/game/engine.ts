@@ -1505,7 +1505,7 @@ export class Engine {
   fieldClick:((p:{x:number;z:number})=>boolean)|null=null;
   /** The craft under the pointer. */
   private craftAt(cx:number,cy:number){
-    let best:Craft|undefined,near=Infinity;for(const c of craftOf(this.game)){if(c.team!==0&&!this.game.visibleAt(c.x,c.z))continue;const lift=c.kind==='balloon'?5:0,p=this.view.project(c.x,c.y+lift,c.z),q=this.view.project(c.x,c.y+lift+AIRCRAFT[c.kind].span,c.z);if(p.behind)continue;const d=Math.hypot(p.x-cx,p.y-cy),r=Math.max(22,Math.hypot(q.x-p.x,q.y-p.y));if(d<r&&d<near){near=d;best=c;}}
+    let best:Craft|undefined,near=Infinity;for(const c of craftOf(this.game)){if(c.team!==0&&!this.game.visibleAt(c.x,c.z))continue;const lift=c.kind==='balloon'?5.5:0,p=this.view.project(c.x,c.y+lift,c.z),low=this.view.project(c.x,c.y,c.z),q=this.view.project(c.x,c.y+lift+AIRCRAFT[c.kind].span,c.z);if(p.behind)continue;const d=Math.min(Math.hypot(p.x-cx,p.y-cy),Math.hypot(low.x-cx,low.y-cy)),r=Math.max(22,Math.hypot(q.x-p.x,q.y-p.y));if(d<r&&d<near){near=d;best=c;}}
     return best;
   }
   /** Click a plane: it is picked. Click anything else then: it goes there and attacks. False when the click is for somebody else. */
