@@ -2,7 +2,7 @@
 .ls1{position:absolute;z-index:58;left:50%;top:26px;transform:translateX(-50%);box-sizing:border-box;width:min(520px,calc(100vw - 32px));padding:20px 26px 12px;text-align:center;pointer-events:auto;color:#fbf1dc;background:rgba(20,16,12,.93);border:1px solid #d6b26e;border-radius:6px;box-shadow:0 10px 34px rgba(0,0,0,.5)}
 .ls1 p{margin:0;font:600 29px/1.22 var(--hw-font-display,'Cormorant Garamond'),Georgia,serif;text-wrap:balance}
 .ls1-pad{display:flex;justify-content:center;gap:12px;margin-top:16px}
-.ls1-pad button{width:66px;height:58px;display:grid;place-items:center;color:#2a1c0e;background:linear-gradient(#f3d79a,#d9ab5c);border:1px solid #f8e6bd;border-radius:6px;cursor:pointer}.ls1-pad svg{width:34px;height:34px;stroke-width:2.6}
+.ls1-pad button{width:66px;height:58px;display:grid;place-items:center;color:#2a1c0e;background:linear-gradient(#f3d79a,#d9ab5c);border:1px solid #f8e6bd;border-radius:6px;cursor:pointer}.ls1-pad svg{width:34px;height:34px;stroke-width:2.6;color:#2a1c0e!important}
 .ls1-pad button:active{transform:translateY(2px)}
 .ls1-bar{display:block;appearance:none;width:100%;max-width:360px;height:14px;margin:14px auto 0;border:0;border-radius:7px;overflow:hidden;background:rgba(255,255,255,.14)}.ls1-bar::-webkit-progress-bar{background:rgba(255,255,255,.14)}.ls1-bar::-webkit-progress-value{background:#a9d58c}.ls1-bar::-moz-progress-bar{background:#a9d58c}
 .ls1 .ls1-go{margin:16px auto 2px;min-width:150px;min-height:52px;font-size:21px;justify-content:center}
@@ -22,5 +22,6 @@
 :root[data-lesson]:not([data-lesson=roof],[data-lesson=fire],[data-lesson=store]) .hw-dock,:root[data-lesson]:is([data-lesson=look],[data-lesson=closer]) .hw-mapdock,:root[data-lesson]:is([data-lesson=look],[data-lesson=closer],[data-lesson=home],[data-lesson=pick]) :is(.hw-top-left,.hw-sel){display:none!important}
 :root[data-lesson]:not([data-lesson=faster],[data-lesson=winter],[data-lesson=horn],[data-lesson=end]) .hw-top-right{visibility:hidden}
 :root[data-lesson=roof] .hw-tile:not([aria-label=Hut]),:root[data-lesson=fire] .hw-tile:not([aria-label="Cooking hearth"]),:root[data-lesson=store] .hw-tile:not([aria-label=Storehouse]),:root[data-lesson] .hw-tray :is(.hw-sub,.hw-tabs){display:none!important}
-:root[data-lesson=field-look] .sb,:root:is([data-lesson=field-look],[data-lesson=field-pick],[data-lesson=field-send]) .hw-mil{display:none!important}
+:root[data-lesson=field-look] .sb,:root:is([data-lesson=field-look],[data-lesson=field-pick],[data-lesson=field-send]) .hw-sel{display:none!important}
 :root[data-lesson=field-shape] .hw-orders{opacity:.35}
+:root[data-lesson] .game-tooltip,:root[data-lesson] .hw :is([data-resource=stability],.hw-res-more-li,.hw-overlays,[data-tab=journeys],.hw-map),:root[data-lesson] .hw-mapdock-strip [data-tab=map]{display:none!important}

@@ -125,11 +125,6 @@ test("bug 6: lessons started from the game move on when one is skipped", () => {
   nextTutorialStep(g.state, {season: "Spring", camera: {x: 0, z: 0, yaw: 1, dist: 58}});
   const m2 = draw(); assert.ok(m2 && Number(m2[1]) > Number(m1[1]) && Number(m2[2]) > 1);
 });
-  const after = renderToStaticMarkup(React.createElement(TutorialCard, {engine, season: "Spring"}));
-  const m2 = /step (\d+) of (\d+)/i.exec(after);
-  assert.ok(m2 && Number(m2[1]) > Number(m1[1]), `Next moved the card on (${m1[1]} -> ${m2?.[1]})`);
-  assert.ok(TUTORIAL_STEPS.length > 1);
-});
 
 import {planPlayerCookingHearth, AUTO_HEARTH_RULES} from "../src/game/cerealProcessing.ts";
 import {RAW_FISH_PRIORITY} from "../src/game/settlement.ts";
