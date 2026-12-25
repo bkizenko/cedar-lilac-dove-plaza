@@ -1,0 +1,33 @@
+typecheck	ok
+world-away.test.mjs	FAILED
+world-away.test.mjs	not ok 1 - the world runs elsewhere, the page follows, and what the player does happens in both
+world-away.test.mjs	  ---
+world-away.test.mjs	  duration_ms: 8106.780474
+world-away.test.mjs	  type: 'test'
+world-away.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/world-away.test.mjs:20:1'
+world-away.test.mjs	  failureType: 'testCodeFailure'
+world-away.test.mjs	  error: 'time goes on: 0'
+world-away.test.mjs	  code: 'ERR_ASSERTION'
+world-away.test.mjs	  name: 'AssertionError'
+world-away.test.mjs	  expected: true
+world-away.test.mjs	  actual: false
+world-away.test.mjs	  operator: '=='
+world-away.test.mjs	  stack: |-
+world-away.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/world-away.test.mjs:22:9)
+world-away.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+world-away.test.mjs	--
+world-away.test.mjs	not ok 3 - when the worker fails the page has a whole world and goes on by itself
+world-away.test.mjs	  ---
+world-away.test.mjs	  duration_ms: 1625.636445
+world-away.test.mjs	  type: 'test'
+world-away.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/world-away.test.mjs:38:1'
+world-away.test.mjs	  failureType: 'testCodeFailure'
+world-away.test.mjs	  error: 'The "string" argument must be of type string. Received type object (null)'
+world-away.test.mjs	  code: 'ERR_ASSERTION'
+world-away.test.mjs	  name: 'AssertionError'
+world-away.test.mjs	  expected:
+world-away.test.mjs	  actual: ~
+world-away.test.mjs	  operator: 'match'
+world-away.test.mjs	  stack: |-
+world-away.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/world-away.test.mjs:39:111)
+world-away.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
