@@ -1,0 +1,11 @@
+scripts/battle-field.test.mjs
+scripts/save-always-opens.test.mjs
+scripts/bundle-smoke.test.mjs
+scripts/trade-needs.test.mjs
+scripts/raider-bands.test.mjs
+scripts/town-walls.test.mjs
+scripts/build3d.test.mjs
+scripts/late-buildings.test.mjs
+scripts/botanical-trees.test.mjs
+scripts/people-blocks.test.mjs
+scripts/sea-war.test.mjs
