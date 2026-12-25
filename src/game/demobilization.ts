@@ -154,6 +154,12 @@ export function demobilizationAI(g:Game,u:Unit,dt:number){
   if(foe){u.target=foe;u.tx=foe.x;u.tz=foe.z;u.order='attack';u.workReason='Raiding — fighting on until the village is beaten or you call us back';return false;}
  }
  if(u.returnAfterCombat&&!u.emergency&&!serving&&(u.pillage<0||!g.nextPillage(u)))queueStandDown(g,u);
+ // Finish the escape leg first. A renewed village alarm or another active
+ // wildlife charge can still keep this hunter from heading back to the store.
+ if(u.wildlifeStandDown&&!u.emergency&&(u.order!=='move'||u.stuckT>15)&&canReturnAfterDefense(g,u)&&
+  !Object.values(g.state.megafauna?.charges??{}).some(char=>char.t===u.id&&char.until>g.state.time)){
+  queueStandDown(g,u,true);
+ }
  if(!u.demobilizing)return false;
  if(protectedStandingService(g,u)){u.demobilizing=undefined;u.recalled=undefined;u.stationOnArrival=undefined;u.order='idle';return false;}
  if(!u.militia){u.demobilizing=undefined;u.stationOnArrival=false;return false;}

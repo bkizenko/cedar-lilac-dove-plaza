@@ -207,7 +207,7 @@ function acquire(g:Game,st:MegafaunaState){
    const spot=fleeSpot(g,u,c,!!woundedHunter,threats);
    if(spot){
     fleeing.add(u.id);
-    if(woundedHunter){delete u.huntTrail;g.invalidateRoute(u);}
+    if(woundedHunter){u.wildlifeStandDown=true;delete u.huntTrail;g.invalidateRoute(u);}
     u.order='move';u.node=null;u.target=null;u.tx=spot.x;u.tz=spot.z;u.workReason=`Fleeing a charging ${spec.label.toLowerCase()}`;u.blockedTask=c.id;u.retryWorkAt=t+30;st.stats.fled++;
    }
   }

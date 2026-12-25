@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+**Dec 25 · Wounded hunter recovery.** [Native delivery and weapon custody](docs/playtests/defense-loaded-hunter-dec25/README.md). A hunter who escaped while loaded now finishes standing down at a real store. The original cooking sequence remains open. Next check automatic work assignment in a naturally grown town, including a full or interrupted store return.
+
 **Dec 25 · Opposing wildlife charges.** [Crossing and custody witness](docs/playtests/defense-opposed-fauna-dec25/README.md). Short escape legs must clear overlapping charge reach and terrain. The original renewed-alarm cooking replay still needs its Mac fixture. If unavailable, trace a wounded hunter through physical retreat, delivery, any borrowed weapon return and resumed civilian work.
 
 **Dec 25 · Overlapping wildlife charges.** [Order and custody witness](docs/playtests/defense-hunt-orders-dec25/README.md). An available retreat now prevents a 4-HP hunter from joining a nearby fight on that same update. Blocked retreat and escort controls remain covered. C00 still needs the original renewed-alarm cooking replay. The next independent wildlife case is escape geometry under opposing charges at a crossing.

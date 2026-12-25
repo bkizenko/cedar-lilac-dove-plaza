@@ -845,6 +845,7 @@ function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[
     if(u.constructionQueue!==undefined&&u.team!==0)delete u.constructionQueue; // someone who changed sides leaves the player's building list behind; it refused whole villages
     if(u.constructionQueue!==undefined){const q=u.constructionQueue;if(!obj(q)||u.team!==0||!Array.isArray(q.sites)||q.sites.length<1||q.sites.length>64||new Set(q.sites).size!==q.sites.length||q.sites.some((id:unknown)=>!Number.isSafeInteger(id)||Number(id)<1)||q.paused!==undefined&&q.paused!==true||Object.keys(q).some(k=>!['sites','paused'].includes(k)))fail("!obj(q)||u.team!==0||!Array.isArray(q.sites)||q.sites.length<1||q.sites.length>6…");}
     if(u.standingGuard!==undefined&&u.standingGuard!==true)delete u.standingGuard;
+    if(u.wildlifeStandDown!==true||!u.autoDefenseHunt||!u.militia)delete u.wildlifeStandDown;
     if(u.profession!==undefined&&!['farming','herding','hunting','fishing','foraging','woodcutting','mining','building','hauling','pottery','weaving','smithing','tanning','toolmaking','cooking','healing','sailing','trading','leading','fighting','shipwright','riding'].includes(u.profession))fail('Unknown profession');
     if (u.workCheckAt !== undefined && !num(u.workCheckAt)) fail("u.workCheckAt !== undefined && !num(u.workCheckAt)");
     if (u.retryWorkAt !== undefined && !num(u.retryWorkAt)) fail("u.retryWorkAt !== undefined && !num(u.retryWorkAt)");

@@ -2425,6 +2425,7 @@ export class Game {
     if(u.recruitingAt!==undefined){delete u.recruitingAt;u.jobLock=false;}
     delete u.playerTactical;delete u.withdraw;delete u.townGoal;delete u.assault;delete u.disbanding;delete u.drilling;delete u.onCall;if(reason!=='defense-return')delete u.called;
     delete u.autoDefenseHunt;
+    delete u.wildlifeStandDown;
     // A newer order supersedes the walk to the armoury, including an automatic call.
     const call=this.state.armingCall;
     if(call?.ids.includes(u.id)){
