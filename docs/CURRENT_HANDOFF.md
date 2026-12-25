@@ -1,6 +1,8 @@
 # Continue Hearthwild here
 
-**Dec 24 · Individual jobs survive a priority change during combat in source.** [78 checks and isolated Chrome](playtests/priority-defense-dec24/README.md) passed on f6d48c1b. After returning the spear, the assigned worker delivered 28 wood. Releasing the worker to Auto produced about 40 berries instead. Next, verify which store receives each delivery in the two-town defense study. Keep 8126 pinned to 73021bda.
+**Dec 24 · Border warehouses and post-raid deliveries in source.** [58 checks and isolated Chrome](playtests/defense-receipts-dec24/README.md) passed on b571bf74. A warehouse across the boundary credited food to the wrong town. The journal now identifies the receiving building. Both controlled towns received supplies from former defenders after both raids. Next, link each named defender’s job, borrowed weapon, return and delivery in a naturally grown village. Keep 8126 pinned to 73021bda.
+
+**Dec 24 · Individual jobs survive a priority change during combat in source.** [78 checks and isolated Chrome](playtests/priority-defense-dec24/README.md) passed on f6d48c1b. After returning the spear, the assigned worker delivered 28 wood. Releasing the worker to Auto produced about 40 berries instead.
 
 **Dec 24 · Dock builder and overland trade.** [48 checks](playtests/coastal-builder-dec24/README.md) passed on 8553c3c1. The only builder carried 24 food on a visit across Continue. Two hull reviews waited. The first one after the worker returned paid once. Tests only.
 
