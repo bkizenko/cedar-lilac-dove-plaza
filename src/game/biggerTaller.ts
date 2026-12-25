@@ -6,8 +6,10 @@ import type {Building,ResourceNode,Unit} from './types';
 import {BUILDINGS} from './constants';
 import {expandablePlot,expansionBalance,expansionCost,maximumPlotAxisMultiple,reservedPlot,validPlot} from './plots';
 import {extensionPosts,grainExpansionPracticeIssue,planExpansion} from './plotExpansion';
+import {MASONRY_RULES,faceOnSite,facingKnown,facingOnSite} from './masonry';
 import {TALL,floorWhy} from './tallBuildings';
 import {ERA_UPGRADE_RULES,eraQuote,homeStoreys,eraUpgradeIssue,fabricUpgradeLimit,supportsEraUpgrade} from './buildingFabric';
+import {houseWallLimits} from './homeFloors';
 import {extensionFootprint,type ExtensionSide} from './extensionFootprints';
 import {beginEraUpgrade} from './housing';
 import {enlargementSpanIssue,queueRaise,raiseBlocked,raiseQuote,storeysOf,STRUCTURE_RULES} from './forces/buildings';
@@ -65,21 +67,40 @@ function outward(g:Game,b:Building,kind:'wider'|'deeper',team:number):GrowOption
  if(!worst)return none('As big as it gets');
  return{kind,why:worst.way.name?`${a(worst.way.name)} is in the way`:plain(worst.issue),blockers:worst.way.rects.length?worst.way.rects:[worst.t.to],to:worst.t.to,clear:[],cost:worst.t.cost,gain:'',run:null};
 }
+/** Every refusal says what to do about it. */
+function sayUp(issue:string,b:Building):string{
+ if(/^Face this house in stone|^Timber frame walls|^Wattle and thatch walls/.test(issue))return b.type==='hut'?'A hut bears no more. Build a house for more floors':'Timber walls bear no more floors. From the Iron Age they can be faced in stone and go higher';
+ if(/newer building techniques|newer local building techniques/.test(issue))return b.type==='hut'?'It has its loft already. A house can go higher':'Our builders cannot go higher yet. The next age teaches it';
+ if(/upgrade limit|Two paid fabric/.test(issue))return 'It has been rebuilt as often as its walls allow';
+ if(/must remain dry/.test(issue))return 'The ground under it is too wet for more weight';
+ return issue;
+}
+/** Timber walls have reached their height: the same button faces them in stone and goes on up. Nobody has to know first that blocks and lime are wanted. */
+function stoneFirst(g:Game,b:Building,team:number):GrowOption|null{
+ if(b.faced||!g.state.forces||!MASONRY_RULES.faceable.includes(b.type)||!facingKnown(g,team))return null;
+ const full=b.type==='house'?homeStoreys(b)>=houseWallLimits.timberFrame:/walls stand at most/.test(raiseBlocked(g,b.id,team)??'');if(!full)return null;
+ b.faced=true;const o=upward(g,b,team);delete b.faced;if(o.why!==null)return o;const q=facingOnSite(g,team);
+ return{...o,cost:{wood:o.cost.wood+q.wood,stone:o.cost.stone+q.stone},gain:[o.gain,'walls faced in stone first'].filter(Boolean).join(', '),run:()=>faceOnSite(g,team,b)&&growOption(g,b,'taller',team).run?.()===true};
+}
 function upward(g:Game,b:Building,team:number):GrowOption{
+ {const first=stoneFirst(g,b,team);if(first)return first;}
  const none=(why:string):GrowOption=>({kind:'taller',why,blockers:[],to:null,clear:[],cost:{wood:0,stone:0},gain:'',run:null}),scale=yearScaleOf(g.state);
- if(b.type==='house'&&homeStoreys(b)<TALL.houseFloors){const issue=eraUpgradeIssue(g,b.id,'rebuild',undefined,team),q=eraQuote(b,'rebuild',g.tribe(team).age);
-  return issue?none(issue):{kind:'taller',why:null,blockers:[],to:null,clear:[],cost:{wood:q.wood,stone:q.stone},gain:[upgradeWorth(b,'rebuild',scale),floorWhy(homeStoreys(b)+1)].filter(Boolean).join(', '),run:()=>beginEraUpgrade(g,b.id,'rebuild',undefined,team).accepted};}
+ if(b.type==='hut'&&g.tribe(team).age<1)return none('Reeds and thatch bear no floor. From the Bronze Age a hut can be rebuilt with a loft');
+ if(b.type==='hut'||b.type==='house'&&homeStoreys(b)<TALL.houseFloors){const issue=eraUpgradeIssue(g,b.id,'rebuild',undefined,team),q=eraQuote(b,'rebuild',g.tribe(team).age);
+  return issue?none(sayUp(issue,b)):{kind:'taller',why:null,blockers:[],to:null,clear:[],cost:{wood:q.wood,stone:q.stone},gain:[upgradeWorth(b,'rebuild',scale),b.type==='hut'?'':floorWhy(homeStoreys(b)+1)].filter(Boolean).join(', '),run:()=>beginEraUpgrade(g,b.id,'rebuild',undefined,team).accepted};}
  if(!(STRUCTURE_RULES.raiseTypes as readonly string[]).includes(b.type))return none('This kind of building stays low');
- const issue=raiseBlocked(g,b.id,team);if(issue)return none(issue);const q=raiseQuote(b);if(!q)return none('These walls bear no more');
+ const issue=raiseBlocked(g,b.id,team);if(issue)return none(sayUp(issue,b));const q=raiseQuote(b);if(!q)return none('These walls bear no more');
  return{kind:'taller',why:null,blockers:[],to:null,clear:[],cost:{wood:q.materials.wood??0,stone:q.materials.stone??0},gain:[upgradeWorth(b,'raise',scale),floorWhy(storeysOf(b)+1)].filter(Boolean).join(', '),run:()=>queueRaise(g,b.id,undefined,team).accepted};
 }
 export function growOption(g:Game,b:Building,kind:GrowKind,team=b.team):GrowOption{
  if(b.team!==team||b.hp<=0||!g.finished(b))return{kind,why:'Finish the building first',blockers:[],to:null,clear:[],cost:{wood:0,stone:0},gain:'',run:null};
+ // a wall being mended is no reason to refuse: the mending is finished first and the work goes on from there
+ if(b.repair&&!b.frameJob&&!b.expansion&&!b.renovation){const mend=b.repair;b.repair=undefined;try{return{...growOption(g,b,kind,team),run:null};}finally{b.repair=mend;}}
  if(b.expansion||b.renovation||b.repair||b.frameJob)return{kind,why:'Finish the work on it first',blockers:[],to:null,clear:[],cost:{wood:0,stone:0},gain:'',run:null};
  return kind==='taller'?upward(g,b,team):outward(g,b,kind,team);
 }
 /** Kinds of growth this building can ever have; the card shows only these. */
-export const growKinds=(g:Game,b:Building):GrowKind[]=>GROW_KINDS.filter(k=>k==='taller'?b.type==='house'||!!g.state.forces&&(STRUCTURE_RULES.raiseTypes as readonly string[]).includes(b.type):expandablePlot(b.type)&&!b.shape||supportsEraUpgrade(b.type));
+export const growKinds=(g:Game,b:Building):GrowKind[]=>GROW_KINDS.filter(k=>k==='taller'?b.type==='house'||b.type==='hut'||!!g.state.forces&&(STRUCTURE_RULES.raiseTypes as readonly string[]).includes(b.type):expandablePlot(b.type)&&!b.shape||supportsEraUpgrade(b.type));
 /** What the stores lack for it now. */
 export function growShort(g:Game,o:Pick<GrowOption,'cost'>,team:number){const t=g.tribe(team);return(['wood','stone'] as const).map(k=>({kind:k,amount:Math.max(0,Math.ceil(o.cost[k]-(t[k]||0)))})).filter(n=>n.amount>0);}
 /** Ask for a bigger or taller building. Accepted whenever it can be done with work: goods and trees do not refuse it. */
@@ -87,6 +108,7 @@ export function orderGrowth(g:Game,id:number,kind:GrowKind,team=0):{accepted:boo
  const b=g.state.buildings.find(b=>b.id===id&&b.team===team) as Wishing|undefined;if(!b||!GROW_KINDS.includes(kind))return{accepted:false,reason:'Choose one of your buildings',blockers:[]};
  const o=growOption(g,b,kind,team);if(o.why!==null)return{accepted:false,reason:o.why,blockers:o.blockers};
  if(o.cost.seeds){const ok=o.run!();return{accepted:ok,reason:ok?'Field extended':'Not enough seeds',blockers:[]};}
+ if(b.repair){b.growWish={v:1,kind,at:g.state.time};return{accepted:true,reason:growStatus(g,b),blockers:[]};}
  let short=growShort(g,o,team);if(short.length&&!o.clear.length&&borrow(g,b,short))short=[];
  if(!o.clear.length&&!short.length&&o.run!()){delete b.growWish;return{accepted:true,reason:`${kind==='taller'?'One floor higher':'Bigger'}: people go to build it`,blockers:[]};}
  b.growWish={v:1,kind,at:g.state.time};push(g,b);
@@ -95,7 +117,7 @@ export function orderGrowth(g:Game,id:number,kind:GrowKind,team=0):{accepted:boo
 export function dropGrowth(g:Game,b:Building){delete (b as Wishing).growWish;release(g,b.id);}
 /** One short line on what a wish is waiting for. */
 export function growStatus(g:Game,b:Building):string{
- const w=(b as Wishing).growWish;if(!w)return'';const o=growOption(g,b,w.kind,b.team);if(o.why!==null)return o.why;
+ const w=(b as Wishing).growWish;if(!w)return'';if(b.repair&&!b.frameJob)return'It is being mended first. Then people go on with it';const o=growOption(g,b,w.kind,b.team);if(o.why!==null)return o.why;
  if(o.clear.length)return`Clearing the ground: ${o.clear.length} left`;
  const s=growShort(g,o,b.team);return s.length?`Fetching ${s.map(n=>`${n.amount} ${n.kind==='wood'?'logs':'stone'}`).join(' and ')}`:'Starting';
 }
