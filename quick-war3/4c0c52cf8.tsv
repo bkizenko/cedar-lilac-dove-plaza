@@ -1,0 +1,18 @@
+typecheck	ok
+battle.test.mjs	ok	# pass 12
+raid-scouting.test.mjs	FAILED
+raid-scouting.test.mjs	not ok 1 - native highland patrol scouts the village in person before a provisioned raid on an unarmed settlement
+raid-scouting.test.mjs	  ---
+raid-scouting.test.mjs	  duration_ms: 3688.520869
+raid-scouting.test.mjs	  type: 'test'
+raid-scouting.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/raid-scouting.test.mjs:26:1'
+raid-scouting.test.mjs	  failureType: 'testCodeFailure'
+raid-scouting.test.mjs	  error: 'the visible patrol triggers the Horn warning'
+raid-scouting.test.mjs	  code: 'ERR_ASSERTION'
+raid-scouting.test.mjs	  name: 'AssertionError'
+raid-scouting.test.mjs	  expected: true
+raid-scouting.test.mjs	  actual: false
+raid-scouting.test.mjs	  operator: '=='
+raid-scouting.test.mjs	  stack: |-
+raid-scouting.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/raid-scouting.test.mjs:41:11)
+raid-scouting.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
