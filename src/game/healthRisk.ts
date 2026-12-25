@@ -2,7 +2,9 @@
  *  Game tuning, not medicine: risk rises with crowding (people, penned animals), thin drinking water, unhoused
  *  residents and a marshy low site; a dry, slightly raised site near (not in) water lowers it. */
 import {lamePace,lameWork} from './injuries';
+import {DENSITY,stackedShare} from './townDensity';
 import {eraIllness} from './eras/hooks';
+import {nextParents} from './couples';
 import {bathHealth} from './ages/serving';
 import type {Game} from './sim';
 import type {Unit} from './types';
@@ -38,8 +40,9 @@ export function healthRisk(g:Game,team=0):HealthRisk{
  const housed=g.state.units.filter(u=>u.team===team&&u.hp>0&&u.type==='worker'&&!u.prisoner&&u.homeHall!==undefined).length;
  const housing=people>0?clamp(1-capacity/Math.max(1,people)):0;void housed;
  const site=siteHealth(g,camp.x,camp.z);
- const multiplier=1+R.weights.crowding*crowding+R.weights.animals*animalCrowd+R.weights.water*waterTerm+R.weights.housing*housing-R.siteWeight*site.score;
- const factors:string[]=[];if(crowding>.15)factors.push('Crowded homes');if(animalCrowd>.15)factors.push('Crowded animals');if(water>.15)factors.push('Poor drinking water');factors.push(...quality.factors);if(housing>.1)factors.push('Not enough housing');factors.push(...site.notes.filter(n=>/Marsh|Low site/.test(n)));
+ const high=stackedShare(g,team),stacked=high>0?DENSITY.illness*high*(g.state.buildings.some(b=>b.team===team&&b.type==='aqueduct'&&b.hp>0&&g.finished(b))?DENSITY.drained:1):0;
+ const multiplier=1+R.weights.crowding*crowding+R.weights.animals*animalCrowd+R.weights.water*waterTerm+R.weights.housing*housing -R.siteWeight*site.score+stacked;
+ const factors:string[]=[];if(crowding>.15)factors.push('Crowded homes');if(stacked>.08)factors.push('Homes stacked high, slops in the yards');if(animalCrowd>.15)factors.push('Crowded animals');if(water>.15)factors.push('Poor drinking water');factors.push(...quality.factors);if(housing>.1)factors.push('Not enough housing');factors.push(...site.notes.filter(n=>/Marsh|Low site/.test(n)));
  return{contamination:quality.contamination,multiplier:Math.max(.5,multiplier),crowding,animals:animalCrowd,water,housing,site,people,capacity,factors};
 }
 const hash=(a:number,b:number)=>{let h=(a*374761393+b*668265263)>>>0;h=((h^(h>>>13))*1274126177)>>>0;return((h^(h>>>16))>>>0)/4294967296;};
@@ -77,7 +80,7 @@ export function beginPregnancy(g:Game,team:number,secondsToBirth:number){
  // AUTO4 (BT7-5): a birth round that failed its food gate never reached takeMother, so the flag stayed on its woman for good (4 workers carried terms 240-900 s in the past).
  // With Auto work on, an expired term is cleared before the next mother is picked; the unit already counts as not pregnant (isPregnant reads the clock).
  if(g.state.autoWorkEnabled===true)for(const u of g.state.units)if(u.team===team&&u.pregnantUntil!==undefined&&u.pregnantUntil<=g.state.time)u.pregnantUntil=undefined;
- const mother=g.state.units.find(u=>u.team===team&&u.hp>0&&u.type==='worker'&&!u.prisoner&&!isDependent(g,u)&&!u.sickUntil&&!isPregnant(g,u)&&u.maturesAt===undefined);
+ const mother=nextParents(g,team)?.mother;if(mother&&isPregnant(g,mother))return;
  if(mother)mother.pregnantUntil=g.state.time+Math.max(30,Math.min(HEALTH_RULES.pregnancySeconds,secondsToBirth));
 }
 export function takeMother(g:Game,team:number){const m=g.state.units.find(u=>u.team===team&&u.hp>0&&u.pregnantUntil!==undefined);if(m)m.pregnantUntil=undefined;return m;}

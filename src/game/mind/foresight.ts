@@ -22,7 +22,7 @@ export type Regard={/** how much a season later still counts, .8 .. .97 */patien
 export const PLAIN_REGARD:Regard={patience:.9,fear:1,grow:1,thrift:1,care:1,reach:1};
 /** What was learned: 1 is as first believed. `gives` scales the good a kind of work does, `takes` the hands it asks. */
 export type Lesson={gives:number;takes:number;/** how often it was put to the test */tries?:number};export type Lessons=Partial<Record<Kind,Lesson>>;
-export const LOOK={seasons:8,/** share of a season a grown person works */day:.62,/** hand-seconds at the fire for a season-meal, set by the caller through `fires` */cook:.1,/** plans are followed this deep */deep:4,/** a work must better the years ahead by this share of one person's well-being a season to be begun at all */least:.02,/** what is in hand is kept unless another is better by this much */hold:1.12} as const;
+export const LOOK={seasons:8,/** share of a season a grown person works */day:.62,/** hand-seconds at the fire for a season-meal, set by the caller through `fires` */cook:.1,/** plans are followed this deep */deep:4,/** a work must better the years ahead by this much for every head to be begun at all: a season in a hundred lived well */least:.01,/** what is in hand is kept unless another is better by this much */hold:1.12} as const;
 
 const clamp=(x:number,a=0,b=1)=>x<a?a:x>b?b:x;
 /** What the finished work changes. `gives` is what experience says of it. */
@@ -146,7 +146,7 @@ export function foresee(v:Village,works:readonly Work[],r:Regard=PLAIN_REGARD,le
    const pull=gain*(gain>0&&!depth&&(w.begun||w.kind===held)?wits.hold:1);
    if(pull>top){top=pull;best={w,f,gain};}
   }
-  if(!best||best.gain<LOOK.least)break;
+  if(!best||best.gain<LOOK.least*v.mouths)break;
   plan.push({work:best.w,gain:best.gain,...reasonFor(base,best.f),done:best.f.when[chosen.length]});chosen=[...chosen,best.w];base=best.f;
  }
  worth.sort((a,b)=>b.gain-a.gain);return{plan,worth,idle,ahead:base};

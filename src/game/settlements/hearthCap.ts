@@ -1,3 +1,4 @@
+import {nextParents} from '../couples';
 import {buildingHousingPlaces} from '../buildingFabric';
 import {civicStanding,type CivicStanding} from './civicLife';
 import {foodInventory} from '../pantry';
@@ -72,7 +73,7 @@ export const crowdedLabel=(h:HallHearth)=>h.crowded?`Crowded: ${h.residents} of 
  */
 /** How many more than its beds a town can come to hold, as a share. */
 export const CROWDING=.25;
-export function birthHousehold(g:Game,team:number):{hall:Building;parents:Unit[]}|null|undefined{
+export function birthHousehold(g:Game,team:number):{hall:Building;parents:{mother:Unit;father:Unit}}|null|undefined{
  if(!g.state.settlements||team===3||team<0)return undefined;
  const rows=hearthLedger(g,team);if(!rows.length)return undefined;
  const homes=rows.map(r=>({...r,id:r.hall})),byHall=new Map<number,Unit[]>();
@@ -86,9 +87,9 @@ export function birthHousehold(g:Game,team:number):{hall:Building;parents:Unit[]
   // the town with most room for its size: a young town of ten with six beds free fills before a city of eighty with eight
   .sort((a,b)=>b.room/(b.residents+4)-a.room/(a.residents+4)||Number(b.capital)-Number(a.capital)||a.hall-b.hall);
  if(!eligible.length)return null;
- const row=eligible[0],hall=g.state.buildings.find(b=>b.id===row.hall)!;
- const parents=byHall.get(row.hall)!.slice().sort((a,b)=>Number(b.pregnantUntil!==undefined)-Number(a.pregnantUntil!==undefined)||a.id-b.id).slice(0,2);
- return {hall,parents};
+ // the first of these towns where a couple can have a child
+ for(const row of eligible){const ids=new Set(byHall.get(row.hall)!.map(u=>u.id)),parents=nextParents(g,team,u=>ids.has(u.id));if(parents)return {hall:g.state.buildings.find(b=>b.id===row.hall)!,parents};}
+ return null;
 }
 /** Arrivals may settle a vacant hall; births require a physically present
  * household. Both reserve actual finished housing. */

@@ -10,7 +10,8 @@ function fixture(){const g=new Game();g.reset(345,2);g.enterIsland();g.world.hei
  g.rebuildWalk();return{g,fin,pen};}
 const sheep=(g,pen,n)=>{for(let i=0;i<n;i++)g.state.livestock.push({id:g.id(),species:'sheep',x:40+i%3,y:4,z:30+i%4,facing:0,vx:0,vz:0,hp:10,maxHp:10,scale:1,adultScale:1,team:0,pen:pen.id,sex:i%2?'female':'male',born:-99999,hunger:5,milk:0,pregnancy:0});};
 const wild=(g,n)=>{for(let i=0;i<n;i++)g.state.wildlife.push({id:g.id(),species:'sheep',x:60+i*3,y:4,z:60,facing:0,vx:0,vz:0,hp:10,maxHp:10,scale:1,adultScale:1,team:-1,sex:'female',born:-99999,hunger:5,milk:0,pregnancy:0});};
-test('WOOL5: a full first pen with wild sheep in reach and little felt asks for a second pen; a part-full pen, no wild sheep, plenty of felt or a switch-off do not',()=>{
+// Owner 2026-12-24: pens are for every use of animals and are judged by worth (herds/auto.ts), so felt in store no longer stops one, and the old switch is gone.
+test('WOOL5: a full first pen with a wild pair in reach asks for a second pen; a part-full pen or no wild animals do not',()=>{
  const{g,pen}=fixture();g.state.time=1000;
  sheep(g,pen,40);wild(g,4);
  const want=()=>woolBuildWanted(g);
@@ -18,9 +19,7 @@ test('WOOL5: a full first pen with wild sheep in reach and little felt asks for 
  // a part-full pen does not ask
  g.state.livestock.length=0;sheep(g,pen,2);assert.notEqual(want(),'pen','part-full pen');
  g.state.livestock.length=0;sheep(g,pen,40);
- g.tribe(0).items.felt=20;assert.notEqual(want(),'pen','plenty of felt');g.tribe(0).items.felt=0;
- const w=g.state.wildlife.splice(0);assert.notEqual(want(),'pen','no wild sheep');g.state.wildlife.push(...w);
- if(full){WOOL5_RULES.herd=false;try{assert.notEqual(want(),'pen','switch off');}finally{WOOL5_RULES.herd=true;}}
+ const w=g.state.wildlife.splice(0);g.state.time+=20;assert.notEqual(want(),'pen','no wild sheep');g.state.wildlife.push(...w);
  assert.ok(full,'full pen asks for a second pen');
 });
 test('WOOL5: a second pen is never wanted once maxPens stand',()=>{

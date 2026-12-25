@@ -20,6 +20,41 @@ export const SETTLEMENT_OBSERVATION_RULES = {
   maximumMemories: 1024,
   reviewSeconds: 2,
 } as const;
+/** One people's dated memory of one town. The list is finite: past places are forgotten first, then the oldest. Every way of learning of a town (scouts, sailors, camps, neighbours) writes it here. */
+export function rememberSettlement(s: GameState, fact: ObservedSettlement) {
+  const memories = (s.observedSettlements ??= []),
+    index = memories.findIndex((m) => m.observer === fact.observer && m.siteId === fact.siteId);
+  if (index >= 0) {
+    memories[index] = fact;
+    return;
+  }
+  if (memories.length >= SETTLEMENT_OBSERVATION_RULES.maximumMemories) {
+    let oldest = 0;
+    for (let i = 1; i < memories.length; i++)
+      if (
+        Number(memories[i].active) < Number(memories[oldest].active) ||
+        (memories[i].active === memories[oldest].active && memories[i].observedAt < memories[oldest].observedAt)
+      )
+        oldest = i;
+    memories.splice(oldest, 1);
+  }
+  memories.push(fact);
+}
+/** Who tells it at home when a whole camp heard of the place: any living person of that people. */
+export const witnessOf = (s: GameState, team: number) => s.units.find((u) => u.team === team && u.hp > 0)?.id;
+/** Saves written before each memory had a real witness, and before a scout whose reports all concerned a vanished people put the empty list away. Neither is a reason to refuse a village. */
+export function mendReports(s: GameState) {
+  if (Array.isArray(s.observedSettlements) && s.observedSettlements.some((m) => m?.witnessId === 0))
+    s.observedSettlements = s.observedSettlements.flatMap((m) => {
+      if (m?.witnessId !== 0) return [m];
+      const witnessId = witnessOf(s, m.observer);
+      return witnessId === undefined ? [] : [{ ...m, witnessId }];
+    });
+  for (const u of s.units) {
+    if (Array.isArray(u?.structureReportCargo) && !u.structureReportCargo.length) delete u.structureReportCargo;
+    if (Array.isArray(u?.tradeIntelCargo) && !u.tradeIntelCargo.length) delete u.tradeIntelCargo;
+  }
+}
 const settlementReviews = new WeakMap<
   Game,
   { state: GameState; time: number }
@@ -80,26 +115,7 @@ export function refreshSettlementSites(g: Game) {
         witnessId: witness.id,
         active: true,
       };
-      const memories = (g.state.observedSettlements ??= []),
-        index = memories.findIndex(
-          (m) => m.observer === team.id && m.siteId === hall.id,
-        );
-      if (index >= 0) memories[index] = fact;
-      else {
-        if (memories.length >= SETTLEMENT_OBSERVATION_RULES.maximumMemories) {
-          let oldest = 0;
-          for (let i = 1; i < memories.length; i++)
-            if (
-              Number(memories[i].active) < Number(memories[oldest].active) ||
-              (memories[i].active === memories[oldest].active &&
-                memories[i].observedAt < memories[oldest].observedAt)
-            )
-              oldest = i;
-          memories.splice(oldest, 1);
-        }
-        memories.push(fact);
-      }
-      g.state.observedSettlements = memories;
+      rememberSettlement(g.state, fact);
     }
   }
 }
@@ -153,7 +169,7 @@ export function validObservedSettlements(s: GameState) {
       m.siteId < 1 ||
       m.siteId >= s.nextId ||
       !Number.isSafeInteger(m.witnessId) ||
-      m.witnessId < 1 ||
+      m.witnessId < 0 || // 0: told of it at a camp or by explorers on the road, no one person saw it
       m.witnessId >= s.nextId ||
       m.witnessId === m.siteId ||
       ![m.x, m.z].every((n) => Number.isFinite(n) && Math.abs(n) <= half) ||

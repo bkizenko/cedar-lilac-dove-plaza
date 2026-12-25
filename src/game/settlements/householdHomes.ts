@@ -1,6 +1,7 @@
 import type {Game} from '../sim';
 import type {Building,Unit} from '../types';
 import {buildingHousingPlaces} from '../buildingFabric';
+import {lodgings} from '../tallBuildings';
 import {closestHall,SCOPE_RADIUS} from '../realm/hallGeometry';
 
 export type HomeDwelling={building:number;hall:number};
@@ -9,7 +10,7 @@ export function validHomeDwelling(raw:unknown){
  if(raw===undefined)return true;const d=raw as HomeDwelling;
  return !!d&&Number.isSafeInteger(d.building)&&d.building>0&&Number.isSafeInteger(d.hall)&&d.hall>0;
 }
-export const dwellingType=(b:Pick<Building,'type'>)=>['hut','house','townhall','keep'].includes(b.type);
+export const dwellingType=(b:Pick<Building,'type'|'storeys'|'lodging'>)=>['hut','house','townhall','keep'].includes(b.type)||lodgings(b)>0;
 export const dwellingCapacity=(b:Building)=>dwellingType(b)?buildingHousingPlaces(b):0;
 export const currentDwelling=(u:Pick<Unit,'homeHall'|'homeDwelling'>)=>u.homeDwelling?.hall===u.homeHall?u.homeDwelling?.building:undefined;
 const near=(a:{x:number;z:number},b:{x:number;z:number})=>Math.hypot(a.x-b.x,a.z-b.z);
