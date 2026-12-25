@@ -1,0 +1,26 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> test:one
+> node --import ./scripts/game-loader.mjs --test --test-concurrency=1 scripts/land-trade-carriers.test.mjs scripts/trade-answer-blocker.test.mjs scripts/trade-food.test.mjs
+
+✔ a two-cart shipment can bypass the nearer foot carriers and save both legs (2054.391108ms)
+✔ nearby workers keep small shipments, and carts committed elsewhere stay home (1371.576727ms)
+✔ even the capable carts cannot take the last three adults away from home (515.668601ms)
+✔ dry-run blocker equals the accept path verdict and moves nothing (3180.093962ms)
+✔ player-facing dialog: blocker for an offer to the player matches answerTradeOffer acceptance (543.369953ms)
+✔ observed partner stock is last-observed knowledge from carriers at the hall, never live state; persists and validates (1737.876634ms)
+[hearthwild save] rejected: !validCarriedFood(u)
+[hearthwild save] rejected: !validCarriedFood(u)
+[hearthwild save] rejected: !validCarriedFood(u)
+✔ exact loaded food survives strict reload, partial use and return without relabelling or a second debit (2054.167524ms)
+✔ food escrow returns the same seller lots exactly once and failed withdrawal changes nothing (437.837876ms)
+✔ dead mixed-food carrier drops exact kinds with original owner and raid provenance only once (409.083801ms)
+✔ strict saves reject forged mixed cargo totals and unknown food kinds; legacy single food remains valid (1002.029638ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 24662.021185
