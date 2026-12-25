@@ -1,0 +1,25 @@
+typecheck	ok
+battle-field-notices.test.mjs	ok	# pass 3
+sea-field.test.mjs	ok	# pass 3
+battle.test.mjs	ok	# pass 12
+battle-sandbox.test.mjs	ok	# pass 10
+battle-field.test.mjs	FAILED
+battle-field.test.mjs	not ok 3 - every place sets out two armies that can reach each other, his picked and ready, and nobody moves until he does
+battle-field.test.mjs	  ---
+battle-field.test.mjs	  duration_ms: 10161.012442
+battle-field.test.mjs	  type: 'test'
+battle-field.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/battle-field.test.mjs:29:1'
+battle-field.test.mjs	  failureType: 'testCodeFailure'
+battle-field.test.mjs	  error: 'sea: spearman stands at 0,322'
+battle-field.test.mjs	  code: 'ERR_ASSERTION'
+battle-field.test.mjs	  name: 'AssertionError'
+battle-field.test.mjs	  expected: true
+battle-field.test.mjs	  actual: false
+battle-field.test.mjs	  operator: '=='
+battle-field.test.mjs	  stack: |-
+battle-field.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/battle-field.test.mjs:33:71)
+battle-field.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+ship-hull-recipes.test.mjs	ok	# pass 2
+mass-raid.test.mjs	ok	# pass 7
+naval-fleet.test.mjs	ok	# pass 11
+sea-war.test.mjs	ok	# pass 14
