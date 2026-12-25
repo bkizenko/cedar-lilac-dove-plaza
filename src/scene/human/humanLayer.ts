@@ -21,6 +21,7 @@ import {carryStyleFor,quantizeChoice,type CarryChoice} from '../carryStyles';
 import {itemEraForAge} from '../itemRegistry';
 import {toolSwing} from '../../game/toolWeapons';
 import {hashSeed} from '../buildingParts';
+import type {Culture} from '../cultureGrammar';
 import {detailScale} from '../../game/detailLevel';
 
 /** Metres from the eye at Standard detail: face and fingers, village view, middle distance; beyond that the far body. */
@@ -59,12 +60,7 @@ export class HumanLayer{
   const kind=u.carryType;if(!onFoot||!kind||!((u.carry??0)>0)){p.carryKey='';p.carry=null;p.load=null;return null;}
   const load=Math.max(.08,w.loadOf(u)),key=society+kind+Math.round(load*10);if(p.carryKey!==key){p.carryKey=key;p.carry=carryStyleFor({society,kind,load,seed:u.id});p.load=loadKey(quantizeChoice(p.carry));}return p.carry;
  }
- /** Shields and standards carry the people's own colours: the first rig's makers cut them. */
- private emblem(id:ItemId,u:UnitLike,w:PeopleWorld,gear:RigGear):Held|null{
-  const who=w.identity(u.team),look=who.look??LOOKS.aureline;if(id==='shield')return {id,skin:look.id,era:itemEraForAge(w.era),shieldKind:gear.shield?.kind,condition:gear.shield?.condition};
-  const col=(h:string)=>h,key=`emblem|${id}|${who.culture.key}|${who.teamColor}`;return {id,make:{key,geometry:()=>{const f=who.culture.flag,m={wood:'#7a5a38',metal:'#a08040',flag:col(f.fields[0] as string),flag2:col(f.fields[1] as string),charge:f.chargeColor,trim:'#c9a23c'} as Record<string,string>,d=rigMeshData(itemParts(id,who.culture,look),[0,0,0],new Proxy(m,{get:(t,k)=>t[k as string]??'#8a7a5a'}) as never,0),g=new THREE.BufferGeometry(),n=d.positions.length/3,c=new Float32Array(n*3),k=new THREE.Color();for(let i=0;i<n;i++){k.setRGB(d.colors[i*3],d.colors[i*3+1],d.colors[i*3+2],THREE.SRGBColorSpace);c[i*3]=k.r;c[i*3+1]=k.g;c[i*3+2]=k.b;}
-   g.setAttribute('position',new THREE.BufferAttribute(d.positions,3));g.setAttribute('normal',new THREE.BufferAttribute(d.normals,3));g.setAttribute('color',new THREE.BufferAttribute(c,3));g.setAttribute('aTex',new THREE.BufferAttribute(new Float32Array(n*3),3));g.setAttribute('aDec',new THREE.BufferAttribute(new Float32Array(n*4),4));g.setAttribute('aAccA',new THREE.BufferAttribute(new Uint8Array(n*4),4,true));g.setAttribute('aAccB',new THREE.BufferAttribute(new Uint8Array(n*4),4,true));g.computeBoundingSphere();return g;}}};
- }
+ private emblem(id:ItemId,u:UnitLike,w:PeopleWorld,gear:RigGear):Held{const who=w.identity(u.team);return emblem(id,who.culture,who.teamColor,who.look??LOOKS.aureline,w.era,gear);}
  write(u:UnitLike,scale:readonly [number,number,number],bob:number,_brightness:number,_tint:number):boolean{
   const w=this.world;if(this.disposed||!w)return false;const cls=bodyClassFor(u,w.time),p=this.person(u,w),dist=Math.hypot(u.x-this.camera.x,u.y-this.camera.y,u.z-this.camera.z),q=this.detail(dist),now=this.lastReal,every=q<=1?0:q===2?1/HUMAN_LOD.midHz:1/HUMAN_LOD.farHz,due=!p.show||p.posed<0||now-p.posed>=every*(.85+.3*p.r)||p.show.q!==q;
   if(!due){const s=p.show!;s.x=u.x;s.y=u.y+bob;s.z=u.z;s.yaw=u.facing;s.hold=true;this.stage.person(s);this.stats.people++;this.stats.tiers[Math.min(2,Math.max(0,q-1))]++;return true;}
@@ -114,6 +110,13 @@ export class HumanLayer{
  }
  endFrame(){const s=this.stage.end(this.shadows);this.stats.draws=s.draws;this.stats.triangles=s.triangles;this.stats.variants=s.pieces;}
  dispose(){if(this.disposed)return;this.disposed=true;this.stage.dispose();this.people.clear();}
+}
+/** Shields and standards carry the people's own colours: the first rig's makers cut them. */
+export function emblem(id:ItemId,culture:Culture,teamColor:string,look:PeopleLook,era:number,gear:RigGear):Held{
+ if(id==='shield')return {id,skin:look.id,era:itemEraForAge(era),shieldKind:gear.shield?.kind,condition:gear.shield?.condition};
+ return {id,make:{key:`emblem|${id}|${culture.key}|${teamColor}`,geometry:()=>{const f=culture.flag,m={wood:'#7a5a38',metal:'#a08040',flag:f.fields[0],flag2:f.fields[1],charge:f.chargeColor,trim:'#c9a23c'} as Record<string,string>,d=rigMeshData(itemParts(id,culture,look),[0,0,0],new Proxy(m,{get:(t,k)=>t[k as string]??'#8a7a5a'}) as never,0),g=new THREE.BufferGeometry(),n=d.positions.length/3,c=new Float32Array(n*3),k=new THREE.Color();
+  for(let i=0;i<n;i++){k.setRGB(d.colors[i*3],d.colors[i*3+1],d.colors[i*3+2],THREE.SRGBColorSpace);c[i*3]=k.r;c[i*3+1]=k.g;c[i*3+2]=k.b;}
+  const set=(name:string,a:Float32Array|Uint8Array,size:number,norm=false)=>g.setAttribute(name,new THREE.BufferAttribute(a,size,norm));set('position',d.positions,3);set('normal',d.normals,3);set('color',c,3);set('aTex',new Float32Array(n*3),3);set('aDec',new Float32Array(n*4),4);set('aAccA',new Uint8Array(n*4),4,true);set('aAccB',new Uint8Array(n*4),4,true);g.computeBoundingSphere();return g;}}};
 }
 /** Feet follow the ground; a body on its knees tips with it. */
 function onSlope(o:Pose,up:number,side:number,low:boolean){
