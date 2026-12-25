@@ -15,6 +15,8 @@ import {advancePhase,turnToward,slopePitch,easeTo,turnLean,angleDiff,shouldSnapP
 import {BeastStage} from './beast/stage';
 import {beastStride,gaitAt,type BeastGait} from './beast/move';
 import {anatomy} from './beast/frame';
+import type {HaulLayer} from './haul/haulLayer';
+import {seatOf,type Gear} from './haul/models';
 export type AnimalSet='beast'|'rig'|'legacy';
 export function readAnimalSet():AnimalSet{
  try{const q=typeof location!=='undefined'?new URLSearchParams(location.search).get('animals'):null;if(q==='legacy'||q==='rig'||q==='beast')return q;}catch{/* fall through */}
@@ -26,7 +28,7 @@ export function readAnimalSet():AnimalSet{
 const RIPPLES_ON=false;
 export const FACING_OFFSET=-Math.PI/2;
 export type AnimalRow={c:{id:number;species:string;x:number;y:number;z:number;facing:number;scale:number;hp:number;fly:number;beh?:{st:string};vx?:number;vz?:number;adultScale?:number;sex?:'female'|'male'};domestic:boolean;
- /** 0 spring .. 3 winter and progress within it */season:number;within:number;shore:boolean};
+ /** 0 spring .. 3 winter and progress within it */season:number;within:number;shore:boolean;/** a working animal: what it wears, and who rides it (it then stands exactly where the rider's unit stands) */gear?:Gear;rider?:number;plough?:boolean};
 /** Max heading change rate (rad/s) at walk/trot/gallop. */
 const TURN_RATE=[2.4,3.2,2.2] as const;
 const bucket=(n:number)=>Math.round(n*4)/4;
@@ -35,7 +37,7 @@ function patchOf(k:QuadId,id:number):[string,number]|null{const h=hashSeed(id,'p
 export class AnimalAdapter{
  readonly layer:AnimalRigLayer;readonly motion=new MotionTracker();private smooth=new Map<number,{x:number;y:number;z:number;f:number;phase:number;pitch:number;roll:number}>();private wallT=0;private looks=new Map<string,Look|null>();stats={animals:0};
  /** jointed bodies with one smooth skin; birds stay with the first rig */
- readonly beasts:BeastStage|null;private posed=new Map<number,number>();
+ readonly beasts:BeastStage|null;haul:HaulLayer|null=null;/** where riders sit, by unit */readonly seats=new Map<number,{y:number;z:number;phase:number}>();private _m=new THREE.Matrix4();private posed=new Map<number,number>();
  constructor(scene:THREE.Scene,set:AnimalSet='beast'){this.layer=new AnimalRigLayer(scene);this.beasts=set==='beast'?new BeastStage():null;if(this.beasts)scene.add(this.beasts.root);}
  private look(r:AnimalRow){
   const k=r.c.id+':'+r.c.species+':'+(r.domestic?1:0)+':'+r.season+':'+bucket(r.within)+':'+r.c.scale.toFixed(2);
@@ -43,10 +45,10 @@ export class AnimalAdapter{
   return l;
  }
  frame(rows:readonly AnimalRow[],camera:THREE.Vector3,now:number,wall:number=now,contacts?:WalkerContacts|null){
-  const L=this.layer;L.beginFrame();this.beasts?.begin();let near=0;this.stats.animals=rows.length;
+  const L=this.layer;L.beginFrame();this.beasts?.begin();this.seats.clear();let near=0;this.stats.animals=rows.length;
   // Presentation smoothing: sim positions arrive in discrete steps, so ease the drawn position/heading toward them every frame (snap on teleports).
   const dtw=this.wallT?Math.min(.1,Math.max(0,wall-this.wallT)):0;this.wallT=wall;
-  const kp=1-Math.exp(-dtw*14),kf=1-Math.exp(-dtw*9),seenIds=new Set<number>();
+  const ease=1-Math.exp(-dtw*14),kf=1-Math.exp(-dtw*9),seenIds=new Set<number>();
   for(const r of rows){
    const c=r.c,look=this.look(r);if(!look||!hasEntry(look.species))continue;
    const e=entryFor(look.species),dist=Math.hypot(c.x-camera.x,c.z-camera.z),tier=tierForDistance(dist),corpse=c.hp<=0;
@@ -54,11 +56,11 @@ export class AnimalAdapter{
    const mot=this.motion.step(c.id,c.x,c.z,now,e.gait,e.herbivore,r.shore,look.seed,c.beh?.st,Math.hypot(c.vx??0,c.vz??0));
    let gait:Gait|'fly'|'swim'|'glide'=corpse?'dead':mot.gait==='idle'?mot.idle:mot.gait,phase=mot.phase;
    if(bird&&!corpse){const sp=BIRDS[look.species as 'duck'];gait=flying?(look.species==='raptor'?'glide':'fly'):mot.gait==='idle'?'idle':'walk';phase=(now*sp.hz*(flying?1:.3)+look.seed%10/10)%1000;}
-   let sm=this.smooth.get(c.id);seenIds.add(c.id);
+   let sm=this.smooth.get(c.id);seenIds.add(c.id);const kp=r.rider===undefined?ease:1;
    if(!sm||shouldSnapPresentation(Math.hypot(c.x-sm.x,c.z-sm.z),Math.hypot(c.vx??0,c.vz??0))){sm={x:c.x,y:c.y,z:c.z,f:c.facing,phase:phase,pitch:0,roll:0};this.smooth.set(c.id,sm);}
    else{
     const px=sm.x,pz=sm.z;sm.x+=(c.x-sm.x)*kp;sm.z+=(c.z-sm.z)*kp;sm.y+=(c.y-sm.y)*kp;
-    const pf=sm.f,py=sm.y;if(Math.hypot(c.vx??0,c.vz??0)>.05||Math.abs(Math.atan2(Math.sin(c.facing-sm.f),Math.cos(c.facing-sm.f)))>1.2)sm.f=turnToward(sm.f,c.facing,dtw,TURN_RATE[mot.gait==='trot'?1:mot.gait==='gallop'?2:0],9);void kf;
+    const pf=sm.f,py=sm.y;if(Math.hypot(c.vx??0,c.vz??0)>.05||Math.abs(Math.atan2(Math.sin(c.facing-sm.f),Math.cos(c.facing-sm.f)))>1.2)sm.f=turnToward(sm.f,c.facing,dtw,TURN_RATE[mot.gait==='trot'?1:mot.gait==='gallop'?2:0],9);void kf;if(r.rider!==undefined)sm.f=c.facing;
     if(!bird&&!corpse&&mot.gait!=='idle'){const st=this.beasts&&QUADS[look.species as QuadId]?beastStride(anatomy(QUADS[look.species as QuadId]),mot.gait as BeastGait,mot.speed/look.size)*look.size:e.gait.stride[mot.gait==='walk'?0:mot.gait==='trot'?1:2];const dd=Math.hypot(sm.x-px,sm.z-pz);sm.phase=advancePhase(sm.phase,dd,st);if(dtw>0){sm.pitch=easeTo(sm.pitch,slopePitch(sm.y-py,dd),dtw,5);const tr=angleDiff(sm.f,pf)/dtw;sm.roll=easeTo(sm.roll,turnLean(tr,dd/dtw),dtw,6);}}else if(!bird&&!corpse){sm.pitch=easeTo(sm.pitch,0,dtw,5);sm.roll=easeTo(sm.roll,0,dtw,6);}
     if(!bird&&!corpse)phase=sm.phase;
    }
@@ -73,7 +75,10 @@ export class AnimalAdapter{
     // calm beasts lie down for a while and chew
     const rests=c.beh?.st==='rest'||c.beh?.st==='sleep'||c.beh?.st==='ruminate';if(!corpse&&mot.gait==='idle'&&(rests||(g==='idle'||g==='graze')&&e.herbivore&&!c.beh&&hashSeed(c.id,Math.floor(now/45+c.id*.37),'lie')%100<26))g='lie';
     const last=this.posed.get(c.id)??-9,hz=close?0:q===2?1/24:1/10,hold=wall-last<hz;if(!hold)this.posed.set(c.id,wall);
-    this.beasts.beast({id:c.id,species:kind,sex:look.sex,horns:look.horns,x:sm.x,y:sm.y,z:sm.z,yaw:sm.f,size,age,q,gait:g,phase,speed:mot.speed/size,t:now,seed:look.seed%1000,tint:look.coat.tint,winter:look.coat.winter,spots:look.coat.spots,patch:r.domestic?patchOf(kind,c.id):null,pitch:corpse?0:sm.pitch,roll:corpse?0:sm.roll,hold},Math.max(dtw,last>0?Math.min(.2,wall-last):0));continue;
+    const row=this.beasts.beast({id:c.id,species:kind,sex:look.sex,horns:look.horns,x:sm.x,y:sm.y,z:sm.z,yaw:sm.f,size,age,q,gait:g,phase,speed:mot.speed/size,t:now,seed:look.seed%1000,tint:look.coat.tint,winter:look.coat.winter,spots:look.coat.spots,patch:r.domestic?patchOf(kind,c.id):null,pitch:corpse?0:sm.pitch,roll:corpse?0:sm.roll,hold},Math.max(dtw,last>0?Math.min(.2,wall-last):0));
+    if(r.gear&&this.haul){const at=this.beasts.crowd.skinAt(row),P=this.beasts.crowd.poseArray;this.haul.tack(c.id,kind,r.gear,P,at,sm.x,sm.y,sm.z,sm.f,size);if(r.plough)this.haul.plough(c.id,this._m.makeRotationY(sm.f).setPosition(sm.x,sm.y,sm.z));
+     if(r.rider!==undefined){const s=seatOf(kind),o=at+12;this.seats.set(r.rider,{y:(P[o+5]*s.y+P[o+6]*s.z+P[o+7])*size,z:(P[o+9]*s.y+P[o+10]*s.z+P[o+11])*size,phase:phase-Math.floor(phase)});}}
+    continue;
    }
    const posed=tier===2?null:e.pose(look.sex,look.seed,{gait,phase,t:now,seed:c.id,age});
    const lift=posed?posed.lift:(e.pose(look.sex,look.seed,{gait:'idle',phase:0,t:0,seed:c.id,age:1}).lift);

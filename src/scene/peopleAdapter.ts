@@ -56,7 +56,7 @@ export const civForTeam=(seed:number,team:number):CivId=>CIV_IDS[(hashSeed(seed,
 export const battleColours=new WeakMap<Game,Record<number,string>>();
 export class PeopleAdapter{
  v1=readRigV1();set:PeopleSet;layer:CharacterRigLayer|HumanLayer|null=null;private failed=false;private scene:THREE.Scene;private game:Game|null=null;private projects=new Map<number,ProjectLike>();private alive=new Set<number>();
- private cultures=new Map<string,ReturnType<typeof cultureForCiv>>();private world:PeopleWorld|null=null;private errors=0;
+ private cultures=new Map<string,ReturnType<typeof cultureForCiv>>();private world:PeopleWorld|null=null;private errors=0;/** seats of riders, from the animals drawn before (animalAdapter) */seats:ReadonlyMap<number,{y:number;z:number;phase:number}>|null=null;
  constructor(scene:THREE.Scene,set:PeopleSet=readPeopleSet()){this.scene=scene;this.set=set;if(set!=='legacy'){try{this.layer=set==='human'?new HumanLayer(scene):set==='rig'?new HumanLayer(scene,true):new CharacterRigLayer(scene);}catch(e){this.fail(e);}}}
  get active(){return this.set!=='legacy'&&!!this.layer&&!this.failed;}
  private fail(e:unknown){this.failed=true;this.set='legacy';this.layer?.dispose();this.layer=null;if(this.errors++===0)console.error('people rig disabled, legacy people restored:',e);}
@@ -68,7 +68,7 @@ export class PeopleAdapter{
  }
  private build(game:Game):PeopleWorld{
   const g=game,identities=new Map<number,PeopleIdentity>();
-  return {time:g.state.time,timeScale:g.state.paused?1:Math.max(1,g.state.speed||1),ageOf:team=>g.tribe(team)?.age??g.state.age??0,season:SEASONS[calendar(g).phase]??'summer',era:g.state.age||1,
+  return {time:g.state.time,timeScale:g.state.paused?1:Math.max(1,g.state.speed||1),mountOf:u=>this.seats?.get(u.id)??null,ageOf:team=>g.tribe(team)?.age??g.state.age??0,season:SEASONS[calendar(g).phase]??'summer',era:g.state.age||1,
    identity:team=>{let id=identities.get(team);if(id)return id;const earned=societyPaletteCached(g,team),uniform=battleColours.get(g)?.[team];id={culture:this.culture(g,team),teamColor:uniform??earnedHex((TEAM_STYLE[team]||TEAM_STYLE[0]).unit,'cloth',earned),affiliation:uniform??armorAffiliationColor(g,team),...(uniform?{uniform}:{}),...(this.v1?{}:{look:earnLook(lookOfPeople(earnSkin(skinOfTeam(g.state,team),earned),civForTeam(g.state.seed,team)),earned)})};identities.set(team,id);return id;},
    roleOf:u=>{const unit=u as unknown as Unit;const recipe=this.projects.get(u.id)?.recipe;
     return roleOf({type:unit.type,bodyClass:bodyClassFor(u as unknown as UnitLike,g.state.time),farming:!!unit.farmTool,hunting:unit.searchJob==='hunt',recipe,scouting:!!unit.scoutProvisions,trading:unit.caravanRoute!==undefined||!!unit.tradeCargoPending});},
