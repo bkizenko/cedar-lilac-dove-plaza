@@ -1,5 +1,5 @@
 import {cullPlan,cullsNow,harvestEnabled,staffPen} from './penPolicy';
-import {RANGE_RULES,grassEater,grazeOutside,hydratedAtGrass,shepherdAI,startGrazing,tickGrazing} from './grazing';
+import {RANGE_RULES,grassEater,grazeOutside,hydratedAtGrass,milkingHour,shepherdAI,startGrazing,tickGrazing} from './grazing';
 import {penStep,noteAttack} from './animalBehaviour';
 import {penFireExodus} from './raidWar';
 import {snapshotPenAnimals,reportPenLosses,announcePenWarnings,clearPenGround} from './penWelfare';
@@ -349,10 +349,10 @@ export function husbandryAI(g:Game,u:Unit,dt:number) {
   for(const a of animals){const n=herdRules(a.species).milkPerSecond>0?Math.min(a.milk,room-milk):0;milk+=n;a.milk-=n;}
   if(milk>=1){u.carry=milk;u.carryType='food';u.carryFood='milk';w.phase='deliver';}
  }
- // Take in a load of milk first when one stands ready; then out to grass. Young are born wherever the dam is: until 2026-12-24 one dam near her time,
+ // Milk when they come home; then out to grass. Young are born wherever the dam is: until 2026-12-24 one dam near her time,
  // or one litre of milk, kept the whole herd in, and a herd of six dams always has one, so nobody ever saw animals graze.
  if(w.phase==='pen'&&w.progress>=3&&pasture.care>.2){
-  const needed=(g.state.livestock??[]).some(a=>a.pen===pen.id&&a.hp>0&&a.ledBy===undefined&&
+  const needed=milkingHour(g,pen)&&(g.state.livestock??[]).some(a=>a.pen===pen.id&&a.hp>0&&a.ledBy===undefined&&
     pen.penPolicy!=='keep'&&herdRules(a.species).milkCapacity>0&&a.milk>=herdRules(a.species).milkCapacity*.5);
   if(!needed)startGrazing(g,pen,u);
  }

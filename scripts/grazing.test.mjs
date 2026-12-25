@@ -93,3 +93,10 @@ test('edible grass is instanced on real terrain and recedes where the herd graze
  tufts.getMatrixAt(0,matrix);assert.ok(matrix.elements[5]<tall/2);
  layer.dispose();assert.equal(scene.children.length,0);
 });
+
+test('a big herd in milk still goes out, and is milked when it comes home',()=>{
+ const {g,pen}=fixture();const kid=g.state.livestock[0];g.state.livestock=[];
+ for(let i=0;i<12;i++)g.state.livestock.push({...kid,id:g.id(),x:18+i%6*1.4,z:-2+Math.floor(i/6)*3,sex:i?'female':'male',milk:6,lactatingUntil:1e9});
+ let out=0,milk=0;for(let i=0;i<40;i++){drive(g,10);if(pen.grazing?.phase==='grazing')out++;milk=Math.max(milk,g.tribe(0).foodLots?.milk??0);}
+ assert.ok(out>=8,'out '+out+' of 40 looks');assert.ok(milk>0,'milk came to the stores');
+});

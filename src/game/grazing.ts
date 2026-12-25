@@ -15,7 +15,7 @@ import {coldRisk,penColdAt,needsPlantFeed} from './penNutrition';
 export const RANGE_RADIUS=4.4;
 /** The herd walks to real grass, near the pen while it lasts and farther off as that wears out. */
 export const RANGE_RULES={reach:110,/** seconds at grass before milk and water call them home */stay:130,/** bitten down to this, the place is left to rest and another is looked for */worn:.25,
- /** hay the keeper cuts beside the herd each second, and how much of it is carried home at most */hayPerSecond:.22,hayLoad:24,/** thirst comes slowly to beasts that eat green grass */greenThirst:.35,/** the keeper waits when the last of them is this far behind */lag:9,/** seconds for the walk home before stragglers count as strays */home:120} as const;
+ /** hay the keeper cuts beside the herd each second, and how much of it is carried home at most */hayPerSecond:.22,hayLoad:24,/** thirst comes slowly to beasts that eat green grass */greenThirst:.35,/** the keeper waits when the last of them is this far behind */lag:9,/** seconds for the walk home before stragglers count as strays */home:120,/** seconds of rest at home between rounds, and then of milking before they go out again */rest:28,milking:45} as const;
 /** A bigger herd spreads over more ground. */
 export const rangeRadius=(head:number)=>Math.min(13,Math.max(RANGE_RADIUS,2.5*Math.sqrt(head)));
 type Phase='home'|'outbound'|'grazing'|'returning';
@@ -66,8 +66,10 @@ function survey(g:Game,b:Building,head:number):GrazingState|undefined{
  spots.sort((a,b)=>b.score-a.score||a.p.x-b.p.x||a.p.z-b.p.z);
  let tried=0;
  for(const s of spots){
+  // Houses and fields fill the ground beside a grown village: pass over all of it, and count only the ways walked in thought.
+  if(!open(g,b,s.p,radius)||foreign(g,b,s.p)||wolfNear(g,s.p))continue;
   if(tried++>24)return;
-  if(!open(g,b,s.p,radius)||foreign(g,b,s.p)||wolfNear(g,s.p)||!g.workBoard.connected(g,start.x,start.z+1,s.p.x,s.p.z))continue;
+  if(!g.workBoard.connected(g,start.x,start.z+1,s.p.x,s.p.z))continue;
   return {x:s.p.x,z:s.p.z,radius,capacity:s.capacity,condition:1,phase:'home',animals:[],departed:0,restUntil:0,checked:g.state.time};
  }
 }
@@ -79,7 +81,7 @@ const isKeeper=(u:Unit,b:Building)=>u.hp>0&&u.team===b.team&&u.order==='hold'&&!
  u.husbandryWork?.pen===b.id&&u.husbandryWork.action==='care'&&u.husbandryWork.phase==='pen'&&!u.husbandryWork.paused;
 function returning(g:Game,r:GrazingState){r.phase='returning';r.back=g.state.time;}
 function rest(g:Game,r:GrazingState){
- r.phase='home';r.restUntil=g.state.time+28;r.animals=[];delete r.keeper;delete r.since;delete r.back;delete r.hay;trails.delete(r);
+ r.phase='home';r.restUntil=g.state.time+RANGE_RULES.rest;r.animals=[];delete r.keeper;delete r.since;delete r.back;delete r.hay;trails.delete(r);
 }
 export function grazingReport(g:Game,b:Building){
  const r=b.grazing,phase=r?.phase??'home',u=r&&g.state.units.find(u=>u.id===r.keeper);
@@ -93,6 +95,8 @@ export function grazingReport(g:Game,b:Building){
   r&&condition<RANGE_RULES.worn?'Resting the pasture':'At the pen between grazing rounds';
  return{phase,count,condition,keeper:u?.name,x:r?.x,z:r?.z,reason};
 }
+/** Dams are milked when they come home, not all day: until 2026-12-25 a big herd always had one with milk standing, and never left the pen again. */
+export const milkingHour=(g:Game,b:Building)=>!!b.grazing&&g.state.time<b.grazing.restUntil+RANGE_RULES.milking;
 /** Try a grazing round only after the keeper has reached the pen and satisfied urgent needs. */
 export function startGrazing(g:Game,b:Building,u:Unit){
  const t=g.state.time;
