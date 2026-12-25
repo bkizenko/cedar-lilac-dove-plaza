@@ -67,13 +67,14 @@ export function lateVariant(i:LateInput):LateVariant|null{
  const base=['late',i.type,civ,lookKey,skinKey,i.settlementSeed??0,index,w,d].join('|'),stage=stageOf(i.progress),key=[base,wealth,wear,stage??'',i.type==='dock'?i.waterSide??'+z':'',floors,i.lit===false?'cold':'lit',i.earned?.key??''].join('|');
  return {key,make:()=>{
   // the seed leaves out floors, wealth and wear: a house that grows or ages stays the same house
-  const seed=hashSeed(i.worldSeed,base),build=(sw:number,sd:number)=>{const k=new Kit(seededRandom(seed),s.frame);return {k,made:m.make({k,s,look,age,civ,w:w*sw,d:d*sd,floors,wealth,wear,lit:i.lit!==false})};};
+  const turn=i.type==='dock'?{'+z':0,'+x':1,'-z':2,'-x':3}[i.waterSide??'+z']:0,bw=turn%2?d:w,bd=turn%2?w:d; // a quay is planned toward +z, then turned to its water
+  const seed=hashSeed(i.worldSeed,base),build=(sw:number,sd:number)=>{const k=new Kit(seededRandom(seed),s.frame);return {k,made:m.make({k,s,look,age,civ,w:bw*sw,d:bd*sd,floors,wealth,wear,lit:i.lit!==false})};};
   // Eaves and balconies may reach past the plot: then the whole house is drawn a little smaller, never squeezed, so roofs keep their pitch.
   let sw=1,sd=1;if(count===OTHERS&&index>1){sw=.93;sd=.96;}let b=build(sw,sd);
-  for(let n=0;n<4;n++){const q=specBounds({parts:b.k.parts} as BuildingSpec),fx=(w/2-.05)/Math.max(-q.minX,q.maxX),fz=(d/2-.05)/Math.max(-q.minZ,q.maxZ);if(fx>=1&&fz>=1)break;sw*=Math.min(1,fx*.995);sd*=Math.min(1,fz*.995);b=build(sw,sd);}
+  for(let n=0;n<4;n++){const q=specBounds({parts:b.k.parts} as BuildingSpec),fx=(bw/2-.05)/Math.max(-q.minX,q.maxX),fz=(bd/2-.05)/Math.max(-q.minZ,q.maxZ);if(fx>=1&&fz>=1)break;sw*=Math.min(1,fx*.995);sd*=Math.min(1,fz*.995);b=build(sw,sd);}
   // works, halls and shops: every other one is laid out the other way round
   if(count===OTHERS&&index%2){b.k.parts=b.k.parts.map(mirror);b.k.vents=b.k.vents.map(v=>({...v,x:-v.x}));b.made={entry:{...b.made.entry,x:-b.made.entry.x}};}
-  if(i.type==='dock'){const q={'+z':0,'+x':1,'-z':2,'-x':3}[i.waterSide??'+z'],a=q*Math.PI/2,e=b.made.entry;b.k.parts=rotateParts(b.k.parts,q);b.made={entry:{...e,x:e.x*Math.cos(a)+e.z*Math.sin(a),z:-e.x*Math.sin(a)+e.z*Math.cos(a)}};}
+  if(i.type==='dock'){const q=turn,a=q*Math.PI/2,e=b.made.entry;b.k.parts=rotateParts(b.k.parts,q);b.made={entry:{...e,x:e.x*Math.cos(a)+e.z*Math.sin(a),z:-e.x*Math.sin(a)+e.z*Math.cos(a)}};}
   const {k,made}=b,spec:BuildingSpec={family:'late',variantKey:key,footprint:{w,d},parts:thin(k.parts),entry:made.entry,...(k.top?{card:{...k.top,...(SOON.has(i.type)?{soon:true}:{})}}:{}),...(k.vents.length?{vents:k.vents}:{}),notes:{reference:'docs/research/late-buildings.md'},
    materials:lateMaterials(s,look,i.skin,i.earned,seededRandom(seed^0x5bd1),wear),tex:{era:Math.min(5,age),wear}};
   const done=fitToFootprint(spec,.05);return stage!==undefined?underWork(done,stage,look,seededRandom(seed^0x3c6ef372)):battered(done,wear,seededRandom(seed^0x1f83d9ab));
