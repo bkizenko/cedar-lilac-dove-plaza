@@ -1,0 +1,70 @@
+typecheck	ok
+age-medieval.test.mjs	FAILED
+wealth-tiers.test.mjs	FAILED
+age-classical.test.mjs	FAILED
+early-buildings.test.mjs	FAILED
+renderer-observability.test.mjs	FAILED
+renderer-observability.test.mjs	not ok 6 - actual WorldView render wraps all passes once and publishes a fresh complete frame
+renderer-observability.test.mjs	  ---
+renderer-observability.test.mjs	  duration_ms: 0.827712
+renderer-observability.test.mjs	  type: 'test'
+renderer-observability.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/renderer-observability.test.mjs:13:1'
+renderer-observability.test.mjs	  failureType: 'testCodeFailure'
+renderer-observability.test.mjs	  error: 'this.updateGroundViews is not a function'
+renderer-observability.test.mjs	  code: 'ERR_TEST_FAILURE'
+renderer-observability.test.mjs	  name: 'TypeError'
+renderer-observability.test.mjs	  stack: |-
+renderer-observability.test.mjs	    Object.render (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/scene/world.ts:3120:10)
+renderer-observability.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/renderer-observability.test.mjs:13:300)
+renderer-observability.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+renderer-observability.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+renderer-observability.test.mjs	    Test.start (node:internal/test_runner/test:944:17)
+renderer-observability.test.mjs	--
+renderer-observability.test.mjs	not ok 7 - actual WorldView fallback includes earlier submissions and retains original fallback behavior
+renderer-observability.test.mjs	  ---
+renderer-observability.test.mjs	  duration_ms: 0.300509
+renderer-observability.test.mjs	  type: 'test'
+renderer-observability.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/renderer-observability.test.mjs:14:1'
+renderer-observability.test.mjs	  failureType: 'testCodeFailure'
+renderer-observability.test.mjs	  error: 'this.updateGroundViews is not a function'
+renderer-observability.test.mjs	  code: 'ERR_TEST_FAILURE'
+renderer-observability.test.mjs	  name: 'TypeError'
+renderer-observability.test.mjs	  stack: |-
+renderer-observability.test.mjs	    Object.render (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/scene/world.ts:3120:10)
+renderer-observability.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/renderer-observability.test.mjs:14:368)
+renderer-observability.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+renderer-observability.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+renderer-observability.test.mjs	    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+renderer-observability.test.mjs	--
+renderer-observability.test.mjs	not ok 8 - unavailable rendering clears stale counters and a failed fallback still records submitted work
+renderer-observability.test.mjs	  ---
+renderer-observability.test.mjs	  duration_ms: 0.489792
+renderer-observability.test.mjs	  type: 'test'
+renderer-observability.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/renderer-observability.test.mjs:15:1'
+renderer-observability.test.mjs	  failureType: 'testCodeFailure'
+renderer-observability.test.mjs	  error: 'this.updateGroundViews is not a function'
+renderer-observability.test.mjs	  code: 'ERR_TEST_FAILURE'
+renderer-observability.test.mjs	  name: 'TypeError'
+renderer-observability.test.mjs	  stack: |-
+renderer-observability.test.mjs	    Object.render (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/scene/world.ts:3120:10)
+renderer-observability.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/renderer-observability.test.mjs:15:259)
+renderer-observability.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+renderer-observability.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+renderer-observability.test.mjs	    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+building-textures.test.mjs	ok	# pass 10
+carved-buildings.test.mjs	FAILED
+carved-buildings.test.mjs	not ok 1 - every carved type maps to a known family and real building ID with its unchanged footprint
+carved-buildings.test.mjs	  ---
+carved-buildings.test.mjs	  duration_ms: 290.5222
+carved-buildings.test.mjs	  type: 'test'
+carved-buildings.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/carved-buildings.test.mjs:27:1'
+carved-buildings.test.mjs	  failureType: 'testCodeFailure'
+carved-buildings.test.mjs	  error: |-
+carved-buildings.test.mjs	    Expected values to be strictly deep-equal:
+carved-buildings.test.mjs	    + actual - expected
+carved-buildings.test.mjs	    
+carved-buildings.test.mjs	      [
+carved-buildings.test.mjs	        'brickworks',
+carved-buildings.test.mjs	        'colliery',
+carved-buildings.test.mjs	    +   'henhouse',
+carved-buildings.test.mjs	    +   'inkhouse',
