@@ -20,7 +20,7 @@ export const GROUNDS_MORE:Readonly<Record<GroundKey,Ground>>={
   woods:r=>scatter(r,300,(x,z)=>z>-88&&z<62&&Math.abs(x-road(z))>12&&Math.abs(x)<92&&!(Math.abs(Math.abs(x)-25)<4&&z>-34&&z<14))},
  /** One way through the mountains, thirty paces wide, with snow on it. */
  pass:{height:(x,z)=>{const off=Math.abs(x-valley(z)),in_=1-smooth((Math.abs(z)-46)/26),wide=14+Math.max(0,Math.abs(z)-14)*.16;return shore(W+3.4+rough(x,z)*.6+3*in_*(1-Math.min(1,Math.abs(z)/60))+in_*17*smooth((off-wide)/13)+in_*3*Math.sin(x/9)*Math.sin(z/8)*smooth((off-wide-8)/10),x,z);},
-  mine:{x:valley(14),z:14},theirs:{x:valley(-44),z:-44},look:{x:0,z:-12},dist:78,enemy:'attack',odds:[1,1.7],snow:.75,blocks:20,
+  mine:{x:valley(14),z:14},theirs:{x:valley(-44),z:-44},look:{x:0,z:-12},dist:78,enemy:'attack',odds:[1,1.7],snow:1,blocks:20,
   goal:{kind:'hold',text:'Hold the pass until help comes.',won:'Help has come. The pass is held.',lost:'They are through the pass.',at:{x:valley(18),z:18},r:34,seconds:110},
   woods:r=>scatter(r,90,(x,z)=>Math.abs(z)>58&&Math.abs(x-valley(z))>24),rocks:[{x:valley(-8)-9,z:-8},{x:valley(4)+10,z:4},{x:valley(-26)+11,z:-26},{x:valley(30)-13,z:30}]},
  /** A deep river, two narrow bridges, and a ford a long way round. */

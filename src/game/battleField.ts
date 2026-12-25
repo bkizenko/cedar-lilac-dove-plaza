@@ -364,7 +364,7 @@ export const outOfIt=(g:Game,u:Unit):boolean=>u.hp<=0||!!u.prisoner||u.type==='w
 /** It ends only when every single fighter of one side is out of it. No clock, no early verdict. */
 export function resultOf(g:Game):Result|null{
  const r=rosterOf(g);if(r.startedAt===null)return null;
- const lost=r.mine.every(u=>outOfIt(g,u)),gone=r.theirs.every(u=>outOfIt(g,u));const town=!lost&&!gone&&fell(g,r),goal=!lost&&!gone?r.goal?.end:undefined;if(!lost&&!gone&&!town&&!goal)return null;
+ /* nobody left who can still fight: the rest sit down with their wounds */const lost=r.mine.every(u=>outOfIt(g,u)||u.hp<=u.maxHp*.2&&(u.order==='idle'||u.order==='hold'||leavingField(u))&&u.target===null),gone=r.theirs.every(u=>outOfIt(g,u));const town=!lost&&!gone&&fell(g,r),goal=!lost&&!gone?r.goal?.end:undefined;if(!lost&&!gone&&!town&&!goal)return null;
  const won=lost&&gone?null:gone||town||goal==='won',land=goal&&groundOf((g.fieldPlace??'').replace(/\d+$/,''));
  return{story:land?(goal==='won'?land.goal.won:land.goal.lost??'The field is lost.'):story(g,won,town),won,mine:tally(g,r.mine),theirs:tally(g,r.theirs),seconds:Math.round(g.state.time-r.startedAt),why:lost&&gone?'':telling(g,won?0:1)};
 }

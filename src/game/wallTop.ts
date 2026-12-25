@@ -41,8 +41,9 @@ export function stormWall(g:Game,units:readonly Unit[],at:Building):number{
  const i=inward(g,at),hands=go.filter(melee),bows=go.filter(u=>u.range>=8),horse=go.filter(u=>!hands.includes(u)&&!bows.includes(u)),along=(p:P)=>p.x*i.z+p.z*i.x,left=g.state.ladders?.left[go[0].team]??0;
  const pieces=g.state.buildings.filter(b=>b.team===at.team&&b.hp>0&&TOPS.has(b.type)&&(b.type!=='gate'||!left)&&Math.abs((b.x-at.x)*i.x+(b.z-at.z)*i.z)<1.5).sort((p,q)=>dist(p,at)-dist(q,at)||p.id-q.id).slice(0,Math.max(1,Math.min(left,Math.ceil(hands.length/8)))).sort((p,q)=>along(p)-along(q));
  const free=(u:Unit)=>{if(u.wallStand)leave(g,u);u.target=null;u.node=null;u.assault=undefined;u.attackDestination=null;u.pillage=-1;u.stationOnArrival=undefined;delete u.playerTactical;delete u.withdraw;delete u.standingGuard;g.invalidateRoute(u);};
- hands.sort((p,q)=>along(p)-along(q)||p.id-q.id).forEach((u,k)=>{free(u);const b=pieces[Math.min(pieces.length-1,Math.floor(k*pieces.length/hands.length))]??at,p=foot(b,i,0,true);u.order='attack';u.target=b;u.tx=p.x;u.tz=p.z;u.workReason='To the wall with ladders';});
- const row=(l:Unit[],out:number,why:string)=>[...l].sort((p,q)=>along(p)-along(q)||p.id-q.id).forEach((u,k)=>{free(u);const wide=Math.min(l.length,16),side=(k%wide-(wide-1)/2)*1.8*(l.length>wide?1:1),p=place(at,i,side,-out-Math.floor(k/wide)*1.8);u.order='attackmove';u.tx=p.x;u.tz=p.z;u.attackDestination=p;u.workReason=why;});
+ for(const u of hands)u.storm={b:at.id,team:at.team,x:at.x,z:at.z};
+ hands.sort((p,q)=>along(p)-along(q)||p.id-q.id).forEach((u,k)=>{free(u);const b=pieces[Math.min(pieces.length-1,Math.floor(k*pieces.length/hands.length))]??at,p=foot(b,i,0,true);u.pillage=0;u.order='attack';u.target=b;u.tx=p.x;u.tz=p.z;u.workReason='To the wall with ladders';});
+ const row=(l:Unit[],out:number,why:string)=>[...l].sort((p,q)=>along(p)-along(q)||p.id-q.id).forEach((u,k)=>{free(u);u.pillage=0;const wide=Math.min(l.length,16),side=(k%wide-(wide-1)/2)*1.8*(l.length>wide?1:1),p=place(at,i,side,-out-Math.floor(k/wide)*1.8);u.storm={b:-1,team:at.team,x:p.x,z:p.z};u.order='attackmove';u.tx=p.x;u.tz=p.z;u.attackDestination=p;u.workReason=why;});
  row(bows,17,'Covering the climbers');row(horse,34,'Waiting for a way in');return go.length;
 }
 const canStrike=(g:Game,a:Unit,b:Unit)=>b.hp>0&&!b.prisoner&&!b.shelterId&&g.isFoe(a.team,b.team)&&!b.rout;
@@ -55,14 +56,24 @@ function fight(g:Game,u:Unit,dt:number){
  const reach=u.range*(1+R.reach);let pick:Unit|undefined,low=Infinity;eachNear(g,u.x,u.z,reach,(o,d)=>{if(!canStrike(g,u,o)||!fights(o)||onTop(o)&&o.team===u.team||u.team===0&&!g.visibleAt(o.x,o.z))return;const v=d+(o.wallStand?.climb!==undefined?-14:0)+(o===u.target?-3:0);if(v<low){low=v;pick=o;}});
  u.target=pick??null;u.workReason=pick?'Shooting from the wall':'Watching from the wall';if(!pick)return;u.facing=Math.atan2(pick.x-u.x,pick.z-u.z);if(u.cd<=0){u.cd=u.rof;g.fireArrow(u,pick);}
 }
+/** After a scuffle they go back to what they were sent for: the wall, a gap in it, or the hall once they are in. */
+function goOn(g:Game,u:Unit){
+ const w=u.storm!;if(u.hp<=0||u.prisoner){delete u.storm;return;}if(u.withdraw||u.rout||u.floored||u.target&&u.order==='attack'&&u.target.hp>0||u.order==='attackmove'||u.hp<u.maxHp*.3||(Math.floor(g.state.time*4)+u.id)%6)return;
+ let near=false;eachNear(g,u.x,u.z,7,o=>{if(!near&&canStrike(g,u,o)&&!onTop(o)&&fights(o))near=true;});if(near)return;delete u.emergency;
+ const to=(p:P,why:string)=>{u.order='attackmove';u.pillage=0;u.target=null;u.stationOnArrival=undefined;u.tx=p.x;u.tz=p.z;u.attackDestination={x:p.x,z:p.z};u.workReason=why;g.invalidateRoute(u);};
+ if(w.b<0){if(dist(u,w)>5)to(w,'Covering the climbers');return;}
+ const walls=g.state.buildings.filter(b=>b.team===w.team&&b.hp>0&&TOPS.has(b.type)&&b.type!=='gate'&&Math.hypot(b.x-w.x,b.z-w.z)<26),hall=g.state.buildings.find(b=>b.team===w.team&&b.hp>0&&b.type==='townhall')??g.campOf(w.team);
+ if(w.in||!walls.length||g.workBoard.connected(g,u.x,u.z,hall.x,hall.z+7)){to(hall,'Into the town');return;}
+ const up=g.state.ladders?.list.filter(l=>l.team===u.team).map(l=>wallOf(g,l.b)).filter((b):b is Building=>!!b)??[],b=(up.length?up:walls).sort((p,q)=>dist(p,u)-dist(q,u))[0],p=foot(b,inward(g,b),0,true);u.order='attack';u.pillage=0;u.target=b;u.tx=p.x;u.tz=p.z;u.workReason='Back to the ladders';g.invalidateRoute(u);
+}
 /** Takes the step of anyone on a wall, on a ladder or on the way to either. */
 export function wallAI(g:Game,u:Unit,dt:number):boolean{
- const s=u.wallStand;if(!s)return joinLadder(g,u,dt);const b=wallOf(g,s.b);
+ const s=u.wallStand;if(!s){if(u.storm)goOn(g,u);return joinLadder(g,u,dt);}const b=wallOf(g,s.b);
  if(!b){const was=s.top||s.climb!==undefined;leave(g,u,was?{x:u.x,z:u.z}:undefined);if(was)g.applyCombatDamage(g.state.tribes.find(t=>t.id!==u.team&&g.isFoe(u.team,t.id))?.id??3,u,u.maxHp*R.fall);return false;}
  // the alarm of the town does not call them down: this is their post
  if(!s.foe&&s.down===undefined&&u.order!=='hold'&&(u.emergency||(u.order==='attack'||u.order==='attackmove')&&!u.playerTactical&&!u.assault&&u.pillage<0)){delete u.emergency;u.order='hold';u.target=null;}
  const i=inward(g,b);
- if(s.down!==undefined){s.down-=dt;const to=foot(b,i,s.side),k=Math.max(0,Math.min(1,1-s.down/.8)),from=stand(b,i,s.side),y=topOf(b);set(g,u,{x:from.x+(to.x-from.x)*k,z:from.z+(to.z-from.z)*k},y+(g.travelHeight(to.x,to.z)-y)*k*k);if(s.down<=0){const foe=s.foe;leave(g,u,to);if(foe){u.order='attackmove';const c=own(g,b);u.tx=c.x;u.tz=c.z;u.attackDestination={x:c.x,z:c.z};u.target=null;u.stationOnArrival=undefined;u.workReason='Over the wall';}}return true;}
+ if(s.down!==undefined){s.down-=dt;const to=foot(b,i,s.side),k=Math.max(0,Math.min(1,1-s.down/.8)),from=stand(b,i,s.side),y=topOf(b);set(g,u,{x:from.x+(to.x-from.x)*k,z:from.z+(to.z-from.z)*k},y+(g.travelHeight(to.x,to.z)-y)*k*k);if(s.down<=0){const foe=s.foe;leave(g,u,to);if(foe){if(u.storm)u.storm.in=true;u.order='attackmove';const c=own(g,b);u.tx=c.x;u.tz=c.z;u.attackDestination={x:c.x,z:c.z};u.target=null;u.stationOnArrival=undefined;u.workReason='Over the wall';}}return true;}
  if(s.top){
   const at=stand(b,i,s.side,!!s.foe),far=dist(u,at),y=topOf(b);
   if(far>.15&&far<9&&Math.abs(u.y-y)<1.6){const k=Math.min(1,g.travelSpeed(u)*.7*dt/far);u.facing=Math.atan2(at.x-u.x,at.z-u.z);u.stride+=far*k*3.6;set(g,u,{x:u.x+(at.x-u.x)*k,z:u.z+(at.z-u.z)*k},y);}else set(g,u,at,y);
@@ -113,5 +124,5 @@ export const outOfHand=(a:Unit,b:Unit)=>a.range<8&&onTop(a)!==onTop(b);
 /** What of a shot from below gets through to somebody up there. */
 export const wallCover=(source:Unit|undefined,t:Unit)=>onTop(t)&&source&&!onTop(source)&&source.range>=8?R.cover:1;
 export const hacking=(g:Game,source:Unit|undefined,t:Unit|Building)=>g.state.ladders&&t.kind==='building'&&TOPS.has(t.type)&&source&&source.range<8?R.hack:1;
-registerStateSanitizer('walls:top',s=>{for(const u of s.units??[]){const w=u.wallStand as unknown;if(w===undefined)continue;const q=w as WallStand,b=s.buildings?.find(b=>b.id===q?.b&&TOPS.has(b.type)&&b.hp>0);if(!b||q.side!==1&&q.side!==-1||q.foe||q.climb!==undefined||q.down!==undefined){delete u.wallStand;if(b){u.x=b.x;u.z=b.z;}}else u.wallStand={b:q.b,side:q.side,...(q.top?{top:true as const}:{})};}
+registerStateSanitizer('walls:top',s=>{for(const u of s.units??[])delete u.storm;for(const u of s.units??[]){const w=u.wallStand as unknown;if(w===undefined)continue;const q=w as WallStand,b=s.buildings?.find(b=>b.id===q?.b&&TOPS.has(b.type)&&b.hp>0);if(!b||q.side!==1&&q.side!==-1||q.foe||q.climb!==undefined||q.down!==undefined){delete u.wallStand;if(b){u.x=b.x;u.z=b.z;}}else u.wallStand={b:q.b,side:q.side,...(q.top?{top:true as const}:{})};}
  const L=s.ladders as unknown;if(L!==undefined)delete s.ladders;});

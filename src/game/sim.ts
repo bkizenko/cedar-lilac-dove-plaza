@@ -2531,6 +2531,7 @@ export class Game {
   private toGuns(units:Unit[],x:number,z:number,attackMove:boolean){
     if(!this.state.guns)return units;
     const piece=gunNear(this,{x,z}),rest=piece?.team===0&&!units.some(u=>u.gunId===piece.id)?units.filter(u=>!(u.gunId===undefined&&u.type!=='leader'&&u.type!=='cavalry'&&join(this,piece,u))):units;
+    for(const u of rest)delete u.storm;
     const left=gunOrder(this,rest,attackMove&&this.state.units.some(u=>u.hp>0&&this.isFoe(0,u.team)&&Math.hypot(u.x-x,u.z-z)<9)?{ground:{x,z}}:{move:{x,z}});if(left.length<units.length)this.onSfx('move');return left;
   }
   issueMove(x: number, z: number, attackMove = false) {
@@ -2584,6 +2585,7 @@ export class Game {
     if(target.team===0||target.hp<=0||!this.visibleAt(target.x,target.z))return false;
     const units=this.selectedUnits().filter(u=>!u.prisoner&&!u.shelterId&&u.boat?.phase!=='aboard'&&!isDependent(this,u)&&!isRouted(u));
     if(!units.length)return false;
+    for(const u of units)delete u.storm;
     if(this.state.guns){const left=gunOrder(this,units,{at:target});if(left.length<units.length){this.onSfx('move');if(!left.length)return true;units.splice(0,units.length,...left);}}
     if(target.kind==='unit'){target.contactSurrender=undefined;if(target.repatriating)target.repatriating=undefined;}
     // Pointed at one man of a fighting band, foot and horse go for the band; bows keep the mark. A whole company never crowds round one man.
@@ -2604,7 +2606,7 @@ export class Game {
   /** Attack: a named target, a place, or whoever is nearest in sight. Returns how many went. */
   issueAssault(target?:Unit|Building|{x:number;z:number}){
     const ships=chosenShips(this);if(ships.length){const n=shipsAssault(this,ships,target);if(n)return n;}
-    const all=this.selectedUnits().filter(u=>!u.prisoner&&!u.shelterId&&!u.boat&&!isDependent(this,u)&&fighter(u)&&!isRouted(u)),units=this.state.guns?gunOrder(this,all,!target?{free:true}:'kind' in target?{at:target as Unit|Building}:{ground:target}):all;if(!units.length)return all.length;
+    const all=this.selectedUnits().filter(u=>!u.prisoner&&!u.shelterId&&!u.boat&&!isDependent(this,u)&&fighter(u)&&!isRouted(u)),units=this.state.guns?gunOrder(this,all,!target?{free:true}:'kind' in target?{at:target as Unit|Building}:{ground:target}):all;for(const u of units)delete u.storm;if(!units.length)return all.length;
     let at=target??nearestEnemy(this,units);if(!at)return 0;
     const owner=(at as Partial<Unit|Building>).team;if(owner!==undefined&&owner!==0&&owner!==3)this.makeHostile(owner);
     for(const u of units)releaseGuardDuty(this,u.id);
@@ -2617,6 +2619,7 @@ export class Game {
     const ships=chosenShips(this);if(ships.length)return shipsHome(this,ships);
     const units=this.selectedUnits().filter(u=>!u.prisoner&&!u.shelterId&&!u.boat&&!isDependent(this,u)&&fighter(u));
     if(!units.length)return 0;
+    for(const u of units)delete u.storm;
     if(this.state.guns){const home=this.campOf(0),a=units[0],d=Math.hypot(home.x-a.x,home.z-a.z)||1,k=Math.min(1,45/d),left=gunOrder(this,units,{back:{x:a.x+(home.x-a.x)*k,z:a.z+(home.z-a.z)*k}});if(!left.length)return units.length;units.splice(0,units.length,...left);}
     for(const u of units){delete u.standingGuard;releaseGuardDuty(this,u.id);}
     const n=withdrawFighters(this,units,'order');
@@ -4006,6 +4009,7 @@ export class Game {
   }
 
   haltSelected() {
+    for(const u of this.selectedUnits())delete u.storm;
     const units = this.state.guns?gunOrder(this,this.selectedUnits(),{stop:true}):this.selectedUnits();
     if (!units.length) return;
     for (const u of units) {

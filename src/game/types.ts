@@ -267,6 +267,8 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   /** on a wall, or on the way up (wallTop.ts) */
   /** thrown off their feet: since when, and when they are up again (guns/flight.ts) */
   floored?: {at:number;until:number};
+  /** sent at a wall: they go back to it after every scuffle, until told otherwise (wallTop.ts) */
+  storm?: {b:number;team:number;x:number;z:number;in?:true};
   wallStand?: import('./wallTop').WallStand;
   enslavedFrom?: number;
   /** A person from a conquered society: the tribe's name shows after theirs for one more generation (gen 0 = the captured, 1 = their children). `rebel` marks people spared after conquest who may rise later. */
