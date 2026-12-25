@@ -1,0 +1,65 @@
+typecheck	ok
+diagw-h21false.test.mjs	FAILED
+diagw-h21false.test.mjs	not ok 1 - hand 21 false
+diagw-h21false.test.mjs	  ---
+diagw-h21false.test.mjs	  duration_ms: 494601.059987
+diagw-h21false.test.mjs	  type: 'test'
+diagw-h21false.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/diagw-h21false.test.mjs:1:68'
+diagw-h21false.test.mjs	  failureType: 'testCodeFailure'
+diagw-h21false.test.mjs	  error: |-
+diagw-h21false.test.mjs	    Y2.6 pop 17 wood 2:  Palisade laid out: 60 sections, 4 gates · 64 wait for goods auto false
+diagw-h21false.test.mjs	    +200s food 427s pop 18 wood 0 done 2/64 {"waits wood queued":62}
+diagw-h21false.test.mjs	    +400s food 367s pop 18 wood 1 done 6/64 {"waits wood queued":58}
+diagw-h21false.test.mjs	    +600s food 219s pop 18 wood 1 done 17/64 {"paid manned":1,"waits wood queued":46}
+diagw-h21false.test.mjs	    +800s food 189s pop 18 wood 0 done 26/64 {"waits wood queued":38}
+diagw-h21false.test.mjs	    +1000s food 274s pop 18 wood 0 done 36/64 {"waits wood queued":28}
+diagw-h21false.test.mjs	    +1200s food 481s pop 17 wood 0 done 46/64 {"waits wood queued":18}
+diagw-h21false.test.mjs	    +1400s food 652s pop 19 wood 0 done 55/64 {"waits wood queued":9}
+diagw-a21.test.mjs	FAILED
+diagw-a21.test.mjs	not ok 1 - auto 21
+diagw-a21.test.mjs	  ---
+diagw-a21.test.mjs	  duration_ms: 800055.449605
+diagw-a21.test.mjs	  type: 'test'
+diagw-a21.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/diagw-a21.test.mjs:1:71'
+diagw-a21.test.mjs	  failureType: 'testCodeFailure'
+diagw-a21.test.mjs	  error: |-
+diagw-a21.test.mjs	    Y1.0 0 p9 w25 s3 thr0.70 food comes first || 1 p8 w33 s22 thr0.35 food comes first || 2 p9 w185 s38 thr0.70 go || 4 p20 w49 s64 thr0.35 go plan 28/82 sites {} open {"free":49,"Too close to the trees — clear a p":1,"Can't raise that in the water":4}
+diagw-a21.test.mjs	    Y2.0 0 p11 w7 s4 thr0.70 go 2/54 sites {} open {"free":51,"Can't raise that in the water":1} || 1 p10 w17 s12 thr0.35 food comes first plan 2/66 sites {} open {"free":58,"Too close to the trees — clear a p":6} || 2 p8 w123 s16 thr0.70 food comes first || 4 p27 w10 s0 thr0.50 food comes first 33/82 sites {"paid manned":1} open {"free":48}
+diagw-a21.test.mjs	    Y3.0 0 p20 w1 s1 thr0.70 go 3/54 sites {} open {"free":50,"Can't raise that in the water":1} || 1 p13 w30 s30 thr0.50 food comes first 23/98 sites {"paid manned":2} open {"Too close to the trees — clear a p":3,"free":70} || 2 p12 w53 s13 thr0.50 food comes first 2/72 sites {"paid manned":2} open {"free":67,"Too close to the trees — clear a p":1} || 4 p26 w88 s0 thr0.35 food comes first 66/82 sites {"paid manned":3} open {"free":13}
+diagw-a21.test.mjs	    Y4.0 0 p21 w11 s33 thr0.50 homes come first 12/54 sites {} open {"free":42} || 1 p19 w39 s66 thr0.50 homes come first 33/98 sites {} open {"Too close to the trees — clear a p":3,"free":59,"Too close to another building":3} || 2 p13 w48 s68 thr0.50 food comes first 11/72 sites {"paid manned":2} open {"free":58,"Too close to the trees — clear a p":1} || 4 p27 w62 s10 thr0.50 food comes first 84/84 sites {} open {}
+diagw-a21.test.mjs	    Y5.0 0 p27 w17 s0 thr0.50 go 16/54 sites {"paid manned":3} open {"free":33,"Can't raise that in the water":2} || 1 p25 w17 s52 thr0.35 food comes first 66/98 sites {"paid manned":3} open {"Too close to the trees — clear a p":2,"free":27} || 2 p18 w41 s27 thr0.35 food comes first 32/72 sites {"paid no way in manned":1} open {"free":35,"Can't raise that in the water":3,"Too close to the trees — clear a p":1} || 4 p29 w80 s7 thr0.50 food comes first 84/84 sites {} open {}
+diagw-a21.test.mjs	    Y6.0 0 p39 w25 s3 thr0.50 homes come first 46/54 sites {"paid manned":4} open {"free":4} || 1 p26 w2 s72 thr0.40 food comes first 104/104 sites {} open {} || 2 p15 w23 s3 thr0.50 food comes first 60/72 sites {"paid manned":2} open {"free":10} || 4 p27 w60 s34 thr0.70 food comes first 84/84 sites {} open {}
+diagw-a21.test.mjs	    Y7.0 0 p55 w8 s20 thr0.70 go 43/98 sites {"paid manned":4} open {"free":47,"Can't raise that in the water":4} || 1 p26 w30 s61 thr0.50 food comes first 104/104 sites {} open {} || 2 p17 w41 s25 thr0.50 food comes first 72/72 sites {} open {} || 4 p26 w154 s7 thr0.70 food comes first 84/84 sites {} open {}
+diagw-a21.test.mjs	    Y7.8 0 p54 w12 s43 thr0.70 food comes first 66/98 sites {"clearing manned":2,"paid no way in queued":1,"paid no way in nobody":1} open {"free":28} || 1 p29 w22 s25 thr0.40 go 104/104 sites {} open {} || 2 p29 w22 s8 thr0.50 go 72/72 sites {} open {} || 4 p25 w249 s21 thr0.70 food comes first 84/84 sites {} open {}
+diagw-a77.test.mjs	FAILED
+diagw-a77.test.mjs	not ok 1 - auto 77
+diagw-a77.test.mjs	  ---
+diagw-a77.test.mjs	  duration_ms: 800187.703437
+diagw-a77.test.mjs	  type: 'test'
+diagw-a77.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/diagw-a77.test.mjs:1:71'
+diagw-a77.test.mjs	  failureType: 'testCodeFailure'
+diagw-a77.test.mjs	  error: |-
+diagw-a77.test.mjs	    Y1.0 0 p5 w6 s23 thr0.70 food comes first || 1 p7 w11 s46 thr0.00 food comes first || 2 p12 w23 s2 thr0.00 food comes first plan 3/62 sites {} open {"free":54,"That's a berry thicket":1,"Too close to the trees — clear a p":4} || 4 p14 w47 s68 thr0.00 nothing near is worth a wall plan 2/88 sites {} open {"free":79,"Can't raise that in the water":4,"Too close to the trees — clear a p":3}
+diagw-a77.test.mjs	    Y2.0 0 p4 w9 s23 thr0.70 food comes first || 1 p13 w42 s12 thr0.00 nothing near is worth a wall plan 0/64 sites {} open {"free":63,"Too close to the trees — clear a p":1} || 2 p13 w13 s2 thr0.70 go 21/74 sites {"paid nobody":2} open {"free":51} || 4 p28 w12 s0 thr0.50 go 11/94 sites {"paid manned":4} open {"free":79}
+diagw-a77.test.mjs	    Y3.0 0 p5 w21 s41 thr0.50 food comes first || 1 p21 w10 s54 thr0.50 homes come first 4/66 sites {"paid manned":2} open {"free":60} || 2 p15 w14 s2 thr0.70 go 47/74 sites {"paid manned":2} open {"free":25} || 4 p40 w20 s0 thr0.50 go 75/94 sites {"paid manned":1} open {"free":18}
+diagw-a77.test.mjs	    Y4.0 0 p10 w11 s0 thr0.35 food comes first plan 12/64 sites {} open {"Can't raise that in the water":2,"free":50} || 1 p20 w7 s16 thr0.50 go 25/66 sites {} open {"free":37,"Too close to another building":4} || 2 p23 w4 s0 thr0.50 go 68/74 sites {} open {"free":6} || 4 p57 w42 s1 thr0.50 homes come first 94/94 sites {} open {}
+diagw-a77.test.mjs	    Y5.0 0 p12 w38 s8 thr0.35 homes come first plan 18/68 sites {} open {"free":50} || 1 p25 w48 s1 thr1.00 go 41/66 sites {"paid manned":2,"paid nobody":1} open {"free":22} || 2 p23 w15 s0 thr0.00 food comes first 74/74 sites {} open {} || 4 p86 w213 s11 thr0.30 go 94/94 sites {} open {}
+diagw-a77.test.mjs	    Y6.0 0 p12 w65 s82 thr0.70 go 19/68 sites {"paid manned":2} open {"free":47} || 1 p26 w2 s0 thr0.50 homes come first 66/66 sites {} open {} || 4 p115 w119 s0 thr0.00 go 94/94 sites {"paid manned":1} open {} 11/42 sites {"paid manned":1} open {"free":30} || 5 p14 w116 s84 thr0.35 go
+diagw-a77.test.mjs	    Y7.0 0 p12 w16 s32 thr0.50 food comes first 29/70 sites {"paid nobody":2} open {"free":39} || 1 p26 w53 s98 thr0.50 food comes first 66/66 sites {} open {} || 4 p131 w24 s15 thr0.70 go 89/200 sites {"paid manned":4} open {"free":106,"Too close to the trees — clear a p":1} 39/42 sites {"paid manned":4} open {"Too close to another building":2,"Too close to the trees — clear a p":1} || 5 p33 w1 s12 thr1.00 go 14/92 sites {} open {"free":77,"Too close to another building":1}
+diagw-a77.test.mjs	    Y7.0 0 p12 w22 s32 thr0.50 food comes first 29/70 sites {"paid nobody":2} open {"free":39} || 1 p26 w41 s98 thr0.50 food comes first 66/66 sites {} open {} || 4 p132 w24 s15 thr0.70 go 89/200 sites {"paid manned":4} open {"free":106,"Too close to the trees — clear a p":1} 39/42 sites {"paid manned":4} open {"Too close to another building":2,"Too close to the trees — clear a p":1} || 5 p33 w1 s12 thr1.00 go 14/92 sites {} open {"free":77,"Too close to another building":1}
+diagw-a345.test.mjs	FAILED
+diagw-a345.test.mjs	not ok 1 - auto 345
+diagw-a345.test.mjs	  ---
+diagw-a345.test.mjs	  duration_ms: 802111.625731
+diagw-a345.test.mjs	  type: 'test'
+diagw-a345.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/diagw-a345.test.mjs:1:71'
+diagw-a345.test.mjs	  failureType: 'testCodeFailure'
+diagw-a345.test.mjs	  error: |-
+diagw-a345.test.mjs	    Y1.0 0 p7 w53 s11 thr0.00 food comes first || 1 p13 w47 s37 thr0.00 food comes first plan 2/62 sites {} open {"free":41,"Too close to the trees — clear a p":19} || 2 p11 w3 s0 thr0.70 go plan 15/56 sites {} open {"free":39,"Can't raise that in the water":2} || 4 p15 w99 s66 thr0.00 nothing near is worth a wall plan 17/84 sites {} open {"free":52,"Too close to the trees — clear a p":12,"That's a berry thicket":1,"Can't raise that in the water":2}
+diagw-a345.test.mjs	    Y2.0 0 p8 w121 s20 thr0.35 food comes first || 1 p14 w9 s12 thr0.50 go 22/68 sites {} open {"free":42,"Too close to the trees — clear a p":4} || 2 p15 w47 s0 thr0.35 food comes first 36/56 sites {} open {"free":20} || 4 p26 w107 s0 thr0.50 go 20/94 sites {"paid manned":1} open {"free":71,"Too close to the trees — clear a p":2}
+diagw-a345.test.mjs	    Y3.0 0 p17 w7 s0 thr0.40 go 4/56 sites {} open {"free":52} || 1 p15 w18 s4 thr0.50 food comes first 48/68 sites {"paid manned":2} open {"free":16,"Too close to the trees — clear a p":2} || 2 p14 w1 s43 thr0.50 food comes first 42/56 sites {} open {"free":14} || 4 p28 w36 s0 thr0.70 go 79/90 sites {"paid nobody":3,"paid manned":1} open {"Too close to the trees — clear a p":1,"free":6} || 5 p8 w39 s0 thr0.00 food comes first
+diagw-a345.test.mjs	    Y4.0 0 p30 w39 s6 thr0.70 go 26/56 sites {"clearing manned":2,"paid manned":1,"paid queued":1} open {"free":26} || 1 p21 w34 s29 thr0.50 go 67/68 sites {"paid manned":1} open {} || 2 p18 w5 s22 thr0.50 food comes first 46/56 sites {"paid manned":3} open {"free":7} || 4 p41 w216 s0 thr0.35 go 90/90 sites {} open {} || 5 p13 w58 s29 thr0.00 nothing near is worth a wall plan 3/86 sites {} open {"free":69,"Too close to the trees — clear a p":12,"Can't raise that in the water":2}
+diagw-a345.test.mjs	    Y5.0 0 p31 w35 s1 thr0.70 food comes first 50/56 sites {"clearing nobody":1,"paid manned":3} open {"free":2} || 1 p28 w37 s4 thr0.70 go 29/132 sites {"paid manned":2} open {"free":100,"Too close to the trees — clear a p":1} || 2 p15 w56 s3 thr0.50 go 54/56 sites {"paid manned":2} open {} || 4 p61 w312 s0 thr0.35 go 90/90 sites {} open {} || 5 p15 w22 s57 thr0.00 food comes first plan 3/86 sites {} open {"free":69,"Too close to the trees — clear a p":12,"Can't raise that in the water":2}
+diagw-a345.test.mjs	    Y6.0 0 p30 w102 s47 thr0.50 food comes first 9/122 sites {"clearing manned":1} open {"free":112} || 1 p32 w48 s0 thr0.70 food comes first 52/132 sites {"paid manned":3} open {"free":75,"Too close to the trees — clear a p":2} || 2 p13 w47 s2 thr1.00 food comes first 56/56 sites {} open {} || 4 p83 w473 s0 thr0.50 go 90/90 sites {"paid manned":3} open {} 34/92 sites {"paid manned":3} open {"free":55} || 5 p27 w8 s48 thr0.70 food comes first 5/94 sites {"paid manned":4} open {"free":84,"Too close to the trees — clear a p":1} || 6 p6 w20 s0 thr0.35 food comes first
+diagw-a345.test.mjs	    Y6.7 0 p30 w82 s91 thr0.70 food comes first 9/124 sites {"clearing manned":1} open {"free":114} || 1 p28 w216 s0 thr0.70 food comes first 92/132 sites {"paid manned":3,"paid no way in manned":1} open {"free":34,"Too close to the trees — clear a p":2} || 4 p109 w47 s0 thr0.50 go 90/90 sites {"paid manned":3,"paid no way in manned":1} open {} 51/92 sites {"paid manned":3,"paid no way in manned":1} open {"free":37} || 5 p29 w0 s12 thr0.70 go 8/94 sites {} open {"free":85,"Too close to the trees — clear a p":1} || 6 p1 w2 s0 thr0.35 food comes first
+diagw-a345.test.mjs	  code: 'ERR_ASSERTION'
