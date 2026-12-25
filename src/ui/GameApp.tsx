@@ -18,7 +18,8 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { Engine } from "@/game/engine";
 import type { HudSnapshot } from "@/game/types";
 import { HudRoot } from "./HudRoot";
-import {FightOverlay,PickedKinds} from "./FightOverlay";
+import {PickedKinds} from "./FightOverlay";
+import {watchButtons} from "./buttonUse";
 import { LoadingScreen } from "./LoadingScreen";
 import { loadProgress } from "@/game/loadProgress";
 import { StartScreen, beginNewGame, startScreenWanted } from "./StartScreen";
@@ -129,6 +130,7 @@ function Campaign() {
   const skipRestoreRef = useRef(false); // set by "Raise the camp again": the next boot never reads a stored village
   const startOpenRef = useRef(startOpen);
   startOpenRef.current = startOpen;
+  useEffect(watchButtons,[]);
   useEffect(() => {
     // A request may ask for the New game options page directly (after a defeat, or New game in the menu); see openStart.ts.
     const open = (ev: Event) => { setStartError(""); setRestoreFailed(false); setStartMode(startRequestMode((ev as CustomEvent).detail)); setStartVisit(n => n + 1); setStartOpen(true); const e = engineRef.current; if (e) { e.setTitleVisible(true); e.audio.setTitleOpen(true); e.setPaused(true); setHadSave(e.hasSavedGame()); } };
@@ -254,7 +256,6 @@ function Campaign() {
           cursor: hud.placing ? "crosshair" : "default",
         }}
       />
-      <FightOverlay engine={engineRef.current} />
       {drag && (
         <div
           className="pointer-events-none absolute z-20 border border-bronze-bright/80 bg-bronze/10"

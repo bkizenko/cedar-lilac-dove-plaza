@@ -208,9 +208,10 @@ test('a returning robber with a full parcel table retains all marked bulk goods 
  validateGameSnapshotForWrite(encodeGame(g));
 });
 
-for(const legacy of [false,true])test(`a move order preserves owned cordage through death and Continue (${legacy?'legacy return':'current pickup'})`,()=>{
+for(const mode of ['current pickup','legacy return','legacy return with full marks'])test(`a move order preserves owned cordage through death and Continue (${mode})`,()=>{
  let {g,people,raider}=fixture();
  let runner=people[0];
+ const originalMarks=[];
  raider.itemCargo={cordage:4};
  assert.equal(markStolenLoad(g,raider,runner.team),true);
  raider.x=runner.x+1;raider.z=runner.z;raider.hp=0;
@@ -219,8 +220,16 @@ for(const legacy of [false,true])test(`a move order preserves owned cordage thro
  assert.equal(claimParcel(g,runner,parcel.id),true);
  assert.equal(stolenCargoAI(g,runner,.1),true);
  assert.equal(runner.itemCargo?.cordage,4);
- if(legacy){
+ if(mode!=='current pickup'){
   g.state.droppedCargo.marks=[];
+  if(mode==='legacy return with full marks'){
+   for(let i=0;i<STOLEN_CARGO_RULES.maximumMarks;i++){
+    const carrier=g.spawnUnit('worker',100+i,100,1);
+    carrier.itemCargo={pottery:1};carrier.jobLock=true;
+    assert.equal(markStolenLoad(g,carrier,0),true);
+    originalMarks.push({unitId:carrier.id,owner:0});
+   }
+  }
   validateGameSnapshotForWrite(encodeGame(g));g=reload(g);
   runner=g.state.units.find(u=>u.id===runner.id);
  }else{
@@ -233,6 +242,17 @@ for(const legacy of [false,true])test(`a move order preserves owned cordage thro
  validateGameSnapshotForWrite(encodeGame(g));g=reload(g);
  const loaded=g.state.units.find(u=>u.id===runner.id);
  assert.equal(loaded.order,'move');assert.equal(loaded.itemCargo?.cordage,4);
+ if(originalMarks.length){
+  const marks=g.state.droppedCargo.marks.map(({unitId,owner})=>({unitId,owner}));
+  assert.deepEqual(marks,[...originalMarks,{unitId:loaded.id,owner:loaded.team}],'the older load does not displace any of the 64 live marks');
+  const finder=g.state.units.find(u=>u.id===people[1].id);
+  const ground={id:g.id(),kind:'pottery',amount:2,x:finder.x,z:finder.z,originalOwnerTeam:1,fromTeam:1,droppedAt:g.state.time};
+  g.state.droppedCargo.parcels.push(ground);
+  assert.equal(claimParcel(g,finder,ground.id),true);
+  stolenCargoAI(g,finder,.1);
+  assert.equal(ground.amount,2,'reserve capacity is only for loads already in transit');
+  assert.equal(ground.lastReason,'mark-cap');
+ }
  const start=loaded.x;drive(g,1);
  assert.ok(loaded.x<start-.1,'the new order still moves the loaded worker');
  loaded.hp=0;drive(g,.1);
@@ -240,6 +260,7 @@ for(const legacy of [false,true])test(`a move order preserves owned cordage thro
  assert.equal(drops.length,1,'the physical load falls at the body');
  assert.equal(drops[0].amount,4);assert.equal(drops[0].originalOwnerTeam,runner.team);
  assert.equal(drops[0].x,loaded.x);assert.equal(g.state.droppedCargo.ledger.dropped,8);
+ assert.deepEqual(g.state.droppedCargo.marks.map(({unitId,owner})=>({unitId,owner})),originalMarks);
  validateGameSnapshotForWrite(encodeGame(g));
 });
 
