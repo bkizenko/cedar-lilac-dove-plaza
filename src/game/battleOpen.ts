@@ -6,14 +6,14 @@ import {buildField,deployArmies,enemyTeam,plainField,resultOf,rosterOf,setEnemy,
 let settings:FieldSettings=plainField();
 export const fieldSettings=()=>settings;
 /** Open this field in the running game: the same engine, view and controls as a village, another world. */
-export function openField(e:Engine,set:FieldSettings=settings){
+export function openField(e:Engine,set:FieldSettings=settings,look=true){
  settings=set;const at=STANDS[set.place];
  if(e.firstPerson.active)e.toggleFirstPerson();
  const g=e.game;
  // Open ground takes no harm, so there only the people are set out again. Walls are built anew.
- if(g.fieldOnly&&!g.state.buildings.length&&g.fieldPlace===set.place+set.age){deployArmies(g,set);g.state.paused=false;e.view.rebuild(g);}
+ if(g.fieldOnly&&!g.state.buildings.length&&g.fieldPlace===set.place+set.age){deployArmies(g,set);g.state.paused=false;e.view.rebuild(g);e.game.fieldMusic='pillage';}
  else{const field=buildField(set);field.fieldPlace=set.place+set.age;battleColours.set(field,{0:'#2f6fb8',[enemyTeam(set.place)]:'#b03a26'});e.mapZoom=3.2;e.beginSandbox(field);}
- e.game.clearSelect(); // the whole field first; a click picks a company
+ e.game.clearSelect();if(!look){e.pushHud();return;} // the whole field first; a click picks a company
  const v=e.view,dx=at.theirs.x-at.mine.x,dz=at.theirs.z-at.mine.z;
  const far=Math.hypot(dx,dz),forwardX=dx/far,forwardZ=dz/far;
  // Look just ahead of our ranks. A wide line needs room between the orders
@@ -40,11 +40,11 @@ export function openField(e:Engine,set:FieldSettings=settings){
 const told=new WeakMap<object,true>();
 const opened=new WeakMap<object,number>();
 /** A few times a second: the other side comes on by itself after a breath (or at his first move), and the end is said in the game's own banner. */
-export function watchField(e:Engine){
+export function watchField(e:Engine,waits=false){
  const g=e.game,r=g.fieldOnly?rosterOf(g):undefined;if(!r)return;
  if(!opened.has(r))opened.set(r,g.state.time);
- if(r.startedAt===null&&(stirred(g)||g.state.time-opened.get(r)!>4))setEnemy(g,settings);
- const end=resultOf(g);if(!end||told.has(r))return;told.set(r,true);if(end.won&&settings.place==='attack')standEasy(g);
+ if(r.startedAt===null&&(stirred(g)||!waits&&g.state.time-opened.get(r)!>4))setEnemy(g,settings);
+ const end=resultOf(g);g.fieldMusic=end?'peace':r.startedAt===null?'pillage':'raid';if(!end||told.has(r))return;told.set(r,true);if(end.won&&settings.place==='attack')standEasy(g);
  g.banner(`${end.story} Yours: ${end.mine.fell} fell, ${end.mine.ran} fled. Theirs: ${end.theirs.fell} fell, ${end.theirs.ran} fled.${end.why?` What told most: ${end.why.toLowerCase()}.`:''}`,25);e.pushHud();
 }
 /** After more people have come in: a later end is told again. */

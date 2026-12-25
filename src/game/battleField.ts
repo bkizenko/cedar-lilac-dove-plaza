@@ -83,9 +83,9 @@ export const STANDS:Record<Place,{mine:Stand;theirs:Stand;walls?:0|1;look:Stand;
  field:{mine:{x:-75,z:58},theirs:{x:-75,z:6},look:{x:-75,z:32},dist:70},
  ford:{mine:{x:-12,z:75},theirs:{x:74,z:75},look:{x:22,z:75},dist:84},
  hill:{mine:{x:-78,z:-20},theirs:{x:-80,z:-84},look:{x:-79,z:-46},dist:80},
- attack:{mine:{x:100,z:50},theirs:{x:100,z:-10},walls:1,look:{x:100,z:26},dist:88},
- defend:{mine:{x:100,z:-10},theirs:{x:100,z:58},walls:0,look:{x:100,z:12},dist:84},
- land:{mine:{x:100,z:-10},theirs:{x:92,z:72},walls:0,look:{x:98,z:10},dist:84},
+ attack:{mine:{x:100,z:42},theirs:{x:100,z:-10},walls:1,look:{x:100,z:26},dist:88},
+ defend:{mine:{x:100,z:-10},theirs:{x:100,z:40},walls:0,look:{x:100,z:12},dist:84},
+ land:{mine:{x:100,z:-10},theirs:{x:94,z:50},walls:0,look:{x:98,z:10},dist:84},
  boat:{mine:{x:112,z:-24},theirs:{x:141,z:-26},walls:0,look:{x:126,z:-24},dist:84},
 };
 export const enemyTeam=(p:Place)=>p==='land'||p==='boat'?FIELD.raiders:FIELD.rival;
@@ -288,6 +288,24 @@ export function reinforce(g:Game,set:FieldSettings,side:0|1,type:FieldKind,count
  else if(set.place==='attack')guardTown(units);
  else{holdStill(units);marchAsHost(g,units,at,undefined,true);}
  return n;
+}
+
+/** Which of the kinds this one is; a gun's crew counts as the gun. */
+export function kindOfUnit(g:Game,u:Unit):FieldKind|undefined{
+ if(u.gunId!==undefined)return g.state.guns?.list.find(q=>q.id===u.gunId)?.kind;
+ if(u.type==='cavalry')return u.horse==='light'?'lightHorse':u.horse==='lancer'?'lancer':'cavalry';
+ return u.firearm??((FIELD_KINDS as readonly string[]).includes(u.type)?u.type as FieldKind:undefined);
+}
+/** Send some of a kind off the field, the worst hurt first. Returns how many went. */
+export function sendAway(g:Game,side:0|1,type:FieldKind,count:number):number{
+ const r=rosterOf(g),key=side?'theirs':'mine',list=r[key];let gone:Unit[],n=0;
+ if(isGunKind(type)){
+  const team=side?list[0]?.team??FIELD.rival:0,pieces=(g.state.guns?.list??[]).filter(q=>q.team===team&&q.kind===type&&q.phase!=='wreck').slice(0,count),ids=new Set(pieces.map(q=>q.id));n=pieces.length;
+  gone=list.filter(u=>u.gunId!==undefined&&ids.has(u.gunId));if(g.state.guns)g.state.guns.list=g.state.guns.list.filter(q=>!ids.has(q.id));
+ }else{gone=list.filter(u=>u.hp>0&&kindOfUnit(g,u)===type).sort((a,b)=>a.hp-b.hp).slice(0,count);n=gone.length;}
+ if(!gone.length)return n;const off=new Set(gone);r[key]=list.filter(u=>!off.has(u));
+ for(const u of gone){u.selected=false;u.hp=0;}for(const u of g.state.units)if(u.target&&off.has(u.target as Unit))u.target=null;
+ g.state.units=g.state.units.filter(u=>!off.has(u));return n;
 }
 
 // -- how it stands and how it ended ----------------------------------------------------------------------------------------
