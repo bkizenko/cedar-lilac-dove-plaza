@@ -3,7 +3,7 @@
 import type {V3} from './skeleton';
 import {PAT,SLOT,Surface,bump,lerp,type Pat,type Ring,type Slot,type W} from './mesh';
 
-export type PropId='seedCloth'|'handful'|'armBasket'|'sheaves'|'tray'|'quern'|'handstone'|'quernLower'|'quernUpper'|'mortar'|'pestle'|'beam'|'twoHandScraper'|'tub'|'spindle'|'distaff'|'loom'|'shuttle'|'lapCloth'|'basketWork'|'board'|'dough'|'stoneSeat'|'core'|'hammerstone'|'anvil'|'hotBar'|'block'|'pot'|'hanging'|'shears'|'pail'|'rope'|'bowl'|'infant'|'digstick'|'paddle'|'stick'|'peel'|'sling'|'club'|'javelin'|'arrow';
+export type PropId='seedCloth'|'handful'|'armBasket'|'sheaves'|'tray'|'quern'|'handstone'|'quernLower'|'quernUpper'|'mortar'|'pestle'|'beam'|'twoHandScraper'|'tub'|'spindle'|'distaff'|'loom'|'shuttle'|'lapCloth'|'basketWork'|'board'|'dough'|'stoneSeat'|'core'|'hammerstone'|'anvil'|'hotBar'|'block'|'pot'|'hanging'|'shears'|'pail'|'rope'|'bowl'|'infant'|'digstick'|'paddle'|'stick'|'peel'|'sling'|'club'|'javelin'|'arrow'|'warbow';
 const W0:W=[0,1];
 /** Colours of things, by slot. */
 export const PROP_TINTS:Record<number,string>={0:'#d3a277',1:'#3b2a1e',2:'#c9b78f',3:'#8f8a7d',4:'#efe7d2',5:'#a98d5c',6:'#a34d32',7:'#7a5638',8:'#6e7277',9:'#b89a76',10:'#a39d8f',11:'#6d675c',12:'#96703f',13:'#d6b45c',14:'#ef8a3c',15:'#a9684a',16:'#c9b78f'};
@@ -62,6 +62,8 @@ export const PROPS:Record<PropId,(s:Surface)=>void>={
  sling:s=>{for(const x of [-1,1])s.tube([[x*.004,0,0],[x*.02,.3,-.03],[x*.012,.56,0]],.0035,W0,{n:3,slot:S.hide});s.ball([0,.59,0],[.03,.034,.03],W0,{n:s.n([8,6,4,4]),slot:S.stone});},
  club:s=>{s.loft([[-.16,.014],[-.05,.016],[.2,.019],[.42,.034],[.56,.043],[.62,.028]].map(([y,r],i)=>({c:[0,y,0] as V3,x:r,f:r,w:W0,k:(a:number)=>1+(i>2?.1:.03)*Math.sin(a*3+i*2)})),{n:s.n([10,7,5,4]),slot:S.wood,pat:PAT.wood,capA:true,capB:true});},
  javelin:s=>{rod(s,[0,-.62,0],[0,.74,0],.009,.011,S.wood);s.loft([[.72,.014,.012],[.78,.006,.022],[.9,.002,.002]].map(([y,x,f])=>({c:[0,y,0] as V3,x,f,w:W0})),{n:6,slot:S.metal,pat:PAT.metal,capB:true});},
+ /** The string's middle hangs on the second joint: the drawing hand. */
+ warbow:s=>{const limb=(k:1|-1)=>s.tube([[0,k*.07,0],[0,k*.3,.035],[0,k*.55,.01],[0,k*.72,-.07],[0,k*.78,-.13]],[.016,.014,.012,.009,.006],W0,{n:s.n([7,5,4,3]),slot:S.wood,pat:PAT.wood});limb(1);limb(-1);s.tube([[0,-.075,0],[0,.075,0]],.019,W0,{n:s.n([8,6,4,3]),slot:S.hide,pat:PAT.hide});s.tube([[0,.77,-.125],[0,0,-.125],[0,-.77,-.125]],.0028,(i:number):W=>i===1?[1,1]:W0,{n:3,slot:S.flour,caps:false});},
  arrow:s=>{rod(s,[0,-.02,0],[0,.74,0],.004,.004,S.wood,PAT.wood,[4,4,3,3]);s.box([0,.73,0],[.016,.05,.004],W0,{slot:S.metal,top:[.1,.5]});if(s.q<2)for(const r of [0,2.1,4.2])s.box([Math.sin(r)*.009,.03,Math.cos(r)*.009],[.002,.1,.018],W0,{slot:S.flour,pat:PAT.feather,rot:[0,r,0]});},
 };
 void bump;

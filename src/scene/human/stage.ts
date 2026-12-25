@@ -28,21 +28,23 @@ export class HumanStage{
   if(p.load){let n=this.propRow.get(p.id+'~load');if(n===undefined){n=-1-this.propRow.size;this.propRow.set(p.id+'~load',n);}const l=c.row(n);c.copyRow(row,l.row);if(l.fresh)c.tints(l.row,propTints);c.wear(l.row,p.load,p.q);}
   if(p.toolR)this.hold(p,p.toolR,tool.R,'R');if(p.toolL)this.hold(p,p.toolL,tool.L,'L');
   if(p.props)p.props.forEach((a,i)=>{if(a.show&&!(p.phase>=a.show[0]&&p.phase<a.show[1]))return;
-   const m=_m;if(a.on==='toolR'||a.on==='toolL')m.set(a.on==='toolR'?tool!.R:tool!.L);else{m.fill(0);m[0]=m[4]=m[8]=1;if(a.on==='R'||a.on==='L'){const t=a.on==='R'?tool!.R:tool!.L;m.set(t);if(a.id==='spindle'||a.id==='rope'||a.id==='armBasket'||a.id==='seedCloth'||a.id==='pestle'){m.fill(0);m[0]=m[4]=m[8]=1;m[9]=t[9];m[10]=t[10];m[11]=t[11];}}
+   const m=_m;if(a.on==='bow')m.set(tool!.L);else if(a.on==='nock'){const A=tool!.R,B=tool!.L,d=[B[9]-A[9],B[10]-A[10],B[11]-A[11]],l=Math.hypot(d[0],d[1],d[2])||1,h=Math.hypot(d[0],d[2])||1;m[3]=d[0]/l;m[4]=d[1]/l;m[5]=d[2]/l;m[0]=d[2]/h;m[1]=0;m[2]=-d[0]/h;m[6]=m[1]*m[5]-m[2]*m[4];m[7]=m[2]*m[3]-m[0]*m[5];m[8]=m[0]*m[4]-m[1]*m[3];m[9]=A[9];m[10]=A[10];m[11]=A[11];}else if(a.on==='toolR'||a.on==='toolL')m.set(a.on==='toolR'?tool!.R:tool!.L);else{m.fill(0);m[0]=m[4]=m[8]=1;if(a.on==='R'||a.on==='L'){const t=a.on==='R'?tool!.R:tool!.L;m.set(t);if(a.id==='spindle'||a.id==='rope'||a.id==='armBasket'||a.id==='seedCloth'||a.id==='pestle'){m.fill(0);m[0]=m[4]=m[8]=1;m[9]=t[9];m[10]=t[10];m[11]=t[11];}}
      else if(a.on==='LR'){const R=tool!.R,L=tool!.L,dx=L[9]-R[9],dz=L[11]-R[11],dy=L[10]-R[10],l=Math.hypot(dx,dz)||1;if(a.id!=='pestle'&&l>.05){const cx=dx/l,sz=dz/l,h=Math.hypot(l,dy);// across the hands, tilted with them
        m[0]=dx/h;m[1]=dy/h;m[2]=dz/h;m[3]=-cx*dy/h;m[4]=l/h;m[5]=-sz*dy/h;m[6]=m[1]*m[5]-m[2]*m[4];m[7]=m[2]*m[3]-m[0]*m[5];m[8]=m[0]*m[4]-m[1]*m[3];}m[9]=(R[9]+L[9])/2;m[10]=(R[10]+L[10])/2;m[11]=(R[11]+L[11])/2;}
      else if(a.at){m[9]=a.at[0];m[10]=a.at[1];m[11]=a.at[2];}}
    if(a.off){m[9]+=a.off[0];m[10]+=a.off[1];m[11]+=a.off[2];}
    const sp=a.spin?a.spin*p.phase*Math.PI*2:0;if(sp||a.rot)turn(m,a.rot??[0,0,0],sp);
-   this.prop(p.id+'~'+i,a.id,m,p);});
+   const n=this.prop(p.id+'~'+i,a.id,m,p);if(a.on==='bow'&&n>=0)this.string(n,m,p.phase>.1&&p.phase<.635?tool!.R:null);});
   return r;
  }
  /** A thing with its own row: its matrix is the first joint. */
- private prop(key:string,id:string,m:M12,p:Performer){
+ private prop(key:string,id:string,m:M12,p:Performer):number{
   let n=this.propRow.get(key);if(n===undefined){n=-1-this.propRow.size;this.propRow.set(key,n);}const {row,fresh}=this.crowd.row(n),o=this.crowd.skinAt(row),A=this.crowd.poseArray;
   A[o]=m[0];A[o+1]=m[3];A[o+2]=m[6];A[o+3]=m[9];A[o+4]=m[1];A[o+5]=m[4];A[o+6]=m[7];A[o+7]=m[10];A[o+8]=m[2];A[o+9]=m[5];A[o+10]=m[8];A[o+11]=m[11];
-  this.crowd.place(row,p.x,p.y,p.z,p.yaw,p.scale[0]*UNIT,p.scale[1]*UNIT,p.scale[2]*UNIT,0);if(fresh)this.crowd.tints(row,propTints);this.crowd.wear(row,'prop:'+id,p.q);
+  this.crowd.place(row,p.x,p.y,p.z,p.yaw,p.scale[0]*UNIT,p.scale[1]*UNIT,p.scale[2]*UNIT,0);if(fresh)this.crowd.tints(row,propTints);this.crowd.wear(row,'prop:'+id,p.q);return row;
  }
+ /** The middle of the string: in the drawing hand, or back at rest. */
+ private string(row:number,m:M12,hand:M12|null){const o=this.crowd.skinAt(row)+12,A=this.crowd.poseArray,r=this.crowd.skinAt(row);A.copyWithin(o,r,r+12);if(!hand)return;const y=0,z=-.125;for(let k=0;k<3;k++)A[o+k*4+3]=hand[9+k]-(A[o+k*4+1]*y+A[o+k*4+2]*z);void m;}
  private hold(p:Performer,h:Held,t:M12,side:'L'|'R'){
   if(!h.make&&Object.hasOwn(PROPS,h.id)){_m.set(t);this.prop(p.id+'~'+side,h.id,_m,p);return;}
   const b=conditionBucket(h.condition),lod=(p.q===0?0:p.q===1?1:2) as 0|1|2,far=lod===2,key=h.make?h.make.key+(far?'|f':''):heldKey(h.id,h.skin??undefined,h.era,h.shieldKind)+'|'+b+(far?'|f':'|'+lod);let e=this.items.get(key);

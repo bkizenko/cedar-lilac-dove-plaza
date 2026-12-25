@@ -31,7 +31,7 @@ export function workFor(clip:ClipId,i:WorkInput):WorkChoice{
   case 'build':return rec?M('smith'):M(i.r<.42?'build':i.r<.68?'buildLow':'buildLift');
   case 'craft':return /knap|flint|stone|antler|bone/i.test(rec)?M('knap'):/forge|cast|shoe|carbur|strike|coin|copper|bronze|iron|steel|nail/i.test(rec)?M('smith'):/mix|dye|ink|pulp|grind|crush/i.test(rec)?M('pound'):/sew|hide|leather|cloth/i.test(rec)?M('sew'):M(i.r<.5?'build':'knap');
   case 'thrust':return M(i.shield?'thrustShield':'thrust',{fight:true,right:i.swing??'spear'});
-  case 'shoot':return M('shoot',{fight:true});
+  case 'shoot':return M('shoot',{fight:true,left:null});
   case 'slash':return M(i.shield?'slashShield':'slash',{fight:true,right:i.swing??(i.u.type==='warden'?'axe':'blade')});
   case 'fight':return i.swing?M('club',{fight:true,right:i.swing}):i.u.type==='warden'||i.u.type==='leader'?M('club',{fight:true,right:'axe'}):M('punch',{fight:true});
   default:return stand;

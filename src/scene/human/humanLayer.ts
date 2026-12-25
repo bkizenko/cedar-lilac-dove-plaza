@@ -101,7 +101,7 @@ export class HumanLayer{
    n.set(_a);
   }
   const item=(h:string|undefined|null):Held|null=>{if(!h)return null;if(h==='standard'||h==='staff'||h==='shield')return this.emblem(h as ItemId,u,w,gear);const held=w.heldOf?.(u,h as ItemId)??null;return {id:h,skin:look.id,era:held?.era??itemEraForAge(w.era),condition:held?.condition};};
-  const show=p.show={id:u.id,pieces:o.pieces[q],pose:p.now,build:o.build,female:o.female,x:u.x,y:u.y+bob,z:u.z,yaw:u.facing,scale:sc,q,toolR:carry?null:item(choice.right),toolL:carry?null:item(choice.left??(shield?'shield':null)),props:q<=2&&p.blend>.5?choice.props:undefined,phase,load:choice.motion?null:p.load,hold:false} as Performer;
+  const show=p.show={id:u.id,pieces:o.pieces[q],pose:p.now,build:o.build,female:o.female,x:u.x,y:u.y+bob,z:u.z,yaw:u.facing,scale:sc,q,toolR:carry?null:item(choice.right),toolL:carry||choice.left===null?null:item(choice.left??(shield?'shield':null)),props:q<=2&&p.blend>.5?choice.props:undefined,phase,load:choice.motion?null:p.load,hold:false} as Performer;
   this.stage.person(show);this.deaths.see(u,w.time,scale[0],o.pieces[0].join(),cls,{o,sc,yaw:u.facing});this.stats.people++;this.stats.tiers[Math.min(2,Math.max(0,q-1))]++;return true;
  }
  writeCorpses(heightAt:(x:number,z:number)=>number,visible:(x:number,z:number)=>boolean){
