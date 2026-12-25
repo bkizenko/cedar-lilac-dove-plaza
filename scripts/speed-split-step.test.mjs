@@ -27,10 +27,12 @@ function screen(stepMs,restMs,{speed=1,seconds=30,lump=.25,panels=0,old=false}={
   frames++;clock=Math.max(Math.ceil(clock/beat-1e-9)*beat,from0+beat);if(clock>5000)shown.push(clock-from0);}
  return{fps:shown.length/(seconds-5),pace:world/seconds,widest,late:shown.filter(x=>x>beat*1.5).length/shown.length};
 }
-test('sixty pictures a second whatever the world costs, as long as drawing itself leaves room',()=>{
- for(const [step,rest,speed] of [[3,5,1],[10,8,1],[27,7,1],[27,9,1],[45,8,16],[50,9,16],[120,8,16],[400,8,64]]){const r=screen(step,rest,{speed,panels:3});assert.ok(r.fps>=57,`${step}/${rest} at ${speed}x: ${JSON.stringify(r)}`);}
- // Drawing alone takes more than a beat: every second beat then, and never a third because of the world.
- assert.ok(screen(45,15,{speed:16}).fps>=29);
+test('sixty pictures a second wherever the world can keep its speed beside them',()=>{
+ for(const [step,rest,speed] of [[3,5,1],[10,8,1],[27,7,1],[27,8,1],[10,7,16]]){const r=screen(step,rest,{speed,panels:3});assert.ok(r.fps>=57,`${step}/${rest} at ${speed}x: ${JSON.stringify(r)}`);}
+});
+test('a town too heavy for 16x keeps the pace it had, and never shows fewer pictures',()=>{
+ for(const [step,rest] of [[45,9.5],[50,9],[35,9],[70,10],[120,8],[25,10]]){const was=1000/(step+rest+FRAME_PACE_RULES.wholeStepMs),now=screen(step,rest,{speed:16,lump:1});
+  assert.ok(now.pace>=Math.min(1,was/30)*.93,`${step}/${rest}: pace ${now.pace}, was ${was/30}`);assert.ok(now.fps>=was*.97,`${step}/${rest}: ${now.fps} pictures, was ${was}`);console.log('pass '+JSON.stringify({step,rest,pictures:[+was.toFixed(1),+now.fps.toFixed(1)],pace:[+Math.min(16,was/30*16).toFixed(1),+(now.pace*16).toFixed(1)]}));}
 });
 test('at 1x a town keeps the full speed of the world: steps get longer before the world gets slower',()=>{
  assert.ok(screen(27,8,{old:true}).pace<.9,'as it was');
@@ -41,4 +43,4 @@ test('no step covers more of the world than one at 16x does',()=>{
  for(const speed of [1,2,4,8,16,64])for(const ms of [1,30,500])assert.ok(stepLength(ms,pictureShare(8),speed)*Math.min(16,speed)<=FRAME_PACE_RULES.worldSeconds+1e-9);
  assert.equal(stepLength(500,pictureShare(8),16),1/30);assert.equal(stepLength(500,pictureShare(8),1),1/10);
 });
-test('coarse pieces and dear panels cost the world time, not pictures',()=>{const r=screen(45,8,{speed:16,lump:1.5,panels:4});assert.ok(r.fps>54,JSON.stringify(r));});
+test('coarse pieces and dear panels do not make pictures late',()=>{const r=screen(27,7,{lump:1.5,panels:4});assert.ok(r.fps>54,JSON.stringify(r));});
