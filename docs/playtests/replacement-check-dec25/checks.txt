@@ -1,0 +1,35 @@
+replbuild
+  main realm: 8 chunk(s) evaluated, 0 failure(s)
+  worker simulation.worker-Dnasilnc.js: ok
+  worker autosave.worker-K9DlgToP.js: ok
+bundle-smoke OK: 10 chunk(s) evaluated without a load-time exception.
+replstrict
+Exact clock and IDs, two strict round trips primary
+Exact clock and IDs, two strict round trips :bak
+Exact clock and IDs, two strict round trips :protected
+Exact clock and IDs, two strict round trips :test-lab
+Exact clock and IDs, two strict round trips :test-lab:auto
+replnew
+New game, Save and Continue passed
+  errors: 0
+  errors: 0
+replcopy
+  errors: 0,
+isolated save true
+  errors: 0,
+Lab identical true
+replswitch
+{ linked: 184, copied: 0, existing: 43 }
+    pop: 323,
+    paused: true,
+    errors: []
+  nav: 1,
+  polls: 4,
+  count: 184,
+  errors: []
+    pop: 323,
+    paused: true,
+    errors: []
+  nav: 2,
+  errors: []
+  errors: []

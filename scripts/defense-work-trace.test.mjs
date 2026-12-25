@@ -127,3 +127,21 @@ test('only the interrupted batch and original maker qualify after a weapon retur
  assert.deepEqual(row.batch,delivery);
  trace.finish();assert.equal(g.onProductionDelivery,undefined);
 });
+
+test('a completed interrupted batch releases only its own temporary lock before new gathering',()=>{
+ for(const variant of ['complete','locked','no batch','wrong maker','early change','food role']){
+  const {g,u,transfer,trace,deliver,row}=attempt(true);
+  transfer('return',1);
+  if(variant==='food role')u.foodRole=true;
+  if(variant==='early change'){u.job=null;u.jobLock=false;trace.observe();g.state.time++;}
+  if(variant!=='locked'){u.job=null;u.jobLock=false;}
+  delete u.productionProjectId;
+  if(variant!=='no batch')g.onProductionDelivery({team:0,carrierId:variant==='wrong maker'?31:u.id,
+   projectId:82,recipe:'twistCordageHand',items:{cordage:4},deliveredAt:g.state.time});
+  trace.observe();g.state.time++;
+  u.job='food';u.carry=5;u.carryType='food';
+  g.observeGatheredLoad(u,'food',5,27);trace.observe();g.state.time++;
+  deliver({resource:'food'});trace.finish();
+  assert.equal(row.stop,variant==='complete'?'post-production delivery':'different work delivered',variant);
+ }
+});
