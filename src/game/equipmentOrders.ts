@@ -109,7 +109,7 @@ export function reviewEquipment(g:Game){
   if(t.copper<cost.copper||t.iron<cost.iron){o.reason=t.copper<cost.copper?'Needs copper':'Needs iron';continue;}
   const k=needsSled?'sled':o.kind;
   const ok=k==='cart'||k==='canoe'||k==='sled'?g.craftHaulage(k,o.site):
-   k==='bow'||k==='spear'||k==='blade'?g.craftWeapon(k,o.site):g.craftFarmTool(k,o.site);
+   k==='bow'||k==='spear'||k==='blade'||k==='arrows'||k==='shield'?g.craftWeapon(k,o.site):g.craftFarmTool(k,o.site);
   if(ok&&!needsSled)q.splice(q.indexOf(o),1);
   else o.reason=ok?'Making sled':'Waiting for worker';
   if(!ok){q.splice(q.indexOf(o),1);q.push(o);}
