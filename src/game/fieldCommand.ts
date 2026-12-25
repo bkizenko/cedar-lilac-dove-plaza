@@ -2,7 +2,7 @@ import type {Game} from './sim';
 import type {Unit} from './types';
 import {eachNear,moments} from './strike';
 import {isLeaving} from './battleState';
-import {unitCombatRole} from './combatDoctrine';
+import {formationOf,unitCombatRole} from './combatDoctrine';
 import {fighter,nerveOf,strength} from './battle';
 import {craftOf,type HostArms} from './battleCraft';
 
@@ -12,7 +12,7 @@ import {craftOf,type HostArms} from './battleCraft';
 export const COMMAND_RULES={sight:62,/** fewer than this just fight */least:8,/** share of foot sent round with the riders, and how many foot a host needs for it */wingShare:.22,wingFoot:24,wingOdds:.85,wingOut:15,wingSeconds:22,
  /** the front waits this far off for the wing, beyond a bowshot */pin:19,/** the longest shooting match, by boldness: careful to bold */shoot:[26,16,7],better:1.15,
  /** some stand back, this far behind */reserveShare:.14,reserveFoot:36,reserveBack:12,reserveSeconds:8,shaken:.78,/** the front is closed with at this distance */close:9,
- /** a beaten host gathers and comes again while this much of it stands */again:.4,/** and only when plainly beaten: an even fight goes on */lost:.6,/** a handful simply goes at them from here */goMeters:34} as const;
+ /** a beaten host gathers and comes again while this much of it stands */again:.4,/** and only when plainly beaten: an even fight goes on */lost:.6,/** a leader gives a fight up only when it has looked lost this long */sureSeconds:10,/** a handful simply goes at them from here */goMeters:34} as const;
 const R=COMMAND_RULES;
 const armsOf=(l:readonly Unit[]):HostArms=>{const a={foot:0,bows:0,riders:0,guns:0};for(const u of l){const r=unitCombatRole(u);if(r==='mounted')a.riders++;else if(r==='gun'||r==='artillery')a.guns++;else if(u.range>=8)a.bows++;else a.foot++;}return a;};
 type Point={x:number;z:number};
@@ -96,15 +96,18 @@ export function commandHost(g:Game,host:string,here:readonly Unit[],odds:number,
  function keepBack(){
   const plan=p!;
   if(foot.length>=C.reserveFoot&&C.reserveShare>0){const depth=(u:Unit)=>(u.x-us.x)*fx+(u.z-us.z)*fz;
-   for(const u of foot.filter(u=>!plan.wing.has(u.id)).sort((a,b)=>depth(a)-depth(b)).slice(0,Math.floor(foot.length*C.reserveShare)))plan.reserve.add(u.id);}
+   const free=companies().filter(l=>!l.some(u=>plan.wing.has(u.id)));if(free.length>1){const last=free.sort((a,b)=>mean(a.map(u=>({x:depth(u),z:0}))).x-mean(b.map(u=>({x:depth(u),z:0}))).x)[0];if(last.length<=foot.length*.45)for(const u of last)plan.reserve.add(u.id);}}
  }
+ /** The foot by company; those in none count as one more. */
+ function companies(){const m=new Map<number,Unit[]>();for(const u of foot){const k=formationOf(g,u)?.id??-1,l=m.get(k);if(l)l.push(u);else m.set(k,[u]);}return [...m.values()];}
  function divide(){
-  const plan=p!,enough=foot.length>=C.wingFoot&&odds>=R.wingOdds;
+  // A company is never torn apart: only a host of several sends one round.
+  const plan=p!,parts=companies(),enough=parts.length>1&&foot.length>=C.wingFoot&&odds>=R.wingOdds&&C.wingShare>.05;
   if(riders.length>=3||enough){
    // Round the side that is open; when both are, the one the riders are nearer to already.
    const lean=mean(riders.length?riders:foot),first=across(lean)>=0?1:-1 as const,pick=([first,-first] as (1|-1)[]).find(s=>way(s));
    if(pick){plan.side=pick;plan.goal=way(pick);plan.wingAt=now;for(const u of riders)plan.wing.add(u.id);
-    if(enough){const by=foot.slice().sort((a,b)=>(across(b)-across(a))*pick);for(const u of by.slice(0,Math.floor(foot.length*C.wingShare)))plan.wing.add(u.id);}}
+    if(enough){const by=foot.slice().sort((a,b)=>(across(b)-across(a))*pick);const one=parts.filter(l=>l.includes(by[0])&&l.length<=foot.length*.55)[0];for(const u of one??[])plan.wing.add(u.id);}}
   }
  }
 }

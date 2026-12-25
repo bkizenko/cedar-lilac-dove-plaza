@@ -8,6 +8,9 @@ const indexes=new WeakMap<Game,{units:Unit[];length:number;guards:Set<number>}>(
 export function beginPrisonerGuardQueries(g:Game){indexes.delete(g);active.add(g);}
 export function endPrisonerGuardQueries(g:Game){active.delete(g);indexes.delete(g);}
 export function invalidatePrisonerGuardQueries(g:Game){indexes.delete(g);}
+export function hasPrisonerGuardDuty(g:Game,id:number){
+ return mayGuardPrisoner(g,id)&&g.state.units.some(person=>person.hp>0&&person.prisoner?.guardId===id&&person.prisoner.phase!=='released');
+}
 export function mayGuardPrisoner(g:Game,id:number){
  if(!active.has(g))return true;
  let index=indexes.get(g);

@@ -4,8 +4,8 @@ import type {Game} from '../game/sim';
 import {SIEGE_RULES,type DeviceKind} from '../game/siege/rules';
 /** Every siege engine as a plain shape that can be told from above: one small mesh a kind, drawn in one batch each. Also the ramps, ladders and banks of earth at a wall.
  *  Front is +z. Metres. The fine item models (itemSiege.ts) are for close views; these are for the field. */
-const WOOD='#8d6a43',DARK='#5f4630',HIDE='#a88a63',ROPE='#cfb889',IRON='#4b4f55',EARTH='#7b6143',WICKER='#b1935a',STONE='#8f8b82';
-class Shape{
+export const WOOD='#8d6a43',DARK='#5f4630',HIDE='#a88a63',ROPE='#cfb889',IRON='#4b4f55',EARTH='#7b6143',WICKER='#b1935a',STONE='#8f8b82';
+export class Shape{
  parts:T.BufferGeometry[]=[];
  private add(g:T.BufferGeometry,color:string,x:number,y:number,z:number){g.translate(x,y,z);const c=new T.Color(color),n=g.attributes.position.count,v=new Float32Array(n*3);for(let i=0;i<v.length;i+=3){v[i]=c.r;v[i+1]=c.g;v[i+2]=c.b;}g.setAttribute('color',new T.BufferAttribute(v,3));g.deleteAttribute('uv');const p=g.index?g.toNonIndexed():g;if(p!==g)g.dispose();this.parts.push(p);return this;}
  box(color:string,w:number,h:number,d:number,x=0,y=0,z=0,rx=0,rz=0){const g=new T.BoxGeometry(w,h,d);if(rx)g.rotateX(rx);if(rz)g.rotateZ(rz);return this.add(g,color,x,y,z);}
@@ -17,7 +17,7 @@ class Shape{
  done(){const g=mergeGeometries(this.parts)!;for(const p of this.parts)p.dispose();g.computeBoundingSphere();return g;}
 }
 const ladder=(s:Shape,x:number,lean:number)=>{const l=5;for(const e of [-.3,.3])s.rod(WOOD,.06,.06,l,x+e,Math.sin(lean)*l/2,-1+Math.cos(lean)*l/2,lean,5);for(let i=1;i<9;i++){const t=i/9*l;s.box(ROPE,.6,.06,.06,x,Math.sin(lean)*t,-1+Math.cos(lean)*t);}return s;};
-const SHAPES:Record<DeviceKind,(s:Shape)=>Shape>={
+export const SHAPES:Record<DeviceKind,(s:Shape)=>Shape>={
  ladder:s=>ladder(ladder(s,-.6,.5),.6,.62),
  mantlet:s=>{for(const x of [-1.6,0,1.6])s.box(WICKER,1.45,1.7,.12,x,.95,.2,-.18).box(DARK,.1,1.5,.1,x,.6,-.45,.75);return s;},
  pavise:s=>{for(const x of [-1.7,-.6,.6,1.7])s.box(x*x>1?'#9c3b2e':'#c9b06b',.95,1.75,.1,x,.9,.2,-.12).box(DARK,.12,1.75,.14,x,.9,.24,-.12);return s;},

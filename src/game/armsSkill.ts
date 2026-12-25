@@ -3,7 +3,8 @@ import type {Unit} from './types';
 import {SKILL_SPECS,skillAgeYears,skillPerformance,levelWord,type SkillId,type SkillRecord} from './skills';
 import {recordPractice} from './skillRuntime';
 import {unitCombatRole} from './combatDoctrine';
-import {hasShield,meetShield} from './arms/shields';
+import {hasShield,meetShield,SHIELD_RULES} from './arms/shields';
+import {hash32} from './skills';
 import {combatLevel} from './warfare';
 import {toolArm} from './toolWeapons';
 
@@ -14,9 +15,9 @@ export const ARMS_RULES={
  /** practice one arrow, one blow, one blow taken on the shield is worth, in work-seconds */arrow:14,blow:12,parry:12,
  /** what a hunter already knows of it, and what other fighting teaches */hunting:{bow:.55,spear:.4,blade:0,shield:0} as Record<ArmsSkill,number>,general:.25,
  /** years of fighting before anyone kept count */veteran:.7,
- /** most a master adds to a blow, and turns aside with a shield */blowBonus:.25,/** a practised bowman draws a heavier bow: harder and farther */bowBlow:.4,bowReach:.3,shieldBonus:.3,
+ /** most a master adds to a blow, and turns aside with a shield */blowBonus:.25,/** a practised bowman draws a heavier bow: harder and farther */bowBlow:.4,bowReach:.3,shieldBonus:.3,/** and catches more arrows with it */shieldArrows:.15,
 } as const;
-const R=ARMS_RULES;
+const R=ARMS_RULES;let shots=0;
 const performance=(u:Unit,s:SkillId)=>skillPerformance(u.skills as SkillRecord|undefined,s,skillAgeYears(u));
 /** What this person fights with, as a skill; guns ask for the same eye as a bow. */
 export function armsSkillOf(u:Unit):ArmsSkill{
@@ -37,8 +38,11 @@ export const reachOf=(u:Unit)=>u.range>=8?u.range*(1+R.bowReach*armsLevel(u,'bow
 /** A practised shield turns a blow from the front. */
 export function shieldTurns(g:Game,u:Unit,frontal:boolean,arrow=false,heavy=false):number{
  if(!frontal||!hasShield(u))return 1;
- learnArms(g,u,'shield',R.parry);const met=meetShield(u,arrow,heavy);if(met.broke&&(u.team===0||g.visibleAt(u.x,u.z)))g.addFloater(u.x,u.y+2.4,u.z,'Shield broken','#e7c08a');
- return met.past/(1+R.shieldBonus*armsLevel(u,'shield'));
+ const stops=SHIELD_RULES[u.shield!.kind].stops;learnArms(g,u,'shield',R.parry);const met=meetShield(u,arrow,heavy);if(met.broke&&(u.team===0||g.visibleAt(u.x,u.z)))g.addFloater(u.x,u.y+2.4,u.z,'Shield broken','#e7c08a');
+ const skill=armsLevel(u,'shield');
+ // An arrow sticks in the shield or finds the gap beside it; there is nothing between.
+ if(arrow)return hash32(u.id,Math.round(g.state.time*100),shots=(shots+1)%997)/4294967296<stops+R.shieldArrows*skill?0:1;
+ return met.past/(1+R.shieldBonus*skill);
 }
 /** One line for the person's card, what they are good at first: "Bow skilled · Spear practised". Beginners show only their best. */
 export function armsLine(u:Unit):string{

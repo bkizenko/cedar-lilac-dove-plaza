@@ -88,6 +88,10 @@ Every ask from Boris since 2026-12-24 morning, ordered by how much it changes th
 23y. `now` Allegiance: towns with a purpose (mining, farming, harbour), breakaways alone or in groups, leagues, colonies that part as friends; peace with tribute or land by who is winning, grievances (team-allegiance, team-siege)
 23z. `main` Arrows as a real good, shields seen and used, whole village trains in winter, discipline as a skill (team-war); sea fights by age: ramming, boarding, bows and engines on deck, oars or sails (team-sea)
 23za. `now` The leaders get further ahead, yet peoples rise and fall by rulers, climate, harvest, sickness, war (team-worldlife)
+23ze. `now` **Combat the owner plays every day (first priority):** formations that hold, veterans keep ranks, formations hit harder, a charge can strike fear (battle-field); arrows and shots miss, shooters break down hand to hand, hand guns (team-war); artillery (team-siege); tactics of every age read from the sources, docs/TACTICS.md
+23zf. `now` Commanders with promotions who pack up an army and unfold it (team-commanders)
+23zg. `now` Tutorial for someone who never played; cut the fluff (team-ui)
+23zh. `live` Battle page at a private link, rebuilt with every combat fix
 23zd. `now` Peoples settle new islands and continents by ship, by their own judgement: explore, choose a shore, send families with food, seed and animals, a harbour that links home; the player too (team-allegiance with team-sea)
 23zb. `later` Houses of nobles in later ages
 23h. `now` Deals of any size, carried by real people, carts and animals; roads between peoples (Codex)
@@ -112,3 +116,12 @@ Every ask from Boris since 2026-12-24 morning, ordered by how much it changes th
 Design: `docs/WORLD-DESIGN.md`. Every system applies to every people. No scripts or points for rulers. Few words on screen. Never weaken a test. Never touch his game tab or saves. Plans carry no durations. GitHub issue #4 is the shared inbox; Claude leads and handles releases.
 
 Older requests: `claude/MASTER-LEDGER-2026-12-05.md` and the dated request files.
+
+### Added 2026-12-25 afternoon (combat sim is the top item)
+- Battle page: choose armies first (every kind, numbers, skill), field with no village HUD. DONE, on the link.
+- Archers stand on walls, attackers climb with ladders. RUNNING (siege).
+- Light horse and lancers, charge that frightens, loose order fast and tight order slow, one click = company. RUNNING (battle).
+- No circles round people; health bar when chosen or fighting. DONE.
+- Low graphics: no detailed trees. DONE.
+- Unasked roads only between settlements. DONE, waiting for release.
+- Usage is limited: only combat lanes run; ui, speed, first person, commanders, discovery are paused.

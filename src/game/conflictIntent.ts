@@ -249,6 +249,14 @@ export function tickConflictStandDown(g:Game){
   if(u.conflictIntent==='occupy'&&!raiderGarrison(g,u)&&ended.has(u.id)&&!live.has(u.id)&&!u.captureTargetId){u.conflictIntent=undefined;queueStandDown(g,u);u.workReason='Occupation ended — returning to village work';recordConflict(g,'stood_down',u.team,1,{actorId:u.id,reason:'occupation'});continue;}
   if(u.conflictIntent==='dominate'&&!garrison.has(u.id)){u.conflictIntent=undefined;queueStandDown(g,u);u.workReason='Garrison duty ended — returning to village work';recordConflict(g,'stood_down',u.team,1,{actorId:u.id,reason:'garrison'});continue;}
   // A guard whose last prisoner was released, ransomed, integrated or died.
-  if((u.workReason==='Prisoner escort finished'||u.workReason==='Guarding prisoners in custody')&&!guarding.has(u.id)){if(u.escortId!==undefined&&g.state.units.some(p=>p.id===u.escortId&&p.hp>0&&(p as PrisonerUnit).prisoner?.phase!=='released'&&!!(p as PrisonerUnit).prisoner))continue;u.escortId=undefined;queueStandDown(g,u);u.workReason='Prisoner duty ended — returning to village work';recordConflict(g,'stood_down',u.team,1,{actorId:u.id,reason:'custody'});}
+  if((u.workReason==='Prisoner escort finished'||u.workReason==='Guarding prisoners in custody')&&!guarding.has(u.id)){
+   if(u.escortId!==undefined&&g.state.units.some(p=>p.id===u.escortId&&p.hp>0&&(p as PrisonerUnit).prisoner?.phase!=='released'&&!!(p as PrisonerUnit).prisoner))continue;
+   u.escortId=undefined;
+   // A temporary guard may already owe the stores a weapon. Starting a
+   // second stand-down would clear the civilian work saved for that return.
+   if(!u.demobilizing)queueStandDown(g,u);
+   u.workReason='Prisoner duty ended — returning to village work';
+   recordConflict(g,'stood_down',u.team,1,{actorId:u.id,reason:'custody'});
+  }
  }
 }

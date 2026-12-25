@@ -1,3 +1,5 @@
+import {GunSmokeLayer} from './gunSmokeLayer';
+import {HealthBars,inFight} from './healthBars';
 import {chosenShips} from '../game/sea/orders';
 import {boatClass} from '../game/boatClasses';
 import {AGE_TYPES} from "../game/ages/table";
@@ -18,6 +20,7 @@ import {mountOf} from '@/game/siege/riding';
 import type {Cargo} from './haul/models';
 import {SiegeRamLayer} from './siegeRams';
 import {SiegeEngineLayer} from './siegeEngines';
+import {GunLayer} from './gunLayer';
 import {SailRigs} from './sailRigs';
 import {InstanceCameraCull} from './instanceCameraCull';
 import {HousingPacketLayer} from './housingPackets';
@@ -54,7 +57,8 @@ import {HenLayer} from './henLayer';
 import {WaterVesselLayer} from './waterVesselLayer';
 import {WornGarmentLayer} from './wornGarments';
 import {WornArmorLayer} from './wornArmor';
-import {PeopleAdapter} from './peopleAdapter';
+import {battleColours,PeopleAdapter} from './peopleAdapter';
+import {WalkerHands,type WalkerPose} from './walkerHands';
 import {unitFeedbackVisible,pointerNearPerson,MAX_SELECTION_RINGS} from '../game/unitFeedback';
 import {activeRaider} from '../game/defense';
 import {admitVisibleUnits} from './unitRenderAdmission';
@@ -101,6 +105,7 @@ import {earnedHex,type PaletteAllowance} from '@/game/palette/rules';
 import {earnSkin} from './eraPalette';
 import {WonderLayer} from './wonderLayer';
 import {EngineLayer,enginesAbout} from './engineLayer';
+import {StandardLayer} from './standardLayer';
 import {HallBorders} from './hallBorders';
 import {RuinLayer} from './ruinLayer';
 import {ruinViews} from '../game/ruinsWorld';
@@ -221,6 +226,7 @@ const UNIT_TYPES: UnitType[] = [
   "rifleman",
   "fieldGun",
   "tank",
+  "gunner",
 ];
 export const BLD_TYPES: BldType[] = [
   "trainingGround","threshingFloor","fibreWorkshop","potter","kiln","smokehouse","grindingStone","oven","hearth","butcher","dryrack","tanner","tailor","snare","henhouse","vineyard","press",
@@ -451,7 +457,7 @@ export class WorldView {
   people:PeopleAdapter|null=null;
   private walkerContacts:WalkerContacts|null=null;
   private siegeRamLayer:SiegeRamLayer|null=null;
-  private siegeEngines:SiegeEngineLayer|null=null;
+  private siegeEngines:SiegeEngineLayer|null=null;private gunLayer:GunLayer|null=null;
   private waterVessels:WaterVesselLayer|null=null;
   private baskets:BasketLayer|null=null;
   private housingPackets:HousingPacketLayer|null=null;
@@ -470,8 +476,11 @@ export class WorldView {
   hoveredUnitId:number|null=null;
   /** First person: the controlled villager is not drawn for its own eye (no clipping into the head); the sim still animates and moves it. */
   hiddenUnitId:number|null=null;
+  /** The body the player is in: how high it leaps, and what its hands do before the eye. */
+  walker:WalkerPose|null=null;private walkerHands:WalkerHands|null=null;
   previewUnitIds:ReadonlySet<number>|null=null;
   rings!: THREE.InstancedMesh;
+  healthBars!: HealthBars;
   resourceRing!: THREE.Mesh<THREE.RingGeometry,THREE.MeshBasicMaterial>;
   private buildingSelection!:THREE.LineSegments<THREE.BufferGeometry,THREE.LineBasicMaterial>;
   workRings!: THREE.InstancedMesh;
@@ -483,6 +492,7 @@ export class WorldView {
   huntingStones: THREE.InstancedMesh;
   smoke: THREE.Points;
   smokeGeo: THREE.BufferGeometry;
+  gunSmoke: GunSmokeLayer;
   smokePos: Float32Array;
   smokeTexture: THREE.DataTexture;
   flames!: THREE.InstancedMesh;
@@ -751,6 +761,7 @@ export class WorldView {
     );
     this.smoke.frustumCulled=false;
     this.scene.add(this.smoke);
+    this.gunSmoke=new GunSmokeLayer(this.scene);
 
     this.rainPos = new Float32Array(520 * 3);
     this.rainGeo = new THREE.BufferGeometry();
@@ -793,6 +804,7 @@ export class WorldView {
       }),
       512,
     );
+    this.healthBars=new HealthBars(this.scene);
     this.rings.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.rings.count = 0;
     this.rings.frustumCulled = false;
@@ -1352,7 +1364,7 @@ export class WorldView {
     this.wornArmor=new WornArmorLayer(this.scene);
     this.people=new PeopleAdapter(this.scene);
     this.walkerContacts=new WalkerContacts(this.scene);
-    this.siegeRamLayer=new SiegeRamLayer(this.scene);this.siegeEngines=new SiegeEngineLayer(this.scene);
+    this.siegeRamLayer=new SiegeRamLayer(this.scene);this.siegeEngines=new SiegeEngineLayer(this.scene);this.gunLayer=new GunLayer(this.scene);
     this.waterVessels=new WaterVesselLayer(this.scene);
     this.baskets=new BasketLayer(this.scene);
     this.housingPackets=new HousingPacketLayer(this.scene);
@@ -1506,6 +1518,11 @@ export class WorldView {
   private eyePose:{x:number;y:number;z:number;yaw:number;pitch:number}|null=null;
   get inFirstPerson(){return this.eyePose!==null;}
   /** Put the camera at the eye (or back on the orbit with null). Near plane drops for eye level; far and fog stay on the draw-distance bands. */
+  /** Hands before the eye, drawn after everything else has its place. */
+  private showWalkerHands(game:Game,dt:number){
+    if(!this.walker){if(this.walkerHands)this.walkerHands.show(game,this.camera,null,dt);return;}
+    const dress=this.people?.dressOf(game,this.walker.unit.team);(this.walkerHands??=new WalkerHands(this.scene)).show(game,this.camera,this.walker,dt,dress?.look,dress?.uniform);
+  }
   setEyePose(p:{x:number;y:number;z:number;yaw:number;pitch:number}|null){
     const wasFp=this.eyePose!==null;this.eyePose=p;
     if(!!p!==wasFp){
@@ -1745,6 +1762,7 @@ export class WorldView {
 
   sync(game: Game, dt: number) {
     if (this.lost || this.disposed) return;
+    this.showWalkerHands(game,dt);
     // A worker presentation packet replaces game.state, not the world. Only
     // prime vegetation on a new/rebuilt game, never on its periodic snapshots.
     if(this.synchronizedGame!==game){this.synchronizedGame=game;this.buildingSyncIn=0;this.natureIn=0;this.biomeScene?.sync(game,this.vegetationFocus(),this.quality,1,this.treeView(true));}
@@ -1755,6 +1773,7 @@ export class WorldView {
     this.updateDay(game, dt);
     this.biomeScene?.sync(game,this.vegetationFocus(),this.quality,dt,this.treeView(false));this.biomeScene?.setTime(game.state.time);this.biomeScene?.setWind?.(game.state.weather==='storm'?.8:game.state.weather==='rain'||game.state.weather==='flood'?.25:.04);
     this.wildPlantLayer?.sync(game);
+    if(this.standards||game.state.commanders?.roster.length)(this.standards??=new StandardLayer(this.scene)).sync(game,performance.now()/1000,this.camera,team=>battleColours.get(game)?.[team]??(TEAM_STYLE[team]||TEAM_STYLE[0]).unit,this.shadowsEnabled&&this.quality!=='low');
     if(game.state.fires){this.fireLayer??=new FireLayer(this.scene);this.fireLayer.sync(game,performance.now()/1000,this.camera,this.quality,(id,n)=>this.carvedLayer?.surfaceOf(id,n)??null);}else if(this.fireLayer){this.fireLayer.dispose();this.fireLayer=null;}
     this.syncNature(game);
     this.syncWildlife(game);
@@ -1763,13 +1782,14 @@ export class WorldView {
     this.carvedLayer?.animate(game.state.paused?0:dt);
     this.syncUnits(game);
     this.walkerContacts?.end();
-    this.siegeRamLayer?.sync(game,this.camera,this.quality,this.shadowsEnabled);this.siegeEngines?.sync(game,this.camera,this.quality,this.shadowsEnabled);
+    this.siegeRamLayer?.sync(game,this.camera,this.quality,this.shadowsEnabled);this.siegeEngines?.sync(game,this.camera,this.quality,this.shadowsEnabled);this.gunLayer?.sync(game,this.camera,this.quality,this.shadowsEnabled);
     this.syncTrails(game);
     this.syncCargo(game);
     this.syncRiverboatMeshes(game);
     this.syncGhost(game);
     this.syncArrows(game);
     this.syncSmoke(game, dt);
+    this.gunSmoke.sync(game,this.look);
     this.timeU.value = game.state.time;
     this.syncFow(game);
     this.syncRain(game, dt);
@@ -2365,7 +2385,7 @@ export class WorldView {
     layer.sync(ruinViews(game),this.camera.position,(x,z)=>game.height(x,z));
   }
   /** Planes, rockets and tanks (eras after steam); nothing is built until the first one exists. */
-  private engineLayer:EngineLayer|null=null;
+  private engineLayer:EngineLayer|null=null;private standards:StandardLayer|null=null;
   private wonderLayer:WonderLayer|null=null;
   /** Wonders (state.wonders) drawn through the owner's skin; nothing is built until a record exists. */
   private syncWonders(game:Game){
@@ -2628,7 +2648,7 @@ export class WorldView {
     const pickedShips=chosenShips(game);
     this.rings=ensureInstanceCapacity(this.scene,this.rings,feedback+pickedShips.length+Math.max(game.selectedCritter?1:0,game.selectedCritters.length));
     if(this.farmToolMesh)this.farmToolMesh=ensureInstanceCapacity(this.scene,this.farmToolMesh,toolCount);
-    let ri = 0, tools = 0;
+    let ri = 0, tools = 0;this.healthBars.begin(this.camera);
     for (const t of UNIT_TYPES) {
       const old = this.unitMeshes.get(t);
       if (!old){this.unitInstanceOwners.set(t,[]);continue;}
@@ -2677,7 +2697,7 @@ export class WorldView {
         );
         _m.compose(_p, _q, _s);
         mesh.setMatrixAt(i, _m);
-        const garmentCondition=u.garment?.condition??0,rigDrew=rigPeople?.active&&rigPeople.write(u,[_s.x,(u.type==="leader"?(afloat?1.3:1.65)*1.18:(afloat?1.3:1.65))*(u.stature||1)*st.sy,_s.z],afloat?bob:0,site?Math.atan2(site.x-u.x,site.z-u.z):u.facing,garmentCondition>0?.64+.36*Math.min(1,garmentCondition):1);
+        const garmentCondition=u.garment?.condition??0,rigDrew=rigPeople?.active&&rigPeople.write(u,[_s.x,(u.type==="leader"?(afloat?1.3:1.65)*1.18:(afloat?1.3:1.65))*(u.stature||1)*st.sy,_s.z],afloat?bob:this.walker?.unit===u?this.walker.lift:0,site?Math.atan2(site.x-u.x,site.z-u.z):u.facing,garmentCondition>0?.64+.36*Math.min(1,garmentCondition):1);
         if(!rigDrew){this.wornGarments?.write(game,u,_m);this.wornArmor?.write(game,u,_m);}
         this.waterVessels?.write(game,u,_m);
         this.baskets?.write(game,u,_m);
@@ -2691,17 +2711,8 @@ export class WorldView {
           _c.offsetHSL(((u.tint || 0) - 0.5) * 0.12, 0.04, ((u.stature || 1) - 1) * 0.12);
           mesh.setColorAt(i, _c);
         }
-        if (ri < MAX_SELECTION_RINGS && !(u.boat?.phase==='aboard'&&u.id!==this.hoveredUnitId) && unitFeedbackVisible(u,this.hoveredUnitId,true,this.previewUnitIds,raidRings.has(u.id)) && ri < instCap(this.rings)) {
-          const bright=u.id===this.hoveredUnitId||!!this.previewUnitIds?.has(u.id),pulse=1+.05*Math.sin(game.state.time*5+u.id);
-          _c.set(u.team===3||raidRings.has(u.id)?(bright?'#ffb1a0':'#ee665d'):(bright?'#fff6d0':'#e8c878'));this.rings.setColorAt(ri,_c);
-          _p.set(u.x, u.y + 0.05, u.z);
-          _e.set(-Math.PI / 2, 0, 0);
-          _q.setFromEuler(_e);
-          _s.set(u.r * 1.6*pulse, u.r * 1.6*pulse, 1);
-          _m.compose(_p, _q, _s);
-          this.rings.setMatrixAt(ri, _m);
-          ri++;
-        }
+        // Nobody stands in a circle: a chosen person, and anyone in a fight, has a bar overhead.
+        if(!(u.boat?.phase==='aboard'&&u.id!==this.hoveredUnitId)){const chosen=unitFeedbackVisible(u,this.hoveredUnitId,true,this.previewUnitIds,raidRings.has(u.id));if(chosen||inFight(u))this.healthBars.put(u,chosen,u.id===this.hoveredUnitId);}
       }
       // Rigged bodies still use the legacy CPU matrices for picking, but never draw these proxies.
       publishInstances(mesh,n,!rigPeople?.active);
@@ -2750,7 +2761,7 @@ export class WorldView {
       }
       positions.needsUpdate=true;this.resourceRing.position.set(marker.x,0,marker.z);
     }
-    publishInstances(this.rings,ri);
+    publishInstances(this.rings,ri);this.healthBars.end();
 
     let wi = 0;
     const wcap = instCap(this.workRings);
@@ -3661,10 +3672,10 @@ export class WorldView {
     this.penFences?.dispose();this.penFences=null;this.hens?.dispose();this.hens=null;
     this.wornGarments?.dispose();this.wornGarments=null;
     this.wornArmor?.dispose();this.wornArmor=null;
-    this.people?.dispose();this.people=null;this.haul?.dispose();this.haul=null;
+    this.people?.dispose();this.people=null;this.haul?.dispose();this.haul=null;this.walkerHands?.dispose();this.walkerHands=null;
     this.walkerContacts?.dispose();this.walkerContacts=null;
     this.animals?.dispose();this.animals=null;this.fishAdapter?.dispose();this.fishAdapter=null;
-    this.siegeRamLayer?.dispose();this.siegeRamLayer=null;this.siegeEngines?.dispose();this.siegeEngines=null;
+    this.siegeRamLayer?.dispose();this.siegeRamLayer=null;this.siegeEngines?.dispose();this.siegeEngines=null;this.gunLayer?.dispose();this.gunLayer=null;
     this.housingPackets?.dispose();this.housingPackets=null;
     this.bridgePiers?.dispose();this.bridgePiers=null;this.forcesScene?.dispose();this.forcesScene=null;
     this.draftCarts?.dispose();this.draftCarts=null;
@@ -3700,8 +3711,10 @@ export class WorldView {
       this.arrows,
       this.huntingStones,
       this.smoke,
+      ...this.gunSmoke.meshes,
       this.floaters,
       this.rings,
+      this.healthBars.mesh,
       this.resourceRing,
       this.buildingSelection,
       this.trailMesh,
@@ -3756,7 +3769,7 @@ export class WorldView {
       (meshes.roof.material as THREE.Material).dispose();
     }
     if(this.lawnGlow){const glow=this.lawnGlow.material as THREE.MeshBasicMaterial;glow.map?.dispose();glow.dispose();this.lawnGlow=undefined;}
-    this.carvedLayer?.dispose();this.carvedLayer=null;this.wonderLayer?.dispose();this.wonderLayer=null;this.engineLayer?.dispose();this.engineLayer=null;this.ruinLayer?.dispose();this.ruinLayer=null;this.carvedOwners.clear();
+    this.carvedLayer?.dispose();this.carvedLayer=null;this.wonderLayer?.dispose();this.wonderLayer=null;this.engineLayer?.dispose();this.engineLayer=null;this.standards?.dispose();this.standards=null;this.ruinLayer?.dispose();this.ruinLayer=null;this.carvedOwners.clear();
     this.bldMeshes.clear();this.buildingInstances.clear();
     this.unitMeshes.clear();this.unitInstanceOwners.clear();
     this.haulageMeshes.clear();
@@ -3789,7 +3802,7 @@ export class WorldView {
       /* already torn down */
     }
     this.buildingSelection.geometry.dispose();this.buildingSelection.material.dispose();
-    this.smokeTexture.dispose();
+    this.smokeTexture.dispose();this.gunSmoke.dispose();
     (this.smoke.material as THREE.PointsMaterial).dispose();
     this.smokeGeo.dispose();
     disposeBuildingSurfaceTextures(Object.values(this.mats));

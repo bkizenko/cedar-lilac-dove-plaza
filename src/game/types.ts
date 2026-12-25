@@ -6,8 +6,9 @@ import type {PrisonerCustody} from './captivity';
 import type {ConflictJournal} from './conflictMetrics';
 import type {FarmToolKind,FarmToolWork} from "./farmTools";
 import type {HaulageKind,HaulageWork} from "./haulage";
+import type {HorseKind} from "./horseKinds";
 export type UnitType =
-  "worker" | "spearman" | "archer" | "swordsman" | "cavalry" | "leader" | "warden" | "ranger" | "hoplite" | "pikeman" | "arquebusier" | "rifleman" | "fieldGun" | "tank";
+  "worker" | "spearman" | "archer" | "swordsman" | "cavalry" | "leader" | "warden" | "ranger" | "hoplite" | "pikeman" | "arquebusier" | "rifleman" | "fieldGun" | "tank" | "gunner";
 
 export type BldType =
   | "trainingGround" | "threshingFloor" | "fibreWorkshop" | "potter" | "kiln" | "smokehouse" | "grindingStone" | "oven" | "hearth" | "butcher" | "dryrack" | "tanner" | "tailor" | "snare" | "henhouse" | "vineyard" | "press"
@@ -229,6 +230,7 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   id: number;
   kind: "unit";
   type: UnitType;
+  /** what kind of horseman: none is an ordinary rider */horse?:HorseKind;
   team: number;
   x: number;
   y: number;
@@ -260,6 +262,10 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   massRaidTarget?: number;
   /** Marches in the host of this campaign (campaign/host.ts): under its commander's orders until the campaign ends. */
   host?: number;
+  /** the piece this person serves (guns/) */
+  gunId?: number;
+  /** on a wall, or on the way up (wallTop.ts) */
+  wallStand?: import('./wallTop').WallStand;
   enslavedFrom?: number;
   /** A person from a conquered society: the tribe's name shows after theirs for one more generation (gen 0 = the captured, 1 = their children). `rebel` marks people spared after conquest who may rise later. */
   originTribe?: { name: string; gen: 0 | 1; rebel?: boolean };
@@ -364,7 +370,7 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   hullRecovery?:import('./hullLossRecovery').HullLossRecovery;
   boat?: {id:number;phase:'boarding'|'aboard'|'landing';x?:number;z?:number};
   plantingWork?: {treeId:number;progress:number};
-  /** arrows in the quiver; not counted yet = full */arrows?:number;/** the bow put by while a knife is out */bowAside?:import('./arms/quiver').BowAside;shield?:import('./arms/shields').Shield;
+  /** arrows in the quiver; not counted yet = full */arrows?:number;/** which hand gun; the usual one of the age until named */firearm?:import('./arms/firearms').FirearmKind;/** the bow put by while a knife is out */bowAside?:import('./arms/quiver').BowAside;shield?:import('./arms/shields').Shield;
   weaponWork?: {kind: "spear" | "bow" | "blade" | "arrows" | "shield"; material?:import('./arms/goods').ShieldKind; progress:number; duration:number; workplace:number; paused?:boolean};
   combatXP?: number;
   target: Unit | Building | null;
@@ -769,6 +775,10 @@ export type GameState = {
   /** what each people learned of taking towns: tries and wins by plan (campaign/tactics.ts) */
   warLessons?:Record<string,import('./campaign/tactics').Lessons>;
   reliefs?:import('./campaign/relief').Relief[];
+  /** scaling ladders of a fight (wallTop.ts) */
+  ladders?:import('./wallTop').Ladders;
+  /** artillery (guns/) */
+  guns?:import('./guns/state').Guns;
   warAccounts?:import('./campaign/account').WarAccount[];
   towerPlacement?:import('./towerPlatforms').TowerPlatform;
   fibre?:import('./fibre').FibreState;

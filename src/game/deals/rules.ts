@@ -6,6 +6,7 @@ import type {GoodKind} from '../tradeNeeds';
 import {partnerTradeIntel} from '../tradeIntel';
 import {historyOf} from '../societyRuntime';
 import {isRivalTeam} from '../factions';
+import {bentOnWar} from '../invasionModifiers';
 
 const pending={
 
@@ -27,6 +28,8 @@ export function treatyIssue(g:Game,from:number,to:number,q:Treaty){
  if(!g.tribe(from)?.alive||!g.tribe(to)?.alive)return 'Choose two living peoples.';
  const rival=from===0?g.tribe(to):to===0?g.tribe(from):undefined;
  if(rival?.ally||rival?.tribute||rival?.peaceTerm==='puppet')return 'We already have a binding agreement.';
+ if(bentOnWar(g,from,to))return 'We are bound for war with them.';
+ if(bentOnWar(g,to,from))return 'They will promise nothing now.';
  if(!g.isFoe(from,to)){
   if(q.kind==='peace')return 'There is no war to end.';
   if(societyRelation(g,from,to).peaceUntil>g.state.time)return 'Our truce still holds.';

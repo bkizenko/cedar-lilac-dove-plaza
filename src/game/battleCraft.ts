@@ -8,6 +8,8 @@ export const PLAIN_CRAFT:Readonly<Craft>=Object.freeze({wingShare:.22,wingFoot:2
 type Look={mine:HostArms;theirs:HostArms;all:number;foes:number;odds:number;shooters:number;theirShooters:number};
 type Lesson={id:string;/** learned by this age */from:number;/** and overtaken in this one */until?:number;/** plain words for the panels */says:string;/** 0..1: how far this field asks for it */when:(l:Look)=>number;does:Partial<Record<keyof Craft,{to:number}|{by:number}>>};
 const part=(n:number,of:number)=>of>0?n/of:0,ramp=(v:number,lo:number,hi:number)=>Math.max(0,Math.min(1,(v-lo)/(hi-lo)));
+/** How far they out-shoot us. (Measured, 32 fights of 38 foot against 20 foot and 24 bows: a heavy wing and a front that waits farther off under the arrows did better in 8, without them in 15.) */
+const underBows=(l:Look)=>ramp(l.theirShooters-l.shooters,2,10);
 export const LESSONS:readonly Lesson[]=[
  // small bands: a shower of arrows, a rush, and nobody dies for a lost day
  {id:'rush',from:0,until:2,says:'Loose what you have, then rush them together; go home while you still can',when:()=>1,does:{wingFoot:{to:16},wingShare:{to:.15},reserveShare:{to:0},shoot:{to:8},lost:{to:.75}}},
@@ -15,8 +17,8 @@ export const LESSONS:readonly Lesson[]=[
  {id:'arrowsFirst',from:1,says:'Bows before blades, as long as theirs are fewer',when:l=>ramp(part(l.shooters,l.all),.2,.45)*ramp(l.shooters-l.theirShooters,0,6),does:{shoot:{by:1.5},better:{to:1.05}}},
  {id:'lateHelp',from:1,says:'A body that comes late can save a day that was lost',when:l=>ramp(l.all,30,50),does:{reserveShare:{to:.16},reserveFoot:{to:28}}},
  // ranks of spears
- {id:'strongWing',from:2,says:'Mass the best on one wing and let the other hang back',when:l=>ramp(l.odds,.65,.85)*(1-ramp(l.odds,1.3,1.8)),does:{wingShare:{to:.34},wingOut:{to:9},pin:{by:1.15}}},
- {id:'throughTheArrows',from:2,says:'Against bows do not stand: cross the last ground at a run',when:l=>ramp(l.theirShooters-l.shooters,2,10),does:{shoot:{to:2},pin:{by:1.2},close:{to:16}}},
+ {id:'strongWing',from:2,says:'Mass the best on one wing and let the other hang back',when:l=>ramp(l.odds,.65,.85)*(1-ramp(l.odds,1.3,1.8))*(1-underBows(l)),does:{wingShare:{to:.34},wingOut:{to:9},pin:{by:1.15}}},
+ {id:'throughTheArrows',from:2,says:'Against bows do not stand: cross the last ground at a run',when:l=>underBows(l),does:{shoot:{to:2}}},
  {id:'horseRound',from:3,says:'Beat their horse first, then ride into the back of their foot',when:l=>ramp(part(l.mine.riders,l.all),.08,.22)*ramp(l.mine.riders-l.theirs.riders,0,6),does:{wingShare:{to:.14},wingOut:{to:21},pin:{by:1.1}}},
  {id:'bothArms',from:3,says:'Let the middle give and close on them from the sides',when:l=>ramp(l.all,36,60)*ramp(part(l.mine.riders,l.all),.1,.25)*(1-ramp(l.odds,1.2,1.7)),does:{wingShare:{to:.36},wingOut:{to:17},reserveShare:{by:.6}}},
  {id:'lines',from:3,says:'Never send in everyone: fresh people in the second line decide it',when:l=>ramp(l.mine.foot,24,40),does:{reserveShare:{to:.24},reserveFoot:{to:24},lost:{by:.9}}},

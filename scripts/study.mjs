@@ -2,7 +2,7 @@
  *  args: seed years arm(think|random|idle) out.jsonl [wallMinutes] [yearSeconds]
  *  arm: how rivals choose. "random" and "idle" are the controls: if thinking does not beat them in the same world, it is not thinking. */
 import {appendFileSync,writeFileSync} from 'node:fs';
-import {gzipSync} from 'node:zlib';import {encodeGame} from '../src/game/persistence.ts';import {calendar} from '../src/game/settlement.ts';
+import {gzipSync} from 'node:zlib';import {encodeGame,decodeGame} from '../src/game/persistence.ts';import {calendar} from '../src/game/settlement.ts';
 import {Game} from '../src/game/sim.ts';
 import {enableWildCraft} from '../src/game/wildCraft.ts';
 import {applyEngineCommand} from '../src/game/engineDispatch.ts';
@@ -44,8 +44,9 @@ for(const t of g.state.tribes)if(t&&t.id!==3&&t.alive){const c=g.campOf(t.id);pu
 // every war: who became whose enemy and what in the game did it; each campaign from its first scout to its end, with what it cost; and, twice a year, why each people is not at war.
 PEACE_LOG.made=(q,s)=>put({e:'treaty',y:at(),who:nm(q.to),from:nm(q.from),terms:Object.keys(q).filter(k=>['pay','tribute','town'].includes(k)).join('+')||'stop',stood:+s.toFixed(2)});
 HOSTILITY.seen=(a,b)=>put({e:'enemies',y:at(),t:a,who:nm(a),other:nm(b),by:(new Error().stack??'').split('\n').slice(2,9).map(l=>/at (?:Module\.|_?Game\.)?([\w.$]+) .*\/([\w-]+)\.ts/.exec(l)).filter(Boolean).map(m=>m[2]+'.'+m[1]).filter(x=>!/societyRelations/.test(x)).slice(0,4)});
-const campaigns=new Map();let asked=0;
+const campaigns=new Map();let asked=0,scoutLook=0;
 function wars2(s,before,now){
+ if(s.time>=scoutLook){scoutLook=s.time+60;for(const c of s.rivalInvasion?.campaigns??[])if(c.phase==='scouting'){const u=s.units.find(u=>u.id===c.scoutId),h=s.buildings.find(b=>b.id===c.hallId);put({e:'scout',y:at(),id:c.id,t:c.team,n:c.scouts??1,saw:!!c.survey,...(u?{hp:Math.round(u.hp),left:h?Math.round(Math.hypot(u.x-h.x,u.z-h.z)):undefined,home:Math.round(Math.hypot(u.x-g.campOf(c.team).x,u.z-g.campOf(c.team).z)),o:u.order,why:(u.workReason??'').slice(0,60),at:u.target&&(u.target.type??u.target.kind),stuck:Math.round(u.stuckT??0),em:u.emergency?.kind}:{gone:true})});}}
  for(const c of s.rivalInvasion?.campaigns??[]){let w=campaigns.get(c.id);if(!w)campaigns.set(c.id,w={phase:'',lost:0,killed:0,walls:0,hp:0});
   if(['marching','siege'].includes(c.phase))for(const [id,u] of before)if(!now.has(id)&&u.hp<=0){if(c.armyIds.includes(id))w.lost++;else if(u.team===c.target)w.killed++;}
   if(w.phase!==c.phase){w.phase=c.phase;const forts=s.buildings.filter(b=>b.team===c.target&&b.hp>0&&['palisade','stonewall','gate'].includes(b.type)&&Math.hypot(b.x-c.x,b.z-c.z)<90).length;
@@ -63,6 +64,8 @@ function watchRaids(s){if(s.time<raidLook)return;raidLook=s.time+5;
  for(const h of s.buildings){if(h.type!=='townhall'||h.hp<=0||h.team===3||!g.tribe(h.team)?.alive)continue;let n=0,by=-1;for(const u of s.units)if(u.hp>0&&u.team!==h.team&&!u.prisoner&&!u.visit&&!u.envoy&&u.type!=='worker'&&u.type!=='leader'&&Math.hypot(u.x-h.x,u.z-h.z)<60&&g.isFoe(h.team,u.team)){n++;by=u.team;}
   const r=raids.get(h.id);if(n){const pop=g.popNow(h.team);if(!r)raids.set(h.id,{from:s.time,last:s.time,most:n,by,pop,t:h.team,food:g.tribe(h.team).food,closed:fortOf(h.team)?.[0]?.closed??0});else{r.last=s.time;r.most=Math.max(r.most,n);}}
   else if(r&&s.time-r.last>40){raids.delete(h.id);put({e:'raid',y:+(r.from/Y).toFixed(2),t:r.t,who:nm(r.t),by:nm(r.by),men:r.most,seconds:Math.round(r.last-r.from),closed:r.closed,people:[r.pop,g.popNow(r.t)],food:[Math.round(r.food),Math.round(g.tribe(r.t).food)],hall:h.team===r.t&&h.hp>0});}}}
+// a save is only worth something if the game opens it again: try, at the end of every world as well
+const opened=()=>{const text=JSON.stringify(encodeGame(g));try{decodeGame(JSON.parse(text));}catch(err){put({e:'save refused',y:at(),text:String(err).slice(0,300)});}return text;};
 const spent={},got={},carried=new Map();let span=0,nextLook=0,kept=0;
 function larder(s,dt){const us=s.units.filter(u=>u.team===0&&u.hp>0);span+=dt;
  for(const u of us){const n=u.node,k=u.productionProjectId?'craft':n?.type==='farm'?'field':u.order==='gather'?'g-'+(u.job??'?')+':'+(n?.kind??n?.species??n?.type??''):u.order+':'+String(u.workReason??'').replace(/[0-9%·].*/,'').slice(0,40);spent[k]=(spent[k]??0)+dt;
@@ -70,7 +73,7 @@ function larder(s,dt){const us=s.units.filter(u=>u.team===0&&u.hp>0);span+=dt;
  if(s.time<nextLook)return;nextLook=s.time+Y/4;const t=g.tribe(0),r=reserveSeconds(g,0),top=o=>trim(Object.fromEntries(Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,16).map(([k,v])=>[k,v])));
  put({e:'larder',y:at(),phase:calendar(g).phase,pop:us.length,kids:us.filter(u=>u.maturesAt>s.time).length,food:Math.round(t.food),seeds:Math.round(t.seeds||0),reserve:Math.round(r),hands:top(Object.fromEntries(Object.entries(spent).map(([k,v])=>[k,v/Math.max(1e-9,span)]))),brought:top(got),fields:s.buildings.filter(b=>b.team===0&&b.type==='farm'&&b.hp>0).map(b=>trim({b:b.build,soil:b.soil??b.fertility,...(b.crop??{}),type:b.cropType}))});
  for(const o of [spent,got])for(const k in o)delete o[k];span=0;
- if(kept<2&&us.length>14&&r<(kept?70:160)&&s.time>2.5*Y){kept++;try{put({e:'save',y:at(),reserve:Math.round(r),gz:gzipSync(JSON.stringify(encodeGame(g)),{level:9}).toString('base64')});}catch(err){put({e:'save refused',y:at(),text:String(err).slice(0,300)});}}}
+ if(kept<2&&us.length>14&&r<(kept?70:160)&&s.time>2.5*Y){kept++;try{put({e:'save',y:at(),reserve:Math.round(r),gz:gzipSync(opened(),{level:9}).toString('base64')});}catch(err){put({e:'save refused',y:at(),text:String(err).slice(0,300)});}}}
 // raiders: who sets out against which town and how it ends, and every bargain
 import {toolArm} from '../src/game/toolWeapons.ts';
 const onRoad=new Map(),paidNow=new Map();let lookAt=0;
@@ -87,6 +90,16 @@ function raiders(s){for(const b of bandsOf(g)){const r=b.raid,o=onRoad.get(b.id)
   if(r){let c=onRoad.get(b.id);if(!c){const first=s.buildings.find(x=>x.type==='townhall'&&x.team===r.team&&x.hp>0)?.id;onRoad.set(b.id,c={r,team:r.team,hall:r.hall,capital:first===r.hall,aim:r.aim});put({e:'raid out',y:at(),band:b.name,t:r.team,who:nm(r.team),town:r.hall,capital:c.capital,aim:r.aim,sent:r.sent,by:r.by,sea:s.units.some(u=>u.raiderBand===b.id&&u.frontierArrival?.sea),people:bandStrength(g,b),offer:r.offer?.kind,demand:r.offer?.demand});}Object.assign(c,{sent:r.sent,home:r.home,got:Math.round(r.got),took:r.took});}
   for(const d of b.dealings){const k=b.id+':'+d.team;if((paidNow.get(k)??0)!==d.paid){paidNow.set(k,d.paid);put({e:'raiders paid',y:at(),band:b.name,t:d.team});}}
   for(const j of b.jobs){const k=b.id+':'+j.by+':'+j.until;if(!paidNow.has(k)){paidNow.set(k,1);put({e:'raiders hired',y:at(),band:b.name,by:j.by,against:j.against,price:Math.round(j.price)});}}}}
+// what every pair of hands did, in every people, four times a year; and which pieces keep a nearly finished wall open, with one save to look at.
+const busy=new Map();let busySpan=0,busyNext=Y/4,wallNext=0,wallSaves=0;const nearly=new Map();
+function watchHands(s,dt){busySpan+=dt;for(const u of s.units){if(u.team===3||u.hp<=0||u.type==='leader'||u.maturesAt>s.time)continue;const n=u.node,k=u.productionProjectId?'craft:'+(s.production?.projects.find(p=>p.id===u.productionProjectId)?.recipe):n?.type==='farm'?'field':u.order==='gather'?'g-'+(u.job??'?')+':'+(n?.kind??n?.species??n?.type??''):u.order+':'+String(u.workReason??'').replace(/[0-9%·].*/,'').slice(0,40);let m=busy.get(u.team);if(!m)busy.set(u.team,m={});m[k]=(m[k]??0)+dt;}
+ if(s.time>=busyNext){busyNext+=Y/4;for(const [t,m] of busy){const T=g.tribe(t);if(!T?.alive)continue;put({e:'hands',y:at(),t,pop:g.popNow(t),beds:g.popCap(t),food:Math.round(T.food),reserve:Math.round(reserveSeconds(g,t)),wood:Math.round(T.wood),stone:Math.round(T.stone),line:foresightOf(g,t)?.line,did:trim(Object.fromEntries(Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,18).map(([k,n])=>[k,n/busySpan])))});}busy.clear();busySpan=0;}
+ if(s.time<wallNext)return;wallNext=s.time+30;
+ for(const t of s.tribes){const r=t&&t.alive&&t.id!==3&&s.mind?.teams?.[t.id]?.ring;if(!r?.started)continue;const st=ringStatus(g,t.id,r),key=t.id+':'+r.cells.length;if(st.closed<.85||st.closed>=1){nearly.delete(t.id);continue;}
+  const was=nearly.get(t.id);if(!was||was.closed!==st.closed||was.key!==key){nearly.set(t.id,{closed:st.closed,key,at:s.time});continue;}if(was.told||s.time-was.at<300)continue;was.told=true;
+  const why={};for(const c of r.cells){if(c.k==='n')continue;const b=s.buildings.find(b=>b.team===t.id&&b.hp>0&&['palisade','stonewall','gate'].includes(b.type)&&Math.round(b.x/4)===Math.round(c.x/4)&&Math.round(b.z/4)===Math.round(c.z/4));if(b&&g.finished(b))continue;const w=c.k+': '+(b?`site at ${Math.round((b.build||0)*100)}%${b.plannedCost?' unpaid':''}${b.sitePreparation&&!b.sitePreparation.completedAt?' clearing '+b.sitePreparation.resources.length:''} hands ${s.units.filter(u=>u.node===b||u.sitePreparationId===b.id).length}`:g.placementIssue(c.k==='g'?'gate':'palisade',c.x,c.z,t.id)??'free');why[w]=(why[w]??0)+1;}
+  put({e:'wall stands open',y:at(),t:t.id,who:t.name,closed:+st.closed.toFixed(3),cells:r.cells.length,wood:Math.round(t.wood),reserve:Math.round(reserveSeconds(g,t.id)),pop:g.popNow(t.id),why,line:foresightOf(g,t.id)?.line});
+  if(wallSaves<1){wallSaves++;try{put({e:'wall save',y:at(),t:t.id,gz:gzipSync(opened(),{level:9}).toString('base64')});}catch{}}}}
 try{while(g.state.time<years*Y){
  if(performance.now()-t0>wall){ended='wall';break;}
  if(g.state.encounter)applyEngineCommand(g,{kind:'answer-encounter',choice:'observe'});g.state.paused=false;const before=new Map(g.state.units.map(u=>[u.id,u])),was=g.state.time;g.step(1/30);const s=g.state,now=new Set();
@@ -95,6 +108,7 @@ try{while(g.state.time<years*Y){
   for(const [id,a] of live)if(!beasts.has(id))add(lostBeasts,a.team,a.born>was-1?'+born':'+came',1);beasts=live;}
  watchRaids(s);watchRaid(s);
  if(Math.floor(s.time/5)!==Math.floor(was/5))for(const b of s.buildings)if(b.type==='pen'&&b.hp>0){if(b.grazing?.phase==='grazing')outside.set(b.team,Math.max(outside.get(b.team)??0,b.grazing.animals.length));const why=grazingReport(g,b).reason.replace(/^\d.*/,'out');if(why)add(stay,b.team,why,5/Y);}
+ watchHands(s,s.time-was);
  for(const u of s.units){now.add(u.id);if(!before.has(u.id)&&u.team!==3)of(u.team).came++;if(u.team===3||u.hp<=0)continue;let L=life.get(u.id);if(!L)life.set(u.id,L={came:at(),born:u.maturesAt!==undefined,did:{},tools:{}});const dt=s.time-was,k=u.job??u.order??'idle',tool=u.farmTool??'none';L.did[k]=(L.did[k]??0)+dt;L.tools[tool]=Math.round((L.tools[tool]??0)+dt);for(const w of Object.values(u.workTools??{}))if(w?.left>0)L.tools[w.id]=Math.round((L.tools[w.id]??0)+dt);add(work,u.team,k,dt);}
  for(const t of s.tribes)if(t&&t.id!==3&&t.alive){const now=goodsOf(t),old=stock.get(t.id);if(old)for(const k of new Set([...Object.keys(now),...Object.keys(old)])){const d=(now[k]??0)-(old[k]??0);if(d>1e-6)add(flow,t.id,'+'+k,d);else if(d<-1e-6)add(flow,t.id,'-'+k,-d);}stock.set(t.id,now);}
  wars2(s,before,now);
@@ -112,4 +126,5 @@ try{while(g.state.time<years*Y){
   flush();}
 }}catch(err){ended='error';put({e:'error',y:at(),text:String(err?.stack??err).slice(0,900)});}
 for(const u of g.state.units)if(u.team!==3&&u.hp>0)obit(g.state,u,'still living');
+try{opened();}catch(err){put({e:'save refused',y:at(),text:String(err).slice(0,300)});}
 put({e:'end',y:at(),why:ended,wallSeconds:Math.round((performance.now()-t0)/1000),halls:g.state.buildings.filter(b=>b.type==='townhall'&&b.hp>0&&b.pastTeams).map(b=>[...b.pastTeams,b.team])});flush();

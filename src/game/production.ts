@@ -62,7 +62,8 @@ import type {Game} from './sim';
 import type {Unit,Building,GameState,BldType,FoodKind} from './types';
 import {isDependent,reserveSeconds} from './settlement';
 import {hasTaskCommitment} from './workCommitments';
-import {supplyDrops,supplyApproach,supplyReached,atSupplyDrop} from './campAnchor';
+import {supplyDrops,supplyApproach,supplyReached,atSupplyDrop,reachedSupplyDrop} from './campAnchor';
+import {recordCargoDelivery} from './simulationEvents';
 import {craftingEffort} from './crafting';
 import {receiveFood,cooksFirst,foodInventory,takeFoodLot,FOOD_KINDS,FOOD_NOURISHMENT,FOOD_NAMES} from './pantry';
 import {recordLocalFood} from './settlements/economy';
@@ -538,10 +539,20 @@ export function availableThreshingFloor(g:Game,u:Unit){
 }
 export function deliverProductionCargo(g:Game,u:Unit,floor?:Building){
  if(floor&&(u.husbandryWork?.beddingUnits||0)>0)return false;
- if(floor ? floor.team!==u.team||floor.type!=='threshingFloor'||!g.finished(floor)||!g.buildingWorkReached(u,floor) : !atCache(g,u))return false;const stock=items(g,u.team),incoming=sum(u.itemCargo||{})+(u.rawHuntMeat?u.carry:0);if(incoming>0&&storedItemUnits(g,u.team)+(packedItemStorageUnits(u.itemCargo||{})+(u.rawHuntMeat?itemPackedLiters('rawMeat',u.carry)/INVENTORY_VOLUME_RULES.litersPerStorageUnit:0))+cachedProductionUnits(g,u.team)+cerealReservedMaterials(g,u.team)>itemCapacity(g,u.team)+INVENTORY_VOLUME_RULES.comparisonEpsilonUnits&&!canLeaveHarvestOutside(g,u)&&!canLeaveLooseMaterialsOutside(g,u)){u.workReason='Material cache full; keeping the carried materials';return false;}recordPenBeddingCargoReturn(g,u,u.itemCargo?.straw||0);recordCerealDelivery(g,u);if((u.itemCargo?.grainSheaves||0)>0)recordBasketDelivery(g,u,'food',u.itemCargo!.grainSheaves!);const fibre=u.itemCargo?.plantFibre||0;for(const[k,n]of Object.entries(u.itemCargo||{})){
+ const destination=floor??reachedSupplyDrop(g,u);
+ if(!destination||floor&&(floor.team!==u.team||floor.type!=='threshingFloor'||!g.finished(floor)||!g.buildingWorkReached(u,floor)))return false;
+ const stock=items(g,u.team),incoming=sum(u.itemCargo||{})+(u.rawHuntMeat?u.carry:0);if(incoming>0&&storedItemUnits(g,u.team)+(packedItemStorageUnits(u.itemCargo||{})+(u.rawHuntMeat?itemPackedLiters('rawMeat',u.carry)/INVENTORY_VOLUME_RULES.litersPerStorageUnit:0))+cachedProductionUnits(g,u.team)+cerealReservedMaterials(g,u.team)>itemCapacity(g,u.team)+INVENTORY_VOLUME_RULES.comparisonEpsilonUnits&&!canLeaveHarvestOutside(g,u)&&!canLeaveLooseMaterialsOutside(g,u)){u.workReason='Material cache full; keeping the carried materials';return false;}recordPenBeddingCargoReturn(g,u,u.itemCargo?.straw||0);recordCerealDelivery(g,u);if((u.itemCargo?.grainSheaves||0)>0)recordBasketDelivery(g,u,'food',u.itemCargo!.grainSheaves!);const fibre=u.itemCargo?.plantFibre||0;for(const[k,n]of Object.entries(u.itemCargo||{})){
  if(k==='grainSheaves'||k==='roughGrain')mixStoredCerealAge(g.tribe(u.team),k,stock[k]||0,n!,g.state.time);
  if(k==='copperMetal'||k==='ironMetal')g.tribe(u.team)[k==='copperMetal'?'copper':'iron']+=n!;else add(stock,k as ItemKind,n!);
-}if(fibre){recordBasketDelivery(g,u,'fibre',fibre);recordFibreDelivery(g,u,fibre);}u.itemCargo=undefined;if(u.rawHuntMeat&&u.carryType==='food'&&u.carryFood==='meat'){add(stock,'rawMeat',u.carry);u.carry=0;u.carryType=null;u.carryFood=undefined;u.rawHuntMeat=undefined;capRawMeatStock(g,u.team);capByproductStock(g,u.team);}
+}if(fibre){recordBasketDelivery(g,u,'fibre',fibre);recordFibreDelivery(g,u,fibre);}
+ u.itemCargo=undefined;
+ if(u.rawHuntMeat&&u.carryType==='food'&&u.carryFood==='meat'){
+  add(stock,'rawMeat',u.carry);
+  // This is a physical delivery. The pantry gets a food receipt after cooking.
+  recordCargoDelivery(g,u,destination);
+  u.carry=0;u.carryType=null;u.carryFood=undefined;u.rawHuntMeat=undefined;
+  capRawMeatStock(g,u.team);capByproductStock(g,u.team);
+ }
  forgetUnloadedCargoMark(g,u);
  return true;
 }
