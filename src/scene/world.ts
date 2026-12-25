@@ -118,6 +118,7 @@ import {WalkerContacts} from './walkerContacts';
 import {ContactShadowMap} from './painterContact';
 import {ExploredPool} from './exploredPool';
 import {MistSheet} from './mistSheet';
+import {installLampLight} from './lampLight';
 import {RENDER_SCALE_RULES,RenderScaleGovernor} from '../game/renderScale';
 const REVEAL_SECONDS=1.6;
 /** The graphics tier's pixel ratio times the adaptive render scale (src/game/renderScale.ts). */
@@ -603,6 +604,7 @@ export class WorldView {
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color("#d8c4a0");
     installPainterFog();
+    installLampLight();
     this.scene.fog = new THREE.FogExp2("#d8c4a0", 0.0034);
 
     this.camera = new THREE.PerspectiveCamera(38, 1, 0.5, this.drawBandsNow.cameraFar);
