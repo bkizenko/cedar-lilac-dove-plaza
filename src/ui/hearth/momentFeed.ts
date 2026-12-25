@@ -57,7 +57,7 @@ export function readMoments(g:Game,journal=true):Moment[]{
  return rows.sort((a,b)=>b.at-a.at);
 }
 /** One plain sentence: what is wrong. The counts of the last days stay in the journal. */
-export const shortFood=(text:string)=>{const t=text.replace(/^Food (crisis|shortage ahead): /,'').replace(/ Recent: .*$/,''),one=t.match(/^.*?[.!?](?=\s|$)/)?.[0]??t;return one.length<=120?one:one.replace(/[:;(].*$/,'').trimEnd()+'.';};
+export const shortFood=(text:string)=>{const t=text.replace(/^Food (crisis|shortage ahead): /,'').replace(/ Recent: .*$/,''),one=t.match(/^.*?[.!?](?=\s|$)/)?.[0]??t;const said=one.length<=120?one:one.replace(/[:;(].*$/,'').trimEnd()+'.';return said.charAt(0).toUpperCase()+said.slice(1);};
 export const NEWS_TIMING={milestone:6,cooldown:90,urgent:12,hold:30} as const;
 export type Feed={seen:Set<string>;queue:Moment[];remaining:number;cooldown:number;time:number;/** seconds a resting pointer has kept the card */held?:number};
 export function startFeed(rows:Moment[],time:number):Feed{

@@ -5,7 +5,7 @@ import {growOption,growStatus,type GrowWish} from '../../game/biggerTaller';
 import {expansionStatus} from '../../game/plots';
 import {housingStatus} from '../../game/housing';
 import {Carved} from '../hearth/carved';
-import {growChoices,type GrowChoice} from './growChoices';
+import {growChoices,plainWhy,type GrowChoice} from './growChoices';
 import './growth.css';
 const ICON={taller:ArrowUp,wider:ArrowLeftRight,deeper:ArrowUpDown,home:House,face:BrickWall} as const;
 const GOOD={wood:['wood','logs'],stone:['stone','stone'],seeds:['grain','seeds'],dressed:['stone','dressed stone'],lime:['jar','lime']} as const;
@@ -29,6 +29,6 @@ export function GrowStrip({engine,buildingId}:{engine:Engine;buildingId:number})
  const press=(c:GrowChoice)=>{
   if(c.way==='home'){setSaid(engine.upgradeHome(buildingId).reason);return;}
   setBusy(true);const way=c.way;
-  void engine.dispatch(way==='face'?{kind:'face-building',buildingId}:{kind:'grow-building',buildingId,way},undefined,{notice:false}).then(r=>{setSaid(r.accepted?'':r.reason);if(way!=='face'){const o=r.accepted?null:growOption(g,b,way,0);engine.showGrowth(o?.blockers??[],o?.to??null);}engine.pushHud();}).catch(()=>setSaid('Could not send the order')).finally(()=>setBusy(false));};
+  void engine.dispatch(way==='face'?{kind:'face-building',buildingId}:{kind:'grow-building',buildingId,way},undefined,{notice:false}).then(r=>{setSaid(r.accepted||c.why?'':plainWhy(b,r.reason)); /* a refusal already on the button is not said twice */if(way!=='face'){const o=r.accepted?null:growOption(g,b,way,0);engine.showGrowth(o?.blockers??[],o?.to??null);}engine.pushHud();}).catch(()=>setSaid('Could not send the order')).finally(()=>setBusy(false));};
  return <div className="gr"><div className="gr-row" role="group" aria-label="Make it bigger">{list.map(c=><GrowButton key={c.way} c={c} busy={busy} onClick={()=>press(c)}/>)}</div>{said&&<p className="gr-said" role="status">{said}</p>}</div>;
 }
