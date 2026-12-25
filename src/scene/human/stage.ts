@@ -13,7 +13,11 @@ import {itemMaterial,meshGeometry} from '../itemGeometry';
 /** Old rig units (1.19 to the crown) to metres of the new body. Items were cut in those units. */
 export const UNIT=1.19/1.75;
 export type Held={/** a rig item id with a modelled item, or a prop */id:string;skin?:string|null;era?:number;condition?:number;shieldKind?:string;/** drawn from this geometry instead (standards with the people's own cloth) */make?:{key:string;geometry:()=>THREE.BufferGeometry}};
-export type Performer={id:number;pieces:readonly string[];pose:Pose;build:Build;female:number;x:number;y:number;z:number;yaw:number;scale:readonly [number,number,number];q:Q;toolR?:Held|null;toolL?:Held|null;props?:readonly PropAt[];phase:number;/** real seconds, for the eyes */seconds?:number;/** a load on the body (loads.ts key) */load?:string|null;/** keep last frame's joints (people far away move at a lower rate) */hold?:boolean;/** the thing in the right fist is held this much nearer its butt */slide?:number;/** block people: their blocks, body class and how light their cloth is */blocks?:readonly BlockSet[];cls?:BodyClass;light?:number};
+export type Performer={id:number;pieces:readonly string[];pose:Pose;build:Build;female:number;x:number;y:number;z:number;yaw:number;scale:readonly [number,number,number];q:Q;toolR?:Held|null;toolL?:Held|null;props?:readonly PropAt[];phase:number;/** real seconds, for the eyes */seconds?:number;/** a load on the body (loads.ts key) */load?:string|null;/** keep last frame's joints (people far away move at a lower rate) */hold?:boolean;/** the thing in the right fist is held this much nearer its butt */slide?:number;sticks?:readonly Stick[];beside?:readonly Beside[];/** block people: their blocks, body class and how light their cloth is */blocks?:readonly BlockSet[];cls?:BodyClass;light?:number};
+/** An arrow that stays where it hit: on a joint (a place on the resting body) or on the shield. */
+export type Stick={joint:number;at:V3;dir:V3;until:number};
+/** Arms on the ground by someone who fell: place and direction before the body. */
+export type Beside={held:Held;x:number;z:number;turn:number};
 export type Tools={R:M12;L:M12};
 type Batch={mesh:THREE.InstancedMesh;n:number;used:number;tris:number};
 const propTints=(()=>{const c=new Uint8Array(17*4);for(const [k,v] of Object.entries(PROP_TINTS)){const n=parseInt(v.slice(1),16);c.set([n>>16,n>>8&255,n&255,+k===0?0:255],+k*4);}c[5*4+3]=0;c[16*4+3]=0;return c;})();
@@ -35,6 +39,7 @@ export class HumanStage{
  }
  protected things(p:Performer,tool:Tools){
   if(p.toolR)this.hold(p,p.toolR,tool.R,'R');if(p.toolL)this.hold(p,p.toolL,tool.L,'L');
+  if(p.beside)p.beside.forEach((b,i)=>{const s=Math.sin(b.turn),c=Math.cos(b.turn),m=_m;m[0]=c;m[1]=0;m[2]=-s;m[3]=s;m[4]=0;m[5]=c;m[6]=0;m[7]=1;m[8]=0;m[9]=b.x;m[10]=.05;m[11]=b.z;this.hold(p,b.held,m,i?'L':'R');});
   if(p.props)p.props.forEach((a,i)=>{if(a.show&&!(p.phase>=a.show[0]&&p.phase<a.show[1]))return;
    const m=_m;if(a.on==='bow')m.set(tool.L);else if(a.on==='nock'){const A=tool.R,B=tool.L,d=[B[9]-A[9],B[10]-A[10],B[11]-A[11]],l=Math.hypot(d[0],d[1],d[2])||1,h=Math.hypot(d[0],d[2])||1;m[3]=d[0]/l;m[4]=d[1]/l;m[5]=d[2]/l;m[0]=d[2]/h;m[1]=0;m[2]=-d[0]/h;m[6]=m[1]*m[5]-m[2]*m[4];m[7]=m[2]*m[3]-m[0]*m[5];m[8]=m[0]*m[4]-m[1]*m[3];m[9]=A[9];m[10]=A[10];m[11]=A[11];}else if(a.on==='toolR'||a.on==='toolL')m.set(a.on==='toolR'?tool.R:tool.L);else{m.fill(0);m[0]=m[4]=m[8]=1;if(a.on==='R'||a.on==='L'){const t=a.on==='R'?tool.R:tool.L;m.set(t);if(a.id==='spindle'||a.id==='rope'||a.id==='armBasket'||a.id==='seedCloth'||a.id==='pestle'){m.fill(0);m[0]=m[4]=m[8]=1;m[9]=t[9];m[10]=t[10];m[11]=t[11];}}
      else if(a.on==='LR'){const R=tool.R,L=tool.L,dx=L[9]-R[9],dz=L[11]-R[11],dy=L[10]-R[10],l=Math.hypot(dx,dz)||1;if(a.id!=='pestle'&&l>.05){const cx=dx/l,sz=dz/l,h=Math.hypot(l,dy);// across the hands, tilted with them

@@ -36,7 +36,7 @@ test('fight clips follow the weapon the unit really has, in reach only',()=>{
  const t={x:0,z:1.2,r:.4};
  for(const [type,clip] of [['spearman','thrust'],['archer','shoot'],['ranger','shoot'],['swordsman','slash'],['worker','fight'],['warden','fight']])assert.equal(clipForActivity(activityFor(U({type,order:'attack',target:t,range:1.8}),C())).clip,clip,type);
  assert.equal(clipForActivity(activityFor(U({type:'spearman',order:'attack',target:{x:0,z:30},range:1.8,vx:0,vz:3}),C())).clip,'walk','closing on a far target');
- assert.equal(weaponOf('cavalry'),undefined);assert.equal(weaponOf('spearman'),'spear');
+ assert.equal(weaponOf('cavalry'),'spear','riders fight with spear or lance, not with the fist');assert.equal(weaponOf('spearman'),'spear');
 });
 test('phase comes from real progress: walking by metres moved, production by its own progress, swings by cooldown, pause freezes',()=>{
  const phaseOf=(st,u,c)=>stepAnimator(st,u,c).phase;

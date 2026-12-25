@@ -6088,7 +6088,7 @@ export class Game {
     if(target.kind==='unit')noteBlow(this,evidenceSource,target,target.hp<=0);
     noteRaidCombat(this,attackerTeam,target,source,target.hp<=0);
     noteRaidDefenseDamage(this,evidenceSource,target,target.hp<=0);
-    this.addBurst(target.x, ("y" in target ? target.y : 0) + 1, target.z, "#c44", 3);
+    if(target.kind==='building')this.addBurst(target.x, target.y + 1, target.z, "#c4b494", 3);
     if(source||attackerTeam===0||target.team===0)blowCue(this,evidenceSource,target,target.kind!=='unit'||!evidenceSource||strikeSide(target,evidenceSource)==='front');
     if(target.kind==='unit'&&(down||target.hp<=0))downCue(this,target,target.hp<=0);
     if (attackerTeam === 0 && target.team !== 0 && target.team !== 3)
@@ -6103,7 +6103,7 @@ export class Game {
       if(target.kind==='unit'&&attackerTeam===0)noteTraderIncident(this,target,'killed');
       if(target.kind==='unit')recordPrisonerDeath(this,target);
       if(attackerTeam===0&&isRivalTeam(target.team))this.state.conquestAt=this.state.time;
-      this.addBurst(target.x, target.y + 1, target.z, target.team === 0 ? "#888" : "#e07030", 12);
+      if(target.kind==='building')this.addBurst(target.x, target.y + 1, target.z, target.team === 0 ? "#888" : "#e07030", 12);
       if(target.kind==='building'&&target.raiderCamp&&attackerTeam!==3)campFallen(this,target,attackerTeam);
       if (target.kind === "building" && attackerTeam !== target.team)
         this.lootBuilding(attackerTeam, target);

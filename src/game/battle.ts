@@ -60,7 +60,8 @@ function crowded(g:Game,u:Unit,t:Unit,score:number){
  return score;
 }
 /** The best foe among those already admitted by the ordinary rules of who may be struck. */
-export function bestTarget(g:Game,u:Unit,found:readonly {unit:Unit;d:number}[]):Unit|null{
+export function bestTarget(g:Game,u:Unit,all:readonly {unit:Unit;d:number}[]):Unit|null{
+ const found=all.some(f=>f.unit.floored?.hurt)?all.filter(f=>!f.unit.floored?.hurt):all; // nobody turns from the fight to those who lie on the ground
  let best:Unit|null=null,low=Infinity;
  // Counting who is already on a foe is the dear part: only those who could still win are counted. A crowd never makes a foe better for a hand weapon, and by at most 1.8 for a bow.
  const plain=found.map(f=>plainScore(u,f.unit,f.d)),gift=u.range<8?0:1.8;let first=0;for(let i=1;i<plain.length;i++)if(plain[i]<plain[first])first=i;
@@ -426,7 +427,7 @@ export function battleAI(g:Game,u:Unit,dt:number):boolean{
  else if(roleOfType(u.type)==='mounted')moment(u);
  if(u.prisoner||u.hp<=0||u.boat){if(u.rout)delete u.rout;if(u.withdraw)delete u.withdraw;return false;}
  if(u.wallStand&&(u.rout||u.withdraw)){u.order='move';if(wallAI(g,u,dt)&&u.wallStand)return true;}
- if(u.floored){if(g.state.time<u.floored.until){u.vx=u.vz=0;return true;}delete u.floored;}
+ if(u.floored){if(g.state.time<u.floored.until){u.vx=u.vz=0;if(u.floored.crawl)crawlOff(g,u,dt);return true;}delete u.floored;}
  if(u.rout){routAI(g,u,dt);return true;}
  if(u.withdraw)return withdrawAI(g,u,dt);
  if(u.gunId!==undefined&&crewAI(g,u,dt))return true;
@@ -482,9 +483,19 @@ export function strickenNotKilled(g:Game,u:Unit):boolean{
  if(u.prisoner||pastHelp.has(u))return false;const luck=((Math.imul(u.id,2654435761)^Math.imul(Math.floor(g.state.time*2)+7,40503))>>>0)%1000/1000;
  return luck<(isRouted(u)||u.hp<=u.maxHp*.2?R.caughtShare:R.woundedShare);
 }
+/** On foot, a man struck down stays on the ground a while. Riders cling to the horse; on a wall or in a boat there is nowhere to lie. */
+function goDown(g:Game,u:Unit){
+ if(roleOfType(u.type)==='mounted'||u.wallStand||u.boat||u.gunId!==undefined&&!u.rout)return;const luck=((Math.imul(u.id,1597334677)^Math.imul(Math.floor(g.state.time*2)+3,69069))>>>0)%1000/1000,[a,b]=R.lieSeconds,now=g.state.time;
+ u.floored={at:now,until:now+a+(b-a)*luck,hurt:true,...(luck*10%1<.34?{crawl:true as const}:{})};u.vx=u.vz=0;
+}
+/** Hand over hand, away from the foe. */
+function crawlOff(g:Game,u:Unit,dt:number){
+ const t=g.state.time-u.floored!.at;if(t<R.crawlAfter||t%7>4.5||!u.rout)return;const dx=u.rout.x-u.x,dz=u.rout.z-u.z,d=Math.hypot(dx,dz);if(d<1)return;const vx=dx/d*R.crawlPace,vz=dz/d*R.crawlPace,x=u.x+vx*dt,z=u.z+vz*dt;
+ u.facing=Math.atan2(dx,dz);if(!g.canStep(u,x,z))return;u.x=x;u.z=z;u.y=g.travelHeight(x,z);u.vx=vx;u.vz=vz;
+}
 /** Out of the fight: friends count them as fallen, foes leave them, and they get away as best they can. */
 export function fallWounded(g:Game,u:Unit){
  noteFallen(g,u);setNerve(u,0);
- if(fighter(u)){breakAndRun(g,u,'Badly wounded');return;}
+ if(fighter(u)){breakAndRun(g,u,'Badly wounded');goDown(g,u);return;}
  const to=safetyFrom(g,u,foesAround(g,u,R.senseMeters));u.target=null;u.node=null;u.attackDestination=null;u.order='move';u.tx=to.x;u.tz=to.z;u.workReason='Badly wounded — getting away';g.invalidateRoute(u);
 }
