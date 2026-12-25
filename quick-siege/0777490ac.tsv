@@ -1,0 +1,4 @@
+typecheck	ok
+raid-exit-gate.test.mjs	ok	# pass 5
+raid-war.test.mjs	ok	# pass 6
+town-walls.test.mjs	ok	# pass 11
