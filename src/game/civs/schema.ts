@@ -6,6 +6,7 @@
  * The sanitizer repairs or drops; it never rejects a save.
  */
 import type {GameState} from '../types';
+import {repairAbroad} from './abroad';
 import {MOTIVE_IDS,type MotiveId} from '../motives/index';
 
 export const CIV_PHASES=['arriving','rising','settled','declining','collapsed'] as const;
@@ -31,12 +32,13 @@ export type CivRecord={team:number;phase:CivPhase;vigour:number;trend:number;
 export type CivOffer={until:number;answer?:string;claim?:number};
 export type Rumour={id:number;at:number;side:RumourSide;kind:ArrivalKind;
  /** game time the people land; always at least one season after the rumour was written */
- lands:number;heardFrom?:number};
+ lands:number;heardFrom?:number;/** how many set out, and what drove them (abroad.ts) */people?:number;why?:'hunger'|'war'|'crowding'|'riches'};
 export type CivsState={version:1;records:CivRecord[];rumours:Rumour[];arrivals:number;nextId:number;
  /** C2 (optional): society slots whose reset could not be proven clean (decision D5 fallback b): never reused */
- noReuse?:number[]};
+ noReuse?:number[];
+ /** the countries past the edge of the map (abroad.ts) */abroad?:import('./abroad').Abroad};
 
-export const CIVS_LIMITS={records:16,rumours:8,causes:3,causeChars:140} as const;
+export const CIVS_LIMITS={records:64,rumours:8,causes:3,causeChars:140} as const;
 export function emptyCivsState():CivsState{return{version:1,records:[],rumours:[],arrivals:0,nextId:1};}
 
 const fin=(v:unknown):v is number=>typeof v==='number'&&Number.isFinite(v);
@@ -59,14 +61,15 @@ function repairRecord(raw:unknown,teams:number,time:number):CivRecord|null{
  if((ARRIVAL_KINDS as readonly unknown[]).includes(raw.kind))rec.kind=raw.kind as ArrivalKind;
  if(isObj(raw.offer)&&fin(raw.offer.until)){const o:CivOffer={until:Math.max(0,raw.offer.until)};
   if(typeof raw.offer.answer==='string'&&raw.offer.answer.length>0)o.answer=raw.offer.answer.slice(0,24);
-  const c=nat(raw.offer.claim,64);if(c!==undefined&&c<teams&&c!==3)o.claim=c;rec.offer=o;}
+  const c=nat(raw.offer.claim,200);if(c!==undefined&&c<teams&&c!==3)o.claim=c;rec.offer=o;}
  return rec;
 }
 function repairRumour(raw:unknown):Rumour|null{
  if(!isObj(raw)||!Number.isInteger(raw.id)||(raw.id as number)<1||!fin(raw.at)||!fin(raw.lands)||raw.at<0)return null;
  if(!(RUMOUR_SIDES as readonly unknown[]).includes(raw.side)||!(ARRIVAL_KINDS as readonly unknown[]).includes(raw.kind))return null;
  const r:Rumour={id:raw.id as number,at:raw.at,side:raw.side as RumourSide,kind:raw.kind as ArrivalKind,lands:Math.max(raw.at,raw.lands)};
- const h=nat(raw.heardFrom,64);if(h!==undefined)r.heardFrom=h;
+ const h=nat(raw.heardFrom,200);if(h!==undefined)r.heardFrom=h;
+ const n=nat(raw.people,200);if(n)r.people=n;if(raw.why==='hunger'||raw.why==='war'||raw.why==='crowding'||raw.why==='riches')r.why=raw.why;
  return r;
 }
 
@@ -89,6 +92,7 @@ export function sanitizeCivsState(s:GameState){
  for(const r of records)if(r.arrivalId!==undefined)maxId=Math.max(maxId,r.arrivalId);
  const arrivals=nat(raw.arrivals)??0,nextId=Math.max(nat(raw.nextId)??1,maxId+1,1);
  const out:CivsState={version:1,records,rumours,arrivals,nextId};
- if(Array.isArray(raw.noReuse)){const nr=[...new Set(raw.noReuse.filter((t):t is number=>Number.isInteger(t)&&(t as number)>0&&(t as number)<16&&t!==3))].slice(0,16);if(nr.length)out.noReuse=nr;}
+ if(Array.isArray(raw.noReuse)){const nr=[...new Set(raw.noReuse.filter((t):t is number=>Number.isInteger(t)&&(t as number)>0&&(t as number)<200&&t!==3))].slice(0,64);if(nr.length)out.noReuse=nr;}
+ const ab=repairAbroad(raw.abroad);if(ab)out.abroad=ab;
  (s as {civs?:CivsState}).civs=out;
 }

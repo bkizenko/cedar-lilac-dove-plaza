@@ -1,0 +1,25 @@
+.lv{position:absolute;inset:0;overflow:hidden;background:linear-gradient(#5d6a72,#b8a988)}
+.lv canvas{display:block;width:100%;height:100%;opacity:0;transition:opacity .35s}.lv[data-ready=true] canvas{opacity:1}
+.rs{position:fixed;inset:0;font:500 17px/1.35 var(--font-sans);color:var(--panel-text)}
+.rs .glass{position:absolute}
+.rs h1{margin:0;font:600 34px/1.05 'Cormorant Garamond',Georgia,serif;letter-spacing:.09em;text-transform:uppercase;color:var(--panel-title)}
+.rs p{margin:0}
+.rs-talk{right:36px;top:50%;transform:translateY(-50%);width:min(430px,42vw);padding:28px 28px 22px;display:grid;gap:14px;justify-items:stretch}
+.rs-talk header{display:flex;align-items:center;gap:16px}.rs-talk header img{height:54px;border-radius:3px;box-shadow:0 0 0 1.5px var(--metal)}
+.rs-talk .glass-rule{justify-self:center}
+.rs-line{min-height:112px;display:grid;align-content:center;gap:6px}
+.rs-own{font:600 25px/1.28 'Cormorant Garamond',Georgia,serif}
+.rs-sub{font-size:17px}.rs-sub [data-known=false]{opacity:.5;letter-spacing:.12em}
+.rs-offers{list-style:none;margin:0;padding:0}
+.rs-offers li{border-top:1px solid color-mix(in srgb,var(--panel-text) 22%,transparent)}
+.rs-offers button{display:flex;align-items:center;gap:14px;width:100%;min-height:52px;padding:0 8px;border:0;background:none;color:inherit;font:600 18px var(--font-sans);text-align:left;cursor:pointer}
+.rs-offers button:hover{background:color-mix(in srgb,var(--metal) 22%,transparent)}.rs-offers svg{color:var(--panel-title);flex:none}
+.rs-set{left:24px;bottom:22px;width:310px;padding:18px 20px;display:grid;gap:5px}
+.rs-set label{display:grid;grid-template-columns:1fr 118px;align-items:center;gap:10px;min-height:32px;font-weight:600}
+.rs-set input[type=range]{width:100%;accent-color:var(--metal)}.rs-set input[type=checkbox]{width:22px;height:22px;accent-color:var(--metal);justify-self:end}
+.rs-war>input{order:2}
+.rs-pick{display:grid;grid-template-columns:1fr 1fr 44px;gap:8px;margin-top:6px}
+.rs-pick :is(select,button){height:44px;min-width:0;border-radius:4px;border:1px solid var(--metal-lo);background:color-mix(in srgb,var(--panel-text) 9%,transparent);color:var(--panel-text);font:600 16px var(--font-sans);padding:0 8px;cursor:pointer}.rs-pick button{display:grid;place-items:center}
+.rs-pick option{background:var(--glass-deep);color:var(--panel-text)}
+.rs :focus-visible{outline:2px solid var(--metal-hi);outline-offset:2px}
+@media(max-width:900px){.rs-talk{right:12px;width:min(380px,56vw);padding:20px}.rs-set{left:12px;width:270px}}

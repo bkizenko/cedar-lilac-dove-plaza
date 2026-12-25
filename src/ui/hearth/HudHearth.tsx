@@ -45,6 +45,7 @@ import {HelpScreen} from './helpScreen';
 import {RealmCard} from '../realm/RealmCard';
 import {QuestCard} from '../quests/QuestCard';
 import {AchievementsCard} from '../achievements/AchievementsCard';
+import {DeedPopup} from '../achievements/DeedPopup';
 import {NeighboursCard} from '../neighbours/NeighboursCard';
 import {SettlementsHud} from '../settlements/SettlementsHud';
 import {VictoryCard} from '../victory/VictoryCard';
@@ -130,6 +131,7 @@ export function HudHearth({hud:globalHud,engine}:{hud:HudSnapshot;engine:Engine|
    setTab('Village');setTray(action==='family'?true:action);
   }}/>}
   {!founding&&<SavedCue/>}
+  {!founding&&!screen&&<DeedPopup/>}
   {!founding&&!screen&&engine&&<QuietSeasonCue engine={engine} season={hud.season}/>}
   {!founding&&!screen&&engine&&<PreviouslyCard key={engine.game.state.seed} engine={engine}/>}
   {!founding&&engine&&<div hidden={!!screen}><WhileAwayDigest engine={engine}/></div>}

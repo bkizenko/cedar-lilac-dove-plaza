@@ -12,7 +12,7 @@ export class FightMarks{
  private seen=new Map<number,Seen>();private swept=0;private ctx:CanvasRenderingContext2D;private canvas:HTMLCanvasElement;private at:Project;
  constructor(canvas:HTMLCanvasElement,at:Project){this.canvas=canvas;this.at=at;this.ctx=canvas.getContext('2d')!;}
  /** `always`: ring every man, in or out of the fight. Returns how many were marked. */
- draw(units:readonly Unit[],shots:readonly {x:number;y:number;z:number;tx:number;tz:number}[],now:number,colourOf:(u:Unit)=>string|null,always=false):number{
+ draw(units:readonly Unit[],shots:readonly {x:number;y:number;z:number;tx:number;tz:number}[],now:number,colourOf:(u:Unit)=>string|null,always:boolean|((u:Unit)=>boolean)=false):number{
   const {canvas,ctx:c,at}=this,k=Math.min(devicePixelRatio||1,2),W=canvas.clientWidth,H=canvas.clientHeight,w=Math.round(W*k),h=Math.round(H*k);let n=0;
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
   c.setTransform(k,0,0,k,0,0);c.clearRect(0,0,W,H);
@@ -20,7 +20,7 @@ export class FightMarks{
    let s=this.seen.get(u.id);if(!s||now<s.at){s={hp:u.hp,hurtAt:-1e9,busyAt:-1e9,at:now};this.seen.set(u.id,s);}
    if(u.hp<s.hp-.5)s.hurtAt=s.busyAt=now;s.hp=u.hp;s.at=now;
    const t=u.target;if(u.order==='attack'&&t?.kind==='unit'&&Math.hypot(t.x-u.x,t.z-u.z)<=u.range+1.5)s.busyAt=now;
-   const down=u.hp<=0||!!u.prisoner,busy=now-s.busyAt<LINGER;if(!always&&(down||!busy&&!(u.selected&&u.hp<u.maxHp)))continue;
+   const down=u.hp<=0||!!u.prisoner,busy=now-s.busyAt<LINGER;if(!(typeof always==='function'?!down&&always(u):always)&&(down||!busy&&!(u.selected&&u.hp<u.maxHp)))continue;
    const colour=colourOf(u);if(!colour)continue;
    const foot=at(u.x,u.y+.05,u.z);if(foot.behind||foot.x<-60||foot.x>W+60||foot.y<-60||foot.y>H+60)continue;n++;
    const metre=Math.max(3,Math.hypot(at(u.x+1,u.y+.05,u.z).x-foot.x,at(u.x+1,u.y+.05,u.z).y-foot.y)),since=now-s.hurtAt;

@@ -15,16 +15,16 @@ export function validFoodLots(v:unknown,amount:number,maximum:number=TRADE_FOOD_
  return Math.abs(sum(lots)-amount)<=TRADE_FOOD_RULES.tolerance;
 }
 export function validCarriedFood(u:Unit){return u.carryFoodLots===undefined||u.carryType==='food'&&u.carry>0&&validFoodLots(u.carryFoodLots,u.carry)&&(u.carryFood===undefined||Object.keys(u.carryFoodLots).length===1&&(u.carryFoodLots[u.carryFood]||0)>0);}
-export function planFoodWithdrawal(g:Game,team:number,amount:number):CarriedFoodLots|null{
- return planFoodLots(g,team,amount,TRADE_FOOD_RULES.maximumUnits);
+export function planFoodWithdrawal(g:Game,team:number,amount:number,/** this first */dish?:FoodKind):CarriedFoodLots|null{
+ return planFoodLots(g,team,amount,TRADE_FOOD_RULES.maximumUnits,dish);
 }
-export function planLandFoodEscrow(g:Game,team:number,amount:number):CarriedFoodLots|null{
- return planFoodLots(g,team,amount,LAND_FOOD_ESCROW_LIMIT);
+export function planLandFoodEscrow(g:Game,team:number,amount:number,dish?:FoodKind):CarriedFoodLots|null{
+ return planFoodLots(g,team,amount,LAND_FOOD_ESCROW_LIMIT,dish);
 }
-function planFoodLots(g:Game,team:number,amount:number,maximum:number):CarriedFoodLots|null{
+function planFoodLots(g:Game,team:number,amount:number,maximum:number,dish?:FoodKind):CarriedFoodLots|null{
  if(!Number.isFinite(amount)||amount<=0||amount>maximum)return null;
  const stock=foodInventory(g.tribe(team)),lots:CarriedFoodLots={};let need=amount;
- for(const k of FOOD_KINDS){const n=Math.min(stock[k],need);if(n>0){lots[k]=n;need-=n;}if(need<1e-9)break;}
+ for(const k of dish?[dish,...FOOD_KINDS.filter(k=>k!==dish)]:FOOD_KINDS){const n=Math.min(stock[k],need);if(n>0){lots[k]=n;need-=n;}if(need<1e-9)break;}
  return need<=1e-9?lots:null;
 }
 /** Preflight every kind before making one synchronous exact withdrawal. */

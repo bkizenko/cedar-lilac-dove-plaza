@@ -1,0 +1,7 @@
+import {Coins} from 'lucide-react';
+import {Carved,type Relief} from '../hearth/carved';
+const SAME:Record<string,Relief>={food:'food',wood:'wood',stone:'stone',copper:'copper',iron:'iron',basket:'basket',pottery:'jar',wine:'jar',oliveOil:'jar',cordage:'rope',heavyRope:'rope',cloth:'wool',woolCloth:'wool',blueCloth:'wool',purpleCloth:'wool',broadcloth:'wool',cotton:'wool',sailcloth:'wool',skinClothes:'tunic',hideCoat:'tunic',woolCoat:'tunic',paddedArmor:'tunic',leather:'hide',goat:'goat',tinOre:'copper',tin:'ingot',bronze:'ingot',lead:'ingot',silver:'ingot',gold:'ingot',pigIron:'ingot',copperWire:'rope',flint:'flint',saltLoaf:'stone',marbleSlab:'column',coal:'stone',coke:'stone',guano:'basket',mercury:'jar',pitch:'jar',ink:'quill',glassPane:'jar',dynamo:'gear',arcLamp:'bulb',telegraphSet:'gear',spears:'spear',bows:'bow',blades:'spear',
+ driedFish:'fish',smokedFish:'fish',driedMeat:'meat',smokedMeat:'meat',cheese:'goat',bread:'grain',beer:'jar',jam:'jar'};
+/** Goods as carved pictures; `dish` is the worked food, where the good is food. */
+export const pictureOf=(kind:string,dish?:string):Relief=>(dish&&SAME[dish])||SAME[kind]||(kind.endsWith('Axe')?'axe':kind.endsWith('Pick')?'tools':kind.startsWith('fishing')?'fish':'basket');
+export function GoodPicture({kind,dish,size=40}:{kind:string;dish?:string;size?:number}){return kind==='coins'?<Coins size={size*.8} aria-hidden="true"/>:<Carved name={pictureOf(kind,dish)} size={size}/>;}
