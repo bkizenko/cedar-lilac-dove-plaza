@@ -88,7 +88,7 @@ export const LADDER_E_GOODS:readonly GoodKind[]=['mercury','cotton','guano','coa
 export const LADDER_F_GOODS:readonly GoodKind[]=['copperWire','dynamo','arcLamp','telegraphSet'];
 export const tradeKindsFor=(g:Game,kinds:readonly GoodKind[]=TRADE_KINDS):GoodKind[]=>(g.state.ladderC===1&&g.state.ladderD===1&&g.state.ladderE===1&&g.state.ladderF===1&&g.state.ladderG===1?[...kinds]:kinds.filter(k=>g.state.ladderF===1||!LADDER_F_GOODS.includes(k)).filter(k=>g.state.ladderG===1||!isFutureGood(k)).filter(k=>(g.state.ladderC===1||!LADDER_C_GOODS.includes(k))&&(g.state.ladderD===1||!LADDER_D_GOODS.includes(k))&&(g.state.ladderE===1||!LADDER_E_GOODS.includes(k)))).filter(k=>(k!=='flint'&&(!isWorkToolId(k)||WORK_TOOLS[k].tier!=='flint'))||age6TradeOn(g));
 const WEAPONS=['spears','bows','blades'],ITEMS=['mercury','cotton','guano','coins','oliveOil','wine','tinOre','tin','bronze','saltLoaf','lead','silver','gold','pitch','heavyRope','sailcloth','saltpetre','sulphur','blueCloth','purpleCloth','marbleSlab','broadcloth','glassPane','ink','coal','coke','pigIron','copperWire','dynamo','arcLamp','telegraphSet','flint',...FUTURE_GOOD_KINDS,'paddedArmor','cordage','basket','pottery','cloth','leather','skinClothes','hideCoat','woolCloth','woolCoat',...WORK_TOOL_IDS];
-export const TRADE_NEEDS_RULES={version:1,reviewSeconds:240,firstReviewSeconds:60,maximumMarketsCounted:3,marketFrequencyGain:.6,baseSpread:.3,spreadPerMarket:.07,minimumSpread:.04,answerDelayBase:15,answerDelayPerMeter:.04,playerAnswerSeconds:600,cooldownSeconds:600,maximumCooldownSeconds:3600,declineScale:.6,loadingSeconds:240,journeySeconds:900,hallMeters:26,maximumOffers:96,maximumObservations:64,maximumCooldowns:128,maximumReceipts:256,minimumHomeAdults:3,maximumCarriers:12,maximumEscorts:3,penHallMeters:40} as const;
+export const TRADE_NEEDS_RULES={version:1,reviewSeconds:240,firstReviewSeconds:60,maximumMarketsCounted:3,marketFrequencyGain:.6,baseSpread:.3,spreadPerMarket:.07,minimumSpread:.04,answerDelayBase:15,answerDelayPerMeter:.04,playerAnswerSeconds:600,cooldownSeconds:600,maximumCooldownSeconds:3600,declineScale:.6,loadingSeconds:240,journeySeconds:900,hallMeters:26,maximumOffers:96,maximumObservations:64,maximumCooldowns:128,maximumReceipts:256,minimumHomeAdults:3,maximumCarriers:12,/** up to this many simply go; for more, carts and beasts further off are fetched first */smallParty:3,maximumEscorts:3,penHallMeters:40} as const;
 
 export type TradeOfferPhase='proposed'|'loading'|'outbound'|'returning'|'aborting'|'complete'|'declined'|'failed';
 export type TradeReceiptStage='loaded'|'paid'|'delivered'|'refunded'|'lost';
@@ -219,7 +219,7 @@ export function proposeTradeOffer(g:Game,from:number,to:number,give:GoodKind,get
  const outgoing=root(g).offers.filter(o=>OPEN.includes(o.phase)&&o.from===from);
  if(outgoing.some(o=>o.to===to)||(!player&&outgoing.length>=1+marketCount(g,from)+Math.min(3,routesOf(g,from).length)))return no('already-trading');
  const spread=tradeSpread(g,from,to),wg=tradeWorth(g,from,give),wt=tradeWorth(g,to,get),declines=declineRow(g,from,to,give,get)?.declines??0,scale=Math.pow(TRADE_NEEDS_RULES.declineScale,declines);
- const need=Math.max(1,Math.ceil(Math.min(wantAmount??tradeNeed(g,from,get,to),player?lotCap(way,get):Math.min(TRADE_GOODS[get].maxLot,lotCap(way,get)))*scale));
+ const need=Math.max(1,Math.ceil(Math.min(wantAmount??tradeNeed(g,from,get,to),player||way.water?lotCap(way,get):TRADE_GOODS[get].maxLot)*scale));
  let giveAmt=Math.ceil(need*wt/wg/(1-spread));const surplus=(player?tradeStock(g,from,give):tradeSurplus(g,from,give))-promisedStock(g,from,give);
  // The player names the amount it offers from what it actually holds; NPCs offer only beyond reserve.
  if(player){if(!Number.isFinite(playerGiveAmount)||playerGiveAmount!<1)return no('invalid');giveAmt=Math.floor(playerGiveAmount!);if(giveAmt>surplus)return no('no-surplus');if(giveAmt>lotCap(way,give))return no('too-large');}
@@ -361,7 +361,7 @@ function planLandCarriers(g:Game,o:TradeOffer,pool:Unit[],availableAdults:number
   return null;
  }
  const nearby=collect(nearbyLoads);
- if(nearby&&nearby.length<=availableAdults)return nearby;
+ if(nearby&&nearby.length<=Math.min(availableAdults,TRADE_NEEDS_RULES.smallParty))return nearby;
  // Keep ordinary trips in their existing order. A larger trip can use available
  // transport farther from the cache, including when the two legs have different limits.
  const loads=nearbyLoads.concat(pool.slice(limit).map(describe));
