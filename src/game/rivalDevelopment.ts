@@ -54,7 +54,9 @@ export function rivalStorageTarget(g:Game,team:number){
 }
 
 /** PERF-SEA: rivalKnows with the per-team unit, building and cell lists gathered once, for callers that test many points against one unchanged state. Same answers. */
-export function rivalKnowsFn(g:Game,team:number){
+/** The ground a people knows. The player's people know what their map shows; others what they walked and what their houses look out on. */
+export function rivalKnowsFn(g:Game,team:number):(x:number,z:number)=>boolean{
+ if(team===0)return (x,z)=>g.exploredAt(x,z);
  const us=g.state.units.filter(u=>u.team===team&&u.hp>0),bs=g.state.buildings.filter(b=>b.team===team&&['townhall','cornerstone','lumber','quarry'].includes(b.type)&&g.finished(b)),cells=g.state.rivalKnowledge?.find(m=>m.team===team)?.cells,set=cells?new Set(cells):undefined,size=g.world.size;
  return (x:number,z:number)=>{
   const cx=Math.floor((x+(size/2))/size*32),cz=Math.floor((z+(size/2))/size*32);

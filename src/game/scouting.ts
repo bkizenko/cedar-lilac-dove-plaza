@@ -1,6 +1,6 @@
 import {rivalDifficulty,difficulty} from './difficulty';
 import {journeyPermit} from './rulersRuntime';
-import {SCOUT_PROVISION_RULES,loadScoutProvisions,tickScoutProvisions,scoutReturnBudgetLow,scoutHomeApproach,scoutPackedSeconds,scoutTravelSeconds,returnScoutPackAtCache} from './scoutProvisions';
+import {scoutHomeShare,SCOUT_PROVISION_RULES,loadScoutProvisions,tickScoutProvisions,scoutReturnBudgetLow,scoutHomeApproach,scoutPackedSeconds,scoutTravelSeconds,returnScoutPackAtCache} from './scoutProvisions';
 import {hasTaskCommitment} from './workCommitments';
 import {recordCoastalReview} from './coastalStrategy';
 import {supplyReached} from './campAnchor';
@@ -11,6 +11,7 @@ import type { Unit,ResourceNode } from "./types";
 import {gathererOccupants} from './guardDuty';
 import { isDependent, reserveSeconds } from "./settlement";
 import {strategyOf} from './strategy/state';
+import {sharedAuto} from './autoScope';
 import {recordSocietyContact,societyRelation,SOCIETY_RELATION_RULES} from "./societyRelations";
 export const SCOUTING_RULES={gridWidth:32,paidCanoeFrontierBonusMetres:180,paidCanoeFrontierRadiusMetres:320,sampleRangeMetres:18,foodSampleUnits:8,sampleWorkSeconds:70} as const;
 const GRID = SCOUTING_RULES.gridWidth;
@@ -38,7 +39,7 @@ export function scoutKnowledge(g: Game, u: Unit) {
  * distances before terrain/component checks; bounded scouts no longer scan
  * all 1024 component labels on every leg in a large empire. */
 export function nextScoutTarget(g: Game, u: Unit) {
- const memory = new Set(scoutKnowledge(g,u).cells),home=scoutHomeApproach(g,u);
+ const cells = new Set(scoutKnowledge(g,u).cells),home=scoutHomeApproach(g,u);
  if(!home)return null;
  const HALF=g.world.size/2,CELL=g.world.size/GRID,budget=scoutPackedSeconds(g,u)-SCOUT_PROVISION_RULES.returnReserveSeconds;
  // A ruler who knows fewer than two other peoples sends scouts after smoke and rumour of them, not merely to the nearest blank ground.
@@ -49,8 +50,8 @@ export function nextScoutTarget(g: Game, u: Unit) {
    ?g.world.camps.filter(c=>c.team!==u.team&&c.team!==3).sort((a,b)=>Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z))[0]:undefined;
  const options:{x:number;z:number;d:number;score:number}[]=[];
  for(let i=0;i<GRID*GRID;i++){
-  if(memory.has(i))continue;
-  const x=((i%GRID)+.5)*CELL-HALF,z=(Math.floor(i/GRID)+.5)*CELL-HALF,d=Math.hypot(x-u.x,z-u.z);
+  const x=((i%GRID)+.5)*CELL-HALF,z=(Math.floor(i/GRID)+.5)*CELL-HALF;if(u.team===0?g.exploredAt(x,z):cells.has(i))continue;
+  const d=Math.hypot(x-u.x,z-u.z);
   if(scoutTravelSeconds(u,d+Math.hypot(x-home.spot.x,z-home.spot.z))>budget)continue;
   const lean=lead?1.5*Math.hypot(x-lead.x,z-lead.z):neighbour?(seeking?1.2:2)*Math.hypot(x-neighbour.x,z-neighbour.z):0;
   options.push({x,z,d,score:lean+d});
@@ -91,6 +92,8 @@ function chooseScoutSample(g:Game,u:Unit):ResourceNode|undefined{
  return best;
 }
 
+/** Every people looks beyond its own hills. The player's do it while Auto governs; by hand the player sends whom they like. */
+const sendsScouts=(g:Game,team:number)=>isRivalTeam(team)||team===0&&g.state.fullAutonomy===true&&sharedAuto(g,0);
 export function tickScouts(g: Game, dt: number) {
   tickScoutProvisions(g,dt);
   g.state.scoutTimer = (g.state.scoutTimer ?? 120) - dt;
@@ -102,9 +105,9 @@ export function tickScouts(g: Game, dt: number) {
 export function dispatchTeamScout(g:Game,team:number,least?:number):boolean{
   for (const t of [g.tribe(team)]) {
     if (
-      !t || !isRivalTeam(t.id) ||
+      !t || !sendsScouts(g,t.id) ||
       !t.alive ||
-      reserveSeconds(g,t.id)<Number(least??journeyPermit(g,t.id,'explore')?.reserve??450)/Math.max(1,rivalDifficulty(g,t.id).aggression) || g.popNow(t.id)<5 ||
+      reserveSeconds(g,t.id)<Number(least??journeyPermit(g,t.id,'explore')?.reserve??450)*scoutHomeShare(g,t.id)/Math.max(1,rivalDifficulty(g,t.id).aggression) || g.popNow(t.id)<5 ||
       g.state.units.filter((u) => u.team === t.id && u.hp > 0 && u.scout).length>=Math.min(4,Math.max(1,Math.floor(g.popNow(t.id)/25)))
     )
       continue;
@@ -174,7 +177,7 @@ export function scoutAI(g: Game, u: Unit, dt: number) {
     u.workReason="Scouting return needs a reachable camp, store or crossing";
     return true;
   }
-  if (u.stuckT > 8 || m.legs >= (journeyPermit(g,u.team,'explore')?.legs ?? 5) || reserveSeconds(g,u.team)<(journeyPermit(g,u.team,'explore')?.recall??180)) m.returning = true;
+  if (u.stuckT > 8 || m.legs >= (journeyPermit(g,u.team,'explore')?.legs ?? 5) || reserveSeconds(g,u.team)<(journeyPermit(g,u.team,'explore')?.recall??180)*scoutHomeShare(g,u.team)) m.returning = true;
   if (m.returning) {
     const destination=scoutHomeApproach(g,u);
     if(!destination){
