@@ -17,6 +17,7 @@ import {isLeaving,isRouted} from './battleState';
 import {newAdvanceTactic} from './playerTactical';
 import {tuningOf} from './combatTuning';
 import {noticeMeters} from './ranks';
+import {tellTwice} from './looseBody';
 import {withdrawSocietyRaid} from './rivalActivity';
 import {byHand,handAI} from './fighterHands';
 import {COMMAND_RULES,commandedAI,commandHost} from './fieldCommand';
@@ -265,7 +266,7 @@ function bodiesOf(g:Game,list:readonly Unit[]):Unit[][]{
 }
 /** Send fighters at a foe, a building or a place, to fight on until told otherwise or broken. */
 export function orderAssault(g:Game,units:readonly Unit[],target:Unit|Building|Point){
- const list=units.filter(u=>fighter(u)&&!isRouted(u)&&!isDependent(g,u)),thing='kind' in target?target as Unit|Building:null,slots=bodiesOf(g,list).flatMap(b=>g.slotOffsets([...b],target.x,target.z).map((o,i)=>[b[i],o] as const)),place=new Map(slots);
+ const list=units.filter(u=>fighter(u)&&!isRouted(u)&&!isDependent(g,u)),thing='kind' in target?target as Unit|Building:null;tellTwice(g,list,target.x,target.z);const slots=bodiesOf(g,list).flatMap(b=>g.slotOffsets([...b],target.x,target.z).map((o,i)=>[b[i],o] as const)),place=new Map(slots);
  list.forEach(u=>{
   g.interruptMission(u);delete u.standingGuard;
   u.assault={x:target.x,z:target.z,...(thing?.kind==='building'?{town:thing.team}:{})};

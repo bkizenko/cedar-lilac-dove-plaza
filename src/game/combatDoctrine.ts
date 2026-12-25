@@ -5,6 +5,7 @@ import {wornArmor} from './armor';
 import {isRouted} from './battleState';
 import {strikeFacts} from './strike';
 import {toolBite} from './toolWeapons';
+import {hurried} from './looseBody';
 import {companySize} from './combatTuning';
 import {combinedMatchup,roleOfType,SHIELD_BEARERS,type CombatFacts,type Matchup} from './combatCounters';
 import {commanderMatchup} from './commanders';
@@ -176,7 +177,7 @@ type Forming={done:boolean;at:Map<number,{x:number;z:number}>};
 const forming=new WeakMap<FormationGroup,Forming>();
 /** Before a long march a group takes its ranks where it stands, facing the way it will go; then everyone walks side by side. */
 export function formingPoint(g:Game,u:Unit):{x:number;z:number}|undefined{
- if(u.order!=='move'&&u.order!=='attackmove'||u.withdraw||u.rout)return undefined;
+ if(u.order!=='move'&&u.order!=='attackmove'||u.withdraw||u.rout||hurried(g,u))return undefined;
  const gr=formationOf(g,u);if(!gr||g.state.time-gr.createdAt>7||g.state.time<gr.createdAt)return undefined;let f=forming.get(gr);
  if(f?.done)return undefined;
  const ids=new Set(gr.memberIds),us=g.state.units.filter(v=>ids.has(v.id)&&v.hp>0&&(v.order==='move'||v.order==='attackmove'));if(us.length<4)return undefined;
