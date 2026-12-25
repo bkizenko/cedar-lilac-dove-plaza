@@ -1,0 +1,17 @@
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Simulation world: realm.orders is not iterable
+console Simulation world: Cannot read properties of undefined (reading 'length')
+console FEED [[["report-990001","urgent"]],43.32343494908208,11.466666666666644,[[990001,10.099999999999982,"alarm","food:outlook"]],true,true]
+console FEED [[["report-990001","urgent"]],43.32343494908208,12.699999999999973,[[990001,10.099999999999982,"alarm","food:outlook"]],true,true]
+console FEED [[["report-990001","urgent"]],43.32343494908208,13.933333333333302,[[990001,10.099999999999982,"alarm","food:outlook"]],true,true]
+console FEED [[["report-990001","urgent"]],43.32343494908208,15.16666666666663,[[990001,10.099999999999982,"alarm","food:outlook"]],true,true]
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console NOTES 
