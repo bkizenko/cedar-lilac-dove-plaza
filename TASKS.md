@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+**Dec 25 · C00 growth and automatic returns.** [Three studies and 26 passing checks](docs/playtests/defense-growth-dec25/README.md) on 79542429 and f3a441cb. All 13 weapons returned in the long run, two after 1,119 game seconds. The village peaked at 20 in samples and lost its last 15 people to hunger. At one checkpoint 17 of 21 residents had a build order or queue. Next trace slow handoffs and food deliveries through a shortage. Two-town defense remains open. Study tools only, 8126 unchanged.
+
 **Dec 25 · Replacement checks on c3cd0e9c.** [49 checks, recovery and M1 timings](docs/playtests/replacement-check-dec25/README.md). All five copied slots and the isolated update passed. At 1×, Auto improved from 25.57 to 37.02 FPS while the village clock fell from 0.850 to 0.733 simulated seconds per second. Keep 8126 on 73021bda. Next, test completed steps per frame and clock loss with the speed team. The independent next Mac study is C00, tracking expansion and repeated natural raids through two occupied towns.
 
 **Dec 25 · Practice battles in source.** [M1 comparison and checks](docs/playtests/battle-m1-dec25/README.md) on 751a4ce1 and ee6fe503. Both character versions held about 60 FPS in the 200 vs 200 test. All 200 friendly centers clear of the interface at setup on main, Attack reaches combat without a village warning and escorts no longer starve on the field. 96 checks passed. Next, check the replacement release for saves and 1× timing, then recheck camera framing after the UI and character merges. Keep 8126 on 73021bda.
