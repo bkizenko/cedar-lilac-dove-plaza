@@ -45,8 +45,8 @@ export class HumanStage{
  }
  private hold(p:Performer,h:Held,t:M12,side:'L'|'R'){
   if(!h.make&&Object.hasOwn(PROPS,h.id)){_m.set(t);this.prop(p.id+'~'+side,h.id,_m,p);return;}
-  const b=conditionBucket(h.condition),far=p.q>=2,key=h.make?h.make.key+(far?'|f':''):heldKey(h.id,h.skin??undefined,h.era,h.shieldKind)+'|'+b+(far?'|f':'');let e=this.items.get(key);
-  if(!e){let g:THREE.BufferGeometry|null=null;if(h.make)g=h.make.geometry();else{const m=heldItemMesh(h.id,{skin:h.skin,era:h.era,lod:far?2:0,shieldKind:h.shieldKind,condition:CONDITION_BUCKET_MID[b]});g=m?meshGeometry(m):null;}if(!g)return;
+  const b=conditionBucket(h.condition),lod=(p.q===0?0:p.q===1?1:2) as 0|1|2,far=lod===2,key=h.make?h.make.key+(far?'|f':''):heldKey(h.id,h.skin??undefined,h.era,h.shieldKind)+'|'+b+(far?'|f':'|'+lod);let e=this.items.get(key);
+  if(!e){let g:THREE.BufferGeometry|null=null;if(h.make)g=h.make.geometry();else{const m=heldItemMesh(h.id,{skin:h.skin,era:h.era,lod,shieldKind:h.shieldKind,condition:CONDITION_BUCKET_MID[b]});g=m?meshGeometry(m):null;}if(!g)return;
    const mesh=new THREE.InstancedMesh(g,itemMaterial(),16);mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);mesh.receiveShadow=true;mesh.name='people-held:'+key;this.root.add(mesh);e={mesh,n:0,used:this.frame,tris:(g.index?g.index.count:g.attributes.position.count)/3};this.items.set(key,e);}
   if(e.n>=e.mesh.instanceMatrix.count){const m=new THREE.InstancedMesh(e.mesh.geometry,e.mesh.material,e.mesh.instanceMatrix.count*2);(m.instanceMatrix.array as Float32Array).set(e.mesh.instanceMatrix.array as Float32Array);m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);m.frustumCulled=false;m.receiveShadow=true;m.name=e.mesh.name;this.root.remove(e.mesh);e.mesh.dispose();this.root.add(m);e.mesh=m;}
   const s=Math.sin(p.yaw),c=Math.cos(p.yaw),S=p.scale,o=_i.elements;

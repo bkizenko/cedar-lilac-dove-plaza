@@ -91,7 +91,7 @@ export function dress(i:DressInput):Outfit{
  if(role==='smith')P.push('apron:bib');else if(woman&&g&&!a&&i.age>0&&(role==='farmer'||role==='worker')&&n%3===0&&!bare)P.push('apron');
  const near=[...P];if(!child&&g)for(const j of ind.jewel){const k:string=j==='earspool'?'earring':j;if(k!=='browband'&&!(a&&(k==='collar'||k==='beads'||k==='amulet'||k==='shells'||k==='brooch'))&&(rich||i.age>0||k==='beads'||k==='shells'||k==='amulet'||k==='anklet'))near.push('jewel:'+k);}
  if(role==='ruler'&&!near.some(p=>p==='jewel:torc'||p==='jewel:collar'))near.push(i.age<1?'jewel:shells':'jewel:torc');
- const mid=near.filter(p=>!p.startsWith('jewel:')||p==='jewel:collar'||p==='jewel:torc'),far=mid.filter(p=>!p.startsWith('jewel:')&&!p.startsWith('belt:')&&!p.startsWith('beard:stubble')&&p!=='hands');
+ const mid=near.filter(p=>!p.startsWith('jewel:')||p==='jewel:collar'||p==='jewel:torc'),far=mid.filter(p=>!p.startsWith('jewel:')&&!p.startsWith('belt:')&&!p.startsWith('beard:stubble')&&p!=='hands').map(p=>p.startsWith('hair:')?(['hair:long','hair:bun','hair:shaved','hair:bald'].includes(p)?p:p==='hair:braids'||p==='hair:plait'||p==='hair:locks'?'hair:long':p==='hair:topknot'?'hair:bun':'hair:crop'):p);
  // colours
  const dyed=dressFor(i.culture,i.season,item),pal=paletteFor(look,ind,cls,fibre,look.dyes.cloth[0]||dyed.body,dyed.trim||look.dyes.trim,role);
  if(gear.fine){pal.cloth=gear.fine;pal.trim=mix(gear.fine,'#e8d8a8',.55);pal.sleeve=mix(gear.fine,pal.under,.25);}

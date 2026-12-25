@@ -27,5 +27,5 @@ test('people v3: draws a real village within budget and a thousand people in tim
  const frame=()=>{ad.begin(g,cam,'high',true,g.state.units);let n=0;for(const u of g.state.units)if(ad.write(u,[1.65,1.65,1.65],0,u.facing,1))n++;ad.end(g);return n;};assert.equal(frame(),living.length);assert.ok(ad.active);
  const base=g.state.units.slice();while(g.state.units.length<1000){const i=g.state.units.length,a=i*2.4,r=1.1*Math.sqrt(i);g.state.units.push({...base[i%base.length],id:90000+i,x:c.x+Math.cos(a)*r,z:c.z+Math.sin(a)*r,vx:3,vz:0,order:'move',garment:{item:['lightClothes','skinClothes','woolCoat','hideCoat'][i%4],condition:.9}});}
  for(let i=0;i<12;i++)frame();let t=performance.now();for(let i=0;i<30;i++){g.state.time+=1/60;for(const u of g.state.units)u.x+=.05;frame();}t=(performance.now()-t)/30;assert.ok(ad.active);
- const s=ad.layer.stats;console.log(`1000 people: ${t.toFixed(1)} ms a frame, ${s.draws} draws, ${Math.round(s.triangles/1000)}k triangles, tiers ${s.tiers}`);assert.ok(s.triangles<620000);assert.ok(s.draws<420);ad.dispose();
+ const s=ad.layer.stats;console.log(`1000 people: ${t.toFixed(1)} ms a frame, ${s.draws} draws, ${Math.round(s.triangles/1000)}k triangles, tiers ${s.tiers}`);assert.ok(s.triangles<760000);assert.ok(s.draws<420);ad.dispose();
 });

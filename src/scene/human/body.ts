@@ -55,11 +55,11 @@ export function hands(s:Surface){
   const j=sd>0?J.handL:J.handR,w:W=[j,1],x=sd*ARM_X,z=ARM_Z,q=s.q;
   if(q>=2){s.loft([{c:[x,.88,z],x:.022,f:.026,w:[j-1,.5,j,.5]},{c:[x-sd*.004,.82,z],x:.024,f:.042,w},{c:[x-sd*.016,.765,z],x:.026,f:.036,w}],{n:q===2?5:4,slot:skin,pat:PAT.skin,capB:true});continue;}
   // palm and back of the hand
-  s.loft([{c:[x,.885,z],x:.0225,f:.027,b:.026,w:[j-1,.6,j,.4]},{c:[x+sd*.001,.858,z],x:.021,f:.034,b:.032,w},{c:[x+sd*.002,.828,z],x:.0195,f:.041,b:.039,w,sq:2.6},{c:[x+sd*.001,.796,z],x:.0165,f:.042,b:.04,w,sq:2.8}],{n:q===0?12:7,slot:skin,pat:PAT.skin,capB:true});
+  s.loft([{c:[x,.885,z],x:.0225,f:.027,b:.026,w:[j-1,.6,j,.4]},{c:[x+sd*.001,.858,z],x:.021,f:.034,b:.032,w},{c:[x+sd*.002,.828,z],x:.0195,f:.041,b:.039,w,sq:2.6},{c:[x+sd*.001,.796,z],x:.0165,f:.042,b:.04,w,sq:2.8}],{n:q===0?12:6,slot:skin,pat:PAT.skin});
   const curl=(zz:number,l:number,r:number):V3[]=>[[x+sd*.002,0.802,zz],[x-sd*.003,0.802-.036*l,zz],[x-sd*.022,0.802-.05*l,zz],[x-sd*.043,0.802-.036*l,zz],[x-sd*.046,0.802-.012*l,zz]].slice(0,q===0?5:4).map(p=>p as V3).map((p,i)=>i===0?p:[p[0],p[1],p[2]+r*i] as V3);
   if(q===0){[[.031,.95],[.0105,1.05],[-.0105,1],[-.031,.82]].forEach(([dz,l],i)=>s.tube(curl(z+dz,l,-dz*.02),[.0105,.0102,.0098,.0092,.0075].map(r=>r*(i===3?.86:1)),w,{n:6,slot:skin,pat:PAT.skin,shade:.97}));}
-  else s.loft([{c:[x,.805,z],x:.016,f:.041,w},{c:[x-sd*.007,.766,z],x:.015,f:.041,w,tilt:[0,-sd*.5]},{c:[x-sd*.03,.756,z],x:.012,f:.038,w,tilt:[0,-sd*1.6]},{c:[x-sd*.046,.78,z],x:.01,f:.034,w,tilt:[0,-sd*2.6]}],{n:7,slot:skin,pat:PAT.skin,capB:true,capA:true});
-  s.tube([[x-sd*.004,.85,z+.026],[x-sd*.012,.826,z+.049],[x-sd*.026,.798,z+.05],[x-sd*.036,.778,z+.042]],[.0135,.0135,.0115,.009],w,{n:q===0?7:4,slot:skin,pat:PAT.skin});
+  else s.loft([{c:[x,.805,z],x:.016,f:.041,w},{c:[x-sd*.007,.766,z],x:.015,f:.041,w,tilt:[0,-sd*.5]},{c:[x-sd*.03,.756,z],x:.012,f:.038,w,tilt:[0,-sd*1.6]},{c:[x-sd*.046,.78,z],x:.01,f:.034,w,tilt:[0,-sd*2.6]}],{n:6,slot:skin,pat:PAT.skin,capB:true,capA:true});
+  s.tube([[x-sd*.004,.85,z+.026],[x-sd*.012,.826,z+.049],[x-sd*.026,.798,z+.05],[x-sd*.036,.778,z+.042]],[.0135,.0135,.0115,.009],w,{n:q===0?7:3,slot:skin,pat:PAT.skin});
  }
 }
 /** A foot along Z. `sole` lifts it inside a shoe; the outline is shared by every shoe (clothes.ts). */
