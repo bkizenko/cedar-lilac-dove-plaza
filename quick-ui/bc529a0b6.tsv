@@ -1,0 +1,91 @@
+typecheck	ok
+soldier-controls.test.mjs	FAILED
+soldier-controls.test.mjs	not ok 1 - scripts/soldier-controls.test.mjs
+soldier-controls.test.mjs	  ---
+soldier-controls.test.mjs	  duration_ms: 4525.777419
+soldier-controls.test.mjs	  type: 'test'
+soldier-controls.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/soldier-controls.test.mjs:1:1'
+soldier-controls.test.mjs	  failureType: 'testCodeFailure'
+soldier-controls.test.mjs	  exitCode: 1
+soldier-controls.test.mjs	  signal: ~
+soldier-controls.test.mjs	  error: 'test failed'
+soldier-controls.test.mjs	  code: 'ERR_TEST_FAILURE'
+soldier-controls.test.mjs	  ...
+soldier-controls.test.mjs	1..1
+soldier-controls.test.mjs	# tests 1
+soldier-controls.test.mjs	# suites 0
+soldier-controls.test.mjs	# pass 0
+field-hud.test.mjs	ok	# pass 2
+civ-theme.test.mjs	ok	# pass 7
+quiet-hud.test.mjs	ok	# pass 4
+hud-docks-layout.test.mjs	ok	# pass 8
+hearth-glance.test.mjs	ok	# pass 31
+late2-polish.test.mjs	ok	# pass 2
+compact-hud.test.mjs	FAILED
+compact-hud.test.mjs	not ok 1 - scripts/compact-hud.test.mjs
+compact-hud.test.mjs	  ---
+compact-hud.test.mjs	  duration_ms: 6756.957593
+compact-hud.test.mjs	  type: 'test'
+compact-hud.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/compact-hud.test.mjs:1:1'
+compact-hud.test.mjs	  failureType: 'testCodeFailure'
+compact-hud.test.mjs	  exitCode: 1
+compact-hud.test.mjs	  signal: ~
+compact-hud.test.mjs	  error: 'test failed'
+compact-hud.test.mjs	  code: 'ERR_TEST_FAILURE'
+compact-hud.test.mjs	  ...
+compact-hud.test.mjs	1..1
+compact-hud.test.mjs	# tests 1
+compact-hud.test.mjs	# suites 0
+compact-hud.test.mjs	# pass 0
+newcomer-first.test.mjs	FAILED
+newcomer-first.test.mjs	not ok 1 - scripts/newcomer-first.test.mjs
+newcomer-first.test.mjs	  ---
+newcomer-first.test.mjs	  duration_ms: 3495.146674
+newcomer-first.test.mjs	  type: 'test'
+newcomer-first.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/newcomer-first.test.mjs:1:1'
+newcomer-first.test.mjs	  failureType: 'testCodeFailure'
+newcomer-first.test.mjs	  exitCode: 1
+newcomer-first.test.mjs	  signal: ~
+newcomer-first.test.mjs	  error: 'test failed'
+newcomer-first.test.mjs	  code: 'ERR_TEST_FAILURE'
+newcomer-first.test.mjs	  ...
+newcomer-first.test.mjs	1..1
+newcomer-first.test.mjs	# tests 1
+newcomer-first.test.mjs	# suites 0
+newcomer-first.test.mjs	# pass 0
+battle-field.test.mjs	ok	# pass 11
+moment-feed.test.mjs	ok	# pass 7
+battle.test.mjs	FAILED
+battle.test.mjs	not ok 3 - a beaten group breaks, runs for home and rallies there
+battle.test.mjs	  ---
+battle.test.mjs	  duration_ms: 80.855112
+battle.test.mjs	  type: 'test'
+battle.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/battle.test.mjs:39:1'
+battle.test.mjs	  failureType: 'testCodeFailure'
+battle.test.mjs	  error: 'runs towards home'
+battle.test.mjs	  code: 'ERR_ASSERTION'
+battle.test.mjs	  name: 'AssertionError'
+battle.test.mjs	  expected: true
+battle.test.mjs	  actual: false
+battle.test.mjs	  operator: '=='
+battle.test.mjs	  stack: |-
+battle.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/battle.test.mjs:44:41
+battle.test.mjs	    Array.forEach (<anonymous>)
+discovery.test.mjs	ok	# pass 6
+tutorial.test.mjs	ok	# pass 9
+bf1-playtest-fixes.test.mjs	FAILED
+bf1-playtest-fixes.test.mjs	not ok 5 - bug 3: the 8x speed command sets speed 8, and the war popup (the backdrop that ate the tour's clicks) closes on Escape
+bf1-playtest-fixes.test.mjs	  ---
+bf1-playtest-fixes.test.mjs	  duration_ms: 3203.915699
+bf1-playtest-fixes.test.mjs	  type: 'test'
+bf1-playtest-fixes.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/bf1-playtest-fixes.test.mjs:99:1'
+bf1-playtest-fixes.test.mjs	  failureType: 'testCodeFailure'
+bf1-playtest-fixes.test.mjs	  error: |-
+bf1-playtest-fixes.test.mjs	    The input did not match the regular expression /setSpeed\(s: number\)[\s\S]{0,300}state\.speed = s >= 8 \? 8/. Input:
+bf1-playtest-fixes.test.mjs	    
+bf1-playtest-fixes.test.mjs	    "import {isPacked,wholeCompanies} from './company/pack';\n" +
+bf1-playtest-fixes.test.mjs	      "import {chosenShips,sendAboard,shipsAttack,shipsBatter} from './sea/orders';\n" +
+bf1-playtest-fixes.test.mjs	      "import type {UnitType} from './types';\n" +
+bf1-playtest-fixes.test.mjs	      "import {goReady} from './battle';\n" +
+bf1-playtest-fixes.test.mjs	      "import {layDrawnRoad,planDrawnRoad,roadsPossible,DRAWN_ROAD,type DrawnRoad} from './drawnRoad';\n" +
+bf1-playtest-fixes.test.mjs	      "import {reservedPlot} from './plots';\n" +
