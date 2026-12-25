@@ -1,3 +1,4 @@
+import {assignGuardDuty} from './guardDuty';
 import {goalAgainst} from './townWar';
 import {isLeaving} from './battleState';
 import {governsItself} from './warLead';
@@ -321,6 +322,7 @@ export function keepGarrison(g:Game,c:{team:number;armyIds:number[];initialArmy:
   g.interruptMission(u);u.conflictIntent=undefined;u.pillage=-1;u.target=null;u.node=null;u.attackDestination=null;u.returnAfterCombat=undefined;u.massRaidTarget=undefined;u.demobilizing=undefined;u.recalled=undefined;u.homeHall=hall.id;
   const a=i/stay.length*Math.PI*2,spot=g.nearestWalk(u,hall.x+Math.cos(a)*(hall.w*.5+3),hall.z+Math.sin(a)*(hall.d*.5+3));
   if(spot){u.order='move';u.tx=spot.x;u.tz=spot.z;u.stationOnArrival=true;}else u.order='hold';
+  if(spot)assignGuardDuty(g,u.id,'post',spot.x,spot.z); // a post of their own, or they drift off hunting
   if(c.team===0)u.standingGuard=true;u.workReason='Garrison of the taken town';
  });
  c.armyIds=c.armyIds.filter(id=>!ids.has(id));return stay.length;
