@@ -1,0 +1,5 @@
+scripts/fire-look.test.mjs
+scripts/snatch.test.mjs
+scripts/raider-bands.test.mjs
+scripts/ways-in.test.mjs
+scripts/raid-fight.test.mjs
