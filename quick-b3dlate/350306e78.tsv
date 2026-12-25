@@ -1,0 +1,17 @@
+typecheck	ok
+late-buildings.test.mjs	ok	# pass 6
+civ-architecture.test.mjs	ok	# pass 15
+building-behaviour-wealth-tiers.test.mjs	ok	# pass 3
+building-textures.test.mjs	ok	# pass 10
+carved-lines.test.mjs	ok	# pass 5
+late-city-render-budget.test.mjs	ok	# pass 2
+building-grounding.test.mjs	ok	# pass 11
+carved-layer-eviction.test.mjs	ok	# pass 2
+building-render-registry.test.mjs	ok	# pass 1
+building-character.test.mjs	ok	# pass 4
+civ-skin.test.mjs	ok	# pass 17
+era-medieval.test.mjs	ok	# pass 16
+age-classical-buildings.test.mjs	ok	# pass 12
+build3d.test.mjs	ok	# pass 7
+age-medieval-buildings.test.mjs	ok	# pass 12
+carved-buildings.test.mjs	ok	# pass 26
