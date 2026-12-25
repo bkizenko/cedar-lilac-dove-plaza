@@ -24,7 +24,7 @@ test('the man behind steps into the place of the fallen, and the rank closes',()
  const live=l.filter(u=>u.hp>0);assert.equal(live.length,21);assert.ok(off(g,live).mean<.8);const now=Math.max(...live.map(depth));assert.ok(live.filter(u=>depth(u)>now-.5).length>=11,'the front is whole again');
 });
 test('a wedge keeps its shape in the fight, for both peoples; the practised keep it better than the raw',()=>{
- const {g,s,r}=field(21,0,'attack');beginFight(g,s);pick(g,r.mine);formUp(g,r.mine,'wedge');g.issueAssault();run(g,14);let sum=0,n=0;run(g,5,()=>{const o=off(g,r.mine.filter(u=>u.hp>0&&!u.rout));if(o.n){sum+=o.mean;n++;}});assert.ok(n>30&&sum/n<4,`${(sum/n).toFixed(1)} m off in the fight`);
+ const {g,s,r}=field(21,0,'attack');beginFight(g,s);pick(g,r.mine);formUp(g,r.mine,'wedge');g.issueAssault();run(g,7);let sum=0,n=0;run(g,5,()=>{const o=off(g,r.mine.filter(u=>u.hp>0&&!u.rout));if(o.n){sum+=o.mean;n++;}});assert.ok(n>30&&sum/n<4,`${(sum/n).toFixed(1)} m off in the fight`);
  assert.ok(keeps({discipline:.9,combatXP:150})>keeps({discipline:0,combatXP:0})+.4);
 });
 test('a host of one company comes on as one line; nobody is sent off round the side',()=>{

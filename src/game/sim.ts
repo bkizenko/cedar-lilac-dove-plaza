@@ -348,7 +348,7 @@ import {tickArmsSupply} from './arms/supply';
 import {SHIELD_BEARERS} from './combatCounters';
 import {reachOf,armsBlow,learnArms,armsSkillOf,shieldTurns,ARMS_RULES} from './armsSkill';
 import {gunNear,gunOrder,join} from './guns';
-import {breakingAway,strickenNotKilled,fallWounded,battleAI,tickBattle,noteBlow,noteSwing,cannonSplash,bestTarget,shouldLookAgain,tooFarToChase,openPlace,answerFromPost,withdrawFighters,orderAssault,nearestEnemy,fighter,isRouted,battlePace,BATTLE_RULES} from './battle';
+import {inHost,breakingAway,strickenNotKilled,fallWounded,battleAI,tickBattle,noteBlow,noteSwing,cannonSplash,bestTarget,shouldLookAgain,tooFarToChase,openPlace,answerFromPost,withdrawFighters,orderAssault,nearestEnemy,fighter,isRouted,battlePace,BATTLE_RULES} from './battle';
 import {wearFarmTool} from './farmTools';
 import {campFallen} from "./raiderCampAttack";
 import {campaignsAgainst} from "./rivalInvasion";
@@ -6429,6 +6429,7 @@ export class Game {
       this.combatAI(u, dt);
       return;
     }
+    if(fighter(u)&&(this.fieldOnly||inHost(u))){u.order='hold';u.tx=u.x;u.tz=u.z;return;} // a soldier of a host does not stroll about: his leader sends him on
     if (u.wanderT <= 0 || Math.hypot(u.x - u.tx, u.z - u.tz) < 0.8) {
       u.wanderT = 2.5 + Math.random() * 4;
       const hall = this.state.buildings.find(

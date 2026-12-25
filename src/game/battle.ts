@@ -24,6 +24,7 @@ import {newAdvanceTactic} from './playerTactical';
 import {tuningOf} from './combatTuning';
 import {noticeMeters} from './ranks';
 import {placeOf} from './heldRanks';
+import {opposite} from './lineOfBattle';
 import {tickBreaking} from './company/breaking';
 import {dreadOf,pushFeeling,rideAgain} from './charge';
 import {tellTwice} from './looseBody';
@@ -288,11 +289,15 @@ function bodiesOf(g:Game,list:readonly Unit[]):Unit[][]{
 }
 /** Send fighters at a foe, a building or a place, to fight on until told otherwise or broken. */
 export function orderAssault(g:Game,units:readonly Unit[],target:Unit|Building|Point){
- const list=units.filter(u=>fighter(u)&&!isRouted(u)&&!isDependent(g,u)),thing='kind' in target?target as Unit|Building:null;tellTwice(g,list,target.x,target.z);const slots=bodiesOf(g,list).flatMap(b=>g.slotOffsets([...b],target.x,target.z).map((o,i)=>[b[i],o] as const)),place=new Map(slots);
+ const list=units.filter(u=>fighter(u)&&!isRouted(u)&&!isDependent(g,u)),thing='kind' in target?target as Unit|Building:null;tellTwice(g,list,target.x,target.z);
+ // Horse and foot are bodies of their own; against people each body goes for whoever stands opposite, not all for one spot.
+ const horse=list.filter(u=>unitCombatRole(u)==='mounted'),bodies=horse.length>=4&&horse.length<list.length?[...bodiesOf(g,list.filter(u=>unitCombatRole(u)!=='mounted')),...bodiesOf(g,horse)]:bodiesOf(g,list),
+  aims=thing?.kind==='building'?bodies.map(()=>target as Point):opposite(g,bodies,target),aim=new Map<Unit,Point>(),place=new Map<Unit,Point>();
+ bodies.forEach((b,k)=>{const at=aims[k];g.slotOffsets([...b],at.x,at.z).forEach((o,i)=>{aim.set(b[i],at);place.set(b[i],{x:at.x+o.ox,z:at.z+o.oz});});});
  list.forEach(u=>{
   g.interruptMission(u);delete u.standingGuard;
-  u.assault={x:target.x,z:target.z,...(thing?.kind==='building'?{town:thing.team}:{})};
-  u.pillage=-1;u.node=null;u.stationOnArrival=u.team===0?true:undefined;u.attackDestination={x:target.x+place.get(u)!.ox,z:target.z+place.get(u)!.oz};
+  u.assault={x:aim.get(u)!.x,z:aim.get(u)!.z,...(thing?.kind==='building'?{town:thing.team}:{})};
+  u.pillage=-1;u.node=null;u.stationOnArrival=u.team===0?true:undefined;u.attackDestination={...place.get(u)!};
   u.target=thing;u.order=thing?'attack':'attackmove';u.tx=u.attackDestination.x;u.tz=u.attackDestination.z;u.workReason='Attacking';g.invalidateRoute(u);
  });
  return list.length;
@@ -319,6 +324,7 @@ const hostKeys={has:(u:Unit)=>hosts.has(u)&&!hosts.get(u)!.broken,get:(u:Unit)=>
 export function marchAsHost(g:Game,units:readonly Unit[],goal:Point,join?:Unit,keep=false){
  const old=join&&hosts.get(join),h:Host=old&&!old.broken?old:{key:'h'+g.id(),team:units[0]?.team??0,raised:0,goal:{x:goal.x,z:goal.z},...(keep?{keep}:{})};h.raised+=units.length;for(const u of units)hosts.set(u,h);
 }
+export const inHost=(u:Unit)=>hosts.has(u)&&!hosts.get(u)!.broken;
 export function dismissHost(units:readonly Unit[]){for(const u of units)hosts.delete(u);}
 /** This one's host has given the day up. */
 export const hostBroken=(u:Unit)=>!!hosts.get(u)?.broken;

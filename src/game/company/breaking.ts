@@ -40,7 +40,7 @@ function judge(g:Game,c:Cohort,now:number){
  const limit=(BREAK.raw+BREAK.tried*keep)*(c.broken?BREAK.again:1),lost=1-up.length/Math.max(1,c.start);
  c.strain=lost/limit*.75+ran*BREAK.ran+low*BREAK.low+(!led&&now-c.headlessAt<30?BREAK.headless:0)-(led?BREAK.led:0)+(now-c.shaken<BREAK.besideSeconds?BREAK.beside:0);
  // Whoever plainly has the upper hand does not run from it.
- const some=firm.filter((_,i)=>i%Math.max(1,Math.floor(n/5))===0).slice(0,5),winning=some.length>0&&some.filter(u=>holdsTheField(g,u)).length*2>some.length;
+ const some=firm.filter((_,i)=>i%Math.max(1,Math.floor(n/5))===0).slice(0,5),winning=some.length>0&&lost<limit*1.5&&some.filter(u=>holdsTheField(g,u)).length*2>some.length;
  const was=c.stage,over=(v:number,s:Stage)=>c.strain>=v-(was===s?BREAK.mend:0);let next:Stage='steady';
  if(was==='running'&&ran>.5)next='running';
  else if(!winning&&firm.length&&(over(1,'running')&&was!=='running'||was==='yielding'&&now-c.since>BREAK.yieldSeconds&&c.strain>=BREAK.yields))next='running';

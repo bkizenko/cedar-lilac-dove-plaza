@@ -77,7 +77,8 @@ export function assignFormation(g:Game,units:Unit[],x:number,z:number,raiding=fa
  const team=units[0].team;if(units.some(u=>u.team!==team||u.hp<=0))return undefined;
  let cx=0,cz=0;for(const u of units){cx+=u.x;cz+=u.z;}cx/=units.length;cz/=units.length;
  if(!reform&&!mayFormUp(g,units,raiding,cx,cz))return undefined;
- const facing=front??Math.atan2(x-cx,z-cz),kind=tactic??shapeOf(g,units);
+ const facing=front??Math.atan2(x-cx,z-cz),asked=tactic??shapeOf(g,units),kind:FormationKind=tactic===undefined&&(asked==='line'||asked==='shieldWall')&&units.every(u=>unitCombatRole(u)==='mounted')?'wedge':asked; // riders have no shield wall: their line is a wedge
+
  // Front rank first: heavy foot, spears, riders, then shooters and the commander at the back.
  const order=units.map((u,i)=>({u,i})).sort((a,b)=>(isCommander(a.u)?6:PRIORITY[unitCombatRole(a.u)]??5)-(isCommander(b.u)?6:PRIORITY[unitCombatRole(b.u)]??5)||a.u.id-b.u.id);
  const id=g.id(),slots=companySlots(kind,order.filter(o=>!standsBehind(o.u)).length,order.filter(o=>standsBehind(o.u)).length,id,units.filter(u=>unitCombatRole(u)==='mounted').length*2>units.length?HORSE_ROOM:1),out:Slot[]=new Array(units.length);

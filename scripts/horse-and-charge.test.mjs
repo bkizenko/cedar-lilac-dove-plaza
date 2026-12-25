@@ -19,7 +19,7 @@ test('horsemen can be picked from the age that had them, and stand as a company 
 });
 test('one click takes the whole company, a second that one alone, a third lets go; shift adds a company',()=>{
  const {g,r}=field([G('spearman',16),G('lancer',8)],[G('spearman',8)]),h=r.mine.filter(u=>u.horse),f=r.mine.filter(u=>!u.horse);g.clearSelect();
- assert.equal(clickCompany(g,r.theirs[0],false),null);let ids=clickCompany(g,h[2],false);assert.deepEqual([...ids].sort(),h.map(u=>u.id).sort());pick(g,h);assert.deepEqual(clickCompany(g,h[2],false),[h[2].id]);
+ assert.equal(clickCompany(g,r.theirs[0],false),null);let ids=clickCompany(g,h[2],false);assert.deepEqual([...ids].sort(),h.map(u=>u.id).sort());pick(g,h);assert.equal(clickCompany(g,h[2],false).length,8,'in a battle a click never picks a company apart');g.fieldOnly=false;assert.deepEqual(clickCompany(g,h[2],false),[h[2].id]);
  assert.equal(clickCompany(g,f[0],true).length,24);pick(g,[h[2]]);assert.deepEqual(clickCompany(g,h[2],false),[]);
 });
 test('open order marches faster than a line, a line faster than a shield wall, and the button says so in a word',()=>{
@@ -37,4 +37,12 @@ test('raw people who stand before a charge break sooner than the tried',()=>{
 });
 test('horse in its wedge rides, it does not crawl',()=>{
  const {g,r}=field([G('lancer',14)],[G('spearman',4)]);pick(g,r.mine);const z=()=>r.mine.reduce((n,u)=>n+u.z,0)/14;g.issueAssault();run(g,2);const a=z();run(g,3);assert.ok((a-z())/3>5,`${((a-z())/3).toFixed(1)} m/s`);
+});
+test('two companies told to attack keep two fronts side by side, for both peoples, and the horse goes round the end as a wedge',()=>{
+ const army=[G('spearman',40),G('swordsman',20),G('archer',20),G('lightHorse',12)],{g,s,r}=field(army,army,[2,2],'attack');beginFight(g,s);pick(g,r.mine);g.issueAssault();
+ const span=l=>{const x=l.filter(u=>u.range<8).map(u=>u.x);return[Math.min(...x),Math.max(...x)];};
+ run(g,5);for(const l of [r.mine,r.theirs]){const foot=l.filter(u=>!u.horse),by=new Map();for(const u of foot){const f=formationOf(g,u);by.set(f.id,[...(by.get(f.id)??[]),u]);}
+  assert.equal(by.size,2);const [a,b]=[...by.values()].map(span).sort((p,q)=>p[0]-q[0]);assert.ok(b[0]>a[1]-1,`they overlap: ${a} ${b}`);
+  const f=[...by.keys()].map(id=>g.state.formations.find(q=>q.id===id).facing);assert.ok(Math.cos(f[0]-f[1])>.9,'one way to look: '+f);
+  assert.equal(formationOf(g,l.find(u=>u.horse)).kind,'wedge');}
 });

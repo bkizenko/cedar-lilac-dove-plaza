@@ -32,7 +32,7 @@ const behind=(u:Unit)=>u.range>=8||u.type==='leader'||u.type==='warden';
 /** 0..1: how strictly this one keeps rank. */
 export const keeps=(u:Unit)=>clamp(R.raw+R.drill*(u.discipline??0)+R.each*combatLevel(u),0,1);
 const loose=(g:Game,u:Unit)=>(away.get(u)??-1)>g.state.time&&(away.get(u)??-1)<=g.state.time+R.looseSeconds;
-const belongs=(g:Game,u:Unit)=>fighter(u)&&!isRouted(u)&&!isLeaving(u)&&!u.withdraw&&!byHand(g,u)&&!taskOf(u)&&!u.boat&&['move','attackmove','attack','hold'].includes(u.order);
+const belongs=(g:Game,u:Unit)=>fighter(u)&&!isRouted(u)&&!isLeaving(u)&&!u.withdraw&&u.hp>u.maxHp*.2&&!byHand(g,u)&&!taskOf(u)&&!u.boat&&['move','attackmove','attack','hold'].includes(u.order);
 const spot=(b:Body,i:number):P=>{const o=rotateSlot(b.slots[i],b.facing);return{x:b.x+o.ox,z:b.z+o.oz};};
 const bodyOf=(g:Game,u:Unit):Body|undefined=>{const gr=formationOf(g,u),b=gr&&bodies.get(gr);return b&&holds(b.group)&&g.state.time>=b.at&&g.state.time-b.at<1&&g.state.time>=b.free&&!u.rout&&b.place.has(u.id)&&!loose(g,u)?b:undefined;};
 /** The place of this one in the ranks just now, for panels, tests and pictures. */
@@ -92,7 +92,7 @@ function lead(g:Game,b:Body,dt:number){
  let ahead=Infinity,them=0,sx=0,sz=0,seen=0,touch=0;
  eachNear(g,b.x,b.z,Math.min(38,wide+R.near),(o)=>{
   if(o.team===b.group.team||!fighter(o)||isLeaving(o)||!g.isFoe(b.group.team,o.team))return;
-  const dx=o.x-b.x,dz=o.z-b.z,on=dx*fx+dz*fz,side=dx*fz-dz*fx;sx+=dx;sz+=dz;seen++;
+  const dx=o.x-b.x,dz=o.z-b.z,on=dx*fx+dz*fz,side=dx*fz-dz*fx;seen++;if(Math.abs(side)<wide+3&&on>-4){sx+=dx;sz+=dz;}
   if(Math.abs(side)<wide+2&&on>-3){ahead=Math.min(ahead,on);if(on<6)them+=strength(o)*(.5+.5*nerveOf(o));}
  });
  for(const u of front)if(u.target?.kind==='unit'&&Math.hypot(u.target.x-u.x,u.target.z-u.z)<=u.range+u.target.r+1)touch++;
@@ -102,7 +102,7 @@ function lead(g:Game,b:Body,dt:number){
  if(met){
   if(b.phase!=='fight'){b.phase='fight';b.guide=undefined;b.press=0;b.metAt=g.state.time;}
   // The whole front turns to where they are, slowly once it is in it.
-  const on=b.members.filter(u=>u.order==='attack'||u.order==='attackmove').length*2>=b.members.length,drill=on||seen*4>=b.members.length?clamp(b.keep,0,1):-1,want=Math.atan2(sx,sz);if(drill>=0&&Math.abs(Math.atan2(Math.sin(want-b.facing),Math.cos(want-b.facing)))>(touch?.6:.12))b.facing=turnTo(b.facing,want,dt*(touch?R.pressedTurn*drill:R.turn+(R.drilledTurn-R.turn)*drill));
+  const on=b.members.filter(u=>u.order==='attack'||u.order==='attackmove').length*2>=b.members.length,drill=on||seen*4>=b.members.length?clamp(b.keep,0,1):-1,want=sx||sz?Math.atan2(sx,sz):b.facing;if(drill>=0&&Math.abs(Math.atan2(Math.sin(want-b.facing),Math.cos(want-b.facing)))>(touch?.6:.12))b.facing=turnTo(b.facing,want,dt*(touch?R.pressedTurn*drill:R.turn+(R.drilledTurn-R.turn)*drill));
   let v=0;
   if(touch)b.touched=g.state.time;
   // Nobody to come to grips with from these ranks: a wall, a river, a foe who has gone. Then everyone sees for himself for a while.
@@ -130,7 +130,9 @@ function lead(g:Game,b:Body,dt:number){
   const out=(u:Unit)=>{const p=spot(b,b.place.get(u.id)!);return Math.hypot(p.x-u.x,p.z-u.z);};
   let fresh=false;if(!guide||out(guide)>1.6){fresh=true;let low=Infinity;for(const u of going){const q=out(u)+b.place.get(u.id)!*.05;if(q<low){low=q;guide=u;}}b.guide=guide!.id;}
   const u=guide!,v=Math.hypot(u.vx,u.vz),d=Math.hypot(u.tx-u.x,u.tz-u.z);
-  if(d>7&&v>.4)b.facing=turnTo(b.facing,Math.atan2(u.vx,u.vz),dt*(R.turn+(R.drilledTurn-R.turn)*b.keep));
+  const way=Math.atan2(u.vx,u.vz),aside=Math.abs(Math.atan2(Math.sin(way-b.final),Math.cos(way-b.final)));
+  // Moving a little aside they keep their front; only round a corner does the company wheel.
+  if(d>7&&v>.4)b.facing=turnTo(b.facing,aside<.9?b.final:way,dt*(R.turn+(R.drilledTurn-R.turn)*b.keep));
   else if(d<=7)b.facing=turnTo(b.facing,b.final,dt*R.drilledTurn);
   const o=rotateSlot(b.slots[b.place.get(u.id)!],b.facing),keep=b.guide;
   // The body is where its people are, drawn a little toward the guide: one man out of his place must not hold back all the rest.
