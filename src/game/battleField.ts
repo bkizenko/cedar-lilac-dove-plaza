@@ -64,7 +64,7 @@ export const STANDS:Record<Place,{mine:Stand;theirs:Stand;walls?:0|1;look:Stand;
  attack:{mine:{x:100,z:62},theirs:{x:100,z:-10},walls:1,look:{x:100,z:26},dist:88},
  defend:{mine:{x:100,z:-10},theirs:{x:100,z:76},walls:0,look:{x:100,z:12},dist:84},
  land:{mine:{x:100,z:-10},theirs:{x:92,z:96},walls:0,look:{x:98,z:10},dist:84},
- sea:{mine:{x:0,z:322},theirs:{x:0,z:262},look:{x:0,z:300},dist:96},
+ sea:{mine:{x:0,z:334},theirs:{x:0,z:258},look:{x:0,z:306},dist:104},
  boat:{mine:{x:112,z:-24},theirs:{x:141,z:-26},walls:0,look:{x:126,z:-24},dist:84},
 };
 export const enemyTeam=(p:Place)=>p==='land'||p==='boat'?FIELD.raiders:FIELD.rival;
