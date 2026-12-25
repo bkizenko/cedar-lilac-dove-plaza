@@ -3,6 +3,8 @@ export const COMBAT_MUSIC_RULES={homeMetres:40}as const;
 /** Soundtrack follows visible weapon contact, not a planned expedition or a
  * hostile resident merely living near the village or across a channel. */
 export function combatMusicMood(g:Game):'peace'|'raid'|'pillage'{
+ // on the battle page there is nothing but the fight: a march while they stand, war while they fight
+ if(g.fieldOnly)return g.fieldMusic??'pillage';
  const home=g.campOf(0);let offensive=false;
  for(const actor of g.state.units){
   const target=actor.target;

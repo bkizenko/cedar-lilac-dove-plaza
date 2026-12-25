@@ -342,12 +342,14 @@ import {strayPoint,launch,freeFlight,flyOn,setWay} from './archery';
 import {AIM_RULES,noteShot,wearyArms} from './arms/aim';
 import {strikeFriend} from './arms/friendly';
 import {shoot} from './arms/gunfire';
+import {worthOf} from './arms/quality';
 import {spendArrow,layArrow,dropQuiver,towerArrow,tickFallenArrows} from './arms/quiver';
 import {shieldOfAge,takeShield} from './arms/shields';
 import {tickArmsSupply} from './arms/supply';
 import {SHIELD_BEARERS} from './combatCounters';
 import {reachOf,armsBlow,learnArms,armsSkillOf,shieldTurns,ARMS_RULES} from './armsSkill';
 import {gunNear,gunOrder,join} from './guns';
+import {craftOf} from './air';
 import {roofed} from './guns/ram';
 import {hacking,onTop,outOfHand,wallCover} from './wallTop';
 import {breakingAway,strickenNotKilled,fallWounded,battleAI,tickBattle,noteBlow,noteSwing,cannonSplash,bestTarget,shouldLookAgain,tooFarToChase,openPlace,answerFromPost,withdrawFighters,orderAssault,nearestEnemy,fighter,isRouted,battlePace,BATTLE_RULES} from './battle';
@@ -475,6 +477,7 @@ export class Game {
   fieldOnly = false;
   /** Which ground lies under a field, so that starting again need not make it anew. */
   fieldPlace = '';
+  fieldMusic?: 'peace'|'raid'|'pillage';
   /** Where the two armies of an open field stand at first, ours and theirs. */
   fieldLines?: readonly [{x:number;z:number},{x:number;z:number}];
   private fieldTurn = 0;
@@ -2245,6 +2248,7 @@ export class Game {
     this.selectedWaterReach = null;
     this.selectedCritter = null;this.selectedCritters = [];
     for (const u of this.state.units) u.selected = false;
+    for (const c of this.state.air?.list??[]) c.picked = false;
     for (const b of this.state.buildings) b.selected = false;
     this.state.selBld = null;
   }
@@ -4647,6 +4651,7 @@ export class Game {
       if (b.team !== 0 || b.hp <= 0 || b.plannedCost) continue;
       this.stampVision(b.x, b.z, buildingSightRadius(b, this.finished(b), ageHas(this.state,2,'army')), 2);
     }
+    for(const c of craftOf(this,0))this.stampVision(c.x,c.z,c.kind==='balloon'?62:34,2);
     for (const p of eyesAloft(this)) this.stampVision(p.x, p.z, p.r, 2);
     for (let i = 0; i < vis.length; i++) {
       if (vis[i] === 2) age[i] = 0;
@@ -6063,6 +6068,8 @@ export class Game {
     if(target.kind==='unit'&&source&&source.range>=8&&this.state.siege?.devices.length)dmg*=1-coverOf(this,target);
     if(target.kind==='unit')dmg=armorCombatDamage(this,target,dmg);
     if(target.kind==='unit'&&target.team!==3){dmg/=combatDefence(target);}
+    // what each of them happens to carry (arms/quality.ts)
+    if(target.kind==='unit'){if(source)dmg*=worthOf(source,'weapon');dmg/=worthOf(target,'armour');}
     if(target.kind==='unit'&&source&&target.team===0)dmg*=guardTurns(this,target,source);
     if(target.kind==='unit'&&source&&!(source.range>=8&&['gun','artillery'].includes(unitCombatRole(source))))dmg*=shieldTurns(this,target,strikeSide(target,source)==='front',source.range>=8,unitCombatRole(source)==='warden'||unitCombatRole(source)==='mounted'||toolBite(source)>0)*(source.range<8?ranksCover(this,target):1);
     if(target.kind==='unit'&&attackerTeam===0&&isRivalTeam(target.team)&&source?.contactAttackTargetId!==target.id&&dmg>=target.hp&&acceptPrisonerSurrender(this,target,attackerTeam).accepted)return;

@@ -18,7 +18,7 @@ import type {BodyClass} from './characterRig';
 /** The Unit fields read (all optional so tests and the archive can build partial units). */
 export type UnitLike={id:number;type:string;team:number;x:number;y:number;z:number;vx:number;vz:number;facing:number;hp:number;order:string;r?:number;range?:number;cd?:number;rof?:number;/** which hand gun, and whether a side arm is out instead */firearm?:string;/** kind of horse under a rider */horse?:'light'|'lancer';bowAside?:unknown;carry?:number;/** Unit.carryType: the cargo kind (food, wood, stone, copper, iron) that sets how it is carried */carryType?:string;militia?:boolean;
  node?:unknown;target?:{x:number;z:number;r?:number}|null;plantingWork?:unknown;haulage?:string;boat?:{phase?:string};warming?:boolean;/** Unit.workReason: the sim's own 'Warming up by the lit hearth' marks a unit warming at a lit fire */workReason?:string;stride?:number;maturesAt?:number;ageT?:number;
- copperStudy?:{paused?:boolean}|null;husbandryWork?:unknown;weaponWork?:{paused?:boolean}|null;farmToolWork?:unknown;tamingWork?:unknown;haulageWork?:unknown;shelterId?:number};
+ copperStudy?:{paused?:boolean}|null;husbandryWork?:unknown;weaponWork?:{paused?:boolean}|null;farmToolWork?:unknown;tamingWork?:unknown;haulageWork?:unknown;shelterId?:number;floored?:{at:number;until:number}};
 export type ProjectLike={phase:string;recipe:string;progress:number;blockedReason?:string};
 export type AnimContext={time:number;/** body and age of the people, for what they work with */cls?:BodyClass;era?:number;/** game speed multiplier; the stride cycle is paced in real seconds so fast-forward does not alias */timeScale?:number;project?:ProjectLike;fireLit?:boolean;/** carried amount over capacity, 0..1 */load:number;/** the farm building the unit works, from its real crop record */farm?:{ripened?:boolean;planted?:number;tended?:number}|null;/** how this person carries the load (carryStyles.carryStyleFor); absent = the generic carry posture */carry?:{style:CarryStyleId;mass:number}|null;/** the posed building's work clip (workCues.clipForWorkAnim), a fallback for recipes without their own clip */workClip?:ClipId};
 const WEAPON:Record<string,'spear'|'bow'|'blade'|undefined>={spearman:'spear',hoplite:'spear',pikeman:'spear',archer:'bow',arquebusier:'bow',rifleman:'bow',fieldGun:'bow',tank:'bow',ranger:'bow',swordsman:'blade',cavalry:'spear'};
@@ -33,6 +33,8 @@ export function activityFor(u:UnitLike,ctx:AnimContext):Activity{
  if(u.order==='attack'||u.order==='attackmove'){
   const t=u.target;a.inRange=!!t&&Math.hypot(t.x-u.x,t.z-u.z)<=(u.range??1.6)+(t.r??0)+(u.r??.4)+.6;
  }
+ // Whoever shoots from where they stand is seen to aim, loose and load as well.
+ if(u.order==='hold'&&!moving&&(u.cd??0)>0&&(a.weapon==='bow'||u.bowAside)){a.order='attack';a.inRange=true;}
  // Raiders at their own camp sit round the fire while others keep watch.
  if(u.team===3&&u.order==='hold'&&!moving&&u.id%3!==0&&/raider camp|provisioned camp/.test(u.workReason??'')){a.warming=true;a.fireLit=true;return a;}
  // Sparring partners really swing at each other.
@@ -97,6 +99,7 @@ export function stepAnimator(st:AnimState,u:UnitLike,ctx:AnimContext):AnimFrame{
  pose=work3?work3.pose:plantLegs(stancePose(pose,sel.clip,WEAPON[u.type]),sel.clip,st.actual??0);
  if(st.hp!==undefined&&u.hp>0&&st.hp-u.hp>=FLINCH.smallestLoss)st.hitAt=ctx.time;st.hp=u.hp;
  const rock=st.hitAt===undefined?0:flinchWeight(ctx.time-st.hitAt);if(rock>0)pose=blendPoses(pose,sampleDeath('fallBack',.15),rock);
+ const down=u.floored&&ctx.time<u.floored.until?u.floored:undefined;if(down){const lying=sampleDeath(u.id%3?'fallBack':u.id%2?'fallLeft':'fallForward',(ctx.time-down.at)*1.8),up=down.until-ctx.time;pose=up<.7?blendPoses(pose,lying,up/.7):lying;}
  return {clip:sel.clip,phase,pose,load:sel.load,reason:sel.reason,itemR:work3?work3.tool:swing?.item??TOOL_FOR_CLIP[sel.clip],...(work3?{props:work3.props}:{})};
 }
 export {gaitFor};

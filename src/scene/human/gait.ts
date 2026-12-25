@@ -12,7 +12,7 @@ const DUTY=[[.4,.68],[1.2,.62],[2,.57],[3,.42],[4,.36],[5,.32],[7,.26]] as const
 export const strideAt=(v:number,load=0)=>pick(v,STRIDE)*(1-.2*load);
 export const dutyAt=(v:number)=>pick(v,DUTY);
 const smooth=(a:number,b:number,x:number)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
-export type GaitInput={/** 0..1, left foot lands at 0 */phase:number;/** metres a second of the body's own size */speed:number;/** 0..1 */load?:number;/** rise over run ahead, and to the left */up?:number;side?:number;carry?:CarryStyleId|null;/** person's own way: 0..1 each */sway?:number;swing?:number;/** arms hold something */weapon?:'spear'|'blade'|'bow'|'shield'|null;shield?:boolean;woman?:number;old?:number;child?:boolean;/** pulls a sledge or cart */pull?:boolean;/** under a poncho or a load of cloth the hands stay down */wrapped?:boolean};
+export type GaitInput={/** 0..1, left foot lands at 0 */phase:number;/** metres a second of the body's own size */speed:number;/** 0..1 */load?:number;/** rise over run ahead, and to the left */up?:number;side?:number;carry?:CarryStyleId|null;/** person's own way: 0..1 each */sway?:number;swing?:number;/** arms hold something */weapon?:'spear'|'blade'|'bow'|'gun'|'shield'|null;shield?:boolean;woman?:number;old?:number;child?:boolean;/** pulls a sledge or cart */pull?:boolean;/** under a poncho or a load of cloth the hands stay down */wrapped?:boolean};
 export function gait(o:Pose,g:GaitInput):Pose{
  const v=Math.max(0,g.speed),load=g.load??0,up=Math.max(-.6,Math.min(.6,g.up??0)),side=g.side??0,p=g.phase-Math.floor(g.phase),run=smooth(2.1,3.4,v),duty=dutyAt(v),L=strideAt(v,load),sw=g.swing??.5,old=g.old??0;rest(o);
  const travel=duty*L,front=travel*(.43-.05*run),back=travel-front,wide=(.075-.035*run+.02*load+(g.child?.012:0)+old*.02)*(1-.25*(g.woman??0));
@@ -59,6 +59,8 @@ export function hold(o:Pose,g:GaitInput,p=0){
    if(g.pull){put(o,1,.24,-.2,-.22,0);put(o,-1,-.24,-.2,-.22,0);axis(o,1,0,-.1,1);axis(o,-1,0,-.1,1);break;}
    if(g.weapon==='spear'){const q=P.handR;o[q]=-.29;o[q+1]=1.0+b;o[q+2]=.16+Math.sin(TAU*p)*.04;o[q+3]=8*D;axis(o,-1,.02,1,.12);}
    else if(g.weapon==='blade'){axis(o,-1,.05,-.45,1);}
+   else if(g.weapon==='gun'){ // across the body, a hand at the lock and a hand under the barrel
+    const q=P.handR,h=P.handL,n=Math.hypot(.6,.74,.2);put(o,-1,-.15,-.3+b,.2,16);axis(o,-1,.6,.74,.2);o[h]=o[q]+.6/n*.36;o[h+1]=o[q+1]+.74/n*.36;o[h+2]=o[q+2]+.2/n*.36;o[h+3]=22*D;}
    else if(g.weapon==='bow'){axis(o,1,-.05,.75,.65);o[P.faceL]=.0;o[P.faceL+1]=-.6;o[P.faceL+2]=.8;}
  }
  if(g.shield&&!g.carry){put(o,1,.2,.0,.2,14);axis(o,1,0,1,.05);o[P.faceL]=.75;o[P.faceL+1]=0;o[P.faceL+2]=.65;}

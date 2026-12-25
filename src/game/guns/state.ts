@@ -22,6 +22,7 @@ export const spread=(g:Game)=>Math.max(-2.6,Math.min(2.6,Math.sqrt(-2*Math.log(M
 const fin=(n:unknown,a=-1e5,b=1e9):n is number=>typeof n==='number'&&Number.isFinite(n)&&n>=a&&n<=b,obj=(x:unknown):x is Record<string,unknown>=>!!x&&typeof x==='object'&&!Array.isArray(x);
 const point=(x:unknown):x is P=>obj(x)&&fin(x.x,-1e5,1e5)&&fin(x.z,-1e5,1e5);
 registerStateSanitizer('guns:schema',(s:GameState)=>{
+ for(const u of s.units??[])delete u.floored; // a load finds everybody on their feet
  const raw=s.guns as unknown,units=new Map((s.units??[]).map(u=>[u.id,u]));
  if(obj(raw)&&Array.isArray(raw.list)){
   const list:Gun[]=[],ids=new Set<number>(),manned=new Set<number>();

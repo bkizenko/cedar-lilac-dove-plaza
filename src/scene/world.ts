@@ -20,7 +20,8 @@ import {mountOf} from '@/game/siege/riding';
 import type {Cargo} from './haul/models';
 import {SiegeRamLayer} from './siegeRams';
 import {SiegeEngineLayer} from './siegeEngines';
-import {GunLayer} from './gunLayer';
+import {GunLayer,gunTeam} from './gunLayer';
+import {AirLayer} from './airLayer';
 import {SailRigs} from './sailRigs';
 import {InstanceCameraCull} from './instanceCameraCull';
 import {HousingPacketLayer} from './housingPackets';
@@ -459,7 +460,7 @@ export class WorldView {
   people:PeopleAdapter|null=null;
   private walkerContacts:WalkerContacts|null=null;
   private siegeRamLayer:SiegeRamLayer|null=null;
-  private siegeEngines:SiegeEngineLayer|null=null;private gunLayer:GunLayer|null=null;
+  private siegeEngines:SiegeEngineLayer|null=null;private gunLayer:GunLayer|null=null;private airLayer:AirLayer|null=null;
   private waterVessels:WaterVesselLayer|null=null;
   private baskets:BasketLayer|null=null;
   private housingPackets:HousingPacketLayer|null=null;
@@ -1366,7 +1367,7 @@ export class WorldView {
     this.wornArmor=new WornArmorLayer(this.scene);
     this.people=new PeopleAdapter(this.scene);
     this.walkerContacts=new WalkerContacts(this.scene);
-    this.siegeRamLayer=new SiegeRamLayer(this.scene);this.siegeEngines=new SiegeEngineLayer(this.scene);this.gunLayer=new GunLayer(this.scene);
+    this.siegeRamLayer=new SiegeRamLayer(this.scene);this.siegeEngines=new SiegeEngineLayer(this.scene);this.gunLayer=new GunLayer(this.scene);this.airLayer=new AirLayer(this.scene);
     this.waterVessels=new WaterVesselLayer(this.scene);
     this.baskets=new BasketLayer(this.scene);
     this.housingPackets=new HousingPacketLayer(this.scene);
@@ -1513,6 +1514,8 @@ export class WorldView {
       const plough=!mount&&spring&&u.farmTool==='woodenArd'&&farmToolRate(u,0)>1&&u.order==='gather'&&!!u.node&&'type' in u.node&&u.node.type==='farm'&&draftTractionReady(u),kind=u.carryType as Cargo|undefined,cloth=battleColours.get(game)?.[u.team]??(TEAM_STYLE[u.team]||TEAM_STYLE[0]).unit;
       rows.push({c,domestic:true,season:cal.phase,within,shore:false,plough,...(mount?{rider:u.id}:{}),gear:mount?{ride:u.type==='cavalry'||mountOf(game.state.siege,u.id)?.saddle?'saddle':'cloth',cloth}:plough?{plough:true}:u.draftCart?{yoke:true}:{pack:u.carry>0&&kind?{kind,fill:fillOf(u.carry/Math.max(1,carryingCapacity(u,kind)))}:null}});
     }}
+    // the teams of the guns are horses like all others
+    if(this.gunLayer)this.gunLayer.realHorses=true;for(const q of game.state.guns?.list??[]){if(q.team!==0&&!game.visibleAt(q.x,q.z))continue;for(const h of gunTeam(q)){const v=h.moving?3.4:0,c={id:-900000-q.id*8-h.i,species:'horse',x:h.x,y:game.travelHeight(h.x,h.z),z:h.z,facing:q.facing,scale:1.175,adultScale:1.175,hp:1,fly:0,vx:Math.sin(q.facing)*v,vz:Math.cos(q.facing)*v};if(admitted(c))rows.push({c,domestic:true,season:cal.phase,within,shore:false,gear:{yoke:true}});}}
     ad.frame(rows,this.camera.position,game.state.time,performance.now()/1000,this.walkerContacts);
   }
 
@@ -1784,7 +1787,7 @@ export class WorldView {
     this.carvedLayer?.animate(game.state.paused?0:dt);
     this.syncUnits(game);
     this.walkerContacts?.end();
-    this.siegeRamLayer?.sync(game,this.camera,this.quality,this.shadowsEnabled);this.siegeEngines?.sync(game,this.camera,this.quality,this.shadowsEnabled);this.gunLayer?.sync(game,this.camera,this.quality,this.shadowsEnabled);
+    this.siegeRamLayer?.sync(game,this.camera,this.quality,this.shadowsEnabled);this.siegeEngines?.sync(game,this.camera,this.quality,this.shadowsEnabled);this.gunLayer?.sync(game,this.camera,this.quality,this.shadowsEnabled);this.airLayer?.sync(game,this.quality,this.shadowsEnabled);
     this.syncTrails(game);
     this.syncCargo(game);
     this.syncRiverboatMeshes(game);
@@ -3677,7 +3680,7 @@ export class WorldView {
     this.people?.dispose();this.people=null;this.haul?.dispose();this.haul=null;this.walkerHands?.dispose();this.walkerHands=null;
     this.walkerContacts?.dispose();this.walkerContacts=null;
     this.animals?.dispose();this.animals=null;this.fishAdapter?.dispose();this.fishAdapter=null;
-    this.siegeRamLayer?.dispose();this.siegeRamLayer=null;this.siegeEngines?.dispose();this.siegeEngines=null;this.gunLayer?.dispose();this.gunLayer=null;
+    this.siegeRamLayer?.dispose();this.siegeRamLayer=null;this.siegeEngines?.dispose();this.siegeEngines=null;this.gunLayer?.dispose();this.gunLayer=null;this.airLayer?.dispose();this.airLayer=null;
     this.housingPackets?.dispose();this.housingPackets=null;
     this.bridgePiers?.dispose();this.bridgePiers=null;this.forcesScene?.dispose();this.forcesScene=null;
     this.draftCarts?.dispose();this.draftCarts=null;

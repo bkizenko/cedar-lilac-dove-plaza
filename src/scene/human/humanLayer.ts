@@ -106,6 +106,8 @@ export class HumanLayer{
    if(seat)rideOver(_a,seat.phase,!choice.motion&&choice.hold==='spear',shield);
    if(p.blend<1){const t=p.blend*p.blend*(3-2*p.blend);mixPose(_a,p.from,_a,t);}
    const hit=p.hitAt===undefined?0:flinchWeight((w.time-p.hitAt)/speedUp);if(hit>0){sample(_b,'flinch',.3);mixPose(_a,_a,_b,hit*.8);}
+   // thrown over: down, a moment there, and up again
+   const over=u.floored&&w.time<u.floored.until?u.floored:undefined;if(over){sample(_b,u.id%3?'fallBack':u.id%2?'fallLeft':'fallForward',Math.min(1,(w.time-over.at)*1.8/DEATH_SECONDS));mixPose(_a,_a,_b,Math.min(1,(w.time-over.at)*9,(over.until-w.time)/.7));}
    n.set(_a);
   }
   const item=(h:string|undefined|null):Held|null=>{if(!h)return null;if(h==='standard'||h==='staff'||h==='shield')return this.emblem(h as ItemId,u,w,gear);const held=w.heldOf?.(u,h as ItemId)??null;return {id:h,skin:look.id,era:held?.era??itemEraForAge(w.era),condition:held?.condition};};

@@ -65,8 +65,8 @@ import {beginMethodRecordPickup} from './methodRecordPickup';
 import {beginMethodRecordTrade,cancelMethodRecordTrade} from './methodRecordTrade';
 import {requestTownEquipment,townEquipmentKind,type TownEquipmentKind} from './townEquipment';
 import {beginDraftCartOrder,recoverDraftCart,setDraftCartPaused,cancelDraftCartOrder} from './draftCart';
-import {gunsWith} from './guns';
-import {manWall} from './wallTop';
+import {gunOrder,gunsWith} from './guns';
+import {manWall,stormWall} from './wallTop';
 import {peaceOptions,sendPeace} from './campaign/terms';
 import {landOptions} from './campaign/land';
 import {answerEnvoy} from './deals/treaties';
@@ -343,7 +343,7 @@ export function applyEngineCommand(g:Game,command:EngineDispatchCommand,selectio
      for(const u of units){if(watch.has(u.id)||u.type==='leader'||!u.militia&&u.type==='worker')continue;g.interruptMission(u);delete u.standingGuard;const r=assignGuardDuty(g,u.id,command.order==='guard'?'post':'patrol',u.x,u.z);if(r.accepted){u.order='hold';u.pillage=-1;u.target=null;n++;}else why=r.reason;}}
     return n?{accepted:true,reason:{guard:`${n} standing guard here`,patrol:`${n} on patrol round here`,drill:`${n} drilling`,'stand-down':`${n} back at work, arms kept ready`,disband:`${n} leaving the army`,'call-up':`${n} back under arms`}[command.order]}:no(why);
    }
-   case 'man-wall':{const units=command.unitIds.map(id=>g.state.units.find(u=>u.id===id&&u.team===0&&u.hp>0)).filter((u):u is NonNullable<typeof u>=>!!u),wall=g.state.buildings.find(b=>b.id===command.wallId&&b.team===0),n=wall?manWall(g,units,wall):0;
+   case 'man-wall':{const foe=g.state.buildings.find(b=>b.id===command.wallId&&b.team!==0&&b.hp>0&&g.visibleAt(b.x,b.z));const units=command.unitIds.map(id=>g.state.units.find(u=>u.id===id&&u.team===0&&u.hp>0)).filter((u):u is NonNullable<typeof u>=>!!u),wall=g.state.buildings.find(b=>b.id===command.wallId&&b.team===0),n=wall?manWall(g,units,wall):0;if(foe){const foot=gunOrder(g,units,{at:foe}),sent=stormWall(g,foot,foe)+units.length-foot.length;return sent?{accepted:true,reason:''}:no('Nobody can go there');}
     return n?{accepted:true,reason:n<units.length?`${n} go up on the wall. There is no more room`:'Up on the wall'}:no('Nobody can go up there');}
    case 'pace':{
     const units=command.unitIds.map(id=>g.state.units.find(u=>u.id===id&&u.team===0&&u.hp>0)).filter((u):u is NonNullable<typeof u>=>!!u);if(!units.length)return no('Select people first');
