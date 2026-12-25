@@ -93,3 +93,13 @@ export function waitingCrafters(g:Game,team:number){
   }
   return waiting;
 }
+
+/** Automatic reviews must not put a reassigned gatherer straight back in
+ * the queue. Direct Resume can still move a job to another workplace. */
+export function canAutoResumeCraft(g:Game,u:Unit,workplace:number){
+  const policy=g.state.laborPolicy;
+  if(u.team===0&&u.order==='gather'&&policy&&
+    (policy===u.job||policy==='hunt'&&u.job==='food'))return false;
+  const b=g.state.buildings.find(site=>site.id===workplace&&site.team===u.team&&g.finished(site));
+  return !b||craftingQueue(g,b).length<craftingBenches(b);
+}

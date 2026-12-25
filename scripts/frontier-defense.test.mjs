@@ -5,6 +5,7 @@ import { foodAttention, villageAppeal } from "../src/game/migration.ts";
 import { tickGates, setGateMode, earthworkPace } from "../src/game/fortifications.ts";
 import { beginWeaponWork, weaponWorkAI } from "../src/game/warfare.ts";
 import { beginFarmToolWork, farmToolWorkAI, resumeFarmToolWork } from "../src/game/farmTools.ts";
+import { reviewPlayerToolUpkeep } from "../src/game/playerToolUpkeep.ts";
 import { craftingQueue, craftingBenches } from "../src/game/crafting.ts";
 import { raiderTarget, seaRaidAI, seaRaidStrength, seaRaidArrivalChance, campRaidAI } from "../src/game/raiders.ts";
 import { encodeGame, decodeGame } from "../src/game/persistence.ts";
@@ -379,6 +380,8 @@ test('a waiting maker delivers timber and resumes the paid spear at no extra cos
   g.setLaborPriority('wood');
   assert.equal(maker.weaponWork.paused, true);
   assert.equal(maker.node?.kind, 'tree', maker.workReason);
+  reviewPlayerToolUpkeep(g);
+  assert.equal(maker.weaponWork.paused, true, 'automatic upkeep respects the timber assignment');
   for (let i = 0; i < 2400 && t.wood === before; i++) {
     g.state.time += .1;
     g.navBudget = 20;
@@ -386,6 +389,9 @@ test('a waiting maker delivers timber and resumes the paid spear at no extra cos
   }
   assert.ok(t.wood > before, maker.workReason);
   const delivered = t.wood;
+  assert.equal(maker.carry, 0);
+  reviewPlayerToolUpkeep(g);
+  assert.equal(paid.paused, true, 'a full workshop must not recall the gatherer');
   assert.ok(beginWeaponWork(g,'spear',0,shop.id));
   assert.equal(maker.weaponWork, paid);
   assert.equal(paid.paused, false);
