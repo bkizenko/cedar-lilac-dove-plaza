@@ -39,3 +39,7 @@ test('the bang shakes horses and raw people more than seasoned foot',()=>{
  const after=(type,xp)=>{const g=field(),u=man(g,'arquebusier',0,0,0,'matchlock'),t=man(g,type,0,18,3);g.tribe(3).hostile=true;t.hp=t.maxHp=1e6;t.combatXP=xp;for(let i=0;i<6;i++){g.state.time+=6;u.cd=0;u.arrows=24;shoot(g,u,t);}return t.nerve??1;};
  const horse=after('cavalry',0),raw=after('spearman',0),old=after('spearman',150);assert.ok(horse<raw&&raw<old&&old>.9,`${horse} ${raw} ${old}`);
 });
+test('gunners who hold their ground fire like everyone else: loads spent, smoke made, first gun named',()=>{
+ const g=field();g.tribe(0).age=5;g.tribe(3).hostile=true;const u=man(g,'arquebusier',0,0),t=man(g,'spearman',0,15,3);t.speed=0;t.hp=t.maxHp=1e6;u.stationOnArrival=true;g.vision.fill(2);
+ for(let i=0;i<200;i++){g.state.time+=.1;g.combatAI(u,.1);}assert.equal(u.firearm,'matchlock');assert.ok(arrowsOf(u)<24&&arrowsOf(u)>=19,`${arrowsOf(u)} left after 20 s`);assert.ok(cloudsOf(g).length>0);
+});
