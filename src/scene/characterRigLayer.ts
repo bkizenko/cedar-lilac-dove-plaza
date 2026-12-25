@@ -29,7 +29,7 @@ export type PeopleWorld={time:number;/** game speed multiplier (1, 2, 4, 8): ani
  projectFor(u:UnitLike):AnimContext['project'];workClipOf?(u:UnitLike):AnimContext['workClip'];farmFor(u:UnitLike):AnimContext['farm'];fireLitNear(u:UnitLike):boolean;loadOf(u:UnitLike):number;
  /** the real state of what this unit holds: the item era (0 flint .. 4 steel) and its condition 0..1 when the game knows them (farm tool wear, shield wear); absent = from the age */heldOf?(u:UnitLike,item:ItemId):{era?:number;condition?:number}|null;
  aliveIds():ReadonlySet<number>;visible(x:number,z:number):boolean;/** role from real unit state (peopleLook.roleOf); absent = derived from type and age class */roleOf?(u:UnitLike):Role};
-type Variant={mesh:THREE.InstancedMesh;count:number;lastUsed:number};
+type Variant={mesh:THREE.InstancedMesh;count:number;lastUsed:number;retired?:boolean};
 const linear=(c:Float32Array)=>{const o=new Float32Array(c.length),k=new THREE.Color();for(let i=0;i<c.length;i+=3){k.setRGB(c[i],c[i+1],c[i+2],THREE.SRGBColorSpace);o[i]=k.r;o[i+1]=k.g;o[i+2]=k.b;}return o;};
 function toGeometry(parts:readonly RigPart[],pivot:readonly number[],colors:Record<RigSlot,string>,tier:LodTier){
  const d=rigMeshData(parts,pivot,colors,tier),g=new THREE.BufferGeometry();
@@ -68,13 +68,23 @@ export class CharacterRigLayer{
   const alive=world.aliveIds();const died=this.deaths.sweep(alive,world.time);void died;
   if(this.states.size>PEOPLE_RULES.maxBodies*2){for(const [id,s] of this.states)if(world.time-s.seen>30)this.states.delete(id);}
  }
+ private limbs=new WeakMap<RigOutfit,(Variant|undefined)[][]>();
  private inds=new Map<number,{key:string;ind:Individual}>();
  /** This person's Individual (pure function of society key, unit id and class; cached per unit). */
  private individual(u:UnitLike,cls:BodyClass,look:PeopleLook,ckey:string):Individual{
   const key=ckey+'|'+cls;let e=this.inds.get(u.id);if(!e||e.key!==key){e={key,ind:individualFor(look,ckey,u.id,cls)};this.inds.set(u.id,e);if(this.inds.size>PEOPLE_RULES.maxBodies*3){for(const k of this.inds.keys()){if(!this.states.has(k))this.inds.delete(k);if(this.inds.size<=PEOPLE_RULES.maxBodies*2)break;}}}
   return e.ind;
  }
+ /** What each person wore when last looked at closely. Dress is described afresh several times a second, not every frame; a change of people, body, trade or distance shows at once. */
+ private dressed=new Map<number,{until:number;tier:LodTier;cls:BodyClass;type:unknown;team:number;garment:unknown;season:unknown;era:unknown;outfit:RigOutfit}>();
  private outfitFor(u:UnitLike,cls:BodyClass,w:PeopleWorld,tier:LodTier=0):RigOutfit{
+  const garment=(u as {garment?:unknown}).garment,old=this.dressed.get(u.id);
+  if(old&&this.frame<old.until&&old.tier===tier&&old.cls===cls&&old.type===u.type&&old.team===u.team&&old.garment===garment&&old.season===w.season&&old.era===w.era)return old.outfit;
+  const outfit=this.dress(u,cls,w,tier);
+  if(this.dressed.size>PEOPLE_RULES.maxBodies*3)this.dressed.clear();
+  this.dressed.set(u.id,{until:this.frame+8+u.id%8,tier,cls,type:u.type,team:u.team,garment,season:w.season,era:w.era,outfit});return outfit;
+ }
+ private dress(u:UnitLike,cls:BodyClass,w:PeopleWorld,tier:LodTier=0):RigOutfit{
   const gear=w.gearOf(u),id=w.identity(u.team),g=gear.garment,variant=hashSeed(u.id,'v')%4,look=id.look;
   let role:Role|undefined,ind:Individual|undefined,use:Individual|undefined;
   if(look){role=w.roleOf?w.roleOf(u):roleOf({type:u.type,bodyClass:cls});ind=this.individual(u,cls,look,id.culture.key);use=tier===0?ind:lodIndividual(look,cls,ind,tier as 1|2);}
@@ -95,7 +105,7 @@ export class CharacterRigLayer{
    // so gear/season/LOD changes cannot erase a currently visible person.
    let oldestKey:string|undefined,oldest:Variant|undefined;
    for(const [k,candidate]of this.variants)if(candidate.count===0&&(!oldest||candidate.lastUsed<oldest.lastUsed)){oldestKey=k;oldest=candidate;}
-   if(oldest&&oldestKey!==undefined){this.root.remove(oldest.mesh);oldest.mesh.geometry.dispose();oldest.mesh.dispose();this.variants.delete(oldestKey);}
+   if(oldest&&oldestKey!==undefined){oldest.retired=true;this.root.remove(oldest.mesh);oldest.mesh.geometry.dispose();oldest.mesh.dispose();this.variants.delete(oldestKey);}
    else{if(!soft)this.stats.fallbacks++;return null;}
   }
   const geo=make(),mesh=new THREE.InstancedMesh(geo,geo.getAttribute('aTex')?itemMaterial():this.material,PEOPLE_RULES.startCapacity);mesh.count=0;mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -161,9 +171,14 @@ export class CharacterRigLayer{
    const key=`far|${sig}`,v=this.variant(key,()=>toGeometry(farParts(outfit,w.identity(u.team).culture),[0,0,0],outfit.colors,2));
    if(!v)return false;this.push(v,_u,col);if(carry)this.drawLoad(carry,2,outfit,col);this.stats.people++;return true;
   }
-  for(const b of RIG_BONES){
-   const parts=outfit.bones[b],sig=this.sigOf(outfit,tier,b,parts),pivot=RIG_PIVOTS[b];
-   const v=this.variant(`t${tier}|${b}|${sig}`,()=>toGeometry(parts,pivot,outfit.colors,tier));if(!v)continue;
+  // The meshes of one outfit are looked up by name once and kept while they live.
+  let kept=this.limbs.get(outfit);if(!kept)this.limbs.set(outfit,kept=[[],[],[]]);const meshes=kept[tier];
+  for(let i=0;i<RIG_BONES.length;i++){
+   const b=RIG_BONES[i];let v:Variant|null|undefined=meshes[i];
+   if(!v||v.retired){
+    const parts=outfit.bones[b],sig=this.sigOf(outfit,tier,b,parts),pivot=RIG_PIVOTS[b];
+    v=this.variant(`t${tier}|${b}|${sig}`,()=>toGeometry(parts,pivot,outfit.colors,tier));if(!v)continue;meshes[i]=v;
+   }
    mul(_w,_u,this.matrices[b]);this.push(v,_w,col);
   }
   if(carry)this.drawLoad(carry,tier,outfit,col);
@@ -193,6 +208,7 @@ export class CharacterRigLayer{
   // The deterministic outfit generator recreates the same model on demand.
   for(const [key,v] of this.variants){
    if(v.count===0&&this.frame-v.lastUsed>300){
+    v.retired=true;
     this.root.remove(v.mesh);v.mesh.geometry.dispose();v.mesh.dispose();this.variants.delete(key);break;
    }
   }

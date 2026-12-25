@@ -45,7 +45,7 @@ import {activeCampaign} from './rivalInvasion';
 import {returnArmedWeapon} from './armingCall';
 import {UNITS} from './constants';
 
-import {onceAStep,peopleByTeam} from './practiceBuilderRegistry';
+import {gatherersFromRoll,onceAStep} from './practiceBuilderRegistry';
 export const RIVAL_RESOURCE_RANGE=320;
 /** Keep a full harvest cycle plus losses; half-year storage silently capped growth. */
 export function rivalStorageTarget(g:Game,team:number){
@@ -223,7 +223,8 @@ export function rivalMaterialPriority(g:Game,u:Unit,kind:ResKind,targets?:RivalM
   if(!target||supplied>=target||kind==='copper'&&t.age<1||kind==='iron'&&t.age<2)return 0;
   if(kind==='copper'&&copperOreEnabled(g,u.team)&&!g.state.buildings.some(b=>b.team===u.team&&b.type==='kiln'&&g.finished(b)))return 0;
   let workers=0,already=0,materialCrew=0;
-  for(const v of peopleByTeam(g)?.get(u.team)??g.state.units){
+  const roll=gatherersFromRoll(g,u);if(roll){workers=roll.workers;already=roll.at(kind);materialCrew=roll.notFood;}
+  else for(const v of g.state.units){
    if(v.team!==u.team||!(v.hp>0)||v.type!=='worker'||isDependent(g,v))continue;workers++;
    if(v===u||v.order!=='gather'||!v.job)continue;if(v.job===kind)already++;if(v.job!=='food')materialCrew++;
   }
