@@ -1,0 +1,244 @@
+TAP version 13
+# (node:44114) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: the field page cannot reach the real village: every store is swapped for paper, and the page stays shut when that fails
+ok 1 - the field page cannot reach the real village: every store is swapped for paper, and the page stays shut when that fails
+  ---
+  duration_ms: 1.545167
+  type: 'test'
+  ...
+# Subtest: the swap comes before every other import of the page, the page is the game itself and checks it, and the engine it starts never saves
+ok 2 - the swap comes before every other import of the page, the page is the game itself and checks it, and the engine it starts never saves
+  ---
+  duration_ms: 4.8925
+  type: 'test'
+  ...
+# Subtest: every place sets out two armies that can reach each other, his picked and ready, and nobody moves until he does
+ok 3 - every place sets out two armies that can reach each other, his picked and ready, and nobody moves until he does
+  ---
+  duration_ms: 5690.337167
+  type: 'test'
+  ...
+# Subtest: they fight under the game's own orders, and nothing of village life happens
+ok 4 - they fight under the game's own orders, and nothing of village life happens
+  ---
+  duration_ms: 2138.836875
+  type: 'test'
+  ...
+# Subtest: a village keeps its own clock: the field step is only for a field
+ok 5 - a village keeps its own clock: the field step is only for a field
+  ---
+  duration_ms: 644.145125
+  type: 'test'
+  ...
+# Subtest: more people can join either side where he points, never past the limit
+ok 6 - more people can join either side where he points, never past the limit
+  ---
+  duration_ms: 693.760167
+  type: 'test'
+  ...
+# Subtest: a dial bends the numbers from the same start every time and back to the game exactly
+ok 7 - a dial bends the numbers from the same start every time and back to the game exactly
+  ---
+  duration_ms: 662.369166
+  type: 'test'
+  ...
+# Subtest: 200 a side stand in companies side by side with their bows behind them
+ok 8 - 200 a side stand in companies side by side with their bows behind them
+  ---
+  duration_ms: 786.58175
+  type: 'test'
+  ...
+# Subtest: his first move is the signal: a step off the place or an attack begins it, picking and looking do not
+ok 9 - his first move is the signal: a step off the place or an attack begins it, picking and looking do not
+  ---
+  duration_ms: 1508.990667
+  type: 'test'
+  ...
+# Subtest: the other side does what he sets, at any moment: stands still, holds its ground, attacks
+ok 10 - the other side does what he sets, at any moment: stands still, holds its ground, attacks
+  ---
+  duration_ms: 792.685792
+  type: 'test'
+  ...
+# Subtest: it ends only when every fighter of one side is dead, taken or gone from the field; a runner who finds heart is still in it
+ok 11 - it ends only when every fighter of one side is dead, taken or gone from the field; a runner who finds heart is still in it
+  ---
+  duration_ms: 1901.715083
+  type: 'test'
+  ...
+# [hearthwild save] rejected: validProductionState
+# [hearthwild save] rejected: missing state field seed
+# [hearthwild save] rejected: missing state field time
+# [hearthwild save] rejected: missing state field age
+# [hearthwild save] rejected: missing state field tribes
+# [hearthwild save] rejected: missing state field units
+# [hearthwild save] rejected: missing state field buildings
+# [hearthwild save] rejected: missing state field trees
+# [hearthwild save] rejected: missing state field stones
+# [hearthwild save] rejected: missing state field forage
+# [hearthwild save] rejected: missing state field fish
+# [hearthwild save] rejected: missing state field copper
+# [hearthwild save] rejected: missing state field iron
+# [hearthwild save] rejected: missing state field projectiles
+# [hearthwild save] rejected: missing state field floaters
+# [hearthwild save] rejected: missing state field particles
+# [hearthwild save] rejected: missing state field selBld
+# [hearthwild save] rejected: missing state field paused
+# [hearthwild save] rejected: missing state field speed
+# [hearthwild save] rejected: missing state field ended
+# [hearthwild save] rejected: missing state field endReason
+# [hearthwild save] rejected: missing state field banner
+# [hearthwild save] rejected: missing state field bannerT
+# [hearthwild save] rejected: missing state field placing
+# [hearthwild save] rejected: missing state field placeIssue
+# [hearthwild save] rejected: missing state field nextId
+# [hearthwild save] rejected: missing state field walkDirty
+# [hearthwild save] rejected: missing state field agePicks
+# [hearthwild save] rejected: missing state field pendingAge
+# [hearthwild save] rejected: missing state field event
+# [hearthwild save] rejected: missing state field eventT
+# [hearthwild save] rejected: missing state field weather
+# [hearthwild save] rejected: missing state field weatherT
+# [hearthwild save] rejected: missing state field birthT
+# [hearthwild save] rejected: missing state field marketT
+# [hearthwild save] rejected: missing state field deals
+# [hearthwild save] rejected: missing state field raidT
+# [hearthwild save] rejected: missing state field wildlife
+# [hearthwild save] rejected: missing state field routes
+# [hearthwild save] rejected: missing state field routeOffer
+# [hearthwild save] rejected: missing state field routeOfferT
+# [hearthwild save] rejected: missing state field routePopups
+# [hearthwild save] rejected: missing state field yearOffset
+# [hearthwild save] rejected: missing state field raidWave
+# [hearthwild save] rejected: missing state field regions
+# [hearthwild save] rejected: missing state field richRes
+# [hearthwild save] rejected: missing state field harvestDay
+# [hearthwild save] rejected: missing state field yieldT
+# [hearthwild save] rejected: validProductionState
+# [hearthwild save] repaired non-finite state.eventT
+# [hearthwild save] rejected: non-finite state.time
+# [hearthwild save] rejected: non-finite number field hp
+# (node:44115) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: the saved sample itself loads (precondition)
+ok 12 - the saved sample itself loads (precondition)
+  ---
+  duration_ms: 3235.370958
+  type: 'test'
+  ...
+# Subtest: every blank() state field outside the frozen required list loads from an older save that lacks it
+not ok 13 - every blank() state field outside the frozen required list loads from an older save that lacks it
+  ---
+  duration_ms: 3411.37575
+  type: 'test'
+  location: '<repo>/.play/rc69check/fixed/scripts/save-roundtrip-defaults.test.mjs:32:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    optional top-level state fields must load when absent:
+    production: Save is damaged or incompatible (validProductionState). The current village was not changed.
+    + actual - expected
+
+    + [
+    +   'production: Save is damaged or incompatible (validProductionState). The current village was not changed.'
+    + ]
+    - []
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0: 'production: Save is damaged or incompatible (validProductionState). The current village was not changed.'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/.play/rc69check/fixed/scripts/save-roundtrip-defaults.test.mjs:39:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: every blank() default field is recorded in REQUIRED_STATE_FIELDS or fills in on load
+ok 14 - every blank() default field is recorded in REQUIRED_STATE_FIELDS or fills in on load
+  ---
+  duration_ms: 2454.824
+  type: 'test'
+  ...
+# Subtest: units: every optional per-entity field loads when absent (new fields need a default)
+not ok 15 - units: every optional per-entity field loads when absent (new fields need a default)
+  ---
+  duration_ms: 2444.863542
+  type: 'test'
+  location: '<repo>/.play/rc69check/fixed/scripts/save-roundtrip-defaults.test.mjs:50:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    fields rejected when absent (add a default in persistence.ts):
+    units.productionProjectId: Save is damaged or incompatible (validProductionState). The current village was not changed.
+    + actual - expected
+
+    + [
+    +   'units.productionProjectId: Save is damaged or incompatible (validProductionState). The current village was not changed.'
+    + ]
+    - []
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0: 'units.productionProjectId: Save is damaged or incompatible (validProductionState). The current village was not changed.'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/.play/rc69check/fixed/scripts/save-roundtrip-defaults.test.mjs:58:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: buildings: every optional per-entity field loads when absent (new fields need a default)
+ok 16 - buildings: every optional per-entity field loads when absent (new fields need a default)
+  ---
+  duration_ms: 685.669792
+  type: 'test'
+  ...
+# Subtest: trees: every optional per-entity field loads when absent (new fields need a default)
+ok 17 - trees: every optional per-entity field loads when absent (new fields need a default)
+  ---
+  duration_ms: 118.244834
+  type: 'test'
+  ...
+# Subtest: tribes: every optional per-entity field loads when absent (new fields need a default)
+ok 18 - tribes: every optional per-entity field loads when absent (new fields need a default)
+  ---
+  duration_ms: 1543.975667
+  type: 'test'
+  ...
+# Subtest: wildlife: every optional per-entity field loads when absent (new fields need a default)
+ok 19 - wildlife: every optional per-entity field loads when absent (new fields need a default)
+  ---
+  duration_ms: 209.328041
+  type: 'test'
+  ...
+# Subtest: a non-finite top-level timer is repaired, a non-finite clock is a specific named rejection
+ok 20 - a non-finite top-level timer is repaired, a non-finite clock is a specific named rejection
+  ---
+  duration_ms: 207.0285
+  type: 'test'
+  ...
+# Subtest: a rejection names the check and never a person: reason text is specific
+ok 21 - a rejection names the check and never a person: reason text is specific
+  ---
+  duration_ms: 73.543667
+  type: 'test'
+  ...
+1..21
+# tests 21
+# suites 0
+# pass 19
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 33534.325834

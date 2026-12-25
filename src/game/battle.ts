@@ -1,7 +1,10 @@
 import {missionMayTargetCivilian} from './conflictIntent';
+import {hasShield} from './arms/shields';
+import {quiverAI} from './arms/quiver';
+import {tickWinterTraining} from './arms/winterTraining';
 import type {Game} from './sim';
 import type {Building,Unit} from './types';
-import {counterMatchup,roleOfType,SHIELD_BEARERS,type CombatFacts} from './combatCounters';
+import {counterMatchup,roleOfType,type CombatFacts} from './combatCounters';
 import {BATTLE_RULES,eachNear,fallen,noteFallen,hot,inReach,moment,moments} from './strike';
 import {assignFormation,formationOf,suitedFormation,unitCombatRole} from './combatDoctrine';
 import {commanderAuraFor,commanderByUnit,commandersState} from './commanders';
@@ -17,6 +20,7 @@ import {isLeaving,isRouted} from './battleState';
 import {newAdvanceTactic} from './playerTactical';
 import {tuningOf} from './combatTuning';
 import {noticeMeters} from './ranks';
+import {tellTwice} from './looseBody';
 import {withdrawSocietyRaid} from './rivalActivity';
 import {byHand,handAI} from './fighterHands';
 import {COMMAND_RULES,commandedAI,commandHost} from './fieldCommand';
@@ -31,7 +35,7 @@ const clamp=(n:number,lo:number,hi:number)=>Math.max(lo,Math.min(hi,n));
 export const fighter=(u:Unit)=>u.hp>0&&!u.prisoner&&!u.shelterId&&u.boat?.phase!=='aboard'&&(u.militia===true||u.type!=='worker');
 
 // -- choosing whom to strike ----------------------------------------------------------------------------------------
-const plainFacts=(u:Unit):CombatFacts=>({role:unitCombatRole(u),speed:u.speed,armoured:false,ranged:u.range>=8,cohesion:0,morale:1,advancing:true,shield:SHIELD_BEARERS.has(u.type),longReach:u.range>=3.4,routed:isRouted(u)});
+const plainFacts=(u:Unit):CombatFacts=>({role:unitCombatRole(u),speed:u.speed,armoured:false,ranged:u.range>=8,cohesion:0,morale:1,advancing:true,shield:hasShield(u),longReach:u.range>=3.4,routed:isRouted(u)});
 /** Lower is better: near, easy for this weapon, already hurt, already being fought, and not crowded out. */
 export function targetScore(g:Game,u:Unit,t:Unit,d:number){return crowded(g,u,t,plainScore(u,t,d));}
 function plainScore(u:Unit,t:Unit,d:number){
@@ -272,7 +276,7 @@ function bodiesOf(g:Game,list:readonly Unit[]):Unit[][]{
 }
 /** Send fighters at a foe, a building or a place, to fight on until told otherwise or broken. */
 export function orderAssault(g:Game,units:readonly Unit[],target:Unit|Building|Point){
- const list=units.filter(u=>fighter(u)&&!isRouted(u)&&!isDependent(g,u)),thing='kind' in target?target as Unit|Building:null,slots=bodiesOf(g,list).flatMap(b=>g.slotOffsets([...b],target.x,target.z).map((o,i)=>[b[i],o] as const)),place=new Map(slots);
+ const list=units.filter(u=>fighter(u)&&!isRouted(u)&&!isDependent(g,u)),thing='kind' in target?target as Unit|Building:null;tellTwice(g,list,target.x,target.z);const slots=bodiesOf(g,list).flatMap(b=>g.slotOffsets([...b],target.x,target.z).map((o,i)=>[b[i],o] as const)),place=new Map(slots);
  list.forEach(u=>{
   g.interruptMission(u);delete u.standingGuard;
   u.assault={x:target.x,z:target.z,...(thing?.kind==='building'?{town:thing.team}:{})};
@@ -392,6 +396,7 @@ function fallBack(g:Game,band:Band,why='The odds are bad — falling back'){
 // -- hooks --------------------------------------------------------------------------------------------------------------
 /** Before any other thinking: people who have broken or are falling back do only that. */
 export function battleAI(g:Game,u:Unit,dt:number):boolean{
+ if(u.drilling?.levy&&!u.emergency)return drillGroundAI(g,u,dt);
  if(u.team===0&&!u.militia&&u.type==='worker'&&!u.rout&&!u.withdraw)return false;
  const m=moments.get(u);
  if(m){const step=Math.hypot(u.x-m.px,u.z-m.pz);if(step>u.speed*dt*.5)m.run=Math.min(60,m.run+step);else if(step<u.speed*dt*.15)m.run=0;m.px=u.x;m.pz=u.z;}
@@ -401,6 +406,7 @@ export function battleAI(g:Game,u:Unit,dt:number):boolean{
  if(u.rout){routAI(g,u,dt);return true;}
  if(u.withdraw)return withdrawAI(g,u,dt);
  if(u.drilling&&drillGroundAI(g,u,dt))return true;
+ if(quiverAI(g,u,dt))return true;
  if(u.assault)assaultAI(g,u);
  if(commandedAI(g,u,dt))return true;
  const band=bandOf.get(u);
@@ -414,7 +420,7 @@ const judged=new WeakMap<Game,number>();
 /** Once per tick; costs nothing while nobody fights. */
 export function tickBattle(g:Game,dt:number){
  if(!(dt>0))return;
- const t=g.state.time;tickSelfDrill(g);tickCampClearing(g);
+ const t=g.state.time;tickSelfDrill(g);tickWinterTraining(g);tickCampClearing(g);
  if(t-(judged.get(g)??-1e9)>=R.judgeSeconds||t<(judged.get(g)??0)){judged.set(g,t);judgeBands(g);}
  const acc=(clocks.get(g)??0)+dt;if(acc<R.reviewSeconds){clocks.set(g,acc);return;}clocks.set(g,0);
  const first=!hot.has(g),warm=t-(hot.get(g)??-1e9)<R.hotSeconds;

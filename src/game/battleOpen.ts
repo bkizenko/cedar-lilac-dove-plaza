@@ -13,7 +13,28 @@ export function openField(e:Engine,set:FieldSettings=settings){
  // Open ground takes no harm, so there only the people are set out again. Walls are built anew.
  if(g.fieldOnly&&!g.state.buildings.length&&g.fieldPlace===set.place+set.age){deployArmies(g,set);g.state.paused=false;e.view.rebuild(g);}
  else{const field=buildField(set);field.fieldPlace=set.place+set.age;battleColours.set(field,{0:'#2f6fb8',[enemyTeam(set.place)]:'#b03a26'});e.mapZoom=3.2;e.beginSandbox(field);}
- const v=e.view;v.look.set(at.look.x,e.game.height(at.look.x,at.look.z)+.5,at.look.z);v.dist=at.dist;v.pitch=.86;v.yaw=Math.atan2(-(at.theirs.x-at.mine.x),-(at.theirs.z-at.mine.z));
+ const v=e.view,dx=at.theirs.x-at.mine.x,dz=at.theirs.z-at.mine.z;
+ const far=Math.hypot(dx,dz),forwardX=dx/far,forwardZ=dz/far;
+ // Look just ahead of our ranks. A wide line needs room between the orders
+ // panel and the minimap, even if the opponent is still off screen.
+ const game=e.game; // beginSandbox replaces the previous game.
+ const mine=rosterOf(game).mine;
+ const halfWidth=Math.max(...mine.map(u=>Math.abs((u.z-at.mine.z)*forwardX-(u.x-at.mine.x)*forwardZ)),0);
+ const width=e.canvas.clientWidth||1;
+ const left=document.querySelector('.hw-bottom>.hw-sel')?.getBoundingClientRect().right;
+ const right=document.querySelector('.hw-mapdock')?.getBoundingClientRect().left;
+ // Before the HUD mounts, reserve space for both side panels.
+ const start=left&&left<width*.5?left/width:.35;
+ const end=right&&right>width*.5?right/width:.8;
+ const cameraWidth=2*Math.tan(v.camera.fov*Math.PI/360)*v.camera.aspect;
+ const dist=Math.max(at.dist,(halfWidth+3)*2/(cameraWidth*Math.max(.3,end-start)*.85));
+ // Leave the rearmost rank above the bottom orders dock.
+ const rear=Math.max(0,...mine.map(u=>(at.mine.x-u.x)*forwardX+(at.mine.z-u.z)*forwardZ));
+ const ahead=Math.min(far*.5,dist*.18-rear);
+ const shift=((start+end)/2-.5)*cameraWidth*(dist-ahead*Math.cos(.86));
+ const x=at.mine.x+forwardX*ahead+forwardZ*shift,z=at.mine.z+forwardZ*ahead-forwardX*shift;
+ v.look.set(x,game.height(x,z)+.5,z);
+ v.dist=dist;v.pitch=.86;v.yaw=Math.atan2(-dx,-dz);
  e.canvas.focus();e.pushHud();
 }
 const told=new WeakMap<object,true>();

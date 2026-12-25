@@ -1,0 +1,36 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> test:one
+> node --import ./scripts/game-loader.mjs --test --test-concurrency=1 --test-name-pattern=ordinary unloading retires|blocked unload and a partial scripts/stolen-cargo.test.mjs
+
+✖ ordinary unloading retires raid provenance before unrelated ore is picked up and saved (2305.827429ms)
+✔ a blocked unload and a partial unload keep custody of the goods still in hand (973.288372ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 1
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8045.880027
+
+✖ failing tests:
+
+test at scripts/stolen-cargo.test.mjs:302:1
+✖ ordinary unloading retires raid provenance before unrelated ore is picked up and saved (2305.827429ms)
+  AssertionError [ERR_ASSERTION]: ordinary ore never inherits the unloaded parcel owner
+
+  1 !== 0
+
+      at TestContext.<anonymous> (file:///workspace/scratch/2c4b5a1ff1cb/traffic.538l5o/scripts/stolen-cargo.test.mjs:330:9)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.start (node:internal/test_runner/test:1292:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

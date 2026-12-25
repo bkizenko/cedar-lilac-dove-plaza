@@ -80,7 +80,7 @@ Every ask from Boris since 2026-12-24 morning, ordered by how much it changes th
 23r. `now` Peoples rise and fall: newcomers land, colonies, collapse, successors; every map has smaller islands around it (team-worldlife)
 23s. `next` Walking and hauling slow down by the steepness of the slope, realistically (team-worldlife)
 23t. `next` First person inside the battle page: walk among your troops, fight, give orders (team-battle)
-23u. `now` **3D revamp of everything**, started now because it is the biggest job: buildings to classical (team-build3d), buildings to Solar (team-build3d-late), people, animals, plants, ships (team-life3d)
+23u. `now` (25 Dec: the blocky Indie people stay, only their motions and cost get better) **3D revamp of everything**, started now because it is the biggest job: buildings to classical (team-build3d), buildings to Solar (team-build3d-late), people, animals, plants, ships (team-life3d)
 23v. `now` Farming is found as it really was: wild stands seen, spilled seed sprouts, trials, coming back over the seasons, neighbours copy (team-discovery)
 23w. `now` "Trying things" to learn new ways: complete redo, one clear and fun way for all ages (team-discovery)
 23x. `now` Children only from a woman and a man (team-herds)

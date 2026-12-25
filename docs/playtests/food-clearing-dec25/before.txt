@@ -1,0 +1,356 @@
+TAP version 13
+# (node:49788) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a new field can recruit a spare hand without taking the food gatherer during famine · the player on Auto
+not ok 1 - a new field can recruit a spare hand without taking the food gatherer during famine · the player on Auto
+  ---
+  duration_ms: 688.336667
+  type: 'test'
+  location: '<repo>/scripts/one-auto-world.mjs:20:69'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    'stone' !== 'food'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'food'
+  actual: 'stone'
+  operator: 'strictEqual'
+  stack: |-
+    file://<repo>/scripts/food-clearing.test.mjs:32:9
+    TestContext.<anonymous> (file://<repo>/scripts/one-auto-world.mjs:20:140)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: a new field can recruit a spare hand without taking the food gatherer during famine · another people
+not ok 2 - a new field can recruit a spare hand without taking the food gatherer during famine · another people
+  ---
+  duration_ms: 460.649959
+  type: 'test'
+  location: '<repo>/scripts/one-auto-world.mjs:20:69'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    'stone' !== 'food'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'food'
+  actual: 'stone'
+  operator: 'strictEqual'
+  stack: |-
+    file://<repo>/scripts/food-clearing.test.mjs:32:9
+    TestContext.<anonymous> (file://<repo>/scripts/one-auto-world.mjs:20:140)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: a thin reserve protects the food crew until stores recover · the player on Auto
+not ok 3 - a thin reserve protects the food crew until stores recover · the player on Auto
+  ---
+  duration_ms: 422.867458
+  type: 'test'
+  location: '<repo>/scripts/one-auto-world.mjs:20:69'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    'stone' !== 'food'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'food'
+  actual: 'stone'
+  operator: 'strictEqual'
+  stack: |-
+    file://<repo>/scripts/food-clearing.test.mjs:48:9
+    TestContext.<anonymous> (file://<repo>/scripts/one-auto-world.mjs:20:140)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: a thin reserve protects the food crew until stores recover · another people
+not ok 4 - a thin reserve protects the food crew until stores recover · another people
+  ---
+  duration_ms: 389.660542
+  type: 'test'
+  location: '<repo>/scripts/one-auto-world.mjs:20:69'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    'stone' !== 'food'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'food'
+  actual: 'stone'
+  operator: 'strictEqual'
+  stack: |-
+    file://<repo>/scripts/food-clearing.test.mjs:48:9
+    TestContext.<anonymous> (file://<repo>/scripts/one-auto-world.mjs:20:140)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: manual play and an explicitly queued builder keep existing clearing orders
+ok 5 - manual play and an explicitly queued builder keep existing clearing orders
+  ---
+  duration_ms: 773.876666
+  type: 'test'
+  ...
+# Subtest: an autonomous daughter town follows its own hunger alarm
+not ok 6 - an autonomous daughter town follows its own hunger alarm
+  ---
+  duration_ms: 795.056708
+  type: 'test'
+  location: '<repo>/scripts/food-clearing.test.mjs:65:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    715 !== undefined
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  actual: 715
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/food-clearing.test.mjs:73:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: switching off the starvation alarm leaves automatic clearing unchanged
+ok 7 - switching off the starvation alarm leaves automatic clearing unchanged
+  ---
+  duration_ms: 416.964167
+  type: 'test'
+  ...
+# Subtest: a recently reassigned gatherer is protected even before the next food crew review
+not ok 8 - a recently reassigned gatherer is protected even before the next food crew review
+  ---
+  duration_ms: 529.217917
+  type: 'test'
+  location: '<repo>/scripts/food-clearing.test.mjs:84:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected "actual" to be reference-equal to "expected":
+    + actual - expected
+
+      {
+    +   amount: 12,
+    +   id: 713,
+    +   kind: 'stone',
+    +   maxAmount: 12,
+    +   maxAmt: 12,
+    -   amount: 80,
+    -   id: 714,
+    -   kind: 'forage',
+    -   maxAmount: 80,
+    -   maxAmt: 80,
+        regenT: 0,
+    +   rich: 1,
+    +   scale: 1,
+    +   x: -14,
+    -   x: -8,
+        y: 4,
+    +   z: 20
+    -   z: 17
+      }
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    id: 714
+    kind: 'forage'
+    x: -8
+    z: 17
+    y: 4
+    amount: 80
+    maxAmt: 80
+    maxAmount: 80
+    regenT: 0
+  actual:
+    id: 713
+    kind: 'stone'
+    x: -14
+    z: 20
+    y: 4
+    amount: 12
+    maxAmt: 12
+    maxAmount: 12
+    regenT: 0
+    rich: 1
+    scale: 1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/food-clearing.test.mjs:91:9)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: a returned spear is followed by a real food receipt while another worker clears the field
+not ok 9 - a returned spear is followed by a real food receipt while another worker clears the field
+  ---
+  duration_ms: 423.8815
+  type: 'test'
+  location: '<repo>/scripts/food-clearing.test.mjs:96:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected "actual" to be reference-equal to "expected":
+    + actual - expected
+
+      {
+    +   amount: 12,
+    +   id: 713,
+    +   kind: 'stone',
+    +   maxAmount: 12,
+    +   maxAmt: 12,
+    -   amount: 80,
+    -   id: 714,
+    -   kind: 'forage',
+    -   maxAmount: 80,
+    -   maxAmt: 80,
+        regenT: 0,
+    +   rich: 1,
+    +   scale: 1,
+    +   x: -14,
+    -   x: -8,
+        y: 4,
+    +   z: 20
+    -   z: 17
+      }
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    id: 714
+    kind: 'forage'
+    x: -8
+    z: 17
+    y: 4
+    amount: 80
+    maxAmt: 80
+    maxAmount: 80
+    regenT: 0
+  actual:
+    id: 713
+    kind: 'stone'
+    x: -14
+    z: 20
+    y: 4
+    amount: 12
+    maxAmt: 12
+    maxAmount: 12
+    regenT: 0
+    rich: 1
+    scale: 1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/food-clearing.test.mjs:117:9)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 2
+# fail 7
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 6577.645333
+
+Original BT13 field tests
+TAP version 13
+# (node:49834) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: BT13-1: an unfinished field counts as food only while young (shared-routes Auto); default worlds count every field
+not ok 1 - BT13-1: an unfinished field counts as food only while young (shared-routes Auto); default worlds count every field
+  ---
+  duration_ms: 3449.557417
+  type: 'test'
+  location: '<repo>/scripts/bt13-field-sites.test.mjs:21:1'
+  failureType: 'testCodeFailure'
+  error: 'a pending field site could be laid'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: ~
+  operator: '=='
+  stack: |-
+    file://<repo>/scripts/bt13-field-sites.test.mjs:22:110
+    seeded (file://<repo>/scripts/bt13-field-sites.test.mjs:11:139)
+    TestContext.<anonymous> (file://<repo>/scripts/bt13-field-sites.test.mjs:21:127)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: BT13-1: a pending Auto field uncleared past the age cap is given up, its seed returns and the spot is avoided
+not ok 2 - BT13-1: a pending Auto field uncleared past the age cap is given up, its seed returns and the spot is avoided
+  ---
+  duration_ms: 1205.350791
+  type: 'test'
+  location: '<repo>/scripts/bt13-field-sites.test.mjs:27:1'
+  failureType: 'testCodeFailure'
+  error: 'a pending field site could be laid'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: ~
+  operator: '=='
+  stack: |-
+    file://<repo>/scripts/bt13-field-sites.test.mjs:28:55
+    seeded (file://<repo>/scripts/bt13-field-sites.test.mjs:11:139)
+    TestContext.<anonymous> (file://<repo>/scripts/bt13-field-sites.test.mjs:27:122)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: BT13-1: default worlds never give up a pending field
+ok 3 - BT13-1: default worlds never give up a pending field
+  ---
+  duration_ms: 3211.594916
+  type: 'test'
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 1
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 9583.832541
+
+Site feedback
+# reasons 10 { 'Finish a hut and a cooking hearth for a home camp': 10 } 58 16
