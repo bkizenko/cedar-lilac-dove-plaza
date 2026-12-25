@@ -1,0 +1,17 @@
+typecheck	ok
+town-walls1x.test.mjs	FAILED
+town-walls1x.test.mjs	not ok 1 - player: a raided town closes its wall on natural ground; its people pass the gates, raiders do not
+town-walls1x.test.mjs	  ---
+town-walls1x.test.mjs	  duration_ms: 28073.108123
+town-walls1x.test.mjs	  type: 'test'
+town-walls1x.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls1x.test.mjs:39:31'
+town-walls1x.test.mjs	  failureType: 'testCodeFailure'
+town-walls1x.test.mjs	  error: 'WW OUT -44,0 GATE -30,0 turn undefined near hut12,-6x5.4,hut10,4x5.4 h 4.2,4.0,3.9,4.3,4.5,4.0,4.4,3.7,4.7 MAP ....xx.........|....x#.........|....xx.........|....x#......HHh|....xx......HHh|....x#......hhh|....xx.........|....x#.G.......|......xx...HHh.|......x#...HHh.|......xx...hhh.|......x#.......|......xx...HHh.|......x#...HHh.|......xx...hhh. ;; GATE -22,-32 turn undefined near workshop4,12x5.4 h 4.0,4.2,4.4,3.9,3.9,4.8,3.6,5.8,3.1 MAP ...............|...............|...............|...............|..xxxxxx.......|..x#x#x#.......|xxxx....xxxxxxx|x#x#...Gx#x#x#x|xx.............|x#.............|xx.............|x#.............|xx......WWw....|x#......WWw....|xx......www.... ;; GATE 22,-8 turn undefined near well-10,2x3 h 8.1,9.3,10.9,7.2,6.6,7.5,8.8,7.0,9.8 MAP ......xx.......|......x#.......|......xx.......|......x#.......|......xx.......|......x#.......|...............|.xx....G.......|.xW...xx.......|......x#.......|xxx...xx.......|WWW...x#.......|WWW...xx...xx..|WWW...x#...xK..|......xx....... ;; GATE 10,24 turn undefined near hut-4,-12x5.4 h 4.3,4.6,4.9,4.0,3.8,4.2,4.6,4.1,4.7 MAP ....HHh...xxxx.|....HHh...x#x#.|....hhh...xx...|..........x#...|........xxxx...|........x#x#...|xxxxxx..xx.....|x#x#x#.Gx#.....|...............|...............|...............|..............x|............xx.|..........xx...|.........xx....'
+town-walls1x.test.mjs	  code: 'ERR_ASSERTION'
+town-walls1x.test.mjs	  name: 'AssertionError'
+town-walls1x.test.mjs	  operator: 'fail'
+town-walls1x.test.mjs	  stack: |-
+town-walls1x.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls1x.test.mjs:55:178
+town-walls1x.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls1x.test.mjs:7:225)
+town-walls1x.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+town-walls1x.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
