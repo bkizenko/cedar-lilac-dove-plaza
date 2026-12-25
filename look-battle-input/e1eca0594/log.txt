@@ -1,0 +1,87 @@
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console OK   opens on a live field, his army picked {"n":48,"ids":[984,985,986,987,988,989,990,991,992,993,994,9
+console Failed to load resource: the server responded with a status of 404 ()
+console OK   wheel zooms 90 to 84
+console OK   D moves the view 37.0 m
+console Failed to load resource: the server responded with a status of 404 ()
+console OK   E turns the view -0.23
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console OK   right drag orbits -0.90 0.19
+console Failed to load resource: the server responded with a status of 404 ()
+console OK   small map moves the view 
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console OK   click picks one [{"x":1038.604000458619,"y":585.9911556346188,"id":1094},{"n":1,"ids":[1094],"kinds":["spearman"]}]
+console OK   double click picks the kind {"n":14,"ids":[1115,1116,1117,1118,1119,
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console OK   a drag box picks them all 48 {"x0":618.8980378376987,"x1":1078.956907051884,"y0":550.9336019592814,"y1":674.43238169903
+console OK   formation button changes the ranks 
+console Failed to load resource: the server responded with a status of 404 ()
+console OK   right click on the ground sends them there [{"x":-85.53915791959047,"z":54.27274323869159},{"x":-91.61453768038297,"z":44.07407510167009}]
+console OK   his move wakes the enemy {"0attackmove":48,"1attackmove":48}
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console OK   told twice they run 4.3 to 6.5 m/s {"0attackmove":48,"1attackmove":48}
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console OK   attack sends them at the enemy {"0attackmove":48,"1attackmove":48}
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console OK   they meet {"0attackmove":33,"0attack":15,"1attackmove":34,"1attack":14}
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+FAILED TimeoutError: locator.click: Timeout 300000ms exceeded.
+Call log:
+  - waiting for locator('.hw-order').filter({ hasText: 'Fall back' })
+
+console Failed to load resource: the server responded with a status of 404 ()
