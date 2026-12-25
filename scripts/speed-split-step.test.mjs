@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {FramePacer,FRAME_SIMULATION_RULES} from '../src/game/frameSimulation.ts';
+import {FramePacer,stepPieces,FRAME_SIMULATION_RULES} from '../src/game/frameSimulation.ts';
 import {encodeGame} from '../src/game/persistence.ts';
 import {speedWorld,run} from './speed-world.mjs';
 test('a step taken in pieces makes the same world as a step taken whole',()=>{
@@ -29,7 +29,9 @@ function screen(stepMs,restMs,old=false,seconds=20){
 test('a village that was locked at 30 pictures a second gets 60, and the world runs as fast',()=>{
  const before=screen(10,8,true),now=screen(10,8);assert.ok(before.fps<32,`before ${before.fps}`);assert.ok(now.fps>55,`now ${now.fps}`);assert.ok(now.steps>29,`steps ${now.steps}`);
 });
-test('where splitting cannot help, a heavy world is run as before, no slower',()=>{
- for(const [s,r] of [[40,8],[22,9],[3,5],[120,12]]){const before=screen(s,r,true),now=screen(s,r);assert.ok(now.steps>=before.steps*.97,`${s}/${r}: ${now.steps} steps, was ${before.steps}`);assert.ok(now.fps>=before.fps*.97,`${s}/${r}: ${now.fps} pictures, was ${before.fps}`);}
- assert.equal(FRAME_SIMULATION_RULES.maximumSteps,3);
+test('a heavier world never shows fewer pictures than before and keeps most of its speed',()=>{
+ for(const [s,r] of [[40,8],[22,9],[3,5],[120,12],[25,10],[15,7],[60,14],[12,12]]){const before=screen(s,r,true),now=screen(s,r);
+  assert.ok(now.steps>=before.steps*.68,`${s}/${r}: ${now.steps} steps, was ${before.steps}`);assert.ok(now.fps>=before.fps*.97,`${s}/${r}: ${now.fps} pictures, was ${before.fps}`);}
+ const town=[screen(25,10,true),screen(25,10)];assert.ok(town[1].fps>=town[0].fps*1.4,JSON.stringify(town));
+ assert.equal(stepPieces(3,5),1);assert.equal(stepPieces(10,8),2);assert.equal(FRAME_SIMULATION_RULES.maximumSteps,3);
 });

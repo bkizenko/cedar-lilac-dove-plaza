@@ -5,6 +5,7 @@ import {PAINTER_GRADE_SHADER} from './painterAtmosphere';
 /** The end of a picture in one go. Glow, colour grade, grain and display colours used to be four full-size passes, each written to an antialiased half-float buffer and resolved again: on a laptop's graphics chip
  * that cost more than the village. The arithmetic is the same and in the same order; only the trips through memory are gone. */
 
+const ACROSS=new THREE.Vector2(1,0),DOWN=new THREE.Vector2(0,1);
 /** The bloom of three.js, left in its own half-size picture instead of being added to the whole one. */
 export class GlowPass extends UnrealBloomPass{
  private shade=new THREE.Color();
@@ -18,8 +19,8 @@ export class GlowPass extends UnrealBloomPass{
   let from=this.renderTargetBright;
   for(let i=0;i<this.nMips;i++){
    const m=this.separableBlurMaterials[i];
-   m.uniforms.colorTexture.value=from.texture;m.uniforms.direction.value=UnrealBloomPass.BlurDirectionX;draw(m,this.renderTargetsHorizontal[i]);
-   m.uniforms.colorTexture.value=this.renderTargetsHorizontal[i].texture;m.uniforms.direction.value=UnrealBloomPass.BlurDirectionY;draw(m,this.renderTargetsVertical[i]);
+   m.uniforms.colorTexture.value=from.texture;m.uniforms.direction.value=ACROSS;draw(m,this.renderTargetsHorizontal[i]);
+   m.uniforms.colorTexture.value=this.renderTargetsHorizontal[i].texture;m.uniforms.direction.value=DOWN;draw(m,this.renderTargetsVertical[i]);
    from=this.renderTargetsVertical[i];
   }
   const c=this.compositeMaterial.uniforms;c.bloomStrength.value=this.strength;c.bloomRadius.value=this.radius;c.bloomTintColors.value=this.bloomTintColors;
