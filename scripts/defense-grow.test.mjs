@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import {existsSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {localDeliveryReceipt,localDeliveryHall,productiveTowns,runDefenseGrowth} from './defense-grow.mjs';
+import {realmFixture} from './settlements-runtime-fixture.mjs';
+import {foodGuardFresh} from '../src/game/foodGuard.ts';
+import {expansionSnapshot,localDeliveryReceipt,localDeliveryHall,productiveTowns,runDefenseGrowth} from './defense-grow.mjs';
 
 const halls=[{id:1,x:0,z:0},{id:2,x:145,z:0}];
 const resident=(id,homeHall,x,extra={})=>({id,homeHall,x,z:0,hp:10,team:0,...extra});
@@ -95,4 +97,23 @@ test('a carrier on the home side of a border cannot count the neighboring wareho
  for(const changes of [{militia:true},{emergency:{}},{demobilizing:true},{maturesAt:200}]){
   assert.equal(localDeliveryReceipt(g,sites,{...u,...changes},event),undefined);
  }
+});
+
+test('study distinguishes exile from expansion and records actual eligibility without starting a food review',()=>{
+ const {g,cap,capPeople}=realmFixture({capResidents:11,farResidents:4});
+ const st=g.state.settlements;
+ st.parties=[{id:1,hall:cap.id,motive:'exile',members:[capPeople[0].id,capPeople[1].id]}];
+ st.offers=[{hall:-1,at:g.state.time}];
+ capPeople[2].productionProjectId=17;capPeople[3].selected=true;
+ const before=JSON.stringify(g.state);
+ assert.equal(foodGuardFresh(g),false);
+ const snapshot=expansionSnapshot(g);
+ assert.equal(snapshot.foodEmergency,null);
+ assert.equal(foodGuardFresh(g),false);
+ assert.equal(snapshot.parties[0].motive,'exile');
+ const origin=snapshot.origins.find(h=>h.hall===cap.id);
+ assert.equal(origin.wait,0);
+ assert.equal(origin.free,7);
+ assert.equal(origin.threshold,Math.ceil(.8*origin.capacity));
+ assert.equal(JSON.stringify(g.state),before);
 });

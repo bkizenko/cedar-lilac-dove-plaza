@@ -22,7 +22,9 @@ test('a crowded hall offers a named party with a reason; refusing raises unrest 
  assert.equal(hearthLedger(g).find(r=>r.hall===cap.id).crowded,true);
  reviewVolunteers(g);const p=g.state.settlements.parties?.[0];assert.ok(p,'a party asks leave');
  assert.equal(p.motive,'land');assert.equal(p.hall,cap.id);assert.ok(p.members.length>=2&&p.members.every(id=>capPeople.some(u=>u.id===id)));
- assert.match(p.reason,/crowded: 13 of 13/);assert.match(p.reason,/ask leave to found a hearth/);
+ const row=hearthLedger(g).find(r=>r.hall===cap.id);
+ assert.equal(row.residents,13);assert.equal(row.capacity,13);
+ assert.match(p.reason,/Old Hearth: 13 residents\. Crowded homes\./);assert.match(p.reason,/ask leave to found a hearth/);
  assert.equal(offerLandParty(g,hearthLedger(g).find(r=>r.hall===cap.id)),undefined,'one party per hall at a time');
  const r=answerPartyOption(g,partyOptionId(p.id,'refuse'));assert.equal(r.ok,true);assert.equal(r.unrestChange,EXILE_RULES.refuseLand);
  const sh=g.state.settlements.unrestShifts;assert.equal(sh.length,1);assert.equal(sh[0].value,EXILE_RULES.refuseLand);

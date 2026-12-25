@@ -1,6 +1,8 @@
 # Continue Hearthwild here
 
-**Dec 24 · Two defenders in a naturally grown village.** [Named receipts, 48 checks and isolated Chrome](playtests/defense-work-trace-dec24/README.md) on 0d052804. Both returned a spear and finished interrupted work. Stogareg delivered four cooked meat and new timber. Duthur delivered one hide garment. Next, trace why Expansion has yet to open a second occupied hall in the long study. Keep 8126 pinned to 73021bda.
+**Dec 24 · Exile no longer delays expansion in source.** [Study, 33 checks and isolated Chrome](playtests/expansion-diagnosis-dec24/README.md) on d46cd7c4 and 4c081382. An exile started a false four-hour land wait. The study also found zero free adults at 20 and 21 residents before housing raised the target to 27. Next, Claude's M1 profile on issue #4 with five residents, same camera, paused and 16× for ten seconds each, shadows off and half size repeats. Then repeat the fresh expansion study and trace commitments above the threshold. Keep 8126 pinned to 73021bda.
+
+**Dec 24 · Two defenders in a naturally grown village.** [Named receipts, 48 checks and isolated Chrome](playtests/defense-work-trace-dec24/README.md) on 0d052804. Both returned a spear and finished interrupted work. Stogareg delivered four cooked meat and new timber. Duthur delivered one hide garment.
 
 **Dec 24 · Border warehouses and post-raid deliveries in source.** [58 checks and isolated Chrome](playtests/defense-receipts-dec24/README.md) passed on b571bf74. A warehouse across the boundary credited food to the wrong town. The journal now identifies the receiving building. Both controlled towns received supplies from former defenders after both raids.
 
