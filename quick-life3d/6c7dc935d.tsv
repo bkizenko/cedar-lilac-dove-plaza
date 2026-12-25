@@ -1,0 +1,29 @@
+typecheck	ok
+haul-models.test.mjs	ok	# pass 2
+beasts.test.mjs	ok	# pass 4
+character-rig-layer.test.mjs	ok	# pass 5
+character-rig.test.mjs	ok	# pass 12
+people-carry.test.mjs	ok	# pass 10
+people-human.test.mjs	ok	# pass 5
+people-blocks.test.mjs	ok	# pass 4
+people-adapter.test.mjs	ok	# pass 3
+people-look.test.mjs	ok	# pass 7
+people-planted-legs.test.mjs	ok	# pass 4
+people-choice.test.mjs	ok	# pass 7
+people-terrain-integration.test.mjs	FAILED
+people-terrain-integration.test.mjs	not ok 1 - actual native people: Low repeated paused frames reuse finite geometry, distance LOD and complete disposal without writing saves
+people-terrain-integration.test.mjs	  ---
+people-terrain-integration.test.mjs	  duration_ms: 4792.621992
+people-terrain-integration.test.mjs	  type: 'test'
+people-terrain-integration.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/people-terrain-integration.test.mjs:6:1'
+people-terrain-integration.test.mjs	  failureType: 'testCodeFailure'
+people-terrain-integration.test.mjs	  error: "Cannot read properties of undefined (reading 'attributes')"
+people-terrain-integration.test.mjs	  code: 'ERR_TEST_FAILURE'
+people-terrain-integration.test.mjs	  name: 'TypeError'
+people-terrain-integration.test.mjs	  stack: |-
+people-terrain-integration.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/people-terrain-integration.test.mjs:5:79
+people-terrain-integration.test.mjs	    Array.reduce (<anonymous>)
+people-terrain-integration.test.mjs	    bytes (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/people-terrain-integration.test.mjs:5:34)
+people-terrain-integration.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/people-terrain-integration.test.mjs:6:462)
+people-terrain-integration.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+battle-field.test.mjs	ok	# pass 11
