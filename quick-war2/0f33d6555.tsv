@@ -1,0 +1,57 @@
+typecheck	ok
+battle-craft.test.mjs	ok	# pass 3
+battle.test.mjs	ok	# pass 12
+arrows-shields.test.mjs	ok	# pass 8
+archery-drill.test.mjs	ok	# pass 8
+battle-field.test.mjs	ok	# pass 11
+formation-gating.test.mjs	ok	# pass 3
+people-human.test.mjs	ok	# pass 5
+guns.test.mjs	FAILED
+guns.test.mjs	not ok 9 - gunners who hold their ground fire like everyone else: loads spent, smoke made, first gun named
+guns.test.mjs	  ---
+guns.test.mjs	  duration_ms: 1341.207763
+guns.test.mjs	  type: 'test'
+guns.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/guns.test.mjs:50:1'
+guns.test.mjs	  failureType: 'testCodeFailure'
+guns.test.mjs	  error: 'g.tribe is not a function'
+guns.test.mjs	  code: 'ERR_TEST_FAILURE'
+guns.test.mjs	  name: 'TypeError'
+guns.test.mjs	  stack: |-
+guns.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/guns.test.mjs:51:20)
+guns.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+guns.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+guns.test.mjs	    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+guns.test.mjs	    Test.postRun (node:internal/test_runner/test:1173:19)
+post-defense-work.test.mjs	ok	# pass 17
+priority-defense.test.mjs	FAILED
+priority-defense.test.mjs	not ok 11 - new village civilians repel a finite camp raid in the real simulation on two landscapes
+priority-defense.test.mjs	  ---
+priority-defense.test.mjs	  duration_ms: 31769.530437
+priority-defense.test.mjs	  type: 'test'
+priority-defense.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/priority-defense.test.mjs:153:1'
+priority-defense.test.mjs	  failureType: 'testCodeFailure'
+priority-defense.test.mjs	  error: 'seed 123456: raiders must fall or withdraw empty-handed; [{"x":42.26825304113162,"z":204.8585121454577,"hp":0,"order":"attack","carry":0,"stuck":0},{"x":85.9305772369226,"z":193.86540115016913,"hp":0.06933718670143951,"order":"hold","carry":0,"stuck":0},{"x":42.723720929535446,"z":182.44378788694766,"hp":0,"order":"attack","carry":0,"stuck":0}]'
+priority-defense.test.mjs	  code: 'ERR_ASSERTION'
+priority-defense.test.mjs	  name: 'AssertionError'
+priority-defense.test.mjs	  expected: true
+priority-defense.test.mjs	  actual: false
+priority-defense.test.mjs	  operator: '=='
+priority-defense.test.mjs	  stack: |-
+priority-defense.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/priority-defense.test.mjs:166:10
+priority-defense.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/priority-defense.test.mjs:15:19)
+campaign-host.test.mjs	FAILED
+campaign-host.test.mjs	not ok 2 - a walled town: they make their means before it and come over or through the wall
+campaign-host.test.mjs	  ---
+campaign-host.test.mjs	  duration_ms: 111544.533483
+campaign-host.test.mjs	  type: 'test'
+campaign-host.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/campaign-host.test.mjs:22:1'
+campaign-host.test.mjs	  failureType: 'testCodeFailure'
+campaign-host.test.mjs	  error: 'The siege ran out of time'
+campaign-host.test.mjs	  code: 'ERR_ASSERTION'
+campaign-host.test.mjs	  name: 'AssertionError'
+campaign-host.test.mjs	  expected: true
+campaign-host.test.mjs	  actual: false
+campaign-host.test.mjs	  operator: '=='
+campaign-host.test.mjs	  stack: |-
+campaign-host.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/campaign-host.test.mjs:24:149)
+campaign-host.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
