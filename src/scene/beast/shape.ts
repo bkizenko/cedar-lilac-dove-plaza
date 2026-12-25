@@ -31,6 +31,7 @@ function build(A:Anatomy,s:Surface,sex:Sex,horned:boolean){
  const hc=J[B.head],ha=A.headAbs,hp=(d:number,u:number,x=0):V3=>[x,hc[1]+Math.sin(ha)*d+Math.cos(ha)*u,hc[2]+Math.cos(ha)*d-Math.sin(ha)*u],HW:W=[B.head,1],sec=sp.head.sec,at=(d:number)=>{let i=0;while(i<sec.length-2&&d>sec[i+1][0])i++;const p=sec[i],r=sec[i+1],t=clamp01((d-p[0])/(r[0]-p[0]));return {u:lerp(p[1],r[1],t),ru:lerp(p[2],r[2],t),rv:lerp(p[3],r[3],t)};},hl=sp.head.len;
  const paws=sp.kind!=='ungulate',ds:[number,Q][]=[[-.03*hl,3],[.05*hl,1],[.17*hl,2],[.3*hl,3],[.42*hl,1],[.55*hl,2],[.7*hl,1],[.84*hl,3],[.94*hl,1],[1.0*hl,3]];
  s.loft(ds.map(([d,qq],i)=>{const h=at(Math.max(0,d)),e=i===0?.7:i===ds.length-1?.72:1,mz=d>.74*hl,cheek=1+.13*bump(d/hl,.24,.14);return {...span(hp(d,h.u+h.ru*e),hp(d-(i===ds.length-1?.03*hl:0),h.u-h.ru*e*(1+.08*bump(d/hl,.22,.12))),h.rv*e*cheek*(mz&&!paws?1.05:1),HW,{q:qq}),slot:S(mz?MUZZLE:FACE)};}),{n:s.n([14,9,6,5]),slot:S(FACE),capA:true,capB:true});
+ if(q===2){const [ed,eu]=sp.head.eye,h=at(ed),er=Math.max(.012,.062*Math.pow(hl,.8));for(const sd of [1,-1])s.ball(hp(ed,eu,sd*h.rv*.9),[er*.7,er,er],HW,{n:4,m:3,slot:S(EYE)});}
  if(q<=1){ // eyes under a brow, nostrils, the line of the mouth
   const [ed,eu]=sp.head.eye,h=at(ed),er=Math.max(.008,.05*Math.pow(hl,.8)*(sp.id==='hare'?1.9:1));for(const sd of [1,-1]){const ex=h.rv*.93;s.ball(hp(ed,eu,sd*ex*.93),[er*.72,er,er*1.05],HW,{n:q===0?9:6,m:q===0?6:4,slot:S(EYE)});
    if(q===0)s.ball(hp(ed-.002,eu+er*.62,sd*ex*.95),[er*.85,er*.62,er*1.45],HW,{n:7,m:4,slot:S(FACE),shade:.92});

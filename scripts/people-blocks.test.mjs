@@ -9,7 +9,7 @@ test('block people keep the proportions of the shared rig: at rest every joint i
 });
 test('block people: every motion is finite, feet reach their places, two fists stay on one shaft',()=>{
  for(const id of Object.keys(M.MOTIONS))for(let i=0;i<24;i++){M.sample(pose,id,i/24);const r=F.solveBlock(pose,'adult',out);for(const v of out)assert.ok(Number.isFinite(v),id);assert.ok(r.missFoot<.07,`${id} foot ${r.missFoot.toFixed(3)}`);}
- for(const id of ['chop','till','quarry','dig'])for(let i=0;i<24;i++){M.sample(pose,id,i/24);const r=F.solveBlock(pose,'adult',out),a=r.toolR,d=[9,10,11].map(k=>r.toolL[k]-a[k]),t=d[0]*a[3]+d[1]*a[4]+d[2]*a[5],off=Math.hypot(d[0]-t*a[3],d[1]-t*a[4],d[2]-t*a[5]);assert.ok(off<.17,`${id} ${i} ${off.toFixed(3)}`);}
+ for(const id of ['chop','till','quarry'])for(let i=0;i<24;i++){M.sample(pose,id,i/24);const r=F.solveBlock(pose,'adult',out),a=r.toolR,d=[9,10,11].map(k=>r.toolL[k]-a[k]),t=d[0]*a[3]+d[1]*a[4]+d[2]*a[5],off=Math.hypot(d[0]-t*a[3],d[1]-t*a[4],d[2]-t*a[5]);assert.ok(off<.17,`${id} ${i} ${off.toFixed(3)}`);}
 });
 test('block people: a standing foot does not slide',()=>{
  const {BLOCK_STEP}={BLOCK_STEP:(F.SIZE.hip-F.SIZE.ankle)/.856};

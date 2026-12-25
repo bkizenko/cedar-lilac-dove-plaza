@@ -69,10 +69,10 @@ export class AnimalAdapter{
    }
    const age=look.age;
    if(this.beasts&&QUADS[look.species as QuadId]){
-    const kind=look.species as QuadId,A=anatomy(QUADS[kind]);let g:BeastGait=corpse?'dead':mot.gait==='idle'?mot.idle as BeastGait:gaitAt(A,Math.max(.08,mot.speed/size)),q:0|1|2|3=dist<9&&near<10?0:dist<28&&near<60?1:dist<75?2:3;if(q<2)near++;
+    const kind=look.species as QuadId,A=anatomy(QUADS[kind]);let g:BeastGait=corpse?'dead':mot.gait==='idle'?mot.idle as BeastGait:gaitAt(A,Math.max(.08,mot.speed/size)),q:0|1|2|3=dist<75?2:3,close=dist<28&&near++<60; // one plain cut for near and middle distance: animals of the same make as the block people
     // calm beasts lie down for a while and chew
     const rests=c.beh?.st==='rest'||c.beh?.st==='sleep'||c.beh?.st==='ruminate';if(!corpse&&mot.gait==='idle'&&(rests||(g==='idle'||g==='graze')&&e.herbivore&&!c.beh&&hashSeed(c.id,Math.floor(now/45+c.id*.37),'lie')%100<26))g='lie';
-    const last=this.posed.get(c.id)??-9,hz=q<=1?0:q===2?1/24:1/10,hold=wall-last<hz;if(!hold)this.posed.set(c.id,wall);
+    const last=this.posed.get(c.id)??-9,hz=close?0:q===2?1/24:1/10,hold=wall-last<hz;if(!hold)this.posed.set(c.id,wall);
     this.beasts.beast({id:c.id,species:kind,sex:look.sex,horns:look.horns,x:sm.x,y:sm.y,z:sm.z,yaw:sm.f,size,age,q,gait:g,phase,speed:mot.speed/size,t:now,seed:look.seed%1000,tint:look.coat.tint,winter:look.coat.winter,spots:look.coat.spots,patch:r.domestic?patchOf(kind,c.id):null,pitch:corpse?0:sm.pitch,roll:corpse?0:sm.roll,hold},Math.max(dtw,last>0?Math.min(.2,wall-last):0));continue;
    }
    const posed=tier===2?null:e.pose(look.sex,look.seed,{gait,phase,t:now,seed:c.id,age});
