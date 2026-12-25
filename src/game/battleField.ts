@@ -168,7 +168,9 @@ export function deployArmies(g:Game,set:FieldSettings){
  else if(at.walls!==undefined){ // bows onto the wall that will be struck, ladders for those who come
   const inside=at.walls?roster.theirs:roster.mine,front=g.state.buildings.filter(b=>b.team===(at.walls?foe:0)&&b.type==='gate').sort((a,b)=>b.z-a.z)[0];if(front){const bows=inside.filter(u=>u.range>=8),hands=inside.filter(u=>u.range<8&&u.type!=='leader');manWall(g,[...bows,...hands.slice(0,Math.ceil(hands.length*.3))],front,true);
    // the others close up, so that nobody has a gap to fill
-   const rest=inside.filter(u=>!u.wallStand&&u.gunId===undefined),p=at.walls?at.theirs:at.mine,to=at.walls?at.mine:at.theirs;if(rest.length)place(g,rest,p,Math.atan2(to.x-p.x,to.z-p.z));}
+   const rest=inside.filter(u=>!u.wallStand&&u.gunId===undefined),p=at.walls?at.theirs:at.mine,to=at.walls?at.mine:at.theirs,f=Math.atan2(to.x-p.x,to.z-p.z),block=16;
+   // inside the walls there is room for blocks, not for one long line
+   for(let i=0;i<rest.length;i+=block){const k=i/block;place(g,rest.slice(i,i+block),{x:p.x+(rest.length>block?(k%2?9:-9):0),z:p.z-Math.floor(k/2)*8},f);}}
   s.ladders={list:[],left:{[at.walls?0:foe]:set.age>=1?Math.max(2,Math.round(armySize(set.armies[at.walls?0:1])/12)):0}};}
  applyTune(g,set.tune);
  for(const u of roster.mine){if(u.gunId===undefined){u.stationOnArrival=true;u.workReason='Ready';}g.selectEntity(u,true);roster.spots.set(u.id,{x:u.x,z:u.z});}
