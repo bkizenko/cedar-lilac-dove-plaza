@@ -1,3 +1,4 @@
+import {anyNear} from './buildingsNear';
 import {exposureHarm} from './difficulty';
 import {markFatal} from './losses';
 import {sharedAuto} from './autoScope';
@@ -207,7 +208,7 @@ type Source={sourceX:number;sourceZ:number;bankX:number;bankZ:number};
 /** Matches steer's physical destination collision test, including the actor's
  * radius. A coarse walk-grid cell can be free while the exact point is indoors. */
 function bankClear(g:Game,u:Pick<Unit,'r'>,x:number,z:number){
- return g.walkable(x,z)&&!g.state.buildings.some(b=>g.solidBuilding(b)&&Math.abs(x-b.x)<=b.w*.4+u.r&&Math.abs(z-b.z)<=b.d*.4+u.r);
+ return g.walkable(x,z)&&!anyNear(g,x,z,u.r,b=>Math.abs(x-b.x)<=b.w*.4+u.r&&Math.abs(z-b.z)<=b.d*.4+u.r&&g.solidBuilding(b));
 }
 function builtWaterWork(g:Game,x:number,z:number,team?:number){
  return g.state.buildings.find(b=>b.type==='well'&&(team===undefined||b.team===team)&&g.finished(b)&&Math.hypot(b.x-x,b.z-z)<.6)??null;

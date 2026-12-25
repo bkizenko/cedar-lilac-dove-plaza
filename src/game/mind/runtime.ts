@@ -242,12 +242,12 @@ const settled=new WeakMap<RingPlan,number>();
 /** Before the first section is laid the line is walked once: wherever a tree, a rock or wet ground stops a section, it goes round. */
 function settleLine(g:Game,team:number,plan:RingPlan){
  if(g.state.time<(settled.get(plan)??-Infinity))return;settled.set(plan,g.state.time+120);
- const given=new Set<string>();
+ const given=new Set<string>(),judge=groundJudge(g,team); // nothing is built meanwhile
  for(let turn=0;turn<12;turn++){
   const cells=plan.cells,n=cells.length,ok=cells.map(c=>c.k==='n'||given.has(cellKey(c.x,c.z))||g.placementIssue(c.k==='g'?'gate':'palisade',c.x,c.z,team)===null||g.state.buildings.some(b=>b.team===team&&b.hp>0&&WALL_TYPES.has(b.type)&&cellKey(b.x,b.z)===cellKey(c.x,c.z)));
   const start=ok.findIndex((v,k)=>v&&!ok[(k+1)%n]);if(start<0)return;
   let len=1;while(len<n-2&&!ok[(start+1+len)%n])len++;
-  const gate=Array.from({length:len},(_,i)=>cells[(start+1+i)%n]).some(c=>c.k==='g'),wide=bendWide(g,team,cells,start,len);
+  const gate=Array.from({length:len},(_,i)=>cells[(start+1+i)%n]).some(c=>c.k==='g'),wide=bendWide(g,team,cells,start,len,judge);
   // a long way round costs more than an axe: left as drawn, and the trees there are felled (clearLine)
   const fellable=Array.from({length:len},(_,i)=>cells[(start+1+i)%n]).every(c=>[...g.state.trees,...g.state.forage].some(t=>t.amount>0&&Math.hypot(t.x-c.x,t.z-c.z)<2.4));
   if(!wide||fellable&&wide.next.length>n+4){for(let i=0;i<len;i++){const c=cells[(start+1+i)%n];given.add(cellKey(c.x,c.z));}continue;}

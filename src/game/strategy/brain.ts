@@ -274,7 +274,8 @@ export function reviewStrategy(g:Game,team:number,f:MindFacts){
 }
 export const courseToward=(g:Game,team:number,other:number):Course|undefined=>strategyOf(g.state,team)?.course[other];
 /** War is for those a ruler has resolved to subdue. */
-registerInvasionModifier((g,from,to)=>{const c=courseToward(g,from,to);if(!c&&strategyOf(g.state,from)&&(isRivalTeam(from)||from===0))return -Infinity; // a people the ruler has not even considered is not marched on
+registerInvasionModifier((g,from,to)=>{const c=courseToward(g,from,to);const r=societyRelation(g,from,to),wronged=r.grievance>=.45||r.hostile&&r.grievance>=.25;if((!c||c==='leave'||c==='brace')&&wronged&&isRivalTeam(from))return .25; // a deep wrong is answered, whatever else is in hand
+ if(!c&&strategyOf(g.state,from)&&(isRivalTeam(from)||from===0))return -Infinity; // a people the ruler has not even considered is not marched on
  return !c?0:c==='take'?.9:c==='squeeze'?.6:-Infinity;});
 export {outcome,might};
 export type {Plan};
