@@ -864,3 +864,6 @@ span[data-mood=bad]{background-image:repeating-linear-gradient(135deg,rgba(0,0,0
 /* Drawing a wall: the shape and gate buttons need a second row, and the note must be readable whole. */
 .hw-bottom>.hw-place:has([data-wall-shape]){max-height:min(40dvh,220px)}
 .hw-bottom>.hw-place:has([data-wall-shape]) .hw-place-main>span{white-space:normal;overflow:visible}
+
+/* a warning sign stands in its line, not above it */
+:is(.hw-issue,.hw-sub.t-warn)>svg{display:inline-block;vertical-align:-3px;flex:none;margin-right:6px}

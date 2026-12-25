@@ -55,6 +55,8 @@ import {AutosaveController} from './autosave';
 import {fibreWorkshopPlacementLevel} from '../scene/fibreWorkshop';
 import {advanceFrameSimulation,FramePacer} from './frameSimulation';
 import {restBeat} from './restClock';
+import {clearYaw} from './clearView';
+import {isDependent} from './settlement';
 import {towerBuildConfiguration} from './towerPlatforms';
 import {rememberRenderStyle,type RenderStyle} from './graphics';
 import type {DrawDistance} from './drawDistance';
@@ -168,7 +170,7 @@ export class Engine {
     const previous={game:this.game,host:this.workerHost??null},quality=this.game.quality,muted=this.game.muted;
     if(next.host)next.host.projection.setDisplaySettings(quality,this.fps);else{next.game.quality=quality;next.game.muted=muted;this.bindNativeCallbacks(next.game);}
     // Renderer preparation may fail. Keep the real paused owner alive until it succeeds.
-    try{loadProgress.reach('scene');this.gfx?.hold();this.view.rebuild(next.game);const c=next.game.campOf(0);this.view.look.set(c.x,next.game.height(c.x,c.z)+.55,c.z);identifyScore(this.audio,next.game);this.audio.unlock();this.canvas.focus();if(!next.host)this.profile?.personMethods.attach(next.game);}catch(error){if(next.host&&next.host!==previous.host)next.host.dispose();try{this.gfx?.hold();this.view.rebuild(previous.game);}catch{/* Existing owner and durable checkpoint remain; never construct a fallback village. */}throw error;}
+    try{loadProgress.reach('scene');this.gfx?.hold();this.view.rebuild(next.game);const c=next.game.campOf(0);this.view.look.set(c.x,next.game.height(c.x,c.z)+.55,c.z);if(next.game.state.time<5)this.faceClear(next.game,c);identifyScore(this.audio,next.game);this.audio.unlock();this.canvas.focus();if(!next.host)this.profile?.personMethods.attach(next.game);}catch(error){if(next.host&&next.host!==previous.host)next.host.dispose();try{this.gfx?.hold();this.view.rebuild(previous.game);}catch{/* Existing owner and durable checkpoint remain; never construct a fallback village. */}throw error;}
     this.workerHost=next.host;this.game=next.game;this.workerBridgeTransition=false;this.dispatchGeneration=(this.dispatchGeneration??1)+1;
     this.dispatchObservedState=next.host?undefined:next.game.state;this.dispatchRevision=0;this.dispatchSequence=0;this.readModelCache?.clear();this.presentationFeedback=null;
     this.autosave.invalidate();this.simAccumulator=0;this.keyboard.groups.clear();
@@ -181,7 +183,7 @@ export class Engine {
     if(next.host)next.host.projection.setDisplaySettings(quality,this.fps);else{next.game.quality=quality;next.game.muted=muted;this.bindNativeCallbacks(next.game);}
     // Renderer preparation may fail. Keep the real paused owner alive until it succeeds.
     this.sceneBuilding=true;
-    try{loadProgress.reach('scene');this.gfx?.hold();if(typeof this.view.rebuildSliced==='function')await this.view.rebuildSliced(next.game,{onProgress:f=>loadProgress.advance(f),cancelled:()=>this.disposed,onSlice:sliceDiagnostics('scene')});else this.view.rebuild(next.game);/* a view without sliced support (headless test doubles) rebuilds in one piece */if(this.disposed||!stillCurrent())throw new Error('Village changed during transition');const c=next.game.campOf(0);this.view.look.set(c.x,next.game.height(c.x,c.z)+.55,c.z);identifyScore(this.audio,next.game);this.audio.unlock();this.canvas.focus();if(!next.host)this.profile?.personMethods.attach(next.game);}catch(error){if(next.host&&next.host!==previous.host)next.host.dispose();try{this.gfx?.hold();this.view.rebuild(previous.game);}catch{/* Existing owner and durable checkpoint remain; never construct a fallback village. */}this.sceneBuilding=false;throw error;}
+    try{loadProgress.reach('scene');this.gfx?.hold();if(typeof this.view.rebuildSliced==='function')await this.view.rebuildSliced(next.game,{onProgress:f=>loadProgress.advance(f),cancelled:()=>this.disposed,onSlice:sliceDiagnostics('scene')});else this.view.rebuild(next.game);/* a view without sliced support (headless test doubles) rebuilds in one piece */if(this.disposed||!stillCurrent())throw new Error('Village changed during transition');const c=next.game.campOf(0);this.view.look.set(c.x,next.game.height(c.x,c.z)+.55,c.z);if(next.game.state.time<5)this.faceClear(next.game,c);identifyScore(this.audio,next.game);this.audio.unlock();this.canvas.focus();if(!next.host)this.profile?.personMethods.attach(next.game);}catch(error){if(next.host&&next.host!==previous.host)next.host.dispose();try{this.gfx?.hold();this.view.rebuild(previous.game);}catch{/* Existing owner and durable checkpoint remain; never construct a fallback village. */}this.sceneBuilding=false;throw error;}
     this.sceneBuilding=false;this.last=0;
     this.workerHost=next.host;this.game=next.game;this.workerBridgeTransition=false;this.dispatchGeneration=(this.dispatchGeneration??1)+1;
     this.dispatchObservedState=next.host?undefined:next.game.state;this.dispatchRevision=0;this.dispatchSequence=0;this.readModelCache?.clear();this.presentationFeedback=null;
@@ -1109,7 +1111,10 @@ export class Engine {
   private homeLook() {
     const c = this.game.campOf(0);
     this.view.look.set(c.x, this.game.height(c.x, c.z) + 0.55, c.z);
+    this.faceClear(this.game,c);
   }
+  /** Stand where no crown is between the eye and the people. */
+  private faceClear(g:Game,c:{x:number;z:number}){this.view.yaw=clearYaw(c,(g.state.trees??[]).filter(t=>t.amount>0&&Math.hypot(t.x-c.x,t.z-c.z)<70),this.view.yaw,this.view.pitch,this.view.dist);}
 
   private bind() {
     const c = this.canvas;
@@ -1483,7 +1488,9 @@ export class Engine {
         this.updateGhost();this.pushHud();return;
       }
       if(this.game.state.placing==='gate'){const spot=wallGateSpot(this.game,g.x,g.z),made=spot?placeGateInWall(this.game,spot):placeFacingGate(this.game,this.ghostPos,this.gateFacing);if(spot&&made)this.game.banner('Gate laid out in the wall',3);}
-      else{const before=new Set(this.game.state.buildings.map(b=>b.id)),stock=stockSnapshot(this.game);if(this.game.placeBuilding(this.game.state.placing, this.ghostPos.x, this.ghostPos.z, 0,this.plotSize,this.bridgeSpan,this.placementTurn(),this.placementTurns(),this.placementTier())){const site=this.game.state.buildings.find(b=>!before.has(b.id)&&b.team===0);if(site){this.lastPlacement={buildingId:site.id,spent:stockSpent(stock,stockSnapshot(this.game)),placedAt:performance.now()};this.placementHistory.push(this.lastPlacement);if(this.placementHistory.length>40)this.placementHistory.shift();if(site.settlerOrigin===undefined)queueConstruction(this.game,site,[]);}}} // New town halls already have a founding crew.
+      else{const before=new Set(this.game.state.buildings.map(b=>b.id)),stock=stockSnapshot(this.game);if(this.game.placeBuilding(this.game.state.placing, this.ghostPos.x, this.ghostPos.z, 0,this.plotSize,this.bridgeSpan,this.placementTurn(),this.placementTurns(),this.placementTier())){const site=this.game.state.buildings.find(b=>!before.has(b.id)&&b.team===0);if(site){this.lastPlacement={buildingId:site.id,spent:stockSpent(stock,stockSnapshot(this.game)),placedAt:performance.now()};this.placementHistory.push(this.lastPlacement);if(this.placementHistory.length>40)this.placementHistory.shift();if(site.settlerOrigin===undefined)queueConstruction(this.game,site,[]);}
+        // With nothing left to pay for another, the hand is empty again.
+        const next=this.game.state.placing;if(next){const price=buildingCost(next,this.game,0,this.plotSize,this.bridgeSpan);if(price&&!this.game.canAfford(0,price)){this.game.state.placing=null;this.view.setGhost(null,0,0,0,false);}}}} // New town halls already have a founding crew.
       this.updateGhost();
       this.pushHud();
       return;
@@ -1910,6 +1917,16 @@ export class Engine {
     return this.dispatch(command);
   }
 
+  /** The first step of a new village: whoever stands about goes for food, two in five for wood. */
+  async gatherFirst(){
+    const g=this.game,free=g.state.units.filter(u=>u.team===0&&u.hp>0&&u.type==='worker'&&!u.prisoner&&!isDependent(g,u)&&(u.order==='idle'||u.order==='hold')).map(u=>u.id);
+    if(!free.length){this.presentationNotice('Everybody is at work already.',4);return;}
+    const wood=Math.floor(free.length*.4),cut=free.slice(0,wood),pick=free.slice(wood);
+    if(cut.length)await this.dispatch({kind:'assign-job',job:'wood'},{selectedUnitIds:cut},{notice:false});
+    await this.dispatch({kind:'assign-job',job:'food'},{selectedUnitIds:pick},{notice:false});
+    this.game.clearSelect();if(this.workerHost)this.workerHost.select({selectedUnitIds:[]});
+    this.presentationNotice(`${pick.length} gather food${cut.length?`, ${cut.length} cut${cut.length===1?'s':''} wood`:''}. Click a person to change their work.`,7);this.pushHud();
+  }
   assignJob(job: Parameters<Game["assignJob"]>[0]) {
     void this.dispatch({kind:'assign-job',job}).then(()=>this.pushHud());
   }

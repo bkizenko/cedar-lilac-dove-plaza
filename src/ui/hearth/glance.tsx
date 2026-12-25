@@ -204,7 +204,7 @@ export function PriorityStack({hud,engine,alerts,onOpen,hidden,extra}:{hud:HudSn
    {(chips.length>0||idle)&&<div className="hw-chiprow" role="group" aria-label="Needs attention">
     {shownChips.map(a=><GameTooltip key={alertKey(a)} title={a.tip}><button type="button" className={cx('hw-chip hw-chip-btn',a.severity==='critical'?'t-bad':'t-warn')} aria-label={a.tip} onClick={()=>alertAction(a,engine)}>{ALERT_ICON[a.kind]({size:24})}{a.kind==='harvest'||a.kind==='stuck'?'':a.count}</button></GameTooltip>)}
     {hiddenChips.length>0&&<GameTooltip title={`${hiddenChips.length} more`} description={hiddenChips.map(a=>a.tip).join(' | ')}><span className="hw-chip hw-chip-more" role="status" aria-label={`${hiddenChips.length} more alerts`}>+{hiddenChips.length}</span></GameTooltip>}
-    {idle&&<GameTooltip title={`${hud.idleWorkers} idle`} description="Jump to the next idle resident"><button type="button" className="hw-chip hw-chip-btn" aria-label={`${hud.idleWorkers} idle`} onClick={()=>engine?.focusIdle()}><Users size={24}/>{hud.idleWorkers}</button></GameTooltip>}
+    {idle&&<GameTooltip title={`${hud.idleWorkers} idle`} description="Jump to the next idle resident"><button type="button" className="hw-chip hw-chip-btn" aria-label={`${hud.idleWorkers} idle`} onClick={()=>engine?.focusIdle()}><Users size={24}/>{hud.idleWorkers} idle</button></GameTooltip>}
    </div>}
   </div>}
   {fn.showPanel&&<div className={cx('hw-fold-group',fn.cls)} data-fold="notes">
