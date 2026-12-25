@@ -1,6 +1,6 @@
 # Continue Hearthwild here
 
-**Dec 24 · Long fleet histories pass strict save in review.** [Paid dock work and hull history](playtests/hull-save-dec24/README.md) reproduce the old 96-record block after 97 paid builds with one surviving hull. Both daughter-town wall scenarios passed without new forage changes. The public bundle startup remains with the raider lane. Keep 8126 on its coordinated pin.
+**Dec 24 · Hosted startup and long fleet saves in source.** [Verification](playtests/hosted-start-dec24/README.md) on c8cf137f. The production client opened, saved and resumed a generated village in disposable Chrome. A 97-hull history survived strict reload. Seven gameplay checks also fail on the unchanged base. Next, coordinate the dock launch, surrender, gate, craft and ambush cases. Keep 8126 pinned to 73021bda.
 
 **Dec 24 · Full Auto first winters.** [Pictures and measurements](playtests/auto-campaigns-dec24/README.md) on 9e7e83a7. Normal grew from 5 to 9 and Apocalypse from 5 to 11. Both resumed gathering without a click after raid news. Next, reproduce the raid marker hitting the display hint, date old food reports, and test defenses in longer runs with walls. Coordinate UI work with Claude. Keep 8126 pinned to 73021bda.
 
