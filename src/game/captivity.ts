@@ -163,7 +163,8 @@ export function provisionPrisoner(g:Game,id:number,carrierId:number){
  return delivered;
 }
 function prisonerTravelNeeds(g:Game,u:PrisonerUnit,dt:number){
- if(g.fieldOnly)return; // a battle has no kitchens
+ // The battle sandbox has no food or water economy, including during an escort.
+ if(g.fieldOnly)return;
  const p=u.prisoner!,waterDemand=g.state.survivalVersion===1?PRISONER_RULES.waterLitersPerSecond*dt:0;const food=Math.min(p.food,PRISONER_RULES.foodPerSecond*dt),water=Math.min(p.waterLiters,waterDemand);p.food-=food;p.waterLiters-=water;
  recordConflict(g,'prisoner_food_used',p.captorTeam,food,{actorId:u.id});recordConflict(g,'prisoner_water_used',p.captorTeam,water,{actorId:u.id});
  const hunger=u.hunger||0,thirst=u.thirstSeconds||0;

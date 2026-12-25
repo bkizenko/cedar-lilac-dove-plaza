@@ -6,6 +6,7 @@
  * base centre, entrance faces +Z. `pos` is the centre of the part's base
  * (y = bottom of the part before rotation about that base point). */
 import type {CarvedMaterialId} from './carvedPalette';
+import type {PaneSpec} from './build3d/panes';
 
 /** box: w × h × d. cylinder: size[0] = bottom diameter, size[2] = top diameter
  * (taper), size[1] = height. cone: size[0] = base diameter, size[1] = height.
@@ -15,8 +16,9 @@ import type {CarvedMaterialId} from './carvedPalette';
  * pyramid: square/rectangular base w × d (axis-aligned in the part frame),
  *   apex at height h; used for tower and gate caps so the cap really covers
  *   the masonry below (a 4-sided cone would be inset by 1/sqrt2).
- * hip: hipped roof, base w × d, ridge along Z shortened by `inset` at each end. */
-export type PartShape='box'|'cylinder'|'cone'|'prism'|'wedge'|'sphere'|'pyramid'|'hip'|'mesh';
+ * hip: hipped roof, base w × d, ridge along Z shortened by `inset` at each end.
+ * pane: one flat front w × h (d = 0) facing +Z before `rot`; its windows are drawn by the shader (build3d/panes.ts, field `pane`). */
+export type PartShape='box'|'cylinder'|'cone'|'prism'|'wedge'|'sphere'|'pyramid'|'hip'|'pane'|'mesh';
 /** Free triangles of a 'mesh' part (build3d/shell.ts): corners relative to `pos` (the base centre of the bounding box `size`), normals, metric UVs, baked shade per corner. */
 export type MeshData={p:Float32Array;n:Float32Array;uv:Float32Array;t:Float32Array;/** three corner numbers per triangle */i:Uint32Array};
 /** Coarsest LOD tier at which a part is still drawn: 2 = core massing
@@ -38,6 +40,7 @@ export type Part={shape:PartShape;size:readonly [number,number,number];pos:reado
  ends?:readonly [readonly [number,number,number],readonly [number,number,number]];
  /** Present when this part belongs to a rotor that the layer turns (water wheel, sails). */
  anim?:PartAnim;
+ /** Shape 'pane' only: which front, how many windows. */pane?:PaneSpec;
  /** Cylinder only: depth (Z) multiplier on both rings, so a round wall can be an oval or a D-shaped end. Same triangles as the round cylinder. */
  oval?:number;
  /** Shape 'mesh' only. */
@@ -45,9 +48,13 @@ export type Part={shape:PartShape;size:readonly [number,number,number];pos:reado
 export type BuildingSpec={family:string;variantKey:string;footprint:{w:number;d:number};parts:Part[];
  entry?:{x:number;z:number;width:number};notes:{reference:string};
  /** Optional per-spec swatch table (a CivSkin look): a part's `mat` is looked up here first, then in the carved palette. Absent for the neutral Village grammar. */
- materials?:Record<string,{hex:string;roughness:number;grain?:number;course?:string}>;
+ materials?:Record<string,{hex:string;roughness:number;grain?:number;course?:string;/** pattern scale: 2 = bricks half as big */fine?:number}>;
  /** Texture hints for the per-material set (buildingTextures.ts): building age (era) and wear 0 new .. 1 ruined; absent = era 2, wear .3 */
  tex?:{era:number;wear:number};
+ /** What stands in for the building far away, when the generator knows it: main wall and roof, eave and ridge height, size of the block. */
+ card?:{wall:CarvedMaterialId;roof:CarvedMaterialId;eave:number;height:number;width:number;depth:number;/** ridge runs front to back */turn?:boolean;/** 0 gabled, 1 round, 2 flat */form?:0|1|2;/** a plain house: the stand-in takes over from the middle level already */soon?:boolean};
+ /** Mouths of chimneys and stacks, for smoke and steam. */
+ vents?:readonly {x:number;y:number;z:number;k:number;steam?:boolean}[];
  /** Drawn on demand, one level of detail at a time (build3d): `parts` is then computed on each read and nothing is kept. */
  tier?:(q:LodTier)=>Part[];
  /** What stands on the ground, when the generator knows it better than the part list tells (groundPlan.ts). */
@@ -154,7 +161,7 @@ export function floatingParts(spec:BuildingSpec,tolerance=.06){
 export const SPHERE_SEGMENTS={lon:8,lat:6} as const;
 export function partTriangles(p:Part){
  const n=p.sides??8;
- switch(p.shape){case 'mesh':return p.mesh!.i.length/3;case 'box':return 12;case 'prism':return 8;case 'wedge':return 8;case 'hip':return 8;case 'pyramid':return 6;case 'cone':return n*2;case 'cylinder':return n*4;case 'sphere':return SPHERE_SEGMENTS.lon*2+SPHERE_SEGMENTS.lon*(SPHERE_SEGMENTS.lat-2)*2;}
+ switch(p.shape){case 'mesh':return p.mesh!.i.length/3;case 'box':return 12;case 'prism':return 8;case 'wedge':return 8;case 'hip':return 8;case 'pyramid':return 6;case 'pane':return 2;case 'cone':return n*2;case 'cylinder':return n*4;case 'sphere':return SPHERE_SEGMENTS.lon*2+SPHERE_SEGMENTS.lon*(SPHERE_SEGMENTS.lat-2)*2;}
 }
 export function specTriangles(spec:BuildingSpec,tier:LodTier){return partsAtLod(spec,tier).reduce((sum,p)=>sum+partTriangles(p),0);}
 

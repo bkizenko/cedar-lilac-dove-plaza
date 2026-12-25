@@ -1,0 +1,638 @@
+Base · alarm and trader war
+TAP version 13
+# (node:51046) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: ten raiders on a village of eighty call about twenty, and the rest work on (ours)
+not ok 1 - ten raiders on a village of eighty call about twenty, and the rest work on (ours)
+  ---
+  duration_ms: 4085.306125
+  type: 'test'
+  location: '<repo>/.play/return25/base/scripts/alarm-proportion.test.mjs:17:25'
+  failureType: 'testCodeFailure'
+  error: '54 at the worst'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/.play/return25/base/scripts/alarm-proportion.test.mjs:21:57)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: ten raiders on a village of eighty call about twenty, and the rest work on (a rival)
+ok 2 - ten raiders on a village of eighty call about twenty, and the rest work on (a rival)
+  ---
+  duration_ms: 4976.352833
+  type: 'test'
+  ...
+# Subtest: trained and armed defenders answer first; enough of them, and nobody leaves work
+ok 3 - trained and armed defenders answer first; enough of them, and nobody leaves work
+  ---
+  duration_ms: 2932.571875
+  type: 'test'
+  ...
+# Subtest: more join when the first ones are beaten back
+ok 4 - more join when the first ones are beaten back
+  ---
+  duration_ms: 1713.908875
+  type: 'test'
+  ...
+# Subtest: the horn still calls everybody
+ok 5 - the horn still calls everybody
+  ---
+  duration_ms: 1362.377959
+  type: 'test'
+  ...
+# (node:51047) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: save version unchanged
+ok 6 - save version unchanged
+  ---
+  duration_ms: 0.595583
+  type: 'test'
+  ...
+# Subtest: a trader of a society at war is not an automatic target; one attacking the village is
+ok 7 - a trader of a society at war is not an automatic target; one attacking the village is
+  ---
+  duration_ms: 4090.876917
+  type: 'test'
+  ...
+# Subtest: frontier grace: trespass grievance tops out under the war threshold in years 0-1, can start a war afterwards
+ok 8 - frontier grace: trespass grievance tops out under the war threshold in years 0-1, can start a war afterwards
+  ---
+  duration_ms: 1023.595542
+  type: 'test'
+  ...
+# Subtest: gathering on ground where our own claim is stronger is not trespass
+ok 9 - gathering on ground where our own claim is stronger is not trespass
+  ---
+  duration_ms: 782.359334
+  type: 'test'
+  ...
+# Subtest: tour seed, Full Hearthwild, Auto work, hall only: no war with Agaenna and nobody lost to it by t700
+not ok 10 - tour seed, Full Hearthwild, Auto work, hall only: no war with Agaenna and nobody lost to it by t700
+  ---
+  duration_ms: 3596.00925
+  type: 'test'
+  location: '<repo>/.play/return25/base/scripts/bf3-trader-war.test.mjs:95:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+
+      assert.ok(placed)
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    start (file://<repo>/.play/return25/base/scripts/bf3-trader-war.test.mjs:23:10)
+    file://<repo>/.play/return25/base/scripts/bf3-trader-war.test.mjs:96:13
+    seeded (file://<repo>/.play/return25/base/scripts/bf3-trader-war.test.mjs:16:166)
+    TestContext.<anonymous> (file://<repo>/.play/return25/base/scripts/bf3-trader-war.test.mjs:95:134)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: Hard-and-up opportunism follows the chosen difficulty, not a seeded military-strong neighbour
+ok 11 - Hard-and-up opportunism follows the chosen difficulty, not a seeded military-strong neighbour
+  ---
+  duration_ms: 3857.328792
+  type: 'test'
+  ...
+# Subtest: frontier grace: a neighbour's frontier tension alone cannot send a raid or an invasion at the player in years 0-1
+ok 12 - frontier grace: a neighbour's frontier tension alone cannot send a raid or an invasion at the player in years 0-1
+  ---
+  duration_ms: 856.332417
+  type: 'test'
+  ...
+# Subtest: recording a real act does not freeze the frontier tension into a permanent player grievance
+ok 13 - recording a real act does not freeze the frontier tension into a permanent player grievance
+  ---
+  duration_ms: 676.305833
+  type: 'test'
+  ...
+1..13
+# tests 13
+# suites 0
+# pass 11
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 17732.299583
+
+Base · alarm and native orders
+TAP version 13
+# (node:51139) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: ten raiders on a village of eighty call about twenty, and the rest work on (ours)
+not ok 1 - ten raiders on a village of eighty call about twenty, and the rest work on (ours)
+  ---
+  duration_ms: 4218.476875
+  type: 'test'
+  location: '<repo>/.play/return25/base/scripts/alarm-proportion.test.mjs:17:25'
+  failureType: 'testCodeFailure'
+  error: '54 at the worst'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/.play/return25/base/scripts/alarm-proportion.test.mjs:21:57)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: ten raiders on a village of eighty call about twenty, and the rest work on (a rival)
+ok 2 - ten raiders on a village of eighty call about twenty, and the rest work on (a rival)
+  ---
+  duration_ms: 5134.407375
+  type: 'test'
+  ...
+# Subtest: trained and armed defenders answer first; enough of them, and nobody leaves work
+ok 3 - trained and armed defenders answer first; enough of them, and nobody leaves work
+  ---
+  duration_ms: 2962.940667
+  type: 'test'
+  ...
+# Subtest: more join when the first ones are beaten back
+ok 4 - more join when the first ones are beaten back
+  ---
+  duration_ms: 1723.381834
+  type: 'test'
+  ...
+# Subtest: the horn still calls everybody
+ok 5 - the horn still calls everybody
+  ---
+  duration_ms: 1272.775458
+  type: 'test'
+  ...
+# (node:51140) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: native terrain horn advances an existing armed resident to visible intruder and physically attacks, then finite automatic standdown
+not ok 6 - native terrain horn advances an existing armed resident to visible intruder and physically attacks, then finite automatic standdown
+  ---
+  duration_ms: 4624.636417
+  type: 'test'
+  location: '<repo>/.play/return25/base/scripts/defense-native-orders.test.mjs:2:28'
+  failureType: 'testCodeFailure'
+  error: '{"time":40.80000000000031,"paused":false,"ended":null,"u":{"id":4861,"x":-46.18436594654484,"z":236.80543779972686,"hp":48,"type":"spearman","order":"idle","tx":-48.33704175437357,"tz":242.86524758424986,"reason":"Returning to village work"},"enemy":{"id":5143,"x":-44.977279152486496,"z":159.78086924445972,"hp":48,"order":"hold"},"errors":[]}'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    file://<repo>/.play/return25/base/scripts/defense-native-orders.test.mjs:8:360
+    TestContext.<anonymous> (file://<repo>/.play/return25/base/scripts/defense-native-orders.test.mjs:2:174)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: new direct Move and Attack remain authoritative after a native horn and through ordinary periodic reviews
+ok 7 - new direct Move and Attack remain authoritative after a native horn and through ordinary periodic reviews
+  ---
+  duration_ms: 3141.088292
+  type: 'test'
+  ...
+# Subtest: actual sea-raid completion must not cancel a newer healthy armed Move order
+not ok 8 - actual sea-raid completion must not cancel a newer healthy armed Move order
+  ---
+  duration_ms: 7473.092166
+  type: 'test'
+  location: '<repo>/.play/return25/base/scripts/defense-native-orders.test.mjs:2:28'
+  failureType: 'testCodeFailure'
+  error: '{"time":61.3000000000006,"paused":false,"ended":null,"u":{"id":4861,"x":15.852026228844194,"z":234.1010357940877,"hp":48,"type":"spearman","order":"hold","tx":15.887401229922233,"tz":234.0467807963563,"reason":"At your destination — waiting for orders"},"enemy":{"id":5143,"x":-33.55764706992609,"z":107.00071680732384,"hp":48,"order":"hold"},"errors":[]}'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    file://<repo>/.play/return25/base/scripts/defense-native-orders.test.mjs:11:879
+    TestContext.<anonymous> (file://<repo>/.play/return25/base/scripts/defense-native-orders.test.mjs:2:174)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: armed Move arrival holds its real commanded station instead of becoming an idle auto-assigned fighter
+ok 9 - armed Move arrival holds its real commanded station instead of becoming an idle auto-assigned fighter
+  ---
+  duration_ms: 3756.067042
+  type: 'test'
+  ...
+# Subtest: actual native raid responders with no new direct order still physically stand down and return the finite weapon once
+not ok 10 - actual native raid responders with no new direct order still physically stand down and return the finite weapon once
+  ---
+  duration_ms: 5273.521792
+  type: 'test'
+  location: '<repo>/.play/return25/base/scripts/defense-native-orders.test.mjs:2:28'
+  failureType: 'testCodeFailure'
+  error: '{"time":90.89999999999911,"paused":false,"ended":null,"u":{"id":4861,"x":-46.09804247703783,"z":236.69651562487613,"hp":48,"type":"spearman","order":"idle","tx":-48.33704175437357,"tz":242.86524758424986,"reason":"Returning to village work"},"enemy":{"id":5143,"x":-12.666057628928945,"z":78.66605763003577,"hp":48,"order":"hold"},"errors":[]}'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    file://<repo>/.play/return25/base/scripts/defense-native-orders.test.mjs:14:408
+    TestContext.<anonymous> (file://<repo>/.play/return25/base/scripts/defense-native-orders.test.mjs:2:174)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 6
+# fail 4
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 27039.30925
+
+Base · trader interaction
+TAP version 13
+# [hearthwild save] rejected: validContactState
+# (node:51298) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: trader kinds are recognised from the errand they are on, not from a flag
+ok 1 - trader kinds are recognised from the errand they are on, not from a flag
+  ---
+  duration_ms: 3321.72725
+  type: 'test'
+  ...
+# Subtest: attack kills a need-based caravan carrier; cargo becomes finite parcels, war and a witnessed incident follow
+not ok 2 - attack kills a need-based caravan carrier; cargo becomes finite parcels, war and a witnessed incident follow
+  ---
+  duration_ms: 1380.54325
+  type: 'test'
+  location: '<repo>/.play/return25/base/scripts/trader-interaction.test.mjs:37:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+    + 8.651520000000028
+    - 0
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 8.651520000000028
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/.play/return25/base/scripts/trader-interaction.test.mjs:40:38)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: attack kills a visiting trader; cargo becomes finite parcels, war and a witnessed incident follow
+ok 3 - attack kills a visiting trader; cargo becomes finite parcels, war and a witnessed incident follow
+  ---
+  duration_ms: 1064.01975
+  type: 'test'
+  ...
+# Subtest: attack kills a rival envoy carrier; cargo becomes finite parcels, war and a witnessed incident follow
+not ok 4 - attack kills a rival envoy carrier; cargo becomes finite parcels, war and a witnessed incident follow
+  ---
+  duration_ms: 1192.699625
+  type: 'test'
+  location: '<repo>/.play/return25/base/scripts/trader-interaction.test.mjs:37:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+    + 8.651520000000028
+    - 0
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 8.651520000000028
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/.play/return25/base/scripts/trader-interaction.test.mjs:40:38)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: rob takes the exact carried resource and bulk items, marks them stolen, and a robber walks them to a real cache
+ok 5 - rob takes the exact carried resource and bulk items, marks them stolen, and a robber walks them to a real cache
+  ---
+  duration_ms: 744.767875
+  type: 'test'
+  ...
+# Subtest: robbing refuses an empty-handed person, a protected child and a switched-off world, with the reason shown
+ok 6 - robbing refuses an empty-handed person, a protected child and a switched-off world, with the reason shown
+  ---
+  duration_ms: 1835.32675
+  type: 'test'
+  ...
+# Subtest: owner pursuit also follows a robber carrying only bulk items, and a broken walk home resumes
+ok 7 - owner pursuit also follows a robber carrying only bulk items, and a broken walk home resumes
+  ---
+  duration_ms: 640.341333
+  type: 'test'
+  ...
+# Subtest: capture takes an unarmed trader into custody with the knowledge snapshot they carried; interrogation yields only that
+ok 8 - capture takes an unarmed trader into custody with the knowledge snapshot they carried; interrogation yields only that
+  ---
+  duration_ms: 1393.62925
+  type: 'test'
+  ...
+# Subtest: an armed adult who is not a caravan escort cannot be captured; a healthy escort fights on; a beaten one can yield
+ok 9 - an armed adult who is not a caravan escort cannot be captured; a healthy escort fights on; a beaten one can yield
+  ---
+  duration_ms: 732.493791
+  type: 'test'
+  ...
+# Subtest: a witness carries the news home on foot; only then does the victim society change attitude
+not ok 10 - a witness carries the news home on foot; only then does the victim society change attitude
+  ---
+  duration_ms: 1090.313375
+  type: 'test'
+  location: '<repo>/.play/return25/base/scripts/trader-interaction.test.mjs:102:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+    + 2.9345619339744706
+    - 0
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 2.9345619339744706
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/.play/return25/base/scripts/trader-interaction.test.mjs:106:38)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: an unwitnessed killing is noticed late and weakly
+not ok 11 - an unwitnessed killing is noticed late and weakly
+  ---
+  duration_ms: 765.874375
+  type: 'test'
+  location: '<repo>/.play/return25/base/scripts/trader-interaction.test.mjs:112:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    0 !== 1
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/.play/return25/base/scripts/trader-interaction.test.mjs:115:9)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: consequences can be switched off: no incident, older Demand still works
+ok 12 - consequences can be switched off: no incident, older Demand still works
+  ---
+  duration_ms: 933.503916
+  type: 'test'
+  ...
+# Subtest: incidents and trade knowledge survive a save round trip; corrupt ones are rejected; old saves without them load
+ok 13 - incidents and trade knowledge survive a save round trip; corrupt ones are rejected; old saves without them load
+  ---
+  duration_ms: 2832.201375
+  type: 'test'
+  ...
+# Subtest: a beaten caravan escort is captured with the weapon it carried: the weapon goes into a guard's hands, the stores are untouched
+ok 14 - a beaten caravan escort is captured with the weapon it carried: the weapon goes into a guard's hands, the stores are untouched
+  ---
+  duration_ms: 834.39675
+  type: 'test'
+  ...
+# Subtest: rob takes the gear a trader carries: weapon bundles, armor, a farm tool and the led animal move exactly once to the robber
+ok 15 - rob takes the gear a trader carries: weapon bundles, armor, a farm tool and the led animal move exactly once to the robber
+  ---
+  duration_ms: 1307.503125
+  type: 'test'
+  ...
+# Subtest: a robber without room takes what fits and leaves the rest on the trader; a farmer's own tool is not fair game
+ok 16 - a robber without room takes what fits and leaves the rest on the trader; a farmer's own tool is not fair game
+  ---
+  duration_ms: 1550.938833
+  type: 'test'
+  ...
+1..16
+# tests 16
+# suites 0
+# pass 12
+# fail 4
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 24221.868291
+
+Base · seeded alarm and scouting
+TAP version 13
+# (node:51265) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: ten raiders on a village of eighty call about twenty, and the rest work on (ours)
+not ok 1 - ten raiders on a village of eighty call about twenty, and the rest work on (ours)
+  ---
+  duration_ms: 3060.332875
+  type: 'test'
+  location: '<repo>/.play/return25/base/scripts/alarm-proportion.test.mjs:17:25'
+  failureType: 'testCodeFailure'
+  error: '54 at the worst'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/.play/return25/base/scripts/alarm-proportion.test.mjs:21:57)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: ten raiders on a village of eighty call about twenty, and the rest work on (a rival)
+ok 2 - ten raiders on a village of eighty call about twenty, and the rest work on (a rival)
+  ---
+  duration_ms: 3709.346084
+  type: 'test'
+  ...
+# Subtest: trained and armed defenders answer first; enough of them, and nobody leaves work
+ok 3 - trained and armed defenders answer first; enough of them, and nobody leaves work
+  ---
+  duration_ms: 2215.457042
+  type: 'test'
+  ...
+# Subtest: more join when the first ones are beaten back
+ok 4 - more join when the first ones are beaten back
+  ---
+  duration_ms: 1200.446334
+  type: 'test'
+  ...
+# Subtest: the horn still calls everybody
+ok 5 - the horn still calls everybody
+  ---
+  duration_ms: 1027.832042
+  type: 'test'
+  ...
+# (node:51266) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: native highland patrol scouts the village in person before a provisioned raid on an unarmed settlement
+not ok 6 - native highland patrol scouts the village in person before a provisioned raid on an unarmed settlement
+  ---
+  duration_ms: 3384.505542
+  type: 'test'
+  location: '<repo>/.play/return25/base/scripts/raid-scouting.test.mjs:26:1'
+  failureType: 'testCodeFailure'
+  error: 'the visible patrol triggers the Horn warning'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/.play/return25/base/scripts/raid-scouting.test.mjs:41:11)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: opening grace, quiet worlds and the absence of a returning patrol still protect a village
+ok 7 - opening grace, quiet worlds and the absence of a returning patrol still protect a village
+  ---
+  duration_ms: 1008.222875
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 5
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 13485.838667
+
+Candidate · seeded alarm and scouting
+TAP version 13
+# (node:51323) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: ten raiders on a village of eighty call about twenty, and the rest work on (ours)
+not ok 1 - ten raiders on a village of eighty call about twenty, and the rest work on (ours)
+  ---
+  duration_ms: 3762.415375
+  type: 'test'
+  location: '<repo>/scripts/alarm-proportion.test.mjs:17:25'
+  failureType: 'testCodeFailure'
+  error: '54 at the worst'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/alarm-proportion.test.mjs:21:57)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: ten raiders on a village of eighty call about twenty, and the rest work on (a rival)
+ok 2 - ten raiders on a village of eighty call about twenty, and the rest work on (a rival)
+  ---
+  duration_ms: 3829.362667
+  type: 'test'
+  ...
+# Subtest: trained and armed defenders answer first; enough of them, and nobody leaves work
+ok 3 - trained and armed defenders answer first; enough of them, and nobody leaves work
+  ---
+  duration_ms: 2846.628875
+  type: 'test'
+  ...
+# Subtest: more join when the first ones are beaten back
+ok 4 - more join when the first ones are beaten back
+  ---
+  duration_ms: 1529.541334
+  type: 'test'
+  ...
+# Subtest: the horn still calls everybody
+ok 5 - the horn still calls everybody
+  ---
+  duration_ms: 1221.253083
+  type: 'test'
+  ...
+# (node:51324) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: native highland patrol scouts the village in person before a provisioned raid on an unarmed settlement
+not ok 6 - native highland patrol scouts the village in person before a provisioned raid on an unarmed settlement
+  ---
+  duration_ms: 3948.165917
+  type: 'test'
+  location: '<repo>/scripts/raid-scouting.test.mjs:26:1'
+  failureType: 'testCodeFailure'
+  error: 'the visible patrol triggers the Horn warning'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/raid-scouting.test.mjs:41:11)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: opening grace, quiet worlds and the absence of a returning patrol still protect a village
+ok 7 - opening grace, quiet worlds and the absence of a returning patrol still protect a village
+  ---
+  duration_ms: 1008.265208
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 5
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 15812.422875

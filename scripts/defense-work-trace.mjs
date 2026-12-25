@@ -26,6 +26,13 @@ export function traceDefenseWork(g,emit=()=>{}){
   const row=active.get(delivery.carrierId);
   if(row?.returned&&delivery.team===0&&row.project?.id===delivery.projectId&&row.project.recipe===delivery.recipe){
    row.batch=delivery;
+   // releaseMaker clears the project lock just before the delivery callback.
+   // A standing food role stays locked. Never infer a release from elapsed time.
+   const maker=g.state.units.find(u=>u.id===row.actor);
+   if(row.saved.locked&&!row.firstJobChange&&delivery.deliveredAt===g.state.time&&maker&&
+      maker.productionProjectId===undefined&&!maker.foodRole&&!maker.jobLock&&maker.job===null){
+    row.projectReleasedAt=delivery.deliveredAt;
+   }
   }
   previousDelivery?.call(g,delivery);
  };
@@ -88,7 +95,8 @@ export function traceDefenseWork(g,emit=()=>{}){
     if(!receipt)continue;
     row.gather=load;row.unloading=drop;row.receipt=receipt;row.afterDelivery=work(u);
     if(row.saved.locked&&row.saved.job!==load.resource){
-     stop(row,'different work delivered');continue;
+     const afterProject=row.projectReleasedAt!==undefined&&row.projectReleasedAt<=load.time;
+     stop(row,afterProject?'post-production delivery':'different work delivered');continue;
     }
     stop(row,'local delivery');
    }

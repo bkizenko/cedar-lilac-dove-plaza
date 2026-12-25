@@ -1,0 +1,125 @@
+TAP version 13
+# (node:52984) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a reached safe cache returns the same weapon once even when manufactured cargo has no storage room
+ok 1 - a reached safe cache returns the same weapon once even when manufactured cargo has no storage room
+  ---
+  duration_ms: 1325.874333
+  type: 'test'
+  ...
+# Subtest: the former20metre neighborhood cannot remotely return a weapon; the same body must reach cache frontage
+ok 2 - the former20metre neighborhood cannot remotely return a weapon; the same body must reach cache frontage
+  ---
+  duration_ms: 1343.066917
+  type: 'test'
+  ...
+# Subtest: nearby active danger and prisoner-escort duty keep weapons and finite cargo with the actual militia
+ok 3 - nearby active danger and prisoner-escort duty keep weapons and finite cargo with the actual militia
+  ---
+  duration_ms: 1206.148041
+  type: 'test'
+  ...
+# Subtest: an unarmed attacker still blocks the handoff until its attack ends
+ok 4 - an unarmed attacker still blocks the handoff until its attack ends
+  ---
+  duration_ms: 1082.826959
+  type: 'test'
+  ...
+# Subtest: a visiting defender walks to the local store, returns one spear and keeps the distant home assignment
+not ok 5 - a visiting defender walks to the local store, returns one spear and keeps the distant home assignment
+  ---
+  duration_ms: 1093.688875
+  type: 'test'
+  location: '<repo>/scripts/demobilization-full-cache.test.mjs:36:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+
+    + []
+    - [
+    -   [
+    -     'return',
+    -     4315,
+    -     4314
+    -   ]
+    - ]
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0:
+      0: 'return'
+      1: 4315
+      2: 4314
+  actual:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/demobilization-full-cache.test.mjs:47:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: ordinary recall and a return with a food load both keep the assigned destination
+ok 6 - ordinary recall and a return with a food load both keep the assigned destination
+  ---
+  duration_ms: 1095.549708
+  type: 'test'
+  ...
+# Subtest: a captured local hall cannot accept the returning weapon
+ok 7 - a captured local hall cannot accept the returning weapon
+  ---
+  duration_ms: 1084.932834
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 6
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 9724.626542
+
+TAP version 13
+# (node:53397) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a completed interrupted batch releases only its own temporary lock before new gathering
+not ok 1 - a completed interrupted batch releases only its own temporary lock before new gathering
+  ---
+  duration_ms: 1.565292
+  type: 'test'
+  location: '<repo>/scripts/defense-work-trace.test.mjs:131:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    complete
+    + actual - expected
+
+    + 'different work delivered'
+    - 'post-production delivery'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'post-production delivery'
+  actual: 'different work delivered'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/defense-work-trace.test.mjs:145:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1704.260792
