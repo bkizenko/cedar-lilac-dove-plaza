@@ -15,31 +15,47 @@ export function advanceFrameSimulation(pending:number,elapsed:number,step:(dt:nu
 
 /** Something that can be stepped a piece at a time. `more` works until it is told to stop, and says whether the step is done. */
 export type PiecewiseStep={readonly open:boolean;begin(seconds:number):void;more(stop:()=>boolean):boolean};
-export const FRAME_PACE_RULES=Object.freeze({/** one beat of a 60 Hz screen, and what the browser wants of each picture for itself */beatMs:1000/60,browserMs:2.2,/** the most pieces a step is cut into */pieces:4,/** how much of the best possible speed of the world may be given for a smoother picture */keep:.75,/** a piece may run over its share by this much */slack:1.06,memory:.1});
-/** A picture that is late waits for the next beat of the screen. A whole step every other picture made a village of five wait at 30 pictures a second, and a town of three hundred at 20.
- * So a step may be spread over several pictures. The same steps are run, in the same order; how finely they are cut is chosen from what a step and a picture cost here: the smoothest picture that keeps at least
- * three quarters of the speed the world could have, and whole steps as before where cutting does not help. */
-export function stepPieces(stepMs:number,restMs:number):number{
- const R=FRAME_PACE_RULES,wanted=1/FRAME_SIMULATION_RULES.stepSeconds;if(!(stepMs>0))return 1;
- const plan=(pieces:number)=>{const beats=Math.max(1,Math.ceil((stepMs/pieces*(pieces>1?R.slack:1)+restMs+R.browserMs)/R.beatMs-1e-9)),pictures=1000/R.beatMs/beats;return{pieces,pictures,speed:Math.min(wanted,pictures/pieces)};};
- const plans=Array.from({length:R.pieces},(_,i)=>plan(i+1)),best=Math.max(...plans.map(p=>p.speed));
- return plans.filter(p=>p.speed>=best*R.keep).reduce((a,b)=>b.pictures>a.pictures+1e-9?b:a).pieces;
+export const FRAME_PACE_RULES=Object.freeze({/** one beat of a 60 Hz screen, and what the browser wants of each picture for itself */beatMs:1000/60,browserMs:2.2,/** the least the world gets of a picture; if a beat has not even that left, the picture takes two */leastMs:3,/** a picture never takes more beats than this for the world's sake */mostBeats:5,/** what a picture with a whole step in it lost to the browser and the wait for the beat (Apple M1, December 25) */wholeStepMs:5.4,/** the same pace, give or take what two runs of the same village differ by */samePace:.96,
+ /** how long a step may last when the world cannot keep up with 1/30 s */quanta:[1/30,1/20,1/15,1/10],/** no step covers more of the world's time than one at 16x does */worldSeconds:16/30,/** a longer step is taken when the shorter would need more than this much of the time there is, and given up again below the second */full:.92,easy:.7,memory:.1});
+/** A picture that is late waits for the next beat of the screen, so every picture gets what drawing takes, and the world works in the time left of its beats, a piece at a time. The same steps run in the same order as if
+ * each were taken whole. As many pictures as the world leaves time for, never at the price of its pace: where thirty steps a second do not fit they get longer first, up to what a faster speed takes anyway. Where the
+ * world cannot reach its speed at all it keeps the pace it had when every picture waited for a whole step (`need`), and the pictures take the rest. */
+export function pictureShare(restMs:number,need=0):{beats:number;ms:number}{
+ const R=FRAME_PACE_RULES,most=R.mostBeats,left=(n:number)=>n*R.beatMs-restMs-R.browserMs;let beats=1;
+ while(beats<most&&(left(beats)<R.leastMs-1e-9||left(beats)/(beats*R.beatMs)<need-1e-9))beats++;return{beats,ms:Math.max(R.leastMs,left(beats))};
+}
+/** The part of the time the world needs: for its full speed if that leaves at least every second beat a picture, else for the pace it would have with whole steps. */
+export function worldNeed(stepMs:number,restMs:number,speed=1):number{
+ const R=FRAME_PACE_RULES;if(!(stepMs>0))return 0;const longest=lengths(speed).at(-1)!,full=stepMs/1000/longest;
+ if(full<1&&pictureShare(restMs,full).beats<=Math.max(2,pictureShare(restMs).beats))return full;
+ return Math.min(full,R.samePace*stepMs/(stepMs+restMs+R.wholeStepMs));
+}
+const lengths=(speed:number)=>FRAME_PACE_RULES.quanta.filter(q=>q*Math.min(16,Math.max(1,speed))<=FRAME_PACE_RULES.worldSeconds+1e-9);
+/** How long a step should last: the shortest that keeps the world at its speed, or the longest allowed. `now` is the length in use. */
+export function stepLength(stepMs:number,share:{beats:number;ms:number},speed=1,now:number=FRAME_SIMULATION_RULES.stepSeconds):number{
+ const R=FRAME_PACE_RULES,room=share.ms/(share.beats*R.beatMs),fits=lengths(speed),need=(q:number)=>stepMs/1000/q/room;
+ for(const q of fits)if(need(q)<=(q<now-1e-9?R.easy:R.full))return q;
+ return fits[fits.length-1];
 }
 export class FramePacer{
- pending=0;stepMs=0;restMs=0;private spent=0;private left=0;private cut=1;
- private mean(old:number,now:number){return old?old+(now-old)*FRAME_PACE_RULES.memory:now;}
- /** What the picture took beside the simulation. */
- noteRest(ms:number){if(Number.isFinite(ms)&&ms>=0)this.restMs=this.mean(this.restMs,ms);}
- advance(elapsed:number,sim:PiecewiseStep,now=()=>performance.now()){
+ pending=0;stepMs=0;restMs=0;/** the panels, in the pictures that renew them */extraMs=0;/** how long a step lasts now */quantum:number=FRAME_SIMULATION_RULES.stepSeconds;private spent=0;private over=0;
+ private mean(old:number,now:number,k:number=FRAME_PACE_RULES.memory){return old?old+(now-old)*k:now;}
+ /** What the picture took beside the simulation: dear pictures count sooner than cheap ones, or half of them would be late. */
+ noteRest(ms:number){if(Number.isFinite(ms)&&ms>=0)this.restMs=this.mean(this.restMs,Math.min(ms,100),ms>this.restMs?.2:.05);}
+ /** What renewing the panels took; it is planned for in the pictures that do it. */
+ noteExtra(ms:number){if(Number.isFinite(ms)&&ms>=0)this.extraMs=this.mean(this.extraMs,Math.min(ms,60),.3);}
+ advance(elapsed:number,sim:PiecewiseStep,now=()=>performance.now(),speed=1,extra=false){
   const r=FRAME_SIMULATION_RULES,start=now();let steps=0;this.pending=Math.max(0,this.pending)+Math.max(0,elapsed);
-  const work=(limit:number)=>{const from=now(),done=sim.more(()=>now()-from>=limit);this.spent+=now()-from;if(done){this.stepMs=this.mean(this.stepMs,this.spent);this.spent=0;steps++;}return done;};
-  const due=()=>this.pending+1e-12>=r.stepSeconds,begin=()=>{this.pending=Math.max(0,this.pending-r.stepSeconds);this.spent=0;sim.begin(r.stepSeconds);};
-  const piece=()=>{this.left--;work(this.left>0?this.stepMs/this.cut*FRAME_PACE_RULES.slack:Infinity);};
-  let busy=false;if(sim.open){busy=true;piece();}
-  this.cut=sim.open?this.cut:stepPieces(this.stepMs,this.restMs);
-  if(this.cut>1){if(!busy&&!sim.open&&due()){begin();this.left=this.cut;piece();}}
-  else while(!sim.open&&due()&&steps<r.maximumSteps){if((steps>0||busy)&&now()-start>=r.wallBudgetMs)break;begin();work(Infinity);}
-  const limited=this.pending>=r.stepSeconds-1e-12,discardedSeconds=Math.max(0,this.pending-r.maximumPendingSeconds);
-  this.pending=Math.min(this.pending,r.maximumPendingSeconds);return {pendingSeconds:this.pending,steps,limited,discardedSeconds};
+  const need=worldNeed(this.stepMs,this.restMs,speed),usual=pictureShare(this.restMs,need),share=extra?pictureShare(this.restMs+this.extraMs,need):usual,limit=Math.max(1,share.ms-this.over);
+  if(!sim.open)this.quantum=stepLength(this.stepMs,usual,speed,this.quantum);
+  let used=0;while(steps<r.maximumSteps){
+   if(!sim.open){if(this.pending+1e-12<this.quantum||steps>0&&(extra||limit-used<1))break;/* the panels want to read a finished step */this.pending=Math.max(0,this.pending-this.quantum);this.spent=0;sim.begin(this.quantum);}
+   const from=now(),done=sim.more(()=>now()-start>=limit);used=now()-start;this.spent+=now()-from;if(!done)break;
+   this.stepMs=this.mean(this.stepMs,this.spent);this.spent=0;steps++;if(used>=limit)break;
+   if(!sim.open)this.quantum=stepLength(this.stepMs,usual,speed,this.quantum);
+  }
+  if(used>0)this.over=this.mean(this.over,Math.max(0,Math.min(share.ms/2,used-limit)));
+  const limited=this.pending>=this.quantum-1e-12,discardedSeconds=Math.max(0,this.pending-this.quantum);
+  this.pending=Math.min(this.pending,this.quantum);return {pendingSeconds:this.pending,steps,limited,discardedSeconds};
  }
 }

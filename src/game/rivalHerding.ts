@@ -12,15 +12,21 @@
  *   Winter fodder is taken from the larder; if the larder cannot pay it, or the village is in famine, an animal is slaughtered instead.
  * - Economy ability scales the taming odds, how often an attempt is made, herd room and how quickly the herd increases. No ability adds goods.
  *
+ * Since 2026-12-24 this is only for worlds without the shared village rules. In every new game a rival keeps real animals in real pens (herds/auto.ts), like the player.
+ * A flock that an older save still has as a number walks into the first pen that people builds, one real animal for each head (settleHerd).
+ *
  * Worlds without a profile (and every non-rival team) return at once, so legacy behaviour is exact. Pure and seeded: no Math.random. */
-import {sharedAuto} from './autoScope';
 import {hash32,makeRng} from './rulerCore';
 import {isRivalTeam} from './factions';
 import {rivalProfile,type RivalHerdRecord} from './rivalCompetence';
 import {rivalForageReach} from './rivalGrowth';
 import {reserveSeconds,calendar,isDependent} from './settlement';
-import {herdRules,herdGestation} from './animalSpecies';
-import {PEN_RULES} from './penGeometry';
+import {herdRules,herdGestation,herdMaturity} from './animalSpecies';
+import {penAnimals,penPlacesOccupied,penPlacesReserved} from './husbandry';
+import {surveyPenPasture} from './penPasture';
+import {newFleece} from './sheep';
+import {sharedAuto} from './autoScope';
+import {PEN_RULES,herdsHaveRoom} from './penGeometry';
 import {CARCASS_MEAT} from './hunting';
 import {COMMONS,grazeHerd} from './commons';
 import {yearSecondsOf} from './calendarPacing';
@@ -90,17 +96,33 @@ function wildSource(g:Game,team:number){
  return best;
 }
 
+/** The counted flock becomes real animals as soon as there is a pen with room. True once none is left as a number. */
+function settleHerd(g:Game,team:number,h:RivalHerd):boolean{
+ for(const kind of ['goat','sheep','pig'] as const){
+  let n=h[kind]??0;if(n<=0||kind==='sheep'&&g.state.sheepVersion!==1)continue;
+  for(const pen of g.state.buildings){
+   if(n<=0)break;if(pen.team!==team||pen.type!=='pen'||pen.hp<=0||!g.finished(pen))continue;
+   const herd=penAnimals(g,pen.id);if(herd.some(a=>a.species!==kind)||penPlacesReserved(g,pen.id))continue;
+   const rules=herdRules(kind),hp=kind==='pig'?4:2;let room=surveyPenPasture(g,pen).eligibleCapacity-penPlacesOccupied(g,pen.id);
+   while(n>0&&room>=rules.places&&herdsHaveRoom(g.state,team)){
+    const id=g.id(),x=pen.x+((id%5)-2)*pen.w*.15,z=pen.z+((id%7)-3)*pen.d*.1;
+    (g.state.livestock??=[]).push({id,species:kind,x,y:g.height(x,z),z,facing:id%6,vx:0,vz:0,wanderT:id%4,fly:0,hp,maxHp:hp,scale:1,adultScale:1,team,pen:pen.id,sex:id%2?'female':'male',
+     born:g.state.time-herdMaturity(kind,g.state),tamedAt:g.state.time,hunger:5,milk:0,pregnancy:0,...(kind==='sheep'?{fleece:newFleece(1)}:{})});
+    n--;room-=rules.places;h[kind]=n;
+   }
+  }
+ }
+ if(rivalHerdHead(h)>0)return false;delete g.state.rivalCompetence!.herds![String(team)];return true;
+}
 /** Run one rival's herd. Called from the rival's development review; all timing is in world seconds, so call frequency does not matter.
  * Returns true when something changed (a taming, birth, slaughter or milk delivery). */
 export function tickRivalHerding(g:Game,team:number):boolean{
  const s=g.state.rivalCompetence,p=rivalProfile(g,team);
  if(!s||!p||!isRivalTeam(team)||!g.tribe(team)?.alive)return false;
  const R=RIVAL_HERD_RULES,now=g.state.time,key=String(team),reserve=reserveSeconds(g,team),hands=adults(g,team);
- let h=s.herds?.[key];
- // One way of keeping animals for every people: fences, a keeper, fodder and water (husbandry.ts, autoWool.ts). A flock counted by head in an older save lives on and is eaten, but is not added to.
- const fenced=sharedAuto(g,team);
+ let h=s.herds?.[key];const real=sharedAuto(g,team);
+ if(real&&(!h||settleHerd(g,team,h)))return !!h;
  if(!h){
-  if(fenced)return false;
   if(hands<R.minAdults||reserve>=R.wantBelowSeconds)return false;
   h=(s.herds??={})[key]={goat:0,sheep:0,nextTame:now+R.firstTameSeconds,nextBreed:now,nextCull:now,last:now,milk:0,fodder:0,tamed:0,born:0,culled:0};
  }
@@ -138,15 +160,16 @@ export function tickRivalHerding(g:Game,team:number):boolean{
   if(h.milk>=1){const n=Math.floor(h.milk);h.milk-=n;receiveFood(g,team,n,'milk','production');changed=true;}
  }
  // Increase: one birth per interval, from a real pair of one species, with room and a fed larder.
- if(!fenced&&now>=h.nextBreed){
+ if(!real&&now>=h.nextBreed){
   const sp=breeder(h);
   if((h[sp]??0)>=2&&head()<room&&reserve>=R.breedNeedsSeconds){
    const n=Math.min(room-head(),Math.max(1,Math.floor((h[sp]??0)/2*R.raise)));h[sp]=(h[sp]??0)+n;h.born+=n;changed=true;
    h.nextBreed=now+herdGestation(sp,g.state)*(R.breedSlow-R.breedEconomy*p.economy)/herdSalted(g,team);
   }else h.nextBreed=now+30;
  }
+ if(real)return changed;
  // Taming: a wild animal from the real world, paid with real bait, odds and cadence by economy ability.
- if(!fenced&&now>=h.nextTame&&hands>=R.minAdults){
+ if(!real&&now>=h.nextTame&&hands>=R.minAdults){
   if(head()>=room||reserve>=R.wantBelowSeconds&&head()>0)h.nextTame=now+R.tameIntervalBase;
   else{
    const wild=wildSource(g,team);

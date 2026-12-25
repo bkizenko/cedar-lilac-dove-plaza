@@ -284,7 +284,7 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   workCheckAt?: number;
   blockedTask?: number;
   retryWorkAt?: number;
-  emergency?: { until: number; job: ResKind | null; jobLock: boolean; autoArmed: boolean; defending?: boolean; rallyHall?: number; rush?: boolean; /** answering the horn: where the enemy was last seen, or where to keep watch */horn?:{x:number;z:number;fetch?:true};
+  emergency?: { /** snatched up to fight with, dropped when the alarm is over */grab?:'stick'|'stone'; until: number; job: ResKind | null; jobLock: boolean; autoArmed: boolean; defending?: boolean; rallyHall?: number; rush?: boolean; /** answering the horn: where the enemy was last seen, or where to keep watch */horn?:{x:number;z:number;fetch?:true};
     resume?: { order: "move" | "hold" | "explore" | "trade"; tx: number; tz: number; station: boolean } };
   attackDestination?: { x: number; z: number } | null;
   playerTactical?:import("./playerTactical").PlayerTacticalOrder;
@@ -384,6 +384,7 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   /** One physically carried raw material shipment between owned halls. */
   townResourceDelivery?:import('./townResourceDelivery').TownResourceDelivery|null;
   parents?: number[];
+  /** woman or man, and the one they are married to (couples.ts) */sex?: 'f'|'m';mate?: number;
   /** household it belongs to, and dyed cloth it wears (src/game/wealth) */
   house?:number;fine?:import('./wealth/state').FineDress;
   /** carrying food out and goods back between two towns of one people */

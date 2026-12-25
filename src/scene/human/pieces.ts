@@ -3,7 +3,7 @@ import {PAT,SLOT,type Surface} from './mesh';
 import * as B from './body';
 import * as C from './clothes';
 import {PROPS} from './props';
-import {armour,helmet,jewel} from './armour';
+import {armour,helmet,jewel,quiver} from './armour';
 import {load,loadFromKey} from './loads';
 
 const S=SLOT,T=PAT;
@@ -27,7 +27,7 @@ export const PIECES:Record<string,(s:Surface)=>void>={
  'trousers':s=>C.trousers(s,{to:.13,loose:.016}),'trousers:loose':s=>C.trousers(s,{to:.17,loose:.045,gather:true}),'hose':s=>C.trousers(s,{to:.1,off:.005}),'leggings':s=>C.trousers(s,{to:.11,off:.01,pat:T.hide,slot:S.leather}),'breeches':s=>C.trousers(s,{to:.46,loose:.03,gather:true}),'dhoti':s=>C.trousers(s,{to:.3,loose:.05,slot:S.under,pat:T.pleat}),'trousers:fur':s=>C.trousers(s,{to:.12,loose:.02,pat:T.fur,slot:S.fur}),
  // sleeves
  'sleeve:short':s=>C.sleeves(s,{end:1.24,wide:.018,cuff:.026}),'sleeve:elbow':s=>C.sleeves(s,{end:1.12,wide:.02,cuff:.028}),'sleeve:long':s=>C.sleeves(s,{end:.905,cuff:.03}),'sleeve:wide':s=>C.sleeves(s,{end:.93,wide:.085,cuff:.034}),'sleeve:shirt':s=>C.sleeves(s,{end:.905,slot:S.sleeve,wide:.008}),'sleeve:hide':s=>C.sleeves(s,{end:.92,pat:T.hide}),'sleeve:fur':s=>C.sleeves(s,{end:.91,pat:T.fur,slot:S.fur,off:.026}),'sleeve:coat':s=>C.sleeves(s,{end:.905,cuff:.036,off:.018,pat:T.wool}),
- ...Object.fromEntries((['cord','sash','wide'] as const).map(k=>['belt:'+k,(s:Surface)=>C.belt(s,k)])),apron:s=>C.apron(s,false),'apron:bib':s=>C.apron(s,true),
+ ...Object.fromEntries((['cord','sash','wide'] as const).map(k=>['belt:'+k,(s:Surface)=>C.belt(s,k)])),quiver:s=>quiver(s),apron:s=>C.apron(s,false),'apron:bib':s=>C.apron(s,true),
  ...Object.fromEntries((['cape','fur','shawl','blanket','feather','capelet','poncho'] as const).map(k=>['mantle:'+k,(s:Surface)=>C.mantle(s,k)])),
  ...Object.fromEntries((['sandal','moccasin','boot','tallboot','wraps','clog','shoe'] as const).map(k=>['shoes:'+k,(s:Surface)=>C.shoes(s,k)])),
  ...Object.fromEntries((['turban','headcloth','feltcap','furcap','flapcap','cone','widebrim','plume','circlet','hood','fillet','kerchief','veilwrap','coif','flatcap','tricorn','tophat','hardhat'] as const).map(k=>['on:'+k,(s:Surface)=>C.headwear(s,k)])),

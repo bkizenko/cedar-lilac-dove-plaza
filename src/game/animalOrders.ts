@@ -290,10 +290,10 @@ function tickGoatSearchOrder(g:Game,pen:Building){
  q.state='waiting';delete q.reason;
  const reserved=penPlacesReserved(g,pen.id);
  const free=surveyPenPasture(g,pen).eligibleCapacity-penPlacesOccupied(g,pen.id)-reserved;
- if(!herdsHaveRoom(g.state,0)||rules.places>free){
+ if(!herdsHaveRoom(g.state,pen.team)||rules.places>free){
   // A large animal must not hold up a queued small animal that does fit.
   const next=q.pending?.find(s=>herdRules(s).places<=free);
-  if(next&&herdsHaveRoom(g.state,0)){
+  if(next&&herdsHaveRoom(g.state,pen.team)){
    pen.goatSearch=newOrder(g,next,[...(q.pending??[]).filter(s=>s!==next),kind]);
   }else q.reason='space';
   return;

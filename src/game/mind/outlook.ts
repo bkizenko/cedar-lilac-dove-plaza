@@ -18,3 +18,5 @@ export function roomForMore(g:G,team:number):boolean{
 }
 /** Share of the hands that have nothing better to do than timber, rock and building, as the look ahead sees this season. */
 export const handsToSpare=(g:G,team:number)=>{const s=foresightOf(g,team)?.ahead.seasons[0];return s?Math.max(0,Math.min(1,s.work+s.idle)):0;};
+/** Of the grown hands, the share this season's bread asks for (gathering, fields, the fire), as the look ahead sees it. */
+export const breadHands=(g:G,team:number)=>foresightOf(g,team)?.ahead.seasons[0].food;

@@ -13,7 +13,7 @@ import type { ResourceNode } from '../types';
 import type { LocalWaterBody } from '../localWater';
 import type { Terrain } from './terrain';
 import type { Hydrology } from './hydro';
-import type { PresetSpec } from './presets';
+import { RICH_HEART, type PresetSpec } from './presets';
 import { geologyAt, type GeologyGrid } from './geology/read';
 import { ROCKS } from './geology/rocks';
 import { StandField, standDensityMul, crownSpacing, type StandSite } from '../forestEcology';
@@ -196,11 +196,13 @@ export function* placeWorldSteps(ctx: PlacementCtx): Steps<Placed> {
     const u = terrain.uplift, i = Math.max(0, Math.min(wn - 1, Math.round((z + half) / wCell))) * wn + Math.max(0, Math.min(wn - 1, Math.round((x + half) / wCell)));
     return u[i];
   };
-  const oreClusters = (kind: 'copper' | 'iron', want: number, lo: number, hi: number, spacing: number) => {
+  // the rich heart: the ore lies on the island in the middle, and nobody begins there
+  const rich = preset.id === 'rich-heart', heart = (x: number, z: number) => Math.hypot(x, z) < RICH_HEART.heart * size;
+  const oreClusters = (kind: 'copper' | 'iron', want: number, lo: number, hi: number, spacing: number, where?: (x: number, z: number) => boolean, few?: number) => {
     const seeds: { x: number; z: number; s: number }[] = [];
     for (let i = 0; i < 6000; i++) {
       const x = (rand() - 0.5) * (size - 60), z = (rand() - 0.5) * (size - 60), h = sample(x, z) - waterY;
-      if (h < lo || !dry(x, z, 1) || grade(x, z, 3) > 0.5) continue;
+      if (h < lo || where && !where(x, z) || !dry(x, z, 1) || grade(x, z, 3) > 0.5) continue;
       const band = 1 - Math.abs((h - (lo + hi) / 2) / ((hi - lo) / 2 + 12));
       const s = orePotential(x, z) * 0.8 + mountain(x, z) * 0.55 + clamp(band) * 0.4 + (kind === 'iron' ? mountain(x, z) * 0.3 : 0) + rand() * 0.12;
       seeds.push({ x, z, s });
@@ -211,7 +213,7 @@ export function* placeWorldSteps(ctx: PlacementCtx): Steps<Placed> {
       if (chosen.length >= want) break;
       if (chosen.some(o => Math.hypot(o.x - c.x, o.z - c.z) < spacing)) continue;
       chosen.push(c);
-      const count = 4 + Math.floor(rand() * 3);
+      const count = few ?? 4 + Math.floor(rand() * 3);
       for (let k = 0, tries = 0; k < count && tries < 60; tries++) {
         const a = rand() * Math.PI * 2, d = Math.sqrt(rand()) * R(4, 10), x = c.x + Math.cos(a) * d, z = c.z + Math.sin(a) * d;
         if (!inside(x, z, 4) || !dry(x, z, 0.9) || bAll.any(x, z, kind === 'copper' ? 3.4 : 3.6)) continue;
@@ -222,8 +224,10 @@ export function* placeWorldSteps(ctx: PlacementCtx): Steps<Placed> {
     }
     return chosen;
   };
-  const copperSeeds = oreClusters('copper', Math.max(2, Math.round(landHa / 20)), 6, 55, 95);
-  const ironSeeds = oreClusters('iron', Math.max(2, Math.round(landHa / 36)), 18, 95, 120);
+  const more = rich ? RICH_HEART.ore : 1, only = rich ? heart : undefined;
+  const copperSeeds = oreClusters('copper', Math.max(2, Math.round(landHa / 20)) * more, 6, 55, rich ? 45 : 95, only);
+  const ironSeeds = oreClusters('iron', Math.max(2, Math.round(landHa / 36)) * more, rich ? 10 : 18, 95, rich ? 55 : 120, only);
+  if (rich) copperSeeds.push(...oreClusters('copper', RICH_HEART.homes[1] * RICH_HEART.homeCopper, 3, 40, 0.26 * size, (x, z) => !heart(x, z), 2));
   // ---- forage: grass seeds, berries at woodland edges, tubers by wet ground ---------------------------------
   const forageStep = 6.2;
   yield 0.4;
@@ -294,6 +298,7 @@ export function* placeWorldSteps(ctx: PlacementCtx): Steps<Placed> {
   yield 0.5;
   for (let z = -half + 72; z < half - 72; z += 20) for (let x = -half + 72; x < half - 72; x += 20) {
     if (x === -half + 72) yield 0.5 + 0.2 * ((z + half) / size);
+    if (rich && heart(x, z)) continue;
     const c = evalSite(x, z);
     if (c && c.f.wood >= 14 && c.f.stone >= 2 && c.f.forage >= 5 - Math.round(preset.plateau * 6) && (c.f.fresh <= 90 || c.f.coast <= 60)) lattice.push(c);
   }
@@ -325,7 +330,7 @@ export function* placeWorldSteps(ctx: PlacementCtx): Steps<Placed> {
   const pickFor = function* (team: number, preferLandmass: number | undefined, qTarget: number | undefined): Steps<Cand | undefined> {
     let best: Cand | undefined, bestScore = -Infinity;
     const qMin = 0.78 - preset.plateau * 0.3 - qRelax;
-    const pool = lattice.filter(c => c.q >= qMin && (preferLandmass === undefined || c.landmass === preferLandmass) && camps.every(k => Math.hypot(k.x - c.x, k.z - c.z) >= spacingMin));
+    const pool = lattice.filter(c => c.q >= qMin && (preferLandmass === undefined || c.landmass === preferLandmass) && !(rich && reports.some(r => r.landmass === c.landmass)) && camps.every(k => Math.hypot(k.x - c.x, k.z - c.z) >= spacingMin));
     // scenic scoring is the dearest call here: only the player pays for it, once per candidate, and only for viable sites
     const withBeauty = pool;
     if (team === 0) { let k = 0; for (const c of pool) { if (c.beauty === 0) { c.beauty = scenicBeautyAt(sample, waterY, c.x, c.z, level, SCENERY_RULES.backdropRadiusMeters).score || 1e-6; if ((++k & 3) === 0) yield 0.72; } } }
@@ -397,7 +402,7 @@ export function* placeWorldSteps(ctx: PlacementCtx): Steps<Placed> {
   const share = new Map<number, number>();
   const planLand = (k: number) => {
     // distribute remaining teams: fill the player's landmass to its capacity, then next landmasses
-    const order = landmasses.map(([id, n]) => ({ id, cap: Math.max(1, Math.min(3, Math.floor(n / 16))) }));
+    const order = landmasses.map(([id, n]) => ({ id, cap: rich ? 1 : Math.max(1, Math.min(3, Math.floor(n / 16))) }));
     let left = k;
     if (ctx.ownShores && preset.id === 'archipelago') {
       for (const o of order) if (left > 0 && o.id !== primary) { share.set(o.id, 1); left--; }
@@ -454,8 +459,9 @@ export function* placeWorldSteps(ctx: PlacementCtx): Steps<Placed> {
   for (const c of camps) { topUp(c, 'forage', 12, 100, 16, 70, 4.4); topUp(c, 'tree', 36, 110, 18, 95, 3.3); yield 0.9; topUp(c, 'stone', 10, 100, 20, 95, 4.4); topUp(c, 'stone', 18, 160, 24, 150, 4.4); yield 0.92; }
   // ---- fish: shallow water that people can actually stand beside --------------------------------------------------
   const fishTerrain = { size, height: sample, water: level };
+  let mostFish: number = SHALLOW_FISH_SITE_RULES.maximumSites;
   const tryFish = (x: number, z: number) => {
-    if (!inside(x, z, 3) || fish.length >= SHALLOW_FISH_SITE_RULES.maximumSites) return;
+    if (!inside(x, z, 3) || fish.length >= mostFish) return;
     if (fish.some(f => Math.hypot(f.x - x, f.z - z) < 5.4)) return;
     if (!shallowFishSite(fishTerrain, x, z)) return;
     const n = mk('fish', x, z, 36 + Math.floor(rand() * 24), 0.9 + rand() * 0.4, 0.8 + rand() * 0.5);
@@ -489,6 +495,17 @@ export function* placeWorldSteps(ctx: PlacementCtx): Steps<Placed> {
     const c = coastPts[Math.floor(rand() * coastPts.length)], r = R(-9, 9), t = rand() * Math.PI * 2;
     if (rand() > clamp((prov(c.x, c.z).forage - 0.3) / 0.9, 0.25, 1)) continue;
     tryFish(c.x + Math.cos(t) * Math.abs(r), c.z + Math.sin(t) * Math.abs(r));
+  }
+  // The isles add coast. The same three hundred shoals strung along all of it left the home shores a third poorer than before there were isles, so the longer coast bears more. Own dice: nothing after this moves.
+  if (terrain.isles?.length) {
+    const isles = terrain.isles, main = coastPts.filter(p => !isles.some(i => Math.hypot(i.x - p.x, i.z - p.z) < i.radius * 1.5)).length, more = mulberry32((ctx.seed ^ 0xf15e) >>> 0);
+    const want = Math.min(520, Math.round(fish.length * coastPts.length / Math.max(1, main)));
+    mostFish = want;
+    for (let a = 0; a < 2500 && fish.length < want; a++) {
+      const c = coastPts[Math.floor(more() * coastPts.length)], r = 9 * more(), t = more() * Math.PI * 2;
+      if (more() > clamp((prov(c.x, c.z).forage - 0.3) / 0.9, 0.25, 1)) continue;
+      tryFish(c.x + Math.cos(t) * r, c.z + Math.sin(t) * r);
+    }
   }
   yield 0.98;
   // ---- docks near the player's hall -------------------------------------------------------------------------
