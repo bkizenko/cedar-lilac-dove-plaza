@@ -1,0 +1,22 @@
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console 5 steps 385 clouds 35 near 14.7
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console cloud {"x":-71.83564999041147,"y":4.46552779338769,"z":60.811307830282274,"dx":0.13695834132377424,"dz":-0.9905768080981103,"at":339.30000000000894,"size":1.2,"lasts":7.499999999999999,"flash":true} now 339.30000000000894 seen true smoke 210
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console vis true false [-71.72625732421875,4.4655280113220215,60.82643127441406,0.1975119262933731,-72.03870391845703,4.4655280113220215,60.783233642578125,0.13150089979171753] [0,2.1626126766204834,0,0.27009451389312744] cam {"x":-59.57820080510392,"y":9.671100678372802,"z":65.5767536460988} progs 
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console drawn 210
