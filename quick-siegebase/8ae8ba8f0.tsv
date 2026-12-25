@@ -1,0 +1,18 @@
+typecheck	ok
+battle.test.mjs	FAILED
+battle.test.mjs	not ok 8 - forty people step off together and a posted fighter answers a blow
+battle.test.mjs	  ---
+battle.test.mjs	  duration_ms: 139.465035
+battle.test.mjs	  type: 'test'
+battle.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/battle.test.mjs:84:1'
+battle.test.mjs	  failureType: 'testCodeFailure'
+battle.test.mjs	  error: 'went for the archer'
+battle.test.mjs	  code: 'ERR_ASSERTION'
+battle.test.mjs	  name: 'AssertionError'
+battle.test.mjs	  expected: true
+battle.test.mjs	  actual: false
+battle.test.mjs	  operator: '=='
+battle.test.mjs	  stack: |-
+battle.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/battle.test.mjs:87:75)
+battle.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+archery-drill.test.mjs	ok	# pass 8
