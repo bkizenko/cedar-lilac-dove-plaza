@@ -17,7 +17,12 @@ export function applyLaborPriority(g:Game,policy:NonNullable<GameState['laborPol
   const available:Unit[]=[];
   for(const u of g.state.units){
     if(u.team!==0||u.hp<=0||u.prisoner||isDependent(g,u)||reservedVoyager(g,u.id))continue;
-    if(u.emergency){u.emergency.job=null;u.emergency.jobLock=false;u.emergency.resume=undefined;continue;}
+    if(u.emergency){
+      // The alarm holds the civilian job while this person is armed.
+      // Respect an individual order just as we do for a worker at peace.
+      if(!u.emergency.jobLock){u.emergency.job=null;u.emergency.resume=undefined;}
+      continue;
+    }
     if((u.type!=='worker'&&!(policy==='food'&&u.militia))||u.boat||onGuardDuty(g,u)||u.order==='attack'||u.order==='attackmove')continue;
     // Paid active projects and dispatched shipments keep their commitments.
     // Paused projects are stored progress, not a reason to exclude a worker.

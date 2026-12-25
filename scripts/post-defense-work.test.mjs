@@ -223,3 +223,49 @@ scenario('changing a temporary hunter to logging keeps the Work tab through a se
  assert.ok(step(g,180,()=>repelled(e)&&g.tribe(0).wood>0),info(g,u));
  assert.equal(u.militia,false);assert.equal(g.tribe(0).spears,1);
 });
+
+scenario('a village priority change during combat preserves the woodcutter’s individual job through weapon return',()=>{
+ const {g,u,hall,tree}=fixture();
+ g.assignJob('wood');
+ const before=tree.amount;
+ const e=raider(g,20);
+ soundDefenseHorn(g,hall.id);
+ assert.ok(step(g,20,()=>u.emergency?.autoArmed&&u.target===e),info(g,u));
+ assert.equal(u.emergency.jobLock,true);
+ assert.equal(g.tribe(0).spears,0);
+ g.setLaborPriority('food');
+ assert.equal(g.state.laborPolicy,'food');
+ assert.equal(u.target,e);
+ assert.ok(step(g,40,()=>repelled(e)),info(g,u));
+ assert.ok(step(g,60,()=>!u.militia&&!u.emergency&&!u.demobilizing),info(g,u));
+ assert.equal(g.tribe(0).spears,1);
+ console.log('after village focus',info(g,u));
+ assert.equal(u.job,'wood');
+ assert.equal(u.jobLock,true);
+ assert.ok(step(g,150,()=>g.tribe(0).wood>0),info(g,u));
+ assert.ok(tree.amount<before);
+ assert.equal(g.tribe(0).spears,1);
+ console.log('delivered after village focus',info(g,u));
+});
+
+scenario('a defender released to Auto follows the new village priority after returning the spear',()=>{
+ const {g,u,hall}=fixture();
+ g.assignJob('wood');
+ const e=raider(g,20);
+ soundDefenseHorn(g,hall.id);
+ assert.ok(step(g,20,()=>u.emergency?.autoArmed&&u.target===e),info(g,u));
+ const berries={id:g.id(),kind:'forage',x:9,z:43,y:4,amount:80,maxAmt:80,regenT:0,rich:1,scale:1};
+ g.state.forage=[berries];g.workBoard.reset();
+ assert.ok(applyEngineCommand(g,{kind:'assign-job',job:'auto'},{selectedUnitIds:[u.id]}).accepted);
+ g.setLaborPriority('food');
+ assert.equal(u.emergency.jobLock,false);
+ assert.equal(u.target,e);
+ assert.ok(step(g,40,()=>repelled(e)),info(g,u));
+ assert.ok(step(g,60,()=>!u.militia&&!u.emergency&&!u.demobilizing),info(g,u));
+ assert.equal(g.tribe(0).spears,1);
+ assert.ok(step(g,150,()=>g.tribe(0).foodLots.berries>0),info(g,u));
+ assert.ok(berries.amount<80);
+ assert.equal(u.jobLock,false);
+ assert.equal(g.tribe(0).wood,0);
+ console.log('delivered after Auto release',info(g,u),g.tribe(0).foodLots.berries);
+});
