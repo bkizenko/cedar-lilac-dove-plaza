@@ -315,7 +315,7 @@ export function validCommanders(s:any){
  const ids=new Set<number>(),units=new Set<number>(),id=(n:any)=>Number.isInteger(n)&&n>=0&&n<s.nextId;
  const perTeam=new Map<number,number>();
  for(const c of v.roster){
-  if(!c||!id(c.id)||ids.has(c.id)||!id(c.unitId)||!Number.isInteger(c.team)||c.team<0||c.team>=s.tribes.length||c.team===3)return false;ids.add(c.id);
+  if(!c||!id(c.id)||ids.has(c.id)||!id(c.unitId)||!Number.isInteger(c.team)||c.team<0||c.team>=s.tribes.length)return false;ids.add(c.id);
   if(typeof c.name!=='string'||c.name.length>80||!['army','fleet'].includes(c.kind)||!['serving','captured','fallen','retired'].includes(c.status))return false;
   if(!Array.isArray(c.traits)||c.traits.length>3||c.traits.some((t:any)=>!traitDef(t)||!traitDef(t)!.kinds.includes(c.kind))||new Set(c.traits).size!==c.traits.length)return false;
   if(!Array.isArray(c.promotions)||c.promotions.length>R.maximumLevel||c.promotions.some((p:any)=>!promotionDef(p)||!promotionDef(p)!.kinds.includes(c.kind))||new Set(c.promotions).size!==c.promotions.length)return false;
