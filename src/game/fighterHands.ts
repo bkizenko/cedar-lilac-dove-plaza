@@ -6,7 +6,7 @@ import {assignFormation,doctrineOf,formationOf} from './combatDoctrine';
 import {noteSwing,strikeSide} from './strike';
 import {strikeRecovery} from './combatSpacing';
 import {swingCue} from './fightCues';
-import {SHIELD_BEARERS} from './combatCounters';
+import {hasShield} from './arms/shields';
 import {FORMATION_RULES} from './formations';
 
 /** One fighter moved by the player's own hands, eye to eye with the enemy, and the company that goes with them. The body, the arms, the breath,
@@ -28,7 +28,7 @@ export function takeHand(g:Game,u:Unit):Hand{
 }
 export function dropHand(g:Game,u:Unit){if(!hands.delete(u)||u.hp<=0)return;u.order='hold';u.stationOnArrival=true;u.target=null;u.tx=u.x;u.tz=u.z;u.workReason='Waiting for orders';}
 /** Share of a blow that comes through a raised guard. 1 when nobody holds one up. */
-export function guardTurns(g:Game,u:Unit,from:Point):number{const h=hands.get(u);if(!h?.guard||!byHand(g,u)||strikeSide(u,from)!=='front')return 1;h.said='Blocked';h.hitAt=g.state.time;return SHIELD_BEARERS.has(u.type)?R.shield:R.guard;}
+export function guardTurns(g:Game,u:Unit,from:Point):number{const h=hands.get(u);if(!h?.guard||!byHand(g,u)||strikeSide(u,from)!=='front')return 1;h.said='Blocked';h.hitAt=g.state.time;return hasShield(u)?R.shield:R.guard;}
 export const guarding=(g:Game,u:Unit)=>byHand(g,u)&&!!hands.get(u)!.guard;
 
 /** The foe this one would strike or shoot now: for a blow whoever stands before them, for a shot whoever the middle of the view rests on. */

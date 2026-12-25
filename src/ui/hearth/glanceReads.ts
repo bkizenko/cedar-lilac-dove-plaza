@@ -94,7 +94,7 @@ export function settledShortages<T extends {kind:string}>(g:Game,short:T[]):T[]{
  * `workloadPercent` is passed in (it is expensive and the caller already throttles it).
  */
 export function detectAlerts(g:Game,workloadPercent:number|null=null):Alert[]{
- const out:Alert[]=[];
+ const out:Alert[]=[];if(g.fieldOnly)return out; // two armies on open ground: nothing of a village to warn about
  const at=(u:{x:number;z:number;y?:number})=>({x:u.x,y:u.y??g.height(u.x,u.z),z:u.z});
  let starving=0,thirsty=0,freezing=0,full=0,noEntrance=0;
  type Worst={u:Unit;v:number}|null;
