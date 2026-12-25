@@ -1,0 +1,15 @@
+typecheck	ok
+fighter-hands.test.mjs	ok	# pass 6
+battle-field.test.mjs	ok	# pass 11
+save3-repair.test.mjs	ok	# pass 6
+war-peace.test.mjs	ok	# pass 6
+save-always-opens.test.mjs	ok	# pass 15
+campaign-host.test.mjs	ok	# pass 5
+trade-needs.test.mjs	ok	# pass 27
+mind-core.test.mjs	ok	# pass 6
+sea-war.test.mjs	ok	# pass 8
+bundle-smoke.test.mjs	ok	# pass 6
+foragers.test.mjs	ok	# pass 16
+horn-charge.test.mjs	ok	# pass 13
+raider-bands.test.mjs	ok	# pass 17
+mind-town.test.mjs	ok	# pass 6
