@@ -1,0 +1,32 @@
+typecheck	ok
+battle.test.mjs	ok	# pass 12
+firearms.test.mjs	ok	# pass 7
+battle-field.test.mjs	ok	# pass 11
+held-ranks.test.mjs	ok	# pass 4
+wall-top.test.mjs	FAILED
+wall-top.test.mjs	not ok 3 - a ram is offered before cannon, goes to the gate it is shown and breaks it; its roof keeps arrows off
+wall-top.test.mjs	  ---
+wall-top.test.mjs	  duration_ms: 18751.301995
+wall-top.test.mjs	  type: 'test'
+wall-top.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/wall-top.test.mjs:15:1'
+wall-top.test.mjs	  failureType: 'testCodeFailure'
+wall-top.test.mjs	  error: |-
+wall-top.test.mjs	    The expression evaluated to a falsy value:
+wall-top.test.mjs	    
+wall-top.test.mjs	      assert.ok(q.fired>=2,q.why)
+wall-top.test.mjs	    
+wall-top.test.mjs	  code: 'ERR_ASSERTION'
+wall-top.test.mjs	  name: 'AssertionError'
+wall-top.test.mjs	  expected: true
+wall-top.test.mjs	  actual: false
+horse-and-charge.test.mjs	ok	# pass 6
+soldier-controls.test.mjs	ok	# pass 7
+commanders.test.mjs	ok	# pass 10
+guns.test.mjs	ok	# pass 8
+companies.test.mjs	ok	# pass 9
+boat-selection.test.mjs	ok	# pass 9
+player-combat-controls.test.mjs	ok	# pass 5
+bundle-smoke.test.mjs	ok	# pass 6
+save-always-opens.test.mjs	ok	# pass 18
+raider-bands.test.mjs	ok	# pass 19
+town-walls.test.mjs	ok	# pass 11
