@@ -1,0 +1,81 @@
+typecheck	ok
+zz-m4.test.mjs	FAILED
+zz-m4.test.mjs	not ok 1 - m
+zz-m4.test.mjs	  ---
+zz-m4.test.mjs	  duration_ms: 15998.564862
+zz-m4.test.mjs	  type: 'test'
+zz-m4.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m4.test.mjs:2:1'
+zz-m4.test.mjs	  failureType: 'testCodeFailure'
+zz-m4.test.mjs	  error: 'stand at 8 m               shots 152 wounds 903 per shot 5.94 ## stand at 14 m              shots 152 wounds 1032 per shot 6.79 ## stand at 20 m              shots 152 wounds 722 per shot 4.75 ## walk across at 14 m        shots 152 wounds 566 per shot 3.73 ## run across at 16 m         shots 152 wounds 510 per shot 3.36 ## swerve at 14 m             shots 152 wounds 540 per shot 3.55 ## come on at a run           shots 152 wounds 547 per shot 3.60'
+zz-m4.test.mjs	  code: 'ERR_TEST_FAILURE'
+zz-m4.test.mjs	  stack: |-
+zz-m4.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m4.test.mjs:3:7)
+zz-m4.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+zz-m4.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+zz-m4.test.mjs	    Test.start (node:internal/test_runner/test:944:17)
+zz-m4.test.mjs	    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+zz-m4.test.mjs	  ...
+zz-m5.test.mjs	FAILED
+zz-m5.test.mjs	not ok 1 - m
+zz-m5.test.mjs	  ---
+zz-m5.test.mjs	  duration_ms: 15200.35113
+zz-m5.test.mjs	  type: 'test'
+zz-m5.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m5.test.mjs:2:1'
+zz-m5.test.mjs	  failureType: 'testCodeFailure'
+zz-m5.test.mjs	  error: 'stand at 8 m               shots 152 wounds 1784 per shot 11.73 ## stand at 14 m              shots 152 wounds 1644 per shot 10.81 ## stand at 20 m              shots 152 wounds 1402 per shot 9.22 ## walk across at 14 m        shots 152 wounds 1440 per shot 9.47 ## run across at 16 m         shots 152 wounds 680 per shot 4.47 ## swerve at 14 m             shots 152 wounds 592 per shot 3.90 ## come on at a run           shots 152 wounds 1136 per shot 7.47'
+zz-m5.test.mjs	  code: 'ERR_TEST_FAILURE'
+zz-m5.test.mjs	  stack: |-
+zz-m5.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m5.test.mjs:3:7)
+zz-m5.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+zz-m5.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+zz-m5.test.mjs	    Test.start (node:internal/test_runner/test:944:17)
+zz-m5.test.mjs	    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+zz-m5.test.mjs	  ...
+zz-m2.test.mjs	FAILED
+zz-m2.test.mjs	not ok 1 - m
+zz-m2.test.mjs	  ---
+zz-m2.test.mjs	  duration_ms: 39251.283649
+zz-m2.test.mjs	  type: 'test'
+zz-m2.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m2.test.mjs:2:1'
+zz-m2.test.mjs	  failureType: 'testCodeFailure'
+zz-m2.test.mjs	  error: 'archer v spear heads | west wins 0/8  | fight 32.3 s | first runs after 2.9 s ## archer v horse heads | west wins 0/8  | fight 5.9 s | first runs after 3.3 s ## archer v sword heads | west wins 0/8  | fight 12.3 s | first runs after 7.5 s'
+zz-m2.test.mjs	  code: 'ERR_TEST_FAILURE'
+zz-m2.test.mjs	  stack: |-
+zz-m2.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m2.test.mjs:3:7)
+zz-m2.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+zz-m2.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+zz-m2.test.mjs	    Test.start (node:internal/test_runner/test:944:17)
+zz-m2.test.mjs	    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+zz-m2.test.mjs	  ...
+zz-m1.test.mjs	FAILED
+zz-m1.test.mjs	not ok 1 - m
+zz-m1.test.mjs	  ---
+zz-m1.test.mjs	  duration_ms: 41741.115591
+zz-m1.test.mjs	  type: 'test'
+zz-m1.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m1.test.mjs:2:1'
+zz-m1.test.mjs	  failureType: 'testCodeFailure'
+zz-m1.test.mjs	  error: 'wall v archers | west wins 8/8  | fight 22.1 s | first runs after 4.7 s ## line v archers | west wins 8/8  | fight 27.6 s | first runs after 3.1 s ## open v archers | west wins 8/8  | fight 16.5 s | first runs after 3.8 s'
+zz-m1.test.mjs	  code: 'ERR_TEST_FAILURE'
+zz-m1.test.mjs	  stack: |-
+zz-m1.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m1.test.mjs:3:7)
+zz-m1.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+zz-m1.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+zz-m1.test.mjs	    Test.start (node:internal/test_runner/test:944:17)
+zz-m1.test.mjs	    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+zz-m1.test.mjs	  ...
+zz-m3.test.mjs	FAILED
+zz-m3.test.mjs	not ok 1 - m
+zz-m3.test.mjs	  ---
+zz-m3.test.mjs	  duration_ms: 49453.811632
+zz-m3.test.mjs	  type: 'test'
+zz-m3.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m3.test.mjs:2:1'
+zz-m3.test.mjs	  failureType: 'testCodeFailure'
+zz-m3.test.mjs	  error: 'move out of a fight | {"asked":20,"half":0.5,"most":0.7,"obeyed":20,"standing":"19 v 20"} {"asked":20,"half":0.5,"most":0.6,"obeyed":20,"standing":"19 v 20"} {"asked":20,"half":0.5,"most":0.6,"obeyed":20,"standing":"18 v 20"} {"asked":20,"half":0.5,"most":0.7,"obeyed":20,"standing":"19 v 20"} ## focus one foe | {"at":"0.1 s","on":16,"downAfter":3.4,"standing":"16 v 11"} {"at":"0.1 s","on":16,"downAfter":1.8,"standing":"16 v 11"} {"at":"0.1 s","on":16,"downAfter":10.9,"standing":"10 v 11"} {"at":"0.1 s","on":16,"downAfter":5.3,"standing":"14 v 11"} ## fall back in contact | {"had":20,"hurt":9,"ran":2,"kept":18,"foes":20,"awayMetres":38} {"had":20,"hurt":9,"ran":0,"kept":20,"foes":20,"awayMetres":37} {"had":20,"hurt":9,"ran":4,"kept":15,"foes":20,"awayMetres":39} {"had":20,"hurt":9,"ran":2,"kept":18,"foes":20,"awayMetres":39} ## head on 20 v 20 | {"won":0,"standing":"15 v 13","seconds":40} {"won":0,"standing":"16 v 14","seconds":40} {"won":0,"standing":"19 v 8","seconds":40} {"won":0,"standing":"13 v 16","seconds":40} ## pin with 10, flank with 10 | {"won":1,"standing":"18 v 0","seconds":18} {"won":1,"standing":"13 v 0","seconds":26} {"won":1,"standing":"18 v 0","seconds":25.3} {"won":0,"standing":"14 v 5","seconds":40} ## archers alone v spears | {"won":0,"standing":"0 v 11","seconds":15.6} {"won":0,"standing":"0 v 10","seconds":15.5} {"won":0,"standing":"0 v 15","seconds":25.6} {"won":0,"standing":"0 v 9","seconds":16.5} ## 8 spears before 8 archers v 16 spears | {"won":1,"standing":"16 v 0","archersUp":8,"seconds":15.5} {"won":1,"standing":"15 v 0","archersUp":8,"seconds":15} {"won":1,"standing":"16 v 0","archersUp":8,"seconds":14.5} {"won":1,"standing":"15 v 0","archersUp":8,"seconds":14.5} ## horse chase runners | {"ran":6,"dead":0,"taken":6,"horseSpread":21,"t":20} {"ran":5,"dead":0,"taken":7,"horseSpread":19,"t":20} {"ran":4,"dead":0,"taken":8,"horseSpread":17,"t":20} {"ran":3,"dead":0,"taken":9,"horseSpread":18,"t":20} ## change to wall in contact | {"kind":"shieldWall","slots":true,"fighting":20} {"kind":"shieldWall","slots":true,"fighting":20} {"kind":"shieldWall","slots":true,"fighting":20} {"kind":"shieldWall","slots":true,"fighting":20} ## march 40 m in ranks | {"depthMean":3.6,"depthMax":4.8,"seconds":25} {"depthMean":3.5,"depthMax":4.4,"seconds":25} {"depthMean":3.5,"depthMax":4.4,"seconds":25} {"depthMean":3.6,"depthMax":5.6,"seconds":25}'
+zz-m3.test.mjs	  code: 'ERR_TEST_FAILURE'
+zz-m3.test.mjs	  stack: |-
+zz-m3.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m3.test.mjs:3:7)
+zz-m3.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+zz-m3.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+zz-m3.test.mjs	    Test.start (node:internal/test_runner/test:944:17)
+zz-m3.test.mjs	    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+zz-m3.test.mjs	  ...
