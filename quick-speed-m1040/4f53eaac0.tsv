@@ -1,0 +1,57 @@
+typecheck	ok
+glide.test.mjs	ok	# pass 3
+speed-panel.test.mjs	ok	# pass "Hearthwild speed, village, 0 s\\n27573.9 pictures a second\\nWorld 4325.3 of 16x\\nBetween pictures: usual 20, late 20, worst 120 ms\\n\\nFor each picture, ms:\\n    8.8  World steps\\n    2.9  People, buildings, trees\\n    1.8  Panels\\n   12.0  all our work on the page\\n\\nLongest waits:\\n    120 ms  Panels 90 ms\\n\\nPeople 1 (mine 1), buildings 0, map 1040 m\\nGraphics med, sharpness 1.00, 1280x720, window 1280x720 at 2\\nDrawings 700, triangles 1000000, shaders 2 (0 new)\\nPacing: step 45.0 ms, rest 9.0 ms, panels 8.0 ms, a step covers 33 ms\\nChip: unknown\\nBrowser: (Test)\\n\\nEach second: 27574"
+# pass 1
+render-scale.test.mjs	FAILED
+render-scale.test.mjs	not ok 1 - a machine inside the frame budget keeps full resolution; hitches and the settle period are ignored
+render-scale.test.mjs	  ---
+render-scale.test.mjs	  duration_ms: 23.722242
+render-scale.test.mjs	  type: 'test'
+render-scale.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/render-scale.test.mjs:5:1'
+render-scale.test.mjs	  failureType: 'testCodeFailure'
+render-scale.test.mjs	  error: |-
+render-scale.test.mjs	    Expected values to be strictly equal:
+render-scale.test.mjs	    
+render-scale.test.mjs	    0.85 !== null
+render-scale.test.mjs	    
+render-scale.test.mjs	  code: 'ERR_ASSERTION'
+render-scale.test.mjs	  name: 'AssertionError'
+render-scale.test.mjs	  expected: ~
+render-scale.test.mjs	  actual: 0.85
+shader-warmth.test.mjs	ok	# pass {"old":{"parallel":false,"waits":0,"firstShown":0,"kept":true,"sum":36156,"longest":32.39999999999418,"pending":0,"error":0},"now":{"parallel":false,"waits":0,"firstShown":1,"kept":true,"sum":36156,"longest":7.5,"pending":0,"error":0}}
+# pass {"sudden":{"inUse":10,"atChange":10,"pictures":0,"sum":23505,"error":0},"ahead":{"inUse":10,"atChange":0,"pictures":1,"sum":23505,"error":0}}
+# pass 2
+renderer-observability.test.mjs	ok	# pass 8
+graphics-settings.test.mjs	ok	# pass 12
+speed-split-step.test.mjs	ok	# pass {"step":45,"rest":9.5,"pictures":[16.7,19.4],"pace":[8.9,8.6]}
+# pass {"step":50,"rest":9,"pictures":[15.5,20],"pace":[8.3,8.1]}
+# pass {"step":35,"rest":9,"pictures":[20.2,20],"pace":[10.8,11.5]}
+# pass {"step":70,"rest":10,"pictures":[11.7,14.7],"pace":[6.2,5.9]}
+# pass {"step":120,"rest":8,"pictures":[7.5,11.8],"pace":[4,3.8]}
+# pass {"step":25,"rest":10,"pictures":[24.8,29],"pace":[13.2,12.4]}
+# pass 7
+world-feed.test.mjs	ok	# pass {"kb":"377","ms":"8.7","whole":"586"}
+# pass 1
+route-field-upload.test.mjs	ok	# pass {"whole":4326400,"part":28892,"seen":28}
+# pass 2
+world-away.test.mjs	ok	# pass 4
+battle.test.mjs	ok	# pass 12
+engine-frame-clock.test.mjs	ok	# pass 2
+battle-field.test.mjs	ok	# pass 11
+save-roundtrip-defaults.test.mjs	FAILED
+save-roundtrip-defaults.test.mjs	not ok 4 - units: every optional per-entity field loads when absent (new fields need a default)
+save-roundtrip-defaults.test.mjs	  ---
+save-roundtrip-defaults.test.mjs	  duration_ms: 2594.655342
+save-roundtrip-defaults.test.mjs	  type: 'test'
+save-roundtrip-defaults.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/save-roundtrip-defaults.test.mjs:50:3'
+save-roundtrip-defaults.test.mjs	  failureType: 'testCodeFailure'
+save-roundtrip-defaults.test.mjs	  error: |-
+save-roundtrip-defaults.test.mjs	    fields rejected when absent (add a default in persistence.ts):
+save-roundtrip-defaults.test.mjs	    units.itemCargo: Save is damaged or incompatible (validFibreState). The current village was not changed.
+save-roundtrip-defaults.test.mjs	    units.fibreWork: Save is damaged or incompatible (validFibreState). The current village was not changed.
+save-roundtrip-defaults.test.mjs	    + actual - expected
+save-roundtrip-defaults.test.mjs	    
+save-roundtrip-defaults.test.mjs	    + [
+save-roundtrip-defaults.test.mjs	    +   'units.itemCargo: Save is damaged or incompatible (validFibreState). The current village was not changed.',
+save-roundtrip-defaults.test.mjs	    +   'units.fibreWork: Save is damaged or incompatible (validFibreState). The current village was not changed.'
+engine-worker-lifecycle.test.mjs	ok	# pass 1
