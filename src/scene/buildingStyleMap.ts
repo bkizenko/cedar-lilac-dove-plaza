@@ -114,6 +114,11 @@ export function familyForType(type:string,era:number,climate:Climate,waterSide?:
 }
 export const CARVED_TYPES=['hut','house','townhall','barracks','warehouse','grindingStone','workshop','forge','kiln','potter','fibreWorkshop','tailor','tanner','butcher','dryrack','lumber','smokehouse','oven','palisade','gate','watchtower','temple','market','hearth','farm','pen','dock','bridge','keep','stables','university','quarry','cairn','grove','cornerstone','threshingFloor','snare','vineyard','press','stonewall','trench','moat','well','cistern','greatCistern','watermill','windmill','aqueduct','canal',...AGE_TYPES] as const;
 
+/** Industrial and electrical sites: drawn only by the later ages' models (build3d/late), at every age. */
+export const LATE_ONLY_TYPES=['ironworks','brickworks','colliery','powerStation','machineShop','telegraphOffice'] as const;
+const CARVED=new Set<string>([...CARVED_TYPES,...LATE_ONLY_TYPES]);
+/** Does the carved layer draw this type? */
+export const carvedType=(type:string)=>CARVED.has(type);
 export function climateFor(habitat:Habitat='plains'):Climate{
  return habitat==='hills'||habitat==='tundra'?'cold':habitat==='forest'||habitat==='wetland'?'wet':habitat==='desert'?'arid':'temperate';
 }

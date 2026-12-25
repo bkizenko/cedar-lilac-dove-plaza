@@ -98,7 +98,7 @@ export function lateHome(k:Kit,s:LateStyle,o:HomeInput):Made{
   if(has('fins')){const n=Math.max(4,Math.round(uw/.7));for(let i=0;i<=n;i++)k.box(M.trim,.07,y-gh-.1,.34,x-uw/2+uw*i/n,gh,uf+.15,1);}
   if(has('winterGarden')&&out>.3){const n=Math.min(up,8);k.body(M.trim,uw*.42,fh*n,Math.min(out,.6),x+(doorX>x?-1:1)*uw*.22,firstUp,uf+Math.min(out,.6)/2-.02,{all:{k:'garden',n:2},sides:{k:'garden',n:1}},n);}
   if(has('screenWall'))k.pane({k:'jali',bay:.9,ny:Math.max(1,Math.round(up*1.4)),frame:s.frame},k.pick(['l','r']),ud*.8,fh*up*.92,x+uw/2,firstUp+.1,uz,M.accent,2);
-  if(has('laundry')&&k.chance(.7)){const ly=firstUp+fh*Math.min(up-.3,.75);for(let i=0;i<4;i++)k.box(i%2?M.cloth:M.accent,.32,.42,.03,x-uw*.3+i*.42,ly,uf+out*.8,0);k.box(M.metal,1.9,.02,.02,x-uw*.12,ly+.42,uf+out*.8,0);}
+  if(has('laundry')&&k.chance(.7)){const ly=firstUp+fh*Math.min(up-.3,.75);for(let i=0;i<4;i++)k.box(i%2?M.cloth:M.accent,.32,.42,.03,x-uw*.3+i*.42,ly,uf+out*.8,0);k.box(M.metal,1.9,.03,.03,x-uw*.12,ly+.4,uf+out*.8,0);for(const s of [-.9,.9])k.box(M.metal,.03,.03,out*.8,x-uw*.12+s,ly+.4,uf+out*.4,0);}
  }
  if(has('arcade')){const out=Math.min(.8,o.d/2-front-.1);if(out>.35){k.row(3,-W/2+.14,W/2-.14,cx=>k.box(M.trim,.26,firstUp-.1,.26,x+cx,0,front+out-.13,2));k.box(M.wall,W,.5,out,x,firstUp-.5,front+out/2,2);if(up)k.pane(win,'f',W,.01+Math.min(.9,fh),x,firstUp-.0,front+out,M.wall,0);k.shape('wedge',M.roof,W+.1,.35,out+.1,x,firstUp,front+out/2,1);}}
  if(has('veranda')&&!has('arcade')){const out=Math.min(.8,o.d/2-front-.1),n=4;if(out>.35){k.row(n,-W/2,W/2,cx=>k.post(M.timber,x+cx,front+out-.08,0,2.05,.12,2));k.shape('wedge',s.course==='timberPaper'?M.roof:M.sheet,W+.35,.5,out+.2,x,2.05,front+out/2,2);}}
@@ -122,15 +122,15 @@ export function lateHome(k:Kit,s:LateStyle,o:HomeInput):Made{
    if(has('topRoom')&&kind==='domes'){k.box(M.trim,tw+.3,.14,td+.3,tx,t.y+1.95,tz,2);k.row(tw>2.2?2:1,tx-tw*.24,tx+tw*.24,cx=>k.dome(M.roof,Math.min(td,tw*.5)*.9,cx,t.y+2.08,tz,1,2,.25,9));}
    else if(has('topRoom')&&s.roofCourse!=='earth'&&o.look!=='medieval')k.gable(M.roof,M.upper,tw,td,tx,t.y+1.95,tz,'x',.75,.2,2,.1);else k.box(M.trim,tw+.18,.18,td+.18,tx,t.y+1.95,tz,2);}
   if(has('windTower')){const wx=x+t.w*.28,wz=uz-t.d*.24,wh=o.look==='daylight'?3.4:2.5;k.box(upMat,1,wh,1,wx,t.y,wz,2);for(const f of ['f','r','l','b'] as const)k.pane({k:'slats',n:1,ny:1},f,.8,1.05,wx+(f==='r'?.5:f==='l'?-.5:0),t.y+wh-1.25,wz+(f==='f'?.5:f==='b'?-.5:0),upMat,1);k.box(M.trim,1.16,.16,1.16,wx,t.y+wh,wz,1);}
-  if(has('pergola')){const pw=t.w*.56,pd=t.d*.5,px=x+t.w*.14,pz=uz+t.d*.16;for(const sx of [-1,1])for(const f of [1,-1])k.post(M.timber,px+sx*pw/2,pz+f*pd/2,t.y,1.9,.1,1);for(let i=0;i<5;i++)k.box(M.timber,pw+.3,.07,.09,px,t.y+1.9,pz-pd/2+pd*i/4,i%2?0:1);k.box(M.leaf,pw*.8,.16,pd*.7,px,t.y+1.95,pz,1);}
+  if(has('pergola')){const pw=t.w*.56,pd=t.d*.5,px=x+t.w*.14,pz=uz+t.d*.16;for(const sx of [-1,1])for(const f of [1,-1])k.post(M.timber,px+sx*pw/2,pz+f*pd/2,t.y,1.9,.1,1);for(const sx of [-1,1])k.box(M.timber,.09,.09,pd+.2,px+sx*pw/2,t.y+1.83,pz,1);for(let i=0;i<5;i++)k.box(M.timber,pw+.3,.07,.09,px,t.y+1.9,pz-pd/2+pd*i/4,i%2?0:1);k.box(M.leaf,pw*.8,.16,pd*.7,px,t.y+1.95,pz,1);}
   if(has('tankRoof'))k.row(k.pick([1,2]),-t.w*.28,t.w*.28,cx=>k.tank(M.pale,.75,.85,x+cx,t.y,uz-t.d*.3,1,8));
   if(has('planters')){k.box(M.leaf2,t.w*.8,.28,.34,x,t.y+.12,uz+t.d/2-.3,1);k.plant(x-t.w*.3,uz+t.d*.34,t.y+.25,.62);k.plant(x+t.w*.26,uz+t.d*.36,t.y+.25,.5,M.leaf2);if(o.look==='daylight')k.tree(x+t.w*.3,uz+t.d*.1,t.y,1.9);}
-  if(has('solarRoof')){const n=2;for(let i=0;i<n;i++)k.sheet({k:'solar',bay:1},t.w*.42,.9,x-t.w*.2,t.y+.2,uz-t.d*.3+i*.95+.45,.42,0,M.solar,2);}
+  if(has('solarRoof')){const n=2;for(let i=0;i<n;i++)k.sheet({k:'solar',bay:1},t.w*.42,.9,x-t.w*.2,t.y+.02,uz-t.d*.3+i*.95+.45,.42,0,M.solar,2);}
  }else if(has('solarRoof')&&t.rise>.8&&(kind==='gableSide'||kind==='turfGable'||kind==='glassRidge'||kind==='saddle')){
   if(kind==='gableSide'||kind==='turfGable'){const half=ud/2,a=Math.atan2(t.rise,half),L=half/Math.cos(a)*.74;k.sheet({k:'solar',bay:1},uw*.84,L,x,y+t.rise*.10+.2,uz+half*.90+.08,a,0,M.solar,2);}
   else{const half=uw/2,a=Math.atan2(t.rise,half),L=half/Math.cos(a)*.74;k.sheet({k:'solar',bay:1},ud*.84,L,x+half*.92+.08,y+t.rise*.08+.2,uz,a,Math.PI/2,M.solar,2);}
  }
- if(has('finial')&&!flat){const f=kind==='gableFront'?uz+ud/2+.1:uz;if(kind==='gableFront')for(const sx of [-1,1])k.beam(M.trim,[x-sx*.05,t.top-.1,f],[x+sx*.4,t.top+.55,f],.08,1);else k.shape('cone',M.accent,.2,.6,.2,x,t.top,uz,1,undefined,5);}
+ if(has('finial')&&!flat){const f=kind==='gableFront'?uz+ud/2+.1:uz;if(kind==='gableFront')for(const sx of [-1,1])k.beam(M.trim,[x-sx*.05,t.top-.1,f],[x+sx*.4,t.top+.55,f],.08,1);else k.shape('cone',M.accent,.2,.6,.2,x,kind==='saddle'?y+t.rise:t.top,uz,1,undefined,5);}
  if(has('carved')){const cy=y-.14;k.box(M.accent,uw+.12,.14,ud+.12,x,cy-.1,uz,1);if(up>0)for(let i=0,n=Math.max(2,Math.round(uw/bay));i<n;i++)k.box(M.trim,uw/n*.56,.14,.12,x-uw/2+uw*(i+.5)/n,firstUp+fh*.80,uf+.05,0,undefined,[.6,1]);}
  if(has('hoist')&&!flat){k.box(M.timber,.12,.12,.95,x,t.top-.5,uz+ud/2+.3,1);k.box(M.timber,.7,.9,.06,x,y-1.1,uz+ud/2+.05,0);}
  if(has('pots'))for(let i=0;i<3;i++)k.cyl(M.roof,.3,.34,x+W*.12+i*.42,0,front+.28,0,7,.36);

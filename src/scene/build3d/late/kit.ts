@@ -19,9 +19,15 @@ export function thin(parts:Part[]):Part[]{
  const out=parts.slice(),size=(p:Part)=>p.shape==='pane'?p.size[0]*p.size[1]:Math.max(p.size[0]*p.size[1],p.size[1]*p.size[2],p.size[0]*p.size[2]);
  for(const [tier,cap] of [[2,LATE_CAPS.far],[1,LATE_CAPS.mid]] as const){
   const at=()=>out.map((p,i)=>({p,i})).filter(q=>q.p.lod>=tier&&(q.p.onlyFrom??0)<=tier),drop=(i:number)=>{const p=out[i];out[i]=p.onlyFrom&&p.onlyFrom>=tier?{...p,lod:tier,onlyFrom:3 as LodTier}:{...p,lod:(tier-1) as LodTier};};
-  let n=at().reduce((s,q)=>s+partTriangles(q.p),0);
-  if(n>cap)for(const {p,i} of at().filter(q=>!q.p.anim).sort((a,b)=>size(a.p)/partTriangles(a.p)-size(b.p)/partTriangles(b.p)||a.i-b.i)){if(n<=cap)break;if(p.size[1]>3.5&&p.shape!=='pane')continue;drop(i);n-=partTriangles(p);}
-  for(let k=0;k<6;k++){const live=at(),f=floatingParts({parts:live.map(q=>q.p)} as BuildingSpec);if(!f.length)break;for(const j of f)drop(live[j].i);}
+const keep=new Set<number>(out.flatMap((p,i)=>p.shape==='box'&&p.lod===2&&p.size[1]>=1.2&&Math.max(p.size[0],p.size[2])<=.24?[i]:[])); // posts that carry something
+  for(let round=0;round<5;round++){
+   const was=new Map<number,Part>();let n=at().reduce((s,q)=>s+partTriangles(q.p),0);
+   if(n>cap)for(const {p,i} of at().filter(q=>!q.p.anim&&!keep.has(q.i)).sort((a,b)=>size(a.p)/partTriangles(a.p)-size(b.p)/partTriangles(b.p)||a.i-b.i)){if(n<=cap)break;if(p.size[1]>3.5&&p.shape!=='pane')continue;was.set(i,out[i]);drop(i);n-=partTriangles(p);}
+   // Posts that carry the building are small but come first: bring back what stood under it before giving up what stands on it, then save elsewhere.
+   const live=at(),f=floatingParts({parts:live.map(q=>q.p)} as BuildingSpec),low=[...was].filter(([,p])=>p.pos[1]<=.35);
+   if(low.length&&f.reduce((s,j)=>s+size(live[j].p),0)>.12*live.reduce((s,q)=>s+size(q.p),0)){for(const [i,p] of low){out[i]=p;keep.add(i);}continue;}
+   if(!f.length&&n<=cap)break;if(!f.length&&!was.size)break;for(const j of f)drop(live[j].i);
+  }
  }
  return out.filter(p=>(p.onlyFrom??0)<=2);
 }
