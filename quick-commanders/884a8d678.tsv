@@ -1,0 +1,16 @@
+typecheck	ok
+archery-drill.test.mjs	ok	# pass 6
+commanders.test.mjs	ok	# pass 10
+arrow-hits.test.mjs	FAILED
+companies.test.mjs	ok	# pass 9
+arrows-shields.test.mjs	ok	# pass 8
+soldier-controls.test.mjs	ok	# pass 7
+battle.test.mjs	ok	# pass 12
+commander-controls.test.mjs	ok	# pass 5
+battle-field.test.mjs	ok	# pass 11
+soldier-orders.test.mjs	ok	# pass 8
+battle-sandbox.test.mjs	ok	# pass 10
+frontier-defense.test.mjs	ok	# pass 20
+salt-uses.test.mjs	ok	# pass 14
+raider-bands.test.mjs	ok	# pass 19
+main-smoke.test.mjs	ok	# pass 2
