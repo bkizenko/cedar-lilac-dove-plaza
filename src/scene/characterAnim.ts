@@ -12,7 +12,7 @@ import {CLIPS,clipForActivity,phaseFor,samplePose,blendPoses,gaitBlend,gaitStrid
 import {TOOL_FOR_CLIP,type ItemId} from './characterRig';
 import {toolSwing} from '../game/toolWeapons';
 import type {CarryStyleId} from './carryStyles';
-import {motionFor,motionFrame,type WorkProp} from './workMotions';
+import {herdMotion,motionFor,motionFrame,type WorkProp} from './workMotions';
 import type {BodyClass} from './characterRig';
 
 /** The Unit fields read (all optional so tests and the archive can build partial units). */
@@ -92,7 +92,7 @@ export function stepAnimator(st:AnimState,u:UnitLike,ctx:AnimContext):AnimFrame{
  }
  if(sel.clip==='chop'||sel.clip==='quarry'){const was=st.lastPhase;st.lastPhase=phase;if(was!==undefined&&dt>0&&crossedImpact(was,phase))queueWorkImpact(sel.clip==='chop'?'axe':'pick',u.x,u.z,u.id);}else st.lastPhase=undefined;
  // Work with the hands on the tool and the tool on the work. A fighter with a work tool, or somebody still walking up, keeps the clip.
- const motion=!swing&&(act.productionPhase==='working'||(st.actual??0)<.35)?motionFor(sel.clip,{recipe:act.productionPhase==='working'?act.recipe:undefined,era:ctx.era,field:act.fieldAction}):null;
+ const herd=u.husbandryWork&&!swing&&(st.actual??0)<.35?herdMotion(u.workReason):null,motion=herd??(!swing&&(act.productionPhase==='working'||(st.actual??0)<.35)?motionFor(sel.clip,{recipe:act.productionPhase==='working'?act.recipe:undefined,era:ctx.era,field:act.fieldAction}):null);
  const work3=motion?motionFrame(motion,phase,ctx.cls):null;
  pose=work3?work3.pose:plantLegs(stancePose(pose,sel.clip,WEAPON[u.type]),sel.clip,st.actual??0);
  if(st.hp!==undefined&&u.hp>0&&st.hp-u.hp>=FLINCH.smallestLoss)st.hitAt=ctx.time;st.hp=u.hp;

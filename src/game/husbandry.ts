@@ -167,6 +167,13 @@ function chooseHarvest(g:Game,pen:Building,u:Unit,w:PenWork,animals:Livestock[])
  w.animal=cull?.animal.id??sheep.id;w.harvest=cull?'slaughter':'shear';w.progress=0;
  return true;
 }
+/** The dam with the most milk now standing in the pen, when there is enough to fetch a pail for. */
+function milchIn(g:Game,pen:Building){let best:Livestock|undefined;for(const a of g.state.livestock??[])if(a.pen===pen.id&&a.hp>0&&a.milk>=1&&a.ledBy===undefined&&herdRules(a.species).milkPerSecond>0&&insidePen(pen,a.x,a.z)&&(!best||a.milk>best.milk))best=a;return best;}
+/** Hands on the animal: the keeper kneels at its side and it stands still for the work. */
+function atAnimal(g:Game,u:Unit,a:Livestock,dt:number,doing:string){
+ const d=Math.hypot(a.x-u.x,a.z-u.z);if(d>1.3){u.tx=a.x;u.tz=a.z;g.steer(u,dt);return;}
+ a.vx=a.vz=0;a.wanderT=Math.max(a.wanderT,1);u.vx=u.vz=0;u.facing=Math.atan2(a.x-u.x,a.z-u.z);u.workReason=doing;
+}
 export function husbandryAI(g:Game,u:Unit,dt:number) {
  if(penBeddingWorkAI(g,u,dt))return true;
  if(penWaterWorkAI(g,u,dt))return true;
@@ -287,6 +294,7 @@ export function husbandryAI(g:Game,u:Unit,dt:number) {
   }
   if(action==='slaughter'&&a.hp>0&&!insidePen(pen,a.x,a.z)){u.workReason='Waiting for the grazing animal to return';return true;}
   if((action==='shear'||w.harvest)&&Math.hypot(u.x-a.x,u.z-a.z)>2.4){u.tx=a.x;u.tz=a.z;g.steer(u,dt);u.workReason=action==='shear'?'Reaching the sheep to remove its fleece':'Reaching the surplus animal';return true;}
+  if(a.hp>0&&(action==='shear'||w.harvest==='shear'))atAnimal(g,u,a,dt,'Shearing the sheep');
   w.progress+=dt;if(w.progress<(action==='shear'?SHEEP_RULES.shearSeconds:action==='pack'&&a.packHarness?PACK_HARNESS_RULES.refitSeconds:30))return true;
   if(action==='shear'){if(a.species!=='sheep'||!a.fleece){finish(g,u);return true;}const n=Math.floor(a.fleece.units);if(n<1){finish(g,u);return true;}a.fleece.units-=n;a.fleece.shearedUnits+=n;a.fleece.lastShearedAt=g.state.time;(u.itemCargo??={}).rawWool=(u.itemCargo?.rawWool||0)+n;w.phase='deliver';w.progress=0;u.workReason='Carrying the actual clipped wool to storage';return true;}
   if(action==='pack'){
@@ -322,6 +330,7 @@ export function husbandryAI(g:Game,u:Unit,dt:number) {
  }
  if(penNeedsWater(g,pen)&&(g.tribe(u.team).survival?.waterLiters??0)>0){w.phase='waterFetch';return true;}
  pasture.care=Math.min(1,pasture.care+dt*.012);w.progress+=dt;
+ const dam=w.progress>=12&&pen.penPolicy!=='keep'&&!u.carry?milchIn(g,pen):undefined;if(dam)atAnimal(g,u,dam,dt,'Milking the '+(dam.species==='cattle'?'cow':dam.species==='sheep'?'ewe':dam.species));
  const demand=storedFeedPerSecond(g,pen);
  if(demand>0&&pasture.feed<Math.max(1,demand*60)){
   const lots=foodInventory(g.tribe(u.team));

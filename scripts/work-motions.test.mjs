@@ -1,6 +1,6 @@
 // Owner, 2026-12-24: "Animation for the grinding stone is terrible, it doesn't really exist." Hands on the tool, tool on the work, loops without a jump, cheap for many people.
 import test from 'node:test';import assert from 'node:assert/strict';
-import {MOTIONS,WORK_PROPS,motionFrame,motionFor,strike} from '../src/scene/workMotions.ts';
+import {MOTIONS,WORK_PROPS,motionFrame,motionFor,herdMotion,strike} from '../src/scene/workMotions.ts';
 import {boneMatrices,newBoneMatrices,transformPoint,HAND_OFFSET} from '../src/scene/characterRig.ts';
 import {newAnimState,stepAnimator} from '../src/scene/characterAnim.ts';
 import {partTriangles} from '../src/scene/buildingParts.ts';
@@ -34,4 +34,10 @@ test('recipes: grain is ground on a saddle quern, from iron on a rotary quern, a
 test('cheap: at most four shared things a person, few triangles, and a pose costs microseconds',()=>{
  for(const id of Object.keys(MOTIONS)){const f=motionFrame(id,.3);assert.ok(f.props.length<=4);const tri=f.props.reduce((n,p)=>n+WORK_PROPS[p.id]().reduce((m,q)=>m+partTriangles(q),0),0);assert.ok(tri<900,`${id} ${tri}`);}
  const t=performance.now();for(let i=0;i<20000;i++)motionFrame('grind',i/777);const us=(performance.now()-t)/20;assert.ok(us<400,`${us} us for 1000 people is ${us} ms?`);
+});
+
+test('a keeper kneels to milk and to shear, and only then',()=>{
+ assert.equal(herdMotion('Milking the goat'),'milk');assert.equal(herdMotion('Shearing the sheep'),'shear');
+ assert.equal(herdMotion('Tending the herd'),null);assert.equal(herdMotion(undefined),null);
+ const f=motionFrame('milk',.25);assert.ok(f.props.some(p=>p.id==='pail'));assert.ok(f.miss<.1);
 });

@@ -11,7 +11,7 @@ import {BODY_CLASSES,RIG_PIVOTS,HAND_OFFSET,composeEuler,mul,type BodyClass,type
 import type {ClipId,Pose} from './animationClips';
 
 type V3=[number,number,number];
-export type WorkPropId='quern'|'handstone'|'quernLower'|'quernUpper'|'beam'|'fleshBlade'|'distaff'|'spindle'|'loom'|'shuttle'|'mat'|'tub'|'lump'|'dough'|'cloth'|'basket'|'handBasket'|'seedBasket'|'needle'|'core'|'hammerstone'|'anvil'|'hotBar'|'mortar'|'pestle'|'pot'|'paddle'|'sheaf'|'handful'|'shears';
+export type WorkPropId='pail'|'quern'|'handstone'|'quernLower'|'quernUpper'|'beam'|'fleshBlade'|'distaff'|'spindle'|'loom'|'shuttle'|'mat'|'tub'|'lump'|'dough'|'cloth'|'basket'|'handBasket'|'seedBasket'|'needle'|'core'|'hammerstone'|'anvil'|'hotBar'|'mortar'|'pestle'|'pot'|'paddle'|'sheaf'|'handful'|'shears';
 export type WorkProp={id:WorkPropId;at:V3;rot?:V3};
 type Legs='stand'|'lunge'|'kneel'|'sit';
 type Motion={legs:Legs;/** degrees */lean:(p:number)=>number;twist?:(p:number)=>number;head?:number;root?:(p:number)=>V3;L?:(p:number)=>V3;R?:(p:number)=>V3;
@@ -24,7 +24,7 @@ export const strike=(p:number)=>p<.4?Math.pow(p/.4,2.6):p<.5?1:1-ease((p-.5)/.5)
 const mid=(a:V3,b:V3):V3=>[(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2];
 /** Push away and draw back along a dished stone that slopes a little to the far end. */
 const rub=(p:number,x:number):V3=>{const t=sway(p);return [x,mix(.245,.215,t),mix(.41,.66,t)];};
-export type MotionId='grind'|'grindRotary'|'pound'|'scrape'|'wash'|'spin'|'weave'|'sew'|'basketry'|'felt'|'knead'|'knap'|'smith'|'till'|'sow'|'planting'|'reap'|'pick'|'chop'|'quarry'|'thresh'|'stir'|'shear';
+export type MotionId='grind'|'grindRotary'|'pound'|'scrape'|'wash'|'spin'|'weave'|'sew'|'basketry'|'felt'|'knead'|'knap'|'smith'|'till'|'sow'|'planting'|'reap'|'pick'|'chop'|'quarry'|'thresh'|'stir'|'shear'|'milk';
 export const MOTIONS:Record<MotionId,Motion>={
  // kneeling at the saddle quern, the whole back behind the handstone
  grind:{legs:'kneel',lean:p=>mix(34,60,sway(p)),head:-22,root:p=>[0,0,mix(-.02,.05,sway(p))],L:p=>rub(p,-.12),R:p=>rub(p,.12),props:[{id:'quern',at:[0,0,.55]}],moving:(p,l,r)=>[{id:'handstone',at:[0,mid(l,r)[1]-.045,mid(l,r)[2]]}]},
@@ -53,9 +53,13 @@ export const MOTIONS:Record<MotionId,Motion>={
  quarry:{legs:'lunge',lean:p=>mix(-6,30,strike(p)),head:-4,twist:p=>mix(-12,6,strike(p)),root:p=>[0,0,mix(-.04,.08,strike(p))],R:p=>mix3([.18,1.18,.05],[.07,.58,.47],strike(p)),both:true,tool:'pick',tip:p=>mix3([.3,1.78,-.4],[0,.25,1.05],strike(p))},
  thresh:{legs:'lunge',lean:p=>mix(-3,26,strike(p)),head:-6,R:p=>mix3([.14,1.17,.14],[.06,.6,.46],strike(p)),both:true,tool:'flail',tip:p=>mix3([.1,1.8,-.1],[0,.1,1.02],strike(p)),props:[{id:'sheaf',at:[0,0,1.05]}]},
  stir:{legs:'stand',lean:()=>12,head:10,L:()=>[-.24,.55,.2],R:p=>[.05+.09*Math.sin(TAU*p),.66,.42+.07*Math.cos(TAU*p)],props:[{id:'pot',at:[0,0,.55]}],moving:(_p,_l,r)=>[{id:'paddle',at:[r[0]*.5,.24,.5+(r[2]-.42)*.5],rot:[-.18+(r[2]-.42),0,-(r[0]-.05)*.7]}]},
+ // one hand after the other, down into the pail between the knees
+ milk:{legs:'kneel',lean:()=>26,head:-2,L:p=>[-.07,mix(.46,.36,sway(p)),.46],R:p=>[.07,mix(.46,.36,sway((p+.5)%1)),.46],props:[{id:'pail',at:[0,0,.46]}]},
  shear:{legs:'kneel',lean:()=>34,head:-6,L:()=>[-.2,.42,.44],R:p=>mix3([.16,.5,.38],[-.04,.4,.52],sway(p)),props:[],moving:(_p,_l,r)=>[{id:'shears',at:r,rot:[1.3,0,0]}]},
 };
 /** Which motion a clip has, by the recipe in hand and the people's age. Null: the clip keeps its own poses. */
+/** Work with the hands on an animal has no clip of its own: the keeper's own words say what it is (herds of every people, husbandry.ts). */
+export const herdMotion=(reason?:string):MotionId|null=>reason?.startsWith('Milking')?'milk':reason?.startsWith('Shearing')?'shear':null;
 export function motionFor(clip:ClipId,o:{recipe?:string;era?:number;field?:string}={}):MotionId|null{
  const r=o.recipe??'';
  switch(clip){
@@ -136,5 +140,6 @@ export const WORK_PROPS:Record<WorkPropId,()=>RigPart[]>={
  paddle:()=>[B(WOOD,'cylinder',[.028,.62,.028],[0,0,0],1,undefined,5)],
  sheaf:()=>[B(STRAW,'cylinder',[.3,.62,.2],[-.31,.1,-.05],1,[0,.2,-Math.PI/2],8),B(STRAW,'cylinder',[.26,.6,.2],[-.28,.09,.2],1,[0,-.15,-Math.PI/2],8),B(WICKER,'cylinder',[.27,.03,.27],[-.02,.1,-.05],0,[0,.2,-Math.PI/2],8)],
  handful:()=>[B(STRAW,'cylinder',[.05,.42,.1],[0,0,0],1,[-.12,0,.05],6),B(GRAIN,'cylinder',[.09,.12,.13],[.02,.4,-.05],1,[-.12,0,.05],6)],
+ pail:()=>[B(WOOD,'cylinder',[.24,.22,.28],[0,0,0],1,undefined,9),B('#f3eee0','cylinder',[.22,.012,.22],[0,.2,0],1,undefined,9)],
  shears:()=>[B(IRON,'box',[.02,.2,.012],[-.012,0,0],1,[0,0,.08]),B(IRON,'box',[.02,.2,.012],[.012,0,0],1,[0,0,-.08])],
 };
