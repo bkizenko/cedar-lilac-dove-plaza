@@ -1,0 +1,23 @@
+failed stylesheet external
+opening {
+  visible: 48,
+  overlap: [],
+  modal: false,
+  teams: [ 48, 48 ],
+  errors: 0
+}
+deployed {
+  visible: 200,
+  overlap: [],
+  modal: false,
+  teams: [ 200, 200 ],
+  errors: 0
+}
+contact {
+  visible: 200,
+  overlap: [],
+  modal: false,
+  teams: [ 200, 200 ],
+  errors: 0
+}
+page errors []

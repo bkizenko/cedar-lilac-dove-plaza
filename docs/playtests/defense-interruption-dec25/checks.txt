@@ -1,0 +1,86 @@
+Before · visiting carriers
+not ok 1 - a visiting carrier keeps the peace with its host during a distant conflict · outbound
+not ok 2 - a visiting carrier keeps the peace with its host during a distant conflict · waiting
+not ok 3 - a visiting carrier keeps the peace with its host during a distant conflict · return
+not ok 4 - a visiting carrier can defend against a third party without attacking the host
+
+After · focused checks
+ok 1 - an unarmed camp water carrier leaves a recall alone, an attack or a rearmed guard raises the alarm
+ok 2 - automatic handoff at a hall beside a visitor · carrier
+ok 3 - an attack blocks weapon return until it stops · carrier
+ok 4 - automatic handoff at a hall beside a visitor · scout
+ok 5 - an attack blocks weapon return until it stops · scout
+ok 6 - automatic handoff at a hall beside a visitor · trader
+ok 7 - an attack blocks weapon return until it stops · trader
+ok 8 - automatic handoff at a hall beside a visitor · envoy
+ok 9 - an attack blocks weapon return until it stops · envoy
+ok 10 - automatic handoff at a hall beside a visitor · yielding
+ok 11 - an attack blocks weapon return until it stops · yielding
+ok 12 - automatic handoff at a hall beside a visitor · messenger
+ok 13 - an attack blocks weapon return until it stops · messenger
+ok 14 - safe conduct is specific to its recipient, and a second hostile still blocks return
+ok 15 - a rival defender can return its spear while a scout passes
+ok 16 - a visiting carrier keeps the peace with its host during a distant conflict · outbound
+ok 17 - a visiting carrier keeps the peace with its host during a distant conflict · waiting
+ok 18 - a visiting carrier keeps the peace with its host during a distant conflict · return
+ok 19 - a visiting carrier can defend against a third party without attacking the host
+ok 20 - another casualty and a village alarm do not conscript a returning visitor against the host
+ok 21 - dedicated horn mobilizes within70m and adults physically fetch finite weapons while children/injured shelter
+ok 22 - visible village intruders trigger all nearby healthy adults, tool defense after stock runs out, and eventual standdown
+ok 23 - horn preserves distant expeditions and local ongoing guard duties until actual intruders threaten the village
+ok 24 - a saved rally continues physical arming after reload and reusing Game resets alarm timing and metrics
+ok 25 - temporary defense returns borrowed weapons before resuming an existing queued loaded Explore order
+ok 26 - manual villages sound the alarm before visible raiders reach homes, ignoring prisoners and fog
+ok 27 - automatic alarm sends the far side of the village to intercept without recalling distant workers
+ok 28 - incoming raiders advance and exchange blows with automatically mobilized residents
+ok 29 - a 24-person band closes with the village at 32x and both sides fight without player input
+ok 30 - 18 healthy adults against five spearmen at a flat camp
+ok 31 - armed adults on local posts join a raid without a horn
+ok 32 - the second alarm observer chains callbacks and records only real damage between the selected teams
+ok 33 - native terrain horn advances an existing armed resident to visible intruder and physically attacks, then finite automatic standdown
+ok 34 - new direct Move and Attack remain authoritative after a native horn and through ordinary periodic reviews
+ok 35 - actual sea-raid completion must not cancel a newer healthy armed Move order
+ok 36 - armed Move arrival holds its real commanded station instead of becoming an idle auto-assigned fighter
+ok 37 - actual native raid responders with no new direct order still physically stand down and return the finite weapon once
+ok 38 - an actual defender returns the spear, fells timber and delivers it with and without observation
+ok 39 - an old load, missing return, different actor, different store, changed load or renewed call earns no result
+ok 40 - work assigned after unloading is distinct from the job that produced the receipt
+ok 41 - resuming at a prior journal cursor still detects missed events
+ok 42 - only the interrupted batch and original maker qualify after a weapon return
+ok 43 - a completed interrupted batch releases only its own temporary lock before new gathering
+ok 44 - a reached safe cache returns the same weapon once even when manufactured cargo has no storage room
+ok 45 - the former20metre neighborhood cannot remotely return a weapon; the same body must reach cache frontage
+ok 46 - nearby active danger and prisoner-escort duty keep weapons and finite cargo with the actual militia
+ok 47 - an unarmed attacker still blocks the handoff until its attack ends
+ok 48 - a visiting defender walks to the local store, returns one spear and keeps the distant home assignment
+ok 49 - ordinary recall and a return with a food load both keep the assigned destination
+ok 50 - a captured local hall cannot accept the returning weapon
+ok 51 - a separately packed weapon shipment stays on its home route during stand-down
+ok 52 - a workshop batch stays at work while its maker returns a weapon locally, but a carried batch still goes home
+ok 53 - the alarm waits for the last attacking raider, even after another band withdraws alive
+ok 54 - two Iron Age towns resume food deliveries after successive raids with Auto off
+ok 55 - two Iron Age towns resume food deliveries after successive raids with Auto on
+ok 56 - quiet hall Arm locals is an actual temporary muster and returns the manual wood worker to delivered timber
+ok 57 - temporary worker hunter actually fights a raiding actor, returns weapon, and restores hunting through repeated alarms
+ok 58 - designated patrol remains armed after actual sea campaign ends
+ok 59 - quiet Arm empire temporarily musters two inhabited halls without staying armed in Auto
+ok 60 - after the local store falls, a stranded defender walks to a friendly barracks to return the spear
+ok 61 - the barracks cannot receive timber and a blocked carrier recovers when a new store opens
+ok 62 - a barracks captured on the walk back never receives the spear
+ok 63 - a second attack during weapon return keeps one spear in use and the original timber job in Auto
+ok 64 - changing work on the way home keeps the spear until arrival, then actually delivers food
+ok 65 - during an alarm the newest civilian job survives a renewed attack and a rejected iron order
+ok 66 - mixed Auto order releases only civilian locks and does not divert standing patrols
+ok 67 - changing a temporary hunter to logging keeps the Work tab through a second alarm
+ok 68 - a village priority change during combat preserves the woodcutter’s individual job through weapon return
+ok 69 - a defender released to Auto follows the new village priority after returning the spear
+ok 70 - a jammed withdrawal with a walkable way around a gate does not start a siege
+ok 71 - a flooded landing does not make a nearby unrelated gate an escape route
+ok 72 - a genuine enclosure still provokes a breach and opening the gate ends it immediately
+ok 73 - a former attack target is abandoned when a different opening leads out
+ok 74 - a lost landing permits a real overland return to a reachable camp, keeping carried goods until arrival
+# tests 74
+# pass 74
+# fail 0
+# cancelled 0
+# skipped 0

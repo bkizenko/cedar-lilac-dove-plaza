@@ -73,9 +73,9 @@ export function buildField(set:FieldSettings):Game{
  for(let j=0;j<n;j++)for(let i=0;i<n;i++)heights[j*n+i]=fieldHeight((i/FIELD.segs-.5)*FIELD.size,(j/FIELD.segs-.5)*FIELD.size);
  const none={trees:[],stones:[],forage:[],fish:[],copper:[],iron:[],megaliths:[],dockSites:[],rivers:[],biomes:[]};
  const at=STANDS[set.place],back=(p:Stand,from:Stand,d:number)=>{const l=Math.hypot(p.x-from.x,p.z-from.z)||1,m=FIELD.land-8,c=(v:number)=>Math.max(-m,Math.min(m,v));return{x:c(p.x+(p.x-from.x)/l*d),z:c(p.z+(p.z-from.z)/l*d)};};
- const foe=enemyTeam(set.place),camps=[{...(at.walls===0?TOWN:back(at.mine,at.theirs,+(globalThis.process?.env.HA??46))),team:0},{...(at.walls===1?TOWN:back(at.theirs,at.mine,+(globalThis.process?.env.HB??150))),team:foe}].map(c=>({x:c.x,z:c.z,team:c.team}));
+ const foe=enemyTeam(set.place),camps=[{...(at.walls===0?TOWN:back(at.mine,at.theirs,75)),team:0},{...(at.walls===1?TOWN:back(at.theirs,at.mine,75)),team:foe}].map(c=>({x:c.x,z:c.z,team:c.team}));
  g.world={...g.world,...none,size:FIELD.size,segs:FIELD.segs,heights,waterY:FIELD.water,baseWaterY:FIELD.water,islandR:FIELD.land,camps,features:[],waterBodies:[],waterfalls:[],waterHeights:undefined};
- g.sizeGrids();g.fieldOnly=true;g.revealMap=true;
+ g.sizeGrids();g.fieldOnly=true;if(at.walls===undefined&&foe!==FIELD.raiders)g.fieldLines=[at.mine,at.theirs];g.revealMap=true;
  const s=g.state;
  for(const k of ['units','buildings','trees','stones','forage','copper','iron','fish','wildlife','projectiles','regions'] as const)s[k]=[];
  s.rivalMissions=[];s.campSites=[];s.formations=[];

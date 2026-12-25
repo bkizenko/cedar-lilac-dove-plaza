@@ -1,0 +1,38 @@
+# Defense recovery after loss of a store · December 25
+
+The [previous native witness](../defense-loaded-hunter-dec25/README.md) followed a wounded hunter to the original hall, then assigned a new job manually. This batch destroyed the hall during the escape and continued with Auto enabled. On `4db0eb6` the hunter already delivered five raw meat to an alternate warehouse and returned the spear at game second 12.2. It then delivered 28 timber to the camp at second 140.3 without an individual order. This is a controlled village, with a wounded hunter and authored loss, and has no mature campaign performance claim.
+
+A separate loaded-water case exposed a stall. The isolated defender still carried five litres and a borrowed spear after 45 seconds following Continue. An owned barracks was reachable and the existing water-delivery rules selected it. The defense return required an ordinary supply cache before it would use those rules. The fix calls ordinary water delivery when the returning defender has no reachable supply cache. It rechecks ownership and actual arrival and lets the normal stand-down finish once the water cargo is empty. It does not credit timber or workshop cargo to a barracks. The test reapplies its authored flood channel after decoding the seeded map. The defender, saved job, water cargo and finite weapon are restored from the snapshot.
+
+This uses the same water and borrowed-weapon rules for all applicable societies. The change adds no resource, control, saved field, strategic rule or visual asset. A loaded defender can finish the job when the ordinary store is cut off but the village still has a reachable water drop and weapon store.
+
+## Verification on Node 22.15.0
+
+The water carrier deposited five litres and returned one spear about 5.5 game seconds after Continue. After the fixture opened an ordinary warehouse, the resident delivered 28 timber under the saved job. No second weapon or water credit appeared.
+
+```sh
+node --experimental-strip-types --import ./scripts/game-loader.mjs --test --test-concurrency=1 scripts/{defense-retreat,post-defense-work,post-defense-reload,survival-needs,food3}.test.mjs
+```
+
+```text
+not ok 2 - a stranded defender carries water to the reachable barracks and returns the same spear after Continue
+  error: '{"unit":{"t":85.09999999999944,"type":"spearman","militia":true,"hunt":false,"job":"wood","lock":true,"order":"move","demob":true,"x":-6.095843525281653,"z":52.87502241004813,"hp":48,"carry":0,"wood":0,"spears":0,"reason":"Recall: no reachable hearth or store — a crossing or clear route is needed"},"carriedWater":5,"waterDelivered":0}'
+```
+
+```text
+# {"arrivedAt":45.60000000000038,"water":5,"spears":1,"wood":28,"woodAt":153.0999999999956}
+ok 8 - a loaded hunter handles wildlife retreat with Auto after losing the home hall
+ok 26 - the barracks cannot receive timber and a blocked carrier recovers when a new store opens
+ok 27 - a stranded defender carries water to the reachable barracks and returns the same spear after Continue
+1..43
+# tests 43
+# pass 43
+# fail 0
+```
+
+## Next evidence
+
+1. Compare the exact original cooking raid when its disposable Mac checkpoint is accessible. Preserve both-town deliveries and all-cause loss bounds.
+2. Check a mixed load of drinking water and finished workshop goods with no ordinary cache. Water can follow its own route, while the finished goods and borrowed gear must remain accounted for until valid delivery. The existing timber-only regression and new water-only witness set the boundary.
+
+C00 remains open, and acceptance stays at 37/98. Port 8126 refused the health probe. No Mac publish, browser test, new frame or simulation-throughput measurements, or active village access.
