@@ -60,16 +60,19 @@ export function termsWords(g:Game,q:PeaceTerms,team:number):string{
  if(q.town!==undefined){const h=g.state.buildings.find(b=>b.id===q.town);out.push(`${n(q.townFrom!)} give${s(q.townFrom!)} up the town${h?' '+place(g,h):''}`);}
  return out.length?out.join('. '):'Both sides just stop';
 }
+/** For studies only (scripts/study.mjs). */
+export const PEACE_LOG:{made?:(q:PeaceTerms,stood:number)=>void}={};
 /** The war is over on these terms. Goods are carried by real people; a town goes over whole; the loser does not forget. */
 export function concludePeace(g:Game,q:PeaceTerms):{ok:boolean;reason:string}{
  const why=termsIssue(g,q);if(why)return{ok:false,reason:why};const {from,to}=q,harm=Math.max(0,-gain(q,from)),harmTo=Math.max(0,-gain(q,to));
+ const stood=standing(g,to,from);
  if(q.town!==undefined&&!handTown(g,q.town,q.townFrom===from?to:from))return{ok:false,reason:'The town could not be handed over now'};
  const year=yearSecondsOf(g.state),long=year*P.years;agreeSocietyTruce(g,from,to,long);if(from===0||to===0){const r=from===0?to:from;g.agreeTruce(r);const t=g.tribe(r);t.compactUntil=g.state.time+long;t.recoveryUntil=g.state.time+long;t.peaceOffer=undefined;t.peaceTerm='whitePeace';agreeSocietyTruce(g,from,to,long);}
  for(const u of [...g.state.units]){const p=u.prisoner;if(p&&p.phase!=='released'&&(p.originTeam===from&&p.captorTeam===to||p.originTeam===to&&p.captorTeam===from))releasePrisoner(g,u.id);}
  if(q.pay||q.tribute){const t=g.tribe(from),n=q.pay??q.tribute!;t.tribute={amount:P.log,remaining:n,next:g.state.time,owed:0,paid:0,to,every:q.pay?20:year/2};if(from!==0)t.peaceTerm='tribute';}
  // a hard peace is remembered; it feeds the next war
  for(const [t,o,h] of [[from,to,harm],[to,from,harmTo]] as const)if(h>.1)nudgeSocietyRelation(g,t,o,{grievance:P.grudge+.5*h,trust:-.2*h});
- closeAccount(g,from,to);for(const t of [from,to]){remember(g,t,'peace',termsWords(g,q,t),t===from?to:from);}
+ PEACE_LOG.made?.(q,stood);closeAccount(g,from,to);for(const t of [from,to]){remember(g,t,'peace',termsWords(g,q,t),t===from?to:from);}
  if(from===0||to===0)g.banner(`Peace with ${g.tribe(from===0?to:from).name}. ${termsWords(g,q,0)}.`,10);else if(societyRelation(g,0,from).known||societyRelation(g,0,to).known)g.banner(`${g.tribe(from).name} and ${g.tribe(to).name} make peace. ${termsWords(g,q,-1)}.`,7);
  return{ok:true,reason:'Peace'};
 }

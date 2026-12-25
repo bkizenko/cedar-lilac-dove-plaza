@@ -17,6 +17,7 @@ import {acts} from '../src/game/strategy/imagine.ts';
 import {unrestOf,rulerOf} from '../src/game/rulersRuntime.ts';
 import {societyRelation,HOSTILITY} from '../src/game/societyRelations.ts';
 import {assessInvasion} from '../src/game/rivalInvasion.ts';
+import {PEACE_LOG} from '../src/game/campaign/terms.ts';
 import {bandsOf,bandStrength} from '../src/game/bands/state.ts';
 import {ringStatus} from '../src/game/mind/runtime.ts';
 import {foresightOf,witOf} from '../src/game/mind/ahead.ts';
@@ -37,6 +38,7 @@ const obit=(s,u,how)=>{const L=life.get(u.id);if(!L)return;life.delete(u.id);con
 STUDY.watch=(t,w)=>{const h=Math.floor(g.state.time/(Y/2));if(sawAt.get(t)!==h){sawAt.set(t,h);put({e:'saw',h,t,w:trim(w)});}};STUDY.chose=(t,w,heart,acts,hope)=>put({e:'chose',y:at(),t,heart:trim(heart),acts,hope:+hope.toFixed(3),w:trim(w)});
 for(const t of g.state.tribes)if(t&&t.id!==3&&t.alive){const c=g.campOf(t.id);put({e:'home',t:t.id,who:t.name,land:trim({...offerOf(g,t.id,c,c,'copper',()=>true),...(({crops,name,kind})=>({crops,name,kind}))(habitatAt(g,c.x,c.z)),soil:soilQuality(g,c.x,c.z)})});}
 // every war: who became whose enemy and what in the game did it; each campaign from its first scout to its end, with what it cost; and, twice a year, why each people is not at war.
+PEACE_LOG.made=(q,s)=>put({e:'treaty',y:at(),who:nm(q.to),from:nm(q.from),terms:Object.keys(q).filter(k=>['pay','tribute','town'].includes(k)).join('+')||'stop',stood:+s.toFixed(2)});
 HOSTILITY.seen=(a,b)=>put({e:'enemies',y:at(),t:a,who:nm(a),other:nm(b),by:(new Error().stack??'').split('\n').slice(2,9).map(l=>/at (?:Module\.|_?Game\.)?([\w.$]+) .*\/([\w-]+)\.ts/.exec(l)).filter(Boolean).map(m=>m[2]+'.'+m[1]).filter(x=>!/societyRelations/.test(x)).slice(0,4)});
 const campaigns=new Map();let asked=0;
 function wars2(s,before,now){
@@ -95,4 +97,4 @@ try{while(g.state.time<years*Y){
   flush();}
 }}catch(err){ended='error';put({e:'error',y:at(),text:String(err?.stack??err).slice(0,900)});}
 for(const u of g.state.units)if(u.team!==3&&u.hp>0)obit(g.state,u,'still living');
-put({e:'end',y:at(),why:ended,wallSeconds:Math.round((performance.now()-t0)/1000)});flush();
+put({e:'end',y:at(),why:ended,wallSeconds:Math.round((performance.now()-t0)/1000),halls:g.state.buildings.filter(b=>b.type==='townhall'&&b.hp>0&&b.pastTeams).map(b=>[...b.pastTeams,b.team])});flush();
