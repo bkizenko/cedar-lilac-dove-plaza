@@ -1,0 +1,12 @@
+scripts/save-always-opens.test.mjs
+scripts/save-roundtrip-legacy.test.mjs
+scripts/save3-repair.test.mjs
+scripts/bundle-smoke.test.mjs
+scripts/battle-field.test.mjs
+scripts/foragers.test.mjs
+scripts/trade-needs.test.mjs
+scripts/peoples-rise-fall.test.mjs
+scripts/herds-auto.test.mjs
+scripts/couples.test.mjs
+scripts/botanical-trees.test.mjs
+scripts/raider-bands.test.mjs
