@@ -21,12 +21,20 @@ export function townhall(c:C):Made{
  return E(0,px+.6,1.5);
 }
 /** A sanctuary in the people's own form: a deep hall and one or two towers, a court before it. */
+/** The forecourt of a sanctuary, laid out by its own town: a shade tree, a pair of lamps, a stone basin or an offering table, on one hand or the other. */
+function court(c:C){const {k,w,d}=c,x=k.pick([-1,1])*w*.40,z=d*.37,what=Math.floor(k.r()*4);
+ if(what===0)k.tree(x,z,0,2.5);else if(what===1)for(const s of [-1,1])k.lamp(s*w*.40,z,1.9);else if(what===2){k.cyl(M.base,1.1,.5,x,0,z,1,8,1.25);k.cyl('water',.95,.03,x,.49,z,1,8);}else{k.box(M.base,1.3,.7,.8,x,0,z,1);k.box(M.accent,1.4,.08,.9,x,.7,z,1);}
+}
 export function temple(c:C):Made{
+ if(c.civ!=='hanrei'&&c.civ!=='mekhari')court(c);
  const {k,w,d}=c,W=w*.56,D=d*.66,z=-d*.08,big=c.look==='medieval'?0:1,zf=z+D/2;
  if(c.civ==='kaaltun'||c.civ==='hanrei'||c.civ==='mekhari'||c.civ==='sahelan'){// one great body
   if(c.civ==='sahelan'){k.box(M.wall,w*.84,4.6,d*.56,0,0,z,2,undefined,[.96,.94]);for(let i=-1;i<=1;i++)tower(c,i*w*.27,zf-.2,w*.17,i?5.4:7.2);for(let i=0;i<6;i++)k.box(M.wall,.36,4.7,.4,-w*.38+i*w*.152,0,zf+.1,1,undefined,[.6,.6]);k.door(M.timber,M.trim,0,zf+.42,1.1,2.1);k.box(M.wall,w*.9,1.2,.2,0,0,d/2-.35,1);return E(0,zf+.8);}
   if(c.civ==='kaaltun'){k.box(M.base,w*.92,1.3,d*.66,0,0,-d*.13,2,undefined,[.94,.94]);k.box(M.base,w*.74,1.2,d*.52,0,1.28,-d*.14,2,undefined,[.92,.92]);tower(c,0,-d*.14,w*.34,4.8+big,{y:2.44});k.shape('wedge',M.trim,w*.26,2.6,d*.38,0,0,d*.27,2);for(const s of [-1,1])k.shape('wedge',M.accent,.3,2.8,d*.40,s*w*.145,0,d*.27,1);return E(0,d*.46,1.5);}
-  k.box(M.base,w*.9,.7,d*.86,0,0,0,2);const m=block(c,w*.62,d*.5,0,-d*.08,{y:.7,floors:1,gh:3.2,ground:{k:c.civ==='hanrei'?'paperScreen':'lattice',bay:1.3},base:false});void m;tower(c,0,-d*.08,w*.34,3.4+big*2.6,{y:.7+3.2+.9});
+  const side=k.pick([-1,1]),broad=k.rnd(.54,.66),high=k.rnd(-.4,.7);// no two towns lay out the court alike: a tree on one hand, a bell frame on the other
+  if(k.chance(.6))k.tree(side*w*.38,d*.02,.7,2.6);else for(const q of [-1,1])k.lamp(side*w*.38,d*.02+q*.9,2.1);
+  for(const q of [-1,1])k.box(M.timber,.16,2.1,.16,-side*w*.38+q*.6,.7,d*.02,1);k.box(M.roof,1.9,.2,1,-side*w*.38,2.75,d*.02,1);k.cyl(M.metal,.62,.85,-side*w*.38,1.92,d*.02,1,8,.4);
+  k.box(M.base,w*.9,.7,d*.86,0,0,0,2);const m=block(c,w*broad,d*.5,0,-d*.08,{y:.7,floors:1,gh:3.2,ground:{k:c.civ==='hanrei'?'paperScreen':'lattice',bay:1.3},base:false});void m;tower(c,0,-d*.08,w*.34,3.4+high+big*2.6,{y:.7+3.2+.9});
   for(const sx of [-1,1])tower(c,sx*w*.36,d*.26,w*.13,2.6,{y:.7});steps(c,w*.3,d*.43,3);return E(0,d*.46,1.3);
  }
  const domed=c.civ==='nilemark'||c.civ==='tigrane'||c.civ==='vedara'||c.civ==='steppan';
