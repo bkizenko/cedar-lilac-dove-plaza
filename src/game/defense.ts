@@ -16,6 +16,7 @@ import type {Unit,Building} from './types';
 import {UNITS,AGE_STAT,BUILDINGS} from './constants';
 import {supplyDrops,supplyApproach,supplyReached,type SupplyDrop} from './campAnchor';
 import {isDependent,reserveSeconds} from './settlement';
+import {snatchUp,timeFor} from './snatch';
 import {queueStandDown,withdrawingRaider,canReturnAfterDefense} from './demobilization';
 
 import {deferConstructionForDefense} from './constructionQueue';
@@ -380,7 +381,14 @@ export function emergencyResponse(g: Game, u: Unit, dt: number): boolean {
   if (!u.emergency) return false;
   // Re-evaluate recovery and coming of age even outside the hall radius.
   u.emergency.defending=fights;
-  if(u.emergency.defending&&foes.length&&u.type==='worker'&&!u.militia&&toolArm(u)?.kind==='hands'&&!weaponAvailable(g,u.team))void (equipWorkTool(g,u,'axe')??equipWorkTool(g,u,'pickaxe'));
+  if(u.emergency.defending&&foes.length&&u.type==='worker'&&!u.militia&&toolArm(u)?.kind==='hands'){
+    // A weapon from the store if there is time to fetch it; else a tool that is at hand there; else whatever lies about.
+    const near=foes.reduce((n,e)=>Math.min(n,Math.hypot(e.x-u.x,e.z-u.z)),Infinity),rack=weaponAvailable(g,u.team)&&near>=DEFENSE_RULES.armingDangerMetres?armingTarget(g,u):null;
+    if(!rack||!timeFor(Math.hypot(rack.spot.x-u.x,rack.spot.z-u.z),near)){
+      void (equipWorkTool(g,u,'axe')??equipWorkTool(g,u,'pickaxe'));
+      if(toolArm(u)?.kind==='hands'&&snatchUp(g,u,foes,dt))return true;
+    }
+  }
   if (foes.length) {u.emergency.until = g.state.time + 10;clearFor.delete(u);}
   // Called out, but there is nobody here to fight: after a breath the person goes back to work, and is not called out again at once for a scuffle elsewhere.
   else if(!byHorn.has(u)&&!horn&&u.emergency.until-g.state.time<=10&&u.emergency.rallyHall===undefined){
