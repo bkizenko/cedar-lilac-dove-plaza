@@ -1,12 +1,16 @@
 import * as THREE from 'three';
 import type {Game} from '../game/sim';
 import {wildPlantsEnabled,wildPlantVisual,WILD_PLANT_SPECIES,type WildPlantSpecies} from '../game/ecology';
+import {tuftFood,tuftLeaves,type TuftKind} from './cropTufts';
+/** Plants people may one day sow stand as a real stand of many, in the same shapes as in a patch. */
+const TUFT:Partial<Record<WildPlantSpecies,{kind:TuftKind;clumps:number;spread:number;tall:number}>>={'wild-grain':{kind:'grain',clumps:12,spread:1.5,tall:1.25},'wild-pulses':{kind:'pulses',clumps:9,spread:1.25,tall:.8},'wild-tubers':{kind:'tubers',clumps:8,spread:1.2,tall:.85}};
 function foliage(species:WildPlantSpecies){
- if(species==='wild-grain')return new THREE.ConeGeometry(.32,1.7,5).translate(0,.85,0);
+ const t=TUFT[species];if(t)return tuftLeaves(t.kind,t.clumps,t.spread,11).scale(1,t.tall,1);
  const g=new THREE.IcosahedronGeometry(species.includes('berries')?.8:.6,species.includes('berries')?1:0);
  return g.scale(1,species.includes('berries')?.7:species==='wild-pulses'?.6:.3,1).translate(0,species.includes('berries')?.55:species==='wild-pulses'?.35:.18,0);
 }
 function produce(species:WildPlantSpecies){
+ const t=TUFT[species];if(t)return tuftFood(t.kind,t.clumps,t.spread,11).scale(1,t.tall,1);
  if(species==='wild-grain')return new THREE.ConeGeometry(.13,.45,5);
  if(species==='wild-pulses')return new THREE.CapsuleGeometry(.1,.3,2,5);
  if(species==='wild-tubers')return new THREE.SphereGeometry(.24,5,4).scale(1,.5,.7);
@@ -25,7 +29,7 @@ export class WildPlantLayer{
   const capacity=Math.max(1,g.state.forage.length+32);
   this.group.name='seasonal-wild-plants';
   for(const species of WILD_PLANT_SPECIES){
-   const leaf=new THREE.InstancedMesh(foliage(species),new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,flatShading:true}),capacity),food=new THREE.InstancedMesh(produce(species),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.85,flatShading:true}),capacity);
+   const leaf=new THREE.InstancedMesh(foliage(species),new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,flatShading:!TUFT[species],side:TUFT[species]?THREE.DoubleSide:THREE.FrontSide}),capacity),food=new THREE.InstancedMesh(produce(species),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.85,flatShading:true}),capacity);
    leaf.name=`wild-plant-${species}`;food.name=`ripe-produce-${species}`;leaf.count=food.count=0;leaf.frustumCulled=food.frustumCulled=false;leaf.castShadow=true;leaf.receiveShadow=true;food.raycast=()=>{};this.meshes.set(species,{leaf,food});this.group.add(leaf,food);
   }
   scene.add(this.group);this.sync(g);
@@ -37,7 +41,7 @@ export class WildPlantLayer{
    if(!g.exploredAt(n.x,n.z))continue;const v=wildPlantVisual(g,n),pair=this.meshes.get(v.species)!,count=counts.get(v.species)!;
    if(count.leaf>=pair.leaf.instanceMatrix.count)continue;p.set(n.x,g.height(n.x,n.z),n.z);q.setFromAxisAngle(THREE.Object3D.DEFAULT_UP,(n.id*.61803398875)%(Math.PI*2));
    scale.setScalar(n.scale*v.leafScale);matrix.compose(p,q,scale);pair.leaf.setMatrixAt(count.leaf,matrix);pair.leaf.setColorAt(count.leaf++,color.set(v.leafColor));const ids=this.ids.get(v.species)??[];ids.push(n.id);this.ids.set(v.species,ids);
-   if(v.fruitScale>0&&count.food<pair.food.instanceMatrix.count){const height=v.species==='wild-grain'?1.65:v.species==='wild-pulses'?.55:v.species==='wild-tubers'?.08:v.species==='spring-greens'?.34:.9;p.y+=height*n.scale*v.leafScale;scale.setScalar(n.scale*v.fruitScale);matrix.compose(p,q,scale);pair.food.setMatrixAt(count.food,matrix);pair.food.setColorAt(count.food++,color.set(v.ripeColor));}
+   if(v.fruitScale>0&&count.food<pair.food.instanceMatrix.count){if(TUFT[v.species]){/* ears sit on their own stems: the same size as the leaves, thinner when little is left */scale.setScalar(n.scale*v.leafScale);}else{const height=v.species==='spring-greens'?.34:.9;p.y+=height*n.scale*v.leafScale;scale.setScalar(n.scale*v.fruitScale);}matrix.compose(p,q,scale);pair.food.setMatrixAt(count.food,matrix);pair.food.setColorAt(count.food++,color.set(v.ripeColor));}
   }
   for(const [species,pair]of this.meshes){const count=counts.get(species)!;for(const key of['leaf','food'] as const){const mesh=pair[key];mesh.count=count[key];mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;}}
  }

@@ -1,0 +1,17 @@
+/* Discovery: plants first tried in the ground, and new ways first tried by somebody. Uses the colours of the chosen interface. */
+.dc-plant{display:grid;gap:10px;margin:4px 0}
+.dc-story{margin:0;font-size:16px;line-height:1.35;color:var(--hw-text)}
+.dc-seasons{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;margin:0;padding:0;list-style:none;font-size:13px}
+.dc-seasons li{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;min-height:38px;padding:4px 2px;border-bottom:3px solid var(--hw-line);color:var(--hw-dim)}
+.dc-seasons .is-ripe{border-bottom-color:#d9b65a;color:var(--hw-text)}
+.dc-seasons .is-now{background:rgba(var(--hw-tint,255,246,224),.14);font-weight:700}
+.dc-signs,.dc-choose{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.dc-choose b{flex-basis:100%;font-size:16px}
+.dc-sign{display:grid;justify-items:center;gap:3px;min-width:52px;color:var(--hw-dim)}
+.dc-sign svg{width:26px;height:26px}
+.dc-sign small{font-size:13px;line-height:1.1;color:var(--hw-text)}
+.dc-sign.is-good svg{color:var(--hw-good)}.dc-sign.is-warn svg{color:var(--hw-warn)}.dc-sign.is-bad svg{color:var(--hw-bad)}
+.dc-grow{display:flex;align-items:center;gap:10px;font-size:17px}
+.dc-bar{flex:1;height:8px;border-radius:4px;background:rgba(var(--hw-tint,255,246,224),.2);overflow:hidden}
+.dc-bar i{display:block;height:100%;background:var(--hw-good)}
+.dc-have{display:inline-flex;align-items:center;gap:4px;font-weight:700;font-size:17px}

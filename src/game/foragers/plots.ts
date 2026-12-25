@@ -232,6 +232,24 @@ export function onSeedEvent(g:Game,ev:SocietyEvent){
  }
 }
 
+/** The player points at a wild stand: somebody free goes and brings some home. */
+export function gatherSeed(g:Game,nodeId:number,unitIds:readonly number[]=[]):SowReply{
+ const n=g.state.forage.find(n=>n.id===nodeId);if(!n?.cropCandidate||!g.exploredAt(n.x,n.z))return{accepted:false,reason:'Nothing to gather there'};if(n.amount<1)return{accepted:false,reason:`Not ripe yet: come back in ${RIPE_IN[n.cropCandidate]}`};
+ const u=unitIds.map(id=>hand(g,0,n,id)).find(Boolean)??hand(g,0,n);if(!u)return{accepted:false,reason:'Nobody is free'};g.interruptMission(u);u.job='food';u.jobLock=true;u.node=n;u.order='gather';u.gatherT=0;u.tx=n.x;u.tz=n.z;u.workReason=`Gathering ${plantName(g,n.cropCandidate,n.x,n.z)}`;g.invalidateRoute(u);g.workBoard.reset();return{accepted:true,reason:`${personName(u)} goes to gather`};
+}
+export const RIPE_IN:Record<CropKind,string>={grain:'late summer',pulses:'summer',tubers:'summer'};
+/** Where it stands with one plant, in one sentence of what really happened to these people. */
+export function seedStory(g:Game,kind:CropKind,team=0):string{
+ const l=cropLine(g,team,kind);if(!l)return '';const them=l.idea?.from!==undefined?g.tribe(l.idea.from)?.name??'neighbours':'neighbours';
+ if(l.works)return `${l.works.who??'Somebody'} was the first here to grow it.`;
+ if(l.fail&&!plotsOf(g,team).some(p=>p.kind===kind&&!p.spill&&!p.dead))return `The last try ${FAILED[l.fail.why]}. ${LEARNT[l.fail.why]}.`;
+ if(l.idea)return l.idea.how==='midden'?`${l.idea.who??'Somebody'} found it growing by our heap.`:l.idea.how==='saw'?`${l.idea.who??'Somebody'} saw ${them} grow it.`:l.idea.how==='came'?`${l.idea.who??'Somebody'} came from ${them} and knows it.`:`We heard how ${them} grow it.`;
+ return '';
+}
+export const plotNear=(g:Game,x:number,z:number,r=2.4)=>plotsOf(g).filter(p=>Math.hypot(p.x-x,p.z-z)<r&&(p.team===0?g.exploredAt(p.x,p.z):g.visibleAt(p.x,p.z))).sort((a,b)=>Math.hypot(a.x-x,a.z-z)-Math.hypot(b.x-x,b.z-z))[0];
+/** How it looks to somebody who stands beside it. */
+export function plotWord(p:Plot):string{return p.dead?'Dead':p.dug<1?'Being dug':p.grow<=.04?'Seed in the ground':p.grow<.3?'Shoots':p.grow<.86?'Growing':p.grow<1?'Nearly ripe':'Ripe';}
+
 /* ---------- the round of the year ---------- */
 const clock=new WeakMap<object,{grow:number;plan:number}>();
 /** The heap by the first camp: a band arrives with a bag of the wild seed it lives on, and some of it falls. */

@@ -19,10 +19,11 @@ import {isStoneCamp,stoneProgress} from '../../game/stoneStages';
 import type {FirstBuild} from '../firstHourGoals';
 import {useEffect,useLayoutEffect,useMemo,useRef,useState,type ReactNode} from 'react';
 import {SkillStrip} from './skillsCard';
+import {PlantCard} from '../discovery/PlantCard';
 import {PeaceActions,ConquestActions,type WarCommand} from './warActions';
 import {nerveOf} from '../../game/battle';
 import './fightPanel.css';
-import {FlaskConical,Minimize2,Landmark,Anchor,Flag,X,Pause,Play,Sun,Moon,Menu as MenuIcon,Hammer,Repeat,BookOpen,Crown,Home,Users,Heart,Swords,Package,Droplets,Snowflake,ClipboardList,Compass,Hand,Sword,Skull,Flame,Shield,Check,Info,Wheat,Axe,Pickaxe,Recycle,ChevronLeft,ChevronRight,Map as MapIcon,Bell,TriangleAlert,Footprints,Clock,Wrench,LayoutGrid,UserRound,Eye} from 'lucide-react';
+import {Sprout,FlaskConical,Minimize2,Landmark,Anchor,Flag,X,Pause,Play,Sun,Moon,Menu as MenuIcon,Hammer,Repeat,BookOpen,Crown,Home,Users,Heart,Swords,Package,Droplets,Snowflake,ClipboardList,Compass,Hand,Sword,Skull,Flame,Shield,Check,Info,Wheat,Axe,Pickaxe,Recycle,ChevronLeft,ChevronRight,Map as MapIcon,Bell,TriangleAlert,Footprints,Clock,Wrench,LayoutGrid,UserRound,Eye} from 'lucide-react';
 import type {Engine} from '@/game/engine';
 import {MusicChip} from './MusicControls';
 import {FoldHandle,FoldMin,useFold} from './fold';
@@ -349,7 +350,7 @@ export function SelectionCard({hud,engine,hallId=null,onOffer,onTownStores}:{hud
  if(!f.showPanel)return <FoldHandle f={f} icon={<UserRound size={24}/>}/>;
  const hp=sel.maxHp>0?Math.round(100*sel.hp/sel.maxHp):0;
  const person=sel.kind==='unit'||sel.kind==='units';
- const icon=sel.kind==='building'?(portrait(sel.type,48)??bldIcon(sel.type,40)):sel.kind==='resource'?(sel.type==='tree'?<RES_ICON.wood size={40}/>:sel.type==='fish'?bldIcon('dock',40):<RES_ICON.stone size={40}/>):sel.kind==='boat'?bldIcon('dock',40):<Users size={40}/>;
+ const icon=sel.kind==='building'?(portrait(sel.type,48)??bldIcon(sel.type,40)):sel.kind==='resource'?(sel.type==='tree'?<RES_ICON.wood size={40}/>:sel.type==='fish'?bldIcon('dock',40):sel.type==='forage'||sel.type==='plot'?<Sprout size={38}/>:<RES_ICON.stone size={40}/>):sel.kind==='boat'?bldIcon('dock',40):<Users size={40}/>;
  const own=sel.team===0;
  const selectedTown=engine?selectedTownHall(engine.game,sel):null;
  const townName=selectedTown===null||!engine?null:settlementOptions(engine.game).find(h=>h.hall===selectedTown)?.name;
@@ -374,7 +375,8 @@ export function SelectionCard({hud,engine,hallId=null,onOffer,onTownStores}:{hud
   {stats.length>0&&<div className="hw-sel-meta">{stats.map(s=><Stat key={s.k} icon={s.icon} value={s.value} label={s.label} tone={s.tone} className="hw-chip"/>)}</div>}
   {sel.kind==='unit'&&sel.skills&&<SkillStrip card={sel.skills}/>}
   {own&&sel.kind==='building'&&sel.type==='farm'&&sel.completed&&engine&&fireB&&!fire&&<SelectedFieldOrders key={fireB.id} engine={engine} field={fireB}/>}
-  {info&&selectedTown===null&&!(own&&(sel.type==='pen'||sel.type==='farm')&&sel.completed)&&<p className="hw-info">{sel.info}</p>}
+  {engine&&sel.kind==='resource'&&(sel.type==='forage'||sel.type==='plot')&&<PlantCard engine={engine}/>}
+  {info&&!!sel.info&&selectedTown===null&&!(own&&(sel.type==='pen'||sel.type==='farm')&&sel.completed)&&<p className="hw-info">{sel.info}</p>}
   {!direct&&!more&&own&&sel.kind==='building'&&sel.completed&&engine?.game.state.selBld&&(n=>n&&<p className="hw-info" role="status">{n}</p>)(eraNotes(engine.game,engine.game.state.selBld))}
   {tabs.length>1&&<div className="hw-ctx" role="tablist" aria-label="Orders">{tabs.map(t=><GameTooltip key={t.id} title={t.label}><button type="button" role="tab" aria-selected={ctx===t.id} aria-label={t.label} className={cx('hw-ctx-tab',ctx===t.id&&'is-on')} onClick={()=>setTab(t.id)}>{t.icon}<span>{t.label}</span></button></GameTooltip>)}</div>}
   {ctx==='work'&&engine&&engine.game.selectedUnits().some(u=>u.reserve)&&<button type="button" className="hw-btn-wide" title="Take up the arms they keep at home" onClick={()=>engine.soldierOrder('call-up')}><Swords size={24}/>Call up</button>}

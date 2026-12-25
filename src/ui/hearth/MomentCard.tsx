@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
-import {BookOpen,Compass,MapPin,ShieldAlert,X,Sunrise} from 'lucide-react';
+import {BookOpen,Compass,MapPin,ShieldAlert,X,Sunrise,Sprout,Wheat} from 'lucide-react';
 import type {Engine} from '@/game/engine';
 import {previewFind} from '@/game/explorationFinds';
 import {readMoments,startFeed,updateFeed,type Moment} from './momentFeed';
@@ -89,6 +89,8 @@ export function MomentCard({engine,blocked,openPanel,craft}:{engine:Engine;block
     <h3>{m.title}</h3><p>{noteBody(m)}</p></div>
    <div className="hw-moment-actions">
     <FieldNoteActions engine={engine} m={m} onDone={dismiss}/>
+    {m.seed&&<button type="button" className="hw-ctl-s hw-follow" onClick={()=>{void engine.dispatch({kind:'sow-plot',crop:m.seed!}).then(r=>{if(r.accepted){engine.presentationNotice(r.reason,4);dismiss();}engine.pushHud();}).catch(()=>{});}}><Sprout size={17}/>Try some in the ground</button>}
+    {m.field&&<button type="button" className="hw-ctl-s hw-follow" onClick={()=>{if(m.point)engine.focusMinimap(m.point.x,m.point.z);dismiss();engine.setPlacing('farm');}}><Wheat size={17}/>Lay out a field</button>}
     {m.craft&&<button type="button" className="hw-ctl-s" onClick={()=>{dismiss();craft();}}>Craft goods</button>}
     {m.panel&&<button type="button" className="hw-ctl-s hw-follow" onClick={()=>{dismiss();openPanel(m.panel!);}}>Open {m.panel==='halls'?'Halls':'Realm'}{m.expires!==undefined?' · '+Math.ceil(Math.max(0,m.expires-feed.time))+'s':''}</button>}
    </div>

@@ -1,10 +1,12 @@
 import type {Game} from '@/game/sim';
 import {harvestNote} from '../firstHarvest';
+import type {CropKind} from '@/game/types';
+import {cropName,FAILED,LEARNT,seedStory} from '@/game/foragers/plots';
 import {explorationFinds,type ExplorationFind} from '@/game/explorationFinds';
 import {achievementFact} from '@/game/achievementFacts';
 export type Moment={
  id:string;at:number;title:string;body:string;kind:'discovery'|'urgent'|'major'|'ordinary';
- find?:ExplorationFind;point?:{x:number;z:number};expires?:number;panel?:'halls'|'realm';craft?:boolean;silent?:boolean;
+ find?:ExplorationFind;point?:{x:number;z:number};expires?:number;panel?:'halls'|'realm';craft?:boolean;silent?:boolean;/** offer to try this plant in the ground */seed?:CropKind;/** offer to lay out the first field */field?:boolean;
 };
 const memory:Record<string,string>={
  FIRST_FIRE:'Your people have built their first hearth. Keep a supply of wood nearby.',
@@ -38,6 +40,7 @@ export function readMoments(g:Game,journal=true):Moment[]{
   const silent=key==='FIRST_FIELD'||key==='FIRST_FIRE'||(a.group==='Buildings'&&key!=='FIRST_BOAT');
   rows.push({id:'deed-'+key,at,silent,kind:major?'major':'ordinary',title:a.title,body:memory[key]??("Achieved · "+a.text),craft:['FIRST_POT','FIRST_COAT','FIRST_LEATHER','FIRST_WOOL_CLOTH'].includes(key)});
  }
+ rows.push(...seedMoments(g));
  for(const r of s.realm?.reports??[]){
   // Volunteer decisions have their own dedicated countdown and buttons.
   if(!journal&&r.cause==='settlements:volunteers')continue;
@@ -47,6 +50,17 @@ export function readMoments(g:Game,journal=true):Moment[]{
   rows.push({id:'report-'+r.id,at:r.at,title:r.severity==='alarm'?'Village report':halls?'A hall needs your answer':'A decision awaits',body:r.text,kind:'urgent',expires:r.expiresAt,point:r.jump,panel:halls?'halls':'realm'});
  }
  return rows.sort((a,b)=>b.at-a.at);
+}
+/** What the people found out about plants, each told once: it grows by the heap, a try went wrong, the first harvest of their own. */
+export function seedMoments(g:Game):Moment[]{
+ const out:Moment[]=[],lines=g.state.foragers?.crops?.[0],known=g.tribe(0)?.cultivated??[];
+ for(const kind of ['grain','pulses','tubers'] as const){
+  const l=lines?.[kind];if(!l)continue;const first=!known.length||known[0]===kind,name=cropName(g,0,kind);
+  if(l.idea)out.push({id:`seed-idea-${kind}`,at:l.idea.at,kind:first?'major':'ordinary',title:l.idea.how==='midden'?`Look: ${name}, by our own heap`:`A new plant to grow: ${name}`,body:l.idea.how==='midden'?`${l.idea.who??'Somebody'} found it coming up where it was spilled. Would it grow if we put it in the ground?`:seedStory(g,kind),point:l.idea,...(known.includes(kind)?{}:{seed:kind})});
+  if(l.fail)out.push({id:`seed-fail-${kind}-${Math.round(l.fail.at)}`,at:l.fail.at,kind:first&&!l.works?'major':'ordinary',title:`The ${name} ${FAILED[l.fail.why]}`,body:`${LEARNT[l.fail.why]}.`,point:l.fail});
+  if(l.works)out.push({id:`seed-works-${kind}`,at:l.works.at,kind:first?'major':'ordinary',title:`We can grow ${name}`,body:`${l.works.who??'Somebody'} put a few handfuls in the ground and reaped many. Now it can be a field.`,point:l.works,...(first&&!g.state.buildings.some(b=>b.team===0&&b.type==='farm'&&b.hp>0)?{field:true}:{})});
+ }
+ return out;
 }
 export const NEWS_TIMING={milestone:6,cooldown:90,urgent:12} as const;
 export type Feed={seen:Set<string>;queue:Moment[];remaining:number;cooldown:number;time:number};

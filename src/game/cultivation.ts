@@ -10,7 +10,7 @@ import {calendar,crop,isDependent,reserveSeconds} from "./settlement";
 import {beginExpedition} from "./journeys";
 import {reasonToSow,trialEase,trialReserve} from './foragers/tending';
 import {lifeEvent} from "./communities";
-import {cropLine,plotOfUnit,plotsOf,plotsOn,plotWorkAI,sowPlot,spillSeed} from "./foragers/plots";
+import {cropName,plotOfUnit,plotsOf,plotsOn,plotWorkAI,sowPlot,spillSeed} from "./foragers/plots";
 
 export const CROP_TRIAL_RULES={maximumPeople:3,workFractions:[1,.45,.25]}as const;
 export const CROPS:CropKind[]=["grain","pulses","tubers"];
@@ -126,6 +126,11 @@ export function deliverSamples(g:Game,u:Unit){
 export function cultivationStep(g:Game,team=0):string{
   const t=g.tribe(team);
   if(t.cultivated?.length)return 'A crop is known: place a field (Build, Food tab).';
+  if(plotsOn(g)&&!t.cropTrial){
+   const p=plotsOf(g,team).filter(p=>!p.spill&&!p.dead).sort((a,b)=>b.grow-a.grow)[0];if(p)return p.grow>=1?`The ${cropName(g,team,p.kind)} is ripe: somebody goes to reap it.`:`${cropName(g,team,p.kind)[0].toUpperCase()+cropName(g,team,p.kind).slice(1)} is in the ground. Reap it, and you know how to make a field.`;
+   const have=CROPS.find(k=>(t.cropSamples?.[k]||0)>=2);if(have)return `You have ${cropName(g,team,have)} at home: click a wild plant and try some in the ground.`;
+   return 'Gather a wild food plant and bring some home, then try it in the ground.';
+  }
   const place=cropTrialWorkplace(g,team)?.kind==='camp'?'camp seed patch':'hearth';
   if(t.cropTrial)return `A seed trial is running (${Math.floor(100*t.cropTrial.progress/Math.max(1,t.cropTrial.duration))}%): an adult must keep working at the ${place}. Fields open when it finishes.`;
   const ready=CROPS.find(k=>(t.cropSamples?.[k]||0)>=4);
@@ -141,7 +146,7 @@ export function warnFieldSpread(g:Game){
 }
 export function cultivationIssue(g:Game,team=0){
   if(g.tribe(team).cultivated?.length)return null;
-  return `No field yet: you must test a crop first. ${cultivationStep(g,team)}`;
+  return plotsOn(g)?`Nobody here has grown a plant yet. ${cultivationStep(g,team)}`:`No field yet: you must test a crop first. ${cultivationStep(g,team)}`;
 }
 /** A settlement uses its primary completed hearth; a nomadic household uses
  * its real finite communal cache. Neither choice creates architecture or stock. */

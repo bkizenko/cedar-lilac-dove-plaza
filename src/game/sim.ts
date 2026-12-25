@@ -97,7 +97,7 @@ import {soldierHeart} from './eras/shared/state';
 import {governanceJobMul,governanceDmgMul,advanceGovernance} from './governance';
 import {practiceBuilder,PRACTICE_BUILDER_RULES} from './autoLabour';
 import {isStoneCamp,stoneProgress,updateStoneStage,updateStoneStages} from './stoneStages';
-import {FLINT_WORDS,flintGround,flintOpen,placeFlint,tickFlint} from './flint';import {ensureForagersState} from './foragers/index';import {foragersOn,notePicked} from './foragers/state';import {leaveCamp,seasonCampAI} from './foragers/camps';import {reasonToSow,trialReserve,tendWhilePicking} from './foragers/tending';import {wayNext} from './foragers/ways';
+import {FLINT_WORDS,flintGround,flintOpen,placeFlint,tickFlint} from './flint';import {ensureForagersState} from './foragers/index';import {foragersOn,notePicked} from './foragers/state';import {cropName,plantName,plotsOn} from './foragers/plots';import {leaveCamp,seasonCampAI} from './foragers/camps';import {reasonToSow,trialReserve,tendWhilePicking} from './foragers/tending';import {wayNext} from './foragers/ways';
 import {serveBatchOrders} from './batchOrders';
 import {enableSkillModel,advanceSkillDay,gatherSkillStep,personSkillCard,villageSkillCard,recordPractice} from './skillRuntime';
 import {bracedFront,mountedApproach,skirmishStep,strikeRecovery} from './combatSpacing';
@@ -446,6 +446,7 @@ const NAV_PER_PERSON_SECOND = .125, NAV_LIMIT = 48, NAV_PATIENCE = 1.5;
 const struckAt=new WeakMap<Unit,{b:Building;at:number}>();
 /** metres a second: slow enough to follow with the eye */
 const ARROW_SPEED=26;
+const cap1=(s:string)=>s[0].toUpperCase()+s.slice(1);
 export class Game {
   testMode = false;
   /** A field with only soldiers on it (/?sandbox=battle): the fighting rules run, village life does not. Never saved, never set in a village. */
@@ -485,7 +486,7 @@ export class Game {
   territory = new Uint8Array(FOW * FOW);
   territoryStrength = new Float32Array(FOW * FOW);
   selectedResource: ResourceNode | null = null;
-  selectedWaterReach: WaterReach | null = null;
+  selectedWaterReach: WaterReach | null = null;/** a patch of seed the player is looking at */selectedPlotId: number | null = null;
   selectedCritter: Critter | null = null;
   /** Every animal in the current selection (a drag box can hold many, wild or penned); selectedCritter is the one whose panel shows. */
   selectedCritters: Critter[] = [];
@@ -2198,7 +2199,7 @@ export class Game {
     this.selectedBoat = null;
     this.selectedForeignBoat = null;
     this.selectedResource = null;
-    this.selectedWaterReach = null;
+    this.selectedWaterReach = null;this.selectedPlotId=null;
     this.selectedCritter = null;this.selectedCritters = [];
     for (const u of this.state.units) u.selected = false;
     for (const b of this.state.buildings) b.selected = false;
@@ -2402,7 +2403,7 @@ export class Game {
   commitCommunityState(next:GameState){
     restoreReportedDeaths(next.units,this.state.units);
     this.state=next;this.paths.clear();this.approachCache=new WeakMap();this.approachHistory=new WeakMap();this.workBoard=new WorkBoard();
-    this.selectedResource=null;this.selectedWaterReach=null;this.selectedCritter=null;this.selectedCritters=[];this.selectedBoat=null;this.rebuildWalk();workRuntime(this);
+    this.selectedResource=null;this.selectedWaterReach=null;this.selectedPlotId=null;this.selectedCritter=null;this.selectedCritters=[];this.selectedBoat=null;this.rebuildWalk();workRuntime(this);
   }
 
   interruptMission(u:Unit,reason?:'defense-return') {
@@ -7594,14 +7595,15 @@ export class Game {
     if(!units.length&&!this.state.selBld&&this.selectedWaterReach){
       selection={name:this.selectedWaterReach.kind==='river'?'River reach':'Lake shore',info:'Local fish and clay',hp:0,maxHp:1,kind:'resource',type:'waterReach'};
     }
+    if(!units.length&&!this.state.selBld&&this.selectedPlotId!==null){const p=this.state.foragers?.plots?.find(p=>p.id===this.selectedPlotId);if(!p)this.selectedPlotId=null;else selection={name:cap1(cropName(this,p.team,p.kind)),info:'',hp:Math.round(100*p.health),maxHp:100,kind:'resource',type:'plot'};}
     if(!units.length&&!this.state.selBld&&this.selectedResource){
       const n=this.selectedResource;
       const fish=n.kind==="fish";
       const count=fish?Math.floor(n.amount):Math.ceil(n.amount);
       const recovery=fish?fishRecoveryEstimateSeconds(this,n):0;
       selection={
-        name:fish?"Fishing ground":n.kind==="gold"?"Native gold deposit":n.kind==="flint"?FLINT_WORDS[flintGround(n)].name:n.cropCandidate?CROP_NAMES[n.cropCandidate]:n.kind==="tree"?"Tree":n.kind,
-        info:fish?(recovery?`Resting · about ${recovery} game seconds to the next fish at current conditions`:
+        name:fish?"Fishing ground":n.kind==="gold"?"Native gold deposit":n.kind==="flint"?FLINT_WORDS[flintGround(n)].name:n.cropCandidate?(plotsOn(this)?cap1(plantName(this,n.cropCandidate,n.x,n.z)):CROP_NAMES[n.cropCandidate]):n.kind==="tree"?"Tree":n.kind,
+        info:n.cropCandidate&&plotsOn(this)?'':fish?(recovery?`Resting · about ${recovery} game seconds to the next fish at current conditions`:
           "Select a resident and right-click the ground to fish from a reachable bank"):
           `Selected · ${count} remaining${n.kind==="gold"?" · Mine gold to haul nuggets to stores for trade":n.kind==="flint"?" · "+FLINT_WORDS[flintGround(n)].info:""}${n.cropCandidate?" · gather to bring samples home":""}${isRockFace(n)?` · ${faceCrew(this,n)} of ${facePlaces(this,n,0)} places taken`:""}`,
         hp:fish?count:n.amount,maxHp:Math.max(1,n.maxAmt),kind:"resource",
