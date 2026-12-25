@@ -1,5 +1,7 @@
 # Continue Hearthwild here
 
+**Dec 25 · Post-raid food work was already delivering.** [Native replay and raw-food receipt](playtests/defense-raw-food-dec25/README.md). The former defender delivered 32 raw meat at second 53.7 after strict Continue and spear return. The journal now records physical raw-meat deliveries, with ready food counted by its existing separate receipt. Next trace the missing hearth and the original cooking replay. C00 open, 37/98.
+
 **Dec 25 · Warehouse lost after weapon return.** [Native capture and strict reload](playtests/defense-captured-cache-dec25/README.md). A friendly warehouse took the spear, then changed hands before the finished cordage arrived. The batch now waits with the same maker until it can reach friendly storage. The original cooking checkpoint still needs the Mac fixture. C00 open, 37/98.
 
 **Dec 25 · Release candidate checked in isolation.** [Exact build, save and battle evidence](playtests/release-882-cloud-dec25/README.md) for `882e02df`. The Node 22 local build and 82 focused tests passed. Fresh Chromium saved and continued at the same clock. The battle opening left 6 of 48 friendly centers under the group controls. Claude has the repro. Mac campaign and Lab copies, 8126 publication and M1 measurements remain open. Resume C00 at the original cooking checkpoint or the captured-warehouse reroute with the same paid batch. C00 open, 37/98.
