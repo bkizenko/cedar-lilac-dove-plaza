@@ -30,5 +30,5 @@ test('stray: wedged between two of our own houses a person squeezes out',()=>{
 });
 test('stray: a stone on a steep bank off the map is climbed to; a thing nobody can get at is left alone by the whole people for a while',()=>{
  const {g,u}=field(1,(x)=>4+Math.max(0,Math.min(12,(x-20)*1.7)));assert.equal(g.walkable(24,0),false);Object.assign(u,{tx:24,tz:0});assert.equal(step(g,u,60,()=>Math.hypot(u.x-24,u.z)<.8)==='time',false,`${u.x},${u.z}`);assert.ok(Math.hypot(u.x-24,u.z)<1.2);
- assert.equal(nodeShunned(g,1,77),false);shunNode(g,1,77,5);shunNode(g,1,77,5);assert.equal(nodeShunned(g,1,77),false,'one alone may have come from a bad side');shunNode(g,1,77,6);assert.equal(nodeShunned(g,1,77),true);assert.equal(nodeShunned(g,2,77),false);g.state.time+=STRAY.shunSeconds+1;assert.equal(nodeShunned(g,1,77),false);
+ assert.equal(nodeShunned(g,1,77),false);shunNode(g,1,77,5);shunNode(g,1,77,5);assert.equal(nodeShunned(g,1,77),false,'one alone may have come from a bad side');shunNode(g,1,77,6);assert.equal(nodeShunned(g,1,77),true);assert.equal(nodeShunned(g,2,77),false);shunNode(g,1,78,5,true);assert.equal(nodeShunned(g,1,78),true,'a tree on a cliff stays there');g.state.time+=STRAY.shunSeconds+1;assert.equal(nodeShunned(g,1,77),false);
 });

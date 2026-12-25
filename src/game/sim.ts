@@ -5609,7 +5609,7 @@ export class Game {
         u.tx = spot.x;
         u.tz = spot.z;
         if (this.steer(u, dt) && !atSurface()) {
-          u.blockedTask = node.id;shunNode(this,u.team,node.id,u.id);
+          u.blockedTask = node.id;shunNode(this,u.team,node.id,u.id,!("w" in node)&&!("species" in node)&&!this.walkable(node.x,node.z));
           u.retryWorkAt = this.state.time + 60;
           u.node = null;
           u.order = u.carry>0?"return":"idle";

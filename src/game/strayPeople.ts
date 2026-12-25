@@ -8,7 +8,7 @@ import type {Game} from './sim';
 import type {Unit} from './types';
 import {leaveCamp} from './foragers/camps';
 import {isHerding,stopHerding} from './commons';
-export const STRAY={/** seconds without getting two and a half metres away */climbAfter:8,letGoAfter:25,/** a herd that keeps to the far side of a cliff, or pasture nobody gets nearer to */chaseAfter:40,metres:2.5,/** cells: smaller is a pocket, and ground worth climbing to is at least this large */pocket:160,open:500,climbMetres:34,climbPace:.45,climbSeconds:40,squeezeAfter:25,squeezeMetres:7,rest:20,/** a place no path leads to is left alone this long */shunSeconds:240,shunCell:16} as const;
+export const STRAY={/** seconds without getting two and a half metres away */climbAfter:8,letGoAfter:25,/** a herd that keeps to the far side of a cliff, or pasture nobody gets nearer to */chaseAfter:40,metres:2.5,/** cells: smaller is a pocket, and ground worth climbing to is at least this large */pocket:160,open:500,climbMetres:34,climbPace:.45,climbSeconds:40,squeezeAfter:25,squeezeMetres:7,rest:20,/** a place no path leads to is left alone this long */shunSeconds:240,shunCell:16,cliffSeconds:1500} as const;
 const R=STRAY;
 type Way={x:number;z:number;until:number;squeeze?:true};
 type Stay={x:number;z:number;since:number;last:number;climb?:Way;nextClimb:number;dropped?:number};
@@ -63,7 +63,7 @@ export const noPathThere=(g:Game,team:number,p:{x:number;z:number})=>(shunned.ge
 /** One thing nobody could get at (a stone on a ledge, a workplace built in): the whole people leaves it alone for a while, not only the one who tried. */
 const nodeKey=(team:number,id:number)=>`n${team}:${id}`;
 /** The second person who fails, not the first: one alone may have come from a bad side. */
-export function shunNode(g:Game,team:number,id:number,by:number){let m=shunned.get(g.state);if(!m)shunned.set(g.state,m=new Map());const k=nodeKey(team,id),first=firstTry.get(g.state)??new Map<string,{by:number;at:number}>(),was=first.get(k);firstTry.set(g.state,first);if(!was||was.by===by||g.state.time-was.at>R.shunSeconds){first.set(k,{by,at:g.state.time});return;}first.delete(k);m.set(k,g.state.time+R.shunSeconds);}
+export function shunNode(g:Game,team:number,id:number,by:number,/** a tree or stone on ground that is shut on the map: it will not move, so once is enough and for long */fixed=false){let m=shunned.get(g.state);if(!m)shunned.set(g.state,m=new Map());const k=nodeKey(team,id);if(fixed){m.set(k,g.state.time+R.cliffSeconds);return;}const first=firstTry.get(g.state)??new Map<string,{by:number;at:number}>(),was=first.get(k);firstTry.set(g.state,first);if(!was||was.by===by||g.state.time-was.at>R.shunSeconds){first.set(k,{by,at:g.state.time});return;}first.delete(k);m.set(k,g.state.time+R.shunSeconds);}
 const firstTry=new WeakMap<Game['state'],Map<string,{by:number;at:number}>>();
 export const nodeShunned=(g:Game,team:number,id:number)=>(shunned.get(g.state)?.get(nodeKey(team,id))??-1)>g.state.time;
 /** Nothing leads there: let it go. Orders the player gave by hand, traders with goods, envoys and soldiers keep theirs. */
