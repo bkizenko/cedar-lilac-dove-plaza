@@ -4,9 +4,11 @@ import { readFileSync } from 'node:fs';
 import { decodeGame, validateGameSnapshotForWrite } from '../src/game/persistence.ts';
 import { findPath } from '../src/game/navigation.ts';
 import { isDependent } from '../src/game/settlement.ts';
+import { productionFoodOutputs } from '../src/game/production.ts';
 import { raidReadiness } from '../src/game/raiders.ts';
 import { soundDefenseHorn } from '../src/game/defense.ts';
 import { withdrawingRaider } from '../src/game/demobilization.ts';
+import { traceDefenseCargo } from './defense-cargo.mjs';
 import { traceInterruption } from './defense-interruption.mjs';
 import { traceDefenseWork } from './defense-work-trace.mjs';
 import { traceDefenseWait } from './defense-grow.mjs';
@@ -120,6 +122,7 @@ g.observeDefenseKit = (action, u, store) => {
 // Observe only the synthetic raiders. Include changes to targets and
 // damage so a move order cannot be confused with an actual breach.
 const attackers = new Map();
+const cargo = process.argv.includes('--cargo') ? traceDefenseCargo(g, trace.episodes, emit) : null;
 const interruption = process.argv.includes('--interruption') ? traceInterruption(g, emit, 3873, 5608) : null;
 function observeRetreats() {
   for (const [u, previous] of attackers) {
@@ -159,6 +162,7 @@ function drive(seconds, done) {
     const at = s.time;
     g.step(0.25);
     trace.observe();
+    cargo?.observe();
     observeRetreats();
     interruption?.observe();
     assert.deepEqual(g.simulationErrors, []);
@@ -187,6 +191,9 @@ function exitSite(x, z) {
   }
   throw Error('no reachable return point');
 }
+// Retain every casualty for the final assertion, even if the next wave has
+// none. Keep observing the other workers after unrelated losses.
+const losses = [];
 function attack() {
   assert.ok(!s.raidCampaign?.active);
   g.updateVision();
@@ -201,6 +208,7 @@ function attack() {
     people: s.units.filter((u) => u.team === 0 && u.hp > 0 && !isDependent(g, u)).map((u) => u.id),
     sites: s.buildings.filter((b) => b.team === 0 && g.finished(b)).map((b) => b.id),
   };
+  const original = new Map([...s.units, ...s.buildings].filter((e) => e.team === 0).map((e) => [e.id, e]));
   const foes = halls.map((h, i) => {
     const { x, z } = sites[i],
       e = g.spawnUnit('spearman', x, z, 3);
@@ -214,9 +222,24 @@ function attack() {
   g.updateVision();
   for (const h of halls) emit({ hall: h.id, time: s.time, horn: soundDefenseHorn(g, h.id) });
   const closed = drive(90, () => !s.raidCampaign.active);
-  assert.ok(s.raidCampaign.loss === 0, 'residents or buildings lost');
   const results = foes.map((e) => ({ id: e.id, hp: e.hp, retreat: withdrawingRaider(e) }));
   emit({ wave: s.raidWave, time: s.time, closed, results, loss: s.raidCampaign.loss });
+  if (s.raidCampaign.loss !== 0) {
+    const missing = (ids, current) =>
+      ids
+        .filter((id) => !current.some((e) => e.id === id && e.team === 0 && e.hp > 0))
+        .map((id) => {
+          const { type, team, hp, x, z, workReason } = original.get(id);
+          return { id, type, team, hp, x, z, workReason };
+        });
+    const loss = {
+      wave: s.raidWave,
+      lostResidents: missing(s.raidCampaign.people, s.units),
+      lostSites: missing(s.raidCampaign.sites, s.buildings),
+    };
+    losses.push(loss);
+    emit(loss);
+  }
   assert.ok(
     closed && foes.every((e) => e.hp < e.maxHp * 0.32 && (e.hp <= 0 || withdrawingRaider(e))),
     'incomplete defense',
@@ -231,6 +254,27 @@ emit({
 try {
   interruption?.observe();
   for (let i = 0; i < 2; i++) {
+    // Vary only the time of the attack, after the fixed first recovery window.
+    // Do not create food, choose a worker, move a weapon or force a loan.
+    if (i === 1 && process.argv.includes('--during-meal')) {
+      const meals = () =>
+        (s.production?.projects ?? []).filter(
+          (p) =>
+            p.team === 0 &&
+            p.phase === 'working' &&
+            p.progress > 0 &&
+            Object.entries(productionFoodOutputs(p)).some(
+              ([kind, n]) => kind !== 'grain' && kind !== 'fish' && n > 0,
+            ),
+        );
+      const wave = s.raidWave;
+      assert.ok(drive(120, () => meals().length > 0), 'no meal in progress before the second wave');
+      assert.equal(s.raidWave, wave, 'another band set out while waiting for a meal');
+      emit({
+        at: s.time,
+        meals: meals().map(({ id, recipe, actorId, progress }) => ({ id, recipe, actorId, progress })),
+      });
+    }
     const start = trace.episodes.length;
     attack();
     const wave = s.raidWave;
@@ -251,7 +295,8 @@ try {
       delivered: rows.filter((r) => r.stop === 'local delivery').map((r) => r.actor),
     });
     assert.deepEqual(pending, [], 'still standing down after 120 seconds');
-    assert.ok(rows.length && rows.every((r) => r.returned), 'outstanding loans at end of wave');
+    assert.ok(rows.length, 'no new weapon loan in this wave');
+    assert.ok(rows.every((r) => r.returned), 'outstanding loans at end of wave');
     assert.ok(
       rows.some((r) => r.batch?.deliveredAt >= r.returned.time || r.receipt?.at >= r.returned.time),
       'no production or gathering receipt for wave',
@@ -262,15 +307,20 @@ try {
   if (process.argv.includes('--follow-work')) {
     const wave = s.raidWave;
     const start = s.time;
-    const delivered = drive(180, () => trace.episodes.some((r) => r.stop === 'local delivery'));
+    const hasReceipt = () => trace.episodes.some((r) => r.stop === 'local delivery');
+    // With cargo diagnostics, follow the other workers for the full interval too.
+    drive(180, cargo ? () => false : hasReceipt);
+    const delivered = hasReceipt();
     emit({ followWork: true, start, end: s.time, delivered, wave: s.raidWave });
     assert.equal(s.raidWave, wave, 'unexpected raid in follow-up');
   }
 } finally {
+  cargo?.finish();
   interruption?.finish();
   stopWait();
   trace.finish();
 }
+assert.deepEqual(losses, [], 'residents or buildings lost');
 assert.ok(trace.episodes.length, 'no loans observed');
 assert.ok(
   trace.episodes.every(
@@ -303,5 +353,5 @@ assert.ok(
     (r) =>
       r.batch?.deliveredAt >= r.returned.time && Object.values(r.batch.readyFood ?? {}).some((n) => n > 0),
   ),
-  'no ready food delivered',
+  'no interrupted batch delivered ready food by its original maker',
 );
