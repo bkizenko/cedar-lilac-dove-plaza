@@ -1,0 +1,7 @@
+scripts/save-always-opens.test.mjs
+scripts/save-reports.test.mjs
+scripts/bundle-smoke.test.mjs
+scripts/battle-field.test.mjs
+scripts/raider-bands.test.mjs
+scripts/trade-needs.test.mjs
+scripts/foragers.test.mjs
