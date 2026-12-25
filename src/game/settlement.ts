@@ -435,12 +435,12 @@ export class WorkBoard {
       }
     return best;
   }
-  /** In a crowd with nothing on offer, everybody asking again every second is most of the work of the world. A large and fed people asks a little less often: up to two seconds of village time later, a moment nobody can see at the speeds such a town is played. */
+  /** In a crowd with nothing on offer, everybody asking again every second is most of the work of the world. In a world of many hundreds a fed people asks a little less often: up to two seconds of village time later, a moment nobody can see at the speeds such a town is played. */
   assignIdle(g:Game,u:Unit){
     const before=u.workCheckAt;this.assign(g,u);
     if(u.order!=='idle'||u.workCheckAt===before||u.workCheckAt===undefined||u.jobLock)return;
-    const pop=crewRoll(g,u.team)?.pop??0;if(pop<=200||onceAStep(g,'fed',u.team,()=>reserveSeconds(g,u.team))<240)return;
-    u.workCheckAt+=Math.min(2,(pop-200)/300);
+    const world=g.state.units.length,pop=crewRoll(g,u.team)?.pop??0;if(world<=250||pop<=40||onceAStep(g,'fed',u.team,()=>reserveSeconds(g,u.team))<240)return;
+    u.workCheckAt+=Math.min(2,(world-250)/250);
   }
   /** FAM13: cells in the walk region holding (x,z) (0 when it holds none); counted once per navigation revision. */
   componentCells(g: Game, x: number, z: number) {

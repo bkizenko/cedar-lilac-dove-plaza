@@ -63,6 +63,18 @@ export function searchesFromRoll(g:Game,u:Unit):{adults:number;food:number;wood:
  if(s.last)follow(s.last);follow(u);s.last=u;const own=s.quests.get(u);
  return{adults:s.adults,food:s.out[1]-(own===1?1:0),wood:s.out[2]-(own===2?1:0),stone:s.out[3]-(own===3?1:0)};
 }
+/** How many grown hands gather each thing, told the same way. The asker is left out of the gatherers, but counted among the hands. */
+type Gather={workers:number;by:Map<string,number>;jobs:Map<Unit,string>;last:Unit|null};
+export function gatherersFromRoll(g:Game,u:Unit):{workers:number;at:(job:string)=>number;notFood:number}|null{
+ if(!tallies.has(g))return null;
+ const jobOf=(p:Unit)=>p.order==='gather'&&p.job?p.job:'';
+ const s=onceAStep<Gather>(g,'gatherers',u.team,()=>{const s:Gather={workers:0,by:new Map(),jobs:new Map(),last:null};
+  for(const p of countOf(g)!.teams.get(u.team)??[]){if(!(p.hp>0)||p.type!=='worker'||p.maturesAt!==undefined&&p.maturesAt>g.state.time)continue;s.workers++;const j=jobOf(p);s.jobs.set(p,j);s.by.set(j,(s.by.get(j)??0)+1);}
+  return s;});
+ const follow=(p:Unit)=>{const old=s.jobs.get(p);if(old===undefined)return;const now=jobOf(p);if(now!==old){s.by.set(old,(s.by.get(old)??1)-1);s.by.set(now,(s.by.get(now)??0)+1);s.jobs.set(p,now);}};
+ if(s.last)follow(s.last);follow(u);s.last=u;const own=s.jobs.get(u),at=(job:string)=>(s.by.get(job)??0)-(own===job?1:0);
+ return{workers:s.workers,at,notFood:s.workers-(s.by.get('')??0)-(s.by.get('food')??0)-(own&&own!=='food'?1:0)};
+}
 /** Fill `crew` for the person now choosing: everyone else's trades, with the job the last asker took. */
 export function crewFromRoll(g:Game,crew:CrewCount,team:number){
  const r=crewRoll(g,team);if(!r)return false;

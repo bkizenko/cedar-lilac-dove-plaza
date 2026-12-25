@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {beginCrewCount,endCrewCount,searchesFromRoll,crewRoll,crewFromRoll,peopleByTeam,practiceBuilder,registerPracticeBuilderPicker} from '../src/game/practiceBuilderRegistry.ts';
+import {beginCrewCount,endCrewCount,searchesFromRoll,gatherersFromRoll,crewRoll,crewFromRoll,peopleByTeam,practiceBuilder,registerPracticeBuilderPicker} from '../src/game/practiceBuilderRegistry.ts';
 // One count a step must say what counting everybody anew would say, for every people, while jobs are being handed out.
 function crowd(n){let s=7;const roll=k=>(s=(Math.imul(s,1664525)+1013904223)>>>0)%k;const jobs=['wood','stone','food',null],orders=['gather','gather','idle','build'];
  const units=Array.from({length:n},(_,i)=>({id:i+1,team:roll(4),hp:roll(9)?10:0,type:roll(12)?'worker':'leader',militia:!roll(9),maturesAt:roll(6)?undefined:roll(2)?50:500,order:orders[roll(4)],job:jobs[roll(4)]}));
@@ -26,4 +26,11 @@ test('search parties are followed as people set out and come back',()=>{
  for(const u of g.state.units){let adults=0,food=0,wood=0,stone=0;for(const p of g.state.units){if(p.team!==u.team||p.hp<=0)continue;if(p.type==='worker'&&!(p.maturesAt>g.state.time))adults++;if(p===u||p.order!=='explore')continue;if(p.searchJob==='food'||p.searchJob==='hunt')food++;else if(p.searchJob==='wood')wood++;else if(p.searchJob==='stone')stone++;}
   assert.deepEqual(searchesFromRoll(g,u),{adults,food,wood,stone});if(roll(2)){u.order=orders[roll(3)];u.searchJob=jobs[roll(5)];}}
  endCrewCount(g);assert.equal(searchesFromRoll(g,g.state.units[0]),null);
+});
+test('gatherers of every kind are followed as jobs change hands',()=>{
+ const {g,roll}=crowd(300),jobs=['wood','stone','copper','iron','food',null],orders=['gather','gather','idle','build'];
+ beginCrewCount(g);
+ for(const u of g.state.units){let workers=0,notFood=0;const by={};for(const p of g.state.units){if(p.team!==u.team||p.hp<=0||p.type!=='worker'||p.maturesAt>g.state.time)continue;workers++;if(p===u||p.order!=='gather'||!p.job)continue;by[p.job]=(by[p.job]??0)+1;if(p.job!=='food')notFood++;}
+  const r=gatherersFromRoll(g,u);assert.deepEqual([r.workers,r.notFood,...jobs.slice(0,5).map(j=>r.at(j))],[workers,notFood,...jobs.slice(0,5).map(j=>by[j]??0)]);if(roll(2)){u.order=orders[roll(4)];u.job=jobs[roll(6)];}}
+ endCrewCount(g);
 });

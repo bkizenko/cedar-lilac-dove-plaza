@@ -1,4 +1,4 @@
-import {onceAStep} from './practiceBuilderRegistry';
+import {inStep,onceAStep} from './practiceBuilderRegistry';
 import {workOf} from './calledUp';
 import {standDownKeepArms,takeUpArms} from './soldierLife';
 import {calledToFight,uponMe} from './muster';
@@ -145,9 +145,10 @@ function hasFight(g:Game,u:Unit):boolean{
  const t=u.target;
  return u.order==='attack'&&t?.kind==='unit'&&t.hp>0&&!t.prisoner&&!isLeaving(t)&&g.isFoe(u.team,t.team)&&Math.hypot(t.x-u.x,t.z-u.z)<=Math.max(9,u.range+2);
 }
-/** In a battle blows fall by the hundred. The first at a spot calls the neighbourhood; for half a second after it, one more blow there concerns only the one struck. */
-const ALARM_SPOT_METRES=10,ALARM_QUIET_SECONDS=.5,alarms=new WeakMap<Game,Map<string,number>>(),sentAt=new WeakMap<Unit,number>();
+/** In a small fight every blow is a cry. In a battle blows fall by the hundred. The first at a spot calls the neighbourhood; for half a second after it, one more blow there concerns only the one struck. */
+const ALARM_SPOT_METRES=10,ALARM_QUIET_SECONDS=.5,/** people in the world from which a fight can be that large */ALARM_CROWD=160,alarms=new WeakMap<Game,Map<string,number>>(),sentAt=new WeakMap<Unit,number>();
 function alreadyCalled(g:Game,victim:Unit|Building,attackerTeam:number):boolean{
+ if(g.state.units.length<ALARM_CROWD)return false;
  let m=alarms.get(g);if(!m)alarms.set(g,m=new Map());
  const key=`${victim.team}:${attackerTeam}:${Math.floor(victim.x/ALARM_SPOT_METRES)}:${Math.floor(victim.z/ALARM_SPOT_METRES)}`,last=m.get(key),now=g.state.time;
  if(last!==undefined&&now>=last&&now-last<ALARM_QUIET_SECONDS)return true;
@@ -185,7 +186,7 @@ export function raiseAttackAlarm(g:Game,victim:Unit|Building,attackerTeam:number
     }
     if(hasFight(g,u)){u.workReason='Alarm — defending the tribe';continue;}
     // Sent at someone a moment ago by another cry close by: they are on their way.
-    const sent=sentAt.get(u);if(u!==victim&&sent!==undefined&&g.state.time>=sent&&g.state.time-sent<ALARM_QUIET_SECONDS&&u.order==='attack'&&u.target?.kind==='unit'&&u.target.hp>0&&!u.target.prisoner){u.workReason='Alarm — defending the tribe';continue;}
+    const sent=g.state.units.length<ALARM_CROWD?undefined:sentAt.get(u);if(u!==victim&&sent!==undefined&&g.state.time>=sent&&g.state.time-sent<ALARM_QUIET_SECONDS&&u.order==='attack'&&u.target?.kind==='unit'&&u.target.hp>0&&!u.target.prisoner){u.workReason='Alarm — defending the tribe';continue;}
     sentAt.set(u,g.state.time);
     if(attackers[0]){
       // Each to the enemy nearest themselves, not all to the one who struck.
@@ -278,11 +279,24 @@ function mustHide(g:Game,u:Unit,foes:readonly Unit[]):boolean{
 }
 /** The living enemies of a people, listed once a step in the order of the world's people, so that each person asks only about enemies and not about every neighbour.
  * What does not depend on who asks is answered once for each. Health, custody and place are read afresh by every asker. */
-type Hostile={e:Unit;spared?:boolean;raider?:boolean};
-function hostilesTo(g:Game,team:number):Hostile[]{
+type Hostile={e:Unit;n:number;spared?:boolean;raider?:boolean};
+type Hostiles={all:Hostile[];cells?:Map<number,Hostile[]>};
+const DANGER_CELL=75; // nobody reacts beyond 65 m, and within a step nobody runs ten
+function hostilesTo(g:Game,team:number):Hostiles{
  return onceAStep(g,'hostiles',team,()=>{const foe=new Map<number,boolean>(),out:Hostile[]=[];
-  for(const e of g.state.units){if(e.team===team||!(e.hp>0))continue;let is=foe.get(e.team);if(is===undefined)foe.set(e.team,is=g.isFoe(team,e.team));if(is)out.push({e});}
-  return out;});
+  for(const e of g.state.units){if(e.team===team||!(e.hp>0))continue;let is=foe.get(e.team);if(is===undefined)foe.set(e.team,is=g.isFoe(team,e.team));if(is)out.push({e,n:out.length});}
+  if(out.length<24||!inStep(g))return {all:out};
+  const cells=new Map<number,Hostile[]>();for(const h of out){const k=dangerKey(Math.floor(h.e.x/DANGER_CELL),Math.floor(h.e.z/DANGER_CELL)),c=cells.get(k);if(c)c.push(h);else cells.set(k,[h]);}
+  return {all:out,cells};});
+}
+const dangerKey=(i:number,j:number)=>(i+4096)*8192+j+4096;
+/** Those close enough to matter to this person, and whoever they are already set upon, in the order of the list. */
+function hostilesNear(g:Game,u:Unit):readonly Hostile[]{
+ const {all,cells}=hostilesTo(g,u.team);if(!cells)return all;
+ const i=Math.floor(u.x/DANGER_CELL),j=Math.floor(u.z/DANGER_CELL),out:Hostile[]=[];let mixed=0;
+ for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++){const c=cells.get(dangerKey(a,b));if(c){for(const h of c)out.push(h);mixed++;}}
+ const t=u.target;if(t?.kind==='unit'&&!out.some(h=>h.e===t)){const h=all.find(h=>h.e===t);if(h){out.push(h);mixed++;}}
+ return mixed>1?out.sort((a,b)=>a.n-b.n):out;
 }
 /** On their way home beaten, on an errand of peace or trade: nobody to take up arms against. */
 const spared=(g:Game,h:Hostile,team:number)=>h.spared??=contactYieldingTo(g,h.e,team)||isSocietyPeaceMessengerFor(g,h.e,team)||peacefulTraderFor(g,h.e,team);
@@ -290,7 +304,7 @@ const raids=(g:Game,h:Hostile,team:number)=>h.raider??=activeRaider(g,h.e,team);
 const LOOK_SECONDS=.2,lookedAt=new WeakMap<Unit,{state:Game['state'];at:number;assigned:Unit|null;foes:Unit[]}>(),unthreatened=new WeakMap<Unit,number>();
 function raiderClose(g:Game,u:Unit):boolean{
  const now=g.state.time,until=unthreatened.get(u);if(until!==undefined&&now<until&&until-now<=LOOK_SECONDS)return false;
- if(hostilesTo(g,u.team).some(h=>h.e.hp>0&&Math.hypot(h.e.x-u.x,h.e.z-u.z)<DEFENSE_RULES.raiderSightMetres&&(u.team!==0||g.visibleAt(h.e.x,h.e.z))&&raids(g,h,u.team)))return true;
+ if(hostilesNear(g,u).some(h=>h.e.hp>0&&Math.hypot(h.e.x-u.x,h.e.z-u.z)<DEFENSE_RULES.raiderSightMetres&&(u.team!==0||g.visibleAt(h.e.x,h.e.z))&&raids(g,h,u.team)))return true;
  unthreatened.set(u,now+LOOK_SECONDS);return false;
 }
 const stoodSince=new WeakMap<Unit,number>(),clearFor=new WeakMap<Unit,number>();
@@ -318,7 +332,7 @@ export function emergencyResponse(g: Game, u: Unit, dt: number): boolean {
   // At ordinary speed a step is a thirtieth of a second. Nobody looks all round that often: what was seen a moment ago still holds, less those who have fallen since.
   const foes:Unit[]=[],now=g.state.time,last=lookedAt.get(u);
   if(last&&last.state===g.state&&now>=last.at&&now-last.at<LOOK_SECONDS&&last.assigned===assigned){for(const e of last.foes)if(e.hp>0&&!e.prisoner&&!e.shelterId)foes.push(e);}
-  else{for(const h of hostilesTo(g,u.team))if(isDanger(h))foes.push(h.e);lookedAt.set(u,{state:g.state,at:now,assigned,foes:foes.slice()});}
+  else{for(const h of hostilesNear(g,u))if(isDanger(h))foes.push(h.e);lookedAt.set(u,{state:g.state,at:now,assigned,foes:foes.slice()});}
   function isDanger(h:Hostile):boolean{
     const e=h.e;
     // isFoe(a, a) is always false; own residents need no distance calculation.
