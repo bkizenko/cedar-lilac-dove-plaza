@@ -28,7 +28,7 @@ export function WalkOverlay({engine}:{engine:Engine}){
    const set=(n:string,x:number)=>r.style.setProperty(n,x.toFixed(3));set('--hp',w.health);set('--air',w.breath);set('--draw',w.drawn);set('--hurt',Math.max(w.hurt*.8,w.health<.3?.35:0));
    for(const el of r.querySelectorAll<HTMLElement>('.hw-walk-compass [data-to]')){const at=onCompass(w.yaw,+el.dataset.to!);el.style.visibility=at===null?'hidden':'visible';if(at!==null){el.style.left=50+at*50+'%';el.style.opacity=String(1-Math.abs(at)**4);}}
    // React only hears of what changes the words, the marks or the shapes.
-   const sig=[w.name,w.guard,w.shield,w.far,w.mark,w.hit,w.order,w.company,w.seen?.word,w.seen?.can,w.working,w.out,w.things.map(t=>t.key+t.on).join(),w.arrows,w.crouch,w.shoulder,w.wheel?.pick,!!w.wheel,w.paused,w.load,w.places.map(p=>p.name+Math.round(Math.atan2(p.x-w.x,-(p.z-w.z))*20)+Math.round(Math.hypot(p.x-w.x,p.z-w.z)/5)).join(),engine.firstPersonCursorFree].join('|');
+   const sig=[w.name,w.guard,w.shield,w.far,w.mark,w.hit,w.order,w.company,w.seen?.word,w.seen?.can,w.working,w.out,w.things.map(t=>t.key+t.on).join(),w.arrows,w.crouch,w.shoulder,w.wheel?.pick,!!w.wheel,w.paused,w.load,w.places.map(p=>p.name+Math.round(Math.atan2(p.x-w.x,-(p.z-w.z))*20)+Math.round(Math.hypot(p.x-w.x,p.z-w.z)/5)).join(),engine.firstPersonCursorFree,engine.mouseWanted].join('|');
    if(sig!==last){last=sig;setV(w);}
   };
   id=requestAnimationFrame(frame);return()=>cancelAnimationFrame(id);
@@ -45,8 +45,8 @@ export function WalkOverlay({engine}:{engine:Engine}){
   <i className="hw-walk-draw" aria-hidden="true"/>
   {v.hit&&<b className={'hw-fighter-hit'+(v.hit==='Blocked'?' is-block':'')} role="status">{v.hit}</b>}
   {word&&(v.working||v.seen?.can?<p className="hw-walk-word" role="status"><kbd>E</kbd>{word}</p>:<p className="hw-walk-word is-name">{word}</p>)}
-  {engine.firstPersonCursorFree&&<p className="hw-walk-free" role="status">Click the view to go on</p>}
-  {v.paused&&!engine.firstPersonCursorFree&&<p className="hw-walk-free" role="status"><kbd>P</kbd>Paused</p>}
+  {(engine.firstPersonCursorFree||engine.mouseWanted)&&<p className="hw-walk-free" role="status">Click to look around</p>}
+  {v.paused&&!engine.firstPersonCursorFree&&!engine.mouseWanted&&<p className="hw-walk-free" role="status"><kbd>P</kbd>Paused</p>}
   <section className="hw-walk-self" aria-label={v.name}>
    <b>{v.name}</b>
    <span role="progressbar" aria-label="Health" aria-valuenow={Math.round(v.health*100)} aria-valuemin={0} aria-valuemax={100}><i className="hp"/></span>

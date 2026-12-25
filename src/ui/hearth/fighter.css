@@ -40,4 +40,5 @@
 .hw-walk-wheel span{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-weight:600}
 .hw-walk-wheel span.is-on{color:var(--metal-hi,#f0d79a);scale:1.18}
 /* nothing of the village's own controls while in a body: they come back above */
-body:has(.hw-walk) :is(.hw-sel,.hw-dock,.hw-tray,.hw-rail,.hw-mapdock,.hw-status,.hw-top-left,.hw-battle-open,.hw-notes,.hw-realm-host){display:none}
+body:has(.hw-walk) :is(.hw-sel,.hw-dock,.hw-tray,.hw-rail,.hw-mapdock,.hw-status,.hw-top,.hw-battle-open,.hw-notes,.hw-realm-host){display:none}
+body:has(.hw-walk) .hw::before,body:has(.hw-walk) .hw::after{opacity:.4}

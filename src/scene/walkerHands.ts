@@ -22,7 +22,7 @@ export const HAND_POSES:Record<Grip,{rest:V6;away:V6;wind:V6;/** the blow: secon
  bow:{rest:[.3,-.62,-.55,-.4,0,0],away:[.4,-.95,-.5,0,0,0],wind:[.3,-.62,-.55,-.4,0,0],cut:[],heavyWind:[.3,-.62,-.55,-.4,0,0],heavy:[],guard:[.3,-.62,-.55,-.4,0,0]},
  gun:{rest:[.26,-.36,-.5,-1.5,.06,0],away:[.42,-.95,-.5,-.6,0,0],wind:[.14,-.26,-.46,-1.57,0,0],cut:[[0,[.14,-.24,-.34,-1.4,0,0]],[.12,[.18,-.28,-.44,-1.5,0,0]]],heavyWind:[.14,-.26,-.46,-1.57,0,0],heavy:[[0,[.14,-.24,-.34,-1.4,0,0]]],guard:[.26,-.36,-.5,-1.5,.06,0]},
 };
-const GRIP:Record<string,Grip>={blade:'blade',spear:'spear',axe:'axe',pick:'axe',hoe:'axe',sickle:'blade',knife:'blade',hammer:'axe',mallet:'axe',staff:'axe',bow:'bow',gun:'gun'};
+const GRIP:Record<string,Grip>={blade:'blade',spear:'spear',axe:'axe',pick:'axe',hoe:'axe',sickle:'blade',knife:'blade',hammer:'axe',mallet:'axe',staff:'axe',club:'axe',bow:'bow',gun:'gun'};
 const LEFT:{rest:V6;away:V6;fists:V6;shield:V6;shieldUp:V6;bow:V6;bowUp:V6;haft:V6}={rest:[-.4,-.85,-.55,-.2,0,0],away:[-.42,-.95,-.5,0,0,0],fists:[-.32,-.46,-.62,-.3,0,0],shield:[-.44,-.5,-.62,.1,.35,0],shieldUp:[-.12,-.2,-.6,.02,.08,0],bow:[-.2,-.46,-.72,-.25,0,-.55],bowUp:[-.05,-.14,-.98,0,0,-.16],haft:[-.08,-.44,-.92,-.2,0,0]};
 const mixV=(a:V6,b:V6,k:number):V6=>a.map((v,i)=>v+(b[i]-v)*k) as V6;
 const soft=(t:number)=>t*t*(3-2*t);
@@ -70,7 +70,9 @@ export class WalkerHands{
   else if(p.guard){want=shield?mixV(H.rest,H.away,.25):H.guard;wantL=shield?LEFT.shieldUp:grip==='spear'?mixV(LEFT.haft,H.guard,.3):LEFT.fists;fast=22;}
   else if(p.hold&&grip!=='bow'){const k=soft(Math.min(1,p.drawn));want=p.drawn>.35?mixV(H.wind,H.heavyWind,k):H.wind;fast=24;}
   if(grip==='bow'&&!away){const up=p.hold?1:0;wantL=up?LEFT.bowUp:LEFT.bow;this.drawn+=((p.hold?p.drawn:0)-this.drawn)*(1-Math.exp(-dt*(p.hold?30:60)));want=up?[wantL[0]+.03,wantL[1]+.02,wantL[2]+.12+.42*this.drawn,0,0,0]:H.rest;fast=p.hold?26:14;}
-  const k=1-Math.exp(-dt*fast),kl=1-Math.exp(-dt*(grip==='bow'?26:18));this.at=mixV(this.at,want,k);this.atL=mixV(this.atL,wantL,kl);
+  // the other hand holds the shaft farther up, wherever the spear goes
+  if(grip==='spear'&&!shield&&!away){const c=Math.cos(this.at[4]);wantL=[this.at[0]-.05+Math.sin(this.at[4])*Math.sin(this.at[3])*.4,this.at[1]+Math.cos(this.at[3])*.4-.02,this.at[2]+Math.sin(this.at[3])*c*.4,this.at[3]+1.3,0,.25];}
+  const k=1-Math.exp(-dt*fast),kl=1-Math.exp(-dt*(grip==='bow'?26:grip==='spear'?80:18));this.at=mixV(this.at,want,k);this.atL=mixV(this.atL,wantL,kl);
   // the whole body moves the hands: steps, breath, a leap
   const step=Math.min(1,p.moved/4),t=performance.now()/1000,sx=Math.sin(p.travelled*2.2)*.022*step,sy=-Math.abs(Math.cos(p.travelled*2.2))*.026*step+Math.sin(t*1.5)*.004-p.dip*.35+Math.min(.05,p.lift*.06);
   this.put(this.right,this.at,sx,sy);this.put(this.left,this.atL,sx*.7,sy);

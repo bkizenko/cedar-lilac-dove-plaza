@@ -8,6 +8,7 @@ import {PEN_RULES} from './penGeometry';
 import {isRivalTeam} from './factions';
 import {isDependent} from './settlement';
 import {availableToPlanner} from './workCommitments';
+import {noPathThere} from './strayPeople';
 import {societyRelation,nudgeSocietyRelation} from './societyRelations';
 
 export const COMMONS={cell:24,/** below this the roots are hurt */bare:.15,/** how slowly hurt ground heals */hurt:.35,/** mean of the four seasons */season:.59,/** leave ground when this little is left */leave:.2,/** head one herder keeps together */headPerHerder:20,reach:150,/** as near another people's hall as this, the grass is theirs */theirs:85,/** standing given up for a day's trespass */quarrel:.015,quarrelEvery:60,remembered:4000} as const;
@@ -39,7 +40,7 @@ export function pastureFor(g:Game,team:number,taken:readonly P[]=[]):P|undefined
  const home=g.campOf(team),h=at(home.x,home.z),r=Math.ceil(COMMONS.reach/COMMONS.cell);let best:P|undefined,top=0;
  const built=new Set<string>();for(const b of g.state.buildings)if(b.hp>0){const c=at(b.x,b.z);built.add(c.i+':'+c.k);}
  for(let i=h.i-r;i<=h.i+r;i++)for(let k=h.k-r;k<=h.k+r;k++){const p=centre(i,k),d=Math.hypot(p.x-home.x,p.z-home.z),key=i+':'+k;if(d>COMMONS.reach||built.has(key)||taken.some(t=>Math.hypot(t.x-p.x,t.z-p.z)<COMMONS.cell))continue;
-  const n=level(g,key);if(n<COMMONS.leave*1.5)continue;let x=n*full(g,i,k)*(1-.6*d/COMMONS.reach);const o=x>top?owner(g,p,team):undefined;if(o!==undefined)x*=g.isFoe(team,o)?.6:.35-.2*societyRelation(g,team,o).trust;if(x>top&&g.workBoard.connected(g,home.x,home.z,p.x,p.z)){top=x;best=p;}}
+  const n=level(g,key);if(n<COMMONS.leave*1.5)continue;let x=n*full(g,i,k)*(1-.6*d/COMMONS.reach);const o=x>top?owner(g,p,team):undefined;if(o!==undefined)x*=g.isFoe(team,o)?.6:.35-.2*societyRelation(g,team,o).trust;if(x>top&&!noPathThere(g,team,p)&&g.workBoard.connected(g,home.x,home.z,p.x,p.z)){top=x;best=p;}}
  return best;
 }
 type Herder=Unit&{herdWork?:{x:number;z:number}};
@@ -57,6 +58,7 @@ export function grazeHerd(g:Game,team:number,head:number,dt:number):number{
  return Math.min(1,met/want);
 }
 function trespass(g:Game,team:number,p:P){const o=owner(g,p,team);if(o===undefined||g.isFoe(team,o))return;let m=quarrels.get(g.state);if(!m)quarrels.set(g.state,m=new Map());const key=team+':'+o,due=m.get(key)??0;if(g.state.time<due)return;m.set(key,g.state.time+COMMONS.quarrelEvery);nudgeSocietyRelation(g,o,team,{grievance:COMMONS.quarrel,trust:-COMMONS.quarrel/2});if(o===0&&due<g.state.time-600)g.banner(`${g.tribe(team).name} are grazing their animals on your grass.`,6);}
+export const isHerding=(u:Unit)=>(u as Herder).herdWork!==undefined;
 export function stopHerding(u:Unit){const h=u as Herder;if(!h.herdWork)return;delete h.herdWork;u.order='idle';}
 /** The herder walks out and stays with the animals. */
 export function herderAI(g:Game,u:Unit):boolean{

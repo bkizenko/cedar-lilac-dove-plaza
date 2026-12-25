@@ -171,7 +171,7 @@ export const noticeShare=(u:Unit)=>{const h=hands.get(u);return h?.crouch&&!h.wo
 // -- what can be taken in the hand -----------------------------------------------------------------------------------------
 export type Held={key:string;name:string;/** item to draw, a rig item id */item:string|null;on:boolean};
 const ARM:Partial<Record<string,[string,string]>>={archer:['Bow','bow'],ranger:['Bow','bow'],swordsman:['Sword','blade'],cavalry:['Sword','blade'],warden:['Axe','axe'],arquebusier:['Gun','gun'],rifleman:['Rifle','gun'],fieldGun:['Gun','gun'],leader:['Staff','staff']};
-const TOOL_ITEM:Record<string,string|null>={axe:'axe',pick:'pick',hoe:'hoe',sickle:'sickle',spear:'spear',knife:'knife',mallet:'hammer',hands:null};
+const TOOL_ITEM:Record<string,string|null>={axe:'axe',pick:'pick',hoe:'hoe',sickle:'sickle',spear:'spear',knife:'knife',mallet:'hammer',stick:'club',stone:null,hands:null};
 /** The things this person could take in the hand, in the order of the keys 1 to 9. */
 export function heldThings(g:Game,u:Unit):Held[]{
  const h=hands.get(u),out=h?.out??true;

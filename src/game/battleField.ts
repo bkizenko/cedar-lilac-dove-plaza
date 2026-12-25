@@ -49,7 +49,7 @@ const river=(z:number)=>30+6*Math.sin(z/25),FORDS=[75,-30];
 export const TOWN={x:100,z:-28,half:24} as const;
 export function fieldHeight(x:number,z:number){
  const W=FIELD.water,away=Math.abs(x-river(z));
- let y=W+3+.35*Math.sin(x/17)*Math.cos(z/21)+hill(x,z,-80,-85,30,11)+hill(x,z,-130,20,24,8)+hill(x,z,120,110,26,7);
+ let y=W+3+.35*Math.sin(x/17)*Math.cos(z/21)+hill(x,z,-80,-85,30,11)+hill(x,z,-146,30,13,7)+hill(x,z,120,110,26,7);
  const bank=smooth((away-6)/9),ford=Math.max(...FORDS.map(f=>1-smooth((Math.abs(z-f)-8)/6))),bed=W-1.7+2.15*ford;
  y=bed+(y-bed)*bank;
  return y+(W-5-y)*clamp((Math.max(Math.abs(x),Math.abs(z))-FIELD.land)/22);
@@ -57,7 +57,7 @@ export function fieldHeight(x:number,z:number){
 type Stand={x:number;z:number};
 /** Where each side stands, and where the view looks. */
 export const STANDS:Record<Place,{mine:Stand;theirs:Stand;walls?:0|1;look:Stand;dist:number}>={
- field:{mine:{x:-75,z:88},theirs:{x:-75,z:8},look:{x:-75,z:60},dist:84},
+ field:{mine:{x:-75,z:70},theirs:{x:-75,z:-8},look:{x:-75,z:42},dist:84},
  ford:{mine:{x:-12,z:75},theirs:{x:74,z:75},look:{x:22,z:75},dist:84},
  hill:{mine:{x:-78,z:-20},theirs:{x:-80,z:-84},look:{x:-79,z:-46},dist:80},
  attack:{mine:{x:100,z:62},theirs:{x:100,z:-10},walls:1,look:{x:100,z:26},dist:88},
@@ -73,9 +73,9 @@ export function buildField(set:FieldSettings):Game{
  for(let j=0;j<n;j++)for(let i=0;i<n;i++)heights[j*n+i]=fieldHeight((i/FIELD.segs-.5)*FIELD.size,(j/FIELD.segs-.5)*FIELD.size);
  const none={trees:[],stones:[],forage:[],fish:[],copper:[],iron:[],megaliths:[],dockSites:[],rivers:[],biomes:[]};
  const at=STANDS[set.place],back=(p:Stand,from:Stand,d:number)=>{const l=Math.hypot(p.x-from.x,p.z-from.z)||1,m=FIELD.land-8,c=(v:number)=>Math.max(-m,Math.min(m,v));return{x:c(p.x+(p.x-from.x)/l*d),z:c(p.z+(p.z-from.z)/l*d)};};
- const foe=enemyTeam(set.place),camps=[{...(at.walls===0?TOWN:back(at.mine,at.theirs,46)),team:0},{...(at.walls===1?TOWN:back(at.theirs,at.mine,150)),team:foe}].map(c=>({x:c.x,z:c.z,team:c.team}));
+ const foe=enemyTeam(set.place),camps=[{...(at.walls===0?TOWN:back(at.mine,at.theirs,52)),team:0},{...(at.walls===1?TOWN:back(at.theirs,at.mine,52)),team:foe}].map(c=>({x:c.x,z:c.z,team:c.team}));
  g.world={...g.world,...none,size:FIELD.size,segs:FIELD.segs,heights,waterY:FIELD.water,baseWaterY:FIELD.water,islandR:FIELD.land,camps,features:[],waterBodies:[],waterfalls:[],waterHeights:undefined};
- g.sizeGrids();g.fieldOnly=true;g.revealMap=true;
+ g.sizeGrids();g.fieldOnly=true;if(at.walls===undefined&&foe!==FIELD.raiders)g.fieldLines=[at.mine,at.theirs];g.revealMap=true;
  const s=g.state;
  for(const k of ['units','buildings','trees','stones','forage','copper','iron','fish','wildlife','projectiles','regions'] as const)s[k]=[];
  s.rivalMissions=[];s.campSites=[];s.formations=[];

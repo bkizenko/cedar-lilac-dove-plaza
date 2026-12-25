@@ -93,7 +93,10 @@ test('a new job selected during a return survives a strict save and reload witho
  assert.ok(drive(loaded,100,()=>!saved.militia&&!saved.demobilizing),describe(loaded,saved));
  assert.equal(saved.job,'food');assert.equal(saved.jobLock,true);assert.equal(saved.foodRole,true);
  assert.equal(loaded.tribe(0).spears,1);
+ const beforeMeat=loaded.tribe(0).items?.rawMeat??0;
  assertFreshDelivery(loaded,saved,'food');
+ assert.equal(saved.carry,0);
+ assert.ok((loaded.tribe(0).items?.rawMeat??0)>beforeMeat,'the resumed hunt reaches actual storage');
  assert.equal(loaded.tribe(0).spears,1);
 });
 

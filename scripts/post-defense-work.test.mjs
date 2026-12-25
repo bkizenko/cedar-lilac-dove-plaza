@@ -9,6 +9,7 @@ import {assignGuardDuty,dutyOf} from '../src/game/guardDuty.ts';
 import {applyEngineCommand} from '../src/game/engineDispatch.ts';
 import {initializeSurvival,waterDropFor} from '../src/game/survivalNeeds.ts';
 import {decodeGame,encodeGame,validateGameSnapshotForWrite} from '../src/game/persistence.ts';
+import {acceptPrisonerSurrender,releasePrisoner} from '../src/game/captivity.ts';
 
 function scenario(name,fn){test(name,()=>{const old=Math.random;let seed=74451;Math.random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};try{fn();}finally{Math.random=old;}});}
 function fixture(auto=false){
@@ -173,6 +174,49 @@ function returningWoodcutter(auto=false){
  assert.ok(!g.buildingWorkReached(u,hall),info(g,u));
  return {g,u,hall};
 }
+
+scenario('a temporary prisoner guard keeps the loan through Continue and delivers wood after release',()=>{
+ const {g:opening,u:resident,hall}=returningWoodcutter();
+ const escort=opening.spawnUnit('spearman',resident.x+1,resident.z+2,0);
+ const captive=opening.spawnUnit('worker',escort.x+1,escort.z+1,1);
+ const second=opening.spawnUnit('worker',escort.x+2,escort.z+1,1);
+ escort.y=captive.y=second.y=4;escort.order=captive.order=second.order='hold';
+ assert.equal(acceptPrisonerSurrender(opening,captive).accepted,true);
+ assert.equal(acceptPrisonerSurrender(opening,second).accepted,true);
+ assert.equal(captive.prisoner.guardId,escort.id);
+ assert.equal(opening.guardPrisoner(captive.id,resident.id).accepted,true);
+ assert.equal(opening.guardPrisoner(second.id,resident.id).accepted,true);
+ assert.ok(step(opening,40,()=>captive.prisoner?.phase==='custody'&&second.prisoner?.phase==='custody'),info(opening,resident));
+ assert.equal(captive.prisoner.guardId,resident.id);
+ assert.equal(opening.tribe(0).spears,0);
+
+ delete opening.state.fullAutonomy;
+ const snapshot=encodeGame(opening);validateGameSnapshotForWrite(snapshot);
+ const g=decodeGame(snapshot);g.state.paused=false;
+ g.world.heights.fill(4);g.world.rivers=[];g.world.features=[];g.dayPhase=()=>.5;g.rebuildWalk();
+ const u=g.state.units.find(person=>person.id===resident.id);
+ const prisoner=g.state.units.find(person=>person.id===captive.id);
+ const troop=g.state.units.find(person=>person.id===escort.id);
+ step(g,12);
+ assert.equal(prisoner.prisoner.phase,'custody');assert.equal(prisoner.prisoner.guardId,u.id);
+ assert.match(u.workReason,/Guarding prisoners/);assert.equal(u.militia,true);
+ assert.equal(g.tribe(0).spears,0);
+ // Releasing the last person attached clears the shortcut, while the first
+ // prisoner still depends on this guard's presence and weapon.
+ assert.equal(releasePrisoner(g,second.id),true);
+ assert.equal(u.escortId,undefined);
+ g.standDown();step(g,5);
+ assert.equal(prisoner.prisoner.guardId,u.id);
+ assert.match(u.workReason,/Guarding prisoners/);assert.equal(g.tribe(0).spears,0);
+ const releasedAt=g.state.time;
+ assert.equal(releasePrisoner(g,prisoner.id),true);
+ assert.ok(step(g,145,()=>g.tribe(0).wood>0),info(g,u));
+ const receipt=g.state.simulationEvents.recent.find(row=>row.kind==='cargo_delivered'&&row.actorId===u.id&&row.resource==='wood');
+ assert.ok(receipt);assert.equal(receipt.storeId,hall.id);
+ assert.equal(u.militia,false);assert.equal(g.tribe(0).spears,1);
+ assert.equal(u.job,'wood');assert.equal(u.jobLock,true);assert.equal(troop.type,'spearman');
+ console.log(JSON.stringify({releasedAt,woodAt:receipt.timeSeconds,wood:receipt.amount,spears:g.tribe(0).spears}));
+});
 scenario('a second attack during weapon return keeps one spear in use and the original timber job in Auto',()=>{
  const {g,u}=returningWoodcutter(true);
  const second=raider(g,u.x+4,u.z);

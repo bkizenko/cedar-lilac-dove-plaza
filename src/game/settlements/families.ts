@@ -24,7 +24,7 @@ export function familiesMove(g:Game,team:number):boolean{
  const from=life.filter(x=>x!==to&&x.r.residents>=FAMILIES.keep&&to.each>x.each*FAMILIES.pull&&g.workBoard.connected(g,x.r.x,x.r.z,to.r.x,to.r.z)).sort((a,b)=>a.each-b.each)[0];if(!from)return false;
  const local=g.state.units.filter(u=>u.team===team&&u.hp>0&&!u.prisoner&&u.homeHall===from.r.hall&&u.type==='worker'&&!u.militia),adults=local.filter(u=>!isDependent(g,u)&&availableToPlanner(u)&&!u.trade&&u.tradeNeedsId===undefined).sort((a,b)=>a.ageT-b.ageT);
  // a couple, with their own children if they have any at home
- const going:Unit[]=[];for(const a of adults){const kids=local.filter(u=>isDependent(g,u)&&u.parents?.includes(a.id)),mate=adults.find(b=>b!==a&&kids.some(k=>k.parents?.includes(b.id)))??adults.find(b=>b!==a);if(!mate)break;going.push(a,mate,...kids);break;}
+ const going:Unit[]=[];for(const a of adults){const kids=local.filter(u=>isDependent(g,u)&&u.parents?.includes(a.id)),mate=adults.find(b=>b.id===a.mate);if(!mate)continue;going.push(a,mate,...kids);break;}
  if(going.length<2||going.length>Math.max(2,Math.min(to.r.room,from.r.residents*FAMILIES.share+1)))return false;
  for(const u of going){g.interruptMission(u);u.homeHall=to.r.hall;u.node=null;u.target=null;u.job=null;u.order='move';u.tx=to.r.x+4;u.tz=to.r.z+4;u.workReason='Moving to the assigned town';}
  return true;

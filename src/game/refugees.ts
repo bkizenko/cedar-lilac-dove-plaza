@@ -11,6 +11,7 @@ import {societyRelation} from './societyRelations';
 import {isDependent} from './settlement';
 import {noteArrivals,noteDepartures} from './societyCivicRuntime';
 import {lifeEvent} from './communities';
+import {cutOff} from './strayPeople';
 
 export const REFUGEE_RULES={hunger:.85,minHome:6,maxPending:2,patienceYears:3,hallReach:14};
 const busy=(u:Unit)=>!!(u.foundingJourney||u.envoy||u.scout||u.visit||u.expedition||u.trade||u.tributeJourney||u.recalled||u.emergency||u.prisoner||u.buildOrder||u.escortId!==undefined||u.societyMissionId||u.refugee);
@@ -65,7 +66,7 @@ export function refugeeAI(g:Game,u:Unit,dt:number):boolean{
    return true;}
  }
  if(r.phase==='home'){
-  if(!home){u.refugee=undefined;u.foundingJourney=undefined;u.order='idle';return true;}
+  if(!home||u.workReason==='Walking home'&&cutOff(g,u)/* no way back any more: they make their life here */){u.refugee=undefined;u.foundingJourney=undefined;u.order='idle';return true;}
   if(Math.hypot(u.x-home.x,u.z-home.z)>10){u.tx=home.x;u.tz=home.z;u.workReason='Walking home';g.steer(u,dt);return true;}
   u.refugee=undefined;u.foundingJourney=undefined;u.order='idle';u.workReason='Back home';return true;
  }

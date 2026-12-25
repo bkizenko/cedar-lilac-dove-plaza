@@ -9,6 +9,7 @@
  * or letting the offer expire, raises unrest by EXILE_RULES.refuseLand / refuseExile (a fading shift). An exile party that leaves takes
  * unrest with it at once (exileRelief: its share of the unrest), and its new hall starts with an old quarrel (the grievance term).
  */
+import {goTogether} from '../couples';
 import type {Game} from '../sim';
 import type {Building,Unit} from '../types';
 import {isDependent,sowingStillPays} from '../settlement';
@@ -302,7 +303,7 @@ export function offerLandParty(g:Game,h:HallHearth,force=false,quiet=false):Volu
  // One request across the realm at a time. Restart on resolution, since an
  // unanswered request used to expire and reopen on the same tick.
  if(!force&&landWaitSeconds(g,h)>0)return undefined;
- const adults=landVolunteers(g,h.hall).sort((a,b)=>a.ageT-b.ageT||a.id-b.id).slice(0,h.residents>=150?Math.min(15,Math.max(9,Math.floor(h.residents*.08))):h.residents>=125?7:h.residents>=100?4:VOLUNTEER_RULES.partyAdults);
+ const adults=goTogether(landVolunteers(g,h.hall).sort((a,b)=>a.ageT-b.ageT||a.id-b.id),h.residents>=150?Math.min(15,Math.max(9,Math.floor(h.residents*.08))):h.residents>=125?7:h.residents>=100?4:VOLUNTEER_RULES.partyAdults);
  if(adults.length<VOLUNTEER_RULES.minAdults)return undefined;
  const hall=g.state.buildings.find(b=>b.id===h.hall)!,members=withKids(g,adults);
  return newParty(g,hall,'land',members,`${h.name}: ${h.residents} residents. ${h.crowded?"Crowded homes.":"Families seek new land."} ${names(g,adults.map(u=>u.id))} (${members.length} people) ask leave to found a hearth.`,undefined,quiet);
@@ -317,7 +318,7 @@ export function offerExileParty(g:Game,force=false):VolunteerParty|undefined{
  const total=g.state.units.filter(x=>x.team===0&&x.hp>0&&!x.prisoner&&!isDependent(g,x)).length;
  const n=Math.min(VOLUNTEER_RULES.exileMax,Math.max(VOLUNTEER_RULES.minAdults,Math.round(total*VOLUNTEER_RULES.exileShare)));
  // the discontented first: the enslaved and those taken from other peoples, then the youngest adults
- const faction=adults.sort((a,b)=>Number(b.enslavedFrom!==undefined)-Number(a.enslavedFrom!==undefined)||(b.captivityUnrest??0)-(a.captivityUnrest??0)||a.ageT-b.ageT||a.id-b.id).slice(0,n);
+ const faction=goTogether(adults.sort((a,b)=>Number(b.enslavedFrom!==undefined)-Number(a.enslavedFrom!==undefined)||(b.captivityUnrest??0)-(a.captivityUnrest??0)||a.ageT-b.ageT||a.id-b.id),n);
  if(faction.length<VOLUNTEER_RULES.minAdults)return undefined;
  const homes=new Map<number,number>();for(const x of faction)if(x.homeHall!==undefined)homes.set(x.homeHall,(homes.get(x.homeHall)??0)+1);
  const hallId=[...homes].sort((a,b)=>b[1]-a[1]||a[0]-b[0])[0]?.[0],hall=g.state.buildings.find(b=>b.id===hallId&&b.type==='townhall');if(!hall)return undefined;
@@ -482,8 +483,8 @@ export function settlerCrew(g:Game,site?:Building,recovery=false,direct=false){
   const limit=Math.min(VOLUNTEER_RULES.partyAdults,adults.length-leave,recovery?Math.max(2,Math.floor(adults.length/4)):Infinity);
   const minimum=direct?1:VOLUNTEER_RULES.minAdults;
   if(limit<minimum)continue;
-  const ready=adults.filter(u=>direct?manualSettlerEligible(g,u):!governors.has(u.id)&&!u.shelterId&&u.escortId===undefined&&canBuildHall(g,u)&&(recovery?readyToMoveHousehold(g,u):!!site||!u.carry))
-   .sort((a,b)=>(direct?Number(!canBuildHall(g,a)||governors.has(a.id))-Number(!canBuildHall(g,b)||governors.has(b.id)):0)||Number(a.carry>0)-Number(b.carry>0)||willingness(b)-willingness(a)||a.id-b.id);
+  const ready=goTogether(adults.filter(u=>direct?manualSettlerEligible(g,u):!governors.has(u.id)&&!u.shelterId&&u.escortId===undefined&&canBuildHall(g,u)&&(recovery?readyToMoveHousehold(g,u):!!site||!u.carry))
+   .sort((a,b)=>(direct?Number(!canBuildHall(g,a)||governors.has(a.id))-Number(!canBuildHall(g,b)||governors.has(b.id)):0)||Number(a.carry>0)-Number(b.carry>0)||willingness(b)-willingness(a)||a.id-b.id));
   if(recovery&&site){
    const room=ledger.find(r=>r.hall===site.id)?.room??(g.finished(site)?0:8-(g.state.units.filter(u=>u.team===0&&u.hp>0&&!u.prisoner&&u.homeHall===site.id).length));
    const readyIds=new Set(ready.map(u=>u.id)),party=new Map<number,Unit>();

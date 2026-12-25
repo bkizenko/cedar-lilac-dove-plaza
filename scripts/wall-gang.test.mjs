@@ -4,7 +4,7 @@ import test from 'node:test';import assert from 'node:assert/strict';
 import {ageFixture,run} from './helpers/age-buildings.mjs';
 import {planDrawnWall,layDrawnWall} from '../src/game/drawnWall.ts';
 import {reviewWallGang,wallsApart,handLaidSections} from '../src/game/wallGang.ts';
-import {noWayIn,reportNoWay} from '../src/game/construction.ts';import {wallsCanWait,giveUpUnreachable} from '../src/game/mind/runtime.ts';import {ensureForcesState} from '../src/game/forces/index.ts';
+import {noWayIn,reportNoWay} from '../src/game/construction.ts';import {wallsCanWait,giveUpUnreachable,mayWiden} from '../src/game/mind/runtime.ts';import {ensureForcesState} from '../src/game/forces/index.ts';
 const town=(people=20)=>{const f=ageFixture(0,1,people);ensureForcesState(f.g.state);f.g.state.autoWorkEnabled=false;f.t.food=9000;return f;};
 const holders=(g,b)=>g.state.units.filter(u=>u.hp>0&&u.type==='worker'&&!u.militia&&(u.buildOrder===b.id||u.constructionQueue?.sites.includes(b.id)));
 function ring(g,r=36){const plan=planDrawnWall(g,'palisade','circle',{x:0,z:40},{x:r,z:40},4),l=layDrawnWall(g,plan);assert.ok(l.laid.length>64,`${l.laid.length} ${l.reason}`);return l.laid;}
@@ -37,4 +37,7 @@ test('wall-gang: a section on ground nobody can reach counts as closed and its g
   t.wood=10;const spot=g.interactionSpot.bind(g),reached=g.buildingWorkReached.bind(g);g.interactionSpot=(u,b)=>b===far?null:spot(u,b);g.buildingWorkReached=(u,b)=>b===far?false:reached(u,b);
   for(const b of [near,far])reportNoWay(g,b);assert.equal(giveUpUnreachable(g,team,plan),0,'one try is not enough');for(const b of [near,far])reportNoWay(g,b);
   assert.equal(giveUpUnreachable(g,team,plan),1);assert.deepEqual(plan.cells.map(c=>c.k),['w','n']);assert.equal(t.wood,16);assert.ok(near.hp>0);}
+});
+test('wall-gang: a wall just closed is not opened again by a wider one at once, nor without timber',()=>{
+ for(const team of [0,1]){const {g,t}=ageFixture(team,1,8);t.wood=400;g.state.time=5000;assert.equal(mayWiden(g,team,{}),false);assert.equal(mayWiden(g,team,{closedAt:4990}),false);assert.equal(mayWiden(g,team,{closedAt:0}),true);t.wood=20;assert.equal(mayWiden(g,team,{closedAt:0}),false);}
 });
