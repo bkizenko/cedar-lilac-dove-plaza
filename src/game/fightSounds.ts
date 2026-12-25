@@ -2,7 +2,7 @@
  *  picks the recordings, and keeps a crowd from turning into noise. Pure: no audio, no clock, no game. Played by proceduralAudio.ts. */
 import {FIGHT_CLIPS,FIGHT_LEVEL,type FightClip} from './fightClips';
 export type FightDetail={weapon?:string;target?:string;team?:number;/** a strong blow, or a big group */heavy?:boolean};
-export const FIGHT_EVENTS=['fight:swing','fight:hit','fight:block','fight:bow','fight:arrow','fight:cry','fight:roar','fight:hurt','fight:fall','fight:run','fight:horse','fight:horn'] as const;
+export const FIGHT_EVENTS=['fight:swing','fight:hit','fight:block','fight:bow','fight:arrow','fight:cry','fight:roar','fight:hurt','fight:fall','fight:run','fight:horse','fight:horn','fight:whiz'] as const;
 export type FightEvent=typeof FIGHT_EVENTS[number];
 /** Names the rules used before the fight had its own. */
 const OLD:Record<string,FightEvent>={hit:'fight:hit',bow:'fight:bow',death:'fight:fall',horn:'fight:horn',pillage:'fight:horn'};
@@ -32,6 +32,7 @@ export function fightParts(e:FightEvent,d:FightDetail={}):FightPart[]{
   case 'fight:run':return [part('run',d.heavy?1.25:1,0,d.heavy?.95:1)];
   case 'fight:horse':return [part('hooves',d.heavy?1.2:1)];
   case 'fight:horn':return [part('horn')];
+  case 'fight:whiz':return [part('arrowFly',d.heavy?1.1:1.5,0,d.heavy?1.7:1.12)];
  }
 }
 export const FIGHT_MIX={/** recordings that may sound together */voices:12,windowSeconds:.5,/** blows in the window before each one gets softer, and before the crowd takes over */softAfter:3,crowdAfter:7,scrapEvery:1.6,
@@ -48,6 +49,7 @@ export class FightMixer{
  private live:Live[]=[];private lastAt=new Map<FightClip,number>();private lastTake=new Map<FightClip,number[]>();
  private blows:{t:number;g:number;pan:number}[]=[];private nextScrap=0;
  private rand:()=>number;constructor(rand:()=>number){this.rand=rand;}
+ /** the listener stands in the fight: more at once, and what is near is loud */close=false;
  get active(){return this.live.length;}
  busy(now:number){return this.live.some(v=>v.until>now);}
  /** space: how loud and where, from emitterGain; metres: distance to the listener */
@@ -67,10 +69,10 @@ export class FightMixer{
  }
  private voice(p:FightPart,space:{gain:number;pan:number;dist:number},now:number):FightVoice|null{
   const at=now+p.at,last=this.lastAt.get(p.clip);if(last!==undefined&&at-last<GAP[p.clip])return null;
-  const group=GROUP[p.clip];if(group!=='call'&&this.live.length>=M.voices||this.live.filter(v=>v.group===group).length>=FIGHT_CAP[group])return null;
+  const group=GROUP[p.clip];if(group!=='call'&&this.live.length>=M.voices*(this.close?1.6:1)||this.live.filter(v=>v.group===group).length>=FIGHT_CAP[group]+(this.close?2:0))return null;
   let gain=p.gain*space.gain*M.trim*(.82+.36*this.rand());
   // Whatever is already sounding uses up room (a roar or a horn only a little, or it would silence the fight): the newcomer takes what is left under the ceiling, or stays away.
-  const room=10**(M.ceiling/10)-this.live.reduce((s,v)=>s+v.power*(v.group==='call'?.3:1),0),want=10**(FIGHT_LEVEL[p.clip]/10)*gain*gain;
+  const room=10**((M.ceiling+(this.close?3:0))/10)-this.live.reduce((s,v)=>s+v.power*(v.group==='call'?.3:1),0),want=10**(FIGHT_LEVEL[p.clip]/10)*gain*gain;
   if(want>room){if(room<want*.06)return null;gain*=Math.sqrt(room/want);}
   const all=FIGHT_CLIPS[p.clip],used=this.lastTake.get(p.clip)??[];let take=Math.floor(this.rand()*all.length)%all.length;
   while(used.includes(take))take=(take+1)%all.length;

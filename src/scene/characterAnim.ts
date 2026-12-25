@@ -108,6 +108,7 @@ export {gaitFor};
 export type Corpse={id:number;type:string;team:number;x:number;y:number;z:number;facing:number;clip:DeathClipId;diedAt:number;scale:number;outfitKey:string;bodyClass:string;snap:unknown};
 export const CORPSE_RULES={seconds:11,sinkSeconds:1.6,max:40,/** more than this many units vanishing in one frame is a load or a reset, not combat */massVanish:24,sinkMetres:.55} as const;
 export class DeathTracker{
+ /** how long the fallen lie, and how many are drawn: more on a battle field */seconds:number=CORPSE_RULES.seconds;max:number=CORPSE_RULES.max;
  private last=new Map<number,{u:UnitLike;snap:unknown;scale:number;outfitKey:string;bodyClass:string;time:number}>();corpses:Corpse[]=[];private lastTime=-1;
  /** Remember a live, drawn unit. Called by the layer for every unit it writes. */
  see(u:UnitLike,time:number,scale:number,outfitKey:string,bodyClass:string,snap:unknown=null){
@@ -122,12 +123,12 @@ export class DeathTracker{
   if(fresh.length<=CORPSE_RULES.massVanish)for(const id of fresh){const e=this.last.get(id)!,u=e.u;
    this.corpses.push({id,type:u.type,team:u.team,x:u.x,y:u.y,z:u.z,facing:u.facing,clip:deathClipFor(u.facing,u.vx,u.vz,id),diedAt:time,scale:e.scale,outfitKey:e.outfitKey,bodyClass:e.bodyClass,snap:e.snap});died.push(id);}
   for(const id of gone)this.last.delete(id);
-  const keep=this.corpses.filter(c=>time-c.diedAt<DEATH_SECONDS+CORPSE_RULES.seconds+CORPSE_RULES.sinkSeconds);
-  this.corpses=keep.length>CORPSE_RULES.max?keep.slice(keep.length-CORPSE_RULES.max):keep;this.lastTime=time;return died;
+  const keep=this.corpses.filter(c=>time-c.diedAt<DEATH_SECONDS+this.seconds+CORPSE_RULES.sinkSeconds);
+  this.corpses=keep.length>this.max?keep.slice(keep.length-this.max):keep;this.lastTime=time;return died;
  }
  /** Pose and ground sink for a corpse at `time`. */
  pose(c:Corpse,time:number){
-  const age=time-c.diedAt,pose=sampleDeath(c.clip,age),over=age-DEATH_SECONDS-CORPSE_RULES.seconds,sink=over>0?Math.min(1,over/CORPSE_RULES.sinkSeconds)*CORPSE_RULES.sinkMetres:0;
+  const age=time-c.diedAt,pose=sampleDeath(c.clip,age),over=age-DEATH_SECONDS-this.seconds,sink=over>0?Math.min(1,over/CORPSE_RULES.sinkSeconds)*CORPSE_RULES.sinkMetres:0;
   return {pose,sink,age,lying:age>=DEATH_SECONDS};
  }
  get tracked(){return this.last.size;}

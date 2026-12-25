@@ -29,6 +29,7 @@ import {placeOf} from './heldRanks';
 import {dreadOf,pushFeeling,rideAgain} from './charge';
 import {tellTwice} from './looseBody';
 import {withdrawSocietyRaid} from './rivalActivity';
+import {runCue} from './fightCues';
 import {BY_HAND,byHand,handAI,handOf} from './fighterHands';
 import {COMMAND_RULES,commandedAI,commandHost} from './fieldCommand';
 export {isLeaving,isRouted,battlePace} from './battleState';
@@ -212,7 +213,7 @@ export function breakAndRun(g:Game,u:Unit,why:string){
  if(u.seaRaid&&u.seaRaid.phase!=='retreat'){u.seaRaid.phase='retreat';if(u.seaRaid.plan)u.seaRaid.plan.reason='Withdrawing: the band has broken';}
  // Everyone who was striking at a front sees a back; those further off look elsewhere.
  if(u.societyMissionId){const mates=g.state.units.filter(o=>o.hp>0&&o.team===u.team&&o.societyMissionId===u.societyMissionId);if(mates.filter(o=>o.rout).length*5>=mates.length*2)withdrawSocietyRaid(g,u,'The band has broken — going home');u.order='move';}
- g.invalidateRoute(u);
+ g.invalidateRoute(u);runCue(g,u);
  if(u.team===0||g.visibleAt(u.x,u.z)){const near=g.state.units.reduce((n,o)=>n+(o.rout&&o.team===u.team&&dist(o,u)<R.senseMeters?1:0),0);
   if(near===3)tell(g,u.team===0?`Your fighters run: ${why.toLowerCase()}`:`${g.tribe(u.team)?.name??'The enemy'} breaks and runs.`);}
 }

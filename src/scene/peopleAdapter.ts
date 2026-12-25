@@ -7,6 +7,8 @@
  *
  * Gear shown is the gear a unit really owns: Unit.garment, the armor asset it holds (wornArmor); helmets and shields are drawn
  * only if a future simulation owns them (RigGear). A team dresses in its society's CivSkin (state.skins); `civForTeam` remains the fallback for games without skins. */
+import {rosterOf} from '../game/battleField';
+import {CORPSE_RULES} from './characterAnim';
 import {looksOf} from '../game/arms/quality';
 import {hasShield} from '../game/arms/shields';
 import {DETAIL_RULES,getDetailLevel,personLodDistances} from '../game/detailLevel';
@@ -57,7 +59,7 @@ export const civForTeam=(seed:number,team:number):CivId=>CIV_IDS[(hashSeed(seed,
 export const battleColours=new WeakMap<Game,Record<number,string>>();
 export class PeopleAdapter{
  v1=readRigV1();set:PeopleSet;layer:CharacterRigLayer|HumanLayer|null=null;private failed=false;private scene:THREE.Scene;private game:Game|null=null;private projects=new Map<number,ProjectLike>();private alive=new Set<number>();
- private cultures=new Map<string,ReturnType<typeof cultureForCiv>>();private world:PeopleWorld|null=null;private errors=0;/** seats of riders, from the animals drawn before (animalAdapter) */seats:ReadonlyMap<number,{y:number;z:number;phase:number}>|null=null;
+ private cultures=new Map<string,ReturnType<typeof cultureForCiv>>();private field:object|null=null;private world:PeopleWorld|null=null;private errors=0;/** seats of riders, from the animals drawn before (animalAdapter) */seats:ReadonlyMap<number,{y:number;z:number;phase:number}>|null=null;
  constructor(scene:THREE.Scene,set:PeopleSet=readPeopleSet()){this.scene=scene;this.set=set;if(set!=='legacy'){try{this.layer=set==='human'?new HumanLayer(scene):set==='rig'?new HumanLayer(scene,true):new CharacterRigLayer(scene);}catch(e){this.fail(e);}}}
  get active(){return this.set!=='legacy'&&!!this.layer&&!this.failed;}
  private fail(e:unknown){this.failed=true;this.set='legacy';this.layer?.dispose();this.layer=null;if(this.errors++===0)console.error('people rig disabled, legacy people restored:',e);}
@@ -103,6 +105,7 @@ export class PeopleAdapter{
     this.layer!.nearLimit=radius(cap,r0);
     this.layer!.midLimit=radius(midCap,r1);
    }
+   const field=game.fieldOnly?rosterOf(game):null,d=this.layer!.deaths;d.seconds=field?80:CORPSE_RULES.seconds;d.max=field?110:CORPSE_RULES.max;if(field!==this.field){this.field=field;d.corpses.length=0;}
    this.world=this.build(game);this.layer!.beginFrame(this.world,camera,quality,shadows);
   }catch(e){this.fail(e);}
  }

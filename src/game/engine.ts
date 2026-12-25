@@ -146,7 +146,7 @@ export class Engine {
   /** Native authoritative owner only while the experimental Worker remains parked. */
   subscribeProductionDeliveries(listener:(delivery:ProductionDelivery)=>void){return this.productionDeliveries.subscribe(listener);}
   get productionDeliveryAvailable(){return this.ownerReady&&!this.workerHost;}
-  private bindNativeCallbacks(game:Game){game.onSfx=(n:string,at?:{x:number;z:number},detail?:FightDetail)=>this.audio.play(n,at,detail);game.onProductionDelivery=delivery=>{if(this.game===game&&!this.disposed&&!this.closing&&delivery.team===0)this.productionDeliveries.emit(delivery);};}
+  private bindNativeCallbacks(game:Game){game.onSfx=(n:string,at?:{x:number;z:number},detail?:FightDetail)=>{this.audio.play(n,at,detail);this.walk.heard(n,at);};game.onProductionDelivery=delivery=>{if(this.game===game&&!this.disposed&&!this.closing&&delivery.team===0)this.productionDeliveries.emit(delivery);};}
   private checkpointSaver?:SimulationCheckpointSaver;
   private get checkpointService(){return this.checkpointSaver??=new SimulationCheckpointSaver({checkpoint:()=>this.authoritativeCheckpoint(),currentEpoch:()=>this.dispatchEpoch,allowed:()=>this.ownerReady&&!this.sandbox});}
   private lifecycleSequence=0;
@@ -1297,6 +1297,7 @@ export class Engine {
     if(this.sceneBuilding)return;
     if(this.firstPerson.active){
       const held=document.pointerLockElement===this.canvas;
+      if(this.walk.band&&(this.heldButtons||held)&&e.buttons!==this.heldButtons)this.walkButtons(e.buttons);
       if(held||e.buttons&3||this.fpRefused&&!this.firstPersonCursorFree)this.firstPersonLook(e.movementX,e.movementY);
       const r=this.canvas.getBoundingClientRect();this.fpEdge=held||!r.width?null:{x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height};
       return;
@@ -1347,7 +1348,7 @@ export class Engine {
   }
 
   private onPointerUp = (e: PointerEvent) => {
-    if(this.firstPerson.active){this.walk.release(e.button);try{this.canvas.releasePointerCapture(e.pointerId);}catch{/* already released */}return;}
+    if(this.firstPerson.active){this.walkButtons(e.buttons);try{this.canvas.releasePointerCapture(e.pointerId);}catch{/* already released */}return;}
     try {
       this.canvas.releasePointerCapture(e.pointerId);
     } catch {
@@ -2333,15 +2334,18 @@ export class Engine {
     if(!this.walk.band)g.banner("Walking · WASD move · mouse look · Shift run · click select · right-click order · F talk or use · ` free cursor · Y or Esc return",5);
     return true;
   }
+  /** Where the person walked stood on leaving: the view above comes back there. */
+  private firstPersonAt:{x:number;z:number}|null=null;
   exitFirstPerson(){
     if(!this.firstPerson.active)return;
+    this.firstPersonAt=this.walk.band?{x:this.firstPerson.body.x,z:this.firstPerson.body.z}:null;
     if(this.walk.band){this.walk.leave();this.possession=newPossession();}else this.releaseControlled();
     const r=exitFirstPersonMode(this.firstPerson);this.firstPerson=r.mode;this.fpLockHeld=false;this.view.hiddenUnitId=null;this.view.walker=null;this.firstPersonHeld="";
     try{if(document.pointerLockElement===this.canvas)document.exitPointerLock();}catch{/* already free */}
     this.canvas.style.cursor='';this.fpRefused=false;
     const s=r.restore,v=this.view;
     v.setEyePose(null);
-    if(s){v.look.set(s.lookX,s.lookY,s.lookZ);v.yaw=s.yaw;v.pitch=s.pitch;v.dist=s.dist;if(s.drawLevel&&this.fpLevelEased)v.setEffectiveDrawDistance(s.drawLevel);}
+    if(s){const b=this.firstPersonAt;if(b)v.look.set(b.x,this.world.height(b.x,b.z)+.5,b.z);else v.look.set(s.lookX,s.lookY,s.lookZ);v.yaw=s.yaw;v.pitch=s.pitch;v.dist=s.dist;if(s.drawLevel&&this.fpLevelEased)v.setEffectiveDrawDistance(s.drawLevel);}
     this.fpLevelEased=false;this.keyboard.mode=false;this.view.hoveredUnitId=null;this.firstPersonLabel="";this.canvas.title="";this.firstPersonCursorFree=false;this.firstPersonQuest="";
     this.keys.clear();
   }
@@ -2358,9 +2362,12 @@ export class Engine {
   private firstPersonLook(dx:number,dy:number){
     if(!Number.isFinite(dx)||!Number.isFinite(dy))return;
     if(this.walk.look(dx,dy))return;
-    const b=this.firstPerson.body,l=firstPersonLook(b,dx,dy);
+    const k=this.walk.band?this.walk.steady:1,b=this.firstPerson.body,l=firstPersonLook(b,dx*k,dy*k);
     this.firstPerson={...this.firstPerson,body:{...b,yaw:l.yaw,pitch:l.pitch}};
   }
+  /** While one button is held the browser tells of a second one only as a movement: so the buttons are compared, not the events. */
+  private heldButtons=0;
+  private walkButtons(now:number){const was=this.heldButtons;this.heldButtons=now;for(const [bit,button]of [[1,0],[2,2]]){if(now&bit&&!(was&bit))this.walk.press(button);else if(was&bit&&!(now&bit))this.walk.release(button);}}
   private firstPersonPointerDown(e:PointerEvent){
     this.canvas.focus();
     // With the cursor free, the first click in the view only takes the mouse back: it must not also select or order.
@@ -2371,7 +2378,7 @@ export class Engine {
       if(first&&this.walk.band)return;
       if(this.walk.band)try{this.canvas.setPointerCapture(e.pointerId);}catch{/* the drag ends at the edge then */}
     }
-    if(this.walk.band){this.walk.press(e.button);return;}
+    if(this.walk.band){this.walkButtons(e.buttons);return;}
     const cx=this.canvas.clientWidth/2,cy=this.canvas.clientHeight/2;
     this.pointer.x=cx;this.pointer.y=cy;
     if(e.button===0)this.firstPersonPrimary(cx,cy,e.shiftKey);

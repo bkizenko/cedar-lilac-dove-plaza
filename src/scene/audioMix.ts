@@ -177,6 +177,22 @@ export function panFor(dx:number,dz:number,yaw:number,spread=18):number{
 }
 /** Zooming the camera out thins close-up sounds; ambience is unaffected. camDist ~ orbit distance in world units. */
 export const zoomFactor=(camDist:number)=>r3(clamp(1.15-camDist/160,.25,1));
+/** Standing in it oneself: sides are plain even close by, and what is behind is duller. Returns the pan, and what is left of the high notes. */
+export function atEar(dx:number,dz:number,yaw:number):{pan:number;clear:number}{const d=Math.hypot(dx,dz);return{pan:panFor(dx,dz,yaw,2.5),clear:d<1?1:(-Math.sin(yaw)*dx-Math.cos(yaw)*dz)/d<-.2?.55:1};}
+/** Powder and drums, made up of a crack, a body and a low push. */
+export type BangKind='fight:gun'|'fight:misfire'|'cannon'|'shellburst'|'stonefall'|'fight:drum';
+export const BANGS:Record<BangKind,{spatial:SpatialCfg;gain:number;gap:number}>={'fight:gun':{spatial:{ref:7,max:260,rolloff:.8},gain:.62,gap:.035},'fight:misfire':{spatial:{ref:4,max:30,rolloff:1},gain:.3,gap:.1},cannon:{spatial:{ref:14,max:500,rolloff:.7},gain:1,gap:.07},shellburst:{spatial:{ref:14,max:500,rolloff:.7},gain:1,gap:.07},stonefall:{spatial:{ref:9,max:140,rolloff:1},gain:.8,gap:.07},'fight:drum':{spatial:{ref:12,max:120,rolloff:.9},gain:.5,gap:.05}};
+export function bangRecipe(kind:BangKind,r:()=>number,heavy=false):Recipe{
+ const N=(fc:number,fc1:number,dur:number,gain:number,at=0):Partial_=>P({wave:'noise',f0:0,filter:'lowpass',fc:fc*jit(r,.15),fc1,q:.6,atk:.0015,dur,gain,at});
+ switch(kind){
+  case 'fight:gun':return [N(5200,700,.09,.8),N(1500,180,heavy?.5:.32,.55,.008),thump(r,heavy?95:120,.16,.6)];
+  case 'fight:misfire':return [click(r,1900,.6)];
+  case 'cannon':return [N(2600,300,.16,.8),N(620,70,1.1,.9,.01),thump(r,62,.5,1)];
+  case 'shellburst':return [N(3400,260,.22,.8),N(520,60,1.3,.9,.01),thump(r,50,.6,1)];
+  case 'stonefall':return [N(700,90,.3,.8),thump(r,58,.28,.9)];
+  case 'fight:drum':return [thump(r,heavy?88:104,.26,heavy?1:.72),N(420,120,.07,.3)];
+ }
+}
 export function emitterGain(dx:number,dz:number,cfg:SpatialCfg,camDist:number,yaw:number){
  const dist=Math.hypot(dx,dz);return {gain:r3(attenuation(dist,cfg)*zoomFactor(camDist)),pan:panFor(dx,dz,yaw),dist};
 }

@@ -1,7 +1,7 @@
 import { OriginalScore, SEASON_CUES, natureAmbienceKind, natureAmbienceGap } from "./music";
 import { audibleSites } from '../scene/gatheringMusic';
 import { ProceduralAudio, type WorldAudio } from "./proceduralAudio";
-import { AUDIO_SETTINGS_KEY, normaliseSettings, LEGACY_SFX, BUS_OFF_KEY, busGain, busOff, loadSettings, saveSettings, type AudioSettings, type Bus, type SubBus } from "../scene/audioMix";
+import {BANGS,type BangKind, AUDIO_SETTINGS_KEY, normaliseSettings, LEGACY_SFX, BUS_OFF_KEY, busGain, busOff, loadSettings, saveSettings, type AudioSettings, type Bus, type SubBus } from "../scene/audioMix";
 import { fightEvent, type FightDetail } from "./fightSounds";
 import type { MomentKind } from "./momentAudio";
 import { DIRECTOR_RULES } from "../scene/audioState";
@@ -205,6 +205,7 @@ export class GameAudio {
   play(name: string, at?:{x:number;z:number}, detail?:FightDetail) {
     // Drop construction and chopping cues before both the fallback and positional mixers.
     if (!this.ctx || this.sfxOff || name==="chop" || name==="axe" || name==="place" || name==="hammer") return;
+    if(at&&this.listener&&this.proc.active&&Object.hasOwn(BANGS,name)){const L=this.listener;this.proc.bang(name as BangKind,!!detail?.heavy,at.x-L.x,at.z-L.z,L.dist,L.yaw);return;}
     const fight = fightEvent(name);
     if (fight && (at || name !== 'death') && (this.proc.active || name.startsWith('fight:'))) {
       const L = this.listener;

@@ -14,7 +14,7 @@
 .hw-fighter .hw-walk-free{top:calc(50% + 74px);font-size:18px}
 .hw-fighter .hw-walk-label{top:calc(50% + 26px)}
 .hw-fighter .hw-walk-quest{top:64px;font-size:15px}
-.hw-walk-hurt{position:absolute;inset:0;opacity:var(--hurt,0);background:radial-gradient(ellipse at center,transparent 52%,rgba(150,20,10,.75))}
+.hw-walk-hurt{position:absolute;inset:0;opacity:var(--hurt,0);background:radial-gradient(ellipse 74% 78% at calc(50% - var(--side,0)*26%) 50%,transparent 50%,rgba(96,8,4,.88))}
 .hw-walk-compass{position:absolute;left:50%;top:18px;width:min(46vw,560px);height:52px;transform:translateX(-50%);border-bottom:1px solid rgba(251,244,226,.42)}
 .hw-walk-compass::after{content:'';position:absolute;left:50%;bottom:-1px;width:2px;height:9px;margin-left:-1px;background:var(--metal-hi,#f0d79a)}
 .hw-walk-compass span,.hw-walk-compass b{position:absolute;transform:translateX(-50%);white-space:nowrap}
@@ -42,3 +42,4 @@
 /* nothing of the village's own controls while in a body: they come back above */
 body:has(.hw-walk) :is(.hw-sel,.hw-dock,.hw-tray,.hw-rail,.hw-mapdock,.hw-status,.hw-top,.hw-battle-open,.hw-notes,.hw-realm-host){display:none}
 body:has(.hw-walk) .hw::before,body:has(.hw-walk) .hw::after{opacity:.4}
+body:has(.hw-walk) :is([role=tooltip],.hw-res-pop){display:none!important}

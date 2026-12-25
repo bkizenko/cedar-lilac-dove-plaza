@@ -3,7 +3,7 @@ import type {Unit} from './types';
 import {fighter,nearestEnemy,orderAssault,withdrawFighters} from './battle';
 import {isLeaving} from './battleState';
 import {assignFormation,doctrineOf,formationOf} from './combatDoctrine';
-import {noteSwing,strikeSide} from './strike';
+import {eachNear,noteSwing,strikeSide} from './strike';
 import {strikeRecovery} from './combatSpacing';
 import {swingCue} from './fightCues';
 import {hasShield} from './arms/shields';
@@ -11,6 +11,11 @@ import {arrowsOf,bowman,drawKnife,takeUpBow} from './arms/quiver';
 import {FORMATION_RULES} from './formations';
 import {armsLevel} from './armsSkill';
 import {FLIGHT} from './archery';
+import {aimNow} from './arms/aim';
+import {gunOf} from './arms/firearms';
+import {sideArmOf} from './arms/sideArms';
+import {shootAlong} from './arms/gunfire';
+import {strikeFriend} from './arms/friendly';
 import {tire,windOf} from './running';
 import {HUNTING_WEAPONS,fireHuntingProjectile,huntable,huntingWeapon,strikeAnimal} from './hunting';
 import {BARE_HANDS,chooseTool,heldTool,toolArms,toolBlow} from './toolWeapons';
@@ -21,12 +26,13 @@ import type {Critter} from './types';
 export const HAND_RULES={/** a hand that has not moved for this long lets go */letGo:.8,/** half the width a blow sweeps, as a cosine */sweep:.55,/** how near the middle of the view a mark must be to be shot at */aim:.965,
  /** what a raised guard lets through from the front: with a shield, without */shield:.18,guard:.42,guardPace:.55,missRecovery:.65,
  /** a blow held this long is a heavy one: harder, slower to recover from, dear in breath, and it staggers */heavySeconds:.42,heavyForce:1.9,heavyRest:1.5,heavyBreath:.13,blowBreath:.03,missBreath:.02,blockBreath:.05,staggerMeters:.9,staggerSeconds:.8,/** a click this shortly before the arm is ready still counts */early:.4,/** below this breath no heavy blow */spent:.12,
- /** a bow: share of the pause between shots spent drawing, least draw that lets an arrow go, what a short draw is worth, how far the eye aims, how wide a beginner's hand wanders */drawShare:.5,drawLeast:.25,drawFloor:.4,aimMeters:55,wander:.028,
+ /** a bow: share of the pause between shots spent drawing, least draw that lets an arrow go, what a short draw is worth, how far the eye aims, how wide a beginner's hand wanders */drawShare:.5,drawLeast:.25,drawFloor:.4,aimMeters:55,wander:.02,/** an arrow of a full bow, metres a second; it is held just high enough for this many metres and falls short beyond */arrowSpeed:60,flatMeters:35,/** how much steadier with the eye along the weapon */steady:.4,
+ /** a punch: reach, weight, pause, and how far a blow by hand sets the other back */fist:{range:1.6,dmg:15,rof:.85},shoveMeters:.28,friendCone:.97,
  /** metres a second upward, and what pulls down */jump:4.3,fall:12.5,jumpBreath:.06,/** crouched: pace, and at what share of the usual distance man and beast take notice */crouchPace:.5,unseen:.4,
  /** the company */companyMeters:26,followBack:3.5,followAhead:7,lineAhead:4,refreshSeconds:.6} as const;
 const R=HAND_RULES;
 type Point={x:number;z:number};
-export type Hand={/** up and down, as the eye looks */pitch:number;/** height above the ground in a jump, and speed upward */lift:number;up:number;crouch:boolean;/** weapon drawn or put away */out:boolean;/** when the button went down, for a heavy blow or a drawn bow */heldAt:number;/** a blow asked for before the arm was ready */next:{heavy:boolean;until:number}|null;/** how hard the blow now falling is */force:number;/** the ordinary rules move this one for a while: a piece of work the player began */work:boolean;/** where they stood and what they did before */was:{order:Unit['order'];x:number;z:number;job:Unit['job'];jobLock:Unit['jobLock'];hunts:Unit['huntOnly']};heavy:boolean;yaw:number;run:boolean;guard:boolean;strike:boolean;at:number;moved:number;px:number;pz:number;/** last blow that met someone, for the picture */hitAt:number;swungAt:number;said:string};
+export type Hand={/** nothing in them, and ready to punch */fists:boolean;/** the eye along the bow or the barrel */aim:boolean;/** up and down, as the eye looks */pitch:number;/** height above the ground in a jump, and speed upward */lift:number;up:number;crouch:boolean;/** weapon drawn or put away */out:boolean;/** when the button went down, for a heavy blow or a drawn bow */heldAt:number;/** a blow asked for before the arm was ready */next:{heavy:boolean;until:number}|null;/** how hard the blow now falling is */force:number;/** the ordinary rules move this one for a while: a piece of work the player began */work:boolean;/** where they stood and what they did before */was:{order:Unit['order'];x:number;z:number;job:Unit['job'];jobLock:Unit['jobLock'];hunts:Unit['huntOnly']};heavy:boolean;yaw:number;run:boolean;guard:boolean;strike:boolean;at:number;moved:number;px:number;pz:number;/** last blow that met someone, for the picture */hitAt:number;swungAt:number;said:string};
 const hands=new WeakMap<Unit,Hand>();
 /** What a person moved by hand is said to be doing. If it is ever found without a hand (a save made on the way), that person goes back to work. */
 export const BY_HAND='You';
@@ -37,7 +43,7 @@ export const handOf=(u:Unit)=>hands.get(u);
 export const byHand=(g:Game,u:Unit)=>{const h=hands.get(u);return !!h&&g.state.time-h.at<=R.letGo&&h.at<=g.state.time;};
 export function takeHand(g:Game,u:Unit):Hand{
  const old=hands.get(u),was=old?.was??{order:u.order,x:u.x,z:u.z,job:u.job,jobLock:u.jobLock,hunts:u.huntOnly};
- const h:Hand={pitch:0,lift:0,up:0,crouch:old?.crouch??false,out:old?.out??fightsFor(u),heldAt:-1,next:null,force:1,work:false,was,heavy:false,yaw:old?.yaw??0,run:false,guard:false,strike:false,at:g.state.time,moved:0,px:u.x,pz:u.z,hitAt:-1e9,swungAt:-1e9,said:''};hands.set(u,h);
+ const h:Hand={fists:old?.fists??false,aim:false,pitch:0,lift:0,up:0,crouch:old?.crouch??false,out:old?.out??fightsFor(u),heldAt:-1,next:null,force:1,work:false,was,heavy:false,yaw:old?.yaw??0,run:false,guard:false,strike:false,at:g.state.time,moved:0,px:u.x,pz:u.z,hitAt:-1e9,swungAt:-1e9,said:''};hands.set(u,h);
  if(old)sameTrade(u,was);g.interruptMission(u);delete u.rout;u.target=null;u.node=null;u.pillage=-1;u.order='hold';u.stationOnArrival=true;u.tx=u.x;u.tz=u.z;u.workReason=BY_HAND;return h;
 }
 /** Back to their own life: who works finds work again, who fights stands and waits, at the old post if one was left. */
@@ -85,7 +91,16 @@ export function handAI(g:Game,u:Unit,dt:number):boolean{
 }
 const shoots=(u:Unit)=>u.type==='archer'||u.type==='ranger';
 /** Bow in the hand and an arrow to it. */
-export const drawsBow=(u:Unit)=>u.range>=8&&shoots(u);
+export const drawsBow=(u:Unit)=>handRange(u)>=8&&shoots(u);
+/** How far they reach with what the hands hold now. */
+export const handRange=(u:Unit)=>hands.get(u)?.fists?R.fist.range:u.range;
+/** A gun in the hands. */
+export const holdsGun=(g:Game,u:Unit)=>handRange(u)>=8&&!!gunOf(g,u);
+/** A friend stands right in the way of the blow. */
+function friendBefore(g:Game,u:Unit,yaw:number,nearer:number):Unit|null{
+ const fx=-Math.sin(yaw),fz=-Math.cos(yaw);let best:Unit|null=null,low=nearer;
+ eachNear(g,u.x,u.z,u.range+1,(o,d)=>{if(o===u||o.team!==u.team||o.hp<=0||d>u.range+o.r||d>=low||((o.x-u.x)*fx+(o.z-u.z)*fz)/(d||1)<R.friendCone)return;low=d;best=o;});return best;
+}
 /** An animal before them, within reach of the arm. */
 function preyOf(g:Game,u:Unit,yaw:number,reach:number):Critter|null{
  const fx=-Math.sin(yaw),fz=-Math.cos(yaw);let best:Critter|null=null,low=Infinity;
@@ -94,19 +109,31 @@ function preyOf(g:Game,u:Unit,yaw:number,reach:number):Critter|null{
 }
 /** One blow or shot, by the game's own rules of reach, arms, armour, side and skill. draw: 1 for a hand weapon, 0 for a shot at whoever is nearest the middle. */
 function blow(g:Game,u:Unit,h:Hand,heavy:boolean,draw:number){
+ if(!h.fists)return strike(g,u,h,heavy,draw);
+ // For the length of a punch there is nothing in the hand.
+ const {range,dmg,rof}=u;u.range=R.fist.range;u.dmg=R.fist.dmg;u.rof=R.fist.rof;try{strike(g,u,h,heavy,draw);}finally{u.range=range;u.dmg=dmg;u.rof=rof;}
+}
+function strike(g:Game,u:Unit,h:Hand,heavy:boolean,draw:number){
  const t=markOf(g,u,h.yaw),far=u.range>=8,now=g.state.time;h.heavy=heavy;
  if(drawsBow(u)&&draw>0)return;
+ if(far&&gunOf(g,u)){shootAlong(g,u,facingOf(h.yaw),h.aim?R.steady:1,(side,up,most)=>aimPoint(g,u,eyeOf(u,h),h.yaw+side,h.pitch+up,most,true).unit);noteSwing(g,u);h.swungAt=now;return;}
+ const mate=far?null:friendBefore(g,u,h.yaw,t?Math.hypot(t.x-u.x,t.z-u.z):Infinity);
+ if(mate){h.swungAt=now;u.cd=u.rof*(heavy?R.heavyRest:1);swingCue(g,u);noteSwing(g,u);tire(g,u,heavy?R.heavyBreath:R.blowBreath);strikeFriend(g,mate,u.dmg*.5*(heavy?R.heavyForce:1));mark(g,u,mate);return;}
  if(t){
   u.target=t;u.cd=strikeRecovery(g,u,t)*(heavy?R.heavyRest:1);const before=t.hp;h.force=heavy?R.heavyForce:1;
   try{if(shoots(u)&&far)g.fireArrow(u,t);else g.dealDamage(u,t);}finally{h.force=1;}
   noteSwing(g,u);swingCue(g,u);h.swungAt=now;if(!far)tire(g,u,heavy?R.heavyBreath:R.blowBreath);
-  if(!far&&t.hp<before){h.hitAt=now;if(heavy&&t.hp>0)stagger(g,u,t);}
+  if(!far&&t.hp<before){h.hitAt=now;if(heavy&&t.hp>0)stagger(g,u,t);mark(g,u,t);}
   return;
  }
- if(far)return;
+ if(far){if(!shoots(u)){u.cd=u.rof;swingCue(g,u);noteSwing(g,u);h.swungAt=now;h.said='';}return;} // a gun goes off whether or not anybody stands before it
  const c=preyOf(g,u,h.yaw,u.range);h.swungAt=now;swingCue(g,u);noteSwing(g,u);
- if(c){const w=huntingWeapon(u),spec=HUNTING_WEAPONS[w];u.cd=u.rof*(heavy?R.heavyRest:1);const before=c.hp;strikeAnimal(g,c,spec.damage*(u.type==='worker'?Math.min(2,toolBlow(g,u)):1)*(heavy?R.heavyForce:1),u);tire(g,u,heavy?R.heavyBreath:R.blowBreath);if(c.hp<before){h.hitAt=now;h.said=c.hp<=0?'Down':heavy?'Heavy hit':'Hit';}return;}
+ if(c){const w=huntingWeapon(u),spec=HUNTING_WEAPONS[w];u.cd=u.rof*(heavy?R.heavyRest:1);const before=c.hp;strikeAnimal(g,c,spec.damage*(u.type==='worker'?Math.min(2,toolBlow(g,u)):1)*(heavy?R.heavyForce:1),u);tire(g,u,heavy?R.heavyBreath:R.blowBreath);if(c.hp<before)h.hitAt=now;return;}
  u.cd=u.rof*R.missRecovery*(heavy?R.heavyRest:1);tire(g,u,heavy?R.heavyBreath*.7:R.missBreath);h.said='';
+}
+/** A blow that lands is seen on the one it landed on: blood, and a step back. */
+function mark(g:Game,u:Unit,t:Unit){
+ g.addBurst(t.x+(u.x-t.x)*.2,t.y+1.25,t.z+(u.z-t.z)*.2,'#a31515',9);if(t.hp<=0)return;const d=Math.hypot(t.x-u.x,t.z-u.z)||1,x=t.x+(t.x-u.x)/d*R.shoveMeters,z=t.z+(t.z-u.z)/d*R.shoveMeters;t.cd=Math.max(t.cd,.25);if(g.canStep(t,x,z)){t.x=x;t.z=z;t.y=g.travelHeight(x,z);}
 }
 function stagger(g:Game,u:Unit,t:Unit){
  const d=Math.hypot(t.x-u.x,t.z-u.z)||1,k=hasShield(t)?.5:1,x=t.x+(t.x-u.x)/d*R.staggerMeters*k,z=t.z+(t.z-u.z)/d*R.staggerMeters*k;
@@ -118,17 +145,18 @@ export const handForce=(u:Unit)=>hands.get(u)?.force??1;
 // -- what the player's fingers ask for -----------------------------------------------------------------------------------
 /** The button goes down: the arm goes back, or the bow is drawn. A weapon put away is taken out first. */
 export function pressStrike(g:Game,u:Unit):'drawn'|'ready'|null{
- const h=hands.get(u);if(!h||h.work||g.state.paused)return null;if(!h.out){h.out=true;return'drawn';}if(h.guard)return null;h.heldAt=g.state.time;return'ready';
+ const h=hands.get(u);if(!h||h.work||g.state.paused)return null;if(!h.out){h.out=true;return'drawn';}if(h.guard)return null;if(holdsGun(g,u)){h.strike=true;if(u.cd<=0)blow(g,u,h,false,0);return'ready';} // a gun goes off at the press, and a quick one again and again
+ h.heldAt=g.state.time;return'ready';
 }
 const drawTime=(u:Unit)=>Math.max(.45,u.rof*R.drawShare);
 /** 0 to 1: how far the bow is drawn, or how ready the heavy blow is. */
 export function drawnOf(g:Game,u:Unit):number{const h=hands.get(u);if(!h||h.heldAt<0)return 0;const t=g.state.time-Math.max(h.heldAt,drawsBow(u)?h.heldAt+u.cd:h.heldAt);return Math.max(0,Math.min(1,t/(drawsBow(u)?drawTime(u):R.heavySeconds)));}
 /** The button comes up: strike or loose. The blow falls now if the arm is ready, else as soon as it is. */
 export function releaseStrike(g:Game,u:Unit):boolean{
- const h=hands.get(u);if(!h||h.heldAt<0)return false;const k=drawnOf(g,u),held=g.state.time-h.heldAt;h.heldAt=-1;
+ const h=hands.get(u);if(h)h.strike=false;if(!h||h.heldAt<0)return false;const k=drawnOf(g,u),held=g.state.time-h.heldAt;h.heldAt=-1;
  if(h.guard||h.work||g.state.paused||bodyless(u))return false;
  if(drawsBow(u)){if(k<R.drawLeast||u.cd>0)return false;return loose(g,u,h,k);}
- if(u.range>=8){if(u.cd<=0)blow(g,u,h,false,0);return true;}
+ if(handRange(u)>=8){if(u.cd<=0)blow(g,u,h,false,0);return true;}
  const heavy=held>=R.heavySeconds&&windOf(g,u)>R.spent;
  if(u.cd<=0)blow(g,u,h,heavy,1);else if(u.cd<=R.early||heavy)h.next={heavy,until:g.state.time+Math.max(R.early,u.cd+.1)};
  return true;
@@ -137,10 +165,10 @@ export function releaseStrike(g:Game,u:Unit):boolean{
 export const relax=(u:Unit)=>{const h=hands.get(u);if(h)h.heldAt=-1;};
 type P3={x:number;y:number;z:number};
 /** First thing the eye rests on: somebody, or the ground. */
-export function aimPoint(g:Game,u:Unit,eye:P3,yaw:number,pitch:number):P3&{unit?:Unit;prey?:Critter}{
- const c=Math.cos(pitch),dx=-Math.sin(yaw)*c,dy=Math.sin(pitch),dz=-Math.cos(yaw)*c;let at:number=R.aimMeters,unit:Unit|undefined,prey:Critter|undefined;
+export function aimPoint(g:Game,u:Unit,eye:P3,yaw:number,pitch:number,most:number=R.aimMeters,friends=false):P3&{unit?:Unit;prey?:Critter}{
+ const c=Math.cos(pitch),dx=-Math.sin(yaw)*c,dy=Math.sin(pitch),dz=-Math.cos(yaw)*c;let at:number=most,unit:Unit|undefined,prey:Critter|undefined;
  const meet=(x:number,y:number,z:number,r:number,tall:number)=>{const s=(x-eye.x)*dx+(y+tall/2-eye.y)*dy+(z-eye.z)*dz;if(s<.6||s>=at)return false;const px=eye.x+dx*s,py=eye.y+dy*s,pz=eye.z+dz*s;return Math.hypot(px-x,pz-z)<=r&&py>=y-.15&&py<=y+tall+.15;};
- for(const o of g.state.units){if(o===u||o.hp<=0||o.team===u.team||o.shelterId||!g.isFoe(u.team,o.team)||!g.visibleAt(o.x,o.z))continue;if(meet(o.x,o.y,o.z,o.r*.8+.2,1.9)){at=(o.x-eye.x)*dx+(o.y+.95-eye.y)*dy+(o.z-eye.z)*dz;unit=o;prey=undefined;}}
+ for(const o of g.state.units){if(o===u||o.hp<=0||o.shelterId||(o.team===u.team?!friends:!g.isFoe(u.team,o.team)||!g.visibleAt(o.x,o.z)))continue;if(meet(o.x,o.y,o.z,o.r*.8+.2,1.9)){at=(o.x-eye.x)*dx+(o.y+.95-eye.y)*dy+(o.z-eye.z)*dz;unit=o;prey=undefined;}}
  for(const o of g.state.wildlife){if(o.hp<=0||o.species==='bird')continue;if(meet(o.x,o.y,o.z,.75,1.3)){at=(o.x-eye.x)*dx+(o.y+.65-eye.y)*dy+(o.z-eye.z)*dz;prey=o;unit=undefined;}}
  for(let s=1;s<at;s+=s<12?.6:1.5){const x=eye.x+dx*s,z=eye.z+dz*s;if(eye.y+dy*s<=g.height(x,z)){at=s;unit=prey=undefined;break;}}
  return{x:eye.x+dx*at,y:eye.y+dy*at,z:eye.z+dz*at,...(unit?{unit}:{}),...(prey?{prey}:{})};
@@ -152,12 +180,12 @@ export const eyeOf=(u:Unit,h:Hand):P3=>({x:u.x,y:u.y+(h.crouch?EYE.crouch:EYE.st
 function loose(g:Game,u:Unit,h:Hand,k:number):boolean{
  const eye=eyeOf(u,h),to=aimPoint(g,u,eye,h.yaw,h.pitch),now=g.state.time;
  if(to.prey){u.cd=u.rof-drawTime(u);const ok=(u.arrows??1)>0&&fireHuntingProjectile(g,u,to.prey);h.swungAt=now;return ok;}
- const F=FLIGHT,power=R.drawFloor+(1-R.drawFloor)*k,y=eye.y-.25,skill=armsLevel(u,'bow'),d0=Math.hypot(to.x-u.x,to.z-u.z)||.01,wide=R.wander*(1.15-skill)*(h.moved>1?1.8:1)*(h.crouch?.7:1)*d0;
+ const F=FLIGHT,power=R.drawFloor+(1-R.drawFloor)*k,y=eye.y-.25,skill=armsLevel(u,'bow'),d0=Math.hypot(to.x-u.x,to.z-u.z)||.01,wide=R.wander*(1.15-skill)/Math.max(.3,aimNow(g,u))*(h.crouch?.7:1)*(h.aim?R.steady:1)*d0;
  // The same luck for the same shot: no dice outside the seed.
  const luck=(n:number)=>{const v=Math.sin((u.id*12.9898+now*78.233+n*37.719+g.state.seed%997))*43758.5453;return(v-Math.floor(v))*2-1;};
- const ax=to.x+(-(to.z-u.z)/d0)*luck(1)*wide,az=to.z+((to.x-u.x)/d0)*luck(1)*wide,ay=to.y+luck(2)*wide*.6,pace=(d0>13?F.far:F.near)*1.15,T=Math.max(.1,Math.hypot(ax-u.x,az-u.z)/pace);
- const n=g.state.projectiles.length;g.fireArrow(u,to.unit??null,{tx:ax,ty:ay,tz:az,vx:(ax-u.x)/T*power,vz:(az-u.z)/T*power,vy:((ay-y)/T+.5*F.gravity*T)*power,life:T+4,y,share:power});
- u.cd=Math.max(.1,u.rof-drawTime(u));if(g.state.projectiles.length<=n){h.said='No arrows';h.hitAt=now;return false;}
+ const ax=to.x+(-(to.z-u.z)/d0)*luck(1)*wide,az=to.z+((to.x-u.x)/d0)*luck(1)*wide,ay=to.y+luck(2)*wide*.6,pace=R.arrowSpeed,flat=Math.min(d0,R.flatMeters)/pace,T=Math.max(.1,Math.hypot(ax-u.x,az-u.z)/pace);
+ const n=g.state.projectiles.length;u.cd=Math.max(.1,u.rof-drawTime(u));g.fireArrow(u,to.unit??null,{tx:ax,ty:ay,tz:az,vx:(ax-u.x)/T*power,vz:(az-u.z)/T*power,vy:((ay-y)/T+.5*F.gravity*flat)*power,life:T+4,y,share:power});
+ if(g.state.projectiles.length<=n){h.said='No arrows';h.hitAt=now;return false;}
  noteSwing(g,u);swingCue(g,u);h.swungAt=now;return true;
 }
 /** Weapon in the hand, or put away. */
@@ -169,8 +197,10 @@ export function tickLeap(u:Unit,dt:number):boolean{const h=hands.get(u);if(!h||h
 export const noticeShare=(u:Unit)=>{const h=hands.get(u);return h?.crouch&&!h.work?R.unseen:1;};
 
 // -- what can be taken in the hand -----------------------------------------------------------------------------------------
+/** What a gun in the hand looks like. */
+export const GUN_ITEM=(u:Unit)=>'gun:'+(u.firearm??'matchlock');
 export type Held={key:string;name:string;/** item to draw, a rig item id */item:string|null;on:boolean};
-const ARM:Partial<Record<string,[string,string]>>={archer:['Bow','bow'],ranger:['Bow','bow'],swordsman:['Sword','blade'],cavalry:['Sword','blade'],warden:['Axe','axe'],arquebusier:['Gun','gun'],rifleman:['Rifle','gun'],fieldGun:['Gun','gun'],leader:['Staff','staff']};
+const ARM:Partial<Record<string,[string,string]>>={archer:['Bow','bow'],ranger:['Bow','bow'],swordsman:['Sword','blade'],cavalry:['Sword','blade'],warden:['Axe','axe'],pikeman:['Pike','pike'],arquebusier:['Gun','gun'],rifleman:['Rifle','gun'],fieldGun:['Gun','gun'],leader:['Staff','staff']};
 const TOOL_ITEM:Record<string,string|null>={axe:'axe',pick:'pick',hoe:'hoe',sickle:'sickle',spear:'spear',knife:'knife',mallet:'hammer',stick:'club',stone:null,hands:null};
 /** The things this person could take in the hand, in the order of the keys 1 to 9. */
 export function heldThings(g:Game,u:Unit):Held[]{
@@ -179,15 +209,15 @@ export function heldThings(g:Game,u:Unit):Held[]{
   const age=g.tribe(u.team)?.age??0,all=toolArms(u,age),now=heldTool(u,age);
   return all.map(a=>({key:a.kind,name:a.name,item:TOOL_ITEM[a.kind]??null,on:out?a===now||a.kind===now?.kind&&a.name===now.name:a.kind==='hands'}));
  }
- const [name,item]=ARM[u.type]??['Spear','spear'],l:Held[]=[{key:'arm',name,item,on:out&&!u.bowAside}];
- if(bowman(u))l.push({key:'knife',name:'Knife',item:'knife',on:out&&!!u.bowAside});l.push({key:'hands',name:BARE_HANDS.name,item:null,on:!out});return l;
+ const fists=out&&!!h?.fists,gun=gunOf(g,u),[name,item]=gun?[gun.name,GUN_ITEM(u)]:ARM[u.type]??['Spear','spear'],l:Held[]=[{key:'arm',name,item,on:out&&!fists&&!u.bowAside}];
+ if(gun||bowman(u))l.push({key:'knife',...(gun?u.firearm==='matchlock'?{name:'Sword',item:'blade'}:u.firearm==='flintlock'||u.firearm==='rifledMusket'||u.firearm==='boltRifle'?{name:'Bayonet',item:'bayonet:'+u.firearm}:{name:'Butt',item:'bayonet:'+u.firearm}:{name:'Knife',item:'knife'}),on:out&&!fists&&!!u.bowAside});l.push({key:'hands',name:BARE_HANDS.name,item:null,on:fists});return l;
 }
 /** Take the n-th of them in the hand. */
 export function takeThing(g:Game,u:Unit,n:number):boolean{
  const h=hands.get(u),t=heldThings(g,u)[n];if(!h||h.work||!t)return false;h.heldAt=-1;h.next=null;h.strike=false;
  if(u.type==='worker'&&!(u.militia&&u.range>1.8)){chooseTool(u,t.key);h.out=true;return true;}
- if(t.key==='hands'){h.out=false;h.guard=false;return true;}
- if(t.key==='knife')drawKnife(u);else if(u.bowAside){if(arrowsOf(u)<=0)return false;takeUpBow(u);}
+ h.fists=t.key==='hands';if(h.fists){h.out=true;return true;}
+ if(t.key==='knife')drawKnife(u,sideArmOf(g,u));else if(u.bowAside){if(arrowsOf(u)<=0)return false;takeUpBow(u);}
  h.out=true;return true;
 }
 

@@ -7,6 +7,7 @@ import {lookedAt,doDeed} from '../src/game/walkTarget.ts';
 import {windOf} from '../src/game/running.ts';
 import {arrowsOf} from '../src/game/arms/quiver.ts';
 import {alongCut,HAND_POSES} from '../src/scene/walkerHands.ts';
+import {takeGun} from '../src/game/arms/firearms.ts';
 import {Game} from '../src/game/sim.ts';
 import {encodeGame,decodeGame} from '../src/game/persistence.ts';
 
@@ -30,7 +31,22 @@ test('a bow is drawn and loosed: a real arrow leaves the quiver, flies to where 
 });
 test('a weapon put away neither strikes nor guards; the first click takes it out',()=>{
  const {g,me,foe,h}=duel('spearman');sheathe(me);assert.equal(h.out,false);const hp=foe.hp;assert.equal(pressStrike(g,me),'drawn');releaseStrike(g,me);assert.equal(foe.hp,hp);assert.equal(pressStrike(g,me),'ready');
- const l=heldThings(g,me);assert.ok(l.length>=2);takeThing(g,me,l.length-1);assert.equal(h.out,false);takeThing(g,me,0);assert.equal(h.out,true);
+ const l=heldThings(g,me);assert.ok(l.length>=2);takeThing(g,me,l.length-1);assert.ok(h.out&&h.fists);takeThing(g,me,0);assert.ok(h.out&&!h.fists);
+});
+test('a punch lands, less than a spear and only at arm\'s length, and the spear is itself again after it',()=>{
+ const {g,me,foe,h}=duel('spearman');at(g,foe,-60,58.6);const {range,dmg,rof}=me;takeThing(g,me,1);const hp=foe.hp;pressStrike(g,me);releaseStrike(g,me);const fist=hp-foe.hp;assert.ok(fist>1,'punch '+fist);assert.deepEqual([me.range,me.dmg,me.rof],[range,dmg,rof]);assert.ok(g.state.particles.length,'seen on the one struck');
+ run(g,2,()=>{h.at=g.state.time;});at(g,foe,-60,58.6);takeThing(g,me,0);const b=foe.hp;pressStrike(g,me);releaseStrike(g,me);assert.ok(b-foe.hp>fist);
+});
+test('an arrow from a full bow flies along the look',()=>{
+ const {g,me,foe,h}=duel('archer');at(g,foe,-60,10);for(let i=0;i<5;i++){h.at=g.state.time;h.pitch=0;g.step(.05);}pressStrike(g,me);run(g,1.3,()=>{h.at=g.state.time;h.pitch=0;});assert.ok(releaseStrike(g,me));const p=g.state.projectiles.at(-1);assert.ok(Math.atan2(p.vy,Math.hypot(p.vx,p.vz))<.06,'up by '+Math.atan2(p.vy,Math.hypot(p.vx,p.vz)));assert.ok(Math.hypot(p.vx,p.vz)>50);
+});
+test('a friend right before the point is struck, and so is one in the way of the arrow',()=>{
+ for(const type of ['spearman','archer']){const {g,me,foe,h}=duel(type);const mate=me===foe?null:{...foe,id:9001,team:0};g.state.units.push(mate);at(g,mate,-60,type==='archer'?52:58.4);at(g,foe,-60,type==='archer'?44:57.4);mate.order='hold';const hold=()=>{h.at=g.state.time;h.pitch=type==='archer'?-.03:0;at(g,mate,-60,mate.z);};hold();const hp=mate.hp;
+  for(let k=0;k<4&&mate.hp===hp;k++){pressStrike(g,me);run(g,type==='archer'?1.3:.05,hold);releaseStrike(g,me);run(g,1.2,hold);}assert.ok(mate.hp<hp,type+' hurt nobody');}
+});
+test('a gun goes off along the look, hits who stands there, and is steadier with the eye on it',()=>{
+ const {g,me,foe,h}=duel('spearman');me.type='arquebusier';takeGun(me,'matchlock',5);at(g,foe,-60,40);const hold=()=>{h.at=g.state.time;h.yaw=face(me,foe);h.pitch=-.03;at(g,foe,-60,40);};const tries=aim=>{let n=0;for(let i=0;i<24;i++){hold();h.aim=aim;me.cd=0;me.arrows=20;foe.hp=foe.maxHp=1e4;delete foe.rout;const b=foe.hp;pressStrike(g,me);releaseStrike(g,me);if(foe.hp<b)n++;run(g,.5,hold);}return n;};
+ hold();me.cd=0;me.arrows=20;pressStrike(g,me);assert.ok(me.cd>0,'goes off at the press');releaseStrike(g,me);const hip=tries(false),eye=tries(true);assert.ok(eye>=12&&eye>hip,`${hip} from the hip, ${eye} aimed of 24`);
 });
 test('a leap goes up and comes down, and costs breath',()=>{
  const {g,me,h}=duel('spearman'),air=windOf(g,me);assert.ok(leap(g,me));assert.equal(leap(g,me),false,'not twice');let top=0,n=0;while(!tickLeap(me,1/60)&&n++<200)top=Math.max(top,h.lift);assert.ok(top>.5&&top<1.1,String(top));assert.equal(h.lift,0);assert.ok(windOf(g,me)<air);

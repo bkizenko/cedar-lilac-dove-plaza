@@ -1,4 +1,6 @@
 import {GunSmokeLayer} from './gunSmokeLayer';
+import {BattleDust} from './battleDust';
+import {arrowsInShield} from '../game/arms/shields';
 import {HealthBars,inFight} from './healthBars';
 import {chosenShips} from '../game/sea/orders';
 import {boatClass} from '../game/boatClasses';
@@ -496,6 +498,7 @@ export class WorldView {
   smoke: THREE.Points;
   smokeGeo: THREE.BufferGeometry;
   gunSmoke: GunSmokeLayer;
+  battleDust: BattleDust;
   smokePos: Float32Array;
   smokeTexture: THREE.DataTexture;
   flames!: THREE.InstancedMesh;
@@ -764,7 +767,7 @@ export class WorldView {
     );
     this.smoke.frustumCulled=false;
     this.scene.add(this.smoke);
-    this.gunSmoke=new GunSmokeLayer(this.scene);
+    this.gunSmoke=new GunSmokeLayer(this.scene);this.battleDust=new BattleDust(this.scene);
 
     this.rainPos = new Float32Array(520 * 3);
     this.rainGeo = new THREE.BufferGeometry();
@@ -1520,7 +1523,7 @@ export class WorldView {
   }
 
   /** First-person eye pose (src/game/firstPerson.ts). While set, updateCamera draws from the eye instead of the orbit; look/yaw/pitch/dist are left for the exit to restore. */
-  private eyePose:{x:number;y:number;z:number;yaw:number;pitch:number}|null=null;
+  private eyePose:{x:number;y:number;z:number;yaw:number;pitch:number;roll?:number;fov?:number}|null=null;
   get inFirstPerson(){return this.eyePose!==null;}
   /** Put the camera at the eye (or back on the orbit with null). Near plane drops for eye level; far and fog stay on the draw-distance bands. */
   /** Hands before the eye, drawn after everything else has its place. */
@@ -1528,7 +1531,7 @@ export class WorldView {
     if(!this.walker){if(this.walkerHands)this.walkerHands.show(game,this.camera,null,dt);return;}
     const dress=this.people?.dressOf(game,this.walker.unit.team);(this.walkerHands??=new WalkerHands(this.scene)).show(game,this.camera,this.walker,dt,dress?.look,dress?.uniform);
   }
-  setEyePose(p:{x:number;y:number;z:number;yaw:number;pitch:number}|null){
+  setEyePose(p:{x:number;y:number;z:number;yaw:number;pitch:number;roll?:number;fov?:number}|null){
     const wasFp=this.eyePose!==null;this.eyePose=p;
     if(!!p!==wasFp){
       this.requestedZoomDistance=null;
@@ -1546,7 +1549,8 @@ export class WorldView {
     if(this.eyePose){
       const e=this.eyePose;
       this.camera.position.set(e.x,e.y,e.z);
-      this.camera.rotation.order='YXZ';this.camera.rotation.set(e.pitch,e.yaw,0);
+      this.camera.rotation.order='YXZ';this.camera.rotation.set(e.pitch,e.yaw,e.roll??0);
+      if(e.fov&&Math.abs(e.fov-this.camera.fov)>.05){this.camera.fov=e.fov;this.camera.updateProjectionMatrix();}
       this.camera.updateMatrixWorld();
       return;
     }
@@ -1794,7 +1798,7 @@ export class WorldView {
     this.syncGhost(game);
     this.syncArrows(game);
     this.syncSmoke(game, dt);
-    this.gunSmoke.sync(game,this.look);
+    this.gunSmoke.sync(game,this.look);this.battleDust.sync(game,this.camera.position,dt,!!this.walker);
     this.timeU.value = game.state.time;
     this.syncFow(game);
     this.syncRain(game, dt);
@@ -3029,6 +3033,11 @@ export class WorldView {
       for(let k=0,n=Math.min(4,Math.ceil(f.n/3));k<n&&arrows<640;k++){const a=(f.x*7.3+f.z*3.1+k*2.4)%6.283,x=f.x+Math.sin(a*3+k)*.55*Math.min(1,k),z=f.z+Math.cos(a*5+k)*.55*Math.min(1,k);
         _p.set(x,game.height(x,z)+.3,z);_e.set(.75+(a%.5),a,0,'YXZ');_q.setFromEuler(_e);_e.order='XYZ';_s.set(1,1,1);_m.compose(_p,_q,_s);this.arrows.setMatrixAt(arrows++,_m);}
     }
+    // And in the shields of those who stand near the player's own eyes.
+    if(this.walker)for(const u of game.state.units){
+      if(!u.shield||u.hp<=0||Math.abs(u.x-this.camera.position.x)>30||Math.abs(u.z-this.camera.position.z)>30)continue;const sin=Math.sin(u.facing),cos=Math.cos(u.facing);
+      for(const a of arrowsInShield(u)){if(arrows>=640)break;const side=.32+(a*5%1-.5)*.34,fwd=.75;_p.set(u.x+sin*fwd+cos*side,u.y+1.02+(a*11%1-.5)*.4,u.z+cos*fwd-sin*side);_e.set(-.12+(a*3%1)*.3,u.facing+Math.PI+(a*7%1-.5)*.6,0,'YXZ');_q.setFromEuler(_e);_e.order='XYZ';_s.set(1,1,1);_m.compose(_p,_q,_s);this.arrows.setMatrixAt(arrows++,_m);}
+    }
     this.arrows.count = arrows;
     this.huntingStones.count=stones;this.huntingStones.instanceMatrix.needsUpdate=true;
     this.arrows.instanceMatrix.needsUpdate = true;
@@ -3716,7 +3725,7 @@ export class WorldView {
       this.arrows,
       this.huntingStones,
       this.smoke,
-      ...this.gunSmoke.meshes,
+      ...this.gunSmoke.meshes,...this.battleDust.meshes,
       this.floaters,
       this.rings,
       this.healthBars.mesh,
@@ -3807,7 +3816,7 @@ export class WorldView {
       /* already torn down */
     }
     this.buildingSelection.geometry.dispose();this.buildingSelection.material.dispose();
-    this.smokeTexture.dispose();this.gunSmoke.dispose();
+    this.smokeTexture.dispose();this.gunSmoke.dispose();this.battleDust.dispose();
     (this.smoke.material as THREE.PointsMaterial).dispose();
     this.smokeGeo.dispose();
     disposeBuildingSurfaceTextures(Object.values(this.mats));

@@ -29,6 +29,8 @@ export function blowCue(g:Game,by:Unit|Building|undefined,t:Unit|Building,fronta
 }
 export const swingCue=(g:Game,u:Unit)=>{if(u.range>=8){if(armOf(u)==='arrow')cue(g,'fight:bow',u);}else if(due(g,'swing'+u.team,.12))cue(g,'fight:swing',u,{weapon:armOf(u),team:u.team});};
 export const downCue=(g:Game,u:Unit,dead:boolean)=>cue(g,dead?'fight:fall':'fight:hurt',u,{team:u.team});
+/** Somebody's nerve goes, and the feet with it. */
+export const runCue=(g:Game,u:Unit)=>{if(due(g,'bolt'+u.team,.35))cue(g,'fight:run',u,{team:u.team});};
 export const cryCue=(g:Game,u:Unit)=>{if(due(g,'cry'+u.team,.9))cue(g,'fight:cry',u,{team:u.team});};
 /** Feet and hooves of whoever runs, twice a second for each side. */
 export function tickFightCues(g:Game){

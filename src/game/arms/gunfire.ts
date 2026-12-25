@@ -72,6 +72,21 @@ function frighten(g:Game,u:Unit,t:Unit|Building,f:Firearm){
  eachNear(g,t.x,t.z,R.frightMeters,o=>{if(o.team===u.team||o.hp<=0||o.prisoner||!g.isFoe(u.team,o.team)||byHand(g,o))return;
   const old=Math.max(o.discipline??0,combatLevel(o)/5),by=(unitCombatRole(o)==='mounted'?R.frightHorse:R.frightRaw+(R.frightOld-R.frightRaw)*Math.min(1,old*1.6))*loud*(o.firearm?.5:1);setNerve(o,Math.max(0,nerveOf(o)-by));});
 }
+/** The player's own person fires along the eye. `meet` says who stands first in a line so far beside the look; what goes wide is the gun, the skill, the breath and the smoke, the same as for everybody.
+ *  steady: 1 from the hip, less when the eye is along the barrel. False when nothing left the gun. */
+export function shootAlong(g:Game,u:Unit,yaw:number,steady:number,meet:(side:number,up:number,far:number)=>Unit|undefined):boolean{
+ const f=gunOf(g,u);if(!f)return false;const now=g.state.time,s=gunState(g,u,f);if(u.cd>0)return false;u.facing=yaw;s.blocked=0;s.shotAt=now;
+ s.held--;if(s.held<=0){s.held=f.held??1;u.cd=f.held?f.fill!:f.load;}else u.cd=f.load;u.cd*=(u.rof/f.load)*(.92+roll(g,u,9)*.16);
+ const wet=weatherFactors(g.state.weather).wet;if(roll(g,u,1)<f.fails+(f.wet-f.fails)*wet){u.cd*=.7;puff(g,u,{...f,smoke:Math.min(.3,f.smoke)},yaw,false);cue(g,'fight:misfire',u);return false;}
+ if(((f.perLoad??1)<=1||roll(g,u,2)<1/f.perLoad!)&&!spendArrow(u))return false;
+ const skill=armsLevel(u,'bow'),aim=Math.max(.25,aimNow(g,u,true)*throughSmoke(g,u,{x:u.x+Math.sin(yaw)*20,z:u.z+Math.cos(yaw)*20}));noteShot(g,u);learnArms(g,u,'bow',ARMS_RULES.arrow/(f.held??1)/(f.balls??1)*2);
+ puff(g,u,f,yaw);cue(g,'fight:gun',u,{weapon:'gun',team:u.team,heavy:u.firearm==='handCannon'});
+ for(let k=0;k<(f.balls??1);k++){
+  const off=.4/(f.half+f.skill*skill)/aim*steady*Math.sqrt(roll(g,u,20+k)),a=roll(g,u,40+k)*Math.PI*2,hit=meet(Math.cos(a)*off,Math.sin(a)*off,f.reach*R.beyond);if(!hit)continue;
+  if(hit.team===u.team)strikeFriend(g,hit,u.dmg*.42);else{frighten(g,u,hit,f);g.dealDamage(u,hit,true);}
+ }
+ return true;
+}
 const volleys=new WeakMap<object,number>();
 /** The shooter has the mark in reach and a loaded gun. Sets the time to the next pull itself. */
 export function shoot(g:Game,u:Unit,t:Unit|Building):void{

@@ -44,7 +44,7 @@ export function strayPoint(g:Game,from:Unit|Building,to:Unit|Building):{x:number
 // -- a real shot: aimed once, then only the earth pulls at it ---------------------------------------------------------
 /** level: metres a second over the ground when the way is clear, near and far; over: when friends stand before us; wall: when a wall does. */
 export const FLIGHT={gravity:9.8,near:27,far:23,over:15,wall:10.5,/** how badly a beginner judges a moving foe, a master hardly at all */lead:.55,/** half the width of a body to an arrow, beyond its size */body:.02,tall:1.9,rider:2.6,wallTall:3.1,houseTall:4.2} as const;
-type Way={blocks:Building[];/** where it was loosed, and whether it can meet a friend */ox?:number;oz?:number;risk?:boolean};
+type Way={blocks:Building[];/** where it was loosed, and whether it can meet a friend */ox?:number;oz?:number;risk?:boolean;/** friends nearer than this are out of the way */after?:number};
 const ways=new WeakMap<Projectile,Way>();
 const inFoot=(b:Building,x:number,z:number,out=0)=>Math.abs(x-b.x)<=b.w*.45+out&&Math.abs(z-b.z)<=b.d*.45+out;
 /** Where to aim, how high to send it, and how wrong the hand is. */
@@ -76,15 +76,15 @@ export function launch(g:Game,from:Unit|Building,to:Unit|Building,y:number):Pick
 export function freeFlight(g:Game,from:Unit|Building,a:{tx:number;ty:number;tz:number;vx:number;vy:number;vz:number;life:number}):Pick<Projectile,'tx'|'ty'|'tz'|'vx'|'vy'|'vz'|'life'>&Way{
  const d=Math.hypot(a.vx,a.vz)||1,ux=a.vx/d,uz=a.vz/d,far=d*a.life,blocks:Building[]=[];
  for(const b of g.state.buildings){if(b.hp<=0||b===from||!g.solidBuilding(b)||b.team===from.team&&WALLS.has(b.type)||inFoot(b,from.x,from.z,.4))continue;const s=(b.x-from.x)*ux+(b.z-from.z)*uz,half=Math.max(b.w,b.d)*.65;if(s<-half||s>far+half||Math.abs((b.x-from.x)*uz-(b.z-from.z)*ux)>half+3)continue;blocks.push(b);}
- return{tx:a.tx,ty:a.ty,tz:a.tz,vx:a.vx,vy:a.vy,vz:a.vz,life:a.life,blocks};
+ return{tx:a.tx,ty:a.ty,tz:a.tz,vx:a.vx,vy:a.vy,vz:a.vz,life:a.life,blocks,ox:from.x,oz:from.z,risk:true,after:.9}; // whoever aims by eye answers for it: friends in the line are hit
 }
-export const setWay=(p:Projectile,w:Way)=>{ways.set(p,{blocks:w.blocks,ox:w.ox,oz:w.oz,risk:w.risk});};
+export const setWay=(p:Projectile,w:Way)=>{ways.set(p,{blocks:w.blocks,ox:w.ox,oz:w.oz,risk:w.risk,after:w.after});};
 const WALLS:ReadonlySet<string>=new Set(['palisade','stonewall','gate']);
 const mayStrike=(g:Game,p:Projectile,u:Unit)=>u.team!==p.team&&!u.prisoner&&!u.shelterId&&u.hp>0&&g.isFoe(p.team,u.team)&&(u===p.target||u.militia||u.type!=='worker'||u.order==='attack');
 /** Moves it on. Returns what it met, or that it lies in the ground. Straight in its plane, bent only downward. */
 export function flyOn(g:Game,p:Projectile,dt:number):{done:boolean;hit?:Unit|Building}{
  const F=FLIGHT,way=ways.get(p);p.life-=dt;
- const strikes=(u:Unit)=>mayStrike(g,p,u)||!!way?.risk&&u.team===p.team&&u.id!==p.attackerId&&u.hp>0&&!u.shelterId&&(u.x-way.ox!)**2+(u.z-way.oz!)**2>R.friendAfter**2;
+ const strikes=(u:Unit)=>mayStrike(g,p,u)||!!way?.risk&&u.team===p.team&&u.id!==p.attackerId&&u.hp>0&&!u.shelterId&&(u.x-way.ox!)**2+(u.z-way.oz!)**2>(way.after??R.friendAfter)**2;
  if(p.vx===undefined||p.vy===undefined||p.vz===undefined){const T=Math.max(.1,Math.hypot(p.tx-p.x,p.tz-p.z)/F.far);p.vx=(p.tx-p.x)/T;p.vz=(p.tz-p.z)/T;p.vy=(p.ty-p.y)/T+.5*F.gravity*T;} // loosed before arrows flew like this
  for(let left=dt;left>1e-6;){
   const h=Math.min(.08,left);left-=h;const x0=p.x,y0=p.y,z0=p.z,x1=x0+p.vx*h,z1=z0+p.vz*h,y1=y0+p.vy*h-.5*F.gravity*h*h,len=Math.hypot(x1-x0,z1-z0)||1e-6;let at=2,hit:Unit|Building|undefined;
