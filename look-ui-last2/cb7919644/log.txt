@@ -1,0 +1,22 @@
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console OFFERS [["Dreelok","us",{"kind":"food","amount":120},{"kind":"stone","amount":68},3],["Dreelok","us",{"kind":"wood","amount":84},{"kind":"stone","amount":47},3],["Eldreine","us",{"kind":"food","amount":73},{"kind":"stone","amount":72},3],["Eldreine","us",{"kind":"wood","amount":79},{"ki
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console AFTER []
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console NOTES .hw-screen-tabs [role=tab]:has-text("Trade") TimeoutError: locator.click: Timeout 15000ms exceeded.
+Call log:
+  - waiting for || .qd-deal TimeoutError: locator.click: Timeout 15000ms exceeded.
+Call log:
+  - waiting for
