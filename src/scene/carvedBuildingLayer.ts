@@ -195,6 +195,25 @@ export class CarvedBuildingLayer{
    for(const [id,anim] of seen){const r=mk(carvedGeometry(buildCarvedMesh(spec,tier,{select:p=>p.anim?.id===id,origin:anim.pivot})),`carved-h-${key}~${id}`);this.scene.add(r);rotors.push({mesh:r,anim,bases:new Float32Array(CARVED_LAYER_RULES.initialInstances*16),axis:new THREE.Vector3(...anim.axis).normalize(),pivot:new THREE.Vector3(...anim.pivot)});}}
   const b:Bucket={batch,geo,tris:full.index!.count/3,mesh,count:0,owners:[],used:this.frame,rotors};this.buckets.set(key,b);return b;
  }
+ private skins=new WeakMap<THREE.BufferGeometry,Float32Array>();
+ /** Places on the drawn building itself, spread over its roof and upper walls: x, y, z in the world, one after another. Null while it is not drawn near by.
+  *  Whatever clings to a building (fire, snow, birds) can sit on the real shape instead of guessing at a box. */
+ surfaceOf(id:number,wanted=24):Float32Array|null{
+  for(const b of this.buckets.values()){
+   const i=b.owners.findIndex(o=>o.id===id);if(i<0||i>=b.count)continue;const geo=b.mesh.geometry;let local=this.skins.get(geo);
+   if(!local){
+    const at=geo.getAttribute('position'),ix=geo.index;if(!ix)return null;let top=0;for(let k=0;k<at.count;k++)top=Math.max(top,at.getY(k));
+    const u=new THREE.Vector3(),v=new THREE.Vector3(),w=new THREE.Vector3(),n=new THREE.Vector3(),e=new THREE.Vector3(),tris:number[]=[],sum:number[]=[];let area=0;
+    for(let k=0;k<ix.count;k+=3){u.fromBufferAttribute(at,ix.getX(k));v.fromBufferAttribute(at,ix.getX(k+1));w.fromBufferAttribute(at,ix.getX(k+2));if((u.y+v.y+w.y)/3<top*.28)continue;n.crossVectors(e.subVectors(v,u),w.clone().sub(u));const a=n.length()/2;if(a<1e-4||n.y<-.05*a)continue;area+=a*(n.y>0?1:.45);tris.push(k);sum.push(area);}
+    local=new Float32Array(tris.length?48*3:0);
+    for(let q=0;q<local.length/3;q++){const aim=((q*.61803399)%1)*area;let lo=0,hi=sum.length-1;while(lo<hi){const mid=(lo+hi)>>1;if(sum[mid]<aim)lo=mid+1;else hi=mid;}const k=tris[lo];let p=(q*.7548777)%1,r=(q*.5698403)%1;if(p+r>1){p=1-p;r=1-r;}
+     u.fromBufferAttribute(at,ix.getX(k));v.fromBufferAttribute(at,ix.getX(k+1)).sub(u);w.fromBufferAttribute(at,ix.getX(k+2)).sub(u);u.addScaledVector(v,p).addScaledVector(w,r);local.set([u.x,u.y,u.z],q*3);}
+    this.skins.set(geo,local);
+   }
+   if(!local.length)return null;b.mesh.getMatrixAt(i,this.m);const n=Math.min(wanted,local.length/3),out=new Float32Array(n*3);for(let k=0;k<n;k++){this.p.fromArray(local,k*3).applyMatrix4(this.m);this.p.toArray(out,k*3);}return out;
+  }
+  return null;
+ }
  /** C13/WQ-12: free the least-recently-used bucket that this sync has not touched, so near buildings
   * are not stuck as impostors once a long session has visited many variants. */
  private evictOne(){let k:string|null=null,age=Infinity;for(const [key,b] of this.buckets)if(b.used<this.frame&&b.used<age){age=b.used;k=key;}

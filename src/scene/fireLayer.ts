@@ -9,14 +9,14 @@ import {FORCES} from '../game/forces/rules';
 import {cardGeometry,decalGeometry,flameClock,flameMaterial,glowMaterial,scorchMaterial,smokeMaterial} from './flame';
 type Quality='low'|'med'|'high';
 /** burning squares of ground drawn at once, and patches of burnt earth remembered */
-const GROUND=220,MARKS=160,FLAMES=9,PUFFS=4,CAP=FIRE_RULES.maximumBurning,_m=new THREE.Matrix4(),_q=new THREE.Quaternion(),_p=new THREE.Vector3(),_s=new THREE.Vector3(),_c=new THREE.Color(),_e=new THREE.Euler();
+const GROUND=220,MARKS=160,FLAMES=18,PUFFS=4,CAP=FIRE_RULES.maximumBurning,_m=new THREE.Matrix4(),_q=new THREE.Quaternion(),_p=new THREE.Vector3(),_s=new THREE.Vector3(),_c=new THREE.Color(),_e=new THREE.Euler();
 // These translucent effects cast no shadows. Cull the entire animated
 // envelope (including drifting smoke), not just its source point.
 // Near detail follows quality while far fires still retain a recognizable cue.
 function density(q:Quality,d2:number):readonly[number,number]{
- if(q==='high')return d2<140**2?[9,4]:d2<280**2?[5,2]:[2,1];
- if(q==='med')return d2<140**2?[6,3]:d2<280**2?[3,2]:[2,1];
- return d2<140**2?[4,2]:[2,1];
+ if(q==='high')return d2<90**2?[18,4]:d2<180**2?[10,3]:d2<300**2?[5,2]:[2,1];
+ if(q==='med')return d2<90**2?[12,3]:d2<180**2?[7,2]:d2<300**2?[4,2]:[2,1];
+ return d2<90**2?[8,2]:d2<180**2?[4,2]:[2,1];
 }
 const counts=(m:THREE.InstancedMesh,n:number,color=false)=>{
  m.count=n;if(!n)return;
@@ -33,8 +33,8 @@ export class FireLayer{
  /** FIRE2: buckets passed along a water chain, a ring on soaked roofs, a ring where the water is drawn */private buckets:THREE.InstancedMesh;private wet:THREE.InstancedMesh;private springs:THREE.InstancedMesh;
  constructor(scene:THREE.Scene){
   this.scene=scene;
-  this.flames=new THREE.InstancedMesh(cardGeometry(),flameMaterial(),CAP*FLAMES+GROUND*3);
-  this.smoke=new THREE.InstancedMesh(cardGeometry(),smokeMaterial(),CAP*PUFFS*2+GROUND);
+  this.flames=new THREE.InstancedMesh(cardGeometry(),flameMaterial(),CAP*FLAMES+GROUND*5);
+  this.smoke=new THREE.InstancedMesh(cardGeometry(),smokeMaterial(),CAP*(PUFFS*2+FLAMES+1)+GROUND);
   this.glow=new THREE.InstancedMesh(decalGeometry(),glowMaterial(),CAP+GROUND);
   this.scorch=new THREE.InstancedMesh(decalGeometry(),scorchMaterial(),CAP+GROUND+MARKS);
   // earth first, then light, then smoke, then flame
@@ -48,7 +48,8 @@ export class FireLayer{
   this.springs=new THREE.InstancedMesh(wetRing,new THREE.MeshBasicMaterial({color:'#8ed0ff',transparent:true,opacity:.7,depthWrite:false,side:THREE.DoubleSide}),STRATEGY_RULES.maxChains);
   for(const [m,n] of [[this.flames,'fire-flames'],[this.smoke,'fire-smoke'],[this.glow,'fire-glow'],[this.scorch,'fire-scorch'],[this.rings,'fire-breaks'],[this.buckets,'fire-buckets'],[this.wet,'fire-soaked'],[this.springs,'fire-water']] as const){m.name=n;m.count=0;m.frustumCulled=false;m.castShadow=false;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(m);}
  }
- sync(game:Game,t:number,camera?:THREE.Camera,quality:Quality='high'){
+ /** `surface` gives places on the drawn building, so flames grow out of its real roof. */
+ sync(game:Game,t:number,camera?:THREE.Camera,quality:Quality='high',surface?:(id:number,n:number)=>Float32Array|null){
   flameClock.value=t%4096;const f=game.state.fires,ground=activeGridFires(game);if(!f||!f.burning.length&&!f.breaks.length&&!f.chains?.length&&!ground.length&&!this.marks.size){this.flames.count=this.smoke.count=this.glow.count=this.scorch.count=this.rings.count=this.buckets.count=this.wet.count=this.springs.count=0;return;}
   this.cameraReady=!!camera;
   if(camera){camera.updateMatrixWorld(true);this.frustum.setFromProjectionMatrix(this.projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));this.eye.setFromMatrixPosition(camera.matrixWorld);}
@@ -68,15 +69,20 @@ export class FireLayer{
    mark('b'+b.bid,b.x,foot+.07,b.z,reach*1.15);
    if(!this.visible(b.x,top+5,b.z,16+reach))continue;
    const [flameN,puffN]=density(quality,this.distanceSquared(b.x,top,b.z));
+   const near=flameN>=8,seats=bld?surface?.(b.bid,flameN)??null:null;
    for(let i=0;i<flameN;i++){
-    // it takes hold in one place and runs along the eaves; tongues stand on roof and wall, not in the air
-    const a=seed+i*2.399,low=i%4===3,r=low?.86:.12+((i*37)%10)/14,ph=a*5.3+i*1.9,tall=(wall?1.5:2.1)*(.6+((i*53)%7)/11)*(.4+grow*.75),x=b.x+Math.cos(a)*hw*r,z=b.z+Math.sin(a)*hd*r;
-    // the foot of each is sunk into thatch or timber, so it grows out of what burns
-    flame(x,low?foot+.05:foot+high*(1.08-.62*r)-tall*.18,z,Math.max(1.1,(wall?1.7:reach*.85)*(.7+((i*31)%5)*.09)),tall,.2+grow*.5,Math.min(1,.6+grow*.5),t*1.7+ph);}
+    const a=seed+i*2.399,ph=a*5.3+i*1.9,size=.65+((i*53)%7)/9;let x:number,y:number,z:number;
+    if(seats&&i*3<seats.length){x=seats[i*3];y=seats[i*3+1];z=seats[i*3+2];}
+    else if(wall){const along=((i+.5)/flameN-.5)*2;x=b.x+along*hw*.9;z=b.z+Math.sin(ph)*.12;y=foot+(i%3?high*.75:.1);}
+    else{const r=.12+((i*37)%10)/14;x=b.x+Math.cos(a)*hw*r;z=b.z+Math.sin(a)*hd*r;y=foot+high*(1.08-.62*r);}
+    // it takes hold in one place and spreads: the first tongues are up before the last
+    const here=Math.max(0,Math.min(1,(grow*1.35-i/flameN*.75)*1.5));if(here<=.05)continue;
+    if(near)puff(x,y+.1,z,(wall?1.1:1.9)*(.7+here*.5),.012,.62*here,i*.29+seed);
+    const tall=(wall?1.6:2.5)*size*(.45+here*.75);flame(x,y-tall*.2,z,tall*(.62+((i*31)%5)*.08),tall,.15+grow*.4,.6+here*.4,t*1.7+ph);}
    // soot clings to the timbers, smoke rolls off above and thins as it drifts
-   puff(b.x,foot+high*.8,b.z,reach*2.1,.03,.35+b.progress*.45,seed);
+   puff(b.x,foot+high*.8,b.z,reach*2.1,.03,.18+b.progress*.3,seed);
    for(let i=0;i<puffN*2;i++){const k=(t*.16+i/(puffN*2)+seed)%1;puff(b.x+Math.sin(seed+i*2.1)*hw*.5+k*k*4.5,top+.4+k*8.5,b.z+Math.cos(seed+i*1.7)*hd*.5,(1.8+k*5)*(.65+grow*.5),.04+k*.16,(1-k)*Math.min(1,k*7)*.8*(.55+grow*.45),i*.37+seed);}
-   if(ng<this.glow.instanceMatrix.count)flat(this.glow,ng++,b.x,foot+.12,b.z,reach+3+grow*4,0,.34*grow);
+   if(ng<this.glow.instanceMatrix.count)flat(this.glow,ng++,b.x,foot+.12,b.z,reach+1.5+grow*2.5,0,.2*grow);
   }
   // Fields, grass and woods on fire: low flames along the burning squares.
   const cell=FORCES.fireGrid.cell;let shown=0;
@@ -84,10 +90,10 @@ export class FireLayer{
    for(let i=0;i<g.cells.length&&shown<GROUND;i++){
     const id=g.cells[i],c=cellCentre(game,id),y=game.height(c.x,c.z);mark('g'+id,c.x,y+.09,c.z,cell*.72);
     if(!this.visible(c.x,y+2,c.z,cell+5))continue;shown++;
-    const n=Math.min(3,density(quality,this.distanceSquared(c.x,y,c.z))[0]);
-    for(let k=0;k<n;k++){const a=id*2.399+k*2.1,x=c.x+Math.cos(a)*cell*.32,z=c.z+Math.sin(a)*cell*.32,tall=.75+((id+k*3)%5)*.16;flame(x,game.height(x,z)-.12,z,cell*.55,tall*1.5,.25,.9,t*1.5+a);}
+    const n=Math.min(5,density(quality,this.distanceSquared(c.x,y,c.z))[0]);
+    for(let k=0;k<n;k++){const a=id*2.399+k*2.399,rr=cell*(.12+.1*k),x=c.x+Math.cos(a)*rr,z=c.z+Math.sin(a)*rr,tall=.75+((id+k*3)%5)*.16;flame(x,game.height(x,z)-.12,z,tall*1.15,tall*1.6,.2,.9,t*1.5+a);}
     const k=(t*.13+id*.37)%1;puff(c.x+k*4,y+.8+k*6,c.z+Math.sin(id)*1.5,1.6+k*4,.16+k*.2,(1-k)*Math.min(1,k*6)*.42,id*.17);
-    if(ng<this.glow.instanceMatrix.count)flat(this.glow,ng++,c.x,y+.14,c.z,cell*1.1,0,.24);
+    if(ng<this.glow.instanceMatrix.count)flat(this.glow,ng++,c.x,y+.14,c.z,cell*.8,0,.12);
    }
   }
   const fades=450;for(const [key,k] of this.marks){const old=now-k.at;if(old<0||old>fades){this.marks.delete(key);continue;}if(nm>=this.scorch.instanceMatrix.count||!this.visible(k.x,k.y,k.z,k.r+1))continue;flat(this.scorch,nm++,k.x,k.y,k.z,k.r,Math.max(0,1-old/40),.78*(1-(old/fades)**2));}

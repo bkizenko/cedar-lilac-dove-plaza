@@ -21,7 +21,9 @@ void main(){
  #else
  vTone=instanceColor;
  #endif
- gl_Position=projectionMatrix*viewMatrix*vec4(base+right*position.x*size.x+up*position.y*size.y,1.);
+ vec3 at=base+right*position.x*size.x+up*position.y*size.y;gl_Position=projectionMatrix*viewMatrix*vec4(at,1.);
+ // drawn where it is, but judged a little nearer: a roof does not slice through the flame that stands on it
+ vec4 near=projectionMatrix*viewMatrix*vec4(at+normalize(cameraPosition-at)*size.x*.55,1.);gl_Position.z=near.z/near.w*gl_Position.w;
 }`;
 const END=`
  #include <tonemapping_fragment>
@@ -35,20 +37,21 @@ export const flameMaterial=()=>shader(CARD(.45),`uniform float uT;varying vec2 v
 void main(){
  float y=vC.y,t=uT*(1.3+vSeed*.6),s=vSeed*37.;
  // a fire is a ragged front of tongues, not a candle: how high it stands runs along its width and never keeps still
- float x=vC.x*2.+(fn(vec2(s,y*2.2-t*1.6))-.5)*y*.7;
- float high=(1.-pow(abs(x),2.4))*(.3+.62*fb(vec2(x*1.9+s,t*1.1)))*(.55+.75*fn(vec2(x*4.6+s*3.,t*2.1-y)));
- float body=(high-y)/max(high,.18);
- body-=(1.-fb(vec2(x*3.4+s,y*4.2-t*2.7)))*(.12+.7*y);
- float a=smoothstep(0.,.3,body)*smoothstep(0.,.1,y)*vTone.y;if(a<.01)discard;
- float heat=clamp(body*1.05-y*.3+vTone.x*.3,0.,1.);
+ float x=vC.x*2.+(fn(vec2(s,y*2.-t*1.6))-.5)*y*.9;
+ float foot=x/(.16+.84*sqrt(smoothstep(0.,.5,y)));
+ float high=(1.-pow(min(abs(foot),1.),1.5))*(.42+.62*fb(vec2(x*1.5+s,t*1.1)))*(.5+.72*fn(vec2(x*3.4+s*3.,t*2.1-y*.8)))*1.45;
+ float body=(high-y)/max(high,.2);
+ body-=(1.-fb(vec2(x*2.8+s,y*3.4-t*2.7)))*(.16+.8*y);
+ float a=smoothstep(0.,.42,body)*smoothstep(0.,.3,y+.02)*vTone.y;if(a<.01)discard;
+ float heat=clamp(body*.9-y*.32+vTone.x*.18,0.,1.);
  vec3 c=mix(vec3(.62,.07,.01),vec3(1.,.32,.035),smoothstep(.02,.4,heat));c=mix(c,vec3(1.,.72,.24),smoothstep(.36,.78,heat));c=mix(c,vec3(1.,.93,.66),smoothstep(.8,1.,heat));
- gl_FragColor=vec4(c*a*1.25,a*.62);${END}`,LIGHT);
+ gl_FragColor=vec4(c*a*1.12,a*.55);${END}`,LIGHT);
 /** Tone: x lightness, y thickness, z a number for its own shape. */
 export const smokeMaterial=()=>shader(CARD(.9),`uniform float uT;varying vec2 vC;varying float vSeed;varying vec3 vTone;${NOISE}
 void main(){
  vec2 p=vec2(vC.x,vC.y-.5)*2.;float r=length(p);if(r>1.)discard;
  float n=fb(p*1.7+vTone.z*31.+vec2(0.,-uT*.18));
- float a=(1.-smoothstep(.1,1.,r+(.5-n)*.7))*vTone.y;if(a<.008)discard;
+ float a=(1.-smoothstep(.1,1.,r+(.5-n)*.7))*(1.-smoothstep(.62,1.,r))*vTone.y;if(a<.008)discard;
  gl_FragColor=vec4(vec3(vTone.x)*(.72+.5*n)*vec3(1.04,1.,.95),a);${END}`);
 /** Lies on the ground. */
 const FLAT=`varying vec2 vC;varying float vSeed;varying vec3 vTone;void main(){vC=position.xz;vSeed=fract(instanceMatrix[3][0]*.3137+instanceMatrix[3][2]*.7193);
@@ -65,7 +68,7 @@ void main(){float r=length(vC);if(r>1.)discard;float f=.8+.2*fn(vec2(uT*5.,vSeed
 /** Black earth and embers; tone x embers still glowing, y how black. */
 export const scorchMaterial=()=>shader(FLAT,`uniform float uT;varying vec2 vC;varying float vSeed;varying vec3 vTone;${NOISE}
 void main(){float r=length(vC),n=fb(vC*3.+vSeed*40.);float a=(1.-smoothstep(.4,1.,r+(n-.5)*.6))*vTone.y;if(a<.01)discard;
- float e=smoothstep(.72,.9,fb(vC*9.+vSeed*90.))*vTone.x*(.6+.4*fn(vec2(uT*2.,vSeed*80.+n*9.)));
+ float e=smoothstep(.76,.9,fb(vC*17.+vSeed*90.))*vTone.x*(.6+.4*fn(vec2(uT*2.,vSeed*80.+n*9.)));
  gl_FragColor=vec4(mix(vec3(.022,.018,.016),vec3(.9,.2,.03),e),a);${END}`,decal);
 /** Two sides, one metre tall and wide, foot at the origin. */
 export const cardGeometry=()=>{const g=new THREE.PlaneGeometry(1,1);g.translate(0,.5,0);return g;};
