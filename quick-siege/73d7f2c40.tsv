@@ -1,0 +1,67 @@
+typecheck	ok
+war-peace.test.mjs	ok	# pass 5
+siege-means.test.mjs	ok	# pass 9
+campaign-host.test.mjs	FAILED
+campaign-host.test.mjs	not ok 2 - a walled town: they make their means before it and come over or through the wall
+campaign-host.test.mjs	  ---
+campaign-host.test.mjs	  duration_ms: 62341.693132
+campaign-host.test.mjs	  type: 'test'
+campaign-host.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/campaign-host.test.mjs:22:1'
+campaign-host.test.mjs	  failureType: 'testCodeFailure'
+campaign-host.test.mjs	  error: 'The siege ran out of time'
+campaign-host.test.mjs	  code: 'ERR_ASSERTION'
+campaign-host.test.mjs	  name: 'AssertionError'
+campaign-host.test.mjs	  expected: true
+campaign-host.test.mjs	  actual: false
+campaign-host.test.mjs	  operator: '=='
+campaign-host.test.mjs	  stack: |-
+campaign-host.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/campaign-host.test.mjs:24:149)
+campaign-host.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+campaign-host.test.mjs	--
+campaign-host.test.mjs	not ok 5 - between two rivals a war fought out ends in a peace that holds a while
+campaign-host.test.mjs	  ---
+campaign-host.test.mjs	  duration_ms: 56014.461277
+campaign-host.test.mjs	  type: 'test'
+campaign-host.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/campaign-host.test.mjs:33:1'
+campaign-host.test.mjs	  failureType: 'testCodeFailure'
+campaign-host.test.mjs	  error: 'somebody had enough'
+campaign-host.test.mjs	  code: 'ERR_ASSERTION'
+campaign-host.test.mjs	  name: 'AssertionError'
+campaign-host.test.mjs	  expected: true
+campaign-host.test.mjs	  actual: false
+campaign-host.test.mjs	  operator: '=='
+campaign-host.test.mjs	  stack: |-
+campaign-host.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/campaign-host.test.mjs:34:286)
+campaign-host.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+war-tactics.test.mjs	FAILED
+war-tactics.test.mjs	not ok 3 - feint: the host does it, then goes in or goes home, and nobody is left standing
+war-tactics.test.mjs	  ---
+war-tactics.test.mjs	  duration_ms: 63981.014496
+war-tactics.test.mjs	  type: 'test'
+war-tactics.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/war-tactics.test.mjs:19:51'
+war-tactics.test.mjs	  failureType: 'testCodeFailure'
+war-tactics.test.mjs	  error: 'a party on the far side'
+war-tactics.test.mjs	  code: 'ERR_ASSERTION'
+war-tactics.test.mjs	  name: 'AssertionError'
+war-tactics.test.mjs	  expected: true
+war-tactics.test.mjs	  actual: false
+war-tactics.test.mjs	  operator: '=='
+war-tactics.test.mjs	  stack: |-
+war-tactics.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/war-tactics.test.mjs:23:27)
+war-tactics.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+war-tactics.test.mjs	--
+war-tactics.test.mjs	not ok 5 - ring: the host does it, then goes in or goes home, and nobody is left standing
+war-tactics.test.mjs	  ---
+war-tactics.test.mjs	  duration_ms: 43156.152411
+war-tactics.test.mjs	  type: 'test'
+war-tactics.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/war-tactics.test.mjs:19:51'
+war-tactics.test.mjs	  failureType: 'testCodeFailure'
+war-tactics.test.mjs	  error: |-
+war-tactics.test.mjs	    on every side
+war-tactics.test.mjs	    
+war-tactics.test.mjs	    2 !== 4
+war-tactics.test.mjs	    
+war-tactics.test.mjs	  code: 'ERR_ASSERTION'
+war-tactics.test.mjs	  name: 'AssertionError'
+war-tactics.test.mjs	  expected: 4
+war-tactics.test.mjs	  actual: 2
