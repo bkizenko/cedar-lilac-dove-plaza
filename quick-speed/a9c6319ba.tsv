@@ -1,0 +1,10 @@
+typecheck	ok
+graphics-quality.test.mjs	ok	# pass 5
+graphics-settings.test.mjs	ok	# pass 12
+engine-load-preservation.test.mjs	ok	# pass 1
+finish-pass.test.mjs	ok	# pass 2
+map-camera-controls.test.mjs	ok	# pass 4
+people-adapter.test.mjs	ok	# pass 3
+battle.test.mjs	ok	# pass 12
+speed-split-step.test.mjs	ok	# pass 4
+engine-worker-lifecycle.test.mjs	ok	# pass 1
