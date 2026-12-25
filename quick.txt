@@ -1,0 +1,13 @@
+scripts/save-always-opens.test.mjs
+scripts/save-reports.test.mjs
+scripts/save-roundtrip-legacy.test.mjs
+scripts/bundle-smoke.test.mjs
+scripts/battle-field.test.mjs
+scripts/foragers.test.mjs
+scripts/mind-core.test.mjs
+scripts/mind-town.test.mjs
+scripts/wild-craft.test.mjs
+scripts/wild-craft-control.test.mjs
+scripts/start1-early-survival.test.mjs
+scripts/civs-landing.test.mjs
+scripts/peoples-rise-fall.test.mjs
