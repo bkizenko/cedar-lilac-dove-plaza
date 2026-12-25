@@ -416,6 +416,8 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   huntOnly: boolean;
   /** Temporary hunting assignment owned by auto defense, persisted through a raid. */
   autoDefenseHunt?: boolean;
+  /** Return borrowed gear once this injured automatic hunter is clear of its retreat. */
+  wildlifeStandDown?: true;
   huntTrail?:{animal:number;x:number;z:number;seenAt:number;expiresAt:number;searchStartedAt?:number};
   stuckT: number;
   pillage: number;

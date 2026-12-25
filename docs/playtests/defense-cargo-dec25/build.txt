@@ -1,0 +1,85 @@
+> typecheck
+> tsc --noEmit
+
+vite v8.2.2 building client environment for production...
+transforming...
+✓ 3283 modules transformed.
+rendering chunks...
+computing gzip size...
+.play/cargo25/local/static/local-play.html                             2.27 kB │ gzip:     0.98 kB
+.play/cargo25/local/static/assets/autosave.worker-6feLK9lK.js      4,203.98 kB
+.play/cargo25/local/static/assets/simulation.worker-DqSxW1_p.js    4,560.04 kB
+.play/cargo25/local/static/assets/BattleSetup-CPCNCqyb.css             2.37 kB │ gzip:     0.81 kB
+.play/cargo25/local/static/assets/BuildSandbox-CdYk-ZG8.css            2.57 kB │ gzip:     0.92 kB
+.play/cargo25/local/static/assets/HudSandbox-DZhCmour.css              6.75 kB │ gzip:     2.08 kB
+.play/cargo25/local/static/assets/local-play-Cc5q0uFS.css            326.13 kB │ gzip:    61.76 kB
+.play/cargo25/local/static/assets/preload-helper-BjuMNgs8.js           1.92 kB │ gzip:     1.04 kB
+.play/cargo25/local/static/assets/GlassPanel-Gs5SlnkP.js               3.49 kB │ gzip:     1.37 kB
+.play/cargo25/local/static/assets/HudSandbox-Dl8FgPum.js               4.28 kB │ gzip:     1.81 kB
+.play/cargo25/local/static/assets/RelationsSandbox-Dx7eEPiF.js         4.53 kB │ gzip:     2.06 kB
+.play/cargo25/local/static/assets/BattleSetup-DeQ_wEU-.js              5.64 kB │ gzip:     2.15 kB
+.play/cargo25/local/static/assets/leaderStage-vckUpA75.js              7.00 kB │ gzip:     3.33 kB
+.play/cargo25/local/static/assets/createLucideIcon-BzGT1qpS.js         9.19 kB │ gzip:     3.61 kB
+.play/cargo25/local/static/assets/civGenerator-BR5BtUBG.js            10.98 kB │ gzip:     4.69 kB
+.play/cargo25/local/static/assets/BuildSandbox-Bb77PysB.js            12.13 kB │ gzip:     5.40 kB
+.play/cargo25/local/static/assets/battleOpen-UOSc7ywx.js              14.13 kB │ gzip:     6.63 kB
+.play/cargo25/local/static/assets/peopleLook-DOK1sxup.js              18.51 kB │ gzip:     5.40 kB
+.play/cargo25/local/static/assets/constants-BpHLxiyk.js               19.01 kB │ gzip:     7.32 kB
+.play/cargo25/local/static/assets/speech-BpZP44QM.js                  26.08 kB │ gzip:    10.69 kB
+.play/cargo25/local/static/assets/table-BkQQCJQ0.js                   30.64 kB │ gzip:    10.21 kB
+.play/cargo25/local/static/assets/carvedBuildingLayer-ACIKdtJi.js     39.04 kB │ gzip:    14.58 kB
+.play/cargo25/local/static/assets/civPeople-CYLpMJLa.js              157.56 kB │ gzip:    53.60 kB
+.play/cargo25/local/static/assets/itemGeometry-DTz1wyHz.js           390.58 kB │ gzip:   117.40 kB
+.play/cargo25/local/static/assets/engine-iB4P5EdV.js               1,110.79 kB │ gzip:   374.81 kB
+.play/cargo25/local/static/assets/local-play-D43SbCvn.js           2,423.79 kB │ gzip:   745.56 kB
+.play/cargo25/local/static/assets/persistence-r8_UYibl.js          4,310.60 kB │ gzip: 1,445.80 kB
+
+[33m[INEFFECTIVE_DYNAMIC_IMPORT] [0msrc/game/saveStore.ts is dynamically imported by src/ui/GameApp.tsx but also statically imported by src/game/autosave.ts, src/game/engine.ts, src/game/save.ts, src/game/savedWorlds.ts, src/game/simulationCheckpointSave.ts, ..., dynamic import will not move module into another chunk.
+
+[plugin builtin:vite-reporter]
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 6.57s
+[33m[PLUGIN_TIMINGS] [0mYour build spent 84% of 6.6s inside plugin hooks (5.5s).
+Measured inside the callback, so queue time is excluded and time the callback itself awaited is not:
+  - vite:prepare-out-dir renderStart (25%, 1.6s, 1 call)
+Those rows are 25% of the build; the rest of the 84% is below.
+Not measurable — 4 hooks whose calls overlap, so elapsed time covers work other calls were doing. Profile with `node --cpu-prof`:
+  - vite:css transform (54 calls)
+  - vite:css-post renderChunk (20 calls)
+  - @tailwindcss/vite:generate:build transform (54 calls)
+  … and 1 more
+See https://rolldown.rs/reference/InputOptions.checks#plugintimings for more details.
+
+bundle-smoke: <repo>/.play/cargo25/local
+  entries: local-play-D43SbCvn.js
+  main realm: 8 chunk(s) evaluated, 0 failure(s)
+  worker simulation.worker-DqSxW1_p.js: ok
+  worker autosave.worker-6feLK9lK.js: ok
+bundle-smoke OK: 10 chunk(s) evaluated without a load-time exception.
+initial screen A HOME ON OPEN GROUND
+
+Hearthwild
+
+Preparing the valley…
+
+Loading your saved village
+Generating
+New game {
+  seed: 2122986269,
+  pop: 5,
+  periods: [ 0, 0, 0, 0 ],
+  simErrors: 0,
+  campaign: true
+}
+Expansion Raise the first town hall to expand. { x: 118, y: 541.5625, width: 1044, height: 22.390625 }
+Save { saved: true, message: 'Village saved' }
+Continue {
+  seed: 2122986269,
+  pop: 5,
+  periods: [ 0, 0, 0, 0 ],
+  simErrors: 0,
+  campaign: true
+} page errors []

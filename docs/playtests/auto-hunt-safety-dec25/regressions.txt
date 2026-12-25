@@ -1,0 +1,52 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> test:one
+> node --import ./scripts/game-loader.mjs --test --test-concurrency=1 scripts/fauna.test.mjs scripts/hunting.test.mjs scripts/hunt-order.test.mjs scripts/defense-retreat.test.mjs
+
+✔ a wounded defender who breaks during the return still deposits the spear and delivers timber (1584.262951ms)
+✔ an automatic fallback keeps the original emergency loan and locked work (1054.365072ms)
+✔ an explicit retreat can still replace a stand-down without duplicating the weapon (488.227274ms)
+✔ fauna table: ids, eras, vulnerable list, zones (1.604329ms)
+✔ models: every species resolves to a rig with an era-true palette, no new art (0.573508ms)
+✔ flag gating: off everywhere but Full Hearthwild; default world is unchanged (7290.835919ms)
+✔ placement follows zone, era and distance from every camp; deterministic (13298.809606ms)
+✔ an aggressive animal charges anyone in range; unarmed people flee; every society is subject (3203.471701ms)
+✔ armed people stand and fight back; a lone aggressive animal can be killed (864.164041ms)
+✔ a defensive herd is calm until one is hit, then the herd charges the attacker (676.881248ms)
+✔ hunting danger needs courage: weapon, practice or a party; big game yields a great deal (763.08634ms)
+✔ extinction by age: an extinct-by-age species does not recruit; census and vulnerable list are exposed (695.146245ms)
+✔ save round trip keeps the state; old saves without it load clean (9744.407261ms)
+✔ automatic militia leave a larger defensive herd alone even when a direct hunt would be brave enough (2986.519489ms)
+✔ a critically wounded automatic hunter withdraws instead of striking a charging herd again (3595.913724ms)
+✔ a critically wounded explicitly ordered spearman still fights back under the existing rules (665.20845ms)
+✔ with nobody selected, Hunt picks the nearest two free people and the order is a real hunt (549.176674ms)
+✔ selected people are the ones sent, whatever their distance (573.211038ms)
+✔ the panel renders a Hunt button for a wild deer and the penning note says why it cannot be penned (422.357955ms)
+✔ everyone gathering: an explicit Hunt takes the nearest gatherers off their work (311.130609ms)
+✔ nobody free: the reason is shown and no order is wasted (321.937123ms)
+✔ dangerous game in a megafauna world: unarmed hunters are refused with a reason and a party suggestion (336.998079ms)
+✔ dangerous game with an armed party of three is allowed (369.75459ms)
+✔ without megafauna a bear is treated like ordinary game (the courage gate is that flag) (385.766789ms)
+✔ Clear orders stops the selected people and clears a hunt; Clear hunt stands down everyone on an animal (329.024065ms)
+✔ hunt-animal and clear-orders are valid engine commands and run through the executor (383.989988ms)
+✔ closing the panel (X, Deselect) really deselects the animal and people (405.34206ms)
+✔ the HUD puts the animal orders and Clear inside Contact & orders, and Escape twice clears orders (12.526118ms)
+[hearthwild save] rejected: c.grazing!==undefined&&(!obj(c.grazing)||!num(c.grazing.x)||!num(c.grazing.z)||M…
+✔ civilian hits yield no meat until the animal dies and its finite carcass is butchered (631.476064ms)
+✔ two civilians share one carcass with exact loads and physically deliver all finite meat (480.848927ms)
+✔ distant or disconnected carcasses cannot be harvested remotely (520.057102ms)
+✔ a Stone Age civilian physically pursues moving deer and returns a real meat load (427.074089ms)
+✔ hunters cannot discover unseen live prey or create food from legacy dead animals (398.146174ms)
+✔ summer carcasses spoil sooner; cold preserves them and spoilage cannot reverse (363.893787ms)
+✔ hunting respects mixed cargo and an equipped spear modestly speeds the kill (381.472866ms)
+✔ optional carcass saves preserve remaining meat and reject invalid reconstruction metadata (746.813549ms)
+✔ unthreatened animals walk back toward saved grazing grounds rather than drifting away forever (758.278476ms)
+✔ equipped civilian hunters accept a Hunt order and deliver meat through the full simulation (845.105985ms)
+ℹ tests 38
+ℹ suites 0
+ℹ pass 38
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 64937.669504

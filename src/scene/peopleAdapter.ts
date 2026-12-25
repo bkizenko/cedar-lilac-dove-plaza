@@ -1,8 +1,8 @@
 /** Glue between the game and the shared character rig (src/scene only). world.ts calls four small methods; everything about
  * how a person is dressed and animated lives in characterRig / characterAnim / characterRigLayer.
  *
- * PEOPLE SETS: 'human' (default) is the jointed body of src/scene/human; 'rig' is the shared rigid rig before it; 'legacy' is the archived original (the merged unitGeo body plus wornGarments and
- * wornArmor), kept intact and selectable. Choose with ?people=legacy|rig or localStorage 'hearthwild.people'. If the rig ever
+ * PEOPLE SETS: 'rig' (default, the Indie people the owner prefers) is the shared rigid rig; 'human' is the smooth jointed body of src/scene/human; 'legacy' is the archived original (the merged unitGeo body plus wornGarments and
+ * wornArmor), kept intact and selectable. Choose with ?people=legacy|rig|human or localStorage 'hearthwild.people'. If the rig ever
  * throws while drawing, the adapter switches itself to legacy for the rest of the session rather than leave people invisible.
  *
  * Gear shown is the gear a unit really owns: Unit.garment, the armor asset it holds (wornArmor); helmets and shields are drawn
@@ -42,7 +42,7 @@ import {bodyClassFor,type RigGear} from './characterRig';
 export function readPeopleSet():PeopleSet{
  try{const q=typeof location!=='undefined'?new URLSearchParams(location.search).get('people'):null;if(q==='legacy'||q==='rig'||q==='human')return q;if(q==='rig1')return 'rig';}catch{/* fall through */}
  try{const s=typeof localStorage!=='undefined'?localStorage.getItem('hearthwild.people'):null;if(s==='legacy'||s==='rig'||s==='human')return s;if(s==='rig1')return 'rig';}catch{/* fall through */}
- return 'human';
+ return 'rig'; // the owner's choice, 25 December: the blocky Indie people suit this style best
 }
 /** ?people=rig1 (or localStorage 'hearthwild.people'='rig1') keeps the first rig's culture-colour look instead of the people-v2 identities. */
 export function readRigV1():boolean{
