@@ -1,0 +1,35 @@
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console PERF 1x s=58.5 fps=0.0 commits/s=0.2 react ms/s=0.1 dom changes/s=0 style ms/s=0.1 layout ms/s=0.0 script ms/s=3 
+console   1x fwd 9x 1 | PriorityStack 1x 1 | FoldMin 2x 0 | DockSlot 1x 0 | FirstNeedsStrip 1x 0 | TownWarCard 2x 0 | GameTooltip 4x 0 | SettlementsHud 1x 0
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console   1x InfoCard 1x 0 | RaidNote 2x 0 | MomentCard 2x 0 | Users 2x 0 | PreviouslyCard 2x 0 | DisputeChip 2x 0 | WarPopup 2x 0 | Minimize2 2x 0
+console   1x Flame 1x 0 | House 1x 0 | Droplets 1x 0 | Bell 1x 0 | X 1x 0 | PeaceSheet 1x 0
+console Failed to load resource: the server responded with a status of 404 ()
+console PERF 16x s=12.3 fps=17.8 commits/s=6.4 react ms/s=104.8 dom changes/s=46 style ms/s=8.8 layout ms/s=1.7 script ms/s=961 
+console   16x SupplyBar 29x 201 | Campaign 29x 194 | HudHearth 29x 177 | PriorityStack 47x 140 | fwd 743x 122 | PreviouslyCard 52x 56 | TimeCard 29x 45 | Rail 12x 34
+console   16x GameTooltip 489x 20 | FoldMin 164x 18 | FirstNeedsStrip 47x 17 | MomentCard 52x 15 | IconBtn 168x 12 | Dock 12x 11 | FirstHourGoals 12x 10 | HandleDock 12x 10
+console   16x InfoCard 46x 9 | Minimize2 176x 9 | MapDock 12x 8 | DockSlot 48x 8 | NotesStack 29x 8 | HudRoot 29x 7 | Still 300x 7 | StartupHint 29x 7
+console   16x Carved 188x 6 | WorldMinimap 12x 6 | SettlementsHud 24x 5 | DeedNote 14x 5 | SocietyFlag 29x 5 | TownWarCard 51x 4 | RecapDockCards 12x 4 | WindReadout 29x 3
+console   16x X 58x 3 | House 71x 3 | SupplyIcon 90x 3 | Bell 58x 3 | OverlayToggles 12x 3 | Users 48x 2 | ArrowUp 51x 2 | MinimapCard 12x 2
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console PERF 1x-selected s=12.1 fps=37.7 commits/s=8.4 react ms/s=149.0 dom changes/s=25 style ms/s=8.2 layout ms/s=2.3 script ms/s=863 
+console   1x-selected ArmorControls 50x 275 | fwd 1091x 220 | SupplyBar 26x 195 | HudHearth 26x 186 | PriorityStack 48x 97 | SelectionCard 26x 88 | SelectionDetails 26x 55 | TimeCard 26x 49
+console   1x-selected Rail 12x 46 | GameDisclosure 206x 39 | SiegeRamControls 26x 35 | GameTooltip 717x 31 | PreviouslyCard 51x 26 | ProductionControls 26x 25 | Campaign 26x 23 | FirstNeedsStrip 48x 20
+console   1x-selected IconBtn 256x 17 | Dock 12x 17 | CommanderControlSheet 50x 16 | FoldMin 149x 16 | HandleDock 12x 13 | DockSlot 49x 12 | InfoCard 45x 11 | MapDock 12x 10
+console   1x-selected WorldMinimap 12x 10 | Minimize2 161x 9 | SettlementsHud 25x 9 | ChevronRight 154x 9 | CommanderControls 50x 8 | StartupHint 26x 8 | Users 80x 8 | NotesStack 26x 7
+console   1x-selected HudRoot 26x 6 | SelectionClear 26x 6 | DraftCartControls 50x 6 | Stat 52x 6 | TownWarCard 51x 5 | Bell 57x 5 | ChevronDown 78x 5 | SocietyFlag 26x 5
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console PERF paused s=8.0 fps=59.5 commits/s=10.6 react ms/s=30.0 dom changes/s=1 style ms/s=2.9 layout ms/s=1.4 script ms/s=236 
+console   paused HudHearth 8x 42 | SupplyBar 8x 40 | fwd 224x 32 | Rail 8x 15 | TimeCard 8x 12 | IconBtn 112x 6 | Dock 8x 6 | GameTooltip 184x 5
+console   paused HandleDock 8x 5 | FirstNeedsStrip 8x 5 | MapDock 8x 5 | DockSlot 32x 4 | Campaign 8x 4 | MomentCard 24x 3 | WorldMinimap 8x 3 | FirstHourGoals 8x 3
+console   paused SettlementsHud 16x 3 | FoldMin 32x 2 | RecapDockCards 8x 2 | TownWarCard 24x 2 | PriorityStack 8x 2 | Minimize2 40x 2 | HudRoot 8x 2 | NotesStack 8x 1
+console   paused Still 80x 1 | OverlayToggles 8x 1 | StartupHint 8x 1 | Carved 56x 1 | MinimapCard 8x 1 | House 24x 1 | SocietyFlag 8x 1 | Users 16x 1
+console   paused AchievementsCard 8x 1 | MinimapCollapseButton 8x 1 | WindReadout 8x 1 | PeaceSheet 16x 1 | Compass 16x 1 | SavedCue 10x 0 | Map 8x 0 | ClipboardList 8x 0
