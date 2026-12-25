@@ -1,0 +1,83 @@
+typecheck	ok
+boat-selection.test.mjs	FAILED
+boat-selection.test.mjs	not ok 1 - scripts/boat-selection.test.mjs
+boat-selection.test.mjs	  ---
+boat-selection.test.mjs	  duration_ms: 3428.829762
+boat-selection.test.mjs	  type: 'test'
+boat-selection.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/boat-selection.test.mjs:1:1'
+boat-selection.test.mjs	  failureType: 'testCodeFailure'
+boat-selection.test.mjs	  exitCode: 1
+boat-selection.test.mjs	  signal: ~
+boat-selection.test.mjs	  error: 'test failed'
+boat-selection.test.mjs	  code: 'ERR_TEST_FAILURE'
+boat-selection.test.mjs	  ...
+boat-selection.test.mjs	1..1
+boat-selection.test.mjs	# tests 1
+boat-selection.test.mjs	# suites 0
+boat-selection.test.mjs	# pass 0
+player-combat-controls.test.mjs	FAILED
+player-combat-controls.test.mjs	not ok 1 - scripts/player-combat-controls.test.mjs
+player-combat-controls.test.mjs	  ---
+player-combat-controls.test.mjs	  duration_ms: 3633.532616
+player-combat-controls.test.mjs	  type: 'test'
+player-combat-controls.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/player-combat-controls.test.mjs:1:1'
+player-combat-controls.test.mjs	  failureType: 'testCodeFailure'
+player-combat-controls.test.mjs	  exitCode: 1
+player-combat-controls.test.mjs	  signal: ~
+player-combat-controls.test.mjs	  error: 'test failed'
+player-combat-controls.test.mjs	  code: 'ERR_TEST_FAILURE'
+player-combat-controls.test.mjs	  ...
+player-combat-controls.test.mjs	1..1
+player-combat-controls.test.mjs	# tests 1
+player-combat-controls.test.mjs	# suites 0
+player-combat-controls.test.mjs	# pass 0
+formation-gating.test.mjs	ok	# pass 3
+methods-gates-wired.test.mjs	FAILED
+methods-gates-wired.test.mjs	not ok 5 - absent state.methods: every age rule and its wording unchanged
+methods-gates-wired.test.mjs	  ---
+methods-gates-wired.test.mjs	  duration_ms: 1831.988396
+methods-gates-wired.test.mjs	  type: 'test'
+methods-gates-wired.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/methods-gates-wired.test.mjs:67:1'
+methods-gates-wired.test.mjs	  failureType: 'testCodeFailure'
+methods-gates-wired.test.mjs	  error: |-
+methods-gates-wired.test.mjs	    inkhouse
+methods-gates-wired.test.mjs	    + actual - expected
+methods-gates-wired.test.mjs	    
+methods-gates-wired.test.mjs	    + 'This world has no oak gall sources'
+methods-gates-wired.test.mjs	    - 'Requires Renaissance Age'
+methods-gates-wired.test.mjs	    
+methods-gates-wired.test.mjs	  code: 'ERR_ASSERTION'
+methods-gates-wired.test.mjs	  name: 'AssertionError'
+companies.test.mjs	FAILED
+companies.test.mjs	not ok 6 - packed up it is one column that one order moves; unfolded it is a line that looks where it was told
+companies.test.mjs	  ---
+companies.test.mjs	  duration_ms: 2992.160938
+companies.test.mjs	  type: 'test'
+companies.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/companies.test.mjs:57:1'
+companies.test.mjs	  failureType: 'testCodeFailure'
+companies.test.mjs	  error: '48 of 96 look the way they were told'
+companies.test.mjs	  code: 'ERR_ASSERTION'
+companies.test.mjs	  name: 'AssertionError'
+companies.test.mjs	  expected: true
+companies.test.mjs	  actual: false
+companies.test.mjs	  operator: '=='
+companies.test.mjs	  stack: |-
+companies.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/companies.test.mjs:66:123)
+companies.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+battle-sandbox.test.mjs	ok	# pass 10
+methods-core.test.mjs	FAILED
+methods-core.test.mjs	not ok 1 - method table: no cycles, every legacy age gate mapped, eraHint equals the old minimum age
+methods-core.test.mjs	  ---
+methods-core.test.mjs	  duration_ms: 2.820386
+methods-core.test.mjs	  type: 'test'
+methods-core.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/methods-core.test.mjs:22:1'
+methods-core.test.mjs	  failureType: 'testCodeFailure'
+methods-core.test.mjs	  error: 'gate building:aqueduct has a method'
+methods-core.test.mjs	  code: 'ERR_ASSERTION'
+methods-core.test.mjs	  name: 'AssertionError'
+methods-core.test.mjs	  expected: true
+methods-core.test.mjs	  operator: '=='
+methods-core.test.mjs	  stack: |-
+methods-core.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/methods-core.test.mjs:31:68)
+methods-core.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+methods-core.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
