@@ -1,0 +1,36 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> test:one
+> node --import ./scripts/game-loader.mjs --test --test-concurrency=1 scripts/stolen-cargo.test.mjs
+
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validDroppedCargoState
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validDroppedCargoState
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validDroppedCargoState
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validDroppedCargoState
+✔ raider killed carrying stolen goods: a finite parcel with the exact amount, owner remembered, nothing created or destroyed (2474.658347ms)
+✔ the owner’s nearest free adult walks there, picks up, returns to the real cache and deposits: stock restored exactly (904.624879ms)
+✔ a parcel larger than one carry capacity takes several real trips and conserves every unit (1155.17119ms)
+✔ bounded pursuit: owner adults chase a fleeing raider within a time cap, then stand down to prior work (699.895433ms)
+✔ save and reload in the middle of retrieval: claim, walk, carry and deposit survive; strict validation passes (3545.457789ms)
+✔ old saves load: no field means no parcels; malformed state is rejected (2312.150923ms)
+✔ two units claiming one parcel never duplicate goods; unreachable and ineligible claims record reasons (1799.985801ms)
+✔ finders keepers: another team takes an unclaimed parcel only after the owner grace period; owner-first (892.346726ms)
+✔ end to end: owners chase an armed raider, defeat it, and bring the stolen load home (1979.094261ms)
+✔ simultaneous parcels reserve distinct adults in stable order and respect unavailable hands (584.740543ms)
+✔ a recovered bulk item carrier killed on its return drops exactly the same goods, even after strict reload (1137.067209ms)
+✔ a returning robber with a full parcel table retains all marked bulk goods on the body until a local parcel slot opens (949.741357ms)
+✔ a move order preserves owned cordage through death and Continue (current pickup) (1075.536281ms)
+✔ a move order preserves owned cordage through death and Continue (legacy return) (1402.302686ms)
+✔ a foreign finder leaves unbanded pottery on the ground until there is a mark slot (968.919915ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 24524.072282

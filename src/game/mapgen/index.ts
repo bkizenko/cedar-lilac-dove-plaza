@@ -10,7 +10,7 @@ import type { WorldData } from '../worldgen';
 import { bankHeightAt } from '../bankTerrain';
 import type { WorldRequest, WorldOptions } from '../worldOptions';
 import type { LandFeature } from '../geography';
-import { islePrizes } from './outerIsles';
+import { islePrizes, isleHollows } from './outerIsles';
 import { ensureMountain } from './guaranteedMountain';
 import { PRESETS, randomPreset, isMapPreset, type MapPreset } from './presets';
 import { buildTerrain, buildTerrainSteps } from './terrain';
@@ -89,6 +89,7 @@ function* buildOnceSteps(seed: number, requestedSeed: number, size: number, segs
   yield 0;
   const terrain = yield* scaleSteps(buildTerrainSteps(seed, size, WORKING_CELLS + 1, spec, rand, { geology, isles: request.outerIslesVersion === 1 }), 0, 0.1);
   yield 0.1;
+  if (terrain.isles) isleHollows(terrain, terrain.isles);
   if (request.mountainVersion === 1) ensureMountain(terrain, seed); // fresh worlds only: every map holds at least one mountain
   if (terrain.landFraction < spec.land[0] * 0.55) throw new Error(`V20 land fraction ${terrain.landFraction.toFixed(3)} too small for ${spec.id}`);
   const climate = buildClimate(seed, terrain, isMapPreset(request.region) ? PRESETS[request.region] : spec, rand);

@@ -1,0 +1,46 @@
+> typecheck
+> tsc --noEmit
+
+
+Hosted
+Stylesheets verified: 2; restored exact emitted assets: 1
+bundle-smoke: <repo>/.play/expand25/final/.vercel/output
+  entries: index-BYqqRAqP.js, routes-JpCmT2GT.js, constants-BYe1yU9C.js, table-BIlMvJft.js, villageActivity-BbmzWH3C.js, civPeople-C2Xzx52l.js
+  main realm: 11 chunk(s) evaluated, 0 failure(s)
+  worker simulation.worker-CY4GE6-M.js: ok
+  worker autosave.worker-CaxQtaei.js: ok
+bundle-smoke OK: 13 chunk(s) evaluated without a load-time exception.
+Local
+bundle-smoke: <repo>/.play/expand25/local
+  entries: local-play-CSgs7SoA.js
+  main realm: 5 chunk(s) evaluated, 0 failure(s)
+  worker simulation.worker-CY4GE6-M.js: ok
+  worker autosave.worker-CaxQtaei.js: ok
+bundle-smoke OK: 7 chunk(s) evaluated without a load-time exception.
+1280x720 isolated Chrome
+initial screen A HOME ON OPEN GROUND
+
+Hearthwild
+
+Preparing the valley…
+
+Winter is long. Put food by before th
+New game {
+  seed: 253482273,
+  pop: 5,
+  periods: [ 0, 0, 0, 0 ],
+  simErrors: 0,
+  campaign: true
+}
+Expansion Raise the first town hall to expand. { x: 118, y: 541.5625, width: 1044, height: 22.390625 }
+Save { saved: true, message: 'Village saved' }
+Continue {
+  seed: 253482273,
+  pop: 5,
+  periods: [ 0, 0, 0, 0 ],
+  simErrors: 0,
+  campaign: true
+} page errors []
+
+Typecheck, hosted, local and Chrome passed
+exit 0
