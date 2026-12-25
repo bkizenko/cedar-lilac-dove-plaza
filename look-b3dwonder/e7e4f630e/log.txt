@@ -1,0 +1,7 @@
+ERR Switched to client rendering because the server rendering errored:
+
+window is not defined
+console stone {"wonders":{"wonders":3,"triangles":2844.6666666666665},"buildings":{"buckets":13,"drawCalls":1,"triangles":4246}}
+console iron {"wonders":{"wonders":3,"triangles":2844.6666666666665},"buildings":{"buckets":20,"drawCalls":1,"triangles":4248}}
+console iron-night {"wonders":{"wonders":3,"triangles":2844.6666666666665},"buildings":{"buckets":34,"drawCalls":1,"triangles":4740}}
+console late-snow {"wonders":{"wonders":3,"triangles":2844.6666666666665},"buildings":{"buckets":38,"drawCalls":1,"triangles":5672}}
