@@ -1,3 +1,5 @@
+import {chosenShips} from '../game/sea/orders';
+import {boatClass} from '../game/boatClasses';
 import {AGE_TYPES} from "../game/ages/table";
 import {isEquine,isBovine} from '@/game/animalSpecies';
 import {SceneResidency} from './sceneResidency';
@@ -26,6 +28,7 @@ import {KnownBanks} from './knownBanks';
 import {beginRendererFrame,rendererFrameMetrics,type RendererFrameMetrics} from './renderMetrics';
 import{HullFleet}from'./hullFleet';
 import{HarbourParts}from'./harbourParts';
+import{SeaFight}from'./seaFight';
 import{BoatOars,liveHullMatrix,visibleBoats}from'./boatOars';
 import type {Riverboat} from '../game/boats';
 import {snowing} from '../game/snow';
@@ -428,7 +431,7 @@ export class WorldView {
   canoePaddles: THREE.InstancedMesh | null = null;
   riverboats: THREE.InstancedMesh | null = null;
   hullFleet:HullFleet|null=null;
-  private harbourParts:HarbourParts|null=null;
+  private harbourParts:HarbourParts|null=null;private seaFight:SeaFight|null=null;
   private sailRigs:SailRigs|null=null;
   private boatOars:BoatOars|null=null;
   farmToolMesh: THREE.InstancedMesh | null = null;
@@ -1362,7 +1365,7 @@ export class WorldView {
       this.haulageMeshes.set(kind, mesh); this.scene.add(mesh);
     }
     this.sailRigs=new SailRigs(this.scene,this.mats.timber);
-    this.hullFleet=new HullFleet(this.scene,this.mats.timber);this.harbourParts=new HarbourParts(this.scene);
+    this.hullFleet=new HullFleet(this.scene,this.mats.timber);this.harbourParts=new HarbourParts(this.scene);this.seaFight=new SeaFight(this.scene);
     try{this.boatOars=new BoatOars(this.scene,this.mats.timber);}catch(e){console.error('boat oars disabled:',e);this.boatOars=null;}
     this.riverboats=new THREE.InstancedMesh(riverboatGeo(),this.mats.timber,96);
     this.riverboats.count=0;this.riverboats.frustumCulled=false;this.scene.add(this.riverboats);
@@ -2540,7 +2543,7 @@ export class WorldView {
   private riverboatOwners:Riverboat[]=[];
   private syncRiverboatMeshes(game:Game){
     const boats=visibleBoats(game,this.drawnBoats??=[],this.residency);
-    this.hullFleet?.sync(game,this.shadowsEnabled,boats);this.harbourParts?.sync(game,this.shadowsEnabled);
+    this.hullFleet?.sync(game,this.shadowsEnabled,boats);this.harbourParts?.sync(game,this.shadowsEnabled);this.seaFight?.sync(game,boats,this.shadowsEnabled);
     this.sailRigs?.sync(game,this.shadowsEnabled,boats);
     const mesh=this.riverboats;if(!mesh)return;
     const owners=this.riverboatOwners??=[];owners.length=0;
@@ -2590,8 +2593,8 @@ export class WorldView {
     let feedback=0,toolCount=0;
     const raidRings=new Set<number>();
     for(const list of grouped.values())for(const u of list)if(!u.shelterId){if(u.team!==0&&u.team!==3&&(u.selected||this.previewUnitIds?.has(u.id))&&activeRaider(game,u))raidRings.add(u.id);if(feedback<MAX_SELECTION_RINGS&&unitFeedbackVisible(u,this.hoveredUnitId,true,this.previewUnitIds,raidRings.has(u.id)))feedback++;if(u.type==='worker'&&!u.militia&&(u as FarmToolUnit).farmTool&&(u as FarmToolUnit).farmTool!=='woodenArd')toolCount++;}
-    const selectedBoat=game.state.boats?.find(b=>b.id===game.selectedBoat&&b.hp>0&&b.team===0);
-    this.rings=ensureInstanceCapacity(this.scene,this.rings,feedback+(selectedBoat?1:0)+Math.max(game.selectedCritter?1:0,game.selectedCritters.length));
+    const pickedShips=chosenShips(game);
+    this.rings=ensureInstanceCapacity(this.scene,this.rings,feedback+pickedShips.length+Math.max(game.selectedCritter?1:0,game.selectedCritters.length));
     if(this.farmToolMesh)this.farmToolMesh=ensureInstanceCapacity(this.scene,this.farmToolMesh,toolCount);
     let ri = 0, tools = 0;
     for (const t of UNIT_TYPES) {
@@ -2656,7 +2659,7 @@ export class WorldView {
           _c.offsetHSL(((u.tint || 0) - 0.5) * 0.12, 0.04, ((u.stature || 1) - 1) * 0.12);
           mesh.setColorAt(i, _c);
         }
-        if (ri < MAX_SELECTION_RINGS && unitFeedbackVisible(u,this.hoveredUnitId,true,this.previewUnitIds,raidRings.has(u.id)) && ri < instCap(this.rings)) {
+        if (ri < MAX_SELECTION_RINGS && !(u.boat?.phase==='aboard'&&u.id!==this.hoveredUnitId) && unitFeedbackVisible(u,this.hoveredUnitId,true,this.previewUnitIds,raidRings.has(u.id)) && ri < instCap(this.rings)) {
           const bright=u.id===this.hoveredUnitId||!!this.previewUnitIds?.has(u.id),pulse=1+.05*Math.sin(game.state.time*5+u.id);
           _c.set(u.team===3||raidRings.has(u.id)?(bright?'#ffb1a0':'#ee665d'):(bright?'#fff6d0':'#e8c878'));this.rings.setColorAt(ri,_c);
           _p.set(u.x, u.y + 0.05, u.z);
@@ -2692,9 +2695,8 @@ export class WorldView {
       }
       outline.needsUpdate=true;
     }
-    const boat=selectedBoat;
-    if(boat&&ri<instCap(this.rings)){
-      _p.set(boat.x,game.world.waterY+.08,boat.z);_e.set(-Math.PI/2,0,0);_q.setFromEuler(_e);_s.set(4,4,1);_m.compose(_p,_q,_s);
+    for(const boat of pickedShips){if(ri>=instCap(this.rings))break;
+      _p.set(boat.x,game.world.waterY+.08,boat.z);_e.set(-Math.PI/2,0,0);_q.setFromEuler(_e);{const l=Math.max(4,boatClass(boat).length*.62);_s.set(l,l,1);}_m.compose(_p,_q,_s);
       this.rings.setMatrixAt(ri++,_m);
     }
     // Selection circle under every selected animal (one wild animal, or a drag-boxed group of wild and penned ones), sized to the beast.
@@ -3639,7 +3641,7 @@ export class WorldView {
     this.landContinuation?.dispose();this.landContinuation=null;this.horizon?.dispose();this.horizon=null;this.horizonGame=null;
     this.knownGround=null;this.groundJob=null;this.bankLayer?.dispose();this.bankLayer=null;this.exploredTerrain?.dispose();this.exploredTerrain=null;
     this.excavationLayer?.dispose();this.excavationLayer=null;
-    this.hullFleet?.dispose();this.hullFleet=null;this.harbourParts?.dispose();this.harbourParts=null;
+    this.hullFleet?.dispose();this.hullFleet=null;this.harbourParts?.dispose();this.harbourParts=null;this.seaFight?.dispose();this.seaFight=null;
     this.sailRigs?.dispose();this.sailRigs=null;
     this.boatOars?.dispose();this.boatOars=null;
     this.towerPlatforms?.dispose();this.towerPlatforms=null;

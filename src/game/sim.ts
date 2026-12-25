@@ -215,6 +215,7 @@ import {tickCaravanRoutes,recordCaravanDelivery,waitForCaravan} from './caravanR
 import {availableToPlanner,hasTaskCommitment} from './workCommitments';
 import {acceptWorkerCommand,resetCommandDiagnostics} from './commandGateway';
 import {BOAT_STRIDE} from './boatClasses';
+import {chosenShips,sailShips,shipsAssault,shipsHome} from './sea/orders';
 import {commandRiverboat,riverboatWaterPoint,riverboatAI,syncRiverboats,riverboatLoadSpeed,recallRiverboat} from './boats';
 import {copperStudyAI,developRivalCopper,pauseCopperStudy,tickCopperStudies} from './materialStudy';
 import {recordCampaign} from './campaignHistory';
@@ -2503,12 +2504,12 @@ export class Game {
     if (this.selectedBoat !== null) {
       const b = this.state.boats?.find(b => b.id === this.selectedBoat && b.hp > 0 && b.team === 0);
       if (!b) this.selectedBoat = null;
-      else { if (!b.captain) this.banner('Board residents before sailing', 3); else commandRiverboat(this, b.id, x, z); return; }
+      else { sailShips(this,chosenShips(this),{x,z},attackMove); return; }
     }
     const selected=this.selectedUnits().filter(u=>!u.prisoner);
     for(const u of selected)delete u.nextManualJob;
     if(!selected.length&&this.selectedUnits().some(u=>u.prisoner)){this.banner('Use prisoner escort or release actions for a person in custody',4);return;}
-    for(const id of new Set(selected.filter(u=>u.boat?.phase==='aboard').map(u=>u.boat!.id)))commandRiverboat(this,id,x,z);
+    const ships=chosenShips(this);if(ships.length)sailShips(this,ships,{x,z},attackMove);
     const units = selected.filter(u=>u.boat?.phase!=='aboard');
     if(selected.length&&!units.length)return;
     if (!units.length) {
@@ -2568,6 +2569,7 @@ export class Game {
 
   /** Attack: a named target, a place, or whoever is nearest in sight. Returns how many went. */
   issueAssault(target?:Unit|Building|{x:number;z:number}){
+    const ships=chosenShips(this);if(ships.length){const n=shipsAssault(this,ships,target);if(n)return n;}
     const units=this.selectedUnits().filter(u=>!u.prisoner&&!u.shelterId&&!u.boat&&!isDependent(this,u)&&fighter(u)&&!isRouted(u));if(!units.length)return 0;
     let at=target??nearestEnemy(this,units);if(!at)return 0;
     const owner=(at as Partial<Unit|Building>).team;if(owner!==undefined&&owner!==0&&owner!==3)this.makeHostile(owner);
@@ -2578,6 +2580,7 @@ export class Game {
   }
   /** Break off and go home together: the player's own order, by the same rule every people uses. */
   issueRetreat(){
+    const ships=chosenShips(this);if(ships.length)return shipsHome(this,ships);
     const units=this.selectedUnits().filter(u=>!u.prisoner&&!u.shelterId&&!u.boat&&!isDependent(this,u)&&fighter(u));
     if(!units.length)return 0;
     for(const u of units){delete u.standingGuard;releaseGuardDuty(this,u.id);}

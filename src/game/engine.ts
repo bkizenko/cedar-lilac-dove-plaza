@@ -1,3 +1,4 @@
+import {chosenShips,sendAboard,shipsAttack,shipsBatter} from './sea/orders';
 import type {UnitType} from './types';
 import {goReady} from './battle';
 import {layDrawnRoad,planDrawnRoad,roadsPossible,DRAWN_ROAD,type DrawnRoad} from './drawnRoad';
@@ -459,7 +460,7 @@ export class Engine {
   lookAt(x:number,z:number){this.view.look.set(x,this.game.height(x,z)+.5,z);this.canvas.focus();this.pushHud();}
   toggleAttackMove(){
     if(this.attackMoveArmed){this.attackMoveArmed=false;this.pushHud();return;}
-    if(!this.game.selectedUnits().some(playerCombatant)||this.game.state.placing||this.loggingMode||this.firebreakMode||this.waterDraft)return;
+    if(!this.game.selectedUnits().some(playerCombatant)&&!chosenShips(this.game).length||this.game.state.placing||this.loggingMode||this.firebreakMode||this.waterDraft)return;
     this.moveMode=false;this.lastPlayerClick=null;this.attackMoveArmed=true;
     this.canvas.focus();this.presentationNotice('Attack-move: click a destination. Esc cancels.',4);
   }
@@ -498,9 +499,19 @@ export class Engine {
     else void this.dispatch({kind:'fall-back',unitIds:ids.slice(0,ORDER_LIMIT)}).catch(error=>this.presentationNotice(String(error),4));
     this.pushHud();
   }
+  /** Ships under our hand obey like soldiers: an enemy ship is attacked, a town battered by guns, anywhere else is where they go. */
+  private shipOrder(cx:number,cy:number,fight=false):boolean{
+    const g=this.game,ships=chosenShips(g);if(!ships.length)return false;
+    const hit=this.view.pickEntity?.(cx,cy,g),foe=this.view.pickBoat?.(cx,cy,g)??(hit?.kind==='unit'&&hit.team!==0&&hit.boat?.phase==='aboard'?g.state.boats?.find(b=>b.id===hit.boat!.id):undefined);
+    if(foe&&foe.team!==0){this.presentationNotice(shipsAttack(g,ships,foe.id).reason,2);this.pushHud();return true;}
+    if(hit?.kind==='building'&&hit.team!==0&&g.visibleAt(hit.x,hit.z)){const r=shipsBatter(g,ships,hit);if(r.accepted||g.isFoe(0,hit.team)||hit.team===3){this.presentationNotice(r.reason,3);this.pushHud();return true;}}
+    const at=this.view.groundAt(cx,cy),land=at&&Math.abs(at.x)<g.world.size/2&&Math.abs(at.z)<g.world.size/2?at:null,sea=this.view.waterAt(cx,cy,seaSurfaceY(g.world)),p=land&&g.height(land.x,land.z)>g.waterAt(land.x,land.z)+.3?land:sea??land;
+    if(p)g.issueMove(p.x,p.z,fight);this.pushHud();return true;
+  }
   private attackMoveClick(cx:number,cy:number){
     if(!this.attackMoveArmed)return false;
     this.attackMoveArmed=false;
+    if(!this.workerHost&&chosenShips(this.game).length)return this.shipOrder(cx,cy,true);
     const ids=this.game.selectedUnits().filter(playerCombatant).map(u=>u.id);
     const named=this.view.pickEntity?.(cx,cy,this.game);
     if(this.askTownGoal(named&&named.kind==='building'&&this.game.visibleAt(named.x,named.z)?named:null,ids))return true;
@@ -775,7 +786,7 @@ export class Engine {
     const storedVillage=restoredVillage;
     try {
       if(saved){loadProgress.reach('save');this.game=saved;this.profile.personMethods.attach(this.game);this.game.quality=this.view.quality;this.bindNativeCallbacks(this.game);}
-      else {loadProgress.reach('terrain');this.game.reset(undefined,FIRST_BOOT_GENERATION,{difficulty:'normal',outerIslesVersion:1});this.game.awaitingStart = true;}
+      else {loadProgress.reach('terrain');this.game.reset(undefined,FIRST_BOOT_GENERATION,{difficulty:'normal',outerIslesVersion:1,ownShoresVersion:1});this.game.awaitingStart = true;}
       if(this.game.awaitingStart)this.game.enterIsland();
       this.game.state.paused = false; // the village starts running; pausing is the player's choice
       // GameAudio owns the one-shot gesture listeners and removes them on disposal.
@@ -788,7 +799,7 @@ export class Engine {
       if(storedVillage)throw err;
       this.safetyLower('the scene could not be built');
       try {
-        this.game.reset(undefined,FIRST_BOOT_GENERATION,{difficulty:'normal',outerIslesVersion:1});
+        this.game.reset(undefined,FIRST_BOOT_GENERATION,{difficulty:'normal',outerIslesVersion:1,ownShoresVersion:1});
         this.game.enterIsland();
         this.game.state.paused = false;
         this.gfx?.hold();this.view.rebuild(this.game);
@@ -820,7 +831,7 @@ export class Engine {
   async configureNewWorld(request:WorldRequest,previewRiverbanks=false,wildCraft=false,seed?:number,anyway=false):Promise<boolean>{
     if(this.originalGame&&!this.game.testMode)return false;
     this.lastWorldArgs={request:{...request},previewRiverbanks,wildCraft};
-    return this.restart({...request,geologyVersion:1,forestEcologyVersion:1,mountainVersion:1,outerIslesVersion:1},previewRiverbanks&&this.game.testMode?19:21,wildCraft,seed,anyway); // fresh worlds carry the geology layer; saved v21 worlds without the flag regenerate unchanged
+    return this.restart({...request,geologyVersion:1,forestEcologyVersion:1,mountainVersion:1,outerIslesVersion:1,ownShoresVersion:1},previewRiverbanks&&this.game.testMode?19:21,wildCraft,seed,anyway); // fresh worlds carry the geology layer; saved v21 worlds without the flag regenerate unchanged
   }
 
   enterIsland() {
@@ -1467,7 +1478,7 @@ export class Engine {
       else if(resource){if(!additive)this.game.clearSelect();this.game.selectedResource=resource;}
       else if(!additive&&(this.game.selectedUnits().length||this.game.selectedBoat!==null)){
         const target = boatOrder ? g : this.residentMovePoint(cx,cy,g);
-        this.game.issueMove(target.x,target.z,goReady(this.game,this.game.selectedUnits()));
+        this.game.issueMove(target.x,target.z,!chosenShips(this.game).length&&goReady(this.game,this.game.selectedUnits()));
       }
       else {
         const surface=this.view.waterAt(cx,cy,seaSurfaceY(this.game.world));
@@ -1503,8 +1514,10 @@ export class Engine {
       // right-click on a visible foreign hull names it as the target; anywhere else on water it is a sailing order
       const target=this.view.pickBoat(cx,cy,this.game),own=this.game.selectedBoat;
       if(target&&target.team!==0){const original=this.game;void this.dispatch({kind:'naval-order',action:'attack',boatId:own,targetBoatId:target.id}).then(r=>{if(this.game===original)if(r.accepted)this.presentationNotice(r.reason,2);}).catch(er=>this.presentationNotice(er instanceof Error?er.message:String(er),4));this.pushHud();return;}
-      this.game.issueMove(g.x,g.z);this.pushHud();return;
+      if(this.shipOrder(cx,cy))return;this.game.issueMove(g.x,g.z);this.pushHud();return;
     }
+    if(this.shipOrder(cx,cy))return;
+    {const own=this.game.selectedUnits().length?this.view.pickBoat?.(cx,cy,this.game):null;if(own&&own.team===0){this.presentationNotice(sendAboard(this.game,own.id).reason,2);this.pushHud();return;}}
     const record=this.view.pickMethodRecord?.(cx,cy,this.game);
     if(record){
       const actor=this.game.selectedUnits().find(u=>u.team===0&&u.hp>0);
