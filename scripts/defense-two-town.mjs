@@ -33,7 +33,21 @@ assert.equal(halls.length, 2);
 const trace = traceDefenseWork(g, emit),
   stopWait = traceDefenseWait(g, (row) => {
     const b = row.foe?.target && s.buildings.find((b) => b.id === row.foe.target);
-    emit(b ? { ...row, targetBuilding: b.type } : row);
+    const u = s.units.find((person) => person.id === row.actor);
+    const home = halls.find((h) => h.id === u?.homeHall);
+    const assignment = u && {
+      home: u.homeHall,
+      recalled: u.recalled,
+      cargoRecord: u.methodRecordCargoId,
+      project: u.productionProjectId,
+      emergency: !!u.emergency,
+      escort: u.escortId,
+      homeDistance: home && Math.hypot(u.x - home.x, u.z - home.z),
+      nearestHall: halls
+        .map((h) => ({ id: h.id, distance: Math.hypot(u.x - h.x, u.z - h.z) }))
+        .sort((a, b) => a.distance - b.distance)[0],
+    };
+    emit({ ...row, assignment, targetBuilding: b?.type });
   });
 function site(h) {
   const local = residents(h).filter((u) => Math.hypot(u.x - h.x, u.z - h.z) < 60);
@@ -154,6 +168,15 @@ try {
       'no production or gathering receipt for wave',
     );
   }
+  // Optional follow-up for autonomous job changes. The two 120-second
+  // recovery windows and their checks above stay fixed.
+  if (process.argv.includes('--follow-work')) {
+    const wave = s.raidWave;
+    const start = s.time;
+    const delivered = drive(180, () => trace.episodes.some((r) => r.stop === 'local delivery'));
+    emit({ followWork: true, start, end: s.time, delivered, wave: s.raidWave });
+    assert.equal(s.raidWave, wave, 'unexpected raid in follow-up');
+  }
 } finally {
   stopWait();
   trace.finish();
@@ -161,7 +184,15 @@ try {
 assert.ok(trace.episodes.length, 'no loans observed');
 assert.ok(
   trace.episodes.every(
-    (r) => r.returned && ['observation ended', 'local delivery', 'new call', 'another loan'].includes(r.stop),
+    (r) =>
+      r.returned &&
+      [
+        'observation ended',
+        'local delivery',
+        'post-production delivery',
+        'new call',
+        'another loan',
+      ].includes(r.stop),
   ),
   'inspect handoffs',
 );

@@ -5442,7 +5442,20 @@ export class Game {
     // The horn overrides every mission, including foreign visits and settlement journeys.
     if(u.recalled) {
       if(u.enslavedFrom!==undefined&&waitForTradeEscort(this,u))return;
-      const homes=supplyDrops(this,u.team).sort((a,b)=>Number(b.kind==='building'&&b.id===u.homeHall)-Number(a.kind==='building'&&a.id===u.homeHall)||Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z));
+      // Any friendly supply entrance can take back the militia kit. Keep the
+      // assigned hall first for actual recalls, repatriation and deliveries.
+      const kitOnly=u.demobilizing&&u.militia&&!u.repatriating&&!u.expedition&&!u.townResourceDelivery&&
+        !u.carry&&!u.waterWork?.liters&&u.methodRecordCargoId===undefined&&u.productionProjectId===undefined&&
+        !u.tradeCargoPending&&!u.housingCargo&&!u.packJourneySupplies&&!u.weaponCargo&&
+        u.armorCargoId===undefined&&u.farmToolCargoId===undefined&&
+        !Object.values(u.itemCargo??{}).some(n=>n>0);
+      const homes=supplyDrops(this,u.team).sort((a,b)=>{
+        if(!kitOnly){
+          const priority=Number(b.kind==='building'&&b.id===u.homeHall)-Number(a.kind==='building'&&a.id===u.homeHall);
+          if(priority)return priority;
+        }
+        return Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z);
+      });
       let home:SupplyDrop|undefined,spot:{x:number;z:number}|null=null;
       for(const h of homes){const p=supplyApproach(this,u,h);if(p){home=h;spot=p;break;}}
       if(!home||!spot){

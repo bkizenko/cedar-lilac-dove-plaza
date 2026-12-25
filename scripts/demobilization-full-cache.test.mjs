@@ -20,3 +20,72 @@ test('an unarmed attacker still blocks the handoff until its attack ends',()=>{
  assert.equal(u.militia,false);
  assert.equal(g.tribe(0).spears,1);
 });
+
+function awayFromHome() {
+  const {g,u,hall:local}=fixture();
+  const home=g.makeBld('townhall',120,30,0);
+  home.y=4;
+  g.state.buildings.push(home);
+  g.rebuildWalk();
+  u.homeHall=home.id;
+  u.x=18;
+  u.z=30;
+  return {g,u,local,home};
+}
+
+test('a visiting defender walks to the local store, returns one spear and keeps the distant home assignment',()=>{
+  const {g,u,local,home}=awayFromHome();
+  const handoffs=[];
+  g.observeDefenseKit=(action,actor,store)=>()=>handoffs.push([action,actor.id,store.id]);
+  standDownMilitia(g);
+  assert.equal(u.militia,true);
+  assert.equal(g.tribe(0).spears,0);
+  for(let i=0;i<120&&u.militia;i++){
+    g.navBudget=4;
+    demobilizationAI(g,u,.1);
+  }
+  assert.deepEqual(handoffs,[['return',u.id,local.id]]);
+  assert.equal(u.type,'worker');
+  assert.ok(g.buildingWorkReached(u,local));
+  assert.equal(u.homeHall,home.id);
+  assert.equal(g.tribe(0).spears,1);
+  demobilizationAI(g,u,.1);
+  assert.equal(g.tribe(0).spears,1);
+});
+
+test('ordinary recall and a return with a food load both keep the assigned destination',()=>{
+  const {g,u,home}=awayFromHome();
+  u.recalled=true;
+  g.workerAI(u,.1);
+  assert.ok(Math.abs(u.tx-home.x)<home.w);
+  u.carry=5;
+  u.carryType='food';
+  standDownMilitia(g);
+  demobilizationAI(g,u,.1);
+  assert.ok(Math.abs(u.tx-home.x)<home.w);
+  assert.equal(u.carry,5);
+  assert.equal(u.militia,true);
+  assert.equal(g.tribe(0).spears,0);
+});
+
+test('a captured local hall cannot accept the returning weapon',()=>{
+  const {g,u,local,home}=awayFromHome();
+  local.team=1;
+  g.rebuildWalk();
+  standDownMilitia(g);
+  demobilizationAI(g,u,.1);
+  assert.ok(Math.abs(u.tx-home.x)<home.w);
+  assert.equal(u.militia,true);
+  assert.equal(g.tribe(0).spears,0);
+});
+
+test('a separately packed weapon shipment stays on its home route during stand-down',()=>{
+  const {g,u,home}=awayFromHome();
+  u.weaponCargo={bows:2};
+  standDownMilitia(g);
+  demobilizationAI(g,u,.1);
+  assert.ok(Math.abs(u.tx-home.x)<home.w);
+  assert.deepEqual(u.weaponCargo,{bows:2});
+  assert.equal(u.militia,true);
+  assert.equal(g.tribe(0).spears,0);
+});
