@@ -4,6 +4,7 @@
  *  Many come after a great famine or a lost war, few in good years; a rich coast draws traders and younger sons even then. */
 import type {ArrivalKind,RumourSide} from './schema';
 import {RUMOUR_SIDES} from './schema';
+import {rains} from './seasons';
 import {hash32,makeRng,clamp01} from '../rulerCore';
 export type Country={side:RumourSide;/** how many the land feeds */land:number;people:number;/** years of food put by */store:number;/** seasons since they lost a war, 0 = none */beaten:number};
 export type Abroad={v:1;season:number;lands:Country[]};
@@ -12,7 +13,7 @@ export const ABROAD={/** a family's growth in a good season */growth:.018,/** ha
 export type Leaving={side:RumourSide;kind:ArrivalKind;why:'hunger'|'war'|'crowding'|'riches';people:number};
 export function newAbroad(seed:number):Abroad{return{v:1,season:0,lands:RUMOUR_SIDES.map(side=>{const r=makeRng(hash32(seed,'abroad',side)),land=70+Math.floor(r()*110);return{side,land,people:Math.round(land*(.72+r()*.3)),store:.2+r()*.5,beaten:0};})};}
 /** The harvest of one country in one year, against what it needs when full. */
-export function harvestAbroad(seed:number,side:RumourSide,year:number){const [lo,hi]=ABROAD.harvest,a=makeRng(hash32(seed,'abroad:sky',year))(),b=makeRng(hash32(seed,'abroad:field',side,year))();return lo+(hi-lo)*(ABROAD.shared*a+(1-ABROAD.shared)*b);}
+export function harvestAbroad(seed:number,side:RumourSide,year:number){const [lo,hi]=ABROAD.harvest,a=(rains(seed,year)+1)/2,b=makeRng(hash32(seed,'abroad:field',side,year))();return lo+(hi-lo)*(ABROAD.shared*a+(1-ABROAD.shared)*b);}
 /** One season over there. `draw` 0..1: how good this land looks from outside (room, stores, fame). Returns those who set out, if any. Mutates `A`. */
 export function seasonAbroad(A:Abroad,seed:number,draw:number,open:boolean,coastal:boolean):Leaving|null{
  A.season++;const year=Math.floor(A.season/4),quarter=A.season%4,r=makeRng(hash32(seed,'abroad:season',A.season));

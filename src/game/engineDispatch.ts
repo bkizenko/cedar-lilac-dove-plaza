@@ -79,6 +79,7 @@ import {delegateTown,setPolicyPaused} from './realm/policy';
 import {answerParty,PARTY_CHOICES,type PartyChoice} from './settlements/volunteers';
 import {foundHearth} from './settlements/foundingCard';
 import {CHARTERS,type Charter} from './settlements/schema';
+import {setTownPurpose,isGood,type Good} from './settlements/purpose';
 import {setHallSpeciality,SPECIALITY_IDS,type SpecialityId} from './settlements/speciality';
 import {orderGrowth,dropGrowth} from './biggerTaller';
 import {cancelExpansion} from './plotExpansion';
@@ -224,9 +225,10 @@ export type EngineDispatchCommand=
  |{kind:'town-troops';hall:number;count:number}
  |{kind:'town-aid';hall:number}|{kind:'empire-muster'}|{kind:'empire-labor'}|{kind:'empire-tribute';rate:number;good:'wood'|'stone'}
  |{kind:'town-speciality';hall:number;speciality?:SpecialityId}
+ |{kind:'town-purpose';hall:number;purpose?:Good|'all'}
  |{kind:'town-auto';hall:number;enabled:boolean}|{kind:'arm-town';hall:number;empire?:boolean}
  |{kind:'answer-party';partyId:number;choice:PartyChoice;x?:number;z?:number}
- |{kind:'found-town';x:number;z:number;charter:Charter;speciality?:SpecialityId}
+ |{kind:'found-town';x:number;z:number;charter:Charter;speciality?:SpecialityId;purpose?:Good|'all'}
  |{kind:'raise-floor';buildingId:number}
  |{kind:'era-choice';buildingId:number;choice:string}
  |{kind:'grow-building';buildingId:number;way:'wider'|'deeper'|'taller'}
@@ -602,6 +604,7 @@ export function applyEngineCommand(g:Game,command:EngineDispatchCommand,selectio
    case 'empire-muster':return callEmpireTroops(g);
    case 'empire-labor':return levyEmpireLabor(g);
    case 'empire-tribute':return setEmpireTribute(g,command.rate,command.good);
+   case 'town-purpose':{const r=setTownPurpose(g,command.hall,command.purpose);return {accepted:r.ok,reason:r.reason};}
    case 'town-speciality':{const r=setHallSpeciality(g,command.hall,command.speciality??null);return {accepted:r.ok,reason:r.reason};}
    case 'arm-town':{
     const hall=g.state.buildings.find(b=>b.id===command.hall&&b.team===0&&b.type==='townhall'&&b.hp>0&&g.finished(b));if(!hall)return no('Choose a completed town hall');
@@ -622,7 +625,7 @@ export function applyEngineCommand(g:Game,command:EngineDispatchCommand,selectio
     const {x,z}=command;
     if((x===undefined)!==(z===undefined)||x!==undefined&&(!Number.isFinite(x)||!Number.isFinite(z)))return no('Choose a site on the map');
     const result=command.kind==='answer-party'?answerParty(g,command.partyId,command.choice,x===undefined?undefined:{x,z:z!}):
-      foundHearth(g,{x:command.x,z:command.z},command.charter,{speciality:command.speciality});
+      foundHearth(g,{x:command.x,z:command.z},command.charter,{speciality:command.speciality,purpose:command.purpose});
     g.banner(result.reason,6);
     return {accepted:result.ok,reason:result.reason};
    }
@@ -766,10 +769,11 @@ export function isEngineDispatchCommand(value:unknown):value is EngineDispatchCo
   'town-tax':{hall:id,rate:v=>Number.isInteger(v)&&Number(v)>=0&&Number(v)<=3,good:v=>v==='wood'||v==='stone'},
   'town-troops':{hall:id,count:v=>Number.isInteger(v)&&Number(v)>=1&&Number(v)<=3},
   'town-aid':{hall:id},'empire-muster':{},'empire-labor':{},'empire-tribute':{rate:v=>Number.isInteger(v)&&Number(v)>=0&&Number(v)<=3,good:v=>v==='wood'||v==='stone'},
+  'town-purpose':{hall:id,purpose:v=>v===undefined||v==='all'||isGood(v)},
   'town-speciality':{hall:id,speciality:v=>v===undefined||SPECIALITY_IDS.some(s=>s===v)},
   'town-auto':{hall:id,enabled:bool},'arm-town':{hall:id,empire:v=>v===undefined||bool(v)},
   'answer-party':{partyId:id,choice:v=>PARTY_CHOICES.some(c=>c===v),x:v=>v===undefined||Number.isFinite(v),z:v=>v===undefined||Number.isFinite(v)},
-  'found-town':{charter:v=>CHARTERS.some(c=>c===v),speciality:v=>v===undefined||SPECIALITY_IDS.some(s=>s===v),x:v=>Number.isFinite(v),z:v=>Number.isFinite(v)},
+  'found-town':{charter:v=>CHARTERS.some(c=>c===v),speciality:v=>v===undefined||SPECIALITY_IDS.some(s=>s===v),purpose:v=>v===undefined||v==='all'||isGood(v),x:v=>Number.isFinite(v),z:v=>Number.isFinite(v)},
   'raise-floor':{buildingId:id},'era-choice':{buildingId:id,choice:v=>typeof v==='string'&&/^[a-z]+:[a-z]+$/.test(v)&&v.length<40},'grow-building':{buildingId:id,way:v=>v==='wider'||v==='deeper'||v==='taller'},'drop-growth':{buildingId:id},'clear-debris':{buildingId:id,ruinId:id},
   'craft-site-control':{buildingId:id,jobKind:v=>['production','haulage','weapon','tool','copper','helper'].includes(v as string),projectId:optionalId,actorId:v=>v===null||id(v),action},
  };

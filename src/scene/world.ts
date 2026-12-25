@@ -28,6 +28,7 @@ import{HullFleet}from'./hullFleet';
 import{HarbourParts}from'./harbourParts';
 import{BoatOars,liveHullMatrix,visibleBoats}from'./boatOars';
 import type {Riverboat} from '../game/boats';
+import {snowing} from '../game/snow';
 import {bindSnowCap,carvedSnowUniform} from './roofSnow';
 import {hasBuildingCraftsmanship,buildingCraftsmanship,makeCraftsmanshipAttribute,bindCraftsmanship} from './buildingCraftsmanship';
 import {disposeBuildingSurfaceTextures} from './buildingSurfaces';
@@ -3372,11 +3373,11 @@ export class WorldView {
     if (!this.rain || !this.rainGeo) return;
     const sn = game.seasonMix();
     const mountain=game.height(this.look.x,this.look.z)>8;
-    const flake=(game.state.worldOptions?.region??game.world.mapgen?.preset)!=='desert'&&sn.winter>0.3&&(mountain||sn.snow>0.35);
+    const flake=(game.state.worldOptions?.region??game.world.mapgen?.preset)!=='desert'&&(snowing(game)||mountain&&sn.winter>.5&&game.state.weather==="rain");
     const wet =
       game.state.weather === "rain" ||
       game.state.weather === "storm" ||
-      game.state.weather === "flood" || (flake&&Math.sin(game.state.time/24)> (mountain?-0.15:0.5));
+      game.state.weather === "flood";
     this.rain.visible = wet;
     this.rainGeo.setDrawRange(0,this.quality==="low"?96:this.rainPos.length/3);
     if (!wet) return;
