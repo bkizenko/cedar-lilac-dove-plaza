@@ -8,7 +8,7 @@ import{deliverTradeIntel,tradeIntelAdvice}from'./tradeIntel';
 import {requestWaterNavigation,tickWaterNavigationPreparation} from './waterTravel';
 import {recordCoastalReview,observedCoastalLandings,coastalPartnerScore} from './coastalStrategy';
 import {TRADE_PRICING} from './tradePricing';
-import {reviewCoastalCommissioning,tickCoastalCommissioning,coastalCommissionAI,pauseCoastalCommission,validCoastalCommissionState} from './coastalCommission';
+import {type CoastalCommission,reviewCoastalCommissioning,tickCoastalCommissioning,coastalCommissionAI,pauseCoastalCommission,validCoastalCommissionState} from './coastalCommission';
 import {stolenCargoAI,tickStolenCargo,validDroppedCargoState,cancelCargoTrip} from './stolenCargo';
 import {tickSeaStorms,validSeaStormState,observedSeaStorm} from './seaStorms';
 import {tradeNeedsAI,tickTradeNeeds,reviewTradeNeeds,validTradeNeedsState,pauseTradeNeeds} from './tradeNeeds';
@@ -25,13 +25,13 @@ const active=(v:CoastalVoyage)=>v.phase!=='complete'&&v.phase!=='lost';const dis
 export function coastalIndependentNeeds(g:Game,u:Unit){return !!voyage(g,u);}
 const free=(g:Game,u:Unit,team:number)=>u.team===team&&u.hp>=u.maxHp*.6&&u.type==='worker'&&!u.militia&&!u.prisoner&&!u.scoutProvisions&&!isDependent(g,u)&&!hasTaskCommitment(u)&&!u.haulage&&!u.expedition&&!u.scout&&!u.visit&&!u.envoy&&!u.trade&&!u.tributeJourney&&!u.foundingJourney&&!u.emergency&&!u.resting&&!u.recalled&&!u.buildOrder&&!u.jobLock&&u.drill==null&&u.escortId===undefined&&u.carry===0&&['idle','hold','gather'].includes(u.order);
 function dryLanding(g:Game,near:Point,hall:Building,team:number){for(let r=0;r<=16;r+=2)for(let i=0;i<24;i++){const a=i*Math.PI/12,p={x:near.x+Math.cos(a)*r,z:near.z+Math.sin(a)*r};if(!rivalKnows(g,team,p.x,p.z)||!g.walkable(p.x,p.z)||g.height(p.x,p.z)<=g.waterAt(p.x,p.z)+.3||!g.workBoard.connected(g,p.x,p.z,hall.x,hall.z))continue;if([[-1,0],[1,0],[0,-1],[0,1]].every(([x,z])=>g.walkable(p.x+x,p.z+z)))return p;}return null;}
-export function dispatchCoastalTrade(g:Game,team:number,boatId:number,partner:number,give:ResKind='wood',get:ResKind='stone',amount=12){
+export function dispatchCoastalTrade(g:Game,team:number,boatId:number,partner:number,give:ResKind='wood',get:ResKind='stone',amount=12,loader?:Unit){
  const reject=(reason:string)=>({accepted:false as const,reason});if(!isRivalTeam(team)||!g.tribe(team)?.alive||!g.tribe(partner)?.alive||team===partner||partner===3||g.isFoe(team,partner))return reject('Need two living non-hostile societies');
  if(portBlockaded(g,team)||portBlockaded(g,partner))return reject('A blockading fleet holds a harbour; no coastal cargo can sail');
  if(g.state.coastalVoyages?.some(v=>active(v)&&(v.boatId===boatId||v.team===team)))return reject('An existing coastal voyage owns this boat or society crew');
  const boat=g.state.boats?.find(b=>b.id===boatId&&b.team===team&&b.hp>0),dock=boat&&g.state.buildings.find(b=>b.id===boat.dock&&b.team===team&&g.finished(b));if(boat&&boatServiceProject(g,boat.id))return reject('The actual hull is reserved for paid dock service');if(seaExplorationOwnsBoat(g,boatId))return reject('A sea exploration crew owns this hull');if(!boat||!dock||boatCrew(g,boatId).length)return reject('Need an existing owned paid boat moored at its working home dock');
  const home=g.campOf(team),adults=g.state.units.filter(u=>u.team===team&&u.type==='worker'&&u.hp>=u.maxHp*.6&&!isDependent(g,u)&&!u.prisoner&&!u.militia&&!u.boat&&!u.expedition&&!u.scout&&!u.visit&&!u.envoy&&!u.societyMissionId&&!u.seaExplorationId&&Math.hypot(u.x-home.x,u.z-home.z)<=70);if(adults.length<COASTAL_TRADE_RULES.minimumAdults)return reject('Retain at least four working adults ashore');
- const crew=adults.find(u=>free(g,u,team)&&supplyDrops(g,team).some(d=>{const p=supplyApproach(g,u,d);return p&&supplyReached(g,u,d,p);}));if(!crew)return reject('Need a free adult physically at a home cache to load actual cargo');
+ const crew=adults.find(u=>(!loader||u===loader)&&free(g,u,team)&&supplyDrops(g,team).some(d=>{const p=supplyApproach(g,u,d);return p&&supplyReached(g,u,d,p);}));if(!crew)return reject('Need a free adult physically at a home cache to load actual cargo');
  const hall=knownSettlementSite(g,partner,team);if(!hall)return reject('Observe a real partner village before planning a voyage');
  const landings=observedCoastalLandings(g,team,hall),homeLand=dryLanding(g,boat,g.state.buildings.find(b=>b.team===team&&b.type==='townhall'&&g.finished(b))||dock,team);
  let foreignDockId:number|undefined,foreignLand:Point|null=null,foreignSea:Point|null=null;
@@ -64,7 +64,7 @@ export function tickCoastalTrade(g:Game,dt:number){tickWaterNavigationPreparatio
   else if(v.phase==='landingOut'&&!u.boat)v.phase='trading';else if(v.phase==='landingHome'&&!u.boat)v.phase='unloading';
  }
 }
-export function coastalTradeAI(g:Game,u:Unit,dt:number){if(coastalCommissionAI(g,u,dt))return true;if(seaExplorationAI(g,u,dt))return true;if(stolenCargoAI(g,u,dt))return true;if(tradeNeedsAI(g,u,dt))return true;const v=voyage(g,u);if(!v||v.phase==='paused')return false;if(u.boat)return false;const b=g.state.boats?.find(b=>b.id===v.boatId&&b.hp>0)!;if(!b&&v.phase!=='unloading')return true;if(u.hullRecovery)return true;
+export function coastalTradeAI(g:Game,u:Unit,dt:number){if(coastalCommissionAI(g,u,dt,loadCommission))return true;if(seaExplorationAI(g,u,dt))return true;if(stolenCargoAI(g,u,dt))return true;if(tradeNeedsAI(g,u,dt))return true;const v=voyage(g,u);if(!v||v.phase==='paused')return false;if(u.boat)return false;const b=g.state.boats?.find(b=>b.id===v.boatId&&b.hp>0)!;if(!b&&v.phase!=='unloading')return true;if(u.hullRecovery)return true;
  if(v.phase==='boardingOut'){u.order='hold';u.workReason='Carrying loaded trade cargo to the home boat';if(distance(u,b)>24){u.tx=v.homeLand.x;u.tz=v.homeLand.z;g.steer(u,dt);}else if(!boardRiverboat(g,b.id,[u],v.team,true))v.blockedReason='Crew is waiting for a clear physical boarding approach';return true;}
  if(v.phase==='trading'){const local=localSettlementHall(g,u,v.partner),hall=local||(v.foreignHallSite?settlementMarker(g,v.foreignHallSite,v.partner):knownSettlementSite(g,v.partner,v.team));if(!hall||g.isFoe(v.team,v.partner)){v.blockedReason='Partner is unavailable or hostile; returning the same cargo';v.phase='boardingHome';return true;}const spot=g.interactionSpot(u,hall);if(!spot){v.blockedReason='No reachable physical trade entrance';return true;}u.tx=spot.x;u.tz=spot.z;u.order='hold';u.workReason='Coastal trader walking to the observed village';if(!g.buildingWorkReached(u,hall)){g.steer(u,dt);return true;}if(!local){v.blockedReason='Last known meeting site is empty; returning the same cargo';v.phase='boardingHome';return true;}v.talk+=dt;if(v.talk<COASTAL_TRADE_RULES.talkSeconds)return true;u.visit={phase:'waiting',wait:0,team:v.partner,wanted:v.get};const traded=settleRivalBarter(g,u);u.visit=undefined;v.traded=traded;if(traded)v.metrics.received=u.carry;else v.blockedReason='Local offer was refused; returning the original finite cargo';v.phase='boardingHome';return true;}
  if(v.phase==='boardingHome'){u.order='hold';u.workReason='Walking back to the same moored trade boat';if(distance(u,b)>24){u.tx=v.foreignLand.x;u.tz=v.foreignLand.z;g.steer(u,dt);}else boardRiverboat(g,b.id,[u],v.team,true);return true;}
@@ -78,15 +78,30 @@ export function coastalCargoChoices(g:Game,team:number,partner?:number){
 }
 export function reviewCoastalTrade(g:Game){
  reviewSeaExploration(g);reviewTradeNeeds(g);reviewShips(g);const due=g.state.coastalTradeReviewAt||COASTAL_TRADE_RULES.firstReviewSeconds;if(g.state.time<due)return;if(requestWaterNavigation(g,true).status==='pending'){g.state.coastalTradeReviewAt=g.state.time+1;for(const t of g.state.tribes)if(isRivalTeam(t.id)&&t.alive)recordCoastalReview(g,t.id,'water-preparing','Preparing the current water route');return;}g.state.coastalTradeReviewAt=g.state.time+COASTAL_TRADE_RULES.reviewSeconds;reviewCoastalCommissioning(g);
- for(const b of g.state.boats||[]){if(!isRivalTeam(b.team)||b.hp<=0)continue;
-  // A bargain struck through tradeNeeds fills the whole hold; it has first call on the boat.
-  if(g.state.tradeNeeds?.offers.some(o=>o.from===b.team&&o.phase==='proposed'&&!!o.water))continue;
-  const partners=g.state.tribes.filter(t=>t.id!==b.team&&t.id!==3&&t.alive&&!g.isFoe(b.team,t.id)&&!!knownSettlementSite(g,t.id,b.team));
-  partners.sort((left,right)=>coastalPartnerScore(g,b.team,knownSettlementSite(g,left.id,b.team)!,b)-coastalPartnerScore(g,b.team,knownSettlementSite(g,right.id,b.team)!,b));
-  if(!partners.length){recordCoastalReview(g,b.team,'dispatch','No observed non-hostile hall and landing');continue;}
-  const choices=coastalCargoChoices(g,b.team);if(!choices.length){recordCoastalReview(g,b.team,'dispatch','No real surplus beyond working reserves to offer');continue;}
-  search:for(const other of partners)for(const{give,get}of coastalCargoChoices(g,b.team,other.id)){if(g.state.rivalTradeRefusals?.some(r=>r.team===b.team&&r.partner===other.id&&r.offered===give&&r.wanted===get&&g.state.time-r.time<RIVAL_REFUSAL_MEMORY))continue;const result=dispatchCoastalTrade(g,b.team,b.id,other.id,give,get,12);recordCoastalReview(g,b.team,result.accepted?'trade-departed':'dispatch',result.accepted?'':result.reason);if(result.accepted)break search;}
+ for(const b of g.state.boats||[])reviewHull(g,b);
+}
+// Arrival is a single opportunity to load this hull. A later general review may
+// find the builder already committed to other work. Never hold them on failure.
+function loadCommission(g:Game,c:CoastalCommission,u:Unit){
+ const b=g.state.boats?.find(b=>b.id===c.boatId&&b.team===c.team&&b.dock===c.dockId);
+ if(!b||requestWaterNavigation(g,true).status==='pending')return;
+ if(reviewHull(g,b,u))c.reason='The builder loaded trade goods at the home cache for the new boat';
+}
+function reviewHull(g:Game,b:Riverboat,loader?:Unit){
+ if(!isRivalTeam(b.team)||b.hp<=0)return false;
+ // A bargain struck through tradeNeeds fills the whole hold; it has first call on the boat.
+ if(g.state.tradeNeeds?.offers.some(o=>o.from===b.team&&o.phase==='proposed'&&!!o.water))return false;
+ const partners=g.state.tribes.filter(t=>t.id!==b.team&&t.id!==3&&t.alive&&!g.isFoe(b.team,t.id)&&!!knownSettlementSite(g,t.id,b.team));
+ partners.sort((left,right)=>coastalPartnerScore(g,b.team,knownSettlementSite(g,left.id,b.team)!,b)-coastalPartnerScore(g,b.team,knownSettlementSite(g,right.id,b.team)!,b));
+ if(!partners.length){recordCoastalReview(g,b.team,'dispatch','No observed non-hostile hall and landing');return false;}
+ const choices=coastalCargoChoices(g,b.team);if(!choices.length){recordCoastalReview(g,b.team,'dispatch','No real surplus beyond working reserves to offer');return false;}
+ for(const other of partners)for(const {give,get} of coastalCargoChoices(g,b.team,other.id)){
+  if(g.state.rivalTradeRefusals?.some(r=>r.team===b.team&&r.partner===other.id&&r.offered===give&&r.wanted===get&&g.state.time-r.time<RIVAL_REFUSAL_MEMORY))continue;
+  const result=dispatchCoastalTrade(g,b.team,b.id,other.id,give,get,12,loader);
+  recordCoastalReview(g,b.team,result.accepted?'trade-departed':'dispatch',result.accepted?'':result.reason);
+  if(result.accepted)return true;
  }
+ return false;
 }
 export function validCoastalTradeState(s:GameState){if(!validCoastalCommissionState(s)||!validSeaExplorationState(s)||!validDroppedCargoState(s)||!validTradeNeedsState(s)||!validSeaStormState(s))return false;const finite=(n:unknown,max=1e9)=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=max,point=(p:any)=>p&&Number.isFinite(p.x)&&Number.isFinite(p.z)&&Math.abs(p.x)<(s.worldOptions?.size||1040)/2&&Math.abs(p.z)<(s.worldOptions?.size||1040)/2;if(s.coastalTradeReviewAt!==undefined&&!finite(s.coastalTradeReviewAt))return false;const list=s.coastalVoyages;if(!list)return !s.units.some(u=>u.coastalVoyageId!==undefined);if(!Array.isArray(list)||list.length>128)return false;const ids=new Set(),actors=new Set(),boats=new Set();for(const v of list){if(!v||v.foreignHallSite!==undefined&&(!point(v.foreignHallSite)||Object.keys(v.foreignHallSite).some(k=>!['x','z'].includes(k)))||v.version!==1||![v.id,v.actorId,v.boatId,v.homeDockId,v.foreignHallId].every(id=>Number.isSafeInteger(id)&&id>0&&id<s.nextId)||(v.foreignLanding==='beach'?v.foreignDockId!==undefined:v.foreignLanding!==undefined||!Number.isSafeInteger(v.foreignDockId)||v.foreignDockId!<=0||v.foreignDockId!>=s.nextId)||ids.has(v.id)||(!isRivalTeam(v.team)&&!handedOver(s,v,'coastalVoyageIds'))||!s.tribes[v.team]||!s.tribes[v.partner]||v.team===v.partner&&!handoverReturn(s,v,'coastalVoyageIds')||v.partner===3||!['boardingOut','sailingOut','landingOut','trading','boardingHome','sailingHome','landingHome','unloading','paused','complete','lost'].includes(v.phase)||!['boardingOut','sailingOut','landingOut','trading','boardingHome','sailingHome','landingHome','unloading'].includes(v.resumePhase)||!finite(v.food,100)||!finite(v.water,20)||!finite(v.started,s.time)||!finite(v.talk,5)||v.stormTurnbacks!==undefined&&!finite(v.stormTurnbacks,1e6)||v.hullLost!==undefined&&v.hullLost!==true||v.hullLost&&!['unloading','paused','complete','lost'].includes(v.phase)||typeof v.traded!=='boolean'||typeof v.blockedReason!=='string'||v.blockedReason.length>400||!['food','wood','stone','copper','iron'].includes(v.give)||!['food','wood','stone','copper','iron'].includes(v.get)||v.give===v.get||!v.metrics||!['boardings','landings','sailMeters','walkMeters','foodUsed','waterUsed','offered','received','delivered','returned'].every(k=>finite(v.metrics[k as keyof typeof v.metrics]))||![v.homeSea,v.homeLand,v.foreignSea,v.foreignLand,v.lastActor,v.lastBoat].every(point))return false;ids.add(v.id);if(active(v)){if(actors.has(v.actorId)||boats.has(v.boatId)||!s.units.some(u=>u.id===v.actorId&&u.team===v.team&&u.coastalVoyageId===v.id)||(v.phase!=='paused'&&!v.hullLost&&!s.boats?.some(b=>b.id===v.boatId&&b.team===v.team)))return false;actors.add(v.actorId);boats.add(v.boatId);}}
  return s.units.every(u=>u.coastalVoyageId===undefined||list.some(v=>active(v)&&v.id===u.coastalVoyageId&&v.actorId===u.id));}

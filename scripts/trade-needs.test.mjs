@@ -1,3 +1,4 @@
+import {housingTimber,unminedGold} from './helpers/trade-accounting.mjs';
 import test from 'node:test';import assert from 'node:assert/strict';
 import {Game} from '../src/game/sim.ts';import {SEGS} from '../src/game/constants.ts';
 import {knownSettlementSite} from '../src/game/barter.ts';import {declareSocietyHostility} from '../src/game/societyRelations.ts';
@@ -22,7 +23,8 @@ function drive(g,seconds,until=()=>false){const end=g.state.time+seconds;while(g
 function reload(g){const copy=decodeGame(JSON.parse(JSON.stringify(encodeGame(g))));ground(copy);copy.seaT=1e9;copy.calamityT=1e9;return copy;}
 const KINDS=Object.keys(TRADE_GOODS);
 /** Everything of one kind anywhere: stocks, escrow, carried lines, dropped parcels, recorded loss of non-parcelled goods. */
-function total(g,k){let n=0;for(const t of g.state.tribes.map(t=>t.id))n+=tradeStock(g,t,k);for(const o of g.state.tradeNeeds?.offers||[]){if(o.reserved)for(const s of [o.give,o.get])if(s.kind===k)n+=s.amount;for(const l of o.lines)if(l.kind===k)n+=l.amount;n+=o.lostAmount&&o.give.kind===k||o.get.kind===k?o.lostAmount-o.lostToParcel:0;}
+// Paid roofs and finite gold deposits share the world with these caravans.
+function total(g,k){let n=k==='wood'?housingTimber(g):k==='gold'?unminedGold(g):0;for(const t of g.state.tribes.map(t=>t.id))n+=tradeStock(g,t,k);for(const o of g.state.tradeNeeds?.offers||[]){if(o.reserved)for(const s of [o.give,o.get])if(s.kind===k)n+=s.amount;for(const l of o.lines)if(l.kind===k)n+=l.amount;n+=o.lostAmount&&o.give.kind===k||o.get.kind===k?o.lostAmount-o.lostToParcel:0;}
  for(const p of g.state.droppedCargo?.parcels||[])if(p.kind===k)n+=p.amount;
  // Recovery runners carrying a recovered parcel home hold goods that are in neither stock nor parcel yet.
  for(const u of g.state.units)if(u.tradeNeedsId===undefined&&u.carry>0&&u.carryType===k)n+=u.carry;return n;}

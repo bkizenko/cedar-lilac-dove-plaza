@@ -1,9 +1,11 @@
+import {housingTimber} from './helpers/trade-accounting.mjs';
 import {endowStructureReports} from './helpers/endowed-structure-reports.mjs';
 import {endowSettlementSites} from './helpers/endowed-settlement-sites.mjs';
 import test from 'node:test';import assert from 'node:assert/strict';
 import {Game} from '../src/game/sim.ts';import {SEGS} from '../src/game/constants.ts';
-import {beginRiverboat,riverboatWaterPoint,riverboatDestination} from '../src/game/boats.ts';
-import{reviewCoastalCommissioning}from'../src/game/coastalCommission.ts';import {dispatchCoastalTrade,resumeCoastalTrade} from '../src/game/coastalTrade.ts';
+import {waterNavigation} from '../src/game/waterNavigation.ts';
+import {launchRiverboat,beginRiverboat,riverboatWaterPoint,riverboatDestination} from '../src/game/boats.ts';
+import{reviewCoastalCommissioning}from'../src/game/coastalCommission.ts';import {coastalTradeAI,dispatchCoastalTrade,resumeCoastalTrade} from '../src/game/coastalTrade.ts';
 import {initializeSurvival} from '../src/game/survivalNeeds.ts';import {scoutKnowledge} from '../src/game/scouting.ts';
 import {writeFileSync} from 'node:fs';import {encodeGame,decodeGame} from '../src/game/persistence.ts';
 function ground(g){const size=g.world.size;for(let z=0;z<=SEGS;z++)for(let x=0;x<=SEGS;x++){const p=z/SEGS*size-size/2;g.world.heights[z*(SEGS+1)+x]=Math.abs(p)<8?g.world.waterY-1:4;}g.world.rivers=[];g.world.features=[];g.rebuildWalk();for(const u of g.state.units)u.y=u.haulage==='canoe'?Math.max(g.height(u.x,u.z),g.waterAt(u.x,u.z)+.16):g.height(u.x,u.z);for(const b of g.state.buildings)b.y=g.height(b.x,b.z);const clock=g.clockState.bind(g);g.clockState=()=>({...clock(),period:'Day'});}
@@ -19,15 +21,43 @@ test('paid NPC hull and same captain physically barter across disconnected shore
  const boat=g.state.boats[0];assert.equal(g.placeBuilding('fibreWorkshop',-26,-24,1),true,'A real paid station creates a stone shortfall before automatic trade');captain=g.state.units.find(u=>u.id===captain.id);assert.equal(captain.haulageWork,undefined);const p=g.interactionSpot(captain,g.state.buildings.find(b=>b.team===1&&b.type==='townhall')); // Builder must actually return to load, never repositioned.
  captain.order='move';captain.tx=p.x;captain.tz=p.z;drive(g,30,()=>g.buildingWorkReached(captain,g.state.buildings.find(b=>b.team===1&&b.type==='townhall')));captain.order='hold';
  assert.equal(dispatchCoastalTrade(g,1,boat.id,2,'wood','stone',100).accepted,false);g.state.coastalTradeReviewAt=g.state.time;drive(g,30,()=>!!g.state.coastalVoyages?.length);let v=g.state.coastalVoyages?.find(v=>v.team===1&&v.partner===2);assert.ok(v,'normal bounded review must dispatch the actual paid boat');const id=v.id,person=captain.id,boatId=boat.id,sourceStone=g.tribe(1).stone,sellerStone=g.tribe(2).stone,sellerWood=g.tribe(2).wood;
- assert.equal(g.tribe(1).wood,originalWood-40-8-12);drive(g,120,()=>v.phase==='sailingOut');assert.equal(v.phase,'sailingOut',JSON.stringify({v,u:captain}));assert.equal(g.tribe(1).stone,sourceStone);
+ assert.equal(housingTimber(g,1),40,'one funded hut was also built');
+ assert.equal(g.tribe(1).wood+housingTimber(g,1),originalWood-40-8-12);drive(g,120,()=>v.phase==='sailingOut');assert.equal(v.phase,'sailingOut',JSON.stringify({v,u:captain}));assert.equal(g.tribe(1).stone,sourceStone);
  g.interruptMission(captain);captain.order='hold';assert.equal(v.phase,'paused');const cargo=captain.carry,paidFood=v.food;drive(g,1);assert.equal(captain.carry,cargo);assert.ok(v.food<paidFood,'paused owner still consumes its finite carried pack');const damaged=JSON.parse(JSON.stringify(encodeGame(g)));damaged.state.units.find(u=>u.id===person).coastalVoyageId=999999;const recovered=decodeGame(damaged);assert.equal(recovered.state.units.find(u=>u.id===person).coastalVoyageId,undefined);assert.equal(recovered.state.units.find(u=>u.id===person).carry,cargo);const legacy=JSON.parse(JSON.stringify(encodeGame(g)));delete legacy.state.observedSettlements;for(const u of legacy.state.units)delete u.settlementJourney;for(const trip of legacy.state.coastalVoyages)delete trip.foreignHallSite;g=decodeGame(legacy);ground(g);v=g.state.coastalVoyages.find(v=>v.id===id);assert.deepEqual(v.foreignHallSite,{x:0,z:24});assert.equal(v.phase,'paused');assert.equal(resumeCoastalTrade(g,id),true);drive(g,450,()=>v.phase==='unloading'||v.phase==='lost');assert.equal(v.phase,'unloading');const incoming=g.state.units.find(u=>u.id===person),incomingCargo=incoming.carry,incomingFood=v.food,incomingWater=v.water;assert.ok(incomingCargo>0);assert.equal(incoming.carryType,'stone');assert.equal(g.tribe(1).stone,sourceStone,'Foreign cargo is not remotely credited before reaching the home cache');g=decodeGame(JSON.parse(JSON.stringify(encodeGame(g))));ground(g);v=g.state.coastalVoyages.find(v=>v.id===id);assert.equal(v.phase,'unloading');assert.equal(g.state.units.find(u=>u.id===person).carry,incomingCargo);assert.equal(v.food,incomingFood);assert.equal(v.water,incomingWater);assert.equal(g.tribe(1).stone,sourceStone);drive(g,60,()=>v.phase==='complete'||v.phase==='lost');
  const actor=g.state.units.find(u=>u.id===person);assert.equal(v.phase,'complete',JSON.stringify({v,actor,boat:g.state.boats[0]}));assert.equal(v.traded,true);assert.equal(v.metrics.boardings,2);assert.equal(v.metrics.landings,2);assert.ok(v.metrics.sailMeters>10);assert.ok(v.metrics.walkMeters>5);assert.equal(v.metrics.returned,1);assert.ok(v.metrics.received>=4);assert.equal(g.tribe(1).stone,sourceStone+v.metrics.received);assert.equal(g.tribe(2).stone,sellerStone-v.metrics.received);assert.equal(g.tribe(2).wood,sellerWood+12);assert.equal(g.state.boats[0].id,boatId);assert.equal(actor.coastalVoyageId,undefined);assert.equal(actor.carry,0);assert.equal(v.food,0);assert.equal(v.water,0);assert.ok(v.metrics.foodUsed>0&&v.metrics.waterUsed>0);assert.doesNotThrow(()=>decodeGame(encodeGame(g)));const stock=g.tribe(1).stone;drive(g,2);assert.equal(g.tribe(1).stone,stock);
  const report={scenario:'paid NPC coastal round trip',team:1,partner:2,boatId,actorId:person,elapsed:g.state.time,metrics:v.metrics,automaticDispatch:true,paidHull:{wood:40,stone:4,workSeconds:150},saveAtSea:true,legacyPaidVoyageWithoutNewMemoryResumed:true,saveWithForeignCargoBeforeHomeCredit:true,interruptionResumed:true,paidNeed:{type:'fibreWorkshop',wood:8,stone:2},scope:'Controlled disconnected-shore fixture with fixed existing docks and observed partner; not autonomous dock/fleet commissioning or natural-map frequency'};console.log(JSON.stringify(report));if(process.env.HEARTHWILD_COASTAL_REPORT)writeFileSync(process.env.HEARTHWILD_COASTAL_REPORT,JSON.stringify(report,null,2)+'\n');
 });
+function commissioningVillage(housed){
+ let {g,captain,dock}=fixture();g.state.buildings=g.state.buildings.filter(b=>b.id!==dock.id);for(let i=0;i<3;i++){const u=g.spawnUnit('worker',16+i*2,-27,1);u.order='hold';u.jobLock=true;}
+ if(housed){
+  // Keep the crew and dependants fixed through the round trip on both birth clocks.
+  g.state.birthT=10000;
+  if(g.state.rivalCompetence)g.state.rivalCompetence.nextBirth={1:10000,2:10000};
+  // Start the eight adults housed. Otherwise they pay for two huts before
+  // launch and have no exportable timber on this treeless bank.
+  for(const x of [-16,16])g.state.buildings.push(g.makeBld('hut',x,-46,1));
+  g.rebuildWalk();
+ }
+ Object.assign(g.tribe(1),{food:800,foodLots:undefined,wood:220,stone:36});initializeSurvival(g);g.state.coastalTradeReviewAt=120;assert.equal(g.state.boats,undefined);assert.equal(g.state.buildings.some(b=>b.team===1&&b.type==='dock'),false);
+ return g;
+}
+test('a growing port pays for both homes and the dock from its original stores',()=>{
+ const g=commissioningVillage(false);
+ drive(g,210,()=>!!g.state.coastalCommissions?.some(c=>c.team===1&&c.dockId));
+ const c=g.state.coastalCommissions.find(c=>c.team===1);
+ assert.equal(c.metrics.dockPayments,1);assert.equal(c.metrics.hullPayments,0);
+ assert.equal(housingTimber(g,1),80);
+ assert.equal(g.tribe(1).wood,220-80-40);
+ assert.ok(g.state.buildings.some(b=>b.id===c.dockId&&b.team===1&&b.type==='dock'&&b.build<1));
+ const copy=decodeGame(encodeGame(g));assert.equal(copy.tribe(1).wood,100);assert.equal(housingTimber(copy,1),80);
+});
 test('ordinary NPC opportunity review pays and builds its own local dock and hull, then loads and completes a physical voyage',()=>{
- let {g,captain,dock}=fixture();g.state.buildings=g.state.buildings.filter(b=>b.id!==dock.id);for(let i=0;i<3;i++){const u=g.spawnUnit('worker',16+i*2,-27,1);u.order='hold';u.jobLock=true;}Object.assign(g.tribe(1),{food:800,foodLots:undefined,wood:220,stone:36});initializeSurvival(g);g.state.coastalTradeReviewAt=120;assert.equal(g.state.boats,undefined);assert.equal(g.state.buildings.some(b=>b.team===1&&b.type==='dock'),false);
+ let g=commissioningVillage(true);
  drive(g,210,()=>!!g.state.coastalCommissions?.some(c=>c.team===1&&c.dockId));let c=g.state.coastalCommissions?.find(c=>c.team===1);assert.ok(c,JSON.stringify(g.state.coastalCommissions));assert.equal(c.metrics.dockPayments,1,c.reason);assert.equal(c.metrics.hullPayments,0);const site=g.state.buildings.find(b=>b.id===c.dockId);assert.ok(site&&site.build<1,'review pays only a construction foundation');assert.equal(g.tribe(1).wood,180);assert.equal(g.state.boats,undefined);assert.doesNotThrow(()=>decodeGame(encodeGame(g)),'Native NPC build orders on a paid dock must remain valid saves');
- drive(g,220,()=>c.metrics.hullPayments===1);assert.equal(c.metrics.hullPayments,1,c.reason);assert.equal(g.placeBuilding('fibreWorkshop',-26,-24,1),true,'The village pays a genuine stone-consuming station while its paid hull is being finished');drive(g,8);const paidWood=g.tribe(1).wood,paidProject=c.projectId;g=decodeGame(JSON.parse(JSON.stringify(encodeGame(g))));ground(g);c=g.state.coastalCommissions.find(c=>c.team===1);assert.equal(c.projectId,paidProject);assert.equal(g.tribe(1).wood,paidWood);drive(g,310,()=>!!g.state.coastalVoyages?.some(v=>v.team===1&&v.phase==='complete'));const v=g.state.coastalVoyages?.find(v=>v.team===1);assert.ok(v,JSON.stringify({c,actor:g.state.units.find(u=>u.id===c.actorId),projects:g.state.haulageProjects,buildings:g.state.buildings.filter(b=>b.team===1)}));assert.equal(v.phase,'complete',JSON.stringify({c,v,actor:g.state.units.find(u=>u.id===v.actorId)}));assert.equal(c.metrics.dockPayments,1);assert.equal(c.metrics.hullPayments,1);assert.equal(c.metrics.hullsLaunched,1);assert.equal(c.metrics.cacheArrivals,1);assert.equal(g.state.boats.length,1);assert.equal(v.boatId,c.boatId);assert.equal(g.finished(g.state.buildings.find(b=>b.id===c.dockId)),true);assert.equal(g.tribe(1).wood,220-40-40-8-12,JSON.stringify({v,t:g.tribe(1)}));assert.equal(v.metrics.delivered,7);assert.ok(g.state.units.filter(u=>u.team===1&&u.hp>0&&!u.boat).length>=7);assert.doesNotThrow(()=>decodeGame(encodeGame(g)));const report={scenario:'ordinary NPC dock and hull commissioning through physical voyage',elapsed:g.state.time,initialEndowment:{wood:220,stone:36,food:800,adults:8},commission:c,voyage:v.metrics,saveDuringPaidHull:true,scope:'Controlled observed coasts; no boats or source docks exist initially; unrelated development review waits; no supplies granted after start'};console.log(JSON.stringify(report));if(process.env.HEARTHWILD_COMMISSION_REPORT)writeFileSync(process.env.HEARTHWILD_COMMISSION_REPORT,JSON.stringify(report,null,2)+'\n');
+ drive(g,220,()=>c.metrics.hullPayments===1);assert.equal(c.metrics.hullPayments,1,c.reason);assert.equal(g.placeBuilding('fibreWorkshop',-26,-24,1),true,'The village pays a genuine stone-consuming station while its paid hull is being finished');drive(g,8);const paidWood=g.tribe(1).wood,paidProject=c.projectId;g=decodeGame(JSON.parse(JSON.stringify(encodeGame(g))));ground(g);c=g.state.coastalCommissions.find(c=>c.team===1);assert.equal(c.projectId,paidProject);assert.equal(g.tribe(1).wood,paidWood);drive(g,310,()=>!!g.state.coastalVoyages?.some(v=>v.team===1&&v.phase==='complete'));const v=g.state.coastalVoyages?.find(v=>v.team===1);assert.ok(v,JSON.stringify({c,actor:g.state.units.find(u=>u.id===c.actorId),projects:g.state.haulageProjects,buildings:g.state.buildings.filter(b=>b.team===1)}));assert.equal(v.phase,'complete',JSON.stringify({c,v,actor:g.state.units.find(u=>u.id===v.actorId)}));assert.equal(c.metrics.dockPayments,1);assert.equal(c.metrics.hullPayments,1);assert.equal(c.metrics.hullsLaunched,1);assert.equal(c.metrics.cacheArrivals,1);
+ assert.equal(v.actorId,c.actorId,'the adult who reached the cache loads the boat');
+ assert.equal(v.metrics.offered,12);assert.equal(g.state.coastalVoyages.filter(x=>x.team===1).length,1);
+ assert.equal(g.state.boats.length,1);assert.equal(v.boatId,c.boatId);assert.equal(g.finished(g.state.buildings.find(b=>b.id===c.dockId)),true);assert.equal(g.tribe(1).wood,220-40-40-8-12,JSON.stringify({v,t:g.tribe(1)}));assert.equal(v.metrics.delivered,7);assert.ok(g.state.units.filter(u=>u.team===1&&u.hp>0&&!u.boat).length>=7);assert.doesNotThrow(()=>decodeGame(encodeGame(g)));const report={scenario:'ordinary NPC dock and hull commissioning through physical voyage',elapsed:g.state.time,initialEndowment:{wood:220,stone:36,food:800,adults:8,huts:2,birthsDeferred:true},commission:c,voyage:v.metrics,saveDuringPaidHull:true,scope:'Controlled observed coasts; no boats or source docks exist initially; unrelated development review waits; no supplies granted after start'};console.log(JSON.stringify(report));if(process.env.HEARTHWILD_COMMISSION_REPORT)writeFileSync(process.env.HEARTHWILD_COMMISSION_REPORT,JSON.stringify(report,null,2)+'\n');
 });
 test('a loaded captain physically walks from a distant home cache and saves before boarding without losing cargo',()=>{
  let {g,captain,dock,home}=fixture();home.z=-84;home.y=g.height(home.x,home.z);g.rebuildWalk();
@@ -56,4 +86,26 @@ test('an unpaid blocked player-port preference reconsiders an observed reachable
  // A historical paid hull whose old partner becomes unreachable keeps its
  // exact bench, body, inputs and progress; only unpaid preferences may switch.
  c.partner=0;const work=project.work,actorId=c.actorId;reviewCoastalCommissioning(g);assert.equal(c.partner,0);assert.equal(c.dockId,dock.id);assert.equal(c.projectId,projectId);assert.equal(c.actorId,actorId);assert.equal(project.work,work);assert.equal(project.work.progress,progress);assert.equal(g.tribe(2).wood,paidWood);assert.equal(g.tribe(2).stone,paidStone);assert.match(c.reason,/Preserve the paid dock or hull/);assert.doesNotThrow(()=>decodeGame(encodeGame(g)));
+});
+
+test('cache arrival releases the builder with no cargo when housing left no exportable surplus or a hull is promised',()=>{
+ for(const promised of [false,true]){
+  const {g,captain,dock}=fixture();assert.ok(launchRiverboat(g,dock));waterNavigation(g,true);
+  const boat=g.state.boats[0],t=g.tribe(1);
+  t.wood=promised?180:52;t.stone=30;t.food=80;t.foodLots={provisions:80};
+  const c={id:g.id(),team:1,actorId:captain.id,dockId:dock.id,boatId:boat.id,phase:'loading',metrics:{cacheArrivals:0}};
+  g.state.coastalCommissions=[c];captain.coastalCommissionId=c.id;
+  if(promised)g.state.tradeNeeds={offers:[{from:1,phase:'proposed',water:{}}]};
+  const before=[t.wood,t.food,t.survival.waterLiters,g.state.coastalTradeReviewAt];
+  assert.ok(coastalTradeAI(g,captain,.1));
+  assert.equal(c.phase,'ready');assert.equal(c.metrics.cacheArrivals,1);
+  assert.equal(captain.coastalCommissionId,undefined);assert.equal(captain.carry,0);
+  assert.equal(g.state.coastalVoyages?.length??0,0);
+  assert.deepEqual([t.wood,t.food,t.survival.waterLiters,g.state.coastalTradeReviewAt],before);
+  if(promised){
+   g.state.tradeNeeds=undefined;
+   const normal=dispatchCoastalTrade(g,1,boat.id,2,'wood','stone',12);
+   assert.ok(normal.accepted,normal.reason);
+  }
+ }
 });
