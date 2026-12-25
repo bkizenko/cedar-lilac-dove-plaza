@@ -1,0 +1,27 @@
+typecheck	ok
+work-cues.test.mjs	ok	# pass 5
+late-buildings.test.mjs	ok	# pass 7
+late-ways.test.mjs	ok	# pass 5
+bridge-arch-e2e.test.mjs	ok	# pass 2
+drawn-road.test.mjs	ok	# pass 7
+late2-rail.test.mjs	ok	# pass 3
+bridge-span-ladder.test.mjs	ok	# pass 4
+wonder-plans.test.mjs	ok	# pass 21
+wonder-kit.test.mjs	ok	# pass 10
+road-and-shipwright.test.mjs	ok	# pass 10
+forces-bridges.test.mjs	FAILED
+forces-bridges.test.mjs	not ok 3 - bridge-flood-scour: trestle pier in current is damaged, arch less, truss none; one state per check; old bridges exempt
+forces-bridges.test.mjs	  ---
+forces-bridges.test.mjs	  duration_ms: 3533.711408
+forces-bridges.test.mjs	  type: 'test'
+forces-bridges.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/forces-bridges.test.mjs:53:1'
+forces-bridges.test.mjs	  failureType: 'testCodeFailure'
+forces-bridges.test.mjs	  error: 're-checked while the flood lasts'
+forces-bridges.test.mjs	  code: 'ERR_ASSERTION'
+forces-bridges.test.mjs	  name: 'AssertionError'
+forces-bridges.test.mjs	  expected: true
+forces-bridges.test.mjs	  actual: false
+forces-bridges.test.mjs	  operator: '=='
+forces-bridges.test.mjs	  stack: |-
+forces-bridges.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/forces-bridges.test.mjs:71:26)
+forces-bridges.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
