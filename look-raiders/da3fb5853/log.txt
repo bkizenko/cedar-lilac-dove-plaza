@@ -1,0 +1,29 @@
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console way {"sea":true,"origin":{"x":-515.5172413793103,"z":58.275862068965466},"landing":{"x":-334.51488219813086,"z":56.146372959757635},"route":[{"x":-354.1379310344828,"z":58.275862068965466}],"metres":181.1 alive true sea 6965
+console walls 42 town true out true keys yaw,pitch,dist,requestedZoomDistance,onDrawDistanceEased,millYaw
+console Failed to load resource: the server responded with a status of 404 ()
+console boats 12 approach -514,58 | approach -460,59 | approach -407,60 hall -188,24 banner 
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+FAILED TimeoutError: page.screenshot: Timeout 200000ms exceeded.
+Call log:
+  - taking page screenshot
+  - waiting for fonts to load...
+  - fonts loaded
+
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
