@@ -4,7 +4,9 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
-**Dec 24 · Peace ends active occupation orders in source.** [Checks and paid voyages](docs/playtests/occupation-peace-dec24/README.md) on 3aafdb0e. A signed truce releases both sides' occupation parties immediately, including during pause. The three crew and two water-transfer scenarios now exercise real hostile control after the paid work. Next, reproduce gate occupancy and the paid craft queue in frontier-defense, then check the ambush and coastal cases. Keep 8126 pinned to 73021bda.
+**Dec 24 · Gates and paid crafting in source.** [Checks](docs/playtests/frontier-dec24/README.md) on 07f24045. A gate waits for its last occupant and stays shut to an attacker pressing from outside. A waiting spear maker delivered logs, then resumed the original job without paying twice. Next, trace the raider ambush case, then coastal timber accounting, exploration and first-winter defense. Keep 8126 pinned to 73021bda.
+
+**Dec 24 · Peace ends active occupation orders in source.** [Checks and paid voyages](docs/playtests/occupation-peace-dec24/README.md) on 3aafdb0e. A signed truce releases both sides' occupation parties immediately, including during pause. The three crew and two water-transfer scenarios now exercise real hostile control after the paid work. Gate and crafting follow-up above.
 
 **Dec 24 · Dock clearance in source.** [Replay and checks](docs/playtests/dock-launch-dec24/README.md) on 84b366fa. Seed 777 launched, boarded, rowed and explored. Both peoples reject unusable shore markers before paying. Existing docks and paid work stay intact. Five broader coastal failures also reproduce on the parent, including two timber balances explained by real housing costs. Crew handover follow-up above.
 
