@@ -1,0 +1,13 @@
+scripts/one-auto-facts.test.mjs
+scripts/save-reports.test.mjs
+scripts/scout-provisions.test.mjs
+scripts/scout-return.test.mjs
+scripts/rival-camp-scout.test.mjs
+scripts/raid-scouting.test.mjs
+scripts/rulers-scout-legs.test.mjs
+scripts/annexation-information-scout.test.mjs
+scripts/one-auto-food.test.mjs
+scripts/start1-early-survival.test.mjs
+scripts/plenty-on-survival.test.mjs
+scripts/full-autonomy.test.mjs
+scripts/strategy-brain.test.mjs
