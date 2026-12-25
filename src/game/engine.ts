@@ -354,8 +354,8 @@ export class Engine {
   private speedKey=(e:KeyboardEvent)=>{if(e.key!=='F8'||e.repeat)return;e.preventDefault();this.showSpeed();};
   showSpeed(stay=false){void import('../ui/speedPanel').then(m=>{if(!this.disposed)(stay?m.openSpeedPanel:m.toggleSpeedPanel)(this);}).catch(console.error);}
   get awayReport(){const a=this.away?.world;return a?{ready:a.ready,failed:a.failed,stepMs:a.stepMs,findMs:a.findMs,steps:a.steps,act:a.lastAct}:null;}
-  /** In person the hands on the page move the walker in every picture: there the world stays here. */
-  private get awayFits(){const g=this.world;return this.awayWanted&&!this.workerHost&&!this.workerBridgeTransition&&!this.lifecycleBusy&&!this.sceneBuilding&&!this.closing&&!this.firstPerson.active&&!g.testMode&&g.started&&!g.awaitingStart&&this.commandReady;}
+  /** In person the hands on the page move the walker in every picture, and a battle page has its own clock, dials and signal: there the world stays here. */
+  private get awayFits(){const g=this.world;return this.awayWanted&&!this.workerHost&&!this.workerBridgeTransition&&!this.lifecycleBusy&&!this.sceneBuilding&&!this.closing&&!this.firstPerson.active&&!g.fieldOnly&&!g.testMode&&g.started&&!g.awaitingStart&&this.commandReady;}
   private tendAway(){
     if(this.away&&(this.away.world.game!==this.world||!this.awayFits))this.bringHome();
     if(!this.away&&this.awayFits){

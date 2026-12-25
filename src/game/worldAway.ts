@@ -3,6 +3,7 @@ import {FRAME_SIMULATION_RULES} from './frameSimulation';
 import {TEMPORARY,WorldFeed,WorldMirror,type WorldAct,type WorldChange,type WorldPoses} from './worldFeed';
 import {encodeGame,openGame} from './persistence';
 import {touchRoutes} from './routeWear';
+import {tickPrestigeEvidence} from './prestigeGame';
 /** The world runs in a worker, on a processor core of its own; the page keeps its Game as a copy that is told what changed and never steps. Everything on the page goes on reading and writing that Game as before: what the
  * player does shows at once, is found by comparing, and is done in the real world a moment later. If the worker fails, the page's copy is a whole world and simply runs on here. */
 export const AWAY_RULES=Object.freeze({/** real time between two looks at everything that is not a place */changesMs:320,/** places on their way that the page has not taken yet; more are not sent */ahead:2,/** the most the world may owe */oweSteps:2});
@@ -67,7 +68,7 @@ export class WorldAway{
  receive(m:FromWorld){
   if(this.failed)return;
   if(m.t==='failed'){this.end(m.message);return;}if(m.t==='open')return;
-  if(m.t==='poses'){if(!this.ready)return;this.taken=m.n;this.stepMs=m.stepMs;this.steps=m.steps;this.mirror.place(m.poses);this.game.state.time=m.time;this.on.steps?.();return;}
+  if(m.t==='poses'){if(!this.ready)return;this.taken=m.n;this.stepMs=m.stepMs;this.steps=m.steps;this.mirror.place(m.poses);this.game.state.time=m.time;tickPrestigeEvidence(this.game);/* measured a little at a time and not part of the state */this.on.steps?.();return;}
   if(m.t==='whole'){this.wholes.get(m.n)?.();this.wholes.delete(m.n);return;}
   // What the player has done meanwhile goes out first, or the news would wipe it away.
   this.send();this.open=this.open.filter(o=>o.n>m.acted);const skip=new Set<string>();for(const o of this.open)for(const k of o.keys)skip.add(k);

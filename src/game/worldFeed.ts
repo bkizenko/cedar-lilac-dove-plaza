@@ -152,7 +152,7 @@ export class WorldMirror{
   for(const k in c.values){if(no(k))continue;S[k]=this.open(c.values[k]);this.byId.delete(k);touched.add(k);}
   for(const k in c.parts){const d=c.parts[k];let o=S[k] as Record<string,unknown>;if(!plain(o))S[k]=o={};for(const f in d)if(!no(k,f))o[f]=this.open(d[f]);touched.add(k);}
   for(const [k,f] of c.goneParts??[]){delete (S[k] as Record<string,unknown>)[f];touched.add(k);}for(const k of c.goneValues??[]){delete S[k];this.byId.delete(k);touched.add(k);}
-  for(const k of GRIDS){const v=c.grids[k];if(v){(g as unknown as Record<string,unknown>)[k]=v;touched.add(k);}}
+  for(const k of GRIDS){const v=c.grids[k];if(v){const at=(g as unknown as Record<string,Uint8Array>)[k],from=v as Uint8Array;if(at?.length===from.length)at.set(from);else (g as unknown as Record<string,unknown>)[k]=from.slice();touched.add(k);}}
   g.world.waterY=c.waterY;if(c.camps)g.world.camps=this.open(c.camps) as typeof g.world.camps;if(c.marks&&!no('#marks'))g.chopMarks=new Set(c.marks) as typeof g.chopMarks;if(c.looted)g.looted=new Set(c.looted) as typeof g.looted;
   return touched;
  }
