@@ -1,0 +1,12 @@
+typecheck	ok
+glide.test.mjs	ok	# pass 3
+frame-simulation.test.mjs	ok	# pass 3
+engine-frame-clock.test.mjs	ok	# pass 2
+speed-split-step.test.mjs	ok	# pass {"step":45,"rest":9.5,"pictures":[16.7,19.4],"pace":[8.9,8.6]}
+# pass {"step":50,"rest":9,"pictures":[15.5,20],"pace":[8.3,8.1]}
+# pass {"step":35,"rest":9,"pictures":[20.2,20],"pace":[10.8,11.5]}
+# pass {"step":70,"rest":10,"pictures":[11.7,14.7],"pace":[6.2,5.9]}
+# pass {"step":120,"rest":8,"pictures":[7.5,11.8],"pace":[4,3.8]}
+# pass {"step":25,"rest":10,"pictures":[24.8,29],"pace":[13.2,12.4]}
+# pass 7
+battle-field.test.mjs	ok	# pass 11
