@@ -1,0 +1,2 @@
+scripts/land-trade-carriers.test.mjs
+scripts/raider-bands.test.mjs
