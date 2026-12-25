@@ -10,8 +10,9 @@ import {concludePeace,termsIssue,wouldSign} from '../campaign/terms';
 import {governsItself} from '../warLead';
 import {TALK_SECONDS,WAIT_SECONDS} from './validation';
 
+const JOSTLED=8;
 type Mission=NonNullable<Unit['envoy']>;
-const label=(m:Mission)=>m.treaty==='peace'?'Peace for a year':'A half-year truce';
+const label=(m:Mission)=>m.terms?.sale?'The sale of a town':m.terms?'Peace':m.treaty==='peace'?'Peace for a year':'A half-year truce';
 const homeHall=(g:Game,team:number)=>g.state.buildings.find(b=>b.team===team&&b.hp>0&&b.type==='townhall'&&g.finished(b));
 
 export function sendTreaty(g:Game,from:number,site:Building,q:Treaty,free:Unit[]){
@@ -40,8 +41,9 @@ function conclude(g:Game,u:Unit,hall:Building,accept?:boolean){
  if(m.terms){ // peace with a price: the one who hears it weighs it, or the player says yes or no
   const why=termsIssue(g,m.terms);if(why){headHome(u,'missed',why);return false;}
   const yes=to===0&&!governsItself(g.state,0)?!!accept:wouldSign(g,to,m.terms);if(!yes)return headHome(u,'refused',to===0?'Our hall declined.':'They will not have it on these terms.');
-  const terms=m.terms,id=u.id,r=concludePeace(g,terms);const back=g.state.units.find(p=>p.id===id);if(!r.ok){if(back?.envoy)headHome(back,'missed',r.reason);return false;}
-  return back?.envoy?headHome(back,'accepted','They agreed.'):true;
+  // the envoy has his answer before anything changes hands: a town goes over as one checked state, and half-finished talks have no place in it
+  const terms=m.terms,id=u.id;headHome(u,'accepted','They agreed.');const r=concludePeace(g,terms);if(r.ok)return true;
+  const back=g.state.units.find(p=>p.id===id);if(back?.envoy)headHome(back,'missed',r.reason.slice(0,180));return false;
  }
  const q={kind:m.treaty},issue=treatyIssue(g,from,to,q);
  if(issue){headHome(u,'missed',issue);return false;}
@@ -88,7 +90,7 @@ export function treatyAI(g:Game,u:Unit,dt:number){
  if(!hall||!spot)return out?headHome(u,'missed','We could not reach the hall.'):release(u);
  u.tx=spot.x;u.tz=spot.z;
  if(!g.buildingWorkReached(u,hall)){
-  if(out&&m.talk>0)return headHome(u,'missed','The meeting was interrupted.');
+  if(out&&m.talk>0&&Math.hypot(u.x-spot.x,u.z-spot.z)>JOSTLED)return headHome(u,'missed','The meeting was interrupted.'); // pushed a few steps aside in a busy hall, he steps back in
   g.steer(u,dt);return true;
  }
  if(out){
@@ -97,7 +99,7 @@ export function treatyAI(g:Game,u:Unit,dt:number){
   if(m.talk>=WAIT_SECONDS)return headHome(u,'expired','The talks ended without an answer.');
   if(m.talk<TALK_SECONDS){u.workReason='Meeting at the hall';return true;}
   if(m.team===0&&!(m.terms&&governsItself(g.state,0))){u.workReason='Waiting for your answer';return true;}
-  return conclude(g,u,local)||headHome(u,'missed','The talks broke off.');
+  return conclude(g,u,local)||!!m.reply||headHome(u,'missed','The talks broke off.');
  }
  const news=m.reply==='accepted'?label(m)+' agreed at their hall.':
   m.reply==='counter'?'They offered a half-year truce instead.':m.reply==='refused'?'They declined our offer.':m.reason!;

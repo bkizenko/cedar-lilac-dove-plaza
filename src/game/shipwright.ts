@@ -13,7 +13,7 @@ import {knownCoastalLaunchSites} from './coastalStrategy';
 import {rivalKnowsFn} from './rivalDevelopment';
 import {knownSettlementSite} from './barter';
 import {navalBuilderAvailable} from './navalPorts';
-import {planWork,voyageDemand} from './sea/shipChoice';
+import {planWork,shipPromise,voyageDemand} from './sea/shipChoice';
 import {hullLimit} from './sea/harbour';
 import {beginSectionalBuild,resumeSectionalBuild,sectionalBuildIssue,PLAN_TEMPLATES,planTemplate,sectionDef,shipsOn} from './ships/index';
 import {sectionGoodsIssue} from './ships/yard';
@@ -88,6 +88,7 @@ export function shipUse(g:Game,team:number):ShipUse|null{
   if(waiting&&!idleHulls(g,team).length&&mine.length<Math.floor(adults/R.adultsPerHull))return{why:'more',partner:waiting.to,over:0};
   const room=Math.max(...mine.map(holdLoads)),full=offers.filter(o=>o.phase==='complete'&&filled(o)>=.85);
   if(full.length>=2&&mine.length<Math.max(2,Math.floor(adults/R.adultsPerHull)))return{why:'bigger',partner:full.at(-1)!.to,over:room};
+  const p=mine.length<Math.max(2,Math.floor(adults/R.adultsPerHull))?shipPromise(g,team,launches(g,team)[0]):null;if(p&&p.loads>room)return{why:'bigger',partner:p.partner,over:room};
   return null;
  }
  const sites=g.state.tribes.filter(p=>p.id!==team&&p.id!==3&&p.alive&&!g.isFoe(team,p.id)).map(p=>knownSettlementSite(g,p.id,team)).filter((s):s is NonNullable<typeof s>=>!!s);if(!sites.length)return null;
@@ -95,6 +96,7 @@ export function shipUse(g:Game,team:number):ShipUse|null{
  for(const s of sites.filter(s=>!joinedByLand(g,team,s)))if((from??=launches(g,team)).some(p=>courseTo(g,team,p,s)))return{why:'reach',partner:s.team,over:0};
  for(const s of sites){const trips=recent(g,team,s.team).length;if(trips<2||!joinedByLand(g,team,s))continue;
   for(const p of from??=launches(g,team)){const saved=savedByWater(g,team,p,s);if(saved*trips*R.paybackYears>BOAT_CLASSES.riverboat.seconds+(BOAT_CLASSES.riverboat.wood+BOAT_CLASSES.riverboat.stone)*2)return{why:'cheaper',partner:s.team,over:0};}}
+ const p=shipPromise(g,team,(from??=launches(g,team))[0]);if(p)return{why:'cheaper',partner:p.partner,over:0};
  return null;
 }
 const filled=(o:TradeOffer)=>o.water?o.water.room>0?Math.max((o.quoted?.giveAmount??0)/capOf(o,'give'),(o.quoted?.getAmount??0)/capOf(o,'get')):0:0;

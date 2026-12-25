@@ -178,7 +178,7 @@ function* finishSteps(seed: number, requestedSeed: number, size: number, segs: n
   const riverList = (rivers as Extract<LocalWaterBody, { kind: "river" }>[]).map(r => ({ pts: r.pts.map(p => ({ x: p.x, z: p.z })), w: r.width }));
   yield 0.9;
   // ---- resources and starts ------------------------------------------------------------------------------------
-  const placed = yield* scaleSteps(placeWorldSteps({ seed, size, waterY, preset: spec, terrain, hydro, ecology, waterBodies: bodies, sample, level, rivers: riverList, features, ...(geology ? { geology } : {}), ...(forestEcology ? { forestEcology: true } : {}), ...(request.startSiteVersion === 1 ? { gentleStart: true as const } : {}) }), 0.9, 0.98);
+  const placed = yield* scaleSteps(placeWorldSteps({ seed, size, waterY, preset: spec, terrain, hydro, ecology, waterBodies: bodies, sample, level, rivers: riverList, features, ...(geology ? { geology } : {}), ...(forestEcology ? { forestEcology: true } : {}), ...(request.startSiteVersion === 1 ? { gentleStart: true as const } : {}), ...(request.ownShoresVersion === 1 ? { ownShores: true as const } : {}) }), 0.9, 0.98);
   if (terrain.isles) {
     const all = [placed.trees, placed.stones, placed.forage, placed.fish, placed.copper, placed.iron].flat();
     let id = all.reduce((m, r) => Math.max(m, r.id), 0) + 1;
@@ -207,6 +207,7 @@ function* finishSteps(seed: number, requestedSeed: number, size: number, segs: n
     ...(geology ? { geologyVersion: 1 as const } : {}),
     ...(forestEcology ? { forestEcologyVersion: 1 as const } : {}),
     ...(request.outerIslesVersion === 1 ? { outerIslesVersion: 1 as const } : {}),
+    ...(request.ownShoresVersion === 1 ? { ownShoresVersion: 1 as const } : {}),
     ...(request.mountainVersion === 1 ? { mountainVersion: 1 as const } : {}),
     ...(request.startSiteVersion === 1 ? { startSiteVersion: 1 as const } : {}),
     ...(request.chunkTerrainVersion === 1 ? { chunkTerrainVersion: 1 as const, ...(request.chunkTerrainScale && request.chunkTerrainScale > 1 ? { chunkTerrainScale: request.chunkTerrainScale } : {}) } : {}),

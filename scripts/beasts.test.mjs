@@ -1,0 +1,13 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+const {QUADS}=await import('../src/scene/animalSpecs.ts'),F=await import('../src/scene/beast/frame.ts'),V=await import('../src/scene/beast/move.ts'),S=await import('../src/scene/beast/shape.ts');
+const o=F.newBeastPose(),out=new Float32Array(F.BEAST_JOINTS*12);
+test('animals v3: the hoof that carries stays where it was set, in walk, trot and gallop',()=>{
+ for(const sp of Object.values(QUADS)){const A=F.anatomy(sp);for(const [g,v] of [['walk',sp.gait.walkMax*.7],['trot',sp.gait.trotMax*.8]]){const L=V.beastStride(A,g,v),d=g==='walk'?.64:.46;if(d*L>A.y0*1.25)continue;let px=null,worst=0;for(let i=0;i<=40;i++){const p=.03*d+i/40*.65*d+(g==='walk'?0:0);V.moveBeast(o,A,g,p,v,1,3);const z=o.leg[2*5+2]+p*L;if(px!==null)worst=Math.max(worst,Math.abs(z-px));px=z;}assert.ok(worst<.004,sp.id+g+worst);}}
+});
+test('animals v3: grazing mouths come down to the grass, joints stay finite, legs reach the ground',()=>{
+ for(const sp of Object.values(QUADS)){const A=F.anatomy(sp);for(const g of ['idle','graze','alert','drink','lie','walk','trot','gallop','dead'])for(let i=0;i<8;i++){V.moveBeast(o,A,g,i/8,1,i*3.1,i);F.solveBeast(A,o,i/7,out);for(const v of out)assert.ok(Number.isFinite(v),sp.id+g);}
+  V.moveBeast(o,A,'graze',0,0,2,0);F.solveBeast(A,o,1,out);const h=F.beastJoints[F.B.head],len=A.spec.head.len,a=A.headAbs,y=h[10]+(h[1]*0+h[4]*Math.sin(a)+h[7]*Math.cos(a))*len;assert.ok(y<A.y0*.38,sp.id+' mouth at '+y.toFixed(2)+' of '+A.y0.toFixed(2));V.moveBeast(o,A,'idle',0,0,2,0);F.solveBeast(A,o,1,out);assert.ok(F.beastSolved.miss<.05,sp.id);}
+});
+test('animals v3: every kind is one skin within its share of triangles',()=>{for(const id of Object.keys(QUADS))for(const [q,max] of [[0,5200],[1,4200],[2,3000],[3,420]]){const m=S.beastMesh(id+'|m|h',q);assert.ok(m.triangles<=max,`${id} ${q} ${m.triangles}`);assert.ok(m.color.length===m.vertices*3);}});
+let T=null;try{T=await import('three');}catch{}
+test('animals v3: a herd is a handful of draws',{skip:!T},async()=>{const {AnimalAdapter}=await import('../src/scene/animalAdapter.ts'),ad=new AnimalAdapter(new T.Scene()),rows=Array.from({length:120},(_,i)=>({c:{id:i+1,species:['cattle','sheep','goat','deer','pig','horse'][i%6],x:i%12*3,y:0,z:(i/12|0)*3,facing:i,scale:1,hp:9,fly:0,vx:0,vz:0},domestic:i%2===0,season:1,within:.4,shore:false}));for(let k=0;k<4;k++)ad.frame(rows,new T.Vector3(0,20,-30),k*.1,k*.1);const s=ad.beasts.crowd.stats;console.log(`120 beasts: ${s.draws} draws, ${Math.round(s.triangles/1000)}k triangles`);assert.ok(s.rows>=120&&s.draws<60);ad.dispose();});

@@ -16,7 +16,9 @@ import type {CarvedMaterialId} from './carvedPalette';
  *   apex at height h; used for tower and gate caps so the cap really covers
  *   the masonry below (a 4-sided cone would be inset by 1/sqrt2).
  * hip: hipped roof, base w × d, ridge along Z shortened by `inset` at each end. */
-export type PartShape='box'|'cylinder'|'cone'|'prism'|'wedge'|'sphere'|'pyramid'|'hip';
+export type PartShape='box'|'cylinder'|'cone'|'prism'|'wedge'|'sphere'|'pyramid'|'hip'|'mesh';
+/** Free triangles of a 'mesh' part (build3d/shell.ts): corners relative to `pos` (the base centre of the bounding box `size`), normals, metric UVs, baked shade per corner. */
+export type MeshData={p:Float32Array;n:Float32Array;uv:Float32Array;t:Float32Array;/** three corner numbers per triangle */i:Uint32Array};
 /** Coarsest LOD tier at which a part is still drawn: 2 = core massing
  * (near, mid and far), 1 = near and mid, 0 = near-only detail. */
 export type LodTier=0|1|2;
@@ -37,13 +39,19 @@ export type Part={shape:PartShape;size:readonly [number,number,number];pos:reado
  /** Present when this part belongs to a rotor that the layer turns (water wheel, sails). */
  anim?:PartAnim;
  /** Cylinder only: depth (Z) multiplier on both rings, so a round wall can be an oval or a D-shaped end. Same triangles as the round cylinder. */
- oval?:number};
+ oval?:number;
+ /** Shape 'mesh' only. */
+ mesh?:MeshData};
 export type BuildingSpec={family:string;variantKey:string;footprint:{w:number;d:number};parts:Part[];
  entry?:{x:number;z:number;width:number};notes:{reference:string};
  /** Optional per-spec swatch table (a CivSkin look): a part's `mat` is looked up here first, then in the carved palette. Absent for the neutral Village grammar. */
  materials?:Record<string,{hex:string;roughness:number;grain?:number;course?:string}>;
  /** Texture hints for the per-material set (buildingTextures.ts): building age (era) and wear 0 new .. 1 ruined; absent = era 2, wear .3 */
- tex?:{era:number;wear:number}};
+ tex?:{era:number;wear:number};
+ /** Drawn on demand, one level of detail at a time (build3d): `parts` is then computed on each read and nothing is kept. */
+ tier?:(q:LodTier)=>Part[];
+ /** What stands on the ground, when the generator knows it better than the part list tells (groundPlan.ts). */
+ ground?:{polys:{x:number;z:number}[][];piers:{x:number;z:number;r:number}[];raised:boolean;round:boolean}};
 
 export const LOD_DISTANCES_METRES=[30,70,120] as const;
 
@@ -99,7 +107,7 @@ export function specBounds(spec:BuildingSpec):Bounds{
  return b;
 }
 /** Parts present at an LOD tier (0 near, 1 mid, 2 far). */
-export function partsAtLod(spec:BuildingSpec,tier:LodTier){return spec.parts.filter(p=>p.lod>=tier&&(p.onlyFrom??0)<=tier);}
+export function partsAtLod(spec:BuildingSpec,tier:LodTier){if(spec.tier)return spec.tier(tier);return spec.parts.filter(p=>p.lod>=tier&&(p.onlyFrom??0)<=tier);}
 /** Mark a part as a far-LOD impostor. */
 export function far(p:Part):Part{return {...p,lod:2,onlyFrom:2};}
 export function lodForDistance(metres:number):LodTier{return metres<LOD_DISTANCES_METRES[0]?0:metres<LOD_DISTANCES_METRES[1]?1:2;}
@@ -117,6 +125,7 @@ export function fitToFootprint(spec:BuildingSpec,margin=.1,marginZ=margin):Build
  const parts=spec.parts.map(p=>{
   const anim=p.anim?{anim:{...p.anim,pivot:[p.anim.pivot[0]*s,p.anim.pivot[1],p.anim.pivot[2]*s] as const}}:{};
   if(p.ends){const [a,b]=p.ends;return {...beam(p.mat,[a[0]*s,a[1],a[2]*s],[b[0]*s,b[1],b[2]*s],p.size[0],p.lod),...(p.onlyFrom!==undefined?{onlyFrom:p.onlyFrom}:{}),...anim};}
+  if(p.mesh){const m=new Float32Array(p.mesh.p);for(let i=0;i<m.length;i+=3){m[i]*=s;m[i+2]*=s;}return {...p,size:[p.size[0]*s,p.size[1],p.size[2]*s] as const,pos:[p.pos[0]*s,p.pos[1],p.pos[2]*s] as const,mesh:{...p.mesh,p:m}};}
   // Scale the part's extents in its own frame only along axes that map to world X/Z.
   // Yaw-only or unrotated parts scale exactly; tilted beams scale conservatively.
   const tilted=p.rot&&(Math.abs(p.rot[0])>1e-6||Math.abs(p.rot[2])>1e-6);
@@ -145,7 +154,7 @@ export function floatingParts(spec:BuildingSpec,tolerance=.06){
 export const SPHERE_SEGMENTS={lon:8,lat:6} as const;
 export function partTriangles(p:Part){
  const n=p.sides??8;
- switch(p.shape){case 'box':return 12;case 'prism':return 8;case 'wedge':return 8;case 'hip':return 8;case 'pyramid':return 6;case 'cone':return n*2;case 'cylinder':return n*4;case 'sphere':return SPHERE_SEGMENTS.lon*2+SPHERE_SEGMENTS.lon*(SPHERE_SEGMENTS.lat-2)*2;}
+ switch(p.shape){case 'mesh':return p.mesh!.i.length/3;case 'box':return 12;case 'prism':return 8;case 'wedge':return 8;case 'hip':return 8;case 'pyramid':return 6;case 'cone':return n*2;case 'cylinder':return n*4;case 'sphere':return SPHERE_SEGMENTS.lon*2+SPHERE_SEGMENTS.lon*(SPHERE_SEGMENTS.lat-2)*2;}
 }
 export function specTriangles(spec:BuildingSpec,tier:LodTier){return partsAtLod(spec,tier).reduce((sum,p)=>sum+partTriangles(p),0);}
 
