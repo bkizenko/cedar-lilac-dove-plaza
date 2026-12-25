@@ -4,7 +4,9 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
-**Dec 24 · Continue recovery live on 8126.** [Release checks](docs/playtests/primary-recovery-dec24/README.md) for 73021bda, release 2026-12-24T23-55-18-439Z. Primary opens in isolated Chrome at a later clock than the backup. 55 tests passed. Next, preserve individual valid observations when a scout carries both valid and stale reports, then test main in a disposable profile. Keep the live pin until clearance.
+**Dec 24 · Scout report repair in source.** [58 tests and isolated Chrome](docs/playtests/scout-reports-dec24/README.md) passed on 6798aff6. Continue and autosave keep valid observations alongside broken transfers. Next, play normal and apocalypse at 16× with full Auto in disposable Chrome and report growth, defenses, performance and interface problems. Keep 8126 pinned pending clearance.
+
+**Dec 24 · Continue recovery live on 8126.** [Release checks](docs/playtests/primary-recovery-dec24/README.md) for 73021bda, release 2026-12-24T23-55-18-439Z. Primary opens in isolated Chrome at a later clock than the backup. 55 tests passed.
 
 **Dec 24 · Donkeys and oxen keep their species at the stable.** [Physical training, cargo and strict reload evidence](docs/playtests/pack-species-dec24/README.md) covers paid harness work, live animal custody and real feed and water debits. A donkey carries 84 and an ox 100.8 wood units in the controlled native fixture, versus 28 on foot. Bulk dispatch, unhitched equine pace and C00 remain open.
 
