@@ -4,7 +4,9 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
-**Dec 24 · Gates and paid crafting in source.** [Checks](docs/playtests/frontier-dec24/README.md) on 07f24045. A gate waits for its last occupant and stays shut to an attacker pressing from outside. A waiting spear maker delivered logs, then resumed the original job without paying twice. Next, trace the raider ambush case, then coastal timber accounting, exploration and first-winter defense. Keep 8126 pinned to 73021bda.
+**Dec 24 · Road ambushes in source.** [Checks and open cases](docs/playtests/ambush-dec24/README.md) on 6efaa4a5 and 9cc6fe37. Raiders wait quietly, intercept visible loads and withdraw with real cargo. Guards, shelter and paid protection matter. Next, trace coastal and land trade balances including construction and gold, then rival exploration and first-winter defense. Also revisit the zero-adult and neutral-thief recovery fixtures. Keep 8126 pinned to 73021bda.
+
+**Dec 24 · Gates and paid crafting in source.** [Checks](docs/playtests/frontier-dec24/README.md) on 07f24045. A gate waits for its last occupant and stays shut to an attacker pressing from outside. A waiting spear maker delivered logs, then resumed the original job without paying twice.
 
 **Dec 24 · Peace ends active occupation orders in source.** [Checks and paid voyages](docs/playtests/occupation-peace-dec24/README.md) on 3aafdb0e. A signed truce releases both sides' occupation parties immediately, including during pause. The three crew and two water-transfer scenarios now exercise real hostile control after the paid work. Gate and crafting follow-up above.
 
