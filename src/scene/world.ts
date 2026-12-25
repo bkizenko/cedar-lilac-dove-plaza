@@ -2726,7 +2726,7 @@ export class WorldView {
           mesh.setColorAt(i, _c);
         }
         // Nobody stands in a circle: a chosen person, and anyone in a fight, has a bar overhead.
-        if(!(u.boat?.phase==='aboard'&&u.id!==this.hoveredUnitId)){const chosen=unitFeedbackVisible(u,this.hoveredUnitId,true,this.previewUnitIds,raidRings.has(u.id));if((chosen||inFight(u))&&!u.floored?.hurt)this.healthBars.put(u,chosen,u.id===this.hoveredUnitId);}
+        if(!(u.boat?.phase==='aboard'&&u.id!==this.hoveredUnitId)){const chosen=unitFeedbackVisible(u,this.hoveredUnitId,true,this.previewUnitIds,raidRings.has(u.id));if(!this.walker&&(chosen||inFight(u))&&!u.floored?.hurt)this.healthBars.put(u,chosen,u.id===this.hoveredUnitId);}
       }
       // Rigged bodies still use the legacy CPU matrices for picking, but never draw these proxies.
       publishInstances(mesh,n,!rigPeople?.active);
