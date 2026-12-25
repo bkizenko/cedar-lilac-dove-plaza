@@ -30,7 +30,7 @@ import {cultureForCiv,cultureForSkin} from './civPeople';
 import {skinOfTeam} from '../game/skinState';
 import {societyPaletteCached} from '../game/palette/society';
 /** the colour a real bolt gives (palette table) */
-const FINE_HEX={blueCloth:pigmentRow('woadBlue').hex,purpleCloth:pigmentRow('murexPurple').hex,broadcloth:pigmentRow('madderRed').hex};
+export const FINE_HEX={blueCloth:pigmentRow('woadBlue').hex,purpleCloth:pigmentRow('murexPurple').hex,broadcloth:pigmentRow('madderRed').hex};
 import {earnedHex} from '../game/palette/rules';
 import {earnSkin,earnLook} from './eraPalette';
 import {lookForSkin,roleOf,LOOKS} from './peopleLook';
@@ -48,7 +48,7 @@ export function readRigV1():boolean{
  try{if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('people')==='rig1')return true;}catch{/* fall through */}
  try{return typeof localStorage!=='undefined'&&localStorage.getItem('hearthwild.people')==='rig1';}catch{return false;}
 }
-const lookOf=(skin:ReturnType<typeof skinOfTeam>,civ:CivId)=>skin?lookForSkin(skin):LOOKS[civ];
+export const lookOfPeople=(skin:ReturnType<typeof skinOfTeam>,civ:CivId)=>skin?lookForSkin(skin):LOOKS[civ];
 /** Distinct civs for distinct teams (5 is coprime with 14), stable per world seed. */
 export const civForTeam=(seed:number,team:number):CivId=>CIV_IDS[(hashSeed(seed,'people-civ')+team*5)%CIV_IDS.length];
 /** A test field dresses each side in one plain strong colour. Villages never set this: they keep their own dress. */
@@ -68,7 +68,7 @@ export class PeopleAdapter{
  private build(game:Game):PeopleWorld{
   const g=game,identities=new Map<number,PeopleIdentity>();
   return {time:g.state.time,timeScale:g.state.paused?1:Math.max(1,g.state.speed||1),season:SEASONS[calendar(g).phase]??'summer',era:g.state.age||1,
-   identity:team=>{let id=identities.get(team);if(id)return id;const earned=societyPaletteCached(g,team),uniform=battleColours.get(g)?.[team];id={culture:this.culture(g,team),teamColor:uniform??earnedHex((TEAM_STYLE[team]||TEAM_STYLE[0]).unit,'cloth',earned),affiliation:uniform??armorAffiliationColor(g,team),...(uniform?{uniform}:{}),...(this.v1?{}:{look:earnLook(lookOf(earnSkin(skinOfTeam(g.state,team),earned),civForTeam(g.state.seed,team)),earned)})};identities.set(team,id);return id;},
+   identity:team=>{let id=identities.get(team);if(id)return id;const earned=societyPaletteCached(g,team),uniform=battleColours.get(g)?.[team];id={culture:this.culture(g,team),teamColor:uniform??earnedHex((TEAM_STYLE[team]||TEAM_STYLE[0]).unit,'cloth',earned),affiliation:uniform??armorAffiliationColor(g,team),...(uniform?{uniform}:{}),...(this.v1?{}:{look:earnLook(lookOfPeople(earnSkin(skinOfTeam(g.state,team),earned),civForTeam(g.state.seed,team)),earned)})};identities.set(team,id);return id;},
    roleOf:u=>{const unit=u as unknown as Unit;const recipe=this.projects.get(u.id)?.recipe;
     return roleOf({type:unit.type,bodyClass:bodyClassFor(u as unknown as UnitLike,g.state.time),farming:!!unit.farmTool,hunting:unit.searchJob==='hunt',recipe,scouting:!!unit.scoutProvisions,trading:unit.caravanRoute!==undefined||!!unit.tradeCargoPending});},
    gearOf:u=>{const unit=u as unknown as Unit,gear:RigGear={};if(unit.garment)gear.garment={item:unit.garment.item,condition:unit.garment.condition};if(unit.fine)gear.fine=FINE_HEX[unit.fine.cloth];const a=wornArmor(g,unit);if(a)gear.armor={kind:a.kind,condition:a.condition};if(hasShield(unit))gear.shield={kind:unit.shield!.kind,condition:unit.shield!.condition};return gear;},

@@ -1,6 +1,7 @@
 import {onBridge} from './transport';
 import type {Game} from './sim';
-import {walkSlopeClass,climbPace,climbFatigueRate} from './slopeTiers';
+import {walkSlopeClass,climbPace,climbFatigueRate,loadedClimb,CLIMB_RULES} from './slopeTiers';
+import {GATHER} from './constants';
 import type {Unit} from './types';
 import {carrierOf} from './forces/pace';
 import {gradeTerm} from './forces/load';
@@ -56,11 +57,11 @@ export function carrierSlopeGrid(g:Game,u:Unit,width:number):Uint8Array{
 }
 /** Signed grade (rise over run, uphill positive) of the step u -> (nx,nz). */
 export function stepGrade(g:Game,x:number,z:number,nx:number,nz:number){const run=Math.hypot(nx-x,nz-z);return run>1e-6?(g.travelHeight(nx,nz)-g.travelHeight(x,z))/run:0;}
-/** Pace multiplier for a walking step: uphill is slower, a very steep descent is careful. Level = 1.
+/** Pace multiplier for a walking step (climbPace, slopeTiers.ts): uphill is slower, more so with a load; a gentle descent is quicker, a steep one careful. Level = 1.
  *  F4: with the forces layer on and a unit given, a sled, pack animal or cart uses its carryPace grade term (forces/load gradeTerm);
  *  above a wheel grade limit the cart crawls at FORCES.minimumPace (routing already steers it round; it never stalls). */
 export function stepPace(g:Game,x:number,z:number,tx:number,tz:number,u?:Unit){if(g.onFinishedBridge(x,z))return 1;const d=Math.hypot(tx-x,tz-z);if(d<1e-6)return 1;const k=1.5/d,gr=stepGrade(g,x,z,x+(tx-x)*k,z+(tz-z)*k);
- const c=u&&g.state.forces?carrierOf(u):null;if(c&&c!=='person')return Math.max(FORCES.minimumPace,gradeTerm(c,gr));return climbPace(gr);}
+ const c=u&&g.state.forces?carrierOf(u):null;if(c&&c!=='person')return Math.max(FORCES.minimumPace,gradeTerm(c,gr));return u&&u.carry>0&&u.carryType&&gr>0?Math.max(CLIMB_RULES.minimumPace,climbPace(gr)*loadedClimb(gr,u.carry/GATHER[u.carryType].carry)):climbPace(gr);}
 /** Climbing tires people: fatigue accrues only on steep uphill ground. */
 export function climbTire(g:Game,u:{fatigue?:number},x:number,z:number,tx:number,tz:number,dt:number){
  const d=Math.hypot(tx-x,tz-z);if(d<1e-6)return;const k=1.5/d,r=climbFatigueRate(stepGrade(g,x,z,x+(tx-x)*k,z+(tz-z)*k));

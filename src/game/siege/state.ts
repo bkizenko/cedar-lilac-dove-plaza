@@ -13,7 +13,7 @@ export type DevicePhase='building'|'ready'|'moving'|'engaged'|'broken';
 export const DEVICE_PHASES:readonly DevicePhase[]=['building','ready','moving','engaged','broken'];
 export type SiegeDevice={id:number;team:number;kind:DeviceKind;sections:string[];workplace:number;phase:DevicePhase;x:number;z:number;hp:number;maxHp:number;
  /** work seconds spent / needed (sum of section work seconds) */progress:number;total:number;
- paid:{wood:number;stone:number;items:Record<string,number>};makerId?:number;crew:number[];target?:number;approach?:{x:number;z:number};
+ paid:{wood:number;stone:number;iron?:number;copper?:number;items:Record<string,number>};/** made here by the host itself, not at a workshop */site?:{x:number;z:number};/** seconds it still burns */fire?:number;/** seconds the enemy has had it alone */lost?:number;makerId?:number;crew:number[];target?:number;approach?:{x:number;z:number};
  blocked:string;blockedFor:number;/** engagement seconds since the last effect */charge:number;failingFor:number;shots:number;impacts:number;createdAt:number};
 export type Breach={id:number;building:number;type:string;team:number;by:DeviceKind;x:number;z:number;at:number;anchor?:number};
 export type SiegeRecord={anchor:number;attacker:number;defender:number;since:number;lastAt:number;breaches:number;cult?:string;questId?:number;credited:boolean;peakDefenders:number};
@@ -60,7 +60,8 @@ export function sanitizeSiege(s:GameState){
   const hp=Math.min(d.hp,d.maxHp),broken=hp<=0;
   ids.add(d.id);
   devices.push({id:d.id,team:d.team,kind:d.kind,sections:d.sections as string[],workplace:d.workplace,phase:broken?'broken':phase,x:d.x,z:d.z,hp,maxHp:d.maxHp,progress:Math.min(d.progress,der.workSeconds),total:der.workSeconds,
-   paid:{wood:fin(paid.wood,0,1e6)?paid.wood:0,stone:fin(paid.stone,0,1e6)?paid.stone:0,items},
+   paid:{wood:fin(paid.wood,0,1e6)?paid.wood:0,stone:fin(paid.stone,0,1e6)?paid.stone:0,...(fin(paid.iron,.001,1e6)?{iron:paid.iron}:{}),...(fin(paid.copper,.001,1e6)?{copper:paid.copper}:{}),items},
+   ...(rec(d.site)&&fin(d.site.x,-1e5,1e5)&&fin(d.site.z,-1e5,1e5)?{site:{x:d.site.x,z:d.site.z}}:{}),...(fin(d.fire,.001,100)?{fire:d.fire}:{}),...(fin(d.lost,.001,100)?{lost:d.lost}:{}),
    ...(int(d.makerId)&&units.has(d.makerId)&&phase==='building'?{makerId:d.makerId}:{}),crew:phase==='moving'||phase==='engaged'?crew:[],
    ...(int(d.target)&&bld.has(d.target)&&(phase==='moving'||phase==='engaged')?{target:d.target}:{}),
    ...(rec(d.approach)&&fin(d.approach.x,-1e5,1e5)&&fin(d.approach.z,-1e5,1e5)?{approach:{x:d.approach.x,z:d.approach.z}}:{}),

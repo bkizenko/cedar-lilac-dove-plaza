@@ -1,8 +1,8 @@
-/** What a people's own Auto may look at. The player: the explored map and the fog of war. Others: ground they have walked and scouted, and what their people see now. */
+/** What a people's own Auto may look at. The player: the explored map and the fog of war. Others: ground they have walked and scouted, and what their people see now, which the player's map also keeps. */
 import type {Game} from './sim';
 import {unitSightRadius,buildingSightRadius} from './sightRadii';
 import {rivalKnowsFn} from './rivalDevelopment';
-export const knownTo=(g:Game,team:number):(x:number,z:number)=>boolean=>team===0?(x,z)=>g.exploredAt(x,z):rivalKnowsFn(g,team);
+export const knownTo=(g:Game,team:number):(x:number,z:number)=>boolean=>{if(team===0)return (x,z)=>g.exploredAt(x,z);const walked=rivalKnowsFn(g,team);return (x,z)=>walked(x,z)||seenNow(g,team,x,z);};
 type Eyes={at:number;cells:Set<number>};
 const eyes=new WeakMap<object,Map<number,Eyes>>();
 const CELL=5,key=(x:number,z:number)=>Math.round(x/CELL)*8192+Math.round(z/CELL);

@@ -127,7 +127,7 @@ export function drillGroundAI(g:Game,u:Unit,dt:number):boolean{
 /** An arrow at a straw mark: seen in the air, hurting nobody. */
 function practiceArrow(g:Game,u:Unit,d:Drilling,ground?:Building){
  if(g.state.projectiles.length>200)return;const fx=Math.sin(d.facing),fz=Math.cos(d.facing),from=ground??d,far=ground?5.7:16,col=((u.id*7)%3-1)*(ground?3.2:1.5),x=from.x+fx*far+fz*col,z=from.z+fz*far-fx*col;
- g.state.projectiles.push({x:u.x,y:u.y+1.4,z:u.z,tx:x,ty:g.height(x,z)+1,tz:z,target:null,stray:true,attackerId:u.id,speed:26,life:2,dmg:0,team:u.team});
+ g.state.projectiles.push({x:u.x,y:u.y+1.4,z:u.z,tx:x,ty:g.height(x,z)+1,tz:z,target:null,stray:true,attackerId:u.id,speed:26,life:Math.hypot(x-u.x,z-u.z)/23,dmg:0,team:u.team});
 }
 /** Peoples that lead themselves lay out a ground once they keep real soldiers and have food and hands to spare. */
 function layOutGround(g:Game,team:number,soldiers:number){
@@ -145,7 +145,7 @@ export function tickSelfDrill(g:Game){
   if(!t?.alive||t.id===3||!governsItself(g.state,t.id)||warUnderWay(g.state,t.id))continue;
   const mine=g.state.units.filter(u=>u.team===t.id&&soldier(u));layOutGround(g,t.id,mine.length);if(mine.length<R.selfMinimum||mine.some(u=>u.drilling)||reserveSeconds(g,t.id)<R.selfFood)continue;
   const c=g.campOf(t.id);if(!c)continue;
-  const free=mine.filter(u=>['idle','hold','move'].includes(u.order)&&u.pillage<0&&!u.target&&!u.societyMissionId&&!u.standingGuard&&!u.jobLock&&!u.job&&!u.stationOnArrival&&!u.selected&&!u.conflictIntent&&!u.escortId&&!u.demobilizing&&!u.recalled&&!u.seaRaid&&u.massRaidTarget===undefined&&((u.combatXP||0)<R.drillCap*.95||(u.discipline??0)<.7)&&Math.hypot(u.x-c.x,u.z-c.z)<R.near).slice(0,Math.ceil(mine.length*.6));
+  const free=mine.filter(u=>['idle','hold','move'].includes(u.order)&&u.pillage<0&&!u.target&&!u.societyMissionId&&!u.standingGuard&&!u.jobLock&&!u.job&&!u.stationOnArrival&&!u.selected&&!u.conflictIntent&&!u.escortId&&!u.demobilizing&&!u.recalled&&!u.seaRaid&&u.massRaidTarget===undefined&&u.host===undefined&&((u.combatXP||0)<R.drillCap*.95||(u.discipline??0)<.7)&&Math.hypot(u.x-c.x,u.z-c.z)<R.near).slice(0,Math.ceil(mine.length*.6));
   if(free.length>=R.selfMinimum)startDrill(g,free,R.selfSeconds);
  }
 }

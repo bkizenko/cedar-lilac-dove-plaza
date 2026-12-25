@@ -37,7 +37,7 @@ export function rivalForageReach(g:Game,team:number):number{
 /** Extra people a profiled rival keeps fields ready for, never more than its free housing. 0 without a profile. */
 export function rivalGrowthHeadroom(g:Game,team:number):number{
  const p=rivalProfile(g,team);if(!p)return 0;
- const R=RIVAL_GROWTH_RULES,want=Math.min(R.headroomCap,Math.round(R.headroomBase+R.headroomPerGrowth*rivalMultipliers(g,team).growth));
+ const R=RIVAL_GROWTH_RULES,want=Math.min(R.headroomCap,Math.round(R.headroomBase+R.headroomPerGrowth*(sharedAuto(g,team)?1:rivalMultipliers(g,team).growth)));
  return Math.max(0,Math.min(want,g.popCap(team)-g.popNow(team)));
 }
 /** A society that farms knows the sowing window: a crop first sown in summer too late to ripen before winter is lost (and the seed ground

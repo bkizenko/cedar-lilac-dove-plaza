@@ -6,6 +6,7 @@ import {wornArmor} from './armor';
 import {isRouted} from './battleState';
 import {strikeFacts} from './strike';
 import {toolBite} from './toolWeapons';
+import {companySize} from './combatTuning';
 import {combinedMatchup,roleOfType,type CombatFacts,type Matchup} from './combatCounters';
 import {commanderMatchup} from './commanders';
 import {FORMATION_PROFILES,FORMATION_RULES,companySlots,formationSlots,rotateSlot,validFormationKind,type FormationKind,type Slot} from './formations';
@@ -59,13 +60,13 @@ export function suitedFormation(mine:readonly Unit[],foes:readonly Unit[],odds=1
  if(share(mine,'mounted')>=.5||odds>=1.8)return 'wedge';
  return share(mine,'archer','gun')>=.34||odds>=1?'line':'shieldWall';
 }
-export function assignFormation(g:Game,units:Unit[],x:number,z:number,raiding=false,tactic?:FormationKind,/** already marching in ranks and only changing them */reform=false):Slot[]|undefined{
+export function assignFormation(g:Game,units:Unit[],x:number,z:number,raiding=false,tactic?:FormationKind,/** already marching in ranks and only changing them */reform=false,/** look this way whatever the way there */front?:number):Slot[]|undefined{
  const s=st(g),d=s.combatDoctrine;
  if(!d?.formations||units.length<FORMATION_RULES.minimumMembers||units.length>FORMATION_RULES.maximumMembers)return undefined;
  const team=units[0].team;if(units.some(u=>u.team!==team||u.hp<=0))return undefined;
  let cx=0,cz=0;for(const u of units){cx+=u.x;cz+=u.z;}cx/=units.length;cz/=units.length;
  if(!reform&&!mayFormUp(g,units,raiding,cx,cz))return undefined;
- const facing=Math.atan2(x-cx,z-cz),kind=tactic??d.preferred;
+ const facing=front??Math.atan2(x-cx,z-cz),kind=tactic??d.preferred;
  // Front rank first: heavy foot, spears, riders, then shooters and the commander at the back.
  const order=units.map((u,i)=>({u,i})).sort((a,b)=>(isCommander(a.u)?6:PRIORITY[unitCombatRole(a.u)]??5)-(isCommander(b.u)?6:PRIORITY[unitCombatRole(b.u)]??5)||a.u.id-b.u.id);
  const id=g.id(),slots=companySlots(kind,order.filter(o=>!standsBehind(o.u)).length,order.filter(o=>standsBehind(o.u)).length,id),out:Slot[]=new Array(units.length);
@@ -90,6 +91,28 @@ export function assignFormation(g:Game,units:Unit[],x:number,z:number,raiding=fa
  const commander=order.find(o=>isCommander(o.u))?.u;
  next.push({id,team,kind,memberIds:order.map(o=>o.u.id),...(commander?{commanderId:commander.id}:{}),facing,cohesion:.55+.3*drilled(units),morale:FORMATION_RULES.startMorale,casualties:0,createdAt:g.state.time});
  reindex(g);return out;
+}
+/** Any number of people in ranks. Up to one company this is a formation as before; a larger host stands as several side by side,
+ * each with its own share of foot and its own shooters behind. */
+export function assignCompanies(g:Game,units:Unit[],x:number,z:number,tactic?:FormationKind,reform=false,raiding=false):Slot[]|undefined{
+ const size=Math.min(FORMATION_RULES.maximumMembers,companySize(g,units[0]?.team??0));
+ if(units.length<=size)return assignFormation(g,units,x,z,raiding,tactic,reform);
+ if(!doctrineOf(g)?.formations||!reform&&!mayFormUp(g,units,raiding))return undefined;
+ let cx=0,cz=0;for(const u of units){cx+=u.x;cz+=u.z;}cx/=units.length;cz/=units.length;
+ const facing=Math.atan2(x-cx,z-cz),rx=Math.cos(facing),rz=-Math.sin(facing),side=(u:Unit)=>(u.x-cx)*rx+(u.z-cz)*rz;
+ const n=Math.ceil(units.length/size),parts:Unit[][]=Array.from({length:n},()=>[]),roles=new Map<string,Unit[]>();
+ for(const u of units){const r=unitCombatRole(u);roles.set(r,[...(roles.get(r)??[]),u]);}
+ // Every arm is shared out from left to right, so nobody crosses the front of a neighbour to reach a place.
+ for(const list of roles.values()){list.sort((a,b)=>side(a)-side(b)||a.id-b.id);list.forEach((u,i)=>parts[Math.min(n-1,Math.floor(i*n/list.length))].push(u));}
+ const kind=tactic??doctrineOf(g)!.preferred,wide=parts.map(p=>{const f=p.filter(u=>!standsBehind(u)).length,s=companySlots(kind,f,p.length-f);return s.length?Math.max(...s.map(o=>o.ox))-Math.min(...s.map(o=>o.ox))+FORMATION_PROFILES[kind].spacing*2:0;});
+ const out=new Map<Unit,Slot>();let at=-wide.reduce((a,b)=>a+b,0)/2;
+ parts.forEach((part,i)=>{
+  const mid=at+wide[i]/2,px=rx*mid,pz=rz*mid;at+=wide[i];if(!part.length)return;
+  // Same front for all: each company looks where the host looks, not where its own few people happen to stand.
+  const slots=part.length>=FORMATION_RULES.minimumMembers?assignFormation(g,part,x+px,z+pz,raiding,kind,true,facing):undefined;
+  part.forEach((u,k)=>{const o=slots?.[k]??rotateSlot({ox:(k-(part.length-1)/2)*2,oz:0},facing);out.set(u,{ox:o.ox+px,oz:o.oz+pz});});
+ });
+ return units.map(u=>out.get(u)!);
 }
 export function disbandFormation(g:Game,id:number){const s=st(g);const n=s.formations?.length||0;s.formations=s.formations?.filter(f=>f.id!==id);reindex(g);return (s.formations?.length||0)<n;}
 /** how well a group keeps rank from drill, 0..1 */

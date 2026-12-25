@@ -389,7 +389,7 @@ function directWild(g:Game,team:number){
  // Preserve the existing food scheduler's next free hands and kitchen slots.
  // Already-paid/direct wild work is untouched; only new optional admissions wait.
  const lowFood=reserveSeconds(g,team)<CEREAL_RULES.foodTargetSeconds;
- if(team===0&&urgentReadyMealInputs(g))return;
+ if(urgentReadyMealInputs(g,team))return;
  const idle=g.state.units.filter(u=>u.team===team&&u.hp>0&&u.type==='worker'&&u.order==='idle'&&u.wildWorkId===undefined&&wildAdult(g,u)&&u.carry<=0&&!u.productionProjectId&&!u.husbandryWork&&!u.expedition&&!u.shelterId&&!u.boat&&!u.prisoner).sort((a,b)=>a.id-b.id);
  if(!idle.length)return;
  const t=g.tribe(team),stock=wildStock(g,team);
@@ -419,7 +419,7 @@ const saltClock=new WeakMap<GameState,{at:number;scanned:Set<number>}>();
 function directSalt(g:Game){
  const w=g.state.wildCraft!,now=g.state.time;let c=saltClock.get(g.state);if(!c)saltClock.set(g.state,c={at:now,scanned:new Set([0])});if(now-c.at<12)return;c.at=now;
  for(const t of g.state.tribes){
-  if(!t.alive||t.id===3||t.id===0&&(g.state.autoWorkEnabled!==true||urgentReadyMealInputs(g)))continue;
+  if(!t.alive||t.id===3||t.id===0&&g.state.autoWorkEnabled!==true||urgentReadyMealInputs(g,t.id))continue;
   const camp=g.campOf(t.id);if(!c.scanned.has(t.id)){c.scanned.add(t.id);addShorePans(g,w.sites??=[],camp);}
   const hands=saltHands(g,t.id);if(!hands||w.projects.filter(p=>p.team===t.id&&p.actorId>0&&SALT_JOBS.includes(p.recipe)).length>=hands)continue;
   const lots=foodInventory(t),dry=!['rain','storm','flood'].includes(g.state.weather),todo:[WildRecipeId,{x?:number;z?:number}][]=[];

@@ -1,4 +1,3 @@
-import {arrowModel} from './arrowModel';
 import {AGE_TYPES} from "../game/ages/table";
 import {isEquine,isBovine} from '@/game/animalSpecies';
 import {SceneResidency} from './sceneResidency';
@@ -12,6 +11,7 @@ import {WorkCueLayer} from './workCueLayer';
 import {TradeVisualLayer} from './tradeVisualLayer';
 import {DraftCartLayer,DRAFT_CART_RENDER} from './draftCartLayer';
 import {SiegeRamLayer} from './siegeRams';
+import {SiegeEngineLayer} from './siegeEngines';
 import {SailRigs} from './sailRigs';
 import {InstanceCameraCull} from './instanceCameraCull';
 import {HousingPacketLayer} from './housingPackets';
@@ -149,6 +149,7 @@ import {carvedVariantFor,variantSpec,carvedBuildingSpec} from './buildingStyleMa
 import {buildCarvedMesh} from './carvedMesh';
 import {buildingGroundSupports} from './buildingGrounding';
 import * as THREE from "three";
+import {arrowShape} from './arrowShape';
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
@@ -439,6 +440,7 @@ export class WorldView {
   people:PeopleAdapter|null=null;
   private walkerContacts:WalkerContacts|null=null;
   private siegeRamLayer:SiegeRamLayer|null=null;
+  private siegeEngines:SiegeEngineLayer|null=null;
   private waterVessels:WaterVesselLayer|null=null;
   private baskets:BasketLayer|null=null;
   private housingPackets:HousingPacketLayer|null=null;
@@ -695,10 +697,10 @@ export class WorldView {
     this.ghost = new THREE.Group();
     this.scene.add(this.ghost,this.ghostFoot);
 
-    const arrowGeo = arrowModel();
+    const arrowGeo = arrowShape();
     this.arrows = new THREE.InstancedMesh(
       arrowGeo,
-      new THREE.MeshStandardMaterial({ color: "#3a2a14", roughness: 0.6 }),
+      new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide }),
       640,
     );
     this.arrows.count = 0;
@@ -1319,7 +1321,7 @@ export class WorldView {
     this.wornArmor=new WornArmorLayer(this.scene);
     this.people=new PeopleAdapter(this.scene);
     this.walkerContacts=new WalkerContacts(this.scene);
-    this.siegeRamLayer=new SiegeRamLayer(this.scene);
+    this.siegeRamLayer=new SiegeRamLayer(this.scene);this.siegeEngines=new SiegeEngineLayer(this.scene);
     this.waterVessels=new WaterVesselLayer(this.scene);
     this.baskets=new BasketLayer(this.scene);
     this.housingPackets=new HousingPacketLayer(this.scene);
@@ -1726,7 +1728,7 @@ export class WorldView {
     this.carvedLayer?.animate(game.state.paused?0:dt);
     this.syncUnits(game);
     this.walkerContacts?.end();
-    this.siegeRamLayer?.sync(game,this.camera,this.quality,this.shadowsEnabled);
+    this.siegeRamLayer?.sync(game,this.camera,this.quality,this.shadowsEnabled);this.siegeEngines?.sync(game,this.camera,this.quality,this.shadowsEnabled);
     this.syncTrails(game);
     this.syncCargo(game);
     this.syncRiverboatMeshes(game);
@@ -2944,19 +2946,24 @@ export class WorldView {
     this.ghost.userData.key = "";
   }
 
+  private arrowClock={sim:0,real:0,rate:1,step:0};
   private syncArrows(game: Game) {
     const ps = game.state.projectiles;
     let arrows=0,stones=0;
+    // The world moves in steps; between two of them an arrow goes on along its line, or it would hop.
+    const k=this.arrowClock,real=performance.now()/1000,now=game.state.time;
+    if(now!==k.sim){const step=now-k.sim,took=real-k.real;if(step>0&&step<1&&took>0&&took<1)k.rate+=(Math.min(40,step/took)-k.rate)*.3;k.step=Math.max(0,Math.min(.25,step));k.sim=now;k.real=real;}
+    const on=game.state.paused?0:Math.min(k.step,(real-k.real)*k.rate);
     ps.forEach((p) => {
       if(this.residency&&!this.residency.effect(p.x,p.y,p.z))return;
       if(p.huntingWeapon==='stone'){if(stones<40){_p.set(p.x,p.y,p.z);_q.identity();_s.set(1,1,1);_m.compose(_p,_q,_s);this.huntingStones.setMatrixAt(stones++,_m);}return;}
-      if (arrows >= 240) return;
-      _p.set(p.x, p.y, p.z);
-      const dx = p.huntingVelocity?.x ?? p.tx - p.x,
-        dy = p.huntingVelocity?.y ?? p.ty - p.y,
-        dz = p.huntingVelocity?.z ?? p.tz - p.z;
-      _e.set(0, Math.atan2(dx, dz), -Math.atan2(dy, Math.hypot(dx, dz)));
-      _q.setFromEuler(_e);
+      if (arrows >= 480) return;
+      if(p.vx!==undefined)_p.set(p.x+p.vx*on,p.y+p.vy!*on-4.9*on*on,p.z+p.vz!*on);else _p.set(p.x, p.y, p.z);
+      const dx = p.huntingVelocity?.x ?? p.vx ?? p.tx - p.x,
+        dy = p.huntingVelocity?.y ?? p.vy ?? p.ty - p.y,
+        dz = p.huntingVelocity?.z ?? p.vz ?? p.tz - p.z;
+      _e.set(-Math.atan2(dy, Math.hypot(dx, dz)), Math.atan2(dx, dz), 0, 'YXZ'); // the point leads, up and then down
+      _q.setFromEuler(_e);_e.order='XYZ';
       _s.set(1, 1, 1);
       _m.compose(_p, _q, _s);
       this.arrows.setMatrixAt(arrows++, _m);
@@ -3628,7 +3635,7 @@ export class WorldView {
     this.people?.dispose();this.people=null;
     this.walkerContacts?.dispose();this.walkerContacts=null;
     this.animals?.dispose();this.animals=null;this.fishAdapter?.dispose();this.fishAdapter=null;
-    this.siegeRamLayer?.dispose();this.siegeRamLayer=null;
+    this.siegeRamLayer?.dispose();this.siegeRamLayer=null;this.siegeEngines?.dispose();this.siegeEngines=null;
     this.housingPackets?.dispose();this.housingPackets=null;
     this.bridgePiers?.dispose();this.bridgePiers=null;this.forcesScene?.dispose();this.forcesScene=null;
     this.draftCarts?.dispose();this.draftCarts=null;

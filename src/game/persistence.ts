@@ -458,6 +458,7 @@ function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[
   if(s.worldOptions?.chunkTerrainVersion!==undefined&&(s.worldgenVersion<21||s.worldOptions.chunkTerrainVersion!==1||(s.worldOptions.chunkTerrainScale!==undefined&&!(typeof s.worldOptions.chunkTerrainScale==='number'&&s.worldOptions.chunkTerrainScale>=1&&s.worldOptions.chunkTerrainScale<=64))))fail("s.worldOptions?.chunkTerrainVersion!==undefined&&(s.worldgenVersion<21||s.worldO…");
   if(s.worldOptions?.geologyVersion!==undefined&&(s.worldgenVersion<21||s.worldOptions.geologyVersion!==1))fail("s.worldOptions?.geologyVersion!==undefined&&(s.worldgenVersion<21||s.worldOption…");
   if(s.worldOptions?.mountainVersion!==undefined&&(s.worldgenVersion<21||s.worldOptions.mountainVersion!==1))fail("mountainVersion");
+  if(s.worldOptions?.outerIslesVersion!==undefined&&(s.worldgenVersion<21||s.worldOptions.outerIslesVersion!==1))fail("outerIslesVersion");
   if(s.worldOptions?.airless!==undefined&&(s.worldgenVersion<21||s.worldOptions.airless!==1))fail("airless");
   if(s.worldOptions?.startSiteVersion!==undefined&&(s.worldgenVersion<21||s.worldOptions.startSiteVersion!==1))fail("startSiteVersion");
   if(s.worldOptions?.riverProfileVersion!==undefined&&s.worldOptions.riverProfileVersion!==2)fail("s.worldOptions?.riverProfileVersion!==undefined&&s.worldOptions.riverProfileVers…");
@@ -1068,7 +1069,7 @@ function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[
   if(!validWildPlantState(s as GameState))fail("validWildPlantState");
   for(const list of ["trees","stones","fish","copper","iron"])if(s[list].some((n:any)=>n.wildPlant!==undefined))fail("s[list].some((n:any)=>n.wildPlant!==undefined)");
   if(s.livestock!==undefined){
-    if(!Array.isArray(s.livestock)||s.livestock.length>96)fail("!Array.isArray(s.livestock)||s.livestock.length>96");
+    if(!Array.isArray(s.livestock)||s.livestock.length>96&&s.tribes.some((t:any)=>s.livestock.filter((a:any)=>a?.team===t.id).length>96)||s.livestock.length>96*s.tribes.length)fail("!Array.isArray(s.livestock)||more than 96 animals of one people");
     const perPen=new Map<number,number>();
     for(const a of s.livestock){
       add(a);numbers(a,["team","pen","hp","maxHp","facing","vx","vz","wanderT","fly","scale","born","tamedAt","hunger","milk","pregnancy"]);
@@ -1183,6 +1184,7 @@ function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[
     numbers(p, ["x", "y", "z", "tx", "ty", "tz", "speed", "life", "dmg", "team"]);
     if(p.attackerId!==undefined&&(!Number.isSafeInteger(p.attackerId)||p.attackerId<1||p.attackerId>=s.nextId))fail("p.attackerId!==undefined&&(!Number.isSafeInteger(p.attackerId)||p.attackerId<1||…");
     if(p.conflictIntent!==undefined&&!['loot','capture','occupy','dominate'].includes(p.conflictIntent))fail("p.conflictIntent!==undefined&&!['loot','capture','occupy','dominate'].includes(p…");
+    for(const k of ['vx','vy','vz','meant'] as const)if(p[k]!==undefined&&!(typeof p[k]==='number'&&Number.isFinite(p[k])&&Math.abs(p[k]!)<1e3))fail('arrow flight');
     if(p.stray!==undefined&&p.stray!==true)fail("p.stray!==undefined&&p.stray!==true");
     if(p.wildlifeTargetId!==undefined&&(!Number.isSafeInteger(p.wildlifeTargetId)||p.wildlifeTargetId<1||p.wildlifeTargetId>=s.nextId||!['stone','bow'].includes(p.huntingWeapon)||p.target!==null||p.conflictIntent!==undefined||p.attackerId===undefined||p.speed!==HUNTING_WEAPONS[p.huntingWeapon as 'bow'|'stone'].speed||p.dmg!==HUNTING_WEAPONS[p.huntingWeapon as 'bow'|'stone'].damage))fail("p.wildlifeTargetId!==undefined&&(!Number.isSafeInteger(p.wildlifeTargetId)||p.wi…");
     if(p.wildlifeTargetId!==undefined){const v=p.huntingVelocity;if(!obj(v)||![v.x,v.y,v.z].every(num)||Math.abs(Math.hypot(v.x,v.y,v.z)-p.speed)>.001||p.life<0||p.life>HUNTING_FLIGHT_RULES.maxFlightSeconds)fail("!obj(v)||![v.x,v.y,v.z].every(num)||Math.abs(Math.hypot(v.x,v.y,v.z)-p.speed)>.0…");}

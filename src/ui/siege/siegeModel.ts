@@ -5,7 +5,7 @@ import {DEVICE_DEFS,type DeviceKind} from '../../game/siege/rules';
 
 /** Pure read model for the riding and siege card. Null (no panel at all) when the world keeps no state.siege. */
 export type SiegeCardModel={view:SiegeView;selected:number[];targets:{id:number;label:string}[];fp:boolean};
-const costText=(c:{wood:number;stone:number;items:Record<string,number>})=>[c.wood?`${c.wood} timber`:'',c.stone?`${c.stone} stone`:'',...Object.entries(c.items).filter(([,n])=>n>0).map(([k,n])=>`${n} ${k}`)].filter(Boolean).join(', ');
+const costText=(c:{wood:number;stone:number;iron?:number;copper?:number;items:Record<string,number>})=>[c.wood?`${c.wood} timber`:'',c.stone?`${c.stone} stone`:'',c.iron?`${c.iron} iron`:'',c.copper?`${c.copper} copper`:'',...Object.entries(c.items).filter(([,n])=>n>0).map(([k,n])=>`${n} ${k}`)].filter(Boolean).join(', ');
 export {costText};
 export const stateWord=(s:string)=>s;
 export function siegeCardModel(g:Game,firstPerson=false):SiegeCardModel|null{
