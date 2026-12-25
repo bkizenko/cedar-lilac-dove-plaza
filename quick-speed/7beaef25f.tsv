@@ -1,0 +1,74 @@
+typecheck	FAILED
+typecheck	src/scene/shaderWarmth.ts(26,74): error TS2571: Object is of type 'unknown'.
+graphics-quality.test.mjs	FAILED
+graphics-quality.test.mjs	not ok 1 - all three presets apply distinct resolution budgets and keep expensive shadows opt-in
+graphics-quality.test.mjs	  ---
+graphics-quality.test.mjs	  duration_ms: 2.132045
+graphics-quality.test.mjs	  type: 'test'
+graphics-quality.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/graphics-quality.test.mjs:5:1'
+graphics-quality.test.mjs	  failureType: 'testCodeFailure'
+graphics-quality.test.mjs	  error: "Cannot read properties of undefined (reading 'whole')"
+graphics-quality.test.mjs	  code: 'ERR_TEST_FAILURE'
+graphics-quality.test.mjs	  name: 'TypeError'
+graphics-quality.test.mjs	  stack: |-
+graphics-quality.test.mjs	    Object.applyQuality (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/scene/world.ts:914:17)
+graphics-quality.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/graphics-quality.test.mjs:5:512)
+graphics-quality.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+graphics-quality.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+graphics-quality.test.mjs	    Test.start (node:internal/test_runner/test:944:17)
+painter-map.test.mjs	ok	# pass 7
+lamp-light.test.mjs	ok	# pass [{"lamps":"out","most":0,"light":151.32178047839506,"before":80.46666666666472,"now":55.916666666666664,"error":0},{"lamps":"lit","most":0,"light":155.11666280864196,"before":70.78333333332557,"now":74.09999999999611,"error":0}]
+# pass 2
+shader-warmth.test.mjs	ok	# pass {"old":{"parallel":false,"waits":0,"firstShown":0,"kept":true,"sum":36156,"longest":76.29999999998836,"pending":0,"error":0},"now":{"parallel":false,"waits":0,"firstShown":1,"kept":true,"sum":36156,"longest":8.5,"pending":0,"error":0}}
+# pass 2
+finish-pass.test.mjs	ok	# pass 2
+plot-rendering.test.mjs	ok	# pass 8
+renderer-observability.test.mjs	FAILED
+renderer-observability.test.mjs	not ok 6 - actual WorldView render wraps all passes once and publishes a fresh complete frame
+renderer-observability.test.mjs	  ---
+renderer-observability.test.mjs	  duration_ms: 0.658842
+renderer-observability.test.mjs	  type: 'test'
+renderer-observability.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/renderer-observability.test.mjs:13:1'
+renderer-observability.test.mjs	  failureType: 'testCodeFailure'
+renderer-observability.test.mjs	  error: 'this.updateGroundViews is not a function'
+renderer-observability.test.mjs	  code: 'ERR_TEST_FAILURE'
+renderer-observability.test.mjs	  name: 'TypeError'
+renderer-observability.test.mjs	  stack: |-
+renderer-observability.test.mjs	    Object.render (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/scene/world.ts:3106:10)
+renderer-observability.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/renderer-observability.test.mjs:13:300)
+renderer-observability.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+renderer-observability.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+renderer-observability.test.mjs	    Test.start (node:internal/test_runner/test:944:17)
+renderer-observability.test.mjs	--
+renderer-observability.test.mjs	not ok 7 - actual WorldView fallback includes earlier submissions and retains original fallback behavior
+renderer-observability.test.mjs	  ---
+renderer-observability.test.mjs	  duration_ms: 0.228267
+renderer-observability.test.mjs	  type: 'test'
+renderer-observability.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/renderer-observability.test.mjs:14:1'
+renderer-observability.test.mjs	  failureType: 'testCodeFailure'
+renderer-observability.test.mjs	  error: 'this.updateGroundViews is not a function'
+renderer-observability.test.mjs	  code: 'ERR_TEST_FAILURE'
+renderer-observability.test.mjs	  name: 'TypeError'
+renderer-observability.test.mjs	  stack: |-
+renderer-observability.test.mjs	    Object.render (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/scene/world.ts:3106:10)
+renderer-observability.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/renderer-observability.test.mjs:14:368)
+renderer-observability.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+renderer-observability.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+renderer-observability.test.mjs	    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+renderer-observability.test.mjs	--
+renderer-observability.test.mjs	not ok 8 - unavailable rendering clears stale counters and a failed fallback still records submitted work
+renderer-observability.test.mjs	  ---
+renderer-observability.test.mjs	  duration_ms: 0.378988
+renderer-observability.test.mjs	  type: 'test'
+renderer-observability.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/renderer-observability.test.mjs:15:1'
+renderer-observability.test.mjs	  failureType: 'testCodeFailure'
+renderer-observability.test.mjs	  error: 'this.updateGroundViews is not a function'
+renderer-observability.test.mjs	  code: 'ERR_TEST_FAILURE'
+renderer-observability.test.mjs	  name: 'TypeError'
+renderer-observability.test.mjs	  stack: |-
+renderer-observability.test.mjs	    Object.render (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/scene/world.ts:3106:10)
+renderer-observability.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/renderer-observability.test.mjs:15:259)
+renderer-observability.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+renderer-observability.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+renderer-observability.test.mjs	    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+speed-split-step.test.mjs	ok	# pass 4
