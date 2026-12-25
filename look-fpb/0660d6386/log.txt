@@ -1,0 +1,23 @@
+console Failed to load resource: the server responded with a status of 404 (Not Found)
+console OK   Y enters one of the people {"name":"Kraruk","type":"spearman","health":1,"breath":1,"run":false,"guard":false,"shield":false,"far":false,"ready":true,"drawn":0,"swing":1000000300.8666667,"heavy":false,"hit":"","order":"hold","c
+console OK   the mouse is held 
+console fps 0.5454644629902364
+console OK   entering orders nobody about {"hold":48}
+console FAIL mouse right turns right 0.00
+console OK   W walks 4.68 m/s of the game
+console FAIL Shift runs and costs breath 3.35 m/s, breath 1.00 to 1.00
+console OK   Space leaps 0.37
+console FAIL C goes low 2.39
+console Failed to load resource: the server responded with a status of 404 (Not Found)
+console OK   right button guards 
+console FAIL F looks over the shoulder 0.65
+console OK   Q wheel gives an order {"x":-90,"y":-90,"pick":4} line
+console OK   R puts away 
+console at the enemy undefined
+console Failed to load resource: the server responded with a status of 404 (Not Found)
+console Failed to load resource: the server responded with a status of 404 (Not Found)
+console OK   a click hits a real foe 
+console Failed to load resource: the server responded with a status of 404 (Not Found)
+console OK   Y goes back above 
+console Failed to load resource: the server responded with a status of 404 (Not Found)
+console RESULT FAILED: mouse right turns right | Shift runs and costs breath | C goes low | F looks over the shoulder
