@@ -1,0 +1,11 @@
+typecheck	ok
+people-carry.test.mjs	ok	# pass 10
+leader-stance.test.mjs	ok	# pass 4
+character-rig.test.mjs	ok	# pass 12
+people-look.test.mjs	ok	# pass 7
+crop-cut.test.mjs	ok	# pass 1
+leader-screen-dialogue.test.mjs	ok	# pass 8
+contour-fields.test.mjs	ok	# pass 4
+ship-hull-recipes.test.mjs	ok	# pass 2
+people-blocks.test.mjs	ok	# pass 5
+sailing-rig.test.mjs	ok	# pass 9
