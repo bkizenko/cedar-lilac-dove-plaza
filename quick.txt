@@ -1,0 +1,4 @@
+scripts/firearms.test.mjs
+scripts/guns.test.mjs
+scripts/battle.test.mjs
+scripts/battle-field.test.mjs
