@@ -41,9 +41,16 @@ export function stagesOf(g:Game,who:number,from:P,to:P):P[]{
 const busyFighting=(u:Unit)=>u.order==='attack'&&!!u.target&&u.target.hp>0;
 /** Really at blows: a foe behind a shut wall, or the wall itself, does not hold a man who is wanted elsewhere. */
 const atBlows=(g:Game,u:Unit)=>busyFighting(u)&&u.target!.kind==='unit'&&(dist(u,u.target!)<4||g.workBoard.connected(g,u.x,u.z,u.target!.x,u.target!.z)&&dist(u,u.target!)<HOST.sight);
-/** Everyone to a place of their own round one spot. Those trading blows finish first. */
-export function sendAll(g:Game,men:readonly Unit[],to:P,order:'move'|'attackmove',why:string){
- const list=men.filter(u=>!atBlows(g,u)&&u.carry<=0);if(!list.length)return;const slots=g.slotOffsets([...list],to.x,to.z);
+/** Places in ranks, looking at `face`: those who strike in front, those who shoot behind them. The order never depends on where a man stands, so nobody swaps places while the host waits. */
+export function ranks(men:readonly Unit[],at:P,face:P,abreast:number):Map<number,P>{
+ const l=dist(face,at)||1,fx=(face.x-at.x)/l,fz=(face.z-at.z)/l,row=[...men].sort((a,b)=>Number(a.range>=8)-Number(b.range>=8)||a.id-b.id),cols=Math.max(1,Math.min(Math.max(abreast,Math.ceil(row.length/12)),row.length)),mid=(Math.ceil(row.length/cols)-1)/2,out=new Map<number,P>();
+ row.forEach((u,i)=>{const r=Math.floor(i/cols),here=Math.min(cols,row.length-r*cols),side=(i%cols-(here-1)/2)*RANK.gap,back=(r-mid)*RANK.deep;out.set(u.id,{x:at.x-fz*side-fx*back,z:at.z+fx*side-fz*back});});return out;
+}
+export const RANK={gap:1.7,deep:2,/** on the road */road:5,/** before the enemy: two ranks, three for a great host */line:22} as const;
+export const battleLine=(n:number)=>n<=8?n:Math.min(RANK.line,Math.ceil(n/(n>30?3:2)));
+/** Everyone to a place of their own round one spot, in ranks if they are to look somewhere. Those trading blows finish first. */
+export function sendAll(g:Game,men:readonly Unit[],to:P,order:'move'|'attackmove',why:string,face?:P,abreast:number=RANK.road){
+ const list=men.filter(u=>!atBlows(g,u)&&u.carry<=0);if(!list.length)return;const drawn=face&&dist(face,to)>1?ranks(men,to,face,abreast):undefined,slots=drawn?list.map(u=>{const p=drawn.get(u.id)!;return{ox:p.x-to.x,oz:p.z-to.z};}):g.slotOffsets([...list],to.x,to.z);
  list.forEach((u,i)=>{const p=g.nearestWalk(u,to.x+(slots[i]?.ox??0),to.z+(slots[i]?.oz??0))??to;if(dist(u,p)<2.5&&(u.order==='hold'||u.order==='idle'))return;
   if((u.order===order)&&Math.hypot(u.tx-p.x,u.tz-p.z)<3)return;
   u.target=null;u.node=null;u.job=null;u.pillage=-1;u.jobLock=true;u.stationOnArrival=true;u.order=order;u.tx=p.x;u.tz=p.z;u.attackDestination=order==='attackmove'?{x:p.x,z:p.z}:null;u.workReason=why;g.invalidateRoute(u);});
@@ -129,7 +136,7 @@ export function leadHost(g:Game,c:InvasionCampaign,hall:Building,help:HostHelp):
   const round=wingPlace(heart,at,w.side),wing=able.filter(u=>w.ids.has(u.id)),there=now-w.at<14&&g.walkable(round.x,round.z)&&!wing.some(u=>dist(u,round)<9);sendAll(g,able.filter(u=>!w.ids.has(u.id)||!there),at,'attackmove','Meeting the enemy in the field');if(there&&wing.length)sendAll(g,wing,round,'move','Going round their side');return 'marching';
  }
  if(c.stage==='gather'){
-  sendAll(g,free,c.camp!,'move','Gathering for the war');
+  sendAll(g,free,c.camp!,'move','Gathering for the war',hall);
   if(up(c.camp!)>=.9||since>HOST.gatherSeconds&&up(c.camp!)>=.4||since>HOST.gatherSeconds*2){next('march');c.leg=0;crewEngines(g,c,hall,men,c.camp!);}return 'marching';
  }
  if(c.stage==='march'){
@@ -138,10 +145,10 @@ export function leadHost(g:Game,c:InvasionCampaign,hall:Building,help:HostHelp):
   if(dist(heart,pts[leg])>HOST.stage*2.5){leg=pts.reduce((b,p,i)=>dist(p,heart)<dist(pts[b],heart)?i:b,0);}
   const p=pts[leg],here=up(p);
   if(here>=HOST.up||since>HOST.waitSeconds&&here>=.4||since>HOST.waitSeconds*3){if(leg>=pts.length-1){next('halt');c.camp={x:p.x,z:p.z};c.leg=leg;return 'arrived';}leg++;c.stageAt=now;}
-  c.leg=leg;sendAll(g,free,pts[leg],'attackmove','On the march');return 'marching';
+  c.leg=leg;sendAll(g,free,pts[leg],'attackmove','On the march',pts[leg+1]??hall,leg>=pts.length-1?battleLine(free.length):RANK.road);return 'marching';
  }
  if(c.stage==='halt'){
-  if(!c.plan||c.plan==='storm'||c.plan==='night')sendAll(g,free,c.camp!,'move','Before the town');
+  if(!c.plan||c.plan==='storm'||c.plan==='night')sendAll(g,free,c.camp!,'move','Before the town',hall,battleLine(free.length));
   if(!c.plan&&up(c.camp!)<.8&&since<HOST.haltSeconds)return 'arrived';
   // now the town itself is in sight: is it still what the scout said?
   const there=against(g,c.team,hall,60),us=men.reduce((n,u)=>n+strength(u),0),them=there.reduce((n,u)=>n+strength(u),0);
