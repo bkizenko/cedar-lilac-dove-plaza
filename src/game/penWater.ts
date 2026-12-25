@@ -4,6 +4,8 @@ import type {Building,GameState,Livestock,Unit} from './types';
 import {penHousingCapacity,insidePen,penCareDemand} from './penGeometry';
 import {supplyApproach,supplyReached} from './campAnchor';
 import {herdRules} from './animalSpecies';
+import {settlementWaterBank} from './survivalNeeds';
+import {knownTo} from './autoKnown';
 export const PEN_WATER_RULES={litersPerAnimalSecond:.006,litersPerHousingPlace:6,minimumCapacityLiters:12,loadLiters:12,refillBelowSeconds:120,thirstGraceSeconds:180,thirstFatalExposureSeconds:1800,recoverySecondsPerSecond:3,productiveThirstSeconds:30}as const;
 export type PenWater={ownerTeam:number;initialLiters:0;liters:number;deliveredLiters:number;consumedLiters:number;lostLiters:number};
 export const penWaterCapacity=(b:Pick<Building,'w'|'d'>)=>Math.max(PEN_WATER_RULES.minimumCapacityLiters,penHousingCapacity(b)*PEN_WATER_RULES.litersPerHousingPlace);
@@ -28,6 +30,11 @@ export function drinkPenWater(g:Game,b:Building,a:Livestock,dt:number){if(g.stat
  return fraction>=1-1e-8&&a.thirstSeconds<PEN_WATER_RULES.productiveThirstSeconds;
 }
 export function penNeedsWater(g:Game,b:Building){const r=penWaterReport(g,b);return r.enabled&&r.demand>0&&r.liters+r.inTransit<Math.min(r.capacity,r.demand*PEN_WATER_RULES.refillBelowSeconds);}
+/** A bank a keeper can carry from when the village's own jars are dry. Until 2026-12-25 the keeper stood at the empty store and the whole flock died beside a river. */
+const banks=new WeakMap<Building,{until:number;bank:{x:number;z:number}|null}>(),BANK={reach:240,look:60,atHand:1.6} as const;
+export function herdBank(g:Game,pen:Building){const old=banks.get(pen);if(old&&g.state.time<old.until&&g.state.time>=old.until-BANK.look)return old.bank;
+ const b=settlementWaterBank(g,{x:pen.x,z:pen.z+pen.d/2+1},pen.team,BANK.reach,knownTo(g,pen.team)),bank=b?{x:b.bankX,z:b.bankZ}:null;banks.set(pen,{until:g.state.time+BANK.look,bank});return bank;}
+export const herdWaterAtHand=(g:Game,pen:Building)=>(g.tribe(pen.team).survival?.waterLiters??0)>0||!!herdBank(g,pen);
 /** Water remains in saved husbandry work until a physical entrance delivery. */
 export function penWaterWorkAI(g:Game,u:Unit,dt:number){const w=u.husbandryWork;if(g.state.survivalVersion!==1||!w)return false;
  if(w.waterTeam!==undefined&&w.waterTeam!==u.team)return false;
@@ -35,6 +42,14 @@ export function penWaterWorkAI(g:Game,u:Unit,dt:number){const w=u.husbandryWork;
  if((w.waterLiters??0)>0&&!pen){w.phase='waterReturn';w.releaseAfterWater=true;}
  if(!['waterFetch','waterDeliver','waterReturn'].includes(w.phase))return false;
  if(w.paused||u.order!=='hold'||u.emergency)return false;
+ const own=w.phase==='waterFetch'&&pen&&g.tribe(u.team).survival&&(g.tribe(u.team).survival!.waterLiters<=0)?herdBank(g,pen):null;
+ if(own&&pen){
+  const r=penWaterReport(g,pen),n=Math.min(PEN_WATER_RULES.loadLiters,Math.max(0,r.capacity-r.liters-r.inTransit));if(n<=0){w.phase='pen';return true;}
+  u.workReason='Drawing water for the herd at the bank';
+  if(Math.hypot(u.x-own.x,u.z-own.z)>BANK.atHand){u.tx=own.x;u.tz=own.z;g.steer(u,dt);return true;}
+  const s=g.tribe(u.team).survival!;s.waterDeliveredLiters=(s.waterDeliveredLiters??0)+n; // both water ledgers go on balancing: brought in, and taken out again for the herd
+  metric(g,u.team,'waterHerdWithdrawnLiters',n);w.waterLiters=n;w.waterTeam=u.team;w.phase='waterDeliver';context(g).loads.set(u,{work:w,team:u.team});context(g).pens.add(pen);return true;
+ }
  const returning=w.phase==='waterReturn',drop=w.phase==='waterDeliver'?pen:g.nearestDrop(u.x,u.z,u.team);
  if(!drop){u.workReason='Carried herd water waits for a reachable store';return true;}const spot=supplyApproach(g,u,drop);
  if(!spot){u.workReason='No clear entrance for the herd water load';return true;}u.tx=spot.x;u.tz=spot.z;

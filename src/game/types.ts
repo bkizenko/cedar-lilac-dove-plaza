@@ -384,6 +384,7 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   /** One physically carried raw material shipment between owned halls. */
   townResourceDelivery?:import('./townResourceDelivery').TownResourceDelivery|null;
   parents?: number[];
+  /** woman or man, and the one they are married to (couples.ts) */sex?: 'f'|'m';mate?: number;
   /** household it belongs to, and dyed cloth it wears (src/game/wealth) */
   house?:number;fine?:import('./wealth/state').FineDress;
   /** carrying food out and goods back between two towns of one people */
