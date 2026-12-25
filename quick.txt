@@ -1,0 +1,16 @@
+scripts/campaign-host.test.mjs
+scripts/siege-means.test.mjs
+scripts/trade-needs.test.mjs
+scripts/save-always-opens.test.mjs
+scripts/save3-repair.test.mjs
+scripts/battle-field.test.mjs
+scripts/fighter-hands.test.mjs
+scripts/foragers.test.mjs
+scripts/mind-core.test.mjs
+scripts/mind-town.test.mjs
+scripts/raider-bands.test.mjs
+scripts/glass-look.test.mjs
+scripts/speed-crew-count.test.mjs
+scripts/land-trade-carriers.test.mjs
+scripts/alarm-proportion.test.mjs
+scripts/town-walls.test.mjs
