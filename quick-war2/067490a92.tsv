@@ -1,0 +1,43 @@
+typecheck	ok
+battle-craft.test.mjs	ok	# pass 3
+battle.test.mjs	ok	# pass 12
+guns.test.mjs	ok	# pass 7
+arrows-shields.test.mjs	ok	# pass 8
+archery-drill.test.mjs	ok	# pass 8
+battle-field.test.mjs	ok	# pass 11
+people-human.test.mjs	ok	# pass 5
+formation-gating.test.mjs	ok	# pass 3
+siege-capture.test.mjs	FAILED
+post-defense-work.test.mjs	ok	# pass 17
+priority-defense.test.mjs	FAILED
+priority-defense.test.mjs	not ok 11 - new village civilians repel a finite camp raid in the real simulation on two landscapes
+priority-defense.test.mjs	  ---
+priority-defense.test.mjs	  duration_ms: 30492.278575
+priority-defense.test.mjs	  type: 'test'
+priority-defense.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/priority-defense.test.mjs:153:1'
+priority-defense.test.mjs	  failureType: 'testCodeFailure'
+priority-defense.test.mjs	  error: 'seed 123456: raiders must fall or withdraw empty-handed; [{"x":57.23006077417925,"z":195.87979325507047,"hp":0,"order":"attack","carry":0,"stuck":0},{"x":84.92069575403829,"z":194.1773423043265,"hp":0.06933718670143951,"order":"hold","carry":0,"stuck":0},{"x":42.723720929535446,"z":182.44378788694766,"hp":0,"order":"attack","carry":0,"stuck":0}]'
+priority-defense.test.mjs	  code: 'ERR_ASSERTION'
+priority-defense.test.mjs	  name: 'AssertionError'
+priority-defense.test.mjs	  expected: true
+priority-defense.test.mjs	  actual: false
+priority-defense.test.mjs	  operator: '=='
+priority-defense.test.mjs	  stack: |-
+priority-defense.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/priority-defense.test.mjs:166:10
+priority-defense.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/priority-defense.test.mjs:15:19)
+campaign-host.test.mjs	FAILED
+campaign-host.test.mjs	not ok 2 - a walled town: they make their means before it and come over or through the wall
+campaign-host.test.mjs	  ---
+campaign-host.test.mjs	  duration_ms: 96825.306082
+campaign-host.test.mjs	  type: 'test'
+campaign-host.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/campaign-host.test.mjs:22:1'
+campaign-host.test.mjs	  failureType: 'testCodeFailure'
+campaign-host.test.mjs	  error: 'The host was beaten back'
+campaign-host.test.mjs	  code: 'ERR_ASSERTION'
+campaign-host.test.mjs	  name: 'AssertionError'
+campaign-host.test.mjs	  expected: true
+campaign-host.test.mjs	  actual: false
+campaign-host.test.mjs	  operator: '=='
+campaign-host.test.mjs	  stack: |-
+campaign-host.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/campaign-host.test.mjs:24:149)
+campaign-host.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
