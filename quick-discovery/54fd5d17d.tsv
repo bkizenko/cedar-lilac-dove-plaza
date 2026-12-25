@@ -1,0 +1,55 @@
+typecheck	ok
+plots.test.mjs	ok	# pass 9
+discovery.test.mjs	ok	# pass 6
+organic-methods.test.mjs	ok	# pass 9
+moment-feed.test.mjs	FAILED
+moment-feed.test.mjs	not ok 1 - the chronicle links observed sites, player deeds and live decisions without mutating a save
+moment-feed.test.mjs	  ---
+moment-feed.test.mjs	  duration_ms: 1.341887
+moment-feed.test.mjs	  type: 'test'
+moment-feed.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/moment-feed.test.mjs:12:1'
+moment-feed.test.mjs	  failureType: 'testCodeFailure'
+moment-feed.test.mjs	  error: 'g.tribe is not a function'
+moment-feed.test.mjs	  code: 'ERR_TEST_FAILURE'
+moment-feed.test.mjs	  name: 'TypeError'
+moment-feed.test.mjs	  stack: |-
+moment-feed.test.mjs	    seedMoments (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/ui/hearth/momentFeed.ts:68:67)
+moment-feed.test.mjs	    readMoments (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/ui/hearth/momentFeed.ts:48:15)
+moment-feed.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/moment-feed.test.mjs:24:13)
+moment-feed.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+moment-feed.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+moment-feed.test.mjs	--
+moment-feed.test.mjs	not ok 2 - routine discoveries, including inaccessible sites, and ordinary deeds stay available only in the journal
+moment-feed.test.mjs	  ---
+moment-feed.test.mjs	  duration_ms: 0.236337
+moment-feed.test.mjs	  type: 'test'
+moment-feed.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/moment-feed.test.mjs:36:1'
+moment-feed.test.mjs	  failureType: 'testCodeFailure'
+moment-feed.test.mjs	  error: 'g.tribe is not a function'
+moment-feed.test.mjs	  code: 'ERR_TEST_FAILURE'
+moment-feed.test.mjs	  name: 'TypeError'
+moment-feed.test.mjs	  stack: |-
+moment-feed.test.mjs	    seedMoments (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/ui/hearth/momentFeed.ts:68:67)
+moment-feed.test.mjs	    readMoments (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/ui/hearth/momentFeed.ts:48:15)
+moment-feed.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/moment-feed.test.mjs:40:13)
+moment-feed.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+moment-feed.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+animation-clips.test.mjs	ok	# pass 8
+foragers.test.mjs	ok	# pass 16
+methods-core.test.mjs	FAILED
+methods-core.test.mjs	not ok 1 - method table: no cycles, every legacy age gate mapped, eraHint equals the old minimum age
+methods-core.test.mjs	  ---
+methods-core.test.mjs	  duration_ms: 2.576202
+methods-core.test.mjs	  type: 'test'
+methods-core.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/methods-core.test.mjs:22:1'
+methods-core.test.mjs	  failureType: 'testCodeFailure'
+methods-core.test.mjs	  error: 'gate building:aqueduct has a method'
+methods-core.test.mjs	  code: 'ERR_ASSERTION'
+methods-core.test.mjs	  name: 'AssertionError'
+methods-core.test.mjs	  expected: true
+methods-core.test.mjs	  operator: '=='
+methods-core.test.mjs	  stack: |-
+methods-core.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/methods-core.test.mjs:31:68)
+methods-core.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+methods-core.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+siege-means.test.mjs	ok	# pass 9
