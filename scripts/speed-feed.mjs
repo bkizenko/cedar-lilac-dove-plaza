@@ -1,0 +1,6 @@
+import v8 from 'node:v8';import {save,live} from './speed-wars.mjs';import {WorldFeed,WorldMirror} from '../src/game/worldFeed.ts';import {encodeGame,openGame} from '../src/game/persistence.ts';
+const now=()=>Number(process.hrtime.bigint()/1000n)/1000,q=(a,f)=>+[...a].sort((x,y)=>x-y)[Math.floor((a.length-1)*f)].toFixed(2),r=a=>[q(a,.5),q(a,.95),q(a,1)],name=process.argv[2],g=save(name);for(let i=0;i<20;i++)live(g);
+const feed=new WorldFeed(g),mirror=new WorldMirror(openGame(JSON.parse(JSON.stringify(encodeGame(g)))));{const b=v8.serialize(feed.changes());console.log('pass '+JSON.stringify({name,firstKb:b.length>>10}));mirror.apply(v8.deserialize(b));}
+const T={step:[],pose:[],place:[],find:[],pack:[],read:[],apply:[],kb:[]};for(let i=0;i<160;i++){let t=now();live(g);T.step.push(now()-t);t=now();const p=feed.poses();T.pose.push(now()-t);t=now();mirror.place(p);T.place.push(now()-t);
+ if(i%8===7){t=now();const c=feed.changes();T.find.push(now()-t);t=now();const b=v8.serialize(c);T.pack.push(now()-t);T.kb.push(b.length/1024);t=now();const d=v8.deserialize(b);T.read.push(now()-t);t=now();mirror.apply(d);T.apply.push(now()-t);}}
+console.log('pass '+JSON.stringify({name,...Object.fromEntries(Object.entries(T).map(([k,v])=>[k,r(v)]))}));
