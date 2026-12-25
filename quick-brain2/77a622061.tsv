@@ -1,0 +1,70 @@
+typecheck	ok
+exploration-party.test.mjs	ok	# pass 9
+civs-slot-reset.test.mjs	FAILED
+civs-slot-reset.test.mjs	not ok 2 - after the reset no record anywhere refers to the old society by its id
+civs-slot-reset.test.mjs	  ---
+civs-slot-reset.test.mjs	  duration_ms: 28.44529
+civs-slot-reset.test.mjs	  type: 'test'
+civs-slot-reset.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/civs-slot-reset.test.mjs:64:1'
+civs-slot-reset.test.mjs	  failureType: 'testCodeFailure'
+civs-slot-reset.test.mjs	  error: |-
+civs-slot-reset.test.mjs	    independent broad scan
+civs-slot-reset.test.mjs	    + actual - expected
+civs-slot-reset.test.mjs	    
+civs-slot-reset.test.mjs	    + [
+civs-slot-reset.test.mjs	    +   'state.raidReports.active[0].defender',
+civs-slot-reset.test.mjs	    +   'state.raidReports.active[0].attackerLost'
+civs-slot-reset.test.mjs	    + ]
+civs-slot-reset.test.mjs	    - []
+exploration-finds.test.mjs	ok	# pass 6
+save-reports.test.mjs	ok	# pass 4
+civs-landing.test.mjs	FAILED
+civs-landing.test.mjs	not ok 1 - a land seekers party lands on foot on a pangaea map: new name, outland language, real stores, conserved world
+civs-landing.test.mjs	  ---
+civs-landing.test.mjs	  duration_ms: 18822.955147
+civs-landing.test.mjs	  type: 'test'
+civs-landing.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/civs-landing.test.mjs:17:1'
+civs-landing.test.mjs	  failureType: 'testCodeFailure'
+civs-landing.test.mjs	  error: |-
+civs-landing.test.mjs	    what the party carries
+civs-landing.test.mjs	    + actual - expected
+civs-landing.test.mjs	    
+civs-landing.test.mjs	      {
+civs-landing.test.mjs	        copper: 0,
+civs-landing.test.mjs	    +   food: 174,
+civs-landing.test.mjs	    -   food: 90,
+civs-landing.test.mjs	        stone: 6,
+save-structure-custody.test.mjs	ok	# pass 3
+foragers.test.mjs	FAILED
+foragers.test.mjs	not ok 3 - people walk to the fish run, dry the catch there and carry it home; a rival does the same
+foragers.test.mjs	  ---
+foragers.test.mjs	  duration_ms: 60466.841745
+foragers.test.mjs	  type: 'test'
+foragers.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/foragers.test.mjs:63:1'
+foragers.test.mjs	  failureType: 'testCodeFailure'
+foragers.test.mjs	  error: |-
+foragers.test.mjs	    The expression evaluated to a falsy value:
+foragers.test.mjs	    
+foragers.test.mjs	      assert.ok(peopleWay(g,t).now.fish>0)
+foragers.test.mjs	    
+foragers.test.mjs	  code: 'ERR_ASSERTION'
+foragers.test.mjs	  name: 'AssertionError'
+foragers.test.mjs	  expected: true
+foragers.test.mjs	  actual: false
+settlements-frontier-claim.test.mjs	ok	# pass 6
+witnessed-frontier-claims.test.mjs	FAILED
+witnessed-frontier-claims.test.mjs	not ok 7 - a legacy paid gift delegation retains its serialized last endpoint and completes the real meeting
+witnessed-frontier-claims.test.mjs	  ---
+witnessed-frontier-claims.test.mjs	  duration_ms: 4701.148601
+witnessed-frontier-claims.test.mjs	  type: 'test'
+witnessed-frontier-claims.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/witnessed-frontier-claims.test.mjs:524:1'
+witnessed-frontier-claims.test.mjs	  failureType: 'testCodeFailure'
+witnessed-frontier-claims.test.mjs	  error: 'Missing expected exception.'
+witnessed-frontier-claims.test.mjs	  code: 'ERR_ASSERTION'
+witnessed-frontier-claims.test.mjs	  name: 'AssertionError'
+witnessed-frontier-claims.test.mjs	  operator: 'throws'
+witnessed-frontier-claims.test.mjs	  stack: |-
+witnessed-frontier-claims.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/witnessed-frontier-claims.test.mjs:529:102)
+witnessed-frontier-claims.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+witnessed-frontier-claims.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+witnessed-frontier-claims.test.mjs	    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
