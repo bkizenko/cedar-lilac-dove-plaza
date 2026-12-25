@@ -19,7 +19,7 @@ export type HullRecipe={
  strakes:number;lap:number;deckDrop:number;wall:number;stations:number;oarOut:number;tone:string;features:readonly HullFeature[];
 };
 /** Per-recipe budget in vertices of the merged non-indexed geometry (3 per triangle): 6000 is 2000 triangles. */
-export const SHIP_HULL_BUDGET={maximumVertices:6000,maximumWidth:5,maximumLength:14}as const;
+export const SHIP_HULL_BUDGET={maximumVertices:6000,maximumWidth:5.2,maximumLength:14}as const;
 const base={draft:.22,rocker:.12,bowLen:.4,bowPow:1.8,bowTip:.05,sternLen:.35,sternPow:2,sternTip:.3,fullness:1.4,floor:.35,strakes:3,lap:0,deckDrop:.3,wall:.08,stations:14,oarOut:0};
 const r=(x:Partial<HullRecipe>&Pick<HullRecipe,'id'|'length'|'beam'|'freeboard'|'sheerBow'|'sheerStern'|'tone'|'features'>):HullRecipe=>({...base,...x});
 export const HULL_RECIPES:Readonly<Record<string,HullRecipe>>=Object.freeze({
@@ -44,10 +44,22 @@ export const HULL_RECIPES:Readonly<Record<string,HullRecipe>>=Object.freeze({
  /** Cargo knarr: deep, beamy, both ends rising, an open cargo well with a half-deck forward, mast and steering oar. */
  knarr:r({id:'knarr',length:6.6,beam:3.1,freeboard:.8,sheerBow:.4,sheerStern:.3,tone:'#9a7b50',draft:.38,bowLen:.4,bowPow:2.1,bowTip:.08,sternLen:.35,sternPow:2.1,sternTip:.12,fullness:1.6,floor:.45,strakes:5,lap:.04,deckDrop:.5,wall:.1,rocker:.1,oarOut:.2,stations:14,
   features:[{k:'barrels',n:5,z0:-1.4,z1:1.0,r:.24,h:.5},{k:'box',z:2.2,y:.05,w:1.9,h:.1,d:1.2},{k:'box',z:-2.1,y:.05,w:1.6,h:.1,d:.9},{k:'mast',z:.4,h:3.6,r:.09},{k:'yard',z:.4,y:3.2,len:2.6},{k:'box',z:-2.4,y:.5,x:1.35,w:.1,h:.1,d:1.5,rz:0},{k:'box',z:-1.1,y:.2,w:1.4,h:.45,d:.9}]}),
+ /** Man of war: high tapering sides, two rows of gun ports, a stern gallery and three masts. */
+ manOfWar:r({id:'manOfWar',length:13,beam:3.7,freeboard:1.55,sheerBow:.25,sheerStern:.7,tone:'#7a5836',draft:.5,rocker:.08,bowLen:.26,bowPow:2.3,bowTip:.12,sternLen:.16,sternPow:2.4,sternTip:.62,fullness:1.8,floor:.6,strakes:6,lap:.03,deckDrop:.35,wall:.12,stations:16,
+  features:[{k:'row',span:true,n:8,z0:-4.2,z1:3.6,dx:.03,dy:-.55,w:.06,h:.26,d:.34},{k:'row',span:true,n:7,z0:-3.8,z1:3.2,dx:.03,dy:-1.05,w:.06,h:.26,d:.34},{k:'box',z:-5,y:.75,w:2.4,h:.7,d:2.2},{k:'mast',z:.3,h:8,r:.13},{k:'yard',z:.3,y:4.2,len:5},{k:'yard',z:.3,y:6.6,len:3.4},{k:'mast',z:3.5,h:6.8,r:.11},{k:'yard',z:3.5,y:3.8,len:4.2},{k:'yard',z:3.5,y:5.8,len:2.8},{k:'mast',z:-3.3,h:5.8,r:.1},{k:'yard',z:-3.3,y:3.9,len:3.4}]}),
+ /** Sloop: low, sharp and single-masted, three ports on a side. */
+ sloop:r({id:'sloop',length:8.4,beam:2.7,freeboard:.95,sheerBow:.25,sheerStern:.3,tone:'#86643f',draft:.35,rocker:.1,bowLen:.36,bowPow:1.9,bowTip:.05,sternLen:.18,sternPow:2.2,sternTip:.55,fullness:1.5,floor:.4,strakes:4,lap:.03,deckDrop:.3,wall:.1,stations:14,
+  features:[{k:'row',span:true,n:4,z0:-1.9,z1:1.6,dx:.03,dy:-.4,w:.06,h:.22,d:.28},{k:'mast',z:.6,h:6,r:.1},{k:'yard',z:.6,y:4.6,len:3.6},{k:'box',z:-3,y:.35,w:1.6,h:.4,d:1.1}]}),
+ /** Steam gunboat: iron, a deck house, one funnel, a gun before it. */
+ gunboat:r({id:'gunboat',length:9.4,beam:2.6,freeboard:.9,sheerBow:.3,sheerStern:.05,tone:'#8b9095',draft:.35,rocker:.04,bowLen:.4,bowPow:1.7,bowTip:.03,sternLen:.2,sternPow:2.2,sternTip:.5,fullness:1.8,floor:.6,strakes:2,lap:0,deckDrop:.12,wall:.07,stations:14,
+  features:[{k:'box',z:-.6,y:.7,w:1.5,h:1.1,d:2.6},{k:'box',z:.5,y:1.5,w:1.3,h:.7,d:.9},{k:'mast',z:-.9,h:3.1,r:.3},{k:'mast',z:.7,h:4.6,r:.05}]}),
+ /** Turret ship: long and low, two turret rings, a bridge, two funnels and a fighting mast. */
+ ironclad:r({id:'ironclad',length:14,beam:2.9,freeboard:.95,sheerBow:.2,sheerStern:0,tone:'#7d848b',draft:.5,rocker:.02,bowLen:.34,bowPow:1.7,bowTip:.03,sternLen:.22,sternPow:2,sternTip:.35,fullness:2,floor:.7,strakes:2,lap:0,deckDrop:.08,wall:.07,stations:16,
+  features:[{k:'box',z:0,y:.55,w:1.8,h:.9,d:4.6},{k:'box',z:1.6,y:1.45,w:1.5,h:.9,d:1.1},{k:'mast',z:.2,h:3.3,r:.32},{k:'mast',z:-1.3,h:3.3,r:.32},{k:'mast',z:1.4,h:5.2,r:.07},{k:'box',z:1.4,y:4,w:.7,h:.3,d:.6}]}),
 });
 /** Design ids that have their own recipe: every id in SHIP_DESIGNS must appear (a test enforces this). */
 /** E2: oar banks are drawn by the animated oar layer (src/scene/boatOars.ts), pairs per side for each design. */
-export const HULL_OAR_PAIRS:Readonly<Record<string,number>>=Object.freeze({warCanoe:4,longship:5,galley:8,greatGalley:8,knarr:2,riverPatrol:3,sunCog:0});
+export const HULL_OAR_PAIRS:Readonly<Record<string,number>>=Object.freeze({warCanoe:4,longship:5,galley:8,greatGalley:8,knarr:2,riverPatrol:3,sunCog:0,manOfWar:0,sloop:0,gunboat:0,ironclad:0});
 export const HULL_RECIPE_IDS=Object.freeze(Object.keys(HULL_RECIPES));
 /** Colours of a hull come from its own timber: planks in two tones, a dark rail and keel, a pale deck. */
 type RGB=readonly [number,number,number];

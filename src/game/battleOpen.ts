@@ -14,6 +14,7 @@ export function openField(e:Engine,set:FieldSettings=settings){
  if(g.fieldOnly&&!g.state.buildings.length&&g.fieldPlace===set.place+set.age){deployArmies(g,set);g.state.paused=false;e.view.rebuild(g);}
  else{const field=buildField(set);field.fieldPlace=set.place+set.age;battleColours.set(field,{0:'#2f6fb8',[enemyTeam(set.place)]:'#b03a26'});e.mapZoom=3.2;e.beginSandbox(field);}
  e.game.clearSelect(); // the whole field first; a click picks a company
+ if(set.place==='sea')setEnemy(e.game,set); // at sea nobody waits: they come at once
  const v=e.view,dx=at.theirs.x-at.mine.x,dz=at.theirs.z-at.mine.z;
  const far=Math.hypot(dx,dz),forwardX=dx/far,forwardZ=dz/far;
  // Look just ahead of our ranks. A wide line needs room between the orders

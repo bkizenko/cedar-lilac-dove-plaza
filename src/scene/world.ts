@@ -2738,7 +2738,7 @@ export class WorldView {
       }
       outline.needsUpdate=true;
     }
-    for(const boat of pickedShips){if(ri>=instCap(this.rings))break;
+    for(const boat of game.fieldOnly?[]:pickedShips){if(ri>=instCap(this.rings))break;
       _p.set(boat.x,game.world.waterY+.08,boat.z);_e.set(-Math.PI/2,0,0);_q.setFromEuler(_e);{const l=Math.max(4,boatClass(boat).length*.62);_s.set(l,l,1);}_m.compose(_p,_q,_s);
       this.rings.setMatrixAt(ri++,_m);
     }

@@ -1,6 +1,6 @@
 import {gunNear,gunOf} from './guns';
 import {isPacked,wholeCompanies} from './company/pack';
-import {chosenShips,sendAboard,shipsAttack,shipsBatter} from './sea/orders';
+import {chosenShips,pickShips,sendAboard,shipsAttack,shipsBatter} from './sea/orders';
 import type {UnitType} from './types';
 import {goReady} from './battle';
 import {layDrawnRoad,planDrawnRoad,roadsPossible,DRAWN_ROAD,type DrawnRoad} from './drawnRoad';
@@ -574,6 +574,15 @@ export class Engine {
     if(!this.workerHost)this.game.issueRetreat();
     else void this.dispatch({kind:'fall-back',unitIds:ids.slice(0,ORDER_LIMIT)}).catch(error=>this.presentationNotice(String(error),4));
     this.pushHud();
+  }
+  /** Ships by their ids, for the row at the foot of the screen; pressed again it looks at them. */
+  pickShips(ids:number[]){const g=this.game,now=chosenShips(g).map(b=>b.id);if(ids.length&&now.length===ids.length&&now.every(i=>ids.includes(i))){const l=chosenShips(g);this.lookAt(l.reduce((n,b)=>n+b.x,0)/l.length,l.reduce((n,b)=>n+b.z,0)/l.length);return;}pickShips(g,ids);this.pushHud();}
+  /** Left click among ships: one of ours is picked with her whole crew, an enemy is attacked, water is where they sail. */
+  private shipClick(cx:number,cy:number,add:boolean):boolean{
+    const g=this.game;if(g.state.placing||this.moveMode||this.loggingMode||this.roadMode||!g.state.boats?.length)return false;
+    const hit=this.view.pickEntity?.(cx,cy,g),b=(hit?.kind==='unit'&&hit.boat?.phase==='aboard'?g.state.boats.find(b=>b.id===hit.boat!.id):undefined)??this.view.pickBoat?.(cx,cy,g);
+    if(b&&b.team===0&&b.captain!==undefined&&(g.fieldOnly||g.state.units.some(u=>u.boat?.id===b.id&&(u.militia||u.type!=='worker')))){pickShips(g,[b.id],add);this.pushHud();return true;}
+    if(!chosenShips(g).length||g.selectedBoat!==null)return false;if(b&&b.team!==0||g.fieldOnly)return this.shipOrder(cx,cy);return false;
   }
   /** Ships under our hand obey like soldiers: an enemy ship is attacked, a town battered by guns, anywhere else is where they go. */
   private shipOrder(cx:number,cy:number,fight=false):boolean{
@@ -1427,6 +1436,7 @@ export class Engine {
             picked++;
           }
         }
+        {const l=chosenShips(this.game);if(l.length)pickShips(this.game,l.map(b=>b.id),true);} // a box round part of a ship takes all of her
         if(picked>0&&boxedAnimals.length)addAnimalsToSelection(this.game,boxedAnimals);
         if (picked === 0) {
           const ids: number[] = [];
@@ -1505,6 +1515,7 @@ export class Engine {
     if(this.sandbox&&this.fieldClick){const p=this.view.groundAt(cx,cy);if(p&&this.fieldClick(p)){this.pushHud();return;}}
     if(this.attackMoveArmed&&(this.game.state.placing||this.loggingMode||this.firebreakMode||this.waterDraft||this.moveMode))this.attackMoveArmed=false;
     if(this.attackMoveClick(cx,cy))return;
+    if(!this.workerHost&&this.shipClick(cx,cy,additive))return;
     if(!additive&&!this.roadMode&&!this.moveMode&&!this.loggingMode&&this.ontoWall(cx,cy))return;
     if(this.workerHost){
       const entity=this.view.pickEntity(cx,cy,this.game);

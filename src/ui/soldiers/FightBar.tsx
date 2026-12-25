@@ -8,6 +8,7 @@ import {playerCombatant} from '@/game/playerCombatSelection';
 import {formationOf} from '@/game/combatDoctrine';
 import type {FormationKind} from '@/game/formations';
 import {artOf,TroopIcon} from './troopArt';
+import {ShipBar} from './ShipBar';
 import './fightBar.css';
 type Kind={type:string;n:number;on:boolean;health:number;nerve:number};
 type View={kinds:Kind[];army:number;picked:number;all:boolean;run:boolean;attack:boolean;back:boolean;shape:string;/** guns among the picked: may they shoot */fire:boolean|null};
@@ -22,9 +23,12 @@ function read(engine:Engine):View{
 }
 /** The army and its orders in one row at the foot of the screen. A troop is picked by its picture; what is picked can be told what to do. */
 export function FightBar({engine}:{engine:Engine}){
+ const atSea=engine.game.state.boats?.some(b=>b.team===0&&b.hp>0&&b.captain!==undefined)??false;
  const [v,setV]=useState<View|null>(null);
  useEffect(()=>{const look=()=>{const next=read(engine);setV(old=>JSON.stringify(old)===JSON.stringify(next)?old:next);};look();const id=setInterval(look,150);return()=>clearInterval(id);},[engine]);
- if(!v||!v.army||engine.firstPerson?.active)return null;
+ if(engine.firstPerson?.active)return null;
+ if(atSea&&engine.game.fieldOnly)return <ShipBar engine={engine}/>;
+ if(!v||!v.army)return null;
  const pick=(type?:string)=>engine.pickSoldiers(engine.game.state.units.filter(u=>playerCombatant(u)&&(!type||u.type===type)).map(u=>u.id));
  const say=(label:string,on:boolean,Icon:typeof Shield,go:()=>void,cls?:string)=><button key={label} type="button" className={'fb-do'+(cls?' '+cls:'')} aria-pressed={on} aria-label={label} title={label} onClick={go}><Icon size={27}/></button>;
  return <div className="fb" role="toolbar" aria-label="Army">

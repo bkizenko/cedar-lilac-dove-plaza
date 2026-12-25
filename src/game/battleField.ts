@@ -10,7 +10,8 @@ import {assignCompanies,blowWatch,enableCombatDoctrine,suitedFormation} from './
 import {declareSocietyHostility} from './societyRelations';
 import {dismissHost,fighter,marchAsHost,strength} from './battle';
 import {clearFled,fledFrom,leavingField} from './fieldStep';
-import {manFleet,startSeaBattle} from './sea/sandbox';
+import {launchFleet,startSeaBattle} from './sea/sandbox';
+import {SHIPS,SHIP_KINDS,isShipKind,mostShips,shipSeats,type ShipKind} from './sea/kinds';
 import {createRaidPlan} from './raidIntent';
 import {tuneCombat,type CombatTuning} from './combatTuning';
 import {FORMATION_RULES} from './formations';
@@ -28,7 +29,7 @@ export const PLACES=[['field','Open field'],['ford','River ford'],['hill','Take 
 export type Place=typeof PLACES[number][0];
 export const FIELD_KINDS=['spearman','archer','swordsman',...HORSE_KINDS,'cavalry','hoplite','pikeman','arquebusier','rifleman',...FIREARM_KINDS] as const satisfies readonly (UnitType|FirearmKind|HorseFieldKind)[];
 /** People by the head, artillery by the piece: each comes with its whole crew. */
-export type FieldKind=typeof FIELD_KINDS[number]|GunKind;
+export type FieldKind=typeof FIELD_KINDS[number]|GunKind|ShipKind;
 /** From stone to the age of rifles and tanks; later ones bring no new arms for people on foot. */
 export const FIELD_AGES=9;
 export type Group={type:FieldKind;count:number};
@@ -53,19 +54,20 @@ export const fairArmies=(place:Place):[Army,Army]=>{
  return[some(more[0]),some(more[1])];
 };
 /** Every hand gun is a kind of its own here. */
-export const bodyOf=(k:Exclude<FieldKind,GunKind>):UnitType=>isHorseKind(k)?'cavalry':isFirearm(k)?FIREARMS[k].body:k;
-export const kindSays=(k:FieldKind)=>isGunKind(k)?GUNS[k].line:isFirearm(k)?FIREARMS[k].says:isHorseKind(k)?HORSES[k].says:'';
+export const bodyOf=(k:Exclude<FieldKind,GunKind|ShipKind>):UnitType=>isHorseKind(k)?'cavalry':isFirearm(k)?FIREARMS[k].body:k;
+export const kindSays=(k:FieldKind)=>isShipKind(k)?'':isGunKind(k)?GUNS[k].line:isFirearm(k)?FIREARMS[k].says:isHorseKind(k)?HORSES[k].says:'';
 /** The first age that has it. The old names for gunners still open a shared battle, but are not offered: they mean the usual gun of the age. */
-export const ageOfKind=(k:FieldKind)=>isGunKind(k)?GUNS[k].age:isFirearm(k)?FIREARMS[k].age:isHorseKind(k)?HORSES[k].age:UNITS[k].age;
+export const ageOfKind=(k:FieldKind)=>isShipKind(k)?SHIPS[k].age:isGunKind(k)?GUNS[k].age:isFirearm(k)?FIREARMS[k].age:isHorseKind(k)?HORSES[k].age:UNITS[k].age;
 /** How many people one of this kind brings. */
-const heads=(k:FieldKind)=>isGunKind(k)?GUNS[k].crew:1;
+export const heads=(k:FieldKind)=>isShipKind(k)?shipSeats(k):isGunKind(k)?GUNS[k].crew:1;
 /** Everybody, the gun crews too. */
 export const armySize=(a:Army)=>a.groups.reduce((n,g)=>n+g.count*heads(g.type),0);
 export const mostGuns=12;
 export const kindsAt=(age:number):FieldKind[]=>[...FIELD_KINDS.filter(k=>k!=='arquebusier'&&k!=='rifleman'&&ageOfKind(k)<=Math.max(1,age)),...GUN_KINDS.filter(k=>GUNS[k].age<=age&&age<=GUNS[k].until)];
+export const shipsAt=(age:number):ShipKind[]=>SHIP_KINDS.filter(k=>SHIPS[k].age<=age&&age<=SHIPS[k].until);
 /** For the setup: what it is called, by how many the buttons count, and what it becomes in another age. */
-export const kindName=(k:FieldKind)=>isGunKind(k)?GUNS[k].name:isFirearm(k)?FIREARMS[k].name:isHorseKind(k)?HORSES[k].name:UNITS[k].name;
-export const kindStep=(k:FieldKind)=>isGunKind(k)?1:5;
+export const kindName=(k:FieldKind)=>isShipKind(k)?SHIPS[k].name:isGunKind(k)?GUNS[k].name:isFirearm(k)?FIREARMS[k].name:isHorseKind(k)?HORSES[k].name:UNITS[k].name;
+export const kindStep=(k:FieldKind)=>isGunKind(k)||isShipKind(k)?1:5;
 export const kindIn=(k:FieldKind,age:number):FieldKind=>{const all=kindsAt(age);if(all.includes(k))return k;const guns=all.filter(isGunKind);return isGunKind(k)&&guns.length?guns.find(c=>GUNS[c].lay===GUNS[k].lay)??guns[0]:'spearman';};
 
 const clamp=(v:number)=>Math.max(0,Math.min(1,v)),smooth=(v:number)=>{const t=clamp(v);return t*t*(3-2*t);},hill=(x:number,z:number,cx:number,cz:number,r:number,h:number)=>h*Math.exp(-((x-cx)**2+(z-cz)**2)/(r*r));
@@ -146,7 +148,7 @@ export function applyTune(g:Game,tune:Tune){
   const top=Math.max(1,Math.round(b.maxHp*tune.health));if(top!==u.maxHp){u.maxHp=top;u.hp=Math.max(1,top*share);}
  }
 }
-function raise(g:Game,kind:Exclude<FieldKind,GunKind>|'gunner',team:number,x:number,z:number,skill:number,age:number){
+function raise(g:Game,kind:Exclude<FieldKind,GunKind|ShipKind>|'gunner',team:number,x:number,z:number,skill:number,age:number){
  const type:UnitType=kind==='gunner'?kind:bodyOf(kind),u=g.spawnUnit(type,x,z,team),ride=isHorseKind(kind)?HORSES[kind]:undefined,d=ride??UNITS[type];if(ride)u.horse=ride.horse;
  // The peoples of a village game start with small gifts of their own. Here the same arms are worth the same on both sides.
  u.hp=u.maxHp=Math.round(d.hp*AGE_STAT[age]);u.dmg=d.dmg*AGE_STAT[age];u.range=d.range;u.speed=d.speed;u.rof=d.rof;
@@ -183,10 +185,10 @@ export function deployArmies(g:Game,set:FieldSettings){
 }
 /** Two fleets on open water. The same people, in the ships of their age; from here on the rules of the sea carry the fight (src/game/sea). */
 function sendToSea(g:Game,set:FieldSettings,r:Roster){
- const at=STANDS.sea,crew=(a:Army,team:number,p:Stand)=>a.groups.flatMap(gr=>Array.from({length:gr.count},()=>raise(g,gr.type==='cavalry'||gr.type==='fieldGun'?'spearman':gr.type,team,p.x,p.z,a.skill,set.age))).slice(0,FIELD.most);
- g.state.conflict='balanced';for(const id of [0,FIELD.rival])g.tribe(id).items={...(g.tribe(id).items??{}),gunpowder:400};
- r.mine=crew(set.armies[0],0,at.mine);r.theirs=crew(set.armies[1],FIELD.rival,at.theirs);applyTune(g,set.tune);
- manFleet(g,0,r.mine,set.age,at.mine,Math.PI);manFleet(g,FIELD.rival,r.theirs,set.age,at.theirs,0);
+ const at=STANDS.sea;g.state.conflict='balanced';for(const id of [0,FIELD.rival])g.tribe(id).items={...(g.tribe(id).items??{}),gunpowder:600};
+ const fleet=(a:Army,team:number,p:Stand,facing:number)=>{let men=0;const kinds=a.groups.flatMap(gr=>{const k=gr.type;return isShipKind(k)?Array.from({length:gr.count},()=>k):[];}).filter(k=>(men+=shipSeats(k))<=FIELD.most).slice(0,mostShips);
+  return launchFleet(g,team,kinds.length?kinds:[shipsAt(set.age)[0]??'longship'],p,facing,hand=>raise(g,hand,team,p.x,p.z,a.skill,set.age));};
+ r.mine=fleet(set.armies[0],0,at.mine,Math.PI);r.theirs=fleet(set.armies[1],FIELD.rival,at.theirs,0);applyTune(g,set.tune);
  for(const u of r.mine){u.workReason='Ready';g.selectEntity(u,true);r.spots.set(u.id,{x:u.x,z:u.z});}
 }
 function orderFleet(g:Game,set:FieldSettings,to:Enemy){
@@ -195,7 +197,7 @@ function orderFleet(g:Game,set:FieldSettings,to:Enemy){
 }
 function muster(g:Game,army:Army,team:number,at:Stand,toward:Stand,set:FieldSettings):Unit[]{
  const units:Unit[]=[];
- for(const gr of army.groups)if(!isGunKind(gr.type))for(let i=0;i<gr.count&&units.length<FIELD.most;i++)units.push(raise(g,gr.type,team,at.x,at.z,army.skill,set.age));
+ for(const gr of army.groups)if(!isGunKind(gr.type)&&!isShipKind(gr.type))for(let i=0;i<gr.count&&units.length<FIELD.most;i++)units.push(raise(g,gr.type,team,at.x,at.z,army.skill,set.age));
  applyTune(g,set.tune);place(g,units,at,Math.atan2(toward.x-at.x,toward.z-at.z));head(g,units,army.skill);units.push(...bringGuns(g,army,units,team,at,toward,set));return units;
 }
 /** A leader for every company, as tried as the people behind them. The last thing they learned is left for the player to choose. */
@@ -254,7 +256,7 @@ function raider(g:Game,u:Unit,id:number,count:number,clan:number,origin:Stand,sp
 function band(g:Game,set:FieldSettings,at:Stand,toward:Stand):Unit[]{
  const sea=set.place==='boat',count=armySize(set.armies[1]),id=g.id(),clan=set.bold===2?1:set.bold===1?3:0,origin=sea?{x:at.x+52,z:at.z+6}:at,out:Unit[]=[];
  let i=0;
- for(const gr of set.armies[1].groups)if(!isGunKind(gr.type))for(let k=0;k<gr.count&&out.length<FIELD.most;k++,i++){
+ for(const gr of set.armies[1].groups)if(!isGunKind(gr.type)&&!isShipKind(gr.type))for(let k=0;k<gr.count&&out.length<FIELD.most;k++,i++){
   const u=raise(g,gr.type,3,at.x,at.z,set.armies[1].skill,set.age),a=i*2.399963,r=Math.sqrt(i)*1.5;
   const from=!sea&&doesOf(u)!=='destructive'?BEHIND:at,spot=g.nearestWalk(u,from.x+Math.cos(a)*r*(sea?.4:1),from.z+Math.sin(a)*r)??from;raider(g,u,id,count,clan,sea?origin:from,spot,sea);
   if(sea){u.x=origin.x+Math.cos(a)*r;u.z=origin.z+Math.sin(a)*r;u.y=g.waterAt(u.x,u.z)+.16;u.haulage='canoe';}else{u.x=spot.x;u.z=spot.z;u.y=g.height(u.x,u.z);}
@@ -290,6 +292,7 @@ export function stirred(g:Game):boolean{
 export function beginFight(g:Game,set:FieldSettings){if(rosterOf(g).startedAt===null)setEnemy(g,set);g.state.paused=false;}
 /** More people for one side at a clicked place, before or in the middle of the fight. Returns how many came. */
 export function reinforce(g:Game,set:FieldSettings,side:0|1,type:FieldKind,count:number,at:Stand):number{
+ if(isShipKind(type))return 0;
  if(isGunKind(type)){let n=0;for(let i=0;i<Math.min(count,mostGuns);i++)if(bringGun(g,set,side,type,{x:at.x+(i-(Math.min(count,mostGuns)-1)/2)*7,z:at.z}))n++;return n;}
  const r=rosterOf(g),team=side?enemyTeam(set.place):0,list=side?r.theirs:r.mine,n=Math.min(count,FIELD.most-list.filter(u=>u.hp>0).length);
  if(n<=0||!g.walkable(at.x,at.z))return 0;

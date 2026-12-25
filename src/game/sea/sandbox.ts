@@ -1,6 +1,7 @@
 /** Two fleets on open water, for the battle sandbox. Real hulls with real crews; after `startSeaBattle` they fight by the rules of the real game. */
 import type {Game} from '../sim';
 import type {Unit} from '../types';
+import {shipHands,type ShipKind} from './kinds';
 import {boatClass} from '../boatClasses';
 import {planTemplate} from '../ships/sections';
 import {weaponDamage} from '../weaponGrades';
@@ -18,16 +19,12 @@ export function setupSeaBattle(g:Game,fleets:readonly [Fleet,Fleet]):{mine:Unit[
 }
 /** The enemy comes on, each ship after the nearest of ours. Ours wait for orders, and fight whoever comes near. */
 export function startSeaBattle(g:Game,theirs:readonly Riverboat[],ours:readonly Riverboat[]){for(const b of theirs){const t=[...ours].filter(o=>o.hp>0).sort((p,q)=>Math.hypot(p.x-b.x,p.z-b.z)-Math.hypot(q.x-b.x,q.z-b.z))[0];if(t)b.war={v:1,kind:'hunt',target:t.id,until:g.state.time+900,own:true};}}
-/** The fighting ships of each age, in the order they join a fleet. */
-const FLEETS:readonly (readonly string[])[]=[['longCanoe'],['longCanoe'],['longship','longship','longCanoe'],['warGalley','bridgeGalley','engineGalley'],['castleCog','longship','castleCog'],['gunShip','castleCog','gunShip']];
-/** These people go aboard as many ships as they fill, in a line abreast. Archers and spears are spread over all of them. */
-export function manFleet(g:Game,team:number,units:readonly Unit[],age:number,at:{x:number;z:number},facing:number):Riverboat[]{
- ensureNaval(g);const line=FLEETS[Math.min(FLEETS.length-1,Math.max(0,age))],plans:string[]=[];let room=0;while(room<units.length&&plans.length<12){const p=line[plans.length%line.length];plans.push(p);room+=boatClass({planId:p}).seats;}
- const ships=plans.map((plan,i)=>{const spec=boatClass({planId:plan}),k=i-(plans.length-1)/2,x=at.x+Math.cos(facing)*k*20,z=at.z-Math.sin(facing)*k*20,id=g.id();
-  const b:Riverboat={id,team,dock:id,x,z,y:g.waterAt(x,z)+.16,facing,hp:spec.maxHp,capacity:spec.seats,hullClass:planTemplate(plan)!.baseHull,planId:plan};(g.state.boats??=[]).push(b);return b;});
- const left=ships.map(b=>b.capacity);let k=0;
- for(const u of [...units].sort((a,b)=>b.range-a.range)){let n=0;while(left[k%ships.length]<=0&&n++<ships.length)k++;const i=k++%ships.length,b=ships[i];if(left[i]--<=0)continue;
-  u.boat={id:b.id,phase:'aboard'};u.haulage='canoe';u.order='hold';u.x=b.x;u.z=b.z;u.y=b.y;u.tx=b.x;u.tz=b.z;u.facing=facing;b.captain=u.id;} // the last one aboard takes the helm: a spear, not a bow
- syncRiverboats(g); // everybody to a place on deck
- return ships;
+/** A fleet in a line abreast, room between the ships by their size, each with the crew of its time. */
+export function launchFleet(g:Game,team:number,kinds:readonly ShipKind[],at:{x:number;z:number},facing:number,raise:(hand:ReturnType<typeof shipHands>[number])=>Unit):Unit[]{
+ ensureNaval(g);const out:Unit[]=[],wide=kinds.map(k=>boatClass({planId:k}).beam*1.5+9),all=wide.reduce((a,b)=>a+b,0),row=Math.ceil(kinds.length/(all>150?2:1));
+ kinds.forEach((plan,i)=>{const r=Math.floor(i/row),mates=wide.slice(r*row,(r+1)*row),k=mates.slice(0,i%row).reduce((a,b)=>a+b,0)+wide[i]/2-mates.reduce((a,b)=>a+b,0)/2;
+  const spec=boatClass({planId:plan}),x=at.x+Math.cos(facing)*k-Math.sin(facing)*r*32,z=at.z-Math.sin(facing)*k-Math.cos(facing)*r*32,id=g.id();
+  const b:Riverboat={id,team,dock:id,x,z,y:g.waterAt(x,z)+.16,facing,hp:spec.maxHp,capacity:spec.seats,hullClass:planTemplate(plan)!.baseHull,planId:plan};(g.state.boats??=[]).push(b);
+  for(const hand of shipHands(plan)){const u=raise(hand);u.boat={id,phase:'aboard'};u.haulage='canoe';u.order='hold';u.x=u.tx=x;u.z=u.tz=z;u.y=b.y;u.facing=facing;b.captain=u.id;out.push(u);}});
+ syncRiverboats(g);return out;
 }

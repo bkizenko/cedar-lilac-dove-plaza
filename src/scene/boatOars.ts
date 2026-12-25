@@ -24,16 +24,22 @@ export function hullMatrix(out:THREE.Matrix4,x:number,y:number,z:number,facing:n
 /** Live boat pose for art: heel and yard trim from the real wind and its raised, drawing sail; bob from time. */
 export function liveBoatPose(g:Game,b:Riverboat){const rig=b.sailRig,raised=!!rig?.raised&&rig.condition>0,time=Number.isFinite(g.state.time)?g.state.time:0;if(!raised){const o=bob(time,b.id);return{heel:0,yaw:0,draws:false,y:o.y,pitch:o.pitch};}const w=sailingWind(g,b),t=sailTrim(b.facing,{toward:w.directionRadians,strength:w.strength,season:0,gale:w.gale},true),o=bob(time,b.id,w.strength);return{heel:t.heel,yaw:t.yaw,draws:t.draws,y:o.y,pitch:o.pitch};}
 /** World matrix of a live hull with heel, bob and pitch: shared by the hull, rig and oar layers so they move together. */
-export function liveHullMatrix(g:Game,b:Riverboat,out:THREE.Matrix4,lift=-.12){const p=liveBoatPose(g,b);return hullMatrix(out,b.x,g.waterAt(b.x,b.z)+lift+p.y,b.z,b.facing,p.heel,p.pitch);}
+export function liveHullMatrix(g:Game,b:Riverboat,out:THREE.Matrix4,lift=-.12){const p=liveBoatPose(g,b);let heel=p.heel,pitch=p.pitch,y=p.y;
+ // full of holes she lies lower and over to one side; sunk, she rolls and goes down by one end
+ if(b.planId){const way=b.id%2?1:-1,hurt=Math.max(0,.55-b.hp/boatClass(b).maxHp);heel+=way*hurt*.22;y-=hurt*.5;if(b.hp<=0&&b.sunkAt!==undefined){const t=Math.max(0,g.state.time-b.sunkAt)/SINK_SECONDS;heel+=way*t*.9;pitch+=(b.id%3?1:-1)*t*.55;y-=t*t*boatClass(b).length*.62;}}
+ return hullMatrix(out,b.x,g.waterAt(b.x,b.z)+lift+y,b.z,b.facing,heel,pitch);}
 /** Hull envelope used to lay out oars: a commissioned design's length and beam, else the base class. */
 export function hullEnvelope(g:Game,b:Riverboat){const v=(g.state as {naval?:{vessels?:{boatId:number;design:string}[]}}).naval?.vessels?.find(x=>x.boatId===b.id),d=v&&shipDesign(v.design);if(d)return{length:d.length,beam:d.beam,pairs:HULL_OAR_PAIRS[d.id]};const c=boatClass(b);return{length:c.length*.85,beam:c.beam*.8,pairs:undefined as number|undefined};}
 
+/** Seconds a stricken hull is seen to settle and go under. */
+export const SINK_SECONDS=16;
+export const goingDown=(g:Game,b:Riverboat)=>b.sunkAt!==undefined&&g.state.time>=b.sunkAt&&g.state.time-b.sunkAt<SINK_SECONDS;
 /** All vessel layers consume the same sight check. A remembered inlet cannot
  * reveal a live foreign crew through its hull, oars, sail or shadow. */
 export function visibleBoats(g:Game,out:Riverboat[]=[],view?:SceneResidency) {
   out.length=0;
   for(const b of g.state.boats??[]){
-    if(b.hp<=0||(b.team!==0&&!sailInSight(g,b)))continue;
+    if(b.hp<=0&&!goingDown(g,b)||(b.team!==0&&!sailInSight(g,b)))continue;
     if(view&&!view.effect(b.x,g.waterAt(b.x,b.z),b.z))continue;
     out.push(b);
   }
@@ -60,7 +66,7 @@ export class BoatOars{
  /** Live boats: oars out and pulling while the hull moves without a drawing sail; shipped (blades up) when it lies still. */
  private hm=new THREE.Matrix4();
  syncLive(g:Game,matrixOf:(b:Riverboat)=>THREE.Matrix4|null=b=>liveHullMatrix(g,b,this.hm),boats:readonly Riverboat[]=visibleBoats(g)){const t=g.state.time,seen=new Set<number>();
-  for(const b of boats){const hull=matrixOf(b);if(!hull)continue;seen.add(b.id);
+  for(const b of boats){if(b.hp<=0)continue;const hull=matrixOf(b);if(!hull)continue;seen.add(b.id);
    const prev=this.last.get(b.id),dt=prev?t-prev.t:0,speed=prev&&dt>1e-3?Math.hypot(b.x-prev.x,b.z-prev.z)/dt:prev?.pace??0,pace=Math.min(1,speed/3);
    if(!prev||dt>1e-3)this.last.set(b.id,{x:b.x,z:b.z,t,pace});
    const crewed=b.captain!==undefined,pose=liveBoatPose(g,b),moving=crewed&&pace>.05&&!pose.draws,env=hullEnvelope(g,b);

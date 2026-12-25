@@ -26,6 +26,8 @@ export type Cloud={x:number;y:number;z:number;dx:number;dz:number;at:number;size
 const clouds=new WeakMap<Game,Cloud[]>();
 /** For the picture: every cloud still in the air. */
 export function cloudsOf(g:Game):readonly Cloud[]{return clouds.get(g)??[];}
+/** Smoke and flash of a bigger muzzle, a ship's gun. */
+export function smokeAt(g:Game,p:{x:number;y:number;z:number},yaw:number,size:number){puff(g,{x:p.x-Math.sin(yaw)*1.2,y:p.y-1.35,z:p.z-Math.cos(yaw)*1.2} as Unit,{smoke:size} as Firearm,yaw);}
 function puff(g:Game,u:Unit,f:Firearm,yaw:number,flash=true){
  let l=clouds.get(g);if(!l)clouds.set(g,l=[]);const now=g.state.time;if(l.length&&(l[0].at>now||now-l[0].at>l[0].lasts))l.splice(0,l.length,...l.filter(c=>c.at<=now&&now-c.at<c.lasts));
  const dx=Math.sin(yaw),dz=Math.cos(yaw),wind=Math.max(.3,weatherFactors(g.state.weather).wind);

@@ -1,3 +1,5 @@
+import {noteSwing} from './strike';
+import {swingCue} from './fightCues';
 import {beginHullLossRecovery,hullLossRecoveryAI} from './hullLossRecovery';
 import {seaExplorationOwnsBoat} from './seaExplorationReservations';
 import {SAILING_RULES} from './sailingRules';
@@ -21,7 +23,7 @@ import {driftAt} from './riverCurrents';
 import {navalSpeedFactor} from './navalFleet';
 import {hullLimit} from './sea/harbour';
 import {freightLoads,tradeOfHull} from './shipHold';
-export type Riverboat={id:number;team:number;dock:number;x:number;y:number;z:number;facing:number;captain?:number;hp:number;capacity:number;hullClass?:NewBoatClass;exploration?:BoatExploration;sailRig?:import('./sailingRules').SailRig;/** Sectional hull plan id (src/game/ships, P5). Absent = the boat keeps its hullClass and behaves as before. */planId?:string;/** what she is out to do (sea/war.ts) */war?:import('./sea/war').WarOrder;/** how fiercely she burns */burning?:number;/** share of her oars still whole (absent = all) */oars?:number;/** goods taken from other ships, landed at her next harbour */prize?:import('./tradeByWater').HoldLot[]};
+export type Riverboat={id:number;team:number;dock:number;x:number;y:number;z:number;facing:number;captain?:number;hp:number;capacity:number;hullClass?:NewBoatClass;exploration?:BoatExploration;sailRig?:import('./sailingRules').SailRig;/** Sectional hull plan id (src/game/ships, P5). Absent = the boat keeps its hullClass and behaves as before. */planId?:string;/** what she is out to do (sea/war.ts) */war?:import('./sea/war').WarOrder;/** how her captain is told to fight; left out, as she is built */way?:'ram'|'board'|'fire';/** when she went down: seen for a while as she settles */sunkAt?:number;/** how fiercely she burns */burning?:number;/** share of her oars still whole (absent = all) */oars?:number;/** goods taken from other ships, landed at her next harbour */prize?:import('./tradeByWater').HoldLot[]};
 export const BOAT_COST={wood:BOAT_CLASSES.riverboat.wood,stone:BOAT_CLASSES.riverboat.stone,seconds:BOAT_CLASSES.riverboat.seconds,seats:BOAT_CLASSES.riverboat.seats};
 // Gameplay tuning for more thrust with diminishing gains as resistance rises.
 export const ROWING_CREW_EXPONENT = 0.12;
@@ -219,7 +221,7 @@ export function syncRiverboats(g:Game,dt=0){
  for(const b of g.state.boats||[]){
   const aboard=boatCrew(g,b.id).filter(u=>u.boat?.phase==='aboard');
   let captain=aboard.find(u=>u.id===b.captain&&u.team===b.team&&canRowRiverboat(g,u));
-  if(!captain){captain=aboard.find(u=>u.team===b.team&&canRowRiverboat(g,u));if(captain){b.captain=captain.id;captain.order='hold';}}
+  if(!captain){captain=aboard.find(u=>u.team===b.team&&canRowRiverboat(g,u));if(captain){b.captain=captain.id;if(b.planId){captain.x=b.x;captain.z=b.z;captain.y=b.y;captain.facing=b.facing;}captain.order='hold';}}
   if(captain){b.x=captain.x;b.z=captain.z;b.facing=captain.facing;}
   else {delete b.captain;if(!boatCrew(g,b.id).some(u=>u.boat?.phase==='boarding'))delete b.exploration;}
   applyBoatDrift(g,b,dt,captain);
@@ -232,6 +234,17 @@ export function syncRiverboats(g:Game,dt=0){
    const offset=(i-2)*.8;if(b.hullClass){const k=seat++,side=b.hullClass==='scoutCanoe'?0:(k%2?1:-1)*.8,z=b.hullClass==='scoutCanoe'?-1.2:(Math.floor(k/2)-1.5)*1.2;u.x=b.x+Math.cos(b.facing)*side+Math.sin(b.facing)*z;u.z=b.z-Math.sin(b.facing)*side+Math.cos(b.facing)*z;}else{u.x=b.x+Math.sin(b.facing)*offset;u.z=b.z+Math.cos(b.facing)*offset;}u.y=b.y;u.facing=b.facing;u.vx=0;u.vz=0;
   }
  }
+ for(const x of (g.state.naval as {boardings?:{attackerBoat:number;targetBoat:number;seconds:number}[]}|undefined)?.boardings??[]){const a=g.state.boats?.find(b=>b.id===x.attackerBoat&&b.hp>0),t=g.state.boats?.find(b=>b.id===x.targetBoat&&b.hp>0);if(a&&t)meetOnDeck(g,a,t,x.seconds);}
+}
+
+/** While two ships are fast to each other the boldest of the one go over the rail and stand man against man with the other's crew on her deck. */
+export function meetOnDeck(g:Game,a:Riverboat,t:Riverboat,seconds:number){
+ if(seconds<1.4)return;const over=boatCrew(g,a.id).filter(u=>u.boat?.phase==='aboard'&&u.id!==a.captain&&u.range<8),foe=boatCrew(g,t.id).filter(u=>u.boat?.phase==='aboard'&&u.id!==t.captain);
+ const s=Math.sin(t.facing),c=Math.cos(t.facing),l=boatClass(t).length,w=boatClass(t).beam,side=(a.x-t.x)*c-(a.z-t.z)*s>=0?1:-1,n=Math.min(over.length,Math.floor(l/1.15),2+Math.floor(seconds*1.2)),half=Math.min(.75,w*.2);
+ for(let i=0;i<n;i++){const z=((i%2?1:-1)*Math.ceil(i/2))*1.1,u=over[i],e=foe[i];
+  u.x=t.x+s*z+c*side*half;u.z=t.z+c*z-s*side*half;u.y=t.y+.1;u.facing=Math.atan2(-c*side,s*side);
+  if(e){e.x=t.x+s*z-c*side*half;e.z=t.z+c*z+s*side*half;e.y=t.y+.1;e.facing=u.facing+Math.PI;}
+  for(const q of e?[u,e]:[u])if(Math.floor((g.state.time+q.id*.37)/1.15)!==Math.floor((g.state.time-.1+q.id*.37)/1.15)){noteSwing(g,q);swingCue(g,q);}}
 }
 
 /** Service works on the same owned hull at this actual shore workplace. */

@@ -5,7 +5,7 @@ import type {Building,Unit} from '../types';
 import {boardRiverboat,commandRiverboat,riverboatDestination,type Riverboat} from '../boats';
 import {attackBoat,designOfBoat} from '../navalFleet';
 import {tradeOfHull} from '../shipHold';
-import {foes,goHome} from './war';
+import {foes,goHome,waysOf} from './war';
 import {sailInSight} from './sight';
 
 type P={x:number;z:number};
@@ -60,3 +60,10 @@ export function shipsAssault(g:Game,ships:readonly Riverboat[],target?:Unit|Buil
 }
 /** Break off and make for our own harbour. */
 export function shipsHome(g:Game,ships:readonly Riverboat[]):number{let n=0;for(const b of ships)if(b.captain!==undefined){goHome(g,b);n++;}return n;}
+/** How they are to fight. Whoever has no enemy yet takes the nearest. Told twice, the captains do as they think best again. */
+export function shipsWay(g:Game,ships:readonly Riverboat[],way:'ram'|'board'|'fire'){
+ const able=ships.filter(b=>waysOf(g,b).includes(way)),off=able.length>0&&able.every(b=>b.way===way);for(const b of able)if(off)delete b.way;else b.way=way;
+ if(!off)for(const b of able)if(b.war?.kind!=='hunt')shipsAssault(g,[b]);
+}
+/** A whole ship is picked with everybody on her. */
+export function pickShips(g:Game,ids:readonly number[],add=false){if(!add)g.clearSelect();const want=new Set(ids);for(const u of g.state.units)if(u.team===0&&u.hp>0&&u.boat?.phase==='aboard'&&want.has(u.boat.id))u.selected=true;}

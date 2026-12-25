@@ -211,6 +211,10 @@ function tickBoardings(g:Game,dt:number){
    // Capture: the hull and one real boarder move; no free crew, no free ship.
    const dock=g.state.buildings.filter(d=>d.team===a.team&&d.type==='dock'&&d.hp>0&&g.finished(d)).sort((p,q)=>dist(p,t)-dist(q,t)||p.id-q.id)[0];
    const prize=att.filter(u=>u.id!==a.captain).sort((p,q)=>(q.combatXP||0)-(p.combatXP||0)||p.id-q.id)[0]??att[0];
+   if(g.fieldOnly&&prize){ // no harbours on a battle field: part of the crew stays aboard and fights her on
+    if(prize.id===a.captain)delete a.captain;const over=att.filter(u=>u.id!==a.captain).slice(0,Math.max(1,Math.floor(att.length*.4)));if(!over.includes(prize))over.push(prize);const was=t.team;t.team=a.team;delete t.war;delete t.way;delete t.burning;t.captain=prize.id;
+    for(const u of over){u.boat={id:t.id,phase:'aboard'};u.x=t.x;u.z=t.z;u.y=t.y;u.facing=t.facing;}if(a.team!==0)t.war={v:1,kind:'hunt',target:-1,until:g.state.time+900,own:true};
+    noteEvent(g,{kind:'capture',team:a.team,other:was,text:`${ad.name} takes a ${td.name} as a prize`});end();continue;}
    if(!dock||!prize){t.hp=0;noteEvent(g,{kind:'sunk',team:a.team,other:t.team,text:'The prize is scuttled; there is no harbour to take her to'});end();continue;}
    if(prize.id===a.captain)delete a.captain;
    const oldTeam=t.team;t.team=a.team;t.dock=dock.id;t.captain=prize.id;prize.boat={id:t.id,phase:'aboard'};prize.x=t.x;prize.z=t.z;

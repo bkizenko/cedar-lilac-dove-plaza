@@ -8,7 +8,7 @@ import {commandRiverboat,landRiverboat,riverboatDestination,riverboatWaterPoint}
 import {boatClass} from '../boatClasses';
 import {beginBoarding,boardingIssue,designOfBoat} from '../navalFleet';
 import {ensureNaval,noteEvent,navalState,vesselOf} from '../navalPorts';
-import {designStrength,navalMatchup} from '../navalClasses';
+import {designStrength} from '../navalClasses';
 import {beginHullLossRecovery} from '../hullLossRecovery';
 import {planTemplate} from '../ships/sections';
 import {addStock,type GoodKind} from '../tradeNeeds';
@@ -18,6 +18,7 @@ import {registerStateSanitizer} from '../extensions';
 import {wreck} from '../eras/strikes';
 import {dockAt,docksOf} from './harbour';
 import {sailInSight} from './sight';
+import {batteryOf,flySeaShots,salvo} from './gunnery';
 
 type P={x:number;z:number};
 export type WarOrder={v:1;/** hunt: until she is sunk, taken or safe. guard: stay by a ship of ours. hold: lie off a harbour and let nothing pass. home: back to the quay. land: put an army ashore. wait: lie on that beach for them */kind:'hunt'|'guard'|'hold'|'home'|'land'|'wait';target?:number;x?:number;z?:number;/** dry ground to step onto */lx?:number;lz?:number;/** when the army was called back */called?:number;until:number;/** the player's own order: nothing else changes it */own?:true};
@@ -38,19 +39,19 @@ export function seaThreat(g:Game,b:Riverboat):Riverboat|undefined{
  const c=crews(g),mine=shipMight(g,b,c.get(b.id)??[])+(g.state.boats??[]).filter(o=>o!==b&&o.team===b.team&&o.hp>0&&dist(o,b)<40).reduce((n,o)=>n+shipMight(g,o,c.get(o.id)??[]),0);
  return (g.state.boats??[]).find(o=>o.hp>0&&foes(g,o.team,b.team)&&dist(o,b)<=R.fear&&(c.get(o.id)??[]).filter(fighter).length>=2&&shipMight(g,o,c.get(o.id)??[])>mine*1.25);
 }
-type Mem={state:object;at:number;steer:Map<number,number>;guns:Map<number,number>;wait:Map<number,number>;swing:Map<number,{target:number;until:number}>;/** ships with an enemy about them, and until when */close:Map<number,number>};
+type Mem={state:object;at:number;steer:Map<number,number>;guns:Map<number,number>;wait:Map<number,number>;swing:Map<number,{target:number;until:number}>;/** ships with an enemy about them, and until when */close:Map<number,number>;/** hulls that were above water a moment ago */afloat:Set<number>};
 const mems=new WeakMap<Game,Mem>();
-const mem=(g:Game)=>{let m=mems.get(g);if(!m||m.state!==g.state||g.state.time<m.at-1)mems.set(g,m={state:g.state,at:g.state.time-R.stepSeconds,steer:new Map(),guns:new Map(),wait:new Map(),swing:new Map(),close:new Map()});return m;};
+const mem=(g:Game)=>{let m=mems.get(g);if(!m||m.state!==g.state||g.state.time<m.at-1)mems.set(g,m={state:g.state,at:g.state.time-R.stepSeconds,steer:new Map(),guns:new Map(),wait:new Map(),swing:new Map(),close:new Map(),afloat:new Set()});return m;};
 /** In a fight a ship is turned, backed and held, not driven: about half the pace of a voyage. The same for hunter and hunted. */
 export const fightPace=(g:Game,b:{id:number})=>(mems.get(g)?.close.get(b.id)??-1)>g.state.time?R.fightPace:1;
 export function tickSeaWar(g:Game){
- const boats=g.state.boats;if(!boats?.length)return;const m=mem(g),now=g.state.time;if(now-m.at<R.stepSeconds)return;const dt=Math.min(2,now-m.at);m.at=now;
- for(const b of boats){if(b.burning)burn(g,b,dt);if(b.oars!==undefined){b.oars+=dt/R.oarSeconds*(b.captain===undefined?4:1);if(b.oars>=1)delete b.oars;}}
+ const boats=g.state.boats;if(!boats?.length)return;flySeaShots(g);const m=mem(g),now=g.state.time;if(now-m.at<R.stepSeconds)return;const dt=Math.min(2,now-m.at);m.at=now;
+ for(const b of boats){if(b.hp<=0){if(m.afloat.delete(b.id)){b.sunkAt=now;delete b.war;if(sailInSight(g,b))g.onSfx('collapse',b);}}else m.afloat.add(b.id);if(b.burning)burn(g,b,dt);if(b.oars!==undefined){b.oars+=dt/R.oarSeconds*(b.captain===undefined?4:1);if(b.oars>=1)delete b.oars;}}
  unloadPrizes(g);
  const crew=crews(g);if(crew.size<1)return;
  const afloat=boats.filter(b=>b.hp>0&&crew.has(b.id)),teams=new Set(afloat.map(b=>b.team));if(teams.size<2&&!afloat.some(b=>b.war))return;
  for(const b of afloat){const men=crew.get(b.id)!;
-  let near:Riverboat|undefined,nd:number=R.gunReach;for(const o of boats)if(o.hp>0&&o.team!==b.team&&crew.has(o.id)&&foes(g,b.team,o.team)){const d=dist(o,b);if(d<nd&&(b.team!==0||sailInSight(g,o))){nd=d;near=o;}}
+  let near:Riverboat|undefined,nd:number=Math.max(R.gunReach,batteryOf(b)?.reach??0);for(const o of boats)if(o.hp>0&&o.team!==b.team&&crew.has(o.id)&&foes(g,b.team,o.team)){const d=dist(o,b);if(d<nd&&(b.team!==0||sailInSight(g,o))){nd=d;near=o;}}
   if(near)m.close.set(b.id,now+3);order(g,b,men,near,nd,crew,m);shoot(g,b,men,near,nd,crew,m,dt);}
 }
 function order(g:Game,b:Riverboat,men:Unit[],near:Riverboat|undefined,nd:number,crew:Map<number,Unit[]>,m:Mem){
@@ -90,21 +91,25 @@ export function goHome(g:Game,b:Riverboat){
  if(!dock){delete b.war;return;}b.war={v:1,kind:'home',until:g.state.time+900};const at=riverboatWaterPoint(g,dock.x,dock.z);if(!at){delete b.war;return;}
  if(dist(b,at)<5){delete b.war;if(b.team!==0||g.state.autoWorkEnabled)landRiverboat(g,b.id,undefined);else{cap.order='hold';}return;}to(g,b,cap,at.x,at.z);
 }
+const has=(b:Riverboat,part:string)=>!!planTemplate(b.planId??'')?.sections.includes(part);
+/** What this ship can be told to do. */
+export const waysOf=(g:Game,b:Riverboat):('ram'|'board'|'fire')[]=>{const d=designOfBoat(g,b.id);return[...(d.ram>=1?['ram' as const]:[]),...(batteryOf(b)?.kind==='shell'?[]:['board' as const]),'fire' as const];};
 function engage(g:Game,b:Riverboat,men:Unit[],t:Riverboat,them:Unit[]){
- const d=designOfBoat(g,b.id),cap=men.find(u=>u.id===b.captain)!,range=dist(b,t),guns=hasGuns(b),dx=(t.x-b.x)/Math.max(1,range),dz=(t.z-b.z)/Math.max(1,range);
- if(d.ram>=1&&them.length&&range>4){
+ const d=designOfBoat(g,b.id),cap=men.find(u=>u.id===b.captain)!,range=dist(b,t),w=batteryOf(b),dx=(t.x-b.x)/Math.max(1,range),dz=(t.z-b.z)/Math.max(1,range),way=b.way;
+ if(d.ram>=1&&them.length&&range>4&&(way===undefined||way==='ram')){
   // The beak is for her side. From ahead or astern the helmsman first goes round to lie beside her, then turns in and runs through.
   const side=Math.abs(Math.sin(Math.atan2(dx,dz)-t.facing)),m=mem(g).swing,s=m.get(b.id),now=g.state.time;
   if(side<.6&&range>12&&range<70&&!(s&&s.target===t.id&&s.until<=now)){if(!s||s.target!==t.id)m.set(b.id,{target:t.id,until:now+R.swingSeconds});const px=Math.cos(t.facing),pz=-Math.sin(t.facing),k=(b.x-t.x)*px+(b.z-t.z)*pz<0?-1:1;to(g,b,cap,t.x+px*k*R.abeam,t.z+pz*k*R.abeam);return;}
   if(s&&s.until<=now-R.swingSeconds)m.delete(b.id);to(g,b,cap,t.x+dx*9,t.z+dz*9);return;}
  const td=designOfBoat(g,t.id),board=men.filter(fighter).length*Math.max(.3,designStrength(d,'boarding',men.length)),repel=them.reduce((n,u)=>n+(fighter(u)?1:.35),0)*Math.max(.3,designStrength(td,'boarding',them.length)+.2);
- const shooters=men.filter(u=>u.range>4).length;
- const engines=!guns&&hasEngines(b)&&board<repel*1.5;
- if((guns||engines)&&t.hp>boatClass(t).maxHp*.3||shooters>=3&&board<repel*1.2){const want=guns?R.gunStandOff:engines?R.engineStandOff:R.standOff;if(range>want+6)to(g,b,cap,t.x-dx*want,t.z-dz*want);else if(range<want-8)to(g,b,cap,b.x-dx*14,b.z-dz*14);else{cap.order='hold';b.facing=Math.atan2(dx,dz)+Math.PI/2;cap.facing=b.facing;}return;}
+ const shooters=men.filter(u=>u.range>4).length,off=way==='fire'||way===undefined&&(w?t.hp>boatClass(t).maxHp*.3||w.kind==='shell':!has(b,'fighting.plank')&&shooters>=men.length*.3&&board<repel*1.2);
+ if(off&&(w||shooters)){const want=w?w.stand:R.standOff,ram=batteryOf(b)?.side;if(range>want+6)to(g,b,cap,t.x-dx*want,t.z-dz*want);else if(range<want-14)to(g,b,cap,b.x-dx*14,b.z-dz*14);
+  // guns along the side: she sails on across the enemy's front instead of lying still
+  else if(ram){const across=Math.cos(b.facing)*dz+Math.sin(b.facing)*dx,turn=Math.sin(b.facing-Math.atan2(dx,dz))>=0?1:-1;if(cap.order!=='move'||Math.abs(across)>.75)to(g,b,cap,b.x+dz*turn*30+dx*(range-want)*.4,b.z-dx*turn*30+dz*(range-want)*.4);}
+  else{cap.order='hold';b.facing=Math.atan2(dx,dz)+Math.PI/2;cap.facing=b.facing;}return;}
  const why=boardingIssue(g,b.id,t.id,b.team);if(!why){ensureNaval(g);beginBoarding(g,b.id,t.id,b.team);return;}
  to(g,b,cap,t.x,t.z);
 }
-const has=(b:Riverboat,part:string)=>!!planTemplate(b.planId??'')?.sections.includes(part),hasGuns=(b:Riverboat)=>has(b,'fighting.guns'),hasEngines=(b:Riverboat)=>has(b,'fighting.engines');
 /** Guns stand along the sides: she must lie with her side to the mark. Lying still she is turned; under way she fires only at what is abeam. */
 function broadsideOn(g:Game,b:Riverboat,p:P,men:Unit[]):boolean{const a=Math.atan2(p.x-b.x,p.z-b.z);if(Math.abs(Math.sin(a-b.facing))>.55)return true;const cap=men.find(u=>u.id===b.captain);if(!cap||cap.order==='move')return false;b.facing=a+Math.PI/2;cap.facing=b.facing;return true;}
 function shoot(g:Game,b:Riverboat,men:Unit[],near:Riverboat|undefined,nd:number,crew:Map<number,Unit[]>,m:Mem,dt:number){
@@ -115,17 +120,12 @@ function shoot(g:Game,b:Riverboat,men:Unit[],near:Riverboat|undefined,nd:number,
    const mark=marks[(u.id+Math.floor(now/R.loose))%marks.length];if(!mark||mark.hp<=0)continue;u.cd=R.loose*(.85+((u.id*37)%10)/33);g.fireArrow(u,mark);
    if((g.tribe(b.team)?.age??0)>=R.fireAge&&!near.burning&&roll(g,u.id)<R.fireChance*(g.state.weather==='rain'||g.state.weather==='storm'?.15:1)){near.burning=1;noteEvent(g,{kind:'ram',team:b.team,other:near.team,text:'Fire arrows set a ship alight'});if(near.team===0)g.banner('One of our ships is on fire',5);}}
  }
- if(hasEngines(b)&&near&&nd<=R.engineReach&&(m.guns.get(b.id)??0)<=now){engineShot(g,b,men,near,crew.get(near.id)!);m.guns.set(b.id,now+R.engineSeconds);return;}
- if(!hasGuns(b)||(m.guns.get(b.id)??0)>now)return;
- const it=g.tribe(b.team).items,powder=b.team===3||(it?.gunpowder??0)>=1;if(!powder)return;
- let shot=false;if(near&&nd<=R.gunReach&&broadsideOn(g,b,near,men)){const d=designOfBoat(g,b.id),t=designOfBoat(g,near.id),k=navalMatchup(d,t,'missile').multiplier;near.hp=Math.max(0,near.hp-R.ball*d.missiles*k*t.armour*(1-.4*nd/R.gunReach));const men2=crew.get(near.id)!;for(const u of men2)if(roll(g,u.id+7)<.18)g.applyCombatDamage(b.team,u,26,b.captain??men[0].id);shot=true;}
- else{const s=g.state.buildings.filter(s=>s.hp>0&&s.team!==b.team&&foes(g,b.team,s.team)&&(b.war?.kind==='hold'||b.war?.own||s.type==='watchtower'||s.type==='keep')&&dist(s,b)<=R.gunReach*.8).sort((p,q)=>dist(p,b)-dist(q,b))[0];if(s&&broadsideOn(g,b,s,men)){wreck(g,s,R.shoreGun*designOfBoat(g,b.id).missiles,'ships’ guns brought it down');shot=true;}}
- if(shot){m.guns.set(b.id,now+R.broadside);if(b.team!==3&&it)it.gunpowder=(it.gunpowder??0)-1;if(sailInSight(g,b))g.onSfx('collapse',b);}
-}
-/** Catapults on the deck: bolts for the men, stones for the hull (Diodorus 20.49). A few hands work each. */
-function engineShot(g:Game,b:Riverboat,men:Unit[],t:Riverboat,them:Unit[]){
- const d=designOfBoat(g,b.id),td=designOfBoat(g,t.id),by=b.captain??men[0].id;t.hp=Math.max(0,t.hp-R.engineHull*d.missiles*td.armour);
- const mark=them[Math.floor(roll(g,b.id+3)*them.length)];if(mark&&roll(g,b.id+11)<.6)g.applyCombatDamage(b.team,mark,R.engineBolt,by);if(sailInSight(g,b))g.onSfx('collapse',b);
+ const w=batteryOf(b);if(!w||(m.guns.get(b.id)??0)>now)return;
+ const it=g.tribe(b.team).items;if(w.powder>0&&b.team!==3&&(it?.gunpowder??0)<w.powder)return;const alongside=(x:Riverboat)=>navalState(g)?.boardings.some(q=>q.attackerBoat===b.id&&q.targetBoat===x.id||q.attackerBoat===x.id&&q.targetBoat===b.id);
+ let shot=false;const mark=near&&nd<=w.reach&&!alongside(near)?near:undefined;
+ if(mark&&(!w.side||broadsideOn(g,b,mark,men))){salvo(g,b,men,mark);shot=true;}
+ else if(!mark&&w.powder>0){const s=g.state.buildings.filter(s=>s.hp>0&&s.team!==b.team&&foes(g,b.team,s.team)&&(b.war?.kind==='hold'||b.war?.own||s.type==='watchtower'||s.type==='keep')&&dist(s,b)<=w.reach*.8).sort((p,q)=>dist(p,b)-dist(q,b))[0];if(s&&(!w.side||broadsideOn(g,b,s,men))){wreck(g,s,R.shoreGun*designOfBoat(g,b.id).missiles,'ships’ guns brought it down');shot=true;if(sailInSight(g,b))g.onSfx('collapse',b);}}
+ if(shot){m.guns.set(b.id,now+w.seconds*(.9+((b.id*37)%10)/50));if(b.team!==3&&it&&w.powder)it.gunpowder=(it.gunpowder??0)-w.powder;}
 }
 const roll=(g:Game,k:number)=>{let h=(Math.imul(Math.floor(g.state.time*2)+k*131,0x9e3779b1)^g.state.seed)>>>0;h=Math.imul(h^(h>>>15),0x2c1b3c6d)>>>0;return((h^(h>>>13))>>>0)/4294967296;};
 /** Timber, pitch and sail burn; hands with buckets can save her. */
@@ -150,6 +150,7 @@ function unloadPrizes(g:Game){for(const b of g.state.boats!){if(!b.prize?.length
 /** Orders that no longer make sense are dropped; the ship itself is never lost over one. */
 registerStateSanitizer('sea:orders',(s:GameState)=>{if(!Array.isArray(s.boats))return;const num=(n:unknown)=>typeof n==='number'&&Number.isFinite(n);for(const b of s.boats){if(!b||typeof b!=='object')continue;const w=b.war;
  if(w!==undefined&&(!w||typeof w!=='object'||w.v!==1||!['hunt','guard','hold','home','land','wait'].includes(w.kind)||!num(w.until)||w.target!==undefined&&!Number.isSafeInteger(w.target)||w.x!==undefined&&!num(w.x)||w.z!==undefined&&!num(w.z)))delete b.war;
+ if(b.way!==undefined&&!['ram','board','fire'].includes(b.way))delete b.way;if(b.sunkAt!==undefined&&!num(b.sunkAt))delete b.sunkAt;
  if(b.oars!==undefined&&(!num(b.oars)||b.oars<0||b.oars>=1))delete b.oars;
  if(b.burning!==undefined&&(!num(b.burning)||b.burning<=0||b.burning>10))delete b.burning;
  if(b.prize!==undefined&&(!Array.isArray(b.prize)||b.prize.length>16||b.prize.some(l=>!l||typeof l.kind!=='string'||!num(l.amount)||l.amount<0||l.amount>1e6)))delete b.prize;}});
