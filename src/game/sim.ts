@@ -1274,7 +1274,7 @@ export class Game {
       if (type === "worker") u.speed *= 1.1;
       if (type === "archer") u.range += 2;
     }
-    if(SHIELD_BEARERS.has(type)||team===3&&type==='spearman'&&u.id%5<3)u.shield={kind:shieldOfAge(this.tribe(team)?.age??0),condition:1};
+    if(SHIELD_BEARERS.has(type)||team===3&&type==='spearman'&&u.id%5<2)u.shield={kind:shieldOfAge(this.tribe(team)?.age??0),condition:1};
     if(team!==3)u.homeHall=residentHall(this,u);
     u.name=citizenName(this.state.seed,u.id,team);
     this.state.units.push(u);
