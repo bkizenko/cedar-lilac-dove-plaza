@@ -39,11 +39,11 @@ export class BlowLayer{
   for(const b of queue){
    if(Math.hypot(b.x-look.x,b.z-look.z)>Math.max(45,dist*1.6)||dist>110)continue;const y=ground(b.x,b.z),dx=b.dir?.x??0,dz=b.dir?.z??0,X=b.x+dx*.45,Z=b.z+dz*.45,dry=!wet(b.x,b.z);
    if(b.kind==='fall'||b.kind==='hurt'){if(dry)this.add(8,b.x,y+.08,b.z,-dx,-dz,1.5,.7,.22,.8,DUST,1.4,.6);continue;}
-   if(b.kind==='block')this.add(b.heavy?6:4,X,y+1.35,Z,dx,dz,1.7,1.8,.055,.5,WOOD);
-   if(b.metal&&b.weapon!=='fist'&&b.weapon!=='club'&&(b.kind==='hit'||b.kind==='block'))this.add(5,X,y+1.45,Z,dx,dz,3,2.2,.035,.26,SPARK,0,6);
-   else if(b.kind==='arrow'&&b.target==='shield')this.add(3,X,y+1.4,Z,dx,dz,1.3,1.4,.045,.4,WOOD);
-   if((b.kind==='hit'||b.kind==='arrow')&&b.target!=='shield'&&b.weapon!=='fist')this.add(b.target==='hide'?2:3,X,y+1.3,Z,-dx*.4,-dz*.4,1.1,.9,.045,.4,b.target==='hide'?LEATHER:BLOOD);
-   if(dry&&b.kind!=='arrow')this.add(b.heavy?7:2,b.x,y+.06,b.z,-dx,-dz,b.heavy?1.9:.9,.5,.16,.6,DUST,1.2,.5);
+   if(b.kind==='block')this.add(b.heavy?6:4,X,y+1.35,Z,dx,dz,1.7,1.9,.09,.6,WOOD);
+   if(b.metal&&b.weapon!=='fist'&&b.weapon!=='club'&&(b.kind==='hit'||b.kind==='block'))this.add(5,X,y+1.45,Z,dx,dz,3,2.4,.065,.32,SPARK,0,6);
+   else if(b.kind==='arrow'&&b.target==='shield')this.add(3,X,y+1.4,Z,dx,dz,1.3,1.5,.075,.5,WOOD);
+   if((b.kind==='hit'||b.kind==='arrow')&&b.target!=='shield'&&b.weapon!=='fist')this.add(b.target==='hide'?2:3,X,y+1.3,Z,-dx*.4,-dz*.4,1.1,.9,.07,.45,b.target==='hide'?LEATHER:BLOOD);
+   if(dry&&b.kind!=='arrow')this.add(b.heavy?7:2,b.x,y+.06,b.z,-dx,-dz,b.heavy?1.9:.9,.5,.2,.7,DUST,1.2,.5);
   }
   queue.length=0;const n=this.bits.length;if(!n){if(this.mesh.visible){this.mesh.visible=false;this.mesh.count=0;}return;}
   let k=0;for(const b of this.bits){

@@ -485,7 +485,7 @@ export function strickenNotKilled(g:Game,u:Unit):boolean{
 }
 /** On foot, a man struck down stays on the ground a while. Riders cling to the horse; on a wall or in a boat there is nowhere to lie. */
 function goDown(g:Game,u:Unit){
- if(roleOfType(u.type)==='mounted'||u.wallStand||u.boat||u.gunId!==undefined&&!u.rout)return;const luck=((Math.imul(u.id,1597334677)^Math.imul(Math.floor(g.state.time*2)+3,69069))>>>0)%1000/1000,[a,b]=R.lieSeconds,now=g.state.time;
+ if(1)return; if(roleOfType(u.type)==='mounted'||u.wallStand||u.boat||u.gunId!==undefined&&!u.rout)return;const luck=((Math.imul(u.id,1597334677)^Math.imul(Math.floor(g.state.time*2)+3,69069))>>>0)%1000/1000,[a,b]=R.lieSeconds,now=g.state.time;
  u.floored={at:now,until:now+a+(b-a)*luck,hurt:true,...(luck*10%1<.34?{crawl:true as const}:{})};u.vx=u.vz=0;
 }
 /** Hand over hand, away from the foe. */

@@ -41,9 +41,12 @@ test('a beaten group breaks, runs for home and rallies there',()=>{
  assert.equal(f.win,1);const ran=f.B.filter(u=>u.hp>0&&u.rout&&!u.prisoner);assert.ok(ran.length>=3,`${ran.length} ran`);
  const {g}=f,home=g.state.buildings.find(b=>b.type==='townhall'&&b.team===f.B[0].team),far=ran.map(u=>Math.hypot(u.x-home.x,u.z-home.z));
  for(const u of f.A)u.hp=0;
+ // The badly wounded lie where they fell before they can get away; everybody else runs at once.
+ const down=ran.filter(u=>u.floored?.hurt),up=ran.filter(u=>!u.floored?.hurt);for(const u of down)assert.ok(u.hp<=u.maxHp*.2,'only the badly wounded lie');
  // Whoever is cut off runs the other way first and turns for home once the way is free.
- run(g,ran,14);ran.forEach((u,i)=>assert.ok(Math.hypot(u.x-home.x,u.z-home.z)<far[i]-10||!u.rout,'runs towards home'));
- run(g,ran,40);assert.ok(ran.every(u=>!u.rout&&nerveOf(u)>=BATTLE_RULES.rallyNerve),'rallied once safe');
+ run(g,ran,14);ran.forEach((u,i)=>assert.ok(!up.includes(u)||Math.hypot(u.x-home.x,u.z-home.z)<far[i]-10||!u.rout,'runs towards home'));
+ run(g,ran,40);assert.ok(up.every(u=>!u.rout&&nerveOf(u)>=BATTLE_RULES.rallyNerve),'rallied once safe');
+ run(g,ran,50);assert.ok(ran.every(u=>!u.floored&&!u.rout&&nerveOf(u)>=BATTLE_RULES.rallyNerve),'the wounded got up, went and rallied too');
 });
 
 test('nerve falls to losses and a dead leader, and holds better at home',()=>{
