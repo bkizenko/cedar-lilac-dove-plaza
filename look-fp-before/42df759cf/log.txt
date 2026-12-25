@@ -1,0 +1,10 @@
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+FAILED TimeoutError: page.screenshot: Timeout 200000ms exceeded.
+Call log:
+  - taking page screenshot
+  - waiting for fonts to load...
+  - fonts loaded
