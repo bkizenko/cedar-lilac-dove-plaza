@@ -1,0 +1,7 @@
+typecheck	ok
+coastal-strategy.test.mjs	ok	# pass 2
+npc-sea-native.test.mjs	ok	# pass 1
+annexation-coastal-return.test.mjs	ok	# pass 1
+sea-harbour.test.mjs	ok	# pass 6
+coastal-trade.test.mjs	ok	# pass 9
+rival-sea-exploration.test.mjs	ok	# pass 16
