@@ -100,9 +100,9 @@ function finish(g:Game,u:Unit){
  const foe=nearbyThreat(g,u);
  if(foe){g.observeDefenseWait?.(u,'danger',store,foe);return false;}
  const observed=g.observeDefenseKit?.('return',u,store);
- // A barracks accepts the spear, but the finished parcel still belongs to
- // the maker until they can physically reach a supply cache.
- if(store.kind==='building'&&store.type==='barracks'&&u.productionProjectId!==undefined){
+ // Weapon return leaves workshop goods with the maker. The cache can
+ // change hands or become unreachable before the next production update.
+ if(u.productionProjectId!==undefined){
   const batch=g.state.production?.projects.find(p=>p.id===u.productionProjectId&&p.actorId===u.id&&p.team===u.team);
   if(batch&&(batch.phase==='returning'||batch.phase==='paused'&&batch.resumePhase==='returning'))batch.requiresSupplyDelivery=true;
  }
