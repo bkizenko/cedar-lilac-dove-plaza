@@ -1,0 +1,21 @@
+typecheck	ok
+minimap-model.test.mjs	ok	# pass 7
+newcomer-first.test.mjs	ok	# pass 4
+soldier-controls.test.mjs	ok	# pass 7
+minimap-pixels.test.mjs	ok	# pass 2
+quiet-hud.test.mjs	ok	# pass 4
+minimap-static-terrain-cache.test.mjs	ok	# pass 7
+moment-feed.test.mjs	ok	# pass 7
+battle-field.test.mjs	ok	# pass 11
+compact-hud.test.mjs	ok	# pass 5
+hearth-glance-ui.test.mjs	ok	# pass 9
+quick-deals.test.mjs	ok	# pass 4
+critical-notice.test.mjs	ok	# pass 4
+placement-fixes.test.mjs	ok	# pass 14
+discovery.test.mjs	ok	# pass 6
+hud-docks-layout.test.mjs	ok	# pass 8
+civ-theme.test.mjs	ok	# pass 7
+start-options.test.mjs	ok	# pass 7
+placement-undo.test.mjs	ok	# pass 3
+foragers.test.mjs	ok	# pass 16
+raider-bands.test.mjs	ok	# pass 18
