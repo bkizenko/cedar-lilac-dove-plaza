@@ -98,7 +98,8 @@ function carryPlan(g:Game,c:InvasionCampaign,hall:Building,free:readonly Unit[],
  const now=g.state.time,since=now-(c.planAt??now),camp=c.camp!;
  switch(c.plan){
   case 'night':return !g.isNight()&&since<TACTICS.dark+20;
-  case 'ring':{ring(g,free,hall,r);const out=there.filter(o=>dist(o,hall)>r-14);if(out.length>=4){const at=heartOfHost(out);sendAll(g,free.filter(u=>dist(u,at)<60),at,'attackmove','Throwing them back');}return since<TACTICS.ringSeconds;}
+  case 'ring':{const works=g.state.siege?.devices.some(d=>d.team===c.team&&d.phase==='building'&&!!d.site&&dist(d.site,camp)<30)??false,smiths=works?[...free].sort((a,b)=>Number(b.range<8)-Number(a.range<8)||a.id-b.id).slice(0,Math.max(3,Math.ceil(free.length*.4))):[],at=new Set(smiths.map(u=>u.id));
+   if(smiths.length)sendAll(g,smiths,camp,'move','Making engines at the camp',hall);ring(g,free.filter(u=>!at.has(u.id)),hall,r);const out=there.filter(o=>dist(o,hall)>r-14);if(out.length>=4){const at=heartOfHost(out);sendAll(g,free.filter(u=>dist(u,at)<60),at,'attackmove','Throwing them back');}return since<TACTICS.ringSeconds;}
   case 'lure':{
    const a=Math.atan2(camp.x-hall.x,camp.z-hall.z),back={x:camp.x+Math.sin(a)*TACTICS.lureBack,z:camp.z+Math.cos(a)*TACTICS.lureBack},after=there.filter(o=>dist(o,hall)>r*.8&&dist(o,heartOfHost(free))<55);
    if(after.length>=Math.max(3,there.length*.3)){const at=heartOfHost(after);sendAll(g,free,at,'attackmove','Turning on those who came out');return true;}

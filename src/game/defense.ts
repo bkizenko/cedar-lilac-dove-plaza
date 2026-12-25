@@ -16,6 +16,7 @@ import type {Game} from './sim';
 import type {Unit,Building} from './types';
 import {UNITS,AGE_STAT,BUILDINGS} from './constants';
 import {supplyDrops,supplyApproach,supplyReached,type SupplyDrop} from './campAnchor';
+import {leaveOutside} from './campaign/behindWalls';
 import {isDependent,reserveSeconds} from './settlement';
 import {snatchUp,timeFor} from './snatch';
 import {queueStandDown,withdrawingRaider,canReturnAfterDefense} from './demobilization';
@@ -372,6 +373,7 @@ export function emergencyResponse(g: Game, u: Unit, dt: number): boolean {
     if(near.length)stoodSince.delete(u);
     else{const since=stoodSince.get(u);if(since===undefined)stoodSince.set(u,g.state.time);if(!u.militia&&u.type==='worker'||since!==undefined&&g.state.time-since>DEFENSE_RULES.standOffSeconds)foes.length=0;}
   }else stoodSince.delete(u);
+  const outside=horn?null:leaveOutside(g,u,foes);if(outside)foes.splice(0,foes.length,...foes.filter(e=>!outside.has(e)));
   // As many as the danger needs; the others go on working and only answer an enemy upon them.
   if(foes.length&&!horn&&u.emergency?.rallyHall===undefined&&able(g,u)&&!relief.has(u)&&!calledToFight(g,u,foes))foes.splice(0,foes.length,...foes.filter(e=>uponMe(u,e)));
   const reliefTarget=relief.get(u);

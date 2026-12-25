@@ -6250,7 +6250,7 @@ export class Game {
       return;
     }
     if (u.order === "attack") {
-      if(!tactic){breakIn(this,u);if(u.order==='hold')return;} // a wall in the way is broken, not stood before
+      if(!tactic&&breakIn(this,u))return; // a wall in the way is broken, not stood before
       if(!tactic&&u.target?.kind==="building"){
         const nearby=this.acquireTarget(u,Math.max(6,u.range+3));
         // Sent at a building, they turn aside for someone who fights, not for a farmer running by.

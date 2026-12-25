@@ -227,7 +227,7 @@ export function stepDevice(g:Game,s:SiegeState,d:SiegeDevice,dt:number,note:Note
  if(d.kind==='railGun'){if(dist(d,b!)>def.range){releaseDevice(g,d,'Out of range: lay the line nearer');return;}for(const u of crew){if(dist(u,d)>R.device.crewRadius*1.6){u.order='move';u.tx=d.x;u.tz=d.z;u.node=null;u.target=null;}else u.order='hold';}d.phase='engaged';return;}
  const near=crew.filter(u=>dist(u,d)<=R.device.crewRadius*2.5);
  // steer the crew: they stand at the device, or hold on it when they are there
- for(const u of crew){if(dist(u,d)>R.device.crewRadius){u.order='move';u.tx=d.x;u.tz=d.z;u.node=null;u.target=null;}else{u.order='hold';u.workReason=`Working the ${def.name.toLowerCase()}`;}}
+ for(const u of crew){if(dist(u,d)>R.device.crewRadius){u.order='move';u.tx=d.x;u.tz=d.z;u.node=null;u.target=null;if(u.host!==undefined)u.stationOnArrival=true;/* straight to the engine, not after whoever shows himself on the wall */}else{u.order='hold';u.workReason=`Working the ${def.name.toLowerCase()}`;}}
  const ap=d.approach=frontage(d,b!,d.kind),gap=dist(d,ap),reach=def.role==='missile'?1.5:R.device.standoff*.8,cellM=g.world.size/g.walkW;
  // a blocked frontage cell (the target's own footprint) still counts as arrived within two cells of it once the route is walked
  const r=routeOf(g,d),done=r&&!r.fail&&r.i>=r.pts.length&&gap<=Math.max(reach,cellM*2.2);

@@ -45,23 +45,24 @@ export function noWayIn(g:Game,u:Unit,mark:Unit|Building):boolean{const way=char
 export const barred=(g:Game,u:Unit)=>{const p=plans.get(u);return !!p?.wall&&u.target===p.wall&&p.mark.hp>0&&noWayIn(g,u,p.mark);};
 /** Of a host that stands before a town and makes ready. */
 const waitsBefore=(g:Game,u:Unit)=>u.host!==undefined&&!!g.state.rivalInvasion?.campaigns.some(c=>c.id===u.host&&c.phase==='siege'&&c.stage==='halt');
-/** Called while attacking: may turn the attacker to the wall in the way, or back from it to the mark. */
-export function breakIn(g:Game,u:Unit){
- const p=plans.get(u),t=u.target;if(!t)return;
+/** Called while attacking: may turn the attacker to the wall in the way, or back from it to the mark. True when he stands down instead. */
+export function breakIn(g:Game,u:Unit):boolean{
+ const p=plans.get(u),t=u.target;if(!t)return false;
  if(p?.wall&&t===p.wall){
-  if(waitsBefore(g,u)){u.target=null;u.order='hold';plans.delete(u);return;}
-  if(p.wall.hp>0&&g.state.time<p.at)return;
+  if(waitsBefore(g,u)){u.target=null;u.order='hold';plans.delete(u);return true;}
+  if(p.wall.hp>0&&g.state.time<p.at)return false;
   const gone=p.mark.hp<=0,open=!gone&&canReach(g,u,p.mark);
-  if(open||p.wall.hp<=0){plans.delete(u);if(!gone){u.target=p.mark;g.invalidateRoute(u);}if(open||gone)return;}
-  else{p.at=g.state.time+BREAK_IN.lookSeconds;return;}
+  if(open||p.wall.hp<=0){plans.delete(u);if(!gone){u.target=p.mark;g.invalidateRoute(u);}if(open||gone)return false;}
+  else{p.at=g.state.time+BREAK_IN.lookSeconds;return false;}
  }
- const mark=u.target!;if(isWall(mark)||p&&p.mark===mark&&g.state.time<p.at)return;
- const d=g.attackDistance(u,mark);if(d<=u.range+1)return; // close enough to strike, over the wall or not
- if(waitsBefore(g,u)&&!canReach(g,u,mark)){u.target=null;u.order='hold';plans.delete(u);return;} // the general has not given the word yet: nobody runs at the wall by himself
+ const mark=u.target!;if(isWall(mark)||p&&p.mark===mark&&g.state.time<p.at)return false;
+ const d=g.attackDistance(u,mark);if(d<=u.range+1)return false; // close enough to strike, over the wall or not
+ if(waitsBefore(g,u)&&!canReach(g,u,mark)){u.target=null;u.order='hold';plans.delete(u);return true;} // the general has not given the word yet: nobody runs at the wall by himself
  const next:Plan={at:g.state.time+BREAK_IN.lookSeconds,mark};plans.set(u,next);
- if(canReach(g,u,mark))return;
- const wall=weakPlace(g,u,mark);if(!wall)return;
+ if(canReach(g,u,mark))return false;
+ const wall=weakPlace(g,u,mark);if(!wall)return false;
  next.wall=wall;u.target=wall;u.workReason=wall.type==='gate'?'Breaking down the gate':wallMatter(wall)==='stone'&&wallBite(u,wall)<.1?'These weapons barely mark stone':'Breaking through the wall';g.invalidateRoute(u);
+ return false;
 }
 /** For a party on its way to hold a place rather than to wreck it: the wall it must break to get there, or undefined when the way is open (or nothing bars it). */
 export function wallTowards(g:Game,u:Unit,mark:Building):Building|undefined{
