@@ -23,8 +23,8 @@ for(const team of [0,1])test(`${team?'another people':'the player on Auto'}: the
  const {g,s,a,b}=realm(team);assert.equal(judgePurpose(g,team,b,[a]),'copper');reviewPurposes(g,team);
  assert.equal(purposeOf(b),'copper');assert.equal(b.townPurpose.by,'people');assert.equal(purposeOf(a),undefined);
  const plain=realm(team,{ore:false});reviewPurposes(plain.g,team);assert.equal(purposeOf(plain.b),undefined,'much like home');
- // the seam is dug out: a year later the town is for something else, or nothing
- for(const c of s.copper)c.amount=0;b.townPurpose.since=-1e6;reviewPurposes(g,team);assert.equal(purposeOf(b),'copper','not looked at twice in a minute');
+ // the seam is dug out: the town is for something else, or nothing
+ for(const c of s.copper)c.amount=0;reviewPurposes(g,team);assert.equal(purposeOf(b),'copper','not looked at twice in a minute');
  s.time+=61;reviewPurposes(g,team);assert.equal(purposeOf(b),undefined);
 });
 test('the player names the work, and gives it back; the first town has none',()=>{
@@ -37,6 +37,7 @@ test('at most half the hands go to it, and none when the people are short of foo
  const {g,s,b,far}=realm(1);b.townPurpose={good:'copper',by:'people',since:0};const node=s.copper[0];
  assert.equal(purposeCall(g,far[0],()=>false),null);assert.ok(purposeCall(g,far[0],()=>true)('copper',node));
  for(const u of far.slice(1,6)){u.order='gather';u.job='copper';u.node=node;}assert.equal(purposeCall(g,far[0],()=>true),null);
+ for(const u of far)u.order='idle';b.townHold={...freshHold(),goods:{copper:130}};assert.equal(purposeCall(g,far[0],()=>true),null,'a heap already waits');
 });
 for(const team of [0,1])test(`${team?'another people':'the player on Auto'}: ore lies at the town until it is carried; the carrier takes food out and ore home, nothing made or lost`,()=>{
  const {g,s,a,b,home,far}=realm(team);b.townPurpose={good:'copper',by:'ruler',since:0};const t=g.tribe(team);t.items={};

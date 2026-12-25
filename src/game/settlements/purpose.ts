@@ -7,7 +7,6 @@ import {isRivalTeam} from '../factions';
 import {rivalKnowsFn} from '../rivalDevelopment';
 import {habitatAt,soilQuality} from '../ecology';
 import {LODE_ITEM,LODE_MIN_AGE,isLodeKind,type LodeKind} from '../ladder/tinLode';
-import {yearSecondsOf} from '../calendarPacing';
 import {settlementGround} from './siteQuality';
 import {specialityFamily,type SpecialityId} from './speciality';
 
@@ -24,7 +23,10 @@ export const GOOD_NAME:Record<Good|'all',string>={soil:'Fields',fish:'Fishing',w
 /** The kind of work a good asks for. */
 export const FAMILY_OF:Record<Good,SpecialityId>={soil:'fields',fish:'wilds',murex:'wilds',wood:'timber',resinPine:'timber',gall:'timber',stone:'stone',marble:'stone',sand:'stone',alum:'stone',coal:'stone',sulphur:'stone',uranium:'stone',oil:'stone',flint:'stone',brine:'stone',copper:'metal',iron:'metal',tin:'metal',silverLead:'metal',gold:'metal',hemp:'crafts',woad:'crafts'};
 /** What the diggers bring in, by the name it has in the stores. Food, logs and building stone stay in the common store as before. */
-export const HAUL_ITEMS=(good:Good|'all'):readonly string[]=>good==='copper'?['copper','copperOre']:good==='iron'?['iron','ironOre']:isLodeKind(good)?[LODE_ITEM[good]]:[];
+const METALS=['copper','copperOre','iron','ironOre',LODE_ITEM.tin,LODE_ITEM.silverLead,LODE_ITEM.gold] as const;
+export const HAUL_ITEMS=(good:Good|'all'):readonly string[]=>good==='all'?[]:FAMILY_OF[good]==='metal'?METALS:isLodeKind(good)?[LODE_ITEM[good]]:[];
+/** So much lying at a town that digging more is no use until some is carried off. */
+export const HEAP=120;
 
 type P={x:number;z:number};
 const near=(a:P,b:P,r:number)=>(a.x-b.x)**2+(a.z-b.z)**2<=r*r;
@@ -83,7 +85,7 @@ export function reviewPurposes(g:Game,team:number){
  for(const h of halls){
   if(h===first||h.townPurpose?.by==='ruler')continue;
   const old=purposeOf(h);
-  if(old&&(g.state.time-h.townPurpose!.since<yearSecondsOf(g.state)||(giftsAt(g,team,h).get(old)??0)>=.1))continue;
+  if(old&&(giftsAt(g,team,h).get(old)??0)>=.1)continue;
   const good=judgePurpose(g,team,h,halls.filter(o=>o!==h));if(good)h.townPurpose={good,by:'people',since:g.state.time};else delete h.townPurpose;
  }
 }
@@ -99,6 +101,7 @@ function isPurposeWork(g:Game,hall:Building,good:Good,kind:string,n:object&P):bo
 export function purposeCall(g:Game,u:Unit,fed:()=>boolean):((kind:string,node:P)=>boolean)|null{
  if(u.homeHall===undefined||!g.state.settlements)return null;const hall=g.state.buildings.find(b=>b.id===u.homeHall&&b.team===u.team&&b.type==='townhall'),good=purposeOf(hall);if(!hall||!good)return null;
  if(good!=='soil'&&good!=='fish'&&!fed())return null;
+ if(Object.values(hall.townHold?.goods??{}).reduce((n,v)=>n+v,0)>=HEAP)return null;
  let hands=0,at=0;for(const p of g.state.units){if(p.team!==u.team||p.homeHall!==hall.id||p.hp<=0||p.type!=='worker'||p.maturesAt!==undefined)continue;hands++;if(p!==u&&p.order==='gather'&&p.node&&isPurposeWork(g,hall,good,p.job??'',p.node))at++;}
  return at<Math.ceil(hands/2)?(kind,node)=>isPurposeWork(g,hall,good,kind,node):null;
 }

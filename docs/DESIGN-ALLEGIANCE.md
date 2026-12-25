@@ -8,9 +8,9 @@ One rule for every people, the player's included. No scripts, no points handed o
 
 `src/game/settlements/purpose.ts`, `src/game/settlements/townRuns.ts`
 
-- **Why a town is there.** Once a minute each people compares what the ground round each town gives (soil, fish, timber, stone, ore, salt and the like) with the best of its other towns. A town with plenty of something the others lack is there for that. A town much like the others does a bit of everything. The first town never has a purpose. When a seam is dug out, the town looks again after a year.
+- **Why a town is there.** Once a minute each people compares what the ground round each town gives (soil, fish, timber, stone, ore, salt and the like) with the best of its other towns. A town with plenty of something the others lack is there for that. A town much like the others does a bit of everything. The first town never has a purpose. When a seam is dug out, the town looks for other work.
 - **The player** names the work when founding, or later on the town's card, or leaves it on Auto. Only what the ground offers is listed.
-- **Work.** At most half the grown people go to it before other work, and in a mining town nobody does while the people are short of food.
+- **Work.** At most half the grown people go to it before other work, and in a mining town nobody does while the people are short of food or while a heap already waits to be carried off.
 - **Goods home, food out.** What miners bring in lies at their town and cannot be used elsewhere until somebody carries it home. That person takes food on the way out and goods on the way back, and can be robbed or die. The town eats from the food carried to it first.
 - **A town keeps what lies in it** when it changes hands or leaves.
 - **Where.** Rulers may now settle ore country that is poor in food, if home has food to spare.
