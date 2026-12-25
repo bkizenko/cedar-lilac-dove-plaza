@@ -14,6 +14,7 @@ import {createRaidPlan} from './raidIntent';
 import {tuneCombat,type CombatTuning} from './combatTuning';
 import {FORMATION_RULES} from './formations';
 import {GUNS,GUN_KINDS,isGunKind,placeGun,type Gun,type GunKind} from './guns';
+import {ensureFireState} from './forces/fire';
 import type {BldType,ResourceNode,Unit,UnitType} from './types';
 
 /** The ground and the two armies behind /?sandbox=battle. Everything after that is the game itself: its engine, orders, rules and rival commanders.
@@ -60,7 +61,7 @@ export const kindIn=(k:FieldKind,age:number):FieldKind=>{const all=kindsAt(age);
 
 const clamp=(v:number)=>Math.max(0,Math.min(1,v)),smooth=(v:number)=>{const t=clamp(v);return t*t*(3-2*t);},hill=(x:number,z:number,cx:number,cz:number,r:number,h:number)=>h*Math.exp(-((x-cx)**2+(z-cz)**2)/(r*r));
 const river=(z:number)=>30+6*Math.sin(z/25),FORDS=[75,-30];
-export const TOWN={x:100,z:-28,half:24} as const;
+export const TOWN={x:100,z:-28,half:24} as const,STORE={x:113,z:-30} as const;
 export function fieldHeight(x:number,z:number){
  const W=FIELD.water,away=Math.abs(x-river(z));
  let y=W+3+.35*Math.sin(x/17)*Math.cos(z/21)+hill(x,z,-80,-85,30,11)+hill(x,z,-146,30,13,7)+hill(x,z,120,110,26,7);
@@ -98,7 +99,7 @@ export function buildField(set:FieldSettings):Game{
  for(const id of [0,foe]){Object.assign(g.tribe(id),{alive:true,age:set.age});if(set.age>=2)g.tribe(id).ironMetallurgyVersion=1;}
  ensureForcesState(s);enableCombatDoctrine(g);
  s.skins=buildSkins(s.seed,s.tribes.length,{mode:'preset',skinId:DEFAULT_PEOPLE_SKIN_ID},true) as typeof s.skins;
- if(at.walls!==undefined)raiseTown(g,at.walls,set.age);
+ if(at.walls!==undefined){raiseTown(g,at.walls,set.age,foe===3);ensureFireState(s);s.raidWar=1;} // torches light what they strike, as in a village
  let seed=11;const rand=()=>(seed=(seed*16807)%2147483647)/2147483647;
  const tree=(x:number,z:number)=>{if(g.height(x,z)<FIELD.water+1.2)return;s.trees.push({kind:'tree',id:s.nextId++,x,z,y:g.height(x,z),amount:32,maxAmt:32,regenT:0,scale:.85+rand()*.4,rich:1} as ResourceNode);};
  // The wood on the right of the open field, and scattered trees well off the fighting ground.
@@ -110,12 +111,13 @@ export function buildField(set:FieldSettings):Game{
  deployArmies(g,set);g.updateVision(0);s.paused=false;
  return g;
 }
-function raiseTown(g:Game,team:number,age:number){
+/** `open`: a village without a wall, with a store: what raiders come for. */
+function raiseTown(g:Game,team:number,age:number,open=false){
  const s=g.state,{x,z,half}=TOWN,wall:BldType=age>=3?'stonewall':'palisade';
  const put=(type:BldType,px:number,pz:number,facing?:'north'|'south'|'east'|'west')=>{const b=g.makeBld(type,px,pz,team);if(facing)b.gateFacing=facing;b.build=1;b.hp=b.maxHp;if(!b.fabric&&['house','townhall'].includes(type))b.fabric=newBuildingFabric(age,b.maxHp);s.buildings.push(b);return b;};
  put('townhall',x,z);
  for(const [dx,dz] of [[-14,-13],[-1,-15],[13,-13],[-15,2],[14,3],[-13,14],[13,15]])put('house',x+dx,z+dz);
- for(let d=-half;d<=half;d+=4)for(const [px,pz,f] of [[x+d,z-half,'north'],[x+d,z+half,'south'],[x-half,z+d,'west'],[x+half,z+d,'east']] as const){
+ if(open)put('warehouse',STORE.x,STORE.z);else for(let d=-half;d<=half;d+=4)for(const [px,pz,f] of [[x+d,z-half,'north'],[x+d,z+half,'south'],[x-half,z+d,'west'],[x+half,z+d,'east']] as const){
   if(Math.abs(d)===half&&(f==='west'||f==='east'))continue; // corners belong to the long sides
   const gate=d===0&&f!=='north';put(gate?'gate':wall,px,pz,gate?f:undefined);
  }
@@ -142,7 +144,7 @@ function raise(g:Game,type:Exclude<FieldKind,GunKind>|'gunner',team:number,x:num
  bases.set(u,{speed:u.speed,range:u.range,dmg:u.dmg,rof:u.rof,maxHp:u.maxHp});return u;
 }
 /** Everyone who took the field on each side, the fallen too. Read by the result. */
-export type Roster={mine:Unit[];theirs:Unit[];startedAt:number|null;/** where his people stood when the field was laid out */spots:Map<number,Stand>};
+export type Roster={/** villagers who do not fight, and the houses that stood */folk:Unit[];houses:number;/** since when the storming side has held the town */heldAt?:number;mine:Unit[];theirs:Unit[];startedAt:number|null;/** where his people stood when the field was laid out */spots:Map<number,Stand>};
 const rosters=new WeakMap<Game,Roster>();
 export const rosterOf=(g:Game)=>rosters.get(g)!;
 /** Put both armies in their places. Before the fight this can be done again and again on the same ground. */
@@ -151,9 +153,10 @@ export function deployArmies(g:Game,set:FieldSettings){
  s.units=[];s.formations=[];s.commanders=undefined;s.guns=undefined;s.projectiles=[];s.particles=[];s.floaters=[];g.clearSelect();watchBlows(g);
  // Strength and nerve belong to the person (people.ts reads them from the number they were born with): new people every time, so no fight is a copy of the last.
  for(let i=Math.floor(Math.random()*97);i>0;i--)g.id();
- const roster:Roster={mine:[],theirs:[],startedAt:null,spots:new Map()};rosters.set(g,roster);clearFled(g);
+ const roster:Roster={folk:[],houses:s.buildings.filter(b=>['house','townhall','warehouse'].includes(b.type)).length,mine:[],theirs:[],startedAt:null,spots:new Map()};rosters.set(g,roster);clearFled(g);
  roster.mine=muster(g,set.armies[0],0,at.mine,at.theirs,set);
  roster.theirs=foe===3?band(g,set,at.theirs,at.mine):muster(g,set.armies[1],foe,at.theirs,at.mine,set);
+ if(foe===3)roster.folk=settle(g);
  applyTune(g,set.tune);
  for(const u of roster.mine){if(u.gunId===undefined){u.stationOnArrival=true;u.workReason='Ready';}g.selectEntity(u,true);roster.spots.set(u.id,{x:u.x,z:u.z});}
  holdStill(roster.theirs);tellGuns(g,set,pieces(g,foe),'still');for(const q of pieces(g,0))q.quiet=true; // nobody shoots before it begins
@@ -200,19 +203,29 @@ function place(g:Game,units:Unit[],at:Stand,facing:number){
  units.forEach((u,i)=>{const o=slots?.[i]??{ox:fz*(i-(units.length-1)/2)*2,oz:-fx*(i-(units.length-1)/2)*2},p=g.nearestWalk(u,at.x+o.ox,at.z+o.oz)??at;
   u.x=p.x;u.z=p.z;u.y=g.travelHeight(u.x,u.z);u.tx=u.x;u.tz=u.z;u.order='hold';g.invalidateRoute(u);});
 }
+const FOLK=14;
+/** People at home, and something in the store. */
+function settle(g:Game):Unit[]{
+ const hall=g.state.buildings.find(b=>b.type==='townhall')!,t=g.tribe(0),out:Unit[]=[];t.food=260;t.foodLots={provisions:260};t.wood=160;
+ for(let i=0;i<FOLK;i++){const a=i*2.399963,r=9+i%4*3,u=g.spawnUnit('worker',TOWN.x+Math.cos(a)*r,TOWN.z+Math.sin(a)*r,0),p=g.nearestWalk(u,u.x,u.z);if(p){u.x=p.x;u.z=p.z;u.y=g.travelHeight(p.x,p.z);}u.maturesAt=0;u.homeHall=hall.id;u.order='idle';u.garment={item:'lightClothes',condition:1} as Unit['garment'];out.push(u);}
+ return out;
+}
 /** Raiders come the way raiders come: a band with a landing place, a goal and a plan of their own (frontierRaids.ts). */
+const doesOf=(u:Unit)=>u.id%10<4?'loot':u.id%10<6?'capture':'destructive';
+/** While the rest keep the fighters busy, those who came for goods and people come in from behind. */
+const BEHIND:Stand={x:96,z:-118};
 function raider(g:Game,u:Unit,id:number,count:number,clan:number,origin:Stand,spot:Stand,sea:boolean){
- const now=g.state.time,plan=createRaidPlan(g,id,count,1,u.id);plan.selectedIntent=plan.intent=clan===0&&u.id%3?'loot':'destructive';
+ const now=g.state.time,plan=createRaidPlan(g,id,count,1,u.id),does=doesOf(u);plan.selectedIntent=plan.intent=does; // some steal, some carry people off, the rest burn and keep the fighters busy
  u.frontierArrival={origin:{x:origin.x,z:origin.z},landing:{x:spot.x,z:spot.z},sea,phase:sea?'approach':'raid',clan};
- u.seaRaid={x:spot.x,z:spot.z,goalX:TOWN.x,goalZ:TOWN.z,phase:'raid',thinkAt:now,departAt:now+1800,plan};
- u.tx=sea?spot.x:TOWN.x;u.tz=sea?spot.z:TOWN.z;u.order=sea?'move':'attackmove';u.workReason='Coming to raid';
+ u.seaRaid={x:spot.x,z:spot.z,goalX:does==='loot'?STORE.x:TOWN.x,goalZ:does==='loot'?STORE.z:TOWN.z,phase:'raid',thinkAt:now,departAt:now+1800,plan};
+ u.tx=sea?spot.x:TOWN.x;u.tz=sea?spot.z:TOWN.z;u.order=sea||does!=='destructive'?'move':'attackmove';u.workReason='Coming to raid';
 }
 function band(g:Game,set:FieldSettings,at:Stand,toward:Stand):Unit[]{
  const sea=set.place==='boat',count=armySize(set.armies[1]),id=g.id(),clan=set.bold===2?1:set.bold===1?3:0,origin=sea?{x:at.x+52,z:at.z+6}:at,out:Unit[]=[];
  let i=0;
  for(const gr of set.armies[1].groups)if(!isGunKind(gr.type))for(let k=0;k<gr.count&&out.length<FIELD.most;k++,i++){
   const u=raise(g,gr.type,3,at.x,at.z,set.armies[1].skill,set.age),a=i*2.399963,r=Math.sqrt(i)*1.5;
-  const spot=g.nearestWalk(u,at.x+Math.cos(a)*r*(sea?.4:1),at.z+Math.sin(a)*r)??at;raider(g,u,id,count,clan,origin,spot,sea);
+  const from=!sea&&doesOf(u)!=='destructive'?BEHIND:at,spot=g.nearestWalk(u,from.x+Math.cos(a)*r*(sea?.4:1),from.z+Math.sin(a)*r)??from;raider(g,u,id,count,clan,sea?origin:from,spot,sea);
   if(sea){u.x=origin.x+Math.cos(a)*r;u.z=origin.z+Math.sin(a)*r;u.y=g.waterAt(u.x,u.z)+.16;u.haulage='canoe';}else{u.x=spot.x;u.z=spot.z;u.y=g.height(u.x,u.z);}
   u.facing=Math.atan2(toward.x-u.x,toward.z-u.z);out.push(u);
  }
@@ -286,15 +299,38 @@ export function watchBlows(g:Game){
  }});
 }
 export function telling(g:Game,side:0|1):string{let best='',n=0;for(const [k,v] of reasons.get(g)?.[side]??[])if(v>n){n=v;best=k;}return best;}
-export type Result={won:boolean|null;mine:Tally;theirs:Tally;seconds:number;why:string};
+/** What a raid cost the village: people carried off or killed, houses burnt, goods gone with those who got away. */
+export type Cost={taken:number;killed:number;of:number;burnt:number;/** still on fire */burning:number;houses:number;goods:number};
+export function raidCost(g:Game):Cost|null{
+ const r=rosterOf(g);if(!r.folk.length)return null;const here=new Set(g.state.units),houses=g.state.buildings.filter(b=>b.hp>0&&['house','townhall','warehouse'].includes(b.type)).length;
+ return{taken:r.folk.filter(u=>u.hp>0&&(!here.has(u)||u.prisoner?.captorTeam===FIELD.raiders)).length,killed:r.folk.filter(u=>u.hp<=0).length,of:r.folk.length,burnt:r.houses-houses,burning:(g.state.fires?.burning??[]).filter(f=>g.state.buildings.some(b=>b.id===f.bid&&b.hp>0&&['house','townhall','warehouse'].includes(b.type))).length,houses:r.houses,goods:Math.round(r.theirs.filter(u=>u.hp>0&&!here.has(u)).reduce((n,u)=>n+(u.carry||0),0))};
+}
+/** A stormed town has fallen when nobody fights for it any more and the attackers stand at its hall, or its hall is down. */
+export const TOWN_FALLS={seconds:5,men:4,hall:20,town:42} as const;
+function fell(g:Game,r:Roster):boolean{
+ const hall=g.state.buildings.find(b=>b.type==='townhall'&&b.team===FIELD.rival),F=TOWN_FALLS;if(!g.state.buildings.length||g.fieldPlace&&!g.fieldPlace.startsWith('attack'))return false;const near=(u:Unit,m:number)=>Math.hypot(u.x-TOWN.x,u.z-TOWN.z)<=m;
+ const held=!r.theirs.some(u=>!outOfIt(g,u)&&!leavingField(u)&&near(u,F.town))&&r.mine.filter(u=>!outOfIt(g,u)&&!leavingField(u)&&near(u,hall&&hall.hp>0?F.hall:F.town)).length>=F.men;
+ if(!held){r.heldAt=undefined;return false;}r.heldAt??=g.state.time;return g.state.time-r.heldAt>=F.seconds;
+}
+/** How it ended, in one or two plain sentences. */
+function story(g:Game,won:boolean|null,town:boolean):string{
+ const c=raidCost(g);if(town)return g.state.buildings.some(b=>b.type==='townhall'&&b.hp>0)?'The town is yours.':'The town has fallen, its hall is down.';
+ if(!c)return won===null?'Nobody is left on the field.':won?'The field is yours.':'The field is lost.';
+ const lost=[c.taken?`carried off ${c.taken} of ${c.of} villagers`:'',c.killed?`killed ${c.killed}`:'',c.burnt+c.burning?`set ${c.burnt+c.burning} of ${c.houses} houses on fire`:'',c.goods?`got away with ${c.goods} goods`:''].filter(Boolean);
+ return(won?'The raiders are gone. ':'The village is theirs. ')+(lost.length?`They ${lost.length>1?lost.slice(0,-1).join(', ')+' and '+lost.at(-1):lost[0]}.`:'They got nothing.');
+}
+export type Result={/** the first words of the end */story:string;won:boolean|null;mine:Tally;theirs:Tally;seconds:number;why:string};
 /** Out of it for good: dead, taken, or gone from the field. Whoever runs may still find heart, and then is in it again. */
 export const outOfIt=(g:Game,u:Unit):boolean=>u.hp<=0||!!u.prisoner||u.type==='worker'||fledFrom(g).has(u)||u.frontierArrival?.phase==='gone';
 /** It ends only when every single fighter of one side is out of it. No clock, no early verdict. */
 export function resultOf(g:Game):Result|null{
  const r=rosterOf(g);if(r.startedAt===null)return null;
- const lost=r.mine.every(u=>outOfIt(g,u)),gone=r.theirs.every(u=>outOfIt(g,u));if(!lost&&!gone)return null;
- return{won:lost&&gone?null:gone,mine:tally(g,r.mine),theirs:tally(g,r.theirs),seconds:Math.round(g.state.time-r.startedAt),why:lost&&gone?'':telling(g,gone?0:1)};
+ const lost=r.mine.every(u=>outOfIt(g,u)),gone=r.theirs.every(u=>outOfIt(g,u));const town=!lost&&!gone&&fell(g,r);if(!lost&&!gone&&!town)return null;
+ const won=lost&&gone?null:gone||town;
+ return{story:story(g,won,town),won,mine:tally(g,r.mine),theirs:tally(g,r.theirs),seconds:Math.round(g.state.time-r.startedAt),why:lost&&gone?'':telling(g,won?0:1)};
 }
+/** The town is won: they stop where they are instead of taking its walls apart. */
+export function standEasy(g:Game){for(const u of rosterOf(g).mine){if(u.hp<=0||u.prisoner||leavingField(u))continue;delete u.assault;delete u.playerTactical;delete u.townGoal;u.pillage=-1;u.target=null;u.attackDestination=null;u.massRaidTarget=undefined;u.order='hold';u.stationOnArrival=true;u.tx=u.x;u.tz=u.z;u.workReason='The town is won';g.invalidateRoute(u);}}
 /** The numbers he changed, as one line to send. Only what differs from the game is listed. */
 export function fieldText(set:FieldSettings):string{
  const army=(a:Army)=>a.groups.filter(x=>x.count).map(x=>x.count+' '+x.type).join(' + ')+' skill '+a.skill,plain=plainTune();

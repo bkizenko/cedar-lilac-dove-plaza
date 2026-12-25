@@ -1,6 +1,6 @@
 // Artillery: crews, loading, flight, bounces, bursts, own people in the way, capture, saves, and the battle field's armies.
 import test from 'node:test';import assert from 'node:assert/strict';
-import {buildField,plainField,setEnemy,reinforce,kindsAt,kindIn,rosterOf,resultOf,armySize,deployArmies} from '../src/game/battleField.ts';
+import {buildField,plainField,setEnemy,reinforce,kindsAt,kindIn,rosterOf,resultOf,raidCost,standEasy,fairArmies,usualEnemy,armySize,deployArmies} from '../src/game/battleField.ts';
 import {GUNS,GUN_KINDS,gunsAt,placeGun,gunOrder,lay,masked,crewOf,gunCards} from '../src/game/guns/index.ts';import {encodeGame,decodeGame} from '../src/game/persistence.ts';import {applyEngineCommand} from '../src/game/engineDispatch.ts';
 const field=(over={})=>{const s={...plainField(),age:5,...over};return{g:buildField(s),s};};
 const run=(g,sec,each)=>{for(let i=0;i<sec*20;i++){g.state.paused=false;g.step(.05);if(each?.()===false)break;}};
@@ -41,4 +41,9 @@ test('the armies of the setup bring their guns and nobody shoots before it begin
  const line=g.state.units.filter(u=>u.team===0&&u.type!=='gunner'),front=Math.min(...line.map(u=>u.z));for(const q of g.state.guns.list.filter(q=>q.team===0)){assert.ok(q.z>front+1,'behind the line');assert.ok(q.kind!=='cannon'||!masked(g,q,{x:q.x,z:8,y:g.height(q.x,8)+1}),'and sees past it');}assert.equal(g.state.guns.list.length,6);assert.ok(g.state.guns.list.every(q=>q.crew.length===GUNS[q.kind].crew));
  run(g,20);assert.ok(g.state.guns.list.every(q=>q.fired===0));setEnemy(g,s,'attack');run(g,45);assert.ok(g.state.guns.list.filter(q=>q.fired>0).length>=3,g.state.guns.list.map(q=>q.kind+q.fired+(q.why??'')).join());
  const r=decodeGame(encodeGame(g));assert.equal(r.state.guns.list.length,g.state.guns.list.length);assert.deepEqual(r.state.guns.list.map(q=>q.crew),g.state.guns.list.map(q=>q.crew));assert.equal(reinforce(g,s,0,'cannon',2,{x:-75,z:100}),2);deployArmies(g,s);assert.equal(g.state.guns.list.length,6);assert.equal(rosterOf(g).startedAt,null);assert.equal(resultOf(g),null);
+});
+test('a raid finds a village: some come from behind for goods and people, houses burn, and the end says what it cost; a stormed town falls and the men stop',{timeout:200000},()=>{
+ const play=(place,go)=>{const s={...plainField(),place,armies:fairArmies(place),enemy:usualEnemy(place)},g=buildField(s);g.fieldPlace=place+2;setEnemy(g,s);go?.(g);let fire=0;run(g,170,()=>{fire=Math.max(fire,g.state.fires?.burning.length??0);return resultOf(g)?false:true;});return{g,fire,end:resultOf(g)};};
+ const a=play('land');assert.equal(rosterOf(a.g).folk.length,14);assert.ok(a.fire>0,'something burns');assert.ok(a.end,'it ends');assert.match(a.end.story,/raiders are gone|village is theirs/);assert.ok(raidCost(a.g).houses===9);
+ const b=play('attack',g=>{for(const u of rosterOf(g).mine)g.selectEntity(u,true);g.issueAssault(g.state.buildings.find(b=>b.type==='townhall'));});assert.ok(b.end,'the storm ends');if(b.end.won){standEasy(b.g);assert.ok(rosterOf(b.g).mine.filter(u=>u.hp>0&&!u.rout&&!u.withdraw&&!u.prisoner).every(u=>u.order==='hold'));}
 });
