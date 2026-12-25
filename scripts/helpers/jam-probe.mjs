@@ -3,7 +3,7 @@ const WINDOW=2,STILL=.35;
 /** Wrap a game; call after(dt) once after every step. report() gives shares of the time people spent trying to walk. */
 export function jamProbe(g){
  const steer=g.steer.bind(g),tried=new Map();g.steer=(u,dt,pace)=>{const arrived=steer(u,dt,pace);if(!arrived)tried.set(u.id,u);return arrived;};
- const w=new Map(),S={cases:[],walk:0,still:0,slow:0,place:{},cause:{},both:{},replans:0,giveUps:0,worst:0,worstAt:null,jamSeconds:0,spots:new Map()},add=(o,k,n)=>o[k]=(o[k]??0)+n,routes=new WeakSet(),reasons=new Map();
+ const w=new Map(),S={gave:{},cases:[],walk:0,still:0,slow:0,place:{},cause:{},both:{},replans:0,giveUps:0,worst:0,worstAt:null,jamSeconds:0,spots:new Map()},add=(o,k,n)=>o[k]=(o[k]??0)+n,routes=new WeakSet(),reasons=new Map();
  const near=(types,u,d)=>g.state.buildings.find(b=>b.hp>0&&types.includes(b.type)&&Math.abs(b.x-u.x)<b.w/2+d&&Math.abs(b.z-u.z)<b.d/2+d);
  const place=u=>{if(near(['gate'],u,4))return'gate';if(near(['bridge'],u,4)||g.onFinishedBridge(u.x,u.z))return'bridge';if(near(['townhall','warehouse','hearth','market','lumber'],u,2.5))return'store front';
   const n=u.node;if(n&&(n.kind==='stone'||n.kind==='copper'||n.kind==='iron')&&Math.hypot(n.x-u.x,n.z-u.z)<5)return'rock face';if(n?.type==='farm')return'field';if(near(['house','hut','potter','workshop','tailor','oven','kiln','barracks'],u,2))return'between houses';
@@ -19,10 +19,10 @@ export function jamProbe(g){
   for(const [id,u] of tried){let x=w.get(id);if(!x||x.t0<t-WINDOW*1.5)w.set(id,x={t0:t,x:u.x,z:u.z,on:0});x.on+=dt;S.walk+=dt;const r=g.paths.get(id);if(r?.stalled&&!routes.has(r)){routes.add(r);S.replans++;}}
   for(const [id,x] of w)if(t-x.t0>=WINDOW){const u=tried.get(id);if(u&&x.on>=WINDOW*.8){const d=Math.hypot(u.x-x.x,u.z-x.z);if(d<STILL){const p=place(u),c=cause(u);S.still+=WINDOW;add(S.place,p,WINDOW);add(S.cause,c,WINDOW);add(S.both,`${p}: ${c}`,WINDOW);x.still=true;note(u,p,c);u.__still=t;const k=`${Math.round(u.x/6)*6},${Math.round(u.z/6)*6}`;S.spots.set(k,(S.spots.get(k)??0)+WINDOW);}else if(d<g.travelSpeed(u)*WINDOW*.3)S.slow+=WINDOW;}
    w.delete(id);}
-  for(const u of g.state.units){const why=String(u.workReason??'');if(/blocked; finding|No way|cannot reach|unreachable/i.test(why)&&reasons.get(u.id)!==why)S.giveUps++;reasons.set(u.id,why);}
+  for(const u of g.state.units){const why=String(u.workReason??'');if(/blocked; finding|No way|No path|no nearer|cannot reach|unreachable/i.test(why)&&reasons.get(u.id)!==why){S.giveUps++;add(S.gave,why.replace(/[0-9]+/g,'#').slice(0,50),1);}reasons.set(u.id,why);}
   if(Math.floor(t)!==Math.floor(t-dt)){const l=g.state.units.filter(u=>u.hp>0&&t-(u.__still??-9)<WINDOW+.1);for(const u of l){const n=l.filter(o=>Math.hypot(o.x-u.x,o.z-u.z)<4).length;if(n>S.worst){S.worst=n;S.worstAt=[Math.round(u.x),Math.round(u.z),place(u)];}if(n>=4){S.jamSeconds+=1;}}}
   tried.clear();}
  const pct=o=>Object.fromEntries(Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,9).map(([k,v])=>[k,+(100*v/Math.max(1,S.walk)).toFixed(2)]));
  const cases=(n=8)=>[...S.cases].sort((a,b)=>b.secs-a.secs).slice(0,n);
- return{after,S,cases,report:()=>({walkHours:+(S.walk/3600).toFixed(2),still:+(100*S.still/Math.max(1,S.walk)).toFixed(2),slow:+(100*S.slow/Math.max(1,S.walk)).toFixed(2),replansPerHour:+(S.replans/Math.max(1,S.walk)*3600).toFixed(0),giveUps:S.giveUps,jam:+(100*S.jamSeconds/Math.max(1,S.walk)).toFixed(2),worst:S.worst,worstAt:S.worstAt,both:pct(S.both),place:pct(S.place),cause:pct(S.cause),stops:S.cases.length,stopSeconds:Math.round(S.cases.reduce((n,c)=>n+c.secs,0)),spots:[...S.spots].sort((a,b)=>b[1]-a[1]).slice(0,4)})};
+ return{after,S,cases,report:()=>({walkHours:+(S.walk/3600).toFixed(2),still:+(100*S.still/Math.max(1,S.walk)).toFixed(2),slow:+(100*S.slow/Math.max(1,S.walk)).toFixed(2),replansPerHour:+(S.replans/Math.max(1,S.walk)*3600).toFixed(0),giveUps:S.giveUps,gave:Object.entries(S.gave).sort((a,b)=>b[1]-a[1]).slice(0,4),jam:+(100*S.jamSeconds/Math.max(1,S.walk)).toFixed(2),worst:S.worst,worstAt:S.worstAt,both:pct(S.both),place:pct(S.place),cause:pct(S.cause),stops:S.cases.length,stopSeconds:Math.round(S.cases.reduce((n,c)=>n+c.secs,0)),spots:[...S.spots].sort((a,b)=>b[1]-a[1]).slice(0,4)})};
 }

@@ -58,6 +58,7 @@ export function grazeHerd(g:Game,team:number,head:number,dt:number):number{
  return Math.min(1,met/want);
 }
 function trespass(g:Game,team:number,p:P){const o=owner(g,p,team);if(o===undefined||g.isFoe(team,o))return;let m=quarrels.get(g.state);if(!m)quarrels.set(g.state,m=new Map());const key=team+':'+o,due=m.get(key)??0;if(g.state.time<due)return;m.set(key,g.state.time+COMMONS.quarrelEvery);nudgeSocietyRelation(g,o,team,{grievance:COMMONS.quarrel,trust:-COMMONS.quarrel/2});if(o===0&&due<g.state.time-600)g.banner(`${g.tribe(team).name} are grazing their animals on your grass.`,6);}
+export const isHerding=(u:Unit)=>(u as Herder).herdWork!==undefined;
 export function stopHerding(u:Unit){const h=u as Herder;if(!h.herdWork)return;delete h.herdWork;u.order='idle';}
 /** The herder walks out and stays with the animals. */
 export function herderAI(g:Game,u:Unit):boolean{

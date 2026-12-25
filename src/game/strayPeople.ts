@@ -7,8 +7,8 @@
 import type {Game} from './sim';
 import type {Unit} from './types';
 import {leaveCamp} from './foragers/camps';
-import {stopHerding} from './commons';
-export const STRAY={/** seconds without getting two and a half metres away */climbAfter:8,letGoAfter:25,metres:2.5,/** cells: smaller is a pocket, and ground worth climbing to is at least this large */pocket:160,open:500,climbMetres:34,climbPace:.45,climbSeconds:40,squeezeAfter:25,squeezeMetres:7,rest:20,/** a place no path leads to is left alone this long */shunSeconds:240,shunCell:16} as const;
+import {isHerding,stopHerding} from './commons';
+export const STRAY={/** seconds without getting two and a half metres away */climbAfter:8,letGoAfter:25,/** a herd that keeps to the far side of a cliff, or pasture nobody gets nearer to */chaseAfter:40,metres:2.5,/** cells: smaller is a pocket, and ground worth climbing to is at least this large */pocket:160,open:500,climbMetres:34,climbPace:.45,climbSeconds:40,squeezeAfter:25,squeezeMetres:7,rest:20,/** a place no path leads to is left alone this long */shunSeconds:240,shunCell:16} as const;
 const R=STRAY;
 type Way={x:number;z:number;until:number;squeeze?:true};
 type Stay={x:number;z:number;since:number;last:number;climb?:Way;nextClimb:number;dropped?:number};
@@ -29,6 +29,8 @@ export function noteStay(g:Game,u:Unit):number{
  const now=g.state.time,s=stays.get(u);if(!s){stays.set(u,{x:u.x,z:u.z,since:now,last:now,nextClimb:0});return 0;}
  if(now-s.last>3||Math.hypot(u.x-s.x,u.z-s.z)>R.metres){s.x=u.x;s.z=u.z;s.since=now;}s.last=now;return now-s.since;
 }
+/** How long this person has been on one spot while trying to walk; 0 when they are getting on. */
+export const stayedFor=(g:Game,u:Unit)=>{const s=stays.get(u);return s&&g.state.time-s.last<=3?s.last-s.since:0;};
 /** Way out of a pocket, or null when the walker is on open ground or nothing better can be reached. */
 function wayOut(g:Game,u:Unit,stayed:number):Way|null{
  const {labels,size}=regionSizes(g),n=Math.round(Math.sqrt(labels.length)),cell=g.world.size/n,half=g.world.size/2,here=cellOf(g,n,u.x,u.z),mine=labels[here];if(mine&&size[mine]>=R.pocket)return null;
@@ -61,10 +63,10 @@ export const noPathThere=(g:Game,team:number,p:{x:number;z:number})=>(shunned.ge
 /** Nothing leads there: let it go. Orders the player gave by hand, traders with goods, envoys and soldiers keep theirs. */
 export function letGo(g:Game,u:Unit,stayed:number):boolean{
  if(stayed<R.letGoAfter||u.type!=='worker'||u.prisoner||u.recalled||u.emergency||u.boat||u.tradeNeedsId!==undefined||u.coastalVoyageId!==undefined||u.envoy||u.trade||u.visit||u.foundingJourney||u.stationOnArrival||u.order==='attack'||u.order==='attackmove'||u.team===0&&u.selected)return false;
- const r=g.paths.get(u.id);if(!r?.failed||r.points.length||g.workBoard.connected(g,u.x,u.z,u.tx,u.tz))return false;
+ const r=g.paths.get(u.id),errand=u.seasonCampId!==undefined||isHerding(u),chase=errand&&stayed>=R.chaseAfter,apart=!!r?.failed&&!r.points.length&&!g.workBoard.connected(g,u.x,u.z,u.tx,u.tz);if(!apart&&!chase)return false;
  const s=stays.get(u)!;if(s.dropped!==undefined&&g.state.time-s.dropped<R.letGoAfter)return false;s.dropped=g.state.time;s.since=g.state.time;
  let m=shunned.get(g.state);if(!m)shunned.set(g.state,m=new Map());if(m.size>400)for(const [k,t] of m)if(t<g.state.time)m.delete(k);m.set(key(u.team,u.tx,u.tz),g.state.time+R.shunSeconds);
  if(u.seasonCampId!==undefined)leaveCamp(g,u);stopHerding(u);
  if(u.order!=='build'&&u.order!=='return')g.interruptMission(u);
- u.node=null;u.target=null;u.order=u.carry>0?'return':g.state.autoWorkEnabled===false&&u.team===0?'hold':'idle';u.workReason='No path leads there. Finding other work';g.paths.delete(u.id);g.invalidateRoute(u);return true;
+ u.node=null;u.target=null;u.order=u.carry>0?'return':g.state.autoWorkEnabled===false&&u.team===0?'hold':'idle';u.workReason=apart?'No path leads there. Finding other work':'Getting no nearer. Finding other work';g.paths.delete(u.id);g.invalidateRoute(u);return true;
 }
