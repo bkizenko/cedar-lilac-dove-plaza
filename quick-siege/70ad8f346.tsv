@@ -1,0 +1,21 @@
+typecheck	ok
+peace.test.mjs	ok	# pass 10
+deals.test.mjs	ok	# pass 12
+treaty-sting.test.mjs	ok	# pass 4
+deals-peace.test.mjs	ok	# pass 14
+war-peace.test.mjs	FAILED
+war-peace.test.mjs	not ok 10 - the player buys a town, and answers an envoy who wants his
+war-peace.test.mjs	  ---
+war-peace.test.mjs	  duration_ms: 4741.844138
+war-peace.test.mjs	  type: 'test'
+war-peace.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/war-peace.test.mjs:58:1'
+war-peace.test.mjs	  failureType: 'testCodeFailure'
+war-peace.test.mjs	  error: '{"accepted":false,"reason":"Nobody waits for an answer"}{"after":50,"alive":true,"x":-64,"z":-5,"order":"idle","why":"Bringing word home from the talks","envoy":{"team":0,"kind":"peace","treaty":"peace","terms":{"from":1,"to":0,"pay":8,"town":4268,"townFrom":0,"sale":true},"phase":"return","talk":20.000000000000014,"reply":"missed","reason":"Save is damaged or incompatible (Invalid treaty envoy). The current village was not changed."}}'
+war-peace.test.mjs	  code: 'ERR_ASSERTION'
+war-peace.test.mjs	  name: 'AssertionError'
+war-peace.test.mjs	  expected: true
+war-peace.test.mjs	  actual: false
+war-peace.test.mjs	  operator: '=='
+war-peace.test.mjs	  stack: |-
+war-peace.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/war-peace.test.mjs:61:89)
+war-peace.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
