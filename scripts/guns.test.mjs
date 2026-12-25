@@ -23,7 +23,7 @@ test('a gun will not shoot through its own line, a howitzer shoots over it',()=>
 });
 test('canister close up tears a crowd; steel among the crew stops the gun, and a piece without its people is taken and turned round',()=>{
  const {g}=field();clear(g);const foes=men(g,24,-82,66,1,'spearman',12),q=placeGun(g,'cannon',0,{x:-77,z:90},Math.PI,men(g,6,-77,95,0,'gunner'));let used=0;run(g,14,()=>{used=GUNS.cannon.shots.canister-q.shots.canister;});assert.ok(used>=1,'canister');assert.ok(foes.filter(u=>u.hp<u.maxHp).length>=3,'struck '+foes.filter(u=>u.hp<u.maxHp).length);
- for(const u of g.state.units)if(u.team===0)u.hp=0;const alive=foes.filter(u=>u.hp>0).slice(0,8);assert.ok(alive.length>=2);alive.forEach((u,i)=>{u.x=q.x+1+i*.3;u.z=q.z+1;delete u.rout;delete u.withdraw;u.nerve=undefined;u.order='hold';u.target=null;});men(g,10,-80,150,0);
+ for(const u of g.state.units)if(u.team===0)u.hp=0;for(const u of foes)u.hp=0;const alive=men(g,8,-77,90,1);/* fresh people: how many of the torn crowd still stand is luck */alive.forEach((u,i)=>{u.x=q.x+1+i*.3;u.z=q.z+1;delete u.rout;delete u.withdraw;u.nerve=undefined;u.order='hold';u.target=null;});men(g,10,-80,150,0);
  run(g,14,()=>q.team===0||q.crew.length<2);assert.equal(q.team,1,'taken');assert.ok(q.crew.length>=2,'and served by those who took it');
 });
 test('shells burst among people behind a wall; a trebuchet brings the wall down',{timeout:200000},()=>{
