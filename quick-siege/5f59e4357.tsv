@@ -1,0 +1,21 @@
+typecheck	ok
+battle-grounds.test.mjs	ok	# pass 4
+battle-field.test.mjs	ok	# pass 11
+battle.test.mjs	ok	# pass 12
+guns.test.mjs	FAILED
+guns.test.mjs	not ok 8 - a raid finds a village: some come from behind for goods and people, houses burn, and the end says what it cost; a stormed town falls and the men stop
+guns.test.mjs	  ---
+guns.test.mjs	  duration_ms: 13223.874072
+guns.test.mjs	  type: 'test'
+guns.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/guns.test.mjs:45:1'
+guns.test.mjs	  failureType: 'testCodeFailure'
+guns.test.mjs	  error: 'something burns'
+guns.test.mjs	  code: 'ERR_ASSERTION'
+guns.test.mjs	  name: 'AssertionError'
+guns.test.mjs	  expected: true
+guns.test.mjs	  actual: false
+guns.test.mjs	  operator: '=='
+guns.test.mjs	  stack: |-
+guns.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/guns.test.mjs:47:73)
+guns.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+wall-top.test.mjs	ok	# pass 6
