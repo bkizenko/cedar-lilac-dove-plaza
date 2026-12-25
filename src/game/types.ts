@@ -750,6 +750,8 @@ export type GameState = {
   commons?:import('./commons').CommonsState;
   /** Rival invasion campaigns (rivalInvasion.ts). Optional; absent = none yet. */
   rivalInvasion?:import('./rivalInvasion').InvasionState;
+  /** what each people learned of taking towns: tries and wins by plan (campaign/tactics.ts) */
+  warLessons?:Record<string,import('./campaign/tactics').Lessons>;
   warAccounts?:import('./campaign/account').WarAccount[];
   towerPlacement?:import('./towerPlatforms').TowerPlatform;
   fibre?:import('./fibre').FibreState;

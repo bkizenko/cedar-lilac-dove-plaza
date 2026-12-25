@@ -8,6 +8,7 @@ import {hostPower,type InvasionCampaign} from '../rivalInvasion';
 import {societyPower} from '../rivalConquest';
 import type {CapitulationState} from '../capitulation';
 import {yearSecondsOf} from '../calendarPacing';
+import {validLessons} from './tactics';
 export type WarAccount={/** the lower team number */a:number;b:number;since:number;/** last blow, march or change of a town */lastAt:number;/** dead of a, of b */fallen:[number,number];/** hosts of a, of b that were beaten or turned back */beaten:[number,number];/** halls a took, b took */taken:[number[],number[]];/** campaigns already counted */seen:number[];/** when somebody last sent word */asked?:number};
 export const ACCOUNT={look:5,most:64,town:.4,host:.18,fallen:.35,atGates:.15,power:.15,/** what a lost town adds to the wish to go back for it */claim:.45,past:6} as const;
 const st=(s:object)=>s as GameState&{warAccounts?:WarAccount[]};
@@ -53,7 +54,8 @@ export const lostTo=(g:Game,team:number,holder:number)=>g.state.buildings.filter
 registerTickHook('war:account',g=>{const now=g.state.time,at=due.get(g)??0;if(now<at&&at-now<=ACCOUNT.look)return;due.set(g,now+ACCOUNT.look);watchHalls(g);});
 registerInvasionModifier((g,from,to)=>lostTo(g,from,to).length?ACCOUNT.claim:0);
 registerStateSanitizer('war:account',s=>{
- const x=st(s),n=s.tribes?.length??0,ok=(v:unknown):v is number=>typeof v==='number'&&Number.isFinite(v)&&v>=0,two=(v:unknown,f:(q:unknown)=>boolean)=>Array.isArray(v)&&v.length===2&&v.every(f),ids=(v:unknown)=>Array.isArray(v)&&v.length<=64&&v.every(ok);
+ const x=st(s),n=s.tribes?.length??0;if(s.warLessons!==undefined&&!validLessons(s.warLessons,n))delete s.warLessons;
+ const ok=(v:unknown):v is number=>typeof v==='number'&&Number.isFinite(v)&&v>=0,two=(v:unknown,f:(q:unknown)=>boolean)=>Array.isArray(v)&&v.length===2&&v.every(f),ids=(v:unknown)=>Array.isArray(v)&&v.length<=64&&v.every(ok);
  if(x.warAccounts!==undefined){if(!Array.isArray(x.warAccounts))delete x.warAccounts;else x.warAccounts=x.warAccounts.filter(w=>!!w&&ok(w.a)&&ok(w.b)&&w.a<w.b&&w.b<n&&ok(w.since)&&ok(w.lastAt)&&two(w.fallen,ok)&&two(w.beaten,ok)&&two(w.taken,ids)&&ids(w.seen)&&(w.asked===undefined||ok(w.asked))).slice(-ACCOUNT.most);}
  for(const b of s.buildings??[])if(b.pastTeams!==undefined&&(!Array.isArray(b.pastTeams)||b.pastTeams.length>ACCOUNT.past||!b.pastTeams.every(t=>Number.isInteger(t)&&t>=0&&t<n)))delete b.pastTeams;
 });

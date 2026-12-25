@@ -47,6 +47,7 @@ import {aimAgainst,goalFor,AIM_WORDS,WAR_AIMS,type WarAim} from './campaign/aims
 import {agreeSocietyTruce} from './societyRelations';
 import {countCampaign,lostTo,openAccount} from './campaign/account';
 import './campaign/terms';
+import {learnPlan,PLANS,type SiegePlan} from './campaign/tactics';
 import {yearSecondsOf} from './calendarPacing';
 import {rulerOf} from './rulersRuntime';
 import {makeTrain,trainReady,waitsForMeans,MEANS} from './siege/means';
@@ -56,7 +57,7 @@ import type {ObservedSettlement} from './settlementKnowledge';
 export type InvasionPhase='scouting'|'demand'|'declared'|'marching'|'siege'|'won'|'appeased'|'withdrawn';
 export type InvasionCampaign={id:number;team:number;target:number;hallId:number;x:number;z:number;phase:InvasionPhase;since:number;createdAt:number;
  reason:string;/** what it is for (campaign/aims.ts) */aim?:WarAim;/** goods were carried off */loot?:boolean;/** of the host */fallen?:number;/** left in the taken town */garrison?:number;survey?:{at:number;power:number;armed:number};delivered?:boolean;scoutId?:number;seen?:boolean;demand?:{food:number;wood:number;expires:number};prepareUntil?:number;armyIds:number[];initialArmy:number;
- /** where the host stands in its march (campaign/host.ts) */stage?:HostStage;stageAt?:number;leg?:number;camp?:{x:number;z:number};stormAt?:number;badSince?:number;/** when the town last went out to meet it */sallied?:number;/** scouts sent so far */scouts?:number;
+ /** where the host stands in its march (campaign/host.ts) */stage?:HostStage;stageAt?:number;leg?:number;camp?:{x:number;z:number};stormAt?:number;/** how the general means to take the town (campaign/tactics.ts) */plan?:SiegePlan;planAt?:number;feint?:number[];feintAt?:number;badSince?:number;/** when the town last went out to meet it */sallied?:number;/** scouts sent so far */scouts?:number;
  arrivedAt?:number;absentSeconds?:number;endedAt?:number;outcome?:string;warned?:number};
 export type InvasionState={version:1;campaigns:InvasionCampaign[];nextReview?:Record<string,number>;cooldown?:Record<string,number>};
 
@@ -297,7 +298,7 @@ function end(g:Game,c:InvasionCampaign,phase:'won'|'appeased'|'withdrawn',why:st
  c.phase=phase;c.endedAt=g.state.time;c.outcome=why;
  const s=root(g),cd=s.cooldown??={};cd[`${c.team}:${c.target}`]=g.state.time+invasionTuning(g).cooldown*(phase==='won'?1.5:1);
  for(const k of Object.keys(cd))if(cd[k]<=g.state.time)delete cd[k];
- c.fallen=Math.max(0,c.initialArmy-g.state.units.filter(u=>c.armyIds.includes(u.id)&&u.hp>0).length-(c.garrison??0));countCampaign(g,c); // who asks for peace, and at what price, is settled by envoys (campaign/terms.ts)
+ c.fallen=Math.max(0,c.initialArmy-g.state.units.filter(u=>c.armyIds.includes(u.id)&&u.hp>0).length-(c.garrison??0));countCampaign(g,c);if(c.plan)learnPlan(g,c.team,c.plan,phase==='won'); // who asks for peace, and at what price, is settled by envoys (campaign/terms.ts)
 }
 function march(g:Game,c:InvasionCampaign,hall:Building){
  const T=invasionTuning(g),adults=g.state.units.filter(u=>u.team===c.team&&u.hp>0&&!u.prisoner&&!isDependent(g,u));
@@ -489,7 +490,7 @@ export function validRivalInvasion(value:unknown,tribeCount:number):boolean{
   if(c.delivered!==undefined&&(typeof c.delivered!=='boolean'||!c.survey))return false;
   if(c.survey!==undefined&&(!c.survey||!fin(c.survey.at)||c.survey.at<0||!fin(c.survey.power)||c.survey.power<0||!Number.isSafeInteger(c.survey.armed)||c.survey.armed<0))return false;
   if(c.outcome!==undefined&&(typeof c.outcome!=='string'||c.outcome.length>120)||c.seen!==undefined&&typeof c.seen!=='boolean')return false;
-  if([c.fallen,c.garrison].some(v=>v!==undefined&&!fin(v)))return false;
+  if(c.plan!==undefined&&!PLANS.includes(c.plan)||c.feint!==undefined&&(!Array.isArray(c.feint)||c.feint.length>R.maxArmy||!c.feint.every(id))||[c.fallen,c.garrison,c.planAt,c.feintAt].some(v=>v!==undefined&&!fin(v)))return false;
   if(c.aim!==undefined&&!WAR_AIMS.includes(c.aim)||c.loot!==undefined&&typeof c.loot!=='boolean')return false;
   if(c.stage!==undefined&&!['gather','march','halt','storm'].includes(c.stage)||c.camp!==undefined&&(!c.camp||!fin(c.camp.x)||!fin(c.camp.z))||[c.stageAt,c.leg,c.stormAt,c.badSince,c.sallied,c.scouts].some(v=>v!==undefined&&!fin(v)))return false;
   if(c.demand!==undefined&&(!c.demand||!fin(c.demand.food)||!fin(c.demand.wood)||!fin(c.demand.expires)||c.demand.food<0||c.demand.wood<0))return false;
