@@ -264,6 +264,8 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   host?: number;
   /** the piece this person serves (guns/) */
   gunId?: number;
+  /** on a wall, or on the way up (wallTop.ts) */
+  wallStand?: import('./wallTop').WallStand;
   enslavedFrom?: number;
   /** A person from a conquered society: the tribe's name shows after theirs for one more generation (gen 0 = the captured, 1 = their children). `rebel` marks people spared after conquest who may rise later. */
   originTribe?: { name: string; gen: 0 | 1; rebel?: boolean };
@@ -773,6 +775,8 @@ export type GameState = {
   /** what each people learned of taking towns: tries and wins by plan (campaign/tactics.ts) */
   warLessons?:Record<string,import('./campaign/tactics').Lessons>;
   reliefs?:import('./campaign/relief').Relief[];
+  /** scaling ladders of a fight (wallTop.ts) */
+  ladders?:import('./wallTop').Ladders;
   /** artillery (guns/) */
   guns?:import('./guns/state').Guns;
   warAccounts?:import('./campaign/account').WarAccount[];

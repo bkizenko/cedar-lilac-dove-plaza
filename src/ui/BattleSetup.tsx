@@ -11,8 +11,8 @@ import './BattleSetup.css';
 
 /** A few troops to choose from in each time, so that the choice fits on one screen. */
 const TIMES:{name:string;kinds:FieldKind[];ready:number[]}[]=[
- {name:'Ancient',kinds:['spearman','swordsman','archer','lightHorse','stoneThrower'],ready:[40,20,20,12,2]},
- {name:'Medieval',kinds:['pikeman','swordsman','archer','lancer','trebuchet'],ready:[30,20,25,20,1]},
+ {name:'Ancient',kinds:['spearman','swordsman','archer','lightHorse','stoneThrower','ram'],ready:[40,20,20,12,2,1]},
+ {name:'Medieval',kinds:['pikeman','swordsman','archer','lancer','trebuchet','ram'],ready:[30,20,25,20,1,1]},
  {name:'Gunpowder',kinds:['pikeman','swordsman','matchlock','cavalry','cannon'],ready:[25,10,40,15,3]},
  {name:'Modern',kinds:['rifledMusket','boltRifle','machineGun','cavalry','quickGun'],ready:[20,40,4,10,3]}];
 const GROUNDS:[Place,string,typeof Trees][]=[['field','Field',Trees],['ford','River',Waves],['hill','Hill',Mountain],['attack','Storm',Castle],['defend','Defend',Shield],['land','Raid',Tent],['boat','Ships',Sailboat]];
@@ -54,7 +54,7 @@ function Side({side,time,n,skill,change}:{side:'own'|'foe';time:number;n:number[
  const put=(i:number,to:number)=>{const k=kinds[i],crew=isGunKind(k)?GUNS[k].crew:1,room=Math.floor((FIELD.most-(size-n[i]*crew))/crew),c=Math.max(0,Math.min(to,room,isGunKind(k)?mostGuns:FIELD.most)),next=n.map((v,j)=>j===i?c:v);if(next.some(v=>v>0))change({n:next});};
  return <div className={'bs-side is-'+side} role="group" aria-label={whose}>
   <header><b>{size}</b><span role="radiogroup" aria-label={`${whose}: skill`}>{COMBAT_RANKS.map((r,i)=><button key={r} type="button" role="radio" aria-checked={skill===i} className={i<=skill?'is-lit':undefined} aria-label={r} title={r} onClick={()=>change({skill:i})}><i/></button>)}</span></header>
-  <div className="bs-troops">{kinds.map((k,i)=>{const step=kindStep(k);return <div key={k} className={'bs-troop'+(n[i]?' has':'')}>
+  <div className="bs-troops" style={{gridTemplateColumns:`repeat(${kinds.length},minmax(0,1fr))`}}>{kinds.map((k,i)=>{const step=kindStep(k);return <div key={k} className={'bs-troop'+(n[i]?' has':'')}>
    <button type="button" className="bs-more" aria-label={`More: ${kindName(k)}`} title={kindName(k)} onClick={()=>put(i,n[i]+step)}><TroopIcon art={artOf(k)} size={42}/><b>{n[i]}</b></button>
    <span><button type="button" aria-label={`Fewer: ${kindName(k)}`} disabled={!n[i]} onClick={()=>put(i,n[i]-step)}><Minus size={20}/></button><button type="button" aria-label={`Add: ${kindName(k)}`} onClick={()=>put(i,n[i]+step)}><Plus size={20}/></button></span></div>;})}</div>
  </div>;
