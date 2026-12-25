@@ -1,0 +1,23 @@
+typecheck	ok
+bundle-smoke.test.mjs	ok	# pass 6
+battle-field.test.mjs	ok	# pass 11
+save-reports.test.mjs	FAILED
+save-reports.test.mjs	not ok 3 - a village saved with either fault opens and forgets nothing it knew
+save-reports.test.mjs	  ---
+save-reports.test.mjs	  duration_ms: 10630.469377
+save-reports.test.mjs	  type: 'test'
+save-reports.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/save-reports.test.mjs:20:1'
+save-reports.test.mjs	  failureType: 'testCodeFailure'
+save-reports.test.mjs	  error: |-
+save-reports.test.mjs	    Expected values to be strictly equal:
+save-reports.test.mjs	    
+save-reports.test.mjs	    undefined !== 0
+save-reports.test.mjs	    
+save-reports.test.mjs	  code: 'ERR_ASSERTION'
+save-reports.test.mjs	  name: 'AssertionError'
+save-reports.test.mjs	  expected: 0
+save-reports.test.mjs	  operator: 'strictEqual'
+save-always-opens.test.mjs	ok	# pass 18
+trade-needs.test.mjs	ok	# pass 27
+raider-bands.test.mjs	ok	# pass 19
+foragers.test.mjs	ok	# pass 16
