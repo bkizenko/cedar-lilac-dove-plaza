@@ -1,0 +1,34 @@
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console PERF 16x s=12.1 fps=36.9 commits/s=6.5 react ms/s=72.5 dom changes/s=43 style ms/s=6.2 layout ms/s=1.3 script ms/s=916 
+console   16x PriorityStack 50x 207 | SupplyBar 28x 132 | HudHearth 28x 87 | fwd 729x 78 | MomentCard 49x 58 | Campaign 28x 56 | TimeCard 28x 30 | PreviouslyCard 33x 20
+console   16x FirstNeedsStrip 50x 12 | GameTooltip 472x 11 | FoldMin 154x 9 | Dock 12x 9 | InfoCard 50x 7 | Minimize2 166x 7 | QuietRow 36x 7 | HandleDock 12x 6
+console   16x IconBtn 168x 6 | Rail 12x 6 | MapDock 12x 5 | DockSlot 47x 5 | FirstHourGoals 12x 5 | Carved 190x 5 | WorldMinimap 12x 4 | HudRoot 28x 4
+console   16x StartupHint 28x 4 | Still 308x 4 | NotesStack 28x 4 | SettlementsHud 23x 3 | SocietyFlag 28x 3 | RecapDockCards 12x 3 | DisputeChip 33x 3 | OverlayToggles 12x 2
+console   16x WindReadout 28x 2 | Bell 62x 2 | SupplyIcon 94x 2 | DeedNote 12x 2 | ArrowUp 54x 2 | X 62x 2 | Users 42x 2 | SettlementIndependenceDialog 28x 2
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console PROF react 118.1 ms/s
+console   PROF 109.3 run :-1 | 43.0 stepSlice sim.ts:8552 | 43.0 stepParts sim.ts:8500 | 43.0 moreOfStep sim.ts:8477
+console   PROF 43.0 finishStep sim.ts:8493 | 43.0 get game engine.ts:731 | 25.1 PriorityStack glance.tsx:792 | 23.2 useSeasonCue glance.tsx:564
+console   PROF 19.8 get dispatchEpoch engine.ts:362 | 17.8 get sessionEpoch engine.ts:371 | 14.7 rivalTick sim.ts:8076 | 13.8 MomentCard MomentCard.tsx:214
+console   PROF 10.9 SupplyBar glance.tsx:45 | 10.1 findOpenSpot sim.ts:7964 | 9.8 placementIssue sim.ts:1932 | 9.4 findRivalFarmSpot rivalFarming.ts:20
+console   PROF 9.1 anon glance.tsx:366 | 8.3 placementValid sim.ts:2191 | 8.2 anon glance.tsx:495 | 8.1 cell glance.tsx:370
+console   PROF 7.6 HudHearth HudHearth.tsx:75 | 7.2 dryFoundation sim.ts:1843 | 6.8 tickPeople sim.ts:5379 | 6.2 workerAI sim.ts:6466
+console   PROF 6.1 consumeAndSpoilFood pantry.ts:273 | 5.8 lossRates pantry.ts:165 | 5.7 anon pantry.ts:207 | 5.2 Campaign GameApp.tsx:187
+console   PROF 5.2 anon reign.ts:19 | 5.0 validRulersState rulersState.ts:70 | 4.0 anon GameApp.tsx:441 | 3.6 waterAt sim.ts:638
+console   PROF 2.8 tickWildlife sim.ts:3930 | 2.7 TimeCard parts.tsx:77 | 2.7 tickAnimals animalBehaviour.ts:920 | 2.5 validDecisionState societyState.ts:46
+console   PROF 2.1 bankHeightAt bankTerrain.ts:162 | 2.0 validCivic societyCivic.ts:670 | 2.0 stepOne animalBehaviour.ts:551 | 2.0 storageLossFactor extensions.ts:150
+console   PROF 2.0 useOwnerReadModels useOwnerReadModels.ts:2 | 2.0 WarPopup WarPopup.tsx:11 | 1.8 steer sim.ts:5927 | 1.7 locomote animalBehaviour.ts:849
+console   PROF 1.7 storeStep storePlanning.ts:81 | 1.6 outward biggerTaller.ts:64 | 1.6 growOption biggerTaller.ts:221 | 1.4 updateVision sim.ts:5497
+console   PROF 1.4 nodesIn biggerTaller.ts:27 | 1.3 tickSurvival survivalNeeds.ts:822 | 1.3 createTask :-1 | 1.3 useGlanceAlerts glance.tsx:679
+console   PROF 1.2 interactionSpot sim.ts:5677 | 1.1 rulersOf rulersState.ts:102 | 1.1 paintTerrainInfluence terrainInfluenceRuntime.ts:333 | 1.1 paintGeographicTerritory influenceField.ts:613
+console   PROF 1.1 paintTerritory sim.ts:5532 | 1.1 reviewMaking making.ts:378 | 1.1 atSurface sim.ts:6689 | 1.1 near biggerTaller.ts:28
