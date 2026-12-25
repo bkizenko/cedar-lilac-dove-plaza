@@ -1,0 +1,87 @@
+typecheck	ok
+campaign-host.test.mjs	ok	# pass 5
+siege-means.test.mjs	ok	# pass 9
+trade-needs.test.mjs	FAILED
+trade-needs.test.mjs	not ok 2 - acceptance reserves both sides; carriers physically load, walk, are paid, carry home; receipts for load/pay/deliver; exact conservation with save/reload at every phase
+trade-needs.test.mjs	  ---
+trade-needs.test.mjs	  duration_ms: 3792.253761
+trade-needs.test.mjs	  type: 'test'
+trade-needs.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/trade-needs.test.mjs:42:1'
+trade-needs.test.mjs	  failureType: 'testCodeFailure'
+trade-needs.test.mjs	  error: |-
+trade-needs.test.mjs	    conserved at outbound
+trade-needs.test.mjs	    + actual - expected
+trade-needs.test.mjs	    ... Skipped lines
+trade-needs.test.mjs	    
+trade-needs.test.mjs	      {
+trade-needs.test.mjs	        antlerPick: 0,
+trade-needs.test.mjs	        arcLamp: 0,
+trade-needs.test.mjs	        basket: 0,
+trade-needs.test.mjs	--
+trade-needs.test.mjs	not ok 7 - a carrier killed on the road: its cargo drops as a recoverable parcel, the partner payment is refunded, the offer fails, and the sums still balance
+trade-needs.test.mjs	  ---
+trade-needs.test.mjs	  duration_ms: 1256.988465
+trade-needs.test.mjs	  type: 'test'
+trade-needs.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/trade-needs.test.mjs:98:1'
+trade-needs.test.mjs	  failureType: 'testCodeFailure'
+trade-needs.test.mjs	  error: |-
+trade-needs.test.mjs	    stocks + parcels + refunds account for every unit
+trade-needs.test.mjs	    + actual - expected
+trade-needs.test.mjs	    ... Skipped lines
+trade-needs.test.mjs	    
+trade-needs.test.mjs	      {
+trade-needs.test.mjs	        antlerPick: 0,
+trade-needs.test.mjs	        arcLamp: 0,
+trade-needs.test.mjs	        basket: 0,
+trade-needs.test.mjs	--
+trade-needs.test.mjs	not ok 11 - end to end through Game.step: two societies with complementary needs trade on their own review cycle, NPC to NPC, with conservation and receipts
+trade-needs.test.mjs	  ---
+trade-needs.test.mjs	  duration_ms: 3322.166388
+trade-needs.test.mjs	  type: 'test'
+trade-needs.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/trade-needs.test.mjs:140:1'
+trade-needs.test.mjs	  failureType: 'testCodeFailure'
+trade-needs.test.mjs	  error: |-
+trade-needs.test.mjs	    Expected values to be strictly deep-equal:
+trade-needs.test.mjs	    + actual - expected
+trade-needs.test.mjs	    ... Skipped lines
+trade-needs.test.mjs	    
+trade-needs.test.mjs	      {
+trade-needs.test.mjs	        antlerPick: 0,
+trade-needs.test.mjs	        arcLamp: 0,
+trade-needs.test.mjs	        basket: 0,
+save-always-opens.test.mjs	ok	# pass 15
+save3-repair.test.mjs	ok	# pass 6
+glass-look.test.mjs	FAILED
+wall-gang.test.mjs	ok	# pass 6
+foragers.test.mjs	FAILED
+foragers.test.mjs	not ok 3 - people walk to the fish run, dry the catch there and carry it home; a rival does the same
+foragers.test.mjs	  ---
+foragers.test.mjs	  duration_ms: 49368.773681
+foragers.test.mjs	  type: 'test'
+foragers.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/foragers.test.mjs:63:1'
+foragers.test.mjs	  failureType: 'testCodeFailure'
+foragers.test.mjs	  error: |-
+foragers.test.mjs	    The expression evaluated to a falsy value:
+foragers.test.mjs	    
+foragers.test.mjs	      assert.ok(peopleWay(g,t).now.fish>0)
+foragers.test.mjs	    
+foragers.test.mjs	  code: 'ERR_ASSERTION'
+foragers.test.mjs	  name: 'AssertionError'
+foragers.test.mjs	  expected: true
+foragers.test.mjs	  actual: false
+town-walls.test.mjs	FAILED
+town-walls.test.mjs	not ok 9 - siege: raiders sent at the hall break one way in through a finished wall
+town-walls.test.mjs	  ---
+town-walls.test.mjs	  duration_ms: 6121.986668
+town-walls.test.mjs	  type: 'test'
+town-walls.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:119:45'
+town-walls.test.mjs	  failureType: 'testCodeFailure'
+town-walls.test.mjs	  error: 'they break in'
+town-walls.test.mjs	  code: 'ERR_ASSERTION'
+town-walls.test.mjs	  name: 'AssertionError'
+town-walls.test.mjs	  expected: true
+town-walls.test.mjs	  actual: false
+town-walls.test.mjs	  operator: '=='
+town-walls.test.mjs	  stack: |-
+town-walls.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:128:9
+town-walls.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:7:225)
