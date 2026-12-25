@@ -1,0 +1,14 @@
+typecheck	ok
+newcomer-first.test.mjs	ok	# pass 4
+start-options.test.mjs	ok	# pass 7
+hearth-glance.test.mjs	ok	# pass 31
+soldier-controls.test.mjs	ok	# pass 7
+late2-polish.test.mjs	ok	# pass 2
+quiet-hud.test.mjs	ok	# pass 4
+hud-docks-layout.test.mjs	ok	# pass 8
+trade-ui-people.test.mjs	ok	# pass 3
+build-placement.test.mjs	FAILED
+civ-theme.test.mjs	ok	# pass 7
+compact-hud.test.mjs	ok	# pass 5
+battle-field.test.mjs	ok	# pass 11
+hearth-glance-ui.test.mjs	ok	# pass 9
