@@ -1,0 +1,12 @@
+typecheck	ok
+world-away.test.mjs	ok	# pass 6
+engine-worker-lifecycle.test.mjs	ok	# pass 1
+world-away-browser.test.mjs	ok	# pass {"time goes on":true}
+# pass {"walked where the mouse said":true}
+# pass {"the hut has its number":true}
+# pass {"somebody builds it":true}
+# pass {"pause":true}
+# pass {"in person and back":true}
+# pass {"fast":{"ready":true,"failed":null,"stepMs":16.70682795800232,"findMs":13.400000000023283,"steps":356,"errors":[],"time":205.63333333333296}}
+# pass {"saved":108032}
+# pass 1
