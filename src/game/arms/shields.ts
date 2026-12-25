@@ -26,9 +26,12 @@ export function takeShield(items:Stock|undefined,u:Unit):boolean{
 }
 /** Back on the pile; one hacked to pieces is firewood. */
 export function returnShield(items:Stock|undefined,u:Unit){if(u.shield&&items&&u.shield.condition>.3)items[u.shield.kind]=(items[u.shield.kind]??0)+1;delete u.shield;}
+const stuck=new WeakMap<object,number[]>();
+/** Arrows that stand in this shield, for the picture: a number for each that says where. Broken off after a while in the scuffle, so never many. */
+export const arrowsInShield=(u:Unit):readonly number[]=>u.shield?stuck.get(u.shield)??[]:[];
 /** A frontal blow meets the shield: how much gets past, and what it costs the shield. Returns whether it broke. */
 export function meetShield(u:Unit,arrow:boolean,heavy:boolean):{past:number;broke:boolean}{
- const s=u.shield;if(!s)return{past:1,broke:false};const r=SHIELD_RULES[s.kind];
+ const s=u.shield;if(!s)return{past:1,broke:false};if(arrow){const l=stuck.get(s)??[];l.push(s.condition*7919%1);if(l.length>4)l.shift();stuck.set(s,l);}const r=SHIELD_RULES[s.kind];
  s.condition=Math.max(0,s.condition-r.wear*(arrow?.4:heavy?2:1));const broke=s.condition<=0;if(broke)delete u.shield;
  return{past:arrow?1:1-r.melee,broke};
 }

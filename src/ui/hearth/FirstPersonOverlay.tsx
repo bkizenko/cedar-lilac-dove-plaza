@@ -25,7 +25,7 @@ export function WalkOverlay({engine}:{engine:Engine}){
   let id=0,last='';
   const frame=()=>{
    id=requestAnimationFrame(frame);const w=engine.fighterView,r=root.current;if(!w||!r)return;
-   const set=(n:string,x:number)=>r.style.setProperty(n,x.toFixed(3));set('--hp',w.health);set('--air',w.breath);set('--draw',w.drawn);set('--hurt',Math.max(w.hurt*.8,w.health<.3?.35:0));
+   const set=(n:string,x:number)=>r.style.setProperty(n,x.toFixed(3));set('--hp',w.health);set('--air',w.breath);set('--draw',w.drawn);set('--side',w.side);set('--hurt',Math.max(w.hurt*.8,w.health<.3?.35:0));
    for(const el of r.querySelectorAll<HTMLElement>('.hw-walk-compass [data-to]')){const at=onCompass(w.yaw,+el.dataset.to!);el.style.visibility=at===null?'hidden':'visible';if(at!==null){el.style.left=50+at*50+'%';el.style.opacity=String(1-Math.abs(at)**4);}}
    // React only hears of what changes the words, the marks or the shapes.
    const sig=[w.name,w.guard,w.shield,w.far,w.mark,w.hit,w.order,w.company,w.seen?.word,w.seen?.can,w.working,w.out,w.things.map(t=>t.key+t.on).join(),w.arrows,w.crouch,w.shoulder,w.wheel?.pick,!!w.wheel,w.paused,w.load,w.places.map(p=>p.name+Math.round(Math.atan2(p.x-w.x,-(p.z-w.z))*20)+Math.round(Math.hypot(p.x-w.x,p.z-w.z)/5)).join(),engine.firstPersonCursorFree,engine.mouseWanted].join('|');

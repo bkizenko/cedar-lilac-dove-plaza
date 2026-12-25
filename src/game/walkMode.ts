@@ -11,6 +11,7 @@ import {
  COMPANY_ORDERS,EYE,HAND_RULES,companyFor,companyOf,dropHand,drawnOf,drawsBow,guarding,handOf,handToWork,heldThings,leap,markOf,nextLeader,orderCompany,pressStrike,relax,releaseStrike,sheathe,takeHand,takeThing,tickCompany,tickLeap,
  type Company,type CompanyOrder,type Hand,type Held,
 } from './fighterHands';
+import {BattleFeel} from './battleFeel';
 import {shoulderEye,stride,trunksNear,type Trunk} from './walkMove';
 import {questsView} from './quests/index';
 import {doDeed,lookedAt,type Seen} from './walkTarget';
@@ -21,13 +22,14 @@ export const WALK_KEYS={jump:'Space',crouch:'KeyC',shoulder:'KeyF',deed:'KeyE',s
 const WALKS=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight'];
 export type Place={x:number;z:number;name:string;kind:'home'|'town'|'foe'|'quest'};
 export type WalkView={name:string;type:Unit['type'];health:number;breath:number;run:boolean;guard:boolean;shield:boolean;far:boolean;ready:boolean;/** how far the bow is drawn or the heavy blow is wound up */drawn:number;swing:number;heavy:boolean;hit:string;order:CompanyOrder;company:number;leads:boolean;mark:boolean;
- seen:Seen|null;working:boolean;out:boolean;things:Held[];arrows:number|null;crouch:boolean;shoulder:boolean;hurt:number;yaw:number;x:number;z:number;places:readonly Place[];wheel:{x:number;y:number;pick:number}|null;paused:boolean;load:string;moved:number};
+ seen:Seen|null;working:boolean;out:boolean;things:Held[];arrows:number|null;crouch:boolean;shoulder:boolean;hurt:number;/** -1 left, 1 right: where it came from */side:number;yaw:number;x:number;z:number;places:readonly Place[];wheel:{x:number;y:number;pick:number}|null;paused:boolean;load:string;moved:number};
 type Host={/** the world as it stands, for looking and walking */world():Game;/** the same with no step left open, for orders */whole():Game;crossed:()=>void};
 /** What is seen in the hands during a piece of work. */
 const TOOL_FOR:Record<string,string>={chop:'axe',quarry:'pick',mine:'pick',work:'hoe',build:'hammer',butcher:'knife'};
 const SHOULDER_KEY='hearthwild:over-the-shoulder';
 export class WalkMode{
  band:Company|null=null;shoulder=false;seen:Seen|null=null;runs=false;
+ readonly feel=new BattleFeel();
  private e:Engine;private host:Host;private vx=0;private vz=0;private eyeUp:number=EYE.stand;private dip=0;private kick=0;private hurtAt=-9;private hp=0;private trunks:Trunk[]=[];private trunksAt=0;private seenAt=0;private places:Place[]=[];private placesAt=0;
  private deed:Seen|null=null;private wheel:{x:number;y:number;pick:number}|null=null;private was:{speed:number;paused:boolean}|null=null;private guardKey=false;private back=0;private loadFrom=0;
  constructor(e:Engine,host:Host){this.e=e;this.host=host;try{this.shoulder=localStorage.getItem(SHOULDER_KEY)==='1';}catch{/* a preference only */}}
@@ -36,6 +38,7 @@ export class WalkMode{
  enter(u:Unit,picked:Unit[]){
   const g=this.host.whole();this.band=companyFor(g,u,picked);const h=takeHand(g,u);h.yaw=this.e.firstPerson.body.yaw;
   this.was={speed:g.state.speed,paused:g.state.paused};if(g.state.speed!==1)this.e.setSpeed(1);if(g.state.paused)this.e.setPaused(false);
+  this.feel.reset(g,u);
   this.vx=this.vz=this.kick=this.dip=this.back=0;this.eyeUp=EYE.stand;this.hp=u.hp;this.hurtAt=-9;this.runs=false;this.seen=this.deed=null;this.wheel=null;this.trunksAt=this.seenAt=this.placesAt=0;this.guardKey=false;
  }
  leave(){
@@ -52,6 +55,8 @@ export class WalkMode{
  /** Buttons of the mouse. */
  press(button:number){const u=this.band?.leader;if(!u)return;const g=this.host.whole();if(button===0){if(handOf(u)?.work)this.takeBack(g,u);if(pressStrike(g,u)==='drawn')this.host.crossed();}else if(button===2){if(handOf(u)?.work)this.takeBack(g,u);this.guardKey=true;const h=handOf(u);if(h){if(drawsBow(u)&&h.heldAt>=0)relax(u);else h.out=true;}}}
  release(button:number){const u=this.band?.leader;if(!u)return;if(button===0){if(releaseStrike(this.host.whole(),u))this.kick=Math.min(this.kick,-.012);}else if(button===2)this.guardKey=false;}
+ /** What the ears hear the body feels too. */
+ heard(name:string,at?:{x:number;z:number}){const u=this.band?.leader;if(u&&at&&this.e.firstPerson.active)this.feel.bang(name,Math.hypot(at.x-u.x,at.z-u.z));}
  /** Everything let go: the window lost the keyboard or the mouse went to a panel. */
  loose(){const u=this.band?.leader;if(u)relax(u);this.guardKey=false;this.wheel=null;const h=this.hand;if(h)h.strike=false;}
  look(dx:number,dy:number):boolean{
@@ -118,6 +123,7 @@ export class WalkMode{
    if(!still&&tickLeap(u,t))this.dip=.16;
    if(b.at>-1e8&&b.order==='follow'&&g.state.time-b.at>HAND_RULES.refreshSeconds){tickCompany(this.host.whole(),b,body.yaw);}
   }
+  const eyeNow={x:u.x,y:body.y+this.eyeUp+h.lift,z:u.z},felt=still||t<=0?{pitch:0,yaw:0,roll:0}:this.feel.frame(g,u,eyeNow,body.yaw,h.said==='Blocked'?h.hitAt:-1e9,t,(name,at,heavy)=>this.e.audio.play(name,at,{heavy}));
   if(u.hp<this.hp-.5){this.hurtAt=now;this.kick=.035;}this.hp=u.hp;
   // the eye: over the ground without a stutter, down in a crouch, a little dip on landing
   const ease=(rate:number)=>1-Math.exp(-rate*t);this.eyeUp+=((h.crouch?EYE.crouch:EYE.stand)-this.eyeUp)*ease(11);this.dip*=1-ease(9);this.kick*=1-ease(10);
@@ -126,8 +132,10 @@ export class WalkMode{
   if(now-this.placesAt>1500){this.placesAt=now;this.places=placesOf(g);}
   const eye={x:u.x,y:y+this.eyeUp+h.lift-this.dip,z:u.z},v=this.e.view;
   if(this.shoulder){const o=shoulderEye(g,eye,body.yaw,body.pitch,this.trunks);this.back=o.back<this.back?o.back:this.back+(o.back-this.back)*ease(8);const j=o.back>0?this.back/o.back:0,near=this.back<.55;
-   v.hiddenUnitId=near?u.id:null;v.setEyePose({x:eye.x+(o.x-eye.x)*j,y:eye.y+(o.y-eye.y)*j,z:eye.z+(o.z-eye.z)*j,yaw:body.yaw,pitch:body.pitch+this.kick});
-  }else{this.back=0;v.hiddenUnitId=u.id;const bob=this.e.firstPerson.bobEnabled&&h.lift<=0?Math.sin(body.travelled*4.4)*.03:0;v.setEyePose({...eye,y:eye.y+bob,yaw:body.yaw,pitch:body.pitch+this.kick});}
+   v.hiddenUnitId=near?u.id:null;v.setEyePose({x:eye.x+(o.x-eye.x)*j,y:eye.y+(o.y-eye.y)*j,z:eye.z+(o.z-eye.z)*j,yaw:body.yaw+felt.yaw,pitch:body.pitch+this.kick+felt.pitch,roll:felt.roll});
+  }else{this.back=0;v.hiddenUnitId=u.id;const bob=this.e.firstPerson.bobEnabled&&h.lift<=0?Math.sin(body.travelled*4.4)*.03:0;v.setEyePose({...eye,y:eye.y+bob,yaw:body.yaw+felt.yaw,pitch:body.pitch+this.kick+felt.pitch,roll:felt.roll});}
+  // ears, smoke and all that is drawn only round the place looked at go with the person
+  v.look.set(u.x,u.y,u.z);v.yaw=body.yaw;v.dist=2;
   const busy=h.work&&this.deed&&Math.hypot(u.vx,u.vz)<.6;
   v.walker={unit:u,lift:h.lift,hands:this.shoulder?null:{out:h.work?!!busy:h.out,guard:h.guard,drawn:drawnOf(g,u),swing:busy?g.state.time%1.2:g.state.time-h.swungAt,heavy:!h.work&&h.heavy,hold:h.heldAt>=0,item:h.work?TOOL_FOR[this.deed?.deed??'']??null:heldThings(g,u).find(t=>t.on)?.item??null,bow:drawsBow(u)&&!h.work,moved:Math.hypot(this.vx,this.vz),travelled:body.travelled,lift:h.lift,dip:this.dip,work:h.work&&!busy}};
   return body;
@@ -135,7 +143,7 @@ export class WalkMode{
  view():WalkView|null{
   const b=this.band;if(!b||!this.e.firstPerson.active)return null;const g=this.host.world(),u=b.leader,h=handOf(u),t=g.state.time,far=u.range>=8;
   return{name:u.name||'You',type:u.type,health:Math.max(0,u.hp/u.maxHp),breath:windOf(g,u),run:!!h?.run,guard:guarding(g,u),shield:hasShield(u),far,ready:u.cd<=0,drawn:drawnOf(g,u),swing:h?t-h.swungAt:9,heavy:!!h?.heavy,hit:h&&t-h.hitAt<.6?h.said:'',order:b.order,company:companyOf(g,b).length,leads:this.leads(u),
-   mark:!!h&&h.out&&!h.work&&!!markOf(g,u,this.e.firstPerson.body.yaw),seen:this.seen,working:!!h?.work,out:!!h?.out,things:heldThings(g,u),arrows:drawsBow(u)||u.bowAside?arrowsOf(u):null,crouch:!!h?.crouch,shoulder:this.shoulder,hurt:Math.max(0,1-(performance.now()-this.hurtAt)/700),yaw:this.e.firstPerson.body.yaw,x:u.x,z:u.z,places:this.places,wheel:this.wheel,paused:g.state.paused,load:u.carry>0&&u.carryType?`${Math.round(u.carry)} ${u.carryType}`:'',moved:h?.moved??0};
+   mark:!!h&&h.out&&!h.work&&!!markOf(g,u,this.e.firstPerson.body.yaw),seen:this.seen,working:!!h?.work,out:!!h?.out,things:heldThings(g,u),arrows:drawsBow(u)||u.bowAside?arrowsOf(u):null,crouch:!!h?.crouch,shoulder:this.shoulder,hurt:Math.max(0,1-(performance.now()-this.hurtAt)/900),side:this.feel.side,yaw:this.e.firstPerson.body.yaw,x:u.x,z:u.z,places:this.places,wheel:this.wheel,paused:g.state.paused,load:u.carry>0&&u.carryType?`${Math.round(u.carry)} ${u.carryType}`:'',moved:h?.moved??0};
  }
 }
 /** What the compass points to: home, the towns he knows, and the enemy he sees. */

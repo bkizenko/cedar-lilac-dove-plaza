@@ -144,7 +144,7 @@ export class Engine {
   /** Native authoritative owner only while the experimental Worker remains parked. */
   subscribeProductionDeliveries(listener:(delivery:ProductionDelivery)=>void){return this.productionDeliveries.subscribe(listener);}
   get productionDeliveryAvailable(){return this.ownerReady&&!this.workerHost;}
-  private bindNativeCallbacks(game:Game){game.onSfx=(n:string,at?:{x:number;z:number},detail?:FightDetail)=>this.audio.play(n,at,detail);game.onProductionDelivery=delivery=>{if(this.game===game&&!this.disposed&&!this.closing&&delivery.team===0)this.productionDeliveries.emit(delivery);};}
+  private bindNativeCallbacks(game:Game){game.onSfx=(n:string,at?:{x:number;z:number},detail?:FightDetail)=>{this.audio.play(n,at,detail);this.walk.heard(n,at);};game.onProductionDelivery=delivery=>{if(this.game===game&&!this.disposed&&!this.closing&&delivery.team===0)this.productionDeliveries.emit(delivery);};}
   private checkpointSaver?:SimulationCheckpointSaver;
   private get checkpointService(){return this.checkpointSaver??=new SimulationCheckpointSaver({checkpoint:()=>this.authoritativeCheckpoint(),currentEpoch:()=>this.dispatchEpoch,allowed:()=>this.ownerReady&&!this.sandbox});}
   private lifecycleSequence=0;
@@ -2310,15 +2310,18 @@ export class Engine {
     if(!this.walk.band)g.banner("Walking · WASD move · mouse look · Shift run · click select · right-click order · F talk or use · ` free cursor · Y or Esc return",5);
     return true;
   }
+  /** Where the person walked stood on leaving: the view above comes back there. */
+  private firstPersonAt:{x:number;z:number}|null=null;
   exitFirstPerson(){
     if(!this.firstPerson.active)return;
+    this.firstPersonAt=this.walk.band?{x:this.firstPerson.body.x,z:this.firstPerson.body.z}:null;
     if(this.walk.band){this.walk.leave();this.possession=newPossession();}else this.releaseControlled();
     const r=exitFirstPersonMode(this.firstPerson);this.firstPerson=r.mode;this.fpLockHeld=false;this.view.hiddenUnitId=null;this.view.walker=null;this.firstPersonHeld="";
     try{if(document.pointerLockElement===this.canvas)document.exitPointerLock();}catch{/* already free */}
     this.canvas.style.cursor='';this.fpRefused=false;
     const s=r.restore,v=this.view;
     v.setEyePose(null);
-    if(s){v.look.set(s.lookX,s.lookY,s.lookZ);v.yaw=s.yaw;v.pitch=s.pitch;v.dist=s.dist;if(s.drawLevel&&this.fpLevelEased)v.setEffectiveDrawDistance(s.drawLevel);}
+    if(s){const b=this.firstPersonAt;if(b)v.look.set(b.x,this.world.height(b.x,b.z)+.5,b.z);else v.look.set(s.lookX,s.lookY,s.lookZ);v.yaw=s.yaw;v.pitch=s.pitch;v.dist=s.dist;if(s.drawLevel&&this.fpLevelEased)v.setEffectiveDrawDistance(s.drawLevel);}
     this.fpLevelEased=false;this.keyboard.mode=false;this.view.hoveredUnitId=null;this.firstPersonLabel="";this.canvas.title="";this.firstPersonCursorFree=false;this.firstPersonQuest="";
     this.keys.clear();
   }

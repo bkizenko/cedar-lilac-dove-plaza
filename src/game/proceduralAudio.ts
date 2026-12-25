@@ -6,7 +6,7 @@ import {FightMixer,FIGHT_MIX,fightEvent,type FightDetail,type FightEvent} from '
 import {FIGHT_FILE,FIGHT_TYPES,FIGHT_SCALE} from './fightClips';
 import {WORLD_FILE,WORLD_TYPES,WORLD_SCALE,WORLD_CLIPS,type WorldClip} from './worldClips';
 import type {GatheringSite} from '../scene/gatheringMusic';
-import {ENV_LAYERS,BED_PARAMS,SFX_SPECS,VoiceBudget,envMix,envEvents,envRecipe,sfxRecipe,smoothEnv,emitterGain,busGain,DuckFollower,sfxDuckLoad,
+import {ENV_LAYERS,BED_PARAMS,SFX_SPECS,VoiceBudget,envMix,envEvents,envRecipe,sfxRecipe,atEar,BANGS,bangRecipe,type BangKind,smoothEnv,emitterGain,busGain,DuckFollower,sfxDuckLoad,
  DEFAULT_AUDIO_SETTINGS,busOff,type AudioSettings,type ScoreInput,type EnvInput,type EnvLayer,type SfxKind,type Recipe} from '../scene/audioMix';
 
 export type Emitter={kind:SfxKind;x:number;z:number};
@@ -140,15 +140,30 @@ export class ProceduralAudio{
   this.playTake(buffer,ctx.currentTime,start,length,.93+this.rng()*.14,gain*WORLD_SCALE*(.8+.35*this.rng())*1.5,1500+7500/(1+(dist/40)**2),pan,kind==='wave'?this.buses!.amb:this.buses!.sfx,voiceId);
   return true;
  }
+ private bangAt=new Map<string,number>();private deafAt=-1e9;private deafBy=0;
+ /** 0..1: how much a bang close by has taken from the hearing just now. */
+ private get deaf(){const t=(this.ctx?.currentTime??0)-this.deafAt;return t<0||t>4?0:this.deafBy*Math.exp(-t*1.1);}
+ /** Guns, shells, stones and drums, from where they are. close: the player stands there in person. */
+ bang(kind:BangKind,heavy:boolean,dx:number,dz:number,camDist:number,yaw:number):void{
+  const ctx=this.ctx,b=this.buses;if(!ctx||!b||!this.active||ctx.state!=='running'||!busGain(this.settings,'sfx')||globalThis.document?.hidden)return;
+  const B=BANGS[kind],now=ctx.currentTime,close=camDist<4,sp=emitterGain(dx,dz,B.spatial,camDist,yaw);if(sp.gain<.02||now-(this.bangAt.get(kind)??-9)<B.gap)return;this.bangAt.set(kind,now);
+  const ear=close?atEar(dx,dz,yaw):{pan:sp.pan,clear:1},far=Math.min(1,1/(1+(sp.dist/70)**2)+.12)*ear.clear*(1-.7*this.deaf);
+  // far off only the low part arrives, and late
+  this.play(bangRecipe(kind,this.rng,heavy).map(p=>p.fc?{...p,fc:Math.max(90,p.fc*far)}:p),b.sfx,now+Math.min(.6,sp.dist/340),B.gain*sp.gain*(1-.5*this.deaf),ear.pan);
+  this.duckImpulse=Math.max(this.duckImpulse,Math.min(.5,sp.gain*.4));
+  const big=kind==='cannon'||kind==='shellburst',ring=close?(big?1.1:.6)*Math.max(0,1-sp.dist/(big?16:4.5)):0;
+  if(ring>.15&&ring>this.deaf){this.deafAt=now;this.deafBy=Math.min(.95,ring);this.play([{wave:'sine',f0:1180,atk:.05,dur:2.4,gain:.02*ring}],b.sfx,now+.06,1,0);}
+ }
  /** One event of a fight, dx,dz metres from where the player looks. Returns how many recordings it started. */
  playFight(name:string,d:FightDetail|undefined,dx:number,dz:number,camDist=0,yaw=0):number{
   const ctx=this.ctx,b=this.buses,e=fightEvent(name);if(!e||!ctx||!b||!this.active||ctx.state!=='running'||!busGain(this.settings,'sfx')||globalThis.document?.hidden)return 0;
-  const sp=emitterGain(dx,dz,{ref:FIGHT_MIX.nearMetres,max:e==='fight:horn'||e==='fight:roar'?FIGHT_MIX.farMetres*2:FIGHT_MIX.farMetres,rolloff:e==='fight:horn'?.35:1},camDist,yaw);if(!sp.gain)return 0;
+  const close=camDist<4;const sp=emitterGain(dx,dz,{ref:close?4.5:FIGHT_MIX.nearMetres,max:e==='fight:horn'||e==='fight:roar'?FIGHT_MIX.farMetres*2:FIGHT_MIX.farMetres,rolloff:e==='fight:horn'?.35:1},camDist,yaw);if(!sp.gain)return 0;
   this.readyFight();const buffer=this.fightReel.buffer;
   if(!buffer){if(this.fightReel.state==='loading'){this.waiting.push({e,d,dx,dz,dist:camDist,yaw,t:ctx.currentTime});if(this.waiting.length>3)this.waiting.shift();}return 0;}
+  const ear=close?atEar(dx,dz,yaw):null,clear=(ear?.clear??1)*(1-.8*this.deaf);if(ear)sp.pan=ear.pan;this.fightMixer.close=close;
   const now=ctx.currentTime,voices=this.fightMixer.plan(e,d,sp,now);
   for(const v of voices){
-   this.playTake(buffer,now+v.delay,v.start,v.length,v.rate,v.gain*FIGHT_SCALE,v.cut,v.pan,b.sfx);
+   this.playTake(buffer,now+v.delay,v.start,v.length,v.rate,v.gain*FIGHT_SCALE*(1-.4*this.deaf),Math.max(300,v.cut*clear),v.pan,b.sfx);
    this.duckImpulse=Math.max(this.duckImpulse,Math.min(.4,v.gain*.3));
   }
   return voices.length;
