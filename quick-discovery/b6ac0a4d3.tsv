@@ -1,0 +1,74 @@
+typecheck	ok
+plots.test.mjs	ok	# pass 9
+nomadic-cultivation.test.mjs	ok	# pass 8
+farming-progress.test.mjs	FAILED
+farming-progress.test.mjs	not ok 2 - a suspended trial reports actual work, unavailable experimenter and paused clock
+farming-progress.test.mjs	  ---
+farming-progress.test.mjs	  duration_ms: 1.161912
+farming-progress.test.mjs	  type: 'test'
+farming-progress.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/farming-progress.test.mjs:5:1'
+farming-progress.test.mjs	  failureType: 'testCodeFailure'
+farming-progress.test.mjs	  error: |-
+farming-progress.test.mjs	    The input did not match the regular expression /No experimenter/. Input:
+farming-progress.test.mjs	    
+farming-progress.test.mjs	    '30 work seconds remain. Seed trial paused: press Resume seed trial in Ages (an idle adult is re-seated automatically). Paused — resume play for travel and work.'
+farming-progress.test.mjs	    
+farming-progress.test.mjs	  code: 'ERR_ASSERTION'
+farming-progress.test.mjs	  name: 'AssertionError'
+farming-progress.test.mjs	  expected:
+farming-progress.test.mjs	  actual: '30 work seconds remain. Seed trial paused: press Resume seed trial in Ages (an idle adult is re-seated automatically). Paused — resume play for travel and work.'
+food3.test.mjs	ok	# pass 8
+man5-seed-trial.test.mjs	FAILED
+man5-seed-trial.test.mjs	not ok 1 - BT15-4: manual trial re-seats an idle experimenter after an encounter-style interrupt; progress resumes
+man5-seed-trial.test.mjs	  ---
+man5-seed-trial.test.mjs	  duration_ms: 12576.08597
+man5-seed-trial.test.mjs	  type: 'test'
+man5-seed-trial.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/man5-seed-trial.test.mjs:12:1'
+man5-seed-trial.test.mjs	  failureType: 'testCodeFailure'
+man5-seed-trial.test.mjs	  error: 'experimenter seated'
+man5-seed-trial.test.mjs	  code: 'ERR_ASSERTION'
+man5-seed-trial.test.mjs	  name: 'AssertionError'
+man5-seed-trial.test.mjs	  expected: true
+man5-seed-trial.test.mjs	  operator: '=='
+man5-seed-trial.test.mjs	  stack: |-
+man5-seed-trial.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/man5-seed-trial.test.mjs:17:59)
+man5-seed-trial.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+man5-seed-trial.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+foragers.test.mjs	ok	# pass 16
+inherited-knowledge.test.mjs	ok	# pass 5
+knowledge.test.mjs	ok	# pass 6
+organic-methods.test.mjs	ok	# pass 9
+ledger-alert-actions.test.mjs	ok	# pass 7
+nomadic-knowledge-command.test.mjs	ok	# pass 8
+crop1-fields.test.mjs	FAILED
+crop1-fields.test.mjs	not ok 1 - second crop: default field crop spreads, cheap trial, prompts and the single-crop warning
+crop1-fields.test.mjs	  ---
+crop1-fields.test.mjs	  duration_ms: 8944.6135
+crop1-fields.test.mjs	  type: 'test'
+crop1-fields.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/crop1-fields.test.mjs:21:1'
+crop1-fields.test.mjs	  failureType: 'testCodeFailure'
+crop1-fields.test.mjs	  error: |-
+crop1-fields.test.mjs	    The expression evaluated to a falsy value:
+crop1-fields.test.mjs	    
+crop1-fields.test.mjs	      assert.ok(g.placeBuilding('farm',spot.x,spot.z,0))
+crop1-fields.test.mjs	    
+crop1-fields.test.mjs	  code: 'ERR_ASSERTION'
+crop1-fields.test.mjs	  name: 'AssertionError'
+crop1-fields.test.mjs	  expected: true
+crop1-fields.test.mjs	  actual: false
+crop1-fields.test.mjs	--
+crop1-fields.test.mjs	not ok 2 - timber frame: palisade sections feed build.lookout insight (daily), Auto asks for up to 3 sections, no age-0 barracks
+crop1-fields.test.mjs	  ---
+crop1-fields.test.mjs	  duration_ms: 3825.956738
+crop1-fields.test.mjs	  type: 'test'
+crop1-fields.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/crop1-fields.test.mjs:47:1'
+crop1-fields.test.mjs	  failureType: 'testCodeFailure'
+crop1-fields.test.mjs	  error: |-
+crop1-fields.test.mjs	    The expression evaluated to a falsy value:
+crop1-fields.test.mjs	    
+crop1-fields.test.mjs	      assert.ok(g.placeBuilding('palisade',spot.x+i*0,spot.z,0))
+crop1-fields.test.mjs	    
+crop1-fields.test.mjs	  code: 'ERR_ASSERTION'
+crop1-fields.test.mjs	  name: 'AssertionError'
+crop1-fields.test.mjs	  expected: true
+crop1-fields.test.mjs	  actual: false
