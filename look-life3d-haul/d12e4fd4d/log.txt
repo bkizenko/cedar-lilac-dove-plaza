@@ -1,0 +1,4 @@
+ERR Switched to client rendering because the server rendering errored:
+
+window is not defined
+console SAY {"haul":{"draws":7,"triangles":4712,"rows":11,"parts":256,"blocks":328},"people":{"people":22,"corpses":0,"variants":1033,"draws":9,"triangles":34072,"tiers":[0,10,12],"fallbacks":0},"set":"rig","calls":51,"tris":208254}
