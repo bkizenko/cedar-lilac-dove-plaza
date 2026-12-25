@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
-import {Castle,Equal,Landmark,Minus,Mountain,MountainSnow,PersonStanding,Play,Plus,RotateCcw,Sailboat,Shield,Swords,Tent,TreePine,Trees,Waves,X} from 'lucide-react';
+import {Castle,Equal,Landmark,Minus,Mountain,House,Moon,MountainSnow,PersonStanding,Play,Plus,RotateCcw,Sailboat,Shield,Sun,Swords,Tent,TreePine,Trees,Umbrella,Waves,X} from 'lucide-react';
 import type {Engine} from '../game/engine';
 import {COMBAT_RANKS} from '../game/warfare';
 import {GUNS,isGunKind} from '../game/guns';
@@ -16,7 +16,7 @@ const TIMES:{name:string;kinds:FieldKind[];ready:number[]}[]=[
  {name:'Medieval',kinds:['pikeman','swordsman','archer','lancer','trebuchet','ram'],ready:[30,20,25,20,1,1]},
  {name:'Gunpowder',kinds:['pikeman','swordsman','matchlock','cavalry','cannon'],ready:[25,10,40,15,3]},
  {name:'Modern',kinds:['rifledMusket','boltRifle','machineGun','cavalry','quickGun'],ready:[20,40,4,10,3]}];
-const GROUNDS:[Place,string,typeof Trees][]=[['field','Field',Trees],['ford','River',Waves],['hill','Hill',Mountain],['attack','Storm',Castle],['defend','Defend',Shield],['land','Raid',Tent],['boat','Ships',Sailboat],['forest','Forest',TreePine],['pass','Pass',MountainSnow],['bridge','Bridge',Landmark]];
+const GROUNDS:[Place,string,typeof Trees][]=[['field','Field',Trees],['ford','River',Waves],['hill','Hill',Mountain],['attack','Storm',Castle],['defend','Defend',Shield],['land','Raid',Tent],['boat','Ships',Sailboat],['forest','Forest',TreePine],['pass','Pass',MountainSnow],['bridge','Bridge',Landmark],['beach','Beach',Umbrella],['desert','Desert',Sun],['street','Village',House],['night','Night',Moon]];
 const ageOf=(armies:readonly Army[])=>Math.max(3,...armies.flatMap(a=>a.groups.map(g=>ageOfKind(g.type))));
 const made=(t:number,counts:readonly number[],skill:number):Army=>({skill,groups:TIMES[t].kinds.map((type,i)=>({type,count:counts[i]})).filter(g=>g.count>0)});
 type Pick={time:number;place:Place;sides:[{n:number[];skill:number},{n:number[];skill:number}]};
