@@ -1,0 +1,65 @@
+typecheck	ok
+people-blocks.test.mjs	FAILED
+people-blocks.test.mjs	not ok 4 - block people: a thousand in mixed dress take a dozen shapes, nobody falls back
+people-blocks.test.mjs	  ---
+people-blocks.test.mjs	  duration_ms: 4135.937176
+people-blocks.test.mjs	  type: 'test'
+people-blocks.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/people-blocks.test.mjs:19:1'
+people-blocks.test.mjs	  failureType: 'testCodeFailure'
+people-blocks.test.mjs	  error: |-
+people-blocks.test.mjs	    The expression evaluated to a falsy value:
+people-blocks.test.mjs	    
+people-blocks.test.mjs	      assert.ok(b.draws<=18)
+people-blocks.test.mjs	    
+people-blocks.test.mjs	  code: 'ERR_ASSERTION'
+people-blocks.test.mjs	  name: 'AssertionError'
+people-blocks.test.mjs	  expected: true
+people-blocks.test.mjs	  actual: false
+priority-defense.test.mjs	FAILED
+priority-defense.test.mjs	not ok 3 - idle armed civilians answer visible sea attacks on nearby buildings and actually fight
+priority-defense.test.mjs	  ---
+priority-defense.test.mjs	  duration_ms: 726.653712
+priority-defense.test.mjs	  type: 'test'
+priority-defense.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/priority-defense.test.mjs:73:1'
+priority-defense.test.mjs	  failureType: 'testCodeFailure'
+priority-defense.test.mjs	  error: '{"hp":30.666666666666668,"phase":"retreat","order":"hold"}'
+priority-defense.test.mjs	  code: 'ERR_ASSERTION'
+priority-defense.test.mjs	  name: 'AssertionError'
+priority-defense.test.mjs	  expected: true
+priority-defense.test.mjs	  actual: false
+priority-defense.test.mjs	  operator: '=='
+priority-defense.test.mjs	  stack: |-
+priority-defense.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/priority-defense.test.mjs:79:19
+priority-defense.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/priority-defense.test.mjs:15:19)
+priority-defense.test.mjs	--
+priority-defense.test.mjs	not ok 4 - loaded civilians defend before delivery then return cargo and emergency equipment exactly once
+priority-defense.test.mjs	  ---
+priority-defense.test.mjs	  duration_ms: 482.029317
+priority-defense.test.mjs	  type: 'test'
+priority-defense.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/priority-defense.test.mjs:83:1'
+priority-defense.test.mjs	  failureType: 'testCodeFailure'
+priority-defense.test.mjs	  error: |-
+priority-defense.test.mjs	    Expected values to be strictly equal:
+priority-defense.test.mjs	    + actual - expected
+priority-defense.test.mjs	    
+priority-defense.test.mjs	    + null
+priority-defense.test.mjs	    - {
+priority-defense.test.mjs	    -   ageT: 60412.24614439903,
+priority-defense.test.mjs	    -   aggroT: 29.129437073133886,
+priority-defense.test.mjs	    -   carry: 0,
+priority-defense.test.mjs	--
+priority-defense.test.mjs	not ok 11 - new village civilians repel a finite camp raid in the real simulation on two landscapes
+priority-defense.test.mjs	  ---
+priority-defense.test.mjs	  duration_ms: 15242.631977
+priority-defense.test.mjs	  type: 'test'
+priority-defense.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/priority-defense.test.mjs:153:1'
+priority-defense.test.mjs	  failureType: 'testCodeFailure'
+priority-defense.test.mjs	  error: 'seed 123456: raiders must fall or withdraw empty-handed; [{"x":58.305399157241254,"z":189.23386216972602,"hp":0,"order":"attack","carry":0,"stuck":0},{"x":86.94734532239652,"z":193.467568394075,"hp":0.7544375787517548,"order":"hold","carry":0,"stuck":0},{"x":42.723720929535446,"z":182.44378788694766,"hp":0,"order":"attack","carry":0,"stuck":0}]'
+priority-defense.test.mjs	  code: 'ERR_ASSERTION'
+priority-defense.test.mjs	  name: 'AssertionError'
+priority-defense.test.mjs	  expected: true
+priority-defense.test.mjs	  actual: false
+priority-defense.test.mjs	  operator: '=='
+priority-defense.test.mjs	  stack: |-
+priority-defense.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/priority-defense.test.mjs:166:10
+priority-defense.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/priority-defense.test.mjs:15:19)
