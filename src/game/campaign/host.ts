@@ -91,7 +91,10 @@ function carryPlan(g:Game,c:InvasionCampaign,hall:Building,free:readonly Unit[],
    sendAll(g,free,back,'move','Drawing back');return since<TACTICS.lureSeconds;}
   case 'feint':{
    if(!c.feint){const n=Math.max(4,Math.floor(free.length*TACTICS.share));c.feint=[...free].sort((a,b)=>Number(b.range>=8)-Number(a.range>=8)||a.id-b.id).slice(0,n).map(u=>u.id);}
-   const ids=new Set(c.feint),a=Math.atan2(camp.x-hall.x,camp.z-hall.z)+2.3,far=g.nearestWalk(free[0],hall.x+Math.sin(a)*(r-12),hall.z+Math.cos(a)*(r-12))??camp;sendAll(g,free.filter(u=>ids.has(u.id)),far,'move','Making a noise on the far side');
+   const ids=new Set(c.feint),a=Math.atan2(camp.x-hall.x,camp.z-hall.z)+2.3,far=g.nearestWalk(free[0],hall.x+Math.sin(a)*(r-10),hall.z+Math.cos(a)*(r-10)),party=free.filter(u=>ids.has(u.id));
+   // round the town in an arc, out of bowshot, not along the foot of the wall
+   const at=party.length?heartOfHost(party):camp,turn=Math.atan2(Math.sin(a-Math.atan2(at.x-hall.x,at.z-hall.z)),Math.cos(a-Math.atan2(at.x-hall.x,at.z-hall.z))),b=a-turn+Math.sign(turn)*.7,step=Math.abs(turn)<=.7?far:{x:hall.x+Math.sin(b)*(r+12),z:hall.z+Math.cos(b)*(r+12)};
+   sendAll(g,party,g.walkable(step.x,step.z)?step:far,'move','Going round to the far side');
    const arrived=free.filter(u=>ids.has(u.id)&&dist(u,far)<16).length>=ids.size*.75;if(!arrived)return since<150;c.feintAt??=now;return now-c.feintAt<TACTICS.feintLead;}
   default:return false;
  }
