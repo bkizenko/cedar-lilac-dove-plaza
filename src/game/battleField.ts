@@ -159,7 +159,7 @@ export function deployArmies(g:Game,set:FieldSettings){
  roster.theirs=foe===3?band(g,set,at.theirs,at.mine):muster(g,set.armies[1],foe,at.theirs,at.mine,set);
  if(foe===3)roster.folk=settle(g);
  else if(at.walls!==undefined){ // bows onto the wall that will be struck, ladders for those who come
-  const inside=at.walls?roster.theirs:roster.mine,front=g.state.buildings.filter(b=>b.team===(at.walls?foe:0)&&b.type==='gate').sort((a,b)=>b.z-a.z)[0];if(front){const bows=inside.filter(u=>u.range>=8),hands=inside.filter(u=>u.range<8&&u.type!=='leader');manWall(g,[...bows,...hands.slice(0,Math.ceil(hands.length*.3))],front);}
+  const inside=at.walls?roster.theirs:roster.mine,front=g.state.buildings.filter(b=>b.team===(at.walls?foe:0)&&b.type==='gate').sort((a,b)=>b.z-a.z)[0];if(front){const bows=inside.filter(u=>u.range>=8),hands=inside.filter(u=>u.range<8&&u.type!=='leader');manWall(g,[...bows,...hands.slice(0,Math.ceil(hands.length*.3))],front,true);}
   s.ladders={list:[],left:{[at.walls?0:foe]:set.age>=1?Math.max(2,Math.round(armySize(set.armies[at.walls?0:1])/12)):0}};}
  applyTune(g,set.tune);
  for(const u of roster.mine){if(u.gunId===undefined){u.stationOnArrival=true;u.workReason='Ready';}g.selectEntity(u,true);roster.spots.set(u.id,{x:u.x,z:u.z});}
