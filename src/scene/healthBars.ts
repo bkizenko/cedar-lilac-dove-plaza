@@ -9,7 +9,8 @@ export function inFight(u:Unit){
 /** One small bar over each head, turned to the eye. All in one draw. */
 export class HealthBars{
  readonly mesh:THREE.InstancedMesh;private data:THREE.InstancedBufferAttribute;private n=0;private q=new THREE.Quaternion();private m=new THREE.Matrix4();private p=new THREE.Vector3();private s=new THREE.Vector3();private eye=new THREE.Vector3();
- constructor(private scene:THREE.Scene,private room=1024){
+ private scene:THREE.Scene;private room:number;
+ constructor(scene:THREE.Scene,room=1024){this.scene=scene;this.room=room;
   const geo=new THREE.PlaneGeometry(1,1);this.data=new THREE.InstancedBufferAttribute(new Float32Array(room*3),3);this.data.setUsage(THREE.DynamicDrawUsage);geo.setAttribute('iBar',this.data);
   const mat=new THREE.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,
    vertexShader:'attribute vec3 iBar;varying vec3 vBar;varying vec2 vAt;void main(){vBar=iBar;vAt=uv;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}',
