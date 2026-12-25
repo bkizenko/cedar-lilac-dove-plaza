@@ -1,6 +1,8 @@
 # Continue Hearthwild here
 
-**Dec 24 · Two defenders in a naturally grown village.** [Named receipts, 48 checks and isolated Chrome](playtests/defense-work-trace-dec24/README.md) on 0d052804. Both returned a spear and finished interrupted work. Stogareg delivered four cooked meat and new timber. Duthur delivered one hide garment. Next, trace why Expansion has yet to open a second occupied hall in the long study. Keep 8126 pinned to 73021bda.
+**Dec 24 · Exile no longer delays expansion in source.** [Study, 33 checks and isolated Chrome](playtests/expansion-diagnosis-dec24/README.md) on d46cd7c4 and 4c081382. An exile started a false four-hour land wait. The study also found zero free adults at 20 and 21 residents before housing raised the target to 27. Next, Claude's M1 profile on issue #4 with five residents, same camera, paused and 16× for ten seconds each, shadows off and half size repeats. Then repeat the fresh expansion study and trace commitments above the threshold. Keep 8126 pinned to 73021bda.
+
+**Dec 24 · Two defenders in a naturally grown village.** [Named receipts, 48 checks and isolated Chrome](playtests/defense-work-trace-dec24/README.md) on 0d052804. Both returned a spear and finished interrupted work. Stogareg delivered four cooked meat and new timber. Duthur delivered one hide garment.
 
 **Dec 24 · Border warehouses and post-raid deliveries in source.** [58 checks and isolated Chrome](playtests/defense-receipts-dec24/README.md) passed on b571bf74. A warehouse across the boundary credited food to the wrong town. The journal now identifies the receiving building. Both controlled towns received supplies from former defenders after both raids.
 
@@ -12,7 +14,7 @@
 
 **Dec 24 · Two-town defense verified in controlled games.** [60 checks](playtests/defense-raid-end-dec24/README.md) passed on f2c73e57. The old cases waited for fleeing opponents to die. In both Auto and manual games, all 12 spears returned and former defenders from each town deposited 40 food after each attack. Tests only.
 
-**Dec 24 · Recovered bulk goods stay recoverable.** [Custody replays](playtests/cargo-recovery-dec24/README.md) cover goods lost when a recovery worker died and a full parcel table erased a robber’s load. The same goods now drop at the body with their original owner and raid provenance. Strict reload checks pass. Next preserve the custody of interrupted owner recoveries and reserve a provenance mark before a foreign finder collects. This batch awaits Mac release verification.
+**Dec 24 · Recovered bulk goods stay recoverable.** [Custody replays](playtests/cargo-recovery-dec24/README.md) cover goods lost when a recovery worker died and a full parcel table erased a robber’s load. The same goods now drop at the body with their original owner and raid provenance. Strict reload checks pass. [Interrupted recovery](playtests/interrupted-cargo-dec24/README.md) now preserves loads after a Move order and strict Continue. A foreign parcel waits for a custody slot. [Legacy loaded returns](playtests/legacy-loaded-cargo-dec24/README.md) now survive Continue and Move with all 64 ordinary slots occupied. Next trace normal unloading and a change of allegiance. Mac release verification is pending.
 
 **Dec 24 · Wounded defenders in source.** [First winter, return trace and open checks](playtests/first-winter-defense-dec24/README.md) on cdd6fb96. Automatic retreat erased a weapon return after a sea raid. In the replay the same person became a worker and delivered timber. Normal and Apocalypse rivals finished gated walls.
 

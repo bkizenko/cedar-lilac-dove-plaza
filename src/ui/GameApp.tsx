@@ -1,4 +1,4 @@
-import '@/game/fieldStore'; // first: on the battle field page the browser's real stores are swapped out before anything can read them
+import {fieldStoreSafe} from '@/game/fieldStore'; // first: on the battle field page the browser's real stores are swapped out before anything can read them
 import {exportGame} from '@/game/save';
 import {isolatedProfile} from '@/game/saveStore';
 import {LocalTrial} from './LocalTrial';
@@ -18,7 +18,8 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { Engine } from "@/game/engine";
 import type { HudSnapshot } from "@/game/types";
 import { HudRoot } from "./HudRoot";
-import {FightOverlay,PickedKinds} from "./FightOverlay";
+import {PickedKinds} from "./FightOverlay";
+import {watchButtons} from "./buttonUse";
 import { LoadingScreen } from "./LoadingScreen";
 import { loadProgress } from "@/game/loadProgress";
 import { StartScreen, beginNewGame, startScreenWanted } from "./StartScreen";
@@ -96,13 +97,13 @@ const EMPTY: HudSnapshot = {
 };
 
 const BuildSandbox=lazy(()=>import('./BuildSandbox'));
-const BattleSandbox=lazy(()=>import('./BattleSandbox')),HudSandbox=lazy(()=>import('./HudSandbox')),RelationsSandbox=lazy(()=>import('./relations/RelationsSandbox'));
+const BattleSetup=lazy(()=>import('./BattleSetup')),HudSandbox=lazy(()=>import('./HudSandbox')),RelationsSandbox=lazy(()=>import('./relations/RelationsSandbox'));
 
 // Choose before mounting any campaign hooks, including save hydration and autosave.
 export function GameApp({search=typeof window==='undefined'?'':window.location.search}:{search?:string}) {
   const sandbox=new URLSearchParams(search).get('sandbox');
-  if(sandbox==='battle')
-    return <Suspense fallback={<div role="status">Preparing the field…</div>}><BattleSandbox/></Suspense>;
+  // The very same game, opened on a field with two armies instead of a village.
+  if(sandbox==='battle')return <Campaign field/>;
   if(sandbox==='build')
     return <Suspense fallback={<div role="status">Preparing the ground…</div>}><BuildSandbox/></Suspense>;
   if(sandbox==='hud')
@@ -112,7 +113,7 @@ export function GameApp({search=typeof window==='undefined'?'':window.location.s
   return <Campaign/>;
 }
 
-function Campaign() {
+function Campaign({field=false}:{/** a prepared field with two armies: never a stored village, and the real stores are out of reach (fieldStore.ts) */field?:boolean}) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const engineRef = useRef<Engine | null>(null);
   const [hud, setHud] = useState<HudSnapshot>(EMPTY);
@@ -121,7 +122,7 @@ function Campaign() {
   const [boot, setBoot] = useState(0);
   const lifecycle=useLifecycleAction(engineRef.current);
   // Start screen: Continue / New game / Tutorial over the booted village. Opens once per page load (skip with ?quick).
-  const [startOpen, setStartOpen] = useState(() => typeof window !== "undefined" && startScreenWanted(window.location.search, !!navigator.webdriver));
+  const [startOpen, setStartOpen] = useState(() => !field && typeof window !== "undefined" && startScreenWanted(window.location.search, !!navigator.webdriver));
   const [startError, setStartError] = useState("");
   const [startMode, setStartMode] = useState<StartRequestMode>(null), [startVisit, setStartVisit] = useState(0);
   const [hadSave, setHadSave] = useState(false);
@@ -129,6 +130,7 @@ function Campaign() {
   const skipRestoreRef = useRef(false); // set by "Raise the camp again": the next boot never reads a stored village
   const startOpenRef = useRef(startOpen);
   startOpenRef.current = startOpen;
+  useEffect(watchButtons,[]);
   useEffect(() => {
     // A request may ask for the New game options page directly (after a defeat, or New game in the menu); see openStart.ts.
     const open = (ev: Event) => { setStartError(""); setRestoreFailed(false); setStartMode(startRequestMode((ev as CustomEvent).detail)); setStartVisit(n => n + 1); setStartOpen(true); const e = engineRef.current; if (e) { e.setTitleVisible(true); e.audio.setTitleOpen(true); e.setPaused(true); setHadSave(e.hasSavedGame()); } };
@@ -161,6 +163,7 @@ function Campaign() {
     loadProgress.start("boot");
     const bootEngine = async () => {
       try {
+        if(field&&!fieldStoreSafe())throw new Error('This browser would not keep the battle field apart from your village, so it stays closed.');
         const { hydrateSaveStorage } = await import("@/game/saveStore");
         await hydrateSaveStorage(); // large saves live in IndexedDB; load them before any save is read
         const { Engine } = await import("@/game/engine");
@@ -171,6 +174,7 @@ function Campaign() {
           if (!cancelled) setHud(snap);
         });
         engineRef.current = engine;
+        if(field){const {openField}=await import('@/game/battleOpen');if(cancelled)return;openField(engine);dragTimer=window.setInterval(()=>setDrag(engine?.getDragRect()??null),50);return;}
         setHadSave(engine.hasSavedGame());
         const skipRestore = skipRestoreRef.current; skipRestoreRef.current = false;
         engine.audio.setTitleOpen(startOpenRef.current);
@@ -254,7 +258,6 @@ function Campaign() {
           cursor: hud.placing ? "crosshair" : "default",
         }}
       />
-      <FightOverlay engine={engineRef.current} />
       {drag && (
         <div
           className="pointer-events-none absolute z-20 border border-bronze-bright/80 bg-bronze/10"
@@ -268,6 +271,7 @@ function Campaign() {
       )}
       <HudRoot hud={hud} engine={engineRef.current} />
       <PickedKinds engine={engineRef.current} />
+      {field&&hud.started&&engineRef.current&&<Suspense fallback={null}><BattleSetup engine={engineRef.current}/></Suspense>}
       <PlayTools engine={engineRef.current} />
       <SettlementLedger engine={engineRef.current} hud={hud} />
       <EncounterDialog engine={engineRef.current} />

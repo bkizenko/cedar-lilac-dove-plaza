@@ -37,7 +37,7 @@ const isItem=(k:ParcelKind):k is ItemKind=>(PARCEL_ITEMS as string[]).includes(k
 const heldItems=(u:Unit)=>PARCEL_ITEMS.filter(k=>(u.itemCargo?.[k]||0)>0);
 const holds=(u:Unit)=>u.carry>0||heldItems(u).length>0;
 export type DroppedParcel={raidBandId?:number;id:number;kind:ParcelKind;amount:number;food?:FoodKind;x:number;z:number;originalOwnerTeam:number;fromTeam:number;droppedAt:number;claimedBy?:number;lastReason?:StolenCargoReason};
-/** Whose goods a unit is currently holding (only written when that differs from the unit's own team). */
+/** Custody of recovered bulk goods, foreign goods, or a load with a raid source. */
 export type CargoMark={unitId:number;owner:number;raidBandId?:number};
 export type CargoTripPhase='chase'|'walk'|'return';
 export type CargoTrip={unitId:number;team:number;phase:CargoTripPhase;startedAt:number;deadline:number;originX:number;originZ:number;parcelId?:number;raiderId?:number;owner:number;finder:boolean};
@@ -45,6 +45,9 @@ export type DroppedCargoState={version:1;parcels:DroppedParcel[];marks:CargoMark
  reasons:Partial<Record<StolenCargoReason,number>>;ledger:{dropped:number;pickedUp:number;deposited:number;depositedByOwner:number;depositedByFinder:number};nextScanAt:number};
 type Point={x:number;z:number};
 const R=STOLEN_CARGO_RULES;
+// Older saves could already hold up to one unmarked load per return trip.
+// Leave new pickups at the normal limit while preserving those existing loads.
+const persistedMarkLimit=R.maximumMarks+R.maximumTrips;
 const KINDS:ParcelKind[]=['food','wood','stone','copper','iron',...PARCEL_ITEMS];
 
 function root(g:Game){return g.state.droppedCargo??={version:1,parcels:[],marks:[],trips:[],rest:[],reasons:{},ledger:{dropped:0,pickedUp:0,deposited:0,depositedByOwner:0,depositedByFinder:0},nextScanAt:0};}
@@ -60,12 +63,16 @@ const distance=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z);
 export function stolenMarkRoom(g:Game,thief:Unit){const s=g.state.droppedCargo;return !s||s.marks.some(m=>m.unitId===thief.id)||s.marks.filter(m=>{const u=g.state.units.find(x=>x.id===m.unitId);return !!u&&(u.hp>0||cargoBodyMustRemain(u))&&holds(u);}).length<R.maximumMarks;}
 export function markStolenLoad(g:Game,thief:Unit,owner:number,raidBandId?:number){
  if(owner===thief.team&&raidBandId===undefined||!holds(thief))return true;
- const s=root(g);const m=s.marks.find(m=>m.unitId===thief.id);
+ if(rememberCargo(g,thief,owner,raidBandId))return true;
+ note(g,'mark-cap');return false;
+}
+function rememberCargo(g:Game,holder:Unit,owner:number,raidBandId?:number){
+ const s=root(g),m=markOf(g,holder.id);
  if(m){m.owner=owner;m.raidBandId=raidBandId;return true;}
  // Make room only by pruning marks whose holder no longer carries anything; never evict a live owner mark.
  if(s.marks.length>=R.maximumMarks)s.marks=s.marks.filter(x=>{const u=g.state.units.find(y=>y.id===x.unitId);return !!u&&(u.hp>0||cargoBodyMustRemain(u))&&holds(u);});
- if(s.marks.length>=R.maximumMarks){note(g,'mark-cap');return false;}
- s.marks.push({unitId:thief.id,owner,...(raidBandId===undefined?{}:{raidBandId})});return true;
+ if(s.marks.length>=R.maximumMarks)return false;
+ s.marks.push({unitId:holder.id,owner,...(raidBandId===undefined?{}:{raidBandId})});return true;
 }
 /** Who owns the goods this unit holds right now. */
 export function cargoOwner(g:Game,u:Unit){return markOf(g,u.id)?.owner??u.team;}
@@ -125,8 +132,23 @@ export function dropTradeCargoItems(g:Game,u:Unit){
 }
 /** Bounded parcel tables leave undropped goods at the actual death site until room exists. */
 export function cargoBodyMustRemain(u:Unit){return u.hp<=0&&(!!u.tradeCargoPending||u.carry>0&&!!u.carryType||(u.expedition?.food??0)>0||Object.values(u.packJourneySupplies?.feed??{}).some(n=>(n??0)>0));}
-/** Explicit legacy-save migration: existing trips acquire their own reservation, never a new trip. */
-export function restoreCargoRecoveryCommitments(s:GameState){for(const t of s.droppedCargo?.trips||[]){const u=s.units.find(u=>u.id===t.unitId);if(u&&u.cargoRecoveryId===undefined)u.cargoRecoveryId=u.id;}}
+/** Restore reservations and custody for trips whose cargo was already picked up in an older save. */
+export function restoreCargoRecoveryCommitments(s:GameState){
+ const cargo=s.droppedCargo;
+ if(!cargo?.trips.length)return;
+ const units=new Map(s.units.map(u=>[u.id,u]));
+ const marked=new Set(cargo.marks.map(m=>m.unitId));
+ for(const trip of cargo.trips){
+  const u=units.get(trip.unitId);
+  if(!u)continue;
+  if(u.cargoRecoveryId===undefined)u.cargoRecoveryId=u.id;
+  if(trip.phase==='return'&&u.hp>0&&!marked.has(u.id)&&heldItems(u).length
+    &&cargo.marks.length<persistedMarkLimit){
+   cargo.marks.push({unitId:u.id,owner:trip.owner});
+   marked.add(u.id);
+  }
+ }
+}
 // ---- Eligibility for physical recovery.
 function freeAdult(g:Game,u:Unit){
  return u.type==='worker'&&u.team!==3&&u.hp>=u.maxHp*R.healthFraction&&!isDependent(g,u)&&!u.prisoner&&!u.militia&&!u.boat&&!u.jobLock&&u.carry===0&&!Object.values(u.itemCargo||{}).some(n=>(n||0)>0)&&
@@ -145,6 +167,9 @@ function endTrip(g:Game,trip:CargoTrip,reason?:StolenCargoReason,restSeconds=0){
  const s=root(g);releaseClaim(g,trip);
  const i=s.trips.indexOf(trip);if(i>=0)s.trips.splice(i,1);
  const u=unitOf(g,trip.unitId);
+ // Older saves may have a bulk load in transit without a cargo mark.
+ if(trip.phase==='return'&&u&&u.hp>0&&!markOf(g,u.id)&&heldItems(u).length)
+  rememberCargo(g,u,trip.owner);
  if(u?.cargoRecoveryId===trip.unitId)delete u.cargoRecoveryId;
  if(reason)note(g,reason,trip.parcelId===undefined?undefined:s.parcels.find(p=>p.id===trip.parcelId));
  if(restSeconds>0){s.rest=s.rest.filter(r=>r.unitId!==trip.unitId&&r.until>g.state.time);if(s.rest.length<R.maximumRest)s.rest.push({unitId:trip.unitId,until:g.state.time+restSeconds});}
@@ -203,7 +228,7 @@ function dispatch(g:Game){
  }
  // Bounded pursuit: owner adults near a living carrier of their goods.
  for(const m of s.marks){
-  const raider=unitOf(g,m.unitId);if(!raider||raider.hp<=0||!holds(raider))continue;
+  const raider=unitOf(g,m.unitId);if(!raider||raider.hp<=0||raider.team===m.owner||!holds(raider))continue;
   const chasers=s.trips.filter(t=>t.phase==='chase'&&t.raiderId===raider.id).length;
   if(chasers>=R.chaseMaximumPerRaider)continue;
   let near:Unit|undefined,nearest:number=R.chaseDispatchMeters;
@@ -230,12 +255,18 @@ function pickUp(g:Game,u:Unit,trip:CargoTrip){
  const s=root(g),p=s.parcels.find(p=>p.id===trip.parcelId);
  if(!p||!(p.amount>0)){endTrip(g,trip,'parcel-gone');return;}
  if(holds(u)){endTrip(g,trip,'carry-full');return;}
- if(p.raidBandId!==undefined&&!stolenMarkRoom(g,u)){endTrip(g,trip,'mark-cap');return;}
- const take=Math.min(p.amount,capacity(p.kind));
- if(isItem(p.kind)){p.amount-=take;u.itemCargo={[p.kind]:take};s.ledger.pickedUp+=take;}
- else{p.amount-=take;u.carry=take;u.carryType=p.kind;u.carryFood=p.food;s.ledger.pickedUp+=take;}
- const owner=p.originalOwnerTeam;
- if(owner!==u.team||p.raidBandId!==undefined){const m=s.marks.find(m=>m.unitId===u.id);if(m){m.owner=owner;m.raidBandId=p.raidBandId;}else if(s.marks.length<R.maximumMarks)s.marks.push({unitId:u.id,owner,...(p.raidBandId===undefined?{}:{raidBandId:p.raidBandId})});}
+ const kind=p.kind,bulk=isItem(kind),owner=p.originalOwnerTeam;
+ // Reserve provenance before touching the parcel or the pickup ledger.
+ if(bulk||owner!==u.team||p.raidBandId!==undefined){
+  if(!rememberCargo(g,u,owner,p.raidBandId)){endTrip(g,trip,'mark-cap');return;}
+ }else{
+  // Nothing was held at the start of pickup. Discard any old mark awaiting the next sweep.
+  const previous=markOf(g,u.id);
+  if(previous)s.marks.splice(s.marks.indexOf(previous),1);
+ }
+ const take=Math.min(p.amount,capacity(kind));
+ if(bulk){p.amount-=take;u.itemCargo={[kind]:take};s.ledger.pickedUp+=take;}
+ else{p.amount-=take;u.carry=take;u.carryType=kind;u.carryFood=p.food;s.ledger.pickedUp+=take;}
  delete p.claimedBy;
  if(p.amount<=1e-9){s.parcels.splice(s.parcels.indexOf(p),1);}
  trip.phase='return';trip.parcelId=undefined;trip.deadline=g.state.time+R.returnSeconds;
@@ -270,7 +301,7 @@ export function stolenCargoAI(g:Game,u:Unit,dt:number){
  const now=g.state.time;
  if(trip.phase==='chase'){
   const raider=unitOf(g,trip.raiderId!);
-  if(!raider||raider.hp<=0||!holds(raider)||!markOf(g,raider.id)||markOf(g,raider.id)!.owner!==trip.owner){stand(g,u,trip,'pursuit-ended');return false;}
+  if(!raider||raider.hp<=0||raider.team===trip.owner||!holds(raider)||!markOf(g,raider.id)||markOf(g,raider.id)!.owner!==trip.owner){stand(g,u,trip,'pursuit-ended');return false;}
   if(now>trip.deadline){stand(g,u,trip,'pursuit-time');return false;}
   if(distance(u,{x:trip.originX,z:trip.originZ})>R.chaseDistanceMeters){stand(g,u,trip,'pursuit-distance');return false;}
   if(u.hp<u.maxHp*R.chaseQuitHealthFraction){stand(g,u,trip,'pursuit-hurt');return false;}
@@ -340,7 +371,7 @@ export function reconcileLoadedCargo(s:GameState){
  const r=s.droppedCargo;
  if(r===undefined)return true;
  if(!r||!Array.isArray(r.parcels)||!Array.isArray(r.trips)||!Array.isArray(r.marks)||!Array.isArray(r.rest)||
-   r.parcels.length>R.maximumParcels||r.trips.length>R.maximumTrips||r.marks.length>R.maximumMarks||r.rest.length>R.maximumRest||
+   r.parcels.length>R.maximumParcels||r.trips.length>R.maximumTrips||r.marks.length>persistedMarkLimit||r.rest.length>R.maximumRest||
    r.trips.some(t=>!t))return false;
  if(validDroppedCargoState(s))return true;
  const people=new Set(s.units.map(u=>u.id));
@@ -359,7 +390,7 @@ export function validDroppedCargoState(s:GameState){
  const half=(s.worldOptions?.size??1040)/2,fin=(n:unknown,max=1e9)=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=max,id=(n:unknown)=>Number.isSafeInteger(n)&&(n as number)>0&&(n as number)<s.nextId,
   point=(x:unknown,z:unknown)=>typeof x==='number'&&typeof z==='number'&&Number.isFinite(x)&&Number.isFinite(z)&&Math.abs(x)<=half&&Math.abs(z)<=half;
  if(!root||typeof root!=='object'||root.version!==1||!Array.isArray(root.parcels)||!Array.isArray(root.marks)||!Array.isArray(root.trips)||!Array.isArray(root.rest))return false;
- if(root.parcels.length>R.maximumParcels||root.marks.length>R.maximumMarks||root.trips.length>R.maximumTrips||root.rest.length>R.maximumRest||!fin(root.nextScanAt))return false;
+ if(root.parcels.length>R.maximumParcels||root.marks.length>persistedMarkLimit||root.trips.length>R.maximumTrips||root.rest.length>R.maximumRest||!fin(root.nextScanAt))return false;
  const l=root.ledger;if(!l||typeof l!=='object'||!['dropped','pickedUp','deposited','depositedByOwner','depositedByFinder'].every(k=>fin((l as any)[k],1e12)))return false;
  if(!root.reasons||typeof root.reasons!=='object'||Object.entries(root.reasons).some(([k,n])=>!(STOLEN_CARGO_REASONS as readonly string[]).includes(k)||!fin(n,1e12)))return false;
  const alive=new Map(s.units.map(u=>[u.id,u]));

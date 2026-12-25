@@ -24,11 +24,11 @@ const DEFEAT:TownChoice[]=[
  {id:'pay',label:'Give them goods',line:'They take what they can carry and leave.',icon:<Package size={30}/>},
  {id:'yield',label:'Lay down arms',line:'The fighting ends. They do as they came to do.',icon:<Flag size={30}/>,harsh:true}];
 /** One centred card: a headline, one short line, and the choices. */
-export function WarSheet({icon,title,line,choices,onPick,onClose,note,closeLabel='Not now'}:{icon:ReactNode;title:string;line?:string;choices:readonly TownChoice[];onPick:(id:string)=>void;onClose:()=>void;note?:string;closeLabel?:string}){
+export function WarSheet({icon,title,line,choices,onPick,onClose,note,closeLabel='Not now',children}:{children?:ReactNode;icon:ReactNode;title:string;line?:string;choices:readonly TownChoice[];onPick:(id:string)=>void;onClose:()=>void;note?:string;closeLabel?:string}){
  const first=useRef<HTMLButtonElement>(null);useEscapeClose(onClose,true);useEffect(()=>{first.current?.focus();},[title]);
  return <div className="hw-townwar-back" role="presentation"><section className="hw-townwar" role="alertdialog" aria-modal="true" aria-label={title}>
   <button type="button" className="hw-townwar-x" aria-label={closeLabel} title={closeLabel} onClick={onClose}><X size={24}/></button>
-  <span className="hw-townwar-icon">{icon}</span><h1>{title}</h1>{line&&<p>{line}</p>}
+  <span className="hw-townwar-icon">{icon}</span><h1>{title}</h1>{line&&<p>{line}</p>}{children}
   {choices.length>0?<div className={'hw-townwar-choices n'+choices.length}>{choices.map((c,i)=><button key={c.id} ref={i===0?first:undefined} type="button" className={c.harsh?'is-harsh':''} onClick={()=>onPick(c.id)}>{c.icon}<b>{c.label}</b><small>{c.line}</small></button>)}</div>
    :<button ref={first} type="button" className="hw-townwar-ok" onClick={onClose}>Continue</button>}
   {note&&<p role="status" className="hw-townwar-note">{note}</p>}

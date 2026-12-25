@@ -207,3 +207,91 @@ test('a returning robber with a full parcel table retains all marked bulk goods 
  tickStolenCargo(g,0);assert.equal(g.state.droppedCargo.ledger.dropped,3,'retry never duplicates the goods');
  validateGameSnapshotForWrite(encodeGame(g));
 });
+
+for(const mode of ['current pickup','legacy return','legacy return with full marks'])test(`a move order preserves owned cordage through death and Continue (${mode})`,()=>{
+ let {g,people,raider}=fixture();
+ let runner=people[0];
+ const originalMarks=[];
+ raider.itemCargo={cordage:4};
+ assert.equal(markStolenLoad(g,raider,runner.team),true);
+ raider.x=runner.x+1;raider.z=runner.z;raider.hp=0;
+ tickStolenCargo(g,0);
+ const [parcel]=droppedParcels(g);
+ assert.equal(claimParcel(g,runner,parcel.id),true);
+ assert.equal(stolenCargoAI(g,runner,.1),true);
+ assert.equal(runner.itemCargo?.cordage,4);
+ if(mode!=='current pickup'){
+  g.state.droppedCargo.marks=[];
+  if(mode==='legacy return with full marks'){
+   for(let i=0;i<STOLEN_CARGO_RULES.maximumMarks;i++){
+    const carrier=g.spawnUnit('worker',100+i,100,1);
+    carrier.itemCargo={pottery:1};carrier.jobLock=true;
+    assert.equal(markStolenLoad(g,carrier,0),true);
+    originalMarks.push({unitId:carrier.id,owner:0});
+   }
+  }
+  validateGameSnapshotForWrite(encodeGame(g));g=reload(g);
+  runner=g.state.units.find(u=>u.id===runner.id);
+ }else{
+  tickStolenCargo(g,.1);
+  assert.equal(g.state.droppedCargo.trips.some(t=>t.phase==='chase'),false,'neighbors do not chase an owner recovering their own load');
+ }
+ runner.selected=true;g.issueMove(runner.x-20,runner.z);
+ assert.equal(runner.order,'move');
+ assert.equal(g.state.droppedCargo.trips.length,0);
+ validateGameSnapshotForWrite(encodeGame(g));g=reload(g);
+ const loaded=g.state.units.find(u=>u.id===runner.id);
+ assert.equal(loaded.order,'move');assert.equal(loaded.itemCargo?.cordage,4);
+ if(originalMarks.length){
+  const marks=g.state.droppedCargo.marks.map(({unitId,owner})=>({unitId,owner}));
+  assert.deepEqual(marks,[...originalMarks,{unitId:loaded.id,owner:loaded.team}],'the older load does not displace any of the 64 live marks');
+  const finder=g.state.units.find(u=>u.id===people[1].id);
+  const ground={id:g.id(),kind:'pottery',amount:2,x:finder.x,z:finder.z,originalOwnerTeam:1,fromTeam:1,droppedAt:g.state.time};
+  g.state.droppedCargo.parcels.push(ground);
+  assert.equal(claimParcel(g,finder,ground.id),true);
+  stolenCargoAI(g,finder,.1);
+  assert.equal(ground.amount,2,'reserve capacity is only for loads already in transit');
+  assert.equal(ground.lastReason,'mark-cap');
+ }
+ const start=loaded.x;drive(g,1);
+ assert.ok(loaded.x<start-.1,'the new order still moves the loaded worker');
+ loaded.hp=0;drive(g,.1);
+ const drops=droppedParcels(g).filter(p=>p.kind==='cordage');
+ assert.equal(drops.length,1,'the physical load falls at the body');
+ assert.equal(drops[0].amount,4);assert.equal(drops[0].originalOwnerTeam,runner.team);
+ assert.equal(drops[0].x,loaded.x);assert.equal(g.state.droppedCargo.ledger.dropped,8);
+ assert.deepEqual(g.state.droppedCargo.marks.map(({unitId,owner})=>({unitId,owner})),originalMarks);
+ validateGameSnapshotForWrite(encodeGame(g));
+});
+
+test('a foreign finder leaves unbanded pottery on the ground until there is a mark slot',()=>{
+ let {g,people,raider}=fixture();
+ const finder=people[0];
+ raider.itemCargo={pottery:3};assert.equal(markStolenLoad(g,raider,1),true);
+ raider.x=finder.x+1;raider.z=finder.z;raider.hp=0;
+ tickStolenCargo(g,0);
+ const [parcel]=droppedParcels(g);
+ for(let i=0;i<STOLEN_CARGO_RULES.maximumMarks;i++){
+  const carrier=g.spawnUnit('worker',100+i,100,1);
+  carrier.itemCargo={cordage:1};carrier.jobLock=true;
+  assert.equal(markStolenLoad(g,carrier,0),true);
+ }
+ assert.equal(claimParcel(g,finder,parcel.id),true);
+ stolenCargoAI(g,finder,.1);
+ assert.equal(parcel.amount,3,'a saturated mark table must not lose the owner');
+ assert.equal(parcel.claimedBy,undefined);assert.equal(finder.itemCargo,undefined);
+ assert.equal(parcel.lastReason,'mark-cap');
+ const [released]=g.state.droppedCargo.marks;
+ const freed=g.state.units.find(u=>u.id===released.unitId);
+ freed.hp=0;tickStolenCargo(g,0);
+ assert.equal(claimParcel(g,finder,parcel.id),true);
+ stolenCargoAI(g,finder,.1);
+ assert.equal(finder.itemCargo?.pottery,3);assert.equal(cargoOwner(g,finder),1);
+ validateGameSnapshotForWrite(encodeGame(g));g=reload(g);
+ const loaded=g.state.units.find(u=>u.id===finder.id);
+ loaded.hp=0;drive(g,.1);
+ const pottery=droppedParcels(g).filter(p=>p.kind==='pottery');
+ assert.equal(pottery.length,1);assert.equal(pottery[0].amount,3);
+ assert.equal(pottery[0].originalOwnerTeam,1);
+ validateGameSnapshotForWrite(encodeGame(g));
+});

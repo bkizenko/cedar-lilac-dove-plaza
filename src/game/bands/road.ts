@@ -67,6 +67,8 @@ export function ambushAI(g:Game,u:Unit,dt:number):boolean{
   }
   const team=mark.team,n=robCarrier(g,u,mark,ROAD.load);if(n){if(team===0)g.banner(`${a.name??'Raiders'} robbed a carrier on the road`,7);r.phase='retreat';}else u.order='hold';return true;
  }
+ // Once one of them has struck or been driven off the road is warned: nobody waits on for carriers who will not come.
+ if(g.state.units.some(o=>o!==u&&o.raiderBand===u.raiderBand&&o.hp>0&&o.seaRaid?.phase==='retreat'&&o.frontierArrival?.ambush)){r.phase='retreat';u.target=null;return true;}
  u.target=null;if(dist(u,goal)>4+u.id%6&&u.stuckT<8){u.order='move';u.tx=r.goalX;u.tz=r.goalZ;u.workReason='Making for the trade road';g.steer(u,dt);}else{u.order='hold';u.workReason='Lying in wait by the road';}
  return true;
 }

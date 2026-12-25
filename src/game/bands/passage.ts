@@ -71,12 +71,21 @@ export function byWater(g:Game,hall:Point,team:number,bearing:number,count:numbe
 /** The hall itself may stand on closed ground: someone at its door will do. */
 const doors=new WeakMap<Game,{at:number;hall:string;p:Point|null}>();
 function door(g:Game,hall:Point){const key=hall.x+':'+hall.z,old=doors.get(g);if(old&&old.hall===key&&old.at===g.state.time)return old.p;let p:Point|null=null;for(let r=6;r<=18&&!p;r+=3)for(let k=0;k<16&&!p;k++){const a=k*Math.PI/8,x=hall.x+Math.sin(a)*r,z=hall.z+Math.cos(a)*r;if(g.walkable(x,z))p={x,z};}doors.set(g,{at:g.state.time,hall:key,p});return p;}
-const reachesBeside=(g:Game,hall:Point,p:Point)=>{const d=door(g,hall);return !!d&&g.workBoard.connected(g,d.x,d.z,p.x,p.z);};
+/** A town shut in on every side is still come at from without: any ground right outside its walls will do. */
+const outside=new WeakMap<Game,{at:number;hall:string;l:Point[]}>();
+function outerGround(g:Game,hall:Point):Point[]{
+ const key=hall.x+':'+hall.z,old=outside.get(g);if(old&&old.hall===key&&old.at===g.state.time)return old.l;const d=door(g,hall),l:Point[]=[];
+ for(const r of [36,48,64,84])for(let k=0;k<16&&l.length<6;k++){const a=k*Math.PI/8,p={x:hall.x+Math.sin(a)*r,z:hall.z+Math.cos(a)*r};if(!g.withinWorld(p.x,p.z,8)||!g.walkable(p.x,p.z)||d&&g.workBoard.connected(g,d.x,d.z,p.x,p.z)||l.some(q=>g.workBoard.connected(g,q.x,q.z,p.x,p.z)))continue;l.push(p);}
+ outside.set(g,{at:g.state.time,hall:key,l});return l;
+}
+const reachesBeside=(g:Game,hall:Point,p:Point)=>{const d=door(g,hall);return !!d&&g.workBoard.connected(g,d.x,d.z,p.x,p.z)||shutIn(g,hall)&&outerGround(g,hall).some(q=>g.workBoard.connected(g,q.x,q.z,p.x,p.z));};
+/** Walls and nothing else keep them apart: a town cut off by water or cliff is not reached this way. */
+const shutIn=(g:Game,hall:Point)=>g.state.buildings.some(b=>b.hp>0&&!b.plannedCost&&WALL_TYPES.has(b.type)&&dist(b,hall)<110);
 /** Over the edge of the map on foot, on their own side if the land goes there. */
 export function byLand(g:Game,hall:Point,bearing:number):Passage|null{
  const half=g.world.size/2-P.margin,d=door(g,hall);if(!d)return null;let best:Point|null=null,low=Infinity;const home={x:Math.sin(bearing)*half,z:Math.cos(bearing)*half};
  for(let k=-half;k<=half;k+=Math.max(6,g.world.size/160))for(const p of [{x:k,z:-half},{x:k,z:half},{x:-half,z:k},{x:half,z:k}]){
-  if(!g.walkable(p.x,p.z)||!g.workBoard.connected(g,d.x,d.z,p.x,p.z)||g.state.buildings.some(b=>b.hp>0&&dist(b,p)<P.clearMetres))continue;
+  if(!g.walkable(p.x,p.z)||!reachesBeside(g,hall,p)||g.state.buildings.some(b=>b.hp>0&&dist(b,p)<P.clearMetres))continue;
   const c=dist(p,home)*P.side+dist(p,hall)*.25;if(c<low){low=c;best=p;}
  }
  return best?{sea:false,origin:best,landing:best,route:[],metres:dist(best,hall)}:null;

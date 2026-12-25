@@ -1,3 +1,4 @@
+import {inStep,onceAStep} from './practiceBuilderRegistry';
 import {workOf} from './calledUp';
 import {standDownKeepArms,takeUpArms} from './soldierLife';
 import {calledToFight,uponMe} from './muster';
@@ -144,17 +145,35 @@ function hasFight(g:Game,u:Unit):boolean{
  const t=u.target;
  return u.order==='attack'&&t?.kind==='unit'&&t.hp>0&&!t.prisoner&&!isLeaving(t)&&g.isFoe(u.team,t.team)&&Math.hypot(t.x-u.x,t.z-u.z)<=Math.max(9,u.range+2);
 }
+/** In a small fight every blow is a cry. In a battle blows fall by the hundred. The first at a spot calls the neighbourhood; for half a second after it, one more blow there concerns only the one struck. */
+const ALARM_SPOT_METRES=10,ALARM_QUIET_SECONDS=.5,/** people in the world from which a fight can be that large */ALARM_CROWD=160,alarms=new WeakMap<Game,Map<string,number>>(),sentAt=new WeakMap<Unit,number>();
+function alreadyCalled(g:Game,victim:Unit|Building,attackerTeam:number):boolean{
+ if(g.state.units.length<ALARM_CROWD)return false;
+ let m=alarms.get(g);if(!m)alarms.set(g,m=new Map());
+ const key=`${victim.team}:${attackerTeam}:${Math.floor(victim.x/ALARM_SPOT_METRES)}:${Math.floor(victim.z/ALARM_SPOT_METRES)}`,last=m.get(key),now=g.state.time;
+ if(last!==undefined&&now>=last&&now-last<ALARM_QUIET_SECONDS)return true;
+ if(m.size>400)m.clear();m.set(key,now);return false;
+}
 /** A real hit is a local alarm, including attacks during recall, work or sleep. */
 export function raiseAttackAlarm(g:Game,victim:Unit|Building,attackerTeam:number){
  if(g.fieldOnly&&!g.state.buildings.length)return; // open country, no town to alarm
   if(victim.kind==='unit')victim.contactSurrender=undefined;
   if(victim.team===3)return;
-  const attackers=g.state.units.filter(e=>e.hp>0&&e.team===attackerTeam&&!peacefulTraderFor(g,e,victim.team)&&
-    (victim.team!==0||g.visibleAt(e.x,e.z))&&Math.hypot(e.x-victim.x,e.z-victim.z)<60)
+  const called=alreadyCalled(g,victim,attackerTeam);
+  if(called){
+    if(victim.kind!=='unit')return;
+    // Already trading blows with these people: nothing to decide.
+    if(victim.hp<=0||victim.prisoner||isLeaving(victim)||!victim.emergency&&explicitArmedOrder(g,victim))return;
+    if(victim.emergency&&!isDependent(g,victim)&&victim.hp>=victim.maxHp*DEFENSE_RULES.healthyFraction&&victim.target?.team===attackerTeam&&hasFight(g,victim)){
+      victim.emergency.until=Math.max(victim.emergency.until,g.state.time+10);victim.workReason='Alarm — defending the tribe';return;
+    }
+  }
+  const attackers=g.state.units.filter(e=>e.hp>0&&e.team===attackerTeam&&Math.hypot(e.x-victim.x,e.z-victim.z)<60&&!peacefulTraderFor(g,e,victim.team)&&
+    (victim.team!==0||g.visibleAt(e.x,e.z)))
     .sort((a,b)=>Math.hypot(a.x-victim.x,a.z-victim.z)-Math.hypot(b.x-victim.x,b.z-victim.z));
   for(const e of attackers)hanging.delete(e);
-  for(const center of villageCenters(g,victim.team))if(Math.hypot(victim.x-center.x,victim.z-center.z)<=DEFENSE_RULES.localMobilizationMetres&&attackers.length)automaticVillageCall(g,center,attackers,victim.team);
-  for(const u of g.state.units){
+  if(!called)for(const center of villageCenters(g,victim.team))if(Math.hypot(victim.x-center.x,victim.z-center.z)<=DEFENSE_RULES.localMobilizationMetres&&attackers.length)automaticVillageCall(g,center,attackers,victim.team);
+  for(const u of called?[victim as Unit]:g.state.units){
     if(u.team!==victim.team||u.hp<=0||u.prisoner||Math.hypot(u.x-victim.x,u.z-victim.z)>45||(u.envoy?.kind==='peace'||g.state.rivalMissions?.some(m=>m.id===u.societyMissionId&&m.kind!=='raid'&&['outbound','contact','returning'].includes(m.phase))))continue;
     if(isLeaving(u))continue; // broken or falling back: an alarm does not turn them round
     if(!u.emergency&&explicitArmedOrder(g,u))continue;
@@ -167,6 +186,9 @@ export function raiseAttackAlarm(g:Game,victim:Unit|Building,attackerTeam:number
       }
     }
     if(hasFight(g,u)){u.workReason='Alarm — defending the tribe';continue;}
+    // Sent at someone a moment ago by another cry close by: they are on their way.
+    const sent=g.state.units.length<ALARM_CROWD?undefined:sentAt.get(u);if(u!==victim&&sent!==undefined&&g.state.time>=sent&&g.state.time-sent<ALARM_QUIET_SECONDS&&u.order==='attack'&&u.target?.kind==='unit'&&u.target.hp>0&&!u.target.prisoner){u.workReason='Alarm — defending the tribe';continue;}
+    sentAt.set(u,g.state.time);
     if(attackers[0]){
       // Each to the enemy nearest themselves, not all to the one who struck.
       let foe=attackers[0],near=Infinity;if(u.militia||u.type!=='worker'){u.order='attack';const best=g.acquireTarget(u,45);if(best?.kind==='unit'){foe=best;near=-1;}}
@@ -256,20 +278,49 @@ function mustHide(g:Game,u:Unit,foes:readonly Unit[]):boolean{
  const since=hidSince.get(u);if(since===undefined||since>now){hidSince.set(u,now);return true;}
  return struck||near<=R.upCloseMetres||now-since<R.hideSeconds;
 }
+/** The living enemies of a people, listed once a step in the order of the world's people, so that each person asks only about enemies and not about every neighbour.
+ * What does not depend on who asks is answered once for each. Health, custody and place are read afresh by every asker. */
+type Hostile={e:Unit;n:number;spared?:boolean;raider?:boolean};
+type Hostiles={all:Hostile[];cells?:Map<number,Hostile[]>};
+const DANGER_CELL=75; // nobody reacts beyond 65 m, and within a step nobody runs ten
+function hostilesTo(g:Game,team:number):Hostiles{
+ return onceAStep(g,'hostiles',team,()=>{const foe=new Map<number,boolean>(),out:Hostile[]=[];
+  for(const e of g.state.units){if(e.team===team||!(e.hp>0))continue;let is=foe.get(e.team);if(is===undefined)foe.set(e.team,is=g.isFoe(team,e.team));if(is)out.push({e,n:out.length});}
+  if(out.length<24||!inStep(g))return {all:out};
+  const cells=new Map<number,Hostile[]>();for(const h of out){const k=dangerKey(Math.floor(h.e.x/DANGER_CELL),Math.floor(h.e.z/DANGER_CELL)),c=cells.get(k);if(c)c.push(h);else cells.set(k,[h]);}
+  return {all:out,cells};});
+}
+const dangerKey=(i:number,j:number)=>(i+4096)*8192+j+4096;
+/** Those close enough to matter to this person, and whoever they are already set upon, in the order of the list. */
+function hostilesNear(g:Game,u:Unit):readonly Hostile[]{
+ const {all,cells}=hostilesTo(g,u.team);if(!cells)return all;
+ const i=Math.floor(u.x/DANGER_CELL),j=Math.floor(u.z/DANGER_CELL),out:Hostile[]=[];let mixed=0;
+ for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++){const c=cells.get(dangerKey(a,b));if(c){for(const h of c)out.push(h);mixed++;}}
+ const t=u.target;if(t?.kind==='unit'&&!out.some(h=>h.e===t)){const h=all.find(h=>h.e===t);if(h){out.push(h);mixed++;}}
+ return mixed>1?out.sort((a,b)=>a.n-b.n):out;
+}
+/** On their way home beaten, on an errand of peace or trade: nobody to take up arms against. */
+const spared=(g:Game,h:Hostile,team:number)=>h.spared??=contactYieldingTo(g,h.e,team)||isSocietyPeaceMessengerFor(g,h.e,team)||peacefulTraderFor(g,h.e,team);
+const raids=(g:Game,h:Hostile,team:number)=>h.raider??=activeRaider(g,h.e,team);
+const LOOK_SECONDS=.2,lookedAt=new WeakMap<Unit,{state:Game['state'];at:number;assigned:Unit|null;foes:Unit[]}>(),unthreatened=new WeakMap<Unit,number>();
+function raiderClose(g:Game,u:Unit):boolean{
+ const now=g.state.time,until=unthreatened.get(u);if(until!==undefined&&now<until&&until-now<=LOOK_SECONDS)return false;
+ if(hostilesNear(g,u).some(h=>h.e.hp>0&&Math.hypot(h.e.x-u.x,h.e.z-u.z)<DEFENSE_RULES.raiderSightMetres&&(u.team!==0||g.visibleAt(h.e.x,h.e.z))&&raids(g,h,u.team)))return true;
+ unthreatened.set(u,now+LOOK_SECONDS);return false;
+}
 const stoodSince=new WeakMap<Unit,number>(),clearFor=new WeakMap<Unit,number>();
 export function emergencyResponse(g: Game, u: Unit, dt: number): boolean {
   if (u.team === 3 || u.prisoner ||u.contactSurrender&&u.contactSurrender.until>g.state.time&&!u.emergency) return false;
   // A fresh movement order takes precedence. Posted guards rejoin once there.
   if(!u.emergency&&u.order==='move'&&u.stationOnArrival&&explicitArmedOrder(g,u))return false;
   // Explicit adult combat orders take precedence over automatic shelter behavior.
-  if(!u.emergency&&explicitArmedOrder(g,u)&&!defenseNeighbors(g,u,u.team).some(e=>Math.hypot(e.x-u.x,e.z-u.z)<DEFENSE_RULES.raiderSightMetres&&(u.team!==0||g.visibleAt(e.x,e.z))&&activeRaider(g,e,u.team)))return false;
+  if(!u.emergency&&explicitArmedOrder(g,u)&&!raiderClose(g,u))return false;
   if ((u.team === 0 || u.militia) && (u.type === "worker" || u.militia) && !u.emergency && !isDependent(g, u) &&
       (u.order === "attack" || u.order === "attackmove")) return false;
   if(u.envoy?.kind==="peace"||g.state.rivalMissions?.some(m=>m.kind!=='raid'&&m.id===u.societyMissionId&&m.phase!=='completed'&&m.phase!=='lost'))return false;
   // A visible attack on a nearby workplace raises the village alarm as well as
   // personal danger. Already armed civilians must answer it even while holding.
   let defendedSites:Building[]|null=null;
-  const nearby=defenseNeighbors(g,u,u.team);
   // A worker may have visited a cache, or another reinforcement may have
   // defeated the first foe. Keep the assigned hall as the rally objective.
   if(u.emergency?.rallyHall!==undefined&&(!u.target||u.target.hp<=0||u.target.kind!=='unit')){
@@ -279,19 +330,25 @@ export function emergencyResponse(g: Game, u: Unit, dt: number): boolean {
   }
   const horn=u.emergency?.horn;if(horn)hornTarget(g,u);
   const assigned=u.emergency&&u.target?.kind==='unit'?u.target:null;
-  const candidates=assigned&&!nearby.includes(assigned)?[...nearby,assigned]:nearby;
-  const foes = candidates.filter(e=>{
+  // At ordinary speed a step is a thirtieth of a second. Nobody looks all round that often: what was seen a moment ago still holds, less those who have fallen since.
+  const foes:Unit[]=[],now=g.state.time,last=lookedAt.get(u);
+  if(last&&last.state===g.state&&now>=last.at&&now-last.at<LOOK_SECONDS&&last.assigned===assigned){for(const e of last.foes)if(e.hp>0&&!e.prisoner&&!e.shelterId)foes.push(e);}
+  else{for(const h of hostilesNear(g,u))if(isDanger(h))foes.push(h.e);lookedAt.set(u,{state:g.state,at:now,assigned,foes:foes.slice()});}
+  function isDanger(h:Hostile):boolean{
+    const e=h.e;
     // isFoe(a, a) is always false; own residents need no distance calculation.
-    if(!(e.hp>0)||e.prisoner||e.boat?.phase==='aboard'||e.shelterId||e.hullRecovery||e.team===u.team||!g.isFoe(u.team,e.team)||withdrawingRaider(e)&&!localLootPursuit(g,u,e))return false;
-    if(passiveRaidScout(e)&&assigned!==e&&!u.emergency?.rush)return false;
+    if(!(e.hp>0)||e.prisoner||e.boat?.phase==='aboard'||e.shelterId||e.hullRecovery||e.team===u.team)return false;
     const distance=Math.hypot(e.x-u.x,e.z-u.z);
+    if(distance>=65&&assigned!==e&&u.target!==e)return false; // too far for any of the reasons below
+    if(withdrawingRaider(e)&&!localLootPursuit(g,u,e))return false;
+    if(passiveRaidScout(e)&&assigned!==e&&!u.emergency?.rush)return false;
     // Ordinary reactions stay local. A horn-assigned target may be farther
     // away only while both bodies remain inside the village alarm bounds.
     const villageThreat=assigned===e&&(!!horn||distance<=DEFENSE_RULES.localMobilizationMetres)||villageAlarmTarget(g,u,e)||localLootPursuit(g,u,e);
     // Combat drops unseen targets immediately. Renewing the alarm for one
     // would pin the defender in place at the edge of sight.
     if(distance>=65&&!villageThreat||
-      (u.team===0&&!g.visibleAt(e.x,e.z))||contactYieldingTo(g,e,u.team)||isSocietyPeaceMessengerFor(g,e,u.team)||peacefulTraderFor(g,e,u.team)||occupationProtectsCivilian(g,u,e)||!missionMayTargetCivilian(g,u,e))return false;
+      (u.team===0&&!g.visibleAt(e.x,e.z))||spared(g,h,u.team)||occupationProtectsCivilian(g,u,e)||!missionMayTargetCivilian(g,u,e))return false;
     if(villageThreat||distance<(e.team===3?DEFENSE_RULES.raiderSightMetres:17)||(u.emergency&&u.target===e&&distance<65))return true;
     if(distance>=45)return false;
     // Armed people called out do not turn for home with armed enemies still before them.
@@ -299,7 +356,7 @@ export function emergencyResponse(g: Game, u: Unit, dt: number): boolean {
     defendedSites??=g.state.buildings.filter(b=>b.team===u.team&&
       Math.hypot(b.x-u.x,b.z-u.z)<40&&g.finished(b));
     return defendedSites.some(b=>Math.hypot(b.x-e.x,b.z-e.z)<20);
-  });
+  }
   // Nobody stands idle for months facing people across a river or beyond a shut gate: out of reach both ways, the village carries on, and watches.
   if(foes.length){
     const near=foes.filter(e=>assigned===e&&u.emergency?.rush||Math.hypot(e.x-u.x,e.z-u.z)<=Math.max(DEFENSE_RULES.acrossMetres,(e.range||0)+6)||!loiters(g,e)&&g.workBoard.connected(g,u.x,u.z,e.x,e.z));
