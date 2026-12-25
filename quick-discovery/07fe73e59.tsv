@@ -1,0 +1,175 @@
+typecheck	ok
+cooperative-crop-trial.test.mjs	ok	# pass 5
+plots.test.mjs	ok	# pass 9
+nomadic-cultivation.test.mjs	ok	# pass 8
+cultivation-food.test.mjs	FAILED
+cultivation-food.test.mjs	not ok 1 - food lots conserve real meals and older aggregate saves remain edible
+cultivation-food.test.mjs	  ---
+cultivation-food.test.mjs	  duration_ms: 1418.670938
+cultivation-food.test.mjs	  type: 'test'
+cultivation-food.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/cultivation-food.test.mjs:12:1'
+cultivation-food.test.mjs	  failureType: 'testCodeFailure'
+cultivation-food.test.mjs	  error: |-
+cultivation-food.test.mjs	    Expected values to be strictly deep-equal:
+cultivation-food.test.mjs	    + actual - expected
+cultivation-food.test.mjs	    
+cultivation-food.test.mjs	      {
+cultivation-food.test.mjs	    +   beer: 0,
+cultivation-food.test.mjs	        berries: 0,
+cultivation-food.test.mjs	        bread: 0,
+cultivation-food.test.mjs	    +   cheese: 0,
+cultivation-food.test.mjs	--
+cultivation-food.test.mjs	not ok 3 - cultivation is not granted by seeing a plant or collecting samples away from home
+cultivation-food.test.mjs	  ---
+cultivation-food.test.mjs	  duration_ms: 936.403098
+cultivation-food.test.mjs	  type: 'test'
+cultivation-food.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/cultivation-food.test.mjs:29:1'
+cultivation-food.test.mjs	  failureType: 'testCodeFailure'
+cultivation-food.test.mjs	  error: |-
+cultivation-food.test.mjs	    automatic assignment does not take extra workers for an active trial
+cultivation-food.test.mjs	    
+cultivation-food.test.mjs	    true !== false
+cultivation-food.test.mjs	    
+cultivation-food.test.mjs	  code: 'ERR_ASSERTION'
+cultivation-food.test.mjs	  name: 'AssertionError'
+cultivation-food.test.mjs	  expected: false
+cultivation-food.test.mjs	  actual: true
+foragers.test.mjs	ok	# pass 16
+farming-progress.test.mjs	FAILED
+farming-progress.test.mjs	not ok 2 - a suspended trial reports actual work, unavailable experimenter and paused clock
+farming-progress.test.mjs	  ---
+farming-progress.test.mjs	  duration_ms: 1.061065
+farming-progress.test.mjs	  type: 'test'
+farming-progress.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/farming-progress.test.mjs:5:1'
+farming-progress.test.mjs	  failureType: 'testCodeFailure'
+farming-progress.test.mjs	  error: |-
+farming-progress.test.mjs	    The input did not match the regular expression /No experimenter/. Input:
+farming-progress.test.mjs	    
+farming-progress.test.mjs	    '30 work seconds remain. Seed trial paused: press Resume seed trial in Ages (an idle adult is re-seated automatically). Paused — resume play for travel and work.'
+farming-progress.test.mjs	    
+farming-progress.test.mjs	  code: 'ERR_ASSERTION'
+farming-progress.test.mjs	  name: 'AssertionError'
+farming-progress.test.mjs	  expected:
+farming-progress.test.mjs	  actual: '30 work seconds remain. Seed trial paused: press Resume seed trial in Ages (an idle adult is re-seated automatically). Paused — resume play for travel and work.'
+cultivation-provenance.test.mjs	ok	# pass 3
+food3.test.mjs	ok	# pass 8
+man5-seed-trial.test.mjs	FAILED
+man5-seed-trial.test.mjs	not ok 1 - BT15-4: manual trial re-seats an idle experimenter after an encounter-style interrupt; progress resumes
+man5-seed-trial.test.mjs	  ---
+man5-seed-trial.test.mjs	  duration_ms: 10796.162295
+man5-seed-trial.test.mjs	  type: 'test'
+man5-seed-trial.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/man5-seed-trial.test.mjs:12:1'
+man5-seed-trial.test.mjs	  failureType: 'testCodeFailure'
+man5-seed-trial.test.mjs	  error: 'experimenter seated'
+man5-seed-trial.test.mjs	  code: 'ERR_ASSERTION'
+man5-seed-trial.test.mjs	  name: 'AssertionError'
+man5-seed-trial.test.mjs	  expected: true
+man5-seed-trial.test.mjs	  operator: '=='
+man5-seed-trial.test.mjs	  stack: |-
+man5-seed-trial.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/man5-seed-trial.test.mjs:17:59)
+man5-seed-trial.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+man5-seed-trial.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+organic-methods.test.mjs	ok	# pass 9
+rival-parity.test.mjs	ok	# pass 9
+normal-pace.test.mjs	FAILED
+normal-pace.test.mjs	not ok 1 - normal speed completes four times the gathering work without advancing the calendar
+normal-pace.test.mjs	  ---
+normal-pace.test.mjs	  duration_ms: 1494.722093
+normal-pace.test.mjs	  type: 'test'
+normal-pace.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/normal-pace.test.mjs:9:1'
+normal-pace.test.mjs	  failureType: 'testCodeFailure'
+normal-pace.test.mjs	  error: |-
+normal-pace.test.mjs	    Expected values to be strictly equal:
+normal-pace.test.mjs	    
+normal-pace.test.mjs	    1 !== 8
+normal-pace.test.mjs	    
+normal-pace.test.mjs	  code: 'ERR_ASSERTION'
+normal-pace.test.mjs	  name: 'AssertionError'
+normal-pace.test.mjs	  expected: 8
+normal-pace.test.mjs	  actual: 1
+normal-pace.test.mjs	--
+normal-pace.test.mjs	not ok 2 - low reserves speed food work and send a small useful load home before the basket is full
+normal-pace.test.mjs	  ---
+normal-pace.test.mjs	  duration_ms: 1326.707567
+normal-pace.test.mjs	  type: 'test'
+normal-pace.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/normal-pace.test.mjs:13:1'
+normal-pace.test.mjs	  failureType: 'testCodeFailure'
+normal-pace.test.mjs	  error: |-
+normal-pace.test.mjs	    Expected values to be strictly equal:
+normal-pace.test.mjs	    
+normal-pace.test.mjs	    'gather' !== 'return'
+normal-pace.test.mjs	    
+normal-pace.test.mjs	  code: 'ERR_ASSERTION'
+normal-pace.test.mjs	  name: 'AssertionError'
+normal-pace.test.mjs	  expected: 'return'
+normal-pace.test.mjs	  actual: 'gather'
+inherited-knowledge.test.mjs	ok	# pass 5
+knowledge.test.mjs	ok	# pass 6
+nomadic-knowledge-command.test.mjs	ok	# pass 8
+native-inherited-methods-trials.test.mjs	FAILED
+native-inherited-methods-trials.test.mjs	not ok 1 - scripts/native-inherited-methods-trials.test.mjs
+native-inherited-methods-trials.test.mjs	  ---
+native-inherited-methods-trials.test.mjs	  duration_ms: 2583.291562
+native-inherited-methods-trials.test.mjs	  type: 'test'
+native-inherited-methods-trials.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/native-inherited-methods-trials.test.mjs:1:1'
+native-inherited-methods-trials.test.mjs	  failureType: 'testCodeFailure'
+native-inherited-methods-trials.test.mjs	  exitCode: 1
+native-inherited-methods-trials.test.mjs	  signal: ~
+native-inherited-methods-trials.test.mjs	  error: 'test failed'
+native-inherited-methods-trials.test.mjs	  code: 'ERR_TEST_FAILURE'
+native-inherited-methods-trials.test.mjs	  ...
+native-inherited-methods-trials.test.mjs	1..1
+native-inherited-methods-trials.test.mjs	# tests 1
+native-inherited-methods-trials.test.mjs	# suites 0
+native-inherited-methods-trials.test.mjs	# pass 0
+man2-manual.test.mjs	FAILED
+man2-manual.test.mjs	not ok 1 - MANUAL first-timer bot, real new game, Auto off: water never runs dry, first buildings finish, the village grows
+man2-manual.test.mjs	  ---
+man2-manual.test.mjs	  duration_ms: 96421.232993
+man2-manual.test.mjs	  type: 'test'
+man2-manual.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/man2-manual.test.mjs:23:1'
+man2-manual.test.mjs	  failureType: 'testCodeFailure'
+man2-manual.test.mjs	  error: 'the first hut was finished by t600: -1'
+man2-manual.test.mjs	  code: 'ERR_ASSERTION'
+man2-manual.test.mjs	  name: 'AssertionError'
+man2-manual.test.mjs	  expected: true
+man2-manual.test.mjs	  actual: false
+man2-manual.test.mjs	  operator: '=='
+man2-manual.test.mjs	  stack: |-
+man2-manual.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/man2-manual.test.mjs:79:9
+man2-manual.test.mjs	    seeded (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/man2-manual.test.mjs:20:134)
+crop-trial-anchor-native.test.mjs	ok	# pass 3
+ledger-alert-actions.test.mjs	ok	# pass 7
+daylight-food.test.mjs	ok	# pass 14
+crop1-fields.test.mjs	FAILED
+crop1-fields.test.mjs	not ok 1 - second crop: default field crop spreads, cheap trial, prompts and the single-crop warning
+crop1-fields.test.mjs	  ---
+crop1-fields.test.mjs	  duration_ms: 6500.352666
+crop1-fields.test.mjs	  type: 'test'
+crop1-fields.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/crop1-fields.test.mjs:21:1'
+crop1-fields.test.mjs	  failureType: 'testCodeFailure'
+crop1-fields.test.mjs	  error: |-
+crop1-fields.test.mjs	    The expression evaluated to a falsy value:
+crop1-fields.test.mjs	    
+crop1-fields.test.mjs	      assert.ok(g.placeBuilding('farm',spot.x,spot.z,0))
+crop1-fields.test.mjs	    
+crop1-fields.test.mjs	  code: 'ERR_ASSERTION'
+crop1-fields.test.mjs	  name: 'AssertionError'
+crop1-fields.test.mjs	  expected: true
+crop1-fields.test.mjs	  actual: false
+crop1-fields.test.mjs	--
+crop1-fields.test.mjs	not ok 2 - timber frame: palisade sections feed build.lookout insight (daily), Auto asks for up to 3 sections, no age-0 barracks
+crop1-fields.test.mjs	  ---
+crop1-fields.test.mjs	  duration_ms: 2769.453652
+crop1-fields.test.mjs	  type: 'test'
+crop1-fields.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/crop1-fields.test.mjs:47:1'
+crop1-fields.test.mjs	  failureType: 'testCodeFailure'
+crop1-fields.test.mjs	  error: |-
+crop1-fields.test.mjs	    The expression evaluated to a falsy value:
+crop1-fields.test.mjs	    
+crop1-fields.test.mjs	      assert.ok(g.placeBuilding('palisade',spot.x+i*0,spot.z,0))
+crop1-fields.test.mjs	    
+crop1-fields.test.mjs	  code: 'ERR_ASSERTION'
+crop1-fields.test.mjs	  name: 'AssertionError'
+crop1-fields.test.mjs	  expected: true
+crop1-fields.test.mjs	  actual: false
