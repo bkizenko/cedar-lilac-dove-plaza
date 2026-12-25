@@ -2,6 +2,7 @@
  * node --import ./scripts/game-loader.mjs scripts/defense-grow.mjs SEED NEW_SAVE [WALL_SECONDS] [SIM_SECONDS] [--partial NEW_CHECKPOINT] [--resume CHECKPOINT]
  */
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -31,6 +32,13 @@ import {seededRandom} from './year100-witness.mjs';
 const workWindow=180;
 const minimumPopulation=24;
 const checkpointFormat='hearthwild-defense-growth-1';
+
+function writeCheckpoint(path,serialized,event,g){
+ writeFileSync(path,serialized,{flag:'wx'});
+ console.log(JSON.stringify({event,seed:g.state.seed,at:g.state.time,people:g.popNow(),wave:g.state.raidWave,
+  journalSequence:(g.state.simulationEvents?.nextSequence??1)-1,
+  sha256:createHash('sha256').update(serialized).digest('hex'),node:process.version}));
+}
 
 export function productiveTowns(halls,adults,deliveries,now){
  return halls.map(h=>{
@@ -199,11 +207,11 @@ export function runDefenseGrowth({seed,out,wallSeconds,simSeconds,partial,resume
  assert.ok(paths.every(Boolean),'save and checkpoint paths must be nonempty');
  assert.equal(new Set(paths.map(path=>resolve(path))).size,paths.length,'save and checkpoint paths must be distinct');
  const rng=seededRandom(seed);
- const fresh=resume?null:new Game();
  const random=Math.random;
  Math.random=rng.next;
  try{
-  const g=fresh??resumeGrowth(resume,seed,rng);
+  // Game construction draws the first calamity timer before reset().
+  const g=resume?resumeGrowth(resume,seed,rng):new Game();
   if(resume){
    assert.ok(!g.state.ended&&g.state.time<simSeconds,'resume needs a living campaign and a later absolute simulation limit');
    console.log(JSON.stringify({event:'resumed',seed,at:g.state.time,people:g.popNow(),wave:g.state.raidWave,
@@ -287,7 +295,7 @@ export function runDefenseGrowth({seed,out,wallSeconds,simSeconds,partial,resume
    console.log(JSON.stringify(summary()));
    if(!qualified)continue;
    const serialized=verifiedSnapshot(g,rng);
-   writeFileSync(out,serialized,{flag:'wx'});
+   writeCheckpoint(out,serialized,'qualified-checkpoint',g);
    saved=true;
    break;
   }
@@ -295,9 +303,8 @@ export function runDefenseGrowth({seed,out,wallSeconds,simSeconds,partial,resume
   const stop=saved?'two-occupied-working-towns':g.state.ended?'campaign-ended':g.state.paused?'paused':g.state.time>=simSeconds?'simulation-limit':performance.now()-started>=wallSeconds*1000?'wall-limit':'no-advance';
   if(!saved&&partial&&!g.state.ended&&!g.state.paused&&g.state.time>segmentStart){
    const serialized=verifiedSnapshot(g,rng);
-   writeFileSync(partial,JSON.stringify({format:checkpointFormat,seed,rng:rng.state,save:JSON.parse(serialized)}),{flag:'wx'});
-   console.log(JSON.stringify({event:'partial-checkpoint',seed,at:g.state.time,people:g.popNow(),wave:g.state.raidWave,
-    journalSequence:(g.state.simulationEvents?.nextSequence??1)-1}));
+   const checkpoint=JSON.stringify({format:checkpointFormat,seed,rng:rng.state,save:JSON.parse(serialized)});
+   writeCheckpoint(partial,checkpoint,'partial-checkpoint',g);
   }
   console.log(JSON.stringify({saved,stop,...summary(),endReason:g.state.endReason}));
   return saved;

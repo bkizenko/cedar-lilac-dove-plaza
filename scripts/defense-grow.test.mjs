@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {existsSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
@@ -79,6 +80,39 @@ test('partial checkpoint keeps the campaign and journal cursor but needs fresh r
  assert.throws(()=>runDefenseGrowth({...options,simSeconds:20,resume:partial,partial}),/paths must be distinct/);
  assert.throws(()=>runDefenseGrowth({...options,simSeconds:20,resume:partial,partial:next}),{code:'EEXIST'});
  assert.deepEqual(readFileSync(partial),first);
+});
+
+test('the same seed and game clock reproduce checkpoint bytes independent of ambient randomness',t=>{
+ const dir=mkdtempSync(join(tmpdir(),'defense-grow-replay-'));
+ t.after(()=>rmSync(dir,{recursive:true,force:true}));
+ const log=t.mock.method(console,'log',()=>{});
+ const options={seed:-1173128550,out:join(dir,'qualified.json'),wallSeconds:30,simSeconds:1};
+ const run=(name,ambient)=>{
+  const partial=join(dir,name);
+  const original=Math.random;
+  const ambientRandom=()=>ambient;
+  Math.random=ambientRandom;
+  try{
+   assert.equal(runDefenseGrowth({...options,partial}),false);
+   assert.equal(Math.random,ambientRandom);
+   const bytes=readFileSync(partial);
+   const checkpoint=JSON.parse(bytes);
+   const rows=log.mock.calls.map(call=>JSON.parse(call.arguments[0]));
+   const receipt=rows.findLast(row=>row.event==='partial-checkpoint');
+   assert.throws(()=>runDefenseGrowth({...options,partial}),{code:'EEXIST'});
+   assert.equal(Math.random,ambientRandom);
+   assert.deepEqual(readFileSync(partial),bytes);
+   log.mock.resetCalls();
+   return {bytes,checkpoint,receipt};
+  }finally{Math.random=original;}
+ };
+ const a=run('first.json',0.1),b=run('second.json',0.9);
+ assert.equal(a.checkpoint.save.calamityT,b.checkpoint.save.calamityT,'the initial calamity timer must come from the seed');
+ assert.equal(a.checkpoint.rng,b.checkpoint.rng);
+ assert.ok(a.bytes.equals(b.bytes),'the same replay must write identical checkpoint bytes');
+ assert.equal(a.receipt.at,a.checkpoint.save.state.time);
+ assert.equal(a.receipt.sha256,createHash('sha256').update(a.bytes).digest('hex'));
+ assert.equal(a.receipt.sha256,b.receipt.sha256);
 });
 
 test('a carrier on the home side of a border cannot count the neighboring warehouse as local work',()=>{

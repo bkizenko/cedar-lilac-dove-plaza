@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+**Dec 25 · Repeatable C00 fixtures.** [Seeded checkpoint witness](docs/playtests/defense-replay-seed-dec25/README.md). The original two-town snapshot could not be regenerated from the recorded seed and clock. New snapshots include a logged fingerprint. Keep C00 open for the original renewed alarm during cooking, and prioritize the wounded hunter with a blocked escape if the Mac fixture remains inaccessible.
+
 **Dec 25 · Post-raid food and stone.** [Load records, two replays and checks](docs/playtests/defense-cargo-dec25/README.md). The observer missed farm and quarry work. 3374 delivered 80 food and 5529 delivered 12 stone. A second raid during cooking showed two original makers delivering 48 cooked fish. Neither full run passes. Original timing interrupted flour and clothing only. In the cooking run 2940 died with a mammoth injury. Next trace 2940's encounter and distinguish automatic hunting from a new alarm. C00 open. No live change, keep 8126 on 73021bda.
 
 **Dec 25 · Returning trader and the second alarm.** [Two-town replay, 74 checks and Chrome](docs/playtests/defense-interruption-dec25/README.md). Host and visitor exchanged zero hits, down from 25. All six weapons returned. The interrupted clothing order finished 11.5 seconds earlier. The replay still fails fresh gathering and shows no ready food from the returning makers. Next trace 5529 through cargo delivery and 5631 through reassignment and the next call. C00 open. Keep 8126 on 73021bda.
