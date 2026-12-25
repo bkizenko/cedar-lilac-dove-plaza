@@ -24,7 +24,7 @@ import {GrowStrip} from '../growth/GrowStrip';
 import {PeaceActions,ConquestActions,type WarCommand} from './warActions';
 import {nerveOf} from '../../game/battle';
 import './fightPanel.css';
-import {FlaskConical,Minimize2,Landmark,Anchor,Flag,X,Pause,Play,Sun,Moon,Menu as MenuIcon,Hammer,Repeat,BookOpen,Crown,Home,Users,Heart,Swords,Package,Droplets,Snowflake,ClipboardList,Compass,Hand,Sword,Skull,Flame,Shield,Check,Info,Wheat,Axe,Pickaxe,Recycle,ChevronLeft,ChevronRight,Map as MapIcon,Bell,TriangleAlert,Footprints,Clock,Wrench,LayoutGrid,UserRound,Eye} from 'lucide-react';
+import {ChevronsRight,FlaskConical,Minimize2,Landmark,Anchor,Flag,X,Pause,Play,Sun,Moon,Menu as MenuIcon,Hammer,Repeat,BookOpen,Crown,Home,Users,Heart,Swords,Package,Droplets,Snowflake,ClipboardList,Compass,Hand,Sword,Skull,Flame,Shield,Check,Info,Wheat,Axe,Pickaxe,Recycle,ChevronLeft,ChevronRight,Map as MapIcon,Bell,TriangleAlert,Footprints,Clock,Wrench,LayoutGrid,UserRound,Eye} from 'lucide-react';
 import type {Engine} from '@/game/engine';
 import {MusicChip} from './MusicControls';
 import {FoldHandle,FoldMin,useFold} from './fold';
@@ -274,20 +274,24 @@ function MilitaryPanel({hud,engine}:{hud:HudSnapshot;engine:Engine}){
  return <div className="hw-mil">
   <div className="hw-orders" role="group" aria-label="Soldier orders">
    <Order label="Attack" className="is-attack" tip="Attack the nearest enemy, or click the one you want" icon={<Swords size={26}/>} on={engine.attackMoveArmed||units.length>0&&units.every(u=>u.assault)} onClick={()=>engine.attack()}/>
+   <Order label="Run" tip="They run wherever you send them. Running tires them." icon={<ChevronsRight size={26}/>} on={engine.runOrders} onClick={()=>engine.toggleRun()}/>
+   <Order label="Stop" tip="Stop where they are" icon={<Hand size={26}/>} onClick={()=>engine.halt()}/>
    <Order label="Guard" tip="Hold this spot and fight whoever comes near" icon={<Shield size={26}/>} on={all('post')} onClick={()=>engine.soldierOrder('guard')}/>
    <Order label="Patrol" tip="Walk a loop round this spot" icon={<Footprints size={26}/>} on={all('patrol')} onClick={()=>engine.soldierOrder('patrol')}/>
-   <Order label={units.length>0&&units.every(u=>u.drilling)?'Stop drill':'Drill'} tip="March, hold rank, shoot and spar, every day until you stop it. Best on a training ground. Costs food." icon={<Sword size={26}/>} on={units.length>0&&units.every(u=>u.drilling)} onClick={()=>engine.soldierOrder('drill')}/>
-   <Order label="Fall back" tip="Break off and go home together" icon={<Flag size={26}/>} on={units.length>0&&units.every(u=>u.withdraw)} onClick={()=>engine.fallBack()}/>
-   <Order label="Stand down" tip="Keep arms at home, work until called" icon={<Home size={26}/>} onClick={()=>engine.soldierOrder('stand-down')}/>
-   <Order label={sure?`Sure? ${units.length}`:'Disband'} className={sure?'is-sure':undefined} tip="Hand weapons in at the stores and become villagers again" icon={<X size={26}/>} onClick={()=>{if(!sure){setSure(true);return;}setSure(false);engine.soldierOrder('disband');}}/>
+   <Order label="Retreat" tip="Break off and go home together" icon={<Flag size={26}/>} on={units.length>0&&units.every(u=>u.withdraw)} onClick={()=>engine.fallBack()}/>
   </div>
   {c?.enabled&&c.flags.formations&&<div className="hw-forms" role="radiogroup" aria-label="Formation">
    {c.formations.map(f=>{const I=FORMATION_ICON[f.kind];return <button key={f.kind} type="button" role="radio" aria-checked={c.preferred===f.kind} className={cx('hw-form',c.preferred===f.kind&&'is-on')} title={FORMATION_TIP[f.kind]} onClick={()=>engine.formUp(f.kind)}>{I({size:20})}<span>{f.name}</span></button>;})}</div>}
   <div className="hw-row"><NerveChip engine={engine}/><MatchupChip engine={engine} hud={hud}/></div>
-  <details className="hw-mil-more"><summary>Squads and more</summary>
+  <p className="hw-mil-hint">Click the ground to send them, an enemy to attack.</p>
+  <details className="hw-mil-more"><summary>Drill, squads and more</summary>
+   {!engine.game.fieldOnly&&<div className="hw-orders" role="group" aria-label="Army life">
+   <Order label={units.length>0&&units.every(u=>u.drilling)?'Stop drill':'Drill'} tip="March, hold rank, shoot and spar, every day until you stop it. Best on a training ground. Costs food." icon={<Sword size={26}/>} on={units.length>0&&units.every(u=>u.drilling)} onClick={()=>engine.soldierOrder('drill')}/>
+   <Order label="Stand down" tip="Keep arms at home, work until called" icon={<Home size={26}/>} onClick={()=>engine.soldierOrder('stand-down')}/>
+   <Order label={sure?`Sure? ${units.length}`:'Disband'} className={sure?'is-sure':undefined} tip="Hand weapons in at the stores and become villagers again" icon={<X size={26}/>} onClick={()=>{if(!sure){setSure(true);return;}setSure(false);engine.soldierOrder('disband');}}/>
+   </div>}
    <div className="hw-row">
     <button type="button" className="hw-btn-wide" onClick={()=>engine.raidRival()}>{hud.raidName?`Attack ${hud.raidName}`:'Raid a camp'}</button>
-    <button type="button" className="hw-btn-wide" onClick={()=>engine.halt()}>Halt</button>
     <button type="button" className="hw-btn-wide" title={`They arm, meet and wait for your order · ${hud.spears+hud.bows+hud.blades} weapons ready`} onClick={()=>engine.callToArms()}>Gather army</button></div>
    {units.length>0&&<span className="hw-chip" title="Fighting practice grows with use and drill: up to +25% damage dealt and 15% less taken">Best: {combatRank(units.reduce((b,u)=>(u.combatXP||0)>(b.combatXP||0)?u:b,units[0]))}</span>}
    {units.length>0&&<span className="hw-chip" title="Drill teaches people to keep rank: they form up faster, lose heart later and rally sooner">Discipline: {disciplineWord(units.reduce((n,u)=>n+(u.discipline||0),0)/units.length)}</span>}
@@ -401,7 +405,7 @@ export function SelectionCard({hud,engine,hallId=null,onOffer,onTownStores}:{hud
    {person&&<><IconBtn label="Previous person" tip="Shift+," onClick={()=>cyclePerson(-1)}><ChevronLeft size={26}/></IconBtn><IconBtn label="Next person" tip="," onClick={()=>cyclePerson(1)}><ChevronRight size={26}/></IconBtn></>}
    {!direct&&<span className="hw-more"><IconBtn label={more?'Fewer orders':'More orders'} tip="Contact, equipment, storage and everything else" active={more} onClick={()=>setMore(v=>!v)}><ClipboardList size={26}/></IconBtn></span>}
   </div>
-  {(more||direct)&&<div className="hw-legacy hw-sel-more">{selectedTown!==null?<GameDisclosure key={selectedTown} label="Hall details & orders"><SelectionDetails hud={hud} engine={engine} selMin={false} onOffer={onOffer} hideJobs hideCommand={cmdOk} hideGrow/></GameDisclosure>:<SelectionDetails hud={hud} engine={engine} selMin={false} onOffer={onOffer} hideJobs hideCommand={cmdOk} hideGrow/>}</div>}
+  {(more||direct)&&<div className="hw-legacy hw-sel-more">{selectedTown!==null?<GameDisclosure key={selectedTown} label="Hall details & orders"><SelectionDetails hud={hud} engine={engine} selMin={false} onOffer={onOffer} hideJobs hideCommand={cmdOk} hideGrow lean fighters={mil}/></GameDisclosure>:<SelectionDetails hud={hud} engine={engine} selMin={false} onOffer={onOffer} hideJobs hideCommand={cmdOk} hideGrow lean fighters={mil}/>}</div>}
  </section>;
 }
 

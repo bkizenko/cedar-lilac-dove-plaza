@@ -20,7 +20,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { Engine } from "@/game/engine";
 import type { HudSnapshot } from "@/game/types";
 import { HudRoot } from "./HudRoot";
-import {PickedKinds} from "./FightOverlay";
+import {SoldierBar} from './soldiers/SoldierBar';
 import {watchButtons} from "./buttonUse";
 import { LoadingScreen } from "./LoadingScreen";
 import { loadProgress } from "@/game/loadProgress";
@@ -256,7 +256,7 @@ function Campaign({field=false}:{/** a prepared field with two armies: never a s
       />
       <DragBox engine={engineRef.current}/>
       <HudRoot hud={hud} engine={engineRef.current} />
-      <PickedKinds engine={engineRef.current} />
+      <SoldierBar engine={engineRef.current} />
       {field&&hud.started&&engineRef.current&&<Suspense fallback={null}><BattleSetup engine={engineRef.current}/></Suspense>}
       <Still sig={(e=>e?`${e.keyboard.help}|${e.keyboard.mode}|${hud.placing}|${e.loggingMode}|${hud.awaitingStart}|${e.keyboard.help?beat(500):0}|${e.sessionEpoch}`:'')(engineRef.current)}><PlayTools engine={engineRef.current} /></Still>
       <SettlementLedger engine={engineRef.current} hud={hud} />

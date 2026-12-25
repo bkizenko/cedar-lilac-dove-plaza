@@ -55,6 +55,8 @@ export function tellTwice(g:Game,units:readonly Unit[],x:number,z:number){
  const now=g.state.time;
  for(const u of units){const t=told.get(u),again=!!t&&now>=t.at&&now-t.at<=R.againSeconds&&Math.hypot(t.x-x,t.z-z)<=R.againMeters;told.set(u,{x,z,at:now,hurry:again});}
 }
+/** The Run button: from now on, or no longer. Those under way change pace where they are. */
+export function tellPace(g:Game,units:readonly Unit[],hurry:boolean){for(const u of units){const t=told.get(u);told.set(u,{x:t?.x??u.tx,z:t?.z??u.tz,at:g.state.time,hurry});}}
 export function hurried(g:Game,u:Unit):boolean{
  const t=told.get(u);return !!t?.hurry&&g.state.time>=t.at&&g.state.time-t.at<R.hurrySeconds&&(u.order==='move'||u.order==='attackmove'||u.order==='attack');
 }
