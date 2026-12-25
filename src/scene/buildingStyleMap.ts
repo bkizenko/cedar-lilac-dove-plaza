@@ -17,7 +17,7 @@ import {getBuildingMute} from './buildingDetail';
 import {generateCivBuilding,type CivContext,type CivRole} from './civBuildings';
 import {heraldryKey,BANNER_ORDER,type Heraldry} from './villageIdentity';
 import {earnSkin,restrictSpec} from './eraPalette';
-import {earlySpec,isEarly,type EarlyInput} from './build3d/index';
+import {earlySpec,isLine,isEarly,type EarlyInput} from './build3d/index';
 import type {PaletteAllowance} from '../game/palette/rules';
 import {formsOf,lookOf,roleForType,skinSignature,villageRetint,type CivSkin} from './civSkin';
 import type {CivId} from './civStyles';
@@ -167,7 +167,7 @@ export function carvedVariantFor(asked:CarvedBuildingInput):CarvedVariantKey|nul
 const EARLY_VARIANTS=512;
 function earlyVariantFor(input:CarvedBuildingInput):CarvedVariantKey|null{
  const skin=input.skin,era=eraBucket(input.era);if(!skin?.grammar||input.communal||getBuildingGrammar()!=='village'||!isEarly(input.type,Math.floor(input.era)))return null;
- const look=input.earned?earnSkin(skin,input.earned):skin,w=Math.round(input.footprint.w*100)/100,d=Math.round(input.footprint.d*100)/100,index=variantIndexFor(input.worldSeed,input.id,EARLY_VARIANTS),tier=prosperityTier(input.prosperity),wealth=tier<0?(index%8)/7:Math.min(1,tier*.4+(index%8)/7*.2),wearTier=input.condition===undefined||input.condition>=.7?0:input.condition>=.4?1:2,camp=!!input.campShelter&&era===0,climate=camp?climateFor(input.habitat):undefined,stage=input.progress===undefined||input.progress>=1?undefined:Math.max(0,Math.min(.95,Math.floor(input.progress*10)/10+.05));
+ const look=input.earned?earnSkin(skin,input.earned):skin,w=Math.round(input.footprint.w*100)/100,d=Math.round(input.footprint.d*100)/100,index=isLine(input.type)?0:variantIndexFor(input.worldSeed,input.id,EARLY_VARIANTS),tier=prosperityTier(input.prosperity),wealth=tier<0?(index%8)/7:Math.min(1,tier*.4+(index%8)/7*.2),wearTier=input.condition===undefined||input.condition>=.7?0:input.condition>=.4?1:2,camp=!!input.campShelter&&era===0,climate=camp?climateFor(input.habitat):undefined,stage=input.progress===undefined||input.progress>=1?undefined:Math.max(0,Math.min(.95,Math.floor(input.progress*10)/10+.05));
  // the drawing follows people, age, plot and id only, so wear, floors, wealth and building work change the same house
  const base=['early',input.type,skin.grammar,era,w,d,index,camp?climate:''].join('|'),key=[base,skinSignature(look),input.settlementSeed??'',tier,wearTier,input.storeys??1,input.faced?'faced':'',stage??'',input.lit===false?'cold':'lit',input.join??'',input.wallAxis??'',input.gateOpen?'open':'',input.waterSide??'',input.mourning?'mourn':'',heraldryKey(input.heraldry),input.earned?.key??''].join('|');
  const material=materialFor(era,input.habitat),early:EarlyInput={type:input.type,civ:skin.grammar,era,seed:hashSeed(input.worldSeed,base),footprint:{w,d},wealth,wear:[.05,.4,.75][wearTier],floors:input.storeys??1,...(input.faced?{faced:true}:{}),palette:look.palette??undefined,camp,...(climate?{climate}:{}),...(input.lit===false?{lit:false}:{}),...(stage!==undefined?{progress:stage}:{}),...(input.heraldry?{marks:input.heraldry}:{}),...(input.earned?{earned:input.earned}:{}),...(input.join!==undefined?{join:input.join}:{}),...(input.wallAxis?{axis:input.wallAxis}:{}),...(input.gateOpen?{gateOpen:true}:{}),...(input.waterSide?{waterSide:input.waterSide}:{}),...(input.mourning?{mourning:true}:{})};

@@ -7,7 +7,7 @@ import {BUILDINGS} from '@/game/constants';
 import {setDetailLevel} from '@/game/detailLevel';
 import {paletteFor,NO_FACTS} from '@/game/palette/rules';
 import {setBuildingWeather} from '@/scene/buildingTextures';
-type Cell={type:string;civ?:string|null;era:number;id:number;x:number;z:number;yaw?:number;label?:string;w?:number;d?:number;storeys?:number;condition?:number;prosperity?:number;habitat?:string;progress?:number;camp?:boolean;earned?:boolean;faced?:boolean};
+type Cell={type:string;civ?:string|null;era:number;id:number;x:number;z:number;yaw?:number;label?:string;w?:number;d?:number;storeys?:number;condition?:number;prosperity?:number;habitat?:string;progress?:number;camp?:boolean;earned?:boolean;faced?:boolean;join?:number;gateOpen?:boolean};
 type Opts={width:number;height:number;tier:number|null;cells:Cell[];dist:number;pitch:number;yaw:number;fov:number;look?:[number,number,number];ground?:string;snow?:number;evening?:boolean;shadows?:boolean;people?:boolean;detail?:string;titleRows?:string[]};
 (window as any).hwSheet=async(o:Opts)=>{
  setDetailLevel((o.detail||'high') as any);setBuildingWeather({wet:0,sun:.4,moss:.3});
@@ -22,7 +22,7 @@ type Opts={width:number;height:number;tier:number|null;cells:Cell[];dist:number;
  const g=new THREE.Mesh(new THREE.PlaneGeometry(600,600),new THREE.MeshStandardMaterial({color:o.ground||'#a39d74',roughness:1}));g.rotation.x=-Math.PI/2;g.receiveShadow=true;s.add(g);
  const layer=new CarvedBuildingLayer(s);layer.setBump(true);layer.setSnow(o.snow||0);
  const inst=o.cells.map(c=>{const fp=(BUILDINGS as any)[c.type]||{w:6,d:6},skin=c.civ?presetSkin(c.civ as any):undefined;
-  return {worldSeed:7,type:c.type,id:c.id,era:c.era,footprint:{w:c.w??fp.w,d:c.d??fp.d},settlementSeed:1,storeys:c.storeys??1,campShelter:!!c.camp,...(c.faced?{faced:true}:{}),...(c.habitat?{habitat:c.habitat}:{}),...(skin?{skin,heraldry:villageHeraldry(7,1)}:{}),...(c.condition!==undefined?{condition:c.condition}:{}),prosperity:c.prosperity,...(skin&&c.earned!==false?{earned:paletteFor({...NO_FACTS,age:c.era,systems:{methods:false,ladderC:false,ladderD:false}} as any)}:{}),x:c.x,y:0,z:c.z,yaw:c.yaw??0,progress:c.progress??1};});
+  return {worldSeed:7,type:c.type,id:c.id,era:c.era,footprint:{w:c.w??fp.w,d:c.d??fp.d},settlementSeed:1,storeys:c.storeys??1,campShelter:!!c.camp,...(c.join!==undefined?{join:c.join}:{}),...(c.gateOpen?{gateOpen:true}:{}),...(c.faced?{faced:true}:{}),...(c.habitat?{habitat:c.habitat}:{}),...(skin?{skin,heraldry:villageHeraldry(7,1)}:{}),...(c.condition!==undefined?{condition:c.condition}:{}),prosperity:c.prosperity,...(skin&&c.earned!==false?{earned:paletteFor({...NO_FACTS,age:c.era,systems:{methods:false,ladderC:false,ladderD:false}} as any)}:{}),x:c.x,y:0,z:c.z,yaw:c.yaw??0,progress:c.progress??1};});
  const L=o.look??[0,1.2,0],cam=new THREE.PerspectiveCamera(o.fov,o.width/o.height,.3,1500);
  cam.position.set(L[0]+Math.sin(o.yaw)*Math.cos(o.pitch)*o.dist,L[1]+Math.sin(o.pitch)*o.dist,L[2]+Math.cos(o.yaw)*Math.cos(o.pitch)*o.dist);cam.lookAt(...L);cam.updateMatrixWorld();
  layer.sync(inst as any,cam.position,o.tier===null||o.tier===undefined?undefined:()=>o.tier as any);
