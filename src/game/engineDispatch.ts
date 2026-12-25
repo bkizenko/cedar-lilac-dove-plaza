@@ -1,3 +1,4 @@
+import {useFloor} from './townDensity';
 import {eraChoice} from './eras/shared/core';
 import {goReady} from './battle';
 import {tellPace} from './looseBody';
@@ -235,7 +236,7 @@ export type EngineDispatchCommand=
  |{kind:'raise-floor';buildingId:number}
  |{kind:'era-choice';buildingId:number;choice:string}
  |{kind:'grow-building';buildingId:number;way:'wider'|'deeper'|'taller'}
- |{kind:'drop-growth';buildingId:number}
+ |{kind:'drop-growth';buildingId:number}|{kind:'use-floor';buildingId:number;home:boolean}
  |{kind:'clear-debris';buildingId:number;ruinId:number}
  |{kind:'construction-priority';buildingId:number;priority:0|1|2}
  |{kind:'site-preparation-pause';buildingId:number;paused:boolean}
@@ -638,6 +639,7 @@ export function applyEngineCommand(g:Game,command:EngineDispatchCommand,selectio
    }
    case 'era-choice':return eraChoice(g,0,command.buildingId,command.choice);
    case 'grow-building':{const r=orderGrowth(g,command.buildingId,command.way,0);return{accepted:r.accepted,reason:r.reason};}
+   case 'use-floor':return useFloor(g,command.buildingId,command.home,0);
    case 'drop-growth':{const b=g.state.buildings.find(b=>b.id===command.buildingId&&b.team===0);if(!b)return{accepted:false,reason:'Choose one of your buildings'};dropGrowth(g,b);cancelExpansion(g,b);return{accepted:true,reason:'Stopped'};}
    case 'raise-floor':return queueRaise(g,command.buildingId,undefined,0);
    case 'clear-debris':{
@@ -781,7 +783,7 @@ export function isEngineDispatchCommand(value:unknown):value is EngineDispatchCo
   'town-auto':{hall:id,enabled:bool},'arm-town':{hall:id,empire:v=>v===undefined||bool(v)},
   'answer-party':{partyId:id,choice:v=>PARTY_CHOICES.some(c=>c===v),x:v=>v===undefined||Number.isFinite(v),z:v=>v===undefined||Number.isFinite(v)},
   'found-town':{charter:v=>CHARTERS.some(c=>c===v),speciality:v=>v===undefined||SPECIALITY_IDS.some(s=>s===v),purpose:v=>v===undefined||v==='all'||isGood(v),x:v=>Number.isFinite(v),z:v=>Number.isFinite(v)},
-  'raise-floor':{buildingId:id},'era-choice':{buildingId:id,choice:v=>typeof v==='string'&&/^[a-z]+:[a-z]+$/.test(v)&&v.length<40},'grow-building':{buildingId:id,way:v=>v==='wider'||v==='deeper'||v==='taller'},'drop-growth':{buildingId:id},'clear-debris':{buildingId:id,ruinId:id},
+  'raise-floor':{buildingId:id},'use-floor':{buildingId:id,home:bool},'era-choice':{buildingId:id,choice:v=>typeof v==='string'&&/^[a-z]+:[a-z]+$/.test(v)&&v.length<40},'grow-building':{buildingId:id,way:v=>v==='wider'||v==='deeper'||v==='taller'},'drop-growth':{buildingId:id},'clear-debris':{buildingId:id,ruinId:id},
   'craft-site-control':{buildingId:id,jobKind:v=>['production','haulage','weapon','tool','copper','helper'].includes(v as string),projectId:optionalId,actorId:v=>v===null||id(v),action},
  };
  if(value.kind==='begin-era-upgrade'&&(value.mode==='extend'&&value.side===undefined||value.mode==='rebuild'&&value.side!==undefined))return false;

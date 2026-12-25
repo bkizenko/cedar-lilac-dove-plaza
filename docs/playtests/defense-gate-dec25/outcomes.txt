@@ -1,0 +1,21 @@
+before-blocked
+{"time":4937.100000000356,"wave":6,"borrowed":[3539,5528,3374,5528,3524,3524,5528,5630,3524,5528,5532,5528,5532],"returned":[3539,5528,3374,5528,3524,3524,5528,5630,3524,5528,5532,5528,5532],"batches":[5528,5528,3524,5528,3524,5532],"pending":[],"delivered":[]}
+{"time":5075.850000000356,"wave":7,"borrowed":[3450,3524,3912,3538],"returned":[3450,3524,3912,3538],"batches":[3450,3538],"pending":[],"delivered":[]}
+{"followWork":true,"start":5075.850000000356,"end":5096.350000000356,"delivered":true,"wave":7}
+Exit 0
+before-route
+{"time":4937.100000000356,"wave":6,"borrowed":[3539,5528,3374],"returned":[3539,5528,3374],"batches":[5528],"pending":[],"delivered":[]}
+{"time":5071.600000000356,"wave":7,"borrowed":[5631,3539,5529],"returned":[5631,5529],"batches":[],"pending":[{"id":3539,"home":3467,"x":120.63866539098028,"z":42.639148106140034,"reason":"Standing down — bringing supplies and weapons home"}],"delivered":[]}
+AssertionError [ERR_ASSERTION]: still standing down after 120 seconds
+Exit 1
+after-route
+{"time":4937.100000000356,"wave":6,"borrowed":[3539,5528,3374],"returned":[3539,5528,3374],"batches":[5528],"pending":[],"delivered":[]}
+{"time":5071.600000000356,"wave":7,"borrowed":[5631,3539,5529],"returned":[5631,3539,5529],"batches":[],"pending":[],"delivered":[]}
+AssertionError [ERR_ASSERTION]: no production or gathering receipt for wave
+Exit 1
+after-blocked
+{"time":4937.100000000356,"wave":6,"borrowed":[3539,5528,3374],"returned":[3539,5528,3374],"batches":[5528],"pending":[],"delivered":[]}
+{"time":5072.100000000356,"wave":7,"borrowed":[5631,3539,3450],"returned":[5631,3539,3450],"batches":[3539,3450],"pending":[],"delivered":[]}
+{"followWork":true,"start":5072.100000000356,"end":5252.370000000367,"delivered":false,"wave":7}
+AssertionError [ERR_ASSERTION]: no fresh local load
+Exit 1

@@ -1,0 +1,74 @@
+> typecheck
+> tsc --noEmit
+
+vite v8.2.2 building client environment for production...
+transforming...
+✓ 3283 modules transformed.
+rendering chunks...
+computing gzip size...
+.play/gate25/local/static/local-play.html                             2.27 kB │ gzip:     0.98 kB
+.play/gate25/local/static/assets/autosave.worker-CkIAPNch.js      4,203.61 kB
+.play/gate25/local/static/assets/simulation.worker-rAnqP0I0.js    4,559.68 kB
+.play/gate25/local/static/assets/BattleSetup-CPCNCqyb.css             2.37 kB │ gzip:     0.81 kB
+.play/gate25/local/static/assets/BuildSandbox-CdYk-ZG8.css            2.57 kB │ gzip:     0.92 kB
+.play/gate25/local/static/assets/HudSandbox-DZhCmour.css              6.75 kB │ gzip:     2.08 kB
+.play/gate25/local/static/assets/local-play-Cc5q0uFS.css            326.13 kB │ gzip:    61.76 kB
+.play/gate25/local/static/assets/preload-helper-BjuMNgs8.js           1.92 kB │ gzip:     1.04 kB
+.play/gate25/local/static/assets/GlassPanel-DuBtBlqi.js               3.49 kB │ gzip:     1.37 kB
+.play/gate25/local/static/assets/HudSandbox-BuJ8rRtG.js               4.28 kB │ gzip:     1.81 kB
+.play/gate25/local/static/assets/RelationsSandbox-DshpdM4k.js         4.53 kB │ gzip:     2.06 kB
+.play/gate25/local/static/assets/BattleSetup-Dh1dBvuV.js              5.64 kB │ gzip:     2.15 kB
+.play/gate25/local/static/assets/leaderStage-CmponpJs.js              7.00 kB │ gzip:     3.33 kB
+.play/gate25/local/static/assets/createLucideIcon-BzGT1qpS.js         9.19 kB │ gzip:     3.61 kB
+.play/gate25/local/static/assets/civGenerator-BR5BtUBG.js            10.98 kB │ gzip:     4.69 kB
+.play/gate25/local/static/assets/BuildSandbox-ClLbBYIg.js            12.13 kB │ gzip:     5.40 kB
+.play/gate25/local/static/assets/battleOpen-DMBZQ9Z5.js              14.13 kB │ gzip:     6.63 kB
+.play/gate25/local/static/assets/peopleLook-DOK1sxup.js              18.51 kB │ gzip:     5.40 kB
+.play/gate25/local/static/assets/constants-BpHLxiyk.js               19.01 kB │ gzip:     7.32 kB
+.play/gate25/local/static/assets/speech-BpZP44QM.js                  26.08 kB │ gzip:    10.69 kB
+.play/gate25/local/static/assets/table-BkQQCJQ0.js                   30.64 kB │ gzip:    10.21 kB
+.play/gate25/local/static/assets/carvedBuildingLayer-2fzB0Ji7.js     39.04 kB │ gzip:    14.58 kB
+.play/gate25/local/static/assets/civPeople-CYLpMJLa.js              157.56 kB │ gzip:    53.60 kB
+.play/gate25/local/static/assets/itemGeometry-DTz1wyHz.js           390.58 kB │ gzip:   117.40 kB
+.play/gate25/local/static/assets/engine-C-DlDNLJ.js               1,110.79 kB │ gzip:   374.81 kB
+.play/gate25/local/static/assets/local-play-BD1Vvajy.js           2,423.79 kB │ gzip:   745.56 kB
+.play/gate25/local/static/assets/persistence-1YE3F1Ek.js          4,310.23 kB │ gzip: 1,445.67 kB
+
+[INEFFECTIVE_DYNAMIC_IMPORT] src/game/saveStore.ts is dynamically imported by src/ui/GameApp.tsx but also statically imported by src/game/autosave.ts, src/game/engine.ts, src/game/save.ts, src/game/savedWorlds.ts, src/game/simulationCheckpointSave.ts, ..., dynamic import will not move module into another chunk.
+
+[plugin builtin:vite-reporter]
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 7.59s
+bundle-smoke: <repo>/.play/gate25/local
+  entries: local-play-BD1Vvajy.js
+  main realm: 8 chunk(s) evaluated, 0 failure(s)
+  worker simulation.worker-rAnqP0I0.js: ok
+  worker autosave.worker-CkIAPNch.js: ok
+bundle-smoke OK: 10 chunk(s) evaluated without a load-time exception.
+initial screen A HOME ON OPEN GROUND
+
+Hearthwild
+
+Preparing the valley…
+
+Loading your saved village
+Generating
+New game {
+  seed: 2062485751,
+  pop: 5,
+  periods: [ 0, 0, 0, 0 ],
+  simErrors: 0,
+  campaign: true
+}
+Expansion Raise the first town hall to expand. { x: 118, y: 541.5625, width: 1044, height: 22.390625 }
+Save { saved: true, message: 'Village saved' }
+Continue {
+  seed: 2062485751,
+  pop: 5,
+  periods: [ 0, 0, 0, 0 ],
+  simErrors: 0,
+  campaign: true
+} page errors []

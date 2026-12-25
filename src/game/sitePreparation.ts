@@ -1,4 +1,6 @@
 import {spares} from './autoWorth';
+import {foodGuardActive} from './foodGuard';
+import {localTownFoodEmergency,workerAuto} from './settlements/localPolicy';
 import {sharedAuto,buildsAlike} from './autoScope';
 import {knownTo} from './autoKnown';
 import {scanNodesIn} from './resourceGrid';
@@ -18,6 +20,7 @@ import {siteReachable} from './settlements/siteReach';
 import {cancelManualHall} from './settlements/manualHall';
 import {reviewStuckSites} from './stuckSites';
 import {clearWildPlantStanding} from './ecology';
+import {leftAlone} from './strayPeople';
 export const SITE_PREPARATION_RULES={version:1,footprintMarginMetres:.25,maximumLooseStoneStock:240,maximumResources:2048,maximumWorkers:4} as const;
 export type PreparationKind='tree'|'stone'|'forage';
 export type PreparationResource={id:number;kind:PreparationKind;x:number;z:number;maxAmt:number};
@@ -150,7 +153,7 @@ function assignClearer(g:Game,u:PreparationWorker,b:PreparedSite,pass?:ClearingP
  for(const n of [...remaining].sort((a,c)=>Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(c.x-u.x,c.z-u.z))){
   const peers=pass?(pass.gatherers.get(n)??0)-Number(prior===n):
    g.state.units.filter(other=>other!==u&&other.hp>0&&other.order==='gather'&&other.node===n).length;
-  if(peers>=2)continue;
+  if(peers>=2||leftAlone(g,u,n.id))continue;
   const at=clearingApproach(g,u,n);if(!at)continue;
   releaseConstructionWorker(g,u);if(n.kind==='tree'&&!reserveTreeWorker(g,n,u))continue;
   // Only a successful reservation changes who occupies a slot.
@@ -193,6 +196,17 @@ function trimPreparationCrews(g:Game){
   for(const u of movable.slice(0,list.length-cap)){releaseSitePreparationWorker(g,u);g.workBoard.reset();}}
 }
 const preparationClocks=new WeakMap<Game,{state:Game['state'];next:number}>();
+// Auto can recruit a returning defender between the food review and the
+// first bite gathered. Check the current job, since the cached crew may
+// still exclude that person. Preserve a deliberate queue for this site.
+function gatheringNeededFood(g:Game,u:Unit){
+ if(u.order!=='gather'||u.job!=='food'||u.constructionQueue||g.state.worldOptions?.flowFieldVersion!==1)return false;
+ if(u.team===0){
+  if(!workerAuto(g,u.homeHall))return false;
+  return localTownFoodEmergency(g,u.homeHall)??foodGuardActive(g);
+ }
+ return sharedAuto(g,u.team)&&foodGuardActive(g,u.team);
+}
 function recruitClearers(g:Game,b:Building,remaining:ResourceNode[]){
  // Stall recovery may have exhausted some sources since the status check.
  const live=remaining.filter(n=>n.amount>0);
@@ -209,7 +223,7 @@ function recruitClearers(g:Game,b:Building,remaining:ResourceNode[]){
  const candidates=g.state.units.filter(u=>canPrepare(g,u,b))
   .sort((a,c)=>Math.hypot(a.x-b.x,a.z-b.z)-Math.hypot(c.x-b.x,c.z-b.z));
  for(const u of candidates){
-  if(!assignClearer(g,u,b,pass))continue;
+  if(gatheringNeededFood(g,u)||!assignClearer(g,u,b,pass))continue;
   queueConstruction(g,b,[u]);
   if(pass.slots<=0)break;
  }
@@ -261,8 +275,8 @@ function reviewClearingStall(g:Game,b:Building,remaining:ResourceNode[]):boolean
 }
 /** BT13-1: in a real new game (seed 178642132, Auto on) three Auto-laid fields stood at build 0 for 2000+ s, 35-38 m from the hearth as the crow flies but behind water or a ridge: the clearing crews
  * walked 150 m round and never got through (night camp, rest and shelter pulled them off), the planner still counted the unbuilt fields as yield and laid no others, and the village starved at 37 people.
- * Shared-routes Auto worlds only. A pending Auto field whose walking route from the nearest hearth is far longer than the straight line (the siteReach rule), or that is still uncleared after
- * maxAgeSeconds, is given up (the seed comes back) and its spot is remembered so the planner picks another. Reads state + a runtime-only note: nothing saved. */
+ * Shared-routes Auto worlds only. A pending Auto field whose walking route from the nearest hearth is far longer than the straight line (the siteReach rule) is given up. A walkable field
+ * can wait for next season. Only abandoned sites return seed and mark their spot for the planner to avoid. Reads state + a runtime-only note: nothing saved. */
 export const FIELD_SITE_RULES={checkSeconds:30,minAgeSeconds:150,maxAgeSeconds:1200,liveSeconds:600,avoidMetres:14} as const;
 const fieldChecks=new WeakMap<Game['state'],Map<number,number>>();
 const abandonedFields=new WeakMap<Game['state'],{x:number;z:number}[]>();

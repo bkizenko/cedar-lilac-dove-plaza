@@ -1,0 +1,23 @@
+before · exit 1
+{"wave":6,"time":4817.100000000356,"closed":true,"results":[{"id":5609,"hp":0,"retreat":false},{"id":5610,"hp":17.549680956044057,"retreat":true}],"loss":0}
+{"time":4937.100000000356,"wave":6,"borrowed":[3539,5528,3374],"returned":[3539,5528,3374],"batches":[5528],"pending":[],"delivered":[]}
+{"wave":7,"time":4951.600000000356,"closed":true,"results":[{"id":5667,"hp":1.89335129100937,"retreat":true},{"id":5668,"hp":5.398941222504821,"retreat":true}],"loss":0}
+{"time":5071.600000000356,"wave":7,"borrowed":[5631,3539,5529],"returned":[5631,3539,5529],"batches":[3539],"pending":[],"delivered":[]}
+{"followWork":true,"start":5071.600000000356,"end":5251.690000000367,"delivered":false,"wave":7}
+AssertionError [ERR_ASSERTION]: no fresh local load
+normal · exit 1
+{"wave":6,"time":4817.100000000356,"closed":true,"results":[{"id":5609,"hp":0,"retreat":false},{"id":5610,"hp":17.549680956044057,"retreat":true}],"loss":0}
+{"time":4937.100000000356,"wave":6,"borrowed":[3539,5528,3374],"returned":[3539,5528,3374],"batches":[5528],"pending":[],"delivered":[3374]}
+{"wave":7,"time":4951.600000000356,"closed":true,"results":[{"id":5667,"hp":1.89335129100937,"retreat":true},{"id":5668,"hp":5.398941222504821,"retreat":true}],"loss":0}
+{"time":5071.600000000356,"wave":7,"borrowed":[5631,3539,5529],"returned":[5631,3539,5529],"batches":[3539],"pending":[],"delivered":[]}
+{"followWork":true,"start":5071.600000000356,"end":5251.690000000367,"delivered":true,"wave":7}
+AssertionError [ERR_ASSERTION]: no interrupted batch delivered ready food by its original maker
+meal · exit 1
+{"wave":6,"time":4817.100000000356,"closed":true,"results":[{"id":5609,"hp":0,"retreat":false},{"id":5610,"hp":17.549680956044057,"retreat":true}],"loss":0}
+{"time":4937.100000000356,"wave":6,"borrowed":[3539,5528,3374],"returned":[3539,5528,3374],"batches":[5528],"pending":[],"delivered":[3374]}
+{"at":4947.350000000356,"meals":[{"id":5671,"recipe":"cookFishBulk","actorId":5528,"progress":0.3019688360758083}]}
+{"wave":7,"time":4959.350000000356,"closed":true,"results":[{"id":5674,"hp":4.625489557057062,"retreat":true},{"id":5675,"hp":0,"retreat":false}],"loss":0.03225806451612903}
+{"wave":7,"lostResidents":[{"id":2940,"type":"spearman","team":0,"hp":0,"x":113.38334368679499,"z":-65.85396110836388,"workReason":"Mauled by a woolly mammoth"}],"lostSites":[]}
+{"time":5079.350000000356,"wave":7,"borrowed":[3538,3450,3539,5632,3523,5529,5528],"returned":[3538,3450,3539,5632,3523,5529,5528],"batches":[3450,3539,5632,5528],"pending":[],"delivered":[3538,3523]}
+{"followWork":true,"start":5079.350000000356,"end":5259.51000000037,"delivered":true,"wave":7}
+AssertionError [ERR_ASSERTION]: residents or buildings lost
