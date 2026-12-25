@@ -475,6 +475,7 @@ export class Game {
   fieldOnly = false;
   /** Which ground lies under a field, so that starting again need not make it anew. */
   fieldPlace = '';
+  fieldMusic?: 'peace'|'raid'|'pillage';
   /** Where the two armies of an open field stand at first, ours and theirs. */
   fieldLines?: readonly [{x:number;z:number},{x:number;z:number}];
   private fieldTurn = 0;

@@ -290,6 +290,24 @@ export function reinforce(g:Game,set:FieldSettings,side:0|1,type:FieldKind,count
  return n;
 }
 
+/** Which of the kinds this one is; a gun's crew counts as the gun. */
+export function kindOfUnit(g:Game,u:Unit):FieldKind|undefined{
+ if(u.gunId!==undefined)return g.state.guns?.list.find(q=>q.id===u.gunId)?.kind;
+ if(u.type==='cavalry')return u.horse==='light'?'lightHorse':u.horse==='lancer'?'lancer':'cavalry';
+ return u.firearm??((FIELD_KINDS as readonly string[]).includes(u.type)?u.type as FieldKind:undefined);
+}
+/** Send some of a kind off the field, the worst hurt first. Returns how many went. */
+export function sendAway(g:Game,side:0|1,type:FieldKind,count:number):number{
+ const r=rosterOf(g),key=side?'theirs':'mine',list=r[key];let gone:Unit[],n=0;
+ if(isGunKind(type)){
+  const team=side?list[0]?.team??FIELD.rival:0,pieces=(g.state.guns?.list??[]).filter(q=>q.team===team&&q.kind===type&&q.phase!=='wreck').slice(0,count),ids=new Set(pieces.map(q=>q.id));n=pieces.length;
+  gone=list.filter(u=>u.gunId!==undefined&&ids.has(u.gunId));if(g.state.guns)g.state.guns.list=g.state.guns.list.filter(q=>!ids.has(q.id));
+ }else{gone=list.filter(u=>u.hp>0&&kindOfUnit(g,u)===type).sort((a,b)=>a.hp-b.hp).slice(0,count);n=gone.length;}
+ if(!gone.length)return n;const off=new Set(gone);r[key]=list.filter(u=>!off.has(u));
+ for(const u of gone){u.selected=false;u.hp=0;}for(const u of g.state.units)if(u.target&&off.has(u.target as Unit))u.target=null;
+ g.state.units=g.state.units.filter(u=>!off.has(u));return n;
+}
+
 // -- how it stands and how it ended ----------------------------------------------------------------------------------------
 export type Tally={up:number;ran:number;fell:number;power:number;kinds:{type:UnitType;up:number;of:number}[]};
 export function tally(g:Game,units:readonly Unit[]):Tally{

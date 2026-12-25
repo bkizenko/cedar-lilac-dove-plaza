@@ -1387,7 +1387,7 @@ export class Engine {
         // Own fighters win a plain combat box, then hostile inspection retains
         // priority over civilians. Alt retains the existing animal gesture.
         const combatIds=this.loggingMode||e.altKey?null:boxPlayerCombatants(this.game.state.units,raidBox,(x,y,z)=>this.view.project(x,y,z),e.shiftKey);
-        if(combatIds){this.selectPlayerGroup(combatIds);this.pickCompanies();this.drag=null;return;}
+        if(combatIds){this.selectPlayerGroup(combatIds);this.drag=null;return;} // a box takes those inside it, no more
         const raidIds=this.loggingMode||e.altKey?[]:boxRaiderIds(this.game,raidBox,(x,y,z)=>this.view.project(x,y,z),e.shiftKey);
         if(raidIds.length){
           if(this.workerHost)this.workerHost.select({selectedUnitIds:raidIds});
