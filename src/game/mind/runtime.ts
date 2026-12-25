@@ -40,7 +40,7 @@ import {lookAhead,foresightOf,judged,placeInPlan,whyNow} from './ahead';
 import {mayLeave} from '../autoWorth';
 import {societyMaySpend} from '../societyRuntime';
 
-export const MIND_RUNTIME={/** buildings this near the hall are the town core the wall goes round */coreMetres:34,/** a new, wider ring takes in this much more ground */growMetres:22,/** seconds between looks at a wall being built */wallSeconds:5,/** room left between the outermost footprint and the wall, so the town can still add a row of homes inside it */ringMargin:9,/** a wall is planned round a settled town, not round a camp: this many core buildings and people */minCoreBuildings:5,minPeople:10,/** grown people a lesser town needs of its own before it can wall itself */townHands:6,woodSlack:12,/** from this share closed the rest of the line comes before new homes and savings */finishFrom:.5,
+export const MIND_RUNTIME={/** buildings this near the hall are the town core the wall goes round */coreMetres:34,/** a new, wider ring takes in this much more ground */growMetres:22,/** seconds between looks at a wall being built */wallSeconds:5,/** room left between the outermost footprint and the wall, so the town can still add a row of homes inside it */ringMargin:9,/** a wall is planned round a settled town, not round a camp: this many core buildings and people */minCoreBuildings:5,minPeople:10,/** grown people a lesser town needs of its own before it can wall itself */townHands:6,woodSlack:12,/** from this share closed the rest of the line comes before new homes and savings */finishFrom:.5,/** years a closed wall stands before a wider one, and the timber in store to begin it */widenYears:2,widenWood:150,
  /** a new field block keeps this far from the hall so the town has room inside its wall */fieldStandoff:20,/** largest single field: this many base plots per side (fieldArea.ts lays 3x3 fields) */fieldSide:3,
  /** plots of field one adult can keep (fieldCrewSlots puts three row places on a plot; a season's work is shared) */plotsPerAdult:1,defaultPlotYield:180} as const;
 const R=MIND_RUNTIME;
@@ -303,6 +303,9 @@ function stepStone(g:Game,team:number,plan:RingPlan):boolean{
  }
  return false;
 }
+/** A wall just closed is left closed for a while, and a wider one is marked out only when there is timber to raise a good part of it. Before, the first wall was hardly done when
+ * a larger one lay open round it: to whoever looked on, no wall was ever finished. */
+export const mayWiden=(g:Game,team:number,plan:Pick<RingPlan,'closedAt'>)=>plan.closedAt!==undefined&&g.state.time-plan.closedAt>=R.widenYears*yearSecondsOf(g.state)&&(g.tribe(team).wood||0)>=R.widenWood;
 /** Town built outside a closed wall: count the solid buildings on either side of the line. */
 function outgrown(g:Game,team:number,hall:P,plan:RingPlan):boolean{
  const inside=(x:number,z:number)=>insideLoop(plan.cells,x,z);
@@ -343,7 +346,7 @@ function wallWork(g:Game,team:number,hall:P,ts:TownWall,danger:Danger){
   return;
  }
  if(stepTowers(g,team,hall,ts)||danger.level>=DANGER_RULES.urgent)return;
- if(outgrown(g,team,hall,plan)){const wider=planRing(g,team,hall,(plan.core??R.coreMetres)+R.growMetres);const held=(c:readonly P[])=>own(g,team).filter(b=>!OPEN_TYPES.has(b.type)&&!WALL_TYPES.has(b.type)&&insideLoop(c,b.x,b.z)).length;if(wider&&held(wider.cells)>held(plan.cells)){ts.ring=wider;if(team===0)g.banner('The town has outgrown its wall: a wider one is marked out',5);return;}}
+ if(outgrown(g,team,hall,plan)&&mayWiden(g,team,plan)){const wider=planRing(g,team,hall,(plan.core??R.coreMetres)+R.growMetres);const held=(c:readonly P[])=>own(g,team).filter(b=>!OPEN_TYPES.has(b.type)&&!WALL_TYPES.has(b.type)&&insideLoop(c,b.x,b.z)).length;if(wider&&held(wider.cells)>held(plan.cells)){ts.ring=wider;if(team===0)g.banner('The town has outgrown its wall: a wider one is marked out',5);return;}}
  if(stepStone(g,team,plan))return;
  stepFort(g,team,hall,plan);
 }
