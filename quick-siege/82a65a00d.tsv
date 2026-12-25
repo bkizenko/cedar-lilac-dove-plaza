@@ -1,0 +1,4 @@
+typecheck	ok
+battle.test.mjs	ok	# pass 12
+guns.test.mjs	ok	# pass 7
+battle-field.test.mjs	ok	# pass 11
