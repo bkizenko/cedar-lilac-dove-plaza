@@ -65,7 +65,7 @@ import{validBoatPractice}from'./boatPractice';
 import {validStructureKnowledge} from './structureKnowledge';
 import {validDiplomaticKnowledge} from './diplomaticKnowledge';
 import{validObservedClaims}from'./frontiers';
-import{dropStaleJourneys,validObservedSettlements}from'./settlementKnowledge';
+import{dropStaleJourneys,mendReports,validObservedSettlements}from'./settlementKnowledge';
 import{validPracticalHelpers}from'./practicalHelpers';
 import{validTradeIntelState}from'./tradeIntel';
 import{FIBRE_RULES,validFibreState}from'./fibre';
@@ -560,7 +560,7 @@ function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[
   if(!validPracticalHelpers(s))fail("validPracticalHelpers");
   if(!validTradeIntelState(s))fail("validTradeIntelState");
   if(Array.isArray(s.tribes))trimOrigins(s.tribes);
-  if(Array.isArray(s.units))dropStaleJourneys(s.units,s);
+  if(Array.isArray(s.units)){dropStaleJourneys(s.units,s);if(!strict)mendReports(s);}
   if(!strict)restoreOrphanFibreWork(s);
   if(!validFibreState(s))fail("validFibreState");
   if(!strict)restoreProductionLinks(s);
