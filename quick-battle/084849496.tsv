@@ -1,0 +1,84 @@
+typecheck	ok
+loose-body.test.mjs	ok	# pass 4
+fighter-hands.test.mjs	ok	# pass 6
+battle-field.test.mjs	ok	# pass 11
+battle-sandbox.test.mjs	FAILED
+battle-sandbox.test.mjs	not ok 4 - played, West takes the orders a village takes
+battle-sandbox.test.mjs	  ---
+battle-sandbox.test.mjs	  duration_ms: 3598.064187
+battle-sandbox.test.mjs	  type: 'test'
+battle-sandbox.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/battle-sandbox.test.mjs:74:1'
+battle-sandbox.test.mjs	  failureType: 'testCodeFailure'
+battle-sandbox.test.mjs	  error: |-
+battle-sandbox.test.mjs	    The expression evaluated to a falsy value:
+battle-sandbox.test.mjs	    
+battle-sandbox.test.mjs	      assert.ok(m.why[0].size+m.why[1].size>0)
+battle-sandbox.test.mjs	    
+battle-sandbox.test.mjs	  code: 'ERR_ASSERTION'
+battle-sandbox.test.mjs	  name: 'AssertionError'
+battle-sandbox.test.mjs	  expected: true
+battle-sandbox.test.mjs	  actual: false
+combat-duties.test.mjs	FAILED
+player-combat-controls.test.mjs	ok	# pass 5
+engine-worker-lifecycle.test.mjs	ok	# pass 1
+game.test.mjs	FAILED
+game.test.mjs	not ok 9 - acoustic score crossfades, holds peace, and releases audio
+game.test.mjs	  ---
+game.test.mjs	  duration_ms: 13.563092
+game.test.mjs	  type: 'test'
+game.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/game.test.mjs:164:1'
+game.test.mjs	  failureType: 'testCodeFailure'
+game.test.mjs	  error: |-
+game.test.mjs	    The expression evaluated to a falsy value:
+game.test.mjs	    
+game.test.mjs	      assert.ok(decks[0].volume > 0 && decks[2].volume > 0)
+game.test.mjs	    
+game.test.mjs	  code: 'ERR_ASSERTION'
+game.test.mjs	  name: 'AssertionError'
+game.test.mjs	  expected: true
+game.test.mjs	  actual: false
+game.test.mjs	--
+game.test.mjs	not ok 13 - blocked workers release the task and explain lack of work
+game.test.mjs	  ---
+game.test.mjs	  duration_ms: 434.021005
+game.test.mjs	  type: 'test'
+game.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/game.test.mjs:283:1'
+game.test.mjs	  failureType: 'testCodeFailure'
+game.test.mjs	  error: |-
+game.test.mjs	    The input did not match the regular expression /No known reachable work/. Input:
+game.test.mjs	    
+game.test.mjs	    'Searching unknown ground for stone outcrops while the work sites are quiet'
+game.test.mjs	    
+game.test.mjs	  code: 'ERR_ASSERTION'
+game.test.mjs	  name: 'AssertionError'
+game.test.mjs	  expected:
+game.test.mjs	  actual: 'Searching unknown ground for stone outcrops while the work sites are quiet'
+game.test.mjs	--
+game.test.mjs	not ok 22 - raid crosses the wider island and engages defenders
+game.test.mjs	  ---
+game.test.mjs	  duration_ms: 742.592372
+game.test.mjs	  type: 'test'
+game.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/game.test.mjs:471:1'
+game.test.mjs	  failureType: 'testCodeFailure'
+game.test.mjs	  error: 'army must damage a defender'
+game.test.mjs	  code: 'ERR_ASSERTION'
+game.test.mjs	  name: 'AssertionError'
+game.test.mjs	  expected: true
+game.test.mjs	  actual: false
+game.test.mjs	  operator: '=='
+game.test.mjs	  stack: |-
+game.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/game.test.mjs:487:10)
+game.test.mjs	    async Test.run (node:internal/test_runner/test:1054:7)
+game.test.mjs	--
+game.test.mjs	not ok 26 - cropping depletes fertility; a fallow year restores it and is saved
+game.test.mjs	  ---
+game.test.mjs	  duration_ms: 608.591286
+game.test.mjs	  type: 'test'
+game.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/game.test.mjs:555:1'
+game.test.mjs	  failureType: 'testCodeFailure'
+game.test.mjs	  error: |-
+game.test.mjs	    Expected values to be strictly equal:
+game.test.mjs	    + actual - expected
+game.test.mjs	    
+game.test.mjs	    + 0.9299999999999999
+game.test.mjs	    - 0.88
