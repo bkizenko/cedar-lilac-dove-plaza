@@ -42,6 +42,12 @@ test('an old message does not undo a new order, and goods that came in meanwhile
 test('a world that comes home in the middle of an act names the new things itself',()=>{
  const p=pair();p.picture(3);p.picture(20);const home=p.g.campOf(0),spot=p.g.findPlaceSpot('hut',home.x+14,home.z+10,0),b=p.g.makeBld('hut',spot.x,spot.z,0);p.g.state.buildings.push(b);p.page.touch();p.page.release();assert.ok(b.id<TEMPORARY);assert.equal(new Set(p.g.state.buildings.map(x=>x.id)).size,p.g.state.buildings.length);validateGameSave(JSON.parse(JSON.stringify(encodeGame(p.g))));
 });
+test('the world keeps its own time through a slow picture, and stands still when the page falls silent or holds it',()=>{
+ let clock=0;const out=[],jobs=[],waits=[],g=speedWorld(1040,6),world=new AwayWorld({post:m=>out.push(m)},f=>jobs.push(f),()=>clock,(f,ms)=>waits.push([clock+ms,f])),page=new WorldAway(g,m=>world.receive(post(m)));const turn=()=>{while(out.length)page.receive(post(out.shift()));};turn();turn();assert.equal(page.ready,true);g.state.speed=1;page.touch();
+ const go=ms=>{for(const end=clock+ms;clock<end;){clock+=5;for(let i=waits.length-1;i>=0;i--)if(waits[i][0]<=clock)waits.splice(i,1)[0][1]();for(let k=jobs.length;k>0;k--)jobs.shift()();}};
+ page.beat(1/60);const a=world.game.state.time;go(1000);const ran=world.game.state.time-a;assert.ok(ran>.85&&ran<1.1,'one picture took a second, the world a second: '+ran);
+ go(3000);const quiet=world.game.state.time;go(2000);assert.equal(world.game.state.time,quiet);page.beat(1/60);go(100);assert.ok(world.game.state.time>quiet);page.beat(0);const held=world.game.state.time;go(500);assert.ok(world.game.state.time-held<.07);
+});
 test('when the worker fails the page has a whole world and goes on by itself',()=>{
  const p=pair();p.picture(3);p.picture(40);p.world.game.step=()=>{throw Error('broken');};p.picture(5);assert.match(p.log.failed,/broken/);const t=p.g.state.time,id=p.g.id();assert.ok(id<TEMPORARY);for(let i=0;i<20;i++)p.g.step(1/30);assert.ok(p.g.state.time>t);assert.equal(p.g.simulationErrors.length,0);validateGameSave(JSON.parse(JSON.stringify(encodeGame(p.g))));
 });

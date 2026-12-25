@@ -6,7 +6,7 @@ import {touchRoutes} from './routeWear';
 import {tickPrestigeEvidence} from './prestigeGame';
 /** The world runs in a worker, on a processor core of its own; the page keeps its Game as a copy that is told what changed and never steps. Everything on the page goes on reading and writing that Game as before: what the
  * player does shows at once, is found by comparing, and is done in the real world a moment later. If the worker fails, the page's copy is a whole world and simply runs on here. */
-export const AWAY_RULES=Object.freeze({/** real time between two looks at everything that is not a place */changesMs:320,/** places on their way that the page has not taken yet; more are not sent */ahead:2,/** the most the world may owe */oweSteps:2});
+export const AWAY_RULES=Object.freeze({/** real time between two looks at everything that is not a place */changesMs:320,/** places on their way that the page has not taken yet; more are not sent */ahead:2,/** the most the world may owe */oweSteps:2,/** the worker keeps its own time; without word from the page for so long it stands still */silenceMs:1500});
 /** What the page keeps for itself: what is picked, and the building in the hand. */
 export const PAGE_KEEPS=['units.selected','wildlife.selected','selBld','placing','placeIssue'] as const;
 export type AwayContext={started:boolean;awaitingStart:boolean;testMode:boolean;revealMap:boolean;fieldOnly:boolean;/** a save opens paused; the living world goes on as it was */paused:boolean};
@@ -19,8 +19,10 @@ const CONTEXT=['started','awaitingStart','testMode','revealMap','fieldOnly'] as 
 /** In the worker. */
 export class AwayWorld{
  game:Game|null=null;private feed:WorldFeed|null=null;private hands:WorldMirror|null=null;private owed=0;private acted=0;private names:[number,number][]=[];private sent=0;private taken=0;private lookedAt=-1e9;private running=false;private steps=0;private stepMs=0;
- private heard:Heard={sfx:[],deliveries:[]};private port:Port<FromWorld>;private now:()=>number;private later:(f:()=>void)=>void;
- constructor(port:Port<FromWorld>,later:(f:()=>void)=>void,now=()=>performance.now()){this.port=port;this.later=later;this.now=now;}
+ private heard:Heard={sfx:[],deliveries:[]};private port:Port<FromWorld>;private now:()=>number;private later:(f:()=>void)=>void;private wait:(f:()=>void,ms:number)=>void;private word=-1e9;private clock=0;private waiting=false;
+ constructor(port:Port<FromWorld>,later:(f:()=>void)=>void,now=()=>performance.now(),wait:(f:()=>void,ms:number)=>void=()=>{}){this.port=port;this.later=later;this.now=now;this.wait=wait;}
+ /** Time passes here also while the page is busy with a slow picture. */
+ private pass(){const at=this.now(),gone=(at-this.clock)/1000;this.clock=at;if(this.game&&!this.game.state.paused&&at-this.word<AWAY_RULES.silenceMs)this.owed=Math.min(this.owed+Math.max(0,gone),AWAY_RULES.oweSteps*FRAME_SIMULATION_RULES.stepSeconds);}
  receive(m:ToWorld){try{this.take(m);}catch(error){this.fail(error);}}
  private fail(error:unknown){this.game=null;this.port.post({t:'failed',message:error instanceof Error?error.stack??error.message:String(error)});}
  private take(m:ToWorld){
@@ -31,7 +33,7 @@ export class AwayWorld{
   }
   const g=this.game;if(!g)return;
   if(m.t==='catch'){this.hands!.apply(m.change);this.hands!.place(m.poses);g.state.paused=m.paused;g.rebuildWalk();touchRoutes(g);this.look(true);this.places();return;}
-  if(m.t==='time'){this.taken=m.taken;if(!g.state.paused)this.owed=Math.min(this.owed+Math.max(0,m.seconds),AWAY_RULES.oweSteps*FRAME_SIMULATION_RULES.stepSeconds);this.go();return;}
+  if(m.t==='time'){this.taken=m.taken;this.pass();this.word=m.seconds>0?this.now():-1e9;this.go();return;}
   if(m.t==='act'){
    this.hands!.refresh();const built=g.state.buildings.length,walls=buildingMark(g);this.names.push(...this.hands!.act(m.act));this.acted=m.n;
    if(g.state.buildings.length!==built||buildingMark(g)!==walls)g.rebuildWalk();this.look(false);return;
@@ -39,7 +41,9 @@ export class AwayWorld{
   if(m.t==='whole'){this.look(true);this.places();this.port.post({t:'whole',n:m.n});}
  }
  private go(){if(this.running)return;this.running=true;const run=()=>{try{
-   const g=this.game;if(!g||g.state.paused||this.owed+1e-9<FRAME_SIMULATION_RULES.stepSeconds){this.running=false;if(g&&this.now()-this.lookedAt>=AWAY_RULES.changesMs)this.look(false);return;}
+   this.pass();const g=this.game;if(!g||g.state.paused||this.owed+1e-9<FRAME_SIMULATION_RULES.stepSeconds){this.running=false;
+    if(g&&!g.state.paused&&!this.waiting&&this.now()-this.word<AWAY_RULES.silenceMs){this.waiting=true;this.wait(()=>{this.waiting=false;this.go();},Math.max(1,(FRAME_SIMULATION_RULES.stepSeconds-this.owed)*1000));}
+    if(g&&this.now()-this.lookedAt>=AWAY_RULES.changesMs)this.look(false);return;}
    this.owed-=FRAME_SIMULATION_RULES.stepSeconds;const from=this.now();g.step(FRAME_SIMULATION_RULES.stepSeconds);const ms=this.now()-from;this.stepMs=this.stepMs?this.stepMs+(ms-this.stepMs)*.1:ms;this.steps++;
    if(this.sent-this.taken<AWAY_RULES.ahead)this.places();if(this.now()-this.lookedAt>=AWAY_RULES.changesMs)this.look(false);this.later(run); // the player's acts come in between two steps
   }catch(error){this.running=false;this.fail(error);}};this.later(run);}
