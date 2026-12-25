@@ -4,6 +4,7 @@ import {eachNear,moments} from './strike';
 import {isLeaving} from './battleState';
 import {unitCombatRole} from './combatDoctrine';
 import {fighter,nerveOf,strength} from './battle';
+import {craftOf,type HostArms} from './battleCraft';
 
 /** How a leader fights a battle, for every people that leads itself: let the bows work while they win, pin the front, send a wing round,
  * keep some back and send them where it hurts, go all in, gather again. He knows only what stands in sight. What each single fighter does
@@ -13,9 +14,10 @@ export const COMMAND_RULES={sight:62,/** fewer than this just fight */least:8,/*
  /** some stand back, this far behind */reserveShare:.14,reserveFoot:36,reserveBack:12,reserveSeconds:8,shaken:.78,/** the front is closed with at this distance */close:9,
  /** a beaten host gathers and comes again while this much of it stands */again:.4,/** and only when plainly beaten: an even fight goes on */lost:.6,/** a handful simply goes at them from here */goMeters:34} as const;
 const R=COMMAND_RULES;
+const armsOf=(l:readonly Unit[]):HostArms=>{const a={foot:0,bows:0,riders:0,guns:0};for(const u of l){const r=unitCombatRole(u);if(r==='mounted')a.riders++;else if(r==='gun'||r==='artillery')a.guns++;else if(u.range>=8)a.bows++;else a.foot++;}return a;};
 type Point={x:number;z:number};
 type Task={kind:'round'|'back'|'wait';x:number;z:number};
-type Plan={host:string;phase:'close'|'shoot'|'all';since:number;wing:Set<number>;reserve:Set<number>;side:1|-1;goal:Point|null;wingAt:number;met:number;started:number;at:number};
+type Plan={host:string;phase:'close'|'shoot'|'all';since:number;wing:Set<number>;reserve:Set<number>;side:1|-1;goal:Point|null;wingAt:number;met:number;started:number;at:number;/** has looked at their whole host and decided whom to keep back */sorted?:boolean};
 const plans=new WeakMap<Game,Map<string,Plan>>(),tasks=new WeakMap<Unit,Task&{at:number}>();
 const mean=(l:readonly Point[]):Point=>{let x=0,z=0;for(const p of l){x+=p.x;z+=p.z;}return{x:x/(l.length||1),z:z/(l.length||1)};};
 const power=(l:readonly Unit[])=>l.reduce((n,u)=>n+strength(u),0);
@@ -31,17 +33,20 @@ export function commandHost(g:Game,host:string,here:readonly Unit[],odds:number,
  if(here.length<R.least||!foes.length){all.delete(host);for(const u of here)tasks.delete(u);if(foes.length){const m=mean(foes);if(Math.hypot(m.x-us.x,m.z-us.z)<R.goMeters)for(const u of here)goAt(g,u,m);}return;}
  const them=mean(foes),d=Math.hypot(them.x-us.x,them.z-us.z)||1,fx=(them.x-us.x)/d,fz=(them.z-us.z)/d,across=(p:Point)=>(p.x-them.x)*fz-(p.z-them.z)*fx;
  let near=Infinity;const some=foes.length>60?foes.filter((_,i)=>i%2===0):foes;for(const u of here)for(const f of some)near=Math.min(near,Math.hypot(u.x-f.x,u.z-f.z));
+ // What a leader of this age has learned, for these arms against those in sight; boldness is already in it.
+ const C=craftOf(g.tribe(here[0].team)?.age??0,armsOf(here),armsOf(foes),bold);
  const far=(u:Unit)=>u.range>=8,rider=(u:Unit)=>unitCombatRole(u)==='mounted',foot=here.filter(u=>!far(u)&&!rider(u)),bows=here.filter(far),riders=here.filter(rider);
  let p=all.get(host);
  if(!p){p={host,phase:'close',since:now,wing:new Set(),reserve:new Set(),side:1,goal:null,wingAt:now,met:Infinity,started:now,at:now};all.set(host,p);if(near>10)divide();}
  p.at=now;if(near<4&&p.met===Infinity)p.met=now;
+ if(!p.sorted&&near<42){p.sorted=true;if(near>10)keepBack();}
 
  // The front: shoot while it pays, pin until the wing is round, then go in together.
  const wing=here.filter(u=>p!.wing.has(u.id)),front=foot.filter(u=>!p!.wing.has(u.id)&&!p!.reserve.has(u.id)),reach=Math.max(12,...bows.map(u=>u.range));
- const struck=here.some(u=>{const m=moments.get(u);return !!m&&!p!.wing.has(u.id)&&now-m.hurtAt<2&&near<R.close;}),round=wing.length>0&&p.goal!==null&&now-p.wingAt<R.wingSeconds;
- const pin=Math.max(R.pin,...foes.filter(far).map(f=>f.range+3)),ourBows=power(bows),theirBows=power(foes.filter(far)),wins=bows.length>=4&&ourBows>theirBows*(R.better+.5*Math.max(0,bold-.6)),patience=R.shoot[bold<.35?0:bold<.75?1:2];
+ const struck=here.some(u=>{const m=moments.get(u);return !!m&&!p!.wing.has(u.id)&&now-m.hurtAt<2&&near<C.close;}),round=wing.length>0&&p.goal!==null&&now-p.wingAt<R.wingSeconds;
+ const pin=Math.max(C.pin,...foes.filter(far).map(f=>f.range+3)),ourBows=power(bows),theirBows=power(foes.filter(far)),wins=bows.length>=4&&ourBows>theirBows*C.better,patience=C.shoot;
  if(p.phase!=='all'){
-  const next=near<=R.close||struck?'all':wins&&near<reach+6&&now-p.started<patience+20?'shoot':'close';
+  const next=near<=C.close||struck?'all':wins&&near<reach+6&&now-p.started<patience+20?'shoot':'close';
   if(next==='shoot'&&p.phase==='shoot'&&now-p.since>patience&&!round)p.phase='all';
   else if(next!==p.phase){p.phase=next;p.since=now;}
   if(p.phase==='close'&&!round&&near<pin)p.phase='all';
@@ -83,20 +88,24 @@ export function commandHost(g:Game,host:string,here:readonly Unit[],odds:number,
  function send(u:Unit){goAt(g,u,them);}
  function way(side:1|-1):Point|null{
   const wide=foes.map(f=>across(f)*side).sort((a,b)=>b-a)[Math.floor(foes.length*.06)]??0;
-  for(const out of [R.wingOut,R.wingOut-5,R.wingOut+7]){const x=them.x+fz*side*(wide+out)+fx*3,z=them.z-fx*side*(wide+out)+fz*3;
+  for(const out of [C.wingOut,C.wingOut-5,C.wingOut+7]){const x=them.x+fz*side*(wide+out)+fx*3,z=them.z-fx*side*(wide+out)+fz*3;
    if(g.walkable(x,z)&&g.workBoard.connected(g,here[0].x,here[0].z,x,z))return{x,z};}
   return null;
  }
+ /** Only once the whole of them is in sight, or half an army looks like an easy prey. */
+ function keepBack(){
+  const plan=p!;
+  if(foot.length>=C.reserveFoot&&C.reserveShare>0){const depth=(u:Unit)=>(u.x-us.x)*fx+(u.z-us.z)*fz;
+   for(const u of foot.filter(u=>!plan.wing.has(u.id)).sort((a,b)=>depth(a)-depth(b)).slice(0,Math.floor(foot.length*C.reserveShare)))plan.reserve.add(u.id);}
+ }
  function divide(){
-  const plan=p!,enough=foot.length>=R.wingFoot&&odds>=R.wingOdds;
+  const plan=p!,enough=foot.length>=C.wingFoot&&odds>=R.wingOdds;
   if(riders.length>=3||enough){
    // Round the side that is open; when both are, the one the riders are nearer to already.
    const lean=mean(riders.length?riders:foot),first=across(lean)>=0?1:-1 as const,pick=([first,-first] as (1|-1)[]).find(s=>way(s));
    if(pick){plan.side=pick;plan.goal=way(pick);plan.wingAt=now;for(const u of riders)plan.wing.add(u.id);
-    if(enough){const by=foot.slice().sort((a,b)=>(across(b)-across(a))*pick);for(const u of by.slice(0,Math.floor(foot.length*R.wingShare)))plan.wing.add(u.id);}}
+    if(enough){const by=foot.slice().sort((a,b)=>(across(b)-across(a))*pick);for(const u of by.slice(0,Math.floor(foot.length*C.wingShare)))plan.wing.add(u.id);}}
   }
-  if(foot.length>=R.reserveFoot&&bold<.9){const depth=(u:Unit)=>(u.x-us.x)*fx+(u.z-us.z)*fz;
-   for(const u of foot.filter(u=>!plan.wing.has(u.id)).sort((a,b)=>depth(a)-depth(b)).slice(0,Math.floor(foot.length*R.reserveShare)))plan.reserve.add(u.id);}
  }
 }
 function goAt(g:Game,u:Unit,at:Point){if(u.assault||u.order==='attack'||u.order!=='attackmove'&&u.order!=='idle')return;u.assault={x:at.x,z:at.z};u.order='attackmove';u.tx=at.x;u.tz=at.z;u.attackDestination={x:at.x,z:at.z};g.invalidateRoute(u);}

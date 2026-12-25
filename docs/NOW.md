@@ -79,6 +79,7 @@ Every ask from Boris since 2026-12-24 morning, ordered by how much it changes th
 23q. `now` War means war: a declared war brings marching hosts, battles, sieges; siege weapons for every age, also in the battle page (team-siege)
 23r. `main` Peoples rise and fall: newcomers land, colonies, collapse, successors; every map has smaller islands around it (team-worldlife)
 23s. `main` Walking and hauling slow down by the steepness of the slope, realistically (team-worldlife)
+23zc. `now` First person with the controls of a big first-person RPG, in the village and on the battle page: look, walk, sprint, jump, sneak, swing, power blow, block, bow, pick up, talk, trade, work with the tool in hand, belongings (team-fp)
 23t. `main` First person inside the battle page: walk among your troops, fight, give orders (team-battle)
 23u. `now` (25 Dec: the blocky Indie people stay, only their motions and cost get better) **3D revamp of everything**, started now because it is the biggest job: buildings to classical (team-build3d), buildings to Solar (team-build3d-late), people, animals, plants, ships (team-life3d)
 23v. `now` Farming is found as it really was: wild stands seen, spilled seed sprouts, trials, coming back over the seasons, neighbours copy (team-discovery)
@@ -87,12 +88,12 @@ Every ask from Boris since 2026-12-24 morning, ordered by how much it changes th
 23y. `now` Allegiance: towns with a purpose (mining, farming, harbour), breakaways alone or in groups, leagues, colonies that part as friends; peace with tribute or land by who is winning, grievances (team-allegiance, team-siege)
 23z. `main` Arrows as a real good, shields seen and used, whole village trains in winter, discipline as a skill (team-war); sea fights by age: ramming, boarding, bows and engines on deck, oars or sails (team-sea)
 23za. `now` The leaders get further ahead, yet peoples rise and fall by rulers, climate, harvest, sickness, war (team-worldlife)
+23zd. `now` Peoples settle new islands and continents by ship, by their own judgement: explore, choose a shore, send families with food, seed and animals, a harbour that links home; the player too (team-allegiance with team-sea)
 23zb. `later` Houses of nobles in later ages
 23h. `now` Deals of any size, carried by real people, carts and animals; roads between peoples (Codex)
 
 ### D. After that
 24. `later` Speed at 1,000 people
-25. `later` First-person page
 26. `later` Huge wonders
 28. `later` Contest maps: basics on your own island, the riches on one in the middle; Earth-like maps and parts of Earth (lowest priority)
 29. `later` Multiplayer (bottom of the list)
