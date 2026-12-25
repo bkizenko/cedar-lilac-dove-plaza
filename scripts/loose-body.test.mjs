@@ -39,3 +39,7 @@ test('they run the last stretch at a foe and past one, for both peoples',()=>{
   assert.ok(l.filter(isRunning).length>=8,`${team} on the move with a foe near: ${l.filter(isRunning).length}`);
  }
 });
+test('one of a chosen crowd clicked is picked alone, clicked again let go, and shift only drops that one',()=>{
+ const {g,r}=field(),u=r.mine[3];pick(g,r.mine);g.selectEntity(u,true,true);assert.equal(g.selectedUnits().length,15);
+ pick(g,r.mine);g.selectEntity(u,false,true);assert.deepEqual(g.selectedUnits(),[u]);g.selectEntity(u,false,true);assert.equal(g.selectedUnits().length,0);
+});
