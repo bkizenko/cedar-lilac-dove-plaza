@@ -18,6 +18,7 @@ import {isRouted} from './battleState';
 import {isDependent} from './settlement';
 import {traderKnowledgeSnapshot,noteTraderIncident,seizeLoanWeapon} from './traderInteraction';
 import {capitulationYielded} from './capitulation';
+import {protectedStandingService} from './demobilization';
 
 /** Team transfer ends the former owner's construction intent. Interrupt first:
  * existing executors retain/drop actual paid packets and release actor claims.
@@ -124,6 +125,20 @@ export const PRISONER_RULES={version:1,guardCapacity:3,surrenderRadiusMeters:6,d
 export const prisonerIndependentNeeds=(u:Unit)=>!!(u as PrisonerUnit).prisoner&&(u as PrisonerUnit).prisoner!.phase!=='custody';
 const armedPrisonerGuard=(g:Game,u:Unit,team:number)=>u.team===team&&u.hp>0&&!isRouted(u)&&!isDependent(g,u)&&!(u as PrisonerUnit).prisoner&&u.enslavedFrom===undefined&&(u.militia||!['worker','leader'].includes(u.type));
 function guardLoad(g:Game,id:number){return g.state.units.filter(u=>u.hp>0&&(u as PrisonerUnit).prisoner?.phase!=='released'&&(u as PrisonerUnit).prisoner?.guardId===id).length;}
+function interruptForCustody(g:Game,guard:Unit){
+ if(!guard.demobilizing||!guard.militia||guard.disbanding||protectedStandingService(g,guard)){
+  g.interruptMission(guard);
+  return;
+ }
+ // Custody takes priority while a prisoner is assigned. Keep the deferred
+ // cache return and saved work for when the last duty ends.
+ const foodRole=guard.foodRole;
+ const resumeBuilding=guard.constructionQueue&&!guard.constructionQueue.paused;
+ g.interruptMission(guard,'defense-return');
+ guard.demobilizing=true;
+ guard.foodRole=foodRole;
+ if(resumeBuilding&&guard.constructionQueue)delete guard.constructionQueue.paused;
+}
 /** The assigned guard protects custody only while actually present and eligible. */
 export function presentPrisonerGuard(g:Game,u:PrisonerUnit){const p=u.prisoner;if(!p||p.phase==='released')return undefined;return g.state.units.find(guard=>guard.id===p.guardId&&armedPrisonerGuard(g,guard,p.captorTeam)&&!guard.emergency&&Math.hypot(guard.x-u.x,guard.z-u.z)<=18&&(guard.frontierArrival?.phase==='depart'||g.workBoard.connected(g,guard.x,guard.z,u.x,u.z)));}
 /** Called only after the surrender decision, with nearby actual captors. */
@@ -145,7 +160,7 @@ export function acceptPrisonerSurrender(g:Game,target:Unit,captorTeam=0,/** the 
  if(escort&&!seizeLoanWeapon(u,guard))return {accepted:false,reason:'No nearby guard can carry the escort\'s weapon'};
  if(broken){const d=UNITS.worker;Object.assign(u,{type:'worker',militia:false,range:d.range,dmg:d.dmg,rof:d.rof,r:d.r,speed:d.speed});delete u.fullWeaponKit;delete u.rout;delete u.nerve;delete u.withdraw;u.hp=Math.max(1,u.hp);}
  const methods=snapshotCapturedMethods(g.state,u);
- const origin=u.team,home=u.homeHall,tradeKnowledge=traderKnowledgeSnapshot(g,u,origin);if(captorTeam===0&&isRivalTeam(origin)){noteTraderIncident(g,u,'captured');g.makeHostile(origin);}interruptForTeamTransfer(g,u);if(guardLoad(g,guard.id)===0)g.interruptMission(guard);
+ const origin=u.team,home=u.homeHall,tradeKnowledge=traderKnowledgeSnapshot(g,u,origin);if(captorTeam===0&&isRivalTeam(origin)){noteTraderIncident(g,u,'captured');g.makeHostile(origin);}interruptForTeamTransfer(g,u);if(guardLoad(g,guard.id)===0)interruptForCustody(g,guard);
  const knows=captiveKnowledgeSnapshot(g,u,origin);if(tradeKnowledge)knows.trade=tradeKnowledge;
  u.prisoner={originTeam:origin,captorTeam,originHomeHall:home,phase:'escorting',guardId:guard.id,food:0,waterLiters:0,unguardedSeconds:0,knows,methods};invalidatePrisonerGuardQueries(g);
  u.team=captorTeam;reconcilePenWater(g);reconcileWaterCargoEvidence(g);reconcileArmorHolders(g);u.selected=false;u.homeHall=undefined;u.target=null;u.node=null;u.job=null;u.jobLock=false;u.pillage=-1;u.order='hold';u.workReason='Surrendered — waiting for a guarded route to custody';
@@ -260,7 +275,7 @@ export function assignPrisonerGuard(g:Game,id:number,guardId?:number){
  const u=g.state.units.find(p=>p.id===id&&p.hp>0) as PrisonerUnit|undefined;if(!u?.prisoner||u.prisoner.phase==='released')return {accepted:false,reason:'Choose a person currently in custody'};
  const guard=g.state.units.filter(p=>(guardId===undefined||p.id===guardId)&&armedPrisonerGuard(g,p,u.prisoner!.captorTeam)&&!p.emergency&&!p.envoy&&!p.expedition&&!p.visit&&!p.trade&&!p.boat&&(!p.escortId||guardLoad(g,p.id)>0)&&guardLoad(g,p.id)<PRISONER_RULES.guardCapacity&&['idle','hold','move'].includes(p.order)&&g.workBoard.connected(g,p.x,p.z,u.x,u.z)).sort((a,b)=>Number(b.selected)-Number(a.selected)||Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z))[0];
  if(!guard)return {accepted:false,reason:'Need an available armed guard with capacity and a reachable route'};
- if(guardLoad(g,guard.id)===0)g.interruptMission(guard);u.prisoner.guardId=guard.id;invalidatePrisonerGuardQueries(g);guard.escortId=u.id;guard.order='move';guard.tx=u.x;guard.tz=u.z;guard.workReason='Joining prisoner escort — protection begins on arrival';
+ if(guardLoad(g,guard.id)===0)interruptForCustody(g,guard);u.prisoner.guardId=guard.id;invalidatePrisonerGuardQueries(g);guard.escortId=u.id;guard.order='move';guard.tx=u.x;guard.tz=u.z;guard.workReason='Joining prisoner escort — protection begins on arrival';
  return {accepted:true,reason:'Guard is physically joining the prisoner escort',guardId:guard.id};
 }
 const recordedPrisonerDeaths=new WeakSet<Unit>();

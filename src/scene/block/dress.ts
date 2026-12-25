@@ -25,8 +25,9 @@ export class BlockDresser{
  /** A new frame: a few milliseconds for cutting clothes. Whoever comes later wears their old dress, or a neighbour's, for a frame or two. */
  begin(){this.spent=0;}
  get epoch(){return this.crowd.epoch;}
+ /** Far people keep the head and the feet of the middle distance: by cap, hair and shoes they are still told apart. */
  private build(bones:Partial<Record<typeof RIG_BONES[number],readonly RigPart[]>>,colors:Record<RigSlot,string>,tier:LodTier):BlockSet{
-  const ids:number[]=[];for(const b of RIG_BONES)for(const p of bones[b]??[])if(live(p,tier)&&p.shape!=='mesh'){const [a,z]=extent(p);ids.push(this.crowd.part(p,jointOf(b,a,z),p.col??colors[p.slot]));}
+  const ids:number[]=[];for(const b of RIG_BONES)for(const p of bones[b]??[])if(live(p,(b==='head'||b[0]==='l'?Math.min(1,tier):tier) as LodTier)&&p.shape!=='mesh'){const [a,z]=extent(p);ids.push(this.crowd.part(p,jointOf(b,a,z),p.col??colors[p.slot],tier===0));}
   return this.crowd.set(ids);
  }
  dress(u:UnitLike,cls:BodyClass,w:PeopleWorld,tier:LodTier,old:BlockDress|null=null):BlockDress{

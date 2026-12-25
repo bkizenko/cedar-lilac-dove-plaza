@@ -12,6 +12,6 @@ export function formUp(g:Game,units:readonly Unit[],kind:FormationKind):boolean{
   x/=still.length;z/=still.length;const l=Math.hypot(sx,sz)||1;
   g.clearSelect();for(const u of still)g.selectEntity(u,true);g.issueMove(x+sx/l*2,z+sz/l*2);
   g.clearSelect();for(const u of units)g.selectEntity(u,true);
- }else{const group=units.map(u=>formationOf(g,u)).find(Boolean);if(group)group.kind=kind;}
+ }else for(const u of units){const group=formationOf(g,u);if(group)group.kind=kind;} // every company of them
  return true;
 }
