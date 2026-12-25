@@ -1,0 +1,16 @@
+typecheck	ok
+coastal-strategy.test.mjs	ok	# pass 2
+water-navigation-preparation.test.mjs	ok	# pass 6
+npc-sea-native.test.mjs	ok	# pass 1
+road-and-shipwright.test.mjs	ok	# pass 10
+commerce.test.mjs	ok	# pass 7
+coastal-trade.test.mjs	ok	# pass 9
+rival-sea-exploration.test.mjs	ok	# pass 16
+deals.test.mjs	ok	# pass 12
+sea-harbour.test.mjs	ok	# pass 5
+sea-war.test.mjs	ok	# pass 14
+trade-needs.test.mjs	ok	# pass 27
+naval-fleet.test.mjs	ok	# pass 11
+own-shores.test.mjs	ok	# pass 2
+save-always-opens.test.mjs	ok	# pass 15
+rival-invasion.test.mjs	ok	# pass 13
