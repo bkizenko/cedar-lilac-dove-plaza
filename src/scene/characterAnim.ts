@@ -18,7 +18,7 @@ import type {BodyClass} from './characterRig';
 /** The Unit fields read (all optional so tests and the archive can build partial units). */
 export type UnitLike={id:number;type:string;team:number;x:number;y:number;z:number;vx:number;vz:number;facing:number;hp:number;order:string;r?:number;range?:number;cd?:number;rof?:number;/** which hand gun, and whether a side arm is out instead */firearm?:string;/** kind of horse under a rider */horse?:'light'|'lancer';bowAside?:unknown;carry?:number;/** Unit.carryType: the cargo kind (food, wood, stone, copper, iron) that sets how it is carried */carryType?:string;militia?:boolean;
  node?:unknown;target?:{x:number;z:number;r?:number}|null;plantingWork?:unknown;haulage?:string;boat?:{phase?:string};warming?:boolean;/** Unit.workReason: the sim's own 'Warming up by the lit hearth' marks a unit warming at a lit fire */workReason?:string;stride?:number;maturesAt?:number;ageT?:number;
- copperStudy?:{paused?:boolean}|null;husbandryWork?:unknown;weaponWork?:{paused?:boolean}|null;farmToolWork?:unknown;tamingWork?:unknown;haulageWork?:unknown;shelterId?:number;floored?:{at:number;until:number}};
+ copperStudy?:{paused?:boolean}|null;husbandryWork?:unknown;weaponWork?:{paused?:boolean}|null;farmToolWork?:unknown;tamingWork?:unknown;haulageWork?:unknown;shelterId?:number;floored?:{at:number;until:number;hurt?:true;crawl?:true}};
 export type ProjectLike={phase:string;recipe:string;progress:number;blockedReason?:string};
 export type AnimContext={time:number;/** body and age of the people, for what they work with */cls?:BodyClass;era?:number;/** game speed multiplier; the stride cycle is paced in real seconds so fast-forward does not alias */timeScale?:number;project?:ProjectLike;fireLit?:boolean;/** carried amount over capacity, 0..1 */load:number;/** the farm building the unit works, from its real crop record */farm?:{ripened?:boolean;planted?:number;tended?:number}|null;/** how this person carries the load (carryStyles.carryStyleFor); absent = the generic carry posture */carry?:{style:CarryStyleId;mass:number}|null;/** the posed building's work clip (workCues.clipForWorkAnim), a fallback for recipes without their own clip */workClip?:ClipId};
 const WEAPON:Record<string,'spear'|'bow'|'blade'|undefined>={spearman:'spear',hoplite:'spear',pikeman:'spear',archer:'bow',arquebusier:'bow',rifleman:'bow',fieldGun:'bow',tank:'bow',ranger:'bow',swordsman:'blade',cavalry:'spear'};
@@ -105,11 +105,10 @@ export function stepAnimator(st:AnimState,u:UnitLike,ctx:AnimContext):AnimFrame{
 export {gaitFor};
 
 // ---- Death.
-export type Corpse={id:number;type:string;team:number;x:number;y:number;z:number;facing:number;clip:DeathClipId;diedAt:number;scale:number;outfitKey:string;bodyClass:string;snap:unknown};
-export const CORPSE_RULES={seconds:11,sinkSeconds:1.6,max:40,/** more than this many units vanishing in one frame is a load or a reset, not combat */massVanish:24,sinkMetres:.55} as const;
+export type Corpse={id:number;type:string;team:number;x:number;y:number;z:number;facing:number;clip:DeathClipId;diedAt:number;scale:number;outfitKey:string;bodyClass:string;snap:unknown;/** struck down: lies there until the fighting is long over */fell?:boolean;rest:number};
+export const CORPSE_RULES={/** after the last blow anywhere, the fallen of a fight lie this long */afterFight:75,maxFallen:400,seconds:11,sinkSeconds:1.6,max:40,/** more than this many units vanishing in one frame is a load or a reset, not combat */massVanish:24,sinkMetres:.55} as const;
 export class DeathTracker{
- /** how long the fallen lie, and how many are drawn: more on a battle field */seconds:number=CORPSE_RULES.seconds;max:number=CORPSE_RULES.max;
- private last=new Map<number,{u:UnitLike;snap:unknown;scale:number;outfitKey:string;bodyClass:string;time:number}>();corpses:Corpse[]=[];private lastTime=-1;
+ private last=new Map<number,{u:UnitLike;snap:unknown;scale:number;outfitKey:string;bodyClass:string;time:number}>();corpses:Corpse[]=[];private lastTime=-1;/** the layer says who was struck down, and when the last blow fell */fell:(id:number)=>boolean=()=>false;fightAt=-1e9;
  /** Remember a live, drawn unit. Called by the layer for every unit it writes. */
  see(u:UnitLike,time:number,scale:number,outfitKey:string,bodyClass:string,snap:unknown=null){
   const e=this.last.get(u.id);if(e){e.u=u;e.time=time;e.scale=scale;e.outfitKey=outfitKey;e.bodyClass=bodyClass;e.snap=snap;}else this.last.set(u.id,{u,snap,scale,outfitKey,bodyClass,time});
@@ -119,16 +118,19 @@ export class DeathTracker{
   const died:number[]=[];
   if(this.lastTime>=0&&time<this.lastTime-.5){this.last.clear();this.corpses.length=0;}
   const gone:number[]=[];for(const id of this.last.keys())if(!alive.has(id))gone.push(id);
-  const fresh=gone.filter(id=>time-this.last.get(id)!.time<=2.5);
-  if(fresh.length<=CORPSE_RULES.massVanish)for(const id of fresh){const e=this.last.get(id)!,u=e.u;
-   this.corpses.push({id,type:u.type,team:u.team,x:u.x,y:u.y,z:u.z,facing:u.facing,clip:deathClipFor(u.facing,u.vx,u.vz,id),diedAt:time,scale:e.scale,outfitKey:e.outfitKey,bodyClass:e.bodyClass,snap:e.snap});died.push(id);}
+  // whoever ran off the field or went home is gone, not dead
+  const fresh=gone.filter(id=>{const e=this.last.get(id)!,u=e.u as UnitLike&{rout?:unknown;withdraw?:unknown;frontierArrival?:unknown};return time-e.time<=2.5&&(this.fell(id)||!(u.hp>0&&(u.rout||u.withdraw||u.frontierArrival)));}),many=fresh.reduce((n,id)=>n+(this.fell(id)?0:1),0)>CORPSE_RULES.massVanish;
+  for(const id of fresh){const fell=this.fell(id);if(many&&!fell)continue;const e=this.last.get(id)!,u=e.u;
+   this.corpses.push({id,type:u.type,team:u.team,x:u.x,y:u.y,z:u.z,facing:u.facing,clip:deathClipFor(u.facing,u.vx,u.vz,id),diedAt:time,scale:e.scale,outfitKey:e.outfitKey,bodyClass:e.bodyClass,snap:e.snap,rest:time+DEATH_SECONDS+CORPSE_RULES.seconds,...(fell?{fell}:{})});died.push(id);}
   for(const id of gone)this.last.delete(id);
-  const keep=this.corpses.filter(c=>time-c.diedAt<DEATH_SECONDS+this.seconds+CORPSE_RULES.sinkSeconds);
-  this.corpses=keep.length>this.max?keep.slice(keep.length-this.max):keep;this.lastTime=time;return died;
+  let plain=0,fallen=0;for(const c of this.corpses)if(c.fell&&time<c.rest+.5)c.rest=Math.max(c.rest,this.fightAt+CORPSE_RULES.afterFight);
+  const keep=this.corpses.filter(c=>time<c.rest+CORPSE_RULES.sinkSeconds);
+  if(keep.length>CORPSE_RULES.max){for(let i=keep.length-1;i>=0;i--)if(keep[i].fell?++fallen>CORPSE_RULES.maxFallen:++plain>CORPSE_RULES.max)keep.splice(i,1);}
+  this.corpses=keep;this.lastTime=time;return died;
  }
  /** Pose and ground sink for a corpse at `time`. */
  pose(c:Corpse,time:number){
-  const age=time-c.diedAt,pose=sampleDeath(c.clip,age),over=age-DEATH_SECONDS-this.seconds,sink=over>0?Math.min(1,over/CORPSE_RULES.sinkSeconds)*CORPSE_RULES.sinkMetres:0;
+  const age=time-c.diedAt,pose=sampleDeath(c.clip,age),over=time-c.rest,sink=over>0?Math.min(1,over/CORPSE_RULES.sinkSeconds)*CORPSE_RULES.sinkMetres:0;
   return {pose,sink,age,lying:age>=DEATH_SECONDS};
  }
  get tracked(){return this.last.size;}

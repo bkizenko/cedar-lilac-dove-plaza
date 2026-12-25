@@ -105,7 +105,7 @@ export class PeopleAdapter{
     this.layer!.nearLimit=radius(cap,r0);
     this.layer!.midLimit=radius(midCap,r1);
    }
-   const field=game.fieldOnly?rosterOf(game):null,d=this.layer!.deaths;d.seconds=field?80:CORPSE_RULES.seconds;d.max=field?110:CORPSE_RULES.max;if(field!==this.field){this.field=field;d.corpses.length=0;}
+   const field=game.fieldOnly?rosterOf(game):null,d=this.layer!.deaths;if(field!==this.field){this.field=field;d.corpses.length=0;}
    this.world=this.build(game);this.layer!.beginFrame(this.world,camera,quality,shadows);
   }catch(e){this.fail(e);}
  }

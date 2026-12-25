@@ -170,6 +170,8 @@ import {buildingNight} from './buildingTextures';
 import {buildCarvedMesh} from './carvedMesh';
 import {buildingGroundSupports} from './buildingGrounding';
 import * as THREE from "three";
+import {BlowLayer,blowOn} from './blows';
+import {LooseHorses,type Mounted} from './looseHorses';
 import {arrowShape} from './arrowShape';
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
@@ -1511,12 +1513,14 @@ export class WorldView {
       rows.push({c:a,domestic:true,season:cal.phase,within,shore:shore(a)});
     }
     // working animals: behind the one who leads them, or under the one who rides them
-    if(this.haul){this.haul.begin();const spring=cal.phase===0;for(const u of game.state.units){
+    const riders:Mounted[]=[];if(this.haul){this.haul.begin();const spring=cal.phase===0;for(const u of game.state.units){
       const a=u.packAnimal&&u.packAnimal.hp>0?u.packAnimal:null,mount=u.type==='cavalry'||!!mountOf(game.state.siege,u.id);if(u.hp<=0||u.shelterId||u.boat||!mount&&!(a&&(u.haulage==='pack'||u.draftCart))||u.team!==0&&!game.visibleAt(u.x,u.z))continue;
-      const at=mount?{x:u.x,z:u.z}:packAnimalPosition(u),c={id:a?.id??-700000-u.id,species:mount?'horse':a?.species??'goat',x:at.x,y:mount?u.y:game.travelHeight(at.x,at.z),z:at.z,facing:u.facing,scale:mount?HORSE_SIZE[u.horse??'plain']:a?.scale??1.175,adultScale:mount?HORSE_SIZE[u.horse??'plain']:a?.adultScale??a?.scale??1.175,hp:1,fly:0,vx:u.vx,vz:u.vz,...(a?.sex?{sex:a.sex}:{})};if(!admitted(c))continue;
+      const at=mount?{x:u.x,z:u.z}:packAnimalPosition(u),c={id:a?.id??-700000-u.id,species:mount?'horse':a?.species??'goat',x:at.x,y:mount?u.y:game.travelHeight(at.x,at.z),z:at.z,facing:u.facing,scale:mount?HORSE_SIZE[u.horse??'plain']:a?.scale??1.175,adultScale:mount?HORSE_SIZE[u.horse??'plain']:a?.adultScale??a?.scale??1.175,hp:1,fly:0,vx:u.vx,vz:u.vz,...(a?.sex?{sex:a.sex}:{})};if(u.type==='cavalry')riders.push({id:u.id,x:c.x,y:c.y,z:c.z,facing:c.facing,scale:c.scale,species:c.species,cloth:battleColours.get(game)?.[u.team]??(TEAM_STYLE[u.team]||TEAM_STYLE[0]).unit,vx:0,vz:0});if(!admitted(c))continue;
       const plough=!mount&&spring&&u.farmTool==='woodenArd'&&farmToolRate(u,0)>1&&u.order==='gather'&&!!u.node&&'type' in u.node&&u.node.type==='farm'&&draftTractionReady(u),kind=u.carryType as Cargo|undefined,cloth=battleColours.get(game)?.[u.team]??(TEAM_STYLE[u.team]||TEAM_STYLE[0]).unit;
       rows.push({c,domestic:true,season:cal.phase,within,shore:false,plough,...(mount?{rider:u.id}:{}),gear:mount?{ride:u.type==='cavalry'||mountOf(game.state.siege,u.id)?.saddle?'saddle':'cloth',cloth}:plough?{plough:true}:u.draftCart?{yoke:true}:{pack:u.carry>0&&kind?{kind,fill:fillOf(u.carry/Math.max(1,carryingCapacity(u,kind)))}:null}});
     }}
+    this.loose.step(riders,game.state.time,id=>{const b=blowOn(id);return b?.kind==='fall'?b.dir??true:null;},(x,z)=>game.waterAt(x,z)>game.height(x,z)+.35?null:game.travelHeight(x,z));
+    for(const l of this.loose.list){const c={id:-1200000-l.id,species:l.species,x:l.x,y:l.y,z:l.z,facing:l.facing,scale:l.scale,adultScale:l.scale,hp:l.down?0:1,fly:0,vx:l.vx,vz:l.vz};if(admitted(c))rows.push({c,domestic:true,season:cal.phase,within,shore:false,...(l.down?{}:{gear:{ride:'saddle',cloth:l.cloth}})} as AnimalRow);}
     // the teams of the guns are horses like all others
     if(this.gunLayer)this.gunLayer.realHorses=true;for(const q of game.state.guns?.list??[]){if(q.team!==0&&!game.visibleAt(q.x,q.z))continue;for(const h of gunTeam(q)){const v=h.moving?3.4:0,c={id:-900000-q.id*8-h.i,species:'horse',x:h.x,y:game.travelHeight(h.x,h.z),z:h.z,facing:q.facing,scale:1.175,adultScale:1.175,hp:1,fly:0,vx:Math.sin(q.facing)*v,vz:Math.cos(q.facing)*v};if(admitted(c))rows.push({c,domestic:true,season:cal.phase,within,shore:false,gear:{yoke:true}});}}
     ad.frame(rows,this.camera.position,game.state.time,performance.now()/1000,this.walkerContacts);
@@ -1797,6 +1801,7 @@ export class WorldView {
     this.syncRiverboatMeshes(game);
     this.syncGhost(game);
     this.syncArrows(game);
+    (this.blowLayer??=new BlowLayer(this.scene)).frame(game.state.paused?0:Math.min(.1,dt*Math.min(2,game.state.speed||1)),this.look,this.dist,(x,z)=>game.height(x,z),(x,z)=>game.waterAt(x,z)>game.height(x,z)+.05);
     this.syncSmoke(game, dt);
     this.gunSmoke.sync(game,this.look);this.battleDust.sync(game,this.camera.position,dt,!!this.walker);
     this.timeU.value = game.state.time;
@@ -2721,7 +2726,7 @@ export class WorldView {
           mesh.setColorAt(i, _c);
         }
         // Nobody stands in a circle: a chosen person, and anyone in a fight, has a bar overhead.
-        if(!(u.boat?.phase==='aboard'&&u.id!==this.hoveredUnitId)){const chosen=unitFeedbackVisible(u,this.hoveredUnitId,true,this.previewUnitIds,raidRings.has(u.id));if(chosen||inFight(u))this.healthBars.put(u,chosen,u.id===this.hoveredUnitId);}
+        if(!(u.boat?.phase==='aboard'&&u.id!==this.hoveredUnitId)){const chosen=unitFeedbackVisible(u,this.hoveredUnitId,true,this.previewUnitIds,raidRings.has(u.id));if((chosen||inFight(u))&&!u.floored?.hurt)this.healthBars.put(u,chosen,u.id===this.hoveredUnitId);}
       }
       // Rigged bodies still use the legacy CPU matrices for picking, but never draw these proxies.
       publishInstances(mesh,n,!rigPeople?.active);
@@ -3005,6 +3010,7 @@ export class WorldView {
     this.ghost.userData.key = "";
   }
 
+  private blowLayer:BlowLayer|null=null;private loose=new LooseHorses();
   private arrowClock={sim:0,real:0,rate:1,step:0};
   private syncArrows(game: Game) {
     const ps = game.state.projectiles;
