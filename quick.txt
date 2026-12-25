@@ -1,0 +1,3 @@
+scripts/naval-owner-controls.test.mjs
+scripts/battle-field.test.mjs
+scripts/ship-hull-recipes.test.mjs
