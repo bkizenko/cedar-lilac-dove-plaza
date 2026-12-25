@@ -35,7 +35,7 @@ export function anatomy(sp0:QuadSpec):Anatomy{
  }
  const A:Anatomy={spec:sp,y0,L,at,rest,legs,neckDir:na,headAbs:ha,neckLen:nl,graze:{neck:0,head:0,pitch:0,reach:0},tailAbs:ta};
  // to crop: the neck goes down as far as a neck does, then the forehand sinks and the forelegs give, until the mouth is in the grass
- {const hs=(p:number,r=1)=>{const nn=(-1.12-na),x=J0(p),a1=na+nn*.55-p,a2=na+nn-p,h=-1.28;return x+(Math.sin(a1)*nl*.52+Math.sin(a2)*nl*.48)*r+Math.sin(h)*sp.head.len;},J0=(p:number)=>y0+(np[1]-y0)*Math.cos(p)-np[2]*Math.sin(p)-p*.18*y0;let p=0;while(p<.15&&hs(p)>.015)p+=.01;let r=1;while(r<1.75&&hs(p,r)>.015)r+=.02;const nn=(-1.12-na);A.graze={neck:nn,head:-1.28-(na+nn-p)-(ha-na),pitch:p,reach:r-1};}
+ {const hs=(p:number,r=1)=>{const nn=(-1.12-na),x=J0(p),a1=na+nn*.55-p,a2=na+nn-p,h=-1.28;return x+(Math.sin(a1)*nl*.52+Math.sin(a2)*nl*.48)*r+Math.sin(h)*sp.head.len;},J0=(p:number)=>y0+(np[1]-y0)*Math.cos(p)-np[2]*Math.sin(p)-p*.18*y0;let p=0;while(p<(sp.kind==='ungulate'?.15:.34)&&hs(p)>.015)p+=.01;let r=1;while(r<1.75&&hs(p,r)>.015)r+=.02;const nn=(-1.12-na);A.graze={neck:nn,head:-1.28-(na+nn-p)-(ha-na),pitch:p,reach:r-1};}
  cache.set(sp0.id,A);return A;
 }
 /** What a beast does with itself, in angles (radians) and metres; legs as places of the hooves. */

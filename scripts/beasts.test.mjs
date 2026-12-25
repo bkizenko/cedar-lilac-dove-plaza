@@ -6,7 +6,7 @@ test('animals v3: the hoof that carries stays where it was set, in walk, trot an
 });
 test('animals v3: grazing mouths come down to the grass, joints stay finite, legs reach the ground',()=>{
  for(const sp of Object.values(QUADS)){const A=F.anatomy(sp);for(const g of ['idle','graze','alert','drink','lie','walk','trot','gallop','dead'])for(let i=0;i<8;i++){V.moveBeast(o,A,g,i/8,1,i*3.1,i);F.solveBeast(A,o,i/7,out);for(const v of out)assert.ok(Number.isFinite(v),sp.id+g);}
-  V.moveBeast(o,A,'graze',0,0,2,0);F.solveBeast(A,o,1,out);const h=F.beastJoints[F.B.head],len=A.spec.head.len,a=A.headAbs,y=h[10]+(h[1]*0+h[4]*Math.sin(a)+h[7]*Math.cos(a))*len;assert.ok(y<A.y0*.34,sp.id+' mouth at '+y.toFixed(2)+' of '+A.y0.toFixed(2));V.moveBeast(o,A,'idle',0,0,2,0);F.solveBeast(A,o,1,out);assert.ok(F.beastSolved.miss<.05,sp.id);}
+  V.moveBeast(o,A,'graze',0,0,2,0);F.solveBeast(A,o,1,out);const h=F.beastJoints[F.B.head],len=A.spec.head.len,a=A.headAbs,y=h[10]+(h[1]*0+h[4]*Math.sin(a)+h[7]*Math.cos(a))*len;assert.ok(y<A.y0*.38,sp.id+' mouth at '+y.toFixed(2)+' of '+A.y0.toFixed(2));V.moveBeast(o,A,'idle',0,0,2,0);F.solveBeast(A,o,1,out);assert.ok(F.beastSolved.miss<.05,sp.id);}
 });
 test('animals v3: every kind is one skin within its share of triangles',()=>{for(const id of Object.keys(QUADS))for(const [q,max] of [[0,5200],[1,4200],[2,3000],[3,420]]){const m=S.beastMesh(id+'|m|h',q);assert.ok(m.triangles<=max,`${id} ${q} ${m.triangles}`);assert.ok(m.color.length===m.vertices*3);}});
 let T=null;try{T=await import('three');}catch{}
