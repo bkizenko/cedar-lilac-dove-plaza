@@ -49,7 +49,7 @@ export class GunLayer{
  private shotSmoke(g:Game,q:Gun){
   const def=GUNS[q.kind],now=g.state.time,s=Math.sin(q.facing),c=Math.cos(q.facing),up=def.lay==='high'?.7:.08,x=q.x+s*(def.muzzle[0]+.5),z=q.z+c*(def.muzzle[0]+.5),y=g.height(q.x,q.z)+def.muzzle[1]+.1,big=q.kind==='bombard'||q.kind==='heavyHowitzer'?1.7:q.kind==='quickGun'||q.kind==='modernHowitzer'?.7:1;if(!def.powder)return;
   this.puff({x,y,z,vx:s*3,vy:up,vz:c*3,at:now,life:.12,from:.5*big,to:1.3*big,kind:'flash'});const white=def.age<7,k=white?9:3;
-  for(let i=0;i<k;i++){const a=Math.sin(i*12.9898+q.fired*4.1)*.5,v=2.5+i*1.1;this.puff({x:x+s*i*.35,y,z:z+c*i*.35,vx:(s+c*a*.35)*v,vy:.35+up*2+i*.03,vz:(c-s*a*.35)*v,at:now,life:(white?5.5:1.6)+i*.25,from:.4*big,to:(1.5+i*.12)*big,kind:'smoke'});}
+  for(let i=0;i<k;i++){const r=(n:number)=>{const h=Math.sin((i+1)*n+q.fired*4.1)*43758.5453;return h-Math.floor(h);},a=(r(12.9898)-.5)*1.5,v=1.5+r(78.233)*6;this.puff({x:x+s*.3,y:y+r(3.7)*.3,z:z+c*.3,vx:(s+c*a)*v,vy:.15+up*2+r(39.42)*.9,vz:(c-s*a)*v,at:now,life:(white?3.2:1.4)+r(17.1)*2,from:.35*big,to:(.8+r(51.7)*1.5)*big,kind:'smoke'});}
  }
  sync(g:Game,camera:T.Camera,quality:'low'|'med'|'high',shadows=false){
   if(this.dead)return;const st=g.state.guns,now=g.state.time;if(this.game!==g){this.game=g;this.puffs=[];this.scars=[];this.fired.clear();this.told=now;}const ladders=g.state.ladders?.list;const piles=g.state.piles;if(!st&&!ladders?.length&&!piles?.length&&!this.meshes.size)return;void camera;this.n.clear();
