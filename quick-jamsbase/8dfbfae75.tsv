@@ -1,0 +1,52 @@
+typecheck	ok
+fibre.test.mjs	FAILED
+new-world-never-stuck.test.mjs	FAILED
+new-world-never-stuck.test.mjs	not ok 1 - scripts/new-world-never-stuck.test.mjs
+new-world-never-stuck.test.mjs	  ---
+new-world-never-stuck.test.mjs	  duration_ms: 4788.089213
+new-world-never-stuck.test.mjs	  type: 'test'
+new-world-never-stuck.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/new-world-never-stuck.test.mjs:1:1'
+new-world-never-stuck.test.mjs	  failureType: 'testCodeFailure'
+new-world-never-stuck.test.mjs	  exitCode: 1
+new-world-never-stuck.test.mjs	  signal: ~
+new-world-never-stuck.test.mjs	  error: 'test failed'
+new-world-never-stuck.test.mjs	  code: 'ERR_TEST_FAILURE'
+new-world-never-stuck.test.mjs	  ...
+new-world-never-stuck.test.mjs	1..1
+new-world-never-stuck.test.mjs	# tests 1
+new-world-never-stuck.test.mjs	# suites 0
+new-world-never-stuck.test.mjs	# pass 0
+tree-approach.test.mjs	ok	# pass 2
+fam2-planting-stuck-sites.test.mjs	FAILED
+fam2-planting-stuck-sites.test.mjs	not ok 1 - FAM2 BT14-1: hungry spring, shared-routes Auto: a sowing crew works the unsown field instead of everyone foraging
+fam2-planting-stuck-sites.test.mjs	  ---
+fam2-planting-stuck-sites.test.mjs	  duration_ms: 8839.723518
+fam2-planting-stuck-sites.test.mjs	  type: 'test'
+fam2-planting-stuck-sites.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/fam2-planting-stuck-sites.test.mjs:28:1'
+fam2-planting-stuck-sites.test.mjs	  failureType: 'testCodeFailure'
+fam2-planting-stuck-sites.test.mjs	  error: 'a finished field exists'
+fam2-planting-stuck-sites.test.mjs	  code: 'ERR_ASSERTION'
+fam2-planting-stuck-sites.test.mjs	  name: 'AssertionError'
+fam2-planting-stuck-sites.test.mjs	  expected: true
+fam2-planting-stuck-sites.test.mjs	  actual: ~
+fam2-planting-stuck-sites.test.mjs	  operator: '=='
+fam2-planting-stuck-sites.test.mjs	  stack: |-
+fam2-planting-stuck-sites.test.mjs	    hungrySpring (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/fam2-planting-stuck-sites.test.mjs:23:83)
+fam2-planting-stuck-sites.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/fam2-planting-stuck-sites.test.mjs:29:19
+fam2-planting-stuck-sites.test.mjs	--
+fam2-planting-stuck-sites.test.mjs	not ok 3 - FAM2 BT14-8: a quarry stuck at build 0 is given up, materials return and its outcrop is skipped (shared-routes Auto)
+fam2-planting-stuck-sites.test.mjs	  ---
+fam2-planting-stuck-sites.test.mjs	  duration_ms: 2429.93685
+fam2-planting-stuck-sites.test.mjs	  type: 'test'
+fam2-planting-stuck-sites.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/fam2-planting-stuck-sites.test.mjs:37:1'
+fam2-planting-stuck-sites.test.mjs	  failureType: 'testCodeFailure'
+fam2-planting-stuck-sites.test.mjs	  error: 'an explored outcrop exists'
+fam2-planting-stuck-sites.test.mjs	  code: 'ERR_ASSERTION'
+fam2-planting-stuck-sites.test.mjs	  name: 'AssertionError'
+fam2-planting-stuck-sites.test.mjs	  expected: true
+fam2-planting-stuck-sites.test.mjs	  operator: '=='
+fam2-planting-stuck-sites.test.mjs	  stack: |-
+fam2-planting-stuck-sites.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/fam2-planting-stuck-sites.test.mjs:39:9
+fam2-planting-stuck-sites.test.mjs	    seeded (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/fam2-planting-stuck-sites.test.mjs:12:139)
+fam2-planting-stuck-sites.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/fam2-planting-stuck-sites.test.mjs:37:129)
+foragers.test.mjs	ok	# pass 16
