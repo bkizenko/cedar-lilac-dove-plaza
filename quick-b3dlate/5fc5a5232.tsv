@@ -1,0 +1,12 @@
+typecheck	ok
+work-cues.test.mjs	ok	# pass 5
+late-buildings.test.mjs	ok	# pass 7
+wonders.test.mjs	FAILED
+wonder-layer.test.mjs	FAILED
+late-city-render-budget.test.mjs	ok	# pass 2
+building-textures.test.mjs	ok	# pass 10
+building-grounding.test.mjs	ok	# pass 11
+windmill.test.mjs	FAILED
+build3d.test.mjs	ok	# pass 7
+civ-skin.test.mjs	ok	# pass 17
+carved-buildings.test.mjs	ok	# pass 26
