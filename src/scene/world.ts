@@ -12,7 +12,11 @@ import {GroundItemLayer} from './groundItemLayer';
 import {hiddenIndoors,indexWorkplaces} from '@/game/workPose';
 import {WorkCueLayer} from './workCueLayer';
 import {TradeVisualLayer} from './tradeVisualLayer';
-import {DraftCartLayer,DRAFT_CART_RENDER} from './draftCartLayer';
+import {DraftCartLayer,DRAFT_CART_RENDER,draftCartMatrix} from './draftCartLayer';
+import {HaulLayer,fillOf} from './haul/haulLayer';
+import {packAnimalPosition} from '@/game/packAnimalState';
+import {mountOf} from '@/game/siege/riding';
+import type {Cargo} from './haul/models';
 import {SiegeRamLayer} from './siegeRams';
 import {SiegeEngineLayer} from './siegeEngines';
 import {SailRigs} from './sailRigs';
@@ -58,6 +62,7 @@ import {admitVisibleUnits} from './unitRenderAdmission';
 import {ensureInstanceCapacity} from './instanceCapacity';
 import {ExcavationLayer} from './excavationLayer';
 import {FireLayer} from './fireLayer';
+import {flameClock,flameMaterial,hearthFlameGeometry} from './flame';
 import {excavationTerrain} from '../game/excavation';
 import {WildPlantLayer} from './wildPlants';
 import {isStoneCamp} from '../game/stoneStages';
@@ -180,7 +185,6 @@ import {
   buildingGeos,
   bushGeo,
   firepitGeo,
-  flameGeo,
   goatGeo,
   horseGeo,
   cattleGeo,
@@ -505,7 +509,7 @@ export class WorldView {
   domesticGoats: THREE.InstancedMesh | null = null;
   birds: THREE.InstancedMesh | null = null;
   /** ?animals=legacy keeps the old merged animal meshes; otherwise the jointed rig layer draws animals and the old meshes stay as invisible picking proxies. */
-  private animalSet=readAnimalSet();private animals:AnimalAdapter|null=null;private fishAdapter:FishAdapter|null=null;
+  private animalSet=readAnimalSet();private animals:AnimalAdapter|null=null;/** carts, packs, saddles as blocks; the older shapes then only serve to be clicked on */private haul:HaulLayer|null=null;private fishAdapter:FishAdapter|null=null;
   private tmpCam = new THREE.Vector3();
   private disposed = false;
   private dockPosts: THREE.InstancedMesh | null = null;
@@ -1374,12 +1378,14 @@ export class WorldView {
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);mesh.count=0;mesh.frustumCulled=false;
       this.scene.add(mesh);this.cargoMeshes.set(kind,mesh);
     }
-    this.draftCarts=new DraftCartLayer(this.scene,this.mats.timber);
+    this.haul?.dispose();this.haul=null;if(this.animalSet==='beast'&&(this.people?.set==='rig'||this.people?.set==='human')){this.haul=new HaulLayer();this.scene.add(this.haul.root);}
+    const unseen=this.haul?new THREE.MeshBasicMaterial({visible:false}):null;
+    this.draftCarts=new DraftCartLayer(this.scene,unseen??this.mats.timber);
     try{this.tradeVisuals=new TradeVisualLayer(this.scene);}catch(e){console.error('trade visuals disabled:',e);this.tradeVisuals=null;}
     this.methodRecordMarkers=new MethodRecordLayer(this.scene,this.mats.stone);
     try{this.groundItems=new GroundItemLayer(this.scene);}catch(e){console.error('ground item models disabled:',e);this.groundItems=null;}
     for (const kind of ['sled', 'cart', 'canoe', 'pack'] as const) {
-      const mesh = new THREE.InstancedMesh(haulageGeo(kind), kind==='pack'?this.mats.hide:this.mats.timber, 140);
+      const mesh = new THREE.InstancedMesh(haulageGeo(kind), unseen&&kind!=='canoe'?unseen:kind==='pack'?this.mats.hide:this.mats.timber, 140);
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       mesh.count = 0; mesh.frustumCulled = false;
       mesh.castShadow = this.quality !== 'low'; mesh.receiveShadow = true;
@@ -1400,7 +1406,7 @@ export class WorldView {
     this.farmToolMesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(140 * 3), 3);
     this.farmToolMesh.count = 0; this.farmToolMesh.frustumCulled = false;
     this.scene.add(this.farmToolMesh);
-    this.woodenArds = new THREE.InstancedMesh(woodenArdGeo(), this.mats.timber, 32);
+    this.woodenArds = new THREE.InstancedMesh(woodenArdGeo(), unseen??this.mats.timber, 32);
     this.woodenArds.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.woodenArds.count=0;this.woodenArds.frustumCulled=false;
     this.woodenArds.castShadow=this.quality!=='low';this.woodenArds.receiveShadow=true;
@@ -1413,13 +1419,8 @@ export class WorldView {
     this.pits.castShadow = true;
     this.pits.receiveShadow = true;
     this.flames = new THREE.InstancedMesh(
-      flameGeo(),
-      new THREE.MeshBasicMaterial({
-        color: "#ffb040",
-        transparent: true,
-        opacity: 0.88,
-        depthWrite: false,
-      }),
+      hearthFlameGeometry(),
+      flameMaterial(),
       64,
     );
     this.flames.frustumCulled = false;
@@ -1473,7 +1474,7 @@ export class WorldView {
     this.packCattle = mkHerd(cattleGeo(true), cattleMat, 24);
     this.birds = mkHerd(birdGeo(), birdMat, 16);
     this.animals?.dispose();this.animals=null;
-    if(this.animalSet!=='legacy'){try{this.animals=new AnimalAdapter(this.scene,this.animalSet);this.hideLegacyAnimals();}catch(e){console.error('animal rig disabled, legacy animals restored:',e);this.animals=null;this.animalSet='legacy';}}
+    if(this.animalSet!=='legacy'){try{this.animals=new AnimalAdapter(this.scene,this.animalSet);this.animals.haul=this.haul;if(this.haul)for(const m of [this.packHorses,this.packCattle])if(m)m.material=new THREE.MeshBasicMaterial({visible:false});this.hideLegacyAnimals();}catch(e){console.error('animal rig disabled, legacy animals restored:',e);this.animals=null;this.animalSet='legacy';}}
   }
 
   private hideLegacyAnimals(){
@@ -1493,6 +1494,13 @@ export class WorldView {
       if(!isEquine(a.species)&&!isBovine(a.species)&&a.species!=='goat'&&a.species!=='sheep'&&a.species!=='pig')continue;
       rows.push({c:a,domestic:true,season:cal.phase,within,shore:shore(a)});
     }
+    // working animals: behind the one who leads them, or under the one who rides them
+    if(this.haul){this.haul.begin();const spring=cal.phase===0;for(const u of game.state.units){
+      const a=u.packAnimal&&u.packAnimal.hp>0?u.packAnimal:null,mount=u.type==='cavalry'||!!mountOf(game.state.siege,u.id);if(u.hp<=0||u.shelterId||u.boat||!mount&&!(a&&(u.haulage==='pack'||u.draftCart))||u.team!==0&&!game.visibleAt(u.x,u.z))continue;
+      const at=mount?{x:u.x,z:u.z}:packAnimalPosition(u),c={id:a?.id??-700000-u.id,species:mount?'horse':a?.species??'goat',x:at.x,y:mount?u.y:game.travelHeight(at.x,at.z),z:at.z,facing:u.facing,scale:a?.scale??1.175,adultScale:a?.adultScale??a?.scale??1.175,hp:1,fly:0,vx:u.vx,vz:u.vz,...(a?.sex?{sex:a.sex}:{})};if(!admitted(c))continue;
+      const plough=!mount&&spring&&u.farmTool==='woodenArd'&&farmToolRate(u,0)>1&&u.order==='gather'&&!!u.node&&'type' in u.node&&u.node.type==='farm'&&draftTractionReady(u),kind=u.carryType as Cargo|undefined,cloth=(TEAM_STYLE[u.team]||TEAM_STYLE[0]).unit;
+      rows.push({c,domestic:true,season:cal.phase,within,shore:false,plough,...(mount?{rider:u.id}:{}),gear:mount?{ride:u.type==='cavalry'||mountOf(game.state.siege,u.id)?.saddle?'saddle':'cloth',cloth}:plough?{plough:true}:u.draftCart?{yoke:true}:{pack:u.carry>0&&kind?{kind,fill:fillOf(u.carry/Math.max(1,carryingCapacity(u,kind)))}:null}});
+    }}
     ad.frame(rows,this.camera.position,game.state.time,performance.now()/1000,this.walkerContacts);
   }
 
@@ -1749,7 +1757,7 @@ export class WorldView {
     this.updateDay(game, dt);
     this.biomeScene?.sync(game,this.vegetationFocus(),this.quality,dt,this.treeView(false));this.biomeScene?.setTime(game.state.time);this.biomeScene?.setWind?.(game.state.weather==='storm'?.8:game.state.weather==='rain'||game.state.weather==='flood'?.25:.04);
     this.wildPlantLayer?.sync(game);
-    if(game.state.fires){this.fireLayer??=new FireLayer(this.scene);this.fireLayer.sync(game,performance.now()/1000,this.camera,this.quality);}else if(this.fireLayer){this.fireLayer.dispose();this.fireLayer=null;}
+    if(game.state.fires){this.fireLayer??=new FireLayer(this.scene);this.fireLayer.sync(game,performance.now()/1000,this.camera,this.quality,(id,n)=>this.carvedLayer?.surfaceOf(id,n)??null);}else if(this.fireLayer){this.fireLayer.dispose();this.fireLayer=null;}
     this.syncNature(game);
     this.syncWildlife(game);
     this.buildingSyncIn-=dt;
@@ -2509,6 +2517,7 @@ export class WorldView {
             this.woodenArds.setMatrixAt(ards++,_haulMatrix);this.woodenArdOwners.push(u);
           }
         }else vehicles[kind!]++;
+        if(this.haul&&(kind==='cart'||kind==='sled'))this.haul.vehicle('u'+u.id,kind,_haulMatrix,game.tribe(u.team)?.age??0,u.carry>0&&u.carryType&&!u.plantingWork?{kind:u.carryType as Cargo,share:u.carry/Math.max(1,carryingCapacity(u,u.carryType))}:null);
         if(kind==='canoe'&&this.canoePaddles&&paddles<instCap(this.canoePaddles)){
           const moving=afloat&&Math.hypot(u.vx,u.vz)>.1;
           if(moving)this.fishAdapter?.wake(x,water,z,u.facing);
@@ -2525,6 +2534,7 @@ export class WorldView {
       const mesh=this.cargoMeshes.get(carryType),i=counts[carryType];
       if(!mesh||i>=instCap(mesh))continue;
       const cartMatrix=this.draftCarts?.matrixFor(u);
+      if(this.haul&&!u.plantingWork&&(cartMatrix||mounted&&kind!=='canoe'))continue; // lies on the cart or the pack already
       if(cartMatrix&&!u.plantingWork){
         const fullness=Math.min(1,carried/carryingCapacity(u,carryType)),height=.35+fullness*.55;
         _p.set(0,DRAFT_CART_RENDER.deckHeight+height*.5,0).applyMatrix4(cartMatrix);_q.setFromRotationMatrix(cartMatrix);_s.set(1.25,height/.55,1.65);_m.compose(_p,_q,_s);
@@ -2540,6 +2550,8 @@ export class WorldView {
       }
       mesh.setMatrixAt(i,_m);_c.set(CARGO_COLORS[carryType]);mesh.setColorAt(i,_c);counts[carryType]++;
     }
+    if(this.haul){for(const u of visible){const m=this.draftCarts?.matrixFor(u);if(m)this.haul.vehicle('o'+u.id,'ox',m,game.tribe(u.team)?.age??0,u.carry>0&&u.carryType?{kind:u.carryType as Cargo,share:u.carry/Math.max(1,carryingCapacity(u,u.carryType))}:null);}
+      for(const k of game.state.looseDraftCarts||[])if(game.visibleAt(k.x,k.z))this.haul.vehicle('l'+k.cart.id,'ox',draftCartMatrix(game,k.x,k.z,0,_m),game.state.age??0);this.haul.end(this.shadowsEnabled&&this.quality!=='low');}
     // Reuse cargo batches for visible finite ruin supplies, after residents so
     // decorative piles can never displace their carried loads from the pool.
     for(const b of game.state.buildings||[]){
@@ -2604,7 +2616,7 @@ export class WorldView {
       if(!hiddenIndoors(game,u,workplaces)) grouped.get(u.type)?.push(u);
     }
     const rigPeople=this.people;
-    if(rigPeople){const drawn:typeof game.state.units=[];for(const list of grouped.values())for(const u of list)drawn.push(u);rigPeople.begin(game,this.camera.position,this.quality,this.shadowsEnabled,livingIds,drawn);
+    if(rigPeople){const drawn:typeof game.state.units=[];for(const list of grouped.values())for(const u of list)drawn.push(u);rigPeople.seats=this.animals?.seats??null;rigPeople.begin(game,this.camera.position,this.quality,this.shadowsEnabled,livingIds,drawn);
      for(const m of this.unitMeshes.values())(m.material as THREE.Material).visible=!rigPeople.active;}
     const foodWork = new Map<number,{recipe:string;siteId:number}>();
     for(const project of game.state.production?.projects||[]){
@@ -3029,6 +3041,7 @@ export class WorldView {
       this.smokePos[i*3+2]=source.z+Math.cos(t*.7)*(.1+height*.35);
     }
     if(count){const attr=this.smokeGeo.attributes.position as THREE.BufferAttribute;attr.clearUpdateRanges();attr.addUpdateRange(0,count*3);attr.needsUpdate=true;}
+    flameClock.value=performance.now()/1000%4096;
     if (this.flames) {
       let fi = 0;
       const torchBlds=[...halls,...torches];
@@ -3651,7 +3664,7 @@ export class WorldView {
     this.penFences?.dispose();this.penFences=null;this.hens?.dispose();this.hens=null;
     this.wornGarments?.dispose();this.wornGarments=null;
     this.wornArmor?.dispose();this.wornArmor=null;
-    this.people?.dispose();this.people=null;
+    this.people?.dispose();this.people=null;this.haul?.dispose();this.haul=null;
     this.walkerContacts?.dispose();this.walkerContacts=null;
     this.animals?.dispose();this.animals=null;this.fishAdapter?.dispose();this.fishAdapter=null;
     this.siegeRamLayer?.dispose();this.siegeRamLayer=null;this.siegeEngines?.dispose();this.siegeEngines=null;

@@ -1,12 +1,19 @@
 /** WHICH MOTION A TASK HAS (people v3): the clip the game chose, and what is known of the work, give a motion, its tools and things. Pure; invents no work. */
-import {MOTIONS,type PropAt} from './motions';
+import {MOTIONS,sample,type PropAt} from './motions';
+import {P,newPose,type Pose} from './skeleton';
 import type {ClipId,Activity} from '../animationClips';
 import type {UnitLike} from '../characterAnim';
 
 export type WorkChoice={/** null: walking or standing */motion:string|null;right?:string|null;left?:string|null;props?:readonly PropAt[];fight?:boolean;/** carried weapon while walking or standing */hold?:'spear'|'blade'|'bow'|null;pull?:boolean;going?:boolean};
+/** On horseback: whatever the arms do, the seat and legs are the rider's. */
+const _ride=newPose();
+export function rideOver(o:Pose,phase:number){
+ sample(_ride,'ride',phase);const dy=_ride[P.pelvis+1]-o[P.pelvis+1],dx=-o[P.pelvis],dz=-o[P.pelvis+2];for(const h of [P.handL,P.handR]){o[h]+=dx;o[h+1]+=dy;o[h+2]+=dz;}
+ const yaw=o[P.pelvisRot+1];for(let i=0;i<6;i++)o[i]=_ride[i];o[P.spine+1]+=yaw*.6;for(let i=P.footL;i<=P.kneeR;i++)o[i]=_ride[i];return o;
+}
 export type WorkInput={u:UnitLike;act:Activity;age:number;shield:boolean;swing?:string|null;r:number;child:boolean;woman:boolean;time:number;moving:boolean};
 const M=(id:string,o:Partial<WorkChoice>={}):WorkChoice=>({motion:id,right:MOTIONS[id].toolR,left:MOTIONS[id].toolL,props:MOTIONS[id].props,...o});
-const SPEARS=new Set(['spearman','hoplite','pikeman']),BOWS=new Set(['archer','ranger']);
+const SPEARS=new Set(['spearman','hoplite','pikeman','cavalry']),BOWS=new Set(['archer','ranger']);
 /** What a person has in the hands when not at work: their real weapon by type. */
 function standing(i:WorkInput):WorkChoice{const t=i.u.type;if(t==='leader')return {motion:null,right:'standard',hold:'spear'};if(SPEARS.has(t))return {motion:null,right:'spear',hold:'spear'};if(t==='swordsman')return {motion:null,right:'blade',hold:'blade'};if(t==='warden')return {motion:null,right:'axe',hold:'blade'};if(BOWS.has(t))return {motion:null,left:'bow',hold:'bow'};return {motion:null};}
 export function workFor(clip:ClipId,i:WorkInput):WorkChoice{

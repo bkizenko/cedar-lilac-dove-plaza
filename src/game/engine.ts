@@ -54,6 +54,7 @@ import {beginHousingUpgrade,beginHomeUse,setHousingPaused,housingAdoptionIssue} 
 import {AutosaveController} from './autosave';
 import {fibreWorkshopPlacementLevel} from '../scene/fibreWorkshop';
 import {advanceFrameSimulation,FramePacer} from './frameSimulation';
+import {Glide} from '../scene/glide';
 import {towerBuildConfiguration} from './towerPlatforms';
 import {rememberRenderStyle,type RenderStyle} from './graphics';
 import type {DrawDistance} from './drawDistance';
@@ -343,7 +344,7 @@ export class Engine {
   private world!:Game;
   /** Set while the picture is made: that part of the frame reads the world and never changes it. */
   private looking=false;
-  private pacer=new FramePacer();
+  private pacer=new FramePacer();private glide=new Glide();
   /** The village. A step still open from the last picture is finished before anybody reads, orders or saves; only the picture itself looks at `world` as it stands. */
   get game():Game{const g=this.world;if(!this.looking&&g?.stepOpen)g.finishStep();return g;}
   set game(g:Game){this.world=g;}
@@ -1240,6 +1241,11 @@ export class Engine {
       if(document.pointerLockElement===this.canvas||e.buttons&3)this.firstPersonLook(e.movementX,e.movementY);
       return;
     }
+    // Moving the pointer only looks. It must not make a picture wait for the rest of an open step.
+    const looked=this.looking;this.looking=!this.workerHost;
+    try{this.pointerMoved(e);}finally{this.looking=looked;}
+  };
+  private pointerMoved(e: PointerEvent){
     const p = this.canvasXY(e);
     this.pointer.x = p.x;
     this.pointer.y = p.y;
@@ -1275,9 +1281,9 @@ export class Engine {
       this.drag.y = p.y;
       this.updateDragPreview(e.altKey,e.shiftKey);
     }
-    if(this.paintMode&&this.paintStroking){const g=this.view.groundAt(p.x,p.y);if(g)this.stampPaint(g);return;}
+    if(this.paintMode&&this.paintStroking){this.looking=false;const g=this.view.groundAt(p.x,p.y);if(g)this.stampPaint(g);return;}
     this.updateGhost();
-  };
+  }
 
   private onPointerUp = (e: PointerEvent) => {
     if(this.band){if(e.button===0)this.bandStrike=false;else if(e.button===2)this.bandGuard=false;}
@@ -2391,7 +2397,8 @@ export class Engine {
         // Someone reading the timers wants whole steps, timed as such.
         const scheduling=profiled?advanceFrameSimulation(this.simAccumulator,dt,
           step=>this.profile.measure('simulation',()=>this.game.step(step,this.profile.simulationPhases))):
-          (pacer.pending=this.simAccumulator,pacer.advance(dt,{get open(){return world.stepOpen;},begin:step=>world.beginStep(step),more:stop=>this.profile.measure('simulation',()=>world.moreOfStep(stop))}));
+          (pacer.pending=this.simAccumulator,pacer.advance(dt,{get open(){return world.stepOpen;},begin:step=>world.beginStep(step),more:stop=>this.profile.measure('simulation',()=>world.moreOfStep(stop))},undefined,simulationSpeed(world.state.speed),this.hudAcc+dt>this.hudPeriod(world)));
+        if(scheduling.steps>0)this.glide.note(world.state,performance.now());
         this.simAccumulator=scheduling.pendingSeconds;
         this.profile.recordScheduling(scheduling);
       }
@@ -2414,7 +2421,7 @@ export class Engine {
       const fast=speed>=4&&!this.game.state.paused&&!this.firstPerson.active;
       // Present every visible frame. Camera motion has no authority over time.
       if(!document.hidden){
-        this.profile.measure('scene',()=>this.view.sync(this.game, dt));
+        this.profile.measure('scene',()=>this.workerHost||this.firstPerson.active?this.view.sync(this.game,dt):this.glide.show(this.world.state,performance.now(),()=>this.view.sync(this.game,dt)));
         this.profile.measure('draw',()=>this.view.render());
         this.profile.presentation.submitted(performance.now(),this.game.state.time,this.game.state.paused?0:speed);
         this.profile.recordRenderer(this.view.latestRenderMetrics);
@@ -2423,20 +2430,23 @@ export class Engine {
 
       {const n=this.gfx.observe(frameGap,!document.hidden,this.view.frameWorkMs,this.view.scaleSpent);if(n)this.presentationNotice(n.text,5);}
 
+      this.pacer.noteRest(performance.now()-afterStep);
       this.hudAcc += dt;
-      if (this.hudAcc > this.hudPeriod()) {
+      // The panels read a finished step. They wait for its end instead of forcing the rest of it into this picture.
+      const between=!this.world.stepOpen;
+      if (this.hudAcc > this.hudPeriod() && (between || this.hudAcc > this.hudPeriod() + 1)) {
         this.hudAcc = 0;
-        this.looking=false;
+        this.looking=false;const from=performance.now();
         this.profile.measure('interface',()=>this.pushHud());
+        if(between)this.pacer.noteExtra(performance.now()-from);
         this.looking=!this.workerHost&&!this.firstPerson.active;
       }
-      this.pacer.noteRest(performance.now()-afterStep);
       {const sname=this.game.seasonMix().name;if(this.lastSeasonName&&sname!==this.lastSeasonName&&this.saveAcc>3)this.saveAcc=19;this.lastSeasonName=sname;}
       // Only real explorers approaching an edge can grow the world. The normal
       // checkpoint lifecycle protects the occupied map before loading its outer ring.
       this.looking=false;const world=this.world;
       const now=performance.now();
-      if(now>=this.frontierCheckAt&&this.commandReady&&!this.game.testMode&&this.game.started&&!this.game.state.paused){
+      if(between&&now>=this.frontierCheckAt&&this.commandReady&&!this.game.testMode&&this.game.started&&!this.game.state.paused){
         this.frontierCheckAt=now+3000;
         const state=this.game.state,size=this.game.world.size;
         if(now>=this.frontierRetryAt&&nextFrontierSize(state)>0&&state.units.some(u=>u.team===0&&u.hp>0&&(u.order==='explore'||u.boat&&state.boats?.some(b=>b.id===u.boat!.id&&b.exploration))&&Math.max(Math.abs(u.x),Math.abs(u.z))>size/2-45)){
@@ -2444,7 +2454,7 @@ export class Engine {
           void this.expandMap().then(async message=>{if(message.startsWith('Map expanded')){this.view.look.copy(look);await this.dispatch({kind:'speed',speed,resume:!wasPaused});this.presentationNotice('Explorers charted a wider frontier.',5);}else this.presentationNotice(message,4);}).catch(()=>{});
         }
       }
-      if(!isolatedProfile&&now>=this.liveReportAt&&this.game.started&&!this.game.testMode){
+      if(between&&!isolatedProfile&&now>=this.liveReportAt&&this.game.started&&!this.game.testMode){
         this.liveReportAt=now+15000;
         try{
           const {frames,drawn,stages,renderer,heap,scheduling}=this.profile.report();
@@ -2452,7 +2462,7 @@ export class Engine {
         }catch{/* Diagnostics must never change gameplay. */}
       }
       this.saveAcc += dt;
-      if (this.saveAcc > 18) {
+      if (this.saveAcc > 18 && between) {
         this.saveAcc = 0;
         // Nothing to save while paused or before the clock moved: skip the full snapshot (about 1 MB of state) instead of rebuilding it every 18 s.
         if(world.state.time!==this.lastAutosaveTime){this.lastAutosaveTime=this.game.state.time;this.profile.measure('save',()=>this.autosave.request());}
@@ -2472,8 +2482,8 @@ export class Engine {
    *  every order and every click shows its result at once anyway (pushHud). Numbers on their own are read twice a second at any speed, once a second when time stands still. */
   /** Somebody pressed something within the last moment. */
   get lively(){return performance.now()-this.touchedAt<1200;}
-  private hudPeriod(){
-    const s=this.game.state;
+  private hudPeriod(g:Game=this.game){
+    const s=g.state;
     if(this.lively)return s.units.length+s.buildings.length>=400?.35:.18;
     return s.placing?.25:s.paused?1:.5;
   }

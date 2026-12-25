@@ -10,13 +10,14 @@ export const ROW=rowOf(JOINTS);
 export const TINTS=17;
 export type HumanUniforms={uPose:{value:THREE.DataTexture};uTint:{value:THREE.DataTexture};uFine:{value:number}};
 /** The common half of the vertex work: joints and place of row `aRow`. */
-export const vertexHead=(ROW:{place:number;size:number})=>/* glsl */`
+export const vertexHead=(ROW:{place:number;size:number},EYES='')=>/* glsl */`
 uniform highp sampler2D uPose;uniform sampler2D uTint;
 attribute float aRow;attribute vec4 aBone;attribute vec4 aWeight;attribute vec4 aSurf;attribute vec3 aFem;attribute vec2 aUv;
 varying vec3 vTint;varying vec3 vTintB;varying vec3 vTintC;varying vec2 vUvM;varying vec3 vBind;varying float vShade;flat varying vec4 vKind;
 vec4 hwT(int i){return texelFetch(uPose,ivec2(i,int(aRow+.5)),0);}
 void hwPerson(out vec3 P,out vec3 N){
  vec4 pl=hwT(${ROW.place}),sz=hwT(${ROW.size});vec3 b=position+aFem*sz.w;
+ ${EYES}
  vec4 r0=vec4(0.),r1=vec4(0.),r2=vec4(0.);
  for(int k=0;k<4;k++){float w=aWeight[k];if(w<=0.)break;int j=int(aBone[k]+.5)*3;r0+=hwT(j)*w;r1+=hwT(j+1)*w;r2+=hwT(j+2)*w;}
  vec4 q=vec4(b,1.);vec3 l=vec3(dot(r0,q),dot(r1,q),dot(r2,q))*sz.xyz,n=vec3(dot(r0.xyz,normal),dot(r1.xyz,normal),dot(r2.xyz,normal));
@@ -24,9 +25,9 @@ void hwPerson(out vec3 P,out vec3 N){
 }
 vec4 hwC(int i){return texelFetch(uTint,ivec2(i,int(aRow+.5)),0);}
 `;
-const VERT=vertexHead(ROW);
+const VERT=vertexHead(ROW,`vGaze=hwT(${ROW.size+1}).xyz;if(aSurf.y==${PAT.eye}.)b.y=mix(b.y,1.646,vGaze.z*.96);`).replace('varying vec3 vTint;','varying vec3 vGaze;varying vec3 vTint;');
 const FRAG=/* glsl */`
-uniform float uFine;varying vec3 vTint;varying vec3 vTintB;varying vec3 vTintC;varying vec2 vUvM;varying vec3 vBind;varying float vShade;flat varying vec4 vKind;
+uniform float uFine;varying vec3 vGaze;varying vec3 vTint;varying vec3 vTintB;varying vec3 vTintC;varying vec2 vUvM;varying vec3 vBind;varying float vShade;flat varying vec4 vKind;
 float hwH(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 float hwN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hwH(i),hwH(i+vec2(1,0)),f.x),mix(hwH(i+vec2(0,1)),hwH(i+vec2(1,1)),f.x),f.y);}
 float hwFade(float cell){vec2 w=fwidth(vUvM);return 1.-smoothstep(.22,.6,max(w.x,w.y)/cell);}
@@ -61,7 +62,7 @@ vec3 hwSurface(vec3 col){
     col=mix(col,mc,clamp(on,0.,1.)*.8);}
   }return col;}
  if(k==${PAT.hair}.){float s=hwN(vec2(p.x*420.,p.y*26.))*.6+hwN(vec2(p.x*150.,p.y*9.))*.4;hwRough=.55;hwBump=s*.0016;return col*(.68+.6*s);}
- if(k==${PAT.eye}.){vec2 d=p-.5;float r=length(d*vec2(1.12,1.));hwRough=.16;vec3 w=vec3(.78,.74,.68);vec3 c=mix(vec3(.012),mix(col*1.5,col*.45,smoothstep(.1,.24,r)),smoothstep(.085,.1,r));c=mix(c,w,smoothstep(.225,.25,r));return c*(1.-.45*smoothstep(.12,.42,d.y));}
+ if(k==${PAT.eye}.){if(vGaze.z>.6)return vec3(.05);vec2 d=p-.5-vGaze.xy;float r=length(d*vec2(1.12,1.));hwRough=.16;vec3 w=vec3(.78,.74,.68);vec3 c=mix(vec3(.012),mix(col*1.5,col*.45,smoothstep(.1,.24,r)),smoothstep(.085,.1,r));c=mix(c,w,smoothstep(.225,.25,r));return c*(1.-.45*smoothstep(.12,.42,d.y));}
  float fine=uFine;
  if(k==${PAT.weave}.){float t=hwFade(.0042)*fine;float w=sin(p.x*1500.)*sin(p.y*1500.);col*=1.+.11*w*t;col*=.93+.13*hwN(vec2(p.x*90.,p.y*14.))+.05*(n-.5);hwBump=w*.0003*t;hwRough=.9;}
  else if(k==${PAT.wool}.){float f=hwN(p*330.),t=hwFade(.004);col*=.86+.24*mix(.5,f,t)+.12*(n-.5);hwBump=f*.0011*t;hwRough=1.;}
@@ -84,8 +85,8 @@ vec3 hwSurface(vec3 col){
 `;
 /** Mean colour of each surface, so that nothing changes where the detail does. */
 const LITE=/* glsl */`
-varying vec3 vTint;varying vec3 vTintB;varying vec3 vTintC;varying vec2 vUvM;varying vec3 vBind;varying float vShade;flat varying vec4 vKind;
-vec3 hwLite(){float k=vKind.x;if(k==${PAT.motif}.)return mix(vTint,vTintB,.4);if(k==${PAT.stripe}.)return mix(mix(vTint,vTintB,.13),vTintC,.07)*.98;if(k==${PAT.eye}.)return vec3(.3);if(k==${PAT.metal}.)return vTint*1.12;if(k==${PAT.scale}.||k==${PAT.mail}.)return vTint*.85;if(k==${PAT.wicker}.)return vTint*.86;return vTint*.97;}
+varying vec3 vGaze;varying vec3 vTint;varying vec3 vTintB;varying vec3 vTintC;varying vec2 vUvM;varying vec3 vBind;varying float vShade;flat varying vec4 vKind;
+vec3 hwLite(){float k=vKind.x;if(k==${PAT.motif}.)return mix(vTint,vTintB,.4);if(k==${PAT.stripe}.)return mix(mix(vTint,vTintB,.13),vTintC,.07)*.98;if(k==${PAT.eye}.)return vec3(.3);if(k==${PAT.weave}.||k==${PAT.wool}.){float g=dot(vTint,vec3(.3,.55,.15));return max(vec3(0.),mix(vec3(g),vTint,1.22))*1.08;}if(k==${PAT.metal}.)return vTint*1.12;if(k==${PAT.scale}.||k==${PAT.mail}.)return vTint*.85;if(k==${PAT.wicker}.)return vTint*.86;return vTint*.97;}
 `;
 const BUMP=/* glsl */`
 {vec3 vp=-vViewPosition;vec3 dx=dFdx(vp),dy=dFdy(vp);float hx=dFdx(hwBump),hy=dFdy(hwBump);vec3 r1=cross(dy,normal),r2=cross(normal,dx);float d=dot(dx,r1);vec3 g=sign(d)*(hx*r1+hy*r2);float lim=abs(d);if(lim>0.&&uFine>.5)normal=normalize(lim*normal-clamp(g,-lim,lim)*.9);}
@@ -93,12 +94,13 @@ const BUMP=/* glsl */`
 /** Same place and pose, for the picture and for the shadow. */
 function patchVertex(v:string,shadow:boolean,lite=false){
  v=v.replace('#include <common>','#include <common>\n'+(lite?VERT.replace('k<4','k<2'):VERT));
- if(shadow)return v.replace('#include <beginnormal_vertex>','').replace('#include <defaultnormal_vertex>','').replace('#include <begin_vertex>','vec3 hwP;vec3 hwNn;hwPerson(hwP,hwNn);vec3 transformed=hwP;vTint=vec3(0.);vTintB=vTint;vTintC=vTint;vUvM=vec2(0.);vBind=vTint;vShade=1.;vKind=vec4(0.);');
- return v.replace('#include <beginnormal_vertex>','vec3 hwP;vec3 hwNn;hwPerson(hwP,hwNn);vec3 objectNormal=hwNn;')
+ if(shadow)return v.replace('#include <beginnormal_vertex>','').replace('#include <defaultnormal_vertex>','').replace('#include <begin_vertex>','vec3 hwP;vec3 hwNn;hwPerson(hwP,hwNn);vec3 transformed=hwP;vGaze=vec3(0.);vTint=vec3(0.);vTintB=vTint;vTintC=vTint;vUvM=vec2(0.);vBind=vTint;vShade=1.;vKind=vec4(0.);');
+ return v.replace('#include <project_vertex>',LIFT).replace('#include <beginnormal_vertex>','vec3 hwP;vec3 hwNn;hwPerson(hwP,hwNn);vec3 objectNormal=hwNn;')
   .replace('#include <begin_vertex>',`vec3 transformed=hwP;int hs=int(aSurf.x+.5);vec4 ct=hwC(hs);vec4 c0=hwC(0),c5=hwC(5),c6=hwC(6);vTint=ct.rgb;bool band=hs==5;vTintB=band?hwC(3).rgb:c5.rgb;vTintC=int(aSurf.y+.5)==${PAT.face}?hwC(16).rgb:c6.rgb;vUvM=aUv;vBind=position;
    vShade=aSurf.z/204.*(1.-c0.a*.55*smoothstep(1.,.05,position.y));vKind=vec4(aSurf.y,floor(hwC(16).a*255.+.5),hs==0?hwC(2).a:hwC(8).a,floor(c5.a*255.+.5));`);
 }
-const V0=new Map<string,string>();void V0;
+/** Depth only: a worn layer wins against what is a few centimetres under it. */
+const LIFT='#include <project_vertex>\n{float up=aSurf.w*.014;if(up>0.){vec4 q=projectionMatrix*vec4(mvPosition.xy,mvPosition.z+up,1.);gl_Position.z=q.z/q.w*gl_Position.w;}}';
 export function humanMaterials(u:HumanUniforms){
  const main=new THREE.MeshStandardMaterial({roughness:.88,metalness:0,side:THREE.FrontSide});
  main.onBeforeCompile=s=>{Object.assign(s.uniforms,u);s.vertexShader=patchVertex(s.vertexShader,false);
