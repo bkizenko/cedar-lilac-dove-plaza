@@ -149,7 +149,7 @@ export function paintedFieldIssue(g:Game,b:{x:number;z:number;w:number;d:number;
  for(let r=0;r<s.rows;r++)for(let c=0;c<s.cols;c++){
   if(!shapeHas(s,c,r))continue;const p=cellCentre(i0+c,j0+r),issue=cellIssue(g,p.x,p.z,team,ctx);if(issue)return issue;
  }
- return team===0&&ignoreId===undefined?sitePreparationSurvey(g,b as Building).issue:null;
+ return team===0&&ignoreId===undefined?sitePreparationSurvey(g,{...b,team} as Building).issue:null;
 }
 
 /** Commit every field of the plan through the ordinary placement path (re-validated per field; seed shortage stops like a rectangle). */

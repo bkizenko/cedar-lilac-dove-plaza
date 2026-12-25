@@ -70,9 +70,10 @@ export function stewardPass(g:Game,team:number):string[]{
  // 2. a well among a cluster of flammable roofs with no water store near
  const wellOpen=g.state.buildings.some(b=>b.team===team&&b.type==='well'&&b.hp>0&&!g.finished(b)),W=BUILDINGS.well;
  if(!wellOpen&&W&&g.canAfford(team,{wood:W.wood,stone:W.stone})){
-  for(const c of mine){if(suppression(g,c.x,c.z,team)>0)continue;
+  const wet=new Map<Building,boolean>(),watered=(b:Building)=>{let w=wet.get(b);if(w===undefined)wet.set(b,w=suppression(g,b.x,b.z,team)>0);return w;}; // each roof is asked once a pass
+  for(const c of mine){if(watered(c))continue;
    const group=mine.filter(o=>Math.hypot(o.x-c.x,o.z-c.z)<=R.steward.clusterMetres);if(group.length<R.steward.wellCluster)continue;
-   if(group.some(o=>suppression(g,o.x,o.z,team)>0))continue;
+   if(group.some(watered))continue;
    const cx=group.reduce((s,o)=>s+o.x,0)/group.length,cz=group.reduce((s,o)=>s+o.z,0)/group.length,spot=g.findDryFoundation('well',cx,cz,14);
    if(spot&&g.placeBuilding('well',spot.x,spot.z,team)){acts.push('well');break;}}}
  // 3. rebuild a building lost to fire

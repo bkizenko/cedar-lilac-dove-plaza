@@ -18,8 +18,13 @@ export const practiceBuilder=(g:Game,crew?:CrewCount,team=0)=>{
 type Trade=0|1|2;
 type Roll={pop:number;adults:number;wood:number;stone:number;trades:Map<Unit,Trade>;last:Unit|null;builder:Unit|null|undefined};
 type Count={units:Unit[];length:number;teams:Map<number,Unit[]>;rolls:Map<number,Roll>};
-const tallies=new WeakMap<Game,{count:Count|null}>();
-export function beginCrewCount(g:Game){tallies.set(g,{count:null});}
+const tallies=new WeakMap<Game,{count:Count|null;known:Map<string,unknown>}>();
+export function beginCrewCount(g:Game){tallies.set(g,{count:null,known:new Map()});}
+/** What a people's stores and plans ask for is worked out once a step and then told to each of its idle hands. Outside a step it is worked out each time. Do not change what you are given. */
+export function onceAStep<T>(g:Game,what:string,team:number,work:()=>T):T{
+ const known=tallies.get(g)?.known;if(!known)return work();
+ const key=what+team;if(known.has(key))return known.get(key) as T;const v=work();known.set(key,v);return v;
+}
 export function endCrewCount(g:Game){tallies.delete(g);}
 const tradeOf=(p:Unit):Trade=>p.order!=='gather'?0:p.job==='wood'?1:p.job==='stone'?2:0;
 function countOf(g:Game):Count|null{

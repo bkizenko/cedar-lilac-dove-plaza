@@ -11,7 +11,11 @@ import {applyEngineCommand} from '../src/game/engineDispatch.ts';
 import {coreStartOptions,defaultStartOptions,newWorldArgs} from '../src/game/startOptions.ts';
 import {encodeGame,decodeGame,validateGameSnapshotForWrite} from '../src/game/persistence.ts';
 import {enableWildCraft} from '../src/game/wildCraft.ts';
-import {expansionHint} from '../src/game/settlements/expansion.ts';
+import {hearthLedger} from '../src/game/settlements/hearthCap.ts';
+import {hallRequirements} from '../src/game/settlements/foundingCard.ts';
+import {landVolunteers,landWaitSeconds} from '../src/game/settlements/volunteers.ts';
+import {foodGuardFresh,urgentFoodResponse} from '../src/game/foodGuard.ts';
+import {expansionHint,expansionTarget} from '../src/game/settlements/expansion.ts';
 import {isDependent} from '../src/game/settlement.ts';
 import {readyNourishment} from '../src/game/pantry.ts';
 import {dutyOf} from '../src/game/guardDuty.ts';
@@ -75,6 +79,20 @@ function resumeGrowth(path,seed,rng){
  return restored;
 }
 
+export function expansionSnapshot(g){
+ const s=g.state,t=g.tribe(0),st=s.settlements;
+ const {logs,stone,issue}=hallRequirements(g);
+ const origins=hearthLedger(g).map(h=>({
+  hall:h.hall,residents:h.residents,capacity:h.capacity,threshold:expansionTarget(h.capacity),
+  free:landVolunteers(g,h.hall).length,wait:landWaitSeconds(g,h)
+ }));
+ // Never trigger a food review from a measurement.
+ const foodEmergency=foodGuardFresh(g)?urgentFoodResponse(g):null;
+ return {focus:s.focusMode,foodEmergency,issue,origins,wood:t.wood,stone:t.stone,logsNeeded:logs,stoneNeeded:stone,
+  offers:st?.offers?.map(o=>[o.hall,o.at]),parties:st?.parties?.map(p=>({id:p.id,from:p.hall,motive:p.motive,approved:p.approved,attempts:p.attempts,
+   reason:p.waitingFor,site:p.site,scout:p.scoutId,survey:p.survey,retry:p.retryAt,members:p.members}))};
+}
+
 export function runDefenseGrowth({seed,out,wallSeconds,simSeconds,partial,resume}){
  assert.ok(out&&Number.isSafeInteger(seed)&&Number.isFinite(wallSeconds)&&wallSeconds>0&&Number.isFinite(simSeconds)&&simSeconds>0);
  const paths=[out,partial,resume].filter(path=>path!==undefined);
@@ -123,7 +141,7 @@ export function runDefenseGrowth({seed,out,wallSeconds,simSeconds,partial,resume
     weapons:[t.spears,t.bows,t.blades],food:Math.floor(t.food),ready:Math.floor(readyNourishment(t,0)),water:t.survival?.waterLiters,
     lossJournal:g.state.villageLosses??[],raidWave:g.state.raidWave,
     incoming:g.state.rivalInvasion?.campaigns?.filter(c=>c.target===0&&['marching','siege'].includes(c.phase)).map(c=>c.id)??[],
-    stone:stoneProgress(g,0),expansion:expansionHint(g),parties:g.state.settlements?.parties?.map(p=>({id:p.id,approved:p.approved??false,site:!!p.site,survey:!!p.survey})),
+    settling:expansionSnapshot(g),stone:stoneProgress(g,0),expansion:expansionHint(g),parties:g.state.settlements?.parties?.map(p=>({id:p.id,approved:p.approved??false,site:!!p.site,survey:!!p.survey})),
     pendingHalls:g.state.buildings.filter(b=>b.type==='townhall'&&b.team===0&&b.hp>0&&!g.finished(b)).map(b=>({id:b.id,build:b.build,paid:!b.plannedCost}))};
   };
   while(g.state.time<simSeconds&&!g.state.ended&&!g.state.paused&&performance.now()-started<wallSeconds*1000){

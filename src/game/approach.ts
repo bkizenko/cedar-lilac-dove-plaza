@@ -6,7 +6,7 @@ import {unitCombatRole} from './combatDoctrine';
 /** How an armed party gets at a town: every way in is weighed by the time it takes, walking, sailing, squeezing through a gap, or hacking through what stands in the way.
  * One reckoning for raiders, rival hosts and the player's own people. */
 type Point={x:number;z:number};
-export const APPROACH_RULES={/** metres a second on foot and in a boat */walk:4.4,sail:2.6,cell:2,/** a gate that stands open may be shut in their faces */openGateSeconds:25,/** men before a wall are shot at */underWall:1.5,/** at most this many can strike one stretch of wall */hands:6,/** seconds of trouble for every defender beside a landing */guardSeconds:3,maximumCells:60000} as const;
+export const APPROACH_RULES={/** metres a second on foot and in a boat */walk:4.4,sail:2.6,cell:2,/** a gate that stands open may be shut in their faces */openGateSeconds:25,/** over a ramp or up a ladder that stands */overWallSeconds:8,/** men before a wall are shot at */underWall:1.5,/** at most this many can strike one stretch of wall */hands:6,/** seconds of trouble for every defender beside a landing */guardSeconds:3,maximumCells:60000} as const;
 const R=APPROACH_RULES;
 export const WALL_TYPES:ReadonlySet<string>=new Set(['palisade','gate','stonewall']);
 /** What a wall is made of decides what it fears. */
@@ -39,7 +39,7 @@ export function waysTo(g:Game,goal:Point,team:number,party:readonly Unit[],reach
  const walls=new Map<number,Building>(),breach=new Map<Building,number>();
  for(const b of g.state.buildings){if(!WALL_TYPES.has(b.type)||b.hp<=0||b.plannedCost||!g.isFoe(team,b.team))continue;
   for(let x=b.x-b.w/2;x<=b.x+b.w/2+.01;x+=Math.min(cell,b.w)/2)for(let z=b.z-b.d/2;z<=b.z+b.d/2+.01;z+=Math.min(cell,b.d)/2){const i=at({x,z});if(i>=0&&!(walls.has(i)&&walls.get(i)!.type==='gate'))walls.set(i,b);}}
- const price=(i:number)=>{const b=walls.get(i);if(b){if(b.type==='gate'&&b.gateOpen)return R.openGateSeconds;let s=breach.get(b);if(s===undefined)breach.set(b,s=breachSeconds(party,b));return s;}return 0;};
+ const price=(i:number)=>{const b=walls.get(i);if(b){if(b.crossing)return R.overWallSeconds;if(b.type==='gate'&&b.gateOpen)return R.openGateSeconds;let s=breach.get(b);if(s===undefined)breach.set(b,s=breachSeconds(party,b));return s;}return 0;};
  const open=(i:number)=>{const x=x0+(i%w+.5)*cell,z=z0+(Math.floor(i/w)+.5)*cell;if(Math.abs(x-goal.x)<=room.x&&Math.abs(z-goal.z)<=room.z)return true;/* the mark itself is solid */return g.walkable(x,z)||g.walkable(x+cell*.3,z+cell*.3)||g.walkable(x-cell*.3,z-cell*.3);};
  // A small binary heap keeps this quick on large towns.
  const heap:number[]=[],key=cost,push=(i:number)=>{heap.push(i);let k=heap.length-1;while(k){const p=(k-1)>>1;if(key[heap[p]]<=key[heap[k]])break;[heap[p],heap[k]]=[heap[k],heap[p]];k=p;}},pop=()=>{const top=heap[0],last=heap.pop()!;if(heap.length){heap[0]=last;let k=0;for(;;){const a=2*k+1,b=a+1;let m=k;if(a<heap.length&&key[heap[a]]<key[heap[m]])m=a;if(b<heap.length&&key[heap[b]]<key[heap[m]])m=b;if(m===k)break;[heap[m],heap[k]]=[heap[k],heap[m]];k=m;}}return top;};
@@ -50,5 +50,5 @@ export function waysTo(g:Game,goal:Point,team:number,party:readonly Unit[],reach
    // One wall is broken once, however many squares it covers.
    const p=wall&&walls.get(i)!==wall?price(j):0,c=cost[i]+cell/R.walk*1.15+p;if(c<cost[j]){cost[j]=c;through[j]=wall?wall.id:through[i];push(j);}}}
  return from=>{let i=at(from);if(i<0)return null;if(cost[i]===Infinity){let best=-1;for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++){const j=at({x:from.x+dx*cell,z:from.z+dz*cell});if(j>=0&&(best<0||cost[j]<cost[best]))best=j;}i=best;}if(i<0||cost[i]===Infinity)return null;
-  const id=through[i],b=id<0?undefined:g.state.buildings.find(b=>b.id===id),isOpen=b?.type==='gate'&&!!b.gateOpen;return{seconds:cost[i],...(b?isOpen?{gate:b}:{wall:b}:{})};};
+  const id=through[i],b=id<0?undefined:g.state.buildings.find(b=>b.id===id),isOpen=b?.type==='gate'&&!!b.gateOpen;return{seconds:cost[i],...(b&&!b.crossing?isOpen?{gate:b}:{wall:b}:{})};};
 }

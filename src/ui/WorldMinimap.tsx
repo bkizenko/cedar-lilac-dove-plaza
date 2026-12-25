@@ -13,7 +13,7 @@ const SIZE=MINIMAP_RULES.pixels;
 export function WorldMinimap({hud,engine,overlay,collapse}:{hud:HudSnapshot;engine:Engine|null;overlay?:(viewport:MinimapViewport)=>ReactNode;collapse?:ReactNode}){
  const halls=useMemo(()=>engine?mapHalls(engine.game):[],[engine,hud]);
  const [hover,setHover]=useState<number>();
- const [zoom,setZoom]=useState(1),[center,setCenter]=useState<MapPoint>({x:0,z:0});
+ const [zoom,setZoom]=useState(()=>engine?.mapZoom??1),[center,setCenter]=useState<MapPoint>({x:0,z:0});
  const worldSize=engine?.game.world.size??1,viewport=minimapViewport(worldSize,zoom,center);
  const zoomMap=(factor:number)=>{
   if(!engine)return;
@@ -50,6 +50,8 @@ export function WorldMinimap({hud,engine,overlay,collapse}:{hud:HudSnapshot;engi
    for(const c of hud.camps||[])if(c.known)point(c.x,c.z,c.alive?c.color:'#82786b',3);
    const home=g.campOf(0);
    if(!g.state.buildings.some(b=>b.team===0&&b.type==='townhall'&&b.hp>0))point(home.x,home.z,'#f7d48b',3);
+   // Those under arms, his and the enemies he can see: where the fight is must be plain at a glance.
+   for(const u of g.state.units){if(u.hp<=0||u.type==='worker'&&!u.militia)continue;const own=u.team===0;if(own||g.isFoe(0,u.team)&&g.visibleAt(u.x,u.z))point(u.x,u.z,u.rout?'#cfc4b0':own?'#4aa3ff':'#ff4b38',1.5);}
    const picked=expeditionPicker.target;
    if(picked){const h=worldToMinimapViewport(home.x,home.z,viewport),q=worldToMinimapViewport(picked.x,picked.z,viewport),ok=describeDestination(g,picked.x,picked.z).ok,col=ok?'#f7d48b':'#e0674f';
     ctx.strokeStyle=col;ctx.lineWidth=1.5;ctx.setLineDash([4,3]);ctx.beginPath();ctx.moveTo(h.x,h.y);ctx.lineTo(q.x,q.y);ctx.stroke();ctx.setLineDash([]);

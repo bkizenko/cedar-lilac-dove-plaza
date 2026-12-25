@@ -8,3 +8,6 @@ export function penHousingCapacity(b:Pick<Building,'w'|'d'>){return Math.min(PEN
 export function penFeedCapacity(b:Pick<Building,'w'|'d'>){return PEN_RULES.feedCapacityPerBaseArea*b.w*b.d/PEN_RULES.baseAreaSquareMeters;}
 export function penInterior(b:Pick<Building,'w'|'d'>){return{halfWidth:Math.max(0,b.w/2-PEN_RULES.edgeClearanceMetres),halfDepth:Math.max(0,b.d/2-PEN_RULES.edgeClearanceMetres)};}
 export function insidePen(b:Pen,x:number,z:number,margin=0){const r=penInterior(b);return Math.abs(x-b.x)<=Math.max(0,r.halfWidth-margin)&&Math.abs(z-b.z)<=Math.max(0,r.halfDepth-margin);}
+
+/** Room for one more animal: every people has its own ceiling, so one people's herds never use up another's. */
+export const herdsHaveRoom=(s:{livestock?:readonly {team:number}[]},team:number)=>{let n=0;for(const a of s.livestock??[])if(a.team===team)n++;return n<PEN_RULES.maximumAnimalsTotal;};

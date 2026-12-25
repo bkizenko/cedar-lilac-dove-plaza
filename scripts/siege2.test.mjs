@@ -3,7 +3,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
 import {Game} from '../src/game/sim.ts';
 import {encodeGame,decodeGame} from '../src/game/persistence.ts';
-import {tickSiege,siegeView,sanitizeSiege,ridingPace,mountRider,commissionDevice,deployDevice,crewIssue,commissionIssue,craftShop,planDeviceRoute,DEVICE_DEFS,beginSaddle,saddlesOf,addSaddles} from '../src/game/siege/index.ts';
+import {tickSiege,siegeView,sanitizeSiege,ridingPace,mountRider,commissionDevice,deployDevice,crewIssue,commissionIssue,craftShop,planDeviceRoute,DEVICE_DEFS,beginSaddle,saddlesOf,addSaddles,DEVICE_KINDS} from '../src/game/siege/index.ts';
 import {routeOf} from '../src/game/siege/devices.ts';
 import {siegeCardModel} from '../src/ui/siege/siegeModel.ts';
 
@@ -87,7 +87,7 @@ test('saddle stores are per society and survive save; bad records dropped',()=>{
 
 test('siege panel model: nothing without state.siege, costs and reasons with it, targets from quests',()=>{
  assert.equal(siegeCardModel(fresh(44,{})),null);
- const g=fresh(44);const m=siegeCardModel(g);assert.ok(m);assert.equal(m.view.builds.length,5);
+ const g=fresh(44);const m=siegeCardModel(g);assert.ok(m);assert.equal(m.view.builds.length,DEVICE_KINDS.length);
  for(const b of m.view.builds){assert.ok(b.cost.wood>0);assert.ok(b.crewMin>=2);assert.equal(typeof b.issue,'string','closed or short of goods: the reason is named');assert.ok(['sound','strained','failing','collapsed'].includes(b.state));}
  wealthy(g);const shop=building(g,'workshop',g.campOf(0).x+6,g.campOf(0).z+6,0);const v=siegeView(g);assert.equal(v.workshop,shop.id);assert.equal(v.builds.find(b=>b.kind==='ram').issue,null);
  const u=people(g)[0];u.packAnimal={id:g.id(),hp:4,maxHp:4,scale:1,species:'horse',hunger:0};assert.equal(siegeView(g).candidates.find(c=>c.id===u.id)?.issue,null);
