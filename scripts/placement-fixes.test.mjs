@@ -6,7 +6,7 @@ import {plazaQuarterTurns,nearestAnchor,facesPlaza} from '../src/scene/placement
 import {carvedVariantFor,variantSpec} from '../src/scene/buildingStyleMap.ts';
 import {presetSkin} from '../src/scene/civSkin.ts';
 import {CIV_IDS,CIVS} from '../src/scene/civStyles.ts';
-import {partBounds} from '../src/scene/buildingParts.ts';
+import {specBounds,partBounds} from '../src/scene/buildingParts.ts';
 const plane=(gx,gz)=>(x,z)=>10+gx*x+gz*z;
 test('slope: flat and gentle ground is fine, a cliff is refused, bigger footprints tolerate more fall',()=>{
   assert.equal(siteSlopeIssue(plane(0,0),'hut',0,0,5.4,5.2),null);
@@ -51,15 +51,13 @@ test('heraldry: two villages of the SAME civ and colour build different houses (
 test('hut: every civ at every early age is a readable hut - dark framed door at person scale, a wall, an overhanging roof mass, 2.2 m or more tall',()=>{
   for(const civ of CIV_IDS)for(const era of[0,1]){
     const spec=variantSpec(carvedVariantFor({worldSeed:3,type:'hut',id:4,era,footprint:{w:5.4,d:5.2},settlementSeed:0,skin:presetSkin(civ)})),L=`${civ} era${era}`;
-    const lum=h=>{const n=parseInt(h.slice(1),16);return .2126*(n>>16&255)+.7152*(n>>8&255)+.0722*(n&255);};
-    const mats=Object.entries(spec.materials).filter(([k])=>/\.(wall2|accent|trim|roof|cloth)$/.test(k)).sort((a,b)=>lum(a[1].hex)-lum(b[1].hex));
-    const doors=spec.parts.filter(p=>p.shape==='box'&&p.size[1]>=1&&p.size[1]<=2.3&&p.size[0]>=.6&&p.size[0]<=1.25&&p.size[2]<=.16&&p.lod>=1);
-    assert.ok(doors.length>0,L+' has a mid-distance door opening');
-    assert.ok(doors.some(p=>p.mat===mats[0][0]),L+' door opening is the darkest tone of its palette');
-    let top=0,maxZ=-1e9;for(const p of spec.parts){const q=partBounds(p);top=Math.max(top,q.maxY);if(p.lod>=1&&Math.abs(q.maxX-q.minX)<1.3)maxZ=Math.max(maxZ,q.maxZ);}
-    assert.ok(top>=2.2,L+` is person-scale tall (${top.toFixed(2)})`);
-    const roofy=spec.parts.filter(p=>/\.roof$/.test(p.mat)&&p.lod>=1);assert.ok(roofy.length>0||['sandrill','tigrane'].includes(civ),L+' has a roof mass (rock-cut flat roof and mud dome excepted)');
-    assert.ok(doors.every(p=>p.pos[2]>=-.1),L+' door is on the +Z (entry) face');
+    // the rebuilt huts are free triangles: the open doorway is the dark room behind it, the roof is what covers the walls
+    const mid=spec.tier(1),dark=mid.find(p=>p.mat==='recess');assert.ok(dark,L+' has a mid-distance door opening');
+    assert.ok(dark.size[1]>=1.45&&dark.pos[1]<1.4,L+` door is person high (${dark.size[1].toFixed(2)})`);
+    const door=spec.entry;assert.ok(door&&door.z>0&&door.width>=.8,L+' door is on the +Z (entry) face');
+    const b=specBounds(spec);assert.ok(b.maxY>=2.2,L+` is person-scale tall (${b.maxY.toFixed(2)})`);
+    const roof=mid.filter(p=>/thatch|turf|bark|hide|felt|reed|earth|fur/.test(p.mat)).sort((x,y)=>y.size[0]*y.size[2]-x.size[0]*x.size[2])[0];
+    assert.ok(roof&&roof.pos[1]+roof.size[1]>=1.6&&roof.size[0]*roof.size[2]>6,L+' has a roof mass');
   }
 });
 test('hut: the shared door helper gives every family dwelling a dark opening with a frame',async()=>{
