@@ -1,0 +1,47 @@
+typecheck	ok
+probe-2002-14-archipelago.test.mjs	FAILED
+probe-2002-14-archipelago.test.mjs	TAP version 13
+probe-2001-14-continents.test.mjs	FAILED
+probe-2001-14-continents.test.mjs	TAP version 13
+probe-2002-14-continents.test.mjs	FAILED
+probe-2002-14-continents.test.mjs	TAP version 13
+probe-2001-14-archipelago.test.mjs	FAILED
+probe-2001-14-archipelago.test.mjs	TAP version 13
+probe-2001-14-island.test.mjs	FAILED
+probe-2001-14-island.test.mjs	TAP version 13
+probe-2001-14-island.test.mjs	# not ok P 0.0 0 [Deed] First Fire: Keep a finished hearth burning.
+probe-2001-14-island.test.mjs	# 0.4 1 Brorurora began raising a new settlement
+probe-2001-14-island.test.mjs	# 0.5 2 Bugai began raising a new settlement
+probe-2001-14-island.test.mjs	# 1.0 0 New quest: Found a second settlement
+probe-2001-14-island.test.mjs	# 3.3 0 A dry year. Fields away from water will bear less
+probe-2001-14-island.test.mjs	# 3.7 1 Brorurora raises an outpost by a far seam
+probe-2001-14-island.test.mjs	# 7.3 0 A dry year. Fields away from water will bear less
+probe-2001-14-island.test.mjs	# 8.9 7 Naren raises an outpost by a far seam
+probe-2001-14-island.test.mjs	# 9.3 0 A dry year. Fields away from water will bear less
+probe-2001-14-island.test.mjs	# 11.2 5 Vonereth sends families over the water (the settlement is crowded; bad seasons have worn the land)
+probe-2001-14-island.test.mjs	# 11.3 5 Vonereth: 4 people put to sea to settle another shore
+probe-2001-14-island.test.mjs	# 12.1 5 Vonereth began raising a new settlement
+probe-2001-14-island.test.mjs	# 13.3 0 A dry year. Fields away from water will bear less
+probe-2001-14-island.test.mjs	# 13.9 0 Grukeg, Braleg and Khogareg · 3 set out to found a hearth as a chartered town · Clearing site · 1 resources remain
+probe-2001-14-island.test.mjs	# T0 y 14.0 pop 44 halls 2/2 split 9 why  voyages  rows  offers sea 0 land 1 ships 0 free 0 seeks true step ["store","rest","rest","feast","store","feast"] place 
+probe-2001-14-island.test.mjs	# T1 y 14.0 pop 21 halls 2 split 9 why {"nohall":8,"small":55,"council":5,"wood":57,"food":155} voyages  rows {"no-reachable-water":8,"partner-known":12,"no-hull-materials":3,"hull-pending":46} offers sea 0 land 3 ships 0 free 0 seeks true step ["pact","dig","pact","gift","feast","store"] place {"x":-20,"z":-64,"why":"good soil and wild food and game, 152 m away"}
+probe-2001-14-island.test.mjs	# T2 y 14.0 pop 33 halls 2 split 9 why {"nohall":9,"small":68,"food":168,"wood":16,"council":19} voyages  rows {"water-preparing":65,"no-reachable-water":1,"partner-known":17,"hull-pending":50} offers sea 0 land 2 ships 0 free 0 seeks true step ["pact","rest","tools","gift","store","dig"] place {"x":86,"z":94,"why":"tin and fish, 152 m away"}
+probe-2001-14-island.test.mjs	# T4 y 14.0 pop 47 halls 2 split 8 why {"wood":72,"food":174,"cooldown":1,"council":17} voyages  rows {"no-builder":1,"hull-pending":65} offers sea 0 land 1 ships 0 free 0 seeks true step ["settle","dig","dig","feast","arm","arm"] place {"x":134.13857716666678,"z":48,"why":"gold and wild food and game, 152 m away"}
+probe-2001-14-island.test.mjs	# T5 y 14.0 pop 52 halls 47/2 split 8 why {"cooldown":101,"wood":21,"food":2,"council":62} voyages complete:surveyed complete:surveyed complete:danger complete:legs complete:surveyed rows {"water-preparing":3,"no-builder":1,"hull-pending":2,"no-provisions":2,"no-hull-materials":10,"no-frontier":3} offers sea 0 land 0 ships 3 free 1 seeks true step ["take","build","till","build","craft","build"] place 
+probe-2001-14-island.test.mjs	# T6 y 14.0 pop 46 halls 2 split 7 why {"cooldown":16,"food":98,"wood":38,"council":14} voyages complete:surveyed rows {"water-preparing":5,"no-builder":1,"hull-pending":20,"no-provisions":9,"no-crew":2,"no-frontier":4} offers sea 0 land 1 ships 1 free 1 seeks true step ["pact","gift","craft","build","house","feast"] place {"x":47.99999999999999,"z":14.189723333336872,"why":"copper and wild food and game, 387 m away"}
+probe-2001-14-island.test.mjs	# T7 y 14.0 pop 29 halls 2 split 10 why {"cooldown":16,"food":82,"wood":3,"council":5} voyages commission:no-hull-materials rows {"water-preparing":1,"no-builder":2,"no-hull-materials":24} offers sea 0 land 1 ships 0 free 0 seeks true step ["arm","settle","gift","arm"] place {"x":159.4680342697407,"z":44.10424081802822,"why":"gold and wild food and game, 240 m away"}
+probe-2001-14-island.test.mjs	# Subtest: x
+probe-2001-14-island.test.mjs	ok 1 - x
+probe-2001-14-island.test.mjs	  ---
+probe-2001-14-island.test.mjs	  duration_ms: 656324.180376
+probe-2001-14-island.test.mjs	  type: 'test'
+probe-2001-14-island.test.mjs	  ...
+probe-2001-14-island.test.mjs	1..1
+probe-2001-14-island.test.mjs	# tests 1
+probe-2001-14-island.test.mjs	# suites 0
+probe-2001-14-island.test.mjs	# pass 1
+probe-2001-14-island.test.mjs	# fail 0
+probe-2001-14-island.test.mjs	# cancelled 0
+probe-2001-14-island.test.mjs	# skipped 0
+probe-2001-14-island.test.mjs	# todo 0
+probe-2001-14-island.test.mjs	# duration_ms 656508.692846
