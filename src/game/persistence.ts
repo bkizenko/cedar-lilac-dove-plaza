@@ -68,7 +68,8 @@ import{validObservedClaims}from'./frontiers';
 import{dropStaleJourneys,validObservedSettlements}from'./settlementKnowledge';
 import{validPracticalHelpers}from'./practicalHelpers';
 import{validTradeIntelState}from'./tradeIntel';
-import{validFibreState}from'./fibre';
+import{FIBRE_RULES,validFibreState}from'./fibre';
+import{hasTaskCommitment}from'./workCommitments';
 import {validScoutProvisions} from './scoutProvisions';
 import {validProductionPractice} from './productionPractice';
 import {validOrders} from './batchOrders';
@@ -438,6 +439,29 @@ function restoreProductionLinks(s:GameState){
   }
 }
 
+/** Recover the worker's physical load when an older snapshot omitted the optional fibre ledger. */
+function restoreOrphanFibreWork(s:GameState){
+  if(s.fibre!==undefined)return;
+  for(const worker of s.units){
+    const work=worker.fibreWork;
+    if(!work||!Number.isSafeInteger(work.patchId)||work.patchId<=0||work.patchId>=s.nextId||
+       !['outbound','harvesting','returning'].includes(work.phase)||!num(work.progress)||
+       work.progress<0||work.progress>FIBRE_RULES.harvestSeconds||
+       (work.target!==FIBRE_RULES.fibreTripBase&&work.target!==FIBRE_RULES.fibreTripWithBasket)||
+       ![0,FIBRE_RULES.batch,FIBRE_RULES.fibreTripWithBasket].includes(work.loaded)||
+       work.loaded>work.target||work.loaded!==(worker.itemCargo?.plantFibre??0)||
+       work.phase==='returning'&&work.loaded===0||work.paused!==undefined&&typeof work.paused!=='boolean')continue;
+    delete worker.fibreWork;
+    // Fibre uses Hold internally while carrying. Preserve explicit and higher-priority duties.
+    if(!work.paused&&worker.hp>0&&worker.type==='worker'&&worker.order==='hold'&&
+       !worker.stationOnArrival&&!worker.standingGuard&&!worker.emergency&&!worker.demobilizing&&
+       !worker.recalled&&!worker.escortId&&!worker.buildOrder&&!hasTaskCommitment(worker)){
+      worker.order=work.loaded>0?'return':'idle';
+      worker.workReason=work.loaded>0?'Bringing carried fibre to storage':'Fibre source record unavailable';
+    }
+  }
+}
+
 function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[][]) {
   if (!obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)) fail("!obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)");
   if(raw.cargoVersion!==undefined&&raw.cargoVersion!==1)fail("raw.cargoVersion!==undefined&&raw.cargoVersion!==1");
@@ -537,6 +561,7 @@ function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[
   if(!validTradeIntelState(s))fail("validTradeIntelState");
   if(Array.isArray(s.tribes))trimOrigins(s.tribes);
   if(Array.isArray(s.units))dropStaleJourneys(s.units,s);
+  if(!strict)restoreOrphanFibreWork(s);
   if(!validFibreState(s))fail("validFibreState");
   if(!strict)restoreProductionLinks(s);
   if(!validProductionState(s))fail("validProductionState");
