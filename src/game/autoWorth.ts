@@ -19,6 +19,7 @@ import {hearthBacklog} from './cerealProcessing';
 import {buildingCost} from './construction';
 import {BUILDINGS} from './constants';
 import {sharedAuto} from './autoScope';
+import {breadHands,roomForMore} from './mind/outlook';
 export const WORTH={/** seconds between looks at the larder */look:5,/** the span the coming and going of food is judged over, in seasons */span:.5,/** food that must be left when the hands are back, seconds */floor:25,
  /** one gatherer feeds this many at the least and at the most */feedsLeast:.6,feedsMost:4,/** how long lent hands count before the larder itself shows them */lent:40,/** a cook's time for four meals: water, fuel, the pot, carrying */mealWork:45,/** work of getting a log, a stone, seconds */log:3,rock:6} as const;
 export type Larder={/** seconds of ready food */reserve:number;/** what the store gains each second, in seconds of food: -1 when nothing comes in, 0 when it holds steady */trend:number;/** grown hands at food now */foodHands:number;hands:number;/** mouths one of them feeds */feeds:number;starving:number;until:number;phase:number;/** seconds of food in the house that only wants cooking */raw:number;/** hands the fires need to feed everybody */cooks:number};
@@ -48,6 +49,13 @@ export function spares(g:Game,team:number,hands=1,seconds=60):boolean{
  if(L.starving>=.2)return false;
  return L.reserve+seconds*(Math.min(.5,L.trend)-(hands+lent)*L.feeds)>=WORTH.floor;
 }
+/** Has bread all the hands it needs? With a year's food in the house and no hunger to be seen, another hunter or fisher is worth less than a log or a stone. The people keep as many at food
+ *  as the look ahead asks for (mind/ahead.ts) and everybody else is free: thousands of meals used to rot in store while half the village still went out for more. */
+export function breadSeenTo(g:Game,team:number):boolean{
+ const share=breadHands(g,team);if(share===undefined||!roomForMore(g,team))return false;const L=larderOf(g,team);
+ return L.starving<=0&&L.reserve>=seasonSafeSeconds(g)&&L.foodHands>=Math.ceil(share*L.hands);
+}
+const seasonSafeSeconds=(g:Game)=>Math.max(450,seasonSecondsOf(g.state)*.75);
 /** Food enough for a season lies in the house and only waits for a fire. */
 export const cookingOnly=(g:Game,team:number)=>{const L=larderOf(g,team);return L.raw>=seasonSecondsOf(g.state)&&L.cooks>0;};
 /** Hands just sent off: the larder will not show their absence for a while, so the next question counts them. */

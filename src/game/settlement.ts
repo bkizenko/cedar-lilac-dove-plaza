@@ -1,7 +1,7 @@
 import {roomForMore} from './mind/outlook';
 import {facePlaces} from './rockFace';
 import {beginCrewCount,endCrewCount,onceAStep,peopleByTeam} from './practiceBuilderRegistry';
-import {mayLeave,spares} from './autoWorth';
+import {mayLeave,spares,breadSeenTo} from './autoWorth';
 import {entryMastery,skillAptitude,type SkillId} from './skills';
 import {workerAuto,localFoodCrew} from './settlements/localPolicy';
 import {labourPriorities,stoneShort} from './autoLabour';
@@ -719,8 +719,7 @@ export class WorkBoard {
       if (!t.alive || t.id === 3) continue;
       const list: Task[] = [], reserve=reserveSeconds(g,t.id),phase=calendar(g).phase,
         outlookUrgency=outlookFoodUrgency(g,t.id), // BF2: the player's Auto work fills winter stores from summer on (null otherwise)
-        foodUrgency = Math.max(reserve<90 ? 320 : reserve < 240 ? 180 : 80, outlookUrgency??0, backfillUrgency(g,t.id)??0);
-      const shared=sharedAuto(g,t.id);
+        shared=sharedAuto(g,t.id), foodUrgency = shared&&breadSeenTo(g,t.id) ? 20 : Math.max(reserve<90 ? 320 : reserve < 240 ? 180 : 80, outlookUrgency??0, backfillUrgency(g,t.id)??0);
       const buildings = g.state.buildings.filter((b) => b.team === t.id && b.hp > 0);
       // The player's residents can only eat fresh fish once it is cooked, smoked or dried; raw it is a 10% emergency
       // ration that makes people ill. Without such a site, or with more fish waiting than its cooks can keep up with,
@@ -1222,7 +1221,9 @@ export class WorkBoard {
         excuse(g,u);u.workCheckAt=0;this.assign(g,u);return true;
       };
       let counted=peopleCounted;
-      const search=u.huntOnly||g.state.laborPolicy==="hunt"?"hunt":u.jobLock&&u.job?u.job:reserve()<240||onceAStep(g,'outlook',u.team,()=>outlookFoodUrgency(g,u.team))!==null||backfillUrgency(g,u.team)!==null?"food":g.state.laborPolicy;
+      // bread is seen to: whoever finds nothing at hand looks for what is scarce instead of more game
+      const fed=!u.huntOnly&&!u.jobLock&&onceAStep(g,'bread',u.team,()=>breadSeenTo(g,u.team));
+      const search=fed?((t=>(t.stone||0)*2<(t.wood||0)||(t.stone||0)<20?"stone":"wood")(g.tribe(u.team))):u.huntOnly||g.state.laborPolicy==="hunt"?"hunt":u.jobLock&&u.job?u.job:reserve()<240||onceAStep(g,'outlook',u.team,()=>outlookFoodUrgency(g,u.team))!==null||backfillUrgency(g,u.team)!==null?"food":g.state.laborPolicy;
       const coldStay=!!coldHs&&reserve()>=240; // COLD2: no searching unknown ground in the coldest weeks while the larder is safe
       if(u.team===0&&!coldStay&&["wood","food","hunt","stone"].includes(search||"")&&!(["food","hunt"].includes(search||"")&&g.tribe(u.team).food>=foodTarget())&&(!occupied||search==="wood"||search==="stone"||(["food","hunt"].includes(search||"")&&reserve()<240))&&!unsafe&&u.carry===0) {
         const foodSearch=["food","hunt"].includes(search||"");
