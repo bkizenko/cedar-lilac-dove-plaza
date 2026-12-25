@@ -16,7 +16,9 @@ export function FightOverlay({engine}:{engine:Engine|null}){
    if(!drawn&&t-last<200)return;last=t; // peace: look five times a second
    try{
     const g=engine.game,s=g.state;
-    drawn=marks.draw(s.units,s.projectiles??[],s.time,u=>u.team===0?FIGHT_COLOURS.own:!g.visibleAt(u.x,u.z)?null:g.isFoe(0,u.team)?FIGHT_COLOURS.foe:FIGHT_COLOURS.other)+(s.projectiles?.length??0);
+    drawn=marks.draw(s.units,s.projectiles??[],s.time,u=>u.team===0?FIGHT_COLOURS.own:!g.visibleAt(u.x,u.z)?null:g.isFoe(0,u.team)?FIGHT_COLOURS.foe:FIGHT_COLOURS.other,
+     // An armed enemy in sight wears red from the first moment, not only once blows fall.
+     u=>u.team!==0&&u.militia!==false&&(u.team===3||u.militia===true||u.type!=='worker')&&g.isFoe(0,u.team)&&g.visibleAt(u.x,u.z))+(s.projectiles?.length??0);
    }catch{drawn=0;marks.clear();}
   };
   id=requestAnimationFrame(frame);return ()=>cancelAnimationFrame(id);

@@ -74,9 +74,10 @@ export function joinPlayer(g:Game,team:number,people:Unit[],via:'migrant'|'refug
 }
 
 /** The decision put to the player when a people lands: a realm report with options when state.realm exists, otherwise a banner. */
-export function announceArrival(g:Game,team:number,kind:ArrivalKind){
+const DRIVEN={hunger:'Hunger drove them from home',war:'They lost a war at home',crowding:'Their land was full',riches:'They have heard this land is rich'} as const;
+export function announceArrival(g:Game,team:number,kind:ArrivalKind,why?:keyof typeof DRIVEN,ruin?:string){
  const t=g.tribe(team),b=ARRIVAL_BEHAVIOURS[kind],def=ARRIVAL_DEFS[kind],hall=hallOf(g,team)??g.campOf(team);
- const text=`${t.name} have landed: ${def.label.toLowerCase()}, ${def.behaviour}. You may ${def.options}.`;
+ const text=`${t.name} have landed: ${def.label.toLowerCase()}, ${def.behaviour}.${why?` ${DRIVEN[why]}.`:''}${ruin?` They build beside the ruins of ${ruin}.`:''} You may ${def.options}.`;
  const row=fileReport(g,{scope:{kind:'realm'},severity:'decision',cause:`civs:arrival:${team}`,text,jump:{x:hall.x,z:hall.z},options:b.options.map(o=>({id:o.id,label:o.label})),expiresAt:g.state.time+BEHAVIOUR_RULES.offerSeconds});
  g.banner(t.name+" have founded a new civilization",9);
  lifeEvent(g,0,text,hall.x,hall.z);

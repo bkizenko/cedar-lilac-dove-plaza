@@ -4,6 +4,7 @@ import {isDependent} from './settlement';
 import {unitCombatRole,formationOf} from './combatDoctrine';
 import {UNITS} from './constants';
 import {cryCue} from './fightCues';
+import {byHand,handOf} from './fighterHands';
 import {rollicking} from './raiderMob';
 
 /** People run when it matters, for as long as they have the breath: to a fight, out of one, home from danger, over the last metres of a charge.
@@ -28,6 +29,7 @@ export function urge(g:Game,u:Unit):boolean{
  const now=g.state.time,had=urged.get(u)??0;urged.set(u,Math.min(now+R.urgeAhead,(had>now&&had<=now+R.urgeAhead?had:now)+R.urgeSeconds));return true;
 }
 function wants(g:Game,u:Unit):boolean{
+ if(byHand(g,u))return !!handOf(u)!.run; // the player's own fighter runs when the player says so, on the same breath
  if((urged.get(u)??0)>g.state.time&&(urged.get(u)??0)<=g.state.time+R.urgeAhead&&!u.boat&&!u.prisoner)return true;
  if(u.boat||u.haulage||u.prisoner||u.hullRecovery||u.escortId!==undefined)return false;
  if(u.rout)return true;

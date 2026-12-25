@@ -102,7 +102,7 @@ test('skill, armour, a second company and the dials reach the real fight, one si
  const m=setup({...side('spearman',8),armour:true,skill:3,back:{type:'archer',count:5}},side('spearman',8),{dials}),[a]=m.a,[b]=m.b;
  assert.equal(m.a.length,13);assert.ok(middle(m.a.slice(8))<middle(m.a.slice(0,8))-4,'the second company stands behind');
  assert.equal(a.maxHp,2*b.maxHp);assert.equal(a.dmg,b.dmg/2);assert.equal(a.speed,b.speed*1.5);assert.equal(a.combatXP,54);assert.equal(m.g.state.armor.assets.length,13);
- assert.deepEqual(tuningOf(m.g,0),{nerve:3,chase:2,charge:1.5,run:1.2});assert.deepEqual(tuningOf(m.g,2),{nerve:1,chase:1,charge:1,run:1});
+ assert.deepEqual(tuningOf(m.g,0),{nerve:3,chase:2,charge:1.5,run:1.2,company:48});assert.deepEqual(tuningOf(m.g,2),{nerve:1,chase:1,charge:1,run:1,company:48});
  assert.deepEqual(tuningOf(arenaField(),0),tuningOf(m.g,2),'another field is untouched');
 });
 test('plain dials change nothing at all',()=>{

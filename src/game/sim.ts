@@ -101,7 +101,7 @@ import {FLINT_WORDS,flintGround,flintOpen,placeFlint,tickFlint} from './flint';i
 import {serveBatchOrders} from './batchOrders';
 import {enableSkillModel,advanceSkillDay,gatherSkillStep,personSkillCard,villageSkillCard,recordPractice} from './skillRuntime';
 import {bracedFront,mountedApproach,skirmishStep,strikeRecovery} from './combatSpacing';
-import {ranksCover,enableCombatDoctrine,assignFormation,combatMatchup,noteMatchup,tickFormations,formationPace,formingPoint} from './combatDoctrine';
+import {ranksCover,enableCombatDoctrine,assignCompanies,combatMatchup,noteMatchup,tickFormations,formationPace,formingPoint} from './combatDoctrine';
 import {gamePrestigeView,gamePrestigeRivals,tickPrestigeEvidence} from './prestigeGame';
 import type {WaterReach} from './waterReach';
 import { tickGoatSearchOrders, searchSpecies, goatSearchTarget, captureGoatFromSearch, finishGoatSearch, goatSearchPen, visibleGoatsForPen } from './animalOrders';
@@ -244,6 +244,8 @@ import {fieldProductionSummary} from "./productionReport";
 import {explicitArmedOrder,raiseAttackAlarm,tickVillageDefense,soundDefenseHorn,resetDefenseMobilization,activeRaider} from "./defense";
 import {standDownMilitia,demobilizationAI,approachFallbackBarracks,hasCivilianReturn,civilianWorkEligible} from './demobilization';
 import {tickSquads} from './squads';
+import {stepField} from './fieldStep';
+import {guardTurns} from './fighterHands';
 import {tickFocusMode} from './focusModes';
 import {tickLighting,isLit} from './lighting';
 import {completeWeaponKit,readyWeapon,nearStores,armEligible,armFromStock,weaponStockTotal,rememberArmingCall,armingCallStatus,tickArmingCall} from './armingCall';
@@ -321,6 +323,7 @@ import {runningPace} from './combatTuning';
 import {runPace,windedBlow} from './running';
 import {blowCue,downCue,swingCue,tickFightCues} from './fightCues';
 import {strikeSide} from './strike';
+import {coverOf} from './siege/devices';
 import {mobAim,mobPace} from './raiderMob';
 import {inBand,noticeMeters,strikesPast,waitsBehind,RANK_RULES} from './ranks';
 import {strayPoint,strayHits} from './archery';
@@ -445,6 +448,9 @@ const struckAt=new WeakMap<Unit,{b:Building;at:number}>();
 const ARROW_SPEED=26;
 export class Game {
   testMode = false;
+  /** A field with only soldiers on it (/?sandbox=battle): the fighting rules run, village life does not. Never saved, never set in a village. */
+  fieldOnly = false;
+  private fieldTurn = 0;
   revealMap = false;
   state: GameState;
   // Runtime diagnostics are deliberately outside saved game state.
@@ -1391,7 +1397,7 @@ export class Game {
   }
 
   solidBuilding(b: Building) {
-    return b.hp > 0 && !pendingSitePreparation(b) && !b.plannedCost && !(b.type === "gate" && b.gateOpen) && !["trainingGround", "threshingFloor", "trench", "moat", "farm", "pen", "quarry", "dock", "bridge", "lumber", "grove", "cairn", "cornerstone", "snare", "vineyard"].includes(b.type);
+    return b.hp > 0 && !pendingSitePreparation(b) && !b.plannedCost && !(b.type === "gate" && b.gateOpen) && !b.crossing && !["trainingGround", "threshingFloor", "trench", "moat", "farm", "pen", "quarry", "dock", "bridge", "lumber", "grove", "cairn", "cornerstone", "snare", "vineyard"].includes(b.type);
   }
 
   /** The terrain-only walk raster for rows iz0..iz1-1 into `out`, at the current sea level, cuts and decks (buildings are rasterized afterwards). Shared by rebuildWalk and the tide warm-up. */
@@ -2350,7 +2356,7 @@ export class Game {
   }
 
   slotOffsets(units: Unit[], x: number, z: number, raiding = false) {
-    const formed = assignFormation(this, units, x, z, raiding);
+    const formed = assignCompanies(this, units, x, z, undefined, false, raiding);
     if (formed) return formed;
     const line =
       units.length >= 4 && units.every((u) => u.type !== "worker" && u.type !== "leader");
@@ -5101,10 +5107,10 @@ export class Game {
             direct = false;
             break;
           }
-        // A straight line over a steep face is not a route: ask the slope-weighted search so people go around the hill.
+        // A straight line over a steep face, or one that climbs most of the way, is not a route: ask the slope-weighted search so people go around the hill.
         if(direct&&straightOnly)direct=true;else if(direct&&fineGround&&distance>8){const sc=this.state.forces?carrierSlopeGrid(this,u,WALK):walkSlopeGrid(this,WALK),cw=this.world.size/WALK;
-          for(let i=1;i<samples;i++){const px=u.x+((tx-u.x)*i)/samples,pz=u.z+((tz-u.z)*i)/samples,ix=Math.floor((px+this.world.size/2)/cw),iz=Math.floor((pz+this.world.size/2)/cw);
-            if(ix>=0&&iz>=0&&ix<WALK&&iz<WALK&&sc[iz*WALK+ix]>=4){direct=false;break;}}}
+          for(let i=1,hard=0;i<samples;i++){const px=u.x+((tx-u.x)*i)/samples,pz=u.z+((tz-u.z)*i)/samples,ix=Math.floor((px+this.world.size/2)/cw),iz=Math.floor((pz+this.world.size/2)/cw);
+            if(ix>=0&&iz>=0&&ix<WALK&&iz<WALK){const s=sc[iz*WALK+ix];if(s>=2&&(s>=4||(hard+=s-1)>samples*.35)){direct=false;break;}}}}
       }
       let points = [{ x: tx, z: tz }],
         failed = false, nearestEnd = false;
@@ -5933,8 +5939,10 @@ export class Game {
     if(this.state.wonders?.length)dmg*=wonderDefenceFactor(this.state,target.team,target.x,target.z);
     if(source&&source.range<8)dmg*=windedBlow(this,source);
     if(target.kind==='unit'&&source&&this.state.combatDoctrine?.counters)dmg*=source.range<8?BATTLE_RULES.fightPace:['gun','artillery'].includes(unitCombatRole(source))?BATTLE_RULES.shotPace:Math.hypot(source.x-target.x,source.z-target.z)>BATTLE_RULES.armsLength?BATTLE_RULES.arrowPace:BATTLE_RULES.fightPace;
+    if(target.kind==='unit'&&source&&source.range>=8&&this.state.siege?.devices.length)dmg*=1-coverOf(this,target);
     if(target.kind==='unit')dmg=armorCombatDamage(this,target,dmg);
     if(target.kind==='unit'&&target.team!==3){dmg/=combatDefence(target);}
+    if(target.kind==='unit'&&source&&target.team===0)dmg*=guardTurns(this,target,source);
     if(target.kind==='unit'&&source)dmg*=shieldTurns(this,target,strikeSide(target,source)==='front')*(source.range<8?ranksCover(this,target):1);
     if(target.kind==='unit'&&attackerTeam===0&&isRivalTeam(target.team)&&source?.contactAttackTargetId!==target.id&&dmg>=target.hp&&acceptPrisonerSurrender(this,target,attackerTeam).accepted)return;
     // A runner who is caught gives up rather than die, whoever caught them.
@@ -6138,7 +6146,7 @@ export class Game {
         if(tactic){tactic.anchor={x:t.x,z:t.z};this.invalidateRoute(u);}
       } else if (this.steer(u, dt)||tactic&&this.crowdedArrival(u)) {
         u.attackDestination = null;
-        u.order = tactic?"hold":"idle";
+        u.order = tactic||u.host!==undefined?"hold":"idle";
         if(tactic){delete u.playerTactical;u.stationOnArrival=true;u.workReason="At attack-move destination — holding";}
       }
     }
@@ -6223,6 +6231,8 @@ export class Game {
       if(d<=reach) {
         u.facing = Math.atan2(t.x - u.x, t.z - u.z);
         u.stride += dt * 10;
+        // Every arrow has its own mark: whoever is now the easiest to hit and hurt, not whoever came into sight first.
+        if(u.cd<=0&&u.range>=8&&t.kind==='unit'&&unitCombatRole(u)!=='artillery'&&tactic?.mode!=='focus'&&u.contactAttackTargetId===undefined){const other=this.acquireTarget(u,reach-.6,tactic?.ignoredTarget);if(other?.kind==='unit'&&other!==t){u.target=other;this.invalidateRoute(u);return;}}
         if (u.cd <= 0) {
           u.cd = strikeRecovery(this,u,t);
           if (u.type === "archer" || u.type === "ranger") this.fireArrow(u, t);
@@ -6267,7 +6277,9 @@ export class Game {
       }
       return;
     }
-    if (u.order === "hold") return;
+    if (u.order === "hold") {if(fighter(u)&&u.team!==3)this.combatAI(u,dt);return;} // whoever holds a place still strikes and shoots from it
+    // On the advance they keep their ranks and look out as far as their weapon reaches, by the same rule as the player's people.
+    if (u.order === "attackmove" && u.team !== 3 && fighter(u)) { this.combatAI(u, dt); return; }
     if (u.order === "attack" && u.target && u.target.hp > 0) {
       this.combatAI(u, dt);
       return;
@@ -6634,7 +6646,7 @@ export class Game {
     reviewMaking(this,team);
     reviewRivalToolUpkeep(this,team);
     reviewRivalSocietyActivity(this,team,reserveSeconds(this,team));
-    dispatchRivalBarter(this,team);
+    dispatchRivalBarter(this,team,true);
     developRivalCrossings(this,team);
     rebalanceRivalLabor(this,team);
     developRivalResources(this,team);
@@ -7054,6 +7066,24 @@ export class Game {
     }
   }
 
+  /** Routes are needed per second of the world's time and per person, not per frame: four a tick left a village of 300 at 16x standing in its fields. */
+  beginFieldRoutes(sdt:number){
+    const walkers=this.state.units.length;this.navBudget=Math.min(NAV_LIMIT,Math.max(4,Math.round(walkers*sdt*NAV_PER_PERSON_SECOND)));this.directBudget=Math.max(48,Math.round(walkers*sdt*.5));
+    this.navLate=0;for(const [id,since] of this.navWaiting)if(since>this.state.time||this.state.time-since>60)this.navWaiting.delete(id);else if(this.state.time-since>=NAV_PATIENCE)this.navLate++;
+    this.navHeld=Math.min(this.navLate,Math.floor(this.navBudget*.75));
+  }
+  /** Everyone alive takes their turn, with the same shared look-ups as in a village. */
+  eachFieldActor(act:(u:Unit)=>void){
+    beginPrisonerGuardQueries(this);beginBuildingQueries(this);beginDefenseNeighbors(this);beginSharedRoutes(this);this.workBoard.beginResidentTurns();
+    // Who strikes first changes from tick to tick, so that neither side always has the first blow.
+    const turn=(this.fieldTurn^=1)?[...this.state.units].reverse():this.state.units;
+    try{for(const u of turn){
+      if(u.hp<=0)continue;u.shelterId=undefined;u.vx=0;u.vz=0;
+      if(u.stuckT>=5)recoverGroundedActor(this,u);
+      try{act(u);}catch(error){this.reportSimulationError(`unit ${u.id}`,error);}finally{updateDefenseNeighbors(this,u);}
+    }}finally{this.workBoard.endResidentTurns();endPrisonerGuardQueries(this);endBuildingQueries(this);endDefenseNeighbors(this);endSharedRoutes(this);}
+  }
+
   private stepSlice(dt:number,phaseProfile?:SimulationPhaseProfile){
     const phases=phaseProfile?.begin();
     beginFoodDemandTick(this);
@@ -7064,13 +7094,11 @@ export class Game {
     phases?.mark('navigation');
     if (this.state.walkDirty) this.rebuildWalk();
 
+    if(this.fieldOnly){try{stepField(this,sdt);}catch(error){this.reportSimulationError('field',error);}}
     phases?.mark('geography');
-    advanceGeographicInfluence(this);
-    if (sdt > 0) {
-      // Routes are needed per second of the world's time and per person, not per frame: four a tick left a village of 300 at 16x standing in its fields.
-      const walkers=this.state.units.length;this.navBudget=Math.min(NAV_LIMIT,Math.max(4,Math.round(walkers*sdt*NAV_PER_PERSON_SECOND)));this.directBudget=Math.max(48,Math.round(walkers*sdt*.5));
-      this.navLate=0;for(const [id,since] of this.navWaiting)if(since>this.state.time||this.state.time-since>60)this.navWaiting.delete(id);else if(this.state.time-since>=NAV_PATIENCE)this.navLate++;
-      this.navHeld=Math.min(this.navLate,Math.floor(this.navBudget*.75));
+    if(!this.fieldOnly)advanceGeographicInfluence(this);
+    if (sdt > 0 && !this.fieldOnly) {
+      this.beginFieldRoutes(sdt);
       try {
         beginSettlementDemographics(this);
         this.state.time += sdt;

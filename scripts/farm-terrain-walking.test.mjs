@@ -8,7 +8,7 @@ import {riparianSoilBonus,RIPARIAN_SOIL_RULES} from '../src/game/ecology.ts';
 import {fieldStage} from '../src/game/fieldLook.ts';
 import {SIM_CALENDAR_RULES} from '../src/game/calendarPacing.ts';
 import {findPath} from '../src/game/navigation.ts';
-import {WALK_SLOPE_COST,walkSlopeClass,climbPace,climbFatigueRate} from '../src/game/slopeTiers.ts';
+import {WALK_SLOPE_COST,walkSlopeClass,climbPace,loadedClimb,climbFatigueRate} from '../src/game/slopeTiers.ts';
 import {foundationLevel,foundationBoxes} from '../src/game/siteFoundation.ts';
 import {insideField,fieldClearingTest} from '../src/game/fieldClearing.ts';
 
@@ -65,9 +65,10 @@ test('routing: with slope costs A* walks around a steep ridge instead of over it
 
 test('climbing: uphill is slower and tires; level ground is exactly 1 with no fatigue; steep descent is careful',()=>{
  assert.equal(climbPace(0),1);assert.equal(climbFatigueRate(0),0);assert.equal(climbFatigueRate(.1),0);
- assert.ok(climbPace(.2)<1&&climbPace(.5)<climbPace(.2)&&climbPace(1.5)>=.35);
+ assert.ok(climbPace(.2)<1&&climbPace(.5)<climbPace(.2)&&climbPace(1.5)>=.2);
  assert.ok(climbFatigueRate(.6)>climbFatigueRate(.3)&&climbFatigueRate(.3)>0);
- assert.equal(climbPace(-.2),1);assert.ok(climbPace(-1)<1);
+ assert.ok(climbPace(-.05)>1.15&&climbPace(-.05)<1.25,'a gentle descent is the quickest walking');assert.ok(Math.abs(climbPace(-.1)-1)<1e-9);assert.ok(climbPace(-.3)<.6&&climbPace(-1)<climbPace(-.3)+1e-9);
+ assert.ok(Math.abs(climbPace(.1)-Math.exp(-.35))<1e-9,'Tobler against level ground');assert.ok(loadedClimb(.2,1)<1&&loadedClimb(.2,1)<loadedClimb(.05,1)&&loadedClimb(-.2,1)===1&&loadedClimb(.2,0)===1);
 });
 
 test('foundations: a building raised on its own legs stands on its highest contact so its legs reach the lower ground',()=>{
