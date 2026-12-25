@@ -14,6 +14,7 @@ export function companyMates(g:Game,u:Unit):Unit[]{
 /** A click on a soldier takes the whole company. A click on one of the company already in hand takes that one alone, and once more lets go. With shift a company joins or leaves the rest. */
 export function clickCompany(g:Game,u:Unit,additive:boolean):number[]|null{
  if(u.team!==0||!fighter(u))return null;const mates=companyMates(g,u);if(mates.length<2)return null;
+ if(g.fieldOnly&&!additive)return mates.map(o=>o.id); // in a battle the company is the piece: a click never picks it apart
  const now=g.selectedUnits(),ids=mates.map(o=>o.id),inHand=new Set(now.map(o=>o.id)),all=ids.every(i=>inHand.has(i));
  if(additive)return all?now.filter(o=>!ids.includes(o.id)).map(o=>o.id):[...new Set([...inHand,...ids])];
  if(now.length===1&&now[0]===u)return [];

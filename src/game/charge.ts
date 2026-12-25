@@ -17,6 +17,7 @@ export const CHARGE_RULES={/** those running at us are felt this near */sight:17
 const R=CHARGE_RULES;
 /** How much of their nerve this second of a charge at them costs, before practice and character. */
 export function dreadOf(g:Game,u:Unit):number{
+ if(u.withdraw||u.rout)return 0; // already on the way: it is those who must stand and wait that it breaks
  let on=0,ours=strength(u),horse=0,worst=1;
  eachNear(g,u.x,u.z,R.sight,(o,d)=>{
   if(o===u||!fighter(o)||isLeaving(o))return;

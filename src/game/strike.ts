@@ -1,3 +1,4 @@
+import {BATTLE_RULES} from './battleRules';
 import type {Game} from './sim';
 import type {Building,Unit} from './types';
 import {roleOfType,type StrikeFacts} from './combatCounters';
@@ -5,7 +6,6 @@ import {isLeaving} from './battleState';
 import {tuningOf} from './combatTuning';
 import {atTip,backing,braced,covered as covering} from './heldRanks';
 import {horseWeight} from './horseKinds';
-import {BATTLE_RULES} from './battleRules';
 export {BATTLE_RULES} from './battleRules';
 
 const R=BATTLE_RULES;
@@ -46,7 +46,7 @@ export function strikeFacts(g:Game,a:Unit,t:Unit):StrikeFacts{
  });
  const cavalry=roleOfType(a.type)==='mounted';let covered=false;
  if(a.range>=8)eachNear(g,a.x,a.z,R.coverMeters,(u,d)=>{if(!covered&&u.team===a.team&&u.range<8&&(u.militia||u.type!=='worker')&&!u.prisoner&&!isLeaving(u)&&d>.5&&((u.x-a.x)*(t.x-a.x)+(u.z-a.z)*(t.z-a.z))/(d*(distance||1))>.5&&d<distance)covered=true;});
- return {covered,backed:a.range<8?backing(g,a):0,shoulders:covering(g,t),tip:a.range<8&&atTip(g,a),rush:!cavalry&&a.range<8&&moment(a).run>=R.rushRun&&!braced(g,t),side:strikeSide(t,a),height:a.y-t.y,distance,packed,around,charge:cavalry&&moment(a).run>=R.chargeRun,weight:tuningOf(g,a.team).charge*horseWeight(a)};
+ return {covered,backed:a.range<8?backing(g,a):0,shoulders:covering(g,t),tip:a.range<8&&atTip(g,a),rush:!cavalry&&a.range<8&&moment(a).run>=R.rushRun&&!braced(g,t),side:t.withdraw?.by==='order'&&!t.rout&&strikeSide(t,a)==='rear'?'front':strikeSide(t,a)/* going back in order, their shields are to the enemy */,height:a.y-t.y,distance,packed,around,charge:cavalry&&moment(a).run>=R.chargeRun,weight:tuningOf(g,a.team).charge*horseWeight(a)};
 }
 export const hot=new WeakMap<Game,number>();
 /** Struck so that no surgeon helps: set round one blow by whatever deals it (a cannon ball). */

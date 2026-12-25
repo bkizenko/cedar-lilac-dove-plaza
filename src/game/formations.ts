@@ -9,8 +9,8 @@ export const FORMATION_PROFILES:Record<FormationKind,FormationProfile>={
  line:{name:'Line',spacing:2,ranks:2,offense:1,takenMelee:1,takenRanged:1,takenMounted:.95,pace:1,floor:.25},
  wedge:{name:'Wedge',spacing:2.2,ranks:6,offense:1.25,takenMelee:1,takenRanged:1.1,takenMounted:1,pace:.9,floor:.2},
  shieldWall:{name:'Shield wall',spacing:1.6,ranks:3,offense:1,takenMelee:.72,takenRanged:.5,takenMounted:.75,pace:.68,floor:.3},
- loose:{name:'Open order',spacing:3.6,ranks:3,offense:.85,takenMelee:1.35,takenRanged:.7,takenMounted:1.2,pace:1.22,floor:.45},
- column:{name:'Column',spacing:1.7,ranks:12,offense:.75,takenMelee:1.3,takenRanged:1.25,takenMounted:1.45,pace:1.3,floor:.3},
+ loose:{name:'Open order',spacing:3.6,ranks:3,offense:.85,takenMelee:1.35,takenRanged:.7,takenMounted:1.2,pace:1.35,floor:.45},
+ column:{name:'Column',spacing:1.7,ranks:12,offense:.75,takenMelee:1.3,takenRanged:1.25,takenMounted:1.45,pace:1.4,floor:.3},
 };
 export const FORMATION_RULES={version:1,maximumGroups:24,maximumMembers:48,minimumMembers:4,tickSeconds:1,commanderRadiusMeters:14,commanderCohesion:.18,veteranXp:60,veteranCohesion:.08,startMorale:.8,casualtyMorale:.07,wavering:.25,minimumSpacingMeters:1.45,shooterGapMeters:4} as const;
 /** One word for the player: how fast people in this shape march. */

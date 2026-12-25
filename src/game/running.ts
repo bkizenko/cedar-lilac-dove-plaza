@@ -7,6 +7,7 @@ import {cryCue} from './fightCues';
 import {byHand,handOf} from './fighterHands';
 import {rollicking} from './raiderMob';
 import {hurried} from './looseBody';
+import {stageOf} from './company/breaking';
 
 /** People run when it matters, for as long as they have the breath: to a fight, out of one, home from danger, over the last metres of a charge.
  * The same for every people. Breath is never saved: everyone wakes from a load rested. */
@@ -45,6 +46,7 @@ function wants(g:Game,u:Unit):boolean{
  if(rollicking(g,u))return true;
  const t=u.target,d=t?Math.hypot(t.x-u.x,t.z-u.z):Infinity,gr=formationOf(g,u),ranks=!!gr&&gr.kind!=='loose'&&gr.cohesion>.35&&!u.emergency,close=gr?.kind==='shieldWall'?R.wallMeters:R.ranksMeters;
  if(hurried(g,u))return true;
+ if((u.order==='attack'||u.order==='attackmove')&&u.range<8&&stageOf(u)!=='steady')return false; // a wavering company does not charge
  if(u.order==='attack'&&t?.kind==='unit'&&t.team!==u.team){
   if(u.range>=8)return d>u.range+(u.emergency?0:2)&&(!!u.emergency||d<u.range+R.chargeMeters);
   return d>u.range+1&&(u.emergency?d>R.hurryMeters:d<(ranks?close:R.chargeMeters));

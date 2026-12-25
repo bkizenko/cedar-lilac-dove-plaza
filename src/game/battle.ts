@@ -26,6 +26,8 @@ import {newAdvanceTactic} from './playerTactical';
 import {tuningOf} from './combatTuning';
 import {noticeMeters} from './ranks';
 import {placeOf} from './heldRanks';
+import {opposite} from './lineOfBattle';
+import {tickBreaking} from './company/breaking';
 import {dreadOf,pushFeeling,rideAgain} from './charge';
 import {tellTwice} from './looseBody';
 import {withdrawSocietyRaid} from './rivalActivity';
@@ -77,8 +79,10 @@ export function shouldLookAgain(g:Game,u:Unit){
 /** Nobody chases runners across the country: bands that lead themselves let them go, and so does a company told to attack. Riders keep on longer.
  * A man clicked by the player is still followed. Those who stop to breathe near a company are taken. */
 export function tooFarToChase(g:Game,u:Unit,t:Unit|Building):boolean{
- if(t.kind!=='unit'||!isRouted(t)||u.team===0&&(!u.assault||t.order!=='move'))return false;
- const d=dist(u,t);
+ if(t.kind!=='unit')return false;const d=dist(u,t);
+ // People on foot do not catch people on foot who go back in order: a few steps, and they let them go.
+ if(t.withdraw&&!t.rout&&unitCombatRole(u)!=='mounted'&&u.range<8&&d>u.range+1.2&&g.state.time-t.withdraw.since>4)return true;
+ if(!isRouted(t)||u.team===0&&(!u.assault||t.order!=='move'))return false;
  return d>(unitCombatRole(u)==='mounted'?R.rideDownMeters:R.pursuitOfRouted)*Math.max(1,tuningOf(g,u.team).chase)||d>u.range+1.5&&g.state.time-(t.rout?.since??g.state.time)>(unitCombatRole(u)==='mounted'?R.rideDownSeconds:R.chaseSeconds)*tuningOf(g,u.team).chase;
 }
 /** A free place beside the foe when a friend already stands in the straight way. */
@@ -127,7 +131,7 @@ const DREAD_METERS=14,DREAD=.022;
 const causes=new WeakMap<Unit,Cause>(),WHY:Record<keyof Cause,string>={fell:'Too many fell',odds:'Outnumbered',behind:'Attacked from behind',hurt:'Badly hurt',ran:'Others ran',dread:'Terrified',charge:'They could not face the charge',driven:'Driven back'};
 const whyBroken=(c:Cause)=>WHY[(Object.keys(WHY) as (keyof Cause)[]).reduce((a,b)=>c[b]>c[a]?b:a)];
 /** People who plainly outnumber the enemy, friends coming up included, do not run: only the badly hurt do, or those hopelessly outmatched in arms. */
-function holdsTheField(g:Game,u:Unit){
+export function holdsTheField(g:Game,u:Unit){
  if(u.hp<u.maxHp*R.spentHp)return false;let n=1,m=0,us=strength(u),them=0;
  eachNear(g,u.x,u.z,R.sightMeters,o=>{if(o===u||!fighter(o)&&o.order!=='attack'||isLeaving(o))return;if(o.team===u.team){n++;us+=strength(o);}else if(g.isFoe(u.team,o.team)){m++;them+=Math.min(R.mostOne,strength(o));}}); // nobody runs from one man, however strong
  return n>m&&them<us*R.hopelessArms;
@@ -163,6 +167,7 @@ function reviewNerve(g:Game,dt:number){
   const group=formationOf(g,u),aura=auraOver(g,u);
   fear/=1+R.veteranStep*combatLevel(u);if(u.discipline)fear*=1-.4*u.discipline;if(group)fear*=1-.3*group.cohesion;if(group?.commanderId!==undefined||aura){fear*=.85;heart+=.015*dt;}if(aura)fear*=1-Math.min(.5,aura.morale+(contact&&u.order!=='move'?aura.steady:0));
   if(u.frontierArrival)fear/=1+R.raiderHeart*frontierClan(u).courage; // some clans are far harder to shake than others
+  if(u.withdraw?.by==='order')fear*=.4; // called back, not beaten
   if(leads(g,u))fear*=R.leader;else if(u.type==='worker')fear*=R.levy;
   if(!homes.has(u.team))homes.set(u.team,ownHomes(g,u.team));
   if(homes.get(u.team)!.some(h=>dist(h,u)<45))fear*=R.homeGround;
@@ -223,6 +228,9 @@ function endRout(g:Game,u:Unit){
  u.stationOnArrival=u.team===0&&fighter(u)?true:undefined;u.order=u.team===0?'hold':'idle';u.workReason='Rallied — ready again';
  if(u.withdraw){u.order='move';u.tx=u.withdraw.x;u.tz=u.withdraw.z;u.withdraw.since=g.state.time;u.workReason='Falling back';}
  else if(u.hp<u.maxHp*.2&&!u.seaRaid&&!u.societyMissionId){u.workReason=withdrawFighters(g,[u],'judged')?'Badly hurt — going home':'Badly hurt — resting';return;}
+ // Whoever takes heart again goes back to the company, if it is still in the fight he ran from.
+ const ids=u.team===0?formationOf(g,u)?.memberIds:undefined,mate=ids&&g.state.units.find(o=>o!==u&&ids.includes(o.id)&&o.assault&&!o.rout&&!o.withdraw);
+ if(mate?.assault){u.assault={...mate.assault};u.order='attackmove';u.tx=mate.assault.x;u.tz=mate.assault.z;u.attackDestination={x:u.tx,z:u.tz};u.workReason='Back into the fight';}
  if(u.team===0)tell(g,'Your fighters have rallied.');
 }
 function routAI(g:Game,u:Unit,dt:number){
@@ -293,11 +301,15 @@ function bodiesOf(g:Game,list:readonly Unit[]):Unit[][]{
 }
 /** Send fighters at a foe, a building or a place, to fight on until told otherwise or broken. */
 export function orderAssault(g:Game,units:readonly Unit[],target:Unit|Building|Point){
- const list=units.filter(u=>fighter(u)&&!isRouted(u)&&!isDependent(g,u)),thing='kind' in target?target as Unit|Building:null;tellTwice(g,list,target.x,target.z);const slots=bodiesOf(g,list).flatMap(b=>g.slotOffsets([...b],target.x,target.z).map((o,i)=>[b[i],o] as const)),place=new Map(slots);
+ const list=units.filter(u=>fighter(u)&&!isRouted(u)&&!isDependent(g,u)),thing='kind' in target?target as Unit|Building:null;tellTwice(g,list,target.x,target.z);
+ // Horse and foot are bodies of their own; against people each body goes for whoever stands opposite, not all for one spot.
+ const horse=list.filter(u=>unitCombatRole(u)==='mounted'),bodies=horse.length>=4&&horse.length<list.length?[...bodiesOf(g,list.filter(u=>unitCombatRole(u)!=='mounted')),...bodiesOf(g,horse)]:bodiesOf(g,list),
+  aims=thing?.kind==='building'?bodies.map(()=>target as Point):opposite(g,bodies,target),aim=new Map<Unit,Point>(),place=new Map<Unit,Point>();
+ bodies.forEach((b,k)=>{const at=aims[k];g.slotOffsets([...b],at.x,at.z).forEach((o,i)=>{aim.set(b[i],at);place.set(b[i],{x:at.x+o.ox,z:at.z+o.oz});});});
  list.forEach(u=>{
   g.interruptMission(u);delete u.standingGuard;
-  u.assault={x:target.x,z:target.z,...(thing?.kind==='building'?{town:thing.team}:{})};
-  u.pillage=-1;u.node=null;u.stationOnArrival=u.team===0?true:undefined;u.attackDestination={x:target.x+place.get(u)!.ox,z:target.z+place.get(u)!.oz};
+  u.assault={x:aim.get(u)!.x,z:aim.get(u)!.z,...(thing?.kind==='building'?{town:thing.team}:{})};
+  u.pillage=-1;u.node=null;u.stationOnArrival=u.team===0?true:undefined;u.attackDestination={...place.get(u)!};
   u.target=thing;u.order=thing?'attack':'attackmove';u.tx=u.attackDestination.x;u.tz=u.attackDestination.z;u.workReason='Attacking';g.invalidateRoute(u);
  });
  return list.length;
@@ -324,6 +336,7 @@ const hostKeys={has:(u:Unit)=>hosts.has(u)&&!hosts.get(u)!.broken,get:(u:Unit)=>
 export function marchAsHost(g:Game,units:readonly Unit[],goal:Point,join?:Unit,keep=false){
  const old=join&&hosts.get(join),h:Host=old&&!old.broken?old:{key:'h'+g.id(),team:units[0]?.team??0,raised:0,goal:{x:goal.x,z:goal.z},...(keep?{keep}:{})};h.raised+=units.length;for(const u of units)hosts.set(u,h);
 }
+export const inHost=(u:Unit)=>hosts.has(u)&&!hosts.get(u)!.broken;
 export function dismissHost(units:readonly Unit[]){for(const u of units)hosts.delete(u);}
 /** This one's host has given the day up. */
 export const hostBroken=(u:Unit)=>!!hosts.get(u)?.broken;
@@ -458,12 +471,13 @@ export function tickBattle(g:Game,dt:number){
  const first=!hot.has(g),warm=t-(hot.get(g)??-1e9)<R.hotSeconds;
  if(first)hot.set(g,g.state.units.some(u=>u.nerve!==undefined||u.rout)?t:-1e9);
  if(!warm&&!g.state.units.some(u=>u.nerve!==undefined||u.rout)){fallen.delete(g);return;}
- reviewNerve(g,acc);groupMorale(g);
+ reviewNerve(g,acc);tickBreaking(g);groupMorale(g);
 }
 /** Plain reading for the panels. */
 /** Turning away from someone who is striking at you: a few slow steps with your back half open. Friends still fighting them, or ranks that hold, make it easier. */
 export function breakingAway(g:Game,u:Unit):number{
  if(u.order!=='move'||u.rout||u.range>=8&&!u.withdraw||!fighter(u))return 1;
+ if(u.withdraw&&g.state.time-u.withdraw.since>R.breakSeconds)return 1; // the first steps are the hard ones; being struck again does not hold them there
  const m=moments.get(u);if(!m||g.state.time-Math.max(m.hurtAt,m.blowAt)>R.breakSeconds)return 1;
  let foe=false,cover=false;
  eachNear(g,u.x,u.z,R.breakMeters,o=>{

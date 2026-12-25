@@ -1,3 +1,4 @@
+import {companiesOf,opposite} from './lineOfBattle';
 import type {Game} from './sim';
 import type {Unit} from './types';
 import {eachNear,moments} from './strike';
@@ -41,6 +42,7 @@ export function commandHost(g:Game,host:string,here:readonly Unit[],odds:number,
  p.at=now;if(near<4&&p.met===Infinity)p.met=now;
  if(!p.sorted&&near<42){p.sorted=true;if(near>10)keepBack();}
 
+ let aims:Map<Unit,Point>|undefined;
  // The front: shoot while it pays, pin until the wing is round, then go in together.
  const wing=here.filter(u=>p!.wing.has(u.id)),front=foot.filter(u=>!p!.wing.has(u.id)&&!p!.reserve.has(u.id)),reach=Math.max(12,...bows.map(u=>u.range));
  const struck=here.some(u=>{const m=moments.get(u);return !!m&&!p!.wing.has(u.id)&&now-m.hurtAt<2&&near<C.close;}),round=wing.length>0&&p.goal!==null&&now-p.wingAt<R.wingSeconds;
@@ -52,7 +54,7 @@ export function commandHost(g:Game,host:string,here:readonly Unit[],odds:number,
   if(p.phase==='close'&&!round&&near<pin)p.phase='all';
  }
  // Told to attack, everyone picks the best foe in sight and stays at it: the same order the player gives.
- if(p.phase==='all')for(const u of [...front,...bows])goAt(g,u,them);
+ if(p.phase==='all')for(const u of [...front,...bows])goAt(g,u,facing(u));
  for(const u of front){
   if(p.phase==='shoot'&&near<reach+1.5||p.phase==='close'&&round&&near<pin)set(u,'wait',u.x,u.z);else tasks.delete(u);
  }
@@ -85,7 +87,9 @@ export function commandHost(g:Game,host:string,here:readonly Unit[],odds:number,
   else kept.forEach((u,i)=>set(u,'back',line.x-fx*R.reserveBack+fz*(i-(kept.length-1)/2)*1.8,line.z-fz*R.reserveBack-fx*(i-(kept.length-1)/2)*1.8));
  }
  function set(u:Unit,kind:Task['kind'],x:number,z:number){const old=tasks.get(u);tasks.set(u,kind==='wait'&&old?.kind==='wait'?{...old,at:now}:{kind,x,z,at:now});}
- function send(u:Unit){goAt(g,u,them);}
+ function send(u:Unit){goAt(g,u,facing(u));}
+ /** Each company goes for whoever stands opposite. */
+ function facing(u:Unit){if(!aims){aims=new Map();const bodies=companiesOf(g,here);opposite(g,bodies,them).forEach((at,i)=>{for(const o of bodies[i])aims!.set(o,at);});}return aims.get(u)??them;}
  function way(side:1|-1):Point|null{
   const wide=foes.map(f=>across(f)*side).sort((a,b)=>b-a)[Math.floor(foes.length*.06)]??0;
   for(const out of [C.wingOut,C.wingOut-5,C.wingOut+7]){const x=them.x+fz*side*(wide+out)+fx*3,z=them.z-fx*side*(wide+out)+fz*3;
