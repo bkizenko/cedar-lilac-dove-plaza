@@ -91,6 +91,7 @@ export function dress(i:DressInput):Outfit{
  if(woman&&w.trunk[0]==='trunk'&&!w.trunk.includes('chestwrap'))w.trunk.push('chestwrap');const bare=w.trunk[0]==='trunk';const body=[...(bare?[]:['neck']),...w.trunk.filter(t=>t!=='neck2'),...w.lower,...(w.arms?[w.arms]:[]),'hands'];
  let legs:string|null=w.legs;if(shoes==='tallboot'||shoes==='wraps')legs=legs==='calves'?null:legs;else if(shoes==='boot'&&legs==='calves')legs=null;if(legs)body.push(legs);
  P.push(...body,...head,shoes==='bare'?'feet':'shoes:'+shoes);if(belt&&!bare)P.push('belt:'+belt);else if(belt&&bare&&w.lower.length)P.push('belt:'+(belt==='wide'?'wide':'cord'));if(mantle&&mantle!=='poncho'&&!P.includes('mantle:poncho'))P.push('mantle:'+mantle);
+ if(i.type==='archer'||i.type==='ranger')P.push('quiver');
  if(role==='smith')P.push('apron:bib');else if(woman&&g&&!a&&i.age>0&&(role==='farmer'||role==='worker')&&n%3===0&&!bare)P.push('apron');
  const near=[...P];if(!child&&g)for(const j of ind.jewel){const k:string=j==='earspool'?'earring':j;if(k!=='browband'&&!(a&&(k==='collar'||k==='beads'||k==='amulet'||k==='shells'||k==='brooch'))&&(rich||i.age>0||k==='beads'||k==='shells'||k==='amulet'||k==='anklet'))near.push('jewel:'+k);}
  if(role==='ruler'&&!near.some(p=>p==='jewel:torc'||p==='jewel:collar'))near.push(i.age<1?'jewel:shells':'jewel:torc');
