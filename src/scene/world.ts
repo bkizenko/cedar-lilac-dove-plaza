@@ -149,6 +149,7 @@ import {carvedVariantFor,variantSpec,carvedBuildingSpec} from './buildingStyleMa
 import {buildCarvedMesh} from './carvedMesh';
 import {buildingGroundSupports} from './buildingGrounding';
 import * as THREE from "three";
+import {arrowShape} from './arrowShape';
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
@@ -696,11 +697,10 @@ export class WorldView {
     this.ghost = new THREE.Group();
     this.scene.add(this.ghost,this.ghostFoot);
 
-    const arrowGeo = new THREE.ConeGeometry(0.08, 0.55, 5);
-    arrowGeo.rotateX(Math.PI / 2);
+    const arrowGeo = arrowShape();
     this.arrows = new THREE.InstancedMesh(
       arrowGeo,
-      new THREE.MeshStandardMaterial({ color: "#3a2a14", roughness: 0.6 }),
+      new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide }),
       240,
     );
     this.arrows.count = 0;

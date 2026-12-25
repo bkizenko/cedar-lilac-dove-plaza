@@ -2,7 +2,7 @@ import {compressedStaticFile,containedRegularFile,readRetainedText,retainedEncod
 // A production snapshot: no file watcher or hot reload can interrupt a village.
 import {createServer} from 'node:http';
 import {Readable} from 'node:stream';
-import {readFileSync,statSync,existsSync,realpathSync,createReadStream} from 'node:fs';
+import {writeFileSync,readFileSync,statSync,existsSync,realpathSync,createReadStream} from 'node:fs';
 import {resolve,sep,extname} from 'node:path';
 import {pathToFileURL} from 'node:url';
 export function staticPath(root,url){
@@ -16,6 +16,11 @@ export function createPlayServer(root,app){
     try{
       const url=new URL(req.url||'/','http://127.0.0.1');
       if(url.pathname==='/__hearthwild_health'){res.writeHead(200,{'content-type':'application/json','cache-control':'no-store'});res.end(JSON.stringify({service:'hearthwild-play',release:root.split(sep).pop()}));return;}
+      if(url.pathname==='/__hearthwild_buttons'&&req.method==='POST'){ // which buttons the owner uses: counts only, kept beside the releases on this computer
+        let text='';for await(const part of req){text+=part;if(text.length>4e5){res.writeHead(413);res.end();return;}}
+        try{const counts=JSON.parse(text);if(!counts||typeof counts!=='object'||Array.isArray(counts))throw 0;writeFileSync(resolve(root,'..','button-use.json'),JSON.stringify(counts,null,1));res.writeHead(204);}catch{res.writeHead(400);}
+        res.end();return;
+      }
       const file=staticPath(resolve(root,'static'),url.href);
       if(file&&existsSync(file)&&containedRegularFile(resolve(root,'static'),file)){
         if(!['GET','HEAD'].includes(req.method)){res.writeHead(405);res.end();return;}
