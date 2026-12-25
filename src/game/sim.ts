@@ -254,7 +254,7 @@ import {explicitArmedOrder,raiseAttackAlarm,tickVillageDefense,soundDefenseHorn,
 import {standDownMilitia,demobilizationAI,approachFallbackBarracks,hasCivilianReturn,civilianWorkEligible} from './demobilization';
 import {tickSquads} from './squads';
 import {stepField} from './fieldStep';
-import {guardTurns} from './fighterHands';
+import {guardTurns,handForce,noticeShare} from './fighterHands';
 import {tickFocusMode} from './focusModes';
 import {tickLighting,isLit} from './lighting';
 import {completeWeaponKit,readyWeapon,nearStores,armEligible,armFromStock,weaponStockTotal,rememberArmingCall,armingCallStatus,tickArmingCall} from './armingCall';
@@ -337,7 +337,7 @@ import {strikeSide} from './strike';
 import {coverOf} from './siege/devices';
 import {mobAim,mobPace} from './raiderMob';
 import {inBand,noticeMeters,strikesPast,waitsBehind,RANK_RULES} from './ranks';
-import {strayPoint,launch,flyOn,setWay} from './archery';
+import {strayPoint,launch,freeFlight,flyOn,setWay} from './archery';
 import {AIM_RULES,noteShot,wearyArms} from './arms/aim';
 import {strikeFriend} from './arms/friendly';
 import {spendArrow,layArrow,dropQuiver,towerArrow,tickFallenArrows} from './arms/quiver';
@@ -5973,6 +5973,7 @@ export class Game {
       // Cheap range/liveness rejects first: nearly every unit is out of range, and the predicates below are pure.
       const d = (o.x - u.x) ** 2 + (o.z - u.z) ** 2;
       if (!(d < bd) || o.hp <= 0 || o.team === u.team || o.id===ignoredTarget) continue;
+      {const k=noticeShare(o);if(k<1&&d>(radius*k)**2)continue;} // someone who goes crouched is noticed late
       if (
         (o.envoy?.kind === "peace" && o.envoy.team === u.team) || contactYieldingTo(this,o,u.team) || isSocietyPeaceMessengerFor(this,o,u.team) || !missionMayTargetCivilian(this,u,o) || peacefulTraderFor(this,o,u.team) ||
         o.shelterId ||
@@ -6040,7 +6041,7 @@ export class Game {
     if(source?.townGoal==='prisoners'&&target.kind==='unit'&&target.type==='worker'&&!target.militia){acceptPrisonerSurrender(this,target,attackerTeam,true);return;}
     if(target.team===0&&attackerTeam!==0)dmg*=difficulty(this).damage;
     if(this.state.wonders?.length)dmg*=wonderDefenceFactor(this.state,target.team,target.x,target.z);
-    if(source&&source.range<8)dmg*=windedBlow(this,source);
+    if(source&&source.range<8)dmg*=windedBlow(this,source)*handForce(source);
     if(target.kind==='unit'&&source&&this.state.combatDoctrine?.counters)dmg*=source.range<8?BATTLE_RULES.fightPace:['gun','artillery'].includes(unitCombatRole(source))?BATTLE_RULES.shotPace:Math.hypot(source.x-target.x,source.z-target.z)>BATTLE_RULES.armsLength?BATTLE_RULES.arrowPace:BATTLE_RULES.fightPace;
     if(target.kind==='unit'&&source&&source.range>=8&&this.state.siege?.devices.length)dmg*=1-coverOf(this,target);
     if(target.kind==='unit')dmg=armorCombatDamage(this,target,dmg);
@@ -6107,14 +6108,15 @@ export class Game {
     }
   }
 
-  fireArrow(from: Unit | Building, to: Unit | Building) {
-    if(!to||to.hp<=0||to.team===from.team)return;
-    if(from.kind==='unit'&&!(to.kind==='building'?missionMayTargetBuilding(this,from,to):missionMayTargetCivilian(this,from,to)))return;
+  /** aimed: sent by the player's own eye, with or without somebody meant; share is what the draw of the bow gives it. */
+  fireArrow(from: Unit | Building, to: Unit | Building | null, aimed?:{tx:number;ty:number;tz:number;vx:number;vy:number;vz:number;life:number;y:number;share:number}) {
+    if(!to&&!aimed||to&&(to.hp<=0||to.team===from.team))return;
+    if(to&&from.kind==='unit'&&!(to.kind==='building'?missionMayTargetBuilding(this,from,to):missionMayTargetCivilian(this,from,to)))return;
     if(from.kind==='unit'&&(from.type==='archer'||from.type==='ranger')&&!spendArrow(from))return;
     const stones=from.kind==='building'&&!towerArrow(this,from);
-    const releaseY=(from.kind==='building'?towerProjectileBase(this,from):from.y)+(from.kind==='building'?towerProjectileHeight(from):1.4);
-    const {blocks,ox,oz,risk,...flight}=launch(this,from,to,releaseY);
-    const arrowMatchup=combatMatchup(this,from,to);noteMatchup(this,arrowMatchup,from.kind==='unit'?from.team:undefined);
+    const releaseY=aimed?.y??(from.kind==='building'?towerProjectileBase(this,from):from.y)+(from.kind==='building'?towerProjectileHeight(from):1.4);
+    const {blocks,ox,oz,risk,...flight}=aimed?freeFlight(this,from,aimed):launch(this,from,to!,releaseY);
+    const arrowMatchup=to?combatMatchup(this,from,to):{multiplier:1,reasons:[]};if(to)noteMatchup(this,arrowMatchup,from.kind==='unit'?from.team:undefined);
     const p: Projectile = {
       x: from.x,
       y: releaseY,
@@ -6124,12 +6126,12 @@ export class Game {
       attackerId:from.id,...(from.kind==='unit'?{conflictIntent:from.conflictIntent}:{}),
       speed: ARROW_SPEED,
       meant: arrowMatchup.multiplier,
-      dmg: ("dmg" in from ? from.dmg * predisposition(from).fighting * predisposition(from).strength * combatPractice(from) * armsBlow(from) : stones?4:8) * this.dmgMul(from.team, from.x, from.z) * arrowMatchup.multiplier,
+      dmg: ("dmg" in from ? from.dmg * predisposition(from).fighting * predisposition(from).strength * combatPractice(from) * armsBlow(from) : stones?4:8) * this.dmgMul(from.team, from.x, from.z) * arrowMatchup.multiplier * (aimed?.share??1),
       team: from.team,
     };
     if(from.kind==="unit"){from.combatXP=Math.min(150,(from.combatXP||0)+.2);learnArms(this,from,'bow',ARMS_RULES.arrow);from.cd*=1+AIM_RULES.slower*wearyArms(this,from);noteShot(this,from);}
     this.state.projectiles.push(p);setWay(p,{blocks,ox,oz,risk});
-    if (from.kind==="building"&&(from.team === 0 || to.team === 0)) this.onSfx("bow",from); // a bowman is heard as he looses
+    if (from.kind==="building"&&(from.team === 0 || to?.team === 0)) this.onSfx("bow",from); // a bowman is heard as he looses
     // Room for the volleys of two large companies: dropping older arrows made half a volley vanish.
     if (this.state.projectiles.length > 480)
       this.state.projectiles.splice(0, this.state.projectiles.length - 480);
