@@ -1,0 +1,153 @@
+typecheck	ok
+wall-gang.test.mjs	ok	# pass 6
+foragers.test.mjs	FAILED
+foragers.test.mjs	not ok 3 - people walk to the fish run, dry the catch there and carry it home; a rival does the same
+foragers.test.mjs	  ---
+foragers.test.mjs	  duration_ms: 38803.527108
+foragers.test.mjs	  type: 'test'
+foragers.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/foragers.test.mjs:63:1'
+foragers.test.mjs	  failureType: 'testCodeFailure'
+foragers.test.mjs	  error: |-
+foragers.test.mjs	    The expression evaluated to a falsy value:
+foragers.test.mjs	    
+foragers.test.mjs	      assert.ok(peopleWay(g,t).now.fish>0)
+foragers.test.mjs	    
+foragers.test.mjs	  code: 'ERR_ASSERTION'
+foragers.test.mjs	  name: 'AssertionError'
+foragers.test.mjs	  expected: true
+foragers.test.mjs	  actual: false
+commons.test.mjs	ok	# pass 5
+tree-approach.test.mjs	ok	# pass 2
+bigger-taller.test.mjs	ok	# pass 26
+local-corridor.test.mjs	ok	# pass 6
+mind-town.test.mjs	ok	# pass 6
+traffic-bottlenecks.test.mjs	ok	# pass 6
+stalled-detour.test.mjs	ok	# pass 3
+solo-recall.test.mjs	ok	# pass 2
+battle.test.mjs	ok	# pass 12
+soldier-orders.test.mjs	ok	# pass 8
+town-auto.test.mjs	FAILED
+town-auto.test.mjs	not ok 4 - a live settlement decision from Reports dispatches a party once
+town-auto.test.mjs	  ---
+town-auto.test.mjs	  duration_ms: 1450.223508
+town-auto.test.mjs	  type: 'test'
+town-auto.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-auto.test.mjs:41:1'
+town-auto.test.mjs	  failureType: 'testCodeFailure'
+town-auto.test.mjs	  error: |-
+town-auto.test.mjs	    Expected values to be strictly equal:
+town-auto.test.mjs	    
+town-auto.test.mjs	    2 !== 3
+town-auto.test.mjs	    
+town-auto.test.mjs	  code: 'ERR_ASSERTION'
+town-auto.test.mjs	  name: 'AssertionError'
+town-auto.test.mjs	  expected: 3
+town-auto.test.mjs	  actual: 2
+town-purpose.test.mjs	ok	# pass 8
+save-always-opens.test.mjs	ok	# pass 15
+outpost-towns.test.mjs	ok	# pass 7
+sea-raiders.test.mjs	ok	# pass 3
+raider-settlement.test.mjs	ok	# pass 3
+town-production.test.mjs	ok	# pass 4
+society-decisions.test.mjs	ok	# pass 15
+road-and-shipwright.test.mjs	ok	# pass 10
+raider-bands.test.mjs	FAILED
+raider-bands.test.mjs	not ok 3 - a band sails to the second town, robs it, and what it learns goes home with it
+raider-bands.test.mjs	  ---
+raider-bands.test.mjs	  duration_ms: 7744.977446
+raider-bands.test.mjs	  type: 'test'
+raider-bands.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/raider-bands.test.mjs:37:1'
+raider-bands.test.mjs	  failureType: 'testCodeFailure'
+raider-bands.test.mjs	  error: 'a file of boats, 1.0 m wide'
+raider-bands.test.mjs	  code: 'ERR_ASSERTION'
+raider-bands.test.mjs	  name: 'AssertionError'
+raider-bands.test.mjs	  expected: true
+raider-bands.test.mjs	  actual: false
+raider-bands.test.mjs	  operator: '=='
+raider-bands.test.mjs	  stack: |-
+raider-bands.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/raider-bands.test.mjs:41:54
+raider-bands.test.mjs	    seeded (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/raider-bands.test.mjs:13:140)
+site-preparation.test.mjs	ok	# pass 9
+site-preparation-crews.test.mjs	ok	# pass 4
+trade-needs.test.mjs	ok	# pass 27
+rival-construction-clearance.test.mjs	ok	# pass 3
+town-walls.test.mjs	FAILED
+town-walls.test.mjs	not ok 1 - player: a raided town closes its wall on natural ground; its people pass the gates, raiders do not
+town-walls.test.mjs	  ---
+town-walls.test.mjs	  duration_ms: 81927.360845
+town-walls.test.mjs	  type: 'test'
+town-walls.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:38:39'
+town-walls.test.mjs	  failureType: 'testCodeFailure'
+town-walls.test.mjs	  error: 'walks out (-35.92140503503366,-36.051344113933965)'
+town-walls.test.mjs	  code: 'ERR_ASSERTION'
+town-walls.test.mjs	  name: 'AssertionError'
+town-walls.test.mjs	  expected: true
+town-walls.test.mjs	  actual: false
+town-walls.test.mjs	  operator: '=='
+town-walls.test.mjs	  stack: |-
+town-walls.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:51:9
+town-walls.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:7:225)
+town-walls.test.mjs	--
+town-walls.test.mjs	not ok 9 - siege: raiders sent at the hall break one way in through a finished wall
+town-walls.test.mjs	  ---
+town-walls.test.mjs	  duration_ms: 7424.180662
+town-walls.test.mjs	  type: 'test'
+town-walls.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:119:45'
+town-walls.test.mjs	  failureType: 'testCodeFailure'
+town-walls.test.mjs	  error: 'they break in'
+town-walls.test.mjs	  code: 'ERR_ASSERTION'
+town-walls.test.mjs	  name: 'AssertionError'
+town-walls.test.mjs	  expected: true
+town-walls.test.mjs	  actual: false
+town-walls.test.mjs	  operator: '=='
+town-walls.test.mjs	  stack: |-
+town-walls.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:128:9
+town-walls.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:7:225)
+town-walls.test.mjs	--
+town-walls.test.mjs	not ok 10 - siege: a rival army sent at the hall break one way in through a finished wall
+town-walls.test.mjs	  ---
+town-walls.test.mjs	  duration_ms: 8352.151501
+town-walls.test.mjs	  type: 'test'
+town-walls.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:119:45'
+town-walls.test.mjs	  failureType: 'testCodeFailure'
+town-walls.test.mjs	  error: 'they break in'
+town-walls.test.mjs	  code: 'ERR_ASSERTION'
+town-walls.test.mjs	  name: 'AssertionError'
+town-walls.test.mjs	  expected: true
+town-walls.test.mjs	  actual: false
+town-walls.test.mjs	  operator: '=='
+town-walls.test.mjs	  stack: |-
+town-walls.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:128:9
+town-walls.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:7:225)
+fam2-planting-stuck-sites.test.mjs	FAILED
+fam2-planting-stuck-sites.test.mjs	not ok 1 - FAM2 BT14-1: hungry spring, shared-routes Auto: a sowing crew works the unsown field instead of everyone foraging
+fam2-planting-stuck-sites.test.mjs	  ---
+fam2-planting-stuck-sites.test.mjs	  duration_ms: 5686.875778
+fam2-planting-stuck-sites.test.mjs	  type: 'test'
+fam2-planting-stuck-sites.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/fam2-planting-stuck-sites.test.mjs:28:1'
+fam2-planting-stuck-sites.test.mjs	  failureType: 'testCodeFailure'
+fam2-planting-stuck-sites.test.mjs	  error: 'a finished field exists'
+fam2-planting-stuck-sites.test.mjs	  code: 'ERR_ASSERTION'
+fam2-planting-stuck-sites.test.mjs	  name: 'AssertionError'
+fam2-planting-stuck-sites.test.mjs	  expected: true
+fam2-planting-stuck-sites.test.mjs	  actual: ~
+fam2-planting-stuck-sites.test.mjs	  operator: '=='
+fam2-planting-stuck-sites.test.mjs	  stack: |-
+fam2-planting-stuck-sites.test.mjs	    hungrySpring (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/fam2-planting-stuck-sites.test.mjs:23:83)
+fam2-planting-stuck-sites.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/fam2-planting-stuck-sites.test.mjs:29:19
+fam2-planting-stuck-sites.test.mjs	--
+fam2-planting-stuck-sites.test.mjs	not ok 3 - FAM2 BT14-8: a quarry stuck at build 0 is given up, materials return and its outcrop is skipped (shared-routes Auto)
+fam2-planting-stuck-sites.test.mjs	  ---
+fam2-planting-stuck-sites.test.mjs	  duration_ms: 1346.508821
+fam2-planting-stuck-sites.test.mjs	  type: 'test'
+fam2-planting-stuck-sites.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/fam2-planting-stuck-sites.test.mjs:37:1'
+fam2-planting-stuck-sites.test.mjs	  failureType: 'testCodeFailure'
+fam2-planting-stuck-sites.test.mjs	  error: 'an explored outcrop exists'
+fam2-planting-stuck-sites.test.mjs	  code: 'ERR_ASSERTION'
+fam2-planting-stuck-sites.test.mjs	  name: 'AssertionError'
+fam2-planting-stuck-sites.test.mjs	  expected: true
+fam2-planting-stuck-sites.test.mjs	  operator: '=='
+fam2-planting-stuck-sites.test.mjs	  stack: |-
+fam2-planting-stuck-sites.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/fam2-planting-stuck-sites.test.mjs:39:9
+fam2-planting-stuck-sites.test.mjs	    seeded (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/fam2-planting-stuck-sites.test.mjs:12:139)
+fam2-planting-stuck-sites.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/fam2-planting-stuck-sites.test.mjs:37:129)
+site-preparation-runtime.test.mjs	ok	# pass 9
