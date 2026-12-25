@@ -18,6 +18,7 @@ import {dutyOf} from '../src/game/guardDuty.ts';
 import {localFoodBalance} from '../src/game/settlements/economy.ts';
 import {stoneProgress} from '../src/game/stoneStages.ts';
 import {closestHall,SCOPE_RADIUS} from '../src/game/realm/hallGeometry.ts';
+import {buildingsIn} from '../src/game/realm/regions.ts';
 import {seededRandom} from './year100-witness.mjs';
 
 const workWindow=180;
@@ -28,6 +29,19 @@ export function localDeliveryHall(halls,actor){
  if(!actor||actor.hp<=0||actor.team!==0||actor.prisoner)return;
  const nearest=closestHall(halls,actor);
  if(nearest&&nearest.id===actor.homeHall&&Math.hypot(actor.x-nearest.x,actor.z-nearest.z)<=SCOPE_RADIUS)return nearest.id;
+}
+
+// Call once when the event arrives, before actors move or stores change hands.
+// A load carried across town boundaries is still real cargo, but it cannot
+// demonstrate that its carrier has resumed work for their own village.
+export function localDeliveryReceipt(g,halls,actor,e){
+ if(e.kind!=='cargo_delivered'||e.team!==0||!(e.amount>0)||!e.storeId||!actor||actor.id!==e.actorId)return;
+ if(actor.type!=='worker'||actor.militia||actor.emergency||actor.demobilizing||isDependent(g,actor))return;
+ const hall=localDeliveryHall(halls,actor);
+ if(hall===undefined)return;
+ const store=buildingsIn(g,{kind:'village',hallId:hall}).find(b=>b.id===e.storeId);
+ if(!store||!g.finished(store)||!['townhall','warehouse','cornerstone'].includes(store.type))return;
+ return {hall,storeId:store.id,storeType:store.type,actor:actor.id,at:e.timeSeconds,resource:e.resource,amount:e.amount};
 }
 
 export function productiveTowns(halls,adults,deliveries,now){
@@ -142,9 +156,8 @@ export function runDefenseGrowth({seed,out,wallSeconds,simSeconds,partial,resume
      assert.equal(e.sequence,expected++,'native journal lost an unobserved event');
      if(e.team!==0||e.kind!=='cargo_delivered'||e.actorId===undefined||e.amount<=0)continue;
      const actor=g.state.units.find(u=>u.id===e.actorId);
-     if(!actor||actor.type!=='worker'||actor.emergency||actor.demobilizing||isDependent(g,actor))continue;
-     const hall=localDeliveryHall(halls(),actor);
-     if(hall!==undefined)deliveries.push({hall,actor:e.actorId,at:e.timeSeconds,resource:e.resource,amount:e.amount});
+     const receipt=localDeliveryReceipt(g,halls(),actor,e);
+     if(receipt)deliveries.push(receipt);
     }
     assert.equal(expected,log.nextSequence,'native journal did not reach its advertised cursor');
     sequence=log.nextSequence-1;

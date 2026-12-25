@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {withdrawingRaider} from '../src/game/demobilization.ts';
 import {finishSeaRaid} from '../src/game/raiders.ts';
+import {localDeliveryReceipt} from './defense-grow.mjs';
 import {Game} from '../src/game/sim.ts';
 import {soundDefenseHorn} from '../src/game/defense.ts';
 
@@ -97,12 +98,17 @@ for(const auto of [false,true])test('two Iron Age towns resume food deliveries a
    for(const h of halls)assert.ok([...armed].some(u=>u.homeHall===h.id),'both towns borrowed weapons');
    // Only count a delivery after the same person has started fresh field work.
    const gathered=new Map(),delivered=new Map();
+   let cursor=(g.state.simulationEvents?.nextSequence??1)-1;
    function observe(){
      for(const u of armed)if(!u.militia&&!u.emergency&&!u.demobilizing&&!gathered.has(u)&&u.order==='gather'&&u.node?.kind==='forage'&&u.carry===0)gathered.set(u,g.state.time);
      for(const e of g.state.simulationEvents?.recent??[]){
+       if(e.sequence<=cursor)continue;
+       assert.equal(e.sequence,++cursor);
        if(e.timeSeconds<=start||e.kind!=='cargo_delivered'||e.resource!=='food')continue;
        const actor=people.find(u=>u.id===e.actorId);
-       if(gathered.has(actor)&&e.timeSeconds>gathered.get(actor)&&e.amount>0)delivered.set(actor.homeHall,e);
+       if(!gathered.has(actor)||e.timeSeconds<=gathered.get(actor))continue;
+       const receipt=localDeliveryReceipt(g,halls,actor,e);
+       if(receipt)delivered.set(receipt.hall,receipt);
      }
    }
    until(90,()=>{

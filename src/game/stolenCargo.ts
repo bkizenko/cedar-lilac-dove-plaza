@@ -10,8 +10,8 @@ import {FOOD_KINDS} from './foodKinds';
 import {isDependent} from './settlement';
 import {hasTaskCommitment} from './workCommitments';
 import {receiveFood} from './pantry';
-import {recordSimulationEvent} from './simulationEvents';
-import {supplyDrops,supplyApproach,supplyReached} from './campAnchor';
+import {recordCargoDelivery} from './simulationEvents';
+import {type SupplyDrop,supplyDrops,supplyApproach,supplyReached} from './campAnchor';
 import {connectedForUnit} from './waterTravel';
 
 /** Dropped cargo: finite parcels left where a carrier died.
@@ -241,11 +241,11 @@ function pickUp(g:Game,u:Unit,trip:CargoTrip){
  trip.phase='return';trip.parcelId=undefined;trip.deadline=g.state.time+R.returnSeconds;
  u.workReason=trip.finder?'Taking found goods to our cache':'Carrying our recovered goods home';
 }
-function deposit(g:Game,u:Unit,trip:CargoTrip){
+function deposit(g:Game,u:Unit,trip:CargoTrip,drop:SupplyDrop){
  const s=root(g),item=heldItems(u)[0];
  if(item&&!(u.carry>0)){const amount=u.itemCargo![item]!;const t=g.tribe(u.team),items=t.items??={};if(item==='copperMetal'||item==='ironMetal')t[item==='copperMetal'?'copper':'iron']+=amount;else items[item]=(items[item]||0)+amount;delete u.itemCargo![item];if(!Object.values(u.itemCargo||{}).some(n=>(n||0)>0))u.itemCargo=undefined;s.ledger.deposited+=amount;if(trip.finder)s.ledger.depositedByFinder+=amount;else s.ledger.depositedByOwner+=amount;if(holds(u))return;s.marks=s.marks.filter(m=>m.unitId!==u.id);endTrip(g,trip);return;}
  const kind=u.carryType,amount=u.carry;if(!kind||!(amount>0)){endTrip(g,trip);return;}
- recordSimulationEvent(g,'cargo_delivered',u.team,kind,amount,u.id);
+ recordCargoDelivery(g,u,drop);
  const provenance=markOf(g,u.id);noteRaidDefenseRecovery(g,provenance?.raidBandId,trip.owner,u.team,amount);
  if(kind==='food')receiveCarriedFood(g,u.team,u);else g.tribe(u.team)[kind]+=amount;
  u.carry=0;u.carryType=null;u.carryFood=undefined;s.ledger.deposited+=amount;
@@ -297,9 +297,9 @@ export function stolenCargoAI(g:Game,u:Unit,dt:number){
  let drop,spot:Point|null=null;
  for(const d of [...supplyDrops(g,u.team)].sort((a,b)=>distance(a,u)-distance(b,u))){const p=supplyApproach(g,u,d);if(p){drop=d;spot=p;break;}}
  if(!drop||!spot){endTrip(g,trip,'no-cache');return false;}
- if(supplyReached(g,u,drop,spot)){deposit(g,u,trip);return true;}
+ if(supplyReached(g,u,drop,spot)){deposit(g,u,trip,drop);return true;}
  u.tx=spot.x;u.tz=spot.z;u.order='move';
- if(g.steer(u,dt)&&supplyReached(g,u,drop,spot))deposit(g,u,trip);
+ if(g.steer(u,dt)&&supplyReached(g,u,drop,spot))deposit(g,u,trip,drop);
  return true;
 }
 
