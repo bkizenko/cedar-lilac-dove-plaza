@@ -20,13 +20,13 @@ export class GunSmokeLayer{
   const wind=windNow(g.state),wx=Math.sin(wind.toward)*wind.strength,wz=Math.cos(wind.toward)*wind.strength;
   for(let i=list.length-1;i>=0;i--){
    const c=list[i],age=now-c.at;if(age<0||age>c.lasts||Math.hypot(c.x-look.x,c.z-look.z)>130||!g.visibleAt(c.x,c.z))continue;
-   if(c.flash&&age<.12&&f<FLASHES){const k=.16+.2*Math.min(1.5,c.size);m.compose(p.set(c.x,c.y,c.z),q.setFromEuler(e.set(0,Math.atan2(c.dx,c.dz),0)),s.set(k*.6,k*.6,k*1.7));this.flash.setMatrixAt(f++,m);}
+   if(c.flash&&age<.14&&f<FLASHES){const k=.24+.22*Math.min(1.5,c.size);m.compose(p.set(c.x,c.y,c.z),q.setFromEuler(e.set(0,Math.atan2(c.dx,c.dz),0)),s.set(k*.6,k*.6,k*1.7));this.flash.setMatrixAt(f++,m);}
    // Swells fast, then slowly shrinks away; no lump ever pops.
-   const t=age/c.lasts,big=c.size*(.2+.75*Math.min(1,age/.7))*(1-t*t*t);
+   const t=age/c.lasts,big=c.size*(.55+.6*Math.min(1,age/.6))*(1-t*t*t);
    for(let k=0;k<(c.size<.3?1:LUMPS)&&n<MOST;k++){
     const a=k*2.4+i*.7,out=.35+age*.09,run=Math.min(1.7,.5+age*3)*(k*.35+.3)*Math.min(1,c.size);
     p.set(c.x+c.dx*run+Math.cos(a)*out*.5+wx*age*.35,c.y+Math.sin(a*1.7)*.22+age*.1,c.z+c.dz*run+Math.sin(a)*out*.5+wz*age*.35);
-    m.compose(p,q.setFromEuler(e.set(a,a*1.3,age*.12)),s.setScalar(Math.max(.01,big*(.34+(k%3)*.1))));this.smoke.setMatrixAt(n++,m);
+    m.compose(p,q.setFromEuler(e.set(a,a*1.3,age*.12)),s.setScalar(Math.max(.01,big*(.42+(k%3)*.1))));this.smoke.setMatrixAt(n++,m);
    }
   }
   this.smoke.count=n;this.flash.count=f;this.smoke.instanceMatrix.needsUpdate=true;this.flash.instanceMatrix.needsUpdate=true;

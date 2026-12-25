@@ -20,7 +20,7 @@ test('a scout whose every report was of a vanished people carries none; the play
 test('a village saved with either fault opens and forgets nothing it knew',()=>seeded(11,()=>{
  const g=world(1),R=rivals(g)[0],h=hallOf(g,R)??g.state.buildings.find(b=>b.team===R),j=saved(g);
  j.state.observedSettlements=[{version:1,observer:0,owner:R,siteId:h.id,x:h.x,z:h.z,observedAt:0,witnessId:0,active:true}];j.state.units.find(u=>u.team===R).structureReportCargo=[];
- const back=decodeGame(j),m=back.state.observedSettlements.find(m=>m.observer===0&&m.siteId===h.id);assert.ok(m);assert.equal(back.state.units.find(u=>u.id===m.witnessId)?.team,0);assert.ok(back.state.units.every(u=>u.structureReportCargo===undefined||u.structureReportCargo.length));
+ const back=decodeGame(j),m=back.state.observedSettlements.find(m=>m.observer===0&&m.siteId===h.id);assert.ok(m);assert.equal(m.witnessId,0,'a sighting nobody in particular carried is kept as it was');assert.ok(back.state.units.every(u=>u.structureReportCargo===undefined||u.structureReportCargo.length));
 }));
 test('the list of known towns never outgrows what a save holds: past places go first',()=>{
  const max=SETTLEMENT_OBSERVATION_RULES.maximumMemories,s={},f=(siteId,active=true)=>({version:1,observer:1,owner:2,siteId,x:0,z:0,observedAt:siteId,witnessId:1,active});

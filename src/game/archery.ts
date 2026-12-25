@@ -1,3 +1,4 @@
+import {auraOver} from './commanders';
 import type {Game} from './sim';
 import type {Building,Projectile,Unit} from './types';
 import {hash32} from './skills';
@@ -35,7 +36,7 @@ const roll=(g:Game,from:Unit|Building,n:number)=>hash32(g.state.seed|0,from.id*3
 /** Undefined when the aim is true, else how far beside it the shot goes. */
 export function strayPoint(g:Game,from:Unit|Building,to:Unit|Building):{x:number;z:number}|undefined{
  const d=Math.hypot(to.x-from.x,to.z-from.z),n=shots=(shots+1)%997;
- if(roll(g,from,n)<hitChance(from,to,d,aimNow(g,from,true)))return undefined;
+ if(roll(g,from,n)<Math.min(.97,hitChance(from,to,d,aimNow(g,from,true))*(1+(from.kind==='unit'?auraOver(g,from)?.volley??0:0))))return undefined;
  const off=(to.kind==='unit'?to.r:.3)+.5,a=roll(g,from,n+1000)*Math.PI*2,r=off+R.spread*d*(.4+roll(g,from,n+2000));
  return {x:to.x+Math.cos(a)*r,z:to.z+Math.sin(a)*r};
 }
@@ -48,7 +49,7 @@ const ways=new WeakMap<Projectile,Way>();
 const inFoot=(b:Building,x:number,z:number,out=0)=>Math.abs(x-b.x)<=b.w*.45+out&&Math.abs(z-b.z)<=b.d*.45+out;
 /** Where to aim, how high to send it, and how wrong the hand is. */
 export function launch(g:Game,from:Unit|Building,to:Unit|Building,y:number):Pick<Projectile,'tx'|'ty'|'tz'|'vx'|'vy'|'vz'|'life'>&Way{
- const F=FLIGHT,n=shots=(shots+1)%997,skill=from.kind==='unit'?armsLevel(from,'bow'):R.towerHand,dx=to.x-from.x,dz=to.z-from.z,d0=Math.hypot(dx,dz)||.01;
+ const F=FLIGHT,n=shots=(shots+1)%997,skill=from.kind==='unit'?Math.min(1,armsLevel(from,'bow')+(auraOver(g,from)?.volley??0)):R.towerHand,dx=to.x-from.x,dz=to.z-from.z,d0=Math.hypot(dx,dz)||.01;
  // Friends in the way are shot over, and so is a wall that hides the foe.
  let over=false,wall=false;const ux=dx/d0,uz=dz/d0,blocks:Building[]=[];
  if(from.kind==='unit'&&d0>4)eachNear(g,(from.x+to.x)/2,(from.z+to.z)/2,d0/2,o=>{if(over||o===from||o===to||o.team!==from.team)return;const s=(o.x-from.x)*ux+(o.z-from.z)*uz;if(s>1&&s<d0-1.5&&Math.abs((o.x-from.x)*uz-(o.z-from.z)*ux)<.8)over=true;});
