@@ -1,0 +1,38 @@
+typecheck	ok
+moment-feed.test.mjs	ok	# pass 7
+discovery.test.mjs	ok	# pass 6
+plots.test.mjs	ok	# pass 9
+man5-seed-trial.test.mjs	ok	# pass 3
+organic-methods.test.mjs	FAILED
+organic-methods.test.mjs	not ok 3 - a neighbour who knows and trades speeds learning; an enemy does not
+organic-methods.test.mjs	  ---
+organic-methods.test.mjs	  duration_ms: 8481.185618
+organic-methods.test.mjs	  type: 'test'
+organic-methods.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/organic-methods.test.mjs:58:1'
+organic-methods.test.mjs	  failureType: 'testCodeFailure'
+organic-methods.test.mjs	  error: '1 against 0.8681771144147844'
+organic-methods.test.mjs	  code: 'ERR_ASSERTION'
+organic-methods.test.mjs	  name: 'AssertionError'
+organic-methods.test.mjs	  expected: true
+organic-methods.test.mjs	  actual: false
+organic-methods.test.mjs	  operator: '=='
+organic-methods.test.mjs	  stack: |-
+organic-methods.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/organic-methods.test.mjs:62:72)
+organic-methods.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+eras-writing.test.mjs	ok	# pass 14
+foragers.test.mjs	FAILED
+foragers.test.mjs	not ok 3 - people walk to the fish run, dry the catch there and carry it home; a rival does the same
+foragers.test.mjs	  ---
+foragers.test.mjs	  duration_ms: 41703.752522
+foragers.test.mjs	  type: 'test'
+foragers.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/foragers.test.mjs:63:1'
+foragers.test.mjs	  failureType: 'testCodeFailure'
+foragers.test.mjs	  error: |-
+foragers.test.mjs	    The expression evaluated to a falsy value:
+foragers.test.mjs	    
+foragers.test.mjs	      assert.ok(peopleWay(g,t).now.fish>0)
+foragers.test.mjs	    
+foragers.test.mjs	  code: 'ERR_ASSERTION'
+foragers.test.mjs	  name: 'AssertionError'
+foragers.test.mjs	  expected: true
+foragers.test.mjs	  actual: false
