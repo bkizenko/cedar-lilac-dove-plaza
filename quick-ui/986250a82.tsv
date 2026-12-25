@@ -1,0 +1,74 @@
+typecheck	ok
+hud-docks-layout.test.mjs	ok	# pass 8
+soldier-controls.test.mjs	ok	# pass 7
+quiet-hud.test.mjs	ok	# pass 4
+battle.test.mjs	FAILED
+battle.test.mjs	not ok 2 - equal cost: the right soldier wins, and nobody fights to the last man
+battle.test.mjs	  ---
+battle.test.mjs	  duration_ms: 4889.95139
+battle.test.mjs	  type: 'test'
+battle.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/battle.test.mjs:32:1'
+battle.test.mjs	  failureType: 'testCodeFailure'
+battle.test.mjs	  error: 'cavalry against archer took 47.12500000017144s'
+battle.test.mjs	  code: 'ERR_ASSERTION'
+battle.test.mjs	  name: 'AssertionError'
+battle.test.mjs	  expected: true
+battle.test.mjs	  actual: false
+battle.test.mjs	  operator: '=='
+battle.test.mjs	  stack: |-
+battle.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/battle.test.mjs:35:64)
+battle.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+keyboard-worker-bridge.test.mjs	FAILED
+keyboard-worker-bridge.test.mjs	not ok 7 - Worker pause/speed shortcuts route Engine and ignore repeated action keys
+keyboard-worker-bridge.test.mjs	  ---
+keyboard-worker-bridge.test.mjs	  duration_ms: 4.876964
+keyboard-worker-bridge.test.mjs	  type: 'test'
+keyboard-worker-bridge.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/keyboard-worker-bridge.test.mjs:42:1'
+keyboard-worker-bridge.test.mjs	  failureType: 'testCodeFailure'
+keyboard-worker-bridge.test.mjs	  error: |-
+keyboard-worker-bridge.test.mjs	    Expected values to be strictly deep-equal:
+keyboard-worker-bridge.test.mjs	    + actual - expected
+keyboard-worker-bridge.test.mjs	    
+keyboard-worker-bridge.test.mjs	      [
+keyboard-worker-bridge.test.mjs	    +   4,
+keyboard-worker-bridge.test.mjs	    -   2,
+keyboard-worker-bridge.test.mjs	        1
+keyboard-worker-bridge.test.mjs	      ]
+keyboard-worker-bridge.test.mjs	--
+keyboard-worker-bridge.test.mjs	not ok 9 - typing and UI precedence prevent selection and commands, camera keys retain focus
+keyboard-worker-bridge.test.mjs	  ---
+keyboard-worker-bridge.test.mjs	  duration_ms: 0.832162
+keyboard-worker-bridge.test.mjs	  type: 'test'
+keyboard-worker-bridge.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/keyboard-worker-bridge.test.mjs:44:1'
+keyboard-worker-bridge.test.mjs	  failureType: 'testCodeFailure'
+keyboard-worker-bridge.test.mjs	  error: |-
+keyboard-worker-bridge.test.mjs	    Expected values to be strictly equal:
+keyboard-worker-bridge.test.mjs	    
+keyboard-worker-bridge.test.mjs	    1 !== 0
+keyboard-worker-bridge.test.mjs	    
+keyboard-worker-bridge.test.mjs	  code: 'ERR_ASSERTION'
+keyboard-worker-bridge.test.mjs	  name: 'AssertionError'
+keyboard-worker-bridge.test.mjs	  expected: 0
+keyboard-worker-bridge.test.mjs	  actual: 1
+armor-requests.test.mjs	ok	# pass 7
+moment-feed.test.mjs	ok	# pass 7
+battle-field.test.mjs	FAILED
+battle-field.test.mjs	not ok 4 - they fight under the game's own orders, and nothing of village life happens
+battle-field.test.mjs	  ---
+battle-field.test.mjs	  duration_ms: 3523.436712
+battle-field.test.mjs	  type: 'test'
+battle-field.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/battle-field.test.mjs:38:1'
+battle-field.test.mjs	  failureType: 'testCodeFailure'
+battle-field.test.mjs	  error: 'it ends: [{"up":0,"ran":10,"fell":2,"power":0,"kinds":[{"type":"spearman","up":0,"of":8},{"type":"archer","up":0,"of":4}]},{"up":0,"ran":11,"fell":1,"power":0,"kinds":[{"type":"spearman","up":0,"of":8},{"type":"archer","up":0,"of":4}]}]'
+battle-field.test.mjs	  code: 'ERR_ASSERTION'
+battle-field.test.mjs	  name: 'AssertionError'
+battle-field.test.mjs	  expected: true
+battle-field.test.mjs	  actual: ~
+battle-field.test.mjs	  operator: '=='
+battle-field.test.mjs	  stack: |-
+battle-field.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/battle-field.test.mjs:42:31)
+battle-field.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+quick-deals.test.mjs	ok	# pass 4
+troubles.test.mjs	ok	# pass 11
+soldier-orders.test.mjs	ok	# pass 8
+hearth-glance-ui.test.mjs	ok	# pass 9
