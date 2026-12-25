@@ -5,7 +5,7 @@ import {bandTargets,townsOf} from '../src/game/bands/targets.ts';import {answerD
 import {passageTo} from '../src/game/bands/passage.ts';import {declareSocietyHostility,nudgeSocietyRelation,societyRelation} from '../src/game/societyRelations.ts';
 import {removeDepartedFrontierRaiders} from '../src/game/frontierRaids.ts';import {answerEncounter} from '../src/game/encounters.ts';
 
-import {ambushAI} from '../src/game/bands/road.ts';
+import {ensureFireState} from '../src/game/forces/fire.ts';import {ambushAI} from '../src/game/bands/road.ts';
 import {mobAim,rollicking} from '../src/game/raiderMob.ts';
 import {seaRaidAI} from '../src/game/raiders.ts';
 import {cargoOwner} from '../src/game/stolenCargo.ts';
@@ -152,4 +152,11 @@ test('they carry somebody off over the edge of the map, and that same person can
  assert.ok(b.captives?.length>=1,`nobody taken: ${folk.slice(0,2).map(u=>u.hp+':'+u.workReason+':'+!!u.prisoner)}`);const who=b.captives[0].id;assert.ok(!s.units.some(u=>u.id===who));assert.ok(decodeGame(encodeGame(g)).state.raiderBands.bands[0].captives.length);
  g.tribe(0).food=900;g.tribe(0).foodLots={provisions:900};const r=sendWord(g,0,b.id,'ransom');assert.ok(r.accepted,r.reason);run(g,700,()=>s.units.some(u=>u.id===who));
  const back=s.units.find(u=>u.id===who);assert.ok(back&&back.team===0&&!back.prisoner);run(g,20);assert.deepEqual(g.simulationErrors,[]);
+}));
+test('a town shut in by stakes on every side is still come at, and the stakes are cut or burnt',()=>seeded(()=>{
+ const {g,s,second}=land();ensureFireState(s);s.raidWar=1;s.weather='clear';s.weatherT=1e5;const ring=[];
+ for(let v=-24;v<=24;v+=4)for(const [x,z] of [[-24,v],[24,v],[v,-24],[v,24]]){const X=second.x+x,Z=second.z+z;if(s.buildings.some(b=>b.x===X&&b.z===Z))continue;const w=g.makeBld('palisade',X,Z,0);w.build=1;w.hp=w.maxHp;s.buildings.push(w);ring.push(w);}
+ s.walkDirty=true;g.rebuildWalk();const b=band(g,{people:26,bearing:Math.PI/2});b.chief.bold=1;assert.ok(setOut(g,b,{town:townsOf(g).find(t=>t.hall===second),aim:'burn',count:12,score:1,guard:4,why:''}));
+ let struck=false,burnt=false;run(g,700,()=>{const c=bandAbroad(g,b);struck||=c.some(u=>ring.includes(u.target));burnt||=s.fires.burning.some(f=>ring.some(w=>w.id===f.bid));return ring.some(w=>w.hp<=0)||!b.raid;});
+ console.log('struck',struck,'burnt',burnt,'down',ring.filter(w=>w.hp<=0).length);assert.ok(struck);assert.ok(ring.some(w=>w.hp<=0),'nothing gave way');assert.deepEqual(g.simulationErrors,[]);
 }));
