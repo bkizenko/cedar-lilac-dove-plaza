@@ -126,7 +126,7 @@ import {validWildPlantState,repairWildPlantSnapshot} from "./ecology";
 import {validTowerPlatformState} from './towerPlatforms';
 import {validProductionState,PRODUCTION_RECIPES,type ProductionProject} from './production';
 import {validBuildingStores} from './buildingStores';
-import {validWildCraftState} from './wildCraft';
+import {validWildCraftState,dropLostWildWork} from './wildCraft';
 import {discountQuarryPlans} from "./mining";
 import {validCampMoveState} from './nomadicCamp';
 import {validContactState} from './encounters';
@@ -563,7 +563,7 @@ function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[
   if(!validPracticalHelpers(s))fail("validPracticalHelpers");
   if(!validTradeIntelState(s))fail("validTradeIntelState");
   if(Array.isArray(s.tribes))trimOrigins(s.tribes);
-  if(Array.isArray(s.units))dropStaleJourneys(s.units,s);
+  if(Array.isArray(s.units)){dropStaleJourneys(s.units,s);dropLostWildWork(s);}
   if(!strict)restoreOrphanFibreWork(s);
   if(!validFibreState(s))fail("validFibreState");
   if(!strict)restoreProductionLinks(s);

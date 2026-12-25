@@ -153,7 +153,7 @@ export function validObservedSettlements(s: GameState) {
       m.siteId < 1 ||
       m.siteId >= s.nextId ||
       !Number.isSafeInteger(m.witnessId) ||
-      m.witnessId < 1 ||
+      m.witnessId < 0 || // 0: nobody stood there, it was told at a meeting (foragers/meetings.ts, explorationParties.ts)
       m.witnessId >= s.nextId ||
       m.witnessId === m.siteId ||
       ![m.x, m.z].every((n) => Number.isFinite(n) && Math.abs(n) <= half) ||
