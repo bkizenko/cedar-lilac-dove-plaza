@@ -327,9 +327,14 @@ export function killWildAnimal(g:Game,c:Critter,team:number){
  c.vx=0;c.vz=0;c.wanderT=600;g.workBoard.reset();
 }
 
+/** A load can be taken up again while its bearer lies there. Once the dead are laid to rest the job is over: it holds nobody, and no save should be refused for it. */
+export function mendWildWork(s:Pick<GameState,'wildCraft'|'units'>){
+ const w=s.wildCraft as WildCraftState|undefined;if(!w||!Array.isArray(w.projects)||!Array.isArray(s.units))return;const alive=new Set(s.units.map(u=>u.id));
+ if(w.projects.some(p=>p?.actorId>0&&!alive.has(p.actorId)))w.projects=w.projects.filter(p=>!(p?.actorId>0&&!alive.has(p.actorId)));
+}
 /** Spoilage, bleeding, traps. Deterministic: no random numbers, only ids and time. */
 export function tickWildCraft(g:Game,dt:number){
- const w=g.state.wildCraft;if(!w||dt<=0)return;for(const p of w.projects){const u=g.state.units.find(u=>u.id===p.actorId);if(u&&u.hp<=0&&!p.paused){p.packet??={x:u.x,z:u.z};pauseWildWork(g,u);}}
+ const w=g.state.wildCraft;if(!w||dt<=0)return;for(const p of w.projects){const u=g.state.units.find(u=>u.id===p.actorId);if(!u&&p.actorId>0){dropProject(g,undefined,p);continue;}if(u&&u.hp<=0&&!p.paused){p.packet??={x:u.x,z:u.z};pauseWildWork(g,u);}}
  if(!w.sites)w.sites=generateSites(g);else renewSites(g,w.sites,dt);
  // 1. ledger spoilage by weather at the camp: whole units rot when the accumulated expected loss reaches one, so counts stay integers and conserved
  for(const team of g.state.tribes){const stock=w.stock[String(team.id)];if(!stock)continue;const camp=g.campOf(team.id),rot=(w.rot??={})[String(team.id)]??={};

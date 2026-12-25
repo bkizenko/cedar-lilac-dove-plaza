@@ -27,3 +27,12 @@ test('the list of known towns never outgrows what a save holds: past places go f
  for(let i=1;i<=max;i++)rememberSettlement(s,f(i,i!==7));rememberSettlement(s,f(max+1));
  assert.equal(s.observedSettlements.length,max);assert.ok(!s.observedSettlements.some(m=>m.siteId===7));rememberSettlement(s,f(3));assert.equal(s.observedSettlements.length,max);
 });
+import {enableWildCraft,beginWildWork,tickWildCraft,validWildCraftState} from '../src/game/wildCraft.ts';import {validSiteTags,NUANCE_TAG_LIST} from '../src/game/terraceRecord.ts';
+test('butchering left by somebody who died holds nobody once the dead are laid to rest, in play and in an old save',()=>seeded(11,()=>{
+ const g=world(1);enableWildCraft(g);const u=g.state.units.find(u=>u.team===0&&u.hp>0&&u.type==='worker'),c={id:g.id(),species:'deer',x:u.x+3,z:u.z,y:u.y,hp:0,maxHp:6,facing:0,vx:0,vz:0,wanderT:1e4,fly:0,scale:1,carcass:{meat:16,diedAt:g.state.time,prepared:true,preparationWork:2}};(g.state.wildlife??=[]).push(c);
+ const start=beginWildWork(g,u.id,'dressParts',{critterId:c.id});assert.ok(start.accepted,start.reason);
+ u.hp=0;tickWildCraft(g,.1);assert.equal(g.state.wildCraft.projects.length,1,'the load can be taken up while the body lies there');
+ g.state.units=g.state.units.filter(x=>x!==u);const j=saved(g);assert.equal(decodeGame(j).state.wildCraft.projects.length,0);
+ tickWildCraft(g,.1);assert.equal(g.state.wildCraft.projects.length,0);assert.ok(validWildCraftState(g.state));
+}));
+test('ground with every remark at once can be built on and saved',()=>{assert.ok(validSiteTags(['Slip risk','Natural shelf','Hollow: frost','Broken ground','Sun slope']));assert.ok(validSiteTags([...NUANCE_TAG_LIST]));assert.ok(!validSiteTags(['made up']));});
