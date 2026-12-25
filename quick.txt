@@ -1,0 +1,5 @@
+scripts/settle-overseas.test.mjs
+scripts/community-residency.test.mjs
+scripts/town-purpose.test.mjs
+scripts/exploration-party.test.mjs
+scripts/save-roundtrip-fuzz.test.mjs
