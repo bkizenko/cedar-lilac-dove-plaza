@@ -1,7 +1,7 @@
 /** What flies, and what it does where it comes down. Every shot is a body in the air: it starts at the muzzle, falls, and strikes whoever and whatever stands in its way, friends too. */
 import type {Game} from '../sim';
 import type {Building,Unit} from '../types';
-import {eachNear,hot} from '../strike';
+import {eachNear,hot,pastHelp} from '../strike';
 import {combatLevel} from '../warfare';
 import {matterOfWall} from '../siege/rules';
 import {GUNS,GUN_RULES as R,type GunKind,type ShotKind} from './rules';
@@ -28,7 +28,7 @@ export function shoot(g:Game,q:Gun,crew:readonly Unit[],at:P&{y:number},foe:numb
  return true;
 }
 /** A blow from a piece. Shot does not ask whose side a man is on. */
-function strike(g:Game,s:{team:number;foe:number;gun:number},t:Unit|Building,dmg:number){const by=t.team===s.team?s.foe:s.team;g.applyCombatDamage(by,t,dmg,s.gun);if(t.kind==='unit'&&t.hp>0&&dmg>t.maxHp&&roll(g)<R.mortal)g.applyCombatDamage(by,t,dmg*3,s.gun);}
+function strike(g:Game,s:{team:number;foe:number;gun:number},t:Unit|Building,dmg:number){const by=t.team===s.team?s.foe:s.team;const dead=t.kind==='unit'&&dmg>t.maxHp&&roll(g)<R.mortal?t:undefined;if(dead)pastHelp.add(dead);try{g.applyCombatDamage(by,t,dmg,s.gun);}finally{if(dead)pastHelp.delete(dead);}}
 /** Near things shake those who live. */
 export function frighten(g:Game,x:number,z:number,kind:ShotKind,more=1){
  const [r,much]=R.fright[kind];eachNear(g,x,z,r*Math.sqrt(more),(u,d)=>{if(u.type==='worker'&&!u.militia)return;u.nerve=Math.max(0,Math.round(((u.nerve??1)-much*more*(1-.6*d/(r*Math.sqrt(more)))/(1+.12*combatLevel(u))/(1+.4*(u.discipline??0)))*1e4)/1e4);});hot.set(g,g.state.time);
