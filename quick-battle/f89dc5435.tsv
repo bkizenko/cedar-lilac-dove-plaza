@@ -1,0 +1,101 @@
+typecheck	ok
+fighter-hands.test.mjs	ok	# pass 6
+battle-field.test.mjs	ok	# pass 11
+compact-hud.test.mjs	ok	# pass 5
+engine-worker-lifecycle.test.mjs	FAILED
+engine-worker-lifecycle.test.mjs	not ok 1 - scripts/engine-worker-lifecycle.test.mjs
+engine-worker-lifecycle.test.mjs	  ---
+engine-worker-lifecycle.test.mjs	  duration_ms: 3652.764276
+engine-worker-lifecycle.test.mjs	  type: 'test'
+engine-worker-lifecycle.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/engine-worker-lifecycle.test.mjs:1:1'
+engine-worker-lifecycle.test.mjs	  failureType: 'testCodeFailure'
+engine-worker-lifecycle.test.mjs	  exitCode: 1
+engine-worker-lifecycle.test.mjs	  signal: ~
+engine-worker-lifecycle.test.mjs	  error: 'test failed'
+engine-worker-lifecycle.test.mjs	  code: 'ERR_TEST_FAILURE'
+engine-worker-lifecycle.test.mjs	  ...
+engine-worker-lifecycle.test.mjs	1..1
+engine-worker-lifecycle.test.mjs	# tests 1
+engine-worker-lifecycle.test.mjs	# suites 0
+engine-worker-lifecycle.test.mjs	# pass 0
+first-person-actions.test.mjs	ok	# pass 11
+hud-minimise.test.mjs	ok	# pass 11
+battle-sandbox.test.mjs	ok	# pass 10
+player-combat-controls.test.mjs	FAILED
+player-combat-controls.test.mjs	not ok 1 - scripts/player-combat-controls.test.mjs
+player-combat-controls.test.mjs	  ---
+player-combat-controls.test.mjs	  duration_ms: 2846.295228
+player-combat-controls.test.mjs	  type: 'test'
+player-combat-controls.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/player-combat-controls.test.mjs:1:1'
+player-combat-controls.test.mjs	  failureType: 'testCodeFailure'
+player-combat-controls.test.mjs	  exitCode: 1
+player-combat-controls.test.mjs	  signal: ~
+player-combat-controls.test.mjs	  error: 'test failed'
+player-combat-controls.test.mjs	  code: 'ERR_TEST_FAILURE'
+player-combat-controls.test.mjs	  ...
+player-combat-controls.test.mjs	1..1
+player-combat-controls.test.mjs	# tests 1
+player-combat-controls.test.mjs	# suites 0
+player-combat-controls.test.mjs	# pass 0
+audio-sfx-bus.test.mjs	ok	# pass 13
+game.test.mjs	FAILED
+game.test.mjs	not ok 7 - unit routes around a hall without teleporting
+game.test.mjs	  ---
+game.test.mjs	  duration_ms: 392.713649
+game.test.mjs	  type: 'test'
+game.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/game.test.mjs:119:1'
+game.test.mjs	  failureType: 'testCodeFailure'
+game.test.mjs	  error: |-
+game.test.mjs	    The expression evaluated to a falsy value:
+game.test.mjs	    
+game.test.mjs	      assert.ok(maxStep <= u.speed * predisposition(u).speed * 1.12 / 30 + 1e-5)
+game.test.mjs	    
+game.test.mjs	  code: 'ERR_ASSERTION'
+game.test.mjs	  name: 'AssertionError'
+game.test.mjs	  expected: true
+game.test.mjs	  actual: false
+game.test.mjs	--
+game.test.mjs	not ok 9 - acoustic score crossfades, holds peace, and releases audio
+game.test.mjs	  ---
+game.test.mjs	  duration_ms: 8.399888
+game.test.mjs	  type: 'test'
+game.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/game.test.mjs:164:1'
+game.test.mjs	  failureType: 'testCodeFailure'
+game.test.mjs	  error: |-
+game.test.mjs	    The expression evaluated to a falsy value:
+game.test.mjs	    
+game.test.mjs	      assert.ok(decks[0].volume > 0 && decks[2].volume > 0)
+game.test.mjs	    
+game.test.mjs	  code: 'ERR_ASSERTION'
+game.test.mjs	  name: 'AssertionError'
+game.test.mjs	  expected: true
+game.test.mjs	  actual: false
+game.test.mjs	--
+game.test.mjs	not ok 13 - blocked workers release the task and explain lack of work
+game.test.mjs	  ---
+game.test.mjs	  duration_ms: 335.638131
+game.test.mjs	  type: 'test'
+game.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/game.test.mjs:283:1'
+game.test.mjs	  failureType: 'testCodeFailure'
+game.test.mjs	  error: |-
+game.test.mjs	    The input did not match the regular expression /No known reachable work/. Input:
+game.test.mjs	    
+game.test.mjs	    'Searching unknown ground for stone outcrops while the work sites are quiet'
+game.test.mjs	    
+game.test.mjs	  code: 'ERR_ASSERTION'
+game.test.mjs	  name: 'AssertionError'
+game.test.mjs	  expected:
+game.test.mjs	  actual: 'Searching unknown ground for stone outcrops while the work sites are quiet'
+game.test.mjs	--
+game.test.mjs	not ok 26 - cropping depletes fertility; a fallow year restores it and is saved
+game.test.mjs	  ---
+game.test.mjs	  duration_ms: 468.359861
+game.test.mjs	  type: 'test'
+game.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/game.test.mjs:555:1'
+game.test.mjs	  failureType: 'testCodeFailure'
+game.test.mjs	  error: |-
+game.test.mjs	    Expected values to be strictly equal:
+game.test.mjs	    + actual - expected
+game.test.mjs	    
+game.test.mjs	    + 0.9299999999999999
+game.test.mjs	    - 0.88
