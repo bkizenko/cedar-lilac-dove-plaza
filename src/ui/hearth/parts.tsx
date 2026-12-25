@@ -35,7 +35,7 @@ import {SURVIVAL_RULES} from '@/game/survivalNeeds';
 import {exposedHarvestUnits} from '@/game/production';
 import {foodAlerts} from '@/game/foodGuard';
 import {harvestBacklogAlert} from '@/game/cerealProcessing';
-import {measureVillageWorkload} from '@/game/villageWorkload';
+import {workloadOf} from './glanceReads';
 import {readyFoodStock} from '../FoodStoreReadout';
 import {GameTooltip} from '../GameTooltip';
 import {GameDisclosure} from '../GameDisclosure';
@@ -115,7 +115,7 @@ export function Rail({hud,engine,hallId=null,workOpen,onWork}:{hud:HudSnapshot;e
  const auto=town&&engine?workerAuto(engine.game,hallId!):engine?.game.state.autoWorkEnabled!==false;
  const council=!!engine?.game.state.fullAutonomy;
  const f=useFold('rail'),game=engine?.game,win=Math.floor(performance.now()/2000);
- const load=useMemo(()=>game&&hallId===null?Math.round(measureVillageWorkload(game).workloadPercent??0):null,[game,game?.state,win,hallId]);
+ const load=useMemo(()=>game&&hallId===null?Math.round(workloadOf(game)??0):null,[game,game?.state,win,hallId]);
  if(!f.showPanel)return <FoldHandle f={f} icon={<Wrench size={24}/>}/>;
  return <nav className={cx('hw-rail',f.cls)} aria-label="Village commands">
   <FoldMin f={f}/>
@@ -421,7 +421,7 @@ export function NoteCard({n}:{n:Note}){
 }
 export function useAlerts(engine:Engine|null){
  const game=engine?.game,win=Math.floor(performance.now()/2000);
- const workload=useMemo(()=>game?measureVillageWorkload(game).workloadPercent:null,[game,game?.state,win]);
+ const workload=useMemo(()=>game?workloadOf(game):null,[game,game?.state,win]);
  if(!game)return [];
  let starving=0,thirsty=0,freezing=0,full=0;
  for(const r of game.state.units){if(r.team!==0||r.hp<=0)continue;if(r.workReason?.includes('cache full'))full++;if((r.hunger??0)>=60)starving++;if((r.thirstSeconds??0)>=SURVIVAL_RULES.thirstGraceSeconds)thirsty++;if((r.coldSeconds??0)>=SURVIVAL_RULES.coldGraceSeconds)freezing++;}
