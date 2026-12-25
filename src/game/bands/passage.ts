@@ -7,7 +7,7 @@ import {UNITS} from '../constants';
 
 export type Point={x:number;z:number};
 export type Passage={sea:boolean;/** where they cross the edge of the map */origin:Point;landing:Point;/** by water: the turns between the edge and the landing */route:Point[];metres:number};
-export const PASSAGE={margin:10,/** nobody beaches or gathers nearer than this to a building */clearMetres:35,/** ashore this far from the hall at most */reach:260,/** extra metres they put up with to come from their own side */side:.45,sailPerWalk:1.3} as const;
+export const PASSAGE={margin:10,/** nobody beaches or gathers nearer than this to a building */clearMetres:35,/** a shore this near is looked for closely */reach:260,/** extra metres they put up with to come from their own side */side:.45,sailPerWalk:1.3} as const;
 const P=PASSAGE,dist=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z);
 const seamen=(count:number)=>Array.from({length:Math.min(APPROACH_RULES.hands,count)},()=>({type:'spearman',range:UNITS.spearman.range,dmg:UNITS.spearman.dmg,rof:UNITS.spearman.rof}) as Unit);
 const wet=(g:Game,x:number,z:number)=>g.withinWorld(x,z,1)&&g.height(x,z)<g.waterAt(x,z)-.05;
@@ -49,7 +49,8 @@ function seaBeside(g:Game,sea:Sea,p:Point):number{
 export function byWater(g:Game,hall:Point,team:number,bearing:number,count:number):Passage|null{
  const sea=openSea(g,bearing),ours=g.state.buildings.filter(b=>b.hp>0&&b.team===team&&!b.plannedCost&&dist(b,hall)<P.reach+60);
  let best:{p:Point;i:number}|null=null,low=Infinity;
- for(let r=30;r<=P.reach;r+=r<100?8:16)for(let k=0;k<40;k++){
+ // Towns deep inland are walked to from the nearest shore, however far: rings go outward until one is found.
+ for(let r=30;r<=Math.max(P.reach,g.world.size*.6)&&r*P.sailPerWalk<low;r+=r<100?8:r<P.reach?16:24)for(let k=0;k<40;k++){
   const a=(k+(r%16)/16)*Math.PI/20,p={x:hall.x+Math.sin(a)*r,z:hall.z+Math.cos(a)*r};if(!g.withinWorld(p.x,p.z,12)||r*P.sailPerWalk>=low||!g.walkable(p.x,p.z)||ours.some(b=>dist(b,p)<P.clearMetres)||!g.workBoard.connected(g,hall.x,hall.z,p.x,p.z)&&!reachesBeside(g,hall,p))continue;
   const i=seaBeside(g,sea,p);if(i<0)continue;const c=r*P.sailPerWalk+sea.cost[i]*.25;if(c<low){low=c;best={p,i};}
  }
