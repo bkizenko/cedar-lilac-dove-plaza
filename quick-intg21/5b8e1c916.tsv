@@ -1,0 +1,75 @@
+typecheck	ok
+bundle-smoke.test.mjs	ok	# pass 6
+save-roundtrip-legacy.test.mjs	ok	# pass 8
+battle-field.test.mjs	ok	# pass 11
+mind-core.test.mjs	ok	# pass 6
+save-reports.test.mjs	ok	# pass 6
+save-always-opens.test.mjs	FAILED
+save-always-opens.test.mjs	not ok 16 - a home a people was told about at a camp is kept in the save, not dropped as odd
+save-always-opens.test.mjs	  ---
+save-always-opens.test.mjs	  duration_ms: 1513.571281
+save-always-opens.test.mjs	  type: 'test'
+save-always-opens.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/save-always-opens.test.mjs:81:1'
+save-always-opens.test.mjs	  failureType: 'testCodeFailure'
+save-always-opens.test.mjs	  error: |-
+save-always-opens.test.mjs	    Expected values to be strictly equal:
+save-always-opens.test.mjs	    
+save-always-opens.test.mjs	    4154 !== 0
+save-always-opens.test.mjs	    
+save-always-opens.test.mjs	  code: 'ERR_ASSERTION'
+save-always-opens.test.mjs	  name: 'AssertionError'
+save-always-opens.test.mjs	  expected: 0
+save-always-opens.test.mjs	  actual: 4154
+save-always-opens.test.mjs	--
+save-always-opens.test.mjs	not ok 17 - a hall one was told of, and work whose worker has left the world, never block a save
+save-always-opens.test.mjs	  ---
+save-always-opens.test.mjs	  duration_ms: 1356.258903
+save-always-opens.test.mjs	  type: 'test'
+save-always-opens.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/save-always-opens.test.mjs:86:1'
+save-always-opens.test.mjs	  failureType: 'testCodeFailure'
+save-always-opens.test.mjs	  error: |-
+save-always-opens.test.mjs	    The expression evaluated to a falsy value:
+save-always-opens.test.mjs	    
+save-always-opens.test.mjs	      assert.ok(v.state.observedSettlements.some(m=>m.witnessId===0))
+save-always-opens.test.mjs	    
+save-always-opens.test.mjs	  code: 'ERR_ASSERTION'
+save-always-opens.test.mjs	  name: 'AssertionError'
+save-always-opens.test.mjs	  expected: true
+save-always-opens.test.mjs	  actual: false
+foragers.test.mjs	ok	# pass 16
+wild-craft-control.test.mjs	ok	# pass 5
+civs-landing.test.mjs	FAILED
+civs-landing.test.mjs	not ok 1 - a land seekers party lands on foot on a pangaea map: new name, outland language, real stores, conserved world
+civs-landing.test.mjs	  ---
+civs-landing.test.mjs	  duration_ms: 13538.640228
+civs-landing.test.mjs	  type: 'test'
+civs-landing.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/civs-landing.test.mjs:17:1'
+civs-landing.test.mjs	  failureType: 'testCodeFailure'
+civs-landing.test.mjs	  error: |-
+civs-landing.test.mjs	    what the party carries
+civs-landing.test.mjs	    + actual - expected
+civs-landing.test.mjs	    
+civs-landing.test.mjs	      {
+civs-landing.test.mjs	        copper: 0,
+civs-landing.test.mjs	    +   food: 161,
+civs-landing.test.mjs	    -   food: 90,
+civs-landing.test.mjs	        stone: 6,
+wild-craft.test.mjs	ok	# pass 11
+mind-town.test.mjs	ok	# pass 6
+peoples-rise-fall.test.mjs	ok	# pass 5
+start1-early-survival.test.mjs	FAILED
+start1-early-survival.test.mjs	not ok 4 - START1: early start survives (world 42, RSEED 33, Auto on at t45)
+start1-early-survival.test.mjs	  ---
+start1-early-survival.test.mjs	  duration_ms: 39656.038487
+start1-early-survival.test.mjs	  type: 'test'
+start1-early-survival.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/start1-early-survival.test.mjs:23:40'
+start1-early-survival.test.mjs	  failureType: 'testCodeFailure'
+start1-early-survival.test.mjs	  error: 'nobody died: min population 4'
+start1-early-survival.test.mjs	  code: 'ERR_ASSERTION'
+start1-early-survival.test.mjs	  name: 'AssertionError'
+start1-early-survival.test.mjs	  expected: true
+start1-early-survival.test.mjs	  actual: false
+start1-early-survival.test.mjs	  operator: '=='
+start1-early-survival.test.mjs	  stack: |-
+start1-early-survival.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/start1-early-survival.test.mjs:37:9
+start1-early-survival.test.mjs	    seeded (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/start1-early-survival.test.mjs:12:139)
