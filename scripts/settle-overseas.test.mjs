@@ -47,7 +47,9 @@ test('a ship lost on the way takes the plan with it, and those who live go back 
 });
 test('a save made at sea opens at sea, and the voyage goes on',()=>{
  const g=world();settleOut(g);go(g,600,()=>g.state.units.some(u=>u.foundingJourney?.ship?.sailed!==undefined));
- const s=decodeGame(encodeGame(g));assert.ok(s.units.some(u=>u.foundingJourney?.ship?.sailed!==undefined&&u.boat));
+ const h=decodeGame(JSON.parse(JSON.stringify(encodeGame(g))));assert.ok(h.state.units.some(u=>u.foundingJourney?.ship?.sailed!==undefined&&u.boat));
+ h.world=g.world;h.clockState=g.clockState;h.rebuildWalk(); // the shaped channel is no part of a save
+ go(h,600,()=>h.state.buildings.some(b=>b.team===1&&b.type==='townhall'&&b.z>8));assert.ok(h.state.buildings.some(b=>b.team===1&&b.type==='townhall'&&b.z>8));
 });
 
 test('the player: a town for which no dry ground is left is founded across the water by the families themselves',()=>{
