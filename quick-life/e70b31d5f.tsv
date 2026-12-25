@@ -1,0 +1,11 @@
+typecheck	ok
+rich-heart.test.mjs	ok	# pass 1
+desert-map.test.mjs	ok	# pass 2
+civs-slot-reset.test.mjs	ok	# pass 3
+new-game-options.test.mjs	FAILED
+start-options.test.mjs	ok	# pass 7
+worldgen.test.mjs	FAILED
+town-opens-its-wall.test.mjs	ok	# pass 3
+outer-isles.test.mjs	ok	# pass 2
+peoples-rise-fall.test.mjs	ok	# pass 5
+save-always-opens.test.mjs	ok	# pass 15
