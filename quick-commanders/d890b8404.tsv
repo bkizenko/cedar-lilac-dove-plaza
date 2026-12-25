@@ -1,0 +1,28 @@
+typecheck	ok
+formation-gating.test.mjs	ok	# pass 3
+commanders.test.mjs	ok	# pass 10
+battle.test.mjs	ok	# pass 12
+battle-craft.test.mjs	ok	# pass 3
+companies.test.mjs	ok	# pass 8
+soldier-life.test.mjs	FAILED
+squads.test.mjs	ok	# pass 4
+archery.test.mjs	FAILED
+battle-field.test.mjs	ok	# pass 11
+council-ui.test.mjs	FAILED
+council-ui.test.mjs	not ok 26 - elder counsel: best-skilled living elder from real stats, hidden when none, query accepted, line renders
+council-ui.test.mjs	  ---
+council-ui.test.mjs	  duration_ms: 2802.080347
+council-ui.test.mjs	  type: 'test'
+council-ui.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/council-ui.test.mjs:178:1'
+council-ui.test.mjs	  failureType: 'testCodeFailure'
+council-ui.test.mjs	  error: |-
+council-ui.test.mjs	    the more skilled elder is chosen
+council-ui.test.mjs	    
+council-ui.test.mjs	    3867 !== 3868
+council-ui.test.mjs	    
+council-ui.test.mjs	  code: 'ERR_ASSERTION'
+council-ui.test.mjs	  name: 'AssertionError'
+council-ui.test.mjs	  expected: 3868
+council-ui.test.mjs	  actual: 3867
+battle-sandbox.test.mjs	ok	# pass 10
+commander-controls.test.mjs	ok	# pass 5
