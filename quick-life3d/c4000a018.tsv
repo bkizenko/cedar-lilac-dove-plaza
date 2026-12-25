@@ -1,0 +1,14 @@
+typecheck	ok
+haul-models.test.mjs	ok	# pass 2
+beasts.test.mjs	ok	# pass 4
+people-look.test.mjs	ok	# pass 7
+people-adapter.test.mjs	ok	# pass 3
+people-choice.test.mjs	ok	# pass 7
+people-blocks.test.mjs	ok	# pass 5
+botanical-trees.test.mjs	ok	# pass 9
+near-detail-trees.test.mjs	ok	# pass 4
+botanical-stand.test.mjs	ok	# pass 7
+character-rig.test.mjs	ok	# pass 12
+graphics-settings.test.mjs	ok	# pass 12
+people-terrain-integration.test.mjs	ok	# pass 5
+battle-field.test.mjs	ok	# pass 11
