@@ -5,8 +5,10 @@ import {UNITS} from './constants';
 import {wornArmor} from './armor';
 import {isRouted} from './battleState';
 import {strikeFacts} from './strike';
+import {combatLevel} from './warfare';
 import {toolBite} from './toolWeapons';
 import {hurried} from './looseBody';
+import {dressing,facingOfRanks,placeOf,tickRanks} from './heldRanks';
 import {companySize} from './combatTuning';
 import {combinedMatchup,roleOfType,type CombatFacts,type Matchup} from './combatCounters';
 import {commanderMatchup} from './commanders';
@@ -61,6 +63,14 @@ export function suitedFormation(mine:readonly Unit[],foes:readonly Unit[],odds=1
  if(share(mine,'mounted')>=.5||odds>=1.8)return 'wedge';
  return share(mine,'archer','gun')>=.34||odds>=1?'line':'shieldWall';
 }
+/** Into a wedge everyone goes to a near place, the foot before the shooters, and those who have seen most fights at its point. */
+function nearestPlaces(order:{u:Unit;i:number}[],slots:readonly Slot[],facing:number,cx:number,cz:number){
+ const at=slots.map(s=>rotateSlot(s,facing)),mx=at.reduce((n,o)=>n+o.ox,0)/at.length,mz=at.reduce((n,o)=>n+o.oz,0)/at.length;
+ for(const back of [false,true]){
+  const ks=order.map((_,k)=>k).filter(k=>standsBehind(order[k].u)===back),free=ks.map(k=>order[k]);
+  for(const k of ks){let best=0,low=Infinity;free.forEach((o,j)=>{const d=Math.hypot(o.u.x-cx-at[k].ox+mx,o.u.z-cz-at[k].oz+mz)-(k<6?combatLevel(o.u)*2:0);if(d<low){low=d;best=j;}});order[k]=free.splice(best,1)[0];}
+ }
+}
 export function assignFormation(g:Game,units:Unit[],x:number,z:number,raiding=false,tactic?:FormationKind,/** already marching in ranks and only changing them */reform=false,/** look this way whatever the way there */front?:number):Slot[]|undefined{
  const s=st(g),d=s.combatDoctrine;
  if(!d?.formations||units.length<FORMATION_RULES.minimumMembers||units.length>FORMATION_RULES.maximumMembers)return undefined;
@@ -83,6 +93,7 @@ export function assignFormation(g:Game,units:Unit[],x:number,z:number,raiding=fa
   slotOrder.forEach((slot,i)=>{order[slot]=section[i];});
   start=end;
  }
+ if(kind==='wedge')nearestPlaces(order,slots,facing,cx,cz);
  order.forEach((o,k)=>{out[o.i]=rotateSlot(slots[k],facing);});
  const taken=new Set(units.map(u=>u.id)),list=groups(g);
  for(const gr of list)gr.memberIds=gr.memberIds.filter(m=>!taken.has(m));
@@ -131,7 +142,7 @@ function commanderFor(g:Game,gr:FormationGroup,members:Unit[],cx:number,cz:numbe
 /** Cohesion follows who is actually near their slot; morale follows casualties, cohesion and a commander. */
 export function tickFormations(g:Game,dt:number){
  const s=st(g);if(!s.combatDoctrine?.formations||!s.formations?.length||!(dt>0))return;
- const acc=(accumulators.get(g)||0)+dt;if(acc<FORMATION_RULES.tickSeconds){accumulators.set(g,acc);return;}accumulators.set(g,0);
+ tickRanks(g,dt);const acc=(accumulators.get(g)||0)+dt;if(acc<FORMATION_RULES.tickSeconds){accumulators.set(g,acc);return;}accumulators.set(g,0);
  const byId=new Map(g.state.units.map(u=>[u.id,u]));let changed=false;
  for(const gr of s.formations){
   const alive:Unit[]=[];for(const id of gr.memberIds){const u=byId.get(id);if(u&&u.hp>0&&u.team===gr.team&&!u.prisoner&&!u.boat)alive.push(u);}
@@ -148,7 +159,7 @@ export function tickFormations(g:Game,dt:number){
   // Stable slot index: a member keeps its place; slots that fell away collapse toward the rear.
   let sum=0;
   alive.forEach((u,i)=>{const w=rotateSlot(slots[Math.min(i,slots.length-1)],gr.facing);sum+=Math.min(1,Math.hypot(u.x-(cx+w.ox),u.z-(cz+w.oz))/(p.spacing*3));});
-  const raw=1-sum/alive.length,commander=commanderFor(g,gr,alive,cx,cz);
+  const raw=dressing(gr)??1-sum/alive.length,commander=commanderFor(g,gr,alive,cx,cz);
   if(commander)gr.commanderId=commander.id;
   const bonus=commander?(isCommander(commander)?FORMATION_RULES.commanderCohesion:FORMATION_RULES.veteranCohesion):0;
   const target=Math.max(p.floor,Math.min(1,raw+bonus));
@@ -163,7 +174,7 @@ export function tickFormations(g:Game,dt:number){
    if(d<.5)continue;
    fx+=x/d;fz+=z/d;movers++;
   }
-  if(movers&&Math.hypot(fx,fz)>alive.length*.5)gr.facing=Math.atan2(fx,fz);
+  const held=facingOfRanks(gr);if(held!==undefined)gr.facing=held;else if(movers&&Math.hypot(fx,fz)>alive.length*.5)gr.facing=Math.atan2(fx,fz);
  }
  s.formations=s.formations.filter(gr=>gr.memberIds.length>=2);if(changed||s.formations.length)reindex(g);
 }
@@ -172,13 +183,13 @@ export function formationPace(g:Game,u:Unit){
  const gr=formationOf(g,u);if(!gr)return 1;const p=FORMATION_PROFILES[gr.kind],pace=1+(p.pace-1)*Math.max(.35,gr.cohesion);
  // On the march a group goes at its slowest member's pace, those ahead of their place ease off and those behind step out. In a fight everyone runs their own race.
  if(u.order!=='move'&&u.order!=='attackmove')return pace;const m=marchOf(g,gr);if(!m)return pace;
- return pace*Math.min(1.05,m.slow/u.speed)*(m.keep.get(u.id)??1);
+ return pace*Math.min(1.05,m.slow/u.speed)*(placeOf(g,u)?1:m.keep.get(u.id)??1);
 }
 type Forming={done:boolean;at:Map<number,{x:number;z:number}>};
 const forming=new WeakMap<FormationGroup,Forming>();
 /** Before a long march a group takes its ranks where it stands, facing the way it will go; then everyone walks side by side. */
 export function formingPoint(g:Game,u:Unit):{x:number;z:number}|undefined{
- if(u.order!=='move'&&u.order!=='attackmove'||u.withdraw||u.rout||hurried(g,u))return undefined;
+ if(u.order!=='move'&&u.order!=='attackmove'||u.withdraw||u.rout||hurried(g,u)||placeOf(g,u))return undefined;
  const gr=formationOf(g,u);if(!gr||g.state.time-gr.createdAt>7||g.state.time<gr.createdAt)return undefined;let f=forming.get(gr);
  if(f?.done)return undefined;
  const ids=new Set(gr.memberIds),us=g.state.units.filter(v=>ids.has(v.id)&&v.hp>0&&(v.order==='move'||v.order==='attackmove'));if(us.length<4)return undefined;
