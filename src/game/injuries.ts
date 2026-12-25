@@ -43,7 +43,7 @@ import {markFatal} from './losses';
 export const INJURY_CAUSES=['combat','fire','collapse','cold','hunger','illness','accident','animal'] as const;
 export type InjuryCause=typeof INJURY_CAUSES[number];
 export const INJURY_RULES=Object.freeze({
- version:1,checkSeconds:5,maxElapsed:30,maxWounds:64,maxRivalWounds:96,maxTeams:8,
+ version:1,checkSeconds:5,maxElapsed:30,maxWounds:64,maxRivalWounds:96,maxTeams:32,
  /** a single-interval hp loss of this share of max hp opens a wound */minDrop:.08,/** low-hp spell: below this share of max hp with cold, hunger or illness opens a wound */lowHp:.5,
  hostileMetres:25,fireMetres:24,fireRecentSeconds:40,coldSeconds:60,
  /** collapse: reach beyond the footprint, chance a person in reach is hurt, share of max hp lost (range) */collapseMetres:3,collapseChance:.55,collapseShare:[.12,.4] as readonly number[],
