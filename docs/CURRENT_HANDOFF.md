@@ -1,5 +1,7 @@
 # Continue Hearthwild here
 
+**Dec 25 · Second alarm during weapon return.** [Hearth trace and two-alarm paid meal](playtests/defense-hearth-relief-dec25/README.md). A returning defender kept the loan as personal reserve gear after strict reload and a second alarm. On expiry the renewed alarm now preserves the physical return. The earlier hearth survived reload and was destroyed by the wounded raider when it rallied, which is with Claude’s war lane. C00 open, 37/98.
+
 **Dec 25 · Post-raid food work was already delivering.** [Native replay and raw-food receipt](playtests/defense-raw-food-dec25/README.md). The former defender delivered 32 raw meat at second 53.7 after strict Continue and spear return. The journal now records physical raw-meat deliveries, with ready food counted by its existing separate receipt. Next trace the missing hearth and the original cooking replay. C00 open, 37/98.
 
 **Dec 25 · Warehouse lost after weapon return.** [Native capture and strict reload](playtests/defense-captured-cache-dec25/README.md). A friendly warehouse took the spear, then changed hands before the finished cordage arrived. The batch now waits with the same maker until it can reach friendly storage. The original cooking checkpoint still needs the Mac fixture. C00 open, 37/98.
