@@ -2,6 +2,7 @@
  * around its hall change team; the new society takes a share of the parent's stores in proportion to its people (conserved, taken from the parent,
  * never created). Knowledge and customs are inherited by copy; stocks, items and missions are not. Bounded: at most MAX_SOCIETIES tribes in all.
  * Returns the new team id, or null when it cannot be done safely (the breakaway then stays a recorded, recognised-but-attached hearth, as before). */
+import {roomFor} from './civs/room';
 import {addDaughter} from './languages/drift';
 import type {Game} from './sim';
 import type {Tribe,Unit} from './types';
@@ -28,7 +29,7 @@ export function breakawayResidents(g:Game,parent:number,hall:number):Unit[]{
 export function foundSocietyFromBreakaway(g:Game,hall:number,opts:{player?:boolean}={}):number|null{
  if(!decisionsEnabled(g))return null;const s=g.state,R=BREAKAWAY_SOCIETY_RULES;
  const rec=(s.communities??[]).find(c=>c.hall===hall&&c.status!=='abandoned'),hb=s.buildings.find(b=>b.id===hall&&b.hp>0&&g.finished(b));
- if(!rec||!hb||rec.team===3||s.tribes.length>=R.maxSocieties)return null;
+ if(!rec||!hb||rec.team===3||s.tribes.length>=R.maxSocieties&&!roomFor(s))return null;
  if(rec.team===0&&!(opts.player===true&&s.settlements!==undefined))return null;
  const parent=rec.team,pt=g.tribe(parent);if(!pt||!pt.alive)return null;
  if(s.buildings.filter(b=>b.team===parent&&b.type==='townhall'&&b.hp>0).length<2)return null; // never strip a society of its only hall

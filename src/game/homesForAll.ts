@@ -1,5 +1,6 @@
 /** Nobody waits years for a roof while logs lie in the yard. A crowded town raises several homes at once: as many as the shortage asks, the hands allow and the stores can pay.
  *  Beds are also kept ahead of the people where there is food for more. Every people alike; the player's towns only on Auto. Each town looks after its own. */
+import {buildsAlike} from './autoScope';
 import type {Game} from './sim';
 import type {BldType,Building} from './types';
 import {buildingCost,orderConstruction} from './construction';
@@ -58,7 +59,7 @@ function homeSpot(g:Game,h:Building,type:BldType,team:number,spareWood:number,sp
  // Only graded player huts pay site extras in placeBuilding. Timber homes
  // use their own renovation contract. Check the fallback on the same terms.
  const payable=(x:number,z:number)=>{
-  if(team!==0||type!=='hut'||g.state.slopeModel!=='graded')return true;
+  if(!buildsAlike(g,team)||type!=='hut'||g.state.slopeModel!=='graded')return true;
   const {w,d}=BUILDINGS.hut,a=g.siteAssessment(type,x,z,w,d);
   return a.ok&&a.extraWood<=spareWood&&a.extraStone<=spareStone;
  };

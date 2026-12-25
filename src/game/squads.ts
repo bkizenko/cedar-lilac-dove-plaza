@@ -44,7 +44,7 @@ function applyShift(g:Game,q:Squad){
  for(const u of members){
   // Watch rotation is routine scheduling, not a new army order. Retain squad
   // membership, but never pull a dispatched soldier back into watch/drill.
-  if(u.prisoner||u.massRaidTarget!==undefined||u.pillage>=0||u.playerTactical||u.recalled||u.demobilizing)continue;
+  if(u.prisoner||u.massRaidTarget!==undefined||u.host!==undefined||u.pillage>=0||u.playerTactical||u.recalled||u.demobilizing)continue;
   if(q.shift==='watch'||!q.rotate){
    if(q.order!=='none'&&!dutyOf(g,u)){u.drill=undefined;u.jobLock=false;}
    if(q.order!=='none'&&!dutyOf(g,u))assignGuardDuty(g,u.id,q.order,q.x,q.z);

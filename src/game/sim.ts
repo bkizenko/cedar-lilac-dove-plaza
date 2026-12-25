@@ -101,7 +101,7 @@ import {FLINT_WORDS,flintGround,flintOpen,placeFlint,tickFlint} from './flint';i
 import {serveBatchOrders} from './batchOrders';
 import {enableSkillModel,advanceSkillDay,gatherSkillStep,personSkillCard,villageSkillCard,recordPractice} from './skillRuntime';
 import {bracedFront,mountedApproach,skirmishStep,strikeRecovery} from './combatSpacing';
-import {ranksCover,enableCombatDoctrine,assignFormation,combatMatchup,noteMatchup,tickFormations,formationPace,formingPoint} from './combatDoctrine';
+import {ranksCover,enableCombatDoctrine,assignCompanies,combatMatchup,noteMatchup,tickFormations,formationPace,formingPoint} from './combatDoctrine';
 import {gamePrestigeView,gamePrestigeRivals,tickPrestigeEvidence} from './prestigeGame';
 import type {WaterReach} from './waterReach';
 import { tickGoatSearchOrders, searchSpecies, goatSearchTarget, captureGoatFromSearch, finishGoatSearch, goatSearchPen, visibleGoatsForPen } from './animalOrders';
@@ -124,7 +124,8 @@ import {tickFamineAid} from './famineAid';
 import {tickAutoFarmTools} from './autoFarmTools';
 import {tickHomes} from './homesForAll';
 import {tickAutoWorks} from './autoWorks';
-import {sharedAuto} from './autoScope';
+import {sharedAuto,buildsAlike} from './autoScope';
+import {knownTo} from './autoKnown';
 import {runPeopleAuto} from './autoPeoples';
 import {tickNewcomers} from './newcomers';
 import {tickHallPlans} from './hallPlans';
@@ -243,6 +244,8 @@ import {fieldProductionSummary} from "./productionReport";
 import {explicitArmedOrder,raiseAttackAlarm,tickVillageDefense,soundDefenseHorn,resetDefenseMobilization,activeRaider} from "./defense";
 import {standDownMilitia,demobilizationAI,approachFallbackBarracks,hasCivilianReturn,civilianWorkEligible} from './demobilization';
 import {tickSquads} from './squads';
+import {stepField} from './fieldStep';
+import {guardTurns} from './fighterHands';
 import {tickFocusMode} from './focusModes';
 import {tickLighting,isLit} from './lighting';
 import {completeWeaponKit,readyWeapon,nearStores,armEligible,armFromStock,weaponStockTotal,rememberArmingCall,armingCallStatus,tickArmingCall} from './armingCall';
@@ -321,6 +324,7 @@ import {runningPace} from './combatTuning';
 import {runPace,windedBlow} from './running';
 import {blowCue,downCue,swingCue,tickFightCues} from './fightCues';
 import {strikeSide} from './strike';
+import {coverOf} from './siege/devices';
 import {mobAim,mobPace} from './raiderMob';
 import {inBand,noticeMeters,strikesPast,waitsBehind,RANK_RULES} from './ranks';
 import {strayPoint,strayHits} from './archery';
@@ -446,6 +450,9 @@ const struckAt=new WeakMap<Unit,{b:Building;at:number}>();
 const ARROW_SPEED=26;
 export class Game {
   testMode = false;
+  /** A field with only soldiers on it (/?sandbox=battle): the fighting rules run, village life does not. Never saved, never set in a village. */
+  fieldOnly = false;
+  private fieldTurn = 0;
   revealMap = false;
   state: GameState;
   // Runtime diagnostics are deliberately outside saved game state.
@@ -1392,7 +1399,7 @@ export class Game {
   }
 
   solidBuilding(b: Building) {
-    return b.hp > 0 && !pendingSitePreparation(b) && !b.plannedCost && !(b.type === "gate" && b.gateOpen) && !["trainingGround", "threshingFloor", "trench", "moat", "farm", "pen", "quarry", "dock", "bridge", "lumber", "grove", "cairn", "cornerstone", "snare", "vineyard"].includes(b.type);
+    return b.hp > 0 && !pendingSitePreparation(b) && !b.plannedCost && !(b.type === "gate" && b.gateOpen) && !b.crossing && !["trainingGround", "threshingFloor", "trench", "moat", "farm", "pen", "quarry", "dock", "bridge", "lumber", "grove", "cairn", "cornerstone", "snare", "vineyard"].includes(b.type);
   }
 
   /** The terrain-only walk raster for rows iz0..iz1-1 into `out`, at the current sea level, cuts and decks (buildings are rasterized afterwards). Shared by rebuildWalk and the tide warm-up. */
@@ -1679,9 +1686,10 @@ export class Game {
     if(size?.shape)return paintedFieldIssue(this,{x,z,w:size.w,d:size.d,shape:size.shape},_team,ignoreId); // painted field: every cultivated cell is judged by the rectangle rules, the box is not
     const d = size??(tier?placementFootprint(type,{tier,quarterTurn}):quarterTurn?turnedFootprint(type):BUILDINGS[type]);
     if(this.state.buildings.some(b=>b.id!==ignoreId&&b.hp>0&&b.renovation?.mode==='extend'&&rectanglesOverlap({x,z,w:d.w,d:d.d},reservedBuildingFootprint(b),.5)))return 'A paid building wing reserves that full footprint';
-    const prep=_team===0&&ignoreId===undefined&&!['bridge','quarry','trench','moat','snare','vineyard'].includes(type)?sitePreparationSurvey(this,{x,z,w:d.w,d:d.d} as Building):undefined;
+    const alike=buildsAlike(this,_team),knows=alike&&_team!==0?knownTo(this,_team):(px:number,pz:number)=>this.exploredAt(px,pz);
+    const prep=alike&&ignoreId===undefined&&!['bridge','quarry','trench','moat','snare','vineyard'].includes(type)?sitePreparationSurvey(this,{x,z,w:d.w,d:d.d,team:_team} as Building):undefined;
     if(prep?.issue)return prep.issue;
-    if(prep&&plotSurveyPoints({x,z,w:d.w,d:d.d}).some(p=>!this.exploredAt(p.x,p.z)))return 'Explore the whole site first';
+    if(prep&&plotSurveyPoints({x,z,w:d.w,d:d.d}).some(p=>!knows(p.x,p.z)))return 'Explore the whole site first';
     const excavation=type==='trench'?excavationIssue(this,{id:ignoreId??-1,team:_team,x,z,w:d.w,d:d.d}):excavationConstructionIssue(this,type,x,z,d.w,d.d);
     if(excavation)return excavation;
     if(type==='canal')return waterWorksPlacementIssue(this,type,x,z,_team);
@@ -1697,18 +1705,18 @@ export class Game {
     if (!this.world.options && type !== "dock" && Math.hypot(x, z) > this.world.islandR - 10)
       return "Too close to the shore";
     if (type !== "dock" && type !== "aqueduct" && !this.dryFoundation(type, x, z,0,size??(quarterTurn||tier?d:undefined))&&!(type==="trench"&&breachPlacementPermit(this,x,z,_team))) return "Can't raise that in the water"; // Grok W7: only a ready canal breach dig (canalBreach.ts). Aqueducts may finish on low delivery ground; the route query refuses a submerged target.
-    const slopeIssue=_team===0?(this.state.slopeModel==='graded'?this.siteAssessment(type,x,z,d.w,d.d).issue:siteSlopeIssue((px,pz)=>this.height(px,pz),type,x,z,d.w,d.d)):null;
+    const slopeIssue=alike?(this.state.slopeModel==='graded'?this.siteAssessment(type,x,z,d.w,d.d).issue:siteSlopeIssue((px,pz)=>this.height(px,pz),type,x,z,d.w,d.d)):null;
     if(slopeIssue)return slopeIssue;
     {const lane=this.walkwayIssue(type,x,z,d,_team,ignoreId);if(lane)return lane;}
     const compactGrainSite = compactGrainWorkplace(type);
     if(size||scalablePlot(type)||compactGrainSite){
       const clearance = type === "farm" || type === "warehouse" || compactGrainSite ? 0.25 : 1;
-      if(_team===0&&plotSurveyPoints({x,z,w:d.w,d:d.d}).some(p=>!this.exploredAt(p.x,p.z)))return "Explore the whole plot first";
+      if(alike&&plotSurveyPoints({x,z,w:d.w,d:d.d}).some(p=>!knows(p.x,p.z)))return "Explore the whole plot first";
       {const hw=d.w/2+clearance,hd=d.d/2+clearance; // PERF1: no spread array per probe
       const blocks=(list:readonly {amount:number;x:number;z:number}[])=>scanNodesIn(list,x-hw,x+hw,z-hd,z+hd,n=>n.amount>0&&Math.abs(n.x-x)<hw&&Math.abs(n.z-z)<hd&&!prep?.clearable.includes(n as never));
       if(blocks(this.state.trees)||blocks(this.state.stones)||blocks(this.state.forage))return "Clear resources from the plot first";}
       if(this.state.buildings.some(b=>{if(b.id===ignoreId||b.hp<=0)return false;const gap=type==='farm'&&b.team===_team?(b.type==='farm'?-1e-6:0):clearance;const o=reservedPlot(b);return Math.abs(o.x-x)<(o.w+d.w)/2+gap&&Math.abs(o.z-z)<(o.d+d.d)/2+gap;}))return "Too close to another building";
-      if(type==="farm")return fieldTopographyIssue(this,{x,z,w:d.w,d:d.d},terrainV2(this)&&(!terrainV3(this)||_team===0)?TERRACE_CLIFF_GRADE:undefined);
+      if(type==="farm")return fieldTopographyIssue(this,{x,z,w:d.w,d:d.d},terrainV2(this)&&(!terrainV3(this)||alike)?TERRACE_CLIFF_GRADE:undefined);
       if(compactGrainSite)return null;
     }
     // a tree or rock on the join of two wall sections is cleared once, by the section that claimed it, and stops neither
@@ -2007,7 +2015,7 @@ export class Game {
     if(crossing)span=crossing;
     const cost = founding ? {} : tierCost(buildingCost(type,this,team,size,crossing??undefined),tier&&validSizeTier(type,tier)?tier:'small');
     // Graded slope model: levelling, terraces or posts are real goods and labour added to this bill (never for the free founding hall).
-    const dims=size??(tier?placementFootprint(type,{tier,quarterTurn}):quarterTurn?turnedFootprint(type):d),siteInfo=team===0&&!founding&&!crossing&&!size?.shape&&this.state.slopeModel==='graded'?this.siteAssessment(type,x,z,dims.w,dims.d):null;
+    const dims=size??(tier?placementFootprint(type,{tier,quarterTurn}):quarterTurn?turnedFootprint(type):d),siteInfo=buildsAlike(this,team)&&!founding&&!crossing&&!size?.shape&&this.state.slopeModel==='graded'?this.siteAssessment(type,x,z,dims.w,dims.d):null;
     if(siteInfo?.ok&&(siteInfo.tier!=='level'||siteInfo.bearing)){const c=cost as Record<string,number>;c.wood=(c.wood||0)+siteInfo.extraWood;c.stone=(c.stone||0)+siteInfo.extraStone;}
     const aisle=!founding&&!crossing?aisleQuote(this,type,dims.w,dims.d,team):null; // wide hall: interior posts are real wood for every society
     if(aisle)(cost as Record<string,number>).wood=((cost as Record<string,number>).wood||0)+aisle.wood;
@@ -2041,7 +2049,7 @@ export class Game {
       b.build = 0;
       b.hp = Math.max(16, Math.floor(b.maxHp * 0.14));
     }
-    const clearing=team===0&&!['bridge','quarry','trench','moat'].includes(type)&&sitePreparationSurvey(this,b).clearable.length>0;
+    const clearing=buildsAlike(this,team)&&!['bridge','quarry','trench','moat'].includes(type)&&sitePreparationSurvey(this,b).clearable.length>0;
     if(clearing){if(!reserveSitePreparation(this,b,planned?'unpaid':'fresh',planned?{}:cost))return false;}else if(!planned){this.spend(team,cost);if(type==="townhall"&&team===0)b.hallPaidCost={...cost};}
     if(b.bridge)payBridgeItems(this,team,b.bridge); // cordage, dressed stone and lime leave the stores when the span is laid out
     this.state.buildings.push(b);
@@ -2149,7 +2157,7 @@ export class Game {
     // AUTO6: real construction is building practice (before, only a once-a-day sample counted, so the best builder sat at 11% for 3400 s and timber frame never unlocked)
     if(sharedAuto(this,u.team))recordPractice(this,u,'building',dt*(practiceBuilder(this,undefined,u.team)===u?PRACTICE_BUILDER_RULES.learnRate:1));
     const need = b.type==='trench'?excavationWorkNeed(this,b):waterWorksLabour(this,b)??(b.bridge?bridgeWorkSeconds(b.bridge):towerBuildWorkSeconds(b,BUILD_TIME[b.type] || 16)*plotArea(b))+(b.site?.extraWork||0)+aisleLabour(b);
-    b.build = Math.min(1, b.build + dt * predisposition(u).strength * (u.team>0?rivalMultipliers(this,u.team).econ:1) * nailPace(this,b) / need);
+    b.build = Math.min(1, b.build + dt * predisposition(u).strength * (u.team>0&&!sharedAuto(this,u.team)?rivalMultipliers(this,u.team).econ:1) * nailPace(this,b) / need);
     b.hp = Math.max(b.hp, Math.floor(b.maxHp * (0.14 + 0.86 * b.build)));
     if (u.team === 0 && Math.random() < 0.08) this.onSfx("hammer");
     if (b.build >= 1) {
@@ -2356,7 +2364,7 @@ export class Game {
   }
 
   slotOffsets(units: Unit[], x: number, z: number, raiding = false) {
-    const formed = assignFormation(this, units, x, z, raiding);
+    const formed = assignCompanies(this, units, x, z, undefined, false, raiding);
     if (formed) return formed;
     const line =
       units.length >= 4 && units.every((u) => u.type !== "worker" && u.type !== "leader");
@@ -5111,10 +5119,10 @@ export class Game {
             direct = false;
             break;
           }
-        // A straight line over a steep face is not a route: ask the slope-weighted search so people go around the hill.
+        // A straight line over a steep face, or one that climbs most of the way, is not a route: ask the slope-weighted search so people go around the hill.
         if(direct&&straightOnly)direct=true;else if(direct&&fineGround&&distance>8){const sc=this.state.forces?carrierSlopeGrid(this,u,WALK):walkSlopeGrid(this,WALK),cw=this.world.size/WALK;
-          for(let i=1;i<samples;i++){const px=u.x+((tx-u.x)*i)/samples,pz=u.z+((tz-u.z)*i)/samples,ix=Math.floor((px+this.world.size/2)/cw),iz=Math.floor((pz+this.world.size/2)/cw);
-            if(ix>=0&&iz>=0&&ix<WALK&&iz<WALK&&sc[iz*WALK+ix]>=4){direct=false;break;}}}
+          for(let i=1,hard=0;i<samples;i++){const px=u.x+((tx-u.x)*i)/samples,pz=u.z+((tz-u.z)*i)/samples,ix=Math.floor((px+this.world.size/2)/cw),iz=Math.floor((pz+this.world.size/2)/cw);
+            if(ix>=0&&iz>=0&&ix<WALK&&iz<WALK){const s=sc[iz*WALK+ix];if(s>=2&&(s>=4||(hard+=s-1)>samples*.35)){direct=false;break;}}}}
       }
       let points = [{ x: tx, z: tz }],
         failed = false, nearestEnd = false;
@@ -5946,8 +5954,10 @@ export class Game {
     if(this.state.wonders?.length)dmg*=wonderDefenceFactor(this.state,target.team,target.x,target.z);
     if(source&&source.range<8)dmg*=windedBlow(this,source);
     if(target.kind==='unit'&&source&&this.state.combatDoctrine?.counters)dmg*=source.range<8?BATTLE_RULES.fightPace:['gun','artillery'].includes(unitCombatRole(source))?BATTLE_RULES.shotPace:Math.hypot(source.x-target.x,source.z-target.z)>BATTLE_RULES.armsLength?BATTLE_RULES.arrowPace:BATTLE_RULES.fightPace;
+    if(target.kind==='unit'&&source&&source.range>=8&&this.state.siege?.devices.length)dmg*=1-coverOf(this,target);
     if(target.kind==='unit')dmg=armorCombatDamage(this,target,dmg);
     if(target.kind==='unit'&&target.team!==3){dmg/=combatDefence(target);}
+    if(target.kind==='unit'&&source&&target.team===0)dmg*=guardTurns(this,target,source);
     if(target.kind==='unit'&&source)dmg*=shieldTurns(this,target,strikeSide(target,source)==='front')*(source.range<8?ranksCover(this,target):1);
     if(target.kind==='unit'&&attackerTeam===0&&isRivalTeam(target.team)&&source?.contactAttackTargetId!==target.id&&dmg>=target.hp&&acceptPrisonerSurrender(this,target,attackerTeam).accepted)return;
     // A runner who is caught gives up rather than die, whoever caught them.
@@ -6151,7 +6161,7 @@ export class Game {
         if(tactic){tactic.anchor={x:t.x,z:t.z};this.invalidateRoute(u);}
       } else if (this.steer(u, dt)||tactic&&this.crowdedArrival(u)) {
         u.attackDestination = null;
-        u.order = tactic?"hold":"idle";
+        u.order = tactic||u.host!==undefined?"hold":"idle";
         if(tactic){delete u.playerTactical;u.stationOnArrival=true;u.workReason="At attack-move destination — holding";}
       }
     }
@@ -6236,6 +6246,8 @@ export class Game {
       if(d<=reach) {
         u.facing = Math.atan2(t.x - u.x, t.z - u.z);
         u.stride += dt * 10;
+        // Every arrow has its own mark: whoever is now the easiest to hit and hurt, not whoever came into sight first.
+        if(u.cd<=0&&u.range>=8&&t.kind==='unit'&&unitCombatRole(u)!=='artillery'&&tactic?.mode!=='focus'&&u.contactAttackTargetId===undefined){const other=this.acquireTarget(u,reach-.6,tactic?.ignoredTarget);if(other?.kind==='unit'&&other!==t){u.target=other;this.invalidateRoute(u);return;}}
         if (u.cd <= 0) {
           u.cd = strikeRecovery(this,u,t);
           if (u.type === "archer" || u.type === "ranger") this.fireArrow(u, t);
@@ -6280,7 +6292,9 @@ export class Game {
       }
       return;
     }
-    if (u.order === "hold") return;
+    if (u.order === "hold") {if(fighter(u)&&u.team!==3)this.combatAI(u,dt);return;} // whoever holds a place still strikes and shoots from it
+    // On the advance they keep their ranks and look out as far as their weapon reaches, by the same rule as the player's people.
+    if (u.order === "attackmove" && u.team !== 3 && fighter(u)) { this.combatAI(u, dt); return; }
     if (u.order === "attack" && u.target && u.target.hp > 0) {
       this.combatAI(u, dt);
       return;
@@ -6647,7 +6661,7 @@ export class Game {
     reviewMaking(this,team);
     reviewRivalToolUpkeep(this,team);
     reviewRivalSocietyActivity(this,team,reserveSeconds(this,team));
-    dispatchRivalBarter(this,team);
+    dispatchRivalBarter(this,team,true);
     developRivalCrossings(this,team);
     rebalanceRivalLabor(this,team);
     developRivalResources(this,team);
@@ -7067,6 +7081,24 @@ export class Game {
     }
   }
 
+  /** Routes are needed per second of the world's time and per person, not per frame: four a tick left a village of 300 at 16x standing in its fields. */
+  beginFieldRoutes(sdt:number){
+    const walkers=this.state.units.length;this.navBudget=Math.min(NAV_LIMIT,Math.max(4,Math.round(walkers*sdt*NAV_PER_PERSON_SECOND)));this.directBudget=Math.max(48,Math.round(walkers*sdt*.5));
+    this.navLate=0;for(const [id,since] of this.navWaiting)if(since>this.state.time||this.state.time-since>60)this.navWaiting.delete(id);else if(this.state.time-since>=NAV_PATIENCE)this.navLate++;
+    this.navHeld=Math.min(this.navLate,Math.floor(this.navBudget*.75));
+  }
+  /** Everyone alive takes their turn, with the same shared look-ups as in a village. */
+  eachFieldActor(act:(u:Unit)=>void){
+    beginPrisonerGuardQueries(this);beginBuildingQueries(this);beginDefenseNeighbors(this);beginSharedRoutes(this);this.workBoard.beginResidentTurns();
+    // Who strikes first changes from tick to tick, so that neither side always has the first blow.
+    const turn=(this.fieldTurn^=1)?[...this.state.units].reverse():this.state.units;
+    try{for(const u of turn){
+      if(u.hp<=0)continue;u.shelterId=undefined;u.vx=0;u.vz=0;
+      if(u.stuckT>=5)recoverGroundedActor(this,u);
+      try{act(u);}catch(error){this.reportSimulationError(`unit ${u.id}`,error);}finally{updateDefenseNeighbors(this,u);}
+    }}finally{this.workBoard.endResidentTurns();endPrisonerGuardQueries(this);endBuildingQueries(this);endDefenseNeighbors(this);endSharedRoutes(this);}
+  }
+
   private stepSlice(dt:number,phaseProfile?:SimulationPhaseProfile){
     const phases=phaseProfile?.begin();
     beginFoodDemandTick(this);
@@ -7077,13 +7109,11 @@ export class Game {
     phases?.mark('navigation');
     if (this.state.walkDirty) this.rebuildWalk();
 
+    if(this.fieldOnly){try{stepField(this,sdt);}catch(error){this.reportSimulationError('field',error);}}
     phases?.mark('geography');
-    advanceGeographicInfluence(this);
-    if (sdt > 0) {
-      // Routes are needed per second of the world's time and per person, not per frame: four a tick left a village of 300 at 16x standing in its fields.
-      const walkers=this.state.units.length;this.navBudget=Math.min(NAV_LIMIT,Math.max(4,Math.round(walkers*sdt*NAV_PER_PERSON_SECOND)));this.directBudget=Math.max(48,Math.round(walkers*sdt*.5));
-      this.navLate=0;for(const [id,since] of this.navWaiting)if(since>this.state.time||this.state.time-since>60)this.navWaiting.delete(id);else if(this.state.time-since>=NAV_PATIENCE)this.navLate++;
-      this.navHeld=Math.min(this.navLate,Math.floor(this.navBudget*.75));
+    if(!this.fieldOnly)advanceGeographicInfluence(this);
+    if (sdt > 0 && !this.fieldOnly) {
+      this.beginFieldRoutes(sdt);
       try {
         beginSettlementDemographics(this);
         this.state.time += sdt;

@@ -1,5 +1,5 @@
 import {useEffect,useState} from 'react';
-import {ArrowLeftRight,ChevronLeft,ChevronRight,Minus,Plus,Scale,Package,ShoppingBasket,Amphora,Shirt,Pickaxe,Anvil,Gem,Flame,Scroll,Waypoints,Wine,Leaf,Layers,StretchHorizontal,Factory,Lightbulb,Axe,Fish,Coins, type LucideIcon} from 'lucide-react';
+import {ArrowLeftRight,ChevronLeft,ChevronRight,Minus,Plus,Scale} from 'lucide-react';
 import type {Engine} from '../game/engine';
 import {tradeGoodTip} from './flintGoods';
 import {PLAYER_TRADE_NAMES as names,type PlayerTradeCommand,type PlayerTradeModel,type PlayerTradeOfferView} from '../game/playerTrade';
@@ -7,23 +7,13 @@ import {useOwnerReadModels} from './useOwnerReadModels';
 import {useLifecycleAction} from './useLifecycleAction';
 import {offerAge} from './tradeOfferAge';
 import {choices,firstDraft,limit,tradeGoods,type Good,type Kind,type Draft} from './tradeChoices';
-import {Carved} from './hearth/carved';
+import {QuickDeals} from './deals/QuickDeals';
+import {GoodPicture} from './deals/GoodPicture';
 import './hearth/barter.css';
 
 type Run=(command:PlayerTradeCommand)=>void;
 type SheetProps={model:PlayerTradeModel;inboxOnly:boolean;busy:boolean;run:Run};
-const icons:Partial<Record<Kind,LucideIcon>>={
- basket:ShoppingBasket,pottery:Amphora,wine:Wine,oliveOil:Leaf,cordage:Waypoints,heavyRope:Waypoints,
- cloth:Layers,woolCloth:Layers,blueCloth:Layers,purpleCloth:Layers,skinClothes:Shirt,hideCoat:Shirt,woolCoat:Shirt,
- leather:Scroll,tinOre:Pickaxe,bronze:Anvil,lead:Anvil,tin:Anvil,gold:Gem,silver:Gem,flint:Gem,
- coal:Flame,coke:Flame,pitch:Flame,sailcloth:StretchHorizontal,dynamo:Factory,arcLamp:Lightbulb,coins:Coins
-};
-function Picture({kind,large=false}:{kind:Kind;large?:boolean}){
- const size=large?58:34;
- if(kind==='food'||kind==='wood'||kind==='stone'||kind==='copper'||kind==='iron')return <Carved name={kind} size={size}/>;
- const Icon=icons[kind]??(kind.endsWith('Axe')?Axe:kind.endsWith('Pick')?Pickaxe:kind==='fishingNet'?Fish:Package);
- return <Icon size={size} strokeWidth={1.7} aria-hidden/>;
-}
+const Picture=({kind,large=false}:{kind:Kind;large?:boolean})=><GoodPicture kind={kind} size={large?58:34}/>;
 
 function Pager({label,index,total,move}:{label:string;index:number;total:number;move:(i:number)=>void}){
  if(total<2)return null;
@@ -211,7 +201,7 @@ function TradeSession({engine,team,inboxOnly,craft,directory}:{engine:Engine;tea
  if(!model)return inboxOnly?null:<div role="status">{read.issue}</div>;
  if(craft)return <><TradeCraft model={model} busy={action.busy} run={run}/>{message&&<div role="status">{message}</div>}</>;
  const choose=(id:number|undefined,suggest?:number)=>{setSelected(id);setDrafting(suggest);setFeedback('');};
- if(directory&&selected===undefined)return <PartnerList model={model} choose={choose} busy={action.busy} run={run} feedback={message}/>;
+ if(directory&&selected===undefined)return <PartnerList engine={engine} model={model} choose={choose} busy={action.busy} run={run} feedback={message}/>;
  return <>
   {team===undefined&&selected!==undefined&&<div className="bt bt-nav">
    <button type="button" disabled={action.busy} onClick={()=>choose(undefined)}><ChevronLeft/>Back</button>
@@ -222,22 +212,17 @@ function TradeSession({engine,team,inboxOnly,craft,directory}:{engine:Engine;tea
  </>;
 }
 
-function PartnerList({model,choose,busy,run,feedback}:Omit<SheetProps,'inboxOnly'>&{choose:(id:number,suggest?:number)=>void;feedback:string}){
- const [page,setPage]=useState(0);
+function PartnerList({engine,model,choose,busy,run,feedback}:Omit<SheetProps,'inboxOnly'>&{engine:Engine;choose:(id:number,suggest?:number)=>void;feedback:string}){
  const waiting=model.offers.some(o=>o.to===0&&o.canAnswer&&!o.unavailable);
  const [browse,setBrowse]=useState(false);
- const pages=Math.ceil(model.partners.length/6),at=Math.max(0,Math.min(pages-1,page));
  if(waiting&&!browse)return <>
   <NeedsTradeSheet model={model} inboxOnly run={run} busy={busy} feedback={feedback} onSuggest={choose}/>
   <div className="bt"><button type="button" onClick={()=>setBrowse(true)}>Other villages</button></div>
  </>;
  return <div className="bt">
-  <div className="bt-head"><h3>Trade with a village</h3><Pager label="villages" total={pages} index={at} move={setPage}/></div>
   {waiting&&<button type="button" onClick={()=>setBrowse(false)}>Incoming offers</button>}
-  {!model.partners.length&&<div>Find another town hall to start trading.</div>}
-  <div className="bt-partners">{model.partners.slice(at*6,at*6+6).map(p=>
-   <button type="button" key={p.id} onClick={()=>choose(p.id)}><Carved name="column" size={36}/>{p.name}<ChevronRight/></button>
-  )}</div>
+  {model.partners.length?<QuickDeals engine={engine} model={model} busy={busy} run={run} talk={choose}/>:<div>Find another town hall to start trading.</div>}
+  {waiting&&feedback&&<div className="bt-message" role="status">{feedback}</div>}
   {!waiting&&<NeedsTradeSheet model={model} inboxOnly run={run} busy={busy} feedback={feedback}/>}
  </div>;
 }
