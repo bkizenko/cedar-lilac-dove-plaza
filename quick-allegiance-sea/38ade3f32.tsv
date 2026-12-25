@@ -1,0 +1,123 @@
+typecheck	ok
+probe-2001-14-archipelago.test.mjs	FAILED
+probe-2001-14-archipelago.test.mjs	TAP version 13
+probe-2001-14-archipelago.test.mjs	# 0.2 1 Brorurora began raising a new settlement
+probe-2001-14-archipelago.test.mjs	# 1.0 4 Nishulo raises an outpost by a far seam
+probe-2001-14-archipelago.test.mjs	# 1.0 2 Bugai began raising a new settlement
+probe-2001-14-archipelago.test.mjs	# 2.7 1 Brorurora raises an outpost by a far seam
+probe-2001-14-archipelago.test.mjs	# 4.5 0 [Herd] The pen is short of water — 1 animal thirsty
+probe-2001-14-archipelago.test.mjs	# 5.7 5 Nishulo gave us sea shell.
+probe-2001-14-archipelago.test.mjs	# 5.7 4 Vonereth gave us sea shell.
+probe-2001-14-archipelago.test.mjs	# T0 y 6.3 pop 74 halls 5 split 12 why  voyages  rows  offers sea 0 land 3 ships 0 free 0 seeks true step ["build","house","house","craft","settle","build"] place {"x":342,"z":-116,"why":"good soil and wild food and game, 152 m away"}
+probe-2001-14-archipelago.test.mjs	# T1 y 6.3 pop 18 halls 8 split 9 why {"nohall":2,"small":3,"wood":34,"cooldown":22,"food":37,"council":28} voyages  rows {"water-preparing":68,"no-hull-materials":4,"hull-pending":26} offers sea 0 land 1 ships 0 free 0 seeks true step ["rest","rest","craft","build","feast","feast"] place {"x":34,"z":92,"why":"copper and wild food and game, 173 m away"}
+probe-2001-14-archipelago.test.mjs	# T2 y 6.3 pop 14 halls 5 split 10 why {"nohall":19,"small":65,"cooldown":1,"council":32,"food":8,"wood":1} voyages  rows {"water-preparing":68,"no-hull-materials":2,"hull-pending":28} offers sea 0 land 1 ships 0 free 0 seeks true step [] place 
+probe-2001-14-archipelago.test.mjs	# T4 y 6.3 pop 26 halls 8 split 10 why {"cooldown":7,"wood":77,"food":7,"council":19} voyages failed:hull-reassigned rows {"no-builder":2,"no-hull-materials":4,"no-crew":2,"no-provisions":2,"no-frontier":16} offers sea 0 land 1 ships 1 free 1 seeks true step [] place {"x":-54.211657082460476,"z":110.95635733572914,"why":"gold and copper, 152 m away"}
+probe-2001-14-archipelago.test.mjs	# T5 y 6.3 pop 23 halls 8 split 9 why {"cooldown":13,"food":19} voyages  rows {"water-preparing":8,"no-reachable-water":1,"hull-pending":7} offers sea 0 land 0 ships 0 free 0 seeks true step ["water","build","water","build","craft","build"] place 
+probe-2001-14-archipelago.test.mjs	# T6 y 6.3 pop 23 halls 2 split 11 why {"cooldown":12} voyages commission:no-hull-materials rows {"water-preparing":3,"no-hull-materials":2} offers sea 0 land 0 ships 0 free 0 seeks true step [] place 
+probe-2001-14-archipelago.test.mjs	# Subtest: x
+probe-2001-14-archipelago.test.mjs	ok 1 - x
+probe-2001-14-archipelago.test.mjs	  ---
+probe-2001-14-archipelago.test.mjs	  duration_ms: 433079.979721
+probe-2001-14-archipelago.test.mjs	  type: 'test'
+probe-2001-14-archipelago.test.mjs	  ...
+probe-2001-14-archipelago.test.mjs	1..1
+probe-2001-14-archipelago.test.mjs	# tests 1
+probe-2001-14-archipelago.test.mjs	# suites 0
+probe-2001-14-archipelago.test.mjs	# pass 1
+probe-2001-14-archipelago.test.mjs	# fail 0
+probe-2001-14-archipelago.test.mjs	# cancelled 0
+probe-2001-14-archipelago.test.mjs	# skipped 0
+probe-2001-14-archipelago.test.mjs	# todo 0
+probe-2001-14-archipelago.test.mjs	# duration_ms 433402.102437
+probe-2002-14-continents.test.mjs	FAILED
+probe-2002-14-continents.test.mjs	TAP version 13
+probe-2002-14-continents.test.mjs	# 0.1 2 Darurith began raising a new settlement
+probe-2002-14-continents.test.mjs	# 0.2 1 Kruthur began raising a new settlement
+probe-2002-14-continents.test.mjs	# 0.7 2 Darurith raises an outpost by a far seam
+probe-2002-14-continents.test.mjs	# 2.2 4 Cold Hearth leave with nothing and are angry
+probe-2002-14-continents.test.mjs	# 2.7 4 Ksahsearaesh was born
+probe-2002-14-continents.test.mjs	# 2.9 2 Cold Hearth are paid 35 food to stay away for a year
+probe-2002-14-continents.test.mjs	# 4.9 2 Cold Hearth leave with nothing and are angry
+probe-2002-14-continents.test.mjs	# T0 y 6.8 pop 14 halls  split 17 why  voyages  rows  offers sea 0 land 3 ships 0 free 0 seeks false step ["rest","rest","store","rest","store","feast"] place {"x":-112,"z":120,"why":"good soil and wild food and game, 240 m away"}
+probe-2002-14-continents.test.mjs	# T1 y 6.8 pop 18 halls 20 split 15 why {"nohall":2,"small":95,"wood":5,"food":29,"council":4} voyages  rows {"no-reachable-water":1,"no-hull-materials":2,"partner-known":21,"hull-pending":9} offers sea 0 land 0 ships 0 free 0 seeks true step [] place 
+probe-2002-14-continents.test.mjs	# T2 y 6.8 pop 17 halls 20 split 11 why {"nohall":1,"small":57,"wood":38,"food":27,"council":12} voyages  rows {"no-reachable-water":2,"partner-known":12,"hull-pending":19} offers sea 0 land 1 ships 0 free 0 seeks true step ["rest","take","take","feast","feast","store"] place {"x":-236,"z":0,"why":"good soil and wild food and game, 198 m away"}
+probe-2002-14-continents.test.mjs	# T4 y 6.8 pop 39 halls 39 split 7 why {"cooldown":36,"food":2,"wood":60,"council":21} voyages lost:legs rows {"no-builder":1,"hull-pending":11,"no-crew":1,"no-provisions":11,"crew-lost":1} offers sea 0 land 0 ships 1 free 1 seeks true step [] place 
+probe-2002-14-continents.test.mjs	# T5 y 6.8 pop 15 halls 4 split 9 why {"cooldown":9,"food":37,"small":26,"council":14} voyages  rows {"water-preparing":1,"no-builder":1,"hull-pending":21} offers sea 0 land 0 ships 0 free 0 seeks true step [] place 
+probe-2002-14-continents.test.mjs	# Subtest: x
+probe-2002-14-continents.test.mjs	ok 1 - x
+probe-2002-14-continents.test.mjs	  ---
+probe-2002-14-continents.test.mjs	  duration_ms: 438008.856954
+probe-2002-14-continents.test.mjs	  type: 'test'
+probe-2002-14-continents.test.mjs	  ...
+probe-2002-14-continents.test.mjs	1..1
+probe-2002-14-continents.test.mjs	# tests 1
+probe-2002-14-continents.test.mjs	# suites 0
+probe-2002-14-continents.test.mjs	# pass 1
+probe-2002-14-continents.test.mjs	# fail 0
+probe-2002-14-continents.test.mjs	# cancelled 0
+probe-2002-14-continents.test.mjs	# skipped 0
+probe-2002-14-continents.test.mjs	# todo 0
+probe-2002-14-continents.test.mjs	# duration_ms 438221.377101
+probe-2001-14-continents.test.mjs	FAILED
+probe-2001-14-continents.test.mjs	TAP version 13
+probe-2001-14-continents.test.mjs	# 0.2 1 Brorurora began raising a new settlement
+probe-2001-14-continents.test.mjs	# 0.2 2 Vauruk began raising a new settlement
+probe-2001-14-continents.test.mjs	# 0.5 1 Brorurora raises an outpost by a far seam
+probe-2001-14-continents.test.mjs	# 3.8 1 Brorurora raises an outpost by a far seam
+probe-2001-14-continents.test.mjs	# T0 y 6.0 pop 11 halls 2 split 14 why  voyages  rows  offers sea 0 land 4 ships 0 free 0 seeks false step [] place {"x":38,"z":-244,"why":"good soil and wild food and game, 152 m away"}
+probe-2001-14-continents.test.mjs	# T1 y 6.0 pop 55 halls 67 split 9 why {"nohall":2,"small":17,"wood":73,"cooldown":4,"council":23} voyages  rows {"water-preparing":49,"partner-known":3,"no-reachable-water":1,"no-hull-materials":1,"hull-pending":23} offers sea 0 land 2 ships 0 free 0 seeks true step ["search","take","take","search","take","store"] place {"x":104,"z":242,"why":"wild food and game and good soil, 144 m away"}
+probe-2001-14-continents.test.mjs	# T2 y 6.0 pop 19 halls 67 split 15 why {"nohall":3,"small":66,"wood":24,"food":21,"council":5} voyages  rows {"water-preparing":63,"no-hull-materials":2,"partner-known":14,"hull-pending":12} offers sea 0 land 1 ships 0 free 0 seeks false step ["rest","rest","house","house","feast","craft"] place {"x":74,"z":144,"why":"fish, 152 m away"}
+probe-2001-14-continents.test.mjs	# T4 y 6.0 pop 29 halls 59 split 9 why {"cooldown":30,"food":42,"wood":30,"council":1} voyages  rows {"no-builder":1,"hull-pending":25} offers sea 0 land 0 ships 0 free 0 seeks true step ["tools","rest","rest","build","dig","tools"] place 
+probe-2001-14-continents.test.mjs	# T5 y 6.0 pop 23 halls 67 split 12 why {"cooldown":12,"food":13} voyages  rows {"water-preparing":1,"no-builder":1,"hull-pending":6} offers sea 0 land 0 ships 0 free 0 seeks true step ["till","build","build","build","build","build"] place 
+probe-2001-14-continents.test.mjs	# T6 y 6.0 pop 16 halls 2 split 8 why {"cooldown":5} voyages  rows {"water-preparing":2,"no-builder":1,"hull-pending":1} offers sea 0 land 0 ships 0 free 0 seeks true step [] place 
+probe-2001-14-continents.test.mjs	# Subtest: x
+probe-2001-14-continents.test.mjs	ok 1 - x
+probe-2001-14-continents.test.mjs	  ---
+probe-2001-14-continents.test.mjs	  duration_ms: 440264.5606
+probe-2001-14-continents.test.mjs	  type: 'test'
+probe-2001-14-continents.test.mjs	  ...
+probe-2001-14-continents.test.mjs	1..1
+probe-2001-14-continents.test.mjs	# tests 1
+probe-2001-14-continents.test.mjs	# suites 0
+probe-2001-14-continents.test.mjs	# pass 1
+probe-2001-14-continents.test.mjs	# fail 0
+probe-2001-14-continents.test.mjs	# cancelled 0
+probe-2001-14-continents.test.mjs	# skipped 0
+probe-2001-14-continents.test.mjs	# todo 0
+probe-2001-14-continents.test.mjs	# duration_ms 440425.345313
+probe-2002-14-archipelago.test.mjs	FAILED
+probe-2002-14-archipelago.test.mjs	TAP version 13
+probe-2002-14-archipelago.test.mjs	# 0.1 2 Darurith began raising a new settlement
+probe-2002-14-archipelago.test.mjs	# 0.2 1 Kruthur began raising a new settlement
+probe-2002-14-archipelago.test.mjs	# 1.1 4 Lokahael raises an outpost by a far seam
+probe-2002-14-archipelago.test.mjs	# 1.5 1 Lokahael gave us sea shell.
+probe-2002-14-archipelago.test.mjs	# 1.8 4 Cold Hearth leave with nothing and are angry
+probe-2002-14-archipelago.test.mjs	# 2.5 1 Lokahael gave us sea shell.
+probe-2002-14-archipelago.test.mjs	# 2.6 1 Darurith gave us sea shell.
+probe-2002-14-archipelago.test.mjs	# 2.8 1 Derneg was carried off by the Cold Hearth
+probe-2002-14-archipelago.test.mjs	# 2.9 1 1 of ours are home again from the Cold Hearth
+probe-2002-14-archipelago.test.mjs	# 3.1 1 Cold Hearth are paid 30 food to stay away for a year
+probe-2002-14-archipelago.test.mjs	# 3.4 4 Kruthur gave us sea shell, first from Darurith.
+probe-2002-14-archipelago.test.mjs	# 3.4 1 Lokahael gave us sea shell.
+probe-2002-14-archipelago.test.mjs	# 3.5 1 Darurith gave us sea shell.
+probe-2002-14-archipelago.test.mjs	# 4.2 1 Cold Hearth are paid 40 food to stay away for a year
+probe-2002-14-archipelago.test.mjs	# T0 y 5.2 pop 18 halls 5 split 15 why  voyages  rows  offers sea 0 land 3 ships 0 free 0 seeks true step ["build","house","feast","house","feast","feast"] place {"x":-132,"z":172,"why":"good soil and wild food and game, 258 m away"}
+probe-2002-14-archipelago.test.mjs	# T1 y 5.2 pop 14 halls 5 split 15 why {"nohall":2,"small":63,"wood":24,"council":8,"food":7} voyages  rows {"water-preparing":70,"no-hull-materials":2,"partner-known":13,"hull-pending":9} offers sea 0 land 4 ships 0 free 0 seeks true step [] place {"x":-230,"z":8,"why":"good soil and wild food and game, 480 m away"}
+probe-2002-14-archipelago.test.mjs	# T2 y 5.2 pop 23 halls 5 split 9 why {"nohall":1,"small":32,"wood":34,"cooldown":20,"council":17} voyages commission:no-hull-materials rows {"water-preparing":61,"no-builder":1,"partner-known":6,"no-hull-materials":17} offers sea 0 land 1 ships 0 free 0 seeks true step ["demand","craft","demand","rest","settle","craft"] place {"x":190,"z":126,"why":"good soil and wild food and game, 173 m away"}
+probe-2002-14-archipelago.test.mjs	# T4 y 5.2 pop 27 halls 5 split 9 why {"cooldown":26,"food":11,"wood":22,"council":29} voyages commission:no-hull-materials rows {"no-frontier":1,"no-builder":1,"no-hull-materials":20} offers sea 0 land 1 ships 0 free 0 seeks true step ["craft","settle","craft","build","house","build"] place {"x":134.13857716666678,"z":140,"why":"gold and wild food and game, 173 m away"}
+probe-2002-14-archipelago.test.mjs	# T5 y 5.2 pop 35 halls 1 split 10 why {"cooldown":27,"wood":22,"council":6} voyages complete:surveyed rows {"no-builder":1,"hull-pending":1,"no-crew":4,"water-preparing":1,"no-provisions":3} offers sea 0 land 1 ships 1 free 1 seeks true step [] place {"x":156.24586983568287,"z":-263.4331092929717,"why":"good soil and wild food and game, 144 m away"}
+probe-2002-14-archipelago.test.mjs	# Subtest: x
+probe-2002-14-archipelago.test.mjs	ok 1 - x
+probe-2002-14-archipelago.test.mjs	  ---
+probe-2002-14-archipelago.test.mjs	  duration_ms: 445135.414213
+probe-2002-14-archipelago.test.mjs	  type: 'test'
+probe-2002-14-archipelago.test.mjs	  ...
+probe-2002-14-archipelago.test.mjs	1..1
+probe-2002-14-archipelago.test.mjs	# tests 1
+probe-2002-14-archipelago.test.mjs	# suites 0
+probe-2002-14-archipelago.test.mjs	# pass 1
+probe-2002-14-archipelago.test.mjs	# fail 0
+probe-2002-14-archipelago.test.mjs	# cancelled 0
+probe-2002-14-archipelago.test.mjs	# skipped 0
+probe-2002-14-archipelago.test.mjs	# todo 0
+probe-2002-14-archipelago.test.mjs	# duration_ms 445278.876567
