@@ -1,0 +1,7 @@
+typecheck	ok
+wild-craft-glance.test.mjs	ok	# pass 3
+saves.test.mjs	FAILED
+persistence.test.mjs	FAILED
+wild-craft-consumers.test.mjs	ok	# pass 2
+wild-craft-control.test.mjs	ok	# pass 5
+save-always-opens.test.mjs	ok	# pass 18
