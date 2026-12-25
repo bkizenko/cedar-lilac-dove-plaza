@@ -1,0 +1,7 @@
+typecheck	ok
+building-grounding.test.mjs	ok	# pass 11
+renderer-observability.test.mjs	ok	# pass 8
+late-buildings.test.mjs	ok	# pass 8
+late-ways.test.mjs	ok	# pass 5
+civ-skin.test.mjs	ok	# pass 17
+carved-buildings.test.mjs	ok	# pass 26
