@@ -32,13 +32,14 @@ function disband(g:Game,r:Relief){const l=st(g).reliefs!;st(g).reliefs=l.filter(
 function lead(g:Game,r:Relief){
  const now=g.state.time,ids=new Set(r.ids),men=g.state.units.filter(u=>ids.has(u.id)&&u.host===r.id&&u.hp>u.maxHp*.2&&!isLeaving(u)&&!u.prisoner),c=g.state.rivalInvasion?.campaigns.find(c=>c.id===r.against&&(c.phase==='siege'||c.phase==='marching'));
  if(!c||men.length<Math.max(2,r.first*R.broken)){disband(g,r);return;}const foes=ofHost(g,c).filter(u=>!isLeaving(u));if(!foes.length){disband(g,r);return;}
- const heart=heartOfHost(men),them=heartOfHost(foes),up=(p:{x:number;z:number})=>men.filter(u=>dist(u,p)<=R.together).length/men.length,since=now-r.at;
- if(r.stage!=='fight'&&dist(heart,them)<=R.strike){r.stage='fight';r.at=now;orderAssault(g,men,them);return;}
+ const heart=heartOfHost(men),hall=g.state.buildings.find(b=>b.id===r.hallId&&b.hp>0);
+ // besiegers stand all round a town, so their middle is the town: the relief goes for the nearest it can walk to, or waits before the wall
+ const near=foes.map(u=>({u,d:dist(u,heart)})).sort((a,b)=>a.d-b.d).find(q=>g.workBoard.connected(g,heart.x,heart.z,q.u.x,q.u.z))?.u,them=near??(hall?haltPlace(g,hall,r):heartOfHost(foes));
+ const up=(p:{x:number;z:number})=>men.filter(u=>dist(u,p)<=R.together).length/men.length,since=now-r.at;
+ if(r.stage!=='fight'&&near&&dist(heart,them)<=R.strike){r.stage='fight';r.at=now;orderAssault(g,men,them);return;}
  if(r.stage==='gather'){sendAll(g,men,r,'move','Gathering to relieve the town',them);if(up(r)>=.8||since>R.gather&&up(r)>=.4||since>R.gather*2){r.stage='march';r.at=now;r.leg=0;}return;}
  if(r.stage==='march'){
-  // besiegers who are over the wall stand behind it: then the way leads to the wall, where the help comes from
-  const hall=g.state.buildings.find(b=>b.id===r.hallId&&b.hp>0),open=g.workBoard.connected(g,r.x,r.z,them.x,them.z),out=open?undefined:foes.filter(u=>g.workBoard.connected(g,r.x,r.z,u.x,u.z)),goal=open?them:out!.length>=3?heartOfHost(out!):hall?haltPlace(g,hall,r):them;
-  const pts=stagesOf(g,r.id,r,goal),leg=Math.min(r.leg,pts.length-1),p=pts[leg];if(up(p)>=.7||since>R.wait&&up(p)>=.35||since>R.wait*3){r.leg=Math.min(pts.length-1,leg+1);r.at=now;}sendAll(g,men,pts[r.leg]??p,'attackmove','Marching to relieve the town',pts[r.leg+1]??(dist(goal,them)>4?them:hall??them));return;
+  const pts=stagesOf(g,r.id,r,them),leg=Math.min(r.leg,pts.length-1),p=pts[leg];if(up(p)>=.7||since>R.wait&&up(p)>=.35||since>R.wait*3){r.leg=Math.min(pts.length-1,leg+1);r.at=now;}sendAll(g,men,pts[r.leg]??p,'attackmove','Marching to relieve the town',pts[r.leg+1]??hall??them);return;
  }
  if(Math.floor(now)%4===0){const idle=men.filter(u=>!(u.order==='attack'&&u.target&&u.target.hp>0)&&u.order!=='attackmove');if(idle.length)orderAssault(g,idle,them);}
 }
