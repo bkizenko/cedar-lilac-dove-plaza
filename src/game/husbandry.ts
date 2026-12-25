@@ -11,7 +11,7 @@ import {yearScaleOf} from './calendarPacing';
 import {herdSalted} from './ladder/saltUses';
 import {packAnimalFrom,PACK_HARNESS_RULES} from './packAnimalState';
 import {SHEEP_RULES,growFleece,newFleece} from './sheep';
-import{penWaterWorkAI,penNeedsWater,reconcilePenWater,drinkPenWater,releaseHusbandryKeeper,PEN_WATER_RULES}from'./penWater';
+import {herdWaterAtHand,penWaterWorkAI,penNeedsWater,reconcilePenWater,drinkPenWater,releaseHusbandryKeeper,PEN_WATER_RULES} from './penWater';
 import {PEN_RULES,herdsHaveRoom,insidePen,penFeedCapacity,penCareDemand} from './penGeometry';
 import {surveyPenPasture,penPastureState,penPastureReport} from './penPasture';
 import {supplyApproach,supplyReached,type SupplyDrop} from './campAnchor';
@@ -328,7 +328,7 @@ export function husbandryAI(g:Game,u:Unit,dt:number) {
   }
   return true;
  }
- if(penNeedsWater(g,pen)&&(g.tribe(u.team).survival?.waterLiters??0)>0){w.phase='waterFetch';return true;}
+ if(penNeedsWater(g,pen)&&herdWaterAtHand(g,pen)){w.phase='waterFetch';return true;}
  pasture.care=Math.min(1,pasture.care+dt*.012);w.progress+=dt;
  const dam=w.progress>=12&&pen.penPolicy!=='keep'&&!u.carry?milchIn(g,pen):undefined;if(dam)atAnimal(g,u,dam,dt,'Milking the '+(dam.species==='cattle'?'cow':dam.species==='sheep'?'ewe':dam.species));
  const demand=storedFeedPerSecond(g,pen);
