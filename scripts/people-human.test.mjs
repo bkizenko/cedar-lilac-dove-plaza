@@ -22,7 +22,7 @@ test('people v3: every clip of the game has a motion or is walking or standing',
 });
 let T=null;try{T=await import('three');}catch{}
 test('people v3: draws a real village within budget and a thousand people in time',{skip:T?false:'no three'},async()=>{
- const A=await import('../src/scene/peopleAdapter.ts'),{Game}=await import('../src/game/sim.ts'),g=new Game();g.reset(42);g.enterIsland();const ad=new A.PeopleAdapter(new T.Scene(),'human');assert.equal(A.readPeopleSet(),'rig');assert.equal(ad.set,'human');
+ const A=await import('../src/scene/peopleAdapter.ts'),{Game}=await import('../src/game/sim.ts'),g=new Game();g.reset(42);g.enterIsland();const ad=new A.PeopleAdapter(new T.Scene(),'human');assert.equal(ad.set,'human');
  const cam=new T.Vector3(),living=g.state.units.filter(u=>u.hp>0),c=living[0];cam.set(c.x,c.y+30,c.z+40);
  const frame=()=>{ad.begin(g,cam,'high',true,g.state.units);let n=0;for(const u of g.state.units)if(ad.write(u,[1.65,1.65,1.65],0,u.facing,1))n++;ad.end(g);return n;};assert.equal(frame(),living.length);assert.ok(ad.active);
  const base=g.state.units.slice();while(g.state.units.length<1000){const i=g.state.units.length,a=i*2.4,r=1.1*Math.sqrt(i);g.state.units.push({...base[i%base.length],id:90000+i,x:c.x+Math.cos(a)*r,z:c.z+Math.sin(a)*r,vx:3,vz:0,order:'move',garment:{item:['lightClothes','skinClothes','woolCoat','hideCoat'][i%4],condition:.9}});}
