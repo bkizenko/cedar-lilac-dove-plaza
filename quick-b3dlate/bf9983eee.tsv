@@ -1,0 +1,50 @@
+typecheck	ok
+work-cues.test.mjs	ok	# pass 5
+late-wonders.test.mjs	ok	# pass 4
+late-buildings.test.mjs	ok	# pass 8
+late-ways.test.mjs	ok	# pass 5
+building-textures.test.mjs	ok	# pass 10
+civ-architecture.test.mjs	ok	# pass 15
+building-behaviour-wealth-tiers.test.mjs	ok	# pass 3
+late-city-render-budget.test.mjs	ok	# pass 2
+carved-lines.test.mjs	ok	# pass 5
+building-grounding.test.mjs	ok	# pass 11
+carved-layer-eviction.test.mjs	ok	# pass 2
+building-render-registry.test.mjs	ok	# pass 1
+building-character.test.mjs	ok	# pass 4
+civ-skin.test.mjs	ok	# pass 17
+build3d.test.mjs	ok	# pass 7
+drawn-road.test.mjs	ok	# pass 7
+bridge-span-ladder.test.mjs	ok	# pass 4
+carved-buildings.test.mjs	FAILED
+carved-buildings.test.mjs	not ok 3 - every family stays inside its footprint, never below ground, with no floating parts
+carved-buildings.test.mjs	  ---
+carved-buildings.test.mjs	  duration_ms: 15662.958045
+carved-buildings.test.mjs	  type: 'test'
+carved-buildings.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/carved-buildings.test.mjs:48:1'
+carved-buildings.test.mjs	  failureType: 'testCodeFailure'
+carved-buildings.test.mjs	  error: |-
+carved-buildings.test.mjs	    dock/late/late|dock|skoldar|renaissance5|-|1|1|6.4|5.2|0.5166666666666666|0.1||-x|1|lit| floating [{"shape":"box","mat":"tile","size":[0.16271787041563485,0.12,1.6165348444658372],"pos":[0.8607327357563783,6.797982166879773,-1.1149820624567934],"lod":1,"rot":[0,4.71238898038469,0]}]
+carved-buildings.test.mjs	    + actual - expected
+carved-buildings.test.mjs	    
+carved-buildings.test.mjs	    + [
+carved-buildings.test.mjs	    +   28
+carved-buildings.test.mjs	    + ]
+carved-buildings.test.mjs	    - []
+carved-buildings.test.mjs	    
+carved-buildings.test.mjs	--
+carved-buildings.test.mjs	not ok 19 - every retained LOD tier is a coherent supported silhouette (not just the full spec)
+carved-buildings.test.mjs	  ---
+carved-buildings.test.mjs	  duration_ms: 1462.422654
+carved-buildings.test.mjs	  type: 'test'
+carved-buildings.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/carved-buildings.test.mjs:223:1'
+carved-buildings.test.mjs	  failureType: 'testCodeFailure'
+carved-buildings.test.mjs	  error: |-
+carved-buildings.test.mjs	    late|dock|skoldar|renaissance5|-|1|1|6.4|5.2|0.5166666666666666|0.1||-x|1|lit|@tier0 floating [{"shape":"box","mat":"tile","size":[0.16271787041563485,0.12,1.6165348444658372],"pos":[0.8607327357563783,6.797982166879773,-1.1149820624567934],"lod":1,"rot":[0,4.71238898038469,0]}]
+carved-buildings.test.mjs	    + actual - expected
+carved-buildings.test.mjs	    
+carved-buildings.test.mjs	    + [
+carved-buildings.test.mjs	    +   26
+carved-buildings.test.mjs	    + ]
+carved-buildings.test.mjs	    - []
+carved-buildings.test.mjs	    
