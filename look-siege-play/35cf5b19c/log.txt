@@ -1,0 +1,38 @@
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console raid-start t302 OURS {"hold Ready":48} THEIRS {"hold Standing":48} banner  bld 0 burn 0 sel 48 
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console raid-12s t303 OURS {"hold Ready":48} THEIRS {"hold Standing":48} banner  bld 0 burn 0 sel 48 
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console raid-28s t304 OURS {"hold Ready":48} THEIRS {"hold Standing":48} banner  bld 0 burn 0 sel 48 
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console raid-53s t305 OURS {"hold Ready":48} THEIRS {"attackmove Marching to battle":37,"attackmove Going round their flank":11} banner  bld 0 burn 0 sel 48 
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console storm-start t301 OURS {"hold Ready":86} THEIRS {"hold Standing":48} banner  bld 58 burn 0 sel 86 
+console hall at {"x":748.6940783496726,"y":108.86105708445706} t301 OURS {"hold Ready":86} THEIRS {"hold Standing":48} banner  bld 58 burn 0 sel 86 
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console storm-clicked t302 OURS {"hold Ready":86} THEIRS {"hold Standing":48} banner  bld 58 burn 0 sel 86 Attack Urila86 fighters. What should they do?RaidBreak open the stores, carry goods home.Take prisonersBeat the fighters, bring people back.ConquerHold the hall
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console storm+12 t304 OURS {"attackmove Raiding Urila":86} THEIRS {"move Guarding the town":48} banner  bld 58 burn 0 sel 86 
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console storm+14 t305 OURS {"attackmove Raiding Urila":86} THEIRS {"move Guarding the town":45,"idle Guarding the town":3} banner  bld 58 burn 0 sel 86 
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console storm+20 t306 OURS {"attackmove Raiding Urila":86} THEIRS {"move Guarding the town":40,"idle Guarding the town":8} banner  bld 58 burn 0 sel 86 
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console storm+25 t307 OURS {"attackmove Raiding Urila":86} THEIRS {"move Guarding the town":39,"idle Guarding the town":9} banner  bld 58 burn 0 sel 86 
