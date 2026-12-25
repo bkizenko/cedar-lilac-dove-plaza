@@ -1,0 +1,10 @@
+/* Bigger and taller, first on the card. */
+.gr{display:grid;gap:8px;padding:8px 0;border-top:1px solid var(--hw-line);border-bottom:1px solid var(--hw-line)}
+.gr-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:6px}
+.hw .gr-go{display:grid;justify-items:center;align-content:start;gap:3px;min-height:96px;padding:9px 5px 8px;border:1px solid var(--hw-line);border-radius:8px;background:rgba(var(--hw-tint,255,236,190),.07);color:var(--hw-text);text-align:center;cursor:pointer}
+.hw .gr-go:hover:enabled{background:rgba(var(--hw-tint,255,236,190),.18);border-color:var(--metal,var(--hw-gold))}
+.gr-go>svg{color:var(--hw-gold-2)}.gr-go b{font-size:17px;line-height:1.15}
+.gr-go small{font-size:14px;line-height:1.2;color:var(--hw-dim)}
+.gr-go.is-off{border-style:dashed;background:none!important}.gr-go.is-off>svg,.gr-go.is-off b{opacity:.55}
+.gr-cost{display:flex;flex-wrap:wrap;justify-content:center;gap:0 8px;font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}.gr-cost i{display:inline-flex;align-items:center;gap:3px;font-style:normal}
+.hw .gr-now,.hw .gr-said{display:flex;justify-content:space-between;gap:12px;margin:0;font-size:16px;line-height:1.3}.gr-said{color:var(--hw-warn)}

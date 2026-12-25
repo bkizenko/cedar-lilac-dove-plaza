@@ -37,7 +37,8 @@ const SHAPES:Record<DeviceKind,(s:Shape)=>Shape>={
 const MOVING=new Set<DeviceKind>(['ladder']);
 export class SiegeEngineLayer{
  private meshes=new Map<string,T.InstancedMesh>();private mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.95});private glow=new T.MeshBasicMaterial({color:'#ff9a3c'});private m=new T.Matrix4();private p=new T.Vector3();private q=new T.Quaternion();private s=new T.Vector3();private f=new T.Frustum();private vp=new T.Matrix4();private ball=new T.Sphere(new T.Vector3(),9);private yaw=new Map<number,number>();private n=new Map<string,number>();private dead=false;
- constructor(private scene:T.Scene){}
+ private scene:T.Scene;
+ constructor(scene:T.Scene){this.scene=scene;}
  private mesh(key:string,make:()=>T.BufferGeometry,cap:number,mat:T.Material=this.mat){let m=this.meshes.get(key);if(!m){m=new T.InstancedMesh(make(),mat,cap);m.name='siege-'+key;m.count=0;m.frustumCulled=false;m.receiveShadow=true;this.meshes.set(key,m);this.scene.add(m);}return m;}
  private put(key:string,mesh:T.InstancedMesh,x:number,y:number,z:number,yaw:number,sx=1,sy=1,sz=1){const i=this.n.get(key)??0;if(i>=mesh.instanceMatrix.count)return;this.n.set(key,i+1);this.p.set(x,y,z);this.q.setFromAxisAngle(T.Object3D.DEFAULT_UP,yaw);this.s.set(sx,sy,sz);mesh.setMatrixAt(i,this.m.compose(this.p,this.q,this.s));}
  sync(g:Game,camera:T.Camera,quality:'low'|'med'|'high',shadows=false){

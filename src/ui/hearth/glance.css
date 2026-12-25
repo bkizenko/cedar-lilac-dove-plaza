@@ -195,3 +195,6 @@
  .hw .hw-time-text span{font-size:16px}
  .hw .hw-era{padding-inline:6px;font-size:16px}
 }
+
+/* While raiders are marked the first-run line stays out of the way. */
+.hw:has(.hw-pin.is-crit) .hw-status .hw-hint{visibility:hidden}

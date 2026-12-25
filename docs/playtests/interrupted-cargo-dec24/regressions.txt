@@ -1,0 +1,53 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> test:one
+> node --import ./scripts/game-loader.mjs --test --test-concurrency=1 scripts/stolen-cargo.test.mjs scripts/cargo-custody.test.mjs scripts/land-trade-carriers.test.mjs scripts/raider-bands.test.mjs
+
+✔ production-first death preserves trade items in real parcels, including a full-table retry through ordinary corpse cleanup and reload (16494.18202ms)
+✔ real parcel recovery reserves its worker without self-interruption, direct orders release it, and legacy saves migrate only existing trips (10086.234529ms)
+✔ a two-cart shipment can bypass the nearer foot carriers and save both legs (2358.743484ms)
+✔ nearby workers keep small shipments, and carts committed elsewhere stay home (1425.362405ms)
+✔ even the capable carts cannot take the last three adults away from home (598.23832ms)
+✔ every town of every people is weighed, and a small second town is no safer than the capital (1099.303381ms)
+✔ they come over the edge of the map: by sea where there is open water, on foot where there is none (1574.01724ms)
+✔ a band sails to the second town, robs it, and what it learns goes home with it (11935.925507ms)
+✔ pay buys a year: goods change hands at the hall, and a chief who keeps a bargain looks elsewhere (11589.938539ms)
+✔ hired against a people they go there, and the victim may learn who paid; the same for the player and for others (13313.409299ms)
+✔ other rulers buy raiders off and send them at an enemy, the player among them, by themselves (535.312545ms)
+✔ a band asks for pay before it strikes; the answer is ours (8963.268346ms)
+✔ land given to a beaten band makes neighbours of them; the living group survives a save (9245.083237ms)
+✔ where carriers walk between two peoples, raiders lie in wait and rob them, whoever they are (11181.896017ms)
+✔ the road party walks in quietly and runs only for exposed cargo, including after a reload (968.40675ms)
+✔ a guard in reach interrupts a robbery and an expired ambush goes home empty (478.544197ms)
+✔ two road raiders split between nearby loads without attacking their carriers (457.247629ms)
+✔ contact on a final stride counts before the carrier steps away (524.708347ms)
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validDroppedCargoState
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validDroppedCargoState
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validDroppedCargoState
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validDroppedCargoState
+✔ raider killed carrying stolen goods: a finite parcel with the exact amount, owner remembered, nothing created or destroyed (2436.373504ms)
+✔ the owner’s nearest free adult walks there, picks up, returns to the real cache and deposits: stock restored exactly (954.38431ms)
+✔ a parcel larger than one carry capacity takes several real trips and conserves every unit (927.251938ms)
+✔ bounded pursuit: owner adults chase a fleeing raider within a time cap, then stand down to prior work (629.76474ms)
+✔ save and reload in the middle of retrieval: claim, walk, carry and deposit survive; strict validation passes (2541.803795ms)
+✔ old saves load: no field means no parcels; malformed state is rejected (1936.928863ms)
+✔ two units claiming one parcel never duplicate goods; unreachable and ineligible claims record reasons (1403.822753ms)
+✔ finders keepers: another team takes an unclaimed parcel only after the owner grace period; owner-first (991.496722ms)
+✔ end to end: owners chase an armed raider, defeat it, and bring the stolen load home (1976.775031ms)
+✔ simultaneous parcels reserve distinct adults in stable order and respect unavailable hands (530.14658ms)
+✔ a recovered bulk item carrier killed on its return drops exactly the same goods, even after strict reload (1127.326665ms)
+✔ a returning robber with a full parcel table retains all marked bulk goods on the body until a local parcel slot opens (1007.596599ms)
+✔ a move order interrupts recovery without losing four owned cordage units on death after Continue (1035.168493ms)
+✔ a foreign finder leaves unbanded pottery on the ground until there is a mark slot (1132.984617ms)
+ℹ tests 32
+ℹ suites 0
+ℹ pass 32
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 133493.673099

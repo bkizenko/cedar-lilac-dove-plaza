@@ -30,6 +30,17 @@ export function drawOuterIsles(C:Float32Array,sea:Uint8Array,n:number,size:numbe
  }
  return out.sort((a,b)=>b.radius-a.radius);
 }
+/** Nobody can live where there is no sweet water: an isle big enough for a village holds a pool of rain in its middle. A hollow is pressed into the high ground there;
+ *  the ordinary reckoning of water fills it and lets it run over. Call before climate and rivers. */
+export function isleHollows(t:{n:number;size:number;cell:number;h:Float32Array;sea:Uint8Array;signed:Float32Array},isles:readonly Isle[]){
+ for(const isle of isles){if(!isle.settle)continue;const {n,cell,size}=t,gx=Math.round((isle.x+size/2)/cell),gz=Math.round((isle.z+size/2)/cell),look=Math.ceil(isle.radius*.5/cell);
+  let c=-1;for(let z=gz-look;z<=gz+look;z++)for(let x=gx-look;x<=gx+look;x++){const i=z*n+x;if(x>1&&z>1&&x<n-2&&z<n-2&&!t.sea[i]&&(c<0||t.signed[i]>t.signed[c]))c=i;}
+  if(c<0)continue;const cx=c%n,cz=(c/n)|0,r=Math.max(17,cell*2.1),k=Math.ceil(r/cell)+1;let rim=Infinity;
+  for(let z=cz-k;z<=cz+k;z++)for(let x=cx-k;x<=cx+k;x++){const d=Math.hypot(x-cx,z-cz)*cell;if(d>=r&&d<r+cell*1.2&&x>=0&&z>=0&&x<n&&z<n)rim=Math.min(rim,t.h[z*n+x]);}
+  if(!(rim>1.6))continue;
+  for(let z=cz-k;z<=cz+k;z++)for(let x=cx-k;x<=cx+k;x++){const d=Math.hypot(x-cx,z-cz)*cell,i=z*n+x;if(d<r)t.h[i]=Math.min(t.h[i],Math.max(.4,rim-Math.min(rim-.4,2.2)*(1-(d/r)**2)-.05));}
+ }
+}
 type Place={isles:readonly Isle[];seed:number;dry:(x:number,z:number,margin:number)=>boolean;depth:(x:number,z:number)=>number;node:(kind:ResourceNode['kind'],x:number,z:number,amount:number,rich:number)=>ResourceNode;taken:readonly ResourceNode[];busy:(x:number,z:number)=>boolean};
 /** Something on each isle that is worth the crossing: rich ore, good stone, a fishing ground, birds' eggs and berries nobody has picked. */
 export function islePrizes(p:Place):ResourceNode[]{
