@@ -15,6 +15,7 @@
  *  - Rebuild: the ruin uses the existing F3 ruin flow (clear and rebuild, salvage already credited).
  * Deterministic: seeded hashing, no Math.random, no wall clock. Hard caps on every list.
  */
+import {snowing,snowLies} from '../snow';
 import {bellHelp} from '../ages/serving';
 import {rebuiltTimes} from '../homeFloors';
 import type {Game} from '../sim';
@@ -132,8 +133,8 @@ export function spreadChance(g:Game,from:Pick<Building,'x'|'z'|'w'|'d'>,to:Build
  return Math.max(0,Math.min(1,flam*dry*wind*dir*(1-gap/reach)*R.spreadChance*catchFactor(g.state.fires,to.id)));
 }
 
-/** Snow lies on roofs and ground in winter and in frost: it is wet fuel (douses a fire like rain, and nothing dry enough to start one). */
-export const snowCover=(g:Game):boolean=>g.state.weather==='frost'||g.seasonMix().name==='Winter';
+/** Snow lying or falling, or hard frost: wet fuel (douses a fire like rain, and nothing dry enough to start one). */
+export const snowCover=(g:Game):boolean=>g.state.weather==='frost'||snowing(g)||snowLies(g);
 export function tickFire(g:Game,_dt:number){
  const f=root(g);if(!f||g.state.time<f.nextCheckAt)return;
  const R=FIRE_RULES,seed=g.state.seed,step=f.index++;f.nextCheckAt=g.state.time+R.checkSeconds;
