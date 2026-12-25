@@ -156,7 +156,7 @@ import {weatherWaterLevel} from "./hydrology";
 import {reconcileTradeReservations} from "./tradeReservations";
 import {carcassStateIssue,HUNTING_FLIGHT_RULES,HUNTING_WEAPONS,HUNTING_TRACKING_RULES,HUNTING_HAZARD_RULES} from "./hunting";
 import {validFarmToolUnit} from "./farmTools";
-import {validWorkToolsUnit} from "./workTools";
+import {migrateLegacyAxeWear,validWorkToolsUnit} from "./workTools";
 import {validHaulageUnit,validHaulageTribe} from "./haulage";
 import { DISCOVERIES, TRADITIONS, TRADITION_COST } from "./discovery";
 import { Game } from "./sim";
@@ -871,6 +871,7 @@ function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[
       if(!obj(ride)||!b||b.team!==u.team||u.haulage!=='canoe'||!['boarding','aboard','landing'].includes(ride.phase)||ride.phase==='landing'&&(!num(ride.x)||!num(ride.z)||Math.abs(ride.x)>HALF||Math.abs(ride.z)>HALF))fail("!obj(ride)||!b||b.team!==u.team||u.haulage!=='canoe'||!['boarding','aboard','lan…");
     }
     if(!validHaulageUnit(u)||!validFarmToolUnit(u))fail("!validHaulageUnit(u)||!validFarmToolUnit(u)");
+    if(!strict)migrateLegacyAxeWear(u);
     if(!validWorkToolsUnit(u))fail("!validWorkToolsUnit(u)");
     if(u.fullWeaponKit!==undefined&&(u.fullWeaponKit!==true||!u.militia||!['spearman','swordsman','archer'].includes(u.type)))fail('Invalid personal weapons');
     if(u.bladeMaterial!==undefined&&!['bronzeBlade','ironBlade','steelBlade'].includes(u.bladeMaterial))fail('Invalid equipped blade material');
