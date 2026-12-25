@@ -1,0 +1,4 @@
+scripts/zz-probe-archipelago-0.test.mjs
+scripts/zz-probe-archipelago-3.test.mjs
+scripts/zz-probe-island-3.test.mjs
+scripts/zz-probe-river-valley-4.test.mjs
