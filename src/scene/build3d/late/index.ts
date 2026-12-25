@@ -12,8 +12,9 @@ export type LateInput={type:string;era:number;worldSeed:number;id:number;footpri
 export type LateContext={k:Kit;s:LateStyle;look:LateLook;age:number;civ:CivId;w:number;d:number;floors:number;wealth:number;wear:number;lit:boolean};
 export type LateVariant={key:string;make:()=>BuildingSpec};
 type Maker=(c:LateContext)=>Made;
-/** Number of different models one people keeps for a type: enough that a street never repeats itself side by side, few enough to share meshes. */
-const HOMES=12,OTHERS=4;
+/** Different models one people keeps for a type at each level of wealth: enough that a street does not repeat side by side, few enough to share
+ *  meshes. Every model on screen is one more draw call, and draw calls are what a small Mac runs out of first. */
+const HOMES=5,OTHERS=2;
 const MAKERS:Record<string,{from:number;make:Maker;count?:number}>={
  hut:{from:4,count:HOMES,make:c=>lateHome(c.k,c.s,{...c,small:!isLarge(c),communal:isLarge(c),floors:isLarge(c)?Math.max(2,c.floors):c.floors})},
  house:{from:4,count:HOMES,make:c=>lateHome(c.k,c.s,c)},

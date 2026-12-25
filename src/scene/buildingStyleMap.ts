@@ -18,6 +18,7 @@ import {generateCivBuilding,type CivContext,type CivRole} from './civBuildings';
 import {heraldryKey,BANNER_ORDER,type Heraldry} from './villageIdentity';
 import {lateVariant,type LateVariant} from './build3d/late/index';
 import {earnSkin,restrictSpec} from './eraPalette';
+import {earlySpec,isEarly,type EarlyInput} from './build3d/index';
 import type {PaletteAllowance} from '../game/palette/rules';
 import {formsOf,lookOf,roleForType,skinSignature,villageRetint,type CivSkin} from './civSkin';
 import type {CivId} from './civStyles';
@@ -47,7 +48,8 @@ export type CarvedBuildingInput={communal?:boolean;storeys?:number;/** Walls fac
  /** A ruler has just died: this society's banners hang at half-mast (skin grammars only). */
  mourning?:boolean;
  /** Building condition 0..1 (hp/maxHp); quantised to three wear tiers for skin grammars. */
- condition?:number};
+ condition?:number;
+ /** Share of the building work done, for the rebuilt buildings: posts, walls, rafters and cover appear in turn. */progress?:number};
 /** Distinct dwelling/granary geometries a skinned society keeps resident (id-keyed, so two huts in one village never match). */
 export const SKIN_DWELLING_VARIANTS=64;
 type Mapping={family:FamilyId;trade?:Trade;scale?:'small'|'large'};
@@ -142,7 +144,7 @@ export function skinKeyPart(b:Pick<CarvedBuildingInput,'skin'|'mourning'|'condit
  const k=b.skin&&b.skin.grammar?skinSignature(b.skin):'',e=b.earned?'~e:'+b.earned.key:'';
  return k?`${k}:${b.mourning?'m':''}:${b.condition===undefined||b.condition>=.7?0:b.condition>=.4?1:2}${heraldryKey(b.heraldry)}${e}`:e;
 }
-export type CarvedVariantKey={/** Ages 4 and up: the later ages' own model (build3d/late). */late?:LateVariant;warehouseBays?:{w:number;d:number;nx:number;nz:number};storeys?:number;faced?:boolean;campShelter?:boolean;key:string;family:FamilyId;ctx:FamilyContext;
+export type CarvedVariantKey={/** Ages 4 and up: the later ages' own model (build3d/late). */late?:LateVariant;/** Rebuilt buildings (build3d), drawn on demand. */early?:EarlyInput;warehouseBays?:{w:number;d:number;nx:number;nz:number};storeys?:number;faced?:boolean;campShelter?:boolean;key:string;family:FamilyId;ctx:FamilyContext;
  /** Skin grammar variant: drawn by generateCivBuilding instead of the Village family. */civ?:{grammar:CivId;role:CivRole;ctx:CivContext};
  /** Skin repaint of the Village family's materials. */tint?:ReturnType<typeof villageRetint>;
  /** ERA-TRUE LOOK: what the society has earned, and its village mark for undyed banner bands. */earned?:PaletteAllowance;mark?:number};
@@ -151,6 +153,7 @@ export function carvedVariantFor(asked:CarvedBuildingInput):CarvedVariantKey|nul
  const late=asked.campShelter?null:lateVariant(asked);
  if(late)return {key:late.key,late,family:familyForType(asked.type,eraBucket(asked.era),climateFor(asked.habitat))?.family??'cottage',ctx:{seed:hashSeed(asked.worldSeed,late.key),era:eraBucket(asked.era),material:'stone',climate:climateFor(asked.habitat),wealth:.5,footprint:asked.footprint}};
  const look=buildingLook(asked.type),input0=look===asked.type?asked:{...asked,type:look}; // later ages borrow a whole drawing, seeds and all
+ const early=earlyVariantFor(asked);if(early)return early;
  // A large storage compound has one architectural design and one LOD rank,
  // not nine unrelated buildings which may each disappear at a different time.
  // Individual doors and roofs keep their real bay size and the aisles remain.
@@ -162,6 +165,16 @@ export function carvedVariantFor(asked:CarvedBuildingInput):CarvedVariantKey|nul
  if(v&&(input0.storeys??1)>1)v={...v,key:v.key+'|floors:'+input0.storeys,storeys:input0.storeys};
  if(v&&input0.faced)v={...v,key:v.key+'|faced',faced:true};
  return v&&input0.earned?{...v,key:v.key+'|e:'+input0.earned.key,earned:input0.earned,mark:input0.heraldry?input0.heraldry.trim+input0.heraldry.banner:input0.settlementSeed??0}:v;
+}
+/** Distinct drawings of a dwelling kept apart by id; workplaces differ less. */
+const EARLY_VARIANTS=512;
+function earlyVariantFor(input:CarvedBuildingInput):CarvedVariantKey|null{
+ const skin=input.skin,era=eraBucket(input.era);if(!skin?.grammar||input.communal||getBuildingGrammar()!=='village'||!isEarly(input.type,era))return null;
+ const look=input.earned?earnSkin(skin,input.earned):skin,w=Math.round(input.footprint.w*100)/100,d=Math.round(input.footprint.d*100)/100,index=variantIndexFor(input.worldSeed,input.id,EARLY_VARIANTS),tier=prosperityTier(input.prosperity),wealth=tier<0?(index%8)/7:Math.min(1,tier*.4+(index%8)/7*.2),wearTier=input.condition===undefined||input.condition>=.7?0:input.condition>=.4?1:2,camp=!!input.campShelter&&era===0,climate=camp?climateFor(input.habitat):undefined,stage=input.progress===undefined||input.progress>=1?undefined:Math.max(0,Math.min(.95,Math.floor(input.progress*10)/10+.05));
+ // the drawing follows people, age, plot and id only, so wear, floors, wealth and building work change the same house
+ const base=['early',input.type,skin.grammar,era,w,d,index,camp?climate:''].join('|'),key=[base,skinSignature(look),input.settlementSeed??'',tier,wearTier,input.storeys??1,input.faced?'faced':'',stage??'',input.lit===false?'cold':'lit',input.join??'',input.wallAxis??'',input.gateOpen?'open':'',input.waterSide??'',input.mourning?'mourn':'',input.earned?.key??''].join('|');
+ const material=materialFor(era,input.habitat),early:EarlyInput={type:input.type,civ:skin.grammar,era,seed:hashSeed(input.worldSeed,base),footprint:{w,d},wealth,wear:[.05,.4,.75][wearTier],floors:input.storeys??1,...(input.faced?{faced:true}:{}),palette:look.palette??undefined,camp,...(climate?{climate}:{}),...(input.lit===false?{lit:false}:{}),...(stage!==undefined?{progress:stage}:{}),...(input.earned?{earned:input.earned}:{}),...(input.join!==undefined?{join:input.join}:{}),...(input.wallAxis?{axis:input.wallAxis}:{}),...(input.gateOpen?{gateOpen:true}:{}),...(input.waterSide?{waterSide:input.waterSide}:{}),...(input.mourning?{mourning:true}:{})};
+ return {key,early,family:'cottage',ctx:{seed:early.seed,era,material,climate:climateFor(input.habitat),wealth,footprint:{w,d}}};
 }
 function rawVariantFor(input:CarvedBuildingInput):CarvedVariantKey|null{
  const era=eraBucket(input.era),habitat=input.habitat??'plains',climate=climateFor(habitat),map=input.communal?{family:'longhouse' as const,scale:'large' as const}:familyForType(input.type,era,climate,input.reviewWatermill?input.waterSide:undefined);
@@ -195,6 +208,7 @@ function rawVariantFor(input:CarvedBuildingInput):CarvedVariantKey|null{
 /** The spec for a resolved variant: the skin's civ grammar, or the Village family (repainted from the skin when one is worn). */
 export function variantSpec(v:CarvedVariantKey):BuildingSpec{
  if(v.late)return v.late.make();
+ if(v.early)return earlySpec(v.early,v.key);
  const tall=addResidentialStoreys(rawVariantSpec(v),v.storeys??1),raw=v.faced?addStoneFacing(tall):tall,spec=v.warehouseBays?groupStorageBays(raw,v.warehouseBays):raw;
  return restrictSpec(spec,v.earned,v.mark);
 }

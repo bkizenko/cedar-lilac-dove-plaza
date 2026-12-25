@@ -4,6 +4,7 @@
 import {beam,part,type LodTier,type Part,type PartAnim,type Rng} from '../../buildingParts';
 import type {CarvedMaterialId as M} from '../../carvedPalette';
 import type {PaneFrame,PaneKind} from '../panes';
+import {Shell,meshPart,type P2} from '../shell';
 export type Mat=M;
 export type Face='f'|'b'|'l'|'r';
 type V=[number,number,number];
@@ -42,6 +43,10 @@ export class Kit{
   const nx=f.n??Math.max(1,Math.round(w/(f.bay??1.4)));
   // local +Z normal turned up: rotate about X by tilt-90 degrees; the pane's foot is its lower (front) edge
   this.parts.push({...part('pane',m,[w,l,0],[x,y,z],lod,[tilt-Math.PI/2,yaw,0]),pane:{kind:f.k,nx,ny:f.ny??ny,frame:f.frame??this.frame}});
+ }
+ /** Turned smooth shape from a profile of [radius, height], bottom to top. `at` turns it into a leaf-soft clump or a glass dome alike. */
+ lathe(m:Mat,prof:P2[],x:number,y:number,z:number,sides=10,lod:LodTier=2,squash=1){
+  const s=new Shell();s.lathe(x,0,z,prof,sides,{squash});const {onlyFrom:_,...p}=meshPart(m,s,lod);void _;this.parts.push({...p,pos:[p.pos[0],p.pos[1]+y,p.pos[2]]});
  }
  // ---------------------------------------------------------------- roofs. (x,z) middle, y = eave
  /** Gable roof with real thickness: a wall triangle under two slabs. axis = direction of the ridge. */
@@ -86,7 +91,8 @@ export class Kit{
   this.parts.push(part('cylinder',roof,[span,len,span],axis==='z'?[x,y-sink,z-len/2]:[x-len/2,y-sink,z],lod,axis==='z'?[Math.PI/2,0,0]:[Math.PI/2,Math.PI/2,0],sides));
   return y+span/2-sink;
  }
- dome(m:Mat,dia:number,x:number,y:number,z:number,k=1,lod:LodTier=2){const h=dia*k;this.shape('sphere',m,dia,h,dia,x,y-h/2,z,lod);return y+h/2;}
+ /** Half a ball on y; k stretches its height. `point` > 0 draws it to a tip. */
+ dome(m:Mat,dia:number,x:number,y:number,z:number,k=1,lod:LodTier=2,point=0,sides=12){const R=dia/2,h=R*k,n=4,p:P2[]=[];for(let i=0;i<=n;i++){const a=i/n*Math.PI/2;p.push([Math.max(i===n?0:.02,R*Math.cos(a)*(1+point*.5*Math.sin(2*a))),h*Math.sin(a)*(1+point*(i/n)*(i/n))]);}this.lathe(m,p,x,y,z,sides,lod);return y+h*(1+point);}
  /** Saw-tooth roof: glass to the shaded side. */
  saw(roof:Mat,wall:Mat,w:number,d:number,x:number,y:number,z:number,n:number,h:number,lod:LodTier=2){
   const t=w/n;for(let i=0;i<n;i++){const cx=x-w/2+t*(i+.5);this.shape('wedge',roof,d,h,t,cx,y,z,lod,[0,Math.PI/2,0]);
@@ -115,12 +121,12 @@ export class Kit{
   if(step)this.box('stoneDark',w+.5,.12,.4,x,y,z+.2,0);
  }
  awning(m:Mat,w:number,x:number,y:number,z:number,out=.8,lod:LodTier=1){this.shape('wedge',m,w,.35,out,x,y,z+out/2,lod);}
- plant(x:number,z:number,y:number,s=.6,m:Mat='foliage',lod:LodTier=1){this.shape('sphere',m,s,s*.85,s,x,y,z,lod);}
- tree(x:number,z:number,y:number,h=2.2,lod:LodTier=1){this.cyl('trunk',.14,h*.5,x,y,z,lod,5,.09);this.shape('sphere','foliage',h*.55,h*.6,h*.55,x,y+h*.36,z,lod);}
+ plant(x:number,z:number,y:number,s=.6,m:Mat='foliage',lod:LodTier=1){const R=s/2;this.lathe(m,[[R*.62,0],[R,s*.38],[R*.74,s*.7],[0,s*.86]],x,y,z,6,lod);}
+ tree(x:number,z:number,y:number,h=2.2,lod:LodTier=1){this.cyl('trunk',.14,h*.5,x,y,z,lod,5,.09);const R=h*.28;this.lathe('foliage',[[R*.45,0],[R,h*.2],[R*.86,h*.4],[R*.4,h*.55],[0,h*.6]],x,y+h*.36,z,7,lod);}
  /** Row of things along x. */
  row(n:number,x0:number,x1:number,f:(x:number,i:number)=>void){for(let i=0;i<n;i++)f(n===1?(x0+x1)/2:x0+(x1-x0)*i/(n-1),i);}
  tank(m:Mat,dia:number,h:number,x:number,y:number,z:number,lod:LodTier=2,sides=10,cap:'cone'|'dome'|'flat'='cone'){
-  this.cyl(m,dia,h,x,y,z,lod,sides);if(cap==='cone')this.shape('cone',m,dia+.06,dia*.22,dia+.06,x,y+h,z,lod,undefined,sides);else if(cap==='dome')this.shape('sphere',m,dia,dia*.5,dia,x,y+h-dia*.25,z,lod);
+  this.cyl(m,dia,h,x,y,z,lod,sides);if(cap==='cone')this.shape('cone',m,dia+.06,dia*.22,dia+.06,x,y+h,z,lod,undefined,sides);else if(cap==='dome')this.dome(m,dia,x,y+h-.02,z,.5,lod,0,sides);
  }
  lamp(x:number,z:number,h=2.6,m:Mat='iron'){this.cyl(m,.1,h,x,0,z,1,5,.07);this.box('fire',.2,.26,.2,x,h,z,1);this.box(m,.28,.07,.28,x,h+.26,z,0);}
  /** Lattice mast: four legs that close in, with braces. */
