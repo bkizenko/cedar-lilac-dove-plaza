@@ -1,0 +1,59 @@
+typecheck	ok
+scout-return.test.mjs	FAILED
+scout-return.test.mjs	not ok 6 - outbound scouts cache a real river detour beyond the routine search budget
+scout-return.test.mjs	  ---
+scout-return.test.mjs	  duration_ms: 1668.418631
+scout-return.test.mjs	  type: 'test'
+scout-return.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/scout-return.test.mjs:42:1'
+scout-return.test.mjs	  failureType: 'testCodeFailure'
+scout-return.test.mjs	  error: |-
+scout-return.test.mjs	    The expression evaluated to a falsy value:
+scout-return.test.mjs	    
+scout-return.test.mjs	      assert.ok(Math.hypot(u.x-x,u.z-z)<=speed*.1+1e-7)
+scout-return.test.mjs	    
+scout-return.test.mjs	  code: 'ERR_ASSERTION'
+scout-return.test.mjs	  name: 'AssertionError'
+scout-return.test.mjs	  expected: true
+scout-return.test.mjs	  actual: false
+one-auto-facts.test.mjs	ok	# pass 12
+scout-provisions.test.mjs	ok	# pass 7
+rival-camp-scout.test.mjs	ok	# pass 2
+raid-scouting.test.mjs	FAILED
+raid-scouting.test.mjs	not ok 1 - native highland patrol scouts the village in person before a provisioned raid on an unarmed settlement
+raid-scouting.test.mjs	  ---
+raid-scouting.test.mjs	  duration_ms: 7805.673166
+raid-scouting.test.mjs	  type: 'test'
+raid-scouting.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/raid-scouting.test.mjs:26:1'
+raid-scouting.test.mjs	  failureType: 'testCodeFailure'
+raid-scouting.test.mjs	  error: 'the visible patrol triggers the Horn warning'
+raid-scouting.test.mjs	  code: 'ERR_ASSERTION'
+raid-scouting.test.mjs	  name: 'AssertionError'
+raid-scouting.test.mjs	  expected: true
+raid-scouting.test.mjs	  actual: false
+raid-scouting.test.mjs	  operator: '=='
+raid-scouting.test.mjs	  stack: |-
+raid-scouting.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/raid-scouting.test.mjs:41:11)
+raid-scouting.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+rulers-scout-legs.test.mjs	ok	# pass 2
+one-auto-food.test.mjs	ok	# pass 15
+annexation-information-scout.test.mjs	ok	# pass 4
+save-reports.test.mjs	ok	# pass 7
+strategy-brain.test.mjs	FAILED
+full-autonomy.test.mjs	ok	# pass 2
+plenty-on-survival.test.mjs	FAILED
+plenty-on-survival.test.mjs	not ok 1 - survival, 3,000 provisions: the player's village on Auto works, digs, builds and arms
+plenty-on-survival.test.mjs	  ---
+plenty-on-survival.test.mjs	  duration_ms: 34680.853876
+plenty-on-survival.test.mjs	  type: 'test'
+plenty-on-survival.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/plenty-on-survival.test.mjs:21:92'
+plenty-on-survival.test.mjs	  failureType: 'testCodeFailure'
+plenty-on-survival.test.mjs	  error: 'it raises walls: {"share":0.9131238447320451,"dug":183.6,"made":3,"built":14,"walls":0,"quarry":true,"kinds":"townhall,hearth,warehouse,hut,farm,quarry,hut,threshingFloor,grindingStone,hut,oven,hearth,pen,hut,workshop,smokehouse,kiln,hut"}'
+plenty-on-survival.test.mjs	  code: 'ERR_ASSERTION'
+plenty-on-survival.test.mjs	  name: 'AssertionError'
+plenty-on-survival.test.mjs	  expected: true
+plenty-on-survival.test.mjs	  actual: false
+plenty-on-survival.test.mjs	  operator: '=='
+plenty-on-survival.test.mjs	  stack: |-
+plenty-on-survival.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/plenty-on-survival.test.mjs:23:195)
+plenty-on-survival.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+start1-early-survival.test.mjs	ok	# pass 4
