@@ -28,20 +28,21 @@ export function openField(e:Engine,set:FieldSettings=settings){
  const end=right&&right>width*.5?right/width:.8;
  const cameraWidth=2*Math.tan(v.camera.fov*Math.PI/360)*v.camera.aspect;
  const dist=Math.max(at.dist,(halfWidth+3)*2/(cameraWidth*Math.max(.3,end-start)*.85));
- // Leave the rearmost rank above the bottom orders dock.
- const rear=Math.max(0,...mine.map(u=>(at.mine.x-u.x)*forwardX+(at.mine.z-u.z)*forwardZ));
- const ahead=Math.min(far*.5,dist*.18-rear);
- const shift=((start+end)/2-.5)*cameraWidth*(dist-ahead*Math.cos(.86));
+ // Both armies stand in the picture from the first moment: ours below, theirs above.
+ const see=Math.min(far,64),d=Math.max(dist,see*1.6),ahead=see*.36;
+ const shift=((start+end)/2-.5)*cameraWidth*d;
  const x=at.mine.x+forwardX*ahead+forwardZ*shift,z=at.mine.z+forwardZ*ahead-forwardX*shift;
  v.look.set(x,game.height(x,z)+.5,z);
- v.dist=dist;v.pitch=.86;v.yaw=Math.atan2(-dx,-dz);
+ v.dist=d;v.pitch=.8;v.yaw=Math.atan2(-dx,-dz);
  e.canvas.focus();e.pushHud();
 }
 const told=new WeakMap<object,true>();
-/** A few times a second: his first move wakes the other side, and the end is said in the game's own banner. */
+const opened=new WeakMap<object,number>();
+/** A few times a second: the other side comes on by itself after a breath (or at his first move), and the end is said in the game's own banner. */
 export function watchField(e:Engine){
  const g=e.game,r=g.fieldOnly?rosterOf(g):undefined;if(!r)return;
- if(r.startedAt===null&&stirred(g))setEnemy(g,settings);
+ if(!opened.has(r))opened.set(r,g.state.time);
+ if(r.startedAt===null&&(stirred(g)||g.state.time-opened.get(r)!>4))setEnemy(g,settings);
  const end=resultOf(g);if(!end||told.has(r))return;told.set(r,true);
  g.banner(`${end.won===null?'Nobody is left on the field.':end.won?'The field is yours.':'The field is lost.'} Yours: ${end.mine.fell} fell, ${end.mine.ran} fled. Theirs: ${end.theirs.fell} fell, ${end.theirs.ran} fled.${end.why?` What told most: ${end.why.toLowerCase()}.`:''}`,25);e.pushHud();
 }

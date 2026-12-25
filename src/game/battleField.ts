@@ -4,6 +4,8 @@ import {ensureForcesState} from './forces/index';
 import {buildSkins} from './skinState';
 import {DEFAULT_PEOPLE_SKIN_ID} from './peoples';
 import {newBuildingFabric} from './buildingFabric';
+import {commanderOf,COMMANDER_RULES,promoteCommander} from './commanders';
+import {rulerChoice,tickCompanies} from './company/life';
 import {assignCompanies,blowWatch,enableCombatDoctrine,suitedFormation} from './combatDoctrine';
 import {declareSocietyHostility} from './societyRelations';
 import {dismissHost,fighter,marchAsHost,strength} from './battle';
@@ -22,6 +24,8 @@ export type Place=typeof PLACES[number][0];
 export const FIELD_KINDS=['spearman','archer','swordsman','cavalry','hoplite','pikeman','arquebusier','rifleman'] as const satisfies readonly UnitType[];
 /** People by the head, artillery by the piece: each comes with its whole crew. */
 export type FieldKind=typeof FIELD_KINDS[number]|GunKind;
+/** From stone to the age of rifles and tanks; later ones bring no new arms for people on foot. */
+export const FIELD_AGES=9;
 export type Group={type:FieldKind;count:number};
 export type Army={groups:Group[];/** 0 green to 5 hardened */skill:number};
 /** What decides how a fight feels. 1 is the game as it is; company is people. Both sides alike. */
@@ -67,7 +71,7 @@ export function fieldHeight(x:number,z:number){
 type Stand={x:number;z:number};
 /** Where each side stands, and where the view looks. */
 export const STANDS:Record<Place,{mine:Stand;theirs:Stand;walls?:0|1;look:Stand;dist:number}>={
- field:{mine:{x:-75,z:70},theirs:{x:-75,z:-8},look:{x:-75,z:42},dist:84},
+ field:{mine:{x:-75,z:58},theirs:{x:-75,z:6},look:{x:-75,z:32},dist:70},
  ford:{mine:{x:-12,z:75},theirs:{x:74,z:75},look:{x:22,z:75},dist:84},
  hill:{mine:{x:-78,z:-20},theirs:{x:-80,z:-84},look:{x:-79,z:-46},dist:80},
  attack:{mine:{x:100,z:62},theirs:{x:100,z:-10},walls:1,look:{x:100,z:26},dist:88},
@@ -134,7 +138,7 @@ function raise(g:Game,type:Exclude<FieldKind,GunKind>|'gunner',team:number,x:num
  const u=g.spawnUnit(type,x,z,team),d=UNITS[type];
  // The peoples of a village game start with small gifts of their own. Here the same arms are worth the same on both sides.
  u.hp=u.maxHp=Math.round(d.hp*AGE_STAT[age]);u.dmg=d.dmg*AGE_STAT[age];u.range=d.range;u.speed=d.speed;u.rof=d.rof;
- u.combatXP=skill?6*Math.min(5,skill)**2:0;u.militia=true;u.garment={item:'lightClothes',condition:1} as Unit['garment'];
+ u.combatXP=skill?6*Math.min(5,skill)**2:0;if(skill)u.discipline=Math.min(1,skill*.18);u.militia=true;u.garment={item:'lightClothes',condition:1} as Unit['garment'];
  bases.set(u,{speed:u.speed,range:u.range,dmg:u.dmg,rof:u.rof,maxHp:u.maxHp});return u;
 }
 /** Everyone who took the field on each side, the fallen too. Read by the result. */
@@ -144,7 +148,7 @@ export const rosterOf=(g:Game)=>rosters.get(g)!;
 /** Put both armies in their places. Before the fight this can be done again and again on the same ground. */
 export function deployArmies(g:Game,set:FieldSettings){
  const s=g.state,at=STANDS[set.place],foe=enemyTeam(set.place);
- s.units=[];s.formations=[];s.guns=undefined;s.projectiles=[];s.particles=[];s.floaters=[];g.clearSelect();watchBlows(g);
+ s.units=[];s.formations=[];s.commanders=undefined;s.guns=undefined;s.projectiles=[];s.particles=[];s.floaters=[];g.clearSelect();watchBlows(g);
  // Strength and nerve belong to the person (people.ts reads them from the number they were born with): new people every time, so no fight is a copy of the last.
  for(let i=Math.floor(Math.random()*97);i>0;i--)g.id();
  const roster:Roster={mine:[],theirs:[],startedAt:null,spots:new Map()};rosters.set(g,roster);clearFled(g);
@@ -158,7 +162,15 @@ export function deployArmies(g:Game,set:FieldSettings){
 function muster(g:Game,army:Army,team:number,at:Stand,toward:Stand,set:FieldSettings):Unit[]{
  const units:Unit[]=[];
  for(const gr of army.groups)if(!isGunKind(gr.type))for(let i=0;i<gr.count&&units.length<FIELD.most;i++)units.push(raise(g,gr.type,team,at.x,at.z,army.skill,set.age));
- applyTune(g,set.tune);place(g,units,at,Math.atan2(toward.x-at.x,toward.z-at.z));units.push(...bringGuns(g,army,units,team,at,toward,set));return units;
+ applyTune(g,set.tune);place(g,units,at,Math.atan2(toward.x-at.x,toward.z-at.z));head(g,units,army.skill);units.push(...bringGuns(g,army,units,team,at,toward,set));return units;
+}
+/** A leader for every company, as tried as the people behind them. The last thing they learned is left for the player to choose. */
+function head(g:Game,units:readonly Unit[],skill:number){
+ tickCompanies(g,1);const seen=new Set<number>();
+ for(const u of units){const c=commanderOf(g,u.id);if(!c||seen.has(c.id))continue;seen.add(c.id);
+  c.level=Math.max(1,Math.min(5,skill));c.xp=COMMANDER_RULES.levelXp[c.level-1];c.promotionPoints=c.level-1;
+  const far=units.filter(v=>commanderOf(g,v.id)===c&&v.range>=8).length*3>=c.memberIds.length;c.deeds=far?{shot:2,held:1.5,drilled:1}:{held:2,charged:1.5,drilled:1};
+  while(c.promotionPoints>(u.team===0?1:0)){const p=rulerChoice(g,c);if(!p||!promoteCommander(g,c.id,p).accepted)break;}}
 }
 /** The guns stand behind the line: those that shoot straight behind its two ends, where they see past it, those that throw high behind its middle. Inside walls they stand among the houses
  *  and shoot through the openings. */

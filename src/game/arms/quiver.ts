@@ -20,8 +20,9 @@ const items=(g:Game,team:number)=>{const t=g.tribe(team);return t?(t.items??={})
 export const bowman=(u:Pick<Unit,'type'|'fullWeaponKit'>)=>u.type==='archer'||u.type==='ranger'||!!u.fullWeaponKit;
 /** Never counted yet means a full quiver. */
 export const arrowsOf=(u:Unit)=>u.arrows??R.full;
-export function drawKnife(u:Unit){if(u.bowAside||u.range<8||u.fullWeaponKit)return;u.bowAside={range:u.range,dmg:u.dmg,rof:u.rof};u.range=R.knife.range;u.dmg=Math.min(u.dmg,R.knife.dmg);u.rof=R.knife.rof;}
-export function takeUpBow(u:Unit){const b=u.bowAside;if(!b)return;delete u.bowAside;if(u.type!=='archer'&&u.type!=='ranger')return;u.range=b.range;u.dmg=b.dmg;u.rof=b.rof;}
+export function drawKnife(u:Unit,arm:{range:number;dmg:number;rof:number}=R.knife){if(u.bowAside||u.range<8||u.fullWeaponKit)return;u.bowAside={range:u.range,dmg:u.dmg,rof:u.rof};u.range=arm.range;u.dmg=arm.dmg;u.rof=arm.rof;}
+const SHOOTERS:ReadonlySet<string>=new Set(['archer','ranger','arquebusier','rifleman']);
+export function takeUpBow(u:Unit){const b=u.bowAside;if(!b)return;delete u.bowAside;if(!SHOOTERS.has(u.type))return;u.range=b.range;u.dmg=b.dmg;u.rof=b.rof;}
 /** One arrow off the back. False when there is none. */
 export function spendArrow(u:Unit):boolean{const n=arrowsOf(u);if(n<=0){drawKnife(u);return false;}u.arrows=n-1;return true;}
 export function giveArrows(u:Unit,n:number){u.arrows=Math.min(R.full,(u.arrows??0)+n);if(u.arrows>0)takeUpBow(u);}
@@ -45,7 +46,7 @@ export const fetchingArrows=(u:Unit)=>errands.has(u);
 /** Runs before the ordinary fighting rules. True while this person is busy with arrows. */
 export function quiverAI(g:Game,u:Unit,dt:number):boolean{
  if(!bowman(u)||u.prisoner||u.boat||u.rout||u.withdraw||u.drilling||u.carry>0)return false;
- const n=arrowsOf(u);if(n>0&&u.bowAside)takeUpBow(u);if(n<=0&&!u.bowAside)drawKnife(u);
+ const n=arrowsOf(u);if(n<=0&&!u.bowAside)drawKnife(u);if(n>0&&u.bowAside)return false; // the knife is out because the enemy is near (pressed.ts)
  let e=errands.get(u);if(n>=R.full&&!e||!['hold','idle','attack','attackmove'].includes(u.order)){errands.delete(u);return false;}
  const now=g.state.time;
  if(!e){

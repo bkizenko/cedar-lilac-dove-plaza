@@ -74,6 +74,8 @@ export function runPace(g:Game,u:Unit):number{
  if(b.running){const load=Math.min(1,(u.carry||0)/8);return (unitCombatRole(u)==='mounted'?R.riderPace:R.pace)*(1-.2*load);}
  return b.winded?R.windedPace:1;
 }
+/** A hard blow or a leap costs breath too. */
+export function tire(g:Game,u:Unit,share:number){const b=breath(g,u);b.wind=Math.max(0,b.wind-share);if(b.wind<=0)b.winded=true;}
 export const windOf=(g:Game,u:Unit):number=>{const b=breaths.get(u);return !b||g.state.time<b.at?1:Math.min(1,b.wind+Math.max(0,g.state.time-b.at-1)/R.restStanding);};
 export const isRunning=(u:Unit)=>!!breaths.get(u)?.running&&Math.hypot(u.vx,u.vz)>1; // breath is only asked of people who walk, so one who has stopped still has the mark
 /** A blow from someone out of breath. */

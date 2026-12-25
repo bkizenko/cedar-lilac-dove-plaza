@@ -1,5 +1,5 @@
 /** Which road is worth laying unasked, one rule for the player's people (with Auto on) and every other people.
- *  A road is only laid between two places people really go between: hall to hall, hall to quarry, hall to landing. It is planned whole,
+ *  A road is only laid between two places people really go between: from one settlement to another, never out to a workplace. It is planned whole,
  *  from end to end, starts from a road we already have where there is one, and is not begun if it would stop short. */
 import type {Game} from '../sim';
 import {routeCorridors,corridorGap,roadJoins,roadSurfaced,routeRevision,ROUTE_RULES,type Corridor} from '../routeWear';
@@ -25,7 +25,7 @@ export function roadPlaces(g:Game,team:number):Place[]{
  const out:Place[]=[];
  for(const b of g.state.buildings){if(b.hp<=0||!g.finished(b)||b.team===3)continue;
   if(b.type==='townhall'&&(b.team===team||g.tribe(b.team)?.alive&&!g.tribe(b.team)?.hostile))out.push({id:b.id,x:b.x,z:b.z,kind:'hall',team:b.team});
-  else if(b.team===team&&(b.type==='quarry'||b.type==='dock'))out.push({id:b.id,x:b.x,z:b.z,kind:b.type==='dock'?'landing':'quarry',team});}
+}
  return out;
 }
 /** Journeys remembered between two places, both ways, by anyone; goods on the way from one of our towns to another count too. */

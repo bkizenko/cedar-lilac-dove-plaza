@@ -5,6 +5,7 @@
  * Species coefficients are game-scale metres and seconds (a game day cycle is ~1350 s), shaped after field ethology:
  * ungulate crepuscular peaks, midday rumination, flight-initiation distance growing with group size ("many eyes"),
  * wolf pursuit predation with limited stamina and low success against healthy prey. */
+import {handOf,noticeShare} from './fighterHands';
 import type {Game} from './sim';
 import {huntPressure} from './huntParty';
 import type {Critter,CritterKind} from './types';
@@ -65,7 +66,7 @@ export function spawnWolfPacks(g:Game,count:number){
  }
 }
 
-type PersonSnapshot={x:number;z:number;vx:number;vz:number;hunting:boolean};
+type PersonSnapshot={x:number;z:number;vx:number;vz:number;hunting:boolean;/** crouched: noticed late */quiet?:number};
 type Ctx={g:Game;ob:WildlifeObstacles;t:number;hour:number;sr:number;ss:number;phase:number;wet:boolean;cold:boolean;hot:boolean;night:boolean;
  groups:Map<number,Critter[]>;preds:Critter[];byId:Map<number,Critter>;people:AnimalPeopleQueries<PersonSnapshot>;tg:Map<string,number>;carcasses:Critter[]};
 const cell=12;
@@ -114,7 +115,7 @@ function buildCtx(g:Game,active:Critter[],ob:WildlifeObstacles):Ctx{
  const groups=new Map<number,Critter[]>(),byId=new Map<number,Critter>(),preds:Critter[]=[],carcasses:Critter[]=[];
  for(const c of g.state.wildlife){byId.set(c.id,c);if(c.hp<=0){if(c.carcass&&c.carcass.meat>0)carcasses.push(c);continue;}if(!c.beh)continue;let l=groups.get(c.beh.grp);if(!l)groups.set(c.beh.grp,l=[]);l.push(c);if(ANIMAL_TRAITS[c.species].role==='predator')preds.push(c);}
  const people:PersonSnapshot[]=[];
- for(const u of g.state.units){if(u.hp<=0||u.boat||u.shelterId)continue;people.push({x:u.x,z:u.z,vx:u.vx||0,vz:u.vz||0,hunting:u.order==='gather'&&!!u.node&&'species' in u.node||u.order==='hold'});}
+ for(const u of g.state.units){if(u.hp<=0||u.boat||u.shelterId)continue;people.push({x:u.x,z:u.z,vx:u.vx||0,vz:u.vz||0,hunting:u.order==='gather'&&!!u.node&&'species' in u.node||u.order==='hold'&&(!handOf(u)||noticeShare(u)<1),...(noticeShare(u)<1?{quiet:noticeShare(u)}:{})});}
  return{g,ob,t,hour,sr:sun.sunrise,ss:sun.sunset,phase,wet:w==='rain'||w==='storm',cold:w==='frost'||phase===3,hot:phase===1&&w!=='rain'&&w!=='storm',night:hour<sun.sunrise||hour>sun.sunset,groups,preds,byId,people:new AnimalPeopleQueries(people),tg:treeGrid(g,t),carcasses};
 }
 function leaderOf(ctx:Ctx,c:Critter){const m=ctx.groups.get(c.beh!.grp);if(!m||m.length<2)return null;let L=m.find(x=>x.beh!.lead&&x.id===c.beh!.grp)||m.find(x=>x.beh!.lead);
@@ -201,7 +202,7 @@ function stepOne(ctx:Ctx,c:Critter,dt:number){
   let worst=1e9;
   const radius=T.fid*T.vigil*(b.st==='alert'?1.3:1)*2.2;
   for(const p of ctx.people.around(c.x,c.z,radius)){const d=Math.hypot(p.x-c.x,p.z-c.z);if(d>radius)continue;
-   const fid=flightDistance(c,size,p.hunting);if(c.species==='boar')continue;
+   const fid=flightDistance(c,size,p.hunting)*(p.quiet??1);if(c.species==='boar')continue;
    if(d<fid&&d<worst){worst=d;threat={x:p.x,z:p.z,d};}else if(d<fid*2.2&&!p.hunting&&T.role==='prey')b.hab=Math.min(1,b.hab+dt*.01);}
   if(T.role==='prey')for(const w of ctx.preds){const d=Math.hypot(w.x-c.x,w.z-c.z);if(d<flightDistance(c,size,false,true)&&['stalk','chase'].includes(w.beh!.st)&&d<worst){worst=d;threat={x:w.x,z:w.z,d,pred:true};}}
  }
