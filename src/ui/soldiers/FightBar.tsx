@@ -1,21 +1,23 @@
 import {useEffect,useState} from 'react';
-import {AlignJustify,ChevronsRight,Grip,Hand,Shield,Swords,Triangle,Undo2,Users} from 'lucide-react';
+import {AlignJustify,Flame,ChevronsRight,Grip,Hand,Shield,Swords,Triangle,Undo2,Users} from 'lucide-react';
 import type {Engine} from '@/game/engine';
 import {UNITS} from '@/game/constants';
 import {nerveOf} from '@/game/battle';
+import {gunCards} from '@/game/guns';
 import {playerCombatant} from '@/game/playerCombatSelection';
 import {formationOf} from '@/game/combatDoctrine';
 import type {FormationKind} from '@/game/formations';
 import {artOf,TroopIcon} from './troopArt';
 import './fightBar.css';
 type Kind={type:string;n:number;on:boolean;health:number;nerve:number};
-type View={kinds:Kind[];army:number;picked:number;all:boolean;run:boolean;attack:boolean;back:boolean;shape:string};
+type View={kinds:Kind[];army:number;picked:number;all:boolean;run:boolean;attack:boolean;back:boolean;shape:string;/** guns among the picked: may they shoot */fire:boolean|null};
 const SHAPES:[FormationKind,string,typeof Shield][]=[['line','Line',AlignJustify],['wedge','Wedge',Triangle],['shieldWall','Shield wall',Shield],['loose','Open order',Grip]];
 function read(engine:Engine):View{
  const g=engine.game,by=new Map<string,{n:number;sel:number;hp:number;max:number;nerve:number}>(),shapes=new Set<string>();let army=0,picked=0,attack=0,back=0;
  for(const u of g.state.units){if(!playerCombatant(u))continue;army++;const k=by.get(u.type)??{n:0,sel:0,hp:0,max:0,nerve:0};by.set(u.type,k);k.n++;k.hp+=u.hp;k.max+=u.maxHp;k.nerve+=u.rout?0:nerveOf(u);
   if(u.selected){picked++;k.sel++;if(u.assault||u.order==='attack')attack++;if(u.withdraw)back++;shapes.add(formationOf(g,u)?.kind??'');}}
- return{army,picked,all:army>0&&picked===army,run:engine.runOrders,attack:engine.attackMoveArmed||picked>0&&attack>picked/2,back:picked>0&&back===picked,shape:shapes.size===1?[...shapes][0]:'',
+ const cards=g.state.guns&&picked?gunCards(g,g.selectedUnits()):[];
+ return{army,picked,fire:cards.length?cards.some(c=>!c.quiet):null,all:army>0&&picked===army,run:engine.runOrders,attack:engine.attackMoveArmed||picked>0&&attack>picked/2,back:picked>0&&back===picked,shape:shapes.size===1?[...shapes][0]:'',
   kinds:[...by].map(([type,k])=>({type,n:k.n,on:k.sel===k.n,health:Math.round(k.hp/k.max*20)/20,nerve:Math.round(k.nerve/k.n*10)/10}))};
 }
 /** The army and its orders in one row at the foot of the screen. A troop is picked by its picture; what is picked can be told what to do. */
@@ -32,6 +34,7 @@ export function FightBar({engine}:{engine:Engine}){
   </div>
   {v.picked>0&&<div className="fb-row">
    {say('Attack',v.attack,Swords,()=>engine.attack(),'is-attack')}{say('Stop',false,Hand,()=>engine.halt())}{say('Run',v.run,ChevronsRight,()=>engine.toggleRun())}{say('Fall back',v.back,Undo2,()=>engine.fallBack())}
+   {v.fire!==null&&say(v.fire?'Guns: hold fire':'Guns: fire',v.fire,Flame,()=>void engine.dispatch({kind:'guns',unitIds:engine.game.selectedUnits().filter(u=>u.gunId!==undefined).map(u=>u.id),order:v.fire?'hold':'free'}).then(()=>engine.pushHud()))}
    <span className="fb-gap"/>
    {SHAPES.map(([k,label,I])=>say(label,v.shape===k,I,()=>engine.formUp(k)))}
   </div>}
