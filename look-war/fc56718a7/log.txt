@@ -1,0 +1,42 @@
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console air 3 Shooting at the butts/Shooting at the butts/Shooting at the butts/Shooting at the butts/Shooting at the butts/Shooting at the butts/Walking to drill/Shooting at the butts
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console winter D Marching in step/Returning 24 L of drinking water/Manual work — select this resident and give an order/On patrol/Manual work — select this resident and give an order/Drill finished/Drill finished/Drill finished/Drill finished/Drill finished/Drill finished/Drill finished/Drill finished/Manua
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+FAILED TimeoutError: page.screenshot: Timeout 200000ms exceeded.
+Call log:
+  - taking page screenshot
+  - waiting for fonts to load...
+  - fonts loaded
+
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
