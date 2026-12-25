@@ -6,7 +6,7 @@ import {type Ctx,splinters,lashing,gripWrap,decorPaint,makerMark,tassel} from '.
 
 // ---------------------------------------------------------------------------------------------------------------- bow
 export function bow(c:Ctx,composite=false){
- const b=c.b,H=composite?.56:.69,n=b.pick(22,12,6),strung=!c.broken,belly=composite?.1:.115;
+ const b=c.b,H=composite?.56:.69,n=b.pick(22,12,6),strung=!c.broken&&c.req.variant!=='bare',belly=composite?.1:.115;
  const zOf=(u:number)=>belly*(1-u*u)-(composite?.0:.025)*u*u+(composite?-.052*Math.pow(Math.abs(u),7)-.018*Math.pow(Math.abs(u),2)*0+.07*Math.pow(Math.abs(u),5):0);
  const limbPath=(s:1|-1,from:number,to:number)=>Array.from({length:n+1},(_,i)=>{const u=s*(from+(to-from)*i/n);return [0,u*H,zOf(u)] as V3;});
  const wood=c.wood2(1.4,{len:H}),tipP=c.paint(composite?'horn':'bone',{len:.1});
@@ -31,7 +31,7 @@ export function bow(c:Ctx,composite=false){
   const a:V3=[0,-H-.018,zOf(1)-.006],e:V3=[0,H+.018,zOf(1)-.006],mid=v3.lerp(a,e,.5);
   b.rod(a,e,()=>.0022,4,c.paint('sinew',{len:H*2}),{segs:1,caps:true});
   b.rod(v3.add(mid,[0,-.05,0]),v3.add(mid,[0,.05,0]),()=>.0033,5,c.paint('cord',{len:.1,tint:c.st.cordColour,tintAmount:.6}),{segs:1});
- }else{ // string snapped: one end hangs loose
+ }else if(c.broken){ // string snapped: one end hangs loose
   b.rod([0,-H-.018,zOf(1)-.006],[.03,-H*.25,zOf(.25)-.05],()=>.002,4,c.paint('sinew',{len:.5}),{segs:3});
  }
  makerMark(c,[0,-.12,belly-.016],'wood',1,[0,0,0]);

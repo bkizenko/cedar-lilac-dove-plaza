@@ -2,7 +2,7 @@ import type {Game} from './sim';
 import type {Unit} from './types';
 import {eachNear,moments} from './strike';
 import {isLeaving} from './battleState';
-import {unitCombatRole} from './combatDoctrine';
+import {formationOf,unitCombatRole} from './combatDoctrine';
 import {fighter,nerveOf,strength} from './battle';
 import {craftOf,type HostArms} from './battleCraft';
 
@@ -96,15 +96,18 @@ export function commandHost(g:Game,host:string,here:readonly Unit[],odds:number,
  function keepBack(){
   const plan=p!;
   if(foot.length>=C.reserveFoot&&C.reserveShare>0){const depth=(u:Unit)=>(u.x-us.x)*fx+(u.z-us.z)*fz;
-   for(const u of foot.filter(u=>!plan.wing.has(u.id)).sort((a,b)=>depth(a)-depth(b)).slice(0,Math.floor(foot.length*C.reserveShare)))plan.reserve.add(u.id);}
+   const free=companies().filter(l=>!l.some(u=>plan.wing.has(u.id)));if(free.length>1){const last=free.sort((a,b)=>mean(a.map(u=>({x:depth(u),z:0}))).x-mean(b.map(u=>({x:depth(u),z:0}))).x)[0];if(last.length<=foot.length*.45)for(const u of last)plan.reserve.add(u.id);}}
  }
+ /** The foot by company; those in none count as one more. */
+ function companies(){const m=new Map<number,Unit[]>();for(const u of foot){const k=formationOf(g,u)?.id??-1,l=m.get(k);if(l)l.push(u);else m.set(k,[u]);}return [...m.values()];}
  function divide(){
-  const plan=p!,enough=foot.length>=C.wingFoot&&odds>=R.wingOdds;
+  // A company is never torn apart: only a host of several sends one round.
+  const plan=p!,parts=companies(),enough=parts.length>1&&foot.length>=C.wingFoot&&odds>=R.wingOdds&&C.wingShare>.05;
   if(riders.length>=3||enough){
    // Round the side that is open; when both are, the one the riders are nearer to already.
    const lean=mean(riders.length?riders:foot),first=across(lean)>=0?1:-1 as const,pick=([first,-first] as (1|-1)[]).find(s=>way(s));
    if(pick){plan.side=pick;plan.goal=way(pick);plan.wingAt=now;for(const u of riders)plan.wing.add(u.id);
-    if(enough){const by=foot.slice().sort((a,b)=>(across(b)-across(a))*pick);for(const u of by.slice(0,Math.floor(foot.length*C.wingShare)))plan.wing.add(u.id);}}
+    if(enough){const by=foot.slice().sort((a,b)=>(across(b)-across(a))*pick);const one=parts.filter(l=>l.includes(by[0])&&l.length<=foot.length*.55)[0];for(const u of one??[])plan.wing.add(u.id);}}
   }
  }
 }

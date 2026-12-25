@@ -24,7 +24,7 @@ import {tuningOf} from './combatTuning';
 import {noticeMeters} from './ranks';
 import {tellTwice} from './looseBody';
 import {withdrawSocietyRaid} from './rivalActivity';
-import {byHand,handAI} from './fighterHands';
+import {BY_HAND,byHand,handAI,handOf} from './fighterHands';
 import {COMMAND_RULES,commandedAI,commandHost} from './fieldCommand';
 export {isLeaving,isRouted,battlePace} from './battleState';
 export {BATTLE_RULES,cannonSplash,noteBlow,noteSwing,strikeFacts,strikeSide} from './strike';
@@ -110,7 +110,7 @@ function ownHomes(g:Game,team:number):Point[]{
  const halls=g.state.buildings.filter(b=>b.team===team&&b.hp>0&&!b.plannedCost&&b.build>=1&&(b.type==='townhall'||b.type==='keep'));
  if(halls.length)return halls;const c=team===3?null:g.campOf(team);return c?[c]:[];
 }
-const setNerve=(u:Unit,n:number)=>{if(n>=1)delete u.nerve;else u.nerve=Math.max(0,Math.round(n*1e4)/1e4);};
+export const setNerve=(u:Unit,n:number)=>{if(n>=1)delete u.nerve;else u.nerve=Math.max(0,Math.round(n*1e4)/1e4);};
 /** What wore a fighter's nerve down, so that the reason given is the real one. */
 type Cause={fell:number;odds:number;behind:number;hurt:number;ran:number;dread:number};
 /** a company known for its terror, this near, and what it does to a heart each second */
@@ -406,12 +406,16 @@ function fallBack(g:Game,band:Band,why='The odds are bad — falling back'){
 // -- hooks --------------------------------------------------------------------------------------------------------------
 /** Before any other thinking: people who have broken or are falling back do only that. */
 export function battleAI(g:Game,u:Unit,dt:number):boolean{
+ // The player's own person first, fighter or not.
+ if((handOf(u)||u.workReason===BY_HAND)&&!u.boat){
+  const m=moment(u),step=Math.hypot(u.x-m.px,u.z-m.pz);if(step>u.speed*dt*.5)m.run=Math.min(60,m.run+step);else if(step<u.speed*dt*.15)m.run=0;m.px=u.x;m.pz=u.z;
+  if(handAI(g,u,dt))return true;
+ }
  if(u.drilling?.levy&&!u.emergency)return drillGroundAI(g,u,dt);
  if(u.team===0&&!u.militia&&u.type==='worker'&&!u.rout&&!u.withdraw)return false;
  const m=moments.get(u);
  if(m){const step=Math.hypot(u.x-m.px,u.z-m.pz);if(step>u.speed*dt*.5)m.run=Math.min(60,m.run+step);else if(step<u.speed*dt*.15)m.run=0;m.px=u.x;m.pz=u.z;}
  else if(roleOfType(u.type)==='mounted')moment(u);
- if(handAI(g,u,dt))return true;
  if(u.prisoner||u.hp<=0||u.boat){if(u.rout)delete u.rout;if(u.withdraw)delete u.withdraw;return false;}
  if(u.rout){routAI(g,u,dt);return true;}
  if(u.withdraw)return withdrawAI(g,u,dt);

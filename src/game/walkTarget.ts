@@ -1,0 +1,70 @@
+import type {Game} from './sim';
+import type {Building,Critter,ResourceNode,Unit} from './types';
+import {BUILDINGS} from './constants';
+import {atSupplyDrop} from './campAnchor';
+import {arrowsOf,bowman,giveArrows,QUIVER_RULES} from './arms/quiver';
+import {carcassAvailable,type HuntableCritter} from './hunting';
+import {meetableIssue} from './firstPersonInteract';
+import {hasConstructionWork} from './constructionTargets';
+import {isDependent} from './settlement';
+
+/** What the player's own person has before the eye, and the one plain thing E does with it. Every deed goes through the game's ordinary orders: same goods, tools, time and skill. */
+export const LOOK_RULES={/** arm's length and a step */reach:3.4,/** names are read from farther */names:22,/** a word needs no arm */talk:5.5,piece:.22,/** things on the ground need no exact eye */floor:1.5} as const;
+const R=LOOK_RULES;
+type P3={x:number;y:number;z:number};
+export type Deed='talk'|'chop'|'quarry'|'mine'|'gather'|'fish'|'work'|'build'|'store'|'butcher'|'arrows'|'name';
+export type Seen={deed:Deed;/** what the words in the middle say */word:string;/** false: only a name, too far or nothing to do */can:boolean;id:number;unit?:Unit;node?:ResourceNode|Building|Critter};
+type Cast={deed:Deed;word:string;can:boolean;id:number;unit?:Unit;node?:ResourceNode|Building|Critter};
+const NODE:Partial<Record<string,[Deed,string]>>={tree:['chop','Chop'],stone:['quarry','Quarry'],flint:['quarry','Pick flint'],gold:['mine','Mine gold'],copper:['mine','Mine copper'],iron:['mine','Mine iron'],forage:['gather','Gather'],berry:['gather','Gather'],fish:['fish','Fish']};
+/** What the eye meets first within `names` metres. */
+export function lookedAt(g:Game,u:Unit,eye:P3,yaw:number,pitch:number):Seen|null{
+ const c=Math.cos(pitch),dx=-Math.sin(yaw)*c,dy=Math.sin(pitch),dz=-Math.cos(yaw)*c,s=g.state;let best:Cast|null=null,at:number=R.names;
+ const cross=(x:number,z:number,y0:number,y1:number,hw:number,hd:number,round:boolean,far:number)=>{
+  const q=Math.hypot(x-eye.x,z-eye.z)-Math.max(hw,hd)*1.5;if(q>Math.min(far,at))return Infinity;
+  for(let t=Math.max(0,q);t<=Math.min(far,at);t+=R.piece){const px=eye.x+dx*t-x,py=eye.y+dy*t,pz=eye.z+dz*t-z;if(py<y0||py>y1)continue;if(round?px*px+pz*pz<=hw*hw:Math.abs(px)<=hw&&Math.abs(pz)<=hd)return t;}
+  return Infinity;
+ };
+ const put=(t:number,seen:()=>Cast|null)=>{if(t<at){const v=seen();if(v){at=t;best=v;}}};
+ for(const o of s.units){if(o===u||o.hp<=0||o.shelterId||o.team!==0&&!g.visibleAt(o.x,o.z))continue;put(cross(o.x,o.z,o.y-.1,o.y+2,.5,.5,true,R.names),()=>personSeen(g,o,Math.hypot(o.x-u.x,o.z-u.z)));}
+ const hands=u.type==='worker'&&!isDependent(g,u);
+ for(const o of s.wildlife){if(o.hp>0||!carcassAvailable(g,o as HuntableCritter))continue;put(cross(o.x,o.z,o.y-.3,o.y+1.1,.95,.95,true,R.reach+.6),()=>hands?{deed:'butcher',word:'Cut up '+o.species,can:true,id:o.id,node:o}:null);}
+ if(hands)for(const list of [s.trees,s.stones,s.copper,s.iron,s.forage,s.fish])for(const o of list??[]){
+  if(o.amount<1||Math.abs(o.x-eye.x)>8||Math.abs(o.z-eye.z)>8||!g.exploredAt(o.x,o.z))continue;const w=NODE[o.kind];if(!w)continue;
+  const tall=o.kind==='tree'?6:o.kind==='fish'?1:1.7,wide=o.kind==='tree'?.6:o.kind==='fish'?1.6:1.15;put(cross(o.x,o.z,o.y-.6,o.y+tall,wide,wide,true,o.kind==='fish'?7:R.reach+.4),()=>({deed:w[0],word:w[1],can:true,id:o.id,node:o}));
+ }
+ for(const b of s.buildings){if(b.hp<=0||b.team!==0&&!g.visibleAt(b.x,b.z))continue;const flat=b.type==='farm'||b.type==='trench'||b.type==='bridge';put(cross(b.x,b.z,b.y-.8,b.y+(flat?.8:4.5),b.w*.5,b.d*.5,false,flat?R.reach+1:R.names),()=>houseSeen(g,u,b,hands,Math.max(Math.abs(u.x-b.x)-b.w*.5,Math.abs(u.z-b.z)-b.d*.5)));}
+ // Arrows in the grass: near the feet of whoever looks down at them.
+ if(bowman(u)&&arrowsOf(u)<QUIVER_RULES.full&&(!best||!(best as Cast).can))for(const f of s.fallenArrows??[]){const d=Math.hypot(f.x-u.x,f.z-u.z);if(d<R.reach&&f.n>=1&&cross(f.x,f.z,g.height(f.x,f.z)-.3,g.height(f.x,f.z)+.9,R.floor*.6,R.floor*.6,true,R.reach+1)<Infinity){best={deed:'arrows',word:`Pick up ${Math.floor(f.n)} arrow${f.n<2?'':'s'}`,can:true,id:-1};break;}}
+ return best;
+}
+function personSeen(g:Game,o:Unit,d:number):Cast{
+ const name=o.name||(o.team===0?'':g.tribe(o.team)?.name)||'Stranger';
+ if(o.team===0||g.isFoe(0,o.team))return{deed:'name',word:o.team===0?name:g.tribe(o.team)?.name??'Enemy',can:false,id:o.id,unit:o};
+ return{deed:'talk',word:'Talk to '+name,can:d<=R.talk&&meetableIssue(g,o)===null,id:o.id,unit:o};
+}
+function houseSeen(g:Game,u:Unit,b:Building,hands:boolean,d:number):Cast{
+ const name=BUILDINGS[b.type]?.name??b.type,only:Cast={deed:'name',word:name,can:false,id:b.id,node:b};
+ if(b.team!==0||!hands||d>R.reach)return only;
+ if(hasConstructionWork(b)&&!b.plannedCost)return{deed:'build',word:'Build '+name.toLowerCase(),can:true,id:b.id,node:b};
+ if(u.carry>0&&u.carryType&&atSupplyDrop(g,u))return{deed:'store',word:`Put down ${Math.round(u.carry)} ${u.carryType}`,can:true,id:b.id,node:b};
+ if(b.type==='farm'&&g.finished(b))return{deed:'work',word:b.crop?.ripened?'Reap':'Work the field',can:true,id:b.id,node:b};
+ return only;
+}
+/** Set the hands to it. True when the person has begun (or is done at once). `begin` gives the ordinary rules their turn. */
+export function doDeed(g:Game,u:Unit,seen:Seen,begin:()=>void):boolean{
+ if(!seen.can)return false;
+ if(seen.deed==='arrows'){
+  const f=(g.state.fallenArrows??[]).filter(f=>f.n>=1&&Math.hypot(f.x-u.x,f.z-u.z)<R.reach).sort((a,b)=>Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z))[0];if(!f)return false;
+  const n=Math.min(Math.floor(f.n),QUIVER_RULES.full-arrowsOf(u));if(n<1)return false;giveArrows(u,n);f.n-=n;if(f.n<1)g.state.fallenArrows=g.state.fallenArrows!.filter(o=>o!==f);g.onSfx('drop',{x:u.x,z:u.z});return true;
+ }
+ if(!seen.node)return false;
+ // Orders go to whoever is picked: that is this one person, for the length of the order.
+ const picked=g.state.units.filter(o=>o.selected);for(const o of picked)o.selected=false;u.selected=true;
+ try{
+  if(seen.deed==='store'){begin();u.order='return';u.node=null;return true;}
+  if(seen.deed==='build'){if(!g.orderConstruction(seen.node as Building))return false;}
+  else g.issueGather(seen.node as ResourceNode|Building|Critter);
+  if(u.order==='hold'||u.order==='idle')return false;
+  begin();return true;
+ }finally{for(const o of g.state.units)o.selected=false;for(const o of picked)o.selected=true;}
+}

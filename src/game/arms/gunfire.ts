@@ -8,7 +8,7 @@ import {isRunning} from '../running';
 import {armsLevel,learnArms,ARMS_RULES} from '../armsSkill';
 import {ARCHERY_RULES} from '../archery';
 import {cue} from '../fightCues';
-import {nerveOf,setNerve} from '../battleState';
+import {nerveOf,setNerve} from '../battle';
 import {combatLevel} from '../warfare';
 import {byHand} from '../fighterHands';
 import {aimNow,noteShot,watchAim} from './aim';

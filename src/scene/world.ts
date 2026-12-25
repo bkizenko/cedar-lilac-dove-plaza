@@ -57,6 +57,7 @@ import {WaterVesselLayer} from './waterVesselLayer';
 import {WornGarmentLayer} from './wornGarments';
 import {WornArmorLayer} from './wornArmor';
 import {battleColours,PeopleAdapter} from './peopleAdapter';
+import {WalkerHands,type WalkerPose} from './walkerHands';
 import {unitFeedbackVisible,pointerNearPerson,MAX_SELECTION_RINGS} from '../game/unitFeedback';
 import {activeRaider} from '../game/defense';
 import {admitVisibleUnits} from './unitRenderAdmission';
@@ -473,6 +474,8 @@ export class WorldView {
   hoveredUnitId:number|null=null;
   /** First person: the controlled villager is not drawn for its own eye (no clipping into the head); the sim still animates and moves it. */
   hiddenUnitId:number|null=null;
+  /** The body the player is in: how high it leaps, and what its hands do before the eye. */
+  walker:WalkerPose|null=null;private walkerHands:WalkerHands|null=null;
   previewUnitIds:ReadonlySet<number>|null=null;
   rings!: THREE.InstancedMesh;
   healthBars!: HealthBars;
@@ -1513,6 +1516,11 @@ export class WorldView {
   private eyePose:{x:number;y:number;z:number;yaw:number;pitch:number}|null=null;
   get inFirstPerson(){return this.eyePose!==null;}
   /** Put the camera at the eye (or back on the orbit with null). Near plane drops for eye level; far and fog stay on the draw-distance bands. */
+  /** Hands before the eye, drawn after everything else has its place. */
+  private showWalkerHands(game:Game,dt:number){
+    if(!this.walker){if(this.walkerHands)this.walkerHands.show(game,this.camera,null,dt);return;}
+    const dress=this.people?.dressOf(game,this.walker.unit.team);(this.walkerHands??=new WalkerHands(this.scene)).show(game,this.camera,this.walker,dt,dress?.look,dress?.uniform);
+  }
   setEyePose(p:{x:number;y:number;z:number;yaw:number;pitch:number}|null){
     const wasFp=this.eyePose!==null;this.eyePose=p;
     if(!!p!==wasFp){
@@ -1752,6 +1760,7 @@ export class WorldView {
 
   sync(game: Game, dt: number) {
     if (this.lost || this.disposed) return;
+    this.showWalkerHands(game,dt);
     // A worker presentation packet replaces game.state, not the world. Only
     // prime vegetation on a new/rebuilt game, never on its periodic snapshots.
     if(this.synchronizedGame!==game){this.synchronizedGame=game;this.buildingSyncIn=0;this.natureIn=0;this.biomeScene?.sync(game,this.vegetationFocus(),this.quality,1,this.treeView(true));}
@@ -2686,7 +2695,7 @@ export class WorldView {
         );
         _m.compose(_p, _q, _s);
         mesh.setMatrixAt(i, _m);
-        const garmentCondition=u.garment?.condition??0,rigDrew=rigPeople?.active&&rigPeople.write(u,[_s.x,(u.type==="leader"?(afloat?1.3:1.65)*1.18:(afloat?1.3:1.65))*(u.stature||1)*st.sy,_s.z],afloat?bob:0,site?Math.atan2(site.x-u.x,site.z-u.z):u.facing,garmentCondition>0?.64+.36*Math.min(1,garmentCondition):1);
+        const garmentCondition=u.garment?.condition??0,rigDrew=rigPeople?.active&&rigPeople.write(u,[_s.x,(u.type==="leader"?(afloat?1.3:1.65)*1.18:(afloat?1.3:1.65))*(u.stature||1)*st.sy,_s.z],afloat?bob:this.walker?.unit===u?this.walker.lift:0,site?Math.atan2(site.x-u.x,site.z-u.z):u.facing,garmentCondition>0?.64+.36*Math.min(1,garmentCondition):1);
         if(!rigDrew){this.wornGarments?.write(game,u,_m);this.wornArmor?.write(game,u,_m);}
         this.waterVessels?.write(game,u,_m);
         this.baskets?.write(game,u,_m);
@@ -3661,7 +3670,7 @@ export class WorldView {
     this.penFences?.dispose();this.penFences=null;this.hens?.dispose();this.hens=null;
     this.wornGarments?.dispose();this.wornGarments=null;
     this.wornArmor?.dispose();this.wornArmor=null;
-    this.people?.dispose();this.people=null;this.haul?.dispose();this.haul=null;
+    this.people?.dispose();this.people=null;this.haul?.dispose();this.haul=null;this.walkerHands?.dispose();this.walkerHands=null;
     this.walkerContacts?.dispose();this.walkerContacts=null;
     this.animals?.dispose();this.animals=null;this.fishAdapter?.dispose();this.fishAdapter=null;
     this.siegeRamLayer?.dispose();this.siegeRamLayer=null;this.siegeEngines?.dispose();this.siegeEngines=null;

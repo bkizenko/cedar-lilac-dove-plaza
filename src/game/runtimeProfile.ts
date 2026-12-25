@@ -32,10 +32,13 @@ export class RuntimeProfile {
  recordScheduling(s:{steps:number;limited:boolean;discardedSeconds:number}){this.scheduling.frames++;this.scheduling.limitedFrames+=Number(s.limited);this.scheduling.discardedWallSeconds+=s.discardedSeconds;this.scheduling.maximumSteps=Math.max(this.scheduling.maximumSteps,s.steps);}
  private now:()=>number;
  constructor(now=()=>performance.now()){this.now=now;this.windowStarted=now();this.simulationPhases=new SimulationPhaseProfile(now);this.personMethods=new PersonMethodProfile(now);}
- measure<T>(stage:RuntimeStage,fn:()=>T):T {const start=this.now();try{return fn();}finally{const values=this.samples.get(stage)||[];values.push(Math.max(0,this.now()-start));if(values.length>RUNTIME_PROFILE_RULES.maximumStageSamples)values.shift();this.samples.set(stage,values);}}
+ /** The speed panel listens here while it is open: every stage, and 'frame' with the time since the last picture. */
+ watcher:((what:RuntimeStage|'frame',ms:number)=>void)|undefined;
+ measure<T>(stage:RuntimeStage,fn:()=>T):T {const start=this.now();try{return fn();}finally{const values=this.samples.get(stage)||[],spent=Math.max(0,this.now()-start);values.push(spent);this.watcher?.(stage,spent);if(values.length>RUNTIME_PROFILE_RULES.maximumStageSamples)values.shift();this.samples.set(stage,values);}}
  /** Actual animation timestamps, never the capped simulation delta. */
  frame(timestamp:number){if(!Number.isFinite(timestamp))return 0;const gap=this.lastFrame!==null&&timestamp>this.lastFrame?timestamp-this.lastFrame:0;this.lastFrame=timestamp;this.frameSequence++;
   for(let i=this.mainThreadWork.length-1;i>=0;i--){const work=this.mainThreadWork[i];if(work.afterFrame!==null)break;work.afterFrame=this.frameSequence;work.frameGapMs=gap||null;}
+  this.watcher?.('frame',gap);
   if(gap){this.gaps.push(gap);if(this.gaps.length>RUNTIME_PROFILE_RULES.maximumFrames)this.gaps.shift();}return gap;}
  frameRate(windowMilliseconds=Infinity){let milliseconds=0,count=0;for(let i=this.gaps.length-1;i>=0;i--){milliseconds+=this.gaps[i];count++;if(milliseconds>=windowMilliseconds)break;}return milliseconds>0?count*1000/milliseconds:0;}
  /** Rolling frame-gap meter for the Test lab: median and 95th percentile of the most recent frames (ms). */
