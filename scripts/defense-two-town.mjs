@@ -1,0 +1,186 @@
+// Replay in memory only. The input is a disposable defense-grow checkpoint.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { decodeGame, validateGameSnapshotForWrite } from '../src/game/persistence.ts';
+import { isDependent } from '../src/game/settlement.ts';
+import { raidReadiness } from '../src/game/raiders.ts';
+import { soundDefenseHorn } from '../src/game/defense.ts';
+import { withdrawingRaider } from '../src/game/demobilization.ts';
+import { traceDefenseWork } from './defense-work-trace.mjs';
+import { traceDefenseWait } from './defense-grow.mjs';
+import { seededRandom } from './year100-witness.mjs';
+
+const raw = JSON.parse(readFileSync(process.argv[2], 'utf8'));
+validateGameSnapshotForWrite(raw);
+assert.equal(raw.state.seed, -1173128550);
+Math.random = seededRandom(70711).next;
+const g = decodeGame(raw),
+  s = g.state;
+s.paused = false;
+s.speed = 1;
+// Keep the two injected waves separate from unscheduled bands setting out.
+s.raidT = 10000;
+const emit = (row) => console.log(JSON.stringify(row));
+const halls = s.buildings
+  .filter((b) => b.team === 0 && b.hp > 0 && b.type === 'townhall' && g.finished(b))
+  .sort((a, b) => residents(a).length - residents(b).length);
+function residents(h) {
+  return s.units.filter(
+    (u) => u.team === 0 && u.homeHall === h.id && u.hp > 0 && !isDependent(g, u) && !u.prisoner,
+  );
+}
+assert.equal(halls.length, 2);
+const trace = traceDefenseWork(g, emit),
+  stopWait = traceDefenseWait(g, (row) => {
+    const b = row.foe?.target && s.buildings.find((b) => b.id === row.foe.target);
+    emit(b ? { ...row, targetBuilding: b.type } : row);
+  });
+function site(h) {
+  const local = residents(h).filter((u) => Math.hypot(u.x - h.x, u.z - h.z) < 60);
+  assert.ok(local.length, 'no local adult at hall ' + h.id);
+  for (let r = 14; r <= 24; r += 2)
+    for (let i = 0; i < 48; i++) {
+      const x = h.x + r * Math.cos((i * Math.PI) / 24),
+        z = h.z + r * Math.sin((i * Math.PI) / 24);
+      if (
+        g.visibleAt(x, z) &&
+        g.walkable(x, z) &&
+        !s.buildings.some(
+          (b) => g.solidBuilding(b) && Math.abs(x - b.x) < b.w / 2 + 2 && Math.abs(z - b.z) < b.d / 2 + 2,
+        ) &&
+        local.some((u) => g.workBoard.connected(g, u.x, u.z, x, z))
+      )
+        return { x, z };
+    }
+  throw Error('no visible connected landing at ' + h.id);
+}
+// A pre-existing kit or a reserve can also come back. Account separately for
+// these transactions and never claim them as matched loans.
+const kit = g.observeDefenseKit;
+g.observeDefenseKit = (action, u, store) => {
+  const finish = kit(action, u, store);
+  if (action !== 'return' || u.team !== 0) return finish;
+  const actor = u.id,
+    at = s.time,
+    home = u.homeHall;
+  return () => {
+    finish();
+    assert.ok(u.type === 'worker' && !u.militia, 'kit returned without civilian transition');
+    emit({
+      handoff: actor,
+      at,
+      home,
+      store: store.id,
+      type: store.type,
+      worker: u.type === 'worker' && !u.militia,
+    });
+  };
+};
+function drive(seconds, done) {
+  const until = s.time + seconds;
+  while (!done() && s.time < until) {
+    const at = s.time;
+    g.step(0.25);
+    trace.observe();
+    assert.deepEqual(g.simulationErrors, []);
+    assert.ok(s.time > at && !s.ended, 'simulation stopped at ' + at);
+  }
+  return done();
+}
+function attack() {
+  assert.ok(!s.raidCampaign?.active);
+  g.updateVision();
+  const sites = halls.map(site),
+    ready = raidReadiness(g);
+  s.raidWave++;
+  s.raidCampaign = {
+    active: true,
+    adults: ready.adults,
+    buildings: ready.buildings,
+    loss: 0,
+    people: s.units.filter((u) => u.team === 0 && u.hp > 0 && !isDependent(g, u)).map((u) => u.id),
+    sites: s.buildings.filter((b) => b.team === 0 && g.finished(b)).map((b) => b.id),
+  };
+  const foes = halls.map((h, i) => {
+    const { x, z } = sites[i],
+      e = g.spawnUnit('spearman', x, z, 3);
+    e.seaRaid = { x: x + 96, z, goalX: h.x, goalZ: h.z, phase: 'raid', thinkAt: 0, departAt: s.time + 480 };
+    e.order = 'move';
+    emit({ wave: s.raidWave, time: s.time, target: h.id, attacker: e.id, hp: e.hp, x, z });
+    return e;
+  });
+  g.updateVision();
+  for (const h of halls) emit({ hall: h.id, time: s.time, horn: soundDefenseHorn(g, h.id) });
+  const closed = drive(90, () => !s.raidCampaign.active);
+  assert.ok(s.raidCampaign.loss === 0, 'residents or buildings lost');
+  const results = foes.map((e) => ({ id: e.id, hp: e.hp, retreat: withdrawingRaider(e) }));
+  emit({ wave: s.raidWave, time: s.time, closed, results, loss: s.raidCampaign.loss });
+  assert.ok(
+    closed && foes.every((e) => e.hp < e.maxHp * 0.32 && (e.hp <= 0 || withdrawingRaider(e))),
+    'incomplete defense',
+  );
+}
+emit({
+  time: s.time,
+  auto: s.autoWorkEnabled,
+  halls: halls.map((h) => ({ id: h.id, adults: residents(h).length })),
+  spears: g.tribe(0).spears,
+});
+try {
+  for (let i = 0; i < 2; i++) {
+    const start = trace.episodes.length;
+    attack();
+    const wave = s.raidWave;
+    drive(120, () => false);
+    assert.equal(s.raidWave, wave, 'another band set out');
+    assert.ok(!s.raidCampaign.active, 'unexpected raid during recovery');
+    const rows = trace.episodes.slice(start);
+    const pending = s.units
+      .filter((u) => u.team === 0 && u.hp > 0 && u.demobilizing)
+      .map((u) => ({ id: u.id, home: u.homeHall, x: u.x, z: u.z, reason: u.workReason }));
+    emit({
+      time: s.time,
+      wave: s.raidWave,
+      borrowed: rows.map((r) => r.actor),
+      returned: rows.filter((r) => r.returned).map((r) => r.actor),
+      batches: rows.filter((r) => r.batch).map((r) => r.actor),
+      pending,
+      delivered: rows.filter((r) => r.stop === 'local delivery').map((r) => r.actor),
+    });
+    assert.deepEqual(pending, [], 'still standing down after 120 seconds');
+    assert.ok(rows.length && rows.every((r) => r.returned), 'outstanding loans at end of wave');
+    assert.ok(
+      rows.some((r) => r.batch?.deliveredAt >= r.returned.time || r.receipt?.at >= r.returned.time),
+      'no production or gathering receipt for wave',
+    );
+  }
+} finally {
+  stopWait();
+  trace.finish();
+}
+assert.ok(trace.episodes.length, 'no loans observed');
+assert.ok(
+  trace.episodes.every(
+    (r) => r.returned && ['observation ended', 'local delivery', 'new call', 'another loan'].includes(r.stop),
+  ),
+  'inspect handoffs',
+);
+
+for (const h of halls) {
+  const local = trace.episodes.filter((r) => r.home === h.id);
+  assert.ok(
+    local.some((r) => r.batch?.deliveredAt >= r.returned.time || r.receipt?.at >= r.returned.time),
+    'no work receipt from hall ' + h.id,
+  );
+}
+assert.ok(
+  trace.episodes.some((r) => r.stop === 'local delivery'),
+  'no fresh local load',
+);
+assert.ok(
+  trace.episodes.some(
+    (r) =>
+      r.batch?.deliveredAt >= r.returned.time && Object.values(r.batch.readyFood ?? {}).some((n) => n > 0),
+  ),
+  'no ready food delivered',
+);

@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+**Dec 25 · Two raids in the grown towns.** [69 checks and replay](docs/playtests/defense-native-dec25/README.md) passed. All 17 spear loans returned and original makers delivered eight batches including eight bread and four cooked fish. Three native cases now exercise real attacks. C00 remains open. Next reproduce resident 3371's 109-second return across towns and check nearby store eligibility. Measure repeat alarms while a retreating raider attacks a gate. Test-only, keep 8126 on 73021bda.
+
 **Dec 25 · Safe weapon returns and two working towns.** [56 focused checks, comparisons and field run](docs/playtests/defense-handoff-dec25/README.md) on adf57102 and 161dd585. Peaceful visitors no longer block handoff. Natural fixture at 28 people, two halls with fresh deliveries after reload. Next replay repeated raids in the local synthetic snapshot at `.play/return25/continued.json` and investigate three native order failures. Wider checks 122/133, no release. C00 open. Keep 8126 on 73021bda.
 
 **Dec 25 · Food trips after defense protected in source.** [116 checks and isolated Chrome](docs/playtests/food-clearing-dec25/README.md) passed on de32b559. Automatic site clearing took an active food gatherer during shortages on both sides. In the controlled replay the returning defender delivered 36 food while another adult took the clearing job. Next measure food receipts, store access, cargo and danger through a prolonged return in a fresh campaign. C00 remains open. Keep 8126 on 73021bda.
