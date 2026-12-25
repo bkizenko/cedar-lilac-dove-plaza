@@ -1,0 +1,129 @@
+typecheck	FAILED
+typecheck	src/game/sim.ts(6230,38): error TS2367: This comparison appears to be unintentional because the types '"attack"' and '"hold"' have no overlap.
+siege-means.test.mjs	ok	# pass 9
+war-peace.test.mjs	ok	# pass 11
+zz-siege-trace.test.mjs	FAILED
+zz-siege-trace.test.mjs	not ok 2 - part 0
+zz-siege-trace.test.mjs	  ---
+zz-siege-trace.test.mjs	  duration_ms: 1.209025
+zz-siege-trace.test.mjs	  type: 'test'
+zz-siege-trace.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-siege-trace.test.mjs:20:21'
+zz-siege-trace.test.mjs	  failureType: 'testCodeFailure'
+zz-siege-trace.test.mjs	  error: 'T 0 | d/undefined/undefined | n0 |  |  | DEV  ## 50 | m/march/undefined | n17 | free17 eng0 foes0 near0 odds9.00 since0 posts 154,28 154,28 154,28 154,28 | 50,-7aOn the ma;50,-5aOn the ma;42,-4aOn the ma;45,-2aOn the ma;36,-2aOn the ma;43,-1aOn the ma;30,-1aOn the ma;42,-5aOn the ma;39,-3aOn the ma;26,-8aOn the ma;38,-5aOn the ma;21,-5aOn the ma;37,-3aOn the ma;31,-2aOn the ma;25,-9aOn the ma;16,-8aOn the ma;41,-4aOn the ma | DEV  ## 100 | s/halt/ring | n17 | free12 eng5 foes0 near0 odds9.00 since46 posts 154,28 154,28 154,28 154,28 | 105,52hBreaking ;130,44hBreaking ;145,30hBreaking ;144,21hBreaking ;125,31hBreaking ;139,-32hBreaking ;116,-40hBreaking ;119,-42hBreaking ;105,-48hBreaking ;91,-43hBreaking ;77,-33hBreaking ;63,-18hBreaking ;62,-3hBreaking ;61,0hBreaking ;61,11hBreaking ;70,28hBreaking ;87,42hBreaking  | DEV l:moving 5,l:building 0,l:building 0 ## 150 | s/halt/ring | n17 | free12 eng5 foes0 near0 odds9.00 since96 posts 154,28 154,28 154,28 154,28 | 105,52hBreaking ;130,44hBreaking ;145,30hBreaking ;144,21hBreaking ;125,31hBreaking ;139,-32hBreaking ;116,-40hBreaking ;119,-42hBreaking ;105,-48hBreaking ;91,-43hBreaking ;77,-33hBreaking ;63,-18hBreaking ;62,-3hBreaking ;61,0hBreaking ;61,11hBreaking ;70,28hBreaking ;87,42hBreaking  | DEV l:moving 5,l:building 0,l:building 0,m:building 0 ## 200 | s/halt/ring | n17 | free12 eng5 foes0 near0 odds9.00 since146 posts 154,28 154,28 154,28 154,28 | 105,52hBreaking ;130,44hBreaking ;145,30hBreaking ;144,21hBreaking ;125,31hBreaking ;139,-32hBreaking ;98,-39hBreaking ;119,-42hBreaking ;105,-48hBreaking ;91,-43hBreaking ;77,-33hBreaking ;63,-18hBreaking ;62,-3hBreaking ;61,0hBreaking ;61,11hBreaking ;70,28hBreaking ;87,42hBreaking  | DEV l:moving 5,l:building 0,l:building 0,m:building 0 ## 250 | s/halt/ring | n17 | free12 eng5 foes0 near0 odds9.00 since196 posts 154,28 154,28 154,28 154,28 | 105,52hBreaking ;130,44hBreaking ;145,30hBreaking ;144,21hBreaking ;125,31hBreaking ;139,-32hBreaking ;98,-39hBreaking ;119,-42hBreaking ;105,-48hBreaking ;91,-43hBreaking ;77,-33hBreaking ;63,-18hBreaking ;62,-3hBreaking ;61,0hBreaking ;61,11hBreaking ;70,28hBreaking ;87,42hBreaking  | DEV l:moving 5,l:building 0,l:building 0,m:building 0 ## 300 | s/halt/ring | n17 | free12 eng5 foes0 near0 odds9.00 since246 posts 154,28 154,28 154,28 154,28 | 105,52hBreaking ;130,44hBreaking ;145,30hBreaking ;144,21hBreaking ;125,31hBreaking ;139,-32hBreaking ;98,-39hBreaking ;119,-42hBreaking ;105,-48hBreaking ;91,-43hBreaking ;77,-33hBreaking ;63,-18hBreaking ;62,-3hBreaking ;61,0hBreaking ;61,11hBreaking ;70,28hBreaking ;87,42hBreaking  | DEV l:moving 5,l:building 0,l:building 0,m:building 0 ## 350 | s/halt/ring | n17 | free12 eng5 foes0 near0 odds9.00 since296 posts 154,28 154,28 154,28 154,28 | 105,52hBreaking ;130,44hBreaking ;145,30hBreaking ;144,21hBreaking ;125,31hBreaking ;139,-32hBreaking ;98,-39hBreaking ;119,-42hBreaking ;105,-48hBreaking ;91,-43hBreaking ;77,-33hBreaking ;63,-18hBreaking ;62,-3hBreaking ;61,0hBreaking ;61,11hBreaking ;70,28hBreaking ;87,42hBreaking  | DEV l:moving 5,l:building 0,l:building 0,m:building 0 ## 400 | s/halt/ring | n17 | free12 eng5 foes0 near0 odds9.00 since346 posts 154,28 154,28 154,28 154,28 | 105,52hBreaking ;130,44hBreaking ;145,30hBreaking ;144,21hBreaking ;125,31hBreaking ;139,-32hBreaking ;98,-39hBreaking ;119,-42hBreaking ;105,-48hBreaking ;91,-43hBreaking ;77,-33hBreaking ;63,-18hBreaking ;62,-3hBreaking ;61,0hBreaking ;61,11hBreaking ;70,28hBreaking ;87,42hBreaking  | DEV l:moving 5,l:building 0,l:building 0,m:building 0'
+zz-siege-trace.test.mjs	  code: 'ERR_ASSERTION'
+zz-siege-trace.test.mjs	  name: 'AssertionError'
+zz-siege-trace.test.mjs	  operator: 'fail'
+zz-siege-trace.test.mjs	  stack: |-
+zz-siege-trace.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-siege-trace.test.mjs:20:47)
+zz-siege-trace.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+zz-siege-trace.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+zz-siege-trace.test.mjs	    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+zz-siege-trace.test.mjs	--
+zz-siege-trace.test.mjs	not ok 3 - part 1
+zz-siege-trace.test.mjs	  ---
+zz-siege-trace.test.mjs	  duration_ms: 0.153307
+zz-siege-trace.test.mjs	  type: 'test'
+zz-siege-trace.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-siege-trace.test.mjs:20:21'
+zz-siege-trace.test.mjs	  failureType: 'testCodeFailure'
+zz-siege-trace.test.mjs	  error: 'T 450 | s/halt/ring | n17 | free12 eng5 foes1 near0 odds58.11 since396 posts 154,28 154,28 154,28 154,28 | 105,52hBreaking ;130,44hBreaking ;145,30hBreaking ;144,21hBreaking ;125,31hBreaking ;139,-32hBreaking ;98,-39hBreaking ;119,-42hBreaking ;105,-48hBreaking ;91,-43hBreaking ;77,-33hBreaking ;63,-18hBreaking ;62,-3hBreaking ;61,0hBreaking ;61,11hBreaking ;70,28hBreaking ;87,42hBreaking  | DEV l:moving 5,l:building 0,l:building 0,m:building 0 ## 500 | s/storm/ring | n17 | free12 eng5 foes8 near0 odds3.17 since446 posts 154,28 154,28 154,28 154,28 | 84,8a>sBreaking ;83,8a>sBreaking ;79,14a>sBreaking ;115,28a>wBreaking ;83,7a>sBreaking ;133,-32a>aThese wea;84,-1a>sBreaking ;115,-40a>aThese wea;84,-24a>sThese wea;82,1a>sBreaking ;83,0a>sBreaking ;83,2a>sBreaking ;84,1a>sBreaking ;82,2a>sBreaking ;82,7a>sBreaking ;79,13hDefending;83,6a>sBreaking  | DEV l:moving 5,l:building 0,l:building 0,m:building 0 ## 550 | s/storm/ring | n16 | free10 eng5 foes10 near0 odds2.35 since496 posts 154,28 154,28 154,28 154,28 | 84,8a>sBreaking ;83,8a>sBreaking ;79,14a>sBreaking ;115,28a>wBreaking ;83,7a>sBreaking ;84,-1a>sBreaking ;132,-53mOutnumber;84,-24a>sThese wea;82,1a>sBreaking ;83,0a>sBreaking ;83,2a>sBreaking ;84,1a>sBreaking ;82,2a>sBreaking ;82,7a>sBreaking ;79,13hDefending;83,6a>sBreaking  | DEV l:moving 5,l:building 0,l:building 0,m:building 0 ## 600 | s/storm/ring | n15 | free8 eng5 foes10 near0 odds1.79 since546 posts 154,28 154,28 154,28 154,28 | 83,6a>sBreaking ;83,8a>sBreaking ;115,28a>wBreaking ;84,7a>sBreaking ;-138,2mFalling b;-109,-1mFalling b;84,-24a>sBreaking ;82,1a>sBreaking ;83,0a>sBreaking ;83,2a>sBreaking ;84,1a>sBreaking ;82,2a>sBreaking ;82,7a>sBreaking ;79,13hDefending;83,5a>sBreaking  | DEV l:moving 5,l:building 0,l:building 0,m:building 0 ## 650 | s/storm/ring | n14 | free6 eng5 foes10 near0 odds1.25 since596 posts 154,28 154,28 154,28 154,28 | 83,8a>sBreaking ;115,28a>aThese wea;-161,-1mBack home;-183,-11mBack home;-162,-12mGoing for;84,-24a>sBreaking ;82,1a>sBreaking ;83,0a>sBreaking ;83,2a>sBreaking ;78,1a>sBreaking ;82,2a>sBreaking ;82,7a>sBreaking ;79,13hDefending;84,5a>sBreaking  | DEV l:moving 5,l:building 0,l:building 0,m:building 0 ## 700 | s/storm/ring | n13 | free2 eng5 foes10 near0 odds0.53 since646 posts 154,28 154,28 | -141,5mFalling b;115,28a>aThese wea;-168,9mBack home;-163,12iBack home;-162,10mGoing for;84,-24a>sBreaking ;-50,1mFalling b;81,3a>sBreaking ;62,1a>sBreaking ;82,2a>sBreaking ;75,7a>sBreaking ;79,13hDefending;-168,19mBack home | DEV l:moving 5,l:building 0,l:building 0,m:building 0 ## 750 | s/storm/ring | n11 | free6 eng0 foes10 near0 odds0.43 since696 posts 154,28 154,28 154,28 154,28 | -161,-13mBack home;115,28a>aThese wea;-180,3mBack home;-169,-12mGoing for;84,-24a>sBreaking ;82,3a>sBreaking ;82,1a>sBreaking ;82,2hDefending;82,7a>sBreaking ;79,13hDefending;-159,5iBack home | DEV l:broken 0,l:building 0,l:building 0,m:ready 0 ## 800 | s/storm/ring | n9 | free6 eng0 foes10 near0 odds0.42 since746 posts 154,28 154,28 154,28 154,28 | 115,28a>aThese wea;-158,5mBack home;84,-24a>sBreaking ;82,3a>sBreaking ;82,1a>sBreaking ;82,2hDefending;82,7a>sBreaking ;79,13hDefending;-175,-5iBack home | DEV l:broken 0,l:ready 0,l:building 0,m:ready 0 ## END withdrawn The host was beaten back'
+zz-siege-trace.test.mjs	  code: 'ERR_ASSERTION'
+zz-siege-trace.test.mjs	  name: 'AssertionError'
+zz-siege-trace.test.mjs	  operator: 'fail'
+zz-siege-trace.test.mjs	  stack: |-
+zz-siege-trace.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-siege-trace.test.mjs:20:47)
+zz-siege-trace.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+zz-siege-trace.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+zz-siege-trace.test.mjs	    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+zz-siege-trace.test.mjs	--
+zz-siege-trace.test.mjs	not ok 4 - part 2
+zz-siege-trace.test.mjs	  ---
+zz-siege-trace.test.mjs	  duration_ms: 0.149771
+zz-siege-trace.test.mjs	  type: 'test'
+zz-siege-trace.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-siege-trace.test.mjs:20:21'
+zz-siege-trace.test.mjs	  failureType: 'testCodeFailure'
+zz-siege-trace.test.mjs	  error: 'T '
+zz-siege-trace.test.mjs	  code: 'ERR_ASSERTION'
+zz-siege-trace.test.mjs	  name: 'AssertionError'
+zz-siege-trace.test.mjs	  operator: 'fail'
+zz-siege-trace.test.mjs	  stack: |-
+zz-siege-trace.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-siege-trace.test.mjs:20:47)
+zz-siege-trace.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+zz-siege-trace.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+zz-siege-trace.test.mjs	    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+zz-siege-trace.test.mjs	--
+zz-siege-trace.test.mjs	not ok 5 - part 3
+zz-siege-trace.test.mjs	  ---
+zz-siege-trace.test.mjs	  duration_ms: 0.159686
+zz-siege-trace.test.mjs	  type: 'test'
+zz-siege-trace.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-siege-trace.test.mjs:20:21'
+zz-siege-trace.test.mjs	  failureType: 'testCodeFailure'
+zz-siege-trace.test.mjs	  error: 'T '
+zz-siege-trace.test.mjs	  code: 'ERR_ASSERTION'
+zz-siege-trace.test.mjs	  name: 'AssertionError'
+zz-siege-trace.test.mjs	  operator: 'fail'
+zz-siege-trace.test.mjs	  stack: |-
+zz-siege-trace.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-siege-trace.test.mjs:20:47)
+campaign-host.test.mjs	FAILED
+campaign-host.test.mjs	not ok 2 - a walled town: they make their means before it and come over or through the wall
+campaign-host.test.mjs	  ---
+campaign-host.test.mjs	  duration_ms: 130254.366629
+campaign-host.test.mjs	  type: 'test'
+campaign-host.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/campaign-host.test.mjs:22:1'
+campaign-host.test.mjs	  failureType: 'testCodeFailure'
+campaign-host.test.mjs	  error: 'The siege ran out of time'
+campaign-host.test.mjs	  code: 'ERR_ASSERTION'
+campaign-host.test.mjs	  name: 'AssertionError'
+campaign-host.test.mjs	  expected: true
+campaign-host.test.mjs	  actual: false
+campaign-host.test.mjs	  operator: '=='
+campaign-host.test.mjs	  stack: |-
+campaign-host.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/campaign-host.test.mjs:24:149)
+campaign-host.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+town-walls.test.mjs	FAILED
+town-walls.test.mjs	not ok 2 - rival: a raided town closes its wall on natural ground; its people pass the gates, raiders do not
+town-walls.test.mjs	  ---
+town-walls.test.mjs	  duration_ms: 74452.167307
+town-walls.test.mjs	  type: 'test'
+town-walls.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:38:39'
+town-walls.test.mjs	  failureType: 'testCodeFailure'
+town-walls.test.mjs	  error: 'Save is damaged or incompatible (validObservedSettlements). The current village was not changed.'
+town-walls.test.mjs	  code: 'ERR_TEST_FAILURE'
+town-walls.test.mjs	  name: 'SaveRejection'
+town-walls.test.mjs	  stack: |-
+town-walls.test.mjs	    fail (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/game/persistence.ts:274:9)
+town-walls.test.mjs	    validateGamePayload (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/game/persistence.ts:583:35)
+town-walls.test.mjs	    decodeGame (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/game/persistence.ts:1319:61)
+town-walls.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:44:13
+town-walls.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:7:225)
+town-walls.test.mjs	--
+town-walls.test.mjs	not ok 9 - siege: raiders sent at the hall break one way in through a finished wall
+town-walls.test.mjs	  ---
+town-walls.test.mjs	  duration_ms: 5045.554637
+town-walls.test.mjs	  type: 'test'
+town-walls.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:119:45'
+town-walls.test.mjs	  failureType: 'testCodeFailure'
+town-walls.test.mjs	  error: 'they break in'
+town-walls.test.mjs	  code: 'ERR_ASSERTION'
+town-walls.test.mjs	  name: 'AssertionError'
+town-walls.test.mjs	  expected: true
+town-walls.test.mjs	  actual: false
+town-walls.test.mjs	  operator: '=='
+town-walls.test.mjs	  stack: |-
+town-walls.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:128:9
+town-walls.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:7:225)
+town-walls.test.mjs	--
+town-walls.test.mjs	not ok 10 - siege: a rival army sent at the hall break one way in through a finished wall
+town-walls.test.mjs	  ---
+town-walls.test.mjs	  duration_ms: 6357.731881
+town-walls.test.mjs	  type: 'test'
+town-walls.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:119:45'
+town-walls.test.mjs	  failureType: 'testCodeFailure'
+town-walls.test.mjs	  error: 'they break in'
+town-walls.test.mjs	  code: 'ERR_ASSERTION'
+town-walls.test.mjs	  name: 'AssertionError'
+town-walls.test.mjs	  expected: true
+town-walls.test.mjs	  actual: false
+town-walls.test.mjs	  operator: '=='
+town-walls.test.mjs	  stack: |-
+town-walls.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:128:9
+town-walls.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:7:225)
