@@ -1,14 +1,14 @@
 import type {Game} from './sim';
 import {FRAME_SIMULATION_RULES} from './frameSimulation';
 import {TEMPORARY,WorldFeed,WorldMirror,type WorldAct,type WorldChange,type WorldPoses} from './worldFeed';
-import {encodeGameForWorker,openGame} from './persistence';
+import {encodeGame,openGame} from './persistence';
 /** The world runs in a worker, on a processor core of its own; the page keeps its Game as a copy that is told what changed and never steps. Everything on the page goes on reading and writing that Game as before: what the
  * player does shows at once, is found by comparing, and is done in the real world a moment later. If the worker fails, the page's copy is a whole world and simply runs on here. */
 export const AWAY_RULES=Object.freeze({/** real time between two looks at everything that is not a place */changesMs:320,/** places on their way that the page has not taken yet; more are not sent */ahead:2,/** the most the world may owe */oweSteps:2});
 /** What the page keeps for itself: what is picked, and the building in the hand. */
 export const PAGE_KEEPS=['units.selected','wildlife.selected','selBld','placing','placeIssue'] as const;
 export type AwayContext={started:boolean;awaitingStart:boolean;testMode:boolean;revealMap:boolean;fieldOnly:boolean};
-export type ToWorld={t:'open';save:unknown;context:AwayContext}|{t:'time';seconds:number;taken:number}|{t:'act';n:number;act:WorldAct}|{t:'whole';n:number};
+export type ToWorld={t:'open';/** exactly what a save file holds */save:string;context:AwayContext}|{t:'time';seconds:number;taken:number}|{t:'act';n:number;act:WorldAct}|{t:'whole';n:number};
 export type Heard={sfx:[string,({x:number;z:number})?,unknown?][];deliveries:unknown[]};
 export type FromWorld={t:'open'}|{t:'poses';n:number;time:number;poses:WorldPoses;stepMs:number;steps:number}|{t:'changes';acted:number;names:[number,number][];change:WorldChange;heard:Heard;findMs:number}|{t:'whole';n:number}|{t:'failed';message:string};
 type Port<Out>={post(m:Out,transfer?:Transferable[]):void};
@@ -23,7 +23,7 @@ export class AwayWorld{
  private fail(error:unknown){this.game=null;this.port.post({t:'failed',message:error instanceof Error?error.stack??error.message:String(error)});}
  private take(m:ToWorld){
   if(m.t==='open'){
-   const g=openGame(m.save);for(const k of CONTEXT)g[k]=m.context[k];if(g.testMode)g.updateVision();
+   const g=openGame(JSON.parse(m.save));for(const k of CONTEXT)g[k]=m.context[k];if(g.testMode)g.updateVision();
    g.onSfx=(name,at,detail)=>{if(this.heard.sfx.length<200)this.heard.sfx.push([name,at,detail]);};g.onProductionDelivery=d=>{if(this.heard.deliveries.length<200)this.heard.deliveries.push(d);};
    this.game=g;this.feed=new WorldFeed(g,PAGE_KEEPS);this.hands=new WorldMirror(g);this.port.post({t:'open'});this.look(true);this.places();return;
   }
@@ -53,7 +53,7 @@ export class WorldAway{
  private post:(m:ToWorld)=>void;private on:{steps?:()=>void;changed?:(what:Set<string>)=>void;heard?:(h:Heard)=>void;failed?:(message:string)=>void};
  constructor(game:Game,post:(m:ToWorld)=>void,on:WorldAway['on']={}){
   this.game=game;this.post=post;this.on=on;this.feed=new WorldFeed(game,PAGE_KEEPS);this.mirror=new WorldMirror(game);
-  post({t:'open',save:encodeGameForWorker(game),context:Object.fromEntries(CONTEXT.map(k=>[k,game[k]])) as AwayContext});
+  post({t:'open',save:JSON.stringify(encodeGame(game)),context:Object.fromEntries(CONTEXT.map(k=>[k,game[k]])) as AwayContext});
   this.feed.changes(true);Object.defineProperty(game,'id',{value:()=>this.temporary++,configurable:true,writable:true});
  }
  /** Once a picture. */
