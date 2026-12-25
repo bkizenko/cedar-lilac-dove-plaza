@@ -911,7 +911,7 @@ export class WorldView {
   }
 
   applyQuality(q: "low" | "med" | "high") {
-    this.warmth.whole();
+    this.warmth?.whole();
     this.quality = q;
     // Wind sway of grass and trees is the costly, busy part: still on Low, gentle on Medium, full only on High.
     painterSway().uWind.value = q === "low" ? 0 : q === "med" ? 0.35 : 0.8;
@@ -3105,7 +3105,7 @@ export class WorldView {
     {const now=performance.now(),gap=this.lastFrameAt?now-this.lastFrameAt:0;this.lastFrameAt=now;if(observeFrameGap&&this.renderScale&&this.renderScale.observe(gap,!document.hidden,this.frameWorkMs)!==null)this.applyRenderScale();}
     this.updateGroundViews();
     beginRendererFrame(this.renderer.info);
-    this.warmth.begin();
+    this.warmth?.begin();
     try {
     try {
       if (this.composer && this.quality !== "low") this.composer.render();
@@ -3121,7 +3121,7 @@ export class WorldView {
         this.lost = true;
       }
     }
-    if (!this.lost) this.warmth.end(this.scene, this.camera, this.composer && this.quality !== "low" ? this.composer.renderTarget1 : null);
+    if (!this.lost) this.warmth?.end(this.scene, this.camera, this.composer && this.quality !== "low" ? this.composer.renderTarget1 : null);
     } finally { this.latestRenderMetrics=rendererFrameMetrics(this.renderer.info); }
   }
 
@@ -3136,6 +3136,7 @@ export class WorldView {
   private onGlRestored = () => {
     this.lost = false;
     this.warmth.whole();
+    this.routeField?.sendWhole();
     this.resize();
     this.setupComposer();
     this.onContextRestored?.();
@@ -3732,7 +3733,7 @@ export class WorldView {
     el.removeEventListener("webglcontextlost", this.onGlLost);
     el.removeEventListener("webglcontextrestored", this.onGlRestored);
     this.disposeWorld();
-    this.warmth.dispose();
+    this.warmth?.dispose();
     this.renderer.setAnimationLoop(null);
     try {
       this.composer?.dispose();

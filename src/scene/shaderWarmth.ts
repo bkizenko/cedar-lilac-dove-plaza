@@ -4,14 +4,14 @@ import * as THREE from 'three';
 export const WARMTH_RULES={/** After this many pictures it is drawn, ready or not. */longestWaitPictures:90,/** New looks started in one picture; the rest follow in the next. */startsPerPicture:6};
 interface Program{isReady():boolean}
 type Direct=(camera:THREE.Camera,scene:THREE.Scene|null,geometry:THREE.BufferGeometry,material:THREE.Material,object:THREE.Object3D,group:unknown)=>void;
-type Inside=THREE.WebGLRenderer&{renderBufferDirect:Direct;properties:{get(m:THREE.Material):{currentProgram?:Program}}};
+type Inside=Omit<THREE.WebGLRenderer,'renderBufferDirect'|'properties'>&{renderBufferDirect:Direct;properties:{get(m:THREE.Material):{currentProgram?:Program}}};
 export class ShaderWarmth{
  private known=new WeakSet<THREE.Material>();
  private waiting=new Map<THREE.Material,{object:THREE.Object3D;since:number;started:boolean}>();
  private picture=0;private on=false;private draw:Direct;private own:Direct;private r:Inside;
  /** Only the world itself waits; the passes that finish the picture, and small pictures of other scenes, are always drawn. */
  constructor(renderer:THREE.WebGLRenderer,world:THREE.Scene){
-  this.r=renderer as Inside;this.draw=this.r.renderBufferDirect;
+  this.r=renderer as unknown as Inside;this.draw=this.r.renderBufferDirect;
   this.own=(camera,scene,geometry,material,object,group)=>{if(scene!==world||this.mayDraw(material,object))this.draw.call(this.r,camera,scene,geometry,material,object,group);};
   this.r.renderBufferDirect=this.own;
  }
