@@ -228,6 +228,8 @@ export class KeyboardCommands {
       else g.soundRecall();
     }
     if (code === "KeyM") e.toggleMute();
+    const group=n>=1?e.soldierGroups?.().find(x=>x.n===n):undefined;
+    if(group){e.pickSoldiers(group.ids);return;}
     if (n >= 1 && n <= 8) {
       const open = BUILD_ORDER.filter((t) => buildingInWorld(g.state, t) && (g.state.methods || g.state.stoneCampVersion === 1 ? buildingEraIssue(g, t, 0) === null : BUILDINGS[t].age <= g.tribe(0).age));
       if (n <= open.length) {

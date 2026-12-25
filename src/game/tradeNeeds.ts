@@ -202,7 +202,7 @@ export type TradeProposal={ok:true;offer:TradeOffer}|{ok:false;reason:string};
 export function promisedStock(g:Game,team:number,kind:GoodKind){
  return (g.state.tradeNeeds?.offers??[]).reduce((n,o)=>n+(o.phase==='proposed'&&o.from===team&&o.give.kind===kind?o.give.amount:0),0);
 }
-export function proposeTradeOffer(g:Game,from:number,to:number,give:GoodKind,get:GoodKind,wantAmount?:number,playerGiveAmount?:number,expectedReturn?:number,/** a bargain already reckoned out for both sides */terms?:{give:Side;get:Side}):TradeProposal{
+export function proposeTradeOffer(g:Game,from:number,to:number,give:GoodKind,get:GoodKind,wantAmount?:number,playerGiveAmount?:number,expectedReturn?:number,/** a bargain already reckoned out for both sides */terms?:{give:Side;get:Side;water?:true}):TradeProposal{
  const no=(reason:string)=>{note(g,from,reason);return{ok:false as const,reason};};
  const player=from===0&&playerGiveAmount!==undefined&&!terms;
  if(from===0&&!player&&!terms||from===3||!g.tribe(from)?.alive||!g.tribe(to)?.alive||from===to||to===3||give===get)return no('invalid');
@@ -212,8 +212,8 @@ export function proposeTradeOffer(g:Game,from:number,to:number,give:GoodKind,get
  if(!TRADE_SELECTABLE_KINDS.includes(give)||!TRADE_SELECTABLE_KINDS.includes(get)||!tradeKindsFor(g,[give,get]).length||tradeKindsFor(g,[give,get]).length<2)return no('no-physical-holder');
  const site=knownSettlementSite(g,to,from);if(!site)return no('partner-unknown');
  // On foot or by boat, whichever brings the goods home sooner; with neither there is no trade (tradeByWater.ts).
- let way=chooseWay(g,from,site,get,terms?terms.get.amount:wantAmount??(player?playerGiveAmount!*TRADE_GOODS[give].worth/TRADE_GOODS[get].worth:tradeNeed(g,from,get,to)),player&&playerGiveAmount!>lotCap({},give));if(!way)return no('no-land-route');
- if(terms&&way.water&&(terms.give.amount>lotCap(way,give)||terms.get.amount>lotCap(way,get))&&joinedByLand(g,from,site))way={};
+ let way=chooseWay(g,from,site,get,terms?terms.get.amount:wantAmount??(player?playerGiveAmount!*TRADE_GOODS[give].worth/TRADE_GOODS[get].worth:tradeNeed(g,from,get,to)),!!terms?.water||player&&playerGiveAmount!>lotCap({},give));if(!way)return no('no-land-route');
+ if(terms&&!terms.water&&way.water&&(terms.give.amount>lotCap(way,give)||terms.get.amount>lotCap(way,get))&&joinedByLand(g,from,site))way={};
  if(!terms&&cooling(g,from,to,give,get))return no('cooldown');
  // One negotiation per destination. Loaded cargo has already left stores.
  const outgoing=root(g).offers.filter(o=>OPEN.includes(o.phase)&&o.from===from);
