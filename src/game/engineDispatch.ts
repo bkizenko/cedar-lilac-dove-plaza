@@ -54,6 +54,12 @@ import {applySendExpedition,type SendExpeditionCommand} from './expeditionOrder'
 import {faceBuilding} from './masonry';
 import {applyPlayerTradeCommand,playerTradeGood,type PlayerTradeCommand} from './playerTrade';
 import {sendCamp,breakCamp} from './foragers/camps';
+import {personName} from './people';
+import {beginMethodTrial} from './methods/trial';
+import {ensureMethodRecord} from './methods/state';
+import {validMethodId} from './methods/schema';
+import {workOnMethod} from './methods/topics';
+import {dropPlot,gatherSeed,plotsOn,sowPlot} from './foragers/plots';
 import {peopleWay} from './foragers/state';
 import {applyHuntAnimal,clearOrders,clearHuntOn} from './huntOrder';
 import {isPenPolicy} from './penPolicy';
@@ -144,6 +150,8 @@ export type EngineDispatchCommand=
  |{kind:'begin-era-upgrade';buildingId:number;mode:'extend';side:ExtensionSide}
  |{kind:'era-upgrade-pause';buildingId:number;paused:boolean}
  |{kind:'cancel-interaction'}|{kind:'hold-selected';unitIds:number[]}
+ |{kind:'try-method';method:string;unitId?:number}|{kind:'wonder-method';method:string;unitId?:number}|{kind:'spare-hands';spare:0|1|2}
+ |{kind:'sow-plot';crop:CropKind;x?:number;z?:number;unitIds?:number[]}|{kind:'drop-plot';plotId:number}|{kind:'gather-seed';nodeId:number;unitIds?:number[]}
  |{kind:'season-camp';x:number;z:number;unitIds?:number[]}|{kind:'end-season-camp';campId:number}|{kind:'camp-marriages';open:boolean}
  |{kind:'hunt-animal';animalId:number}|{kind:'clear-orders';unitIds?:number[];animalId?:number}
  |{kind:'pause';paused:boolean}|{kind:'speed';speed:SimulationSpeed;resume?:boolean}
@@ -292,6 +300,12 @@ export function applyEngineCommand(g:Game,command:EngineDispatchCommand,selectio
     const accepted=setHousingPaused(g,b.id,command.paused);return{accepted,reason:accepted?'Paid fabric work updated; physical inputs retained':'Fabric work cannot make that transition'};
    }
    case 'cancel-interaction':g.state.placing=null;g.state.pendingAge=false;g.clearSelect();return{accepted:true,reason:'Interaction cancelled'};
+   case 'try-method':return beginMethodTrial(g,0,command.method,{unitId:command.unitId});
+   case 'wonder-method':{const m=ensureMethodRecord(g,0,command.method);if(command.unitId!==undefined){if(!m)return no('No such craft');m.by=command.unitId;const u=g.state.units.find(u=>u.id===command.unitId);return{accepted:true,reason:`${u?personName(u):'They'} will see to it`};}return workOnMethod(g,command.method);}
+   case 'spare-hands':if(!g.state.methods)return no('Not in this older world');g.state.methods.spare=command.spare;return{accepted:true,reason:['Everybody stays at their work','A few may try things when there is food','More hands try things, fewer work']  [command.spare]};
+   case 'sow-plot':{if(g.state.ended)return no('The campaign has ended');const r=sowPlot(g,0,command.crop,command.x!==undefined&&command.z!==undefined?{x:command.x,z:command.z}:undefined,command.unitIds?.[0]);return{accepted:r.accepted,reason:r.reason};}
+   case 'drop-plot':return dropPlot(g,command.plotId)?{accepted:true,reason:'Left to the birds'}:no('That patch is gone');
+   case 'gather-seed':{const r=gatherSeed(g,command.nodeId,command.unitIds);return{accepted:r.accepted,reason:r.reason};}
    case 'season-camp':return sendCamp(g,0,command.x,command.z,command.unitIds??[]);
    case 'end-season-camp':{const c=g.state.foragers?.camps.find(c=>c.id===command.campId&&c.team===0);if(!c)return no('That camp is over');breakCamp(g,c);return{accepted:true,reason:'They are coming home'};}
    case 'camp-marriages':{const w=peopleWay(g,0);if(!w)return no('Not in this world');if(command.open)delete w.keepsOwn;else w.keepsOwn=1;return{accepted:true,reason:command.open?'Families may match at camp':'Our people marry at home'};}
@@ -489,6 +503,7 @@ export function applyEngineCommand(g:Game,command:EngineDispatchCommand,selectio
     const t=g.tribe(0),crop=command.crop;
     if(g.state.ended)return no('The campaign has ended');
     if(t.cultivated?.includes(crop))return no('This crop is already known');
+    if(plotsOn(g)&&!t.cropTrial){const r=sowPlot(g,0,crop);return{accepted:r.accepted,reason:r.reason};}
     if(t.cropTrial&&t.cropTrial.kind!==crop)return no('Finish the current seed trial first');
     if(!t.cropTrial&&(t.cropSamples?.[crop]??0)<trialSamples(g,0))return no('Bring more seed samples home');
     if(!cropTrialWorkplace(g,0))return no('A reachable hearth or camp seed patch is needed');
@@ -698,6 +713,8 @@ export function isEngineDispatchCommand(value:unknown):value is EngineDispatchCo
   'husbandry-order':{penId:id,policy:v=>v===undefined||isPenPolicy(v),action:v=>typeof v==='string'&&(HUSBANDRY_ACTIONS as readonly string[]).includes(v),species:v=>v===undefined||['goat','sheep','horse','cattle','donkey','ox','boar'].includes(v as string),unitId:optionalId,group:v=>v===undefined||typeof v==='boolean',animalId:optionalId},
   'begin-era-upgrade':{buildingId:id,mode:v=>v==='rebuild'||v==='extend',side:v=>v===undefined||['north','south','east','west'].includes(v as string)},
   'era-upgrade-pause':{buildingId:id,paused:bool},
+  'try-method':{method:validMethodId,unitId:optionalId},'wonder-method':{method:validMethodId,unitId:optionalId},'spare-hands':{spare:v=>v===0||v===1||v===2},
+  'sow-plot':{crop:v=>v==='grain'||v==='pulses'||v==='tubers',x:v=>v===undefined||typeof v==='number'&&Number.isFinite(v),z:v=>v===undefined||typeof v==='number'&&Number.isFinite(v),unitIds:v=>v===undefined||Array.isArray(v)&&v.length<=256&&Array.from(v).every(id)},'drop-plot':{plotId:id},'gather-seed':{nodeId:id,unitIds:v=>v===undefined||Array.isArray(v)&&v.length<=256&&Array.from(v).every(id)},
   'season-camp':{x:v=>typeof v==='number'&&Number.isFinite(v),z:v=>typeof v==='number'&&Number.isFinite(v),unitIds:v=>v===undefined||Array.isArray(v)&&v.length<=256&&Array.from(v).every(id)},'end-season-camp':{campId:id},'camp-marriages':{open:bool},
   'cancel-interaction':{},'hunt-animal':{animalId:id},'clear-orders':{unitIds:v=>v===undefined||Array.isArray(v)&&v.length<=256&&Array.from(v).every(id)&&new Set(v).size===v.length,animalId:optionalId},'hold-selected':{unitIds:v=>Array.isArray(v)&&v.length<=256&&Array.from(v).every(id)&&new Set(v).size===v.length},
   pause:{paused:bool},speed:{speed:validSimulationSpeed,resume:v=>v===undefined||bool(v)},

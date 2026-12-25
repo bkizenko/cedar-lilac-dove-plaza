@@ -15,8 +15,10 @@ import type {MethodDef} from './schema';
 import {LEARNED_METHODS,methodDef} from './defs';
 import {methodAdjacent,methodRecord,methodWorking,grantMethodInsight,stageWorks,methodPeople} from './state';
 import {readCounter,evidenceNeed,evidenceOf,methodForRecipe,paysHere} from './insight';
-import {beginMethodTrial,methodTrialIssue,trialCost} from './trial';
-import {bestHand,circleFactor,contactsOf,craftMastery,spareHands,teachersOf} from './minds';
+import {beginMethodTrial,methodTrialIssue,resumeMethodTrials,trialCost} from './trial';
+import {canLend} from '../lend';
+import {sendToTry,TRY} from './tries';
+import {bestHand,circleFactor,contactsOf,craftMastery,craftPeople,spareHands,teachersOf} from './minds';
 import {pullContext,pullOf,isAsked,methodGoods,held,lodeHeld,type Pull} from './pull';
 import {PRODUCTION_RECIPES,productionIssue,beginProduction,type ProductionRecipe} from '../production';
 import {buildingEraIssue} from '../methodGates';
@@ -28,6 +30,7 @@ import {surveyFibre,beginFibreGather,fibreGatherIssue,FIBRE_RULES} from '../fibr
 import {rivalKnowsFn} from '../rivalDevelopment';
 import {planFoodWithdrawal,commitFoodWithdrawal} from '../tradeFood';
 import {reserveSeconds} from '../settlement';
+import {simulationDaySeconds} from '../calendarPacing';
 import {isStoneCamp} from '../stoneStages';
 import {AGE_MARKS} from './ages';
 import {learningUnder,loreFactor} from '../civs/reign';
@@ -52,12 +55,16 @@ export function tinkerDay(g:Game,team:number){
  if(spare<=0)return;
  const pace=TINKER.daily*Math.sqrt(spare)*circleFactor(g,team,adults)*(1+TINKER.teacher*teachersOf(g,team))*learningUnder(g,team)*loreFactor(LEARNED_METHODS.reduce((n,d)=>n+Number(methodWorking(g,team,d.id)),0));
  // One person, one puzzle: different people follow different things.
- const taken=new Set<number>();let n=0;for(const{d,pull}of topics){
-  if(n>=TINKER.shares.length)break;const hand=bestHand(g,team,d,taken)??bestHand(g,team,d);if(!hand||hand.m<TINKER.minMastery)continue;taken.add(hand.u.id);const share=TINKER.shares[n++];
+ const taken=new Set<number>(),day=Math.floor(g.state.time/simulationDaySeconds);let n=0;for(const{d,pull}of topics){
+  if(n>=TINKER.shares.length)break;const hand=puzzler(g,team,d,taken);if(!hand||hand.m<TINKER.minMastery)continue;taken.add(hand.u.id);
+  // the time is really spent: they go to the place and work at it, where anybody can see them, every few days for a longer while. No more go than there are hands to spare. Otherwise, or at a bench already, it is part of the day's work.
+  if(n<Math.ceil(spare)&&(day+n)%TRY.every===0&&canLend(g,hand.u,team,false,d.skill==='fighting'||d.skill==='riding'))sendToTry(g,hand.u,d,TRY.puzzle);const share=TINKER.shares[n++];
   grantMethodInsight(g,team,d.id,pace*share*Math.min(3,.5+pull.value)*(.5+hand.m)/(1+TINKER.eraDrag*d.eraHint),'practice',{summary:`Spare time was given to it: ${pull.why}`,contributorIds:[hand.u.id],method:d.id});
   if(skillsEnabled(g))recordPractice(g,hand.u,d.skill,TINKER.practice*share*Math.min(1.5,spare)*(hand.m<d.minMastery?TINKER.apprentice:1));
  }
 }
+/** Whoever the player named for it, else the best hand not yet busy with another puzzle. */
+function puzzler(g:Game,team:number,d:MethodDef,taken:ReadonlySet<number>){const by=methodRecord(g,team,d.id)?.by,u=by===undefined||taken.has(by)?undefined:craftPeople(g,team,d.skill).find(u=>u.id===by);return u?{u,m:craftMastery(g,u,d)}:bestHand(g,team,d,taken)??bestHand(g,team,d);}
 /** Goods and tales come home with traders and guests; close partners show the work itself. */
 function copyFromOthers(g:Game,team:number,topics:Topic[]){
  for(const{d}of topics.slice(0,TINKER.look)){
@@ -156,7 +163,7 @@ export function stepToward(g:Game,team:number,d:MethodDef):boolean{
 }
 /** Several times a day: start a trial that is ready, else push the foremost topic one step on. */
 export function tinkerWork(g:Game,team:number){
- if(isStoneCamp(g.state,team))return;
+ resumeMethodTrials(g,team);if(isStoneCamp(g.state,team))return;
  const spare=spareHands(g,team);if(spare<=0||reserveSeconds(g,team)<240)return;
  const topics=topicsOf(g,team).slice(0,TINKER.look).filter(t=>mayAct(g,team,t.d.id)),t=g.tribe(team),map=g.state.methods!.teams[String(team)];
  let under=Object.values(map).filter(m=>m.pending).length;const room=Math.max(1,Math.min(TINKER.maxTrials,Math.floor(spare)));

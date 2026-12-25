@@ -77,6 +77,7 @@ import {bridgeQuote,planTeamBridge,settleDrawnBridge} from './bridgeSpans';
 import {footingSkip,setFootingSkip} from './forces/foundations';
 import { calendar } from "./settlement";
 import { cultivationIssue } from "./cultivation";
+import {groundReport,plotNear} from "./foragers/plots";
 import { encodeGame, openGame,checkOpenable,gameSnapshot,validateGameSave,validateGameSnapshotForWriteRepairing } from "./persistence";
 import { KeyboardCommands } from "./keyboard";
 import { saveStorage } from "./saveStore";
@@ -1170,6 +1171,7 @@ export class Engine {
     if(this.titleOpen)return;
     if(!(e.target as HTMLElement|null)?.closest?.('input,textarea,select,dialog[open]')&&this.fighterKey(e,true)){e.preventDefault();return;}
     if(e.code==='Escape'&&this.waterDraft)this.cancelWaterEngineering();
+    if(e.code==='Escape'&&this.sowing){this.setSowing(null);this.pushHud();return;}
     if(e.code==='Escape'&&this.roadMode){this.setRoadMode(false);return;}
     const target=e.target as HTMLElement|null;
     if(e.code==='KeyZ'&&(e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&!target?.closest?.('input,textarea,select,[contenteditable=true]')){e.preventDefault();if(!e.repeat)this.undoViaKeyboard();return;}
@@ -1495,6 +1497,7 @@ export class Engine {
       this.pushHud();
       return;
     }
+    if(this.sowing){const crop=this.sowing;void this.dispatch({kind:'sow-plot',crop,x:g.x,z:g.z,unitIds:this.game.selectedUnits().filter(u=>u.team===0).map(u=>u.id)}).then(r=>{if(r.accepted){this.setSowing(null);this.presentationNotice(r.reason,3);const p=plotNear(this.game,g.x,g.z);if(p){this.game.clearSelect();this.game.selectedPlotId=p.id;}}this.pushHud();}).catch(console.error);return;}
     if (this.moveMode) {
       const target = boatOrder ? g : this.residentMovePoint(cx,cy,g);
       this.game.issueMove(target.x,target.z);
@@ -1509,8 +1512,10 @@ export class Engine {
     else if (entity) {const crew=entity.kind==="building"&&entity.team===0&&!additive?this.game.selectedUnits().filter(u=>u.type==="worker").map(u=>u.id):[];this.game.selectEntity(entity, additive, true);if(entity.kind==="building"&&entity.team===0&&!additive)this.fightFire(entity.id,crew);}
     else {
       const animal=this.view.pickWildlife(cx,cy,this.game);
-      const resource=animal?null:this.view.pickResource(cx,cy,this.game);
+      const plot=animal||additive?undefined:plotNear(this.game,g.x,g.z);
+      const resource=animal||plot?null:this.view.pickResource(cx,cy,this.game,true);
       if(animal)clickAnimal(this.game,animal,additive);
+      else if(plot){this.game.clearSelect();this.game.selectedPlotId=plot.id;}
       else if(resource){if(!additive)this.game.clearSelect();this.game.selectedResource=resource;}
       else if(!additive&&(this.game.selectedUnits().length||this.game.selectedBoat!==null)){
         const target = boatOrder ? g : this.residentMovePoint(cx,cy,g);
@@ -1532,6 +1537,7 @@ export class Engine {
   }
   private orderAt(cx: number, cy: number,queue=false) {
     if(this.roadMode){if(this.roadStops.length)this.dropRoadStop();else this.setRoadMode(false);return;}
+    if(this.sowing){this.setSowing(null);this.pushHud();return;}
     this.attackMoveArmed=false;this.lastPlayerClick=null;
     if(this.workerHost){
       const selected=this.game.selectedUnits(),target=this.view.pickEntity(cx,cy,this.game);
@@ -1590,8 +1596,17 @@ export class Engine {
     }
   }
 
+  /** Choosing where to put seed in the ground. Presentation only until the click. */
+  sowing:import('./types').CropKind|null=null;sowLook:ReturnType<typeof groundReport>|null=null;
+  setSowing(crop:import('./types').CropKind|null){this.sowing=crop;this.sowLook=null;if(!crop)this.view.setSowSpot?.(null);else{this.game.state.placing=null;this.moveMode=false;}this.pushHud();}
+  private nextSowAt=0;
+  private lookAtSoil(){
+    const crop=this.sowing,now=performance.now();if(!crop||now<this.nextSowAt)return;this.nextSowAt=now+110;const p=this.view.groundAt(this.pointer.x,this.pointer.y);if(!p)return;
+    const r=this.sowLook=groundReport(this.game,crop,p);this.view.setSowSpot?.({x:p.x,z:p.z,tone:r.issue?'no':r.dry||r.thin||r.late?'poor':'good'});this.pushHud();
+  }
   private nextGhostAt=0;
   private updateGhost(force=false) {
+    if(this.sowing){this.lookAtSoil();return;}
     if(this.roadMode){if(!this.game.state.placing){this.previewRoad(force);return;}this.setRoadMode(false);}
     if(this.game.state.placing&&this.game.state.placing!=='farm'&&!force){const now=performance.now();if(now<this.nextGhostAt)return;this.nextGhostAt=now+65;}
     if(this.paintMode&&this.game.state.placing==='farm'){const now=performance.now();if(!force&&now<this.nextFieldPreviewAt)return;this.nextFieldPreviewAt=now+120;this.updatePaintPreview(force);return;}

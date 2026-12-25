@@ -1,5 +1,6 @@
 /** How each people really gets its food, and the season camps it keeps. Leaf module: types, the yearly account and the save repair. Absent in older saves, which run as before. */
-import type {FoodKind,GameState} from '../types';
+import type {CropKind,FoodKind,GameState} from '../types';
+import type {CropLine,Plot} from './plots';
 import {yearSecondsOf} from '../calendarPacing';
 
 /** Food brought in during one year, by where it came from, and how much of it was made to keep. */
@@ -19,7 +20,7 @@ export type Gift={kind:GiftKind;from:number;maker:number;year:number};
 export type TendedStand={team:number;year:number;care:number;took:number;/** last year it was stripped */bare?:number};
 /** A ground one people has come back to year after year. */
 export type KeptGround={team:number;kind:CampKind;x:number;z:number;years:number;last:number;/** the news of it has gone round */told?:1};
-export type ForagersState={v:1;kept?:KeptGround[];peoples:Record<string,PeopleWay>;camps:SeasonCamp[];runs:Record<string,FishRun>;stands:Record<string,TendedStand>};
+export type ForagersState={v:1;kept?:KeptGround[];peoples:Record<string,PeopleWay>;camps:SeasonCamp[];runs:Record<string,FishRun>;stands:Record<string,TendedStand>;/** seed in the ground, spilled or sown (plots.ts) */plots?:Plot[];/** what each people knows of each plant */crops?:Record<string,Partial<Record<CropKind,CropLine>>>};
 
 export const emptyForagersState=():ForagersState=>({v:1,peoples:{},camps:[],runs:{},stands:{}});
 type Holder={state:GameState};

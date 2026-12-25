@@ -323,6 +323,7 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   carryFoodLots?:import("./tradeFood").CarriedFoodLots;
   seedSamples?: Partial<Record<CropKind,number>>;
   studyCrop?: CropKind;
+  /** at a try of a new way, or puzzling over it for `left` seconds (methods/tries.ts) */tryWork?: {method:string;left?:number};
   methodRecordCargoId?:number;
   methodRecordPickupId?:number;
   methodRecordTrade?:import('./methodRecordTrade').MethodRecordTradeOrder;

@@ -1,0 +1,54 @@
+/* Discovery: plants first tried in the ground, and new ways first tried by somebody. Uses the colours of the chosen interface. */
+.dc-plant{display:grid;gap:10px;margin:4px 0}
+.dc-story{margin:0;font-size:16px;line-height:1.35;color:var(--hw-text)}
+.dc-seasons{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;margin:0;padding:0;list-style:none;font-size:13px}
+.dc-seasons li{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;min-height:38px;padding:4px 2px;border-bottom:3px solid var(--hw-line);color:var(--hw-dim)}
+.dc-seasons .is-ripe{border-bottom-color:#d9b65a;color:var(--hw-text)}
+.dc-seasons .is-now{background:rgba(var(--hw-tint,255,246,224),.14);font-weight:700}
+.dc-signs,.dc-choose{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.dc-choose b{flex-basis:100%;font-size:16px}
+.dc-sign{display:grid;justify-items:center;gap:3px;min-width:52px;color:var(--hw-dim)}
+.dc-sign svg{width:26px;height:26px}
+.dc-sign small{font-size:13px;line-height:1.1;color:var(--hw-text)}
+.dc-sign.is-good svg{color:var(--hw-good)}.dc-sign.is-warn svg{color:var(--hw-warn)}.dc-sign.is-bad svg{color:var(--hw-bad)}
+.dc-grow{display:flex;align-items:center;gap:10px;font-size:17px}
+.dc-bar{flex:1;height:8px;border-radius:4px;background:rgba(var(--hw-tint,255,246,224),.2);overflow:hidden}
+.dc-bar i{display:block;height:100%;background:var(--hw-good)}
+.dc-have{display:inline-flex;align-items:center;gap:4px;font-weight:700;font-size:17px}
+.dc-page{display:grid;gap:14px}
+.dc-page h3{margin:0}
+.dc-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
+.dc-spare{display:flex;align-items:center;gap:4px}
+.dc-spare .is-on{font-weight:700;box-shadow:inset 0 -2px var(--hw-gold-2)}
+.dc-note{display:flex;gap:8px;align-items:center;margin:0;font-size:16px;color:var(--hw-warn)}
+.dc-leads{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:14px}
+.dc-lead{display:flex;flex-direction:column;gap:9px;padding:14px;border-radius:8px;background:rgba(var(--hw-tint,255,246,224),.06);box-shadow:inset 0 0 0 1px var(--hw-line)}
+.dc-lead.is-asked{box-shadow:inset 0 0 0 2px var(--hw-gold-2)}
+.dc-lead.is-trying{box-shadow:inset 0 0 0 2px var(--hw-good)}
+.dc-lead header{display:flex;gap:12px;align-items:flex-start}
+.dc-art{flex:none;width:56px;height:56px;display:grid;place-items:center}
+.dc-lead h3{font-size:20px;line-height:1.15}
+.dc-cause{margin:3px 0 0;font-size:16px;line-height:1.3;font-style:italic;color:var(--hw-text)}
+.dc-gives{margin:0;font-size:15px;color:var(--hw-dim)}
+.dc-fault{margin:0;font-size:15px;color:var(--hw-warn)}
+.dc-row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;min-height:52px}
+.dc-need{display:grid;justify-items:center;gap:2px;min-width:40px;opacity:.8}
+.dc-need b{display:flex;align-items:center;font-size:14px;line-height:1;min-height:16px;color:var(--hw-warn)}
+.dc-need.is-ok{opacity:1}.dc-need.is-ok b{color:var(--hw-good)}
+.dc-snags{display:flex;gap:4px;margin-left:auto}
+.dc-snag{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--hw-line-strong);color:var(--hw-dim)}
+.dc-snag:not(.is-left){background:var(--hw-good);box-shadow:none;color:#fff}
+.dc-lead footer{display:flex;align-items:center;gap:8px;margin-top:auto}
+.dc-hand{display:flex;align-items:center;gap:4px;min-width:0}
+.dc-hand>span{display:grid;line-height:1.15}.dc-hand b{font-size:15px}.dc-hand small{font-size:13px;color:var(--hw-dim)}
+.dc-hand button{min-width:28px;min-height:36px;padding:0}
+.dc-do{margin-left:auto}.dc-do button{white-space:nowrap}
+.dc-plants{display:flex;flex-wrap:wrap;gap:10px}
+.dc-plantchip{display:flex;align-items:center;gap:8px;padding:7px 14px;border-radius:20px;border:1px solid var(--hw-line-strong);background:rgba(var(--hw-tint,255,246,224),.06);color:var(--hw-text);text-align:left}
+.dc-plantchip span{display:grid;line-height:1.15}.dc-plantchip small{font-size:13px;color:var(--hw-dim)}
+.dc-plantchip.is-known svg{color:var(--hw-good)}
+.dc-known{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}
+.dc-known span{display:grid;grid-template-columns:auto 1fr;column-gap:8px;align-items:center;padding:5px 12px 5px 6px;border-radius:6px;background:rgba(var(--hw-tint,255,246,224),.06)}
+.dc-known span>:first-child{grid-row:span 2}
+.dc-known b{font-size:15px}.dc-known small{font-size:13px;color:var(--hw-dim)}
+.dc-known .is-thin small{color:var(--hw-warn)}

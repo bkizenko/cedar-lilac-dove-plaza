@@ -76,18 +76,21 @@ test('copying from a skilled neighbour: watching reaches seen and stops at 0.4; 
  assert.equal(M.grantMethodInsight(g,0,'arms.spearDrill',1,'record'),.8,'a record stops at 0.8');
 });
 
-test('trial: paid inputs, seeded outcome; a failure raises the next chance; success opens the gate',()=>{
+/** The maker is at the place and does the work of the try. */
+function atWork(g,team,id){const m=M.methodRecord(g,team,id),u=g.state.units.find(u=>u.id===m.pending.makerId);assert.equal(u.tryWork?.method,id,'somebody is sent, not a clock');const at=M.tryPlace(g,team,M.methodDef(id)),p=at.site?g.interactionSpot(u,at.site):g.nearestWalk(u,at.x,at.z);u.x=p.x;u.z=p.z;for(let i=0;i<400&&m.pending.work<m.pending.need;i++)M.tryWorkAI(g,u,1);assert.equal(m.pending.work,m.pending.need);return u;}
+test('trial: paid inputs, work by a person; a failure finds a snag and leaves fewer; success opens the gate',()=>{
  const g=fresh({methodsVersion:1,skillsVersion:0});runExtensionTicks(g,1);const id='arms.spearDrill';
  assert.match(M.methodTrialIssue(g,0,id),/insight/);
  M.grantMethodInsight(g,0,id,1,'lesson');g.tribe(0).wood=100;
  assert.equal(M.methodTrialIssue(g,0,id),null);
  assert.ok(resolveGate(g,0,'unit:spearman'),'closed before the trial');
- const m=M.methodRecord(g,0,id);let k=0;const c0=M.methodTrialChance(g,0,id);while(M.methodTrialRoll(g,0,id,k)<c0&&k<50)k++;m.trials=k; // next roll fails
+ const m=M.methodRecord(g,0,id),d=M.methodDef(id),left=()=>M.snagsLeft(g,0,d,M.trialMaker(g,0,d).m),n0=left();assert.ok(n0>0,'the first try cannot work yet');
  const wood=g.tribe(0).wood;assert.equal(runExtensionKnowledgeAction(g,`method:trial:${id}`).accepted,true);assert.equal(g.tribe(0).wood,wood-4);
- g.state.time=m.pending.readyAt;runExtensionTicks(g,0);
- assert.equal(m.failures,1);assert.equal(m.stage,'trial');assert.ok(M.methodTrialChance(g,0,id)>c0,'next chance higher');
- let j=m.trials;while(M.methodTrialRoll(g,0,id,j)>=M.methodTrialChance(g,0,id)&&j<200)j++;m.trials=j; // next roll succeeds
- assert.equal(M.beginMethodTrial(g,0,id).accepted,true);g.state.time=m.pending.readyAt;runExtensionTicks(g,0);
+ g.state.time=m.pending.readyAt+500;runExtensionTicks(g,0);assert.ok(m.pending,'waiting alone finishes nothing');
+ atWork(g,0,id);runExtensionTicks(g,0);
+ assert.equal(m.failures,1);assert.equal(m.stage,'trial');assert.equal(left(),n0-1,'one snag less');assert.ok(m.lastFault);
+ while(left()>0){assert.equal(M.beginMethodTrial(g,0,id).accepted,true);atWork(g,0,id);runExtensionTicks(g,0);}
+ assert.equal(M.beginMethodTrial(g,0,id).accepted,true);atWork(g,0,id);runExtensionTicks(g,0);
  assert.equal(m.stage,'working');assert.equal(m.holders.length>=1,true);assert.equal(resolveGate(g,0,'unit:spearman'),null);
 });
 
