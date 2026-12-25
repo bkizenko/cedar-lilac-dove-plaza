@@ -1,0 +1,39 @@
+console OK   opens on a live field, his army picked {"n":48,"ids":[958,959,960,961,962,963,964,965,966,967,968,9
+console OK   wheel zooms 84 to 79
+console OK   D moves the view 34.4 m
+console OK   E turns the view -0.23
+console OK   right drag orbits -0.90 0.19
+console OK   small map moves the view 
+console FAIL click picks one {"n":48,"ids":[1083,1084,1085,1086,1087,1088,1089,1090,1091,1092,1093,1094,1095,
+console FAIL double click picks the kind {"n":48,"ids":[1083,1084,1085,1086,1087,
+console OK   a drag box picks them all 48 {"x0":-12.145702029034423,"x1":314.357114564937,"y0":65.65126072710389,"y1":417.6191202301
+console OK   formation button changes the ranks 
+console FAIL right click on the ground sends them there [{"x":-70.74060704549343,"z":112.8883618119746},{"x":-67.78188350198268,"z":124.38484066421539}]
+console OK   his move wakes the enemy {"0attackmove":48,"1attackmove":48}
+console OK   attack sends them at the enemy {"0attackmove":48,"1attackmove":48}
+console OK   they meet {"0attackmove":30,"0attack":18,"1attackmove":31,"1attack":17}
+console OK   fall back turns them round {"0back":48,"1attackmove":28,"1attack":20}
+console FAIL Y goes to eye level 
+console FAIL W walks him 0.0 m
+console FAIL 3 sends the company in 
+console FAIL F strikes 
+console FAIL Y comes back above 
+FAILED TimeoutError: locator.click: Timeout 300000ms exceeded.
+Call log:
+  - waiting for locator('button').filter({ hasText: 'Set up' })
+    - locator resolved to <button type="button" class="hw-btn-wide" aria-expanded="false">…</button>
+  - attempting click action
+    2 × waiting for element to be visible, enabled and stable
+      - element is visible, enabled and stable
+      - scrolling into view if needed
+      - done scrolling
+      - performing click action
+      - <canvas title="" width="720" tabindex="0" height="450" class="hw-field-view" aria-label="Battle field" data-engine="three.js r185"></canvas> intercepts pointer events
+    - retrying click action
+    - waiting 20ms
+    2 × waiting for element to be visible, enabled and stable
+      - element is visible, enabled and stable
+      - scrolling into view if needed
+      - done scrolling
+      - performing click action
+      - <canvas
