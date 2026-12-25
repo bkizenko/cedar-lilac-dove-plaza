@@ -759,6 +759,7 @@ export type GameState = {
   rivalInvasion?:import('./rivalInvasion').InvasionState;
   /** what each people learned of taking towns: tries and wins by plan (campaign/tactics.ts) */
   warLessons?:Record<string,import('./campaign/tactics').Lessons>;
+  reliefs?:import('./campaign/relief').Relief[];
   warAccounts?:import('./campaign/account').WarAccount[];
   towerPlacement?:import('./towerPlatforms').TowerPlatform;
   fibre?:import('./fibre').FibreState;
