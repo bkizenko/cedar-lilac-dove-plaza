@@ -1,0 +1,58 @@
+typecheck	ok
+hud-docks-layout.test.mjs	ok	# pass 8
+hud-minimise.test.mjs	ok	# pass 11
+civ-theme.test.mjs	ok	# pass 7
+soldier-controls.test.mjs	ok	# pass 5
+keyboard-worker-bridge.test.mjs	FAILED
+keyboard-worker-bridge.test.mjs	not ok 7 - Worker pause/speed shortcuts route Engine and ignore repeated action keys
+keyboard-worker-bridge.test.mjs	  ---
+keyboard-worker-bridge.test.mjs	  duration_ms: 0.968386
+keyboard-worker-bridge.test.mjs	  type: 'test'
+keyboard-worker-bridge.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/keyboard-worker-bridge.test.mjs:42:1'
+keyboard-worker-bridge.test.mjs	  failureType: 'testCodeFailure'
+keyboard-worker-bridge.test.mjs	  error: |-
+keyboard-worker-bridge.test.mjs	    Expected values to be strictly deep-equal:
+keyboard-worker-bridge.test.mjs	    + actual - expected
+keyboard-worker-bridge.test.mjs	    
+keyboard-worker-bridge.test.mjs	      [
+keyboard-worker-bridge.test.mjs	    +   4,
+keyboard-worker-bridge.test.mjs	    -   2,
+keyboard-worker-bridge.test.mjs	        1
+keyboard-worker-bridge.test.mjs	      ]
+keyboard-worker-bridge.test.mjs	--
+keyboard-worker-bridge.test.mjs	not ok 9 - typing and UI precedence prevent selection and commands, camera keys retain focus
+keyboard-worker-bridge.test.mjs	  ---
+keyboard-worker-bridge.test.mjs	  duration_ms: 0.443
+keyboard-worker-bridge.test.mjs	  type: 'test'
+keyboard-worker-bridge.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/keyboard-worker-bridge.test.mjs:44:1'
+keyboard-worker-bridge.test.mjs	  failureType: 'testCodeFailure'
+keyboard-worker-bridge.test.mjs	  error: |-
+keyboard-worker-bridge.test.mjs	    Expected values to be strictly equal:
+keyboard-worker-bridge.test.mjs	    
+keyboard-worker-bridge.test.mjs	    1 !== 0
+keyboard-worker-bridge.test.mjs	    
+keyboard-worker-bridge.test.mjs	  code: 'ERR_ASSERTION'
+keyboard-worker-bridge.test.mjs	  name: 'AssertionError'
+keyboard-worker-bridge.test.mjs	  expected: 0
+keyboard-worker-bridge.test.mjs	  actual: 1
+worn-armor.test.mjs	ok	# pass 5
+governance-dispatch.test.mjs	ok	# pass 5
+armor-requests.test.mjs	ok	# pass 7
+compact-hud.test.mjs	ok	# pass 5
+housing.test.mjs	ok	# pass 6
+auto-work-seasons.test.mjs	FAILED
+auto-work-seasons.test.mjs	not ok 1 - new village with Auto work switched on: no unexplained idling through autumn and winter, harvest assigned
+auto-work-seasons.test.mjs	  ---
+auto-work-seasons.test.mjs	  duration_ms: 33026.706125
+auto-work-seasons.test.mjs	  type: 'test'
+auto-work-seasons.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/auto-work-seasons.test.mjs:11:1'
+auto-work-seasons.test.mjs	  failureType: 'testCodeFailure'
+auto-work-seasons.test.mjs	  error: |-
+auto-work-seasons.test.mjs	    idle adults without a stated reason: 180s #399 hold Waiting for a reachable clearing source | 200s #401 hold Waiting for a reachable clearing source
+auto-work-seasons.test.mjs	    
+auto-work-seasons.test.mjs	    2 !== 0
+auto-work-seasons.test.mjs	    
+auto-work-seasons.test.mjs	  code: 'ERR_ASSERTION'
+auto-work-seasons.test.mjs	  name: 'AssertionError'
+auto-work-seasons.test.mjs	  expected: 0
+auto-work-seasons.test.mjs	  actual: 2
