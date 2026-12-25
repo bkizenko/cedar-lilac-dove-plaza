@@ -6,36 +6,37 @@ import {armsLevel} from './armsSkill';
 import {unitCombatRole} from './combatDoctrine';
 import {eachNear} from './strike';
 import {isRunning} from './running';
+import {aimNow} from './arms/aim';
 
-/** An arrow goes where it was sent, near or not so near. Close by nearly everyone hits; far off it takes years. No wind is reckoned. */
+/** An arrow goes where it was sent, near or not so near. Close by nearly everyone hits; at the far end of the range few do, whoever they are.
+ * Sources and what is only a choice: docs/SHOOTING.md. What spoils an aim just now is in arms/aim.ts. */
 export const ARCHERY_RULES={
- /** share that hits with the foe right before you: a beginner, and what a master adds */close:.9,closeSkill:.08,
- /** metres at which half of those still hit: a beginner, and what a master adds */half:14,halfSkill:15,
+ /** share that hits with the foe right before you: a beginner, and what a master adds */close:.86,closeSkill:.1,
+ /** metres at which half of those still hit: a beginner, and what a master adds */half:7,halfSkill:7.5,
  /** how much farther each weapon shoots straight */steady:{archer:1,ranger:1.15,arquebusier:.8,rifleman:2,fieldGun:2.4} as Record<string,number>,towerSteady:1.25,towerHand:.35,
- /** a foe at a run, or a rider at speed, is harder to hit */running:.75,riding:.45,
+ /** a foe at a run, or a rider at speed, is harder to hit */walking:.85,running:.6,riding:.4,/** share of the shots that can meet a friend in the way; the others ducked or it went by */friend:.5,friendAfter:3,/** and how hard such a one strikes */friendHurt:.7,
  /** how wide a miss falls, for each metre flown */spread:.09,/** a stray arrow strikes a foe standing this near where it falls */strayMeters:.75,
 } as const;
 const R=ARCHERY_RULES;
 const steadyOf=(from:Unit|Building)=>from.kind==='building'?R.towerSteady:R.steady[from.type]??1;
 /** 0..1 that an arrow sent at someone who stands still goes home. */
-export function hitStill(from:Unit|Building,to:Unit|Building,distance:number):number{
+export function hitStill(from:Unit|Building,to:Unit|Building,distance:number,aim=1):number{
  if(to.kind==='building')return 1;
- const skill=from.kind==='building'?R.towerHand:armsLevel(from,'bow'),half=(R.half+R.halfSkill*skill)*steadyOf(from);
- return Math.min(1,(R.close+R.closeSkill*skill)/(1+(Math.max(0,distance)/half)**2));
+ const skill=from.kind==='building'?R.towerHand:armsLevel(from,'bow'),half=(R.half+R.halfSkill*skill)*steadyOf(from)*aim;
+ return Math.min(1,(R.close+R.closeSkill*skill)*(.5+.5*Math.min(1,aim))/(1+(Math.max(0,distance)/half)**2));
 }
 /** 0..1 that this shot goes home, moving or not. */
-export function hitChance(from:Unit|Building,to:Unit|Building,distance:number):number{
+export function hitChance(from:Unit|Building,to:Unit|Building,distance:number,aim=1):number{
  if(to.kind==='building')return 1;
- const skill=from.kind==='building'?R.towerHand:armsLevel(from,'bow'),half=(R.half+R.halfSkill*skill)*steadyOf(from);
- const moving=isRunning(to)?unitCombatRole(to)==='mounted'?R.riding:R.running:1;
- return Math.min(1,(R.close+R.closeSkill*skill)/(1+(Math.max(0,distance)/half)**2)*moving);
+ const pace=Math.hypot(to.vx,to.vz),moving=isRunning(to)?unitCombatRole(to)==='mounted'?R.riding:R.running:pace>.5?R.walking:1;
+ return hitStill(from,to,distance,aim)*moving;
 }
 let shots=0;
 const roll=(g:Game,from:Unit|Building,n:number)=>hash32(g.state.seed|0,from.id*31+n,Math.round(g.state.time*50))/4294967296;
 /** Undefined when the aim is true, else how far beside it the shot goes. */
 export function strayPoint(g:Game,from:Unit|Building,to:Unit|Building):{x:number;z:number}|undefined{
  const d=Math.hypot(to.x-from.x,to.z-from.z),n=shots=(shots+1)%997;
- if(roll(g,from,n)<Math.min(.97,hitChance(from,to,d)*(1+(from.kind==='unit'?auraOver(g,from)?.volley??0:0))))return undefined;
+ if(roll(g,from,n)<Math.min(.97,hitChance(from,to,d,aimNow(g,from,true))*(1+(from.kind==='unit'?auraOver(g,from)?.volley??0:0))))return undefined;
  const off=(to.kind==='unit'?to.r:.3)+.5,a=roll(g,from,n+1000)*Math.PI*2,r=off+R.spread*d*(.4+roll(g,from,n+2000));
  return {x:to.x+Math.cos(a)*r,z:to.z+Math.sin(a)*r};
 }
@@ -43,7 +44,7 @@ export function strayPoint(g:Game,from:Unit|Building,to:Unit|Building):{x:number
 // -- a real shot: aimed once, then only the earth pulls at it ---------------------------------------------------------
 /** level: metres a second over the ground when the way is clear, near and far; over: when friends stand before us; wall: when a wall does. */
 export const FLIGHT={gravity:9.8,near:27,far:23,over:15,wall:10.5,/** how badly a beginner judges a moving foe, a master hardly at all */lead:.55,/** half the width of a body to an arrow, beyond its size */body:.02,tall:1.9,rider:2.6,wallTall:3.1,houseTall:4.2} as const;
-type Way={blocks:Building[]};
+type Way={blocks:Building[];/** where it was loosed, and whether it can meet a friend */ox?:number;oz?:number;risk?:boolean};
 const ways=new WeakMap<Projectile,Way>();
 const inFoot=(b:Building,x:number,z:number,out=0)=>Math.abs(x-b.x)<=b.w*.45+out&&Math.abs(z-b.z)<=b.d*.45+out;
 /** Where to aim, how high to send it, and how wrong the hand is. */
@@ -63,26 +64,27 @@ export function launch(g:Game,from:Unit|Building,to:Unit|Building,y:number):Pick
  if(mark&&Math.hypot(vx,vz)>.4){const judge=1+(roll(g,from,n+3000)-.5)*2*F.lead*(1.2-skill);for(let k=0;k<3;k++){ax=to.x+vx*T*judge;az=to.z+vz*T*judge;T=Math.max(.12,Math.hypot(ax-from.x,az-from.z)/pace);}}
  let ay=to.kind==='building'?g.height(to.x,to.z)+1.2:to.y+1.15;
  const d=Math.hypot(ax-from.x,az-from.z)||.01,wx=(ax-from.x)/d,wz=(az-from.z)/d,size=to.kind==='unit'?to.r*.8+F.body:.5;
- if(roll(g,from,n)<hitStill(from,to,d)*(wall?.6:1)){const side=(roll(g,from,n+1000)-.5)*size*.9;ax-=wz*side;az+=wx*side;}
+ if(roll(g,from,n)<hitStill(from,to,d,aimNow(g,from))*(wall?.6:1)){const side=(roll(g,from,n+1000)-.5)*size*.9;ax-=wz*side;az+=wx*side;}
  else{const how=roll(g,from,n+1000),far=R.spread*d*(.4+roll(g,from,n+2000));
   if(how<.62){const side=(how<.31?-1:1)*(size+.25+far);ax-=wz*side;az+=wx*side;} // beside him
   else if(how<.86){const short=1.2+far*1.5;ax-=wx*short;az-=wz*short;ay=g.height(ax,az)+.05;} // before his feet
   else ay+=1.2+far*.6;} // over his head
  T=Math.max(.1,Math.hypot(ax-from.x,az-from.z)/pace);
- return{tx:ax,ty:ay,tz:az,vx:(ax-from.x)/T,vz:(az-from.z)/T,vy:(ay-y)/T+.5*F.gravity*T,life:T+3,blocks};
+ return{tx:ax,ty:ay,tz:az,vx:(ax-from.x)/T,vz:(az-from.z)/T,vy:(ay-y)/T+.5*F.gravity*T,life:T+3,blocks,ox:from.x,oz:from.z,risk:from.kind==='unit'&&roll(g,from,n+4000)<R.friend};
 }
-export const setWay=(p:Projectile,w:Way)=>{ways.set(p,{blocks:w.blocks});};
+export const setWay=(p:Projectile,w:Way)=>{ways.set(p,{blocks:w.blocks,ox:w.ox,oz:w.oz,risk:w.risk});};
 const WALLS:ReadonlySet<string>=new Set(['palisade','stonewall','gate']);
 const mayStrike=(g:Game,p:Projectile,u:Unit)=>u.team!==p.team&&!u.prisoner&&!u.shelterId&&u.hp>0&&g.isFoe(p.team,u.team)&&(u===p.target||u.militia||u.type!=='worker'||u.order==='attack');
 /** Moves it on. Returns what it met, or that it lies in the ground. Straight in its plane, bent only downward. */
 export function flyOn(g:Game,p:Projectile,dt:number):{done:boolean;hit?:Unit|Building}{
- const F=FLIGHT;p.life-=dt;
+ const F=FLIGHT,way=ways.get(p);p.life-=dt;
+ const strikes=(u:Unit)=>mayStrike(g,p,u)||!!way?.risk&&u.team===p.team&&u.id!==p.attackerId&&u.hp>0&&!u.shelterId&&(u.x-way.ox!)**2+(u.z-way.oz!)**2>R.friendAfter**2;
  if(p.vx===undefined||p.vy===undefined||p.vz===undefined){const T=Math.max(.1,Math.hypot(p.tx-p.x,p.tz-p.z)/F.far);p.vx=(p.tx-p.x)/T;p.vz=(p.tz-p.z)/T;p.vy=(p.ty-p.y)/T+.5*F.gravity*T;} // loosed before arrows flew like this
  for(let left=dt;left>1e-6;){
   const h=Math.min(.08,left);left-=h;const x0=p.x,y0=p.y,z0=p.z,x1=x0+p.vx*h,z1=z0+p.vz*h,y1=y0+p.vy*h-.5*F.gravity*h*h,len=Math.hypot(x1-x0,z1-z0)||1e-6;let at=2,hit:Unit|Building|undefined;
   if(p.dmg>0){
    eachNear(g,(x0+x1)/2,(z0+z1)/2,len/2+1.6,u=>{
-    if(!mayStrike(g,p,u))return;const s=Math.max(0,Math.min(1,((u.x-x0)*(x1-x0)+(u.z-z0)*(z1-z0))/(len*len)));if(s>=at)return;
+    if(!strikes(u))return;const s=Math.max(0,Math.min(1,((u.x-x0)*(x1-x0)+(u.z-z0)*(z1-z0))/(len*len)));if(s>=at)return;
     const reach=u.r*.8+F.body;if(Math.hypot(x0+(x1-x0)*s-u.x,z0+(z1-z0)*s-u.z)>reach)return;const y=y0+(y1-y0)*s,rider=unitCombatRole(u)==='mounted';if(y<u.y-.1||y>u.y+(rider?F.rider:F.tall))return;at=s;hit=u;});
    const mark=p.target?.kind==='building'&&p.target.hp>0?p.target:undefined,near=ways.get(p)?.blocks??[];
    for(const b of mark?[mark,...near]:near){if(b.hp<=0||b.team===p.team&&b.type==='gate')continue;for(let s=0;s<=1;s+=.25){if(s>=at)break;const x=x0+(x1-x0)*s,z=z0+(z1-z0)*s,y=y0+(y1-y0)*s;if(inFoot(b,x,z,b===mark?.35:0)&&y<b.y+(WALLS.has(b.type)?F.wallTall:F.houseTall)){at=s;hit=b;break;}}}

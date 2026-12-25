@@ -21,6 +21,8 @@ export const FIELD={size:1040,segs:512,land:150,water:.42,/** most on one side *
 export const PLACES=[['field','Open field'],['ford','River ford'],['hill','Take the hill'],['attack','Attack the walls'],['defend','Hold the walls'],['land','Raiders by land'],['boat','Raiders by boat']] as const;
 export type Place=typeof PLACES[number][0];
 export const FIELD_KINDS=['spearman','archer','swordsman','cavalry','hoplite','pikeman','arquebusier','rifleman','fieldGun'] as const satisfies readonly UnitType[];
+/** From stone to the age of rifles and tanks; later ones bring no new arms for people on foot. */
+export const FIELD_AGES=9;
 export type FieldKind=typeof FIELD_KINDS[number];
 export type Group={type:FieldKind;count:number};
 export type Army={groups:Group[];/** 0 green to 5 hardened */skill:number};

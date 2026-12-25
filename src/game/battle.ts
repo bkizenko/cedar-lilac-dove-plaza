@@ -1,6 +1,8 @@
 import {missionMayTargetCivilian} from './conflictIntent';
 import {hasShield} from './arms/shields';
 import {quiverAI} from './arms/quiver';
+import {pressedAI} from './arms/pressed';
+import {watchAim} from './arms/aim';
 import {tickWinterTraining} from './arms/winterTraining';
 import type {Game} from './sim';
 import type {Building,Unit} from './types';
@@ -413,6 +415,8 @@ export function battleAI(g:Game,u:Unit,dt:number):boolean{
  if(u.rout){routAI(g,u,dt);return true;}
  if(u.withdraw)return withdrawAI(g,u,dt);
  if(u.drilling&&drillGroundAI(g,u,dt))return true;
+ if(u.range>=8)watchAim(g,u);
+ if(pressedAI(g,u,dt))return true;
  if(quiverAI(g,u,dt))return true;
  if(u.assault)assaultAI(g,u);
  if(commandedAI(g,u,dt))return true;

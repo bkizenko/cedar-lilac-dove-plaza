@@ -1,3 +1,4 @@
+import {HealthBars,inFight} from './healthBars';
 import {chosenShips} from '../game/sea/orders';
 import {boatClass} from '../game/boatClasses';
 import {AGE_TYPES} from "../game/ages/table";
@@ -473,6 +474,7 @@ export class WorldView {
   hiddenUnitId:number|null=null;
   previewUnitIds:ReadonlySet<number>|null=null;
   rings!: THREE.InstancedMesh;
+  healthBars!: HealthBars;
   resourceRing!: THREE.Mesh<THREE.RingGeometry,THREE.MeshBasicMaterial>;
   private buildingSelection!:THREE.LineSegments<THREE.BufferGeometry,THREE.LineBasicMaterial>;
   workRings!: THREE.InstancedMesh;
@@ -794,6 +796,7 @@ export class WorldView {
       }),
       512,
     );
+    this.healthBars=new HealthBars(this.scene);
     this.rings.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.rings.count = 0;
     this.rings.frustumCulled = false;
@@ -2630,7 +2633,7 @@ export class WorldView {
     const pickedShips=chosenShips(game);
     this.rings=ensureInstanceCapacity(this.scene,this.rings,feedback+pickedShips.length+Math.max(game.selectedCritter?1:0,game.selectedCritters.length));
     if(this.farmToolMesh)this.farmToolMesh=ensureInstanceCapacity(this.scene,this.farmToolMesh,toolCount);
-    let ri = 0, tools = 0;
+    let ri = 0, tools = 0;this.healthBars.begin(this.camera);
     for (const t of UNIT_TYPES) {
       const old = this.unitMeshes.get(t);
       if (!old){this.unitInstanceOwners.set(t,[]);continue;}
@@ -2693,17 +2696,8 @@ export class WorldView {
           _c.offsetHSL(((u.tint || 0) - 0.5) * 0.12, 0.04, ((u.stature || 1) - 1) * 0.12);
           mesh.setColorAt(i, _c);
         }
-        if (ri < MAX_SELECTION_RINGS && !(u.boat?.phase==='aboard'&&u.id!==this.hoveredUnitId) && unitFeedbackVisible(u,this.hoveredUnitId,true,this.previewUnitIds,raidRings.has(u.id)) && ri < instCap(this.rings)) {
-          const bright=u.id===this.hoveredUnitId||!!this.previewUnitIds?.has(u.id),pulse=1+.05*Math.sin(game.state.time*5+u.id);
-          _c.set(u.team===3||raidRings.has(u.id)?(bright?'#ffb1a0':'#ee665d'):(bright?'#fff6d0':'#e8c878'));this.rings.setColorAt(ri,_c);
-          _p.set(u.x, u.y + 0.05, u.z);
-          _e.set(-Math.PI / 2, 0, 0);
-          _q.setFromEuler(_e);
-          _s.set(u.r * 1.6*pulse, u.r * 1.6*pulse, 1);
-          _m.compose(_p, _q, _s);
-          this.rings.setMatrixAt(ri, _m);
-          ri++;
-        }
+        // Nobody stands in a circle: a chosen person, and anyone in a fight, has a bar overhead.
+        if(!(u.boat?.phase==='aboard'&&u.id!==this.hoveredUnitId)){const chosen=unitFeedbackVisible(u,this.hoveredUnitId,true,this.previewUnitIds,raidRings.has(u.id));if(chosen||inFight(u))this.healthBars.put(u,chosen,u.id===this.hoveredUnitId);}
       }
       // Rigged bodies still use the legacy CPU matrices for picking, but never draw these proxies.
       publishInstances(mesh,n,!rigPeople?.active);
@@ -2752,7 +2746,7 @@ export class WorldView {
       }
       positions.needsUpdate=true;this.resourceRing.position.set(marker.x,0,marker.z);
     }
-    publishInstances(this.rings,ri);
+    publishInstances(this.rings,ri);this.healthBars.end();
 
     let wi = 0;
     const wcap = instCap(this.workRings);

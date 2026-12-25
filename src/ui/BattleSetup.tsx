@@ -1,9 +1,10 @@
 import {useEffect,useRef,useState} from 'react';
 import {Copy,Plus,RotateCcw,Swords} from 'lucide-react';
 import type {Engine} from '../game/engine';
-import {AGES,UNITS} from '../game/constants';
+import {UNITS} from '../game/constants';
+import {AGE_NAMES} from '../game/ladder/industry';
 import {COMBAT_RANKS} from '../game/warfare';
-import {applyTune,armySize,ENEMY,enemyTeam,fairArmies,FIELD,fieldText,kindsAt,PLACES,plainTune,reinforce,setEnemy,TUNES,usualEnemy,type Army,type Enemy,type FieldKind,type FieldSettings,type Place} from '../game/battleField';
+import {FIELD_AGES,applyTune,armySize,ENEMY,enemyTeam,fairArmies,FIELD,fieldText,kindsAt,PLACES,plainTune,reinforce,setEnemy,TUNES,usualEnemy,type Army,type Enemy,type FieldKind,type FieldSettings,type Place} from '../game/battleField';
 import {fieldSettings,openField,reopen,watchField} from '../game/battleOpen';
 import './BattleSetup.css';
 
@@ -37,7 +38,7 @@ export default function BattleSetup({engine}:{engine:Engine}){
   {open&&<aside className="hw-battle-set" aria-label="Battle">
    {!raiders&&<label>Enemy<select value={set.enemy} onChange={e=>enemy(e.target.value as Enemy)}>{ENEMY.map(([k,n])=><option key={k} value={k}>{n}</option>)}</select></label>}
    <label>Ground<select value={set.place} onChange={e=>place(e.target.value as Place)}>{PLACES.map(([k,n])=><option key={k} value={k}>{n}</option>)}</select></label>
-   <label>Age<select value={set.age} onChange={e=>age(Number(e.target.value))}>{AGES.map((a,i)=><option key={a} value={i}>{a}</option>)}</select></label>
+   <label>Age<select value={set.age} onChange={e=>age(Number(e.target.value))}>{AGE_NAMES.slice(0,FIELD_AGES).map((a,i)=><option key={a} value={i}>{a}</option>)}</select></label>
    <Troops name="Yours" side="own" army={set.armies[0]} age={set.age} change={a=>army(0,a)}/>
    <Troops name={theirs} side="foe" army={set.armies[1]} age={set.age} change={a=>army(1,a)}/>
    <button type="button" className="hw-btn-wide" aria-pressed={!!adding} onClick={()=>setAdding(adding?null:{side:0,type:'spearman',n:10})}><Plus size={18}/>Add troops</button>
