@@ -1,0 +1,75 @@
+typecheck	ok
+tree-approach.test.mjs	ok	# pass 2
+stray-people.test.mjs	ok	# pass 10
+commons.test.mjs	ok	# pass 5
+wall-gang.test.mjs	ok	# pass 7
+traffic-bottlenecks.test.mjs	ok	# pass 6
+battle.test.mjs	ok	# pass 12
+foragers.test.mjs	ok	# pass 16
+soldier-orders.test.mjs	ok	# pass 8
+tall-town.test.mjs	ok	# pass 4
+mind-town.test.mjs	FAILED
+mind-town.test.mjs	not ok 2 - player Auto: the wall ring closes to 1, sections join edge to edge, gates come first, and the hall still reaches the outside
+mind-town.test.mjs	  ---
+mind-town.test.mjs	  duration_ms: 94246.547851
+mind-town.test.mjs	  type: 'test'
+mind-town.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/mind-town.test.mjs:37:1'
+mind-town.test.mjs	  failureType: 'testCodeFailure'
+mind-town.test.mjs	  error: 'people can still walk out through a gate'
+mind-town.test.mjs	  code: 'ERR_ASSERTION'
+mind-town.test.mjs	  name: 'AssertionError'
+mind-town.test.mjs	  expected: true
+mind-town.test.mjs	  actual: false
+mind-town.test.mjs	  operator: '=='
+mind-town.test.mjs	  stack: |-
+mind-town.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/mind-town.test.mjs:49:25)
+mind-town.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+bigger-taller.test.mjs	ok	# pass 29
+town-walls.test.mjs	FAILED
+town-walls.test.mjs	not ok 5 - later: player adds towers by the gates, faces the wall in stone, and rings a town that outgrew it
+town-walls.test.mjs	  ---
+town-walls.test.mjs	  duration_ms: 1217.050217
+town-walls.test.mjs	  type: 'test'
+town-walls.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:80:39'
+town-walls.test.mjs	  failureType: 'testCodeFailure'
+town-walls.test.mjs	  error: 'a wider ring takes the new homes in: 0 of 14'
+town-walls.test.mjs	  code: 'ERR_ASSERTION'
+town-walls.test.mjs	  name: 'AssertionError'
+town-walls.test.mjs	  expected: true
+town-walls.test.mjs	  actual: false
+town-walls.test.mjs	  operator: '=='
+town-walls.test.mjs	  stack: |-
+town-walls.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:97:9
+town-walls.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:7:225)
+town-walls.test.mjs	--
+town-walls.test.mjs	not ok 6 - later: rival adds towers by the gates, faces the wall in stone, and rings a town that outgrew it
+town-walls.test.mjs	  ---
+town-walls.test.mjs	  duration_ms: 1129.506034
+town-walls.test.mjs	  type: 'test'
+town-walls.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:80:39'
+town-walls.test.mjs	  failureType: 'testCodeFailure'
+town-walls.test.mjs	  error: 'a wider ring takes the new homes in: 0 of 10'
+town-walls.test.mjs	  code: 'ERR_ASSERTION'
+town-walls.test.mjs	  name: 'AssertionError'
+town-walls.test.mjs	  expected: true
+town-walls.test.mjs	  actual: false
+town-walls.test.mjs	  operator: '=='
+town-walls.test.mjs	  stack: |-
+town-walls.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:97:9
+town-walls.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:7:225)
+town-walls.test.mjs	--
+town-walls.test.mjs	not ok 9 - siege: raiders sent at the hall break one way in through a finished wall
+town-walls.test.mjs	  ---
+town-walls.test.mjs	  duration_ms: 5108.177154
+town-walls.test.mjs	  type: 'test'
+town-walls.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:119:45'
+town-walls.test.mjs	  failureType: 'testCodeFailure'
+town-walls.test.mjs	  error: 'they break in'
+town-walls.test.mjs	  code: 'ERR_ASSERTION'
+town-walls.test.mjs	  name: 'AssertionError'
+town-walls.test.mjs	  expected: true
+town-walls.test.mjs	  actual: false
+town-walls.test.mjs	  operator: '=='
+town-walls.test.mjs	  stack: |-
+town-walls.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:128:9
+town-walls.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:7:225)
