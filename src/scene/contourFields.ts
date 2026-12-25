@@ -6,8 +6,8 @@ import {surveyFieldTopography} from '../game/plotTopography';
 import {terraceFrame,terraceHeightAt,fieldDownhill,type TerraceFrame} from '../game/terraceFarming';
 import type {FieldSurface} from './fieldSurface';
 import {shapeContains,type FieldShape} from '../game/fieldShape';
-import {painterCropColor,painterWeedGeometry,PAINTER_CROP_SEGMENT} from './painterCrops';
-import {cropCutGeometry,cropCutScale,type CropStage} from './cropCut';
+import {painterCropGeometry,painterCropScale,painterCropColor,painterWeedGeometry,PAINTER_CROP_SEGMENT} from './painterCrops';
+import {cropCutGeometry,cropCutScale,loadCropSet,type CropSet,type CropStage} from './cropCut';
 import {addPainterSway,painterSway} from './painterVegetationMaterial';
 import {fieldNeighbourhood,EDGE,type FieldGroupInfo} from '../game/fieldSnap';
 import {fieldEdgeDepth,fieldStage,STAGE_INDEX,boundaryKind,boundarySites,fieldSoilColour,fieldWeeds,fieldSeed,fieldDetailTier,hash01,calendarPhase,BOUNDARY_RULES,type BoundaryKind,type BoundarySite,type FieldStage} from '../game/fieldLook';
@@ -92,7 +92,10 @@ function stoneColour(world:unknown,x:number,z:number,tint:number,out:THREE.Color
  const hsl={h:0,s:0,l:0};out.getHSL(hsl);out.setHSL(hsl.h,Math.min(.4,hsl.s*.55),Math.max(.3,Math.min(.68,hsl.l*(.86+.28*tint))));return out;
 }
 export class ContourFields {
- private style:'classic'|'painterly';private scene:THREE.Scene;private surface:FieldSurface;private meshes=new Map<FieldCrop,THREE.InstancedMesh>();/** painterly: `crop|stage|f or l`, made when first grown */private cutMeshes=new Map<string,THREE.InstancedMesh>();private cropMats=new Map<FieldCrop,THREE.Material>();
+ private style:'classic'|'painterly';private scene:THREE.Scene;private surface:FieldSurface;private meshes=new Map<FieldCrop,THREE.InstancedMesh>();/** painterly: `crop|stage|f or l`, made when first grown */private cutMeshes=new Map<string,THREE.InstancedMesh>();private cropMats=new Map<FieldCrop,THREE.MeshStandardMaterial>();private cropSet:CropSet=loadCropSet();
+ /** The look of crops: 'rows' (default) or 'cut'. Can change while the game runs. */
+ setCropSet(v:CropSet){if(v===this.cropSet)return;this.cropSet=v;this.cropCache.clear();this.lastSig='';for(const m of this.cropMats.values()){m.flatShading=v==='cut';m.needsUpdate=true;}}
+ get crops(){return this.cropSet;}
  private cache=new Map<number,{key:string;heights:Float32Array;revision:number;angle:number;origin:{x:number;z:number};grade:number;sites:{x:number;z:number}[]}>();
  private surveys=new Map<number,{key:string;heights:Float32Array;revision:number;survey:Survey}>();
  private terraces=new Map<number,{key:string;heights:Float32Array;revision:number;frame:TerraceFrame|null}>();
@@ -113,7 +116,7 @@ export class ContourFields {
  constructor(scene:THREE.Scene,surface:FieldSurface,style:'classic'|'painterly'='classic'){this.scene=scene;this.surface=surface;this.style=style;
   const instanced=(geo:THREE.BufferGeometry,mat:THREE.Material,cap:number,name:string,shadow:boolean)=>{const mesh=new THREE.InstancedMesh(geo,mat,cap);mesh.customDepthMaterial=surface.depth;mesh.name=name;mesh.count=0;mesh.castShadow=shadow;mesh.receiveShadow=true;mesh.frustumCulled=false;mesh.raycast=()=>{};mesh.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(cap*3),3);scene.add(mesh);return mesh;};
   for(const kind of ['grain','pulses','tubers'] as const){const mat=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.9,side:THREE.DoubleSide});surface.bind(mat,{crop:style==='painterly'});if(style==='painterly')addPainterSway(mat,painterSway(),`crop-${kind}`,.2,6);
-   if(style==='painterly'){mat.flatShading=true;this.cropMats.set(kind,mat);continue;}
+   if(style==='painterly'){mat.flatShading=this.cropSet==='cut';this.cropMats.set(kind,mat);continue;}
    const mesh=new THREE.InstancedMesh(cropPlantGeometry(kind),mat,CROP_ART_RULES.maxPlantInstances);mesh.customDepthMaterial=surface.depth;mesh.name=`contour-crop-${kind}`;mesh.count=0;mesh.castShadow=true;mesh.receiveShadow=true;mesh.frustumCulled=false;mesh.raycast=()=>{};scene.add(mesh);this.meshes.set(kind,mesh);
   }
   if(style==='painterly'){
@@ -129,8 +132,8 @@ export class ContourFields {
   }
  }
  private cropMesh(kind:FieldCrop,stage:CropStage,tier:0|1){
-  const key=`${kind}|${stage}|${tier?'l':'f'}`;let m=this.cutMeshes.get(key);if(m)return m;const cap=CROP_RENDER_BUDGET.high[tier?'low':'full'];
-  m=new THREE.InstancedMesh(cropCutGeometry(kind,stage,tier?'low':'full'),this.cropMats.get(kind)!,cap);m.customDepthMaterial=this.surface.cropDepth;m.name=`contour-crop-${kind}-${stage}${tier?'-lo':''}`;m.count=0;m.castShadow=!tier&&stage!=='shoot'&&stage!=='stubble';m.receiveShadow=true;m.frustumCulled=false;m.raycast=()=>{};m.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(cap*3),3);this.scene.add(m);this.cutMeshes.set(key,m);return m;
+  const cut=this.cropSet==='cut',key=cut?`${kind}|${stage}|${tier?'l':'f'}`:`${kind}|rows|${tier?'l':'f'}`;let m=this.cutMeshes.get(key);if(m)return m;const cap=CROP_RENDER_BUDGET.high[tier?'low':'full'];
+  m=new THREE.InstancedMesh(cut?cropCutGeometry(kind,stage,tier?'low':'full'):painterCropGeometry(kind,tier?'low':'full'),this.cropMats.get(kind)!,cap);m.customDepthMaterial=this.surface.cropDepth;m.name=`contour-crop-${kind}${cut?'-'+stage:''}${tier?'-lo':''}`;m.count=0;m.castShadow=!tier&&(!cut||stage!=='shoot'&&stage!=='stubble');m.receiveShadow=true;m.frustumCulled=false;m.raycast=()=>{};m.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(cap*3),3);this.scene.add(m);this.cutMeshes.set(key,m);return m;
  }
  /** Edge masks and row groups of every field, refreshed a few times a second (fields change rarely). */
  hood(ground:FieldGround){
@@ -228,7 +231,7 @@ export class ContourFields {
     let c=this.cropCache.get(field.id);
     if(!c||c.key!==key||c.plan!==plan){
      const sp=contourPlantSpacing(field,kind),n=allocation.count,ratio=sp.plant*Math.min(2.5,plan.sites.length/n)/PAINTER_CROP_SEGMENT[kind];
-     const ps=cropCutScale(cut,growth,planted),crop=stage==='stubble'?{...field.crop!,ripened:true,remaining:0}:field.crop,mat=new Float32Array(n*16),col=new Float32Array(n*3),ux=Math.cos(plan.angle),uz=Math.sin(plan.angle);
+     const ps=this.cropSet==='cut'?cropCutScale(cut,growth,planted):painterCropScale(growth),crop=stage==='stubble'?{...field.crop!,ripened:true,remaining:0}:field.crop,mat=new Float32Array(n*16),col=new Float32Array(n*3),ux=Math.cos(plan.angle),uz=Math.sin(plan.angle);
      for(let i=0;i<n;i++){
       const site=plan.sites[cropSampleIndex(i,n,plan.sites.length)];
       const h1=hash01(site.x,site.z,3),h2=hash01(site.x,site.z,5),h3=hash01(site.x,site.z,7),h4=hash01(site.x,site.z,11),along=(h1-.5)*.16,across=(h2-.5)*.08,x=site.x+ux*along-uz*across,z=site.z+uz*along+ux*across;
@@ -237,7 +240,7 @@ export class ContourFields {
      }
      c={serial:this.serial++,key,plan,n,mat,col};this.cropCache.set(field.id,c);
     }
-    const target=allocation.tier===0?counts:lowCounts,mesh=this.cropMesh(kind,cut,allocation.tier),ck=`${kind}|${cut}|${allocation.tier?'l':'f'}`,from=cutCounts.get(ck)??0;
+    const target=allocation.tier===0?counts:lowCounts,mesh=this.cropMesh(kind,cut,allocation.tier),ck=`${kind}|${this.cropSet==='cut'?cut:'rows'}|${allocation.tier?'l':'f'}`,from=cutCounts.get(ck)??0;
     const room=Math.min(c.n,mesh.instanceMatrix.count-from);
     if(room>0){mesh.instanceMatrix.array.set(room===c.n?c.mat:c.mat.subarray(0,room*16),from*16);mesh.instanceColor!.array.set(room===c.n?c.col:c.col.subarray(0,room*3),from*3);target[kind]+=room;cutCounts.set(ck,from+room);total+=room;sig.push(c.serial);}
    }
@@ -300,5 +303,5 @@ export class ContourFields {
   }
   return items;
  }
- dispose(){const materials=new Set<THREE.Material>();for(const mesh of [...this.meshes.values(),...this.cutMeshes.values(),...this.bounds.values(),...(this.weedMesh?[this.weedMesh]:[])]){this.scene.remove(mesh);mesh.geometry.dispose();materials.add(mesh.material as THREE.Material);mesh.dispose();}for(const m of materials)m.dispose();this.meshes.clear();this.cutMeshes.clear();this.bounds.clear();this.weedMesh=undefined;}
+ dispose(){const materials=new Set<THREE.Material>(this.cropMats.values());for(const mesh of [...this.meshes.values(),...this.cutMeshes.values(),...this.bounds.values(),...(this.weedMesh?[this.weedMesh]:[])]){this.scene.remove(mesh);mesh.geometry.dispose();materials.add(mesh.material as THREE.Material);mesh.dispose();}for(const m of materials)m.dispose();this.meshes.clear();this.cutMeshes.clear();this.bounds.clear();this.weedMesh=undefined;}
 }

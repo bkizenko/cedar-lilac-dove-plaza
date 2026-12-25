@@ -54,3 +54,13 @@ export function cropCutGeometry(kind:PainterCrop,stage:CropStage,detail:'full'|'
 }
 /** Height and width of a stage's model for a field's growth 0..1. */
 export function cropCutScale(stage:CropStage,growth:number,planted:number){const p=Math.max(0,Math.min(1,planted));if(stage==='shoot')return {y:.5+.5*p,xz:.7+.3*p};if(stage==='leaf'){const t=Math.max(0,Math.min(1,(growth-.36)/.6));return {y:.5+.5*t,xz:.72+.28*t};}return {y:1,xz:1};}
+
+/** Which crops are drawn: 'rows' (the owner's present look, default) or 'cut' (this file). `?crops=cut`, or localStorage `hearthwild:crop-set`. Render-only. */
+export type CropSet='rows'|'cut';
+export const DEFAULT_CROP_SET:CropSet='rows';
+export function loadCropSet():CropSet{
+ const ok=(v:unknown):v is CropSet=>v==='rows'||v==='cut';
+ try{const q=typeof location==='undefined'?null:new URLSearchParams(location.search).get('crops');if(ok(q))return q;}catch{/* fall through */}
+ try{const v=typeof localStorage==='undefined'?null:localStorage.getItem('hearthwild:crop-set');if(ok(v))return v;}catch{/* fall through */}
+ return DEFAULT_CROP_SET;
+}
