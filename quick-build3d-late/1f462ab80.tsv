@@ -1,0 +1,54 @@
+typecheck	ok
+civ-architecture.test.mjs	ok	# pass 15
+building-textures.test.mjs	ok	# pass 10
+building-behaviour-wealth-tiers.test.mjs	ok	# pass 3
+late-city-render-budget.test.mjs	ok	# pass 2
+carved-lines.test.mjs	ok	# pass 5
+civ-skin.test.mjs	FAILED
+civ-skin.test.mjs	not ok 14 - layer: a skin building far away is one impostor card, painted from its own palette
+civ-skin.test.mjs	  ---
+civ-skin.test.mjs	  duration_ms: 1.981229
+civ-skin.test.mjs	  type: 'test'
+civ-skin.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/civ-skin.test.mjs:129:1'
+civ-skin.test.mjs	  failureType: 'testCodeFailure'
+civ-skin.test.mjs	  error: |-
+civ-skin.test.mjs	    Expected values to be strictly equal:
+civ-skin.test.mjs	    
+civ-skin.test.mjs	    14 !== 4
+civ-skin.test.mjs	    
+civ-skin.test.mjs	  code: 'ERR_ASSERTION'
+civ-skin.test.mjs	  name: 'AssertionError'
+civ-skin.test.mjs	  expected: 4
+civ-skin.test.mjs	  actual: 14
+carved-buildings.test.mjs	FAILED
+carved-buildings.test.mjs	not ok 1 - every carved type maps to a known family and real building ID with its unchanged footprint
+carved-buildings.test.mjs	  ---
+carved-buildings.test.mjs	  duration_ms: 218.396007
+carved-buildings.test.mjs	  type: 'test'
+carved-buildings.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/carved-buildings.test.mjs:27:1'
+carved-buildings.test.mjs	  failureType: 'testCodeFailure'
+carved-buildings.test.mjs	  error: |-
+carved-buildings.test.mjs	    Expected values to be strictly deep-equal:
+carved-buildings.test.mjs	    + actual - expected
+carved-buildings.test.mjs	    
+carved-buildings.test.mjs	      [
+carved-buildings.test.mjs	        'brickworks',
+carved-buildings.test.mjs	        'colliery',
+carved-buildings.test.mjs	    +   'henhouse',
+carved-buildings.test.mjs	    +   'inkhouse',
+carved-buildings.test.mjs	--
+carved-buildings.test.mjs	not ok 19 - every retained LOD tier is a coherent supported silhouette (not just the full spec)
+carved-buildings.test.mjs	  ---
+carved-buildings.test.mjs	  duration_ms: 21.766094
+carved-buildings.test.mjs	  type: 'test'
+carved-buildings.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/carved-buildings.test.mjs:222:1'
+carved-buildings.test.mjs	  failureType: 'testCodeFailure'
+carved-buildings.test.mjs	  error: |-
+carved-buildings.test.mjs	    late|hut|aureline|renaissance|-|1|9|5.4|5.2|0.759090909090909|0.1|1|lit|@tier2 floating [{"shape":"hip","mat":"tile","size":[3.9262751074103512,1.0481098274563823,4.769064659939147],"pos":[-0.04512281656265259,2.43,-0.5801402240726028],"lod":2,"rot":[0,1.5707963267948966,0],"inset":1.9631375537051756}]
+carved-buildings.test.mjs	    + actual - expected
+carved-buildings.test.mjs	    
+carved-buildings.test.mjs	    + [
+carved-buildings.test.mjs	    +   6
+carved-buildings.test.mjs	    + ]
+carved-buildings.test.mjs	    - []
+carved-buildings.test.mjs	    
