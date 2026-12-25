@@ -36,6 +36,7 @@ import type { Game } from './sim';
 import type { BldType, ResKind, Unit, Building } from './types';
 import { BUILDINGS, GATHER, LUMBER_R, QUARRY_R } from './constants';
 import { isDependent, reserveSeconds, foodDemand, farmHarvestEstimate, foodDemandForResidents, sowingStillPays } from './settlement';
+import {mayLeave,mealsFor} from './autoWorth';
 import { seasonSecondsOf } from './calendarPacing';
 import {wallSite,sharedAuto} from './autoScope';
 import {labourFloors} from './autoLabour';
@@ -498,10 +499,10 @@ export function developRivalCoast(g:Game,team:number,observedPartnerDock?:{x:num
  const due=reviews.get(team)||0;if(due>g.state.time&&due<=g.state.time+45)return false;reviews.set(team,g.state.time+45);
  const adults=g.state.units.filter(u=>u.team===team&&u.hp>0&&u.type==='worker'&&!isDependent(g,u)&&!u.militia&&!u.prisoner);
  if(adults.length<COASTAL_BOOTSTRAP_RULES.minimumWorkingAdults){recordCoastalReview(g,team,'coast','Too few hands: three must stay at work while one builds or explores');return false;}
- if(reserveSeconds(g,team)<COASTAL_BOOTSTRAP_RULES.homeMealSeconds){recordCoastalReview(g,team,'coast','Home meals below the coastal investment buffer');return false;}
+ if(!mayLeave(g,team,mealsFor(g,COASTAL_BOOTSTRAP_RULES.homeMealSeconds),1,120)){recordCoastalReview(g,team,'coast','Home meals below the coastal investment buffer');return false;}
  const docks=g.state.buildings.filter(b=>b.team===team&&b.hp>0&&b.type==='dock');
  if(docks.length&&(!observedPartnerDock||docks.length>=COASTAL_BOOTSTRAP_RULES.maximumDocks))return false;
- if(observedPartnerDock&&(!rivalKnows(g,team,observedPartnerDock.x,observedPartnerDock.z)||g.isFoe(team,observedPartnerDock.team)))return false;
+ if(observedPartnerDock&&(!observedPartnerDock.alternatives?.length&&!rivalKnows(g,team,observedPartnerDock.x,observedPartnerDock.z)||g.isFoe(team,observedPartnerDock.team)))return false;
  const t=g.tribe(team),cost=buildingCost('dock',g,team);
  if(t.wood<(cost.wood||0)+HAULAGE.canoe.wood+16||t.stone<HAULAGE.canoe.stone||!g.canAfford(team,cost)){recordCoastalReview(g,team,'coast','Collect the real dock and scout canoe costs while keeping working timber');return false;}
  if(g.state.buildings.filter(b=>b.team===team&&b.hp>0&&(!g.finished(b)||b.expansion||b.renovation)).length>=2){recordCoastalReview(g,team,'coast','Existing paid construction needs its builders first');return false;}

@@ -2,7 +2,9 @@ import {COASTAL_BOOTSTRAP_RULES} from './coastalRules';
 import{handedOver}from'./communityHandoverValidation';
 import{chooseBoatClass,BOAT_CLASSES}from'./boatClasses';
 import {knownSettlementSite} from './barter';
-import {recordCoastalReview,observedCoastalLandings,coastalPartnerScore} from './coastalStrategy';
+import {recordCoastalReview,coastalPartnerScore} from './coastalStrategy';
+import {knownLandings} from './tradeByWater';
+import {mayLeave,mealsFor} from './autoWorth';
 import type {Game} from './sim';import type {GameState,Unit} from './types';
 import {beginRiverboat,BOAT_COST,riverboatWaterPoint,riverboatDestination} from './boats';import {developRivalCoast,rivalKnows} from './rivalDevelopment';import {hasTaskCommitment} from './workCommitments';import {isDependent,reserveSeconds} from './settlement';import {isRivalTeam} from './factions';import {supplyDrops,supplyApproach,supplyReached} from './campAnchor';import {resumeHaulageProject} from './haulage';import {buildingCost} from './construction';import {seaExplorationCommissioning} from './seaExploration';import {shipUse} from './shipwright';
 export const COASTAL_COMMISSION_RULES={version:1,minimumAdults:COASTAL_BOOTSTRAP_RULES.minimumWorkingAdults,homeMealSeconds:COASTAL_BOOTSTRAP_RULES.homeMealSeconds,maximumRecords:32} as const;
@@ -18,9 +20,9 @@ export function reviewCoastalCommissioning(g:Game){
   if(partner&&!g.state.coastalCommissions?.some(c=>c.team===t.id)&&!shipUse(g,t.id)){recordCoastalReview(g,t.id,'commission','No use for a boat yet');continue;}
   if(!partner){recordCoastalReview(g,t.id,'commission','Observe another actual village before funding a trade hull');continue;}recordCoastalReview(g,t.id,'commission');const list=g.state.coastalCommissions??=[];let c=list.find(c=>c.team===t.id);if(!c){if(list.length>=COASTAL_COMMISSION_RULES.maximumRecords)continue;c={version:1,id:g.id(),team:t.id,partner:partner.team,phase:'dock',reason:'',metrics:{reviews:0,blockedReviews:0,dockPayments:0,hullPayments:0,hullsLaunched:0,cacheArrivals:0}};list.push(c);}if(c.phase==='paused'||c.phase==='loading'||c.phase==='ready')continue;c.metrics.reviews++;
   const home=g.campOf(t.id),adults=g.state.units.filter(u=>u.team===t.id&&u.type==='worker'&&u.hp>=u.maxHp*.6&&!isDependent(g,u)&&!u.prisoner&&!u.militia&&!u.boat&&!u.expedition&&!u.scout&&!u.visit&&!u.envoy&&!u.societyMissionId&&!u.coastalVoyageId&&!u.seaExplorationId&&Math.hypot(u.x-home.x,u.z-home.z)<=70);if(adults.length<COASTAL_COMMISSION_RULES.minimumAdults){block(c,'Too few hands: three must stay at work ashore while one builds or crews a boat');continue;}
-  if(reserveSeconds(g,t.id)<COASTAL_COMMISSION_RULES.homeMealSeconds){block(c,'Food for home comes first');continue;}
+  if(!mayLeave(g,t.id,mealsFor(g,COASTAL_COMMISSION_RULES.homeMealSeconds),1,120)){block(c,'Food for home comes first');continue;}
   const ownDocks=g.state.buildings.filter(b=>b.team===t.id&&b.type==='dock'&&b.hp>0),launches=ownDocks.map(d=>({dock:d,point:riverboatWaterPoint(g,d.x,d.z)}));
-  const routes=knownHalls.map(hall=>{const landings=observedCoastalLandings(g,t.id,hall),docks=launches.filter(({point})=>point&&landings.some(p=>{const sea=riverboatDestination(g,point,p.x,p.z);return!!sea&&Math.hypot(sea.x-p.x,sea.z-p.z)<=8;})).map(row=>row.dock.id);return{hall,landings,docks};}).sort((a,b)=>Number(!a.docks.length)-Number(!b.docks.length)||coastalPartnerScore(g,t.id,a.hall)-coastalPartnerScore(g,t.id,b.hall));
+  const routes=knownHalls.map(hall=>{const landings=knownLandings(g,t.id,hall),docks=launches.filter(({point})=>point&&landings.some(p=>{const sea=riverboatDestination(g,point,p.x,p.z);return!!sea&&Math.hypot(sea.x-p.x,sea.z-p.z)<=8;})).map(row=>row.dock.id);return{hall,landings,docks};}).sort((a,b)=>Number(!a.docks.length)-Number(!b.docks.length)||coastalPartnerScore(g,t.id,a.hall)-coastalPartnerScore(g,t.id,b.hall));
   let route=routes.find(r=>r.hall.team===c!.partner);
   // A blocked planning preference owns no foreign resources. Reconsider it
   // before hull payment; actual paid sites and projects remain the same objects.
