@@ -11,7 +11,7 @@ import {methodDef} from './defs';
 import {methodRecord} from './state';
 import {trialCost} from './trialCost';
 
-export const TRY={/** share of full skill that spares one snag */skill:.3,/** snags before iron, and after */snags:[2,3],/** work-seconds of an evening's puzzling */puzzle:9,/** room round an open place */open:7} as const;
+export const TRY={/** share of full skill that spares one snag */skill:.3,/** snags before iron, and after */snags:[2,3],/** work-seconds of an evening's puzzling */puzzle:14,/** and how many days apart */every:4,/** room round an open place */open:7} as const;
 /** What goes wrong, by the work it is. First come, first found. */
 const FAULTS:Partial<Record<SkillId,readonly string[]>>={
  smithing:['the fire was too cool','the fire died too soon','it cracked as it cooled'],pottery:['it burst in the fire','the fire was too cool','it cracked as it dried'],building:['it sagged','the joints gave way','it leaned'],

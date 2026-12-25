@@ -29,6 +29,7 @@ import {surveyFibre,beginFibreGather,fibreGatherIssue,FIBRE_RULES} from '../fibr
 import {rivalKnowsFn} from '../rivalDevelopment';
 import {planFoodWithdrawal,commitFoodWithdrawal} from '../tradeFood';
 import {reserveSeconds} from '../settlement';
+import {simulationDaySeconds} from '../calendarPacing';
 import {isStoneCamp} from '../stoneStages';
 import {AGE_MARKS} from './ages';
 
@@ -52,10 +53,10 @@ export function tinkerDay(g:Game,team:number){
  if(spare<=0)return;
  const pace=TINKER.daily*Math.sqrt(spare)*circleFactor(g,team,adults)*(1+TINKER.teacher*teachersOf(g,team));
  // One person, one puzzle: different people follow different things.
- const taken=new Set<number>();let n=0;for(const{d,pull}of topics){
+ const taken=new Set<number>(),day=Math.floor(g.state.time/simulationDaySeconds);let n=0;for(const{d,pull}of topics){
   if(n>=TINKER.shares.length)break;const hand=puzzler(g,team,d,taken);if(!hand||hand.m<TINKER.minMastery)continue;taken.add(hand.u.id);
-  // the time is really spent: they go to the place and work at it, where anybody can see them. In camp, or at a bench already, it is part of the day's work.
-  if(canLend(g,hand.u,team,false,d.skill==='fighting'||d.skill==='riding'))sendToTry(g,hand.u,d,TRY.puzzle*(n===0?1.5:1));const share=TINKER.shares[n++];
+  // the time is really spent: they go to the place and work at it, where anybody can see them, every few days for a longer while. No more go than there are hands to spare. Otherwise, or at a bench already, it is part of the day's work.
+  if(n<Math.ceil(spare)&&(day+n)%TRY.every===0&&canLend(g,hand.u,team,false,d.skill==='fighting'||d.skill==='riding'))sendToTry(g,hand.u,d,TRY.puzzle);const share=TINKER.shares[n++];
   grantMethodInsight(g,team,d.id,pace*share*Math.min(3,.5+pull.value)*(.5+hand.m)/(1+TINKER.eraDrag*d.eraHint),'practice',{summary:`Spare time was given to it: ${pull.why}`,contributorIds:[hand.u.id],method:d.id});
   if(skillsEnabled(g))recordPractice(g,hand.u,d.skill,TINKER.practice*share*Math.min(1.5,spare)*(hand.m<d.minMastery?TINKER.apprentice:1));
  }

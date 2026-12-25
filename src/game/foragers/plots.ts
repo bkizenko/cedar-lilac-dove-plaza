@@ -7,7 +7,7 @@ import type {CropKind,Unit} from '../types';
 import {foragersOn,yearOf} from './state';
 import {ecologicalConditionsAt,provinceAt} from '../ecologicalProvinces';
 import {riverDistance,soilQuality} from '../ecology';
-import {yearSecondsOf} from '../calendarPacing';
+import {yearScaleOf,yearSecondsOf} from '../calendarPacing';
 import {isDependent,reserveSeconds} from '../settlement';
 import {canLend,giveBack,lend,selfRun} from '../lend';
 import {lifeEvent} from '../communities';
@@ -30,7 +30,7 @@ export type CropLine={idea?:Told&{how:IdeaHow;from?:number};works?:Told;/** the 
 
 export const PLOT={/** seed for one patch */seed:[2,4],spillSeed:1,/** a patch this wide */radius:1.7,/** share of a year from sowing to ripe on good ground */ripe:.33,/** work-seconds */dig:12,tend:7,reap:7,/** share of a year before weeds need pulling again */weeding:.07,
  /** food for each seed put in, on good ground with good care */gives:5.2,/** what must come back, against what went in, for it to have worked */worked:1.1,/** a patch this grown is plain to see */plain:.25,notice:9,watch:16,/** patches one people keeps at a time */most:4,hands:2,/** harvests at home that drop enough for a clump */spillFood:10,
- /** what each trouble takes in a year of it */harm:{dry:2.4,weeds:1.3,eaten:26,birds:2.2},/** brushwood */fenceWood:2,reach:[7,30],/** seed kept each year */better:.08,/** field yield with wild and with bettered seed */field:[.94,1.14],review:4} as const;
+ /** what each trouble takes in a year of it */harm:{dry:2.4,weeds:1.3,eaten:26,birds:2.2},/** brushwood */fenceWood:2,reach:[7,30],/** seed kept each year */better:.08,/** field yield with wild and with bettered seed */field:[1,1.18],review:4} as const;
 /** How wet the ground must be. */
 export const THIRST:Record<CropKind,number>={grain:.3,pulses:.27,tubers:.48};
 type P={x:number;z:number};
@@ -163,7 +163,7 @@ function reaped(g:Game,p:Plot,u:Unit){
 }
 /** The fullest ears are kept for seed. Once a year for each plant. */
 export function bettered(g:Game,team:number,kind:CropKind){const line=ensureLine(g,team,kind),y=yearOf(g.state);if(line.saved===y)return;line.saved=y;line.tame=clamp(line.tame+PLOT.better*(1-line.tame*.5));}
-/** Fields sown with wild seed give a little less, with seed kept for years a little more. */
+/** Fields sown with seed kept for years give a little more. */
 export function seedYield(g:Game,team:number,kind:string){const l=cropLine(g,team,kind as CropKind);return l?PLOT.field[0]+(PLOT.field[1]-PLOT.field[0])*l.tame:1;}
 
 /** One person at a patch, for one step. Returns true while the patch has them. */
@@ -172,7 +172,7 @@ export function plotWorkAI(g:Game,u:Unit,dt:number):boolean{
  const name=cropName(g,p.team,p.kind);
  if(dist(u,p)>PLOT.radius+.5){const s=g.nearestWalk(u,p.x,p.z);if(!s){release(g,u,p);return false;}if(Math.hypot(u.tx-s.x,u.tz-s.z)>.8){u.tx=s.x;u.tz=s.z;}const stop=g.steer(u,dt);u.workReason=p.dug<1?`Taking ${name} to try in the ground`:p.grow>=1?`Going to reap the ${name}`:`Going to look after the ${name}`;
   if(!stop||dist(u,p)>PLOT.radius+3)return true;}
- u.facing=Math.atan2(p.x-u.x,p.z-u.z);u.stride+=dt*6;u.vx=0;u.vz=0;const job=p.dug<1?PLOT.dig:p.grow>=1?PLOT.reap:PLOT.tend,done=(p.dug<1?p.dug:progress.get(u)??0)+dt/job;
+ u.facing=Math.atan2(p.x-u.x,p.z-u.z);u.stride+=dt*6;u.vx=0;u.vz=0;const job=(p.dug<1?PLOT.dig:p.grow>=1?PLOT.reap:PLOT.tend)*Math.max(.4,Math.min(1,yearScaleOf(g.state)))/* a short year brings less and asks less */,done=(p.dug<1?p.dug:progress.get(u)??0)+dt/job;
  u.workReason=p.dug<1?`Putting ${name} in the ground`:p.grow>=1?`Reaping the ${name}`:p.care<.3?`Weeding the ${name}`:`Looking after the ${name}`;
  if(p.dug<1){p.dug=Math.min(1,done);if(p.dug<1)return true;p.at=g.state.time;p.care=1;progress.delete(u);release(g,u,p);g.workBoard.reset();return true;}
  progress.set(u,done);if(done<1)return true;progress.delete(u);

@@ -51,7 +51,7 @@ test('people take it home from a neighbour, and with someone who marries in come
  onSeedEvent(h,{kind:'joined',team:0,from:1,unitId:bride.id,via:'migrant'});assert.equal(cropLine(h,0,'pulses').idea.how,'came');assert.equal(h.tribe(0).cropSamples.pulses,had-h.tribe(1).seeds,'the seed is theirs no longer');
 });
 test('seed kept year after year bears a little more; old peoples without a record are unchanged',()=>{
- const g=world();assert.equal(seedYield(g,0,'pulses'),1);g.state.foragers.crops={0:{grain:{tries:1,lessons:[],tame:0}},1:{grain:{tries:1,lessons:[],tame:1}}};assert.ok(seedYield(g,0,'grain')<1);assert.ok(seedYield(g,1,'grain')>1);
+ const g=world();assert.equal(seedYield(g,0,'pulses'),1);g.state.foragers.crops={0:{grain:{tries:1,lessons:[],tame:0}},1:{grain:{tries:1,lessons:[],tame:1}}};assert.equal(seedYield(g,0,'grain'),1,'wild seed');assert.ok(seedYield(g,1,'grain')>1.1);
 });
 test('the player chooses the place; nothing is spent on bad ground; the order works without Auto work',()=>{
  const g=world();g.state.autoWorkEnabled=false;g.tribe(0).cropSamples={grain:4};const h=g.campOf(0);assert.equal(sowPlot(g,0,'grain',{x:1e4,z:0}).accepted,false);assert.equal(g.tribe(0).cropSamples.grain,4);
