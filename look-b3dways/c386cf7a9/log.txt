@@ -1,0 +1,5 @@
+ERR Switched to client rendering because the server rendering errored:
+
+window is not defined
+console aureline {"ways":{"triangles":2036,"wires":14,"built":3},"buildings":{"buckets":17,"drawCalls":1,"triangles":7726}}
+console brythen {"ways":{"triangles":2132,"wires":74,"built":9},"buildings":{"buckets":39,"drawCalls":1,"triangles":11486}}
