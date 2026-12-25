@@ -1,0 +1,18 @@
+typecheck	ok
+hud-layout-lay1.test.mjs	FAILED
+hud-layout-lay1.test.mjs	not ok 6 - handle dock starts below the Road stops card
+hud-layout-lay1.test.mjs	  ---
+hud-layout-lay1.test.mjs	  duration_ms: 0.646729
+hud-layout-lay1.test.mjs	  type: 'test'
+hud-layout-lay1.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/hud-layout-lay1.test.mjs:32:1'
+hud-layout-lay1.test.mjs	  failureType: 'testCodeFailure'
+hud-layout-lay1.test.mjs	  error: |-
+hud-layout-lay1.test.mjs	    The input did not match the regular expression /--hw-roads-bottom/. Input:
+hud-layout-lay1.test.mjs	    
+hud-layout-lay1.test.mjs	    "import {Tent,Home,Hotel,Hammer,Flame} from 'lucide-react';\n" +
+hud-layout-lay1.test.mjs	      "import type {Engine} from '../../game/engine';\n" +
+hud-layout-lay1.test.mjs	      "import {stationViews,stationsOf,type StationView} from '../../game/waystations';\n" +
+hud-layout-lay1.test.mjs	      "import './roads.css';\n" +
+hud-layout-lay1.test.mjs	      '\n' +
+hud-layout-lay1.test.mjs	      '/** Road stops disclosure in Journeys → Expeditions: one short row per known stop. No paragraphs: what it is, what is in the store, who used it. */\n' +
+raider-bands.test.mjs	ok	# pass 13
