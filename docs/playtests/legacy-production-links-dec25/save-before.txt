@@ -1,0 +1,124 @@
+[hearthwild save] rejected: validProductionState
+[hearthwild save] rejected: missing state field seed
+[hearthwild save] rejected: missing state field time
+[hearthwild save] rejected: missing state field age
+[hearthwild save] rejected: missing state field tribes
+[hearthwild save] rejected: missing state field units
+[hearthwild save] rejected: missing state field buildings
+[hearthwild save] rejected: missing state field trees
+[hearthwild save] rejected: missing state field stones
+[hearthwild save] rejected: missing state field forage
+[hearthwild save] rejected: missing state field fish
+[hearthwild save] rejected: missing state field copper
+[hearthwild save] rejected: missing state field iron
+[hearthwild save] rejected: missing state field projectiles
+[hearthwild save] rejected: missing state field floaters
+[hearthwild save] rejected: missing state field particles
+[hearthwild save] rejected: missing state field selBld
+[hearthwild save] rejected: missing state field paused
+[hearthwild save] rejected: missing state field speed
+[hearthwild save] rejected: missing state field ended
+[hearthwild save] rejected: missing state field endReason
+[hearthwild save] rejected: missing state field banner
+[hearthwild save] rejected: missing state field bannerT
+[hearthwild save] rejected: missing state field placing
+[hearthwild save] rejected: missing state field placeIssue
+[hearthwild save] rejected: missing state field nextId
+[hearthwild save] rejected: missing state field walkDirty
+[hearthwild save] rejected: missing state field agePicks
+[hearthwild save] rejected: missing state field pendingAge
+[hearthwild save] rejected: missing state field event
+[hearthwild save] rejected: missing state field eventT
+[hearthwild save] rejected: missing state field weather
+[hearthwild save] rejected: missing state field weatherT
+[hearthwild save] rejected: missing state field birthT
+[hearthwild save] rejected: missing state field marketT
+[hearthwild save] rejected: missing state field deals
+[hearthwild save] rejected: missing state field raidT
+[hearthwild save] rejected: missing state field wildlife
+[hearthwild save] rejected: missing state field routes
+[hearthwild save] rejected: missing state field routeOffer
+[hearthwild save] rejected: missing state field routeOfferT
+[hearthwild save] rejected: missing state field routePopups
+[hearthwild save] rejected: missing state field yearOffset
+[hearthwild save] rejected: missing state field raidWave
+[hearthwild save] rejected: missing state field regions
+[hearthwild save] rejected: missing state field richRes
+[hearthwild save] rejected: missing state field harvestDay
+[hearthwild save] rejected: missing state field yieldT
+[hearthwild save] rejected: validProductionState
+[hearthwild save] repaired non-finite state.eventT
+[hearthwild save] rejected: non-finite state.time
+[hearthwild save] rejected: non-finite number field hp
+✔ the saved sample itself loads (precondition) (4777.868511ms)
+✖ every blank() state field outside the frozen required list loads from an older save that lacks it (5346.394728ms)
+✔ every blank() default field is recorded in REQUIRED_STATE_FIELDS or fills in on load (4133.206915ms)
+✖ units: every optional per-entity field loads when absent (new fields need a default) (2680.287279ms)
+✔ buildings: every optional per-entity field loads when absent (new fields need a default) (776.739855ms)
+✔ trees: every optional per-entity field loads when absent (new fields need a default) (140.47571ms)
+✔ tribes: every optional per-entity field loads when absent (new fields need a default) (1724.882986ms)
+✔ wildlife: every optional per-entity field loads when absent (new fields need a default) (188.15894ms)
+✔ a non-finite top-level timer is repaired, a non-finite clock is a specific named rejection (104.710006ms)
+✔ a rejection names the check and never a person: reason text is specific (57.606785ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 8
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 48873.764155
+
+✖ failing tests:
+
+test at scripts/save-roundtrip-defaults.test.mjs:32:1
+✖ every blank() state field outside the frozen required list loads from an older save that lacks it (5346.394728ms)
+  AssertionError [ERR_ASSERTION]: optional top-level state fields must load when absent:
+  production: Save is damaged or incompatible (validProductionState). The current village was not changed.
+  + actual - expected
+
+  + [
+  +   'production: Save is damaged or incompatible (validProductionState). The current village was not changed.'
+  + ]
+  - []
+
+      at TestContext.<anonymous> (file:///workspace/scratch/2c4b5a1ff1cb/traffic.538l5o/scripts/save-roundtrip-defaults.test.mjs:39:10)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ 'production: Save is damaged or incompatible (validProductionState). The current village was not changed.' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at scripts/save-roundtrip-defaults.test.mjs:50:3
+✖ units: every optional per-entity field loads when absent (new fields need a default) (2680.287279ms)
+  AssertionError [ERR_ASSERTION]: fields rejected when absent (add a default in persistence.ts):
+  units.productionProjectId: Save is damaged or incompatible (validProductionState). The current village was not changed.
+  + actual - expected
+
+  + [
+  +   'units.productionProjectId: Save is damaged or incompatible (validProductionState). The current village was not changed.'
+  + ]
+  - []
+
+      at TestContext.<anonymous> (file:///workspace/scratch/2c4b5a1ff1cb/traffic.538l5o/scripts/save-roundtrip-defaults.test.mjs:58:12)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ 'units.productionProjectId: Save is damaged or incompatible (validProductionState). The current village was not changed.' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
