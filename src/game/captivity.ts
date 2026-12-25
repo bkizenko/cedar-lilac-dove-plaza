@@ -275,7 +275,16 @@ export function assignPrisonerGuard(g:Game,id:number,guardId?:number){
  const u=g.state.units.find(p=>p.id===id&&p.hp>0) as PrisonerUnit|undefined;if(!u?.prisoner||u.prisoner.phase==='released')return {accepted:false,reason:'Choose a person currently in custody'};
  const guard=g.state.units.filter(p=>(guardId===undefined||p.id===guardId)&&armedPrisonerGuard(g,p,u.prisoner!.captorTeam)&&!p.emergency&&!p.envoy&&!p.expedition&&!p.visit&&!p.trade&&!p.boat&&(!p.escortId||guardLoad(g,p.id)>0)&&guardLoad(g,p.id)<PRISONER_RULES.guardCapacity&&['idle','hold','move'].includes(p.order)&&g.workBoard.connected(g,p.x,p.z,u.x,u.z)).sort((a,b)=>Number(b.selected)-Number(a.selected)||Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z))[0];
  if(!guard)return {accepted:false,reason:'Need an available armed guard with capacity and a reachable route'};
- if(guardLoad(g,guard.id)===0)interruptForCustody(g,guard);u.prisoner.guardId=guard.id;invalidatePrisonerGuardQueries(g);guard.escortId=u.id;guard.order='move';guard.tx=u.x;guard.tz=u.z;guard.workReason='Joining prisoner escort — protection begins on arrival';
+ const previousGuardId=u.prisoner.guardId;
+ if(guardLoad(g,guard.id)===0)interruptForCustody(g,guard);
+ if(previousGuardId!==undefined&&previousGuardId!==guard.id){
+  const previousGuard=g.state.units.find(person=>person.id===previousGuardId);
+  // Release this shortcut only. Other prisoners and explicit orders still
+  // belong to the former guard.
+  if(previousGuard?.escortId===u.id)delete previousGuard.escortId;
+ }
+ u.prisoner.guardId=guard.id;invalidatePrisonerGuardQueries(g);
+ guard.escortId=u.id;guard.order='move';guard.tx=u.x;guard.tz=u.z;guard.workReason='Joining prisoner escort — protection begins on arrival';
  return {accepted:true,reason:'Guard is physically joining the prisoner escort',guardId:guard.id};
 }
 const recordedPrisonerDeaths=new WeakSet<Unit>();
