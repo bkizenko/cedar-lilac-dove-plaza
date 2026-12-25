@@ -1,0 +1,12 @@
+typecheck	ok
+battle-field.test.mjs	ok	# pass 11
+war-peace.test.mjs	ok	# pass 6
+save-always-opens.test.mjs	ok	# pass 15
+mind-core.test.mjs	ok	# pass 6
+trade-needs.test.mjs	ok	# pass 27
+town-opens-its-wall.test.mjs	ok	# pass 3
+bundle-smoke.test.mjs	ok	# pass 6
+campaign-host.test.mjs	ok	# pass 6
+raider-bands.test.mjs	ok	# pass 17
+commerce.test.mjs	ok	# pass 7
+mind-town.test.mjs	ok	# pass 6
