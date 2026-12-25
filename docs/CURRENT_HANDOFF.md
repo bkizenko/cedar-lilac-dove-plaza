@@ -1,6 +1,8 @@
 # Continue Hearthwild here
 
-**Dec 24 · Trade and Continue in source.** [78 checks and isolated Chrome](playtests/trade-accounting-dec24/README.md) on e3f7bfa9. Reopening remembers completed production periods. New trade boats can load on the builder's return to the cache. The missing timber went into paid homes. Next, replay the three rival sea exploration failures, then first-winter defense and the two cargo recovery fixtures. Keep 8126 pinned to 73021bda.
+**Dec 24 · Rival sea exploration in source.** [Replays and open checks](playtests/sea-exploration-dec24/README.md) on e0b1a8b9. Crews can use a newly launched boat promptly, leave home drinking water and sail with two if three would take too much. A canceled departure files no report. All 16 exploration checks passed. Next, first-winter defense. Cloud has cargo recovery. Follow up on the two existing overland scout failures and variable dock builder timing. Keep 8126 pinned to 73021bda.
+
+**Dec 24 · Trade and Continue in source.** [78 checks and isolated Chrome](playtests/trade-accounting-dec24/README.md) on e3f7bfa9. Reopening remembers completed production periods. New trade boats can load on the builder's return to the cache. The missing timber went into paid homes.
 
 **Dec 24 · Road ambushes in source.** [Checks and open cases](playtests/ambush-dec24/README.md) on 6efaa4a5 and 9cc6fe37. Raiders wait quietly, intercept visible loads and withdraw with real cargo. Guards, shelter and paid protection matter.
 
