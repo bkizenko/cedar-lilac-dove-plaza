@@ -15,7 +15,8 @@ export function realTown(seed,which,{people=24,age=0}={}){
  stock(g,team);g.state.walkDirty=true;g.rebuildWalk();
  return{g,team,hall:hallOf(g,team)};
 }
-const stock=(g,team,wood=400,food=5000)=>{const t=g.tribe(team);t.wood=Math.max(t.wood,wood);t.stone=Math.max(t.stone,80);if(t.food<food){t.food=food;t.foodLots={provisions:food};}};
+// (a town that is kept fed: clearing stops when the food in store falls under a minute and a half, however large the town has grown)
+const stock=(g,team,wood=400,food=Math.max(5000,g.popNow(team)*250))=>{const t=g.tribe(team);t.wood=Math.max(t.wood,wood);t.stone=Math.max(t.stone,80);if(t.food<food){t.food=food;t.foodLots={provisions:food};}};
 const threaten=(g,team)=>{g.state.mind.teams[team]??={agenda:[],reviewAt:0};g.state.mind.teams[team].alarmAt=g.state.time;};
 const ringOf=(g,team)=>g.state.mind.teams[team]?.ring,closed=(g,team)=>{const r=ringOf(g,team);return !!r?.started&&ringStatus(g,team,r).closed>=1;};
 const walls=(g,team)=>g.state.buildings.filter(b=>b.team===team&&b.hp>0&&WALLS.includes(b.type));
