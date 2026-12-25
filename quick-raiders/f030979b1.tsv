@@ -1,0 +1,24 @@
+typecheck	ok
+fire-look.test.mjs	FAILED
+fire-look.test.mjs	not ok 3 - a building gives places on its own roof
+fire-look.test.mjs	  ---
+fire-look.test.mjs	  duration_ms: 671.744423
+fire-look.test.mjs	  type: 'test'
+fire-look.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/fire-look.test.mjs:16:1'
+fire-look.test.mjs	  failureType: 'testCodeFailure'
+fire-look.test.mjs	  error: '11.256011009216309,2.200000047683716,-4.960078716278076'
+fire-look.test.mjs	  code: 'ERR_ASSERTION'
+fire-look.test.mjs	  name: 'AssertionError'
+fire-look.test.mjs	  expected: true
+fire-look.test.mjs	  actual: false
+fire-look.test.mjs	  operator: '=='
+fire-look.test.mjs	  stack: |-
+fire-look.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/fire-look.test.mjs:18:91)
+fire-look.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+snatch.test.mjs	ok	# pass 3
+sea-raiders.test.mjs	ok	# pass 3
+sea-raider-return.test.mjs	ok	# pass 4
+sea-war.test.mjs	ok	# pass 14
+raider-bands.test.mjs	ok	# pass 18
+forces-fire.test.mjs	ok	# pass 9
+main-smoke.test.mjs	ok	# pass 2
