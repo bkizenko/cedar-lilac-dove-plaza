@@ -37,7 +37,7 @@ const isItem=(k:ParcelKind):k is ItemKind=>(PARCEL_ITEMS as string[]).includes(k
 const heldItems=(u:Unit)=>PARCEL_ITEMS.filter(k=>(u.itemCargo?.[k]||0)>0);
 const holds=(u:Unit)=>u.carry>0||heldItems(u).length>0;
 export type DroppedParcel={raidBandId?:number;id:number;kind:ParcelKind;amount:number;food?:FoodKind;x:number;z:number;originalOwnerTeam:number;fromTeam:number;droppedAt:number;claimedBy?:number;lastReason?:StolenCargoReason};
-/** Whose goods a unit is currently holding (only written when that differs from the unit's own team). */
+/** Custody of recovered bulk goods, foreign goods, or a load with a raid source. */
 export type CargoMark={unitId:number;owner:number;raidBandId?:number};
 export type CargoTripPhase='chase'|'walk'|'return';
 export type CargoTrip={unitId:number;team:number;phase:CargoTripPhase;startedAt:number;deadline:number;originX:number;originZ:number;parcelId?:number;raiderId?:number;owner:number;finder:boolean};
@@ -60,12 +60,16 @@ const distance=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z);
 export function stolenMarkRoom(g:Game,thief:Unit){const s=g.state.droppedCargo;return !s||s.marks.some(m=>m.unitId===thief.id)||s.marks.filter(m=>{const u=g.state.units.find(x=>x.id===m.unitId);return !!u&&(u.hp>0||cargoBodyMustRemain(u))&&holds(u);}).length<R.maximumMarks;}
 export function markStolenLoad(g:Game,thief:Unit,owner:number,raidBandId?:number){
  if(owner===thief.team&&raidBandId===undefined||!holds(thief))return true;
- const s=root(g);const m=s.marks.find(m=>m.unitId===thief.id);
+ if(rememberCargo(g,thief,owner,raidBandId))return true;
+ note(g,'mark-cap');return false;
+}
+function rememberCargo(g:Game,holder:Unit,owner:number,raidBandId?:number){
+ const s=root(g),m=markOf(g,holder.id);
  if(m){m.owner=owner;m.raidBandId=raidBandId;return true;}
  // Make room only by pruning marks whose holder no longer carries anything; never evict a live owner mark.
  if(s.marks.length>=R.maximumMarks)s.marks=s.marks.filter(x=>{const u=g.state.units.find(y=>y.id===x.unitId);return !!u&&(u.hp>0||cargoBodyMustRemain(u))&&holds(u);});
- if(s.marks.length>=R.maximumMarks){note(g,'mark-cap');return false;}
- s.marks.push({unitId:thief.id,owner,...(raidBandId===undefined?{}:{raidBandId})});return true;
+ if(s.marks.length>=R.maximumMarks)return false;
+ s.marks.push({unitId:holder.id,owner,...(raidBandId===undefined?{}:{raidBandId})});return true;
 }
 /** Who owns the goods this unit holds right now. */
 export function cargoOwner(g:Game,u:Unit){return markOf(g,u.id)?.owner??u.team;}
@@ -145,6 +149,9 @@ function endTrip(g:Game,trip:CargoTrip,reason?:StolenCargoReason,restSeconds=0){
  const s=root(g);releaseClaim(g,trip);
  const i=s.trips.indexOf(trip);if(i>=0)s.trips.splice(i,1);
  const u=unitOf(g,trip.unitId);
+ // Older saves may have a bulk load in transit without a cargo mark.
+ if(trip.phase==='return'&&u&&u.hp>0&&!markOf(g,u.id)&&heldItems(u).length)
+  rememberCargo(g,u,trip.owner);
  if(u?.cargoRecoveryId===trip.unitId)delete u.cargoRecoveryId;
  if(reason)note(g,reason,trip.parcelId===undefined?undefined:s.parcels.find(p=>p.id===trip.parcelId));
  if(restSeconds>0){s.rest=s.rest.filter(r=>r.unitId!==trip.unitId&&r.until>g.state.time);if(s.rest.length<R.maximumRest)s.rest.push({unitId:trip.unitId,until:g.state.time+restSeconds});}
@@ -203,7 +210,7 @@ function dispatch(g:Game){
  }
  // Bounded pursuit: owner adults near a living carrier of their goods.
  for(const m of s.marks){
-  const raider=unitOf(g,m.unitId);if(!raider||raider.hp<=0||!holds(raider))continue;
+  const raider=unitOf(g,m.unitId);if(!raider||raider.hp<=0||raider.team===m.owner||!holds(raider))continue;
   const chasers=s.trips.filter(t=>t.phase==='chase'&&t.raiderId===raider.id).length;
   if(chasers>=R.chaseMaximumPerRaider)continue;
   let near:Unit|undefined,nearest:number=R.chaseDispatchMeters;
@@ -230,12 +237,18 @@ function pickUp(g:Game,u:Unit,trip:CargoTrip){
  const s=root(g),p=s.parcels.find(p=>p.id===trip.parcelId);
  if(!p||!(p.amount>0)){endTrip(g,trip,'parcel-gone');return;}
  if(holds(u)){endTrip(g,trip,'carry-full');return;}
- if(p.raidBandId!==undefined&&!stolenMarkRoom(g,u)){endTrip(g,trip,'mark-cap');return;}
- const take=Math.min(p.amount,capacity(p.kind));
- if(isItem(p.kind)){p.amount-=take;u.itemCargo={[p.kind]:take};s.ledger.pickedUp+=take;}
- else{p.amount-=take;u.carry=take;u.carryType=p.kind;u.carryFood=p.food;s.ledger.pickedUp+=take;}
- const owner=p.originalOwnerTeam;
- if(owner!==u.team||p.raidBandId!==undefined){const m=s.marks.find(m=>m.unitId===u.id);if(m){m.owner=owner;m.raidBandId=p.raidBandId;}else if(s.marks.length<R.maximumMarks)s.marks.push({unitId:u.id,owner,...(p.raidBandId===undefined?{}:{raidBandId:p.raidBandId})});}
+ const kind=p.kind,bulk=isItem(kind),owner=p.originalOwnerTeam;
+ // Reserve provenance before touching the parcel or the pickup ledger.
+ if(bulk||owner!==u.team||p.raidBandId!==undefined){
+  if(!rememberCargo(g,u,owner,p.raidBandId)){endTrip(g,trip,'mark-cap');return;}
+ }else{
+  // Nothing was held at the start of pickup. Discard any old mark awaiting the next sweep.
+  const previous=markOf(g,u.id);
+  if(previous)s.marks.splice(s.marks.indexOf(previous),1);
+ }
+ const take=Math.min(p.amount,capacity(kind));
+ if(bulk){p.amount-=take;u.itemCargo={[kind]:take};s.ledger.pickedUp+=take;}
+ else{p.amount-=take;u.carry=take;u.carryType=kind;u.carryFood=p.food;s.ledger.pickedUp+=take;}
  delete p.claimedBy;
  if(p.amount<=1e-9){s.parcels.splice(s.parcels.indexOf(p),1);}
  trip.phase='return';trip.parcelId=undefined;trip.deadline=g.state.time+R.returnSeconds;
@@ -270,7 +283,7 @@ export function stolenCargoAI(g:Game,u:Unit,dt:number){
  const now=g.state.time;
  if(trip.phase==='chase'){
   const raider=unitOf(g,trip.raiderId!);
-  if(!raider||raider.hp<=0||!holds(raider)||!markOf(g,raider.id)||markOf(g,raider.id)!.owner!==trip.owner){stand(g,u,trip,'pursuit-ended');return false;}
+  if(!raider||raider.hp<=0||raider.team===trip.owner||!holds(raider)||!markOf(g,raider.id)||markOf(g,raider.id)!.owner!==trip.owner){stand(g,u,trip,'pursuit-ended');return false;}
   if(now>trip.deadline){stand(g,u,trip,'pursuit-time');return false;}
   if(distance(u,{x:trip.originX,z:trip.originZ})>R.chaseDistanceMeters){stand(g,u,trip,'pursuit-distance');return false;}
   if(u.hp<u.maxHp*R.chaseQuitHealthFraction){stand(g,u,trip,'pursuit-hurt');return false;}

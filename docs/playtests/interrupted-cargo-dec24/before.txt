@@ -1,0 +1,57 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> test:one
+> node --import ./scripts/game-loader.mjs --test --test-concurrency=1 --test-name-pattern=move order interrupts recovery|foreign finder leaves unbanded scripts/stolen-cargo.test.mjs
+
+✖ a move order interrupts recovery without losing four owned cordage units on death after Continue (1994.92105ms)
+✖ a foreign finder leaves unbanded pottery on the ground until there is a mark slot (519.465405ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5379.050771
+
+✖ failing tests:
+
+test at scripts/stolen-cargo.test.mjs:211:1
+✖ a move order interrupts recovery without losing four owned cordage units on death after Continue (1994.92105ms)
+  AssertionError [ERR_ASSERTION]: the physical load falls at the body
+
+  0 !== 1
+
+      at TestContext.<anonymous> (file:///workspace/scratch/2c4b5a1ff1cb/traffic.538l5o/scripts/stolen-cargo.test.mjs:232:9)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.start (node:internal/test_runner/test:1292:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at scripts/stolen-cargo.test.mjs:238:1
+✖ a foreign finder leaves unbanded pottery on the ground until there is a mark slot (519.465405ms)
+  AssertionError [ERR_ASSERTION]: a saturated mark table must not lose the owner
+
+  0 !== 3
+
+      at TestContext.<anonymous> (file:///workspace/scratch/2c4b5a1ff1cb/traffic.538l5o/scripts/stolen-cargo.test.mjs:252:9)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 3,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

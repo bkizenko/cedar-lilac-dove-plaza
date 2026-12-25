@@ -9,7 +9,8 @@ function lands(w){const n=w.segs+1,step=w.size/w.segs,seen=new Uint8Array(n*n),o
 test('no new world is one island: smaller ones lie round it, one or two fit for a village, each with something worth the crossing',()=>{
  for(const [preset,seed] of [['island',1],['pangaea',2],['steppe',3],['lakeland',6]]){
   const w=make(seed,preset,{outerIslesVersion:1}),isles=w.mapgen.isles;assert.ok(isles.length>=4,preset+' '+isles.length);assert.ok(lands(w).length>=4,preset+': '+lands(w).length+' lands');
-  assert.ok(isles.some(i=>i.settle&&Math.PI*i.radius**2>3500),preset+' has one to settle');assert.equal(w.options.outerIslesVersion,1);
+  assert.ok(isles.some(i=>i.settle&&Math.PI*i.radius**2>3500),preset+' has one to settle');
+  assert.ok(isles.some(i=>i.settle&&w.waterBodies.some(b=>b.kind==='lake'&&Math.hypot(b.x-i.x,b.z-i.z)<i.radius)),preset+' has sweet water on an isle for a village');assert.equal(w.options.outerIslesVersion,1);
   const things=[...w.copper,...w.iron,...w.stones,...w.forage,...w.fish];
   for(const i of isles){const near=things.filter(r=>Math.hypot(r.x-i.x,r.z-i.z)<i.radius*1.9);assert.ok(near.length>=3,`${preset}: ${i.prize} isle of ${Math.round(i.radius)} m has ${near.length}`);}
   const ids=[...w.trees,...things].map(r=>r.id);assert.equal(new Set(ids).size,ids.length,'every thing has its own number');

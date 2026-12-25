@@ -270,20 +270,39 @@ function newParty(g:Game,hall:Building,motive:'land'|'exile',members:number[],re
  const p:VolunteerParty={id,hall:hall.id,motive,members,leader:members[0],reason:site?`${reason} They would settle ${site.name} · ${site.where} · ${site.why}.`:reason,
   at:g.state.time,expiresAt:g.state.time+VOLUNTEER_RULES.expirySeconds,reportId:0,...(share!==undefined?{share}:{}),...(site?{site:{x:site.x,z:site.z}}:{})};
  (st.parties??=[]).push(p);if(st.parties.length>INCENTIVE_LIMITS.parties)st.parties.shift();
- const offers=(st.offers??=[]).filter(o=>o.hall!==hall.id);offers.push({hall:hall.id,at:g.state.time});st.offers=offers.slice(-INCENTIVE_LIMITS.offers);
+ // Exile has its own realm timer. A petition over unrest must never
+ // create or overwrite the home hall's record of a request for land.
+ const key=motive==='exile'?-1:hall.id;
+ const offers=(st.offers??[]).filter(o=>o.hall!==key);
+ offers.push({hall:key,at:g.state.time});st.offers=offers.slice(-INCENTIVE_LIMITS.offers);
  if(!quiet)fileParty(g,p,hall);
  return p;
 }
 const busyIds=(g:Game)=>new Set((g.state.settlements?.parties??[]).flatMap(p=>p.members));
+// Keep the focus readout and the actual petition on the same rules.
+export const expansionThreshold=(capacity:number)=>Math.min(VOLUNTEER_RULES.largeTownThreshold,Math.ceil(.8*capacity));
+export function landWaitSeconds(g:Game,h:HallHearth){
+ const local=h.residents>=150?1200:h.residents>=125?2400:h.residents>=100?5400:VOLUNTEER_RULES.landSeconds;
+ let remaining=0;
+ for(const o of g.state.settlements?.offers??[]){
+  if(o.hall<0)continue;
+  const interval=o.hall===h.hall?local:VOLUNTEER_RULES.realmLandSeconds;
+  remaining=Math.max(remaining,interval-(g.state.time-o.at));
+ }
+ return remaining;
+}
+export function landVolunteers(g:Game,hall:number){
+ const gov=new Set(activeGovernors(g,0).map(x=>x.unit)),busy=busyIds(g);
+ return g.state.units.filter(u=>u.homeHall===hall&&canBuildHall(g,u)&&u.enslavedFrom===undefined&&!gov.has(u.id)&&!busy.has(u.id));
+}
 /** A land party from a crowded hall, or undefined (not crowded, already asked lately, too few free adults). */
 export function offerLandParty(g:Game,h:HallHearth,force=false,quiet=false):VolunteerParty|undefined{
- const st=g.state.settlements;if(!st||(!h.crowded&&h.residents<VOLUNTEER_RULES.largeTownThreshold))return undefined;const now=g.state.time;
+ const st=g.state.settlements;if(!st||(!h.crowded&&h.residents<VOLUNTEER_RULES.largeTownThreshold))return undefined;
  if(st.parties?.some(p=>p.motive==='land'))return undefined;
  // One request across the realm at a time. Restart on resolution, since an
  // unanswered request used to expire and reopen on the same tick.
- if(!force&&st.offers?.some(o=>o.hall>=0&&now-o.at<(o.hall===h.hall?(h.residents>=150?1200:h.residents>=125?2400:h.residents>=100?5400:VOLUNTEER_RULES.landSeconds):VOLUNTEER_RULES.realmLandSeconds)))return undefined;
- const gov=new Set(activeGovernors(g,0).map(x=>x.unit)),busy=busyIds(g);
- const adults=g.state.units.filter(u=>canBuildHall(g,u)&&!u.standingGuard&&u.enslavedFrom===undefined&&u.homeHall===h.hall&&!gov.has(u.id)&&!busy.has(u.id)).sort((a,b)=>a.ageT-b.ageT||a.id-b.id).slice(0,h.residents>=150?Math.min(15,Math.max(9,Math.floor(h.residents*.08))):h.residents>=125?7:h.residents>=100?4:VOLUNTEER_RULES.partyAdults);
+ if(!force&&landWaitSeconds(g,h)>0)return undefined;
+ const adults=landVolunteers(g,h.hall).sort((a,b)=>a.ageT-b.ageT||a.id-b.id).slice(0,h.residents>=150?Math.min(15,Math.max(9,Math.floor(h.residents*.08))):h.residents>=125?7:h.residents>=100?4:VOLUNTEER_RULES.partyAdults);
  if(adults.length<VOLUNTEER_RULES.minAdults)return undefined;
  const hall=g.state.buildings.find(b=>b.id===h.hall)!,members=withKids(g,adults);
  return newParty(g,hall,'land',members,`${h.name}: ${h.residents} residents. ${h.crowded?"Crowded homes.":"Families seek new land."} ${names(g,adults.map(u=>u.id))} (${members.length} people) ask leave to found a hearth.`,undefined,quiet);
@@ -303,9 +322,7 @@ export function offerExileParty(g:Game,force=false):VolunteerParty|undefined{
  const homes=new Map<number,number>();for(const x of faction)if(x.homeHall!==undefined)homes.set(x.homeHall,(homes.get(x.homeHall)??0)+1);
  const hallId=[...homes].sort((a,b)=>b[1]-a[1]||a[0]-b[0])[0]?.[0],hall=g.state.buildings.find(b=>b.id===hallId&&b.type==='townhall');if(!hall)return undefined;
  const share=total>0?faction.length/total:0;
- const p=newParty(g,hall,'exile',withKids(g,faction),`Unrest is at ${u.stage} (${u.value}). The discontented, led by ${names(g,faction.slice(0,3).map(x=>x.id))}, offer to leave and found a hearth: about ${exileRelief(u.value,share)} points of unrest would go with them.`,share);
- const offers=(st.offers??[]).filter(o=>o.hall!==-1);offers.push({hall:-1,at:now});st.offers=offers.slice(-INCENTIVE_LIMITS.offers);
- return p;
+ return newParty(g,hall,'exile',withKids(g,faction),`Unrest is at ${u.stage} (${u.value}). The discontented, led by ${names(g,faction.slice(0,3).map(x=>x.id))}, offer to leave and found a hearth: about ${exileRelief(u.value,share)} points of unrest would go with them.`,share);
 }
 function addShift(g:Game,value:number,fade:number,cause:string){
  const st=g.state.settlements!;(st.unrestShifts??=[]).push({team:0,value,at:g.state.time,fade,cause});
@@ -431,7 +448,7 @@ export function answerPartyOption(g:Game,optionId:string):PartyResult|undefined{
 }
 /** Expansion focus uses the same named adults, sites, cost and cooldowns. */
 export function offerExpansionParty(g:Game,h:HallHearth):PartyResult|undefined{
- if(h.capacity<=0||h.residents<h.capacity*.8&&h.residents<VOLUNTEER_RULES.largeTownThreshold)return;
+ if(h.capacity<=0||h.residents<expansionThreshold(h.capacity))return;
  const p=offerLandParty(g,{...h,crowded:true},false,true);
  if(p)return answerParty(g,p.id,'found-town');
 }
