@@ -40,7 +40,7 @@ export function FoodStoreReadout({stock,items,experience}:{stock:FoodStock;items
   ...rawKinds.map(kind=>({name:FOOD_NAMES[kind],amount:stock.foodLots?.[kind]??0})),
   ...fieldStock.map(([kind,name])=>({name,amount:items?.[kind]??0})),
  ].filter(row=>row.amount>=1);
- return <>
+ return <div className="food-stores">
   <p className="mt-1 flex items-center gap-3 tabular-nums" title="Ready to eat · all pantry stock"><span className="inline-flex items-center gap-1"><Wheat className="size-4" aria-label="Ready to eat"/>{Math.floor(readyFoodStock(stock))} ready</span><span className="inline-flex items-center gap-1"><Package className="size-4" aria-label="Pantry"/>{Math.floor(stored)} stored</span></p>
   {experience?.tasted&&<p title="Enjoyment of meals eaten. Food mood slightly raises village appeal." aria-label="Meal enjoyment">Taste {experience.taste.toFixed(1)}/10 · Mood {experience.mood>=0?'+':''}{Math.round(experience.mood*100)}%</p>}
   {ready.length>0&&<dl aria-label="Ready to eat">{ready.map(({name,amount})=><div key={name}><dt>{name}</dt><dd>{Math.floor(amount)}</dd></div>)}</dl>}
@@ -48,5 +48,5 @@ export function FoodStoreReadout({stock,items,experience}:{stock:FoodStock;items
    <strong className="mt-2 block" title="Villagers turn to raw rations when ready food runs out. Raw meat and fish can cause illness.">To process</strong>
    <dl aria-label="Food for processing">{processing.map(({name,amount})=><div key={name}><dt>{name}</dt><dd>{Math.floor(amount)}</dd></div>)}</dl>
   </>}
- </>;
+ </div>;
 }

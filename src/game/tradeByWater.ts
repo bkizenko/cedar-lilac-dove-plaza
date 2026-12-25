@@ -119,7 +119,7 @@ export function shareAmongShips(g:Game,o:TradeOffer,hall:Building|undefined):Tra
  if(parts.length<2)return[];
  const all={give:o.give.amount,get:o.get.amount,fair:o.fairGet,volume:o.volume,need:o.needAmount},out:TradeOffer[]=[],convoy=o.id;let give=all.give,get=all.get;
  for(const p of parts.slice(1)){const f=p.room/room,a=Math.floor(all.give*f),b=Math.floor(all.get*f);if(a<TRADE_GOODS[o.give.kind].lot||b<TRADE_GOODS[o.get.kind].lot)continue;give-=a;get-=b;
-  out.push({...o,id:g.id(),give:{kind:o.give.kind,amount:a},get:{kind:o.get.kind,amount:b},quoted:{giveAmount:a,getAmount:b},fairGet:all.fair*f,volume:all.volume*f,needAmount:Math.max(1,Math.round(all.need*f)),carriers:[],escorts:[],ready:[],lines:[],hall:{...o.hall},water:{...p.trip!,convoy}});}
+  out.push({...o,id:g.id(),give:{kind:o.give.kind,amount:a,...(o.give.dish?{dish:o.give.dish}:{})},get:{kind:o.get.kind,amount:b,...(o.get.dish?{dish:o.get.dish}:{})},quoted:{giveAmount:a,getAmount:b},fairGet:all.fair*f,volume:all.volume*f,needAmount:Math.max(1,Math.round(all.need*f)),carriers:[],escorts:[],ready:[],lines:[],hall:{...o.hall},water:{...p.trip!,convoy}});}
  if(!out.length)return[];
  o.give.amount=give;o.get.amount=get;o.quoted={giveAmount:give,getAmount:get};const f=give/all.give;o.fairGet*=f;o.volume*=f;w.convoy=convoy;return out;
 }

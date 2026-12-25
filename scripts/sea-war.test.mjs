@@ -88,3 +88,16 @@ test('sea-hand: the player picks ships by their crews; they keep a line, attack 
  for(const x of [a,b])if(x.hp>0)delete x.war;const shore={x:-60,z:-14};for(let z=-8;z>-30;z--)if(g.walkable(shore.x,z)&&g.height(shore.x,z)>g.waterAt(shore.x,z)+.4){shore.z=z;break;}
  for(const u of g.state.units)u.selected=u.boat?.id===a.id;g.issueMove(shore.x,shore.z);assert.equal(a.war?.kind,'land',JSON.stringify(shore));assert.ok(run(g,240,()=>g.state.units.filter(u=>u.team===0&&u.hp>0&&u.selected&&!u.boat).length>=3),'ashore '+JSON.stringify([a.x,a.z,a.war,shore,g.state.units.filter(u=>u.selected).map(u=>[u.hp|0,u.x|0,u.z|0,u.boat?.phase,u.order,u.workReason])]));
 });
+
+test('sea-campaign: a declared war with no dry way sends one host over in the ships; it gathers on the beach, marches as one and storms',{timeout:300000},async()=>{
+ const {tickRivalInvasion}=await import('../src/game/rivalInvasion.ts');void tickRivalInvasion;
+ const g=sea();declareSocietyHostility(g,1,2);ship(g,'longship',1,0,-3,0);const hall=g.state.buildings.find(b=>b.team===2&&b.type==='townhall'),host=[];
+ for(let i=0;i<14;i++){const u=g.spawnUnit('spearman',8+i,-20,1);u.militia=true;u.order='hold';host.push(u);}
+ const way=seaWay(g,1,hall),gone=embarkHost(g,host,way);assert.ok(gone.length>=10);const now=g.state.time,home={...g.campOf(1)};
+ g.state.rivalInvasion={version:1,campaigns:[{id:g.id(),team:1,target:2,hallId:hall.id,x:hall.x,z:hall.z,phase:'marching',since:now,createdAt:now,reason:'grievance',armyIds:gone.map(u=>u.id),initialArmy:gone.length}]};
+ const c=()=>g.state.rivalInvasion.campaigns[0];run(g,3);assert.equal(c().phase,'marching');assert.equal(c().shore,undefined,'at sea nobody orders them about');assert.ok(gone.every(u=>u.boat),'all keep their seats');
+ assert.ok(run(g,220,()=>!!c().shore),'landed');assert.ok(Math.hypot(c().shore.x-home.x,c().shore.z-home.z)>20&&c().shore.z>0,JSON.stringify(c().shore));assert.ok(gone.filter(u=>u.hp>0).every(u=>u.host===c().id));
+ decodeGame(JSON.parse(JSON.stringify(encodeGame(g))));
+ const foe=g.isFoe.bind(g);g.isFoe=(a,b)=>a>0&&b>0&&a!==b&&a+b===3||foe(a,b); // the rulers may not call it off half way
+ assert.ok(run(g,300,()=>(c().stage==='halt'||c().stage==='storm'||c().phase==='siege')),c().stage+' '+c().phase+' '+(c().outcome??''));assert.ok(gone.filter(u=>u.hp>0&&!u.boat).length>=6,'they did not run back to the ships');
+});

@@ -63,7 +63,7 @@ export const SETTINGS_RULES={
  /** with an explicit graphics tier and trees on Auto, trees follow the tier (Low is cheaper than before, Medium is the Balanced middle tier (step 3, the same as Auto) so it sits between a sparse Low and a High that an 8 GB M1 cannot hold, High is as before; step 4 'Rich' stays selectable) */
  treesForGraphics:{low:2,med:3,high:5} as Record<GraphicsQuality,TreeStep>,
  /** Auto eases only when the mean frame time stays over `budgetMs` for `overSeconds`. 40 ms = 25 fps: slower than that for six seconds is not a hiccup. */
- budgetMs:40,overSeconds:6,hitchMs:250,consecutiveHitches:3,
+ budgetMs:40,/** the same, when the picture is late although our own code was done in `chipWorkMs` and the resolution is at its lowest: 45 pictures a second */chipBudgetMs:22.5,chipWorkMs:12,overSeconds:6,hitchMs:250,consecutiveHitches:3,
  /** after load, a rebuild or any change, frames are not judged for this long (shader compiles, chunk generation, a hidden tab coming back) */
  settleSeconds:10,
 } as const;
@@ -123,7 +123,7 @@ const GQ:readonly GraphicsQuality[]=['low','med','high'];
 export type Apply=(effective:Effective,changed:readonly Knob[])=>void;
 export class GraphicsSettings{
  choices:Choices;effective:Effective;notice:EaseNotice|null=null;
- private storage:StorageLike|null;private apply:Apply;private over=0;private sum=0;private count=0;private longFrames=0;private settle:number=SETTINGS_RULES.settleSeconds;
+ private storage:StorageLike|null;private apply:Apply;private over=0;private work=0;private sharp=false;private sum=0;private count=0;private longFrames=0;private settle:number=SETTINGS_RULES.settleSeconds;
  constructor(apply:Apply,storage:StorageLike|null=defaultStorage(),choices?:Choices){
   this.apply=apply;this.storage=storage;this.choices=choices??loadChoices(storage);this.effective=resolveChoices(this.choices);
  }
@@ -148,7 +148,8 @@ export class GraphicsSettings{
  /** Frames are about to stall for a known reason (world rebuild, load): do not judge them. */
  hold(seconds:number=SETTINGS_RULES.settleSeconds){this.settle=Math.max(this.settle,seconds);this.over=this.sum=this.count=this.longFrames=0;}
  /** Feed one frame gap (ms). Returns the notice when this frame eased something. Never touches an explicit knob. */
- observe(frameMs:number,foreground=true):EaseNotice|null{
+ /** `work`: how long the page itself was busy in this picture. `spent`: the resolution has already been lowered as far as it goes. Then the graphics chip alone is behind, and it is helped sooner. */
+ observe(frameMs:number,foreground=true,work?:number,spent=false):EaseNotice|null{
   if(!foreground||!Number.isFinite(frameMs)||frameMs<=0){this.longFrames=0;return null;}
   // One hitch is ignored, but repeated foreground frames slower than 4 FPS
   // are genuine overload. Do not let one huge gap dominate the mean.
@@ -159,10 +160,10 @@ export class GraphicsSettings{
   const dt=frameMs/1000;
   if(this.settle>0){this.settle=Math.max(0,this.settle-dt);return null;}
   if(!this.adaptive)return null;
-  this.sum+=frameMs;this.count++;this.over+=dt;
+  this.sum+=frameMs;this.count++;this.over+=dt;this.work+=work!==undefined&&Number.isFinite(work)?work:SETTINGS_RULES.budgetMs;if(!spent)this.sharp=true;
   if(this.over<SETTINGS_RULES.overSeconds)return null;
-  const mean=this.sum/Math.max(1,this.count);this.over=this.sum=this.count=0;
-  if(mean<=SETTINGS_RULES.budgetMs)return null;
+  const mean=this.sum/Math.max(1,this.count),chip=!this.sharp&&this.work/Math.max(1,this.count)<SETTINGS_RULES.chipWorkMs;this.over=this.sum=this.count=this.work=0;this.sharp=false;
+  if(mean<=(chip?SETTINGS_RULES.chipBudgetMs:SETTINGS_RULES.budgetMs))return null;
   return this.easeOne(`frames averaged ${Math.round(mean)} ms (${Math.round(1000/mean)} fps) for ${SETTINGS_RULES.overSeconds} s`,'auto');
  }
  private easeOne(reason:string,kind:'auto'|'safety'):EaseNotice|null{

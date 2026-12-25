@@ -29,7 +29,7 @@ export function tickLandings(g:Game){
  if((clocks.get(g.state)??0)>g.state.time)return;clocks.set(g.state,g.state.time+3);
  for(const b of g.state.boats??[]){const w=b.war;if(w?.kind!=='wait'||b.hp<=0)continue;
   const mine=g.state.units.filter(u=>u.hp>0&&u.cameBy===b.id&&u.team===b.team&&!u.prisoner);if(!mine.length){delete b.war;continue;}
-  const fighting=mine.some(u=>!u.boat&&(u.massRaidTarget!==undefined||u.pillage>=0||u.conflictIntent!==undefined||u.target))&&w.until>g.state.time&&mine.length>2;if(fighting)continue;
+  const fighting=mine.some(u=>!u.boat&&(u.host!==undefined||u.massRaidTarget!==undefined||u.pillage>=0||u.conflictIntent!==undefined||u.target))&&w.until>g.state.time&&mine.length>2;if(fighting)continue;
   w.called??=g.state.time;let out=0;
   for(const u of mine){if(u.boat){continue;}out++;u.massRaidTarget=undefined;u.pillage=-1;u.attackDestination=null;u.returnAfterCombat=undefined;u.demobilizing=undefined;u.recalled=undefined;
    if(dist(u,b)<=24)boardRiverboat(g,b.id,[u],b.team,true,24);else if(u.order!=='move'||dist({x:u.tx,z:u.tz},{x:w.lx??b.x,z:w.lz??b.z})>6){u.order='move';u.target=null;u.node=null;u.tx=w.lx??b.x;u.tz=w.lz??b.z;u.workReason='Back to the ships';g.invalidateRoute(u);}}

@@ -88,7 +88,7 @@ export const LADDER_E_GOODS:readonly GoodKind[]=['mercury','cotton','guano','coa
 export const LADDER_F_GOODS:readonly GoodKind[]=['copperWire','dynamo','arcLamp','telegraphSet'];
 export const tradeKindsFor=(g:Game,kinds:readonly GoodKind[]=TRADE_KINDS):GoodKind[]=>(g.state.ladderC===1&&g.state.ladderD===1&&g.state.ladderE===1&&g.state.ladderF===1&&g.state.ladderG===1?[...kinds]:kinds.filter(k=>g.state.ladderF===1||!LADDER_F_GOODS.includes(k)).filter(k=>g.state.ladderG===1||!isFutureGood(k)).filter(k=>(g.state.ladderC===1||!LADDER_C_GOODS.includes(k))&&(g.state.ladderD===1||!LADDER_D_GOODS.includes(k))&&(g.state.ladderE===1||!LADDER_E_GOODS.includes(k)))).filter(k=>(k!=='flint'&&(!isWorkToolId(k)||WORK_TOOLS[k].tier!=='flint'))||age6TradeOn(g));
 const WEAPONS=['spears','bows','blades'],ITEMS=['mercury','cotton','guano','coins','oliveOil','wine','tinOre','tin','bronze','saltLoaf','lead','silver','gold','pitch','heavyRope','sailcloth','saltpetre','sulphur','blueCloth','purpleCloth','marbleSlab','broadcloth','glassPane','ink','coal','coke','pigIron','copperWire','dynamo','arcLamp','telegraphSet','flint',...FUTURE_GOOD_KINDS,'paddedArmor','cordage','basket','pottery','cloth','leather','skinClothes','hideCoat','woolCloth','woolCoat',...WORK_TOOL_IDS];
-export const TRADE_NEEDS_RULES={version:1,reviewSeconds:240,firstReviewSeconds:60,maximumMarketsCounted:3,marketFrequencyGain:.6,baseSpread:.3,spreadPerMarket:.07,minimumSpread:.04,answerDelayBase:15,answerDelayPerMeter:.04,playerAnswerSeconds:600,cooldownSeconds:600,maximumCooldownSeconds:3600,declineScale:.6,loadingSeconds:240,journeySeconds:900,hallMeters:26,maximumOffers:96,maximumObservations:64,maximumCooldowns:128,maximumReceipts:256,minimumHomeAdults:3,maximumCarriers:12,maximumEscorts:3,penHallMeters:40} as const;
+export const TRADE_NEEDS_RULES={version:1,reviewSeconds:240,firstReviewSeconds:60,maximumMarketsCounted:3,marketFrequencyGain:.6,baseSpread:.3,spreadPerMarket:.07,minimumSpread:.04,answerDelayBase:15,answerDelayPerMeter:.04,playerAnswerSeconds:600,cooldownSeconds:600,maximumCooldownSeconds:3600,declineScale:.6,loadingSeconds:240,journeySeconds:900,hallMeters:26,maximumOffers:96,maximumObservations:64,maximumCooldowns:128,maximumReceipts:256,minimumHomeAdults:3,maximumCarriers:12,/** up to this many simply go; for more, carts and beasts further off are fetched first */smallParty:3,maximumEscorts:3,penHallMeters:40} as const;
 
 export type TradeOfferPhase='proposed'|'loading'|'outbound'|'returning'|'aborting'|'complete'|'declined'|'failed';
 export type TradeReceiptStage='loaded'|'paid'|'delivered'|'refunded'|'lost';
@@ -110,7 +110,7 @@ function root(g:Game){return g.state.tradeNeeds??={version:1,teams:[],offers:[],
 function row(g:Game,team:number){const s=root(g);let r=s.teams.find(t=>t.team===team);if(!r){r={team,nextReviewAt:TRADE_NEEDS_RULES.firstReviewSeconds+team*17,proposed:0,accepted:0,declined:0,completed:0,failed:0,mix:{},categories:{},reasons:{}};s.teams.push(r);}return r;}
 function note(g:Game,team:number,reason:string){const r=row(g,team);r.reasons[reason]=(r.reasons[reason]||0)+1;}
 export {receipt as tradeReceipt,abort as abortTrade};
-/** The most of one good a trade may move: a caravan's lot on foot; by water as many holds as the hull can ferry over. */
+/** The most of one good a trade may move: on foot what a full caravan carries; by water as many holds as the hull can ferry over. */
 export const lotCap=(o:{water?:{room:number}},k:GoodKind)=>o.water?holdOf(o.water.room,k)*VOYAGES_MOST:Math.max(TRADE_GOODS[k].maxLot,loadOf(k)*TRADE_NEEDS_RULES.maximumCarriers);
 function receipt(g:Game,o:TradeOffer,stage:TradeReceiptStage,team:number,kind:GoodKind,amount:number,unitId?:number,fairAmount?:number){const s=root(g);s.receipts.push({id:g.id(),offerId:o.id,time:g.state.time,stage,team,kind,amount,unitId,fairAmount});if(s.receipts.length>TRADE_NEEDS_RULES.maximumReceipts)s.receipts.splice(0,s.receipts.length-TRADE_NEEDS_RULES.maximumReceipts);}
 
@@ -219,7 +219,7 @@ export function proposeTradeOffer(g:Game,from:number,to:number,give:GoodKind,get
  const outgoing=root(g).offers.filter(o=>OPEN.includes(o.phase)&&o.from===from);
  if(outgoing.some(o=>o.to===to)||(!player&&outgoing.length>=1+marketCount(g,from)+Math.min(3,routesOf(g,from).length)))return no('already-trading');
  const spread=tradeSpread(g,from,to),wg=tradeWorth(g,from,give),wt=tradeWorth(g,to,get),declines=declineRow(g,from,to,give,get)?.declines??0,scale=Math.pow(TRADE_NEEDS_RULES.declineScale,declines);
- const need=Math.max(1,Math.ceil(Math.min(wantAmount??tradeNeed(g,from,get,to),player||way.water?lotCap(way,get):Math.min(TRADE_GOODS[get].maxLot,lotCap(way,get)))*scale));
+ const need=Math.max(1,Math.ceil(Math.min(wantAmount??tradeNeed(g,from,get,to),player||way.water?lotCap(way,get):TRADE_GOODS[get].maxLot)*scale));
  let giveAmt=Math.ceil(need*wt/wg/(1-spread));const surplus=(player?tradeStock(g,from,give):tradeSurplus(g,from,give))-promisedStock(g,from,give);
  // The player names the amount it offers from what it actually holds; NPCs offer only beyond reserve.
  if(player){if(!Number.isFinite(playerGiveAmount)||playerGiveAmount!<1)return no('invalid');giveAmt=Math.floor(playerGiveAmount!);if(giveAmt>surplus)return no('no-surplus');if(giveAmt>lotCap(way,give))return no('too-large');}
@@ -273,7 +273,8 @@ export function reviewTradeOf(g:Game,team:number):boolean{
  if(partners.some(p=>roadJoins(g,g.campOf(team),g.campOf(p.id))))r.nextReviewAt-=tradeReviewSeconds(g,team)*.3; // a road brings the next caravan sooner
  if(routesOf(g,team).length)r.nextReviewAt-=tradeReviewSeconds(g,team)*.3; // an agreed route is walked regularly
  forgetSheet(g,team);
- const all=partners.flatMap(p=>bargains(g,team,p.id,{},4)).filter(b=>!cooling(g,b.from,b.to,b.give.kind,b.get.kind)&&!learnedBlock(g,b.from,b.to,b.give.kind,b.get.kind)).sort((x,y)=>Math.min(y.gainFrom,y.gainTo)*(y.standing?1.3:1)-Math.min(x.gainFrom,x.gainTo)*(x.standing?1.3:1));
+ const pull=(b:Bargain)=>Math.min(b.gainFrom,b.gainTo)*(b.standing?1.3:1)*(1+.3*portScale(g,b.to)); // a good harbour draws trade
+ const all=partners.flatMap(p=>bargains(g,team,p.id,{},4)).filter(b=>!cooling(g,b.from,b.to,b.give.kind,b.get.kind)&&!learnedBlock(g,b.from,b.to,b.give.kind,b.get.kind)).sort((x,y)=>pull(y)-pull(x));
  for(const b of all.slice(0,8))if(proposeBargain(g,b).ok)return true;
  note(g,team,'no-match');return false;}
 export function reviewTradeNeeds(g:Game){
@@ -360,7 +361,7 @@ function planLandCarriers(g:Game,o:TradeOffer,pool:Unit[],availableAdults:number
   return null;
  }
  const nearby=collect(nearbyLoads);
- if(nearby&&nearby.length<=availableAdults)return nearby;
+ if(nearby&&nearby.length<=Math.min(availableAdults,TRADE_NEEDS_RULES.smallParty))return nearby;
  // Keep ordinary trips in their existing order. A larger trip can use available
  // transport farther from the cache, including when the two legs have different limits.
  const loads=nearbyLoads.concat(pool.slice(limit).map(describe));
@@ -389,7 +390,7 @@ function commit(g:Game,o:TradeOffer){
  if(parts.length){const s=root(g),first=commitOne(g,o);if(first){for(const p of parts)takeBack(o,p);delete o.water?.convoy;return first;}
   for(const p of parts){s.offers.push(p);if(commitOne(g,p)){s.offers.pop();
     // no crew for this one: its share goes with the first ship on a further voyage
-    const a=removeStock(g,o.from,p.give.kind,p.give.amount,false,o.give.dish);if(!a.ok)continue;const b=removeStock(g,o.to,p.get.kind,p.get.amount,false,o.get.dish);if(!b.ok){addStock(g,o.from,p.give.kind,p.give.amount,undefined,undefined,a.foodLots);continue;}
+    const a=removeStock(g,o.from,p.give.kind,p.give.amount,false,p.give.dish);if(!a.ok)continue;const b=removeStock(g,o.to,p.get.kind,p.get.amount,false,p.get.dish);if(!b.ok){addStock(g,o.from,p.give.kind,p.give.amount,undefined,undefined,a.foodLots);continue;}
     takeBack(o,p);mergeLots(o.give,a.foodLots);mergeLots(o.get,b.foodLots);}}
   return'';}
  return commitOne(g,o);}

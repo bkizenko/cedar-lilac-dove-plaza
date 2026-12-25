@@ -5,7 +5,7 @@ import {answerEncounter,contactActions,performContactAction,contactApproachStatu
 import {leaderDialogue,chooseLeaderDialogue,voiceOf,leaderScreenView,moodFromRelation,faceForExpression,type LeaderAction,type LeaderActionId,type LeaderMood,type LeaderReaction,type LeaderTopic} from '@/game/leaderDialogue';
 import {societyRelation} from '@/game/societyRelations';
 import {knownDiplomaticRelation,COMPACT_RULES} from '@/game/diplomaticKnowledge';
-import {ceasefireEligible,peaceIssue,PEACE_TERMS} from '@/game/peace';
+import {ceasefireEligible} from '@/game/peace';
 import {knownSettlement} from '@/game/barter';
 import {diplomaticVoice} from '@/game/diplomaticVoice';
 import {rulersOf} from '@/game/rulersState';
@@ -84,8 +84,7 @@ export function courtModel(engine:Engine,n:CourtNeighbour):LeaderScreenModel{
  actions.push({id:'talk',available:true,label:'Ask how things stand'});handlers.talk=()=>({ok:true,text:!rel.known?v.relations.unknown:v.relations.known(!!rel.stale,rel.hostile?'hostile':rel.ally?'ally':'peace',rel.compactUntil>g.state.time)});
  if(n.peace?.incoming){actions.push({id:'accept-peace',available:true,label:`Accept: ${n.peace.incoming.label}`,hint:`Expires in ${n.peace.incoming.expiresIn}s`});handlers['accept-peace']=()=>dispatchText(engine,{kind:'accept-peace',team});
   actions.push({id:'decline-peace',available:true});handlers['decline-peace']=()=>dispatchText(engine,{kind:'decline-peace',team});}
- if(hostile){actions.push({id:'peace',available:!!n.peace?.canOffer,reason:n.peace?.sent?'A messenger is already on the way':'They must be known to you first',hint:'A messenger carries your offer'});handlers.peace=()=>dispatchText(engine,{kind:'propose-peace',team});
-  const issue=peaceIssue(g,team,'tribute');actions.push({id:'tribute',available:!issue&&!n.peace?.sent,reason:issue??'A messenger is already on the way',label:`Demand ${PEACE_TERMS.tribute.toLowerCase()} as the price of peace`});handlers.tribute=()=>dispatchText(engine,{kind:'propose-peace',team,term:'tribute'});}
+ if(hostile){actions.push({id:'peace',available:!!n.peace?.canOffer,reason:n.peace?.sent?'A messenger is already on the way':'They must be known to you first',hint:'What it would cost, and whom'});handlers.peace=()=>{engine.openPeace(team);return {ok:true,close:true};};}
  else if(t?.alive&&ceasefireEligible(g,team)){actions.push({id:'peace',available:!envoy('peace'),reason:'A messenger is already on the way',label:'Offer a ceasefire',hint:'No raids either way for ten minutes'});handlers.peace=()=>dispatchText(engine,{kind:'propose-peace',team});}
  if(!hostile){actions.push({id:'trade',available:known,reason:'Find their settlement first'});handlers.trade=()=>({ok:true,panel:'trade'});}
  actions.push({id:'gift',available:known&&food>=30,reason:!known?'Find their settlement first':'Needs 30 food',label:'Send a gift · 30 food'});handlers.gift=delegate('gift','A carrier sets out with the gift.');

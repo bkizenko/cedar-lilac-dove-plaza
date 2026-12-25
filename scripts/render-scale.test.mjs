@@ -27,3 +27,8 @@ test('resolution comes back after a calm spell, and a failed restore waits twice
  assert.deepEqual(frames(16.7,calm),[],'no second try after the first hold');
  assert.deepEqual(frames(16.7,calm),[1],'second try after double the hold');
 });
+
+test('a picture kept waiting by our own code keeps its sharpness; one kept waiting by the graphics chip gives some up',()=>{
+ const run=(work)=>{const g=new RenderScaleGovernor();g.rest(0);for(let i=0;i<R.windowFrames*4;i++)g.observe(33.3,true,work);return g.scale;};
+ assert.equal(run(24),1);assert.ok(run(5)<1);assert.ok(run(undefined)<1);
+});

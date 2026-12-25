@@ -1,5 +1,6 @@
 import type {Game} from './sim';
 import type {Unit} from './types';
+import {bandHooks} from './bands/hooks';
 import {difficulty} from './difficulty';
 import {raidReadiness,seaRaidStrength} from './raiders';
 import {lifeEvent} from './communities';
@@ -134,7 +135,7 @@ export function landParty(g:Game,p:Party):Unit[]{
  for(let i=0;i<count;i++){
   const a=i*2.399963,offset={x:landing.x+Math.cos(a)*Math.sqrt(i),z:landing.z+Math.sin(a)*Math.sqrt(i)};
   const u=g.spawnUnit(profile.style==='trade'&&!p.errand?'worker':mounted&&!sea&&i%3===1?'cavalry':i%5===4?'archer':'spearman',offset.x,offset.z,3);
-  const shore=g.walkable(u.x,u.z)&&g.workBoard.connected(g,objective.x,objective.z,u.x,u.z)?{x:u.x,z:u.z}:{...landing};
+  const shore=g.walkable(u.x,u.z)&&g.workBoard.connected(g,landing.x,landing.z,u.x,u.z)?{x:u.x,z:u.z}:{...landing};
   if(profile.style==='conquest'&&p.full)u.conflictIntent='occupy';
   if(!talk)u.combatXP=(RAIDER_XP[profile.style]??24)+(p.xp??0); // this is what they do for a living
   u.frontierArrival={origin:{...origin},landing:shore,sea,phase:sea?'approach':'raid',clan,...(p.name?{name:p.name}:{}),...(p.errand?{errand:p.errand}:{}),...(p.route.length?{route:p.route.map(q=>({...q})),leg:0}:{})};
@@ -170,23 +171,17 @@ function stepAshore(g:Game,u:Unit,a:FrontierArrival,r:NonNullable<Unit['seaRaid'
  u.order=peacefulFrontierVisitor(u)||r.plan?.intent==='scout'||r.plan?.intent==='loot'?'move':'attackmove';r.thinkAt=g.state.time;if(!a.ambush)r.departAt=g.state.time+Math.max(frontierClan(u).duration,dist(u,{x:r.goalX,z:r.goalZ})/.9+180);u.tx=r.goalX;u.tz=r.goalZ;u.workReason=arrivalName(u)+(peacefulFrontierVisitor(u)?' · visiting the hall':' · advancing inland');
 }
 function arrivalWords(u:Unit,ships:number,n:number){const sail=ships===1?'a ship':`${ships} ships`;return peacefulFrontierVisitor(u)?`${arrivalName(u)}: ${sail} in sight, coming in peace`:`${arrivalName(u)}: ${sail} with ${n} raiders in sight`;}
-/** What the band itself does when its people talk at a hall or come home (src/game/bands); nothing for a party without a band. */
-type BandHooks={errand:(g:Game,u:Unit,dt:number)=>boolean;home:(g:Game,gone:Unit[])=>void};
-// `var` and a function on purpose: bands/life.ts may be read before this file when a screen is loaded first, and both exist by then.
-// eslint-disable-next-line no-var
-var bandHooks:BandHooks|undefined;
-export function useBandHooks(h:BandHooks){bandHooks=h;}
 const SAIL=3;
 /** Those they lead away sit in the same boat. */
 function carryCaptive(g:Game,u:Unit){const c=u.escortId===undefined?undefined:g.state.units.find(p=>p.id===u.escortId&&p.hp>0&&p.prisoner?.guardId===u.id);if(!c)return;c.x=u.x+.7;c.z=u.z+.7;c.y=u.y;c.vx=c.vz=0;c.order='hold';c.target=null;c.workReason='Carried off by raiders';}
-const captiveBehind=(g:Game,u:Unit)=>u.escortId!==undefined&&g.state.units.some(p=>p.id===u.escortId&&p.hp>0&&p.prisoner?.guardId===u.id&&p.prisoner.phase==='escorting'&&dist(p,u)>7&&dist(p,u)<40);
+export const captiveBehind=(g:Game,u:Unit)=>u.escortId!==undefined&&g.state.units.some(p=>p.id===u.escortId&&p.hp>0&&p.prisoner?.guardId===u.id&&p.prisoner.phase==='escorting'&&dist(p,u)>7&&dist(p,u)<40);
 export function frontierArrivalAI(g:Game,u:Unit,dt:number){
  const a=u.frontierArrival,r=u.seaRaid;if(!a||!r||u.prisoner)return false;
  if(a.phase==='raid'&&r.phase==='retreat'&&dist(u,a.landing)<5&&!captiveBehind(g,u)){a.phase='depart';if(a.route)a.leg=a.route.length;if(a.sea&&a.ship===undefined)u.haulage='canoe';}
  if(a.ship!==undefined&&a.phase!=='raid'){const at=passageAI(g,u,dt,{tell:(ships,n)=>arrivalWords(u,ships,n),ashore:()=>stepAshore(g,u,a,r)});if(a.phase==='depart')carryCaptive(g,u);if(at){if((a.phase as string)==='gone')finishRaidPlan(g,u,'returned');return true;}if(!u.frontierArrival)return false;}
  if(a.phase==='raid'){
   if(!peacefulFrontierVisitor(u))return false;
-  if(a.errand&&r.phase==='raid'&&bandHooks?.errand(g,u,dt))return true;
+  if(a.errand&&r.phase==='raid'&&bandHooks.errand?.(g,u,dt))return true;
   if(a.errand){r.phase='retreat';u.target=null;u.order='move';u.tx=a.landing.x;u.tz=a.landing.z;u.workReason='Going home';g.steer(u,dt);return true;}
   // Traders are not attackers. They physically reach the hall with imported
   // timber, exchange only against a comfortable food reserve, then depart.
@@ -222,6 +217,6 @@ export function frontierArrivalAI(g:Game,u:Unit,dt:number){
 export function removeDepartedFrontierRaiders(g:Game){
  clearRaidFleet(g);
  const gone=g.state.units.filter(u=>u.frontierArrival?.phase==='gone');if(!gone.length)return;
- bandHooks?.home(g,gone);
+ bandHooks.home?.(g,gone);
  g.state.units=g.state.units.filter(u=>u.frontierArrival?.phase!=='gone');
 }

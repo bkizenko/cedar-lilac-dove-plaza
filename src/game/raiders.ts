@@ -2,7 +2,7 @@ import {gathering} from './raiderMob';
 import {raiderOccupationAI,raiderGarrison} from './raiderOccupation';
 import {ambushAI,robCarrier} from './bands/road';
 import {campMayRaid} from './bands/campWord';
-import {arrivalName,frontierClan,peacefulFrontierVisitor} from './frontierRaids';
+import {arrivalName,captiveBehind,frontierClan,peacefulFrontierVisitor} from './frontierRaids';
 import {withdrawCarriedFood,setCarriedFood,receiveCarriedFood} from './tradeFood';
 import{campInspectionRange,campRaidGrace,finiteCampGuardAI,campTripAI,beginCampTrip,campGuardsAtHome,FINITE_CAMP_RULES}from'./finiteCamp';
 import{limitedRaidAI,observeRaidIntent,RAID_INTENT_RULES,raidThreateningDefender}from'./raidIntent';
@@ -386,6 +386,8 @@ export function seaRaidAI(g:Game,u:Unit,dt:number){
  const met=raidMet(g,u,defenders),band=met?g.state.units.filter(v=>v.team===u.team&&v.hp>v.maxHp*.35&&v.seaRaid?.phase==='raid'&&Math.hypot(v.x-u.x,v.z-u.z)<60).length:allies.length;
  const withdrawal=u.hp<u.maxHp*.32?'Withdrawing: serious injury':
   met&&(!committedAttack?defenders.length>band*(.5+(clan?.courage??2))+1:alliesHealthy<2&&defenders.length>5)?`Withdrawing: ${defenders.length} nearby defenders overwhelm ${band} raiders`:
+  // Nobody dies for a sack of grain: a band that has lost a good part of its people goes, with or without goods.
+  met&&u.raiderBand!==undefined&&raid.plan&&raid.plan.intent!=='annihilation'&&u.conflictIntent!=='occupy'&&raid.plan.initialBand>=3&&band<raid.plan.initialBand*(committedAttack?.5:.7)?'Withdrawing: too many have fallen':
   // A raid is a blow and away. Only those who came to stay fight on.
   met&&u.conflictIntent!=='occupy'&&raid.plan?.intent!=='annihilation'&&g.state.time-(firstBlow.get(u)??g.state.time)>=STRIKE_SECONDS?'Leaving: struck and away':
   g.state.time>raid.departAt?'Withdrawing: outward journey deadline reached':
@@ -404,6 +406,7 @@ export function seaRaidAI(g:Game,u:Unit,dt:number){
    if(!u.frontierArrival&&g.state.time>=raid.thinkAt){raid.thinkAt=g.state.time+SEA_RAIDER_RETURN_RULES.retrySeconds;beginSeaRaiderReturn(g,u);}
    return true;
   }
+  if(u.frontierArrival&&captiveBehind(g,u)){u.order='hold';u.workReason='Dragging a captive along';return true;}
   u.workReason=u.carry?'Withdrawing to shore with stolen supplies':'Withdrawing from the raid';
   // A newly closed perimeter can block withdrawal. Break an accessible barrier.
   if(u.stuckT>3){const wall=g.state.buildings.filter(b=>b.hp>0&&!b.plannedCost&&g.isFoe(u.team,b.team)&&['gate','palisade','stonewall'].includes(b.type)&&!(b.type==='gate'&&b.gateOpen)&&Math.hypot(b.x-u.x,b.z-u.z)<65).sort((a,b)=>a.hp-b.hp+Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z)).find(b=>!!g.interactionSpot(u,b));if(wall){u.target=wall;u.order='attack';g.combatAI(u,dt);return true;}}

@@ -13,7 +13,7 @@ export function bandCard(g:Game,b:RaiderBand):BandCard{
  const paid=(d?.until??0)>g.state.time,held=(b.captives??[]).filter(c=>c.team===0).length,job=b.jobs.find(j=>j.by===0&&!j.done&&j.until>g.state.time);
  return{id:b.id,name:b.name,chief:b.chief.name,nature:temper(b),about:Math.max(5,Math.round(n/5)*5),place:camp?'camped near here':'from beyond the map',...(camp?{camp:camp.id}:{}),
   news:d?.broke!==undefined&&g.state.time-d.broke<year*2?'Took our pay and came all the same':paid?'Paid to stay away':job?`Hired against ${job.foe!==undefined?bandsOf(g).find(x=>x.id===job.foe)?.name??'another band':g.tribe(job.against)?.name}`:last?last.lost>=3?'We beat them off':last.got>0?'They robbed us':'They have looked at us':other?`They raid ${g.tribe(other.team)?.name}`:'We know of them',
-  ...(paid?{peace:Math.min(1,(d!.until-g.state.time)/year)}:{}),...(b.raid?{busy:o&&b.raid.team===0?'Their people are on the way to us':'Out on the road'}:{}),
+  ...(paid?{peace:Math.min(1,(d!.until-g.state.time)/year)}:{}),...(b.raid?{busy:o&&b.raid.team===0?o.done?'Their people are on the way home':'Their people are on the way to us':'Out on the road'}:{}),
   ...(o?.demand&&b.raid!.team===0&&o.answer===undefined&&!o.done&&(o.waited??0)>0?{demand:{price:o.price,pay:o.pay}}:{}),held,
   stay:askingPrice(g,b,0,'stay'),land:askingPrice(g,b,0,'land'),...(held?{ransom:askingPrice(g,b,0,'ransom')}:{}),
   hire:g.state.tribes.filter(t=>t?.alive&&t.id!==0&&t.id!==3&&!t.ally&&knownSettlement(g,t.id)).map(t=>({team:t.id,name:t.name,ask:askingPrice(g,b,0,'hire',t.id)})),

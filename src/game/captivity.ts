@@ -125,7 +125,7 @@ export const prisonerIndependentNeeds=(u:Unit)=>!!(u as PrisonerUnit).prisoner&&
 const armedPrisonerGuard=(g:Game,u:Unit,team:number)=>u.team===team&&u.hp>0&&!isRouted(u)&&!isDependent(g,u)&&!(u as PrisonerUnit).prisoner&&u.enslavedFrom===undefined&&(u.militia||!['worker','leader'].includes(u.type));
 function guardLoad(g:Game,id:number){return g.state.units.filter(u=>u.hp>0&&(u as PrisonerUnit).prisoner?.phase!=='released'&&(u as PrisonerUnit).prisoner?.guardId===id).length;}
 /** The assigned guard protects custody only while actually present and eligible. */
-export function presentPrisonerGuard(g:Game,u:PrisonerUnit){const p=u.prisoner;if(!p||p.phase==='released')return undefined;return g.state.units.find(guard=>guard.id===p.guardId&&armedPrisonerGuard(g,guard,p.captorTeam)&&!guard.emergency&&Math.hypot(guard.x-u.x,guard.z-u.z)<=18&&g.workBoard.connected(g,guard.x,guard.z,u.x,u.z));}
+export function presentPrisonerGuard(g:Game,u:PrisonerUnit){const p=u.prisoner;if(!p||p.phase==='released')return undefined;return g.state.units.find(guard=>guard.id===p.guardId&&armedPrisonerGuard(g,guard,p.captorTeam)&&!guard.emergency&&Math.hypot(guard.x-u.x,guard.z-u.z)<=18&&(guard.frontierArrival?.phase==='depart'||g.workBoard.connected(g,guard.x,guard.z,u.x,u.z)));}
 /** Called only after the surrender decision, with nearby actual captors. */
 /** An armed trader or escort that is outnumbered yields without a fight 95 times in 100; the same 5 in 100 always fight (fixed per person, no dice per tick). */
 export function escortYieldsWhenOutnumbered(u:{id:number}):boolean{return (Math.imul(u.id,2654435761)>>>0)%100<95;}
@@ -231,6 +231,8 @@ export function prisonerAI(g:Game,person:Unit,dt:number){
  }
  p.unguardedSeconds=0;recordConflict(g,'guard_seconds',p.captorTeam,Math.max(0,dt),{actorId:guard.id,targetId:u.id});
  if(p.phase==='custody'){u.order='hold';u.node=null;u.target=null;u.job=null;u.jobLock=false;u.workReason='Prisoner in guarded custody — no labor assigned';return true;}
+ // Taken by people who came over the edge of the map: led along behind them, down to their boat.
+ if(guard.frontierArrival){if(guard.frontierArrival.phase!=='depart'&&Math.hypot(guard.x-u.x,guard.z-u.z)>2.2){u.tx=guard.x;u.tz=guard.z;u.order='return';g.steer(u,dt);}else u.order='hold';u.workReason='Led away by raiders';return true;}
  const drop=g.nearestDrop(u.x,u.z,p.captorTeam),spot=drop?supplyApproach(g,u,drop):null;
  if(!drop||!spot){u.order='hold';u.workReason='Prisoner waiting for a reachable custody site';return true;}
  if(supplyReached(g,u,drop,spot)){p.phase='custody';noteRaidDefenseResidentDelivered(g,u);u.order='hold';u.node=null;u.target=null;recordConflict(g,'prisoner_custody',p.captorTeam,1,{actorId:u.id});return true;}
