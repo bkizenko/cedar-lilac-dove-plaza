@@ -3,7 +3,8 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {Game} from '../src/game/sim.ts';import {FULL_HEARTHWILD_FLAGS} from '../src/game/startOptions.ts';
 import {openWay,throughway,WALL_TYPES} from '../src/game/wallRing.ts';import {endurance} from '../src/game/people.ts';import {tickGates} from '../src/game/fortifications.ts';
-const flat=()=>{const g=new Game();g.reset(7,16,{preset:'plains',size:560,difficulty:'normal',...FULL_HEARTHWILD_FLAGS});g.enterIsland();const s=g.state;s.units=[];s.buildings=[];s.trees=[];s.stones=[];s.forage=[];g.height=()=>5;g.travelHeight=()=>5;g.waterAt=()=>-9;g.vision.fill(2);s.walkDirty=true;return g;};
+const g0=new Game();g0.reset(7,21,{preset:'continents',size:1040,difficulty:'normal',...FULL_HEARTHWILD_FLAGS});g0.enterIsland();
+const flat=()=>{const g=g0,s=g.state;s.units=[];s.buildings=[];s.trees=[];s.stones=[];s.forage=[];g.height=()=>5;g.travelHeight=()=>5;g.waterAt=()=>-9;g.vision.fill(2);s.walkDirty=true;return g;};
 /** an L-shaped line of 4 m cells round (0,0): it has corners that look inward */
 function line(){const out=[];const go=(x,z,dx,dz,n)=>{for(let i=0;i<n;i++)out.push({x:x+dx*4*i,z:z+dz*4*i,k:'w'});};go(-16,-16,1,0,5);go(4,-16,0,1,2);go(4,-8,1,0,3);go(16,-8,0,1,6);go(16,16,-1,0,8);go(-16,16,0,-1,8);return out;}
 test('a gate belongs on a straight stretch, never on a corner',()=>{
