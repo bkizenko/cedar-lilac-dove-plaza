@@ -1,0 +1,340 @@
+typecheck	ok
+health-risk.test.mjs	ok	# pass 5
+pop1.test.mjs	FAILED
+pop1.test.mjs	not ok 2 - POP1: the 300 s birth reserve opens only in shared-routes worlds holding twice the family food floor
+pop1.test.mjs	  ---
+pop1.test.mjs	  duration_ms: 1337.541753
+pop1.test.mjs	  type: 'test'
+pop1.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/pop1.test.mjs:24:1'
+pop1.test.mjs	  failureType: 'testCodeFailure'
+pop1.test.mjs	  error: |-
+pop1.test.mjs	    under twice the floor
+pop1.test.mjs	    
+pop1.test.mjs	    true !== false
+pop1.test.mjs	    
+pop1.test.mjs	  code: 'ERR_ASSERTION'
+pop1.test.mjs	  name: 'AssertionError'
+pop1.test.mjs	  expected: false
+pop1.test.mjs	  actual: true
+pop1.test.mjs	--
+pop1.test.mjs	not ok 4 - POP1: a grown Auto village keeps laying fields past 14 while its fields cover less than a year of eating; default worlds keep their cap
+pop1.test.mjs	  ---
+pop1.test.mjs	  duration_ms: 594.793545
+pop1.test.mjs	  type: 'test'
+pop1.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/pop1.test.mjs:40:1'
+pop1.test.mjs	  failureType: 'testCodeFailure'
+pop1.test.mjs	  error: '60 people on 14 fields: a fifteenth is laid'
+pop1.test.mjs	  code: 'ERR_ASSERTION'
+pop1.test.mjs	  name: 'AssertionError'
+pop1.test.mjs	  expected: true
+pop1.test.mjs	  actual: false
+pop1.test.mjs	  operator: '=='
+pop1.test.mjs	  stack: |-
+pop1.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/pop1.test.mjs:49:9)
+pop1.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+fam5-safeguards.test.mjs	ok	# pass 9
+settlements-hearth-cap.test.mjs	ok	# pass 5
+settlement-demographics.test.mjs	ok	# pass 5
+rival-competence.test.mjs	ok	# pass 11
+community-residency.test.mjs	ok	# pass 1
+settlements-volunteers.test.mjs	ok	# pass 6
+breakaway-ownership-safety.test.mjs	ok	# pass 3
+rival-growth.test.mjs	FAILED
+rival-growth.test.mjs	not ok 8 - a short sowing crew pulls hands to unsown fields in spring, and stops once about half the adults are sowing
+rival-growth.test.mjs	  ---
+rival-growth.test.mjs	  duration_ms: 1994.423376
+rival-growth.test.mjs	  type: 'test'
+rival-growth.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/rival-growth.test.mjs:125:1'
+rival-growth.test.mjs	  failureType: 'testCodeFailure'
+rival-growth.test.mjs	  error: |-
+rival-growth.test.mjs	    half the adults are on it
+rival-growth.test.mjs	    
+rival-growth.test.mjs	    true !== false
+rival-growth.test.mjs	    
+rival-growth.test.mjs	  code: 'ERR_ASSERTION'
+rival-growth.test.mjs	  name: 'AssertionError'
+rival-growth.test.mjs	  expected: false
+rival-growth.test.mjs	  actual: true
+trade2-migrants.test.mjs	ok	# pass 6
+rulers-orphans.test.mjs	ok	# pass 2
+outpost-towns.test.mjs	ok	# pass 7
+foragers.test.mjs	ok	# pass 16
+neighbours.test.mjs	ok	# pass 16
+civs-successors.test.mjs	FAILED
+civs-successors.test.mjs	not ok 1 - a collapsing two-hall society: the far hall becomes a successor with a daughter language; conserved
+civs-successors.test.mjs	  ---
+civs-successors.test.mjs	  duration_ms: 13410.873148
+civs-successors.test.mjs	  type: 'test'
+civs-successors.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/civs-successors.test.mjs:20:1'
+civs-successors.test.mjs	  failureType: 'testCodeFailure'
+civs-successors.test.mjs	  error: |-
+civs-successors.test.mjs	    {"successors":[],"refused":[3130],"scattered":[]}
+civs-successors.test.mjs	    
+civs-successors.test.mjs	    0 !== 1
+civs-successors.test.mjs	    
+civs-successors.test.mjs	  code: 'ERR_ASSERTION'
+civs-successors.test.mjs	  name: 'AssertionError'
+civs-successors.test.mjs	  expected: 1
+civs-successors.test.mjs	  actual: 0
+save-always-opens.test.mjs	ok	# pass 15
+grazing.test.mjs	ok	# pass 5
+civs-cap.test.mjs	ok	# pass 2
+pen-policy.test.mjs	ok	# pass 7
+husbandry.test.mjs	FAILED
+husbandry.test.mjs	not ok 1 - a handler reserves real feed and a wild goat, tames it, leads it home and becomes its keeper
+husbandry.test.mjs	  ---
+husbandry.test.mjs	  duration_ms: 1518.594104
+husbandry.test.mjs	  type: 'test'
+husbandry.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/husbandry.test.mjs:16:1'
+husbandry.test.mjs	  failureType: 'testCodeFailure'
+husbandry.test.mjs	  error: "Cannot read properties of undefined (reading 'action')"
+husbandry.test.mjs	  code: 'ERR_TEST_FAILURE'
+husbandry.test.mjs	  name: 'TypeError'
+husbandry.test.mjs	  stack: |-
+husbandry.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/husbandry.test.mjs:21:181)
+husbandry.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+husbandry.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+husbandry.test.mjs	    Test.start (node:internal/test_runner/test:944:17)
+husbandry.test.mjs	    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+husbandry.test.mjs	--
+husbandry.test.mjs	not ok 5 - slaughtering consumes the animal and physically returns finite meat; destroyed pens release survivors once
+husbandry.test.mjs	  ---
+husbandry.test.mjs	  duration_ms: 689.168268
+husbandry.test.mjs	  type: 'test'
+husbandry.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/husbandry.test.mjs:44:1'
+husbandry.test.mjs	  failureType: 'testCodeFailure'
+husbandry.test.mjs	  error: |-
+husbandry.test.mjs	    The expression evaluated to a falsy value:
+husbandry.test.mjs	    
+husbandry.test.mjs	      assert.ok(foodInventory(g.tribe(0)).meat>0)
+husbandry.test.mjs	    
+husbandry.test.mjs	  code: 'ERR_ASSERTION'
+husbandry.test.mjs	  name: 'AssertionError'
+husbandry.test.mjs	  expected: true
+husbandry.test.mjs	  actual: false
+husbandry.test.mjs	--
+husbandry.test.mjs	not ok 6 - priority changes preserve active care and recall pauses paid taming without charging a second time
+husbandry.test.mjs	  ---
+husbandry.test.mjs	  duration_ms: 665.646216
+husbandry.test.mjs	  type: 'test'
+husbandry.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/husbandry.test.mjs:50:1'
+husbandry.test.mjs	  failureType: 'testCodeFailure'
+husbandry.test.mjs	  error: |-
+husbandry.test.mjs	    The expression evaluated to a falsy value:
+husbandry.test.mjs	    
+husbandry.test.mjs	      assert.ok(u.husbandryWork&&!u.husbandryWork.paused)
+husbandry.test.mjs	    
+husbandry.test.mjs	  code: 'ERR_ASSERTION'
+husbandry.test.mjs	  name: 'AssertionError'
+husbandry.test.mjs	  expected: true
+husbandry.test.mjs	  operator: '=='
+husbandry.test.mjs	--
+husbandry.test.mjs	not ok 10 - a pen sends one scout and starts a real capture when the scout spots a reachable goat
+husbandry.test.mjs	  ---
+husbandry.test.mjs	  duration_ms: 735.886895
+husbandry.test.mjs	  type: 'test'
+husbandry.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/husbandry.test.mjs:93:1'
+husbandry.test.mjs	  failureType: 'testCodeFailure'
+husbandry.test.mjs	  error: |-
+husbandry.test.mjs	    Expected values to be strictly equal:
+husbandry.test.mjs	    
+husbandry.test.mjs	    685 !== undefined
+husbandry.test.mjs	    
+husbandry.test.mjs	  code: 'ERR_ASSERTION'
+sheep-wool.test.mjs	FAILED
+sheep-wool.test.mjs	not ok 1 - fresh world sheep are stable finite animals; loading a legacy village never inserts them
+sheep-wool.test.mjs	  ---
+sheep-wool.test.mjs	  duration_ms: 1168.62491
+sheep-wool.test.mjs	  type: 'test'
+sheep-wool.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/sheep-wool.test.mjs:10:1'
+sheep-wool.test.mjs	  failureType: 'testCodeFailure'
+sheep-wool.test.mjs	  error: |-
+sheep-wool.test.mjs	    The expression evaluated to a falsy value:
+sheep-wool.test.mjs	    
+sheep-wool.test.mjs	      assert.ok(before.length>=4&&before.length<=16)
+sheep-wool.test.mjs	    
+sheep-wool.test.mjs	  code: 'ERR_ASSERTION'
+sheep-wool.test.mjs	  name: 'AssertionError'
+sheep-wool.test.mjs	  expected: true
+sheep-wool.test.mjs	  actual: false
+sheep-wool.test.mjs	--
+sheep-wool.test.mjs	not ok 2 - real sheep is paid, captured and led through the pen; sheep cannot become pack goats
+sheep-wool.test.mjs	  ---
+sheep-wool.test.mjs	  duration_ms: 2726.388813
+sheep-wool.test.mjs	  type: 'test'
+sheep-wool.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/sheep-wool.test.mjs:11:1'
+sheep-wool.test.mjs	  failureType: 'testCodeFailure'
+sheep-wool.test.mjs	  error: |-
+sheep-wool.test.mjs	    Expected values to be strictly equal:
+sheep-wool.test.mjs	    
+sheep-wool.test.mjs	    1 !== 0
+sheep-wool.test.mjs	    
+sheep-wool.test.mjs	  code: 'ERR_ASSERTION'
+sheep-wool.test.mjs	  name: 'AssertionError'
+sheep-wool.test.mjs	  expected: 0
+sheep-wool.test.mjs	  actual: 1
+sheep-wool.test.mjs	--
+sheep-wool.test.mjs	not ok 3 - shearing removes finite fleece once, carries it to the cache, and paid wool becomes an owned warm coat through actual simulation
+sheep-wool.test.mjs	  ---
+sheep-wool.test.mjs	  duration_ms: 2527.342025
+sheep-wool.test.mjs	  type: 'test'
+sheep-wool.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/sheep-wool.test.mjs:12:1'
+sheep-wool.test.mjs	  failureType: 'testCodeFailure'
+sheep-wool.test.mjs	  error: |-
+sheep-wool.test.mjs	    Expected values to be strictly equal:
+sheep-wool.test.mjs	    
+sheep-wool.test.mjs	    false !== true
+sheep-wool.test.mjs	    
+sheep-wool.test.mjs	  code: 'ERR_ASSERTION'
+sheep-wool.test.mjs	  name: 'AssertionError'
+sheep-wool.test.mjs	  expected: true
+sheep-wool.test.mjs	  actual: false
+sheep-wool.test.mjs	--
+sheep-wool.test.mjs	not ok 7 - an interrupted real fleece carrier saves its exact parcel and resumes physical delivery without a second clip
+sheep-wool.test.mjs	  ---
+sheep-wool.test.mjs	  duration_ms: 2213.151177
+sheep-wool.test.mjs	  type: 'test'
+sheep-wool.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/sheep-wool.test.mjs:18:1'
+sheep-wool.test.mjs	  failureType: 'testCodeFailure'
+sheep-wool.test.mjs	  error: |-
+sheep-wool.test.mjs	    Expected values to be strictly equal:
+sheep-wool.test.mjs	    + actual - expected
+sheep-wool.test.mjs	    
+sheep-wool.test.mjs	    + 0.0003333333333333334
+sheep-wool.test.mjs	    - 0
+character-rig-layer.test.mjs	ok	# pass 5
+landscape-art.test.mjs	ok	# pass 5
+newborn-husbandry.test.mjs	FAILED
+newborn-husbandry.test.mjs	not ok 3 - horse birth creates distinct biology without inheriting equipment or consumption
+newborn-husbandry.test.mjs	  ---
+newborn-husbandry.test.mjs	  duration_ms: 1500.109047
+newborn-husbandry.test.mjs	  type: 'test'
+newborn-husbandry.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/newborn-husbandry.test.mjs:34:56'
+newborn-husbandry.test.mjs	  failureType: 'testCodeFailure'
+newborn-husbandry.test.mjs	  error: |-
+newborn-husbandry.test.mjs	    Expected values to be strictly equal:
+newborn-husbandry.test.mjs	    
+newborn-husbandry.test.mjs	    false !== true
+newborn-husbandry.test.mjs	    
+newborn-husbandry.test.mjs	  code: 'ERR_ASSERTION'
+newborn-husbandry.test.mjs	  name: 'AssertionError'
+newborn-husbandry.test.mjs	  expected: true
+newborn-husbandry.test.mjs	  actual: false
+newborn-husbandry.test.mjs	--
+newborn-husbandry.test.mjs	not ok 4 - cattle birth creates distinct biology without inheriting equipment or consumption
+newborn-husbandry.test.mjs	  ---
+newborn-husbandry.test.mjs	  duration_ms: 1702.176804
+newborn-husbandry.test.mjs	  type: 'test'
+newborn-husbandry.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/newborn-husbandry.test.mjs:34:56'
+newborn-husbandry.test.mjs	  failureType: 'testCodeFailure'
+newborn-husbandry.test.mjs	  error: |-
+newborn-husbandry.test.mjs	    Expected values to be strictly equal:
+newborn-husbandry.test.mjs	    
+newborn-husbandry.test.mjs	    false !== true
+newborn-husbandry.test.mjs	    
+newborn-husbandry.test.mjs	  code: 'ERR_ASSERTION'
+newborn-husbandry.test.mjs	  name: 'AssertionError'
+newborn-husbandry.test.mjs	  expected: true
+newborn-husbandry.test.mjs	  actual: false
+skills-model.test.mjs	FAILED
+skills-model.test.mjs	not ok 13 - an apprentice working beside a master outpaces one working alone
+skills-model.test.mjs	  ---
+skills-model.test.mjs	  duration_ms: 1959.204369
+skills-model.test.mjs	  type: 'test'
+skills-model.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/skills-model.test.mjs:81:1'
+skills-model.test.mjs	  failureType: 'testCodeFailure'
+skills-model.test.mjs	  error: 'teacher effect visible after removing aptitude differences'
+skills-model.test.mjs	  code: 'ERR_ASSERTION'
+skills-model.test.mjs	  name: 'AssertionError'
+skills-model.test.mjs	  expected: true
+skills-model.test.mjs	  actual: false
+skills-model.test.mjs	  operator: '=='
+skills-model.test.mjs	  stack: |-
+skills-model.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/skills-model.test.mjs:87:9)
+skills-model.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+fire-strategy.test.mjs	ok	# pass 14
+injuries.test.mjs	ok	# pass 16
+settler-dispatch.test.mjs	ok	# pass 2
+society-live.test.mjs	FAILED
+society-live.test.mjs	not ok 1 - live automatic rival 1→2 review dispatches actual residents, reaches contact and returns a finite party without making war on the player
+society-live.test.mjs	  ---
+society-live.test.mjs	  duration_ms: 4758.344594
+society-live.test.mjs	  type: 'test'
+society-live.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/society-live.test.mjs:29:1'
+society-live.test.mjs	  failureType: 'testCodeFailure'
+society-live.test.mjs	  error: 'the ordinary rival review must dispatch, not merely return a plan'
+society-live.test.mjs	  code: 'ERR_ASSERTION'
+society-live.test.mjs	  name: 'AssertionError'
+society-live.test.mjs	  expected: true
+society-live.test.mjs	  operator: '=='
+society-live.test.mjs	  stack: |-
+society-live.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/society-live.test.mjs:31:184)
+society-live.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+society-live.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+society-live.test.mjs	--
+society-live.test.mjs	not ok 2 - live rival 2→4 witnessed grievance sends a paid peace messenger, survives a mid-route save, agrees locally and physically returns
+society-live.test.mjs	  ---
+society-live.test.mjs	  duration_ms: 1706.86359
+society-live.test.mjs	  type: 'test'
+society-live.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/society-live.test.mjs:34:1'
+society-live.test.mjs	  failureType: 'testCodeFailure'
+society-live.test.mjs	  error: |-
+society-live.test.mjs	    Expected values to be strictly equal:
+society-live.test.mjs	    
+society-live.test.mjs	    false !== true
+society-live.test.mjs	    
+society-live.test.mjs	  code: 'ERR_ASSERTION'
+society-live.test.mjs	  name: 'AssertionError'
+society-live.test.mjs	  expected: true
+society-live.test.mjs	  actual: false
+three-harvests.test.mjs	ok	# pass 1
+wealth.test.mjs	ok	# pass 21
+save-roundtrip-fuzz.test.mjs	ok	# pass 14
+bf2-bt3-fixes.test.mjs	FAILED
+bf2-bt3-fixes.test.mjs	not ok 4 - BT3 survival: Auto work raises food urgency from summer while the winter outlook is short; Auto work off changes nothing
+bf2-bt3-fixes.test.mjs	  ---
+bf2-bt3-fixes.test.mjs	  duration_ms: 629.765721
+bf2-bt3-fixes.test.mjs	  type: 'test'
+bf2-bt3-fixes.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/bf2-bt3-fixes.test.mjs:60:1'
+bf2-bt3-fixes.test.mjs	  failureType: 'testCodeFailure'
+bf2-bt3-fixes.test.mjs	  error: |-
+bf2-bt3-fixes.test.mjs	    Expected values to be strictly equal:
+bf2-bt3-fixes.test.mjs	    
+bf2-bt3-fixes.test.mjs	    true !== false
+bf2-bt3-fixes.test.mjs	    
+bf2-bt3-fixes.test.mjs	  code: 'ERR_ASSERTION'
+bf2-bt3-fixes.test.mjs	  name: 'AssertionError'
+bf2-bt3-fixes.test.mjs	  expected: false
+bf2-bt3-fixes.test.mjs	  actual: true
+bf2-bt3-fixes.test.mjs	--
+bf2-bt3-fixes.test.mjs	not ok 7 - BT3 survival: a Full Hearthwild world (gen 21, Auto work, hall only) gets through its first winter without hunger
+bf2-bt3-fixes.test.mjs	  ---
+bf2-bt3-fixes.test.mjs	  duration_ms: 2435.796312
+bf2-bt3-fixes.test.mjs	  type: 'test'
+bf2-bt3-fixes.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/bf2-bt3-fixes.test.mjs:113:1'
+bf2-bt3-fixes.test.mjs	  failureType: 'testCodeFailure'
+bf2-bt3-fixes.test.mjs	  error: 'hall placed by the band'
+bf2-bt3-fixes.test.mjs	  code: 'ERR_ASSERTION'
+bf2-bt3-fixes.test.mjs	  name: 'AssertionError'
+bf2-bt3-fixes.test.mjs	  expected: true
+bf2-bt3-fixes.test.mjs	  actual: false
+bf2-bt3-fixes.test.mjs	  operator: '=='
+bf2-bt3-fixes.test.mjs	  stack: |-
+bf2-bt3-fixes.test.mjs	    start (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/bf2-bt3-fixes.test.mjs:30:10)
+bf2-bt3-fixes.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/bf2-bt3-fixes.test.mjs:87:15
+bf2-bt3-fixes.test.mjs	--
+bf2-bt3-fixes.test.mjs	not ok 8 - BT3-10: a site blocked on stone with no worked outcrop says to build a quarry; Auto work sends miners and plans one
+bf2-bt3-fixes.test.mjs	  ---
+bf2-bt3-fixes.test.mjs	  duration_ms: 448.928013
+bf2-bt3-fixes.test.mjs	  type: 'test'
+bf2-bt3-fixes.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/bf2-bt3-fixes.test.mjs:139:1'
+bf2-bt3-fixes.test.mjs	  failureType: 'testCodeFailure'
+bf2-bt3-fixes.test.mjs	  error: 'Auto work off: unchanged board'
+bf2-bt3-fixes.test.mjs	  code: 'ERR_ASSERTION'
+bf2-bt3-fixes.test.mjs	  name: 'AssertionError'
+bf2-bt3-fixes.test.mjs	  expected: true
+bf2-bt3-fixes.test.mjs	  actual: false
+bf2-bt3-fixes.test.mjs	  operator: '=='
+bf2-bt3-fixes.test.mjs	  stack: |-
+bf2-bt3-fixes.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/bf2-bt3-fixes.test.mjs:147:10)
+bf2-bt3-fixes.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
